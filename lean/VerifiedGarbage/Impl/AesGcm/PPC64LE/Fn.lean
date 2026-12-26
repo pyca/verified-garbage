@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.PPC64LE.Args
 public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.AesGcm.PPC64LE
 public import VerifiedGarbage.Impl.AesGcm.PPC64LE.DirectGather
@@ -23,7 +24,7 @@ without secret residue (`Proof/AesGcm/PPC64LE/Scrub.lean`).
 
 namespace VG.Impl.AesGcm.PPC64LE.Fn
 
-open VG.Impl.Frame.PPC64LE (framed)
+open VG.Impl.Frame.PPC64LE (framed framedArgs)
 
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
@@ -65,17 +66,17 @@ def streamVerify : Prog isa :=
 
 /-- `vg_aes_gcm_open`, as emitted. -/
 def «open» : Prog isa :=
-  scrubAll 32 1280 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchArgs 1280 2 Impl.AesGcm.PPC64LE.open)
+  framedArgs 2 (scrubAll 32 1280 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+    (Impl.StackScratch.PPC64LE.withStackScratchArgs 1280 2 Impl.AesGcm.PPC64LE.open))
 
 /-- `vg_aes_gcm_seal_gather`, as emitted. -/
 def sealGather : Prog isa :=
-  scrubAll 0 1280 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    Impl.AesGcm.PPC64LE.DirectGather.code
+  framedArgs 3 (scrubAll 0 1280 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+    Impl.AesGcm.PPC64LE.DirectGather.code)
 
 /-- `vg_aes_gcm_open_to`, as emitted. -/
 def openTo : Prog isa :=
-  scrubAll 32 1312 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.AesGcm.PPC64LE.OpenTo.openTo)
+  framedArgs 4 (scrubAll 32 1312 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+    (Impl.AesGcm.PPC64LE.OpenTo.openTo))
 
 end VG.Impl.AesGcm.PPC64LE.Fn

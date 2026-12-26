@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Cached.SearchProof.Contract
 public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
 public import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
 import VerifiedGarbage.Proof.Ffdh.CachedSat
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.TCB.PPC64LE.Target
@@ -135,8 +136,7 @@ private theorem key_domain : Spec.Rsa.bytesAt keySat.mem 0x3000 128 = CachedSat.
     decide
   exact this
 
-theorem key_sat : ∃ s, (cachedKeySearchContract abi stackUse).pre s := by
-  refine ⟨keySat, ?_⟩
+private theorem key_pre : (cachedKeySearchContract abi stackUse).pre keySat := by
   sig_pre [cachedKeySearchContract, cachedKeySearchSig, keySearchSig, pLenValid, domainLenValid,
     Spec.Ffdh.generationContextAt, abi, argRegs, stackArgs_seven]
   simp only [a0, a1, a2, a3, a4, a5, a6]
@@ -158,6 +158,13 @@ theorem key_sat : ∃ s, (cachedKeySearchContract abi stackUse).pre s := by
     | (change keySat.mem.readW (0x4000 + 16) 64 = BitVec.ofNat 64 64
        rw [show (0x4000 + 16 : Addr) = 0x4000 + BitVec.ofNat 64 (8 * 2) from rfl, key_control 2 (by decide)]
        decide)
+
+theorem key_sat : ∃ s, (cachedKeySearchContract abi stackUse).pre s := ⟨_, key_pre⟩
+
+/-- A state that meets the contract with the stack the frame record and the copies of the stack
+arguments take (`framedArgs`). -/
+theorem key_sat_framed : ∃ s, (cachedKeySearchContract abi 408).pre s :=
+  ⟨_, pre_stack_grow (ts := []) key_pre (by decide) (by decide) (by decide)⟩
 
 theorem key_implies : keyContract.Implies (cachedKeySearchContract abi stackUse) where
   pre := key_implies_pre

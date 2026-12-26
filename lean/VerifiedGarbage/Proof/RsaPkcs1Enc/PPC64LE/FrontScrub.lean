@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.PPC64LE.Front
 public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
+import VerifiedGarbage.Proof.RsaPkcs1Enc.Local
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -127,18 +129,25 @@ theorem frontOut (stack : Nat) :
 /-- The stack `vg_rsa_pkcs1_decrypt_precomputed_body`'s code uses. -/
 theorem codeP_sdepth : sdepth Impl.RsaPkcs1Enc.PPC64LE.Decrypt.codeP ≤ 3648 := by lit_decide
 
+/-- A state that meets the contract with the stack of the function's frame (`framedArgs`). -/
+theorem argsSat : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract PPC64LE.abi 4216).pre s :=
+  ⟨_, pre_stack_grow (ts := []) (pre_of_factsF rfl rfl Dec.satP_args rfl rfl
+    (Proof.Rsa.PreKey.key_pre_of fun _ ha => Dec.satP_key ha)) (by decide) (by decide) (by decide)⟩
+
 /-- `vg_rsa_pkcs1_decrypt_precomputed` as emitted
 (`Impl.RsaPkcs1Enc.PPC64LE.Fn.decryptPrecomputed`) meets its contract
 in constant time and returns without secret residue. -/
 theorem front_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.RsaPkcs1Enc.PPC64LE.Fn.decryptPrecomputed
-      (Spec.RsaPkcs1Enc.decryptPrecomputedContract PPC64LE.abi fStack) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPkcs1Enc.decryptPrecomputedApi) {
-      code := Impl.RsaPkcs1Enc.PPC64LE.Front.code Impl.RsaPkcs1Enc.PPC64LE.Front.bodyName
-        Impl.RsaPkcs1Enc.PPC64LE.Decrypt.codeP
-      verified := front_verified Dec.codeP_verified codeP_sdepth }
-    3920 Impl.Scrub.PPC64LE.Clear.all
-    (frontOut _)
+      (Spec.RsaPkcs1Enc.decryptPrecomputedContract PPC64LE.abi 4216) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.RsaPkcs1Enc.decryptPrecomputed_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.RsaPkcs1Enc.decryptPrecomputedApi) {
+        code := Impl.RsaPkcs1Enc.PPC64LE.Front.code Impl.RsaPkcs1Enc.PPC64LE.Front.bodyName
+          Impl.RsaPkcs1Enc.PPC64LE.Decrypt.codeP
+        verified := front_verified Dec.codeP_verified codeP_sdepth }
+      3920 Impl.Scrub.PPC64LE.Clear.all
+      (frontOut _) hs)
+    hs argsSat)
     (by dsimp only; lit_decide)
 
 end VG.Proof.RsaPkcs1Enc.PPC64LE.Front

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.PPC64LE.Args
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.PPC64LE.Precomputed
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.PPC64LE.RecoverPrecomputed
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.PPC64LE.Sign
@@ -21,20 +22,21 @@ namespace VG.Impl.RsaPkcs1Sig.PPC64LE.Fn
 
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Frame.PPC64LE (framedArgs)
 
 /-- `vg_rsa_pkcs1_verify_precomputed`, as emitted. -/
 def verifyPrecomputed : Prog isa :=
-  scrubAll 32 2224 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.RsaPkcs1Sig.PPC64LE.Precomputed.code)
+  framedArgs 5 (scrubAll 32 2224 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.RsaPkcs1Sig.PPC64LE.Precomputed.code))
 
 /-- `vg_rsa_pkcs1_recover_precomputed`, as emitted. -/
 def recoverPrecomputed : Prog isa :=
-  scrubAll 32 2224 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.RsaPkcs1Sig.PPC64LE.RecoverPrecomputed.code)
+  framedArgs 5 (scrubAll 32 2224 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.RsaPkcs1Sig.PPC64LE.RecoverPrecomputed.code))
 
 /-- `vg_rsa_pkcs1_sign_precomputed`, as emitted. -/
 def signPrecomputed : Prog isa :=
-  scrubAll 32 4608 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.RsaPkcs1Sig.PPC64LE.Sign.codeP)
+  framedArgs 15 (scrubAll 32 4608 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.RsaPkcs1Sig.PPC64LE.Sign.codeP))
 
 end VG.Impl.RsaPkcs1Sig.PPC64LE.Fn

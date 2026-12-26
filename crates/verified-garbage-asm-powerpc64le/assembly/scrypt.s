@@ -5,6 +5,21 @@
 // gives.
 
 vg_scrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -144(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 272(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 280(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 288(%r12)
+	std %r11, 112(%r12)
+	ld %r11, 296(%r12)
+	std %r11, 120(%r12)
+	ld %r11, 304(%r12)
+	std %r11, 128(%r12)
 	stdu %r1, -112(%r1)
 	addi %r12, %r1, 0
 	mflr %r0
@@ -145,4 +160,6 @@ vg_scrypt:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 144
+	addi %r1, %r1, 32
 	blr

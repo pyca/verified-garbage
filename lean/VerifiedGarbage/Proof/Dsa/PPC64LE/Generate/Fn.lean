@@ -181,6 +181,15 @@ theorem generate_implies : gkContract.Implies (Spec.Dsa.generateKeyContract abi 
       List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, stackBelow]
           [gkSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using gkSatState }
 
+/-- A state that meets `vg_dsa_generate_key`'s contract with the stack its frame record and the
+copies of its stack arguments take (`framedArgs`). -/
+theorem generateKeyArgsSat : ∃ s, (Spec.Dsa.generateKeyContract abi 488).pre s := by
+  sig_implies_sat [Spec.Dsa.generateKeyContract, Spec.Dsa.generateKeySig, abi, argRegs,
+    gkStackArgs_three, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+    List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+    List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, stackBelow]
+    [gkSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using gkSatState
+
 end VG.Proof.Dsa.PPC64LE
 
 end

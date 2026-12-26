@@ -17,11 +17,11 @@
 /// * params_len must be 2*p_len + q_len; out_len must be 3*p_len + 2*q_len.
 /// * scratch_len must be at least 16*p_len words. Scratch may contain secrets on return.
 /// * `out` and `scratch` must not overlap each other, `params`, `x` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `params`, `x` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `params`, `x` and `scratch` may overlap the 168 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_derive_key(out: *mut u8, out_len: usize, params: *const u8, params_len: usize, p_len: usize, x: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "AABqOWgAy/lwAOv5eAAL+oAAK/qIAEv6kABr+pgAi/qgAMv6qADr+rAAC/u4ACv7wABL+8gAa/vQAIv72ACr++AAy/voAOv78ABL+PgAq/oAAKs6AABlOwAAiDsAAEM75IMgeRQCR3wAAJs5xoNGeCCExngAAMw5AAAmOgAA4DkAAAA6"
+        r#".base64 "pgIIfBAAAfjh/yH4kf8h+AAAgTnwAGzpYABs+QAAajloAMv5cADr+XgAC/qAACv6iABL+pAAa/qYAIv6oADL+qgA6/qwAAv7uAAr+8AAS/vIAGv70ACL+9gAq/vgAMv76ADr+/AAS/j4AKv6AACrOgAAZTsAAIg7AABDO+SDIHkUAkd8AACbOcaDRngghMZ4AADMOQAAJjoAAOA5AAAAOg=="
 20:
 .base64 "AAAOiHgD730AAGA4UBhvfOAPY3gUGhB+AQDOOf//MToAADEo"
 bne %cr0, 20b
@@ -254,7 +254,7 @@ bne %cr0, 262b
 223:
 210:
 24:
-.base64 "aADV6XAA9el4ABXqgAA16ogAVeqQAHXqmACV6qAA1eqoAPXqsAAV67gANevAAFXryAB169AAlevYALXr4ADV6+gA9evwAFXo+AC16gAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKESAAgE4=""#,
+.base64 "aADV6XAA9el4ABXqgAA16ogAVeqQAHXqmACV6qAA1eqoAPXqsAAV67gANevAAFXryAB169AAlevYALXr4ADV6+gA9evwAFXo+AC16gAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEXAAITggACE4IACATg==""#,
         vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
         vg_dsa_check_elem = sym super::dsa::vg_dsa_check_elem::vg_dsa_check_elem,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
@@ -279,11 +279,11 @@ bne %cr0, 262b
 /// * The exact key bytes must satisfy validatePrivateKeyBytes p_len q_len key = true. A successful vg_dsa_validate_private_key call establishes this only while the key bytes remain unchanged. Primality remains the caller's responsibility.
 /// * Provide fresh independent random octets; never reuse a completed signing tape for another signature.
 /// * `out`, `used` and `scratch` must not overlap each other, `key`, `digest`, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `key`, `digest`, `rand` and `scratch` may overlap the 304 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `key`, `digest`, `rand` and `scratch` may overlap the 504 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_sign_random_prevalidated(out: *mut u8, out_len: usize, used: *mut [u64; 1], key: *const u8, key_len: usize, p_len: usize, q_len: usize, digest: *const u8, digest_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "0f4h+AAAgTmYAMz5oADs+agADPqwACz6uABM+sAAbPrIAIz60ACs+tgAzPrgAOz66AAM+/AALPv4AEz7AAFs+wgBjPsQAaz7GAHM+yAB7PumAgh8KAEM+AAAQzoAAMU7AABmOgAAiDoAAKk6AADKOpgB7OqgAQzrkAFs6KgBjOiwAazoYABs+GgAjPhwAKz4AAAgOwgAQDsAAIE5AAAAOHgADPiAAAz4iAAM+JAADPgUopN9AADVOAAAzDkAACY6AADgOQAAADo="
+        r#".base64 "pgIIfBAAAfjh/yH4cf8h+AAAgTkQAWzpYABs+RgBbOloAGz5IAFs6XAAbPkoAWzpeABs+TABbOmAAGz50f4h+AAAgTmYAMz5oADs+agADPqwACz6uABM+sAAbPrIAIz60ACs+tgAzPrgAOz66AAM+/AALPv4AEz7AAFs+wgBjPsQAaz7GAHM+yAB7PumAgh8KAEM+AAAQzoAAMU7AABmOgAAiDoAAKk6AADKOpgB7OqgAQzrkAFs6KgBjOiwAazoYABs+GgAjPhwAKz4AAAgOwgAQDsAAIE5AAAAOHgADPiAAAz4iAAM+JAADPgUopN9AADVOAAAzDkAACY6AADgOQAAADo="
 20:
 .base64 "AAAOiHgD730AAGA4UBhvfOAPY3gUGhB+AQDOOf//MToAADEo"
 bne %cr0, 20b
@@ -353,7 +353,7 @@ beq %cr0, 219f
 .base64 "AAAQmAEAEDr//zE6AAAxKA=="
 bne %cr0, 220b
 219:
-.base64 "AACBOQAAADh4AAz4gAAM+IgADPiQAAz4AAA++wAAfzgAAIE5KAEM6KYDCHyYAMzpoADs6agADOqwACzquABM6sAAbOrIAIzq0ACs6tgAzOrgAOzq6AAM6/AALOv4AEzrAAFs6wgBjOsQAazrGAHM6yAB7OswASE4AAAAONH+IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz48AAM+PgADPgAAQz4CAEM+DABITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKESAAgE4=""#,
+.base64 "AACBOQAAADh4AAz4gAAM+IgADPiQAAz4AAA++wAAfzgAAIE5KAEM6KYDCHyYAMzpoADs6agADOqwACzquABM6sAAbOrIAIzq0ACs6tgAzOrgAOzq6AAM6/AALOv4AEzrAAFs6wgBjOsQAazrGAHM6yAB7OswASE4AAAAONH+IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz48AAM+PgADPgAAQz4CAEM+DABITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEZAAITggACE4IACATg==""#,
         vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
     )
 }
@@ -374,11 +374,11 @@ bne %cr0, 220b
 /// * scratch_len must be at least 64*p_len + 1024 words; destroy scratch after use.
 /// * Caller must assure domain validity and supply fresh independent random bytes.
 /// * `out`, `used` and `scratch` must not overlap each other, `params`, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `params`, `rand` and `scratch` may overlap the 304 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `params`, `rand` and `scratch` may overlap the 488 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_generate_key(out: *mut u8, out_len: usize, used: *mut [u64; 1], params: *const u8, params_len: usize, p_len: usize, q_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "0f4h+AAAgTmYAMz5oADs+agADPqwACz6uABM+sAAbPrIAIz60ACs+tgAzPrgAOz66AAM+/AALPv4AEz7AAFs+wgBjPsQAaz7GAHM+yAB7PumAgh8KAEM+AAAQzoAAMU7AABmOgAAiDoAAKk6AADqOpABDOuYAczqoAFM62AATPsAACA7AACBOQAAADh4AAz4gAAM+IgADPiQAAz4AABzOBSilHwUqoR8AAC0OAAA1TgAAPY4AAAaOQ=="
+        r#".base64 "pgIIfBAAAfjh/yH4gf8h+AAAgTkAAWzpYABs+QgBbOloAGz5EAFs6XAAbPnR/iH4AACBOZgAzPmgAOz5qAAM+rAALPq4AEz6wABs+sgAjPrQAKz62ADM+uAA7ProAAz78AAs+/gATPsAAWz7CAGM+xABrPsYAcz7IAHs+6YCCHwoAQz4AABDOgAAxTsAAGY6AACIOgAAqToAAOo6kAEM65gBzOqgAUzrYABM+wAAIDsAAIE5AAAAOHgADPiAAAz4iAAM+JAADPgAAHM4FKKUfBSqhHwAALQ4AADVOAAA9jgAABo5"
 bl {vg_dsa_check_parameters}
 .base64 "AAADKA=="
 beq %cr0, 20f
@@ -447,7 +447,7 @@ beq %cr0, 218f
 .base64 "AAAQmAEAEDr//zE6AAAxKA=="
 bne %cr0, 219b
 218:
-.base64 "AACBOQAAADh4AAz4gAAM+IgADPiQAAz4AAA++wAAfzgAAIE5KAEM6KYDCHyYAMzpoADs6agADOqwACzquABM6sAAbOrIAIzq0ACs6tgAzOrgAOzq6AAM6/AALOv4AEzrAAFs6wgBjOsQAazrGAHM6yAB7OswASE4AAAAONH+IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz48AAM+PgADPgAAQz4CAEM+DABITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKESAAgE4=""#,
+.base64 "AACBOQAAADh4AAz4gAAM+IgADPiQAAz4AAA++wAAfzgAAIE5KAEM6KYDCHyYAMzpoADs6agADOqwACzquABM6sAAbOrIAIzq0ACs6tgAzOrgAOzq6AAM6/AALOv4AEzrAAFs6wgBjOsQAazrGAHM6yAB7OswASE4AAAAONH+IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz48AAM+PgADPgAAQz4CAEM+DABITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEYAAITggACE4IACATg==""#,
         vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
         vg_dsa_derive_key_checked = sym super::dsa::vg_dsa_derive_key_checked::vg_dsa_derive_key_checked,
     )
@@ -851,11 +851,11 @@ bne %cr0, 252b
 /// * scratch_len must be at least 16*p_len words. Scratch contents are unspecified on return.
 /// * The exact key bytes must satisfy validatePublicKeyBytes p_len q_len key = true. A successful vg_dsa_validate_public_key call establishes this only while the key bytes remain unchanged. Primality remains the caller's responsibility.
 /// * `scratch` must not overlap `key`, `signature`, `digest` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `signature`, `digest` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `signature`, `digest` and `scratch` may overlap the 168 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_verify_prevalidated(key: *const u8, key_len: usize, p_len: usize, q_len: usize, signature: *const u8, signature_len: usize, digest: *const u8, digest_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "YABhOQAAa+loAMv5cADr+XgAC/qAACv6iABL+pAAa/qYAIv6oADL+qgA6/qwAAv7uAAr+8AAS/vIAGv70ACL+9gAq/vgAMv76ADr+/AAS/j4AKv6AACrOgAAYzsAAIc7AABJO4LRRHkAAAA4UACEfOAPhHhQAIR8QAAAOHgCQH04IAB8eAJEfcaDhHjkg8B4FAJFfBQiQnwAAJs5xoNGeCCExngAAMw5AAAmOgAA4DkAAAA6"
+        r#".base64 "pgIIfBAAAfjh/yH4kf8h+AAAgTnwAGzpYABs+fgAbOloAGz5YABhOQAAa+loAMv5cADr+XgAC/qAACv6iABL+pAAa/qYAIv6oADL+qgA6/qwAAv7uAAr+8AAS/vIAGv70ACL+9gAq/vgAMv76ADr+/AAS/j4AKv6AACrOgAAYzsAAIc7AABJO4LRRHkAAAA4UACEfOAPhHhQAIR8QAAAOHgCQH04IAB8eAJEfcaDhHjkg8B4FAJFfBQiQnwAAJs5xoNGeCCExngAAMw5AAAmOgAA4DkAAAA6"
 20:
 .base64 "AAAOiHgD730AAGA4UBhvfOAPY3gUGhB+AQDOOf//MToAADEo"
 bne %cr0, 20b
@@ -1248,7 +1248,7 @@ bne %cr0, 287b
 221:
 29:
 24:
-.base64 "aADV6XAA9el4ABXqgAA16ogAVeqQAHXqmACV6qAA1eqoAPXqsAAV67gANevAAFXryAB169AAlevYALXr4ADV6+gA9evwAFXo+AC16gAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKESAAgE4=""#,
+.base64 "aADV6XAA9el4ABXqgAA16ogAVeqQAHXqmACV6qAA1eqoAPXqsAAV67gANevAAFXryAB169AAlevYALXr4ADV6+gA9evwAFXo+AC16gAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEXAAITggACE4IACATg==""#,
         vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
         vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
     )

@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Sm4Gcm.PPC64LE.Frame
 public import VerifiedGarbage.Proof.AesGcm.PPC64LE.Frame
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
 import VerifiedGarbage.Proof.Sm4Gcm.Scratch
 import VerifiedGarbage.Proof.AesGcm.Scratch
 import VerifiedGarbage.Proof.Framework.Lit
@@ -113,16 +114,32 @@ theorem seal_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
+/-- `vg_sm4_gcm_open`'s contract reads the memory only within its buffers. -/
+private theorem open_local {M : ISA} (A : Abi M) : LocalContract A Spec.Sm4.Gcm.openSig
+    fun n => Spec.Sm4.Gcm.openContract A n := by
+  entry_local [Spec.Sm4.Gcm.openSig, Spec.Sm4.Gcm.openPost, Spec.Sm4.Gcm.openLeak]
+
+omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
+/-- A state that meets `vg_sm4_gcm_open`'s contract with the stack its frame record and the copy of
+its stack argument take (`framedArgs`). -/
+theorem openArgsSat : ∃ s, (Spec.Sm4.Gcm.openContract PPC64LE.abi 3960).pre s := by
+  implies_sat [Spec.Sm4.Gcm.openContract, Spec.Sm4.Gcm.openSig, Spec.Sm4.Gcm.openPost, Spec.Sm4.Gcm.openLeak,
+    PPC64LE.abi, PPC64LE.argRegs, stackArg, stackArgAddr, List.getD, List.range, List.range.loop]
+    [openFrameSat, openSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using openFrameSat
+
+omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
 /-- `vg_sm4_gcm_open` as emitted (`Impl.Sm4Gcm.PPC64LE.Fn.open`) meets its
 contract in constant time and returns without secret residue. -/
 theorem open_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.Sm4Gcm.PPC64LE.Fn.open
-      (Spec.Sm4.Gcm.openContract PPC64LE.abi 3792) 32 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.openApi) {
-      code := Impl.StackScratch.PPC64LE.withStackScratchArgs 400 1
-        (Impl.StackScratch.PPC64LE.withStackScratchArgs 3392 2 Impl.Sm4Gcm.PPC64LE.«open»)
-      verified := open_framed }
-    3792 allBut (openOut _) (by dsimp only; lit_decide)
+      (Spec.Sm4.Gcm.openContract PPC64LE.abi 3960) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (open_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Sm4.Gcm.openApi) {
+        code := Impl.StackScratch.PPC64LE.withStackScratchArgs 400 1
+          (Impl.StackScratch.PPC64LE.withStackScratchArgs 3392 2 Impl.Sm4Gcm.PPC64LE.«open»)
+        verified := open_framed }
+      3792 allBut (openOut _) hs) hs openArgsSat)
+    (by dsimp only; lit_decide)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
 

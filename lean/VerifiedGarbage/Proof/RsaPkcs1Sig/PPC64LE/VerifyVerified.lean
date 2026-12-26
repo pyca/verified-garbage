@@ -921,8 +921,7 @@ theorem sat_args : stackArg satState 0 = 1 ∧ stackArg satState 1 = 0x10000 ∧
     stackArg satState 3 = 0x5000 ∧ stackArg satState 4 = 16 := by
   decide
 
-theorem sat : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi frameBytes).pre s := by
-  refine ⟨satState, ?_⟩
+theorem satPre : (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi frameBytes).pre satState := by
   have e : frameBytes = 2223 + 1 := rfl
   rw [e]
   sig_pre [Spec.RsaPkcs1Sig.verifyPrecomputedContract, Spec.RsaPkcs1Sig.verifyPrecomputedSig, abi, argRegs,
@@ -940,6 +939,8 @@ theorem sat : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi frameBytes)
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), 
     by decide, by decide, by decide, by decide, by decide, by decide, by unfold Spec.Rsa.lenValid; decide,
     by decide, by decide, by decide, by decide⟩
+
+theorem sat : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi frameBytes).pre s := ⟨satState, satPre⟩
 
 theorem code_verified : Verified PPC64LE.target Precomputed.code
     (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi frameBytes) :=

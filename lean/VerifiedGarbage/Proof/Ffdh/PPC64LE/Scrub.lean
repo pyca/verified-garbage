@@ -25,6 +25,9 @@ public import VerifiedGarbage.Spec.Ffdh.Contract
 public import VerifiedGarbage.Spec.Ffdh.DerivePublicContract
 public import VerifiedGarbage.Spec.Ffdh.KeyGenerationContract
 public import VerifiedGarbage.TCB.PPC64LE.Target
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
+import VerifiedGarbage.Proof.Ffdh.Local
+import VerifiedGarbage.Proof.Ffdh.PPC64LE.Cached.SearchProof.Implies
 import Mathlib.Tactic.SplitIfs
 import VerifiedGarbage.Proof.Ffdh.PPC64LE.Derive.CT
 import VerifiedGarbage.Proof.Ffdh.PPC64LE.Derive.Correct
@@ -119,6 +122,15 @@ theorem dp_implies : dpContract.Implies (Spec.Ffdh.derivePublicContract abi) whe
       List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
       List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, Spec.Ffdh.pLenValid,
       Spec.Ffdh.domainLenValid] [dpSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using dpSatState
+
+/-- A state that meets `vg_ffdh_derive_public`'s contract with the stack its frame record and the copies of its
+stack arguments take (`framedArgs`). -/
+theorem derivePublicArgsSat : ∃ s, (Spec.Ffdh.derivePublicContract abi 168).pre s := by
+  sig_implies_sat [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, abi, argRegs, dpContract,
+    dpStackArgs_one, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+    List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+    List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, Spec.Ffdh.pLenValid,
+    Spec.Ffdh.domainLenValid] [dpSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using dpSatState
 
 end VG.Proof.Ffdh.PPC64LE.Derive
 
@@ -262,6 +274,15 @@ theorem ex_implies : exContract.Implies (Spec.Ffdh.exchangeContract abi) where
 /-- `vg_ffdh_exchange`. -/
 theorem ex_verified : Verified target exchange (Spec.Ffdh.exchangeContract abi) :=
   Verified.of_correct ex_correct ex_ct ex_implies
+
+/-- A state that meets `vg_ffdh_exchange`'s contract with the stack its frame record and the copies of its
+stack arguments take (`framedArgs`). -/
+theorem exchangeArgsSat : ∃ s, (Spec.Ffdh.exchangeContract abi 184).pre s := by
+  sig_implies_sat [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, abi, argRegs, exContract,
+    exStackArgs_three, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+    List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+    List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, Spec.Ffdh.pLenValid,
+    Spec.Ffdh.domainLenValid] [exSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using exSatState
 
 end VG.Proof.Ffdh.PPC64LE.Domain
 
@@ -628,40 +649,46 @@ theorem checkDomain_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ffdh.PPC64LE.Fn.exchange
-      (Spec.Ffdh.exchangeContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.exchangeApi) {
-      code := Impl.Ffdh.PPC64LE.Domain.exchange
-      verified := Proof.Ffdh.PPC64LE.Domain.ex_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (exchangeOut _)
-    (by exact sides.2.2.1)
+      (Spec.Ffdh.exchangeContract PPC64LE.abi 184) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Ffdh.exchange_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Ffdh.exchangeApi) {
+        code := Impl.Ffdh.PPC64LE.Domain.exchange
+        verified := Proof.Ffdh.PPC64LE.Domain.ex_verified }
+      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+      (exchangeOut _)
+      (by exact sides.2.2.1))
+    (by exact sides.2.2.1) Proof.Ffdh.PPC64LE.Domain.exchangeArgsSat
 
 /-- `vg_ffdh_derive_public` as emitted (`Impl.Ffdh.PPC64LE.Fn.derivePublic`) meets
 its contract in constant time and returns without secret residue. -/
 theorem derivePublic_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ffdh.PPC64LE.Fn.derivePublic
-      (Spec.Ffdh.derivePublicContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.derivePublicApi) {
-      code := Impl.Ffdh.PPC64LE.Derive.derivePublic
-      verified := Proof.Ffdh.PPC64LE.Derive.dp_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (derivePublicOut _)
-    (by exact sides.2.2.2.1)
+      (Spec.Ffdh.derivePublicContract PPC64LE.abi 168) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Ffdh.derivePublic_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Ffdh.derivePublicApi) {
+        code := Impl.Ffdh.PPC64LE.Derive.derivePublic
+        verified := Proof.Ffdh.PPC64LE.Derive.dp_verified }
+      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+      (derivePublicOut _)
+      (by exact sides.2.2.2.1))
+    (by exact sides.2.2.2.1) Proof.Ffdh.PPC64LE.Derive.derivePublicArgsSat
 
 /-- `vg_ffdh_check_private` as emitted (`Impl.Ffdh.PPC64LE.Fn.checkPrivate`) meets
 its contract in constant time and returns without secret residue. -/
 theorem checkPrivate_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ffdh.PPC64LE.Fn.checkPrivate
-      (Spec.Ffdh.checkPrivateContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPrivateApi) {
-      code := Impl.Ffdh.PPC64LE.CheckPrivate.checkPrivate
-      verified := Proof.Ffdh.PPC64LE.CheckPrivate.kp_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (checkPrivateOut _)
-    (by exact sides.2.2.2.2.1)
+      (Spec.Ffdh.checkPrivateContract PPC64LE.abi 168) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Ffdh.checkPrivate_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Ffdh.checkPrivateApi) {
+        code := Impl.Ffdh.PPC64LE.CheckPrivate.checkPrivate
+        verified := Proof.Ffdh.PPC64LE.CheckPrivate.kp_verified }
+      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+      (checkPrivateOut _)
+      (by exact sides.2.2.2.2.1))
+    (by exact sides.2.2.2.2.1) Proof.Ffdh.PPC64LE.CheckPrivate.checkPrivateArgsSat
 
 /-- `vg_ffdh_generate_key_precompute` as emitted
 (`Impl.Ffdh.PPC64LE.Fn.precompute`) meets its contract in constant time and
@@ -683,14 +710,16 @@ theorem precompute_scrubbed :
 and returns without secret residue. -/
 theorem cachedKeySearch_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ffdh.PPC64LE.Fn.cachedKeySearch
-      (Spec.Ffdh.cachedKeySearchContract PPC64LE.abi Proof.Ffdh.PPC64LE.Cached.SearchProof.stackUse) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.cachedKeySearchApi) {
-      code := Proof.Ffdh.PPC64LE.Cached.SearchProof.keyCode
-      verified := Proof.Ffdh.PPC64LE.Cached.SearchProof.search_verified }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (cachedKeySearchOut _)
-    (by exact sides.2.2.2.2.2.2)
+      (Spec.Ffdh.cachedKeySearchContract PPC64LE.abi 408) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Ffdh.cachedKeySearch_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Ffdh.cachedKeySearchApi) {
+        code := Proof.Ffdh.PPC64LE.Cached.SearchProof.keyCode
+        verified := Proof.Ffdh.PPC64LE.Cached.SearchProof.search_verified }
+      192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+      (cachedKeySearchOut _)
+      (by exact sides.2.2.2.2.2.2))
+    (by exact sides.2.2.2.2.2.2) Proof.Ffdh.PPC64LE.Cached.SearchProof.key_sat_framed
 
 /-- What `verifiedScrubbedAll` needs of the parameter search with each Miller–Rabin
 round: evaluated here. -/

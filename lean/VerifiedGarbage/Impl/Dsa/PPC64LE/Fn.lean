@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.PPC64LE
+public import VerifiedGarbage.Impl.Frame.PPC64LE.Args
 public import VerifiedGarbage.Impl.Dsa.PPC64LE.Derive
 public import VerifiedGarbage.Impl.Dsa.PPC64LE.Generate
 public import VerifiedGarbage.Impl.Dsa.PPC64LE.Generation
@@ -25,25 +26,25 @@ without secret residue (`Proof/Dsa/PPC64LE/Scrub.lean`).
 
 namespace VG.Impl.Dsa.PPC64LE.Fn
 
-open VG.Impl.Frame.PPC64LE (framed)
+open VG.Impl.Frame.PPC64LE (framed framedArgs)
 
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_dsa_derive_key`, as emitted. -/
 def deriveKey : Prog isa :=
-  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.Dsa.PPC64LE.Derive.derive)
+  framedArgs 1 (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.Dsa.PPC64LE.Derive.derive))
 
 /-- `vg_dsa_sign_random_prevalidated`, as emitted. -/
 def randomSignPrevalidated : Prog isa :=
-  scrubAll 32 304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.Dsa.PPC64LE.RandomSign.code)
+  framedArgs 5 (scrubAll 32 304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.Dsa.PPC64LE.RandomSign.code))
 
 /-- `vg_dsa_generate_key`, as emitted. -/
 def generateKey : Prog isa :=
-  scrubAll 32 304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.Dsa.PPC64LE.Generate.code)
+  framedArgs 3 (scrubAll 32 304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.Dsa.PPC64LE.Generate.code))
 
 /-- `vg_dsa_validate_public_key`, as emitted. -/
 def validatePublicKey : Prog isa :=
@@ -57,8 +58,8 @@ def validatePrivateKey : Prog isa :=
 
 /-- `vg_dsa_verify_prevalidated`, as emitted. -/
 def verifyPrevalidated : Prog isa :=
-  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.Dsa.PPC64LE.Prevalidated.verify)
+  framedArgs 2 (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.Dsa.PPC64LE.Prevalidated.verify))
 
 /-- `vg_dsa_probable_prime_{L}<suffix>` for `p_len` octets, with the
 Miller-Rabin round `round` (`vg_miller_rabin_round<suffix>`): its name. -/

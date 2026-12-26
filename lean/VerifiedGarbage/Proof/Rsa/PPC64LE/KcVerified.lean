@@ -708,6 +708,12 @@ theorem ck_implies : ckP.Implies (Spec.Rsa.checkKeyContract abi) where
     sig_implies_sat [Spec.Rsa.checkKeyContract, Spec.Rsa.checkKeySig, abi, argRegs, ckP, stackArgs_ten,
       List.append_eq] [ckSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using ckSatState
 
+
+/-- A state that meets `vg_rsa_check_key`'s contract with the stack its frame record and the copies of its
+stack arguments take (`framedArgs`). -/
+theorem checkKeyArgsSat : ∃ s, (Spec.Rsa.checkKeyContract abi 232).pre s := by
+  sig_implies_sat [Spec.Rsa.checkKeyContract, Spec.Rsa.checkKeySig, abi, argRegs, ckP, stackArgs_ten,
+    List.append_eq] [ckSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using ckSatState
 end VG.Proof.Rsa.PPC64LE.KeyCheck
 
 end

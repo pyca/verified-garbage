@@ -186,6 +186,27 @@ theorem randomSign_implies : rsContract.Implies (Spec.Dsa.randomSignPrevalidated
              sig_simp_only [Region.Contains, rsSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] at h₁ h₂
              bv_omega) }
 
+/-- A state that meets `vg_dsa_sign_random_prevalidated`'s contract with the stack its frame record
+and the copies of its stack arguments take (`framedArgs`). -/
+theorem randomSignPrevalidatedArgsSat : ∃ s, (Spec.Dsa.randomSignPrevalidatedContract abi 504).pre s := by
+  have hv : Spec.Dsa.validatePrivateKeyBytes 128 20 (Spec.Rsa.bytesAt rsSatState.mem 0x1000 424) = true := by
+    rw [rsSat_key]; exact VG.Proof.Dsa.validPrivateKeyWitness_valid
+  refine ⟨rsSatState, ?_⟩
+  sig_pre [Spec.Dsa.randomSignPrevalidatedContract, Spec.Dsa.randomSignSig, abi, argRegs,
+    rsStackArgs_five, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+    List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+    List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, stackBelow]
+  sig_and_intros
+  rotate_right
+  · exact hv
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro a h₁ h₂
+       sig_simp_only [Region.Contains, rsSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] at h₁ h₂
+       bv_omega)
+
 end VG.Proof.Dsa.PPC64LE
 
 end

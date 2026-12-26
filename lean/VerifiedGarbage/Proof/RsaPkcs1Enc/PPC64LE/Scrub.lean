@@ -10,6 +10,8 @@ public import VerifiedGarbage.Proof.RsaPkcs1Enc.PPC64LE.RndCorrect
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.RandomPublic
 public import VerifiedGarbage.Spec.RsaPkcs1Enc.Contract
 public import VerifiedGarbage.TCB.PPC64LE.Target
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
+import VerifiedGarbage.Proof.RsaPkcs1Enc.Local
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.ForallLength
 import VerifiedGarbage.Proof.Framework.Lit
@@ -98,6 +100,11 @@ theorem implies : contract.Implies (Proof.RsaPkcs1Enc.encryptRandomAskedContract
 theorem code_verified : Verified target code (Proof.RsaPkcs1Enc.encryptRandomAskedContract abi rndStack) :=
   Verified.of_correct (k := contract) code_correct code_ct implies
 
+/-- A state that meets the contract with the stack of the function's frame (`framedArgs`). -/
+theorem argsSat : ∃ s, (Proof.RsaPkcs1Enc.encryptRandomAskedContract abi 3656).pre s := by
+  implies_sat [Proof.RsaPkcs1Enc.encryptRandomAskedContract, Spec.RsaPkcs1Enc.encryptRandomSig, abi, argRegs,
+    stackArgs_seven, List.append_eq] [satState, stackArg, stackArgAddr, Mem.readW, Mem.read] using satState
+
 end VG.Proof.RsaPkcs1Enc.PPC64LE.Rnd
 
 end
@@ -159,25 +166,27 @@ theorem encryptRandomOut (stack : Nat) :
 time and returns without secret residue. -/
 theorem encryptRandom_asked :
     VerifiedScrubbed PPC64LE.target Impl.RsaPkcs1Enc.PPC64LE.Fn.encryptRandom
-      (Proof.RsaPkcs1Enc.encryptRandomAskedContract PPC64LE.abi Proof.RsaPkcs1Enc.PPC64LE.Rnd.rndStack) 32 :=
-  verifiedScrubbedAll (api := Proof.RsaPkcs1Enc.encryptRandomAskedApi) {
-      code := Impl.RsaPkcs1Enc.PPC64LE.Random.code
-      verified := Proof.RsaPkcs1Enc.PPC64LE.Rnd.code_verified }
-    3440 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (encryptRandomOut _)
+      (Proof.RsaPkcs1Enc.encryptRandomAskedContract PPC64LE.abi 3656) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.RsaPkcs1Enc.encryptRandomAsked_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Proof.RsaPkcs1Enc.encryptRandomAskedApi) {
+        code := Impl.RsaPkcs1Enc.PPC64LE.Random.code
+        verified := Proof.RsaPkcs1Enc.PPC64LE.Rnd.code_verified }
+      3440 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+      (encryptRandomOut _) hs)
+    hs Proof.RsaPkcs1Enc.PPC64LE.Rnd.argsSat)
     (by dsimp only; lit_decide)
 
 theorem encryptRandom_scrubbed :
     VerifiedScrubbed PPC64LE.target
       Impl.RsaPkcs1Enc.PPC64LE.Fn.encryptRandom
-      (Spec.RsaPkcs1Enc.encryptRandomContract PPC64LE.abi Proof.RsaPkcs1Enc.PPC64LE.Rnd.rndStack) 32 :=
+      (Spec.RsaPkcs1Enc.encryptRandomContract PPC64LE.abi 3656) 32 :=
   encryptRandom_imp (encryptRandom_asked) id
 
 theorem encryptRandom_public :
     Spec.RsaPkcs1Enc.encryptRandomOut.Of PPC64LE.abi
       Impl.RsaPkcs1Enc.PPC64LE.Fn.encryptRandom
-      (Spec.RsaPkcs1Enc.encryptRandomContract PPC64LE.abi Proof.RsaPkcs1Enc.PPC64LE.Rnd.rndStack) :=
+      (Spec.RsaPkcs1Enc.encryptRandomContract PPC64LE.abi 3656) :=
   Proof.RsaPkcs1Enc.encryptRandom_public (encryptRandom_asked)
 
 end VG.Proof.RsaPkcs1Enc.PPC64LE.Scrub

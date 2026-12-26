@@ -2521,12 +2521,16 @@ theorem pre_of_factsP {vs : List MVar} {s : State} (hg : s.gpr = decSatStateP.gp
 
 /-- A state meeting the contract, with both tables that of `w`, at
 `0x300000`. -/
-theorem decP_sat (hw : w ∈ vs) (hl : (Proof.MdHashTable.PPC64LE.names vs).length < 2 ^ 32) :
-    ∃ s, (decSpecP (tables vs)).pre s :=
-  ⟨Proof.MdHashTable.PPC64LE.withTable decSatStateP vs w, pre_of_factsP rfl rfl
+theorem decP_pre (hw : w ∈ vs) (hl : (Proof.MdHashTable.PPC64LE.names vs).length < 2 ^ 32) :
+    (decSpecP (tables vs)).pre (Proof.MdHashTable.PPC64LE.withTable decSatStateP vs w) :=
+  pre_of_factsP rfl rfl
     (fun j hj => stackArg_dsatP hj (dsatP_args j hj)) rfl rfl
     ⟨Proof.MdHashTable.PPC64LE.tableOf w, List.mem_map_of_mem hw, Proof.MdHashTable.PPC64LE.held_twL _ _ _ rfl⟩
-    (Proof.HashTable.symsOf_distinct2 hl) (key_pre_of fun _ ha => satP_key ha)⟩
+    (Proof.HashTable.symsOf_distinct2 hl) (key_pre_of fun _ ha => satP_key ha)
+
+theorem decP_sat (hw : w ∈ vs) (hl : (Proof.MdHashTable.PPC64LE.names vs).length < 2 ^ 32) :
+    ∃ s, (decSpecP (tables vs)).pre s :=
+  ⟨_, decP_pre hw hl⟩
 
 end
 

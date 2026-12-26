@@ -2301,6 +2301,17 @@ vg_ffdh_check_domain:
 	blr
 
 vg_ffdh_exchange:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -128(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 256(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 264(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 272(%r12)
+	std %r11, 112(%r12)
 	addi %r11, %r1, 104
 	ld %r11, 0(%r11)
 	std %r14, 112(%r11)
@@ -2794,9 +2805,18 @@ vg_ffdh_exchange:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 128
+	addi %r1, %r1, 32
 	blr
 
 vg_ffdh_derive_public:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -112(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 240(%r12)
+	std %r11, 96(%r12)
 	std %r14, 112(%r10)
 	std %r15, 120(%r10)
 	std %r16, 128(%r10)
@@ -3536,9 +3556,18 @@ vg_ffdh_derive_public:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 112
+	addi %r1, %r1, 32
 	blr
 
 vg_ffdh_check_private:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -112(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 240(%r12)
+	std %r11, 96(%r12)
 	std %r14, 112(%r10)
 	std %r15, 120(%r10)
 	std %r16, 128(%r10)
@@ -4296,6 +4325,8 @@ vg_ffdh_check_private:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 112
+	addi %r1, %r1, 32
 	blr
 
 vg_ffdh_generate_key_precompute:
@@ -5332,6 +5363,25 @@ vg_ffdh_generate_key_precompute:
 	blr
 
 vg_ffdh_generate_key_search_cached:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -160(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 288(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 296(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 304(%r12)
+	std %r11, 112(%r12)
+	ld %r11, 312(%r12)
+	std %r11, 120(%r12)
+	ld %r11, 320(%r12)
+	std %r11, 128(%r12)
+	ld %r11, 328(%r12)
+	std %r11, 136(%r12)
+	ld %r11, 336(%r12)
+	std %r11, 144(%r12)
 	addi %r11, %r1, 96
 	ld %r12, 32(%r11)
 	ld %r0, 0(%r11)
@@ -5602,6 +5652,8 @@ vg_ffdh_generate_key_search_cached:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 160
+	addi %r1, %r1, 32
 	blr
 
 vg_ffdh_generate_parameters:

@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Impl.RsaOaep.PPC64LE.Fn
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
+import VerifiedGarbage.Proof.RsaOaep.Local
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.Scrub
 public import VerifiedGarbage.Spec.RsaOaep.MdTables
@@ -108,6 +110,35 @@ functions of the same name have the same code, there is one, and not too many
 names. -/
 theorem mvars_ok : OK mvars := ⟨mvars_coh, of_decide_eq_true (by kernel_rfl)⟩
 
+/-- A state meeting decryption's contract with the stack of the function in its frame (`framedArgs`). -/
+theorem decP_sat_framed {vs : List Proof.MdHashTable.PPC64LE.MVar} {w : Proof.MdHashTable.PPC64LE.MVar} (hw : w ∈ vs)
+    (hl : (Proof.MdHashTable.PPC64LE.names vs).length < 2 ^ 32) :
+    ∃ s, (Spec.RsaOaep.decryptPrecomputedMdTablesContract
+      (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", tables vs), ("mgf1", tables vs)])
+        4104).pre s :=
+  ⟨_, pre_stack_grow (Proof.RsaOaep.PPC64LE.Dec.decP_pre hw hl) ⟨by decide, show 4104 ≤ Proof.RsaOaep.PPC64LE.Dec.decSatStateP.sp.toNat by decide⟩
+    (show (Proof.RsaOaep.PPC64LE.Dec.decSatStateP.rd ++ Proof.RsaOaep.PPC64LE.Dec.decSatStateP.wr).all
+      (Region.sep ⟨Proof.RsaOaep.PPC64LE.Dec.decSatStateP.sp - BitVec.ofNat 64 4104, 4104⟩) = true by decide)
+    (show (Proof.RsaOaep.PPC64LE.Dec.decSatStateP.rd ++ Proof.RsaOaep.PPC64LE.Dec.decSatStateP.wr).all
+      (Region.sep ⟨Proof.RsaOaep.PPC64LE.Dec.decSatStateP.sp + 16, 8⟩) = true by decide)⟩
+
+/-- Encryption's witness's regions lie apart from the 536 bytes below its stack pointer and from
+the doubleword 16 bytes above it. -/
+theorem encSat_sep : ∀ D ∈ Impl.RsaOaep.PPC64LE.lens,
+    ((Proof.RsaOaep.PPC64LE.encSatState D).rd ++ (Proof.RsaOaep.PPC64LE.encSatState D).wr).all
+        (Region.sep ⟨(Proof.RsaOaep.PPC64LE.encSatState D).sp - BitVec.ofNat 64 536, 536⟩) = true ∧
+      ((Proof.RsaOaep.PPC64LE.encSatState D).rd ++ (Proof.RsaOaep.PPC64LE.encSatState D).wr).all
+        (Region.sep ⟨(Proof.RsaOaep.PPC64LE.encSatState D).sp + 16, 8⟩) = true := by
+  decide
+
+/-- A state meeting encryption's contract with the stack of the function in its frame (`framedArgs`). -/
+theorem enc_sat_framed {vs : List Proof.MdHashTable.PPC64LE.MVar} {w : Proof.MdHashTable.PPC64LE.MVar} (hw : w ∈ vs)
+    (hl : (Proof.MdHashTable.PPC64LE.names vs).length < 2 ^ 32) :
+    ∃ s, (Spec.RsaOaep.encryptMdTablesContract
+      (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)]) 536).pre s :=
+  ⟨_, pre_stack_grow (Proof.RsaOaep.PPC64LE.enc_pre hw hl) ⟨by decide, show 536 ≤ (0x10000 : BitVec 64).toNat by decide⟩
+    (encSat_sep _ (w.l.len ▸ w.l.lens_mem)).1 (encSat_sep _ (w.l.len ▸ w.l.lens_mem)).2⟩
+
 /-- `vg_rsa_oaep_decrypt_precomputed` as emitted (`Impl.RsaOaep.PPC64LE.Fn.decryptP`),
 with the tables of every hash function, meets its contract in constant time
 and returns without secret residue. -/
@@ -115,13 +146,15 @@ theorem decryptP_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.RsaOaep.PPC64LE.Fn.decryptP (fns3 mvars))
       (Spec.RsaOaep.decryptPrecomputedMdTablesContract
         (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", tables mvars), ("mgf1", tables mvars)])
-        Proof.RsaOaep.PPC64LE.Dec.stackBytes) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaOaep.decryptPrecomputedMdTablesApi) {
-      tables := [("hash", tables mvars), ("mgf1", tables mvars)]
-      code := Impl.RsaOaep.PPC64LE.Dec.decryptP (fns3 mvars)
-      verified := decP_ok mvars mvars_ok }
-    3792 .all
-    (decryptOut _ _)
+        4104) 32 :=
+  (fun hs => framedArgsScrubbedAll (Proof.RsaOaep.decryptPrecomputedMdTables_local _)
+    (verifiedScrubbedAll (api := Spec.RsaOaep.decryptPrecomputedMdTablesApi) {
+        tables := [("hash", tables mvars), ("mgf1", tables mvars)]
+        code := Impl.RsaOaep.PPC64LE.Dec.decryptP (fns3 mvars)
+        verified := decP_ok mvars mvars_ok }
+      3792 .all
+      (decryptOut _ _) hs)
+    hs (let ⟨_, hw⟩ := mvars_ok.mem; decP_sat_framed hw mvars_ok.2.1) (ht := by lit_decide))
     (by dsimp only; lit_decide)
 
 /-- `vg_rsa_oaep_encrypt_precomputed` as emitted (`Impl.RsaOaep.PPC64LE.Fn.encrypt`),
@@ -130,13 +163,15 @@ and returns without secret residue. -/
 theorem encrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.RsaOaep.PPC64LE.Fn.encrypt (fns3 mvars))
       (Spec.RsaOaep.encryptMdTablesContract
-        (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables mvars), ("mgf1", tables mvars)]) 304) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaOaep.encryptMdTablesApi) {
-      tables := [("hash", tables mvars), ("mgf1", tables mvars)]
-      code := Impl.RsaOaep.PPC64LE.encrypt (fns3 mvars)
-      verified := enc_ok mvars mvars_ok }
-    304 .all
-    (encryptOut _ _)
+        (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables mvars), ("mgf1", tables mvars)]) 536) 32 :=
+  (fun hs => framedArgsScrubbedAll (Proof.RsaOaep.encryptMdTables_local _)
+    (verifiedScrubbedAll (api := Spec.RsaOaep.encryptMdTablesApi) {
+        tables := [("hash", tables mvars), ("mgf1", tables mvars)]
+        code := Impl.RsaOaep.PPC64LE.encrypt (fns3 mvars)
+        verified := enc_ok mvars mvars_ok }
+      304 .all
+      (encryptOut _ _) hs)
+    hs (let ⟨_, hw⟩ := mvars_ok.mem; enc_sat_framed hw mvars_ok.2.1) (ht := by lit_decide))
     (by dsimp only; lit_decide)
 
 end VG.Proof.RsaOaep.PPC64LE.Scrub

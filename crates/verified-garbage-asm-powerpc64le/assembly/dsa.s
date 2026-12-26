@@ -5,6 +5,13 @@
 // gives.
 
 vg_dsa_derive_key:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -112(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 240(%r12)
+	std %r11, 96(%r12)
 	addi %r11, %r10, 0
 	std %r14, 104(%r11)
 	std %r15, 112(%r11)
@@ -989,9 +996,26 @@ vg_dsa_derive_key:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 112
+	addi %r1, %r1, 32
 	blr
 
 vg_dsa_sign_random_prevalidated:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -144(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 272(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 280(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 288(%r12)
+	std %r11, 112(%r12)
+	ld %r11, 296(%r12)
+	std %r11, 120(%r12)
+	ld %r11, 304(%r12)
+	std %r11, 128(%r12)
 	stdu %r1, -304(%r1)
 	addi %r12, %r1, 0
 	std %r14, 152(%r12)
@@ -1288,9 +1312,22 @@ vg_dsa_sign_random_prevalidated:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 144
+	addi %r1, %r1, 32
 	blr
 
 vg_dsa_generate_key:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -128(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 256(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 264(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 272(%r12)
+	std %r11, 112(%r12)
 	stdu %r1, -304(%r1)
 	addi %r12, %r1, 0
 	std %r14, 152(%r12)
@@ -1590,6 +1627,8 @@ vg_dsa_generate_key:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 128
+	addi %r1, %r1, 32
 	blr
 
 vg_dsa_validate_public_key:
@@ -2869,6 +2908,15 @@ vg_dsa_validate_private_key:
 	blr
 
 vg_dsa_verify_prevalidated:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -112(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 240(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 248(%r12)
+	std %r11, 104(%r12)
 	addi %r11, %r1, 96
 	ld %r11, 0(%r11)
 	std %r14, 104(%r11)
@@ -6447,6 +6495,8 @@ vg_dsa_verify_prevalidated:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 112
+	addi %r1, %r1, 32
 	blr
 
 vg_dsa_parameter_search_init:

@@ -326,6 +326,15 @@ vg_rsa_public_precompute:
 	blr
 
 vg_rsa_private_precompute:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -112(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 240(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 248(%r12)
+	std %r11, 104(%r12)
 	addi %r11, %r1, 96
 	ld %r11, 0(%r11)
 	std %r14, 112(%r11)
@@ -2522,9 +2531,32 @@ vg_rsa_private_precompute:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 112
+	addi %r1, %r1, 32
 	blr
 
 vg_rsa_crt_values:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -160(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 288(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 296(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 304(%r12)
+	std %r11, 112(%r12)
+	ld %r11, 312(%r12)
+	std %r11, 120(%r12)
+	ld %r11, 320(%r12)
+	std %r11, 128(%r12)
+	ld %r11, 328(%r12)
+	std %r11, 136(%r12)
+	ld %r11, 336(%r12)
+	std %r11, 144(%r12)
+	ld %r11, 344(%r12)
+	std %r11, 152(%r12)
 	addi %r11, %r1, 144
 	ld %r11, 0(%r11)
 	std %r14, 0(%r11)
@@ -5829,9 +5861,36 @@ vg_rsa_crt_values:
 	li %r11, 0
 	li %r12, 0
 	addc %r0, %r0, %r0
+	addi %r1, %r1, 160
+	addi %r1, %r1, 32
 	blr
 
 vg_rsa_check_key:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -176(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 304(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 312(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 320(%r12)
+	std %r11, 112(%r12)
+	ld %r11, 328(%r12)
+	std %r11, 120(%r12)
+	ld %r11, 336(%r12)
+	std %r11, 128(%r12)
+	ld %r11, 344(%r12)
+	std %r11, 136(%r12)
+	ld %r11, 352(%r12)
+	std %r11, 144(%r12)
+	ld %r11, 360(%r12)
+	std %r11, 152(%r12)
+	ld %r11, 368(%r12)
+	std %r11, 160(%r12)
+	ld %r11, 376(%r12)
+	std %r11, 168(%r12)
 	addi %r11, %r1, 160
 	ld %r11, 0(%r11)
 	std %r14, 0(%r11)
@@ -9239,9 +9298,24 @@ vg_rsa_check_key:
 	li %r11, 0
 	li %r12, 0
 	addc %r0, %r0, %r0
+	addi %r1, %r1, 176
+	addi %r1, %r1, 32
 	blr
 
 vg_rsa_recover_primes_det:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -128(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 256(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 264(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 272(%r12)
+	std %r11, 112(%r12)
+	ld %r11, 280(%r12)
+	std %r11, 120(%r12)
 	addi %r11, %r1, 112
 	ld %r11, 0(%r11)
 	addi %r12, %r8, 7
@@ -14224,4 +14298,6 @@ vg_rsa_recover_primes_det:
 	li %r11, 0
 	li %r12, 0
 	addc %r0, %r0, %r0
+	addi %r1, %r1, 128
+	addi %r1, %r1, 32
 	blr

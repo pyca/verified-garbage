@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.PPC64LE.Args
 public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.AesGcm.PPC64LE
 public import VerifiedGarbage.Impl.AesOcb.PPC64LE
@@ -21,7 +22,7 @@ without secret residue (`Proof/AesOcb/PPC64LE/Scrub.lean`).
 
 namespace VG.Impl.AesOcb.PPC64LE.Fn
 
-open VG.Impl.Frame.PPC64LE (framed)
+open VG.Impl.Frame.PPC64LE (framed framedArgs)
 
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
@@ -33,12 +34,12 @@ def init : Prog isa :=
 
 /-- `vg_aes_ocb_seal`, as emitted. -/
 def «seal» : Prog isa :=
-  scrubAll 0 640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchArgs 640 2 Impl.AesOcb.PPC64LE.seal)
+  framedArgs 2 (scrubAll 0 640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+    (Impl.StackScratch.PPC64LE.withStackScratchArgs 640 2 Impl.AesOcb.PPC64LE.seal))
 
 /-- `vg_aes_ocb_open`, as emitted. -/
 def «open» : Prog isa :=
-  scrubAll 32 640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchArgs 640 2 Impl.AesOcb.PPC64LE.open)
+  framedArgs 2 (scrubAll 32 640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+    (Impl.StackScratch.PPC64LE.withStackScratchArgs 640 2 Impl.AesOcb.PPC64LE.open))
 
 end VG.Impl.AesOcb.PPC64LE.Fn

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Bignum.PPC64LE.Precompute
+public import VerifiedGarbage.Impl.Frame.PPC64LE.Args
 public import VerifiedGarbage.Impl.Bignum.PPC64LE.PrivPre
 public import VerifiedGarbage.Impl.Rsa.PPC64LE.CheckKey
 public import VerifiedGarbage.Impl.Rsa.PPC64LE.CrtValues
@@ -23,6 +24,7 @@ namespace VG.Impl.Rsa.PPC64LE.Fn
 
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Frame.PPC64LE (framedArgs)
 
 /-- `vg_rsa_public_precompute`, as emitted. -/
 def publicPrecompute : Prog isa :=
@@ -31,22 +33,22 @@ def publicPrecompute : Prog isa :=
 
 /-- `vg_rsa_private_precompute`, as emitted. -/
 def privatePrecompute : Prog isa :=
-  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.Bignum.PPC64LE.PrivPre.code)
+  framedArgs 2 (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.Bignum.PPC64LE.PrivPre.code))
 
 /-- `vg_rsa_crt_values`, as emitted. -/
 def crtValues : Prog isa :=
-  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-    (Impl.Rsa.PPC64LE.CrtValues.code)
+  framedArgs 8 (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    (Impl.Rsa.PPC64LE.CrtValues.code))
 
 /-- `vg_rsa_check_key`, as emitted. -/
 def checkKey : Prog isa :=
-  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-    (Impl.Rsa.PPC64LE.CheckKey.code)
+  framedArgs 10 (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    (Impl.Rsa.PPC64LE.CheckKey.code))
 
 /-- `vg_rsa_recover_primes_det`, as emitted. -/
 def recoverPrimesDet : Prog isa :=
-  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-    (Impl.Rsa.PPC64LE.RecoverDet.code)
+  framedArgs 4 (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    (Impl.Rsa.PPC64LE.RecoverDet.code))
 
 end VG.Impl.Rsa.PPC64LE.Fn

@@ -811,6 +811,13 @@ vg_sm4_gcm_seal:
 	blr
 
 vg_sm4_gcm_open:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -112(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 240(%r12)
+	std %r11, 96(%r12)
 	stdu %r1, -400(%r1)
 	addi %r12, %r1, 0
 	ld %r0, 496(%r12)
@@ -1519,6 +1526,8 @@ vg_sm4_gcm_open:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 112
+	addi %r1, %r1, 32
 	blr
 
 vg_sm4_gcm_stream_encrypt:

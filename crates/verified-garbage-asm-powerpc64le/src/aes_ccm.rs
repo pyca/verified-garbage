@@ -20,11 +20,11 @@
 /// * `tag_len` must be 4, 6, 8, 10, 12, 14 or 16, and `nonce_len` from 7 to 13 (Appendix A.1).
 /// * `len` must be less than `2^(8 * (15 - nonce_len))` (Appendix A.1).
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 576 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 744 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ccm_seal(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut u8, tag_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "wf0h+AAAgTmgAgzoYAAM+KgCDOhoAAz4eAAMOHAADPgAAIE5cABs6aYCCHyIAOv5kAAL+pgAK/qgAEv6qABr+rAAi/q4AKv6wADL+sgA6/qAAMv50AAL+Hhbbn1oAOzpYABs6XgbcHx4I5F82ADu+OAADvnoAM748ABu+XhLNn14U1d9AAAAODAADvg4AA74DgAgOVBIJn0wAC6ZeCujfDEALjl4M8R8"
+        r#".base64 "pgIIfBAAAfjh/yH4kf8h+AAAgTnwAGzpYABs+fgAbOloAGz5wf0h+AAAgTmgAgzoYAAM+KgCDOhoAAz4eAAMOHAADPgAAIE5cABs6aYCCHyIAOv5kAAL+pgAK/qgAEv6qABr+rAAi/q4AKv6wADL+sgA6/qAAMv50AAL+Hhbbn1oAOzpYABs6XgbcHx4I5F82ADu+OAADvnoAM748ABu+XhLNn14U1d9AAAAODAADvg4AA74DgAgOVBIJn0wAC6ZeCujfDEALjl4M8R8"
 20:
 .base64 "AAADiAAACZgBAGM4AQApOf//hDgAACQo"
 bne %cr0, 20b
@@ -122,7 +122,7 @@ bne %cr0, 221b
 222:
 .base64 "AAADiAAACZgBAGM4AQApOf//hDgAACQo"
 bne %cr0, 222b
-.base64 "0AAO6KYDCHyIAO7pkAAO6pgALuqgAE7qqABu6rAAjuq4AK7qwADO6sgA7uqAAM7pQAIhOAAAADjB/SH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+EACITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxJxzEiAAgE4=""#,
+.base64 "0AAO6KYDCHyIAO7pkAAO6pgALuqgAE7qqABu6rAAjuq4AK7qwADO6sgA7uqAAM7pQAIhOAAAADjB/SH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+EACITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxJxzEnAAITggACE4IACATg==""#,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
     )
@@ -145,11 +145,11 @@ bne %cr0, 222b
 /// * `tag_len` must be 4, 6, 8, 10, 12, 14 or 16, and `nonce_len` from 7 to 13 (Appendix A.1).
 /// * `len` must be less than `2^(8 * (15 - nonce_len))` (Appendix A.1).
 /// * `data` must not overlap `schedule`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 576 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 744 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ccm_open(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "wf0h+AAAgTmgAgzoYAAM+KgCDOhoAAz4eAAMOHAADPgAAIE5cABs6aYCCHyIAOv5kAAL+pgAK/qgAEv6qABr+rAAi/q4AKv6wADL+sgA6/qAAMv50AAL+Hhbbn1oAOzpYABs6XgbcHx4I5F82ADu+OAADvnoAM748ABu+XhLNn14U1d9AAAAODAADvg4AA74DgAgOVBIJn0wAC6ZeCujfDEALjl4M8R8"
+        r#".base64 "pgIIfBAAAfjh/yH4kf8h+AAAgTnwAGzpYABs+fgAbOloAGz5wf0h+AAAgTmgAgzoYAAM+KgCDOhoAAz4eAAMOHAADPgAAIE5cABs6aYCCHyIAOv5kAAL+pgAK/qgAEv6qABr+rAAi/q4AKv6wADL+sgA6/qAAMv50AAL+Hhbbn1oAOzpYABs6XgbcHx4I5F82ADu+OAADvnoAM748ABu+XhLNn14U1d9AAAAODAADvg4AA74DgAgOVBIJn0wAC6ZeCujfDEALjl4M8R8"
 20:
 .base64 "AAADiAAACZgBAGM4AQApOf//hDgAACQo"
 bne %cr0, 20b
@@ -257,7 +257,7 @@ beq %cr0, 224f
 .base64 "AAADiDhIAHwAAAOYAQBjOP//hDgAACQo"
 bne %cr0, 225b
 224:
-.base64 "eKujftAADuimAwh8iADu6ZAADuqYAC7qoABO6qgAbuqwAI7quACu6sAAzurIAO7qgADO6UACITgAAAA4wf0h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPhAAiE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEnHMSIACATg==""#,
+.base64 "eKujftAADuimAwh8iADu6ZAADuqYAC7qoABO6qgAbuqwAI7quACu6sAAzurIAO7qgADO6UACITgAAAA4wf0h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPhAAiE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEnHMScAAhOCAAITggAIBO""#,
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
     )

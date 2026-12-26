@@ -5,6 +5,21 @@
 // gives.
 
 vg_rsa_pkcs1_verify_precomputed:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -144(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 272(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 280(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 288(%r12)
+	std %r11, 112(%r12)
+	ld %r11, 296(%r12)
+	std %r11, 120(%r12)
+	ld %r11, 304(%r12)
+	std %r11, 128(%r12)
 	addi %r12, %r1, 0
 	ld %r11, 96(%r12)
 	subf %r11, %r4, %r11
@@ -173,9 +188,26 @@ vg_rsa_pkcs1_verify_precomputed:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 144
+	addi %r1, %r1, 32
 	blr
 
 vg_rsa_pkcs1_recover_precomputed:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -144(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 272(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 280(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 288(%r12)
+	std %r11, 112(%r12)
+	ld %r11, 296(%r12)
+	std %r11, 120(%r12)
+	ld %r11, 304(%r12)
+	std %r11, 128(%r12)
 	addi %r12, %r1, 0
 	ld %r11, 96(%r12)
 	subf %r11, %r6, %r11
@@ -397,9 +429,46 @@ vg_rsa_pkcs1_recover_precomputed:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 144
+	addi %r1, %r1, 32
 	blr
 
 vg_rsa_pkcs1_sign_precomputed:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -224(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 352(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 360(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 368(%r12)
+	std %r11, 112(%r12)
+	ld %r11, 376(%r12)
+	std %r11, 120(%r12)
+	ld %r11, 384(%r12)
+	std %r11, 128(%r12)
+	ld %r11, 392(%r12)
+	std %r11, 136(%r12)
+	ld %r11, 400(%r12)
+	std %r11, 144(%r12)
+	ld %r11, 408(%r12)
+	std %r11, 152(%r12)
+	ld %r11, 416(%r12)
+	std %r11, 160(%r12)
+	ld %r11, 424(%r12)
+	std %r11, 168(%r12)
+	ld %r11, 432(%r12)
+	std %r11, 176(%r12)
+	ld %r11, 440(%r12)
+	std %r11, 184(%r12)
+	ld %r11, 448(%r12)
+	std %r11, 192(%r12)
+	ld %r11, 456(%r12)
+	std %r11, 200(%r12)
+	ld %r11, 464(%r12)
+	std %r11, 208(%r12)
 	stdu %r1, -1280(%r1)
 	addi %r12, %r1, 0
 	std %r26, 208(%r12)
@@ -665,4 +734,6 @@ vg_rsa_pkcs1_sign_precomputed:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 224
+	addi %r1, %r1, 32
 	blr

@@ -26,6 +26,8 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
+import VerifiedGarbage.Proof.Rsa.Local
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.Rsa.PPC64LE.RdCT1
 meta import VerifiedGarbage.Proof.Rsa.PPC64LE.RdCorrect
@@ -370,37 +372,43 @@ theorem publicPrecompute_scrubbed :
 and returns without secret residue. -/
 theorem privatePrecompute_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Rsa.PPC64LE.Fn.privatePrecompute
-      (Spec.Rsa.privatePrecomputeContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.privatePrecomputeApi) {
-      code := Impl.Bignum.PPC64LE.PrivPre.code
-      verified := Proof.Bignum.PPC64LE.PrivPre.pp_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (privatePrecomputeOut _)
+      (Spec.Rsa.privatePrecomputeContract PPC64LE.abi 168) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Rsa.privatePrecompute_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Rsa.privatePrecomputeApi) {
+        code := Impl.Bignum.PPC64LE.PrivPre.code
+        verified := Proof.Bignum.PPC64LE.PrivPre.pp_verified }
+      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+      (privatePrecomputeOut _) hs)
+    hs Proof.Bignum.PPC64LE.PrivPre.privatePrecomputeArgsSat)
     (by dsimp only; lit_decide)
 
 /-- `vg_rsa_crt_values` as emitted (`Impl.Rsa.PPC64LE.Fn.crtValues`) meets its
 contract in constant time and returns without secret residue. -/
 theorem crtValues_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Rsa.PPC64LE.Fn.crtValues
-      (Spec.Rsa.crtValuesContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi) {
-      code := Impl.Rsa.PPC64LE.CrtValues.code
-      verified := Proof.Rsa.PPC64LE.CrtValues.cv_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-    (crtValuesOut _)
+      (Spec.Rsa.crtValuesContract PPC64LE.abi 216) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Rsa.crtValues_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi) {
+        code := Impl.Rsa.PPC64LE.CrtValues.code
+        verified := Proof.Rsa.PPC64LE.CrtValues.cv_verified }
+      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+      (crtValuesOut _) hs)
+    hs Proof.Rsa.PPC64LE.CrtValues.crtValuesArgsSat)
     (by dsimp only; lit_decide)
 
 /-- `vg_rsa_check_key` as emitted (`Impl.Rsa.PPC64LE.Fn.checkKey`) meets its
 contract in constant time and returns without secret residue. -/
 theorem checkKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Rsa.PPC64LE.Fn.checkKey
-      (Spec.Rsa.checkKeyContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi) {
-      code := Impl.Rsa.PPC64LE.CheckKey.code
-      verified := Proof.Rsa.PPC64LE.KeyCheck.ck_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-    (checkKeyOut _)
+      (Spec.Rsa.checkKeyContract PPC64LE.abi 232) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Rsa.checkKey_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi) {
+        code := Impl.Rsa.PPC64LE.CheckKey.code
+        verified := Proof.Rsa.PPC64LE.KeyCheck.ck_verified }
+      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+      (checkKeyOut _) hs)
+    hs Proof.Rsa.PPC64LE.KeyCheck.checkKeyArgsSat)
     (by dsimp only; lit_decide)
 
 /-- `vg_rsa_recover_primes_det` as emitted
@@ -408,12 +416,14 @@ theorem checkKey_scrubbed :
 and returns without secret residue. -/
 theorem recoverPrimesDet_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Rsa.PPC64LE.Fn.recoverPrimesDet
-      (Spec.Rsa.recoverPrimesDetContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi) {
-      code := Impl.Rsa.PPC64LE.RecoverDet.code
-      verified := Proof.Rsa.PPC64LE.RecDet.rd_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-    (recoverPrimesDetOut _)
+      (Spec.Rsa.recoverPrimesDetContract PPC64LE.abi 184) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Rsa.recoverPrimesDet_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi) {
+        code := Impl.Rsa.PPC64LE.RecoverDet.code
+        verified := Proof.Rsa.PPC64LE.RecDet.rd_verified }
+      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+      (recoverPrimesDetOut _) hs)
+    hs Proof.Rsa.PPC64LE.Recover.recoverPrimesDetArgsSat)
     (by dsimp only; lit_decide)
 
 end VG.Proof.Rsa.PPC64LE.Scrub

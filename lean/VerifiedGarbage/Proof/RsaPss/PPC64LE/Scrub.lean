@@ -6,6 +6,8 @@ public import VerifiedGarbage.Proof.Rsa.PPC64LE.Scrub
 public import VerifiedGarbage.Proof.Rsa.PreKey
 public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Verified
 public import VerifiedGarbage.Spec.RsaPss.MdTable
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
+import VerifiedGarbage.Proof.RsaPss.Local
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.ForallLength
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -301,6 +303,34 @@ theorem signP_sat {vs : List MVar} {gs : List MVar} {w : MVar} (hw : w ∈ vs) {
   · exact ⟨_, signP_sat_of hw hw' hl (by decide) e signPSat_b48⟩
   · exact ⟨_, signP_sat_of hw hw' hl (by decide) e signPSat_b64⟩
 
+/-- A state meeting signing's contract with the stack of the function in its frame (`framedArgs`). -/
+theorem signP_sat_framed {vs : List MVar} {gs : List MVar} {w : MVar} (hw : w ∈ vs) {w' : MVar} (hw' : w' ∈ gs)
+    (hl : (allNames vs gs).length < 2 ^ 32) :
+    ∃ s, (Spec.RsaPss.signPrecomputedMdTableContract (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig
+      [("hash", MdHashTable.PPC64LE.tables vs), ("mgf1", MdHashTable.PPC64LE.tables gs)]) 4088).pre s := by
+  have hm := w.l.lens_mem
+  rw [← w.l.len] at hm
+  simp only [Impl.RsaOaep.PPC64LE.lens, List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with e | e | e | e | e | e
+  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b16) ⟨by decide, show 4088 ≤ (signPSatBase 16).sp.toNat by decide⟩
+      (show ((signPSatBase 16).rd ++ (signPSatBase 16).wr).all (Region.sep ⟨(signPSatBase 16).sp - BitVec.ofNat 64 4088, 4088⟩) = true by decide)
+      (show ((signPSatBase 16).rd ++ (signPSatBase 16).wr).all (Region.sep ⟨(signPSatBase 16).sp + 16, 8⟩) = true by decide)⟩
+  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b20) ⟨by decide, show 4088 ≤ (signPSatBase 20).sp.toNat by decide⟩
+      (show ((signPSatBase 20).rd ++ (signPSatBase 20).wr).all (Region.sep ⟨(signPSatBase 20).sp - BitVec.ofNat 64 4088, 4088⟩) = true by decide)
+      (show ((signPSatBase 20).rd ++ (signPSatBase 20).wr).all (Region.sep ⟨(signPSatBase 20).sp + 16, 8⟩) = true by decide)⟩
+  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b28) ⟨by decide, show 4088 ≤ (signPSatBase 28).sp.toNat by decide⟩
+      (show ((signPSatBase 28).rd ++ (signPSatBase 28).wr).all (Region.sep ⟨(signPSatBase 28).sp - BitVec.ofNat 64 4088, 4088⟩) = true by decide)
+      (show ((signPSatBase 28).rd ++ (signPSatBase 28).wr).all (Region.sep ⟨(signPSatBase 28).sp + 16, 8⟩) = true by decide)⟩
+  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b32) ⟨by decide, show 4088 ≤ (signPSatBase 32).sp.toNat by decide⟩
+      (show ((signPSatBase 32).rd ++ (signPSatBase 32).wr).all (Region.sep ⟨(signPSatBase 32).sp - BitVec.ofNat 64 4088, 4088⟩) = true by decide)
+      (show ((signPSatBase 32).rd ++ (signPSatBase 32).wr).all (Region.sep ⟨(signPSatBase 32).sp + 16, 8⟩) = true by decide)⟩
+  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b48) ⟨by decide, show 4088 ≤ (signPSatBase 48).sp.toNat by decide⟩
+      (show ((signPSatBase 48).rd ++ (signPSatBase 48).wr).all (Region.sep ⟨(signPSatBase 48).sp - BitVec.ofNat 64 4088, 4088⟩) = true by decide)
+      (show ((signPSatBase 48).rd ++ (signPSatBase 48).wr).all (Region.sep ⟨(signPSatBase 48).sp + 16, 8⟩) = true by decide)⟩
+  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b64) ⟨by decide, show 4088 ≤ (signPSatBase 64).sp.toNat by decide⟩
+      (show ((signPSatBase 64).rd ++ (signPSatBase 64).wr).all (Region.sep ⟨(signPSatBase 64).sp - BitVec.ofNat 64 4088, 4088⟩) = true by decide)
+      (show ((signPSatBase 64).rd ++ (signPSatBase 64).wr).all (Region.sep ⟨(signPSatBase 64).sp + 16, 8⟩) = true by decide)⟩
+
 /-- `vg_rsa_pss_sign_precomputed`, with the tables of `vs` and `gs`. -/
 theorem signP_ok' {vs : List MVar} {gs : List MVar} (h : OK vs gs) :
     Verified PPC64LE.target (Impl.RsaPss.PPC64LE.Sign.signP (MdHashTable.PPC64LE.fnsOf vs)
@@ -333,6 +363,7 @@ the signature, given that `out` holds `n_len` bytes, as on AArch64
 namespace VG.Proof.RsaPss.PPC64LE.Scrub
 
 open VG.PPC64LE VG.PPC64LE.Scrub VG.Proof.Rsa.PPC64LE.Scrub
+open VG.Impl.Frame.PPC64LE (framedArgs)
 open VG.Proof.MdHashTable.PPC64LE (mvars tables fnsOf fns3)
 open VG.Proof.RsaPss.PPC64LE (OK verify_ok' signP_ok')
 
@@ -417,13 +448,16 @@ theorem signP_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.RsaPss.PPC64LE.Fn.signP (fnsOf mvars) (fns3 mvars))
       (Spec.RsaPss.signPrecomputedMdTableContract
         (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", tables mvars), ("mgf1", tables mvars)])
-        3792) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPss.signPrecomputedMdTableApi) {
-      tables := [("hash", tables mvars), ("mgf1", tables mvars)]
-      code := Impl.RsaPss.PPC64LE.Sign.signP (fnsOf mvars) (fns3 mvars)
-      verified := signP_ok' mvars_ok }
-    3792 .all
-    (signOut _ _ _)
+        4088) 32 :=
+  (fun hs => framedArgsScrubbedAll (Proof.RsaPss.signPrecomputedMdTable_local _)
+    (verifiedScrubbedAll (api := Spec.RsaPss.signPrecomputedMdTableApi) {
+        tables := [("hash", tables mvars), ("mgf1", tables mvars)]
+        code := Impl.RsaPss.PPC64LE.Sign.signP (fnsOf mvars) (fns3 mvars)
+        verified := signP_ok' mvars_ok }
+      3792 .all
+      (signOut _ _ _) hs)
+    hs (let ⟨_, hw, _, hw'⟩ := Proof.RsaPss.PPC64LE.ok_mem mvars_ok
+        Proof.RsaPss.PPC64LE.signP_sat_framed hw hw' mvars_ok.2.2.2.2) (ht := by lit_decide))
     (by dsimp only; lit_decide)
 
 end VG.Proof.RsaPss.PPC64LE.Scrub

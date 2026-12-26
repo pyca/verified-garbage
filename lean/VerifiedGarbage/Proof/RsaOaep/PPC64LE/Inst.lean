@@ -1216,14 +1216,13 @@ theorem sat_e (D : Nat) : stackArgAddr (Proof.MdHashTable.PPC64LE.withTable (enc
 
 /-- A state meeting the contract, with both tables that of `w`, at
 `0x300000`. -/
-theorem enc_sat (hw : w ∈ vs) (hl : (Proof.MdHashTable.PPC64LE.names vs).length < 2 ^ 32) :
-    ∃ s, (encSpec (tables vs)).pre s := by
+theorem enc_pre (hw : w ∈ vs) (hl : (Proof.MdHashTable.PPC64LE.names vs).length < 2 ^ 32) :
+    (encSpec (tables vs)).pre (Proof.MdHashTable.PPC64LE.withTable (encSatState w.l.G.len) vs w) := by
   obtain hha : ∀ s : State, Spec.MdHashTable.hashAt 64 (Proof.MdHashTable.PPC64LE.withTable s vs w).mem 0x300000 =
       some w.l.G := fun s => Proof.MdHashTable.PPC64LE.hashAt_tableOf
         (Proof.MdHashTable.PPC64LE.held_tableOf (Proof.MdHashTable.PPC64LE.withTable_held s vs w)).2.2.2
   obtain hl' : w.l.G.len ∈ Impl.RsaOaep.PPC64LE.lens := w.l.len ▸ w.l.lens_mem
-  generalize hDd : w.l.G.len = D at hl'
-  refine ⟨Proof.MdHashTable.PPC64LE.withTable (encSatState D) vs w, ?_⟩
+  generalize hDd : w.l.G.len = D at hl' ⊢
   have e304 : (304 : Nat) = 303 + 1 := rfl
   obtain hha' := hha (encSatState D)
   obtain a0 := sat_a0 (vs := vs) (w := w) hl'
@@ -1258,6 +1257,10 @@ theorem enc_sat (hw : w ∈ vs) (hl : (Proof.MdHashTable.PPC64LE.names vs).lengt
          rw [hDd]; rfl)
       | exact Proof.HashTable.symsOf_distinct2 hl
       | (simp only [Spec.Rsa.lenValid]; decide)
+
+theorem enc_sat (hw : w ∈ vs) (hl : (Proof.MdHashTable.PPC64LE.names vs).length < 2 ^ 32) :
+    ∃ s, (encSpec (tables vs)).pre s :=
+  ⟨_, enc_pre hw hl⟩
 
 end
 

@@ -178,6 +178,12 @@ theorem rd_implies : rdP.Implies (Spec.Rsa.recoverPrimesDetContract abi) where
     sig_implies_sat [Spec.Rsa.recoverPrimesDetContract, Spec.Rsa.recoverPrimesDetSig, abi, argRegs, rdP,
       stackArgs_four, List.append_eq] [rvSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using rvSatState
 
+
+/-- A state that meets `vg_rsa_recover_primes_det`'s contract with the stack its frame record and the copies of its
+stack arguments take (`framedArgs`). -/
+theorem recoverPrimesDetArgsSat : ∃ s, (Spec.Rsa.recoverPrimesDetContract abi 184).pre s := by
+  sig_implies_sat [Spec.Rsa.recoverPrimesDetContract, Spec.Rsa.recoverPrimesDetSig, abi, argRegs, rdP, stackArgs_four,
+    List.append_eq] [rvSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using rvSatState
 end VG.Proof.Rsa.PPC64LE.Recover
 
 end

@@ -2369,6 +2369,47 @@ vg_rsa_pss_verify_precomputed:
 	blr
 
 vg_rsa_pss_sign_precomputed:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -240(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 368(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 376(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 384(%r12)
+	std %r11, 112(%r12)
+	ld %r11, 392(%r12)
+	std %r11, 120(%r12)
+	ld %r11, 400(%r12)
+	std %r11, 128(%r12)
+	ld %r11, 408(%r12)
+	std %r11, 136(%r12)
+	ld %r11, 416(%r12)
+	std %r11, 144(%r12)
+	ld %r11, 424(%r12)
+	std %r11, 152(%r12)
+	ld %r11, 432(%r12)
+	std %r11, 160(%r12)
+	ld %r11, 440(%r12)
+	std %r11, 168(%r12)
+	ld %r11, 448(%r12)
+	std %r11, 176(%r12)
+	ld %r11, 456(%r12)
+	std %r11, 184(%r12)
+	ld %r11, 464(%r12)
+	std %r11, 192(%r12)
+	ld %r11, 472(%r12)
+	std %r11, 200(%r12)
+	ld %r11, 480(%r12)
+	std %r11, 208(%r12)
+	ld %r11, 488(%r12)
+	std %r11, 216(%r12)
+	ld %r11, 496(%r12)
+	std %r11, 224(%r12)
+	ld %r11, 504(%r12)
+	std %r11, 232(%r12)
 	stdu %r1, -256(%r1)
 	addi %r12, %r1, 0
 	std %r14, 112(%r12)
@@ -2918,4 +2959,6 @@ vg_rsa_pss_sign_precomputed:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
+	addi %r1, %r1, 240
+	addi %r1, %r1, 32
 	blr

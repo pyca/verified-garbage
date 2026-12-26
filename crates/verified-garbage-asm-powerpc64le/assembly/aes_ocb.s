@@ -127,6 +127,15 @@ vg_aes_ocb_init:
 	blr
 
 vg_aes_ocb_seal:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -112(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 240(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 248(%r12)
+	std %r11, 104(%r12)
 	stdu %r1, -640(%r1)
 	addi %r12, %r1, 0
 	ld %r0, 736(%r12)
@@ -888,9 +897,20 @@ vg_aes_ocb_seal:
 	vxor %v7, %v7, %v7
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 112
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_ocb_open:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -112(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 240(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 248(%r12)
+	std %r11, 104(%r12)
 	stdu %r1, -640(%r1)
 	addi %r12, %r1, 0
 	ld %r0, 736(%r12)
@@ -1698,4 +1718,6 @@ vg_aes_ocb_open:
 	vxor %v7, %v7, %v7
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 112
+	addi %r1, %r1, 32
 	blr

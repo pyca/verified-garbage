@@ -40,6 +40,8 @@ import VerifiedGarbage.Proof.Dsa.PPC64LE.VerifyBody
 import VerifiedGarbage.Proof.Dsa.PPC64LE.VerifyFn
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
+import VerifiedGarbage.Proof.Dsa.Local
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -698,41 +700,47 @@ theorem sides :
 contract in constant time and returns without secret residue. -/
 theorem deriveKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Fn.deriveKey
-      (Spec.Dsa.deriveKeyContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.deriveKeyApi) {
-      code := Impl.Dsa.PPC64LE.Derive.derive
-      verified := Proof.Dsa.PPC64LE.deriveKey_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (deriveKeyOut _)
-    (by exact sides.1)
+      (Spec.Dsa.deriveKeyContract PPC64LE.abi 168) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Dsa.deriveKey_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Dsa.deriveKeyApi) {
+        code := Impl.Dsa.PPC64LE.Derive.derive
+        verified := Proof.Dsa.PPC64LE.deriveKey_verified }
+      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+      (deriveKeyOut _)
+      (by exact sides.1))
+    (by exact sides.1) Proof.Dsa.PPC64LE.deriveKeyArgsSat
 
 /-- `vg_dsa_sign_random_prevalidated` as emitted
 (`Impl.Dsa.PPC64LE.Fn.randomSignPrevalidated`) meets its contract in constant
 time and returns without secret residue. -/
 theorem randomSignPrevalidated_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Fn.randomSignPrevalidated
-      (Spec.Dsa.randomSignPrevalidatedContract PPC64LE.abi Proof.Dsa.PPC64LE.rsStack) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.randomSignPrevalidatedApi) {
-      code := Impl.Dsa.PPC64LE.RandomSign.code
-      verified := Proof.Dsa.PPC64LE.randomSign_verified }
-    304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (randomSignPrevalidatedOut _)
-    (by exact sides.2.1)
+      (Spec.Dsa.randomSignPrevalidatedContract PPC64LE.abi 504) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Dsa.randomSignPrevalidated_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Dsa.randomSignPrevalidatedApi) {
+        code := Impl.Dsa.PPC64LE.RandomSign.code
+        verified := Proof.Dsa.PPC64LE.randomSign_verified }
+      304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+      (randomSignPrevalidatedOut _)
+      (by exact sides.2.1))
+    (by exact sides.2.1) Proof.Dsa.PPC64LE.randomSignPrevalidatedArgsSat
 
 /-- `vg_dsa_generate_key` as emitted (`Impl.Dsa.PPC64LE.Fn.generateKey`) meets its
 contract in constant time and returns without secret residue. -/
 theorem generateKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Fn.generateKey
-      (Spec.Dsa.generateKeyContract PPC64LE.abi Proof.Dsa.PPC64LE.gkStack) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.generateKeyApi) {
-      code := Impl.Dsa.PPC64LE.Generate.code
-      verified := Proof.Dsa.PPC64LE.generate_verified }
-    304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (generateKeyOut _)
-    (by exact sides.2.2.1)
+      (Spec.Dsa.generateKeyContract PPC64LE.abi 488) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Dsa.generateKey_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Dsa.generateKeyApi) {
+        code := Impl.Dsa.PPC64LE.Generate.code
+        verified := Proof.Dsa.PPC64LE.generate_verified }
+      304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+      (generateKeyOut _)
+      (by exact sides.2.2.1))
+    (by exact sides.2.2.1) Proof.Dsa.PPC64LE.generateKeyArgsSat
 
 /-- `vg_dsa_validate_public_key` as emitted
 (`Impl.Dsa.PPC64LE.Fn.validatePublicKey`) meets its contract in constant time
@@ -769,14 +777,16 @@ theorem validatePrivateKey_scrubbed :
 and returns without secret residue. -/
 theorem verifyPrevalidated_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Fn.verifyPrevalidated
-      (Spec.Dsa.verifyPrevalidatedContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.verifyPrevalidatedApi) {
-      code := Impl.Dsa.PPC64LE.Prevalidated.verify
-      verified := Proof.Dsa.PPC64LE.prevalidated_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (verifyPrevalidatedOut _)
-    (by exact sides.2.2.2.2.2)
+      (Spec.Dsa.verifyPrevalidatedContract PPC64LE.abi 168) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Dsa.verifyPrevalidated_local PPC64LE.abi)
+    (verifiedScrubbedAll (api := Spec.Dsa.verifyPrevalidatedApi) {
+        code := Impl.Dsa.PPC64LE.Prevalidated.verify
+        verified := Proof.Dsa.PPC64LE.prevalidated_verified }
+      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+      (verifyPrevalidatedOut _)
+      (by exact sides.2.2.2.2.2))
+    (by exact sides.2.2.2.2.2) Proof.Dsa.PPC64LE.verifyPrevalidatedArgsSat
 
 /-- What `verifiedScrubbedAll` needs of the parameter search with each Miller-Rabin
 round: evaluated here. -/

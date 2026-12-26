@@ -20,6 +20,8 @@ public import VerifiedGarbage.Spec.Ocb.Contract
 public import VerifiedGarbage.TCB.PPC64LE.Isa
 public import VerifiedGarbage.TCB.PPC64LE.Target
 import VerifiedGarbage.Proof.Aes.ScrubLocal
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
+import VerifiedGarbage.Proof.Modes.Local
 import VerifiedGarbage.Proof.AesGcm.PPC64LE.Absorb
 import VerifiedGarbage.Proof.AesGcm.PPC64LE.Compare
 import VerifiedGarbage.Proof.AesGcm.PPC64LE.Fn
@@ -851,30 +853,48 @@ theorem init_scrubbed :
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
+/-- A state that meets `vg_aes_ocb_seal`'s contract with the stack its frame record and the copies
+of its arguments take (`framedArgs`). -/
+theorem sealArgsSat : ∃ s, (Spec.Ocb.sealContract PPC64LE.abi 808).pre s := by
+  implies_sat [Spec.Ocb.sealContract, Spec.Ocb.sealSig, Spec.Ocb.sealPre, PPC64LE.abi,
+    PPC64LE.argRegs, stackArg, stackArgAddr, List.getD, List.range, List.range.loop]
+    [sealFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using sealFrameSat
+
+/-- A state that meets `vg_aes_ocb_open`'s contract with the stack its frame record and the copies
+of its arguments take (`framedArgs`). -/
+theorem openArgsSat : ∃ s, (Spec.Ocb.openContract PPC64LE.abi 808).pre s := by
+  implies_sat [Spec.Ocb.openContract, Spec.Ocb.openSig, Spec.Ocb.openPre, Spec.Ocb.openLeak,
+    PPC64LE.abi, PPC64LE.argRegs, stackArg, stackArgAddr, List.getD, List.range, List.range.loop]
+    [openFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using openFrameSat
+
 /-- `vg_aes_ocb_seal` as emitted (`Impl.AesOcb.PPC64LE.Fn.seal`) meets its
 contract in constant time and returns without secret residue. -/
 theorem seal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesOcb.PPC64LE.Fn.seal
-      (Spec.Ocb.sealContract PPC64LE.abi 640) 0 :=
-  verifiedScrubbedAll (api := Spec.Ocb.sealApi) {
-      code := Impl.StackScratch.PPC64LE.withStackScratchArgs 640 2 Impl.AesOcb.PPC64LE.«seal»
-      verified := Proof.AesOcb.seal_keyed Proof.AesOcb.PPC64LE.seal_framed }
-    640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
-    (sealOut _)
+      (Spec.Ocb.sealContract PPC64LE.abi 808) 0 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Modes.ocbSeal_local PPC64LE.abi)
+    (verifiedScrubbedAll   (api := Spec.Ocb.sealApi) {
+        code := Impl.StackScratch.PPC64LE.withStackScratchArgs 640 2 Impl.AesOcb.PPC64LE.«seal»
+        verified := Proof.AesOcb.seal_keyed Proof.AesOcb.PPC64LE.seal_framed }
+      640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+      (sealOut _) hs)
+    hs sealArgsSat)
     (by dsimp only; lit_decide)
 
 /-- `vg_aes_ocb_open` as emitted (`Impl.AesOcb.PPC64LE.Fn.open`) meets its
 contract in constant time and returns without secret residue. -/
 theorem open_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesOcb.PPC64LE.Fn.open
-      (Spec.Ocb.openContract PPC64LE.abi 640) 32 :=
-  verifiedScrubbedAll (api := Spec.Ocb.openApi) {
-      code := Impl.StackScratch.PPC64LE.withStackScratchArgs 640 2 Impl.AesOcb.PPC64LE.«open»
-      verified := Proof.AesOcb.open_keyed Proof.AesOcb.PPC64LE.open_framed }
-    640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
-    (openOut _)
+      (Spec.Ocb.openContract PPC64LE.abi 808) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Modes.ocbOpen_local PPC64LE.abi)
+    (verifiedScrubbedAll   (api := Spec.Ocb.openApi) {
+        code := Impl.StackScratch.PPC64LE.withStackScratchArgs 640 2 Impl.AesOcb.PPC64LE.«open»
+        verified := Proof.AesOcb.open_keyed Proof.AesOcb.PPC64LE.open_framed }
+      640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+      (openOut _) hs)
+    hs openArgsSat)
     (by dsimp only; lit_decide)
 
 end VG.Proof.AesOcb.PPC64LE.Scrub

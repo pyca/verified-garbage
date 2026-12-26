@@ -635,6 +635,13 @@ vg_chacha20_poly1305_open:
 	blr
 
 vg_chacha20_poly1305_open_to:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -112(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 240(%r12)
+	std %r11, 96(%r12)
 	stdu %r1, -768(%r1)
 	addi %r12, %r1, 0
 	ld %r0, 864(%r12)
@@ -1001,9 +1008,18 @@ vg_chacha20_poly1305_open_to:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 112
+	addi %r1, %r1, 32
 	blr
 
 vg_chacha20_poly1305_seal_gather:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -112(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 240(%r12)
+	std %r11, 96(%r12)
 	stdu %r1, -80(%r1)
 	addi %r12, %r1, 0
 	std %r3, 32(%r12)
@@ -1139,4 +1155,6 @@ vg_chacha20_poly1305_seal_gather:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 112
+	addi %r1, %r1, 32
 	blr

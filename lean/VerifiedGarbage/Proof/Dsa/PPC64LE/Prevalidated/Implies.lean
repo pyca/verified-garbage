@@ -127,4 +127,27 @@ theorem prevalidated_implies : vpContract.Implies (Spec.Dsa.verifyPrevalidatedCo
            Mem.read] at h₁ h₂
          bv_omega)
 
+/-- A state that meets `vg_dsa_verify_prevalidated`'s contract with the stack its frame record and
+the copies of its stack arguments take (`framedArgs`). -/
+theorem verifyPrevalidatedArgsSat : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 168).pre s := by
+  have hv : Spec.Dsa.validatePublicKeyBytes 128 20
+      (Spec.Rsa.bytesAt prevalidatedSatState.mem 0x1000 404) = true := by
+    rw [prevalidatedSat_key]; exact VG.Proof.Dsa.validKeyWitness_valid
+  refine ⟨prevalidatedSatState, ?_⟩
+  sig_pre [Spec.Dsa.verifyPrevalidatedContract, Spec.Dsa.verifySig, abi, argRegs, stackArgs_two,
+    List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts, List.filterMap_cons,
+    List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false, List.cons_append,
+    List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, pairFacts_two, List.range, List.range.loop]
+  sig_and_intros
+  rotate_right
+  · exact hv
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro a h₁ h₂
+       sig_simp_only [Region.Contains, prevalidatedSatState, satState, stackArg, stackArgAddr, Mem.readW,
+         Mem.read] at h₁ h₂
+       bv_omega)
+
 end VG.Proof.Dsa.PPC64LE
