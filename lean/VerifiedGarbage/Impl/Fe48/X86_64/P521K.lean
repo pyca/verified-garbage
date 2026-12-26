@@ -180,4 +180,25 @@ def ldB11 : List Instr :=
   (List.range 11).map fun j => Instr.evLoad (VG.Impl.Rsa.X86_64.CrtIfma.vreg (11 + j)) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .r9 (32 * j))
 def stR11 : List Instr := (List.range 11).map fun j => Instr.evStore (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdx (32 * j)) (VG.Impl.Rsa.X86_64.CrtIfma.vreg j)
 
+/-- The words of `mulK`'s constants, at `r10`. -/
+def kwordsK : List Nat := poolK.flatMap fun k => [k.w0, k.w1, k.w2, k.w3]
+
+/-- The byte of the row of constant `v` among `mulK`'s. -/
+def kOffK (v : Nat) : Nat := 32 * (poolK.map K4.w0).idxOf v
+
+/-- The carry of the 11 limbs in `ymm(o)`–`ymm(o + 10)`: each limb keeps its own bits and takes the bits above the limb below,
+the lowest those above the highest (`2 ^ 521 = 1` modulo `p`); `ymm28`–`ymm31` are its scratch. -/
+def carW (o : Nat) : List Instr :=
+  let v := VG.Impl.Rsa.X86_64.CrtIfma.vreg
+  let t (j : Nat) := v (30 + j % 2)
+  let mk (j : Nat) := v (if w j = 48 then 28 else 29)
+  [.evLoad (v 28) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .r10 (kOffK (2 ^ 48 - 1))),
+    .evLoad (v 29) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .r10 (kOffK (2 ^ 47 - 1))),
+    eshift false .vpsrlq (t 0) (v o) (BitVec.ofNat 8 (w 0)), ebin false .vpandq (v o) (v o) (mk 0)] ++
+  ((List.range 10).flatMap fun i =>
+    [eshift false .vpsrlq (t (i + 1)) (v (o + i + 1)) (BitVec.ofNat 8 (w (i + 1))),
+      ebin false .vpandq (v (o + i + 1)) (v (o + i + 1)) (mk (i + 1)),
+      ebin false .vpaddq (v (o + i + 1)) (v (o + i + 1)) (t i)]) ++
+  [ebin false .vpaddq (v o) (v o) (t 10)]
+
 end VG.Impl.Fe48.X86_64.P521K
