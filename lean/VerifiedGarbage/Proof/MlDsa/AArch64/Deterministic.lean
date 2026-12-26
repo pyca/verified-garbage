@@ -29,10 +29,10 @@ namespace VG.Proof.MlDsa.AArch64.Det
 open VG VG.AArch64 VG.Proof.MlDsa.Det
 open VG.Impl.MlDsa.AArch64.Deterministic (setup)
 
-theorem hed_words (k L W : Nat) : ((hedSig k L W).words abi.ptrBits).length = 8 := rfl
-theorem det_words (k L W : Nat) : ((detSig k L W).words abi.ptrBits).length = 7 := rfl
-theorem hed_hk (k L W : Nat) : ((hedSig k L W).words abi.ptrBits).length ≤ 8 := Nat.le_of_ble_eq_true rfl
-theorem det_hk (k L W : Nat) : ((detSig k L W).words abi.ptrBits).length ≤ 8 := Nat.le_of_ble_eq_true rfl
+theorem hed_words (k : KeyArr) (L W : Nat) : ((hedSig k L W).words abi.ptrBits).length = 8 := rfl
+theorem det_words (k : KeyArr) (L W : Nat) : ((detSig k L W).words abi.ptrBits).length = 7 := rfl
+theorem hed_hk (k : KeyArr) (L W : Nat) : ((hedSig k L W).words abi.ptrBits).length ≤ 8 := Nat.le_of_ble_eq_true rfl
+theorem det_hk (k : KeyArr) (L W : Nat) : ((detSig k L W).words abi.ptrBits).length ≤ 8 := Nat.le_of_ble_eq_true rfl
 
 /-! ## `setup` -/
 
@@ -54,27 +54,27 @@ theorem setup_facts (s : State) :
 
 /-! ## The arguments and regions -/
 
-theorem det_regRegions (k L W : Nat) (s : State) :
+theorem det_regRegions (k : KeyArr) (L W : Nat) (s : State) :
     regRegions (detSig k L W) s =
-      [(⟨s.gpr .x0, k * Elem.size .u8⟩, false), (⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩, false),
+      [(⟨s.gpr .x0, k.n * k.elem.size⟩, false), (⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩, false),
         (⟨s.gpr .x3, (s.gpr .x4).toNat * Elem.size .u8⟩, false), (⟨s.gpr .x5, L * Elem.size .u8⟩, true),
         (⟨s.gpr .x6, W * Elem.size .u64⟩, true)] := rfl
 
-theorem hed_regRegions (k L W : Nat) (s : State) :
+theorem hed_regRegions (k : KeyArr) (L W : Nat) (s : State) :
     regRegions (hedSig k L W) s =
-      [(⟨s.gpr .x0, k * Elem.size .u8⟩, false), (⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩, false),
+      [(⟨s.gpr .x0, k.n * k.elem.size⟩, false), (⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩, false),
         (⟨s.gpr .x3, (s.gpr .x4).toNat * Elem.size .u8⟩, false), (⟨s.gpr .x5, 32 * Elem.size .u8⟩, false),
         (⟨s.gpr .x6, L * Elem.size .u8⟩, true), (⟨s.gpr .x7, W * Elem.size .u64⟩, true)] := rfl
 
-theorem det_regArgs (k L W : Nat) (s : State) :
+theorem det_regArgs (k : KeyArr) (L W : Nat) (s : State) :
     regArgs (detSig k L W) s = [s.gpr .x0, s.gpr .x1, s.gpr .x2, s.gpr .x3, s.gpr .x4, s.gpr .x5, s.gpr .x6] := rfl
 
-theorem hed_regArgs (k L W : Nat) (s : State) :
+theorem hed_regArgs (k : KeyArr) (L W : Nat) (s : State) :
     regArgs (hedSig k L W) s =
       [s.gpr .x0, s.gpr .x1, s.gpr .x2, s.gpr .x3, s.gpr .x4, s.gpr .x5, s.gpr .x6, s.gpr .x7] := rfl
 
 /-- The callee's arguments: the wrapper's, with the zero bytes' address inserted. -/
-theorem setup_args (k L W : Nat) (s : State) :
+theorem setup_args (k : KeyArr) (L W : Nat) (s : State) :
     regArgs (hedSig k L W) (setupSt s) = ins (regArgs (detSig k L W) s) (s.syms "VG_MLDSA_ZERO_RND") := by
   obtain ⟨h5, h6, h7, hg, -⟩ := setup_facts s
   rw [hed_regArgs, det_regArgs, h5, h6, h7, hg .x0 (by decide) (by decide) (by decide),
@@ -91,16 +91,16 @@ abbrev zReg (s : State) : Region := ⟨s.syms "VG_MLDSA_ZERO_RND", 8 * zeroRnd.2
 one in which the hedged one's does: `sig` and `scratch` moved down a
 register, and the hedged `rnd` buffer zeroed and named as the table of zero
 bytes. -/
-def detOf (k : Nat) (K : List (String × List (BitVec 64))) (s : State) : State :=
+def detOf (k : KeyArr) (K : List (String × List (BitVec 64))) (s : State) : State :=
   { s with
     gpr := fun r => if r = .x5 then s.gpr .x6 else if r = .x6 then s.gpr .x7 else s.gpr r
     mem := zeroed s.mem (s.gpr .x5)
     syms := fun n => if n = "VG_MLDSA_ZERO_RND" then s.gpr .x5 else s.syms n
-    rd := [⟨s.gpr .x0, k * Elem.size .u8⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩,
+    rd := [⟨s.gpr .x0, k.n * k.elem.size⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩,
       ⟨s.gpr .x3, (s.gpr .x4).toNat * Elem.size .u8⟩, ⟨s.gpr .x5, 8 * zeroRnd.2.length⟩] ++ constRegs K s }
 
 section
-variable {k L W st : Nat} {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+variable {k : KeyArr} {L W st : Nat} {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
   {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)} {post : (detSig k L W).Post abi.ptrBits}
   {leak : Option (Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat))}
 
@@ -108,7 +108,7 @@ variable {k L W st : Nat} {c₀ : String × List (BitVec 64)} {cs : List (String
 theorem det_pre {s : State}
     (hs : ((detSig k L W).contract (abi.withConsts (zeroRnd :: c₀ :: cs)) pre post true st leak).pre s) :
     (st = 0 ∨ st ≤ s.sp.toNat) ∧
-      s.rd = [⟨s.gpr .x0, k * Elem.size .u8⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩,
+      s.rd = [⟨s.gpr .x0, k.n * k.elem.size⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩,
         ⟨s.gpr .x3, (s.gpr .x4).toNat * Elem.size .u8⟩] ++ constRegs (zeroRnd :: c₀ :: cs) s ∧
       s.wr = [⟨s.gpr .x5, L * Elem.size .u8⟩, ⟨s.gpr .x6, W * Elem.size .u64⟩] ∧
       (regRegions (detSig k L W) s).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) ∧
@@ -125,10 +125,10 @@ theorem det_pre {s : State}
   rfl
 
 /-- The callee's state, with the permissions of its contract. -/
-def narrowZ (k : Nat) (c₀ : String × List (BitVec 64)) (cs : List (String × List (BitVec 64))) (s : State) :
+def narrowZ (k : KeyArr) (c₀ : String × List (BitVec 64)) (cs : List (String × List (BitVec 64))) (s : State) :
     State :=
   (setupSt s).withRegions
-    ([⟨s.gpr .x0, k * Elem.size .u8⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩,
+    ([⟨s.gpr .x0, k.n * k.elem.size⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩,
       ⟨s.gpr .x3, (s.gpr .x4).toNat * Elem.size .u8⟩, ⟨s.syms "VG_MLDSA_ZERO_RND", 32 * Elem.size .u8⟩] ++
       constRegs (c₀ :: cs) s) s.wr
 
@@ -475,10 +475,10 @@ theorem sat_of_hed {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Pro
     {post8 : (hedSig k L W).Post abi.ptrBits} {leak8 : Option (Curry ((hedSig k L W).words abi.ptrBits) (Mem → List Nat))}
     {s : State} (hs : ((hedSig k L W).contract (abi.withConsts (c₀ :: cs)) pre8 post8 true st leak8).pre s)
     (hfresh : ∀ c ∈ c₀ :: cs, c.1 ≠ "VG_MLDSA_ZERO_RND") (hal : (s.gpr .x5).toNat % 64 = 0)
-    (hdisj : ∀ R ∈ ([⟨s.gpr .x0, k * Elem.size .u8⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩,
+    (hdisj : ∀ R ∈ ([⟨s.gpr .x0, k.n * k.elem.size⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩,
         ⟨s.gpr .x3, (s.gpr .x4).toNat * Elem.size .u8⟩] ++ constRegs (c₀ :: cs) s : List Region),
         R.Disjoint ⟨s.gpr .x5, 32⟩)
-    (hpre : ∀ m' : Mem, (∀ R ∈ ([⟨s.gpr .x0, k * Elem.size .u8⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩,
+    (hpre : ∀ m' : Mem, (∀ R ∈ ([⟨s.gpr .x0, k.n * k.elem.size⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩,
         ⟨s.gpr .x3, (s.gpr .x4).toNat * Elem.size .u8⟩] : List Region), ∀ a, R.Contains a 1 → m' a = s.mem a) →
       Curry.apply ((hedSig k L W).words abi.ptrBits) pre8 (regArgs (hedSig k L W) s) s.mem →
       Curry.apply ((detSig k L W).words abi.ptrBits) pre
@@ -504,13 +504,13 @@ theorem sat_of_hed {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Pro
     rw [← hK]
     simp only [constRegs, Abi.constRegions, List.map_cons]
     rw [show d.syms zeroRnd.1 = s.gpr .x5 from hzd]
-  have hrdD : d.rd = [⟨s.gpr .x0, k * Elem.size .u8⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩,
+  have hrdD : d.rd = [⟨s.gpr .x0, k.n * k.elem.size⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩,
       ⟨s.gpr .x3, (s.gpr .x4).toNat * Elem.size .u8⟩] ++ constRegs (zeroRnd :: c₀ :: cs) d := by
     rw [hcK]; rfl
   have hwrD : d.wr = s.wr := rfl
   have hspD : d.sp = s.sp := rfl
   have hreg : regRegions (detSig k L W) d =
-      [(⟨s.gpr .x0, k * Elem.size .u8⟩, false), (⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩, false),
+      [(⟨s.gpr .x0, k.n * k.elem.size⟩, false), (⟨s.gpr .x1, (s.gpr .x2).toNat * Elem.size .u8⟩, false),
         (⟨s.gpr .x3, (s.gpr .x4).toNat * Elem.size .u8⟩, false), (⟨s.gpr .x6, L * Elem.size .u8⟩, true),
         (⟨s.gpr .x7, W * Elem.size .u64⟩, true)] := rfl
   simp only [List.pairwise_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,

@@ -399,7 +399,7 @@ pub const VG_MLDSA87_PREPARE_VERIFYING_KEY_MATRIX_AVX512_FEATURES: verified_garb
 /// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_verifying_key_matrix_avx512(pk: *const [u8; 2592], prepared: *mut [u8; 68160], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_verifying_key_matrix_avx512(pk: *const [u8; 2592], prepared: *mut [u64; 8520], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt_avx512}]
@@ -438,7 +438,7 @@ pub const VG_MLDSA87_PREPARE_SIGNING_KEY_MATRIX_AVX512_FEATURES: verified_garbag
 /// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_signing_key_matrix_avx512(sk: *const [u8; 4896], prepared: *mut [u8; 70464], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_signing_key_matrix_avx512(sk: *const [u8; 4896], prepared: *mut [u64; 8808], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt_avx512}]
@@ -476,7 +476,7 @@ pub const VG_MLDSA87_PREPARE_VERIFYING_KEY_MATRIX_AVX2_FEATURES: verified_garbag
 /// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_verifying_key_matrix_avx2(pk: *const [u8; 2592], prepared: *mut [u8; 68160], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_verifying_key_matrix_avx2(pk: *const [u8; 2592], prepared: *mut [u64; 8520], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt_avx2}]
@@ -515,7 +515,7 @@ pub const VG_MLDSA87_PREPARE_SIGNING_KEY_MATRIX_AVX2_FEATURES: verified_garbage_
 /// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_signing_key_matrix_avx2(sk: *const [u8; 4896], prepared: *mut [u8; 70464], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_signing_key_matrix_avx2(sk: *const [u8; 4896], prepared: *mut [u64; 8808], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt_avx2}]
@@ -549,7 +549,7 @@ call {vg_mldsa87_prepare_signing_key_matrix_shared}
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_verifying_key_matrix(pk: *const [u8; 2592], prepared: *mut [u8; 68160], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_verifying_key_matrix(pk: *const [u8; 2592], prepared: *mut [u64; 8520], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt}]
@@ -584,7 +584,7 @@ call {vg_mldsa87_prepare_verifying_key_matrix_shared}
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
 /// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_signing_key_matrix(sk: *const [u8; 4896], prepared: *mut [u8; 70464], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_signing_key_matrix(sk: *const [u8; 4896], prepared: *mut [u64; 8808], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt}]
@@ -660,7 +660,7 @@ pub const VG_MLDSA87_SIGN_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu:
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_prepared_matrix_avx512(sk: *const [u8; 70464], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_prepared_matrix_avx512(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQATIuPIBMAAA=="
 call {vg_mldsa87_sign_with_cache_avx512}
@@ -727,7 +727,7 @@ pub const VG_MLDSA87_SIGN_PREPARED_MATRIX_AVX2_FEATURES: verified_garbage_cpu::F
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `bmi1` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_prepared_matrix_avx2(sk: *const [u8; 70464], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_prepared_matrix_avx2(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQATIuPIBMAAA=="
 call {vg_mldsa87_sign_with_cache_avx2}
@@ -786,7 +786,7 @@ call {vg_mldsa87_sign_with_cache}
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_prepared_matrix(sk: *const [u8; 70464], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_prepared_matrix(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQATIuPIBMAAA=="
 call {vg_mldsa87_sign_with_cache}
@@ -855,7 +855,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_garb
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_matrix_avx512(sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_matrix_avx512(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQI"
 call {vg_mldsa87_sign_message_prepared_matrix_core_avx512}
@@ -928,7 +928,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES: verified_garbag
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_matrix_avx2(sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_matrix_avx2(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQI"
 call {vg_mldsa87_sign_message_prepared_matrix_core_avx2}
@@ -997,7 +997,7 @@ jne 20b
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_matrix(sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQI"
 call {vg_mldsa87_sign_message_prepared_matrix_core}
@@ -1062,7 +1062,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX512_FEATURES:
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_deterministic_matrix_avx512(sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_deterministic_matrix_avx512(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
 call {vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512}
@@ -1135,7 +1135,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX2_FEATURES: v
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_deterministic_matrix_avx2(sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_deterministic_matrix_avx2(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
 call {vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx2}
@@ -1200,7 +1200,7 @@ jne 20b
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_deterministic_matrix(sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_deterministic_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
 call {vg_mldsa87_sign_message_prepared_deterministic_matrix_body}
@@ -1304,7 +1304,7 @@ pub const VG_MLDSA87_VERIFY_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cp
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_prepared_matrix_avx512(pk: *const [u8; 68160], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_prepared_matrix_avx512(pk: *const [u64; 8520], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt_avx512}]
@@ -1443,7 +1443,7 @@ pub const VG_MLDSA87_VERIFY_PREPARED_MATRIX_AVX2_FEATURES: verified_garbage_cpu:
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `bmi1` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_prepared_matrix_avx2(pk: *const [u8; 68160], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_prepared_matrix_avx2(pk: *const [u64; 8520], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt_avx2}]
@@ -1574,7 +1574,7 @@ call {vg_mldsa87_verify_shared}
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_prepared_matrix(pk: *const [u8; 68160], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_prepared_matrix(pk: *const [u64; 8520], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt}]
@@ -1719,7 +1719,7 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_ga
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix_avx512(pk: *const [u8; 68160], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix_avx512(pk: *const [u64; 8520], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQI"
 lea rax, [rip + {vg_mldsa_ntt_avx512}]
@@ -1868,7 +1868,7 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES: verified_garb
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix_avx2(pk: *const [u8; 68160], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix_avx2(pk: *const [u64; 8520], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQI"
 lea rax, [rip + {vg_mldsa_ntt_avx2}]
@@ -2013,7 +2013,7 @@ jne 20b
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix(pk: *const [u8; 68160], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix(pk: *const [u64; 8520], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQI"
 lea rax, [rip + {vg_mldsa_ntt}]

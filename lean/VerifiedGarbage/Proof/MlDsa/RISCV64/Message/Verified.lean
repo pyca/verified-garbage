@@ -497,7 +497,7 @@ theorem signCall_pre {p : Params} {q : KeyForm} {STK stk : Nat} {s u : State} (h
   · refine sign_pre ((ce_gpr _ _ _ (by decide)).trans h.a0) ((ce_gpr _ _ _ (by decide)).trans h.a1)
       ((ce_gpr _ _ _ (by decide)).trans h.a2) ((ce_gpr _ _ _ (by decide)).trans h.a3)
       ((ce_gpr _ _ _ (by decide)).trans h.a4) rfl rfl (by simp only [State.withRegions_sp, State.callEntry_sp, usp]; omega_arith)
-      (by simp only [State.withRegions_sp, State.callEntry_sp, usp]; exact hp.al) hp.alx
+      (by simp only [State.withRegions_sp, State.callEntry_sp, usp]; exact hp.al) hp.alk hp.alx
       hp.kg (hp.kc.sub_right w_sub) (hp.gc.symm.sub_left muS) muW.symm hp.rg (hp.rc.sub_right w_sub)
       (hp.gc.sub_right w_sub) ?_ ?_ ?_ ?_ ?_ hp.fk muF hp.fr hp.fg (by have : scratchWords p * 8 ≤ oE (scratchWords p) := (by simp only [oE]; omega_arith); omega_arith) ?_
     case' refine_6 => exact SecretHolds.congr (s_keep iu (sk64 hF q s) hp.kg hp.kc hp.bk) hp.kp
@@ -1483,7 +1483,7 @@ theorem verifyCall_pre {p : Params} {q : KeyForm} {STK stk : Nat} {X : List Regi
   · refine verify_pre ((ce_gpr _ _ _ (by decide)).trans h.a0) ((ce_gpr _ _ _ (by decide)).trans h.a1)
       ((ce_gpr _ _ _ (by decide)).trans h.a2) ((ce_gpr _ _ _ (by decide)).trans h.a3) rfl rfl
       (by simp only [State.withRegions_sp, State.callEntry_sp, usp]; omega_arith)
-      (by simp only [State.withRegions_sp, State.callEntry_sp, usp]; exact hp.al) hp.alx
+      (by simp only [State.withRegions_sp, State.callEntry_sp, usp]; exact hp.al) hp.alk hp.alx
       (hp.kc.sub_right w_sub) muW.symm (hp.gc.sub_right w_sub) ?_ ?_ ?_ ?_ hp.fk muF hp.fg (by omega_arith) ?_
     case' refine_5 => exact PublicHolds.congr (v_keep iu (pk64 hF q s) hp.kc hp.bk) hk
     all_goals simp only [State.withRegions_sp, State.callEntry_sp, usp]

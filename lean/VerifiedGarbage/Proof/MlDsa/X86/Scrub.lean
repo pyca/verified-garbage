@@ -359,14 +359,25 @@ theorem preparePublicOut (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (sta
         forall_eq, Elem.size, Nat.mul_one] at hb
       exact prepared_agree (key_lt h3 .verifying) hb.2.1 h
 
-theorem prepareSecretOut (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (stack : Nat) :
-    PostOut (Prepare.secretContract p X86.abi stack) ((prepareSecretKeyMatrixSig p).retBits 32) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
+/-- `secretContract`'s postcondition reads the memory on return only within the buffers. -/
+theorem prepareSecret_local (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    ∀ vs m m₁ m₂ (r : BitVec ((prepareSecretKeyMatrixSig p).retBits 32)),
+      vs.length = ((prepareSecretKeyMatrixSig p).words 32).length →
+      (∀ b ∈ Sig.bufs (prepareSecretKeyMatrixSig p).params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply ((prepareSecretKeyMatrixSig p).words 32) (α := Mem → Mem → BitVec _ → Prop)
+        (fun sk prep _ m m' _ => Prepare.Prepared p .signing (Spec.Sha3.bytesAt m sk p.skLen) m' prep) vs m m₁ r →
+      Curry.apply ((prepareSecretKeyMatrixSig p).words 32) (α := Mem → Mem → BitVec _ → Prop)
+        (fun sk prep _ m m' _ => Prepare.Prepared p .signing (Spec.Sha3.bytesAt m sk p.skLen) m' prep) vs m m₂ r :=
+  fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with
     | [sk, prep, sc], _ =>
       simp only [prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
       exact prepared_agree (key_lt h3 .signing) hb.2.1 h
+
+theorem prepareSecretOut (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (stack : Nat) :
+    PostOut (Prepare.secretContract p X86.abi stack) ((prepareSecretKeyMatrixSig p).retBits 32) :=
+  postOut_of_local ScrubAbi.plain (prepareSecret_local h3)
 
 theorem ofRaw_le (x : BitVec 64) : ((ArgWord.int X86.abi.ptrBits).ofRaw x).toNat ≤ x.toNat := by
   simp only [ArgWord.ofRaw, BitVec.toNat_setWidth]
@@ -512,16 +523,53 @@ theorem msgFwdPrepared_verified (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa
   rw [e] at h
   exact h
 
+/-- The code that prepares a signing key, verified with 96 bytes of stack, called
+with its arguments (`callFwd`): verified with 128. -/
+theorem prepareFwd_verified (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {c : Prog isa}
+    (hv : Verified X86.target c (Prepare.secretContract p X86.abi 96)) (hc : NoSp c) (hd : stackUse c ≤ 96)
+    (name : String) :
+    Verified X86.target (Impl.CallFwd.X86.callFwd 3 name c) (Prepare.secretContract p X86.abi 128) := by
+  have e : slots (prepareSecretKeyMatrixSig p) = 3 := rfl
+  have h := Verified.callFwd (sig := prepareSecretKeyMatrixSig p) (name := name) hv rfl hc hd (by rw [e]; decide)
+    (fun vs _ _ hl _ _ => by
+      match vs, hl with
+      | [_, _, _], _ => trivial)
+    (fun vs m₁ m₂ m' r hl hb h => by
+      match vs, hl with
+      | [sk, prep, sc], _ =>
+        simp only [prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        have hk := bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
+        exact show Prepare.Prepared p .signing (Spec.Sha3.bytesAt m₂ sk p.skLen) m' prep from hk ▸ h)
+    (prepareSecret_local h3)
+    (by rw [e]; exact PreparedKey.secret_sat (.inr rfl) h3)
+    (fun vs m₁ m₂ hl hb => by
+      match vs, hl with
+      | [sk, prep, sc], _ =>
+        simp only [prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact congrArg (fun b => leakBytes (skDecode p b).1) (bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1).symm)
+  rw [e] at h
+  exact h
+
 /-- What `verifiedScrubbedAll` needs of `callFwd`'s code, from its callee's. -/
-theorem fwd_side {c : Prog isa} {name : String} (h : scrubFSide c [] 176 = true) :
-    scrubFSide (Impl.CallFwd.X86.callFwd 8 name c) [] 224 = true := by
+theorem fwd_side {c : Prog isa} {name : String} {m W : Nat}
+    (hc : (Impl.CallWipe.X86.copyArgs (Impl.CallWipe.X86.frameSize m) m).all (fun i => !i.isMmx) = true)
+    (h4 : (W + Impl.CallWipe.X86.frameSize m + 4) % 4 = 0)
+    (h : scrubFSide c [] W = true) :
+    scrubFSide (Impl.CallFwd.X86.callFwd m name c) [] (W + Impl.CallWipe.X86.frameSize m + 4) = true := by
   obtain ⟨hs, ht, hm, -, -⟩ := of_scrubFSide h
-  refine scrubFSide_iff.mpr ⟨?_, ?_, ?_, by decide, by decide⟩
+  refine scrubFSide_iff.mpr ⟨?_, ?_, ?_, by omega_using [], h4⟩
   · rw [stackUse_callFwd]
+    rw [Nat.add_right_comm W]
     exact Nat.add_le_add_right (Nat.add_le_add_right hs 4) _
   · simpa [tablesCall, Impl.CallFwd.X86.callFwd, inames] using ht
   · simp only [Impl.CallFwd.X86.callFwd, Code.allInstrs, hm, Bool.and_true]
-    decide
+    have e : ∀ l : List Instr, List.rec true (fun i _ ih => !i.isMmx && ih) l = l.all fun i => !i.isMmx := fun l => by
+      induction l with
+      | nil => rfl
+      | cons _ _ ih => rw [List.all_cons, ← ih]
+    exact (Bool.and_true _).trans ((congrArg (true && ·) (e _)).trans hc)
 
 section
 variable {module : String} (h : Inst p module)
@@ -760,7 +808,7 @@ theorem pkTr_scrubbed (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 �
 
 /-- `prepare_verifying_key_matrix`, with what the key's flag is. -/
 theorem preparePublicV (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepare p .verifying) (Prepare.publicContract p X86.abi 96) 0 :=
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareVerifying p) (Prepare.publicContract p X86.abi 96) 0 :=
   verifiedScrubbedAll (api := { preparePublicKeyMatrixApi p module name with
       contracts := some fun A st => Prepare.publicContract p A st })
     { code := Impl.MlDsa.X86.PreparedKey.prepare Impl.MlDsa.X86.Verify.prims p .verifying
@@ -770,28 +818,30 @@ theorem preparePublicV (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 
 
 /-- `prepare_signing_key_matrix`, with what the key's flag is. -/
 theorem prepareSecretV (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepare p .signing) (Prepare.secretContract p X86.abi 96) 0 :=
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareSigning p module) (Prepare.secretContract p X86.abi 128) 0 :=
   verifiedScrubbedAll (api := { prepareSecretKeyMatrixApi p module name with
       contracts := some fun A st => Prepare.secretContract p A st })
-    { code := Impl.MlDsa.X86.PreparedKey.prepare Impl.MlDsa.X86.Verify.prims p .signing
-      verified := PreparedKey.secret_verified Message.prep_ok h3
-      spSafe := NoSp.spSafe (PreparedKey.prepare_nosp Verify.prims_ok p .signing) }
-    (by exact prepareSecretOut h3 _) (prepareSecret_side h3)
+    { code := Impl.CallFwd.X86.callFwd 3 (Impl.MlDsa.X86.Sign.prepareName module)
+        (Impl.MlDsa.X86.PreparedKey.prepare Impl.MlDsa.X86.Verify.prims p .signing)
+      verified := prepareFwd_verified h3 (PreparedKey.secret_verified Message.prep_ok h3)
+        (PreparedKey.prepare_nosp Verify.prims_ok p .signing) (of_scrubFSide (prepareSecret_side h3)).1 _
+      spSafe := NoSp.spSafe (callFwd_noSp (PreparedKey.prepare_nosp Verify.prims_ok p .signing)) }
+    (by exact prepareSecretOut h3 _) (fwd_side (by decide) (by decide) (prepareSecret_side h3))
 
 /-- `vg_<module>_prepare_verifying_key_matrix`. -/
 theorem preparePublic_scrubbed (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepare p .verifying) (preparePublicKeyMatrixContract p X86.abi 96) 0 :=
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareVerifying p) (preparePublicKeyMatrixContract p X86.abi 96) 0 :=
   VerifiedScrubbed.post_mono (preparePublicV module name h3) id fun _ _ _ _ _ _ h => Prepare.Prepared.public h
 
 /-- `vg_<module>_prepare_signing_key_matrix`. -/
 theorem prepareSecret_scrubbed (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepare p .signing) (prepareSecretKeyMatrixContract p X86.abi 96) 0 :=
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareSigning p module) (prepareSecretKeyMatrixContract p X86.abi 128) 0 :=
   VerifiedScrubbed.post_mono (prepareSecretV module name h3) id fun _ _ _ _ _ _ h => Prepare.Prepared.secret h
 
 /-- The flag of the private matrix key is public. -/
 theorem prepareSecret_public (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    (prepareSecretKeyMatrixOut p).Of X86.abi (Impl.MlDsa.X86.Fn.prepare p .signing)
-      (prepareSecretKeyMatrixContract p X86.abi 96) :=
+    (prepareSecretKeyMatrixOut p).Of X86.abi (Impl.MlDsa.X86.Fn.prepareSigning p module)
+      (prepareSecretKeyMatrixContract p X86.abi 128) :=
   Prepare.secret_public (prepareSecretV module name h3).verified
 
 theorem keyGen_spSafe (p : Params) : (Impl.MlDsa.X86.Fn.keyGen p).all (fun i => !isa.writesSp i) = true :=
@@ -800,9 +850,13 @@ theorem keyGen_spSafe (p : Params) : (Impl.MlDsa.X86.Fn.keyGen p).all (fun i => 
 theorem pkTr_spSafe (p : Params) : (Impl.MlDsa.X86.Fn.pkTr p).all (fun i => !isa.writesSp i) = true :=
   scrubAll_spSafe (NoSp.spSafe (PkTr.pkTr_nosp p))
 
-theorem prepare_spSafe (p : Params) (k : KeyKind) :
-    (Impl.MlDsa.X86.Fn.prepare p k).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (PreparedKey.prepare_nosp Verify.prims_ok p k))
+theorem preparePublic_spSafe (p : Params) :
+    (Impl.MlDsa.X86.Fn.prepareVerifying p).all (fun i => !isa.writesSp i) = true :=
+  scrubAll_spSafe (NoSp.spSafe (PreparedKey.prepare_nosp Verify.prims_ok p .verifying))
+
+theorem prepareSecret_spSafe (p : Params) (module : String) :
+    (Impl.MlDsa.X86.Fn.prepareSigning p module).all (fun i => !isa.writesSp i) = true :=
+  scrubAll_spSafe (NoSp.spSafe (callFwd_noSp (PreparedKey.prepare_nosp Verify.prims_ok p .signing)))
 
 variable {module : String} (h : Inst p module)
 include h
@@ -853,7 +907,7 @@ theorem signMessage_scrubbed (name : String) :
       verified := msgFwd_verified (Inst.mem h) (signMessage_verified h) (Message.signMessage_nosp p (signFn h).nosp)
         (of_scrubFSide (signMessage_side h)).1 _
       spSafe := NoSp.spSafe (callFwd_noSp (Message.signMessage_nosp p (signFn h).nosp)) }
-    (by exact signMessageOut p _) (fwd_side (signMessage_side h))
+    (by exact signMessageOut p _) (fwd_side (by decide) (by decide) (signMessage_side h))
 
 /-- `vg_<module>_sign_message_prepared_matrix`. -/
 theorem preparedSignMessage_scrubbed (name : String) :
@@ -866,7 +920,7 @@ theorem preparedSignMessage_scrubbed (name : String) :
       verified := msgFwdPrepared_verified h.params (preparedSignMessage_verified h)
         (Message.signMessage_nosp p (signPreparedFn h).nosp) (of_scrubFSide (preparedSignMessage_side h)).1 _
       spSafe := NoSp.spSafe (callFwd_noSp (Message.signMessage_nosp p (signPreparedFn h).nosp)) }
-    (by exact preparedSignMessageOut p _) (fwd_side (preparedSignMessage_side h))
+    (by exact preparedSignMessageOut p _) (fwd_side (by decide) (by decide) (preparedSignMessage_side h))
 
 /-- `vg_<module>_verify_message_cached`. -/
 theorem verifyMessageCached_scrubbed (name : String) :

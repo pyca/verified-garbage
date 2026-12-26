@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.MlDsa.Contract
 public import VerifiedGarbage.Proof.MlDsa.Sign.Setup
 public import VerifiedGarbage.Proof.MlDsa.Verify.Spec
 public import VerifiedGarbage.Spec.MlDsa.MatrixKey
+public import VerifiedGarbage.Proof.Framework.WidenArg
 import VerifiedGarbage.Proof.MlDsa.MatrixKey
 import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
 import VerifiedGarbage.Proof.MlKem.Mem
@@ -62,6 +63,42 @@ def verifyWithRowsContract {M : ISA} (p : Params) (A : Abi M) (stack : Nat := 0)
     (writeArgs := true) (stack := stack)
     (leak := some fun pk mu sig _scratch _rows _rowsLen m =>
       leakBytes (bytesAt m pk p.pkLen ++ bytesAt m mu 64 ++ bytesAt m sig p.sigLen))
+
+/-! ## Signing with a matrix key and less working space -/
+
+/-- The parameters before `scratch`. -/
+abbrev matrixSignParams (p : Params) : List (String × Param) :=
+  [("sk", .array false .u64 (matrixSecretKeyWords p)), ("mu", .array false .u8 64),
+    ("rnd", .array false .u8 32), ("sig", .array true .u8 p.sigLen)]
+
+/-- `matrixSignSig` with `W` words of `scratch`. -/
+def matrixSignSigW (p : Params) (W : Nat) : Sig where
+  params := [("sk", .array false .u64 (matrixSecretKeyWords p)), ("mu", .array false .u8 64),
+    ("rnd", .array false .u8 32), ("sig", .array true .u8 p.sigLen), ("scratch", .array true .u64 W)]
+  ret := some .u32
+
+/-- `matrixSignContract` with `W` words of `scratch`. -/
+def matrixSignContractW (p : Params) (W : Nat) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  (matrixSignSigW p W).contract A
+    (pre := fun sk _mu _rnd _sig _scratch m => MatrixSecretKey p m sk)
+    (post := fun sk mu rnd sig _scratch m m' r =>
+      Outcome (fun b => signMu p b (bytesAt m sk p.skLen) (bytesAt m mu 64) (bytesAt m rnd 32)) r
+        (bytesAt m' sig p.sigLen))
+    (writeArgs := true) (stack := stack)
+    (leak := some fun sk mu rnd _sig _scratch m =>
+      matrixKeyLeak p.skLen m sk ++ signLeak p (bytesAt m sk p.skLen) (bytesAt m mu 64) (bytesAt m rnd 32))
+
+/-- Signing that needs less working space than its caller gives. -/
+theorem matrixSign_widen {T : Target} {A : Abi T.isa} (G : ArgRegions T A) {p : Params} {W stack : Nat} {c : Prog T.isa}
+    (hW : W ≤ scratchWords p) (h : Verified T c (matrixSignContractW p W A stack))
+    (hsat : ∃ s, (matrixSignContract p A stack).pre s) : Verified T c (matrixSignContract p A stack) :=
+  G.verified_widenArg (ps₁ := matrixSignParams p) (nm := "scratch") (w := true) (e := .u64)
+    (n := W) (n' := scratchWords p) (ps₂ := []) (ret := some .u32) hW
+    (fun q hq => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> exact ⟨_, _, _, rfl⟩)
+    h (fun _ _ hp => hp) (fun _ _ _ _ hl => hl)
+    (fun _ _ _ hs _ hq => G.post_narrowArg (ps₁ := matrixSignParams p) (ps₂ := []) (n := W) (n' := scratchWords p) hs (fun _ _ hp => hp) hq) hsat
 
 /-! ## The rows, entry by entry -/
 

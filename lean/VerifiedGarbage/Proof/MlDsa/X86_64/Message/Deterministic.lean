@@ -31,20 +31,21 @@ regions end with the table: `det_pre` states its precondition by register.
 namespace VG.Proof.MlDsa.X86_64.Det
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Deterministic
+open VG.Proof.MlDsa.Det (KeyArr)
 
 /-! ## The signatures -/
 
-/-- The hedged functions' signature, with the private key of `k` bytes, the
+/-- The hedged functions' signature, with the private key `k`, the
 signature of `L` and the working space of `W` words. -/
-def hedSig (k L W : Nat) : Sig where
-  params := [("sk", .array false .u8 k), ("msg", .slice false .u8 "msg_len"),
+def hedSig (k : KeyArr) (L W : Nat) : Sig where
+  params := [("sk", .array false k.elem k.n), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("rnd", .array false .u8 32),
     ("sig", .array true .u8 L), ("scratch", .array true .u64 W)]
   ret := some .u32
 
 /-- The deterministic functions' signature: `hedSig` without `rnd`. -/
-def detSig (k L W : Nat) : Sig where
-  params := [("sk", .array false .u8 k), ("msg", .slice false .u8 "msg_len"),
+def detSig (k : KeyArr) (L W : Nat) : Sig where
+  params := [("sk", .array false k.elem k.n), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("sig", .array true .u8 L),
     ("scratch", .array true .u64 W)]
   ret := some .u32
@@ -52,13 +53,13 @@ def detSig (k L W : Nat) : Sig where
 /-- The arguments `vs` of `detSig` with `z` inserted as `rnd`. -/
 def ins (vs : List (BitVec 64)) (z : BitVec 64) : List (BitVec 64) := vs.take 5 ++ z :: vs.drop 5
 
-theorem hed_words (k L W : Nat) : ((hedSig k L W).words abi.ptrBits).length = 8 := rfl
-theorem det_words (k L W : Nat) : ((detSig k L W).words abi.ptrBits).length = 7 := rfl
+theorem hed_words (k : KeyArr) (L W : Nat) : ((hedSig k L W).words abi.ptrBits).length = 8 := rfl
+theorem det_words (k : KeyArr) (L W : Nat) : ((detSig k L W).words abi.ptrBits).length = 7 := rfl
 
-theorem det_hk (k L W : Nat) : 6 ≤ ((detSig k L W).words abi.ptrBits).length := by
+theorem det_hk (k : KeyArr) (L W : Nat) : 6 ≤ ((detSig k L W).words abi.ptrBits).length := by
   rw [det_words]; decide
 
-theorem hed_hk (k L W : Nat) : 6 ≤ ((hedSig k L W).words abi.ptrBits).length := by
+theorem hed_hk (k : KeyArr) (L W : Nat) : 6 ≤ ((hedSig k L W).words abi.ptrBits).length := by
   rw [hed_words]; decide
 
 /-! ## The frame's setup -/
@@ -125,30 +126,30 @@ theorem setupMem_frame (u : State) : Frame [⟨u.gpr .rsp, 16⟩] u.mem (setupMe
 
 /-! ## The arguments and regions -/
 
-theorem det_allArgs (k L W : Nat) (s : State) :
+theorem det_allArgs (k : KeyArr) (L W : Nat) (s : State) :
     allArgs (detSig k L W) s =
       [s.gpr .rdi, s.gpr .rsi, s.gpr .rdx, s.gpr .rcx, s.gpr .r8, s.gpr .r9, stackArg s 0] := rfl
 
-theorem hed_allArgs (k L W : Nat) (s : State) :
+theorem hed_allArgs (k : KeyArr) (L W : Nat) (s : State) :
     allArgs (hedSig k L W) s =
       [s.gpr .rdi, s.gpr .rsi, s.gpr .rdx, s.gpr .rcx, s.gpr .r8, s.gpr .r9, stackArg s 0, stackArg s 1] := rfl
 
-theorem det_allRegions (k L W : Nat) (s : State) :
+theorem det_allRegions (k : KeyArr) (L W : Nat) (s : State) :
     allRegions (detSig k L W) s =
-      [(⟨s.gpr .rdi, k * Elem.size .u8⟩, false), (⟨s.gpr .rsi, (s.gpr .rdx).toNat * Elem.size .u8⟩, false),
+      [(⟨s.gpr .rdi, k.n * k.elem.size⟩, false), (⟨s.gpr .rsi, (s.gpr .rdx).toNat * Elem.size .u8⟩, false),
         (⟨s.gpr .rcx, (s.gpr .r8).toNat * Elem.size .u8⟩, false), (⟨s.gpr .r9, L * Elem.size .u8⟩, true),
         (⟨stackArg s 0, W * Elem.size .u64⟩, true), (⟨stackArgAddr s 0, 8 * 1⟩, false)] := rfl
 
-theorem hed_allRegions (k L W : Nat) (s : State) :
+theorem hed_allRegions (k : KeyArr) (L W : Nat) (s : State) :
     allRegions (hedSig k L W) s =
-      [(⟨s.gpr .rdi, k * Elem.size .u8⟩, false), (⟨s.gpr .rsi, (s.gpr .rdx).toNat * Elem.size .u8⟩, false),
+      [(⟨s.gpr .rdi, k.n * k.elem.size⟩, false), (⟨s.gpr .rsi, (s.gpr .rdx).toNat * Elem.size .u8⟩, false),
         (⟨s.gpr .rcx, (s.gpr .r8).toNat * Elem.size .u8⟩, false), (⟨s.gpr .r9, 32 * Elem.size .u8⟩, false),
         (⟨stackArg s 0, L * Elem.size .u8⟩, true), (⟨stackArg s 1, W * Elem.size .u64⟩, true),
         (⟨stackArgAddr s 0, 8 * 2⟩, false)] := rfl
 
-theorem det_bufRegions (k L W : Nat) (s : State) :
+theorem det_bufRegions (k : KeyArr) (L W : Nat) (s : State) :
     bufRegions (detSig k L W) s =
-      [(⟨s.gpr .rdi, k * Elem.size .u8⟩, false), (⟨s.gpr .rsi, (s.gpr .rdx).toNat * Elem.size .u8⟩, false),
+      [(⟨s.gpr .rdi, k.n * k.elem.size⟩, false), (⟨s.gpr .rsi, (s.gpr .rdx).toNat * Elem.size .u8⟩, false),
         (⟨s.gpr .rcx, (s.gpr .r8).toNat * Elem.size .u8⟩, false), (⟨s.gpr .r9, L * Elem.size .u8⟩, true),
         (⟨stackArg s 0, W * Elem.size .u64⟩, true)] := rfl
 
@@ -158,7 +159,7 @@ theorem det_bufRegions (k L W : Nat) (s : State) :
 abbrev K0 : List (String × List (BitVec 64)) := [Proof.MlDsa.Det.zeroRnd]
 
 /-- The deterministic contract, under the calling convention with the table. -/
-abbrev detC (k L W : Nat) (pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop))
+abbrev detC (k : KeyArr) (L W : Nat) (pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop))
     (post : (detSig k L W).Post abi.ptrBits) (st : Nat)
     (leak : Option (Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat))) : Contract isa :=
   (detSig k L W).contract (abi.withConsts K0) pre post true st leak
@@ -184,13 +185,13 @@ theorem fr_32 (a : Addr) : a - BitVec.ofNat 64 24 + BitVec.ofNat 64 32 = a + Bit
 def entryState (s : State) : State := (setupState (allocState 24 s)).callEntry
 
 section
-variable {k L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
+variable {k : KeyArr} {L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
   {post : (detSig k L W).Post abi.ptrBits} {leak : Option (Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat))}
 
 /-- The wrapper's precondition, spelled out. -/
 theorem det_pre {s : State} (hs : (detC k L W pre post (stack + 32) leak).pre s) :
     stack + 32 ≤ (s.gpr .rsp).toNat ∧ (s.gpr .rsp).toNat + 16 ≤ 2 ^ 64 ∧
-      s.rd = [⟨s.gpr .rdi, k * Elem.size .u8⟩, ⟨s.gpr .rsi, (s.gpr .rdx).toNat * Elem.size .u8⟩,
+      s.rd = [⟨s.gpr .rdi, k.n * k.elem.size⟩, ⟨s.gpr .rsi, (s.gpr .rdx).toNat * Elem.size .u8⟩,
         ⟨s.gpr .rcx, (s.gpr .r8).toNat * Elem.size .u8⟩, ⟨stackArgAddr s 0, 8 * 1⟩, ⟨zA s, 8 * 4⟩] ∧
       s.wr = [⟨s.gpr .r9, L * Elem.size .u8⟩, ⟨stackArg s 0, W * Elem.size .u64⟩] ∧
       (allRegions (detSig k L W) s).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) ∧
@@ -304,7 +305,7 @@ theorem entry_args {s : State} (hs : (detC k L W pre post (stack + 32) leak).pre
   rfl
 
 /-- The callee's state, with the permissions of its contract. -/
-def narrowD (k L W : Nat) (s : State) : State :=
+def narrowD (k : KeyArr) (L W : Nat) (s : State) : State :=
   (entryState s).withRegions (((allRegions (hedSig k L W) (entryState s)).filter (!·.2)).map (·.1))
     (((allRegions (hedSig k L W) (entryState s)).filter (·.2)).map (·.1))
 
@@ -322,7 +323,7 @@ theorem narrowD_allArgs (s : State) :
 /-- The callee's regions. -/
 theorem entry_allRegions {s : State} (hs : (detC k L W pre post (stack + 32) leak).pre s) :
     allRegions (hedSig k L W) (entryState s) =
-      [(⟨s.gpr .rdi, k * Elem.size .u8⟩, false), (⟨s.gpr .rsi, (s.gpr .rdx).toNat * Elem.size .u8⟩, false),
+      [(⟨s.gpr .rdi, k.n * k.elem.size⟩, false), (⟨s.gpr .rsi, (s.gpr .rdx).toNat * Elem.size .u8⟩, false),
         (⟨s.gpr .rcx, (s.gpr .r8).toNat * Elem.size .u8⟩, false), (⟨zA s, 32 * Elem.size .u8⟩, false),
         (⟨s.gpr .r9, L * Elem.size .u8⟩, true), (⟨stackArg s 0, W * Elem.size .u64⟩, true),
         (⟨s.gpr .rsp - BitVec.ofNat 64 24, 8 * 2⟩, false)] := by
@@ -506,7 +507,7 @@ theorem narrowD_pre {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Pr
     exact hpre _ _ _ _ rfl (entry_agree hs) (entry_zero hs) hp
 
 theorem narrowD_rd {s : State} (hs : (detC k L W pre post (stack + 32) leak).pre s) :
-    (narrowD k L W s).rd = [⟨s.gpr .rdi, k * Elem.size .u8⟩, ⟨s.gpr .rsi, (s.gpr .rdx).toNat * Elem.size .u8⟩,
+    (narrowD k L W s).rd = [⟨s.gpr .rdi, k.n * k.elem.size⟩, ⟨s.gpr .rsi, (s.gpr .rdx).toNat * Elem.size .u8⟩,
       ⟨s.gpr .rcx, (s.gpr .r8).toNat * Elem.size .u8⟩, ⟨zA s, 32 * Elem.size .u8⟩,
       ⟨s.gpr .rsp - BitVec.ofNat 64 24, 8 * 2⟩] := by
   rw [narrowD, State.withRegions_rd, entry_allRegions hs]; rfl

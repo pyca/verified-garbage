@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.Sign.Setup
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Masked
+import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
 import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.RISCV64.Taint
@@ -74,7 +75,7 @@ prologue (`spro_piece`).
 namespace VG.Proof.MlDsa.RISCV64.Sign
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
-open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece disjW disjW' reg)
+open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa PtrIn Piece disjW disjW' reg)
 open VG.Impl.MlDsa.RISCV64.Sign
 open VG.Spec.MlDsa (Params)
 open VG.Spec.Sha3 (bytesAt)
@@ -91,17 +92,11 @@ abbrev rndOf : List Byte := bytesAt σ.mem (sRnd σ) 32
 
 end
 
-/-- The public data of `signContract`. -/
+/-- The public data of the function's contract. -/
 def sPub (p : Params) (σ₁ σ₂ : State) : Prop :=
   σ₁.sp = σ₂.sp ∧ sSk σ₁ = sSk σ₂ ∧ sMu σ₁ = sMu σ₂ ∧ sRnd σ₁ = sRnd σ₂ ∧ sSig σ₁ = sSig σ₂ ∧
     sScr σ₁ = sScr σ₂ ∧ Spec.MlDsa.signLeak p (skOf p σ₁) (muOf σ₁) (rndOf σ₁) =
-      Spec.MlDsa.signLeak p (skOf p σ₂) (muOf σ₂) (rndOf σ₂) ∧ sRows σ₁ = sRows σ₂ ∧
-    σ₁.gpr .a6 = σ₂.gpr .a6
-
-theorem cSel_pub {p : Params} {σ₁ σ₂ : State} (h : sPub p σ₁ σ₂) : cSel σ₁ = cSel σ₂ := by
-  obtain ⟨-, -, -, -, -, -, -, e5, e6⟩ := h
-  simp only [cSel, sRows] at *
-  rw [e5, e6]
+      Spec.MlDsa.signLeak p (skOf p σ₂) (muOf σ₂) (rndOf σ₂) ∧ flagOf p σ₁ = flagOf p σ₂
 
 /-- The pieces of signing. -/
 abbrev SPiece (p : Params) (STK : Nat) := Piece (SPre p STK) (sPub p)
@@ -130,12 +125,10 @@ structure SC1 (p : Params) (STK : Nat) (σ s : State) : Prop where
   pres : ∀ r ∈ preserved, r ∉ savedTop → s.gpr r = σ.gpr r
   sav : TopSaved s.mem (sScr σ) σ
   sig : s.mem.readW (sScr σ + BitVec.ofNat 64 oSIG) 64 = sSig σ
-  sk : bytesAt s.mem ((slay1 p STK σ).A 2 0) p.skLen = skOf p σ
+  key : bytesAt s.mem ((slay1 p STK σ).A 2 0) (kLen p) = bytesAt σ.mem (sSk σ) (kLen p)
   mu : bytesAt s.mem ((slay1 p STK σ).A 3 0) 64 = muOf σ
   rnd : bytesAt s.mem ((slay1 p STK σ).A 4 0) 32 = rndOf σ
   pre : SPre p STK σ
-  s3 : s.gpr .s3 = cSel σ
-  rows : bytesAt s.mem (sRows σ) (sRLen σ) = bytesAt σ.mem (sRows σ) (sRLen σ)
 
 /-- What holds from the hash of `ρ″` on, from the entry state `σ`. -/
 structure SC2 (p : Params) (STK : Nat) (σ s : State) : Prop where
@@ -145,26 +138,47 @@ structure SC2 (p : Params) (STK : Nat) (σ s : State) : Prop where
   sp : s.sp = σ.sp
   pres : ∀ r ∈ preserved, r ∉ savedTop → s.gpr r = σ.gpr r
   sav : TopSaved s.mem (sScr σ) σ
-  sk : bytesAt s.mem ((slay2 p STK σ).A 2 0) p.skLen = skOf p σ
+  key : bytesAt s.mem ((slay2 p STK σ).A 2 0) (kLen p) = bytesAt σ.mem (sSk σ) (kLen p)
   mu : bytesAt s.mem ((slay2 p STK σ).A 3 0) 64 = muOf σ
   pre : SPre p STK σ
-  s3 : s.gpr .s3 = cSel σ
-  rows : bytesAt s.mem (sRows σ) (sRLen σ) = bytesAt σ.mem (sRows σ) (sRLen σ)
+
+/-- The encoding of a key is kept with the key. -/
+theorem key_sk {p : Params} {m m' : Mem} {a b : Addr} (h : bytesAt m' a (kLen p) = bytesAt m b (kLen p)) :
+    bytesAt m' a p.skLen = bytesAt m b p.skLen := by
+  have hl : 0 + p.skLen ≤ kLen p := by have := rows_le p; have := kLen_eq p; omega
+  have e : ∀ (m : Mem) (a : Addr), bytesAt m a p.skLen = ((bytesAt m a (kLen p)).drop 0).take p.skLen := fun m a => by
+    rw [Proof.MlKem.bytesAt_slice _ _ hl]; rw [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero]
+  rw [e, e, h]
+
+theorem SC1.sk {p : Params} {STK : Nat} {σ s : State} (h : SC1 p STK σ s) :
+    bytesAt s.mem ((slay1 p STK σ).A 2 0) p.skLen = skOf p σ := key_sk h.key
+theorem SC2.sk {p : Params} {STK : Nat} {σ s : State} (h : SC2 p STK σ s) :
+    bytesAt s.mem ((slay2 p STK σ).A 2 0) p.skLen = skOf p σ := key_sk h.key
+
+/-- A polynomial of the rows of the key, from the hash of `ρ″` on. -/
+theorem SC2.poly {p : Params} {STK : Nat} {σ s : State} (h : SC2 p STK σ s) {j : Nat} (hj : j < p.k * p.ℓ + p.k)
+    {f : Spec.MlDsa.Poly} (hf : PolyIs σ.mem (sSk σ + BitVec.ofNat 64 (Spec.MlDsa.matrixKeyRows p.skLen) + BitVec.ofNat 64 (1024 * j)) f) :
+    PolyIs s.mem ((slay2 p STK σ).A 2 (oK p j)) f := by
+  have hl : oK p j + 1024 ≤ kLen p := by rw [kLen_eq]; simp only [oK]; omega
+  have hk := h.key
+  simp only [Lay.A, BitVec.add_zero] at hk ⊢
+  refine Proof.MlDsa.PreparedKey.polyIs_of_copy (Proof.MlDsa.bytes_part hk hl) ?_
+  rwa [oK, BitVec.ofNat_add, ← BitVec.add_assoc]
 
 /-- A part that writes the regions `W` before the hash of `ρ″` keeps `SC1`. -/
 def sc1Chk (p : Params) (STK : Nat) (W : List (Nat × Nat × Nat)) : Bool :=
-  sepAll [scrLen p, STK, p.skLen, 64, 32] (0, 1288, 80) W && W.all (fun w => w.1 == 0 || w.1 == 1) &&
-    sepAll [scrLen p, STK, p.skLen, 64, 32] (0, 912, 8) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, 32] (2, 0, p.skLen) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, 32] (3, 0, 64) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, 32] (4, 0, 32) W
+  sepAll [scrLen p, STK, kLen p, 64, 32] (0, 1288, 80) W && W.all (fun w => w.1 == 0 || w.1 == 1) &&
+    sepAll [scrLen p, STK, kLen p, 64, 32] (0, 912, 8) W &&
+    sepAll [scrLen p, STK, kLen p, 64, 32] (2, 0, kLen p) W &&
+    sepAll [scrLen p, STK, kLen p, 64, 32] (3, 0, 64) W &&
+    sepAll [scrLen p, STK, kLen p, 64, 32] (4, 0, 32) W
 
 /-- A part that writes the regions `W` after the hash of `ρ″` keeps `SC2`. -/
 def sc2Chk (p : Params) (STK : Nat) (W : List (Nat × Nat × Nat)) : Bool :=
-  sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, 1288, 80) W &&
+  sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, 1288, 80) W &&
     W.all (fun w => w.1 == 0 || w.1 == 1 || w.1 == 4) &&
-    sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (2, 0, p.skLen) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (3, 0, 64) W
+    sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (2, 0, kLen p) W &&
+    sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (3, 0, 64) W
 
 /-- Bytes of a buffer only read, kept by a part that writes only buffers of `Wb`. -/
 theorem bytes_keepR {L : Lay} {Wb : List Nat} (hL : OkW L Wb) {W : List (Nat × Nat × Nat)} {m m' : Mem}
@@ -173,15 +187,6 @@ theorem bytes_keepR {L : Lay} {Wb : List Nat} (hL : OkW L Wb) {W : List (Nat × 
   Proof.MlKem.bytesAt_frame hf (fun r hr => by
     obtain ⟨w, hw', rfl⟩ := List.mem_map.mp hr
     exact disjW hL (List.all_eq_true.mp h w hw') (.inr (hw w hw'))) hl
-
-/-- The rows, apart from the buffers that a part writes, are kept by it. -/
-theorem rows_keep {L : Lay} {W : List (Nat × Nat × Nat)} {m m' : Mem} (hf : Frame (L.RL W) m m') {X : Region}
-    (hl : X.len ≤ 2 ^ 64)
-    (h : ∀ w ∈ W, w.2.1 + w.2.2 ≤ L.size w.1 ∧ (⟨L.ptr w.1, L.size w.1⟩ : Region).Disjoint X) :
-    bytesAt m' X.base X.len = bytesAt m X.base X.len :=
-  Proof.MlKem.bytesAt_frame hf (fun r hr => by
-    obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hr
-    exact ((h w hw).2.sub_left (Lay.R_sub (h w hw).1)).symm) hl
 
 /-- The bounds of a region apart from another. -/
 theorem sepAll_bound {sz : List Nat} {a : Nat × Nat × Nat} {W : List (Nat × Nat × Nat)} (h : sepAll sz a W = true)
@@ -219,21 +224,12 @@ theorem SC1.keep {p : Params} {STK : Nat} {σ s s' : State} (h : SC1 p STK σ s)
       exact disjW hL (List.all_eq_true.mp h1 w hw'') (.inl (by decide))
   refine ⟨h.site.kept hk, hk.rd.trans h.rd, hk.wr.trans h.wr, hk.sp.trans h.sp,
     fun r hr hs => (hk.cs r hr).trans (h.pres r hr hs), h.sav.keep hk.frame (by rw [saveR_slay1 p STK σ]; exact hd),
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, h.pre⟩
   · rw [hk.frame.readW (r := (slay1 p STK σ).R 0 912 8) (Region.contains_self _ _) hd8 (by decide)]
     exact h.sig
-  · rw [bytes_keepR hL hk.frame h2 hw' (sfit1 hL 2 (by decide))]; exact h.sk
+  · rw [bytes_keepR hL hk.frame h2 hw' (sfit1 hL 2 (by decide))]; exact h.key
   · rw [bytes_keepR hL hk.frame h3 hw' (by decide)]; exact h.mu
   · rw [bytes_keepR hL hk.frame h4 hw' (by decide)]; exact h.rnd
-  · exact h.pre
-  · rw [hk.cs .s3 (by decide)]; exact h.s3
-  · refine (rows_keep (X := reg (sRows σ) (sRLen σ)) hk.frame (by have := h.pre.f_x; show sRLen σ ≤ 2 ^ 64; omega_arith)
-      fun w hw => ⟨sepAll_bound h0 hw, ?_⟩).trans h.rows
-    have e := hw' w hw
-    simp only [sWb1, List.mem_cons, List.not_mem_nil, or_false] at e
-    rcases e with e | e <;> rw [e]
-    · exact h.pre.d_cx
-    · exact h.pre.b_x
 
 theorem SC2.keep {p : Params} {STK : Nat} {σ s s' : State} (h : SC2 p STK σ s) {W : List (Nat × Nat × Nat)}
     (hk : Kept ((slay2 p STK σ).RL W) s s') (hc : sc2Chk p STK W = true) : SC2 p STK σ s' := by
@@ -250,29 +246,19 @@ theorem SC2.keep {p : Params} {STK : Nat} {σ s s' : State} (h : SC2 p STK σ s)
       exact disjW hL (List.all_eq_true.mp h0 w hw'') (.inl (by decide))
   refine ⟨h.site.kept hk, hk.rd.trans h.rd, hk.wr.trans h.wr, hk.sp.trans h.sp,
     fun r hr hs => (hk.cs r hr).trans (h.pres r hr hs), h.sav.keep hk.frame (by rw [saveR_slay2 p STK σ]; exact hd),
-    ?_, ?_, ?_, ?_, ?_⟩
-  · rw [bytes_keepR hL hk.frame h2 hw' (sfit2 hL 2 (by decide))]; exact h.sk
+    ?_, ?_, h.pre⟩
+  · rw [bytes_keepR hL hk.frame h2 hw' (sfit2 hL 2 (by decide))]; exact h.key
   · rw [bytes_keepR hL hk.frame h3 hw' (by decide)]; exact h.mu
-  · exact h.pre
-  · rw [hk.cs .s3 (by decide)]; exact h.s3
-  · refine (rows_keep (X := reg (sRows σ) (sRLen σ)) hk.frame (by have := h.pre.f_x; show sRLen σ ≤ 2 ^ 64; omega_arith)
-      fun w hw => ⟨sepAll_bound h0 hw, ?_⟩).trans h.rows
-    have e := hw' w hw
-    simp only [sWb2, List.mem_cons, List.not_mem_nil, or_false] at e
-    rcases e with e | e | e <;> rw [e]
-    · exact h.pre.d_cx
-    · exact h.pre.b_x
-    · exact h.pre.d_gx
 
 theorem inputs_eq (p : Params) (STK : Nat) (σ : State) :
-    bytesAt σ.mem ((slay1 p STK σ).A 2 0) p.skLen = skOf p σ ∧ bytesAt σ.mem ((slay1 p STK σ).A 3 0) 64 = muOf σ ∧
+    bytesAt σ.mem ((slay1 p STK σ).A 2 0) (kLen p) = bytesAt σ.mem (sSk σ) (kLen p) ∧ bytesAt σ.mem ((slay1 p STK σ).A 3 0) 64 = muOf σ ∧
       bytesAt σ.mem ((slay1 p STK σ).A 4 0) 32 = rndOf σ := by
   simp only [Lay.A, BitVec.add_zero]; exact ⟨rfl, rfl, rfl⟩
 
 /-! ## The prologue -/
 
 theorem spro_ok {p : Params} (hF : SFacts p) {STK : Nat} (hSTK : 1168 ≤ STK) {σ : State} (hp : SPre p STK σ) :
-    WP isa (.block pro) σ fun s => SC1 p STK σ s ∧ s.gpr .s4 = 1 := by
+    WP isa (.block (pro p.skLen)) σ fun s => SC1 p STK σ s ∧ s.gpr .s4 = flagOf p σ := by
   have hL := slay1_ok hp
   have fc := hp.f_c
   obtain ⟨hs1, hs2, -⟩ := hF.scr
@@ -282,7 +268,7 @@ theorem spro_ok {p : Params} (hF : SFacts p) {STK : Nat} (hSTK : 1168 ≤ STK) {
   have wS : ∀ {o n : Nat}, o + n ≤ 32768 → InRegions σ.wr (sScr σ + BitVec.ofNat 64 o) n := fun {o n} h =>
     Lay.covers (L := slay1 p STK σ) (o := o) (l := n) w0 (by rw [slay1_size0]; omega_arith) _ _
       ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
-  rw [pro, WP.block_append_iff]
+  rw [pro, List.append_assoc, WP.block_append_iff]
   refine WP.mono (topSave_ok rfl hp.al_c fun o _ h₂ => wS (by omega_arith))
     fun s₁ ⟨sav, fr, g₁, rd₁, wr₁, sp₁⟩ => ?_
   have g3 : s₁.gpr .a0 = sSk σ := by rw [g₁]
@@ -290,30 +276,77 @@ theorem spro_ok {p : Params} (hF : SFacts p) {STK : Nat} (hSTK : 1168 ≤ STK) {
   have g5 : s₁.gpr .a2 = sRnd σ := by rw [g₁]
   have g6 : s₁.gpr .a3 = sSig σ := by rw [g₁]
   have g7 : s₁.gpr .a4 = sScr σ := by rw [g₁]
-  have g8 : s₁.gpr .a5 = sRows σ := by rw [g₁]
-  have g9 : s₁.gpr .a6 = σ.gpr .a6 := by rw [g₁]
   have a912 : (sScr σ + BitVec.ofNat 64 oSIG).toNat % 8 = 0 := by
     have := hp.al_c
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]; simp only [oSIG]; omega_using [this]
   have i912 : InRegions s₁.wr (sScr σ + BitVec.ofNat 64 oSIG) 8 := by rw [wr₁]; exact wS (by decide)
   have o912 : oSIG % 8 = 0 ∧ oSIG < 32768 := by decide
-  have hmv : WP isa (.block [mov .s10 .a0, mov .s9 .a1, mov .s8 .a2, mov .s11 .a4, .store .d .a3 .s11 oSIG,
-      .li .s4 1, .li .t2 0, .sltu .t0 .t2 .a6, .sub .t0 .t2 .t0, .logic .and .s3 .a5 .t0]) s₁ fun s =>
+  have hmv : WP isa (.block [mov .s10 .a0, mov .s9 .a1, mov .s8 .a2, mov .s11 .a4, .store .d .a3 .s11 oSIG]) s₁ fun s =>
       s.gpr .s10 = sSk σ ∧ s.gpr .s9 = sMu σ ∧ s.gpr .s8 = sRnd σ ∧ s.gpr .s11 = sScr σ ∧
-      s.gpr .s4 = 1 ∧ s.gpr .s3 = cSel σ ∧ (∀ r ∈ preserved, r ∉ savedTop → s.gpr r = s₁.gpr r) ∧
+      s.gpr .a0 = sSk σ ∧ (∀ r ∈ preserved, r ∉ savedTop → s.gpr r = s₁.gpr r) ∧
       s.mem = s₁.mem.writeW (sScr σ + BitVec.ofNat 64 oSIG) (sSig σ) ∧ s.rd = s₁.rd ∧ s.wr = s₁.wr ∧
       s.sp = s₁.sp := by
     have hlt : oSIG < 2048 := by decide
-    mrun [mov, g3, g4, g5, g6, g7, g8, g9, i912, a912, hlt]
-    refine ⟨?_, ?_, fun r hr hs => ?_⟩
-    all_goals try exact rfl
-    all_goals try exact CacheCopy.sel_eq _ _
+    mrun [mov, g3, g4, g5, g6, g7, i912, a912, hlt]
+    refine fun r hr hs => ?_
     simp only [savedTop, List.mem_cons, List.not_mem_nil, or_false, not_or] at hs
-    obtain ⟨a3, a4, -, -, -, a8, a9, a10, a11⟩ := hs
-    have t0 : r ≠ .t0 := fun e => by subst e; revert hr; decide
-    have t2 : r ≠ .t2 := fun e => by subst e; revert hr; decide
-    simp only [a3, a4, a8, a9, a10, a11, t0, t2, ite_false]
-  refine WP.mono hmv fun s ⟨g30, g29, g28, g31, g24, g19, cs, m, rd, wr, sp⟩ => ?_
+    obtain ⟨-, -, -, -, -, a8, a9, a10, a11⟩ := hs
+    simp only [a8, a9, a10, a11, ite_false]
+  rw [WP.block_append_iff]
+  refine WP.mono hmv fun s₂ ⟨g30, g29, g28, g31, ga0, cs₂, m₂, rd₂, wr₂, sp₂⟩ => ?_
+  have hkr := hF.kr; have hke := hF.kle
+  have hl8 : p.skLen % 8 = 0 ∧ p.skLen < 2 ^ 31 - 2048 := by rcases hF.skl with h | h | h <;> rw [h] <;> decide
+  have cF : (reg (sSk σ) (kLen p)).Contains (sSk σ + BitVec.ofNat 64 p.skLen) 8 := by
+    have := hp.f_k
+    simp only [Region.Contains]
+    rw [Mem.sub_ofNat_toNat _ (by omega_arith)]; omega_arith
+  have iF : InRegions (s₂.rd ++ s₂.wr) (sSk σ + BitVec.ofNat 64 p.skLen) 8 := by
+    rw [rd₂, rd₁, hp.rd]
+    exact ⟨reg (sSk σ) (kLen p), by simp, cF⟩
+  have aF : (sSk σ + BitVec.ofNat 64 p.skLen).toNat % 8 = 0 := by
+    have := hp.al_k
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [this, hl8]
+  have hf : s₂.mem.readW (sSk σ + BitVec.ofNat 64 p.skLen) 64 = flagOf p σ := by
+    have cR : ((slay1 p STK σ).R 2 0 (kLen p)).Contains (sSk σ + BitVec.ofNat 64 p.skLen) (64 / 8) := by
+      rw [show (slay1 p STK σ).R 2 0 (kLen p) = reg (sSk σ) (kLen p) from
+        congrArg (reg · (kLen p)) (BitVec.add_zero _)]
+      exact cF
+    have f8 : Frame [(slay1 p STK σ).R 0 912 8] s₁.mem s₂.mem := by
+      rw [m₂]
+      exact (show Frame [(slay1 p STK σ).R 0 912 8] s₁.mem s₁.mem from fun _ _ => rfl).writeW
+        (List.mem_singleton_self _) _ (Region.contains_self _ _)
+    have e1 := f8.readW cR (fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr
+      exact disjW' (i := 2) (o := 0) (l := kLen p) (j := 0) (o' := 912) (l' := 8) hL (by ssep hF [slay1, Lay.size])
+        (.inr (.inl (by decide)))) (by decide)
+    have e2 := fr.readW cR (fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr
+      rw [show saveR (σ.gpr .a4) = (slay1 p STK σ).R 0 1288 80 from saveR_slay1 p STK σ]
+      exact disjW' (i := 2) (o := 0) (l := kLen p) (j := 0) (o' := 1288) (l' := 80) hL (by ssep hF [slay1, Lay.size])
+        (.inr (.inl (by decide)))) (by decide)
+    exact e1.trans e2
+  have hld : WP isa (.block (Impl.MlDsa.RISCV64.KeyGen.Arg.instrs .s4 (.ptr (.a0, p.skLen)) ++
+      ([.load .d .s4 .s4 0] : List Instr))) s₂ (· = s₂.write .s4 (flagOf p σ)) := by
+    rw [Impl.MlDsa.RISCV64.KeyGen.Arg.instrs, List.append_assoc, WP.block_append_iff]
+    refine WP.mono (KeyGen.loadImm_ok .s4 hl8.2 s₂) fun s e => ?_
+    subst e
+    refine Steps.WP.cons exec_add ?_
+    rw [RegUpd.write_write, RegUpd.gpr_write_self, RegUpd.gpr_write_of_ne _ _ (show Reg.a0 ≠ .s4 by decide), ga0]
+    show WP isa (.block [.load .d .s4 .s4 0]) _ _
+    have h0 : (0 : Nat) < 2048 := by decide
+    mrun [iF, aF, h0, hf]
+    refine congrArg (fun g => ({ s₂ with gpr := g } : State)) (funext fun r => ?_)
+    by_cases h : r = .s4 <;> simp only [h, ite_true, ite_false]
+  refine WP.mono hld fun s e => ?_
+  have g24 : s.gpr .s4 = flagOf p σ := by rw [e, RegUpd.gpr_write_self]
+  have g4o : ∀ {r : Reg}, r ≠ .s4 → s.gpr r = s₂.gpr r := fun h => by rw [e, RegUpd.gpr_write_of_ne _ _ h]
+  rw [← g4o (by decide)] at g30 g29 g28 g31
+  have cs : ∀ r ∈ preserved, r ∉ savedTop → s.gpr r = s₁.gpr r := fun r hr hs =>
+    (g4o fun h => hs (by rw [h]; decide)).trans (cs₂ r hr hs)
+  have m : s.mem = s₁.mem.writeW (sScr σ + BitVec.ofNat 64 oSIG) (sSig σ) := by rw [e]; exact m₂
+  have rd : s.rd = s₁.rd := by rw [e]; exact rd₂
+  have wr : s.wr = s₁.wr := by rw [e]; exact wr₂
+  have sp : s.sp = s₁.sp := by rw [e]; exact sp₂
   have fr8 : Frame [(slay1 p STK σ).R 0 912 8] s₁.mem s.mem := by
     rw [m]
     exact (show Frame [(slay1 p STK σ).R 0 912 8] s₁.mem s₁.mem from fun _ _ => rfl).writeW
@@ -340,7 +373,7 @@ theorem spro_ok {p : Params} (hF : SFacts p) {STK : Nat} (hSTK : 1168 ≤ STK) {
     sav.keep fr8 (fun r hr => by
       rw [List.mem_singleton] at hr; subst hr
       exact disjW' (i := 0) (o := 1288) (l := 80) (j := 0) (o' := 912) (l' := 8) hL (by ssep hF [slay1, Lay.size])
-        (.inl (by decide))), ?_, ?_, ?_, ?_, hp, g19, ?_⟩, g24⟩
+        (.inl (by decide))), ?_, ?_, ?_, ?_, hp⟩, g24⟩
   · show _ ∈ s.wr
     rw [wr, wr₁, hp.wr]
     simp only [sWb1, List.mem_cons, List.not_mem_nil, or_false] at hi
@@ -351,19 +384,12 @@ theorem spro_ok {p : Params} (hF : SFacts p) {STK : Nat} (hSTK : 1168 ≤ STK) {
     rw [rd, rd₁, wr, wr₁, hp.rd, hp.wr]
     rcases (by omega_arith : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl <;> simp [Lay.buf, slay1]
   · rw [m]; exact Mem.readW_writeW_self64 _ _ _
-  · rw [hin (i := 2) (l := p.skLen) (.inl rfl) rfl]; exact ek
+  · rw [hin (i := 2) (l := kLen p) (.inl rfl) rfl]; exact ek
   · rw [hin (i := 3) (l := 64) (.inr (.inl rfl)) rfl]; exact em
   · rw [hin (i := 4) (l := 32) (.inr (.inr rfl)) rfl]; exact er
-  · have hx : (sRLen σ) ≤ 2 ^ 64 := by have := hp.f_x; omega_arith
-    have hsub : ∀ {o l : Nat}, o + l ≤ scrLen p →
-        (Region.Disjoint (reg (sRows σ) (sRLen σ)) ((slay1 p STK σ).R 0 o l)) := fun h =>
-      (hp.d_cx.sub_left (Lay.R_sub (L := slay1 p STK σ) (i := 0) h)).symm
-    rw [Proof.MlKem.bytesAt_frame fr8 (fun r hr => ?_) hx, Proof.MlKem.bytesAt_frame fr (fun r hr => ?_) hx]
-    · rw [List.mem_singleton] at hr; subst hr; rw [saveR_slay1 p STK σ]; exact hsub (by omega_arith)
-    · rw [List.mem_singleton] at hr; subst hr; exact hsub (by omega_arith)
 
 theorem spro_piece {p : Params} (hF : SFacts p) {STK : Nat} (hSTK : 1168 ≤ STK) :
-    SPiece p STK (fun σ s => s = σ) (fun σ s => SC1 p STK σ s ∧ s.gpr .s4 = 1) (.block pro) :=
+    SPiece p STK (fun σ s => s = σ) (fun σ s => SC1 p STK σ s ∧ s.gpr .s4 = flagOf p σ) (.block (pro p.skLen)) :=
   ⟨fun σ s hp hs => by subst hs; exact spro_ok hF hSTK hp,
     Sample.taint_block [.a0, .a1, .a2, .a3, .a4] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ => by
       subst h₁ h₂; exact pub.1)
@@ -372,7 +398,7 @@ theorem spro_piece {p : Params} (hF : SFacts p) {STK : Nat} (hSTK : 1168 ≤ STK
       obtain ⟨-, e3, e4, e5, e6, e7, -⟩ := pub
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl
-      exacts [e3, e4, e5, e6, e7]) (by taint_decide)⟩
+      exacts [e3, e4, e5, e6, e7]) (by rcases hF.skl with h | h | h <;> rw [h] <;> taint_decide)⟩
 
 end VG.Proof.MlDsa.RISCV64.Sign
 
@@ -385,9 +411,9 @@ end
 
 What the proofs need of the implementations of the primitives (`SPrimsOk`):
 verified with at most `S` bytes of stack, and, as on 32-bit ARM
-(`Proof/MlDsa/Arm/Sign/PhaseA.lean`), for the two samplers whose results the
-function branches on, that the result is a function of their public data
-(`RetPub`) and that they succeed only if the sampling finishes within
+(`Proof/MlDsa/Arm/Sign/PhaseA.lean`), for the sampler whose result the
+function branches on, that the result is a function of its public data
+(`RetPub`) and that it succeeds only if the sampling finishes within
 `maxBounds`. A call of such a sampler gives the same result in two runs
 (`callVRet_tr`). Then: `ρ` is public (`pub_rho`); two runs with the same
 layout (`STwo1`, `STwo2`) and the constant time of a piece without calls by
@@ -399,7 +425,7 @@ the taint analysis from the pointers.
 namespace VG.Proof.MlDsa.RISCV64.Sign
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
-open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv taint31 taint4
+open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv taint31 taint4
   Regs2 Callee CallRel glueOk glueSt glue_ok glueSt_rd glueSt_wr glue_noMem)
 open VG.Impl.MlDsa.RISCV64.KeyGen (callAt)
 open VG.Impl.MlDsa.RISCV64.Sign
@@ -416,7 +442,7 @@ def RetPub (k : Contract isa) (c : Prog isa) : Prop :=
 
 /-- What the proofs need of the implementations `P` of the primitives: each
 verified against its contract with at most `S` bytes of stack, and the facts
-about the two samplers the function branches on. -/
+about the sampler the function branches on. -/
 structure SPrimsOk (P : Prims) (S : Nat) : Prop where
   ntt : Callee P.ntt (fun stk => nttContract RISCV64.abi stk) S
   invNtt : Callee P.invNtt (fun stk => nttInvContract RISCV64.abi stk) S
@@ -424,7 +450,6 @@ structure SPrimsOk (P : Prims) (S : Nat) : Prop where
   mulAdd : Callee P.mulAdd (fun stk => mulAddContract RISCV64.abi stk) S
   add : Callee P.add (fun stk => addContract RISCV64.abi stk) S
   sub : Callee P.sub (fun stk => subContract RISCV64.abi stk) S
-  rejNTT : Callee P.rejNTT (fun stk => rejNTTContract RISCV64.abi stk) S
   expandMask : Callee P.expandMask (fun stk => expandMaskContract RISCV64.abi stk) S
   ball : Callee P.ball (fun stk => sampleInBallContract RISCV64.abi stk) S
   highBits : Callee P.highBits (fun stk => highBitsContract RISCV64.abi stk) S
@@ -435,14 +460,8 @@ structure SPrimsOk (P : Prims) (S : Nat) : Prop where
   bitPack : Callee P.bitPack (fun stk => bitPackContract RISCV64.abi stk) S
   bitUnpack : Callee P.bitUnpack (fun stk => bitUnpackContract RISCV64.abi stk) S
   hintBitPack : Callee P.hintBitPack (fun stk => hintBitPackContract RISCV64.abi stk) S
-  /-- With some stack (at most `S`) it is verified with, `vg_mldsa_rej_ntt_poly`'s result depends
-  only on its public data (its seed), and it succeeds only if `RejNTTPoly` finishes within
-  `maxBounds`. -/
-  rejX : ∃ stk, stk ≤ S ∧ Verified RISCV64.target P.rejNTT (rejNTTContract RISCV64.abi stk) ∧
-    RetPub (rejNTTContract RISCV64.abi stk) P.rejNTT ∧
-    ∀ s t s', (rejNTTContract RISCV64.abi stk).pre s → Exec isa P.rejNTT s t s' →
-      (s'.gpr .a0).setWidth 32 = 1 → (rejNTTPoly maxBounds.rejNTT (bytesAt s.mem (s.gpr .a0) 34)).isSome
-  /-- Likewise, `vg_mldsa_sample_in_ball`'s result depends only on its public data (`c̃`), and it
+  /-- With some stack (at most `S`) it is verified with, `vg_mldsa_sample_in_ball`'s result
+  depends only on its public data (`c̃`), and it
   succeeds only if `SampleInBall` finishes within `maxBounds`. -/
   ballX : ∃ stk, stk ≤ S ∧ Verified RISCV64.target P.ball (sampleInBallContract RISCV64.abi stk) ∧
     RetPub (sampleInBallContract RISCV64.abi stk) P.ball ∧
@@ -520,36 +539,6 @@ section
 variable {P : Prims} {S : Nat} (hP : SPrimsOk P S) {L : Lay} {Wb : List Nat} {STK : Nat}
 include hP
 
-/-- `rn_ok`, and the success of `RejNTTPoly` within `maxBounds` if the call succeeded. -/
-theorem rn_okX {s : State} (hs : Site L Wb STK s) (hS : S ≤ STK) {name : String} {sd a w : Impl.MlDsa.RISCV64.KeyGen.Ptr}
-    (m : KeyGen.RnOk L Wb sd a w) {Q : State → Prop}
-    (hQ : ∀ s', Kept (L.RL [tri a 1024, tri w 2048, (1, 0, STK)]) s s' →
-      ((s'.gpr .a0).setWidth 32 = 1 → Reduced s'.mem (lpa L a)) →
-      Outcome (fun b => rejNTTPoly b.rejNTT (bytesAt s.mem (lpa L sd) 34)) ((s'.gpr .a0).setWidth 32)
-        (polyAt s'.mem (lpa L a)) →
-      ((s'.gpr .a0).setWidth 32 = 1 → (rejNTTPoly maxBounds.rejNTT (bytesAt s.mem (lpa L sd) 34)).isSome) → Q s') :
-    WP isa (callAt name P.rejNTT (KeyGen.rnArgs sd a w)) s Q := by
-  obtain ⟨stk, hstk, hver, -, hmax⟩ := hP.rejX
-  obtain ⟨c1, c2⟩ := KeyGen.rn_cov hs m
-  have hv : ∀ s₀, (rejNTTContract RISCV64.abi stk).pre s₀ → ∃ t s', Exec isa P.rejNTT s₀ t s' ∧
-      abiPreserved s₀ s' ∧ ((rejNTTContract RISCV64.abi stk).post s₀ s' ∧
-        ((s'.gpr .a0).setWidth 32 = 1 →
-          (rejNTTPoly maxBounds.rejNTT (bytesAt s₀.mem (s₀.gpr .a0) 34)).isSome)) := fun s₀ h₀ => by
-    obtain ⟨t, s', e, ha, hp⟩ := hver.1 s₀ h₀
-    exact ⟨t, s', e, ha, hp, hmax s₀ t s' h₀ e⟩
-  refine KeyGen.callV (k := { rejNTTContract RISCV64.abi stk with
-      post := fun s₀ s' => (rejNTTContract RISCV64.abi stk).post s₀ s' ∧
-        ((s'.gpr .a0).setWidth 32 = 1 →
-          (rejNTTPoly maxBounds.rejNTT (bytesAt s₀.mem (s₀.gpr .a0) 34)).isSome) }) hv
-    (hs.depth hP.rejNTT.stack hS) m.hg (KeyGen.rn_preS hs (Nat.le_trans hstk hS) m) c1 c2
-    fun s' hk ⟨hp, hx⟩ => hQ s' (hs.keptW [tri a 1024, tri w 2048] (Nat.le_trans hP.rejNTT.stack hS) hk) ?_ ?_ ?_
-  all_goals
-    obtain ⟨g3, g4, -⟩ := KeyGen.rn_vg hs m (KeyGen.rnRd L sd) (KeyGen.rnWr L a w)
-    have := KeyGen.rejNtt_post hp
-    rw [State.withRegions_mem, State.withRegions_gpr, g3, g4, KeyGen.view_glue_mem] at this
-    rw [g3, KeyGen.view_glue_mem, State.withRegions_gpr] at hx
-  exacts [this.1, this.2, hx]
-
 /-- `ball_ok`, and the success of `SampleInBall` within `maxBounds` if the call succeeded. -/
 theorem ball_okX {s : State} (hs : Site L Wb STK s) (hS : S ≤ STK) {name : String}
     {ct c w : Impl.MlDsa.RISCV64.KeyGen.Ptr} {len tau : Nat} (m : KeyGen.BallOk L Wb ct len tau c w)
@@ -584,25 +573,6 @@ theorem ball_okX {s : State} (hs : Site L Wb STK s) (hS : S ≤ STK) {name : Str
     rw [g3, g4, g5, KeyGen.view_glue_mem, State.withRegions_gpr, KeyGen.imm32 (by omega_arith), KeyGen.imm32_toNat (by omega_arith),
       KeyGen.imm_toNat (by omega_arith)] at hx
   exacts [this.1, this.2, hx]
-
-theorem rn_trRet (hS : S ≤ STK) {name : String} {sd a w : Impl.MlDsa.RISCV64.KeyGen.Ptr}
-    (m : KeyGen.RnOk L Wb sd a w) {Q : State → State → Prop}
-    (hQ : ∀ x y, Q x y → Site L Wb STK x ∧ Site L Wb STK y ∧ x.sp = y.sp ∧
-      bytesAt x.mem (lpa L sd) 34 = bytesAt y.mem (lpa L sd) 34) :
-    RelCT isa Q (callAt name P.rejNTT (KeyGen.rnArgs sd a w))
-      fun x y => (x.gpr .a0).setWidth 32 = (y.gpr .a0).setWidth 32 := by
-  obtain ⟨stk, hstk, hver, hret, -⟩ := hP.rejX
-  refine callVRet_tr hver.1 hret m.hg fun x y hxy => ?_
-  obtain ⟨hx, hy, hsp, hl⟩ := hQ x y hxy
-  obtain ⟨gx3, gx4, gx5⟩ := KeyGen.rn_vg hx m (KeyGen.rnRd L sd) (KeyGen.rnWr L a w)
-  obtain ⟨gy3, gy4, gy5⟩ := KeyGen.rn_vg hy m (KeyGen.rnRd L sd) (KeyGen.rnWr L a w)
-  refine ⟨KeyGen.rnRd L sd, KeyGen.rnWr L a w, KeyGen.rn_preS hx (Nat.le_trans hstk hS) m,
-    KeyGen.rn_preS hy (Nat.le_trans hstk hS) m,
-    KeyGen.rejNtt_pub (by rw [KeyGen.view_glue_sp, KeyGen.view_glue_sp, hsp]) (by rw [gx3, gy3]) (by rw [gx4, gy4])
-      (by rw [gx5, gy5]) ?_, (KeyGen.rn_cov hx m).1, (KeyGen.rn_cov hx m).2, (KeyGen.rn_cov hy m).1,
-    (KeyGen.rn_cov hy m).2⟩
-  rw [gx3, gy3, KeyGen.view_glue_mem, KeyGen.view_glue_mem]
-  exact hl
 
 theorem ball_trRet (hS : S ≤ STK) {name : String} {ct c w : Impl.MlDsa.RISCV64.KeyGen.Ptr} {len tau : Nat}
     (m : KeyGen.BallOk L Wb ct len tau c w) {Q : State → State → Prop}
@@ -687,9 +657,8 @@ theorem SC1.regs2 {p : Params} {STK : Nat} {σ s s' : State} (h : SC1 p STK σ s
       have : r ≠ .a0 ∧ r ≠ .s4 := ⟨fun e => by subst e; simp [preserved] at hp,
         fun e => by subst e; simp [savedTop] at hs⟩
       rw [hr.gpr r this.1 this.2]; exact h.pres r hp hs,
-    by rw [hr.mem]; exact h.sav, by rw [hr.mem]; exact h.sig, by rw [hr.mem]; exact h.sk, by rw [hr.mem]; exact h.mu,
-    by rw [hr.mem]; exact h.rnd, h.pre, by rw [hr.gpr .s3 (by decide) (by decide)]; exact h.s3,
-    by rw [hr.mem]; exact h.rows⟩
+    by rw [hr.mem]; exact h.sav, by rw [hr.mem]; exact h.sig, by rw [hr.mem]; exact h.key, by rw [hr.mem]; exact h.mu,
+    by rw [hr.mem]; exact h.rnd, h.pre⟩
 
 theorem SC2.regs2 {p : Params} {STK : Nat} {σ s s' : State} (h : SC2 p STK σ s) (hr : Regs2 s s') :
     SC2 p STK σ s' :=
@@ -698,8 +667,7 @@ theorem SC2.regs2 {p : Params} {STK : Nat} {σ s s' : State} (h : SC2 p STK σ s
       have : r ≠ .a0 ∧ r ≠ .s4 := ⟨fun e => by subst e; simp [preserved] at hp,
         fun e => by subst e; simp [savedTop] at hs⟩
       rw [hr.gpr r this.1 this.2]; exact h.pres r hp hs,
-    by rw [hr.mem]; exact h.sav, by rw [hr.mem]; exact h.sk, by rw [hr.mem]; exact h.mu, h.pre,
-    by rw [hr.gpr .s3 (by decide) (by decide)]; exact h.s3, by rw [hr.mem]; exact h.rows⟩
+    by rw [hr.mem]; exact h.sav, by rw [hr.mem]; exact h.key, by rw [hr.mem]; exact h.mu, h.pre⟩
 
 /-! ## Two runs -/
 
@@ -759,11 +727,7 @@ end
 /-!
 # ML-DSA signing on RISC-V: `Â`
 
-As on PPC64LE (`Proof/MlDsa/PPC64LE/Sign/PhaseA.lean`): `ρ` to the seed `RS`,
-then each entry `e` of `Â`: its two bytes to the seed, `RejNTTPoly` to its
-slot, and its result ANDed into `s4` (`IA`: after `e` entries, either every
-sampling so far finished within `maxBounds` and the slots hold the entries,
-or one did not finish within `minBounds`).
+The rows of the key hold `Â`, sampled within `maxBounds` (`RowsOf.isSome`).
 -/
 
 @[expose] public section
@@ -771,7 +735,7 @@ or one did not finish within `minBounds`).
 namespace VG.Proof.MlDsa.RISCV64.Sign
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
-open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv taint31
+open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv taint31
   Regs2 Callee polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW setB_ok copyS zx zx_01 and24_ok)
 open VG.Impl.MlDsa.RISCV64.Sign
 open VG.Impl.MlDsa.RISCV64.KeyGen (and24 setB seqR callAt)
@@ -795,43 +759,11 @@ abbrev aVal (σ : State) (e : Nat) : Poly := aF maxBounds.rejNTT (rhoOf p σ) (e
 
 end
 
-theorem aP_eq (p : Params) (e : Nat) : aP p (e / p.ℓ) (e % p.ℓ) = pS (aBase p + e) := by
-  show sc (oP (5 + 4 * p.k + 3 * p.ℓ + p.ℓ * (e / p.ℓ) + e % p.ℓ)) = sc (oP (5 + 4 * p.k + 3 * p.ℓ + e))
-  rw [Nat.add_assoc _ (p.ℓ * _), Nat.div_add_mod]
-
-/-- `ExpandA` after `e` entries. -/
-structure IA (p : Params) (STK : Nat) (σ : State) (e : Nat) (s : State) : Prop where
-  sc : SC1 p STK σ s
-  rs : bytesAt s.mem ((slay1 p STK σ).A 0 oRS) 32 = rhoOf p σ
-  r01 : s.gpr .s4 = 0 ∨ s.gpr .s4 = 1
-  ok : s.gpr .s4 = 1 → (∀ e' < e, (rejNTTPoly maxBounds.rejNTT (seedE p σ e')).isSome) ∧
-    ∀ e' < e, PolyIs s.mem ((slay1 p STK σ).A 0 (oP (aBase p + e'))) (aVal p σ e')
-  bad : s.gpr .s4 = 0 → ∃ e' < e, rejNTTPoly minBounds.rejNTT (seedE p σ e') = none
-
-/-- The result of `vg_mldsa_rej_ntt_poly`, if it succeeded within `maxBounds`. -/
-theorem rej_val {x : List Byte} {r : BitVec 32} {out : Poly}
-    (h : Outcome (fun b => rejNTTPoly b.rejNTT x) r out) (h1 : r = 1)
-    (hm : (rejNTTPoly maxBounds.rejNTT x).isSome) : out = (rejNTTPoly maxBounds.rejNTT x).getD zero := by
-  rcases h with ⟨_, b, hb⟩ | ⟨h0, _⟩
-  · obtain ⟨y, hy⟩ := Option.isSome_iff_exists.mp hm
-    have e1 := rejNTTPoly_mono (Nat.le_max_left b.rejNTT maxBounds.rejNTT) hb
-    have e2 := rejNTTPoly_mono (Nat.le_max_right b.rejNTT maxBounds.rejNTT) hy
-    rw [e1] at e2
-    rw [hy, Option.some.inj e2]; rfl
-  · rw [h1] at h0; cases h0
-
-theorem integerToBytes_one {x : Nat} : integerToBytes x 1 = [BitVec.ofNat 8 x] := by
-  simp [integerToBytes]
-
-theorem aSeed_eq (ρ : List Byte) (i j : Nat) : aSeed ρ i j = ρ ++ [BitVec.ofNat 8 j, BitVec.ofNat 8 i] := by
-  simp only [aSeed, integerToBytes_one, List.append_assoc]; rfl
-
-theorem and24_01 {a x : BitVec 64} (ha : a = 0 ∨ a = 1) (hx : x.setWidth 32 = 0 ∨ x.setWidth 32 = 1) :
-    (a &&& zx x = 0 ∨ a &&& zx x = 1) ∧ (a &&& zx x = 1 ↔ a = 1 ∧ x.setWidth 32 = 1) := by
-  rcases ha with rfl | rfl <;> rcases hx with h | h <;> simp only [zx, h] <;> decide
-
-/-- `s4` is the same in two runs. -/
-abbrev E24 (x y : State) : Prop := x.gpr .s4 = y.gpr .s4
+/-- The entries of `Â` of a key with its rows are sampled within `maxBounds`. -/
+theorem RowsOf.isSome {p : Params} {σ : State} (h : RowsOf p σ) (hl : 0 < p.ℓ) :
+    ∀ e < p.k * p.ℓ, (rejNTTPoly maxBounds.rejNTT (seedE p σ e)).isSome := fun e he => by
+  have := h.some (e / p.ℓ) (Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)) (e % p.ℓ) (Nat.mod_lt _ hl)
+  rw [seedE, this]; rfl
 
 theorem wp_seqR {f : Nat → Prog isa} {I : Nat → State → Prop} :
     ∀ (n a : Nat), (∀ k, a ≤ k → k < a + n → ∀ s, I k s → WP isa (f k) s (I (k + 1))) →
@@ -857,340 +789,7 @@ theorem rr_seqR {f : Nat → Prog isa} {R : Nat → State → State → Prop} :
     rw [seqR, show a + (n + 1) = a + 1 + n by omega_using []]
     exact RelCT.seq (h a (Nat.le_refl _) (by omega_using [])) (rr_seqR n (a + 1) fun k h₁ h₂ => h k (by omega_using [h₁]) (by omega_using [h₂]))
 
-section
-variable {P : Prims} {S : Nat} (hP : SPrimsOk P S) {p : Params} (hF : SFacts p) {STK : Nat} (hS : S ≤ STK)
-include hP hF hS
-
-omit hP hS in
-theorem rnE_m {σ : State} {e : Nat} (he : e < p.k * p.ℓ) :
-    KeyGen.RnOk (slay1 p STK σ) sWb1 (sc oRS) (pS (aBase p + e)) (sc oPS) := by
-  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
-  exact ⟨⟨sptr_ok rfl (by decide), by ssep hF⟩, ⟨sptr_ok rfl (by slt hF), by ssep hF⟩,
-    ⟨sptr_ok rfl (by decide), by ssep hF⟩, show ix Reg.s11 ∈ sWb1 by decide, show ix Reg.s11 ∈ sWb1 by decide,
-    by ssep hF, by ssep hF, by ssep hF, by salsep, by salsep⟩
-
-/-- The two bytes of the seed of entry `e`. -/
-abbrev blkE (p : Params) (e : Nat) : List Instr := setB (sc (oRS + 32)) (e % p.ℓ) ++ setB (sc (oRS + 33)) (e / p.ℓ)
-
-omit hP hS in
-theorem blkE_ok {e : Nat} (he : e < p.k * p.ℓ) {σ s : State} (h : IA p STK σ e s) :
-    WP isa (.block (blkE p e)) s fun s' =>
-      (IA p STK σ e s' ∧ bytesAt s'.mem ((slay1 p STK σ).A 0 oRS) 34 = seedE p σ e) ∧ s'.gpr .s4 = s.gpr .s4 := by
-  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
-  have hs := h.sc.site
-  have hL := hs.ok
-  have hq : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
-  have hr : e % p.ℓ < p.ℓ := Nat.mod_lt _ (by omega_using [hl])
-  refine WP.block_append (WP.mono (setB_ok hs (q := sc (oRS + 32)) ⟨sptr_ok rfl (by decide), by ssep hF⟩
-    (by decide) (by decide) (v := e % p.ℓ) (by omega_using [hl, hr])) fun s₁ ⟨k₁, b₁⟩ => WP.mono (setB_ok (hs.kept k₁)
-      (q := sc (oRS + 33)) ⟨sptr_ok rfl (by decide), by ssep hF⟩ (by decide) (by decide) (v := e / p.ℓ) (by omega_using [hk, hq]))
-      fun s₂ ⟨k₂, b₂⟩ => ?_)
-  have sc₂ := (h.sc.keep k₁ (by ssep hF [sc1Chk])).keep k₂ (by ssep hF [sc1Chk])
-  have rs₂ : bytesAt s₂.mem ((slay1 p STK σ).A 0 oRS) 32 = rhoOf p σ :=
-    (bytes_keepW hL k₂.frame (i := 0) (o := oRS) (l := 32) (by ssep hF) (by decide) (by decide)).trans
-      ((bytes_keepW hL k₁.frame (i := 0) (o := oRS) (l := 32) (by ssep hF) (by decide) (by decide)).trans h.rs)
-  have h24₂ : s₂.gpr .s4 = s.gpr .s4 := by rw [k₂.cs .s4 (by decide), k₁.cs .s4 (by decide)]
-  refine ⟨⟨⟨sc₂, rs₂, by rw [h24₂]; exact h.r01, fun h1 => ?_, fun h0 => h.bad (by rw [← h24₂]; exact h0)⟩, ?_⟩, h24₂⟩
-  · obtain ⟨ok1, fam⟩ := h.ok (by rw [← h24₂]; exact h1)
-    exact ⟨ok1, fun e' he' => polyIs_keepW hL k₂.frame (by ssep hF) (by decide) rfl
-      (polyIs_keepW hL k₁.frame (by ssep hF) (by decide) rfl (fam e' he'))⟩
-  · have b₁' := bytes_keepW hL k₂.frame (i := 0) (o := oRS + 32) (l := 1) (by ssep hF) (by decide) (by decide)
-    rw [show (34 : Nat) = 32 + 1 + 1 from rfl, Proof.MlKem.bytesAt_add, Proof.MlKem.bytesAt_add, rs₂, seedE,
-      aSeed_eq, List.append_assoc]
-    refine congrArg _ ?_
-    have e1 : bytesAt s₂.mem ((slay1 p STK σ).A 0 (oRS + 32)) 1 = [BitVec.ofNat 8 (e % p.ℓ)] := b₁'.trans b₁
-    have e2 : bytesAt s₂.mem ((slay1 p STK σ).A 0 (oRS + 33)) 1 = [BitVec.ofNat 8 (e / p.ℓ)] := b₂
-    simp only [Lay.A, BitVec.add_assoc, ← BitVec.ofNat_add] at e1 e2 ⊢
-    rw [e1, e2]; rfl
-
-/-- Entry `e`'s call is done. -/
-def JE (p : Params) (STK : Nat) (e : Nat) (σ s : State) : Prop :=
-  ∃ s₀, IA p STK σ e s₀ ∧
-    Kept ((slay1 p STK σ).RL [tri (pS (aBase p + e)) 1024, tri (sc oPS) 2048, (1, 0, STK)]) s₀ s ∧
-    ((s.gpr .a0).setWidth 32 = 1 → Reduced s.mem ((slay1 p STK σ).A 0 (oP (aBase p + e)))) ∧
-    Outcome (fun b => rejNTTPoly b.rejNTT (seedE p σ e)) ((s.gpr .a0).setWidth 32)
-      (polyAt s.mem ((slay1 p STK σ).A 0 (oP (aBase p + e)))) ∧
-    ((s.gpr .a0).setWidth 32 = 1 → (rejNTTPoly maxBounds.rejNTT (seedE p σ e)).isSome)
-
-theorem callE_ok {e : Nat} (he : e < p.k * p.ℓ) {σ s : State} (h : IA p STK σ e s)
-    (hs : bytesAt s.mem ((slay1 p STK σ).A 0 oRS) 34 = seedE p σ e) :
-    WP isa (callAt "vg_mldsa_rej_ntt_poly" P.rejNTT (KeyGen.rnArgs (sc oRS) (pS (aBase p + e)) (sc oPS))) s
-      fun s' => JE p STK e σ s' ∧ s'.gpr .s4 = s.gpr .s4 :=
-  rn_okX hP h.sc.site hS (rnE_m hF he) fun s' k' hred hout hmax =>
-    ⟨⟨s, h, k', hred, by rw [← hs]; exact hout, by rw [← hs]; exact hmax⟩, k'.cs .s4 (by decide)⟩
-
-omit hP hS in
-theorem andE_ok {e : Nat} (he : e < p.k * p.ℓ) {σ s : State} (h : JE p STK e σ s) :
-    WP isa (.block and24) s (IA p STK σ (e + 1)) := by
-  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
-  obtain ⟨s₃₀, h, k₃, hred, hout, hmax⟩ := h
-  have hL := h.sc.site.ok
-  have hr01 := Proof.MlDsa.KeyGen.outcome_01 hout
-  have sc₃ := h.sc.keep k₃ (by ssep hF [sc1Chk])
-  have h24₃ : s.gpr .s4 = s₃₀.gpr .s4 := k₃.cs .s4 (by decide)
-  refine WP.mono (and24_ok s) fun s₄ ⟨_, e24, r₄⟩ => ?_
-  obtain ⟨a01, aeq⟩ := and24_01 (a := s.gpr .s4) (by rw [h24₃]; exact h.r01) hr01
-  rw [h24₃] at a01 aeq
-  refine ⟨sc₃.regs2 r₄, ?_, by rw [e24, h24₃]; exact a01, fun h1 => ?_, fun h0 => ?_⟩
-  · rw [r₄.mem]
-    exact (bytes_keepW hL k₃.frame (i := 0) (o := oRS) (l := 32) (by ssep hF) (by decide) (by decide)).trans h.rs
-  · rw [e24, h24₃] at h1
-    obtain ⟨hs1, hr1⟩ := aeq.mp h1
-    obtain ⟨ok1, fam⟩ := h.ok hs1
-    have hm := hmax hr1
-    refine ⟨fun e' he' => ?_, fun e' he' => ?_⟩
-    · rcases (by omega_using [he'] : e' < e ∨ e' = e) with he' | rfl
-      exacts [ok1 e' he', hm]
-    · rw [r₄.mem]
-      rcases (by omega_using [he'] : e' < e ∨ e' = e) with he' | rfl
-      · exact polyIs_keepW hL k₃.frame (by ssep hF) (by decide) rfl (fam e' he')
-      · exact ⟨hred hr1, rej_val hout hr1 hm⟩
-  · rw [e24, h24₃] at h0
-    rcases h.r01 with e0 | e0
-    · obtain ⟨e', he', hn⟩ := h.bad e0
-      exact ⟨e', by omega_using [he'], hn⟩
-    · rcases hr01 with e1 | e1
-      · rcases hout with ⟨h1, _⟩ | ⟨_, hn⟩
-        · rw [e1] at h1; cases h1
-        · exact ⟨e, by omega_using [], hn⟩
-      · rw [e0] at h0; simp only [zx, e1] at h0; exact absurd h0 (by decide)
-
-omit hP hF hS in
-theorem sampleE_eq (e : Nat) : sampleE P p e = .seq (.block (blkE p e))
-    (.seq (callAt "vg_mldsa_rej_ntt_poly" P.rejNTT (KeyGen.rnArgs (sc oRS) (pS (aBase p + e)) (sc oPS)))
-      (.block and24)) := by
-  unfold sampleE rejAt; rw [aP_eq]
-
-theorem sampleE_ok {e : Nat} (he : e < p.k * p.ℓ) {σ s : State} (h : IA p STK σ e s) :
-    WP isa (sampleE P p e) s (IA p STK σ (e + 1)) := by
-  rw [sampleE_eq]
-  exact WP.seq (WP.mono (blkE_ok hF he h) fun s1 ⟨⟨h1, hs1⟩, _⟩ =>
-    WP.seq (WP.mono (callE_ok hP hF hS he h1 hs1) fun s2 ⟨h2, _⟩ => andE_ok hF he h2))
-
-
-/-! ## `ExpandA` -/
-
-omit hP hS in
-theorem sk_rho {σ s : State} (h : SC1 p STK σ s) : bytesAt s.mem ((slay1 p STK σ).A 2 0) 32 = rhoOf p σ := by
-  have := hF.sk
-  rw [rhoOf, ← h.sk, Proof.MlKem.bytesAt_take _ _ (by omega_using [this])]
-
-omit hP hS in
-theorem rho_ok {σ s : State} (h : SC1 p STK σ s) (h1 : s.gpr .s4 = 1) :
-    WP isa (copy .s10 0 .s11 oRS 32) s fun s' => IA p STK σ 0 s' ∧ s'.gpr .s4 = 1 := by
-  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
-  refine WP.mono (copyS h.site (sb := .s10) (so := 0) (db := .s11) (dO := oRS) (len := 32)
-    ⟨sptr_ok rfl (by have := hF.sk; omega_using []), by ssep hF⟩ ⟨sptr_ok rfl (by decide), by ssep hF⟩ (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by ssep hF))
-    fun s' ⟨k', b'⟩ => ?_
-  have h24 : s'.gpr .s4 = 1 := by rw [k'.cs .s4 (by decide), h1]
-  refine ⟨⟨h.keep k' (by ssep hF [sc1Chk]), ?_, .inr h24, fun _ => ⟨fun _ hd => absurd hd (by omega_using []),
-    fun _ hd => absurd hd (by omega_using [])⟩, fun h0 => absurd (h0.symm.trans h24) (by decide)⟩, h24⟩
-  show bytesAt s'.mem (lpa (slay1 p STK σ) (.s11, oRS)) 32 = _
-  rw [b', show lpa (slay1 p STK σ) (.s10, 0) = (slay1 p STK σ).A 2 0 from rfl, sk_rho hF h]
-
-theorem expandA_ok {σ s : State} (h : SC1 p STK σ s) (h1 : s.gpr .s4 = 1) :
-    WP isa (expandA P p) s (IA p STK σ (p.k * p.ℓ)) := by
-  unfold Impl.MlDsa.RISCV64.Sign.expandA
-  refine WP.seq (WP.mono (rho_ok hF h h1) fun s' h' => ?_)
-  simpa using wp_seqR (I := fun e => IA p STK σ e) (p.k * p.ℓ) 0
-    (fun e _ he _ hs => sampleE_ok hP hF hS (by omega_using [he]) hs) s' h'.1
-
-omit hP hF hS in
-theorem blkE_taint : ∀ v < 8, ∀ w < 8, (VG.RISCV64.taint.check (Taint.ofRegs [.s11])
-    (.block (setB (sc (oRS + 32)) v ++ setB (sc (oRS + 33)) w)) (.block [])).isSome = true := by decide +kernel
-
-omit hP hF hS in
 theorem and24_taint : (VG.RISCV64.taint.check (Taint.ofRegs [.s11]) (.block and24) (.block [])).isSome = true := by
-  decide +kernel
-
-theorem sampleE_tr {e : Nat} (he : e < p.k * p.ℓ) :
-    RelCT isa (RR p STK (IA p STK · e) E24) (sampleE P p e) (RR p STK (IA p STK · (e + 1)) E24) := by
-  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
-  have hq : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
-  have hr : e % p.ℓ < p.ℓ := Nat.mod_lt _ (by omega_using [hl])
-  rw [sampleE_eq]
-  refine RelCT.seq (stepRR
-    (J := fun σ s => IA p STK σ e s ∧ bytesAt s.mem ((slay1 p STK σ).A 0 oRS) 34 = seedE p σ e)
-    (F := fun s s' => s'.gpr .s4 = s.gpr .s4) (E' := E24)
-    (fun σ s _ h => blkE_ok hF he h)
-    (RelCT.mono (srel1 (fun σ s h => h.sc) (blkE_taint _ (by omega_using [hl, hr]) _ (by omega_using [hk, hq]))) (fun _ _ h => h.1) fun _ _ h => h)
-    fun x y x' y' hr fx fy _ => by show _ = _; rw [fx, fy]; exact hr.2) ?_
-  refine RelCT.seq (stepRR (J := JE p STK e) (F := fun s s' => s'.gpr .s4 = s.gpr .s4)
-    (E' := fun x y => E24 x y ∧ (x.gpr .a0).setWidth 32 = (y.gpr .a0).setWidth 32)
-    (fun σ s _ h => callE_ok hP hF hS he h.1 h.2) ?_
-    fun x y x' y' hr fx fy q => ⟨by show _ = _; rw [fx, fy]; exact hr.2, q⟩) ?_
-  · refine RelCT.mono (RelCT.exists_ fun σ => rn_trRet hP (L := slay1 p STK σ) (Wb := sWb1) hS
-      (name := "vg_mldsa_rej_ntt_poly") (rnE_m hF he)
-      (Q := fun x y => Site (slay1 p STK σ) sWb1 STK x ∧ Site (slay1 p STK σ) sWb1 STK y ∧ x.sp = y.sp ∧
-        bytesAt x.mem (lpa (slay1 p STK σ) (sc oRS)) 34 = bytesAt y.mem (lpa (slay1 p STK σ) (sc oRS)) 34)
-      fun _ _ h => h) ?_ fun _ _ h => h
-    rintro x y ⟨⟨σ₁, σ₂, p₁, p₂, pub, ⟨h₁, b₁⟩, ⟨h₂, b₂⟩⟩, -⟩
-    have T := sc1_twoL pub h₁.sc h₂.sc
-    refine ⟨σ₁, T.1, T.2.1, T.2.2, ?_⟩
-    show bytesAt x.mem ((slay1 p STK σ₁).A 0 oRS) 34 = bytesAt y.mem ((slay1 p STK σ₁).A 0 oRS) 34
-    rw [b₁, slay1_pub pub, b₂, seedE, seedE, rhoOf, rhoOf, pub_rho pub]
-  · refine stepRR (J := fun σ s => IA p STK σ (e + 1) s)
-      (F := fun s s' => s'.gpr .s4 = s.gpr .s4 &&& zx (s.gpr .a0)) (Q₀ := fun _ _ => True)
-      (fun σ s _ h => WP.conj (andE_ok hF he h) (WP.mono (and24_ok s) fun _ h => h.2.1))
-      (RelCT.mono (srel1 (fun σ s h => ?_) and24_taint) (fun _ _ h => h.1) fun _ _ h => h)
-      fun x y x' y' hr fx fy _ => ?_
-    · obtain ⟨s₀, h, k, -⟩ := h
-      exact h.sc.keep k (by ssep hF [sc1Chk])
-    · show _ = _
-      rw [fx, fy, hr.2.1]; simp only [zx, hr.2.2]
-
-theorem expandA_tr :
-    RelCT isa (RR p STK (fun σ s => SC1 p STK σ s ∧ s.gpr .s4 = 1) fun _ _ => True) (expandA P p)
-      (RR p STK (IA p STK · (p.k * p.ℓ)) E24) := by
-  unfold Impl.MlDsa.RISCV64.Sign.expandA
-  refine RelCT.seq (stepRR (J := fun σ s => IA p STK σ 0 s) (F := fun _ s' => s'.gpr .s4 = 1) (E' := E24)
-    (fun σ s _ h => rho_ok hF h.1 h.2)
-    (RelCT.mono (srel1p (fun σ s h => h.1) (by taint_decide)) (fun _ _ h => h.1) fun _ _ h => h)
-    fun x y x' y' _ fx fy _ => by show _ = _; rw [fx, fy]) ?_
-  simpa using rr_seqR (R := fun e => RR p STK (IA p STK · e) E24) (p.k * p.ℓ) 0
-    fun e _ he => sampleE_tr hP hF hS (by omega_using [he])
-
-/-! ## `Â`, sampled or copied -/
-
-/-- `Â` done: sampled, or copied from the rows. -/
-structure MA (p : Params) (STK : Nat) (σ s : State) : Prop where
-  sc : SC1 p STK σ s
-  r01 : s.gpr .s4 = 0 ∨ s.gpr .s4 = 1
-  ok : s.gpr .s4 = 1 → (∀ e < p.k * p.ℓ, (rejNTTPoly maxBounds.rejNTT (seedE p σ e)).isSome) ∧
-    ∀ e < p.k * p.ℓ, PolyIs s.mem ((slay1 p STK σ).A 0 (oP (aBase p + e))) (aVal p σ e)
-  bad : s.gpr .s4 = 0 → ∃ e < p.k * p.ℓ, rejNTTPoly minBounds.rejNTT (seedE p σ e) = none
-
-/-- The first `r` rows of `Â` copied. -/
-structure MR (p : Params) (STK r : Nat) (σ s : State) : Prop where
-  sc : SC1 p STK σ s
-  s4 : s.gpr .s4 = 1
-  s3 : s.gpr .s3 ≠ 0
-  A : ∀ e < p.ℓ * r, PolyIs s.mem ((slay1 p STK σ).A 0 (oP (aBase p + e))) (aVal p σ e)
-
-omit hP hF hS in
-/-- The selection in `s3` is the rows' pointer, if it is not zero. -/
-theorem sel_rows {σ : State} (h : SPre p STK σ) (h3 : cSel σ ≠ 0) :
-    cSel σ = sRows σ ∧ sRLen σ = 1024 * (p.k * (p.ℓ + 1)) ∧
-      Proof.MlDsa.Rows p (rhoOf p σ) (Proof.MlDsa.Sign.t0F p (skOf p σ)) σ.mem (sRows σ) := by
-  have h6 : σ.gpr .a6 ≠ 0 := fun e6 => by
-    rw [cSel, ite_eq_left_of_eq_true _ _ (eq_true e6)] at h3; exact h3 rfl
-  obtain ⟨hl, hc⟩ := h.rows.resolve_left h6
-  exact ⟨by rw [cSel, ite_eq_right_of_eq_false _ _ (eq_false h6)], hl, hc⟩
-
-omit hP hS in
-theorem restoreA_ok {r : Nat} (hr : r < p.k) {σ s : State} (h : MR p STK r σ s) :
-    WP isa (restoreA p r) s (MR p STK (r + 1) σ) := by
-  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
-  have hs := h.sc.site
-  have hp := h.sc.pre
-  have hL := hs.ok
-  obtain ⟨hsel, hlen, hrows⟩ := sel_rows hp (by rw [← h.sc.s3]; exact h.s3)
-  have hm : p.ℓ * (r + 1) ≤ p.k * p.ℓ := by rw [Nat.mul_comm p.k]; exact Nat.mul_le_mul_left _ hr
-  rw [Nat.mul_succ] at hm
-  have hoff := Proof.MlDsa.row_le (p := p) hr (i := 1) (n := p.ℓ) (by omega_using [])
-  have hsz : 1024 * (p.k * (p.ℓ + 1)) ≤ 1024 * 64 := by
-    rw [Nat.mul_add, Nat.mul_one]; omega_using [hkl, hk]
-  unfold restoreA
-  refine WP.mono (CacheCopy.rowCopy_ok hs (c := sRows σ) (N := 1024 * (p.k * (p.ℓ + 1)))
-    (off := 1024 * ((p.ℓ + 1) * r + 1)) (o := oP (aBase p + p.ℓ * r)) (len := 1024 * p.ℓ)
-    (by rw [h.sc.s3, hsel]) (by rw [h.sc.rd, hp.rd, ← hlen]; simp) (by rw [← hlen]; exact hp.d_cx)
-    hoff (by omega_using [hoff, hsz])
-    (by rw [slay1_size0]; have := hF.scr; simp only [oP, aBase]; omega_using [this, hm])
-    (by simp only [oP, aBase]; omega_using [hm, hkl, hk, hl]) (by omega_using [hl])) fun s' ⟨k', hb⟩ => ?_
-  refine ⟨h.sc.keep k' (by ssep hF [sc1Chk]), (k'.cs .s4 (by decide)).trans h.s4,
-    by rw [k'.cs .s3 (by decide)]; exact h.s3, fun e he => ?_⟩
-  rcases (by omega_using [] : e < p.ℓ * r ∨ p.ℓ * r ≤ e) with he' | he'
-  · exact polyIs_keepW hL k'.frame (by ssep hF) (by decide) rfl (h.A e he')
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le he'
-  have hj : j < p.ℓ := by rw [Nat.mul_succ] at he; omega_using [he]
-  have hR := hrows.mat r hr j hj
-  have hq := Proof.MlDsa.poly_of_copy (m := σ.mem) (src := sRows σ + BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r + 1))) (j := j)
-    (hb.trans (Proof.MlDsa.bytes_part (hlen ▸ h.sc.rows) hoff))
-    (by omega_using [hj])
-    (by rw [BitVec.add_assoc, ← BitVec.ofNat_add, ← Nat.mul_add]; exact hR)
-  have e1 : (p.ℓ * r + j) / p.ℓ = r := by
-    rw [Nat.mul_add_div (by omega_using [hl]), Nat.div_eq_of_lt hj, Nat.add_zero]
-  have e2 : (p.ℓ * r + j) % p.ℓ = j := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
-  rw [aVal, e1, e2]
-  have ea : (slay1 p STK σ).A 0 (oP (aBase p + (p.ℓ * r + j))) =
-      (slay1 p STK σ).A 0 (oP (aBase p + p.ℓ * r)) + BitVec.ofNat 64 (1024 * j) := by
-    simp only [Lay.A, BitVec.add_assoc, ← BitVec.ofNat_add, oP]
-    congr 2; omega_using []
-  rw [ea]; exact hq
-
-omit hP hS in
-theorem restoreAll_ok {σ s : State} (h : SC1 p STK σ s) (h1 : s.gpr .s4 = 1) (h3 : s.gpr .s3 ≠ 0) :
-    WP isa (seqR (restoreA p) 0 p.k) s fun s' => MA p STK σ s' ∧ s'.gpr .s4 = 1 := by
-  have hl := hF.l
-  obtain ⟨-, -, hrows⟩ := sel_rows h.pre (by rw [← h.s3]; exact h3)
-  refine WP.mono (wp_seqR (I := fun r => MR p STK r σ) p.k 0
-    (fun r _ hr _ hs => restoreA_ok hF (by omega_using [hr]) hs) s
-    ⟨h, h1, h3, fun _ he => absurd he (by rw [Nat.mul_zero]; exact Nat.not_lt_zero _)⟩) fun s' h' => ?_
-  rw [Nat.zero_add] at h'
-  refine ⟨⟨h'.sc, .inr h'.s4, fun _ => ⟨fun e he => ?_, fun e he => h'.A e (by rw [Nat.mul_comm]; exact he)⟩,
-    fun h0 => absurd (h0.symm.trans h'.s4) (by decide)⟩, h'.s4⟩
-  have := hrows.some (e / p.ℓ) (Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)) (e % p.ℓ)
-    (Nat.mod_lt _ (by omega_using [hl]))
-  rw [seedE, this]; rfl
-
-omit hP hF hS in
-theorem IA.ma {σ s : State} (h : IA p STK σ (p.k * p.ℓ) s) : MA p STK σ s := ⟨h.sc, h.r01, h.ok, h.bad⟩
-
-theorem matrix_ok {σ s : State} (h : SC1 p STK σ s) (h1 : s.gpr .s4 = 1) : WP isa (matrix P p) s (MA p STK σ) := by
-  unfold matrix
-  exact WP.ite _ (Steps.eval_nonzero s .s3)
-    (fun hb => WP.mono (restoreAll_ok hF h h1 (by simpa using hb)) fun _ h => h.1)
-    fun _ => WP.mono (expandA_ok hP hF hS h h1) fun _ h => h.ma
-
-omit hP hS in
-theorem restoreAll_tr :
-    RelCT isa (fun x y : State => x.sp = y.sp ∧ x.gpr .s3 = y.gpr .s3 ∧ x.gpr .s11 = y.gpr .s11 ∧
-        ∃ σ₁ σ₂, MR p STK 0 σ₁ x ∧ MR p STK 0 σ₂ y) (seqR (restoreA p) 0 p.k) fun _ _ => True := by
-  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
-  have hsz : 1024 * (p.k * (p.ℓ + 1)) ≤ 1024 * 64 := by
-    rw [Nat.mul_add, Nat.mul_one]; omega_using [hkl, hk]
-  refine RelCT.mono (rr_seqR (R := fun r (x y : State) => x.sp = y.sp ∧ x.gpr .s3 = y.gpr .s3 ∧ x.gpr .s11 = y.gpr .s11 ∧
-        ∃ σ₁ σ₂, MR p STK r σ₁ x ∧ MR p STK r σ₂ y) p.k 0 fun r _ hr => ?_) (fun _ _ h => h) fun _ _ _ => trivial
-  have hr : r < p.k := by omega_using [hr]
-  have hoff := Proof.MlDsa.row_le (p := p) hr (i := 1) (n := p.ℓ) (by omega_using [])
-  have hm : p.ℓ * (r + 1) ≤ p.k * p.ℓ := by rw [Nat.mul_comm p.k]; exact Nat.mul_le_mul_left _ hr
-  rw [Nat.mul_succ] at hm
-  intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨e0, e3, e11, σ₁, σ₂, h₁, h₂⟩ x₁ x₂
-  obtain ⟨_, u₁, f₁, g₁⟩ := restoreA_ok hF hr h₁
-  obtain ⟨_, u₂, f₂, g₂⟩ := restoreA_ok hF hr h₂
-  obtain ⟨-, rfl⟩ := Exec.det x₁ f₁
-  obtain ⟨-, rfl⟩ := Exec.det x₂ f₂
-  refine ⟨(CacheCopy.rowCopy_tr (off := 1024 * ((p.ℓ + 1) * r + 1)) (o := oP (aBase p + p.ℓ * r)) (len := 1024 * p.ℓ)
-    (by omega_using [hoff, hsz]) (by simp only [oP, aBase]; omega_using [hm, hkl, hk, hl])
-    (P := fun x y => x.sp = y.sp ∧ x.gpr .s3 = y.gpr .s3 ∧ x.gpr .s11 = y.gpr .s11) (fun _ _ h => h)
-    s₁ s₂ t₁ t₂ _ _ ⟨e0, e3, e11⟩ x₁ x₂).1, ?_, ?_, ?_, σ₁, σ₂, g₁, g₂⟩
-  · rw [g₁.sc.sp, g₂.sc.sp, ← h₁.sc.sp, ← h₂.sc.sp, e0]
-  · rw [g₁.sc.s3, g₂.sc.s3, ← h₁.sc.s3, ← h₂.sc.s3, e3]
-  · rw [g₁.sc.site.s11, g₂.sc.site.s11, ← h₁.sc.site.s11, ← h₂.sc.site.s11, e11]
-
-theorem matrix_tr :
-    RelCT isa (RR p STK (fun σ s => SC1 p STK σ s ∧ s.gpr .s4 = 1) fun _ _ => True) (matrix P p)
-      (RR p STK (MA p STK) E24) := by
-  unfold matrix
-  refine RelCT.ite (fun x y ⟨⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, _⟩ => by
-    rw [Steps.eval_nonzero, Steps.eval_nonzero, h₁.1.s3, h₂.1.s3, cSel_pub pub]) ?_ ?_
-  · refine RelCT.mono (stepRR (I := fun σ s => (SC1 p STK σ s ∧ s.gpr .s4 = 1) ∧ s.gpr .s3 ≠ 0) (E := fun _ _ => True)
-      (J := MA p STK) (F := fun _ s' => s'.gpr .s4 = 1) (E' := E24)
-      (fun σ s _ h => restoreAll_ok hF h.1.1 h.1.2 h.2)
-      (RelCT.mono (restoreAll_tr (STK := STK) hF) (fun x y ⟨⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, _⟩ => ?_) fun _ _ h => h)
-      fun x y x' y' _ fx fy _ => by show _ = _; rw [fx, fy]) (fun x y ⟨⟨⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, _⟩, hb⟩ => ?_)
-      fun _ _ h => h
-    · rw [Steps.eval_nonzero] at hb
-      have hx : x.gpr .s3 ≠ 0 := by simpa using hb
-      exact ⟨⟨σ₁, σ₂, p₁, p₂, pub, ⟨h₁, hx⟩, h₂, by rw [h₂.1.s3, ← cSel_pub pub, ← h₁.1.s3]; exact hx⟩, trivial⟩
-    · refine ⟨by rw [h₁.1.1.sp, h₂.1.1.sp, pub.1], by rw [h₁.1.1.s3, h₂.1.1.s3, cSel_pub pub],
-        by rw [h₁.1.1.site.s11, h₂.1.1.site.s11, slay1_pub pub], σ₁, σ₂,
-        ⟨h₁.1.1, h₁.1.2, h₁.2, fun _ he => absurd he (by rw [Nat.mul_zero]; exact Nat.not_lt_zero _)⟩,
-        ⟨h₂.1.1, h₂.1.2, h₂.2, fun _ he => absurd he (by rw [Nat.mul_zero]; exact Nat.not_lt_zero _)⟩⟩
-  · exact RelCT.mono (expandA_tr hP hF hS) (fun _ _ h => h.1)
-      fun x y ⟨⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, e⟩ => ⟨⟨σ₁, σ₂, p₁, p₂, pub, h₁.ma, h₂.ma⟩, e⟩
-
-end
+  taint_decide
 
 end VG.Proof.MlDsa.RISCV64.Sign

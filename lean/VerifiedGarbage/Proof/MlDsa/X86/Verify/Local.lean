@@ -168,7 +168,8 @@ theorem ifNoKeys_piece {c d : Prog isa} (b : State → Bool) (hc : Y.ok ⟨Y.sc,
 /-- Whether the matrix key at argument 0, whose encoding has `len` bytes, has rows. -/
 def flagB (len : Nat) (s₀ : State) : Bool := Spec.MlDsa.matrixKeyFlag len s₀.mem ((arg s₀ 0).setWidth 64) != 0
 
-theorem ifFlag_piece {len : Nat} {t e : Prog isa} (hok : Y.ok ⟨0, len, 8⟩ = true) (hro : Y.awr 0 = false)
+theorem ifFlag_pieceP {Pub : State → State → Prop} (hT : ∀ s₀ s₀', Pub s₀ s₀' → TPub Y lk s₀ s₀')
+    {len : Nat} {t e : Prog isa} (hok : Y.ok ⟨0, len, 8⟩ = true) (hro : Y.awr 0 = false)
     {h₁ h₂ : Taint.Hint VG.X86.Taint.T}
     (t₁ : (VG.X86.taint.check (τr [.esp]) (.block [.mov .eax (.mem (at_ .esp 20))]) h₁).isSome = true)
     (t₂ : (VG.X86.taint.check (τr [.eax]) (.block [.mov .eax (.mem (at_ .eax len)), .alu .test .eax (.reg .eax)])
@@ -177,10 +178,10 @@ theorem ifFlag_piece {len : Nat} {t e : Prog isa} (hok : Y.ok ⟨0, len, 8⟩ = 
     (hA' : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → s'.mem = s.mem → A s₀ s')
     (h01 : ∀ s₀ s, TPre Y s₀ → A s₀ s → Spec.MlDsa.matrixKeyFlag len s₀.mem ((arg s₀ 0).setWidth 64) = 0 ∨
       Spec.MlDsa.matrixKeyFlag len s₀.mem ((arg s₀ 0).setWidth 64) = 1)
-    (hbp : ∀ s₀ s₀', TPre Y s₀ → TPre Y s₀' → TPub Y lk s₀ s₀' → flagB len s₀ = flagB len s₀')
-    (ht : Piece (TPre Y) (TPub Y lk) (fun s₀ s => A s₀ s ∧ flagB len s₀ = true) B t)
-    (he : Piece (TPre Y) (TPub Y lk) (fun s₀ s => A s₀ s ∧ flagB len s₀ = false) B e) :
-    Piece (TPre Y) (TPub Y lk) A B (ifFlag len t e) := by
+    (hbp : ∀ s₀ s₀', TPre Y s₀ → TPre Y s₀' → Pub s₀ s₀' → flagB len s₀ = flagB len s₀')
+    (ht : Piece (TPre Y) Pub (fun s₀ s => A s₀ s ∧ flagB len s₀ = true) B t)
+    (he : Piece (TPre Y) Pub (fun s₀ s => A s₀ s ∧ flagB len s₀ = false) B e) :
+    Piece (TPre Y) Pub A B (ifFlag len t e) := by
   unfold ifFlag
   have hn : 0 < Y.n := (Lay.ok_iff.mp hok).1
   refine Piece.seq (B := fun s₀ s => A s₀ s ∧ s.gpr .eax = arg s₀ 0)
@@ -195,7 +196,7 @@ theorem ifFlag_piece {len : Nat} {t e : Prog isa} (hok : Y.ok ⟨0, len, 8⟩ = 
     exact ⟨hA' s₀ s s₁ hp ha (h.only o₁ (by decide) (by decide)) o₁.mem, by rw [v₁, ea, h.argw hp hn]⟩
   · simp only [List.mem_singleton] at hr
     subst hr
-    rw [(hA _ _ hp ha).esp, (hA _ _ ‹_› ha').esp, hq.E1]
+    rw [(hA _ _ hp ha).esp, (hA _ _ ‹_› ha').esp, (hT _ _ hq).E1]
   · obtain ⟨ha, hx⟩ := ha
     have h := hA s₀ s hp ha
     have ea : s.ea (at_ .eax len) = Buf.addr s₀ ⟨0, len, 8⟩ := by simp only [State.ea, at_, hx, Buf.addr, Buf.ptr]
@@ -214,9 +215,25 @@ theorem ifFlag_piece {len : Nat} {t e : Prog isa} (hok : Y.ok ⟨0, len, 8⟩ = 
     rcases h01 s₀ s hp ha with h | h <;> rw [h] <;> rfl
   · simp only [List.mem_singleton] at hr
     subst hr
-    rw [ha.2, ha'.2, hq.2.1 0 hn]
+    rw [ha.2, ha'.2, (hT _ _ hq).2.1 0 hn]
   · show s.zf.map (!·) = _
     rw [h.2]; cases flagB len s₀ <;> rfl
+
+/-- `ifFlag_pieceP`, for runs related by the pointers and `lk` alone. -/
+theorem ifFlag_piece {len : Nat} {t e : Prog isa} (hok : Y.ok ⟨0, len, 8⟩ = true) (hro : Y.awr 0 = false)
+    {h₁ h₂ : Taint.Hint VG.X86.Taint.T}
+    (t₁ : (VG.X86.taint.check (τr [.esp]) (.block [.mov .eax (.mem (at_ .esp 20))]) h₁).isSome = true)
+    (t₂ : (VG.X86.taint.check (τr [.eax]) (.block [.mov .eax (.mem (at_ .eax len)), .alu .test .eax (.reg .eax)])
+      h₂).isSome = true)
+    (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
+    (hA' : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → s'.mem = s.mem → A s₀ s')
+    (h01 : ∀ s₀ s, TPre Y s₀ → A s₀ s → Spec.MlDsa.matrixKeyFlag len s₀.mem ((arg s₀ 0).setWidth 64) = 0 ∨
+      Spec.MlDsa.matrixKeyFlag len s₀.mem ((arg s₀ 0).setWidth 64) = 1)
+    (hbp : ∀ s₀ s₀', TPre Y s₀ → TPre Y s₀' → TPub Y lk s₀ s₀' → flagB len s₀ = flagB len s₀')
+    (ht : Piece (TPre Y) (TPub Y lk) (fun s₀ s => A s₀ s ∧ flagB len s₀ = true) B t)
+    (he : Piece (TPre Y) (TPub Y lk) (fun s₀ s => A s₀ s ∧ flagB len s₀ = false) B e) :
+    Piece (TPre Y) (TPub Y lk) A B (ifFlag len t e) :=
+  ifFlag_pieceP (fun _ _ h => h) hok hro t₁ t₂ hA hA' h01 hbp ht he
 
 /-! ## `esi`, at the start of the body -/
 

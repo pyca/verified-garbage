@@ -11,78 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_matrix_entry() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCSLRCQUi4AgEwAAhcA="
-jne 20f
-.base64 "uAAAAACJhlAEAAA="
-jmp 21f
-20:
-.base64 "i3wkFIHHQBMAAIn1gcUA3AAAuQABAAA="
-22:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 22b
-.base64 "i3wkFIHHQBcAAIn1gcUA/AAAuQAHAAA="
-23:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 23b
-.base64 "i3wkFIHHQDMAAIn1gcUA4AAAuQABAAA="
-24:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 24b
-.base64 "i3wkFIHHQDcAAIn1gcUAGAEAuQAHAAA="
-25:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 25b
-.base64 "i3wkFIHHQFMAAIn1gcUA5AAAuQABAAA="
-26:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 26b
-.base64 "i3wkFIHHQFcAAIn1gcUANAEAuQAHAAA="
-27:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 27b
-.base64 "i3wkFIHHQHMAAIn1gcUA6AAAuQABAAA="
-28:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 28b
-.base64 "i3wkFIHHQHcAAIn1gcUAUAEAuQAHAAA="
-29:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 29b
-.base64 "i3wkFIHHQJMAAIn1gcUA7AAAuQABAAA="
-210:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 210b
-.base64 "i3wkFIHHQJcAAIn1gcUAbAEAuQAHAAA="
-211:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 211b
-.base64 "i3wkFIHHQLMAAIn1gcUA8AAAuQABAAA="
-212:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 212b
-.base64 "i3wkFIHHQLcAAIn1gcUAiAEAuQAHAAA="
-213:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 213b
-.base64 "i3wkFIHHQNMAAIn1gcUA9AAAuQABAAA="
-214:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 214b
-.base64 "i3wkFIHHQNcAAIn1gcUApAEAuQAHAAA="
-215:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 215b
-.base64 "i3wkFIHHQPMAAIn1gcUA+AAAuQABAAA="
-216:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 216b
-.base64 "i3wkFIHHQPcAAIn1gcUAwAEAuQAHAAA="
-217:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 217b
-.base64 "uAEAAACJhlAEAAA="
-21:
-.base64 "i0QkFIPAAItMJBiDwQCLVCQcg8IAi1wkIIPDAIn3g8cAV1NSUVA="
+        r#".base64 "U1ZXVYt0JCSLRCQUg8AAi0wkGIPBAItUJByDwgCLXCQgg8MAifeDxwBXU1JRUA=="
 call {vg_mldsa87_sign_core}
 .base64 "WVlZWVmLdCQIi3wkBIssJFtbW1vD"
 .p2align 6"#,

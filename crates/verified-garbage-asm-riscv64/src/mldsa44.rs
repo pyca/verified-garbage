@@ -372,13 +372,13 @@ bnez t2, 20b
 /// # Safety
 ///
 /// * `pk` must be valid for reads of 1312 bytes.
-/// * `prepared` must be valid for reads and writes of 21824 bytes.
+/// * `prepared` must be valid for reads and writes of 21824 bytes, and aligned for `u64`.
 /// * `scratch` must be valid for reads and writes of 13312 bytes, and aligned for `u64`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `prepared` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_verifying_key_matrix(pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_verifying_key_matrix(pk: *const [u8; 1312], prepared: *mut [u64; 2728], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
@@ -540,163 +540,27 @@ bnez t2, 222b
 /// # Safety
 ///
 /// * `sk` must be valid for reads of 2560 bytes.
-/// * `prepared` must be valid for reads and writes of 23104 bytes.
+/// * `prepared` must be valid for reads and writes of 23104 bytes, and aligned for `u64`.
 /// * `scratch` must be valid for reads and writes of 13312 bytes, and aligned for `u64`.
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
-/// * None of `sk`, `prepared` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `prepared` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_signing_key_matrix(sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_signing_key_matrix(sk: *const [u8; 2560], prepared: *mut [u64; 2888], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QREG5CLgAAgjNDZRIzhGUSM8VlEjMGZTIzR2UyM4hlMjPJZTIzCmVSM0tlUjOBZUKo2ujCqMso0FSjcFAAAqhWqVtwUAAK6F5pUFZhMGBqA="
+.base64 "QREG5CLgAAhBEQbk"
+call {vg_mldsa44_prepare_signing_key_matrix_core}
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 20b
-.base64 "aoWThY05EwYAAg=="
-21:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 21b
-.base64 "NwUAABMFBThqlbcFAACThQUaBWZ9FoVmtoYJZzqHbpc="
-call {vg_mldsa_bit_unpack}
-.base64 "CWUqhW6VhWWuhe6V"
-call {vg_mldsa_ntt}
-.base64 "CWUqhW6VhWWThQWk5pU3BgAAEwYGQA=="
-22:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 22b
-.base64 "gUIjjF06gUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWFZZOFBeTmlTcGAAATBgZA"
-23:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 23b
-.base64 "hUIjjF06gUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWFZZOFBSTmlTcGAAATBgZA"
-24:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 24b
-.base64 "iUIjjF06gUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWFZZOFBWTmlTcGAAATBgZA"
-25:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 25b
-.base64 "jUIjjF06gUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWJZZOFBaTmlTcGAAATBgZA"
-26:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 26b
-.base64 "NwUAABMFBVJqlbcFAACThQUaBWZ9FoVmtoYJZzqHbpc="
-call {vg_mldsa_bit_unpack}
-.base64 "CWUqhW6VhWWuhe6V"
-call {vg_mldsa_ntt}
-.base64 "CWUqhW6ViWWThQXk5pU3BgAAEwYGQA=="
-27:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 27b
-.base64 "gUIjjF06hUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWJZZOFBSTmlTcGAAATBgZA"
-28:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 28b
-.base64 "hUIjjF06hUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWJZZOFBWTmlTcGAAATBgZA"
-29:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 29b
-.base64 "iUIjjF06hUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWNZZOFBaTmlTcGAAATBgZA"
-210:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 210b
-.base64 "jUIjjF06hUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWNZZOFBeTmlTcGAAATBgZA"
-211:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 211b
-.base64 "NwUAABMFBWxqlbcFAACThQUaBWZ9FoVmtoYJZzqHbpc="
-call {vg_mldsa_bit_unpack}
-.base64 "CWUqhW6VhWWuhe6V"
-call {vg_mldsa_ntt}
-.base64 "CWUqhW6VjWWThQUk5pU3BgAAEwYGQA=="
-212:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 212b
-.base64 "gUIjjF06iUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWNZZOFBWTmlTcGAAATBgZA"
-213:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 213b
-.base64 "hUIjjF06iUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWRZZOFBaTmlTcGAAATBgZA"
-214:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 214b
-.base64 "iUIjjF06iUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWRZZOFBeTmlTcGAAATBgZA"
-215:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 215b
-.base64 "jUIjjF06iUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWRZZOFBSTmlTcGAAATBgZA"
-216:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 216b
-.base64 "BWUTBQWGapW3BQAAk4UFGgVmfRaFZraGCWc6h26X"
-call {vg_mldsa_bit_unpack}
-.base64 "CWUqhW6VhWWuhe6V"
-call {vg_mldsa_ntt}
-.base64 "CWUqhW6VkWWThQVk5pU3BgAAEwYGQA=="
-217:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 217b
-.base64 "gUIjjF06jUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWVZZOFBaTmlTcGAAATBgZA"
-218:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 218b
-.base64 "hUIjjF06jUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWVZZOFBeTmlTcGAAATBgZA"
-219:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 219b
-.base64 "iUIjjF06jUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWVZZOFBSTmlTcGAAATBgZA"
-220:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 220b
-.base64 "jUIjjF06jUKjjF06NwUAABMFhTlulYllroXulQVmMoZulg=="
-call {vg_mldsa_rej_ntt_poly}
-.base64 "AhUBkTN6qgAJZSqFbpWVZZOFBWTmlTcGAAATBgZA"
-221:
-.base64 "g0YFACOA1QAFBYUFfRY="
-bnez a2, 221b
-.base64 "hWWThQWg5pWBQiOARQGjgFUAI4FVAKOBVQAjglUAo4JVACODVQCjg1UAUoWDsA1Vg7mNUAO6DVGDuo1RA7sNUoO7jVIDvA1Tg7yNUwO9DVSDvY1UgUITAQG3AzABAAqDyUM="
-222:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
-bnez t2, 222b
-.base64 "IzBTACM0UwATAQFJAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
+bnez t2, 20b
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
-        vg_mldsa_bit_unpack = sym super::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
-        vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+        vg_mldsa44_prepare_signing_key_matrix_core = sym super::mldsa44::vg_mldsa44_prepare_signing_key_matrix_core::vg_mldsa44_prepare_signing_key_matrix_core,
     )
 }
 
@@ -717,22 +581,25 @@ bnez t2, 222b
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign(sk: *const [u8; 2560], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QREG5CLgAAhBEQbkqocBSA=="
-call {vg_mldsa44_sign_with_rows}
-.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
+.base64 "QREG5CLgAAilY5ODA4C6kyOwUwEjtGMBI7hzASO8gwEjsJMDI7SjAyO4EwKqii6Lsos2jLqMHo1WhZMFDUBmhg=="
+call {vg_mldsa44_prepare_signing_key_matrix_core}
+.base64 "EwUNQNqFXobihmaH"
+call {vg_mldsa44_sign_prepared_matrix_core}
+.base64 "gzANA4M6DQADO40AgzsNAQM8jQGDPA0CAz2NAoFCEwEBtwMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
+.base64 "IzBTACM0UwATAQFJASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
-        vg_mldsa44_sign_with_rows = sym super::mldsa44::vg_mldsa44_sign_with_rows::vg_mldsa44_sign_with_rows,
+        vg_mldsa44_prepare_signing_key_matrix_core = sym super::mldsa44::vg_mldsa44_prepare_signing_key_matrix_core::vg_mldsa44_prepare_signing_key_matrix_core,
+        vg_mldsa44_sign_prepared_matrix_core = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_core::vg_mldsa44_sign_prepared_matrix_core,
     )
 }
 
@@ -744,7 +611,7 @@ bnez t2, 20b
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 23104 bytes.
+/// * `sk` must be valid for reads of 23104 bytes, and aligned for `u64`.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
@@ -756,12 +623,12 @@ bnez t2, 20b
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix(sk: *const [u8; 23104], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix(sk: *const [u64; 2888], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QREG5CLgAAhBEQbkhWeThwegqpcDyAcAk4cHBJViloIzCFgC"
-call {vg_mldsa44_sign_with_rows}
+.base64 "QREG5CLgAAhBEQbk"
+call {vg_mldsa44_sign_prepared_matrix_core}
 .base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
@@ -769,7 +636,7 @@ bnez t2, 20b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
-        vg_mldsa44_sign_with_rows = sym super::mldsa44::vg_mldsa44_sign_with_rows::vg_mldsa44_sign_with_rows,
+        vg_mldsa44_sign_prepared_matrix_core = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_core::vg_mldsa44_sign_prepared_matrix_core,
     )
 }
 
@@ -791,7 +658,7 @@ bnez t2, 20b
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 1216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
     core::arch::naked_asm!(
@@ -799,11 +666,11 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message(sk: *const [u8; 2560], m
 .option arch, +m, +c
 .base64 "QREG5CLgAAhBEQbk"
 call {vg_mldsa44_sign_message_core}
-.base64 "omBBAYFCEwEBtQMwAQAKg8lD"
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
@@ -818,7 +685,7 @@ bnez t2, 20b
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 23104 bytes.
+/// * `sk` must be valid for reads of 23104 bytes, and aligned for `u64`.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
@@ -829,19 +696,19 @@ bnez t2, 20b
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 1216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_matrix(sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_matrix(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
 .base64 "QREG5CLgAAhBEQbk"
 call {vg_mldsa44_sign_message_prepared_matrix_core}
-.base64 "omBBAYFCEwEBtQMwAQAKg8lD"
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_mldsa44_sign_message_prepared_matrix_core = sym super::mldsa44::vg_mldsa44_sign_message_prepared_matrix_core::vg_mldsa44_sign_message_prepared_matrix_core,
@@ -864,7 +731,7 @@ bnez t2, 20b
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 1216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
     core::arch::naked_asm!(
@@ -874,11 +741,11 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic(sk: *const
 lla a5, {VG_MLDSA_ZERO_RND}
 .base64 "QREG5A=="
 call {vg_mldsa44_sign_message_core}
-.base64 "omBBAYFCEwEBtQMwAQAKg8lD"
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
@@ -894,7 +761,7 @@ bnez t2, 20b
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 23104 bytes.
+/// * `sk` must be valid for reads of 23104 bytes, and aligned for `u64`.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
@@ -903,9 +770,9 @@ bnez t2, 20b
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 1216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_matrix(sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_matrix(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
@@ -913,11 +780,11 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_m
 lla a5, {VG_MLDSA_ZERO_RND}
 .base64 "QREG5A=="
 call {vg_mldsa44_sign_message_prepared_matrix_core}
-.base64 "omBBAYFCEwEBtQMwAQAKg8lD"
+.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_mldsa44_sign_message_prepared_matrix_core = sym super::mldsa44::vg_mldsa44_sign_message_prepared_matrix_core::vg_mldsa44_sign_message_prepared_matrix_core,
@@ -966,7 +833,7 @@ bnez t2, 20b
 ///
 /// # Safety
 ///
-/// * `pk` must be valid for reads of 21824 bytes.
+/// * `pk` must be valid for reads of 21824 bytes, and aligned for `u64`.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 46080 bytes, and aligned for `u64`.
@@ -975,7 +842,7 @@ bnez t2, 20b
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_matrix(pk: *const [u8; 21824], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 5760]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_matrix(pk: *const [u64; 2728], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 5760]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
@@ -1058,7 +925,7 @@ bnez t2, 22b
 ///
 /// # Safety
 ///
-/// * `pk` must be valid for reads of 21824 bytes.
+/// * `pk` must be valid for reads of 21824 bytes, and aligned for `u64`.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 2420 bytes.
@@ -1070,7 +937,7 @@ bnez t2, 22b
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_matrix(pk: *const [u8; 21824], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 5888], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_matrix(pk: *const [u64; 2728], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 5888], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
@@ -1110,6 +977,10 @@ bnez t2, 22b
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa44_prepare_signing_key_matrix_core.rs"]
+pub(crate) mod vg_mldsa44_prepare_signing_key_matrix_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_core.rs"]
 pub(crate) mod vg_mldsa44_sign_core;
 
@@ -1124,10 +995,6 @@ pub(crate) mod vg_mldsa44_sign_message_prepared_matrix_core;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_prepared_matrix_core.rs"]
 pub(crate) mod vg_mldsa44_sign_prepared_matrix_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa44_sign_with_rows.rs"]
-pub(crate) mod vg_mldsa44_sign_with_rows;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_verify_core.rs"]

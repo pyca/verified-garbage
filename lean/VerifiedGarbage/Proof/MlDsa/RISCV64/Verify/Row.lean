@@ -70,7 +70,7 @@ omit hP hS in
 theorem mulW_m {σ : State} {j : Nat} (hj : j < p.ℓ) : MulOk (vlay p STK σ) vWb pW (pA j) (pZ j) := by
   have hk := hF.k; have hl := hF.l
   exact ⟨⟨vptr_ok rfl (by vlt hF), by vsep hF⟩, ⟨vptr_ok rfl (by vlt hF), by vsep hF⟩, ⟨vptr_ok rfl (by vlt hF), by vsep hF⟩, show ix Reg.s11 ∈ vWb by decide, by vsep hF,
-    by vsep hF, by valsep, by valsep, by valsep⟩
+    by vsep hF, by valsep, .s11 (by valsep), .s11 (by valsep)⟩
 
 theorem mulW_piece :
     VPiece p STK (KA p STK p.ℓ true r p.ℓ) (RowI p STK r fun σ A' _ _ => PIs p STK σ 18 (dotAcc p (sgOf p σ) A' r 1))
@@ -255,7 +255,7 @@ omit hP hS hr in
 theorem mulT_m {σ : State} : MulOk (vlay p STK σ) vWb pT2 pC pT := by
   have hk := hF.k
   exact ⟨⟨vptr_ok rfl (by vlt hF), by vsep hF⟩, ⟨vptr_ok rfl (by vlt hF), by vsep hF⟩, ⟨vptr_ok rfl (by vlt hF), by vsep hF⟩, show ix Reg.s11 ∈ vWb by decide, by vsep hF,
-    by vsep hF, by valsep, by valsep, by valsep⟩
+    by vsep hF, by valsep, .s11 (by valsep), .s11 (by valsep)⟩
 
 theorem mulT_piece :
     VPiece p STK (RowI p STK r (F2 p STK r fun σ => t1Hat (pkOf p σ) r)) (RowI p STK r (F4 p STK r))
