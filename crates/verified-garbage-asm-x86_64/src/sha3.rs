@@ -3,6 +3,496 @@
 //! `assembly/sha3.s`.
 #![allow(dead_code)]
 
+/// The CPU features `vg_sha3_224_update_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHA3_224_UPDATE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Absorbs data into a SHA3-224 computation: if the state `*state` represents a message whose length is `pos` modulo 144 (`VG.Spec.Sha3.Repr` with SHA3-224's rate, 144), it then represents that message followed by the `len` bytes at `data`. Returns the position after them, `(pos + len) % 144`. A computation starts from the all-zero state, at position 0.
+///
+/// Contract: `VG.Spec.Sha3.updateContract` with the rate 144. Constant time: only the pointers, `pos` and `len` may affect timing, not the state or the data.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `data` must be valid for reads of `len` bytes.
+/// * `pos` must be less than 144.
+/// * `state` must not overlap `data` (distinct Rust objects never do).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 672 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_sha3_224_update_avx512_lines(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyIAgAA9gQkAEmJ4EmDwAhNicFJichIidFIifK+kAAAAEmJmQACAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SYn3SYnUSYnNTYnGTInOTYX2"
+je 20f
+21:
+.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
+je 22f
+.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFNOfw="
+jmp 23f
+22:
+.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ITTn8"
+23:
+je 24f
+jmp 25f
+24:
+.base64 "RTHkSInf"
+call {vg_keccak_absorb_blocks_avx512_lines}
+.base64 "SIn7"
+25:
+.base64 "TYX2"
+jne 21b
+20:
+.base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAABIgcSIAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHsiAIAAPYEJADF/n+EJGgCAADF/n+EJEgCAADF/n+EJCgCAADF/n+EJAgCAADF/n+EJOgBAADF/n+EJMgBAADF/n+EJKgBAADF/n+EJIgBAADF/n+EJGgBAADF/n+EJEgBAADF/n+EJCgBAADF/n+EJAgBAADF/n+EJOgAAADF/n+EJMgAAADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhIgcSIAgAASIPECDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1bXcM="
+.p2align 6"#,
+        vg_keccak_absorb_blocks_avx512_lines = sym super::sha3::vg_keccak_absorb_blocks_avx512_lines::vg_keccak_absorb_blocks_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_sha3_224_finalize_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHA3_224_FINALIZE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Finishes a SHA3-224 computation: if the state `*state` represents a message whose length is `pos` modulo 144 (`VG.Spec.Sha3.Repr` with SHA3-224's rate, as `vg_sha3_224_update` leaves it), writes the SHA3-224 digest of that message (28 bytes, `VG.Spec.Sha3.sha3_224`) to `*out`.
+///
+/// Contract: `VG.Spec.Sha3.finalizeContract` for `VG.Spec.Sha3.hashSha3_224`. Constant time: only the pointers and `pos` may affect timing, not the state.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `out` must be valid for reads and writes of 28 bytes.
+/// * `pos` must be less than 144.
+/// * The contents of `state` on return are unspecified.
+/// * `state` and `out` must not overlap each other (distinct Rust objects never do).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_sha3_224_finalize_avx512_lines(state: *mut [u64; 25], pos: usize, out: *mut [u8; 28]) {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyYAgAA9gQkAEiJ4UiDwQhMiaGAAgAATImpiAIAAEmJzEmJ1UiJ8r6QAAAAuQYAAABNieA="
+call {vg_keccak_pad_scratch_avx512_lines}
+.base64 "SIsHSYlFAEiLRwhJiUUISItHEEmJRRCLRxhBiUUYTYusJIgCAABNi6QkgAIAAEiBxJgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIgeygAgAA9gQkAMX+f4QkgAIAAMX+f4QkYAIAAMX+f4QkQAIAAMX+f4QkIAIAAMX+f4QkAAIAAMX+f4Qk4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSIHEoAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1bXcM="
+.p2align 6"#,
+        vg_keccak_pad_scratch_avx512_lines = sym super::sha3::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_sha3_256_update_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHA3_256_UPDATE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Absorbs data into a SHA3-256 computation: if the state `*state` represents a message whose length is `pos` modulo 136 (`VG.Spec.Sha3.Repr` with SHA3-256's rate, 136), it then represents that message followed by the `len` bytes at `data`. Returns the position after them, `(pos + len) % 136`. A computation starts from the all-zero state, at position 0.
+///
+/// Contract: `VG.Spec.Sha3.updateContract` with the rate 136. Constant time: only the pointers, `pos` and `len` may affect timing, not the state or the data.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `data` must be valid for reads of `len` bytes.
+/// * `pos` must be less than 136.
+/// * `state` must not overlap `data` (distinct Rust objects never do).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 672 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_sha3_256_update_avx512_lines(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyIAgAA9gQkAEmJ4EmDwAhNicFJichIidFIifK+iAAAAEmJmQACAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SYn3SYnUSYnNTYnGTInOTYX2"
+je 20f
+21:
+.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
+je 22f
+.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFNOfw="
+jmp 23f
+22:
+.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ITTn8"
+23:
+je 24f
+jmp 25f
+24:
+.base64 "RTHkSInf"
+call {vg_keccak_absorb_blocks_avx512_lines}
+.base64 "SIn7"
+25:
+.base64 "TYX2"
+jne 21b
+20:
+.base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAABIgcSIAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHsiAIAAPYEJADF/n+EJGgCAADF/n+EJEgCAADF/n+EJCgCAADF/n+EJAgCAADF/n+EJOgBAADF/n+EJMgBAADF/n+EJKgBAADF/n+EJIgBAADF/n+EJGgBAADF/n+EJEgBAADF/n+EJCgBAADF/n+EJAgBAADF/n+EJOgAAADF/n+EJMgAAADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhIgcSIAgAASIPECDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1bXcM="
+.p2align 6"#,
+        vg_keccak_absorb_blocks_avx512_lines = sym super::sha3::vg_keccak_absorb_blocks_avx512_lines::vg_keccak_absorb_blocks_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_sha3_256_finalize_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHA3_256_FINALIZE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Finishes a SHA3-256 computation: if the state `*state` represents a message whose length is `pos` modulo 136 (`VG.Spec.Sha3.Repr` with SHA3-256's rate, as `vg_sha3_256_update` leaves it), writes the SHA3-256 digest of that message (32 bytes, `VG.Spec.Sha3.sha3_256`) to `*out`.
+///
+/// Contract: `VG.Spec.Sha3.finalizeContract` for `VG.Spec.Sha3.hashSha3_256`. Constant time: only the pointers and `pos` may affect timing, not the state.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `out` must be valid for reads and writes of 32 bytes.
+/// * `pos` must be less than 136.
+/// * The contents of `state` on return are unspecified.
+/// * `state` and `out` must not overlap each other (distinct Rust objects never do).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_sha3_256_finalize_avx512_lines(state: *mut [u64; 25], pos: usize, out: *mut [u8; 32]) {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyYAgAA9gQkAEiJ4UiDwQhMiaGAAgAATImpiAIAAEmJzEmJ1UiJ8r6IAAAAuQYAAABNieA="
+call {vg_keccak_pad_scratch_avx512_lines}
+.base64 "SIsHSYlFAEiLRwhJiUUISItHEEmJRRBIi0cYSYlFGE2LrCSIAgAATYukJIACAABIgcSYAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHsoAIAAPYEJADF/n+EJIACAADF/n+EJGACAADF/n+EJEACAADF/n+EJCACAADF/n+EJAACAADF/n+EJOABAADF/n+EJMABAADF/n+EJKABAADF/n+EJIABAADF/n+EJGABAADF/n+EJEABAADF/n+EJCABAADF/n+EJAABAADF/n+EJOAAAADF/n+EJMAAAADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxKACAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sX0R8nF7EfSxeRH28XcR+TF1EftW13D"
+.p2align 6"#,
+        vg_keccak_pad_scratch_avx512_lines = sym super::sha3::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_sha3_384_update_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHA3_384_UPDATE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Absorbs data into a SHA3-384 computation: if the state `*state` represents a message whose length is `pos` modulo 104 (`VG.Spec.Sha3.Repr` with SHA3-384's rate, 104), it then represents that message followed by the `len` bytes at `data`. Returns the position after them, `(pos + len) % 104`. A computation starts from the all-zero state, at position 0.
+///
+/// Contract: `VG.Spec.Sha3.updateContract` with the rate 104. Constant time: only the pointers, `pos` and `len` may affect timing, not the state or the data.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `data` must be valid for reads of `len` bytes.
+/// * `pos` must be less than 104.
+/// * `state` must not overlap `data` (distinct Rust objects never do).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 672 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_sha3_384_update_avx512_lines(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyIAgAA9gQkAEmJ4EmDwAhNicFJichIidFIifK+aAAAAEmJmQACAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SYn3SYnUSYnNTYnGTInOTYX2"
+je 20f
+21:
+.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
+je 22f
+.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFNOfw="
+jmp 23f
+22:
+.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ITTn8"
+23:
+je 24f
+jmp 25f
+24:
+.base64 "RTHkSInf"
+call {vg_keccak_absorb_blocks_avx512_lines}
+.base64 "SIn7"
+25:
+.base64 "TYX2"
+jne 21b
+20:
+.base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAABIgcSIAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHsiAIAAPYEJADF/n+EJGgCAADF/n+EJEgCAADF/n+EJCgCAADF/n+EJAgCAADF/n+EJOgBAADF/n+EJMgBAADF/n+EJKgBAADF/n+EJIgBAADF/n+EJGgBAADF/n+EJEgBAADF/n+EJCgBAADF/n+EJAgBAADF/n+EJOgAAADF/n+EJMgAAADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhIgcSIAgAASIPECDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1bXcM="
+.p2align 6"#,
+        vg_keccak_absorb_blocks_avx512_lines = sym super::sha3::vg_keccak_absorb_blocks_avx512_lines::vg_keccak_absorb_blocks_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_sha3_384_finalize_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHA3_384_FINALIZE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Finishes a SHA3-384 computation: if the state `*state` represents a message whose length is `pos` modulo 104 (`VG.Spec.Sha3.Repr` with SHA3-384's rate, as `vg_sha3_384_update` leaves it), writes the SHA3-384 digest of that message (48 bytes, `VG.Spec.Sha3.sha3_384`) to `*out`.
+///
+/// Contract: `VG.Spec.Sha3.finalizeContract` for `VG.Spec.Sha3.hashSha3_384`. Constant time: only the pointers and `pos` may affect timing, not the state.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `out` must be valid for reads and writes of 48 bytes.
+/// * `pos` must be less than 104.
+/// * The contents of `state` on return are unspecified.
+/// * `state` and `out` must not overlap each other (distinct Rust objects never do).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_sha3_384_finalize_avx512_lines(state: *mut [u64; 25], pos: usize, out: *mut [u8; 48]) {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyYAgAA9gQkAEiJ4UiDwQhMiaGAAgAATImpiAIAAEmJzEmJ1UiJ8r5oAAAAuQYAAABNieA="
+call {vg_keccak_pad_scratch_avx512_lines}
+.base64 "SIsHSYlFAEiLRwhJiUUISItHEEmJRRBIi0cYSYlFGEiLRyBJiUUgSItHKEmJRShNi6wkiAIAAE2LpCSAAgAASIHEmAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7KACAAD2BCQAxf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIgcSgAgAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7Vtdww=="
+.p2align 6"#,
+        vg_keccak_pad_scratch_avx512_lines = sym super::sha3::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_sha3_512_update_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHA3_512_UPDATE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Absorbs data into a SHA3-512 computation: if the state `*state` represents a message whose length is `pos` modulo 72 (`VG.Spec.Sha3.Repr` with SHA3-512's rate, 72), it then represents that message followed by the `len` bytes at `data`. Returns the position after them, `(pos + len) % 72`. A computation starts from the all-zero state, at position 0.
+///
+/// Contract: `VG.Spec.Sha3.updateContract` with the rate 72. Constant time: only the pointers, `pos` and `len` may affect timing, not the state or the data.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `data` must be valid for reads of `len` bytes.
+/// * `pos` must be less than 72.
+/// * `state` must not overlap `data` (distinct Rust objects never do).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 672 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_sha3_512_update_avx512_lines(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyIAgAA9gQkAEmJ4EmDwAhNicFJichIidFIifK+SAAAAEmJmQACAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SYn3SYnUSYnNTYnGTInOTYX2"
+je 20f
+21:
+.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
+je 22f
+.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFNOfw="
+jmp 23f
+22:
+.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ITTn8"
+23:
+je 24f
+jmp 25f
+24:
+.base64 "RTHkSInf"
+call {vg_keccak_absorb_blocks_avx512_lines}
+.base64 "SIn7"
+25:
+.base64 "TYX2"
+jne 21b
+20:
+.base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAABIgcSIAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHsiAIAAPYEJADF/n+EJGgCAADF/n+EJEgCAADF/n+EJCgCAADF/n+EJAgCAADF/n+EJOgBAADF/n+EJMgBAADF/n+EJKgBAADF/n+EJIgBAADF/n+EJGgBAADF/n+EJEgBAADF/n+EJCgBAADF/n+EJAgBAADF/n+EJOgAAADF/n+EJMgAAADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhIgcSIAgAASIPECDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1bXcM="
+.p2align 6"#,
+        vg_keccak_absorb_blocks_avx512_lines = sym super::sha3::vg_keccak_absorb_blocks_avx512_lines::vg_keccak_absorb_blocks_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_sha3_512_finalize_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHA3_512_FINALIZE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Finishes a SHA3-512 computation: if the state `*state` represents a message whose length is `pos` modulo 72 (`VG.Spec.Sha3.Repr` with SHA3-512's rate, as `vg_sha3_512_update` leaves it), writes the SHA3-512 digest of that message (64 bytes, `VG.Spec.Sha3.sha3_512`) to `*out`.
+///
+/// Contract: `VG.Spec.Sha3.finalizeContract` for `VG.Spec.Sha3.hashSha3_512`. Constant time: only the pointers and `pos` may affect timing, not the state.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `out` must be valid for reads and writes of 64 bytes.
+/// * `pos` must be less than 72.
+/// * The contents of `state` on return are unspecified.
+/// * `state` and `out` must not overlap each other (distinct Rust objects never do).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_sha3_512_finalize_avx512_lines(state: *mut [u64; 25], pos: usize, out: *mut [u8; 64]) {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyYAgAA9gQkAEiJ4UiDwQhMiaGAAgAATImpiAIAAEmJzEmJ1UiJ8r5IAAAAuQYAAABNieA="
+call {vg_keccak_pad_scratch_avx512_lines}
+.base64 "SIsHSYlFAEiLRwhJiUUISItHEEmJRRBIi0cYSYlFGEiLRyBJiUUgSItHKEmJRShIi0cwSYlFMEiLRzhJiUU4TYusJIgCAABNi6QkgAIAAEiBxJgCAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIgeygAgAA9gQkAMX+f4QkgAIAAMX+f4QkYAIAAMX+f4QkQAIAAMX+f4QkIAIAAMX+f4QkAAIAAMX+f4Qk4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSIHEoAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1bXcM="
+.p2align 6"#,
+        vg_keccak_pad_scratch_avx512_lines = sym super::sha3::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_shake128_update_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHAKE128_UPDATE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Absorbs data into a SHAKE128 computation: if the state `*state` represents a message whose length is `pos` modulo 168 (`VG.Spec.Sha3.Repr` with SHAKE128's rate, 168), it then represents that message followed by the `len` bytes at `data`. Returns the position after them, `(pos + len) % 168`. A computation starts from the all-zero state, at position 0.
+///
+/// Contract: `VG.Spec.Sha3.updateContract` with the rate 168. Constant time: only the pointers, `pos` and `len` may affect timing, not the state or the data.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `data` must be valid for reads of `len` bytes.
+/// * `pos` must be less than 168.
+/// * `state` must not overlap `data` (distinct Rust objects never do).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 672 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_shake128_update_avx512_lines(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyIAgAA9gQkAEmJ4EmDwAhNicFJichIidFIifK+qAAAAEmJmQACAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SYn3SYnUSYnNTYnGTInOTYX2"
+je 20f
+21:
+.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
+je 22f
+.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFNOfw="
+jmp 23f
+22:
+.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ITTn8"
+23:
+je 24f
+jmp 25f
+24:
+.base64 "RTHkSInf"
+call {vg_keccak_absorb_blocks_avx512_lines}
+.base64 "SIn7"
+25:
+.base64 "TYX2"
+jne 21b
+20:
+.base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAABIgcSIAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHsiAIAAPYEJADF/n+EJGgCAADF/n+EJEgCAADF/n+EJCgCAADF/n+EJAgCAADF/n+EJOgBAADF/n+EJMgBAADF/n+EJKgBAADF/n+EJIgBAADF/n+EJGgBAADF/n+EJEgBAADF/n+EJCgBAADF/n+EJAgBAADF/n+EJOgAAADF/n+EJMgAAADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhIgcSIAgAASIPECDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1bXcM="
+.p2align 6"#,
+        vg_keccak_absorb_blocks_avx512_lines = sym super::sha3::vg_keccak_absorb_blocks_avx512_lines::vg_keccak_absorb_blocks_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_shake128_finalize_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHAKE128_FINALIZE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Finishes absorbing a SHAKE128 message: if the state `*state` represents a message whose length is `pos` modulo 168 (`VG.Spec.Sha3.Repr` with SHAKE128's rate, as `vg_shake128_update` leaves it), it becomes a state that, squeezed by `vg_shake128_squeeze` from position 0, gives the output of SHAKE128 of that message (`VG.Spec.Sha3.shake128`) from its first byte on (`VG.Spec.Sha3.XofRepr`).
+///
+/// Contract: `VG.Spec.Sha3.xofFinalizeContract` for `VG.Spec.Sha3.xofShake128`. Constant time: only the pointer and `pos` may affect timing, not the state.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `pos` must be less than 168.
+/// * `state` must not overlap the return address on the stack or the 672 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_shake128_finalize_avx512_lines(state: *mut [u64; 25], pos: usize) {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyIAgAA9gQkAEiJ4kiDwghJidBIifK+qAAAALkfAAAAD7YEF0gxyIgEFw+2RDf/SDWAAAAAiEQ3/0yJxg=="
+call {vg_keccak_f1600_avx512_lines}
+.base64 "SIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7IgCAAD2BCQAxf5/hCRoAgAAxf5/hCRIAgAAxf5/hCQoAgAAxf5/hCQIAgAAxf5/hCToAQAAxf5/hCTIAQAAxf5/hCSoAQAAxf5/hCSIAQAAxf5/hCRoAQAAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQISIHEiAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1bXcM="
+.p2align 6"#,
+        vg_keccak_f1600_avx512_lines = sym super::sha3::vg_keccak_f1600_avx512_lines::vg_keccak_f1600_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_shake128_squeeze_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHAKE128_SQUEEZE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Squeezes SHAKE128 output: if the state `*state`, from position `pos`, continues the output of SHAKE128 of a message (`VG.Spec.Sha3.shake128`) after its first `n` bytes (`VG.Spec.Sha3.XofRepr`), writes the next `outlen` bytes of that output to `out`, and leaves in `*state` a state, and returns a position, that continue it after its first `n + outlen` bytes. Start from the state `vg_shake128_finalize` leaves and position 0.
+///
+/// Contract: `VG.Spec.Sha3.xofSqueezeContract` for `VG.Spec.Sha3.xofShake128`. Constant time: only the pointers, `pos` and `outlen` may affect timing, not the state.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `out` must be valid for reads and writes of `outlen` bytes.
+/// * `pos` must be at most 168.
+/// * `state` and `out` must not overlap each other (distinct Rust objects never do).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 672 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_shake128_squeeze_avx512_lines(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyIAgAA9gQkAEmJ4EmDwAhNicFJichIidFIifK+qAAAAEmJmQACAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SYn3SYnUSYnNTYnGTInOTYX2"
+je 20f
+21:
+.base64 "TTn8"
+je 22f
+jmp 23f
+22:
+.base64 "RTHkSInf"
+call {vg_keccak_f1600_avx512_lines}
+.base64 "SIn7"
+23:
+.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
+je 24f
+.base64 "Qg+2BCNBiEUASYPFAUmDxAFJg+4B"
+jmp 25f
+24:
+.base64 "SosEI0mJRQBJg8UISYPECEmD7gg="
+25:
+jne 21b
+20:
+.base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAABIgcSIAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHsiAIAAPYEJADF/n+EJGgCAADF/n+EJEgCAADF/n+EJCgCAADF/n+EJAgCAADF/n+EJOgBAADF/n+EJMgBAADF/n+EJKgBAADF/n+EJIgBAADF/n+EJGgBAADF/n+EJEgBAADF/n+EJCgBAADF/n+EJAgBAADF/n+EJOgAAADF/n+EJMgAAADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhIgcSIAgAASIPECDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1bXcM="
+.p2align 6"#,
+        vg_keccak_f1600_avx512_lines = sym super::sha3::vg_keccak_f1600_avx512_lines::vg_keccak_f1600_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_shake256_finalize_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHAKE256_FINALIZE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Finishes absorbing a SHAKE256 message: if the state `*state` represents a message whose length is `pos` modulo 136 (`VG.Spec.Sha3.Repr` with SHAKE256's rate, as `vg_sha3_256_update` leaves it), it becomes a state that, squeezed by `vg_shake256_squeeze` from position 0, gives the output of SHAKE256 of that message (`VG.Spec.Sha3.shake256`) from its first byte on (`VG.Spec.Sha3.XofRepr`).
+///
+/// Contract: `VG.Spec.Sha3.xofFinalizeContract` for `VG.Spec.Sha3.xofShake256`. Constant time: only the pointer and `pos` may affect timing, not the state.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `pos` must be less than 136.
+/// * `state` must not overlap the return address on the stack or the 672 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_shake256_finalize_avx512_lines(state: *mut [u64; 25], pos: usize) {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyIAgAA9gQkAEiJ4kiDwghJidBIifK+iAAAALkfAAAAD7YEF0gxyIgEFw+2RDf/SDWAAAAAiEQ3/0yJxg=="
+call {vg_keccak_f1600_avx512_lines}
+.base64 "SIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7IgCAAD2BCQAxf5/hCRoAgAAxf5/hCRIAgAAxf5/hCQoAgAAxf5/hCQIAgAAxf5/hCToAQAAxf5/hCTIAQAAxf5/hCSoAQAAxf5/hCSIAQAAxf5/hCRoAQAAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQISIHEiAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1bXcM="
+.p2align 6"#,
+        vg_keccak_f1600_avx512_lines = sym super::sha3::vg_keccak_f1600_avx512_lines::vg_keccak_f1600_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_shake256_squeeze_avx512_lines` requires (`Artifact.features`).
+pub const VG_SHAKE256_SQUEEZE_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// Squeezes SHAKE256 output: if the state `*state`, from position `pos`, continues the output of SHAKE256 of a message (`VG.Spec.Sha3.shake256`) after its first `n` bytes (`VG.Spec.Sha3.XofRepr`), writes the next `outlen` bytes of that output to `out`, and leaves in `*state` a state, and returns a position, that continue it after its first `n + outlen` bytes. Start from the state `vg_shake256_finalize` leaves and position 0.
+///
+/// Contract: `VG.Spec.Sha3.xofSqueezeContract` for `VG.Spec.Sha3.xofShake256`. Constant time: only the pointers, `pos` and `outlen` may affect timing, not the state.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `out` must be valid for reads and writes of `outlen` bytes.
+/// * `pos` must be at most 136.
+/// * `state` and `out` must not overlap each other (distinct Rust objects never do).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 672 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_shake256_squeeze_avx512_lines(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5VNIgeyIAgAA9gQkAEmJ4EmDwAhNicFJichIidFIifK+iAAAAEmJmQACAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SYn3SYnUSYnNTYnGTInOTYX2"
+je 20f
+21:
+.base64 "TTn8"
+je 22f
+jmp 23f
+22:
+.base64 "RTHkSInf"
+call {vg_keccak_f1600_avx512_lines}
+.base64 "SIn7"
+23:
+.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
+je 24f
+.base64 "Qg+2BCNBiEUASYPFAUmDxAFJg+4B"
+jmp 25f
+24:
+.base64 "SosEI0mJRQBJg8UISYPECEmD7gg="
+25:
+jne 21b
+20:
+.base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAABIgcSIAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHsiAIAAPYEJADF/n+EJGgCAADF/n+EJEgCAADF/n+EJCgCAADF/n+EJAgCAADF/n+EJOgBAADF/n+EJMgBAADF/n+EJKgBAADF/n+EJIgBAADF/n+EJGgBAADF/n+EJEgBAADF/n+EJCgBAADF/n+EJAgBAADF/n+EJOgAAADF/n+EJMgAAADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhIgcSIAgAASIPECDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1bXcM="
+.p2align 6"#,
+        vg_keccak_f1600_avx512_lines = sym super::sha3::vg_keccak_f1600_avx512_lines::vg_keccak_f1600_avx512_lines,
+    )
+}
+
 /// The CPU features `vg_sha3_224_update_avx512` requires (`Artifact.features`).
 pub const VG_SHA3_224_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F);
 
@@ -1420,3 +1910,15 @@ jne 21b
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_absorb_blocks_avx512_lines.rs"]
+pub(crate) mod vg_keccak_absorb_blocks_avx512_lines;
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_f1600_avx512_lines.rs"]
+pub(crate) mod vg_keccak_f1600_avx512_lines;
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_pad_scratch_avx512_lines.rs"]
+pub(crate) mod vg_keccak_pad_scratch_avx512_lines;
