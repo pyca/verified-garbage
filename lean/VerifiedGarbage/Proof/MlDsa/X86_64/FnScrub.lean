@@ -484,16 +484,16 @@ theorem prepare_slotted (P : Prims) (p : Spec.MlDsa.Params) (k : KeyKind) :
       (slots 0 ("vg_mldsa_ntt" ++ P.nsfx) c) := fun c => .slotR _ (.head _)
   have h₆ : ∀ c, Slotted (slotOffs 0 (slotNames P k)) 0 (viaR 6 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) c)
       (slots 6 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) c) := fun c => .slotR _ (.tail _ (.head _))
-  have oct : ∀ e, Slotted (slotOffs 0 (slotNames P k)) 0 (Impl.MlDsa.X86_64.Verify.aOct P p e viaR)
-      (Impl.MlDsa.X86_64.Verify.aOct P p e slots) := fun e =>
-    .seq (.refl _) (.seq (.seq (.refl _) (h₆ _)) (.refl _))
+  have oct : ∀ e, Slotted (slotOffs 0 (slotNames P k)) 0 (Impl.MlDsa.X86_64.PreparedKey.aOct P p k viaR e)
+      (Impl.MlDsa.X86_64.PreparedKey.aOct P p k slots e) := fun e =>
+    .seq (.refl _) (.seq (.seq (.seq (.refl _) (h₆ _)) (.refl _)) (.refl _))
   have un : ∀ r, Slotted (slotOffs 0 (slotNames P k)) 0 (Impl.MlDsa.X86_64.PreparedKey.unpack P p k viaR r)
       (Impl.MlDsa.X86_64.PreparedKey.unpack P p k slots r) := fun r => by
     cases k
     · exact .seq (.refl _) (.slotR _ (.tail _ (.tail _ (.head _))))
     · exact .seq (.refl _) (.slotR _ (.tail _ (.tail _ (.head _))))
-  exact .seq (.refl _) (.seq (.seq (.refl _) (.seq (seqR (fun g => oct _) _ _) (seqR (fun _ => oct _) _ _)))
-    (.seq (seqR (fun r => .seq (.seq (un r) (.seq (.seq (.refl _) (h₀ _)) (.refl _))) (.refl _)) _ _) (.refl _)))
+  exact .seq (.refl _) (.seq (.refl _) (.seq (.seq (.refl _) (.seq (seqR (fun g => oct _) _ _) (seqR (fun _ => oct _) _ _)))
+    (.seq (seqR (fun r => .seq (un r) (.seq (.seq (.refl _) (h₀ _)) (.refl _))) _ _) (.refl _))))
 
 /-- The preparation calling each function with its address in `r11` (`viaR`) is
 the preparation over `P.lea`. -/

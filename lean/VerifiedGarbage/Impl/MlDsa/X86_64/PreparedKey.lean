@@ -11,18 +11,21 @@ public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 
 `prepare(key = rdi, prepared = rsi, scratch = rdx)` writes the matrix key of
 the encoded key of `len` bytes to `prepared` (`Spec/MlDsa/MatrixKey.lean`). It
-works in `scratch` as verification does (`Verify/Frag.lean`): it keeps
-`scratch` in `rbx` (and `r13`), `key` in `r14` and `prepared` in `r12`.
+keeps `scratch` in `rbx`, `key` in `r14` and `prepared` in `r12`, and makes
+every polynomial in `prepared`: `scratch` holds only the registers it saves, the
+seeds and the working space of what it calls (13 KiB in all).
 
-1. `Â` to `scratch`, from the first 32 bytes of the key, `ρ`, as verification
-   samples it (`Verify.matrix`); `r15` is 1 if every `RejNTTPoly` finished, and
-   0 otherwise.
-2. For each row `r`: the polynomial of the key that belongs to the row, `t₁[r] · 2ᵈ`
-   or `t₀[r]`, decoded to just before row `r` of `Â` (over the last entry of the
-   row before, which is copied already), its NTT, whose coefficients
-   `vg_mldsa_canonical` reduces to `[0, q)` as the matrix key has them, and then
-   the `ℓ + 1` polynomials from there to the row's place in `prepared`.
-3. The encoded key to `prepared`, and `r15` to the key's flag.
+1. The encoded key to `prepared`, where the rest reads it.
+2. `Â` to its place, from the first 32 bytes of the key, `ρ` (`matrix`), eight
+   entries at a time; `r15` is 1 if every `RejNTTPoly` finished, and 0
+   otherwise. The sampler writes eight polynomials next to each other, but the
+   place before each row is that of the key's polynomial, so those that belong
+   to the next rows then move on by as many (`moveRun`).
+3. For each row `r`, before its entries of `Â`: the polynomial of the key that
+   belongs to the row, `t₁[r] · 2ᵈ` or `t₀[r]`, decoded, and its NTT, whose
+   coefficients `vg_mldsa_canonical` reduces to `[0, q)` as the matrix key has
+   them.
+4. `r15` to the key's flag.
 
 Every address and branch depends only on the pointers and on `ρ`.
 -/
@@ -35,9 +38,9 @@ namespace PreparedKey
 
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (at_)
-open VG.Impl.MlDsa.X86_64.Verify (Ptr Prims Caller direct seqR sc pT unpackT1At bitUnpackAt nttAt matrix glue)
+open VG.Impl.MlDsa.X86_64.Verify (Ptr Prims Caller direct seqR sc oSB8 oSS unpackT1At bitUnpackAt nttAt rej8At sampled8 setSR glue)
 open VG.Impl.MlKem.X86_64 (xb xmov)
-open VG.Impl.MlDsa.X86_64.Sign (copy)
+open VG.Impl.MlDsa.X86_64.Sign (copy lea)
 open VG.Spec.MlDsa
 
 /-- Where `t₀[r]` is in the private key. -/
@@ -64,22 +67,63 @@ def canonFn : Prog isa := .seq (.block canonPre) (.loop (.block canonBody) .ne)
 /-- The polynomial at `f`, reduced. -/
 def canonAt (f : Ptr) : Prog isa := .seq (.block (glue [(.rdi, .ptr f)])) (.call "vg_mldsa_canonical" canonFn)
 
+/-- An iteration of `copyUp`: the 64 bytes before `rdi`, `δ` bytes on. -/
+def upBody (δ : Nat) : List Instr :=
+  .alu .sub .rdi (.imm 64) ::
+    (List.range 4).flatMap (fun i => [.movdquLoad .xmm0 (at_ .rdi (16 * i)), .movdquStore (at_ .rdi (δ + 16 * i)) .xmm0]) ++
+    [.alu .sub .rcx (.imm 1)]
+
+/-- Copy the `n` bytes at `src`, a multiple of 64, to `δ ≥ 64` bytes on, the last 64 first, so that
+the two may overlap. -/
+def copyUp (src : Ptr) (δ n : Nat) : Prog isa :=
+  .seq (.block (lea .rdi (src.1, src.2 + n) ++ ([.mov32 .rcx (.imm (BitVec.ofNat 32 (n / 64)))] : List Instr)))
+    (.loop (.block (upBody δ)) .ne)
+
 section
 variable (P : Prims) (p : Params) (k : KeyKind) (cl : Caller := direct)
 
-/-- `t₁[r] · 2ᵈ` or `t₀[r]`, to just before row `r` of `Â`. -/
+/-- Polynomial `i` of row `r` of the matrix key: the key's, and then the entries of `Â`. -/
+abbrev pE (r i : Nat) : Ptr := (.r12, matrixKeyRows (k.len p) + 1024 * ((p.ℓ + 1) * r + i))
+
+/-- Where entry `e` of `Â`, `Â[e / ℓ, e % ℓ]`, is in the matrix key. -/
+abbrev eP (e : Nat) : Ptr := pE p k (e / p.ℓ) (e % p.ℓ + 1)
+
+/-- The polynomial `j` polynomials after entry `e`, in memory. -/
+abbrev nP (e j : Nat) : Ptr := (.r12, (eP p k e).2 + 1024 * j)
+
+/-- The first of the entries from `e` that is `s` rows after `e`'s, from `e` on. -/
+def runA (e s : Nat) : Nat := p.ℓ * (e / p.ℓ + s) - e
+
+/-- Those of entries `e, …, e + 7` that are `s` rows after `e`'s to their places, `s` polynomials
+on from where they are right after entry `e`. -/
+def moveRun (e s : Nat) : Prog isa :=
+  if runA p e s < 8 then
+    copyUp (nP p k e (runA p e s)) (1024 * s) (1024 * (min 8 (runA p e (s + 1)) - runA p e s))
+  else .block []
+
+/-- Entries `e, …, e + 7` of `Â`. -/
+def aOct (e : Nat) : Prog isa :=
+  .seq (seqR (fun j => .block (setSR p e j)) 0 8)
+    (.seq (sampled8 (rej8At P (eP p k e) (sc oSS) cl) (eP p k e)) (.seq (moveRun p k e 2) (moveRun p k e 1)))
+
+/-- `ρ` to the seeds. -/
+def rhos : Prog isa := seqR (fun j => copy (sc (oSB8 + 34 * j)) (.r12, 0) 32) 0 8
+
+/-- `Â`: its entries eight at a time, and then, if there are any after the last eight, its last
+eight, sampling again some done already. -/
+def matrix : Prog isa :=
+  .seq rhos (.seq (seqR (fun g => aOct P p k cl (8 * g)) 0 (p.k * p.ℓ / 8))
+    (seqR (fun _ => aOct P p k cl (p.k * p.ℓ - 8)) 0 ((p.k * p.ℓ % 8 + 7) / 8)))
+
+/-- `t₁[r] · 2ᵈ` or `t₀[r]`, from the encoded key in `prepared`. -/
 def unpack (r : Nat) : Prog isa :=
   match k with
-  | .verifying => unpackT1At P (.r14, 32 + 320 * r) (pT p.ℓ r) cl
-  | .signing => bitUnpackAt P (.r14, oT0 p r) 416 4095 4096 (pT p.ℓ r) cl
+  | .verifying => unpackT1At P (.r12, 32 + 320 * r) (pE p .verifying r 0) cl
+  | .signing => bitUnpackAt P (.r12, oT0 p r) 416 4095 4096 (pE p .signing r 0) cl
 
-/-- Where row `r` of the matrix key is. -/
-def pRow (r : Nat) : Ptr := (.r12, matrixKeyRows (k.len p) + 1024 * ((p.ℓ + 1) * r))
-
-/-- Row `r` of the matrix key. -/
+/-- The polynomial of the key of row `r` of the matrix key. -/
 def row (r : Nat) : Prog isa :=
-  .seq (.seq (unpack P p k cl r) (.seq (nttAt P (pT p.ℓ r) cl) (canonAt (pT p.ℓ r))))
-    (copy (pRow p k r) (pT p.ℓ r) (1024 * (p.ℓ + 1)))
+  .seq (unpack P p k cl r) (.seq (nttAt P (pE p k r 0) cl) (canonAt (pE p k r 0)))
 
 /-- `scratch` to `rcx`, where `Verify.pro` takes it, and the rest of the
 prologue: `rbx = r13 = scratch`, `r14 = key`, `r12 = prepared`, and `r15 = 1`. -/
@@ -90,8 +134,8 @@ def setFlag : List Instr := [.store (at_ .r12 (k.len p)) .r15]
 
 /-- `vg_mldsa*_prepare_verifying_key_matrix` or `vg_mldsa*_prepare_signing_key_matrix`. -/
 def prepare : Prog isa :=
-  .seq (.block pro) (.seq (matrix P p cl) (.seq (seqR (row P p k cl) 0 p.k)
-    (.seq (copy (.r12, 0) (.r14, 0) (k.len p)) (.seq (.block (setFlag p k)) (.block Verify.epi)))))
+  .seq (.block pro) (.seq (copy (.r12, 0) (.r14, 0) (k.len p)) (.seq (matrix P p k cl)
+    (.seq (seqR (row P p k cl) 0 p.k) (.seq (.block (setFlag p k)) (.block Verify.epi)))))
 
 end
 

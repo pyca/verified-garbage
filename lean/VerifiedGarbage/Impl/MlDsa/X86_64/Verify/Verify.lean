@@ -88,23 +88,9 @@ def zOne (i : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (bitUnpackAt P (.r13, p.ctildeLen + lenZ p * i) (lenZ p) (p.γ₁ - 1) p.γ₁ (pZ i) cl)
     (.seq (normLtAt P (pZ i) (p.γ₁ - p.β) cl) (.block and15))
 
-/-- Where `vg_mldsa_rej_ntt_poly8` works in preparing a key: after the last row of `Â`. -/
-def oR8 : Nat := oP (20 + 8 * p.k)
-
 /-- The bytes `s ‖ r` of entry `e + k` to seed `k` of `SB8`. -/
 def setSR (e k : Nat) : List Instr :=
   setB (sc (oSB8 + 34 * k + 32)) ((e + k) % p.ℓ) ++ setB (sc (oSB8 + 34 * k + 33)) ((e + k) / p.ℓ)
-
-/-- Entries `e, …, e + 7` of `Â`. -/
-def aOct (e : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (seqR (fun k => .block (setSR p e k)) 0 8) (sampled8 (rej8At P (pS (20 + e)) (sc (oR8 p)) cl) (pS (20 + e)))
-
-/-- Entries `8g, …, 8g + 7` of `Â`. -/
-abbrev aGrp (g : Nat) (cl : Caller := direct) : Prog isa := aOct P p (8 * g) cl
-
-/-- The entries after the last eight `8g, …, 8g + 7`, if there are any: the
-last eight entries, `kℓ - 8, …, kℓ - 1`, sampling again some done already. -/
-abbrev aTail (cl : Caller := direct) : Prog isa := seqR (fun _ => aOct P p (p.k * p.ℓ - 8) cl) 0 ((p.k * p.ℓ % 8 + 7) / 8)
 
 /-- The entries of `Â` that `scratch` has room for, from polynomial 20. -/
 def ring : Nat := p.k + p.ℓ
@@ -128,10 +114,6 @@ def batches : List Batch :=
 
 /-- `ρ` to the eight seeds of `SB8`. -/
 def rhos : Prog isa := seqR (fun k => Impl.MlDsa.X86_64.Sign.copy (sc (oSB8 + 34 * k)) (.r14, 0) 32) 0 8
-
-/-- `ρ` to `SB8`, and all of `Â`: what preparing a key does. -/
-def matrix (cl : Caller := direct) : Prog isa :=
-  .seq rhos (.seq (seqR (aGrp P p · cl) 0 (p.k * p.ℓ / 8)) (aTail P p cl))
 
 /-- `ρ` to `SB8`, and `c`. -/
 def samples (cl : Caller := direct) : Prog isa :=
