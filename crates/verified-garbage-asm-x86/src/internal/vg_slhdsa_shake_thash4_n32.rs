@@ -13,216 +13,216 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_thash4_n32() {
     core::arch::naked_asm!(
         r#".base64 "U1ZXVYt0JBQ="
 20:
-.base64 "uAAAAABmD+/A8w9/A/MPf0MQ8w9/QyDzD39DMPMPf0NA8w9/Q1DzD39DYPMPf0Nw8w9/g4AAAADzD3+DkAAAAPMPf4OgAAAA8w9/g7AAAACJg8AAAACJg8QAAACJ94tsJBw="
+.base64 "uAAAAABmD+/A8w9/A/MPf0MQ8w9/QyDzD39DMPMPf0NA8w9/Q1DzD39DYPMPf0Nw8w9/g4AAAADzD3+DkAAAAPMPf4OgAAAA8w9/g7AAAACJg8AAAACJg8QAAACJ94tUJBw="
 21:
-.base64 "g/0I"
+.base64 "g/oI"
 jae 22f
 jmp 23f
 22:
 .base64 "iwczA4kDi0cEM0MEiUME"
 23:
-.base64 "g/0Q"
+.base64 "g/oQ"
 jae 24f
 jmp 25f
 24:
 .base64 "i0cIM0MIiUMIi0cMM0MMiUMM"
 25:
-.base64 "g/0Y"
+.base64 "g/oY"
 jae 26f
 jmp 27f
 26:
 .base64 "i0cQM0MQiUMQi0cUM0MUiUMU"
 27:
-.base64 "g/0g"
+.base64 "g/og"
 jae 28f
 jmp 29f
 28:
 .base64 "i0cYM0MYiUMYi0ccM0MciUMc"
 29:
-.base64 "g/0o"
+.base64 "g/oo"
 jae 210f
 jmp 211f
 210:
 .base64 "i0cgM0MgiUMgi0ckM0MkiUMk"
 211:
-.base64 "g/0w"
+.base64 "g/ow"
 jae 212f
 jmp 213f
 212:
 .base64 "i0coM0MoiUMoi0csM0MsiUMs"
 213:
-.base64 "g/04"
+.base64 "g/o4"
 jae 214f
 jmp 215f
 214:
 .base64 "i0cwM0MwiUMwi0c0M0M0iUM0"
 215:
-.base64 "g/1A"
+.base64 "g/pA"
 jae 216f
 jmp 217f
 216:
 .base64 "i0c4M0M4iUM4i0c8M0M8iUM8"
 217:
-.base64 "g/1I"
+.base64 "g/pI"
 jae 218f
 jmp 219f
 218:
 .base64 "i0dAM0NAiUNAi0dEM0NEiUNE"
 219:
-.base64 "g/1Q"
+.base64 "g/pQ"
 jae 220f
 jmp 221f
 220:
 .base64 "i0dIM0NIiUNIi0dMM0NMiUNM"
 221:
-.base64 "g/1Y"
+.base64 "g/pY"
 jae 222f
 jmp 223f
 222:
 .base64 "i0dQM0NQiUNQi0dUM0NUiUNU"
 223:
-.base64 "g/1g"
+.base64 "g/pg"
 jae 224f
 jmp 225f
 224:
 .base64 "i0dYM0NYiUNYi0dcM0NciUNc"
 225:
-.base64 "g/1o"
+.base64 "g/po"
 jae 226f
 jmp 227f
 226:
 .base64 "i0dgM0NgiUNgi0dkM0NkiUNk"
 227:
-.base64 "g/1w"
+.base64 "g/pw"
 jae 228f
 jmp 229f
 228:
 .base64 "i0doM0NoiUNoi0dsM0NsiUNs"
 229:
-.base64 "g/14"
+.base64 "g/p4"
 jae 230f
 jmp 231f
 230:
 .base64 "i0dwM0NwiUNwi0d0M0N0iUN0"
 231:
-.base64 "gf2AAAAA"
+.base64 "gfqAAAAA"
 jae 232f
 jmp 233f
 232:
 .base64 "i0d4M0N4iUN4i0d8M0N8iUN8"
 233:
-.base64 "gf2IAAAA"
+.base64 "gfqIAAAA"
 jae 234f
 jmp 235f
 234:
 .base64 "i4eAAAAAM4OAAAAAiYOAAAAAi4eEAAAAM4OEAAAAiYOEAAAA"
 235:
-.base64 "gf2IAAAA"
+.base64 "gfqIAAAA"
 jae 236f
 jmp 237f
 236:
 .base64 "idiLTCQgUVA="
 call {vg_keccak_f1600}
-.base64 "WFiB7YgAAACBx4gAAACD/QA="
+.base64 "WFiBx4gAAACLVCQcAfIp+oP6AA=="
 237:
 jae 21b
-.base64 "g/0A"
+.base64 "g/oA"
 je 238f
 jmp 239f
 238:
 .base64 "iwOD8B+JAw=="
 239:
-.base64 "g/0I"
+.base64 "g/oI"
 je 240f
 jmp 241f
 240:
 .base64 "i0MIg/AfiUMI"
 241:
-.base64 "g/0Q"
+.base64 "g/oQ"
 je 242f
 jmp 243f
 242:
 .base64 "i0MQg/AfiUMQ"
 243:
-.base64 "g/0Y"
+.base64 "g/oY"
 je 244f
 jmp 245f
 244:
 .base64 "i0MYg/AfiUMY"
 245:
-.base64 "g/0g"
+.base64 "g/og"
 je 246f
 jmp 247f
 246:
 .base64 "i0Mgg/AfiUMg"
 247:
-.base64 "g/0o"
+.base64 "g/oo"
 je 248f
 jmp 249f
 248:
 .base64 "i0Mog/AfiUMo"
 249:
-.base64 "g/0w"
+.base64 "g/ow"
 je 250f
 jmp 251f
 250:
 .base64 "i0Mwg/AfiUMw"
 251:
-.base64 "g/04"
+.base64 "g/o4"
 je 252f
 jmp 253f
 252:
 .base64 "i0M4g/AfiUM4"
 253:
-.base64 "g/1A"
+.base64 "g/pA"
 je 254f
 jmp 255f
 254:
 .base64 "i0NAg/AfiUNA"
 255:
-.base64 "g/1I"
+.base64 "g/pI"
 je 256f
 jmp 257f
 256:
 .base64 "i0NIg/AfiUNI"
 257:
-.base64 "g/1Q"
+.base64 "g/pQ"
 je 258f
 jmp 259f
 258:
 .base64 "i0NQg/AfiUNQ"
 259:
-.base64 "g/1Y"
+.base64 "g/pY"
 je 260f
 jmp 261f
 260:
 .base64 "i0NYg/AfiUNY"
 261:
-.base64 "g/1g"
+.base64 "g/pg"
 je 262f
 jmp 263f
 262:
 .base64 "i0Ngg/AfiUNg"
 263:
-.base64 "g/1o"
+.base64 "g/po"
 je 264f
 jmp 265f
 264:
 .base64 "i0Nog/AfiUNo"
 265:
-.base64 "g/1w"
+.base64 "g/pw"
 je 266f
 jmp 267f
 266:
 .base64 "i0Nwg/AfiUNw"
 267:
-.base64 "g/14"
+.base64 "g/p4"
 je 268f
 jmp 269f
 268:
 .base64 "i0N4g/AfiUN4"
 269:
-.base64 "gf2AAAAA"
+.base64 "gfqAAAAA"
 je 270f
 jmp 271f
 270:

@@ -27,7 +27,9 @@ suffix `0x1f` into the row after the message (one of 17 at fixed offsets),
 `n` bytes to the output.
 
 Registers: `ebx` = `work`, `esi` = the lane, `edi` = the message's next
-block, `ebp` = the bytes of it left; the arguments are read from the stack,
+block, `edx` = the bytes of it left, computed again from `len`, `esi` and
+`edi` after each permutation (which keeps `edx` in no contract), so that
+`ebp` is left for frame records; the arguments are read from the stack,
 which the code never writes but through its frames. Every address and branch
 depends only on the pointers, `stride` and `len`.
 -/
@@ -62,9 +64,9 @@ def xorRow (r : Nat) : List Instr :=
     [.mov .eax (.mem (at_ .edi (8 * r + 4 * h))), .alu .xor .eax (.mem (at_ .ebx (8 * r + 4 * h))),
       .store (at_ .ebx (8 * r + 4 * h)) .eax]
 
-/-- Row `r`, if the message has a word for it: `ebp ≥ 8(r + 1)`. -/
+/-- Row `r`, if the message has a word for it: `edx ≥ 8(r + 1)`. -/
 def absorbRow (r : Nat) : Prog isa :=
-  .seq (.block [.alu .cmp .ebp (.imm (BitVec.ofNat 32 (8 * (r + 1))))]) (.ite .ae (.block (xorRow r)) (.block []))
+  .seq (.block [.alu .cmp .edx (.imm (BitVec.ofNat 32 (8 * (r + 1))))]) (.ite .ae (.block (xorRow r)) (.block []))
 
 /-- The rows of a block. -/
 def absorbRows : Nat → Prog isa
@@ -77,20 +79,21 @@ def permuteCall : Prog isa :=
     (callWith [.ecx, .eax] "vg_keccak_f1600" Impl.Sha3.X86.permute)
 
 /-- A block: its rows; then, if it was complete, the permutation and the
-next block, setting CF = 0 to go on (`cmp ebp, 0`), and otherwise CF = 1
-from the comparison. -/
+next block, with the bytes left `len - (edi - esi)`, setting CF = 0 to go
+on (`cmp edx, 0`), and otherwise CF = 1 from the comparison. -/
 def block : Prog isa :=
   .seq (absorbRows 17)
-    (.seq (.block [.alu .cmp .ebp (.imm 136)])
+    (.seq (.block [.alu .cmp .edx (.imm 136)])
       (.ite .ae
         (.seq permuteCall
-          (.block [.alu .sub .ebp (.imm 136), .alu .add .edi (.imm 136), .alu .cmp .ebp (.imm 0)]))
+          (.block [.alu .add .edi (.imm 136), .mov .edx (.mem aLen), .alu .add .edx (.reg .esi),
+            .alu .sub .edx (.reg .edi), .alu .cmp .edx (.imm 0)]))
         (.block [])))
 
 /-- SHAKE's suffix `0x1f` XORed into row `r`, if the message ended there:
-`ebp = 8r`. -/
+`edx = 8r`. -/
 def padRow (r : Nat) : Prog isa :=
-  .seq (.block [.alu .cmp .ebp (.imm (BitVec.ofNat 32 (8 * r)))])
+  .seq (.block [.alu .cmp .edx (.imm (BitVec.ofNat 32 (8 * r)))])
     (.ite .e
       (.block [.mov .eax (.mem (at_ .ebx (8 * r))), .alu .xor .eax (.imm 0x1f), .store (at_ .ebx (8 * r)) .eax])
       (.block []))
@@ -112,7 +115,7 @@ def extract (n : Nat) : List Instr := copyWords .esi (n + 32) .ebx 0 (n / 4)
 permutation, the output; then the next lane, setting ZF after the last
 (`esi = lanes + 4·stride`). -/
 def lane (n : Nat) : Prog isa :=
-  .seq (.block (zero +++ [.mov .edi (.reg .esi), .mov .ebp (.mem aLen)]))
+  .seq (.block (zero +++ [.mov .edi (.reg .esi), .mov .edx (.mem aLen)]))
     (.seq (.loop block .ae)
       (.seq pad
         (.seq permuteCall

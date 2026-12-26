@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 /-!
 # SLH-DSA on x86 (32-bit), `thash4`: a lane's padding and output
 
-After the absorbing loop the state represents the message, `ebp` the bytes
+After the absorbing loop the state represents the message, `edx` the bytes
 of its last block (`len mod 136`). SHAKE's suffix `0x1f` is XORed into the
 row after them (`padRows_wp`), and `0x80` into the block's last byte
 (`pad_wp`); the permutation then gives `finalState`, whose first `n` bytes
@@ -55,13 +55,13 @@ def padSt (q r : Nat) (A : Spec.Sha3.State) : Spec.Sha3.State := if q < 8 * r th
 /-- After the absorbing loop, in lane `k`, and the suffix's rows before `r`. -/
 structure PS (n : Nat) (s₀ : State) (k r : Nat) (s : State) : Prop where
   lc : LC n s₀ k s
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (msgLen s₀ % 136)
+  edx : s.gpr .edx = BitVec.ofNat 32 (msgLen s₀ % 136)
   st : SB s.mem (WA s₀) (padSt (msgLen s₀ % 136) r (Rep 136 (msg s₀ k)))
 
 /-- The loop's end gives the padding's start. -/
 theorem AS.pad {n : Nat} {s₀ : State} {k : Nat} {s : State} (h : AS n s₀ k (nIt s₀) s) : PS n s₀ k 0 s := by
   have e : off s₀ (nIt s₀) = 136 * (msgLen s₀ / 136) := by simp only [off, nIt]; rw [Nat.min_eq_right (by omega_using [])]
-  refine ⟨h.lc, by rw [h.ebp, e]; congr 1; omega_using [], ?_⟩
+  refine ⟨h.lc, by rw [h.edx, e]; congr 1; omega_using [], ?_⟩
   have ht : (msg s₀ k).take (136 * nIt s₀) = msg s₀ k :=
     List.take_of_length_le (by rw [Pre.msg_length]; simp only [nIt]; omega_using [])
   simp only [padSt, Nat.mul_zero, Nat.not_lt_zero, ite_false]
@@ -72,7 +72,7 @@ theorem PS.flags {n : Nat} {s₀ : State} {k r : Nat} {s s' : State} (h : PS n s
     PS n s₀ k r s' :=
   ⟨⟨h.lc.ctx.regs u.rd u.wr u.mem (by rw [u.gpr]) (by rw [u.gpr]), by rw [u.gpr]; exact h.lc.esi,
     by rw [u.mem]; exact h.lc.frame, fun j hj => by rw [u.mem]; exact h.lc.done j hj,
-    fun x hx => by rw [u.mem]; exact h.lc.msgOk x hx⟩, by rw [u.gpr]; exact h.ebp, by rw [u.mem]; exact h.st⟩
+    fun x hx => by rw [u.mem]; exact h.lc.msgOk x hx⟩, by rw [u.gpr]; exact h.edx, by rw [u.mem]; exact h.st⟩
 
 /-- The suffix's rows before `r ≤ 17`. -/
 theorem padRows_wp {n : Nat} {s₀ : State} (hp : Pre n s₀) {k : Nat} (hk : k < 4) :
@@ -84,9 +84,9 @@ theorem padRows_wp {n : Nat} {s₀ : State} (hp : Pre n s₀) {k : Nat} (hk : k 
     refine WP.seq (wp_cmpi fun s₂ u₂ _ z₂ => WP.block_nil ?_)
     have h₂ := h₁.flags u₂
     have ev : isa.eval .e s₂ = some (decide (msgLen s₀ % 136 = 8 * r)) := by
-      rw [show isa.eval .e s₂ = s₂.zf from rfl, z₂, h₁.ebp, Proof.MlKem.X86.sub_beq_zero,
+      rw [show isa.eval .e s₂ = s₂.zf from rfl, z₂, h₁.edx, Proof.MlKem.X86.sub_beq_zero,
         Proof.MlKem.X86.toNat_ofNat32 (by omega_using []), Proof.MlKem.X86.toNat_ofNat32 (by omega_using [hr])]
-    refine WP.ite _ ev (fun e => ?_) (fun e => WP.block_nil ⟨h₂.lc, h₂.ebp, ?_⟩)
+    refine WP.ite _ ev (fun e => ?_) (fun e => WP.block_nil ⟨h₂.lc, h₂.edx, ?_⟩)
     · have eq : msgLen s₀ % 136 = 8 * r := of_decide_eq_true e
       have hw : addr (work s₀) (8 * r) = WA s₀ + BitVec.ofNat 64 (8 * r) :=
         hp.work_addr (by simp [workLen]; omega_using [hr])
@@ -102,7 +102,7 @@ theorem padRows_wp {n : Nat} {s₀ : State} (hp : Pre n s₀) {k : Nat} (hk : k 
         rw [congrFun u₅.gpr, u₄.other _ hg, u₃.other _ hg]
       refine ⟨h₂.lc.store hp hk (o := 8 * r) (by omega_using [hr]) (u₅.rd.trans (u₄.rd.trans u₃.rd))
           (u₅.wr.trans (u₄.wr.trans u₃.wr)) (g _ (by decide)) (g _ (by decide)) (g _ (by decide)) m₅,
-        by rw [g _ (by decide)]; exact h₂.ebp, fun j hj => ?_⟩
+        by rw [g _ (by decide)]; exact h₂.edx, fun j hj => ?_⟩
       rw [m₅, xorImm_at _ _ _ (by omega_using [hr]) (by omega_using [hj]), h₂.st j hj]
       simp only [padSt]
       rw [ite_eq_right (show ¬ msgLen s₀ % 136 < 8 * r by omega_using [eq]),

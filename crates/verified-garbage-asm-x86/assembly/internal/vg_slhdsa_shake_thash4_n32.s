@@ -28,9 +28,9 @@ vg_slhdsa_shake_thash4_n32:
 	mov DWORD PTR [ebx+192], eax
 	mov DWORD PTR [ebx+196], eax
 	mov edi, esi
-	mov ebp, DWORD PTR [esp+28]
+	mov edx, DWORD PTR [esp+28]
 21:
-	cmp ebp, 8
+	cmp edx, 8
 	jae 22f
 	jmp 23f
 22:
@@ -41,7 +41,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+4]
 	mov DWORD PTR [ebx+4], eax
 23:
-	cmp ebp, 16
+	cmp edx, 16
 	jae 24f
 	jmp 25f
 24:
@@ -52,7 +52,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+12]
 	mov DWORD PTR [ebx+12], eax
 25:
-	cmp ebp, 24
+	cmp edx, 24
 	jae 26f
 	jmp 27f
 26:
@@ -63,7 +63,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+20]
 	mov DWORD PTR [ebx+20], eax
 27:
-	cmp ebp, 32
+	cmp edx, 32
 	jae 28f
 	jmp 29f
 28:
@@ -74,7 +74,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+28]
 	mov DWORD PTR [ebx+28], eax
 29:
-	cmp ebp, 40
+	cmp edx, 40
 	jae 210f
 	jmp 211f
 210:
@@ -85,7 +85,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+36]
 	mov DWORD PTR [ebx+36], eax
 211:
-	cmp ebp, 48
+	cmp edx, 48
 	jae 212f
 	jmp 213f
 212:
@@ -96,7 +96,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+44]
 	mov DWORD PTR [ebx+44], eax
 213:
-	cmp ebp, 56
+	cmp edx, 56
 	jae 214f
 	jmp 215f
 214:
@@ -107,7 +107,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+52]
 	mov DWORD PTR [ebx+52], eax
 215:
-	cmp ebp, 64
+	cmp edx, 64
 	jae 216f
 	jmp 217f
 216:
@@ -118,7 +118,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+60]
 	mov DWORD PTR [ebx+60], eax
 217:
-	cmp ebp, 72
+	cmp edx, 72
 	jae 218f
 	jmp 219f
 218:
@@ -129,7 +129,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+68]
 	mov DWORD PTR [ebx+68], eax
 219:
-	cmp ebp, 80
+	cmp edx, 80
 	jae 220f
 	jmp 221f
 220:
@@ -140,7 +140,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+76]
 	mov DWORD PTR [ebx+76], eax
 221:
-	cmp ebp, 88
+	cmp edx, 88
 	jae 222f
 	jmp 223f
 222:
@@ -151,7 +151,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+84]
 	mov DWORD PTR [ebx+84], eax
 223:
-	cmp ebp, 96
+	cmp edx, 96
 	jae 224f
 	jmp 225f
 224:
@@ -162,7 +162,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+92]
 	mov DWORD PTR [ebx+92], eax
 225:
-	cmp ebp, 104
+	cmp edx, 104
 	jae 226f
 	jmp 227f
 226:
@@ -173,7 +173,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+100]
 	mov DWORD PTR [ebx+100], eax
 227:
-	cmp ebp, 112
+	cmp edx, 112
 	jae 228f
 	jmp 229f
 228:
@@ -184,7 +184,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+108]
 	mov DWORD PTR [ebx+108], eax
 229:
-	cmp ebp, 120
+	cmp edx, 120
 	jae 230f
 	jmp 231f
 230:
@@ -195,7 +195,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+116]
 	mov DWORD PTR [ebx+116], eax
 231:
-	cmp ebp, 128
+	cmp edx, 128
 	jae 232f
 	jmp 233f
 232:
@@ -206,7 +206,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+124]
 	mov DWORD PTR [ebx+124], eax
 233:
-	cmp ebp, 136
+	cmp edx, 136
 	jae 234f
 	jmp 235f
 234:
@@ -217,7 +217,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, DWORD PTR [ebx+132]
 	mov DWORD PTR [ebx+132], eax
 235:
-	cmp ebp, 136
+	cmp edx, 136
 	jae 236f
 	jmp 237f
 236:
@@ -228,12 +228,14 @@ vg_slhdsa_shake_thash4_n32:
 	call {vg_keccak_f1600}
 	pop eax
 	pop eax
-	sub ebp, 136
 	add edi, 136
-	cmp ebp, 0
+	mov edx, DWORD PTR [esp+28]
+	add edx, esi
+	sub edx, edi
+	cmp edx, 0
 237:
 	jae 21b
-	cmp ebp, 0
+	cmp edx, 0
 	je 238f
 	jmp 239f
 238:
@@ -241,7 +243,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx], eax
 239:
-	cmp ebp, 8
+	cmp edx, 8
 	je 240f
 	jmp 241f
 240:
@@ -249,7 +251,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+8], eax
 241:
-	cmp ebp, 16
+	cmp edx, 16
 	je 242f
 	jmp 243f
 242:
@@ -257,7 +259,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+16], eax
 243:
-	cmp ebp, 24
+	cmp edx, 24
 	je 244f
 	jmp 245f
 244:
@@ -265,7 +267,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+24], eax
 245:
-	cmp ebp, 32
+	cmp edx, 32
 	je 246f
 	jmp 247f
 246:
@@ -273,7 +275,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+32], eax
 247:
-	cmp ebp, 40
+	cmp edx, 40
 	je 248f
 	jmp 249f
 248:
@@ -281,7 +283,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+40], eax
 249:
-	cmp ebp, 48
+	cmp edx, 48
 	je 250f
 	jmp 251f
 250:
@@ -289,7 +291,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+48], eax
 251:
-	cmp ebp, 56
+	cmp edx, 56
 	je 252f
 	jmp 253f
 252:
@@ -297,7 +299,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+56], eax
 253:
-	cmp ebp, 64
+	cmp edx, 64
 	je 254f
 	jmp 255f
 254:
@@ -305,7 +307,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+64], eax
 255:
-	cmp ebp, 72
+	cmp edx, 72
 	je 256f
 	jmp 257f
 256:
@@ -313,7 +315,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+72], eax
 257:
-	cmp ebp, 80
+	cmp edx, 80
 	je 258f
 	jmp 259f
 258:
@@ -321,7 +323,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+80], eax
 259:
-	cmp ebp, 88
+	cmp edx, 88
 	je 260f
 	jmp 261f
 260:
@@ -329,7 +331,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+88], eax
 261:
-	cmp ebp, 96
+	cmp edx, 96
 	je 262f
 	jmp 263f
 262:
@@ -337,7 +339,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+96], eax
 263:
-	cmp ebp, 104
+	cmp edx, 104
 	je 264f
 	jmp 265f
 264:
@@ -345,7 +347,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+104], eax
 265:
-	cmp ebp, 112
+	cmp edx, 112
 	je 266f
 	jmp 267f
 266:
@@ -353,7 +355,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+112], eax
 267:
-	cmp ebp, 120
+	cmp edx, 120
 	je 268f
 	jmp 269f
 268:
@@ -361,7 +363,7 @@ vg_slhdsa_shake_thash4_n32:
 	xor eax, 31
 	mov DWORD PTR [ebx+120], eax
 269:
-	cmp ebp, 128
+	cmp edx, 128
 	je 270f
 	jmp 271f
 270:

@@ -182,11 +182,11 @@ theorem step_wp {n : Nat} {s₀ : State} (hp : Pre n s₀) {k : Nat} (hk : k < 4
 
 /-! ## A lane -/
 
-/-- The absorbing loop's start: the state zeroed, `edi` the message, `ebp`
+/-- The absorbing loop's start: the state zeroed, `edi` the message, `edx`
 its length. -/
 theorem start_wp {n : Nat} {s₀ : State} (hp : Pre n s₀) {k : Nat} (hk : k < 4) {s : State} (hc : LC n s₀ k s) :
     WP isa (.block (Impl.SlhDsa.X86.Thash4.zero ++
-        ([.mov .edi (.reg .esi), .mov .ebp (.mem Impl.SlhDsa.X86.Thash4.aLen)] : List Instr))) s (AS n s₀ k 0) := by
+        ([.mov .edi (.reg .esi), .mov .edx (.mem Impl.SlhDsa.X86.Thash4.aLen)] : List Instr))) s (AS n s₀ k 0) := by
   refine WP.block_append ((zero_ok hp hk hc).mono fun s₁ ⟨c₁, _, sb₁⟩ => ?_)
   refine wp_mov fun s₂ u₂ => ?_
   have c₂ : LC n s₀ k s₂ := ⟨c₁.ctx.regs u₂.rd u₂.wr u₂.mem (u₂.other _ (by decide)) (u₂.other _ (by decide)),
