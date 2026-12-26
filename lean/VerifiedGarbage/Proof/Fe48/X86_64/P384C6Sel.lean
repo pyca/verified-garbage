@@ -357,7 +357,7 @@ theorem limb_ok {δ : Int} {d : Nat} (M : Nat → Nat → BitVec 64) {E : Nat �
     (h : RA s₀ E) (hM : ∀ t < 8, E (21 + t) = M t)
     (hB : InRegions (s₀.rd ++ s₀.wr) (s₀.ea (rbM δ (at_ .r11 (CS + 8)))) 8)
     (hDr : InRegions (s₀.rd ++ s₀.wr) (s₀.ea (rbM δ (at_ .r11 d))) 32) (hDw : InRegions s₀.wr (s₀.ea (rbM δ (at_ .r11 d))) 32)
-    (k : ∀ t, t.gpr = s₀.gpr → t.rd = s₀.rd → t.wr = s₀.wr → t.kreg = s₀.kreg →
+    (k : ∀ t, t.gpr = s₀.gpr → t.rd = s₀.rd → t.wr = s₀.wr → t.kreg = s₀.kreg → t.syms = s₀.syms →
       (∃ E', RA t E' ∧ ∀ n, n ≠ 16 → n ≠ 17 → n ≠ 18 → n ≠ 19 → E' n = E n) →
       (∃ v : BitVec 256, t.mem = s₀.mem.writeW (s₀.ea (rbM δ (at_ .r11 d))) v ∧ ∀ q < 4, qword256 v q = limbQ s₀ δ d M q) →
       WP isa (.block is) t P) :
@@ -381,7 +381,7 @@ theorem limb_ok {δ : Int} {d : Nat} (M : Nat → Nat → BitVec 64) {E : Nat �
   refine stBlend (d := 19) (a := 19) (b := 17) .k5 (by decide) (by decide) (by decide) (by decide) h10 r10
     fun s11 h11 r11 => ?_
   refine stStore (by rw [h11.wr, h11.ea]; exact hDw) ?_
-  refine k _ h11.gpr h11.rd h11.wr h11.kreg ⟨_, r11, fun n a b c e => ?_⟩ ⟨_, by rw [h11.mem, h11.ea], fun q hq => ?_⟩
+  refine k _ h11.gpr h11.rd h11.wr h11.kreg h11.syms ⟨_, r11, fun n a b c e => ?_⟩ ⟨_, by rw [h11.mem, h11.ea], fun q hq => ?_⟩
   · simp only [updE, b, c, e, ↓reduceIte]
     rw [f5 n b c, f4 n a c, f3 n a b c]; simp only [updE, a, b, ↓reduceIte]
   · show qv s11 (vreg 19) q = _
@@ -649,6 +649,84 @@ theorem limb_val {m : Mem} {W : Addr} {s : State} {d j n idx : Nat} {neg : Bool}
     rw [redQ_congr hM _ _ (by decide), pick _ hidx (.inl rfl), rx]
   · simp only [bit8, ↓reduceIte, Nat.reduceEqDiff, h7]
     rw [redQ_congr hM _ _ (by decide), pick _ hidx (.inr rfl), rn, rb]
+
+/-! ## The eight limbs -/
+
+theorem ea_of_gpr {s t : State} (h : t.gpr = s.gpr) (m : MemOp) : t.ea m = s.ea m := by
+  unfold State.ea; rw [h]
+
+theorem out_step {W x : Addr} {d n : Nat} (hd : d + 256 ≤ 2 ^ 20) (hn : n < 8)
+    (h : ¬ (x - (W + BitVec.ofNat 64 d)).toNat < 32 * (n + 1)) :
+    ¬ (x - (W + BitVec.ofNat 64 (d + 32 * n))).toNat < 32 ∧ ¬ (x - (W + BitVec.ofNat 64 d)).toNat < 32 * n := by
+  have := W.isLt
+  have := x.isLt
+  simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at h ⊢
+  omega
+
+theorem readW_self256 (m : Mem) (a : Addr) (v : BitVec 256) {q : Nat} (hq : q < 4) :
+    (m.writeW a v).readW (a + BitVec.ofNat 64 (8 * q)) 64 = qword256 v q := by
+  rw [← qword256_readW _ _ hq]
+  exact congrArg (qword256 · q) (Mem.readW_writeW_self m a 32 v (by decide))
+
+theorem readW_other {m : Mem} {W : Addr} {a b : Nat} (v : BitVec 256) (ha : a + 8 ≤ 2 ^ 20) (hb : b + 32 ≤ 2 ^ 20)
+    (h : b + 32 ≤ a ∨ a + 8 ≤ b) :
+    (m.writeW (W + BitVec.ofNat 64 b) v).readW (W + BitVec.ofNat 64 a) 64 = m.readW (W + BitVec.ofNat 64 a) 64 :=
+  Mem.readW_congr fun i hi => by
+    show Mem.write m _ 32 _ _ = _
+    refine Mem.write_apply ?_
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+    exact off_sep (n := 1) W (by omega) (by omega) (by decide) (by omega)
+
+/-- After `n` limbs of the lookup of entry `idx`. -/
+def LInv (s₀ : State) (d idx : Nat) (neg : Bool) (n : Nat) (t : State) : Prop :=
+  t.gpr = s₀.gpr ∧ t.rd = s₀.rd ∧ t.wr = s₀.wr ∧ t.kreg = s₀.kreg ∧ t.syms = s₀.syms ∧
+    (∀ u < 8, ∀ q < 4, qv t (vreg (21 + u)) q = oneHot idx u q) ∧ Out (s₀.gpr .rdi) d n s₀.mem t.mem ∧
+    ∀ j < n, ∀ q < 4, t.mem.readW (s₀.gpr .rdi + BitVec.ofNat 64 (d + 32 * j + 8 * q)) 64 =
+      limbV s₀.mem (s₀.gpr .rdi) d idx neg j q
+
+/-- The places a limb reads and writes are in the regions. -/
+def LimbRd (s₀ : State) (d : Nat) : Prop :=
+  ∀ j < 8, TabRd s₀ ((32 * j : Nat) : Int) ∧
+    InRegions (s₀.rd ++ s₀.wr) (s₀.ea (rbM ((32 * j : Nat) : Int) (at_ .r11 (CS + 8)))) 8 ∧
+    InRegions (s₀.rd ++ s₀.wr) (s₀.ea (rbM ((32 * j : Nat) : Int) (at_ .r11 d))) 32 ∧
+    InRegions s₀.wr (s₀.ea (rbM ((32 * j : Nat) : Int) (at_ .r11 d))) 32
+
+theorem limbs_ok {s₀ : State} {d idx : Nat} {neg : Bool} (hidx : idx < 32) (hS : SepOk d) (h4 : s₀.kreg .k4 = 4)
+    (h5 : s₀.kreg .k5 = 8) (h7 : (s₀.kreg .k7).getLsbD 3 = neg) (hR : LimbRd s₀ d) :
+    ∀ m n, n + m = 8 → ∀ t, LInv s₀ d idx neg n t →
+      WP isa (.block (unrollFrom (selLimb d) n)) t (LInv s₀ d idx neg 8)
+  | 0, n, h, t, ht => by
+    obtain rfl : n = 8 := by omega
+    rw [unrollFrom_eight]; exact WP.block_nil ht
+  | m + 1, n, h, t, ht => by
+    obtain ⟨tg, td, tw, tk, ty, tm, tO, tv⟩ := ht
+    have hn : n < 8 := by omega
+    obtain ⟨hT, hB, hDr, hDw⟩ := hR n hn
+    rw [unrollFrom_succ _ hn, ← List.append_nil (List.map _ (selLimb d)), List.append_assoc, List.nil_append]
+    have hd := hS.1
+    refine limb_ok (M := fun u q => if u < 8 then qv t (vreg (21 + u)) q else oneHot idx u q)
+      (E := fun n k => qv t (vreg n) k)
+      (fun u hu => by rw [ea_of_gpr tg, ea_of_gpr tg, td, tw]; exact hT u hu) (ra_self t)
+      (fun u hu => funext fun q => by simp only [hu, ↓reduceIte])
+      (by rw [ea_of_gpr tg, td, tw]; exact hB) (by rw [ea_of_gpr tg, td, tw]; exact hDr)
+      (by rw [ea_of_gpr tg, tw]; exact hDw) fun t' g' d' w' k' y' ⟨E', rE, fE⟩ ⟨v, mv, hv⟩ =>
+      limbs_ok hidx hS h4 h5 h7 hR m (n + 1) (by omega) t' ⟨g'.trans tg, d'.trans td, w'.trans tw, k'.trans tk,
+        y'.trans ty, fun u hu q hq => ?_, fun x hx => ?_, fun j hj q hq => ?_⟩
+    · rw [rE _ (by omega) q hq, fE _ (by omega) (by omega) (by omega) (by omega)]; exact tm u hu q hq
+    · obtain ⟨o1, o2⟩ := out_step hd hn hx
+      rw [mv, ea_rbM, tg]
+      show Mem.write _ _ 32 _ _ = _
+      rw [Mem.write_apply o1]; exact tO x o2
+    · rw [mv, ea_rbM, tg]
+      by_cases e : j < n
+      · rw [readW_other _ (by omega) (by omega) (by omega)]; exact tv j e q hq
+      · obtain rfl : j = n := by omega
+        rw [BitVec.ofNat_add (d + 32 * j) (8 * q), ← BitVec.add_assoc, readW_self256 _ _ _ hq, hv q hq]
+        exact limb_val (Nat.le_refl _) hn hidx (fun u q' hq' => by
+            by_cases hu : u < 8
+            · simp only [hu, ↓reduceIte]; exact tm u hu q' hq'
+            · simp only [hu, ↓reduceIte])
+          (by rw [tk]; exact h4) (by rw [tk]; exact h5) (by rw [tk]; exact h7) (by rw [tg]) tO hS hq
 
 end Limb
 
