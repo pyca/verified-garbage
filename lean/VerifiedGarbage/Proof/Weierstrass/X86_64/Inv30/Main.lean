@@ -718,4 +718,94 @@ theorem hdr_n (C : Cfg) {t : State} (hF : FrameOk t) :
   narrow30 rfl hF (hdr_ok C (frameOk_narrow t)) fun _ ⟨k, a, m⟩ =>
     ⟨fun r hr => k.1 r (by simpa using hr), k.2.1, k.2.2.1, a, m⟩
 
+/-! ## The start, chunk by chunk -/
+
+def adiL (C : Cfg) : List Instr := [.alu .add .rdi (.imm (BitVec.ofNat 32 C.fb))]
+
+def gCL (C : Cfg) (d : Nat) (r : Reg) (o : Nat) : List Instr :=
+  [.mov .r14 (.mem (wsm C (d + 8))), .shld .r14 r 38, .store (fr o) .r14]
+
+theorem start_eq (C : Cfg) : start C = adiL C ++ (hdrL C ++ (cstA ++ (cstB C ++ (lanesL C ++ (idL ++
+    (gA1 C ++ ((newton .r12 .r13 .r14).flatten ++ (gA2 ++ ([.alu .or .r14 (.mem (fr K60)), .store (fr BOLD) .r14] ++
+    (gCL C C.mo .rax FH ++ (gCL C C.x .rdx GH ++ (gE ++ (gF ++ vL))))))))))))) := by
+  simp only [start, adiL, hdrL, cstA, cstB, lanesL, idL, gA1, gA2, gCL, gE, gF, vL, List.append_assoc,
+    List.cons_append, List.nil_append, fh_B, fh_c]
+
+/-! ## The first update -/
+
+/-- The first update: lane `k`'s words `lw k`, the identity, `-1/m mod 2^30` from the word `mi`. -/
+def U0 (lw : Nat → Nat → BitVec 64) (mi : BitVec 64) : UIn where
+  X j k := limbOf (lw k) j
+  M j _ := limbOf (lw 0) j
+  LO _ := 0
+  LO' _ := 0
+  HI _ := 0x40000000
+  HI' _ := 0
+  inv k := if k < 2 then 0 else mi &&& 0x3fffffff
+  mde k := if k < 2 then 0 else 0x3fffffff
+
+/-- The identity scaled to `2^51`. -/
+def T0m : Mat := ⟨2 ^ 51, 0, 0, 2 ^ 51⟩
+
+theorem U0_mtx (lw : Nat → Nat → BitVec 64) (mi : BitVec 64) : Mtx (U0 lw mi) T0m := by
+  refine ⟨⟨by norm_num [T0m], by norm_num [T0m]⟩, fun k hk => ?_⟩
+  unfold Inv52.own Inv52.across
+  rcases Nat.mod_two_eq_zero_or_one k with e | e <;> simp only [e, ↓reduceIte, one_ne_zero] <;>
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [U0, T0m] <;> decide
+
+theorem inv_low {mi m0 : BitVec 64} (h : mi.toNat * m0.toNat % 2 ^ 64 = 2 ^ 64 - 1) :
+    ((mi &&& 0x3fffffff).toNat : Int) * ((m0.toNat % 2 ^ 30 : Nat) : Int) % 2 ^ 30 = 2 ^ 30 - 1 := by
+  rw [BitVec.toNat_and, show (0x3fffffff : BitVec 64).toNat = 2 ^ 30 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+  have h2 : mi.toNat * m0.toNat % 2 ^ 30 = 2 ^ 30 - 1 := by
+    have := Nat.mod_mod_of_dvd (mi.toNat * m0.toNat) (show 2 ^ 30 ∣ 2 ^ 64 by norm_num)
+    rw [← this, h]; norm_num
+  have : mi.toNat % 2 ^ 30 * (m0.toNat % 2 ^ 30) % 2 ^ 30 = 2 ^ 30 - 1 := by
+    rw [← Nat.mul_mod, h2]
+  have h3 : ((mi.toNat % 2 ^ 30 * (m0.toNat % 2 ^ 30) % 2 ^ 30 : Nat) : Int) = 2 ^ 30 - 1 := by
+    rw [this]; norm_num
+  push_cast at h3
+  exact h3
+
+theorem U0_consts (lw : Nat → Nat → BitVec 64) (mi : BitVec 64) {M : Nat} (hM : RepM (limbOf (lw 0)) M)
+    (hmi : mi.toNat * (lw 0 0).toNat % 2 ^ 64 = 2 ^ 64 - 1) : Consts M (U0 lw mi) := by
+  intro k hk
+  refine ⟨hM, ?_⟩
+  rcases Nat.lt_or_ge k 2 with h | h
+  · exact Or.inl ⟨h, by simp only [U0, h, ↓reduceIte]; rfl⟩
+  · refine Or.inr ⟨h, by simp only [U0, show ¬k < 2 by omega, ↓reduceIte]; rfl, ((mi &&& 0x3fffffff).toNat : Int),
+      by simp only [U0, show ¬k < 2 by omega, ↓reduceIte]; exact (VG.Proof.Divstep52.word_of_toNat _).symm,
+      by positivity, ?_, ?_⟩
+    · have := (mi &&& 0x3fffffff).isLt
+      rw [BitVec.toNat_and, show (0x3fffffff : BitVec 64).toNat = 2 ^ 30 - 1 from rfl,
+        Nat.and_two_pow_sub_one_eq_mod]
+      exact_mod_cast Nat.mod_lt _ (by norm_num)
+    · rw [limbI_lt _ (by decide)]
+      show _ * (((limbOf (lw 0) 0).toNat : Nat) : Int) % _ = _
+      have e : (limbOf (lw 0) 0).toNat = (lw 0 0).toNat % 2 ^ 30 := by
+        unfold limbOf; simp only [Nat.mul_zero, Nat.zero_div, Nat.zero_mod, ↓reduceIte]
+        rw [BitVec.toNat_and, show (0x3fffffff : BitVec 64).toNat = 2 ^ 30 - 1 from rfl,
+          Nat.and_two_pow_sub_one_eq_mod]
+      rw [e]
+      exact inv_low hmi
+
+theorem U0_LInv (lw : Nat → Nat → BitVec 64) (mi : BitVec 64) {M x st : Nat}
+    (h0 : ∑ i ∈ Finset.range 6, (lw 0 i).toNat * (2 ^ 64) ^ i = M)
+    (h1 : ∑ i ∈ Finset.range 6, (lw 1 i).toNat * (2 ^ 64) ^ i = x)
+    (h2 : ∑ i ∈ Finset.range 6, (lw 2 i).toNat * (2 ^ 64) ^ i = 0)
+    (h3 : ∑ i ∈ Finset.range 6, (lw 3 i).toNat * (2 ^ 64) ^ i = st)
+    (hMb : M < 2 ^ 384) (hxM : x < M) (hstM : st < M) (hmi : mi.toNat * (lw 0 0).toNat % 2 ^ 64 = 2 ^ 64 - 1) :
+    LInv M x st M (U0 lw mi) T0m (VG.Proof.Divstep52.start M x) := by
+  obtain ⟨r0, m0⟩ := limbs_rep (lw 0) h0 hMb
+  obtain ⟨r1, -⟩ := limbs_rep (lw 1) h1 (by omega)
+  obtain ⟨r2, -⟩ := limbs_rep (lw 2) h2 (by positivity)
+  obtain ⟨r3, -⟩ := limbs_rep (lw 3) h3 (by omega)
+  refine ⟨fun k => [(M : Int), x, 0, st].getD k 0, U0_consts lw mi m0 hmi, U0_mtx lw mi, fun k hk => ?_,
+    by simp, by simp; omega, by simp, by simp; omega, by simp [T0m, VG.Proof.Divstep52.start],
+    by simp [T0m, VG.Proof.Divstep52.start], ⟨-(st : Int), by simp; ring⟩, ⟨0, by simp⟩, fun hx => ⟨by simp [hx], by simp, rfl, rfl⟩⟩
+  rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
+  · exact r0
+  · exact r1
+  · exact r2
+  · exact r3
+
 end VG.Proof.Weierstrass.X86_64.Inv30
