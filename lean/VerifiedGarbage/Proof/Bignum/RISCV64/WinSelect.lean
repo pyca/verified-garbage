@@ -107,9 +107,9 @@ theorem masks_ok {s : State} {d : Nat} (h6 : s.gpr .t6 = BitVec.ofNat 64 d) (hd 
 /-! ## Half the entries -/
 
 /-- The two pairs of words the halves are selected into. -/
-def Pair (x y : Reg) : Prop := x = .s0 ∧ y = .s1 ∨ x = .s2 ∧ y = .s3
+def Pair (x y : Reg) : Prop := x = .ra ∧ y = .s1 ∨ x = .s2 ∧ y = .s3
 
-theorem maskReg_ne : ∀ j < 8, maskReg j ≠ .t6 ∧ maskReg j ≠ .t3 ∧ maskReg j ≠ .s0 ∧ maskReg j ≠ .s1 ∧
+theorem maskReg_ne : ∀ j < 8, maskReg j ≠ .t6 ∧ maskReg j ≠ .t3 ∧ maskReg j ≠ .ra ∧ maskReg j ≠ .s1 ∧
     maskReg j ≠ .s2 ∧ maskReg j ≠ .s3 ∧ maskReg j ≠ .s5 := by decide
 
 theorem and_mask (x : BitVec 64) (b : Bool) : x &&& mask b = if b then x else 0#64 := by
@@ -256,10 +256,10 @@ theorem merge_ok {s : State} {B : Addr} {Z w t o c : Nat} {q : Bool} (hs : Scr s
     (h5 : s.gpr .s5 = BitVec.ofNat 64 (8 * (w + 2))) (hq : s.gpr .s4 = mask q)
     (h8 : c % 8 = 0) (hc : c + 16 ≤ 8 * (w + 2)) (hZ : slot w (o + 1) ≤ Z) :
     WP isa (.block (merge ++ (next ++ ([.addi .t5 .t5 (-1)] : List Instr)))) s fun u =>
-      (u.mem = (s.mem.writeW (off B (slot w o + c)) (if q then s.gpr .s2 else s.gpr .s0)).writeW
+      (u.mem = (s.mem.writeW (off B (slot w o + c)) (if q then s.gpr .s2 else s.gpr .ra)).writeW
           (off B (slot w o + c + 8)) (if q then s.gpr .s3 else s.gpr .s1) ∧
         u.gpr .t3 = off B (slot w t + c + 16) ∧ u.gpr .t4 = off B (slot w o + c + 16) ∧
-        u.gpr .t5 = s.gpr .t5 - BitVec.ofNat 64 1) ∧ Keep [.s0, .s1, .s2, .s3, .t3, .t4, .t5, .t6] s u := by
+        u.gpr .t5 = s.gpr .t5 - BitVec.ofNat 64 1) ∧ Keep [.ra, .s1, .s2, .s3, .t3, .t4, .t5, .t6] s u := by
   have hf := slot_succ w o
   have ha := slot_al8 w o
   have ht := slot_add w t 16
@@ -274,7 +274,7 @@ theorem merge_ok {s : State} {B : Addr} {Z w t o c : Nat} {q : Bool} (hs : Scr s
 /-! ## The selection -/
 
 /-- The registers the selection writes. -/
-def selectRegs : List Reg := [.s4, .t4, .t5] ++ maskRegs ++ [.t3, .s0, .s1, .s2, .s3, .t6]
+def selectRegs : List Reg := [.s4, .t4, .t5] ++ maskRegs ++ [.t3, .ra, .s1, .s2, .s3, .t6]
 
 theorem wordsVal_congr {m m' : Mem} {B : Addr} {a b : Nat} :
     ∀ n, (∀ k < n, Mont.word m B (a + 8 * k) = Mont.word m' B (b + 8 * k)) → wordsVal m B a n = wordsVal m' B b n
@@ -369,7 +369,7 @@ theorem winSelect_ok {s : State} {B : Addr} {Z w o t d : Nat} (hs : Scr s B Z)
     by_cases h : 8 ≤ d
     · simp only [h, decide_true, ↓reduceIte, show t + 8 + d % 8 = t + d by omega_arith]
     · simp only [h, decide_false, Bool.false_eq_true, ↓reduceIte, show t + d % 8 = t + d by omega_arith]
-  have p0 := pick (x.gpr .s0) (x.gpr .s2) (16 * k) ((xk.gpr (by decide)).trans v0) x2
+  have p0 := pick (x.gpr .ra) (x.gpr .s2) (16 * k) ((xk.gpr (by decide)).trans v0) x2
   have p1 := pick (x.gpr .s1) (x.gpr .s3) (16 * k + 8) ((xk.gpr (by decide)).trans v1) x3
   rw [p0, p1, xm] at ym
   have src : ∀ c, c + 8 ≤ 8 * (w + 2) → Mont.word u.mem B (slot w (t + d) + c) = Mont.word s.mem B (slot w (t + d) + c) :=

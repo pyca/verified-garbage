@@ -641,56 +641,56 @@ vg_miller_rabin_round:
 	addi t5, t0, 1
 	srli t5, t5, 1
 212:
-	ld s0, 0(t3)
-	and s0, s0, a0
+	ld ra, 0(t3)
+	and ra, ra, a0
 	ld s1, 8(t3)
 	and s1, s1, a0
 	add t3, t3, s5
 	ld t6, 0(t3)
 	and t6, t6, a1
-	or s0, s0, t6
+	or ra, ra, t6
 	ld t6, 8(t3)
 	and t6, t6, a1
 	or s1, s1, t6
 	add t3, t3, s5
 	ld t6, 0(t3)
 	and t6, t6, a2
-	or s0, s0, t6
+	or ra, ra, t6
 	ld t6, 8(t3)
 	and t6, t6, a2
 	or s1, s1, t6
 	add t3, t3, s5
 	ld t6, 0(t3)
 	and t6, t6, a3
-	or s0, s0, t6
+	or ra, ra, t6
 	ld t6, 8(t3)
 	and t6, t6, a3
 	or s1, s1, t6
 	add t3, t3, s5
 	ld t6, 0(t3)
 	and t6, t6, a4
-	or s0, s0, t6
+	or ra, ra, t6
 	ld t6, 8(t3)
 	and t6, t6, a4
 	or s1, s1, t6
 	add t3, t3, s5
 	ld t6, 0(t3)
 	and t6, t6, a5
-	or s0, s0, t6
+	or ra, ra, t6
 	ld t6, 8(t3)
 	and t6, t6, a5
 	or s1, s1, t6
 	add t3, t3, s5
 	ld t6, 0(t3)
 	and t6, t6, a6
-	or s0, s0, t6
+	or ra, ra, t6
 	ld t6, 8(t3)
 	and t6, t6, a6
 	or s1, s1, t6
 	add t3, t3, s5
 	ld t6, 0(t3)
 	and t6, t6, t2
-	or s0, s0, t6
+	or ra, ra, t6
 	ld t6, 8(t3)
 	and t6, t6, t2
 	or s1, s1, t6
@@ -749,13 +749,13 @@ vg_miller_rabin_round:
 	and t6, t6, t2
 	or s3, s3, t6
 	add t3, t3, s5
-	xor s2, s2, s0
+	xor s2, s2, ra
 	and s2, s2, s4
-	xor s0, s0, s2
+	xor ra, ra, s2
 	xor s3, s3, s1
 	and s3, s3, s4
 	xor s1, s1, s3
-	sd s0, 0(t4)
+	sd ra, 0(t4)
 	sd s1, 8(t4)
 	addi t4, t4, 16
 	slli t6, s5, 4

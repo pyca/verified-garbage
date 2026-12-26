@@ -21,7 +21,7 @@ A last odd column takes the word above the number along, within the arrays'
 
 Registers: the masks `a0`–`a6` and `t2`, and `s4` the top bit's; `t3` the
 pointer into the table, `t4` the output's, `t5` the pairs of columns left;
-`s0`, `s1` and `s2`, `s3` the two halves' words, `t6` the word loaded.
+`ra`, `s1` and `s2`, `s3` the two halves' words, `t6` the word loaded.
 -/
 
 @[expose] public section
@@ -67,20 +67,20 @@ def cells (x y : Reg) (n : Nat) : List Instr :=
 /-- Eight entries' two words into `x` and `y`. -/
 def half (x y : Reg) : List Instr := first x y (maskReg 0) ++ cells x y 7
 
-/-- The low or the high half's words, by the top bit's mask, into `s0` and
+/-- The low or the high half's words, by the top bit's mask, into `ra` and
 `s1`. -/
 def merge : List Instr :=
-  [.logic .xor .s2 .s2 .s0, .logic .and .s2 .s2 .s4, .logic .xor .s0 .s0 .s2,
+  [.logic .xor .s2 .s2 .ra, .logic .and .s2 .s2 .s4, .logic .xor .ra .ra .s2,
     .logic .xor .s3 .s3 .s1, .logic .and .s3 .s3 .s4, .logic .xor .s1 .s1 .s3]
 
 /-- Store the two words, and the pointers at the next two columns. -/
 def next : List Instr :=
-  [.store .d .s0 .t4 0, .store .d .s1 .t4 8, .addi .t4 .t4 16,
+  [.store .d .ra .t4 0, .store .d .s1 .t4 8, .addi .t4 .t4 16,
     .shift .sll .d .t6 .s5 4, .sub .t3 .t3 .t6, .addi .t3 .t3 16]
 
 /-- Array `o` := array `t + d`, for `d < 16` in `t6`. -/
 def winSelect (o t : Nat) : Prog isa :=
   .seq (.block (masks ++ bases o t))
-    (countLoop .t5 (half .s0 .s1 ++ (half .s2 .s3 ++ (merge ++ next))))
+    (countLoop .t5 (half .ra .s1 ++ (half .s2 .s3 ++ (merge ++ next))))
 
 end VG.Impl.Bignum.RISCV64.WinSelect

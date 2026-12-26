@@ -703,7 +703,7 @@ theorem Low.of5 {B : Addr} {w : Nat} {m m' : Mem} (h : Mont.Outside B (slot w 5)
 
 theorem pow2q_ok {s : State} {B : Addr} {Z w N q : Nat} (h : WCtx s B Z w N) (hw : w = 8 * q) (q6 : q ≤ 6) :
     WP isa pow2q s fun t => (A t.mem B w 7 = 2 ^ q ∧ Mont.Outside B (slot w 7) (8 * w) s.mem t.mem) ∧
-      Keep [.s0, .t3, .t5, .t2] s t := by
+      Keep [.a0, .s0, .t3, .t5, .t2] s t := by
   have hn := h.nw
   have hw2 := h.w2
   obtain s7 := slot_lt (w := w) (show 7 < 24 by decide)
@@ -720,8 +720,8 @@ theorem pow2q_ok {s : State} {B : Addr} {Z w N q : Nat} (h : WCtx s B Z w N) (hw
     rw [srl_ofNat (by have := h.w31; omega_using [this]), hw]; exact congrArg _ (by omega_using [])
   obtain e2 : (BitVec.ofNat 64 q).toNat % 64 = q := by rw [BitVec.toNat_ofNat]; omega_using [q6]
   obtain e3 : BitVec.ofNat 64 1 <<< q = BitVec.ofNat 64 (2 ^ q) := by rw [sll_ofNat, Nat.one_mul]
-  obtain r : WP isa (.block [.shift .srl .d .t2 .t0 3, .li .s0 1, .shiftReg .sll .d .s0 .s0 .t2, .store .d .s0 .t3 0]) s₂ fun t =>
-      t.mem = s₂.mem.writeW (off B (slot w 7)) (BitVec.ofNat 64 (2 ^ q)) ∧ Keep [.t2, .s0] s₂ t := by
+  obtain r : WP isa (.block [.shift .srl .d .t2 .t0 3, .li .a0 1, .shiftReg .sll .d .a0 .a0 .t2, .store .d .a0 .t3 0]) s₂ fun t =>
+      t.mem = s₂.mem.writeW (off B (slot w 7)) (BitVec.ofNat 64 (2 ^ q)) ∧ Keep [.t2, .a0] s₂ t := by
     obtain hs := h.scr.congr k12.2.2
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [a3, (k12.gpr (r := .t0) (by decide)).trans h.t0, e1, e2, e3, exec_li, ↓exec_sllReg', hs.st (show slot w 7 + 8 ≤ Z by omega_arith),
@@ -1049,7 +1049,7 @@ theorem digit_ok {u : State} {D : Addr} {j m L : Nat} (hm : j + 1 + m = 2 * L) (
     (h9 : u.gpr .s9 = Mont.off D (j / 2)) (h10 : u.gpr .s10 = BitVec.ofNat 64 (4 * m))
     (hrd : InRegions (u.rd ++ u.wr) (Mont.off D (j / 2)) 1) :
     WP isa (.block digit) u fun t => (t.gpr .t6 = BitVec.ofNat 64 (dig57 u.mem D j) ∧ t.gpr .s9 = Mont.off D ((j + 1) / 2) ∧
-      t.mem = u.mem) ∧ Keep [.t6, .t2, .s0, .s9] u t := by
+      t.mem = u.mem) ∧ Keep [.t6, .t2, .a0, .s9] u t := by
   obtain e1 : BitVec.ofNat 64 (4 * m) >>> 2 &&& BitVec.ofNat 64 1 = BitVec.ofNat 64 (m % 2) := by
     rw [srl_ofNat (by omega_using [hm, hL]), and1 _ (by omega_using [hm, hL])]; exact congrArg _ (by omega_using [])
   generalize hb : u.mem (Mont.off D (j / 2)) = b
@@ -1153,7 +1153,7 @@ theorem window57_ok {t₀ u : State} {B D : Addr} {Z w N q X RR c j m L : Nat} (
 theorem exit57_ok {t₀ u : State} {B : Addr} {Z w N q X RR c : Nat} (hw : w = 8 * q) (q2 : 2 ≤ q) (q6 : q ≤ 6)
     (hN : 2 ≤ N) (hodd : N % 2 = 1) (h : Run57 t₀ u B Z w N q X RR c) (hRR : A t₀.mem B w 1 = RR) (hlt : RR < N) :
     WP isa exit57 u fun t => ((RR = 2 ^ (64 * w) * 2 ^ (64 * w) % N → A t.mem B w 4 = X ^ c % N) ∧
-      WinO B w t₀.mem t.mem ∧ A t.mem B w 1 = RR ∧ t.gpr .t0 = BitVec.ofNat 64 w) ∧ Keep (.ra :: opRegs ++ copyRegs ++ Pub.montRegs) u t := by
+      WinO B w t₀.mem t.mem ∧ A t.mem B w 1 = RR ∧ t.gpr .t0 = BitVec.ofNat 64 w) ∧ Keep (.ra :: .s0 :: opRegs ++ copyRegs ++ Pub.montRegs) u t := by
   have hn := h.ctx.nw
   have hw2 := h.ctx.w2
   obtain hR := VG.Proof.Bignum.coprime_pow2 hodd (64 * w)
