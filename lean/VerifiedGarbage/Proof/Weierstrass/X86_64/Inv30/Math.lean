@@ -479,7 +479,7 @@ theorem lane_ok (U : UIn) {k : Nat} (hk : k < 4) {X X' M N N' B : Int}
         inv * limbI (fun j => U.M j k) 0 % 2 ^ 30 = 2 ^ 30 - 1))
     (hB : |N * X + N' * X'| ≤ 2 ^ 51 * B) (hBM : B + M < 2 ^ 389 - 2 ^ 361) (hM0 : 0 ≤ M) :
     ∃ R t, Rep30 (outL U k) R ∧ 2 ^ 60 * R = 2 ^ 9 * (N * X + N' * X') + t * M ∧ 0 ≤ t ∧ t < 2 ^ 60 ∧
-      (U.mde k = wd 0 → t = 0) := by
+      (U.mde k = wd 0 → t = 0) ∧ |R| ≤ B + M := by
   have hmd : U.mde k = wd 0 ∨ U.mde k = wd (2 ^ 30 - 1) := by
     rcases hmde with ⟨h, -⟩ | ⟨h, -⟩
     · exact Or.inl h
@@ -581,8 +581,162 @@ theorem lane_ok (U : UIn) {k : Nat} (hk : k < 4) {X X' M N N' B : Int}
     · exact le_of_mul_le_mul_left (show 2 ^ 60 * (-(B + M)) ≤ 2 ^ 60 * val L.out by linarith) (by norm_num)
     · exact le_of_mul_le_mul_left (show 2 ^ 60 * val L.out ≤ 2 ^ 60 * (B + M) by linarith) (by norm_num)
   have top := top_bound (limbI (outL U k)) (lim _ lowO) (by rw [hval]; exact lt_of_le_of_lt rb hBM)
-  refine ⟨val L.out, t, ⟨lowO, top, hval⟩, eq, t0, t1, fun h => ?_⟩
+  refine ⟨val L.out, t, ⟨lowO, top, hval⟩, eq, t0, t1, fun h => ?_, rb⟩
   obtain ⟨a, b⟩ := htz h
   rw [eT, a, b]; ring
+
+/-! ## The lanes before an update -/
+
+/-- The update's constants: the modulus's limbs in every lane, and in the lanes of `d`, `e`
+`-1/m mod 2^30` with its mask (none in those of `f`, `g`). -/
+def Consts (M : Int) (U : UIn) : Prop :=
+  ∀ k < 4, RepM (fun j => U.M j k) M ∧
+    ((k < 2 ∧ U.mde k = wd 0) ∨ (2 ≤ k ∧ U.mde k = wd (2 ^ 30 - 1) ∧ ∃ inv, U.inv k = wd inv ∧ 0 ≤ inv ∧
+      inv < 2 ^ 30 ∧ inv * limbI (fun j => U.M j k) 0 % 2 ^ 30 = 2 ^ 30 - 1))
+
+/-- The update's matrix words: `T`'s entries (scale `2^51`) scaled to `2^60` and split. -/
+def Mtx (U : UIn) (T : Mat) : Prop :=
+  T.RowsLe (2 ^ 51) ∧ ∀ k < 4,
+    U.LO k = word (Inv52.own T k) <<< 9 &&& wd (2 ^ 30 - 1) ∧
+    U.LO' k = word (Inv52.across T k) <<< 9 &&& wd (2 ^ 30 - 1) ∧
+    U.HI k = word (Inv52.own T k) >>> 21 ∧ U.HI' k = word (Inv52.across T k) >>> 21
+
+/-- Before an update: it takes the lanes `X` (`f`, `g`, `d`, `e`) by `T` to `s`'s `f`, `g`, and to
+`d`, `e` that track them (`d x ≡ c f` modulo `M`). -/
+def LInv (M x c B : Int) (U : UIn) (T : Mat) (s : DS) : Prop :=
+  ∃ X : Nat → Int, Consts M U ∧ Mtx U T ∧ (∀ k < 4, Rep30 (fun j => U.X j k) (X k)) ∧
+    |X 0| ≤ M ∧ |X 1| ≤ M ∧ |X 2| ≤ B ∧ |X 3| ≤ B ∧
+    2 ^ 51 * s.f = T.u * X 0 + T.v * X 1 ∧ 2 ^ 51 * s.g = T.q * X 0 + T.r * X 1 ∧
+    VG.Proof.Divstep52.Tracks M x c (X 0) (X 2) ∧ VG.Proof.Divstep52.Tracks M x c (X 1) (X 3) ∧
+    (x = 0 → X 1 = 0 ∧ M ∣ X 2 ∧ T.v = 0 ∧ T.q = 0)
+
+theorem xor1_0 : (0 : Nat) ^^^ 1 = 1 := by decide
+theorem xor1_1 : (1 : Nat) ^^^ 1 = 0 := by decide
+theorem xor1_2 : (2 : Nat) ^^^ 1 = 3 := by decide
+theorem xor1_3 : (3 : Nat) ^^^ 1 = 2 := by decide
+
+theorem row_abs {u v a b M F : Int} (h : |u| + |v| ≤ 2 ^ 51) (ha : |a| ≤ M) (hb : |b| ≤ M)
+    (hF : 2 ^ 51 * F = u * a + v * b) : |F| ≤ M := by
+  have := VG.Proof.Divstep52.abs_row_le h ha hb
+  rw [← hF, abs_mul, abs_of_pos (by norm_num : (0 : Int) < 2 ^ 51)] at this
+  nlinarith
+
+/-- The lanes after the update: `s`'s `f`, `g`, and `d`, `e` that track them, at most `M` larger. -/
+theorem LInv.lanes {M x c B : Int} {U : UIn} {T : Mat} {s : DS} (h : LInv M x c B U T s) (hM : 0 ≤ M)
+    (hMo : M % 2 = 1) (hBM : B + M < 2 ^ 389 - 2 ^ 361) (hMM : M + M < 2 ^ 389 - 2 ^ 361) :
+    ∃ D E, Rep30 (outL U 0) s.f ∧ Rep30 (outL U 1) s.g ∧ Rep30 (outL U 2) D ∧ Rep30 (outL U 3) E ∧
+      |s.f| ≤ M ∧ |s.g| ≤ M ∧ |D| ≤ B + M ∧ |E| ≤ B + M ∧ VG.Proof.Divstep52.Tracks M x c s.f D ∧
+      VG.Proof.Divstep52.Tracks M x c s.g E ∧ (x = 0 → s.g = 0 ∧ M ∣ D) := by
+  obtain ⟨X, hC, ⟨rows, hT⟩, hX, b0, b1, b2, b3, hf, hg, td, te, hz⟩ := h
+  have p0 : 0 < (2 : Int) ^ 60 := by norm_num
+  have sb : ∀ {a b : Int}, |a| + |b| ≤ 2 ^ 51 → |a| ≤ 2 ^ 51 ∧ |b| ≤ 2 ^ 51 := fun {a b} h =>
+    ⟨by linarith [abs_nonneg a, abs_nonneg b], by linarith [abs_nonneg a, abs_nonneg b]⟩
+  have ln : ∀ k, k < 4 → ∀ {Bk : Int}, |X k| ≤ Bk → |X (k ^^^ 1)| ≤ Bk → Bk + M < 2 ^ 389 - 2 ^ 361 →
+      ((k < 2 ∧ U.mde k = wd 0) → (2 : Int) ^ 51 ∣ Inv52.own T k * X k + Inv52.across T k * X (k ^^^ 1)) →
+      ∃ R t, Rep30 (outL U k) R ∧
+        2 ^ 60 * R = 2 ^ 9 * (Inv52.own T k * X k + Inv52.across T k * X (k ^^^ 1)) + t * M ∧
+        0 ≤ t ∧ (U.mde k = wd 0 → t = 0) ∧ |R| ≤ Bk + M := by
+    intro k hk Bk e1 e2 e3 e4
+    obtain ⟨hm, hmd⟩ := hC k hk
+    obtain ⟨l0, l1, h0, h1⟩ := hT k hk
+    have rk : |Inv52.own T k| + |Inv52.across T k| ≤ 2 ^ 51 := by
+      unfold Inv52.own Inv52.across; split_ifs
+      · exact rows.1
+      · exact rows.2.trans_eq' (add_comm _ _)
+    obtain ⟨n1, n2⟩ := sb rk
+    have hx' : Rep30 (fun j => U.X j (k ^^^ 1)) (X (k ^^^ 1)) := hX _ (by
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> decide)
+    obtain ⟨R, t, r1, r2, r3, -, r5, r6⟩ := lane_ok U hk (hX k hk) hx' hm n1 n2 l0 l1 h0 h1
+      (by
+        rcases hmd with ⟨a, b⟩ | ⟨_, b, rest⟩
+        · exact Or.inl ⟨b, e4 ⟨a, b⟩⟩
+        · exact Or.inr ⟨b, rest⟩)
+      (by
+        have := VG.Proof.Divstep52.abs_row_le rk e1 e2
+        linarith) e3 hM
+    exact ⟨R, t, r1, r2, r3, r5, r6⟩
+  have q0 : (2 : Int) ^ 51 ∣ Inv52.own T 0 * X 0 + Inv52.across T 0 * X (0 ^^^ 1) := by
+    refine ⟨s.f, ?_⟩
+    rw [xor1_0]; simp only [Inv52.own, Inv52.across, Nat.zero_mod, ↓reduceIte]; linarith
+  have q1 : (2 : Int) ^ 51 ∣ Inv52.own T 1 * X 1 + Inv52.across T 1 * X (1 ^^^ 1) := by
+    refine ⟨s.g, ?_⟩
+    rw [xor1_1]; simp only [Inv52.own, Inv52.across, Nat.one_mod, one_ne_zero, ↓reduceIte]; linarith
+  obtain ⟨R0, t0, h0, e0, -, z0, -⟩ := ln 0 (by decide) (Bk := M) b0 (by rw [xor1_0]; exact b1) hMM
+    (fun _ => q0)
+  obtain ⟨R1, t1, h1, e1, -, z1, -⟩ := ln 1 (by decide) (Bk := M) b1 (by rw [xor1_1]; exact b0) hMM
+    (fun _ => q1)
+  have m0 : ∀ k, k < 2 → U.mde k = wd 0 := fun k hk => by
+    rcases (hC k (by omega)).2 with ⟨-, h⟩ | ⟨h, -⟩
+    · exact h
+    · omega
+  obtain ⟨D, t2, h2, e2, t2p, -, d2⟩ := ln 2 (by decide) (Bk := B) b2 (by rw [xor1_2]; exact b3) hBM
+    (fun h => absurd h.1 (by decide))
+  obtain ⟨E, t3, h3, e3, t3p, -, d3⟩ := ln 3 (by decide) (Bk := B) b3 (by rw [xor1_3]; exact b2) hBM
+    (fun h => absurd h.1 (by decide))
+  rw [z0 (m0 0 (by decide)), xor1_0] at e0
+  rw [z1 (m0 1 (by decide)), xor1_1] at e1
+  rw [xor1_2] at e2
+  rw [xor1_3] at e3
+  simp only [Inv52.own, Inv52.across, one_ne_zero, ↓reduceIte,
+    show (2 : Nat) % 2 = 0 from rfl, show (3 : Nat) % 2 = 1 from rfl] at e0 e1 e2 e3
+  have r0 : R0 = s.f := mul_left_cancel₀ p0.ne' (by linear_combination e0 - (2 : Int) ^ 9 * hf)
+  have r1 : R1 = s.g := mul_left_cancel₀ p0.ne' (by linear_combination e1 - (2 : Int) ^ 9 * hg)
+  subst r0 r1
+  refine ⟨D, E, h0, h1, h2, h3, row_abs rows.1 b0 b1 hf, row_abs rows.2 b0 b1 hg, d2, d3, ?_, ?_, fun hx => ?_⟩
+  · exact VG.Proof.Divstep52.Tracks.update (N := 51) (k := 60) (a := 2 ^ 9) hMo td te hf
+      ⟨t2, by linear_combination e2⟩ ⟨0, by ring⟩
+  · exact VG.Proof.Divstep52.Tracks.update (N := 51) (k := 60) (a := 2 ^ 9) hMo td te hg
+      ⟨t3, by linear_combination e3⟩ ⟨0, by ring⟩
+  · obtain ⟨z1, ⟨k2, hk2⟩, z3, z4⟩ := hz hx
+    rw [z1, z4] at hg; rw [z3, hk2] at e2
+    refine ⟨mul_left_cancel₀ (show (2 : Int) ^ 51 ≠ 0 by norm_num) (by linear_combination hg), ?_⟩
+    exact VG.Proof.Divstep52.odd_dvd_of_dvd_pow_mul hMo 60 ⟨2 ^ 9 * T.u * k2 + t2, by rw [e2]; ring⟩
+
+/-- An update keeps the invariant, the lanes of `d` and `e` growing by at most `M`: the next update
+takes `s`'s lanes by the next pass's matrix `T₂` to `s'`. -/
+theorem LInv.next {M x c B : Int} {U : UIn} {T : Mat} {s : DS} (h : LInv M x c B U T s) (hM : 0 ≤ M)
+    (hMo : M % 2 = 1) (hBM : B + M < 2 ^ 389 - 2 ^ 361) (hMM : M + M < 2 ^ 389 - 2 ^ 361)
+    {T₂ : Mat} {s' : DS} (hr : T₂.RowsLe (2 ^ 51)) (hf : 2 ^ 51 * s'.f = T₂.u * s.f + T₂.v * s.g)
+    (hg : 2 ^ 51 * s'.g = T₂.q * s.f + T₂.r * s.g) (hz : x = 0 → s.g = 0 → T₂.v = 0 ∧ T₂.q = 0)
+    (v : V2) (u2 q2 v2 r2 : BitVec 64)
+    (hw : mDiag v u2 q2 v2 r2 0 = word T₂.u ∧ mAcr v u2 q2 v2 r2 0 = word T₂.v ∧
+      mDiag v u2 q2 v2 r2 1 = word T₂.r ∧ mAcr v u2 q2 v2 r2 1 = word T₂.q) :
+    LInv M x c (B + M) (U.nxt v u2 q2 v2 r2) T₂ s' := by
+  obtain ⟨D, E, h0, h1, h2, h3, bf, bg, bd, be, td, te, hz0⟩ := h.lanes hM hMo hBM hMM
+  obtain ⟨X, hC, -⟩ := h
+  obtain ⟨w0, w1, w2, w3⟩ := hw
+  refine ⟨fun k => [s.f, s.g, D, E].getD k 0, hC, ⟨hr, fun k hk => ?_⟩, fun k hk => ?_, bf, bg, bd, be,
+    hf, hg, td, te, fun hx => ?_⟩
+  · show mDiag v u2 q2 v2 r2 (k % 2) <<< 9 &&& _ = _ ∧ mAcr v u2 q2 v2 r2 (k % 2) <<< 9 &&& _ = _ ∧
+      mDiag v u2 q2 v2 r2 (k % 2) >>> 21 = _ ∧ mAcr v u2 q2 v2 r2 (k % 2) >>> 21 = _
+    unfold Inv52.own Inv52.across
+    rcases Nat.mod_two_eq_zero_or_one k with e | e <;> rw [e]
+    · simp only [↓reduceIte, w0, w1, and_self]
+    · simp only [one_ne_zero, ↓reduceIte, w2, w3, and_self]
+  · rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
+    · exact h0
+    · exact h1
+    · exact h2
+    · exact h3
+  · obtain ⟨g0, dd⟩ := hz0 hx
+    obtain ⟨z1, z2⟩ := hz hx g0
+    exact ⟨g0, dd, z1, z2⟩
+
+/-- A product's rows. -/
+theorem rowsLe_mul {A B : Mat} {a b : Int} (hA : A.RowsLe a) (hB : B.RowsLe b) : (B.mul A).RowsLe (b * a) := by
+  obtain ⟨a1, a2⟩ := hA
+  obtain ⟨b1, b2⟩ := hB
+  have key : ∀ (p q : Int), |p| + |q| ≤ b → ∀ (x y z w : Int), |x| + |y| ≤ a → |z| + |w| ≤ a →
+      |p * x + q * z| + |p * y + q * w| ≤ b * a := by
+    intro p q hpq x y z w hxy hzw
+    have e1 := abs_add_le (p * x) (q * z)
+    have e2 := abs_add_le (p * y) (q * w)
+    rw [abs_mul, abs_mul] at e1 e2
+    have hp := abs_nonneg p
+    have hq := abs_nonneg q
+    have ha : 0 ≤ a := le_trans (add_nonneg (abs_nonneg x) (abs_nonneg y)) hxy
+    nlinarith [mul_le_mul_of_nonneg_left hxy hp, mul_le_mul_of_nonneg_left hzw hq,
+      mul_le_mul_of_nonneg_right hpq ha]
+  exact ⟨key _ _ b1 _ _ _ _ a1 a2, key _ _ b2 _ _ _ _ a1 a2⟩
 
 end VG.Proof.Weierstrass.X86_64.Inv30
