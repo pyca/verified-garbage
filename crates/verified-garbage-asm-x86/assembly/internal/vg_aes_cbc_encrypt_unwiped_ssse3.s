@@ -150,9 +150,9 @@ vg_aes_cbc_encrypt_unwiped_ssse3:
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [ebx], xmm0
 	mov esi, DWORD PTR [esp+16]
-	mov ebp, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+12]
 	movdqu xmm0, XMMWORD PTR [edx]
+	mov edx, DWORD PTR [esp+20]
 22:
 	movdqu xmm1, XMMWORD PTR [esi]
 	pxor xmm0, xmm1
@@ -248,7 +248,7 @@ vg_aes_cbc_encrypt_unwiped_ssse3:
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [esi], xmm0
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	jne 22b
 	mov edx, DWORD PTR [esp+12]
 	movdqu XMMWORD PTR [edx], xmm0

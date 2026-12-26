@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_cmac_aes_update_aesni() {
     core::arch::naked_asm!(
         r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
 je 20f
-.base64 "i0QkBItMJAiLdCQQi2wkFItUJAzzD28C"
+.base64 "i0QkBItMJAiLdCQQi1QkDPMPbwKLVCQU"
 21:
 .base64 "8w9vDmYP78HzD28wZg/vxvMPb3AQZg843MbzD29wIGYPONzG8w9vcDBmDzjcxvMPb3BAZg843MbzD29wUGYPONzG8w9vcGBmDzjcxvMPb3BwZg843MbzD2+wgAAAAGYPONzG8w9vsJAAAABmDzjcxoP5Cg=="
 je 22f
@@ -28,7 +28,7 @@ jmp 23f
 22:
 .base64 "8w9vsKAAAABmDzjdxg=="
 23:
-.base64 "g8YQg+0B"
+.base64 "g8YQg+oB"
 jne 21b
 .base64 "i1QkDPMPfwI="
 20:

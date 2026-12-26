@@ -150,9 +150,9 @@ vg_aes_ofb_ssse3_core:
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [ebx], xmm0
 	mov esi, DWORD PTR [esp+16]
-	mov ebp, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+12]
 	movdqu xmm0, XMMWORD PTR [edx]
+	mov edx, DWORD PTR [esp+20]
 22:
 	movdqa xmm1, xmm0
 	psrld xmm1, 4
@@ -248,7 +248,7 @@ vg_aes_ofb_ssse3_core:
 	pxor xmm1, xmm0
 	movdqu XMMWORD PTR [esi], xmm1
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	jne 22b
 	mov edx, DWORD PTR [esp+12]
 	movdqu XMMWORD PTR [edx], xmm0
