@@ -487,18 +487,19 @@ theorem init_frame {s : State} {r : Reg} {st : BitVec 32} (h : InitArgs (H := H)
 /-! ## `update`, in a frame of its arguments -/
 
 /-- What a framed call of `update` needs of the state before its push: the
-state at `st` in `r`, the scratch space at `sc` in `ebp`, the `len` bytes of
+state at `st` in `r`, the scratch space at `sc` in `b` (`ebp` unless said
+otherwise), the `len` bytes of
 data at `d` in `edx` and `ecx`, and the count, `0` in `eax` and `c` in
 `lo`; the regions the callee may read and write; that they are disjoint as
 it needs, and from the 48 bytes below `esp`; and that none of them wraps
 around. -/
-structure UpdArgs (s : State) (lo r : Reg) (st d sc c : BitVec 32) (len : Nat) : Prop where
+structure UpdArgs (s : State) (lo r : Reg) (st d sc c : BitVec 32) (len : Nat) (b : Reg := .ebp) : Prop where
   hst : s.gpr r = st
   hlo : s.gpr lo = c
   eax : s.gpr .eax = 0
   ecx : s.gpr .ecx = BitVec.ofNat 32 len
   edx : s.gpr .edx = d
-  ebp : s.gpr .ebp = sc
+  ebp : s.gpr b = sc
   hr : r ≠ .esp
   hl : lo ≠ .esp
   hlen : len < 2 ^ 32
@@ -514,9 +515,10 @@ structure UpdArgs (s : State) (lo r : Reg) (st d sc c : BitVec 32) (len : Nat) :
   nst : st.toNat + H.S ≤ 2 ^ 32
   nd : d.toNat + len ≤ 2 ^ 32
   nsc : sc.toNat + hH.Wb ≤ 2 ^ 32
+  hb : b ≠ .esp := by decide
 
 /-- The six words `update`'s frame pushes, last to first. -/
-abbrev upd6 (lo r : Reg) : List Reg := [.ebp, .ecx, .edx, .eax, lo, r]
+abbrev upd6 (lo r : Reg) (b : Reg := .ebp) : List Reg := [b, .ecx, .edx, .eax, lo, r]
 
 /-- The regions `update` is given: the data and its arguments, the state and the scratch space. -/
 abbrev UpdArgs.rd (sp d : BitVec 32) (len : Nat) : List Region :=
@@ -524,33 +526,33 @@ abbrev UpdArgs.rd (sp d : BitVec 32) (len : Nat) : List Region :=
 abbrev UpdArgs.wr (st sc : BitVec 32) : List Region := [⟨st.setWidth 64, H.S⟩, ⟨sc.setWidth 64, hH.Wb⟩]
 
 namespace UpdArgs
-variable {hH} {s : State} {lo r : Reg} {st d sc c : BitVec 32} {len : Nat}
-  (h : UpdArgs hH s lo r st d sc c len)
+variable {hH} {s : State} {lo r b : Reg} {st d sc c : BitVec 32} {len : Nat}
+  (h : UpdArgs hH s lo r st d sc c len b)
 include h
 
-theorem fit : 4 * (upd6 lo r).length + 4 ≤ (s.gpr .esp).toNat := by
+theorem fit : 4 * (upd6 lo r b).length + 4 ≤ (s.gpr .esp).toNat := by
   have := h.sp48; simp only [List.length_cons, List.length_nil]; omega_nat
-theorem nesp : Reg.esp ∉ upd6 lo r := by simp [Ne.symm h.hr, Ne.symm h.hl]
+theorem nesp : Reg.esp ∉ upd6 lo r b := by simp [Ne.symm h.hr, Ne.symm h.hl, Ne.symm h.hb]
 
-theorem a0 : arg (pushed (upd6 lo r) s).callEntry 0 = st := by
+theorem a0 : arg (pushed (upd6 lo r b) s).callEntry 0 = st := by
   rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.hst
-theorem a1 : arg (pushed (upd6 lo r) s).callEntry 1 = c := by
+theorem a1 : arg (pushed (upd6 lo r b) s).callEntry 1 = c := by
   rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.hlo
-theorem a2 : arg (pushed (upd6 lo r) s).callEntry 2 = 0 := by
+theorem a2 : arg (pushed (upd6 lo r b) s).callEntry 2 = 0 := by
   rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.eax
-theorem a3 : arg (pushed (upd6 lo r) s).callEntry 3 = d := by
+theorem a3 : arg (pushed (upd6 lo r b) s).callEntry 3 = d := by
   rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.edx
-theorem a4 : arg (pushed (upd6 lo r) s).callEntry 4 = BitVec.ofNat 32 len := by
+theorem a4 : arg (pushed (upd6 lo r b) s).callEntry 4 = BitVec.ofNat 32 len := by
   rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.ecx
-theorem a5 : arg (pushed (upd6 lo r) s).callEntry 5 = sc := by
+theorem a5 : arg (pushed (upd6 lo r b) s).callEntry 5 = sc := by
   rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.ebp
 
-theorem count_eq : count (pushed (upd6 lo r) s).callEntry = (0 : BitVec 32) ++ c := by
+theorem count_eq : count (pushed (upd6 lo r b) s).callEntry = (0 : BitVec 32) ++ c := by
   rw [count, h.a1, h.a2]
 
 theorem hlen' : (BitVec.ofNat 32 len).toNat = len := by rw [BitVec.toNat_ofNat]; have := h.hlen; omega_nat
 
-theorem callPre : CallPre (updK H.S hH.Wb hH.SH.Repr) (upd6 lo r) (UpdArgs.rd (s.gpr .esp) d len) (UpdArgs.wr hH st sc) s := by
+theorem callPre : CallPre (updK H.S hH.Wb hH.SH.Repr) (upd6 lo r b) (UpdArgs.rd (s.gpr .esp) d len) (UpdArgs.wr hH st sc) s := by
   have e := h.sp48
   have fit := h.fit
   refine ⟨?_, ?_, ?_⟩
@@ -584,19 +586,19 @@ theorem callPre : CallPre (updK H.S hH.Wb hH.SH.Repr) (upd6 lo r) (UpdArgs.rd (s
     exact ⟨q', List.mem_cons_of_mem _ hq', hc'⟩
 
 /-- The callee's memory on entry is ours outside `stk`. -/
-theorem entry_frame : Frame [stk s] s.mem (pushed (upd6 lo r) s).callEntry.mem :=
+theorem entry_frame : Frame [stk s] s.mem (pushed (upd6 lo r b) s).callEntry.mem :=
   (callEntry_frame h.fit h.nesp).sub fun q hq => by
     simp only [List.mem_singleton] at hq; subst hq
     exact ⟨_, List.mem_singleton_self _, below_sub (by simp only [List.length_cons, List.length_nil]; omega_nat) h.sp48⟩
 
 end UpdArgs
 
-theorem upd_frame {s : State} {lo r : Reg} {st d sc c : BitVec 32} {len : Nat}
-    (h : UpdArgs hH s lo r st d sc c len) {Q : State → Prop}
+theorem upd_frame {s : State} {lo r b : Reg} {st d sc c : BitVec 32} {len : Nat}
+    (h : UpdArgs hH s lo r st d sc c len b) {Q : State → Prop}
     (hQ : ∀ s', After s [⟨st.setWidth 64, H.S⟩, ⟨sc.setWidth 64, hH.Wb⟩] s' →
       (∀ m, hH.SH.Repr s.mem (st.setWidth 64) m → (0 : BitVec 32) ++ c = BitVec.ofNat 64 m.length →
         hH.SH.Repr s'.mem (st.setWidth 64) (m ++ bytesAt s.mem (d.setWidth 64) len)) → Q s') :
-    WP isa (.frame (.push (upd6 lo r)) (.call H.updN H.updC) (.pop .eax (upd6 lo r).length)) s Q := by
+    WP isa (.frame (.push (upd6 lo r b)) (.call H.updN H.updC) (.pop .eax (upd6 lo r b).length)) s Q := by
   have e := h.sp48
   have su := hH.updSU
   refine WP.callWith hH.upd.1 hH.updSp (by simp) h.nesp
@@ -606,10 +608,10 @@ theorem upd_frame {s : State} {lo r : Reg} {st d sc c : BitVec 32} {len : Nat}
   have fE := h.entry_frame
   have hs : ∀ q ∈ [stk s], (⟨st.setWidth 64, H.S⟩ : Region).Disjoint q := by
     simp only [List.mem_singleton]; rintro q rfl; exact h.b_st.symm
-  have hr' : hH.SH.Repr (pushed (upd6 lo r) s).callEntry.mem (st.setWidth 64) m :=
+  have hr' : hH.SH.Repr (pushed (upd6 lo r b) s).callEntry.mem (st.setWidth 64) m :=
     hH.repr _ _ _ _ _ (fun i hi => fE.bytes (R := ⟨st.setWidth 64, H.S⟩) hs
       (by show H.S ≤ 2 ^ 64; have := hH.hSB; omega_nat) hi) hr
-  have hd : bytesAt (pushed (upd6 lo r) s).callEntry.mem (d.setWidth 64) len = bytesAt s.mem (d.setWidth 64) len := by
+  have hd : bytesAt (pushed (upd6 lo r b) s).callEntry.mem (d.setWidth 64) len = bytesAt s.mem (d.setWidth 64) len := by
     simp only [bytesAt]
     apply List.map_congr_left
     intro i hi
@@ -631,13 +633,13 @@ theorem upd_frame {s : State} {lo r : Reg} {st d sc c : BitVec 32} {len : Nat}
 
 /-- What a framed call of `finalize` needs of the state before its push:
 the state at `st` in `r`, the count `hi ++ lo` in `ecx` and `eax`, and `out`
-at `o` and the scratch space at `sc` in `edx` and `ebp`, as for `update`. -/
-structure FinArgs (s : State) (r : Reg) (st o sc lo hi : BitVec 32) : Prop where
+at `o` and the scratch space at `sc` in `edx` and `b`, as for `update`. -/
+structure FinArgs (s : State) (r : Reg) (st o sc lo hi : BitVec 32) (b : Reg := .ebp) : Prop where
   hst : s.gpr r = st
   eax : s.gpr .eax = lo
   ecx : s.gpr .ecx = hi
   edx : s.gpr .edx = o
-  ebp : s.gpr .ebp = sc
+  ebp : s.gpr b = sc
   hr : r ≠ .esp
   sp48 : 48 ≤ (s.gpr .esp).toNat
   cw : Covers [⟨st.setWidth 64, H.S⟩, ⟨o.setWidth 64, H.F⟩, ⟨sc.setWidth 64, hH.Wb⟩] s.wr
@@ -650,9 +652,10 @@ structure FinArgs (s : State) (r : Reg) (st o sc lo hi : BitVec 32) : Prop where
   nst : st.toNat + H.S ≤ 2 ^ 32
   no : o.toNat + H.F ≤ 2 ^ 32
   nsc : sc.toNat + hH.Wb ≤ 2 ^ 32
+  hb : b ≠ .esp := by decide
 
 /-- The five words `finalize`'s frame pushes, last to first. -/
-abbrev fin5 (r : Reg) : List Reg := [.ebp, .edx, .ecx, .eax, r]
+abbrev fin5 (r : Reg) (b : Reg := .ebp) : List Reg := [b, .edx, .ecx, .eax, r]
 
 /-- The regions `finalize` is given, all writable: the state, `out`, the
 scratch space and its arguments. -/
@@ -660,28 +663,28 @@ abbrev FinArgs.wr (st o sc sp : BitVec 32) : List Region :=
   [⟨st.setWidth 64, H.S⟩, ⟨o.setWidth 64, H.F⟩, ⟨sc.setWidth 64, hH.Wb⟩, below sp 20]
 
 namespace FinArgs
-variable {hH} {s : State} {r : Reg} {st o sc lo hi : BitVec 32} (h : FinArgs hH s r st o sc lo hi)
+variable {hH} {s : State} {r b : Reg} {st o sc lo hi : BitVec 32} (h : FinArgs hH s r st o sc lo hi b)
 include h
 
-theorem fit : 4 * (fin5 r).length + 4 ≤ (s.gpr .esp).toNat := by
+theorem fit : 4 * (fin5 r b).length + 4 ≤ (s.gpr .esp).toNat := by
   have := h.sp48; simp only [List.length_cons, List.length_nil]; omega_nat
-theorem nesp : Reg.esp ∉ fin5 r := by simp [Ne.symm h.hr]
+theorem nesp : Reg.esp ∉ fin5 r b := by simp [Ne.symm h.hr, Ne.symm h.hb]
 
-theorem a0 : arg (pushed (fin5 r) s).callEntry 0 = st := by
+theorem a0 : arg (pushed (fin5 r b) s).callEntry 0 = st := by
   rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.hst
-theorem a1 : arg (pushed (fin5 r) s).callEntry 1 = lo := by
+theorem a1 : arg (pushed (fin5 r b) s).callEntry 1 = lo := by
   rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.eax
-theorem a2 : arg (pushed (fin5 r) s).callEntry 2 = hi := by
+theorem a2 : arg (pushed (fin5 r b) s).callEntry 2 = hi := by
   rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.ecx
-theorem a3 : arg (pushed (fin5 r) s).callEntry 3 = o := by
+theorem a3 : arg (pushed (fin5 r b) s).callEntry 3 = o := by
   rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.edx
-theorem a4 : arg (pushed (fin5 r) s).callEntry 4 = sc := by
+theorem a4 : arg (pushed (fin5 r b) s).callEntry 4 = sc := by
   rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.ebp
 
-theorem count_eq : count (pushed (fin5 r) s).callEntry = hi ++ lo := by
+theorem count_eq : count (pushed (fin5 r b) s).callEntry = hi ++ lo := by
   rw [count, h.a1, h.a2]
 
-theorem callPre : CallPre (finK H.S hH.Wb H.F H.D hH.SH.Repr hH.SH.H.hash) (fin5 r) []
+theorem callPre : CallPre (finK H.S hH.Wb H.F H.D hH.SH.Repr hH.SH.H.hash) (fin5 r b) []
     (FinArgs.wr hH st o sc (s.gpr .esp)) s := by
   have e := h.sp48
   have fit := h.fit
@@ -718,24 +721,24 @@ theorem callPre : CallPre (finK H.S hH.Wb H.F H.D hH.SH.Repr hH.SH.H.hash) (fin5
       obtain ⟨q', hq', hc'⟩ := h.cw a n ⟨_, by simp, hc⟩
       exact ⟨q', List.mem_cons_of_mem _ hq', hc'⟩
 
-theorem entry_frame : Frame [stk s] s.mem (pushed (fin5 r) s).callEntry.mem :=
+theorem entry_frame : Frame [stk s] s.mem (pushed (fin5 r b) s).callEntry.mem :=
   (callEntry_frame h.fit h.nesp).sub fun q hq => by
     simp only [List.mem_singleton] at hq; subst hq
     exact ⟨_, List.mem_singleton_self _, below_sub (by simp only [List.length_cons, List.length_nil]; omega_nat) h.sp48⟩
 
 end FinArgs
 
-theorem fin_frame {s : State} {r : Reg} {st o sc lo hi : BitVec 32} (h : FinArgs hH s r st o sc lo hi)
+theorem fin_frame {s : State} {r b : Reg} {st o sc lo hi : BitVec 32} (h : FinArgs hH s r st o sc lo hi b)
     {Q : State → Prop}
     (hQ : ∀ s', After s [⟨st.setWidth 64, H.S⟩, ⟨o.setWidth 64, H.F⟩, ⟨sc.setWidth 64, hH.Wb⟩] s' →
       (∀ m, hH.SH.Repr s.mem (st.setWidth 64) m → m.length < 2 ^ 64 → hi ++ lo = BitVec.ofNat 64 m.length →
         (bytesAt s'.mem (o.setWidth 64) H.F).take H.D = hH.SH.H.hash m) → Q s') :
-    WP isa (.frame (.push (fin5 r)) (.call H.finN H.finC) (.pop .eax (fin5 r).length)) s Q := by
+    WP isa (.frame (.push (fin5 r b)) (.call H.finN H.finC) (.pop .eax (fin5 r b).length)) s Q := by
   have e := h.sp48
   have su := hH.finSU
   refine WP.callWith hH.fin.1 hH.finSp (by simp) h.nesp
     (by simp only [List.length_cons, List.length_nil]; omega_nat) h.callPre fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
-  have n5 : (fin5 r).length = 5 := rfl
+  have n5 : (fin5 r b).length = 5 := rfl
   rw [n5] at f'
   have f'' : Frame ([⟨st.setWidth 64, H.S⟩, ⟨o.setWidth 64, H.F⟩, ⟨sc.setWidth 64, hH.Wb⟩] ++
       [below (s.gpr .esp) (4 * 5 + stackUse H.finC + 4)]) s.mem s'.mem :=
@@ -755,7 +758,7 @@ theorem fin_frame {s : State} {r : Reg} {st o sc lo hi : BitVec 32} (h : FinArgs
   have fE := h.entry_frame
   have hs : ∀ q ∈ [stk s], (⟨st.setWidth 64, H.S⟩ : Region).Disjoint q := by
     simp only [List.mem_singleton]; rintro q rfl; exact h.b_st.symm
-  have hr' : hH.SH.Repr (pushed (fin5 r) s).callEntry.mem (st.setWidth 64) m :=
+  have hr' : hH.SH.Repr (pushed (fin5 r b) s).callEntry.mem (st.setWidth 64) m :=
     hH.repr _ _ _ _ _ (fun i hi => fE.bytes (R := ⟨st.setWidth 64, H.S⟩) hs
       (by show H.S ≤ 2 ^ 64; have := hH.hSB; omega_nat) hi) hr
   -- The pop loses the arguments' frame, below `esp`, apart from the output.
@@ -792,10 +795,10 @@ theorem init_rel {P : State → State → Prop} {sp : BitVec 32} {r : Reg} {st :
   · simp only [State.withRegions_gpr, callEntry_esp', e, e']
   · simp only [arg_withRegions, a.a0, a'.a0]
 
-theorem upd_rel {P : State → State → Prop} {sp : BitVec 32} {lo r : Reg} {st d sc c : BitVec 32} {len : Nat}
-    (h : ∀ s s', P s s' → UpdArgs hH s lo r st d sc c len ∧ UpdArgs hH s' lo r st d sc c len ∧
+theorem upd_rel {P : State → State → Prop} {sp : BitVec 32} {lo r b : Reg} {st d sc c : BitVec 32} {len : Nat}
+    (h : ∀ s s', P s s' → UpdArgs hH s lo r st d sc c len b ∧ UpdArgs hH s' lo r st d sc c len b ∧
       s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
-    RelCT isa P (.frame (.push (upd6 lo r)) (.call H.updN H.updC) (.pop .eax (upd6 lo r).length))
+    RelCT isa P (.frame (.push (upd6 lo r b)) (.call H.updN H.updC) (.pop .eax (upd6 lo r b).length))
       fun _ _ => True := by
   refine RelCT.callWith hH.upd.1 hH.upd.2.1 (UpdArgs.rd sp d len) (UpdArgs.wr hH st sc) fun s s' hp => ?_
   obtain ⟨a, a', e, e'⟩ := h s s' hp
@@ -813,10 +816,10 @@ theorem upd_rel {P : State → State → Prop} {sp : BitVec 32} {lo r : Reg} {st
     · rw [a.a4, a'.a4]
     · rw [a.a5, a'.a5]
 
-theorem fin_rel {P : State → State → Prop} {sp : BitVec 32} {r : Reg} {st o sc lo hi : BitVec 32}
-    (h : ∀ s s', P s s' → FinArgs hH s r st o sc lo hi ∧ FinArgs hH s' r st o sc lo hi ∧
+theorem fin_rel {P : State → State → Prop} {sp : BitVec 32} {r b : Reg} {st o sc lo hi : BitVec 32}
+    (h : ∀ s s', P s s' → FinArgs hH s r st o sc lo hi b ∧ FinArgs hH s' r st o sc lo hi b ∧
       s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
-    RelCT isa P (.frame (.push (fin5 r)) (.call H.finN H.finC) (.pop .eax (fin5 r).length))
+    RelCT isa P (.frame (.push (fin5 r b)) (.call H.finN H.finC) (.pop .eax (fin5 r b).length))
       fun _ _ => True := by
   refine RelCT.callWith hH.fin.1 hH.fin.2.1 [] (FinArgs.wr hH st o sc sp) fun s s' hp => ?_
   obtain ⟨a, a', e, e'⟩ := h s s' hp

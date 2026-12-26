@@ -285,7 +285,7 @@ theorem updArgs {s₀ s : State} (h₀ : E.Pre s₀) (hc : E.C s₀ s) {D c : Bi
   have hk : Pbkdf2.Stream.X86.stk s = E.KB s₀ := by
     show below (s.gpr .esp) 48 = _; rw [E.esp h₀ hc]
   refine ⟨esi, edi, eax, ecx, edx, ebp, by decide, by decide, hl, by rw [E.esp h₀ hc]; exact E.sp h₀, hcov,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hnd, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hnd, ?_, by decide⟩
   · rw [E.stA_eq h₀, E.wkA_eq h₀, hS]
     exact Covers.pair (E.covScr h₀ hc (by omega_arith)) (E.covScr h₀ hc (by omega_arith))
   · rw [E.stA_eq h₀, E.wkA_eq h₀, hS]
@@ -460,7 +460,7 @@ theorem fin_piece {K : State → State → Prop} {O : State → Addr}
     have hk : Pbkdf2.Stream.X86.stk s = E.KB s₀ := by show below (s.gpr .esp) 48 = _; rw [E.esp h₀ hc]
     have hn := E.nS h₀
     refine ⟨esi, eax, ecx, edx, ebp, by decide, by rw [E.esp h₀ hc]; exact E.sp h₀, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by
-      rw [hF]; exact hno, ?_⟩
+      rw [hF]; exact hno, ?_, by decide⟩
     · rw [E.stA_eq h₀, E.wkA_eq h₀, hS, hF, hO s₀ h₀]
       exact Covers.cons (E.covScr h₀ hc (by omega_arith)) (Covers.pair (hcov s₀ s h₀ hc)
         (E.covScr h₀ hc (by omega_arith)))

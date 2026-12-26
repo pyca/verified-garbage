@@ -66,8 +66,9 @@ def copy (src : Reg) (so : Nat) (dst : Reg) (d n : Nat) : Prog isa :=
       .mov .eax (.reg dst), .alu .add .eax (.reg .ecx), .store8 (at_ .eax d) .dl,
       .alu .add .ecx (.imm 1), .alu .cmp .ecx (.imm (BitVec.ofNat 32 n))]) .ne)
 
-/-- `d ← ebp + o`: an address in `scratch`. -/
-def scr (d : Reg) (o : Nat) : List Instr := [.mov d (.reg .ebp), .alu .add d (.imm (BitVec.ofNat 32 o))]
+/-- `d ← b + o`: an address in `scratch`, which `b` holds (`ebp` unless
+said otherwise). -/
+def scr (d : Reg) (o : Nat) (b : Reg := .ebp) : List Instr := [.mov d (.reg b), .alu .add d (.imm (BitVec.ofNat 32 o))]
 
 namespace Hash
 
@@ -84,8 +85,8 @@ def buf : Nat := 8 * H.W + 16
 /-- Saving our caller's registers, with `scratch` in `eax`. -/
 def save : List Instr := H.saved.map fun (r, d) => .store (at_ .eax d) r
 
-/-- Restoring them, with `scratch` in `ebp`. -/
-def restore : List Instr := .mov .eax (.reg .ebp) :: H.saved.map fun (r, d) => .mov r (.mem (at_ .eax d))
+/-- Restoring them, with `scratch` in `b` (`ebp` unless said otherwise). -/
+def restore (b : Reg := .ebp) : List Instr := .mov .eax (.reg b) :: H.saved.map fun (r, d) => .mov r (.mem (at_ .eax d))
 
 /-- A call of `init` on the state at `st`, in a frame of its argument. -/
 def callInit (st : Reg) : Prog isa :=

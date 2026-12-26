@@ -17,8 +17,9 @@ which `withStackScratchWiped` passes as a fourth argument and zeroes after
 the code. `scratch` holds the working space of the functions we call (`8 W`
 bytes), then our caller's `ebx`, `esi`, `edi` and `ebp` (`Hash.saved`), then
 the streaming state (at `stO`) and what `finalize` writes (at `dgO`), whose
-first `D` bytes, the digest, are copied to `out` last. Across the calls `ebp`
-is `scratch` and `edi` the streaming state; our arguments are read from the
+first `D` bytes, the digest, are copied to `out` last. Across the calls `ebx`
+is `scratch` and `edi` the streaming state (`ebp` is not written but to
+restore it); our arguments are read from the
 stack whenever they are needed. Every call passes its arguments in a frame of
 their own, pushed last to first. Every address and branch depends only on the
 pointers and `len`.
@@ -48,16 +49,16 @@ return address, a copy of our three argument slots, the address of
 `scratch`, and `scratch`. -/
 def dframe : Nat := 20 + dbytes H
 
-/-- Our caller's registers into `scratch` (argument 3), which `ebp` then
+/-- Our caller's registers into `scratch` (argument 3), which `ebx` then
 holds, and the streaming state's address in `edi`. -/
 def prologue : List Instr :=
-  ([.mov .eax (argM 3)] : List Instr) ++ H.save ++ ([.mov .ebp (.reg .eax)] : List Instr) ++ scr .edi (stO H)
+  ([.mov .eax (argM 3)] : List Instr) ++ H.save ++ ([.mov .ebx (.reg .eax)] : List Instr) ++ scr .edi (stO H) .ebx
 
 /-- `update`'s arguments: the count (0), and `len` bytes at `data`. -/
 def updArgs : List Instr := [.mov .eax (.imm 0), .mov .esi (.imm 0), .mov .ecx (argM 1), .mov .edx (argM 0)]
 
 /-- `finalize`'s arguments: `len` as the count, and its output into `scratch`. -/
-def finArgs : List Instr := ([.mov .eax (argM 1), .mov .ecx (.imm 0)] : List Instr) ++ scr .edx (dgO H)
+def finArgs : List Instr := ([.mov .eax (argM 1), .mov .ecx (.imm 0)] : List Instr) ++ scr .edx (dgO H) .ebx
 
 /-- `out`, for the copy. -/
 def outArg : List Instr := [.mov .esi (argM 2)]
@@ -67,12 +68,12 @@ def digestMain : Prog isa :=
   .seq (.block (prologue H))
   (.seq (H.callInit .edi)
   (.seq (.block updArgs)
-  (.seq (.frame (.push [.ebp, .ecx, .edx, .eax, .esi, .edi]) (.call H.updN H.updC) (.pop .eax 6))
+  (.seq (.frame (.push [.ebx, .ecx, .edx, .eax, .esi, .edi]) (.call H.updN H.updC) (.pop .eax 6))
   (.seq (.block (finArgs H))
-  (.seq (.frame (.push [.ebp, .edx, .ecx, .eax, .edi]) (.call H.finN H.finC) (.pop .eax 5))
+  (.seq (.frame (.push [.ebx, .edx, .ecx, .eax, .edi]) (.call H.finN H.finC) (.pop .eax 5))
   (.seq (.block outArg)
-  (.seq (copy .ebp (dgO H) .esi 0 H.D)
-    (.block H.restore))))))))
+  (.seq (copy .ebx (dgO H) .esi 0 H.D)
+    (.block (H.restore .ebx)))))))))
 
 /-- The doublewords of the `48 + dframe H` bytes below `esp` on entry that
 the residue analysis finds the digest may leave different in two runs, with

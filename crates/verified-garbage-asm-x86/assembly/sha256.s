@@ -21,8 +21,8 @@ vg_sha256_digest_shani:
 	mov DWORD PTR [eax+164], esi
 	mov DWORD PTR [eax+168], edi
 	mov DWORD PTR [eax+172], ebp
-	mov ebp, eax
-	mov edi, ebp
+	mov ebx, eax
+	mov edi, ebx
 	add edi, 176
 	push edi
 	call {vg_sha256_init_core}
@@ -31,7 +31,7 @@ vg_sha256_digest_shani:
 	mov esi, 0
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+4]
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -46,9 +46,9 @@ vg_sha256_digest_shani:
 	pop eax
 	mov eax, DWORD PTR [esp+8]
 	mov ecx, 0
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 272
-	push ebp
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -62,7 +62,7 @@ vg_sha256_digest_shani:
 	mov esi, DWORD PTR [esp+12]
 	mov ecx, 0
 20:
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+272]
 	mov eax, esi
@@ -71,7 +71,7 @@ vg_sha256_digest_shani:
 	add ecx, 1
 	cmp ecx, 32
 	jne 20b
-	mov eax, ebp
+	mov eax, ebx
 	mov ebx, DWORD PTR [eax+160]
 	mov esi, DWORD PTR [eax+164]
 	mov edi, DWORD PTR [eax+168]
@@ -150,8 +150,8 @@ vg_sha256_digest:
 	mov DWORD PTR [eax+164], esi
 	mov DWORD PTR [eax+168], edi
 	mov DWORD PTR [eax+172], ebp
-	mov ebp, eax
-	mov edi, ebp
+	mov ebx, eax
+	mov edi, ebx
 	add edi, 176
 	push edi
 	call {vg_sha256_init_core}
@@ -160,7 +160,7 @@ vg_sha256_digest:
 	mov esi, 0
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+4]
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -175,9 +175,9 @@ vg_sha256_digest:
 	pop eax
 	mov eax, DWORD PTR [esp+8]
 	mov ecx, 0
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 272
-	push ebp
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -191,7 +191,7 @@ vg_sha256_digest:
 	mov esi, DWORD PTR [esp+12]
 	mov ecx, 0
 20:
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+272]
 	mov eax, esi
@@ -200,7 +200,7 @@ vg_sha256_digest:
 	add ecx, 1
 	cmp ecx, 32
 	jne 20b
-	mov eax, ebp
+	mov eax, ebx
 	mov ebx, DWORD PTR [eax+160]
 	mov esi, DWORD PTR [eax+164]
 	mov edi, DWORD PTR [eax+168]
@@ -279,8 +279,8 @@ vg_sha224_digest_shani:
 	mov DWORD PTR [eax+164], esi
 	mov DWORD PTR [eax+168], edi
 	mov DWORD PTR [eax+172], ebp
-	mov ebp, eax
-	mov edi, ebp
+	mov ebx, eax
+	mov edi, ebx
 	add edi, 176
 	push edi
 	call {vg_sha224_init_core}
@@ -289,7 +289,7 @@ vg_sha224_digest_shani:
 	mov esi, 0
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+4]
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -304,9 +304,9 @@ vg_sha224_digest_shani:
 	pop eax
 	mov eax, DWORD PTR [esp+8]
 	mov ecx, 0
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 272
-	push ebp
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -320,7 +320,7 @@ vg_sha224_digest_shani:
 	mov esi, DWORD PTR [esp+12]
 	mov ecx, 0
 20:
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+272]
 	mov eax, esi
@@ -329,7 +329,7 @@ vg_sha224_digest_shani:
 	add ecx, 1
 	cmp ecx, 28
 	jne 20b
-	mov eax, ebp
+	mov eax, ebx
 	mov ebx, DWORD PTR [eax+160]
 	mov esi, DWORD PTR [eax+164]
 	mov edi, DWORD PTR [eax+168]
@@ -408,8 +408,8 @@ vg_sha224_digest:
 	mov DWORD PTR [eax+164], esi
 	mov DWORD PTR [eax+168], edi
 	mov DWORD PTR [eax+172], ebp
-	mov ebp, eax
-	mov edi, ebp
+	mov ebx, eax
+	mov edi, ebx
 	add edi, 176
 	push edi
 	call {vg_sha224_init_core}
@@ -418,7 +418,7 @@ vg_sha224_digest:
 	mov esi, 0
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+4]
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -433,9 +433,9 @@ vg_sha224_digest:
 	pop eax
 	mov eax, DWORD PTR [esp+8]
 	mov ecx, 0
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 272
-	push ebp
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -449,7 +449,7 @@ vg_sha224_digest:
 	mov esi, DWORD PTR [esp+12]
 	mov ecx, 0
 20:
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+272]
 	mov eax, esi
@@ -458,7 +458,7 @@ vg_sha224_digest:
 	add ecx, 1
 	cmp ecx, 28
 	jne 20b
-	mov eax, ebp
+	mov eax, ebx
 	mov ebx, DWORD PTR [eax+160]
 	mov esi, DWORD PTR [eax+164]
 	mov edi, DWORD PTR [eax+168]
