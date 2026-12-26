@@ -69,7 +69,7 @@ first `136 i` bytes of the message. -/
 structure AS (n : Nat) (s₀ : State) (k i : Nat) (s : State) : Prop where
   lc : LC n s₀ k s
   edi : s.gpr .edi = L32 s₀ k + BitVec.ofNat 32 (off s₀ i)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (msgLen s₀ - off s₀ i)
+  edx : s.gpr .edx = BitVec.ofNat 32 (msgLen s₀ - off s₀ i)
   st : SB s.mem (WA s₀) (Rep 136 ((msg s₀ k).take (136 * i)))
 
 /-- The bytes of the message from block `i`, and the state before it. -/
@@ -80,7 +80,7 @@ abbrev st0 (s₀ : State) (k i : Nat) : Spec.Sha3.State := Rep 136 ((msg s₀ k)
 structure RS (n : Nat) (s₀ : State) (k i r : Nat) (s : State) : Prop where
   lc : LC n s₀ k s
   edi : s.gpr .edi = L32 s₀ k + BitVec.ofNat 32 (136 * i)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (msgLen s₀ - 136 * i)
+  edx : s.gpr .edx = BitVec.ofNat 32 (msgLen s₀ - 136 * i)
   st : SB s.mem (WA s₀) (xorAt (st0 s₀ k i) 0 ((rest s₀ k i).take (8 * min r ((msgLen s₀ - 136 * i) / 8))))
 
 namespace Pre
@@ -240,7 +240,7 @@ theorem row_ok {n : Nat} {s₀ : State} (hp : Pre n s₀) {k i r : Nat} (hk : k 
       (by rw [congrFun u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide)])
       (by rw [congrFun u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide)])
       (by rw [congrFun u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide)]) m₆,
-    by rw [rg _ (by decide)]; exact h.edi, by rw [rg _ (by decide)]; exact h.ebp, fun j hj => ?_⟩
+    by rw [rg _ (by decide)]; exact h.edi, by rw [rg _ (by decide)]; exact h.edx, fun j hj => ?_⟩
   -- the bytes
   have eQ : ∀ o, LA s₀ k + BitVec.ofNat 64 (136 * i + o) = (LA s₀ k + BitVec.ofNat 64 (136 * i)) + BitVec.ofNat 64 o :=
     fun o => by simp only [LA, BitVec.ofNat_add, BitVec.add_assoc]
@@ -274,7 +274,7 @@ theorem row_ok {n : Nat} {s₀ : State} (hp : Pre n s₀) {k i r : Nat} (hk : k 
 /-- Row `r` skipped: the message has no word for it, and nothing changes. -/
 theorem RS.skip {n : Nat} {s₀ : State} {k i r : Nat} (hq : ¬ 8 * (r + 1) ≤ msgLen s₀ - 136 * i) {s : State}
     (h : RS n s₀ k i r s) : RS n s₀ k i (r + 1) s := by
-  refine ⟨h.lc, h.edi, h.ebp, ?_⟩
+  refine ⟨h.lc, h.edi, h.edx, ?_⟩
   have e : min (r + 1) ((msgLen s₀ - 136 * i) / 8) = min r ((msgLen s₀ - 136 * i) / 8) := by omega_using [hq]
   rw [e]; exact h.st
 
@@ -284,7 +284,7 @@ theorem RS.flags {n : Nat} {s₀ : State} {k i r : Nat} {s s' : State} (h : RS n
   ⟨⟨h.lc.ctx.regs u.rd u.wr u.mem (by rw [u.gpr]) (by rw [u.gpr]), by rw [u.gpr]; exact h.lc.esi,
     by rw [u.mem]; exact h.lc.frame, fun j hj => by rw [u.mem]; exact h.lc.done j hj,
     fun x hx => by rw [u.mem]; exact h.lc.msgOk x hx⟩,
-    by rw [u.gpr]; exact h.edi, by rw [u.gpr]; exact h.ebp, by rw [u.mem]; exact h.st⟩
+    by rw [u.gpr]; exact h.edi, by rw [u.gpr]; exact h.edx, by rw [u.mem]; exact h.st⟩
 
 /-- The guarded rows before `r ≤ 17`. -/
 theorem rows_wp {n : Nat} {s₀ : State} (hp : Pre n s₀) {k i : Nat} (hk : k < 4) (hi : 136 * i ≤ msgLen s₀) :
@@ -294,8 +294,8 @@ theorem rows_wp {n : Nat} {s₀ : State} (hp : Pre n s₀) {k i : Nat} (hk : k <
     refine WP.seq (WP.mono (rows_wp hp hk hi r (by omega_using [hr]) s h) fun s₁ h₁ => ?_)
     refine WP.seq (wp_cmpi fun s₂ u₂ c₂ _ => WP.block_nil ?_)
     have h₂ := h₁.flags u₂
-    have hbp : (s₁.gpr .ebp).toNat = msgLen s₀ - 136 * i := by
-      rw [h₁.ebp, Proof.MlKem.X86.toNat_ofNat32 (by have := hp.len_lt; omega_using [this])]
+    have hbp : (s₁.gpr .edx).toNat = msgLen s₀ - 136 * i := by
+      rw [h₁.edx, Proof.MlKem.X86.toNat_ofNat32 (by have := hp.len_lt; omega_using [this])]
     rw [hbp, Proof.MlKem.X86.toNat_ofNat32 (by omega_using [hr])] at c₂
     have ev : isa.eval .ae s₂ = some (decide (8 * (r + 1) ≤ msgLen s₀ - 136 * i)) := by
       rw [show isa.eval .ae s₂ = s₂.cf.map (!·) from rfl, c₂, Option.map_some]
@@ -312,7 +312,7 @@ theorem AS.rows {n : Nat} {s₀ : State} {k i : Nat} {s : State} (hi : i < nIt s
     RS n s₀ k i 0 s := by
   have e : off s₀ i = 136 * i := by
     simp only [off, nIt] at hi ⊢; rw [Nat.min_eq_left (by omega_using [hi])]
-  refine ⟨h.lc, by rw [h.edi, e], by rw [h.ebp, e], ?_⟩
+  refine ⟨h.lc, by rw [h.edi, e], by rw [h.edx, e], ?_⟩
   rw [Nat.zero_min, Nat.mul_zero, List.take_zero, xorAt_nil]; exact h.st
 
 /-- The state after the permutation of a block. -/
@@ -400,6 +400,9 @@ theorem permute_wp {k : Nat} (hk : k < 4) {s : State} (hc : LC n s₀ k s) {Q : 
 
 end Pre
 
+/-- The bytes left after a block, from the length, the lane and the next block. -/
+theorem sub_lane (l p o : BitVec 32) : l + p - (p + o) = l - o := by bv_omega
+
 /-- One iteration of the absorbing loop: its block's rows, and the
 permutation if the block was complete; CF clear iff another follows. -/
 theorem block_wp {n : Nat} {s₀ : State} (hp : Pre n s₀) {k i : Nat} (hk : k < 4) (hi : i < nIt s₀) {s : State}
@@ -413,8 +416,8 @@ theorem block_wp {n : Nat} {s₀ : State} (hp : Pre n s₀) {k i : Nat} (hk : k 
   refine WP.seq (WP.mono (rows_wp hp hk hi136 17 (Nat.le_refl _) s (h.rows hi)) fun s₁ h₁ => ?_)
   refine WP.seq (wp_cmpi fun s₂ u₂ c₂ _ => WP.block_nil ?_)
   have h₂ := h₁.flags u₂
-  have hbp : (s₁.gpr .ebp).toNat = msgLen s₀ - 136 * i := by
-    rw [h₁.ebp, Proof.MlKem.X86.toNat_ofNat32 (by omega_using [hl])]
+  have hbp : (s₁.gpr .edx).toNat = msgLen s₀ - 136 * i := by
+    rw [h₁.edx, Proof.MlKem.X86.toNat_ofNat32 (by omega_using [hl])]
   rw [hbp, show (136 : BitVec 32).toNat = 136 from rfl] at c₂
   have eo : ∀ j, j ≤ msgLen s₀ / 136 → off s₀ j = 136 * j := fun j hj => by
     simp only [off]; rw [Nat.min_eq_left hj]
@@ -422,33 +425,42 @@ theorem block_wp {n : Nat} {s₀ : State} (hp : Pre n s₀) {k i : Nat} (hk : k 
   · refine WP.ite true (by rw [show isa.eval .ae s₂ = s₂.cf.map (!·) from rfl, c₂, Option.map_some,
         decide_eq_false (by omega_using [hq])]; rfl) (fun _ => ?_) (fun e => absurd e (by decide))
     refine WP.seq (hp.permute_wp hk h₂.lc fun s₃ lc₃ cs₃ st₃ => ?_)
-    refine wp_subi fun s₄ u₄ _ _ => wp_addi fun s₅ u₅ => wp_cmpi fun s₆ u₆ c₆ _ => WP.block_nil ⟨?_, ?_⟩
-    · have hi1 : i + 1 ≤ msgLen s₀ / 136 := by omega_using [hq]
-      have g : ∀ r, r ≠ .ebp → r ≠ .edi → s₆.gpr r = s₃.gpr r := fun r h₁ h₂ => by
-        rw [congrFun u₆.gpr, u₅.other _ h₂, u₄.other _ h₁]
+    have hi1 : i + 1 ≤ msgLen s₀ / 136 := by omega_using [hq]
+    refine wp_addi fun s₄ u₄ => ?_
+    have lc₄ : LC n s₀ k s₄ := lc₃.frameStk hp hk (rs := []) (fun r hr => absurd hr (by simp))
+      (fun _ _ => by rw [u₄.mem]) u₄.rd u₄.wr (u₄.other _ (by decide)) (u₄.other _ (by decide))
+      (u₄.other _ (by decide))
+    have edi₄ : s₄.gpr .edi = L32 s₀ k + BitVec.ofNat 32 (136 * (i + 1)) := by
+      rw [u₄.gpr, cs₃ _ (by simp [calleeSaved]), congrFun u₂.gpr, h₁.edi, BitVec.add_assoc]
+      congr 1
+      rw [show (136 : BitVec 32) = BitVec.ofNat 32 136 from rfl, ← BitVec.ofNat_add]
+      rfl
+    refine wp_ldm (b := .esp) rfl (lc₄.ctx.argIn hp (i := 2) (by decide)) fun s₅ u₅ => ?_
+    have edx₅ : s₅.gpr .edx = BitVec.ofNat 32 (msgLen s₀) := by
+      rw [u₅.gpr, lc₄.ctx.argV 2 (by decide), BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    refine wp_add fun s₆ u₆ _ => wp_sub fun s₇ u₇ _ => wp_cmpi fun s₈ u₈ c₈ _ => WP.block_nil ?_
+    have edi₇ : s₇.gpr .edi = L32 s₀ k + BitVec.ofNat 32 (136 * (i + 1)) := by
+      rw [u₇.other .edi (by decide), u₆.other .edi (by decide), u₅.other .edi (by decide), edi₄]
+    have edx₇ : s₇.gpr .edx = BitVec.ofNat 32 (msgLen s₀ - 136 * (i + 1)) := by
+      rw [u₇.gpr, u₆.gpr, u₆.other .edi (by decide), u₅.other .edi (by decide), u₅.other .esi (by decide),
+        edx₅, edi₄, lc₄.esi, sub_lane, Proof.MlKem.X86.ofNat_sub_ofNat (by omega_using [hq])]
+    have hbp₇ : (s₇.gpr .edx).toNat = msgLen s₀ - 136 * (i + 1) := by
+      rw [edx₇, Proof.MlKem.X86.toNat_ofNat32 (by omega_using [hl])]
+    refine ⟨?_, ?_⟩
+    · have g : ∀ r, r ≠ .edx → r ≠ .edi → s₈.gpr r = s₃.gpr r := fun r h₁ h₂ => by
+        rw [congrFun u₈.gpr, u₇.other _ h₁, u₆.other _ h₁, u₅.other _ h₁, u₄.other _ h₂]
       refine ⟨lc₃.frameStk hp hk (rs := []) (fun r hr => absurd hr (by simp)) (fun _ _ => by
-          rw [u₆.mem, u₅.mem, u₄.mem]) (by rw [u₆.rd, u₅.rd, u₄.rd]) (by rw [u₆.wr, u₅.wr, u₄.wr])
+          rw [u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem]) (by rw [u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd])
+          (by rw [u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr])
           (g _ (by decide) (by decide)) (g _ (by decide) (by decide)) (g _ (by decide) (by decide)), ?_, ?_, ?_⟩
-      · rw [congrFun u₆.gpr, u₅.gpr, u₄.other _ (by decide), cs₃ _ (by simp [calleeSaved]), congrFun u₂.gpr,
-          h₁.edi, eo _ hi1, BitVec.add_assoc]
-        congr 1
-        rw [show (136 : BitVec 32) = BitVec.ofNat 32 136 from rfl, ← BitVec.ofNat_add]
-        congr 1
-      · rw [congrFun u₆.gpr, u₅.other _ (by decide), u₄.gpr, cs₃ _ (by simp [calleeSaved]), congrFun u₂.gpr,
-          h₁.ebp, eo _ hi1, show (136 : BitVec 32) = BitVec.ofNat 32 136 from rfl,
-          Proof.MlKem.X86.ofNat_sub_ofNat (by omega_using [hq])]
-        congr 1
+      · rw [congrFun u₈.gpr, edi₇, eo _ hi1]
+      · rw [congrFun u₈.gpr, edx₇, eo _ hi1]
       · refine SB.of_stateAt ?_
-        rw [u₆.mem, u₅.mem, u₄.mem, st₃, ← rep_block hq]
+        rw [u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, st₃, ← rep_block hq]
         refine congrArg Spec.Sha3.keccakF (SB.stateAt (fun j hj => ?_))
         rw [congrArg (fun m => m (WA s₀ + BitVec.ofNat 64 j)) u₂.mem, h₁.st j hj,
           Nat.min_eq_left (show 17 ≤ (msgLen s₀ - 136 * i) / 8 by omega_using [hq])]
-    · have hbp₄ : (s₄.gpr .ebp).toNat = msgLen s₀ - 136 * (i + 1) := by
-        rw [u₄.gpr, cs₃ _ (by simp [calleeSaved]), congrFun u₂.gpr, h₁.ebp,
-          show (136 : BitVec 32) = BitVec.ofNat 32 136 from rfl, Proof.MlKem.X86.ofNat_sub_ofNat (by omega_using [hq]),
-          Proof.MlKem.X86.toNat_ofNat32 (by omega_using [hl])]
-        omega_using []
-      rw [show isa.eval .ae s₆ = s₆.cf.map (!·) from rfl, c₆, u₅.other _ (by decide), hbp₄]
+    · rw [show isa.eval .ae s₈ = s₈.cf.map (!·) from rfl, c₈, hbp₇]
       rw [Option.map_some, show (0 : BitVec 32).toNat = 0 from rfl,
         decide_eq_false (Nat.not_lt_zero _), decide_eq_true (show i + 1 < nIt s₀ by simp only [nIt]; omega_using [hq])]
       rfl
@@ -456,7 +468,7 @@ theorem block_wp {n : Nat} {s₀ : State} (hp : Pre n s₀) {k i : Nat} (hk : k 
         decide_eq_true (by omega_using [hq])]; rfl) (fun e => absurd e (by decide)) (fun _ => WP.block_nil ⟨?_, ?_⟩)
     · have ei : i = msgLen s₀ / 136 := by omega_using [hq, hi']
       have e1 : off s₀ (i + 1) = 136 * i := by simp only [off]; rw [Nat.min_eq_right (by omega_using [ei]), ← ei]
-      refine ⟨h₂.lc, by rw [h₂.edi, e1], by rw [h₂.ebp, e1], ?_⟩
+      refine ⟨h₂.lc, by rw [h₂.edi, e1], by rw [h₂.edx, e1], ?_⟩
       rw [← rep_last (by omega_using [hq]) hm hi136]; exact h₂.st
     · rw [show isa.eval .ae s₂ = s₂.cf.map (!·) from rfl, c₂, Option.map_some,
         decide_eq_true (by omega_using [hq]), decide_eq_false (show ¬ i + 1 < nIt s₀ by simp only [nIt]; omega_using [hq, hi'])]
