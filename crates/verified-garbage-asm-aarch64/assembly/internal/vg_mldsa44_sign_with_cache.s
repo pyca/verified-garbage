@@ -76,9 +76,9 @@ vg_mldsa44_sign_with_cache:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #38912, lsl #0
+	movz x1, #47104, lsl #0
 	add x1, x26, x1
-	movz x2, #55296, lsl #0
+	movz x2, #34816, lsl #0
 	add x2, x26, x2
 	bl {vg_mldsa_rej_ntt_poly3}
 	and w24, w24, w0
@@ -88,9 +88,9 @@ vg_mldsa44_sign_with_cache:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #41984, lsl #0
+	movz x1, #50176, lsl #0
 	add x1, x26, x1
-	movz x2, #55296, lsl #0
+	movz x2, #34816, lsl #0
 	add x2, x26, x2
 	bl {vg_mldsa_rej_ntt_poly3}
 	and w24, w24, w0
@@ -100,9 +100,9 @@ vg_mldsa44_sign_with_cache:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #45056, lsl #0
+	movz x1, #53248, lsl #0
 	add x1, x26, x1
-	movz x2, #55296, lsl #0
+	movz x2, #34816, lsl #0
 	add x2, x26, x2
 	bl {vg_mldsa_rej_ntt_poly3}
 	and w24, w24, w0
@@ -112,9 +112,9 @@ vg_mldsa44_sign_with_cache:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #48128, lsl #0
+	movz x1, #56320, lsl #0
 	add x1, x26, x1
-	movz x2, #55296, lsl #0
+	movz x2, #34816, lsl #0
 	add x2, x26, x2
 	bl {vg_mldsa_rej_ntt_poly3}
 	and w24, w24, w0
@@ -124,9 +124,9 @@ vg_mldsa44_sign_with_cache:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #51200, lsl #0
+	movz x1, #59392, lsl #0
 	add x1, x26, x1
-	movz x2, #55296, lsl #0
+	movz x2, #34816, lsl #0
 	add x2, x26, x2
 	bl {vg_mldsa_rej_ntt_poly3}
 	and w24, w24, w0
@@ -135,64 +135,15 @@ vg_mldsa44_sign_with_cache:
 	movz x9, #3, lsl #0
 	strb w9, [x26, #953]
 	add x0, x26, #920
-	movz x1, #54272, lsl #0
+	movz x1, #62464, lsl #0
 	add x1, x26, x1
 	add x2, x26, #3072
 	bl {vg_mldsa_rej_ntt_poly}
 	and w24, w24, w0
-	b 21f
 20:
-	movz x0, #38912, lsl #0
-	add x0, x26, x0
-	add x1, x21, #1024
-	movz x2, #256, lsl #0
-22:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 22b
-	movz x0, #43008, lsl #0
-	add x0, x26, x0
-	movz x1, #6144, lsl #0
-	add x1, x21, x1
-	movz x2, #256, lsl #0
-23:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 23b
-	movz x0, #47104, lsl #0
-	add x0, x26, x0
-	movz x1, #11264, lsl #0
-	add x1, x21, x1
-	movz x2, #256, lsl #0
-24:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 24b
-	movz x0, #51200, lsl #0
-	add x0, x26, x0
-	movz x1, #16384, lsl #0
-	add x1, x21, x1
-	movz x2, #256, lsl #0
-25:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 25b
+	cbnz w24, 21f
+	b 22f
 21:
-	cbnz w24, 26f
-	b 27f
-26:
 	add x0, x25, #128
 	add x1, x25, #224
 	movz x2, #26624, lsl #0
@@ -266,7 +217,7 @@ vg_mldsa44_sign_with_cache:
 	str x9, [x26, #904]
 	movz x9, #814, lsl #0
 	str x9, [x26, #896]
-28:
+23:
 	ldr x9, [x26, #904]
 	add x9, x9, #0
 	strb w9, [x26, #1024]
@@ -335,23 +286,8 @@ vg_mldsa44_sign_with_cache:
 	movz x1, #17408, lsl #0
 	add x1, x26, x1
 	bl {vg_mldsa_ntt_lazy_from}
+	cbnz x22, 24f
 	movz x0, #22528, lsl #0
-	add x0, x26, x0
-	movz x1, #38912, lsl #0
-	add x1, x26, x1
-	movz x2, #18432, lsl #0
-	add x2, x26, x2
-	add x3, x26, #3072
-	bl {vg_mldsa_dot_inverse4}
-	movz x0, #23552, lsl #0
-	add x0, x26, x0
-	movz x1, #43008, lsl #0
-	add x1, x26, x1
-	movz x2, #18432, lsl #0
-	add x2, x26, x2
-	add x3, x26, #3072
-	bl {vg_mldsa_dot_inverse4}
-	movz x0, #24576, lsl #0
 	add x0, x26, x0
 	movz x1, #47104, lsl #0
 	add x1, x26, x1
@@ -359,7 +295,18 @@ vg_mldsa44_sign_with_cache:
 	add x2, x26, x2
 	add x3, x26, #3072
 	bl {vg_mldsa_dot_inverse4}
-	movz x0, #25600, lsl #0
+	b 25f
+24:
+	movz x0, #22528, lsl #0
+	add x0, x26, x0
+	add x1, x21, #1024
+	movz x2, #18432, lsl #0
+	add x2, x26, x2
+	add x3, x26, #3072
+	bl {vg_mldsa_dot_inverse4}
+25:
+	cbnz x22, 26f
+	movz x0, #23552, lsl #0
 	add x0, x26, x0
 	movz x1, #51200, lsl #0
 	add x1, x26, x1
@@ -367,6 +314,57 @@ vg_mldsa44_sign_with_cache:
 	add x2, x26, x2
 	add x3, x26, #3072
 	bl {vg_mldsa_dot_inverse4}
+	b 27f
+26:
+	movz x0, #23552, lsl #0
+	add x0, x26, x0
+	movz x1, #6144, lsl #0
+	add x1, x21, x1
+	movz x2, #18432, lsl #0
+	add x2, x26, x2
+	add x3, x26, #3072
+	bl {vg_mldsa_dot_inverse4}
+27:
+	cbnz x22, 28f
+	movz x0, #24576, lsl #0
+	add x0, x26, x0
+	movz x1, #55296, lsl #0
+	add x1, x26, x1
+	movz x2, #18432, lsl #0
+	add x2, x26, x2
+	add x3, x26, #3072
+	bl {vg_mldsa_dot_inverse4}
+	b 29f
+28:
+	movz x0, #24576, lsl #0
+	add x0, x26, x0
+	movz x1, #11264, lsl #0
+	add x1, x21, x1
+	movz x2, #18432, lsl #0
+	add x2, x26, x2
+	add x3, x26, #3072
+	bl {vg_mldsa_dot_inverse4}
+29:
+	cbnz x22, 210f
+	movz x0, #25600, lsl #0
+	add x0, x26, x0
+	movz x1, #59392, lsl #0
+	add x1, x26, x1
+	movz x2, #18432, lsl #0
+	add x2, x26, x2
+	add x3, x26, #3072
+	bl {vg_mldsa_dot_inverse4}
+	b 211f
+210:
+	movz x0, #25600, lsl #0
+	add x0, x26, x0
+	movz x1, #16384, lsl #0
+	add x1, x21, x1
+	movz x2, #18432, lsl #0
+	add x2, x26, x2
+	add x3, x26, #3072
+	bl {vg_mldsa_dot_inverse4}
+211:
 	movz x0, #22528, lsl #0
 	add x0, x26, x0
 	add x1, x26, #2048
@@ -432,12 +430,12 @@ vg_mldsa44_sign_with_cache:
 	add x3, x26, x3
 	add x4, x26, #3072
 	bl {vg_mldsa_sample_in_ball}
-	cbnz w0, 29f
+	cbnz w0, 212f
 	movz x24, #0, lsl #0
 	movz x9, #1, lsl #0
 	str x9, [x26, #896]
-	b 210f
-29:
+	b 213f
+212:
 	movz x0, #5120, lsl #0
 	add x0, x26, x0
 	add x1, x26, #3072
@@ -465,9 +463,9 @@ vg_mldsa44_sign_with_cache:
 	movk w2, #1, lsl #16
 	bl {vg_mldsa_signed_add_norm}
 	and w24, w24, w0
-	cbnz w24, 211f
-	b 212f
-211:
+	cbnz w24, 214f
+	b 215f
+214:
 	movz x0, #15360, lsl #0
 	add x0, x26, x0
 	movz x1, #7168, lsl #0
@@ -476,9 +474,9 @@ vg_mldsa44_sign_with_cache:
 	movk w2, #1, lsl #16
 	bl {vg_mldsa_signed_add_norm}
 	and w24, w24, w0
-	cbnz w24, 213f
-	b 214f
-213:
+	cbnz w24, 216f
+	b 217f
+216:
 	movz x0, #6144, lsl #0
 	add x0, x26, x0
 	add x1, x26, #3072
@@ -496,9 +494,9 @@ vg_mldsa44_sign_with_cache:
 	movk w2, #1, lsl #16
 	bl {vg_mldsa_signed_add_norm}
 	and w24, w24, w0
-	cbnz w24, 215f
-	b 216f
-215:
+	cbnz w24, 218f
+	b 219f
+218:
 	movz x0, #17408, lsl #0
 	add x0, x26, x0
 	movz x1, #7168, lsl #0
@@ -507,17 +505,17 @@ vg_mldsa44_sign_with_cache:
 	movk w2, #1, lsl #16
 	bl {vg_mldsa_signed_add_norm}
 	and w24, w24, w0
-	cbnz w24, 217f
+	cbnz w24, 220f
+220:
+219:
 217:
-216:
-214:
-212:
-	cbnz w24, 218f
+215:
+	cbnz w24, 221f
 	ldr x9, [x26, #904]
 	add x9, x9, #4
 	str x9, [x26, #904]
-	b 219f
-218:
+	b 222f
+221:
 	movz x0, #6144, lsl #0
 	add x0, x26, x0
 	add x1, x26, #3072
@@ -539,9 +537,9 @@ vg_mldsa44_sign_with_cache:
 	movk w4, #1, lsl #16
 	bl {vg_mldsa_signed_sub_low_norm}
 	and w24, w24, w0
-	cbnz w24, 220f
-	b 221f
-220:
+	cbnz w24, 223f
+	b 224f
+223:
 	movz x0, #23552, lsl #0
 	add x0, x26, x0
 	movz x1, #7168, lsl #0
@@ -554,9 +552,9 @@ vg_mldsa44_sign_with_cache:
 	movk w4, #1, lsl #16
 	bl {vg_mldsa_signed_sub_low_norm}
 	and w24, w24, w0
-	cbnz w24, 222f
-	b 223f
-222:
+	cbnz w24, 225f
+	b 226f
+225:
 	movz x0, #6144, lsl #0
 	add x0, x26, x0
 	add x1, x26, #3072
@@ -578,9 +576,9 @@ vg_mldsa44_sign_with_cache:
 	movk w4, #1, lsl #16
 	bl {vg_mldsa_signed_sub_low_norm}
 	and w24, w24, w0
-	cbnz w24, 224f
-	b 225f
-224:
+	cbnz w24, 227f
+	b 228f
+227:
 	movz x0, #25600, lsl #0
 	add x0, x26, x0
 	movz x1, #7168, lsl #0
@@ -593,17 +591,17 @@ vg_mldsa44_sign_with_cache:
 	movk w4, #1, lsl #16
 	bl {vg_mldsa_signed_sub_low_norm}
 	and w24, w24, w0
-	cbnz w24, 226f
+	cbnz w24, 229f
+229:
+228:
 226:
-225:
-223:
-221:
-	cbnz w24, 227f
+224:
+	cbnz w24, 230f
 	ldr x9, [x26, #904]
 	add x9, x9, #4
 	str x9, [x26, #904]
-	b 228f
-227:
+	b 231f
+230:
 	add x0, x25, #893
 	add x1, x26, #3072
 	movz x2, #6144, lsl #0
@@ -676,25 +674,25 @@ vg_mldsa44_sign_with_cache:
 	sub x9, x9, #81
 	lsr x9, x9, #63
 	and w24, w24, w9
-	cbnz w24, 229f
+	cbnz w24, 232f
 	ldr x9, [x26, #904]
 	add x9, x9, #4
 	str x9, [x26, #904]
-	b 230f
-229:
+	b 233f
+232:
 	movz x9, #1, lsl #0
 	str x9, [x26, #896]
-230:
-228:
-219:
-210:
+233:
+231:
+222:
+213:
 	ldr x9, [x26, #896]
 	sub x9, x9, #1
 	str x9, [x26, #896]
-	cbnz x9, 28b
-	cbnz w24, 231f
-	b 232f
-231:
+	cbnz x9, 23b
+	cbnz w24, 234f
+	b 235f
+234:
 	movz x0, #14336, lsl #0
 	add x0, x26, x0
 	bl {vg_mldsa_canonicalize_signed}
@@ -710,13 +708,13 @@ vg_mldsa44_sign_with_cache:
 	add x0, x23, #0
 	add x1, x26, #1040
 	movz x2, #32, lsl #0
-233:
+236:
 	ldrb w9, [x1, #0]
 	strb w9, [x0, #0]
 	add x0, x0, #1
 	add x1, x1, #1
 	sub x2, x2, #1
-	cbnz x2, 233b
+	cbnz x2, 236b
 	movz x0, #14336, lsl #0
 	add x0, x26, x0
 	movz w1, #65535, lsl #0
@@ -760,8 +758,8 @@ vg_mldsa44_sign_with_cache:
 	add x3, x23, #2336
 	movz x4, #84, lsl #0
 	bl {vg_mldsa_hint_bit_pack}
-232:
-27:
+235:
+22:
 	add x0, x24, #0
 	ldr x23, [x26, #840]
 	ldr x24, [x26, #848]

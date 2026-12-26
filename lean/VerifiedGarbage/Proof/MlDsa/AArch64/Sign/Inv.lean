@@ -46,28 +46,51 @@ open VG.Spec.Sha3 (bytesAt)
 /-- The size of `scratch` in bytes. -/
 abbrev scrLen (p : Params) : Nat := 8 * scratchWords p
 
-/-- `vg_mldsa*_sign(sk = x0, mu = x1, rnd = x2, sig = x3, scratch = x4) -> w0`, with `S` bytes of stack
-below `sp`, and the leakage `signLeak`. -/
+/-- The size of the part of it before `Â`, all that signing uses with a matrix key. -/
+abbrev wsLen (p : Params) : Nat := 1024 * (4 * p.k + 3 * p.ℓ + 18)
+
+theorem wsLen_le (p : Params) : wsLen p ≤ scrLen p := by
+  simp only [wsLen, scrLen, scratchWords]; omega_using []
+
+/-- The size of the part of `scratch` that signing from `s` uses: `x6` is 0 without a matrix key. -/
+def scL (p : Params) (s : State) : Nat := if s.gpr .x6 = 0 then scrLen p else wsLen p
+
+theorem scL_zero {p : Params} {s : State} (h : s.gpr .x6 = 0) : scL p s = scrLen p := by rw [scL, ite_eq_left h]
+
+theorem wsLen_scL (p : Params) (s : State) : wsLen p ≤ scL p s := by
+  unfold scL; split
+  · exact wsLen_le p
+  · exact Nat.le_refl _
+
+theorem scL_le (p : Params) (s : State) : scL p s ≤ scrLen p := by
+  unfold scL; split
+  · exact Nat.le_refl _
+  · exact wsLen_le p
+
+/-- `vg_mldsa*_sign(sk = x0, mu = x1, rnd = x2, sig = x3, scratch = x4, rows = x5, size = x6) -> w0`, with `S` bytes
+of stack below `sp`, and the leakage `signLeak`; `x5` is where the rows of a matrix key are, and `x6` their size,
+or 0 without them. -/
 def signK (p : Params) (S : Nat) : Contract isa where
   pre s :=
     [⟨s.gpr .x0, p.skLen⟩, ⟨s.gpr .x1, 64⟩, ⟨s.gpr .x2, 32⟩] ⊆ s.rd ∧
-    s.wr = [⟨s.gpr .x3, p.sigLen⟩, ⟨s.gpr .x4, scrLen p⟩] ∧
+    Covers [⟨s.gpr .x3, p.sigLen⟩, ⟨s.gpr .x4, scL p s⟩] s.wr ∧
     Region.Disjoint ⟨s.gpr .x0, p.skLen⟩ ⟨s.gpr .x3, p.sigLen⟩ ∧
-    Region.Disjoint ⟨s.gpr .x0, p.skLen⟩ ⟨s.gpr .x4, scrLen p⟩ ∧
-    Region.Disjoint ⟨s.gpr .x1, 64⟩ ⟨s.gpr .x3, p.sigLen⟩ ∧ Region.Disjoint ⟨s.gpr .x1, 64⟩ ⟨s.gpr .x4, scrLen p⟩ ∧
-    Region.Disjoint ⟨s.gpr .x2, 32⟩ ⟨s.gpr .x3, p.sigLen⟩ ∧ Region.Disjoint ⟨s.gpr .x2, 32⟩ ⟨s.gpr .x4, scrLen p⟩ ∧
-    Region.Disjoint ⟨s.gpr .x3, p.sigLen⟩ ⟨s.gpr .x4, scrLen p⟩ ∧
+    Region.Disjoint ⟨s.gpr .x0, p.skLen⟩ ⟨s.gpr .x4, scL p s⟩ ∧
+    Region.Disjoint ⟨s.gpr .x1, 64⟩ ⟨s.gpr .x3, p.sigLen⟩ ∧ Region.Disjoint ⟨s.gpr .x1, 64⟩ ⟨s.gpr .x4, scL p s⟩ ∧
+    Region.Disjoint ⟨s.gpr .x2, 32⟩ ⟨s.gpr .x3, p.sigLen⟩ ∧ Region.Disjoint ⟨s.gpr .x2, 32⟩ ⟨s.gpr .x4, scL p s⟩ ∧
+    Region.Disjoint ⟨s.gpr .x3, p.sigLen⟩ ⟨s.gpr .x4, scL p s⟩ ∧
     (below s.sp S).Disjoint ⟨s.gpr .x0, p.skLen⟩ ∧ (below s.sp S).Disjoint ⟨s.gpr .x1, 64⟩ ∧
     (below s.sp S).Disjoint ⟨s.gpr .x2, 32⟩ ∧ (below s.sp S).Disjoint ⟨s.gpr .x3, p.sigLen⟩ ∧
-    (below s.sp S).Disjoint ⟨s.gpr .x4, scrLen p⟩ ∧
+    (below s.sp S).Disjoint ⟨s.gpr .x4, scL p s⟩ ∧
     (s.gpr .x0).toNat + p.skLen ≤ 2 ^ 64 ∧ (s.gpr .x1).toNat + 64 ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + 32 ≤ 2 ^ 64 ∧
-    (s.gpr .x3).toNat + p.sigLen ≤ 2 ^ 64 ∧ (s.gpr .x4).toNat + scrLen p ≤ 2 ^ 64 ∧
+    (s.gpr .x3).toNat + p.sigLen ≤ 2 ^ 64 ∧ (s.gpr .x4).toNat + scL p s ≤ 2 ^ 64 ∧
     S ≤ s.sp.toNat
   post s s' :=
     Outcome (fun b => signMu p b (bytesAt s.mem (s.gpr .x0) p.skLen) (bytesAt s.mem (s.gpr .x1) 64)
       (bytesAt s.mem (s.gpr .x2) 32)) ((s'.gpr .x0).setWidth 32) (bytesAt s'.mem (s.gpr .x3) p.sigLen)
   pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧
     s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.gpr .x4 = s₂.gpr .x4 ∧ s₁.sp = s₂.sp ∧
+    (s₁.gpr .x5 = s₂.gpr .x5 ∧ s₁.gpr .x6 = s₂.gpr .x6) ∧
     signLeak p (bytesAt s₁.mem (s₁.gpr .x0) p.skLen) (bytesAt s₁.mem (s₁.gpr .x1) 64)
         (bytesAt s₁.mem (s₁.gpr .x2) 32) =
       signLeak p (bytesAt s₂.mem (s₂.gpr .x0) p.skLen) (bytesAt s₂.mem (s₂.gpr .x1) 64)
@@ -77,17 +100,22 @@ def signK (p : Params) (S : Nat) : Contract isa where
 
 /-- `sk` and `mu`. -/
 abbrev sgR (p : Params) : List (Reg × Nat) := [(.x25, p.skLen), (.x27, 64)]
-/-- `scratch` and `sig`. -/
-abbrev sgW (p : Params) : List (Reg × Nat) := [(.x26, scrLen p), (.x23, p.sigLen)]
+/-- `scratch`, of `n` bytes, and `sig`. -/
+abbrev sgN (p : Params) (n : Nat) : List (Reg × Nat) := [(.x26, n), (.x23, p.sigLen)]
+/-- `scratch`, without the part for `Â`, and `sig`. -/
+abbrev sgW (p : Params) : List (Reg × Nat) := sgN p (wsLen p)
+/-- All of `scratch`, and `sig`. -/
+abbrev sgF (p : Params) : List (Reg × Nat) := sgN p (scrLen p)
 abbrev sgB (p : Params) : List (Reg × Nat) := sgR p ++ sgW p
 
 /-- The pointers the function keeps, and the registers they arrive in. -/
 abbrev sgM : List (Reg × Reg) := [(.x26, .x4), (.x25, .x0), (.x27, .x1), (.x23, .x3)]
 
-theorem sgB_bases (p : Params) : ∀ b ∈ sgB p, b.1 ∈ bases := by
-  intro b hb; simp only [sgB, sgR, sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
+theorem sgN_bases (p : Params) (n : Nat) : ∀ b ∈ sgR p ++ sgN p n, b.1 ∈ bases := by
+  intro b hb; simp only [sgR, sgN, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
     or_false] at hb
   rcases hb with rfl | rfl | rfl | rfl <;> dsimp only <;> decide
+theorem sgB_bases (p : Params) : ∀ b ∈ sgB p, b.1 ∈ bases := sgN_bases p _
 theorem sgM_bases : ∀ m ∈ sgM, m.1 ∈ bases := by decide
 
 /-- The callee-saved registers the function never writes. -/
@@ -112,8 +140,9 @@ section
 variable {p : Params} {S : Nat} {σ : State} (hp : (signK p S).pre σ)
 include hp
 
-theorem sgLay (hsz : scrLen p < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 32) {s : State}
-    (h : Top σ s) : Lay S (sgR p) (sgW p) s := by
+theorem sgLayN (hsz : scrLen p < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 32) {s : State}
+    (h : Top σ s) {n : Nat} (hn : n ≤ scL p σ) : Lay S (sgR p) (sgN p n) s := by
+  have hle := scL_le p σ
   obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, k1, k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp⟩ := hp
   have e1 : s.gpr .x26 = σ.gpr .x4 := h.regs (.x26, .x4) (by decide)
   have e2 : s.gpr .x25 = σ.gpr .x0 := h.regs (.x25, .x0) (by decide)
@@ -121,35 +150,53 @@ theorem sgLay (hsz : scrLen p < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 3
   have e5 : s.gpr .x23 = σ.gpr .x3 := h.regs (.x23, .x3) (by decide)
   have mem : ∀ r ∈ σ.rd ++ σ.wr, InRegions (s.rd ++ s.wr) r.base r.len := fun r hr =>
     ⟨r, by rw [h.rd, h.wr]; exact hr, Region.contains_self _ _⟩
-  have memw : ∀ r ∈ σ.wr, InRegions s.wr r.base r.len := fun r hr =>
-    ⟨r, by rw [h.wr]; exact hr, Region.contains_self _ _⟩
+  have hsubN : Region.Sub ⟨σ.gpr .x4, n⟩ ⟨σ.gpr .x4, scL p σ⟩ := Region.sub_prefix hn
+  have w3 : InRegions s.wr (σ.gpr .x3) p.sigLen := by
+    rw [h.wr]; exact hwr _ _ ⟨_, by simp, Region.contains_self _ _⟩
+  have w4 : InRegions s.wr (σ.gpr .x4) n := by
+    rw [h.wr]
+    have hc : InRegions σ.wr (σ.gpr .x4) (scL p σ) := hwr _ _ ⟨_, by simp, Region.contains_self _ _⟩
+    obtain ⟨r, hr, h⟩ := hc
+    exact ⟨r, hr, Nat.le_trans (Nat.add_le_add_left hn _) h⟩
+  replace d2 := d2.sub_right hsubN
+  replace d4 := d4.sub_right hsubN
+  replace d6 := d6.sub_right hsubN
+  replace d7 := d7.sub_right hsubN
+  replace k5 := k5.sub_right hsubN
+  replace n5 : (σ.gpr .x4).toNat + n ≤ 2 ^ 64 := Nat.le_trans (Nat.add_le_add_left hn _) n5
   refine ⟨⟨?_, fun b hb b' hb' hne hw => ?_, fun b hb => ?_, fun b hb => ?_, fun b hb => ?_, fun b hb => ?_⟩,
-    fun b hb => bases_kept _ (sgB_bases p b hb), by rw [h.sp]; exact hsp⟩
+    fun b hb => bases_kept _ (sgN_bases p n b hb), by rw [h.sp]; exact hsp⟩
   · intro b hb
-    simp only [sgR, sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
+    simp only [sgR, sgN, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
     rcases hb with rfl | rfl | rfl | rfl <;> simp only <;> omega_arith
-  · simp only [sgR, sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb hb'
-    have w : ∀ r, isW (sgW p) r = (r == .x26 || r == .x23) := fun r => by cases r <;> rfl
+  · simp only [sgR, sgN, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb hb'
+    have w : ∀ r, isW (sgN p n) r = (r == .x26 || r == .x23) := fun r => by cases r <;> rfl
     rcases hb with rfl | rfl | rfl | rfl <;> rcases hb' with rfl | rfl | rfl | rfl <;>
       simp only [w, beq_iff_eq, reduceCtorEq, Bool.or_eq_true, or_self, or_false, false_or, ne_eq,
         not_true_eq_false] at hne hw ⊢ <;> simp only [e1, e2, e3, e5]
     all_goals first
       | exact d1 | exact d2 | exact d3 | exact d4 | exact d5 | exact d6 | exact d7
       | exact d1.symm | exact d2.symm | exact d3.symm | exact d4.symm | exact d5.symm | exact d6.symm | exact d7.symm
-  · simp only [sgR, sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
+  · simp only [sgR, sgN, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
     rcases hb with rfl | rfl | rfl | rfl <;> simp only [e1, e2, e3, e5, h.sp]
     exacts [k1, k2, k5, k4]
-  · simp only [sgR, sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
+  · simp only [sgR, sgN, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
     rcases hb with rfl | rfl | rfl | rfl <;> simp only [e1, e2, e3, e5]
     exacts [n1, n2, n5, n4]
-  · simp only [sgR, sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
+  · simp only [sgR, sgN, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
     rcases hb with rfl | rfl | rfl | rfl <;> simp only [e1, e2, e3, e5]
     exacts [mem ⟨σ.gpr .x0, p.skLen⟩ (List.mem_append_left _ (hrd (by simp))), mem ⟨σ.gpr .x1, 64⟩ (List.mem_append_left _ (hrd (by simp))),
-      mem ⟨σ.gpr .x4, scrLen p⟩ (by rw [hwr]; simp),
-      mem ⟨σ.gpr .x3, p.sigLen⟩ (by rw [hwr]; simp)]
-  · simp only [sgW, List.mem_cons, List.not_mem_nil, or_false] at hb
+      in_rd_wr w4, in_rd_wr w3]
+  · simp only [sgN, List.mem_cons, List.not_mem_nil, or_false] at hb
     rcases hb with rfl | rfl <;> simp only [e1, e5]
-    exacts [memw ⟨σ.gpr .x4, scrLen p⟩ (by rw [hwr]; simp), memw ⟨σ.gpr .x3, p.sigLen⟩ (by rw [hwr]; simp)]
+    exacts [w4, w3]
+
+theorem sgLay (hsz : scrLen p < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 32) {s : State}
+    (h : Top σ s) : Lay S (sgR p) (sgW p) s := sgLayN hp hsz h (wsLen_scL p σ)
+
+theorem sgLayF (hsz : scrLen p < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 32) {s : State}
+    (h : Top σ s) (h0 : σ.gpr .x6 = 0) : Lay S (sgR p) (sgF p) s :=
+  sgLayN hp hsz h (Nat.le_of_eq (scL_zero h0).symm)
 
 end
 
@@ -346,21 +393,46 @@ def Ok3 (p : Params) : Prop := p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
 structure St (p : Params) (S : Nat) (σ s : State) : Prop where
   top : Top σ s
   lay : Lay S (sgR p) (sgW p) s
+  /-- Without a matrix key, `scratch` has room for `Â`. -/
+  layF : σ.gpr .x6 = 0 → Lay S (sgR p) (sgF p) s
   sk : bytesAt s.mem (pa s (.x25, 0)) p.skLen = skOf p σ
   mu : bytesAt s.mem (pa s (.x27, 0)) 64 = muOf σ
   rnd : bytesAt s.mem (pa s (sc oRND)) 32 = rndOf σ
 
+/-- A piece that writes `ws`, in the buffers `W`, keeps `St`. -/
+def stChkW (p : Params) (W : List (Reg × Nat)) (ws : List (Ptr × Nat)) : Bool :=
+  topChk (sgR p) W ws && keepB (sgR p) W ws (.x25, 0) p.skLen && keepB (sgR p) W ws (.x27, 0) 64 &&
+    keepB (sgR p) W ws (sc oRND) 32
+
 /-- A piece that writes `ws` keeps `St`. -/
-def stChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  topChk (sgR p) (sgW p) ws && keepB (sgR p) (sgW p) ws (.x25, 0) p.skLen && keepB (sgR p) (sgW p) ws (.x27, 0) 64 &&
-    keepB (sgR p) (sgW p) ws (sc oRND) 32
+abbrev stChk (p : Params) (ws : List (Ptr × Nat)) : Bool := stChkW p (sgW p) ws
+
+/-- A piece that writes `ws`, `Â` too, keeps `St`. -/
+abbrev stChkF (p : Params) (ws : List (Ptr × Nat)) : Bool := stChkW p (sgF p) ws
+
+theorem St.stepW {p : Params} {S : Nat} {σ s s' : State} (h : St p S σ s) {W : List (Reg × Nat)}
+    (L : Lay S (sgR p) W s) {ws : List (Ptr × Nat)}
+    (hP : PPostB S s s' ws) (hc : stChkW p W ws = true) : St p S σ s' := by
+  simp only [stChkW, Bool.and_eq_true] at hc
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hc
+  exact ⟨h.top.step L hP h1, h.lay.post hP, fun h0 => (h.layF h0).post hP, (L.keepBytes hP h2).trans h.sk,
+    (L.keepBytes hP h3).trans h.mu, (L.keepBytes hP h4).trans h.rnd⟩
 
 theorem St.step {p : Params} {S : Nat} {σ s s' : State} (h : St p S σ s) {ws : List (Ptr × Nat)}
-    (hP : PPostB S s s' ws) (hc : stChk p ws = true) : St p S σ s' := by
-  simp only [stChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hc
-  exact ⟨h.top.step h.lay hP h1, h.lay.post hP, (h.lay.keepBytes hP h2).trans h.sk,
-    (h.lay.keepBytes hP h3).trans h.mu, (h.lay.keepBytes hP h4).trans h.rnd⟩
+    (hP : PPostB S s s' ws) (hc : stChk p ws = true) : St p S σ s' := h.stepW h.lay hP hc
+
+/-- `St` without a matrix key, in the layout of all of `scratch`. -/
+structure StF (p : Params) (S : Nat) (σ s : State) : Prop where
+  st : St p S σ s
+  x6 : σ.gpr .x6 = 0
+  lay : Lay S (sgR p) (sgF p) s
+
+theorem St.full {p : Params} {S : Nat} {σ s : State} (h : St p S σ s) (h0 : σ.gpr .x6 = 0) : StF p S σ s :=
+  ⟨h, h0, h.layF h0⟩
+
+theorem StF.step {p : Params} {S : Nat} {σ s s' : State} (h : StF p S σ s) {ws : List (Ptr × Nat)}
+    (hP : PPostB S s s' ws) (hc : stChkF p ws = true) : StF p S σ s' :=
+  (h.st.stepW h.lay hP hc).full h.x6
 
 /-! ## Polynomials in slots -/
 

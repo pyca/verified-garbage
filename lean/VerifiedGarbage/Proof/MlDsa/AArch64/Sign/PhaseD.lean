@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.Windows
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Call
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Hash
@@ -14,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Residue
 import VerifiedGarbage.Proof.MlDsa.Sign.Mem
+import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 import VerifiedGarbage.Proof.MlDsa.Verify.Norm
 import VerifiedGarbage.Proof.MlDsa.Pack.Coeffs
 import VerifiedGarbage.Proof.Framework.Offset
@@ -644,18 +646,57 @@ end
 
 /-! ## `Â` -/
 
-/-- `Â` sampled within `maxBounds`, in its slots. -/
+/-- The `ℓ` polynomials `f 0`, …, `f (ℓ - 1)` at `a`, apart from what signing writes. -/
+structure RowA (p : Params) (D : Nat) (a : Ptr) (f : Nat → Poly) (s : State) : Prop where
+  kept : a.1 ∈ keptRegs
+  read : InRegions (s.rd ++ s.wr) (pa s a) (1024 * p.ℓ)
+  fit : (pa s a).toNat + 1024 * p.ℓ ≤ 2 ^ 64
+  apart : ∀ b ∈ sgW p, (⟨pa s a, 1024 * p.ℓ⟩ : Region).Disjoint ⟨s.gpr b.1, b.2⟩
+  stk : (⟨pa s a, 1024 * p.ℓ⟩ : Region).Disjoint (below s.sp D)
+  val : ∀ j < p.ℓ, PolyIs s.mem (pa s a + BitVec.ofNat 64 (1024 * j)) (f j)
+
+theorem RowA.apart_in {p : Params} {D : Nat} {a : Ptr} {f : Nat → Poly} {s : State} (h : RowA p D a f s)
+    {w : Ptr} {n : Nat} (hw : inB (sgW p) w n = true) :
+    (⟨pa s a, 1024 * p.ℓ⟩ : Region).Disjoint ⟨pa s w, n⟩ := by
+  obtain ⟨m, hm, hl⟩ := inB_spec hw
+  exact (h.apart _ hm).sub_right (Offset.sub_base _ hl)
+
+theorem RowA.step {p : Params} {D : Nat} {a : Ptr} {f : Nat → Poly} {s s' : State} (h : RowA p D a f s)
+    {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hw : ∀ w ∈ ws, inB (sgW p) w.1 w.2 = true) :
+    RowA p D a f s' := by
+  have e := hP.pa h.kept
+  refine ⟨h.kept, by rw [e, hP.rd, hP.wr]; exact h.read, by rw [e]; exact h.fit, fun b hb => ?_,
+    by rw [e, hP.sp]; exact h.stk, fun j hj => ?_⟩
+  · rw [e, hP.bs _ (bases_kept _ (sgB_bases p b (List.mem_append_right _ hb)))]
+    exact h.apart b hb
+  · rw [e]
+    refine VG.Proof.MlDsa.Verify.polyIs_frame hP.frame (fun R hR => ?_) (h.val j hj)
+    refine Region.Disjoint.sub_left ?_ (Offset.sub_base _ (show 1024 * j + 1024 ≤ 1024 * p.ℓ by omega_using [hj]))
+    rcases List.mem_append.mp hR with hR | hR
+    · obtain ⟨w, hm, rfl⟩ := List.mem_map.mp hR
+      exact h.apart_in (hw w hm)
+    · obtain rfl := List.mem_singleton.mp hR
+      exact h.stk
+
+/-- Where row `i` of `Â` is: in `scratch`, or in the matrix key. -/
+def rowPtr (p : Params) (σ : State) (i : Nat) : Ptr :=
+  if σ.gpr .x6 = 0 then aP p i 0 else Impl.MlDsa.AArch64.PreparedKey.rowP p i 1
+
+/-- `Â` sampled within `maxBounds`, in its slots or in the matrix key. -/
 structure IM (p : Params) (D : Nat) (σ s : State) : Prop where
   st : St p D σ s
   ok : ∀ e < p.k * p.ℓ, (rejNTTPoly maxBounds.rejNTT (seedE p σ e)).isSome
-  A : Fam s (aBase p) (p.k * p.ℓ) (aVal p σ)
+  x21 : s.gpr .x21 = σ.gpr .x5
+  x22 : s.gpr .x22 = σ.gpr .x6
+  A : ∀ i < p.k, RowA p D (rowPtr p σ i) (fun j => aVal p σ (p.ℓ * i + j)) s
 
-def imChk (p : Params) (ws : List (Ptr × Nat)) : Bool := stChk p ws && famChk (sgR p) (sgW p) ws (aBase p) (p.k * p.ℓ)
+def imChk (p : Params) (ws : List (Ptr × Nat)) : Bool := stChk p ws && ws.all fun w => inB (sgW p) w.1 w.2
 
 theorem IM.step {p : Params} {D : Nat} {σ s s' : State} (h : IM p D σ s) {ws : List (Ptr × Nat)}
     (hP : PPostB D s s' ws) (hc : imChk p ws = true) : IM p D σ s' := by
-  simp only [imChk, Bool.and_eq_true] at hc
-  exact ⟨h.st.step hP hc.1, h.ok, Fam.keep h.st.lay hP hc.2 h.A⟩
+  simp only [imChk, Bool.and_eq_true, List.all_eq_true] at hc
+  exact ⟨h.st.step hP hc.1, h.ok, (hP.bs .x21 (by decide)).trans h.x21, (hP.bs .x22 (by decide)).trans h.x22,
+    fun i hi => (h.A i hi).step hP hc.2⟩
 
 /-! ## The private key -/
 

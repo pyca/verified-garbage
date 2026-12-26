@@ -205,7 +205,7 @@ end
 namespace VG.Proof.MlDsa.AArch64.Sign
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
-open VG.Impl.MlDsa.AArch64.Call (seqR)
+open VG.Impl.MlDsa.AArch64.Call (Ptr seqR)
 open VG.Proof.MlDsa.AArch64.Optimized
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
@@ -228,25 +228,13 @@ theorem RootRS.mono {p : Params} {S : Nat} {E I J : State → State → Prop} {x
   ⟨h.1.mono (fun _ _ h => h) hi,h.2⟩
 
 theorem LazyICw.inputs {p : Params} {S : Nat} {σ s : State} {t i : Nat}
-    (h : LazyICw p S σ t i s) (hi : i<p.k) :
-    (∀j<p.ℓ,Reduced s.mem (pa s (aP p i 0)+BitVec.ofNat 64 (1024*j))) ∧
-    (∀j<p.ℓ,LazyReduced s.mem (pa s (yhP p 0)+BitVec.ofNat 64 (1024*j))) := by
-  constructor
-  · intro j hj
-    have he : p.ℓ*i+j<p.k*p.ℓ := by
-      have hl := Nat.mul_le_mul_left p.ℓ (show i+1≤p.k by omega_using [hi])
-      simp only [Nat.mul_add,Nat.mul_one] at hl
-      rw [Nat.mul_comm p.k p.ℓ]; omega_using [hj, hl]
-    have hv := h.masks.l.k.d.im.A (p.ℓ*i+j) he
-    rw [aVal_ij hj] at hv
-    change PolyIs s.mem (pa s (pS (aBase p+(p.ℓ*i+j)))) _ at hv
-    rw [← Nat.add_assoc,dot_pS_addr] at hv
-    simpa only [Reduced,aP,aBase,Nat.add_zero] using hv.1
-  · intro j hj
-    have hv := h.masks.yh j hj
-    change LazyPolyIs s.mem (pa s (pS (yhBase p+j))) _ at hv
-    rw [dot_pS_addr] at hv
-    simpa only [LazyReduced,yhP,yhBase,Nat.add_zero] using hv.bound
+    (h : LazyICw p S σ t i s) :
+    ∀j<p.ℓ,LazyReduced s.mem (pa s (yhP p 0)+BitVec.ofNat 64 (1024*j)) := by
+  intro j hj
+  have hv := h.masks.yh j hj
+  change LazyPolyIs s.mem (pa s (pS (yhBase p+j))) _ at hv
+  rw [dot_pS_addr] at hv
+  simpa only [LazyReduced,yhP,yhBase,Nat.add_zero] using hv.bound
 
 theorem lazyRows_tr {p : Params} {S : Nat} (hp : Ok3 p) {E : State → State → Prop} {t : Nat} :
     RelCT isa (RootRS p S E (LazyICm p S · t p.ℓ))
@@ -258,14 +246,38 @@ theorem lazyRows_tr {p : Params} {S : Nat} (hp : Ok3 p) {E : State → State →
   refine liftRootR (fun _ _ _ h => lazyRowW_ok hp (by omega_using [hi]) h) ?_
   have hc := lazyRowChk_ok hp i (by omega_using [hi])
   simp only [lazyRowChk,Bool.and_eq_true] at hc
-  apply optimizedDot_tr hp hc.1.1
-  intro x y h
-  have L := h.1.lrel (fun _ _ h => h.masks.l.st)
-  obtain ⟨σ,τ,_,_,_,_,hx,hy⟩ := h.1
-  have ix := hx.inputs (by omega_using [hi])
-  have iy := hy.inputs (by omega_using [hi])
-  exact ⟨⟨σ,hx.masks.l.st,hx.masks.l.k.d.roots⟩,⟨τ,hy.masks.l.st,hy.masks.l.k.d.roots⟩,
-    ix.1,ix.2,iy.1,iy.2,L.regs .x26 (by decide),L.sp,h.2.2⟩
+  have side {a : Ptr} (hk : a.1 ∈ keptRegs) {E' : State → State → Prop}
+      (hE : ∀σ τ,(signK p S).pub σ τ → E' σ τ → rowPtr p σ i=a ∧ rowPtr p τ i=a)
+      (hr : ∀σ τ x y,(signK p S).pub σ τ → LRel S (sgR p) (sgW p) x y → x.gpr .x21=y.gpr .x21 → pa x a=pa y a) :
+      RelCT isa (RootRS p S E' (LazyICw p S · t i)) (Impl.MlDsa.AArch64.Sign.Optimized.rowAt p i a) fun _ _ => True := by
+    apply optimizedDot_tr hk hp hc.1.1
+    intro x y h
+    have L := h.1.lrel (fun _ _ h => h.masks.l.st)
+    obtain ⟨σ,τ,_,_,pub,e,hx,hy⟩ := h.1
+    obtain ⟨ex,ey⟩ := hE σ τ pub e
+    have mx := hx.masks.l.k.d.im
+    have my := hy.masks.l.k.d.im
+    refine ⟨⟨σ,hx.masks.l.st,hx.masks.l.k.d.roots⟩,⟨τ,hy.masks.l.st,hy.masks.l.k.d.roots⟩,
+      ⟨_,ex ▸ mx.A i (by omega_using [hi])⟩,hx.inputs,⟨_,ey ▸ my.A i (by omega_using [hi])⟩,hy.inputs,
+      hr σ τ x y pub L ?_,L.regs .x26 (by decide),L.sp,h.2.2⟩
+    rw [mx.x21,my.x21,pub.2.2.2.2.2.2.1.1]
+  unfold Impl.MlDsa.AArch64.Sign.Optimized.rowW
+  refine RelCT.ite (fun x y h => ?_)
+    (RelCT.mono (side (E' := fun σ τ => σ.gpr .x6≠0 ∧ τ.gpr .x6≠0) (show Reg.x21∈keptRegs by decide)
+      (fun σ τ _ h => ⟨by rw [rowPtr,ite_eq_right h.1],by rw [rowPtr,ite_eq_right h.2]⟩)
+      (fun _ _ x y _ _ h => by simp only [pa,h])) (fun x y h => ?_) (fun _ _ h => h))
+    (RelCT.mono (side (E' := fun σ τ => σ.gpr .x6=0 ∧ τ.gpr .x6=0) (show Reg.x26∈keptRegs by decide)
+      (fun σ τ _ h => ⟨by rw [rowPtr,ite_eq_left h.1],by rw [rowPtr,ite_eq_left h.2]⟩)
+      (fun _ _ x y _ L _ => by simp only [pa,L.regs .x26 (by decide)])) (fun x y h => ?_) (fun _ _ h => h))
+  · obtain ⟨σ,τ,_,_,pub,_,hx,hy⟩ := h.1
+    change some (x.gpr .x22 != 0) = some (y.gpr .x22 != 0)
+    rw [hx.masks.l.k.d.im.x22,hy.masks.l.k.d.im.x22,pub.2.2.2.2.2.2.1.2]
+  · obtain ⟨⟨⟨σ,τ,ps,pt,pub,_,hx,hy⟩,hr⟩,hf⟩ := h
+    have h0 : σ.gpr .x6≠0 := by rw [← hx.masks.l.k.d.im.x22]; exact bne_iff_ne.mp (Option.some.inj hf)
+    exact ⟨⟨σ,τ,ps,pt,pub,⟨h0,pub.2.2.2.2.2.2.1.2 ▸ h0⟩,hx,hy⟩,hr⟩
+  · obtain ⟨⟨⟨σ,τ,ps,pt,pub,_,hx,hy⟩,hr⟩,hf⟩ := h
+    have h0 : σ.gpr .x6=0 := by rw [← hx.masks.l.k.d.im.x22]; exact bne_eq_false_iff_eq.mp (Option.some.inj hf)
+    exact ⟨⟨σ,τ,ps,pt,pub,⟨h0,pub.2.2.2.2.2.2.1.2 ▸ h0⟩,hx,hy⟩,hr⟩
 
 theorem lazyPackRows_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params}
     (hp : Ok3 p) {E : State → State → Prop} {t : Nat} :

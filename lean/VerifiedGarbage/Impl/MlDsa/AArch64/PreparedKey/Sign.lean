@@ -12,7 +12,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedOutput
 
 /-! # Shared signing body for encoded and matrix ML-DSA keys
 
-`x21` points at the rows of a matrix key, and `x22` is their size, or 0 without them: with them, `Â` is copied from
+`x21` points at the rows of a matrix key, and `x22` is their size, or 0 without them: with them, `Â` is read from
 the rows instead of sampled. -/
 
 @[expose] public section
@@ -23,13 +23,9 @@ open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.Call
 namespace Sign
 open VG.Impl.MlDsa.AArch64.Sign
 
-/-- `Â` from the key's rows. -/
-def restoreA (p : Params) : Prog isa :=
-  seqR (fun r => copy (aP p r 0) (rowP p r 1) (1024 * p.ℓ)) 0 p.k
-
-/-- `Â`: from the key's rows, or sampled. -/
+/-- `Â`: sampled, unless the key has it. -/
 def matrix (P : Prims) (p : Params) : Prog isa :=
-  .ite (.nonzero .x .x22) (restoreA p) (expandA P p)
+  .ite (.nonzero .x .x22) (.block []) (expandA P p)
 
 def initialization (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa := .seq (secretTables p) (maskSeed c)
 

@@ -168,7 +168,7 @@ private theorem satMem_high (p : Params) (a : Addr) (ha : 1048576≤a.toNat) (hb
   simp only [satMem,e,hh,ite_false]
 
 private theorem roots (p : Params) (hp : Ok3 p) : StaticRoots 64 (verifySat p) := by
-  have src := (Sign.staticRoots_entry (by decide +kernel) (Sign.optimizedSign_sat (.inl rfl))).2
+  have src := (Sign.staticRoots_entry (by decide +kernel) rfl (Sign.optimizedSign_sat (.inl rfl))).2
   have heldF : ∀j<488,(satMem p).readW (1048576+BitVec.ofNat 64 (8*j)) 64=
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD j 0 := by
     intro j hj

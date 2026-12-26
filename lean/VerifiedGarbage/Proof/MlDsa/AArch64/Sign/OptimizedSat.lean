@@ -37,14 +37,15 @@ def optimizedSignSatWith (p : Params) (m : Mem) : State :=
     rd := (signSat p).rd++[⟨1048576,3904⟩,⟨1052480,3904⟩] }
 
 theorem staticRoots_pre {p : Params} {S : Nat} {s : State} (hS : 0<S)
-    (hk : (signK p S).pre s) (hr : StaticRoots S s)
+    (h6 : s.gpr .x6=0) (hk : (signK p S).pre s) (hr : StaticRoots S s)
+    (hw : s.wr=[⟨s.gpr .x3,p.sigLen⟩,⟨s.gpr .x4,scratchWords p*8⟩])
     (hrd : s.rd=[⟨s.gpr .x0,p.skLen⟩,⟨s.gpr .x1,64⟩,⟨s.gpr .x2,32⟩] ++
       [⟨s.syms "VG_MLDSA_NTT_EXPANDED",3904⟩,⟨s.syms "VG_MLDSA_INV_FOLDED",3904⟩]) :
     (signContractT p (abi.withConsts signRootConsts) S).pre s := by
   obtain ⟨N,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hS)
-  dsimp only [signK,scrLen] at hk
-  rw [Nat.mul_comm 8 (scratchWords p)] at hk
-  obtain ⟨_,hw,d1,d2,d3,d4,d5,d6,d7,k1,k2,k3,k4,k5,n1,n2,n3,n4,n5,hsp⟩ := hk
+  dsimp only [signK] at hk
+  rw [scL_zero h6,scrLen,Nat.mul_comm 8 (scratchWords p)] at hk
+  obtain ⟨_,_,d1,d2,d3,d4,d5,d6,d7,k1,k2,k3,k4,k5,n1,n2,n3,n4,n5,hsp⟩ := hk
   sig_pre [signContractT,signSig,abi,argRegs,Abi.withConsts,signRootConsts_eq,
     nttConsts_eq,Inverse.inverseConsts_eq,Abi.constRegions,Abi.constsHeld,
     TableConstants.staticNttWords_length,InverseTable.expandedWords_length,stackBelow]
@@ -60,10 +61,10 @@ theorem optimizedSignSatWith_pre (p : Params) (hp : Ok3 p) (m : Mem)
     (hi : ∀j<488,m.readW (1052480+BitVec.ofNat 64 (8*j)) 64=
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD j 0) :
     (signContractT p (abi.withConsts signRootConsts) signStack).pre (optimizedSignSatWith p m) := by
-  apply staticRoots_pre (by decide)
+  apply staticRoots_pre (by decide) rfl
   · rcases hp with rfl|rfl|rfl
-    all_goals dsimp [signK,scrLen,optimizedSignSatWith,signSat]
-    all_goals refine ⟨List.subset_append_left _ _, ?_⟩
+    all_goals dsimp only [signK]; rw [scL_zero rfl]; dsimp [optimizedSignSatWith,signSat]
+    all_goals refine ⟨List.subset_append_left _ _, Covers.refl _, ?_⟩
     all_goals sig_and_intros
     all_goals first | rfl | exact Region.disjoint_of_sep (by decide) | decide
   · refine ⟨⟨hf,by dsimp [optimizedSignSatWith]; decide,?_,?_,by dsimp [optimizedSignSatWith,signSat]; exact Region.disjoint_of_sep (by decide),by dsimp [optimizedSignSatWith]; try decide⟩,
@@ -82,6 +83,7 @@ theorem optimizedSignSatWith_pre (p : Params) (hp : Ok3 p) (m : Mem)
       all_goals simp only [List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
       all_goals sig_and_intros
       all_goals first | rfl | exact Region.disjoint_of_sep (by decide) | decide
+  · rw [Nat.mul_comm]; rfl
   · rfl
 
 def optimizedSignSat (p : Params) : State := optimizedSignSatWith p

@@ -36,7 +36,7 @@ section
 variable (p : Params)
 
 /-- The slot of `Â[0, 0]`; entry `e = ℓi + j` is in slot `aBase + e`. -/
-abbrev aBase : Nat := 5 + 4 * p.k + 3 * p.ℓ
+abbrev aBase : Nat := 13 + 4 * p.k + 3 * p.ℓ
 
 /-- `ρ`. -/
 abbrev rhoOf (σ : State) : List Byte := (skOf p σ).take 32
@@ -50,7 +50,7 @@ abbrev aVal (σ : State) (e : Nat) : Poly := aF maxBounds.rejNTT (rhoOf p σ) (e
 end
 
 theorem aP_eq (p : Params) (e : Nat) : aP p (e / p.ℓ) (e % p.ℓ) = pS (aBase p + e) := by
-  show pS (5 + 4 * p.k + 3 * p.ℓ + p.ℓ * (e / p.ℓ) + e % p.ℓ) = pS (5 + 4 * p.k + 3 * p.ℓ + e)
+  show pS (13 + 4 * p.k + 3 * p.ℓ + p.ℓ * (e / p.ℓ) + e % p.ℓ) = pS (13 + 4 * p.k + 3 * p.ℓ + e)
   rw [Nat.add_assoc _ (p.ℓ * _), Nat.div_add_mod]
 
 theorem Fam.snoc {s : State} {b m : Nat} {f : Nat → Poly} (h : Fam s b m f) (h' : Pl s (b + m) (f m)) :
@@ -60,7 +60,7 @@ theorem Fam.snoc {s : State} {b m : Nat} {f : Nat → Poly} (h : Fam s b m f) (h
 
 /-- `ExpandA` with the first `e` entries sampled, or a failure among the first `b`. -/
 structure IX (p : Params) (D : Nat) (σ : State) (e b : Nat) (s : State) : Prop where
-  st : St p D σ s
+  st : StF p D σ s
   rs : bytesAt s.mem (pa s (sc oRS)) 32 = rhoOf p σ
   r01 : s.gpr .x24 = 0 ∨ s.gpr .x24 = 1
   ok : s.gpr .x24 = 1 → (∀ e' < e, (rejNTTPoly maxBounds.rejNTT (seedE p σ e')).isSome) ∧
@@ -97,22 +97,22 @@ def eChk (p : Params) (e : Nat) : Bool :=
   let w1 : List (Ptr × Nat) := [(sc (oRS + 32), 1)]
   let w2 : List (Ptr × Nat) := [(sc (oRS + 33), 1)]
   let w3 : List (Ptr × Nat) := [(a, 1024), (sc oPS, 2048)]
-  stChk p w1 && stChk p w2 && stChk p w3 && stChk p [] && inB (sgW p) (sc (oRS + 32)) 1 &&
-    inB (sgW p) (sc (oRS + 33)) 1 && keepB (sgR p) (sgW p) w1 (sc oRS) 32 && keepB (sgR p) (sgW p) w2 (sc oRS) 32 &&
-    keepB (sgR p) (sgW p) w3 (sc oRS) 32 && keepB (sgR p) (sgW p) w2 (sc (oRS + 32)) 1 && famChk (sgR p) (sgW p) w1 (aBase p) e &&
-    famChk (sgR p) (sgW p) w2 (aBase p) e && famChk (sgR p) (sgW p) w3 (aBase p) e && rejChkS (sgR p) (sgW p) a &&
+  stChkF p w1 && stChkF p w2 && stChkF p w3 && stChkF p [] && inB (sgF p) (sc (oRS + 32)) 1 &&
+    inB (sgF p) (sc (oRS + 33)) 1 && keepB (sgR p) (sgF p) w1 (sc oRS) 32 && keepB (sgR p) (sgF p) w2 (sc oRS) 32 &&
+    keepB (sgR p) (sgF p) w3 (sc oRS) 32 && keepB (sgR p) (sgF p) w2 (sc (oRS + 32)) 1 && famChk (sgR p) (sgF p) w1 (aBase p) e &&
+    famChk (sgR p) (sgF p) w2 (aBase p) e && famChk (sgR p) (sgF p) w3 (aBase p) e && rejChkS (sgR p) (sgF p) a &&
     decide (e % p.ℓ < 256) && decide (e / p.ℓ < 256)
 
 theorem eChk_spec {p : Params} {e : Nat} (h : eChk p e = true) :
-    stChk p [(sc (oRS + 32), 1)] = true ∧ stChk p [(sc (oRS + 33), 1)] = true ∧
-      stChk p [(pS (aBase p + e), 1024), (sc oPS, 2048)] = true ∧ stChk p [] = true ∧
-      inB (sgW p) (sc (oRS + 32)) 1 = true ∧ inB (sgW p) (sc (oRS + 33)) 1 = true ∧
-      keepB (sgR p) (sgW p) [(sc (oRS + 32), 1)] (sc oRS) 32 = true ∧ keepB (sgR p) (sgW p) [(sc (oRS + 33), 1)] (sc oRS) 32 = true ∧
-      keepB (sgR p) (sgW p) [(pS (aBase p + e), 1024), (sc oPS, 2048)] (sc oRS) 32 = true ∧
-      keepB (sgR p) (sgW p) [(sc (oRS + 33), 1)] (sc (oRS + 32)) 1 = true ∧
-      famChk (sgR p) (sgW p) [(sc (oRS + 32), 1)] (aBase p) e = true ∧ famChk (sgR p) (sgW p) [(sc (oRS + 33), 1)] (aBase p) e = true ∧
-      famChk (sgR p) (sgW p) [(pS (aBase p + e), 1024), (sc oPS, 2048)] (aBase p) e = true ∧
-      rejChkS (sgR p) (sgW p) (pS (aBase p + e)) = true ∧ e % p.ℓ < 256 ∧ e / p.ℓ < 256 := by
+    stChkF p [(sc (oRS + 32), 1)] = true ∧ stChkF p [(sc (oRS + 33), 1)] = true ∧
+      stChkF p [(pS (aBase p + e), 1024), (sc oPS, 2048)] = true ∧ stChkF p [] = true ∧
+      inB (sgF p) (sc (oRS + 32)) 1 = true ∧ inB (sgF p) (sc (oRS + 33)) 1 = true ∧
+      keepB (sgR p) (sgF p) [(sc (oRS + 32), 1)] (sc oRS) 32 = true ∧ keepB (sgR p) (sgF p) [(sc (oRS + 33), 1)] (sc oRS) 32 = true ∧
+      keepB (sgR p) (sgF p) [(pS (aBase p + e), 1024), (sc oPS, 2048)] (sc oRS) 32 = true ∧
+      keepB (sgR p) (sgF p) [(sc (oRS + 33), 1)] (sc (oRS + 32)) 1 = true ∧
+      famChk (sgR p) (sgF p) [(sc (oRS + 32), 1)] (aBase p) e = true ∧ famChk (sgR p) (sgF p) [(sc (oRS + 33), 1)] (aBase p) e = true ∧
+      famChk (sgR p) (sgF p) [(pS (aBase p + e), 1024), (sc oPS, 2048)] (aBase p) e = true ∧
+      rejChkS (sgR p) (sgF p) (pS (aBase p + e)) = true ∧ e % p.ℓ < 256 ∧ e / p.ℓ < 256 := by
   simp only [eChk, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩, h13⟩, h14⟩, h15⟩, h16⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩
@@ -232,8 +232,8 @@ theorem sampleE_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : S
 
 /-- What `ExpandA` needs of the layout. -/
 def aChk (p : Params) : Bool :=
-  (List.range (p.k * p.ℓ)).all (eChk p) && copyPChk (sgR p) (sgW p) (sc oRS) (.x25, 0) &&
-    stChk p [(sc oRS, 32)] && decide (32 ≤ p.skLen)
+  (List.range (p.k * p.ℓ)).all (eChk p) && copyPChk (sgR p) (sgF p) (sc oRS) (.x25, 0) &&
+    stChkF p [(sc oRS, 32)] && decide (32 ≤ p.skLen)
 
 theorem aChk_ok {p : Params} (h : Ok3 p) : aChk p = true := by
   rcases h with rfl | rfl | rfl <;> decide +kernel

@@ -76,8 +76,8 @@ abbrev sigH : Nat := cLen p + zLen p * p.ℓ
 /-! ## The polynomials of the working space
 
 `c` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `ŷ` (`ℓ`),
-`w` (`k`), the tables of `s₁` (`ℓ`) and `s₂` (`k`), `k` that nothing uses and `Â`
-(`kℓ`, row by row). -/
+`w` (`k`), the tables of `s₁` (`ℓ`) and `s₂` (`k`), `k + 8` of working space (`oR4`) and `Â`
+(`kℓ`, row by row), last, as a matrix key has it already. -/
 
 abbrev pS (i : Nat) : Ptr := sc (oP i)
 abbrev cP : Ptr := pS 0
@@ -89,7 +89,7 @@ abbrev yhP (r : Nat) : Ptr := pS (5 + p.k + p.ℓ + r)
 abbrev wP (i : Nat) : Ptr := pS (5 + p.k + 2 * p.ℓ + i)
 abbrev s1P (r : Nat) : Ptr := pS (5 + 2 * p.k + 2 * p.ℓ + r)
 abbrev s2P (i : Nat) : Ptr := pS (5 + 2 * p.k + 3 * p.ℓ + i)
-abbrev aP (i j : Nat) : Ptr := pS (5 + 4 * p.k + 3 * p.ℓ + p.ℓ * i + j)
+abbrev aP (i j : Nat) : Ptr := pS (13 + 4 * p.k + 3 * p.ℓ + p.ℓ * i + j)
 
 end
 
@@ -102,8 +102,8 @@ variable (P : Prims) (p : Params)
 def sampleE (e : Nat) : Prog isa :=
   .seq (.block (setB (sc (oRS + 32)) (e % p.ℓ) ++ setB (sc (oRS + 33)) (e / p.ℓ))) (rejAt P (aP p (e / p.ℓ) (e % p.ℓ)))
 
-/-- Scratch for the simultaneous SHAKE streams, after the matrix. -/
-def oR4 : Nat := oP (5+4*p.k+3*p.ℓ+p.k*p.ℓ)
+/-- Scratch for the simultaneous SHAKE streams, before the matrix. -/
+def oR4 : Nat := oP (5+3*p.k+3*p.ℓ)
 
 /-- `ρ` to seed slot `j`. -/
 def seedRho (j : Nat) : List Instr := lea .x10 .x26 (oRS4+34*j) ++ Impl.MlKem.AArch64.copy32 .x26 oRS .x10 0
@@ -115,7 +115,7 @@ def rhoSlots : Prog isa := .block ((List.range 3).flatMap seedRho)
 def sample3 (e : Nat) : Prog isa :=
   .seq (setIdx3 p.ℓ e)
     (.seq (callAt ("vg_mldsa_rej_ntt_poly3"++P.pairSuffix) P.rej3
-      [(.x0,.ptr (sc oRS4)),(.x1,.ptr (pS (5+4*p.k+3*p.ℓ+e))),(.x2,.ptr (sc (oR4 p)))]) (.block and24))
+      [(.x0,.ptr (sc oRS4)),(.x1,.ptr (pS (13+4*p.k+3*p.ℓ+e))),(.x2,.ptr (sc (oR4 p)))]) (.block and24))
 
 /-- The entries that the batches of three leave: two of them take one more batch, which samples the entry before them
 again (three states at once cost no more than two one after the other). -/
@@ -161,7 +161,7 @@ def maskFinish (r : Nat) : Prog isa :=
   .seq (copy (yhP p r) (yP p r) 1024) (nttAt P (yhP p r))
 
 /-- Two independent standard mask samples share the paired SHAKE engine.
-The old matrix-sampler workspace is dead throughout this phase. -/
+The matrix sampler's working space is dead throughout this phase. -/
 def maskPairR (nm : String) (cd : Prog isa) (r : Nat) : Prog isa :=
   .seq (maskSeedAt oMP r) (.seq (maskSeedAt (oMP+66) (r+1))
     (.seq (callAt nm cd [(.x0,.ptr (sc oMP)),(.x1,.imm p.γ₁),

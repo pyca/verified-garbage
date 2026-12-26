@@ -59,6 +59,13 @@ theorem RR.lrel {I E : State → State → Prop} (hI : ∀ σ s, I σ s → St p
   obtain ⟨⟨σ₁, σ₂, _, _, hpub, i₁, i₂⟩, _⟩ := h
   exact lrel_of hpub (hI _ _ i₁) (hI _ _ i₂)
 
+theorem RR.lrelF {I E : State → State → Prop} (hI : ∀ σ s, I σ s → StF p D σ s) {x y : State}
+    (h : RR p D I E x y) : LRel D (sgR p) (sgF p) x y := by
+  have L := h.lrel fun σ s h => (hI σ s h).st
+  obtain ⟨⟨σ₁, σ₂, _, _, _, i₁, i₂⟩, _⟩ := h
+  exact ⟨(hI _ _ i₁).lay, (hI _ _ i₂).lay, L.regs, L.sp,
+    fun b hb => ⟨sgN_bases p _ b hb, bases_kept _ (sgN_bases p _ b hb)⟩⟩
+
 theorem WP.conj {c : Prog isa} {s : State} {Q₁ Q₂ : State → Prop} (h₁ : WP isa c s Q₁) (h₂ : WP isa c s Q₂) :
     WP isa c s fun s' => Q₁ s' ∧ Q₂ s' := by
   obtain ⟨t, s', e, q₁⟩ := h₁
@@ -155,6 +162,6 @@ theorem leak_rho {p : Params} {sk₁ sk₂ μ₁ μ₂ r₁ r₂ : List Byte} (h
 
 theorem pub_rho {p : Params} {D : Nat} {σ₁ σ₂ : State} (h : (signK p D).pub σ₁ σ₂) :
     rhoOf p σ₁ = rhoOf p σ₂ :=
-  leak_rho (VG.Proof.MlKem.bytesAt_length _ _ _) (VG.Proof.MlKem.bytesAt_length _ _ _) h.2.2.2.2.2.2
+  leak_rho (VG.Proof.MlKem.bytesAt_length _ _ _) (VG.Proof.MlKem.bytesAt_length _ _ _) h.2.2.2.2.2.2.2
 
 end VG.Proof.MlDsa.AArch64.Sign
