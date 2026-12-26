@@ -197,7 +197,7 @@ theorem loadOne_ok {s : State} {BX A : Addr} {Z w L j oA oL : Nat} (hs : Scr s B
     fun t ⟨⟨v, tp, o, t7⟩, k2⟩ => ⟨⟨by rw [v, m1], tp, by rw [← m1]; exact o, t7⟩, (k1.trans k2).mono (by decide)⟩
 
 /-- The registers `loadX` writes. -/
-def loadXRegs : List Reg := [.a0, .a7, .s0, .s7, .s8, .t3, .t4, .t5]
+def loadXRegs : List Reg := [.a0, .a7, .s0, .s7, .s8, .t3, .t4, .t5, .t6]
 
 /-- A frame within the arrays is one of all of them. -/
 theorem out_arrs {m m' : Mem} {B : Addr} {w o n : Nat} (h : Mont.Outside B o n m m') (ho : 256 ≤ o)

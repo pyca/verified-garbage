@@ -152,7 +152,7 @@ theorem ltNMid_ok {v : State} {B : Addr} {Z w : Nat} (ev : Env v B Z w) :
     exact ⟨(kb.gpr (by decide)).trans a5, b6, bm.trans (am.trans zm)⟩
 
 /-- The registers `ltN` writes. -/
-def ltNRegs : List Reg := [.a0, .t2, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .a5, .a6]
+def ltNRegs : List Reg := [.a0, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .a5, .a6]
 
 /-- `s4` is all ones exactly when `(x | 1) < c`, for the draw `x` in array 4. -/
 theorem ltN_ok {s : State} {B : Addr} {Z w c : Nat} (e : Env s B Z w) (hc : A s.mem B w 0 = c) :
@@ -325,7 +325,7 @@ theorem countUni_ok {s : State} {B : Addr} {Z w u : Nat} (e : Env s B Z w)
   exact Frm.of_outside (o := 32) (n := 8) (writeW_outside _ _ _ (by omega)) (by simp)
 
 /-- The registers `witness` writes. -/
-def witRegs : List Reg := [.a0, .a3, .a5, .a6, .t2, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def witRegs : List Reg := [.a0, .a3, .a5, .a6, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- The ranges `witness` writes. -/
 def witRanges (w : Nat) : List (Nat × Nat) :=

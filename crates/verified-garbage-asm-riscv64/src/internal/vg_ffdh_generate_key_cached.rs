@@ -69,9 +69,9 @@ bnez t5, 215b
 212:
 .base64 "Po7CjkaFFo8BSg=="
 216:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
+.base64 "AzkOAIM5BQCzPzkBMwk5QbM0SQEzCUlBM+qfACOwLgEhDqEOIQV9Hw=="
 bnez t5, 216b
-.base64 "AzkOADM0SQGBRDOKhECTCAsQ0oxGjlaeVp5WnlaeVp4WjwFE"
+.base64 "AzkOALM/SQGBRDOK9EGTCAsQ0oxGjlaeVp5WnlaeVp4WjwFE"
 217:
 .base64 "IzCOACEOfR8="
 bnez t5, 217b

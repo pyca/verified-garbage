@@ -117,7 +117,7 @@ theorem privChecks_iff {p q g y x : Nat}
 
 /-- The registers `xRange` writes. -/
 def xRangePRegs : List Reg :=
-  enterRegs ++ [.s0, .t3, .t5] ++ ptrRegs ++ loadRegs ++ [.a4] ++ inRangeRegs ++ [.a0]
+  enterRegs ++ [.s0, .t3, .t5, .t6] ++ ptrRegs ++ loadRegs ++ [.a4] ++ inRangeRegs ++ [.a0]
 
 /-- `xRange`: in the Q space, `a0 :=` the low bit of the mask in `hMask` and
 of `0 < x < q`. Memory changes only past the header. -/

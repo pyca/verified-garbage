@@ -103,7 +103,7 @@ theorem mont_chain {P R a q x5 x4 : Nat} (hR : Nat.Coprime R P) (h5 : x5 * R % P
   exact VG.Proof.Bignum.mont_cancel hR e
 
 /-- The registers `recSub` writes. -/
-def subRegs : List Reg := [.a0, .a5, .a6, .a7, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def subRegs : List Reg := [.a0, .a5, .a6, .a7, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- `recombineP`'s middle: `(m₁ + p - r) mod p` into array 3, from `m₁` in
 array 9 and `r` in array 4, both below `p` (array 0), changing only arrays 3
@@ -565,7 +565,7 @@ theorem wX_val {W : Nat} (h : W < 2 ^ 31) :
   congr 1; omega_using []
 
 /-- The registers `widen` writes. -/
-def widenRegs : List Reg := [.a7, .ra, .s5, .t0, .t2, .t3, .t4, .t5, .s0, .s8, .s9]
+def widenRegs : List Reg := [.a7, .ra, .s5, .t0, .t2, .t3, .t4, .t5, .t6, .s0, .s8, .s9]
 
 /-- `widen oB oLen xj`: the prime working space's array 4 (at the header's
 `oB`, of `wordsOf l` words for the length `l` at `oLen`) into `X`'s array
@@ -770,7 +770,7 @@ theorem recombineX_ok {s : State} {S BP BQ : Addr} {ZX ZP ZQ wX lp lq qv : Nat}
 /-! ## The output -/
 
 /-- The registers `final` writes. -/
-def outRegs : List Reg := [.a7, .s5, .s9, .s10, .s11, .s0, .a0, .t4, .t3, .t5]
+def outRegs : List Reg := [.a7, .s5, .s9, .s10, .s11, .s0, .a0, .t4, .t3, .t5, .t6]
 
 /-- The block before `output`, then `output`: `X`'s array 4 (`k = n_len`
 bytes of it, most significant first) to `out` under the header's mask, and

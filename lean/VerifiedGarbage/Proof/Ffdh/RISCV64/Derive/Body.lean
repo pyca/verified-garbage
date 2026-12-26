@@ -316,7 +316,7 @@ theorem lt_mask {A M D w c : Nat} (hc : c ≤ 1) (hD : D < 2 ^ (64 * w)) (h : D 
     simp [this]; rfl
 
 /-- The registers `xCmp` writes. -/
-def cmpRegs : List Reg := [.a0, .a7, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .s11]
+def cmpRegs : List Reg := [.a0, .a7, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .s11]
 
 /-- `xCmp`, x in array 4 (`a5`) with its word `w` zero, the bound in array
 `j` (`a7`) and array 3 (`a6`) the temporary: `s9 :=` the mask of

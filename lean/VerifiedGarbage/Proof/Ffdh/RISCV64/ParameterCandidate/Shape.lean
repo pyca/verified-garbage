@@ -164,7 +164,7 @@ theorem bits_ok {s : State} {d V : Nat} {x : BitVec 64} (hd : 2 ≤ d) (hd' : d 
     rw [t0, Nat.sub_self, Nat.pow_zero, Nat.div_one]
 
 /-- The registers `smallMod` writes. -/
-def smRegs : List Reg := [.s0, .s2, .s3, .s4, .t3, .t4, .t5]
+def smRegs : List Reg := [.s0, .s2, .s3, .s4, .t3, .t4, .t5, .t6]
 
 /-- `smallMod`: `s0 := ` the `w` words at `o` (`a7`) modulo `d` (in `s1`). -/
 theorem smallMod_ok {s : State} {B : Addr} {Z o w d : Nat} (hs : Scr s B Z) (h7 : s.gpr .a7 = off B o)
@@ -241,7 +241,7 @@ theorem slot_zero (w : Nat) : slot w 0 = 256 := by simp [slot, hdrBytes]
 /-! ## The candidate p -/
 
 /-- The registers `shapeP` writes. -/
-def shRegs : List Reg := [.s7, .s8, .a0, .s0, .t3, .t4, .t5]
+def shRegs : List Reg := [.s7, .s8, .a0, .s0, .t3, .t4, .t5, .t6]
 
 /-- `shapeP`'s first block: the tape's address and `out_len`. -/
 theorem shapeHead_ok {p : PP} {s : State} (h : St p s) :
@@ -347,7 +347,7 @@ theorem shapeP_ok {p : PP} {s : State} (h : St p s) (hp : Ph p p.bits C s) (hrl 
 def goodRes (g x : Nat) : Prop := if g = 2 then x % 24 = 11 else x % 10 = 3 ∨ x % 10 = 7
 
 /-- The registers `residue` writes. -/
-def resRegs : List Reg := [.t3, .s1, .s0, .s2, .s3, .s4, .t4, .t5]
+def resRegs : List Reg := [.t3, .s1, .s0, .s2, .s3, .s4, .t4, .t5, .t6]
 
 theorem res2 : ∀ r < 24, (BitVec.ofNat 64 r ^^^ BitVec.ofNat 64 11 = 0#64 ↔ r = 11) := by decide
 

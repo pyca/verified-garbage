@@ -25,9 +25,9 @@ bnez t5, 20b
 bnez t5, 22b
 .base64 "IzBOAT6Owo5GhRaPAUo="
 23:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
+.base64 "AzkOAIM5BQCzPzkBMwk5QbM0SQEzCUlBM+qfACOwLgEhDqEOIQV9Hw=="
 bnez t5, 23b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
+.base64 "AzkOALM/SQGBRDOK9EE+jsKOMoUWjw=="
 24:
 .base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
 bnez t5, 24b
@@ -41,9 +41,9 @@ bnez t5, 25b
 call {vg_bignum_mont_tail}
 .base64 "xodGiFaYVphWmFaYVphWmFaYVphWmFaYxoPWk9aT1pPWk9aT1pOeiD6Owo5GhRaPAUo="
 26:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
+.base64 "AzkOAIM5BQCzPzkBMwk5QbM0SQEzCUlBM+qfACOwLgEhDqEOIQV9Hw=="
 bnez t5, 26b
-.base64 "AzkOADM0SQGBRDOKhECTCAsQfVrGh9aX1pfWl9aX1pfWl0aIVphWmFaYVphWmFaYRoZWllaWVpZWllaWVpZWllaWVpY+jsKOMoUWjw=="
+.base64 "AzkOALM/SQGBRDOK9EGTCAsQfVrGh9aX1pfWl9aX1pfWl0aIVphWmFaYVphWmFaYRoZWllaWVpZWllaWVpZWllaWVpY+jsKOMoUWjw=="
 27:
 .base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
 bnez t5, 27b
@@ -89,9 +89,9 @@ bnez t5, 218b
 bnez t5, 219b
 .base64 "Ro5WnlaeVp6DMw4Ak+MTACMwfgCTnjIAdp6BQyMwfgDGh9aX1pfWl0aIVphWmFaYVphWmFaYPo7CjkaFFo8BSg=="
 220:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
+.base64 "AzkOAIM5BQCzPzkBMwk5QbM0SQEzCUlBM+qfACOwLgEhDqEOIQV9Hw=="
 bnez t5, 220b
-.base64 "AzkOADM0SQGBRDOKhEA="
+.base64 "AzkOALM/SQGBRDOK9EE="
 beqz a3, 221f
 beqz s4, 222f
 .base64 "RoZWllaWVpZWllaWxobWltaW1pbWlkaHVpfGh9aX1pdGiFaYVphWmBaFmoU="

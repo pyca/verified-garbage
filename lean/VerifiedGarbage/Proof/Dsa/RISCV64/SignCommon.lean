@@ -167,7 +167,7 @@ theorem mask_byte8 (x : BitVec 8) (c : Bool) : ((x.setWidth 64 &&& mask c).setWi
     omega_arith
 
 /-- The registers `maskCopy` writes. -/
-def maskCopyRegs : List Reg := [.s0, .t3, .t4, .t5]
+def maskCopyRegs : List Reg := [.s0, .t3, .t4, .t5, .t6]
 
 /-- `maskCopy`: the `N` octets at `src` (`t3`), and'ed with the mask of `c`
 (`a4`), to `dst` (`t4`); the pointers past them. -/

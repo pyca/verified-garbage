@@ -311,7 +311,7 @@ theorem zero_mask (x : BitVec 64) : (if 0#64 < x then 1 else 0) - 1#64 = mask (d
     rfl
 
 /-- The registers `eqMask d a b` writes, but `d`. -/
-def eqRegs : List Reg := [.t3, .t4, .t5, .s0, .s1, .s2, .s3]
+def eqRegs : List Reg := [.t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3]
 
 /-- `(w − 1) mod 4 + 1` words, in bytes. -/
 theorem eq_step {w : Nat} (h1 : 1 ≤ w) (hw : w < 2 ^ 31) :

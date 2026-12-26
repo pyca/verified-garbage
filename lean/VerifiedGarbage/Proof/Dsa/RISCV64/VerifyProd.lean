@@ -413,7 +413,7 @@ abbrev QInv (s : State) (L : Lay) : Prop :=
   ((word s.mem L.Q (slot L.wq 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0
 
 /-- The registers `minus2` writes. -/
-def m2Regs : List Reg := [.t3, .t4, .t5, .s4, .s2, .s0]
+def m2Regs : List Reg := [.t3, .t4, .t5, .t6, .s4, .s2, .s0]
 
 theorem sub_borrow (x : BitVec 64) {c : Nat} (hc : c ≤ 2) :
     (x - BitVec.ofNat 64 c).toNat + c = x.toNat + 2 ^ 64 * (if x.toNat < c then 1 else 0) := by
@@ -725,7 +725,7 @@ theorem scalarLen_ok {s : State} {L : Lay} {qb d : Nat} (hs : ScrL s L) (hL : L.
       kuvw.mono (by decide)⟩
 
 /-- The registers `scalar` writes. -/
-def scalarRegs : List Reg := scalarLenRegs ++ [.s7] ++ loadRegs ++ [.s0, .t3, .t5]
+def scalarRegs : List Reg := scalarLenRegs ++ [.s7] ++ loadRegs ++ [.s0, .t3, .t5, .t6]
 
 /-- `scalar`: the digest's (at the header's `hDigest`) first `min(d, qb)`
 octets into array 6. -/

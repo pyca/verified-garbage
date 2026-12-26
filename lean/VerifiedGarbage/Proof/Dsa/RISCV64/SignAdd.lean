@@ -57,7 +57,7 @@ theorem add64_arith (x y c : BitVec 64) (hc : c.toNat ≤ 1) :
   split <;> split <;> split <;> omega
 
 /-- The registers `addArr` writes. -/
-def addArrRegs : List Reg := [.t3, .t4, .t2, .t5, .s4, .s2, .s3, .s0, .s1]
+def addArrRegs : List Reg := [.t3, .t4, .t2, .t5, .t6, .s4, .s2, .s3, .s0, .s1]
 
 /-- `addArr`, `x` and `y` (`w` words) at `dX` (`a3`) and `dY` (`a4`) and the
 accumulator at `dA` (`a5`): the accumulator's `w + 1` words are `x + y`. -/
@@ -136,7 +136,7 @@ theorem addArr_ok {s : State} {B : Addr} {Z dA dX dY w : Nat} (hs : Scr s B Z)
         ((writeW_outside t.mem B (d := dA + 8 * w) _ (by omega_using [hA, hnw])).mono (by omega_using []) (by omega_using []))
 
 /-- The registers `addMod` writes. -/
-def addModRegs : List Reg := [.a3, .a4, .a5, .a6, .a2, .t3, .t4, .t2, .t5, .s4, .s2, .s3, .s0, .s1, .a0]
+def addModRegs : List Reg := [.a3, .a4, .a5, .a6, .a2, .t3, .t4, .t2, .t5, .t6, .s4, .s2, .s3, .s0, .s1, .a0]
 
 /-- `addMod`'s change of memory: arrays 2 and 3, then array `o`. -/
 def AddFrame (B : Addr) (w o : Nat) (m m' : Mem) : Prop :=

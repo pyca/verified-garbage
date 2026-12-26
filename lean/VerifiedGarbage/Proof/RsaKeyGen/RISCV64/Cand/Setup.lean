@@ -296,7 +296,7 @@ theorem wordsVal_frame {rs : List Region} {m m' : Mem} (f : Frame rs m m') {B : 
     exact f.readW (r := ⟨B, Z⟩) (Offset.contains_base B (by omega_arith) (by omega_arith)) hd (by decide)
 
 /-- The registers `loadC` writes. -/
-def lcRegs : List Reg := [.s7, .s8, .a0, .s0, .t2, .t3, .t4, .t5]
+def lcRegs : List Reg := [.s7, .s8, .a0, .s0, .t2, .t3, .t4, .t5, .t6]
 
 theorem top2_eq : (BitVec.ofNat 64 3 <<< 62 : BitVec 64) = BitVec.ofNat 64 (3 * 2 ^ 62) := by decide
 
@@ -474,7 +474,7 @@ theorem h35_of {s0 : State} {w : Nat} (hp : CIn s0) (hw : oL s0 = 8 * w) : slot 
   omega_arith
 
 /-- The registers `sub` writes. -/
-def subRegs : List Reg := [.a5, .a6, .t2, .a7, .a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def subRegs : List Reg := [.a5, .a6, .t2, .a7, .a0, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 theorem a7_reset {t : State} {B : Addr} {w : Nat} (h6 : t.gpr .s6 = B) :
     WP isa (.block [.addi .a7 .s6 VG.Impl.Bignum.hdrBytes]) t fun u =>
@@ -683,7 +683,7 @@ theorem into_close {B : Addr} {w j n : Nat} {m m' : Mem} (h : Outside B (slot w 
   · rw [e, e]; have := Nat.mul_le_mul_right (8 * (w + 2)) hj'; simp only [aP] at this ⊢; omega_arith
 
 /-- The registers the check writes. -/
-def ccRegs : List Reg := [.a5, .a6, .t2, .a7, .a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .a2]
+def ccRegs : List Reg := [.a5, .a6, .t2, .a7, .a0, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .a2]
 
 theorem flag_final (b : Nat) (hb : b ≤ 1) :
     (if b = 1 then BitVec.allOnes 64 else 0) &&& BitVec.ofNat 64 1 ^^^ BitVec.ofNat 64 1 =

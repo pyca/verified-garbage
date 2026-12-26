@@ -68,9 +68,9 @@ bnez t5, 213b
 bnez t5, 215b
 .base64 "IzBOAT6Owo5GhRaPAUo="
 216:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
+.base64 "AzkOAIM5BQCzPzkBMwk5QbM0SQEzCUlBM+qfACOwLgEhDqEOIQV9Hw=="
 bnez t5, 216b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
+.base64 "AzkOALM/SQGBRDOK9EE+jsKOMoUWjw=="
 217:
 .base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
 bnez t5, 217b
@@ -97,9 +97,9 @@ bnez t5, 219b
 bnez t5, 221b
 .base64 "IzBOAT6Owo5GhRaPAUo="
 222:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
+.base64 "AzkOAIM5BQCzPzkBMwk5QbM0SQEzCUlBM+qfACOwLgEhDqEOIQV9Hw=="
 bnez t5, 222b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
+.base64 "AzkOALM/SQGBRDOK9EE+jsKOMoUWjw=="
 223:
 .base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
 bnez t5, 223b

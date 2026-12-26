@@ -1687,7 +1687,7 @@ theorem checkSignKey_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : St
   exact hrest t₈ ⟨hP, r0.mp (beq_iff_eq.mp hb₈)⟩ C₈ K₈ k₀₈
 
 /-- The registers `Sign.zeroOut` writes. -/
-def szeroRegs : List Reg := [.t4, .t5, .s0] ++ zeroLoopRegs ++ [.a0]
+def szeroRegs : List Reg := [.t4, .t5, .t6, .s0] ++ zeroLoopRegs ++ [.a0]
 
 /-- `zeroOut`: `out`'s `2 q_len` octets (`out` from the header's `Sign.hOut`)
 := 0, and `a0 := 0`. -/

@@ -104,7 +104,7 @@ theorem checkN_ok {s : State} {S N : Addr} {Z k : Nat} {nb : List Byte} (hs : Sc
 /-! ## One array below another -/
 
 /-- The registers `cmpLt` writes. -/
-def cmpRegs : List Reg := [.a5, .a6, .a7, .a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def cmpRegs : List Reg := [.a5, .a6, .a7, .a0, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- `cmpLt a m`, with array `a`'s word `w` zero: `s4 :=` all ones if array
 `a` is below array `m`, else 0, through array 3; `a7` back to array 0. -/

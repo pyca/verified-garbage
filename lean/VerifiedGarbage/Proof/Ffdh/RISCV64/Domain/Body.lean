@@ -276,7 +276,7 @@ theorem range_dec {v p : Nat} (hp : 1 < p) :
 
 /-- The registers `range` writes. -/
 def rangeRegs : List Reg :=
-  [.a0, .a1, .a5, .a6, .a7, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .t3, .t4, .t5]
+  [.a0, .a1, .a5, .a6, .a7, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .t3, .t4, .t5, .t6]
 
 /-- `range`: the `p_len` octets `v` at `P` (`a6`) into array 4, and
 `s9 :=` the mask of `1 < v < p − 1`. -/

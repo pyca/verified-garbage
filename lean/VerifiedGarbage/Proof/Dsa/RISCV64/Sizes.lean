@@ -189,7 +189,7 @@ theorem neg_shr63 {y : Nat} (hy : y < 256) :
 
 
 /-- The registers `sigLen` and `bytesBits` write. -/
-def sigRegs : List Reg := [.s0, .a0, .a1, .t3, .t4, .t5]
+def sigRegs : List Reg := [.s0, .a0, .a1, .t3, .t4, .t5, .t6]
 
 /-- `sigLen`: the significant octets of the `k` octets at `N` (`s7`, `k` in
 `s8`), into `a1`. -/
@@ -366,7 +366,7 @@ theorem Regs.of_pack {s t : State} {L : Lay} {key sig : Addr} {qb d : Nat} (hL :
     by rw [hw]; exact pack_ql hp hq h3 h4⟩
 
 /-- The registers `sizes` writes before `rest` or `fail`. -/
-def sizesRegs : List Reg := [.s7, .s8, .t3, .s0, .a0, .a1, .t4, .t5, .a2, .a3]
+def sizesRegs : List Reg := [.s7, .s8, .t3, .s0, .a0, .a1, .t4, .t5, .t6, .a2, .a3]
 
 /-- The sizes are supported. -/
 abbrev SizesOk (m : Mem) (L : Lay) (key : Addr) : Prop :=

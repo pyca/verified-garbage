@@ -414,7 +414,7 @@ theorem bitStep_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ctx s B Z w N) (hA 
       fun j hj h1 h2 h3 h5 => by rw [m2, v1 j hj h1 h2 h3 h5], by rw [m2]; exact o1, a7⟩, k12.mono (by decide)⟩
 
 /-- The registers the power writes. -/
-def powRegs : List Reg := montRegs ++ [.t3, .s7, .s8, .s0, .t5, .ra]
+def powRegs : List Reg := montRegs ++ [.t3, .s7, .s8, .s0, .t5, .t6, .ra]
 
 /-- `lastBit`: `S R ≡ a² (mod n)`, then the result `y` in array 4 with
 `y R ≡ x S (mod n)` if the top bit of `s7` is set, else `y R ≡ S`. -/

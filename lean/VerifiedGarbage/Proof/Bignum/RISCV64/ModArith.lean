@@ -104,7 +104,7 @@ theorem dbl64In_ok {s : State} {B : Addr} {Z dA dX w : Nat} (hs : Scr s B Z)
         ((writeW_outside t.mem B (d := dA + 8 * w) _ (by omega_using [hA, hnw])).mono (by omega_using []) (by omega_using []))
 
 /-- The registers `doubleBitMod64` writes. -/
-def dbmRegs : List Reg := [.a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s7]
+def dbmRegs : List Reg := [.a0, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s7]
 
 theorem top_bit_le (x : BitVec 64) : (x >>> 63).toNat ≤ 1 := by
   have := x.isLt
@@ -191,7 +191,7 @@ theorem ma_li8 {s : State} {d : Reg} : exec (.li d 8) s = some (s.write d (BitVe
   rw [exec_li (by decide)]; rfl
 
 /-- The registers the reduction writes. -/
-def redRegs : List Reg := [.a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .s10]
+def redRegs : List Reg := [.a0, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .s10]
 
 /-- Between the bits of the scan from `s`: the arrays' bases in place, and the
 accumulator (array 1) is `c mod N`, with only arrays 1–3 changed. -/

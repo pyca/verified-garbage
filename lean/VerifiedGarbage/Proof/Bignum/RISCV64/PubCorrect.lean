@@ -495,7 +495,7 @@ def M7 (d : PD) (t s₇ : State) : Prop :=
     (s₇.gpr .s9 = s₆.gpr .s9 &&& (if Mont.wordsVal s₆.mem d.S (slot d.w 4) d.w <
         Mont.wordsVal s₆.mem d.S (slot d.w 0) d.w then BitVec.allOnes 64 else 0) ∧
       Mont.Outside d.S (slot d.w 3) (8 * d.w) s₆.mem s₇.mem) ∧
-    Keep [.a0, .a5, .a6, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s9] s₆ s₇
+    Keep [.a0, .a5, .a6, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s9] s₆ s₇
 
 theorem mid7_ok {d : PD} {s t : State} (h : Mid d s) (h5 : M5 d s t) :
     WP isa (.seq (.block minv) checkX) t (M7 d t) := by

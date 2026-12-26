@@ -411,7 +411,7 @@ def TabUpTo (m : Mem) (B : Addr) (w N X RR j : Nat) : Prop :=
     A m B w (8 + i) % N = X ^ i * 2 ^ (64 * w) % N)
 
 /-- The registers the table writes. -/
-def tabRegs : List Reg := .ra :: Pub.montRegs ++ copyRegs ++ [.s0, .t3, .t5, .s7, .t2]
+def tabRegs : List Reg := .ra :: Pub.montRegs ++ copyRegs ++ [.s0, .t3, .t5, .t6, .s7, .t2]
 
 theorem arrO {B : Addr} {w o : Nat} {m m' : Mem} (h : Outside B (slot w o) (8 * w) m m') (h1 : 1 ≤ o)
     (h24 : o < 24) : WinO B w m m' :=

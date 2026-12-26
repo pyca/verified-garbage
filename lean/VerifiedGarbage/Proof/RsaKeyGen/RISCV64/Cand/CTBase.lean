@@ -464,7 +464,7 @@ open VG.Proof.MillerRabin.RISCV64 (Env A MCtx mask)
 open VG.Proof.Bignum (slot Frm word off ofs Outside writeW_outside word_writeW_self)
 
 /-- The registers `uniform` writes. -/
-def uniRegs : List Reg := [.a3, .t2, .t3, .t5, .s9, .a0, .t4, .s0, .s1, .s2, .s3, .s4, .a5, .a6]
+def uniRegs : List Reg := [.a3, .t2, .t3, .t5, .t6, .s9, .a0, .t4, .s0, .s1, .s2, .s3, .s4, .a5, .a6]
 
 theorem uniform_ok {s : State} {B : Addr} {Z w c : Nat} (e : Env s B Z w) (hc : A s.mem B w 0 = c) :
     WP isa uniform s fun t =>
@@ -494,7 +494,7 @@ theorem uniform_ok {s : State} {B : Addr} {Z w c : Nat} (e : Env s B Z w) (hc : 
   · rw [m]; rw [m2, tm] at f3; exact f3
 
 /-- The registers `forced` writes. -/
-def fdRegs : List Reg := [.t2, .t3, .t4, .t5, .s0]
+def fdRegs : List Reg := [.t2, .t3, .t4, .t5, .t6, .s0]
 
 theorem forced_ok {s : State} {B : Addr} {Z w : Nat} (e : Env s B Z w) :
     WP isa forced s fun t =>
@@ -586,7 +586,7 @@ theorem mctx_of {s : State} {B : Addr} {Z w N : Nat} (e : Env s B Z w)
   ⟨e.hs, e.hw, e.hw', e.hZ, e.a7, e.s5, e.t0, hinv, hn⟩
 
 /-- The registers `witness` writes. -/
-def witRegs : List Reg := [.a0, .a2, .a3, .a5, .a6, .t2, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s9]
+def witRegs : List Reg := [.a0, .a2, .a3, .a5, .a6, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s9]
 
 /-- The arrays `witness` changes: 3, 4 and 6. -/
 def arrR (w : Nat) : List (Nat × Nat) :=
@@ -870,7 +870,7 @@ theorem KCtx.bytes_frame {s : State} {B R : Addr} {L w c rl ch : Nat} (h : KCtx 
 /-! ## A draw's octets -/
 
 /-- The registers `loadDraw` writes. -/
-def kLoadRegs : List Reg := [.s7, .t2, .s8, .a7, .a0, .s0, .t3, .t4, .t5]
+def kLoadRegs : List Reg := [.s7, .t2, .s8, .a7, .a0, .s0, .t3, .t4, .t5, .t6]
 
 /-- The tape's address at `used` (`s7`), `hUsed := used + 8 w`, `8 w` in `s8`
 and array 4's base in `a7`. -/

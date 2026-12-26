@@ -1931,7 +1931,7 @@ structure Diag (s₀ s : State) (B : Addr) (dA dT i : Nat) : Prop where
   cy : (s.gpr .t5).toNat ≤ 2 ^ 10
   t6 : s.gpr .t6 = m57
 
-def diagRegs : List Reg := [.s2, .t2, .s0, .s1, .a2, .a3, .a4, .t5, .a5, .a0, .a1]
+def diagRegs : List Reg := [.s2, .t2, .s0, .s1, .a2, .a3, .a4, .t5, .t6, .a5, .a0, .a1]
 
 theorem diag_arith {T₀ T₁ l h c g : Nat} (h₀ : T₀ ≤ g) (h₁ : T₁ ≤ g) (hl : l ≤ L57) (hh : h ≤ L57) (hc : c ≤ 2 ^ 10)
     (hg : 2 * g + L57 + 2 ^ 11 < 2 ^ 64) :
@@ -2438,7 +2438,7 @@ theorem unpack_val {x y : BitVec 64} {s : Nat} (hs : s < 64) :
   rw [and_m57, BitVec.toNat_add, srl_toNat, sll_toNat, sll_toNat, Nat.mod_mul_mod, Nat.mul_assoc, ← Nat.pow_add,
     show 1 + (63 - s) = 64 - s by omega_using [hs], Nat.add_mod_mod]
 
-def unpackRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .t2, .t4, .t5]
+def unpackRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .t2, .t4, .t5, .t6]
 
 theorem unpack_ok {s : State} {B : Addr} {Z dS dD n w V : Nat} (hs : Scr s B Z) (h3 : s.gpr .t3 = off B dS) (h4 : s.gpr .t4 = off B dD)
     (h5 : s.gpr .t5 = BitVec.ofNat 64 n) (hn0 : 0 < n) (hn : n ≤ 54) (hw : 57 * n ≤ 64 * w + 56) (hz : word s.mem B (dS + 8 * w) = 0)

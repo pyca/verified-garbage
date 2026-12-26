@@ -110,7 +110,7 @@ theorem Regs.ofIn {s t : State} {L : Lay} {key sig : Addr} {rs : List Reg} (hL :
     by rw [in_word hin (by have := hL.z256; simp only [hLens]; omega_using [this]) (by have := hL.nowrap; omega_using [this])]; exact h.ql⟩
 
 /-- The registers `output` writes. -/
-def doutputRegs : List Reg := [.t2, .t3, .t4, .t5, .s0, .a0]
+def doutputRegs : List Reg := [.t2, .t3, .t4, .t5, .t6, .s0, .a0]
 
 theorem doutput_ok {s : State} {L : Lay} {key x out : Addr} {c : Bool} (hL : L.Ok) (hs : ScrL s L)
     (hr : Regs s L key x) (h4 : s.gpr .a4 = mask c) (hw : word s.mem L.S Sign.hOut = out)
@@ -767,7 +767,7 @@ open VG VG.RISCV64 VG.RISCV64.RegUpd VG.Proof.Mont VG.Proof.Bignum.RISCV64
 open VG.Impl.Bignum VG.Impl.Bignum.RISCV64 VG.Impl.Dsa.RISCV64
 
 /-- The registers `Derive.zeroOut` writes. -/
-def dzeroRegs : List Reg := [.t4, .t5, .t2, .s0] ++ zeroLoopRegs ++ [.a0]
+def dzeroRegs : List Reg := [.t4, .t5, .t6, .t2, .s0] ++ zeroLoopRegs ++ [.a0]
 
 /-- `zeroOut`: `out`'s `3 p_len + 2 q_len` octets (`out` from the header's
 `Sign.hOut`) := 0, and `a0 := 0`. -/

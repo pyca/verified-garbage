@@ -459,7 +459,7 @@ theorem modWords_ok {s : State} {B : Addr} {Z d w : Nat} (hs : Scr s B Z) (h3 : 
   · rw [hI.val, Nat.sub_self]; unfold hiw; simp only [Nat.mul_zero, Nat.add_zero, Nat.sub_zero]
 
 /-- The registers `modE` writes. -/
-def meRegs : List Reg := [.s0, .t2, .t3, .t4, .t5, .a1, .a2, .a3, .a4, .a5, .a6]
+def meRegs : List Reg := [.s0, .t2, .t3, .t4, .t5, .t6, .a1, .a2, .a3, .a4, .a5, .a6]
 
 /-- A number of `w ≥ 1` words: its low word and the others. -/
 theorem wordsVal_low (m : Mem) (B : Addr) (d w : Nat) (hw : 1 ≤ w) :
@@ -605,7 +605,7 @@ theorem gcdE_ok {s : State} {B : Addr} {Z w c : Nat} (h : Env s B Z w) (h35 : sl
   · rw [m, m₃, m₂]; exact o₁
 
 /-- The registers `gcdCheck` writes. -/
-def gcRegs : List Reg := [.s0, .s9, .s10, .t2, .t3, .t4, .t5, .a1, .a2, .a3, .a4, .a5, .a6]
+def gcRegs : List Reg := [.s0, .s9, .s10, .t2, .t3, .t4, .t5, .t6, .a1, .a2, .a3, .a4, .a5, .a6]
 
 /-- `gcdCheck`: `s9 = 0` iff `gcd(c − 1, e) = 1`, for `e` from the frame. -/
 theorem gcdCheck_ok {s0 s : State} {B : Addr} {Z w c : Nat} (hf : Fr s0 s) (h : Env s B Z w)

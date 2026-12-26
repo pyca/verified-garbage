@@ -385,7 +385,7 @@ theorem mod_succ_words (R i : Nat) :
   rw [show 2 ^ (64 * (i + 1)) = 2 ^ (64 * i) * 2 ^ 64 by rw [Nat.mul_succ, Nat.pow_add], Nat.mod_mul]
 
 /-- The registers `finish` writes. -/
-def finRegs : List Reg := [.a0, .a3, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def finRegs : List Reg := [.a0, .a3, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- What `finish`'s first pass keeps after `i` words, for `V` (`w + 1` words
 at `dV`) and `R = ⌊V / 2^63⌋`: the pointers, `V`'s word `i` in `s2` and

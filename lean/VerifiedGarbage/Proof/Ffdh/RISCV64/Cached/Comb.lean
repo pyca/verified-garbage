@@ -189,7 +189,7 @@ theorem isEntry_ok {s : State} {e d : Nat} (h3 : s.gpr .a3 = BitVec.ofNat 64 e)
   · simp [h, show ¬ (BitVec.ofNat 64 e ^^^ BitVec.ofNat 64 d = 0#64) from fun h' => h (hz.mp h')]
 
 /-- The registers a choice of an entry writes. -/
-def selERegs : List Reg := [.t2, .t3, .t4, .t5, .s0, .s2, .s3, .s4, .a0, .a2, .a3, .a5, .a6]
+def selERegs : List Reg := [.t2, .t3, .t4, .t5, .t6, .s0, .s2, .s3, .s4, .a0, .a2, .a3, .a5, .a6]
 
 /-- `selEntry o t`: entry `e` (`a3`) to array `o` if it is the digit `d`
 (`a1`), else array `t`; `e` advanced. -/

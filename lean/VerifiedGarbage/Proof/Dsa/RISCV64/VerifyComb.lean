@@ -517,7 +517,7 @@ def jDone : List (Nat × Nat × Nat) :=
    (7, 3, 1), (6, 2, 1), (5, 1, 1), (3, 3, 0), (2, 2, 0), (4, 0, 1), (1, 1, 0), (0, 0, 0)]
 
 /-- The registers the joint table writes. -/
-def jtRegs : List Reg := Pub.montRegs ++ copyRegs ++ [.s0, .t3, .t5, .s7, .s8, .ra]
+def jtRegs : List Reg := Pub.montRegs ++ copyRegs ++ [.s0, .t3, .t5, .t6, .s7, .s8, .ra]
 
 /-- `montStep`, with what the steps before it changed. -/
 theorem montStepAcc {s₀ s : State} {B : Addr} {Z w N G Y RR : Nat} {done : List (Nat × Nat × Nat)}

@@ -302,7 +302,7 @@ theorem squares_ok {s : State} {B C : Addr} {M : Mem} {Z w P G E rows : Nat} (h 
 /-! ## The products -/
 
 /-- The registers the table writes. -/
-def tabRegs : List Reg := [.t2, .s7, .s8, .a6, .ra] ++ Pub.montRegs ++ copyRegs ++ [.a0, .a1, .a7, .s0, .t3, .t4, .t5]
+def tabRegs : List Reg := [.t2, .s7, .s8, .a6, .ra] ++ Pub.montRegs ++ copyRegs ++ [.a0, .a1, .a7, .s0, .t3, .t4, .t5, .t6]
 
 /-- Within the table: `TS`, the rows in `s9`. -/
 structure TT (B C : Addr) (Z w P rows : Nat) (s₀ t : State) : Prop where

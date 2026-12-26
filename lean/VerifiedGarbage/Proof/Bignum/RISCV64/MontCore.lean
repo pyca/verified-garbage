@@ -26,7 +26,13 @@ open VG.Proof.Bignum (slot slot_sep Arrays)
 
 /-- The registers `tail` writes. -/
 def tailRegs : List Reg :=
-  [.a0, .a1, .a3, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+  [.a0, .a1, .a3, .t2, .t3, .t4, .t5, .t6, .s1, .s2, .s3, .s4]
+
+/-- `a4 := t4`. -/
+theorem a4_of_t4_ok (s : State) :
+    WP isa (.block [.addi .a4 .t4 0]) s fun s' => (s'.gpr .a4 = s.gpr .t4 ∧ s'.mem = s.mem) ∧ Keep [.a4] s s' := by
+  refine WP.keep _ ?_ (by rfl) (by rfl)
+  brun [BitVec.add_zero]
 
 theorem slot_al (w j : Nat) : slot w j % 8 = 0 := by
   unfold slot hdrBytes; rw [Nat.mul_left_comm]; omega_arith
@@ -111,7 +117,7 @@ theorem tailN_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
   unfold tail
   -- The accumulator := 0, and the rounds' count.
   refine WP.seq (WP.mono (zeroAcc_ok (w := w) (dA := slot w 2) hs i5 it0 (al 2) hw' (by omega_arith))
-    fun s₂ ⟨hz, out₂, j1, c0, k₂'⟩ => ?_)
+    fun s₂ ⟨hz, out₂, j1, c0, c4, k₂'⟩ => ?_)
   obtain hs₂' := hs.congr k₂'.2.2
   obtain g₂' : ∀ r ∈ [Reg.a2, .a3, .a4, .a5, .a6, .a7, .t0, .t1], s₂.gpr r = s.gpr r := fun r hr =>
     k₂'.gpr (by revert r hr; decide)
@@ -122,22 +128,30 @@ theorem tailN_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
   -- The rounds.
   refine WP.seq (WP.mono (rounds_ok (w := w) (da := slot w a) (dA := slot w 2) (dB := slot w b) (dM := slot w 0) hs₂'
     (al a) (al 2) (al b) (al 0)
-    (by rw [g₂' .a3 (by decide), i3]) (by rw [g₂' .a5 (by decide), i5]) (by rw [g₂' .a4 (by decide), i4])
+    (by rw [g₂' .a3 (by decide), i3]) (by rw [g₂' .a5 (by decide), i5]) (by rw [c4, i4])
     (by rw [c0, i7]) (by rw [g₂' .t0 (by decide), it0]) j1
     (by rw [m0₂, g₂' .t1 (by decide)]; exact hinv) hw2 hw' (by omega_arith)
     (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) hz
     (by rw [v₂ hb hb2, v₂ (by omega_using [hn]) (by decide)]; exact hB))
-    fun s₃' ⟨⟨tlt, teq, out₃⟩, k₃⟩ => ?_)
+    fun s₃r ⟨⟨tlt, teq, out₃r, t4b⟩, k₃r⟩ => ?_)
+  -- `a4` back at `b`.
+  refine WP.seq ?_
+  unfold restoreSubMod64
+  rw [← List.singleton_append]
+  refine WP.seq (WP.block_append
+    (WP.mono (a4_of_t4_ok s₃r) fun s₃' ⟨⟨e4, em⟩, km⟩ => ?_))
+  rw [← em] at tlt teq
+  have out₃ := out₃r
+  rw [← em] at out₃
+  obtain k₃ := k₃r.trans km
   rw [v₂ (by omega_using [hn]) (by decide)] at tlt teq
   rw [v₂ ha ha2, v₂ hb hb2] at teq
   rw [wordsVal_succ_top] at tlt teq
   -- `a6` and `a7` back at the temporary and `m`.
   obtain g₃' : ∀ r ∈ [Reg.a2, .a5, .t0], s₃'.gpr r = s.gpr r := fun r hr => by
     rw [k₃.gpr (by revert r hr; decide), g₂' r (by revert r hr; decide)]
-  refine WP.seq ?_
-  unfold restoreSubMod64
-  refine WP.seq (WP.block_append (WP.mono (restoreBases_ok (s := s₃') (B := B) (w := w)
-    (by rw [g₃' .a5 (by decide), i5]) (by rw [g₃' .t0 (by decide), it0])) fun s₃ ⟨⟨r6, r7, rm⟩, kr⟩ => ?_))
+  refine WP.block_append (WP.mono (restoreBases_ok (s := s₃') (B := B) (w := w)
+    (by rw [g₃' .a5 (by decide), i5]) (by rw [g₃' .t0 (by decide), it0])) fun s₃ ⟨⟨r6, r7, rm⟩, kr⟩ => ?_)
   rw [← rm] at tlt teq out₃
   obtain hs₃ := hs₂'.congr (k₃.trans kr).2.2
   obtain g₃ : ∀ r ∈ [Reg.a2, .a5, .a6, .a7, .t0], s₃.gpr r = s.gpr r := fun r hr => by
@@ -188,11 +202,13 @@ theorem tailN_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     refine Arrays.trans (Arrays.of_outside (j := 3) (by simp) out₄ (Nat.le_refl _) (by omega_arith)) ?_
     exact Arrays.of_outside (j := o) (by simp) out₅ (Nat.le_refl _) (by omega_arith)
   · have k := (((((k₂'.trans k₃).trans kr).trans k₄).trans k₅).mono
-      (rs' := .a6 :: .a7 :: tailRegs) (by decide))
+      (rs' := .a4 :: .a6 :: .a7 :: tailRegs) (by decide))
+    obtain e4' : t.gpr .a4 = s.gpr .a4 := by
+      rw [k₅.gpr (by decide), k₄.gpr (by decide), kr.gpr (by decide), e4, t4b, i4]
     obtain e6 : t.gpr .a6 = s.gpr .a6 := by rw [k₅.gpr (by decide), g₄ .a6 (by decide)]
     obtain e7 : t.gpr .a7 = s.gpr .a7 := by
       rw [k₅.gpr (by decide), k₄.gpr (by decide), g₃ .a7 (by decide)]
-    exact keep_of_cons (keep_of_cons k e6) e7
+    exact keep_of_cons (keep_of_cons (keep_of_cons k e4') e6) e7
 
 /-- `tailN_ok` for arrays below 8. -/
 theorem tail_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)

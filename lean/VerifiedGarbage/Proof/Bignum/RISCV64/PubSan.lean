@@ -219,7 +219,7 @@ theorem sanitize_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw2 : 2
           (wordsVal s.mem B (slot w 1) w < wordsVal s.mem B (slot w 0) w →
             wordsVal t.mem B (slot w 1) w = wordsVal s.mem B (slot w 1) w)) ∧
         VG.Proof.Mont.Outside B (slot w 0) (4 * (8 * (w + 2))) s.mem t.mem) ∧
-      Keep [.a0, .a5, .a6, .s0, .s1, .s2, .s3, .s4, .t3, .t4, .t5] s t := by
+      Keep [.a0, .a5, .a6, .s0, .s1, .s2, .s3, .s4, .t3, .t4, .t5, .t6] s t := by
   have hnw := hs.nowrap
   obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   obtain e0 := e 0; have e1 := e 1; have e3 := e 3; have e8 := e 8

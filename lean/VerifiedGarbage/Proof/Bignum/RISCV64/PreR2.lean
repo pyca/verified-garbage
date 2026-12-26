@@ -129,7 +129,7 @@ theorem r2Dbl_ok {s : State} {B : Addr} {Z w N a M : Nat} (hs : Scr s B Z)
   · gsimp; rw [kd.gpr (by decide)]
 
 /-- The registers `r2HiDbl` writes. -/
-def hiDblRegs : List Reg := [.a0, .a1, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def hiDblRegs : List Reg := [.a0, .a1, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- `r2HiDbl`, with `N` above `2^(64 (w - 1))` in array 0: `x := 2^w R mod N` in
 array 1, changing only arrays 1–3. -/

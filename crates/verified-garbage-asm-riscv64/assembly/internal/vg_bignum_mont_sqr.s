@@ -15,9 +15,9 @@ vg_bignum_mont_sqr:
 	addi t3, a5, 0
 	add t5, t0, t0
 	addi t5, t5, 2
-	addi s0, zero, 0
+	addi s1, zero, 0
 20:
-	sd s0, 0(t3)
+	sd s1, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 20b
@@ -25,7 +25,7 @@ vg_bignum_mont_sqr:
 	addi a1, t0, -1
 	addi t2, a5, 8
 21:
-	ld s0, 0(t3)
+	ld a3, 0(t3)
 	addi s1, zero, 0
 	addi a0, t3, 8
 	addi t4, t2, 0
@@ -36,20 +36,20 @@ vg_bignum_mont_sqr:
 	beqz t5, 22f
 23:
 	ld s2, 0(t4)
-	mul s3, s0, a7
-	mulhu s4, s0, a7
+	mul s3, a3, a7
+	mulhu s4, a3, a7
 	add s3, s3, s2
 	add a4, s3, s1
 	ld a7, 8(a0)
 	sltu s1, a4, s1
 	sd a4, 0(t4)
-	mul a4, s0, a7
+	mul a4, a3, a7
 	sltu s2, s3, s2
 	add s2, s4, s2
 	add s2, s2, s1
 	ld s3, 8(t4)
 	add s4, a4, s3
-	mulhu a4, s0, a7
+	mulhu a4, a3, a7
 	sltu s3, s4, s3
 	add s4, s4, s2
 	ld a7, 16(a0)
@@ -58,20 +58,20 @@ vg_bignum_mont_sqr:
 	sltu s2, s4, s2
 	add s1, s3, s2
 	ld s2, 16(t4)
-	mul s3, s0, a7
-	mulhu s4, s0, a7
+	mul s3, a3, a7
+	mulhu s4, a3, a7
 	add s3, s3, s2
 	add a4, s3, s1
 	ld a7, 24(a0)
 	sltu s1, a4, s1
 	sd a4, 16(t4)
-	mul a4, s0, a7
+	mul a4, a3, a7
 	sltu s2, s3, s2
 	add s2, s4, s2
 	add s2, s2, s1
 	ld s3, 24(t4)
 	add s4, a4, s3
-	mulhu a4, s0, a7
+	mulhu a4, a3, a7
 	sltu s3, s4, s3
 	add s4, s4, s2
 	ld a7, 32(a0)
@@ -80,20 +80,20 @@ vg_bignum_mont_sqr:
 	sltu s2, s4, s2
 	add s1, s3, s2
 	ld s2, 32(t4)
-	mul s3, s0, a7
-	mulhu s4, s0, a7
+	mul s3, a3, a7
+	mulhu s4, a3, a7
 	add s3, s3, s2
 	add a4, s3, s1
 	ld a7, 40(a0)
 	sltu s1, a4, s1
 	sd a4, 32(t4)
-	mul a4, s0, a7
+	mul a4, a3, a7
 	sltu s2, s3, s2
 	add s2, s4, s2
 	add s2, s2, s1
 	ld s3, 40(t4)
 	add s4, a4, s3
-	mulhu a4, s0, a7
+	mulhu a4, a3, a7
 	sltu s3, s4, s3
 	add s4, s4, s2
 	ld a7, 48(a0)
@@ -102,20 +102,20 @@ vg_bignum_mont_sqr:
 	sltu s2, s4, s2
 	add s1, s3, s2
 	ld s2, 48(t4)
-	mul s3, s0, a7
-	mulhu s4, s0, a7
+	mul s3, a3, a7
+	mulhu s4, a3, a7
 	add s3, s3, s2
 	add a4, s3, s1
 	ld a7, 56(a0)
 	sltu s1, a4, s1
 	sd a4, 48(t4)
-	mul a4, s0, a7
+	mul a4, a3, a7
 	sltu s2, s3, s2
 	add s2, s4, s2
 	add s2, s2, s1
 	ld s3, 56(t4)
 	add s4, a4, s3
-	mulhu a4, s0, a7
+	mulhu a4, a3, a7
 	sltu s3, s4, s3
 	add s4, s4, s2
 	ld a7, 64(a0)
@@ -131,8 +131,8 @@ vg_bignum_mont_sqr:
 	beqz t6, 24f
 25:
 	ld s4, 0(t4)
-	mul s3, s0, a7
-	mulhu s2, s0, a7
+	mul s3, a3, a7
+	mulhu s2, a3, a7
 	ld a7, 8(a0)
 	add s3, s3, s4
 	sltu s4, s3, s4
@@ -151,8 +151,10 @@ vg_bignum_mont_sqr:
 	addi t2, t2, 16
 	addi a1, a1, -1
 	bnez a1, 21b
+	slli s2, t0, 3
+	sub a0, t3, s2
+	addi a0, a0, 8
 	addi t3, a5, 0
-	addi a0, a3, 0
 	addi t5, t0, 0
 	addi t2, zero, 0
 	addi s1, zero, 0
@@ -168,15 +170,15 @@ vg_bignum_mont_sqr:
 	ld s4, 0(a0)
 	add s1, s1, s2
 	sltu s2, s1, s2
-	mul s0, s4, s4
+	mul a3, s4, s4
 	mulhu s4, s4, s4
 	add s4, s4, s2
-	add s0, s0, s1
-	sltu s2, s0, s1
+	add a3, a3, s1
+	sltu s2, a3, s1
 	add s4, s4, s2
 	add s3, s3, s4
 	sltu s1, s3, s4
-	sd s0, 0(t3)
+	sd a3, 0(t3)
 	sd s3, 8(t3)
 	addi t3, t3, 16
 	addi a0, a0, 8
@@ -190,8 +192,8 @@ vg_bignum_mont_sqr:
 	slli s2, s2, 1
 	sub a0, a5, s2
 27:
-	ld s0, 0(t3)
-	mul s0, s0, t1
+	ld a3, 0(t3)
+	mul a3, a3, t1
 	addi s1, zero, 0
 	addi t4, t3, 0
 	addi t5, t0, 0
@@ -201,20 +203,20 @@ vg_bignum_mont_sqr:
 	beqz t5, 28f
 29:
 	ld s2, 0(t4)
-	mul s3, s0, a7
-	mulhu s4, s0, a7
+	mul s3, a3, a7
+	mulhu s4, a3, a7
 	add s3, s3, s2
 	add a4, s3, s1
 	ld a7, 8(a0)
 	sltu s1, a4, s1
 	sd a4, 0(t4)
-	mul a4, s0, a7
+	mul a4, a3, a7
 	sltu s2, s3, s2
 	add s2, s4, s2
 	add s2, s2, s1
 	ld s3, 8(t4)
 	add s4, a4, s3
-	mulhu a4, s0, a7
+	mulhu a4, a3, a7
 	sltu s3, s4, s3
 	add s4, s4, s2
 	ld a7, 16(a0)
@@ -223,20 +225,20 @@ vg_bignum_mont_sqr:
 	sltu s2, s4, s2
 	add s1, s3, s2
 	ld s2, 16(t4)
-	mul s3, s0, a7
-	mulhu s4, s0, a7
+	mul s3, a3, a7
+	mulhu s4, a3, a7
 	add s3, s3, s2
 	add a4, s3, s1
 	ld a7, 24(a0)
 	sltu s1, a4, s1
 	sd a4, 16(t4)
-	mul a4, s0, a7
+	mul a4, a3, a7
 	sltu s2, s3, s2
 	add s2, s4, s2
 	add s2, s2, s1
 	ld s3, 24(t4)
 	add s4, a4, s3
-	mulhu a4, s0, a7
+	mulhu a4, a3, a7
 	sltu s3, s4, s3
 	add s4, s4, s2
 	ld a7, 32(a0)
@@ -245,20 +247,20 @@ vg_bignum_mont_sqr:
 	sltu s2, s4, s2
 	add s1, s3, s2
 	ld s2, 32(t4)
-	mul s3, s0, a7
-	mulhu s4, s0, a7
+	mul s3, a3, a7
+	mulhu s4, a3, a7
 	add s3, s3, s2
 	add a4, s3, s1
 	ld a7, 40(a0)
 	sltu s1, a4, s1
 	sd a4, 32(t4)
-	mul a4, s0, a7
+	mul a4, a3, a7
 	sltu s2, s3, s2
 	add s2, s4, s2
 	add s2, s2, s1
 	ld s3, 40(t4)
 	add s4, a4, s3
-	mulhu a4, s0, a7
+	mulhu a4, a3, a7
 	sltu s3, s4, s3
 	add s4, s4, s2
 	ld a7, 48(a0)
@@ -267,20 +269,20 @@ vg_bignum_mont_sqr:
 	sltu s2, s4, s2
 	add s1, s3, s2
 	ld s2, 48(t4)
-	mul s3, s0, a7
-	mulhu s4, s0, a7
+	mul s3, a3, a7
+	mulhu s4, a3, a7
 	add s3, s3, s2
 	add a4, s3, s1
 	ld a7, 56(a0)
 	sltu s1, a4, s1
 	sd a4, 48(t4)
-	mul a4, s0, a7
+	mul a4, a3, a7
 	sltu s2, s3, s2
 	add s2, s4, s2
 	add s2, s2, s1
 	ld s3, 56(t4)
 	add s4, a4, s3
-	mulhu a4, s0, a7
+	mulhu a4, a3, a7
 	sltu s3, s4, s3
 	add s4, s4, s2
 	ld a7, 64(a0)
@@ -296,8 +298,8 @@ vg_bignum_mont_sqr:
 	beqz t6, 210f
 211:
 	ld s4, 0(t4)
-	mul s3, s0, a7
-	mulhu s2, s0, a7
+	mul s3, a3, a7
+	mulhu s2, a3, a7
 	ld a7, 8(a0)
 	add s3, s3, s4
 	sltu s4, s3, s4
@@ -339,11 +341,11 @@ vg_bignum_mont_sqr:
 212:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
-	sltu s0, s2, s3
+	sltu t6, s2, s3
 	sub s2, s2, s3
 	sltu s1, s2, s4
 	sub s2, s2, s4
-	or s4, s0, s1
+	or s4, t6, s1
 	sd s2, 0(t4)
 	addi t3, t3, 8
 	addi t4, t4, 8
@@ -351,9 +353,9 @@ vg_bignum_mont_sqr:
 	addi t5, t5, -1
 	bnez t5, 212b
 	ld s2, 0(t3)
-	sltu s0, s2, s4
+	sltu t6, s2, s4
 	addi s1, zero, 0
-	sub s4, s1, s0
+	sub s4, s1, t6
 	addi t3, a5, 0
 	addi t4, a6, 0
 	addi a0, a2, 0

@@ -116,7 +116,7 @@ theorem lw_val (v x : BitVec 64) : v ||| x &&& mask (decide (v = 0)) = if v = 0 
     rw [BitVec.and_zero, BitVec.or_zero]
 
 /-- The registers `lowWord` writes. -/
-def lowRegs : List Reg := [.t2, .t3, .t5, .s0, .s1, .s2]
+def lowRegs : List Reg := [.t2, .t3, .t5, .t6, .s0, .s1, .s2]
 
 /-- After `i` words of the scan. -/
 structure LInv (s₀ : State) (B : Addr) (w i0 : Nat) (x : BitVec 64) (i : Nat) (t : State) : Prop where
@@ -217,7 +217,7 @@ theorem top_sel (a : BitVec 64) (mb : Bool) :
     rw [BitVec.and_allOnes, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]; rfl
 
 /-- The registers `halfPass` writes. -/
-def halfRegs : List Reg := [.t3, .t4, .t5, .s0, .s1, .s2, .s4]
+def halfRegs : List Reg := [.t3, .t4, .t5, .t6, .s0, .s1, .s2, .s4]
 
 /-- After `i` words of a halving pass's loop from `s₀`. -/
 structure HInv (s₀ : State) (B : Addr) (Z w eS eD : Nat) (mb : Bool) (i : Nat) (t : State) : Prop where
@@ -467,7 +467,7 @@ theorem halfCond_eq (j : Nat) : halfCond j =
   simp only [halfCond, condMid, List.append_assoc]
 
 /-- The registers `expSetup` writes. -/
-def prepRegs : List Reg := [.t2, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def prepRegs : List Reg := [.t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- A conditional halving of array 27, in place, under the mask of `σ > j`. -/
 theorem halfCond_ok {s : State} {B : Addr} {Z w c : Nat} (h : Env s B Z w)

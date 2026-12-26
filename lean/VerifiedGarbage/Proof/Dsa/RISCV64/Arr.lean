@@ -84,7 +84,7 @@ theorem bytesAt_out {B I : Addr} {Z o n k : Nat} {m m' : Mem} (h : Outside B o n
   exact hsep i hi (I + BitVec.ofNat 64 i) (by simp only [ofs] at hc ⊢; omega) rfl
 
 /-- The registers `loadArr` writes. -/
-def loadRegs : List Reg := [.a0, .a7, .s0, .t3, .t4, .t5]
+def loadRegs : List Reg := [.a0, .a7, .s0, .t3, .t4, .t5, .t6]
 
 /-- `loadArr j`: the `k ≤ 8 w` octets at `N` (`s7`, `k` in `s8`), most
 significant first, into array `j`, whose word `w` is 0; `a7` back to array 0. -/
@@ -157,7 +157,7 @@ theorem zeroArr_ok {s : State} {B : Addr} {Z w j : Nat} (h : Env s B Z w) (hj : 
   exact ModArith.ma_wordsVal_zero hz
 
 /-- The registers `below` writes. -/
-def belowRegs : List Reg := [.a0, .a1, .a5, .a6, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def belowRegs : List Reg := [.a0, .a1, .a5, .a6, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- `below a`: `a1 :=` the mask of array `a` (its word `w` zero) being
 below the modulus in array 0; array 3 is the temporary. -/
@@ -200,7 +200,7 @@ theorem below_ok {s : State} {B : Addr} {Z w a : Nat} (h : Env s B Z w) (ha : a 
     simp [this, mask]
 
 /-- The registers `copy` writes. -/
-def copyRegs : List Reg := [.s0, .t3, .t4, .t5]
+def copyRegs : List Reg := [.s0, .t3, .t4, .t5, .t6]
 
 /-- `copy o a`: array `o`'s `w + 2` words := array `a`'s. -/
 theorem copy_ok {s : State} {B : Addr} {Z w o a : Nat} (h : Env s B Z w) (ho : o < 28) (ha : a < 28)
@@ -402,7 +402,7 @@ theorem wordsVal_one {m : Mem} {B : Addr} {d : Nat} {w : Nat} (hw : 1 ≤ w) (h0
   rfl
 
 /-- The registers `rrDbl` writes. -/
-def rrDblRegs : List Reg := [.a0, .a1, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def rrDblRegs : List Reg := [.a0, .a1, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- The bases of arrays 1–3 (`rrDbl` and `rrHiC` work in them). -/
 structure Bases (s : State) (B : Addr) (w : Nat) : Prop where
@@ -488,7 +488,7 @@ theorem rrCopy_ok {s₀ s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w)
   · exact (out.mono (by omega_using []) (by omega_using [])).trans (out8.mono (by omega_using [e1, e24]) (by omega_using [e1, e24]))
 
 /-- The registers `rrAny` writes. -/
-def rrAnyRegs : List Reg := [.a0, .a1, .a2, .a5, .a6, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def rrAnyRegs : List Reg := [.a0, .a1, .a2, .a5, .a6, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- `rrAny`: `R² mod m = 2^(128 w) mod m` into arrays 1 and 24, for `m ≥ 2` in
 array 0, changing only arrays 1–24. -/
@@ -725,7 +725,7 @@ theorem rrS_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w)
 /-! ## Numbers out of a working space -/
 
 /-- The registers `storeBE` writes. -/
-def storeRegs : List Reg := [.s0, .t3, .t4, .t5]
+def storeRegs : List Reg := [.s0, .t3, .t4, .t5, .t6]
 
 /-- `storeBE j`: array `j`'s low `k` octets (`k` in `s8`), most significant
 first, to `O` (`s7`), a buffer apart from the working space. -/

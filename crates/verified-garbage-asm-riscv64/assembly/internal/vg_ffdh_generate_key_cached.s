@@ -246,11 +246,11 @@ vg_ffdh_generate_key_cached:
 216:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
-	sltu s0, s2, s3
+	sltu t6, s2, s3
 	sub s2, s2, s3
 	sltu s1, s2, s4
 	sub s2, s2, s4
-	or s4, s0, s1
+	or s4, t6, s1
 	sd s2, 0(t4)
 	addi t3, t3, 8
 	addi t4, t4, 8
@@ -258,9 +258,9 @@ vg_ffdh_generate_key_cached:
 	addi t5, t5, -1
 	bnez t5, 216b
 	ld s2, 0(t3)
-	sltu s0, s2, s4
+	sltu t6, s2, s4
 	addi s1, zero, 0
-	sub s4, s1, s0
+	sub s4, s1, t6
 	addi a7, s6, 256
 	addi s9, s4, 0
 	addi t3, a7, 0

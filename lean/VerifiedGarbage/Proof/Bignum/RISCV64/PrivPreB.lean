@@ -93,7 +93,7 @@ abbrev r2Word (b : Bool) (w Pv i : Nat) : BitVec 64 :=
   if b then BitVec.ofNat 64 (2 ^ (128 * w) % Pv / 2 ^ (64 * i)) else 0
 
 /-- The registers `prime` writes. -/
-def primeAllRegs : List Reg := Win.powerFRegs ++ [.t4, .t3, .t1, .t5] ++ [.s0, .t3, .t4, .t5]
+def primeAllRegs : List Reg := Win.powerFRegs ++ [.t4, .t3, .t1, .t5, .t6] ++ [.s0, .t3, .t4, .t5]
 
 /-- What `prime xj` needs: for the factor `Pv` in `X`'s array `xj` (`X` at
 `BX`, in `s6`, its arrays' size in `s11`), its working space at `BX + oA`

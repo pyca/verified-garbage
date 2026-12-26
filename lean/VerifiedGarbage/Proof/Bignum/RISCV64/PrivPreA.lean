@@ -1129,7 +1129,7 @@ theorem rowWord_ok {s : State} {B : Addr} {Z dA dQ wq : Nat} {a : BitVec 64} (hs
     grind
 
 /-- The registers a row writes. -/
-def rowRegs : List Reg := [.a0, .a1, .a3, .a6, .s0, .s1, .s2, .s3, .t3, .t4, .t5]
+def rowRegs : List Reg := [.a0, .a1, .a3, .a6, .s0, .s1, .s2, .s3, .t3, .t4, .t5, .t6]
 
 /-- A row, `p_i` at `dP + 8 i` (`a0`), the product's words from `i` at `dA`
 (`a1`), `q`'s `w_q` words (`t1`) in array 5, and the product's word
@@ -1468,7 +1468,7 @@ theorem pre_facts {s₀ : State} (h : fnContract.pre s₀) : PF s₀ := by
     · exact dNS
 
 /-- The registers written up to `setupX`. -/
-def a0Regs : List Reg := [.t0, .s6, .t3, .s0, .t5, .t2, .t4, .a7, .ra, .s5, .s11]
+def a0Regs : List Reg := [.t0, .s6, .t3, .s0, .t5, .t6, .t2, .t4, .a7, .ra, .s5, .s11]
 
 /-- What holds after `setupX`, from the entry state `s₀`. -/
 structure A0 (s₀ s : State) : Prop where

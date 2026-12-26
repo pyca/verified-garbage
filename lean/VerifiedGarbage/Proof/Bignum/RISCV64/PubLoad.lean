@@ -232,7 +232,7 @@ theorem checkX_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw1 : 1 �
       (t.gpr .s9 = s.gpr .s9 &&& (if wordsVal s.mem B (slot w 4) w < wordsVal s.mem B (slot w 0) w
           then BitVec.allOnes 64 else 0) ∧
         Outside B (slot w 3) (8 * w) s.mem t.mem) ∧
-      Keep [.a0, .a5, .a6, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s9] s t := by
+      Keep [.a0, .a5, .a6, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s9] s t := by
   have hnw := hs.nowrap
   have e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   have e0 := e 0; have e3 := e 3; have e4 := e 4; have e8 := e 8

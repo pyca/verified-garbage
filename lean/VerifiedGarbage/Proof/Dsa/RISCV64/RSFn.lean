@@ -56,7 +56,7 @@ open VG.Proof.Mont
 open VG.Proof.Dsa (significant)
 
 /-- The registers `prepare` writes. -/
-def prepRegs : List Reg := [.s0, .a0, .a1, .t3, .t4, .t5, .s7, .s8, .s9, .a2]
+def prepRegs : List Reg := [.s0, .a0, .a1, .t3, .t4, .t5, .t6, .s7, .s8, .s9, .a2]
 
 theorem prepare_ok {s : State} {Q : Addr} {ql : Nat} (h7 : s.gpr .s7 = Q) (h8 : s.gpr .s8 = BitVec.ofNat 64 ql)
     (hql : 1 ≤ ql) (hql' : ql ≤ 32) (hrd : ∀ i ≤ ql, InRegions (s.rd ++ s.wr) (off Q i) 1) :
