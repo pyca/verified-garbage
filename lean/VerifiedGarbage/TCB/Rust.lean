@@ -2254,8 +2254,11 @@ def condOf (ind : String) (a : Arm) : String :=
   match a.notWith with
   | [] => cond
   | ns =>
-    let bits := ns.map fun f => s!"verified_garbage_cpu::feature::{featureConst f}"
-    let not := s!"!cpu.contains(verified_garbage_cpu::Features({" | ".intercalate bits}))"
+    -- One test for each: `contains` of their union would hold only where detection reports
+    -- them all.
+    let nots := ns.map fun f =>
+      s!"!cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::{featureConst f}))"
+    let not := s!"\n{ind}    && ".intercalate nots
     if vs.isEmpty then s!"({cond})\n{ind}    && {not}" else cond ++ s!"\n{ind}    && {not}"
 
 /-- The paragraph of a dispatcher's documentation saying what it runs. -/
@@ -2270,8 +2273,10 @@ def dispatchNote (base : String) (arms : List Arm) : String :=
       s!"the target's vendor is `{v}` (or `VG_CPU_FEATURES` names every feature it needs)"
     let gate := if a.impl.gate.isEmpty then [] else
       [s!"it is compiled (`{", ".intercalate a.impl.gate}`)"]
-    let notWith := if a.notWith.isEmpty then [] else
-      [s!"detection does not report {codeList a.notWith}"]
+    let notWith := match a.notWith with
+      | [] => []
+      | [f] => [s!"detection does not report `{f}`"]
+      | fs => [s!"detection reports none of {codeList fs}"]
     match gate ++ vendor ++ needs ++ extra ++ notWith with
     | [] => s!"`{a.impl.name}`"
     | cs => s!"`{a.impl.name}` if " ++ englishList "and" cs
