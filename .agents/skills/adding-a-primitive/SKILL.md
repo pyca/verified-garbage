@@ -227,10 +227,10 @@ function new to Go is its `Api` in that file's list (and its algorithm's
 registration file, if the list has not that yet), and its tests in
 `go/tests/`, on the vectors the Rust tests read. The package has no benchmarks: the code is the Rust
 crates', which have them. A function that changes the mode the code's timing
-rests on (`Api.mode`: `vg_mcdt_enter`, `vg_dit_enter`, `vg_dit_clear`) is in
-a Go target's list only where that target's stubs call it
-(`Rust.ModeOwner.stub`, which the target's `Go.Arch` states: amd64's
-`vg_mcdt_enter`), and Go code never calls it.
+rests on (`Api.mode`: `vg_mcdt_enter`, `vg_dit_enter`, `vg_dit_clear`) is
+never in a Go target's list, nor may a function there call one: the mode is
+Go's to set ("The timing modes are Go's" in `TCB/Go.lean`), and the emitter
+refuses it.
 
 ## Returning without secret residue
 

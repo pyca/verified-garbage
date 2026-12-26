@@ -3180,39 +3180,6 @@ DATA VG_MLDSA_ADD_WINDOWS_AVX512<>+624(SB)/8, $0x0000000700000003
 DATA VG_MLDSA_ADD_WINDOWS_AVX512<>+632(SB)/8, $0x0000000f0000000b
 GLOBL VG_MLDSA_ADD_WINDOWS_AVX512<>(SB), RODATA|NOPTR, $640
 
-TEXT vg_mcdt_enter<>(SB), NOSPLIT|NOFRAME, $0-0
-	PUSHQ AX
-	MOVL $0, AX
-	MOVQ AX, (SP)
-	STMXCSR (SP)
-	MOVL (SP), AX
-	MOVL AX, DX
-	CMPL DX, $8127
-	JEQ L20
-	ANDL $65535, AX
-	ORL $63, AX
-	MOVL AX, (SP)
-	LDMXCSR (SP)
-	LFENCE
-	XORL $8127, AX
-	MOVL $1, AX
-	MOVL $0, DX
-	CMOVQNE DX, AX
-	JMP L21
-L20:
-	MOVL $1, AX
-L21:
-	POPQ CX
-	PXOR X0, X0
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $-8
-	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	RET
-
 TEXT vg_mldsa44_keygen_vbmi2<>(SB), NOSPLIT, $8-0
 	ADJSP $88
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
@@ -48082,1180 +48049,582 @@ L20:
 L21:
 	RET
 
-// func vgMLDSA44KeygenVBMI2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32, ok bool)
+// func vgMLDSA44KeygenVBMI2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLDSA44KeygenVBMI2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44KeygenVBMI2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
 	MOVQ sk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa44_keygen_vbmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65KeygenVBMI2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32, ok bool)
+// func vgMLDSA65KeygenVBMI2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLDSA65KeygenVBMI2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65KeygenVBMI2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
 	MOVQ sk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa65_keygen_vbmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87KeygenVBMI2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32, ok bool)
+// func vgMLDSA87KeygenVBMI2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLDSA87KeygenVBMI2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87KeygenVBMI2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
 	MOVQ sk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa87_keygen_vbmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44KeygenAVX512(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32, ok bool)
+// func vgMLDSA44KeygenAVX512(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44KeygenAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44KeygenAVX512(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
 	MOVQ sk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa44_keygen_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65KeygenAVX512(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32, ok bool)
+// func vgMLDSA65KeygenAVX512(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65KeygenAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65KeygenAVX512(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
 	MOVQ sk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa65_keygen_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87KeygenAVX512(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32, ok bool)
+// func vgMLDSA87KeygenAVX512(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87KeygenAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87KeygenAVX512(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
 	MOVQ sk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa87_keygen_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44KeygenAVX2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32, ok bool)
+// func vgMLDSA44KeygenAVX2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA44KeygenAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44KeygenAVX2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
 	MOVQ sk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa44_keygen_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65KeygenAVX2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32, ok bool)
+// func vgMLDSA65KeygenAVX2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA65KeygenAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65KeygenAVX2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
 	MOVQ sk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa65_keygen_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87KeygenAVX2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32, ok bool)
+// func vgMLDSA87KeygenAVX2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA87KeygenAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87KeygenAVX2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
 	MOVQ sk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa87_keygen_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44Keygen(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
+TEXT ·vgMLDSA44Keygen(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
 	MOVQ sk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa44_keygen<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65Keygen(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
+TEXT ·vgMLDSA65Keygen(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
 	MOVQ sk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa65_keygen<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87Keygen(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
+TEXT ·vgMLDSA87Keygen(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
 	MOVQ sk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa87_keygen<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44PkTrAVX512(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+// func vgMLDSA44PkTrAVX512(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64)
 // Requires: AVX, AVX512F
-TEXT ·vgMLDSA44PkTrAVX512(SB), $8-25
-	STMXCSR 0(SP)
+TEXT ·vgMLDSA44PkTrAVX512(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa44_pk_tr_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA65PkTrAVX512(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+// func vgMLDSA65PkTrAVX512(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64)
 // Requires: AVX, AVX512F
-TEXT ·vgMLDSA65PkTrAVX512(SB), $8-25
-	STMXCSR 0(SP)
+TEXT ·vgMLDSA65PkTrAVX512(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa65_pk_tr_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA87PkTrAVX512(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+// func vgMLDSA87PkTrAVX512(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64)
 // Requires: AVX, AVX512F
-TEXT ·vgMLDSA87PkTrAVX512(SB), $8-25
-	STMXCSR 0(SP)
+TEXT ·vgMLDSA87PkTrAVX512(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa87_pk_tr_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA44PkTrBMI2(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+// func vgMLDSA44PkTrBMI2(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64)
 // Requires: BMI2, BMI1
-TEXT ·vgMLDSA44PkTrBMI2(SB), $8-25
-	STMXCSR 0(SP)
+TEXT ·vgMLDSA44PkTrBMI2(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa44_pk_tr_bmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA65PkTrBMI2(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+// func vgMLDSA65PkTrBMI2(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64)
 // Requires: BMI2, BMI1
-TEXT ·vgMLDSA65PkTrBMI2(SB), $8-25
-	STMXCSR 0(SP)
+TEXT ·vgMLDSA65PkTrBMI2(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa65_pk_tr_bmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA87PkTrBMI2(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+// func vgMLDSA87PkTrBMI2(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64)
 // Requires: BMI2, BMI1
-TEXT ·vgMLDSA87PkTrBMI2(SB), $8-25
-	STMXCSR 0(SP)
+TEXT ·vgMLDSA87PkTrBMI2(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa87_pk_tr_bmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
-TEXT ·vgMLDSA44PkTr(SB), $8-25
-	STMXCSR 0(SP)
+// func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64)
+TEXT ·vgMLDSA44PkTr(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa44_pk_tr<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
-TEXT ·vgMLDSA65PkTr(SB), $8-25
-	STMXCSR 0(SP)
+// func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64)
+TEXT ·vgMLDSA65PkTr(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa65_pk_tr<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
-TEXT ·vgMLDSA87PkTr(SB), $8-25
-	STMXCSR 0(SP)
+// func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64)
+TEXT ·vgMLDSA87PkTr(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ tr+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa87_pk_tr<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) (ok bool)
+// func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX512(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa44_prepare_verifying_key_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) (ok bool)
+// func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX512(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX512(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa44_prepare_signing_key_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) (ok bool)
+// func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX512(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa65_prepare_verifying_key_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) (ok bool)
+// func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX512(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX512(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa65_prepare_signing_key_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) (ok bool)
+// func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX512(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa87_prepare_verifying_key_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) (ok bool)
+// func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX512(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX512(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa87_prepare_signing_key_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) (ok bool)
+// func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX2(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa44_prepare_verifying_key_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) (ok bool)
+// func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX2(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX2(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa44_prepare_signing_key_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) (ok bool)
+// func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX2(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa65_prepare_verifying_key_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) (ok bool)
+// func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX2(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX2(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa65_prepare_signing_key_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) (ok bool)
+// func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX2(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa87_prepare_verifying_key_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) (ok bool)
+// func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX2(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX2(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa87_prepare_signing_key_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) (ok bool)
-TEXT ·vgMLDSA44PrepareVerifyingKeyMatrix(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
+TEXT ·vgMLDSA44PrepareVerifyingKeyMatrix(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa44_prepare_verifying_key_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) (ok bool)
-TEXT ·vgMLDSA44PrepareSigningKeyMatrix(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
+TEXT ·vgMLDSA44PrepareSigningKeyMatrix(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa44_prepare_signing_key_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) (ok bool)
-TEXT ·vgMLDSA65PrepareVerifyingKeyMatrix(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
+TEXT ·vgMLDSA65PrepareVerifyingKeyMatrix(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa65_prepare_verifying_key_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) (ok bool)
-TEXT ·vgMLDSA65PrepareSigningKeyMatrix(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
+TEXT ·vgMLDSA65PrepareSigningKeyMatrix(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa65_prepare_signing_key_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) (ok bool)
-TEXT ·vgMLDSA87PrepareVerifyingKeyMatrix(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
+TEXT ·vgMLDSA87PrepareVerifyingKeyMatrix(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa87_prepare_verifying_key_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) (ok bool)
-TEXT ·vgMLDSA87PrepareSigningKeyMatrix(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
+TEXT ·vgMLDSA87PrepareSigningKeyMatrix(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_mldsa87_prepare_signing_key_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44SignAVX512(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32, ok bool)
+// func vgMLDSA44SignAVX512(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44SignAVX512(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44SignAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa44_sign_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA65SignAVX512(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32, ok bool)
+// func vgMLDSA65SignAVX512(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65SignAVX512(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65SignAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa65_sign_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32, ok bool)
+// func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87SignAVX512(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87SignAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa87_sign_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA44SignPreparedMatrixAVX512(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32, ok bool)
+// func vgMLDSA44SignPreparedMatrixAVX512(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44SignPreparedMatrixAVX512(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44SignPreparedMatrixAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa44_sign_prepared_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA65SignPreparedMatrixAVX512(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32, ok bool)
+// func vgMLDSA65SignPreparedMatrixAVX512(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65SignPreparedMatrixAVX512(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65SignPreparedMatrixAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa65_sign_prepared_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA87SignPreparedMatrixAVX512(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32, ok bool)
+// func vgMLDSA87SignPreparedMatrixAVX512(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87SignPreparedMatrixAVX512(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87SignPreparedMatrixAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa87_sign_prepared_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA44SignAVX2(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32, ok bool)
+// func vgMLDSA44SignAVX2(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLDSA44SignAVX2(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44SignAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa44_sign_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA65SignAVX2(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32, ok bool)
+// func vgMLDSA65SignAVX2(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLDSA65SignAVX2(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65SignAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa65_sign_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32, ok bool)
+// func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLDSA87SignAVX2(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87SignAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa87_sign_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA44SignPreparedMatrixAVX2(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32, ok bool)
+// func vgMLDSA44SignPreparedMatrixAVX2(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLDSA44SignPreparedMatrixAVX2(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44SignPreparedMatrixAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa44_sign_prepared_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA65SignPreparedMatrixAVX2(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32, ok bool)
+// func vgMLDSA65SignPreparedMatrixAVX2(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLDSA65SignPreparedMatrixAVX2(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65SignPreparedMatrixAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa65_sign_prepared_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA87SignPreparedMatrixAVX2(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32, ok bool)
+// func vgMLDSA87SignPreparedMatrixAVX2(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLDSA87SignPreparedMatrixAVX2(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87SignPreparedMatrixAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa87_sign_prepared_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44Sign(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+TEXT ·vgMLDSA44Sign(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa44_sign<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65Sign(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+TEXT ·vgMLDSA65Sign(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa65_sign<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87Sign(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+TEXT ·vgMLDSA87Sign(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa87_sign<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA44SignPreparedMatrix(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44SignPreparedMatrix(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA44SignPreparedMatrix(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+TEXT ·vgMLDSA44SignPreparedMatrix(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa44_sign_prepared_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA65SignPreparedMatrix(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65SignPreparedMatrix(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA65SignPreparedMatrix(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+TEXT ·vgMLDSA65SignPreparedMatrix(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa65_sign_prepared_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA87SignPreparedMatrix(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87SignPreparedMatrix(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA87SignPreparedMatrix(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+TEXT ·vgMLDSA87SignPreparedMatrix(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mldsa87_sign_prepared_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA44SignMessageAVX512(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32, ok bool)
+// func vgMLDSA44SignMessageAVX512(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44SignMessageAVX512(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44SignMessageAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49267,24 +48636,12 @@ TEXT ·vgMLDSA44SignMessageAVX512(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa44_sign_message_avx512<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65SignMessageAVX512(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32, ok bool)
+// func vgMLDSA65SignMessageAVX512(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65SignMessageAVX512(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65SignMessageAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49296,24 +48653,12 @@ TEXT ·vgMLDSA65SignMessageAVX512(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa65_sign_message_avx512<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32, ok bool)
+// func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87SignMessageAVX512(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87SignMessageAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49325,24 +48670,12 @@ TEXT ·vgMLDSA87SignMessageAVX512(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa87_sign_message_avx512<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44SignMessagePreparedMatrixAVX512(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32, ok bool)
+// func vgMLDSA44SignMessagePreparedMatrixAVX512(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX512(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49354,24 +48687,12 @@ TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX512(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa44_sign_message_prepared_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65SignMessagePreparedMatrixAVX512(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32, ok bool)
+// func vgMLDSA65SignMessagePreparedMatrixAVX512(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX512(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49383,24 +48704,12 @@ TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX512(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa65_sign_message_prepared_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87SignMessagePreparedMatrixAVX512(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32, ok bool)
+// func vgMLDSA87SignMessagePreparedMatrixAVX512(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX512(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49412,24 +48721,12 @@ TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX512(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa87_sign_message_prepared_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44SignMessageAVX2(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32, ok bool)
+// func vgMLDSA44SignMessageAVX2(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA44SignMessageAVX2(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44SignMessageAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49441,24 +48738,12 @@ TEXT ·vgMLDSA44SignMessageAVX2(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa44_sign_message_avx2<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65SignMessageAVX2(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32, ok bool)
+// func vgMLDSA65SignMessageAVX2(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA65SignMessageAVX2(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65SignMessageAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49470,24 +48755,12 @@ TEXT ·vgMLDSA65SignMessageAVX2(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa65_sign_message_avx2<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32, ok bool)
+// func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA87SignMessageAVX2(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87SignMessageAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49499,24 +48772,12 @@ TEXT ·vgMLDSA87SignMessageAVX2(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa87_sign_message_avx2<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44SignMessagePreparedMatrixAVX2(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32, ok bool)
+// func vgMLDSA44SignMessagePreparedMatrixAVX2(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX2(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49528,24 +48789,12 @@ TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX2(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa44_sign_message_prepared_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65SignMessagePreparedMatrixAVX2(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32, ok bool)
+// func vgMLDSA65SignMessagePreparedMatrixAVX2(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX2(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49557,24 +48806,12 @@ TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX2(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa65_sign_message_prepared_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87SignMessagePreparedMatrixAVX2(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32, ok bool)
+// func vgMLDSA87SignMessagePreparedMatrixAVX2(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX2(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49586,23 +48823,11 @@ TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX2(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa87_sign_message_prepared_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44SignMessage(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+TEXT ·vgMLDSA44SignMessage(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49614,23 +48839,11 @@ TEXT ·vgMLDSA44SignMessage(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa44_sign_message<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65SignMessage(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+TEXT ·vgMLDSA65SignMessage(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49642,23 +48855,11 @@ TEXT ·vgMLDSA65SignMessage(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa65_sign_message<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87SignMessage(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+TEXT ·vgMLDSA87SignMessage(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49670,23 +48871,11 @@ TEXT ·vgMLDSA87SignMessage(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa87_sign_message<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44SignMessagePreparedMatrix(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44SignMessagePreparedMatrix(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA44SignMessagePreparedMatrix(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+TEXT ·vgMLDSA44SignMessagePreparedMatrix(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49698,23 +48887,11 @@ TEXT ·vgMLDSA44SignMessagePreparedMatrix(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa44_sign_message_prepared_matrix<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65SignMessagePreparedMatrix(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65SignMessagePreparedMatrix(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA65SignMessagePreparedMatrix(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+TEXT ·vgMLDSA65SignMessagePreparedMatrix(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49726,23 +48903,11 @@ TEXT ·vgMLDSA65SignMessagePreparedMatrix(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa65_sign_message_prepared_matrix<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87SignMessagePreparedMatrix(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+TEXT ·vgMLDSA87SignMessagePreparedMatrix(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ scratch+72(FP), AX
@@ -49754,432 +48919,204 @@ TEXT ·vgMLDSA87SignMessagePreparedMatrix(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
 	CALL vg_mldsa87_sign_message_prepared_matrix<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
+// func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLDSA44VerifyAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44VerifyAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa44_verify_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLDSA65VerifyAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65VerifyAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa65_verify_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
+// func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLDSA87VerifyAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87VerifyAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa87_verify_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
+// func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLDSA44VerifyPreparedMatrixAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44VerifyPreparedMatrixAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa44_verify_prepared_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLDSA65VerifyPreparedMatrixAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65VerifyPreparedMatrixAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa65_verify_prepared_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
+// func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLDSA87VerifyPreparedMatrixAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87VerifyPreparedMatrixAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa87_verify_prepared_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
+// func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLDSA44VerifyAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44VerifyAVX2(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa44_verify_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLDSA65VerifyAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65VerifyAVX2(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa65_verify_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
+// func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLDSA87VerifyAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87VerifyAVX2(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa87_verify_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
+// func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLDSA44VerifyPreparedMatrixAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44VerifyPreparedMatrixAVX2(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa44_verify_prepared_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLDSA65VerifyPreparedMatrixAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65VerifyPreparedMatrixAVX2(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa65_verify_prepared_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
+// func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLDSA87VerifyPreparedMatrixAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87VerifyPreparedMatrixAVX2(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa87_verify_prepared_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44Verify(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
+TEXT ·vgMLDSA44Verify(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa44_verify<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65Verify(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
+TEXT ·vgMLDSA65Verify(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa65_verify<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87Verify(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
+TEXT ·vgMLDSA87Verify(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa87_verify<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44VerifyPreparedMatrix(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
+TEXT ·vgMLDSA44VerifyPreparedMatrix(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa44_verify_prepared_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65VerifyPreparedMatrix(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
+TEXT ·vgMLDSA65VerifyPreparedMatrix(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa65_verify_prepared_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87VerifyPreparedMatrix(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
+TEXT ·vgMLDSA87VerifyPreparedMatrix(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mldsa87_verify_prepared_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLDSA44VerifyMessageCachedAVX512(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44VerifyMessageCachedAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50191,24 +49128,12 @@ TEXT ·vgMLDSA44VerifyMessageCachedAVX512(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa44_verify_message_cached_avx512<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLDSA65VerifyMessageCachedAVX512(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65VerifyMessageCachedAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50220,24 +49145,12 @@ TEXT ·vgMLDSA65VerifyMessageCachedAVX512(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa65_verify_message_cached_avx512<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLDSA87VerifyMessageCachedAVX512(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87VerifyMessageCachedAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50249,24 +49162,12 @@ TEXT ·vgMLDSA87VerifyMessageCachedAVX512(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa87_verify_message_cached_avx512<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX512(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50278,24 +49179,12 @@ TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX512(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa44_verify_message_prepared_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX512(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50307,24 +49196,12 @@ TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX512(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa65_verify_message_prepared_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX512(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50336,24 +49213,12 @@ TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX512(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa87_verify_message_prepared_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA44VerifyMessageCachedAVX2(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44VerifyMessageCachedAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50365,24 +49230,12 @@ TEXT ·vgMLDSA44VerifyMessageCachedAVX2(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa44_verify_message_cached_avx2<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA65VerifyMessageCachedAVX2(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65VerifyMessageCachedAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50394,24 +49247,12 @@ TEXT ·vgMLDSA65VerifyMessageCachedAVX2(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa65_verify_message_cached_avx2<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA87VerifyMessageCachedAVX2(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87VerifyMessageCachedAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50423,24 +49264,12 @@ TEXT ·vgMLDSA87VerifyMessageCachedAVX2(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa87_verify_message_cached_avx2<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX2(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50452,24 +49281,12 @@ TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX2(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa44_verify_message_prepared_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX2(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50481,24 +49298,12 @@ TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX2(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa65_verify_message_prepared_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX2(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50510,23 +49315,11 @@ TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX2(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa87_verify_message_prepared_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA44VerifyMessageCached(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
+TEXT ·vgMLDSA44VerifyMessageCached(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50538,23 +49331,11 @@ TEXT ·vgMLDSA44VerifyMessageCached(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa44_verify_message_cached<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA65VerifyMessageCached(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
+TEXT ·vgMLDSA65VerifyMessageCached(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50566,23 +49347,11 @@ TEXT ·vgMLDSA65VerifyMessageCached(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa65_verify_message_cached<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA87VerifyMessageCached(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
+TEXT ·vgMLDSA87VerifyMessageCached(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50594,23 +49363,11 @@ TEXT ·vgMLDSA87VerifyMessageCached(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa87_verify_message_cached<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA44VerifyMessagePreparedMatrix(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
+TEXT ·vgMLDSA44VerifyMessagePreparedMatrix(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50622,23 +49379,11 @@ TEXT ·vgMLDSA44VerifyMessagePreparedMatrix(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa44_verify_message_prepared_matrix<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA65VerifyMessagePreparedMatrix(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
+TEXT ·vgMLDSA65VerifyMessagePreparedMatrix(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50650,23 +49395,11 @@ TEXT ·vgMLDSA65VerifyMessagePreparedMatrix(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa65_verify_message_prepared_matrix<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA87VerifyMessagePreparedMatrix(SB), $24-85
-	STMXCSR 16(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
+TEXT ·vgMLDSA87VerifyMessagePreparedMatrix(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
 	MOVQ tr+72(FP), AX
@@ -50678,13 +49411,5 @@ TEXT ·vgMLDSA87VerifyMessagePreparedMatrix(SB), $24-85
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
 	CALL vg_mldsa87_verify_message_prepared_matrix<>(SB)
-	LFENCE
-	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
-	MOVB $1, ok+84(FP)
-	RET
-mode_failed:
-	LDMXCSR 16(SP)
-	MOVL $0, ret+80(FP)
-	MOVB $0, ok+84(FP)
 	RET

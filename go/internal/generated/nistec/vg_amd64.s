@@ -58799,39 +58799,6 @@ L21:
 	XORL R10, R10
 	RET
 
-TEXT vg_mcdt_enter<>(SB), NOSPLIT|NOFRAME, $0-0
-	PUSHQ AX
-	MOVL $0, AX
-	MOVQ AX, (SP)
-	STMXCSR (SP)
-	MOVL (SP), AX
-	MOVL AX, DX
-	CMPL DX, $8127
-	JEQ L20
-	ANDL $65535, AX
-	ORL $63, AX
-	MOVL AX, (SP)
-	LDMXCSR (SP)
-	LFENCE
-	XORL $8127, AX
-	MOVL $1, AX
-	MOVL $0, DX
-	CMOVQNE DX, AX
-	JMP L21
-L20:
-	MOVL $1, AX
-L21:
-	POPQ CX
-	PXOR X0, X0
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $-8
-	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	RET
-
 TEXT vg_p384_setup<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, (R8)
 	MOVQ R12, 16(R8)
@@ -124153,362 +124120,194 @@ TEXT vg_ecdsa_p521_verify_tail<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ 40(DI), R15
 	RET
 
-// func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+// func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX512VL, AVX512IFMA, AVX512BW, BMI2, ADX
-TEXT ·vgECP384PublicKeyIFMA(SB), $8-29
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgECP384PublicKeyIFMA(SB), $0-28
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_ec_p384_public_key_ifma<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+24(FP)
-	MOVB $1, ok+28(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+24(FP)
-	MOVB $0, ok+28(FP)
 	RET
 
-// func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+// func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
 // Requires: AVX, AVX2
-TEXT ·vgECP384PublicKeyAVX2(SB), $8-29
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgECP384PublicKeyAVX2(SB), $0-28
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_ec_p384_public_key_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+24(FP)
-	MOVB $1, ok+28(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+24(FP)
-	MOVB $0, ok+28(FP)
 	RET
 
-// func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vgECP384PublicKey(SB), $8-29
-	STMXCSR 0(SP)
+// func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
+TEXT ·vgECP384PublicKey(SB), $0-28
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_ec_p384_public_key<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+24(FP)
-	MOVB $1, ok+28(FP)
 	RET
 
-// func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+// func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX512VL, AVX512IFMA, BMI2, ADX
-TEXT ·vgECP521PublicKeyIFMA(SB), $8-29
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgECP521PublicKeyIFMA(SB), $0-28
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_ec_p521_public_key_ifma<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+24(FP)
-	MOVB $1, ok+28(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+24(FP)
-	MOVB $0, ok+28(FP)
 	RET
 
-// func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+// func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
 // Requires: AVX, AVX2
-TEXT ·vgECP521PublicKeyAVX2(SB), $8-29
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgECP521PublicKeyAVX2(SB), $0-28
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_ec_p521_public_key_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+24(FP)
-	MOVB $1, ok+28(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+24(FP)
-	MOVB $0, ok+28(FP)
 	RET
 
-// func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vgECP521PublicKey(SB), $8-29
-	STMXCSR 0(SP)
+// func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
+TEXT ·vgECP521PublicKey(SB), $0-28
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
 	MOVQ scratch+16(FP), DX
 	CALL vg_ec_p521_public_key<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+24(FP)
-	MOVB $1, ok+28(FP)
 	RET
 
-// func vgECDHP384IFMA(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+// func vgECDHP384IFMA(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32)
 // Requires: AVX, AVX512F, BMI2, ADX, AVX512VL, AVX512IFMA, AVX512BW
-TEXT ·vgECDHP384IFMA(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgECDHP384IFMA(SB), $0-36
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
 	MOVQ peer+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_ecdh_p384_ifma<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgECDHP384AVX2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+// func vgECDHP384AVX2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32)
 // Requires: AVX2, AVX
-TEXT ·vgECDHP384AVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgECDHP384AVX2(SB), $0-36
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
 	MOVQ peer+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_ecdh_p384_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vgECDHP384(SB), $8-37
-	STMXCSR 0(SP)
+// func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32)
+TEXT ·vgECDHP384(SB), $0-36
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
 	MOVQ peer+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_ecdh_p384<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
 	RET
 
-// func vgECDHP521IFMA(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+// func vgECDHP521IFMA(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32)
 // Requires: AVX512F, AVX512VL, BMI2, AVX, AVX2, ADX, AVX512IFMA
-TEXT ·vgECDHP521IFMA(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgECDHP521IFMA(SB), $0-36
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
 	MOVQ peer+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_ecdh_p521_ifma<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgECDHP521AVX2(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+// func vgECDHP521AVX2(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2
-TEXT ·vgECDHP521AVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgECDHP521AVX2(SB), $0-36
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
 	MOVQ peer+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_ecdh_p521_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
-TEXT ·vgECDHP521(SB), $8-37
-	STMXCSR 0(SP)
+// func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32)
+TEXT ·vgECDHP521(SB), $0-36
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI
 	MOVQ peer+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_ecdh_p521<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
 	RET
 
-// func vgECDSAP384VerifyIFMA(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+// func vgECDSAP384VerifyIFMA(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32)
 // Requires: AVX, AVX512F, BMI2, ADX, AVX512VL, AVX512IFMA, AVX512BW
-TEXT ·vgECDSAP384VerifyIFMA(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgECDSAP384VerifyIFMA(SB), $0-52
 	MOVQ public+0(FP), DI
 	MOVQ digest_base+8(FP), SI
 	MOVQ digest_len+16(FP), DX
 	MOVQ sig+32(FP), CX
 	MOVQ scratch+40(FP), R8
 	CALL vg_ecdsa_p384_verify_ifma<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgECDSAP384VerifyAVX2(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+// func vgECDSAP384VerifyAVX2(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32)
 // Requires: AVX2, AVX
-TEXT ·vgECDSAP384VerifyAVX2(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgECDSAP384VerifyAVX2(SB), $0-52
 	MOVQ public+0(FP), DI
 	MOVQ digest_base+8(FP), SI
 	MOVQ digest_len+16(FP), DX
 	MOVQ sig+32(FP), CX
 	MOVQ scratch+40(FP), R8
 	CALL vg_ecdsa_p384_verify_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
-TEXT ·vgECDSAP384Verify(SB), $8-53
-	STMXCSR 0(SP)
+// func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32)
+TEXT ·vgECDSAP384Verify(SB), $0-52
 	MOVQ public+0(FP), DI
 	MOVQ digest_base+8(FP), SI
 	MOVQ digest_len+16(FP), DX
 	MOVQ sig+32(FP), CX
 	MOVQ scratch+40(FP), R8
 	CALL vg_ecdsa_p384_verify<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
 	RET
 
-// func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+// func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
 // Requires: AVX512F, AVX512VL, AVX, AVX2, BMI2, ADX, AVX512IFMA
-TEXT ·vgECDSAP521VerifyIFMA(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgECDSAP521VerifyIFMA(SB), $0-52
 	MOVQ public+0(FP), DI
 	MOVQ digest_base+8(FP), SI
 	MOVQ digest_len+16(FP), DX
 	MOVQ sig+32(FP), CX
 	MOVQ scratch+40(FP), R8
 	CALL vg_ecdsa_p521_verify_ifma<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgECDSAP521VerifyAVX2(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+// func vgECDSAP521VerifyAVX2(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
 // Requires: AVX, AVX2
-TEXT ·vgECDSAP521VerifyAVX2(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgECDSAP521VerifyAVX2(SB), $0-52
 	MOVQ public+0(FP), DI
 	MOVQ digest_base+8(FP), SI
 	MOVQ digest_len+16(FP), DX
 	MOVQ sig+32(FP), CX
 	MOVQ scratch+40(FP), R8
 	CALL vg_ecdsa_p521_verify_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
-TEXT ·vgECDSAP521Verify(SB), $8-53
-	STMXCSR 0(SP)
+// func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
+TEXT ·vgECDSAP521Verify(SB), $0-52
 	MOVQ public+0(FP), DI
 	MOVQ digest_base+8(FP), SI
 	MOVQ digest_len+16(FP), DX
 	MOVQ sig+32(FP), CX
 	MOVQ scratch+40(FP), R8
 	CALL vg_ecdsa_p521_verify<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
 	RET

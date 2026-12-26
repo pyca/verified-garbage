@@ -13,7 +13,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Go.OfSysV
 What the Go printer writes of the model's instructions
 (`TCB/X86_64/Go/Print.lean`), and the stubs Go calls the verified functions
 through (`TCB/X86_64/Go/Emit.lean`, "Stubs"; `TCB/Go.lean`): where they load each argument
-from, and Intel's sequence around the call, which nothing else checks.
+from, which nothing else checks.
 -/
 
 namespace VG.Test.X86_64Go
@@ -149,6 +149,9 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 -- Nor does it record how a frame whose size is in a register moves `rsp`.
 #guard (X86_64Go.printer.unencodable (.allocDyn .rdi .rax 65536)).isSome
 #guard (X86_64Go.printer.unencodable .freeDyn).isSome
+-- MXCSR is Go's: no code of its functions reads or writes it.
+#guard (X86_64Go.printer.unencodable (.ldmxcsr { base := .rsp })).isSome
+#guard (X86_64Go.printer.unencodable (.stmxcsr { base := .rsp })).isSome
 
 -- What a stub adds to its function's stack below the frame its prologue checks:
 -- a retpoline thunk's call, however many arguments its frame holds. 792 bytes
@@ -157,7 +160,7 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 
 /-- MD5's x86-64 artifact, as one of the Go target. -/
 def md5 : Option EmitArtifact :=
-  Artifacts.Md5.X86_64.artifacts.head?.map fun a => .of X86_64Go.emitter a.toGoX86_64
+  (Artifacts.Md5.X86_64.artifacts.head?.bind (·.toGoX86_64?)).map (.of X86_64Go.emitter)
 
 /-- Whether `checkStub` refuses MD5's artifact for its stack, on amd64 with
 the limit `limit` for a `NOSPLIT` chain: as on every architecture, from the
@@ -176,84 +179,43 @@ def refusedForStack (limit : Nat) : Bool :=
   refusedForStack (a.stack + X86_64Go.stubStack 0 - 1)
 #guard md5.any fun a => (X86_64Go.arch.checkStub a).toBool
 
--- A stub that runs `vg_mcdt_enter`: MXCSR saved before anything, the
--- arguments from Go's argument frame in the System V registers, in order (a
--- 32-bit one with `MOVL`), `LFENCE` before the saved MXCSR is loaded again,
--- and the result after the arguments: a slice's pointer and length, not its
--- capacity, which is a word of the frame all the same; before it, the features
--- it requires.
+-- A stub: the arguments from Go's argument frame in the System V registers, in
+-- order (a 32-bit one with `MOVL`), and the result after the arguments: a
+-- slice's pointer and length, not its capacity, which is a word of the frame
+-- all the same; before it, the features it requires.
 #guard X86_64Go.arch.stubAsm "vg_f" "out *[48]byte, n uint32, p []byte"
     [⟨"out", 8, true⟩, ⟨"n", 4, true⟩, ⟨"p_base", 8, true⟩, ⟨"p_len", 8, true⟩, ⟨"p_cap", 8, false⟩]
-    true ["avx2", "sse4.1"]
-    (some "vg_mcdt_enter") =
-  "\n// func vgF(out *[48]byte, n uint32, p []byte) (ret uint32, ok bool)\n\
+    true ["avx2", "sse4.1"] =
+  "\n// func vgF(out *[48]byte, n uint32, p []byte) (ret uint32)\n\
    // Requires: AVX2, SSE41\n\
-   TEXT ·vgF(SB), $8-45\n\
-   \tSTMXCSR 0(SP)\n\
-   \tCALL vg_mcdt_enter<>(SB)\n\
-   \tCMPL AX, $1\n\
-   \tJNE mode_failed\n\
+   TEXT ·vgF(SB), $0-44\n\
    \tMOVQ out+0(FP), DI\n\
    \tMOVL n+8(FP), SI\n\
    \tMOVQ p_base+16(FP), DX\n\
    \tMOVQ p_len+24(FP), CX\n\
    \tCALL vg_f<>(SB)\n\
-   \tLFENCE\n\
-   \tLDMXCSR 0(SP)\n\
    \tMOVL AX, ret+40(FP)\n\
-   \tMOVB $1, ok+44(FP)\n\
-   \tRET\n\
-   mode_failed:\n\
-   \tLDMXCSR 0(SP)\n\
-   \tMOVL $0, ret+40(FP)\n\
-   \tMOVB $0, ok+44(FP)\n\
    \tRET\n"
 
--- One that does not still saves MXCSR, and restores it after `LFENCE`: the
--- function's own code may have changed its status flags.
-#guard X86_64Go.arch.stubAsm "vg_g" "a *[66]byte" [⟨"a", 8, true⟩] true [] none =
-  "\n// func vgG(a *[66]byte) (ret uint32, ok bool)\n\
-   TEXT ·vgG(SB), $8-13\n\
-   \tSTMXCSR 0(SP)\n\
-   \tMOVQ a+0(FP), DI\n\
-   \tCALL vg_g<>(SB)\n\
-   \tLFENCE\n\
-   \tLDMXCSR 0(SP)\n\
-   \tMOVL AX, ret+8(FP)\n\
-   \tMOVB $1, ok+12(FP)\n\
-   \tRET\n"
-
--- A function with no result: the stub returns `ok` alone, right after the
--- arguments (aligned to 8), on both of its paths.
+-- A function with no result: no result in the frame, whose size is the end of
+-- the last argument, unaligned, as `go vet` computes it.
 #guard X86_64Go.arch.stubAsm "vg_h" "a *[66]byte, n uint32" [⟨"a", 8, true⟩, ⟨"n", 4, true⟩]
-    false [] (some "vg_mcdt_enter") =
-  "\n// func vgH(a *[66]byte, n uint32) (ok bool)\n\
-   TEXT ·vgH(SB), $8-17\n\
-   \tSTMXCSR 0(SP)\n\
-   \tCALL vg_mcdt_enter<>(SB)\n\
-   \tCMPL AX, $1\n\
-   \tJNE mode_failed\n\
+    false [] =
+  "\n// func vgH(a *[66]byte, n uint32)\n\
+   TEXT ·vgH(SB), $0-12\n\
    \tMOVQ a+0(FP), DI\n\
    \tMOVL n+8(FP), SI\n\
    \tCALL vg_h<>(SB)\n\
-   \tLFENCE\n\
-   \tLDMXCSR 0(SP)\n\
-   \tMOVB $1, ok+16(FP)\n\
-   \tRET\n\
-   mode_failed:\n\
-   \tLDMXCSR 0(SP)\n\
-   \tMOVB $0, ok+16(FP)\n\
    \tRET\n"
 
 -- A function with arguments after the sixth: each copied by `AX` to its
 -- stub's frame, the first at `0(SP)` (a 32-bit one with `MOVL`), where the
--- function finds them above its return address, MXCSR saved above them.
+-- function finds them above its return address.
 #guard X86_64Go.arch.stubAsm "vg_s" "a uint64, b uint64, c uint64, d uint64, e uint64, f uint64, g2 uint32, h uint64"
     ([⟨"a", 8, true⟩, ⟨"b", 8, true⟩, ⟨"c", 8, true⟩, ⟨"d", 8, true⟩, ⟨"e", 8, true⟩,
-      ⟨"f", 8, true⟩, ⟨"g2", 4, true⟩, ⟨"h", 8, true⟩]) true [] none =
-  "\n// func vgS(a uint64, b uint64, c uint64, d uint64, e uint64, f uint64, g2 uint32, h uint64) (ret uint32, ok bool)\n\
-   TEXT ·vgS(SB), $24-69\n\
-   \tSTMXCSR 16(SP)\n\
+      ⟨"f", 8, true⟩, ⟨"g2", 4, true⟩, ⟨"h", 8, true⟩]) true [] =
+  "\n// func vgS(a uint64, b uint64, c uint64, d uint64, e uint64, f uint64, g2 uint32, h uint64) (ret uint32)\n\
+   TEXT ·vgS(SB), $16-68\n\
    \tMOVL g2+48(FP), AX\n\
    \tMOVQ AX, 0(SP)\n\
    \tMOVQ h+56(FP), AX\n\
@@ -265,10 +227,7 @@ def refusedForStack (limit : Nat) : Bool :=
    \tMOVQ e+32(FP), R8\n\
    \tMOVQ f+40(FP), R9\n\
    \tCALL vg_s<>(SB)\n\
-   \tLFENCE\n\
-   \tLDMXCSR 16(SP)\n\
    \tMOVL AX, ret+64(FP)\n\
-   \tMOVB $1, ok+68(FP)\n\
    \tRET\n"
 
 -- Names as Go writes them: initialisms in capitals, and the variable of an

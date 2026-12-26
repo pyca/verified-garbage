@@ -76,8 +76,9 @@ assemblers may), or a commutative instruction's sources in the order they
 are written.
 
 The printer is partial, and the emitter refuses code with an instruction it
-refuses (`Printer.unencodable`): what the System V printer refuses, a
-call through memory (`callm`), since `-spectre=ret` refuses `CALL mem`
+refuses (`Printer.unencodable`): what the System V printer refuses, a read or
+write of MXCSR (`ldmxcsr`, `stmxcsr`), which Go keeps
+(`TCB/X86_64/Go/Target.lean`), a call through memory (`callm`), since `-spectre=ret` refuses `CALL mem`
 (`cmd/internal/obj/x86/asm6.go`), and a frame whose size is in a register
 (`allocDyn`, `freeDyn`), whose stack the assembler's stack-pointer table
 and the linker's `NOSPLIT` check need as a constant.
@@ -254,11 +255,10 @@ def printer : Printer isa where
   tables := X86_64.printer.tables
   -- The Go emitter does not align its functions (`TCB/Go.lean`).
   funcAlign := []
-  mcdt := Instr.mcdt
-  mcdtGuard := Instr.mcdtGuard
   unencodable i := X86_64.printer.unencodable i <|>
     match i with
     | .leaSym .. => none
+    | .ldmxcsr _ | .stmxcsr _ => some "it reads or writes MXCSR, which Go keeps"
     | .allocDyn .. | .freeDyn => some "its frame's size is in a register, which Go's assembler \
         cannot record in the function's stack-pointer table (pcsp), nor its linker add up in \
         the NOSPLIT check; take a frame of a fixed size"
