@@ -11,8 +11,7 @@ writes the artifacts of the Go ABI0 target on arm64 with
 (`TCB/AArch64/Go/Target.lean`): its printer (`TCB/AArch64/Go/Print.lean`),
 its stubs, and what it refuses: a function any of whose lines names `R28`
 (a branch on `x28`, which the printer's check of instructions does not see:
-`namesR28`), and one with more arguments on the stack than the stub has
-registers to copy them by (`stackRegs`).
+`namesR28`), and one with arguments on the stack (`refuseWords`).
 
 Each verified function is a file-local `NOSPLIT` function. One that calls
 nothing declares no bytes (`$0`), for which Go's assembler writes no frame
@@ -70,17 +69,21 @@ tables of every chain of `NOSPLIT` functions a stub calls, which are exact:
 the printer prints every write of the stack pointer as an instruction the
 assembler tracks. It does not add what the stub moves the stack pointer down
 by in its body (step 2 below). So the emitter checks each function's stack
-with that (`stubStack`, which grows with the number of stack arguments)
-against 792 bytes: those 800, less 8 for the frame pointer Go's functions
-save below their stack pointer, as `doStackCheck` counts them on arm64
-(`limit -= 8`).
+with that (`stubStack`) against 792 bytes: those 800, less 8 for the frame
+pointer Go's functions save below their stack pointer, as `doStackCheck`
+counts them on arm64 (`limit -= 8`).
 
 ## Stubs
 
-A stub is the Go ABI0 function Go code calls. It declares a frame of 16
-bytes, in which Go's prologue saves the link register (`0(RSP)`) and,
-below its stack pointer, the caller's frame pointer (`-8(RSP)`), as every
-Go arm64 function does (`cmd/internal/obj/arm64/obj7.go`, `preprocess`).
+A stub is the Go ABI0 function Go code calls. It declares no bytes (`$0`).
+As it makes a call, Go's assembler gives it the frame of 16 bytes every such
+function has, in which its prologue saves the link register (`0(RSP)`) and,
+below its stack pointer, the caller's frame pointer (`-8(RSP)`)
+(`cmd/internal/obj/arm64/obj7.go`, `preprocess`). It has no local variables,
+so it needs no `NO_LOCAL_POINTERS`, which Go's assembler guide asks of an
+assembly function with a local frame that makes calls (`doc/asm.html`,
+"Runtime Coordination").
+
 Go's own functions leave the word below their stack pointer to their
 caller, by reserving the top of their frames; the verified code's
 contracts let it write anything below its stack pointer
@@ -88,37 +91,29 @@ contracts let it write anything below its stack pointer
 
 1. loads the arguments from the argument frame (`name+off(FP)`) into the
    AAPCS64 argument registers, in the order of the signature's words
-   (`AArch64.argRegs`, `AArch64.abi`), and the `n` after the eighth, which
-   AAPCS64 passes on the stack, into `R9`, `R10`, … (`stackRegs`); a 32-bit
-   one with `MOVWU`, which clears the upper half of the register.
-   All of them before the stack pointer moves: the assembler turns an
-   offset of `FP` into one of `RSP` by the frame's size alone, not by the
-   moves of the stack pointer in the body (`cmd/internal/obj/arm64/asm7.go`,
-   `aclass`, `NAME_PARAM`: `c.autosize + a.Offset + 8`);
-2. moves the stack pointer down `S = 8 n + 8` bytes rounded up to 16
-   (`stackBelow`: `SUB $S, RSP`; 16 with no stack argument), as Go's ABI
-   keeps it aligned to 16 bytes ("The stack pointer, RSP, grows down and is
-   always aligned to 16 bytes", `cmd/compile/abi-internal.md`, "arm64
-   architecture", "Stack layout");
-3. with no argument on the stack, stores its return address at the new stack
-   pointer (`MOVD R30, 0(RSP)`), where Go's unwinder reads it
-   (`runtime/traceback.go`, `resolveInternal`: `lrPtr = frame.sp`), since the
-   copy Go's prologue stored is now `S` bytes higher; otherwise stores the
-   stack arguments there, the `i`-th (from 0)
-   at `8i(RSP)` (`MOVD`, the whole 8-byte slot), where AAPCS64 passes them
-   (`AArch64.stackArgAddr`: stage C puts each at the next stacked argument
-   address, which stage A sets to `sp`, each in a slot of 8 bytes, and
-   Apple's arm64 ABI puts the layouts `AArch64.abi` models at the same
-   offsets: `pairedNarrowStack`);
+   (`AArch64.argRegs`, `AArch64.abi`), a 32-bit one with `MOVWU`, which clears
+   the upper half of the register. All of them before the stack pointer
+   moves: the assembler turns an offset of `FP` into one of `RSP` by the
+   frame's size alone, not by the moves of the stack pointer in the body
+   (`cmd/internal/obj/arm64/asm7.go`, `aclass`, `NAME_PARAM`:
+   `c.autosize + a.Offset + 8`);
+2. moves the stack pointer down 16 bytes (`SUB $16, RSP`), below the saved
+   frame pointer, as Go's ABI keeps it aligned to 16 bytes ("The stack
+   pointer, RSP, grows down and is always aligned to 16 bytes",
+   `cmd/compile/abi-internal.md`, "arm64 architecture", "Stack layout");
+3. stores its return address at the new stack pointer (`MOVD R30, 0(RSP)`),
+   where Go's unwinder reads it (`runtime/traceback.go`, `resolveInternal`:
+   `lrPtr = frame.sp`), since the copy Go's prologue stored is now 16 bytes
+   higher;
 4. calls the function (`BL`);
-5. moves the stack pointer back (`ADD $S, RSP`), and stores the result, if
+5. moves the stack pointer back (`ADD $16, RSP`), and stores the result, if
    the function returns one (`MOVW R0, ret+off(FP)`).
 
-The stack arguments end at `8 n` bytes above the function's stack pointer,
-at most `S - 8` and so below the saved frame pointer at `-8(RSP)` of the
-stub, which the function then does not reach: it may only read its stack
-arguments (`AArch64.abi`'s `argArea` is read-only), and its calls and frames
-use only the stack below its stack pointer (`Abi.reserved`).
+A function with more arguments than those registers has no stub (`refuseWords`):
+AAPCS64 passes the ninth at the function's stack pointer
+(`AArch64.stackArgAddr`), which is where step 3 stores the return address.
+With the argument there, a profile's traceback would lose every caller of the
+stub.
 
 What the function leaves below the stack pointer is what its caller left
 there and public data (`AArch64.NoResidue`). It leaves `x28` (`g`), `x29`
@@ -137,47 +132,26 @@ calls `g`. -/
 def namesR28 (s : String) : Bool :=
   ((s.map fun c => if c.isAlphanum then c else ' ').splitOn " ").any (· == "R28")
 
-/-- The registers a stub copies the arguments it passes on the stack by
-(see "Stubs"): `R9`–`R15`, which carry no argument and have no fixed meaning
-in Go's ABI on arm64 (not `R16`/`R17`, which the linker's trampolines may
-overwrite, nor `R18`, the platform register). A function with more
-arguments on the stack has no stub. -/
-def stackRegs : List Reg := [.x9, .x10, .x11, .x12, .x13, .x14, .x15]
-
-/-- How far the stub moves the stack pointer down before the call, for `n`
-arguments on the stack: their `8 n` bytes, and 8 for the frame pointer Go
-saved below the stub's stack pointer, rounded up to 16 (see "Stubs"). -/
-def stackBelow (n : Nat) : Nat := roundUp (8 * n + 8) 16
-
-/-- The stack the stub of a function with `n` arguments on the stack uses
-below the frame it declares, which its prologue checks: what it moves the
-stack pointer down by (`stackBelow`: 16 with no stack argument). -/
-def stubStack (n : Nat) : Nat := stackBelow n
+/-- The stack a stub uses below the frame its prologue checks: what it moves
+the stack pointer down by (see "Stubs"). -/
+def stubStack (_ : Nat) : Nat := 16
 
 /-- See "Stack". -/
 def nosplitLimit : Nat := 792
 
-/-- Why the stub cannot pass `a`'s arguments (more on the stack than
-`stackRegs`), or `none`. -/
-def refuse (a : EmitArtifact) : Option String :=
-  let n := (a.sig.words 64).length - argRegs.length
-  if n ≤ stackRegs.length then none else
-    some s!"takes {n} arguments on the stack, more than the {stackRegs.length} \
-      registers its stub copies them by"
+/-- Why a stub cannot pass `n` words of arguments (some on the stack: see
+"Stubs"), or `none`. -/
+def refuseWords (n : Nat) : Option String :=
+  if n ≤ argRegs.length then none else
+    some s!"takes {n} words of arguments, more than the {argRegs.length} registers that carry \
+      them: the next would be where Go's unwinder reads the stub's return address"
 
 /-- The body of the stub of the file-local function `fn` (see "Stubs"). -/
 def stub (fn : String) (frame : Frame) : String :=
-  let load (w : Word) (o : Nat) (reg : Reg) :=
-    if w.size == 4 then s!"\tMOVWU {w.name}+{o}(FP), {reg.go}\n"
-    else s!"\tMOVD {w.name}+{o}(FP), {reg.go}\n"
-  let loads := (frame.args.zip argRegs).map fun ((w, o), reg) => load w o reg
-  let stack := (frame.args.drop argRegs.length).zip stackRegs
-  let below := stackBelow stack.length
-  String.join loads ++ String.join (stack.map fun ((w, o), reg) => load w o reg) ++
-  s!"\tSUB ${below}, RSP\n" ++
-  (if stack.isEmpty then "\tMOVD R30, 0(RSP)\n" else "") ++
-  String.join (stack.zipIdx.map fun ((_, reg), i) => s!"\tMOVD {reg.go}, {8 * i}(RSP)\n") ++
-  s!"\tBL {local_ fn}\n\tADD ${below}, RSP\n" ++
+  let loads := (frame.args.zip argRegs).map fun ((w, o), reg) =>
+    s!"\t{if w.size == 4 then "MOVWU" else "MOVD"} {w.name}+{o}(FP), {reg.go}\n"
+  String.join loads ++
+  s!"\tSUB $16, RSP\n\tMOVD R30, 0(RSP)\n\tBL {local_ fn}\n\tADD $16, RSP\n" ++
   (match frame.ret with | some r => s!"\tMOVW R0, ret+{r}(FP)\n" | none => "") ++ "\tRET\n"
 
 /-- The frame a `TEXT` declares, and the code in it (see the module docs). -/
@@ -205,11 +179,11 @@ def arch : Arch where
   refuseCode := refuseCode
   symLine reg sym := s!"MOVD ${sym}, {reg}"
   argRegs := argRegs.length
-  stubFrame _ := 16
+  stubFrame _ := 0
   stub := stub
   stubStack := stubStack
   nosplitLimit := nosplitLimit
-  refuse := refuse
+  refuse a := refuseWords (a.sig.words 64).length
   refuseLine l := if namesR28 l then
     some "names x28, which holds Go's g at every instruction" else none
 
