@@ -15,14 +15,14 @@ the block in `xmm0` (`core`), which stays there from one block to the next.
 Its functions' arguments are the modes' stack arguments: `schedule`, `rounds`,
 the chaining value's address, `data`, `n` and `scratch`. `prep` may change any
 register but `esp`, and the first `written` bytes of `scratch`; `core` keeps
-`esi`, `ebp` and `esp`, and what `prep` left for it (its `Ready` in
+`esi`, `edx` and `esp`, and what `prep` left for it (its `Ready` in
 `Proof/Aes/X86/Chain.lean`), which is kept by changes of `esi`, `ebp`, `edx`,
 `xmm0`, `xmm1` and the flags, and of the memory but `scratch`'s first
 `written` bytes, the schedule and the arguments 0 and 1.
 
 `mid` is the code of a mode around it, with the mode's own instructions before
 and after the cipher of each block (`Mode`): the next block's address is in
-`esi`, the blocks left are in `ebp` and the chaining value is in `xmm0`, and
+`esi`, the blocks left are in `edx` and the chaining value is in `xmm0`, and
 `xmm1` is the mode's.
 -/
 
@@ -104,13 +104,13 @@ def cfb : Mode := { pre := [], post := xorIn ++ [storeBlock] }
 def ofb : Mode :=
   { pre := [], post := [loadBlock, .xop (.bin .pxor .xmm1 .xmm0), .movdquStore (at_ .esi 0) .xmm1] }
 
-/-- The data's address, the number of blocks and the chaining value. -/
+/-- The data's address, the chaining value and the number of blocks. -/
 def load : List Instr :=
-  [.mov .esi (.mem (argOp 3)), .mov .ebp (.mem (argOp 4)), .mov .edx (.mem (argOp 2)),
-    .movdquLoad .xmm0 (at_ .edx 0)]
+  [.mov .esi (.mem (argOp 3)), .mov .edx (.mem (argOp 2)), .movdquLoad .xmm0 (at_ .edx 0),
+    .mov .edx (.mem (argOp 4))]
 
 /-- On to the next block; ZF is set when none is left. -/
-def next : List Instr := [.alu .add .esi (.imm 16), .alu .sub .ebp (.imm 1)]
+def next : List Instr := [.alu .add .esi (.imm 16), .alu .sub .edx (.imm 1)]
 
 /-- The chaining value stored. -/
 def store : List Instr := [.mov .edx (.mem (argOp 2)), .movdquStore (at_ .edx 0) .xmm0]

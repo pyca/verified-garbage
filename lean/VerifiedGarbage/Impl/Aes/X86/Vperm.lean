@@ -140,11 +140,11 @@ def restore : List Instr := d.savedRegs.map fun p => .mov p.1 (.mem (at_ .edi p.
 none is left). -/
 def body : Prog isa :=
   .seq (.block [.movdquLoad .xmm0 (at_ .esi 0)])
-    (.seq d.core (.block [.movdquStore (at_ .esi 0) .xmm0, .alu .add .esi (.imm 16), .alu .sub .ebp (.imm 1)]))
+    (.seq d.core (.block [.movdquStore (at_ .esi 0) .xmm0, .alu .add .esi (.imm 16), .alu .sub .edx (.imm 1)]))
 
 /-- The data pointer and the count, and the count's test. -/
 def dataArgs : List Instr :=
-  [.mov .esi (.mem (argOp 2)), .mov .ebp (.mem (argOp 3)), .alu .test .ebp (.reg .ebp)]
+  [.mov .esi (.mem (argOp 2)), .mov .edx (.mem (argOp 3)), .alu .test .edx (.reg .edx)]
 
 /-- The functions of whole blocks in place. -/
 def blocks : Prog isa :=

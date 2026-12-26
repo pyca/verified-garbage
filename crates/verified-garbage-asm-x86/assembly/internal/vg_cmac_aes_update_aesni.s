@@ -17,9 +17,9 @@ vg_cmac_aes_update_aesni:
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov esi, DWORD PTR [esp+16]
-	mov ebp, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+12]
 	movdqu xmm0, XMMWORD PTR [edx]
+	mov edx, DWORD PTR [esp+20]
 21:
 	movdqu xmm1, XMMWORD PTR [esi]
 	pxor xmm0, xmm1
@@ -68,7 +68,7 @@ vg_cmac_aes_update_aesni:
 	aesenclast xmm0, xmm6
 23:
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	jne 21b
 	mov edx, DWORD PTR [esp+12]
 	movdqu XMMWORD PTR [edx], xmm0

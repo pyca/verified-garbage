@@ -23,9 +23,9 @@ vg_aes_xts_encrypt_aesni:
 	movdqu XMMWORD PTR [edx+368], xmm6
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
-	mov ebp, DWORD PTR [esp+12]
+	mov ebx, DWORD PTR [esp+12]
 	mov edi, DWORD PTR [esp+20]
-	movdqu xmm7, XMMWORD PTR [ebp]
+	movdqu xmm7, XMMWORD PTR [ebx]
 	cmp edi, 6
 	jb 21f
 22:
@@ -304,7 +304,7 @@ vg_aes_xts_encrypt_aesni:
 	sub edi, 1
 	jne 28b
 27:
-	movdqu XMMWORD PTR [ebp], xmm7
+	movdqu XMMWORD PTR [ebx], xmm7
 20:
 	mov eax, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [eax+2064]

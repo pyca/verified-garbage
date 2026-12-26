@@ -145,8 +145,8 @@ vg_aes_encrypt_blocks_ssse3:
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [ebx], xmm0
 	mov esi, DWORD PTR [esp+12]
-	mov ebp, DWORD PTR [esp+16]
-	test ebp, ebp
+	mov edx, DWORD PTR [esp+16]
+	test edx, edx
 	je 21f
 22:
 	movdqu xmm0, XMMWORD PTR [esi]
@@ -242,7 +242,7 @@ vg_aes_encrypt_blocks_ssse3:
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [esi], xmm0
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	jne 22b
 21:
 	mov ebx, DWORD PTR [edi+464]
