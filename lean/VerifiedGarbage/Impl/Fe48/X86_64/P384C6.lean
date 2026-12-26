@@ -395,10 +395,11 @@ def constW (i : Nat) : Nat :=
 
 def setC : List Instr := setConst 32 CS (P384Ecdh.wordsNum constW 32)
 
-/-- Lane 3 of the slot of constants to 1. -/
-def setOne : List Instr :=
-  [.mov32 .rax (.imm 1), .store (at_ .rdi (CS + 24)) .rax, .alu32 .xor .rax (.reg .rax)] ++
-  (List.range 7).map fun j => .store (at_ .rdi (CS + 32 * (j + 1) + 24)) .rax
+/-- The slot of constants after the table: lane 3 becomes 1. -/
+def constW1 (i : Nat) : Nat := if i % 4 = 3 then P384Ecdh.limb48 1 (i / 4) else constW i
+
+/-- Lane 3 of the slot of constants to 1 (the slot written again). -/
+def setOne : List Instr := setConst 32 CS (P384Ecdh.wordsNum constW1 32)
 
 /-- The name of the static of the lookup's rows: row `t`, lane `j` holds `2^(4 t + j)`. -/
 def selName : String := "VG_P384_ECDH_SEL"
