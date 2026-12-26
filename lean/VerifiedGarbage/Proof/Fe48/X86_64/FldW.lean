@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldL
 public import VerifiedGarbage.Proof.Fe48.X86_64.LimbLoopN
+public import VerifiedGarbage.Impl.Fe48.X86_64.P521K
 
 -- separate module: the framework of P-521's comb, whose limbs are of two widths, apart from P-384's
 
@@ -20,6 +21,8 @@ namespace VG.Proof.Fe48.X86_64
 
 open VG VG.X86_64
 open VG.Proof.P256.X86_64.Ifma
+open VG.Impl.Rsa.X86_64.CrtIfma (at_)
+open VG.Proof.Bignum.X86_64.Ifma (qv)
 
 section
 variable {m : Nat} [NeZero m]
@@ -310,6 +313,443 @@ theorem checkW_wp {P : Par} {M : Nat} (hM : 1 ≤ M) {l h : Nat → Int} {neg : 
   refine WP.mono (srun_ok hc is (srel0 P l h s₀) h4) fun s hs => ⟨_, hs, fun k hk => ?_⟩
   obtain ⟨a, b⟩ := chkW_ok hB hR hlo hhi h2 h5 hs h3 hk
   exact ⟨⟨_, a⟩, b⟩
+
+end
+
+
+/-! ## Blocks with bounds on each register -/
+
+/-- Bounds of the first `N` registers. -/
+def bdW (N : Nat) (f : Nat → Int) (d : Int) (r : Nat) : Int := bif Nat.blt r N then f r else d
+
+/-- The limbs of register `r` are within `[l r, h r]`, for the first `N`. -/
+def WithinW (N : Nat) (l h : Nat → Int) (s : State) : Prop := ∀ r < N, ∀ k < 4, l r ≤ (envOf s).v r k ∧ (envOf s).v r k ≤ h r
+
+theorem WithinW.env {N : Nat} {l h : Nat → Int} {s : State} (hw : WithinW N l h s) :
+    EnvOK s (bnds (bdW N l (-2 ^ 63)) (bdW N h (2 ^ 63 - 1))) := by
+  refine ⟨fun r k hk => ?_, fun b d k hk => ?_⟩
+  · show bdW N l _ r ≤ _ ∧ _ ≤ bdW N h _ r
+    unfold bdW
+    cases hb : Nat.blt r N with
+    | true => exact hw r (Nat.blt_eq.mp hb) k hk
+    | false =>
+      show (-2 ^ 63 : Int) ≤ (qv s (VG.Impl.Rsa.X86_64.CrtIfma.vreg r) k).toInt ∧ (qv s (VG.Impl.Rsa.X86_64.CrtIfma.vreg r) k).toInt ≤ 2 ^ 63 - 1
+      generalize qv s (VG.Impl.Rsa.X86_64.CrtIfma.vreg r) k = v
+      have := BitVec.toInt_lt (x := v); have := BitVec.le_toInt (x := v)
+      omega
+  · show (-2 ^ 64 : Int) ≤ (envOf s).m b d k ∧ (envOf s).m b d k ≤ 2 ^ 64
+    simp only [envOf]
+    split
+    · have := (s.mem.readW (s.gpr b + BitVec.ofNat 64 (d + 8 * k)) 64).isLt; omega
+    · generalize s.mem.readW (s.gpr b + BitVec.ofNat 64 (d + 8 * k)) 64 = v
+      have := BitVec.toInt_lt (x := v); have := BitVec.le_toInt (x := v)
+      omega
+
+theorem rg_ltW {o n : Nat} (ho : o + n ≤ 32) : ∀ r ∈ rg o n, r < 32 := by
+  intro r hr
+  obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hr
+  have := List.mem_range.1 hj
+  show o + j < 32; omega
+
+theorem mem_rg {o j n : Nat} (hj : j < n) : o + j ∈ rg o n := List.mem_map.2 ⟨j, List.mem_range.2 hj, rfl⟩
+
+/-- A checked block's result is the number in the registers from `o` of before, each register within its bounds. -/
+theorem carry_okW {m : Nat} [NeZero m] {P : Par} {n N o : Nat} {l h : Nat → Int} {L H : Nat → Nat} {is : List Instr} {s₀ : State}
+    (hc : Ctx P s₀) (hw : WithinW N l h s₀) (ho : o + n ≤ 32) (hL : ∀ r ∈ rg o n, ivO - 2 ^ 63 ≤ L r)
+    (hH : ∀ r ∈ rg o n, H r < ivO + 2 ^ 63)
+    (e : checkW P m (bdW N l (-2 ^ 63)) (bdW N h (2 ^ 63 - 1)) (linR (m - 1) (wds n) (rg o n)) (wds n) (rg o n) L H is = some ()) :
+    WP isa (.block is) s₀ fun s => Vs P s₀ s ∧ ∀ k < 4, ofI m (nR n s o k) = ofI m (nR n s₀ o k) ∧
+      ∀ j < n, (L (o + j) : Int) - ivO ≤ (envOf s).v (o + j) k ∧ (envOf s).v (o + j) k ≤ (H (o + j) : Int) - ivO := by
+  have hr := rg_ltW ho
+  refine WP.mono (checkW_wp (Nat.pos_of_ne_zero (NeZero.ne m)) hc hw.env hr hL hH e) fun s ⟨σ, hs, h⟩ => ⟨hs.vs hc.small, fun k hk => ?_⟩
+  obtain ⟨⟨V, h1⟩, h2⟩ := h k hk
+  rw [linR_ok _ hr, sumL_rg, sumL_rg] at h1
+  exact ⟨ofI_dvd h1, fun j hj => h2 (o + j) (mem_rg hj)⟩
+
+/-- A checked block's result is the product of the numbers in the registers from `0` and `o`, each register within its bounds. -/
+theorem prod_okW {m : Nat} [NeZero m] {P : Par} {n N o : Nat} {l h : Nat → Int} {L H : Nat → Nat} {is : List Instr} {s₀ : State}
+    (hc : Ctx P s₀) (hw : WithinW N l h s₀) (ho : o + n ≤ 32) (hn : n ≤ 32) (hL : ∀ r ∈ rg 0 n, ivO - 2 ^ 63 ≤ L r)
+    (hH : ∀ r ∈ rg 0 n, H r < ivO + 2 ^ 63)
+    (e : checkW P m (bdW N l (-2 ^ 63)) (bdW N h (2 ^ 63 - 1)) (mulR (m - 1) (wds n) (wds n) (rg 0 n) (rg o n)) (wds n) (rg 0 n)
+      L H is = some ()) :
+    WP isa (.block is) s₀ fun s => Vs P s₀ s ∧ ∀ k < 4, ofI m (nR n s 0 k) = ofI m (nR n s₀ 0 k) * ofI m (nR n s₀ o k) ∧
+      ∀ j < n, (L (0 + j) : Int) - ivO ≤ (envOf s).v (0 + j) k ∧ (envOf s).v (0 + j) k ≤ (H (0 + j) : Int) - ivO := by
+  have h0 := rg_ltW (o := 0) (n := n) (by omega)
+  refine WP.mono (checkW_wp (Nat.pos_of_ne_zero (NeZero.ne m)) hc hw.env h0 hL hH e) fun s ⟨σ, hs, h⟩ => ⟨hs.vs hc.small, fun k hk => ?_⟩
+  obtain ⟨⟨V, h1⟩, h2⟩ := h k hk
+  rw [mulR_ok _ (rg_ltW ho) h0, sumL_rg, sumL_rg, sumL_rg] at h1
+  exact ⟨(ofI_dvd h1).trans (ofI_mul _ _), fun j hj => h2 (0 + j) (mem_rg hj)⟩
+
+/-- The first `c` elements are a product's factors, four from place 0 within `YA` units and then four from place `yb` within
+`YB`, none negative, and the others are in slots, none in the parts `zs`. -/
+structure ArgsW (al n yb : Nat) (YA YB : Int) (zs : List (Nat × Nat)) (c : Nat) (K : List EntS) : Prop where
+  len : c ≤ K.length
+  reg : ∀ i < c, (K.getD i .zero).b = (if i < 4 then 0 else yb) ∧ (K.getD i .zero).k = i % 4 ∧
+    (K.getD i .zero).hi ≤ (if i < 4 then YA else YB) ∧ (K.getD i .zero).lo ≤ 0
+  slot : ∀ a ∈ K.drop c, Slot al n zs a.ent
+
+instance (al n yb : Nat) (YA YB : Int) (zs : List (Nat × Nat)) (c : Nat) (K : List EntS) : Decidable (ArgsW al n yb YA YB zs c K) :=
+  decidable_of_iff (c ≤ K.length ∧ (∀ i < c, (K.getD i .zero).b = (if i < 4 then 0 else yb) ∧ (K.getD i .zero).k = i % 4 ∧
+    (K.getD i .zero).hi ≤ (if i < 4 then YA else YB) ∧ (K.getD i .zero).lo ≤ 0) ∧ ∀ a ∈ K.drop c, Slot al n zs a.ent)
+    ⟨fun ⟨a, b, c⟩ => ⟨a, b, c⟩, fun ⟨a, b, c⟩ => ⟨a, b, c⟩⟩
+
+/-- Four elements in the registers from 0, in `[0, Y]` units. -/
+def oneW (Y : Int) : List EntS := [⟨0, 0, Y, 0⟩, ⟨0, 1, Y, 0⟩, ⟨0, 2, Y, 0⟩, ⟨0, 3, Y, 0⟩]
+
+theorem holds_prodW {m : Nat} [NeZero m] {P : Par} {U : Nat → Nat} {n yb : Nat} {YA YB Y : Int} {c : Nat} {zs : List (Nat × Nat)}
+    {s₀ s : State} {K : List EntS} {x : Nat → Fin m} {y : Nat → Fin m} (hv : Vs { P with zs } s₀ s) (hA : ArgsW P.al n yb YA YB zs c K)
+    (hH : HoldsW U P.al n s₀ K x) (h4 : ∀ k < 4, HdW U P.al n s ⟨0, k, Y, 0⟩ (y k)) :
+    HoldsW U P.al n s (oneW Y ++ K.drop c) fun i => if i < 4 then y i else x (i - 4 + c) := by
+  intro i hi
+  by_cases h : i < 4
+  · simp only [h, ite_true]
+    have := h4 i h
+    obtain rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+    all_goals exact this
+  · simp only [h, ite_false]
+    have hi' : i - 4 + c < K.length := by
+      simp only [List.length_append, List.length_drop, oneW, List.length_cons, List.length_nil] at hi; have := hA.len; omega
+    have e : (oneW Y ++ K.drop c).getD i .zero = K.getD (i - 4 + c) .zero := by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by show 4 ≤ i; omega), List.getElem?_drop, List.getD_eq_getElem?_getD, Nat.add_comm c]
+      rfl
+    rw [e]
+    refine HdW.keep hv (hA.slot _ ?_) (hH _ hi')
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi', Option.getD_some, List.mem_drop_iff_getElem]
+    exact ⟨i - 4, by omega, by congr 1; omega⟩
+
+/-- The carries and products of four elements of `n` limbs, whose second factors are at place `yb`: a carry's inputs within `Yc`
+units, a product's first factors within `Ya` units (`Yc` where the product carries them first, `ca`) and second within `Yb` (`Yc`
+where `cb`), none negative, and results in `[0, Yo]` units, with code `car` and `ml ca cb` whose own slots are in the parts `zs`
+of the working space. -/
+structure ProdsW (P : Par) (m n yb : Nat) (U : Nat → Nat) (Ya Yb Yc Yo : Int) [NeZero m] (zs : List (Nat × Nat)) (car : List Instr)
+    (ml : Bool → Bool → List Instr) : Prop where
+  cst : 4 ≤ P.cst.length
+  car_ok {s₀ : State} (hc : Ctx P s₀) {K : List EntS} {x : Nat → Fin m} (hA : ArgsW P.al n yb Yc Yc zs 4 K) (hH : HoldsW U P.al n s₀ K x) :
+    WP isa (.block car) s₀ fun s => Vs P s₀ s ∧ HoldsW U P.al n s (oneW Yo ++ K.drop 4) fun i => if i < 4 then x i else x (i - 4 + 4)
+  mul_ok (ca cb : Bool) {s₀ : State} (hc : Ctx P s₀) {K : List EntS} {x : Nat → Fin m}
+    (hA : ArgsW P.al n yb (if ca then Yc else Ya) (if cb then Yc else Yb) zs 8 K) (hH : HoldsW U P.al n s₀ K x) :
+    WP isa (.block (ml ca cb)) s₀ fun s => Vs P s₀ s ∧ HoldsW U P.al n s (oneW Yo ++ K.drop 8) fun i => if i < 4 then x i * x (4 + i) else x (i - 4 + 8)
+
+/-! ## Programs of blocks over 11 limbs -/
+
+/-- What a product block does: carry four elements, or multiply eight, carrying the first or second four first. -/
+inductive PK where
+  | car
+  | mul (ca cb : Bool)
+
+/-- One factor only. -/
+def PK.sq : PK → Bool
+  | .car => true
+  | .mul .. => false
+
+def PK.c (k : PK) : Nat := cOf k.sq
+
+def PK.ya (Ya Yc : Int) : PK → Int
+  | .car => Yc
+  | .mul ca _ => if ca then Yc else Ya
+
+def PK.yb (Yb Yc : Int) : PK → Int
+  | .car => Yc
+  | .mul _ cb => if cb then Yc else Yb
+
+def PK.code (car : List Instr) (ml : Bool → Bool → List Instr) : PK → List Instr
+  | .car => car
+  | .mul ca cb => ml ca cb
+
+/-- What it does to the values, as `Pts.lean`'s blocks. -/
+def PK.blks : PK → List Blk
+  | .car => []
+  | .mul .. => [.mul]
+
+open VG.Impl.Fe48.X86_64.P521K (ldA11 ldB11 stR11)
+
+/-- Blocks: straight-line under masks, loops over the 11 limbs, carries and products through slots (the factors at bytes
+`a` and `b`, or in registers where `a` is 0; the result to byte `o`, or left in registers where it is 0). -/
+inductive BlkW where
+  | lin (o : List Out) (m6 m7 : Nat) (is : List Instr)
+  | loop (o : List Out) (m6 m7 : Nat) (body : List Instr)
+  | prod (k : PK) (a b o : Nat)
+
+/-- The code of a carry or product through slots, with the calls inlined. -/
+def prodCW (car : List Instr) (ml : Bool → Bool → List Instr) (k : PK) (a b o : Nat) : Prog isa :=
+  if a = 0 ∧ o = 0 then .block (k.code car ml) else
+    .seq (.block (leaL (prodLeas k.sq a b o)))
+      (.seq (.block (if a = 0 then [] else ldA11 ++ (if k.sq then [] else ldB11)))
+        (.seq (.block (k.code car ml)) (.block (if o = 0 then [] else stR11))))
+
+def BlkW.prog (car : List Instr) (ml : Bool → Bool → List Instr) : BlkW → Prog isa
+  | .lin _ m6 m7 is => .block (kpre m6 m7 ++ is)
+  | .loop _ m6 m7 body => .seq (.block (kpre m6 m7 ++ [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 11)])) (limbLoop body)
+  | .prod k a b o => prodCW car ml k a b o
+
+/-- A product's factors into place 0 (and 11), the other elements where they are. -/
+def ldOutsW (c : Nat) (K : List EntS) : List Out :=
+  cpOuts (fun i => if i < c then (if i < 4 then 0 else 11, i % 4) else ((K.getD i .zero).b, (K.getD i .zero).k)) (max c K.length)
+
+/-- The loads, rebased. -/
+def ldRW (s : Bool) (a b : Nat) : List Instr :=
+  ldA11.map (rbI (a : Int)) ++ (if s then [] else ldB11.map (rbI (b : Int)))
+
+/-- The elements after a product's loads. -/
+def prodK1W (k : PK) (a : Nat) (K : List EntS) : List EntS := if a = 0 then K else outKS K (ldOutsW k.c K)
+
+/-- The elements after a product. -/
+def prodK2W (Yo : Int) (k : PK) (a : Nat) (K : List EntS) : List EntS := oneW Yo ++ (prodK1W k a K).drop k.c
+
+def BlkW.ents (Yo : Int) (K : List EntS) : BlkW → List EntS
+  | .lin o .. | .loop o .. => outKS K o
+  | .prod k a _ o => if o = 0 then prodK2W Yo k a K else outKS (prodK2W Yo k a K) (stOuts (o / 32 + 32) (prodK2W Yo k a K))
+
+/-- What a block computes, as `Pts.lean`'s blocks. -/
+def BlkW.blks : BlkW → List Blk
+  | .lin o .. | .loop o .. => [.lin o []]
+  | .prod k .. => k.blks
+
+/-- The checks of a block. -/
+def BlkW.Ok (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) : BlkW → Prop
+  | .lin o m6 m7 is => linChkSK P (kmL m6 m7) 11 X K o is = some ()
+  | .loop o m6 m7 body => body.all (safeI .r11) = true ∧ linChkSK P (kmL m6 m7) 11 X K o (unrollN 11 body) = some ()
+  | .prod k a b o => (a ≠ 0 → linChkS P 11 X K (ldOutsW k.c K) (ldRW k.sq a b) = some ()) ∧
+      ArgsW P.al 11 11 (k.ya Ya Yc) (k.yb Yb Yc) zs k.c (prodK1W k a K) ∧
+      (o ≠ 0 → linChkS P 11 X (prodK2W Yo k a K) (stOuts (o / 32 + 32) (prodK2W Yo k a K)) (stR11.map (rbI (o : Int))) = some ())
+
+noncomputable instance (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) :
+    (b : BlkW) → Decidable (b.Ok P Ya Yb Yc Yo X zs K)
+  | .lin o m6 m7 is => inferInstanceAs (Decidable (linChkSK P (kmL m6 m7) 11 X K o is = some ()))
+  | .loop .. => inferInstanceAs (Decidable (_ ∧ _))
+  | .prod .. => inferInstanceAs (Decidable (_ ∧ _ ∧ _))
+
+def seqCW (car : List Instr) (ml : Bool → Bool → List Instr) : List BlkW → Prog isa
+  | [] => .block []
+  | [b] => b.prog car ml
+  | b :: l => .seq (b.prog car ml) (seqCW car ml l)
+
+def seqKW (Yo : Int) (K : List EntS) : List BlkW → List EntS
+  | [] => K
+  | b :: l => seqKW Yo (b.ents Yo K) l
+
+def SeqOkW (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) : List BlkW → Prop
+  | [] => True
+  | b :: l => b.Ok P Ya Yb Yc Yo X zs K ∧ SeqOkW P Ya Yb Yc Yo X zs (b.ents Yo K) l
+
+noncomputable instance SeqOkW.dec (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) :
+    (K : List EntS) → (l : List BlkW) → Decidable (SeqOkW P Ya Yb Yc Yo X zs K l)
+  | _, [] => inferInstanceAs (Decidable True)
+  | K, b :: l => @instDecidableAnd _ _ _ (SeqOkW.dec P Ya Yb Yc Yo X zs (b.ents Yo K) l)
+
+/-- From the elements `K` the blocks can run, and give the elements `K'`. -/
+structure RunW (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) (l : List BlkW) (K' : List EntS) :
+    Prop where
+  ok : SeqOkW P Ya Yb Yc Yo X zs K l
+  le : LeKS (seqKW Yo K l) K'
+
+noncomputable instance (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) (l : List BlkW)
+    (K' : List EntS) : Decidable (RunW P Ya Yb Yc Yo X zs K l K') :=
+  decidable_of_iff (SeqOkW P Ya Yb Yc Yo X zs K l ∧ LeKS (seqKW Yo K l) K') ⟨fun ⟨a, b⟩ => ⟨a, b⟩, fun ⟨a, b⟩ => ⟨a, b⟩⟩
+
+theorem seqX_append {m : Nat} [NeZero m] (x : Nat → Fin m) : ∀ (a b : List Blk), seqX x (a ++ b) = seqX (seqX x a) b
+  | [], _ => rfl
+  | c :: a, b => seqX_append (c.val x) a b
+
+theorem ldA11_safe : ldA11.all (safeI .r8) = true := by decide
+theorem ldB11_safe : ldB11.all (safeI .r9) = true := by decide
+theorem stR11_safe : stR11.all (safeI .rdx) = true := by decide
+
+section
+variable {m : Nat} [NeZero m] {U : Nat → Nat} {P : Par} {Ya Yb Yc Yo : Int} {X : Nat} {zs : List (Nat × Nat)}
+  {car : List Instr} {ml : Bool → Bool → List Instr}
+
+theorem HoldsW.lt {al n : Nat} {s u : State} {K : List EntS} {x : Nat → Fin m} (h : HoldsW U al n s K x)
+    (hl : Lt s u) : HoldsW U al n u K x := by
+  intro i hi
+  have H := h i hi
+  refine ⟨fun j hj => ?_, ?_⟩
+  · rw [pl_lt hl]; exact H.bd j hj
+  · rw [← H.val]
+    exact congrArg _ (congrArg (numL · n) (funext fun j => pl_lt hl _ _))
+
+/-- Copies do not change the elements' values. -/
+theorem HoldsW.cp {al n : Nat} {s : State} {K : List EntS} {x : Nat → Fin m} {f : Nat → Nat × Nat}
+    {len : Nat} (h : HoldsW U al n s (outKS K (cpOuts f len)) (outX x (cpOuts f len))) :
+    HoldsW U al n s (outKS K (cpOuts f len)) x :=
+  h.congr fun i hi => by
+    rw [outKS_length, cpOuts_length] at hi
+    exact cpOuts_val x f hi
+
+variable (hX : ∀ j < 11, X * U j < 2 ^ 63) (hal : P.al < 32)
+include hX hal
+
+/-- A product's loads. -/
+theorem ld_okW {s : Bool} {c a b : Nat} (hcs : c = cOf s) {s₁ : State} (hc : Ctx P s₁) {K : List EntS}
+    {x : Nat → Fin m} (hH : HoldsW U P.al 11 s₁ K x)
+    (hk : a ≠ 0 → linChkS P 11 X K (ldOutsW c K) (ldRW s a b) = some ())
+    (h8 : a ≠ 0 → s₁.gpr .r8 = s₁.gpr .rdi + BitVec.ofInt 64 (a : Int))
+    (h9 : a ≠ 0 → s = false → s₁.gpr .r9 = s₁.gpr .rdi + BitVec.ofInt 64 (b : Int)) :
+    WP isa (.block (if a = 0 then [] else ldA11 ++ (if s then [] else ldB11))) s₁ fun t =>
+      Vs P s₁ t ∧ Kp s₁ t ∧ HoldsW U P.al 11 t (if a = 0 then K else outKS K (ldOutsW c K)) x := by
+  subst hcs
+  by_cases ha : a = 0
+  · simp only [ha, ↓reduceIte]
+    exact WP.block_nil ⟨Vs.refl _ _, Kp.refl _, hH⟩
+  simp only [ha, ↓reduceIte]
+  have hw := lin_okW hX hal hc hH (hk ha)
+  have post : ∀ t, ((∃ σ, SRel P σ s₁ t) ∧ HoldsW U P.al 11 t (outKS K (ldOutsW (cOf s) K)) (outX x (ldOutsW (cOf s) K))) →
+      Kp s₁ t → Vs P s₁ t ∧ Kp s₁ t ∧ HoldsW U P.al 11 t (outKS K (ldOutsW (cOf s) K)) x :=
+    fun t ⟨⟨_, r⟩, H⟩ hp => ⟨r.vs hc.small, hp, HoldsW.cp H⟩
+  cases s
+  · simp only [ldRW, Bool.false_eq_true, ↓reduceIte] at hw ⊢
+    rw [WP.block_append_iff] at hw ⊢
+    refine WP.mono (block_rb_kp ldA11_safe (h8 ha) hw) fun t ⟨hw', hp⟩ => ?_
+    refine WP.mono (block_rb_kp ldB11_safe (by rw [hp.1]; exact h9 ha rfl) hw') fun t' ⟨hq, hp'⟩ =>
+      post t' hq (hp.trans hp')
+  · simp only [ldRW, ↓reduceIte, List.append_nil] at hw ⊢
+    exact WP.mono (block_rb_kp ldA11_safe (h8 ha) hw) fun t ⟨hq, hp⟩ => post t hq hp
+
+/-- A product's store. -/
+theorem stL_okW {o : Nat} {s₂ : State} (hc : Ctx P s₂) {K : List EntS}
+    {x : Nat → Fin m} (hH : HoldsW U P.al 11 s₂ K x)
+    (hk : o ≠ 0 → linChkS P 11 X K (stOuts (o / 32 + 32) K) (stR11.map (rbI (o : Int))) = some ())
+    (hd : o ≠ 0 → s₂.gpr .rdx = s₂.gpr .rdi + BitVec.ofInt 64 (o : Int)) :
+    WP isa (.block (if o = 0 then [] else stR11)) s₂ fun t =>
+      Vs P s₂ t ∧ Kp s₂ t ∧ HoldsW U P.al 11 t (if o = 0 then K else outKS K (stOuts (o / 32 + 32) K)) x := by
+  by_cases ho : o = 0
+  · simp only [ho, ↓reduceIte]
+    exact WP.block_nil ⟨Vs.refl _ _, Kp.refl _, hH⟩
+  simp only [ho, ↓reduceIte]
+  exact WP.mono (block_rb_kp stR11_safe (hd ho) (lin_okW hX hal hc hH (hk ho))) fun t ⟨⟨⟨_, r⟩, H⟩, hp⟩ =>
+    ⟨r.vs hc.small, hp, HoldsW.cp H⟩
+
+end
+
+section
+variable {m : Nat} [NeZero m] {U : Nat → Nat} {P : Par} {Ya Yb Yc Yo : Int} {X : Nat} {zs : List (Nat × Nat)}
+  {car : List Instr} {ml : Bool → Bool → List Instr}
+
+/-- A product's core. -/
+theorem core_okW (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {k : PK} {a : Nat} {t : State} (hc : Ctx P t) {K : List EntS}
+    {x : Nat → Fin m} (hA : ArgsW P.al 11 11 (k.ya Ya Yc) (k.yb Yb Yc) zs k.c (prodK1W k a K))
+    (hH : HoldsW U P.al 11 t (prodK1W k a K) x) :
+    WP isa (.block (k.code car ml)) t fun u => Vs P t u ∧ HoldsW U P.al 11 u (prodK2W Yo k a K) (seqX x k.blks) := by
+  cases k with
+  | car =>
+    refine WP.mono (h.car_ok hc hA hH) fun u ⟨v, H⟩ => ⟨v, H.congr fun i _ => ?_⟩
+    show (if i < 4 then x i else x (i - 4 + 4)) = x i
+    split <;> first | rfl | (congr 1; omega)
+  | mul ca cb => exact h.mul_ok ca cb hc hA hH
+
+variable (hp : ParL P) (hX : ∀ j < 11, X * U j < 2 ^ 63) (hal : P.al < 32)
+include hp hX hal
+
+/-- A carry or product through slots. -/
+theorem prodW_ok (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS}
+    {x : Nat → Fin m} (hH : HoldsW U P.al 11 s₀ K x) {k : PK} {a b o : Nat} (hb : (BlkW.prod k a b o).Ok P Ya Yb Yc Yo X zs K) :
+    WP isa (prodCW car ml k a b o) s₀ fun t => VsL P s₀ t ∧ Ctx P t ∧ KOk kFix t ∧
+      HoldsW U P.al 11 t ((BlkW.prod k a b o).ents Yo K) (seqX x k.blks) := by
+  obtain ⟨hld, hA, hst⟩ := hb
+  by_cases hz : a = 0 ∧ o = 0
+  · obtain ⟨rfl, rfl⟩ := hz
+    simp only [prodCW, and_self, ↓reduceIte]
+    refine WP.mono (core_okW (x := x) h hc hA (by simp only [prodK1W, ↓reduceIte]; exact hH)) fun t ⟨v, H⟩ => ?_
+    have V := v.vsL
+    exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, by simp only [BlkW.ents, ↓reduceIte]; exact H⟩
+  simp only [prodCW, hz, ↓reduceIte]
+  refine WP.seq (WP.mono (leaL_ok _ (prodLeas_nodup k.sq a b o) (prodLeas_rdi k.sq a b o) s₀) fun s₁ ⟨hl, hk, hg, hpl⟩ => ?_)
+  have v₁ : VsL P s₀ s₁ := Lt.vsL (VsL.refl _ _) hl
+    (fun r hr => hg r fun p hq e => by have := prodLeas_scr k.sq a b o p hq; rw [e, hr] at this; cases this)
+    (fun k _ _ => by rw [hk])
+  have c₁ := Ctx.vsL hp hc v₁
+  have mem : ∀ {p : Reg × Nat}, p ∈ prodLeas k.sq a b o → s₁.gpr p.1 = s₁.gpr .rdi + BitVec.ofInt 64 (p.2 : Int) :=
+    fun hq => by rw [hpl _ hq, v₁.rdi]
+  have h8 : a ≠ 0 → s₁.gpr .r8 = s₁.gpr .rdi + BitVec.ofInt 64 (a : Int) := fun ha =>
+    mem (p := (.r8, a)) (by simp only [prodLeas, ha, ↓reduceIte, List.mem_append, List.mem_singleton, true_or])
+  have h9 : a ≠ 0 → k.sq = false → s₁.gpr .r9 = s₁.gpr .rdi + BitVec.ofInt 64 (b : Int) := fun ha hs =>
+    mem (p := (.r9, b)) (by simp only [prodLeas, ha, hs, ↓reduceIte, List.mem_append, List.mem_singleton, true_or, or_true,
+      or_false, Bool.false_eq_true])
+  have hd : o ≠ 0 → s₁.gpr .rdx = s₁.gpr .rdi + BitVec.ofInt 64 (o : Int) := fun ho =>
+    mem (p := (.rdx, o)) (by simp only [prodLeas, ho, ↓reduceIte, List.mem_append, List.mem_singleton, or_true])
+  refine WP.seq (WP.mono (ld_okW hX hal rfl c₁ (hH.lt hl) hld h8 h9) fun t ⟨vt, kt, Ht⟩ => ?_)
+  have ct := c₁.vs hp.cst vt
+  refine WP.seq (WP.mono (core_okW (x := x) h ct hA Ht) fun t₂ ⟨v₂, H₂⟩ => ?_)
+  have c₂ := ct.vs hp.cst v₂
+  have hd' : o ≠ 0 → t₂.gpr .rdx = t₂.gpr .rdi + BitVec.ofInt 64 (o : Int) := fun ho => by
+    rw [v₂.gpr, kt.1]; exact hd ho
+  refine WP.mono (stL_okW hX hal c₂ H₂ hst hd') fun t₃ ⟨v₃, _, H₃⟩ => ?_
+  have V := v₁.trans (vt.trans (v₂.trans v₃)).vsL
+  exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, H₃⟩
+
+/-- A straight-line block under its masks. -/
+theorem linW_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS} {x : Nat → Fin m}
+    (hH : HoldsW U P.al 11 s₀ K x) {o : List Out} {m6 m7 : Nat} {is : List Instr} (hb : linChkSK P (kmL m6 m7) 11 X K o is = some ()) :
+    WP isa (.block (kpre m6 m7 ++ is)) s₀ fun t => VsL P s₀ t ∧ Ctx P t ∧ KOk kFix t ∧ HoldsW U P.al 11 t (outKS K o) (outX x o) := by
+  rw [WP.block_append_iff]
+  refine kpre_ok hk₀ fun u hl hg hk hku => ?_
+  have v₁ : VsL P s₀ u := Lt.vsL (VsL.refl _ _) hl (fun r hr => hg r (by rintro rfl; cases hr)) hk
+  have c₁ := Ctx.vsL hp hc v₁
+  refine WP.mono (lin_okWK hX hal c₁ hku (hH.lt hl) hb) fun t ⟨⟨_, r⟩, H⟩ => ?_
+  have V := v₁.trans (r.vs c₁.small).vsL
+  exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, H⟩
+
+/-- A loop over the 11 limbs. -/
+theorem loopW_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS} {x : Nat → Fin m}
+    (hH : HoldsW U P.al 11 s₀ K x) {o : List Out} {m6 m7 : Nat} {body : List Instr} (hs : body.all (safeI .r11) = true)
+    (hb : linChkSK P (kmL m6 m7) 11 X K o (unrollN 11 body) = some ()) :
+    WP isa (.seq (.block (kpre m6 m7 ++ ([.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 11)] : List Instr))) (limbLoop body)) s₀ fun t =>
+      VsL P s₀ t ∧ Ctx P t ∧ KOk kFix t ∧ HoldsW U P.al 11 t (outKS K o) (outX x o) := by
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine kpre_ok hk₀ fun u hl hg hk hku => ?_
+  have v₁ : VsL P s₀ u := Lt.vsL (VsL.refl _ _) hl (fun r hr => hg r (by rintro rfl; cases hr)) hk
+  refine WP.block_cons_iff.2 ⟨_, rfl, WP.block_cons_iff.2 ⟨_, rfl, WP.block_nil ?_⟩⟩
+  show WP isa (limbLoop body) ((u.setReg .r11 (u.ea (at_ .rdi 0))).setReg32 .rcx 11) _
+  generalize hu₂ : (u.setReg .r11 (u.ea (at_ .rdi 0))).setReg32 .rcx 11 = u₂
+  have g : ∀ r, r ≠ .r11 → r ≠ .rcx → u₂.gpr r = u.gpr r := fun r h1 h2 => by
+    rw [← hu₂]; simp only [State.setReg32, State.setReg, h1, h2, ↓reduceIte]
+  have hl₂ : Lt u u₂ := ⟨u₂.gpr, u.cf, u.zf, u.sf, u.of, u.kreg, by rw [← hu₂]; rfl, g .rdi (by decide) (by decide)⟩
+  have h11 : u₂.gpr .r11 = u₂.gpr .rdi := by
+    rw [g .rdi (by decide) (by decide), ← hu₂]
+    simp only [State.setReg32, State.setReg, show Reg.r11 ≠ Reg.rcx by decide, ↓reduceIte, ea_atL, Int.natCast_zero,
+      BitVec.ofInt_ofNat, BitVec.add_zero]
+  have hcx : u₂.gpr .rcx = BitVec.ofNat 64 11 := by
+    rw [← hu₂]; simp only [State.setReg32, State.setReg, ↓reduceIte]; decide
+  have v₂ : VsL P s₀ u₂ := Lt.vsL v₁ hl₂ (fun r hr => g r (by rintro rfl; cases hr) (by rintro rfl; cases hr))
+    (fun _ _ _ => by rw [← hu₂]; rfl)
+  have c₂ := Ctx.vsL hp hc v₂
+  have hk₂ : KOk (kmL m6 m7) u₂ := by rw [← hu₂]; exact hku
+  refine WP.mono (limbLoopN_ok (by decide) (by decide) hs h11 hcx (lin_okWK hX hal c₂ hk₂ ((hH.lt hl).lt hl₂) hb))
+    fun v ⟨t, ⟨⟨_, r⟩, Ht⟩, hgt, g', c, z, sg, of, hv, g11, gcx, gr⟩ => ?_
+  have vt := (r.vs c₂.small).vsL
+  have hl₃ : Lt t v := ⟨g', c, z, sg, of, t.kreg, hv, (gr .rdi (by decide) (by decide)).trans (congrFun hgt .rdi).symm⟩
+  have V : VsL P s₀ v := Lt.vsL (v₂.trans vt) hl₃
+    (fun r hr => by rw [hv]; exact (gr r (by rintro rfl; cases hr) (by rintro rfl; cases hr)).trans (congrFun hgt r).symm)
+    (fun _ _ _ => by rw [hv]; rfl)
+  exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, Ht.lt hl₃⟩
+
+/-- A block. -/
+theorem blkW_ok (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS}
+    {x : Nat → Fin m} (hH : HoldsW U P.al 11 s₀ K x) {b : BlkW} (hb : b.Ok P Ya Yb Yc Yo X zs K) :
+    WP isa (b.prog car ml) s₀ fun t => VsL P s₀ t ∧ Ctx P t ∧ KOk kFix t ∧ HoldsW U P.al 11 t (b.ents Yo K) (seqX x b.blks) :=
+  match b, hb with
+  | .lin .., hb => linW_ok hp hX hal hc hk₀ hH hb
+  | .loop .., hb => loopW_ok hp hX hal hc hk₀ hH hb.1 hb.2
+  | .prod .., hb => prodW_ok hp hX hal h hc hk₀ hH hb
+
+theorem seq_okW (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) : ∀ (l : List BlkW) {s₀ : State}, Ctx P s₀ → KOk kFix s₀ →
+    ∀ {K : List EntS} {x : Nat → Fin m}, HoldsW U P.al 11 s₀ K x → SeqOkW P Ya Yb Yc Yo X zs K l →
+    WP isa (seqCW car ml l) s₀ fun s => VsL P s₀ s ∧ Ctx P s ∧ KOk kFix s ∧ HoldsW U P.al 11 s (seqKW Yo K l) (seqX x (l.flatMap BlkW.blks))
+  | [], _, hc, hk, _, _, hH, _ => WP.block_nil ⟨VsL.refl _ _, hc, hk, hH⟩
+  | [b], _, hc, hk, _, x, hH, hl => by
+    rw [List.flatMap_singleton]; exact blkW_ok hp hX hal h hc hk hH hl.1
+  | a :: b :: l, _, hc, hk, _, x, hH, hl => by
+    rw [List.flatMap_cons, seqX_append]
+    exact WP.seq (WP.mono (blkW_ok hp hX hal h hc hk hH hl.1) fun _ ⟨v, c, k, H⟩ =>
+      WP.mono (seq_okW h (b :: l) c k H hl.2) fun _ ⟨v', c', k', H'⟩ => ⟨v.trans v', c', k', H'⟩)
+
+/-- What blocks do to the field elements. -/
+theorem run_okW (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {l : List BlkW} {K K' : List EntS}
+    (r : RunW P Ya Yb Yc Yo X zs K l K') {s₀ : State} (hc : Ctx P s₀) (hk : KOk kFix s₀) {x y : Nat → Fin m}
+    (hH : HoldsW U P.al 11 s₀ K x) (hy : ∀ i < K'.length, seqX x (l.flatMap BlkW.blks) i = y i) :
+    WP isa (seqCW car ml l) s₀ fun s => VsL P s₀ s ∧ Ctx P s ∧ KOk kFix s ∧ HoldsW U P.al 11 s K' y :=
+  WP.mono (seq_okW hp hX hal h l hc hk hH r.ok) fun _ ⟨v, c, k, H⟩ => ⟨v, c, k, holds_leW H r.le hy⟩
 
 end
 
