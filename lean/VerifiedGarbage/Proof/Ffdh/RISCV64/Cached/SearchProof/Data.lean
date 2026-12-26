@@ -213,9 +213,9 @@ structure KeyLive (p : KeyPublic) (original : State) (used keys scalars : Nat) (
   rd : s.rd = original.rd
   wr : s.wr = original.wr
   sp : s.sp = p.sp - 16
-  s0 : s.gpr .s0 = p.control
-  saved : ∀ r ∈ preserved, r ≠ .s0 → s.gpr r = original.gpr r
-  savedS0 : word s.mem p.control 32 = original.gpr .s0
+  s1 : s.gpr .s1 = p.control
+  saved : ∀ r ∈ preserved, r ≠ .s1 → s.gpr r = original.gpr r
+  savedS0 : word s.mem p.control 32 = original.gpr .s1
   random : Spec.Rsa.bytesAt s.mem p.rp p.randLen = keyRand original
   domain : Spec.Rsa.bytesAt s.mem p.dp p.dlen = p.dom
   headers : Slots s.mem p.control (p.headers used keys scalars)
@@ -234,14 +234,14 @@ def KeyPublic.policy (p : KeyPublic) (result : KeySearchResult) : List (BitVec 6
   [BitVec.ofNat 64 result.retries.keys, BitVec.ofNat 64 result.retries.scalars,
     BitVec.ofNat 64 p.len, BitVec.ofNat 64 (if result.status = 0 then p.len else 0)]
 
-/-- A finished search, before `finish` stores `used` and restores `s0`. -/
+/-- A finished search, before `finish` stores `used` and restores `s1`. -/
 structure KeyDone (p : KeyPublic) (original : State) (result : KeySearchResult) (s : State) : Prop where
   input : KeyInput p original
   rd : s.rd = original.rd
   wr : s.wr = original.wr
-  s0 : s.gpr .s0 = p.control
-  saved : ∀ r ∈ preserved, r ≠ .s0 → s.gpr r = original.gpr r
-  savedS0 : word s.mem p.control 32 = original.gpr .s0
+  s1 : s.gpr .s1 = p.control
+  saved : ∀ r ∈ preserved, r ≠ .s1 → s.gpr r = original.gpr r
+  savedS0 : word s.mem p.control 32 = original.gpr .s1
   usedPtr : word s.mem p.control 120 = p.up
   used : word s.mem p.control 88 = BitVec.ofNat 64 result.used
   status : word s.mem p.control 112 = BitVec.ofNat 64 result.status
@@ -395,7 +395,7 @@ theorem header (h : KeyLive p original used keys scalars s) {j : Nat} {v : BitVe
 theorem rand_length (h : KeyLive p original used keys scalars s) : (keyRand original).length = p.randLen := by
   rw [← h.random]; simp only [Spec.Rsa.bytesAt, List.length_map, List.length_range]
 
-/-- Through code that keeps `s0`, the stack pointer, the regions, the
+/-- Through code that keeps `s1`, the stack pointer, the regions, the
 controller's words, and writes only the outputs, `used`, the working space
 and the stack. -/
 theorem restore (h : KeyLive p original used keys scalars s)
@@ -406,7 +406,7 @@ theorem restore (h : KeyLive p original used keys scalars s)
   have hc := h.input.control_frame hf
   have hf' := frame_of_callChanges original hf
   refine ⟨h.input, h.used_le, h.keys_le, h.scalars_le, hr.trans h.rd, hw.trans h.wr,
-    hsp.trans h.sp, (hg .s0 (by decide)).trans h.s0,
+    hsp.trans h.sp, (hg .s1 (by decide)).trans h.s1,
     fun r hr h0 => (hg r hr).trans (h.saved r hr h0), ?_, ?_, ?_, ?_, h.frame.trans hf'⟩
   · exact (hc 4 (by decide)).trans h.savedS0
   · exact (h.input.random_frame hf').trans h.random
@@ -422,7 +422,7 @@ theorem keep (h : KeyLive p original used keys scalars s) {rs : List Reg}
   rw [hm]
   exact Frame.refl _ _
 
-/-- Through writes of the controller's words but the saved `s0`, to the
+/-- Through writes of the controller's words but the saved `s1`, to the
 counters `u`, `k` and `c`. -/
 theorem update (h : KeyLive p original used keys scalars s) {u k c : Nat}
     (hu : u ≤ p.randLen) (hk : k ≤ 128) (hc : c ≤ 128)
@@ -441,7 +441,7 @@ theorem update (h : KeyLive p original used keys scalars s) {u k c : Nat}
     exact fun _ hi => hi
   have hg : ∀ r ∈ preserved, t.gpr r = s.gpr r := fun r hr => kp.gpr (by revert r hr; decide)
   refine ⟨h.input, hu, hk, hc, kp.2.1.trans h.rd, kp.2.2.trans h.wr,
-    hsp.trans h.sp, (hg .s0 (by decide)).trans h.s0,
+    hsp.trans h.sp, (hg .s1 (by decide)).trans h.s1,
     fun reg hreg h0 => (hg reg hreg).trans (h.saved reg hreg h0), ?_, ?_, ?_, hh, h.frame.trans hf⟩
   · rw [hm]
     change word (writeController s.mem p.control values) p.control (8 * 4) = _
@@ -456,7 +456,7 @@ theorem done (h : KeyLive p original used keys scalars s) {r : KeySearchResult}
     (hs : word s.mem p.control 112 = BitVec.ofNat 64 r.status)
     (hp : Spec.Rsa.wordsAt s.mem p.control 4 = p.policy r)
     (ho : KeyOutput p r s.mem) : KeyDone p original r s :=
-  ⟨h.input, h.rd, h.wr, h.s0, h.saved, h.savedS0,
+  ⟨h.input, h.rd, h.wr, h.s1, h.saved, h.savedS0,
     h.header (j := 15) (by simp [KeyPublic.headers]),
     by rw [hu]; exact h.header (j := 11) (by simp [KeyPublic.headers]), hs, hp, ho⟩
 
@@ -465,7 +465,7 @@ end KeyLive
 theorem KeyDone.keep {p : KeyPublic} {original s t : State} {result : KeySearchResult}
     (h : KeyDone p original result s) {rs : List Reg} (k : Keep rs s t) (hm : t.mem = s.mem)
     (hregs : ∀ reg ∈ preserved, reg ∉ rs := by decide) : KeyDone p original result t := by
-  refine ⟨h.input, k.2.1.trans h.rd, k.2.2.trans h.wr, (k.gpr (hregs .s0 (by decide))).trans h.s0,
+  refine ⟨h.input, k.2.1.trans h.rd, k.2.2.trans h.wr, (k.gpr (hregs .s1 (by decide))).trans h.s1,
     fun reg hr h0 => (k.gpr (hregs reg hr)).trans (h.saved reg hr h0), ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals rw [hm]
   · exact h.savedS0
@@ -482,7 +482,7 @@ theorem KeyDone.congr {p : KeyPublic} {original s : State} {r r' : KeySearchResu
     KeyDone p original r' s := by
   have hs : r.status = r'.status := by unfold KeySearchResult.status; rw [ho]
   have hr : r.retries = r'.retries := by unfold KeySearchResult.retries; rw [ho]
-  refine ⟨h.input, h.rd, h.wr, h.s0, h.saved, h.savedS0, h.usedPtr,
+  refine ⟨h.input, h.rd, h.wr, h.s1, h.saved, h.savedS0, h.usedPtr,
     by rw [← hu]; exact h.used, by rw [← hs]; exact h.status, ?_, ?_⟩
   · rw [h.policy]; unfold KeyPublic.policy; rw [hs, hr]
   · have ho' := h.output; unfold KeyOutput at ho' ⊢; rw [← ho]; exact ho'
@@ -702,7 +702,7 @@ theorem key_zero_out {p : KeyPublic} {original s : State} {used keys scalars j :
   · unfold zeroOut
     refine WP.seq (WP.mono (WP.rdwr (WP.keep [.t0, .t1, .t2] (Q := fun t => t.gpr .t0 = o ∧
         t.gpr .t1 = BitVec.ofNat 64 p.len ∧ t.gpr .t2 = 0 ∧ t.mem = s.mem) (by
-      brun [ldf, h.s0, hv, hv2, a.ld 40 (by decide), a.ld 48 (by decide), a.ld 16 (by decide),
+      brun [ldf, h.s1, hv, hv2, a.ld 40 (by decide), a.ld 48 (by decide), a.ld 16 (by decide),
         a.al 40 (by decide) (by decide), a.al 48 (by decide) (by decide), a.al 16 (by decide) (by decide),
         fin64_exec_li_zero]) (by rfl)))
       fun s₁ ⟨⟨⟨h3, h4, h5, hm₁⟩, k₁⟩, _, _, hsp₁⟩ => ?_)
@@ -775,7 +775,7 @@ theorem terminalValues_bound (status : Nat) : ∀ e ∈ terminalValues status, e
   simp only [terminalValues, List.mem_cons, List.not_mem_nil, or_false]
   rintro _ (rfl | rfl | rfl | rfl) <;> dsimp only <;> decide
 
-theorem key_terminal_ok {s : State} {B : Addr} (a : CtlAccess s B) (hb : s.gpr .s0 = B)
+theorem key_terminal_ok {s : State} {B : Addr} (a : CtlAccess s B) (hb : s.gpr .s1 = B)
     {status : Nat} (hst : status = 1 ∨ status = 3) :
     WP isa (.block (terminal status)) s fun t =>
       t.mem = writeController s.mem B (terminalValues status) ∧ Keep tmpRegs s t ∧ t.sp = s.sp := by
@@ -793,7 +793,7 @@ theorem key_terminal_live {p : KeyPublic} {original s : State} {used keys scalar
     (h : KeyLive p original used keys scalars s) {status : Nat} (hst : status = 1 ∨ status = 3) :
     WP isa (.block (terminal status)) s fun t =>
       KeyLive p original used 0 0 t ∧ t.mem = writeController s.mem p.control (terminalValues status) := by
-  refine WP.mono (key_terminal_ok h.access h.s0 hst) fun t ⟨hm, k, hsp⟩ => ?_
+  refine WP.mono (key_terminal_ok h.access h.s1 hst) fun t ⟨hm, k, hsp⟩ => ?_
   have hh : Slots t.mem p.control (p.headers used 0 0) := by
     refine headers_after _ (terminalValues_bound status) hm ?_
     intro e he
@@ -853,7 +853,7 @@ theorem key_request_live {p : KeyPublic} {original s : State} {used keys scalars
     t.mem = writeController s.mem p.control (requestValues p)) ?_ (by rfl)) fun t ⟨hm, k, hsp⟩ => ?_
   · unfold writeController requestValues
     simp only [List.foldl_cons, List.foldl_nil]
-    brun [ldf, stf, h.s0, hv2, a.ld 16 (by decide), a.al 16 (by decide) (by decide),
+    brun [ldf, stf, h.s1, hv2, a.ld 16 (by decide), a.al 16 (by decide) (by decide),
       a.st 24 (by decide), a.st 112 (by decide), a.al 24 (by decide) (by decide),
       a.al 112 (by decide) (by decide), fin64_exec_li_zero]
   have hh : Slots t.mem p.control (p.headers used keys scalars) := by
@@ -920,7 +920,7 @@ theorem key_rejected_scalar {p : KeyPublic} {original s : State} {used keys scal
     t.mem = writeController s.mem p.control (scalarValues scalars)) ?_ (by rfl)) fun t ⟨hm, k, hsp⟩ => ?_
   · unfold rejectedScalar writeController scalarValues
     simp only [List.foldl_cons, List.foldl_nil]
-    brun [ldf, stf, h.s0, hv1, e1, a.ld 8 (by decide), a.al 8 (by decide) (by decide),
+    brun [ldf, stf, h.s1, hv1, e1, a.ld 8 (by decide), a.al 8 (by decide) (by decide),
       a.st 8 (by decide), a.st 112 (by decide), a.al 112 (by decide) (by decide),
       Proof.Dsa.RISCV64.exec_li_lit (show 4 < 2048 by decide)]
     rfl
@@ -951,7 +951,7 @@ theorem key_rejected_public {p : KeyPublic} {original s : State} {used keys scal
     t.mem = writeController s.mem p.control (publicValues keys)) ?_ (by rfl)) fun t ⟨hm, k, hsp⟩ => ?_
   · unfold rejectedPublic writeController publicValues
     simp only [List.foldl_cons, List.foldl_nil]
-    brun [ldf, stf, h.s0, hv0, e0, a.ld 0 (by decide), a.al 0 (by decide) (by decide),
+    brun [ldf, stf, h.s1, hv0, e0, a.ld 0 (by decide), a.al 0 (by decide) (by decide),
       a.st 0 (by decide), a.st 8 (by decide), a.st 112 (by decide), a.al 8 (by decide) (by decide),
       a.al 112 (by decide) (by decide), Proof.Dsa.RISCV64.exec_li_lit (show 4 < 2048 by decide),
       Proof.Dsa.RISCV64.exec_li_lit (show 128 < 2048 by decide)]
@@ -987,7 +987,7 @@ theorem budget_guard {p : KeyPublic} {original s : State} {used keys scalars : N
   · refine WP.mono (WP.ctl (Q := fun t =>
       isa.eval (.zero .t0) t = some (decide (n = 0)) ∧ t.mem = s.mem) ?_ (by rfl))
       fun _ ⟨⟨he, hm⟩, k, hsp⟩ => ⟨h.keep k hsp hm, he⟩
-    brun [ldf, h.s0, hw, a.ld 0 (by decide), a.ld 8 (by decide), a.al 0 (by decide) (by decide),
+    brun [ldf, h.s1, hw, a.ld 0 (by decide), a.ld 8 (by decide), a.al 0 (by decide) (by decide),
       a.al 8 (by decide) (by decide), eval_zero', hb]
 
 theorem keys_guard {p : KeyPublic} {original s : State} {used keys scalars : Nat}
@@ -1019,7 +1019,7 @@ theorem room_guard {p : KeyPublic} {original s : State} {used keys scalars : Nat
     isa.eval (.ltu .t0 .t1) t = some (decide (p.randLen - used < p.len)) ∧ t.mem = s.mem) ?_
     (by rfl)) fun _ ⟨⟨he, hm⟩, k, hsp⟩ => ⟨h.keep k hsp hm, he⟩
   unfold room
-  brun [ldf, h.s0, hv2, hv10, a.ld 16 (by decide), a.ld 80 (by decide), a.al 16 (by decide) (by decide),
+  brun [ldf, h.s1, hv2, hv10, a.ld 16 (by decide), a.ld 80 (by decide), a.al 16 (by decide) (by decide),
     a.al 80 (by decide) (by decide), eval_ltu, hlt]
 
 theorem key_status_lt (r : KeySearchResult) : r.status < 5 := by
@@ -1029,7 +1029,7 @@ theorem key_status_ne (r : KeySearchResult) : r.status ≠ 4 := by
   unfold KeySearchResult.status; split <;> decide
 
 /-- The status word, less 4, compared with zero. -/
-theorem status_guard {s : State} {B : Addr} (a : CtlAccess s B) (hb : s.gpr .s0 = B) {st : Nat}
+theorem status_guard {s : State} {B : Addr} (a : CtlAccess s B) (hb : s.gpr .s1 = B) {st : Nat}
     (hs : word s.mem B 112 = BitVec.ofNat 64 st) (hst : st < 5) :
     WP isa (.block [ldf .t0 14, .addi .t0 .t0 (-4)]) s fun t =>
       (isa.eval (.zero .t0) t = some (decide (st = 4)) ∧ t.mem = s.mem) ∧ Keep tmpRegs s t ∧ t.sp = s.sp := by
@@ -1044,7 +1044,7 @@ theorem done_loop_guard {p : KeyPublic} {original s : State} {r : KeySearchResul
     WP isa (.block [ldf .t0 14, .addi .t0 .t0 (-4)]) s fun t =>
       isa.eval (.zero .t0) t = some false ∧ KeyDone p original r t := by
   have a := CtlAccess.of_scr (h.input.control_scr (t := s) h.wr)
-  refine WP.mono (status_guard a h.s0 h.status (key_status_lt r)) fun t ⟨⟨he, hm⟩, k, _⟩ =>
+  refine WP.mono (status_guard a h.s1 h.status (key_status_lt r)) fun t ⟨⟨he, hm⟩, k, _⟩ =>
     ⟨?_, h.keep k hm⟩
   rw [he, decide_eq_false (key_status_ne r)]
 
@@ -1052,7 +1052,7 @@ theorem live_loop_guard {p : KeyPublic} {original s : State} {used keys scalars 
     (h : KeyLive p original used keys scalars s) (hs : word s.mem p.control 112 = 4) :
     WP isa (.block [ldf .t0 14, .addi .t0 .t0 (-4)]) s fun t =>
       isa.eval (.zero .t0) t = some true ∧ KeyLive p original used keys scalars t :=
-  WP.mono (status_guard (st := 4) h.access h.s0 hs (by decide))
+  WP.mono (status_guard (st := 4) h.access h.s1 hs (by decide))
     fun _ ⟨⟨he, hm⟩, k, hsp⟩ => ⟨he, h.keep k hsp hm⟩
 
 /-- The status `t0` minus `k`, compared with zero. -/

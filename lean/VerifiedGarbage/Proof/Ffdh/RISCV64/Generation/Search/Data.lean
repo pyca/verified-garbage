@@ -222,9 +222,9 @@ structure SLive (p : SPub) (original : State) (used k : Nat) (s : State) : Prop 
   rd : s.rd = original.rd
   wr : s.wr = original.wr
   sp : s.sp = p.sp - 16
-  s0 : s.gpr .s0 = p.control
-  saved : ∀ r ∈ preserved, r ≠ .s0 → s.gpr r = original.gpr r
-  savedS0 : word s.mem p.control 32 = original.gpr .s0
+  s1 : s.gpr .s1 = p.control
+  saved : ∀ r ∈ preserved, r ≠ .s1 → s.gpr r = original.gpr r
+  savedS0 : word s.mem p.control 32 = original.gpr .s1
   random : bytesAt s.mem p.rp p.randLen = p.rand
   headers : Slots s.mem p.control (p.headers used k)
   syms : s.syms = original.syms
@@ -242,14 +242,14 @@ def SPub.policy (p : SPub) (result : ParameterSearchResult) : List (BitVec 64) :
   [BitVec.ofNat 64 result.remaining, BitVec.ofNat 64 p.len,
     BitVec.ofNat 64 (parameterEntropy p.bits), BitVec.ofNat 64 (Proof.Ffdh.requested p.bits result)]
 
-/-- A finished search, before `finish` stores `used` and restores `s0`. -/
+/-- A finished search, before `finish` stores `used` and restores `s1`. -/
 structure SDone (p : SPub) (original : State) (result : ParameterSearchResult) (s : State) : Prop where
   input : SInput p original
   rd : s.rd = original.rd
   wr : s.wr = original.wr
-  s0 : s.gpr .s0 = p.control
-  saved : ∀ r ∈ preserved, r ≠ .s0 → s.gpr r = original.gpr r
-  savedS0 : word s.mem p.control 32 = original.gpr .s0
+  s1 : s.gpr .s1 = p.control
+  saved : ∀ r ∈ preserved, r ≠ .s1 → s.gpr r = original.gpr r
+  savedS0 : word s.mem p.control 32 = original.gpr .s1
   usedPtr : word s.mem p.control 56 = p.up
   used : word s.mem p.control 96 = BitVec.ofNat 64 result.used
   status : word s.mem p.control 112 = BitVec.ofNat 64 result.status
@@ -505,7 +505,7 @@ theorem header (h : SLive p original used k s) {j : Nat} {v : BitVec 64}
 
 theorem rand_length (h : SLive p original used k s) : p.rand.length = p.randLen := h.input.rand_length
 
-/-- Through code that keeps `s0`, the stack pointer, the regions, the
+/-- Through code that keeps `s1`, the stack pointer, the regions, the
 controller's words, and writes only `out`, `used`, the working space and the
 stack. -/
 theorem restore (h : SLive p original used k s)
@@ -516,7 +516,7 @@ theorem restore (h : SLive p original used k s)
   have hc := h.input.control_frame hf
   have hf' := frame_of_callChanges p.S original hf
   refine ⟨h.input, h.used_le, h.k_le, hr.trans h.rd, hw.trans h.wr,
-    hsp.trans h.sp, (hg .s0 (by decide)).trans h.s0,
+    hsp.trans h.sp, (hg .s1 (by decide)).trans h.s1,
     fun r hr h0 => (hg r hr).trans (h.saved r hr h0), ?_, ?_, ?_, hy.trans h.syms,
     h.input.table_frame hf' h.table⟩
   · exact (hc 4 (by decide)).trans h.savedS0
@@ -532,7 +532,7 @@ theorem keep (h : SLive p original used k s) {rs : List Reg}
   rw [hm]
   exact Frame.refl _ _
 
-/-- Through writes of the controller's words but the saved `s0`. -/
+/-- Through writes of the controller's words but the saved `s1`. -/
 theorem update (h : SLive p original used k s) {u k' : Nat}
     (hu : u ≤ p.randLen) (hk : k' ≤ p.attempts)
     (values : List (Nat × BitVec 64)) (hb : ∀ e ∈ values, e.1 < 16)
@@ -550,7 +550,7 @@ theorem update (h : SLive p original used k s) {u k' : Nat}
     exact fun _ hi => hi
   have hg : ∀ r ∈ preserved, t.gpr r = s.gpr r := fun r hr => kp.gpr (by revert r hr; decide)
   refine ⟨h.input, hu, hk, kp.2.1.trans h.rd, kp.2.2.trans h.wr,
-    hsp.trans h.sp, (hg .s0 (by decide)).trans h.s0,
+    hsp.trans h.sp, (hg .s1 (by decide)).trans h.s1,
     fun reg hreg h0 => (hg reg hreg).trans (h.saved reg hreg h0), ?_, ?_, hh, hy.trans h.syms,
     h.input.table_frame hf h.table⟩
   · rw [hm]
@@ -565,12 +565,12 @@ theorem done (h : SLive p original used k s) {r : ParameterSearchResult}
     (hs : word s.mem p.control 112 = BitVec.ofNat 64 r.status)
     (hp : wordsAt s.mem p.control 4 = p.policy r)
     (ho : SOutput p r s.mem) : SDone p original r s :=
-  ⟨h.input, h.rd, h.wr, h.s0, h.saved, h.savedS0,
+  ⟨h.input, h.rd, h.wr, h.s1, h.saved, h.savedS0,
     h.header (j := 7) (by simp [SPub.headers]),
     by rw [hu]; exact h.header (j := 12) (by simp [SPub.headers]), hs, hp, ho⟩
 
 /-- A finished search, from a loop state through writes of the controller's
-words but the saved `s0` and the pointer to `used`. -/
+words but the saved `s1` and the pointer to `used`. -/
 theorem doneWrites (h : SLive p original used k s) (values : List (Nat × BitVec 64))
     (hb : ∀ e ∈ values, e.1 < 16) (h4 : ∀ e ∈ values, 4 ≠ e.1) (h7 : ∀ e ∈ values, 7 ≠ e.1)
     (hm : t.mem = writeController s.mem p.control values) (kp : Keep tmpRegs s t)
@@ -582,7 +582,7 @@ theorem doneWrites (h : SLive p original used k s) (values : List (Nat × BitVec
   have hw (j : Nat) (hj : j < 16) (hn : ∀ e ∈ values, j ≠ e.1) :
       word t.mem p.control (8 * j) = word s.mem p.control (8 * j) := by
     rw [hm, writeController_word _ _ _ hb j hj, controllerValue_unchanged _ _ _ hn]
-  refine ⟨h.input, kp.2.1.trans h.rd, kp.2.2.trans h.wr, (hg .s0 (by decide)).trans h.s0,
+  refine ⟨h.input, kp.2.1.trans h.rd, kp.2.2.trans h.wr, (hg .s1 (by decide)).trans h.s1,
     fun reg hreg h0 => (hg reg hreg).trans (h.saved reg hreg h0), ?_, ?_, hu, hs, hp, ?_⟩
   · exact (hw 4 (by decide) h4).trans h.savedS0
   · exact (hw 7 (by decide) h7).trans (h.header (j := 7) (by simp [SPub.headers]))
@@ -595,7 +595,7 @@ end SLive
 theorem SDone.keep {p : SPub} {original s t : State} {result : ParameterSearchResult}
     (h : SDone p original result s) {rs : List Reg} (k : Keep rs s t) (hm : t.mem = s.mem)
     (hregs : ∀ reg ∈ preserved, reg ∉ rs := by decide) : SDone p original result t := by
-  refine ⟨h.input, k.2.1.trans h.rd, k.2.2.trans h.wr, (k.gpr (hregs .s0 (by decide))).trans h.s0,
+  refine ⟨h.input, k.2.1.trans h.rd, k.2.2.trans h.wr, (k.gpr (hregs .s1 (by decide))).trans h.s1,
     fun reg hr h0 => (k.gpr (hregs reg hr)).trans (h.saved reg hr h0), ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals rw [hm]
   · exact h.savedS0
@@ -664,7 +664,7 @@ theorem terminalValues_bound (status : Nat) : ∀ e ∈ terminalValues status, e
   simp only [terminalValues, List.mem_cons, List.not_mem_nil, or_false]
   rintro _ (rfl | rfl | rfl) <;> dsimp only <;> decide
 
-theorem terminal_ok {s : State} {B : Addr} (a : CtlAccess s B) (hb : s.gpr .s0 = B)
+theorem terminal_ok {s : State} {B : Addr} (a : CtlAccess s B) (hb : s.gpr .s1 = B)
     {status : Nat} (hst : status = 1 ∨ status = 3) :
     WP isa (.block (terminal status)) s fun t =>
       t.mem = writeController s.mem B (terminalValues status) ∧ Keep tmpRegs s t ∧ t.sp = s.sp := by
@@ -683,7 +683,7 @@ theorem terminal_live {p : SPub} {original s : State} {used k : Nat}
     (h : SLive p original used k s) {status : Nat} (hst : status = 1 ∨ status = 3) :
     WP isa (.block (terminal status)) s fun t =>
       SLive p original used 0 t ∧ t.mem = writeController s.mem p.control (terminalValues status) := by
-  refine WP.mono_syms (terminal_ok h.access h.s0 hst) fun t ⟨hm, k, hsp⟩ hy => ?_
+  refine WP.mono_syms (terminal_ok h.access h.s1 hst) fun t ⟨hm, k, hsp⟩ hy => ?_
   have hh : Slots t.mem p.control (p.headers used 0) := by
     refine headers_after _ (terminalValues_bound status) hm ?_
     intro e he
@@ -749,7 +749,7 @@ theorem search_zero_out {p : SPub} {original s : State} {used k : Nat}
   unfold zeroOut
   refine WP.seq (WP.mono_syms (WP.rdwr (WP.keep [.t0, .t1, .t2] (Q := fun t => t.gpr .t0 = p.op ∧
       t.gpr .t1 = BitVec.ofNat 64 p.len ∧ t.gpr .t2 = 0 ∧ t.mem = s.mem) (by
-    brun [ldf, h.s0, hv, hv6, a.ld 40 (by decide), a.ld 48 (by decide),
+    brun [ldf, h.s1, hv, hv6, a.ld 40 (by decide), a.ld 48 (by decide),
       a.al 40 (by decide) (by decide), a.al 48 (by decide) (by decide), fin64_exec_li_zero]) (by rfl)))
     fun s₁ ⟨⟨⟨h3, h4, h5, hm₁⟩, k₁⟩, _, _, hsp₁⟩ hy₁ => ?_)
   refine WP.mono_syms (WP.rdwr (KeyGeneration.zeroLoop_ok (by omega) (by omega)
@@ -798,11 +798,11 @@ theorem attempts_guard {p : SPub} {original s : State} {used k : Nat}
   refine WP.mono_syms (KeyGeneration.WP.ctl (Q := fun t =>
     isa.eval (.zero .t0) t = some (decide (k = 0)) ∧ t.mem = s.mem) ?_ (by rfl))
     fun _ ⟨⟨he, hm⟩, kt, hsp⟩ hy => ⟨h.keep kt hsp hm hy, he⟩
-  brun [ldf, h.s0, hw, a.ld 0 (by decide), a.al 0 (by decide) (by decide), KeyGeneration.eval_zero',
+  brun [ldf, h.s1, hw, a.ld 0 (by decide), a.al 0 (by decide) (by decide), KeyGeneration.eval_zero',
     ofNat_beq_zero hk]
 
 /-- The status word, less 4, compared with zero. -/
-theorem status_guard {s : State} {B : Addr} (a : CtlAccess s B) (hb : s.gpr .s0 = B) {st : Nat}
+theorem status_guard {s : State} {B : Addr} (a : CtlAccess s B) (hb : s.gpr .s1 = B) {st : Nat}
     (hs : word s.mem B 112 = BitVec.ofNat 64 st) (hst : st < 5) :
     WP isa (.block [ldf .t0 14, .addi .t0 .t0 (-4)]) s fun t =>
       (isa.eval (.zero .t0) t = some (decide (st = 4)) ∧ t.mem = s.mem) ∧ Keep tmpRegs s t ∧ t.sp = s.sp := by
@@ -817,7 +817,7 @@ theorem done_loop_guard {p : SPub} {original s : State} {r : ParameterSearchResu
     WP isa (.block [ldf .t0 14, .addi .t0 .t0 (-4)]) s fun t =>
       isa.eval (.zero .t0) t = some false ∧ SDone p original r t := by
   have a := CtlAccess.of_scr (h.input.control_scr (t := s) h.wr)
-  refine WP.mono (status_guard a h.s0 h.status (result_status_lt r)) fun t ⟨⟨he, hm⟩, k, _⟩ =>
+  refine WP.mono (status_guard a h.s1 h.status (result_status_lt r)) fun t ⟨⟨he, hm⟩, k, _⟩ =>
     ⟨?_, h.keep k hm⟩
   rw [he, decide_eq_false (result_status_ne r)]
 
@@ -825,7 +825,7 @@ theorem live_loop_guard {p : SPub} {original s : State} {used k : Nat}
     (h : SLive p original used k s) (hs : word s.mem p.control 112 = 4) :
     WP isa (.block [ldf .t0 14, .addi .t0 .t0 (-4)]) s fun t =>
       isa.eval (.zero .t0) t = some true ∧ SLive p original used k t :=
-  WP.mono_syms (status_guard (st := 4) h.access h.s0 hs (by decide))
+  WP.mono_syms (status_guard (st := 4) h.access h.s1 hs (by decide))
     fun _ ⟨⟨he, hm⟩, k, hsp⟩ hy => ⟨he, h.keep k hsp hm hy⟩
 
 end VG.Proof.Ffdh.RISCV64.Generation

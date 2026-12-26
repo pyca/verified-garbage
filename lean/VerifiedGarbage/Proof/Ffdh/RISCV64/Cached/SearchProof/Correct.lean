@@ -23,7 +23,7 @@ and `y`. Its status then gives the key, or one fewer scalar or key
 (`key_classify`). The loop is total by the budgets' measure (`key_loop`). The
 entry stores the arguments in the controller's words (`entry_ok`); the frame
 around the loop saves `ra` (`WP.frameRegAny`); `finish` then stores the
-octets consumed, returns the status and restores `s0` (`key_correct`).
+octets consumed, returns the status and restores `s1` (`key_correct`).
 -/
 
 @[expose] public section
@@ -176,11 +176,11 @@ theorem key_arguments_ok {p : KeyPublic} {original s : State} {used keys scalars
   have hal24 := al8 (B := callSp p) (by omega) (d := 24) (by decide)
   have hal32 := al8 (B := callSp p) (by omega) (d := 32) (by decide)
   simp only [add_ofNat_zero] at hw0 hal0
-  have s0' : (allocd 48 s).gpr .s0 = p.control := h.s0
+  have s1' : (allocd 48 s).gpr .s1 = p.control := h.s1
   refine WP.ctl ?_ (by rfl)
   unfold cachedArguments arguments writeController callValues KeyArgs
   simp only [List.cons_append, List.nil_append, List.foldl_cons, List.foldl_nil]
-  brun [ldf, s0', sp', exec_addSp (show 0 < 2048 by decide), exec_addSp (show 104 < 2048 by decide),
+  brun [ldf, s1', sp', exec_addSp (show 0 < 2048 by decide), exec_addSp (show 104 < 2048 by decide),
     add_ofNat_zero, c5r, c5a, c5v, c6r, c6a, c6v,
     a.ld 16 (by decide), a.ld 40 (by decide), a.ld 48 (by decide), a.ld 56 (by decide),
     a.ld 64 (by decide), a.ld 72 (by decide), a.ld 96 (by decide), a.ld 104 (by decide),
@@ -529,7 +529,7 @@ theorem key_advance_ok {p : KeyPublic} {original s : State} {used keys scalars :
   refine WP.ctl ?_ (by rfl)
   unfold advance writeController advanceValues
   simp only [List.foldl_cons, List.foldl_nil]
-  brun [ldf, stf, h.s0, hv2, hv9, hv10, hv11,
+  brun [ldf, stf, h.s1, hv2, hv9, hv10, hv11,
     a.ld 16 (by decide), a.ld 72 (by decide), a.ld 80 (by decide), a.ld 88 (by decide),
     a.st 72 (by decide), a.st 80 (by decide), a.st 88 (by decide),
     a.al 16 (by decide) (by decide), a.al 72 (by decide) (by decide), a.al 80 (by decide) (by decide),
@@ -741,7 +741,7 @@ theorem key_loop (a : Attempt) {p : KeyPublic} {original s : State}
 /-! ## The entry -/
 
 def entryValues (s : State) : List (Nat × BitVec 64) :=
-  [(4, s.gpr .s0), (5, s.gpr .a0), (6, s.gpr .a2), (7, s.gpr .a5), (8, s.gpr .a6), (15, s.gpr .a4),
+  [(4, s.gpr .s1), (5, s.gpr .a0), (6, s.gpr .a2), (7, s.gpr .a5), (8, s.gpr .a6), (15, s.gpr .a4),
     (9, stackArg s 0), (10, stackArg s 1), (11, 0), (12, stackArg s 2), (13, stackArg s 3)]
 
 theorem entryValues_bound (s : State) : ∀ e ∈ entryValues s, e.1 < 16 := by
@@ -756,11 +756,11 @@ theorem input_args {p : KeyPublic} {s : State} (h : KeyInput p s) (j : Nat) (hj 
   exact Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])
 
 /-- The registers the entry writes. -/
-abbrev entryRegs : List Reg := [.t1, .t2, .t3, .t4, .t5, .t6, .s0]
+abbrev entryRegs : List Reg := [.t1, .t2, .t3, .t4, .t5, .t6, .s1]
 
 theorem entry_ok {p : KeyPublic} {s : State} (h : KeyInput p s) :
     WP isa (.block entry) s fun t =>
-      (t.gpr .s0 = p.control ∧ t.mem = writeController s.mem p.control (entryValues s)) ∧
+      (t.gpr .s1 = p.control ∧ t.mem = writeController s.mem p.control (entryValues s)) ∧
       Keep entryRegs s t ∧ t.sp = s.sp := by
   have a := CtlAccess.of_scr (h.control_scr (t := s) rfl)
   have hc : stackArg s 4 = p.control := congrArg KeyPublic.control h.2
@@ -823,7 +823,7 @@ theorem push_frame (s : State) (m : Mem) (v : BitVec 64) :
   rw [e]; exact Offset.contains_below s.sp (a := 8) (b := 64) (by decide) (by decide) (by decide)
 
 theorem key_start {p : KeyPublic} {s t : State} (h : KeyInput p s)
-    (hx : t.gpr .s0 = p.control) (hm : t.mem = writeController s.mem p.control (entryValues s))
+    (hx : t.gpr .s1 = p.control) (hm : t.mem = writeController s.mem p.control (entryValues s))
     (k : Keep entryRegs s t) (hsp : t.sp = s.sp) :
     KeyLive p s 0 p.keys p.scalars (framed .ra t) := by
   have hf := writeController_frame s.mem p.control (entryValues s) (entryValues_bound s)
@@ -879,9 +879,9 @@ theorem KeyInput.used_wr {p : KeyPublic} {s : State} (h : KeyInput p s) {t : Sta
 theorem key_finish_values {p : KeyPublic} {original s : State} {result : KeySearchResult}
     (h : KeyDone p original result s) :
     WP isa (.block finish) s fun t =>
-      (t.gpr .a0 = BitVec.ofNat 64 result.status ∧ t.gpr .s0 = original.gpr .s0 ∧
+      (t.gpr .a0 = BitVec.ofNat 64 result.status ∧ t.gpr .s1 = original.gpr .s1 ∧
         t.mem = s.mem.writeW p.up (BitVec.ofNat 64 result.used)) ∧
-      Keep [.t0, .t1, .a0, .s0] s t := by
+      Keep [.t0, .t1, .a0, .s1] s t := by
   have a := CtlAccess.of_scr (h.input.control_scr (t := s) h.wr)
   have hup := h.input.used_wr h.wr
   have hual := h.input.up_al
@@ -893,13 +893,13 @@ theorem key_finish_values {p : KeyPublic} {original s : State} {result : KeySear
   have hf : Frame [⟨p.up, 8⟩] s.mem (s.mem.writeW p.up (BitVec.ofNat 64 result.used)) :=
     Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _ (Region.contains_self _ _)
   have hx' : (s.mem.writeW p.up (BitVec.ofNat 64 result.used)).readW (p.control + BitVec.ofNat 64 32) 64 =
-      original.gpr .s0 :=
+      original.gpr .s1 :=
     (hf.readW (r := ⟨p.control, 128⟩) (Offset.contains_base _ (by decide) (by decide))
       (fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact h.input.used_disjoint.2.2)
       (by decide)).trans hx
-  refine WP.keep [.t0, .t1, .a0, .s0] ?_ (by rfl) rfl
+  refine WP.keep [.t0, .t1, .a0, .s1] ?_ (by rfl) rfl
   unfold finish
-  brun [ldf, h.s0, hu, hd, hs, hx', hup, hual, add_ofNat_zero, a.ld 120 (by decide), a.ld 88 (by decide),
+  brun [ldf, h.s1, hu, hd, hs, hx', hup, hual, add_ofNat_zero, a.ld 120 (by decide), a.ld 88 (by decide),
     a.ld 112 (by decide), a.ld 32 (by decide), a.al 120 (by decide) (by decide), a.al 88 (by decide) (by decide),
     a.al 112 (by decide) (by decide), a.al 32 (by decide) (by decide)]
 
@@ -951,7 +951,7 @@ theorem key_finish {p : KeyPublic} {original s : State} {result : KeySearchResul
     simpa only [Bignum.word, off, BitVec.add_zero] using
       Mem.readW_writeW_self64 s.mem p.up (BitVec.ofNat 64 result.used)
   · intro reg hreg
-    by_cases he : reg = .s0
+    by_cases he : reg = .s1
     · subst he; exact hs0
     · exact (k.gpr (by revert reg hreg he; decide)).trans (h.saved reg hreg he)
 
@@ -975,8 +975,8 @@ theorem KeyDone.popped {p : KeyPublic} {original s : State} {r : KeySearchResult
   refine ⟨h.input, h.rd, h.wr, ?_, fun reg hr h0 => ?_, (hc 4 (by decide)).trans h.savedS0,
     (hc 15 (by decide)).trans h.usedPtr, (hc 11 (by decide)).trans h.used,
     (hc 14 (by decide)).trans h.status, Eq.trans ?_ h.policy, ?_⟩
-  · show (s.write .ra v).gpr .s0 = _
-    rw [RegUpd.gpr_write, ite_eq_right (by decide)]; exact h.s0
+  · show (s.write .ra v).gpr .s1 = _
+    rw [RegUpd.gpr_write, ite_eq_right (by decide)]; exact h.s1
   · show (s.write .ra v).gpr reg = _
     rw [RegUpd.gpr_write, ite_eq_right (fun e => by subst e; exact absurd hr (by decide))]
     exact h.saved reg hr h0
@@ -997,7 +997,7 @@ theorem KeyInput.tail_eq {p : KeyPublic} {s : State} (h : KeyInput p s) :
     Nat.zero_add]
 
 theorem key_body {p : KeyPublic} {s t : State} (a : Attempt) (h : KeyInput p s)
-    (hx : t.gpr .s0 = p.control)
+    (hx : t.gpr .s1 = p.control)
     (hm : t.mem = writeController s.mem p.control (entryValues s))
     (k : Keep entryRegs s t) (hsp : t.sp = s.sp) :
     WP isa (search a.call) t fun u =>

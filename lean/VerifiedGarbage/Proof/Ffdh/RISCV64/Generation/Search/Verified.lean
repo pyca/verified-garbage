@@ -40,7 +40,7 @@ are related by `Two` (`Proof/Bignum/RISCV64/PreCT.lean`) at each cut, both
 satisfying a predicate for the same public point (`SPoint`): the public data
 (the tape included), the octets consumed and the attempts left. The blocks
 between the branches are checked by the taint analysis from the registers a
-predicate fixes (`s0`, the base of the controller's words, and the pointers
+predicate fixes (`s1`, the base of the controller's words, and the pointers
 loaded from those words); the branches test what the point fixes: the
 attempts, the candidate's status and the tape's length. The candidate leaks
 only its public arguments and its tape (`RelCT.callEx`, from its constant
@@ -89,13 +89,13 @@ def SCTL (S : Nat) (q : SPoint) (s : State) : Prop :=
 theorem SCTL.any {S : Nat} {q : SPoint} {s : State} (h : SCTL S q s) : SAny q.inputs s :=
   let ⟨_, original, h⟩ := h; ⟨original, _, _, h⟩
 
-theorem any_pins : Pins SAny [.s0] := by
+theorem any_pins : Pins SAny [.s1] := by
   intro p s t ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ r hr
   simp only [List.mem_singleton] at hr
   subst hr
-  exact h₁.s0.trans h₂.s0.symm
+  exact h₁.s1.trans h₂.s1.symm
 
-theorem ctl_pins (S : Nat) : Pins (SCTL S) [.s0] :=
+theorem ctl_pins (S : Nat) : Pins (SCTL S) [.s1] :=
   fun _ _ _ h₁ h₂ => any_pins _ _ _ h₁.any h₂.any
 
 theorem no_pins {α : Type} {Φ : α → State → Prop} : Pins Φ [] := fun _ _ _ _ _ _ h => by cases h
@@ -114,12 +114,12 @@ private theorem zero_header (p : SPub) (s : State) (h : SAny p s) :
   refine WP.mono_syms (KeyGeneration.WP.ctl (Q := fun t => (t.gpr .t0 = p.op ∧
     t.gpr .t1 = BitVec.ofNat 64 p.len) ∧ t.mem = s.mem) ?_ (by rfl))
     fun _ ⟨⟨hr, hm⟩, k, hsp⟩ hy => ⟨⟨original, used, _, h.keep k hsp hm hy⟩, hr⟩
-  brun [ldf, h.s0, hv, hv6, a.ld 40 (by decide), a.ld 48 (by decide), a.al 40 (by decide) (by decide),
+  brun [ldf, h.s1, hv, hv6, a.ld 40 (by decide), a.ld 48 (by decide), a.al 40 (by decide) (by decide),
     a.al 48 (by decide) (by decide), fin64_exec_li_zero]
 
 theorem zero_ct : RelCT isa (Two SAny) zeroOut (fun _ _ => True) := by
   unfold zeroOut
-  refine RelCT.seq (two_post (two_taint [.s0] any_pins (by taint_decide)) zero_header) ?_
+  refine RelCT.seq (two_post (two_taint [.s1] any_pins (by taint_decide)) zero_header) ?_
   exact two_taint [.t0, .t1] (fun _ _ _ h₁ h₂ r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -132,16 +132,16 @@ private theorem terminal_ready (p : SPub) (s : State) (h : SAny p s) :
 
 theorem exhausted_ct : RelCT isa (Two SAny) exhausted (fun _ _ => True) := by
   unfold exhausted
-  exact RelCT.seq (two_post (two_taint [.s0] any_pins (by taint_decide)) terminal_ready) zero_ct
+  exact RelCT.seq (two_post (two_taint [.s1] any_pins (by taint_decide)) terminal_ready) zero_ct
 
 theorem accept_ct : RelCT isa (Two SAny) (.block accept) (fun _ _ => True) :=
-  two_taint [.s0] any_pins (by taint_decide)
+  two_taint [.s1] any_pins (by taint_decide)
 
 theorem reject_ct : RelCT isa (Two SAny) (.block reject) (fun _ _ => True) :=
-  two_taint [.s0] any_pins (by taint_decide)
+  two_taint [.s1] any_pins (by taint_decide)
 
 theorem request_ct : RelCT isa (Two SAny) (.block request) (fun _ _ => True) :=
-  two_taint [.s0] any_pins (by taint_decide)
+  two_taint [.s1] any_pins (by taint_decide)
 
 /-! ## The candidate
 
@@ -165,11 +165,11 @@ def SRan (S : Nat) (q : SPoint) (t : State) : Prop :=
   q.inputs.S = S ∧ q.k ≠ 0 ∧ ∃ original, SLive q.inputs original q.used q.k t ∧
     CandPost q.inputs q.used t
 
-theorem allocated_pins (S : Nat) : Pins (SAllocated S) [.s0] := by
+theorem allocated_pins (S : Nat) : Pins (SAllocated S) [.s1] := by
   rintro q _ _ ⟨a, ⟨⟨_, _, h₁⟩, _⟩, rfl⟩ ⟨b, ⟨⟨_, _, h₂⟩, _⟩, rfl⟩ r hr
   simp only [List.mem_singleton] at hr
   subst hr
-  exact h₁.s0.trans h₂.s0.symm
+  exact h₁.s1.trans h₂.s1.symm
 
 private theorem arguments_ready (S : Nat) (q : SPoint) (u : State) (h : SAllocated S q u) :
     WP isa (.block arguments) u (SCallCT S q) := by
@@ -225,7 +225,7 @@ theorem cand_call_ct (c : Cand) : RelCT isa (Two (SCallCT c.S)) c.call (fun _ _ 
 theorem cand_run_ct (c : Cand) : RelCT isa (Two (SReady c.S)) (candidateRun c.call) (fun _ _ => True) := by
   unfold candidateRun
   apply relCT_alloc
-  refine (RelCT.seq (two_post (two_taint [.s0] (allocated_pins c.S) (by taint_decide)) (arguments_ready c.S))
+  refine (RelCT.seq (two_post (two_taint [.s1] (allocated_pins c.S) (by taint_decide)) (arguments_ready c.S))
     (cand_call_ct c)).mono ?_ (fun _ _ h => h)
   rintro _ _ ⟨s, t, ⟨q, h₁, h₂, hsp⟩, rfl, rfl⟩
   exact ⟨q, ⟨s, h₁, rfl⟩, ⟨t, h₂, rfl⟩, by simp only [allocd, hsp]⟩
@@ -246,11 +246,11 @@ abbrev SPoint.status (q : SPoint) : Nat := candidateStatus (q.inputs.cand q.used
 /-- After the status and the octets read: the pointer to `used`. -/
 def SHead (S : Nat) (q : SPoint) (t : State) : Prop := SRan S q t ∧ t.gpr .t2 = q.inputs.up
 
-theorem ran_pins (S : Nat) : Pins (SRan S) [.s0] := by
+theorem ran_pins (S : Nat) : Pins (SRan S) [.s1] := by
   intro q s t ⟨_, _, _, h₁, _⟩ ⟨_, _, _, h₂, _⟩ r hr
   simp only [List.mem_singleton] at hr
   subst hr
-  exact h₁.s0.trans h₂.s0.symm
+  exact h₁.s1.trans h₂.s1.symm
 
 private theorem head_pointer (S : Nat) (q : SPoint) (s : State) (h : SRan S q s) :
     WP isa (.block ((head ++ test 1).take 3)) s (SHead S q) := by
@@ -262,7 +262,7 @@ private theorem head_pointer (S : Nat) (q : SPoint) (s : State) (h : SRan S q s)
     (by rfl) rfl)) fun t ⟨⟨⟨h2, hm⟩, k⟩, _, _, hsp⟩ hy => ?_
   · unfold head test
     simp only [List.cons_append, List.nil_append, List.take_succ_cons, List.take_zero]
-    brun [ldf, h.s0, hv7, a.ld 56 (by decide), a.al 56 (by decide) (by decide)]
+    brun [ldf, h.s1, hv7, a.ld 56 (by decide), a.al 56 (by decide) (by decide)]
   refine ⟨⟨hS, hk, original, h.keep k hsp hm hy, ?_⟩, h2⟩
   unfold CandPost at hp ⊢
   rw [hm, k.gpr (by decide)]
@@ -270,7 +270,7 @@ private theorem head_pointer (S : Nat) (q : SPoint) (s : State) (h : SRan S q s)
 
 private theorem head_ct (S : Nat) : RelCT isa (Two (SRan S)) (.block (head ++ test 1)) (fun _ _ => True) := by
   change RelCT isa (Two (SRan S)) (.block ((head ++ test 1).take 3 ++ (head ++ test 1).drop 3)) _
-  refine RelCT.block_append (RelCT.seq (two_post (two_taint [.s0] (ran_pins S) (by taint_decide))
+  refine RelCT.block_append (RelCT.seq (two_post (two_taint [.s1] (ran_pins S) (by taint_decide))
     (head_pointer S)) (two_taint [.t2] ?_ (by taint_decide)))
   intro q s t h₁ h₂ r hr
   simp only [List.mem_singleton] at hr
@@ -323,7 +323,7 @@ private theorem leafS {S : Nat} {b : Bool} {c : Prog isa} (hc : RelCT isa (Two S
 private theorem short_ct (S : Nat) :
     RelCT isa (Two fun q s => SGuard S 2 q s ∧ isa.eval (.zero .t1) s = some false) short fun _ _ => True := by
   unfold short
-  refine RelCT.seq (two_post (two_taint [.s0] (fun q _ _ h₁ h₂ => ctl_pins S q _ _ h₁.1.1 h₂.1.1)
+  refine RelCT.seq (two_post (two_taint [.s1] (fun q _ _ h₁ h₂ => ctl_pins S q _ _ h₁.1.1 h₂.1.1)
     (by taint_decide)) (short_ready S)) ?_
   exact two_ite (fun _ _ _ h₁ h₂ => h₁.2.trans h₂.2.symm) (leafS request_ct) (leafS exhausted_ct)
 
@@ -351,14 +351,14 @@ def SBranchResult (S : Nat) (q : SPoint) (t : State) : Prop :=
   else ∃ original r, SDone q.inputs original r t
 
 theorem branch_s0 {S : Nat} {q : SPoint} {t : State} (h : SBranchResult S q t) :
-    t.gpr .s0 = q.inputs.control := by
+    t.gpr .s1 = q.inputs.control := by
   by_cases hc : SContinues q
   · simp only [SBranchResult, hc, ite_true] at h
     obtain ⟨⟨_, _, hl⟩, _⟩ := h
-    exact hl.s0
+    exact hl.s1
   · simp only [SBranchResult, hc, ite_false] at h
     obtain ⟨_, _, hd⟩ := h
-    exact hd.s0
+    exact hd.s1
 
 def AttemptsGuard (S : Nat) (q : SPoint) (s : State) : Prop :=
   SCTL S q s ∧ isa.eval (.zero .t0) s = some (decide (q.k = 0))
@@ -412,9 +412,9 @@ theorem branch_ct (c : Cand) :
 
 theorem iteration_ct (c : Cand) : RelCT isa (Two (SCTL c.S)) (iteration c.call) (fun _ _ => True) := by
   unfold iteration
-  refine RelCT.seq (two_post (two_taint [.s0] (ctl_pins c.S) (by taint_decide)) (attempts_ready c.S)) ?_
+  refine RelCT.seq (two_post (two_taint [.s1] (ctl_pins c.S) (by taint_decide)) (attempts_ready c.S)) ?_
   exact RelCT.seq (two_post (branch_ct c) (branch_ready c))
-    (two_taint [.s0] (fun _ _ _ h₁ h₂ r hr => by
+    (two_taint [.s1] (fun _ _ _ h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr
       subst r
       exact (branch_s0 h₁).trans (branch_s0 h₂).symm) (by taint_decide))
@@ -507,7 +507,7 @@ private theorem entry_ct (S : Nat) : RelCT isa (Two (SStart S)) (.block entry) (
 
 /-- After the entry: the controller's words written. -/
 def SEntered (S : Nat) (p : SPub) (t : State) : Prop :=
-  ∃ s, SStart S p s ∧ t.gpr .s0 = p.control ∧
+  ∃ s, SStart S p s ∧ t.gpr .s1 = p.control ∧
     t.mem = writeController s.mem p.control (entryValues s) ∧ Keep entryRegs s t ∧ t.sp = s.sp ∧
     t.syms = s.syms
 
@@ -545,24 +545,24 @@ private theorem search_ready (c : Cand) (q : SPub) (t : State) (h : SEntered c.S
   exact WP.mono (search_body c hS hi hx hm k hsp hy) fun _ ⟨hd, _, _⟩ => ⟨s, _, hd⟩
 
 private theorem finish_pointer (p : SPub) (s : State) (h : SCTDone p s) :
-    WP isa (.block (finish.take 3)) s fun t => t.gpr .t0 = p.up ∧ t.gpr .s0 = p.control := by
+    WP isa (.block (finish.take 3)) s fun t => t.gpr .t0 = p.up ∧ t.gpr .s1 = p.control := by
   obtain ⟨original, r, h⟩ := h
   have a := CtlAccess.of_scr (h.input.control_scr (t := s) h.wr)
   have hu := h.usedPtr
   simp only [Bignum.word] at hu
   unfold finish
   simp only [List.take_succ_cons, List.take_zero]
-  brun [ldf, h.s0, hu, a.ld 56 (by decide), a.ld 96 (by decide), a.ld 112 (by decide),
+  brun [ldf, h.s1, hu, a.ld 56 (by decide), a.ld 96 (by decide), a.ld 112 (by decide),
     a.al 56 (by decide) (by decide), a.al 96 (by decide) (by decide), a.al 112 (by decide) (by decide)]
 
 private theorem finish_ct : RelCT isa (Two SCTDone) (.block finish) (fun _ _ => True) := by
   change RelCT isa (Two SCTDone) (.block (finish.take 3 ++ finish.drop 3)) _
-  refine RelCT.block_append (RelCT.seq (two_post (two_taint [.s0] ?_ (by taint_decide)) finish_pointer) ?_)
+  refine RelCT.block_append (RelCT.seq (two_post (two_taint [.s1] ?_ (by taint_decide)) finish_pointer) ?_)
   · intro p s t ⟨_, _, h₁⟩ ⟨_, _, h₂⟩ r hr
     simp only [List.mem_singleton] at hr
     subst r
-    exact h₁.s0.trans h₂.s0.symm
-  · exact two_taint [.t0, .s0] (fun _ _ _ h₁ h₂ r hr => by
+    exact h₁.s1.trans h₂.s1.symm
+  · exact two_taint [.t0, .s1] (fun _ _ _ h₁ h₂ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       exacts [h₁.1.trans h₂.1.symm, h₁.2.trans h₂.2.symm]) (by taint_decide)

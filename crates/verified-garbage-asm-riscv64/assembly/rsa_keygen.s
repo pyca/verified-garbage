@@ -114,20 +114,20 @@ vg_rsa_generate:
 	addi sp, sp, -112
 	ld zero, 0(sp)
 	addi t1, sp, 0
-	sd s0, 72(t1)
-	addi s0, t1, 0
-	sd a0, 0(s0)
-	sd a2, 16(s0)
-	sd a3, 24(s0)
-	sd a4, 32(s0)
-	sd a5, 40(s0)
-	sd a6, 48(s0)
-	sd a7, 56(s0)
+	sd s1, 72(t1)
+	addi s1, t1, 0
+	sd a0, 0(s1)
+	sd a2, 16(s1)
+	sd a3, 24(s1)
+	sd a4, 32(s1)
+	sd a5, 40(s1)
+	sd a6, 48(s1)
+	sd a7, 56(s1)
 	ld a1, 8(a7)
 	ld a6, 48(a7)
-	sd a1, 8(s0)
+	sd a1, 8(s1)
 	addi t0, zero, 0
-	sd t0, 64(s0)
+	sd t0, 64(s1)
 	slli a2, a1, 3
 	slli a3, a1, 5
 	add a2, a2, a3
@@ -141,33 +141,33 @@ vg_rsa_generate:
 	sltu a4, a5, a4
 	mul a3, a3, a4
 	add a2, a2, a3
-	sd a2, 88(s0)
+	sd a2, 88(s1)
 	addi sp, sp, -16
 	sd ra, 8(sp)
-	ld a0, 0(s0)
-	sd a0, 96(s0)
-	ld a1, 8(s0)
+	ld a0, 0(s1)
+	sd a0, 96(s1)
+	ld a1, 8(s1)
 	slli a1, a1, 2
-	sd a1, 104(s0)
-	ld a1, 96(s0)
-	ld a2, 104(s0)
+	sd a1, 104(s1)
+	ld a1, 96(s1)
+	ld a2, 104(s1)
 	addi a3, zero, 0
 20:
 	sb a3, 0(a1)
 	addi a1, a1, 1
 	addi a2, a2, -1
 	bnez a2, 20b
-	ld a1, 8(s0)
+	ld a1, 8(s1)
 	slli a2, a1, 2
 	add a1, a1, a2
-	ld a0, 0(s0)
+	ld a0, 0(s1)
 	add a0, a0, a1
-	sd a0, 96(s0)
-	ld a1, 8(s0)
+	sd a0, 96(s1)
+	ld a1, 8(s1)
 	slli a1, a1, 2
-	sd a1, 104(s0)
-	ld a1, 96(s0)
-	ld a2, 104(s0)
+	sd a1, 104(s1)
+	ld a1, 96(s1)
+	ld a2, 104(s1)
 	addi a3, zero, 0
 21:
 	sb a3, 0(a1)
@@ -177,54 +177,54 @@ vg_rsa_generate:
 22:
 	addi sp, sp, -32
 	ld zero, 0(sp)
-	ld t2, 56(s0)
-	ld a0, 32(s0)
-	ld a1, 64(s0)
-	ld a2, 40(s0)
-	ld a3, 48(s0)
+	ld t2, 56(s1)
+	ld a0, 32(s1)
+	ld a1, 64(s1)
+	ld a2, 40(s1)
+	ld a3, 48(s1)
 	sub a0, a0, a1
 	addi t1, sp, 0
 	sd a0, 0(t1)
 	sd a2, 8(t1)
 	sd a3, 16(t1)
 	sd t2, 24(t1)
-	ld t2, 56(s0)
+	ld t2, 56(s1)
 	ld t1, 32(t2)
-	ld a1, 8(s0)
+	ld a1, 8(s1)
 	slli a5, a1, 2
-	ld a0, 0(s0)
+	ld a0, 0(s1)
 	add a5, a5, a0
 	mul a6, a1, t1
 	add a0, a5, a6
-	ld a2, 16(s0)
+	ld a2, 16(s1)
 	addi a3, t2, 48
 	addi a4, zero, 8
-	ld a7, 24(s0)
-	ld t0, 64(s0)
+	ld a7, 24(s1)
+	ld t0, 64(s1)
 	add a7, a7, t0
 	call {vg_rsa_prime_search}
 	addi sp, sp, 32
 	slli a0, a0, 32
 	srli a0, a0, 32
-	ld t1, 16(s0)
+	ld t1, 16(s1)
 	ld t1, 0(t1)
-	ld t2, 64(s0)
+	ld t2, 64(s1)
 	add t2, t2, t1
-	sd t2, 64(s0)
+	sd t2, 64(s1)
 	beqz a0, 23f
 	addi t2, a0, -3
 	beqz t2, 25f
 	beqz t1, 27f
-	ld t2, 56(s0)
+	ld t2, 56(s1)
 	ld t1, 32(t2)
 	beqz t1, 29f
 	addi sp, sp, -80
 	ld zero, 0(sp)
-	ld a0, 0(s0)
-	ld a1, 8(s0)
-	ld t2, 56(s0)
-	ld a2, 40(s0)
-	ld a3, 48(s0)
+	ld a0, 0(s1)
+	ld a1, 8(s1)
+	ld t2, 56(s1)
+	ld a2, 40(s1)
+	ld a3, 48(s1)
 	slli a4, a1, 2
 	slli a5, a1, 1
 	add a4, a4, a5
@@ -244,8 +244,8 @@ vg_rsa_generate:
 	sd t0, 56(t1)
 	sd a2, 64(t1)
 	sd a3, 72(t1)
-	ld a5, 8(s0)
-	ld a0, 0(s0)
+	ld a5, 8(s1)
+	ld a0, 0(s1)
 	slli a1, a5, 1
 	add a2, a0, a1
 	addi a3, a1, 0
@@ -260,131 +260,131 @@ vg_rsa_generate:
 	beqz t1, 211f
 	addi t1, a0, -2
 	beqz t1, 213f
-	ld a0, 0(s0)
-	sd a0, 96(s0)
-	ld a1, 8(s0)
+	ld a0, 0(s1)
+	sd a0, 96(s1)
+	ld a1, 8(s1)
 	slli a2, a1, 3
 	add a2, a2, a1
-	sd a2, 104(s0)
-	ld a1, 96(s0)
-	ld a2, 104(s0)
+	sd a2, 104(s1)
+	ld a1, 96(s1)
+	ld a2, 104(s1)
 	addi a3, zero, 0
 215:
 	sb a3, 0(a1)
 	addi a1, a1, 1
 	addi a2, a2, -1
 	bnez a2, 215b
-	ld t2, 56(s0)
+	ld t2, 56(s1)
 	addi t1, zero, 0
 	sd t1, 32(t2)
 	sd t1, 40(t2)
 	addi t1, zero, 2
-	sd t1, 80(s0)
+	sd t1, 80(s1)
 	j 214f
 213:
-	ld t2, 56(s0)
-	ld t1, 88(s0)
+	ld t2, 56(s1)
+	ld t1, 88(s1)
 	sd t1, 0(t2)
 	addi t1, zero, 0
 	sd t1, 32(t2)
 	addi t1, zero, 4
-	sd t1, 80(s0)
+	sd t1, 80(s1)
 214:
 	j 212f
 211:
-	ld t2, 56(s0)
+	ld t2, 56(s1)
 	addi t1, zero, 0
 	sd t1, 32(t2)
 	sd t1, 40(t2)
 	addi t1, zero, 1
-	sd t1, 80(s0)
+	sd t1, 80(s1)
 212:
 	j 210f
 29:
-	ld t2, 56(s0)
-	ld t1, 88(s0)
+	ld t2, 56(s1)
+	ld t1, 88(s1)
 	sd t1, 0(t2)
 	addi t1, zero, 1
 	sd t1, 32(t2)
 	addi t1, zero, 4
-	sd t1, 80(s0)
+	sd t1, 80(s1)
 210:
 	j 28f
 27:
-	ld a0, 0(s0)
-	sd a0, 96(s0)
-	ld a1, 8(s0)
+	ld a0, 0(s1)
+	sd a0, 96(s1)
+	ld a1, 8(s1)
 	slli a2, a1, 3
 	add a2, a2, a1
-	sd a2, 104(s0)
-	ld a1, 96(s0)
-	ld a2, 104(s0)
+	sd a2, 104(s1)
+	ld a1, 96(s1)
+	ld a2, 104(s1)
 	addi a3, zero, 0
 216:
 	sb a3, 0(a1)
 	addi a1, a1, 1
 	addi a2, a2, -1
 	bnez a2, 216b
-	ld t2, 56(s0)
+	ld t2, 56(s1)
 	addi t1, zero, 0
 	sd t1, 32(t2)
 	sd t1, 40(t2)
 	addi t1, zero, 3
-	sd t1, 80(s0)
+	sd t1, 80(s1)
 28:
 	j 26f
 25:
-	ld t2, 56(s0)
+	ld t2, 56(s1)
 	ld t1, 40(t2)
 	srli a7, t1, 1
 	beqz a7, 217f
 	addi t1, t1, -1
 	sd t1, 40(t2)
-	ld t2, 56(s0)
-	ld t1, 88(s0)
+	ld t2, 56(s1)
+	ld t1, 88(s1)
 	sd t1, 0(t2)
 	addi t1, zero, 0
 	sd t1, 32(t2)
 	addi t1, zero, 4
-	sd t1, 80(s0)
+	sd t1, 80(s1)
 	j 218f
 217:
-	ld a0, 0(s0)
-	sd a0, 96(s0)
-	ld a1, 8(s0)
+	ld a0, 0(s1)
+	sd a0, 96(s1)
+	ld a1, 8(s1)
 	slli a2, a1, 3
 	add a2, a2, a1
-	sd a2, 104(s0)
-	ld a1, 96(s0)
-	ld a2, 104(s0)
+	sd a2, 104(s1)
+	ld a1, 96(s1)
+	ld a2, 104(s1)
 	addi a3, zero, 0
 219:
 	sb a3, 0(a1)
 	addi a1, a1, 1
 	addi a2, a2, -1
 	bnez a2, 219b
-	ld t2, 56(s0)
+	ld t2, 56(s1)
 	addi t1, zero, 0
 	sd t1, 32(t2)
 	sd t1, 40(t2)
 	addi t1, zero, 3
-	sd t1, 80(s0)
+	sd t1, 80(s1)
 218:
 26:
 	j 24f
 23:
-	sd a0, 80(s0)
+	sd a0, 80(s1)
 24:
-	ld a6, 80(s0)
+	ld a6, 80(s1)
 	addi a6, a6, -4
 	beqz a6, 22b
 	ld ra, 8(sp)
 	addi sp, sp, 16
-	ld a2, 16(s0)
-	ld a3, 64(s0)
+	ld a2, 16(s1)
+	ld a3, 64(s1)
 	sd a3, 0(a2)
-	ld a0, 80(s0)
-	ld s0, 72(s0)
+	ld a0, 80(s1)
+	ld s1, 72(s1)
 	addi sp, sp, 112
 	addi t0, zero, 0
 	addi sp, sp, -656

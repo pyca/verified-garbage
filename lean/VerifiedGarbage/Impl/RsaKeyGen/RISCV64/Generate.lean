@@ -15,7 +15,7 @@ search's progress is in `state` (the prime search's four words, the phase
 and the generations left) and, for `q`'s search, `p` in the key's buffer.
 
 The controller's own words are in a frame of 112 bytes, 14 words, with their
-base kept in the callee-saved `s0` (the caller's `s0` saved in word 9), as
+base kept in the callee-saved `s1` (the caller's `s1` saved in word 9), as
 the prime search does (`Impl/RsaKeyGen/RISCV64/Search.lean`). The loop runs
 in a frame saving `ra`, which the calls change; the search in a frame of 32
 bytes holding its four stack arguments, the key in one of 80 holding its ten.
@@ -29,11 +29,11 @@ open VG VG.RISCV64 VG.Impl.Bignum.RISCV64
 
 /-- Frame word `j`: 0 `key`, 1 `p_len` (the primes' octets, `state[1]`),
 2 `used`, 3 `rand`, 4 `rand_len`, 5 `scratch`, 6 `scratch_len`, 7 `state`,
-8 the octets consumed, 9 the caller's `s0`, 10 the status (4 while the
+8 the octets consumed, 9 the caller's `s1`, 10 the status (4 while the
 search goes on), 11 the counted candidates each prime's search starts with,
 12 and 13 a region to zero. -/
-def ldf (t : Reg) (j : Nat) : Instr := .load .d t .s0 (8 * j)
-def stf (t : Reg) (j : Nat) : Instr := .store .d t .s0 (8 * j)
+def ldf (t : Reg) (j : Nat) : Instr := .load .d t .s1 (8 * j)
+def stf (t : Reg) (j : Nat) : Instr := .store .d t .s1 (8 * j)
 
 /-- `c₁; c₂; …`. -/
 def seqs : List (Prog isa) → Prog isa
@@ -47,10 +47,10 @@ def frameBytes : Nat := 112
 /-- The low 32 bits of `r`. -/
 def low32 (r : Reg) : List Instr := [.shift .sll .d r r 32, .shift .srl .d r r 32]
 
-/-- The frame's words' base in `s0`, the caller's `s0` saved in word 9, and
+/-- The frame's words' base in `s1`, the caller's `s1` saved in word 9, and
 the arguments stored. -/
 def entryHead : List Instr := [
-  .addSp .t1 0, .store .d .s0 .t1 72, .addi .s0 .t1 0,
+  .addSp .t1 0, .store .d .s1 .t1 72, .addi .s1 .t1 0,
   stf .a0 0, stf .a2 2, stf .a3 3, stf .a4 4, stf .a5 5, stf .a6 6, stf .a7 7]
 
 /-- `p_len`, nothing consumed, and the counted candidates of a prime's
@@ -170,8 +170,8 @@ def body : Prog isa :=
   .frame (.push .ra) (.seq clearAround (.loop (iteration search key) (.zero .a6))) (.pop .ra)
 
 /-- The octets consumed to `used`, the status returned and the caller's
-`s0` restored. -/
-def finish : List Instr := [ldf .a2 2, ldf .a3 8, .store .d .a3 .a2 0, ldf .a0 10, ldf .s0 9]
+`s1` restored. -/
+def finish : List Instr := [ldf .a2 2, ldf .a3 8, .store .d .a3 .a2 0, ldf .a0 10, ldf .s1 9]
 
 def code : Prog isa := .frame (.alloc frameBytes)
   (seqs [.block (entryHead ++ entryWords), body search key, .block finish])

@@ -9,7 +9,7 @@ As on PPC64LE (`Impl/Ffdh/PPC64LE/Generation/Search.lean`): repeats
 the attempts run out, or the tape does, consuming the octets of each
 rejected candidate. The first four state words are the attempts left, the
 width, the entropy cap and the next request; the rest are private working
-space, whose base is kept in the callee-saved `s0` (the caller's `s0` saved
+space, whose base is kept in the callee-saved `s1` (the caller's `s1` saved
 in word 4). The loop runs in a frame saving `ra`, which the calls change;
 each candidate in a frame of 16 bytes holding its stack argument at its
 base. The comparisons are unsigned (`sltu`, `bltu`).
@@ -26,16 +26,16 @@ namespace VG.Impl.Ffdh.RISCV64.Generation.Search
 open VG VG.RISCV64 VG.Impl.Bignum.RISCV64
 
 /-- State word `j`: the attempts left, the width, the entropy cap, the
-request; the saved `s0`; `out`, `out_len`, `used`, `bits`, the generator;
+request; the saved `s1`; `out`, `out_len`, `used`, `bits`, the generator;
 the tape's current pointer and length and the octets consumed; `scratch`;
 the status; `scratch_len`. -/
-def ldf (t : Reg) (j : Nat) : Instr := .load .d t .s0 (8 * j)
-def stf (t : Reg) (j : Nat) : Instr := .store .d t .s0 (8 * j)
+def ldf (t : Reg) (j : Nat) : Instr := .load .d t .s1 (8 * j)
+def stf (t : Reg) (j : Nat) : Instr := .store .d t .s1 (8 * j)
 
-/-- The state's address and `scratch_len` loaded, the caller's `s0` saved,
+/-- The state's address and `scratch_len` loaded, the caller's `s1` saved,
 then the arguments stored, the generator (a `u32`) zero-extended. -/
 def entry : List Instr :=
-  [.addSp .t1 0, .load .d .t2 .t1 8, .load .d .t3 .t1 0, .store .d .s0 .t2 32, .addi .s0 .t2 0,
+  [.addSp .t1 0, .load .d .t2 .t1 8, .load .d .t3 .t1 0, .store .d .s1 .t2 32, .addi .s1 .t2 0,
     stf .a0 5, stf .a1 6, stf .a2 7, stf .a3 8, .shift .sll .d .t4 .a4 32, .shift .srl .d .t4 .t4 32,
     stf .t4 9, stf .a5 10, stf .a6 11, .li .t1 0, stf .t1 12, stf .a7 13, stf .t3 15]
 
@@ -105,8 +105,8 @@ def iteration : Prog isa :=
 
 def search : Prog isa := .frame (.push .ra) (.loop (iteration candidate) (.zero .t0)) (.pop .ra)
 
-/-- `used`, the status, and the caller's `s0` restored. -/
-def finish : List Instr := [ldf .t0 7, ldf .t1 12, ldf .a0 14, .store .d .t1 .t0 0, ldf .s0 4]
+/-- `used`, the status, and the caller's `s1` restored. -/
+def finish : List Instr := [ldf .t0 7, ldf .t1 12, ldf .a0 14, .store .d .t1 .t0 0, ldf .s1 4]
 
 def code : Prog isa := .seq (.block entry) (.seq (search candidate) (.block finish))
 

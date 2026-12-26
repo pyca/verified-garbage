@@ -63,12 +63,12 @@ def finished (p : SearchPublic) (m : Mem) (r : PrimeSearchResult) : Mem :=
     BitVec.ofNat 64 (primeEntropy p.len), BitVec.ofNat 64 (requested p.len r)]).writeW p.up (BitVec.ofNat 64 r.used)
 
 /-- The registers `finish` writes. -/
-abbrev finishRegs : List Reg := [.a0, .t0, .t1, .t2, .t3, .t4, .t5, .t6, .s0]
+abbrev finishRegs : List Reg := [.a0, .t0, .t1, .t2, .t3, .t4, .t5, .t6, .s1]
 
 theorem search_finish {p : SearchPublic} {original s : State} {final : PrimeSearchResult}
     (h : SearchDone p original final s) :
     WP isa (.block finish) s fun t =>
-      (t.gpr .a0 = BitVec.ofNat 64 final.status ∧ t.gpr .s0 = original.gpr .s0 ∧
+      (t.gpr .a0 = BitVec.ofNat 64 final.status ∧ t.gpr .s1 = original.gpr .s1 ∧
         t.mem = finished p s.mem final) ∧ KeepS finishRegs s t := by
   have hi := h.input
   obtain scr := hi.frame_scr h.wr
@@ -106,7 +106,7 @@ theorem search_finish {p : SearchPublic} {original s : State} {final : PrimeSear
   simp only [Bignum.word, off, Nat.reduceMul] at w0 w1 w2 w3 w4 w7 w16 w17 w18
   refine WP.keep' finishRegs ?_ (by decide +kernel)
   unfold finish finished SearchInit.written
-  brun [ldf, h.s0, hl 0 (by decide), hl 8 (by decide), hl 16 (by decide), hl 24 (by decide),
+  brun [ldf, h.s1, hl 0 (by decide), hl 8 (by decide), hl 16 (by decide), hl 24 (by decide),
     hl 32 (by decide), hl 56 (by decide), hl 128 (by decide), hl 136 (by decide), hl 144 (by decide),
     ha 0 (by decide) (by decide), ha 8 (by decide) (by decide), ha 16 (by decide) (by decide),
     ha 24 (by decide) (by decide), ha 32 (by decide) (by decide), ha 56 (by decide) (by decide),
@@ -213,7 +213,7 @@ theorem search_correct_ok (c : Cand) {s : State} (h : searchPre s) :
     rfl
   · intro reg hreg
     change q.gpr reg = s.gpr reg
-    by_cases h31 : reg = .s0
+    by_cases h31 : reg = .s1
     · subst h31; exact hg
     · exact (kq.gpr reg (by revert reg hreg h31; decide)).trans (hd.saved reg hreg h31)
   · change q.sp + BitVec.ofNat 64 160 = s.sp

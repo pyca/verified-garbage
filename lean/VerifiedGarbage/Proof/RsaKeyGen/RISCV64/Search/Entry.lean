@@ -26,7 +26,7 @@ section
 
 As on AArch64 (`Proof/RsaKeyGen/AArch64/Search/Entry.lean`): the search keeps
 its working state in the 20 words at `sp - 160` (`SearchPublic.F`) of the
-frame it allocates, with their base in `s0`; the loop runs below it, in the
+frame it allocates, with their base in `s1`; the loop runs below it, in the
 16-byte frame saving `ra`.
 -/
 
@@ -306,10 +306,10 @@ structure SearchLive (p : SearchPublic) (original : State) (used remaining : Nat
   rd : s.rd = original.rd
   wr : s.wr = p.frame :: original.wr
   sp : s.sp = p.F - 16
-  s0 : s.gpr .s0 = p.F
-  saved : ∀ r ∈ preserved, r ≠ .s0 → s.gpr r = original.gpr r
+  s1 : s.gpr .s1 = p.F
+  saved : ∀ r ∈ preserved, r ≠ .s1 → s.gpr r = original.gpr r
   syms : s.syms = original.syms
-  savedS0 : word s.mem p.F 32 = original.gpr .s0
+  savedS0 : word s.mem p.F 32 = original.gpr .s1
   random : Spec.Rsa.bytesAt s.mem p.rp p.randLen = searchRand original
   e : Spec.Rsa.bytesAt s.mem p.ep p.elen = p.eB
   other : Spec.Rsa.bytesAt s.mem p.pp p.plen = searchP original
@@ -323,7 +323,7 @@ variable {p : SearchPublic} {original s t : State} {used remaining : Nat}
 theorem headers_index {e : Nat × BitVec 64} (he : e ∈ p.headers used remaining) : e.1 < 20 :=
   p.headers_bound used remaining e he
 
-/-- Through code that keeps `s0`, the stack pointer, the regions and the
+/-- Through code that keeps `s1`, the stack pointer, the regions and the
 callee-saved registers, and writes only what a candidate call may. -/
 theorem restore (h : SearchLive p original used remaining s)
     (hr : t.rd = s.rd) (hw : t.wr = s.wr) (hsp : t.sp = s.sp) (hy : t.syms = s.syms)
@@ -333,7 +333,7 @@ theorem restore (h : SearchLive p original used remaining s)
   have hc := h.input.frame_words hf
   have hf' := frame_of_callChanges original hf
   refine ⟨h.input, h.used_le, h.remaining_le, hr.trans h.rd, hw.trans h.wr, hsp.trans h.sp,
-    (hg .s0 (by decide)).trans h.s0,
+    (hg .s1 (by decide)).trans h.s1,
     fun r hr h31 => (hg r hr).trans (h.saved r hr h31), hy.trans h.syms, ?_, ?_, ?_, ?_, h.tab.trans hf', ?_⟩
   · exact (hc 4 (by decide)).trans h.savedS0
   · exact (h.input.random_frame hf').trans h.random
@@ -359,7 +359,7 @@ theorem frame_of_writeFrame (h : SearchLive p original used remaining s)
   obtain rfl := List.mem_singleton.mp hregion
   exact ⟨_, by simp [SearchInput.changes], h.input.frame_sub⟩
 
-/-- Through stores of frame words but the saved `s0`, to the counters `u`
+/-- Through stores of frame words but the saved `s1`, to the counters `u`
 and `k`. -/
 theorem update (h : SearchLive p original used remaining s) {u k : Nat}
     (hu : u ≤ p.randLen) (hk : k ≤ p.remaining)
@@ -372,7 +372,7 @@ theorem update (h : SearchLive p original used remaining s) {u k : Nat}
     rw [hm]; exact h.frame_of_writeFrame values hb
   have hg : ∀ r ∈ preserved, t.gpr r = s.gpr r := fun r hr => kp.gpr r (hregs r hr)
   refine ⟨h.input, hu, hk, kp.rd.trans h.rd, kp.wr.trans h.wr, kp.sp.trans h.sp,
-    (hg .s0 (by decide)).trans h.s0,
+    (hg .s1 (by decide)).trans h.s1,
     fun reg hreg h31 => (hg reg hreg).trans (h.saved reg hreg h31), hy.trans h.syms, ?_, ?_, ?_, ?_,
     h.tab.trans hf, hh⟩
   · rw [hm]
@@ -396,7 +396,7 @@ end
 /-! # The search's entry (RISC-V)
 
 In the frame the search allocates, the stack arguments and the state's
-first word are loaded, the caller's `s0` saved in word 4 and the arguments
+first word are loaded, the caller's `s1` saved in word 4 and the arguments
 and public words stored in the frame (`entry_ok`); then, in the frame saving
 `ra` (`WP.frameRegAny`, for a body with any frames), the search is at the
 tape's start with its counted candidates (`search_start`).
@@ -444,7 +444,7 @@ theorem WP.frameRegAny {r : Reg} {main : Prog isa} {s₀ : State} {Q : State →
 
 /-- The frame's words on entry, in the order the entry stores them. -/
 def entryValues (s : State) : List (Nat × BitVec 64) :=
-  [(4, s.gpr .s0), (5, s.gpr .a0), (6, s.gpr .a1), (7, s.gpr .a2), (8, s.gpr .a3), (9, s.gpr .a4),
+  [(4, s.gpr .s1), (5, s.gpr .a0), (6, s.gpr .a1), (7, s.gpr .a2), (8, s.gpr .a3), (9, s.gpr .a4),
     (10, s.gpr .a5), (11, s.gpr .a6), (12, s.gpr .a7), (13, stackArg s 0), (14, stackArg s 1),
     (15, stackArg s 2), (18, stackArg s 3), (0, s.mem.readW (stackArg s 3) 64), (1, s.gpr .a1),
     (2, (s.gpr .a1 <<< 15) + s.gpr .a1), (3, 0), (16, 0)]
@@ -466,7 +466,7 @@ theorem input_args {p : SearchPublic} {s : State} (h : SearchInput p s) (j : Nat
   exact Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])
 
 /-- The registers the entry writes. -/
-abbrev entryRegs : List Reg := [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .s0]
+abbrev entryRegs : List Reg := [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .s1]
 
 theorem alloc_wr {p : SearchPublic} {s : State} (h : SearchInput p s) :
     (allocd 160 s).wr = p.frame :: s.wr := by
@@ -479,7 +479,7 @@ theorem alloc_sp {p : SearchPublic} {s : State} (h : SearchInput p s) : (allocd 
 
 theorem entry_ok {p : SearchPublic} {s : State} (h : SearchInput p s) :
     WP isa (.block entry) (allocd 160 s) fun t =>
-      ((t.gpr .s0 = p.F ∧ t.mem = writeFrame s.mem p.F (entryValues s)) ∧
+      ((t.gpr .s1 = p.F ∧ t.mem = writeFrame s.mem p.F (entryValues s)) ∧
       Keep entryRegs (allocd 160 s) t) ∧ t.sp = p.F := by
   obtain scr := h.frame_scr (alloc_wr h)
   obtain hsp := alloc_sp h
@@ -555,7 +555,7 @@ theorem push_frame {p : SearchPublic} {s : State} (h : SearchInput p s) (m : Mem
   exact Offset.contains_below s.sp (a := 168) (b := 496) (by decide) (by decide) (by decide)
 
 theorem search_start {p : SearchPublic} {s t : State} (h : SearchInput p s)
-    (hx : t.gpr .s0 = p.F) (hm : t.mem = writeFrame s.mem p.F (entryValues s))
+    (hx : t.gpr .s1 = p.F) (hm : t.mem = writeFrame s.mem p.F (entryValues s))
     (k : Keep entryRegs (allocd 160 s) t) (htsp : t.sp = p.F) (hy : t.syms = s.syms) :
     SearchLive p s 0 p.remaining (framed .ra t) := by
   obtain hb := entryValues_bound s

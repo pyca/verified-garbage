@@ -26,7 +26,7 @@ predicate for the same public point (`KeyPoint`): the public descriptor, the
 octets consumed, the budgets left and the statuses of the attempts still to
 come, which the search from there gives for each run's own tape. The blocks
 between the branches are checked by the taint analysis from the registers a
-predicate fixes (`s0`, the base of the controller's words); the branches
+predicate fixes (`s1`, the base of the controller's words); the branches
 test what the point fixes: the budgets, the tape's length and the attempt's
 status, the first of those still to come. The attempt leaks only its public
 arguments, the domain and its status (`RelCT.callEx`, from its constant
@@ -68,13 +68,13 @@ def KeyCTL (q : KeyPoint) (s : State) : Prop :=
 theorem KeyCTL.any {q : KeyPoint} {s : State} (h : KeyCTL q s) : KeyAny q.inputs s :=
   let ⟨original, h, _⟩ := h; ⟨original, _, _, _, h⟩
 
-theorem key_any_pins : Pins KeyAny [.s0] := by
+theorem key_any_pins : Pins KeyAny [.s1] := by
   intro p s t ⟨_, _, _, _, h₁⟩ ⟨_, _, _, _, h₂⟩ r hr
   simp only [List.mem_singleton] at hr
   subst hr
-  exact h₁.s0.trans h₂.s0.symm
+  exact h₁.s1.trans h₂.s1.symm
 
-theorem key_ctl_pins : Pins KeyCTL [.s0] :=
+theorem key_ctl_pins : Pins KeyCTL [.s1] :=
   fun _ _ _ h₁ h₂ => key_any_pins _ _ _ h₁.any h₂.any
 
 theorem key_no_pins {α : Type} {Φ : α → State → Prop} : Pins Φ [] := fun _ _ _ _ _ _ h => by cases h
@@ -96,17 +96,17 @@ private theorem zero_header (j : Nat) (hj : j = 5 ∨ j = 6) (p : KeyPublic) (s 
     fun _ ⟨⟨hr, hm⟩, k, hsp⟩ => ⟨⟨original, used, keys, scalars, h.keep k hsp hm⟩, hr⟩
   · have hp : word s.mem p.control 40 = p.xp := h.header (j := 5) (by simp [KeyPublic.headers])
     simp only [Bignum.word] at hp
-    brun [ldf, h.s0, hp, hk, a.ld 40 (by decide), a.ld 16 (by decide), a.al 40 (by decide) (by decide),
+    brun [ldf, h.s1, hp, hk, a.ld 40 (by decide), a.ld 16 (by decide), a.al 40 (by decide) (by decide),
       a.al 16 (by decide) (by decide), fin64_exec_li_zero]
   · have hp : word s.mem p.control 48 = p.yp := h.header (j := 6) (by simp [KeyPublic.headers])
     simp only [Bignum.word] at hp
-    brun [ldf, h.s0, hp, hk, a.ld 48 (by decide), a.ld 16 (by decide), a.al 48 (by decide) (by decide),
+    brun [ldf, h.s1, hp, hk, a.ld 48 (by decide), a.ld 16 (by decide), a.al 48 (by decide) (by decide),
       a.al 16 (by decide) (by decide), fin64_exec_li_zero]
 
 private theorem zero_ct (j : Nat) (hj : j = 5 ∨ j = 6) :
     RelCT isa (Two KeyAny) (zeroOut j) (fun _ _ => True) := by
   rcases hj with rfl | rfl <;> unfold zeroOut <;>
-  · refine RelCT.seq (two_post (two_taint [.s0] key_any_pins (by taint_decide))
+  · refine RelCT.seq (two_post (two_taint [.s1] key_any_pins (by taint_decide))
       (zero_header _ (by decide))) ?_
     exact two_taint [.t0, .t1] (fun _ _ _ h₁ h₂ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -130,7 +130,7 @@ private theorem terminal_ready (p : KeyPublic) (s : State) (h : KeyAny p s) :
 
 theorem key_exhausted_ct : RelCT isa (Two KeyAny) exhausted (fun _ _ => True) := by
   unfold exhausted
-  exact RelCT.seq (two_post (two_taint [.s0] key_any_pins (by taint_decide)) terminal_ready)
+  exact RelCT.seq (two_post (two_taint [.s1] key_any_pins (by taint_decide)) terminal_ready)
     key_zero_outputs_ct
 
 private theorem request_ready (p : KeyPublic) (s : State) (h : KeyAny p s) :
@@ -140,17 +140,17 @@ private theorem request_ready (p : KeyPublic) (s : State) (h : KeyAny p s) :
 
 theorem key_request_ct : RelCT isa (Two KeyAny) request (fun _ _ => True) := by
   unfold request
-  exact RelCT.seq (two_post (two_taint [.s0] key_any_pins (by taint_decide)) request_ready)
+  exact RelCT.seq (two_post (two_taint [.s1] key_any_pins (by taint_decide)) request_ready)
     key_zero_outputs_ct
 
 theorem key_accepted_ct : RelCT isa (Two KeyAny) (.block (terminal 1)) (fun _ _ => True) :=
-  two_taint [.s0] key_any_pins (by taint_decide)
+  two_taint [.s1] key_any_pins (by taint_decide)
 
 theorem key_rejected_scalar_ct : RelCT isa (Two KeyAny) (.block rejectedScalar) (fun _ _ => True) :=
-  two_taint [.s0] key_any_pins (by taint_decide)
+  two_taint [.s1] key_any_pins (by taint_decide)
 
 theorem key_rejected_public_ct : RelCT isa (Two KeyAny) (.block rejectedPublic) (fun _ _ => True) :=
-  two_taint [.s0] key_any_pins (by taint_decide)
+  two_taint [.s1] key_any_pins (by taint_decide)
 
 /-! ## The attempt
 
@@ -180,11 +180,11 @@ def KeyAttempted (q : KeyPoint) (t : State) : Prop :=
     q.keys ≠ 0 ∧ q.scalars ≠ 0 ∧ q.used + q.inputs.len ≤ q.inputs.randLen ∧
     AttemptPost q.inputs (keyRand original) q.used t
 
-theorem key_allocated_pins : Pins KeyAllocated [.s0] := by
+theorem key_allocated_pins : Pins KeyAllocated [.s1] := by
   rintro q _ _ ⟨a, ⟨⟨_, h₁, _⟩, _⟩, rfl⟩ ⟨b, ⟨⟨_, h₂, _⟩, _⟩, rfl⟩ r hr
   simp only [List.mem_singleton] at hr
   subst hr
-  exact h₁.s0.trans h₂.s0.symm
+  exact h₁.s1.trans h₂.s1.symm
 
 private theorem arguments_ready (q : KeyPoint) (u : State) (h : KeyAllocated q u) :
     WP isa (.block cachedArguments) u (KeyCallCT q) := by
@@ -269,7 +269,7 @@ theorem key_attempt_run_ct (a : Attempt) :
     RelCT isa (Two KeyReady) (attemptRun a.call) (fun _ _ => True) := by
   unfold attemptRun
   apply relCT_alloc
-  refine (RelCT.seq (two_post (two_taint [.s0] key_allocated_pins (by taint_decide)) arguments_ready)
+  refine (RelCT.seq (two_post (two_taint [.s1] key_allocated_pins (by taint_decide)) arguments_ready)
     (key_attempt_call_ct a)).mono ?_ (fun _ _ h => h)
   rintro _ _ ⟨s, t, ⟨q, h₁, h₂, hsp⟩, rfl, rfl⟩
   exact ⟨q, ⟨s, h₁, rfl⟩, ⟨t, h₂, rfl⟩, by simp only [allocd, hsp]⟩
@@ -280,11 +280,11 @@ The attempt's classification branches on its status, the first of the
 statuses still to come; the guards on the budgets and the tape, which the
 point fixes. -/
 
-theorem key_attempted_pins : Pins KeyAttempted [.s0] := by
+theorem key_attempted_pins : Pins KeyAttempted [.s1] := by
   intro q s t ⟨_, h₁, _⟩ ⟨_, h₂, _⟩ r hr
   simp only [List.mem_singleton] at hr
   subst hr
-  exact h₁.s0.trans h₂.s0.symm
+  exact h₁.s1.trans h₂.s1.symm
 
 /-- The status in `t0`, compared with `k` in `t1`. -/
 def KeyGuard (k : Nat) (q : KeyPoint) (t : State) : Prop :=
@@ -319,7 +319,7 @@ private theorem guard_eq (k : Nat) (q : KeyPoint) (s₁ s₂ : State) (h₁ : Ke
 
 theorem key_classify_ct : RelCT isa (Two KeyAttempted) classify (fun _ _ => True) := by
   unfold classify
-  refine RelCT.seq (two_post (two_taint [.s0] key_attempted_pins (by taint_decide)) first_ready) ?_
+  refine RelCT.seq (two_post (two_taint [.s1] key_attempted_pins (by taint_decide)) first_ready) ?_
   refine two_ite (guard_eq 1) (leaf key_accepted_ct) ?_
   refine RelCT.seq (two_post (two_taint [] key_no_pins (by taint_decide))
     (next_ready 1 2 (.inr (.inl rfl)))) ?_
@@ -357,14 +357,14 @@ def KeyBranchResult (q : KeyPoint) (t : State) : Prop :=
   else ∃ original r, KeyDone q.inputs original r t
 
 theorem branch_s0 {q : KeyPoint} {t : State} (h : KeyBranchResult q t) :
-    t.gpr .s0 = q.inputs.control := by
+    t.gpr .s1 = q.inputs.control := by
   by_cases hc : keyContinues q
   · simp only [KeyBranchResult, hc, ite_true] at h
     obtain ⟨⟨_, hl, _⟩, _⟩ := h
-    rw [hl.s0, nextKeyPoint_inputs]
+    rw [hl.s1, nextKeyPoint_inputs]
   · simp only [KeyBranchResult, hc, ite_false] at h
     obtain ⟨_, _, hd⟩ := h
-    exact hd.s0
+    exact hd.s1
 
 def KeysGuard (q : KeyPoint) (s : State) : Prop :=
   KeyCTL q s ∧ isa.eval (.zero .t0) s = some (decide (q.keys = 0))
@@ -461,12 +461,12 @@ theorem key_branch_ct (a : Attempt) :
   unfold branch
   refine two_ite (fun _ _ _ h₁ h₂ => h₁.2.trans h₂.2.symm)
     (leafB (fun _ _ h => h.1.1.any) key_exhausted_ct) ?_
-  refine RelCT.seq (two_post (two_taint [.s0] (fun q _ _ h₁ h₂ => key_ctl_pins q _ _ h₁.1.1 h₂.1.1)
+  refine RelCT.seq (two_post (two_taint [.s1] (fun q _ _ h₁ h₂ => key_ctl_pins q _ _ h₁.1.1 h₂.1.1)
     (by taint_decide)) scalars_ready) ?_
   refine two_ite (fun _ _ _ h₁ h₂ => h₁.2.2.trans h₂.2.2.symm)
     (leafB (fun _ _ h => h.1.1.any) key_exhausted_ct) ?_
   unfold attemptOrRequest
-  refine RelCT.seq (two_post (two_taint [.s0] (fun q _ _ h₁ h₂ => key_ctl_pins q _ _ h₁.1.1 h₂.1.1)
+  refine RelCT.seq (two_post (two_taint [.s1] (fun q _ _ h₁ h₂ => key_ctl_pins q _ _ h₁.1.1 h₂.1.1)
     (by taint_decide)) room_ready) ?_
   refine two_ite (fun _ _ _ h₁ h₂ => h₁.2.2.2.trans h₂.2.2.2.symm)
     (leafB (fun _ _ h => h.1.1.any) key_request_ct) ?_
@@ -479,9 +479,9 @@ theorem key_branch_ct (a : Attempt) :
 theorem key_iteration_ct (a : Attempt) :
     RelCT isa (Two KeyCTL) (iteration a.call) (fun _ _ => True) := by
   unfold iteration
-  refine RelCT.seq (two_post (two_taint [.s0] key_ctl_pins (by taint_decide)) keys_ready) ?_
+  refine RelCT.seq (two_post (two_taint [.s1] key_ctl_pins (by taint_decide)) keys_ready) ?_
   exact RelCT.seq (two_post (key_branch_ct a) (key_branch_ready a))
-    (two_taint [.s0] (fun _ _ _ h₁ h₂ r hr => by
+    (two_taint [.s1] (fun _ _ _ h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr
       subst r
       exact (branch_s0 h₁).trans (branch_s0 h₂).symm) (by taint_decide))
@@ -573,7 +573,7 @@ private theorem entry_ct : RelCT isa (Two KeyInput) (.block entry) (fun _ _ => T
 
 /-- After the entry: the controller's words written. -/
 def KeyEntered (a : KeyPublic × List Nat) (t : State) : Prop :=
-  ∃ s, KeyStart a s ∧ t.gpr .s0 = a.1.control ∧
+  ∃ s, KeyStart a s ∧ t.gpr .s1 = a.1.control ∧
     t.mem = writeController s.mem a.1.control (entryValues s) ∧ Keep entryRegs s t ∧ t.sp = s.sp
 
 private theorem entry_ready (a : KeyPublic × List Nat) (s : State) (h : KeyStart a s) :
@@ -617,24 +617,24 @@ private theorem search_ready (a : Attempt) (q : KeyPublic × List Nat) (t : Stat
   exact WP.mono (key_body a hi hx hm k hsp) fun _ ⟨hd, _, _⟩ => ⟨s, _, hd⟩
 
 private theorem finish_pointer (p : KeyPublic) (s : State) (h : KeyCTDone p s) :
-    WP isa (.block (finish.take 3)) s fun t => t.gpr .t0 = p.up ∧ t.gpr .s0 = p.control := by
+    WP isa (.block (finish.take 3)) s fun t => t.gpr .t0 = p.up ∧ t.gpr .s1 = p.control := by
   obtain ⟨original, r, h⟩ := h
   have a := CtlAccess.of_scr (h.input.control_scr (t := s) h.wr)
   have hu := h.usedPtr
   simp only [Bignum.word] at hu
   unfold finish
   simp only [List.take_succ_cons, List.take_zero]
-  brun [ldf, h.s0, hu, a.ld 120 (by decide), a.ld 88 (by decide), a.ld 112 (by decide),
+  brun [ldf, h.s1, hu, a.ld 120 (by decide), a.ld 88 (by decide), a.ld 112 (by decide),
     a.al 120 (by decide) (by decide), a.al 88 (by decide) (by decide), a.al 112 (by decide) (by decide)]
 
 private theorem finish_ct : RelCT isa (Two KeyCTDone) (.block finish) (fun _ _ => True) := by
   change RelCT isa (Two KeyCTDone) (.block (finish.take 3 ++ finish.drop 3)) _
-  refine RelCT.block_append (RelCT.seq (two_post (two_taint [.s0] ?_ (by taint_decide)) finish_pointer) ?_)
+  refine RelCT.block_append (RelCT.seq (two_post (two_taint [.s1] ?_ (by taint_decide)) finish_pointer) ?_)
   · intro p s t ⟨_, _, h₁⟩ ⟨_, _, h₂⟩ r hr
     simp only [List.mem_singleton] at hr
     subst r
-    exact h₁.s0.trans h₂.s0.symm
-  · exact two_taint [.t0, .s0] (fun _ _ _ h₁ h₂ r hr => by
+    exact h₁.s1.trans h₂.s1.symm
+  · exact two_taint [.t0, .s1] (fun _ _ _ h₁ h₂ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       exacts [h₁.1.trans h₂.1.symm, h₁.2.trans h₂.2.symm]) (by taint_decide)

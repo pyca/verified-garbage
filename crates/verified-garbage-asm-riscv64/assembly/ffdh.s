@@ -4794,44 +4794,44 @@ vg_ffdh_generate_key_search_cached:
 	ld t4, 8(t1)
 	ld t5, 16(t1)
 	ld t6, 24(t1)
-	sd s0, 32(t2)
-	addi s0, t2, 0
-	sd a0, 40(s0)
-	sd a2, 48(s0)
-	sd a5, 56(s0)
-	sd a6, 64(s0)
-	sd a4, 120(s0)
-	sd t3, 72(s0)
-	sd t4, 80(s0)
+	sd s1, 32(t2)
+	addi s1, t2, 0
+	sd a0, 40(s1)
+	sd a2, 48(s1)
+	sd a5, 56(s1)
+	sd a6, 64(s1)
+	sd a4, 120(s1)
+	sd t3, 72(s1)
+	sd t4, 80(s1)
 	addi t1, zero, 0
-	sd t1, 88(s0)
-	sd t5, 96(s0)
-	sd t6, 104(s0)
+	sd t1, 88(s1)
+	sd t5, 96(s1)
+	sd t6, 104(s1)
 	addi sp, sp, -16
 	sd ra, 8(sp)
 20:
-	ld t0, 0(s0)
+	ld t0, 0(s1)
 	beqz t0, 21f
-	ld t0, 8(s0)
+	ld t0, 8(s1)
 	beqz t0, 23f
-	ld t0, 80(s0)
-	ld t1, 16(s0)
+	ld t0, 80(s1)
+	ld t1, 16(s1)
 	bltu t0, t1, 25f
 	addi sp, sp, -48
 	ld zero, 0(sp)
 	addi t3, sp, 104
 	ld t4, 0(t3)
 	ld t5, 8(t3)
-	ld a0, 40(s0)
-	ld a1, 16(s0)
-	ld a2, 48(s0)
-	ld a3, 16(s0)
-	ld a4, 56(s0)
-	ld a5, 64(s0)
-	ld a6, 16(s0)
-	ld a7, 72(s0)
-	ld t0, 96(s0)
-	ld t1, 104(s0)
+	ld a0, 40(s1)
+	ld a1, 16(s1)
+	ld a2, 48(s1)
+	ld a3, 16(s1)
+	ld a4, 56(s1)
+	ld a5, 64(s1)
+	ld a6, 16(s1)
+	ld a7, 72(s1)
+	ld t0, 96(s1)
+	ld t1, 104(s1)
 	addi t2, sp, 0
 	sd a1, 0(t2)
 	sd t0, 8(t2)
@@ -4842,16 +4842,16 @@ vg_ffdh_generate_key_search_cached:
 	addi sp, sp, 48
 	slli t0, a0, 32
 	srli t0, t0, 32
-	ld t1, 16(s0)
-	ld t2, 72(s0)
-	ld t3, 80(s0)
-	ld t4, 88(s0)
+	ld t1, 16(s1)
+	ld t2, 72(s1)
+	ld t3, 80(s1)
+	ld t4, 88(s1)
 	add t2, t2, t1
 	sub t3, t3, t1
 	add t4, t4, t1
-	sd t2, 72(s0)
-	sd t3, 80(s0)
-	sd t4, 88(s0)
+	sd t2, 72(s1)
+	sd t3, 80(s1)
+	sd t4, 88(s1)
 	addi t1, t0, -1
 	beqz t1, 27f
 	addi t1, t0, -2
@@ -4860,20 +4860,20 @@ vg_ffdh_generate_key_search_cached:
 	beqz t1, 211f
 	addi t0, zero, 0
 	addi t1, zero, 3
-	sd t0, 0(s0)
-	sd t0, 8(s0)
-	sd t0, 24(s0)
-	sd t1, 112(s0)
-	ld t0, 40(s0)
-	ld t1, 16(s0)
+	sd t0, 0(s1)
+	sd t0, 8(s1)
+	sd t0, 24(s1)
+	sd t1, 112(s1)
+	ld t0, 40(s1)
+	ld t1, 16(s1)
 	addi t2, zero, 0
 213:
 	sb t2, 0(t0)
 	addi t0, t0, 1
 	addi t1, t1, -1
 	bnez t1, 213b
-	ld t0, 48(s0)
-	ld t1, 16(s0)
+	ld t0, 48(s1)
+	ld t1, 16(s1)
 	addi t2, zero, 0
 214:
 	sb t2, 0(t0)
@@ -4882,47 +4882,47 @@ vg_ffdh_generate_key_search_cached:
 	bnez t1, 214b
 	j 212f
 211:
-	ld t1, 0(s0)
+	ld t1, 0(s1)
 	addi t1, t1, -1
 	addi t2, zero, 128
 	addi t3, zero, 4
-	sd t1, 0(s0)
-	sd t2, 8(s0)
-	sd t3, 112(s0)
+	sd t1, 0(s1)
+	sd t2, 8(s1)
+	sd t3, 112(s1)
 212:
 	j 210f
 29:
-	ld t1, 8(s0)
+	ld t1, 8(s1)
 	addi t1, t1, -1
 	addi t2, zero, 4
-	sd t1, 8(s0)
-	sd t2, 112(s0)
+	sd t1, 8(s1)
+	sd t2, 112(s1)
 210:
 	j 28f
 27:
 	addi t0, zero, 0
 	addi t1, zero, 1
-	sd t0, 0(s0)
-	sd t0, 8(s0)
-	sd t0, 24(s0)
-	sd t1, 112(s0)
+	sd t0, 0(s1)
+	sd t0, 8(s1)
+	sd t0, 24(s1)
+	sd t1, 112(s1)
 28:
 	j 26f
 25:
-	ld t1, 16(s0)
+	ld t1, 16(s1)
 	addi t2, zero, 0
-	sd t1, 24(s0)
-	sd t2, 112(s0)
-	ld t0, 40(s0)
-	ld t1, 16(s0)
+	sd t1, 24(s1)
+	sd t2, 112(s1)
+	ld t0, 40(s1)
+	ld t1, 16(s1)
 	addi t2, zero, 0
 215:
 	sb t2, 0(t0)
 	addi t0, t0, 1
 	addi t1, t1, -1
 	bnez t1, 215b
-	ld t0, 48(s0)
-	ld t1, 16(s0)
+	ld t0, 48(s1)
+	ld t1, 16(s1)
 	addi t2, zero, 0
 216:
 	sb t2, 0(t0)
@@ -4934,20 +4934,20 @@ vg_ffdh_generate_key_search_cached:
 23:
 	addi t0, zero, 0
 	addi t1, zero, 3
-	sd t0, 0(s0)
-	sd t0, 8(s0)
-	sd t0, 24(s0)
-	sd t1, 112(s0)
-	ld t0, 40(s0)
-	ld t1, 16(s0)
+	sd t0, 0(s1)
+	sd t0, 8(s1)
+	sd t0, 24(s1)
+	sd t1, 112(s1)
+	ld t0, 40(s1)
+	ld t1, 16(s1)
 	addi t2, zero, 0
 217:
 	sb t2, 0(t0)
 	addi t0, t0, 1
 	addi t1, t1, -1
 	bnez t1, 217b
-	ld t0, 48(s0)
-	ld t1, 16(s0)
+	ld t0, 48(s1)
+	ld t1, 16(s1)
 	addi t2, zero, 0
 218:
 	sb t2, 0(t0)
@@ -4959,20 +4959,20 @@ vg_ffdh_generate_key_search_cached:
 21:
 	addi t0, zero, 0
 	addi t1, zero, 3
-	sd t0, 0(s0)
-	sd t0, 8(s0)
-	sd t0, 24(s0)
-	sd t1, 112(s0)
-	ld t0, 40(s0)
-	ld t1, 16(s0)
+	sd t0, 0(s1)
+	sd t0, 8(s1)
+	sd t0, 24(s1)
+	sd t1, 112(s1)
+	ld t0, 40(s1)
+	ld t1, 16(s1)
 	addi t2, zero, 0
 219:
 	sb t2, 0(t0)
 	addi t0, t0, 1
 	addi t1, t1, -1
 	bnez t1, 219b
-	ld t0, 48(s0)
-	ld t1, 16(s0)
+	ld t0, 48(s1)
+	ld t1, 16(s1)
 	addi t2, zero, 0
 220:
 	sb t2, 0(t0)
@@ -4980,16 +4980,16 @@ vg_ffdh_generate_key_search_cached:
 	addi t1, t1, -1
 	bnez t1, 220b
 22:
-	ld t0, 112(s0)
+	ld t0, 112(s1)
 	addi t0, t0, -4
 	beqz t0, 20b
 	ld ra, 8(sp)
 	addi sp, sp, 16
-	ld t0, 120(s0)
-	ld t1, 88(s0)
-	ld a0, 112(s0)
+	ld t0, 120(s1)
+	ld t1, 88(s1)
+	ld a0, 112(s1)
 	sd t1, 0(t0)
-	ld s0, 32(s0)
+	ld s1, 32(s1)
 	addi t0, zero, 0
 	addi sp, sp, -64
 	ld zero, 0(sp)
@@ -5028,59 +5028,59 @@ vg_ffdh_generate_parameters:
 	addi t1, sp, 0
 	ld t2, 8(t1)
 	ld t3, 0(t1)
-	sd s0, 32(t2)
-	addi s0, t2, 0
-	sd a0, 40(s0)
-	sd a1, 48(s0)
-	sd a2, 56(s0)
-	sd a3, 64(s0)
+	sd s1, 32(t2)
+	addi s1, t2, 0
+	sd a0, 40(s1)
+	sd a1, 48(s1)
+	sd a2, 56(s1)
+	sd a3, 64(s1)
 	slli t4, a4, 32
 	srli t4, t4, 32
-	sd t4, 72(s0)
-	sd a5, 80(s0)
-	sd a6, 88(s0)
+	sd t4, 72(s1)
+	sd a5, 80(s1)
+	sd a6, 88(s1)
 	addi t1, zero, 0
-	sd t1, 96(s0)
-	sd a7, 104(s0)
-	sd t3, 120(s0)
+	sd t1, 96(s1)
+	sd a7, 104(s1)
+	sd t3, 120(s1)
 	addi sp, sp, -16
 	sd ra, 8(sp)
 20:
-	ld t0, 0(s0)
+	ld t0, 0(s1)
 	beqz t0, 21f
 	addi sp, sp, -16
 	ld zero, 0(sp)
-	ld a0, 40(s0)
-	ld a1, 48(s0)
-	ld a2, 56(s0)
-	ld a3, 64(s0)
-	ld a4, 72(s0)
-	ld a5, 80(s0)
-	ld a6, 88(s0)
-	ld a7, 104(s0)
-	ld t0, 120(s0)
+	ld a0, 40(s1)
+	ld a1, 48(s1)
+	ld a2, 56(s1)
+	ld a3, 64(s1)
+	ld a4, 72(s1)
+	ld a5, 80(s1)
+	ld a6, 88(s1)
+	ld a7, 104(s1)
+	ld t0, 120(s1)
 	addi t1, sp, 0
 	sd t0, 0(t1)
 	call {vg_ffdh_parameter_candidate_sieved}
 	addi sp, sp, 16
 	slli t0, a0, 32
 	srli t0, t0, 32
-	ld t2, 56(s0)
+	ld t2, 56(s1)
 	ld t2, 0(t2)
 	addi t1, t0, -1
 	beqz t1, 23f
 	addi t1, t0, -2
 	beqz t1, 25f
-	ld t0, 88(s0)
-	ld t1, 16(s0)
+	ld t0, 88(s1)
+	ld t1, 16(s1)
 	bltu t0, t1, 27f
 	addi t4, zero, 0
 	addi t5, zero, 3
-	sd t4, 0(s0)
-	sd t4, 24(s0)
-	sd t5, 112(s0)
-	ld t0, 40(s0)
-	ld t1, 48(s0)
+	sd t4, 0(s1)
+	sd t4, 24(s1)
+	sd t5, 112(s1)
+	ld t0, 40(s1)
+	ld t1, 48(s1)
 	addi t2, zero, 0
 29:
 	sb t2, 0(t0)
@@ -5089,9 +5089,9 @@ vg_ffdh_generate_parameters:
 	bnez t1, 29b
 	j 28f
 27:
-	ld t0, 88(s0)
-	ld t1, 48(s0)
-	ld t2, 16(s0)
+	ld t0, 88(s1)
+	ld t1, 48(s1)
+	ld t2, 16(s1)
 	slli t1, t1, 8
 	sltu t4, t0, t1
 	addi t4, t4, -1
@@ -5105,46 +5105,46 @@ vg_ffdh_generate_parameters:
 	and t5, t5, t4
 	xor t5, t5, t3
 	addi t6, zero, 0
-	sd t5, 24(s0)
-	sd t6, 112(s0)
+	sd t5, 24(s1)
+	sd t6, 112(s1)
 28:
 	j 26f
 25:
-	ld t3, 96(s0)
-	ld t4, 80(s0)
-	ld t5, 88(s0)
-	ld t6, 0(s0)
+	ld t3, 96(s1)
+	ld t4, 80(s1)
+	ld t5, 88(s1)
+	ld t6, 0(s1)
 	add t3, t3, t2
 	add t4, t4, t2
 	sub t5, t5, t2
 	addi t6, t6, -1
 	addi t1, zero, 4
-	sd t3, 96(s0)
-	sd t4, 80(s0)
-	sd t5, 88(s0)
-	sd t6, 0(s0)
-	sd t1, 112(s0)
+	sd t3, 96(s1)
+	sd t4, 80(s1)
+	sd t5, 88(s1)
+	sd t6, 0(s1)
+	sd t1, 112(s1)
 26:
 	j 24f
 23:
-	ld t3, 96(s0)
+	ld t3, 96(s1)
 	add t3, t3, t2
-	sd t3, 96(s0)
+	sd t3, 96(s1)
 	addi t4, zero, 0
 	addi t5, zero, 1
-	sd t4, 0(s0)
-	sd t4, 24(s0)
-	sd t5, 112(s0)
+	sd t4, 0(s1)
+	sd t4, 24(s1)
+	sd t5, 112(s1)
 24:
 	j 22f
 21:
 	addi t4, zero, 0
 	addi t5, zero, 3
-	sd t4, 0(s0)
-	sd t4, 24(s0)
-	sd t5, 112(s0)
-	ld t0, 40(s0)
-	ld t1, 48(s0)
+	sd t4, 0(s1)
+	sd t4, 24(s1)
+	sd t5, 112(s1)
+	ld t0, 40(s1)
+	ld t1, 48(s1)
 	addi t2, zero, 0
 210:
 	sb t2, 0(t0)
@@ -5152,16 +5152,16 @@ vg_ffdh_generate_parameters:
 	addi t1, t1, -1
 	bnez t1, 210b
 22:
-	ld t0, 112(s0)
+	ld t0, 112(s1)
 	addi t0, t0, -4
 	beqz t0, 20b
 	ld ra, 8(sp)
 	addi sp, sp, 16
-	ld t0, 56(s0)
-	ld t1, 96(s0)
-	ld a0, 112(s0)
+	ld t0, 56(s1)
+	ld t1, 96(s1)
+	ld a0, 112(s1)
 	sd t1, 0(t0)
-	ld s0, 32(s0)
+	ld s1, 32(s1)
 	addi t0, zero, 0
 	addi sp, sp, -128
 	ld zero, 0(sp)

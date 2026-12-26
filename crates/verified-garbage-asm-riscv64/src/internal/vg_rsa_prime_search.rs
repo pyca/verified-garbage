@@ -13,35 +13,35 @@ pub(crate) unsafe extern "C" fn vg_rsa_prime_search() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "NXEDMAEAio+Dsg8KA7OPCoOzDwsDvo8Lgz4OACOwjwJ+hAj0DPgQ/DTgOOQ86CM8BAUjMBQHIzRUBiM4ZAYjPHQGIzjECSMw1AEM5JOe9QCuniM41AEBTyM85AEjMOQJQREG5A=="
+.base64 "NXEDMAEAio+Dsg8KA7OPCoOzDwsDvo8Lgz4OACOwnwL+hIj0jPiQ/LTguOS86CO8BAUjsBQHI7RUBiO4ZAYjvHQGI7jECSOw1AGM5JOe9QCuniO41AEBTyO85AEjsOQJQREG5A=="
 20:
-.base64 "AzMEAA=="
+.base64 "A7MEAA=="
 beqz t1, 21f
-.base64 "AREDMAEACHQMeBB8NGA4ZDxoAziEBYM4BAYDM4QGgzMEBwM+hAeKgiOwYgAjtHIAI7jCAQ=="
+.base64 "AREDMAEAiHSMeJB8tGC4ZLxoA7iEBYO4BAYDs4QGg7MEBwO+hAeKgiOwYgAjtHIAI7jCAQ=="
 call {vg_rsa_keygen_candidate}
-.base64 "BWETEwUCE1MDAgM+hAODMw4Akw7z/w=="
+.base64 "BWETEwUCE1MDAgO+hAODMw4Akw7z/w=="
 beqz t4, 23f
 beqz t1, 25f
 beqz t2, 27f
-.base64 "Az4EBoM+hAYDPwQIHp6zjn5AHp+RTyMwxAcjNNQHIzDkCSM09AkTD+P/"
+.base64 "A74EBoO+hAYDvwQIHp6zjn5AHp+RTyOwxAcjtNQHI7DkCSO09AkTD+P/"
 beqz t5, 29f
-.base64 "Az4EAH0eIzDEAQ=="
+.base64 "A74EAH0eI7DEAQ=="
 29:
 j 28f
 27:
-.base64 "gUMNTiMwdAAjPHQAIzTECQx0EHiBRg=="
+.base64 "gUMNTiOwdAAjvHQAI7TECYx0kHiBRg=="
 210:
 .base64 "I4DVAIUFfRY="
 bnez a2, 210b
 28:
 j 26f
 25:
-.base64 "gzOEBgM+BAGzvsMB"
+.base64 "g7OEBgO+BAGzvsMB"
 beqz t4, 211f
-.base64 "gz6EAJIOs7LTAQFPswJfQDPP0wEzf18AM09/AHqfszLPAYFPs4JfQLNPzwGz/18As8/PAYFOIzz0ASM01Ak="
+.base64 "g76EAJIOs7LTAQFPswJfQDPP0wEzf18AM09/AHqfszLPAYFPs4JfQLNPzwGz/18As8/PAYFOI7z0ASO01Ak="
 j 212f
 211:
-.base64 "gUMNTiMwdAAjPHQAIzTECQx0EHiBRg=="
+.base64 "gUMNTiOwdAAjvHQAI7TECYx0kHiBRg=="
 213:
 .base64 "I4DVAIUFfRY="
 bnez a2, 213b
@@ -49,18 +49,18 @@ bnez a2, 213b
 26:
 j 24f
 23:
-.base64 "Az4ECB6eIzDECYFDBU4jMHQAIzx0ACM0xAk="
+.base64 "A74ECB6eI7DECYFDBU4jsHQAI7x0ACO0xAk="
 24:
 j 22f
 21:
-.base64 "gUMNTiMwdAAjPHQAIzTECQx0EHiBRg=="
+.base64 "gUMNTiOwdAAjvHQAI7TECYx0kHiBRg=="
 214:
 .base64 "I4DVAIUFfRY="
 bnez a2, 214b
 22:
-.base64 "AzOECHET"
+.base64 "A7OECHET"
 beqz t1, 20b
-.base64 "omBBAYMyBAkDMwQAgzOEAAM+BAGDPoQBAz+EA4M/BAhIZABwI7BiACO0cgAjuMIBI7zSASMw/wENYYKA"
+.base64 "omBBAYOyBAkDswQAg7OEAAO+BAGDvoQBA7+EA4O/BAjIZIRwI7BiACO0cgAjuMIBI7zSASMw/wENYYKA"
 .p2align 6
 .option pop"#,
         vg_rsa_keygen_candidate = sym crate::rsa_keygen::vg_rsa_keygen_candidate::vg_rsa_keygen_candidate,

@@ -271,7 +271,7 @@ theorem search_arguments_ok {p : SearchPublic} {original s : State} {used remain
   obtain hv15 := hv 15 (BitVec.ofNat 64 (p.Z / 8)) (by simp [SearchPublic.headers])
   simp only [Nat.reduceMul] at hv5 hv6 hv7 hv8 hv9 hv10 hv11 hv12 hv13 hv14 hv15
   have hmem : (allocd 32 s).mem = s.mem := rfl
-  have h0 : (allocd 32 s).gpr .s0 = p.F := h.s0
+  have h0 : (allocd 32 s).gpr .s1 = p.F := h.s1
   obtain ea : ∀ t : State, exec (.addSp .t0 0) t = some (t.write .t0 (t.sp + BitVec.ofNat 64 0)) := by
     intro t; simp [exec]
   obtain hsp0 : (allocd 32 s).sp + BitVec.ofNat 64 0 = callSp p := by rw [BitVec.add_zero, hsp]
