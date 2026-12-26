@@ -24,15 +24,6 @@ first factors within `2 ^ 25 − 2 ^ 16` units and second within `2 ^ 26`, all n
 
 @[expose] public section
 
-namespace VG.Impl.Fe48.X86_64.P521K
-
-/-- The carry of the first factor's limbs. -/
-def carA : List VG.X86_64.Instr := carW 0
-/-- The carry of the second factor's limbs. -/
-def carB : List VG.X86_64.Instr := carW 11
-
-end VG.Impl.Fe48.X86_64.P521K
-
 namespace VG
 
 materialize_value Impl.Fe48.X86_64.P521K.carA
@@ -262,9 +253,6 @@ theorem stepB (cb : Bool) {a b : Nat → Fin p} {s : State} (hc : Ctx parZ s) (h
   · exact ⟨Vs.refl _ _, ha, hb⟩
   · exact WP.mono (car_ok yob hc (FacO.within ha hb) (by omega) (rg_ltW (by omega)) hb carB_chk') fun _ ⟨v, f, e⟩ =>
       ⟨v, ha.keep e, f⟩
-
-/-- A product's code: its factors' carries, where they need them, then `mulK`. -/
-def mlW (ca cb : Bool) : List Instr := (if ca then carA else []) ++ ((if cb then carB else []) ++ mulKLit)
 
 theorem hdW_out {s : State} {k : Nat} {y : Fin p} (h : (∀ j < 11, 0 ≤ (envOf s).v (0 + j) k ∧ (envOf s).v (0 + j) k ≤ Yo * UW j) ∧
     ofI p (nR 11 s 0 k) = y) : HdW UW 0 11 s ⟨0, k, Yo, 0⟩ y :=
