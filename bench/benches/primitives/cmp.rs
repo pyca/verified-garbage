@@ -92,7 +92,7 @@ fn profile(name: &str, mut f: impl FnMut()) {
     }
     let mut c: Vec<_> = count.into_iter().collect();
     c.sort_by_key(|x| std::cmp::Reverse(x.1));
-    for (s, k) in c.iter().take(18) {
+    for (s, k) in c.iter().take(45) {
         eprintln!("PROF {name} {:5.1}% {s}", 100.0 * *k as f64 / n as f64);
     }
 }
