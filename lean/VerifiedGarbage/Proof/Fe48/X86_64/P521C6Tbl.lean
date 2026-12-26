@@ -30,7 +30,7 @@ open VG.Impl.Fe48.X86_64.P521C6 VG.Impl.Fe48.X86_64.P521K VG.Impl.Fe48.X86_64
 open VG.Spec.P521 (p)
 
 /-- What the table phase writes: everything past the constants. -/
-def zT : List (Nat × Nat) := [(4032, 12352)]
+def zT : List (Nat × Nat) := [(4032, 352), (4736, 11648)]
 
 noncomputable def parT : Par := { parW with zs := zT }
 
