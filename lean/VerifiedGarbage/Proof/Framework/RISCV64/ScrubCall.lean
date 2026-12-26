@@ -65,21 +65,21 @@ namespace Scrub
 /-- What the cleanup of a function that calls `c` needs of it: at most `n`
 bytes of stack, and no indirect call. -/
 def calleeSide (c : Prog isa) (n : Nat) : Bool :=
-  decide (c.riscv64Depth ≤ n) && (inames c).isEmpty
+  decide (c.riscv64Depth ≤ n) && (inames c).isEmpty && noFp c
 
 theorem of_calleeSide {c : Prog isa} {n : Nat} (h : calleeSide c n = true) :
-    c.riscv64Depth ≤ n ∧ inames c = [] := by
+    c.riscv64Depth ≤ n ∧ inames c = [] ∧ noFp c = true := by
   simp only [calleeSide, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at h
-  exact h
+  exact ⟨h.1.1, h.1.2, h.2⟩
 
-theorem calleeSide_of {c : Prog isa} {n : Nat} (hd : c.riscv64Depth ≤ n) (hi : inames c = []) :
-    calleeSide c n = true := by
+theorem calleeSide_of {c : Prog isa} {n : Nat} (hd : c.riscv64Depth ≤ n) (hi : inames c = [])
+    (hf : noFp c = true) : calleeSide c n = true := by
   simp only [calleeSide, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff]
-  exact ⟨hd, hi⟩
+  exact ⟨⟨hd, hi⟩, hf⟩
 
 theorem calleeSide_mono {c : Prog isa} {n m : Nat} (h : calleeSide c n = true) (hm : n ≤ m) :
     calleeSide c m = true :=
-  calleeSide_of (Nat.le_trans (of_calleeSide h).1 hm) (of_calleeSide h).2
+  calleeSide_of (Nat.le_trans (of_calleeSide h).1 hm) (of_calleeSide h).2.1 (of_calleeSide h).2.2
 
 /-- A stub's place for an implementation that uses at most `k` bytes of
 stack: a frame of `k` bytes around nothing. -/
@@ -121,8 +121,8 @@ inductive Fill (n : Nat) (N : List String) : Prog isa → Prog isa → Prop
   | block (is : List Instr) : Fill n N (.block is) (.block is)
   | hole {d : Prog isa} : calleeSide d n = true → Fill n N (.block []) d
   | budget {k : Nat} {d : Prog isa} : calleeSide d k = true → Fill n N (holeStub k) d
-  | icalls (i : Instr) {ts : List (String × Prog isa)} :
-      (∀ e ∈ ts, e.1 ∈ N ∧ calleeSide e.2 n = true) → Fill n N (.block []) (Code.icalls i ts)
+  | icalls (r : Reg) {ts : List (String × Prog isa)} :
+      (∀ e ∈ ts, e.1 ∈ N ∧ calleeSide e.2 n = true) → Fill n N (.block []) (Code.icalls (.jalr r) ts)
   | seq {a b a' b' : Prog isa} : Fill n N a a' → Fill n N b b' → Fill n N (.seq a b) (.seq a' b')
   | ite {t e t' e' : Prog isa} (c : Cond) :
       Fill n N t t' → Fill n N e e' → Fill n N (.ite c t e) (.ite c t' e')
@@ -143,9 +143,9 @@ theorem depth_le (h : Fill n N a b) : b.riscv64Depth ≤ a.riscv64Depth + n := b
   | budget hd =>
     simp only [holeStub, Code.riscv64Depth, Instr.frameBytes, Nat.zero_add]
     exact Nat.le_trans (of_calleeSide hd).1 (Nat.le_add_right _ _)
-  | icalls i hts =>
+  | icalls r hts =>
     simp only [Code.riscv64Depth, Nat.zero_add]
-    exact icalls_depth i fun e he => (of_calleeSide (hts e he).2).1
+    exact icalls_depth _ fun e he => (of_calleeSide (hts e he).2).1
   | seq _ _ iha ihb | ite _ _ _ iha ihb | icall _ _ _ _ iha ihb =>
     simp only [Code.riscv64Depth]; omega
   | loop _ _ ih | call _ _ _ ih => simp only [Code.riscv64Depth]; exact ih
@@ -155,13 +155,13 @@ theorem depth_le (h : Fill n N a b) : b.riscv64Depth ≤ a.riscv64Depth + n := b
 theorem inames_sub (h : Fill n N a b) : ∀ f ∈ inames b, f ∈ inames a ∨ f ∈ N := by
   induction h with
   | refl | block => exact fun f hf => .inl hf
-  | hole hd => intro f hf; rw [(of_calleeSide hd).2] at hf; exact absurd hf List.not_mem_nil
-  | budget hd => intro f hf; rw [(of_calleeSide hd).2] at hf; exact absurd hf List.not_mem_nil
-  | icalls i hts =>
+  | hole hd => intro f hf; rw [(of_calleeSide hd).2.1] at hf; exact absurd hf List.not_mem_nil
+  | budget hd => intro f hf; rw [(of_calleeSide hd).2.1] at hf; exact absurd hf List.not_mem_nil
+  | icalls r hts =>
     intro f hf
-    obtain ⟨e, he, h | h⟩ := mem_inames_icalls i hf
+    obtain ⟨e, he, h | h⟩ := mem_inames_icalls _ hf
     · exact .inr (h ▸ (hts e he).1)
-    · rw [(of_calleeSide (hts e he).2).2] at h; exact absurd h List.not_mem_nil
+    · rw [(of_calleeSide (hts e he).2).2.1] at h; exact absurd h List.not_mem_nil
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
     intro f hf
     simp only [inames, List.mem_append] at hf ⊢
@@ -177,13 +177,39 @@ theorem inames_sub (h : Fill n N a b) : ∀ f ∈ inames b, f ∈ inames a ∨ f
     · exact (ihb f hf).imp_left fun h => by simp [inames, h]
     · exact (ihx f hf).imp_left fun h => by simp [inames, h]
 
+/-- The indirect call of functions that leave `s0` alone leaves it alone. -/
+theorem icalls_noFp (r : Reg) :
+    ∀ {ts : List (String × Prog isa)}, (∀ e ∈ ts, noFp e.2 = true) → noFp (Code.icalls (.jalr r) ts) = true
+  | [], _ => rfl
+  | (nm, c) :: ts, h => by
+    have h1 := h (nm, c) List.mem_cons_self
+    have h2 := icalls_noFp r fun e he => h e (List.mem_cons_of_mem _ he)
+    simp only [noFp] at h1 h2 ⊢
+    simp only [Code.icalls, Code.all, h1, h2, Bool.and_true]
+    rfl
+
+/-- `b` leaves `s0` alone where `a` does: what fills it does too. -/
+theorem noFp (h : Fill n N a b) (ha : VG.RISCV64.noFp a = true) : VG.RISCV64.noFp b = true := by
+  induction h with
+  | refl | block => exact ha
+  | hole hd | budget hd => exact (of_calleeSide hd).2.2
+  | icalls r hts => exact icalls_noFp r fun e he => (of_calleeSide (hts e he).2).2.2
+  | seq _ _ iha ihb | ite _ _ _ iha ihb | icall _ _ _ _ iha ihb =>
+    simp only [VG.RISCV64.noFp, Code.all, Bool.and_eq_true] at ha iha ihb ⊢
+    first | exact ⟨iha ha.1, ihb ha.2⟩ | exact ⟨⟨ha.1.1, iha ha.1.2⟩, ihb ha.2⟩
+  | loop _ _ ih | call _ _ _ ih =>
+    simp only [VG.RISCV64.noFp, Code.all] at ha ih ⊢; exact ih ha
+  | frame _ _ _ ih =>
+    simp only [VG.RISCV64.noFp, Code.all, Bool.and_eq_true] at ha ih ⊢
+    exact ⟨⟨ha.1.1, ih ha.1.2⟩, ha.2⟩
+
 theorem mono {m : Nat} (hm : n ≤ m) (h : Fill n N a b) : Fill m N a b := by
   induction h with
   | refl a => exact .refl a
   | block is => exact .block is
   | hole hd => exact .hole (calleeSide_mono hd hm)
   | budget hd => exact .budget hd
-  | icalls i hts => exact .icalls i fun e he => ⟨(hts e he).1, calleeSide_mono (hts e he).2 hm⟩
+  | icalls r hts => exact .icalls r fun e he => ⟨(hts e he).1, calleeSide_mono (hts e he).2 hm⟩
   | seq _ _ iha ihb => exact .seq iha ihb
   | ite c _ _ iht ihe => exact .ite c iht ihe
   | loop c _ ih => exact .loop c ih
@@ -223,7 +249,7 @@ theorem scrubSide_of_fill {n m W rb : Nat} {N : List String} {ts₀ ts : List (S
     (h₀ : ∀ f ∈ tableFns ts₀, f ∈ tableFns ts) (hN : ∀ f ∈ N, f ∈ tableFns ts)
     (hW : m + n ≤ W ∧ W < 2 ^ 64 ∧ W % 16 = 0 := by decide) :
     scrubSide b W rb ts = true := by
-  obtain ⟨hd, -, -, ht, hrb⟩ := of_scrubSide ha
+  obtain ⟨hd, -, -, ht, hrb, hfp⟩ := of_scrubSide ha
   have hdb := hf.depth_le
   have ht' : tablesCall b ts = true := by
     simp only [tablesCall, List.all_eq_true, decide_eq_true_eq] at ht ⊢
@@ -232,7 +258,7 @@ theorem scrubSide_of_fill {n m W rb : Nat} {N : List String} {ts₀ ts : List (S
     · exact h₀ f (ht f h)
     · exact hN f h
   simp only [scrubSide, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
-  exact ⟨⟨⟨⟨by omega, hW.2.1⟩, hW.2.2⟩, ht'⟩, hrb⟩
+  exact ⟨⟨⟨⟨⟨by omega, hW.2.1⟩, hW.2.2⟩, ht'⟩, hrb⟩, hf.noFp hfp⟩
 
 /-- Proves `Fill n N a b` of a function's code with a stub (`a`) and with
 implementations (`b`), from hypotheses `calleeSide c k = true` of each

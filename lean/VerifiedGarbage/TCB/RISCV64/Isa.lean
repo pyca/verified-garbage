@@ -672,6 +672,13 @@ abbrev isa : ISA where
   -- No modelled instruction writes the stack pointer, other than the push
   -- and pop of a frame.
   writesSp _ := false
+  -- psABI, "Integer Register Convention", on `x8`, `s0`/`fp`: "Saved
+  -- register/frame pointer"; "Frame Pointer Convention": "If a frame pointer
+  -- exists, it must reside in x8 (s0); the register remains callee-saved."
+  -- Stack walkers that follow frame pointers (Linux `perf`) go from each
+  -- frame to its caller's through `s0`, so a function that writes it as data
+  -- hides its callers.
+  fp s := s.gpr .s0
   push := push
   pop := pop
   -- Every modelled instruction is in RV64IM: RV64I, the base of every RV64

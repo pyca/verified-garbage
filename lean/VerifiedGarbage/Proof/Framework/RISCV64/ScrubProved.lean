@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 public import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.TCB.Registration
 
 /-!
@@ -22,7 +23,9 @@ not hold is an error at the theorem.
 
 The clearing itself needs nothing of the code on RISC-V: it wipes the
 function's `W` bytes of stack (or the runs the call site states) and every
-caller-saved register.
+caller-saved register. `scrubSide` also asks that no instruction of the
+code writes `s0`, the frame pointer (`noFp`), which the cleanup leaves
+alone too (`scrubAll_noFp`).
 -/
 
 @[expose] public section
@@ -31,19 +34,86 @@ namespace VG.RISCV64.Scrub
 
 open VG.Impl.Scrub.RISCV64
 
+/-! ## The cleanup leaves `s0` alone
+
+It writes only `t0`–`t2`, `a0` and the scratch registers. -/
+
+theorem stores_noFp : ∀ k n, (stores k n).all (fun i => dstOf i != some .s0) = true
+  | _, 0 => rfl
+  | k, n + 1 => by simp only [stores, List.all_cons, stores_noFp (k + 1) n, Bool.and_true]; rfl
+
+theorem storesRuns_noFp : ∀ rs, (storesRuns rs).all (fun i => dstOf i != some .s0) = true
+  | [] => rfl
+  | (k, n) :: rs => by simp only [storesRuns, List.all_append, stores_noFp, storesRuns_noFp rs, Bool.and_true]
+
+theorem retFix_noFp (rb : Nat) : (retFix rb).all (fun i => dstOf i != some .s0) = true := by
+  unfold retFix; split
+  · rfl
+  · split
+    · rfl
+    · split <;> rfl
+
+theorem frameBody_noFp (b : Nat) : noFp (frameBody b) = true := by
+  unfold frameBody noFp; split
+  · simp only [Code.all, wipePass, List.all_append, stores_noFp, Bool.and_true, Bool.true_and]; rfl
+  · simp only [Code.all, List.all_cons, stores_noFp, Bool.and_true]; rfl
+
+theorem wipe_noFp : ∀ cs, noFp (wipe cs) = true
+  | [] => rfl
+  | b :: bs => by
+    have h1 := frameBody_noFp b
+    have h2 := wipe_noFp bs
+    simp only [noFp] at h1 h2 ⊢
+    simp only [wipe, Code.all, h1, h2, Bool.and_true]; rfl
+
+theorem scrubAll_noFp {rb W : Nat} {c : Prog isa} (h : noFp c = true) : noFp (scrubAll rb W c) = true := by
+  have h2 := wipe_noFp (chunks W)
+  simp only [noFp] at h h2 ⊢
+  simp only [scrubAll, scrubTail, Code.all, List.all_append, h, h2, retFix_noFp, Bool.true_and]
+  rfl
+
+theorem runL_noFp (k n : Nat) : noFp (runL k n) = true := by
+  unfold runL noFp; split
+  · simp only [Code.all, wipePass, List.all_append, stores_noFp, Bool.true_and]; rfl
+  · simp only [Code.all, stores_noFp]
+
+theorem runsL_noFp : ∀ rs, noFp (runsL rs) = true
+  | [] => rfl
+  | (k, n) :: rs => by
+    have h1 := runL_noFp k n
+    have h2 := runsL_noFp rs
+    simp only [noFp] at h1 h2 ⊢
+    simp only [runsL, Code.all, h1, h2, Bool.and_self]
+
+theorem wipeSelL_noFp : ∀ fs, noFp (wipeSelL fs) = true
+  | [] => rfl
+  | (b, rs) :: bs => by
+    have h1 := runsL_noFp rs
+    have h2 := wipeSelL_noFp bs
+    simp only [noFp] at h1 h2 ⊢
+    simp only [wipeSelL, Code.all, h1, h2, Bool.and_true]; rfl
+
+theorem scrubSel_noFp {rb : Nat} {fs : List (Nat × List (Nat × Nat))} {c : Prog isa} (h : noFp c = true) :
+    noFp (scrubSel rb fs c) = true := by
+  have h2 := wipeSelL_noFp fs
+  simp only [noFp] at h h2 ⊢
+  simp only [scrubSel, scrubSelBodyL, scrubTailSelL, Code.all, h, h2, retFix_noFp, Bool.and_true, Bool.true_and]
+  rfl
+
 /-- What `verifiedScrubbedAll` needs of code `c` scrubbed over `stack` bytes,
 with the tables `ts` and a result of `rb` bits: its frames use at most
 `stack` bytes, a multiple of 16 below `2 ^ 64`; it calls indirectly only
 the functions of its tables; the result has at most 64 bits. -/
 def scrubSide (c : Prog isa) (stack rb : Nat) (ts : List (String × List FnTable)) : Bool :=
   decide (c.riscv64Depth ≤ stack) && decide (stack < 2 ^ 64) && stack % 16 == 0 && tablesCall c ts &&
-    decide (rb ≤ 64)
+    decide (rb ≤ 64) && noFp c
 
 theorem of_scrubSide {c : Prog isa} {stack rb : Nat} {ts : List (String × List FnTable)}
     (h : scrubSide c stack rb ts = true) :
-    c.riscv64Depth ≤ stack ∧ stack < 2 ^ 64 ∧ stack % 16 = 0 ∧ tablesCall c ts = true ∧ rb ≤ 64 := by
+    c.riscv64Depth ≤ stack ∧ stack < 2 ^ 64 ∧ stack % 16 = 0 ∧ tablesCall c ts = true ∧ rb ≤ 64 ∧
+      noFp c = true := by
   simp only [scrubSide, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  exact ⟨h.1.1.1.1, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
+  exact ⟨h.1.1.1.1.1, h.1.1.1.1.2, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
 
 /-! ## The cleanup as part of the code
 
@@ -76,9 +146,9 @@ theorem verifiedScrubbedAll {api : Api} (r : Unscrubbed api target) {W rb : Nat}
     (hW : r.stack = W := by rfl) (hb : retBitsOf r = rb := by rfl) :
     VerifiedScrubbed target (scrubAll rb W r.code) r.contract rb := by
   subst hW hb
-  obtain ⟨hd, hst, h16, htc, hrb⟩ := of_scrubSide hs
+  obtain ⟨hd, hst, h16, htc, hrb, hfp⟩ := of_scrubSide hs
   have h := scrubCode_ok r hd hst h16 htc hrb hpost
   exact ⟨h.1, h.2, retAbi_of_fixA (retBits32 r) (fun _ _ _ _ he => scrubAll_a0 hrb he),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
+    fpSafe_of_noFp (scrubAll_noFp hfp)⟩
 
 end VG.RISCV64.Scrub

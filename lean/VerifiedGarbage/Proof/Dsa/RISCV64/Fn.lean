@@ -692,7 +692,7 @@ theorem parameterSearch_asked (v : RoundImpl) :
       code := Impl.Dsa.RISCV64.Fn.parameterSearchBody v.suffix v.code
       verified := PSearch.params_verified v }
     (parameterSearchOut 512 PSearch.kT)
-    (scrubSide_of_fill (parameterSearch_fill v.suffix (calleeSide_of (depth_le_of_sdepth v.stack) v.icalls))
+    (scrubSide_of_fill (parameterSearch_fill v.suffix (calleeSide_of (depth_le_of_sdepth v.stack) v.icalls v.noFp))
       parameterSearch_stub_side (fun _ h => h) (fun _ h => absurd h List.not_mem_nil))
 
 theorem parameterSearch (v : RoundImpl) :

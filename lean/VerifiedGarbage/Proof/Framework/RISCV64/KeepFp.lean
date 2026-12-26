@@ -79,4 +79,17 @@ theorem abiButFp.of_fp {s s' : State} (h : abiButFp s s') (hfp : s'.gpr .s0 = s.
     abiPreserved s s' :=
   ⟨h.1.of_fp hfp, h.2⟩
 
+/-- An instruction that does not write `s0` keeps the frame pointer, in a
+block or as the push or pop of a frame. -/
+theorem keepsFp_of {i : Instr} (hi : dstOf i ≠ some .s0) : isa.KeepsFp i where
+  exec _ _ h := exec_gpr hi h
+  push _ _ h := by obtain ⟨_, _, -, -, hg, -⟩ := push_eq h; exact hg _ hi
+  pop _ _ _ h := (pop_eq h).2.2.2.1 _ hi
+
+/-- Code of which no instruction writes `s0` keeps the frame pointer, the
+caller's, at every instruction and on return. -/
+theorem fpSafe_of_noFp {c : Prog isa} {k : Contract isa} (h : noFp c = true) : FpSafe isa c k where
+  sets := Code.fpSafe_of_instrs fun i hi => ⟨keepsFp_of (noFp_instrs h i hi), rfl⟩
+  kept _ _ _ _ e := Exec.fp h e
+
 end VG.RISCV64

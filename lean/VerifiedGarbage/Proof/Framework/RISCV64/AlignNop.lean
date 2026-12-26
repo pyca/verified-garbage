@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.ByteLoad
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 
 /-! # Alignment padding before code (RISC-V)
 
@@ -61,8 +62,8 @@ theorem verified_align {c : Prog isa} {K : Contract isa} (k : Nat) (h : Verified
 /-- A registered function's proof, for its code with `align k` first. -/
 theorem verifiedScrubbed_align {c : Prog isa} {K : Contract isa} {r : Nat} (k : Nat)
     (h : VerifiedScrubbed target c K r) : VerifiedScrubbed target (.seq (.block [.align k]) c) K r := by
-  obtain ⟨v, n, a, -⟩ := h
-  refine ⟨verified_align k v, ?_, ?_, Code.fpSafe_of_forall (fun _ => rfl) _⟩
+  obtain ⟨v, n, a, f⟩ := h
+  refine ⟨verified_align k v, ?_, ?_, ?_⟩
   · change NoResidue (.seq (.block [.align k]) c) K r
     unfold NoResidue
     rw [exec_align_seq]
@@ -71,6 +72,16 @@ theorem verifiedScrubbed_align {c : Prog isa} {K : Contract isa} {r : Nat} (k : 
     change ∀ ty f, _ → _ → ∀ s t s', K.pre s → Exec isa (.seq (.block [.align k]) c) s t s' → _
     rw [exec_align_seq]
     exact a
+  · have hk : isa.KeepsFp (.align k) := keepsFp_of (by simp only [dstOf]; exact nofun)
+    have fs : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false := f.sets
+    have hb : Code.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false (.block [Instr.align k] : Prog isa) := by
+      simp only [Code.fpSafe, Bool.false_eq_true, ↓reduceIte, List.not_mem_nil]
+      exact ⟨hk, fun _ h => h.elim⟩
+    have hs : Code.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false (.seq (.block [.align k]) c) := by
+      simp only [Code.fpSafe]; exact ⟨hb, fs⟩
+    have hkept : ∀ s t s', K.pre s → Exec isa (.seq (.block [.align k]) c) s t s' → isa.fp s' = isa.fp s := by
+      rw [exec_align_seq]; exact f.kept
+    exact ⟨hs, hkept⟩
 
 /-- What a function's outputs reveal, for its code with `align k` first. -/
 theorem publicOut_align {A : Abi isa} {sig : Sig} {o : PublicOut sig} {c : Prog isa} {K : Contract isa}

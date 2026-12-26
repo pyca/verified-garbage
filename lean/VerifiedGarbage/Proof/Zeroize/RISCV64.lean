@@ -20,6 +20,7 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.Residue
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Residue
 public import VerifiedGarbage.TCB.Registration
 meta import VerifiedGarbage.TCB.Registration
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Offset
 import all Init.Data.Nat.Bitwise.Basic
@@ -275,6 +276,6 @@ theorem scrubbed :
     VerifiedScrubbed target zeroize (Spec.Zeroize.zeroizeContract abi)
       (Spec.Zeroize.zeroizeSig.retBits abi.ptrBits) :=
   ⟨verified, noResidue _ _, (fun _ _ _ h => by cases h),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
+    fpSafe_of_noFp (by decide)⟩
 
 end VG.Proof.Zeroize.RISCV64

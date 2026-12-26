@@ -725,7 +725,7 @@ theorem keySearch_asked [InvLaw] (v : RoundImpl) :
       code := Impl.RsaKeyGen.RISCV64.Fn.body v.suffix v.code
       verified := Generate.gen_verified v }
     (Proof.Rsa.RISCV64.Scrub.keySearchOut Generate.tables Generate.stackUse)
-    (scrubSide_of_fill (body_fill v.suffix (calleeSide_of (depth_le_of_sdepth v.stack) v.icalls))
+    (scrubSide_of_fill (body_fill v.suffix (calleeSide_of (depth_le_of_sdepth v.stack) v.icalls v.noFp))
       body_stub_side (fun _ h => h) (fun _ h => absurd h List.not_mem_nil))
 
 theorem keySearch_scrubbed [InvLaw] (v : RoundImpl) :
