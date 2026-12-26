@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521C6Sel
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521C6Step
+public import VerifiedGarbage.Proof.Fe48.X86_64.P521C6Math
 import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.Weierstrass.Unch
 
@@ -384,11 +385,12 @@ def QStep (s₀ : State) (X N : Nat → Fin m) (Q : Nat → (Nat → Fin m) → 
   ∀ k < 87, ∀ I, Q k I → I 13 = 0 ∧ Q (k + 1) (colI (lookI (entOf X N (dg s₀ ((172 - k) % 87))) I))
 
 /-- One column: the lookup of the column after it, the column, and the count. -/
-theorem col_ok {s₀ s : State} {X N : Nat → Fin Spec.P521.p} {Q : Nat → (Nat → Fin Spec.P521.p) → Prop}
+theorem col_ok (hm : Spec.P521.p = m) {s₀ s : State} {X N : Nat → Fin m} {Q : Nat → (Nat → Fin m) → Prop}
     (hs : SelSep s₀) (hF : Fix s₀ X N) (hQ : QStep s₀ X N Q) {k : Nat} (hk : k < 87) (h : LI s₀ Q k s) :
     WP isa (.seq (lookup preC 12224)
       (.seq (steps bodySteps).inlineAll (.block [.alu .sub .rbx (.imm 1)]))) s
       fun w => w.zf = some (decide (k = 86)) ∧ LI s₀ Q (k + 1) w := by
+  subst hm
   obtain ⟨hbx, hcf, hc, hkk, I, hH, hq⟩ := h
   have hF' := hcf.fix hs hF
   obtain ⟨hI13, hq'⟩ := hQ k hk I hq
@@ -426,9 +428,9 @@ theorem mov_ok (s : State) :
 
 /-- The chain: from elements satisfying `Q 0` to elements satisfying `Q 87`, if each column takes `Q k` to
 `Q (k + 1)`. -/
-theorem chain_run {s₀ : State} {X N : Nat → Fin Spec.P521.p} {Q : Nat → (Nat → Fin Spec.P521.p) → Prop}
+theorem chain_run (hm : Spec.P521.p = m) {s₀ : State} {X N : Nat → Fin m} {Q : Nat → (Nat → Fin m) → Prop}
     (hs : SelSep s₀) (hF : Fix s₀ X N) (hQ : QStep s₀ X N Q) (hc : Ctx parCh s₀) (hk : KOk kFix s₀)
-    {I : Nat → Fin Spec.P521.p} (hH : HoldsW UW 0 11 s₀ chK I) (hq : Q 0 I) :
+    {I : Nat → Fin m} (hH : HoldsW UW 0 11 s₀ chK I) (hq : Q 0 I) :
     WP isa chain.inlineAll s₀ fun w => LI s₀ Q 87 w := by
   show WP isa (.seq (.block [.mov32 .rbx (.imm 87)])
     (.loop (.seq (lookup preC 12224)
@@ -445,7 +447,7 @@ theorem chain_run {s₀ : State} {X N : Nat → Fin Spec.P521.p} {Q : Nat → (N
     fun kr m e => by rw [tk]; exact hk kr m e, I, holds_regs (tg _ (by decide)) tm hH, hq⟩
   refine WP.loop (fun n s => 1 ≤ n ∧ n ≤ 87 ∧ LI s₀ Q (87 - n) s) (fun n s ⟨h1, h64, hL⟩ => ?_) 87 t
     ⟨by decide, by decide, h0⟩
-  refine WP.mono (col_ok hs hF hQ (k := 87 - n) (by omega) hL) fun w ⟨wz, wL⟩ => ?_
+  refine WP.mono (col_ok hm hs hF hQ (k := 87 - n) (by omega) hL) fun w ⟨wz, wL⟩ => ?_
   rw [show 87 - n + 1 = 87 - (n - 1) by omega] at wL
   show (w.zf.map (!·) = some false ∧ _) ∨ (w.zf.map (!·) = some true ∧ _)
   rw [wz]
@@ -454,5 +456,87 @@ theorem chain_run {s₀ : State} {X N : Nat → Fin Spec.P521.p} {Q : Nat → (N
     exact .inl ⟨rfl, wL⟩
   · refine .inr ⟨by simp only [Option.map_some, show ¬ 87 - n = 86 by omega, decide_false, Bool.not_false], n - 1,
       by omega, by omega, by omega, wL⟩
+
+/-! ## The columns on points -/
+
+section Pts
+open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.Step5r4
+open VG.Proof.Fe48.X86_64.P384Chain (afx_zmul_ne)
+
+theorem colI_at {m : Nat} [NeZero m] (I : Nat → Fin m) :
+    colI I 0 = I 2 ∧ colI I 1 = I 3 ∧ colI I 4 = cEnv I 28 ∧ colI I 5 = I 1 ∧ colI I 7 = cEnv I 31 ∧
+      colI I 8 = cEnv I 32 ∧ colI I 9 = cEnv I 33 ∧ colI I 10 = cEnv I 34 ∧ colI I 11 = cEnv I 35 ∧
+      colI I 12 = I 12 ∧ colI I 13 = I 13 := by
+  refine ⟨?_, ?_, evF_one _ _, ?_, evF_one _ _, evF_one _ _, evF_one _ _, evF_one _ _, evF_one _ _, ?_, ?_⟩ <;>
+    (refine (evF_one _ _).trans (cEnv_in I ?_); decide)
+
+variable {C : Curve}
+
+/-- The chain's elements after `k` columns: `T`'s lanes 0 and 1 hold the next column's entry, `R` is `acc e k` times
+`P` at some scale. -/
+def QC (S : Fe C) (P : Point C) (e : Nat → Nat → Int) (E : Nat → Fe C × Fe C) (k : Nat) (I : Nat → Fe C) : Prop :=
+  I 0 = (E ((173 - k) % 87)).1 ∧ I 1 = (E ((173 - k) % 87)).2 ∧ I 11 = I 0 * I 7 ∧ I 12 = 0 ∧ I 13 = 0 ∧
+    ∃ t, ColSt S t (I 4) (I 5) (2 * I 8) (I 9) (I 10) (I 7) (zmul (acc e k) P)
+
+/-- A column on points: with the entries `E c` the columns' multiples `col e c` times `P`, it takes the chain from
+`acc e k` to `acc e (k + 1)`. -/
+theorem qstep_math (hC : Law C) (hO : PrimeOrder C) (h2 : (2 : Fe C) ≠ 0) {P : Point C} (hP : onCurve C P = true)
+    (hP0 : P ≠ .infinity) {e : Nat → Nat → Int} (he : SgnOk e) (hno : C.n % 2 = 1) (hn : MM < C.n)
+    (hK : ¬ (C.n : Int) ∣ acc e 87) {S : Fe C} (hS : S ≠ 0) {E : Nat → Fe C × Fe C}
+    (hE : ∀ c < 87, TEnt S (E c).1 (E c).2 (zmul (col e c) P)) {k : Nat} (hk : k < 87) {I : Nat → Fe C}
+    (hq : QC S P e E k I) : I 13 = 0 ∧ QC S P e E (k + 1) (colI (lookI (E ((172 - k) % 87)) I)) := by
+  obtain ⟨h0, h1, h11, h12, h13, t, hR⟩ := hq
+  refine ⟨h13, ?_⟩
+  obtain ⟨x1, x2, x3, x4, x5⟩ := step_exc he hno hn hK hk
+  rw [show (173 - k) % 87 = 86 - k by omega] at h0 h1
+  have hT : TEnt S (lookI (E ((172 - k) % 87)) I 0) (lookI (E ((172 - k) % 87)) I 1) (zmul (col e (86 - k)) P) := by
+    show TEnt S (I 0) (I 1) _
+    rw [h0, h1]; exact hE _ (by omega)
+  have hRT := afx_zmul_ne hC hO hP hP0 x1 x2 x3 x4
+  have hQ : afx (add (zmul (acc e k) P) (zmul (col e (86 - k)) P)) ≠ afx (zmul (acc e k) P) := by
+    rw [hC.add_zmul hP]
+    exact afx_zmul_ne hC hO hP hP0 x4 x1 (by rwa [show acc e k + col e (86 - k) - acc e k = col e (86 - k) by omega])
+      (by rwa [show acc e k + col e (86 - k) + acc e k = 2 * acc e k + col e (86 - k) by omega])
+  obtain ⟨hc, hU⟩ := col_math hC h2 (lookI (E ((172 - k) % 87)) I) hS hR hT (hE _ (Nat.mod_lt _ (by decide)))
+    h11 h12 hRT hQ
+  obtain ⟨c0, c1, c4, c5, c7, c8, c9, c10, c11, c12, c13⟩ := colI_at (lookI (E ((172 - k) % 87)) I)
+  rw [hC.add_zmul hP, hC.add_zmul hP, show acc e k + col e (86 - k) + acc e k = acc e (k + 1) by
+    simp only [acc]; omega] at hc
+  unfold QC
+  rw [show 173 - (k + 1) = 172 - k by omega]
+  refine ⟨by rw [c0]; rfl, by rw [c1]; rfl, by rw [c11, c0, c7]; exact hU, by rw [c12]; exact h12, by rw [c13]; exact h13,
+    ⟨_, by rw [c4, c5, c7, c8, c9, c10]; exact hc⟩⟩
+
+/-- The chain on points: from `R = acc e 0 · P = 2 P` (and the first column's entry) to `acc e 87` times `P`, with
+the digits choosing entries that are the columns' multiples of `P`. -/
+theorem chain_pts {C : Curve} (hm : Spec.P521.p = C.p) (hC : Law C) (hO : PrimeOrder C) (h2 : (2 : Fe C) ≠ 0)
+    {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)
+    {e : Nat → Nat → Int} (he : SgnOk e) (hno : C.n % 2 = 1) (hn : MM < C.n)
+    (hK : ¬ (C.n : Int) ∣ acc e 87) {S : Fe C} (hS : S ≠ 0) {s₀ : State} {X N : Nat → Fe C}
+    (hE : ∀ c < 87, TEnt S (entOf X N (dg s₀ c)).1 (entOf X N (dg s₀ c)).2 (zmul (col e c) P))
+    (hs : SelSep s₀) (hF : Fix s₀ X N) (hc : Ctx parCh s₀) (hk : KOk kFix s₀) {I : Nat → Fe C}
+    (hH : HoldsW UW 0 11 s₀ chK I) (hq : QC S P e (fun c => entOf X N (dg s₀ c)) 0 I) :
+    WP isa chain.inlineAll s₀ fun w => LI s₀ (QC S P e (fun c => entOf X N (dg s₀ c))) 87 w :=
+  chain_run hm hs hF (fun _ hk' _ hq' => qstep_math hC hO h2 hP hP0 he hno hn hK hS hE hk' hq') hc hk hH hq
+
+/-- The chain's invariant when the scalar may be exceptional: the zero lane always, the points where it is not. -/
+def QK (S : Fe C) (P : Point C) (e : Nat → Nat → Int) (E : Nat → Fe C × Fe C) (k : Nat) (I : Nat → Fe C) : Prop :=
+  I 13 = 0 ∧ (¬ (C.n : Int) ∣ acc e 87 → QC S P e E k I)
+
+/-- `chain_pts` for any scalar: the code runs, and gives the points where the scalar is not exceptional. -/
+theorem chain_ptsK {C : Curve} (hm : Spec.P521.p = C.p) (hC : Law C) (hO : PrimeOrder C) (h2 : (2 : Fe C) ≠ 0)
+    {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)
+    {e : Nat → Nat → Int} (he : SgnOk e) (hno : C.n % 2 = 1) (hn : MM < C.n)
+    {S : Fe C} (hS : S ≠ 0) {s₀ : State} {X N : Nat → Fe C}
+    (hE : ∀ c < 87, TEnt S (entOf X N (dg s₀ c)).1 (entOf X N (dg s₀ c)).2 (zmul (col e c) P))
+    (hs : SelSep s₀) (hF : Fix s₀ X N) (hc : Ctx parCh s₀) (hk : KOk kFix s₀) {I : Nat → Fe C}
+    (hH : HoldsW UW 0 11 s₀ chK I) (hq : QK S P e (fun c => entOf X N (dg s₀ c)) 0 I) :
+    WP isa chain.inlineAll s₀ fun w => LI s₀ (QK S P e (fun c => entOf X N (dg s₀ c))) 87 w :=
+  chain_run hm hs hF (fun _ hk' J hq' => ⟨hq'.1, by
+      obtain ⟨-, -, -, -, -, -, -, -, -, -, c13⟩ := colI_at (lookI (entOf X N (dg s₀ ((172 - _) % 87))) J)
+      rw [c13]; exact hq'.1, fun hK => (qstep_math hC hO h2 hP hP0 he hno hn hK hS hE hk' (hq'.2 hK)).2⟩)
+    hc hk hH hq
+
+end Pts
 
 end VG.Proof.Fe48.X86_64.P521C6
