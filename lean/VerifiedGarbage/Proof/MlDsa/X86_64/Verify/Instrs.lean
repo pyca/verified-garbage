@@ -97,24 +97,21 @@ theorem hint_q : SameQ q (hint P p) (hint P0 p) := (SameQ.call hP.hintUnpack _).
 theorem zOne_q (i : Nat) : SameQ q (zOne P p i) (zOne P0 p i) :=
   (SameQ.call hP.bitUnpack _).seq ((SameQ.call hP.normLt _).seq rfl)
 
-theorem aOct_q (e : Nat) : SameQ q (aOct P p e) (aOct P0 p e) :=
-  SameQ.seq rfl (SameQ.sampled8 (SameQ.call hP.rej8 _) _)
-
-theorem aGrp_q (g : Nat) : SameQ q (aGrp P p g) (aGrp P0 p g) := aOct_q hP p _
-
 theorem samples_q : SameQ q (samples P p) (samples P0 p) :=
-  (SameQ.seq rfl (SameQ.ite rfl (SameQ.seq rfl (SameQ.seqR (aGrp_q hP p) _ _)))).seq (SameQ.sampled (SameQ.call hP.ball _) _)
+  SameQ.seq rfl (SameQ.sampled (SameQ.call hP.ball _) _)
 
 omit p in
 theorem dotAt_q (l : Nat) (out f g : Ptr) : SameQ q (dotAt P l out f g) (dotAt P0 l out f g) := by
   unfold dotAt; rw [P0_dot]; exact SameQ.call (hP.dot _) _
 
-theorem row_q (r : Nat) : SameQ q (row P p r) (row P0 p r) :=
+theorem row_q (i r : Nat) : SameQ q (row P p i r) (row P0 p i r) :=
   (SameQ.seq rfl (SameQ.ite (dotAt_q hP _ _ _ _) (((SameQ.call hP.unpackT1 _).seq (SameQ.call hP.ntt _)).seq
     (dotAt_q hP _ _ _ _)))).seq ((SameQ.call hP.invNtt _).seq (SameQ.call hP.useHintPack _))
 
-theorem batch_q (e d m : Nat) : SameQ q (batch P p e d m) (batch P0 p e d m) :=
-  SameQ.seq rfl (SameQ.ite rfl (SameQ.seq rfl ((SameQ.call hP.rej7 _).seq rfl)))
+theorem batch_q (r e d : Nat) (m : Option Nat) : SameQ q (batch P p r e d m) (batch P0 p r e d m) :=
+  SameQ.seq rfl (SameQ.ite rfl (match m with
+    | none => SameQ.seq rfl (SameQ.sampled8 (SameQ.call hP.rej8 _) _)
+    | some _ => SameQ.seq rfl ((SameQ.call hP.rej7 _).seq rfl)))
 
 theorem finish_q (d : Nat) : SameQ q (finish P p d) (finish P0 p d) := by
   have h : ∀ d', SameQ q (absorbFrom P p d') (absorbFrom P0 p d') := fun _ => SameQ.call hP.absorb _
@@ -126,12 +123,13 @@ theorem finish_q (d : Nat) : SameQ q (finish P p d) (finish P0 p d) := by
 
 theorem rest_q : ∀ bs r d, SameQ q (rest P p direct bs r d) (rest P0 p direct bs r d)
   | [], _, d => finish_q hP p d
-  | b :: bs, _, _ => (batch_q hP p b.e _ b.m).seq ((SameQ.seqR (row_q hP p) _ _).seq (rest_q bs _ _))
+  | b :: bs, _, _ => (batch_q hP p _ b.e _ b.m).seq ((SameQ.seqR (fun _ => row_q hP p _ _) _ _).seq
+      (SameQ.seq rfl (rest_q bs _ _)))
 
 theorem compute_q : SameQ q (compute P p) (compute P0 p) :=
   (SameQ.seqR (fun _ => SameQ.call hP.ntt _) _ _).seq
     ((SameQ.seq rfl ((SameQ.call hP.sub _).seq (SameQ.call hP.ntt _))).seq (SameQ.seq rfl
-      ((SameQ.seqR (row_q hP p) _ _).seq (rest_q hP p _ _ _))))
+      (rest_q hP p _ _ _)))
 
 theorem verify_q : SameQ q (verify P p) (verify P0 p) :=
   SameQ.seq rfl (((hint_q hP p).seq (SameQ.ifOk ((SameQ.seqR (zOne_q hP p) _ _).seq
@@ -201,13 +199,15 @@ include hP
 theorem verify_c : SameC (verify P p) (verify P0 p) := by
   have dot : ∀ l out f g, SameC (dotAt P l out f g) (dotAt P0 l out f g) := fun l out f g => by
     unfold dotAt; rw [P0_dot]; exact SameC.call (hP.dot _) _
-  have row : ∀ r, SameC (row P p r) (row P0 p r) := fun r =>
+  have row : ∀ i r, SameC (row P p i r) (row P0 p i r) := fun _ _ =>
     (SameC.seq rfl (SameC.ite (dot _ _ _ _) (((SameC.call hP.unpackT1 _).seq (SameC.call hP.ntt _)).seq
       (dot _ _ _ _)))).seq ((SameC.call hP.invNtt _).seq (SameC.call hP.useHintPack _))
-  have aOct : ∀ e, SameC (aOct P p e) (aOct P0 p e) := fun e =>
-    SameC.seq rfl (SameC.sampled8 (SameC.call hP.rej8 _) _)
   have samples : SameC (samples P p) (samples P0 p) :=
-    (SameC.seq rfl (SameC.ite rfl (SameC.seq rfl (SameC.seqR (fun g => aOct (8 * g)) _ _)))).seq (SameC.sampled (SameC.call hP.ball _) _)
+    SameC.seq rfl (SameC.sampled (SameC.call hP.ball _) _)
+  have batch : ∀ r e d m, SameC (batch P p r e d m) (batch P0 p r e d m) := fun _ _ _ m =>
+    SameC.seq rfl (SameC.ite rfl (match m with
+      | none => SameC.seq rfl (SameC.sampled8 (SameC.call hP.rej8 _) _)
+      | some _ => SameC.seq rfl ((SameC.call hP.rej7 _).seq rfl)))
   have finish : ∀ d, SameC (finish P p d) (finish P0 p d) := fun d => by
     have h : ∀ d', SameC (absorbFrom P p d') (absorbFrom P0 p d') := fun _ => SameC.call hP.absorb _
     refine SameC.seq ?_ ((SameC.call hP.pad _).seq ((SameC.call hP.squeeze _).seq rfl))
@@ -218,12 +218,12 @@ theorem verify_c : SameC (verify P p) (verify P0 p) := by
   have rest : ∀ bs r d, SameC (rest P p direct bs r d) (rest P0 p direct bs r d) := fun bs => by
     induction bs with
     | nil => exact fun _ d => finish d
-    | cons b bs ih => exact fun _ _ => (SameC.seq rfl (SameC.ite rfl (SameC.seq rfl
-        ((SameC.call hP.rej7 _).seq rfl)))).seq ((SameC.seqR row _ _).seq (ih _ _))
+    | cons b bs ih => exact fun _ _ => (batch _ _ _ _).seq ((SameC.seqR (fun _ => row _ _) _ _).seq
+        (SameC.seq rfl (ih _ _)))
   have compute : SameC (compute P p) (compute P0 p) :=
     (SameC.seqR (fun _ => SameC.call hP.ntt _) _ _).seq
       ((SameC.seq rfl ((SameC.call hP.sub _).seq (SameC.call hP.ntt _))).seq (SameC.seq rfl
-        ((SameC.seqR row _ _).seq (rest _ _ _))))
+        (rest _ _ _)))
   have zOne : ∀ i, SameC (zOne P p i) (zOne P0 p i) := fun _ =>
     (SameC.call hP.bitUnpack _).seq ((SameC.call hP.normLt _).seq rfl)
   exact SameC.seq rfl ((((SameC.call hP.hintUnpack _).seq rfl).seq (SameC.ifOk ((SameC.seqR zOne _ _).seq
