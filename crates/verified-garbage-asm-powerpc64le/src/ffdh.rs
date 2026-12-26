@@ -1659,11 +1659,11 @@ beq %cr0, 20b
 /// * `scratch_len` must be at least `16 * out_len + 32`.
 /// * The last twelve controller words and the scratch contents are private workspace.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 336 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 504 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_parameters(out: *mut u8, out_len: usize, used: *mut [u64; 1], bits: usize, generator: u32, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "YABhOQgAi+kAAGvpIADs+wAA7DsoAH/4MACf+DgAv/hAAN/4PgDnVEgA//hQAB/5WAA/+QAAADhgAB/4aABf+XgAf/mmAgh80f8h+CAAAfg="
+        r#".base64 "pgIIfBAAAfjh/yH4kf8h+AAAgTnwAGzpYABs+fgAbOloAGz5YABhOQgAi+kAAGvpIADs+wAA7DsoAH/4MACf+DgAv/hAAN/4PgDnVEgA//hQAB/5WAA/+QAAADhgAB/4aABf+XgAf/mmAgh80f8h+CAAAfg="
 20:
 .base64 "AAA/6QAAKSg="
 beq %cr0, 21f
@@ -1700,7 +1700,7 @@ bne %cr0, 210b
 22:
 .base64 "cAA/6fz/KTkAACko"
 beq %cr0, 20b
-.base64 "IAAB6DAAITimAwh8OACf6GAAv+hwAH/oAACk+CAA/+sAAAA4sf4h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPjAAAz4yAAM+NAADPjYAAz44AAM+OgADPjwAAz4+AAM+AABDPgIAQz4EAEM+BgBDPggAQz4KAEM+FABITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKESAAgE4=""#,
+.base64 "IAAB6DAAITimAwh8OACf6GAAv+hwAH/oAACk+CAA/+sAAAA4sf4h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPjAAAz4yAAM+NAADPjYAAz44AAM+OgADPjwAAz4+AAM+AABDPgIAQz4EAEM+BgBDPggAQz4KAEM+FABITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEXAAITggACE4IACATg==""#,
         vg_ffdh_parameter_candidate_sieved = sym super::ffdh::vg_ffdh_parameter_candidate_sieved::vg_ffdh_parameter_candidate_sieved,
     )
 }

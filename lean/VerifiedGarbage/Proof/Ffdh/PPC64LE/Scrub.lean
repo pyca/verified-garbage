@@ -26,6 +26,7 @@ public import VerifiedGarbage.Spec.Ffdh.DerivePublicContract
 public import VerifiedGarbage.Spec.Ffdh.KeyGenerationContract
 public import VerifiedGarbage.TCB.PPC64LE.Target
 import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgsConsts
 import VerifiedGarbage.Proof.Ffdh.Local
 import VerifiedGarbage.Proof.Ffdh.PPC64LE.Cached.SearchProof.Implies
 import Mathlib.Tactic.SplitIfs
@@ -736,6 +737,14 @@ theorem searchSide (v : Proof.MillerRabin.PPC64LE.RoundImpl)
           [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩) = true := by lit_decide
   exact List.all_eq_true.mp h v hv
 
+/-- A state satisfying the parameter search's precondition with the stack its frame record takes. -/
+theorem search_sat_framed :
+    (Proof.Ffdh.sievedParameterSearchAskedContract (PPC64LE.abi.withConsts Proof.Ffdh.PPC64LE.Generation.tables)
+      (Proof.Ffdh.PPC64LE.Generation.stackUse + 168)).pre Proof.Ffdh.PPC64LE.Generation.satState := by
+  have h := Proof.Ffdh.PPC64LE.Generation.sat
+  unfold Proof.Ffdh.sievedParameterSearchAskedContract at h ⊢
+  exact pre_stack_grow_consts h ⟨by decide, by decide⟩ (by decide) (by decide)
+
 /-- `vg_ffdh_generate_parameters` as emitted
 (`Impl.Ffdh.PPC64LE.Fn.sievedParameterSearch`), with the Miller–Rabin round
 `v`, meets its contract in constant time and returns without secret residue. -/
@@ -743,28 +752,30 @@ theorem search_asked (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     VerifiedScrubbed PPC64LE.target (Impl.Ffdh.PPC64LE.Fn.sievedParameterSearch v.suffix v.code)
       (Proof.Ffdh.sievedParameterSearchAskedContract (PPC64LE.abi.withConsts Proof.Ffdh.PPC64LE.Generation.tables)
-        Proof.Ffdh.PPC64LE.Generation.stackUse) 32 :=
-  verifiedScrubbedAll (api := Proof.Ffdh.sievedParameterSearchAskedApi) {
-      code := Proof.Ffdh.PPC64LE.Generation.searchCode v
-      verified := Proof.Ffdh.PPC64LE.Generation.search_verified v }
-    336 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (sievedParameterSearchOut Proof.Ffdh.PPC64LE.Generation.stackUse
-      Proof.Ffdh.PPC64LE.Generation.tables)
-    (searchSide v hv)
+        (Proof.Ffdh.PPC64LE.Generation.stackUse + 168)) 32 :=
+  framedArgsConstsScrubbedAll (Proof.Ffdh.sievedParameterSearchAsked_local _)
+    (verifiedScrubbedAll (api := Proof.Ffdh.sievedParameterSearchAskedApi) {
+        code := Proof.Ffdh.PPC64LE.Generation.searchCode v
+        verified := Proof.Ffdh.PPC64LE.Generation.search_verified v }
+      336 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+      (sievedParameterSearchOut Proof.Ffdh.PPC64LE.Generation.stackUse
+        Proof.Ffdh.PPC64LE.Generation.tables)
+      (searchSide v hv))
+    (searchSide v hv) ⟨_, search_sat_framed⟩ (W := Proof.Ffdh.PPC64LE.Generation.stackUse)
 
 theorem search_scrubbed (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     VerifiedScrubbed PPC64LE.target (Impl.Ffdh.PPC64LE.Fn.sievedParameterSearch v.suffix v.code)
       (Spec.Ffdh.sievedParameterSearchContract (PPC64LE.abi.withConsts Proof.Ffdh.PPC64LE.Generation.tables)
-        Proof.Ffdh.PPC64LE.Generation.stackUse) 32 :=
+        (Proof.Ffdh.PPC64LE.Generation.stackUse + 168)) 32 :=
   Proof.Ffdh.sievedParameterSearch_imp (search_asked v hv) id
 
 theorem search_public (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     Spec.Ffdh.sievedParameterSearchOut.Of PPC64LE.abi (Impl.Ffdh.PPC64LE.Fn.sievedParameterSearch v.suffix v.code)
       (Spec.Ffdh.sievedParameterSearchContract (PPC64LE.abi.withConsts Proof.Ffdh.PPC64LE.Generation.tables)
-        Proof.Ffdh.PPC64LE.Generation.stackUse) :=
+        (Proof.Ffdh.PPC64LE.Generation.stackUse + 168)) :=
   Proof.Ffdh.sievedParameterSearch_public (search_asked v hv)
 
 /-- `vg_ffdh_parameter_init` needs no cleanup: it reads no memory, so what it leaves is a function of its

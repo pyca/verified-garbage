@@ -447,19 +447,94 @@ theorem stackArgAddr_argAt (s : State) (i : Nat) : stackArgAddr s i = argAt s.sp
 def argCopy (d i : Nat) (s : State) : Ghost := fun x =>
   if (x - argAt (s.sp - BitVec.ofNat 64 d)).toNat < 8 * i then some (s.mem (x + BitVec.ofNat 64 d)) else none
 
+/-- `l` with the region `j` from its end, the argument area, replaced by `a`:
+the regions of tables of constants (`Abi.withConsts`), `j` of them, follow
+the argument area. -/
+def relocArgs (j : Nat) (a : Region) (l : List Region) : List Region :=
+  (l.take (l.length - j)).dropLast ++ a :: l.drop (l.length - j)
+
+/-- `l` without the region `j` from its end, the argument area. -/
+def otherRd (j : Nat) (l : List Region) : List Region :=
+  (l.take (l.length - j)).dropLast ++ l.drop (l.length - j)
+
+/-- The argument area of `k` arguments is the region `j` from the end of `s`'s regions. -/
+def ArgsAt (j k : Nat) (s : State) : Prop :=
+  ∃ B C, s.rd = B ++ (⟨argAt s.sp, 8 * k⟩ : Region) :: C ∧ C.length = j
+
+theorem take_drop_of {l B C : List Region} {x : Region} {j : Nat} (h : l = B ++ x :: C) (hj : C.length = j) :
+    l.take (l.length - j) = B ++ [x] ∧ l.drop (l.length - j) = C := by
+  subst h hj
+  have e : (B ++ x :: C).length - C.length = (B ++ [x]).length := by
+    simp only [List.length_append, List.length_cons, List.length_nil]; omega_using []
+  have e' : B ++ x :: C = (B ++ [x]) ++ C := by simp only [List.append_assoc, List.singleton_append]
+  rw [e, e']
+  exact ⟨List.take_left, List.drop_left⟩
+
+theorem relocArgs_of {l B C : List Region} {x a : Region} {j : Nat} (h : l = B ++ x :: C) (hj : C.length = j) :
+    relocArgs j a l = B ++ a :: C ∧ otherRd j l = B ++ C := by
+  obtain ⟨h₁, h₂⟩ := take_drop_of h hj
+  exact ⟨by simp only [relocArgs, h₁, h₂, List.dropLast_concat], by simp only [otherRd, h₁, h₂, List.dropLast_concat]⟩
+
+theorem relocArgs_zero (a : Region) (l : List Region) : relocArgs 0 a l = l.dropLast ++ [a] := by
+  simp only [relocArgs, Nat.sub_zero, List.take_length, List.drop_length]
+
+theorem otherRd_zero (l : List Region) : otherRd 0 l = l.dropLast := by
+  simp only [otherRd, Nat.sub_zero, List.take_length, List.drop_length, List.append_nil]
+
+theorem mem_relocArgs {j : Nat} {a r : Region} {l : List Region} (h : r ∈ relocArgs j a l) :
+    r ∈ otherRd j l ∨ r = a := by
+  simp only [relocArgs, otherRd, List.mem_append, List.mem_cons] at h ⊢
+  rcases h with h | h | h
+  · exact .inl (.inl h)
+  · exact .inr h
+  · exact .inl (.inr h)
+
+theorem relocArgs_of_other {j : Nat} {a r : Region} {l : List Region} (h : r ∈ otherRd j l) :
+    r ∈ relocArgs j a l := by
+  simp only [relocArgs, otherRd, List.mem_append, List.mem_cons] at h ⊢
+  rcases h with h | h
+  · exact .inl h
+  · exact .inr (.inr h)
+
+theorem otherRd_sub {j : Nat} {r : Region} {l : List Region} (h : r ∈ otherRd j l) : r ∈ l := by
+  simp only [otherRd, List.mem_append] at h
+  rcases h with h | h
+  · exact List.mem_of_mem_take (List.dropLast_subset _ h)
+  · exact List.mem_of_mem_drop h
+
+theorem ArgsAt.mem {j k : Nat} {s : State} (h : ArgsAt j k s) : (⟨argAt s.sp, 8 * k⟩ : Region) ∈ s.rd := by
+  obtain ⟨B, C, h, -⟩ := h
+  rw [h]; exact List.mem_append_right _ (List.mem_cons_self ..)
+
+theorem ArgsAt.cases {j k : Nat} {s : State} (h : ArgsAt j k s) {r : Region} (hr : r ∈ s.rd) :
+    r ∈ otherRd j s.rd ∨ r = ⟨argAt s.sp, 8 * k⟩ := by
+  obtain ⟨B, C, h, hj⟩ := h
+  rw [(relocArgs_of (a := ⟨0, 0⟩) h hj).2]
+  rw [h] at hr
+  simp only [List.mem_append, List.mem_cons] at hr ⊢
+  rcases hr with hr | hr | hr
+  · exact .inl (.inl hr)
+  · exact .inr hr
+  · exact .inl (.inr hr)
+
+theorem argsAt_zero {k : Nat} {s : State} (h : s.rd.getLast? = some ⟨argAt s.sp, 8 * k⟩) : ArgsAt 0 k s := by
+  obtain ⟨rs, hrs⟩ := List.getLast?_eq_some_iff.mp h
+  exact ⟨rs, [], hrs, rfl⟩
+
 /-- `t` with its stack pointer, and its argument area of `k` arguments, `d`
 bytes lower, and the values the copies leave in `r11` and `r12`, and the
-return address `lr` in `r0`, as `pushLr` leaves it. -/
-def moved (d k : Nat) (g lr : BitVec 64) (t : State) : State :=
+return address `lr` in `r0`, as `pushLr` leaves it. The argument area is the
+region `j` from the end of `t`'s regions. -/
+def moved (d k : Nat) (g lr : BitVec 64) (t : State) (j : Nat := 0) : State :=
   { t with
     sp := t.sp - BitVec.ofNat 64 d
     gpr := fun r => if r = .r11 then g else if r = .r12 then t.sp - BitVec.ofNat 64 d else
       if r = .r0 then lr else t.gpr r
-    rd := t.rd.dropLast ++ [⟨argAt (t.sp - BitVec.ofNat 64 d), 8 * k⟩] }
+    rd := relocArgs j ⟨argAt (t.sp - BitVec.ofNat 64 d), 8 * k⟩ t.rd }
 
 /-- The state `framedArgs k` runs its code from, called from `s`. -/
-def argState (k : Nat) (s : State) : State :=
-  moved (argSp k) k (stackArg s (k - 1)) s.lr (s.ovm (argCopy (argSp k) k s))
+def argState (k : Nat) (s : State) (j : Nat := 0) : State :=
+  moved (argSp k) k (stackArg s (k - 1)) s.lr (s.ovm (argCopy (argSp k) k s)) j
 
 theorem sub_lt_iff {x p : Addr} {n : Nat} (h : p.toNat + n ≤ 2 ^ 64) :
     (x - p).toNat < n ↔ p.toNat ≤ x.toNat ∧ x.toNat < p.toNat + n := by
@@ -495,18 +570,18 @@ section
 variable {sig : Sig} {ts : List (String × List FnTable)} {wa : Bool} {n d k : Nat} {g f : BitVec 64}
 
 theorem moved_args {ws : List Nat} {v : State → List (BitVec 64)} (h : abi.args ws = some v) (hk : k = ws.length - 8)
-    {t : State} (ha : ∀ i < k, stackArg (moved d k g f t) i = stackArg t i) : v (moved d k g f t) = v t := by
-  have hg : ∀ m, (argRegs.take m).map (moved d k g f t).gpr = (argRegs.take m).map t.gpr := fun m =>
+    {t : State} {j : Nat} (ha : ∀ i < k, stackArg (moved d k g f t j) i = stackArg t i) : v (moved d k g f t j) = v t := by
+  have hg : ∀ m, (argRegs.take m).map (moved d k g f t j).gpr = (argRegs.take m).map t.gpr := fun m =>
     List.map_congr_left fun q hq => by
       have hq := List.mem_of_mem_take hq
       have h₁ : q ≠ .r11 := by rintro rfl; exact absurd hq (by decide)
       have h₂ : q ≠ .r12 := by rintro rfl; exact absurd hq (by decide)
       have h₃ : q ≠ .r0 := by rintro rfl; exact absurd hq (by decide)
       simp only [moved, h₁, h₂, h₃, ite_false]
-  have hs : (List.range (ws.length - argRegs.length)).map (stackArg (moved d k g f t)) =
+  have hs : (List.range (ws.length - argRegs.length)).map (stackArg (moved d k g f t j)) =
       (List.range (ws.length - argRegs.length)).map (stackArg t) :=
     List.map_congr_left fun i hi => ha i (by rw [hk]; exact List.mem_range.mp hi)
-  have hg' : argRegs.map (moved d k g f t).gpr = argRegs.map t.gpr := hg 8
+  have hg' : argRegs.map (moved d k g f t j).gpr = argRegs.map t.gpr := hg 8
   simp only [abi] at h
   split at h
   · cases h; exact hg _
@@ -570,7 +645,7 @@ theorem moved_pre₀ {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post 
       hnb, hpr⟩
     · show (moved d k g f t).rd = _
       have hrd' : t.rd = _ := hrd
-      simp only [moved]
+      simp only [moved, relocArgs_zero]
       rw [hrd', List.dropLast_concat]
       rfl
     · obtain ⟨p₁, -, -⟩ := List.pairwise_append.mp hpw
@@ -838,12 +913,12 @@ theorem chainX_iff {k : Nat} {s : State} (hsp : argSp k ≤ s.sp.toNat) {x : Add
   rw [ChainX, sub_lt_iff (by rw [hp]; omega_using [hsp, hb, hS, s.sp.isLt]), hp]
 
 /-- A run of `c` from `argState k s` is a run of `framedArgs k c` from `s`. -/
-theorem framedArgs_run {c : Prog isa} {k : Nat} {s u : State} {t : List Leak} (h0 : 0 < k) (hk : k < 120)
+theorem framedArgs_run {c : Prog isa} {k j : Nat} {s u : State} {t : List Leak} (h0 : 0 < k) (hk : k < 120)
     (hdep : 56 + argBytes k + c.ppc64leDepth ≤ s.sp.toNat) (hw : s.sp.toNat + 96 + 8 * k ≤ 2 ^ 64)
-    (hrd : s.rd.getLast? = some ⟨argAt s.sp, 8 * k⟩)
+    (hrd : ArgsAt j k s)
     (hd : ∀ r ∈ s.rd ++ s.wr, ∀ x, Saved s x → ¬ r.Contains x 1)
     (hbl : ∀ r ∈ s.rd ++ s.wr, ∀ x, (below s.sp (argSp k)).Contains x 1 → ¬ r.Contains x 1)
-    (he : Exec isa c (argState k s) t u) :
+    (he : Exec isa c (argState k s j) t u) :
     ∃ m' m, Exec isa (framedArgs k c) s (argLeak k s t)
         (framedEnd s (argClosed k s u m') (lose m (s.sp - 32) 32 (argClosed k s u m').unknowns)) ∧
       (∀ x, ¬ ChainX k s x → m' x = u.mem x) ∧
@@ -855,7 +930,7 @@ theorem framedArgs_run {c : Prog isa} {k : Nat} {s u : State} {t : List Leak} (h
   have hS : argSp k = argBytes k + 32 := rfl
   have hsp : argSp k ≤ s.sp.toNat := by omega_using [hdep, hS]
   have hfs := frameSteps_argBytes hk
-  have hmem : (⟨argAt s.sp, 8 * k⟩ : Region) ∈ s.rd := List.mem_of_getLast? hrd
+  have hmem : (⟨argAt s.sp, 8 * k⟩ : Region) ∈ s.rd := hrd.mem
   have hcsp : (inner s).sp - BitVec.ofNat 64 (argBytes k) = s.sp - BitVec.ofNat 64 (argSp k) :=
     fa_sub_sub s.sp (argBytes k)
   obtain ⟨M₀, hM₀⟩ : ∃ m : Mem, m = s.mem.write (s.sp - BitVec.ofNat 64 (argSp k)) 8 (s.sp - 32) := ⟨_, rfl⟩
@@ -890,7 +965,7 @@ theorem framedArgs_run {c : Prog isa} {k : Nat} {s u : State} {t : List Leak} (h
     rfl
   -- The state the code runs in.
   obtain ⟨M, hM⟩ : ∃ m : Mem, m = ov (argCopy (argSp k) k s) M₀ := ⟨_, rfl⟩
-  have hst : copied (argSp k) k s σ = ((argState k s).withMem M).withRegions s.rd σ₀.wr := by
+  have hst : copied (argSp k) k s σ = ((argState k s j).withMem M).withRegions s.rd σ₀.wr := by
     rw [hσ, hσ₀, hM]
     simp only [copied, argState, moved, State.withMem, State.withRegions, State.ovm, inner, State.write, h0, and_true,
       BitVec.add_zero]
@@ -904,19 +979,19 @@ theorem framedArgs_run {c : Prog isa} {k : Nat} {s u : State} {t : List Leak} (h
     have ha' := (sub_lt_iff (x := x) (p := argAt (s.sp - BitVec.ofNat 64 (argSp k))) (n := 8 * k)
       (by rw [hq]; omega_using [hb, hS, hsp, hlt, hw])).mp (by simp only [Region.Contains] at ha; omega_using [ha])
     omega_using [ha', hx, hq]
-  have hA : Above (ChainX k s) 0 (argState k s) := by
+  have hA : Above (ChainX k s) 0 (argState k s j) := by
     refine ⟨fun r hr x hx hX => ?_, fun x hX => .inl ?_, fun x hX hc => ?_⟩
-    · have hr' : r ∈ (s.rd.dropLast ++ [⟨argAt (s.sp - BitVec.ofNat 64 (argSp k)), 8 * k⟩]) ++ s.wr := hr
+    · have hr' : r ∈ relocArgs j ⟨argAt (s.sp - BitVec.ofNat 64 (argSp k)), 8 * k⟩ s.rd ++ s.wr := hr
       rcases List.mem_append.mp hr' with hr' | hr'
-      · rcases List.mem_append.mp hr' with hr' | hr'
-        · refine hbl r (List.mem_append_left _ (List.dropLast_subset _ hr')) x ?_ hx
+      · rcases mem_relocArgs hr' with hr' | hr'
+        · refine hbl r (List.mem_append_left _ (otherRd_sub hr')) x ?_ hx
           have := hcx.mp hX
           simp only [Region.Contains]
           have h := (sub_lt_iff (x := x) (p := s.sp - BitVec.ofNat 64 (argSp k)) (n := argSp k)
             (by rw [toNat_sub_ofNat' hsp]; omega_using [hsp, hlt])).mpr
             (by rw [toNat_sub_ofNat' hsp]; omega_using [this, hb, hS, hsp])
           omega_using [h]
-        · rw [List.mem_singleton.mp hr'] at hx
+        · rw [hr'] at hx
           exact hapart x hX hx
       · refine hbl r (List.mem_append_right _ hr') x ?_ hx
         have := hcx.mp hX
@@ -938,10 +1013,10 @@ theorem framedArgs_run {c : Prog isa} {k : Nat} {s u : State} {t : List Leak} (h
         (by rw [hpt]; omega_using [hsp, hlt, hb, hS])).mp hc
       rw [hpt] at h16'
       omega_using [h16', this]
-  have hL : 0 + c.ppc64leDepth ≤ (argState k s).sp.toNat := by
+  have hL : 0 + c.ppc64leDepth ≤ (argState k s j).sp.toNat := by
     show _ ≤ (s.sp - BitVec.ofNat 64 (argSp k)).toNat
     rw [toNat_sub_ofNat' hsp]; omega_using [hdep, hS]
-  have hagr : AgreeOff (ChainX k s) (argState k s).mem M := fun x hx => by
+  have hagr : AgreeOff (ChainX k s) (argState k s j).mem M := fun x hx => by
     show ov _ s.mem x = M x
     rw [hM]; simp only [ov]; rw [hM₀s x hx]
   obtain ⟨m', e₁, a₁, -⟩ := Exec.above he hA hL hagr
@@ -949,11 +1024,11 @@ theorem framedArgs_run {c : Prog isa} {k : Nat} {s u : State} {t : List Leak} (h
     (Exec.above e₁ (hA.congr rfl rfl rfl) hL (m := M) fun _ _ => rfl).choose_spec.2.2
   -- With the permissions of the frame.
   have hwid := Exec.widen e₁ (rd := s.rd) (wr := σ₀.wr) (fun a n ⟨r, hr, hc⟩ => by
-      have hr' : r ∈ (s.rd.dropLast ++ [⟨argAt (s.sp - BitVec.ofNat 64 (argSp k)), 8 * k⟩]) ++ s.wr := hr
+      have hr' : r ∈ relocArgs j ⟨argAt (s.sp - BitVec.ofNat 64 (argSp k)), 8 * k⟩ s.rd ++ s.wr := hr
       rcases List.mem_append.mp hr' with hr' | hr'
-      · rcases List.mem_append.mp hr' with hr' | hr'
-        · exact ⟨r, List.mem_append_left _ (List.dropLast_subset _ hr'), hc⟩
-        · rw [List.mem_singleton.mp hr'] at hc
+      · rcases mem_relocArgs hr' with hr' | hr'
+        · exact ⟨r, List.mem_append_left _ (otherRd_sub hr'), hc⟩
+        · rw [hr'] at hc
           refine ⟨_, List.mem_append_right _ (by rw [hσ₀]; exact List.mem_cons_self ..), ?_⟩
           simp only [Region.Contains] at hc ⊢
           rw [fa_sub_shift, BitVec.toNat_add, BitVec.toNat_ofNat]
@@ -1157,6 +1232,144 @@ theorem in_below {sp x : Addr} {d B : Nat} (hB : B ≤ d) (h : (x - (sp - BitVec
   omega_using [hB, h]
 
 section
+variable {K : Nat → Contract isa} {n k j : Nat}
+
+/-- What `framedArgs k` needs of the contracts `K` of a function of which `k`
+arguments are on the stack, for each number of bytes of stack: the argument
+area is the region `j` from the end of the regions, apart from the stack the
+function sets aside, and the contract holds, and says the same, `d` bytes
+lower (`moved`), where the arguments are the same, and reads nothing of the
+memory on return that the function sets aside. -/
+structure ArgK (K : Nat → Contract isa) (k j : Nat) : Prop where
+  pos : 0 < k
+  lt : k < 120
+  facts : ∀ {n s}, (K n).pre s → n ≤ s.sp.toNat ∧ s.sp.toNat + 96 + 8 * k ≤ 2 ^ 64 ∧ ArgsAt j k s ∧
+    ∀ r ∈ s.rd ++ s.wr, ∀ q ∈ abi.reserved n s, r.Disjoint q
+  mpre : ∀ {n d g f t}, 96 + 8 * k ≤ d → (∀ i < k, stackArg (moved d k g f t j) i = stackArg t i) →
+    (K (n + d)).pre t → (K n).pre (moved d k g f t j)
+  mpost : ∀ {n d g f t u}, (∀ i < k, stackArg (moved d k g f t j) i = stackArg t i) →
+    (K n).post (moved d k g f t j) u → (K n).post t u
+  mpub : ∀ {n d g f g' f' t₁ t₂}, (∀ i < k, stackArg (moved d k g f t₁ j) i = stackArg t₁ i) →
+    (∀ i < k, stackArg (moved d k g' f' t₂ j) i = stackArg t₂ i) → (K n).pub t₁ t₂ →
+    (K n).pub (moved d k g f t₁ j) (moved d k g' f' t₂ j)
+  post : ∀ {n s u u'}, (K n).pre s → (K n).post s u → u'.gpr .r3 = u.gpr .r3 →
+    (∀ x, (∀ q ∈ abi.reserved n s, ¬ q.Contains x 1) → u'.mem x = u.mem x) → (K n).post s u'
+  post_eq : ∀ n m s u, (K n).post s u → (K m).post s u
+  pub_eq : ∀ n m s₁ s₂, (K n).pub s₁ s₂ → (K m).pub s₁ s₂
+  ret_eq : ∀ n m, (K n).retExt = (K m).retExt
+
+/-- The arguments on the stack are public. -/
+def ArgPubK (K : Nat → Contract isa) (k : Nat) : Prop :=
+  ∀ {n s₁ s₂}, (K n).pub s₁ s₂ → ∀ i < k, stackArg s₁ i = stackArg s₂ i
+
+/-- The ghost facts `framedArgs` needs, for code verified with `n` bytes of stack. -/
+abbrev ArgGhostK (K : Nat → Contract isa) (n k : Nat) : Prop :=
+  GhostOk (K (n + argSp k)) (K (n + argDrop k)) (n + argDrop k)
+
+/-- The copies, and the facts about them the code's contract needs. -/
+theorem argState_factsK (A : ArgK K k j) {s : State} (hs : (K (n + argDrop k)).pre s) :
+    Stk (n + argDrop k) s (argCopy (argSp k) k s) ∧
+      ∀ i < k, stackArg (argState k s j) i = stackArg (s.ovm (argCopy (argSp k) k s)) i := by
+  have hb := argBytes_ge k
+  have hS : argSp k = argBytes k + 32 := rfl
+  have hD : argDrop k = argBytes k + 56 := rfl
+  obtain ⟨hroom, hw, -, -⟩ := A.facts hs
+  have hstk : Stk (n + argDrop k) s (argCopy (argSp k) k s) :=
+    argCopy_stk (by omega_using [hb, hS]) (by omega_using [hS, hD]) hroom
+  exact ⟨hstk, fun i hi => (argState_arg (by omega_using [hroom, hS, hD]) hw hi).trans
+    (stackArg_ovm hstk (by omega_using [hi, hw])).symm⟩
+
+/-- What `framedArgs k c` does from a state that meets the contract with `argDrop k` more bytes of stack, for code
+`c` verified without them whose frames use at most `n` bytes. -/
+theorem framedArgs_runsK {c : Prog isa}
+    (h : ∀ s, (K n).pre s →
+      ∃ t s', Exec isa c s t s' ∧ target.abiPreserved s s' ∧ (K n).post s s')
+    (A : ArgK K k j) (g : ArgGhostK K n k)
+    (hdep : c.ppc64leDepth ≤ n) {s : State}
+    (hs : (K (n + argDrop k)).pre s) :
+    ∃ t u m' m, (K n).pre (argState k s j) ∧
+      Exec isa c (argState k s j) t u ∧ abiPreserved (argState k s j) u ∧
+      Exec isa (framedArgs k c) s (argLeak k s t)
+        (framedEnd s (argClosed k s u m') (lose m (s.sp - 32) 32 (argClosed k s u m').unknowns)) ∧
+      (∀ x, ¬ ChainX k s x → m' x = u.mem x) ∧
+      (∀ x, ChainX k s x → m' x = (ov (argCopy (argSp k) k s) ((s.mem.write (s.sp - BitVec.ofNat 64 (argSp k)) 8
+        (s.sp - 32)))) x) ∧
+      (∀ x, m x = if Saved s x then withRecord s x else (argClosed k s u m').mem x) ∧
+      abiPreserved s (framedEnd s (argClosed k s u m') (lose m (s.sp - 32) 32 (argClosed k s u m').unknowns)) ∧
+      (K (n + argDrop k)).post s
+        (framedEnd s (argClosed k s u m') (lose m (s.sp - 32) 32 (argClosed k s u m').unknowns)) := by
+  have hb := argBytes_ge k
+  have hS : argSp k = argBytes k + 32 := rfl
+  have hD : argDrop k = argBytes k + 56 := rfl
+  obtain ⟨hroom, hw, hrd, hres⟩ := A.facts hs
+  have hlt := s.sp.isLt
+  have hN : n + argDrop k < 2 ^ 64 := Nat.lt_of_le_of_lt hroom hlt
+  have hpos : 0 < n + argDrop k := by omega_using [hD]
+  obtain ⟨hstk, ha⟩ := argState_factsK A hs
+  have hp : (K n).pre (argState k s j) :=
+    A.mpre (by omega_using [hb, hS]) ha (g.pre s _ hs hstk)
+  obtain ⟨t, u, he, hab, hq⟩ := h _ hp
+  have hbm : below s.sp (n + argDrop k) ∈ abi.reserved (n + argDrop k) s :=
+    stackBelow_resv (by rw [stackBelow_pos _ hpos]; exact List.mem_singleton_self _)
+  have hsl := slot_resv (s := s) hpos
+  have hBN : ∀ {d}, d ≤ n + argDrop k → Region.Sub (below s.sp d) (below s.sp (n + argDrop k)) :=
+    fun hd => below_sub hd hN
+  have hsv : ∀ x, Saved s x → ∃ q ∈ abi.reserved (n + argDrop k) s, q.Contains x 1 := by
+    intro x hx
+    rcases saved_touched hx with hx | hx
+    · exact ⟨_, hsl, hx⟩
+    · exact ⟨_, hbm, hBN (by omega_using [hD]) x hx⟩
+  obtain ⟨m', m, e, hm₁, hm₂, hm⟩ := framedArgs_run A.pos A.lt (by omega_using [hroom, hdep, hD]) hw hrd
+    (fun r hr x hx hc => by obtain ⟨q, hq, hqx⟩ := hsv x hx; exact hres r hr q hq x hc hqx)
+    (fun r hr x hx hc => hres r hr _ hbm x hc (hBN (by omega_using [hS, hD]) x hx)) he
+  have husp : u.sp = s.sp - BitVec.ofNat 64 (argSp k) := hab.2.1
+  refine ⟨t, u, m', m, hp, he, hab, e, hm₁, hm₂, hm, ⟨fun r hr => ?_, rfl, hab.2.2⟩, ?_⟩
+  · have h11 : r ≠ .r11 := by rintro rfl; exact absurd hr (by decide)
+    have h12 : r ≠ .r12 := by rintro rfl; exact absurd hr (by decide)
+    have h0' : r ≠ .r0 := by rintro rfl; exact absurd hr (by decide)
+    have := hab.1 r hr
+    simp only [argState, moved, State.ovm, h11, h12, h0', ite_false] at this
+    exact this
+  · have hq' : (K (n + argDrop k)).post s u :=
+      g.post s u _ hs hstk (A.mpost ha (A.post_eq _ _ _ _ hq))
+    refine A.post hs hq' rfl fun x hx => ?_
+    have hnb : ¬ (below s.sp (n + argDrop k)).Contains x 1 := fun hc => hx _ hbm hc
+    have h32 : ¬ (x - (s.sp - 32)).toNat < 32 := fun hc =>
+      hnb (hBN (d := 32) (by omega_using [hD]) x (in_below (Nat.le_refl _) hc))
+    have hns : ¬ Saved s x := fun hc => by obtain ⟨q, hq, hqx⟩ := hsv x hc; exact hx q hq hqx
+    have hcl : ¬ (x - u.sp).toNat < argBytes k := fun hc => by
+      rw [husp] at hc
+      exact hnb (hBN (d := argSp k) (by omega_using [hS, hD]) x (in_below (by omega_using [hS]) hc))
+    have hcx : ¬ ChainX k s x := fun hc =>
+      hnb (hBN (d := argSp k) (by omega_using [hS, hD]) x (in_below (by omega_using [hS]) hc))
+    show lose m (s.sp - 32) 32 _ x = u.mem x
+    simp only [lose, h32, ite_false, hm, hns, argClosed, hcl, hm₁ x hcx]
+
+/-- Runs that agree on what is public agree on it where `framedArgs` runs its code. -/
+theorem argState_pubK (A : ArgK K k j) (g : ArgGhostK K n k) {s₁ s₂ : State}
+    (h₁ : (K (n + argDrop k)).pre s₁) (h₂ : (K (n + argDrop k)).pre s₂) (hp : (K (n + argDrop k)).pub s₁ s₂) :
+    (K n).pub (argState k s₁ j) (argState k s₂ j) := by
+  obtain ⟨k₁, a₁⟩ := argState_factsK A h₁
+  obtain ⟨k₂, a₂⟩ := argState_factsK A h₂
+  exact A.mpub a₁ a₂ (A.pub_eq _ _ _ _ (g.pub _ _ _ _ h₁ h₂ hp k₁ k₂))
+
+/-- Code verified for a function of which `k` arguments are on the stack, whose frames use at most `n` bytes,
+meets its contract in constant time as `framedArgs k` runs it, with `argDrop k` more bytes of stack. -/
+theorem _root_.VG.Verified.framedArgsKPPC64LE {c : Prog isa}
+    (h : Verified target c (K n)) (A : ArgK K k j) (g : ArgGhostK K n k) (hdep : c.ppc64leDepth ≤ n) :
+    Verified target (framedArgs k c) (K (n + argDrop k)) := by
+  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, g.sat⟩
+  · obtain ⟨t, u, m', m, -, -, -, e, -, -, -, ha, hq⟩ := framedArgs_runsK h.1 A g hdep hs
+    exact ⟨_, _, e, ha, hq⟩
+  · obtain ⟨u₁, v₁, m₁', m₁, p₁, f₁, -, x₁, -⟩ := framedArgs_runsK h.1 A g hdep h₁
+    obtain ⟨u₂, v₂, m₂', m₂, p₂, f₂, -, x₂, -⟩ := framedArgs_runsK h.1 A g hdep h₂
+    have hsp := g.sp _ _ hp
+    rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1, h.2.1 _ _ _ _ _ _ p₁ p₂ (argState_pubK A g h₁ h₂ hp) f₁ f₂]
+    simp only [argLeak, addrs, inner, hsp]
+
+end
+
+section
 variable {sig : Sig} {ts : List (String × List FnTable)} {wa : Bool} {n k : Nat}
   {pre : Curry (sig.words (abi.withTables sig ts).ptrBits) (Mem → Prop)} {post : sig.Post (abi.withTables sig ts).ptrBits}
   {leak : Option (Curry (sig.words (abi.withTables sig ts).ptrBits) (Mem → List Nat))}
@@ -1182,82 +1395,14 @@ theorem argState_facts (hk : k = (sig.words abi.ptrBits).length - 8) (h0 : 0 < k
   exact ⟨hstk, fun i hi => (argState_arg (by omega_using [hroom, hS, hD]) hw hi).trans
     (stackArg_ovm hstk (by omega_using [hi, hw])).symm⟩
 
-/-- What `framedArgs k c` does from a state that meets the contract with `argDrop k` more bytes of stack, for code
-`c` verified without them whose frames use at most `n` bytes. -/
-theorem framedArgs_runs {c : Prog isa}
-    (h : ∀ s, (sig.contract (abi.withTables sig ts) pre post wa n leak).pre s →
-      ∃ t s', Exec isa c s t s' ∧ target.abiPreserved s s' ∧ (sig.contract (abi.withTables sig ts) pre post wa n leak).post s s')
-    (hloc : EntryLocal (abi.withTables sig ts).ptrBits sig pre post leak) (g : ArgGhost sig ts pre post wa n k leak)
-    (hk : k = (sig.words abi.ptrBits).length - 8) (h0 : 0 < k) (hk' : k < 120) (hdep : c.ppc64leDepth ≤ n) {s : State}
-    (hs : (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak).pre s) :
-    ∃ t u m' m, (sig.contract (abi.withTables sig ts) pre post wa n leak).pre (argState k s) ∧
-      Exec isa c (argState k s) t u ∧ abiPreserved (argState k s) u ∧
-      Exec isa (framedArgs k c) s (argLeak k s t)
-        (framedEnd s (argClosed k s u m') (lose m (s.sp - 32) 32 (argClosed k s u m').unknowns)) ∧
-      (∀ x, ¬ ChainX k s x → m' x = u.mem x) ∧
-      (∀ x, ChainX k s x → m' x = (ov (argCopy (argSp k) k s) ((s.mem.write (s.sp - BitVec.ofNat 64 (argSp k)) 8
-        (s.sp - 32)))) x) ∧
-      (∀ x, m x = if Saved s x then withRecord s x else (argClosed k s u m').mem x) ∧
-      abiPreserved s (framedEnd s (argClosed k s u m') (lose m (s.sp - 32) 32 (argClosed k s u m').unknowns)) ∧
-      (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak).post s
-        (framedEnd s (argClosed k s u m') (lose m (s.sp - 32) 32 (argClosed k s u m').unknowns)) := by
-  have hb := argBytes_ge k
-  have hS : argSp k = argBytes k + 32 := rfl
-  have hD : argDrop k = argBytes k + 56 := rfl
-  obtain ⟨hroom, hw, hrd, hres⟩ := argPre hk h0 hs
-  have hlt := s.sp.isLt
-  have hN : n + argDrop k < 2 ^ 64 := Nat.lt_of_le_of_lt hroom hlt
-  have hpos : 0 < n + argDrop k := by omega_using [hD]
-  obtain ⟨hstk, ha⟩ := argState_facts hk h0 hs
-  have hp : (sig.contract (abi.withTables sig ts) pre post wa n leak).pre (argState k s) :=
-    moved_pre hk h0 (by omega_using [hb, hS]) ha (g.pre s _ hs hstk)
-  obtain ⟨t, u, he, hab, hq⟩ := h _ hp
-  have hbm : below s.sp (n + argDrop k) ∈ abi.reserved (n + argDrop k) s :=
-    stackBelow_resv (by rw [stackBelow_pos _ hpos]; exact List.mem_singleton_self _)
-  have hsl := slot_resv (s := s) hpos
-  have hBN : ∀ {d}, d ≤ n + argDrop k → Region.Sub (below s.sp d) (below s.sp (n + argDrop k)) :=
-    fun hd => below_sub hd hN
-  have hsv : ∀ x, Saved s x → ∃ q ∈ abi.reserved (n + argDrop k) s, q.Contains x 1 := by
-    intro x hx
-    rcases saved_touched hx with hx | hx
-    · exact ⟨_, hsl, hx⟩
-    · exact ⟨_, hbm, hBN (by omega_using [hD]) x hx⟩
-  obtain ⟨m', m, e, hm₁, hm₂, hm⟩ := framedArgs_run h0 hk' (by omega_using [hroom, hdep, hD]) hw hrd
-    (fun r hr x hx hc => by obtain ⟨q, hq, hqx⟩ := hsv x hx; exact hres r hr q hq x hc hqx)
-    (fun r hr x hx hc => hres r hr _ hbm x hc (hBN (by omega_using [hS, hD]) x hx)) he
-  have husp : u.sp = s.sp - BitVec.ofNat 64 (argSp k) := hab.2.1
-  refine ⟨t, u, m', m, hp, he, hab, e, hm₁, hm₂, hm, ⟨fun r hr => ?_, rfl, hab.2.2⟩, ?_⟩
-  · have h11 : r ≠ .r11 := by rintro rfl; exact absurd hr (by decide)
-    have h12 : r ≠ .r12 := by rintro rfl; exact absurd hr (by decide)
-    have h0' : r ≠ .r0 := by rintro rfl; exact absurd hr (by decide)
-    have := hab.1 r hr
-    simp only [argState, moved, State.ovm, h11, h12, h0', ite_false] at this
-    exact this
-  · have hq' : (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak).post s u :=
-      g.post s u _ hs hstk (moved_post hk ha hq)
-    refine argPost hloc hs hq' rfl fun x hx => ?_
-    have hnb : ¬ (below s.sp (n + argDrop k)).Contains x 1 := fun hc => hx _ hbm hc
-    have h32 : ¬ (x - (s.sp - 32)).toNat < 32 := fun hc =>
-      hnb (hBN (d := 32) (by omega_using [hD]) x (in_below (Nat.le_refl _) hc))
-    have hns : ¬ Saved s x := fun hc => by obtain ⟨q, hq, hqx⟩ := hsv x hc; exact hx q hq hqx
-    have hcl : ¬ (x - u.sp).toNat < argBytes k := fun hc => by
-      rw [husp] at hc
-      exact hnb (hBN (d := argSp k) (by omega_using [hS, hD]) x (in_below (by omega_using [hS]) hc))
-    have hcx : ¬ ChainX k s x := fun hc =>
-      hnb (hBN (d := argSp k) (by omega_using [hS, hD]) x (in_below (by omega_using [hS]) hc))
-    show lose m (s.sp - 32) 32 _ x = u.mem x
-    simp only [lose, h32, ite_false, hm, hns, argClosed, hcl, hm₁ x hcx]
 
-/-- Runs that agree on what is public agree on it where `framedArgs` runs its code. -/
-theorem argState_pub (g : ArgGhost sig ts pre post wa n k leak)
-    (hk : k = (sig.words abi.ptrBits).length - 8) (h0 : 0 < k) {s₁ s₂ : State}
-    (h₁ : (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak).pre s₁)
-    (h₂ : (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak).pre s₂)
-    (hp : (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak).pub s₁ s₂) :
-    (sig.contract (abi.withTables sig ts) pre post wa n leak).pub (argState k s₁) (argState k s₂) := by
-  obtain ⟨k₁, a₁⟩ := argState_facts hk h0 h₁
-  obtain ⟨k₂, a₂⟩ := argState_facts hk h0 h₂
-  exact moved_pub hk a₁ a₂ (g.pub _ _ _ _ h₁ h₂ hp k₁ k₂)
+/-- `ArgK` of a contract over `abi.withTables`. -/
+theorem argK_tables (hloc : EntryLocal (abi.withTables sig ts).ptrBits sig pre post leak)
+    (hk : k = (sig.words abi.ptrBits).length - 8) (h0 : 0 < k) (hk' : k < 120) :
+    ArgK (fun n => sig.contract (abi.withTables sig ts) pre post wa n leak) k 0 :=
+  ⟨h0, hk', fun hs => let ⟨a, b, c, d⟩ := argPre hk h0 hs; ⟨a, b, argsAt_zero c, d⟩,
+    fun hd ha h => moved_pre hk h0 hd ha h, fun ha h => moved_post hk ha h, fun h₁ h₂ h => moved_pub hk h₁ h₂ h,
+    fun hs hq hx hm => argPost hloc hs hq hx hm, fun _ _ _ _ h => h, fun _ _ _ _ h => h, fun _ _ => rfl⟩
 
 /-- Code verified for a function of which `k` arguments are on the stack, whose frames use at most `n` bytes,
 meets its contract in constant time as `framedArgs k` runs it, with `argDrop k` more bytes of stack. -/
@@ -1266,19 +1411,12 @@ theorem _root_.VG.Verified.framedArgsPPC64LE {c : Prog isa}
     (hloc : EntryLocal (abi.withTables sig ts).ptrBits sig pre post leak) (ht : tablesFit sig.params ts = true)
     (hk : k = (sig.words abi.ptrBits).length - 8) (h0 : 0 < k) (hk' : k < 120) (hdep : c.ppc64leDepth ≤ n)
     (hsat : ∃ s, (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak).pre s) :
-    Verified target (framedArgs k c) (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak) := by
-  have g : ArgGhost sig ts pre post wa n k leak := ghostOkT hloc (by show n + (argBytes k + 32) ≤ n + (argBytes k + 56); omega_using []) ht hsat
-  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
-  · obtain ⟨t, u, m', m, -, -, -, e, -, -, -, ha, hq⟩ := framedArgs_runs h.1 hloc g hk h0 hk' hdep hs
-    exact ⟨_, _, e, ha, hq⟩
-  · obtain ⟨u₁, v₁, m₁', m₁, p₁, f₁, -, x₁, -⟩ := framedArgs_runs h.1 hloc g hk h0 hk' hdep h₁
-    obtain ⟨u₂, v₂, m₂', m₂, p₂, f₂, -, x₂, -⟩ := framedArgs_runs h.1 hloc g hk h0 hk' hdep h₂
-    have hsp := g.sp _ _ hp
-    rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1, h.2.1 _ _ _ _ _ _ p₁ p₂ (argState_pub g hk h0 h₁ h₂ hp) f₁ f₂]
-    simp only [argLeak, addrs, inner, hsp]
+    Verified target (framedArgs k c) (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak) :=
+  Verified.framedArgsKPPC64LE (K := fun n => sig.contract (abi.withTables sig ts) pre post wa n leak) h
+    (argK_tables hloc hk h0 hk')
+    (ghostOkT hloc (by show n + (argBytes k + 32) ≤ n + (argBytes k + 56); omega_using []) ht hsat) hdep
 
 end
-
 
 /-! ## The function returns without secret residue -/
 
@@ -1306,42 +1444,37 @@ theorem fa_sub_add_sub (x p d : Addr) : x + d - p = x - (p - d) := by
     BitVec.add_comm d]
 
 section
-variable {sig : Sig} {ts : List (String × List FnTable)} {wa : Bool} {n k : Nat}
-  {pre : Curry (sig.words (abi.withTables sig ts).ptrBits) (Mem → Prop)} {post : sig.Post (abi.withTables sig ts).ptrBits}
-  {leak : Option (Curry (sig.words (abi.withTables sig ts).ptrBits) (Mem → List Nat))}
+variable {K : Nat → Contract isa} {n k j : Nat}
 
 /-- `framedArgs k`'s states agree outside their regions where the caller's do, if their arguments on the stack
 are public. -/
-theorem argState_outside (hk : k = (sig.words abi.ptrBits).length - 8) (h0 : 0 < k) (hpub : stackPub sig = true)
-    {s₁ s₂ : State}
-    (h₁ : (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak).pre s₁)
-    (hp : (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak).pub s₁ s₂)
+theorem argState_outsideK (A : ArgK K k j) (hP : ArgPubK K k) {s₁ s₂ : State}
+    (h₁ : (K (n + argDrop k)).pre s₁)
+    (hp : (K (n + argDrop k)).pub s₁ s₂)
     (hsp : s₁.sp = s₂.sp) (ho : Outside 0 s₁ s₂) :
-    Outside 0 (argState k s₁) (argState k s₂) ∧
-      ∀ x, (∀ r ∈ s₁.rd.dropLast ++ s₁.wr, ¬ r.Contains x 1) → (argState k s₁).mem x = (argState k s₂).mem x := by
+    Outside 0 (argState k s₁ j) (argState k s₂ j) ∧
+      ∀ x, (∀ r ∈ otherRd j s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → (argState k s₁ j).mem x = (argState k s₂ j).mem x := by
+  have h0 := A.pos
   have hb := argBytes_ge k
   have hS : argSp k = argBytes k + 32 := rfl
   have hD : argDrop k = argBytes k + 56 := rfl
-  obtain ⟨hroom, hw, hrd, -⟩ := argPre hk h0 h₁
+  obtain ⟨hroom, hw, hrd, -⟩ := A.facts h₁
   have hlt := s₁.sp.isLt
-  have hargs := fun i hi => argPub hk h0 hpub hp (i := i) hi
+  have hargs := fun i hi => hP hp (i := i) hi
   obtain ⟨o₁, o₂, o₃, o₄, o₅, o₆, o₇, o₈, o₉, o₁₀⟩ := ho
   have hsp' : argSp k ≤ s₁.sp.toNat := by omega_using [hroom, hS, hD]
   -- The memory outside the regions but the arguments' area, which is public.
-  have hmem : ∀ x, (∀ r ∈ s₁.rd.dropLast ++ s₁.wr, ¬ r.Contains x 1) → s₁.mem x = s₂.mem x := fun x hx => by
+  have hmem : ∀ x, (∀ r ∈ otherRd j s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → s₁.mem x = s₂.mem x := fun x hx => by
     by_cases hc : (x - argAt s₁.sp).toNat < 8 * k
     · exact argByte hsp hargs hc
     · refine o₁₀ x fun r hr => ?_
-      obtain ⟨rs, hrs⟩ := List.getLast?_eq_some_iff.mp hrd
-      have hdl : s₁.rd = s₁.rd.dropLast ++ [⟨argAt s₁.sp, 8 * k⟩] := by rw [hrs, List.dropLast_concat]
-      rw [hdl, List.append_assoc] at hr
       rcases List.mem_append.mp hr with hr | hr
-      · exact hx r (List.mem_append_left _ hr)
-      · rcases List.mem_append.mp hr with hr | hr
-        · rw [List.mem_singleton.mp hr]; exact fun h => hc (Nat.lt_of_succ_le h)
-        · exact hx r (List.mem_append_right _ hr)
-  have hcopy : ∀ x, (∀ r ∈ s₁.rd.dropLast ++ s₁.wr, ¬ r.Contains x 1) →
-      (argState k s₁).mem x = (argState k s₂).mem x := fun x hx => by
+      · rcases hrd.cases hr with hr | hr
+        · exact hx r (List.mem_append_left _ hr)
+        · rw [hr]; exact fun h => hc (Nat.lt_of_succ_le h)
+      · exact hx r (List.mem_append_right _ hr)
+  have hcopy : ∀ x, (∀ r ∈ otherRd j s₁.rd ++ s₁.wr, ¬ r.Contains x 1) →
+      (argState k s₁ j).mem x = (argState k s₂ j).mem x := fun x hx => by
     have e : argAt (s₂.sp - BitVec.ofNat 64 (argSp k)) = argAt (s₁.sp - BitVec.ofNat 64 (argSp k)) := by rw [hsp]
     by_cases hc : (x - argAt (s₁.sp - BitVec.ofNat 64 (argSp k))).toNat < 8 * k
     · have hy : x + BitVec.ofNat 64 (argSp k) - argAt s₁.sp = x - argAt (s₁.sp - BitVec.ofNat 64 (argSp k)) := by
@@ -1368,42 +1501,37 @@ theorem argState_outside (hk : k = (sig.words abi.ptrBits).length - 8) (h0 : 0 <
       show (Reg.r3 = .r0) = False from propext ⟨fun h => Reg.noConfusion h, False.elim⟩, ite_false]
     exact o₄
   · rcases List.mem_append.mp hr' with hr' | hr'
-    · exact List.mem_append_left _ (List.mem_append_left _ hr')
+    · exact List.mem_append_left _ (relocArgs_of_other hr')
     · exact List.mem_append_right _ hr'
 
 /-- Code verified for a function of which `k` arguments are on the stack, all public, that returns without secret
 residue, does as `framedArgs k` runs it, with `argDrop k` more bytes of stack, if the frames it opens fit in its
 `n` bytes. -/
-theorem framedArgs_kept {c : Prog isa} {rb : Nat}
-    (h : VerifiedScrubbed target c (sig.contract (abi.withTables sig ts) pre post wa n leak) rb)
-    (hloc : EntryLocal (abi.withTables sig ts).ptrBits sig pre post leak) (ht : tablesFit sig.params ts = true)
-    (hy : ∀ s₁ s₂, (sig.contract (abi.withTables sig ts) pre post wa n leak).pub s₁ s₂ →
+theorem framedArgs_keptK {c : Prog isa} {rb : Nat}
+    (h : VerifiedScrubbed target c (K n) rb) (A : ArgK K k j) (hP : ArgPubK K k) (g : ArgGhostK K n k)
+    (hy : ∀ s₁ s₂, (K n).pub s₁ s₂ →
       ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
-    (hdep : c.ppc64leDepth ≤ n)
-    (hk : k = (sig.words abi.ptrBits).length - 8) (h0 : 0 < k) (hk' : k < 120) (hpub : stackPub sig = true)
-    (hsat : ∃ s, (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak).pre s) :
-    VerifiedScrubbed target (framedArgs k c) (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak) rb := by
-  have g : ArgGhost sig ts pre post wa n k leak :=
-    ghostOkT hloc (by show n + (argBytes k + 32) ≤ n + (argBytes k + 56); omega_using []) ht hsat
+    (hdep : c.ppc64leDepth ≤ n) :
+    VerifiedScrubbed target (framedArgs k c) (K (n + argDrop k)) rb := by
   obtain ⟨hv, hres, hret, -⟩ := h
-  have hrun := fun s => framedArgs_runs (s := s) hv.1 hloc g hk h0 hk' hdep
+  have hrun := fun s => framedArgs_runsK (s := s) hv.1 A g hdep
   have hS : argSp k = argBytes k + 32 := rfl
   have hD : argDrop k = argBytes k + 56 := rfl
   have hb := argBytes_ge k
-  refine ⟨hv.framedArgsPPC64LE hloc ht hk h0 hk' hdep hsat,
+  refine ⟨hv.framedArgsKPPC64LE A g hdep,
     fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu hd e₁ e₂ => ?_, ?_, Code.fpSafe_of_forall (fun _ => rfl) _⟩
   · obtain ⟨u₁, v₁, m₁', m₁, p₁, f₁, -, x₁, c₁, cc₁, w₁, -⟩ := hrun s₁ h₁
     obtain ⟨u₂, v₂, m₂', m₂, p₂, f₂, -, x₂, c₂, cc₂, w₂, -⟩ := hrun s₂ h₂
-    obtain ⟨hroom, hw, -, -⟩ := argPre hk h0 h₁
+    obtain ⟨hroom, hw, -, -⟩ := A.facts h₁
     have hlt := s₁.sp.isLt
     have hsp := g.sp _ _ hp
-    have hp' := argState_pub g hk h0 h₁ h₂ hp
-    obtain ⟨hout, hmo⟩ := argState_outside hk h0 hpub h₁ hp hsp ho
+    have hp' := argState_pubK A g h₁ h₂ hp
+    obtain ⟨hout, hmo⟩ := argState_outsideK A hP h₁ hp hsp ho
     have ht' := hv.2.1 _ _ _ _ _ _ p₁ p₂ hp' f₁ f₂
-    have hT : (argState k s₁).sp.toNat = s₁.sp.toNat - argSp k :=
+    have hT : (argState k s₁ j).sp.toNat = s₁.sp.toNat - argSp k :=
       toNat_sub_ofNat' (a := s₁.sp) (k := argSp k) (by omega_using [hroom, hS, hD])
     obtain ⟨-, hun, hag⟩ :=
-      Exec.agreeS (R := s₁.rd.dropLast ++ s₁.wr) (L := 0) (T := (argState k s₁).sp) f₁ [] [] f₂
+      Exec.agreeS (R := otherRd j s₁.rd ++ s₁.wr) (L := 0) (T := (argState k s₁ j).sp) f₁ [] [] f₂
         (hy _ _ hp') hout.2.2.2.2.2.2.2.1 hout.2.1 hu (fun r hr => .inl (List.mem_append_right _ hr))
         (by rw [hT]; show 0 + _ ≤ _; omega_using [hroom, hdep, hS, hD]) (Nat.le_refl _)
         (fun x hx _ => hmo x hx) (by rw [ht'])
@@ -1416,7 +1544,7 @@ theorem framedArgs_kept {c : Prog isa} {rb : Nat}
       by_cases hc : (x - argAt (s₁.sp - BitVec.ofNat 64 (argSp k))).toNat < 8 * k
       · refine hag x (fun r hr' => hx r ?_) fun hz => ?_
         · rcases List.mem_append.mp hr' with hr' | hr'
-          · exact List.mem_append_left _ (List.dropLast_subset _ hr')
+          · exact List.mem_append_left _ (otherRd_sub hr')
           · exact List.mem_append_right _ hr'
         · have ha := argAt_sub_toNat (p := s₁.sp) (d := argSp k) (by omega_using [hS, hb])
             (by omega_using [hroom, hS, hD])
@@ -1429,9 +1557,9 @@ theorem framedArgs_kept {c : Prog isa} {rb : Nat}
         rw [hrd, hwr] at hr'
         simp only [argState, moved, State.ovm] at hr'
         rcases List.mem_append.mp hr' with hr' | hr'
-        · rcases List.mem_append.mp hr' with hr' | hr'
-          · exact hx r (List.mem_append_left _ (List.dropLast_subset _ hr'))
-          · rw [List.mem_singleton.mp hr']; exact fun h => hc (Nat.lt_of_succ_le h)
+        · rcases mem_relocArgs hr' with hr' | hr'
+          · exact hx r (List.mem_append_left _ (otherRd_sub hr'))
+          · rw [hr']; exact fun h => hc (Nat.lt_of_succ_le h)
         · exact hx r (List.mem_append_right _ hr')
     have hcm : ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → m₁' x = m₂' x := fun x hx => by
       have hX : ChainX k s₂ x ↔ ChainX k s₁ x := by unfold ChainX; rw [hsp]
@@ -1477,11 +1605,33 @@ theorem framedArgs_kept {c : Prog isa} {rb : Nat}
   · intro ty f h₁ h₂ s t s' hs e
     obtain ⟨u, v, m', m, hp, x, -, x', -⟩ := hrun s hs
     rw [(Exec.det e x').2]
-    have := hret ty f h₁ h₂ _ _ _ hp x
+    have := hret ty f h₁ ((A.ret_eq _ _).trans h₂) _ _ _ hp x
     exact this
 
 end
 
+section
+variable {sig : Sig} {ts : List (String × List FnTable)} {wa : Bool} {n k : Nat}
+  {pre : Curry (sig.words (abi.withTables sig ts).ptrBits) (Mem → Prop)} {post : sig.Post (abi.withTables sig ts).ptrBits}
+  {leak : Option (Curry (sig.words (abi.withTables sig ts).ptrBits) (Mem → List Nat))}
+
+/-- Code verified for a function of which `k` arguments are on the stack, all public, that returns without secret
+residue, does as `framedArgs k` runs it, with `argDrop k` more bytes of stack, if the frames it opens fit in its
+`n` bytes. -/
+theorem framedArgs_kept {c : Prog isa} {rb : Nat}
+    (h : VerifiedScrubbed target c (sig.contract (abi.withTables sig ts) pre post wa n leak) rb)
+    (hloc : EntryLocal (abi.withTables sig ts).ptrBits sig pre post leak) (ht : tablesFit sig.params ts = true)
+    (hy : ∀ s₁ s₂, (sig.contract (abi.withTables sig ts) pre post wa n leak).pub s₁ s₂ →
+      ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
+    (hdep : c.ppc64leDepth ≤ n)
+    (hk : k = (sig.words abi.ptrBits).length - 8) (h0 : 0 < k) (hk' : k < 120) (hpub : stackPub sig = true)
+    (hsat : ∃ s, (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak).pre s) :
+    VerifiedScrubbed target (framedArgs k c) (sig.contract (abi.withTables sig ts) pre post wa (n + argDrop k) leak) rb :=
+  framedArgs_keptK (K := fun n => sig.contract (abi.withTables sig ts) pre post wa n leak) h
+    (argK_tables hloc hk h0 hk') (fun hp i hi => argPub hk h0 hpub hp hi)
+    (ghostOkT hloc (by show n + (argBytes k + 32) ≤ n + (argBytes k + 56); omega_using []) ht hsat) hy hdep
+
+end
 
 /-! ## The theorems a function's proof uses -/
 

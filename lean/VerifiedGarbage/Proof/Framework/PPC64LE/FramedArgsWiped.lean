@@ -180,7 +180,8 @@ theorem framedArgsW_run {c : Prog isa} {k : Nat} {s u : State} {t : List Leak} (
     omega_using [ha', hx, hq]
   have hA : Above (ChainX k s) 0 (argStateW k s) := by
     refine ⟨fun r hr x hx hX => ?_, fun x hX => .inl ?_, fun x hX hc => ?_⟩
-    · have hr' : r ∈ (s.rd.dropLast ++ [⟨argAt (s.sp - BitVec.ofNat 64 (argSp k)), 8 * k⟩]) ++ s.wr := hr
+    · have hr' : r ∈ (s.rd.dropLast ++ [⟨argAt (s.sp - BitVec.ofNat 64 (argSp k)), 8 * k⟩]) ++ s.wr := by
+        rw [← relocArgs_zero]; exact hr
       rcases List.mem_append.mp hr' with hr' | hr'
       · rcases List.mem_append.mp hr' with hr' | hr'
         · refine hbl r (List.mem_append_left _ (List.dropLast_subset _ hr')) x ?_ hx
@@ -223,7 +224,8 @@ theorem framedArgsW_run {c : Prog isa} {k : Nat} {s u : State} {t : List Leak} (
     (Exec.above e₁ (hA.congr rfl rfl rfl) hL (m := M) fun _ _ => rfl).choose_spec.2.2
   -- With the permissions of the frame.
   have hwid := Exec.widen e₁ (rd := s.rd) (wr := σ₀.wr) (fun a n ⟨r, hr, hc⟩ => by
-      have hr' : r ∈ (s.rd.dropLast ++ [⟨argAt (s.sp - BitVec.ofNat 64 (argSp k)), 8 * k⟩]) ++ s.wr := hr
+      have hr' : r ∈ (s.rd.dropLast ++ [⟨argAt (s.sp - BitVec.ofNat 64 (argSp k)), 8 * k⟩]) ++ s.wr := by
+        rw [← relocArgs_zero]; exact hr
       rcases List.mem_append.mp hr' with hr' | hr'
       · rcases List.mem_append.mp hr' with hr' | hr'
         · exact ⟨r, List.mem_append_left _ (List.dropLast_subset _ hr'), hc⟩
@@ -712,7 +714,8 @@ theorem framedArgsW_kept {c : Prog isa} {rb : Nat}
       simp only [ov, Decidable.not_not.mp hx, Option.getD_none]
     have hpre₂ := offT_pre hloc ht p₂ hα₂
     have hpub₂ := offT_pub hloc ht p₁ p₂ hp' hα₁ hα₂
-    have hA₁rd : (argStateW k s₁).rd = s₁.rd.dropLast ++ [⟨argAt (s₁.sp - BitVec.ofNat 64 (argSp k)), 8 * k⟩] := rfl
+    have hA₁rd : (argStateW k s₁).rd = s₁.rd.dropLast ++ [⟨argAt (s₁.sp - BitVec.ofNat 64 (argSp k)), 8 * k⟩] :=
+      relocArgs_zero _ _
     have hA₁wr : (argStateW k s₁).wr = s₁.wr := rfl
     obtain ⟨rs, hrs⟩ := List.getLast?_eq_some_iff.mp hrd₁
     have hdl : s₁.rd = s₁.rd.dropLast ++ [⟨argAt s₁.sp, 8 * k⟩] := by rw [hrs, List.dropLast_concat]
