@@ -143,6 +143,26 @@ theorem loadZ_patch (hc : Clear H s) (a : Addr) {n : Nat} (hn : n < 2 ^ 64) :
   by_cases hi : InRegions (s.rd ++ s.wr) a n <;> simp only [hi, ite_true, ite_false]
   rw [overlay_readW (by rw [e]; exact hn) fun x hx => hc.miss (fun _ h => h) hi (by rwa [e] at hx)]
 
+theorem loadZEach_patch (hc : Clear H s) (a : Addr) {n : Nat} (hn : n < 2 ^ 64) :
+    (s.patch H hv u).loadZEach a n = s.loadZEach a n := by
+  have e : 8 * n / 8 = n := Nat.mul_div_cancel_left n (by decide)
+  unfold State.loadZEach
+  rw [show (s.patch H hv u).rd = s.rd from rfl, show (s.patch H hv u).wr = s.wr from rfl]
+  by_cases hi : ∀ i < n, InRegions (s.rd ++ s.wr) (a + BitVec.ofNat 64 i) 1
+  · rw [ite_eq_left hi, ite_eq_left hi]
+    refine congrArg (fun b => some (b.setWidth 512)) (overlay_readW (by rw [e]; exact hn) fun x hx => ?_)
+    have h := hi (x - a).toNat (by rwa [e] at hx)
+    rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at h
+    exact hc.miss (fun _ h => h) h (by simp)
+  · rw [ite_eq_right hi, ite_eq_right hi]
+
+theorem epubLoad_patch (hc : Clear H s) (op : EPubLoadOp) (a : Addr) :
+    op.load (s.patch H hv u) a = op.load s a := by
+  have hn : op.bytes s < 2 ^ 64 := Nat.lt_of_le_of_lt (op.bytes_le s) (by decide)
+  cases op with
+  | ypermb r => exact loadZ_patch hc a hn
+  | vpexpandb k => exact loadZEach_patch hc a hn
+
 theorem wr_mem {s : State} : ∀ r ∈ s.wr, r ∈ s.rd ++ s.wr := fun _ h => List.mem_append_right _ h
 
 theorem store64_patch (hc : Clear H s) (a : Addr) (v : BitVec 64) :
@@ -422,8 +442,7 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
       (fun r _ _ _ _ => by cases r <;> rfl) _ _
   | epubLoad op d m =>
     exact exec_epubLoad_congr (s := s) (t := s.patch H hv u) (State.patch H hv u)
-      (fun r _ => by cases r <;> rfl) rfl (fun a _ hn => loadZ_patch hc a (Nat.lt_of_le_of_lt hn (by decide)))
-      (fun r _ _ _ _ => by cases r <;> rfl) _ _ rfl
+      (fun r _ => by cases r <;> rfl) rfl (epubLoad_patch hc op) (fun r _ _ _ _ => by cases r <;> rfl) _ rfl
   | kop op => cases op <;> rfl
   | kmovqLoad d m =>
     simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load64_patch hc]; rfl
@@ -495,24 +514,17 @@ theorem addrs_patch (hc : Clear H s) {i : Instr} {s₁ : State} (h : exec i s = 
     addrs i (s.patch H hv u) = addrs i s := by
   cases i
   case epubLoad op d m =>
-    have e := loadZ_patch (hv := hv) (u := u) hc (s.ea m) (Nat.lt_of_le_of_lt (op.bytes_le s) (by decide))
     simp only [reduceExec] at h
     split at h
     · cases h
     obtain ⟨v, hl, -⟩ := Option.map_eq_some_iff.mp h
-    simp only [State.loadZ] at e hl
-    split at hl
-    · rename_i hi
-      have hi' : InRegions ((s.patch H hv u).rd ++ (s.patch H hv u).wr) (s.ea m) (op.bytes s) := hi
-      rw [ite_eq_left hi, ite_eq_left hi'] at e
-      simp only [addrs]
-      rw [show (s.patch H hv u).ea m = s.ea m from rfl, EPubLoadOp.bytes_congr (t := s.patch H hv u) (s := s) rfl,
-        Option.some.inj e]
-      cases op with
-      | ypermb r =>
-        simp only [EPubLoadOp.inputs, show (s.patch H hv u).vz r = s.vz r from by funext _; cases r <;> rfl]
-      | vpexpandb k => simp only [EPubLoadOp.inputs, show (s.patch H hv u).kreg = s.kreg from rfl]
-    · cases hl
+    have e := EPubLoadOp.load_eq ((epubLoad_patch (hv := hv) (u := u) hc op (s.ea m)).trans hl)
+    simp only [addrs]
+    rw [show (s.patch H hv u).ea m = s.ea m from rfl, ← e, ← EPubLoadOp.load_eq hl]
+    cases op with
+    | ypermb r =>
+      simp only [EPubLoadOp.inputs, show (s.patch H hv u).vz r = s.vz r from by funext _; cases r <;> rfl]
+    | vpexpandb k => simp only [EPubLoadOp.inputs, show (s.patch H hv u).kreg = s.kreg from rfl]
   all_goals rfl
 
 /-- Whether an instruction leaks what it loads. The leaks of the others do

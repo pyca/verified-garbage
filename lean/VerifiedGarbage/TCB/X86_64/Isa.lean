@@ -1168,6 +1168,21 @@ above them; faults if not permitted. -/
 def State.loadZ (s : State) (a : Addr) (n : Nat) : Option (BitVec 512) :=
   if InRegions (s.rd ++ s.wr) a n then some ((s.mem.readW a (8 * n)).setWidth 512) else none
 
+/-- As `loadZ`, but each of the `n` bytes need only be readable by itself, so
+none need be if `n` is 0. -/
+def State.loadZEach (s : State) (a : Addr) (n : Nat) : Option (BitVec 512) :=
+  if ∀ i < n, InRegions (s.rd ++ s.wr) (a + BitVec.ofNat 64 i) 1 then
+    some ((s.mem.readW a (8 * n)).setWidth 512)
+  else none
+
+/-- What an instruction of `EPubLoadOp` loads, its `bytes`. VPEXPANDB loads
+elements, each a byte (`SRC.byte[k]`), and only those its mask counts: it
+"supports memory fault suppression". -/
+def EPubLoadOp.load (op : EPubLoadOp) (s : State) (a : Addr) : Option (BitVec 512) :=
+  match op with
+  | .ypermb _ => s.loadZ a (op.bytes s)
+  | .vpexpandb _ => s.loadZEach a (op.bytes s)
+
 /-- The bits of `k` that a VMOVDQU8 of 64 bytes, or unless `wide` of 16, looks
 at. -/
 def State.vmask8 (s : State) (wide : Bool) (k : KReg) : BitVec 64 :=
@@ -1573,13 +1588,13 @@ def exec : Instr → State → Option State
   | .kAddSubBcst _ _ .k0 _ _, _ => none
   | .kAddSubBcst sub d k a m, s => (s.load64 (s.ea m)).map fun q =>
     s.setVy d (maskArithQ sub (s.kreg k) (s.vy d) (s.vy a) (q ++ q ++ q ++ q))
-  -- `EPubOp.lane` and `EPubLoadOp.lane`. `k0` means no write mask, as for
-  -- `vpblendmq`.
+  -- `EPubOp.lane`, `EPubLoadOp.load` and `EPubLoadOp.lane`. `k0` means no
+  -- write mask, as for `vpblendmq`.
   | .epub op d, s =>
     if op.mask = some .k0 then none else some (s.setVz d (op.lane s d 0) (op.lane s d 1) (op.lane s d 2) (op.lane s d 3))
   | .epubLoad op d m, s =>
     if op.mask = some .k0 then none
-    else (s.loadZ (s.ea m) (op.bytes s)).map fun v => s.setVz d (op.lane s v 0) (op.lane s v 1) (op.lane s v 2) (op.lane s v 3)
+    else (op.load s (s.ea m)).map fun v => s.setVz d (op.lane s v 0) (op.lane s v 1) (op.lane s v 2) (op.lane s v 3)
   -- `pdep64`; "Flags Affected: None."
   | .pdep d r k, s => some (s.setReg d (pdep64 (s.gpr r) (s.gpr k)))
   | .kop op, s => some (s.setK op.dst (op.val s))

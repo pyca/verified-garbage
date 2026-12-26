@@ -211,14 +211,15 @@ theorem EPubLoadOp.lane_congr {s t : State} (hv : ∀ r i, t.vz r i = s.vz r i) 
     (op : EPubLoadOp) (v : BitVec 512) (i : Nat) : op.lane t v i = op.lane s v i := by
   cases op <;> simp only [EPubLoadOp.lane, hv, hk]
 
-theorem EPubLoadOp.bytes_congr {s t : State} (hk : t.kreg = s.kreg) (op : EPubLoadOp) :
-    op.bytes t = op.bytes s := by
-  cases op <;> simp only [EPubLoadOp.bytes, hk]
-
 theorem EPubLoadOp.bytes_le (op : EPubLoadOp) (s : State) : op.bytes s ≤ 64 := by
   cases op with
   | ypermb _ => exact (by decide : 32 ≤ 64)
   | vpexpandb k => exact Nat.le_trans List.countP_le_length (Nat.le_of_eq List.length_range)
+
+theorem EPubLoadOp.load_eq {op : EPubLoadOp} {s : State} {a : Addr} {v : BitVec 512}
+    (h : op.load s a = some v) : v = (s.mem.readW a (8 * op.bytes s)).setWidth 512 := by
+  cases op <;> simp only [EPubLoadOp.load, State.loadZ, State.loadZEach] at h <;>
+    (split at h <;> cases h; rfl)
 
 /-- `epub` from a state `t` with the registers it reads as in `s`. -/
 theorem exec_epub_congr {s t : State} (f : State → State) (hv : ∀ r i, t.vz r i = s.vz r i)
@@ -230,12 +231,12 @@ theorem exec_epub_congr {s t : State} (f : State → State) (hv : ∀ r i, t.vz 
   · simp only [Option.map_some, EPubOp.lane_congr hv hk, hf]
 
 /-- `epubLoad` from a state `t` with the registers and the memory it reads as in `s`. -/
-theorem exec_epubLoad_congr {s t : State} (f : State → State) (hv : ∀ r i, t.vz r i = s.vz r i)
-    (hk : t.kreg = s.kreg) (hl : ∀ a n, n ≤ 64 → t.loadZ a n = s.loadZ a n)
+theorem exec_epubLoad_congr {op : EPubLoadOp} {s t : State} (f : State → State) (hv : ∀ r i, t.vz r i = s.vz r i)
+    (hk : t.kreg = s.kreg) (hl : ∀ a, op.load t a = op.load s a)
     (hf : ∀ r l0 l1 l2 l3, t.setVz r l0 l1 l2 l3 = f (s.setVz r l0 l1 l2 l3))
-    (op : EPubLoadOp) (d : VReg) {m : MemOp} (he : t.ea m = s.ea m) :
+    (d : VReg) {m : MemOp} (he : t.ea m = s.ea m) :
     exec (.epubLoad op d m) t = (exec (.epubLoad op d m) s).map f := by
-  simp only [reduceExec, he, EPubLoadOp.bytes_congr hk, hl _ _ (op.bytes_le s)]
+  simp only [reduceExec, he, hl]
   split
   · rfl
   · simp only [Option.map_map, EPubLoadOp.lane_congr hv hk, hf]; rfl

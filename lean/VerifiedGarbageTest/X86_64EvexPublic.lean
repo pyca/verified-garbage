@@ -116,9 +116,14 @@ def givesK (i : Instr) (asm : String) (code : List Nat) (c : Changes) : Bool :=
 #guard [(28, KReg.k1), (2, .k6)].all fun (n, k) =>
   (exec (.epubLoad (.vpexpandb k) h20 { base := .rdi, disp := 0xFF00 - n }) sM).isSome &&
     (exec (.epubLoad (.vpexpandb k) h20 { base := .rdi, disp := 0xFF01 - n }) sM).isNone
-#guard (exec (.epubLoad (.vpexpandb .k4) h20 { base := .rdi, disp := 0xFF00 }) sM).any fun t => z5 t h20 == 0
+#guard (exec (.epubLoad (.vpexpandb .k4) h20 { base := .rdi, disp := 0x100000 }) sM).any fun t => z5 t h20 == 0
 #guard (exec (.epubLoad (.ypermb h17) h20 { base := .rdi, disp := 0xFF00 - 32 }) sM).isSome
 #guard (exec (.epubLoad (.ypermb h17) h20 { base := .rdi, disp := 0xFF00 - 31 }) sM).isNone
+-- VPEXPANDB's bytes may lie in more than one region, but VPERMB's may not.
+def sSplit : State := { sM with rd := [⟨0x10000000, 0x110⟩], wr := [⟨0x10000110, 0xFEF0⟩] }
+#guard let i := Instr.epubLoad (.vpexpandb .k1) h20 { base := .rdi }
+  (exec i sSplit).any fun t => (exec i sM).any fun t' => z5 t h20 == z5 t' h20
+#guard (exec (.epubLoad (.ypermb h17) h20 { base := .rdi }) sSplit).isNone
 -- The model does not run the masked forms with `k0`.
 #guard [Instr.epub (.vpexpandb .k0 h16) h20, .epub (.vpcompressb .k0 h16) h20,
     .epubLoad (.vpexpandb .k0) h20 { base := .rdi }].all fun i => (exec i sM).isNone

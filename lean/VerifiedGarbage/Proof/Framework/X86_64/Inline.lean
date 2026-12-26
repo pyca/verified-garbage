@@ -167,6 +167,20 @@ theorem loadZ_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) {a : Addr} {n : Nat}
     ite_true]
   exact h
 
+theorem loadZEach_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) {a : Addr} {n : Nat} {v : BitVec 512}
+    (h : s.loadZEach a n = some v) : (s.withRegions rd wr).loadZEach a n = some v := by
+  simp only [State.loadZEach] at h ⊢
+  split at h <;> [rename_i hi; cases h]
+  split
+  · exact h
+  · rename_i hn; exact (hn fun i hin => hc _ _ (hi i hin)).elim
+
+theorem epubLoad_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) {op : EPubLoadOp} {a : Addr} {v : BitVec 512}
+    (h : op.load s a = some v) : op.load (s.withRegions rd wr) a = some v := by
+  cases op with
+  | ypermb r => exact loadZ_widen hc h
+  | vpexpandb k => exact loadZEach_widen hc h
+
 theorem store512_widen (hc : Covers s.wr wr) {a : Addr} {v : BitVec 512} (h : s.store512 a v = some s') :
     (s.withRegions rd wr).store512 a v = some (s'.withRegions rd wr) := by
   simp only [State.store512] at h
@@ -332,8 +346,8 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [reduceExec] at h ⊢
     split at h <;> [cases h; rename_i ha]
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
-    rw [show (s.withRegions rd wr).ea m = s.ea m from rfl, ite_eq_right ha, EPubLoadOp.bytes_congr hk,
-      loadZ_widen hc hv, Option.map_some]
+    rw [show (s.withRegions rd wr).ea m = s.ea m from rfl, ite_eq_right ha, epubLoad_widen hc hv,
+      Option.map_some]
     simp only [EPubLoadOp.lane_congr (vz_withRegions s rd wr) hk, setVz_withRegions]
   | evmovqR d r => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; cases r <;> rfl
   | kop op => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; cases op <;> rfl
