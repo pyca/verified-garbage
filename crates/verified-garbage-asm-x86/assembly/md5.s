@@ -50,7 +50,7 @@ vg_md5_update:
 	mov DWORD PTR [eax+72], edi
 	mov DWORD PTR [eax+76], ebp
 	mov ebx, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+16]
+	mov edx, DWORD PTR [esp+16]
 	mov esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+8]
 	and edi, 63
@@ -70,9 +70,9 @@ vg_md5_update:
 	test eax, eax
 	je 25f
 26:
-	movzx ecx, BYTE PTR [ebp]
+	movzx ecx, BYTE PTR [edx]
 	mov BYTE PTR [edi+16], cl
-	add ebp, 1
+	add edx, 1
 	add edi, 1
 	sub eax, 1
 	jne 26b
@@ -105,9 +105,9 @@ vg_md5_update:
 	test eax, eax
 	je 213f
 214:
-	movzx ecx, BYTE PTR [ebp]
+	movzx ecx, BYTE PTR [edx]
 	mov BYTE PTR [edi+16], cl
-	add ebp, 1
+	add edx, 1
 	add edi, 1
 	sub eax, 1
 	jne 214b
@@ -125,21 +125,23 @@ vg_md5_update:
 216:
 	jmp 210f
 29:
-	mov eax, ebp
+	mov eax, edx
 	mov ecx, esi
 	and ecx, 63
-	mov edx, esi
-	sub edx, ecx
-	add ebp, edx
+	mov edi, esi
+	sub edi, ecx
+	add edx, edi
 	mov esi, ecx
-	mov ecx, edx
+	mov ecx, edi
 	shr ecx, 6
+	mov edi, 0
 210:
 22:
 	test ecx, ecx
 	jne 217f
 	jmp 218f
 217:
+	mov edi, edx
 	mov edx, DWORD PTR [esp+24]
 	push edx
 	push ecx
@@ -150,6 +152,8 @@ vg_md5_update:
 	pop eax
 	pop eax
 	pop eax
+	mov edx, edi
+	mov edi, 0
 	mov ecx, 1
 	test ecx, ecx
 218:
@@ -207,14 +211,7 @@ vg_md5_finalize:
 	mov DWORD PTR [eax+68], esi
 	mov DWORD PTR [eax+72], edi
 	mov DWORD PTR [eax+76], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
-	mov ecx, DWORD PTR [esp+8]
-	mov DWORD PTR [ebp+80], ecx
-	mov ecx, DWORD PTR [esp+12]
-	mov DWORD PTR [ebp+84], ecx
-	mov ecx, DWORD PTR [esp+16]
-	mov DWORD PTR [ebp+88], ecx
 	mov edi, DWORD PTR [esp+8]
 	and edi, 63
 	mov edx, ebx
@@ -252,8 +249,8 @@ vg_md5_finalize:
 	je 27f
 	jmp 28f
 27:
-	mov eax, DWORD PTR [ebp+80]
-	mov ecx, DWORD PTR [ebp+84]
+	mov eax, DWORD PTR [esp+8]
+	mov ecx, DWORD PTR [esp+12]
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, ecx
@@ -268,8 +265,9 @@ vg_md5_finalize:
 28:
 	mov eax, ebx
 	add eax, 16
+	mov edx, DWORD PTR [esp+20]
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -281,7 +279,7 @@ vg_md5_finalize:
 	mov edi, 0
 	sub esi, 1
 	je 22b
-	mov eax, DWORD PTR [ebp+88]
+	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [ebx]
 	mov DWORD PTR [eax], ecx
 	mov ecx, DWORD PTR [ebx+4]
@@ -290,10 +288,11 @@ vg_md5_finalize:
 	mov DWORD PTR [eax+8], ecx
 	mov ecx, DWORD PTR [ebx+12]
 	mov DWORD PTR [eax+12], ecx
-	mov ebx, DWORD PTR [ebp+64]
-	mov esi, DWORD PTR [ebp+68]
-	mov edi, DWORD PTR [ebp+72]
-	mov ebp, DWORD PTR [ebp+76]
+	mov eax, DWORD PTR [esp+20]
+	mov ebx, DWORD PTR [eax+64]
+	mov esi, DWORD PTR [eax+68]
+	mov edi, DWORD PTR [eax+72]
+	mov ebp, DWORD PTR [eax+76]
 	lea esp, [esp+136]
 	pxor xmm0, xmm0
 	mov ecx, 0

@@ -10,14 +10,7 @@ vg_sha256_finalize_scratch_shani:
 	mov DWORD PTR [eax+116], esi
 	mov DWORD PTR [eax+120], edi
 	mov DWORD PTR [eax+124], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
-	mov ecx, DWORD PTR [esp+8]
-	mov DWORD PTR [ebp+128], ecx
-	mov ecx, DWORD PTR [esp+12]
-	mov DWORD PTR [ebp+132], ecx
-	mov ecx, DWORD PTR [esp+16]
-	mov DWORD PTR [ebp+136], ecx
 	mov edi, DWORD PTR [esp+8]
 	and edi, 63
 	mov edx, ebx
@@ -55,8 +48,8 @@ vg_sha256_finalize_scratch_shani:
 	je 27f
 	jmp 28f
 27:
-	mov eax, DWORD PTR [ebp+128]
-	mov ecx, DWORD PTR [ebp+132]
+	mov eax, DWORD PTR [esp+8]
+	mov ecx, DWORD PTR [esp+12]
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, ecx
@@ -73,8 +66,9 @@ vg_sha256_finalize_scratch_shani:
 28:
 	mov eax, ebx
 	add eax, 32
+	mov edx, DWORD PTR [esp+20]
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -86,7 +80,7 @@ vg_sha256_finalize_scratch_shani:
 	mov edi, 0
 	sub esi, 1
 	je 22b
-	mov eax, DWORD PTR [ebp+136]
+	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [ebx]
 	bswap ecx
 	mov DWORD PTR [eax], ecx
@@ -111,9 +105,10 @@ vg_sha256_finalize_scratch_shani:
 	mov ecx, DWORD PTR [ebx+28]
 	bswap ecx
 	mov DWORD PTR [eax+28], ecx
-	mov ebx, DWORD PTR [ebp+112]
-	mov esi, DWORD PTR [ebp+116]
-	mov edi, DWORD PTR [ebp+120]
-	mov ebp, DWORD PTR [ebp+124]
+	mov eax, DWORD PTR [esp+20]
+	mov ebx, DWORD PTR [eax+112]
+	mov esi, DWORD PTR [eax+116]
+	mov edi, DWORD PTR [eax+120]
+	mov ebp, DWORD PTR [eax+124]
 	ret
 	.p2align 6

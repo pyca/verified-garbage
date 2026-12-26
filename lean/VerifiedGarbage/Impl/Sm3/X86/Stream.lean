@@ -41,7 +41,7 @@ def params : Params where
   B := 64
   L := 8
   so := 112
-  len := len64 112 88 true
+  len := len64 88 true
   out := out32 8 true
 
 def update : Prog isa := MdStream.X86.update params "vg_sm3_compress" compress

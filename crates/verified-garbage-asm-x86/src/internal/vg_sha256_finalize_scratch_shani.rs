@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha256_finalize_scratch_shani() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIlYcIlwdIl4eIlofInFi1wkBItMJAiJjYAAAACLTCQMiY2EAAAAi0wkEImNiAAAAIt8JAiD5z+J2gH6uYAAAACISiCDxwG+AAAAAIP/OQ=="
+        r#".base64 "i0QkFIlYcIlwdIl4eIlofItcJASLfCQIg+c/idoB+rmAAAAAiEogg8cBvgAAAACD/zk="
 jae 20f
 jmp 21f
 20:
@@ -34,13 +34,13 @@ jne 26b
 je 27f
 jmp 28f
 27:
-.base64 "i4WAAAAAi42EAAAAAckByQHJicLB6h0J0QHAAcABwA/JiUtYD8iJQ1w="
+.base64 "i0QkCItMJAwByQHJAcmJwsHqHQnRAcABwAHAD8mJS1gPyIlDXA=="
 28:
-.base64 "idiDwCC5AQAAAFVRUFM="
+.base64 "idiDwCCLVCQUuQEAAABSUVBT"
 call {vg_sha256_compress_shani}
 .base64 "WFhYWL8AAAAAg+4B"
 je 22b
-.base64 "i4WIAAAAiwsPyYkIi0sED8mJSASLSwgPyYlICItLDA/JiUgMi0sQD8mJSBCLSxQPyYlIFItLGA/JiUgYi0scD8mJSByLXXCLdXSLfXiLbXzD"
+.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0sUD8mJSBSLSxgPyYlIGItLHA/JiUgci0QkFItYcItwdIt4eItofMM="
 .p2align 6"#,
         vg_sha256_compress_shani = sym crate::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
     )
