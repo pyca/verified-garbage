@@ -214,7 +214,8 @@ end Ops
 /-! ## One limb -/
 
 section Limb
-open VG.Impl.Fe48.X86_64.P384C6 (selTerm selRed selLimb tab CS MK selScal selMask selMasks selName)
+open VG.Impl.Fe48.X86_64.P384C6 (selTerm selRed selLimb tab CS MK selScal selMask selMasks)
+open VG.Impl.Fe48.X86_64.P384EcdhWin (selOff)
 variable {s₀ : State} {is : List Instr} {P : State → Prop}
 
 theorem Same.ea {s t : State} (h : Same s t) (m : MemOp) : t.ea m = s.ea m := by
@@ -431,12 +432,13 @@ theorem scal_ok {s : State} {v : Nat} (hv64 : v < 64) (hrd : InRegions (s.rd ++ 
 theorem oneHot_eq : ∀ j < 32, ∀ i < 32, (0 - (BitVec.ofNat 64 (2 ^ i) &&& BitVec.ofNat 64 (2 ^ j))).sshiftRight 63 =
     if i = j then BitVec.allOnes 64 else 0 := by decide +kernel
 
-/-- The select table: word `i` is `2 ^ i`, readable. -/
+/-- The select table, `selOff` past the constants at `r10`: word `i` is `2 ^ i`, readable. -/
 def SelOk (s : State) : Prop :=
-  (∀ t < 8, InRegions (s.rd ++ s.wr) (s.syms selName + BitVec.ofNat 64 (32 * t)) 32) ∧
-    ∀ i < 32, s.mem.readW (s.syms selName + BitVec.ofNat 64 (8 * i)) 64 = BitVec.ofNat 64 (2 ^ i)
+  (∀ t < 8, InRegions (s.rd ++ s.wr) (s.gpr .r10 + BitVec.ofNat 64 (selOff + 32 * t)) 32) ∧
+    ∀ i < 32, s.mem.readW (s.gpr .r10 + BitVec.ofNat 64 (selOff + 8 * i)) 64 = BitVec.ofNat 64 (2 ^ i)
 
-theorem maskT_ok {j : Nat} (hj : j < 32) {s₀ : State} (hS : SelOk s₀) (h9 : s₀.gpr .r9 = s₀.syms selName) :
+theorem maskT_ok {j : Nat} (hj : j < 32) {s₀ : State} (hS : SelOk s₀)
+    (h9 : s₀.gpr .r9 = s₀.gpr .r10 + BitVec.ofNat 64 selOff) :
     ∀ (l : List Nat), (∀ t ∈ l, t < 8) →
     ∀ {s : State} {E : Nat → Nat → BitVec 64}, Same s₀ s → RA s E → (∀ q < 4, E 20 q = BitVec.ofNat 64 (2 ^ j)) →
     (∀ q, E 19 q = 0) →
@@ -447,7 +449,8 @@ theorem maskT_ok {j : Nat} (hj : j < 32) {s₀ : State} (hS : SelOk s₀) (h9 : 
   | t :: l, hl, s, E, h0, h, h20, h19, k => by
     have ht : t < 8 := hl t List.mem_cons_self
     simp only [List.flatMap_cons, selMask, List.cons_append, List.nil_append]
-    have ea : s.ea (at_ .r9 (32 * t)) = s₀.syms selName + BitVec.ofNat 64 (32 * t) := by rw [ea_at, h0.gpr, h9]
+    have ea : s.ea (at_ .r9 (32 * t)) = s₀.gpr .r10 + BitVec.ofNat 64 (selOff + 32 * t) := by
+      rw [ea_at, h0.gpr, h9, BitVec.add_assoc, ← BitVec.ofNat_add]
     refine stLoad (d := 21 + t) (by omega) (by rw [ea, h0.rd, h0.wr]; exact hS.1 t ht) h0 h fun s1 h1 r1 => ?_
     refine stAnd (d := 21 + t) (a := 21 + t) (b := 20) (by omega) (by omega) (by decide) h1 r1 fun s2 h2 r2 => ?_
     refine stSub (d := 21 + t) (a := 19) (b := 21 + t) (by omega) (by decide) (by omega) h2 r2 fun s3 h3 r3 => ?_
@@ -464,7 +467,7 @@ theorem maskT_ok {j : Nat} (hj : j < 32) {s₀ : State} (hS : SelOk s₀) (h9 : 
         · rw [hf _ fun w hw h => e (by rw [show u' = w by omega]; exact hw)]
           simp only [updE, ↓reduceIte, show (20 : Nat) ≠ 21 + u' by omega, show (19 : Nat) ≠ 21 + u' by omega, h0.mem,
             ea, h19, h20 q hq]
-          rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 32 * u' + 8 * q = 8 * (4 * u' + q) by omega,
+          rw [BitVec.add_assoc, ← BitVec.ofNat_add, show selOff + 32 * u' + 8 * q = selOff + 8 * (4 * u' + q) by omega,
             hS.2 _ (by omega), oneHot_eq j hj _ (by omega)]
           rfl
       · exact hv u' hu' q hq
@@ -486,11 +489,16 @@ theorem masks_ok {s : State} {v : Nat} (hv64 : v < 64) (hrd : InRegions (s.rd ++
   refine stBcast (d := 20) (a := 20) (by decide) (by decide) h2 r2 fun t3 h3 r3 => ?_
   refine stZero (d := 19) (by decide) h3 r3 fun t4 h4 r4 => ?_
   refine WP.block_cons_iff.2 ⟨_, rfl, ?_⟩
-  have hS5 : SelOk (t4.setReg .r9 (t4.syms selName)) := by
-    simp only [SelOk, setR_rd, setR_wr, setR_mem, setReg_syms, h4.rd, h4.wr, h4.mem, h4.syms, m1, d1, w1, y1]; exact hS
-  have r5 := fun n (hn : n < 32) k (hk : k < 4) => (qv_setReg t4 .r9 (t4.syms selName) (vreg n) k).trans (r4 n hn k hk)
+  have g10 : t4.gpr .r10 = s.gpr .r10 := by rw [h4.gpr]; exact g1 .r10 (by decide) (by decide) (by decide)
+  have hS5 : SelOk (t4.setReg .r9 (t4.ea (at_ .r10 selOff))) := by
+    simp only [SelOk, setR_rd, setR_wr, setR_mem, setR_gpr, show Reg.r10 ≠ Reg.r9 by decide, ↓reduceIte, g10, h4.rd,
+      h4.wr, h4.mem, m1, d1, w1]
+    exact hS
+  have r5 := fun n (hn : n < 32) k (hk : k < 4) =>
+    (qv_setReg t4 .r9 (t4.ea (at_ .r10 selOff)) (vreg n) k).trans (r4 n hn k hk)
   rw [← List.append_nil ((List.range 8).flatMap selMask)]
-  refine maskT_ok (j := v % 32) (Nat.mod_lt _ (by decide)) hS5 (by simp only [setR_gpr, setReg_syms, ↓reduceIte])
+  refine maskT_ok (j := v % 32) (Nat.mod_lt _ (by decide)) hS5
+    (by simp only [setR_gpr, show Reg.r10 ≠ Reg.r9 by decide, ↓reduceIte]; exact ea_at _ _ _)
     (List.range 8) (fun t ht => List.mem_range.1 ht) (Same.refl _) r5 (fun q hq => ?_) (fun q => ?_)
     fun u E' hu hE' _ hv' => WP.block_nil ?_
   · simp only [updE, ↓reduceIte, Nat.reduceEqDiff, c1]

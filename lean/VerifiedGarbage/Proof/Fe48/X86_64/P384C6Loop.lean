@@ -96,7 +96,8 @@ theorem look_ok {s : State} {k : Nat} (hk : k < 64) (hbx : s.gpr .rbx = BitVec.o
     rw [ea_dg tc, tm, hdi, dg, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have hsel : SelOk t := by
     obtain ⟨a, b⟩ := hSel
-    exact ⟨fun i hi => by rw [ty, td, tw]; exact a i hi, fun i hi => by rw [ty, tm]; exact b i hi⟩
+    have t10 : t.gpr .r10 = s.gpr .r10 := tg _ (by decide)
+    exact ⟨fun i hi => by rw [t10, td, tw]; exact a i hi, fun i hi => by rw [t10, tm]; exact b i hi⟩
   refine WP.mono (WP.seq_iff.1 (lookup_ok hdg (by rw [ea_dg tc, td, tw, hdi]; exact hdr) hv hsel (by rw [tk]; exact h4)
     (by rw [tk]; exact h5) (by unfold SepOk; decide) (limbRd_congr hdi td tw hR))) fun u hu => WP.mono hu ?_
   rintro w ⟨wd, ww, wy, wk, wg, we, wO, wv⟩
@@ -290,7 +291,8 @@ theorem hdS_unch' {s u : State} {zs : List (Nat × Nat)} (hd : u.gpr .rdi = s.gp
 theorem tab_out : ∀ i < 32, OutZ zCh (tX i) ∧ OutZ zCh (tN i) := by decide
 
 /-- The static of the lookup's rows lies past the working space. -/
-def SelSep (s : State) : Prop := ∀ i < 256, 8192 ≤ ofs (s.gpr .rdi) (s.syms selName + BitVec.ofNat 64 i)
+def SelSep (s : State) : Prop :=
+  ∀ i < 256, 8192 ≤ ofs (s.gpr .rdi) (s.gpr .r10 + BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.P384EcdhWin.selOff + i))
 
 /-- What the chain reads and does not change: the lookup's rows, the table, the digits, `k4` and `k5`. -/
 structure Fix (s : State) (X N : Nat → Fin m) : Prop where
@@ -310,14 +312,15 @@ theorem CF.dgEq {s₀ s : State} (h : CF s₀ s) {c : Nat} (hc : c < 64) : dg s 
 theorem CF.fix {s₀ s : State} (h : CF s₀ s) (hs : SelSep s₀) {X N : Nat → Fin m} (hF : Fix s₀ X N) :
     Fix s X N := by
   obtain ⟨⟨sa, sb⟩, ht, hr, h4, h5, hdg⟩ := hF
+  have h10 : s.gpr .r10 = s₀.gpr .r10 := h.gpr _ rfl (by decide)
   refine ⟨⟨fun t ht' => ?_, fun i hi => ?_⟩, fun i hi => ?_, limbRd_congr h.rdi h.rd h.wr hr,
     by rw [h.kreg _ (by decide) (by decide)]; exact h4, by rw [h.kreg _ (by decide) (by decide)]; exact h5,
     fun c hc => ?_⟩
-  · rw [h.syms, h.rd, h.wr]; exact sa t ht'
-  · rw [h.syms, ← sb i hi]
+  · rw [h10, h.rd, h.wr]; exact sa t ht'
+  · rw [h10, ← sb i hi]
     refine Mem.readW_congr fun b hb => h.mem.far fun w hw => ?_
     have := hs (8 * i + b) (by omega)
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add] at *
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add, ← Nat.add_assoc] at *
     simp only [zCh, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
   · obtain ⟨a, b⟩ := ht i hi

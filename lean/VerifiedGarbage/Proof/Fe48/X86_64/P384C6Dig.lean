@@ -182,4 +182,77 @@ theorem col_ent {C : Curve} {S : Fe C} {P : Point C} {X N : Nat → Fe C}
     simp only [entOf, hl, ↓reduceIte, sgB, Bool.false_eq_true, Int.neg_mul, Int.one_mul, zmul_neg, hQ]
     exact ⟨xt, -yt, rfl, hx, by rw [hn]; ring⟩
 
+/-! ## The scalar the digits make -/
+
+theorem sgB_bit (b : Bool) : sgB b = 2 * (if b then (1 : Int) else 0) - 1 := by cases b <;> rfl
+
+theorem div_mod_succ (u m i : Nat) : u / 2 ^ m % 2 ^ (i + 1) =
+    u / 2 ^ m % 2 + 2 * (u / 2 ^ (m + 1) % 2 ^ i) := by
+  rw [Nat.pow_succ, Nat.mul_comm (2 ^ i) 2, Nat.mod_mul, Nat.pow_succ, ← Nat.div_div_eq_div_mul]
+
+theorem bit_mod (u m : Nat) : u / 2 ^ m % 2 = if u.testBit m then 1 else 0 := by
+  rw [Nat.testBit_eq_decide_div_mod_eq]
+  have := Nat.mod_two_eq_zero_or_one (u / 2 ^ m)
+  rcases this with h | h <;> simp [h]
+
+/-- Base `v`'s coefficient after `i` columns: the scalar's bits `64 v + 64 - i` to `64 v + 63`, as signs. -/
+theorem av_bits {u : Nat} {B : Nat → Bool} (hB : ∀ t < 384, B t = u.testBit t) {v : Nat} (hv : v < 6) :
+    ∀ i ≤ 64, av (eB B) v i = 2 * ((u / 2 ^ (64 * v + 64 - i) % 2 ^ i : Nat) : Int) - (2 ^ i - 1)
+  | 0, _ => by simp [av]
+  | i + 1, hi => by
+    rw [av, av_bits hB hv i (by omega), eB, sgB_bit, hB _ (by omega),
+      show 64 * v + 64 - (i + 1) = 64 * v + (63 - i) by omega, div_mod_succ, bit_mod,
+      show 64 * v + (63 - i) + 1 = 64 * v + 64 - i by omega, Int.pow_succ]
+    push_cast
+    split <;> ring
+
+theorem tw64 : (2 : Nat) ^ 64 = 18446744073709551616 := by decide
+
+theorem av64 {u : Nat} {B : Nat → Bool} (hB : ∀ t < 384, B t = u.testBit t) {v : Nat} (hv : v < 6) :
+    av (eB B) v 64 = 2 * ((u / 2 ^ (64 * v) % 2 ^ 64 : Nat) : Int) - (2 ^ 64 - 1) := by
+  have h := av_bits hB hv 64 (Nat.le_refl _)
+  rwa [show 64 * v + 64 - 64 = 64 * v by omega] at h
+
+theorem wsum (u : Nat) (hu : u < 2 ^ (64 * 6)) :
+    (u : Int) = (u / 2 ^ (64 * 0) % 2 ^ 64 : Nat) + V1 * (u / 2 ^ (64 * 1) % 2 ^ 64 : Nat) +
+      V2 * (u / 2 ^ (64 * 2) % 2 ^ 64 : Nat) + V3 * (u / 2 ^ (64 * 3) % 2 ^ 64 : Nat) +
+      V4 * (u / 2 ^ (64 * 4) % 2 ^ 64 : Nat) + V5 * (u / 2 ^ (64 * 5) % 2 ^ 64 : Nat) := by
+  have st (k k' : Nat) (h : k' = k + 1) :
+      u / 2 ^ (64 * k) = u / 2 ^ (64 * k) % 2 ^ 64 + 2 ^ 64 * (u / 2 ^ (64 * k')) := by
+    subst h
+    rw [show 64 * (k + 1) = 64 * k + 64 by omega, Nat.pow_add, ← Nat.div_div_eq_div_mul, Nat.mod_add_div]
+  have s0 := st 0 1 rfl; have s1 := st 1 2 rfl; have s2 := st 2 3 rfl; have s3 := st 3 4 rfl
+  have s4 := st 4 5 rfl; have s5 := st 5 6 rfl
+  have h6 : u / 2 ^ (64 * 6) = 0 := Nat.div_eq_of_lt hu
+  have h0 : u / 2 ^ (64 * 0) = u := by rw [Nat.mul_zero, Nat.pow_zero, Nat.div_one]
+  rw [tw64] at s0 s1 s2 s3 s4 s5 ⊢
+  rw [h6] at s5
+  generalize u / 2 ^ (64 * 0) = q0 at s0 h0 ⊢
+  generalize u / 2 ^ (64 * 1) = q1 at s0 s1 ⊢
+  generalize u / 2 ^ (64 * 2) = q2 at s1 s2 ⊢
+  generalize u / 2 ^ (64 * 3) = q3 at s2 s3 ⊢
+  generalize u / 2 ^ (64 * 4) = q4 at s3 s4 ⊢
+  generalize u / 2 ^ (64 * 5) = q5 at s4 s5 ⊢
+  subst h0
+  simp only [V1, V2, V3, V4, V5]
+  omega
+
+/-- The chain's multiple from the digits of `u`'s bits: `2 u + 1 - (2^384 - 2^65)`. -/
+theorem acc_bits {u : Nat} (hu : u < 2 ^ (64 * 6)) {B : Nat → Bool} (hB : ∀ t < 384, B t = u.testBit t) :
+    acc (eB B) 64 = 2 * (u : Int) + 1 - (V5 * 18446744073709551616 - 36893488147419103232) := by
+  rw [acc_eq, av64 hB (v := 0) (by decide), av64 hB (v := 1) (by decide), av64 hB (v := 2) (by decide),
+    av64 hB (v := 3) (by decide), av64 hB (v := 4) (by decide), av64 hB (v := 5) (by decide), wsum u hu]
+  rw [show (2 : Int) ^ 64 = 18446744073709551616 by decide]
+  generalize u / 2 ^ (64 * 0) % 2 ^ 64 = w0
+  generalize u / 2 ^ (64 * 1) % 2 ^ 64 = w1
+  generalize u / 2 ^ (64 * 2) % 2 ^ 64 = w2
+  generalize u / 2 ^ (64 * 3) % 2 ^ 64 = w3
+  generalize u / 2 ^ (64 * 4) % 2 ^ 64 = w4
+  generalize u / 2 ^ (64 * 5) % 2 ^ 64 = w5
+  simp only [V1, V2, V3, V4, V5]
+  omega
+
+theorem sgnOk_eB (B : Nat → Bool) : SgnOk (eB B) := fun v _ j _ => by
+  unfold eB sgB; split <;> simp
+
 end VG.Proof.Fe48.X86_64.P384C6

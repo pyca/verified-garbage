@@ -119,7 +119,7 @@ theorem mulQC_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law Spec.
 
 /-! ## The contract with the table of constants -/
 
-theorem constsWords_length : constsWords.length = 204 := by decide +kernel
+theorem constsWords_length : constsWords.length = 236 := by decide +kernel
 
 /-- The comb's table of constants at its static, held, not wrapping around, and apart from the regions `wr`. -/
 def TblHeldC (s : State) (wr : List Region) : Prop :=
@@ -163,7 +163,7 @@ def satStateC : State where
   sf := none
   of := none
   mem := satMemC
-  rd := [⟨0x2000, 48⟩, ⟨0x3000, 97⟩, ⟨0x100000, 1632⟩]
+  rd := [⟨0x2000, 48⟩, ⟨0x3000, 97⟩, ⟨0x100000, 1888⟩]
   wr := [⟨0x1000, 48⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 

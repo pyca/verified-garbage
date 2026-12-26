@@ -163,7 +163,8 @@ theorem look0_ok {s : State}
     rw [ea_dg tc, tm, hdi, dg, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have hsel : SelOk t := by
     obtain ⟨a, b⟩ := hSel
-    exact ⟨fun i hi => by rw [ty, td, tw]; exact a i hi, fun i hi => by rw [ty, tm]; exact b i hi⟩
+    have t10 : t.gpr .r10 = s.gpr .r10 := tg _ (by decide)
+    exact ⟨fun i hi => by rw [t10, td, tw]; exact a i hi, fun i hi => by rw [t10, tm]; exact b i hi⟩
   refine WP.mono (WP.seq_iff.1 (lookup_ok hdg (by rw [ea_dg tc, td, tw, hdi]; exact hdr) hv hsel (by rw [tk]; exact h4)
     (by rw [tk]; exact h5) (by unfold SepOk; decide) (limbRd_congr hdi td tw hR))) fun u hu => WP.mono hu ?_
   rintro w ⟨wd, ww, wy, wk, wg, we, wO, wv⟩
@@ -200,7 +201,8 @@ theorem pl_kept0 {e : EntS} (he : Kept0 e) {j : Nat} (hj : j < 8) : pl 0 u (e.b 
 
 include hO in
 /-- After the first lookup of the digit `v`, place 102's lanes 2 and 3 hold its entry. -/
-theorem look0_hold (hv : v < 64) {I X N : Nat → Fin m} (hH : HoldsS U 0 8 s iK0 I) (h3 : I 3 = 0)
+theorem look0_hold (hv : v < 64) {I X N : Nat → Fin m}
+    (hH : ∀ i < 8, 2 ≤ i → HdS U 0 8 s (iK0.getD i .zero) (I i)) (h3 : I 3 = 0)
     (hT : Tab s X N) :
     HoldsS U 0 8 u iK0 fun i => if i = 0 then (entOf X N v).1 else if i = 1 then (entOf X N v).2 else I i := by
   intro i hi
@@ -229,7 +231,7 @@ theorem look0_hold (hv : v < 64) {I X N : Nat → Fin m} (hH : HoldsS U 0 8 s iK
           (tab.getD (v % 32 / 4) (0, 0)).2 + 32 * j + 8 * (v % 32 % 4) by omega]
     by_cases hn : v < 32
     · simp only [hn, ↓reduceIte]
-      have hB := hH 3 (by decide)
+      have hB := hH 3 (by decide) (by decide)
       simp only [iK0, List.getD_cons_succ, List.getD_cons_zero, h3] at hB
       have hU := U_eq
       have e : ∀ j < 8, pl 0 u (102 + j) 3 = pl 0 s (60 + j) 1 - pl 0 s ((tN (v % 32)).b + j) (tN (v % 32)).k := by
@@ -262,7 +264,7 @@ theorem look0_hold (hv : v < 64) {I X N : Nat → Fin m} (hH : HoldsS U 0 8 s iK
       simp only [limbV, show (3 : Nat) ≠ 2 by decide, ↓reduceIte, hn, decide_false, Bool.false_eq_true]
   · simp only [e0, e1, ↓reduceIte]
     exact hdS_mv (fun j hj => pl_kept0 hd hO (iK0_kept i hi8 (by omega)) hj) (Int.le_refl _) (Int.le_refl _)
-      (hH i hi)
+      (hH i hi8 (by omega))
 
 end Look0
 

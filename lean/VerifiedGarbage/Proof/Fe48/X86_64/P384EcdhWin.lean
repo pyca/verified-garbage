@@ -64,15 +64,19 @@ structure ConstsAt (base T : Addr) (s : State) : Prop where
 /-- The whole working space, written. -/
 def parF : Par := { parC with zs := [(0, 8192)] }
 
-theorem constsWords_length : constsWords.length = kwLitP.length := by
-  rw [constsWords, List.length_map]; exact congrArg List.length kwLitP_eq.symm
+theorem constsWords_length : constsWords.length = kwLitP.length + 32 := by
+  rw [constsWords, List.length_append, List.length_map, selWords, List.length_map, List.length_range]
+  exact congrArg (· + 32) (congrArg List.length kwLitP_eq.symm)
 
 theorem parF_cst : parF.cst = kwLitP := rfl
 
 theorem constsWords_small : constsWords.length < 2 ^ 32 := by rw [constsWords_length]; decide +kernel
 
-theorem constsWords_getD (i : Nat) : constsWords.getD i 0 = BitVec.ofNat 64 (kwLitP.getD i 0) := by
-  rw [constsWords, kwLitP_eq, List.getD_eq_getElem?_getD, List.getElem?_map, List.getD_eq_getElem?_getD]
+theorem constsWords_getD {i : Nat} (hi : i < kwLitP.length) :
+    constsWords.getD i 0 = BitVec.ofNat 64 (kwLitP.getD i 0) := by
+  rw [constsWords, List.getD_eq_getElem?_getD,
+    List.getElem?_append_left (by rw [List.length_map, ← kwLitP_eq]; exact hi), kwLitP_eq, List.getElem?_map,
+    List.getD_eq_getElem?_getD]
   cases (VG.Impl.Fe48.X86_64.P384Plane.kwordsP)[i]? <;> rfl
 
 /-- Ranges in two disjoint regions are separate. -/
@@ -94,12 +98,14 @@ theorem ctxF {base T : Addr} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r1
   rd b d _ _ h := absurd h (by show ¬ d + 32 ≤ 0; omega)
   sep b d _ _ h := absurd h (by show ¬ d + 32 ≤ 0; omega)
   crd d hd := by
-    rw [parF_cst, ← constsWords_length] at hd
+    rw [parF_cst] at hd
+    replace hd : d + 32 ≤ 8 * constsWords.length := by rw [constsWords_length]; omega
     show InRegions _ (s.gpr .r10 + _) 32
     rw [h10]
     exact CallLay.inRegions_sub hC.mem.rd hd (by have := constsWords_small; omega)
   csep d hd z hz := by
-    rw [parF_cst, ← constsWords_length] at hd
+    rw [parF_cst] at hd
+    replace hd : d + 32 ≤ 8 * constsWords.length := by rw [constsWords_length]; omega
     simp only [parF, List.mem_singleton] at hz
     subst hz
     show Mem.Sep (s.gpr .r10 + _) 32 (s.gpr .rdi + _) 8192
@@ -108,7 +114,7 @@ theorem ctxF {base T : Addr} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r1
   cst i hi := by
     rw [parF_cst] at hi ⊢
     show s.mem.readW (s.gpr .r10 + _) 64 = _
-    rw [h10, hC.mem.val i (by rw [constsWords_length]; exact hi), constsWords_getD]
+    rw [h10, hC.mem.val i (by rw [constsWords_length]; omega), constsWords_getD hi]
   cb := by decide
 
 /-! ## The set-up: constants, masks and the point -/

@@ -401,9 +401,6 @@ def constW1 (i : Nat) : Nat := if i % 4 = 3 then P384Ecdh.limb48 1 (i / 4) else 
 /-- Lane 3 of the slot of constants to 1 (the slot written again). -/
 def setOne : List Instr := setConst 32 CS (P384Ecdh.wordsNum constW1 32)
 
-/-- The name of the static of the lookup's rows: row `t`, lane `j` holds `2^(4 t + j)`. -/
-def selName : String := "VG_P384_ECDH_SEL"
-def selWords : List (BitVec 64) := (List.range 32).map fun i => BitVec.ofNat 64 (2 ^ i)
 
 /-! ## Digits -/
 
@@ -453,7 +450,7 @@ def selMask (t : Nat) : List Instr :=
 index is `4 t + j`. -/
 def selMasks : List Instr :=
   selScal ++ [.eop (.vmovq (vreg 20) .rcx), .eop (.vpbroadcastq (vreg 20) (vreg 20)),
-   .eop (.bin .vpxorq (vreg 19) (vreg 19) (vreg 19)), .leaSym .r9 selName] ++ (List.range 8).flatMap selMask
+   .eop (.bin .vpxorq (vreg 19) (vreg 19) (vreg 19)), .lea .r9 (at_ .r10 P384EcdhWin.selOff)] ++ (List.range 8).flatMap selMask
 
 /-- Slot pair `t` of the table, at `r11`, under its mask (`vreg (21 + t)`), into `ymm16` (`x`) and `ymm17` (`n`). -/
 def selTerm (t : Nat) : List Instr :=
