@@ -663,7 +663,7 @@ section
 variable (p : Params)
 
 /-- The slot of `Â[0, 0]`; entry `e = ℓi + j` is in slot `aBase + e`. -/
-abbrev aBase : Nat := 1 + 3 * p.k + 3 * p.ℓ
+abbrev aBase : Nat := 13 + 3 * p.k + 3 * p.ℓ
 
 /-- `ρ`. -/
 abbrev rhoOf (σ : State) : List Byte := (skOf p σ).take 32
@@ -677,7 +677,7 @@ abbrev aVal (σ : State) (e : Nat) : Poly := aF maxBounds.rejNTT (rhoOf p σ) (e
 end
 
 theorem aP_eq (p : Params) (e : Nat) : aP p (e / p.ℓ) (e % p.ℓ) = pS (aBase p + e) := by
-  show pS (1 + 3 * p.k + 3 * p.ℓ + p.ℓ * (e / p.ℓ) + e % p.ℓ) = pS (1 + 3 * p.k + 3 * p.ℓ + e)
+  show pS (13 + 3 * p.k + 3 * p.ℓ + p.ℓ * (e / p.ℓ) + e % p.ℓ) = pS (13 + 3 * p.k + 3 * p.ℓ + e)
   rw [Nat.add_assoc _ (p.ℓ * _), Nat.div_add_mod]
 
 theorem Fam.snoc {s : State} {b m : Nat} {f : Nat → Poly} (h : Fam s b m f) (h' : Pl s (b + m) (f m)) :
@@ -685,9 +685,10 @@ theorem Fam.snoc {s : State} {b m : Nat} {f : Nat → Poly} (h : Fam s b m f) (h
   rcases (by omega_using [hj] : j < m ∨ j = m) with hj | rfl
   exacts [h j hj, h']
 
-/-- `ExpandA` after `e` entries. -/
+/-- `ExpandA` after `e` entries, without the flag. -/
 structure IA (p : Params) (D : Nat) (SL : List String) (σ : State) (e : Nat) (s : State) : Prop where
   st : St p D SL σ s
+  h9 : σ.gpr .r9 = 0
   r01 : s.gpr .r15 = 0 ∨ s.gpr .r15 = 1
   ok : s.gpr .r15 = 1 → (∀ e' < e, (rejNTTPoly maxBounds.rejNTT (seedE p σ e')).isSome) ∧
     Fam s (aBase p) e (aVal p σ)

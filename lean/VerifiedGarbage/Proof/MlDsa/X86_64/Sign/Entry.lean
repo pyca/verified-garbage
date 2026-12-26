@@ -173,6 +173,9 @@ include hp hs
 /-- What the call may read: of the key, what its flag says the function uses. -/
 abbrev callRd (p : Params) (s : State) : List Region := [⟨s.gpr .rdi, skL p s⟩, ⟨s.gpr .rsi, 64⟩, ⟨s.gpr .rdx, 32⟩]
 
+/-- What the call may write: of `scratch`, what the key's flag says the function uses. -/
+abbrev callWr (p : Params) (s : State) : List Region := [⟨s.gpr .rcx, p.sigLen⟩, ⟨s.gpr .r8, scL p s⟩]
+
 omit hp in
 theorem ce_gpr {r : Reg} (h1 : r ≠ .rsp) (h2 : r ≠ .r9) : s.callEntry.gpr r = σ.gpr r := by
   rw [State.callEntry_gpr _ h1, hs.gpr r h2]
@@ -201,13 +204,16 @@ omit hp in
 theorem ce_skL_le : skL p s ≤ keySize p p.skLen k := by
   rw [ce_skL hs]; exact keyUse_le p p.skLen k _ _
 
-theorem kpre (hS : S < 2 ^ 32) : (signK p S).pre (s.callEntry.withRegions (callRd p s) s.wr) := by
+theorem kpre (hS : S < 2 ^ 32) : (signK p S).pre (s.callEntry.withRegions (callRd p s) (callWr p s)) := by
   have hp' := hp
   obtain ⟨-, hwr, d1, d2, d3, d4, d5, d6, d7, r1, r2, r3, r4, r5, k1, k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp, hk⟩ := hp'
   have hle := ce_skL_le hs
   have hsub : Region.Sub ⟨σ.gpr .rdi, skL p s⟩ ⟨σ.gpr .rdi, keySize p p.skLen k⟩ := Region.sub_prefix hle
   have hL : ∀ rd wr, skL p (s.callEntry.withRegions rd wr) = skL p s := fun rd wr => by
     simp only [skL, State.withRegions_gpr, State.callEntry_gpr s (show Reg.r9 ≠ .rsp by decide)]
+  have hN : ∀ rd wr, scL p (s.callEntry.withRegions rd wr) = scL p s := fun rd wr => by
+    simp only [scL, State.withRegions_gpr, State.callEntry_gpr s (show Reg.r9 ≠ .rsp by decide)]
+  have hsubN : Region.Sub ⟨σ.gpr .r8, scL p s⟩ ⟨σ.gpr .r8, scrLen p⟩ := Region.sub_prefix (scL_le p s)
   have h9 : s.callEntry.gpr .r9 = keyFlag p.skLen k σ.mem (σ.gpr .rdi) := by
     rw [State.callEntry_gpr _ (by decide), hs.val]
   have e1 := ce_gpr hs (r := .rdi) (by decide) (by decide)
@@ -218,6 +224,8 @@ theorem kpre (hS : S < 2 ^ 32) : (signK p S).pre (s.callEntry.withRegions (callR
   have g1 := hs.gpr .rdi (by decide)
   have g2 := hs.gpr .rsi (by decide)
   have g3 := hs.gpr .rdx (by decide)
+  have g4 := hs.gpr .rcx (by decide)
+  have g5 := hs.gpr .r8 (by decide)
   have er := ce_rsp hs
   have hret : Region.Sub (retR s.callEntry) (below (σ.gpr .rsp) (S + 8)) := by
     rw [retR, er]; exact below_sub (sp := σ.gpr .rsp) (a := 8) (by omega_using []) (by omega_using [hS])
@@ -227,31 +235,31 @@ theorem kpre (hS : S < 2 ^ 32) : (signK p S).pre (s.callEntry.withRegions (callR
     rw [er, BitVec.toNat_sub]; have := (σ.gpr .rsp).isLt
     simp only [show (8 : BitVec 64).toNat = 8 from rfl]; omega_using [hsp]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hsp', ?_⟩
-  all_goals simp only [hL, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, e1, e2, e3, e4, e5, hs.wr]
+  all_goals simp only [hL, hN, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, e1, e2, e3, e4, e5]
   · simp only [callRd, g1, g2, g3]
-  · exact hwr
+  · simp only [callWr, g4, g5]
   · exact d1.sub_left hsub
-  · exact d2.sub_left hsub
+  · exact (d2.sub_left hsub).sub_right hsubN
   · exact d3
-  · exact d4
+  · exact d4.sub_right hsubN
   · exact d5
-  · exact d6
-  · exact d7
+  · exact d6.sub_right hsubN
+  · exact d7.sub_right hsubN
   · exact (k1.sub_left hret).sub_right hsub
   · exact k2.sub_left hret
   · exact k3.sub_left hret
   · exact k4.sub_left hret
-  · exact k5.sub_left hret
+  · exact (k5.sub_left hret).sub_right hsubN
   · exact (k1.sub_left hbel).sub_right hsub
   · exact k2.sub_left hbel
   · exact k3.sub_left hbel
   · exact k4.sub_left hbel
-  · exact k5.sub_left hbel
+  · exact (k5.sub_left hbel).sub_right hsubN
   · omega_using [hle, n1]
   · exact n2
   · exact n3
   · exact n4
-  · exact n5
+  · have := scL_le p s; omega_using [this, n5]
   · intro h
     have hb := ce_bytes hs hS k1 (by omega_using [n1])
     have hk' : SecretHolds p k s.callEntry.mem (σ.gpr .rdi) := SecretHolds.congr hb hk
@@ -260,7 +268,7 @@ theorem kpre (hS : S < 2 ^ 32) : (signK p S).pre (s.callEntry.withRegions (callR
     exact KeyHolds.rows hk' (by rw [keyFlag_congr hb, ← h9]; exact h)
 
 theorem kpost (hS : S < 2 ^ 32) {s' s₂ : State} (hm : s₂.mem = s'.mem) (hax : s₂.gpr .rax = s'.gpr .rax)
-    (h : (signK p S).post (s.callEntry.withRegions (callRd p s) s.wr) s₂) : (signKE p k (S + 8)).post σ s' := by
+    (h : (signK p S).post (s.callEntry.withRegions (callRd p s) (callWr p s)) s₂) : (signKE p k (S + 8)).post σ s' := by
   have hp' := hp
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, k1, k2, k3, _, _, n1, n2, n3, _, _, _⟩ := hp'
   have hle := len_le_size p p.skLen k
@@ -273,9 +281,17 @@ theorem kpost (hS : S < 2 ^ 32) {s' s₂ : State} (hm : s₂.mem = s'.mem) (hax 
     ce_bytes hs hS k2 (by omega_using []), ce_bytes hs hS k3 (by omega_using []), hm, hax] at h'
   exact h'
 
-theorem kcov : Covers (callRd p s ++ s.wr) (s.rd ++ s.wr) := by
+theorem kcovW : Covers (callWr p s) s.wr := by
+  refine Covers.of_sub fun r hr => ?_
+  rw [hs.wr, hp.2.1]
+  simp only [callWr, hs.gpr .rcx (by decide), hs.gpr .r8 (by decide), List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact ⟨⟨σ.gpr .rcx, p.sigLen⟩, by simp, 0, by simp, by simp⟩
+  · exact ⟨⟨σ.gpr .r8, 8 * scratchWords p⟩, by simp, 0, by simp, by simpa using scL_le p s⟩
+
+theorem kcov : Covers (callRd p s ++ callWr p s) (s.rd ++ s.wr) := by
   have hle := ce_skL_le hs
-  refine Covers.append (Covers.of_sub fun r hr => ?_) (Covers.refl _)
+  refine Covers.append (Covers.of_sub fun r hr => ?_) (kcovW hp hs)
   rw [hs.rd, hp.1]
   simp only [callRd, hs.gpr .rdi (by decide), hs.gpr .rsi (by decide), hs.gpr .rdx (by decide), List.mem_cons,
     List.not_mem_nil, or_false] at hr
@@ -307,24 +323,23 @@ theorem entry_correct {p : Params} {k : KeyForm} {S : Nat} {N : List String} {n 
     (hK : KernelFn p S N c) (σ : State) (hpre : (signKEN p k (S + 8) N).pre σ) :
     ∃ t s', Exec isa (entry n c k p) σ t s' ∧ abiPreserved σ s' ∧ (signKEN p k (S + 8) N).post σ s' := by
   have hp' := hpre
-  obtain ⟨_, hwr, _, _, _, _, _, _, _, _, _, _, r4, r5, _, _, _, _, _, _, _, _, _, _, hsp, _⟩ := hp'
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, r4, r5, _, _, _, _, _, _, _, _, _, _, hsp, _⟩ := hp'
   have hdep := hK.depth
   have hS := hK.hS
   have main : WP isa (entry n c k p) σ fun s' => abiPreserved σ s' ∧ (signKE p k (S + 8)).post σ s' := by
     unfold entry
     refine WP.seq (WP.mono (flagAt_ok .r9 k σ (flag_in hpre)) fun s hs => ?_)
     refine WP.callF hK.ok hK.sp (by omega_using [hdep, hS]) (kpre hpre hs hS)
-      (kcov hpre hs) (Covers.refl _) fun s' _ _ hcs hf hpost hmx => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
+      (kcov hpre hs) (kcovW hpre hs) fun s' _ _ hcs hf hpost hmx => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
     · rw [hcs r hr, hs.gpr r (by
         simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)]
-    · rw [hs.wr, hs.gpr .rsp (by decide), hs.mem] at hf
+    · rw [hs.gpr .rsp (by decide), hs.mem] at hf
       refine hf.readW (r := ⟨σ.gpr .rsp, 8⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
       rcases List.mem_append.mp hr with hr | hr
-      · rw [hwr] at hr
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      · simp only [callWr, hs.gpr .rcx (by decide), hs.gpr .r8 (by decide), List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
-        exacts [r4, r5]
+        exacts [r4, r5.sub_right (Region.sub_prefix (scL_le p s))]
       · rw [List.mem_singleton] at hr; subst hr
         exact Offset.base_disjoint_below _ (by omega_using [hdep, hS])
     · rw [hmx, hs.mx]
@@ -344,8 +359,8 @@ theorem entry_ct {p : Params} {k : KeyForm} {S : Nat} {N : List String} {n : Str
     (flagAt_tr (by decide) fun x y ⟨σ₁, σ₂, _, _, hpub, h₁, h₂⟩ => by
       rw [show x = σ₁ from h₁, show y = σ₂ from h₂]; exact hpub.1.1)) ?_
   refine RelCT.callEx (k := signKN p S N) hK.ok hK.ct fun x y ⟨σ₁, σ₂, p₁, p₂, ⟨hpub, hN⟩, h₁, h₂⟩ => ?_
-  refine ⟨callRd p x, x.wr, callRd p y, y.wr, kpre p₁ h₁ hS, kpre p₂ h₂ hS, ⟨?_, fun f hf => ?_⟩, kcov p₁ h₁,
-    Covers.refl _, kcov p₂ h₂, Covers.refl _, by rw [h₁.gpr .rsp (by decide), h₂.gpr .rsp (by decide),
+  refine ⟨callRd p x, callWr p x, callRd p y, callWr p y, kpre p₁ h₁ hS, kpre p₂ h₂ hS, ⟨?_, fun f hf => ?_⟩, kcov p₁ h₁,
+    kcovW p₁ h₁, kcov p₂ h₂, kcovW p₂ h₂, by rw [h₁.gpr .rsp (by decide), h₂.gpr .rsp (by decide),
       hpub.2.2.2.2.2.1]⟩
   · obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8⟩ := hpub
     have q₁ := p₁; have q₂ := p₂

@@ -959,7 +959,7 @@ structure FS (p : Params) (D : Nat) (SL : List String) (σ s : State) : Prop whe
 
 /-- What the function needs of the layout, besides its pieces. -/
 def fChk (p : Params) : Bool :=
-  stChk p [] && famChk (sgB p) [] (aBase p) (p.k * p.ℓ) && ikChk p [] && famChk (sgB p) [] (yBase p) p.ℓ &&
+  stChk p [] && imChk p [] && ikChk p [] && famChk (sgB p) [] (yBase p) p.ℓ &&
     famChk (sgB p) [] 1 p.k && keepB (sgB p) [] (sc oCT) (cLen p) &&
     (List.range 6).all (fun k => inB (sgB p) (sc (oSV + 8 * k)) 8) &&
     decide (scrLen p < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 32)
@@ -1024,7 +1024,7 @@ theorem entry_bytes {σ s : State} {r : Reg} {len : Nat} {R : Region} (hf : Fram
   exact VG.Proof.MlKem.bytesAt_frame hf (fun R' hR => by rw [List.mem_singleton] at hR; subst hR; exact hd) hl
 
 theorem entry_slots {p : Params} {D : Nat} {σ s : State} (hpre : (signKS p D SL).pre σ) (ht : Top σ s)
-    (hf : Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s.mem) (hsy : s.syms = σ.syms) :
+    (hf : Frame [⟨σ.gpr .r8, scL p σ⟩] σ.mem s.mem) (hsy : s.syms = σ.syms) :
     ∀ i (h : i < SL.length), s.load64 (s.gpr .rsp + BitVec.ofNat 64 (8 + 8 * i)) = some (s.syms SL[i]) := by
   have hwr := hpre.1.2.1
   intro i hi
@@ -1042,16 +1042,16 @@ theorem entry_slots {p : Params} {D : Nat} {σ s : State} (hpre : (signKS p D SL
 
 /-- What copying `rnd` to `RND` needs of the layout. -/
 def rcChk (p : Params) : Bool :=
-  topChk (sgB p) [(sc oRND, 32)] && inB (sgW p) (sc oRND) 32 && decide (oRND + 32 ≤ scrLen p)
+  topChk (sgB p) [(sc oRND, 32)] && inB (sgW p) (sc oRND) 32 && decide (oRND + 32 ≤ wsLen p)
 
 theorem rcChk_ok {p : Params} (h : Ok3 p) : rcChk p = true := by
   rcases h with rfl | rfl | rfl <;> decide +kernel
 
 /-- `rnd` to `RND`, right after the prologue. -/
 theorem rndCopy_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 : Ok3 p) {σ s : State}
-    (hpre : (signKS p D SL).pre σ) (ht : Top σ s) (hf : Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s.mem)
+    (hpre : (signKS p D SL).pre σ) (ht : Top σ s) (hf : Frame [⟨σ.gpr .r8, scL p σ⟩] σ.mem s.mem)
     (hdx : s.gpr .rdx = σ.gpr .rdx) (hsy : s.syms = σ.syms) :
-    WP isa rndCopy s fun s' => Top σ s' ∧ Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s'.mem ∧
+    WP isa rndCopy s fun s' => Top σ s' ∧ Frame [⟨σ.gpr .r8, scL p σ⟩] σ.mem s'.mem ∧
       s'.syms = σ.syms ∧ bytesAt s'.mem (pa s' (sc oRND)) 32 = rndOf σ ∧ s'.gpr .r15 = s.gpr .r15 := by
   have hc := fChk_ok h3
   simp only [fChk, Bool.and_eq_true, decide_eq_true_eq] at hc
@@ -1064,9 +1064,9 @@ theorem rndCopy_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 
   have L := sgLay hpre hP.hD' hsz ht (entry_slots hpre ht hf hsy)
   have e1 : s.gpr .rbx = σ.gpr .r8 := ht.regs (.rbx, .r8) (by decide)
   have esrc : pa s (.rdx, 0) = σ.gpr .rdx := by rw [pa, hdx, VG.Proof.MlKem.X86_64.add_ofNat_zero]
-  have hsub : Region.Sub ⟨pa s (sc oRND), 32⟩ ⟨σ.gpr .r8, scrLen p⟩ := by
+  have hsub : Region.Sub ⟨pa s (sc oRND), 32⟩ ⟨σ.gpr .r8, scL p σ⟩ := by
     rw [show pa s (sc oRND) = σ.gpr .r8 + BitVec.ofNat 64 oRND by rw [pa, e1]]
-    exact sub_offset' hl (by omega_using [hsz])
+    exact sub_offset' (Nat.le_trans hl (wsLen_le_scL p σ)) (Nat.lt_of_le_of_lt (scL_le p σ) (by omega_using [hsz]))
   have iR : InRegions (s.rd ++ s.wr) (pa s (.rdx, 0)) 32 :=
     ⟨⟨σ.gpr .rdx, 32⟩, by rw [ht.rd, hrd]; simp, by rw [esrc]; exact Region.contains_self _ _⟩
   have dj : Region.Disjoint ⟨pa s (.rdx, 0), 32⟩ ⟨pa s (sc oRND), 32⟩ := by
@@ -1082,7 +1082,7 @@ theorem rndCopy_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 
     exact entry_bytes hf d6 (by omega_using []) hdx
 
 theorem entry_st {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 : Ok3 p) {σ s : State}
-    (hpre : (signKS p D SL).pre σ) (ht : Top σ s) (hf : Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s.mem)
+    (hpre : (signKS p D SL).pre σ) (ht : Top σ s) (hf : Frame [⟨σ.gpr .r8, scL p σ⟩] σ.mem s.mem)
     (hsy : s.syms = σ.syms) (hrnd : bytesAt s.mem (pa s (sc oRND)) 32 = rndOf σ) : St p D SL σ s := by
   have hc := fChk_ok h3
   simp only [fChk, Bool.and_eq_true, decide_eq_true_eq] at hc
@@ -1090,7 +1090,9 @@ theorem entry_st {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 : 
   have hpre' := hpre
   obtain ⟨_, hwr, d1, d2, d3, d4, d5, d6, d7, _, _, _, _, _, _, _, _, _, _, n1, n2, n3, n4, n5, _⟩ := hpre'.1
   have hsk := skLen_le_skL p σ
-  exact ⟨ht, sgLay hpre hP.hD' hsz ht (entry_slots hpre ht hf hsy),
+  have hsl := entry_slots hpre ht hf hsy
+  exact ⟨ht, sgLay hpre hP.hD' hsz ht hsl, fun h9 => sgLayF hpre h9 hP.hD' hsz ht hsl,
+    fun h9 => sgLayK hpre h9 hP.hD' ⟨hsz.1, (pkChk_spec (pkChk_ok h3)).2.2.1, hsz.2.2⟩ ht hsl,
     entry_bytes hf (d2.sub_left (Region.sub_prefix hsk)) (by omega_using [hsz]) (ht.regs (.r13, .rdi) (by decide)),
     entry_bytes hf d4 (by omega_using []) (ht.regs (.r12, .rsi) (by decide)),
     hrnd,
@@ -1114,13 +1116,12 @@ theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h
     refine WP.seq (WP.mono_syms (pro_ok hpre hsz.1) fun s₁ ⟨h₁, _, hf₁, h15, hdx⟩ hy₁ => ?_)
     refine WP.seq (WP.mono (rndCopy_ok hP h3 hpre h₁ hf₁ hdx hy₁) fun s₁' ⟨h₁', hf₁', hy₁', hr₁, e15⟩ => ?_)
     have S1 := entry_st hP h3 hpre h₁' hf₁' hy₁' hr₁
-    refine WP.seq (WP.mono (matrix_ok hP ha (mxChk_ok h3) (pkChk_ok h3) hpre S1 (e15.trans h15)) fun s₂ h₂ => ?_)
+    refine WP.seq (WP.mono (matrix_ok hP ha (pkChk_ok h3) hpre S1 (e15.trans h15)) fun s₂ h₂ => ?_)
     refine WP.seq (WP.mono (show WP isa (ifOk (rest P p)) s₂ (FS p D SL σ) from ?_) fun s₄ h₄ => ?_)
     · unfold ifOk
       refine ifOkElse_ok (D := D) (fun s₃ hP₃ hcs₃ hm₃ hne => ?_) fun s₃ hP₃ hcs₃ hm₃ he => ?_
       · have h1 := r15_one h₂.r01 hne
-        obtain ⟨ok, fam⟩ := h₂.ok h1
-        exact rest_ok hP h3 hdot hpre ⟨h₂.st.step hP₃ st0, ok, Fam.keep h₂.st.lay hP₃ fa0 fam⟩
+        exact rest_ok hP h3 hdot hpre ((h₂.ok h1).step hP₃ fa0)
       · have h0 := r15_zero h₂.r01 he
         have e15 : s₃.gpr .r15 = 0 := by rw [hcs₃ _ (by decide), h0]
         exact WP.block_nil ⟨h₂.st.step hP₃ st0, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),

@@ -234,6 +234,7 @@ theorem via_pre (hns : ns ≠ []) (hB : viaBytes ns < 4096) (hp : (signK p (D + 
   have e5 := eg .r8 (by decide) (by decide)
   have e9 := eg .r9 (by decide) (by decide)
   have hL : skL p t = skL p σ := by simp only [skL, e9]
+  have hN : scL p t = scL p σ := by simp only [scL, e9]
   have hret : Region.Sub ⟨σ.gpr .rsp - BitVec.ofNat 64 (B + 8), 8⟩ (below (σ.gpr .rsp) (D + B + 8)) :=
     sub_below (by omega_using []) (by omega_using []) hsp
   have hbel : Region.Sub (below (σ.gpr .rsp - BitVec.ofNat 64 (B + 8)) D) (below (σ.gpr .rsp) (D + B + 8)) := by
@@ -265,7 +266,7 @@ theorem via_pre (hns : ns ≠ []) (hB : viaBytes ns < 4096) (hp : (signK p (D + 
     VG.Proof.MlKem.bytesAt_frame hfr (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hd.symm) hl
   refine ⟨?_, ?_, .inr ?_, fun i hi => ?_, fun _ => ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    all_goals simp only [hrd', hwr', hL, e1, e2, e3, e4, e5, e9, hspN]
+    all_goals simp only [hrd', hwr', hL, hN, e1, e2, e3, e4, e5, e9, hspN]
     · simp only [slotRs, hns, ↓reduceIte, hsR, viaRd, List.cons_append, List.nil_append, hB']
     · exact hwr
     · exact d1
@@ -543,7 +544,7 @@ namespace VG.Proof.MlDsa.X86_64.Message
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86_64 (Keep)
-open VG.Proof.MlDsa.X86_64.Sign (signK scrLen skL)
+open VG.Proof.MlDsa.X86_64.Sign (signK scrLen skL scL wsLen wsLen_le)
 open VG.Spec.MlDsa
 open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
@@ -564,6 +565,14 @@ variable {p : Params} {key : KeyForm} {s : State}
 /-- The working space of the signing function on `μ`. -/
 abbrev rScrMu (p : Params) (s : State) : Region := ⟨stackArg s 1, scrLen p⟩
 
+/-- The length of the part of it that the function uses, with the flag `f`. -/
+abbrev scrUse (p : Params) (f : BitVec 64) : Nat := if f = 0 then scrLen p else wsLen p
+
+theorem scrUse_le (p : Params) (f : BitVec 64) : scrUse p f ≤ scrLen p := by
+  unfold scrUse; split
+  · exact Nat.le_refl _
+  · exact wsLen_le p
+
 theorem scrMu_sub (p : Params) (s : State) : Region.Sub (rScrMu p s) (rScr p s) :=
   Region.sub_prefix (by rw [mScr_eq]; simp [scrLen, oE])
 
@@ -580,7 +589,8 @@ theorem mu_scrMu {p : Params} (hp : p ∈ params) (key : KeyForm) (s : State) (y
 /-- The regions the signing function on `μ` reads and writes. -/
 abbrev signRd (p : Params) (key : KeyForm) (s : State) (ys : List Addr := []) : List Region :=
   [⟨s.gpr .rdi, keyUse p p.skLen (keyFlag p.skLen key s.mem (s.gpr .rdi))⟩, ⟨(slay p key s ys).MU, 64⟩, ⟨s.gpr .r9, 32⟩]
-abbrev signWr (p : Params) (s : State) : List Region := [⟨stackArg s 0, p.sigLen⟩, rScrMu p s]
+abbrev signWr (p : Params) (key : KeyForm) (s : State) : List Region :=
+  [⟨stackArg s 0, p.sigLen⟩, ⟨stackArg s 1, scrUse p (keyFlag p.skLen key s.mem (s.gpr .rdi))⟩]
 
 theorem signArgs_ok (hp : p ∈ params) : (signArgs p).all Arg.ok = true := by
   have := oE_lt hp
@@ -612,7 +622,7 @@ theorem signRegs_of {ys : List Addr} {g : Reg → BitVec 64} {mx : BitVec 32} {m
 theorem signK_pre (hp : p ∈ params) (h : SPre p key s) (h8 : (s.gpr .r8).toNat < 256) {ys : List Addr}
     {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t t1 : State} (hc : Ctx (slay p key s ys) g mx m₀ t) (hm₀ : s.mem = m₀)
     (hm : SMoved p key (s.gpr .rdi) m₀ t t1) :
-    (signK p 192).pre (t1.callEntry.withRegions (signRd p key s ys) (signWr p s)) := by
+    (signK p 192).pre (t1.callEntry.withRegions (signRd p key s ys) (signWr p key s)) := by
   have hL := slay_ok hp h h8 ys
   have hc1 : Ctx (slay p key s ys) g mx m₀ t1 :=
     hm.ctx hc
@@ -627,28 +637,33 @@ theorem signK_pre (hp : p ∈ params) (h : SPre p key s) (h8 : (s.gpr .r8).toNat
       bytesAt m₀ (s.gpr .rdi) (keySize p p.skLen key) := hc1.key_ce hL
   subst hm₀
   have hkey : keyFlag p.skLen key s.mem (s.gpr .rdi) ≠ 0 →
-      Sign.KeyRows p (t1.callEntry.withRegions (signRd p key s ys) (signWr p s)) := fun h' => by
+      Sign.KeyRows p (t1.callEntry.withRegions (signRd p key s ys) (signWr p key s)) := fun h' => by
     dsimp only [Sign.KeyRows]
     rw [gpr_ce t1 _ _ (by decide : Reg.rdi ≠ .rsp), e1, State.withRegions_mem]
     exact KeyHolds.rows (m := t1.callEntry.mem) (SecretHolds.congr hb h.holds) (by rw [keyFlag_congr hb]; exact h')
-  have hL9 : skL p (t1.callEntry.withRegions (signRd p key s ys) (signWr p s)) =
+  have hL9 : skL p (t1.callEntry.withRegions (signRd p key s ys) (signWr p key s)) =
       keyUse p p.skLen (keyFlag p.skLen key s.mem (s.gpr .rdi)) := by
     rw [skL, gpr_ce t1 _ _ (by decide : Reg.r9 ≠ .rsp), e6]; rfl
-  simp only [signK, hL9, State.withRegions_rd, State.withRegions_wr, gpr_ce t1 _ _ (by decide : Reg.rdi ≠ .rsp),
+  have hN9 : scL p (t1.callEntry.withRegions (signRd p key s ys) (signWr p key s)) =
+      scrUse p (keyFlag p.skLen key s.mem (s.gpr .rdi)) := by
+    rw [scL, gpr_ce t1 _ _ (by decide : Reg.r9 ≠ .rsp), e6]
+  simp only [signK, hL9, hN9, State.withRegions_rd, State.withRegions_wr, gpr_ce t1 _ _ (by decide : Reg.rdi ≠ .rsp),
     gpr_ce t1 _ _ (by decide : Reg.rsi ≠ .rsp), gpr_ce t1 _ _ (by decide : Reg.rdx ≠ .rsp),
     gpr_ce t1 _ _ (by decide : Reg.rcx ≠ .rsp), gpr_ce t1 _ _ (by decide : Reg.r8 ≠ .rsp), rsp_ce,
     e1, e2, e3, e4, e5, Sign.retR, hc1.rsp, sp_sub8, below192]
-  have hsub := scrMu_sub p s
+  have hu := scrUse_le p (keyFlag p.skLen key s.mem (s.gpr .rdi))
+  have hsubM : Region.Sub ⟨stackArg s 1, scrUse p (keyFlag p.skLen key s.mem (s.gpr .rdi))⟩ (rScrMu p s) := Region.sub_prefix hu
+  have hsub := fun x hx => scrMu_sub p s x (hsubM x hx)
   have hmu := (mu_within p key s ys).sub
   have hB := hL.nB
   have hn := h.nScr
   have hE := oE_lt hp
-  refine ⟨trivial, trivial, h.skSig.sub_left hksub, (h.skScr.sub_right hsub).sub_left hksub, h.sigScr.symm.sub_left hmu, mu_scrMu hp key s ys, h.rndSig,
+  refine ⟨trivial, trivial, h.skSig.sub_left hksub, (h.skScr.sub_right hsub).sub_left hksub, h.sigScr.symm.sub_left hmu, (mu_scrMu hp key s ys).sub_right hsubM, h.rndSig,
     h.rndScr.sub_right hsub, h.sigScr.sub_right hsub, (hL.stk_r (h.kSk ys) (by omega_using [])).sub_right hksub,
     hL.stk_x (d := 160) (n := 8) (e := 840) (k := 64) (by omega_using []) (by omega_using []),
     hL.stk_r (h.kRnd ys) (by omega_using []), hL.stk_r (h.kSig ys) (by omega_using []),
     hL.stk_r ((h.kScr ys).sub_right hsub) (by omega_using []), ?_, ?_, ?_, ?_, ?_, by have := h.nSk; omega_using [this, hle], ?_,
-    h.nRnd, h.nSig, by simp only [mScrLen, scrLen, messageScratchWords] at hn ⊢; omega_using [hn], ?_,
+    h.nRnd, h.nSig, by simp only [mScrLen, scrLen, messageScratchWords] at hn hu ⊢; omega_using [hn, hu], ?_,
     fun h9 => hkey (by rwa [gpr_ce t1 _ _ (by decide : Reg.r9 ≠ .rsp), e6] at h9)⟩
   · exact (hL.low_r (h.kSk ys) (Nat.le_add_right_of_le (by decide))).sub_right hksub
   · exact (hL.low_r hL.kX (Nat.le_add_right_of_le (by decide))).sub_right (Offset.sub_base _ (by omega_using []))
@@ -689,13 +704,13 @@ theorem signCall_ok {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
     · exact ⟨rScr p s, by simp [slay, h.wr], mu_within p key s⟩
     · exact ⟨rRnd s, by simp [slay, h.rd], within_self _⟩
     · exact ⟨rSig p s, by simp [slay, h.wr], within_self _⟩
-    · exact ⟨rScr p s, by simp [slay, h.wr], within_base _ (by rw [mScr_eq]; simp [scrLen, oE])⟩
+    · exact ⟨rScr p s, by simp [slay, h.wr], within_base _ (Nat.le_trans (scrUse_le p _) (by rw [mScr_eq]; simp [scrLen, oE]))⟩
   · rw [hc1.wr]
     refine covers_of_within fun r hr => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact ⟨rSig p s, by simp [slay, h.wr], within_self _⟩
-    · exact ⟨rScr p s, by simp [slay, h.wr], within_base _ (by rw [mScr_eq]; simp [scrLen, oE])⟩
+    · exact ⟨rScr p s, by simp [slay, h.wr], within_base _ (Nat.le_trans (scrUse_le p _) (by rw [mScr_eq]; simp [scrLen, oE]))⟩
   obtain ⟨s₂, hm₂, hg₂, hq⟩ := hpost
   refine ⟨hrd.trans k.2.1, hwr.trans k.2.2, by rw [hcs .rsp (by decide), k.gpr (by decide)],
     fun r hr => by rw [hcs r hr, k.gpr (argRegs_cs r hr)], by rw [hmx, hx], ?_, ?_⟩
@@ -705,7 +720,7 @@ theorem signCall_ok {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact ⟨rSig p s, List.mem_cons_self .., fun _ h => h⟩
-      · exact ⟨rScrMu p s, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
+      · exact ⟨rScrMu p s, List.mem_cons_of_mem _ (List.mem_cons_self ..), Region.sub_prefix (scrUse_le p _)⟩
     · simp only [List.mem_singleton] at hr; subst hr
       refine ⟨⟨(slay p key s).B - BitVec.ofNat 64 32, 200⟩,
         List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)), ?_⟩
