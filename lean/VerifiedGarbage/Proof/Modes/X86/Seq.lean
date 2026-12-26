@@ -205,11 +205,11 @@ theorem slot_inW {s : State} {B : BitVec 32} {total k : Nat} (hS : ScrIn s B tot
 theorem addr_slotA {B : BitVec 32} {total k : Nat} (hfit : B.toNat + 4 * total ≤ 2 ^ 32) (hk : k < total) :
     addr B (4 * k) = slotA B k := addr_eq (by omega_using [hfit, hk])
 
-/-- The data pointer and the steps left to `esi` and `ebp`. -/
+/-- The data pointer and the steps left to `esi` and `edx`. -/
 theorem load_wp {s : State} {B : BitVec 32} (hb : s.gpr sb = B) (hS : ScrIn s B c.total) (hL : Layout c)
     {is : List Instr} {Q : State → Prop}
-    (k : ∀ s', s'.gpr .esi = s.mem.readW (slotA B c.dSlot) 32 → s'.gpr .ebp = s.mem.readW (slotA B c.nSlot) 32 →
-      (∀ r, r ≠ .esi → r ≠ .ebp → s'.gpr r = s.gpr r) → s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr →
+    (k : ∀ s', s'.gpr .esi = s.mem.readW (slotA B c.dSlot) 32 → s'.gpr .edx = s.mem.readW (slotA B c.nSlot) 32 →
+      (∀ r, r ≠ .esi → r ≠ .edx → s'.gpr r = s.gpr r) → s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr →
       WP isa (.block is) s' Q) :
     WP isa (.block (c.load ++ is)) s Q := by
   have := hL.room
@@ -226,9 +226,9 @@ theorem load_wp {s : State} {B : BitVec 32} (hb : s.gpr sb = B) (hS : ScrIn s B 
 /-- On by `st` bytes, one step fewer, both stored back. -/
 theorem advance_wp {s : State} {B : BitVec 32} (hb : s.gpr sb = B) (hS : ScrIn s B c.total) (hL : Layout c)
     (st : Nat) {Q : State → Prop}
-    (k : ∀ s', s'.zf = some (s.gpr .ebp - 1 == 0) → (∀ r, r ≠ .esi → r ≠ .ebp → s'.gpr r = s.gpr r) →
+    (k : ∀ s', s'.zf = some (s.gpr .edx - 1 == 0) → (∀ r, r ≠ .esi → r ≠ .edx → s'.gpr r = s.gpr r) →
       s'.mem = (s.mem.writeW (slotA B c.dSlot) (s.gpr .esi + BitVec.ofNat 32 st)).writeW (slotA B c.nSlot)
-        (s.gpr .ebp - 1) → s'.rd = s.rd → s'.wr = s.wr → Q s') :
+        (s.gpr .edx - 1) → s'.rd = s.rd → s'.wr = s.wr → Q s') :
     WP isa (.block (c.advance st)) s Q := by
   have := hL.room
   obtain hd : c.dSlot < c.total := by simp only [Core.dSlot]; omega_using [this]
@@ -527,7 +527,7 @@ theorem post_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D : 
     rw [hm.frame.readW (Region.contains_self _ _) hR.nKeep (by decide), hI.np]
   rw [List.append_assoc]
   refine WP.syms_intro ?_
-  refine load_wp hm.b (hS hm.wr) hL fun s₄ esi₄ ebp₄ g₄ m₄ rd₄ wr₄ => ?_
+  refine load_wp hm.b (hS hm.wr) hL fun s₄ esi₄ edx₄ g₄ m₄ rd₄ wr₄ => ?_
   obtain b₄ : s₄.gpr sb = B := by rw [g₄ _ (by decide) (by decide)]; exact hm.b
   obtain hA : AreasOk c s₄ (lens c st) (areas c B D st j) allLocs :=
     areasOk hF hj b₄ (by rw [esi₄, dp₃]) (by rw [wr₄, hm.wr])
@@ -538,9 +538,9 @@ theorem post_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D : 
   refine advance_wp b₅ (hS wr₅') hL M.step fun s₆ z₆ g₆ m₆ rd₆ wr₆ => ?_
   intro sy₆
   obtain esi₅ : s₅.gpr .esi = D + BitVec.ofNat 32 (st * j) := by rw [g₅ _ (by decide) (by decide), esi₄, dp₃]
-  obtain ebp₅ : s₅.gpr .ebp = BitVec.ofNat 32 (n - j) := by rw [g₅ _ (by decide) (by decide), ebp₄, np₃]
-  rw [esi₅, ebp₅, hM] at m₆
-  rw [ebp₅] at z₆
+  obtain edx₅ : s₅.gpr .edx = BitVec.ofNat 32 (n - j) := by rw [g₅ _ (by decide) (by decide), edx₄, np₃]
+  rw [esi₅, edx₅, hM] at m₆
+  rw [edx₅] at z₆
   -- The step's outputs.
   let A := areas c B D st j
   obtain hstep : Agree (lens c st) (cont A s₅.mem) (stepA M (4 * c.bw) (cs.cipher k) (cont A s.mem)) :=
@@ -588,7 +588,7 @@ theorem post_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D : 
   obtain hrun : run F c0 (xs.take (j + 1)) = ((run F c0 (xs.take j)).1 ++ [(F (run F c0 (xs.take j)).2 (xs[j]'(by omega_using [hxs, hj]))).1],
       (F (run F c0 (xs.take j)).2 (xs[j]'(by omega_using [hxs, hj]))).2) := by
     rw [List.take_add_one, List.getElem?_eq_getElem (by omega_using [hxs, hj]), Option.toList_some, run_snoc]
-  obtain gg : ∀ r, r ≠ .esi → r ≠ .ebp → r ≠ .eax → r ≠ .ecx → s₆.gpr r = s₃.gpr r := fun r h1 h2 h3 h4 => by
+  obtain gg : ∀ r, r ≠ .esi → r ≠ .edx → r ≠ .eax → r ≠ .ecx → s₆.gpr r = s₃.gpr r := fun r h1 h2 h3 h4 => by
     rw [g₆ r h1 h2, g₅ r h3 h4, g₄ r h1 h2]
   show Inv cs s₀ B D n st k F c0 xs (j + 1) s₆ ∧ s₆.zf = some (decide (j + 1 = n))
   refine ⟨⟨by rw [gg _ (by decide) (by decide) (by decide) (by decide)]; exact hm.b,

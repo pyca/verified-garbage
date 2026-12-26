@@ -173,7 +173,7 @@ vg_triple_des_cbc_encrypt_chained_ssse3:
 	je 21f
 22:
 	mov esi, DWORD PTR [edi+920]
-	mov ebp, DWORD PTR [edi+924]
+	mov edx, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+928]
 	mov DWORD PTR [edi+8], eax
@@ -484,7 +484,7 @@ vg_triple_des_cbc_encrypt_chained_ssse3:
 	mov DWORD PTR [edi+8], esi
 	mov DWORD PTR [edi+12], ecx
 	mov esi, DWORD PTR [edi+920]
-	mov ebp, DWORD PTR [edi+924]
+	mov edx, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [edi+8]
 	mov DWORD PTR [edi+928], eax
 	mov eax, DWORD PTR [edi+12]
@@ -494,9 +494,9 @@ vg_triple_des_cbc_encrypt_chained_ssse3:
 	mov eax, DWORD PTR [edi+12]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+920], esi
-	mov DWORD PTR [edi+924], ebp
+	mov DWORD PTR [edi+924], edx
 	jne 22b
 21:
 	mov esi, DWORD PTR [esp+8]
@@ -634,7 +634,7 @@ vg_triple_des_cbc_encrypt_chained:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+920]
-	mov ebp, DWORD PTR [edi+924]
+	mov edx, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+928]
 	mov DWORD PTR [edi+512], eax
@@ -658,7 +658,7 @@ vg_triple_des_cbc_encrypt_chained:
 	mov DWORD PTR [edi+920], esi
 	mov DWORD PTR [edi+924], ebp
 	mov esi, DWORD PTR [edi+920]
-	mov ebp, DWORD PTR [edi+924]
+	mov edx, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [edi+512]
 	mov DWORD PTR [edi+928], eax
 	mov eax, DWORD PTR [edi+516]
@@ -668,9 +668,9 @@ vg_triple_des_cbc_encrypt_chained:
 	mov eax, DWORD PTR [edi+516]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+920], esi
-	mov DWORD PTR [edi+924], ebp
+	mov DWORD PTR [edi+924], edx
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+8]
@@ -766,7 +766,7 @@ vg_triple_des_cbc_decrypt_chained:
 	jb 20f
 21:
 	mov esi, DWORD PTR [edi+1184]
-	mov ebp, DWORD PTR [edi+1188]
+	mov edx, DWORD PTR [edi+1188]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+528], eax
 	mov eax, DWORD PTR [esi+4]
@@ -903,7 +903,7 @@ vg_triple_des_cbc_decrypt_chained:
 	pop eax
 	pop eax
 	mov esi, DWORD PTR [edi+1184]
-	mov ebp, DWORD PTR [edi+1188]
+	mov edx, DWORD PTR [edi+1188]
 	mov eax, DWORD PTR [edi+528]
 	xor eax, DWORD PTR [edi+1192]
 	mov DWORD PTR [edi+528], eax
@@ -1353,10 +1353,10 @@ vg_triple_des_cbc_decrypt_chained:
 	mov eax, DWORD PTR [edi+780]
 	mov DWORD PTR [esi+252], eax
 	add esi, 256
-	sub ebp, 32
+	sub edx, 32
 	mov DWORD PTR [edi+1184], esi
-	mov DWORD PTR [edi+1188], ebp
-	cmp ebp, 32
+	mov DWORD PTR [edi+1188], edx
+	cmp edx, 32
 	jae 21b
 20:
 	mov eax, DWORD PTR [edi+1188]
@@ -1364,7 +1364,7 @@ vg_triple_des_cbc_decrypt_chained:
 	jb 22f
 23:
 	mov esi, DWORD PTR [edi+1184]
-	mov ebp, DWORD PTR [edi+1188]
+	mov edx, DWORD PTR [edi+1188]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+528], eax
 	mov eax, DWORD PTR [esi+4]
@@ -1437,7 +1437,7 @@ vg_triple_des_cbc_decrypt_chained:
 	pop eax
 	pop eax
 	mov esi, DWORD PTR [edi+1184]
-	mov ebp, DWORD PTR [edi+1188]
+	mov edx, DWORD PTR [edi+1188]
 	mov eax, DWORD PTR [edi+528]
 	xor eax, DWORD PTR [edi+1192]
 	mov DWORD PTR [edi+528], eax
@@ -1663,10 +1663,10 @@ vg_triple_des_cbc_decrypt_chained:
 	mov eax, DWORD PTR [edi+652]
 	mov DWORD PTR [esi+124], eax
 	add esi, 128
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+1184], esi
-	mov DWORD PTR [edi+1188], ebp
-	cmp ebp, 16
+	mov DWORD PTR [edi+1188], edx
+	cmp edx, 16
 	jae 23b
 22:
 	mov eax, DWORD PTR [edi+1188]
@@ -1674,7 +1674,7 @@ vg_triple_des_cbc_decrypt_chained:
 	jb 24f
 25:
 	mov esi, DWORD PTR [edi+1184]
-	mov ebp, DWORD PTR [edi+1188]
+	mov edx, DWORD PTR [edi+1188]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+528], eax
 	mov eax, DWORD PTR [esi+4]
@@ -1715,7 +1715,7 @@ vg_triple_des_cbc_decrypt_chained:
 	pop eax
 	pop eax
 	mov esi, DWORD PTR [edi+1184]
-	mov ebp, DWORD PTR [edi+1188]
+	mov edx, DWORD PTR [edi+1188]
 	mov eax, DWORD PTR [edi+528]
 	xor eax, DWORD PTR [edi+1192]
 	mov DWORD PTR [edi+528], eax
@@ -1829,10 +1829,10 @@ vg_triple_des_cbc_decrypt_chained:
 	mov eax, DWORD PTR [edi+588]
 	mov DWORD PTR [esi+60], eax
 	add esi, 64
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+1184], esi
-	mov DWORD PTR [edi+1188], ebp
-	cmp ebp, 8
+	mov DWORD PTR [edi+1188], edx
+	cmp edx, 8
 	jae 25b
 24:
 	mov eax, DWORD PTR [edi+1188]
@@ -1840,7 +1840,7 @@ vg_triple_des_cbc_decrypt_chained:
 	jb 26f
 27:
 	mov esi, DWORD PTR [edi+1184]
-	mov ebp, DWORD PTR [edi+1188]
+	mov edx, DWORD PTR [edi+1188]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+528], eax
 	mov eax, DWORD PTR [esi+4]
@@ -1865,7 +1865,7 @@ vg_triple_des_cbc_decrypt_chained:
 	pop eax
 	pop eax
 	mov esi, DWORD PTR [edi+1184]
-	mov ebp, DWORD PTR [edi+1188]
+	mov edx, DWORD PTR [edi+1188]
 	mov eax, DWORD PTR [edi+528]
 	xor eax, DWORD PTR [edi+1192]
 	mov DWORD PTR [edi+528], eax
@@ -1923,10 +1923,10 @@ vg_triple_des_cbc_decrypt_chained:
 	mov eax, DWORD PTR [edi+556]
 	mov DWORD PTR [esi+28], eax
 	add esi, 32
-	sub ebp, 4
+	sub edx, 4
 	mov DWORD PTR [edi+1184], esi
-	mov DWORD PTR [edi+1188], ebp
-	cmp ebp, 4
+	mov DWORD PTR [edi+1188], edx
+	cmp edx, 4
 	jae 27b
 26:
 	mov eax, DWORD PTR [edi+1188]
@@ -1934,7 +1934,7 @@ vg_triple_des_cbc_decrypt_chained:
 	jb 28f
 29:
 	mov esi, DWORD PTR [edi+1184]
-	mov ebp, DWORD PTR [edi+1188]
+	mov edx, DWORD PTR [edi+1188]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+528], eax
 	mov eax, DWORD PTR [esi+4]
@@ -1951,7 +1951,7 @@ vg_triple_des_cbc_decrypt_chained:
 	pop eax
 	pop eax
 	mov esi, DWORD PTR [edi+1184]
-	mov ebp, DWORD PTR [edi+1188]
+	mov edx, DWORD PTR [edi+1188]
 	mov eax, DWORD PTR [edi+528]
 	xor eax, DWORD PTR [edi+1192]
 	mov DWORD PTR [edi+528], eax
@@ -1981,10 +1981,10 @@ vg_triple_des_cbc_decrypt_chained:
 	mov eax, DWORD PTR [edi+540]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 2
+	sub edx, 2
 	mov DWORD PTR [edi+1184], esi
-	mov DWORD PTR [edi+1188], ebp
-	cmp ebp, 2
+	mov DWORD PTR [edi+1188], edx
+	cmp edx, 2
 	jae 29b
 28:
 	mov eax, DWORD PTR [edi+1188]
@@ -1992,7 +1992,7 @@ vg_triple_des_cbc_decrypt_chained:
 	je 210f
 211:
 	mov esi, DWORD PTR [edi+1184]
-	mov ebp, DWORD PTR [edi+1188]
+	mov edx, DWORD PTR [edi+1188]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+528], eax
 	mov eax, DWORD PTR [esi+4]
@@ -2005,7 +2005,7 @@ vg_triple_des_cbc_decrypt_chained:
 	pop eax
 	pop eax
 	mov esi, DWORD PTR [edi+1184]
-	mov ebp, DWORD PTR [edi+1188]
+	mov edx, DWORD PTR [edi+1188]
 	mov eax, DWORD PTR [edi+528]
 	xor eax, DWORD PTR [edi+1192]
 	mov DWORD PTR [edi+528], eax
@@ -2021,9 +2021,9 @@ vg_triple_des_cbc_decrypt_chained:
 	mov eax, DWORD PTR [edi+532]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+1184], esi
-	mov DWORD PTR [edi+1188], ebp
+	mov DWORD PTR [edi+1188], edx
 	jne 211b
 210:
 	mov esi, DWORD PTR [esp+8]

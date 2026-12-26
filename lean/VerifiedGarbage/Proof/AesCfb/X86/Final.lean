@@ -832,15 +832,15 @@ theorem final_ciph_wp (v : BlocksImpl) {M : Mode} {sk : Nat} {s₀ : State} (hp 
   · rw [c.frame.bytes tailD hlen hq, hw.frame.bytes tailW hlen hq, (svMem_frame s₀).bytes tailS hlen hq]
   · rw [c.out, ← aesWith_state, hp.sched_keep big, hw.iv]
 
-theorem xorArgs_eq : xorArgs = [.mov .ebx (argOp 2), .mov .esi (argOp 3), .mov .ebp (argOp 4),
-    .mov .eax (.reg .ebp), .alu .and .ebp (.imm 15), .alu .sub .eax (.reg .ebp), .alu .add .esi (.reg .eax)] := rfl
+theorem xorArgs_eq : xorArgs = [.mov .ebx (argOp 2), .mov .esi (argOp 3), .mov .edx (argOp 4),
+    .mov .eax (.reg .edx), .alu .and .edx (.imm 15), .alu .sub .eax (.reg .edx), .alu .add .esi (.reg .eax)] := rfl
 
 /-- The tail loop's operands. -/
 structure XArgs (M : Mode) (sk : Nat) (s₀ s : State) : Prop where
   ciph : Ciph M sk s₀ s
   ebx : s.gpr .ebx = fIv s₀
   esi : s.gpr .esi = fT s₀
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (fU s₀)
+  edx : s.gpr .edx = BitVec.ofNat 32 (fU s₀)
 
 theorem final_xorArgs_wp {M : Mode} {sk : Nat} {s₀ : State} (hp : FPre sk s₀) {s : State} (h : Ciph M sk s₀ s) :
     WP isa (.block xorArgs) s (XArgs M sk s₀) := by
@@ -856,7 +856,7 @@ theorem final_xorArgs_wp {M : Mode} {sk : Nat} {s₀ : State} (hp : FPre sk s₀
     (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr, hrw]; exact hp.arg_in (by decide))
     (by rw [u₂.mem, u₁.mem]; exact ak 4 (by decide)) fun s₃ u₃ => ?_
   refine wp_mov fun s₄ u₄ => wp_andi fun s₅ u₅ => wp_sub fun s₆ u₆ _ => wp_add fun s₇ u₇ => WP.block_nil ?_
-  obtain e₅ : s₅.gpr .ebp = BitVec.ofNat 32 (fU s₀) := by rw [u₅.gpr, u₄.other _ (by decide), u₃.gpr, and15]
+  obtain e₅ : s₅.gpr .edx = BitVec.ofNat 32 (fU s₀) := by rw [u₅.gpr, u₄.other _ (by decide), u₃.gpr, and15]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
   · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
       u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.esp]
@@ -931,7 +931,7 @@ theorem final_xor_wp {M : Mode} {sk : Nat} {s₀ : State} (hp : FPre sk s₀) {s
   obtain x0 : Modes.X86.XInv s (fIv s₀) (fT s₀) (fU s₀) 0 s := {
     ebx := by rw [h.ebx]; exact (BitVec.add_zero _).symm
     esi := by rw [h.esi]; exact (BitVec.add_zero _).symm
-    ebp := by rw [h.ebp, Nat.sub_zero]
+    edx := by rw [h.edx, Nat.sub_zero]
     lt := by omega_using [hu]
     data := fun q _ => by rw [ite_eq_right (Nat.not_lt_zero q)]
     frame := Frame.refl _ _

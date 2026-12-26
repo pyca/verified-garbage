@@ -994,7 +994,7 @@ theorem tail_call_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : TArgs s₀
 /-! ## The partial last block: the bytes XORed -/
 
 theorem xorArgs_eq : ctrFinalXorArgs = [.mov .ebx (argOp 4), .alu .add .ebx (.imm 16), .mov .esi (argOp 2),
-    .mov .ebp (argOp 3), .mov .eax (.reg .ebp), .alu .and .ebp (.imm 15), .alu .sub .eax (.reg .ebp),
+    .mov .edx (argOp 3), .mov .eax (.reg .edx), .alu .and .edx (.imm 15), .alu .sub .eax (.reg .edx),
     .alu .add .esi (.reg .eax)] := rfl
 
 /-- The tail loop's operands. -/
@@ -1002,7 +1002,7 @@ structure XArgs (s₀ s : State) : Prop where
   call : TCall s₀ s
   ebx : s.gpr .ebx = cBk s₀
   esi : s.gpr .esi = fT s₀
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (fU s₀)
+  edx : s.gpr .edx = BitVec.ofNat 32 (fU s₀)
 
 theorem xorArgs_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : TCall s₀ s) :
     WP isa (.block ctrFinalXorArgs) s (XArgs s₀) := by
@@ -1019,7 +1019,7 @@ theorem xorArgs_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : TCall s₀ s
     (by rw [u₂.rd, u₂.wr, u₁'.rd, u₁'.wr, u₁.rd, u₁.wr, hrw]; exact hp.arg_in (by decide))
     (by rw [u₂.mem, u₁'.mem, u₁.mem]; exact ak 3 (by decide)) fun s₃ u₃ => ?_
   refine wp_mov fun s₄ u₄ => wp_andi fun s₅ u₅ => wp_sub fun s₆ u₆ _ => wp_add fun s₇ u₇ => WP.block_nil ?_
-  obtain e₅ : s₅.gpr .ebp = BitVec.ofNat 32 (fU s₀) := by
+  obtain e₅ : s₅.gpr .edx = BitVec.ofNat 32 (fU s₀) := by
     rw [u₅.gpr, u₄.other _ (by decide), u₃.gpr, AesCfb.X86.and15]
   obtain m₇ : s₇.mem = s.mem := by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁'.mem, u₁.mem]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
@@ -1102,7 +1102,7 @@ theorem xor_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : XArgs s₀ s) (h
   obtain x0 : Modes.X86.XInv s (cBk s₀) (fT s₀) (fU s₀) 0 s := {
     ebx := by rw [h.ebx]; exact (BitVec.add_zero _).symm
     esi := by rw [h.esi]; exact (BitVec.add_zero _).symm
-    ebp := by rw [h.ebp, Nat.sub_zero]
+    edx := by rw [h.edx, Nat.sub_zero]
     lt := by omega_using [hu]
     data := fun q _ => by rw [ite_eq_right (Nat.not_lt_zero q)]
     frame := Frame.refl _ _

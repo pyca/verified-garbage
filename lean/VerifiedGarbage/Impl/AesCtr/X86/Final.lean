@@ -27,7 +27,7 @@ in `sfx`, e.g. `_aesni`):
    a call of the same function on that one block, which leaves
    `CIPH_K(Tₙ₊₁)` there and `Tₙ₊₂` in `ctr`, and the first `u` bytes of the
    block XORed into the `u` bytes left, a byte at a time (the modes'
-   `tailByte`: from `ebx`, into `esi`, `ebp` of them);
+   `tailByte`: from `ebx`, into `esi`, `edx` of them);
 4. the registers restored.
 
 The registration's frame zeroes `save`, the block included, on return.
@@ -62,11 +62,11 @@ def tailMoves : List Instr :=
 /-- The block zeroed, and the arguments of the whole-block function on it. -/
 def tailArgs : List Instr := zeroBlock ++ tailMoves
 
-/-- The tail loop's operands: `ebx` the block, `ebp` the `u` bytes left, and
+/-- The tail loop's operands: `ebx` the block, `edx` the `u` bytes left, and
 `esi` the data after the whole blocks, `data + (len - u)`. -/
 def xorArgs : List Instr :=
-  [.mov .ebx (argOp 6), .alu .add .ebx (.imm 16), .mov .esi (argOp 3), .mov .ebp (argOp 4),
-   .mov .eax (.reg .ebp), .alu .and .ebp (.imm 15), .alu .sub .eax (.reg .ebp), .alu .add .esi (.reg .eax)]
+  [.mov .ebx (argOp 6), .alu .add .ebx (.imm 16), .mov .esi (argOp 3), .mov .edx (argOp 4),
+   .mov .eax (.reg .edx), .alu .and .edx (.imm 15), .alu .sub .eax (.reg .edx), .alu .add .esi (.reg .eax)]
 
 /-- The partial last block: the output block `CIPH_K(Tₙ₊₁)` in the block of
 `save`, by a call of the whole-block function `name`, `whole`, on it, and its

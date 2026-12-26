@@ -81,7 +81,7 @@ vg_sm4_ctr32_aesni:
 	jb 21f
 22:
 	mov esi, DWORD PTR [edi+704]
-	mov ebp, DWORD PTR [edi+708]
+	mov edx, DWORD PTR [edi+708]
 	mov eax, DWORD PTR [edi+712]
 	mov DWORD PTR [edi+624], eax
 	mov eax, DWORD PTR [edi+716]
@@ -421,7 +421,7 @@ vg_sm4_ctr32_aesni:
 	movdqu XMMWORD PTR [edi+656], xmm4
 	movdqu XMMWORD PTR [edi+672], xmm1
 	mov esi, DWORD PTR [edi+704]
-	mov ebp, DWORD PTR [edi+708]
+	mov edx, DWORD PTR [edi+708]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+624]
 	mov DWORD PTR [esi], eax
@@ -471,10 +471,10 @@ vg_sm4_ctr32_aesni:
 	xor eax, DWORD PTR [edi+684]
 	mov DWORD PTR [esi+60], eax
 	add esi, 64
-	sub ebp, 4
+	sub edx, 4
 	mov DWORD PTR [edi+704], esi
-	mov DWORD PTR [edi+708], ebp
-	cmp ebp, 4
+	mov DWORD PTR [edi+708], edx
+	cmp edx, 4
 	jae 22b
 21:
 	mov eax, DWORD PTR [edi+708]
@@ -482,7 +482,7 @@ vg_sm4_ctr32_aesni:
 	jb 24f
 25:
 	mov esi, DWORD PTR [edi+704]
-	mov ebp, DWORD PTR [edi+708]
+	mov edx, DWORD PTR [edi+708]
 	mov eax, DWORD PTR [edi+712]
 	mov DWORD PTR [edi+624], eax
 	mov eax, DWORD PTR [edi+716]
@@ -796,7 +796,7 @@ vg_sm4_ctr32_aesni:
 	movdqu XMMWORD PTR [edi+656], xmm4
 	movdqu XMMWORD PTR [edi+672], xmm1
 	mov esi, DWORD PTR [edi+704]
-	mov ebp, DWORD PTR [edi+708]
+	mov edx, DWORD PTR [edi+708]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+624]
 	mov DWORD PTR [esi], eax
@@ -822,10 +822,10 @@ vg_sm4_ctr32_aesni:
 	xor eax, DWORD PTR [edi+652]
 	mov DWORD PTR [esi+28], eax
 	add esi, 32
-	sub ebp, 2
+	sub edx, 2
 	mov DWORD PTR [edi+704], esi
-	mov DWORD PTR [edi+708], ebp
-	cmp ebp, 2
+	mov DWORD PTR [edi+708], edx
+	cmp edx, 2
 	jae 25b
 24:
 	mov eax, DWORD PTR [edi+708]
@@ -833,7 +833,7 @@ vg_sm4_ctr32_aesni:
 	je 27f
 28:
 	mov esi, DWORD PTR [edi+704]
-	mov ebp, DWORD PTR [edi+708]
+	mov edx, DWORD PTR [edi+708]
 	mov eax, DWORD PTR [edi+712]
 	mov DWORD PTR [edi+624], eax
 	mov eax, DWORD PTR [edi+716]
@@ -1134,7 +1134,7 @@ vg_sm4_ctr32_aesni:
 	movdqu XMMWORD PTR [edi+656], xmm4
 	movdqu XMMWORD PTR [edi+672], xmm1
 	mov esi, DWORD PTR [edi+704]
-	mov ebp, DWORD PTR [edi+708]
+	mov edx, DWORD PTR [edi+708]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+624]
 	mov DWORD PTR [esi], eax
@@ -1148,9 +1148,9 @@ vg_sm4_ctr32_aesni:
 	xor eax, DWORD PTR [edi+636]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+704], esi
-	mov DWORD PTR [edi+708], ebp
+	mov DWORD PTR [edi+708], edx
 	jne 28b
 27:
 	mov esi, DWORD PTR [esp+8]

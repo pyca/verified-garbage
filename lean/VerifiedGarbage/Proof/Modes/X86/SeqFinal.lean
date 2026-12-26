@@ -42,7 +42,7 @@ open VG.Spec.Aes (bytesAt)
 /-! ## The partial segment's bytes
 
 `tailLoop_wp`: from the `r > 0` bytes at `K` (in `ebx`) and `R` (in `esi`,
-their count in `ebp`), the loop of `tailByte` XORs each byte at `K` into
+their count in `edx`), the loop of `tailByte` XORs each byte at `K` into
 the byte at the same offset of `R`, and changes memory only there.
 -/
 
@@ -58,7 +58,7 @@ structure XPre (s₀ : State) (K R : BitVec 32) (r : Nat) : Prop where
 structure XInv (s₀ : State) (K R : BitVec 32) (r j : Nat) (s : State) : Prop where
   ebx : s.gpr .ebx = K + BitVec.ofNat 32 j
   esi : s.gpr .esi = R + BitVec.ofNat 32 j
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (r - j)
+  edx : s.gpr .edx = BitVec.ofNat 32 (r - j)
   lt : j < r
   data : ∀ q < r, s.mem (R.setWidth 64 + BitVec.ofNat 64 q) =
     if q < j then s₀.mem (R.setWidth 64 + BitVec.ofNat 64 q) ^^^ s₀.mem (K.setWidth 64 + BitVec.ofNat 64 q)
@@ -67,7 +67,7 @@ structure XInv (s₀ : State) (K R : BitVec 32) (r j : Nat) (s : State) : Prop w
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   syms : s.syms = s₀.syms
-  gpr : ∀ x, x ≠ .eax → x ≠ .ecx → x ≠ .ebx → x ≠ .esi → x ≠ .ebp → s.gpr x = s₀.gpr x
+  gpr : ∀ x, x ≠ .eax → x ≠ .ecx → x ≠ .ebx → x ≠ .esi → x ≠ .edx → s.gpr x = s₀.gpr x
 
 /-- The loop, done. -/
 structure XDone (s₀ : State) (K R : BitVec 32) (r : Nat) (s : State) : Prop where
@@ -77,7 +77,7 @@ structure XDone (s₀ : State) (K R : BitVec 32) (r : Nat) (s : State) : Prop wh
   frame : Frame [⟨R.setWidth 64, r⟩] s₀.mem s.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  gpr : ∀ x, x ≠ .eax → x ≠ .ecx → x ≠ .ebx → x ≠ .esi → x ≠ .ebp → s.gpr x = s₀.gpr x
+  gpr : ∀ x, x ≠ .eax → x ≠ .ecx → x ≠ .ebx → x ≠ .esi → x ≠ .edx → s.gpr x = s₀.gpr x
 
 /-- `[K + j]`, as the code addresses it. -/
 theorem addr_off {K : BitVec 32} {j : Nat} (h : K.toNat + j < 2 ^ 32) :
@@ -117,7 +117,7 @@ theorem tailByte_wp {s₀ : State} {K R : BitVec 32} {r : Nat} (hp : XPre s₀ K
   -- Registers.
   obtain g₄ : ∀ x, x ≠ .eax → x ≠ .ecx → s₄.gpr x = s.gpr x := fun x h1 h2 => by
     rw [u₄.gpr, u₃.other x h2, u₂.other x h2, u₁.other x h1]
-  obtain gR : ∀ x, x ≠ .eax → x ≠ .ecx → x ≠ .ebx → x ≠ .esi → x ≠ .ebp → s₇.gpr x = s.gpr x :=
+  obtain gR : ∀ x, x ≠ .eax → x ≠ .ecx → x ≠ .ebx → x ≠ .esi → x ≠ .edx → s₇.gpr x = s.gpr x :=
     fun x h1 h2 h3 h4 h5 => by rw [u₇.other x h5, u₆.other x h4, u₅.other x h3, g₄ x h1 h2]
   obtain ebx₇ : s₇.gpr .ebx = K + BitVec.ofNat 32 (j + 1) := by
     rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, g₄ _ (by decide) (by decide), hi.ebx]
@@ -125,10 +125,10 @@ theorem tailByte_wp {s₀ : State} {K R : BitVec 32} {r : Nat} (hp : XPre s₀ K
   obtain esi₇ : s₇.gpr .esi = R + BitVec.ofNat 32 (j + 1) := by
     rw [u₇.other _ (by decide), u₆.gpr, u₅.other _ (by decide), g₄ _ (by decide) (by decide), hi.esi]
     exact ofNat_add_one R j
-  obtain ebp₆ : s₆.gpr .ebp = BitVec.ofNat 32 (r - j) := by
-    rw [u₆.other _ (by decide), u₅.other _ (by decide), g₄ _ (by decide) (by decide), hi.ebp]
-  obtain ebp₇ : s₇.gpr .ebp = BitVec.ofNat 32 (r - (j + 1)) := by
-    rw [u₇.gpr, ebp₆, Wp.ofNat_pred (by omega_using [hj])]; rfl
+  obtain edx₆ : s₆.gpr .edx = BitVec.ofNat 32 (r - j) := by
+    rw [u₆.other _ (by decide), u₅.other _ (by decide), g₄ _ (by decide) (by decide), hi.edx]
+  obtain edx₇ : s₇.gpr .edx = BitVec.ofNat 32 (r - (j + 1)) := by
+    rw [u₇.gpr, edx₆, Wp.ofNat_pred (by omega_using [hj])]; rfl
   -- Memory.
   obtain ecx₃ : (s₃.gpr .ecx).setWidth 8 = s.mem (R.setWidth 64 + BitVec.ofNat 64 j) ^^^
       s.mem (K.setWidth 64 + BitVec.ofNat 64 j) := by
@@ -164,15 +164,15 @@ theorem tailByte_wp {s₀ : State} {K R : BitVec 32} {r : Nat} (hp : XPre s₀ K
   obtain rd₇ : s₇.rd = s₀.rd := by rw [u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, hi.rd]
   obtain wr₇ : s₇.wr = s₀.wr := by rw [u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, hi.wr]
   obtain sy₇ : s₇.syms = s₀.syms := by rw [u₇.syms, u₆.syms, u₅.syms, u₄.syms, u₃.syms, u₂.syms, u₁.syms, hi.syms]
-  obtain gpr₇ : ∀ x, x ≠ .eax → x ≠ .ecx → x ≠ .ebx → x ≠ .esi → x ≠ .ebp → s₇.gpr x = s₀.gpr x :=
+  obtain gpr₇ : ∀ x, x ≠ .eax → x ≠ .ecx → x ≠ .ebx → x ≠ .esi → x ≠ .edx → s₇.gpr x = s₀.gpr x :=
     fun x h1 h2 h3 h4 h5 => by rw [gR x h1 h2 h3 h4 h5, hi.gpr x h1 h2 h3 h4 h5]
   obtain hz : s₇.zf = some (decide (j + 1 = r)) := by
-    rw [z₇, ebp₆, Wp.ofNat_pred (by omega_using [hj]), Wp.ofNat_beq_zero (by omega_using [hR])]
+    rw [z₇, edx₆, Wp.ofNat_pred (by omega_using [hj]), Wp.ofNat_beq_zero (by omega_using [hR])]
     exact congrArg some (decide_eq_decide.mpr (by omega_using [hj]))
   by_cases hdone : j + 1 = r
   · refine .inl ⟨by rw [hz, decide_eq_true hdone], fun q hq => ?_, fr₇, rd₇, wr₇, gpr₇⟩
     rw [data₇ q hq, ite_eq_left (by omega_using [hq, hdone])]
-  · exact .inr ⟨by rw [hz, decide_eq_false hdone], ebx₇, esi₇, ebp₇, by omega_using [hj, hdone], data₇, fr₇, rd₇,
+  · exact .inr ⟨by rw [hz, decide_eq_false hdone], ebx₇, esi₇, edx₇, by omega_using [hj, hdone], data₇, fr₇, rd₇,
       wr₇, sy₇, gpr₇⟩
 
 /-- The loop, from its first byte. -/
@@ -335,22 +335,22 @@ theorem preF_wp (cs : CoreSpec c) {M : Mode} {s₀ : State} {B D : BitVec 32} {n
 with a block. -/
 theorem cmpL_wp {s : State} {B : BitVec 32} (hb : s.gpr sb = B) (hS : ScrIn s B c.total) (hL : Layout c)
     {Q : State → Prop}
-    (k : ∀ s', s'.gpr .esi = s.mem.readW (slotA B c.dSlot) 32 → s'.gpr .ebp = s.mem.readW (slotA B c.nSlot) 32 →
-      (∀ r, r ≠ .esi → r ≠ .ebp → s'.gpr r = s.gpr r) → s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr →
+    (k : ∀ s', s'.gpr .esi = s.mem.readW (slotA B c.dSlot) 32 → s'.gpr .edx = s.mem.readW (slotA B c.nSlot) 32 →
+      (∀ r, r ≠ .esi → r ≠ .edx → s'.gpr r = s.gpr r) → s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr →
       s'.syms = s.syms → s'.cf = some (decide ((s.mem.readW (slotA B c.nSlot) 32).toNat < 4 * c.bw)) → Q s') :
-    WP isa (.block (c.load ++ ([.alu .cmp .ebp (.imm (BitVec.ofNat 32 (4 * c.bw)))] : List Instr))) s Q := by
+    WP isa (.block (c.load ++ ([.alu .cmp .edx (.imm (BitVec.ofNat 32 (4 * c.bw)))] : List Instr))) s Q := by
   have hbw := hL.bw_le
   refine WP.syms_intro ?_
-  refine load_wp hb hS hL fun s₁ esi₁ ebp₁ g₁ m₁ rd₁ wr₁ => wp_cmpi fun s₂ f₂ cf₂ _ => WP.block_nil fun sy₂ => ?_
-  refine k s₂ (by rw [f₂.gpr, esi₁]) (by rw [f₂.gpr, ebp₁]) (fun r h1 h2 => by rw [f₂.gpr, g₁ r h1 h2])
+  refine load_wp hb hS hL fun s₁ esi₁ edx₁ g₁ m₁ rd₁ wr₁ => wp_cmpi fun s₂ f₂ cf₂ _ => WP.block_nil fun sy₂ => ?_
+  refine k s₂ (by rw [f₂.gpr, esi₁]) (by rw [f₂.gpr, edx₁]) (fun r h1 h2 => by rw [f₂.gpr, g₁ r h1 h2])
     (by rw [f₂.mem, m₁]) (by rw [f₂.rd, rd₁]) (by rw [f₂.wr, wr₁]) sy₂ ?_
-  rw [cf₂, ebp₁, Wp.toNat_ofNat_lt (by omega_using [hbw])]
+  rw [cf₂, edx₁, Wp.toNat_ofNat_lt (by omega_using [hbw])]
 
 /-- The data pointer and the bytes left back to their slots. -/
 theorem storeBack_wp {s : State} {B : BitVec 32} (hb : s.gpr sb = B) (hS : ScrIn s B c.total) (hL : Layout c)
     {Q : State → Prop}
     (k : ∀ s', s'.gpr = s.gpr → s'.zf = s.zf →
-      s'.mem = (s.mem.writeW (slotA B c.dSlot) (s.gpr .esi)).writeW (slotA B c.nSlot) (s.gpr .ebp) →
+      s'.mem = (s.mem.writeW (slotA B c.dSlot) (s.gpr .esi)).writeW (slotA B c.nSlot) (s.gpr .edx) →
       s'.rd = s.rd → s'.wr = s.wr → s'.syms = s.syms → Q s') :
     WP isa (.block c.storeBack) s Q := by
   have := hL.room
@@ -374,10 +374,10 @@ theorem dn_frame (m : Mem) (B : BitVec 32) (d n : BitVec 32) :
 /-- On by a block. -/
 theorem advanceBytes_wp {s : State} {B : BitVec 32} (hb : s.gpr sb = B) (hS : ScrIn s B c.total) (hL : Layout c)
     {Q : State → Prop}
-    (k : ∀ s', s'.zf = some (s.gpr .ebp - BitVec.ofNat 32 (4 * c.bw) == 0) →
-      (∀ r, r ≠ .esi → r ≠ .ebp → s'.gpr r = s.gpr r) →
+    (k : ∀ s', s'.zf = some (s.gpr .edx - BitVec.ofNat 32 (4 * c.bw) == 0) →
+      (∀ r, r ≠ .esi → r ≠ .edx → s'.gpr r = s.gpr r) →
       s'.mem = (s.mem.writeW (slotA B c.dSlot) (s.gpr .esi + BitVec.ofNat 32 (4 * c.bw))).writeW (slotA B c.nSlot)
-        (s.gpr .ebp - BitVec.ofNat 32 (4 * c.bw)) → s'.rd = s.rd → s'.wr = s.wr → s'.syms = s.syms → Q s') :
+        (s.gpr .edx - BitVec.ofNat 32 (4 * c.bw)) → s'.rd = s.rd → s'.wr = s.wr → s'.syms = s.syms → Q s') :
     WP isa (.block c.advanceBytes) s Q := by
   simp only [Core.advanceBytes, List.cons_append, List.nil_append]
   refine wp_addi fun s₁ u₁ => wp_subi fun s₂ u₂ _ z₂ => ?_
@@ -453,7 +453,7 @@ theorem whole_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D :
     (hm : Mid cs s₀ B D (4 * c.bw) j k s (cryptBuf (4 * c.bw) (cs.cipher k)
       (applyOps M.pre (cont (areas c B D (4 * c.bw) j) s.mem))) s₃)
     (hesi : s₃.gpr .esi = D + BitVec.ofNat 32 (4 * c.bw * j))
-    (hebp : s₃.gpr .ebp = BitVec.ofNat 32 (len - 4 * c.bw * j)) :
+    (hedx : s₃.gpr .edx = BitVec.ofNat 32 (len - 4 * c.bw * j)) :
     WP isa (.block (c.opsCode M.post ++ c.advanceBytes)) s₃ fun s' =>
       (s'.zf = some true ∧ FDone cs s₀ B D len k F c0 xs tl s') ∨
         (s'.zf = some false ∧ FInv cs s₀ B D len k F c0 xs tl (j + 1) s') := by
@@ -479,9 +479,9 @@ theorem whole_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D :
   refine advanceBytes_wp b₅ (hS wr₅') hL fun s₆ z₆ g₆ m₆ rd₆ wr₆ sy₆ => ?_
   intro sy
   obtain esi₅ : s₅.gpr .esi = D + BitVec.ofNat 32 (4 * c.bw * j) := by rw [g₅ _ (by decide) (by decide), hesi]
-  obtain ebp₅ : s₅.gpr .ebp = BitVec.ofNat 32 (len - 4 * c.bw * j) := by rw [g₅ _ (by decide) (by decide), hebp]
-  rw [esi₅, ebp₅] at m₆
-  rw [ebp₅] at z₆
+  obtain edx₅ : s₅.gpr .edx = BitVec.ofNat 32 (len - 4 * c.bw * j) := by rw [g₅ _ (by decide) (by decide), hedx]
+  rw [esi₅, edx₅] at m₆
+  rw [edx₅] at z₆
   -- The step's outputs.
   let A := areas c B D (4 * c.bw) j
   obtain hstep : Agree (lens c (4 * c.bw)) (cont A s₅.mem) (stepA M (4 * c.bw) (cs.cipher k) (cont A s.mem)) :=
@@ -527,7 +527,7 @@ theorem whole_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D :
       ((run F c0 (xs.take j)).1 ++ [(F (run F c0 (xs.take j)).2 (xs[j]'(by omega_using [hxs, hjn]))).1],
         (F (run F c0 (xs.take j)).2 (xs[j]'(by omega_using [hxs, hjn]))).2) := by
     rw [List.take_add_one, List.getElem?_eq_getElem (by omega_using [hxs, hjn]), Option.toList_some, run_snoc]
-  obtain gg : ∀ r, r ≠ .esi → r ≠ .ebp → r ≠ .eax → r ≠ .ecx → s₆.gpr r = s₃.gpr r := fun r h1 h2 h3 h4 => by
+  obtain gg : ∀ r, r ≠ .esi → r ≠ .edx → r ≠ .eax → r ≠ .ecx → s₆.gpr r = s₃.gpr r := fun r h1 h2 h3 h4 => by
     rw [g₆ r h1 h2, g₅ r h3 h4]
   obtain b₆ : s₆.gpr sb = B := by rw [gg _ (by decide) (by decide) (by decide) (by decide)]; exact hm.b
   obtain esp₆ : s₆.gpr .esp = s₀.gpr .esp := by
@@ -681,7 +681,7 @@ theorem part_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D : 
       (cryptBuf (4 * c.bw) (cs.cipher k) (applyOps M.pre (cont (areas c B
         (D + BitVec.ofNat 32 (4 * c.bw * (len / (4 * c.bw)))) (len % (4 * c.bw)) 0) s.mem))) s₃)
     (hesi : s₃.gpr .esi = D + BitVec.ofNat 32 (4 * c.bw * (len / (4 * c.bw))))
-    (hebp : s₃.gpr .ebp = BitVec.ofNat 32 (len % (4 * c.bw))) :
+    (hedx : s₃.gpr .edx = BitVec.ofNat 32 (len % (4 * c.bw))) :
     WP isa (.seq (.block (c.opsCode (copyBlk c.bw .chn .buf) ++ c.tailStart))
       (.seq (.loop (.block tailByte) .ne) (.block c.storeBack))) s₃ fun s' =>
         s'.zf = some true ∧ FDone cs s₀ B D len k F c0 xs tl s' := by
@@ -699,7 +699,7 @@ theorem part_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D : 
   obtain hmlt : len % (4 * c.bw) < 4 * c.bw := Nat.mod_lt _ (by omega_using [hbw0])
   rw [hpre] at hm
   generalize hDt : D + BitVec.ofNat 32 (4 * c.bw * (len / (4 * c.bw))) = Dt at hm hesi hT
-  generalize hrr : len % (4 * c.bw) = rr at hm hebp hT hr hmlt htl
+  generalize hrr : len % (4 * c.bw) = rr at hm hedx hT hr hmlt htl
   obtain eDt : Dt.setWidth 64 = tailA c D len := by rw [← hDt]; exact tailD_eq hD (by rw [hrr]; exact hr)
   obtain tDt : Dt.toNat = D.toNat + 4 * c.bw * (len / (4 * c.bw)) := by
     rw [← hDt]; exact tailD_toNat hD (by rw [hrr]; exact hr)
@@ -749,7 +749,7 @@ theorem part_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D : 
     { ebx := by
         rw [u₆.gpr, u₅.gpr, g₄ _ (by decide) (by decide), hm.b]; exact (BitVec.add_zero _).symm
       esi := by rw [g₆ _ (by decide) (by decide) (by decide), hesi]; exact (BitVec.add_zero _).symm
-      ebp := by rw [g₆ _ (by decide) (by decide) (by decide), hebp, Nat.sub_zero]
+      edx := by rw [g₆ _ (by decide) (by decide) (by decide), hedx, Nat.sub_zero]
       lt := hr
       data := fun q _ => by rw [ite_eq_right (Nat.not_lt_zero _)]
       frame := Frame.refl _ _
@@ -857,7 +857,7 @@ theorem seg_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D : B
     obtain hR := regs hF hjn
     refine WP.seq (WP.mono (preF_wp cs hF (hpre' _) hjn hI.b hI.esp hI.rd hI.wr hI.dp hI.ready) fun s₂ h₂ => ?_)
     refine WP.seq (WP.mono (crypt_step cs hF hjn h₂) fun s₃ h₃ => ?_)
-    refine WP.seq (cmpL_wp h₃.b (hS h₃.wr) hL fun s₄ esi₄ ebp₄ g₄ m₄ rd₄ wr₄ sy₄ cf₄ => ?_)
+    refine WP.seq (cmpL_wp h₃.b (hS h₃.wr) hL fun s₄ esi₄ edx₄ g₄ m₄ rd₄ wr₄ sy₄ cf₄ => ?_)
     obtain dp₃ : s₃.mem.readW (slotA B c.dSlot) 32 = D + BitVec.ofNat 32 (4 * c.bw * j) := by
       rw [h₃.frame.readW (Region.contains_self _ _) hR.dKeep (by decide), hI.dp]
     obtain np₃ : s₃.mem.readW (slotA B c.nSlot) 32 = BitVec.ofNat 32 (len - 4 * c.bw * j) := by
@@ -866,7 +866,7 @@ theorem seg_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D : B
     refine WP.ite false (by
       show s₄.cf = _
       rw [cf₄, np₃, hnp, decide_eq_false (by omega_using [hw])]) (fun h => by cases h) fun _ => ?_
-    exact whole_wp cs hp hM hpost hcomp hxs htl hw hI hm₄ (by rw [esi₄, dp₃]) (by rw [ebp₄, np₃])
+    exact whole_wp cs hp hM hpost hcomp hxs htl hw hI hm₄ (by rw [esi₄, dp₃]) (by rw [edx₄, np₃])
   · -- The partial segment.
     obtain hjr : len - 4 * c.bw * j < 4 * c.bw := by omega_using [hw, hlt, hbw0]
     obtain hjW : len / (4 * c.bw) = j := by
@@ -881,7 +881,7 @@ theorem seg_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D : B
     refine WP.seq (WP.mono (preF_wp cs hT (hpre' _) (j := 0) (by decide) hI.b hI.esp hI.rd hI.wr
       (by rw [hI.dp, Nat.mul_zero]; exact (BitVec.add_zero _).symm) hI.ready) fun s₂ h₂ => ?_)
     refine WP.seq (WP.mono (crypt_step cs hT (by decide) h₂) fun s₃ h₃ => ?_)
-    refine WP.seq (cmpL_wp h₃.b (hS h₃.wr) hL fun s₄ esi₄ ebp₄ g₄ m₄ rd₄ wr₄ sy₄ cf₄ => ?_)
+    refine WP.seq (cmpL_wp h₃.b (hS h₃.wr) hL fun s₄ esi₄ edx₄ g₄ m₄ rd₄ wr₄ sy₄ cf₄ => ?_)
     obtain dp₃ : s₃.mem.readW (slotA B c.dSlot) 32 =
         D + BitVec.ofNat 32 (4 * c.bw * (len / (4 * c.bw))) := by
       rw [h₃.frame.readW (Region.contains_self _ _) hR.dKeep (by decide), hI.dp]
@@ -891,7 +891,7 @@ theorem seg_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D : B
     refine WP.ite true (by
       show s₄.cf = _
       rw [cf₄, np₃, hnp, decide_eq_true hjr]) (fun _ => ?_) (fun h => by cases h)
-    exact WP.mono (part_wp cs hp hpre hxs htl hr hI hm₄ (by rw [esi₄, dp₃]) (by rw [ebp₄, np₃, ← hmod]))
+    exact WP.mono (part_wp cs hp hpre hxs htl hr hI hm₄ (by rw [esi₄, dp₃]) (by rw [edx₄, np₃, ← hmod]))
       fun _ h => .inl h
 
 theorem segLoop_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D : BitVec 32} {len : Nat}

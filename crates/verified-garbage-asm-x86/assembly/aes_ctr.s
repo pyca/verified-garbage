@@ -404,10 +404,10 @@ vg_aes_ctr_final_aesni:
 	mov ebx, DWORD PTR [esp+28]
 	add ebx, 16
 	mov esi, DWORD PTR [esp+16]
-	mov ebp, DWORD PTR [esp+20]
-	mov eax, ebp
-	and ebp, 15
-	sub eax, ebp
+	mov edx, DWORD PTR [esp+20]
+	mov eax, edx
+	and edx, 15
+	sub eax, edx
 	add esi, eax
 21:
 	movzx eax, BYTE PTR [ebx]
@@ -416,7 +416,7 @@ vg_aes_ctr_final_aesni:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 21b
 20:
 	mov eax, DWORD PTR [esp+28]
@@ -532,10 +532,10 @@ vg_aes_ctr_final_ssse3:
 	mov ebx, DWORD PTR [esp+28]
 	add ebx, 16
 	mov esi, DWORD PTR [esp+16]
-	mov ebp, DWORD PTR [esp+20]
-	mov eax, ebp
-	and ebp, 15
-	sub eax, ebp
+	mov edx, DWORD PTR [esp+20]
+	mov eax, edx
+	and edx, 15
+	sub eax, edx
 	add esi, eax
 21:
 	movzx eax, BYTE PTR [ebx]
@@ -544,7 +544,7 @@ vg_aes_ctr_final_ssse3:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 21b
 20:
 	mov eax, DWORD PTR [esp+28]
@@ -660,10 +660,10 @@ vg_aes_ctr_final:
 	mov ebx, DWORD PTR [esp+28]
 	add ebx, 16
 	mov esi, DWORD PTR [esp+16]
-	mov ebp, DWORD PTR [esp+20]
-	mov eax, ebp
-	and ebp, 15
-	sub eax, ebp
+	mov edx, DWORD PTR [esp+20]
+	mov eax, edx
+	and edx, 15
+	sub eax, edx
 	add esi, eax
 21:
 	movzx eax, BYTE PTR [ebx]
@@ -672,7 +672,7 @@ vg_aes_ctr_final:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 21b
 20:
 	mov eax, DWORD PTR [esp+28]

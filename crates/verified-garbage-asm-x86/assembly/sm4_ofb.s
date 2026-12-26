@@ -79,7 +79,7 @@ vg_sm4_ofb_aesni:
 	je 21f
 22:
 	mov esi, DWORD PTR [edi+640]
-	mov ebp, DWORD PTR [edi+644]
+	mov edx, DWORD PTR [edi+644]
 	mov eax, DWORD PTR [edi+648]
 	mov DWORD PTR [edi+16], eax
 	mov eax, DWORD PTR [edi+652]
@@ -283,7 +283,7 @@ vg_sm4_ofb_aesni:
 	pxor xmm2, xmm3
 	movdqu XMMWORD PTR [edi+16], xmm2
 	mov esi, DWORD PTR [edi+640]
-	mov ebp, DWORD PTR [edi+644]
+	mov edx, DWORD PTR [edi+644]
 	mov eax, DWORD PTR [edi+16]
 	mov DWORD PTR [edi+648], eax
 	mov eax, DWORD PTR [edi+20]
@@ -305,9 +305,9 @@ vg_sm4_ofb_aesni:
 	xor eax, DWORD PTR [edi+28]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+640], esi
-	mov DWORD PTR [edi+644], ebp
+	mov DWORD PTR [edi+644], edx
 	jne 22b
 21:
 	mov esi, DWORD PTR [esp+8]
@@ -444,7 +444,7 @@ vg_sm4_ofb:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+1456]
 	mov DWORD PTR [edi+256], eax
 	mov eax, DWORD PTR [edi+1460]
@@ -464,7 +464,7 @@ vg_sm4_ofb:
 	mov DWORD PTR [edi+1448], esi
 	mov DWORD PTR [edi+1452], ebp
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+256]
 	mov DWORD PTR [edi+1456], eax
 	mov eax, DWORD PTR [edi+260]
@@ -486,9 +486,9 @@ vg_sm4_ofb:
 	xor eax, DWORD PTR [edi+268]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], edx
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+8]
@@ -622,7 +622,7 @@ vg_sm4_ofb_final_aesni:
 	je 21f
 22:
 	mov esi, DWORD PTR [edi+640]
-	mov ebp, DWORD PTR [edi+644]
+	mov edx, DWORD PTR [edi+644]
 	mov eax, DWORD PTR [edi+648]
 	mov DWORD PTR [edi+16], eax
 	mov eax, DWORD PTR [edi+652]
@@ -826,8 +826,8 @@ vg_sm4_ofb_final_aesni:
 	pxor xmm2, xmm3
 	movdqu XMMWORD PTR [edi+16], xmm2
 	mov esi, DWORD PTR [edi+640]
-	mov ebp, DWORD PTR [edi+644]
-	cmp ebp, 16
+	mov edx, DWORD PTR [edi+644]
+	cmp edx, 16
 	jb 24f
 	mov eax, DWORD PTR [edi+16]
 	mov DWORD PTR [edi+648], eax
@@ -850,9 +850,9 @@ vg_sm4_ofb_final_aesni:
 	xor eax, DWORD PTR [edi+28]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+640], esi
-	mov DWORD PTR [edi+644], ebp
+	mov DWORD PTR [edi+644], edx
 	jmp 25f
 24:
 	mov eax, DWORD PTR [edi+16]
@@ -872,10 +872,10 @@ vg_sm4_ofb_final_aesni:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 26b
 	mov DWORD PTR [edi+640], esi
-	mov DWORD PTR [edi+644], ebp
+	mov DWORD PTR [edi+644], edx
 25:
 	jne 22b
 21:
@@ -1013,7 +1013,7 @@ vg_sm4_ofb_final:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+1456]
 	mov DWORD PTR [edi+256], eax
 	mov eax, DWORD PTR [edi+1460]
@@ -1033,8 +1033,8 @@ vg_sm4_ofb_final:
 	mov DWORD PTR [edi+1448], esi
 	mov DWORD PTR [edi+1452], ebp
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
-	cmp ebp, 16
+	mov edx, DWORD PTR [edi+1452]
+	cmp edx, 16
 	jb 22f
 	mov eax, DWORD PTR [edi+256]
 	mov DWORD PTR [edi+1456], eax
@@ -1057,9 +1057,9 @@ vg_sm4_ofb_final:
 	xor eax, DWORD PTR [edi+268]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], edx
 	jmp 23f
 22:
 	mov eax, DWORD PTR [edi+256]
@@ -1079,10 +1079,10 @@ vg_sm4_ofb_final:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 24b
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], edx
 23:
 	jne 21b
 20:

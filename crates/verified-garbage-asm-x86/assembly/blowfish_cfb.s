@@ -37,7 +37,7 @@ vg_blowfish_cfb64_encrypt_ssse3:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+400]
-	mov ebp, DWORD PTR [edi+404]
+	mov edx, DWORD PTR [edi+404]
 	mov eax, DWORD PTR [edi+408]
 	mov DWORD PTR [edi+8], eax
 	mov eax, DWORD PTR [edi+412]
@@ -53,7 +53,7 @@ vg_blowfish_cfb64_encrypt_ssse3:
 	mov DWORD PTR [edi+8], ecx
 	mov DWORD PTR [edi+12], edx
 	mov esi, DWORD PTR [edi+400]
-	mov ebp, DWORD PTR [edi+404]
+	mov edx, DWORD PTR [edi+404]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+8]
 	mov DWORD PTR [esi], eax
@@ -65,9 +65,9 @@ vg_blowfish_cfb64_encrypt_ssse3:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+412], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+400], esi
-	mov DWORD PTR [edi+404], ebp
+	mov DWORD PTR [edi+404], edx
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+8]
@@ -169,7 +169,7 @@ vg_blowfish_cfb64_encrypt:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+64]
-	mov ebp, DWORD PTR [edi+68]
+	mov edx, DWORD PTR [edi+68]
 	mov eax, DWORD PTR [edi+72]
 	mov DWORD PTR [edi+40], eax
 	mov eax, DWORD PTR [edi+76]
@@ -194,7 +194,7 @@ vg_blowfish_cfb64_encrypt:
 	mov DWORD PTR [ebp+44], eax
 	mov edi, ebp
 	mov esi, DWORD PTR [edi+64]
-	mov ebp, DWORD PTR [edi+68]
+	mov edx, DWORD PTR [edi+68]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+40]
 	mov DWORD PTR [esi], eax
@@ -206,9 +206,9 @@ vg_blowfish_cfb64_encrypt:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+76], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+64], esi
-	mov DWORD PTR [edi+68], ebp
+	mov DWORD PTR [edi+68], edx
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+8]
@@ -290,7 +290,7 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	jb 20f
 21:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi+872]
 	mov DWORD PTR [edi+384], eax
 	mov eax, DWORD PTR [edi+876]
@@ -424,7 +424,7 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	add edx, 4096
 	call {vg_blowfish_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+384]
 	mov DWORD PTR [esi], eax
@@ -522,10 +522,10 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	xor eax, DWORD PTR [edi+508]
 	mov DWORD PTR [esi+124], eax
 	add esi, 128
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 16
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 16
 	jae 21b
 20:
 	mov eax, DWORD PTR [edi+868]
@@ -533,7 +533,7 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	jb 22f
 23:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi+872]
 	mov DWORD PTR [edi+384], eax
 	mov eax, DWORD PTR [edi+876]
@@ -603,7 +603,7 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	add edx, 4096
 	call {vg_blowfish_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+384]
 	mov DWORD PTR [esi], eax
@@ -653,10 +653,10 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	xor eax, DWORD PTR [edi+444]
 	mov DWORD PTR [esi+60], eax
 	add esi, 64
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 8
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 8
 	jae 23b
 22:
 	mov eax, DWORD PTR [edi+868]
@@ -664,7 +664,7 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	jb 24f
 25:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi+872]
 	mov DWORD PTR [edi+384], eax
 	mov eax, DWORD PTR [edi+876]
@@ -702,7 +702,7 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	add edx, 4096
 	call {vg_blowfish_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+384]
 	mov DWORD PTR [esi], eax
@@ -728,10 +728,10 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	xor eax, DWORD PTR [edi+412]
 	mov DWORD PTR [esi+28], eax
 	add esi, 32
-	sub ebp, 4
+	sub edx, 4
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 4
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 4
 	jae 25b
 24:
 	mov eax, DWORD PTR [edi+868]
@@ -739,7 +739,7 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	jb 26f
 27:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi+872]
 	mov DWORD PTR [edi+384], eax
 	mov eax, DWORD PTR [edi+876]
@@ -761,7 +761,7 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	add edx, 4096
 	call {vg_blowfish_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+384]
 	mov DWORD PTR [esi], eax
@@ -775,10 +775,10 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	xor eax, DWORD PTR [edi+396]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 2
+	sub edx, 2
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 2
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 2
 	jae 27b
 26:
 	mov eax, DWORD PTR [edi+868]
@@ -786,7 +786,7 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	je 28f
 29:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi+872]
 	mov DWORD PTR [edi+384], eax
 	mov eax, DWORD PTR [edi+876]
@@ -800,7 +800,7 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	add edx, 4096
 	call {vg_blowfish_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+384]
 	mov DWORD PTR [esi], eax
@@ -808,9 +808,9 @@ vg_blowfish_cfb64_decrypt_ssse3:
 	xor eax, DWORD PTR [edi+388]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
+	mov DWORD PTR [edi+868], edx
 	jne 29b
 28:
 	mov esi, DWORD PTR [esp+8]
@@ -941,7 +941,7 @@ vg_blowfish_cfb64_decrypt:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+64]
-	mov ebp, DWORD PTR [edi+68]
+	mov edx, DWORD PTR [edi+68]
 	mov eax, DWORD PTR [edi+72]
 	mov DWORD PTR [edi+40], eax
 	mov eax, DWORD PTR [edi+76]
@@ -966,7 +966,7 @@ vg_blowfish_cfb64_decrypt:
 	mov DWORD PTR [ebp+44], eax
 	mov edi, ebp
 	mov esi, DWORD PTR [edi+64]
-	mov ebp, DWORD PTR [edi+68]
+	mov edx, DWORD PTR [edi+68]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+72], eax
 	mov eax, DWORD PTR [esi+4]
@@ -978,9 +978,9 @@ vg_blowfish_cfb64_decrypt:
 	xor eax, DWORD PTR [edi+44]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+64], esi
-	mov DWORD PTR [edi+68], ebp
+	mov DWORD PTR [edi+68], edx
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+8]
@@ -1060,7 +1060,7 @@ vg_blowfish_cfb64_encrypt_final_ssse3:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+400]
-	mov ebp, DWORD PTR [edi+404]
+	mov edx, DWORD PTR [edi+404]
 	mov eax, DWORD PTR [edi+408]
 	mov DWORD PTR [edi+8], eax
 	mov eax, DWORD PTR [edi+412]
@@ -1076,8 +1076,8 @@ vg_blowfish_cfb64_encrypt_final_ssse3:
 	mov DWORD PTR [edi+8], ecx
 	mov DWORD PTR [edi+12], edx
 	mov esi, DWORD PTR [edi+400]
-	mov ebp, DWORD PTR [edi+404]
-	cmp ebp, 8
+	mov edx, DWORD PTR [edi+404]
+	cmp edx, 8
 	jb 22f
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+8]
@@ -1090,9 +1090,9 @@ vg_blowfish_cfb64_encrypt_final_ssse3:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+412], eax
 	add esi, 8
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+400], esi
-	mov DWORD PTR [edi+404], ebp
+	mov DWORD PTR [edi+404], edx
 	jmp 23f
 22:
 	mov eax, DWORD PTR [edi+8]
@@ -1108,10 +1108,10 @@ vg_blowfish_cfb64_encrypt_final_ssse3:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 24b
 	mov DWORD PTR [edi+400], esi
-	mov DWORD PTR [edi+404], ebp
+	mov DWORD PTR [edi+404], edx
 23:
 	jne 21b
 20:
@@ -1214,7 +1214,7 @@ vg_blowfish_cfb64_encrypt_final:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+64]
-	mov ebp, DWORD PTR [edi+68]
+	mov edx, DWORD PTR [edi+68]
 	mov eax, DWORD PTR [edi+72]
 	mov DWORD PTR [edi+40], eax
 	mov eax, DWORD PTR [edi+76]
@@ -1239,8 +1239,8 @@ vg_blowfish_cfb64_encrypt_final:
 	mov DWORD PTR [ebp+44], eax
 	mov edi, ebp
 	mov esi, DWORD PTR [edi+64]
-	mov ebp, DWORD PTR [edi+68]
-	cmp ebp, 8
+	mov edx, DWORD PTR [edi+68]
+	cmp edx, 8
 	jb 22f
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+40]
@@ -1253,9 +1253,9 @@ vg_blowfish_cfb64_encrypt_final:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+76], eax
 	add esi, 8
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+64], esi
-	mov DWORD PTR [edi+68], ebp
+	mov DWORD PTR [edi+68], edx
 	jmp 23f
 22:
 	mov eax, DWORD PTR [edi+40]
@@ -1271,10 +1271,10 @@ vg_blowfish_cfb64_encrypt_final:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 24b
 	mov DWORD PTR [edi+64], esi
-	mov DWORD PTR [edi+68], ebp
+	mov DWORD PTR [edi+68], edx
 23:
 	jne 21b
 20:
@@ -1355,7 +1355,7 @@ vg_blowfish_cfb64_decrypt_final_ssse3:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+400]
-	mov ebp, DWORD PTR [edi+404]
+	mov edx, DWORD PTR [edi+404]
 	mov eax, DWORD PTR [edi+408]
 	mov DWORD PTR [edi+8], eax
 	mov eax, DWORD PTR [edi+412]
@@ -1371,8 +1371,8 @@ vg_blowfish_cfb64_decrypt_final_ssse3:
 	mov DWORD PTR [edi+8], ecx
 	mov DWORD PTR [edi+12], edx
 	mov esi, DWORD PTR [edi+400]
-	mov ebp, DWORD PTR [edi+404]
-	cmp ebp, 8
+	mov edx, DWORD PTR [edi+404]
+	cmp edx, 8
 	jb 22f
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+408], eax
@@ -1385,9 +1385,9 @@ vg_blowfish_cfb64_decrypt_final_ssse3:
 	xor eax, DWORD PTR [edi+12]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+400], esi
-	mov DWORD PTR [edi+404], ebp
+	mov DWORD PTR [edi+404], edx
 	jmp 23f
 22:
 	mov eax, DWORD PTR [edi+8]
@@ -1403,10 +1403,10 @@ vg_blowfish_cfb64_decrypt_final_ssse3:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 24b
 	mov DWORD PTR [edi+400], esi
-	mov DWORD PTR [edi+404], ebp
+	mov DWORD PTR [edi+404], edx
 23:
 	jne 21b
 20:
@@ -1509,7 +1509,7 @@ vg_blowfish_cfb64_decrypt_final:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+64]
-	mov ebp, DWORD PTR [edi+68]
+	mov edx, DWORD PTR [edi+68]
 	mov eax, DWORD PTR [edi+72]
 	mov DWORD PTR [edi+40], eax
 	mov eax, DWORD PTR [edi+76]
@@ -1534,8 +1534,8 @@ vg_blowfish_cfb64_decrypt_final:
 	mov DWORD PTR [ebp+44], eax
 	mov edi, ebp
 	mov esi, DWORD PTR [edi+64]
-	mov ebp, DWORD PTR [edi+68]
-	cmp ebp, 8
+	mov edx, DWORD PTR [edi+68]
+	cmp edx, 8
 	jb 22f
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+72], eax
@@ -1548,9 +1548,9 @@ vg_blowfish_cfb64_decrypt_final:
 	xor eax, DWORD PTR [edi+44]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+64], esi
-	mov DWORD PTR [edi+68], ebp
+	mov DWORD PTR [edi+68], edx
 	jmp 23f
 22:
 	mov eax, DWORD PTR [edi+40]
@@ -1566,10 +1566,10 @@ vg_blowfish_cfb64_decrypt_final:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 24b
 	mov DWORD PTR [edi+64], esi
-	mov DWORD PTR [edi+68], ebp
+	mov DWORD PTR [edi+68], edx
 23:
 	jne 21b
 20:
