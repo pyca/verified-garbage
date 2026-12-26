@@ -402,10 +402,10 @@ theorem left_lt_iff {n g j : Nat} (hg : 0 < g) : n - g * j < g ↔ n / g ≤ j :
 left compared with `g`. -/
 theorem advanceWide_wp {s : State} {B : BitVec 32} (hb : s.gpr sb = B) (hS : ScrIn s B c.total) (hL : Layout c)
     (st g : Nat) {Q : State → Prop}
-    (k : ∀ s', s'.cf = some (decide ((s.gpr .ebp - BitVec.ofNat 32 g).toNat < (BitVec.ofNat 32 g).toNat)) →
-      (∀ r, r ≠ .esi → r ≠ .ebp → s'.gpr r = s.gpr r) →
+    (k : ∀ s', s'.cf = some (decide ((s.gpr .edx - BitVec.ofNat 32 g).toNat < (BitVec.ofNat 32 g).toNat)) →
+      (∀ r, r ≠ .esi → r ≠ .edx → s'.gpr r = s.gpr r) →
       s'.mem = (s.mem.writeW (slotA B c.dSlot) (s.gpr .esi + BitVec.ofNat 32 st)).writeW (slotA B c.nSlot)
-        (s.gpr .ebp - BitVec.ofNat 32 g) → s'.rd = s.rd → s'.wr = s.wr → Q s') :
+        (s.gpr .edx - BitVec.ofNat 32 g) → s'.rd = s.rd → s'.wr = s.wr → Q s') :
     WP isa (.block (c.advanceWide st g)) s Q := by
   have := hL.room
   obtain hd : c.dSlot < c.total := by simp only [Core.dSlot]; omega_using [this]
@@ -445,7 +445,7 @@ theorem postW_wp (hF : FixedW c s₀ B D q st Lb) (hC : Cnt q n g) (hM : M.step 
     rw [hm.frame.readW (Region.contains_self _ _) hR.nKeep (by decide), hI.np]
   rw [List.append_assoc]
   refine WP.syms_intro ?_
-  refine load_wp hm.b (hS hm.wr) hL fun s₄ esi₄ ebp₄ g₄ m₄ rd₄ wr₄ => ?_
+  refine load_wp hm.b (hS hm.wr) hL fun s₄ esi₄ edx₄ g₄ m₄ rd₄ wr₄ => ?_
   obtain b₄ : s₄.gpr sb = B := by rw [g₄ _ (by decide) (by decide)]; exact hm.b
   obtain hA : AreasOk c s₄ (lensB c st Lb) (areas c B D st j) allLocs :=
     areasOkW hF hj b₄ (by rw [esi₄, dp₃]) (by rw [wr₄, hm.wr])
@@ -456,11 +456,11 @@ theorem postW_wp (hF : FixedW c s₀ B D q st Lb) (hC : Cnt q n g) (hM : M.step 
   refine advanceWide_wp b₅ (hS wr₅') hL M.step g fun s₆ c₆ g₆ m₆ rd₆ wr₆ => ?_
   intro sy₆
   obtain esi₅ : s₅.gpr .esi = D + BitVec.ofNat 32 (st * j) := by rw [g₅ _ (by decide) (by decide), esi₄, dp₃]
-  obtain ebp₅ : s₅.gpr .ebp = BitVec.ofNat 32 (n - g * j) := by rw [g₅ _ (by decide) (by decide), ebp₄, np₃]
+  obtain edx₅ : s₅.gpr .edx = BitVec.ofNat 32 (n - g * j) := by rw [g₅ _ (by decide) (by decide), edx₄, np₃]
   obtain left₅ : BitVec.ofNat 32 (n - g * j) - BitVec.ofNat 32 g = BitVec.ofNat 32 (n - g * (j + 1)) := by
     rw [Wp.sub_ofNat (by omega_using [hgq, hgj]), Nat.mul_succ, Nat.sub_sub]
-  rw [esi₅, ebp₅, left₅, hM] at m₆
-  rw [ebp₅, left₅, Wp.toNat_ofNat_lt (Nat.lt_of_le_of_lt (Nat.sub_le _ _) hn32), Wp.toNat_ofNat_lt hg32] at c₆
+  rw [esi₅, edx₅, left₅, hM] at m₆
+  rw [edx₅, left₅, Wp.toNat_ofNat_lt (Nat.lt_of_le_of_lt (Nat.sub_le _ _) hn32), Wp.toNat_ofNat_lt hg32] at c₆
   -- The step's outputs.
   let A := areas c B D st j
   obtain hstep : Agree (lensB c st Lb) (cont A s₅.mem) (stepA M Lb ciphB (cont A s.mem)) :=
@@ -511,7 +511,7 @@ theorem postW_wp (hF : FixedW c s₀ B D q st Lb) (hC : Cnt q n g) (hM : M.step 
       ((run F c0 (xs.take j)).1 ++ [(F (run F c0 (xs.take j)).2 (xs[j]'(by omega_using [hxs, hj]))).1],
       (F (run F c0 (xs.take j)).2 (xs[j]'(by omega_using [hxs, hj]))).2) := by
     rw [List.take_add_one, List.getElem?_eq_getElem (by omega_using [hxs, hj]), Option.toList_some, run_snoc]
-  obtain gg : ∀ r, r ≠ .esi → r ≠ .ebp → r ≠ .eax → r ≠ .ecx → s₆.gpr r = s₃.gpr r := fun r h1 h2 h3 h4 => by
+  obtain gg : ∀ r, r ≠ .esi → r ≠ .edx → r ≠ .eax → r ≠ .ecx → s₆.gpr r = s₃.gpr r := fun r h1 h2 h3 h4 => by
     rw [g₆ r h1 h2, g₅ r h3 h4, g₄ r h1 h2]
   show InvW cs s₀ B D q st n g k F c0 xs (j + 1) s₆ ∧ s₆.cf = some (decide (q ≤ j + 1))
   refine ⟨⟨by rw [gg _ (by decide) (by decide) (by decide) (by decide)]; exact hm.b,

@@ -188,7 +188,7 @@ vg_camellia_cfb128_encrypt_aesni:
 	je 22f
 23:
 	mov esi, DWORD PTR [edi+520]
-	mov ebp, DWORD PTR [edi+524]
+	mov edx, DWORD PTR [edi+524]
 	mov eax, DWORD PTR [edi+528]
 	mov DWORD PTR [edi+8], eax
 	mov eax, DWORD PTR [edi+532]
@@ -610,7 +610,7 @@ vg_camellia_cfb128_encrypt_aesni:
 	pxor xmm6, xmm5
 	movdqu XMMWORD PTR [edi+8], xmm6
 	mov esi, DWORD PTR [edi+520]
-	mov ebp, DWORD PTR [edi+524]
+	mov edx, DWORD PTR [edi+524]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+8]
 	mov DWORD PTR [esi], eax
@@ -632,9 +632,9 @@ vg_camellia_cfb128_encrypt_aesni:
 	mov eax, DWORD PTR [esi+12]
 	mov DWORD PTR [edi+540], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+520], esi
-	mov DWORD PTR [edi+524], ebp
+	mov DWORD PTR [edi+524], edx
 	jne 23b
 22:
 	mov esi, DWORD PTR [esp+12]
@@ -786,7 +786,7 @@ vg_camellia_cfb128_encrypt:
 	je 23f
 24:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [edi+1532]
@@ -803,7 +803,7 @@ vg_camellia_cfb128_encrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
@@ -825,9 +825,9 @@ vg_camellia_cfb128_encrypt:
 	mov eax, DWORD PTR [esi+12]
 	mov DWORD PTR [edi+1540], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
+	mov DWORD PTR [edi+1524], edx
 	jne 24b
 23:
 	mov esi, DWORD PTR [esp+12]
@@ -1115,7 +1115,7 @@ vg_camellia_cfb128_decrypt_aesni:
 	jb 22f
 23:
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [edi+840]
 	mov DWORD PTR [edi+576], eax
 	mov eax, DWORD PTR [edi+844]
@@ -1189,7 +1189,7 @@ vg_camellia_cfb128_decrypt_aesni:
 	movdqu xmm7, XMMWORD PTR [ebx]
 	call {vg_camellia_crypt4_aesni}
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+576]
 	mov DWORD PTR [esi], eax
@@ -1239,10 +1239,10 @@ vg_camellia_cfb128_decrypt_aesni:
 	xor eax, DWORD PTR [edi+636]
 	mov DWORD PTR [esi+60], eax
 	add esi, 64
-	sub ebp, 4
+	sub edx, 4
 	mov DWORD PTR [edi+832], esi
-	mov DWORD PTR [edi+836], ebp
-	cmp ebp, 4
+	mov DWORD PTR [edi+836], edx
+	cmp edx, 4
 	jae 23b
 22:
 	mov eax, DWORD PTR [edi+836]
@@ -1250,7 +1250,7 @@ vg_camellia_cfb128_decrypt_aesni:
 	jb 24f
 25:
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [edi+840]
 	mov DWORD PTR [edi+576], eax
 	mov eax, DWORD PTR [edi+844]
@@ -1292,7 +1292,7 @@ vg_camellia_cfb128_decrypt_aesni:
 	movdqu xmm7, XMMWORD PTR [ebx]
 	call {vg_camellia_crypt4_aesni}
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+576]
 	mov DWORD PTR [esi], eax
@@ -1318,10 +1318,10 @@ vg_camellia_cfb128_decrypt_aesni:
 	xor eax, DWORD PTR [edi+604]
 	mov DWORD PTR [esi+28], eax
 	add esi, 32
-	sub ebp, 2
+	sub edx, 2
 	mov DWORD PTR [edi+832], esi
-	mov DWORD PTR [edi+836], ebp
-	cmp ebp, 2
+	mov DWORD PTR [edi+836], edx
+	cmp edx, 2
 	jae 25b
 24:
 	mov eax, DWORD PTR [edi+836]
@@ -1329,7 +1329,7 @@ vg_camellia_cfb128_decrypt_aesni:
 	je 26f
 27:
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [edi+840]
 	mov DWORD PTR [edi+576], eax
 	mov eax, DWORD PTR [edi+844]
@@ -1355,7 +1355,7 @@ vg_camellia_cfb128_decrypt_aesni:
 	movdqu xmm7, XMMWORD PTR [ebx]
 	call {vg_camellia_crypt4_aesni}
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+576]
 	mov DWORD PTR [esi], eax
@@ -1369,9 +1369,9 @@ vg_camellia_cfb128_decrypt_aesni:
 	xor eax, DWORD PTR [edi+588]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+832], esi
-	mov DWORD PTR [edi+836], ebp
+	mov DWORD PTR [edi+836], edx
 	jne 27b
 26:
 	mov esi, DWORD PTR [esp+12]
@@ -1547,7 +1547,7 @@ vg_camellia_cfb128_decrypt:
 	jb 23f
 24:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [edi+1532]
@@ -1812,7 +1812,7 @@ vg_camellia_cfb128_decrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
@@ -2006,10 +2006,10 @@ vg_camellia_cfb128_decrypt:
 	xor eax, DWORD PTR [edi+956]
 	mov DWORD PTR [esi+252], eax
 	add esi, 256
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
-	cmp ebp, 16
+	mov DWORD PTR [edi+1524], edx
+	cmp edx, 16
 	jae 24b
 23:
 	mov eax, DWORD PTR [edi+1524]
@@ -2017,7 +2017,7 @@ vg_camellia_cfb128_decrypt:
 	jb 25f
 26:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [edi+1532]
@@ -2154,7 +2154,7 @@ vg_camellia_cfb128_decrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
@@ -2252,10 +2252,10 @@ vg_camellia_cfb128_decrypt:
 	xor eax, DWORD PTR [edi+828]
 	mov DWORD PTR [esi+124], eax
 	add esi, 128
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
-	cmp ebp, 8
+	mov DWORD PTR [edi+1524], edx
+	cmp edx, 8
 	jae 26b
 25:
 	mov eax, DWORD PTR [edi+1524]
@@ -2263,7 +2263,7 @@ vg_camellia_cfb128_decrypt:
 	jb 27f
 28:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [edi+1532]
@@ -2336,7 +2336,7 @@ vg_camellia_cfb128_decrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
@@ -2386,10 +2386,10 @@ vg_camellia_cfb128_decrypt:
 	xor eax, DWORD PTR [edi+764]
 	mov DWORD PTR [esi+60], eax
 	add esi, 64
-	sub ebp, 4
+	sub edx, 4
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
-	cmp ebp, 4
+	mov DWORD PTR [edi+1524], edx
+	cmp edx, 4
 	jae 28b
 27:
 	mov eax, DWORD PTR [edi+1524]
@@ -2397,7 +2397,7 @@ vg_camellia_cfb128_decrypt:
 	jb 29f
 210:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [edi+1532]
@@ -2438,7 +2438,7 @@ vg_camellia_cfb128_decrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
@@ -2464,10 +2464,10 @@ vg_camellia_cfb128_decrypt:
 	xor eax, DWORD PTR [edi+732]
 	mov DWORD PTR [esi+28], eax
 	add esi, 32
-	sub ebp, 2
+	sub edx, 2
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
-	cmp ebp, 2
+	mov DWORD PTR [edi+1524], edx
+	cmp edx, 2
 	jae 210b
 29:
 	mov eax, DWORD PTR [edi+1524]
@@ -2475,7 +2475,7 @@ vg_camellia_cfb128_decrypt:
 	je 211f
 212:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [edi+1532]
@@ -2500,7 +2500,7 @@ vg_camellia_cfb128_decrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
@@ -2514,9 +2514,9 @@ vg_camellia_cfb128_decrypt:
 	xor eax, DWORD PTR [edi+716]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
+	mov DWORD PTR [edi+1524], edx
 	jne 212b
 211:
 	mov esi, DWORD PTR [esp+12]
@@ -2759,7 +2759,7 @@ vg_camellia_cfb128_encrypt_final_aesni:
 	je 22f
 23:
 	mov esi, DWORD PTR [edi+520]
-	mov ebp, DWORD PTR [edi+524]
+	mov edx, DWORD PTR [edi+524]
 	mov eax, DWORD PTR [edi+528]
 	mov DWORD PTR [edi+8], eax
 	mov eax, DWORD PTR [edi+532]
@@ -3181,8 +3181,8 @@ vg_camellia_cfb128_encrypt_final_aesni:
 	pxor xmm6, xmm5
 	movdqu XMMWORD PTR [edi+8], xmm6
 	mov esi, DWORD PTR [edi+520]
-	mov ebp, DWORD PTR [edi+524]
-	cmp ebp, 16
+	mov edx, DWORD PTR [edi+524]
+	cmp edx, 16
 	jb 26f
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+8]
@@ -3205,9 +3205,9 @@ vg_camellia_cfb128_encrypt_final_aesni:
 	mov eax, DWORD PTR [esi+12]
 	mov DWORD PTR [edi+540], eax
 	add esi, 16
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+520], esi
-	mov DWORD PTR [edi+524], ebp
+	mov DWORD PTR [edi+524], edx
 	jmp 27f
 26:
 	mov eax, DWORD PTR [edi+8]
@@ -3227,10 +3227,10 @@ vg_camellia_cfb128_encrypt_final_aesni:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 28b
 	mov DWORD PTR [edi+520], esi
-	mov DWORD PTR [edi+524], ebp
+	mov DWORD PTR [edi+524], edx
 27:
 	jne 23b
 22:
@@ -3383,7 +3383,7 @@ vg_camellia_cfb128_encrypt_final:
 	je 23f
 24:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [edi+1532]
@@ -3400,8 +3400,8 @@ vg_camellia_cfb128_encrypt_final:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
-	cmp ebp, 16
+	mov edx, DWORD PTR [edi+1524]
+	cmp edx, 16
 	jb 25f
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+704]
@@ -3424,9 +3424,9 @@ vg_camellia_cfb128_encrypt_final:
 	mov eax, DWORD PTR [esi+12]
 	mov DWORD PTR [edi+1540], eax
 	add esi, 16
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
+	mov DWORD PTR [edi+1524], edx
 	jmp 26f
 25:
 	mov eax, DWORD PTR [edi+704]
@@ -3446,10 +3446,10 @@ vg_camellia_cfb128_encrypt_final:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 27b
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
+	mov DWORD PTR [edi+1524], edx
 26:
 	jne 24b
 23:
@@ -3693,7 +3693,7 @@ vg_camellia_cfb128_decrypt_final_aesni:
 	je 22f
 23:
 	mov esi, DWORD PTR [edi+520]
-	mov ebp, DWORD PTR [edi+524]
+	mov edx, DWORD PTR [edi+524]
 	mov eax, DWORD PTR [edi+528]
 	mov DWORD PTR [edi+8], eax
 	mov eax, DWORD PTR [edi+532]
@@ -4115,8 +4115,8 @@ vg_camellia_cfb128_decrypt_final_aesni:
 	pxor xmm6, xmm5
 	movdqu XMMWORD PTR [edi+8], xmm6
 	mov esi, DWORD PTR [edi+520]
-	mov ebp, DWORD PTR [edi+524]
-	cmp ebp, 16
+	mov edx, DWORD PTR [edi+524]
+	cmp edx, 16
 	jb 26f
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+528], eax
@@ -4139,9 +4139,9 @@ vg_camellia_cfb128_decrypt_final_aesni:
 	xor eax, DWORD PTR [edi+20]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+520], esi
-	mov DWORD PTR [edi+524], ebp
+	mov DWORD PTR [edi+524], edx
 	jmp 27f
 26:
 	mov eax, DWORD PTR [edi+8]
@@ -4161,10 +4161,10 @@ vg_camellia_cfb128_decrypt_final_aesni:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 28b
 	mov DWORD PTR [edi+520], esi
-	mov DWORD PTR [edi+524], ebp
+	mov DWORD PTR [edi+524], edx
 27:
 	jne 23b
 22:
@@ -4317,7 +4317,7 @@ vg_camellia_cfb128_decrypt_final:
 	je 23f
 24:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [edi+1532]
@@ -4334,8 +4334,8 @@ vg_camellia_cfb128_decrypt_final:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
-	cmp ebp, 16
+	mov edx, DWORD PTR [edi+1524]
+	cmp edx, 16
 	jb 25f
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+1528], eax
@@ -4358,9 +4358,9 @@ vg_camellia_cfb128_decrypt_final:
 	xor eax, DWORD PTR [edi+716]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
+	mov DWORD PTR [edi+1524], edx
 	jmp 26f
 25:
 	mov eax, DWORD PTR [edi+704]
@@ -4380,10 +4380,10 @@ vg_camellia_cfb128_decrypt_final:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 27b
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
+	mov DWORD PTR [edi+1524], edx
 26:
 	jne 24b
 23:

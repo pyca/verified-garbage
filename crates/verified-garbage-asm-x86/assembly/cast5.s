@@ -1297,7 +1297,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	jb 20f
 21:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [esi+4]
@@ -1372,7 +1372,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+4]
@@ -1438,10 +1438,10 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, DWORD PTR [edi+124]
 	mov DWORD PTR [esi+124], eax
 	add esi, 128
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 16
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 16
 	jae 21b
 20:
 	mov eax, DWORD PTR [edi+868]
@@ -1449,7 +1449,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	jb 22f
 23:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [esi+4]
@@ -1492,7 +1492,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+4]
@@ -1526,10 +1526,10 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, DWORD PTR [edi+60]
 	mov DWORD PTR [esi+60], eax
 	add esi, 64
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 8
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 8
 	jae 23b
 22:
 	mov eax, DWORD PTR [edi+868]
@@ -1537,7 +1537,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	jb 24f
 25:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [esi+4]
@@ -1564,7 +1564,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+4]
@@ -1582,10 +1582,10 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, DWORD PTR [edi+28]
 	mov DWORD PTR [esi+28], eax
 	add esi, 32
-	sub ebp, 4
+	sub edx, 4
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 4
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 4
 	jae 25b
 24:
 	mov eax, DWORD PTR [edi+868]
@@ -1593,7 +1593,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	jb 26f
 27:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [esi+4]
@@ -1612,7 +1612,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+4]
@@ -1622,10 +1622,10 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, DWORD PTR [edi+12]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 2
+	sub edx, 2
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 2
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 2
 	jae 27b
 26:
 	mov eax, DWORD PTR [edi+868]
@@ -1633,7 +1633,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	je 28f
 29:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [esi+4]
@@ -1648,15 +1648,15 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+4]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
+	mov DWORD PTR [edi+868], edx
 	jne 29b
 28:
 	mov ebx, DWORD PTR [edi+848]
@@ -2506,7 +2506,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	jb 20f
 21:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [esi+4]
@@ -2581,7 +2581,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+4]
@@ -2647,10 +2647,10 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, DWORD PTR [edi+124]
 	mov DWORD PTR [esi+124], eax
 	add esi, 128
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 16
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 16
 	jae 21b
 20:
 	mov eax, DWORD PTR [edi+868]
@@ -2658,7 +2658,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	jb 22f
 23:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [esi+4]
@@ -2701,7 +2701,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+4]
@@ -2735,10 +2735,10 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, DWORD PTR [edi+60]
 	mov DWORD PTR [esi+60], eax
 	add esi, 64
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 8
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 8
 	jae 23b
 22:
 	mov eax, DWORD PTR [edi+868]
@@ -2746,7 +2746,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	jb 24f
 25:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [esi+4]
@@ -2773,7 +2773,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+4]
@@ -2791,10 +2791,10 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, DWORD PTR [edi+28]
 	mov DWORD PTR [esi+28], eax
 	add esi, 32
-	sub ebp, 4
+	sub edx, 4
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 4
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 4
 	jae 25b
 24:
 	mov eax, DWORD PTR [edi+868]
@@ -2802,7 +2802,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	jb 26f
 27:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [esi+4]
@@ -2821,7 +2821,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+4]
@@ -2831,10 +2831,10 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, DWORD PTR [edi+12]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 2
+	sub edx, 2
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 2
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 2
 	jae 27b
 26:
 	mov eax, DWORD PTR [edi+868]
@@ -2842,7 +2842,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	je 28f
 29:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [esi+4]
@@ -2857,15 +2857,15 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+4]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
+	mov DWORD PTR [edi+868], edx
 	jne 29b
 28:
 	mov ebx, DWORD PTR [edi+848]

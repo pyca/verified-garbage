@@ -46,8 +46,8 @@ def leftTest : List Instr := [.mov .eax (.mem (slotAt c.nSlot)), .alu .test .eax
 /-- On by `step` bytes, `g` blocks fewer, both stored back, and whether
 another group is left (CF set if not). -/
 def advanceWide (step g : Nat) : List Instr :=
-  [.alu .add .esi (.imm (BitVec.ofNat 32 step)), .alu .sub .ebp (.imm (BitVec.ofNat 32 g)),
-   .store (slotAt c.dSlot) .esi, .store (slotAt c.nSlot) .ebp, .alu .cmp .ebp (.imm (BitVec.ofNat 32 g))]
+  [.alu .add .esi (.imm (BitVec.ofNat 32 step)), .alu .sub .edx (.imm (BitVec.ofNat 32 g)),
+   .store (slotAt c.dSlot) .esi, .store (slotAt c.nSlot) .edx, .alu .cmp .edx (.imm (BitVec.ofNat 32 g))]
 
 /-- One wide step: `pre`, the core, `post`, and on by a group. -/
 def bodyWide (m : Mode) (g : Nat) : Prog isa :=

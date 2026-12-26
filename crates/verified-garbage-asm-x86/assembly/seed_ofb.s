@@ -67,7 +67,7 @@ vg_seed_ofb_aesni:
 	je 21f
 22:
 	mov esi, DWORD PTR [edi+624]
-	mov ebp, DWORD PTR [edi+628]
+	mov edx, DWORD PTR [edi+628]
 	mov eax, DWORD PTR [edi+632]
 	mov DWORD PTR [edi+16], eax
 	mov eax, DWORD PTR [edi+636]
@@ -80,7 +80,7 @@ vg_seed_ofb_aesni:
 	movdqu xmm7, XMMWORD PTR [ebx]
 	call {vg_seed_crypt1_aesni}
 	mov esi, DWORD PTR [edi+624]
-	mov ebp, DWORD PTR [edi+628]
+	mov edx, DWORD PTR [edi+628]
 	mov eax, DWORD PTR [edi+16]
 	mov DWORD PTR [edi+632], eax
 	mov eax, DWORD PTR [edi+20]
@@ -102,9 +102,9 @@ vg_seed_ofb_aesni:
 	xor eax, DWORD PTR [edi+28]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+624], esi
-	mov DWORD PTR [edi+628], ebp
+	mov DWORD PTR [edi+628], edx
 	jne 22b
 21:
 	mov esi, DWORD PTR [esp+8]
@@ -251,7 +251,7 @@ vg_seed_ofb:
 	je 21f
 22:
 	mov esi, DWORD PTR [edi+1808]
-	mov ebp, DWORD PTR [edi+1812]
+	mov edx, DWORD PTR [edi+1812]
 	mov eax, DWORD PTR [edi+1816]
 	mov DWORD PTR [edi+1024], eax
 	mov eax, DWORD PTR [edi+1820]
@@ -266,7 +266,7 @@ vg_seed_ofb:
 	add esi, 1280
 	call {vg_seed_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1808]
-	mov ebp, DWORD PTR [edi+1812]
+	mov edx, DWORD PTR [edi+1812]
 	mov eax, DWORD PTR [edi+1024]
 	mov DWORD PTR [edi+1816], eax
 	mov eax, DWORD PTR [edi+1028]
@@ -288,9 +288,9 @@ vg_seed_ofb:
 	xor eax, DWORD PTR [edi+1036]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+1808], esi
-	mov DWORD PTR [edi+1812], ebp
+	mov DWORD PTR [edi+1812], edx
 	jne 22b
 21:
 	mov esi, DWORD PTR [esp+8]
@@ -414,7 +414,7 @@ vg_seed_ofb_final_aesni:
 	je 21f
 22:
 	mov esi, DWORD PTR [edi+624]
-	mov ebp, DWORD PTR [edi+628]
+	mov edx, DWORD PTR [edi+628]
 	mov eax, DWORD PTR [edi+632]
 	mov DWORD PTR [edi+16], eax
 	mov eax, DWORD PTR [edi+636]
@@ -427,8 +427,8 @@ vg_seed_ofb_final_aesni:
 	movdqu xmm7, XMMWORD PTR [ebx]
 	call {vg_seed_crypt1_aesni}
 	mov esi, DWORD PTR [edi+624]
-	mov ebp, DWORD PTR [edi+628]
-	cmp ebp, 16
+	mov edx, DWORD PTR [edi+628]
+	cmp edx, 16
 	jb 23f
 	mov eax, DWORD PTR [edi+16]
 	mov DWORD PTR [edi+632], eax
@@ -451,9 +451,9 @@ vg_seed_ofb_final_aesni:
 	xor eax, DWORD PTR [edi+28]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+624], esi
-	mov DWORD PTR [edi+628], ebp
+	mov DWORD PTR [edi+628], edx
 	jmp 24f
 23:
 	mov eax, DWORD PTR [edi+16]
@@ -473,10 +473,10 @@ vg_seed_ofb_final_aesni:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 25b
 	mov DWORD PTR [edi+624], esi
-	mov DWORD PTR [edi+628], ebp
+	mov DWORD PTR [edi+628], edx
 24:
 	jne 22b
 21:
@@ -624,7 +624,7 @@ vg_seed_ofb_final:
 	je 21f
 22:
 	mov esi, DWORD PTR [edi+1808]
-	mov ebp, DWORD PTR [edi+1812]
+	mov edx, DWORD PTR [edi+1812]
 	mov eax, DWORD PTR [edi+1816]
 	mov DWORD PTR [edi+1024], eax
 	mov eax, DWORD PTR [edi+1820]
@@ -639,8 +639,8 @@ vg_seed_ofb_final:
 	add esi, 1280
 	call {vg_seed_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1808]
-	mov ebp, DWORD PTR [edi+1812]
-	cmp ebp, 16
+	mov edx, DWORD PTR [edi+1812]
+	cmp edx, 16
 	jb 23f
 	mov eax, DWORD PTR [edi+1024]
 	mov DWORD PTR [edi+1816], eax
@@ -663,9 +663,9 @@ vg_seed_ofb_final:
 	xor eax, DWORD PTR [edi+1036]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+1808], esi
-	mov DWORD PTR [edi+1812], ebp
+	mov DWORD PTR [edi+1812], edx
 	jmp 24f
 23:
 	mov eax, DWORD PTR [edi+1024]
@@ -685,10 +685,10 @@ vg_seed_ofb_final:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 25b
 	mov DWORD PTR [edi+1808], esi
-	mov DWORD PTR [edi+1812], ebp
+	mov DWORD PTR [edi+1812], edx
 24:
 	jne 22b
 21:

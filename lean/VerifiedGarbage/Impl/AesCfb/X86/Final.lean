@@ -28,7 +28,7 @@ They are generic over the implementation of the block functions they call
    block at `iv` in place, which leaves `Oₙ = CIPH_K(Cₙ₋₁)` there, as
    AES-OFB's (`ivArgs`, `blkCall`), and the first `u` bytes of `Oₙ` XORed
    into the `u` bytes after the whole blocks, a byte at a time (the modes'
-   `tailByte`: from `ebx`, into `esi`, `ebp` of them), the same in both
+   `tailByte`: from `ebx`, into `esi`, `edx` of them), the same in both
    directions;
 4. the registers restored.
 
@@ -67,11 +67,11 @@ def wholeCall (name : String) (whole : Prog isa) : Prog isa :=
 /-- ZF set if no bytes are left after the whole blocks. -/
 def tailTest : List Instr := [.mov .eax (argOp 4), .alu .and .eax (.imm 15), .alu .test .eax (.reg .eax)]
 
-/-- The tail loop's operands: `ebx` the block at `iv`, `ebp` the `u` bytes
+/-- The tail loop's operands: `ebx` the block at `iv`, `edx` the `u` bytes
 left, and `esi` the data after the whole blocks, `data + (len - u)`. -/
 def xorArgs : List Instr :=
-  [.mov .ebx (argOp 2), .mov .esi (argOp 3), .mov .ebp (argOp 4), .mov .eax (.reg .ebp),
-   .alu .and .ebp (.imm 15), .alu .sub .eax (.reg .ebp), .alu .add .esi (.reg .eax)]
+  [.mov .ebx (argOp 2), .mov .esi (argOp 3), .mov .edx (argOp 4), .mov .eax (.reg .edx),
+   .alu .and .edx (.imm 15), .alu .sub .eax (.reg .edx), .alu .add .esi (.reg .eax)]
 
 /-- The registers restored, from `save`. -/
 def finalRestore : List Instr := .mov .eax (argOp 6) :: finalSaved.map fun p => .mov p.1 (.mem (at_ .eax p.2))

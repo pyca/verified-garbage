@@ -91,7 +91,7 @@ vg_idea_cbc_encrypt_chained:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+156]
-	mov ebp, DWORD PTR [edi+160]
+	mov edx, DWORD PTR [edi+160]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+164]
 	mov DWORD PTR [edi+132], eax
@@ -100,7 +100,7 @@ vg_idea_cbc_encrypt_chained:
 	mov DWORD PTR [edi+136], eax
 	call {vg_idea_modes_crypt}
 	mov esi, DWORD PTR [edi+156]
-	mov ebp, DWORD PTR [edi+160]
+	mov edx, DWORD PTR [edi+160]
 	mov eax, DWORD PTR [edi+132]
 	mov DWORD PTR [edi+164], eax
 	mov eax, DWORD PTR [edi+136]
@@ -110,9 +110,9 @@ vg_idea_cbc_encrypt_chained:
 	mov eax, DWORD PTR [edi+136]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+156], esi
-	mov DWORD PTR [edi+160], ebp
+	mov DWORD PTR [edi+160], edx
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+8]
@@ -252,14 +252,14 @@ vg_idea_cbc_decrypt_chained:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+156]
-	mov ebp, DWORD PTR [edi+160]
+	mov edx, DWORD PTR [edi+160]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+132], eax
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+136], eax
 	call {vg_idea_modes_crypt}
 	mov esi, DWORD PTR [edi+156]
-	mov ebp, DWORD PTR [edi+160]
+	mov edx, DWORD PTR [edi+160]
 	mov eax, DWORD PTR [edi+132]
 	xor eax, DWORD PTR [edi+164]
 	mov DWORD PTR [edi+132], eax
@@ -275,9 +275,9 @@ vg_idea_cbc_decrypt_chained:
 	mov eax, DWORD PTR [edi+136]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+156], esi
-	mov DWORD PTR [edi+160], ebp
+	mov DWORD PTR [edi+160], edx
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+8]

@@ -173,7 +173,7 @@ vg_triple_des_ofb_ssse3:
 	je 21f
 22:
 	mov esi, DWORD PTR [edi+920]
-	mov ebp, DWORD PTR [edi+924]
+	mov edx, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [edi+928]
 	mov DWORD PTR [edi+8], eax
 	mov eax, DWORD PTR [edi+932]
@@ -482,7 +482,7 @@ vg_triple_des_ofb_ssse3:
 	mov DWORD PTR [edi+8], esi
 	mov DWORD PTR [edi+12], ecx
 	mov esi, DWORD PTR [edi+920]
-	mov ebp, DWORD PTR [edi+924]
+	mov edx, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [edi+8]
 	mov DWORD PTR [edi+928], eax
 	mov eax, DWORD PTR [edi+12]
@@ -494,9 +494,9 @@ vg_triple_des_ofb_ssse3:
 	xor eax, DWORD PTR [edi+12]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+920], esi
-	mov DWORD PTR [edi+924], ebp
+	mov DWORD PTR [edi+924], edx
 	jne 22b
 21:
 	mov esi, DWORD PTR [esp+8]
@@ -634,7 +634,7 @@ vg_triple_des_ofb:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+920]
-	mov ebp, DWORD PTR [edi+924]
+	mov edx, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [edi+928]
 	mov DWORD PTR [edi+512], eax
 	mov eax, DWORD PTR [edi+932]
@@ -656,7 +656,7 @@ vg_triple_des_ofb:
 	mov DWORD PTR [edi+920], esi
 	mov DWORD PTR [edi+924], ebp
 	mov esi, DWORD PTR [edi+920]
-	mov ebp, DWORD PTR [edi+924]
+	mov edx, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [edi+512]
 	mov DWORD PTR [edi+928], eax
 	mov eax, DWORD PTR [edi+516]
@@ -668,9 +668,9 @@ vg_triple_des_ofb:
 	xor eax, DWORD PTR [edi+516]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+920], esi
-	mov DWORD PTR [edi+924], ebp
+	mov DWORD PTR [edi+924], edx
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+8]
@@ -896,7 +896,7 @@ vg_triple_des_ofb_final_ssse3:
 	je 21f
 22:
 	mov esi, DWORD PTR [edi+920]
-	mov ebp, DWORD PTR [edi+924]
+	mov edx, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [edi+928]
 	mov DWORD PTR [edi+8], eax
 	mov eax, DWORD PTR [edi+932]
@@ -1205,8 +1205,8 @@ vg_triple_des_ofb_final_ssse3:
 	mov DWORD PTR [edi+8], esi
 	mov DWORD PTR [edi+12], ecx
 	mov esi, DWORD PTR [edi+920]
-	mov ebp, DWORD PTR [edi+924]
-	cmp ebp, 8
+	mov edx, DWORD PTR [edi+924]
+	cmp edx, 8
 	jb 25f
 	mov eax, DWORD PTR [edi+8]
 	mov DWORD PTR [edi+928], eax
@@ -1219,9 +1219,9 @@ vg_triple_des_ofb_final_ssse3:
 	xor eax, DWORD PTR [edi+12]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+920], esi
-	mov DWORD PTR [edi+924], ebp
+	mov DWORD PTR [edi+924], edx
 	jmp 26f
 25:
 	mov eax, DWORD PTR [edi+8]
@@ -1237,10 +1237,10 @@ vg_triple_des_ofb_final_ssse3:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 27b
 	mov DWORD PTR [edi+920], esi
-	mov DWORD PTR [edi+924], ebp
+	mov DWORD PTR [edi+924], edx
 26:
 	jne 22b
 21:
@@ -1379,7 +1379,7 @@ vg_triple_des_ofb_final:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+920]
-	mov ebp, DWORD PTR [edi+924]
+	mov edx, DWORD PTR [edi+924]
 	mov eax, DWORD PTR [edi+928]
 	mov DWORD PTR [edi+512], eax
 	mov eax, DWORD PTR [edi+932]
@@ -1401,8 +1401,8 @@ vg_triple_des_ofb_final:
 	mov DWORD PTR [edi+920], esi
 	mov DWORD PTR [edi+924], ebp
 	mov esi, DWORD PTR [edi+920]
-	mov ebp, DWORD PTR [edi+924]
-	cmp ebp, 8
+	mov edx, DWORD PTR [edi+924]
+	cmp edx, 8
 	jb 22f
 	mov eax, DWORD PTR [edi+512]
 	mov DWORD PTR [edi+928], eax
@@ -1415,9 +1415,9 @@ vg_triple_des_ofb_final:
 	xor eax, DWORD PTR [edi+516]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+920], esi
-	mov DWORD PTR [edi+924], ebp
+	mov DWORD PTR [edi+924], edx
 	jmp 23f
 22:
 	mov eax, DWORD PTR [edi+512]
@@ -1433,10 +1433,10 @@ vg_triple_des_ofb_final:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 24b
 	mov DWORD PTR [edi+920], esi
-	mov DWORD PTR [edi+924], ebp
+	mov DWORD PTR [edi+924], edx
 23:
 	jne 21b
 20:

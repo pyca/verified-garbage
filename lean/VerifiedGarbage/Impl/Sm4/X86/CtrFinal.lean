@@ -24,7 +24,7 @@ internal function `name` with the code `core` (the baseline's:
    a call of `vg_sm4_ctr` on that one block, which leaves `CIPH_K(Tₙ₊₁)`
    there and `Tₙ₊₂` in `ctr`, and the first `u` bytes of the block XORed
    into the `u` bytes left, a byte at a time (the modes' `tailByte`: from
-   `ebx`, into `esi`, `ebp` of them);
+   `ebx`, into `esi`, `edx` of them);
 4. the registers restored.
 
 The registration's frame zeroes `save`, the block included, on return.
@@ -66,11 +66,11 @@ def ctrFinalTailArgs : List Instr :=
     [.mov .ebx (.reg .eax), .alu .add .ebx (.imm 16), .mov .eax (argOp 0), .mov .edx (argOp 1),
      .mov .esi (.imm 1)]
 
-/-- The tail loop's operands: `ebx` the block, `ebp` the `u` bytes left, and
+/-- The tail loop's operands: `ebx` the block, `edx` the `u` bytes left, and
 `esi` the data after the whole blocks, `data + (len - u)`. -/
 def ctrFinalXorArgs : List Instr :=
-  [.mov .ebx (argOp 4), .alu .add .ebx (.imm 16), .mov .esi (argOp 2), .mov .ebp (argOp 3),
-   .mov .eax (.reg .ebp), .alu .and .ebp (.imm 15), .alu .sub .eax (.reg .ebp), .alu .add .esi (.reg .eax)]
+  [.mov .ebx (argOp 4), .alu .add .ebx (.imm 16), .mov .esi (argOp 2), .mov .edx (argOp 3),
+   .mov .eax (.reg .edx), .alu .and .edx (.imm 15), .alu .sub .eax (.reg .edx), .alu .add .esi (.reg .eax)]
 
 /-- The registers restored, from `save`. -/
 def ctrFinalRestore : List Instr := .mov .eax (argOp 4) :: finalSaved.map fun p => .mov p.1 (.mem (at_ .eax p.2))

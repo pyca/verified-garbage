@@ -3930,7 +3930,7 @@ vg_camellia_ecb_encrypt_aesni:
 	jb 22f
 23:
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+576], eax
 	mov eax, DWORD PTR [esi+4]
@@ -3972,7 +3972,7 @@ vg_camellia_ecb_encrypt_aesni:
 	movdqu xmm7, XMMWORD PTR [ebx]
 	call {vg_camellia_crypt4_aesni}
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [edi+576]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+580]
@@ -4006,10 +4006,10 @@ vg_camellia_ecb_encrypt_aesni:
 	mov eax, DWORD PTR [edi+636]
 	mov DWORD PTR [esi+60], eax
 	add esi, 64
-	sub ebp, 4
+	sub edx, 4
 	mov DWORD PTR [edi+832], esi
-	mov DWORD PTR [edi+836], ebp
-	cmp ebp, 4
+	mov DWORD PTR [edi+836], edx
+	cmp edx, 4
 	jae 23b
 22:
 	mov eax, DWORD PTR [edi+836]
@@ -4017,7 +4017,7 @@ vg_camellia_ecb_encrypt_aesni:
 	jb 24f
 25:
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+576], eax
 	mov eax, DWORD PTR [esi+4]
@@ -4043,7 +4043,7 @@ vg_camellia_ecb_encrypt_aesni:
 	movdqu xmm7, XMMWORD PTR [ebx]
 	call {vg_camellia_crypt4_aesni}
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [edi+576]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+580]
@@ -4061,10 +4061,10 @@ vg_camellia_ecb_encrypt_aesni:
 	mov eax, DWORD PTR [edi+604]
 	mov DWORD PTR [esi+28], eax
 	add esi, 32
-	sub ebp, 2
+	sub edx, 2
 	mov DWORD PTR [edi+832], esi
-	mov DWORD PTR [edi+836], ebp
-	cmp ebp, 2
+	mov DWORD PTR [edi+836], edx
+	cmp edx, 2
 	jae 25b
 24:
 	mov eax, DWORD PTR [edi+836]
@@ -4072,7 +4072,7 @@ vg_camellia_ecb_encrypt_aesni:
 	je 26f
 27:
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+576], eax
 	mov eax, DWORD PTR [esi+4]
@@ -4090,7 +4090,7 @@ vg_camellia_ecb_encrypt_aesni:
 	movdqu xmm7, XMMWORD PTR [ebx]
 	call {vg_camellia_crypt4_aesni}
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [edi+576]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+580]
@@ -4100,9 +4100,9 @@ vg_camellia_ecb_encrypt_aesni:
 	mov eax, DWORD PTR [edi+588]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+832], esi
-	mov DWORD PTR [edi+836], ebp
+	mov DWORD PTR [edi+836], edx
 	jne 27b
 26:
 	mov ebx, DWORD PTR [edi+816]
@@ -4256,7 +4256,7 @@ vg_camellia_ecb_encrypt:
 	jb 23f
 24:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [esi+4]
@@ -4393,7 +4393,7 @@ vg_camellia_ecb_encrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+708]
@@ -4523,10 +4523,10 @@ vg_camellia_ecb_encrypt:
 	mov eax, DWORD PTR [edi+956]
 	mov DWORD PTR [esi+252], eax
 	add esi, 256
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
-	cmp ebp, 16
+	mov DWORD PTR [edi+1524], edx
+	cmp edx, 16
 	jae 24b
 23:
 	mov eax, DWORD PTR [edi+1524]
@@ -4534,7 +4534,7 @@ vg_camellia_ecb_encrypt:
 	jb 25f
 26:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [esi+4]
@@ -4607,7 +4607,7 @@ vg_camellia_ecb_encrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+708]
@@ -4673,10 +4673,10 @@ vg_camellia_ecb_encrypt:
 	mov eax, DWORD PTR [edi+828]
 	mov DWORD PTR [esi+124], eax
 	add esi, 128
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
-	cmp ebp, 8
+	mov DWORD PTR [edi+1524], edx
+	cmp edx, 8
 	jae 26b
 25:
 	mov eax, DWORD PTR [edi+1524]
@@ -4684,7 +4684,7 @@ vg_camellia_ecb_encrypt:
 	jb 27f
 28:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [esi+4]
@@ -4725,7 +4725,7 @@ vg_camellia_ecb_encrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+708]
@@ -4759,10 +4759,10 @@ vg_camellia_ecb_encrypt:
 	mov eax, DWORD PTR [edi+764]
 	mov DWORD PTR [esi+60], eax
 	add esi, 64
-	sub ebp, 4
+	sub edx, 4
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
-	cmp ebp, 4
+	mov DWORD PTR [edi+1524], edx
+	cmp edx, 4
 	jae 28b
 27:
 	mov eax, DWORD PTR [edi+1524]
@@ -4770,7 +4770,7 @@ vg_camellia_ecb_encrypt:
 	jb 29f
 210:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [esi+4]
@@ -4795,7 +4795,7 @@ vg_camellia_ecb_encrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+708]
@@ -4813,10 +4813,10 @@ vg_camellia_ecb_encrypt:
 	mov eax, DWORD PTR [edi+732]
 	mov DWORD PTR [esi+28], eax
 	add esi, 32
-	sub ebp, 2
+	sub edx, 2
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
-	cmp ebp, 2
+	mov DWORD PTR [edi+1524], edx
+	cmp edx, 2
 	jae 210b
 29:
 	mov eax, DWORD PTR [edi+1524]
@@ -4824,7 +4824,7 @@ vg_camellia_ecb_encrypt:
 	je 211f
 212:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [esi+4]
@@ -4841,7 +4841,7 @@ vg_camellia_ecb_encrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+708]
@@ -4851,9 +4851,9 @@ vg_camellia_ecb_encrypt:
 	mov eax, DWORD PTR [edi+716]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
+	mov DWORD PTR [edi+1524], edx
 	jne 212b
 211:
 	mov ebx, DWORD PTR [edi+1504]
@@ -5261,7 +5261,7 @@ vg_camellia_ecb_decrypt_aesni:
 	jb 24f
 25:
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+576], eax
 	mov eax, DWORD PTR [esi+4]
@@ -5303,7 +5303,7 @@ vg_camellia_ecb_decrypt_aesni:
 	movdqu xmm7, XMMWORD PTR [ebx]
 	call {vg_camellia_crypt4_aesni}
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [edi+576]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+580]
@@ -5337,10 +5337,10 @@ vg_camellia_ecb_decrypt_aesni:
 	mov eax, DWORD PTR [edi+636]
 	mov DWORD PTR [esi+60], eax
 	add esi, 64
-	sub ebp, 4
+	sub edx, 4
 	mov DWORD PTR [edi+832], esi
-	mov DWORD PTR [edi+836], ebp
-	cmp ebp, 4
+	mov DWORD PTR [edi+836], edx
+	cmp edx, 4
 	jae 25b
 24:
 	mov eax, DWORD PTR [edi+836]
@@ -5348,7 +5348,7 @@ vg_camellia_ecb_decrypt_aesni:
 	jb 26f
 27:
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+576], eax
 	mov eax, DWORD PTR [esi+4]
@@ -5374,7 +5374,7 @@ vg_camellia_ecb_decrypt_aesni:
 	movdqu xmm7, XMMWORD PTR [ebx]
 	call {vg_camellia_crypt4_aesni}
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [edi+576]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+580]
@@ -5392,10 +5392,10 @@ vg_camellia_ecb_decrypt_aesni:
 	mov eax, DWORD PTR [edi+604]
 	mov DWORD PTR [esi+28], eax
 	add esi, 32
-	sub ebp, 2
+	sub edx, 2
 	mov DWORD PTR [edi+832], esi
-	mov DWORD PTR [edi+836], ebp
-	cmp ebp, 2
+	mov DWORD PTR [edi+836], edx
+	cmp edx, 2
 	jae 27b
 26:
 	mov eax, DWORD PTR [edi+836]
@@ -5403,7 +5403,7 @@ vg_camellia_ecb_decrypt_aesni:
 	je 28f
 29:
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+576], eax
 	mov eax, DWORD PTR [esi+4]
@@ -5421,7 +5421,7 @@ vg_camellia_ecb_decrypt_aesni:
 	movdqu xmm7, XMMWORD PTR [ebx]
 	call {vg_camellia_crypt4_aesni}
 	mov esi, DWORD PTR [edi+832]
-	mov ebp, DWORD PTR [edi+836]
+	mov edx, DWORD PTR [edi+836]
 	mov eax, DWORD PTR [edi+576]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+580]
@@ -5431,9 +5431,9 @@ vg_camellia_ecb_decrypt_aesni:
 	mov eax, DWORD PTR [edi+588]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+832], esi
-	mov DWORD PTR [edi+836], ebp
+	mov DWORD PTR [edi+836], edx
 	jne 29b
 28:
 	mov ebx, DWORD PTR [edi+816]
@@ -5629,7 +5629,7 @@ vg_camellia_ecb_decrypt:
 	jb 23f
 24:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [esi+4]
@@ -5766,7 +5766,7 @@ vg_camellia_ecb_decrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+708]
@@ -5896,10 +5896,10 @@ vg_camellia_ecb_decrypt:
 	mov eax, DWORD PTR [edi+956]
 	mov DWORD PTR [esi+252], eax
 	add esi, 256
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
-	cmp ebp, 16
+	mov DWORD PTR [edi+1524], edx
+	cmp edx, 16
 	jae 24b
 23:
 	mov eax, DWORD PTR [edi+1524]
@@ -5907,7 +5907,7 @@ vg_camellia_ecb_decrypt:
 	jb 25f
 26:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [esi+4]
@@ -5980,7 +5980,7 @@ vg_camellia_ecb_decrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+708]
@@ -6046,10 +6046,10 @@ vg_camellia_ecb_decrypt:
 	mov eax, DWORD PTR [edi+828]
 	mov DWORD PTR [esi+124], eax
 	add esi, 128
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
-	cmp ebp, 8
+	mov DWORD PTR [edi+1524], edx
+	cmp edx, 8
 	jae 26b
 25:
 	mov eax, DWORD PTR [edi+1524]
@@ -6057,7 +6057,7 @@ vg_camellia_ecb_decrypt:
 	jb 27f
 28:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [esi+4]
@@ -6098,7 +6098,7 @@ vg_camellia_ecb_decrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+708]
@@ -6132,10 +6132,10 @@ vg_camellia_ecb_decrypt:
 	mov eax, DWORD PTR [edi+764]
 	mov DWORD PTR [esi+60], eax
 	add esi, 64
-	sub ebp, 4
+	sub edx, 4
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
-	cmp ebp, 4
+	mov DWORD PTR [edi+1524], edx
+	cmp edx, 4
 	jae 28b
 27:
 	mov eax, DWORD PTR [edi+1524]
@@ -6143,7 +6143,7 @@ vg_camellia_ecb_decrypt:
 	jb 29f
 210:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [esi+4]
@@ -6168,7 +6168,7 @@ vg_camellia_ecb_decrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+708]
@@ -6186,10 +6186,10 @@ vg_camellia_ecb_decrypt:
 	mov eax, DWORD PTR [edi+732]
 	mov DWORD PTR [esi+28], eax
 	add esi, 32
-	sub ebp, 2
+	sub edx, 2
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
-	cmp ebp, 2
+	mov DWORD PTR [edi+1524], edx
+	cmp edx, 2
 	jae 210b
 29:
 	mov eax, DWORD PTR [edi+1524]
@@ -6197,7 +6197,7 @@ vg_camellia_ecb_decrypt:
 	je 211f
 212:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [esi+4]
@@ -6214,7 +6214,7 @@ vg_camellia_ecb_decrypt:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [edi+708]
@@ -6224,9 +6224,9 @@ vg_camellia_ecb_decrypt:
 	mov eax, DWORD PTR [edi+716]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
+	mov DWORD PTR [edi+1524], edx
 	jne 212b
 211:
 	mov ebx, DWORD PTR [edi+1504]

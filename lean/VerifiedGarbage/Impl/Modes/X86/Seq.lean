@@ -27,7 +27,7 @@ the step's data (`dat`, at `esi`), the chaining value (`chn`) and the
 core's first block (`buf`). A step is `pre` (copies and XORs among the
 areas, words or bytes: `Op`), `core.crypt` (which enciphers `buf`), and
 `post`; the data pointer and the steps left are loaded into `esi` and
-`ebp` before `pre` and before `post`, since the core uses every register,
+`edx` before `pre` and before `post`, since the core uses every register,
 and stored back after `post`, which advances them.
 
 * The callee-saved registers are saved in their slots, the IV is copied to
@@ -135,14 +135,14 @@ def args : List Instr :=
   [.mov .eax (.mem (argOp (c.ka + 1))), .store (slotAt c.dSlot) .eax, .mov .eax (.mem (argOp (c.ka + 2))),
    .store (slotAt c.nSlot) .eax, .alu .test .eax (.reg .eax)]
 
-/-- The data pointer and the steps left to `esi` and `ebp`. -/
-def load : List Instr := [.mov .esi (.mem (slotAt c.dSlot)), .mov .ebp (.mem (slotAt c.nSlot))]
+/-- The data pointer and the steps left to `esi` and `edx`. -/
+def load : List Instr := [.mov .esi (.mem (slotAt c.dSlot)), .mov .edx (.mem (slotAt c.nSlot))]
 
 /-- On by `step` bytes, one step fewer (ZF set when none is left), both
 stored back. -/
 def advance (step : Nat) : List Instr :=
-  [.alu .add .esi (.imm (BitVec.ofNat 32 step)), .alu .sub .ebp (.imm 1), .store (slotAt c.dSlot) .esi,
-   .store (slotAt c.nSlot) .ebp]
+  [.alu .add .esi (.imm (BitVec.ofNat 32 step)), .alu .sub .edx (.imm 1), .store (slotAt c.dSlot) .esi,
+   .store (slotAt c.nSlot) .edx]
 
 /-- One step. -/
 def body (m : Mode) : Prog isa :=

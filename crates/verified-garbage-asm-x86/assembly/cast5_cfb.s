@@ -39,7 +39,7 @@ vg_cast5_cfb64_encrypt_ssse3:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+608]
-	mov ebp, DWORD PTR [edi+612]
+	mov edx, DWORD PTR [edi+612]
 	mov eax, DWORD PTR [edi+616]
 	mov DWORD PTR [edi+256], eax
 	mov eax, DWORD PTR [edi+620]
@@ -391,7 +391,7 @@ vg_cast5_cfb64_encrypt_ssse3:
 	mov DWORD PTR [esi+612], ecx
 	mov edi, esi
 	mov esi, DWORD PTR [edi+608]
-	mov ebp, DWORD PTR [edi+612]
+	mov edx, DWORD PTR [edi+612]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+256]
 	mov DWORD PTR [esi], eax
@@ -403,9 +403,9 @@ vg_cast5_cfb64_encrypt_ssse3:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+620], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+608], esi
-	mov DWORD PTR [edi+612], ebp
+	mov DWORD PTR [edi+612], edx
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+12]
@@ -523,7 +523,7 @@ vg_cast5_cfb64_encrypt:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+280]
-	mov ebp, DWORD PTR [edi+284]
+	mov edx, DWORD PTR [edi+284]
 	mov eax, DWORD PTR [edi+288]
 	mov DWORD PTR [edi+256], eax
 	mov eax, DWORD PTR [edi+292]
@@ -538,7 +538,7 @@ vg_cast5_cfb64_encrypt:
 	mov DWORD PTR [esi+56], eax
 	call {vg_cast5_modes_encrypt}
 	mov esi, DWORD PTR [edi+280]
-	mov ebp, DWORD PTR [edi+284]
+	mov edx, DWORD PTR [edi+284]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+256]
 	mov DWORD PTR [esi], eax
@@ -550,9 +550,9 @@ vg_cast5_cfb64_encrypt:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+292], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+280], esi
-	mov DWORD PTR [edi+284], ebp
+	mov DWORD PTR [edi+284], edx
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+12]
@@ -649,7 +649,7 @@ vg_cast5_cfb64_decrypt_ssse3:
 	jb 20f
 21:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi+872]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [edi+876]
@@ -788,7 +788,7 @@ vg_cast5_cfb64_decrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
@@ -886,10 +886,10 @@ vg_cast5_cfb64_decrypt_ssse3:
 	xor eax, DWORD PTR [edi+124]
 	mov DWORD PTR [esi+124], eax
 	add esi, 128
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 16
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 16
 	jae 21b
 20:
 	mov eax, DWORD PTR [edi+868]
@@ -897,7 +897,7 @@ vg_cast5_cfb64_decrypt_ssse3:
 	jb 22f
 23:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi+872]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [edi+876]
@@ -972,7 +972,7 @@ vg_cast5_cfb64_decrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
@@ -1022,10 +1022,10 @@ vg_cast5_cfb64_decrypt_ssse3:
 	xor eax, DWORD PTR [edi+60]
 	mov DWORD PTR [esi+60], eax
 	add esi, 64
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 8
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 8
 	jae 23b
 22:
 	mov eax, DWORD PTR [edi+868]
@@ -1033,7 +1033,7 @@ vg_cast5_cfb64_decrypt_ssse3:
 	jb 24f
 25:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi+872]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [edi+876]
@@ -1076,7 +1076,7 @@ vg_cast5_cfb64_decrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
@@ -1102,10 +1102,10 @@ vg_cast5_cfb64_decrypt_ssse3:
 	xor eax, DWORD PTR [edi+28]
 	mov DWORD PTR [esi+28], eax
 	add esi, 32
-	sub ebp, 4
+	sub edx, 4
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 4
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 4
 	jae 25b
 24:
 	mov eax, DWORD PTR [edi+868]
@@ -1113,7 +1113,7 @@ vg_cast5_cfb64_decrypt_ssse3:
 	jb 26f
 27:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi+872]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [edi+876]
@@ -1140,7 +1140,7 @@ vg_cast5_cfb64_decrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
@@ -1154,10 +1154,10 @@ vg_cast5_cfb64_decrypt_ssse3:
 	xor eax, DWORD PTR [edi+12]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 2
+	sub edx, 2
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
-	cmp ebp, 2
+	mov DWORD PTR [edi+868], edx
+	cmp edx, 2
 	jae 27b
 26:
 	mov eax, DWORD PTR [edi+868]
@@ -1165,7 +1165,7 @@ vg_cast5_cfb64_decrypt_ssse3:
 	je 28f
 29:
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi+872]
 	mov DWORD PTR [edi], eax
 	mov eax, DWORD PTR [edi+876]
@@ -1184,7 +1184,7 @@ vg_cast5_cfb64_decrypt_ssse3:
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
 	mov esi, DWORD PTR [edi+864]
-	mov ebp, DWORD PTR [edi+868]
+	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi]
 	mov DWORD PTR [esi], eax
@@ -1192,9 +1192,9 @@ vg_cast5_cfb64_decrypt_ssse3:
 	xor eax, DWORD PTR [edi+4]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+864], esi
-	mov DWORD PTR [edi+868], ebp
+	mov DWORD PTR [edi+868], edx
 	jne 29b
 28:
 	mov esi, DWORD PTR [esp+12]
@@ -1328,7 +1328,7 @@ vg_cast5_cfb64_decrypt:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+280]
-	mov ebp, DWORD PTR [edi+284]
+	mov edx, DWORD PTR [edi+284]
 	mov eax, DWORD PTR [edi+288]
 	mov DWORD PTR [edi+256], eax
 	mov eax, DWORD PTR [edi+292]
@@ -1343,7 +1343,7 @@ vg_cast5_cfb64_decrypt:
 	mov DWORD PTR [esi+56], eax
 	call {vg_cast5_modes_encrypt}
 	mov esi, DWORD PTR [edi+280]
-	mov ebp, DWORD PTR [edi+284]
+	mov edx, DWORD PTR [edi+284]
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+288], eax
 	mov eax, DWORD PTR [esi+4]
@@ -1355,9 +1355,9 @@ vg_cast5_cfb64_decrypt:
 	xor eax, DWORD PTR [edi+260]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+280], esi
-	mov DWORD PTR [edi+284], ebp
+	mov DWORD PTR [edi+284], edx
 	jne 21b
 20:
 	mov esi, DWORD PTR [esp+12]
@@ -1452,7 +1452,7 @@ vg_cast5_cfb64_encrypt_final_ssse3:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+608]
-	mov ebp, DWORD PTR [edi+612]
+	mov edx, DWORD PTR [edi+612]
 	mov eax, DWORD PTR [edi+616]
 	mov DWORD PTR [edi+256], eax
 	mov eax, DWORD PTR [edi+620]
@@ -1804,8 +1804,8 @@ vg_cast5_cfb64_encrypt_final_ssse3:
 	mov DWORD PTR [esi+612], ecx
 	mov edi, esi
 	mov esi, DWORD PTR [edi+608]
-	mov ebp, DWORD PTR [edi+612]
-	cmp ebp, 8
+	mov edx, DWORD PTR [edi+612]
+	cmp edx, 8
 	jb 25f
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+256]
@@ -1818,9 +1818,9 @@ vg_cast5_cfb64_encrypt_final_ssse3:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+620], eax
 	add esi, 8
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+608], esi
-	mov DWORD PTR [edi+612], ebp
+	mov DWORD PTR [edi+612], edx
 	jmp 26f
 25:
 	mov eax, DWORD PTR [edi+256]
@@ -1836,10 +1836,10 @@ vg_cast5_cfb64_encrypt_final_ssse3:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 27b
 	mov DWORD PTR [edi+608], esi
-	mov DWORD PTR [edi+612], ebp
+	mov DWORD PTR [edi+612], edx
 26:
 	jne 21b
 20:
@@ -1958,7 +1958,7 @@ vg_cast5_cfb64_encrypt_final:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+280]
-	mov ebp, DWORD PTR [edi+284]
+	mov edx, DWORD PTR [edi+284]
 	mov eax, DWORD PTR [edi+288]
 	mov DWORD PTR [edi+256], eax
 	mov eax, DWORD PTR [edi+292]
@@ -1973,8 +1973,8 @@ vg_cast5_cfb64_encrypt_final:
 	mov DWORD PTR [esi+56], eax
 	call {vg_cast5_modes_encrypt}
 	mov esi, DWORD PTR [edi+280]
-	mov ebp, DWORD PTR [edi+284]
-	cmp ebp, 8
+	mov edx, DWORD PTR [edi+284]
+	cmp edx, 8
 	jb 22f
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [edi+256]
@@ -1987,9 +1987,9 @@ vg_cast5_cfb64_encrypt_final:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+292], eax
 	add esi, 8
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+280], esi
-	mov DWORD PTR [edi+284], ebp
+	mov DWORD PTR [edi+284], edx
 	jmp 23f
 22:
 	mov eax, DWORD PTR [edi+256]
@@ -2005,10 +2005,10 @@ vg_cast5_cfb64_encrypt_final:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 24b
 	mov DWORD PTR [edi+280], esi
-	mov DWORD PTR [edi+284], ebp
+	mov DWORD PTR [edi+284], edx
 23:
 	jne 21b
 20:
@@ -2104,7 +2104,7 @@ vg_cast5_cfb64_decrypt_final_ssse3:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+608]
-	mov ebp, DWORD PTR [edi+612]
+	mov edx, DWORD PTR [edi+612]
 	mov eax, DWORD PTR [edi+616]
 	mov DWORD PTR [edi+256], eax
 	mov eax, DWORD PTR [edi+620]
@@ -2456,8 +2456,8 @@ vg_cast5_cfb64_decrypt_final_ssse3:
 	mov DWORD PTR [esi+612], ecx
 	mov edi, esi
 	mov esi, DWORD PTR [edi+608]
-	mov ebp, DWORD PTR [edi+612]
-	cmp ebp, 8
+	mov edx, DWORD PTR [edi+612]
+	cmp edx, 8
 	jb 25f
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+616], eax
@@ -2470,9 +2470,9 @@ vg_cast5_cfb64_decrypt_final_ssse3:
 	xor eax, DWORD PTR [edi+260]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+608], esi
-	mov DWORD PTR [edi+612], ebp
+	mov DWORD PTR [edi+612], edx
 	jmp 26f
 25:
 	mov eax, DWORD PTR [edi+256]
@@ -2488,10 +2488,10 @@ vg_cast5_cfb64_decrypt_final_ssse3:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 27b
 	mov DWORD PTR [edi+608], esi
-	mov DWORD PTR [edi+612], ebp
+	mov DWORD PTR [edi+612], edx
 26:
 	jne 21b
 20:
@@ -2610,7 +2610,7 @@ vg_cast5_cfb64_decrypt_final:
 	je 20f
 21:
 	mov esi, DWORD PTR [edi+280]
-	mov ebp, DWORD PTR [edi+284]
+	mov edx, DWORD PTR [edi+284]
 	mov eax, DWORD PTR [edi+288]
 	mov DWORD PTR [edi+256], eax
 	mov eax, DWORD PTR [edi+292]
@@ -2625,8 +2625,8 @@ vg_cast5_cfb64_decrypt_final:
 	mov DWORD PTR [esi+56], eax
 	call {vg_cast5_modes_encrypt}
 	mov esi, DWORD PTR [edi+280]
-	mov ebp, DWORD PTR [edi+284]
-	cmp ebp, 8
+	mov edx, DWORD PTR [edi+284]
+	cmp edx, 8
 	jb 22f
 	mov eax, DWORD PTR [esi]
 	mov DWORD PTR [edi+288], eax
@@ -2639,9 +2639,9 @@ vg_cast5_cfb64_decrypt_final:
 	xor eax, DWORD PTR [edi+260]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
-	sub ebp, 8
+	sub edx, 8
 	mov DWORD PTR [edi+280], esi
-	mov DWORD PTR [edi+284], ebp
+	mov DWORD PTR [edi+284], edx
 	jmp 23f
 22:
 	mov eax, DWORD PTR [edi+256]
@@ -2657,10 +2657,10 @@ vg_cast5_cfb64_decrypt_final:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 24b
 	mov DWORD PTR [edi+280], esi
-	mov DWORD PTR [edi+284], ebp
+	mov DWORD PTR [edi+284], edx
 23:
 	jne 21b
 20:

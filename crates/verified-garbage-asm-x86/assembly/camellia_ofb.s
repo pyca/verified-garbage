@@ -188,7 +188,7 @@ vg_camellia_ofb_aesni:
 	je 22f
 23:
 	mov esi, DWORD PTR [edi+520]
-	mov ebp, DWORD PTR [edi+524]
+	mov edx, DWORD PTR [edi+524]
 	mov eax, DWORD PTR [edi+528]
 	mov DWORD PTR [edi+8], eax
 	mov eax, DWORD PTR [edi+532]
@@ -610,7 +610,7 @@ vg_camellia_ofb_aesni:
 	pxor xmm6, xmm5
 	movdqu XMMWORD PTR [edi+8], xmm6
 	mov esi, DWORD PTR [edi+520]
-	mov ebp, DWORD PTR [edi+524]
+	mov edx, DWORD PTR [edi+524]
 	mov eax, DWORD PTR [edi+8]
 	mov DWORD PTR [edi+528], eax
 	mov eax, DWORD PTR [edi+12]
@@ -632,9 +632,9 @@ vg_camellia_ofb_aesni:
 	xor eax, DWORD PTR [edi+20]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+520], esi
-	mov DWORD PTR [edi+524], ebp
+	mov DWORD PTR [edi+524], edx
 	jne 23b
 22:
 	mov esi, DWORD PTR [esp+12]
@@ -786,7 +786,7 @@ vg_camellia_ofb:
 	je 23f
 24:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [edi+1532]
@@ -803,7 +803,7 @@ vg_camellia_ofb:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [edi+1528], eax
 	mov eax, DWORD PTR [edi+708]
@@ -825,9 +825,9 @@ vg_camellia_ofb:
 	xor eax, DWORD PTR [edi+716]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 1
+	sub edx, 1
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
+	mov DWORD PTR [edi+1524], edx
 	jne 24b
 23:
 	mov esi, DWORD PTR [esp+12]
@@ -1070,7 +1070,7 @@ vg_camellia_ofb_final_aesni:
 	je 22f
 23:
 	mov esi, DWORD PTR [edi+520]
-	mov ebp, DWORD PTR [edi+524]
+	mov edx, DWORD PTR [edi+524]
 	mov eax, DWORD PTR [edi+528]
 	mov DWORD PTR [edi+8], eax
 	mov eax, DWORD PTR [edi+532]
@@ -1492,8 +1492,8 @@ vg_camellia_ofb_final_aesni:
 	pxor xmm6, xmm5
 	movdqu XMMWORD PTR [edi+8], xmm6
 	mov esi, DWORD PTR [edi+520]
-	mov ebp, DWORD PTR [edi+524]
-	cmp ebp, 16
+	mov edx, DWORD PTR [edi+524]
+	cmp edx, 16
 	jb 26f
 	mov eax, DWORD PTR [edi+8]
 	mov DWORD PTR [edi+528], eax
@@ -1516,9 +1516,9 @@ vg_camellia_ofb_final_aesni:
 	xor eax, DWORD PTR [edi+20]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+520], esi
-	mov DWORD PTR [edi+524], ebp
+	mov DWORD PTR [edi+524], edx
 	jmp 27f
 26:
 	mov eax, DWORD PTR [edi+8]
@@ -1538,10 +1538,10 @@ vg_camellia_ofb_final_aesni:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 28b
 	mov DWORD PTR [edi+520], esi
-	mov DWORD PTR [edi+524], ebp
+	mov DWORD PTR [edi+524], edx
 27:
 	jne 23b
 22:
@@ -1694,7 +1694,7 @@ vg_camellia_ofb_final:
 	je 23f
 24:
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
+	mov edx, DWORD PTR [edi+1524]
 	mov eax, DWORD PTR [edi+1528]
 	mov DWORD PTR [edi+704], eax
 	mov eax, DWORD PTR [edi+1532]
@@ -1711,8 +1711,8 @@ vg_camellia_ofb_final:
 	add esi, 960
 	call {vg_camellia_crypt16_sse2}
 	mov esi, DWORD PTR [edi+1520]
-	mov ebp, DWORD PTR [edi+1524]
-	cmp ebp, 16
+	mov edx, DWORD PTR [edi+1524]
+	cmp edx, 16
 	jb 25f
 	mov eax, DWORD PTR [edi+704]
 	mov DWORD PTR [edi+1528], eax
@@ -1735,9 +1735,9 @@ vg_camellia_ofb_final:
 	xor eax, DWORD PTR [edi+716]
 	mov DWORD PTR [esi+12], eax
 	add esi, 16
-	sub ebp, 16
+	sub edx, 16
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
+	mov DWORD PTR [edi+1524], edx
 	jmp 26f
 25:
 	mov eax, DWORD PTR [edi+704]
@@ -1757,10 +1757,10 @@ vg_camellia_ofb_final:
 	mov BYTE PTR [esi], cl
 	add ebx, 1
 	add esi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 27b
 	mov DWORD PTR [edi+1520], esi
-	mov DWORD PTR [edi+1524], ebp
+	mov DWORD PTR [edi+1524], edx
 26:
 	jne 24b
 23:
