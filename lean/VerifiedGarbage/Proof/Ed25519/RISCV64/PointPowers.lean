@@ -489,7 +489,7 @@ structure ToTableInv (b : Addr) (o : Nat) (s0 : State) (j : Nat) (s : State) : P
   frame : Frame [⟨b + BitVec.ofNat 64 o, 32 * j⟩] s0.mem s.mem
   outs : ∀ i < j, V s.mem b (o + 32 * i) = V s0.mem b (64 + 32 * i)
 
-theorem pointToTable_ok {s : State} (hc : Ctx8 b s) {o : Nat} (h14 : s.gpr .s0 = b + BitVec.ofNat 64 o)
+theorem pointToTable_ok {s : State} (hc : Ctx8 b s) {o : Nat} (h14 : s.gpr .t2 = b + BitVec.ofNat 64 o)
     (ho : 1024 ≤ o) (ho' : o + 128 ≤ 8192) :
     WP isa (.block pointToTable) s fun t =>
       Rest [.a4, .a5] s t ∧ Frame [⟨b + BitVec.ofNat 64 o, 128⟩] s.mem t.mem ∧
@@ -497,7 +497,7 @@ theorem pointToTable_ok {s : State} (hc : Ctx8 b s) {o : Nat} (h14 : s.gpr .s0 =
   refine WP.mono (wp_range_flatMap (M := isa) (ToTableInv b o s) (fun j t hj h => ?_) 4 (Nat.le_refl _) s
     ⟨Rest.refl _ _, Frame.refl _ _, fun i hi => by omega⟩) fun t h => ⟨h.rest, h.frame, ?_⟩
   · have hct : Ctx8 b t := hc.of_rest h.rest (by decide)
-    refine WP.mono (packField_ok hct.ctx (p := .s0) (by decide) (q := b + BitVec.ofNat 64 o)
+    refine WP.mono (packField_ok hct.ctx (p := .t2) (by decide) (q := b + BitVec.ofNat 64 o)
       (a := 64 + 32 * j) (dst := 32 * j)
       (by rw [h.rest.gpr _ (by decide), h14]) (by omega_using [hj]) (by omega_using []) (by omega_using [hj])
       (fun k hk => by rw [Offset.add_add]; exact hct.inW (by omega_using [ho', hj, hk]))
@@ -538,7 +538,7 @@ structure FromTableInv (b : Addr) (o : Nat) (s0 : State) (j : Nat) (s : State) :
   frame : Frame [⟨b + BitVec.ofNat 64 64, 32 * j⟩] s0.mem s.mem
   outs : ∀ i < j, V s.mem b (64 + 32 * i) = V s0.mem b (o + 32 * i)
 
-theorem pointFromTable_ok {s : State} (hc : Ctx8 b s) {o : Nat} (h14 : s.gpr .s0 = b + BitVec.ofNat 64 o)
+theorem pointFromTable_ok {s : State} (hc : Ctx8 b s) {o : Nat} (h14 : s.gpr .t2 = b + BitVec.ofNat 64 o)
     (ho : 1024 ≤ o) (ho' : o + 128 ≤ 8192) :
     WP isa (.block pointFromTable) s fun t =>
       Rest [.a4, .a5] s t ∧ Frame [⟨b + BitVec.ofNat 64 64, 128⟩] s.mem t.mem ∧
@@ -546,7 +546,7 @@ theorem pointFromTable_ok {s : State} (hc : Ctx8 b s) {o : Nat} (h14 : s.gpr .s0
   refine WP.mono (wp_range_flatMap (M := isa) (FromTableInv b o s) (fun j t hj h => ?_) 4 (Nat.le_refl _) s
     ⟨Rest.refl _ _, Frame.refl _ _, fun i hi => by omega⟩) fun t h => ⟨h.rest, h.frame, ?_, fun i hi => ?_⟩
   · have hct : Ctx8 b t := hc.of_rest h.rest (by decide)
-    refine WP.mono (unpackField_ok hct.ctx (p := .s0) (by decide) (q := b + BitVec.ofNat 64 o)
+    refine WP.mono (unpackField_ok hct.ctx (p := .t2) (by decide) (q := b + BitVec.ofNat 64 o)
       (o := 64 + 32 * j) (src := 32 * j)
       (by rw [h.rest.gpr _ (by decide), h14]) (by omega_using [hj]) (by omega_using []) (by omega_using [hj])
       (fun k hk => by rw [Offset.add_add]; exact hct.inR (by omega_using [ho', hj, hk]))
@@ -630,18 +630,18 @@ theorem env_keep {b : Addr} {rs : List Region} {m m' : Mem} (hf : Frame rs m m')
 /-- `s0` at entry `n` of the table at `start`. -/
 theorem tableAddr_ok {b : Addr} {s : State} (hc : Ctx8 b s) {start n : Nat} (hs : start < 2 ^ 31) (hn : n < 64)
     (h16 : s.gpr .s2 = BitVec.ofNat 64 n) {is : List Instr} {Q : State → Prop}
-    (k : ∀ t, Rest [.a4, .s0] s t → t.mem = s.mem → t.gpr .s0 = b + BitVec.ofNat 64 (start + 128 * n) →
+    (k : ∀ t, Rest [.a4, .t2] s t → t.mem = s.mem → t.gpr .t2 = b + BitVec.ofNat 64 (start + 128 * n) →
       WP isa (.block is) t Q) :
     WP isa (.block (tableAddr start ++ is)) s Q := by
   unfold tableAddr
   rw [List.append_assoc]
-  refine WP.append (ByteLoad.li32_ok (d := .s0) _) fun s1 e1 => ?_
-  have u1 : Upd s s1 .s0 (BitVec.ofNat 64 start) := by rw [e1, sext_ofNat hs]; exact Upd.write _ _ _
+  refine WP.append (ByteLoad.li32_ok (d := .t2) _) fun s1 e1 => ?_
+  have u1 : Upd s s1 .t2 (BitVec.ofNat 64 start) := by rw [e1, sext_ofNat hs]; exact Upd.write _ _ _
   simp only [List.cons_append, List.nil_append]
   refine wp_add fun s2 u2 => wp_sll (by decide) fun s3 u3 => wp_add fun s4 u4 => ?_
   refine k s4 ((u1.rest (by decide)).trans ((u2.rest (by decide)).trans ((u3.rest (by decide)).trans
     (u4.rest (by decide))))) (by rw [u4.mem, u3.mem, u2.mem, u1.mem]) ?_
-  rw [u4.gpr, u3.gpr, u3.other .s0 (by decide), u2.gpr, u2.other .s2 (by decide), u1.gpr,
+  rw [u4.gpr, u3.gpr, u3.other .t2 (by decide), u2.gpr, u2.other .s2 (by decide), u1.gpr,
     u1.other .a3 (by decide), u1.other .s2 (by decide), hc.a3, h16, BitVec.add_assoc,
     show BitVec.ofNat 64 n <<< 7 = BitVec.ofNat 64 (128 * n) by
       apply BitVec.eq_of_toNat_eq

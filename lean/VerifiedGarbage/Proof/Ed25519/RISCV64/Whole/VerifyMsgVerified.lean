@@ -262,7 +262,7 @@ structure FromTableQInv (b q : Addr) (s0 : State) (j : Nat) (s : State) : Prop w
 
 open VG.Proof.X448.RISCV64.R64 (dw ew dw_write_self dw_write_other) in
 open VG.Proof.X25519.RISCV64.R64 (V_eq4 val4_congr) in
-theorem pointFromTableQ_ok {s : State} (hc : Ctx8 b s) {q : Addr} (h14 : s.gpr .s0 = q)
+theorem pointFromTableQ_ok {s : State} (hc : Ctx8 b s) {q : Addr} (h14 : s.gpr .t2 = q)
     (hq8 : q.toNat % 8 = 0)
     (hr : ∀ k, k + 8 ≤ 128 → InRegions (s.rd ++ s.wr) (q + BitVec.ofNat 64 k) 8)
     (hd : (⟨q, 128⟩ : Region).Disjoint ⟨b + BitVec.ofNat 64 192, 128⟩) :
@@ -274,7 +274,7 @@ theorem pointFromTableQ_ok {s : State} (hc : Ctx8 b s) {q : Addr} (h14 : s.gpr .
     ⟨Rest.refl _ _, Frame.refl _ _, fun i hi => by omega⟩) fun t h => ⟨h.rest.mono (by decide), h.frame, ?_,
       fun i hi => ?_⟩
   · have hct : Ctx8 b t := hc.of_rest h.rest (by decide)
-    obtain hq : t.gpr .s0 = q := by rw [h.rest.gpr _ (by decide), h14]
+    obtain hq : t.gpr .t2 = q := by rw [h.rest.gpr _ (by decide), h14]
     -- The source's doubleword `j`, unchanged so far.
     obtain hsrc : t.mem.readW (q + BitVec.ofNat 64 (8 * j)) 64 = s.mem.readW (q + BitVec.ofNat 64 (8 * j)) 64 :=
       h.frame.readW (Region.contains_self _ _) (fun r hr' => by
@@ -413,7 +413,7 @@ theorem slot_entry (i : Slot) {n : Nat} (hn : n < 15) :
 
 theorem storeCached_ok {s : State} (hc : Ctx8 b s) (hd : env s.mem b 16 = Spec.Ed25519.d) {n : Nat}
     (hn : n < 15) (h16 : s.gpr .s2 = BitVec.ofNat 64 n) :
-    WP isa storeCached s fun t => Rest (.a4 :: .s0 :: fclob) s t ∧ Frame [FA b, entryR b n] s.mem t.mem ∧
+    WP isa storeCached s fun t => Rest (.a4 :: .t2 :: fclob) s t ∧ Frame [FA b, entryR b n] s.mem t.mem ∧
       tableAt t.mem b (TA + 128 * n) = cache (point (env s.mem b) 0 1 2 3) ∧
       point (env t.mem b) 0 1 2 3 = point (env s.mem b) 0 1 2 3 ∧
       point (env t.mem b) 4 5 6 7 = point (env s.mem b) 4 5 6 7 ∧ env t.mem b 16 = env s.mem b 16 := by
@@ -460,7 +460,7 @@ private theorem noRaCall_ok {name : String} {c : Prog isa} (hn : c.noCalls = tru
 /-- A call of `vg_ed25519_verify_store_cached`, as `storeCached`. -/
 theorem storeCachedCall_ok {s : State} (hc : Ctx8 b s) (hd : env s.mem b 16 = Spec.Ed25519.d) {n : Nat}
     (hn : n < 15) (h16 : s.gpr .s2 = BitVec.ofNat 64 n) :
-    WP isa storeCachedCall s fun t => Rest (.a4 :: .s0 :: fclob) s t ∧ Frame [FA b, entryR b n] s.mem t.mem ∧
+    WP isa storeCachedCall s fun t => Rest (.a4 :: .t2 :: fclob) s t ∧ Frame [FA b, entryR b n] s.mem t.mem ∧
       tableAt t.mem b (TA + 128 * n) = cache (point (env s.mem b) 0 1 2 3) ∧
       point (env t.mem b) 0 1 2 3 = point (env s.mem b) 0 1 2 3 ∧
       point (env t.mem b) 4 5 6 7 = point (env s.mem b) 4 5 6 7 ∧ env t.mem b 16 = env s.mem b 16 := by
@@ -483,7 +483,7 @@ structure ATabInv (b : Addr) (s0 : State) (A : Spec.Ed25519.Point) (n : Nat) (s 
   lo : 1 ≤ n
   lt : n < 15
   ctx : Ctx8 b s
-  rest : Rest (.a4 :: .s0 :: .s2 :: fclob) s0 s
+  rest : Rest (.a4 :: .t2 :: .s2 :: fclob) s0 s
   frame : Frame [FA b, ⟨b + BitVec.ofNat 64 TA, 1920⟩] s0.mem s.mem
   s2 : s.gpr .s2 = BitVec.ofNat 64 n
   pt : point (env s.mem b) 0 1 2 3 = aMult A (n - 1)
@@ -513,7 +513,7 @@ theorem entries_apart {j n : Nat} (hj : j < 15) (hn : n < 15) (h : j ≠ n) : (e
 
 /-- **The table of `A`**: entries `j < 15` at `TA` are the caches of `aMult A j`. -/
 theorem aTable_ok {s : State} (hc : Ctx8 b s) (hd : env s.mem b 16 = Spec.Ed25519.d) :
-    WP isa aTable s fun t => Rest (.a4 :: .s0 :: .s2 :: fclob) s t ∧
+    WP isa aTable s fun t => Rest (.a4 :: .t2 :: .s2 :: fclob) s t ∧
       Frame [FA b, ⟨b + BitVec.ofNat 64 TA, 1920⟩] s.mem t.mem ∧ Ctx8 b t ∧
       (∀ j < 15, tableAt t.mem b (TA + 128 * j) = cache (aMult (point (env s.mem b) 0 1 2 3) j)) ∧
       env t.mem b 16 = Spec.Ed25519.d := by
@@ -588,7 +588,7 @@ theorem aTable_ok {s : State} (hc : Ctx8 b s) (hd : env s.mem b 16 = Spec.Ed2551
   obtain m4 : v4.mem = v2.mem := by rw [u8.mem, u7.mem]
   obtain hc4 : Ctx8 b v4 :=
     hcv2.of_rest ((u7.rest (ws := [.s2, .a4]) (by decide)).trans (u8.rest (ws := [.s2, .a4]) (by decide))) (by decide)
-  obtain hR : Rest (.a4 :: .s0 :: .s2 :: fclob) s v4 :=
+  obtain hR : Rest (.a4 :: .t2 :: .s2 :: fclob) s v4 :=
     h.rest.trans ((kv1.rest.mono (by decide)).trans ((r6.mono (by decide)).trans
       ((u7.rest (by decide)).trans (u8.rest (by decide)))))
   obtain hF : Frame [FA b, ⟨b + BitVec.ofNat 64 TA, 1920⟩] s.mem v4.mem := by
@@ -778,7 +778,7 @@ theorem digitS_ok {s : State} (h : WCtx b pk sig ch T A K S s) {c : Nat} (hc : c
 /-! ## A cached addition -/
 
 /-- The cached point at `s0` added to slots 0–3. -/
-theorem addCached_ok {s : State} (hc : Ctx8 b s) {q : Addr} (h0 : s.gpr .s0 = q) (hq8 : q.toNat % 8 = 0)
+theorem addCached_ok {s : State} (hc : Ctx8 b s) {q : Addr} (h0 : s.gpr .t2 = q) (hq8 : q.toNat % 8 = 0)
     (hr : ∀ k, k + 8 ≤ 128 → InRegions (s.rd ++ s.wr) (q + BitVec.ofNat 64 k) 8)
     (hd : (⟨q, 128⟩ : Region).Disjoint ⟨b + BitVec.ofNat 64 192, 128⟩)
     {Q : Spec.Ed25519.Point} {qa a : EPoint dZ} (hQ : tableAt s.mem q 0 = cache Q) (hq : Rep Q qa)
@@ -804,7 +804,7 @@ theorem addCached_ok {s : State} (hc : Ctx8 b s) {q : Addr} (h0 : s.gpr .s0 = q)
 theorem addA_ok {s : State} (h : WCtx b pk sig ch T A K S s) {Aa a : EPoint dZ} (hA : Rep A Aa)
     {dg : Nat} (hdg : dg < 16) (h2 : s.gpr .a2 = BitVec.ofNat 64 dg)
     (hp : Rep (point (env s.mem b) 0 1 2 3) a) :
-    WP isa addA s fun t => Rest (.s0 :: .s2 :: fclob) s t ∧ Frame [FA b] s.mem t.mem ∧
+    WP isa addA s fun t => Rest (.t2 :: .s2 :: fclob) s t ∧ Frame [FA b] s.mem t.mem ∧
       Rep (point (env t.mem b) 0 1 2 3) (a + dg • Aa) ∧ env t.mem b 16 = env s.mem b 16 := by
   unfold addA
   refine WP.ite _ (eval_nonzero_ofNat s .a2 (by omega_using [hdg]) h2) (fun hb => ?_) (fun hb => ?_)
@@ -835,7 +835,7 @@ theorem addA_ok {s : State} (h : WCtx b pk sig ch T A K S s) {Aa a : EPoint dZ} 
 theorem addB_ok {s : State} (h : WCtx b pk sig ch T A K S s) {a : EPoint dZ}
     {dg : Nat} (hdg : dg < 16) (h2 : s.gpr .a2 = BitVec.ofNat 64 dg)
     (hp : Rep (point (env s.mem b) 0 1 2 3) a) :
-    WP isa addB s fun t => Rest (.s0 :: fclob) s t ∧ Frame [FA b] s.mem t.mem ∧
+    WP isa addB s fun t => Rest (.t2 :: fclob) s t ∧ Frame [FA b] s.mem t.mem ∧
       Rep (point (env t.mem b) 0 1 2 3) (a + dg • (-baseAff)) ∧ env t.mem b 16 = env s.mem b 16 := by
   unfold addB
   refine WP.ite _ (eval_nonzero_ofNat s .a2 (by omega_using [hdg]) h2) (fun hb => ?_) (fun hb => ?_)
@@ -843,9 +843,9 @@ theorem addB_ok {s : State} (h : WCtx b pk sig ch T A K S s) {a : EPoint dZ}
     refine WP.seq ?_
     simp only [List.cons_append, List.nil_append]
     refine wp_subi (imm := 1) (by decide) fun s1 u1 => wp_sll (by decide) fun s2 u2 => wp_add fun s3 u3 => ?_
-    obtain e3 : s3.gpr .s0 = T + BitVec.ofNat 64 (128 * (dg - 1)) := by
+    obtain e3 : s3.gpr .t2 = T + BitVec.ofNat 64 (128 * (dg - 1)) := by
       rw [u3.gpr, u2.other _ (by decide), u1.other _ (by decide), h.s5, u2.gpr, u1.gpr, h2, sub1_shl_fact dg hdg hd0]
-    obtain r3 : Rest [.a4, .s0] s s3 :=
+    obtain r3 : Rest [.a4, .t2] s s3 :=
       (u1.rest (by decide)).trans ((u2.rest (by decide)).trans (u3.rest (by decide)))
     obtain m3 : s3.mem = s.mem := by rw [u3.mem, u2.mem, u1.mem]
     obtain hc3 : Ctx8 b s3 := h.vc.ctx.of_rest r3 (by decide)
@@ -869,7 +869,7 @@ theorem addB_ok {s : State} (h : WCtx b pk sig ch T A K S s) {a : EPoint dZ}
 theorem windowB_ok {s : State} (h : WCtx b pk sig ch T A K S s) {c : Nat} (hc : c < 128)
     (h1 : s.gpr .s1 = BitVec.ofNat 64 c) (hS : S < 256 ^ 32) {a : EPoint dZ}
     (hp : Rep (point (env s.mem b) 0 1 2 3) a) :
-    WP isa windowB s fun t => Rest (.s0 :: fclob) s t ∧ Frame [FA b] s.mem t.mem ∧
+    WP isa windowB s fun t => Rest (.t2 :: fclob) s t ∧ Frame [FA b] s.mem t.mem ∧
       Rep (point (env t.mem b) 0 1 2 3) (a + (S / 16 ^ c % 16) • (-baseAff)) ∧
       env t.mem b 16 = env s.mem b 16 := by
   unfold windowB
@@ -904,7 +904,7 @@ theorem windowStep_ok {s : State} (h : WCtx b pk sig ch T A K S s) (hd : env s.m
     WP isa windowStep s fun t => WCtx b pk sig ch T A K S t ∧ env t.mem b 16 = Spec.Ed25519.d ∧
       t.gpr .s1 = BitVec.ofNat 64 c ∧
       Rep (point (env t.mem b) 0 1 2 3) ((K / 16 ^ c) • Aa + (S / 16 ^ c) • (-baseAff)) ∧
-      Rest (.s0 :: .s1 :: .s2 :: fclob) s t ∧ Frame [FA b] s.mem t.mem := by
+      Rest (.t2 :: .s1 :: .s2 :: fclob) s t ∧ Frame [FA b] s.mem t.mem := by
   unfold windowStep
   refine WP.seq (wp_subi (imm := 1) (by decide) fun s1 u1 => WP.block_nil ?_)
   obtain e1 : s1.gpr .s1 = BitVec.ofNat 64 c := by
@@ -939,13 +939,13 @@ theorem windows_ok {W : Nat} (hW1 : 1 ≤ W) (hW : W ≤ 128) {s : State} (h : W
     (hd : env s.mem b 16 = Spec.Ed25519.d) {Aa : EPoint dZ} (hA : Rep A Aa) (hS : S < 256 ^ 32)
     (h1 : s.gpr .s1 = BitVec.ofNat 64 W)
     (hv : RepP (point (env s.mem b) 0 1 2 3) ((K / 16 ^ W) • Aa + (S / 16 ^ W) • (-baseAff))) :
-    WP isa windows s fun t => WCtx b pk sig ch T A K S t ∧ Rest (.s0 :: .s1 :: .s2 :: fclob) s t ∧
+    WP isa windows s fun t => WCtx b pk sig ch T A K S t ∧ Rest (.t2 :: .s1 :: .s2 :: fclob) s t ∧
       Frame [FA b] s.mem t.mem ∧ Rep (point (env t.mem b) 0 1 2 3) (K • Aa + S • (-baseAff)) := by
   unfold windows
   refine WP.loop (M := isa) (fun n t => 1 ≤ n ∧ n ≤ 128 ∧ WCtx b pk sig ch T A K S t ∧
       env t.mem b 16 = Spec.Ed25519.d ∧ t.gpr .s1 = BitVec.ofNat 64 n ∧
       RepP (point (env t.mem b) 0 1 2 3) ((K / 16 ^ n) • Aa + (S / 16 ^ n) • (-baseAff)) ∧
-      Rest (.s0 :: .s1 :: .s2 :: fclob) s t ∧ Frame [FA b] s.mem t.mem) ?_ W s
+      Rest (.t2 :: .s1 :: .s2 :: fclob) s t ∧ Frame [FA b] s.mem t.mem) ?_ W s
     ⟨hW1, hW, h, hd, h1, hv, Rest.refl _ _, Frame.refl _ _⟩
   rintro n t ⟨hn1, hn, ht, dt, et, vt, rt, ft⟩
   obtain ⟨c, rfl⟩ : ∃ c, n = c + 1 := ⟨n - 1, by omega_using [hn1]⟩
@@ -961,7 +961,7 @@ theorem windows_ok {W : Nat} (hW1 : 1 ≤ W) (hW : W ≤ 128) {s : State} (h : W
 
 /-- `A` from the table at 7776 into slots 0–3. -/
 theorem rhsRead_ok {s : State} (hc : Ctx8 b s) :
-    WP isa (.block (pointTableRead 7776)) s fun t => Rest [.a4, .a5, .s0] s t ∧ Frame [FA b] s.mem t.mem ∧
+    WP isa (.block (pointTableRead 7776)) s fun t => Rest [.a4, .a5, .t2] s t ∧ Frame [FA b] s.mem t.mem ∧
       point (env t.mem b) 0 1 2 3 = tableAt s.mem b 7776 := by
   unfold pointTableRead
   refine scratchAddr_ok hc (o := 7776) (by decide) fun s1 r1 m1 e1 => ?_
@@ -984,7 +984,7 @@ theorem strausPrep_ok {s : State} (h : VCtx b pk sig ch s) (hB : BStat b T s) (h
       WCtx b pk sig ch T (point (env s.mem b) 0 1 2 3) (decodeLE (bytesAt s.mem ch 64))
         (decodeLE (bytesAt s.mem (sig + BitVec.ofNat 64 32) 32)) t ∧
       env t.mem b 16 = Spec.Ed25519.d ∧ point (env t.mem b) 0 1 2 3 = Spec.Ed25519.identity ∧
-      Rest (.s5 :: .a4 :: .s0 :: .s2 :: fclob) s t ∧
+      Rest (.s5 :: .a4 :: .t2 :: .s2 :: fclob) s t ∧
       Frame [FA b, ⟨b + BitVec.ofNat 64 TA, 1920⟩] s.mem t.mem := by
   unfold strausPrep
   refine WP.seq (WP.mono_syms (fieldCode_ok _ h.ctx.ctx h.ctx.ws) fun s1 ⟨k1, e1⟩ sy1 => ?_)
@@ -998,7 +998,7 @@ theorem strausPrep_ok {s : State} (h : VCtx b pk sig ch s) (hB : BStat b T s) (h
   refine WP.mono (fieldCode_ok _ hc3.ctx hc3.ws) fun t ⟨kt, et⟩ => ?_
   obtain ⟨c0, c16⟩ := env_constPoint (env s3.mem b) Spec.Ed25519.identity
   rw [← et] at c0 c16
-  obtain rt : Rest (.s5 :: .a4 :: .s0 :: .s2 :: fclob) s t :=
+  obtain rt : Rest (.s5 :: .a4 :: .t2 :: .s2 :: fclob) s t :=
     (k1.rest.mono (by decide)).trans ((r2.mono (by decide)).trans ((u3.rest (by decide)).trans
       (kt.rest.mono (by decide))))
   obtain ft : Frame [FA b, ⟨b + BitVec.ofNat 64 TA, 1920⟩] s.mem t.mem := by
@@ -1037,7 +1037,7 @@ theorem windowCount_ok {s : State} (h : VCtx b pk sig ch s) :
 
 /-- `-R` from the table at 7904 into slots 4–7; slots 0–3 kept. -/
 theorem negR_ok {s : State} (hc : Ctx8 b s) :
-    WP isa negR s fun t => Rest (.s0 :: fclob) s t ∧ Frame [FA b] s.mem t.mem ∧ Ctx8 b t ∧
+    WP isa negR s fun t => Rest (.t2 :: fclob) s t ∧ Frame [FA b] s.mem t.mem ∧ Ctx8 b t ∧
       point (env t.mem b) 4 5 6 7 = negPoint (tableAt s.mem b 7904) ∧
       point (env t.mem b) 0 1 2 3 = point (env s.mem b) 0 1 2 3 := by
   unfold negR

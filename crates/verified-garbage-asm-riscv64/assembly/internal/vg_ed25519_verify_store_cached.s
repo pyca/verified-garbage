@@ -496,267 +496,267 @@ vg_ed25519_verify_store_cached:
 	sd t4, 168(a3)
 	sd t5, 176(a3)
 	sd t6, 184(a3)
-	lui s0, 0
-	addiw s0, s0, 1632
-	add s0, a3, s0
+	lui t2, 0
+	addiw t2, t2, 1632
+	add t2, a3, t2
 	slli a4, s2, 7
-	add s0, s0, a4
+	add t2, t2, a4
 	lwu a4, 64(a3)
-	sb a4, 0(s0)
+	sb a4, 0(t2)
 	srli a5, a4, 8
-	sb a5, 1(s0)
+	sb a5, 1(t2)
 	srli a5, a4, 16
-	sb a5, 2(s0)
+	sb a5, 2(t2)
 	srli a5, a4, 24
-	sb a5, 3(s0)
+	sb a5, 3(t2)
 	lwu a4, 68(a3)
-	sb a4, 4(s0)
+	sb a4, 4(t2)
 	srli a5, a4, 8
-	sb a5, 5(s0)
+	sb a5, 5(t2)
 	srli a5, a4, 16
-	sb a5, 6(s0)
+	sb a5, 6(t2)
 	srli a5, a4, 24
-	sb a5, 7(s0)
+	sb a5, 7(t2)
 	lwu a4, 72(a3)
-	sb a4, 8(s0)
+	sb a4, 8(t2)
 	srli a5, a4, 8
-	sb a5, 9(s0)
+	sb a5, 9(t2)
 	srli a5, a4, 16
-	sb a5, 10(s0)
+	sb a5, 10(t2)
 	srli a5, a4, 24
-	sb a5, 11(s0)
+	sb a5, 11(t2)
 	lwu a4, 76(a3)
-	sb a4, 12(s0)
+	sb a4, 12(t2)
 	srli a5, a4, 8
-	sb a5, 13(s0)
+	sb a5, 13(t2)
 	srli a5, a4, 16
-	sb a5, 14(s0)
+	sb a5, 14(t2)
 	srli a5, a4, 24
-	sb a5, 15(s0)
+	sb a5, 15(t2)
 	lwu a4, 80(a3)
-	sb a4, 16(s0)
+	sb a4, 16(t2)
 	srli a5, a4, 8
-	sb a5, 17(s0)
+	sb a5, 17(t2)
 	srli a5, a4, 16
-	sb a5, 18(s0)
+	sb a5, 18(t2)
 	srli a5, a4, 24
-	sb a5, 19(s0)
+	sb a5, 19(t2)
 	lwu a4, 84(a3)
-	sb a4, 20(s0)
+	sb a4, 20(t2)
 	srli a5, a4, 8
-	sb a5, 21(s0)
+	sb a5, 21(t2)
 	srli a5, a4, 16
-	sb a5, 22(s0)
+	sb a5, 22(t2)
 	srli a5, a4, 24
-	sb a5, 23(s0)
+	sb a5, 23(t2)
 	lwu a4, 88(a3)
-	sb a4, 24(s0)
+	sb a4, 24(t2)
 	srli a5, a4, 8
-	sb a5, 25(s0)
+	sb a5, 25(t2)
 	srli a5, a4, 16
-	sb a5, 26(s0)
+	sb a5, 26(t2)
 	srli a5, a4, 24
-	sb a5, 27(s0)
+	sb a5, 27(t2)
 	lwu a4, 92(a3)
-	sb a4, 28(s0)
+	sb a4, 28(t2)
 	srli a5, a4, 8
-	sb a5, 29(s0)
+	sb a5, 29(t2)
 	srli a5, a4, 16
-	sb a5, 30(s0)
+	sb a5, 30(t2)
 	srli a5, a4, 24
-	sb a5, 31(s0)
+	sb a5, 31(t2)
 	lwu a4, 96(a3)
-	sb a4, 32(s0)
+	sb a4, 32(t2)
 	srli a5, a4, 8
-	sb a5, 33(s0)
+	sb a5, 33(t2)
 	srli a5, a4, 16
-	sb a5, 34(s0)
+	sb a5, 34(t2)
 	srli a5, a4, 24
-	sb a5, 35(s0)
+	sb a5, 35(t2)
 	lwu a4, 100(a3)
-	sb a4, 36(s0)
+	sb a4, 36(t2)
 	srli a5, a4, 8
-	sb a5, 37(s0)
+	sb a5, 37(t2)
 	srli a5, a4, 16
-	sb a5, 38(s0)
+	sb a5, 38(t2)
 	srli a5, a4, 24
-	sb a5, 39(s0)
+	sb a5, 39(t2)
 	lwu a4, 104(a3)
-	sb a4, 40(s0)
+	sb a4, 40(t2)
 	srli a5, a4, 8
-	sb a5, 41(s0)
+	sb a5, 41(t2)
 	srli a5, a4, 16
-	sb a5, 42(s0)
+	sb a5, 42(t2)
 	srli a5, a4, 24
-	sb a5, 43(s0)
+	sb a5, 43(t2)
 	lwu a4, 108(a3)
-	sb a4, 44(s0)
+	sb a4, 44(t2)
 	srli a5, a4, 8
-	sb a5, 45(s0)
+	sb a5, 45(t2)
 	srli a5, a4, 16
-	sb a5, 46(s0)
+	sb a5, 46(t2)
 	srli a5, a4, 24
-	sb a5, 47(s0)
+	sb a5, 47(t2)
 	lwu a4, 112(a3)
-	sb a4, 48(s0)
+	sb a4, 48(t2)
 	srli a5, a4, 8
-	sb a5, 49(s0)
+	sb a5, 49(t2)
 	srli a5, a4, 16
-	sb a5, 50(s0)
+	sb a5, 50(t2)
 	srli a5, a4, 24
-	sb a5, 51(s0)
+	sb a5, 51(t2)
 	lwu a4, 116(a3)
-	sb a4, 52(s0)
+	sb a4, 52(t2)
 	srli a5, a4, 8
-	sb a5, 53(s0)
+	sb a5, 53(t2)
 	srli a5, a4, 16
-	sb a5, 54(s0)
+	sb a5, 54(t2)
 	srli a5, a4, 24
-	sb a5, 55(s0)
+	sb a5, 55(t2)
 	lwu a4, 120(a3)
-	sb a4, 56(s0)
+	sb a4, 56(t2)
 	srli a5, a4, 8
-	sb a5, 57(s0)
+	sb a5, 57(t2)
 	srli a5, a4, 16
-	sb a5, 58(s0)
+	sb a5, 58(t2)
 	srli a5, a4, 24
-	sb a5, 59(s0)
+	sb a5, 59(t2)
 	lwu a4, 124(a3)
-	sb a4, 60(s0)
+	sb a4, 60(t2)
 	srli a5, a4, 8
-	sb a5, 61(s0)
+	sb a5, 61(t2)
 	srli a5, a4, 16
-	sb a5, 62(s0)
+	sb a5, 62(t2)
 	srli a5, a4, 24
-	sb a5, 63(s0)
+	sb a5, 63(t2)
 	lwu a4, 128(a3)
-	sb a4, 64(s0)
+	sb a4, 64(t2)
 	srli a5, a4, 8
-	sb a5, 65(s0)
+	sb a5, 65(t2)
 	srli a5, a4, 16
-	sb a5, 66(s0)
+	sb a5, 66(t2)
 	srli a5, a4, 24
-	sb a5, 67(s0)
+	sb a5, 67(t2)
 	lwu a4, 132(a3)
-	sb a4, 68(s0)
+	sb a4, 68(t2)
 	srli a5, a4, 8
-	sb a5, 69(s0)
+	sb a5, 69(t2)
 	srli a5, a4, 16
-	sb a5, 70(s0)
+	sb a5, 70(t2)
 	srli a5, a4, 24
-	sb a5, 71(s0)
+	sb a5, 71(t2)
 	lwu a4, 136(a3)
-	sb a4, 72(s0)
+	sb a4, 72(t2)
 	srli a5, a4, 8
-	sb a5, 73(s0)
+	sb a5, 73(t2)
 	srli a5, a4, 16
-	sb a5, 74(s0)
+	sb a5, 74(t2)
 	srli a5, a4, 24
-	sb a5, 75(s0)
+	sb a5, 75(t2)
 	lwu a4, 140(a3)
-	sb a4, 76(s0)
+	sb a4, 76(t2)
 	srli a5, a4, 8
-	sb a5, 77(s0)
+	sb a5, 77(t2)
 	srli a5, a4, 16
-	sb a5, 78(s0)
+	sb a5, 78(t2)
 	srli a5, a4, 24
-	sb a5, 79(s0)
+	sb a5, 79(t2)
 	lwu a4, 144(a3)
-	sb a4, 80(s0)
+	sb a4, 80(t2)
 	srli a5, a4, 8
-	sb a5, 81(s0)
+	sb a5, 81(t2)
 	srli a5, a4, 16
-	sb a5, 82(s0)
+	sb a5, 82(t2)
 	srli a5, a4, 24
-	sb a5, 83(s0)
+	sb a5, 83(t2)
 	lwu a4, 148(a3)
-	sb a4, 84(s0)
+	sb a4, 84(t2)
 	srli a5, a4, 8
-	sb a5, 85(s0)
+	sb a5, 85(t2)
 	srli a5, a4, 16
-	sb a5, 86(s0)
+	sb a5, 86(t2)
 	srli a5, a4, 24
-	sb a5, 87(s0)
+	sb a5, 87(t2)
 	lwu a4, 152(a3)
-	sb a4, 88(s0)
+	sb a4, 88(t2)
 	srli a5, a4, 8
-	sb a5, 89(s0)
+	sb a5, 89(t2)
 	srli a5, a4, 16
-	sb a5, 90(s0)
+	sb a5, 90(t2)
 	srli a5, a4, 24
-	sb a5, 91(s0)
+	sb a5, 91(t2)
 	lwu a4, 156(a3)
-	sb a4, 92(s0)
+	sb a4, 92(t2)
 	srli a5, a4, 8
-	sb a5, 93(s0)
+	sb a5, 93(t2)
 	srli a5, a4, 16
-	sb a5, 94(s0)
+	sb a5, 94(t2)
 	srli a5, a4, 24
-	sb a5, 95(s0)
+	sb a5, 95(t2)
 	lwu a4, 160(a3)
-	sb a4, 96(s0)
+	sb a4, 96(t2)
 	srli a5, a4, 8
-	sb a5, 97(s0)
+	sb a5, 97(t2)
 	srli a5, a4, 16
-	sb a5, 98(s0)
+	sb a5, 98(t2)
 	srli a5, a4, 24
-	sb a5, 99(s0)
+	sb a5, 99(t2)
 	lwu a4, 164(a3)
-	sb a4, 100(s0)
+	sb a4, 100(t2)
 	srli a5, a4, 8
-	sb a5, 101(s0)
+	sb a5, 101(t2)
 	srli a5, a4, 16
-	sb a5, 102(s0)
+	sb a5, 102(t2)
 	srli a5, a4, 24
-	sb a5, 103(s0)
+	sb a5, 103(t2)
 	lwu a4, 168(a3)
-	sb a4, 104(s0)
+	sb a4, 104(t2)
 	srli a5, a4, 8
-	sb a5, 105(s0)
+	sb a5, 105(t2)
 	srli a5, a4, 16
-	sb a5, 106(s0)
+	sb a5, 106(t2)
 	srli a5, a4, 24
-	sb a5, 107(s0)
+	sb a5, 107(t2)
 	lwu a4, 172(a3)
-	sb a4, 108(s0)
+	sb a4, 108(t2)
 	srli a5, a4, 8
-	sb a5, 109(s0)
+	sb a5, 109(t2)
 	srli a5, a4, 16
-	sb a5, 110(s0)
+	sb a5, 110(t2)
 	srli a5, a4, 24
-	sb a5, 111(s0)
+	sb a5, 111(t2)
 	lwu a4, 176(a3)
-	sb a4, 112(s0)
+	sb a4, 112(t2)
 	srli a5, a4, 8
-	sb a5, 113(s0)
+	sb a5, 113(t2)
 	srli a5, a4, 16
-	sb a5, 114(s0)
+	sb a5, 114(t2)
 	srli a5, a4, 24
-	sb a5, 115(s0)
+	sb a5, 115(t2)
 	lwu a4, 180(a3)
-	sb a4, 116(s0)
+	sb a4, 116(t2)
 	srli a5, a4, 8
-	sb a5, 117(s0)
+	sb a5, 117(t2)
 	srli a5, a4, 16
-	sb a5, 118(s0)
+	sb a5, 118(t2)
 	srli a5, a4, 24
-	sb a5, 119(s0)
+	sb a5, 119(t2)
 	lwu a4, 184(a3)
-	sb a4, 120(s0)
+	sb a4, 120(t2)
 	srli a5, a4, 8
-	sb a5, 121(s0)
+	sb a5, 121(t2)
 	srli a5, a4, 16
-	sb a5, 122(s0)
+	sb a5, 122(t2)
 	srli a5, a4, 24
-	sb a5, 123(s0)
+	sb a5, 123(t2)
 	lwu a4, 188(a3)
-	sb a4, 124(s0)
+	sb a4, 124(t2)
 	srli a5, a4, 8
-	sb a5, 125(s0)
+	sb a5, 125(t2)
 	srli a5, a4, 16
-	sb a5, 126(s0)
+	sb a5, 126(t2)
 	srli a5, a4, 24
-	sb a5, 127(s0)
+	sb a5, 127(t2)
 	lwu a4, 608(a3)
 	sw a4, 64(a3)
 	lwu a4, 612(a3)

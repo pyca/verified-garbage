@@ -52,9 +52,9 @@ def pointAddCachedOps : List FieldOp := [
 /-- `[Y - X, Y + X, 2dT, 2Z]` of the point in slots 17–20 into slots 0–3, with `d` in slot 16. -/
 def cacheOps : List FieldOp := [.sub 0 18 17, .add 1 18 17, .add 2 20 20, .mul 2 2 16, .add 3 19 19]
 
-/-- The 128 bytes at `s0` to slots 4–7. -/
+/-- The 128 bytes at `t2` to slots 4–7. -/
 def pointFromTableQ : List Instr :=
-  (List.range 16).flatMap fun i => [.load .d .a4 .s0 (8 * i), .store .d .a4 .a3 (192 + 8 * i)]
+  (List.range 16).flatMap fun i => [.load .d .a4 .t2 (8 * i), .store .d .a4 .a3 (192 + 8 * i)]
 
 /-- One window doubling without the unused extended coordinate. -/
 def doubleXYZ : Prog isa := fieldCode dblOpsXYZ
@@ -124,7 +124,7 @@ def addA : Prog isa :=
 /-- Add entry `a2 - 1` of the static (cached `-[a2]B`), unless `a2` is zero. -/
 def addB : Prog isa :=
   .ite (.nonzero .a2)
-    (.seq (.block ([.addi .a4 .a2 (-1), .shift .sll .d .a4 .a4 7, .add .s0 .s5 .a4] ++ pointFromTableQ))
+    (.seq (.block ([.addi .a4 .a2 (-1), .shift .sll .d .a4 .a4 7, .add .t2 .s5 .a4] ++ pointFromTableQ))
       (.call "vg_ed25519_verify_add_cached" addCached))
     (.block [])
 

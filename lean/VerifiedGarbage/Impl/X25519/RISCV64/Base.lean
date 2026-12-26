@@ -34,7 +34,7 @@ def clampCopy : List Instr :=
     .load .b .a4 .a3 (SCAL + 31), .logicImm .and .a4 .a4 127, .logicImm .or .a4 .a4 64,
     .store .b .a4 .a3 (SCAL + 31)]
 
-/-- `[k]B` into slots 0–3 for the clamped scalar at `s0`. -/
+/-- `[k]B` into slots 0–3 for the clamped scalar at `t2`. -/
 def combClamped : Prog isa :=
   .seq (.block combCopy) (.seq (.block clampCopy) (.seq combInit (.loop combStep (.nonzero .a4))))
 

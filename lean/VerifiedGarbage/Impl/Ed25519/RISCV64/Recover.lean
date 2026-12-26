@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.Ed25519.RISCV64.Scalar
 # Ed25519 on RISC-V: decoding a point
 
 The PPC64LE decoding (`Impl/Ed25519/PPC64LE/Recover.lean`, ARMv7's): `y`
-and the sign from the encoding at `s0`, `y` canonical, the candidate `x` by
+and the sign from the encoding at `t2`, `y` canonical, the candidate `x` by
 the square root's power, and its checks. The result is in `s3`: 1 if the
 encoding is a point, 0 otherwise. The sign is a word at `SIGN`.
 -/
@@ -68,7 +68,7 @@ def splitYSign : List Instr :=
 def canonicalY : Prog isa := .seq (.block (freeze 1)) (.block (wordsEqual (offset 1) FR))
 
 def pointDecodeLoad : Prog isa :=
-  .seq (.block (unpackField .s0 (offset 1) 0 ++ splitYSign)) canonicalY
+  .seq (.block (unpackField .t2 (offset 1) 0 ++ splitYSign)) canonicalY
 
 def pointDecode : Prog isa := .seq pointDecodeLoad (.ite (.zero .a2) recoverPoint recoverInvalid)
 
