@@ -208,6 +208,7 @@ macro_rules! ml_kem {
             /// approved RBG (FIPS 203 §3.3, Algorithm 19), or a seed so
             /// generated before.
             pub fn from_seed(seed: &[u8; 64]) -> Result<Self, MlKemError> {
+                $crate::dit::enter!(dit);
                 try_in_place(
                     || $DecapsulationKey {
                         seed: *seed,
@@ -215,13 +216,12 @@ macro_rules! ml_kem {
                         // The flag at its end must be zero.
                         dk: [0; $dk_matrix],
                     },
-                    |key| key.expand(),
+                    |key| key.expand(dit),
                 )
             }
 
             /// The keys of `self.seed`, to `self`, whose other bytes are zero.
-            fn expand(&mut self) -> Result<(), MlKemError> {
-                $crate::dit::enter!(dit);
+            fn expand(&mut self, dit: $crate::dit::Dit<'_>) -> Result<(), MlKemError> {
                 // The verified contract accepts arbitrary initial scratch bytes.
                 let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<[u64; $scratch]>::uninit());
                 // SAFETY: `self.seed`, `self.ek.bytes`, `self.dk` and `scratch` are

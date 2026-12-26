@@ -213,6 +213,7 @@ macro_rules! ml_dsa {
             /// an approved RBG (FIPS 204 §3.6.1, Algorithm 1), or a seed so
             /// generated before.
             pub fn from_seed(seed: &[u8; 32]) -> Result<Self, MlDsaError> {
+                $crate::dit::enter!(dit);
                 try_in_place(
                     || $SigningKey {
                         seed: *seed,
@@ -222,13 +223,12 @@ macro_rules! ml_dsa {
                         },
                         sk: [0; $sk],
                     },
-                    |key| key.expand(),
+                    |key| key.expand(dit),
                 )
             }
 
             /// The keys of `self.seed`, to `self`.
-            fn expand(&mut self) -> Result<(), MlDsaError> {
-                $crate::dit::enter!(dit);
+            fn expand(&mut self, dit: $crate::dit::Dit<'_>) -> Result<(), MlDsaError> {
                 // The verified contracts accept arbitrary initial scratch bytes.
                 let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<KeygenScratch>::uninit());
                 // SAFETY: `self.seed`, `self.vk.bytes`, `self.sk` and `scratch`
