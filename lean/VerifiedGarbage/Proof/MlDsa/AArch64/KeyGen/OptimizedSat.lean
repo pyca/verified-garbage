@@ -81,7 +81,7 @@ def keyGenSat (p : Params) : State := keyGenSatWith p (Sign.optimizedSignSat p).
 
 theorem keyGen_sat {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) {W : Nat} (hW : W=80∨W=256) :
     (keyGenContract p (abi.withConsts signRootConsts) W).pre (keyGenSat p) := by
-  have roots := (Sign.staticRoots_entry (by decide : 0<Sign.signStack) (Sign.optimizedSign_sat hp)).2
+  have roots := (Sign.staticRoots_entry (by decide : 0<Sign.signStack) rfl (Sign.optimizedSign_sat hp)).2
   apply keyGenSatWith_pre hp hW
   · simpa only [Sign.optimizedSignSat,Sign.optimizedSignSatWith,ite_true] using roots.forward.held
   · simpa only [Sign.optimizedSignSat,Sign.optimizedSignSatWith,

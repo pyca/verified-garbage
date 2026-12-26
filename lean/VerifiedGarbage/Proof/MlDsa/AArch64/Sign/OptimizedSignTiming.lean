@@ -83,13 +83,8 @@ changing code or requiring an additional scratch region. -/
 theorem rooted_prologue {p : Params} {S : Nat} {σ : State} (h3 : Ok3 p)
     (hp : (signK p S).pre σ) (hr : StaticRoots S σ) :
     WP isa (.block pro) σ fun s => RootedSt p S σ s ∧ s.gpr .x24=1 := by
-  have hc := fChk_ok h3
-  simp only [fChk,Bool.and_eq_true,decide_eq_true_eq] at hc
-  obtain ⟨_,_,_,_,hlen⟩ := hc
-  have hw : InRegions σ.wr (σ.gpr .x4+BitVec.ofNat 64 oSV) 344 := by
-    refine ⟨⟨σ.gpr .x4,scrLen p⟩,?_,Offset.contains_base _ hlen (by decide)⟩
-    rw [hp.2.1]
-    simp
+  have hw : InRegions σ.wr (σ.gpr .x4+BitVec.ofNat 64 oSV) 344 :=
+    scr_in hp (ws_lt h3).1 (ws_lt h3).2
   obtain ⟨r1,r2,r3⟩ := rnd_in h3 hp
   refine WP.mono_syms (pro_ok (pro_in h3 hp) r1 r2 r3) fun s hs hy => ?_
   obtain ⟨ht,hflag,hframe,hrnd⟩ := hs
@@ -138,10 +133,10 @@ theorem expandA_noDit {P : Prims} {S : Nat} (hp : PrimsOk P S) (p : Params)  :
 /-- Matrix expansion retains the immutable root tables without changing
 its sampled values, public failure behavior, or instruction sequence. -/
 theorem rooted_expandA_ok {P : Prims} {S : Nat} (hp : PrimsOk P S) {p : Params}
-    (h3 : Ok3 p) (hc : aChk p=true) {σ s : State} (hs : RootedSt p S σ s)
+    (h3 : Ok3 p) (hc : aChk p=true) {σ s : State} (hs : RootedSt p S σ s) (h0 : σ.gpr .x6=0)
     (hf : s.gpr .x24=1) : WP isa (Impl.MlDsa.AArch64.Sign.expandA P p) s
       fun t => IA p S σ (p.k*p.ℓ) t ∧ StaticRoots S t :=
-  hs.2.phase (expandA_depth hp p) hp.s64 (expandA_ok hp h3 hc hs.1 hf)
+  hs.2.phase (expandA_depth hp p) hp.s64 (expandA_ok hp h3 hc (hs.1.full h0) hf)
 
 end VG.Proof.MlDsa.AArch64.Sign
 
@@ -370,15 +365,15 @@ def LazyRA (p : Params) (D : Nat) (x y : State) : Prop :=
   RA p D (p.k*p.ℓ) x y ∧ StaticRoots D x ∧ StaticRoots D y ∧ RootSymbolsEq x y
 
 theorem lazyExpand_tr {P : Prims} {p : Params} {D : Nat} (hP : PrimsOk P D) (hp : Ok3 p) :
-    RelCT isa (RR p D (fun σ s=>RootedSt p D σ s ∧ s.gpr .x24=1) RootSymbolsEq)
+    RelCT isa (RR p D (fun σ s=>RootedSt p D σ s ∧ s.gpr .x24=1 ∧ σ.gpr .x6=0) RootSymbolsEq)
       (Impl.MlDsa.AArch64.Sign.expandA P p) (LazyRA p D) := by
   have ha := aChk_ok hp
   intro x y tx ty x' y' h ex ey
-  have old : RR p D (fun σ s=>St p D σ s ∧ s.gpr .x24=1) (fun _ _=>True) x y := h.mono (fun _ _ h=>⟨h.1.1,h.2⟩) (fun _=>trivial)
+  have old : RR p D (fun σ s=>StF p D σ s ∧ s.gpr .x24=1) (fun _ _=>True) x y := h.mono (fun _ _ h=>⟨h.1.1.full h.2.2,h.2.1⟩) (fun _=>trivial)
   obtain ⟨tr,out⟩ := expandA_tr hP hp ha _ _ _ _ _ _ old ex ey
   obtain ⟨⟨σ,τ,_,_,_,hx,hy⟩,re⟩ := h
-  obtain ⟨_,u,eu,_,ru⟩ := rooted_expandA_ok hP hp ha hx.1 hx.2
-  obtain ⟨_,v,ev,_,rv⟩ := rooted_expandA_ok hP hp ha hy.1 hy.2
+  obtain ⟨_,u,eu,_,ru⟩ := rooted_expandA_ok hP hp ha hx.1 hx.2.2 hx.2.1
+  obtain ⟨_,v,ev,_,rv⟩ := rooted_expandA_ok hP hp ha hy.1 hy.2.2 hy.2.1
   obtain ⟨_,rfl⟩ := Exec.det ex eu
   obtain ⟨_,rfl⟩ := Exec.det ey ev
   exact ⟨tr,out,ru,rv,by

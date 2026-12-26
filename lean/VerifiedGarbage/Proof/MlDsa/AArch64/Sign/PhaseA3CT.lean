@@ -66,16 +66,16 @@ theorem sampleE_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {e : Na
     fun x y => x.gpr .x24 = y.gpr .x24) ?_ (RelCT.seq (R := RR p D (JE p D e)
       fun x y => x.gpr .x24 = y.gpr .x24 ∧ (x.gpr .x0).setWidth 32 = (y.gpr .x0).setWidth 32) ?_ ?_)
   · exact stepRR (F := fun s s' => s'.gpr .x24 = s.gpr .x24) (fun σ s _ h => blkE_ok he h)
-      (lrel_tr (fun x y h => h.lrel fun _ _ h => h.st) (blkE_taint p e)) fun x y x' y' h fx fy _ => by rw [fx, fy, h.2]
+      (lrel_tr (fun x y h => h.lrelF fun _ _ h => h.st) (blkE_taint p e)) fun x y x' y' h fx fy _ => by rw [fx, fy, h.2]
   · refine stepRR (F := fun s s' => s'.gpr .x24 = s.gpr .x24) (fun σ s _ h => callE_ok' hP he h.1 h.2)
-      ((rejCall_tr hP hc).mono (fun x y h => ⟨h.lrel fun _ _ h => h.1.st, ?_⟩) fun _ _ h => h)
+      ((rejCall_tr hP hc).mono (fun x y h => ⟨h.lrelF fun _ _ h => h.1.st, ?_⟩) fun _ _ h => h)
       fun x y x' y' h fx fy q => ⟨by rw [fx, fy, h.2], q⟩
     obtain ⟨⟨σ₁, σ₂, _, _, hpub, ⟨_, s₁⟩, ⟨_, s₂⟩⟩, _⟩ := h
     rw [s₁, s₂, seedE, seedE, pub_rho hpub]
   · refine stepRR (F := fun s s' => s'.gpr .x24 =
         BitVec.setWidth 64 ((s.gpr .x24).setWidth 32 &&& (s.gpr .x0).setWidth 32))
       (fun σ s _ h => WP.conj (andE_ok he h) (WP.mono (and24_ok s) fun _ h => h.2))
-      (lrel_tr (fun x y h => h.lrel fun _ σ h => ?_) (by taint_decide)) fun x y x' y' h fx fy _ => by rw [fx, fy, h.2.1, h.2.2]
+      (lrel_tr (fun x y h => h.lrelF fun _ σ h => ?_) (by taint_decide)) fun x y x' y' h fx fy _ => by rw [fx, fy, h.2.1, h.2.2]
     obtain ⟨s₀, h₀, hP₀, -⟩ := h
     exact h₀.st.step hP₀ (eChk_spec he).2.2.1
 
@@ -105,7 +105,7 @@ abbrev RI (p : Params) (D e b : Nat) : State → State → Prop :=
 theorem rhoSlots_tr {p : Params} (hp : p ∈ [mlDsa44,mlDsa65,mlDsa87]) {D : Nat} :
     RelCT isa (RA p D 0) rhoSlots (RI p D 0 0) :=
   stepRR (F := fun s t => t.gpr .x24 = s.gpr .x24) (fun _ _ _ h => rhoSlots_ok hp h)
-    (lrel_tr (fun _ _ h => h.lrel fun _ _ h => h.st) (by taint_decide))
+    (lrel_tr (fun _ _ h => h.lrelF fun _ _ h => h.st) (by taint_decide))
     fun _ _ _ _ h hx hy _ => by rw [hx,hy,h.2]
 
 theorem slots3_taint (l e : Nat) :
@@ -116,7 +116,7 @@ theorem slots3_taint (l e : Nat) :
 theorem slots3_tr {p : Params} {D e b : Nat} (hc : slots3Chk p e = true) :
     RelCT isa (RI p D e b) (setIdx3 p.ℓ e) (RR p D (AS p D · e b) fun x y => x.gpr .x24 = y.gpr .x24) :=
   stepRR (F := fun s t => t.gpr .x24 = s.gpr .x24) (fun _ _ _ h => slots3_ok hc h)
-    (lrel_tr (fun _ _ h => h.lrel fun _ _ h => h.ia.st) (slots3_taint p.ℓ e))
+    (lrel_tr (fun _ _ h => h.lrelF fun _ _ h => h.ia.st) (slots3_taint p.ℓ e))
     fun _ _ _ _ h hx hy _ => by rw [hx,hy,h.2]
 
 theorem bytes102 (m : Mem) (P : Addr) : bytesAt m P 102 = bytesAt m P 34 ++ bytesAt m (P+BitVec.ofNat 64 34) 34 ++
@@ -144,13 +144,13 @@ theorem batch_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {e b : Na
     (fun _ _ _ _ _ _ _ h => h)
   have calltr : RelCT isa (RR p D (AS p D · e b) fun x y => x.gpr .x24 = y.gpr .x24)
       (callAt ("vg_mldsa_rej_ntt_poly3"++P.pairSuffix) P.rej3 (rej3Args (sc oRS4) (pS (aBase p+e)) (sc (oR4 p))))
-      (fun x y => LRel D (sgR p) (sgW p) x y ∧ x.gpr .x24 = y.gpr .x24 ∧ (x.gpr .x0).setWidth 32 = (y.gpr .x0).setWidth 32) := by
+      (fun x y => LRel D (sgR p) (sgF p) x y ∧ x.gpr .x24 = y.gpr .x24 ∧ (x.gpr .x0).setWidth 32 = (y.gpr .x0).setWidth 32) := by
     refine postDepQ (fun x y t1 t2 x' y' h e1 e2 =>
-      rej3AtK_trRet hP.rej3 hP.rej3Ret (h.lrel fun _ _ h => h.ia.st).ok cr ?_ x y t1 t2 x' y' h e1 e2)
+      rej3AtK_trRet hP.rej3 hP.rej3Ret (h.lrelF fun _ _ h => h.ia.st).ok cr ?_ x y t1 t2 x' y' h e1 e2)
       (F := fun s t => PPostB D s t [(pS (aBase p+e),3072),(sc (oR4 p),8192)] ∧ t.gpr .x24 = s.gpr .x24)
       ?_ ?_
     · intro x y h
-      have L := h.lrel fun _ _ h => h.ia.st
+      have L := h.lrelF fun _ _ h => h.ia.st
       refine ⟨L.lx,L.ly,?_,L.same⟩
       obtain ⟨⟨σ1,σ2,_,_,pub,h1,h2⟩,_⟩ := h
       rw [h1.seeds,h2.seeds]
@@ -160,7 +160,7 @@ theorem batch_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {e b : Na
       exact ⟨WP.mono (rej3Call_ok hP h1.ia.st.lay cr) (fun _ ht => ⟨ht.1,ht.2.1⟩),
         WP.mono (rej3Call_ok hP h2.ia.st.lay cr) (fun _ ht => ⟨ht.1,ht.2.1⟩)⟩
     · intro x y x' y' h hx hy hr
-      have L := h.lrel fun _ _ h => h.ia.st
+      have L := h.lrelF fun _ _ h => h.ia.st
       refine ⟨⟨L.lx.post hx.1,L.ly.post hy.1,fun r hr => ?_,?_,L.ok⟩,by rw [hx.2,hy.2,h.2],hr⟩
       · rw [hx.1.bs r (bases_kept r hr),hy.1.bs r (bases_kept r hr)]; exact L.regs r hr
       · rw [hx.1.sp,hy.1.sp]; exact L.sp
@@ -176,7 +176,7 @@ theorem sample3_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {e b : 
   exact RelCT.seq (slots3_tr hs) (batch_tr hP hc hb)
 
 theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : Ok3 p) (hc : aChk p = true) :
-    RelCT isa (RR p D (fun σ s => St p D σ s ∧ s.gpr .x24 = 1) fun _ _ => True)
+    RelCT isa (RR p D (fun σ s => StF p D σ s ∧ s.gpr .x24 = 1) fun _ _ => True)
       (Impl.MlDsa.AArch64.Sign.expandA P p) (RA p D (p.k * p.ℓ)) := by
   have hp : p ∈ [mlDsa44,mlDsa65,mlDsa87] := by rcases h3 with rfl | rfl | rfl <;> simp
   simp only [aChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
@@ -184,12 +184,12 @@ theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : O
   unfold Impl.MlDsa.AArch64.Sign.expandA
   refine RelCT.seq (R := RA p D 0) (stepRR (F := fun s s' => s'.gpr .x24 = s.gpr .x24) (J := fun σ s => IA p D σ 0 s)
     (E' := fun x y => x.gpr .x24 = y.gpr .x24)
-    (fun σ s _ h => ?_) (lrel_tr (fun x y h => h.lrel fun _ _ h => h.1) (by taint_decide))
+    (fun σ s _ h => ?_) (lrel_tr (fun x y h => h.lrelF fun _ _ h => h.1) (by taint_decide))
     fun x y x' y' h fx fy _ => ?_) ?_
   · refine WP.mono (copyP_ok h.1.lay hcp) fun s1 ⟨hP1, hcs1, hb⟩ => ⟨?_, hcs1.get .x24⟩
     have S1 := h.1.step hP1 hst
     have e15 : s1.gpr .x24 = 1 := by rw [hcs1.get .x24, h.2]
-    exact ⟨S1, by rw [hP1.pa (by decide), hb, rhoOf, ← h.1.sk, VG.Proof.MlKem.bytesAt_take _ _ hsk],
+    exact ⟨S1, by rw [hP1.pa (by decide), hb, rhoOf, ← h.1.st.sk, VG.Proof.MlKem.bytesAt_take _ _ hsk],
       .inr e15, fun _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩,
       fun h0 => absurd (h0.symm.trans e15) (by decide)⟩
   · obtain ⟨⟨σ₁, σ₂, _, _, _, ⟨_, h₁⟩, ⟨_, h₂⟩⟩, _⟩ := h

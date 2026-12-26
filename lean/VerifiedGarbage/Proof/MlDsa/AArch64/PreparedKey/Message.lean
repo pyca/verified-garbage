@@ -856,7 +856,7 @@ theorem messageSignSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem) {
 theorem message_sign_sat_state {p : Params} (hp : Ok3 p) (key : KeyForm) :
     (messageSignK p key (abi.withConsts signRootConsts) 336).pre
       (messageSignSat p key (clearFlag p.skLen (optimizedSignSat p).mem)) := by
-  obtain roots := (staticRoots_entry (by decide) (optimizedSign_sat hp)).2
+  obtain roots := (staticRoots_entry (by decide) rfl (optimizedSign_sat hp)).2
   have keep {base : Addr} (hb : base = 1048576 ∨ base = 1052480) {i : Nat} (h : i < 488) :=
     clearFlag_readW hp (.inr rfl) (optimizedSignSat p).mem hb h
   exact messageSignSat_pre hp key _ rfl (fun i h => (keep (.inl rfl) h).trans (roots.forward.held i h))
@@ -1832,7 +1832,7 @@ theorem message_verify_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (
   suffices h : ∃ s,(messageVerifyK p key (Verify.OptimizedSelected.selectedAbi) 464).pre s by
     cases key <;> simp only [messageVerifyK, Verify.OptimizedSelected.selectedAbi] at h ⊢ <;>
       exact (FrameAbi.abi.withConsts _).stackMono (Nat.le_of_ble_eq_true rfl) hW h
-  obtain roots := (staticRoots_entry (by decide) (optimizedSign_sat hp)).2
+  obtain roots := (staticRoots_entry (by decide) rfl (optimizedSign_sat hp)).2
   let m := clearFlag p.pkLen (optimizedSignSat p).mem
   let d := pkTr (bytesAt m 0x200000 p.pkLen)
   have hf := digestMem_frame d m

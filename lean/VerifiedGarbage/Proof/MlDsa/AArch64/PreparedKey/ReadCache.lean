@@ -178,30 +178,4 @@ theorem rows_values {p : Params} {ρ : List Byte} {ts : List Poly} {m : Mem} {ro
   · rw [e r hr s hs]; exact hA r hr s hs
   · rw [e r hr s hs]; exact (hR r hr).2 s hs
 
-abbrev cacheCopyHint : VG.Taint.Hint AArch64.Taint.T :=
-  .seq (AArch64.Taint.ofRegs [.x0, .x1, .x2, .x21, .x26]) (.block [])
-    (.loop (AArch64.Taint.ofRegs [.x0, .x1, .x2, .x21, .x26]) (.block []))
-
-theorem copy_cache_check (od os : Nat) {bytes : Nat} (h0 : bytes ≠ 0) :
-    taint.check (AArch64.Taint.ofRegs [.x21, .x26])
-      (Impl.MlDsa.AArch64.PreparedKey.copy (.x26, od) (.x21, os) bytes) cacheCopyHint =
-      some (AArch64.Taint.ofRegs [.x0, .x1, .x2, .x21, .x26]) := by
-  dsimp only [Impl.MlDsa.AArch64.PreparedKey.copy, cacheCopyHint,
-    Impl.MlDsa.AArch64.Call.lea, Impl.MlDsa.AArch64.Call.movV]
-  rw [ite_eq_right h0]
-  (repeat' split) <;> rfl
-
-theorem copy_cache_tr (od os : Nat) {bytes : Nat} (h0 : bytes ≠ 0) :
-    RelCT isa (SameIn [.x21, .x26])
-      (Impl.MlDsa.AArch64.PreparedKey.copy (.x26, od) (.x21, os) bytes)
-      (SameIn [.x21, .x26]) := by
-  intro x y tx ty x' y' h ex ey
-  have ha : AArch64.Taint.Agree (AArch64.Taint.ofRegs [.x21, .x26]) x y :=
-    ⟨h.2, fun r hr => h.1 r (AArch64.Taint.mem_ofRegs.mp hr)⟩
-  obtain ⟨ht, hp⟩ := VG.Taint.check_sound (copy_cache_check od os h0) ha ex ey
-  exact ⟨ht, (fun r hr => hp.2 r (by simpa using
-    (show r ∈ ([.x0, .x1, .x2, .x21, .x26] : List Reg) by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-      rcases hr with rfl | rfl <;> simp))), hp.1⟩
-
 end VG.Proof.MlDsa.AArch64.PreparedKey

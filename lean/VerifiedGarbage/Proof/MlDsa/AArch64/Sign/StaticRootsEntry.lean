@@ -24,7 +24,7 @@ theorem signRootConsts_eq : signRootConsts=[
     ("VG_MLDSA_INV_FOLDED",VG.Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords)] := rfl
 
 theorem staticRoots_entry {p : Params} {S : Nat} {s : State}
-    (hS : 0<S) (h : (signContractT p (abi.withConsts signRootConsts) S).pre s) :
+    (hS : 0<S) (h6 : s.gpr .x6=0) (h : (signContractT p (abi.withConsts signRootConsts) S).pre s) :
     (signK p S).pre s ∧ StaticRoots S s := by
   obtain ⟨N,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hS)
   sig_pre [signContractT,signSig,abi,argRegs,Abi.withConsts,signRootConsts_eq,
@@ -40,9 +40,9 @@ theorem staticRoots_entry {p : Params} {S : Nat} {s : State}
   · have hsub : [⟨s.gpr .x0,p.skLen⟩,⟨s.gpr .x1,64⟩,⟨s.gpr .x2,32⟩]⊆s.rd := by
       rw [hrd]
       exact List.subset_append_left _ _
-    dsimp only [signK,scrLen]
-    rw [Nat.mul_comm 8 (scratchWords p)]
-    exact ⟨hsub,hw,d1,d2,d3,d4,d5,d6,d7,k1,k2,k3,k4,k5,n1,n2,n3,n4,n5,hsp⟩
+    dsimp only [signK]
+    rw [scL_zero h6,scrLen,Nat.mul_comm 8 (scratchWords p)]
+    exact ⟨hsub,by rw [hw]; exact Covers.refl _,d1,d2,d3,d4,d5,d6,d7,k1,k2,k3,k4,k5,n1,n2,n3,n4,n5,hsp⟩
   · apply Covers.one
     refine ⟨⟨s.syms "VG_MLDSA_NTT_EXPANDED",3904⟩,?_,Region.contains_self _ _⟩
     rw [hrd]

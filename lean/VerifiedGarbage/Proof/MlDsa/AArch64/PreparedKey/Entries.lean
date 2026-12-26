@@ -1079,7 +1079,7 @@ theorem raw_verify_constants_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : 
   suffices h : ∃ s, (rawVerifyK p key (abi.withConsts signRootConsts) 320).pre s by
     cases key <;> simp only [rawVerifyK] at h ⊢ <;>
       exact (FrameAbi.abi.withConsts _).stackMono (Nat.le_of_ble_eq_true rfl) hW h
-  obtain roots := (staticRoots_entry (by decide) (optimizedSign_sat hp)).2
+  obtain roots := (staticRoots_entry (by decide) rfl (optimizedSign_sat hp)).2
   let m := (optimizedSignSat p).mem
   have hf : ∀ i < 488, m.readW (1048576 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0 := roots.forward.held
@@ -1635,7 +1635,7 @@ theorem raw_sign_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (hW : W
   suffices h : ∃ s, (rawSignK p key (abi.withConsts signRootConsts) 224).pre s by
     cases key <;> simp only [rawSignK] at h ⊢ <;>
       exact (FrameAbi.abi.withConsts _).stackMono (Nat.le_of_ble_eq_true rfl) hW h
-  obtain roots := (staticRoots_entry (by decide) (optimizedSign_sat hp)).2
+  obtain roots := (staticRoots_entry (by decide) rfl (optimizedSign_sat hp)).2
   let m := (optimizedSignSat p).mem
   have hf : ∀ i < 488, m.readW (1048576 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0 := roots.forward.held

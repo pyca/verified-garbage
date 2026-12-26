@@ -86,17 +86,17 @@ theorem AS.ia {p : Params} {D : Nat} {σ : State} {e b : Nat} {s : State} (h : A
 
 def rhoChk (p : Params) (j : Nat) : Bool :=
   let ws : List (Ptr × Nat) := [(sc (oRS4+34*j),32)]
-  inB (sgR p++sgW p) (sc oRS) 32 && inB (sgW p) (sc (oRS4+34*j)) 32 &&
-    sepB (sgR p) (sgW p) (sc oRS) 32 (sc (oRS4+34*j)) 32 && stChk p ws &&
-    keepB (sgR p) (sgW p) ws (sc oRS) 32 && famChk (sgR p) (sgW p) ws (aBase p) 0 &&
-    (List.range j).all (fun k => keepB (sgR p) (sgW p) ws (sc (oRS4+34*k)) 32)
+  inB (sgR p++sgF p) (sc oRS) 32 && inB (sgF p) (sc (oRS4+34*j)) 32 &&
+    sepB (sgR p) (sgF p) (sc oRS) 32 (sc (oRS4+34*j)) 32 && stChkF p ws &&
+    keepB (sgR p) (sgF p) ws (sc oRS) 32 && famChk (sgR p) (sgF p) ws (aBase p) 0 &&
+    (List.range j).all (fun k => keepB (sgR p) (sgF p) ws (sc (oRS4+34*k)) 32)
 
 theorem rhoChk_ok : ∀ p ∈ [mlDsa44,mlDsa65,mlDsa87],∀ j < 3,rhoChk p j = true := by
   decide +kernel
 
 theorem IX.keep {p : Params} {D : Nat} {σ s t : State} {e b : Nat} (h : IX p D σ e b s)
-    {ws : List (Ptr × Nat)} (hp : PPostB D s t ws) (hc : stChk p ws = true)
-    (hr : keepB (sgR p) (sgW p) ws (sc oRS) 32 = true) (hf : famChk (sgR p) (sgW p) ws (aBase p) e = true)
+    {ws : List (Ptr × Nat)} (hp : PPostB D s t ws) (hc : stChkF p ws = true)
+    (hr : keepB (sgR p) (sgF p) ws (sc oRS) 32 = true) (hf : famChk (sgR p) (sgF p) ws (aBase p) e = true)
     (h24 : t.gpr .x24 = s.gpr .x24) : IX p D σ e b t :=
   ⟨h.st.step hp hc,(h.st.lay.keepBytes hp hr).trans h.rs,h24 ▸ h.r01,
     fun ht => let ⟨ok,fam⟩ := h.ok (h24 ▸ ht); ⟨ok,Fam.keep h.st.lay hp hf fam⟩,
@@ -131,9 +131,9 @@ theorem rhoSlots_ok {p : Params} (hp : p ∈ [mlDsa44,mlDsa65,mlDsa87]) {D : Nat
 
 /-- What the indices of the three entries from `e` need of the layout. -/
 def slots3Chk (p : Params) (e : Nat) : Bool :=
-  stChk p idxWs && keepB (sgR p) (sgW p) idxWs (sc oRS) 32 && famChk (sgR p) (sgW p) idxWs (aBase p) e &&
-    idxChk (sgR p) (sgW p) &&
-    (List.range 3).all (fun k => keepB (sgR p) (sgW p) idxWs (sc (oRS4+34*k)) 32) &&
+  stChkF p idxWs && keepB (sgR p) (sgF p) idxWs (sc oRS) 32 && famChk (sgR p) (sgF p) idxWs (aBase p) e &&
+    idxChk (sgR p) (sgF p) &&
+    (List.range 3).all (fun k => keepB (sgR p) (sgF p) idxWs (sc (oRS4+34*k)) 32) &&
     decide (p.ℓ ∈ [4,5,7] ∧ e < 56)
 
 theorem slots3Chk_ok : ∀ p ∈ [mlDsa44,mlDsa65,mlDsa87],∀ e < p.k*p.ℓ,slots3Chk p e = true := by
@@ -275,8 +275,8 @@ theorem aseeds_eq {p : Params} {D : Nat} {σ s : State} {e b : Nat} (h : AS p D 
   rw [pa_sc_add]
   exact h.done k hk
 
-theorem rej3Call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {s : State} (L : Lay D (sgR p) (sgW p) s)
-    {seed a ss : Ptr} (hc : rej3Chk (sgR p) (sgW p) seed a ss = true) :
+theorem rej3Call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {s : State} (L : Lay D (sgR p) (sgF p) s)
+    {seed a ss : Ptr} (hc : rej3Chk (sgR p) (sgF p) seed a ss = true) :
     WP isa (callAt ("vg_mldsa_rej_ntt_poly3"++P.pairSuffix) P.rej3 (rej3Args seed a ss)) s fun t =>
       PPostB D s t [(a,3072),(ss,8192)] ∧ t.gpr .x24 = s.gpr .x24 ∧
       ((t.gpr .x0).setWidth 32 = 1 → ∀ k < 3,Reduced t.mem (poly4 (pa s a) k)) ∧
@@ -300,9 +300,9 @@ theorem rej3Call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {s : S
 def batchChk (p : Params) (e : Nat) : Bool :=
   let a := pS (aBase p+e)
   let ws : List (Ptr × Nat) := [(a,3072),(sc (oR4 p),8192)]
-  rej3Chk (sgR p) (sgW p) (sc oRS4) a (sc (oR4 p)) && stChk p ws && stChk p [] &&
-    keepB (sgR p) (sgW p) ws (sc oRS) 32 && famChk (sgR p) (sgW p) ws (aBase p) (e) &&
-    (List.range 3).all (fun k => keepB (sgR p) (sgW p) ws (sc (oRS4+34*k)) 32)
+  rej3Chk (sgR p) (sgF p) (sc oRS4) a (sc (oR4 p)) && stChkF p ws && stChkF p [] &&
+    keepB (sgR p) (sgF p) ws (sc oRS) 32 && famChk (sgR p) (sgF p) ws (aBase p) (e) &&
+    (List.range 3).all (fun k => keepB (sgR p) (sgF p) ws (sc (oRS4+34*k)) 32)
 
 theorem batchChk_ok : ∀ p ∈ [mlDsa44,mlDsa65,mlDsa87],∀ e < p.k*p.ℓ-2,batchChk p e = true := by decide +kernel
 
@@ -406,7 +406,7 @@ theorem sampleAll_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 :
     simpa only [eqn] using htail h2
 
 theorem expandA_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : Ok3 p) (hc : aChk p = true) {σ s : State}
-    (hs : St p D σ s) (h15 : s.gpr .x24 = 1) : WP isa (Impl.MlDsa.AArch64.Sign.expandA P p) s (IA p D σ (p.k*p.ℓ)) := by
+    (hs : StF p D σ s) (h15 : s.gpr .x24 = 1) : WP isa (Impl.MlDsa.AArch64.Sign.expandA P p) s (IA p D σ (p.k*p.ℓ)) := by
   have hc' := hc
   simp only [aChk,Bool.and_eq_true,List.all_eq_true,List.mem_range,decide_eq_true_eq] at hc'
   obtain ⟨⟨⟨_,hcp⟩,hst⟩,hsk⟩ := hc'
@@ -414,7 +414,7 @@ theorem expandA_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : O
   refine WP.seq (WP.mono (copyP_ok hs.lay hcp) fun s1 ⟨hP1,hcs1,hb⟩ => ?_)
   have S1 := hs.step hP1 hst
   have e15 : s1.gpr .x24 = 1 := by rw [hcs1.get .x24,h15]
-  refine WP.seq (WP.mono (rhoSlots_ok (by rcases h3 with rfl | rfl | rfl <;> simp) ⟨S1,by rw [hP1.pa (by decide),hb,rhoOf,← hs.sk,VG.Proof.MlKem.bytesAt_take _ _ hsk],
+  refine WP.seq (WP.mono (rhoSlots_ok (by rcases h3 with rfl | rfl | rfl <;> simp) ⟨S1,by rw [hP1.pa (by decide),hb,rhoOf,← hs.st.sk,VG.Proof.MlKem.bytesAt_take _ _ hsk],
     .inr e15,fun _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _),fun _ h => absurd h (Nat.not_lt_zero _)⟩,
     fun h0 => absurd (h0.symm.trans e15) (by decide)⟩) fun t ht => sampleAll_ok hP h3 hc ht.1)
 
