@@ -11,26 +11,180 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_sum_windows2() {
     core::arch::naked_asm!(
-        r".inst 0x52820009,0x4e040d38,0x6f00e419,0x9110000b,0xd280010a
+        r"	add x11, x0, #1024
+	movz x10, #4, lsl #0
 20:
-.inst 0xad4044b0,0xad414cb2,0x4eb01e14,0x4eb11e35,0x4eb21e56,0x4eb31e77,0x91000068
+	ldp q16, q17, [x5, #0]
+	ldp q18, q19, [x5, #32]
+	ldp q20, q21, [x5, #64]
+	ldp q22, q23, [x5, #96]
+	stp q16, q17, [x11, #0]
+	stp q18, q19, [x11, #32]
+	stp q20, q21, [x11, #64]
+	stp q22, q23, [x11, #96]
+	add x8, x3, #0
 21:
-.inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0xeb040109,0x9a882087,0xcb070108
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v6.2d, #0
+	movi v7.2d, #0
+	subs x9, x8, x4
+	csel x7, x4, x8, hs
+	sub x8, x8, x7
 22:
-.inst 0xb9400026,0x91001021,0x8b0200c6,0xb9400029,0x91001021,0x8b020129,0xad4014c4,0xad401d26
-.inst 0x4e268484,0x4e2784a5,0x4e248400,0x6f0c1482,0x4e258421,0x6f0c14a3,0xd10004e7
-cbnz x7, 22b
-.inst 0x4f0c5444,0x6e248400,0x2e201210,0x6e201231,0x2e221294,0x6e2212b5,0x4f0c5464,0x6e248421
-.inst 0x2e211252,0x6e211273,0x2e2312d6,0x6e2312f7
-cbnz x8, 21b
-.inst 0x4e593a04,0x4e597a05,0x6eb88484,0x6eb884a5,0xad001404,0x4e593a24,0x4e597a25,0x6eb88484
-.inst 0x6eb884a5,0xad011404,0x4e593a44,0x4e597a45,0x6eb88484,0x6eb884a5,0xad021404,0x4e593a64
-.inst 0x4e597a65,0x6eb88484,0x6eb884a5,0xad031404,0x4e593a84,0x4e597a85,0x6eb88484,0x6eb884a5
-.inst 0xad001564,0x4e593aa4,0x4e597aa5,0x6eb88484,0x6eb884a5,0xad011564,0x4e593ac4,0x4e597ac5
-.inst 0x6eb88484,0x6eb884a5,0xad021564,0x4e593ae4,0x4e597ae5,0x6eb88484,0x6eb884a5,0xad031564
-.inst 0xd37df066,0xcb060021,0x91008042,0x910100a5,0x91020000,0x9102016b,0xd100054a
-cbnz x10, 20b
-.inst 0xd65f03c0
+	ldr w6, [x1], #4
+	add x6, x6, x2
+	ldr w9, [x1], #4
+	add x9, x9, x2
+	ldp q24, q25, [x6, #0]
+	ldp q26, q27, [x6, #32]
+	ldp q28, q29, [x9, #0]
+	ldp q30, q31, [x9, #32]
+	add v24.16b, v24.16b, v28.16b
+	add v25.16b, v25.16b, v29.16b
+	add v26.16b, v26.16b, v30.16b
+	add v27.16b, v27.16b, v31.16b
+	add v0.16b, v0.16b, v24.16b
+	usra v4.16b, v24.16b, #4
+	add v1.16b, v1.16b, v25.16b
+	usra v5.16b, v25.16b, #4
+	add v2.16b, v2.16b, v26.16b
+	usra v6.16b, v26.16b, #4
+	add v3.16b, v3.16b, v27.16b
+	usra v7.16b, v27.16b, #4
+	subs x7, x7, #1
+	b.ne 22b
+	ldp q24, q25, [x11, #0]
+	ldp q26, q27, [x11, #32]
+	ldp q28, q29, [x11, #64]
+	ldp q30, q31, [x11, #96]
+	uaddw v24.8h, v24.8h, v4.8b
+	uaddw2 v25.8h, v25.8h, v4.16b
+	shl v4.16b, v4.16b, #4
+	sub v0.16b, v0.16b, v4.16b
+	uaddw v16.8h, v16.8h, v0.8b
+	uaddw2 v17.8h, v17.8h, v0.16b
+	uaddw v26.8h, v26.8h, v5.8b
+	uaddw2 v27.8h, v27.8h, v5.16b
+	shl v5.16b, v5.16b, #4
+	sub v1.16b, v1.16b, v5.16b
+	uaddw v18.8h, v18.8h, v1.8b
+	uaddw2 v19.8h, v19.8h, v1.16b
+	uaddw v28.8h, v28.8h, v6.8b
+	uaddw2 v29.8h, v29.8h, v6.16b
+	shl v6.16b, v6.16b, #4
+	sub v2.16b, v2.16b, v6.16b
+	uaddw v20.8h, v20.8h, v2.8b
+	uaddw2 v21.8h, v21.8h, v2.16b
+	uaddw v30.8h, v30.8h, v7.8b
+	uaddw2 v31.8h, v31.8h, v7.16b
+	shl v7.16b, v7.16b, #4
+	sub v3.16b, v3.16b, v7.16b
+	uaddw v22.8h, v22.8h, v3.8b
+	uaddw2 v23.8h, v23.8h, v3.16b
+	cbz x8, 23f
+	stp q24, q25, [x11, #0]
+	stp q26, q27, [x11, #32]
+	stp q28, q29, [x11, #64]
+	stp q30, q31, [x11, #96]
+	b 21b
+23:
+	movz w9, #4096, lsl #0
+	dup v2.4s, w9
+	movi v3.2d, #0
+	zip1 v0.8h, v24.8h, v3.8h
+	zip2 v1.8h, v24.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x11, #0]
+	zip1 v0.8h, v25.8h, v3.8h
+	zip2 v1.8h, v25.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x11, #32]
+	zip1 v0.8h, v26.8h, v3.8h
+	zip2 v1.8h, v26.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x11, #64]
+	zip1 v0.8h, v27.8h, v3.8h
+	zip2 v1.8h, v27.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x11, #96]
+	zip1 v0.8h, v28.8h, v3.8h
+	zip2 v1.8h, v28.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x11, #128]
+	zip1 v0.8h, v29.8h, v3.8h
+	zip2 v1.8h, v29.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x11, #160]
+	zip1 v0.8h, v30.8h, v3.8h
+	zip2 v1.8h, v30.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x11, #192]
+	zip1 v0.8h, v31.8h, v3.8h
+	zip2 v1.8h, v31.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x11, #224]
+	zip1 v0.8h, v16.8h, v3.8h
+	zip2 v1.8h, v16.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x0, #0]
+	zip1 v0.8h, v17.8h, v3.8h
+	zip2 v1.8h, v17.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x0, #32]
+	zip1 v0.8h, v18.8h, v3.8h
+	zip2 v1.8h, v18.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x0, #64]
+	zip1 v0.8h, v19.8h, v3.8h
+	zip2 v1.8h, v19.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x0, #96]
+	zip1 v0.8h, v20.8h, v3.8h
+	zip2 v1.8h, v20.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x0, #128]
+	zip1 v0.8h, v21.8h, v3.8h
+	zip2 v1.8h, v21.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x0, #160]
+	zip1 v0.8h, v22.8h, v3.8h
+	zip2 v1.8h, v22.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x0, #192]
+	zip1 v0.8h, v23.8h, v3.8h
+	zip2 v1.8h, v23.8h, v3.8h
+	sub v0.4s, v0.4s, v2.4s
+	sub v1.4s, v1.4s, v2.4s
+	stp q0, q1, [x0, #224]
+	lsl x6, x3, #3
+	sub x1, x1, x6
+	add x2, x2, #64
+	add x5, x5, #128
+	add x0, x0, #256
+	add x11, x11, #256
+	sub x10, x10, #1
+	cbnz x10, 20b
+	ret
 .p2align 6",
     )
 }
