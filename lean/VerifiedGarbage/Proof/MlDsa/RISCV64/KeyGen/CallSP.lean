@@ -130,6 +130,19 @@ abbrev mulArgs (h f g : Ptr) : List (Reg × Arg) := [(.a0, .ptr h), (.a1, .ptr f
 abbrev mulRd (L : Lay) (f g : Ptr) : List Region := [L.R (ix f.1) f.2 1024, L.R (ix g.1) g.2 1024]
 abbrev mulWr (L : Lay) (h : Ptr) : List Region := [L.R (ix h.1) h.2 1024]
 
+/-- A pointer that is 8-byte aligned: into `scratch` (`AlS`), or into buffer 2
+(the matrix key that signing reads), which is itself aligned. -/
+inductive AlL (L : Lay) (q : Ptr) : Prop
+  | s11 (h : AlS q)
+  | key (h : q.1 = .s10) (ho : q.2 % 8 = 0) (hp : (L.ptr 2).toNat % 8 = 0)
+
+theorem alL4 {s : State} (hs : Site L Wb STK s) {q : Ptr} (hq : AlL L q) : (lpa L q).toNat % 4 = 0 := by
+  rcases hq with h | ⟨e, ho, hp⟩
+  · exact hs.alS4 h
+  · simp only [lpa, Lay.A, e, ix]
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega_using [ho, hp]
+
 /-- The facts the multiplications need of their pointers. -/
 structure MulOk (L : Lay) (Wb : List Nat) (h f g : Ptr) : Prop where
   ph : PtrIn L h 1024
@@ -139,8 +152,8 @@ structure MulOk (L : Lay) (Wb : List Nat) (h f g : Ptr) : Prop where
   d1 : sepB L.sizes (tri h 1024) (tri f 1024) = true
   d2 : sepB L.sizes (tri h 1024) (tri g 1024) = true
   a_h : AlS h
-  a_f : AlS f
-  a_g : AlS g
+  a_f : AlL L f
+  a_g : AlL L g
 
 theorem MulOk.hg (m : MulOk L Wb h f g) : glueOk (mulArgs h f g) = true := by
   simp [glueOk, argReg, m.ph.1, m.pf.1, m.pg.1]
@@ -164,7 +177,7 @@ theorem mul_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ 
     (mulContract RISCV64.abi stk).pre (view (glueSt s (mulArgs h f g)) (mulRd L f g) (mulWr L h)) := by
   have hsp := view_glue_sp s (mulArgs h f g) (mulRd L f g) (mulWr L h)
   obtain ⟨g3, g4, g5⟩ := mul_vg hs m (mulRd L f g) (mulWr L h)
-  refine mul_pre g3 g4 g5 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk) (hs.alSp hsp) (hs.alS4 m.a_h) (hs.alS4 m.a_f) (hs.alS4 m.a_g) (hs.dE m.d1 (.inl m.wh))
+  refine mul_pre g3 g4 g5 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk) (hs.alSp hsp) (hs.alS4 m.a_h) (alL4 hs m.a_f) (alL4 hs m.a_g) (hs.dE m.d1 (.inl m.wh))
     (hs.dE m.d2 (.inl m.wh)) (hs.kE m.ph hstk hsp) (hs.kE m.pf hstk hsp) (hs.kE m.pg hstk hsp)
     (hs.fitE m.ph (by decide)) (hs.fitE m.pf (by decide)) (hs.fitE m.pg (by decide)) ?_ ?_
   · rw [view_glue_mem]; exact rf
@@ -175,7 +188,7 @@ theorem mulAdd_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk �
     (mulAddContract RISCV64.abi stk).pre (view (glueSt s (mulArgs h f g)) (mulRd L f g) (mulWr L h)) := by
   have hsp := view_glue_sp s (mulArgs h f g) (mulRd L f g) (mulWr L h)
   obtain ⟨g3, g4, g5⟩ := mul_vg hs m (mulRd L f g) (mulWr L h)
-  refine mulAdd_pre g3 g4 g5 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk) (hs.alSp hsp) (hs.alS4 m.a_h) (hs.alS4 m.a_f) (hs.alS4 m.a_g) (hs.dE m.d1 (.inl m.wh))
+  refine mulAdd_pre g3 g4 g5 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk) (hs.alSp hsp) (hs.alS4 m.a_h) (alL4 hs m.a_f) (alL4 hs m.a_g) (hs.dE m.d1 (.inl m.wh))
     (hs.dE m.d2 (.inl m.wh)) (hs.kE m.ph hstk hsp) (hs.kE m.pf hstk hsp) (hs.kE m.pg hstk hsp)
     (hs.fitE m.ph (by decide)) (hs.fitE m.pf (by decide)) (hs.fitE m.pg (by decide)) ?_ ?_ ?_
   · rw [view_glue_mem]; exact rh

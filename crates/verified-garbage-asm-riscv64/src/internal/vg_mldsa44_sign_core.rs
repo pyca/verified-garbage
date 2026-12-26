@@ -13,11 +13,14 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_core() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QREG5KqHAUg="
-call {vg_mldsa44_sign_with_rows}
-.base64 "omBBAYKA"
+.base64 "pWOTgwOAupMjsFMBI7RjASO4cwEjvIMBI7CTAyO0owMjuBMCqooui7KLNoy6jB6NVoWTBQ1AZoY="
+call {vg_mldsa44_prepare_signing_key_matrix_core}
+.base64 "EwUNQNqFXobihmaH"
+call {vg_mldsa44_sign_prepared_matrix_core}
+.base64 "gzANA4M6DQADO40AgzsNAQM8jQGDPA0CAz2NAoKA"
 .p2align 6
 .option pop"#,
-        vg_mldsa44_sign_with_rows = sym crate::mldsa44::vg_mldsa44_sign_with_rows::vg_mldsa44_sign_with_rows,
+        vg_mldsa44_prepare_signing_key_matrix_core = sym crate::mldsa44::vg_mldsa44_prepare_signing_key_matrix_core::vg_mldsa44_prepare_signing_key_matrix_core,
+        vg_mldsa44_sign_prepared_matrix_core = sym crate::mldsa44::vg_mldsa44_sign_prepared_matrix_core::vg_mldsa44_sign_prepared_matrix_core,
     )
 }
