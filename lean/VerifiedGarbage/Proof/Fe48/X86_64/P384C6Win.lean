@@ -603,4 +603,279 @@ theorem mid_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {B : Nat 
 
 end Mid
 
+/-! ## The front: the digits, the set-up, the plane and the table -/
+
+section Front
+open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.Step5r4
+open VG.Proof.Fe48.X86_64.P384EcdhWin (KW kw_vals hdS_carry combV curve_p ConstsAt setW parF movq_ok)
+open VG.Proof.Weierstrass.X86_64 (tmv)
+open VG.Proof.Fe48.X86_64.P384Plane (entPS)
+open Fin.CommRing
+
+theorem setup6_okG {m : Nat} [NeZero m] (hm : m = Spec.P384.p) {base T : Addr} {s : State} (hs : Scr s base 8192)
+    (hC : ConstsAt base T s) {a b : Nat} (ha : a + 48 ≤ 8192) (ha' : 1408 ≤ a) (hb : b + 48 ≤ 8192) (hb' : 1408 ≤ b) :
+    WP isa (.block (([.leaSym .r10 VG.Impl.Fe48.X86_64.P384EcdhWin.constsName] : List Instr) ++
+      VG.Impl.Fe48.X86_64.P384Ecdh.cLo ++ VG.Impl.Fe48.X86_64.P384Ecdh.entryP a b ++
+      VG.Impl.Fe48.X86_64.LanesK.kInit)) s fun t =>
+      Ctx parF t ∧ KOk kFix t ∧ t.gpr .r10 = T ∧
+      HoldsS U 0 8 t P384Plane.entK (P384Plane.entV (Fin.ofNat m (Mont.wordsVal s.mem base a 6))
+        (Fin.ofNat m (Mont.wordsVal s.mem base b 6)) (Fin.ofNat m VG.Impl.Fe48.X86_64.P384.rInv)) ∧
+      KeepRegs [.rax, .rcx, .rdx, .r8, .r9, .r10] s t ∧ t.syms = s.syms ∧ Unch base setW s.mem t.mem := by
+  cases hm; exact setup6_ok hs hC ha ha' hb hb'
+
+theorem c6plane_okG {m : Nat} [NeZero m] (hm : m = Spec.P384.p) {X Y Ri : Fin m} {s₀ : State} (hc : Ctx parS s₀)
+    (hk : KOk kFix s₀) (hE : HoldsS U 0 8 s₀ P384Plane.entK (P384Plane.entV X Y Ri)) :
+    WP isa Impl.Fe48.X86_64.P384C6.plane.inlineAll s₀ fun s =>
+      PF s₀ s ∧ HoldsS U 0 8 s (svPre 7) (svVal (entPS (X * Ri) (Y * Ri))) := by
+  cases hm; exact c6plane_ok hc hk hE
+
+theorem setC_okG {m : Nat} [NeZero m] (hm : m = Spec.P384.p) {base : Addr} {s : State} (hs : Scr s base 8192) :
+    WP isa (.block setC) s fun t => (∀ k < 4, HdS U 0 8 t (cE k) ([0, 0, 0, Fin.ofNat m inv24].getD k 0)) ∧
+      KeepRegs [.rax] s t ∧ VG.Proof.Weierstrass.Unch base [(896, 256)] s.mem t.mem := by
+  cases hm; exact setC_ok hs
+
+theorem tbl_runG {m : Nat} [NeZero m] (hm : m = Spec.P384.p) {s : State} (hc : Ctx parT s) (hk : KOk kFix s)
+    {I : Nat → Fin m} (hH : HoldsS U 0 8 s tK0 I) :
+    WP isa (steps tblSteps).inlineAll s fun t => VsL parT s t ∧ Ctx parT t ∧ KOk kFix t ∧
+      HoldsS U 0 8 t tK16 fun i => evF (envO I tO) (tS16.getD i []) :=
+  tbl_run hm hc hk hH
+
+/-- The point's coordinates, out of Montgomery's form. -/
+theorem pt_xy {C : Curve} {P : Point C} (hP0 : P ≠ .infinity) {R px py pz : Nat} (hR : UnitMod C.p R)
+    (hpt : Rep C (toM C.p R px) (toM C.p R py) (toM C.p R pz) P) (hpz : toM C.p R pz = 1) {ri : Fe C}
+    (hri : Fin.ofNat C.p R * ri = 1) : Fin.ofNat C.p px * ri = ptX P ∧ Fin.ofNat C.p py * ri = ptY P := by
+  have k1 : Fin.ofNat C.p R * rinv C.p R = 1 := mul_rinv hR
+  have e : ri = rinv C.p R := by
+    generalize Fin.ofNat C.p R = a at k1 hri
+    generalize rinv C.p R = b at k1 ⊢
+    grind
+  subst e
+  cases P with
+  | infinity => exact absurd rfl hP0
+  | affine x y =>
+    obtain ⟨_, hx, hy⟩ := hpt
+    rw [hpz, Lean.Grind.Semiring.mul_one] at hx hy
+    exact ⟨hx, hy⟩
+
+/-- The scalar the digits make: `k - (2^384 - 2^65)`. -/
+theorem scal6 {k n : Nat} (hk1 : k % 2 = 1) (hk2 : 2 ^ 384 - 2 ^ 65 < k) (hk3 : k < 2 ^ 384 - 2 ^ 65 + n)
+    (hn : n ≤ 2 ^ 384) :
+    OddWin.oq 78 k % 2 ^ 384 < 2 ^ (64 * 6) ∧
+      2 * ((OddWin.oq 78 k % 2 ^ 384 : Nat) : Int) + 1 - (V5 * 18446744073709551616 - 36893488147419103232) =
+        ((k - (2 ^ 384 - 2 ^ 65) : Nat) : Int) := by
+  have e32 : (32 : Nat) ^ 78 = 2 ^ 384 * 64 := by
+    rw [show (32 : Nat) = 2 ^ 5 from rfl, ← pow_mul, show 5 * 78 = 384 + 6 from rfl, pow_add]
+    exact congrArg (2 ^ 384 * ·) (by decide : (2 : Nat) ^ 6 = 64)
+  have hV : V5 * 18446744073709551616 = ((2 ^ 384 : Nat) : Int) := by unfold V5; decide +kernel
+  have h65 : (2 : Nat) ^ 65 = 36893488147419103232 := by decide
+  have h66 : 2 ^ 66 ≤ 2 ^ 384 := pow_le_pow_right₀ (by decide) (by decide)
+  have e6 : (2 : Nat) ^ (64 * 6) = 2 ^ 384 := by rw [show 64 * 6 = 384 from rfl]
+  rw [hV, VG.Proof.Weierstrass.OddWin.oq, e32, e6, h65]
+  rw [h65] at hk2 hk3
+  generalize (2 : Nat) ^ 384 = N at hk2 hk3 hn h66 ⊢
+  rw [show (k + (N * 64 - 1)) / 2 = (k - 1) / 2 + N * 32 by omega, Nat.add_mul_mod_self_left,
+    Nat.mod_eq_of_lt (by omega)]
+  refine ⟨by omega, by omega⟩
+
+theorem svN_pow : ∀ j < 7, (((2 ^ svN.getD j 0 : Nat)) : Int) = [1, 2, V1, V2, V3, V4, V5].getD j 0 := by
+  intro j hj
+  rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6) with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    decide +kernel
+
+theorem tK0_eq : ∀ i < 32, tK0.getD i .zero = if i < 28 then (svPre 7).getD i .zero else cE (i - 28) := by decide
+
+theorem tK0_len : tK0.length = 32 := by decide
+
+theorem svPre_len : (svPre 7).length = 28 := by decide
+
+theorem svPre_c : ∀ i < 28, Slot 0 8 [(896, 256)] ((svPre 7).getD i .zero).ent := by decide
+
+/-- The places the front writes after the digits. -/
+def zF6 : List (Nat × Nat) := setW ++ zS ++ [(896, 256)] ++ zT
+
+theorem zF6_mk : ∀ w ∈ zF6, MK + 64 ≤ w.1 ∨ w.1 + w.2 ≤ MK := by decide
+
+theorem zF6_sz : ∀ w ∈ [(MK, 64)] ++ zF6, w.1 + w.2 ≤ 8192 := by decide
+
+theorem zF6_cv : ∀ w ∈ [(MK, 64)] ++ zF6, ∃ w' ∈ combV, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := by decide
+
+theorem di_unch {ub : Nat} {B : Nat → Bool} {base : Addr} {s₀ s : State} {c : Nat} (h : DI ub B base s₀ s c) :
+    Unch base [(MK, c)] s₀.mem s.mem := fun x hx => by
+  have hx := hx _ (List.mem_singleton_self _)
+  have e : base + BitVec.ofNat 64 (Mont.ofs base x) = x := by
+    simp only [Mont.ofs, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    rw [BitVec.add_comm, BitVec.sub_add_cancel]
+  rw [← e]
+  exact h.unch _ (BitVec.isLt _) (by dsimp only at hx; omega)
+
+theorem post_of6 {base : Addr} {s s1 s' : State} {A B R R' : Prop} (F1 : Fr s s1)
+    (UM : Unch base ([(MK, 64)] ++ zF6) s.mem s1.mem) (hR : R → R')
+    (h : Fr s1 s' ∧ Unch base combV s1.mem s'.mem ∧ A ∧ B ∧ R) :
+    Fr s s' ∧ Unch base combV s.mem s'.mem ∧ A ∧ B ∧ R' := by
+  obtain ⟨F', U', a, b, r⟩ := h
+  refine ⟨F1.trans F', (UM.trans U').cover fun w hw => ?_, a, b, hR r⟩
+  rcases List.mem_append.1 hw with hw | hw
+  · exact zF6_cv w hw
+  · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
+
+theorem dg_lt (B : Nat → Bool) (c : Nat) : dgv B c < 64 := (dg_ent _ _ _ _ _ _).1
+
+theorem keep_pow {s₀ s s' : State} (k₀ : KeepRegs [.rsi] s s₀) (F : Fr s₀ s') :
+    KeepRegs (VG.Proof.Weierstrass.X86_64.powClob 6) s s' := by
+  refine ⟨fun r hr => ?_, F.rd.trans k₀.rd, F.wr.trans k₀.wr⟩
+  have h : r ∉ kL ∧ r ∉ [Reg.rsi] := by
+    revert hr; cases r <;> decide
+  rw [F.gpr r h.1, k₀.gpr r h.2]
+
+end Front
+
+/-! ## The window -/
+
+section Win
+open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.Step5r4
+open VG.Proof.Fe48.X86_64.P384EcdhWin (KW kw_vals hdS_carry combV curve_p ConstsAt setW parF movq_ok)
+open VG.Proof.Weierstrass.X86_64 (tmv JacWinFixedO)
+open VG.Proof.Fe48.X86_64.P384Plane (entPS)
+open Fin.CommRing
+
+/-- The window's multiple of `P` is `k - (2^384 - 2^65)` for the scalars it is for. -/
+theorem scal_rep {C : Curve} {P : Point C} {Q : Point C → Prop} {k : Nat} (hn : C.n ≤ 2 ^ 384)
+    (hR : ¬ (C.n : Int) ∣ acc (eB fun t => (OddWin.oq 78 k).testBit t) 64 →
+      Q (zmul (acc (eB fun t => (OddWin.oq 78 k).testBit t) 64) P)) :
+    k % 2 = 1 ∧ 2 ^ 384 - 2 ^ 65 < k ∧ k < 2 ^ 384 - 2 ^ 65 + C.n → Q (mul (k - (2 ^ 384 - 2 ^ 65)) P) := by
+  rintro ⟨hk1, hk2, hk3⟩
+  obtain ⟨hu, he⟩ := scal6 hk1 hk2 hk3 hn
+  have hacc := acc_bits hu (B := fun t => (OddWin.oq 78 k).testBit t) fun t ht => by
+    rw [Nat.testBit_mod_two_pow]; simp only [ht, decide_true, Bool.true_and]
+  rw [he] at hacc
+  rw [← zmul_natCast, ← hacc]
+  refine hR fun hd => ?_
+  rw [hacc, Int.natCast_dvd_natCast] at hd
+  exact absurd (Nat.le_of_dvd (by omega) hd) (by omega)
+
+/-- The six-base comb: `k - (2^384 - 2^65)` times `P`, in Montgomery's Jacobian form at `KW.R`, for an odd `k` in
+`(2^384 - 2^65, 2^384 - 2^65 + n)`. -/
+theorem c6win_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {k : Nat}
+    (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hA : AM3 Spec.P384.curve)
+    (hs : Scr s base 8192) (hC : ConstsAt base T s) (hM : Mont.ModOkW KW.M 8192 Spec.P384.p s.mem base)
+    (hF : JacWinFixedO KW Spec.P384.curve base s P k) (hP : onCurve Spec.P384.curve P = true) :
+    WP isa (combWin KW).inlineAll s fun s' => KeepRegs (VG.Proof.Weierstrass.X86_64.powClob 6) s s' ∧
+      Unch base combV s.mem s'.mem ∧ Mont.ModOkW KW.M 8192 Spec.P384.p s'.mem base ∧
+      (∀ x ∈ [KW.R.x, KW.R.y, KW.R.z], Mont.wordsVal s'.mem base x 6 < Spec.P384.p) ∧
+      (k % 2 = 1 ∧ 2 ^ 384 - 2 ^ 65 < k ∧ k < 2 ^ 384 - 2 ^ 65 + Spec.P384.curve.n →
+        Rep Spec.P384.curve (tmv Spec.P384.curve 6 base s' KW.R.x) (tmv Spec.P384.curve 6 base s' KW.R.y)
+          (tmv Spec.P384.curve 6 base s' KW.R.z) (mul (k - (2 ^ 384 - 2 ^ 65)) P)) := by
+  obtain ⟨ePx, ePy, -, -, -, -, eBt, eN, -, eMo, eJ⟩ := kw_vals
+  have hn := hs.nowrap
+  have hP0 : P ≠ .infinity := hF.ne_infinity hL
+  show WP isa (.seq (.block [.movqR .rsi .xmm10]) (.seq (digits KW.bits)
+    (.seq (.block ([.leaSym .r10 VG.Impl.Fe48.X86_64.P384EcdhWin.constsName] ++ VG.Impl.Fe48.X86_64.P384Ecdh.cLo ++
+      VG.Impl.Fe48.X86_64.P384Ecdh.entryP KW.P.x KW.P.y ++ VG.Impl.Fe48.X86_64.LanesK.kInit))
+    (.seq Impl.Fe48.X86_64.P384C6.plane.inlineAll (.seq (.block setC) (.seq (steps tblSteps).inlineAll
+    (.seq (.block setOne) (.seq (lookup [.mov32 .rcx (.imm 63)] 2240) (.seq (steps initSteps).inlineAll
+      (.seq chain.inlineAll (.seq (steps finSteps).inlineAll
+      (.seq (steps [.lin [175] [⟨126, VG.Impl.Fe48.X86_64.P384Plane.idLanes 0⟩]]).inlineAll
+      (.block (VG.Impl.Fe48.X86_64.vzOut ++ VG.Impl.Fe48.X86_64.P384.pack KW.M 1 KW.R.x ++
+        VG.Impl.Fe48.X86_64.P384.pack KW.M 0 KW.R.y ++ VG.Impl.Fe48.X86_64.P384.pack KW.M 2 KW.R.z)))))))))))))) s _
+  -- the output's pointer
+  refine WP.seq (WP.mono_syms (movq_ok s) fun s₀ ⟨m₀, k₀⟩ y₀ => ?_)
+  have hs₀ : Scr s₀ base 8192 := hs.of_keepRegs k₀ (by decide)
+  have hC₀ : ConstsAt base T s₀ := hC.unch y₀ (by rw [k₀.rd, k₀.wr]) (W := []) (fun x _ => by rw [m₀]) (by decide)
+  have hM₀ : Mont.ModOkW KW.M 8192 Spec.P384.p s₀.mem base := by rw [m₀]; exact hM
+  -- the digits
+  have hR : ∀ t < 384, InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rdi + BitVec.ofNat 64 (KW.bits + t)) 1 := fun t ht =>
+    inRW hs₀ (by rw [eBt]; omega)
+  have hMb : ∀ t < 384, s₀.mem (s₀.gpr .rdi + BitVec.ofNat 64 (KW.bits + t)) =
+      if (OddWin.oq 78 k).testBit t then 1 else 0 := fun t ht => by
+    have := hF.bits t (by rw [eJ]; omega)
+    rw [eJ] at this
+    rw [m₀, hs₀.rdi]; exact this
+  have hW : ∀ c < 64, InRegions s₀.wr (s₀.gpr .rdi + BitVec.ofNat 64 (MK + c)) 1 := fun c hc =>
+    inW hs₀ (by simp only [MK]; omega)
+  refine WP.seq (WP.mono_syms (digits_ok (ub := KW.bits) (B := fun t => (OddWin.oq 78 k).testBit t)
+    (by rw [eBt]; decide) (by rw [eBt]; decide) hR hMb hW) fun s₁ D₁ y₁ => ?_)
+  have U₁ : Unch base [(MK, 64)] s₀.mem s₁.mem := by rw [← hs₀.rdi]; exact di_unch D₁
+  have h₁ : Scr s₁ base 8192 := ⟨D₁.rdi.trans hs₀.rdi, D₁.keep.2.2 ▸ hs₀.wr, hn⟩
+  have C₁ : ConstsAt base T s₁ := hC₀.unch y₁ (by rw [D₁.keep.2.1, D₁.keep.2.2]) U₁ (by decide)
+  have F₁ : Fr s₀ s₁ := ⟨fun r hr => D₁.keep.1 r (by revert hr; cases r <;> decide), D₁.keep.2.1, D₁.keep.2.2⟩
+  have dg₁ : ∀ c < 64, dg s₁ c = dgv (fun t => (OddWin.oq 78 k).testBit t) c := fun c hc => by
+    unfold dg
+    rw [D₁.rdi, D₁.done c hc, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := dg_lt (fun t => (OddWin.oq 78 k).testBit t) c; omega)]
+  -- the set-up
+  have wx : Mont.wordsVal s₁.mem base KW.P.x 6 = Mont.wordsVal s.mem base KW.P.x 6 := by
+    rw [U₁.wordsVal (by rw [ePx]; decide) (by rw [ePx]; omega), m₀]
+  have wy : Mont.wordsVal s₁.mem base KW.P.y 6 = Mont.wordsVal s.mem base KW.P.y 6 := by
+    rw [U₁.wordsVal (by rw [ePy]; decide) (by rw [ePy]; omega), m₀]
+  refine WP.seq (WP.mono_syms (setup6_okG curve_p h₁ C₁ (a := KW.P.x) (b := KW.P.y) (by rw [ePx]; decide)
+    (by rw [ePx]; decide) (by rw [ePy]; decide) (by rw [ePy]; decide)) fun s₂ ⟨c₂, k₂, r₂, E₂, K₂, y₂, U₂⟩ _ => ?_)
+  have h₂ : Scr s₂ base 8192 := h₁.of_keepRegs K₂ (by decide)
+  have C₂ : ConstsAt base T s₂ := C₁.unch y₂ (by rw [K₂.rd, K₂.wr]) U₂ (by decide)
+  have T₂ : St base T s₂ := ⟨h₂, C₂, r₂⟩
+  -- the plane
+  refine WP.seq (WP.mono_syms (c6plane_okG curve_p (Ctx.zs (P := parF) (zs := zS) (by decide) (by decide) c₂) k₂ E₂)
+    fun s₃ ⟨F₃, H₃⟩ y₃ => ?_)
+  have U₃ : Unch base zS s₂.mem s₃.mem := by rw [← h₂.rdi]; exact F₃.mem
+  have T₃ : St base T s₃ := T₂.step (F₃.gpr .rdi rfl (by decide)) (F₃.gpr .r10 rfl (by decide)) F₃.rd F₃.wr y₃ U₃
+    (by decide)
+  -- the constants
+  refine WP.seq (WP.mono_syms (P384EcdhWin.WP.kregC (by decide) (setC_okG curve_p T₃.scr))
+    fun s₄ ⟨⟨H₄, K₄, U₄⟩, e₄⟩ y₄ => ?_)
+  have T₄ : St base T s₄ := T₃.step (K₄.gpr .rdi (by decide)) (K₄.gpr .r10 (by decide)) K₄.rd K₄.wr y₄ U₄ (by decide)
+  have kk₄ : KOk kFix s₄ := fun k m e => by rw [e₄]; exact F₃.kk k m e
+  -- the point
+  have hpt := hF.pt
+  have hpz := hF.pz
+  rw [eN] at hpt hpz
+  obtain ⟨hx, hy⟩ := pt_xy hP0 (R := 2 ^ (64 * 6)) (px := Mont.wordsVal s.mem base KW.P.x 6)
+    (py := Mont.wordsVal s.mem base KW.P.y 6) (pz := Mont.wordsVal s.mem base KW.P.z 6)
+    (unitMod_pow_two (m := Spec.P384.curve.p) (by decide +kernel) (64 * 6)) hpt hpz
+    (ri := Fin.ofNat Spec.P384.curve.p VG.Impl.Fe48.X86_64.P384.rInv) (Fin.ext (by decide +kernel))
+  rw [wx, wy, hx, hy] at H₃
+  -- the table's inputs
+  have HT : HoldsS U 0 8 s₄ tK0 fun i => if i < 28 then svVal (entPS (ptX P) (ptY P)) i
+      else ([0, 0, 0, Fin.ofNat Spec.P384.curve.p inv24] : List (Fe Spec.P384.curve)).getD (i - 28) 0 := by
+    intro i hi
+    rw [tK0_len] at hi
+    rw [tK0_eq i hi]
+    by_cases h : i < 28
+    · simp only [h, ↓reduceIte]
+      exact hdS_carry T₃.scr.rdi T₄.scr.rdi U₄ (svPre_c i h) (H₃ i (by rw [svPre_len]; exact h))
+    · simp only [h, ↓reduceIte]
+      exact H₄ (i - 28) (by omega)
+  -- the table
+  refine WP.seq (WP.mono_syms (tbl_runG curve_p (Ctx.zs (P := parF) (zs := zT) (by decide) (by decide) T₄.ctx) kk₄ HT)
+    fun s₅ ⟨V₅, _, k₅, H₅⟩ y₅ => ?_)
+  have U₅ : Unch base zT s₄.mem s₅.mem := by rw [← T₄.scr.rdi]; exact V₅.mem
+  have T₅ : St base T s₅ := T₄.step V₅.rdi (V₅.gpr .r10 rfl) V₅.rd V₅.wr y₅ U₅ (by decide)
+  have UF : Unch base zF6 s₁.mem s₅.mem := ((U₂.trans U₃).trans U₄).trans U₅
+  have U15 : Unch base ([(MK, 64)] ++ zF6) s₀.mem s₅.mem := U₁.trans UF
+  have hD : ∀ c < 64, dg s₅ c = dgv (fun t => (OddWin.oq 78 k).testBit t) c := fun c hc => by
+    rw [dg_unch (T₅.scr.rdi.trans h₁.rdi.symm) (by rw [h₁.rdi]; exact UF) zF6_mk hc, dg₁ c hc]
+  have F₅ : Fr s₀ s₅ := F₁.trans ((Fr.of_keep K₂ (by decide)).trans
+    ((⟨fun r hr => F₃.gpr r (scr_of hr).1 (scr_of hr).2, F₃.rd, F₃.wr⟩ : Fr s₂ s₃).trans
+    ((Fr.of_keep K₄ (by decide)).trans (Fr.of_vs V₅))))
+  -- the table's points
+  have hG := VG.Proof.Fe48.X86_64.P384EcdhWin.gen_of hO hP hP0 (by decide +kernel) (by decide +kernel)
+  have hSv : ∀ j < 7, ∃ (c : Chain Spec.P384.curve) (kk : Fe Spec.P384.curve), c.Ok ∧
+      PlaneSt c (svVal (entPS (ptX P) (ptY P)) (4 * j)) (svVal (entPS (ptX P) (ptY P)) (4 * j + 1))
+        (svVal (entPS (ptX P) (ptY P)) (4 * j + 2)) (svVal (entPS (ptX P) (ptY P)) (4 * j + 3)) kk ∧
+      zmul ([1, 2, V1, V2, V3, V4, V5].getD j 0) P = .affine c.x0 c.y0 := fun j hj => by
+    rw [← svN_pow j hj]; exact sv_pts hL hA hG hj
+  obtain ⟨z, hz, hE, hSc, hFs, hFc⟩ := tbl_pts hL hO hP hP0 (by decide +kernel) hA
+    (fun h => absurd (congrArg Fin.val h) (by decide +kernel)) (fun h => absurd (congrArg Fin.val h) (by decide +kernel))
+    (fun i => if i < 28 then svVal (entPS (ptX P) (ptY P)) i
+      else ([0, 0, 0, Fin.ofNat Spec.P384.curve.p inv24] : List (Fe Spec.P384.curve)).getD (i - 28) 0)
+    rfl rfl rfl (by show (24 : Fe Spec.P384.curve) * Fin.ofNat Spec.P384.curve.p inv24 = 1
+                    exact Fin.ext (by decide +kernel)) (hSv 0 (by decide)) (hSv 1 (by decide)) (hSv 2 (by decide))
+    (hSv 3 (by decide)) (hSv 4 (by decide)) (hSv 5 (by decide)) (hSv 6 (by decide))
+  -- the rest
+  refine WP.mono (mid_ok hL hO hP hP0 T₅ (hM₀.unch U15 (by rw [eMo, eN]; decide) hn) k₅ hD H₅ hz hE hSc hFs hFc)
+    fun s' h => ?_
+  obtain ⟨F', U', M', L', R'⟩ := post_of6 F₅ U15 (scal_rep (Q := fun X => Rep Spec.P384.curve
+    (tmv Spec.P384.curve 6 base s' KW.R.x) (tmv Spec.P384.curve 6 base s' KW.R.y) (tmv Spec.P384.curve 6 base s' KW.R.z) X)
+    (by decide +kernel)) h
+  exact ⟨keep_pow k₀ F', by rw [← m₀]; exact U', M', L', R'⟩
+
+end Win
+
 end VG.Proof.Fe48.X86_64.P384C6
