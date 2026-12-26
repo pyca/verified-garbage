@@ -10,10 +10,11 @@ public import VerifiedGarbage.TCB.X86.Isa
 `[esp + 4]`, `[esp + 8]`, `[esp + 12]` and `[esp + 16]`.
 
 With only seven usable registers, the working variables live in memory:
-* `esi` points to the scratch buffer, `edi` to the current block, and `ebp`
-  counts the blocks left; the state pointer is read from its argument slot
-  when needed. These, and `esp`, are public; no address and no branch
-  depends on anything else.
+* `esi` points to the scratch buffer and `edi` to the current block; the
+  state pointer is read from its argument slot when needed, and the loop
+  ends when `edi` reaches `blocks + 64 n`, computed from the arguments after
+  each block. These, and `esp`, are public; no address and no branch
+  depends on anything else. `ebp` is only saved and restored.
 * `scratch[0..64)` is the 16-word message-schedule window, `scratch[64..96)`
   holds the working variables `a … h`, renamed between the fully unrolled
   rounds (in round `t`, variable `k` is at offset `var t k`), and
@@ -131,8 +132,8 @@ are no blocks. -/
 def prologue : List Instr :=
   ([.mov .eax (.mem (at_ .esp 16))] : List Instr) ++
   saved.map (fun (r, d) => .store (at_ .eax d) r) ++
-  ([.mov .esi (.reg .eax), .mov .edi (.mem (at_ .esp 8)), .mov .ebp (.mem (at_ .esp 12)),
-   .alu .test .ebp (.reg .ebp)] : List Instr)
+  ([.mov .esi (.reg .eax), .mov .edi (.mem (at_ .esp 8)), .mov .eax (.mem (at_ .esp 12)),
+   .alu .test .eax (.reg .eax)] : List Instr)
 
 /-- Restore the callee-saved registers (`esi`, the base, last). -/
 def epilogue : List Instr :=
@@ -152,8 +153,12 @@ def update : List Instr :=
     .alu .add .ebx (.mem (at_ .eax (4 * k))),
     .store (at_ .eax (4 * k)) .ebx]
 
-/-- Advance to the next block and decrement the count (setting ZF when it hits 0). -/
-def advance : List Instr := [.alu .add .edi (.imm 64), .alu .sub .ebp (.imm 1)]
+/-- Advance to the next block, and compare it with the end of the blocks,
+`blocks + 64 n` (setting ZF there). `64 n` is `n` rotated right by 26, as
+`n < 2²⁶` (the blocks fit in the address space). -/
+def advance : List Instr :=
+  [.alu .add .edi (.imm 64), .mov .eax (.mem (at_ .esp 12)), .shift .ror .eax 26,
+   .alu .add .eax (.mem (at_ .esp 8)), .alu .cmp .edi (.reg .eax)]
 
 /-- One block. -/
 def body : Prog isa := .seq (.block load) (.seq (rounds 64) (.block (update ++ advance)))

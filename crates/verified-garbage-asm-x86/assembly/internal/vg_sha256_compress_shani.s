@@ -12,8 +12,8 @@ vg_sha256_compress_shani:
 	mov DWORD PTR [eax+108], ebp
 	mov esi, eax
 	mov edi, DWORD PTR [esp+8]
-	mov ebp, DWORD PTR [esp+12]
-	test ebp, ebp
+	mov eax, DWORD PTR [esp+12]
+	test eax, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov eax, 66051
 	movd xmm0, eax
@@ -373,7 +373,10 @@ vg_sha256_compress_shani:
 	movdqu xmm7, XMMWORD PTR [esi+48]
 	paddd xmm2, xmm7
 	add edi, 64
-	sub ebp, 1
+	mov eax, DWORD PTR [esp+12]
+	ror eax, 26
+	add eax, DWORD PTR [esp+8]
+	cmp edi, eax
 	jne 21b
 20:
 	movdqa xmm7, xmm1

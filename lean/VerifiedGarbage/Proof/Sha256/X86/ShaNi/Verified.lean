@@ -21,6 +21,7 @@ import VerifiedGarbage.Proof.Sha256.X86.ShaNi.Compress
 public import VerifiedGarbage.Proof.Sha256.X86.ShaNi.Memory
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
+import VerifiedGarbage.Proof.Framework.X86.NoXmm
 meta import VerifiedGarbage.Proof.Sha256.X86.Compress
 meta import VerifiedGarbage.Proof.Sha256.X86.ShaNi.Compress
 meta import VerifiedGarbage.Proof.Sha256.X86.ShaNi.Memory
@@ -100,7 +101,6 @@ structure Common (s₀ : State) (i : Nat) (s : State) : Prop where
 
 structure LInv (s₀ : State) (i : Nat) (s : State) : Prop extends Common s₀ i s where
   edi : s.gpr .edi = blkAddr s₀ i
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (nb s₀ - i)
 
 theorem saveHash_reads (p : BitVec 32) (hfit : p.toNat + 112 ≤ 2 ^ 32)
     (m : Mem) (x y : BitVec 128) :
@@ -128,8 +128,7 @@ theorem body_step {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s
     (hL : LInv s₀ i s) :
     WP isa body s fun s' =>
       Common s₀ (i + 1) s' ∧ s'.gpr .edi = blkAddr s₀ (i + 1) ∧
-      s'.gpr .ebp = BitVec.ofNat 32 (nb s₀ - (i + 1)) ∧
-      s'.zf = some (BitVec.ofNat 32 (nb s₀ - (i + 1)) == 0) := by
+      s'.zf = some (decide (i + 1 = nb s₀)) := by
   have vecwr : ∀ d : Nat, d + 16 ≤ 112 → InRegions s.wr (addr (s.gpr .esi) d) 16 := by
     intro d hd; rw [hL.wr, hL.esi]; exact Pre.scr_vec hp hd
   refine WP.seq (WP.mono (saveHash_ok s (vecwr 32 (by decide)) (vecwr 48 (by decide)))
@@ -168,53 +167,45 @@ theorem body_step {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s
   have hsi₂ : s₂.gpr .esi = scr s₀ := (hR.gpr _ (by decide)).trans hsi₁
   have hg₂ : ∀ r, r ≠ .eax → s₂.gpr r = s.gpr r := fun r hr =>
     (hR.gpr r hr).trans (congrFun hg₁ r)
-  refine WP.mono (finishBlock_ok s₂ _ _ hR.x1 hR.x2
+  rw [show finishBlock = finishXmm ++ VG.Impl.Sha256.X86.advance from rfl, WP.block_append_iff]
+  refine WP.mono (finishXmm_ok s₂ _ _ hR.x1 hR.x2
     (by rw [hR.rd, hR.wr, hrd₁, hwr₁, hL.rd, hL.wr, hsi₂];
         exact in_read_of_write (Pre.scr_vec hp (d := 32) (by decide)))
     (by rw [hR.rd, hR.wr, hrd₁, hwr₁, hL.rd, hL.wr, hsi₂];
         exact in_read_of_write (Pre.scr_vec hp (d := 48) (by decide)))
     (by rw [hsi₂, hR.mem, vals.1]; exact hL.x1)
     (by rw [hsi₂, hR.mem, vals.2.1]; exact hL.x2))
-    fun s₃ ⟨f1, f2, fdi, fbp, fg, fzf, fm, frd, fwr⟩ => ?_
+    fun s₃ ⟨f1, f2, fg, fm, frd, fwr⟩ => ?_
   have mem : s₃.mem = s₁.mem := fm.trans hR.mem
-  have ebp : s₂.gpr .ebp - 1 = BitVec.ofNat 32 (nb s₀ - (i + 1)) := by
-    rw [hg₂ _ (by decide), hL.ebp,
-      show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl,
-      Offset.ofNat_sub_ofNat (by omega_using [hi]), Nat.sub_sub]
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, fbp.trans ebp, ?_⟩
-  · rw [f1, compressBlocks_succ]
-  · rw [f2, compressBlocks_succ]
-  · rw [fg _ (by decide) (by decide), hg₂ _ (by decide)]; exact hL.esi
-  · rw [fg _ (by decide) (by decide), hg₂ _ (by decide)]; exact hL.esp
-  · rw [fg _ (by decide) (by decide), hg₂ _ (by decide)]; exact hL.ebx
-  · exact frd.trans (hR.rd.trans (hrd₁.trans hL.rd))
-  · exact fwr.trans (hR.wr.trans (hwr₁.trans hL.wr))
-  · rw [mem]; exact hf
-  · rw [mem]; exact saved_frame hp hL.saved (.inl hf₁)
-  · rw [mem]; exact vals.2.2
-  · rw [fdi, hg₂ _ (by decide), hL.edi, blkAddr, blkAddr, BitVec.add_assoc]
-    rw [show (64 : BitVec 32) = BitVec.ofNat 32 64 from rfl, ← BitVec.ofNat_add]
-    exact congrArg (fun n => bp s₀ + BitVec.ofNat 32 n) (by omega_using [])
-  · rw [fzf, ebp]
+  have g₃ : ∀ r, r ≠ .eax → s₃.gpr r = s.gpr r := fun r hr => by rw [fg]; exact hg₂ r hr
+  refine WP.mono (VG.X86.NoXmm.WP.keepX (by decide) (VG.Proof.Sha256.X86.advance_ok hp
+    (by rw [g₃ _ (by decide)]; exact hL.esp) (frd.trans (hR.rd.trans (hrd₁.trans hL.rd)))
+    (fwr.trans (hR.wr.trans (hwr₁.trans hL.wr))) (by rw [mem]; exact hf) hi
+    (by rw [g₃ _ (by decide)]; exact hL.edi)))
+    fun s₄ ⟨⟨m₄, e₄, z₄, g₄, rd₄, wr₄⟩, x₄⟩ => ?_
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, e₄, z₄⟩
+  · rw [x₄, f1, compressBlocks_succ]
+  · rw [x₄, f2, compressBlocks_succ]
+  · rw [g₄ _ (by decide) (by decide), g₃ _ (by decide)]; exact hL.esi
+  · rw [g₄ _ (by decide) (by decide), g₃ _ (by decide)]; exact hL.esp
+  · rw [g₄ _ (by decide) (by decide), g₃ _ (by decide)]; exact hL.ebx
+  · exact rd₄.trans (frd.trans (hR.rd.trans (hrd₁.trans hL.rd)))
+  · exact wr₄.trans (fwr.trans (hR.wr.trans (hwr₁.trans hL.wr)))
+  · rw [m₄, mem]; exact hf
+  · rw [m₄, mem]; exact saved_frame hp hL.saved (.inl hf₁)
+  · rw [m₄, mem]; exact vals.2.2
 
 theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s : State}
     (hL : LInv s₀ i s) :
     WP isa body s fun s' =>
       (eval .ne s' = some false ∧ Common s₀ (nb s₀) s') ∨
       (eval .ne s' = some true ∧ i + 1 < nb s₀ ∧ LInv s₀ (i + 1) s') := by
-  refine WP.mono (body_step hp hi hL) fun s' ⟨hc, hdi, hbp, hz⟩ => ?_
-  have hev : eval .ne s' = some (!(BitVec.ofNat 32 (nb s₀ - (i + 1)) == 0)) := by
+  refine WP.mono (body_step hp hi hL) fun s' ⟨hc, hdi, hz⟩ => ?_
+  have hev : eval .ne s' = some (!decide (i + 1 = nb s₀)) := by
     simp only [eval, hz, Option.map_some]
   by_cases hlast : i + 1 = nb s₀
   · exact .inl ⟨by rw [hev, hlast]; simp, hlast ▸ hc⟩
-  · have hne : nb s₀ - (i + 1) ≠ 0 := by omega_using [hi, hlast]
-    have h0 : BitVec.ofNat 32 (nb s₀ - (i + 1)) ≠ 0 := by
-      intro h
-      have h' := congrArg BitVec.toNat h
-      have hn : nb s₀ < 2 ^ 32 := (arg s₀ 2).isLt
-      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.sub_le _ _) hn)] at h'
-      exact hne h'
-    exact .inr ⟨by rw [hev]; simpa using h0, by omega_using [hi, hlast], { hc with edi := hdi, ebp := hbp }⟩
+  · exact .inr ⟨by rw [hev]; simp [hlast], by omega_using [hi, hlast], { hc with edi := hdi }⟩
 
 theorem loop_ok {s₀ : State} (hp : Pre s₀) (hpos : 0 < nb s₀) {s : State}
     (hL : LInv s₀ 0 s) :
@@ -352,7 +343,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa Impl.Sha256.X86.ShaNi.compress s₀ fun s' =>
       abiPreserved s₀ s' ∧ Proof.Sha256.compressX86.post s₀ s' := by
   refine WP.seq (WP.mono (save_ok hp)
-    fun s₁ ⟨hesi, hedi, hebp, hesp, hrd, hwr, hm, hz⟩ => ?_)
+    fun s₁ ⟨hesi, hedi, hesp, hrd, hwr, hm, hz⟩ => ?_)
   refine WP.seq (WP.mono (load_ok hp (common_zero hp hesi hesp hrd hwr hm))
     fun s₂ ⟨hc₀, hg, hzf⟩ => ?_)
   refine WP.seq (WP.mono (Q := Common s₀ (nb s₀)) ?_ fun s₃ hc => ?_)
@@ -364,9 +355,8 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
     · have hpos : 0 < nb s₀ := by
         simp only [BitVec.and_self, beq_eq_false_iff_ne, ne_eq] at h
         exact Nat.pos_of_ne_zero fun h' => h (BitVec.eq_of_toNat_eq (by simpa using h'))
-      refine loop_ok hp hpos { hc₀ with edi := ?_, ebp := ?_ }
-      · rw [hg _ (by decide) (by decide), hedi]; simp [VG.Proof.Sha256.X86.blkAddr]
-      · rw [hg _ (by decide) (by decide), hebp]; simp [nb]
+      refine loop_ok hp hpos { hc₀ with edi := ?_ }
+      rw [hg _ (by decide) (by decide), hedi]; simp [VG.Proof.Sha256.X86.blkAddr]
   · rw [WP.block_append_iff]
     have out0 : InRegions s₃.wr ((st s₀).setWidth 64) 16 :=
       ⟨stR s₀, by simp [hc.wr, hp.wr], by simpa only [BitVec.add_zero] using

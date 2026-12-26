@@ -12,8 +12,8 @@ vg_sha256_compress:
 	mov DWORD PTR [eax+108], ebp
 	mov esi, eax
 	mov edi, DWORD PTR [esp+8]
-	mov ebp, DWORD PTR [esp+12]
-	test ebp, ebp
+	mov eax, DWORD PTR [esp+12]
+	test eax, eax
 	je 20f
 21:
 	mov eax, DWORD PTR [esp+4]
@@ -3339,7 +3339,10 @@ vg_sha256_compress:
 	add ebx, DWORD PTR [eax+28]
 	mov DWORD PTR [eax+28], ebx
 	add edi, 64
-	sub ebp, 1
+	mov eax, DWORD PTR [esp+12]
+	ror eax, 26
+	add eax, DWORD PTR [esp+8]
+	cmp edi, eax
 	jne 21b
 20:
 	mov ebx, DWORD PTR [esi+96]

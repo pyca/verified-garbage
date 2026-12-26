@@ -363,34 +363,23 @@ theorem saveHash_ok (s : State)
     ea_at, h32, h48, ite_true, Option.some.injEq, exists_eq_left']
   exact ⟨trivial, trivial, trivial, trivial, trivial⟩
 
-theorem finishBlock_ok (s : State) (H : HashValue) (M : Block)
+theorem finishXmm_ok (s : State) (H : HashValue) (M : Block)
     (h1 : s.xmm .xmm1 = abef (Spec.Sha256.rounds H M 64))
     (h2 : s.xmm .xmm2 = cdgh (Spec.Sha256.rounds H M 64))
     (h32 : InRegions (s.rd ++ s.wr) (addr (s.gpr .esi) 32) 16)
     (h48 : InRegions (s.rd ++ s.wr) (addr (s.gpr .esi) 48) 16)
     (v32 : s.mem.readW (addr (s.gpr .esi) 32) 128 = abef H)
     (v48 : s.mem.readW (addr (s.gpr .esi) 48) 128 = cdgh H) :
-    WP isa (.block finishBlock) s fun s' =>
+    WP isa (.block finishXmm) s fun s' =>
       s'.xmm .xmm1 = abef (compress H M) ∧ s'.xmm .xmm2 = cdgh (compress H M) ∧
-      s'.gpr .edi = s.gpr .edi + 64 ∧ s'.gpr .ebp = s.gpr .ebp - 1 ∧
-      (∀ r, r ≠ .edi → r ≠ .ebp → s'.gpr r = s.gpr r) ∧
-      s'.zf = some (s.gpr .ebp - 1 == 0) ∧
-      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+      s'.gpr = s.gpr ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   apply WP.of_runBlock
-  simp (config := {decide := true}) only [finishBlock, runBlock_cons, runStep_some, runBlock_nil,
-    exec, XOp.exec, execAlu, readSrc, isa, State.load128, ea_at, h32, h48, ite_true,
+  simp (config := {decide := true}) only [finishXmm, runBlock_cons, runStep_some, runBlock_nil,
+    exec, XOp.exec, isa, State.load128, ea_at, h32, h48, ite_true,
     RegUpd.xmm_setXmm_self, RegUpd.xmm_setXmm_of_ne, RegUpd.gpr_setXmm,
     RegUpd.mem_setXmm, RegUpd.rd_setXmm, RegUpd.wr_setXmm,
-    RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_of_ne, RegUpd.mem_setReg,
-    RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.xmm_setReg,
-    RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags,
-    RegUpd.wr_arithFlags, RegUpd.xmm_arithFlags, RegUpd.zf_arithFlags, RegUpd.zf_setReg,
     reduceCtorEq, not_false_eq_true, h1, h2, v32, v48, paddd_abef, paddd_cdgh,
-    Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
-  refine ⟨?_, ?_, trivial, trivial, fun r hdi hbp => ?_, trivial⟩
-  · rfl
-  · rfl
-  · simp only [RegUpd.gpr_arithFlags, RegUpd.gpr_setReg_of_ne, hdi, hbp, not_false_eq_true,
-      RegUpd.gpr_setXmm]
+    Option.map_some, Option.some.injEq, exists_eq_left']
+  exact ⟨rfl, rfl, trivial⟩
 
 end VG.Proof.Sha256.X86.ShaNi
