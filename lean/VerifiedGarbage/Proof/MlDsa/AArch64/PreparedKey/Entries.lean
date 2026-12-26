@@ -303,18 +303,18 @@ def rawVerifyK (p : Params) (key : KeyForm) (A : Abi isa) (W : Nat := 144) : Con
 structure VerifyRaw (p : Params) (key : KeyForm) (σ : State) : Prop where
   sp : 144 ≤ σ.sp.toNat
   rd : σ.rd = [⟨σ.gpr .x0, keySize p p.pkLen key⟩, ⟨σ.gpr .x1, 64⟩, ⟨σ.gpr .x2, p.sigLen⟩]
-  wr : σ.wr = [⟨σ.gpr .x3, scratchWords p * 8⟩]
-  d1 : Region.Disjoint ⟨σ.gpr .x0, keySize p p.pkLen key⟩ ⟨σ.gpr .x3, scratchWords p * 8⟩
-  d2 : Region.Disjoint ⟨σ.gpr .x1, 64⟩ ⟨σ.gpr .x3, scratchWords p * 8⟩
-  d3 : Region.Disjoint ⟨σ.gpr .x2, p.sigLen⟩ ⟨σ.gpr .x3, scratchWords p * 8⟩
+  wr : σ.wr = [⟨σ.gpr .x3, verifyScratchWords p * 8⟩]
+  d1 : Region.Disjoint ⟨σ.gpr .x0, keySize p p.pkLen key⟩ ⟨σ.gpr .x3, verifyScratchWords p * 8⟩
+  d2 : Region.Disjoint ⟨σ.gpr .x1, 64⟩ ⟨σ.gpr .x3, verifyScratchWords p * 8⟩
+  d3 : Region.Disjoint ⟨σ.gpr .x2, p.sigLen⟩ ⟨σ.gpr .x3, verifyScratchWords p * 8⟩
   k1 : (below σ.sp 144).Disjoint ⟨σ.gpr .x0, keySize p p.pkLen key⟩
   k2 : (below σ.sp 144).Disjoint ⟨σ.gpr .x1, 64⟩
   k3 : (below σ.sp 144).Disjoint ⟨σ.gpr .x2, p.sigLen⟩
-  k4 : (below σ.sp 144).Disjoint ⟨σ.gpr .x3, scratchWords p * 8⟩
+  k4 : (below σ.sp 144).Disjoint ⟨σ.gpr .x3, verifyScratchWords p * 8⟩
   n1 : (σ.gpr .x0).toNat + keySize p p.pkLen key ≤ 2 ^ 64
   n2 : (σ.gpr .x1).toNat + 64 ≤ 2 ^ 64
   n3 : (σ.gpr .x2).toNat + p.sigLen ≤ 2 ^ 64
-  n4 : (σ.gpr .x3).toNat + scratchWords p * 8 ≤ 2 ^ 64
+  n4 : (σ.gpr .x3).toNat + verifyScratchWords p * 8 ≤ 2 ^ 64
   key : PublicHolds p key σ.mem (σ.gpr .x0)
 
 theorem verify_raw {p : Params} {key : KeyForm} {σ : State} (pre : (rawVerifyK p key abi).pre σ) : VerifyRaw p key σ := by
@@ -567,7 +567,7 @@ def rawVerifySat (p : Params) (key : KeyForm) (m : Mem) : State where
   sp := 0x1000000
   mem := m
   rd := [⟨0x200000, keySize p p.pkLen key⟩, ⟨0x20000, 64⟩, ⟨0x30000, p.sigLen⟩]
-  wr := [⟨0x40000, scratchWords p * 8⟩]
+  wr := [⟨0x40000, verifyScratchWords p * 8⟩]
 
 theorem raw_verify_sat_pre {p : Params} (hp : Sign.Ok3 p) {m : Mem}
     (key : KeyForm) (flag : matrixKeyFlag p.pkLen m 0x200000 = 0) :

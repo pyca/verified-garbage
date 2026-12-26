@@ -149,7 +149,7 @@ open Message.Optimized (rootRegions rootsAt rootsAt_syms)
 variable {p : Params}
 
 theorem enterV_taint (p : Params) :
-    (taint.check (AArch64.Taint.ofRegs [.x6]) (.block (enter .x6 p cachedVerifySaves)) (.block [])).isSome=true := by
+    (taint.check (AArch64.Taint.ofRegs [.x6]) (.block (enter .x6 (verifyScratchWords p) cachedVerifySaves)) (.block [])).isSome=true := by
   unfold enter Impl.MlKem.AArch64.movImm Impl.MlKem.AArch64.movkNz
   (repeat' split) <;> rfl
 

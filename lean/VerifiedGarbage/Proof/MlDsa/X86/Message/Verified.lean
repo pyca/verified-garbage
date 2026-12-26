@@ -207,7 +207,7 @@ theorem verifyPrepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [pkTr, H_length]; omega_using [hi]), Option.getD_some]
     rfl
   refine ⟨Proof.MlKem.X86.satState (satMemVM p) [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩,
-    ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩] [⟨0x10000, mScrLen p⟩, ⟨0x5004, 32⟩], ?_⟩
+    ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩] [⟨0x10000, vScrLen p⟩, ⟨0x5004, 32⟩], ?_⟩
   have a0 : ∀ τ : State, τ.mem = satMemVM p → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0 ∧ arg τ 3 = 0x2000 ∧ arg τ 4 = 0 ∧ arg τ 5 = 0x3000 ∧
         arg τ 6 = 0x10000 ∧ arg τ 7 = 0x8000 := by
@@ -218,9 +218,9 @@ theorem verifyPrepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p
     all_goals first | kernel_rfl | (revert hj; revert j; decide)
   obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7⟩ := a0 (Proof.MlKem.X86.satState (satMemVM p)
     [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩]
-    [⟨0x10000, mScrLen p⟩, ⟨0x5004, 32⟩]) rfl rfl
+    [⟨0x10000, vScrLen p⟩, ⟨0x5004, 32⟩]) rfl rfl
   have ag : argAddr (Proof.MlKem.X86.satState (satMemVM p) [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x2000, 0⟩,
-    ⟨0x2000, 0⟩, ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩] [⟨0x10000, mScrLen p⟩, ⟨0x5004, 32⟩]) 0 = 0x5004 := rfl
+    ⟨0x2000, 0⟩, ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩] [⟨0x10000, vScrLen p⟩, ⟨0x5004, 32⟩]) 0 = 0x5004 := rfl
   sig_pre [verifyMessageKContract, verifyMessageKSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   simp only [b0, b1, b2, b3, b4, b5, b6, b7, ag, show BitVec.setWidth 64 (0x200000 : BitVec 32) = 0x200000 from rfl,
     show BitVec.setWidth 64 (0x8000 : BitVec 32) = 0x8000 from rfl]

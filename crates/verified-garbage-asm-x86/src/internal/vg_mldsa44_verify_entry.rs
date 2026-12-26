@@ -11,23 +11,23 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_entry() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCCLRCQUg8AgifGBwQAgAQBRUA=="
+        r#".base64 "U1ZXVYt0JCCLRCQUg8AgifGBwQCkAABRUA=="
 call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAIAEAifGDwQBRUA=="
+.base64 "WFiJ8AUApAAAifGDwQBRUA=="
 call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBWABAACJ8YHBACQBAFFQ"
+.base64 "WFiLRCQUBWABAACJ8YHBAKgAAFFQ"
 call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAJAEAifGDwQBRUA=="
+.base64 "WFiJ8AUAqAAAifGDwQBRUA=="
 call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBaACAACJ8YHBACgBAFFQ"
+.base64 "WFiLRCQUBaACAACJ8YHBAKwAAFFQ"
 call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAKAEAifGDwQBRUA=="
+.base64 "WFiJ8AUArAAAifGDwQBRUA=="
 call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBeADAACJ8YHBACwBAFFQ"
+.base64 "WFiLRCQUBeADAACJ8YHBALAAAFFQ"
 call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUALAEAifGDwQBRUA=="
+.base64 "WFiJ8AUAsAAAifGDwQBRUA=="
 call {vg_mldsa_ntt}
-.base64 "WFi4AAAAAImGQAQAAItEJBSDwACLTCQYg8EAi1QkHIPCAInzg8MAifeBxwAgAQBXU1JRUA=="
+.base64 "WFi4AAAAAImGQAQAAItEJBSDwACLTCQYg8EAi1QkHIPCAInzg8MAifeBxwCkAABXU1JRUA=="
 call {vg_mldsa44_verify_core}
 .base64 "WVlZWVmLdCQIi3wkBIssJFtbW1vD"
 .p2align 6"#,

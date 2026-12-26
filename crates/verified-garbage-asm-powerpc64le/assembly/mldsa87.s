@@ -5553,8 +5553,8 @@ vg_mldsa87_verify_message_cached:
 	li %r3, 2
 	b 21f
 20:
-	lis %r12, 2
-	ori %r12, %r12, 13312
+	lis %r12, 0
+	ori %r12, %r12, 53248
 	add %r12, %r9, %r12
 	mflr %r0
 	std %r22, 904(%r12)
@@ -5744,8 +5744,8 @@ vg_mldsa87_verify_message_prepared_matrix:
 	li %r3, 2
 	b 21f
 20:
-	lis %r12, 2
-	ori %r12, %r12, 13312
+	lis %r12, 0
+	ori %r12, %r12, 53248
 	add %r12, %r9, %r12
 	mflr %r0
 	std %r22, 904(%r12)

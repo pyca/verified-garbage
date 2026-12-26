@@ -68,12 +68,15 @@ for any parameter set.
 namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn inB reg)
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn inB reg)
 open VG.Impl.MlDsa.PPC64LE.Verify
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params verifyScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The parameter sets -/
+
+/-- The size of `scratch`, in bytes. -/
+abbrev scrLen (p : Params) : Nat := verifyScratchWords p * 8
 
 /-- What the proof uses of a parameter set. -/
 structure VFacts (p : Params) : Prop where
@@ -249,7 +252,7 @@ and the prologue, key generation's (`vpro_piece`).
 namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece disjW disjW' reg)
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece disjW disjW' reg)
 open VG.Impl.MlDsa.PPC64LE.Verify
 open VG.Impl.MlDsa.PPC64LE.KeyGen (pro)
 open VG.Spec.MlDsa (Params)
@@ -471,7 +474,7 @@ so far in `r24` (`ifOk_piece`), which is a function of the public data.
 namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv taint31 taint4
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv taint31 taint4
   Regs2)
 open VG.Impl.MlDsa.PPC64LE.Verify
 open VG.Spec.MlDsa (Params)
@@ -583,7 +586,7 @@ with `r24` 1 if it is well formed and 0 if not (`hint_piece`).
 namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee HbuOk hbu_ok
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee HbuOk hbu_ok
   hbu_tr zx and24_ok)
 open VG.Impl.MlDsa.PPC64LE.Verify
 open VG.Impl.MlDsa.PPC64LE.KeyGen (and24)
@@ -728,7 +731,7 @@ from the signature to polynomial `8 + i`, and `r24 ← r24 ∧ (‖z[i]‖∞ < 
 namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee BuOk bu_ok
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee BuOk bu_ok
   bu_tr nl_ok nl_tr polyIs_keepW keepD zx and24_ok)
 open VG.Impl.MlDsa.PPC64LE.Verify
 open VG.Impl.MlDsa.PPC64LE.KeyGen (and24)
@@ -881,7 +884,7 @@ two of them by one call of `vg_mldsa_rej_ntt_x2`, their results ANDed into
 namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee
   polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD setB_ok copyS andMask_ok masked_poly taint31
   zx zx_01 zx_one Regs2)
 open VG.Impl.MlDsa.PPC64LE.Verify

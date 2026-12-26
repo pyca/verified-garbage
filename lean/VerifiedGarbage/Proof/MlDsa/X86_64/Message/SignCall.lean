@@ -556,7 +556,7 @@ structure SignFn (p : Params) (N : List String) (c : Prog isa) : Prop where
   depth : c.x86_64Depth ≤ 192
 
 /-- The arguments of the call of the signing function on `μ`, before the flag. -/
-abbrev signArgs (p : Params) : List Arg := [.slot fKey, aMu p, .slot fRnd, .slot fSig, .slot fScr]
+abbrev signArgs (p : Params) : List Arg := [.slot fKey, aMu (scratchWords p), .slot fRnd, .slot fSig, .slot fScr]
 
 section
 variable {p : Params} {key : KeyForm} {s : State}
@@ -573,7 +573,7 @@ theorem mu_within (p : Params) (key : KeyForm) (s : State) (ys : List Addr := []
 
 theorem mu_scrMu {p : Params} (hp : p ∈ params) (key : KeyForm) (s : State) (ys : List Addr := []) :
     Region.Disjoint ⟨(slay p key s ys).MU, 64⟩ (rScrMu p s) := by
-  show Region.Disjoint ⟨stackArg s 1 + BitVec.ofNat 64 (oE p) + BitVec.ofNat 64 840, 64⟩ ⟨stackArg s 1, scrLen p⟩
+  show Region.Disjoint ⟨stackArg s 1 + BitVec.ofNat 64 (oE (scratchWords p)) + BitVec.ofNat 64 840, 64⟩ ⟨stackArg s 1, scrLen p⟩
   rw [add_add]
   exact Offset.disjoint_base _ (by simp [scrLen, oE]) (by have := oE_lt hp; omega_using [this])
 
@@ -602,7 +602,7 @@ theorem signRegs_of {ys : List Addr} {g : Reg → BitVec 64} {mx : BitVec 32} {m
       t1.gpr .rcx = stackArg s 0 ∧ t1.gpr .r8 = stackArg s 1 ∧ t1.gpr .r9 = keyFlag p.skLen key m₀ (s.gpr .rdi) := by
   obtain ⟨e1, e2, e3, e4, e5⟩ := argsIn5 hm.args
   rw [hc.slot, fKey, hc.pKey] at e1
-  rw [hc.aMu p rfl] at e2
+  rw [hc.aMu _ rfl] at e2
   rw [hc.slot, fRnd, hc.pRnd] at e3
   rw [hc.slot, fSig, hc.pSig] at e4
   rw [hc.slot, fScr, hc.pScr] at e5

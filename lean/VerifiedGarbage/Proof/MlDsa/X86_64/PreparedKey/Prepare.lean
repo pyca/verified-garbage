@@ -53,6 +53,9 @@ open VG.Proof.MlDsa.Prepare
 open VG.Proof.MlDsa.Verify (vRho aSeed t1Hat)
 open VG.Proof.MlDsa.Sample (rnFold rejNTT_some)
 
+/-- The size of `scratch` in bytes: more than verification's. -/
+abbrev scrLen (p : Params) : Nat := scratchWords p * 8
+
 /-- The encoded key. -/
 abbrev key (p : Params) (k : KeyKind) (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdi) (k.len p)
 
@@ -193,6 +196,8 @@ theorem TP.keySlice {σ s : State} (h : TP p k σ s) {off len : Nat} (hl : off +
 end
 
 /-! ## The prologue and the epilogue -/
+
+theorem scr_big {p : Params} (hp : p ∈ params) : 896 ≤ scrLen p := by revert p; decide
 
 theorem savedIn_all : ∀ p ∈ params, ∀ k ∈ kinds, ∀ j < 6, inB (pB p k) (sc (oSV + 8 * j)) 8 = true := by decide +kernel
 

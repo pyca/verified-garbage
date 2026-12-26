@@ -733,18 +733,18 @@ structure VEPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop where
   al : s.sp.toNat % 16 = 0
   stk : STK ≤ s.sp.toNat
   rd : s.rd = [⟨s.gpr .a0, pkBytes p q⟩, ⟨s.gpr .a1, 64⟩, ⟨s.gpr .a2, p.sigLen⟩]
-  wr : s.wr = [⟨s.gpr .a3, scratchWords p * 8⟩]
-  d_pc : Region.Disjoint ⟨s.gpr .a0, pkBytes p q⟩ ⟨s.gpr .a3, scratchWords p * 8⟩
-  d_mc : Region.Disjoint ⟨s.gpr .a1, 64⟩ ⟨s.gpr .a3, scratchWords p * 8⟩
-  d_sc : Region.Disjoint ⟨s.gpr .a2, p.sigLen⟩ ⟨s.gpr .a3, scratchWords p * 8⟩
+  wr : s.wr = [⟨s.gpr .a3, verifyScratchWords p * 8⟩]
+  d_pc : Region.Disjoint ⟨s.gpr .a0, pkBytes p q⟩ ⟨s.gpr .a3, verifyScratchWords p * 8⟩
+  d_mc : Region.Disjoint ⟨s.gpr .a1, 64⟩ ⟨s.gpr .a3, verifyScratchWords p * 8⟩
+  d_sc : Region.Disjoint ⟨s.gpr .a2, p.sigLen⟩ ⟨s.gpr .a3, verifyScratchWords p * 8⟩
   b_p : (below s.sp STK).Disjoint ⟨s.gpr .a0, pkBytes p q⟩
   b_m : (below s.sp STK).Disjoint ⟨s.gpr .a1, 64⟩
   b_s : (below s.sp STK).Disjoint ⟨s.gpr .a2, p.sigLen⟩
-  b_c : (below s.sp STK).Disjoint ⟨s.gpr .a3, scratchWords p * 8⟩
+  b_c : (below s.sp STK).Disjoint ⟨s.gpr .a3, verifyScratchWords p * 8⟩
   f_p : (s.gpr .a0).toNat + pkBytes p q ≤ 2 ^ 64
   f_m : (s.gpr .a1).toNat + 64 ≤ 2 ^ 64
   f_s : (s.gpr .a2).toNat + p.sigLen ≤ 2 ^ 64
-  f_c : (s.gpr .a3).toNat + scratchWords p * 8 ≤ 2 ^ 64
+  f_c : (s.gpr .a3).toNat + verifyScratchWords p * 8 ≤ 2 ^ 64
   kp : PublicHolds p q s.mem (s.gpr .a0)
   al_c : (s.gpr .a3).toNat % 8 = 0
 
@@ -765,16 +765,16 @@ theorem vwc_pre {p : Params} {stk : Nat} {x : State} {k m g c cp : Addr} {cl : B
     (g0 : x.gpr .a0 = k) (g1 : x.gpr .a1 = m) (g2 : x.gpr .a2 = g) (g3 : x.gpr .a3 = c)
     (g4 : x.gpr .a4 = cp) (g5 : x.gpr .a5 = cl)
     (hrd : x.rd = [⟨k, p.pkLen⟩, ⟨m, 64⟩, ⟨g, p.sigLen⟩, ⟨cp, cl.toNat⟩])
-    (hwr : x.wr = [⟨c, scratchWords p * 8⟩])
+    (hwr : x.wr = [⟨c, verifyScratchWords p * 8⟩])
     (hsp : stk ≤ x.sp.toNat) (hal : x.sp.toNat % 16 = 0) (alc : c.toNat % 8 = 0)
-    (d1 : Region.Disjoint ⟨k, p.pkLen⟩ ⟨c, scratchWords p * 8⟩) (d2 : Region.Disjoint ⟨m, 64⟩ ⟨c, scratchWords p * 8⟩)
-    (d3 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, scratchWords p * 8⟩)
-    (d4 : Region.Disjoint ⟨c, scratchWords p * 8⟩ ⟨cp, cl.toNat⟩)
+    (d1 : Region.Disjoint ⟨k, p.pkLen⟩ ⟨c, verifyScratchWords p * 8⟩) (d2 : Region.Disjoint ⟨m, 64⟩ ⟨c, verifyScratchWords p * 8⟩)
+    (d3 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, verifyScratchWords p * 8⟩)
+    (d4 : Region.Disjoint ⟨c, verifyScratchWords p * 8⟩ ⟨cp, cl.toNat⟩)
     (b1 : (below x.sp stk).Disjoint ⟨k, p.pkLen⟩) (b2 : (below x.sp stk).Disjoint ⟨m, 64⟩)
-    (b3 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩) (b4 : (below x.sp stk).Disjoint ⟨c, scratchWords p * 8⟩)
+    (b3 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩) (b4 : (below x.sp stk).Disjoint ⟨c, verifyScratchWords p * 8⟩)
     (b5 : (below x.sp stk).Disjoint ⟨cp, cl.toNat⟩)
     (f1 : k.toNat + p.pkLen ≤ 2 ^ 64) (f2 : m.toNat + 64 ≤ 2 ^ 64) (f3 : g.toNat + p.sigLen ≤ 2 ^ 64)
-    (f4 : c.toNat + scratchWords p * 8 ≤ 2 ^ 64) (f5 : cp.toNat + cl.toNat ≤ 2 ^ 64)
+    (f4 : c.toNat + verifyScratchWords p * 8 ≤ 2 ^ 64) (f5 : cp.toNat + cl.toNat ≤ 2 ^ 64)
     (hc : RowsHeld p (pkDecode p (bytesAt x.mem k p.pkLen)).1 (preparedPublicPolys p (bytesAt x.mem k p.pkLen)) x.mem
       cp cl) :
     (verifyWithRowsContract p RISCV64.abi stk).pre x := by
@@ -861,7 +861,7 @@ theorem vkernel_call {s u : State} (h : VEPre p q (S + 16) s)
     · exact ⟨⟨s.gpr .a2, p.sigLen⟩, by simp, 0, by simp, by simp⟩
     · obtain ⟨off, e, hl⟩ := cache_off hF q s
       exact ⟨⟨s.gpr .a0, pkBytes p q⟩, by simp, off, e, hl⟩
-    · exact ⟨⟨s.gpr .a3, scratchWords p * 8⟩, by simp, 0, by simp, by simp⟩
+    · exact ⟨⟨s.gpr .a3, verifyScratchWords p * 8⟩, by simp, 0, by simp, by simp⟩
   have hcw : Covers s.wr u.wr := by
     rw [hu.wr]
     refine cov_of fun r hr => ⟨r, List.mem_cons_of_mem _ hr, 0, by simp, by simp⟩

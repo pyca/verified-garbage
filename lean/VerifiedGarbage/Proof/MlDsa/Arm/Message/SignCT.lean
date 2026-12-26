@@ -336,7 +336,7 @@ theorem leave_taint : (VG.Arm.taint.check (Taint.ofRegs [.r7]) (.block leave) (.
   rfl
 
 theorem enterS_taint (p : Params) :
-    (VG.Arm.taint.check (argTaint [] 16) (.block (enter 12 p signLoads)) (.block [])).isSome = true := by
+    (VG.Arm.taint.check (argTaint [] 16) (.block (enter 12 (scratchWords p) signLoads)) (.block [])).isSome = true := by
   rfl
 
 theorem signMessage_ct {n : String} {c : Prog isa} (hS : SignFn p kf c) (hp : p ∈ params) :
@@ -365,13 +365,13 @@ theorem signMessage_ct {n : String} {c : Prog isa} (hS : SignFn p kf c) (hp : p 
     let A : State → State → Prop := fun x a => AChk x a ∧ isa.eval .ne a = some false
     let B : State → State → Prop := fun x t => (stackArg x 0).toNat < 256 ∧
       ∃ a : State, a.mem = x.mem ∧ Ctx (slay p kf x) a.gpr a.mem t
-    have hent := ghost_step (P := SP2 p kf) (A := A) (B := B) (c := .block (enter 12 p signLoads))
+    have hent := ghost_step (P := SP2 p kf) (A := A) (B := B) (c := .block (enter 12 (scratchWords p) signLoads))
       (argRel [] 16 (fun a b ⟨x, y, hxy, f₁, f₂⟩ =>
         sAgree hxy.1 hxy.2.1 hxy.2.2 ⟨f₁.1.1.sp, f₁.1.1.wr, f₁.1.1.mem⟩
           ⟨f₂.1.1.sp, f₂.1.1.wr, f₂.1.1.mem⟩ (Nat.le_refl _)) (enterS_taint p))
       fun x y a b hxy fa fb => by
         have en : ∀ (x' a' : State), SPre p kf x' → A x' a' →
-            WP isa (.block (enter 12 p signLoads)) a' (B x') := fun x' a' hx ⟨⟨o, e⟩, ef⟩ => by
+            WP isa (.block (enter 12 (scratchWords p) signLoads)) a' (B x') := fun x' a' hx ⟨⟨o, e⟩, ef⟩ => by
           have h8 : (stackArg x' 0).toNat < 256 := by
             rw [e] at ef; simpa using ef
           have h := hx

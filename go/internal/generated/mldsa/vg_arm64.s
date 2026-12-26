@@ -35641,8 +35641,7 @@ TEXT vg_mldsa87_verify_prepared_matrix_core<>(SB), NOSPLIT, $0-0
 TEXT vg_mldsa44_verify_message_core<>(SB), NOSPLIT, $0-0
 	LSR $8, R4, R9
 	CBNZ R9, L20
-	MOVZ $(12288<<0), R9
-	MOVK $(1<<16), R9
+	MOVZ $(46080<<0), R9
 	ADD R9, R6, R9
 	MOVD R26, 904(R9)
 	MOVD R30, 912(R9)
@@ -35737,8 +35736,7 @@ L21:
 TEXT vg_mldsa65_verify_message_core<>(SB), NOSPLIT, $0-0
 	LSR $8, R4, R9
 	CBNZ R9, L20
-	MOVZ $(37888<<0), R9
-	MOVK $(1<<16), R9
+	MOVZ $(49152<<0), R9
 	ADD R9, R6, R9
 	MOVD R26, 904(R9)
 	MOVD R30, 912(R9)
@@ -35833,8 +35831,7 @@ L21:
 TEXT vg_mldsa87_verify_message_core<>(SB), NOSPLIT, $0-0
 	LSR $8, R4, R9
 	CBNZ R9, L20
-	MOVZ $(13312<<0), R9
-	MOVK $(2<<16), R9
+	MOVZ $(53248<<0), R9
 	ADD R9, R6, R9
 	MOVD R26, 904(R9)
 	MOVD R30, 912(R9)
@@ -36562,7 +36559,7 @@ TEXT ·vgMLDSA87SignMessagePreparedMatrix(SB), $16-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA44VerifyX2Sha3(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32)
+// func vgMLDSA44VerifyX2Sha3(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA44VerifyX2Sha3(SB), $16-36
 	MOVD pk+0(FP), R0
@@ -36576,7 +36573,7 @@ TEXT ·vgMLDSA44VerifyX2Sha3(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedMatrixX2Sha3(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32)
+// func vgMLDSA44VerifyPreparedMatrixX2Sha3(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA44VerifyPreparedMatrixX2Sha3(SB), $16-36
 	MOVD pk+0(FP), R0
@@ -36590,7 +36587,7 @@ TEXT ·vgMLDSA44VerifyPreparedMatrixX2Sha3(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA65VerifyX2Sha3(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32)
+// func vgMLDSA65VerifyX2Sha3(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA65VerifyX2Sha3(SB), $16-36
 	MOVD pk+0(FP), R0
@@ -36604,7 +36601,7 @@ TEXT ·vgMLDSA65VerifyX2Sha3(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedMatrixX2Sha3(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32)
+// func vgMLDSA65VerifyPreparedMatrixX2Sha3(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA65VerifyPreparedMatrixX2Sha3(SB), $16-36
 	MOVD pk+0(FP), R0
@@ -36618,7 +36615,7 @@ TEXT ·vgMLDSA65VerifyPreparedMatrixX2Sha3(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA87VerifyX2Sha3(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32)
+// func vgMLDSA87VerifyX2Sha3(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA87VerifyX2Sha3(SB), $16-36
 	MOVD pk+0(FP), R0
@@ -36632,7 +36629,7 @@ TEXT ·vgMLDSA87VerifyX2Sha3(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedMatrixX2Sha3(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32)
+// func vgMLDSA87VerifyPreparedMatrixX2Sha3(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA87VerifyPreparedMatrixX2Sha3(SB), $16-36
 	MOVD pk+0(FP), R0
@@ -36646,7 +36643,7 @@ TEXT ·vgMLDSA87VerifyPreparedMatrixX2Sha3(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32)
+// func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 TEXT ·vgMLDSA44Verify(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
@@ -36659,7 +36656,7 @@ TEXT ·vgMLDSA44Verify(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32)
+// func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 TEXT ·vgMLDSA44VerifyPreparedMatrix(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
@@ -36672,7 +36669,7 @@ TEXT ·vgMLDSA44VerifyPreparedMatrix(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32)
+// func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 TEXT ·vgMLDSA65Verify(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
@@ -36685,7 +36682,7 @@ TEXT ·vgMLDSA65Verify(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32)
+// func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 TEXT ·vgMLDSA65VerifyPreparedMatrix(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
@@ -36698,7 +36695,7 @@ TEXT ·vgMLDSA65VerifyPreparedMatrix(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32)
+// func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 TEXT ·vgMLDSA87Verify(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
@@ -36711,7 +36708,7 @@ TEXT ·vgMLDSA87Verify(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32)
+// func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 TEXT ·vgMLDSA87VerifyPreparedMatrix(SB), $16-36
 	MOVD pk+0(FP), R0
 	MOVD mu+8(FP), R1
@@ -36724,7 +36721,7 @@ TEXT ·vgMLDSA87VerifyPreparedMatrix(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA44VerifyMessageCachedX2Sha3(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA44VerifyMessageCachedX2Sha3(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA44VerifyMessageCachedX2Sha3(SB), $16-84
 	MOVD pk+0(FP), R0
@@ -36742,7 +36739,7 @@ TEXT ·vgMLDSA44VerifyMessageCachedX2Sha3(SB), $16-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedMatrixX2Sha3(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA44VerifyMessagePreparedMatrixX2Sha3(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA44VerifyMessagePreparedMatrixX2Sha3(SB), $16-84
 	MOVD pk+0(FP), R0
@@ -36760,7 +36757,7 @@ TEXT ·vgMLDSA44VerifyMessagePreparedMatrixX2Sha3(SB), $16-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA65VerifyMessageCachedX2Sha3(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA65VerifyMessageCachedX2Sha3(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA65VerifyMessageCachedX2Sha3(SB), $16-84
 	MOVD pk+0(FP), R0
@@ -36778,7 +36775,7 @@ TEXT ·vgMLDSA65VerifyMessageCachedX2Sha3(SB), $16-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedMatrixX2Sha3(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA65VerifyMessagePreparedMatrixX2Sha3(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA65VerifyMessagePreparedMatrixX2Sha3(SB), $16-84
 	MOVD pk+0(FP), R0
@@ -36796,7 +36793,7 @@ TEXT ·vgMLDSA65VerifyMessagePreparedMatrixX2Sha3(SB), $16-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA87VerifyMessageCachedX2Sha3(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA87VerifyMessageCachedX2Sha3(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA87VerifyMessageCachedX2Sha3(SB), $16-84
 	MOVD pk+0(FP), R0
@@ -36814,7 +36811,7 @@ TEXT ·vgMLDSA87VerifyMessageCachedX2Sha3(SB), $16-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedMatrixX2Sha3(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA87VerifyMessagePreparedMatrixX2Sha3(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA87VerifyMessagePreparedMatrixX2Sha3(SB), $16-84
 	MOVD pk+0(FP), R0
@@ -36832,7 +36829,7 @@ TEXT ·vgMLDSA87VerifyMessagePreparedMatrixX2Sha3(SB), $16-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 TEXT ·vgMLDSA44VerifyMessageCached(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
@@ -36849,7 +36846,7 @@ TEXT ·vgMLDSA44VerifyMessageCached(SB), $16-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 TEXT ·vgMLDSA44VerifyMessagePreparedMatrix(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
@@ -36866,7 +36863,7 @@ TEXT ·vgMLDSA44VerifyMessagePreparedMatrix(SB), $16-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 TEXT ·vgMLDSA65VerifyMessageCached(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
@@ -36883,7 +36880,7 @@ TEXT ·vgMLDSA65VerifyMessageCached(SB), $16-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 TEXT ·vgMLDSA65VerifyMessagePreparedMatrix(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
@@ -36900,7 +36897,7 @@ TEXT ·vgMLDSA65VerifyMessagePreparedMatrix(SB), $16-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 TEXT ·vgMLDSA87VerifyMessageCached(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1
@@ -36917,7 +36914,7 @@ TEXT ·vgMLDSA87VerifyMessageCached(SB), $16-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 TEXT ·vgMLDSA87VerifyMessagePreparedMatrix(SB), $16-84
 	MOVD pk+0(FP), R0
 	MOVD msg_base+8(FP), R1

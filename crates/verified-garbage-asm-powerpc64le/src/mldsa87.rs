@@ -1138,12 +1138,12 @@ bl {vg_mldsa87_sign_message_prepared_matrix_core}
 /// * `pk` must be valid for reads of 2592 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 144384 bytes.
+/// * `scratch` must be valid for reads and writes of 53248 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 296 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_verify(pk: *const [u8; 2592], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 18048]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_verify(pk: *const [u8; 2592], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4AADjOAAAADk="
 bl {vg_mldsa87_verify_with_rows}
@@ -1163,13 +1163,13 @@ bl {vg_mldsa87_verify_with_rows}
 /// * `pk` must be valid for reads of 68160 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 144384 bytes.
+/// * `scratch` must be valid for reads and writes of 53248 bytes.
 /// * `pk` must have been written by `vg_mldsa87_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 296 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_verify_prepared_matrix(pk: *const [u8; 68160], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 18048]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_verify_prepared_matrix(pk: *const [u8; 68160], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4IAoD6UAK4zgBAEA9AABKYdJRCH0="
 bl {vg_mldsa87_verify_with_rows}
@@ -1190,21 +1190,21 @@ bl {vg_mldsa87_verify_with_rows}
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 145408 bytes.
+/// * `scratch` must be valid for reads and writes of 54272 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 296 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_verify_message_cached(pk: *const [u8; 2592], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 18176], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_verify_message_cached(pk: *const [u8; 2592], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH4AsLreAAAKyg="
 beq %cr0, 20f
 .base64 "AgBgOA=="
 b 21f
 20:
-.base64 "AgCAPQA0jGEUYol9pgIIfIgDzPqQA+z6mAMM+6ADLPuoA0z7sANs+7gDjPvAA6z7yAPM+9ADDPgAAMM6AADkOgAABTsAACY7AABHOwAAaDsAAIo7AACpOwAAzDsAAAA42AMemNkDXpsAAAA4AAAe+AgAHvgQAB74GAAe+CAAHvgoAB74MAAe+DgAHvhAAB74SAAe+FAAHvhYAB74YAAe+GgAHvhwAB74eAAe+IAAHviIAB74kAAe+JgAHvigAB74qAAe+LAAHvi4AB74wAAe+AAAoDgAAH44iACAOAAA3DhAAOA4yAAeOQ=="
+.base64 "AACAPQDQjGEUYol9pgIIfIgDzPqQA+z6mAMM+6ADLPuoA0z7sANs+7gDjPvAA6z7yAPM+9ADDPgAAMM6AADkOgAABTsAACY7AABHOwAAaDsAAIo7AACpOwAAzDsAAAA42AMemNkDXpsAAAA4AAAe+AgAHvgQAB74GAAe+CAAHvgoAB74MAAe+DgAHvhAAB74SAAe+FAAHvhYAB74YAAe+GgAHvhwAB74eAAe+IAAHviIAB74kAAe+JgAHvigAB74qAAe+LAAHvi4AB74wAAe+AAAoDgAAH44iACAOAAA3DhAAOA4yAAeOQ=="
 bl {vg_keccak_absorb_scratch}
 .base64 "AACjOAAAfjiIAIA42APeOAIA4DjIAB45"
 bl {vg_keccak_absorb_scratch}
@@ -1240,7 +1240,7 @@ bl {vg_mldsa87_verify_core}
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 145408 bytes.
+/// * `scratch` must be valid for reads and writes of 54272 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
 /// * `pk` must have been written by `vg_mldsa87_prepare_verifying_key_matrix`, and not changed since.
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
@@ -1248,14 +1248,14 @@ bl {vg_mldsa87_verify_core}
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 296 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_verify_message_prepared_matrix(pk: *const [u8; 68160], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 18176], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_verify_message_prepared_matrix(pk: *const [u8; 68160], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH4AsLreAAAKyg="
 beq %cr0, 20f
 .base64 "AgBgOA=="
 b 21f
 20:
-.base64 "AgCAPQA0jGEUYol9pgIIfIgDzPqQA+z6mAMM+6ADLPuoA0z7sANs+7gDjPvAA6z7yAPM+9ADDPgAAMM6AADkOgAABTsAACY7AABHOwAAaDsAAIo7AACpOwAAzDsAAAA42AMemNkDXpsAAAA4AAAe+AgAHvgQAB74GAAe+CAAHvgoAB74MAAe+DgAHvhAAB74SAAe+FAAHvhYAB74YAAe+GgAHvhwAB74eAAe+IAAHviIAB74kAAe+JgAHvigAB74qAAe+LAAHvi4AB74wAAe+AAAoDgAAH44iACAOAAA3DhAAOA4yAAeOQ=="
+.base64 "AACAPQDQjGEUYol9pgIIfIgDzPqQA+z6mAMM+6ADLPuoA0z7sANs+7gDjPvAA6z7yAPM+9ADDPgAAMM6AADkOgAABTsAACY7AABHOwAAaDsAAIo7AACpOwAAzDsAAAA42AMemNkDXpsAAAA4AAAe+AgAHvgQAB74GAAe+CAAHvgoAB74MAAe+DgAHvhAAB74SAAe+FAAHvhYAB74YAAe+GgAHvhwAB74eAAe+IAAHviIAB74kAAe+JgAHvigAB74qAAe+LAAHvi4AB74wAAe+AAAoDgAAH44iACAOAAA3DhAAOA4yAAeOQ=="
 bl {vg_keccak_absorb_scratch}
 .base64 "AACjOAAAfjiIAIA42APeOAIA4DjIAB45"
 bl {vg_keccak_absorb_scratch}

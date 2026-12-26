@@ -35,7 +35,7 @@ open VG.Spec.Sha3 (bytesAt)
 def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
 
 /-- The size of `scratch` in bytes. -/
-abbrev scrLen (p : Params) : Nat := scratchWords p * 8
+abbrev scrLen (p : Params) : Nat := verifyScratchWords p * 8
 
 /-- The length of the key at `rdi`: the encoded key, or, if the flag `r8` is
 set, a matrix key (`MatrixPublicKey`), which begins with it. -/

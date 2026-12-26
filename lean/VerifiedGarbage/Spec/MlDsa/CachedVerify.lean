@@ -18,13 +18,13 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-- `vg_mldsa*_verify_message_cached(pk: *const [u8; pkLen], msg: *const u8,
 msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; sigLen],
-scratch: *mut [u64; messageScratchWords], tr: *const [u8; 64]) -> u32`:
+scratch: *mut [u64; verifyMessageScratchWords], tr: *const [u8; 64]) -> u32`:
 `ML-DSA.Verify`'s arguments followed by a pointer to the cached 64-byte
 public-key digest. `scratch` is working space. -/
 def verifyMessageCachedSig (p : Params) : Sig where
   params := [("pk", .array false .u8 p.pkLen), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("sig", .array false .u8 p.sigLen),
-    ("scratch", .array true .u64 (messageScratchWords p)), ("tr", .array false .u8 64)]
+    ("scratch", .array true .u64 (verifyMessageScratchWords p)), ("tr", .array false .u8 64)]
   ret := some .u32
 
 /-- With the public key at `pk`, the message `M` of `msg_len` bytes at `msg`,

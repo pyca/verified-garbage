@@ -61,7 +61,7 @@ from the rows of `Â`, two in memory at a time, whatever the samplers gave:
 namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee ip_ok ip_tr
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee ip_ok ip_tr
   polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD Regs2)
 open VG.Impl.MlDsa.PPC64LE.Verify
 open VG.Spec.MlDsa (Params toRq ntt simpleBitPack)
@@ -339,7 +339,7 @@ As on 32-bit ARM (`Proof/MlDsa/Arm/Verify/Hash.lean`):
 namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv hashLay hashLay_ptr
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv hashLay hashLay_ptr
   hashS hashS_tr pieceS ix_ne1 shake31)
 open VG.Impl.MlDsa.PPC64LE.Verify
 open VG.Impl.MlKem.PPC64LE (hash)
@@ -445,7 +445,7 @@ buffers (`Proof/MlKem/PPC64LE/CmpSel.lean`).
 namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv argOk arg_ok
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv argOk arg_ok
   argOk_ne baseReg_of base_pres)
 open VG.Impl.MlDsa.PPC64LE.Verify
 open VG.Impl.MlDsa.PPC64LE.KeyGen (Ptr Arg)
@@ -618,7 +618,7 @@ masked with it (`ball_piece`), after the checks of the signature and `ρ`
 namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee BallOk
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee BallOk
   ball_tr polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD andMask_ok masked_poly taint31)
 open VG.Impl.MlDsa.PPC64LE.Verify
 open VG.Impl.MlDsa.PPC64LE.KeyGen (and24 mask setB seqR sampled)
@@ -1025,7 +1025,7 @@ As on 32-bit ARM (`Proof/MlDsa/Arm/Verify/Row.lean`): row `r` of
 namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee ip_ok ip_tr
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee ip_ok ip_tr
   mul_ok mul_tr mulAdd_ok mulAdd_tr sub_ok sub_tr MulOk AddOk IpOk T1Ok t1_ok t1_tr UhOk uh_ok uh_tr SbpOk sbp_ok
   sbp_tr polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD reg)
 open VG.Impl.MlDsa.PPC64LE.Verify
@@ -1453,7 +1453,7 @@ of the primitives (`verify_piece`, `verify_verified`).
 namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv relStart reg)
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv relStart reg)
 open VG.Proof.MlDsa.PPC64LE (kSt kSt_gpr kSt_r14 kSt_r15 kSt_sp kSt_rd kSt_wr kSt_mem kernel_wp kernel_tr)
 open VG.Impl.MlKem.PPC64LE (topEnd)
 open VG.Impl.MlDsa.PPC64LE.Verify

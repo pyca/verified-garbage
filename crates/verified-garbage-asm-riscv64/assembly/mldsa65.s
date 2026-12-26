@@ -5374,8 +5374,8 @@ vg_mldsa65_verify_message_cached:
 	addi a0, zero, 2
 	j 21f
 20:
-	lui t2, 25
-	addi t2, t2, 1024
+	lui t2, 12
+	addi t2, t2, 0
 	add t2, a6, t2
 	sd s9, 904(t2)
 	sd s1, 912(t2)
@@ -5532,8 +5532,8 @@ vg_mldsa65_verify_message_prepared_matrix:
 	addi a0, zero, 2
 	j 21f
 20:
-	lui t2, 25
-	addi t2, t2, 1024
+	lui t2, 12
+	addi t2, t2, 0
 	add t2, a6, t2
 	sd s9, 904(t2)
 	sd s1, 912(t2)

@@ -56,7 +56,7 @@ section
 variable (p : Params)
 
 /-- Where `t̂₁` is in `scratch`: its last `1024 k` bytes. -/
-abbrev oT1 : Nat := Spec.MlDsa.scratchWords p * 8 - 1024 * p.k
+abbrev oT1 : Nat := Spec.MlDsa.verifyScratchWords p * 8 - 1024 * p.k
 
 /-- `t̂₁[r]`, in `scratch`. -/
 abbrev t1S (r : Nat) : Buf := sb (oT1 p + 1024 * r) 1024

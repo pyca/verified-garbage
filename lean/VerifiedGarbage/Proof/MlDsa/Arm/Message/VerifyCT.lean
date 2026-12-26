@@ -269,7 +269,7 @@ abbrev CP2 (p : Params) (kf : KeyForm) (x y : State) : Prop :=
   CPre p kf x ∧ CPre p kf y ∧ CPub p kf x y
 
 theorem enterC_taint (p : Params) :
-    (VG.Arm.taint.check (argTaint [] 16) (.block (enter 8 p cachedLoads)) (.block [])).isSome = true := by
+    (VG.Arm.taint.check (argTaint [] 16) (.block (enter 8 (verifyScratchWords p) cachedLoads)) (.block [])).isSome = true := by
   rfl
 
 theorem verifyMessageCached_ct {n : String} {c : Prog isa} (hV : VerifyFn p kf c) (hp : p ∈ params) :
@@ -295,13 +295,13 @@ theorem verifyMessageCached_ct {n : String} {c : Prog isa} (hV : VerifyFn p kf c
   · let A : State → State → Prop := fun x a => AChk x a ∧ isa.eval .ne a = some false
     let B : State → State → Prop := fun x t => (stackArg x 0).toNat < 256 ∧
       ∃ a : State, a.mem = x.mem ∧ Ctx (clay p kf x) a.gpr a.mem t
-    have hent := ghost_step (P := CP2 p kf) (A := A) (B := B) (c := .block (enter 8 p cachedLoads))
+    have hent := ghost_step (P := CP2 p kf) (A := A) (B := B) (c := .block (enter 8 (verifyScratchWords p) cachedLoads))
       (argRel [] 16 (fun a b ⟨x, y, hxy, f₁, f₂⟩ =>
         cAgree hxy.1 hxy.2.1 hxy.2.2 ⟨f₁.1.1.sp, f₁.1.1.wr, f₁.1.1.mem⟩
           ⟨f₂.1.1.sp, f₂.1.1.wr, f₂.1.1.mem⟩ (Nat.le_refl _)) (enterC_taint p))
       fun x y a b hxy fa fb => by
         have en : ∀ (x' a' : State), CPre p kf x' → A x' a' →
-            WP isa (.block (enter 8 p cachedLoads)) a' (B x') := fun x' a' hx ⟨⟨o, e⟩, ef⟩ => by
+            WP isa (.block (enter 8 (verifyScratchWords p) cachedLoads)) a' (B x') := fun x' a' hx ⟨⟨o, e⟩, ef⟩ => by
           have h8 : (stackArg x' 0).toNat < 256 := by
             rw [e] at ef; simpa using ef
           exact WP.mono (enterC_ok hp hx h8 o) fun t hc => ⟨h8, a', o.mem, hc⟩

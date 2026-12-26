@@ -34,7 +34,7 @@ namespace VG.Proof.MlDsa.PPC64LE.Verify
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
 open VG.Proof.MlDsa.PPC64LE (eSt eSt_gpr eSt_mem MvOk entryCode entry_wp entry_tr)
-open VG.Proof.MlDsa.PPC64LE.KeyGen (scrLen reg)
+open VG.Proof.MlDsa.PPC64LE.KeyGen (reg)
 open VG.Impl.MlDsa.PPC64LE.Verify
 open VG.Impl.MlDsa (KeyForm)
 open VG.Impl.MlDsa.PPC64LE

@@ -64,7 +64,7 @@ def verifySat (p : Params) : State where
   sp := 0x80000
   mem := satMem p
   rd := [⟨0x1000, p.pkLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, p.sigLen⟩, ⟨0x8000, 64⟩]
-  wr := [⟨0x10000, mScrLen p⟩]
+  wr := [⟨0x10000, vScrLen p⟩]
 
 end VG.Proof.MlDsa.AArch64.Optimized.CachedVerify
 
@@ -104,7 +104,7 @@ def baseSat (p : Params) : State where
   sp := 0x80000
   mem _ := 0
   rd := [⟨0x1000,p.pkLen⟩,⟨0x3000,0⟩,⟨0x3100,0⟩,⟨0x3200,p.sigLen⟩]
-  wr := [⟨0x10000,mScrLen p⟩]
+  wr := [⟨0x10000,vScrLen p⟩]
 
 def verifySatWith (p : Params) (m : Mem) : State :=
   { baseSat p with

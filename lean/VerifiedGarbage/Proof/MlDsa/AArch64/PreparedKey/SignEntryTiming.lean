@@ -168,7 +168,7 @@ def baseSat (p : Params) : State where
   sp := 0x80000
   mem _ := 0
   rd := [⟨0x1000,p.pkLen⟩,⟨0x3000,64⟩,⟨0x3200,p.sigLen⟩]
-  wr := [⟨0x10000,KeyGen.scrLen p⟩]
+  wr := [⟨0x10000,Verify.scrLen p⟩]
 
 def verifySatWith (p : Params) (m : Mem) : State :=
   { baseSat p with

@@ -83,7 +83,7 @@ and the prologue, key generation's (`vpro_piece`).
 namespace VG.Proof.MlDsa.RISCV64.Verify
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
-open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece disjW disjW' reg)
+open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa PtrIn Piece disjW disjW' reg)
 open VG.Impl.MlDsa.RISCV64.Verify
 open VG.Spec.MlDsa (Params)
 open VG.Spec.Sha3 (bytesAt)
@@ -295,7 +295,7 @@ so far in `s4` (`ifOk_piece`), which is a function of the public data.
 namespace VG.Proof.MlDsa.RISCV64.Verify
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
-open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv taint31 taint4
+open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv taint31 taint4
   Regs2)
 open VG.Impl.MlDsa.RISCV64.Verify
 open VG.Spec.MlDsa (Params)
@@ -406,7 +406,7 @@ with `s4` 1 if it is well formed and 0 if not (`hint_piece`).
 namespace VG.Proof.MlDsa.RISCV64.Verify
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
-open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee HbuOk hbu_ok
+open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee HbuOk hbu_ok
   hbu_tr zx and24_ok)
 open VG.Impl.MlDsa.RISCV64.Verify
 open VG.Impl.MlDsa.RISCV64.KeyGen (and24)
@@ -552,7 +552,7 @@ from the signature to polynomial `8 + i`, and `r24 ← r24 ∧ (‖z[i]‖∞ < 
 namespace VG.Proof.MlDsa.RISCV64.Verify
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
-open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee BuOk bu_ok
+open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee BuOk bu_ok
   bu_tr nl_ok nl_tr polyIs_keepW keepD zx and24_ok)
 open VG.Impl.MlDsa.RISCV64.Verify
 open VG.Impl.MlDsa.RISCV64.KeyGen (and24)
@@ -705,7 +705,7 @@ ANDed into `s4` and the polynomial masked with it (`aOne_two`).
 namespace VG.Proof.MlDsa.RISCV64.Verify
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
-open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee RnOk rn_ok
+open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee RnOk rn_ok
   rn_tr polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD setB_ok copyS andMask_ok masked_poly taint31
   zx zx_01 zx_one Regs2)
 open VG.Impl.MlDsa.RISCV64.Verify
@@ -883,7 +883,7 @@ copied (`aRow_piece`).
 namespace VG.Proof.MlDsa.RISCV64.Verify
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
-open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee ip_ok ip_tr
+open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee ip_ok ip_tr
   polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD rn_ok setB_ok andMask_ok masked_poly zx Regs2)
 open VG.Impl.MlDsa.RISCV64.Verify
 open VG.Impl.MlDsa.RISCV64.KeyGen (setB seqR sampled)

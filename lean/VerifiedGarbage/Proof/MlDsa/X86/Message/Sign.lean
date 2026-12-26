@@ -251,7 +251,7 @@ open VG.Spec.MlDsa (Params)
 /-- What the proofs need of the layouts of runs from states satisfying
 `Pre`: the function's arguments, `scratch` among them (argument `si`), and
 the facts the precondition gives. -/
-structure Shape (Pre : State → Prop) (Pub : State → State → Prop) (lay : State → Lay) (si : Nat) (p : Params) :
+structure Shape (Pre : State → Prop) (Pub : State → State → Prop) (lay : State → Lay) (si w : Nat) :
     Prop where
   sp : ∀ s₀, Pre s₀ → (lay s₀).SP = E0 s₀
   rd : ∀ s₀, Pre s₀ → (lay s₀).rd = s₀.rd
@@ -260,7 +260,7 @@ structure Shape (Pre : State → Prop) (Pub : State → State → Prop) (lay : S
   ctxLen : ∀ s₀, Pre s₀ → (lay s₀).ctxLen = arg s₀ 4
   scr : ∀ s₀, Pre s₀ → (lay s₀).scr = arg s₀ si
   siLt : ∀ s₀, Pre s₀ → si < (lay s₀).nA
-  E : ∀ s₀, Pre s₀ → (lay s₀).E = oE p
+  E : ∀ s₀, Pre s₀ → (lay s₀).E = oE w
   ok : ∀ s₀, Pre s₀ → (arg s₀ 4).toNat < 256 → (lay s₀).Ok
   e16 : ∀ s₀, Pre s₀ → 16 ≤ (E0 s₀).toNat ∧ (E0 s₀).toNat + 4 ≤ 2 ^ 32
   fit : ∀ s₀, Pre s₀ → (E0 s₀).toNat + 4 + 4 * (lay s₀).nA ≤ 2 ^ 32
@@ -281,27 +281,27 @@ theorem wp_st8 {is : List Instr} {s : State} {Q : State → Prop} {b : Reg} {r :
   simp [exec, State.store8, ea_mk, hb, hout]
 
 section
-variable {Pre : State → Prop} {Pub : State → State → Prop} {lay : State → Lay} {si : Nat} {p : Params}
+variable {Pre : State → Prop} {Pub : State → State → Prop} {lay : State → Lay} {si w : Nat}
 
 /-- After the check: `eax` is `ctx_len`, and the carry says whether it is below 256. -/
 def Chk (s₀ s : State) : Prop :=
   Only [.eax] (P0 s₀) s ∧ s.cf = some (decide ((arg s₀ 4).toNat < 256))
 
-theorem arg4_in (hS : Shape Pre Pub lay si p) {s₀ : State} (h₀ : Pre s₀) {i : Nat} (hi : i < (lay s₀).nA) :
+theorem arg4_in (hS : Shape Pre Pub lay si w) {s₀ : State} (h₀ : Pre s₀) {i : Nat} (hi : i < (lay s₀).nA) :
     InRegions ((P0 s₀).rd ++ (P0 s₀).wr) (addr (E0 s₀ - 16) (20 + 4 * i)) 4 := by
   rw [← P0_esp]
   show InRegions _ (((P0 s₀).gpr .esp + BitVec.ofNat 32 (20 + 4 * i)).setWidth 64) 4
   rw [P0_argAddr]
   exact P0_argIn hi (hS.fit s₀ h₀) (hS.ain s₀ h₀)
 
-theorem arg_P0 (hS : Shape Pre Pub lay si p) {s₀ : State} (h₀ : Pre s₀) {i : Nat} (hi : i < (lay s₀).nA) :
+theorem arg_P0 (hS : Shape Pre Pub lay si w) {s₀ : State} (h₀ : Pre s₀) {i : Nat} (hi : i < (lay s₀).nA) :
     (P0 s₀).mem.readW (addr (E0 s₀ - 16) (20 + 4 * i)) 32 = arg s₀ i := by
   rw [← P0_esp]
   show (P0 s₀).mem.readW (((P0 s₀).gpr .esp + BitVec.ofNat 32 (20 + 4 * i)).setWidth 64) 32 = _
   rw [P0_argAddr]
   exact P0_arg (hS.e16 s₀ h₀).1 hi (hS.fit s₀ h₀) (hS.fd s₀ h₀)
 
-theorem chk_piece (hS : Shape Pre Pub lay si p) :
+theorem chk_piece (hS : Shape Pre Pub lay si w) :
     Piece Pre Pub (fun s₀ s => s = P0 s₀) Chk (.block [.mov .eax (.mem (argAt 4)), .alu .cmp .eax (.imm 256)]) := by
   refine Piece.taint [.esp] (fun s₀ s h₀ e => ?_) (fun s₀ s₀' s s' h₀ h₀' hq e e' r hr => ?_) (by native_taint_decide)
   · subst e
@@ -336,14 +336,14 @@ theorem hdr_bytes (m : Mem) (X : Addr) (c : BitVec 32) :
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
 
-theorem E0_E1 (hS : Shape Pre Pub lay si p) {s₀ : State} (h₀ : Pre s₀) : E0 s₀ - 16 = (lay s₀).E1 := by
+theorem E0_E1 (hS : Shape Pre Pub lay si w) {s₀ : State} (h₀ : Pre s₀) : E0 s₀ - 16 = (lay s₀).E1 := by
   rw [Lay.E1, hS.sp s₀ h₀]; rfl
 
-/-- `esi ← scratch + oE p`, and `0 ‖ ctx_len` at `esi + 944`. -/
-theorem enter_piece (hS : Shape Pre Pub lay si p) {ht : Taint.Hint VG.X86.Taint.T}
+/-- `esi ← scratch + oE w`, and `0 ‖ ctx_len` at `esi + 944`. -/
+theorem enter_piece (hS : Shape Pre Pub lay si w) {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (argAt si)),
-      .alu .add .esi (.imm (BitVec.ofNat 32 (oE p)))]) ht).isSome = true) :
-    Piece Pre Pub (fun s₀ s => Chk s₀ s ∧ (!decide ((arg s₀ 4).toNat < 256)) = false) (CtxO lay) (enter si p) := by
+      .alu .add .esi (.imm (BitVec.ofNat 32 (oE w)))]) ht).isSome = true) :
+    Piece Pre Pub (fun s₀ s => Chk s₀ s ∧ (!decide ((arg s₀ 4).toNat < 256)) = false) (CtxO lay) (enter si w) := by
   refine Piece.seq (B := fun s₀ s => Only [.eax, .esi] (P0 s₀) s ∧ s.gpr .esi = (lay s₀).X32 ∧ (lay s₀).Ok)
     (Piece.taint [.esp] (fun s₀ s h₀ ⟨⟨o, _⟩, hb⟩ => ?_) (fun s₀ s₀' s s' h₀ h₀' hq ⟨⟨o, _⟩, _⟩ ⟨⟨o', _⟩, _⟩ r hr => ?_) tt)
     (Piece.taint [.esp, .esi] (fun s₀ s h₀ ⟨o, hx, hL⟩ => ?_)
@@ -410,16 +410,16 @@ theorem enter_piece (hS : Shape Pre Pub lay si p) {ht : Taint.Hint VG.X86.Taint.
 
 /-- The whole function: the check, and the entry and `rest` if `ctx_len < 256`, in a leaf
 that changes memory only within `W`. -/
-theorem top_piece (hS : Shape Pre Pub lay si p) {ht : Taint.Hint VG.X86.Taint.T}
+theorem top_piece (hS : Shape Pre Pub lay si w) {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (argAt si)),
-      .alu .add .esi (.imm (BitVec.ofNat 32 (oE p)))]) ht).isSome = true)
+      .alu .add .esi (.imm (BitVec.ofNat 32 (oE w)))]) ht).isSome = true)
     {rest : Prog isa} {B : State → State → Prop} (W : State → List Region)
     (hW : ∀ s₀, Pre s₀ → ∀ r ∈ W s₀, (frameR s₀).Disjoint r ∧ (retR s₀).Disjoint r)
     (hsp : NoSp (.seq (.block [.mov .eax (.mem (argAt 4)), .alu .cmp .eax (.imm 256)])
-      (.ite .ae (.block [.mov .eax (.imm 2)]) (.seq (enter si p) rest))))
+      (.ite .ae (.block [.mov .eax (.imm 2)]) (.seq (enter si w) rest))))
     (hr : Piece Pre Pub (CtxO lay) (fun s₀ s => LeafEnd s₀ (W s₀) s ∧ B s₀ s) rest) :
     Piece Pre Pub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
-      s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ B s₀ s) s₀ s') (top (enter si p) rest) := by
+      s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ B s₀ s) s₀ s') (top (enter si w) rest) := by
   refine Piece.leaf W hsp hS.e16 hW hS.pubE ?_
   refine Piece.seq (chk_piece hS) (Piece.ite (fun s₀ => !decide ((arg s₀ 4).toNat < 256))
     (fun s₀ s h₀ h => ?_) (fun s₀ s₀' h₀ h₀' hq => ?_) (ret2_piece fun s₀ s h₀ o hc h2 => ?_)
@@ -430,7 +430,7 @@ theorem top_piece (hS : Shape Pre Pub lay si p) {ht : Taint.Hint VG.X86.Taint.T}
   · exact ⟨⟨by rw [o.mem]; exact Frame.refl _ _, o.gpr _ (by decide), o.rd, o.wr⟩, .inl ⟨hc, h2, o.mem⟩⟩
 
 /-- `LeafEnd`, from `Ctx` and a frame of the memory from it. -/
-theorem CtxO.leafEnd (hS : Shape Pre Pub lay si p) {s₀ s s' : State} (h₀ : Pre s₀) (hc : CtxO lay s₀ s)
+theorem CtxO.leafEnd (hS : Shape Pre Pub lay si w) {s₀ s s' : State} (h₀ : Pre s₀) (hc : CtxO lay s₀ s)
     {W : List Region} (hW : ∀ r ∈ [(lay s₀).SC, (lay s₀).STK], r ∈ W) {rs : List Region}
     (hf : Frame rs s.mem s'.mem) (hrs : ∀ r ∈ rs, ∃ R ∈ W, Region.Sub r R)
     (hsp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : LeafEnd s₀ W s' := by
@@ -479,8 +479,14 @@ def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
 /-- The size of `scratch` in bytes. -/
 abbrev mScrLen (p : Params) : Nat := messageScratchWords p * 8
 
-theorem mScr_eq (p : Params) : mScrLen p = oE p + 1024 := by
+theorem mScr_eq (p : Params) : mScrLen p = oE (scratchWords p) + 1024 := by
   simp only [mScrLen, messageScratchWords, oE]; omega_using []
+
+/-- The size of verification's `scratch` in bytes. -/
+abbrev vScrLen (p : Params) : Nat := verifyMessageScratchWords p * 8
+
+theorem vScr_eq (p : Params) : vScrLen p = oE (verifyScratchWords p) + 1024 := by
+  simp only [vScrLen, verifyMessageScratchWords, oE]; omega_using []
 
 theorem skLen_ge {p : Params} (hp : p ∈ params) : 128 ≤ p.skLen ∧ p.skLen < 2 ^ 16 := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -544,7 +550,7 @@ theorem signContract_eq (p : Params) {M : ISA} (A : Abi M) (stack : Nat) :
 /-- `verifySig`, with a key of `kl` bytes. -/
 def verifyKSig (p : Params) (kl : Nat) : Sig where
   params := [("pk", .array false .u8 kl), ("mu", .array false .u8 64),
-    ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (scratchWords p))]
+    ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (verifyScratchWords p))]
   ret := some .u32
 
 /-- `verifyContract`, with the key `K`. -/
@@ -592,7 +598,7 @@ theorem signMessageContract_eq (p : Params) {M : ISA} (A : Abi M) (stack : Nat) 
 def verifyMessageKSig (p : Params) (kl : Nat) : Sig where
   params := [("pk", .array false .u8 kl), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("sig", .array false .u8 p.sigLen),
-    ("scratch", .array true .u64 (messageScratchWords p)), ("tr", .array false .u8 64)]
+    ("scratch", .array true .u64 (verifyMessageScratchWords p)), ("tr", .array false .u8 64)]
   ret := some .u32
 
 /-- `verifyMessageCachedContract`, with the key `K`, requiring `VP` of it and
@@ -703,7 +709,7 @@ def slay (p : Params) (K : KeyArg) (s : State) : Lay where
   sig := arg s 6
   scr := arg s 7
   scrLen := mScrLen p
-  E := oE p
+  E := oE (scratchWords p)
   argv := [arg s 0, arg s 1, arg s 2, arg s 3, arg s 4, arg s 5, arg s 6, arg s 7]
   rd := s.rd
   wr := s.wr
@@ -711,7 +717,7 @@ def slay (p : Params) (K : KeyArg) (s : State) : Lay where
 theorem slay_ok {p : Params} {K : KeyArg} (hK : K.Ok p.skLen) {s : State} (h : SPre p K s) (h8 : (arg s 4).toNat < 256) :
     (slay p K s).Ok := by
   have hk := stk_eq (s := s) (n := 176) h.sp
-  refine ⟨h8, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq], ⟨show 128 ≤ K.len by have := hK.ge; have := hK.le; omega_arith, hK.lt⟩, by show 56 ≤ 176; decide, h.sp,
+  refine ⟨h8, by show oE (scratchWords p) + 1024 ≤ mScrLen p; rw [mScr_eq], ⟨show 128 ≤ K.len by have := hK.ge; have := hK.le; omega_arith, hK.lt⟩, by show 56 ≤ 176; decide, h.sp,
     by show (s.gpr .esp).toNat + 4 + 4 * 8 ≤ _; have := h.spA; omega_using [this], h.nScr, by simp [slay, h.wr], by simp [slay, h.rd],
     by simp [slay, h.rd], by simp [slay, h.rd], h.skScr.symm, h.msgScr.symm, h.ctxScr.symm, ?_, ?_,
     h.scrArgs.symm, by show _ ∈ s.wr; rw [h.wr]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)),
@@ -736,33 +742,33 @@ structure VPre (p : Params) (K : KeyArg) (n : Nat) (T : State → List Region) (
   sp : 172 ≤ (s.gpr .esp).toNat
   spA : (s.gpr .esp).toNat + 4 + 4 * n ≤ 2 ^ 32
   rd : s.rd = [aR s 0 K.len, msgRg s, ctxRg s, aR s 5 p.sigLen] ++ T s
-  wr : s.wr = [aR s 6 (mScrLen p), sArgs s (4 * n)]
-  pkScr : (aR s 0 K.len).Disjoint (aR s 6 (mScrLen p))
+  wr : s.wr = [aR s 6 (vScrLen p), sArgs s (4 * n)]
+  pkScr : (aR s 0 K.len).Disjoint (aR s 6 (vScrLen p))
   pkArgs : (aR s 0 K.len).Disjoint (sArgs s (4 * n))
-  msgScr : (msgRg s).Disjoint (aR s 6 (mScrLen p))
+  msgScr : (msgRg s).Disjoint (aR s 6 (vScrLen p))
   msgArgs : (msgRg s).Disjoint (sArgs s (4 * n))
-  ctxScr : (ctxRg s).Disjoint (aR s 6 (mScrLen p))
+  ctxScr : (ctxRg s).Disjoint (aR s 6 (vScrLen p))
   ctxArgs : (ctxRg s).Disjoint (sArgs s (4 * n))
-  sigScr : (aR s 5 p.sigLen).Disjoint (aR s 6 (mScrLen p))
+  sigScr : (aR s 5 p.sigLen).Disjoint (aR s 6 (vScrLen p))
   sigArgs : (aR s 5 p.sigLen).Disjoint (sArgs s (4 * n))
-  scrArgs : (aR s 6 (mScrLen p)).Disjoint (sArgs s (4 * n))
+  scrArgs : (aR s 6 (vScrLen p)).Disjoint (sArgs s (4 * n))
   rPk : (sRet s).Disjoint (aR s 0 K.len)
   rMsg : (sRet s).Disjoint (msgRg s)
   rCtx : (sRet s).Disjoint (ctxRg s)
   rSig : (sRet s).Disjoint (aR s 5 p.sigLen)
-  rScr : (sRet s).Disjoint (aR s 6 (mScrLen p))
+  rScr : (sRet s).Disjoint (aR s 6 (vScrLen p))
   rArgs : (sRet s).Disjoint (sArgs s (4 * n))
   kPk : (sStk s 172).Disjoint (aR s 0 K.len)
   kMsg : (sStk s 172).Disjoint (msgRg s)
   kCtx : (sStk s 172).Disjoint (ctxRg s)
   kSig : (sStk s 172).Disjoint (aR s 5 p.sigLen)
-  kScr : (sStk s 172).Disjoint (aR s 6 (mScrLen p))
+  kScr : (sStk s 172).Disjoint (aR s 6 (vScrLen p))
   kArgs : (sStk s 172).Disjoint (sArgs s (4 * n))
   nPk : (arg s 0).toNat + K.len ≤ 2 ^ 32
   nMsg : (arg s 1).toNat + (arg s 2).toNat ≤ 2 ^ 32
   nCtx : (arg s 3).toNat + (arg s 4).toNat ≤ 2 ^ 32
   nSig : (arg s 5).toNat + p.sigLen ≤ 2 ^ 32
-  nScr : (arg s 6).toNat + mScrLen p ≤ 2 ^ 32
+  nScr : (arg s 6).toNat + vScrLen p ≤ 2 ^ 32
   hn : n = 7 ∨ n = 8
   kp : K.pre s.mem ((arg s 0).setWidth 64)
 
@@ -772,7 +778,7 @@ abbrev trRg (s : State) : List Region := [aR s 7 64]
 /-- The precondition of `verifyMessageKContract p K VP X86.abi 172`, for a `VP` that gives `K.pre` and
 `tr = H(pk, 64)` (`cPre_of`). -/
 structure CPre (p : Params) (K : KeyArg) (s : State) : Prop extends VPre p K 8 trRg s where
-  scrTr : (aR s 6 (mScrLen p)).Disjoint (aR s 7 64)
+  scrTr : (aR s 6 (vScrLen p)).Disjoint (aR s 7 64)
   trArgs : (aR s 7 64).Disjoint (sArgs s 32)
   rTr : (sRet s).Disjoint (aR s 7 64)
   kTr : (sStk s 172).Disjoint (aR s 7 64)
@@ -804,8 +810,8 @@ def vlay (p : Params) (K : KeyArg) (n : Nat) (s : State) : Lay where
   rnd := arg s 5
   sig := arg s 5
   scr := arg s 6
-  scrLen := mScrLen p
-  E := oE p
+  scrLen := vScrLen p
+  E := oE (verifyScratchWords p)
   argv := [arg s 0, arg s 1, arg s 2, arg s 3, arg s 4, arg s 5, arg s 6] ++
     (List.range (n - 7)).map fun i => arg s (7 + i)
   rd := s.rd
@@ -815,7 +821,7 @@ theorem vlay_ok {p : Params} {K : KeyArg} (hK : K.Ok p.pkLen) {n : Nat} {T : Sta
     (h : VPre p K n T s) (h8 : (arg s 4).toNat < 256) : (vlay p K n s).Ok := by
   have hk := stk_eq (s := s) (n := 172) h.sp
   have hn := h.hn
-  refine ⟨h8, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq], ⟨show 128 ≤ K.len by have := hK.ge; have := hK.le; omega_arith, hK.lt⟩, by show 56 ≤ 172; decide, h.sp,
+  refine ⟨h8, by show oE (verifyScratchWords p) + 1024 ≤ vScrLen p; rw [vScr_eq], ⟨show 128 ≤ K.len by have := hK.ge; have := hK.le; omega_arith, hK.lt⟩, by show 56 ≤ 172; decide, h.sp,
     by show (s.gpr .esp).toNat + 4 + 4 * n ≤ _; have := h.spA; omega_using [this], h.nScr, by simp [vlay, h.wr], by simp [vlay, h.rd],
     by simp [vlay, h.rd], by simp [vlay, h.rd], h.pkScr.symm, h.msgScr.symm, h.ctxScr.symm, ?_, ?_,
     h.scrArgs.symm, by show _ ∈ s.wr; rw [h.wr]; exact List.mem_cons_of_mem _ (List.mem_singleton_self _),
@@ -920,7 +926,7 @@ theorem frame_eq {s : State} (h : 16 ≤ (s.gpr .esp).toNat) :
     (⟨(E0 s).setWidth 64 - 16#64, 16⟩ : Region) = below (s.gpr .esp) 16 := by
   simp only [below]; rw [Taint.sub_setWidth h]
 
-theorem sShape {p : Params} {K : KeyArg} (hK : K.Ok p.skLen) : Shape (SPre p K) (SPub p K) (slay p K) 7 p where
+theorem sShape {p : Params} {K : KeyArg} (hK : K.Ok p.skLen) : Shape (SPre p K) (SPub p K) (slay p K) 7 (scratchWords p) where
   sp _ _ := rfl
   rd _ _ := rfl
   wr _ _ := rfl
@@ -978,7 +984,7 @@ theorem vlay_argv {p : Params} {K : KeyArg} {n : Nat} (hn : n = 7 ∨ n = 8) (s 
     | 7, _ => rfl
 
 theorem vShape {p : Params} {K : KeyArg} (hK : K.Ok p.pkLen) {n : Nat} {T : State → List Region} :
-    Shape (VPre p K n T) (VPub p K n) (vlay p K n) 6 p where
+    Shape (VPre p K n T) (VPub p K n) (vlay p K n) 6 (verifyScratchWords p) where
   sp _ _ := rfl
   rd _ _ := rfl
   wr _ _ := rfl
@@ -1011,7 +1017,7 @@ theorem vShape {p : Params} {K : KeyArg} (hK : K.Ok p.pkLen) {n : Nat} {T : Stat
 
 /-- A shape, for a stronger precondition. -/
 theorem Shape.pre_mono {Pre Pre' : State → Prop} {Pub : State → State → Prop} {lay : State → Lay} {si : Nat}
-    {p : Params} (hS : Shape Pre Pub lay si p) (h : ∀ s, Pre' s → Pre s) : Shape Pre' Pub lay si p where
+    {w : Nat} (hS : Shape Pre Pub lay si w) (h : ∀ s, Pre' s → Pre s) : Shape Pre' Pub lay si w where
   sp s₀ h₀ := hS.sp s₀ (h _ h₀)
   rd s₀ h₀ := hS.rd s₀ (h _ h₀)
   wr s₀ h₀ := hS.wr s₀ (h _ h₀)
@@ -1162,10 +1168,10 @@ theorem sregs {s₀ : State} (h₀ : SPre p K s₀) (hL : (slay p K s₀).Ok) : 
   have := h₀.nScr
   have := mScr_eq p
   have e : ((slay p K s₀).X32 + BitVec.ofNat 32 840).setWidth 64 =
-      (arg s₀ 7).setWidth 64 + BitVec.ofNat 64 (oE p + 840) := by
+      (arg s₀ 7).setWidth 64 + BitVec.ofNat 64 (oE (scratchWords p) + 840) := by
     rw [mu_eq hL, Lay.MU, hx, add_add]; rfl
   rw [e]
-  have d := Offset.disjoint ((arg s₀ 7).setWidth 64) (d := oE p + 840) (n := 64) (e := 0) (k := sScr p)
+  have d := Offset.disjoint ((arg s₀ 7).setWidth 64) (d := oE (scratchWords p) + 840) (n := 64) (e := 0) (k := sScr p)
     (.inr (by simp only [oE, sScr]; omega_arith)) (by omega_arith) (by simp only [oE, sScr] at *; omega_arith)
   rwa [BitVec.add_zero] at d
 
@@ -1484,7 +1490,7 @@ theorem nosp_ite {cnd : Cond} {a b : Prog isa} (ha : NoSp a) (hb : NoSp b) : NoS
   rcases hi with h | h
   exacts [ha i h, hb i h]
 
-theorem enter_nosp (si : Nat) (p : Params) : NoSp (enter si p) := fun i hi => by
+theorem enter_nosp (si w : Nat) : NoSp (enter si w) := fun i hi => by
   simp only [enter, VG.instrs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
   rcases hi with (rfl | rfl) | (rfl | rfl | rfl | rfl) <;> rfl
 
@@ -1497,12 +1503,12 @@ theorem callRet_nosp {rs : List Reg} {n : String} {c : Prog isa} (hc : NoSp c) :
   · exact hc i hi
   · rfl
 
-/-- The body of a leaf `top (enter si p) rest` never writes `esp`, if `rest` does not. -/
-theorem topBody_nosp (si : Nat) (p : Params) {rest : Prog isa} (hr : NoSp rest) :
+/-- The body of a leaf `top (enter si w) rest` never writes `esp`, if `rest` does not. -/
+theorem topBody_nosp (si w : Nat) {rest : Prog isa} (hr : NoSp rest) :
     NoSp (.seq (.block [.mov .eax (.mem (argAt 4)), .alu .cmp .eax (.imm 256)])
-      (.ite .ae (.block [.mov .eax (.imm 2)]) (.seq (enter si p) rest))) :=
+      (.ite .ae (.block [.mov .eax (.imm 2)]) (.seq (enter si w) rest))) :=
   nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_ite (NoSp.of_all (by decide +kernel))
-    (nosp_seq (enter_nosp si p) hr))
+    (nosp_seq (enter_nosp si w) hr))
 
 /-- What `sign_message` runs after `enter` never writes `esp`, if the signing
 function it calls does not. -/
@@ -1514,21 +1520,21 @@ theorem signRest_nosp {n : String} {f : Prog isa} (hf : NoSp f) :
 
 /-- `sign_message` never writes `esp`, if the signing function it calls does not. -/
 theorem signMessage_nosp (p : Params) {n : String} {f : Prog isa} (hf : NoSp f) : NoSp (signMessage n f p) :=
-  KeyGen.NoSp.leaf (topBody_nosp 7 p (signRest_nosp hf))
+  KeyGen.NoSp.leaf (topBody_nosp 7 _ (signRest_nosp hf))
 
 /-- `sign_message`, in its leaf. -/
 theorem signMessage_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : SignFn p K f)
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (argAt 7)),
-      .alu .add .esi (.imm (BitVec.ofNat 32 (oE p)))]) ht).isSome = true) :
+      .alu .add .esi (.imm (BitVec.ofNat 32 (oE (scratchWords p))))]) ht).isSome = true) :
     Piece (SPre p K) (SPub p K) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
       s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ SB p K s₀ s) s₀ s') (signMessage n f p) :=
-  top_piece (sShape hK) tt (sW p K) sign_hW (topBody_nosp 7 p (signRest_nosp hf.nosp)) (signRest_piece hK hf)
+  top_piece (sShape hK) tt (sW p K) sign_hW (topBody_nosp 7 _ (signRest_nosp hf.nosp)) (signRest_piece hK hf)
 
 theorem signMessage_verified (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : SignFn p K f)
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (argAt 7)),
-      .alu .add .esi (.imm (BitVec.ofNat 32 (oE p)))]) ht).isSome = true)
+      .alu .add .esi (.imm (BitVec.ofNat 32 (oE (scratchWords p))))]) ht).isSome = true)
     (hsat : ∃ s, (signMessageKContract p K X86.abi 176).pre s) :
     Verified X86.target (signMessage n f p) (signMessageKContract p K X86.abi 176) := by
   refine Piece.verified (((signMessage_piece hK hf tt).pre_mono (fun _ h => sPre_of h)

@@ -67,7 +67,7 @@ def mcSat (p : Params) : State where
   sp := 0x100000
   mem := mcSatMem p
   rd := [⟨0x1000, p.pkLen⟩, ⟨0x8000, 0⟩, ⟨0x9000, 0⟩, ⟨0xA000, p.sigLen⟩, ⟨0xC000, 64⟩]
-  wr := [⟨0x20000, messageScratchWords p * 8⟩]
+  wr := [⟨0x20000, verifyMessageScratchWords p * 8⟩]
 
 theorem mcSat_key {p : Params} (hp : p.pkLen < 0xB000) :
     bytesAt (mcSatMem p) 0x1000 p.pkLen = bytesAt (fun _ => 0) 0x1000 p.pkLen := by
@@ -261,7 +261,7 @@ def pmcSat (p : Params) (m : Mem) : State where
   sp := 0x100000
   mem := m
   rd := [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x8000, 0⟩, ⟨0x9000, 0⟩, ⟨0xA000, p.sigLen⟩, ⟨0xC000, 64⟩]
-  wr := [⟨0x20000, messageScratchWords p * 8⟩]
+  wr := [⟨0x20000, verifyMessageScratchWords p * 8⟩]
 
 theorem matrixVerifyMessage_sat : ∃ s, (msgVK p .matrix PPC64LE.abi 240).pre s := by
   have hk : PublicHolds p .matrix (mcSatMem p) 0x200000 := by

@@ -33,8 +33,7 @@ an implementation may branch on it. The postconditions are of the encoded key
 alone, and the algorithms they state sample `Â` themselves: so an
 implementation may use the rows it is given, and nothing else changes.
 
-The preparing functions take the working space of signing and verifying
-(`scratchWords`), as they sample the matrix as those do.
+The preparing functions take the working space of signing (`scratchWords`).
 -/
 
 @[expose] public section
@@ -183,10 +182,10 @@ def matrixSignContract (p : Params) {M : ISA} (A : Abi M)
       matrixKeyLeak p.skLen m sk ++ signLeak p (bytesAt m sk p.skLen) (bytesAt m mu 64) (bytesAt m rnd 32))
 
 /-- Verifying an external 64-byte `μ` with a public matrix key and
-`scratchWords p` words of working space. -/
+`verifyScratchWords p` words of working space. -/
 def matrixVerifySig (p : Params) : Sig where
   params := [("pk", .array false .u8 (matrixPublicKeyBytes p)), ("mu", .array false .u8 64),
-    ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (scratchWords p))]
+    ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (verifyScratchWords p))]
   ret := some .u32
 
 /-- `verifyContract` of the encoded key a public matrix key begins with. -/
@@ -233,13 +232,13 @@ def matrixSignMessageContract (p : Params) {M : ISA} (A : Abi M)
 
 /-- `vg_mldsa*_verify_message_prepared_matrix(pk: *const [u8; matrixPublicKeyBytes],
 msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize,
-sig: *const [u8; sigLen], scratch: *mut [u64; messageScratchWords],
+sig: *const [u8; sigLen], scratch: *mut [u64; verifyMessageScratchWords],
 tr: *const [u8; 64]) -> u32`: `verifyMessageCachedSig` with a public matrix
 key. -/
 def matrixVerifyMessageSig (p : Params) : Sig where
   params := [("pk", .array false .u8 (matrixPublicKeyBytes p)), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("sig", .array false .u8 p.sigLen),
-    ("scratch", .array true .u64 (messageScratchWords p)), ("tr", .array false .u8 64)]
+    ("scratch", .array true .u64 (verifyMessageScratchWords p)), ("tr", .array false .u8 64)]
   ret := some .u32
 
 /-- With a public matrix key at `pk` and `tr = H(pk, 64)` of its encoded key

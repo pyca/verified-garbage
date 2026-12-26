@@ -47574,7 +47574,7 @@ L20:
 	PUSHQ AX
 	MOVB R8B, 1(SP)
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $0, AX
 	MOVQ AX, (DI)
 	MOVQ AX, 8(DI)
@@ -47602,68 +47602,68 @@ L20:
 	MOVQ AX, 184(DI)
 	MOVQ AX, 192(DI)
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $136, SI
 	MOVL $0, DX
 	MOVQ 16(SP), CX
 	MOVL $64, R8
 	MOVQ 8(SP), R9
-	ADDQ $78024, R9
+	ADDQ $46280, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $136, SI
 	MOVL $64, DX
 	MOVQ SP, CX
 	MOVL $2, R8
 	MOVQ 8(SP), R9
-	ADDQ $78024, R9
+	ADDQ $46280, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $136, SI
 	MOVL $66, DX
 	MOVQ 40(SP), CX
 	MOVQ 32(SP), R8
 	MOVQ 8(SP), R9
-	ADDQ $78024, R9
+	ADDQ $46280, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $136, SI
 	MOVQ AX, DX
 	MOVQ 56(SP), CX
 	MOVQ 48(SP), R8
 	MOVQ 8(SP), R9
-	ADDQ $78024, R9
+	ADDQ $46280, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $136, SI
 	MOVQ AX, DX
 	MOVL $31, CX
 	MOVQ 8(SP), R8
-	ADDQ $78024, R8
+	ADDQ $46280, R8
 	MOVQ 176(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $136, SI
 	MOVL $0, DX
 	MOVQ 8(SP), CX
-	ADDQ $78664, CX
+	ADDQ $46920, CX
 	MOVL $64, R8
 	MOVQ 8(SP), R9
-	ADDQ $78024, R9
+	ADDQ $46280, R9
 	MOVQ 184(SP), R11
 	CALL R11
 	MOVQ 64(SP), DI
 	MOVQ 8(SP), SI
-	ADDQ $78664, SI
+	ADDQ $46920, SI
 	MOVQ 24(SP), DX
 	MOVQ 8(SP), CX
 	MOVL $0, R8
@@ -47700,7 +47700,7 @@ L20:
 	PUSHQ AX
 	MOVB R8B, 1(SP)
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $0, AX
 	MOVQ AX, (DI)
 	MOVQ AX, 8(DI)
@@ -47728,68 +47728,68 @@ L20:
 	MOVQ AX, 184(DI)
 	MOVQ AX, 192(DI)
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $136, SI
 	MOVL $0, DX
 	MOVQ 16(SP), CX
 	MOVL $64, R8
 	MOVQ 8(SP), R9
-	ADDQ $103624, R9
+	ADDQ $49352, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $136, SI
 	MOVL $64, DX
 	MOVQ SP, CX
 	MOVL $2, R8
 	MOVQ 8(SP), R9
-	ADDQ $103624, R9
+	ADDQ $49352, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $136, SI
 	MOVL $66, DX
 	MOVQ 40(SP), CX
 	MOVQ 32(SP), R8
 	MOVQ 8(SP), R9
-	ADDQ $103624, R9
+	ADDQ $49352, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $136, SI
 	MOVQ AX, DX
 	MOVQ 56(SP), CX
 	MOVQ 48(SP), R8
 	MOVQ 8(SP), R9
-	ADDQ $103624, R9
+	ADDQ $49352, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $136, SI
 	MOVQ AX, DX
 	MOVL $31, CX
 	MOVQ 8(SP), R8
-	ADDQ $103624, R8
+	ADDQ $49352, R8
 	MOVQ 176(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $136, SI
 	MOVL $0, DX
 	MOVQ 8(SP), CX
-	ADDQ $104264, CX
+	ADDQ $49992, CX
 	MOVL $64, R8
 	MOVQ 8(SP), R9
-	ADDQ $103624, R9
+	ADDQ $49352, R9
 	MOVQ 184(SP), R11
 	CALL R11
 	MOVQ 64(SP), DI
 	MOVQ 8(SP), SI
-	ADDQ $104264, SI
+	ADDQ $49992, SI
 	MOVQ 24(SP), DX
 	MOVQ 8(SP), CX
 	MOVL $0, R8
@@ -47826,7 +47826,7 @@ L20:
 	PUSHQ AX
 	MOVB R8B, 1(SP)
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $0, AX
 	MOVQ AX, (DI)
 	MOVQ AX, 8(DI)
@@ -47854,68 +47854,68 @@ L20:
 	MOVQ AX, 184(DI)
 	MOVQ AX, 192(DI)
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $136, SI
 	MOVL $0, DX
 	MOVQ 16(SP), CX
 	MOVL $64, R8
 	MOVQ 8(SP), R9
-	ADDQ $144584, R9
+	ADDQ $53448, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $136, SI
 	MOVL $64, DX
 	MOVQ SP, CX
 	MOVL $2, R8
 	MOVQ 8(SP), R9
-	ADDQ $144584, R9
+	ADDQ $53448, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $136, SI
 	MOVL $66, DX
 	MOVQ 40(SP), CX
 	MOVQ 32(SP), R8
 	MOVQ 8(SP), R9
-	ADDQ $144584, R9
+	ADDQ $53448, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $136, SI
 	MOVQ AX, DX
 	MOVQ 56(SP), CX
 	MOVQ 48(SP), R8
 	MOVQ 8(SP), R9
-	ADDQ $144584, R9
+	ADDQ $53448, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $136, SI
 	MOVQ AX, DX
 	MOVL $31, CX
 	MOVQ 8(SP), R8
-	ADDQ $144584, R8
+	ADDQ $53448, R8
 	MOVQ 176(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $136, SI
 	MOVL $0, DX
 	MOVQ 8(SP), CX
-	ADDQ $145224, CX
+	ADDQ $54088, CX
 	MOVL $64, R8
 	MOVQ 8(SP), R9
-	ADDQ $144584, R9
+	ADDQ $53448, R9
 	MOVQ 184(SP), R11
 	CALL R11
 	MOVQ 64(SP), DI
 	MOVQ 8(SP), SI
-	ADDQ $145224, SI
+	ADDQ $54088, SI
 	MOVQ 24(SP), DX
 	MOVQ 8(SP), CX
 	MOVL $0, R8
@@ -47952,7 +47952,7 @@ L20:
 	PUSHQ AX
 	MOVB R8B, 1(SP)
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $0, AX
 	MOVQ AX, (DI)
 	MOVQ AX, 8(DI)
@@ -47980,68 +47980,68 @@ L20:
 	MOVQ AX, 184(DI)
 	MOVQ AX, 192(DI)
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $136, SI
 	MOVL $0, DX
 	MOVQ 16(SP), CX
 	MOVL $64, R8
 	MOVQ 8(SP), R9
-	ADDQ $78024, R9
+	ADDQ $46280, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $136, SI
 	MOVL $64, DX
 	MOVQ SP, CX
 	MOVL $2, R8
 	MOVQ 8(SP), R9
-	ADDQ $78024, R9
+	ADDQ $46280, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $136, SI
 	MOVL $66, DX
 	MOVQ 40(SP), CX
 	MOVQ 32(SP), R8
 	MOVQ 8(SP), R9
-	ADDQ $78024, R9
+	ADDQ $46280, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $136, SI
 	MOVQ AX, DX
 	MOVQ 56(SP), CX
 	MOVQ 48(SP), R8
 	MOVQ 8(SP), R9
-	ADDQ $78024, R9
+	ADDQ $46280, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $136, SI
 	MOVQ AX, DX
 	MOVL $31, CX
 	MOVQ 8(SP), R8
-	ADDQ $78024, R8
+	ADDQ $46280, R8
 	MOVQ 176(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $77824, DI
+	ADDQ $46080, DI
 	MOVL $136, SI
 	MOVL $0, DX
 	MOVQ 8(SP), CX
-	ADDQ $78664, CX
+	ADDQ $46920, CX
 	MOVL $64, R8
 	MOVQ 8(SP), R9
-	ADDQ $78024, R9
+	ADDQ $46280, R9
 	MOVQ 184(SP), R11
 	CALL R11
 	MOVQ 64(SP), DI
 	MOVQ 8(SP), SI
-	ADDQ $78664, SI
+	ADDQ $46920, SI
 	MOVQ 24(SP), DX
 	MOVQ 8(SP), CX
 	MOVQ 1312(DI), R8
@@ -48078,7 +48078,7 @@ L20:
 	PUSHQ AX
 	MOVB R8B, 1(SP)
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $0, AX
 	MOVQ AX, (DI)
 	MOVQ AX, 8(DI)
@@ -48106,68 +48106,68 @@ L20:
 	MOVQ AX, 184(DI)
 	MOVQ AX, 192(DI)
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $136, SI
 	MOVL $0, DX
 	MOVQ 16(SP), CX
 	MOVL $64, R8
 	MOVQ 8(SP), R9
-	ADDQ $103624, R9
+	ADDQ $49352, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $136, SI
 	MOVL $64, DX
 	MOVQ SP, CX
 	MOVL $2, R8
 	MOVQ 8(SP), R9
-	ADDQ $103624, R9
+	ADDQ $49352, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $136, SI
 	MOVL $66, DX
 	MOVQ 40(SP), CX
 	MOVQ 32(SP), R8
 	MOVQ 8(SP), R9
-	ADDQ $103624, R9
+	ADDQ $49352, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $136, SI
 	MOVQ AX, DX
 	MOVQ 56(SP), CX
 	MOVQ 48(SP), R8
 	MOVQ 8(SP), R9
-	ADDQ $103624, R9
+	ADDQ $49352, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $136, SI
 	MOVQ AX, DX
 	MOVL $31, CX
 	MOVQ 8(SP), R8
-	ADDQ $103624, R8
+	ADDQ $49352, R8
 	MOVQ 176(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $103424, DI
+	ADDQ $49152, DI
 	MOVL $136, SI
 	MOVL $0, DX
 	MOVQ 8(SP), CX
-	ADDQ $104264, CX
+	ADDQ $49992, CX
 	MOVL $64, R8
 	MOVQ 8(SP), R9
-	ADDQ $103624, R9
+	ADDQ $49352, R9
 	MOVQ 184(SP), R11
 	CALL R11
 	MOVQ 64(SP), DI
 	MOVQ 8(SP), SI
-	ADDQ $104264, SI
+	ADDQ $49992, SI
 	MOVQ 24(SP), DX
 	MOVQ 8(SP), CX
 	MOVQ 1952(DI), R8
@@ -48204,7 +48204,7 @@ L20:
 	PUSHQ AX
 	MOVB R8B, 1(SP)
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $0, AX
 	MOVQ AX, (DI)
 	MOVQ AX, 8(DI)
@@ -48232,68 +48232,68 @@ L20:
 	MOVQ AX, 184(DI)
 	MOVQ AX, 192(DI)
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $136, SI
 	MOVL $0, DX
 	MOVQ 16(SP), CX
 	MOVL $64, R8
 	MOVQ 8(SP), R9
-	ADDQ $144584, R9
+	ADDQ $53448, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $136, SI
 	MOVL $64, DX
 	MOVQ SP, CX
 	MOVL $2, R8
 	MOVQ 8(SP), R9
-	ADDQ $144584, R9
+	ADDQ $53448, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $136, SI
 	MOVL $66, DX
 	MOVQ 40(SP), CX
 	MOVQ 32(SP), R8
 	MOVQ 8(SP), R9
-	ADDQ $144584, R9
+	ADDQ $53448, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $136, SI
 	MOVQ AX, DX
 	MOVQ 56(SP), CX
 	MOVQ 48(SP), R8
 	MOVQ 8(SP), R9
-	ADDQ $144584, R9
+	ADDQ $53448, R9
 	MOVQ 168(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $136, SI
 	MOVQ AX, DX
 	MOVL $31, CX
 	MOVQ 8(SP), R8
-	ADDQ $144584, R8
+	ADDQ $53448, R8
 	MOVQ 176(SP), R11
 	CALL R11
 	MOVQ 8(SP), DI
-	ADDQ $144384, DI
+	ADDQ $53248, DI
 	MOVL $136, SI
 	MOVL $0, DX
 	MOVQ 8(SP), CX
-	ADDQ $145224, CX
+	ADDQ $54088, CX
 	MOVL $64, R8
 	MOVQ 8(SP), R9
-	ADDQ $144584, R9
+	ADDQ $53448, R9
 	MOVQ 184(SP), R11
 	CALL R11
 	MOVQ 64(SP), DI
 	MOVQ 8(SP), SI
-	ADDQ $145224, SI
+	ADDQ $54088, SI
 	MOVQ 24(SP), DX
 	MOVQ 8(SP), CX
 	MOVQ 2592(DI), R8
@@ -49993,7 +49993,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+// func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA44VerifyAVX512(SB), $8-37
 	STMXCSR 0(SP)
@@ -50016,7 +50016,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+// func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA65VerifyAVX512(SB), $8-37
 	STMXCSR 0(SP)
@@ -50039,7 +50039,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+// func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA87VerifyAVX512(SB), $8-37
 	STMXCSR 0(SP)
@@ -50062,7 +50062,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+// func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA44VerifyPreparedMatrixAVX512(SB), $8-37
 	STMXCSR 0(SP)
@@ -50085,7 +50085,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+// func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA65VerifyPreparedMatrixAVX512(SB), $8-37
 	STMXCSR 0(SP)
@@ -50108,7 +50108,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+// func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA87VerifyPreparedMatrixAVX512(SB), $8-37
 	STMXCSR 0(SP)
@@ -50131,7 +50131,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+// func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLDSA44VerifyAVX2(SB), $8-37
 	STMXCSR 0(SP)
@@ -50154,7 +50154,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+// func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLDSA65VerifyAVX2(SB), $8-37
 	STMXCSR 0(SP)
@@ -50177,7 +50177,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+// func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLDSA87VerifyAVX2(SB), $8-37
 	STMXCSR 0(SP)
@@ -50200,7 +50200,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+// func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLDSA44VerifyPreparedMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
@@ -50223,7 +50223,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+// func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLDSA65VerifyPreparedMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
@@ -50246,7 +50246,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+// func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLDSA87VerifyPreparedMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
@@ -50269,7 +50269,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+// func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
 TEXT ·vgMLDSA44Verify(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -50291,7 +50291,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+// func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 TEXT ·vgMLDSA65Verify(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -50313,7 +50313,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+// func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
 TEXT ·vgMLDSA87Verify(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -50335,7 +50335,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+// func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
 TEXT ·vgMLDSA44VerifyPreparedMatrix(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -50357,7 +50357,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+// func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 TEXT ·vgMLDSA65VerifyPreparedMatrix(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -50379,7 +50379,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+// func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
 TEXT ·vgMLDSA87VerifyPreparedMatrix(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -50401,7 +50401,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA44VerifyMessageCachedAVX512(SB), $24-85
 	STMXCSR 16(SP)
@@ -50430,7 +50430,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA65VerifyMessageCachedAVX512(SB), $24-85
 	STMXCSR 16(SP)
@@ -50459,7 +50459,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA87VerifyMessageCachedAVX512(SB), $24-85
 	STMXCSR 16(SP)
@@ -50488,7 +50488,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX512(SB), $24-85
 	STMXCSR 16(SP)
@@ -50517,7 +50517,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX512(SB), $24-85
 	STMXCSR 16(SP)
@@ -50546,7 +50546,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX512(SB), $24-85
 	STMXCSR 16(SP)
@@ -50575,7 +50575,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA44VerifyMessageCachedAVX2(SB), $24-85
 	STMXCSR 16(SP)
@@ -50604,7 +50604,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA65VerifyMessageCachedAVX2(SB), $24-85
 	STMXCSR 16(SP)
@@ -50633,7 +50633,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA87VerifyMessageCachedAVX2(SB), $24-85
 	STMXCSR 16(SP)
@@ -50662,7 +50662,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX2(SB), $24-85
 	STMXCSR 16(SP)
@@ -50691,7 +50691,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX2(SB), $24-85
 	STMXCSR 16(SP)
@@ -50720,7 +50720,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX2(SB), $24-85
 	STMXCSR 16(SP)
@@ -50749,7 +50749,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
 TEXT ·vgMLDSA44VerifyMessageCached(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -50777,7 +50777,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
 TEXT ·vgMLDSA65VerifyMessageCached(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -50805,7 +50805,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
 TEXT ·vgMLDSA87VerifyMessageCached(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -50833,7 +50833,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
 TEXT ·vgMLDSA44VerifyMessagePreparedMatrix(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -50861,7 +50861,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
 TEXT ·vgMLDSA65VerifyMessagePreparedMatrix(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -50889,7 +50889,7 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
 TEXT ·vgMLDSA87VerifyMessagePreparedMatrix(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)

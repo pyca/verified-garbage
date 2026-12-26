@@ -54,7 +54,7 @@ to `CT` (`vhash_piece`).
 namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
-open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv hashLay hashLay_ptr
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv hashLay hashLay_ptr
   hashS hashS_tr pieceS ix_ne1 shake31)
 open VG.Impl.MlDsa.Arm.Verify
 open VG.Impl.MlKem.Arm (hash)
@@ -159,7 +159,7 @@ without a branch.
 namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
-open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv argOk base_pres ldc_eq)
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv argOk base_pres ldc_eq)
 open VG.Impl.MlDsa.Arm.Verify
 open VG.Impl.MlDsa.Arm.KeyGen (Ptr Arg ldc)
 open VG.Impl.MlKem.Arm (cmpBody)
@@ -314,7 +314,7 @@ of the signature and `ρ` (`samples_piece`).
 namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
-open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee BallOk ball_okS
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee BallOk ball_okS
   ball_tr polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD andMask_ok masked_poly taint7)
 open VG.Impl.MlDsa.Arm.Verify
 open VG.Impl.MlDsa.Arm.KeyGen (and11 mask setB seqR sampled)
@@ -439,7 +439,7 @@ result and the comparison of `c̃`. The kernel meets `verifyK`
 namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
-open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv relStart hashLay hashLay_ptr)
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv relStart hashLay hashLay_ptr)
 open VG.Impl.MlKem.Arm (topEnd)
 open VG.Impl.MlDsa.Arm.Verify
 open VG.Impl.MlDsa.Arm.KeyGen (seqR)

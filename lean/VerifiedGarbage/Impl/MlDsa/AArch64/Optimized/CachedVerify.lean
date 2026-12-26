@@ -18,7 +18,7 @@ frame's otherwise unused randomness slot. Its contract requires the digest
 to equal SHAKE256 of the public key; raw verification remains separate. -/
 def verifyMessageCached (c : Impl.Sha3.AArch64.Callee) (name : String)
     (verify : Prog isa) (p : Spec.MlDsa.Params) : Prog isa :=
-  top (enter .x6 p cachedVerifySaves)
+  top (enter .x6 (Spec.MlDsa.verifyScratchWords p) cachedVerifySaves)
     (.seq (muHash c (.slot fRnd))
       (callA name verify [(.x0, .slot fKey), (.x1, .off oMU),
         (.x2, .slot fSig), (.x3, .slot fScr)]))

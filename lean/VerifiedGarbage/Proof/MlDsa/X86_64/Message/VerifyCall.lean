@@ -41,13 +41,23 @@ open VG.Spec.Sha3 (bytesAt)
 /-- The length of the public key: by the form of the key, `key`. -/
 abbrev keyLenV (p : Params) (key : KeyForm) : Nat := keySize p p.pkLen key
 
+/-- The size of `scratch` in bytes. -/
+abbrev vScrLen (p : Params) : Nat := verifyMessageScratchWords p * 8
+
+theorem vScr_eq (p : Params) : vScrLen p = oE (verifyScratchWords p) + 1024 := by
+  simp only [vScrLen, verifyMessageScratchWords, oE]; omega_using []
+
+theorem oEV_lt {p : Params} (hp : p ∈ params) : oE (verifyScratchWords p) + 1024 < 2 ^ 31 := by
+  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl <;> decide
+
 section
 variable (p : Params) (key : KeyForm) (s : State)
 
 abbrev vPk : Region := ⟨s.gpr .rdi, keyLenV p key⟩
 abbrev vSigR : Region := ⟨s.gpr .r9, p.sigLen⟩
 abbrev vArgs : Region := ⟨stackArgAddr s 0, 16⟩
-abbrev vScr : Region := ⟨stackArg s 0, mScrLen p⟩
+abbrev vScr : Region := ⟨stackArg s 0, vScrLen p⟩
 abbrev vTr : Region := ⟨stackArg s 1, 64⟩
 
 end
@@ -83,7 +93,7 @@ structure VPre (p : Params) (key : KeyForm) (s : State) : Prop where
   nMsg : (s.gpr .rsi).toNat + (s.gpr .rdx).toNat ≤ 2 ^ 64
   nCtx : (s.gpr .rcx).toNat + (s.gpr .r8).toNat ≤ 2 ^ 64
   nSig : (s.gpr .r9).toNat + p.sigLen ≤ 2 ^ 64
-  nScr : (stackArg s 0).toNat + mScrLen p ≤ 2 ^ 64
+  nScr : (stackArg s 0).toNat + vScrLen p ≤ 2 ^ 64
   nTr : (stackArg s 1).toNat + 64 ≤ 2 ^ 64
   tr : bytesAt s.mem (stackArg s 1) 64 = pkTr (bytesAt s.mem (s.gpr .rdi) p.pkLen)
   holds : PublicHolds p key s.mem (s.gpr .rdi)
@@ -127,7 +137,7 @@ def vlay (p : Params) (key : KeyForm) (s : State) : Lay where
   rnd := stackArg s 1
   sig := s.gpr .r9
   scr := stackArg s 0
-  E := oE p
+  E := oE (verifyScratchWords p)
   rd := s.rd
   wr := s.wr
 
@@ -135,7 +145,7 @@ theorem vlay_B (p : Params) (key : KeyForm) (s : State) :
     (vlay p key s).B + BitVec.ofNat 64 240 = s.gpr .rsp := BitVec.sub_add_cancel _ _
 
 theorem vlay_X (p : Params) (key : KeyForm) (s : State) : Within (vlay p key s).XS (vScr p s) :=
-  ⟨oE p, rfl, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq]⟩
+  ⟨oE (verifyScratchWords p), rfl, by show oE (verifyScratchWords p) + 1024 ≤ vScrLen p; rw [vScr_eq]⟩
 
 /-- The stack the layout uses is the contract's. -/
 theorem vlay_stk (p : Params) (key : KeyForm) (s : State) : (vlay p key s).STK = rStk s := by
@@ -146,7 +156,7 @@ theorem vlay_ok {p : Params} {key : KeyForm} (hp : p ∈ params) {s : State} (h 
   have hX := vlay_X p key s
   have hXs := hX.sub
   have eS := vlay_stk p key s
-  refine ⟨h8, oE_lt hp, ⟨(keyLenV_ge hp key).1, (keyLenV_ge hp key).2.1⟩, ?_, Nat.zero_le _,
+  refine ⟨h8, oEV_lt hp, ⟨(keyLenV_ge hp key).1, (keyLenV_ge hp key).2.1⟩, ?_, Nat.zero_le _,
     ⟨vScr p s, by simp [vlay, h.wr], hX⟩, by simp [vlay, h.rd],
     by simp [vlay, h.rd], by simp [vlay, h.rd], h.pkScr.symm.sub_left hXs, h.msgScr.symm.sub_left hXs,
     h.ctxScr.symm.sub_left hXs, eS ▸ h.stkScr.sub_right hXs, eS ▸ h.stkPk, eS ▸ h.stkMsg, eS ▸ h.stkCtx, h.nPk,
@@ -173,7 +183,7 @@ Untrusted: everything here is checked by Lean. Any code that meets the
 contract the proof of `vg_mldsa*_verify` is written against (`verifyK p`),
 never writes `rsp` and whose calls nest at most three deep (`VerifyFn`): its
 call from the frame, on `pk`, `μ` at `X + 840`, `sig` and the first
-`scratchWords p` words of `scratch` (`verifyCall_ok`).
+`verifyScratchWords p` words of `scratch` (`verifyCall_ok`).
 -/
 
 @[expose] public section
@@ -195,10 +205,10 @@ structure VerifyFn (p : Params) (c : Prog isa) : Prop where
   depth : c.depth ≤ 4
 
 /-- The arguments of the call of the verification function on `μ`, before the flag. -/
-abbrev verifyArgs (p : Params) : List Arg := [.slot fKey, aMu p, .slot fSig, .slot fScr]
+abbrev verifyArgs (p : Params) : List Arg := [.slot fKey, aMu (verifyScratchWords p), .slot fSig, .slot fScr]
 
 theorem verifyArgs_ok {p : Params} (hp : p ∈ params) : (verifyArgs p).all Arg.ok = true := by
-  have := oE_lt hp
+  have := oEV_lt hp
   simp only [verifyArgs, Impl.MlDsa.X86_64.Message.aMu, List.all_cons, List.all_nil, Arg.ok, fKey, fSig,
     fScr, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
   omega_arith
@@ -221,16 +231,16 @@ abbrev verifyWr (p : Params) (L : Lay) : List Region := [rScrV p L]
 /-- What a layout of `verify_message_cached` says of `sig`, `scratch` and `tr`. -/
 structure VFacts (p : Params) (key : KeyForm) (L : Lay) : Prop where
   key : L.keyLen = keyLenV p key
-  e : oE p = L.E
+  e : oE (verifyScratchWords p) = L.E
   inSig : (⟨L.sig, p.sigLen⟩ : Region) ∈ L.rd
   inScr : ∃ R ∈ L.wr, Within (rScrV p L) R
   inMu : ∃ R ∈ L.wr, Within ⟨L.MU, 64⟩ R
-  sigScr : Region.Disjoint ⟨L.sig, p.sigLen⟩ ⟨L.scr, mScrLen p⟩
-  keyScr : Region.Disjoint ⟨L.key, L.keyLen⟩ ⟨L.scr, mScrLen p⟩
+  sigScr : Region.Disjoint ⟨L.sig, p.sigLen⟩ ⟨L.scr, vScrLen p⟩
+  keyScr : Region.Disjoint ⟨L.key, L.keyLen⟩ ⟨L.scr, vScrLen p⟩
   kSig : L.STK.Disjoint ⟨L.sig, p.sigLen⟩
-  kScr : L.STK.Disjoint ⟨L.scr, mScrLen p⟩
+  kScr : L.STK.Disjoint ⟨L.scr, vScrLen p⟩
   nSig : L.sig.toNat + p.sigLen ≤ 2 ^ 64
-  nScr : L.scr.toNat + mScrLen p ≤ 2 ^ 64
+  nScr : L.scr.toNat + vScrLen p ≤ 2 ^ 64
   inTr : (⟨L.rnd, 64⟩ : Region) ∈ L.rd
   xTr : L.XS.Disjoint ⟨L.rnd, 64⟩
   kTr : L.STK.Disjoint ⟨L.rnd, 64⟩
@@ -240,13 +250,13 @@ memory `m`, past the branch on `ctx_len`. -/
 def VOk (p : Params) (key : KeyForm) (L : Lay) (m : Mem) : Prop :=
   ∃ σ, VPre p key σ ∧ (σ.gpr .r8).toNat < 256 ∧ vlay p key σ = L ∧ σ.mem = m
 
-theorem scrV_sub (p : Params) (L : Lay) : Region.Sub (rScrV p L) ⟨L.scr, mScrLen p⟩ :=
-  Region.sub_prefix (by rw [mScr_eq]; simp only [Verify.scrLen, oE]; omega_using [])
+theorem scrV_sub (p : Params) (L : Lay) : Region.Sub (rScrV p L) ⟨L.scr, vScrLen p⟩ :=
+  Region.sub_prefix (by rw [vScr_eq]; simp only [Verify.scrLen, oE]; omega_using [])
 
 theorem VOk.facts {p : Params} {key : KeyForm} {L : Lay} {m : Mem} (h : VOk p key L m) : VFacts p key L := by
   obtain ⟨σ, hσ, _, rfl, -⟩ := h
   exact ⟨rfl, rfl, by simp [vlay, hσ.rd],
-    ⟨vScr p σ, by simp [vlay, hσ.wr], within_base _ (by rw [mScr_eq]; simp only [Verify.scrLen, oE]; omega_using [])⟩,
+    ⟨vScr p σ, by simp [vlay, hσ.wr], within_base _ (by rw [vScr_eq]; simp only [Verify.scrLen, oE]; omega_using [])⟩,
     ⟨vScr p σ, by simp [vlay, hσ.wr],
       (within_off (vlay p key σ).X (d := 840) (n := 64) (k := 1024) (by omega_using [])).trans (vlay_X p key σ)⟩,
     hσ.sigScr, hσ.pkScr, vlay_stk p key σ ▸ hσ.stkSig, vlay_stk p key σ ▸ hσ.stkScr, hσ.nSig, hσ.nScr,
@@ -264,22 +274,22 @@ theorem VOk.holds {p : Params} {key : KeyForm} {L : Lay} {m : Mem} (h : VOk p ke
   exact hσ.holds
 
 /-- The registers after the moves of the arguments of the verification function on `μ`. -/
-theorem verifyRegsL {p : Params} {L : Lay} (hE : oE p = L.E) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
+theorem verifyRegsL {p : Params} {L : Lay} (hE : oE (verifyScratchWords p) = L.E) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
     {key : KeyForm} {t t1 : State} (hc : Ctx L g mx m₀ t) (hm : VMoved p key L m₀ t t1) :
     t1.gpr .rdi = L.key ∧ t1.gpr .rsi = L.MU ∧ t1.gpr .rdx = L.sig ∧ t1.gpr .rcx = L.scr ∧
       t1.gpr .r8 = keyFlag p.pkLen key m₀ L.key := by
   obtain ⟨e1, e2, e3, e4⟩ := argsIn4 hm.args
   rw [hc.slot, fKey, hc.pKey] at e1
-  rw [hc.aMu p hE] at e2
+  rw [hc.aMu _ hE] at e2
   rw [hc.slot, fSig, hc.pSig] at e3
   rw [hc.slot, fScr, hc.pScr] at e4
   exact ⟨e1, e2, e3, e4, hm.val⟩
 
-theorem mu_scrV {p : Params} (hp : p ∈ params) {L : Lay} (hE : oE p = L.E) :
+theorem mu_scrV {p : Params} (hp : p ∈ params) {L : Lay} (hE : oE (verifyScratchWords p) = L.E) :
     Region.Disjoint ⟨L.MU, 64⟩ (rScrV p L) := by
   show Region.Disjoint ⟨L.scr + BitVec.ofNat 64 L.E + BitVec.ofNat 64 840, 64⟩ ⟨L.scr, Verify.scrLen p⟩
   rw [add_add, ← hE]
-  exact Offset.disjoint_base _ (by simp only [Verify.scrLen, oE]; omega_using []) (by have := oE_lt hp; omega_using [this])
+  exact Offset.disjoint_base _ (by simp only [Verify.scrLen, oE]; omega_using []) (by have := oEV_lt hp; omega_using [this])
 
 /-- The precondition of the verification function on `μ`, on entry to it. -/
 theorem verifyK_pre {p : Params} {key : KeyForm} (hp : p ∈ params) {L : Lay} (hL : L.Ok) (F : VFacts p key L)
@@ -297,11 +307,11 @@ theorem verifyK_pre {p : Params} {key : KeyForm} (hp : p ∈ params) {L : Lay} (
   have hb : bytesAt t1.callEntry.mem L.key (keySize p p.pkLen key) = bytesAt m₀ L.key (keySize p p.pkLen key) := by
     rw [← keyLenV, ← F.key]; exact hc1.key_ce hL
   have hsub := scrV_sub p L
-  have hX : Within L.XS ⟨L.scr, mScrLen p⟩ := ⟨L.E, rfl, by rw [mScr_eq, F.e]⟩
-  have hmu : Region.Sub ⟨L.MU, 64⟩ ⟨L.scr, mScrLen p⟩ :=
+  have hX : Within L.XS ⟨L.scr, vScrLen p⟩ := ⟨L.E, rfl, by rw [vScr_eq, F.e]⟩
+  have hmu : Region.Sub ⟨L.MU, 64⟩ ⟨L.scr, vScrLen p⟩ :=
     ((within_off L.X (d := 840) (n := 64) (k := 1024) (by omega_using [])).trans hX).sub
   have hB := hL.nB
-  have hE := oE_lt hp
+  have hE := oEV_lt hp
   have hrsp : t1.callEntry.gpr .rsp = L.B + BitVec.ofNat 64 160 := by
     rw [State.callEntry_rsp, hc1.rsp, Lay.SP]; exact sp_sub8 _
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -323,7 +333,7 @@ theorem verifyK_pre {p : Params} {key : KeyForm} (hp : p ∈ params) {L : Lay} (
   · exact (F.kScr.sub_right hsub).sub_left (hL.stk_sub (by omega_using []))
   · have := hL.nKey; omega_using [this, hle]
   · show L.MU.toNat + 64 ≤ 2 ^ 64
-    have hn : L.scr.toNat + (L.E + 1024) ≤ 2 ^ 64 := by rw [← F.e, ← mScr_eq]; exact F.nScr
+    have hn : L.scr.toNat + (L.E + 1024) ≤ 2 ^ 64 := by rw [← F.e, ← vScr_eq]; exact F.nScr
     show (L.scr + BitVec.ofNat 64 L.E + BitVec.ofNat 64 840).toNat + 64 ≤ 2 ^ 64
     rw [add_add]
     generalize L.E = e at hn ⊢
@@ -334,7 +344,7 @@ theorem verifyK_pre {p : Params} {key : KeyForm} (hp : p ∈ params) {L : Lay} (
     rw [toNat_add_ofNat (Nat.lt_of_lt_of_le hlt hn), Nat.add_assoc]
     exact Nat.le_trans (Nat.add_le_add_left (Nat.add_le_add_left (by decide : 840 + 64 ≤ 1024) e) _) hn
   · exact F.nSig
-  · have := F.nScr; simp only [mScrLen, Verify.scrLen, messageScratchWords] at this ⊢; omega_using [this]
+  · have := F.nScr; simp only [vScrLen, Verify.scrLen, verifyMessageScratchWords] at this ⊢; omega_using [this]
   · intro h
     rw [State.callEntry_gpr _ (by decide : Reg.r8 ≠ .rsp), e5] at h
     exact KeyHolds.rows (m := t1.callEntry.mem) (PublicHolds.congr hb hh) (by rw [keyFlag_congr hb]; exact h)

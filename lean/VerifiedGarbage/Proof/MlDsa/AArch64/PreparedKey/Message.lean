@@ -170,7 +170,7 @@ theorem message_sign_layout_ok {p : Params} (hp : Ok3 p) {key : KeyForm} {s : St
   obtain st16 : Region.Sub (below s.sp 64) (below s.sp 160) := below_sub (by decide) (by decide)
   refine ⟨h8,Message.oE_lt (ok3_params hp),message_sign_key_bounds hp key,
     Nat.le_trans (by decide) h.stack,
-    Message.toNat_X (e := oE p) h.nScr (by rw [Message.mScr_eq]),
+    Message.toNat_X (e := oE (scratchWords p)) h.nScr (by rw [Message.mScr_eq]),
     ⟨⟨s.gpr .x7,Message.mScrLen p⟩,by change _ ∈ s.wr; rw [h.wr]; simp,hX⟩,
     ?_,?_,?_, h.keyScr.symm.sub_left hXs,h.msgScr.symm.sub_left hXs,
     h.ctxScr.symm.sub_left hXs,(h.stkScr.sub_left st16).sub_right hXs,
@@ -734,14 +734,14 @@ theorem message_sign_ct (v : Proof.Sha3.AArch64.Permutation) {n : String} {c : P
     let A : State → State → Prop := fun x a => (ALsr x a ∧ a.syms=x.syms) ∧ isa.eval (.nonzero .x .x9) a = some false
     let B : State → State → Prop := fun x t => (x.gpr .x4).toNat < 256 ∧
       ∃ a : State, a.mem = x.mem ∧ Ctx (messageSignLay p key x) a.gpr a.v a.mem t ∧ t.syms=x.syms
-    obtain hent := ghost_step (P := MessageSignRel p key) (A := A) (B := B) (c := .block (enter .x7 p signSaves))
+    obtain hent := ghost_step (P := MessageSignRel p key) (A := A) (B := B) (c := .block (enter .x7 (scratchWords p) signSaves))
       (AArch64.taintRel [.x7] (fun a b ⟨x, y, hxy, f₁, f₂⟩ => ⟨by rw [f₁.1.1.1.sp, f₂.1.1.1.sp]; exact (message_sign_pub hxy.2.2).sp,
         fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr
           rw [f₁.1.1.1.get .x7, f₂.1.1.1.get .x7]; exact (message_sign_pub hxy.2.2).x7⟩) (enterS_taint p))
       fun x y a b hxy fa fb => by
         obtain en : ∀ (x' a' : State), (messageSignK p key (abi.withConsts signRootConsts)).pre x' → A x' a' →
-            WP isa (.block (enter .x7 p signSaves)) a' (B x') := fun x' a' hx ⟨⟨⟨o, e⟩, hy⟩, ef⟩ => by
+            WP isa (.block (enter .x7 (scratchWords p) signSaves)) a' (B x') := fun x' a' hx ⟨⟨⟨o, e⟩, hy⟩, ef⟩ => by
           obtain h8 : (x'.gpr .x4).toNat < 256 := by
             rw [e] at ef; simpa using ef
           obtain hL := message_sign_layout_ok hp (message_sign_facts hx) h8
@@ -904,23 +904,23 @@ def messageVerifyRd (p : Params) (key : KeyForm) (s : State) : List Region :=
 structure MessageVerifyFacts (p : Params) (key : KeyForm) (s : State) : Prop where
   stack : 256 ≤ s.sp.toNat
   reads : ∀ R ∈ messageVerifyRd p key s, R ∈ s.rd
-  wr : s.wr = [⟨s.gpr .x6,mScrLen p⟩]
-  keyScr : (⟨s.gpr .x0,keySize p p.pkLen key⟩ : Region).Disjoint ⟨s.gpr .x6,mScrLen p⟩
-  msgScr : (⟨s.gpr .x1,(s.gpr .x2).toNat⟩ : Region).Disjoint ⟨s.gpr .x6,mScrLen p⟩
-  ctxScr : (⟨s.gpr .x3,(s.gpr .x4).toNat⟩ : Region).Disjoint ⟨s.gpr .x6,mScrLen p⟩
-  sigScr : (⟨s.gpr .x5,p.sigLen⟩ : Region).Disjoint ⟨s.gpr .x6,mScrLen p⟩
-  trScr : (⟨s.gpr .x7,64⟩ : Region).Disjoint ⟨s.gpr .x6,mScrLen p⟩
+  wr : s.wr = [⟨s.gpr .x6,vScrLen p⟩]
+  keyScr : (⟨s.gpr .x0,keySize p p.pkLen key⟩ : Region).Disjoint ⟨s.gpr .x6,vScrLen p⟩
+  msgScr : (⟨s.gpr .x1,(s.gpr .x2).toNat⟩ : Region).Disjoint ⟨s.gpr .x6,vScrLen p⟩
+  ctxScr : (⟨s.gpr .x3,(s.gpr .x4).toNat⟩ : Region).Disjoint ⟨s.gpr .x6,vScrLen p⟩
+  sigScr : (⟨s.gpr .x5,p.sigLen⟩ : Region).Disjoint ⟨s.gpr .x6,vScrLen p⟩
+  trScr : (⟨s.gpr .x7,64⟩ : Region).Disjoint ⟨s.gpr .x6,vScrLen p⟩
   stkKey : (below s.sp 256).Disjoint ⟨s.gpr .x0,keySize p p.pkLen key⟩
   stkMsg : (below s.sp 256).Disjoint ⟨s.gpr .x1,(s.gpr .x2).toNat⟩
   stkCtx : (below s.sp 256).Disjoint ⟨s.gpr .x3,(s.gpr .x4).toNat⟩
   stkSig : (below s.sp 256).Disjoint ⟨s.gpr .x5,p.sigLen⟩
-  stkScr : (below s.sp 256).Disjoint ⟨s.gpr .x6,mScrLen p⟩
+  stkScr : (below s.sp 256).Disjoint ⟨s.gpr .x6,vScrLen p⟩
   stkTr : (below s.sp 256).Disjoint ⟨s.gpr .x7,64⟩
   nKey : (s.gpr .x0).toNat + keySize p p.pkLen key ≤ 2^64
   nMsg : (s.gpr .x1).toNat + (s.gpr .x2).toNat ≤ 2^64
   nCtx : (s.gpr .x3).toNat + (s.gpr .x4).toNat ≤ 2^64
   nSig : (s.gpr .x5).toNat + p.sigLen ≤ 2^64
-  nScr : (s.gpr .x6).toNat + mScrLen p ≤ 2^64
+  nScr : (s.gpr .x6).toNat + vScrLen p ≤ 2^64
   nTr : (s.gpr .x7).toNat + 64 ≤ 2^64
   digest : bytesAt s.mem (s.gpr .x7) 64 = pkTr (bytesAt s.mem (s.gpr .x0) p.pkLen)
 
@@ -942,7 +942,7 @@ theorem message_verify_key_bounds {p : Params} (hp : Ok3 p) (key : KeyForm) :
   cases key <;> rcases hp with rfl | rfl | rfl <;> decide
 
 theorem messageVerifyLay_X (p : Params) (key : KeyForm) (s : State) :
-    Within (messageVerifyLay p key s).XS ⟨s.gpr .x6,mScrLen p⟩ :=
+    Within (messageVerifyLay p key s).XS ⟨s.gpr .x6,vScrLen p⟩ :=
   Optimized.CachedVerify.cachedLay_X p s
 
 theorem message_verify_layout_ok {p : Params} (hp : Ok3 p) {key : KeyForm} {s : State}
@@ -950,10 +950,10 @@ theorem message_verify_layout_ok {p : Params} (hp : Ok3 p) {key : KeyForm} {s : 
     (messageVerifyLay p key s).Ok := by
   obtain hX := messageVerifyLay_X p key s
   obtain st16 : Region.Sub (below s.sp 64) (below s.sp 256) := below_sub (by decide) (by decide)
-  refine ⟨h8,oE_lt (ok3_params hp),message_verify_key_bounds hp key,
+  refine ⟨h8,oEV_lt (ok3_params hp),message_verify_key_bounds hp key,
     Nat.le_trans (by decide) h.stack,
-    toNat_X (e := oE p) h.nScr (by rw [mScr_eq]),
-    ⟨⟨s.gpr .x6,mScrLen p⟩,by change _ ∈ s.wr; rw [h.wr]; simp,hX⟩,
+    toNat_X (e := oE (verifyScratchWords p)) h.nScr (by rw [vScr_eq]),
+    ⟨⟨s.gpr .x6,vScrLen p⟩,by change _ ∈ s.wr; rw [h.wr]; simp,hX⟩,
     ?_,?_,?_,h.keyScr.symm.sub_left hX.sub,h.msgScr.symm.sub_left hX.sub,
     h.ctxScr.symm.sub_left hX.sub,(h.stkScr.sub_left st16).sub_right hX.sub,
     h.stkKey.sub_left st16,h.stkMsg.sub_left st16,h.stkCtx.sub_left st16,
@@ -1021,7 +1021,7 @@ theorem message_verify_regs {L : Message.Lay} {g : Reg → BitVec 64} {v : VReg 
 def messageVerifyCallRd (p : Params) (key : KeyForm) (s : State) : List Region :=
   [⟨s.gpr .x0,keySize p p.pkLen key⟩,⟨(messageVerifyLay p key s).MU,64⟩,⟨s.gpr .x5,p.sigLen⟩]
 
-def messageVerifyCallWr (p : Params) (s : State) : List Region := [⟨s.gpr .x6,sScr p⟩]
+def messageVerifyCallWr (p : Params) (s : State) : List Region := [⟨s.gpr .x6,vScr p⟩]
 
 theorem message_verify_call_base_pre {p : Params} (hp : Ok3 p) {key : KeyForm} {s t u : State}
     {g : Reg → BitVec 64} {v : VReg → BitVec 128}
@@ -1037,9 +1037,9 @@ theorem message_verify_call_base_pre {p : Params} (hp : Ok3 p) {key : KeyForm} {
   obtain ⟨e0,e1,e2,e3⟩ := message_verify_regs hc hm.1
   obtain scr := Optimized.CachedVerify.sScrV_sub p s
   obtain mu := (Optimized.CachedVerify.mu_withinV p s).sub
-  obtain nscr : (s.gpr .x6).toNat + sScr p ≤ 2 ^ 64 := by
+  obtain nscr : (s.gpr .x6).toNat + vScr p ≤ 2 ^ 64 := by
     have nS := h.nScr
-    simp only [mScrLen,sScr,messageScratchWords] at nS ⊢
+    simp only [vScrLen,vScr,verifyMessageScratchWords] at nS ⊢
     omega_using [nS]
   obtain sp : 256 ≤ u.sp.toNat := by rw [hm.2.sp,hc.sp]; exact h.stack
   obtain cache' : PublicHolds p key u.mem (s.gpr .x0) := by
@@ -1124,8 +1124,8 @@ theorem message_verify_write_cover {p : Params} {key : KeyForm} {s t u : State}
   refine covers_of_within fun R hR => ?_
   simp only [messageVerifyCallWr,List.mem_cons,List.not_mem_nil,or_false] at hR
   subst hR
-  refine ⟨⟨s.gpr .x6,mScrLen p⟩,by rw [h.wr];simp,within_base _ ?_⟩
-  rw [mScr_eq];simp only [sScr,oE];omega_using []
+  refine ⟨⟨s.gpr .x6,vScrLen p⟩,by rw [h.wr];simp,within_base _ ?_⟩
+  rw [vScr_eq];simp only [vScr,oE];omega_using []
 
 theorem message_verify_call_pre {p : Params} (hp : Ok3 p)
     {key : KeyForm} {s t u : State} {g : Reg → BitVec 64} {vv : VReg → BitVec 128}
@@ -1233,7 +1233,7 @@ theorem message_verify_read_cover {p : Params} {key : KeyForm} {s t u : State}
   simp only [messageVerifyCallRd,List.mem_cons,List.not_mem_nil,or_false] at hR
   rcases hR with rfl | rfl | rfl
   · exact ⟨_,List.mem_append_left _ (h.reads _ (by simp [messageVerifyRd])),within_self _⟩
-  · exact ⟨⟨s.gpr .x6,mScrLen p⟩,List.mem_append_right _ (by rw [h.wr];simp),Optimized.CachedVerify.mu_withinV p s⟩
+  · exact ⟨⟨s.gpr .x6,vScrLen p⟩,List.mem_append_right _ (by rw [h.wr];simp),Optimized.CachedVerify.mu_withinV p s⟩
   · exact ⟨_,List.mem_append_left _ (h.reads _ (by simp [messageVerifyRd])),within_self _⟩
 
 theorem message_verify_call_ok {p : Params} (hp : Ok3 p)
@@ -1422,7 +1422,7 @@ theorem message_verify_call_tr {p : Params} (hp : Ok3 p)
       cases key <;> simp only [rawVerifyK, verifyContract,
         matrixVerifyContract, Verify.OptimizedSelected.selectedAbi] at h ⊢ <;> exact pre_withDitC d h))
     (fun L => [⟨L.key,keySize p p.pkLen key⟩,⟨L.MU,64⟩,⟨L.sig,p.sigLen⟩] ++ Message.Optimized.rootPairRegions tab)
-    (fun L => [⟨L.scr,sScr p⟩])
+    (fun L => [⟨L.scr,vScr p⟩])
     (fun L g vv m t u hL hc phi hm => ?_)
     (fun L g1 g2 v1 v2 m1 m2 a b a1 b1 hL hi c1 c2 ph1 ph2 f1 f2 => ?_)
     (fun L g vv m t hL hc phi => ?_)
@@ -1672,14 +1672,14 @@ theorem message_verify_ct (v : Proof.Sha3.AArch64.Permutation) {n : String} {c :
     let A : State → State → Prop := fun x a => (ALsr x a ∧ a.syms=x.syms) ∧ isa.eval (.nonzero .x .x9) a = some false
     let B : State → State → Prop := fun x t => (x.gpr .x4).toNat < 256 ∧
       ∃ a : State, a.mem = x.mem ∧ Ctx (messageVerifyLay p key x) a.gpr a.v a.mem t ∧ t.syms=x.syms
-    obtain hent := ghost_step (P := MessageVerifyRel p key f fs) (A := A) (B := B) (c := .block (enter .x6 p cachedVerifySaves))
+    obtain hent := ghost_step (P := MessageVerifyRel p key f fs) (A := A) (B := B) (c := .block (enter .x6 (verifyScratchWords p) cachedVerifySaves))
       (AArch64.taintRel [.x6] (fun a b ⟨x, y, hxy, f₁, f₂⟩ => ⟨by rw [f₁.1.1.1.sp, f₂.1.1.1.sp]; exact (message_verify_pub hxy.2.2).sp,
         fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr
           rw [f₁.1.1.1.get .x6, f₂.1.1.1.get .x6]; exact (message_verify_pub hxy.2.2).x6⟩) (RootedCachedVerify.enterV_taint p))
       fun x y a b hxy fa fb => by
         obtain en : ∀ (x' a' : State), (messageVerifyK p key (Verify.OptimizedSelected.selectedAbi) 256).pre x' → A x' a' →
-            WP isa (.block (enter .x6 p cachedVerifySaves)) a' (B x') := fun x' a' hx ⟨⟨⟨o, e⟩, hy⟩, ef⟩ => by
+            WP isa (.block (enter .x6 (verifyScratchWords p) cachedVerifySaves)) a' (B x') := fun x' a' hx ⟨⟨⟨o, e⟩, hy⟩, ef⟩ => by
           obtain h8 : (x'.gpr .x4).toNat < 256 := by
             rw [e] at ef; simpa using ef
           obtain hL := message_verify_layout_ok hp (message_verify_all_facts hx) h8
@@ -1727,7 +1727,7 @@ def messageVerifySat (p : Params) (key : KeyForm) (m : Mem) : State where
   syms name := if name = "VG_MLDSA_NTT_EXPANDED" then 1048576 else 1052480
   rd := [⟨0x200000,keySize p p.pkLen key⟩,⟨0x80000,0⟩,⟨0x90000,0⟩,⟨0x30000,p.sigLen⟩,⟨0x300000,64⟩] ++
     [⟨1048576,3904⟩,⟨1052480,3904⟩]
-  wr := [⟨0x400000,mScrLen p⟩]
+  wr := [⟨0x400000,vScrLen p⟩]
 
 theorem message_verify_pre_extend {p : Params} {key : KeyForm} {W : Nat} (hW : W = 464) {s : State}
     (h : (messageVerifyK p key abi W).pre (s.withRegions (messageVerifyRd p key s) s.wr))

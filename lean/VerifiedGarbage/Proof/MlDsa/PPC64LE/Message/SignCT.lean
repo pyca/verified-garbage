@@ -63,8 +63,8 @@ abbrev mArgs : List Reg := [.r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10]
 
 /-- The setup, from the arguments, for any parameter set: the taint analysis reads no immediate. -/
 theorem enter_taint (p : Params) : (VG.PPC64LE.taint.check (Taint.ofRegs mArgs)
-    (.block (enter .r10 p signRegs signMs))
-    (VG.Taint.hintOf VG.PPC64LE.taint (Taint.ofRegs mArgs) (.block (enter .r10 mlDsa44 signRegs signMs)))).isSome =
+    (.block (enter .r10 (scratchWords p) signRegs signMs))
+    (VG.Taint.hintOf VG.PPC64LE.taint (Taint.ofRegs mArgs) (.block (enter .r10 (scratchWords mlDsa44) signRegs signMs)))).isSome =
     true := rfl
 
 /-- What two runs agree on: `signMessageContract`'s public part. -/
@@ -80,7 +80,7 @@ theorem signV_eq {p : Params} {s₁ s₂ : State} (h : ∀ r ∈ mArgs, s₁.gpr
   simp only [signRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   iterate 8 exact h _ (by decide)
-  show eAt p (s₁.gpr .r10) = eAt p (s₂.gpr .r10)
+  show eAt (scratchWords p) (s₁.gpr .r10) = eAt (scratchWords p) (s₂.gpr .r10)
   rw [h .r10 (by decide)]
 
 theorem sinv_regs {p : Params} {STK : Nat} {s₁ s₂ a b : State} (h : ∀ r ∈ mArgs, s₁.gpr r = s₂.gpr r)

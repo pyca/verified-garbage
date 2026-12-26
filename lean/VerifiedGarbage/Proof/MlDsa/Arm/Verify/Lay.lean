@@ -26,12 +26,15 @@ each other. `vsep` proves the facts about the offsets of pointers into them by
 namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Proof.MlKem.Arm
-open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn)
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn)
 open VG.Impl.MlDsa.Arm.Verify
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params verifyScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The parameter sets -/
+
+/-- The size of `scratch`, in bytes. -/
+abbrev scrLen (p : Params) : Nat := verifyScratchWords p * 8
 
 /-- What the proof uses of a parameter set. -/
 structure VFacts (p : Params) : Prop where
