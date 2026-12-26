@@ -1112,6 +1112,11 @@ abbrev specK (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (
     Contract isa :=
   T.signContract ((RISCV64.abi.withConsts cs).withTables T.signSig [("hmac", tables vs)]) stackT
 
+/-- `specK` with the frame record's 16 more bytes of stack. -/
+abbrev specK16 (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (BitVec 64))) (vs : List HVar) :
+    Contract isa :=
+  T.signContract ((RISCV64.abi.withConsts cs).withTables T.signSig [("hmac", tables vs)]) (stackT + 16)
+
 theorem tableRegion_eq (p : Addr) : Sig.tableRegion 64 p 6 = ⟨p, 48⟩ := rfl
 
 theorem names_eq (vs : List HVar) : (List.map (fun x => x.fns) (tables vs)).flatten = names vs := rfl
@@ -1458,8 +1463,78 @@ theorem sat_one {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} (hO : OK
        exact Region.disjoint_of_sep (by
          simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
 
+/-- `sat_one`, with the frame record's 16 more bytes of stack. -/
+theorem sat_one16 {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} (hO : OK vs) {n : String}
+    {W : List (BitVec 64)} (m₀ : Mem) (hna : n ∉ names vs) (hW : 8 * W.length ≤ 0x100000)
+    (hheld : ∀ i < W.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0)
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) : ∃ s, (specK16 T [(n, W)] vs).pre s := by
+  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2
+  refine ⟨satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩], ?_⟩
+  sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
+    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+    RISCV64.abi, RISCV64.argRegs, Abi.withConsts, stackBelow, stackT, String.reduceEq, Option.map_some,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', hsw, tableRegion_eq,
+    List.append_nil, names_eq]
+  have hD := hD_le w
+  have hDn : (BitVec.ofNat 64 w.H.D).toNat = w.H.D := by rw [BitVec.toNat_ofNat]; omega_using [hD]
+  have hsym : symT vs n = 0x100000 := by simp only [symT, hna, ite_false]
+  have hG : Spec.HmacTable.hashAt 64 (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩]).mem 0x300000 =
+      some w.G := hashAt_tableOf (held_tableOf (satT_held vs w m₀ _ _)).2.1
+  simp only [hsw, hDn, satT] at hG ⊢
+  sig_and_intros
+  all_goals try (intro c hc; simp only [List.mem_singleton] at hc; subst hc)
+  all_goals try (intro t ht; rw [constRegions_symT vs n W hna, List.mem_singleton] at ht; subst ht)
+  all_goals first
+    | decide
+    | rfl
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, satT_held vs w m₀ _ _⟩
+    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+    | exact (constRegions_symT vs n W hna).symm
+    | exact Region.disjoint_of_sep (by
+        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
+    | bv_omega
+    | (intro H hH
+       obtain rfl := Option.some.inj (hH.symm.trans hG)
+       exact ⟨w.t.l.len.symm, by rw [w.hmac]; rfl⟩)
+    | (intro i hi
+       show (put6 m₀ _ _ _ _ _ _ _).readW (symT vs n + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0
+       rw [hsym, put6_below (by bv_omega)]
+       exact hheld i hi)
+    | (show (1048576 : BitVec 64).toNat % 64 = 0; decide)
+    | (refine ⟨show (1048576 : BitVec 64).toNat + 8 * W.length ≤ 2 ^ 64 by bv_omega, ?_, ?_, ?_⟩ <;>
+       exact Region.disjoint_of_sep (by
+         simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
+
 theorem sat_nil {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} (hO : OK vs)
     (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) : ∃ s, (specK T [] vs).pre s := by
+  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2
+  refine ⟨satT vs w (fun _ => 0) T.ecdsa.curve.len [], ?_⟩
+  sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
+    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+    RISCV64.abi, RISCV64.argRegs, Abi.withConsts, stackBelow, stackT, String.reduceEq, Option.map_some,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', hsw, tableRegion_eq,
+    List.append_nil, names_eq]
+  have hD := hD_le w
+  have hDn : (BitVec.ofNat 64 w.H.D).toNat = w.H.D := by rw [BitVec.toNat_ofNat]; omega_using [hD]
+  have hG : Spec.HmacTable.hashAt 64 (satT vs w (fun _ => 0) T.ecdsa.curve.len []).mem 0x300000 =
+      some w.G := hashAt_tableOf (held_tableOf (satT_held vs w _ _ _)).2.1
+  simp only [hsw, hDn, satT] at hG ⊢
+  sig_and_intros
+  all_goals first
+    | decide
+    | rfl
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, satT_held vs w _ _ _⟩
+    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+    | exact Region.disjoint_of_sep (by
+        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
+    | bv_omega
+    | (intro H hH
+       obtain rfl := Option.some.inj (hH.symm.trans hG)
+       exact ⟨w.t.l.len.symm, by rw [w.hmac]; rfl⟩)
+
+/-- `sat_nil`, with the frame record's 16 more bytes of stack. -/
+theorem sat_nil16 {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} (hO : OK vs)
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) : ∃ s, (specK16 T [] vs).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2
   refine ⟨satT vs w (fun _ => 0) T.ecdsa.curve.len [], ?_⟩
   sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,

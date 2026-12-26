@@ -32,6 +32,7 @@ public import VerifiedGarbage.Proof.Ecdsa.Verify
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.RISCV64.Scrub
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.VerifyFn
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.VerifyAll
 meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.P256.Sign
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.P256.Exchange
@@ -245,11 +246,12 @@ theorem verifyHash_verified (hL : VG.Proof.Weierstrass.Law W) :
 returns without secret residue. -/
 theorem verifyHash_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
     VerifiedScrubbed RISCV64.target Impl.Ecdsa.RISCV64.Fn.verifyP256
-      (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P256.inst (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.Comb.p256CombConsts) 80) 32 :=
-  RISCV64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi) (W := 80)
+      (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P256.inst (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.Comb.p256CombConsts) (80 + 16)) 32 :=
+  RISCV64.Scrub.framedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi) (W := 80)
     { code := Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false
         Impl.Ecdsa.RISCV64.VerifyComb.verifyP256 true
       verified := verifyHash_verified hL }
     (EcKey.RISCV64.Scrub.verifyHashOut _ Impl.Ecdsa.RISCV64.Comb.p256CombConsts _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Ecdsa.RISCV64.P256

@@ -15,13 +15,13 @@
 /// * `ctx` must be valid for reads and writes of 512 bytes, and aligned for `u64`.
 /// * `key_len` must be 32, 48 or 64.
 /// * `ctx` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `ctx` may overlap the 2560 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `ctx` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_siv_init(key: *const u8, key_len: usize, ctx: *mut [u64; 64]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd8DMAEAioaTgvZ/k4KCCJPygv8jsBIAI7SSACO4IgEjvDIBI7BCA6qEE9kVALKJNorKhQ=="
+.base64 "QREG5CLgAAgTAQGBEwEB3wMwAQCKhpOC9n+TgoIIk/KC/yOwEgAjtJIAI7giASO8MgEjsEIDqoQT2RUAsok2isqF"
 call {vg_aes_expand_key_scratch}
 .base64 "ToWTVSkAmQUThgkP0oY="
 call {vg_cmac_aes_subkeys}
@@ -35,7 +35,7 @@ bnez t2, 20b
 21:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 21b
-.base64 "EwEBIEEBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "EwEBIEEBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
@@ -57,13 +57,13 @@ bnez t2, 21b
 /// * `siv` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `data` and `siv` must not overlap each other, `ctx`, `ads` or the slices `ads` lists (distinct Rust objects never do).
-/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_siv_encrypt(ctx: *const [u64; 64], rounds: usize, ads: *const [usize; 2], ads_count: usize, data: *mut u8, len: usize, siv: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd4DMAEAiogjtCgJI7g4CSO8SAkjsFgLI7RoCyO4eAsjvIgLI7CYDSO0qA0juLgNI7CYCCOwGA7GhCqJrokyiraKuow+jcKNgUIjuFQAI7xUAIFCI7BUECO0VBBKhc6FE4YEEJOHBBiThgQBQUc="
+.base64 "QREG5CLgAAgTAQGBEwEB3gMwAQCKiCO0KAkjuDgJI7xICSOwWAsjtGgLI7h4CyO8iAsjsJgNI7SoDSO4uA0jsJgII7AYDsaEKomuiTKKtoq6jD6Nwo2BQiO4VAAjvFQAgUIjsFQQI7RUEEqFzoUThgQQk4cEGJOGBAFBRw=="
 call {vg_cmac_aes_finalize}
 beqz s5, 20f
 21:
@@ -145,7 +145,7 @@ bnez t2, 217b
 218:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 218b
-.base64 "IzBTACM0UwATAQEhQQETAQF/AUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwATAQEhQQETAQF/AUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
@@ -168,13 +168,13 @@ bnez t2, 218b
 /// * `siv` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `data` must not overlap `ctx`, `ads`, the slices `ads` lists or `siv` (distinct Rust objects never do).
-/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_siv_decrypt(ctx: *const [u64; 64], rounds: usize, ads: *const [usize; 2], ads_count: usize, data: *mut u8, len: usize, siv: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd4DMAEAiogjtCgJI7g4CSO8SAkjsFgLI7RoCyO4eAsjvIgLI7CYDSO0qA0juLgNI7CYCCOwGA7GhCqJrokyiraKuow+jcKNgUIjuFQAI7xUAIFCI7BUECO0VBBKhc6FE4YEEJOHBBiThgQBQUc="
+.base64 "QREG5CLgAAgTAQGBEwEB3gMwAQCKiCO0KAkjuDgJI7xICSOwWAsjtGgLI7h4CyO8iAsjsJgNI7SoDSO4uA0jsJgII7AYDsaEKomuiTKKtoq6jD6Nwo2BQiO4VAAjvFQAgUIjsFQQI7RUEEqFzoUThgQQk4cEGJOGBAFBRw=="
 call {vg_cmac_aes_finalize}
 beqz s5, 20f
 21:
@@ -262,7 +262,7 @@ bnez t2, 219b
 220:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 220b
-.base64 "IzBTACM0UwATAQEhQQETAQF/ASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwATAQEhQQETAQF/ASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,

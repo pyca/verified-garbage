@@ -15,13 +15,13 @@
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `key_len` must be 16, 24 or 32.
 /// * `state` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `state` nor `key` may overlap the 2304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `key` may overlap the 2320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_init(state: *mut [u64; 38], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgW1xAzABAIqGk4L2f5OCggiT8oL/I7ASACO0kgAjuCIBI7wyAaqENomTWSYAmQkuhbKFJoY="
+.base64 "QREG5CLgAAgTAQGBbXEDMAEAioaTgvZ/k4KCCJPygv8jsBIAI7SSACO4IgEjvDIBqoQ2iZNZJgCZCS6FsoUmhg=="
 call {vg_aes_expand_key_scratch}
 .base64 "JoXOhROGBA/Khg=="
 call {vg_cmac_aes_subkeys}
@@ -33,7 +33,7 @@ bnez t2, 20b
 21:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 21b
-.base64 "EWFBARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "EWFBARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
@@ -53,13 +53,13 @@ bnez t2, 21b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 2304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 2320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_absorb(state: *mut [u64; 38], rounds: usize, count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgW1xAzABAIqHk4L3f5OCggiT8oL/I7ASACO0kgAjuCIBI7wyASOwQgMjtFIDI7hiA6qELom2iTqKPos="
+.base64 "QREG5CLgAAgTAQGBbXEDMAEAioeTgvd/k4KCCJPygv8jsBIAI7SSACO4IgEjvDIBI7BCAyO0UgMjuGIDqoQuibaJOoo+iw=="
 beqz a2, 20f
 .base64 "EwP2/xNz8wAFAw=="
 j 21f
@@ -111,7 +111,7 @@ bnez t2, 212b
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b
-.base64 "EWFBARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "EWFBARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
@@ -131,13 +131,13 @@ bnez t2, 213b
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 2304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 2320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_finish(state: *mut [u64; 38], rounds: usize, count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgW1xAzABAAqHA0MFESOAZgADQxURo4BmAANDJREjgWYAA0M1EaOBZgADQ0URI4JmAANDVRGjgmYAA0NlESODZgADQ3URo4NmAANDhREjhGYAA0OVEaOEZgADQ6URI4VmAANDtRGjhWYAA0PFESOGZgADQ9URo4ZmAAND5REjh2YAA0P1EaOHZgCTAvd/k4KCCJPygv8jsBIAI7SSALqEuocyhzaGkwYFEg=="
+.base64 "QREG5CLgAAgTAQGBbXEDMAEACocDQwURI4BmAANDFRGjgGYAA0MlESOBZgADQzURo4FmAANDRREjgmYAA0NVEaOCZgADQ2URI4NmAANDdRGjg2YAA0OFESOEZgADQ5URo4RmAANDpREjhWYAA0O1EaOFZgADQ8URI4ZmAAND1RGjhmYAA0PlESOHZgADQ/URo4dmAJMC93+TgoIIk/KC/yOwEgAjtJIAuoS6hzKHNoaTBgUS"
 beqz a4, 20f
 .base64 "fRc9iwUH"
 20:
@@ -150,7 +150,7 @@ bnez t2, 21b
 22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 22b
-.base64 "EWFBARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "EWFBARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,

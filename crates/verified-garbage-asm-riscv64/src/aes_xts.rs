@@ -20,13 +20,13 @@
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule` or `i` (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_xts_encrypt_unit(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "kwJ4ApPygv8jsBIAI7SSACO4IgEjvDIBI7BCAyO0UgMjuGIDqoQyiTqKvopCiwPOBgAjAMsBA84WAKMAywEDziYAIwHLAQPONgCjAcsBA85GACMCywEDzlYAowLLAQPOZgAjA8sBA852AKMDywEDzoYAIwTLAQPOlgCjBMsBA86mACMFywEDzrYAowXLAQPOxgAjBssBA87WAKMGywEDzuYAIwfLAQPO9gCjB8sBAUMjCGsAAUOjCGsAAUMjCWsAAUOjCWsAAUMjCmsAAUOjCmsAAUMjC2sAAUOjC2sAAUMjDGsAAUOjDGsAAUMjDWsAAUOjDWsAAUMjDmsAAUOjDmsAAUMjD2sAAUOjD2sALoXKhRMGCwHahgVHkwcLBg=="
+.base64 "QREG5CLgAAiTAngCk/KC/yOwEgAjtJIAI7giASO8MgEjsEIDI7RSAyO4YgOqhDKJOoq+ikKLA84GACMAywEDzhYAowDLAQPOJgAjAcsBA842AKMBywEDzkYAIwLLAQPOVgCjAssBA85mACMDywEDznYAowPLAQPOhgAjBMsBA86WAKMEywEDzqYAIwXLAQPOtgCjBcsBA87GACMGywEDztYAowbLAQPO5gAjB8sBA872AKMHywEBQyMIawABQ6MIawABQyMJawABQ6MJawABQyMKawABQ6MKawABQyMLawABQ6MLawABQyMMawABQ6MMawABQyMNawABQ6MNawABQyMOawABQ6MOawABQyMPawABQ6MPawAuhcqFEwYLAdqGBUeTBwsG"
 call {vg_aes_xts_encrypt}
 .base64 "JoXKhVqG0oYT10oAkwcLBg=="
 call {vg_aes_xts_encrypt}
@@ -39,7 +39,7 @@ bnez t2, 21b
 .base64 "swZqAMEWJoXKhVqGBUeTBwsG"
 call {vg_aes_xts_encrypt}
 20:
-.base64 "kwJ7ApPygv+DsAIAg7SCAAO5AgGDuYIBA7oCAoO6ggIDuwIDgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "kwJ7ApPygv+DsAIAg7SCAAO5AgGDuYIBA7oCAoO6ggIDuwIDgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
@@ -63,13 +63,13 @@ call {vg_aes_xts_encrypt}
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule` or `i` (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_xts_decrypt_unit(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "kwJ4ApPygv8jsBIAI7SSACO4IgEjvDIBI7BCAyO0UgMjuGIDqoQyiTqKvopCiwPOBgAjAMsBA84WAKMAywEDziYAIwHLAQPONgCjAcsBA85GACMCywEDzlYAowLLAQPOZgAjA8sBA852AKMDywEDzoYAIwTLAQPOlgCjBMsBA86mACMFywEDzrYAowXLAQPOxgAjBssBA87WAKMGywEDzuYAIwfLAQPO9gCjB8sBAUMjCGsAAUOjCGsAAUMjCWsAAUOjCWsAAUMjCmsAAUOjCmsAAUMjC2sAAUOjC2sAAUMjDGsAAUOjDGsAAUMjDWsAAUOjDWsAAUMjDmsAAUOjDmsAAUMjD2sAAUOjD2sALoXKhRMGCwHahgVHkwcLBg=="
+.base64 "QREG5CLgAAiTAngCk/KC/yOwEgAjtJIAI7giASO8MgEjsEIDI7RSAyO4YgOqhDKJOoq+ikKLA84GACMAywEDzhYAowDLAQPOJgAjAcsBA842AKMBywEDzkYAIwLLAQPOVgCjAssBA85mACMDywEDznYAowPLAQPOhgAjBMsBA86WAKMEywEDzqYAIwXLAQPOtgCjBcsBA87GACMGywEDztYAowbLAQPO5gAjB8sBA872AKMHywEBQyMIawABQ6MIawABQyMJawABQ6MJawABQyMKawABQ6MKawABQyMLawABQ6MLawABQyMMawABQ6MMawABQyMNawABQ6MNawABQyMOawABQ6MOawABQyMPawABQ6MPawAuhcqFEwYLAdqGBUeTBwsG"
 call {vg_aes_xts_encrypt}
 .base64 "E9NKABIDs4NqQA=="
 beqz t2, 20f
@@ -88,7 +88,7 @@ j 21f
 .base64 "JoXKhVqG0oYT10oAkwcLBg=="
 call {vg_aes_xts_decrypt}
 21:
-.base64 "kwJ7ApPygv+DsAIAg7SCAAO5AgGDuYIBA7oCAoO6ggIDuwIDgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "kwJ7ApPygv+DsAIAg7SCAAO5AgGDuYIBA7oCAoO6ggIDuwIDgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,

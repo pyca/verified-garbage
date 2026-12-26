@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 import VerifiedGarbage.Proof.Mgf1.Bytes
 import VerifiedGarbage.Proof.RsaOaep.RISCV64.Main
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Mem
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 
 /-! ### `RsaOaep.RISCV64.Verified`, which only this module used -/
 

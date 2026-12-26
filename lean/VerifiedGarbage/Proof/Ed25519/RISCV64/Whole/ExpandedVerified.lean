@@ -1777,6 +1777,32 @@ theorem signFrameSatE_pre : ∃ s, (Spec.Ed25519.signExpandedContract (RISCV64.a
        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
        rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
+/-- The same state, with the frame record's 16 more bytes of stack. -/
+theorem signFrameSatE_pre16 : ∃ s, (Spec.Ed25519.signExpandedContract (RISCV64.abi.withConsts combConsts)
+    (496 + 16)).pre s := by
+  refine ⟨signFrameSatE, ?_⟩
+  have hl := combWords_length
+  have held := satMemTE_held
+  have hm := satMemTE_pre
+  rw [show combConsts = [(combSym, combWords)] from rfl]
+  generalize combWords = W' at hl held ⊢
+  generalize e : signFrameSatE = s
+  sig_pre [Spec.Ed25519.signExpandedContract, signExpandedSig, Spec.Ed25519.scratchWords, RISCV64.abi,
+    RISCV64.argRegs, Abi.withConsts, Abi.constRegions_cons, Abi.constRegions_nil, Abi.constsHeld, stackBelow]
+  subst e
+  rw [hl]
+  repeat' apply And.intro
+  all_goals first
+    | exact hm
+    | exact fun i hi => held i (by rw [hl]; exact hi)
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro r hr
+       change r ∈ [(⟨0x1000, 64⟩ : Region), ⟨0x4000, 8192⟩] at hr
+       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+       rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+
 /-- In its frame of 288 bytes, whose first 224 it zeroes before returning. -/
 theorem signExpanded_framed :
     Verified RISCV64.target signExpandedCode

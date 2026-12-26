@@ -63,6 +63,7 @@ public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Impl.AesCcm.RISCV64.Fn
 import VerifiedGarbage.Proof.Aes.ScrubLocal
 import VerifiedGarbage.Proof.Aes.RISCV64.CodeLit
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Block
 meta import VerifiedGarbage.Proof.AesCcm.RISCV64.Callee
 

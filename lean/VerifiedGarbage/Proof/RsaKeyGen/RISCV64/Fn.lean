@@ -16,6 +16,7 @@ public import VerifiedGarbage.Proof.RsaKeyGen.KeySearchPublic
 public import VerifiedGarbage.Proof.RsaKeyGen.RISCV64.Generate.CT
 public import VerifiedGarbage.Proof.RsaKeyGen.RISCV64.Generate.Implies
 public import VerifiedGarbage.Proof.Variants.MillerRabin.RISCV64
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 import VerifiedGarbage.Proof.Ffdh.ControlMemory
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RISCV64.BE64
@@ -719,23 +720,24 @@ theorem body_fill {round : Prog isa} (suffix : String) (h : calleeSide round 96 
 its contract in constant time and returns without secret residue. -/
 theorem keySearch_asked [InvLaw] (v : RoundImpl) :
     VerifiedScrubbed target (Impl.RsaKeyGen.RISCV64.Fn.keySearch v.suffix v.code)
-      (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts Generate.tables) Generate.stackUse) 32 :=
-  verifiedScrubbedAll (api := Proof.RsaKeyGen.keySearchAskedApi)
+      (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts Generate.tables) (Generate.stackUse + 16)) 32 :=
+  framedScrubbedAll (api := Proof.RsaKeyGen.keySearchAskedApi)
     { suffix := v.suffix
       code := Impl.RsaKeyGen.RISCV64.Fn.body v.suffix v.code
       verified := Generate.gen_verified v }
     (Proof.Rsa.RISCV64.Scrub.keySearchOut Generate.tables Generate.stackUse)
     (scrubSide_of_fill (body_fill v.suffix (calleeSide_of (depth_le_of_sdepth v.stack) v.icalls v.noFp))
       body_stub_side (fun _ h => h) (fun _ h => absurd h List.not_mem_nil))
+    (hsat := by exact ⟨_, Generate.sat16⟩)
 
 theorem keySearch_scrubbed [InvLaw] (v : RoundImpl) :
     VerifiedScrubbed target (Impl.RsaKeyGen.RISCV64.Fn.keySearch v.suffix v.code)
-      (Spec.RsaKeyGen.keySearchContract (abi.withConsts Generate.tables) Generate.stackUse) 32 :=
+      (Spec.RsaKeyGen.keySearchContract (abi.withConsts Generate.tables) (Generate.stackUse + 16)) 32 :=
   keySearch_imp (keySearch_asked v) id
 
 theorem keySearch_public [InvLaw] (v : RoundImpl) :
     Spec.RsaKeyGen.keySearchOut.Of abi (Impl.RsaKeyGen.RISCV64.Fn.keySearch v.suffix v.code)
-      (Spec.RsaKeyGen.keySearchContract (abi.withConsts Generate.tables) Generate.stackUse) :=
+      (Spec.RsaKeyGen.keySearchContract (abi.withConsts Generate.tables) (Generate.stackUse + 16)) :=
   Proof.RsaKeyGen.keySearch_public (keySearch_asked v)
 
 end VG.Proof.RsaKeyGen.RISCV64.Fn

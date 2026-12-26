@@ -15,13 +15,13 @@
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 144.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 1168 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_224_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "Noeyhi6GkwUACXlxAzABAIqCI7ASACO0IgEjuDIBI7xCASOwUgMjtGIDKomuiTKKtoo6iw=="
+.base64 "QREG5CLgAAg2h7KGLoaTBQAJeXEDMAEAioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
 21:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
@@ -50,7 +50,7 @@ bnez s6, 21b
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
-.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -70,13 +70,13 @@ bnez t2, 28b
 /// * `pos` must be less than 144.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 1216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_224_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AREDMAEAioYjsBYAI7QmASO4NgEjvEYBKomyiTaKLoaTBQAJmUY="
+.base64 "QREG5CLgAAgBEQMwAQCKhiOwFgAjtCYBI7g2ASO8RgEqibKJNoouhpMFAAmZRg=="
 call {vg_keccak_pad}
 .base64 "SoWTBQAJAUbOhnFH"
 call {vg_keccak_squeeze}
@@ -84,7 +84,7 @@ call {vg_keccak_squeeze}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCCoMjMFNGIzRTRiM4U0YjPFNGIzBTSCM0U0gjOFNIIzxTSCMwU0ojNFNKEwEBS4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCCoMjMFNGIzRTRiM4U0YjPFNGIzBTSCM0U0gjOFNIIzxTSCMwU0ojNFNKEwEBS4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
@@ -104,13 +104,13 @@ bnez t2, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 136.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 1168 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_256_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "Noeyhi6GkwWACHlxAzABAIqCI7ASACO0IgEjuDIBI7xCASOwUgMjtGIDKomuiTKKtoo6iw=="
+.base64 "QREG5CLgAAg2h7KGLoaTBYAIeXEDMAEAioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
 21:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
@@ -139,7 +139,7 @@ bnez s6, 21b
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
-.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -159,13 +159,13 @@ bnez t2, 28b
 /// * `pos` must be less than 136.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 1216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_256_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AREDMAEAioYjsBYAI7QmASO4NgEjvEYBKomyiTaKLoaTBYAImUY="
+.base64 "QREG5CLgAAgBEQMwAQCKhiOwFgAjtCYBI7g2ASO8RgEqibKJNoouhpMFgAiZRg=="
 call {vg_keccak_pad}
 .base64 "SoWTBYAIAUbOhhMHAAI="
 call {vg_keccak_squeeze}
@@ -173,7 +173,7 @@ call {vg_keccak_squeeze}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCCoMjMFNGIzRTRiM4U0YjPFNGIzBTSCM0U0gjOFNIIzxTSCMwU0ojNFNKEwEBS4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCCoMjMFNGIzRTRiM4U0YjPFNGIzBTSCM0U0gjOFNIIzxTSCMwU0ojNFNKEwEBS4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
@@ -193,13 +193,13 @@ bnez t2, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 104.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 1168 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_384_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "Noeyhi6GkwWABnlxAzABAIqCI7ASACO0IgEjuDIBI7xCASOwUgMjtGIDKomuiTKKtoo6iw=="
+.base64 "QREG5CLgAAg2h7KGLoaTBYAGeXEDMAEAioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
 21:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
@@ -228,7 +228,7 @@ bnez s6, 21b
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
-.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -248,13 +248,13 @@ bnez t2, 28b
 /// * `pos` must be less than 104.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 1216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_384_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AREDMAEAioYjsBYAI7QmASO4NgEjvEYBKomyiTaKLoaTBYAGmUY="
+.base64 "QREG5CLgAAgBEQMwAQCKhiOwFgAjtCYBI7g2ASO8RgEqibKJNoouhpMFgAaZRg=="
 call {vg_keccak_pad}
 .base64 "SoWTBYAGAUbOhhMHAAM="
 call {vg_keccak_squeeze}
@@ -262,7 +262,7 @@ call {vg_keccak_squeeze}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCCoMjMFNGIzRTRiM4U0YjPFNGIzBTSCM0U0gjOFNIIzxTSCMwU0ojNFNKEwEBS4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCCoMjMFNGIzRTRiM4U0YjPFNGIzBTSCM0U0gjOFNIIzxTSCMwU0ojNFNKEwEBS4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
@@ -282,13 +282,13 @@ bnez t2, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 72.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 1168 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_512_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "Noeyhi6GkwWABHlxAzABAIqCI7ASACO0IgEjuDIBI7xCASOwUgMjtGIDKomuiTKKtoo6iw=="
+.base64 "QREG5CLgAAg2h7KGLoaTBYAEeXEDMAEAioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
 21:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
@@ -317,7 +317,7 @@ bnez s6, 21b
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
-.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -337,13 +337,13 @@ bnez t2, 28b
 /// * `pos` must be less than 72.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 1216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_512_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AREDMAEAioYjsBYAI7QmASO4NgEjvEYBKomyiTaKLoaTBYAEmUY="
+.base64 "QREG5CLgAAgBEQMwAQCKhiOwFgAjtCYBI7g2ASO8RgEqibKJNoouhpMFgASZRg=="
 call {vg_keccak_pad}
 .base64 "SoWTBYAEAUbOhhMHAAQ="
 call {vg_keccak_squeeze}
@@ -351,7 +351,7 @@ call {vg_keccak_squeeze}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCCoMjMFNGIzRTRiM4U0YjPFNGIzBTSCM0U0gjOFNIIzxTSCMwU0ojNFNKEwEBS4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCCoMjMFNGIzRTRiM4U0YjPFNGIzBTSCM0U0gjOFNIIzxTSCMwU0ojNFNKEwEBS4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
@@ -371,13 +371,13 @@ bnez t2, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 168.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 1168 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake128_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "Noeyhi6GkwWACnlxAzABAIqCI7ASACO0IgEjuDIBI7xCASOwUgMjtGIDKomuiTKKtoo6iw=="
+.base64 "QREG5CLgAAg2h7KGLoaTBYAKeXEDMAEAioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
 21:
 .base64 "swNJATPjQwETc3MAoU4zPtsBM2PDAZP+egA="
@@ -406,7 +406,7 @@ bnez s6, 21b
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
-.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -423,19 +423,19 @@ bnez t2, 28b
 ///
 /// * `state` must be valid for reads and writes of 200 bytes, and aligned for `u64`.
 /// * `pos` must be less than 168.
-/// * `state` must not overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `state` must not overlap the 1152 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake128_finalize(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "LoaTBYAK/UZBEQMwAQCKgiOwEgAzA8UAg0MDALPD0wAjAHMAMwO1AH0Tg0MDAJPDAwgjAHMAAXEDMAEAioU="
+.base64 "QREG5CLgAAguhpMFgAr9RkERAzABAIqCI7ASADMDxQCDQwMAs8PTACMAcwAzA7UAfRODQwMAk8MDCCMAcwABcQMwAQCKhQ=="
 call {vg_keccak_f1600}
 .base64 "EwEBIIqCg7ACAEEBgUITAQG5AzABAAqDEwMBDJlD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAKgyMwU0YjNFNGEwEBR4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.base64 "IzBTACM0UwAKgyMwU0YjNFNGEwEBR4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -454,13 +454,13 @@ bnez t2, 20b
 /// * `out` must be valid for reads and writes of `outlen` bytes.
 /// * `pos` must be at most 168.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 1168 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake128_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "Noeyhi6GkwWACnlxAzABAIqCI7ASACO0IgEjuDIBI7xCASOwUgMjtGIDKomuiTKKtoo6iw=="
+.base64 "QREG5CLgAAg2h7KGLoaTBYAKeXEDMAEAioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
 21:
 .base64 "MwM6QQ=="
@@ -489,7 +489,7 @@ bnez s6, 21b
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
-.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -506,19 +506,19 @@ bnez t2, 28b
 ///
 /// * `state` must be valid for reads and writes of 200 bytes, and aligned for `u64`.
 /// * `pos` must be less than 136.
-/// * `state` must not overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `state` must not overlap the 1152 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake256_finalize(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "LoaTBYAI/UZBEQMwAQCKgiOwEgAzA8UAg0MDALPD0wAjAHMAMwO1AH0Tg0MDAJPDAwgjAHMAAXEDMAEAioU="
+.base64 "QREG5CLgAAguhpMFgAj9RkERAzABAIqCI7ASADMDxQCDQwMAs8PTACMAcwAzA7UAfRODQwMAk8MDCCMAcwABcQMwAQCKhQ=="
 call {vg_keccak_f1600}
 .base64 "EwEBIIqCg7ACAEEBgUITAQG5AzABAAqDEwMBDJlD"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAKgyMwU0YjNFNGEwEBR4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.base64 "IzBTACM0UwAKgyMwU0YjNFNGEwEBR4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -537,13 +537,13 @@ bnez t2, 20b
 /// * `out` must be valid for reads and writes of `outlen` bytes.
 /// * `pos` must be at most 136.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 1168 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake256_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "Noeyhi6GkwWACHlxAzABAIqCI7ASACO0IgEjuDIBI7xCASOwUgMjtGIDKomuiTKKtoo6iw=="
+.base64 "QREG5CLgAAg2h7KGLoaTBYAIeXEDMAEAioIjsBIAI7QiASO4MgEjvEIBI7BSAyO0YgMqia6JMoq2ijqL"
 beqz s6, 20f
 21:
 .base64 "MwM6QQ=="
@@ -572,7 +572,7 @@ bnez s6, 21b
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
-.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAKgyMwU0YjNFNGIzhTRiM8U0YjMFNIIzRTSBMBAUmBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,

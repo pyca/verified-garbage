@@ -96,6 +96,7 @@ public import VerifiedGarbage.Impl.AesGcmSiv.RISCV64.Fn
 import VerifiedGarbage.Proof.Aes.ScrubLocal
 import VerifiedGarbage.Proof.Aes.RISCV64.CodeLit
 import VerifiedGarbage.Proof.Gcm.RISCV64.Lit
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.AesCcm.RISCV64.Rel
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Keep
@@ -2443,11 +2444,12 @@ theorem seal_scrubSide :
 constant time and returns without secret residue: the theorem its registration binds. -/
 theorem seal_scrubbed [Gcm.RISCV64.GhashLaw] (hti : TagInputEq) :
     VerifiedScrubbed target Impl.AesGcmSiv.RISCV64.Fn.«seal»
-      (Spec.GcmSiv.sealContract RISCV64.abi 5904) 0 :=
-  verifiedScrubbedAll (api := Spec.GcmSiv.sealApi) (W := 5904)
+      (Spec.GcmSiv.sealContract RISCV64.abi (5904 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.GcmSiv.sealApi) (W := 5904)
     { code := Impl.StackScratch.RISCV64.withStackScratchArgs 3856 0 Impl.AesGcmSiv.RISCV64.«seal»
       verified := Proof.AesGcmSiv.seal_keyed (seal_framed hti) }
     (sealOut _) seal_scrubSide
+    (hsat := by frame_sat)
 
 /-- What the cleanup needs of `vg_aes_gcm_siv_open`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the
@@ -2461,10 +2463,11 @@ theorem open_scrubSide :
 constant time and returns without secret residue: the theorem its registration binds. -/
 theorem open_scrubbed [Gcm.RISCV64.GhashLaw] (hti : TagInputEq) :
     VerifiedScrubbed target Impl.AesGcmSiv.RISCV64.Fn.«open»
-      (Spec.GcmSiv.openContract RISCV64.abi 5904) 32 :=
-  verifiedScrubbedAll (api := Spec.GcmSiv.openApi) (W := 5904)
+      (Spec.GcmSiv.openContract RISCV64.abi (5904 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.GcmSiv.openApi) (W := 5904)
     { code := Impl.StackScratch.RISCV64.withStackScratchArgs 3856 0 Impl.AesGcmSiv.RISCV64.«open»
       verified := Proof.AesGcmSiv.open_keyed (open_framed hti) }
     (@openOut _) open_scrubSide
+    (hsat := by frame_sat)
 
 end VG.Proof.AesGcmSiv.RISCV64.Scrub

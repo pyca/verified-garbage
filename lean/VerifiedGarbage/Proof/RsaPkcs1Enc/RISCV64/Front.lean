@@ -33,6 +33,7 @@ meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 meta import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
 import VerifiedGarbage.Proof.Framework.ForallLength
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 
 /-!
 # `vg_rsa_pkcs1_decrypt_precomputed` on RISC-V

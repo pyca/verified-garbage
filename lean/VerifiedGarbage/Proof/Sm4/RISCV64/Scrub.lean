@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubSel
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Impl.Sm4.RISCV64.Fn
+public import VerifiedGarbage.Impl.CallRa.RISCV64
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Sm4.Contract
 public import VerifiedGarbage.Spec.Sm4.Cbc
@@ -13,6 +14,7 @@ public import VerifiedGarbage.Spec.Sm4.Ofb
 public import VerifiedGarbage.Spec.Sm4.OfbFinal
 public import VerifiedGarbage.Spec.Sm4.Ctr
 public import VerifiedGarbage.Spec.Sm4.CtrFinal
+import VerifiedGarbage.Proof.Framework.RISCV64.CallRa
 import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Sm4.RISCV64.KeyCall
 import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCallee
@@ -113,6 +115,7 @@ public import VerifiedGarbage.Proof.Sm4.RISCV64.Ecb
 public import VerifiedGarbage.TCB.RISCV64.Target
 import VerifiedGarbage.Proof.Framework.RISCV64.Keep
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Sm4.RISCV64.Ecb
 meta import VerifiedGarbage.TCB.RISCV64.Target
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Keep
@@ -365,13 +368,12 @@ The code is proven against `ctrFinalRISCV64`, with the arguments
 `save` (`a4`) of 80 bytes for its return address and its caller's registers
 and a block of its own, and 3248 bytes of stack for its calls
 (`ctrFinal_implies`: the shared contract with it), as a caller of
-`vg_sm4_ctr`, which keeps its own working space in a frame on the
-stack, as emitted, its cleanup included (`ctrFn`), through the
-register-form contract its proofs give its code (`Modes.modeContract
-Modes.ctrPost`, `Modes.ctr_correct`, `ctr_constantTime`), which the cleanup
-keeps (`Scrub.scrubAll_ok`, `Scrub.scrubAll_ct`: it clears only the stack,
-apart from the buffers, and caller-saved registers), with `WP.callAny` (the callee's frames lie within the
-stack, `ctr_depth`). It is AES-CTR's final function's proof
+`vg_sm4_ctr`'s code (`ctr`), the internal function `vg_sm4_ctr_entry`, which
+keeps its own working space in a frame on the stack, through the
+register-form contract its proofs give it (`Modes.modeContract
+Modes.ctrPost`, `Modes.ctr_correct`, `ctr_constantTime`), with `WP.callAny`
+(the callee's frames lie within the stack, `ctr_depth`);
+`vg_sm4_ctr_final`'s own cleanup clears what it leaves. It is AES-CTR's final function's proof
 (`Proof/AesCtr/RISCV64/Final.lean`) with SM4's arguments:
 
 * `setup_wp`, `whole_wp`: the registers saved in `save`, whose address is
@@ -397,7 +399,7 @@ namespace VG.Proof.Sm4.RISCV64.CtrFinal
 open VG VG.RISCV64
 open VG.RISCV64.Steps
 open VG.Spec.Aes (bytesAt)
-open VG.Impl.Sm4.RISCV64 (ctr ctrFn ctrFinalSave ctrFinalMoves ctrFinalSetup ctrFinalTailMoves
+open VG.Impl.Sm4.RISCV64 (ctr ctrFinalSave ctrFinalMoves ctrFinalSetup ctrFinalTailMoves
   ctrFinalTailArgs ctrFinalTail ctrFinal)
 open VG.Impl.AesCfb.RISCV64 (finalSaved finalRestore)
 open VG.Impl.AesCtr.RISCV64 (zeroSlots tailKey)
@@ -409,33 +411,16 @@ open VG.Impl.AesCtr.RISCV64 (zeroSlots tailKey)
 below the stack pointer. -/
 abbrev ctrK : Contract isa := Modes.modeContract Modes.ctrPost
 
-theorem ctr_depth : sdepth ctrFn ≤ 3248 := by unfold ctrFn; lit_decide
+theorem ctr_depth : sdepth ctr ≤ 3248 := by lit_decide
 
 theorem ctrK_sp (s : State) (hs : ctrK.pre s) : 3248 ≤ s.sp.toNat ∧ s.sp.toNat % 16 = 0 :=
   ⟨hs.2.2.2.2.2.2.2.2.2.1, hs.2.2.2.2.2.2.2.2.1⟩
 
-/-- The cleanup changes only the stack, which `ctrK` keeps apart from the
-chaining value and the blocks its postcondition reads. -/
-theorem ctrK_post (s u u' : State) (hs : ctrK.pre s) (hq : ctrK.post s u)
-    (hf : Frame [below s.sp 3248] u.mem u'.mem) : ctrK.post s u' := by
-  obtain ⟨-, -, -, -, -, -, hiv, hdat, -, -, -, hsiv, hsdat⟩ := hs
-  obtain ⟨h1, h2⟩ := hq
-  refine ⟨?_, ?_⟩
-  · show Spec.Cbc.blocksAt u'.mem _ _ = _
-    rw [Scrub.cbcBlocksAt_frame hf (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact hsdat.symm) (by omega)]
-    exact h1
-  · show Spec.Aes.bytesAt u'.mem _ _ = _
-    rw [Scrub.bytesAt_frame hf (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact hsiv.symm) (by omega)]
-    exact h2
+theorem ctr_ok : ∀ s, ctrK.pre s → ∃ t s', Exec isa ctr s t s' ∧ abiPreserved s s' ∧ ctrK.post s s' :=
+  Modes.ctr_correct
 
-theorem ctr_ok : ∀ s, ctrK.pre s → ∃ t s', Exec isa ctrFn s t s' ∧ abiPreserved s s' ∧ ctrK.post s s' :=
-  Scrub.scrubAll_ok (by decide) Modes.ctr_correct ctrK_sp ctrK_post
-
-theorem ctr_ct : ConstantTime isa ctrK.pre ctrK.pub ctrFn :=
-  Scrub.scrubAll_ct (by decide) Modes.ctr_correct ctrK_sp (ctr_constantTime _)
-    fun _ _ h => ((Modes.modePub_iff _ _).mp h).1
+theorem ctr_ct : ConstantTime isa ctrK.pre ctrK.pub ctr :=
+  ctr_constantTime _
 
 /-! ## The contract -/
 
@@ -646,7 +631,7 @@ theorem sched_of {s₀ : State} {rs : List Region} {m₀ m : Mem} (hf : Frame rs
 
 /-- A call's frame, within the regions it was given and the stack. -/
 theorem call_frame {s₀ s s' : State} (hsp : s.sp = s₀.sp) {wr : List Region}
-    (hf : Frame (wr ++ [below s.sp (sdepth ctrFn)]) s.mem s'.mem) :
+    (hf : Frame (wr ++ [below s.sp (sdepth ctr)]) s.mem s'.mem) :
     Frame (wr ++ [kStk s₀]) s.mem s'.mem :=
   hf.sub fun r hr => by
     rcases List.mem_append.mp hr with h | h
@@ -758,7 +743,7 @@ structure KWhole (s₀ s : State) : Prop where
   ctr : bytesAt s.mem (fIv s₀) 16 = Spec.Ctr.next (fIv0 s₀) (fN s₀)
 
 theorem whole_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KSetup s₀ s) :
-    WP isa (.call "vg_sm4_ctr" ctrFn) s (KWhole s₀) := by
+    WP isa (.call "vg_sm4_ctr_entry" ctr) s (KWhole s₀) := by
   obtain ⟨eK, eIv, eB⟩ := sv_bytes hp
   obtain ⟨hpre, hc, hw⟩ := whole_pre hp h
   refine WP.callAny (k := ctrK) ctr_ok (rd := [kSch s₀]) (wr := [kIv s₀, fBlk s₀]) hpre hc hw ?_
@@ -915,7 +900,7 @@ theorem cipher_length (k : Spec.Sm4.Schedule) (b : List Byte) : (Spec.Sm4.cipher
   simp [Spec.Sm4.cipher]
 
 theorem tail_call_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KArgs s₀ s) :
-    WP isa (.call "vg_sm4_ctr" ctrFn) s (KCall s₀) := by
+    WP isa (.call "vg_sm4_ctr_entry" ctr) s (KCall s₀) := by
   obtain ⟨hpre, hc, hw⟩ := tail_pre hp h
   obtain big := big_of (kW1_kW h.frame)
   obtain eK := sched_of big hp.sch_big
@@ -1148,7 +1133,7 @@ theorem final_rel {s₀ s₀' : State} (h0 : ctrFinalRISCV64.pre s₀) (h0' : ct
     (F₁ := KSetup s₀) (F₂ := KSetup s₀')
     fun a b h => by obtain ⟨rfl, rfl⟩ := h; exact ⟨setup_wp hp, setup_wp hp'⟩
   -- The whole blocks.
-  obtain r₂ := (RelCT.callEx (k := ctrK) (n := "vg_sm4_ctr") ctr_ok ctr_ct
+  obtain r₂ := (RelCT.callEx (k := ctrK) (n := "vg_sm4_ctr_entry") ctr_ok ctr_ct
     (P := fun a b => KSetup s₀ a ∧ KSetup s₀' b) fun a b ⟨ha, hb⟩ => by
       obtain ⟨pa, ca, wa⟩ := whole_pre hp ha
       obtain ⟨pb, cb, wb⟩ := whole_pre hp' hb
@@ -1178,7 +1163,7 @@ theorem final_rel {s₀ s₀' : State} (h0 : ctrFinalRISCV64.pre s₀) (h0' : ct
         · rw [h.1.s5, h.2.s5, fIv, fIv, qIv]
         · rw [h.1.s7, h.2.s7, kV, kV, qV]) t₃).wp
       (F₁ := KArgs s₀) (F₂ := KArgs s₀') fun a b h => ⟨tail_args_wp hp h.1, tail_args_wp hp' h.2⟩
-    obtain a₂ := (RelCT.callEx (k := ctrK) (n := "vg_sm4_ctr") ctr_ok ctr_ct
+    obtain a₂ := (RelCT.callEx (k := ctrK) (n := "vg_sm4_ctr_entry") ctr_ok ctr_ct
       (P := fun a b => KArgs s₀ a ∧ KArgs s₀' b) fun a b ⟨ha, hb⟩ => by
         obtain ⟨pa, ca, wa⟩ := tail_pre hp ha
         obtain ⟨pb, cb, wb⟩ := tail_pre hp' hb
@@ -1339,132 +1324,157 @@ kernel evaluates here): what its registration binds. -/
 in constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.expandKey
-      (Spec.Sm4.expandKeyContract RISCV64.abi 3168) 0 :=
-  verifiedScrubbedSel (api := Spec.Sm4.expandKeyApi) (W := 3168) (rb := 0)
+      (Spec.Sm4.expandKeyContract RISCV64.abi (3168 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Sm4.expandKeyApi) (W := 3168) (rb := 0)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 3168 .a2 396 Impl.Sm4.RISCV64.expandKeyCalled
       verified := Proof.Sm4.RISCV64.KeyCall.framed_verified }
     _ [] (expandKeyOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 /-- `Spec.Sm4.ecbEncryptApi` as emitted (`Impl.Sm4.RISCV64.Fn.ecbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.ecbEncrypt
-      (Spec.Sm4.ecbContract RISCV64.abi (Proof.Sm4.specDirRISCV64 Impl.Sm4.RISCV64.Dir.encrypt) 3168) 0 :=
-  verifiedScrubbedSel (api := Spec.Sm4.ecbEncryptApi) (W := 3168) (rb := 0)
+      (Spec.Sm4.ecbContract RISCV64.abi (Proof.Sm4.specDirRISCV64 Impl.Sm4.RISCV64.Dir.encrypt) (3168 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Sm4.ecbEncryptApi) (W := 3168) (rb := 0)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 3168 .a3 396 (Impl.Sm4.RISCV64.ecb .encrypt)
         (loop := false)
       verified := Proof.Sm4.RISCV64.ecb_framed .encrypt }
     _ [] (ecbEncryptOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 /-- `Spec.Sm4.ecbDecryptApi` as emitted (`Impl.Sm4.RISCV64.Fn.ecbDecrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.ecbDecrypt
-      (Spec.Sm4.ecbContract RISCV64.abi (Proof.Sm4.specDirRISCV64 Impl.Sm4.RISCV64.Dir.decrypt) 3168) 0 :=
-  verifiedScrubbedSel (api := Spec.Sm4.ecbDecryptApi) (W := 3168) (rb := 0)
+      (Spec.Sm4.ecbContract RISCV64.abi (Proof.Sm4.specDirRISCV64 Impl.Sm4.RISCV64.Dir.decrypt) (3168 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Sm4.ecbDecryptApi) (W := 3168) (rb := 0)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 3168 .a3 396 (Impl.Sm4.RISCV64.ecb .decrypt)
         (loop := false)
       verified := Proof.Sm4.RISCV64.ecb_framed .decrypt }
     _ [] (ecbDecryptOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 /-- `Spec.Sm4.cbcEncryptChainedApi` as emitted (`Impl.Sm4.RISCV64.Fn.cbcEncryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.cbcEncryptChained
-      (Spec.Sm4.cbcEncryptChainedContract RISCV64.abi Proof.Sm4.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.cbcEncryptChainedApi) (W := 3248) (rb := 0)
+      (Spec.Sm4.cbcEncryptChainedContract RISCV64.abi (Proof.Sm4.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.cbcEncryptChainedApi) (W := 3248) (rb := 0)
     { code := Impl.Sm4.RISCV64.cbcEncryptChained
       verified := Proof.Sm4.RISCV64.Modes.cbcEncryptChained_verified }
     (cbcEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Sm4.cbcDecryptChainedApi` as emitted (`Impl.Sm4.RISCV64.Fn.cbcDecryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.cbcDecryptChained
-      (Spec.Sm4.cbcDecryptChainedContract RISCV64.abi Proof.Sm4.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.cbcDecryptChainedApi) (W := 3248) (rb := 0)
+      (Spec.Sm4.cbcDecryptChainedContract RISCV64.abi (Proof.Sm4.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.cbcDecryptChainedApi) (W := 3248) (rb := 0)
     { code := Impl.Sm4.RISCV64.cbcDecryptChained
       verified := Proof.Sm4.RISCV64.Modes.cbcDecryptChained_verified }
     (cbcDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Sm4.cfbEncryptApi` as emitted (`Impl.Sm4.RISCV64.Fn.cfbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.cfbEncrypt
-      (Spec.Sm4.cfbEncryptContract RISCV64.abi Proof.Sm4.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.cfbEncryptApi) (W := 3248) (rb := 0)
+      (Spec.Sm4.cfbEncryptContract RISCV64.abi (Proof.Sm4.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.cfbEncryptApi) (W := 3248) (rb := 0)
     { code := Impl.Sm4.RISCV64.cfbEncrypt
       verified := Proof.Sm4.RISCV64.Modes.cfbEncrypt_verified }
     (cfbEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Sm4.cfbDecryptApi` as emitted (`Impl.Sm4.RISCV64.Fn.cfbDecrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.cfbDecrypt
-      (Spec.Sm4.cfbDecryptContract RISCV64.abi Proof.Sm4.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.cfbDecryptApi) (W := 3248) (rb := 0)
+      (Spec.Sm4.cfbDecryptContract RISCV64.abi (Proof.Sm4.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.cfbDecryptApi) (W := 3248) (rb := 0)
     { code := Impl.Sm4.RISCV64.cfbDecrypt
       verified := Proof.Sm4.RISCV64.Modes.cfbDecrypt_verified }
     (cfbDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Sm4.cfbEncryptFinalApi` as emitted (`Impl.Sm4.RISCV64.Fn.cfbEncryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.cfbEncryptFinal
-      (Spec.Sm4.cfbEncryptFinalContract RISCV64.abi Proof.Sm4.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.cfbEncryptFinalApi) (W := 3248) (rb := 0)
+      (Spec.Sm4.cfbEncryptFinalContract RISCV64.abi (Proof.Sm4.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.cfbEncryptFinalApi) (W := 3248) (rb := 0)
     { code := Impl.Sm4.RISCV64.cfbEncryptFinal
       verified := Proof.Sm4.RISCV64.Modes.cfbEncryptFinal_verified }
     (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Sm4.cfbDecryptFinalApi` as emitted (`Impl.Sm4.RISCV64.Fn.cfbDecryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.cfbDecryptFinal
-      (Spec.Sm4.cfbDecryptFinalContract RISCV64.abi Proof.Sm4.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.cfbDecryptFinalApi) (W := 3248) (rb := 0)
+      (Spec.Sm4.cfbDecryptFinalContract RISCV64.abi (Proof.Sm4.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.cfbDecryptFinalApi) (W := 3248) (rb := 0)
     { code := Impl.Sm4.RISCV64.cfbDecryptFinal
       verified := Proof.Sm4.RISCV64.Modes.cfbDecryptFinal_verified }
     (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
-/-- `Spec.Sm4.ctrApi` as emitted (`Impl.Sm4.RISCV64.Fn.ctr`) meets its contract
-in constant time and returns without secret residue. -/
+/-- `vg_sm4_ctr`'s code called in a frame that keeps `ra` (`callRa`), as
+`vg_sm4_ctr` as emitted runs it: with 16 more bytes of stack. -/
+theorem ctrCall_verified (hsat : ∃ s, (Spec.Sm4.ctrContract RISCV64.abi (Proof.Sm4.RISCV64.Modes.frameBytes + 16)).pre s) :
+    Verified RISCV64.target (Impl.CallRa.RISCV64.callRa "vg_sm4_ctr_entry" Impl.Sm4.RISCV64.ctr)
+      (Spec.Sm4.ctrContract RISCV64.abi (Proof.Sm4.RISCV64.Modes.frameBytes + 16)) := by
+  have hv := Proof.Sm4.RISCV64.Modes.ctr_verified
+  unfold Spec.Sm4.ctrContract at hv hsat ⊢
+  exact VG.RISCV64.Verified.callRa hv (Nat.le_of_ble_eq_true rfl) rfl
+    (Nat.le_trans Proof.Sm4.RISCV64.CtrFinal.ctr_depth (Nat.le_refl _))
+    (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Sm4.ctrPost_local _)
+    (Proof.Sm4.ctrPostOut_local _) hsat trivial
+
+/-- `vg_sm4_ctr` as emitted (`Impl.Sm4.RISCV64.Fn.ctr`) meets its contract in constant time
+and returns without secret residue. -/
 theorem ctr_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.ctr
-      (Spec.Sm4.ctrContract RISCV64.abi Proof.Sm4.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.ctrApi) (W := 3248) (rb := 0)
-    { code := Impl.Sm4.RISCV64.ctr
-      verified := Proof.Sm4.RISCV64.Modes.ctr_verified }
+      (Spec.Sm4.ctrContract RISCV64.abi (Proof.Sm4.RISCV64.Modes.frameBytes + 16 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.ctrApi) (W := 3264) (rb := 0)
+    { code := Impl.CallRa.RISCV64.callRa "vg_sm4_ctr_entry" Impl.Sm4.RISCV64.ctr
+      verified := ctrCall_verified (by frame_sat) }
     (ctrOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Sm4.ctrFinalApi` as emitted (`Impl.Sm4.RISCV64.Fn.ctrFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ctrFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.ctrFinal
-      (Spec.Sm4.ctrFinalContract RISCV64.abi 3328) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.ctrFinalApi) (W := 3328) (rb := 0)
+      (Spec.Sm4.ctrFinalContract RISCV64.abi (3328 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.ctrFinalApi) (W := 3328) (rb := 0)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 80 .a4 10 Impl.Sm4.RISCV64.ctrFinal
       verified := Proof.Sm4.RISCV64.CtrFinal.ctrFinal_framed }
     (ctrFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Sm4.ofbApi` as emitted (`Impl.Sm4.RISCV64.Fn.ofb`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.ofb
-      (Spec.Sm4.ofbContract RISCV64.abi Proof.Sm4.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.ofbApi) (W := 3248) (rb := 0)
+      (Spec.Sm4.ofbContract RISCV64.abi (Proof.Sm4.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.ofbApi) (W := 3248) (rb := 0)
     { code := Impl.Sm4.RISCV64.ofb
       verified := Proof.Sm4.RISCV64.Modes.ofb_verified }
     (ofbOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Sm4.ofbFinalApi` as emitted (`Impl.Sm4.RISCV64.Fn.ofbFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Sm4.RISCV64.Fn.ofbFinal
-      (Spec.Sm4.ofbFinalContract RISCV64.abi Proof.Sm4.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.ofbFinalApi) (W := 3248) (rb := 0)
+      (Spec.Sm4.ofbFinalContract RISCV64.abi (Proof.Sm4.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.ofbFinalApi) (W := 3248) (rb := 0)
     { code := Impl.Sm4.RISCV64.ofbFinal
       verified := Proof.Sm4.RISCV64.Modes.ofbFinal_verified }
     (ofbFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Sm4.RISCV64.Scrub

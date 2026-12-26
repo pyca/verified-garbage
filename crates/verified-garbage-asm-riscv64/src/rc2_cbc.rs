@@ -15,13 +15,13 @@
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 512 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 528 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc2_cbc_encrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AXEDMAEACocjMJcQIzQnESM4NxEjPEcRIzRnEyM4FxIjMFcTqoQuibKJNoq6ig=="
+.base64 "QREG5CLgAAgBcQMwAQAKhyMwlxAjNCcRIzg3ESM8RxEjNGcTIzgXEiMwVxOqhC6Jsok2irqK"
 beqz s4, 20f
 21:
 .base64 "g8IJAIPIGQCiCLPiEgGDyCkAwgiz4hIBg8g5AOIIs+ISAQPDSQCDyFkAoggzYxMBg8hpAMIIM2MTAYPIeQDiCDNjEwECE7PiYgCDQwkAg0gZAKIIs+MTAYNIKQDCCLPjEwGDSDkA4giz4xMBA0NJAINIWQCiCDNjEwGDSGkAwggzYxMBg0h5AOIIM2MTAQITs+NjALPCcgAjgFkAk9iCAKOAGQGT2AIBI4EZAZPYggGjgRkBE9MCAiOCaQCTWIMAo4IZAZNYAwEjgxkBk1iDAaODGQEmhc6FVoY="
@@ -33,7 +33,7 @@ bnez s4, 21b
 22:
 .base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
 bne t5, t4, 22b
-.base64 "EwEBIIFCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "EwEBIIFCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_rc2_encrypt_block = sym super::rc2::vg_rc2_encrypt_block::vg_rc2_encrypt_block,
@@ -52,13 +52,13 @@ bne t5, t4, 22b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 512 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 528 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc2_cbc_decrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AXEDMAEACocjMJcQIzQnESM4NxEjPEcRIzRnEyM4FxIjMFcTqoQuibKJNoq6ig=="
+.base64 "QREG5CLgAAgBcQMwAQAKhyMwlxAjNCcRIzg3ESM8RxEjNGcTIzgXEiMwVxOqhC6Jsok2irqK"
 beqz s4, 20f
 21:
 .base64 "A8sJAIPIGQCiCDNrGwGDyCkAwggzaxsBg8g5AOIIM2sbAQPDSQCDyFkAoggzYxMBg8hpAMIIM2MTAYPIeQDiCDNjEwECEzNrawAmhc6FVoY="
@@ -70,7 +70,7 @@ bnez s4, 21b
 22:
 .base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
 bne t5, t4, 22b
-.base64 "EwEBIIFCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "EwEBIIFCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_rc2_decrypt_block = sym super::rc2::vg_rc2_decrypt_block::vg_rc2_decrypt_block,

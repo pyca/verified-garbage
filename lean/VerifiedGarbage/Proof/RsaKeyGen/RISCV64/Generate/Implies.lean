@@ -220,6 +220,61 @@ theorem sat : (keySearchAskedContract (abi.withConsts tables) stackUse).pre satS
   rw [tables_eq'] at h₁ h₂
   exact pre_consts.mpr ⟨h₁, h₂⟩
 
+/-! The same, with the frame record's 16 more bytes of stack. -/
+
+theorem sat_base16 : (keySearchAskedContract abi (stackUse + 16)).pre (stripConsts tables satState) := by
+  have w0 : (stripConsts tables satState).mem.readW 0x4000 64 = 0 := sat_w0
+  have w8 : (stripConsts tables satState).mem.readW (0x4000 + 8) 64 = 32 := sat_w8
+  have w16 : (stripConsts tables satState).mem.readW (0x4000 + 16) 64 = BitVec.ofNat 64 (primeEntropy 32) :=
+    sat_w16
+  have w32 : (stripConsts tables satState).mem.readW (0x4000 + 32) 64 = 0 := sat_w32
+  have we : Spec.Rsa.bytesAt (stripConsts tables satState).mem (0x4000 + 48) 8 = List.replicate 8 0 := sat_e
+  unfold keySearchAskedContract
+  refine Sig.contract_pre_of_check (by decide +kernel) ?_
+  sig_reduce [keySearchSig, abi, argRegs, List.append_eq, w0, w8, w16, w32, we, primeLenValid]
+  sig_and_intros
+  all_goals first
+    | trivial
+    | decide +kernel
+
+theorem sat_consts16 : ConstsOk tables (stackUse + 16) satState := by
+  have hl := packed_length'
+  have held := satMem_held
+  rw [tables_eq']
+  generalize Impl.RsaKeyGen.TrialTable32.packed = W at hl held ⊢
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [constRegs, Abi.constRegions_cons, Abi.constRegions_nil, hl]; rfl
+  · intro c hc
+    simp only [List.mem_singleton] at hc
+    subst hc
+    exact held
+  · rw [constRegs, Abi.constRegions_cons, Abi.constRegions_nil, hl]
+    intro t ht
+    simp only [List.mem_singleton] at ht
+    subst ht
+    refine ⟨by decide, fun r hr => ?_, fun r hr => ?_⟩
+    · change r ∈ [⟨0x1000, 288⟩, ⟨0x2000, 8⟩, ⟨0x10000, 1056 * 8⟩, ⟨0x4000, 56⟩] at hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+    · change r ∈ stackBelow 0x8000 (stackUse + 16) at hr
+      simp only [stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr
+      subst hr
+      exact Region.disjoint_of_sep (by decide)
+  · rw [constRegs, Abi.constRegions_cons, Abi.constRegions_nil, hl]
+    intro t ht
+    simp only [List.mem_singleton] at ht
+    subst ht
+    decide
+
+theorem sat16 : (keySearchAskedContract (abi.withConsts tables) (stackUse + 16)).pre satState := by
+  unfold keySearchAskedContract
+  rw [tables_eq']
+  have h₁ := sat_base16
+  have h₂ := sat_consts16
+  unfold keySearchAskedContract at h₁
+  rw [tables_eq'] at h₁ h₂
+  exact pre_consts.mpr ⟨h₁, h₂⟩
+
 theorem gen_implies : genContract.Implies (keySearchAskedContract (abi.withConsts tables) stackUse) where
   pre := gen_implies_pre
   post := gen_implies_post

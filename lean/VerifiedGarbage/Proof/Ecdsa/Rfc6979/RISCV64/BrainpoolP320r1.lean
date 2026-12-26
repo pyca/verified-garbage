@@ -193,9 +193,10 @@ theorem stub_side : RISCV64.Scrub.scrubSide
 its contract in constant time and returns without secret residue. -/
 theorem sign_scrubbed (hL : VG.Proof.Weierstrass.Law Spec.BrainpoolP320r1.curve) :
     VerifiedScrubbed RISCV64.target (Impl.Ecdsa.Rfc6979.RISCV64.Fn.brainpoolp320r1 fns)
-      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 (kit hL).K variants) 32 :=
+      (specK16 Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 (kit hL).K variants) 32 :=
   Proof.Ecdsa.Rfc6979.RISCV64.Scrub.sign_scrubbed Impl.Ecdsa.Rfc6979.RISCV64.Fn.brainpoolp320r1Cfg
     (verifiedT hL variants Proof.Ecdsa.Rfc6979.RISCV64.Scrub.variants_ok) rfl stub_side
+    (sat_nil16 Proof.Ecdsa.Rfc6979.RISCV64.Scrub.variants_ok (by decide) rfl)
 
 end
 

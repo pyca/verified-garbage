@@ -23,6 +23,7 @@ public import VerifiedGarbage.Impl.Ecdh.BrainpoolP512r1.RISCV64
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Ecdh.RISCV64.Bytes
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.PublicKeyAll
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.BrainpoolP512r1.Exchange
 meta import VerifiedGarbage.Spec.EcKey
@@ -199,9 +200,10 @@ theorem pk_verified (hL : VG.Proof.Weierstrass.Law W) :
 returns without secret residue. -/
 theorem publicKey_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
     VerifiedScrubbed RISCV64.target Impl.Ecdh.RISCV64.Fn.publicKeyBrainpoolP512r1
-      (Spec.EcKey.BrainpoolP512r1.inst.publicKeyContract RISCV64.abi) 32 :=
-  RISCV64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP512r1.publicKeyApi) (W := 0)
+      (Spec.EcKey.BrainpoolP512r1.inst.publicKeyContract RISCV64.abi 16) 32 :=
+  RISCV64.Scrub.framedScrubbedAll (api := Spec.EcKey.BrainpoolP512r1.publicKeyApi) (W := 0)
     { code := publicKeyBrainpoolP512r1, verified := pk_verified hL }
     (EcKey.RISCV64.Scrub.publicKeyOut _ _ []) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Ecdh.RISCV64.BrainpoolP512r1

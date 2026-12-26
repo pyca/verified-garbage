@@ -15,13 +15,13 @@
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `key_len` must be 16 or 24.
 /// * `state` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `state` nor `key` may overlap the 1584 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `key` may overlap the 1600 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_stream_init(state: *mut [u64; 52], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEB2AMwAQCKhpOCdgCT8oL/I7ASACO0kgAjuCIBqoQ2iS6FsoUmhg=="
+.base64 "QREG5CLgAAgTAQHYAzABAIqGk4J2AJPygv8jsBIAI7SSACO4IgGqhDaJLoWyhSaG"
 call {vg_triple_des_expand_key}
 .base64 "gUIjgFQYgUKjgFQYgUIjgVQYgUKjgVQYgUIjglQYgUKjglQYgUIjg1QYgUKjg1QYJoWThQQYBUY="
 call {vg_triple_des_ecb_encrypt_serial}
@@ -29,7 +29,7 @@ call {vg_triple_des_ecb_encrypt_serial}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBYwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBYwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_triple_des_expand_key = sym super::triple_des::vg_triple_des_expand_key,
@@ -48,13 +48,13 @@ bnez t2, 20b
 /// * `state` must be valid for reads and writes of 416 bytes, and aligned for `u64`.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 1632 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 1648 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_absorb(state: *mut [u64; 52], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEB1QMwAQAKh5MCdwCT8oL/I7ASACO0kgAjuCIBI7wyASOwQgMjtFIDqoQ6ibKJ"
+.base64 "QREG5CLgAAgTAQHVAzABAAqHkwJ3AJPygv8jsBIAI7SSACO4IgEjvDIBI7BCAyO0UgOqhDqJsok="
 beqz a1, 20f
 .base64 "k4L1/5PycgCFAg=="
 j 21f
@@ -96,7 +96,7 @@ bnez t5, 211b
 212:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 212b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAWYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAWYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_triple_des_ecb_encrypt_serial = sym super::triple_des::vg_triple_des_ecb_encrypt_serial::vg_triple_des_ecb_encrypt_serial,
@@ -115,13 +115,13 @@ bnez t2, 212b
 /// * `out` must be valid for reads and writes of 8 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 1584 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 1600 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_finish(state: *mut [u64; 52], count: u64, out: *mut [u8; 8]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEB2AMwAQCKhpOCdgCT8oL/I7ASACO0kgAjuCIBI7wyAaqENomyiQ=="
+.base64 "QREG5CLgAAgTAQHYAzABAIqGk4J2AJPygv8jsBIAI7SSACO4IgEjvDIBqoQ2ibKJ"
 beqz a1, 20f
 .base64 "k4L1/5PycgCFAg=="
 j 21f
@@ -147,7 +147,7 @@ call {vg_triple_des_ecb_encrypt_serial}
 26:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 26b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBYwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBYwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_triple_des_ecb_encrypt_serial = sym super::triple_des::vg_triple_des_ecb_encrypt_serial::vg_triple_des_ecb_encrypt_serial,

@@ -51,13 +51,13 @@ bnez a3, 21b
 /// * `scratch_len` must be at least `32 * state[1] + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets, and `rand` and `key` hold secrets; the caller must destroy them after use.
 /// * `key`, `used`, `scratch` and `state` must not overlap each other or `rand` (distinct Rust objects never do).
-/// * None of `key`, `used`, `rand`, `scratch` and `state` may overlap the 656 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `used`, `rand`, `scratch` and `state` may overlap the 672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_generate(key: *mut u8, key_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 7]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "WXEDMAEACoMjNJMEmoSI4JDolOyY8Jz0I7gEAyO8FAODtYgAA7gIA4zkgUIjsFQEE5Y1AJOWVQA2lpOWRQATlzUAupYNR2IXs0foAAVHM7fnALOG5gI2lrDsQREG5IhgqPCMZIoFrPSscLB0gUY="
+.base64 "QREG5CLgAAhZcQMwAQAKgyM0kwSahIjgkOiU7JjwnPQjuAQDI7wUA4O1iAADuAgDjOSBQiOwVAQTljUAk5ZVADaWk5ZFABOXNQC6lg1HYhezR+gABUczt+cAs4bmAjaWsOxBEQbkiGCo8IxkigWs9KxwsHSBRg=="
 20:
 .base64 "I4DVAIUFfRY="
 bnez a2, 20b
@@ -130,7 +130,7 @@ beqz a6, 22b
 220:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 220b
-.base64 "IzBTACM0UwATAQEpASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwATAQEpASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_rsa_prime_search = sym super::rsa::vg_rsa_prime_search::vg_rsa_prime_search,

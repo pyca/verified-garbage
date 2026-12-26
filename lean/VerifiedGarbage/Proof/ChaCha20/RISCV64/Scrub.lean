@@ -37,6 +37,7 @@ import VerifiedGarbage.Proof.Framework.WriteBytes
 public import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.Framework.Semantics
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Call
 meta import VerifiedGarbage.Impl.ChaCha20.RISCV64.Xor
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Inline
@@ -1889,10 +1890,11 @@ theorem setNonce_scrubbed :
 /-- `vg_chacha20_apply` as emitted (`Impl.ChaCha20.RISCV64.Fn.apply`) meets its contract in constant
 time and returns without secret residue: the theorem its registration binds. -/
 theorem apply_scrubbed :
-    VerifiedScrubbed target Impl.ChaCha20.RISCV64.Fn.apply (applyContract RISCV64.abi 0) 32 :=
-  verifiedScrubbedAll (api := Spec.ChaCha20.applyApi) (W := 0)
+    VerifiedScrubbed target Impl.ChaCha20.RISCV64.Fn.apply (applyContract RISCV64.abi (0 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.ChaCha20.applyApi) (W := 0)
     { code := Impl.ChaCha20.RISCV64.Stream.apply
       verified := Proof.ChaCha20.RISCV64.Stream.apply_verified }
     (applyOut _) (by lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.ChaCha20.RISCV64.Scrub

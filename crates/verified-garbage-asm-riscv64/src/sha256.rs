@@ -36,13 +36,13 @@ pub(crate) unsafe extern "C" fn vg_sha224_init(state: *mut [u8; 96]) {
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha224_finalize(state: *mut [u8; 96], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "dXEDMAEAioIjuBIEI7ySBCOwIgcjtDIHI7hCByO8UgcjsGIJqoQWibKJLoqTevoDEwMACDOOVAEjAG4ChQoTi3oAE1trAA=="
+.base64 "QREG5CLgAAh1cQMwAQCKgiO4EgQjvJIEI7AiByO0MgcjuEIHI7xSByOwYgmqhBaJsokuipN6+gMTAwAIM45UASMAbgKFChOLegATW2sA"
 20:
 .base64 "kwMABA=="
 beqz s6, 21f
@@ -69,7 +69,7 @@ beqz s6, 20b
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
-.base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -87,13 +87,13 @@ bnez t2, 27b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha224_digest(data: *const u8, len: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "dXEDMAEAioIjsBIGI7RyByO4ggcjvJIHI7CiCSO0sgkWjLKMKo2ujWKF"
+.base64 "QREG5CLgAAh1cQMwAQCKgiOwEgYjtHIHI7iCByO8kgcjsKIJI7SyCRaMsowqja6NYoU="
 call {vg_sha224_init_core}
 .base64 "YoWBRWqG7oY="
 call {vg_sha256_update_core}
@@ -103,7 +103,7 @@ call {vg_sha224_finalize_core}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
@@ -144,13 +144,13 @@ pub(crate) unsafe extern "C" fn vg_sha256_init(state: *mut [u8; 96]) {
 /// * `state` must be valid for reads and writes of 96 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha256_update(state: *mut [u8; 96], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "dXEDMAEAioIjuBIEI7ySBCOwIgcjtDIHI7hCByO8UgcjsGIJqoQWibKJNoqT+vUD"
+.base64 "QREG5CLgAAh1cQMwAQCKgiO4EgQjvJIEI7AiByO0MgcjuEIHI7xSByOwYgmqhBaJsok2ipP69QM="
 beqz s4, 20f
 21:
 .base64 "gUI="
@@ -216,7 +216,7 @@ bnez s4, 21b
 221:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 221b
-.base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -235,13 +235,13 @@ bnez t2, 221b
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha256_finalize(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "dXEDMAEAioIjuBIEI7ySBCOwIgcjtDIHI7hCByO8UgcjsGIJqoQWibKJLoqTevoDEwMACDOOVAEjAG4ChQoTi3oAE1trAA=="
+.base64 "QREG5CLgAAh1cQMwAQCKgiO4EgQjvJIEI7AiByO0MgcjuEIHI7xSByOwYgmqhBaJsokuipN6+gMTAwAIM45UASMAbgKFChOLegATW2sA"
 20:
 .base64 "kwMABA=="
 beqz s6, 21f
@@ -268,7 +268,7 @@ beqz s6, 20b
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
-.base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBJYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -286,13 +286,13 @@ bnez t2, 27b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha256_digest(data: *const u8, len: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "dXEDMAEAioIjsBIGI7RyByO4ggcjvJIHI7CiCSO0sgkWjLKMKo2ujWKF"
+.base64 "QREG5CLgAAh1cQMwAQCKgiOwEgYjtHIHI7iCByO8kgcjsKIJI7SyCRaMsowqja6NYoU="
 call {vg_sha256_init_core}
 .base64 "YoWBRWqG7oY="
 call {vg_sha256_update_core}
@@ -302,7 +302,7 @@ call {vg_sha256_finalize_core}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,

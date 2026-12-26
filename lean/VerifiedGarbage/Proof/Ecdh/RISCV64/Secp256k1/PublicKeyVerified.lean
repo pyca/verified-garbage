@@ -22,6 +22,7 @@ public import VerifiedGarbage.Impl.Ecdh.Secp256k1.RISCV64
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Ecdh.RISCV64.Bytes
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.PublicKeyAll
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.Secp256k1.Exchange
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.Secp256k1.Tail
@@ -246,9 +247,10 @@ theorem pk_verified (hL : VG.Proof.Weierstrass.Law W) :
 returns without secret residue. -/
 theorem publicKey_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
     VerifiedScrubbed RISCV64.target Impl.Ecdh.RISCV64.Fn.publicKeySecp256k1
-      (Spec.EcKey.Secp256k1.inst.publicKeyContract (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.Comb.secp256k1CombConsts)) 32 :=
-  RISCV64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.Secp256k1.publicKeyApi) (W := 0)
+      (Spec.EcKey.Secp256k1.inst.publicKeyContract (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.Comb.secp256k1CombConsts) 16) 32 :=
+  RISCV64.Scrub.framedScrubbedAll (api := Spec.EcKey.Secp256k1.publicKeyApi) (W := 0)
     { code := publicKeySecp256k1, verified := pk_verified hL }
     (EcKey.RISCV64.Scrub.publicKeyOut _ _ Impl.Ecdsa.RISCV64.Comb.secp256k1CombConsts) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Ecdh.RISCV64.Secp256k1

@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Scrypt.RISCV64.BlockMix
 import VerifiedGarbage.Proof.Scrypt.RISCV64.RoMix
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 
 /-!
 # scrypt on RISC-V, without secret residue

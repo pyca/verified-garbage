@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Ecdh.RISCV64
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.RISCV64
 public import VerifiedGarbage.Impl.Weierstrass.Layout.CheckPoint
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-! # brainpoolP320r1's check of a public point, ECDH and public keys on RISC-V -/
 
@@ -32,12 +33,14 @@ stack), so that it returns without secret residue. -/
 
 namespace VG.Impl.Ecdh.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 
 /-- `vg_ecdh_brainpoolp320r1` as emitted. -/
-def exchangeBrainpoolP320r1 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.ecdhBrainpoolP320r1
+def exchangeBrainpoolP320r1 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.ecdhBrainpoolP320r1)
 
 /-- `vg_ec_brainpoolp320r1_public_key` as emitted. -/
-def publicKeyBrainpoolP320r1 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.publicKeyBrainpoolP320r1
+def publicKeyBrainpoolP320r1 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.publicKeyBrainpoolP320r1)
 
 end VG.Impl.Ecdh.RISCV64.Fn

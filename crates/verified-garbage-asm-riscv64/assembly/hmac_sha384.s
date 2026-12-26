@@ -7,6 +7,10 @@
 vg_hmac_sha384_init:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -288
 	ld zero, 0(sp)
 	addi t0, sp, 0
@@ -186,6 +190,9 @@ vg_hmac_sha384_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -193,6 +200,10 @@ vg_hmac_sha384_init:
 vg_hmac_sha384_finalize:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -96
 	ld zero, 0(sp)
 	addi t0, sp, 0
@@ -392,6 +403,9 @@ vg_hmac_sha384_finalize:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

@@ -15,13 +15,13 @@
 /// * `ctx` must be valid for reads and writes of 256 bytes, and aligned for `u64`.
 /// * `key_len` must be 16, 24 or 32.
 /// * `ctx` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `ctx` may overlap the 2560 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `ctx` may overlap the 2576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ocb_init(key: *const u8, key_len: usize, ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd8DMAEAiobE5iO4JgkjvDYJI7BGCyO0VgsjuGYLI7x2CyOwhg0jtJYNI7imDSO8tg0jsBYONosyiZPZJQCZCZMGCyA="
+.base64 "QREG5CLgAAgTAQGBEwEB3wMwAQCKhsTmI7gmCSO8NgkjsEYLI7RWCyO4ZgsjvHYLI7CGDSO0lg0juKYNI7y2DSOwFg42izKJk9klAJkJkwYLIA=="
 call {vg_aes_expand_key_scratch}
 .base64 "gUIjOFkOIzxZDiMwWwYjNFsGSoXOhRMGCwaTBgkPBUeTBwsg"
 call {vg_aes_ctr32}
@@ -33,7 +33,7 @@ bnez t2, 20b
 21:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 21b
-.base64 "EwEBIEEBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "EwEBIEEBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,

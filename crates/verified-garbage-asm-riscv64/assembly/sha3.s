@@ -7,6 +7,10 @@
 vg_sha3_224_update:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a4, a3, 0
 	addi a3, a2, 0
 	addi a2, a1, 0
@@ -150,6 +154,9 @@ vg_sha3_224_update:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -157,6 +164,10 @@ vg_sha3_224_update:
 vg_sha3_224_finalize:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -32
 	ld zero, 0(sp)
 	addi a3, sp, 0
@@ -233,6 +244,9 @@ vg_sha3_224_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -240,6 +254,10 @@ vg_sha3_224_finalize:
 vg_sha3_256_update:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a4, a3, 0
 	addi a3, a2, 0
 	addi a2, a1, 0
@@ -383,6 +401,9 @@ vg_sha3_256_update:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -390,6 +411,10 @@ vg_sha3_256_update:
 vg_sha3_256_finalize:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -32
 	ld zero, 0(sp)
 	addi a3, sp, 0
@@ -466,6 +491,9 @@ vg_sha3_256_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -473,6 +501,10 @@ vg_sha3_256_finalize:
 vg_sha3_384_update:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a4, a3, 0
 	addi a3, a2, 0
 	addi a2, a1, 0
@@ -616,6 +648,9 @@ vg_sha3_384_update:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -623,6 +658,10 @@ vg_sha3_384_update:
 vg_sha3_384_finalize:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -32
 	ld zero, 0(sp)
 	addi a3, sp, 0
@@ -699,6 +738,9 @@ vg_sha3_384_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -706,6 +748,10 @@ vg_sha3_384_finalize:
 vg_sha3_512_update:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a4, a3, 0
 	addi a3, a2, 0
 	addi a2, a1, 0
@@ -849,6 +895,9 @@ vg_sha3_512_update:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -856,6 +905,10 @@ vg_sha3_512_update:
 vg_sha3_512_finalize:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -32
 	ld zero, 0(sp)
 	addi a3, sp, 0
@@ -932,6 +985,9 @@ vg_sha3_512_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -939,6 +995,10 @@ vg_sha3_512_finalize:
 vg_shake128_update:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a4, a3, 0
 	addi a3, a2, 0
 	addi a2, a1, 0
@@ -1082,6 +1142,9 @@ vg_shake128_update:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -1089,6 +1152,10 @@ vg_shake128_update:
 vg_shake128_finalize:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a2, a1, 0
 	addi a1, zero, 168
 	addi a3, zero, 31
@@ -1152,6 +1219,9 @@ vg_shake128_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -1159,6 +1229,10 @@ vg_shake128_finalize:
 vg_shake128_squeeze:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a4, a3, 0
 	addi a3, a2, 0
 	addi a2, a1, 0
@@ -1289,6 +1363,9 @@ vg_shake128_squeeze:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -1296,6 +1373,10 @@ vg_shake128_squeeze:
 vg_shake256_finalize:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a2, a1, 0
 	addi a1, zero, 136
 	addi a3, zero, 31
@@ -1359,6 +1440,9 @@ vg_shake256_finalize:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -1366,6 +1450,10 @@ vg_shake256_finalize:
 vg_shake256_squeeze:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a4, a3, 0
 	addi a3, a2, 0
 	addi a2, a1, 0
@@ -1496,6 +1584,9 @@ vg_shake256_squeeze:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

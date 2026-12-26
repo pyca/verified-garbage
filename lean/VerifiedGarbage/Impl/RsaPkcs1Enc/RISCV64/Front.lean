@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.RsaPkcs1Enc.RISCV64.Decrypt
 public import VerifiedGarbage.Impl.RsaOaep.RISCV64.Decrypt
 public import VerifiedGarbage.Impl.StackScratch.RISCV64.Args
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # RSAES-PKCS1-v1_5 decryption with the message first, on RISC-V
@@ -118,6 +119,8 @@ def code (name : String) (callee : Prog isa) : Prog isa :=
 end VG.Impl.RsaPkcs1Enc.RISCV64.Front
 
 namespace VG.Impl.RsaPkcs1Enc.RISCV64.Fn
+
+open VG.Impl.Frame.RISCV64 (framed)
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)

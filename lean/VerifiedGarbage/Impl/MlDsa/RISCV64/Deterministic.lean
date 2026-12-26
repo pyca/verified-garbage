@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.RISCV64.Fn
 public import VerifiedGarbage.Impl.CallRa.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # ML-DSA on RISC-V: deterministic message signing
@@ -22,6 +23,8 @@ the same stack (1200 bytes) and the code is emitted once.
 
 namespace VG.Impl.MlDsa.RISCV64.Deterministic
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
 open VG.Impl.CallRa.RISCV64 (callRa)
@@ -32,32 +35,32 @@ def setup : List Instr := [.addi .a7 .a6 0, .addi .a6 .a5 0, .lla .a5 "VG_MLDSA_
 
 /-- `vg_mldsa44_sign_message_deterministic`. -/
 def signMessage44 : Prog isa :=
-  scrubAll 32 1200 (.seq (.block setup) (callRa "vg_mldsa44_sign_message_core"
-    (Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Sign.sign44 Spec.MlDsa.mlDsa44)))
+  framed (scrubAll 32 1200 (.seq (.block setup) (callRa "vg_mldsa44_sign_message_core"
+    (Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Sign.sign44 Spec.MlDsa.mlDsa44))))
 
 /-- `vg_mldsa44_sign_message_prepared_deterministic_matrix`. -/
 def preparedSignMessage44 : Prog isa :=
-  scrubAll 32 1200 (.seq (.block setup) (callRa "vg_mldsa44_sign_message_prepared_matrix_core"
-    (Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core") (Sign.sign44E .matrix) Spec.MlDsa.mlDsa44)))
+  framed (scrubAll 32 1200 (.seq (.block setup) (callRa "vg_mldsa44_sign_message_prepared_matrix_core"
+    (Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core") (Sign.sign44E .matrix) Spec.MlDsa.mlDsa44))))
 
 /-- `vg_mldsa65_sign_message_deterministic`. -/
 def signMessage65 : Prog isa :=
-  scrubAll 32 1200 (.seq (.block setup) (callRa "vg_mldsa65_sign_message_core"
-    (Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Sign.sign65 Spec.MlDsa.mlDsa65)))
+  framed (scrubAll 32 1200 (.seq (.block setup) (callRa "vg_mldsa65_sign_message_core"
+    (Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Sign.sign65 Spec.MlDsa.mlDsa65))))
 
 /-- `vg_mldsa65_sign_message_prepared_deterministic_matrix`. -/
 def preparedSignMessage65 : Prog isa :=
-  scrubAll 32 1200 (.seq (.block setup) (callRa "vg_mldsa65_sign_message_prepared_matrix_core"
-    (Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core") (Sign.sign65E .matrix) Spec.MlDsa.mlDsa65)))
+  framed (scrubAll 32 1200 (.seq (.block setup) (callRa "vg_mldsa65_sign_message_prepared_matrix_core"
+    (Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core") (Sign.sign65E .matrix) Spec.MlDsa.mlDsa65))))
 
 /-- `vg_mldsa87_sign_message_deterministic`. -/
 def signMessage87 : Prog isa :=
-  scrubAll 32 1200 (.seq (.block setup) (callRa "vg_mldsa87_sign_message_core"
-    (Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Sign.sign87 Spec.MlDsa.mlDsa87)))
+  framed (scrubAll 32 1200 (.seq (.block setup) (callRa "vg_mldsa87_sign_message_core"
+    (Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Sign.sign87 Spec.MlDsa.mlDsa87))))
 
 /-- `vg_mldsa87_sign_message_prepared_deterministic_matrix`. -/
 def preparedSignMessage87 : Prog isa :=
-  scrubAll 32 1200 (.seq (.block setup) (callRa "vg_mldsa87_sign_message_prepared_matrix_core"
-    (Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core") (Sign.sign87E .matrix) Spec.MlDsa.mlDsa87)))
+  framed (scrubAll 32 1200 (.seq (.block setup) (callRa "vg_mldsa87_sign_message_prepared_matrix_core"
+    (Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core") (Sign.sign87E .matrix) Spec.MlDsa.mlDsa87))))
 
 end VG.Impl.MlDsa.RISCV64.Deterministic

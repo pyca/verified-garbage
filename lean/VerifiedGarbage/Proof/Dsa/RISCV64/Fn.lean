@@ -39,6 +39,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.RegUpd
 import VerifiedGarbage.Proof.Framework.RISCV64.Steps
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Impl.Dsa.RISCV64.ParameterSearch
 meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
 meta import VerifiedGarbage.Proof.Framework.Contract
@@ -595,10 +596,11 @@ theorem deriveKey :
 
 theorem validatePrivateKey :
     VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.validatePrivateKey
-      (Spec.Dsa.validatePrivateKeyContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.validatePrivateKeyApi) (W := 0)
+      (Spec.Dsa.validatePrivateKeyContract abi 16) 32 :=
+  framedScrubbedAll (api := Spec.Dsa.validatePrivateKeyApi) (W := 0)
     { code := Impl.Dsa.RISCV64.PrevalidatedSign.validate, verified := validatePrivate_verified }
     (validatePrivateKeyOut _ []) (by lit_decide)
+    (hsat := by frame_sat [0, 424, 128, 20, 0, 2048])
 
 theorem randomSignPrevalidated :
     VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.randomSignPrevalidated
@@ -615,10 +617,11 @@ theorem generateKey :
 
 theorem validatePublicKey :
     VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.validatePublicKey
-      (Spec.Dsa.validatePublicKeyContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.validatePublicKeyApi) (W := 0)
+      (Spec.Dsa.validatePublicKeyContract abi 16) 32 :=
+  framedScrubbedAll (api := Spec.Dsa.validatePublicKeyApi) (W := 0)
     { code := Impl.Dsa.RISCV64.Prevalidated.validate, verified := validate_verified }
     (validatePublicKeyOut _ []) (by lit_decide)
+    (hsat := by frame_sat [0, 404, 128, 20, 0, 2048])
 
 theorem verifyPrevalidated :
     VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.verifyPrevalidated
@@ -686,23 +689,24 @@ theorem parameterSearch_fill {round : Prog isa} (suffix : String) (h : calleeSid
 meets its contract in constant time and returns without secret residue. -/
 theorem parameterSearch_asked (v : RoundImpl) :
     VerifiedScrubbed target (Impl.Dsa.RISCV64.Fn.parameterSearch v.suffix v.code)
-      (Proof.Dsa.parameterSearchAskedContract (abi.withConsts PSearch.kT) 512) 32 :=
-  verifiedScrubbedAll (api := Proof.Dsa.parameterSearchAskedApi)
+      (Proof.Dsa.parameterSearchAskedContract (abi.withConsts PSearch.kT) (512 + 16)) 32 :=
+  framedScrubbedAll (api := Proof.Dsa.parameterSearchAskedApi)
     { suffix := v.suffix
       code := Impl.Dsa.RISCV64.Fn.parameterSearchBody v.suffix v.code
       verified := PSearch.params_verified v }
     (parameterSearchOut 512 PSearch.kT)
     (scrubSide_of_fill (parameterSearch_fill v.suffix (calleeSide_of (depth_le_of_sdepth v.stack) v.icalls v.noFp))
       parameterSearch_stub_side (fun _ h => h) (fun _ h => absurd h List.not_mem_nil))
+    (hsat := by exact ⟨_, PSearch.sat16⟩)
 
 theorem parameterSearch (v : RoundImpl) :
     VerifiedScrubbed target (Impl.Dsa.RISCV64.Fn.parameterSearch v.suffix v.code)
-      (Spec.Dsa.parameterSearchContract (abi.withConsts PSearch.kT) 512) 32 :=
+      (Spec.Dsa.parameterSearchContract (abi.withConsts PSearch.kT) (512 + 16)) 32 :=
   Proof.Dsa.parameterSearch_imp (parameterSearch_asked v) id
 
 theorem parameterSearch_public (v : RoundImpl) :
     Spec.Dsa.parameterSearchOut.Of abi (Impl.Dsa.RISCV64.Fn.parameterSearch v.suffix v.code)
-      (Spec.Dsa.parameterSearchContract (abi.withConsts PSearch.kT) 512) :=
+      (Spec.Dsa.parameterSearchContract (abi.withConsts PSearch.kT) (512 + 16)) :=
   Proof.Dsa.parameterSearch_public (parameterSearch_asked v)
 
 end VG.Proof.Dsa.RISCV64.Fn

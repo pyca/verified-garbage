@@ -37,6 +37,7 @@ import VerifiedGarbage.Proof.Framework.Taint
 public import VerifiedGarbage.Proof.X448.RISCV64.R64.Ladder
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 import VerifiedGarbage.Proof.X448.RISCV64.R64.Lit
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Impl.X448.RISCV64.R64
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 meta import VerifiedGarbage.Proof.X448.RISCV64.R64.Lit
@@ -830,19 +831,21 @@ theorem base_scrubSide : scrubSide Impl.X448.RISCV64.R64.x448Base 0 0 [] = true 
 constant time and returns without secret residue: the theorem its registration binds. -/
 theorem exchange_scrubbed :
     VerifiedScrubbed target Impl.X448.RISCV64.Fn.exchange
-      (Spec.X448.exchangeContract RISCV64.abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.X448.exchangeApi) (W := 16)
+      (Spec.X448.exchangeContract RISCV64.abi (16 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.X448.exchangeApi) (W := 16)
     { code := Impl.Xdh.RISCV64.exchange "vg_x448" Impl.X448.RISCV64.R64.x448 56
       verified := Proof.X448.RISCV64.Exchange.exchange_verified }
     (exchangeOut _) exchange_scrubSide
+    (hsat := by frame_sat)
 
 /-- `vg_x448_base` as emitted (`Impl.X448.RISCV64.Fn.base`) meets its contract in constant
 time and returns without secret residue: the theorem its registration binds. -/
 theorem base_scrubbed :
-    VerifiedScrubbed target Impl.X448.RISCV64.Fn.base (Spec.X448.x448BaseContract RISCV64.abi) 0 :=
-  verifiedScrubbedAll (api := Spec.X448.x448BaseApi) (W := 0)
+    VerifiedScrubbed target Impl.X448.RISCV64.Fn.base (Spec.X448.x448BaseContract RISCV64.abi 16) 0 :=
+  framedScrubbedAll (api := Spec.X448.x448BaseApi) (W := 0)
     { code := Impl.X448.RISCV64.R64.x448Base
       verified := Proof.X448.RISCV64.R64.x448Base_verified }
     (baseOut _) base_scrubSide
+    (hsat := by frame_sat)
 
 end VG.Proof.X448.RISCV64.Scrub

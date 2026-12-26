@@ -15,13 +15,13 @@
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cfb128_encrypt(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBugMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PxiOwHwA="
+.base64 "QREG5CLgAAgTAQG6AzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/GI7AfAA=="
 call {vg_legacy_modes_prepare_empty}
 .base64 "kw8Kf5OPD8aDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -50,7 +50,7 @@ bnez t2, 26b
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
@@ -70,13 +70,13 @@ bnez t2, 27b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1376 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cfb128_decrypt(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBqwMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48P1SOwHwA="
+.base64 "QREG5CLgAAgTAQGrAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/VI7AfAA=="
 call {vg_legacy_modes_prepare_empty}
 .base64 "kw8Kf5OPD9WDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -233,7 +233,7 @@ bnez t2, 238b
 239:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 239b
-.base64 "IzBTACM0UwATAQFVAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwATAQFVAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
@@ -253,13 +253,13 @@ bnez t2, 239b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cfb128_encrypt_final(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBugMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PxiOwHwA="
+.base64 "QREG5CLgAAgTAQG6AzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/GI7AfAA=="
 call {vg_legacy_modes_prepare_empty}
 .base64 "kw8Kf5OPD8aDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -306,7 +306,7 @@ bnez t2, 212b
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,
@@ -326,13 +326,13 @@ bnez t2, 213b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cfb128_decrypt_final(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBugMwAQCKgiOwkgAjtCIBI7gyASO8QgEWiq6ELom2iYNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKDQokAg0OZAKIDs+JyAINDqQDCA7PicgCDQ7kA4gOz4nIAIyRaAoNCyQCDQ9kAogOz4nIAg0PpAMIDs+JyAIND+QDiA7PicgAjJloCMomTDwp/k48PxiOwHwA="
+.base64 "QREG5CLgAAgTAQG6AzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCiQCDQ5kAogOz4nIAg0OpAMIDs+JyAINDuQDiA7PicgAjJFoCg0LJAIND2QCiA7PicgCDQ+kAwgOz4nIAg0P5AOIDs+JyACMmWgIyiZMPCn+Tjw/GI7AfAA=="
 call {vg_legacy_modes_prepare_empty}
 .base64 "kw8Kf5OPD8aDsA8Ak3I5AA=="
 beqz t0, 20f
@@ -379,7 +379,7 @@ bnez t2, 212b
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAUYBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_legacy_modes_prepare_empty = sym super::seed_cbc::vg_legacy_modes_prepare_empty::vg_legacy_modes_prepare_empty,

@@ -314,13 +314,13 @@ bnez t5, 274b
 /// * (p_len, q_len) must be (128,20), (256,20), (256,28), (256,32), or (384,32).
 /// * key_len must be 3*p_len + 2*q_len; scratch_len must be at least 16*p_len words; destroy scratch after use.
 /// * `scratch` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `scratch` may wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_validate_private_key(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "uoMjsJMII7QjCSO4MwkjvEMJI7BTCyO0cwsjuIMLI7yTCyOwow0jtLMNI7gTDCO8Yw0ei6qNgUATngYBMp4jOMsBIzAbAu6LAzwLAUIcE1wMA16OYo+BToFF"
+.base64 "QREG5CLgAAi6gyOwkwgjtCMJI7gzCSO8QwkjsFMLI7RzCyO4gwsjvJMLI7CjDSO0sw0juBMMI7xjDR6Lqo2BQBOeBgEyniM4ywEjMBsC7osDPAsBQhwTXAwDXo5ij4FOgUU="
 20:
 .base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
@@ -578,7 +578,7 @@ bnez t5, 271b
 221:
 29:
 24:
-.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
@@ -805,13 +805,13 @@ bnez t2, 220b
 /// * (p_len, q_len) must be (128,20), (256,20), (256,28), (256,32), or (384,32).
 /// * key_len must be 3*p_len + q_len; scratch_len must be at least 16*p_len words.
 /// * `scratch` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `scratch` may wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_validate_public_key(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "uoMjsJMII7QjCSO4MwkjvEMJI7BTCyO0cwsjuIMLI7yTCyOwow0jtLMNI7gTDCO8Yw0ei6qNgUATngYBMp4jOMsBIzAbAu6LAzwLAUIcE1wMA16OYo+BToFF"
+.base64 "QREG5CLgAAi6gyOwkwgjtCMJI7gzCSO8QwkjsFMLI7RzCyO4gwsjvJMLI7CjDSO0sw0juBMMI7xjDR6Lqo2BQBOeBgEyniM4ywEjMBsC7osDPAsBQhwTXAwDXo5ij4FOgUU="
 20:
 .base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
@@ -1042,7 +1042,7 @@ j 265f
 221:
 29:
 24:
-.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
@@ -1520,13 +1520,13 @@ j 21f
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other or `rand` (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 512 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 528 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_parameter_search(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "g7MIAAFOxP8jsCcNI7Q3DSO4Rw0jvFcNI7B3DyO0hw8juJcPI7ynDyOwtxEjtGcRI7wXBojj0O+057jrI7AXCyO0BwsjuHcAI7zHAT6LAz4LCoMzjgATDgAI"
+.base64 "QREG5CLgAAiDswgAAU7E/yOwJw0jtDcNI7hHDSO8Vw0jsHcPI7SHDyO4lw8jvKcPI7C3ESO0ZxEjvBcGiOPQ77TnuOsjsBcLI7QHCyO4dwAjvMcBPosDPgsKgzOOABMOAAg="
 beq t2, t3, 20f
 .base64 "Ew4AEA=="
 beq t2, t3, 22f
@@ -2665,7 +2665,7 @@ bnez a2, 2318b
 2319:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 2319b
-.base64 "EwEBIAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "EwEBIAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,

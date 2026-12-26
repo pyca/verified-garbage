@@ -19,6 +19,7 @@ public import VerifiedGarbage.Spec.EcKey.Compressed.Contract
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.RISCV64.Scrub
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.EcKey.Compressed.RISCV64.MainAll
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.BrainpoolP384r1.Exchange
 meta import VerifiedGarbage.Impl.EcKey.Compressed.BrainpoolP384r1.RISCV64
@@ -237,19 +238,21 @@ theorem decompress_verified (hL : VG.Proof.Weierstrass.Law Spec.BrainpoolP384r1.
 time and returns without secret residue. -/
 theorem compress_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.EcKey.Compressed.RISCV64.Fn.compressBrainpoolP384r1
-      (Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyContract RISCV64.abi) 32 :=
-  RISCV64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyApi) (W := 0)
+      (Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyContract RISCV64.abi 16) 32 :=
+  RISCV64.Scrub.framedScrubbedAll (api := Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyApi) (W := 0)
     { code := compressBrainpoolP384r1, verified := compress_verified }
     (EcKey.RISCV64.Scrub.compressOut _ _ []) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_ec_brainpoolp384r1_decompress_public_key` as emitted, cleanup included
 (`Impl.EcKey.Compressed.RISCV64.Fn.decompressBrainpoolP384r1`), meets its contract in
 constant time and returns without secret residue. -/
 theorem decompress_scrubbed (hL : VG.Proof.Weierstrass.Law Spec.BrainpoolP384r1.curve) :
     VerifiedScrubbed RISCV64.target Impl.EcKey.Compressed.RISCV64.Fn.decompressBrainpoolP384r1
-      (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyContract RISCV64.abi) 32 :=
-  RISCV64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyApi) (W := 0)
+      (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyContract RISCV64.abi 16) 32 :=
+  RISCV64.Scrub.framedScrubbedAll (api := Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyApi) (W := 0)
     { code := decompressBrainpoolP384r1, verified := decompress_verified hL }
     (EcKey.RISCV64.Scrub.decompressOut _ _ []) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.EcKey.Compressed.RISCV64.BrainpoolP384r1

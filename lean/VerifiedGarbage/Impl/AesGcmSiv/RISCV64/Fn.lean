@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.AesGcmSiv.RISCV64
 public import VerifiedGarbage.Impl.StackScratch.RISCV64.Args
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # AES-GCM-SIV on RISC-V, as emitted
@@ -18,14 +19,16 @@ Their frames use 5904 bytes of stack, of which their scratch is 3856.
 
 namespace VG.Impl.AesGcmSiv.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64 VG.Impl.Scrub.RISCV64 VG.Impl.StackScratch.RISCV64
 
 /-- `vg_aes_gcm_siv_seal`, then its cleanup. -/
 def «seal» : Prog isa :=
-  scrubAll 0 5904 (withStackScratchArgs 3856 0 VG.Impl.AesGcmSiv.RISCV64.«seal»)
+  framed (scrubAll 0 5904 (withStackScratchArgs 3856 0 VG.Impl.AesGcmSiv.RISCV64.«seal»))
 
 /-- `vg_aes_gcm_siv_open`, then its cleanup. -/
 def «open» : Prog isa :=
-  scrubAll 32 5904 (withStackScratchArgs 3856 0 VG.Impl.AesGcmSiv.RISCV64.«open»)
+  framed (scrubAll 32 5904 (withStackScratchArgs 3856 0 VG.Impl.AesGcmSiv.RISCV64.«open»))
 
 end VG.Impl.AesGcmSiv.RISCV64.Fn

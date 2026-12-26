@@ -20,13 +20,13 @@
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 5904 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 5920 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_seal(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAY4DMAEAioITg4IAI7BiAAqDAzMDACM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLsoAqia6JNoq6ir6EwotGjIPCAAAjCFteg8IQAKMIW16DwiAAIwlbXoPCMACjCVteg8JAACMKW16DwlAAowpbXoPCYAAjC1teg8JwAKMLW16DwoAAIwxbXoPCkACjDFteg8KgACMNW16DwrAAow1bXoFNkwcLHxPWGQB9Fg=="
+.base64 "QREG5CLgAAgTAQGBEwEBjgMwAQCKghODggAjsGIACoMDMwMAIzSTCCM4IwkjPDMJIzBDCyM0UwsjOGMLIzxzCyMwgw0jNJMNIzijDSM8sw0jMBMOGouygCqJrok2irqKvoTCi0aMg8IAACMIW16DwhAAowhbXoPCIAAjCVteg8IwAKMJW16DwkAAIwpbXoPCUACjClteg8JgACMLW16DwnAAowtbXoPCgAAjDFteg8KQAKMMW16DwqAAIw1bXoPCsACjDVtegU2TBwsfE9YZAH0W"
 20:
 .base64 "A2ULX4NlS1+DZotfI6C3AcjDjMfUx4UNwQd9Fg=="
 bnez a2, 20b
@@ -174,7 +174,7 @@ bnez t2, 234b
 235:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 235b
-.base64 "IzBTACM0UwATAQFxQQETAQF/QQETAQF/AUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwATAQFxQQETAQF/QQETAQF/AUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
@@ -200,13 +200,13 @@ bnez t2, 235b
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` must not overlap `schedule`, `nonce`, `aad` or `tag` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 5904 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 5920 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_open(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAY4DMAEAioITg4IAI7BiAAqDAzMDACM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLsoAqia6JNoq6ir6EwotGjIPCAAAjCFteg8IQAKMIW16DwiAAIwlbXoPCMACjCVteg8JAACMKW16DwlAAowpbXoPCYAAjC1teg8JwAKMLW16DwoAAIwxbXoPCkACjDFteg8KgACMNW16DwrAAow1bXoNCDAAjAFsAg0IcAKMAWwCDQiwAIwFbAINCPACjAVsAg0JMACMCWwCDQlwAowJbAINCbAAjA1sAg0J8AKMDWwCDQowAIwRbAINCnACjBFsAg0KsACMFWwCDQrwAowVbAINCzAAjBlsAg0LcAKMGWwCDQuwAIwdbAINC/ACjB1sAgU2TBwsfE9YZAH0W"
+.base64 "QREG5CLgAAgTAQGBEwEBjgMwAQCKghODggAjsGIACoMDMwMAIzSTCCM4IwkjPDMJIzBDCyM0UwsjOGMLIzxzCyMwgw0jNJMNIzijDSM8sw0jMBMOGouygCqJrok2irqKvoTCi0aMg8IAACMIW16DwhAAowhbXoPCIAAjCVteg8IwAKMJW16DwkAAIwpbXoPCUACjClteg8JgACMLW16DwnAAowtbXoPCgAAjDFteg8KQAKMMW16DwqAAIw1bXoPCsACjDVteg0IMACMAWwCDQhwAowBbAINCLAAjAVsAg0I8AKMBWwCDQkwAIwJbAINCXACjAlsAg0JsACMDWwCDQnwAowNbAINCjAAjBFsAg0KcAKMEWwCDQqwAIwVbAINCvACjBVsAg0LMACMGWwCDQtwAowZbAINC7AAjB1sAg0L8AKMHWwCBTZMHCx8T1hkAfRY="
 20:
 .base64 "A2ULX4NlS1+DZotfI6C3AcjDjMfUx4UNwQd9Fg=="
 bnez a2, 20b
@@ -360,7 +360,7 @@ bnez t2, 236b
 237:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 237b
-.base64 "IzBTACM0UwATAQFxQQETAQF/QQETAQF/ASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwATAQFxQQETAQF/QQETAQF/ASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,

@@ -40,6 +40,7 @@ import VerifiedGarbage.Proof.Sm4.RISCV64.ModesLit
 import VerifiedGarbage.Proof.Sm4.Scratch
 import VerifiedGarbage.Proof.Sm4Gcm.RISCV64.CTOpen
 import VerifiedGarbage.Proof.Sm4Gcm.RISCV64.StreamFinish
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Impl.Sm4Gcm.RISCV64
 meta import VerifiedGarbage.Proof.AesGcm.RISCV64.CTBase
 meta import VerifiedGarbage.Proof.AesGcm.RISCV64.CTText
@@ -960,11 +961,12 @@ theorem init_scrubSide :
 time and returns without secret residue: the theorem its registration binds. -/
 theorem init_scrubbed :
     VerifiedScrubbed target Impl.Sm4Gcm.RISCV64.Fn.init
-      (Spec.Sm4.Gcm.initContract RISCV64.abi 5808) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.initApi) (W := 5808)
+      (Spec.Sm4.Gcm.initContract RISCV64.abi (5808 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.Gcm.initApi) (W := 5808)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a2 Impl.Sm4Gcm.RISCV64.init
       verified := init_framed }
     (initOut _) init_scrubSide
+    (hsat := by frame_sat)
 
 /-- What the cleanup needs of `vg_sm4_gcm_seal`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the
@@ -978,11 +980,12 @@ theorem seal_scrubSide :
 time and returns without secret residue: the theorem its registration binds. -/
 theorem seal_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.Sm4Gcm.RISCV64.Fn.«seal»
-      (Spec.Sm4.Gcm.sealContract RISCV64.abi 5824) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.sealApi) (W := 5824)
+      (Spec.Sm4.Gcm.sealContract RISCV64.abi (5824 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.Gcm.sealApi) (W := 5824)
     { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2576 0 Impl.Sm4Gcm.RISCV64.«seal»
       verified := seal_framed }
     (sealOut _) seal_scrubSide
+    (hsat := by frame_sat)
 
 /-- What the cleanup needs of `vg_sm4_gcm_open`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the
@@ -1015,11 +1018,12 @@ contract in constant time and returns without secret residue: the theorem its re
 theorem streamEncrypt_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.Sm4Gcm.RISCV64.Fn.streamEncrypt
       (Spec.Sm4.Gcm.streamCryptSig.contract RISCV64.abi
-        (post := Spec.Sm4.Gcm.streamEncryptPost RISCV64.abi.ptrBits) (writeArgs := true) (stack := 5808)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamEncryptApi) (W := 5808)
+        (post := Spec.Sm4.Gcm.streamEncryptPost RISCV64.abi.ptrBits) (writeArgs := true) (stack := 5808 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.Gcm.streamEncryptApi) (W := 5808)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a6 Impl.Sm4Gcm.RISCV64.streamEncrypt
       verified := streamEncrypt_framed }
     (streamEncryptOut _) streamEncrypt_scrubSide
+    (hsat := by frame_sat)
 
 /-- What the cleanup needs of `vg_sm4_gcm_stream_decrypt`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the
@@ -1034,11 +1038,12 @@ contract in constant time and returns without secret residue: the theorem its re
 theorem streamDecrypt_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.Sm4Gcm.RISCV64.Fn.streamDecrypt
       (Spec.Sm4.Gcm.streamCryptSig.contract RISCV64.abi
-        (post := Spec.Sm4.Gcm.streamDecryptPost RISCV64.abi.ptrBits) (writeArgs := true) (stack := 5808)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamDecryptApi) (W := 5808)
+        (post := Spec.Sm4.Gcm.streamDecryptPost RISCV64.abi.ptrBits) (writeArgs := true) (stack := 5808 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.Gcm.streamDecryptApi) (W := 5808)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a6 Impl.Sm4Gcm.RISCV64.streamDecrypt
       verified := streamDecrypt_framed }
     (streamDecryptOut _) streamDecrypt_scrubSide
+    (hsat := by frame_sat)
 
 /-- What the cleanup needs of `vg_sm4_gcm_stream_finish`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the
@@ -1053,11 +1058,12 @@ in constant time and returns without secret residue: the theorem its registratio
 theorem streamFinish_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.Sm4Gcm.RISCV64.Fn.streamFinish
       (Spec.Sm4.Gcm.streamFinishSig.contract RISCV64.abi
-        (post := Spec.Sm4.Gcm.streamFinishPost RISCV64.abi.ptrBits) (writeArgs := true) (stack := 5808)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamFinishApi) (W := 5808)
+        (post := Spec.Sm4.Gcm.streamFinishPost RISCV64.abi.ptrBits) (writeArgs := true) (stack := 5808 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.Gcm.streamFinishApi) (W := 5808)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a5 Impl.Sm4Gcm.RISCV64.streamFinish
       verified := streamFinish_framed }
     (streamFinishOut _) streamFinish_scrubSide
+    (hsat := by frame_sat)
 
 /-- What the cleanup needs of `vg_sm4_gcm_stream_verify`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the
@@ -1072,10 +1078,11 @@ in constant time and returns without secret residue: the theorem its registratio
 theorem streamVerify_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.Sm4Gcm.RISCV64.Fn.streamVerify
       (Spec.Sm4.Gcm.streamVerifySig.contract RISCV64.abi
-        (post := Spec.Sm4.Gcm.streamVerifyPost RISCV64.abi.ptrBits) (writeArgs := true) (stack := 5808)) 32 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamVerifyApi) (W := 5808)
+        (post := Spec.Sm4.Gcm.streamVerifyPost RISCV64.abi.ptrBits) (writeArgs := true) (stack := 5808 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.Sm4.Gcm.streamVerifyApi) (W := 5808)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a6 Impl.Sm4Gcm.RISCV64.streamVerify
       verified := streamVerify_framed }
     (streamVerifyOut _) streamVerify_scrubSide
+    (hsat := by frame_sat)
 
 end VG.Proof.Sm4Gcm.RISCV64.Scrub

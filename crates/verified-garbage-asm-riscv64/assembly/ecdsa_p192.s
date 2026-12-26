@@ -7,6 +7,10 @@
 vg_ecdsa_p192_verify:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -80
 	ld zero, 0(sp)
 	addi a5, sp, 0
@@ -5615,6 +5619,9 @@ vg_ecdsa_p192_verify:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -5622,6 +5629,10 @@ vg_ecdsa_p192_verify:
 vg_ecdsa_p192_sign:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -512
 	ld zero, 0(sp)
 	addi t0, sp, 0
@@ -6155,6 +6166,9 @@ vg_ecdsa_p192_sign:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

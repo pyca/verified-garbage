@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.RsaPkcs1Sig.RISCV64.RecoverVerified
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.RISCV64.SignPrecomputed
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Proof.Rsa.RISCV64.Scrub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 
 /-!
 # RSASSA-PKCS1-v1_5 on RISC-V, as emitted

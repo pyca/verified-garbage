@@ -29,6 +29,7 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Ecdh.RISCV64.Bytes
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.PublicKeyAll
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.P384.Exchange
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.P384.Tail
@@ -297,9 +298,10 @@ theorem pk_verified (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) :
 returns without secret residue. -/
 theorem publicKey_scrubbed (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) :
     VerifiedScrubbed RISCV64.target Impl.Ecdh.RISCV64.Fn.publicKeyP384
-      (Spec.EcKey.P384.inst.publicKeyContract (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.Comb.p384CombConsts)) 32 :=
-  RISCV64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi) (W := 0)
+      (Spec.EcKey.P384.inst.publicKeyContract (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.Comb.p384CombConsts) 16) 32 :=
+  RISCV64.Scrub.framedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi) (W := 0)
     { code := publicKeyP384, verified := pk_verified hL hD }
     (EcKey.RISCV64.Scrub.publicKeyOut _ _ Impl.Ecdsa.RISCV64.Comb.p384CombConsts) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Ecdh.RISCV64.P384

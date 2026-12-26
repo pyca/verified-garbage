@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.RsaKeyGen.RISCV64.Candidate
 public import VerifiedGarbage.Impl.RsaKeyGen.RISCV64.Trial
 public import VerifiedGarbage.Impl.RsaKeyGen.RISCV64.Key
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # RSA's key search on RISC-V, as emitted
@@ -23,6 +24,7 @@ namespace VG.Impl.RsaKeyGen.RISCV64.Fn
 
 open VG VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
+open VG.Impl.Frame.RISCV64 (framed)
 
 /-- `vg_rsa_keygen_candidate`, calling the shared round
 `vg_miller_rabin_round<suffix>`. -/
@@ -39,6 +41,7 @@ def body (suffix : String) (round : Prog isa) : Prog isa :=
     (.call "vg_rsa_keygen_key" Key.code)
 
 /-- `vg_rsa_generate` as emitted: the controller, then its cleanup. -/
-def keySearch (suffix : String) (round : Prog isa) : Prog isa := scrubAll 32 656 (body suffix round)
+def keySearch (suffix : String) (round : Prog isa) : Prog isa :=
+  framed (scrubAll 32 656 (body suffix round))
 
 end VG.Impl.RsaKeyGen.RISCV64.Fn

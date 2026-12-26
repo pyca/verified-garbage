@@ -22,6 +22,7 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Impl.Ed25519.RISCV64.KeyPair
 meta import VerifiedGarbage.Proof.Ed25519.RISCV64.Whole.ExpandedVerified
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -779,29 +780,32 @@ open VG.Impl.Ed25519.RISCV64 (combConsts bConsts)
 
 theorem keyPair :
     VerifiedScrubbed target (Impl.Ed25519.RISCV64.Fn.keyPair KeyPair.dgCode)
-      (Spec.Ed25519.keyPairContract (abi.withConsts combConsts) 480) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed25519.keyPairApi) (W := 480)
+      (Spec.Ed25519.keyPairContract (abi.withConsts combConsts) (480 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Ed25519.keyPairApi) (W := 480)
     { code := Impl.Ed25519.RISCV64.KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core")
         KeyPair.dgCode "vg_ed25519_public_key_expanded" Impl.Ed25519.RISCV64.Whole.publicKeyExpandedCode
       verified := KeyPair.verified }
     (keyPairOut combConsts _) (by lit_decide)
+    (hsat := by frame_sat)
 
 theorem signExpanded :
     VerifiedScrubbed target Impl.Ed25519.RISCV64.Fn.signExpanded
-      (Spec.Ed25519.signExpandedContract (abi.withConsts combConsts) 496) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed25519.signExpandedApi) (W := 496)
+      (Spec.Ed25519.signExpandedContract (abi.withConsts combConsts) (496 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Ed25519.signExpandedApi) (W := 496)
     { code := Impl.Ed25519.RISCV64.Whole.signExpandedCode, verified := Whole.signExpanded_framed }
     (signExpandedOut combConsts _) (by lit_decide)
+    (hsat := by exact Whole.signFrameSatE_pre16)
 
 theorem verify :
     VerifiedScrubbed target Impl.Ed25519.RISCV64.Fn.verify
-      (Spec.Ed25519.verifyContract (abi.withConsts bConsts) 480) 32 := by
+      (Spec.Ed25519.verifyContract (abi.withConsts bConsts) (480 + 16)) 32 := by
   have hsp : Impl.Ed25519.RISCV64.Whole.verifyCode.all (fun i => !isa.writesSp i) = true := by
     sp_safe
   have hside : scrubSide Impl.Ed25519.RISCV64.Whole.verifyCode 480 32 [] = true := by
     lit_decide
-  exact verifiedScrubbedAll (api := Spec.Ed25519.verifyApi) (W := 480)
+  exact framedScrubbedAll (api := Spec.Ed25519.verifyApi) (W := 480)
     { code := Impl.Ed25519.RISCV64.Whole.verifyCode, verified := Whole.verify_framed, spSafe := hsp }
     (verifyOut bConsts _) hside
+    (hsat := by exact Whole.verFrameSat_pre16)
 
 end VG.Proof.Ed25519.RISCV64.Fn

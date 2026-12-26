@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Sha512.RISCV64.Stream
 public import VerifiedGarbage.Impl.MdStream.RISCV64.Digest
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Spec.Sha512.Contract
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # SHA-384, SHA-512, SHA-512/224 and SHA-512/256 on RISC-V, as emitted
@@ -27,6 +28,8 @@ may differ between two runs: the code wipes most of its own scratch space.
 
 namespace VG.Impl.Sha512.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll scrubSel)
 open VG.Impl.Hmac.Stream.RISCV64 (Hash)
@@ -45,19 +48,19 @@ def init512_224 : Prog isa := scrubAll 0 0 (Stream.initWith Spec.Sha512.H0_512_2
 def init512_256 : Prog isa := scrubAll 0 0 (Stream.initWith Spec.Sha512.H0_512_256)
 
 /-- `vg_sha512_update`, which the family shares, as emitted. -/
-def update : Prog isa := scrubAll 0 208 Stream.update
+def update : Prog isa := framed (scrubAll 0 208 Stream.update)
 
 /-- `vg_sha512_finalize`, as emitted. -/
-def finalize : Prog isa := scrubAll 0 208 Stream.finalize
+def finalize : Prog isa := framed (scrubAll 0 208 Stream.finalize)
 
 /-- `vg_sha384_finalize`, as emitted. -/
-def finalize384 : Prog isa := scrubAll 0 208 Stream.finalize384
+def finalize384 : Prog isa := framed (scrubAll 0 208 Stream.finalize384)
 
 /-- `vg_sha512_256_finalize`, as emitted. -/
-def finalize512_256 : Prog isa := scrubAll 0 208 Stream.finalize512_256
+def finalize512_256 : Prog isa := framed (scrubAll 0 208 Stream.finalize512_256)
 
 /-- `vg_sha512_224_finalize`, as emitted. -/
-def finalize512_224 : Prog isa := scrubAll 0 208 Stream.finalize512_224
+def finalize512_224 : Prog isa := framed (scrubAll 0 208 Stream.finalize512_224)
 
 /-- The streaming functions of the hash function with initial hash value
 `iv` (whose `init` is `initN`) and a digest of `D` bytes, written by
@@ -100,15 +103,15 @@ def digestOf (H : Hash) : Prog isa :=
   scrubSel 0 [(448, [(0, 26), (50, 6)])] (Impl.MdStream.RISCV64.Digest.digest H)
 
 /-- `vg_sha384_digest`, as emitted. -/
-def digest384 : Prog isa := digestOf hash384
+def digest384 : Prog isa := framed (digestOf hash384)
 
 /-- `vg_sha512_digest`, as emitted. -/
-def digest512 : Prog isa := digestOf hash512
+def digest512 : Prog isa := framed (digestOf hash512)
 
 /-- `vg_sha512_224_digest`, as emitted. -/
-def digest512_224 : Prog isa := digestOf hash512_224
+def digest512_224 : Prog isa := framed (digestOf hash512_224)
 
 /-- `vg_sha512_256_digest`, as emitted. -/
-def digest512_256 : Prog isa := digestOf hash512_256
+def digest512_256 : Prog isa := framed (digestOf hash512_256)
 
 end VG.Impl.Sha512.RISCV64.Fn

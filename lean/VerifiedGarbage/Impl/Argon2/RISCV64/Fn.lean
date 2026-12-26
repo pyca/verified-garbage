@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Argon2.RISCV64.Derive
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # Argon2 on RISC-V: the function as emitted
@@ -16,6 +17,8 @@ the caller owns.
 @[expose] public section
 
 namespace VG.Impl.Argon2.RISCV64.Fn
+
+open VG.Impl.Frame.RISCV64 (framed)
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)

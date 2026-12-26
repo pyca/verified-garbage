@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Ecdh.BrainpoolP256r1.RISCV64
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.VerifyHash
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Spec.Ecdsa.BrainpoolP256r1
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-! # ECDSA over brainpoolp256r1 on RISC-V: `vg_ecdsa_brainpoolp256r1_sign` and `vg_ecdsa_brainpoolp256r1_verify`
 
@@ -40,12 +41,14 @@ use zeroed, so that it returns without secret residue. -/
 
 namespace VG.Impl.Ecdsa.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 
 /-- `vg_ecdsa_brainpoolp256r1_verify` as emitted. -/
 def verifyBrainpoolP256r1 : Prog isa :=
-  Impl.Scrub.RISCV64.scrubAll 32 80
+  framed (Impl.Scrub.RISCV64.scrubAll 32 80
     (Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP256r1.inst.curve.len false
-      Impl.Ecdsa.RISCV64.verifyBrainpoolP256r1)
+      Impl.Ecdsa.RISCV64.verifyBrainpoolP256r1))
 
 end VG.Impl.Ecdsa.RISCV64.Fn

@@ -9,6 +9,10 @@ vg_x448_exchange:
 	.option arch, +m, +c
 	addi sp, sp, -16
 	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -16
+	sd ra, 8(sp)
 	addi t0, sp, 0
 	sd a0, 0(t0)
 	call {vg_x448}
@@ -153,6 +157,9 @@ vg_x448_exchange:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -160,6 +167,10 @@ vg_x448_exchange:
 vg_x448_base:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a3, a2, 0
 	addi a3, a3, 7
 	andi a3, a3, -8
@@ -272,6 +283,9 @@ vg_x448_base:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

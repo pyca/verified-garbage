@@ -39,6 +39,7 @@ meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Call
 meta import VerifiedGarbage.Proof.Sha512.RISCV64.Contract
 public import VerifiedGarbage.Proof.Framework.TaintCTAll
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 public meta import VerifiedGarbage.Proof.Framework.TaintCTAll
 
 /-! ### `Sha512.RISCV64.Shared`, which only this module used -/
@@ -259,56 +260,61 @@ theorem init512_256_scrubbed :
 time and returns without secret residue. -/
 theorem update_scrubbed :
     VerifiedScrubbed target Impl.Sha512.RISCV64.Fn.update
-      (Spec.Sha512.updateContract RISCV64.abi 208) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.updateApi) (W := 208)
+      (Spec.Sha512.updateContract RISCV64.abi (208 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sha512.updateApi) (W := 208)
     { code := Impl.Sha512.RISCV64.Stream.update, verified := Shared.update }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha512.updatePost_out 64))
     (show scrubSide (Impl.Sha512.RISCV64.Stream.update) 208 0 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_sha512_finalize` as emitted (`Impl.Sha512.RISCV64.Fn.finalize`) meets its contract in constant
 time and returns without secret residue. -/
 theorem finalize_scrubbed :
     VerifiedScrubbed target Impl.Sha512.RISCV64.Fn.finalize
-      (Spec.Sha512.finalizeContract RISCV64.abi 208) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.finalizeApi) (W := 208)
+      (Spec.Sha512.finalizeContract RISCV64.abi (208 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sha512.finalizeApi) (W := 208)
     { code := Impl.Sha512.RISCV64.Stream.finalize, verified := Shared.finalize }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha512.finalizePost_out 64))
     (show scrubSide (Impl.Sha512.RISCV64.Stream.finalize) 208 0 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_sha384_finalize` as emitted (`Impl.Sha512.RISCV64.Fn.finalize384`) meets its contract in constant
 time and returns without secret residue. -/
 theorem finalize384_scrubbed :
     VerifiedScrubbed target Impl.Sha512.RISCV64.Fn.finalize384
-      (Spec.Sha512.finalizeDigestContract RISCV64.abi Spec.Sha512.H0_384 48 Spec.Sha512.sha384 208) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.finalize384Api) (W := 208)
+      (Spec.Sha512.finalizeDigestContract RISCV64.abi Spec.Sha512.H0_384 48 Spec.Sha512.sha384 (208 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sha512.finalize384Api) (W := 208)
     { code := Impl.Sha512.RISCV64.Stream.finalize384, verified := Shared.finalize384 }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha512.finalizeDigestPost_out Spec.Sha512.H0_384 48 Spec.Sha512.sha384 64 (by decide)))
     (show scrubSide (Impl.Sha512.RISCV64.Stream.finalize384) 208 0 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_sha512_256_finalize` as emitted (`Impl.Sha512.RISCV64.Fn.finalize512_256`) meets its contract in constant
 time and returns without secret residue. -/
 theorem finalize512_256_scrubbed :
     VerifiedScrubbed target Impl.Sha512.RISCV64.Fn.finalize512_256
-      (Spec.Sha512.finalizeDigestContract RISCV64.abi Spec.Sha512.H0_512_256 32 Spec.Sha512.sha512_256 208) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.finalize512_256Api) (W := 208)
+      (Spec.Sha512.finalizeDigestContract RISCV64.abi Spec.Sha512.H0_512_256 32 Spec.Sha512.sha512_256 (208 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sha512.finalize512_256Api) (W := 208)
     { code := Impl.Sha512.RISCV64.Stream.finalize512_256, verified := Shared.finalize512_256 }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha512.finalizeDigestPost_out Spec.Sha512.H0_512_256 32 Spec.Sha512.sha512_256 64 (by decide)))
     (show scrubSide (Impl.Sha512.RISCV64.Stream.finalize512_256) 208 0 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_sha512_224_finalize` as emitted (`Impl.Sha512.RISCV64.Fn.finalize512_224`) meets its contract in constant
 time and returns without secret residue. -/
 theorem finalize512_224_scrubbed :
     VerifiedScrubbed target Impl.Sha512.RISCV64.Fn.finalize512_224
-      (Spec.Sha512.finalizeDigestContract RISCV64.abi Spec.Sha512.H0_512_224 28 Spec.Sha512.sha512_224 208) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.finalize512_224Api) (W := 208)
+      (Spec.Sha512.finalizeDigestContract RISCV64.abi Spec.Sha512.H0_512_224 28 Spec.Sha512.sha512_224 (208 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sha512.finalize512_224Api) (W := 208)
     { code := Impl.Sha512.RISCV64.Stream.finalize512_224, verified := Shared.finalize512_224 }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha512.finalizeDigestPost_out Spec.Sha512.H0_512_224 28 Spec.Sha512.sha512_224 64 (by decide)))
     (show scrubSide (Impl.Sha512.RISCV64.Stream.finalize512_224) 208 0 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
@@ -335,44 +341,48 @@ theorem residue :
 time and returns without secret residue. -/
 theorem digest384_scrubbed :
     VerifiedScrubbed target Impl.Sha512.RISCV64.Fn.digest384
-      (Spec.Sha512.digestContract RISCV64.abi 48 Spec.Sha512.sha384 448) 0 :=
-  verifiedScrubbedSel (api := Spec.Sha512.digest384Api) (W := 448)
+      (Spec.Sha512.digestContract RISCV64.abi 48 Spec.Sha512.sha384 (448 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Sha512.digest384Api) (W := 448)
     { code := Impl.MdStream.RISCV64.Digest.digest Impl.Sha512.RISCV64.Fn.hash384,
       verified := Proof.Hmac.Stream.RISCV64.Sha384.digest }
     _ [] (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.digestPost_out 48 Spec.Sha512.sha384 64 (by decide)))
     (by lit_decide) (hbp_nil _) residue.1
+    (hsat := by frame_sat)
 
 /-- `vg_sha512_digest` as emitted (`Impl.Sha512.RISCV64.Fn.digest512`) meets its contract in constant
 time and returns without secret residue. -/
 theorem digest512_scrubbed :
     VerifiedScrubbed target Impl.Sha512.RISCV64.Fn.digest512
-      (Spec.Sha512.digestContract RISCV64.abi 64 Spec.Sha512.sha512 448) 0 :=
-  verifiedScrubbedSel (api := Spec.Sha512.digest512Api) (W := 448)
+      (Spec.Sha512.digestContract RISCV64.abi 64 Spec.Sha512.sha512 (448 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Sha512.digest512Api) (W := 448)
     { code := Impl.MdStream.RISCV64.Digest.digest Impl.Sha512.RISCV64.Fn.hash512,
       verified := Proof.Hmac.Stream.RISCV64.Sha512.digest }
     _ [] (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.digestPost_out 64 Spec.Sha512.sha512 64 (by decide)))
     (by lit_decide) (hbp_nil _) residue.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_sha512_224_digest` as emitted (`Impl.Sha512.RISCV64.Fn.digest512_224`) meets its contract in constant
 time and returns without secret residue. -/
 theorem digest512_224_scrubbed :
     VerifiedScrubbed target Impl.Sha512.RISCV64.Fn.digest512_224
-      (Spec.Sha512.digestContract RISCV64.abi 28 Spec.Sha512.sha512_224 448) 0 :=
-  verifiedScrubbedSel (api := Spec.Sha512.digest512_224Api) (W := 448)
+      (Spec.Sha512.digestContract RISCV64.abi 28 Spec.Sha512.sha512_224 (448 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Sha512.digest512_224Api) (W := 448)
     { code := Impl.MdStream.RISCV64.Digest.digest Impl.Sha512.RISCV64.Fn.hash512_224,
       verified := Proof.Hmac.Stream.RISCV64.Sha512_224.digest }
     _ [] (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.digestPost_out 28 Spec.Sha512.sha512_224 64 (by decide)))
     (by lit_decide) (hbp_nil _) residue.2.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_sha512_256_digest` as emitted (`Impl.Sha512.RISCV64.Fn.digest512_256`) meets its contract in constant
 time and returns without secret residue. -/
 theorem digest512_256_scrubbed :
     VerifiedScrubbed target Impl.Sha512.RISCV64.Fn.digest512_256
-      (Spec.Sha512.digestContract RISCV64.abi 32 Spec.Sha512.sha512_256 448) 0 :=
-  verifiedScrubbedSel (api := Spec.Sha512.digest512_256Api) (W := 448)
+      (Spec.Sha512.digestContract RISCV64.abi 32 Spec.Sha512.sha512_256 (448 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Sha512.digest512_256Api) (W := 448)
     { code := Impl.MdStream.RISCV64.Digest.digest Impl.Sha512.RISCV64.Fn.hash512_256,
       verified := Proof.Hmac.Stream.RISCV64.Sha512_256.digest }
     _ [] (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.digestPost_out 32 Spec.Sha512.sha512_256 64 (by decide)))
     (by lit_decide) (hbp_nil _) residue.2.2.2
+    (hsat := by frame_sat)
 
 end VG.Proof.Sha512.RISCV64

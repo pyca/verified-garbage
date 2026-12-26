@@ -102,6 +102,10 @@ vg_sm3_init:
 vg_sm3_update:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -144
 	ld zero, 0(sp)
 	addi t0, sp, 0
@@ -246,6 +250,9 @@ vg_sm3_update:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -253,6 +260,10 @@ vg_sm3_update:
 vg_sm3_finalize:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -144
 	ld zero, 0(sp)
 	addi t0, sp, 0
@@ -507,6 +518,9 @@ vg_sm3_finalize:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

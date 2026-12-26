@@ -156,6 +156,24 @@ private theorem pcSat_pre (words : List (BitVec 64)) :
     | decide
     | rfl
 
+/-- `pcSat_pre`, with the frame record's 16 more bytes of stack. -/
+private theorem pcSat_pre16 (words : List (BitVec 64)) :
+    (Spec.Ffdh.generationPrecomputeContract RISCV64.abi 16).pre (stripConsts [(tableSym, words)] (pcSatState words)) := by
+  sig_pre [Spec.Ffdh.generationPrecomputeContract, Spec.Ffdh.generationPrecomputeSig, RISCV64.abi, RISCV64.argRegs,
+    List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid, Spec.Rsa.scratchWords]
+  have hdv : Spec.Ffdh.domainValid (BitVec.toNat (64 : BitVec 64))
+      (Spec.Rsa.bytesAt (pcSatMem words) 12288 (BitVec.toNat (128 : BitVec 64))) = true := by
+    have := pcSat_domain words
+    change Spec.Rsa.bytesAt (pcSatMem words) 12288 128 = _ at this
+    rw [show BitVec.toNat (64 : BitVec 64) = 64 from rfl, show BitVec.toNat (128 : BitVec 64) = 128 from rfl, this]
+    exact CachedSat.domain_valid
+  repeat' apply And.intro
+  all_goals first
+    | with_reducible exact hdv
+    | (apply Region.disjoint_of_sep; decide)
+    | decide
+    | rfl
+
 private theorem pcGeometry :
     (0x100000 : Addr).toNat + 8 * 2218 ≤ 2 ^ 64 ∧
     (⟨0x100000, 8 * 2218⟩ : Region).Disjoint ⟨0x200000, 2200⟩ ∧
@@ -196,12 +214,59 @@ private theorem pcSat_consts (words : List (BitVec 64)) (size : words.length = 2
     obtain ⟨c, rfl, rfl⟩ := hr
     exact (by decide : (0x100000 : BitVec 64).toNat % 64 = 0)
 
+/-- `pcSat_consts`, with the frame record's 16 bytes of stack. -/
+private theorem pcSat_consts16 (words : List (BitVec 64)) (size : words.length = 2218) :
+    ConstsOk [(tableSym, words)] 16 (pcSatState words) := by
+  refine ⟨?_, ?_, ?_, fun r hr => ?_⟩
+  · simp only [constRegs, Abi.constRegions, pcSatState, List.map_cons, List.map_nil, size]
+    rfl
+  · intro c hc i hi
+    obtain rfl := List.mem_singleton.mp hc
+    rw [← constMem_held 0x100000 words (by rw [size]; decide) i hi]
+    apply Mem.readW_congr
+    intro j hj
+    show pcSatMem words _ = _
+    unfold pcSatMem
+    apply ite_eq_left
+    have hi' : i < 2218 := by rw [← size]; exact hi
+    rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+    change ((0x100000 : BitVec 64) + BitVec.ofNat 64 (8 * i + j) - 0x100000).toNat < 17744
+    rw [Offset.add_sub_cancel_left, BitVec.toNat_ofNat]
+    omega
+  · intro r hr
+    simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
+    obtain ⟨c, rfl, rfl⟩ := hr
+    rw [size]
+    refine ⟨pcGeometry.1, fun q hq => ?_, fun q hq => ?_⟩
+    · change q ∈ ([⟨0x200000, 2200⟩, ⟨0x4000, 8448⟩] : List Region) at hq
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl
+      · exact pcGeometry.2.1
+      · exact pcGeometry.2.2
+    · change q ∈ ([⟨(0x8000 : Addr) - BitVec.ofNat 64 16, 16⟩] : List Region) at hq
+      rw [List.mem_singleton] at hq
+      subst hq
+      exact (Region.disjoint_of_sep (by decide) :
+        (⟨0x100000, 8 * 2218⟩ : Region).Disjoint ⟨(0x8000 : Addr) - BitVec.ofNat 64 16, 16⟩)
+  · simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
+    obtain ⟨c, rfl, rfl⟩ := hr
+    exact (by decide : (0x100000 : BitVec 64).toNat % 64 = 0)
+
 private theorem pcSatAux (words : List (BitVec 64)) (size : words.length = 2218) :
     ∃ s, (Spec.Ffdh.generationPrecomputeContract (RISCV64.abi.withConsts [(tableSym, words)])).pre s :=
   ⟨pcSatState words, pre_consts.mpr ⟨pcSat_pre words, pcSat_consts words size⟩⟩
 
 theorem precompute_sat : ∃ s, (Spec.Ffdh.generationPrecomputeContract (RISCV64.abi.withConsts tableConsts)).pre s :=
   pcSatAux VG.Impl.Ffdh.VettedGroups.tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length
+
+private theorem pcSatAux16 (words : List (BitVec 64)) (size : words.length = 2218) :
+    ∃ s, (Spec.Ffdh.generationPrecomputeContract (RISCV64.abi.withConsts [(tableSym, words)]) 16).pre s :=
+  ⟨pcSatState words, pre_consts.mpr ⟨pcSat_pre16 words, pcSat_consts16 words size⟩⟩
+
+/-- `precompute_sat`, with the frame record's 16 more bytes of stack. -/
+theorem precompute_sat16 :
+    ∃ s, (Spec.Ffdh.generationPrecomputeContract (RISCV64.abi.withConsts tableConsts) 16).pre s :=
+  pcSatAux16 VG.Impl.Ffdh.VettedGroups.tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length
 
 theorem pc_implies : pcContract.Implies (Spec.Ffdh.generationPrecomputeContract (RISCV64.abi.withConsts tableConsts)) where
   pre s h := by

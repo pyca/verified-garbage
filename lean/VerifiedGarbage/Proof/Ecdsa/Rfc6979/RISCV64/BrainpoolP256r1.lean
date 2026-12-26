@@ -225,9 +225,11 @@ theorem sym_ok : Impl.Ecdsa.RISCV64.Comb.brainpoolP256r1Sym ∉ Proof.HmacTable.
 its contract in constant time and returns without secret residue. -/
 theorem sign_scrubbed (hL : VG.Proof.Weierstrass.Law Spec.BrainpoolP256r1.curve) :
     VerifiedScrubbed RISCV64.target (Impl.Ecdsa.Rfc6979.RISCV64.Fn.brainpoolp256r1 fns)
-      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1 (kit hL).K variants) 32 :=
+      (specK16 Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1 (kit hL).K variants) 32 :=
   Proof.Ecdsa.Rfc6979.RISCV64.Scrub.sign_scrubbed Impl.Ecdsa.Rfc6979.RISCV64.Fn.brainpoolp256r1Cfg
     (verifiedT hL variants ⟨Proof.Ecdsa.Rfc6979.RISCV64.Scrub.variants_ok, sym_ok⟩) rfl stub_side
+    (sat_one16 (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1) Proof.Ecdsa.Rfc6979.RISCV64.Scrub.variants_ok VG.Proof.Ecdsa.RISCV64.BrainpoolP256r1.Comb.combSatMem sym_ok
+    (by rw [VG.Proof.Ecdsa.RISCV64.BrainpoolP256r1.Comb.combWords_length]; decide) VG.Proof.Ecdsa.RISCV64.BrainpoolP256r1.Comb.combSatMem_held (by decide) rfl)
 
 end
 

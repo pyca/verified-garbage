@@ -17,7 +17,7 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes, and aligned for `u64`.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_ec_brainpoolp320r1_compress_public_key_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 41], public: *const [u8; 81], scratch: *mut [u64; 1024]) -> u32 {
@@ -40,7 +40,7 @@ pub unsafe fn vg_ec_brainpoolp320r1_compress_public_key_auto(_dit: verified_garb
 /// * `scratch` must be valid for reads and writes of 8192 bytes, and aligned for `u64`.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_ec_brainpoolp320r1_decompress_public_key_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 81], public: *const [u8; 41], scratch: *mut [u64; 1024]) -> u32 {

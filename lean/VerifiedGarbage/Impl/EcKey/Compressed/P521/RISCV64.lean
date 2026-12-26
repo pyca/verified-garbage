@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.EcKey.Compressed.RISCV64
 public import VerifiedGarbage.Impl.Ecdh.P521.RISCV64
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-! # P-521's point compression and decompression on RISC-V -/
 
@@ -28,12 +29,14 @@ stack), so that it returns without secret residue. -/
 
 namespace VG.Impl.EcKey.Compressed.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 
 /-- `vg_ec_p521_compress_public_key` as emitted. -/
-def compressP521 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.EcKey.Compressed.RISCV64.compressP521
+def compressP521 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.EcKey.Compressed.RISCV64.compressP521)
 
 /-- `vg_ec_p521_decompress_public_key` as emitted. -/
-def decompressP521 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.EcKey.Compressed.RISCV64.decompressP521
+def decompressP521 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.EcKey.Compressed.RISCV64.decompressP521)
 
 end VG.Impl.EcKey.Compressed.RISCV64.Fn

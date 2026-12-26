@@ -15,13 +15,13 @@
 /// * `seed` must originate from a cryptographically secure random generator.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `out`, `seed` and `scratch` may overlap the 1328 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `seed` and `scratch` may overlap the 1344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed448_public_key(out: *mut [u8; 57], seed: *const [u8; 57], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "NXEDMAEAioYjvHYHI7CGCSO0lgkjuKYJI7wWCKqLLoyyjDaNgUIjsFwAI7RcACO4XAAjvFwAI7BcAiO0XAIjuFwCI7xcAiOwXAQjtFwEI7hcBCO8XAQjsFwGI7RcBiO4XAYjvFwGI7BcCCO0XAgjuFwII7xcCCOwXAojtFwKI7hcCiO8XAojsFwM4oYBRmaFkwWACBMHkAM="
+.base64 "QREG5CLgAAg1cQMwAQCKhiO8dgcjsIYJI7SWCSO4pgkjvBYIqosujLKMNo2BQiOwXAAjtFwAI7hcACO8XAAjsFwCI7RcAiO4XAIjvFwCI7BcBCO0XAQjuFwEI7xcBCOwXAYjtFwGI7hcBiO8XAYjsFwII7RcCCO4XAgjvFwII7BcCiO0XAojuFwKI7xcCiOwXAzihgFGZoWTBYAIEweQAw=="
 call {vg_keccak_absorb}
 .base64 "KoZmhZMFgAj9Rg=="
 call {vg_keccak_pad}
@@ -33,7 +33,7 @@ call {vg_ed448_scalar_base}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBUwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBUwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_keccak_absorb = sym super::ed448::vg_keccak_absorb::vg_keccak_absorb,
@@ -60,13 +60,13 @@ bnez t2, 20b
 /// * `seed` must originate from a cryptographically secure random generator.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `seed`, `pk`, `context` or `message` (distinct Rust objects never do).
-/// * None of `out`, `seed`, `pk`, `context`, `message` and `scratch` may overlap the 1696 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `seed`, `pk`, `context`, `message` and `scratch` may overlap the 1712 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed448_sign_cached(out: *mut [u8; 114], seed: *const [u8; 57], pk: *const [u8; 57], context: *const u8, ctxlen: usize, message: *const u8, len: usize, scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEB3wMwAQCKghODggAjsGIAioKDsgIAI7BSHSO0khwjuCIdI7xyHSOwgh8jtJIfI7iiHyO8sh8jsBIgqorGhC6Jtos6jL6MQo2WjYNHBgAjgP0Yg0cWAKOA/RiDRyYAI4H9GINHNgCjgf0Yg0dGACOC/RiDR1YAo4L9GINHZgAjg/0Yg0d2AKOD/RiDR4YAI4T9GINHlgCjhP0Yg0emACOF/RiDR7YAo4X9GINHxgAjhv0Yg0fWAKOG/RiDR+YAI4f9GINH9gCjh/0Yg0cGASOI/RiDRxYBo4j9GINHJgEjif0Yg0c2AaOJ/RiDR0YBI4r9GINHVgGjiv0Yg0dmASOL/RiDR3YBo4v9GINHhgEjjP0Yg0eWAaOM/RiDR6YBI439GINHtgGjjf0Yg0fGASOO/RiDR9YBo479GINH5gEjj/0Yg0f2AaOP/RiDRwYCI4D9GoNHFgKjgP0ag0cmAiOB/RqDRzYCo4H9GoNHRgIjgv0ag0dWAqOC/RqDR2YCI4P9GoNHdgKjg/0ag0eGAiOE/RqDR5YCo4T9GoNHpgIjhf0ag0e2AqOF/RqDR8YCI4b9GoNH1gKjhv0ag0fmAiOH/RqDR/YCo4f9GoNHBgMjiP0ag0cWA6OI/RqDRyYDI4n9GoNHNgOjif0ag0dGAyOK/RqDR1YDo4r9GoNHZgMji/0ag0d2A6OL/RqDR4YDI4z9Grc3NDibh0dGghc3eGdFGwg4lbPnBwEjsP0AgUcjhP0Ao4SNAYFCI7BUACO0VAAjuFQAI7xUACOwVAIjtFQCI7hUAiO8VAIjsFQEI7RUBCO4VAQjvFQEI7BUBiO0VAYjuFQGI7xUBiOwVAgjtFQII7hUCCO8VAgjsFQKI7RUCiO4VAojvFQKI7BUDMqGAUYmhZMFgAgTB5AD"
+.base64 "QREG5CLgAAgTAQHfAzABAIqCE4OCACOwYgCKgoOyAgAjsFIdI7SSHCO4Ih0jvHIdI7CCHyO0kh8juKIfI7yyHyOwEiCqisaELom2izqMvoxCjZaNg0cGACOA/RiDRxYAo4D9GINHJgAjgf0Yg0c2AKOB/RiDR0YAI4L9GINHVgCjgv0Yg0dmACOD/RiDR3YAo4P9GINHhgAjhP0Yg0eWAKOE/RiDR6YAI4X9GINHtgCjhf0Yg0fGACOG/RiDR9YAo4b9GINH5gAjh/0Yg0f2AKOH/RiDRwYBI4j9GINHFgGjiP0Yg0cmASOJ/RiDRzYBo4n9GINHRgEjiv0Yg0dWAaOK/RiDR2YBI4v9GINHdgGji/0Yg0eGASOM/RiDR5YBo4z9GINHpgEjjf0Yg0e2AaON/RiDR8YBI479GINH1gGjjv0Yg0fmASOP/RiDR/YBo4/9GINHBgIjgP0ag0cWAqOA/RqDRyYCI4H9GoNHNgKjgf0ag0dGAiOC/RqDR1YCo4L9GoNHZgIjg/0ag0d2AqOD/RqDR4YCI4T9GoNHlgKjhP0ag0emAiOF/RqDR7YCo4X9GoNHxgIjhv0ag0fWAqOG/RqDR+YCI4f9GoNH9gKjh/0ag0cGAyOI/RqDRxYDo4j9GoNHJgMjif0ag0c2A6OJ/RqDR0YDI4r9GoNHVgOjiv0ag0dmAyOL/RqDR3YDo4v9GoNHhgMjjP0atzc0OJuHR0aCFzd4Z0UbCDiVs+cHASOw/QCBRyOE/QCjhI0BgUIjsFQAI7RUACO4VAAjvFQAI7BUAiO0VAIjuFQCI7xUAiOwVAQjtFQEI7hUBCO8VAQjsFQGI7RUBiO4VAYjvFQGI7BUCCO0VAgjuFQII7xUCCOwVAojtFQKI7hUCiO8VAojsFQMyoYBRiaFkwWACBMHkAM="
 call {vg_keccak_absorb}
 .base64 "KoYmhZMFgAj9Rg=="
 call {vg_keccak_pad}
@@ -110,7 +110,7 @@ call {vg_ed448_scalar_mul_add}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAWoBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAWoBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_keccak_absorb = sym super::ed448::vg_keccak_absorb::vg_keccak_absorb,
@@ -135,13 +135,13 @@ bnez t2, 20b
 /// * `scratch` must be valid for reads and writes of 8192 bytes, and aligned for `u64`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `context`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `context`, `message`, `signature` and `scratch` may overlap the 1616 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `context`, `message`, `signature` and `scratch` may overlap the 1632 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed448_verify(pk: *const [u8; 57], context: *const u8, ctxlen: usize, message: *const u8, len: usize, signature: *const [u8; 114], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "IXEDMAEAioiTUoYA"
+.base64 "QREG5CLgAAghcQMwAQCKiJNShgA="
 beqz t0, 20f
 .base64 "AUU="
 j 21f
@@ -170,7 +170,7 @@ call {vg_ed448_verify_equation}
 22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 22b
-.base64 "IzBTACM0UwATAQFlASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwATAQFlASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_keccak_absorb = sym super::ed448::vg_keccak_absorb::vg_keccak_absorb,

@@ -631,4 +631,28 @@ theorem openBitslicedPost_out : ∀ vs m m₁ m₂ r, vs.length = (openBitsliced
       agree_of hb.2.2.2.1 i (by rw [BitVec.toNat_setWidth] at hi; omega_using [this, hi])]
   exact h key hk
 
+
+/-- Every read of memory that holds only zeros is zero. -/
+theorem read_zeroMem (a : Addr) : ∀ n, Mem.read (fun _ => 0) a n = 0
+  | 0 => rfl
+  | n + 1 => by
+    simp only [Mem.read, read_zeroMem _ n]
+    ext i; simp
+
+/-- In memory that holds only zeros, every buffer holds the bitsliced form of every
+key context: the precondition of the `*_bitsliced` functions is satisfiable. -/
+theorem ctxSlicedRepr_zero (bk ctx : Addr) : Spec.Gcm.CtxSlicedRepr (fun _ => 0) bk ctx := by
+  have hr : ∀ a w, Mem.readW (fun _ => 0) a w = 0 := fun a w => by
+    simp only [Mem.readW, read_zeroMem]; ext i; simp
+  have hb : ∀ p n, Spec.Aes.bytesAt (fun _ => 0) p n = List.replicate n 0 := fun p n => by
+    simp only [Spec.Aes.bytesAt, List.map_const', List.length_range]
+  have hh : Spec.Gcm.ctxH (fun _ => 0) ctx = 0 := by
+    simp only [Spec.Gcm.ctxH, Spec.Gcm.blockAt, hb]; decide
+  have ho : ∀ i < 9, Spec.Gcm.ghashOperand 0 i = 0 := by decide
+  refine ⟨fun j _ t _ b _ i _ => ?_, fun i hi j _ => ?_⟩
+  · simp only [hr, hb, Spec.Aes.roundKey, List.drop_replicate,
+      List.take_replicate]
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_replicate]; split <;> simp
+  · rw [hr, hh, ho i hi]; exact BitVec.zero_and.symm
+
 end VG.Proof.AesGcm

@@ -37,6 +37,7 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Cmac.RISCV64.Dbl
 public import VerifiedGarbage.Proof.Framework.RISCV64.Bytes
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Cmac.RISCV64.Dbl
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Bytes
 
@@ -2158,27 +2159,30 @@ theorem finishOut (stack : Nat) :
 contract in constant time and returns without secret residue. -/
 theorem init_scrubbed :
     VerifiedScrubbed target Impl.CmacTripleDes.Stream.RISCV64.Fn.init
-      (Spec.Cmac.tdesStreamInitContract RISCV64.abi 1584) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.tdesStreamInitApi) (W := 1584)
+      (Spec.Cmac.tdesStreamInitContract RISCV64.abi (1584 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Cmac.tdesStreamInitApi) (W := 1584)
     { code := _, verified := Proof.CmacTripleDes.Stream.RISCV64.init_framed } (initOut _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_cmac_triple_des_absorb` as emitted (`Impl.CmacTripleDes.Stream.RISCV64.Fn.absorb`) meets its
 contract in constant time and returns without secret residue. -/
 theorem absorb_scrubbed :
     VerifiedScrubbed target Impl.CmacTripleDes.Stream.RISCV64.Fn.absorb
-      (Spec.Cmac.tdesAbsorbContract RISCV64.abi 1632) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.tdesAbsorbApi) (W := 1632)
+      (Spec.Cmac.tdesAbsorbContract RISCV64.abi (1632 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Cmac.tdesAbsorbApi) (W := 1632)
     { code := _, verified := Proof.CmacTripleDes.Stream.RISCV64.absorb_framed } (absorbOut _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_cmac_triple_des_finish` as emitted (`Impl.CmacTripleDes.Stream.RISCV64.Fn.finish`) meets its
 contract in constant time and returns without secret residue. -/
 theorem finish_scrubbed :
     VerifiedScrubbed target Impl.CmacTripleDes.Stream.RISCV64.Fn.finish
-      (Spec.Cmac.tdesFinishContract RISCV64.abi 1584) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.tdesFinishApi) (W := 1584)
+      (Spec.Cmac.tdesFinishContract RISCV64.abi (1584 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Cmac.tdesFinishApi) (W := 1584)
     { code := _, verified := Proof.CmacTripleDes.Stream.RISCV64.finish_framed } (finishOut _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.CmacTripleDes.Stream.RISCV64.Scrub

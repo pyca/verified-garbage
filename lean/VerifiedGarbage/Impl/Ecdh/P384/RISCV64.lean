@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Ecdsa.P384.RISCV64
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Comb.P384
 public import VerifiedGarbage.Impl.Weierstrass.Layout.CheckPoint
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-! # P-384's check of a public point and public keys on RISC-V
 
@@ -34,9 +35,11 @@ stack), so that it returns without secret residue. ECDH's is with ECDH, in
 
 namespace VG.Impl.Ecdh.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 
 /-- `vg_ec_p384_public_key` as emitted. -/
-def publicKeyP384 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.publicKeyP384
+def publicKeyP384 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.publicKeyP384)
 
 end VG.Impl.Ecdh.RISCV64.Fn

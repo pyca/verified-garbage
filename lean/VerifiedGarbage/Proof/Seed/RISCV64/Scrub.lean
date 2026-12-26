@@ -113,6 +113,7 @@ meta import VerifiedGarbage.Impl.Seed.RISCV64.Ecb
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Spec.Seed
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Impl.StackScratch.RISCV64
 meta import VerifiedGarbage.Proof.Framework.RISCV64.StackScratch
 meta import VerifiedGarbage.Proof.Framework.Bitslice.Atoms
@@ -2131,80 +2132,88 @@ theorem ecbDecrypt_scrubbed :
 in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Seed.RISCV64.Fn.cbcEncryptChained
-      (Spec.Seed.cbcEncryptChainedContract RISCV64.abi (Proof.Seed.RISCV64.Modes.frameBytes 1)) 0 :=
-  verifiedScrubbedAll (api := Spec.Seed.cbcEncryptChainedApi) (W := 1120) (rb := 0)
+      (Spec.Seed.cbcEncryptChainedContract RISCV64.abi ((Proof.Seed.RISCV64.Modes.frameBytes 1) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Seed.cbcEncryptChainedApi) (W := 1120) (rb := 0)
     { code := Impl.Seed.RISCV64.cbcEncryptChained
       verified := Proof.Seed.RISCV64.Modes.cbcEncryptChained_verified }
     (cbcEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Seed.cbcDecryptChainedApi` as emitted (`Impl.Seed.RISCV64.Fn.cbcDecryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Seed.RISCV64.Fn.cbcDecryptChained
-      (Spec.Seed.cbcDecryptChainedContract RISCV64.abi (Proof.Seed.RISCV64.Modes.frameBytes 16)) 0 :=
-  verifiedScrubbedAll (api := Spec.Seed.cbcDecryptChainedApi) (W := 1360) (rb := 0)
+      (Spec.Seed.cbcDecryptChainedContract RISCV64.abi ((Proof.Seed.RISCV64.Modes.frameBytes 16) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Seed.cbcDecryptChainedApi) (W := 1360) (rb := 0)
     { code := Impl.Seed.RISCV64.cbcDecryptChained
       verified := Proof.Seed.RISCV64.Modes.cbcDecryptChained_verified }
     (cbcDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Seed.cfbEncryptApi` as emitted (`Impl.Seed.RISCV64.Fn.cfbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Seed.RISCV64.Fn.cfbEncrypt
-      (Spec.Seed.cfbEncryptContract RISCV64.abi (Proof.Seed.RISCV64.Modes.frameBytes 1)) 0 :=
-  verifiedScrubbedAll (api := Spec.Seed.cfbEncryptApi) (W := 1120) (rb := 0)
+      (Spec.Seed.cfbEncryptContract RISCV64.abi ((Proof.Seed.RISCV64.Modes.frameBytes 1) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Seed.cfbEncryptApi) (W := 1120) (rb := 0)
     { code := Impl.Seed.RISCV64.cfbEncrypt
       verified := Proof.Seed.RISCV64.Modes.cfbEncrypt_verified }
     (cfbEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Seed.cfbDecryptApi` as emitted (`Impl.Seed.RISCV64.Fn.cfbDecrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Seed.RISCV64.Fn.cfbDecrypt
-      (Spec.Seed.cfbDecryptContract RISCV64.abi (Proof.Seed.RISCV64.Modes.frameBytes 16)) 0 :=
-  verifiedScrubbedAll (api := Spec.Seed.cfbDecryptApi) (W := 1360) (rb := 0)
+      (Spec.Seed.cfbDecryptContract RISCV64.abi ((Proof.Seed.RISCV64.Modes.frameBytes 16) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Seed.cfbDecryptApi) (W := 1360) (rb := 0)
     { code := Impl.Seed.RISCV64.cfbDecrypt
       verified := Proof.Seed.RISCV64.Modes.cfbDecrypt_verified }
     (cfbDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Seed.cfbEncryptFinalApi` as emitted (`Impl.Seed.RISCV64.Fn.cfbEncryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Seed.RISCV64.Fn.cfbEncryptFinal
-      (Spec.Seed.cfbEncryptFinalContract RISCV64.abi (Proof.Seed.RISCV64.Modes.frameBytes 1)) 0 :=
-  verifiedScrubbedAll (api := Spec.Seed.cfbEncryptFinalApi) (W := 1120) (rb := 0)
+      (Spec.Seed.cfbEncryptFinalContract RISCV64.abi ((Proof.Seed.RISCV64.Modes.frameBytes 1) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Seed.cfbEncryptFinalApi) (W := 1120) (rb := 0)
     { code := Impl.Seed.RISCV64.cfbEncryptFinal
       verified := Proof.Seed.RISCV64.Modes.cfbEncryptFinal_verified }
     (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Seed.cfbDecryptFinalApi` as emitted (`Impl.Seed.RISCV64.Fn.cfbDecryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Seed.RISCV64.Fn.cfbDecryptFinal
-      (Spec.Seed.cfbDecryptFinalContract RISCV64.abi (Proof.Seed.RISCV64.Modes.frameBytes 1)) 0 :=
-  verifiedScrubbedAll (api := Spec.Seed.cfbDecryptFinalApi) (W := 1120) (rb := 0)
+      (Spec.Seed.cfbDecryptFinalContract RISCV64.abi ((Proof.Seed.RISCV64.Modes.frameBytes 1) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Seed.cfbDecryptFinalApi) (W := 1120) (rb := 0)
     { code := Impl.Seed.RISCV64.cfbDecryptFinal
       verified := Proof.Seed.RISCV64.Modes.cfbDecryptFinal_verified }
     (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Seed.ofbApi` as emitted (`Impl.Seed.RISCV64.Fn.ofb`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Seed.RISCV64.Fn.ofb
-      (Spec.Seed.ofbContract RISCV64.abi (Proof.Seed.RISCV64.Modes.frameBytes 1)) 0 :=
-  verifiedScrubbedAll (api := Spec.Seed.ofbApi) (W := 1120) (rb := 0)
+      (Spec.Seed.ofbContract RISCV64.abi ((Proof.Seed.RISCV64.Modes.frameBytes 1) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Seed.ofbApi) (W := 1120) (rb := 0)
     { code := Impl.Seed.RISCV64.ofb
       verified := Proof.Seed.RISCV64.Modes.ofb_verified }
     (ofbOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Seed.ofbFinalApi` as emitted (`Impl.Seed.RISCV64.Fn.ofbFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Seed.RISCV64.Fn.ofbFinal
-      (Spec.Seed.ofbFinalContract RISCV64.abi (Proof.Seed.RISCV64.Modes.frameBytes 1)) 0 :=
-  verifiedScrubbedAll (api := Spec.Seed.ofbFinalApi) (W := 1120) (rb := 0)
+      (Spec.Seed.ofbFinalContract RISCV64.abi ((Proof.Seed.RISCV64.Modes.frameBytes 1) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Seed.ofbFinalApi) (W := 1120) (rb := 0)
     { code := Impl.Seed.RISCV64.ofbFinal
       verified := Proof.Seed.RISCV64.Modes.ofbFinal_verified }
     (ofbFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Seed.RISCV64.Scrub

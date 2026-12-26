@@ -50,6 +50,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Rsa.RISCV64.Scrub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Bignum.Octets
 meta import VerifiedGarbage.Proof.Bignum.RISCV64.PubCorrect
 meta import VerifiedGarbage.Proof.Ffdh.Domain
@@ -1834,20 +1835,24 @@ theorem keyInit_scrubbed :
 
 theorem checkPublic_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.RISCV64.Fn.checkPublic
-      (Spec.Ffdh.checkPublicContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPublicApi) (W := 0)
+      (Spec.Ffdh.checkPublicContract abi 16) 32 :=
+  framedScrubbedAll (api := Spec.Ffdh.checkPublicApi) (W := 0)
     { code := Impl.Ffdh.RISCV64.Domain.checkPublic
       verified := Proof.Ffdh.RISCV64.Domain.checkPublic_verified }
     (checkPublicOut _) (by exact sides.2.2.1)
+    (hsat := by frame_sat [0, 128, 64, 0, 64, 0, 2048] using
+                  ⟨(by unfold Spec.Ffdh.pLenValid; decide), Or.inl rfl, rfl, (by unfold Spec.Rsa.scratchWords; decide)⟩)
 
 theorem checkDomain_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.RISCV64.Fn.checkDomain
-      (Spec.Ffdh.checkDomainContract (abi.withConsts Impl.Ffdh.RISCV64.VettedValidation.tableConsts)) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkDomainApi) (W := 0)
+      (Spec.Ffdh.checkDomainContract (abi.withConsts Impl.Ffdh.RISCV64.VettedValidation.tableConsts) 16) 32 :=
+  framedScrubbedAll (api := Spec.Ffdh.checkDomainApi) (W := 0)
     { code := Impl.Ffdh.RISCV64.VettedValidation.code
       verified := Proof.Ffdh.RISCV64.VettedValidation.verified
       consts := Impl.Ffdh.RISCV64.VettedValidation.tableConsts }
     (checkDomainOut 0 Impl.Ffdh.RISCV64.VettedValidation.tableConsts) (by exact sides.2.2.2.1)
+    (hsat := by frame_sat [0, 128, 64, 0, 2048] using
+                  ⟨(by unfold Spec.Ffdh.pLenValid; decide), Or.inl rfl, (by unfold Spec.Rsa.scratchWords; decide)⟩)
 
 theorem exchange_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.RISCV64.Fn.exchange
@@ -1875,12 +1880,13 @@ theorem checkPrivate_scrubbed :
 
 theorem precompute_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.RISCV64.Fn.precompute
-      (Spec.Ffdh.generationPrecomputeContract (abi.withConsts Impl.Ffdh.RISCV64.VettedValidation.tableConsts)) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.generationPrecomputeApi) (W := 0)
+      (Spec.Ffdh.generationPrecomputeContract (abi.withConsts Impl.Ffdh.RISCV64.VettedValidation.tableConsts) 16) 32 :=
+  framedScrubbedAll (api := Spec.Ffdh.generationPrecomputeApi) (W := 0)
     { code := Impl.Ffdh.RISCV64.Cached.Precompute.code
       verified := Proof.Ffdh.RISCV64.Cached.pc_verified
       consts := Impl.Ffdh.RISCV64.VettedValidation.tableConsts }
     (generationPrecomputeOut 0 Impl.Ffdh.RISCV64.VettedValidation.tableConsts) (by exact sides.2.2.2.2.2.2.2.1)
+    (hsat := by exact Proof.Ffdh.RISCV64.Cached.precompute_sat16)
 
 theorem cachedKeySearch_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.RISCV64.Fn.cachedKeySearch

@@ -26,6 +26,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Sha256.RISCV64.Compress
 import VerifiedGarbage.Proof.SlhDsa.RISCV64.Thash4Sha2Lit
 import VerifiedGarbage.Proof.SlhDsa.RISCV64.Thash4Lit
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
@@ -797,45 +798,49 @@ theorem keyGenOut (p : Params) (stack : Nat) :
 open VG.RISCV64.Scrub in
 theorem keyGen128s_scrubbed :
     VerifiedScrubbed target (Impl.SlhDsa.RISCV64.Fn.keyGen shake_128s (Fn.shakeFns shake_128s "128s"))
-      (keyGenShake_128sApi.contract RISCV64.abi 608) 0 :=
-  verifiedScrubbedAll (api := keyGenShake_128sApi)
+      (keyGenShake_128sApi.contract RISCV64.abi (608 + 16)) 0 :=
+  framedScrubbedAll (api := keyGenShake_128sApi)
     { code := Shake.keyGen shake_128s (Fn.shakeFns shake_128s "128s")
       contract := keyGenShake_128sApi.contract RISCV64.abi 608
       verified := keyGen_verified (.inl rfl) (kgOk_shake _ (.inl rfl) _) (prepCT_shake _ _) }
     (keyGenOut _ 608) (show scrubSide (Shake.keyGen shake_128s (Fn.shakeFns shake_128s "128s")) 608 0 [] = true by
       lit_decide)
+    (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
 theorem keyGen128f_scrubbed :
     VerifiedScrubbed target (Impl.SlhDsa.RISCV64.Fn.keyGen shake_128f (Fn.shakeFns shake_128f "128f"))
-      (keyGenShake_128fApi.contract RISCV64.abi 608) 0 :=
-  verifiedScrubbedAll (api := keyGenShake_128fApi)
+      (keyGenShake_128fApi.contract RISCV64.abi (608 + 16)) 0 :=
+  framedScrubbedAll (api := keyGenShake_128fApi)
     { code := Shake.keyGen shake_128f (Fn.shakeFns shake_128f "128f")
       contract := keyGenShake_128fApi.contract RISCV64.abi 608
       verified := keyGen_verified (.inr (.inl rfl)) (kgOk_shake _ (.inr (.inl rfl)) _) (prepCT_shake _ _) }
     (keyGenOut _ 608) (show scrubSide (Shake.keyGen shake_128f (Fn.shakeFns shake_128f "128f")) 608 0 [] = true by
       lit_decide)
+    (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
 theorem keyGen256s_scrubbed :
     VerifiedScrubbed target (Impl.SlhDsa.RISCV64.Fn.keyGen shake_256s (Fn.shakeFns shake_256s "256s"))
-      (keyGenShake_256sApi.contract RISCV64.abi 608) 0 :=
-  verifiedScrubbedAll (api := keyGenShake_256sApi)
+      (keyGenShake_256sApi.contract RISCV64.abi (608 + 16)) 0 :=
+  framedScrubbedAll (api := keyGenShake_256sApi)
     { code := Shake.keyGen shake_256s (Fn.shakeFns shake_256s "256s")
       contract := keyGenShake_256sApi.contract RISCV64.abi 608
       verified := keyGen_verified (.inr (.inr (.inl rfl))) (kgOk_shake _ (.inr (.inr rfl)) _) (prepCT_shake _ _) }
     (keyGenOut _ 608) (show scrubSide (Shake.keyGen shake_256s (Fn.shakeFns shake_256s "256s")) 608 0 [] = true by
       lit_decide)
+    (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
 theorem keyGenSha2_128s_scrubbed :
     VerifiedScrubbed target (Impl.SlhDsa.RISCV64.Fn.keyGenSha2 sha2_128s (Fn.sha2Fns sha2_128s "128s"))
-      (keyGenSha2_128sApi.contract RISCV64.abi 608) 0 :=
-  verifiedScrubbedAll (api := keyGenSha2_128sApi)
+      (keyGenSha2_128sApi.contract RISCV64.abi (608 + 16)) 0 :=
+  framedScrubbedAll (api := keyGenSha2_128sApi)
     { code := Shake.keyGen sha2_128s (Fn.sha2Fns sha2_128s "128s")
       contract := keyGenSha2_128sApi.contract RISCV64.abi 608
       verified := keyGen_verified (.inr (.inr (.inr rfl))) (kgOk_sha2 _) (prepCT_sha2 _) }
     (keyGenOut _ 608) (show scrubSide (Shake.keyGen sha2_128s (Fn.sha2Fns sha2_128s "128s")) 608 0 [] = true by
       lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.SlhDsa.RISCV64.KeyGen

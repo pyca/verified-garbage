@@ -7,6 +7,10 @@
 vg_aes_xts_encrypt_unit:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi t0, a6, 39
 	andi t0, t0, -8
 	sd ra, 0(t0)
@@ -147,6 +151,9 @@ vg_aes_xts_encrypt_unit:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -154,6 +161,10 @@ vg_aes_xts_encrypt_unit:
 vg_aes_xts_decrypt_unit:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi t0, a6, 39
 	andi t0, t0, -8
 	sd ra, 0(t0)
@@ -435,6 +446,9 @@ vg_aes_xts_decrypt_unit:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

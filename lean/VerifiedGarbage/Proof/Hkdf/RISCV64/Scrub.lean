@@ -12,6 +12,7 @@ public import VerifiedGarbage.Proof.Hkdf.RISCV64.Expand
 public import VerifiedGarbage.Proof.Hkdf.RISCV64.Extract
 public import VerifiedGarbage.Proof.Hkdf.RISCV64.Key
 public import VerifiedGarbage.Proof.Variants.MdHash.RISCV64
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Offset
@@ -131,6 +132,10 @@ theorem tabMem_held (vs : List HVar) (w : HVar) (s : State) (hs : s.syms = symT 
 abbrev specKey (vs : List HVar) : Contract isa :=
   Spec.Hkdf.keyContract (RISCV64.abi.withTables Spec.Hkdf.keySig [("hmac", tables vs)]) keyStack
 
+/-- `specKey` with the frame record's 16 more bytes of stack. -/
+abbrev specKey16 (vs : List HVar) : Contract isa :=
+  Spec.Hkdf.keyContract (RISCV64.abi.withTables Spec.Hkdf.keySig [("hmac", tables vs)]) (keyStack + 16)
+
 /-- The contract with the table of `w`, and its index. -/
 def KeyW (vs : List HVar) (w : HVar) (s : State) : Prop :=
   (keyR w (fnsOf vs) (names vs) keyStack).pre s ∧ IdxW .a3 w s
@@ -236,6 +241,31 @@ theorem key_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey vs).pre s := by
        obtain rfl := Option.some.inj (hH.symm.trans hG)
        rw [hS w hv]; rfl)
 
+/-- `key_sat`, with the frame record's 16 more bytes of stack. -/
+theorem key_sat16 (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey16 vs).pre s := by
+  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2
+  refine ⟨keySat vs w, ?_⟩
+  sig_pre [Spec.Hkdf.keyContract, Spec.Hkdf.keySig, Spec.Hkdf.keyPre,
+    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+    RISCV64.abi, RISCV64.argRegs, stackBelow, keyStack, String.reduceEq, Option.map_some,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
+    List.append_nil, names_eq]
+  have hh := held_tableOf (tabMem_held vs w (keySat vs w) rfl)
+  have hG : Spec.HmacTable.hashAt 64 (keySat vs w).mem 0x300000 = some w.G := hashAt_tableOf hh.2.1
+  simp only [keySat] at hG ⊢
+  sig_and_intros
+  all_goals first
+    | decide
+    | rfl
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, tabMem_held vs w (keySat vs w) rfl⟩
+    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+    | exact Region.disjoint_of_sep (by
+        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
+    | bv_omega
+    | (intro H hH
+       obtain rfl := Option.some.inj (hH.symm.trans hG)
+       rw [hS w hv]; rfl)
+
 /-- `vg_hkdf_key`, with the tables of `vs`, meets `Spec.Hkdf.keyContract`. -/
 theorem key_spec (hO : OK vs) (hS : Streams vs) : Verified RISCV64.target (key (fnsOf vs)) (specKey vs) :=
   Verified.of_correct (fun _ h => keyT_ok hS h) keyT_ct (key_implies hO (key_sat hO hS))
@@ -249,6 +279,10 @@ open VG.Proof.Hkdf.RISCV64.Extract (extractR xStack extract_correct extract_ct)
 /-- The contract on the arguments, with the tables of `vs`. -/
 abbrev specExtract (vs : List HVar) : Contract isa :=
   Spec.Hkdf.extractContract (RISCV64.abi.withTables Spec.Hkdf.extractSig [("hmac", tables vs)]) xStack
+
+/-- `specExtract` with the frame record's 16 more bytes of stack. -/
+abbrev specExtract16 (vs : List HVar) : Contract isa :=
+  Spec.Hkdf.extractContract (RISCV64.abi.withTables Spec.Hkdf.extractSig [("hmac", tables vs)]) (xStack + 16)
 
 /-- The contract with the table of `w`, and its index. -/
 def ExtractW (vs : List HVar) (w : HVar) (s : State) : Prop :=
@@ -369,6 +403,33 @@ theorem extract_sat (hO : OK vs) : ∃ s, (specExtract vs).pre s := by
        obtain rfl := Option.some.inj (hH.symm.trans hG)
        exact ⟨w.t.l.len.symm, by rw [w.hmac]; rfl⟩)
 
+/-- `extract_sat`, with the frame record's 16 more bytes of stack. -/
+theorem extract_sat16 (hO : OK vs) : ∃ s, (specExtract16 vs).pre s := by
+  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2
+  refine ⟨extractSat vs w, ?_⟩
+  sig_pre [Spec.Hkdf.extractContract, Spec.Hkdf.extractSig, Spec.Hkdf.extractPre,
+    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+    RISCV64.abi, RISCV64.argRegs, stackBelow, xStack, String.reduceEq, Option.map_some,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
+    List.append_nil, names_eq]
+  have hh := held_tableOf (tabMem_held vs w (extractSat vs w) rfl)
+  have hG : Spec.HmacTable.hashAt 64 (extractSat vs w).mem 0x300000 = some w.G := hashAt_tableOf hh.2.1
+  have hD := w.hH.hD64
+  have hDn : (BitVec.ofNat 64 w.H.D).toNat = w.H.D := by rw [BitVec.toNat_ofNat]; omega_using [hD]
+  simp only [extractSat, hDn] at hG ⊢
+  sig_and_intros
+  all_goals first
+    | decide
+    | rfl
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, tabMem_held vs w (extractSat vs w) rfl⟩
+    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+    | exact Region.disjoint_of_sep (by
+        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
+    | bv_omega
+    | (intro H hH
+       obtain rfl := Option.some.inj (hH.symm.trans hG)
+       exact ⟨w.t.l.len.symm, by rw [w.hmac]; rfl⟩)
+
 /-- `vg_hkdf_extract`, with the tables of `vs`, meets `Spec.Hkdf.extractContract`. -/
 theorem extract_spec (hO : OK vs) :
     Verified RISCV64.target (Impl.Hkdf.RISCV64.extract (fnsOf vs)) (specExtract vs) :=
@@ -383,6 +444,10 @@ open VG.Proof.Hkdf.RISCV64.Expand (expandR eStack expand_correct expand_ct)
 /-- The contract on the arguments, with the tables of `vs`. -/
 abbrev specExpand (vs : List HVar) : Contract isa :=
   Spec.Hkdf.expandContract (RISCV64.abi.withTables Spec.Hkdf.expandSig [("hmac", tables vs)]) eStack
+
+/-- `specExpand` with the frame record's 16 more bytes of stack. -/
+abbrev specExpand16 (vs : List HVar) : Contract isa :=
+  Spec.Hkdf.expandContract (RISCV64.abi.withTables Spec.Hkdf.expandSig [("hmac", tables vs)]) (eStack + 16)
 
 /-- The contract with the table of `w`, and its index. -/
 def ExpandW (vs : List HVar) (w : HVar) (s : State) : Prop :=
@@ -475,6 +540,34 @@ def expandSat (vs : List HVar) (w : HVar) : State where
   syms := symT vs
 
 theorem expand_sat (hO : OK vs) : ∃ s, (specExpand vs).pre s := by
+  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2
+  refine ⟨expandSat vs w, ?_⟩
+  sig_pre [Spec.Hkdf.expandContract, Spec.Hkdf.expandSig, Spec.Hkdf.expandPre,
+    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+    RISCV64.abi, RISCV64.argRegs, stackBelow, eStack, String.reduceEq, Option.map_some,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
+    List.append_nil, names_eq]
+  have hh := held_tableOf (tabMem_held vs w (expandSat vs w) rfl)
+  have hG : Spec.HmacTable.hashAt 64 (expandSat vs w).mem 0x300000 = some w.G := hashAt_tableOf hh.2.1
+  have hD0 := w.hH.hD0
+  simp only [expandSat] at hG ⊢
+  sig_and_intros
+  all_goals first
+    | decide
+    | rfl
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, tabMem_held vs w (expandSat vs w) rfl⟩
+    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+    | exact Region.disjoint_of_sep (by
+        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
+    | bv_omega
+    | (intro H hH
+       obtain rfl := Option.some.inj (hH.symm.trans hG)
+       rw [w.t.l.len]
+       show 32 ≤ 255 * w.H.D
+       omega_using [hD0])
+
+/-- `expand_sat`, with the frame record's 16 more bytes of stack. -/
+theorem expand_sat16 (hO : OK vs) : ∃ s, (specExpand16 vs).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2
   refine ⟨expandSat vs w, ?_⟩
   sig_pre [Spec.Hkdf.expandContract, Spec.Hkdf.expandSig, Spec.Hkdf.expandPre,
@@ -594,16 +687,16 @@ theorem key_side : scrubSide (Impl.Hkdf.RISCV64.key stubFns) 16 0 [] = true := b
 with the tables of `vs`: it meets its contract in constant time and returns
 without secret residue. -/
 theorem key_scrubbed {vs : List HVar} (hO : OK vs) (hS : Streams vs) :
-    VerifiedScrubbed target (Impl.Hkdf.RISCV64.Fn.key (fnsOf vs)) (specKey vs) 0 := by
+    VerifiedScrubbed target (Impl.Hkdf.RISCV64.Fn.key (fnsOf vs)) (specKey16 vs) 0 := by
   have hfill := key_fill (f := fnsOf vs) (fnsOf_side vs).1
   have h := scrubSide_of_fill (W := 528) hfill key_side (fun _ h => absurd h List.not_mem_nil)
     (fun _ h => mem_tableFns h)
-  exact verifiedScrubbedAll (api := Spec.Hkdf.keyApi)
+  exact framedScrubbedAll (api := Spec.Hkdf.keyApi)
     { tables := [("hmac", tables vs)]
       code := Impl.Hkdf.RISCV64.key (fnsOf vs)
       contract := specKey vs
       verified := key_spec hO hS }
-    (keyOut vs) h
+    (keyOut vs) h (key_sat16 hO hS)
 
 /-! ## `vg_hkdf_extract` -/
 
@@ -634,17 +727,17 @@ theorem extract_fill {f : Fns} {N : List String} (hi : ∀ e ∈ f.init, e.1 ∈
 theorem extract_side : scrubSide (Impl.Hkdf.RISCV64.extract stubFns) 480 0 [] = true := by lit_decide
 
 theorem extract_scrubbed {vs : List HVar} (hO : OK vs) :
-    VerifiedScrubbed target (Impl.Hkdf.RISCV64.Fn.extract (fnsOf vs)) (specExtract vs) 0 := by
+    VerifiedScrubbed target (Impl.Hkdf.RISCV64.Fn.extract (fnsOf vs)) (specExtract16 vs) 0 := by
   have hs := fnsOf_side vs
   have hfill := extract_fill (f := fnsOf vs) hs.1 hs.2.1 hs.2.2
   have h := scrubSide_of_fill (W := 992) hfill extract_side (fun _ h => absurd h List.not_mem_nil)
     (fun _ h => mem_tableFns h)
-  exact verifiedScrubbedAll (api := Spec.Hkdf.extractApi)
+  exact framedScrubbedAll (api := Spec.Hkdf.extractApi)
     { tables := [("hmac", tables vs)]
       code := Impl.Hkdf.RISCV64.extract (fnsOf vs)
       contract := specExtract vs
       verified := extract_spec hO }
-    (extractOut vs) h
+    (extractOut vs) h (extract_sat16 hO)
 
 /-! ## `vg_hkdf_expand` -/
 
@@ -672,17 +765,17 @@ theorem expand_fill {f : Fns} {N : List String} (hu : ∀ e ∈ f.upd, e.1 ∈ N
 theorem expand_side : scrubSide (Impl.Hkdf.RISCV64.expand stubFns) 368 0 [] = true := by lit_decide
 
 theorem expand_scrubbed {vs : List HVar} (hO : OK vs) (hS : Streams vs) :
-    VerifiedScrubbed target (Impl.Hkdf.RISCV64.Fn.expand (fnsOf vs)) (specExpand vs) 0 := by
+    VerifiedScrubbed target (Impl.Hkdf.RISCV64.Fn.expand (fnsOf vs)) (specExpand16 vs) 0 := by
   have hs := fnsOf_side vs
   have hfill := expand_fill (f := fnsOf vs) hs.2.1 hs.2.2
   have h := scrubSide_of_fill (W := 880) hfill expand_side (fun _ h => absurd h List.not_mem_nil)
     (fun _ h => mem_tableFns h)
-  exact verifiedScrubbedAll (api := Spec.Hkdf.expandApi)
+  exact framedScrubbedAll (api := Spec.Hkdf.expandApi)
     { tables := [("hmac", tables vs)]
       code := Impl.Hkdf.RISCV64.expand (fnsOf vs)
       contract := specExpand vs
       verified := expand_spec hO hS }
-    (expandOut vs) h
+    (expandOut vs) h (expand_sat16 hO)
 
 /-! ## The hash functions the registrations give -/
 
@@ -730,19 +823,19 @@ theorem variants_streams : Streams variants := by
 
 /-- `vg_hkdf_key` as emitted, with the tables of the registrations' hash
 functions. -/
-theorem key_scrubbedV : VerifiedScrubbed target (Impl.Hkdf.RISCV64.Fn.key fns) (specKey variants) 0 :=
+theorem key_scrubbedV : VerifiedScrubbed target (Impl.Hkdf.RISCV64.Fn.key fns) (specKey16 variants) 0 :=
   key_scrubbed variants_ok variants_streams
 
 /-- `vg_hkdf_extract` as emitted, with the tables of the registrations' hash
 functions. -/
 theorem extract_scrubbedV :
-    VerifiedScrubbed target (Impl.Hkdf.RISCV64.Fn.extract fns) (specExtract variants) 0 :=
+    VerifiedScrubbed target (Impl.Hkdf.RISCV64.Fn.extract fns) (specExtract16 variants) 0 :=
   extract_scrubbed variants_ok
 
 /-- `vg_hkdf_expand` as emitted, with the tables of the registrations' hash
 functions. -/
 theorem expand_scrubbedV :
-    VerifiedScrubbed target (Impl.Hkdf.RISCV64.Fn.expand fns) (specExpand variants) 0 :=
+    VerifiedScrubbed target (Impl.Hkdf.RISCV64.Fn.expand fns) (specExpand16 variants) 0 :=
   expand_scrubbed variants_ok variants_streams
 
 end VG.Proof.Hkdf.RISCV64.Scrub

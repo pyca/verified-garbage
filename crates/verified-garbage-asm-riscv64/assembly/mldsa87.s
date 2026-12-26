@@ -7,6 +7,10 @@
 vg_mldsa87_keygen:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	sd s3, 1288(a3)
 	sd s4, 1296(a3)
 	sd s5, 1304(a3)
@@ -3540,6 +3544,9 @@ vg_mldsa87_keygen:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -3547,6 +3554,10 @@ vg_mldsa87_keygen:
 vg_mldsa87_pk_tr:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	sd s3, 1288(a2)
 	sd s4, 1296(a2)
 	sd s5, 1304(a2)
@@ -3656,6 +3667,9 @@ vg_mldsa87_pk_tr:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -3663,6 +3677,10 @@ vg_mldsa87_pk_tr:
 vg_mldsa87_prepare_verifying_key_matrix:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	sd s3, 1288(a2)
 	sd s4, 1296(a2)
 	sd s5, 1304(a2)
@@ -5785,6 +5803,9 @@ vg_mldsa87_prepare_verifying_key_matrix:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -5792,6 +5813,10 @@ vg_mldsa87_prepare_verifying_key_matrix:
 vg_mldsa87_prepare_signing_key_matrix:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	sd s3, 1288(a2)
 	sd s4, 1296(a2)
 	sd s5, 1304(a2)
@@ -7962,6 +7987,9 @@ vg_mldsa87_prepare_signing_key_matrix:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -7969,6 +7997,10 @@ vg_mldsa87_prepare_signing_key_matrix:
 vg_mldsa87_sign:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -16
 	sd ra, 8(sp)
 	addi a5, a0, 0
@@ -8013,6 +8045,9 @@ vg_mldsa87_sign:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -8020,6 +8055,10 @@ vg_mldsa87_sign:
 vg_mldsa87_sign_prepared_matrix:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -16
 	sd ra, 8(sp)
 	lui a5, 1
@@ -8070,6 +8109,9 @@ vg_mldsa87_sign_prepared_matrix:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -8079,6 +8121,10 @@ vg_mldsa87_sign_message:
 	.option arch, +m, +c
 	addi sp, sp, -16
 	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -16
+	sd ra, 8(sp)
 	call {vg_mldsa87_sign_message_core}
 	ld ra, 8(sp)
 	addi sp, sp, 16
@@ -8121,6 +8167,9 @@ vg_mldsa87_sign_message:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -8130,6 +8179,10 @@ vg_mldsa87_sign_message_prepared_matrix:
 	.option arch, +m, +c
 	addi sp, sp, -16
 	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -16
+	sd ra, 8(sp)
 	call {vg_mldsa87_sign_message_prepared_matrix_core}
 	ld ra, 8(sp)
 	addi sp, sp, 16
@@ -8172,6 +8225,9 @@ vg_mldsa87_sign_message_prepared_matrix:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -8179,6 +8235,10 @@ vg_mldsa87_sign_message_prepared_matrix:
 vg_mldsa87_sign_message_deterministic:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a7, a6, 0
 	addi a6, a5, 0
 	lla a5, {VG_MLDSA_ZERO_RND}
@@ -8226,6 +8286,9 @@ vg_mldsa87_sign_message_deterministic:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -8233,6 +8296,10 @@ vg_mldsa87_sign_message_deterministic:
 vg_mldsa87_sign_message_prepared_deterministic_matrix:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a7, a6, 0
 	addi a6, a5, 0
 	lla a5, {VG_MLDSA_ZERO_RND}
@@ -8280,6 +8347,9 @@ vg_mldsa87_sign_message_prepared_deterministic_matrix:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -8287,6 +8357,10 @@ vg_mldsa87_sign_message_prepared_deterministic_matrix:
 vg_mldsa87_verify:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -16
 	sd ra, 8(sp)
 	addi a4, a0, 0
@@ -8331,6 +8405,9 @@ vg_mldsa87_verify:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -8338,6 +8415,10 @@ vg_mldsa87_verify:
 vg_mldsa87_verify_prepared_matrix:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -16
 	sd ra, 8(sp)
 	lui a4, 1
@@ -8388,6 +8469,9 @@ vg_mldsa87_verify_prepared_matrix:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -8395,6 +8479,10 @@ vg_mldsa87_verify_prepared_matrix:
 vg_mldsa87_verify_message_cached:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	srli t1, a4, 8
 	beqz t1, 20f
 	addi a0, zero, 2
@@ -8539,6 +8627,9 @@ vg_mldsa87_verify_message_cached:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -8546,6 +8637,10 @@ vg_mldsa87_verify_message_cached:
 vg_mldsa87_verify_message_prepared_matrix:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	srli t1, a4, 8
 	beqz t1, 20f
 	addi a0, zero, 2
@@ -8690,6 +8785,9 @@ vg_mldsa87_verify_message_prepared_matrix:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.AesXts.RISCV64.Verified
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.AesXts.RISCV64.Unit.Dec
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
@@ -440,19 +441,21 @@ theorem decryptUnitOut (stack : Nat) :
 /-- `vg_aes_xts_encrypt_unit` as emitted (`Impl.Aes.RISCV64.Fn.xtsEncryptUnit`) meets its contract in
 constant time and returns without secret residue. -/
 theorem xtsEncryptUnit_scrubbed :
-    VerifiedScrubbed target Impl.Aes.RISCV64.Fn.xtsEncryptUnit (Spec.Xts.aesEncryptUnitContract RISCV64.abi) 0 :=
-  verifiedScrubbedAll (api := Spec.Xts.aesEncryptUnitApi)
+    VerifiedScrubbed target Impl.Aes.RISCV64.Fn.xtsEncryptUnit (Spec.Xts.aesEncryptUnitContract RISCV64.abi 16) 0 :=
+  framedScrubbedAll (api := Spec.Xts.aesEncryptUnitApi)
     { code := Impl.AesXts.RISCV64Unit.encrypt
       verified := Proof.AesXts.RISCV64.Unit.encrypt_verified }
     (encryptUnitOut _) (by lit_decide)
+    (hsat := by frame_sat [0, 0, 10, 0, 0, 16])
 
 /-- `vg_aes_xts_decrypt_unit` as emitted (`Impl.Aes.RISCV64.Fn.xtsDecryptUnit`) meets its contract in
 constant time and returns without secret residue. -/
 theorem xtsDecryptUnit_scrubbed :
-    VerifiedScrubbed target Impl.Aes.RISCV64.Fn.xtsDecryptUnit (Spec.Xts.aesDecryptUnitContract RISCV64.abi) 0 :=
-  verifiedScrubbedAll (api := Spec.Xts.aesDecryptUnitApi)
+    VerifiedScrubbed target Impl.Aes.RISCV64.Fn.xtsDecryptUnit (Spec.Xts.aesDecryptUnitContract RISCV64.abi 16) 0 :=
+  framedScrubbedAll (api := Spec.Xts.aesDecryptUnitApi)
     { code := Impl.AesXts.RISCV64Unit.decrypt
       verified := Proof.AesXts.RISCV64.Unit.decrypt_verified }
     (decryptUnitOut _) (by lit_decide)
+    (hsat := by frame_sat [0, 0, 10, 0, 0, 16])
 
 end VG.Proof.AesXts.RISCV64.Scrub

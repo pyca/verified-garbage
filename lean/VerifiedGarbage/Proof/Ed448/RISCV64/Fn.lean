@@ -19,6 +19,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RISCV64.StackScratchArgs
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.SigEval
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 
 /-!
 # Ed448 on RISC-V, without secret residue
@@ -198,6 +199,20 @@ theorem signFrameSat_pre : ∃ s, (Spec.Ed448.signCachedContract RISCV64.abi (11
     | decide
     | exact Region.disjoint_of_sep (by decide)
 
+/-- The same state, with the frame record's 16 more bytes of stack. -/
+theorem signFrameSat_pre16 : ∃ s, (Spec.Ed448.signCachedContract RISCV64.abi (1696 + 16)).pre s := by
+  obtain ⟨m, hm⟩ : ∃ m : Mem, bytesAt m 0x2100 57 = Spec.Ed448.publicKey (bytesAt m 0x2000 57) :=
+    ⟨_, Proof.Ed448.WholeLocal.sat_pk⟩
+  refine ⟨signFrameSat m, ?_⟩
+  sig_pre [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig, Spec.Ed448.scratchWords, RISCV64.abi,
+    RISCV64.argRegs, signFrameSat, signSat]
+  sig_and_intros
+  all_goals first
+    | exact hm
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+
 /-- In its frame of 528 bytes: the frame argument's copy, then the frame. -/
 theorem signCached_framed (hl : Proof.Ed448.BaseLadder2Ok) :
     Verified RISCV64.target signCachedCode (Spec.Ed448.signCachedContract RISCV64.abi (1168 + 528)) :=
@@ -231,23 +246,26 @@ namespace VG.Proof.Ed448.RISCV64.Fn
 open VG.RISCV64 VG.RISCV64.Scrub VG.Proof.Ed448.RISCV64.Scrub
 
 theorem publicKey :
-    VerifiedScrubbed target Impl.Ed448.RISCV64.Fn.publicKey (Spec.Ed448.publicKeyContract abi 1328) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi) (W := 1328)
+    VerifiedScrubbed target Impl.Ed448.RISCV64.Fn.publicKey (Spec.Ed448.publicKeyContract abi (1328 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Ed448.publicKeyApi) (W := 1328)
     { code := Impl.Ed448.RISCV64.Whole.publicKeyCode,
       verified := Whole.publicKey_framed Proof.Ed448.baseLadder2_ok }
     (publicKeyOut _) (by lit_decide)
+    (hsat := by frame_sat)
 
 theorem signCached :
-    VerifiedScrubbed target Impl.Ed448.RISCV64.Fn.signCached (Spec.Ed448.signCachedContract abi 1696) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed448.signCachedApi) (W := 1696)
+    VerifiedScrubbed target Impl.Ed448.RISCV64.Fn.signCached (Spec.Ed448.signCachedContract abi (1696 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Ed448.signCachedApi) (W := 1696)
     { code := Impl.Ed448.RISCV64.Whole.signCachedCode,
       verified := Whole.signCached_framed Proof.Ed448.baseLadder2_ok }
     (signCachedOut _) (by lit_decide)
+    (hsat := by exact Whole.signFrameSat_pre16)
 
 theorem verify :
-    VerifiedScrubbed target Impl.Ed448.RISCV64.Fn.verify (Spec.Ed448.verifyContract abi 1616) 32 :=
-  verifiedScrubbedAll (api := Spec.Ed448.verifyApi) (W := 1616)
+    VerifiedScrubbed target Impl.Ed448.RISCV64.Fn.verify (Spec.Ed448.verifyContract abi (1616 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.Ed448.verifyApi) (W := 1616)
     { code := Impl.Ed448.RISCV64.Whole.verifyCode, verified := Whole.verify_framed Proof.Ed448.recover_ok }
     (verifyOut _) (by lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Ed448.RISCV64.Fn

@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubSel
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Impl.Camellia.RISCV64.Fn
+public import VerifiedGarbage.Impl.CallRa.RISCV64
 public import VerifiedGarbage.Spec.Camellia.Contract
 public import VerifiedGarbage.Spec.Camellia.Cbc
 public import VerifiedGarbage.Spec.Camellia.Cfb
@@ -23,6 +24,7 @@ import VerifiedGarbage.Proof.Camellia.CfbFinalScratch
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCallee
+import VerifiedGarbage.Proof.Framework.RISCV64.CallRa
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Camellia.RISCV64.FbFinalLit
 import VerifiedGarbage.Proof.Camellia.RISCV64.Lit
@@ -114,6 +116,7 @@ meta import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Proof.Framework.RISCV64.TaintMono
 public import VerifiedGarbage.Proof.Camellia.RISCV64.Ecb
 public import VerifiedGarbage.TCB.RISCV64.Target
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Camellia.RISCV64.Ecb
 meta import VerifiedGarbage.TCB.RISCV64.Target
 /-! ### `Camellia.RISCV64.Verified`, which only this module used -/
@@ -404,13 +407,13 @@ The code is proven against `ctrFinalRISCV64`, with the arguments
 sixth argument `save` (`a5`) of 80 bytes for its return address and its
 caller's registers and a block of its own, and 3264 bytes of stack for its
 calls (`ctrFinal_implies`: the shared contract with it), as a caller of
-`vg_camellia_ctr`, which keeps its own working space in a frame on the
-stack, as emitted, its cleanup included (`ctrFn`), through the
-register-form contract its proofs give its code (`Modes.modeContract
-Modes.ctrPost`, `Modes.ctr_correct`, `ctr_constantTime`), which the cleanup
-keeps (`Scrub.scrubAll_ok`, `Scrub.scrubAll_ct`: it clears only the stack,
-apart from the buffers, and caller-saved registers), with `WP.callAny` (the callee's frames lie within the
-stack, `ctr_depth`). It is AES-CTR's final function's proof
+`vg_camellia_ctr`'s code (`ctr`), the internal function
+`vg_camellia_ctr_entry`, which keeps its own working space in a frame on the
+stack, through the register-form contract its proofs give it
+(`Modes.modeContract Modes.ctrPost`, `Modes.ctr_correct`,
+`ctr_constantTime`), with `WP.callAny` (the callee's frames lie within the
+stack, `ctr_depth`); `vg_camellia_ctr_final`'s own cleanup clears what it
+leaves. It is AES-CTR's final function's proof
 (`Proof/AesCtr/RISCV64/Final.lean`) with Camellia's arguments:
 
 * `setup_wp`, `whole_wp`: the registers saved in `save`, whose address is
@@ -436,7 +439,7 @@ namespace VG.Proof.Camellia.RISCV64.CtrFinal
 open VG VG.RISCV64
 open VG.RISCV64.Steps
 open VG.Spec.Aes (bytesAt)
-open VG.Impl.Camellia.RISCV64 (ctr ctrFn ctrFinalSave ctrFinalMoves ctrFinalSetup ctrFinalTailMoves
+open VG.Impl.Camellia.RISCV64 (ctr ctrFinalSave ctrFinalMoves ctrFinalSetup ctrFinalTailMoves
   ctrFinalTailArgs ctrFinalTail ctrFinal)
 open VG.Impl.AesCfb.RISCV64 (finalSaved finalRestore)
 open VG.Impl.AesCtr.RISCV64 (zeroSlots tailKey)
@@ -448,34 +451,16 @@ open VG.Impl.AesCtr.RISCV64 (zeroSlots tailKey)
 3264 bytes below the stack pointer. -/
 abbrev ctrK : Contract isa := Modes.modeContract Modes.ctrPost
 
-theorem ctr_depth : sdepth ctrFn ≤ 3264 := by unfold ctrFn; lit_decide
+theorem ctr_depth : sdepth ctr ≤ 3264 := by lit_decide
 
 theorem ctrK_sp (s : State) (hs : ctrK.pre s) : 3264 ≤ s.sp.toNat ∧ s.sp.toNat % 16 = 0 :=
   ⟨hs.2.2.2.2.2.2.2.2.2.1, hs.2.2.2.2.2.2.2.2.1⟩
 
-/-- The cleanup changes only the stack, which `ctrK` keeps apart from the
-chaining value and the blocks its postcondition reads. -/
-theorem ctrK_post (s u u' : State) (hs : ctrK.pre s) (hq : ctrK.post s u)
-    (hf : Frame [below s.sp 3264] u.mem u'.mem) : ctrK.post s u' := by
-  obtain ⟨-, -, -, -, -, -, hiv, hdat, -, -, -, hsiv, hsdat, -⟩ := hs
-  intro hr
-  obtain ⟨h1, h2⟩ := hq hr
-  refine ⟨?_, ?_⟩
-  · show Spec.Cbc.blocksAt u'.mem _ _ = _
-    rw [Scrub.cbcBlocksAt_frame hf (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact hsdat.symm) (by omega)]
-    exact h1
-  · show Spec.Aes.bytesAt u'.mem _ _ = _
-    rw [Scrub.bytesAt_frame hf (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact hsiv.symm) (by omega)]
-    exact h2
+theorem ctr_ok : ∀ s, ctrK.pre s → ∃ t s', Exec isa ctr s t s' ∧ abiPreserved s s' ∧ ctrK.post s s' :=
+  Modes.ctr_correct
 
-theorem ctr_ok : ∀ s, ctrK.pre s → ∃ t s', Exec isa ctrFn s t s' ∧ abiPreserved s s' ∧ ctrK.post s s' :=
-  Scrub.scrubAll_ok (by decide) Modes.ctr_correct ctrK_sp ctrK_post
-
-theorem ctr_ct : ConstantTime isa ctrK.pre ctrK.pub ctrFn :=
-  Scrub.scrubAll_ct (by decide) Modes.ctr_correct ctrK_sp (ctr_constantTime _)
-    fun _ _ h => ((Modes.modePub_iff _ _).mp h).1
+theorem ctr_ct : ConstantTime isa ctrK.pre ctrK.pub ctr :=
+  ctr_constantTime _
 
 /-! ## The contract -/
 
@@ -660,7 +645,7 @@ theorem subkeys_of {s₀ : State} (hp : KPre s₀) {rs : List Region} {m₀ m : 
 
 /-- A call's frame, within the regions it was given and the stack. -/
 theorem call_frame {s₀ s s' : State} (hsp : s.sp = s₀.sp) {wr : List Region}
-    (hf : Frame (wr ++ [below s.sp (sdepth ctrFn)]) s.mem s'.mem) :
+    (hf : Frame (wr ++ [below s.sp (sdepth ctr)]) s.mem s'.mem) :
     Frame (wr ++ [kStk s₀]) s.mem s'.mem :=
   hf.sub fun r hr => by
     rcases List.mem_append.mp hr with h | h
@@ -777,7 +762,7 @@ structure KWhole (s₀ s : State) : Prop where
   ctr : bytesAt s.mem (fIv s₀) 16 = Spec.Ctr.next (fIv0 s₀) (fN s₀)
 
 theorem whole_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KSetup s₀ s) :
-    WP isa (.call "vg_camellia_ctr" ctrFn) s (KWhole s₀) := by
+    WP isa (.call "vg_camellia_ctr_entry" ctr) s (KWhole s₀) := by
   obtain ⟨eK, eIv, eB⟩ := sv_bytes hp
   obtain ⟨hpre, hc, hw⟩ := whole_pre hp h
   refine WP.callAny (k := ctrK) ctr_ok (rd := [kSch s₀]) (wr := [kIv s₀, fBlk s₀]) hpre hc hw ?_
@@ -943,7 +928,7 @@ theorem cipher_length (sk : Spec.Camellia.Subkeys) (b : List Byte) : (Spec.Camel
   simp [Spec.Camellia.cipher]
 
 theorem tail_call_wp {s₀ : State} (hp : KPre s₀) {s : State} (h : KArgs s₀ s) :
-    WP isa (.call "vg_camellia_ctr" ctrFn) s (KCall s₀) := by
+    WP isa (.call "vg_camellia_ctr_entry" ctr) s (KCall s₀) := by
   obtain ⟨hpre, hc, hw⟩ := tail_pre hp h
   obtain big := big_of (kW1_kW h.frame)
   obtain eK := subkeys_of hp big hp.sch_big
@@ -1179,7 +1164,7 @@ theorem final_rel {s₀ s₀' : State} (h0 : ctrFinalRISCV64.pre s₀) (h0' : ct
     (F₁ := KSetup s₀) (F₂ := KSetup s₀')
     fun a b h => by obtain ⟨rfl, rfl⟩ := h; exact ⟨setup_wp hp, setup_wp hp'⟩
   -- The whole blocks.
-  obtain r₂ := (RelCT.callEx (k := ctrK) (n := "vg_camellia_ctr") ctr_ok ctr_ct
+  obtain r₂ := (RelCT.callEx (k := ctrK) (n := "vg_camellia_ctr_entry") ctr_ok ctr_ct
     (P := fun a b => KSetup s₀ a ∧ KSetup s₀' b) fun a b ⟨ha, hb⟩ => by
       obtain ⟨pa, ca, wa⟩ := whole_pre hp ha
       obtain ⟨pb, cb, wb⟩ := whole_pre hp' hb
@@ -1213,7 +1198,7 @@ theorem final_rel {s₀ s₀' : State} (h0 : ctrFinalRISCV64.pre s₀) (h0' : ct
         · rw [h.1.s5, h.2.s5, fIv, fIv, qIv]
         · rw [h.1.s7, h.2.s7, kV, kV, qV]) t₃).wp
       (F₁ := KArgs s₀) (F₂ := KArgs s₀') fun a b h => ⟨tail_args_wp hp h.1, tail_args_wp hp' h.2⟩
-    obtain a₂ := (RelCT.callEx (k := ctrK) (n := "vg_camellia_ctr") ctr_ok ctr_ct
+    obtain a₂ := (RelCT.callEx (k := ctrK) (n := "vg_camellia_ctr_entry") ctr_ok ctr_ct
       (P := fun a b => KArgs s₀ a ∧ KArgs s₀' b) fun a b ⟨ha, hb⟩ => by
         obtain ⟨pa, ca, wa⟩ := tail_pre hp ha
         obtain ⟨pb, cb, wb⟩ := tail_pre hp' hb
@@ -1481,109 +1466,154 @@ theorem expandKey_scrubbed :
 /-- `vg_camellia_ecb_encrypt` as emitted (`Impl.Camellia.RISCV64.Fn.ecbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.ecbEncrypt (ecbContract RISCV64.abi .encrypt 3200) 0 :=
-  verifiedScrubbedSel (api := Spec.Camellia.ecbEncryptApi) (W := 3200)
+    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.ecbEncrypt (ecbContract RISCV64.abi .encrypt (3200 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Camellia.ecbEncryptApi) (W := 3200)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 3200 .a4 400 (Impl.Camellia.RISCV64.ecb .encrypt)
       verified := Proof.Camellia.RISCV64.ecb_framed .encrypt }
     [] [] (ecbOut .encrypt _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 /-- `vg_camellia_ecb_decrypt` as emitted (`Impl.Camellia.RISCV64.Fn.ecbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.ecbDecrypt (ecbContract RISCV64.abi .decrypt 3200) 0 :=
-  verifiedScrubbedSel (api := Spec.Camellia.ecbDecryptApi) (W := 3200)
+    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.ecbDecrypt (ecbContract RISCV64.abi .decrypt (3200 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Camellia.ecbDecryptApi) (W := 3200)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 3200 .a4 400 (Impl.Camellia.RISCV64.ecb .decrypt)
       verified := Proof.Camellia.RISCV64.ecb_framed .decrypt }
     [] [] (ecbOut .decrypt _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 /-- `vg_camellia_cbc_encrypt_chained` as emitted (`Impl.Camellia.RISCV64.Fn.cbcEncryptChained`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.cbcEncryptChained (cbcEncryptChainedContract RISCV64.abi Proof.Camellia.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Camellia.cbcEncryptChainedApi)
+    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.cbcEncryptChained (cbcEncryptChainedContract RISCV64.abi (Proof.Camellia.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Camellia.cbcEncryptChainedApi)
     { code := Impl.Camellia.RISCV64.cbcEncryptChained
       verified := Proof.Camellia.RISCV64.Modes.cbcEncryptChained_verified }
     (cbcEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_camellia_cbc_decrypt_chained` as emitted (`Impl.Camellia.RISCV64.Fn.cbcDecryptChained`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.cbcDecryptChained (cbcDecryptChainedContract RISCV64.abi Proof.Camellia.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Camellia.cbcDecryptChainedApi)
+    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.cbcDecryptChained (cbcDecryptChainedContract RISCV64.abi (Proof.Camellia.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Camellia.cbcDecryptChainedApi)
     { code := Impl.Camellia.RISCV64.cbcDecryptChained
       verified := Proof.Camellia.RISCV64.Modes.cbcDecryptChained_verified }
     (cbcDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_camellia_cfb128_encrypt` as emitted (`Impl.Camellia.RISCV64.Fn.cfbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.cfbEncrypt (cfbEncryptContract RISCV64.abi Proof.Camellia.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Camellia.cfbEncryptApi)
+    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.cfbEncrypt (cfbEncryptContract RISCV64.abi (Proof.Camellia.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Camellia.cfbEncryptApi)
     { code := Impl.Camellia.RISCV64.cfbEncrypt
       verified := Proof.Camellia.RISCV64.Modes.cfbEncrypt_verified }
     (cfbEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_camellia_cfb128_decrypt` as emitted (`Impl.Camellia.RISCV64.Fn.cfbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.cfbDecrypt (cfbDecryptContract RISCV64.abi Proof.Camellia.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Camellia.cfbDecryptApi)
+    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.cfbDecrypt (cfbDecryptContract RISCV64.abi (Proof.Camellia.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Camellia.cfbDecryptApi)
     { code := Impl.Camellia.RISCV64.cfbDecrypt
       verified := Proof.Camellia.RISCV64.Modes.cfbDecrypt_verified }
     (cfbDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_camellia_cfb128_encrypt_final` as emitted (`Impl.Camellia.RISCV64.Fn.cfbEncryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.cfbEncryptFinal (cfbEncryptFinalContract RISCV64.abi Proof.Camellia.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Camellia.cfbEncryptFinalApi)
+    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.cfbEncryptFinal (cfbEncryptFinalContract RISCV64.abi (Proof.Camellia.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Camellia.cfbEncryptFinalApi)
     { code := Impl.Camellia.RISCV64.cfbEncryptFinal
       verified := Proof.Camellia.RISCV64.Modes.cfbEncryptFinal_verified }
     (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_camellia_cfb128_decrypt_final` as emitted (`Impl.Camellia.RISCV64.Fn.cfbDecryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.cfbDecryptFinal (cfbDecryptFinalContract RISCV64.abi Proof.Camellia.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Camellia.cfbDecryptFinalApi)
+    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.cfbDecryptFinal (cfbDecryptFinalContract RISCV64.abi (Proof.Camellia.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Camellia.cfbDecryptFinalApi)
     { code := Impl.Camellia.RISCV64.cfbDecryptFinal
       verified := Proof.Camellia.RISCV64.Modes.cfbDecryptFinal_verified }
     (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
+
+/-- `vg_camellia_ctr`'s code called in a frame that keeps `ra` (`callRa`), as
+`vg_camellia_ctr` as emitted runs it: with 16 more bytes of stack. Its
+contract reads the memory on entry only within the buffers. -/
+theorem ctrCall_verified (hsat : ∃ s, (ctrContract RISCV64.abi (Proof.Camellia.RISCV64.Modes.frameBytes + 16)).pre s) :
+    Verified target (Impl.CallRa.RISCV64.callRa "vg_camellia_ctr_entry" Impl.Camellia.RISCV64.ctr)
+      (ctrContract RISCV64.abi (Proof.Camellia.RISCV64.Modes.frameBytes + 16)) := by
+  have hv := Proof.Camellia.RISCV64.Modes.ctr_verified
+  unfold ctrContract at hv hsat ⊢
+  refine VG.RISCV64.Verified.callRa hv (Nat.le_of_ble_eq_true rfl) rfl
+    (Nat.le_trans Proof.Camellia.RISCV64.CtrFinal.ctr_depth (Nat.le_refl _)) ?_ ?_ ?_ hsat trivial
+  · intro vs _ _ hl _ h
+    match vs, hl with
+    | [_, _, _, _, _], _ => exact h
+  · intro vs m₁ m₂ m' r hl hb h
+    match vs, hl with
+    | [sch, rd, ct, dt, ln], _ =>
+      simp only [ctrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq] at hb
+      intro key hk
+      have e := h key (keySchedule_of hb.1 hk)
+      rwa [← cbcBlocksAt_of (p := ArgWord.addr.ofRaw dt) hb.2.2 (len_le ln 16),
+        ← aesBytesAt_of (p := ArgWord.addr.ofRaw ct) (n := 16) hb.2.1 (Nat.le_refl _)] at e
+  · intro vs m m₁ m₂ r hl hb h
+    match vs, hl with
+    | [sch, rd, ct, dt, ln], _ =>
+      simp only [ctrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq] at hb
+      show ∀ key, KeySchedule m sch _ key → Spec.Cbc.blocksAt m₂ dt _ = _ ∧ Spec.Aes.bytesAt m₂ ct 16 = _
+      intro key hk
+      rw [cbcBlocksAt_of hb.2.2 (len_le ln 16), aesBytesAt_of (n := 16) hb.2.1 (Nat.le_refl _)]
+      exact h key hk
 
 /-- `vg_camellia_ctr` as emitted (`Impl.Camellia.RISCV64.Fn.ctr`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ctr_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.ctr (ctrContract RISCV64.abi Proof.Camellia.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Camellia.ctrApi)
-    { code := Impl.Camellia.RISCV64.ctr
-      verified := Proof.Camellia.RISCV64.Modes.ctr_verified }
+    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.ctr
+      (ctrContract RISCV64.abi (Proof.Camellia.RISCV64.Modes.frameBytes + 16 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Camellia.ctrApi)
+    { code := Impl.CallRa.RISCV64.callRa "vg_camellia_ctr_entry" Impl.Camellia.RISCV64.ctr
+      verified := ctrCall_verified (by frame_sat) }
     (ctrOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_camellia_ofb` as emitted (`Impl.Camellia.RISCV64.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.ofb (ofbContract RISCV64.abi Proof.Camellia.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Camellia.ofbApi)
+    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.ofb (ofbContract RISCV64.abi (Proof.Camellia.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Camellia.ofbApi)
     { code := Impl.Camellia.RISCV64.ofb
       verified := Proof.Camellia.RISCV64.Modes.ofb_verified }
     (ofbOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_camellia_ofb_final` as emitted (`Impl.Camellia.RISCV64.Fn.ofbFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.ofbFinal (ofbFinalContract RISCV64.abi Proof.Camellia.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Camellia.ofbFinalApi)
+    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.ofbFinal (ofbFinalContract RISCV64.abi (Proof.Camellia.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Camellia.ofbFinalApi)
     { code := Impl.Camellia.RISCV64.ofbFinal
       verified := Proof.Camellia.RISCV64.Modes.ofbFinal_verified }
     (ofbFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_camellia_ctr_final` as emitted (`Impl.Camellia.RISCV64.Fn.ctrFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ctrFinal_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.ctrFinal (ctrFinalContract RISCV64.abi 3344) 0 :=
-  verifiedScrubbedAll (api := Spec.Camellia.ctrFinalApi)
+    VerifiedScrubbed target Impl.Camellia.RISCV64.Fn.ctrFinal (ctrFinalContract RISCV64.abi (3344 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Camellia.ctrFinalApi)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 80 .a5 10 Impl.Camellia.RISCV64.ctrFinal
       verified := Proof.Camellia.RISCV64.CtrFinal.ctrFinal_framed }
     (ctrFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Camellia.RISCV64.Scrub

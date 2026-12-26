@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Hmac.Stream.RISCV64
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # HMAC on RISC-V: the functions as emitted
@@ -22,14 +23,16 @@ registers.
 
 namespace VG.Impl.Hmac.Stream.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll scrubSel)
 
 /-- `vg_hmac_<hash>_init` for the streaming functions `H`, as emitted. -/
 def init (H : Hash) : Prog isa :=
-  scrubSel 0 [(H.ibytes + H.F, [(0, H.F / 8), ((H.F + H.iso) / 8, (H.ibytes - H.iso) / 8)])] H.init
+  framed (scrubSel 0 [(H.ibytes + H.F, [(0, H.F / 8), ((H.F + H.iso) / 8, (H.ibytes - H.iso) / 8)])] H.init)
 
 /-- `vg_hmac_<hash>_finalize` for the streaming functions `H`, as emitted. -/
-def finalize (H : Hash) : Prog isa := scrubAll 0 (H.fbytes + H.F) H.finalize
+def finalize (H : Hash) : Prog isa := framed (scrubAll 0 (H.fbytes + H.F) H.finalize)
 
 end VG.Impl.Hmac.Stream.RISCV64.Fn

@@ -60,6 +60,19 @@ theorem blocksAt_of (h : ∀ a, Region.Contains ⟨p, L⟩ a 1 → m₁ a = m₂
     blocksAt m₂ p n = blocksAt m₁ p n :=
   Proof.Camellia.blocksAt_congr fun i hi => agree_le h hn i (by omega_using [hi])
 
+/-- A schedule stated in one memory is stated in another that agrees with it
+on the schedule's 272 bytes. -/
+theorem keySchedule_of {r : Nat} {key : List Byte}
+    (h : ∀ a, Region.Contains ⟨p, 272⟩ a 1 → m₁ a = m₂ a) (hk : KeySchedule m₂ p r key) :
+    KeySchedule m₁ p r key := by
+  obtain ⟨hl, hr, hb⟩ := hk
+  refine ⟨hl, hr, ?_⟩
+  have hn : 8 * scheduleLength r ≤ 272 := by
+    rw [hr]; rcases hl with h | h | h <;> rw [h] <;> decide
+  rw [← hb]
+  simp only [Spec.Camellia.bytesAt]
+  exact List.map_congr_left fun i hi => (agree_le h hn i (List.mem_range.mp hi)).symm
+
 end
 
 end VG.Proof.Camellia.ScrubLocal

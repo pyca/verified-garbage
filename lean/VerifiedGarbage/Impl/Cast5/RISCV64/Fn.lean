@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Cast5.RISCV64
 public import VerifiedGarbage.Impl.Cast5.RISCV64.FbFinal
 public import VerifiedGarbage.Impl.Cast5.RISCV64.Modes
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-! # CAST5 on RISC-V: the functions as emitted
 
@@ -15,6 +16,8 @@ residue. -/
 @[expose] public section
 
 namespace VG.Impl.Cast5.RISCV64.Fn
+
+open VG.Impl.Frame.RISCV64 (framed)
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
@@ -33,34 +36,34 @@ def ecbDecrypt : Prog isa :=
 
 /-- `Spec.Cast5.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  scrubAll 0 144 Impl.Cast5.RISCV64.cbcEncryptChained
+  framed (scrubAll 0 144 Impl.Cast5.RISCV64.cbcEncryptChained)
 
 /-- `Spec.Cast5.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecryptChained : Prog isa :=
-  scrubAll 0 144 Impl.Cast5.RISCV64.cbcDecryptChained
+  framed (scrubAll 0 144 Impl.Cast5.RISCV64.cbcDecryptChained)
 
 /-- `Spec.Cast5.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
-  scrubAll 0 144 Impl.Cast5.RISCV64.cfbEncrypt
+  framed (scrubAll 0 144 Impl.Cast5.RISCV64.cfbEncrypt)
 
 /-- `Spec.Cast5.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
-  scrubAll 0 144 Impl.Cast5.RISCV64.cfbDecrypt
+  framed (scrubAll 0 144 Impl.Cast5.RISCV64.cfbDecrypt)
 
 /-- `Spec.Cast5.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  scrubAll 0 144 Impl.Cast5.RISCV64.cfbEncryptFinal
+  framed (scrubAll 0 144 Impl.Cast5.RISCV64.cfbEncryptFinal)
 
 /-- `Spec.Cast5.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  scrubAll 0 144 Impl.Cast5.RISCV64.cfbDecryptFinal
+  framed (scrubAll 0 144 Impl.Cast5.RISCV64.cfbDecryptFinal)
 
 /-- `Spec.Cast5.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
-  scrubAll 0 144 Impl.Cast5.RISCV64.ofb
+  framed (scrubAll 0 144 Impl.Cast5.RISCV64.ofb)
 
 /-- `Spec.Cast5.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
-  scrubAll 0 144 Impl.Cast5.RISCV64.ofbFinal
+  framed (scrubAll 0 144 Impl.Cast5.RISCV64.ofbFinal)
 
 end VG.Impl.Cast5.RISCV64.Fn

@@ -7,6 +7,10 @@
 vg_aes_cfb128_encrypt:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi t0, a5, 2047
 	addi t0, t0, 8
 	andi t0, t0, -8
@@ -35,6 +39,9 @@ vg_aes_cfb128_encrypt:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -42,6 +49,10 @@ vg_aes_cfb128_encrypt:
 vg_aes_cfb128_decrypt:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi t0, a5, 2047
 	addi t0, t0, 8
 	andi t0, t0, -8
@@ -70,6 +81,9 @@ vg_aes_cfb128_decrypt:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -77,6 +91,10 @@ vg_aes_cfb128_decrypt:
 vg_aes_cfb128_encrypt_final:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -64
 	ld zero, 0(sp)
 	addi a6, sp, 0
@@ -152,6 +170,9 @@ vg_aes_cfb128_encrypt_final:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -159,6 +180,10 @@ vg_aes_cfb128_encrypt_final:
 vg_aes_cfb128_decrypt_final:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -64
 	ld zero, 0(sp)
 	addi a6, sp, 0
@@ -234,6 +259,9 @@ vg_aes_cfb128_decrypt_final:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

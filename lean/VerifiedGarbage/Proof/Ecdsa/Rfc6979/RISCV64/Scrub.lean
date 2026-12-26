@@ -8,6 +8,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.RISCV64.Fn
 public import VerifiedGarbage.Proof.Variants.MdHash.RISCV64
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 
 /-!
 # Deterministic ECDSA on RISC-V, without secret residue
@@ -152,8 +153,9 @@ theorem sign_scrubbed {R : CurveT} {T : Spec.Ecdsa.Rfc6979.TableInstance}
     (hv : Verified target (signCodeT R T.tries variants) (specK T cs variants))
     (hc : signCodeT R T.tries variants = (c fns).sign)
     (hs : scrubSide (c stubFns).sign 512 32 [] = true)
+    (hsat : ∃ s, (specK16 T cs variants).pre s)
     (hcf : ∀ f, c f = { c stubFns with f := f } := by intro; rfl):
-    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.RISCV64.Fn.sign (c fns)) (specK T cs variants) 32 := by
+    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.RISCV64.Fn.sign (c fns)) (specK16 T cs variants) 32 := by
   have hfill : Fill 512 (names variants) (c stubFns).sign (c fns).sign := by
     have hside := fnsOf_side variants
     have h := sign_fill (c stubFns) (f := fns) hside.1 hside.2.1 hside.2.2
@@ -161,11 +163,11 @@ theorem sign_scrubbed {R : CurveT} {T : Spec.Ecdsa.Rfc6979.TableInstance}
   have h := scrubSide_of_fill (W := 1024) hfill hs (fun _ h => absurd h List.not_mem_nil)
     (fun _ h => mem_tableFns h)
   rw [hc] at hv
-  exact verifiedScrubbedAll (api := T.signApi)
+  exact framedScrubbedAll (api := T.signApi) (W := 1024)
     { tables := [("hmac", Proof.HmacTable.RISCV64.tables variants)]
       code := (c fns).sign
       contract := specK T cs variants
       verified := hv }
-    (signOut T cs variants) h
+    (signOut T cs variants) h hsat (hk := Nat.le_of_ble_eq_true rfl)
 
 end VG.Proof.Ecdsa.Rfc6979.RISCV64.Scrub

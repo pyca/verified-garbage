@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.AesGcm.RISCV64.Bitslice
 public import VerifiedGarbage.Impl.AesGcm.RISCV64.OpenTo
 public import VerifiedGarbage.Impl.AesGcm.RISCV64.DirectGather
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # AES-GCM on RISC-V, as emitted
@@ -23,20 +24,22 @@ registers but the result's bits.
 
 namespace VG.Impl.AesGcm.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64 VG.Impl.Scrub.RISCV64 VG.Impl.StackScratch.RISCV64
 
 /-- `vg_aes_gcm_init`, then its cleanup. -/
-def init : Prog isa := scrubAll 0 2560 (withStackScratch 2560 .a3 Impl.AesGcm.RISCV64.init)
+def init : Prog isa := framed (scrubAll 0 2560 (withStackScratch 2560 .a3 Impl.AesGcm.RISCV64.init))
 
 /-- `vg_aes_gcm_stream_init`, then its cleanup. -/
 def streamInit : Prog isa :=
-  scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (112, [(0, 14)])]
-    (withStackScratch 2560 .a4 Impl.AesGcm.RISCV64.streamInit)
+  framed (scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (112, [(0, 14)])]
+    (withStackScratch 2560 .a4 Impl.AesGcm.RISCV64.streamInit))
 
 /-- `vg_aes_gcm_stream_aad`, then its cleanup. -/
 def streamAad : Prog isa :=
-  scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (112, [(0, 14)])]
-    (withStackScratch 2560 .a5 Impl.AesGcm.RISCV64.streamAad)
+  framed (scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (112, [(0, 14)])]
+    (withStackScratch 2560 .a5 Impl.AesGcm.RISCV64.streamAad))
 
 /-- `vg_aes_gcm_bitslice`, then its cleanup. -/
 def bitslice : Prog isa :=
@@ -44,23 +47,23 @@ def bitslice : Prog isa :=
 
 /-- `vg_aes_gcm_stream_encrypt_bitsliced`, then its cleanup. -/
 def streamEncryptBs : Prog isa :=
-  scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (128, [(0, 16)])]
-    (withStackScratchArgs 2576 0 Impl.AesGcm.RISCV64.streamEncryptBs)
+  framed (scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (128, [(0, 16)])]
+    (withStackScratchArgs 2576 0 Impl.AesGcm.RISCV64.streamEncryptBs))
 
 /-- `vg_aes_gcm_stream_decrypt_bitsliced`, then its cleanup. -/
 def streamDecryptBs : Prog isa :=
-  scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (128, [(0, 16)])]
-    (withStackScratchArgs 2576 0 Impl.AesGcm.RISCV64.streamDecryptBs)
+  framed (scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (128, [(0, 16)])]
+    (withStackScratchArgs 2576 0 Impl.AesGcm.RISCV64.streamDecryptBs))
 
 /-- `vg_aes_gcm_stream_finish_bitsliced`, then its cleanup. -/
 def streamFinishBs : Prog isa :=
-  scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (112, [(0, 14)])]
-    (withStackScratch 2560 .a7 Impl.AesGcm.RISCV64.streamFinishBs)
+  framed (scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (112, [(0, 14)])]
+    (withStackScratch 2560 .a7 Impl.AesGcm.RISCV64.streamFinishBs))
 
 /-- `vg_aes_gcm_stream_verify_bitsliced`, then its cleanup. -/
 def streamVerifyBs : Prog isa :=
-  scrubSel 32 [(2048, [(0, 256)]), (2048, [(0, 256)]), (128, [(0, 16)])]
-    (withStackScratchArgs 2576 0 Impl.AesGcm.RISCV64.streamVerifyBs)
+  framed (scrubSel 32 [(2048, [(0, 256)]), (2048, [(0, 256)]), (128, [(0, 16)])]
+    (withStackScratchArgs 2576 0 Impl.AesGcm.RISCV64.streamVerifyBs))
 
 /-- `vg_aes_gcm_open_bitsliced`, then its cleanup. -/
 def openBs : Prog isa :=

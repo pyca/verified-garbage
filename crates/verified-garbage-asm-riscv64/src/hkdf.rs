@@ -18,18 +18,18 @@
 /// * `prk_len` must be the digest length of the hash function `hmac` names.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `prk` must not overlap `salt`, `ikm` or `hmac` (distinct Rust objects never do).
-/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the 992 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the 1008 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8, prk_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "BXEDMAEAioIjsBIAI7SyASO4kgAjvCIBI7AyAyO0QgMjuFIDI7xiAyOwcgUjtIIFI7iSBSO8ogWWhLKJNoo6iUKLgzsLAgM8iwIqhq6GE4UEBpOFBBIDMwsA5wADABOFBAbihU6G0oYDM4sA5wADABOFBAaThQQSMwZMAcqGAzMLAecAAwCDsAQAg72EAAO5hAGDuQQCA7qEAoO6BAMDu4QDg7sEBAO8hASDvAQFA72EBYRoPWGBQhMBAcIDMAEACoO9Qw=="
+.base64 "QREG5CLgAAgFcQMwAQCKgiOwEgAjtLIBI7iSACO8IgEjsDIDI7RCAyO4UgMjvGIDI7ByBSO0ggUjuJIFI7yiBZaEsok2ijqJQouDOwsCAzyLAiqGroYThQQGk4UEEgMzCwDnAAMAE4UEBuKFTobShgMziwDnAAMAE4UEBpOFBBIzBkwByoYDMwsB5wADAIOwBACDvYQAA7mEAYO5BAIDuoQCg7oEAwO7hAODuwQEA7yEBIO8BAUDvYQFhGg9YYFCEwEBwgMwAQAKg71D"
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAT4BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAT4BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
     )
@@ -49,18 +49,18 @@ bnez t2, 20b
 /// * The other contents of `key` on return are unspecified; all of them may contain secrets.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `key` must not overlap `prk` or `hmac` (distinct Rust objects never do).
-/// * None of `prk`, `key` and `hmac` may overlap the 528 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `prk`, `key` and `hmac` may overlap the 544 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key: *mut [u8; 384], hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QREDMAEAioIjsBIAI7RiATaLqoMujjKFkwUGDB6G8oYDMwsA5wADAIqCg7ACAAO7ggBBAYFCEwEB3wMwAQAKg6FD"
+.base64 "QREG5CLgAAhBEQMwAQCKgiOwEgAjtGIBNouqgy6OMoWTBQYMHobyhgMzCwDnAAMAioKDsAIAA7uCAEEBgUITAQHfAzABAAqDoUM="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwATAQEhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwATAQEhAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
     )
@@ -82,14 +82,14 @@ bnez t2, 20b
 /// * `*key` must hold HMAC's streaming states keyed with a pseudorandom key for the hash function `hmac` names, as `vg_hkdf_key` with the same table writes them; otherwise what is written to `out` is unspecified.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` must not overlap `key`, `info` or `hmac` (distinct Rust objects never do).
-/// * None of `key`, `info`, `out` and `hmac` may overlap the 880 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `info`, `out` and `hmac` may overlap the 896 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_expand(key: *const [u8; 384], info: *const u8, info_len: usize, out: *mut u8, out_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "SXEDMAEAioIjsBIAI7SyASO4kgAjvCIBI7AyAyO0QgMjuFIDI7xiAyOwcgUjtIIFI7iSBSO8ogWWhCqNrokyijaJuoo+i4M7CwIDPIsCgUyFTQ=="
+.base64 "QREG5CLgAAhJcQMwAQCKgiOwEgAjtLIBI7iSACO8IgEjsDIDI7RCAyO4UgMjvGIDI7ByBSO0ggUjuJIFI7yiBZaEKo2uiTKKNom6ij6LgzsLAgM8iwKBTIVN"
 bnez s5, 20f
 j 21f
 20:
@@ -117,7 +117,7 @@ bnez s5, 22b
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBNwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBNwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
     )

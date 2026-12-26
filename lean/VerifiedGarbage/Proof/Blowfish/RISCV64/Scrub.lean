@@ -53,6 +53,7 @@ public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Impl.Blowfish.Table
 import VerifiedGarbage.Proof.Framework.RISCV64.ByteLoad
 import VerifiedGarbage.Proof.Framework.RISCV64.RegUpd
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Blowfish.RISCV64.Ecb
 meta import VerifiedGarbage.Proof.Blowfish.RISCV64.Cipher
 meta import VerifiedGarbage.Spec.Blowfish
@@ -1401,110 +1402,121 @@ kernel evaluates here): what its registration binds. -/
 in constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Blowfish.RISCV64.Fn.expandKey
-      (Spec.Blowfish.expandKeyContract (RISCV64.abi.withConsts Impl.Blowfish.RISCV64.initConsts) 4176) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.expandKeyApi) (W := 4176) (rb := 0)
+      (Spec.Blowfish.expandKeyContract (RISCV64.abi.withConsts Impl.Blowfish.RISCV64.initConsts) (4176 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.expandKeyApi) (W := 4176) (rb := 0)
     { code := Impl.Blowfish.RISCV64.expandKey
       verified := Proof.Blowfish.RISCV64.expandKey_verified }
     (expandKeyOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Blowfish.ecbEncryptApi` as emitted (`Impl.Blowfish.RISCV64.Fn.ecbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Blowfish.RISCV64.Fn.ecbEncrypt
-      (Spec.Blowfish.ecbEncryptContract RISCV64.abi 4256) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.ecbEncryptApi) (W := 4256) (rb := 0)
+      (Spec.Blowfish.ecbEncryptContract RISCV64.abi (4256 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.ecbEncryptApi) (W := 4256) (rb := 0)
     { code := Impl.Blowfish.RISCV64.encrypt
       verified := Proof.Blowfish.RISCV64.encrypt_verified }
     (ecbOut .encrypt _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Blowfish.ecbDecryptApi` as emitted (`Impl.Blowfish.RISCV64.Fn.ecbDecrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Blowfish.RISCV64.Fn.ecbDecrypt
-      (Spec.Blowfish.ecbDecryptContract RISCV64.abi 4256) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.ecbDecryptApi) (W := 4256) (rb := 0)
+      (Spec.Blowfish.ecbDecryptContract RISCV64.abi (4256 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.ecbDecryptApi) (W := 4256) (rb := 0)
     { code := Impl.Blowfish.RISCV64.decrypt
       verified := Proof.Blowfish.RISCV64.decrypt_verified }
     (ecbOut .decrypt _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Blowfish.cbcEncryptChainedApi` as emitted (`Impl.Blowfish.RISCV64.Fn.cbcEncryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Blowfish.RISCV64.Fn.cbcEncryptChained
-      (Spec.Blowfish.cbcEncryptChainedContract RISCV64.abi Proof.Blowfish.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.cbcEncryptChainedApi) (W := 4240) (rb := 0)
+      (Spec.Blowfish.cbcEncryptChainedContract RISCV64.abi (Proof.Blowfish.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.cbcEncryptChainedApi) (W := 4240) (rb := 0)
     { code := Impl.Blowfish.RISCV64.cbcEncryptChained
       verified := Proof.Blowfish.RISCV64.Modes.cbcEncryptChained_verified }
     (cbcEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Blowfish.cbcDecryptChainedApi` as emitted (`Impl.Blowfish.RISCV64.Fn.cbcDecryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Blowfish.RISCV64.Fn.cbcDecryptChained
-      (Spec.Blowfish.cbcDecryptChainedContract RISCV64.abi Proof.Blowfish.RISCV64.Modes.frameBytes2) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.cbcDecryptChainedApi) (W := 4336) (rb := 0)
+      (Spec.Blowfish.cbcDecryptChainedContract RISCV64.abi (Proof.Blowfish.RISCV64.Modes.frameBytes2 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.cbcDecryptChainedApi) (W := 4336) (rb := 0)
     { code := Impl.Blowfish.RISCV64.cbcDecryptChained
       verified := Proof.Blowfish.RISCV64.Modes.cbcDecryptChained_verified }
     (cbcDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Blowfish.cfbEncryptApi` as emitted (`Impl.Blowfish.RISCV64.Fn.cfbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Blowfish.RISCV64.Fn.cfbEncrypt
-      (Spec.Blowfish.cfbEncryptContract RISCV64.abi Proof.Blowfish.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.cfbEncryptApi) (W := 4240) (rb := 0)
+      (Spec.Blowfish.cfbEncryptContract RISCV64.abi (Proof.Blowfish.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.cfbEncryptApi) (W := 4240) (rb := 0)
     { code := Impl.Blowfish.RISCV64.cfbEncrypt
       verified := Proof.Blowfish.RISCV64.Modes.cfbEncrypt_verified }
     (cfbEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Blowfish.cfbDecryptApi` as emitted (`Impl.Blowfish.RISCV64.Fn.cfbDecrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Blowfish.RISCV64.Fn.cfbDecrypt
-      (Spec.Blowfish.cfbDecryptContract RISCV64.abi Proof.Blowfish.RISCV64.Modes.frameBytes2) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.cfbDecryptApi) (W := 4336) (rb := 0)
+      (Spec.Blowfish.cfbDecryptContract RISCV64.abi (Proof.Blowfish.RISCV64.Modes.frameBytes2 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.cfbDecryptApi) (W := 4336) (rb := 0)
     { code := Impl.Blowfish.RISCV64.cfbDecrypt
       verified := Proof.Blowfish.RISCV64.Modes.cfbDecrypt_verified }
     (cfbDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Blowfish.cfbEncryptFinalApi` as emitted (`Impl.Blowfish.RISCV64.Fn.cfbEncryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Blowfish.RISCV64.Fn.cfbEncryptFinal
-      (Spec.Blowfish.cfbEncryptFinalContract RISCV64.abi Proof.Blowfish.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.cfbEncryptFinalApi) (W := 4240) (rb := 0)
+      (Spec.Blowfish.cfbEncryptFinalContract RISCV64.abi (Proof.Blowfish.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.cfbEncryptFinalApi) (W := 4240) (rb := 0)
     { code := Impl.Blowfish.RISCV64.cfbEncryptFinal
       verified := Proof.Blowfish.RISCV64.Modes.cfbEncryptFinal_verified }
     (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Blowfish.cfbDecryptFinalApi` as emitted (`Impl.Blowfish.RISCV64.Fn.cfbDecryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Blowfish.RISCV64.Fn.cfbDecryptFinal
-      (Spec.Blowfish.cfbDecryptFinalContract RISCV64.abi Proof.Blowfish.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.cfbDecryptFinalApi) (W := 4240) (rb := 0)
+      (Spec.Blowfish.cfbDecryptFinalContract RISCV64.abi (Proof.Blowfish.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.cfbDecryptFinalApi) (W := 4240) (rb := 0)
     { code := Impl.Blowfish.RISCV64.cfbDecryptFinal
       verified := Proof.Blowfish.RISCV64.Modes.cfbDecryptFinal_verified }
     (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Blowfish.ofbApi` as emitted (`Impl.Blowfish.RISCV64.Fn.ofb`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Blowfish.RISCV64.Fn.ofb
-      (Spec.Blowfish.ofbContract RISCV64.abi Proof.Blowfish.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.ofbApi) (W := 4240) (rb := 0)
+      (Spec.Blowfish.ofbContract RISCV64.abi (Proof.Blowfish.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.ofbApi) (W := 4240) (rb := 0)
     { code := Impl.Blowfish.RISCV64.ofb
       verified := Proof.Blowfish.RISCV64.Modes.ofb_verified }
     (ofbOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Blowfish.ofbFinalApi` as emitted (`Impl.Blowfish.RISCV64.Fn.ofbFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Blowfish.RISCV64.Fn.ofbFinal
-      (Spec.Blowfish.ofbFinalContract RISCV64.abi Proof.Blowfish.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.ofbFinalApi) (W := 4240) (rb := 0)
+      (Spec.Blowfish.ofbFinalContract RISCV64.abi (Proof.Blowfish.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.ofbFinalApi) (W := 4240) (rb := 0)
     { code := Impl.Blowfish.RISCV64.ofbFinal
       verified := Proof.Blowfish.RISCV64.Modes.ofbFinal_verified }
     (ofbFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Blowfish.RISCV64.Scrub

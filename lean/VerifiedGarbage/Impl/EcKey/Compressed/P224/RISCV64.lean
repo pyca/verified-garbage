@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Ecdh.P224.RISCV64
 public import VerifiedGarbage.Impl.EcKey.Compressed.RootTable
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # P-224's point compression and decompression on RISC-V
@@ -210,12 +211,14 @@ stack), so that it returns without secret residue. -/
 
 namespace VG.Impl.EcKey.Compressed.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 
 /-- `vg_ec_p224_compress_public_key` as emitted. -/
-def compressP224 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.EcKey.Compressed.RISCV64.compressP224
+def compressP224 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.EcKey.Compressed.RISCV64.compressP224)
 
 /-- `vg_ec_p224_decompress_public_key` as emitted. -/
-def decompressP224 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.EcKey.Compressed.RISCV64.decompressP224
+def decompressP224 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.EcKey.Compressed.RISCV64.decompressP224)
 
 end VG.Impl.EcKey.Compressed.RISCV64.Fn

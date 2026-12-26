@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.EcKey.Compressed.RISCV64
 public import VerifiedGarbage.Impl.Ecdh.P384.RISCV64
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-! # P-384's point compression and decompression on RISC-V -/
 
@@ -28,12 +29,14 @@ stack), so that it returns without secret residue. -/
 
 namespace VG.Impl.EcKey.Compressed.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 
 /-- `vg_ec_p384_compress_public_key` as emitted. -/
-def compressP384 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.EcKey.Compressed.RISCV64.compressP384
+def compressP384 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.EcKey.Compressed.RISCV64.compressP384)
 
 /-- `vg_ec_p384_decompress_public_key` as emitted. -/
-def decompressP384 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.EcKey.Compressed.RISCV64.decompressP384
+def decompressP384 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.EcKey.Compressed.RISCV64.decompressP384)
 
 end VG.Impl.EcKey.Compressed.RISCV64.Fn

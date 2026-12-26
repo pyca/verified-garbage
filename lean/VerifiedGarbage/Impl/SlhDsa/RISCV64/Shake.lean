@@ -67,6 +67,8 @@ structure Fns where
   levelsName : String
   xmssName : String
   forsName : String
+  /-- Signing without its cleanup, which signing and deterministic signing call. -/
+  signName : String
 
 variable (p : Params) (f : Fns)
 
@@ -84,6 +86,7 @@ def Fns.ofShake (set : String) : Fns where
   levelsName := s!"vg_slhdsa_shake_levels_n{p.n}"
   xmssName := s!"vg_slhdsa_shake_xmss_{set}"
   forsName := s!"vg_slhdsa_shake_fors_{set}"
+  signName := s!"vg_slhdsa_shake_{set}_sign_body"
 
 /-- The functions of the SHA2 parameter set `p`, named `set`:
 `vg_slhdsa_sha2_thash4_n16`, … as `Fns.ofShake` names them for SHAKE, with
@@ -99,6 +102,7 @@ def Fns.ofSha2 (set : String) : Fns where
   levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}"
   xmssName := s!"vg_slhdsa_sha2_xmss_{set}"
   forsName := s!"vg_slhdsa_sha2_fors_{set}"
+  signName := s!"vg_slhdsa_sha2_{set}_sign_body"
 
 /-- The layout for `p`. -/
 def layout : Layout := ⟨p.n, p.len⟩

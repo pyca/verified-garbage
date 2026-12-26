@@ -61,6 +61,7 @@ public import VerifiedGarbage.Proof.Rc2.Table
 import VerifiedGarbage.Proof.Framework.RISCV64.ByteLoad64
 import VerifiedGarbage.Proof.Framework.RISCV64.RegUpd
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Rc2.Expansion
 meta import VerifiedGarbage.Proof.Rc2.RISCV64.Run
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -1505,30 +1506,33 @@ kernel evaluates here): what its registration binds. -/
 in constant time and returns without secret residue. -/
 theorem cbcInit_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Rc2.RISCV64.Fn.cbcInit
-      (Spec.Rc2.cbcInitContract RISCV64.abi 608) 32 :=
-  verifiedScrubbedSel (api := Spec.Rc2.cbcInitApi) (W := 608) (rb := 32)
+      (Spec.Rc2.cbcInitContract RISCV64.abi (608 + 16)) 32 :=
+  framedScrubbedSel (api := Spec.Rc2.cbcInitApi) (W := 608) (rb := 32)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 608 .a6 72 Impl.Rc2.RISCV64.Stream.init
       verified := Proof.Rc2.RISCV64.Stream.init_framed }
     _ [] (cbcInitOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 /-- `Spec.Rc2.cbcEncryptChainedApi` as emitted (`Impl.Rc2.RISCV64.Fn.cbcEncryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Rc2.RISCV64.Fn.cbcEncryptChained
-      (Spec.Rc2.cbcEncryptChainedContract RISCV64.abi 512) 0 :=
-  verifiedScrubbedSel (api := Spec.Rc2.cbcEncryptChainedApi) (W := 512) (rb := 0)
+      (Spec.Rc2.cbcEncryptChainedContract RISCV64.abi (512 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Rc2.cbcEncryptChainedApi) (W := 512) (rb := 0)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 512 .a4 64 Impl.Rc2.RISCV64.Cbc.encrypt
       verified := Proof.Rc2.RISCV64.Cbc.encryptChained_framed }
     _ [] (cbcEncryptChainedOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 /-- `Spec.Rc2.cbcDecryptChainedApi` as emitted (`Impl.Rc2.RISCV64.Fn.cbcDecryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Rc2.RISCV64.Fn.cbcDecryptChained
-      (Spec.Rc2.cbcDecryptChainedContract RISCV64.abi 512) 0 :=
-  verifiedScrubbedSel (api := Spec.Rc2.cbcDecryptChainedApi) (W := 512) (rb := 0)
+      (Spec.Rc2.cbcDecryptChainedContract RISCV64.abi (512 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Rc2.cbcDecryptChainedApi) (W := 512) (rb := 0)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 512 .a4 64 Impl.Rc2.RISCV64.Cbc.decrypt
       verified := Proof.Rc2.RISCV64.Cbc.decryptChained_framed }
     _ [] (cbcDecryptChainedOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 end VG.Proof.Rc2.RISCV64.Scrub

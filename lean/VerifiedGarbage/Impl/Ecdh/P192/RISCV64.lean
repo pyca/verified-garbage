@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Ecdh.RISCV64.Num0
 public import VerifiedGarbage.Impl.Ecdsa.P192.RISCV64
 public import VerifiedGarbage.Impl.Weierstrass.Layout.CheckPoint
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # P-192's check of a public point, ECDH and public keys on RISC-V
@@ -59,12 +60,14 @@ stack), so that it returns without secret residue. -/
 
 namespace VG.Impl.Ecdh.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 
 /-- `vg_ecdh_p192` as emitted. -/
-def exchangeP192 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.ecdhP192
+def exchangeP192 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.ecdhP192)
 
 /-- `vg_ec_p192_public_key` as emitted. -/
-def publicKeyP192 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.publicKeyP192
+def publicKeyP192 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.publicKeyP192)
 
 end VG.Impl.Ecdh.RISCV64.Fn

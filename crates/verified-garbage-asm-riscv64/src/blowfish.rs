@@ -15,13 +15,13 @@
 /// * `schedule` must be valid for reads and writes of 4168 bytes.
 /// * `key_len` must be in 4..=56.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the 4176 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the 4192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 4168]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgQMwAQATAQGBAzABAFlxAzABAIqI"
+.base64 "QREG5CLgAAgTAQGBAzABABMBAYEDMAEAWXEDMAEAiog="
 lla t1, {VG_BLOWFISH_INIT}
 .base64 "xoKTDpAg"
 20:
@@ -87,7 +87,7 @@ bnez t2, 216b
 217:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 217b
-.base64 "XXEDMAEACoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEYWFBARMBAX9BARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "XXEDMAEACoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEYWFBARMBAX9BARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_blowfish_cipher = sym super::blowfish::vg_blowfish_cipher::vg_blowfish_cipher,
@@ -106,12 +106,13 @@ bnez t2, 217b
 /// * `schedule` must be valid for reads of 4168 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 4256 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 4272 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ecb_encrypt(schedule: *const [u8; 4168], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
+.base64 "QREG5CLgAAg="
 beqz a2, 20f
 .base64 "XXEDMAEAioIjsJIAI7QiASO4MgEjvEIBI7BSAyO0YgMjuHIDI7yCAyOwkgUjtKIFEwEBgQMwAQATAQGBAzABAFlxAzABAIqIxoKTDiBBig4="
 21:
@@ -148,7 +149,7 @@ bnez t2, 27b
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
-.base64 "IzBTACM0UwAjOFMAIzxTAA1hQQETAQF/QQETAQF/AUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAjOFMAIzxTAA1hQQETAQF/QQETAQF/AUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_blowfish_cipher2 = sym super::blowfish::vg_blowfish_cipher2::vg_blowfish_cipher2,
@@ -167,12 +168,13 @@ bnez t2, 28b
 /// * `schedule` must be valid for reads of 4168 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 4256 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 4272 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ecb_decrypt(schedule: *const [u8; 4168], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
+.base64 "QREG5CLgAAg="
 beqz a2, 20f
 .base64 "XXEDMAEAioIjsJIAI7QiASO4MgEjvEIBI7BSAyO0YgMjuHIDI7yCAyOwkgUjtKIFEwEBgQMwAQATAQGBAzABAFlxAzABAIqIxoKTDiBBig4="
 21:
@@ -209,7 +211,7 @@ bnez t2, 27b
 28:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 28b
-.base64 "IzBTACM0UwAjOFMAIzxTAA1hQQETAQF/QQETAQF/AUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAjOFMAIzxTAA1hQQETAQF/QQETAQF/AUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_blowfish_cipher2 = sym super::blowfish::vg_blowfish_cipher2::vg_blowfish_cipher2,
