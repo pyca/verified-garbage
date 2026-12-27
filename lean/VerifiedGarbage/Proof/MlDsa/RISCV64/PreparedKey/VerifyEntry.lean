@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.MlDsa.RISCV64.Pack.Contracts
 import VerifiedGarbage.Proof.MlKem.Mem
 public import VerifiedGarbage.Proof.MlDsa.RISCV64.Message.Contracts
 public import VerifiedGarbage.Proof.MlDsa.RowsContract
+public import VerifiedGarbage.Proof.MlDsa.RISCV64.Verify.Lay
 public import VerifiedGarbage.Proof.Framework.RISCV64.RelCT
 public import VerifiedGarbage.Impl.MlDsa.RISCV64.PreparedKey.Entry
 public import VerifiedGarbage.Proof.Framework.RISCV64.Call
@@ -431,8 +432,9 @@ theorem vwc_pre {p : Params} {stk : Nat} {x : State} {k m g c cp : Addr} {cl : B
     (f1 : k.toNat + p.pkLen ≤ 2 ^ 64) (f2 : m.toNat + 64 ≤ 2 ^ 64) (f3 : g.toNat + p.sigLen ≤ 2 ^ 64)
     (f4 : c.toNat + verifyScratchWords p * 8 ≤ 2 ^ 64) (f5 : cp.toNat + cl.toNat ≤ 2 ^ 64)
     (hc : RowsHeld p (pkDecode p (bytesAt x.mem k p.pkLen)).1 (preparedPublicPolys p (bytesAt x.mem k p.pkLen)) x.mem
-      cp cl) :
-    (verifyWithRowsContract p RISCV64.abi stk).pre x := by
+      cp cl) (alx : cl = 0 ∨ cp.toNat % 8 = 0) :
+    (Verify.rowsContract p stk).pre x := by
+  refine ⟨?_, by rw [g4, g5]; exact alx⟩
   sig_pre [verifyWithRowsContract, verifyWithRowsSig, verifySig, RISCV64.abi, RISCV64.argRegs]
   simp only [g0, g1, g2, g3, g4, g5]
   and_intros
@@ -452,7 +454,7 @@ abbrev vkRd (p : Params) (q : KeyForm) (s : State) : List Region :=
 
 section
 variable {p : Params} (hF : EFacts p p.pkLen) {q : KeyForm} {S : Nat} {K : Prog isa}
-  (hk : Verified RISCV64.target K (verifyWithRowsContract p RISCV64.abi S)) (hd : sdepth K ≤ S)
+  (hk : Verified RISCV64.target K (Verify.rowsContract p S)) (hd : sdepth K ≤ S)
 include hF hk hd
 
 omit hk hd in
@@ -463,11 +465,25 @@ theorem veargs_ok {s : State} (h : VEPre p q (S + 16) s) :
   args_pushed (by decide) (by decide) (by decide) (by decide) hF (Nat.le_add_left 16 S) h.f_p h.b_p
     (by rw [h.rd]; exact List.mem_cons_self ..) (flag_01 q h.kp)
 
+omit hF hk hd in
+/-- The rows given, if any, are aligned: they are at a multiple of 64 in an aligned key. -/
+theorem rows_al {s : State} (h : VEPre p q (S + 16) s) :
+    clVal p (flagOf p.pkLen q s) = 0 ∨ (cpVal s p.pkLen q).toNat % 8 = 0 := by
+  cases q with
+  | encoded => exact .inl (clVal_zero p)
+  | matrix =>
+    refine .inr ?_
+    have h8 := h.al_k rfl
+    have e : matrixKeyRows p.pkLen = 64 * ((p.pkLen + 8 + 63) / 64) := Nat.mul_comm ..
+    show (s.gpr .a0 + BitVec.ofNat 64 (matrixKeyRows p.pkLen)).toNat % 8 = 0
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, e]
+    omega_using [h8]
+
 omit hk hd in
 /-- At the kernel's entry: its precondition, and the regions it is given. -/
 theorem vkernel_call {s u : State} (h : VEPre p q (S + 16) s)
     (hu : ArgsSet .a4 .a5 (cpVal s p.pkLen q) (clVal p (flagOf p.pkLen q s)) (pushed .ra s) u) :
-    (verifyWithRowsContract p RISCV64.abi S).pre (u.callEntry.withRegions (vkRd p q s) s.wr) ∧
+    (Verify.rowsContract p S).pre (u.callEntry.withRegions (vkRd p q s) s.wr) ∧
       Covers (vkRd p q s ++ s.wr) (u.rd ++ u.wr) ∧ Covers s.wr u.wr := by
   have hstk := h.stk
   have hspl := s.sp.isLt
@@ -484,7 +500,7 @@ theorem vkernel_call {s u : State} (h : VEPre p q (S + 16) s)
   have gx : ∀ r ∈ [Reg.a0, .a1, .a2, .a3, .a4, .a5],
       (u.callEntry.withRegions (vkRd p q s) s.wr).gpr r = u.gpr r := fun r hr => by
     rw [State.withRegions_gpr, State.callEntry_gpr _ (by revert r; decide)]
-  have hpre : (verifyWithRowsContract p RISCV64.abi S).pre (u.callEntry.withRegions (vkRd p q s) s.wr) := by
+  have hpre : (Verify.rowsContract p S).pre (u.callEntry.withRegions (vkRd p q s) s.wr) := by
     refine vwc_pre (k := s.gpr .a0) (m := s.gpr .a1) (g := s.gpr .a2) (c := s.gpr .a3)
       (cp := cpVal s p.pkLen q) (cl := clVal p (flagOf p.pkLen q s))
       (by rw [gx _ (by simp), gu _ (by decide) (by decide) (by decide)]) (by rw [gx _ (by simp), gu _ (by decide) (by decide) (by decide)])
@@ -494,6 +510,7 @@ theorem vkernel_call {s u : State} (h : VEPre p q (S + 16) s)
       (by simp only [State.withRegions_sp, State.callEntry_sp, usp, spm]; have := h.al; omega_using [this]) h.al_c
       (h.d_pc.sub_left ksub) h.d_mc h.d_sc (disj_of_sub csub h.d_pc).symm ?_ ?_ ?_ ?_ ?_
       (Nat.le_trans (Nat.add_le_add_left (len_le_size p p.pkLen q) _) h.f_p) h.f_m h.f_s h.f_c (cache_fit hF q s h.f_p) ?_
+      (rows_al h)
     all_goals try simp only [State.withRegions_sp, State.callEntry_sp, usp]
     · exact (h.b_p.sub_left bsub).sub_right ksub
     · exact h.b_m.sub_left bsub
@@ -563,7 +580,8 @@ theorem verifyEntry_wp (name : String) {s : State} (h : VEPre p q (S + 16) s) :
     rw [sp₂]; exact BitVec.sub_add_cancel _ _
   · show (s'.write .ra (s'.mem.read (s'.sp + 8) 8)).gpr .ra = s.gpr .ra
     rw [gpr_write_self, hslot]
-  · sig_post [verifyWithRowsContract, verifyWithRowsSig, verifySig, RISCV64.abi, RISCV64.argRegs] at post'
+  · dsimp only [Verify.rowsContract] at post'
+    sig_post [verifyWithRowsContract, verifyWithRowsSig, verifySig, RISCV64.abi, RISCV64.argRegs] at post'
     simp only [hu.mem] at post'
     rw [gu .a0 (by decide) (by decide) (by decide), gu .a1 (by decide) (by decide) (by decide), gu .a2 (by decide) (by decide) (by decide)] at post'
     rw [bytes_pushed (R := ⟨s.gpr .a0, p.pkLen⟩) (by omega_using []) (by simp only; omega_using [hpk]) ((h.b_p.sub_right ksub)),
@@ -628,6 +646,7 @@ theorem verifyEntry_ct (name : String) :
       (hp.b_p.sub_right (key_sub p p.pkLen q σ')),
       bytes_pushed (R := ⟨σ'.gpr .a1, 64⟩) hN (by simp only; omega_using []) hp.b_m,
       bytes_pushed (R := ⟨σ'.gpr .a2, p.sigLen⟩) hN (by simp only; omega_using [this]) hp.b_s]
+  dsimp only [Verify.rowsContract]
   sig_pub [verifyWithRowsContract, verifyWithRowsSig, verifySig, RISCV64.abi, RISCV64.argRegs]
   refine ⟨by simp only [a₁.sp, a₂.sp, pushed, psp], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [gu a₁ .a0 (by simp), gu a₁ .a1 (by simp), gu a₁ .a2 (by simp), gu a₂ .a0 (by simp), gu a₂ .a1 (by simp),
@@ -655,7 +674,7 @@ theorem vepub_of {p : Params} {q : KeyForm} {stk : Nat} {s₁ s₂ : State} (h :
 /-- `vg_mldsa*_verify` and `vg_mldsa*_verify_prepared_matrix`, calling the kernel
 `K` verified with `S` bytes of stack, meet their contracts with `S + 16`. -/
 theorem verifyEntry_verified {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {S : Nat} {K : Prog isa}
-    (hk : Verified RISCV64.target K (verifyWithRowsContract p RISCV64.abi S)) (hd : sdepth K ≤ S) (name : String)
+    (hk : Verified RISCV64.target K (Verify.rowsContract p S)) (hd : sdepth K ≤ S) (name : String)
     (q : KeyForm) (hsat : ∃ s, (verifyEK p q (S + 16)).pre s) :
     Verified RISCV64.target (verifyEntry p name K q) (verifyEK p q (S + 16)) := by
   have hF := (efacts hp3).2
