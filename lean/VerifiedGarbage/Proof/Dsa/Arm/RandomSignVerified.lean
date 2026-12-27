@@ -190,7 +190,6 @@ end
 
 end
 
-
 /-! # The 32-bit ARM randomized signers meet their contracts
 
 `vg_dsa_sign_random`, which calls the fully checked signer, and
@@ -225,14 +224,6 @@ theorem randomSign_satisfiable : ∃ s, (randomSignCheckedContract Arm.abi 144).
     Arm.Loc.val, Arm.State.addr, Arm.stackArgAddr, BitVec.add_zero]
     [randomSignSat, Arm.stackArg, Arm.stackArgAddr, Mem.readW, Mem.read] using randomSignSat
 
-/-- The fully checked signer, which accepts every key. -/
-def checkedSigner (umaal : Bool) : Signer where
-  code := Entry.operation umaal true
-  valid := fun _ _ _ => true
-  correct := fun _ hs => let ⟨t, s', e, ha, hp⟩ := sign_correct hs.1; ⟨t, s', e, ha, hp⟩
-  constantTime := fun _ _ _ _ _ _ h₁ h₂ hp e₁ e₂ => sign_constantTime _ _ _ _ _ _ h₁.1 h₂.1 hp e₁ e₂
-  stack := sign_armStack
-
 /-- The signer for a validated private key. -/
 def prevalidatedSigner (umaal : Bool) : Signer where
   code := PrevalidatedSign.sign umaal
@@ -240,12 +231,6 @@ def prevalidatedSigner (umaal : Bool) : Signer where
   correct := fun _ hs => let ⟨t, s', e, ha, hp⟩ := prevSign_correct hs; ⟨t, s', e, ha, hp⟩
   constantTime := prevSign_constantTime
   stack := by cases umaal <;> decide +kernel
-
-theorem randomSign_verified (name : String) :
-    Verified Arm.target (code name (Entry.operation umaal true)) (randomSignCheckedContract Arm.abi 144) :=
-  ⟨fun s h => randomSign_correct (checkedSigner umaal) name s h rfl,
-    fun s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ => randomSign_constantTime (checkedSigner umaal) name s₁ s₂ t₁ t₂ u₁ u₂ ⟨h₁, rfl⟩ ⟨h₂, rfl⟩,
-    randomSign_satisfiable⟩
 
 theorem randomPrevalidated_pre {s : State} (h : (Spec.Dsa.randomSignPrevalidatedContract Arm.abi 144).pre s) :
     (randomSignCheckedContract Arm.abi 144).pre s ∧ RValid (prevalidatedSigner umaal) s := by

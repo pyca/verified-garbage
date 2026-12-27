@@ -123,31 +123,6 @@ structure PreS (tsH tsG : List FnTable) (K : Nat) (s : State) : Prop where
   hs : 16 * (s.gpr .x3).toNat + 32 + 1024 ≤ (stackArg s 13).toNat
   hdl : Spec.RsaPss.digestLenOk 64 s.mem (stackArg s 14) (stackArg s 9)
 
-/-- The ABI the contract states, with the tables. -/
-abbrev signAbi (tsH tsG : List FnTable) : Abi isa :=
-  abi.withTables Spec.RsaPss.signMdTableSig [("hash", tsH), ("mgf1", tsG)]
-
-theorem preS_of {tsH tsG : List FnTable} {K : Nat} {s : State}
-    (h : (Spec.RsaPss.signMdTableContract (signAbi tsH tsG) (stk K)).pre s) : PreS tsH tsG K s := by
-  have e : stk K = (frameBytes + K - 1) + 1 := by unfold stk frameBytes; omega_using []
-  rw [e] at h
-  sig_pre [Spec.RsaPss.signMdTableContract, Spec.RsaPss.signMdTableSig, Spec.MdHashTable.param,
-    Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi,
-    argRegs, List.append_eq, _root_.List.range, _root_.List.range.loop] at h
-  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ, List.getD_cons_zero,
-    Option.some.injEq, exists_eq_left'] at h
-  sig_split h
-  rename_i sp1 sp2 tabH tabG hsy hrd hwr on oe op oq odp odq oqi odg osl os otH otG oa ns es ps qs dps dqs qis dgs
-    sls stH stG sa ko kn ke kp kq kdp kdq kqi kdg ksl ks ktH ktG ka wo wn we wp wq wdp wdq wqi wdg wsl ws wtH wtG
-    _ob1 ol e1 e2 p1 p2 q1 q2 hdp hqi hdq hs
-  obtain ⟨k1, k2⟩ := _ob1
-  rw [← e] at sp1 ko kn ke kp kq kdp kdq kqi kdg ksl ks ktH ktG ka
-  exact ⟨sp1, sp2, tabH, tabG, hsy, by rw [hrd]; exact Covers.refl _, by rw [hwr]; simp, by rw [hwr]; simp, on, oe,
-    op, oq, odp, odq, oqi, odg, osl, os, otH, otG, oa, ns, es, ps, qs, dps, dqs, qis, dgs, sls, stH, stG, sa, ko, kn,
-    ke, kp, kq, kdp, kdq, kqi, kdg, ksl, ks, ktH, ktG, ka, wo, wn, we, wp, wq, wdp, wdq, wqi, wdg, wsl, ws, wtH, wtG,
-    k1, k2, ol, e1, e2, p1, p2, q1, q2, hdp, hqi, hdq,
-    by unfold Spec.RsaPss.scratchWords Spec.Rsa.scratchWords at hs; omega_using [hs], h⟩
-
 /-! ## The frame -/
 
 /-- The frame's base. -/

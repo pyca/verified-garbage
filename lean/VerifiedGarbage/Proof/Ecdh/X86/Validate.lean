@@ -592,74 +592,8 @@ The windows of `Cfg.ecdhMul` on the point at `PX`, `PY` (`ecdhMul_ok`,
 `Proof/Ecdsa/X86/Window.lean`), then the signature's power (`ladPow_ok`, as
 `stage₂`): `R` represents `[k]P`. The signature's ladder with its point at
 `PX`, `PY`, `ONEP` (`ladderQ`), whose slots are apart as `ladder_ok` needs
-(`ladLayQ`, `ladWkQ`, as `ladLay` and `ladWk`), is verification's `[v]Q`.
+(`ladLayQ`, as `ladLay`), is verification's `[v]Q`.
 -/
-
-theorem ladLayQ (hc : CfgOk c) : LadLay (Impl.Ecdh.X86.Cfg.ladderQ c) size := by
-  have hn := hc.n0
-  have h7 := hc.n10
-  refine ⟨?_, rcbApart_of hn (lw := [T0, T1, T2, T3, T4, T5, DX, DY, DZ])
-      (lr := [AP, B3P, RX, RY, RZ, RX, RY, RZ]) rfl rfl (by decide) (by decide),
-    rcbApart_of hn (lw := [T0, T1, T2, T3, T4, T5, TX, TY, TZ])
-      (lr := [AP, B3P, DX, DY, DZ, PX, PY, ONEP]) rfl rfl (by decide) (by decide), ?_,
-    ⟨fun h => by have := sl_inj c hn h; exact absurd this (by decide),
-      fun h => by have := sl_inj c hn h; exact absurd this (by decide),
-      fun h => by have := sl_inj c hn h; exact absurd this (by decide)⟩, ?_,
-    ⟨show 1 ≤ 64 * c.n by omega_arith, show 64 * c.n < 2 ^ 16 by omega_arith⟩,
-    bitsAt_le c h7 (j := 0) (by decide), ?_⟩
-  · exact lay_map hc rfl rfl rfl (l := [AP, B3P, PX, PY, ONEP, RX, RY, RZ, T0, T1, T2, T3, T4, T5,
-      DX, DY, DZ, TX, TY, TZ]) (by decide)
-  · exact map_sl_disj hn (l₁ := [AP, B3P, PX, PY, ONEP])
-      (l₂ := [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, T0, T1, T2, T3, T4, T5, TX, TY, TZ])
-      (by decide)
-  · exact map_sl_disj hn (l₁ := [RX, RY, RZ]) (l₂ := [DX, DY, DZ, TX, TY, TZ]) (by decide)
-  · intro w hw
-    simp only [ladW, List.mem_append, List.mem_map, List.mem_singleton] at hw
-    rcases hw with ⟨y, hy, rfl⟩ | rfl
-    · have hy' : y ∈ [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, T0, T1, T2, T3, T4, T5, TX,
-          TY, TZ].map c.sl := hy
-      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hy'
-      obtain hl : ∀ i ∈ [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, T0, T1, T2, T3, T4, T5, TX,
-          TY, TZ], i < 45 := by decide
-      exact Or.inr (sl_below_bits c (hl i hi) 0 0)
-    · exact Or.inr (sl_below_bits c (i := TMP) (by decide) 0 0)
-
-theorem ladWkQ (hc : CfgOk c) : LadWk (Impl.Ecdh.X86.Cfg.ladderQ c) c.SP c.C.p size c.wk where
-  fn := hc.fp.2.2
-  k := hc.fp.1
-  fm := hc.fp.2.1
-  size := rfl
-  own := rfl
-  sl := by
-    have e : ladSlots (Impl.Ecdh.X86.Cfg.ladderQ c) = [AP, B3P, PX, PY, ONEP, RX, RY, RZ, T0, T1, T2, T3,
-      T4, T5, DX, DY, DZ, TX, TY, TZ].map c.sl := rfl
-    rw [e]
-    intro x hx
-    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-    have : ∀ i ∈ [AP, B3P, PX, PY, ONEP, RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TX, TY, TZ],
-      i < 45 := by decide
-    exact sl_below_wk c (this i hi)
-  mo := sl_below_wk c (i := MP) (by decide)
-  tmp := sl_below_wk c (i := TMP) (by decide)
-  bits := wk_below_bits c 0
-  bits_top := by have := bitsAt_le c hc.n10 (j := 0) (by decide); exact this
-
-/-- The ladder's slots are below the point functions'. -/
-theorem ladPtQ (h : 3 ≤ c.n ∧ c.n ≤ 6) : Point.LadPt (Impl.Ecdh.X86.Cfg.ladderQ c) where
-  k3 := h.1
-  sl := by
-    have e : ladSlots (Impl.Ecdh.X86.Cfg.ladderQ c) = [AP, B3P, PX, PY, ONEP, RX, RY, RZ, T0, T1, T2, T3,
-      T4, T5, DX, DY, DZ, TX, TY, TZ].map c.sl := rfl
-    rw [e]
-    intro x hx
-    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-    have : ∀ i ∈ [AP, B3P, PX, PY, ONEP, RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TX, TY, TZ],
-      i < 45 := by decide
-    exact sl_below_pt h.2 (this i hi)
-  mo := sl_below_pt h.2 (i := MP) (by decide)
-
-theorem ladWxQ_eq (c : Cfg) : ladWx (Impl.Ecdh.X86.Cfg.ladderQ c) c.wk = slW c [RX, RY, RZ, T0, T1, T2, T3,
-    T4, T5, DX, DY, DZ, T0, T1, T2, T3, T4, T5, TX, TY, TZ, TMP] ++ wkW c := rfl
 
 /-- What the multiplication and the power leave: `R` represents `[k]P`. -/
 structure LadPost (c : Cfg) (base : Addr) (k : Nat) (P : Point c.C) (s s' : State) : Prop where

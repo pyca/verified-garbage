@@ -49,12 +49,6 @@ def wotsT4Changes (n : Nat) (S : Addr) (o st : Nat) (sp : Addr) (stk : Nat) : Li
 theorem sub_scr {S : Addr} {o len : Nat} (h : o + len ≤ 65536) : Region.Sub ⟨at' S o, len⟩ ⟨S, 65536⟩ :=
   Offset.sub_base S h
 
-theorem covers_scr {S : Addr} {wr : List Region} (hs : ⟨S, 65536⟩ ∈ wr) {o len : Nat} (h : o + len ≤ 65536) :
-    Covers [⟨at' S o, len⟩] wr :=
-  Covers.of_sub fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr
-    exact ⟨_, hs, o, rfl, h⟩
-
 section
 variable {s : State} {S : Addr} {sk : Nat}
 
@@ -1375,11 +1369,6 @@ theorem laneR_AZ {k : Nat} (hk : k < 4) (S sig sp : Addr) (stk i : Nat) : laneR 
 theorem frame_AZ {rs : List Region} {m m' : Mem} {S sig sp : Addr} {stk i : Nat} (hf : Frame rs m m')
     (hs : ∀ r ∈ rs, ∃ R ∈ AZ p S sig sp stk i, Region.Sub r R) : Frame (AZ p S sig sp stk i) m m' := hf.sub hs
 
-theorem sub_AZ_lane {S sig sp : Addr} {stk i k o l : Nat} (hk : k < 4) (h₁ : 16 ≤ o) (h₂ : o + l ≤ p.n + 32) :
-    ∀ r ∈ [(⟨at' S (Layout.laneA k + p.n + o), l⟩ : Region)], ∃ R ∈ AZ p S sig sp stk i, Region.Sub r R := by
-  intro r hr; simp only [List.mem_singleton] at hr; subst hr
-  exact ⟨_, laneR_AZ hk S sig sp stk i, la_sub h₁ h₂⟩
-
 theorem sub_AZ_lanes {S sig sp : Addr} {stk i : Nat} :
     ∀ r ∈ (List.range 4).map (laneR p S), ∃ R ∈ AZ p S sig sp stk i, Region.Sub r R := by
   intro r hr
@@ -2430,26 +2419,6 @@ theorem wots4_wp (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
   · rw [ite_eq_right (fun h => hP h.1), ite_eq_right hP]
 
 /-! ## The contract -/
-
-/-- What `wotsLeaves4` may change is in what the contract allows. -/
-theorem wch_sub (hz : Sz p) {S sig : Addr} {kp : Nat} (hkp : (kp + 4) * p.n ≤ 32 * Layout.nodeSlots) (sp : Addr) (stk : Nat) :
-    ∀ r ∈ wch p S sig kp sp stk, ∃ R ∈ changes p S ++ [⟨sig, p.len * p.n⟩, below sp stk], Region.Sub r R := by
-  have hn := hz.n32
-  rw [nodeSlots_eq, Nat.add_mul] at hkp
-  intro r hr
-  simp only [wch, List.mem_append, List.mem_cons, List.mem_flatMap, List.mem_range, List.not_mem_nil, or_false] at hr
-  rcases hr with ((rfl | rfl | rfl) | ⟨k, hk, rfl | rfl⟩) | rfl | rfl | rfl
-  · exact ⟨_, by simp [changes], fun _ h => h⟩
-  · exact ⟨_, by simp [changes], fun _ h => h⟩
-  · exact ⟨⟨at' S Layout.oVars, 768⟩, by simp [changes], Region.sub_prefix (by decide)⟩
-  · exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
-      (List.mem_flatMap.mpr ⟨k, List.mem_range.mpr hk, by simp⟩))), fun _ h => h⟩
-  · exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
-      (List.mem_flatMap.mpr ⟨k, List.mem_range.mpr hk, by simp⟩))), fun _ h => h⟩
-  · exact ⟨⟨at' S Layout.oN, 32 * Layout.nodeSlots⟩, by simp [changes],
-      Offset.sub S (by omega_using []) (by rw [nodeSlots_eq]; omega_using [hkp])⟩
-  · exact ⟨_, by simp, fun _ h => h⟩
-  · exact ⟨_, by simp, fun _ h => h⟩
 
 /-- The return address is outside what `wotsLeaves4` may change. -/
 theorem wch_ret (hz : Sz p) {s : State} {S sig : Addr} {kp stk : Nat} (hreg : Regions stk s S [] ⟨sig, p.len * p.n⟩)

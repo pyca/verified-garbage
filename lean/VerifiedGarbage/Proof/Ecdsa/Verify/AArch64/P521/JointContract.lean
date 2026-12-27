@@ -206,17 +206,6 @@ theorem verify_a64_with (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass
   · exact Limbs.verify_untouched hc H hT (hD H) hdc (hA H) hac (pre_of hs) he r h
   · exact hsv r (by revert h; revert r; decide)
 
-theorem verify_a64 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
-    (hI : Weierstrass.AArch64.InvSounds)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start)
-    (s : State)
-    (hs : verifyAArch64.pre s) :
-    ∃ t s', Exec isa verifyP521 s t s' ∧ abiPreserved s s' ∧ verifyAArch64.post s s' := by
-  have hv : verifyP521.allInstrs keepsV = true := by lit_decide
-  exact verify_a64_with hL hO hI hT (fun H _ => VG.Proof.Fe58.AArch64.dbl1_dok H) VG.Proof.Fe58.AArch64.Joint.dbl1_ct
-    (fun H _ => VG.Proof.Fe58.AArch64.maddF_mok H) VG.Proof.Fe58.AArch64.Joint.maddF_ct
-    (fun he => Exec.preservedV he hv) s hs
-
 /-- The contract's public inputs: the pointers, the table, and the key, digest and signature. -/
 theorem jacPublic_of_spec {s₁ s₂ : State}
     (pub : (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pub s₁ s₂) :

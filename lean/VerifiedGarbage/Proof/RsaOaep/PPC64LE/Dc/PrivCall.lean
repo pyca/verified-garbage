@@ -34,7 +34,7 @@ section
 Untrusted: everything here is checked by Lean. `PreD s`: the contract's
 precondition (`Spec.RsaOaep.decryptMdTablesContract`, with the stack of the
 frames and of `vg_rsa_private_checked`, `stackBytes`), by name (`preD_of`),
-and what it says of the tables (`spec_tabD`); the working space `Sd s` and the values the decoding keeps in
+and what it says of the tables; the working space `Sd s` and the values the decoding keeps in
 `r15`–`r23` (`vD s rc`, with the private operation's result `rc` in `r20`),
 both functions of the entry state `s` alone, as `Base` takes them; and
 `Fits` for any state with `s`'s stack pointer and regions.
@@ -214,30 +214,6 @@ structure PreXD (s : State) : Prop where
   pl : (stackArg s 18).toNat =
     Spec.Rsa.privatePrecomputedWords (s.gpr .r7).toNat (stackArg s 0).toNat (stackArg s 2).toNat
   hyp : HypS s
-
-theorem preD_of {ts : List FnTable} {s : State} (h : (decSpec ts).pre s) : PreD false s := by
-  dec_pre at h
-  sig_split h
-  rename_i sp1 sp2 _ _ _ hrd hwr oml on oe op oq odp odq oqi ol oct os otl ot oa mln mle mlp mlq mldp mldq mlqi
-    mll mlct mls mltl mlt mla ns es ps qs dps dqs qis ls cts stl st sa ko kml kn ke kp kq kdp kdq kqi kl kct ks
-    ktl kt ka _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ wo wml wn we wp wq wdp wdq wqi wl wct wsc wtl wt h_k1_k2 ok oc e1 e2 p1 p2 q1 q2 h4 h8 h6
-  have hs := h
-  obtain ⟨k1, k2⟩ := h_k1_k2
-  exact ⟨sp1, by simp only [Bool.false_eq_true, ↓reduceIte]; omega_using [sp2], hrd, hwr, oml, on, oe, op, oq, odp, odq, oqi, ol, oct, os, otl, ot, oa, mln, mle, mlp, mlq,
-    mldp, mldq, mlqi, mll, mlct, mls, mltl, mlt, mla, ns, es, ps, qs, dps, dqs, qis, ls, cts, stl, st, sa, ko, kml, kn,
-    ke, kp, kq, kdp, kdq, kqi, kl, kct, ks, ktl, kt, ka, wo, wml, wn, we, wp, wq, wdp, wdq, wqi, wl, wct, wsc, wtl, wt,
-    k1, k2, ok, oc, e1, e2, p1, p2, q1, q2, h4, h8, h6, hs⟩
-
-/-- The tables, as the contract gives them: each one of `ts`, the label's
-hash function's at the stack argument 15 and MGF1's at 16, with the
-functions of distinct names at distinct addresses. -/
-theorem spec_tabD {ts : List FnTable} {s : State} (h : (decSpec ts).pre s) :
-    (∃ T ∈ ts, Abi.tableHeld 64 s.mem (stackArg s 15) (FnTable.words isa s T)) ∧
-      (∃ T ∈ ts, Abi.tableHeld 64 s.mem (stackArg s 16) (FnTable.words isa s T)) ∧
-      ((ts.map (fun T : FnTable => T.fns)).flatten ++ (ts.map (fun T : FnTable => T.fns)).flatten).Pairwise
-        (fun f g => f ≠ g → s.syms f ≠ s.syms g) := by
-  dec_pre at h
-  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
 
 /-! ## The working space and the registers the decoding keeps -/
 
@@ -849,7 +825,6 @@ theorem rs_sub : Region.Sub (rsR s) (scR s) := by
   have := P.hs; unfold Spec.RsaPss.scratchWords Spec.Rsa.scratchWords at this
   exact Offset.sub_base _ (by unfold oRsa; omega_using [this])
 
-
 theorem em_rs : (emR s).Disjoint (rsR s) := by
   obtain h := Offset.disjoint_base (Sd s) (d := oRsa) (n := ((stackArg s 14).toNat - 1024) * 8) (k := kk s)
     (by have := P.k2; unfold kk oRsa; omega_using [this]) (by have := P.wsc; have := scLen P; unfold oRsa at *; omega_arith)
@@ -1011,7 +986,6 @@ end VG.Proof.RsaOaep.PPC64LE.Dec
 end
 
 end
-
 
 /-!
 # RSAES-OAEP decryption on PPC64LE: the private operation

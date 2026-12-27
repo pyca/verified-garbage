@@ -807,7 +807,6 @@ end
 
 end
 
-
 /-!
 # RSASSA-PSS verification with a precomputed public key on x86: a salt of any length
 
@@ -1034,7 +1033,6 @@ end
 
 end
 
-
 /-!
 # RSASSA-PSS verification with a precomputed public key on x86: the result
 
@@ -1224,7 +1222,6 @@ end
 
 end
 
-
 /-!
 # RSASSA-PSS verification with a precomputed public key on x86: the body
 
@@ -1363,7 +1360,6 @@ end VG.Proof.RsaPss.X86.Vf
 end
 
 end
-
 
 /-!
 # RSASSA-PSS verification with a precomputed public key on x86: verified
@@ -1736,7 +1732,6 @@ end
 
 end
 
-
 /-!
 # RSASSA-PSS verification with a precomputed public key on x86: the contract is satisfiable
 
@@ -2086,7 +2081,6 @@ end
 
 end
 
-
 /-!
 # RSASSA-PSS on x86: the instances emitted
 
@@ -2113,12 +2107,6 @@ theorem ok_sat (hok : Sg.OK vs gs) : ∃ w ∈ vs, ∃ wg ∈ gs, Proof.MdHashTa
   obtain ⟨w, hw, -⟩ := hok.2.2.2.1 0 (by decide)
   obtain ⟨wg, hwg⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.2.1
   exact ⟨w, hw, wg, hwg, hok.2.1 w hw⟩
-
-/-- `vg_rsa_pss_sign`, with the tables of `vs` and `gs` and the private-key
-operation of `c`. -/
-theorem sign_ok (vs : List MVar) (gs : List TVar) (hok : Sg.OK vs gs) (c : Proof.Rsa.X86.PrivChecked.CrtImpl) :
-    Verified target (Sg.signCode vs gs c) (Sg.sspec vs gs) :=
-  Sg.sign_verified hok (let ⟨_, hw, _, hwg, hs⟩ := ok_sat hok; Sg.sign_sat hw hwg hs hok.2.2.2.2.2) c
 
 /-- `vg_rsa_pss_sign_precomputed`, with the tables of `vs` and `gs` and the
 private-key operation of `c` and `w`, given `pre`. -/

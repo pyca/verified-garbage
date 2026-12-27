@@ -89,7 +89,6 @@ end
 
 end
 
-
 /-! # Preserved arguments around modulus preparation -/
 
 @[expose] public section
@@ -143,26 +142,6 @@ theorem PrimeInput.advance {P : PrimeParams} {mi mi' : BitVec 64} {used : Nat} {
   · exact source_of_work h.source (extra := []) hf.work hr (by simp) P.randMax hk
   · intro i hi; rw [hk.2.2]; exact h.writable i hi
   · exact (hk.gpr (by decide)).trans h.stack
-
-theorem primeInputSetup_ok (M : Mont) {P : PrimeParams} {mi : BitVec 64} {used : Nat} {s : State}
-    (h : PrimeInput P mi used s) (hw : P.w ≤ 48) :
-    WP isa (Impl.Dsa.X86_64.Generation.primeSetup M.mm) s fun t =>
-      ∃ mi', PrimeState P mi' used t ∧ Frm P.B (modulusRanges P.w) s.mem t.mem ∧ Keep mmRegs s t := by
-  refine WP.mono (primeSetup_ok M h.good P.dims h.n P.odd (by have := P.n3; omega_using [this]) hw)
-    fun t ⟨mi', ht, hf, hk⟩ => ?_
-  have hi := h.advance ht.good ht.n hf hk (by
-    have hroom := P.room
-    simp only [modulusRanges, prepareRanges, constantRanges, r2Ranges, List.cons_append, List.nil_append,
-      List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    and_intros <;>
-      simp only [slot, hdrBytes, aAcc, aTmp, aOne, aR2, aY, aR1, aRm1, aE, sMinv, sCnt, sFn] at hroom ⊢ <;> omega_using [hroom])
-    (by
-      intro k hk
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-      rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp only [modulusRanges, prepareRanges, constantRanges, r2Ranges, List.cons_append, List.nil_append, sCnt] <;> rng_disj)
-  exact ⟨mi', ⟨ht, hi.ptr, hi.len, hi.draw, hi.rand, hi.randLen, hi.used, hi.checks,
-    hi.source, hi.writable, hi.stack⟩, hf, hk⟩
 
 end VG.Proof.Dsa.X86_64.Generation
 

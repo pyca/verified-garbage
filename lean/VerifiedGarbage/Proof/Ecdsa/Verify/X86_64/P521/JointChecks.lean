@@ -127,20 +127,11 @@ def jointPrefixAdxErased : Prog isa := Code.erase (jointPrefix p521vx true)
 
 materialize_shared jointPrefixAdxErased
 
-theorem joint_adx_before_ct : ConstantTime isa (fun _ => True)
-    (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix p521vx true) :=
-  VG.Taint.constantTime_mapBlocks (c' := jointPrefixAdxErased) taint_eraseInv (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])
-    rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
-
 /-- `(Cfg.jointTail p521vx).inline` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses
 (`Proof/Framework/X86_64/TaintErase.lean`). -/
 def jointTailAdxErased : Prog isa := Code.erase (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail p521vx).inline
 
 materialize_shared jointTailAdxErased
-
-theorem joint_adx_after_ct : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail p521vx).inline :=
-  VG.Taint.constantTime_mapBlocks (c' := jointTailAdxErased) taint_eraseInv (Taint.ofRegs [.rdi])
-    rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
 
 end VG.Proof.Ecdsa.Verify.X86_64.P521

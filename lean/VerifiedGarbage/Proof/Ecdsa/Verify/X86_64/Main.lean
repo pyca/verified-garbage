@@ -150,19 +150,4 @@ theorem verifyPts_ok (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} (hp : VPre
   · rw [ite_eq_left (decide_eq_true (hiff.mpr h)), ite_eq_left h]
   · rw [ite_eq_right (fun h' => h (hiff.mp (of_decide_eq_true h'))), ite_eq_right h]
 
-
-/-- `vg_ecdsa_<curve>_verify` returns whether the specification's
-verification holds, and restores the callee-saved registers. -/
-theorem verify_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {s₀ : State}
-    (hp : VPre c s₀)
-    (hm : c.mul.isSome = true → (c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5) ∧
-      (c.mulAdd = false → c.mulFn.noCalls = true) ∧ (c.mulAdd = true → Mont.callOf c.MP' = none) ∧
-      (c.mulWin && c.C.a != 0) = false := by exact fun h => absurd h (by decide))
-    (hci : CheckInl c false := by first | rfl | decide | (cases ‹Bool› <;> decide)) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.verify c).inline s₀ fun s' =>
-      (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ VPost c s₀ s' := by
-  rw [verify_inline]
-  exact verifyPts_ok hc hC hp (fun hM _ hPc hQ _ _ h =>
-    points_ok hc hC hT hm hM hp.tbls hp.wr (fun r hr => by rw [hp.rd]; simp [hr]) hPc hQ h) hci
-
 end VG.Proof.Ecdsa.Verify.X86_64

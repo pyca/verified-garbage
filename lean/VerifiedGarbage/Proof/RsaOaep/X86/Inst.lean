@@ -222,7 +222,6 @@ end
 
 end
 
-
 /-!
 # RSAES-OAEP encryption with a precomputed public key on x86: `EM` before masking
 
@@ -749,7 +748,6 @@ end
 
 end
 
-
 /-!
 # RSAES-OAEP encryption with a precomputed public key on x86: `EM` masked
 
@@ -1060,7 +1058,6 @@ end VG.Proof.RsaOaep.X86.Enc
 end
 
 end
-
 
 /-!
 # RSAES-OAEP encryption with a precomputed public key on x86: the call
@@ -1432,7 +1429,6 @@ end
 
 end
 
-
 /-!
 # RSAES-OAEP encryption with a precomputed public key on x86: verified
 
@@ -1797,7 +1793,6 @@ end
 
 end
 
-
 /-!
 # RSAES-OAEP on x86: the instances emitted
 
@@ -1822,12 +1817,6 @@ def OK (vs : List TVar) : Prop := Coh vs ∧ (names vs).length < 2 ^ 24 ∧ vs �
 instance (vs : List TVar) : Decidable (OK vs) := by unfold OK; infer_instance
 
 theorem OK.mem {vs : List TVar} (h : OK vs) : ∃ w, w ∈ vs := List.exists_mem_of_ne_nil _ h.2.2
-
-/-- `vg_rsa_oaep_decrypt`, with the tables of `vs` and the private-key
-operation of `c`. -/
-theorem dec_ok (vs : List TVar) (hok : OK vs) (c : Proof.Rsa.X86.PrivChecked.CrtImpl) :
-    Verified target (Dec.decCode vs c) (Dec.dspec vs) :=
-  Dec.dec_verified hok.1 (let ⟨_, hw⟩ := hok.mem; Dec.dec_sat hw hok.2.1) c
 
 /-- `vg_rsa_oaep_decrypt_precomputed`, with the tables of `vs` and the
 private-key operation of `c` and `w`, given `pre`. -/

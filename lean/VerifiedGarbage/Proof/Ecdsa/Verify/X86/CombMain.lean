@@ -105,97 +105,6 @@ theorem consts_tmv (hc : CfgOk c) {base : Addr} {g : Reg → BitVec 32} {s : Sta
   · show toM _ _ (wordsVal s.mem base (c.sl ONEP) c.n) = _
     rw [F.onep]; exact toM_one (unitMod_pow_two hc.p_odd _)
 
-/-- `vg_ecdsa_<curve>_verify` returns whether the specification's
-verification holds, and restores the callee-saved registers. -/
-theorem verify_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
-    (hnp : ¬(c.C.n < c.C.p ∧ c.C.p ≤ 2 * c.C.n))
-    (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0)
-    (hsp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verify c) c.stk)
-    {s₀ : State} (hp : VPre c s₀) (hks : KeyStk c s₀ := by intro h; exact absurd h (by decide)) :
-    WP isa (Impl.Ecdsa.Verify.X86.Cfg.verify c) s₀ fun s' => VKeep c s₀ s' ∧ VPost c s₀ s' := by
-  have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  have H := VSp.of hsp
-  refine front_ok hc hp H.prep H.check hks fun s₁ hF => mid_ok hc hF hp.stk_wr H.scalars H.nPow H.uv fun s₂ hM => ?_
-  have F₂ := hM.fixed
-  obtain ⟨ha, hb, h1⟩ := consts_tmv hc F₂
-  -- The point the second ladder multiplies.
-  let P := peerPt c (s₀.mem (ptr s₀ 0) = 4) (keyX c s₀) (keyY c s₀)
-  have hPc : onCurve c.C P = true := peerPt_onCurve hc _ _ _
-  have hG : Rep c.C (tmv c.C c.n (ptr s₀ 3) s₂ (c.sl GX)) (tmv c.C c.n (ptr s₀ 3) s₂ (c.sl GY))
-      (tmv c.C c.n (ptr s₀ 3) s₂ (c.sl ONEP)) (G c.C) := by
-    show Rep c.C (toM _ _ (wordsVal s₂.mem _ (c.sl GX) c.n)) (toM _ _ (wordsVal s₂.mem _ (c.sl GY) c.n))
-      (toM _ _ (wordsVal s₂.mem _ (c.sl ONEP) c.n)) (G c.C)
-    rw [F₂.gx, F₂.gy, toM_cmont hc, toM_cmont hc, show toM c.C.p (2 ^ (64 * c.n))
-      (wordsVal s₂.mem (ptr s₀ 3) (c.sl ONEP) c.n) = 1 from h1]
-    exact rep_affine' hC _ _
-  have hQ : Rep c.C (tmv c.C c.n (ptr s₀ 3) s₂ (c.sl PX)) (tmv c.C c.n (ptr s₀ 3) s₂ (c.sl PY))
-      (tmv c.C c.n (ptr s₀ 3) s₂ (c.sl ONEP)) P := by
-    rw [h1]
-    exact peerPt_rep hC _ _ _ hM.px hM.py
-  have hu : sv c (ptr s₀ 3) s₂ U < 2 ^ (64 * c.n) := wordsVal_lt _ _ _ _
-  have hv : sv c (ptr s₀ 3) s₂ V < 2 ^ (64 * c.n) := wordsVal_lt _ _ _ _
-  have hA : c.mul.isSome ∨ 3 ≤ c.n ∧ c.n ≤ 6 → Point.LadArg s₂ (ptr s₀ 3) Impl.Ecdsa.Verify.X86.Args.verify.ao :=
-    fun h => hM.keep.ladArg (A := Impl.Ecdsa.Verify.X86.Args.verify) hp.setup (vArgs_disjI hp (i := 3) (by decide))
-      (Cfg.stk_28q hcomb h)
-  have h0 : c.qA0 = true → (Fin.ofNat c.C.p c.C.a : Fe c.C) = 0 ∧
-      tmv c.C c.n (ptr s₀ 3) s₂ (c.sl ONEP) = 1 := fun h =>
-    ⟨by simp only [Impl.Ecdsa.X86.Cfg.qA0, Bool.and_eq_true, beq_iff_eq] at h; rw [h.2.1]; rfl, h1⟩
-  refine points_ok hc hu0 hM hA
-    (Q₁ := fun j X Y Z => Rep c.C X Y Z (mul (sv c (ptr s₀ 3) s₂ U >>> j) (G c.C)))
-    (Q₂ := fun j X Y Z => Rep c.C X Y Z (mul (sv c (ptr s₀ 3) s₂ V >>> j) P))
-    (step_rep' (L := c.ladderCfg) (base := ptr s₀ 3) (s := s₂) hC hc.onG ha hb hG h0)
-    (by rw [shiftRight_eq_zero hu, mul_zero_pt]; exact rep_infinity' hC)
-    (step_rep' (L := Impl.Ecdh.X86.Cfg.ladderQ c) (base := ptr s₀ 3) (s := s₂) hC hPc ha hb hQ h0)
-    (by rw [shiftRight_eq_zero hv, mul_zero_pt]; exact rep_infinity' hC) H.points
-    fun s₃ hP => ?_
-  refine WP.mono (vtail_ok hc hP hnp hp.stk_wr H.pPow H.final) fun s' ⟨saved, esp, frame, xo, hxo, hx, ret⟩ =>
-    ⟨⟨saved, esp, frame⟩, ?_⟩
-  obtain ⟨X1, Y1, Z1, X2, Y2, Z2, q1, q2, hsum⟩ := hP.pt
-  have q1' : Rep c.C X1 Y1 Z1 (mul (sv c (ptr s₀ 3) s₂ U) (G c.C)) := by
-    have := q1; simp only [Nat.shiftRight_zero] at this; exact this
-  have q2' : Rep c.C X2 Y2 Z2 (mul (sv c (ptr s₀ 3) s₂ V) P) := by
-    have := q2; simp only [Nat.shiftRight_zero] at this; exact this
-  have hR := Rep.add hC (hC.onCurve_mul hc.onG _) (hC.onCurve_mul hPc _) q1' q2' hsum.symm
-  -- The arguments as the specification reads them.
-  have hlen : (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ 0) (1 + 2 * c.C.len)).length = 2 * c.C.len + 1 := by
-    rw [length_bytesAt]; omega_using []
-  have hb0 : (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ 0) (1 + 2 * c.C.len)).head? = some (s₀.mem (ptr s₀ 0)) := by
-    rw [peer_bytes]; rfl
-  have hxv : ofBytes (((Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ 0) (1 + 2 * c.C.len)).drop 1).take c.C.len) =
-      keyX c s₀ := by
-    rw [peer_bytes, List.drop_one, List.tail_cons, List.take_left' (length_bytesAt _ _ _)]
-  have hyv : ofBytes ((Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ 0) (1 + 2 * c.C.len)).drop (c.C.len + 1)) =
-      keyY c s₀ := by
-    rw [peer_bytes, List.drop_succ_cons, List.drop_left' (length_bytesAt _ _ _)]
-  have hP' : ∀ h : Ecdh.Valid c.C (s₀.mem (ptr s₀ 0)) (keyX c s₀) (keyY c s₀),
-      P = .affine ⟨_, h.2.1⟩ ⟨_, h.2.2.1⟩ := fun h => by
-    show peerPt c _ _ _ = _
-    unfold peerPt; rw [dite_eq_left ⟨⟨⟨h.1, h.2.1⟩, h.2.2.1⟩, h.2.2.2⟩]
-  have h16 : 2 * c.C.len = c.C.len + c.C.len := by omega_using []
-  have hr : ofBytes ((Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ 2) (2 * c.C.len)).take c.C.len) = sigR c s₀ := by
-    rw [h16, bytesAt_add, List.take_left' (length_bytesAt _ _ _)]
-  have hs : ofBytes ((Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ 2) (2 * c.C.len)).drop c.C.len) = sigS c s₀ := by
-    rw [h16, bytesAt_add, List.drop_left' (length_bytesAt _ _ _)]
-  have hspec := Proof.Ecdsa.verify_eq hC hlen hb0 hxv hyv hP' hr hs hM.u_lt hM.v_lt hM.u hM.v hR hxo hx
-  -- The conditions.
-  have hz := not_congr (toM_eq_zero_iff hpR hP.rz_lt)
-  have hiff : (Ecdh.Valid c.C (s₀.mem (ptr s₀ 0)) (keyX c s₀) (keyY c s₀) ∧
-      (1 ≤ sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (1 ≤ sigS c s₀ ∧ sigS c s₀ < c.C.n) ∧
-      tmv c.C c.n (ptr s₀ 3) s₃ (c.sl RZ) ≠ 0 ∧ Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀)) ↔
-      ((KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n)) ∧
-        sv c (ptr s₀ 3) s₃ RZ ≠ 0 ∧ Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀)) := by
-    constructor
-    · rintro ⟨⟨h4, hx, hy, hcv⟩, hr, hs, hZ, he⟩
-      exact ⟨⟨⟨⟨⟨h4, hx⟩, hy⟩, hcv⟩, hr, hs⟩, hz.mp hZ, he⟩
-    · rintro ⟨⟨⟨⟨⟨h4, hx⟩, hy⟩, hcv⟩, hr, hs⟩, hZ, he⟩
-      exact ⟨⟨h4, hx, hy, hcv⟩, hr, hs, hz.mpr hZ, he⟩
-  unfold VPost
-  rw [hashToInt_eq c, hspec, ret]
-  by_cases h : (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n)) ∧
-      sv c (ptr s₀ 3) s₃ RZ ≠ 0 ∧ Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀)
-  · rw [ite_eq_left (decide_eq_true (hiff.mpr h)), ite_eq_left h]
-  · rw [ite_eq_right (fun h' => h (hiff.mp (of_decide_eq_true h'))), ite_eq_right h]
-
 end VG.Proof.Ecdsa.Verify.X86
 
 end
@@ -277,7 +186,6 @@ theorem projectiveOps_ok (hc : CfgOk c) {s : State} {base : Addr}
     simp [mem_validAfter, projectiveOps, FOp.out]
   obtain run := projectiveOps_run hc (tmv c.C c.n base s)
   exact ⟨It.scr, keep.gpr _ (by decide), (by simpa only [progW, projectiveOps, List.map_cons, List.map_nil, FOp.out, List.append_assoc, slWk, slW, projectiveWrites, accLen_MP', MP'_n, show c.MP'.tmp = c.sl TMP from rfl, List.cons_append, List.nil_append] using keep.unch), It.lt _ w, It.lt _ xn, (It.val _ w).trans run.1, (It.val _ xn).trans run.2⟩
-
 
 abbrev projectivePrepareW : List Nat := [XM, ACC, MN]
 abbrev projectiveAllW : List Nat := [XM, ACC, MN, X, W, XN, TMP]
@@ -477,7 +385,6 @@ end
 
 end
 
-
 @[expose] public section
 
 namespace VG.Proof.Ecdsa.Verify.X86
@@ -580,7 +487,6 @@ end VG.Proof.Ecdsa.Verify.X86
 end
 
 end
-
 
 @[expose] public section
 

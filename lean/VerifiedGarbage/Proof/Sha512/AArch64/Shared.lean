@@ -16,7 +16,6 @@ import VerifiedGarbage.Proof.Sha512.AArch64.Stream.Init
 import VerifiedGarbage.Proof.Sha512.Scratch
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 
-
 /-!
 # Streaming SHA-384, SHA-512/256 and SHA-512/224 on AArch64: the digests
 
@@ -208,15 +207,6 @@ theorem init (iv : Spec.Sha512.HashValue) :
       AArch64.abi, AArch64.argRegs]
       [Proof.Sha512.AArch64.Stream.initSat] using Proof.Sha512.AArch64.Stream.initSat)
 
-theorem updateScratch_of {code : Prog isa} (hv : Verified AArch64.target code Proof.Sha512.updateAArch64) :
-    Verified AArch64.target code (Proof.Sha512.updateScratchContract AArch64.abi 16) := by
-  have hi : updateWide.Implies (Proof.Sha512.updateScratchContract AArch64.abi 16) := by
-    contract_implies [Proof.Sha512.updateScratchContract, Proof.Sha512.updateScratchSig, updateWide,
-      Proof.Sha512.updateAArch64, AArch64.abi, AArch64.argRegs]
-      [updateSat, Proof.Sha512.AArch64.Stream.Update.sat, MdStream.AArch64.Update.sat,
-        Impl.Sha512.AArch64.Stream.params] using updateSat
-  exact (updateWide_of rfl hv hi.sat_left).of_implies hi
-
 /-- `update` against the shared contract with the 86 words of working space it
 uses. -/
 theorem updateScratchW_of {code : Prog isa} (hv : Verified AArch64.target code Proof.Sha512.updateAArch64) :
@@ -227,15 +217,6 @@ theorem updateScratchW_of {code : Prog isa} (hv : Verified AArch64.target code P
       [updateSat, Proof.Sha512.AArch64.Stream.Update.sat, MdStream.AArch64.Update.sat,
         Impl.Sha512.AArch64.Stream.params] using updateSat 688
   exact (updateWide_of rfl hv hi.sat_left).of_implies hi
-
-theorem finalizeScratch_of {code : Prog isa} (hv : Verified AArch64.target code Proof.Sha512.finalizeAArch64) :
-    Verified AArch64.target code (Proof.Sha512.finalizeScratchContract AArch64.abi 16) := by
-  have hi : finalizeWide.Implies (Proof.Sha512.finalizeScratchContract AArch64.abi 16) := by
-    contract_implies [Proof.Sha512.finalizeScratchContract, Proof.Sha512.finalizeScratchSig, finalizeWide,
-      Proof.Sha512.finalizeAArch64, AArch64.abi, AArch64.argRegs]
-      [finalizeSat, Proof.Sha512.AArch64.Stream.Finalize.sat, MdStream.AArch64.Finalize.sat,
-        Impl.Sha512.AArch64.Stream.params] using finalizeSat
-  exact (finalizeWide_of rfl hv hi.sat_left).of_implies hi
 
 /-- `finalize` against the shared contract with the 86 words of working space
 it uses. -/

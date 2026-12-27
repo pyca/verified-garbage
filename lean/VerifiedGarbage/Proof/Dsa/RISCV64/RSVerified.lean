@@ -709,7 +709,7 @@ end
 # Randomized DSA signing on RISC-V: verified against the shared contracts
 
 The randomized signer's proofs are generic over the signer it calls
-(`RS.Signer`). Over `vg_dsa_sign` (`fullSigner`), which checks the whole key,
+(`RS.Signer`). Over `vg_dsa_sign`, which checks the whole key,
 it is `vg_dsa_sign_random` (`randomSign_verified`); over
 `vg_dsa_sign_prevalidated` (`preSigner`), for a key that passes validation,
 it is `vg_dsa_sign_random_prevalidated` (`randomSignPre_verified`), whose
@@ -724,16 +724,6 @@ namespace VG.Proof.Dsa.RISCV64
 open VG VG.RISCV64 VG.Impl.Dsa.RISCV64
 open VG.Proof.Dsa.RISCV64.RS
 
-/-- `vg_dsa_sign`, for any key. -/
-def fullSigner : Signer where
-  name := "vg_dsa_sign"
-  code := Sign.sign
-  valid := fun _ _ _ => true
-  correct := fun s h => sign_correct s h.1
-  ct := fun s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ => CT.sign_ct s₁ s₂ t₁ t₂ u₁ u₂ h₁.1 h₂.1
-  noFrames := by decide +kernel
-  noFp := by lit_decide
-
 /-- `vg_dsa_sign_prevalidated`, for a key that passes validation. -/
 def preSigner : Signer where
   name := "vg_dsa_sign_prevalidated"
@@ -743,14 +733,6 @@ def preSigner : Signer where
   ct := CT.signPre_ct
   noFrames := by decide +kernel
   noFp := by lit_decide
-
-/-- `vg_dsa_sign_random`. -/
-theorem randomSign_verified :
-    Verified RISCV64.target RandomSign.code (randomSignCheckedContract RISCV64.abi RS.rsStack) :=
-  show Verified RISCV64.target (RandomSign.codeWith fullSigner.name fullSigner.code) _ from
-  Verified.of_correct (k := rsContract) (fun s h => randomSignWith_correct fullSigner s h rfl)
-    (fun s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ => randomSignWith_ct fullSigner s₁ s₂ t₁ t₂ u₁ u₂ ⟨h₁, rfl⟩ ⟨h₂, rfl⟩)
-    randomSign_implies
 
 /-- `vg_dsa_sign_random_prevalidated`, on the registers and the stack. -/
 def rspContract : Contract isa where

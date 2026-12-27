@@ -51,11 +51,6 @@ theorem checkLtP_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s
   refine WP.mono (andFlag_ok c (hs.of_rest k₁ (by decide)) hf) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
   exact ⟨by rw [e₂, e₁, flagW, flagW, m₁], k₁.trans (k₂.mono (by simp)), by rw [← m₁]; exact O₂⟩
 
-theorem checkLtP_writes (c : Cfg) (a : Nat) :
-    writesOnly chkRegs (.block (Impl.Ecdh.Arm.Cfg.checkLtP c a)) = true := by
-  simp [writesOnly, instrs, Impl.Ecdh.Arm.Cfg.checkLtP, Cfg.ltM, Cfg.ltDigit, Cfg.andFlag, mask16, half,
-    dsts, dstOf, List.all_flatMap, -List.all_eq_true] <;> simp
-
 /-- The distance from `E` to `QY`, `24 n` bytes, an immediate. -/
 theorem encQY (c : Cfg) (hn : c.n < 10) : encodable (BitVec.ofNat 32 (c.sl Impl.Ecdh.Arm.QY - c.sl E)) = true := by
   have h : ∀ n < 10, encodable (BitVec.ofNat 32 (24 * n)) = true := by decide

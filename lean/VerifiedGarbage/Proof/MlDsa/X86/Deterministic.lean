@@ -131,7 +131,6 @@ theorem sym_slot {b : State} (hp : SymAddrPost zeroName b (symSt b)) (hb4 : 4 â‰
 /-- Argument slot `i` of `u`, as a word of the contract. -/
 abbrev av (u : State) (i : Nat) : BitVec 64 := (arg u i).setWidth 64
 
-theorem det_slots (k : KeyArr) (L W : Nat) : slots (detSig k L W) = 7 := rfl
 theorem hed_slots (k : KeyArr) (L W : Nat) : slots (hedSig k L W) = 8 := rfl
 theorem det_hl (k : KeyArr) (L W : Nat) : Sig.noLists (detSig k L W).params = true := rfl
 theorem hed_hl (k : KeyArr) (L W : Nat) : Sig.noLists (hedSig k L W).params = true := rfl

@@ -33,7 +33,7 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 
 `main` leaks the same in runs that agree on the public data (`CrtPub`: the
 working space, the pointers, the lengths and `n`), from the constant time of
-its parts (`crtMain_ct`). Its states between the parts are those of a run
+its parts. Its states between the parts are those of a run
 from a state `CrtPre` describes (`Stage`), where the correctness lemmas of
 the parts (`nPart_ok`, `setupPart_ok`, …) give what each part's claim needs.
 -/

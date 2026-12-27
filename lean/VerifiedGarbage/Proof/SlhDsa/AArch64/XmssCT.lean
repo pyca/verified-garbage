@@ -220,46 +220,6 @@ theorem xmss_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String
     simp only [List.mem_singleton] at hr; subst hr; rw [hx.x19, hy.x19]
   exact (hct _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
-/-! ## Frames, depth, and calls of `xmssTree` -/
-
-theorem xmss_depth (L : Layout) (hp : Nat) (t4name wn ln : String) (t4 : Prog isa)
-    (hW : (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 L t4name t4).aarch64Depth ≤ 3)
-    (hL : (Impl.SlhDsa.AArch64.Tree.levels L t4name t4).aarch64Depth ≤ 3) :
-    (Impl.SlhDsa.AArch64.Xmss.xmssTree L hp t4name wn ln t4).aarch64Depth ≤ 3 := by
-  simp only [Impl.SlhDsa.AArch64.Xmss.xmssTree, Impl.SlhDsa.AArch64.Xmss.leafBody,
-    Impl.SlhDsa.AArch64.Xmss.heights, Impl.SlhDsa.AArch64.Xmss.digits, Code.aarch64Depth, Nat.max_le, hW, hL,
-    Nat.zero_le, and_self]
-
-/-- A call of `xmssTree`, given its precondition at the call's entry
-(narrowed to the regions `rd` and `wr`). -/
-theorem xmsscall_ok (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n) (t4name wn ln xn : String)
-    (hC : Callees p T t4name) {s : State} {rd wr : List Region}
-    (hpre : (xmssContract p).pre (s.callEntry.withRegions rd wr))
-    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
-    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp 48]) s.mem s'.mem →
-      (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
-      (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
-      (xmssContract p).post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
-    WP isa (.call xn (xmssCode p T t4name wn ln)) s Q := by
-  have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
-  have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
-  exact Proof.Sha3.AArch64.callVD (xmss_correct hz T t4name wn ln hC hhp hhp9) hpre hc hw (D := 48)
-    (Nat.mul_le_mul_left 16 (xmss_depth ⟨p.n, p.len⟩ p.hp t4name wn ln T.code hC.wotsD hC.levelsD)) (by decide) hQ
-
-/-- What the cleanup of `xmssTree`'s callers needs of its code (`Scrub.sideAll`). -/
-theorem xmss_side (hz : Sz p) (hh : Hps p.hp) (t4name wn ln : String) (t4 : Prog isa)
-    (hW : Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ t4name t4) = true)
-    (hL : Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4) = true) :
-    Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln t4) =
-      true := by
-  simp only [Impl.SlhDsa.AArch64.Xmss.xmssTree, Impl.SlhDsa.AArch64.Xmss.leafBody,
-    Impl.SlhDsa.AArch64.Xmss.heights, Impl.SlhDsa.AArch64.Xmss.digits, Scrub.sideAll, hW, hL, Bool.and_true,
-    Bool.true_and]
-  have hl := hz.len
-  generalize p.len = len at hl ⊢
-  subst hl
-  rcases hz.nv with e | e | e <;> rw [e] <;> rcases hh with h | h | h | h <;> rw [h] <;> decide
-
 /-! ## A state satisfying the precondition -/
 
 def xS : Addr := BitVec.ofNat 64 0x100000

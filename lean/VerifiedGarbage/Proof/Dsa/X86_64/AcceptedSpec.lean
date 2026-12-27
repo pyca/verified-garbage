@@ -27,7 +27,6 @@ import VerifiedGarbage.Proof.Dsa.X86_64.ScheduleState
 import VerifiedGarbage.Proof.Dsa.X86_64.SetupChoice
 import VerifiedGarbage.Proof.Dsa.Zero
 
-
 /-! # Advancing the row or column of the joint power table -/
 
 @[expose] public section
@@ -1609,79 +1608,6 @@ def signAccepted (L : ExecutionLayout) (data : SignValues) (yb : List Byte) (val
   !decide (∀ b ∈ Spec.Dsa.encodeBE L.qLen (data.s L), b = 0) &&
   (!decide (∀ b ∈ Spec.Dsa.encodeBE L.qLen (data.r L), b = 0) && privateAccepted L data yb valid)
 
-def signCompute (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
-  Checks.signingKey sq mul, Checks.privateKey sq mul, Core.sign sq mul,
-  Checks.zero (Core.scalar r) true, Checks.zero (Core.scalar s) true]
-
-theorem signCompute_ok (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s0 : State} (h0 : Ready L s0)
-    (hp : 1 < L.modulus) (hq : 255 < L.subgroup)
-    (hop : L.modulus % 2 = 1) (hoq : L.subgroup % 2 = 1)
-    (hpf : L.modulus ≤ 256 ^ L.pLen) (hqf : L.subgroup ≤ 256 ^ L.qLen)
-    (data : SignValues) {yb qb : List Byte}
-    (hg : OperandBytes s0 L.base usedBytes Core.generator data.generator)
-    (hy : OperandBytes s0 L.base usedBytes Core.publicValue yb)
-    (hqb : OperandBytes s0 L.base usedBytes ⟨.input .q, .qLen⟩ qb)
-    (hx : OperandBytes s0 L.base usedBytes Core.privateScalar data.privateScalar)
-    (hn : OperandBytes s0 L.base usedBytes Core.nonce data.nonce)
-    (hz : OperandBytes s0 L.base usedBytes Core.digest data.digest)
-    (hgl : data.generator.length = L.pLen) (hyl : yb.length = L.pLen) (hqlen : qb.length = L.qLen)
-    (hxl : data.privateScalar.length = L.qLen) (hnl : data.nonce.length = L.qLen)
-    (hzl : data.digest.length < 2 ^ 64) (hqval : Spec.Dsa.decodeBE qb = L.subgroup)
-    {valid : Bool} (hm : word s0.mem L.base Field.mask.offset = mask valid) :
-    WP isa (signCompute Sq.mm M.mm) s0 fun s5 =>
-      Ready L s5 ∧ word s5.mem L.base Field.mask.offset = mask (signAccepted L data yb valid) ∧
-      Spec.Rsa.bytesAt s5.mem (off L.base r) L.qLen = Spec.Dsa.encodeBE L.qLen (data.r L) ∧
-      Spec.Rsa.bytesAt s5.mem (off L.base s) L.qLen = Spec.Dsa.encodeBE L.qLen (data.s L) ∧
-      Outside L.base 128 (usedBytes - 128) s0.mem s5.mem ∧ Keep coreRegs s0 s5 := by
-  obtain ⟨hql, hqu, _, _⟩ := L.widths
-  have hqm : qMinusTwo + L.qLen ≤ usedBytes := by unfold qMinusTwo usedBytes; omega_using [hqu]
-  have hr : r + L.qLen ≤ usedBytes := by unfold r usedBytes; omega_using [hqu]
-  have hs : s + L.qLen ≤ usedBytes := by unfold s usedBytes; omega_using [hqu]
-  unfold signCompute
-  refine WP.seq (WP.mono (signingKey_ok M Sq h0 hp hq hop hoq hpf hqf hg hy hqb hgl hyl hqlen hqval hm)
-    fun s1 ⟨h1, hm1, hqm1, hf1, hk1⟩ => ?_)
-  have hg1 := h0.preserveExternal h1 hf1 hk1 (by decide) (by simp [stablePointer, Core.generator]) hg
-  have hy1 := h0.preserveExternal h1 hf1 hk1 (by decide) (by simp [stablePointer, Core.publicValue]) hy
-  have hx1 := h0.preserveExternal h1 hf1 hk1 (by decide) (by simp [stablePointer, Core.privateScalar]) hx
-  have hn1 := h0.preserveExternal h1 hf1 hk1 (by decide) (by simp [stablePointer, Core.nonce]) hn
-  have hz1 := h0.preserveExternal h1 hf1 hk1 (by decide) (by simp [stablePointer, Core.digest]) hz
-  refine WP.seq (WP.mono (privateKey_ok M Sq h1 hp hop hg1 hy1 hx1 hn1 hgl hyl hxl hnl hm1)
-    fun s2 ⟨h2, hm2, hqm2bytes, hf2, hk2⟩ => ?_)
-  rw [privateAccepted_signingKey L data yb valid hp hpf] at hm2
-  have hg2 := h1.preserveExternal h2 hf2 hk2 (by decide) (by simp [stablePointer, Core.generator]) hg1
-  have hx2 := h1.preserveExternal h2 hf2 hk2 (by decide) (by simp [stablePointer, Core.privateScalar]) hx1
-  have hn2 := h1.preserveExternal h2 hf2 hk2 (by decide) (by simp [stablePointer, Core.nonce]) hn1
-  have hz2 := h1.preserveExternal h2 hf2 hk2 (by decide) (by simp [stablePointer, Core.digest]) hz1
-  have hqm1bytes := operand_bytesAt hqm1
-  rw [encodeBE_length] at hqm1bytes
-  have hqm2 := h2.encodedLocal .q qMinusTwo (L.subgroup - 2) (by decide) hqm (hqm2bytes.trans hqm1bytes)
-  refine WP.seq (WP.mono (coreSign_ok M Sq h2 hp hq hop hoq hpf hqf data hg2 hn2 hx2 hz2 hgl hnl hxl hzl hqm2)
-    fun s3 ⟨h3, hr3bytes, hs3bytes, hf3, hm3eq, hk3⟩ => ?_)
-  have hm3 : word s3.mem L.base Field.mask.offset = mask (privateAccepted L data yb valid) := hm3eq.trans hm2
-  have hr3 := h3.encodedLocal .q r (data.r L) (by decide) hr hr3bytes
-  have hs3 := h3.encodedLocal .q s (data.s L) (by decide) hs hs3bytes
-  refine WP.seq (WP.mono (readyZero_ok h3 (Core.scalar r) (by change r < 2 ^ 31; decide) hr3
-    (by simp only [encodeBE_length, ModulusSide.length]; omega_using [hql])
-    (by simp only [encodeBE_length, ModulusSide.length]; omega_using [hqu]) true hm3) fun s4 h4 => ?_)
-  have hr4 := h4.preserve h3 (Nat.le_refl _) (by decide) (by trivial) hr3
-  have hs4 := h4.preserve h3 (Nat.le_refl _) (by decide) (by trivial) hs3
-  refine WP.mono (readyZero_ok h4.ready (Core.scalar s) (by change s < 2 ^ 31; decide) hs4
-    (by simp only [encodeBE_length, ModulusSide.length]; omega_using [hql])
-    (by simp only [encodeBE_length, ModulusSide.length]; omega_using [hqu]) true h4.mask) fun s5 h5 => ?_
-  have hr5 := h5.preserve h4.ready (Nat.le_refl _) (by decide) (by trivial) hr4
-  have hs5 := h5.preserve h4.ready (Nat.le_refl _) (by decide) (by trivial) hs4
-  refine ⟨h5.ready, ?_, ?_, ?_, (((hf1.trans hf2).trans hf3).trans h4.scheduleFrame).trans h5.scheduleFrame,
-    ((((hk1.trans hk2).trans hk3).trans h4.keep).trans h5.keep).mono (by decide)⟩
-  · have hm5 := h5.mask
-    simp only [↓reduceIte, ModulusSide.length] at hm5
-    exact hm5
-  · have hh := operand_bytesAt hr5
-    rw [encodeBE_length] at hh
-    exact hh
-  · have hh := operand_bytesAt hs5
-    rw [encodeBE_length] at hh
-    exact hh
-
 end VG.Proof.Dsa.X86_64
 
 end
@@ -1702,72 +1628,6 @@ def verifyAccepted (L : ExecutionLayout) (data : VerifyValues) (valid : Bool) : 
   (decide (0 < Spec.Dsa.decodeBE data.signatureS ∧ Spec.Dsa.decodeBE data.signatureS < L.subgroup) &&
   (decide (0 < Spec.Dsa.decodeBE data.signatureR ∧ Spec.Dsa.decodeBE data.signatureR < L.subgroup) &&
     publicAccepted L data.generator data.publicValue valid))
-
-def verifyCompute (sq : Prog isa) (mul : Nat → Nat → Nat → Prog isa) : Prog isa := seqs [
-  Checks.publicKey sq mul, Checks.range qWorkspace Core.signatureR, Checks.range qWorkspace Core.signatureS,
-  Core.verify sq mul, Checks.equal (Core.scalar u) Core.signatureR]
-
-theorem verifyCompute_ok (M : Mont) (Sq : MontS) {L : ExecutionLayout} {s0 : State} (h0 : Ready L s0)
-    (hp : 1 < L.modulus) (hq : 255 < L.subgroup)
-    (hop : L.modulus % 2 = 1) (hoq : L.subgroup % 2 = 1)
-    (hpf : L.modulus ≤ 256 ^ L.pLen) (hqf : L.subgroup ≤ 256 ^ L.qLen)
-    (data : VerifyValues) {qb : List Byte}
-    (hg : OperandBytes s0 L.base usedBytes Core.generator data.generator)
-    (hy : OperandBytes s0 L.base usedBytes Core.publicValue data.publicValue)
-    (hqb : OperandBytes s0 L.base usedBytes ⟨.input .q, .qLen⟩ qb)
-    (hr : OperandBytes s0 L.base usedBytes Core.signatureR data.signatureR)
-    (hs : OperandBytes s0 L.base usedBytes Core.signatureS data.signatureS)
-    (hz : OperandBytes s0 L.base usedBytes Core.digest data.digest)
-    (hgl : data.generator.length = L.pLen) (hyl : data.publicValue.length = L.pLen)
-    (hqlen : qb.length = L.qLen) (hrl : data.signatureR.length = L.qLen) (hsl : data.signatureS.length = L.qLen)
-    (hzl : data.digest.length < 2 ^ 64) (hqval : Spec.Dsa.decodeBE qb = L.subgroup)
-    {valid : Bool} (hm : word s0.mem L.base Field.mask.offset = mask valid) :
-    WP isa (verifyCompute Sq.mm M.mm) s0 fun s5 =>
-      Ready L s5 ∧ word s5.mem L.base Field.mask.offset = mask (verifyAccepted L data valid) ∧
-      Outside L.base 128 (usedBytes - 128) s0.mem s5.mem ∧ Keep coreRegs s0 s5 := by
-  obtain ⟨hql, hqu, _, _⟩ := L.widths
-  obtain hu : u + L.qLen ≤ usedBytes := by unfold u usedBytes; omega_using [hqu]
-  unfold verifyCompute
-  refine WP.seq (WP.mono (publicKey_ok M Sq h0 hp hq hop hoq hpf hqf hg hy hqb hgl hyl hqlen hqval hm)
-    fun s1 ⟨h1, hm1, hqm1, hf1, hk1⟩ => ?_)
-  obtain hg1 := h0.preserveExternal h1 hf1 hk1 (by decide) (by simp [stablePointer, Core.generator]) hg
-  obtain hy1 := h0.preserveExternal h1 hf1 hk1 (by decide) (by simp [stablePointer, Core.publicValue]) hy
-  obtain hr1 := h0.preserveExternal h1 hf1 hk1 (by decide) (by simp [stablePointer, Core.signatureR]) hr
-  obtain hs1 := h0.preserveExternal h1 hf1 hk1 (by decide) (by trivial) hs
-  obtain hz1 := h0.preserveExternal h1 hf1 hk1 (by decide) (by simp [stablePointer, Core.digest]) hz
-  refine WP.seq (WP.mono (readyRange_ok h1 .q Core.signatureR (by trivial) hr1.active
-    (by rw [hrl]; omega_using [hql]) (by simp only [hrl, ModulusSide.words, ModulusSide.length]; exact Nat.le_refl _)
-    false hm1) fun s2 h2 => ?_)
-  obtain hg2 := h2.preserve h1 (by decide) (by decide) (by simp [stablePointer, Core.generator]) hg1
-  obtain hy2 := h2.preserve h1 (by decide) (by decide) (by simp [stablePointer, Core.publicValue]) hy1
-  obtain hr2 := h2.preserve h1 (by decide) (by decide) (by simp [stablePointer, Core.signatureR]) hr1
-  obtain hs2 := h2.preserve h1 (by decide) (by decide) (by trivial) hs1
-  obtain hz2 := h2.preserve h1 (by decide) (by decide) (by simp [stablePointer, Core.digest]) hz1
-  obtain hqm2 := h2.preserve h1 (Nat.le_refl _) (by decide) (by trivial) hqm1
-  refine WP.seq (WP.mono (readyRange_ok h2.ready .q Core.signatureS (by trivial) hs2.active
-    (by rw [hsl]; omega_using [hql]) (by simp only [hsl, ModulusSide.words, ModulusSide.length]; exact Nat.le_refl _)
-    false h2.mask) fun s3 h3 => ?_)
-  obtain hg3 := h3.preserve h2.ready (by decide) (by decide) (by simp [stablePointer, Core.generator]) hg2
-  obtain hy3 := h3.preserve h2.ready (by decide) (by decide) (by simp [stablePointer, Core.publicValue]) hy2
-  obtain hr3 := h3.preserve h2.ready (by decide) (by decide) (by simp [stablePointer, Core.signatureR]) hr2
-  obtain hs3 := h3.preserve h2.ready (by decide) (by decide) (by trivial) hs2
-  obtain hz3 := h3.preserve h2.ready (by decide) (by decide) (by simp [stablePointer, Core.digest]) hz2
-  obtain hqm3 := h3.preserve h2.ready (Nat.le_refl _) (by decide) (by trivial) hqm2
-  refine WP.seq (WP.mono (coreVerify_ok M Sq h3.ready hp hq hop hoq hpf hqf data hg3 hy3 hr3 hs3 hz3
-    hgl hyl hrl hsl hzl hqm3) fun s4 ⟨h4, hu4bytes, hf4, hm4eq, hk4⟩ => ?_)
-  obtain hr4 := h3.ready.preserveExternal h4 hf4 hk4 (by decide) (by simp [stablePointer, Core.signatureR]) hr3
-  obtain hm4 := hm4eq.trans h3.mask
-  obtain hu4 := h4.encodedLocal .q u (data.value L) (by decide) hu hu4bytes
-  refine WP.mono (readyEqual_ok h4 (Core.scalar u) Core.signatureR
-    (by change u < 2 ^ 31; decide) (by trivial) hu4 hr4.active
-    (by simp only [encodeBE_length, ModulusSide.length, hrl])
-    (by simp only [encodeBE_length, ModulusSide.length]; omega_using [hql])
-    (by simp only [encodeBE_length, ModulusSide.length]; omega_using [hqu]) false hm4) fun s5 h5 => ?_
-  refine ⟨h5.ready, ?_, (((hf1.trans h2.scheduleFrame).trans h3.scheduleFrame).trans hf4).trans h5.scheduleFrame,
-    ((((hk1.trans h2.keep).trans h3.keep).trans hk4).trans h5.keep).mono (by decide)⟩
-  have hm5 := h5.mask
-  simp only [Bool.false_eq_true, ↓reduceIte, ModulusSide.length, ModulusSide.value] at hm5
-  exact hm5
 
 end VG.Proof.Dsa.X86_64
 

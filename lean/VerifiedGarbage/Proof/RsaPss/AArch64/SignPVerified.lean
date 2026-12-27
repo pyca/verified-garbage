@@ -1246,7 +1246,7 @@ of the deeper callee, `stk K`), from correctness (`code_ok`, with the
 selection `ESel` the tables a state holds give, `esel_of`) and constant time
 (`code_ct`, for the index, the functions and the hash functions of the
 first run's tables, which every run with the same public data holds:
-`pubS_of`): `sign_correct`, `sign_constantTime`.
+`pubS_of`): `sign_correct`.
 -/
 
 @[expose] public section

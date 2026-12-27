@@ -154,10 +154,6 @@ def zQ : List (Nat × Nat) := zP ++ [(2240, 256), (4096, 4096)]
 
 def parQ : Par := { parC with zs := zQ }
 
-theorem parQ_sub : SubZ parQ.zs zN := by decide
-
-theorem prodsQ : ProdsS parQ Spec.P384.p 8 8 U 7 14 0 zN sqrNI mulNI := prodsC parQ_sub
-
 theorem parL_Q : ParL parQ := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
 
 theorem ctxP_of {s : State} (hc : Ctx parQ s) : Ctx parP s := Ctx.zs (P := parQ) (zs := zP) (by decide) (by decide) hc
@@ -283,25 +279,6 @@ theorem outX_idOuts {m : Nat} [NeZero m] (x : Nat → Fin m) (K : List EntS) (nw
     rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by rw [idOuts_length]; omega), idOuts_length,
       ← List.getD_eq_getElem?_getD]
 
-/-- A block that keeps its elements `K` and adds `Kn`. -/
-theorem keepApp_ok {K Kn : List EntS} {nw : List Out} {m6 m7 : Nat} {code : List Instr}
-    (r : RunL parQ 8 7 14 0 16 zN K [.lin (idOuts K ++ nw) m6 m7 code] (K ++ Kn)) {s₀ : State} (hc : Ctx parQ s₀)
-    (hk : KOk kFix s₀) {x y : Nat → Fin Spec.P384.p} (hH : HoldsS U 0 8 s₀ K x) (hy : ∀ i < Kn.length, outX x nw i = y i) :
-    WP isa (.block (kpre m6 m7 ++ code)) s₀ fun s => VsL parQ s₀ s ∧ Ctx parQ s ∧ KOk kFix s ∧ HoldsS U 0 8 s K x ∧
-      HoldsS U 0 8 s Kn y := by
-  refine WP.mono (run_okL parL_Q (by decide) (by decide) prodsQ r hc hk hH
-    (y := fun i => if i < K.length then x i else y (i - K.length)) fun i hi => ?_) fun s ⟨v, c, k, H⟩ => ⟨v, c, k, ?_⟩
-  · show outX x (idOuts K ++ nw) i = _
-    rw [outX_idOuts]
-    by_cases h : i < K.length
-    · simp only [h, ↓reduceIte]
-    · simp only [h, ↓reduceIte]
-      rw [List.length_append] at hi
-      exact hy _ (by omega)
-  · obtain ⟨h1, h2⟩ := H.app
-    refine ⟨h1.congr fun i hi => by simp only [hi, ↓reduceIte], h2.congr fun i _ => ?_⟩
-    simp only [show ¬(K.length + i < K.length) by omega, ↓reduceIte, Nat.add_sub_cancel_left]
-
 /-- The state's four lanes at `p`. -/
 def stK (p : Nat) : List EntS := (List.range 4).map fun k => ⟨p, k, 1, 0⟩
 def aO (p : Nat) : List Out := (List.range 4).map fun k => ⟨p, k, [⟨k, 1, false⟩]⟩
@@ -313,13 +290,6 @@ theorem outX_aO {m : Nat} [NeZero m] (x : Nat → Fin m) (p : Nat) : ∀ i < 4, 
   intro i hi
   rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
     simp [outX, aO, List.range, List.range.loop, evF, fin1, Fin.one_mul]
-
-def eOf {m : Nat} [NeZero m] (S : PS m) : Fin m := S.H - S.s - S.t
-
-theorem outX_eO {m : Nat} [NeZero m] (S : PS m) (v : Nat → Fin m) (j : Nat) :
-    outX (fun i => if i < 8 then psV S i else v (i - 8)) [eO j] 0 = eOf S := by
-  simp only [outX, eO, eOf, List.getD_cons_zero, evF, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, psV, fin1]
-  grind
 
 /-- Part `j`'s blocks, from the elements `pre` kept before it. -/
 def blkA (j : Nat) (pre : List EntS) : BlkL := .gen (idOuts (ptK ++ pre) ++ aO (pA j)) [0] [⟨pA j, idLanes 0⟩]
@@ -342,10 +312,6 @@ structure PartOk (j : Nat) (pre : List EntS) : Prop where
 noncomputable instance (j : Nat) (pre : List EntS) : Decidable (PartOk j pre) :=
   decidable_of_iff (_ ∧ _ ∧ _ ∧ _) ⟨fun ⟨a, b, c, d⟩ => ⟨a, b, c, d⟩, fun ⟨a, b, c, d⟩ => ⟨a, b, c, d⟩⟩
 
-/-- Part `j`'s values: the state, `e` of its double and the state of its fourfold. -/
-def svV {m : Nat} [NeZero m] (S : PS m) (r : Nat) : Fin m :=
-  if r < 4 then psV S r else if r = 4 then eOf S.dbl else psV S.dbl.dbl (r - 5)
-
 /-- Values of a list and then another. -/
 def cat {m : Nat} (L : Nat) (f g : Nat → Fin m) (i : Nat) : Fin m := if i < L then f i else g (i - L)
 
@@ -360,102 +326,13 @@ theorem holdsS_uncat {s : State} {K K' : List EntS} {x y : Nat → Fin Spec.P384
 
 theorem ptK_length : ptK.length = 8 := rfl
 
-/-- Part `j`: the states of `P_j`, `2 P_j` and `4 P_j`. -/
-theorem part_ok {j : Nat} {pre : List EntS} (ok : PartOk j pre) {S : PS Spec.P384.p} {pv : Nat → Fin Spec.P384.p} {s₀ : State}
-    (hc : Ctx parQ s₀) (hk : KOk kFix s₀) (hH : HoldsS U 0 8 s₀ ptK (psV S)) (hP : HoldsS U 0 8 s₀ pre pv) :
-    WP isa (part j).inlineAll s₀ fun s => VsL parQ s₀ s ∧ Ctx parQ s ∧ KOk kFix s ∧ HoldsS U 0 8 s ptK (psV (S.dbls 2)) ∧
-      HoldsS U 0 8 s (pre ++ svK j) (cat pre.length pv (svV S)) := by
-  have sl : ∀ {l : List EntS}, (∀ a ∈ l, a ∈ pre ++ svK j) → ∀ a ∈ l, Slot 0 8 zP a.ent := fun h a ha => ok.slot a (h a ha)
-  show WP isa (.seq ((blkA j pre).prog sqrNI mulNI) (.seq dblP.inlineAll (.seq ((blkE j pre).prog sqrNI mulNI)
-    (.seq dblP.inlineAll ((blkQ j pre).prog sqrNI mulNI))))) s₀ _
-  -- the state of `P_j`
-  have hA := holdsS_cat hH hP
-  rw [ptK_length] at hA
-  refine WP.seq (WP.mono (keepApp_ok ok.a hc hk hA (y := psV S) fun i hi => ?_) fun s₁ ⟨v₁, c₁, k₁, H₁, A₁⟩ => ?_)
-  · rw [outX_aO _ _ i (by simpa [stK] using hi)]; simp only [cat, show i < 8 by simp [stK] at hi; omega, ↓reduceIte]
-  obtain ⟨H₁, P₁⟩ := holdsS_uncat (ptK_length ▸ H₁)
-  have W₁ := holdsS_cat P₁ A₁
-  -- `2 P_j`
-  refine WP.seq (WP.mono (dbl_okF (sl (by intro a ha; simp only [svK, List.mem_append] at ha ⊢; rcases ha with h | h <;> simp [h])) c₁ k₁ H₁ W₁)
-    fun s₂ ⟨v₂, c₂, k₂, H₂, W₂⟩ => ?_)
-  have hE := holdsS_cat H₂ W₂
-  rw [ptK_length] at hE
-  refine WP.seq (WP.mono (keepApp_ok ok.e c₂ k₂ hE (y := fun _ => eOf S.dbl) fun i hi => ?_) fun s₃ ⟨v₃, c₃, k₃, H₃, E₃⟩ => ?_)
-  · obtain rfl : i = 0 := by simpa using hi
-    exact outX_eO _ _ _
-  obtain ⟨H₃, P₃⟩ := holdsS_uncat (ptK_length ▸ H₃)
-  have W₃ := holdsS_cat P₃ E₃
-  -- `4 P_j`
-  refine WP.seq (WP.mono (dbl_okF (sl (by intro a ha; simp only [svK, List.mem_append] at ha ⊢; rcases ha with (h | h) | h <;> simp [h])) c₃ k₃ H₃ W₃)
-    fun s₄ ⟨v₄, c₄, k₄, H₄, W₄⟩ => ?_)
-  have hQ := holdsS_cat H₄ W₄
-  rw [ptK_length] at hQ
-  refine WP.mono (keepApp_ok ok.q c₄ k₄ hQ (y := psV S.dbl.dbl) fun i hi => ?_) fun s₅ ⟨v₅, c₅, k₅, H₅, Q₅⟩ => ?_
-  · rw [outX_aO _ _ i (by simpa [stK] using hi)]; simp only [cat, show i < 8 by simp [stK] at hi; omega, ↓reduceIte]
-  obtain ⟨H₅, P₅⟩ := holdsS_uncat (ptK_length ▸ H₅)
-  refine ⟨v₁.trans (v₂.trans (v₃.trans (v₄.trans v₅))), c₅, k₅, H₅, ?_⟩
-  have W₅ := holdsS_cat P₅ Q₅
-  refine (show pre ++ svK j = pre ++ stK (pA j) ++ [eK j] ++ stK (pQ j) by simp [svK]) ▸ W₅.congr fun i hi => ?_
-  simp only [cat, svV, List.length_append, stK, List.length_map, List.length_range, List.length_cons, List.length_nil]
-  repeat' split
-  all_goals first | rfl | omega | (congr 1; omega)
-
 /-! ## The plane's phase -/
-
-/-- What the parts before part `j` stored. -/
-def preK : Nat → List EntS
-  | 0 => []
-  | j + 1 => preK j ++ svK j
-
-theorem part0_ok : PartOk 0 (preK 0) := by decide +kernel
-theorem part1_ok : PartOk 1 (preK 1) := by decide +kernel
-theorem part2_ok : PartOk 2 (preK 2) := by decide +kernel
-theorem part3_ok : PartOk 3 (preK 3) := by decide +kernel
 
 theorem PS.dbls_add {m : Nat} [NeZero m] (S : PS m) (a : Nat) : ∀ b, (S.dbls a).dbls b = S.dbls (a + b)
   | 0 => rfl
   | b + 1 => by rw [PS.dbls, PS.dbls_add S a b]; rfl
 
-/-- Their values, from the entry's state `S`: part `j`'s from `S`'s `96 j`-fold double. -/
-def preV {m : Nat} [NeZero m] (S : PS m) : Nat → Nat → Fin m
-  | 0 => fun _ => 0
-  | j + 1 => cat (preK j).length (preV S j) (svV (S.dbls (96 * j)))
-
 theorem holdsS_nil {s : State} {x : Nat → Fin Spec.P384.p} : HoldsS U 0 8 s [] x := fun _ h => absurd h (Nat.not_lt_zero _)
-
-/-- After part `j`, and the 94 doublings to the next part's point. -/
-theorem partLoop_ok {j : Nat} (ok : PartOk j (preK j)) {S : PS Spec.P384.p} {s₀ : State} (hc : Ctx parQ s₀) (hk : KOk kFix s₀)
-    (hH : HoldsS U 0 8 s₀ ptK (psV (S.dbls (96 * j)))) (hP : HoldsS U 0 8 s₀ (preK j) (preV S j)) {c : Prog isa}
-    {Q : State → Prop} (k : ∀ s, LoopK s₀ s → HoldsS U 0 8 s ptK (psV (S.dbls (96 * (j + 1)))) →
-      HoldsS U 0 8 s (preK (j + 1)) (preV S (j + 1)) → WP isa c s Q) :
-    WP isa (.seq (part j).inlineAll (.seq (dblLoop 94).inlineAll c)) s₀ Q := by
-  refine WP.seq (WP.mono (part_ok ok hc hk hH hP) fun s₁ ⟨v₁, c₁, k₁, H₁, P₁⟩ => ?_)
-  refine WP.seq (WP.mono (dblLoop_ok (by decide) (by decide) ok.slot c₁ k₁ H₁ P₁) fun s ⟨L, H, P⟩ =>
-    k s ((LoopK.of_vs c₁ k₁ v₁).trans L) ?_ P)
-  rw [PS.dbls_add, PS.dbls_add, show 96 * j + 2 + 94 = 96 * (j + 1) by omega] at H
-  exact H
-
-/-- The plane's phase, from `x R`, `y R`, `R⁻¹` and 1 in the slot at `pC`, and the bias: the states of `P_j` and `4 P_j`, and
-`e` of `2 P_j`, of the entry's state's `96 j`-fold doubles. -/
-theorem plane_ok {X Y Ri : Fin Spec.P384.p} {s₀ : State} (hc : Ctx parQ s₀) (hk : KOk kFix s₀)
-    (hE : HoldsS U 0 8 s₀ entK (entV X Y Ri)) :
-    WP isa plane.inlineAll s₀ fun s => LoopK s₀ s ∧ HoldsS U 0 8 s ptK (psV ((entPS (X * Ri) (Y * Ri)).dbls 290)) ∧
-      HoldsS U 0 8 s (preK 4) (preV (entPS (X * Ri) (Y * Ri)) 4) := by
-  show WP isa (.seq entCode.inlineAll (.seq (part 0).inlineAll (.seq (dblLoop 94).inlineAll (.seq (part 1).inlineAll
-    (.seq (dblLoop 94).inlineAll (.seq (part 2).inlineAll (.seq (dblLoop 94).inlineAll (part 3).inlineAll))))))) s₀ _
-  rw [entCode_eq]
-  refine WP.seq (WP.mono (run_okL parL_P (by decide) (by decide) prodsP ent_run (ctxP_of hc) hk hE fun i hi => entX X Y Ri i hi)
-    fun s₁ ⟨v₁, _, k₁, H₁⟩ => ?_)
-  have c₁ : Ctx parQ s₁ := Ctx.vsL parL_Q hc (vsQ_of v₁)
-  have L₁ := LoopK.of_vs c₁ k₁ (vsQ_of v₁)
-  generalize entPS (X * Ri) (Y * Ri) = S at H₁ ⊢
-  refine partLoop_ok part0_ok c₁ k₁ H₁ holdsS_nil fun s₂ L₂ H₂ P₂ => ?_
-  refine partLoop_ok part1_ok L₂.ctx L₂.kk H₂ P₂ fun s₃ L₃ H₃ P₃ => ?_
-  refine partLoop_ok part2_ok L₃.ctx L₃.kk H₃ P₃ fun s₄ L₄ H₄ P₄ => ?_
-  refine WP.mono (part_ok part3_ok L₄.ctx L₄.kk H₄ P₄) fun s ⟨v, c, k, H, P⟩ =>
-    ⟨L₁.trans (L₂.trans (L₃.trans (L₄.trans (LoopK.of_vs c k v)))), ?_, P⟩
-  rw [PS.dbls_add] at H
-  exact H
 
 end Parts
 

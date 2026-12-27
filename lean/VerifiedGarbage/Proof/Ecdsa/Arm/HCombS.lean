@@ -21,7 +21,7 @@ import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 the comb of two rounds with one accumulator (`combS_ok`), whose `R` is
 `[k]G` but for the scalars its last addition fails for and `0` (`SGood`),
 then for each of those `R` set to its `[k]G` if the scalar is it
-(`hfixOne_ok`, `hfix_ok`): `GeneratorPost` for `[k]G` (`hGenS_ok`).
+(`hfixOne_ok`, `hfix_ok`): `GeneratorPost` for `[k]G`.
 -/
 
 -- separate module: the generator of the comb of two rounds with one accumulator, which
@@ -466,124 +466,6 @@ theorem dvd_of_dvd_two_odd {n : Nat} (hodd : n % 2 = 1) {x : Int} (h : (n : Int)
   rw [e]
   exact Int.dvd_sub (Int.dvd_mul_of_dvd_right h) (Int.dvd_mul_right _ _)
 
-private theorem hHi_zero_eq' {B t s nc n k : Nat} (hk : k < n) (hN : n ≤ 2 ^ (nc * t * s)) (hodd : n % 2 = 1)
-    (hN1 : 1 ≤ nc * t * s) (hB : B = k + (2 ^ (nc * t * s) - 1 - n) / 2) :
-    hHi B t s nc 0 = 2 * (k : Int) - n := by
-  rw [hHi_zero, show (2 : Int) ^ (nc * t * s) = ((2 ^ (nc * t * s) : Nat) : Int) from
-    (Int.natCast_pow 2 _).symm]
-  have hev : 2 ^ (nc * t * s) = 2 ^ (nc * t * s - 1) * 2 := by
-    rw [← Nat.pow_succ]; congr 1; omega_using [hN1]
-  generalize 2 ^ (nc * t * s - 1) = X at hev
-  generalize 2 ^ (nc * t * s) = M at hN hB hev ⊢
-  have hM : B < M := by omega_using [hk, hN, hodd, hB]
-  rw [Nat.mod_eq_of_lt hM, hB]
-  have e0 : 2 * (k + (M - 1 - n) / 2) + 1 + n = 2 * k + M := by omega_using [hk, hN, hodd, hev]
-  omega_using [e0]
-
-/-- `[k]G` by `Cfg.hGenS`, for `k < 2 n`: the bits of `B = k mod n + c₀` at
-`DX`, the comb of two rounds with one accumulator (`combS_ok`), which leaves
-`jtoh` of a Jacobian triple of `[2 B + 1 - 2^N]P = [k]G` in `R` but for the
-scalars `k ≡ ±k₁`, then those, and `Y` where `Z = 0` (`hfixS_ok`). -/
-theorem hGenS_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {K : TCombCfg} {P : Point c.C}
-    {tbl : List (List (Nat × Nat))} (h : HConfig K c.C P tbl 2 (c.sl DX)) (hC : Law c.C)
-    (hS : HSafe2 c.C K.J K.w) (hL : K.L = c.ladderCfg) (hz : K.zero = c.sl ZERO)
-    (hcover : ∀ w ∈ hPrepWf c ++ writes K, ∃ v ∈ genW c, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
-    (hcoverF : ∀ w ∈ hfixW c, ∃ v ∈ genW c, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
-    (hNn : K.w * 2 * K.J ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ K.w * 2 * K.J) (hlenN : 8 * c.C.len ≤ K.w * 2 * K.J)
-    {k1 x y : Nat} (hk1 : c.C.n + k1 < 2 ^ (64 * c.n))
-    (hG : mul k1 (G c.C) = ptN c.C (x, y)) (hGn : mul (c.C.n - k1) (G c.C) = ptN c.C (x, c.C.p - y))
-    (hG2 : mul (c.C.n + k1) (G c.C) = mul k1 (G c.C))
-    (hlen2 : 2 ^ (8 * c.C.len) ≤ 2 * c.C.n)
-    (hsafe : ∀ k < 2 ^ (8 * c.C.len), k ≠ k1 → k ≠ c.C.n + k1 → k ≠ c.C.n - k1 →
-      ¬ (c.C.n : Int) ∣ (((k % c.C.n : Nat) : Int) - hDig (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 0 0))
-    {s : State} {base T : Addr} (hs : Scr s base size) (hf : Far s base 8192) {g : Reg → BitVec 32}
-    (F : Fixed c base g s.mem) (ht : TableMem s T (tableWords K c.C tbl))
-    (sym : State.addr (s.syms K.tsym) = T)
-    (hd : Region.Disjoint ⟨T, 8 * (tableWords K c.C tbl).length⟩ ⟨base, 4096⟩)
-    {src k : Nat} (hsrc1 : PT < src) (hsrc2 : src < 45)
-    (hsrcA : ∀ w ∈ genW c, c.sl src + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl src)
-    (hk : sv c base s src = k) (hkl : k < 2 ^ (8 * c.C.len)) :
-    WP isa (c.hGenS K src k1 x y) s (GeneratorPostW c base k (genW c) s) := by
-  have h7 := hc.n10
-  have hnw := hs.nowrap
-  have hk2 : k < 2 * c.C.n := Nat.lt_of_lt_of_le hkl hlen2
-  have hpw : 2 ^ (K.w * 2 * K.J) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
-  have hNC : c.C.n ≤ 2 ^ (K.w * 2 * K.J) :=
-    Nat.le_of_lt (Nat.lt_of_lt_of_le hc.n_enc (Nat.pow_le_pow_right (by decide) hlenN))
-  have hn0 : 0 < c.C.n := hS.n0
-  have hkn : k % c.C.n < c.C.n := Nat.mod_lt _ hn0
-  have hB : (if true = true then k % c.C.n else k) + c.hC0 (K.w * 2 * K.J) < 2 ^ (K.w * 2 * K.J) := by
-    have hpow : 2 ^ (K.w * 2 * K.J) = 2 * 2 ^ (K.w * 2 * K.J - 1) := by
-      rw [← Nat.pow_succ']; congr 1; omega_using [hN1]
-    simp only [↓reduceIte]
-    unfold Cfg.hC0
-    omega_using [hkn, hNC, hpow]
-  obtain eDX : c.sl DX = 64 + 8 * c.n * 17 := sl_eq c DX
-  obtain eTX : c.sl TX = 64 + 8 * c.n * 20 := sl_eq c TX
-  obtain eACC : c.sl ACC = 64 + 8 * c.n * 29 := sl_eq c ACC
-  obtain e12 : c.sl 12 = 64 + 8 * c.n * 12 := sl_eq c 12
-  obtain hsz : size = 4096 := rfl
-  unfold Cfg.hGenS
-  refine WP.seq (WP.mono_syms (hPrep_ok hc hn2 hs hf hsrc1 hsrc2 hk (fun _ => hk2)
-    (Nat.lt_of_le_of_lt (Nat.le_add_left _ _) (Nat.lt_of_lt_of_le hB hpw)) (Nat.lt_of_lt_of_le hB hpw))
-    fun u ⟨bu, ku, ou⟩ syu => ?_)
-  have hsu := hs.of_rest ku (by decide)
-  have hfu := hf.of_rest ku
-  obtain hWF : FixedOk c (hPrepW c) := fun w hw => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl <;> exact .inr (by dsimp only; omega_using [eDX, eTX, eACC, e12])
-  have Fu := F.unch h7 hnw hWF ou
-  obtain frame : Frame [⟨base, 4096⟩] s.mem u.mem := outside_frame
-    (ou.outside (o := 0) (n := 4096) fun w hw => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-      rcases hw with rfl | rfl | rfl <;> exact ⟨Nat.zero_le _, by dsimp only; omega_using [eDX, eTX, eACC, h7]⟩)
-    (Nat.le_refl _)
-  have htu := ht.of_frame (by rw [ku.rd, ku.wr]) frame (by simpa only [List.mem_singleton, forall_eq] using hd)
-  simp only [↓reduceIte] at bu hB
-  refine WP.seq (WP.mono (combS_ok K h hC hS (B := k % c.C.n + c.hC0 (K.w * 2 * K.J)) hsu hfu htu
-    (by rw [syu]; exact sym) hd (by rw [hz, hL]; exact Fu.zero)
-    (fun q hq => bu q (Nat.lt_of_lt_of_le hq hNn)) (by rw [hL]; exact Fu.ap) (by rw [hL]; exact Fu.b3p)
-    (bm := c.mont c.C.b) (by rw [hL]; rfl))
-    fun t ⟨rk, ut, lt, rep⟩ => ?_)
-  have UW := ((unch_hPrepWf hn2 ou).trans ut).cover hcover
-  have hst := hsu.of_rest rk (by decide)
-  obtain hkt : sv c base t src = k := (sv_unch UW h7 hnw hsrc2 hsrcA).trans hk
-  rw [hL] at lt rep
-  -- `R = [k]G` where the comb's last addition is safe.
-  obtain hR : SGood c.C (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w K.J →
-      VG.Proof.Weierstrass.Arm.TCombS.JOut c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY))
-        (tmv c.C c.n base t (c.sl RZ)) (mul k (G c.C)) := fun hg => by
-    have R' := (rep hg).2
-    rw [hHi_zero, Nat.mul_assoc K.J, Nat.mul_comm K.J] at R'
-    unfold Cfg.hC0 at R'
-    rw [hamb_final_mod hC h.hamb.onP h.hamb.dbl h.hamb.ord (by unfold Cfg.hC0 at hB; exact hB) hNC hN1
-      hc.n_odd (Nat.mod_mod _ _)] at R'
-    rw [hL] at R'
-    exact R'
-  refine WP.mono (hfixS_ok hc hC hst hsrc1 hsrc2 hkt hk1 lt hG hGn hG2 hR) fun t' ⟨kf, uf, lf, rf⟩ => ?_
-  have UW' := (UW.trans uf).cover fun w hw => by
-    rcases List.mem_append.mp hw with hw | hw
-    · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
-    · exact hcoverF w hw
-  have Ft := F.unch h7 hnw ((fixedOk_slWkP h7 (by decide)).append (fixedOk_slW (by decide))) UW'
-  refine ⟨((ku.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])).trans rk).trans
-    (kf.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])), UW', modP_of hc Ft.mp, lf, rf ?_⟩
-  by_cases hx : k = k1 ∨ k = c.C.n + k1 ∨ k = c.C.n - k1
-  · exact .inr hx
-  · refine .inl ?_
-    simp only [not_or] at hx
-    obtain hd' := hsafe k hkl hx.1 hx.2.1 hx.2.2
-    have e2 : K.J * K.w * 2 = K.w * 2 * K.J := by rw [Nat.mul_assoc, Nat.mul_comm]
-    have hHe : hHi (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 K.J 0 = 2 * ((k % c.C.n : Nat) : Int) - c.C.n :=
-      hHi_zero_eq' hkn (by rw [e2]; exact hNC) hc.n_odd (by rw [e2]; exact hN1) (by rw [e2]; rfl)
-    rw [SGood, hHe]
-    refine fun hdv => hd' (dvd_of_dvd_two_odd hc.n_odd ?_)
-    have : 2 * (((k % c.C.n : Nat) : Int) - hDig (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 0 0) =
-        (2 * ((k % c.C.n : Nat) : Int) - c.C.n - 2 * hDig (k % c.C.n + c.hC0 (K.w * 2 * K.J)) K.w 2 0 0) + c.C.n := by
-      omega_using []
-    rw [this]
-    exact Int.dvd_add hdv (Int.dvd_refl _)
-
 end
 
 section
@@ -610,6 +492,5 @@ theorem mul_eq_of_mod {C : Curve} (hC : Law C) {P : Point C} (hP : onCurve C P =
   (hamb_final_mod hC hP h2 hn hb hN hN1 hodd hab).symm.trans (hamb_final_mod hC hP h2 hn hb hN hN1 hodd rfl)
 
 end
-
 
 end VG.Proof.Ecdsa.Arm

@@ -272,7 +272,6 @@ end
 
 end
 
-
 /-! # Complete modular products have secret-independent execution traces -/
 
 @[expose] public section
@@ -339,21 +338,6 @@ end
 namespace VG.Proof.Dsa.X86
 open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
 open VG.Impl.Mont.X86.Dynamic VG.Impl.Dsa.Layout VG.Impl.Dsa.X86
-
-theorem callProductP_relCT (L : CallLayout) (a b : Pointer) (output : Nat)
-    (P : CallOperand L (.input .p) L.pLen) (A : CallOperand L a L.pLen) (B : CallOperand L b L.pLen)
-    (ho : r ≤ output) (hb : output + L.pLen ≤ usedBytes) :
-    RelCT isa (CallPair L) (Core.productMod L.pLen .p a b output) (CallPair L) := by
-  have W := L.lengths
-  refine call_stage (Q := VG.X86.Taint.Agree (workspaceTaint true)) ?_ ?_
-  · apply (coreProductMod_relCT L.base L.size L.pLen output .p a b L.saved L.extent (by omega_using [W]) (by omega_using [W])
-      L.aligned.1).mono ?_ (fun _ _ h => h)
-    intro s t H
-    exact ⟨⟨H.1.arithmeticP A B (by omega_using [W]), H.2.arithmeticP A B (by omega_using [W]), H.pointer P, H.pointer A, H.pointer B⟩,
-      H.1.moduli.room, H.2.moduli.room, H.1.sp.trans H.2.sp.symm⟩
-  · intro s R
-    exact WP.mono (stageProductP_ok R.moduli (R.operand A (by omega_using [W]) (by omega_using [W]))
-      (R.operand B (by omega_using [W]) (by omega_using [W])) ho hb) fun _ H => H.2.toStageFrame.execution (.inl ⟨ho, hb⟩)
 
 theorem callProductQ_relCT (L : CallLayout) (a b : Pointer) (output : Nat)
     (Q : CallOperand L (.input .q) L.qLen) (A : CallOperand L a L.qLen) (B : CallOperand L b L.qLen)
@@ -456,54 +440,9 @@ end
 
 end
 
-
 /-! # Constant-time signing computation -/
 
 @[expose] public section
-namespace VG.Proof.Dsa.X86
-open VG VG.X86 VG.Impl.Dsa.Layout VG.Impl.Dsa.X86
-
-theorem callSignStart_relCT (L : CallLayout)
-    (P : CallOperand L (.input .p) L.pLen) (Q : CallOperand L (.input .q) L.qLen)
-    (G : CallOperand L (.input .g) L.pLen) (K : CallOperand L (.input .nonce) L.qLen) :
-    RelCT isa (CallPair L) (Core.signStart L.pLen L.qLen) (CallPair L) := by
-  have W := L.lengths
-  have T := CallOperand.localBuffer L t L.pLen (by decide) (by change 14944 + L.pLen ≤ 15712; omega_using [W])
-  have E := CallOperand.localBuffer L qMinusTwo L.qLen (by decide) (by change 14912 + L.qLen ≤ 15712; omega_using [W])
-  exact RelCT.seq (callPowerP_relCT L (.input .g) (.input .nonce) t P G K (by decide)
-    (by change 14944 + L.pLen ≤ 15712; omega_using [W]))
-    (RelCT.seq (callReduce_relCT (hl := fun _ _ => by have := L.lengths; omega_using [W]) L (.local t) (.imm (BitVec.ofNat 32 L.pLen)) L.pLen r (.inl ⟨_, rfl⟩)
-      (fun s _ => LenOperand.imm _ _ _ s _) Q T (by omega_using [W]) (by decide)
-      (by change 14720 + L.qLen ≤ 15712; omega_using [W]))
-    (RelCT.seq (callPowerQ_relCT L (.input .nonce) (.local qMinusTwo) inverse Q K E (by decide)
-      (by change 14784 + L.qLen ≤ 15712; omega_using [W])) (RelCT.block_nil (fun _ _ h => h))))
-
-theorem callSign_relCT (L : CallLayout)
-    (P : CallOperand L (.input .p) L.pLen) (Q : CallOperand L (.input .q) L.qLen)
-    (G : CallOperand L (.input .g) L.pLen) (K : CallOperand L (.input .nonce) L.qLen)
-    (X : CallOperand L (.input .x) L.qLen) (D : CallOperand L (.input .digest) L.digestPrefix)
-    (hd : L.digestPrefix < 2 ^ 32) :
-    RelCT isa (CallPair L) (Core.sign L.pLen L.qLen) (CallPair L) :=
-  RelCT.seq (callSignStart_relCT L P Q G K) (callSignFinish_relCT L Q X D hd)
-
-theorem callSignCompute_relCT (L : CallLayout)
-    (P : CallOperand L (.input .p) L.pLen) (Q : CallOperand L (.input .q) L.qLen)
-    (G : CallOperand L (.input .g) L.pLen) (Y : CallOperand L (.input .y) L.pLen)
-    (K : CallOperand L (.input .nonce) L.qLen) (X : CallOperand L (.input .x) L.qLen)
-    (D : CallOperand L (.input .digest) L.digestPrefix) (hd : L.digestPrefix < 2 ^ 32) :
-    RelCT isa (CallPair L) (SignVerify.signCompute L.pLen L.qLen) (CallPair L) := by
-  have W := L.lengths
-  have R := CallOperand.localBuffer L r L.qLen (by decide) (by change 14720 + L.qLen ≤ 15712; omega_using [W])
-  have S := CallOperand.localBuffer L s L.qLen (by decide) (by change 14752 + L.qLen ≤ 15712; omega_using [W])
-  exact RelCT.seq (callPublicKey_relCT L P Q G Y)
-    (RelCT.seq (callPrivateKey_relCT L P Q G Y X K)
-    (RelCT.seq (callSign_relCT L P Q G K X D hd)
-    (RelCT.seq (RelCT.seq
-      (callZero_relCT L L.qLen (.local r) true R (by omega_using [W]) (by omega_using [W]) L.aligned.2)
-      (callZero_relCT L L.qLen (.local s) true S (by omega_using [W]) (by omega_using [W]) L.aligned.2))
-      (RelCT.block_nil (fun _ _ h => h)))))
-
-end VG.Proof.Dsa.X86
 
 end
 
@@ -598,60 +537,6 @@ section
 /-! # The nonce power, reduced r, and Fermat inverse in signing -/
 
 @[expose] public section
-namespace VG.Proof.Dsa.X86
-open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
-open VG.Impl.Mont.X86.Dynamic VG.Impl.Dsa.Layout VG.Impl.Dsa.X86 VG.Proof.Ecdsa.X86
-
-theorem signStart_ok {base : Addr} {size pLen qLen p q g k : Nat} {s0 : State}
-    (M : Moduli base size pLen qLen p q s0)
-    (G : CallerBuffer s0 base size (.input .g) pLen) (K : CallerBuffer s0 base size (.input .nonce) qLen)
-    (hg : operandValue s0 base (.input .g) pLen = g) (hk : operandValue s0 base (.input .nonce) qLen = k)
-    (hq2 : operandValue s0 base (.local qMinusTwo) qLen = q - 2) :
-    WP isa (Core.signStart pLen qLen) s0 fun s3 =>
-      Moduli base size pLen qLen p q s3 ∧
-      operandValue s3 base (.local r) qLen = g ^ k % p % q ∧
-      operandValue s3 base (.local VG.Impl.Dsa.Layout.inverse) qLen = k ^ (q - 2) % q ∧
-      Execution base s0 s3 ∧
-      flagW base (Layout.field .mask) s3 = flagW base (Layout.field .mask) s0 := by
-  have L := M.lengths
-  have A := M.aligned
-  obtain np : (pLen + 7) / 8 ≤ 48 := by omega
-  obtain nq : (qLen + 7) / 8 ≤ 48 := by omega
-  obtain qp : 0 < q := by have := M.qLarge; omega
-  obtain pp : 0 < p := by have := M.pLarge; omega
-  unfold Core.signStart Core.sequence
-  dsimp only [List.foldr]
-  refine WP.seq (WP.mono (stagePowerP_ok M (G.ready (M.context np)) (K.ready (M.context np))
-    (by decide) (M.wideFit (by decide))) fun s1 ⟨M1, R1⟩ => ?_)
-  obtain E1 := R1.toStageFrame.execution (.inl ⟨by decide, M.wideFit (by decide)⟩)
-  obtain V1 : operandValue s1 base (.local VG.Impl.Dsa.Layout.t) pLen = g ^ k % p := by
-    obtain V := R1.wide_value M (by decide) (Nat.lt_trans (Nat.mod_lt _ pp) M.valueBounds.1)
-    rw [hg, hk] at V
-    exact V
-  refine WP.seq (WP.mono (stageReduce_ok (LenOperand.imm _ _ _ _ _) M1 (M1.wideStream (by decide) nq) (M1.wideStack (by decide)) (by omega)
-    (by decide) (M1.scalarFit (by decide))) fun s2 ⟨M2, R2⟩ => ?_)
-  obtain E2 := R2.toStageFrame.execution (.inl ⟨by decide, M1.scalarFit (by decide)⟩)
-  obtain E12 := E1.trans E2
-  obtain V2 : operandValue s2 base (.local r) qLen = g ^ k % p % q := by
-    obtain V := R2.scalar_value M1 (by decide) (Nat.lt_trans (Nat.mod_lt _ qp) M.valueBounds.2)
-    rw [V1] at V
-    exact V
-  obtain Q2 : operandValue s2 base (.local qMinusTwo) qLen = q - 2 := by
-    rw [R2.toStageFrame.scalar_keep M1 (by decide) (by decide) (by decide),
-      R1.toStageFrame.scalar_keep_wide M (by decide) (by decide), hq2]
-  obtain K2 := E12.buffer K (by decide)
-  obtain VK2 : operandValue s2 base (.input .nonce) qLen = k := (E12.value K (by decide) M.extent).trans hk
-  refine WP.seq (WP.mono (stagePowerQ_ok M2 (K2.ready (M2.context nq))
-    (M2.scalarReady (by decide) nq) (by decide) (M2.scalarFit (by decide))) fun s3 ⟨M3, R3⟩ => ?_)
-  refine WP.block_nil ⟨M3, ?_, ?_, ⟨E12.trans (R3.toStageFrame.execution (.inl ⟨by decide, M2.scalarFit (by decide)⟩)), ?_⟩⟩
-  · rw [R3.toStageFrame.scalar_keep M2 (by decide) (by decide) (by decide), V2]
-  · have V := R3.scalar_value M2 (by decide) (Nat.lt_trans (Nat.mod_lt _ qp) M.valueBounds.2)
-    rw [VK2, Q2] at V
-    exact V
-
-  · rw [R3.toStageFrame.mask_keep (by decide), R2.toStageFrame.mask_keep (by decide), R1.toStageFrame.mask_keep (by decide)]
-
-end VG.Proof.Dsa.X86
 end
 
 end
@@ -662,101 +547,11 @@ section
 /-! # Complete arithmetic schedule of an x86 DSA signing attempt -/
 
 @[expose] public section
-namespace VG.Proof.Dsa.X86
-open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
-open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86 VG.Proof.Ecdsa.X86
-
-theorem signArithmetic_ok {base : Addr} {size pLen qLen p q g k x digestLen digest : Nat} {s0 : State}
-    (M : Moduli base size pLen qLen p q s0)
-    (G : CallerBuffer s0 base size (.input .g) pLen)
-    (K : CallerBuffer s0 base size (.input .nonce) qLen)
-    (X : CallerBuffer s0 base size (.input .x) qLen)
-    (D : CallerBuffer s0 base size (.input .digest) digestLen)
-    (hd : digestLen ≤ 32)
-    (hP : pointerValue base s0 (.input .digestPrefixLen) = BitVec.ofNat 32 digestLen)
-    (hg : operandValue s0 base (.input .g) pLen = g)
-    (hk : operandValue s0 base (.input .nonce) qLen = k)
-    (hx : operandValue s0 base (.input .x) qLen = x)
-    (hD : operandValue s0 base (.input .digest) digestLen = digest)
-    (hq2 : operandValue s0 base (.local qMinusTwo) qLen = q - 2) :
-    WP isa (Core.sign pLen qLen) s0 fun sf =>
-      Moduli base size pLen qLen p q sf ∧
-      operandValue sf base (.local r) qLen = g ^ k % p % q ∧
-      operandValue sf base (.local VG.Impl.Dsa.Layout.s) qLen =
-        k ^ (q - 2) % q * ((digest % q + x * (g ^ k % p % q) % q) % q) % q ∧
-      Execution base s0 sf ∧
-      flagW base (Layout.field .mask) sf = flagW base (Layout.field .mask) s0 := by
-  unfold Core.sign
-  refine WP.seq (WP.mono (signStart_ok M G K hg hk hq2) fun s1 ⟨M1, R1, I1, E1, F1⟩ => ?_)
-  refine WP.mono (signFinish_ok M1 (E1.buffer X (by decide)) (E1.buffer D (by decide)) hd (E1.prefixLen.trans hP)
-    ((E1.value X (by decide) M.extent).trans hx)
-    ((E1.value D (by decide) M.extent).trans hD) R1 I1) ?_
-  intro sf H
-  exact ⟨H.1, H.2.1, H.2.2.1, E1.trans H.2.2.2.1, H.2.2.2.2.trans F1⟩
-
-end VG.Proof.Dsa.X86
 end
 
 end
 
 @[expose] public section
-namespace VG.Proof.Dsa.X86
-open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
-open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86 VG.Proof.Ecdsa.X86
-
-theorem signCompute_ok {base : Addr} {size pLen qLen p q g y x k digestLen digest : Nat} {s0 : State}
-    (M : Moduli base size pLen qLen p q s0)
-    (G : CallerBuffer s0 base size (.input .g) pLen)
-    (Y : CallerBuffer s0 base size (.input .y) pLen)
-    (X : CallerBuffer s0 base size (.input .x) qLen)
-    (K : CallerBuffer s0 base size (.input .nonce) qLen)
-    (D : CallerBuffer s0 base size (.input .digest) digestLen)
-    (hd : digestLen ≤ 32)
-    (hP : pointerValue base s0 (.input .digestPrefixLen) = BitVec.ofNat 32 digestLen)
-    (hg : operandValue s0 base (.input .g) pLen = g)
-    (hy : operandValue s0 base (.input .y) pLen = y)
-    (hx : operandValue s0 base (.input .x) qLen = x)
-    (hk : operandValue s0 base (.input .nonce) qLen = k)
-    (hD : operandValue s0 base (.input .digest) digestLen = digest) :
-    let rv := g ^ k % p % q
-    let sv := k ^ (q - 2) % q * ((digest % q + x * rv % q) % q) % q
-    WP isa (SignVerify.signCompute pLen qLen) s0 fun sf =>
-      Moduli base size pLen qLen p q sf ∧
-      operandValue sf base (.local r) qLen = rv ∧
-      operandValue sf base (.local VG.Impl.Dsa.Layout.s) qLen = sv ∧
-      flagW base (Layout.field .mask) sf = flagW base (Layout.field .mask) s0 &&&
-        mask32 (publicChecks p q g y ∧ (0 < x ∧ x < q) ∧ (0 < k ∧ k < q) ∧
-          g ^ x % p = y ∧ rv ≠ 0 ∧ sv ≠ 0) ∧ Execution base s0 sf := by
-  dsimp only
-  have L := M.lengths
-  have A := M.aligned
-  obtain nq : (qLen + 7) / 8 ≤ 48 := by omega_using [L]
-  unfold SignVerify.signCompute Core.sequence
-  dsimp only [List.foldr]
-  refine WP.seq (WP.mono (publicKey_ok M G Y hg hy) fun s1 ⟨M1, F1, Q1, E1⟩ => ?_)
-  refine WP.seq (WP.mono (privateKey_ok M1 (E1.buffer G (by decide)) (E1.buffer Y (by decide))
-    (E1.buffer X (by decide)) (E1.buffer K (by decide))
-    ((E1.value G (by decide) M.extent).trans hg) ((E1.value Y (by decide) M.extent).trans hy)
-    ((E1.value X (by decide) M.extent).trans hx) ((E1.value K (by decide) M.extent).trans hk))
-    fun s2 ⟨M2, F2, Q2, E2⟩ => ?_)
-  obtain E12 := E1.trans E2
-  refine WP.seq (WP.mono (signArithmetic_ok M2 (E12.buffer G (by decide)) (E12.buffer K (by decide))
-    (E12.buffer X (by decide)) (E12.buffer D (by decide)) hd (E12.prefixLen.trans hP)
-    ((E12.value G (by decide) M.extent).trans hg) ((E12.value K (by decide) M.extent).trans hk)
-    ((E12.value X (by decide) M.extent).trans hx) ((E12.value D (by decide) M.extent).trans hD)
-    (Q2.trans Q1)) fun s3 ⟨M3, R3, S3, E3, F3⟩ => ?_)
-  refine WP.seq (WP.seq (WP.mono (stageZero_ok M3 (by omega_using [L]) (by omega_using [L]) (by omega_using [A])
-    (M3.scalarReady (by decide) nq) true) fun s4 ⟨M4, F4, A4⟩ => ?_))
-  obtain E4 := A4.execution (.inr ⟨rfl, rfl⟩)
-  refine WP.mono (stageZero_ok M4 (by omega_using [L]) (by omega_using [L]) (by omega_using [A]) (M4.scalarReady (by decide) nq) true)
-    fun sf ⟨Mf, F5, A5⟩ => ?_
-  refine WP.block_nil ⟨Mf, ?_, ?_, ?_, (((E12.trans E3).trans E4).trans (A5.execution (.inr ⟨rfl, rfl⟩)))⟩
-  · rw [A5.scalar_keep_mask M4 (by decide), A4.scalar_keep_mask M3 (by decide), R3]
-  · rw [A5.scalar_keep_mask M4 (by decide), A4.scalar_keep_mask M3 (by decide), S3]
-  · rw [F5, F4, F3, F2, F1, A4.scalar_keep_mask M3 (by decide), R3, S3]
-    simp only [ite_true, BitVec.and_assoc, mask32_and, and_assoc]
-
-end VG.Proof.Dsa.X86
 
 end
 
@@ -821,29 +616,6 @@ theorem callVerifyPowers_relCT (L : CallLayout)
       (fun s _ => LenOperand.imm _ _ _ s _) Q T (by omega_using [W]) (by decide) (by change 14816 + L.qLen ≤ 15712; omega_using [W]))
     (RelCT.block_nil (fun _ _ h => h)))
 
-theorem callVerify_relCT (L : CallLayout)
-    (P : CallOperand L (.input .p) L.pLen) (Q : CallOperand L (.input .q) L.qLen)
-    (G : CallOperand L (.input .g) L.pLen) (Y : CallOperand L (.input .y) L.pLen)
-    (R : CallOperand L (.input .signature) L.qLen) (S : CallOperand L .signatureS L.qLen)
-    (D : CallOperand L (.input .digest) L.digestPrefix) (hd : L.digestPrefix < 2 ^ 32) :
-    RelCT isa (CallPair L) (Core.verify L.pLen L.qLen) (CallPair L) :=
-  RelCT.seq (callVerifyScalars_relCT L Q R S D hd) (callVerifyPowers_relCT L P Q G Y)
-
-theorem callVerifyCompute_relCT (L : CallLayout)
-    (P : CallOperand L (.input .p) L.pLen) (Q : CallOperand L (.input .q) L.qLen)
-    (G : CallOperand L (.input .g) L.pLen) (Y : CallOperand L (.input .y) L.pLen)
-    (R : CallOperand L (.input .signature) L.qLen) (S : CallOperand L .signatureS L.qLen)
-    (D : CallOperand L (.input .digest) L.digestPrefix) (hd : L.digestPrefix < 2 ^ 32) :
-    RelCT isa (CallPair L) (SignVerify.verifyCompute L.pLen L.qLen) (CallPair L) := by
-  have W := L.lengths
-  have U := CallOperand.localBuffer L u L.qLen (by decide) (by change 14816 + L.qLen ≤ 15712; omega_using [W])
-  exact RelCT.seq (callPublicKey_relCT L P Q G Y)
-    (RelCT.seq (RelCT.seq (callRange_relCT L L.qLen .q (.input .signature) false Q R (by omega_using [W]) (by omega_using [W]) L.aligned.2)
-      (callRange_relCT L L.qLen .q .signatureS false Q S (by omega_using [W]) (by omega_using [W]) L.aligned.2))
-    (RelCT.seq (callVerify_relCT L P Q G Y R S D hd)
-    (RelCT.seq (callEqual_relCT L L.qLen (.local u) (.input .signature) U R (by omega_using [W]) (by omega_using [W]) L.aligned.2)
-    (RelCT.block_nil (fun _ _ h => h)))))
-
 end VG.Proof.Dsa.X86
 
 end
@@ -863,63 +635,6 @@ theorem CallPair.workspace {L : CallLayout} {s t : State} (H : CallPair L s t) :
   intro reg hr
   obtain rfl := List.mem_singleton.mp hr
   exact BitVec.eq_of_toNat_eq (H.1.moduli.scr.edi_toNat.trans H.2.moduli.scr.edi_toNat.symm)
-
-theorem callVerifyBody_relCT (L : CallLayout)
-    (P : CallOperand L (.input .p) L.pLen) (Q : CallOperand L (.input .q) L.qLen)
-    (G : CallOperand L (.input .g) L.pLen) (Y : CallOperand L (.input .y) L.pLen)
-    (R : CallOperand L (.input .signature) L.qLen) (S : CallOperand L .signatureS L.qLen)
-    (D : CallOperand L (.input .digest) L.digestPrefix) (hd : L.digestPrefix < 2 ^ 32) :
-    RelCT isa (CallPair L) (SignVerify.verifyBody L.pLen L.qLen)
-      (VG.X86.Taint.Agree (workspaceTaint false)) :=
-  RelCT.seq (callVerifyCompute_relCT L P Q G Y R S D hd)
-    (result_relCT.mono (fun _ _ H => H.workspace) (fun _ _ h => h))
-
-theorem signatureReady_compute {L : CallLayout} {out : BitVec 32} {s0 : State}
-    (R : CallReady L s0) (O : SignatureReady L out s0)
-    (G : (.input .g, L.pLen) ∈ L.inputs) (Y : (.input .y, L.pLen) ∈ L.inputs)
-    (X : (.input .x, L.qLen) ∈ L.inputs) (K : (.input .nonce, L.qLen) ∈ L.inputs)
-    (D : ∃ full, (.input .digest, full) ∈ L.inputs ∧ L.digestPrefix ≤ full) (hd : L.digestPrefix ≤ 32) :
-    WP isa (SignVerify.signCompute L.pLen L.qLen) s0 (SignatureReady L out) := by
-  refine WP.mono (signCompute_ok R.moduli (R.buffers _ G) (R.buffers _ Y)
-    (R.buffers _ X) (R.buffers _ K) ((R.buffers _ D.choose_spec.1).prefix D.choose_spec.2) hd R.prefixLen
-    rfl rfl rfl rfl rfl) fun sf ⟨M, _, _, F, E⟩ => ?_
-  refine ⟨M, ?_, ?_, O.fits, ?_, O.apart⟩
-  · obtain ⟨accepted, mask⟩ := O.mask
-    rw [mask] at F
-    cases accepted
-    · simp only [Bool.false_eq_true, ite_false] at F
-      exact ⟨false, F.trans BitVec.zero_and⟩
-    · simp only [ite_true, BitVec.allOnes_and] at F
-      unfold mask32 at F
-      split at F
-      · exact ⟨true, F⟩
-      · exact ⟨false, F⟩
-  · rw [runFrame_pointer E.mem E.keeps (by decide) (by decide)]
-    exact O.pointer
-  · intro e k h
-    rw [E.keeps.2.2]
-    exact O.write e k h
-
-theorem callSignBody_relCT (L : CallLayout) (out : BitVec 32)
-    (P : CallOperand L (.input .p) L.pLen) (Q : CallOperand L (.input .q) L.qLen)
-    (G : (.input .g, L.pLen) ∈ L.inputs) (Y : (.input .y, L.pLen) ∈ L.inputs)
-    (X : (.input .x, L.qLen) ∈ L.inputs) (K : (.input .nonce, L.qLen) ∈ L.inputs)
-    (D : ∃ full, (.input .digest, full) ∈ L.inputs ∧ L.digestPrefix ≤ full) (hd : L.digestPrefix ≤ 32) :
-    RelCT isa (fun s t => CallPair L s t ∧ SignatureReady L out s ∧ SignatureReady L out t)
-      (SignVerify.signBody L.pLen L.qLen) (VG.X86.Taint.Agree (workspaceTaint false)) := by
-  unfold SignVerify.signBody
-  refine RelCT.seq (M := isa) (R := fun s t => SignatureReady L out s ∧ SignatureReady L out t) ?_ ?_
-  · have C := callSignCompute_relCT L P Q (.inl ⟨_, G, Nat.le_refl _⟩)
-      (.inl ⟨_, Y, Nat.le_refl _⟩) (.inl ⟨_, K, Nat.le_refl _⟩) (.inl ⟨_, X, Nat.le_refl _⟩)
-      (.inl D) (by omega_using [hd])
-    intro s t tr ur sf tf ⟨H, S, T⟩ E F
-    exact ⟨(C _ _ _ _ _ _ H E F).1,
-      wp_result (signatureReady_compute H.1 S G Y X K D hd) E,
-      wp_result (signatureReady_compute H.2 T G Y X K D hd) F⟩
-  · apply RelCT.assoc
-    exact RelCT.seq (writeSignature_relCT L out) (result_relCT.mono
-      (fun _ _ h => taint.le_sound (show taint.le (workspaceTaint false) (workspaceTaint true) = true from rfl) h)
-      (fun _ _ h => h))
 
 end VG.Proof.Dsa.X86
 
@@ -1064,7 +779,6 @@ end
 
 end
 
-
 /-! # Complete public shape rejection and verification -/
 
 @[expose] public section
@@ -1166,28 +880,5 @@ theorem shapeCalls_relCT (L : CallLayout) (digestLen : Nat)
             S.pointers _ Q, T.pointers _ Q],
           by rw [Ku.1 _ (by decide), Kv.1 _ (by decide), S.sp, T.sp]⟩ E₂ F₂
       rw [T₁.1, T₂.1]
-
-theorem verifySized_relCT (L : CallLayout) (digestLen : Nat)
-    (P : (.input .p, L.pLen) ∈ L.inputs) (Q : (.input .q, L.qLen) ∈ L.inputs)
-    (G : (.input .g, L.pLen) ∈ L.inputs) (Y : (.input .y, L.pLen) ∈ L.inputs)
-    (R : (.input .signature, L.qLen) ∈ L.inputs) (S : (.signatureS, L.qLen) ∈ L.inputs)
-    (D : (.input .digest, digestLen) ∈ L.inputs)
-    (stable : ∀ input ∈ L.inputs, ShapePointer input.1)
-    (hd : L.digestPrefix = min digestLen (Spec.Dsa.bitLength L.q / 8)) :
-    RelCT isa (fun s t => ShapeCallReady L digestLen s ∧ ShapeCallReady L digestLen t)
-      (Entry.sized false L.pLen L.qLen) (VG.X86.Taint.Agree (workspaceTaint false)) := by
-  unfold Entry.sized
-  refine RelCT.seq (shapeCall_relCT L digestLen P Q stable hd)
-    (fixedChoice_relCT (!decide (shapeValid L.p L.q)) ?_)
-  by_cases valid : shapeValid L.p L.q
-  · simp only [valid, decide_true, Bool.not_true, Bool.false_eq_true, ite_false]
-    have B := shape_digest_width valid
-    have CT := callVerifyBody_relCT L (.inl ⟨_, P, Nat.le_refl _⟩) (.inl ⟨_, Q, Nat.le_refl _⟩)
-      (.inl ⟨_, G, Nat.le_refl _⟩) (.inl ⟨_, Y, Nat.le_refl _⟩)
-      (.inl ⟨_, R, Nat.le_refl _⟩) (.inl ⟨_, S, Nat.le_refl _⟩)
-      (.inl ⟨_, D, by rw [hd]; exact Nat.min_le_left _ _⟩) (by rw [hd]; omega_using [B])
-    exact CT.mono (fun _ _ H => ⟨(H.2 True.intro).1.ready, (H.2 True.intro).2.ready⟩) (fun _ _ h => h)
-  · simp only [valid, decide_false, Bool.not_false, ite_true]
-    exact verifyFailure_relCT.mono (fun _ _ H => H.1) (fun _ _ h => h)
 
 end VG.Proof.Dsa.X86

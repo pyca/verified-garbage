@@ -886,11 +886,6 @@ theorem frame_wordsAt {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : 
   have hi := List.mem_range.mp hi
   exact hf.readW (r := ⟨p, 8 * n⟩) (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hn, hi])) hd (by decide)
 
-theorem check_eq (pcName : String) (pc : Prog isa) (pdName : String) (pd : Prog isa) :
-    seqs (check pcName pc pdName pd) =
-      .seq (.block pcArgs) (.seq (.call pcName pc) (.seq (.block pdArgs) (.seq (.call pdName pd)
-        (seqs tail)))) := rfl
-
 theorem checkWith_eq (stage : Prog isa) (pdName : String) (pd : Prog isa) :
     seqs (checkWith stage pdName pd) =
       .seq (.block pcArgs) (.seq stage (.seq (.block pdArgs) (.seq (.call pdName pd)
@@ -1056,22 +1051,6 @@ theorem checkWith_ok (v : CrtImpl) (stage : Prog isa) (hL : L.Ok) (ha : ArgsAt L
   · rw [hout]; simp only [hl.2]
   · exact hM'
 
-
-/-- `checkWith_ok`, calling `vg_rsa_public_precompute`. -/
-theorem check_ok (v : CrtImpl) (hL : L.Ok) (ha : ArgsAt L m₀) {t : State} (hc : Ctx L g vv m₀ t)
-    (hs : Slots L t.mem) :
-    WP isa (seqs (check v.pcName v.pc v.pdName v.pd)) t fun t' => Ctx L g vv m₀ t' ∧
-      t'.gpr .x0 = checkResult (t.gpr .x0) (Spec.Rsa.bytesAt m₀ L.n L.k.toNat)
-        (Spec.Rsa.bytesAt m₀ L.e L.el.toNat) (Spec.Rsa.bytesAt m₀ L.inp L.k.toNat)
-        (Spec.Rsa.bytesAt t.mem (L.B + BitVec.ofNat 64 oM) L.k.toNat) ∧
-      Spec.Rsa.bytesAt t'.mem L.out L.k.toNat =
-        (if released (t.gpr .x0) (Spec.Rsa.bytesAt m₀ L.n L.k.toNat) (Spec.Rsa.bytesAt m₀ L.e L.el.toNat)
-            (Spec.Rsa.bytesAt m₀ L.inp L.k.toNat) (Spec.Rsa.bytesAt t.mem (L.B + BitVec.ofNat 64 oM) L.k.toNat)
-          then Spec.Rsa.bytesAt t.mem (L.B + BitVec.ofNat 64 oM) L.k.toNat
-          else List.replicate L.k.toNat 0) ∧
-      Spec.Rsa.bytesAt t'.mem (L.B + BitVec.ofNat 64 oM) L.k.toNat = List.replicate L.k.toNat 0 :=
-  checkWith_ok v _ hL ha (fun _ hc hs pa => pc_call v hL hc hs pa) hc hs
-
 end
 
 end VG.Proof.Rsa.AArch64
@@ -1136,11 +1115,6 @@ theorem crtArgs_ok (hL : L.Ok) (ha : ArgsAt L m₀) {t : State} (hc : Ctx L g vv
   refine WP.mono (copyArgs_upto hL (t₀ := t₁) 10 (by omega_using []) t₁
     ⟨hc₁, hs₁, hr₁, h15, Frame.refl _ _, fun _ h => absurd h (by omega_using [])⟩) fun t₂ hI => ?_
   exact WP.mono (crtRegs_ok hL ha hI) fun t₃ ⟨hc₃, hs₃, a₃, _⟩ => ⟨hc₃, hs₃, a₃⟩
-
-theorem body_eq (crtName : String) (crt : Prog isa) (pcName : String) (pc : Prog isa) (pdName : String)
-    (pd : Prog isa) :
-    body crtName crt pcName pc pdName pd =
-      .seq (.block crtArgs) (.seq (.call crtName crt) (seqs (check pcName pc pdName pd))) := rfl
 
 /-- `vg_rsa_private_checked`, calling the CRT `v` and its public operation. -/
 abbrev privCodeOf (v : CrtImpl) : Prog isa := code v.name v.code v.pcName v.pc v.pdName v.pd
@@ -1619,8 +1593,8 @@ end
 `vg_rsa_private_checked`, calling the implementation `v` of
 `vg_rsa_private_crt` and its public operation, is verified against
 `Proof.Rsa.privateCheckedContract` for the `stackBytes` bytes of stack its
-frames use (`code_verified`); its frames nest `stackBytes / 16` units deep
-(`privCode_depth`), which its callers need.
+frames use (`code_verified`); its frames nest `stackBytes / 16` units deep,
+ which its callers need.
 -/
 
 @[expose] public section
@@ -1658,18 +1632,5 @@ theorem aarch64Depth_of_noFrames : ∀ {c : Prog isa}, c.noFrames = true → c.a
   | .icall _ _ b n, h => by
     simp only [Code.noFrames, Bool.and_eq_true] at h
     simp only [Code.aarch64Depth, aarch64Depth_of_noFrames h.1, aarch64Depth_of_noFrames h.2, Nat.max_self]
-
-/-- Its frames: the frame record's, and the 3232 bytes of the inner frame. -/
-theorem privCode_depth (v : CrtImpl) : (privCode v).aarch64Depth = stackBytes / 16 := by
-  simp only [privCode, privCodeOf, code, body, check, checkWith, tail, seqs, List.cons_append, List.nil_append,
-    Impl.Frame.AArch64.framed, Code.aarch64Depth, aarch64Depth_of_noFrames v.noFrames, aarch64Depth_of_noFrames v.pcNoFrames,
-    aarch64Depth_of_noFrames v.pdNoFrames, cmpLoop, releaseLoop, Instr.frameUnits, frameBytes, stackBytes]
-  decide
-
-/-- `vg_rsa_private_checked` never touches PSTATE.DIT, its callees not either. -/
-theorem privCode_noDit (v : CrtImpl) : (privCode v).all (fun i => !i.touchesDit) = true := by
-  simp only [privCode, privCodeOf, code, body, check, checkWith, tail, seqs, List.cons_append, List.nil_append,
-    Impl.Frame.AArch64.framed, Code.all, v.noDit, v.pcNoDit, v.pdNoDit, cmpLoop, releaseLoop, Bool.true_and]
-  decide
 
 end VG.Proof.Rsa.AArch64

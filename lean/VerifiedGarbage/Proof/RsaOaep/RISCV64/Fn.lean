@@ -640,11 +640,6 @@ theorem enc_ok (vs : List MVar) (hok : OK vs) :
     Verified RISCV64.target (Impl.RsaOaep.RISCV64.encrypt (fns3 vs)) (encSpec (tables vs)) :=
   enc_verified hok.1 (let ⟨_, hw⟩ := hok.mem; enc_sat hw hok.2.1)
 
-/-- `vg_rsa_oaep_decrypt`, with the tables of `vs`. -/
-theorem dec_ok (vs : List MVar) (hok : OK vs) :
-    Verified RISCV64.target (Impl.RsaOaep.RISCV64.Dec.decrypt (fns3 vs)) (Dec.decSpec (tables vs)) :=
-  Dec.dec_verified hok.1 (let ⟨_, hw⟩ := hok.mem; Dec.dec_sat hw hok.2.1)
-
 /-- `vg_rsa_oaep_decrypt_precomputed`, with the tables of `vs`. -/
 theorem decP_ok (vs : List MVar) (hok : OK vs) :
     Verified RISCV64.target (Impl.RsaOaep.RISCV64.Dec.decryptP (fns3 vs)) (Dec.decPSpec (tables vs)) :=

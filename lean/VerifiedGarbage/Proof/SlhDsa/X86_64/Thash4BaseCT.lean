@@ -30,13 +30,10 @@ open VG.Proof.SlhDsa.X86_64.Thash4Avx (τ₀ agree₀ hv_of sat)
 
 theorem ct16 : ConstantTime isa (thash4Contract shakeFam 16 8).pre (thash4Contract shakeFam 16 8).pub (thash4 16) :=
   VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
-theorem ct24 : ConstantTime isa (thash4Contract shakeFam 24 8).pre (thash4Contract shakeFam 24 8).pub (thash4 24) :=
-  VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
 theorem ct32 : ConstantTime isa (thash4Contract shakeFam 32 8).pre (thash4Contract shakeFam 32 8).pub (thash4 32) :=
   VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
 
 theorem mx16 : (thash4 16).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
-theorem mx24 : (thash4 24).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
 theorem mx32 : (thash4 32).allInstrs (fun i => !loadsMxcsr i) = true := by decide +kernel
 
 /-- The AVX2 implementations' witness, with 8 bytes below its stack pointer
@@ -69,8 +66,6 @@ theorem verified_of {n : Nat} (hn : n % 8 = 0) (hn' : n ≤ 136) (hn'' : n + 32 
 
 theorem thash4_verified16 : Verified X86_64.target (thash4 16) (thash4Contract shakeFam 16 8) :=
   verified_of (by decide) (by decide) (by decide) mx16 ct16
-theorem thash4_verified24 : Verified X86_64.target (thash4 24) (thash4Contract shakeFam 24 8) :=
-  verified_of (by decide) (by decide) (by decide) mx24 ct24
 theorem thash4_verified32 : Verified X86_64.target (thash4 32) (thash4Contract shakeFam 32 8) :=
   verified_of (by decide) (by decide) (by decide) mx32 ct32
 

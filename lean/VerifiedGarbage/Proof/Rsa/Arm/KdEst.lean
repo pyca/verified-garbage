@@ -220,15 +220,6 @@ namespace VG.Proof.Rsa.Arm.KeyDiv
 open VG VG.Arm VG.Impl.Rsa.Arm.KeyDiv VG.Proof.Rsa.Arm.Keys VG.Proof.Mont
 open VG.Proof.X25519.Arm (Rest)
 
-/-- The part of `refine3` after its two products, up to the store. -/
-def refineTail : List Instr :=
-  [.adds .r1 .r3 (.reg .r10), .adc .r2 .r4 (.imm 0),
-    .ldr .r10 .r12 sU0, .subs .r10 .r10 (.reg .r0), .mov .r3 (.imm 0), .adc .r3 .r3 (.imm 0),
-    .dp .eor .r3 .r3 (.imm 1),
-    .subs .r11 .r11 (.reg .r1), .mov .r4 (.imm 1), .adc .r4 .r4 (.imm 0), .subs .r11 .r11 (.reg .r3),
-    .adc .r4 .r4 (.imm 0), .dp .eor .r3 .r4 (.imm 3),
-    .ldr .lr .r12 sU2, .dp .sub .lr .lr (.reg .r2), .dp .sub .lr .lr (.reg .r3), .ldr .r1 .r12 sQ] ++ fix3 ++ fix3
-
 theorem negMask (t : BitVec 32) : (0 : BitVec 32) - t >>> 31 = if 2 ^ 31 ≤ t.toNat then -1 else 0 := by
   obtain e : (t >>> 31).toNat = t.toNat / 2 ^ 31 := by
     rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]

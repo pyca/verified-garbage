@@ -227,7 +227,6 @@ theorem macLoop_ok {s : State} {B : Addr} {Z dO dA dM n : Nat} (hs : Scr s B Z)
     rw [k11] at k
     grind
 
-
 end VG.Proof.Rsa.PPC64LE.InvBatch
 
 /-!
@@ -291,62 +290,6 @@ theorem Ctx.ptr {s : State} {B : Addr} {Z w N n c : Nat} (h : Ctx s B Z w N n c)
 def sv (m : Mem) (B : Addr) (d k : Nat) : Int :=
   (val32 m B d k : Int) + 2 ^ (32 * k) * (m.readW (off B (d + 4 * k)) 32).toInt
 
-theorem toInt_cond (x : BitVec 32) : (x.toInt : Int) = x.toNat - if 2 ^ 31 ≤ x.toNat then 2 ^ 32 else 0 := by
-  rw [BitVec.toInt_eq_toNat_cond]
-  have := x.isLt
-  split <;> split <;> omega_arith
-
-/-- The digits read unsigned. -/
-theorem val_sv (m : Mem) (B : Addr) (d k : Nat) :
-    (val32 m B d (k + 1) : Int) = sv m B d k +
-      2 ^ (32 * (k + 1)) * (if 2 ^ 31 ≤ w32 m B (d + 4 * k) then 1 else 0) := by
-  rw [sv, val32_succ, toInt_cond, show 32 * (k + 1) = 32 * k + 32 by omega_using [], Int.pow_add]
-  push_cast
-  split <;> grind
-
-theorem sv_range (m : Mem) (B : Addr) (d k : Nat) :
-    -2 ^ (32 * k + 31) ≤ sv m B d k ∧ sv m B d k < 2 ^ (32 * k + 31) := by
-  obtain hv := val32_lt m B d k
-  obtain ht1 := (m.readW (off B (d + 4 * k)) 32).toInt_le
-  obtain ht2 := (m.readW (off B (d + 4 * k)) 32).le_toInt
-  rw [sv, Int.pow_add]
-  generalize (m.readW (off B (d + 4 * k)) 32).toInt = T at ht1 ht2 ⊢
-  obtain hP : (0 : Int) < 2 ^ (32 * k) := by exact_mod_cast Nat.two_pow_pos _
-  obtain hv' : (val32 m B d k : Int) < 2 ^ (32 * k) := by exact_mod_cast hv
-  generalize (2 : Int) ^ (32 * k) = P at hP hv' ⊢
-  obtain ht1' : T ≤ 2 ^ 31 - 1 := by simpa using ht1
-  obtain ht2' : -2 ^ 31 ≤ T := by simpa using ht2
-  constructor
-  · have := Int.mul_le_mul_of_nonneg_left ht2' (Int.le_of_lt hP); grind
-  · have := Int.mul_le_mul_of_nonneg_left ht1' (Int.le_of_lt hP); grind
-
-/-- A multiple of `H > 0` strictly between `-H` and `H` is zero. -/
-theorem mul_small {H d : Int} (hH : 0 < H) (h1 : -H < H * d) (h2 : H * d < H) : d = 0 := by
-  rcases Int.lt_trichotomy d 0 with hd | hd | hd
-  · have := Int.mul_le_mul_of_nonneg_left (show d ≤ -1 by omega_using [hd]) (Int.le_of_lt hH); omega_using [h1, this]
-  · exact hd
-  · have := Int.mul_le_mul_of_nonneg_left (show 1 ≤ d by omega_using [hd]) (Int.le_of_lt hH); omega_using [h2, this]
-
-/-- A signed number from the unsigned digits of it, plus a multiple of
-`2^(32 (k + 1))`. -/
-theorem sv_of_eq {m : Mem} {B : Addr} {d k : Nat} {z q : Int}
-    (h : (val32 m B d (k + 1) : Int) = z + 2 ^ (32 * (k + 1)) * q)
-    (hz1 : -2 ^ (32 * k + 31) ≤ z) (hz2 : z < 2 ^ (32 * k + 31)) : sv m B d k = z := by
-  obtain e := val_sv m B d k
-  obtain r := sv_range m B d k
-  rw [e] at h
-  obtain eP : (2 : Int) ^ (32 * (k + 1)) = 2 * 2 ^ (32 * k + 31) := by
-    rw [show 32 * (k + 1) = (32 * k + 31) + 1 by omega_using [], Int.pow_succ, Int.mul_comm]
-  obtain hH : (0 : Int) < 2 ^ (32 * k + 31) := by exact_mod_cast Nat.two_pow_pos _
-  rw [eP] at h
-  generalize (2 : Int) ^ (32 * k + 31) = H at h hz1 hz2 r hH
-  generalize sv m B d k = x at h r ⊢
-  generalize (if 2 ^ 31 ≤ w32 m B (d + 4 * k) then (1 : Int) else 0) = b at h
-  obtain h0 : (2 * H) * (b - q) = z - x := by grind
-  have := mul_small (H := 2 * H) (d := b - q) (by omega_using [hz1, hz2]) (by omega_using [hz1, r, h0]) (by omega_using [hz2, r, h0])
-  rw [this, Int.mul_zero] at h0
-  omega_using [h0]
-
 /-- The first `k ≤ w + 2` digits of an array outside a frame. -/
 theorem keep_val {B : Addr} {w : Nat} {js ds : List Nat} {m m' : Mem}
     (h : KeyWorkspace.Keep B w js ds m m') {j k : Nat} (hk : k ≤ w + 2) (hj : ∀ x ∈ js, x ≠ j)
@@ -386,14 +329,6 @@ theorem keep_wv {B : Addr} {w : Nat} {js ds : List Nat} {m m' : Mem}
     rw [show arr w j + o + 8 = arr w j + (o + 8) by omega_using [], ih (o + 8) (by omega_using [ho])]
     unfold Mont.word
     rw [keep_word h (o := o) (b := 64) (by omega_using [ho]) hj hd fit]
-
-/-- A signed number of `k + 1 ≤ w + 2` digits in an array outside a frame. -/
-theorem keep_sv {B : Addr} {w : Nat} {js ds : List Nat} {m m' : Mem}
-    (h : KeyWorkspace.Keep B w js ds m m') {j k : Nat} (hk : k + 1 ≤ w + 2) (hj : ∀ x ∈ js, x ≠ j)
-    (hd : ∀ d ∈ ds, d + 4 ≤ KeyWorkspace.hdr) (fit : arr w j + S w ≤ 2 ^ 64) :
-    sv m' B (arr w j) k = sv m B (arr w j) k := by
-  unfold sv
-  rw [keep_val h (by omega_using [hk]) hj hd fit, keep_word h (o := 4 * k) (b := 32) (by simp only [S]; omega_using [hk]) hj hd fit]
 
 /-! ## Blocks -/
 

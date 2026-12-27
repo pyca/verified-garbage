@@ -9,7 +9,6 @@ public import VerifiedGarbage.Spec.MlDsa
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlDsa.Arith.Zq
 
-
 /-!
 # ML-DSA: products modulo `q` with 32-bit multiplications, for every target
 
@@ -121,7 +120,7 @@ What the pieces of code of `Impl/MlDsa/Arm/Arith/Common.lean` compute, as
 functions on words (`bred`, `bcsub`, `bquot`, `bmulq`, `bmulz`), and their
 values (`bmulz_toNat`: `mulz` is `mulzN`, congruent to the product and less
 than `2q`), from the arithmetic of `Proof/MlDsa/Arith/Mul32.lean`; and the
-symbolic execution of `mulz`, once for any state (`mulz_ok`).
+symbolic execution of `mulz`, once for any state.
 -/
 
 @[expose] public section
@@ -236,17 +235,5 @@ theorem Keep.trans {rs : List Reg} {s₁ s₂ s₃ : State} (h₁ : Keep rs s₁
 theorem Keep.mono {rs rs' : List Reg} {s s' : State} (h : Keep rs s s') (hs : ∀ r ∈ rs', r ∈ rs) :
     Keep rs' s s' :=
   ⟨fun r hr => h.gpr r (hs r hr), h.rd, h.wr, h.sp⟩
-
-/-! ## `mulz`, symbolically -/
-
-/-- What `mulz .r10 .r9 .r12` does: `r10` becomes the product, `r9` and `r12`
-are clobbered, and nothing else changes. -/
-theorem mulz_ok {s : State} {b z zp : BitVec 32} (h4 : s.gpr .r4 = Nw) (h6 : s.gpr .r6 = z) (h7 : s.gpr .r7 = zp)
-    (h9 : s.gpr .r9 = b) :
-    WP isa (.block (mulz .r10 .r9 .r12)) s fun s' =>
-      s'.gpr .r10 = bmulz b z zp ∧ (∀ r, r ≠ .r9 → r ≠ .r10 → r ≠ .r12 → s'.gpr r = s.gpr r) ∧
-      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  run_block [mulz, red, mulq, bmulz, bmulq, bred, h4, h6, h7, h9]
-  exact ⟨trivial, fun r h9 h10 h12 => by simp [h9, h10, h12], trivial⟩
 
 end VG.Proof.MlDsa.Arm.Arith

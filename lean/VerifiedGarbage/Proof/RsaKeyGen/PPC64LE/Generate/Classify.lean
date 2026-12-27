@@ -54,11 +54,6 @@ open VG VG.PPC64LE
 open VG.Impl.RsaKeyGen.PPC64LE.Candidate
 open VG.Proof.MillerRabin.PPC64LE (RoundImpl)
 
-theorem search_verified_of (c : Cand) :
-    Verified target (Impl.RsaKeyGen.PPC64LE.Search.code c.call)
-      (Proof.RsaKeyGen.primeSearchContract (abi.withConsts tables) stackUse) :=
-  Verified.of_correct (search_correct c) (search_constantTime c) search_implies
-
 theorem sdepth_of_noFrames {c : Prog isa} (h : c.noFrames = true) : sdepth c = 0 := by
   induction c <;> simp_all [Code.noFrames, sdepth]
 
@@ -84,16 +79,11 @@ def Cand.ofRound (v : RoundImpl) : Cand where
 /-- The search calling it. -/
 abbrev searchCode (v : RoundImpl) : Prog isa := Impl.RsaKeyGen.PPC64LE.Search.code (Cand.ofRound v).call
 
-theorem search_verified (v : RoundImpl) :
-    Verified target (searchCode v) (Proof.RsaKeyGen.primeSearchContract (abi.withConsts tables) stackUse) :=
-  search_verified_of (Cand.ofRound v)
-
 end VG.Proof.RsaKeyGen.PPC64LE.Search
 
 end
 
 end
-
 
 /-! # RSA key generation's controller on PPC64LE: its states, entry, the prime search's call and the blocks after it -/
 

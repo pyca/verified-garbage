@@ -17,8 +17,7 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 
 Each implementation of `vg_rsa_public_precomputed_checked` (a variant of
 `RsaPublicPrecomputed`, `pdOf`) and `vg_rsa_private_checked` calling each
-implementation of `vg_rsa_private_crt` (a variant of `RsaPrivateCrt`,
-`privOf`) as `Callee`s. The public operation makes no calls and has no
+implementation of `vg_rsa_private_crt` (a variant of `RsaPrivateCrt`) as `Callee`s. The public operation makes no calls and has no
 frame, so it is `Verified` with no stack; the signatures reserve 16 bytes
 below their stack pointer at the call (`Callee.pos`), and a contract with
 more stack implies one with less (`pd_stack`).
@@ -61,20 +60,6 @@ def pdOf (v : PublicImpl) : PdChecked where
   pos := by decide
   le := by decide
   noDit := v.noDit
-  suffix := v.suffix
-  features := v.features
-
-/-- `vg_rsa_private_checked` calling the implementation `v` of
-`vg_rsa_private_crt`, the internal function the padding functions call. -/
-def privOf (v : CrtImpl) : PrivChecked where
-  name := privName v
-  code := privCode v
-  stack := stackBytes
-  verified := code_verified v
-  depth := by rw [privCode_depth]; decide
-  pos := by decide
-  le := by decide
-  noDit := privCode_noDit v
   suffix := v.suffix
   features := v.features
 

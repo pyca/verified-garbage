@@ -222,11 +222,6 @@ theorem update_rel (v : Ctr32Impl) {s₀ s₀' : State} (h0 : updateX86_64.pre s
     RelCT isa (fun a b => a = s₀ ∧ b = s₀') (update v.callee) fun _ _ => True :=
   update_relG (AesCall.base v) (UPre.of h0) (UPre.of h0') hq
 
-theorem updateS_ct (v : Ctr32Impl) (f : Proof.Aes.X86_64.Ctr32Small v.callee) :
-    ConstantTime isa updateX86_64S.pre updateX86_64S.pub (update v.callee) :=
-  fun _ _ _ _ _ _ h₁ h₂ hq e₁ e₂ =>
-    (update_relG (AesCall.small v f) (UPre.ofS h₁) (UPre.ofS h₂) hq _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
-
 theorem update_ct (v : Ctr32Impl) :
     ConstantTime isa updateX86_64.pre updateX86_64.pub (update v.callee) :=
   fun _ _ _ _ _ _ h₁ h₂ hq e₁ e₂ => (update_rel v h₁ h₂ hq _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
@@ -449,11 +444,6 @@ namespace VG.Proof.CmacAes.X86_64
 open VG VG.X86_64 VG.Impl.CmacAes.X86_64
 open VG.Proof.Aes.X86_64 (Ctr32Impl)
 
-theorem update_mx (v : Ctr32Impl) : (update v.callee).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp only [update, body, Code.allInstrs,
-    ctrCall_allInstrs (p := fun i => !loadsMxcsr i) (fun _ => rfl) v.mxcsr]
-  decide +kernel
-
 theorem subkeys_mx (v : Ctr32Impl) : (subkeys v.callee).allInstrs (fun i => !loadsMxcsr i) = true := by
   simp only [subkeys, Code.allInstrs,
     ctrCall_allInstrs (p := fun i => !loadsMxcsr i) (fun _ => rfl) v.mxcsr]
@@ -463,11 +453,6 @@ theorem finalize_mx (v : Ctr32Impl) : (finalize v.callee).allInstrs (fun i => !l
   simp only [finalize, Code.allInstrs,
     ctrCall_allInstrs (p := fun i => !loadsMxcsr i) (fun _ => rfl) v.mxcsr]
   decide +kernel
-
-theorem update_fp (v : Ctr32Impl) : (update v.callee).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
-  simp only [update, body, Code.allInstrs,
-    ctrCall_allInstrs (p := fun i => !Taint.clobbers i .rbp) (fun _ => rfl) v.fp]
-  decide
 
 theorem update_spSafe (v : Ctr32Impl) : (update v.callee).all (fun i => !X86_64.isa.writesSp i) = true := by
   simp only [update, body, Code.all,
@@ -483,11 +468,6 @@ theorem finalize_spSafe (v : Ctr32Impl) : (finalize v.callee).all (fun i => !X86
   simp only [finalize, Code.all,
     ctrCall_all (p := fun i => !X86_64.isa.writesSp i) (fun _ => rfl) v.spSafe]
   decide +kernel
-
-theorem update_correct (v : Ctr32Impl) (s : State) (hs : updateX86_64.pre s) :
-    ∃ t s', Exec isa (update v.callee) s t s' ∧ abiPreserved s s' ∧ updateX86_64.post s s' := by
-  obtain ⟨t, s', he, hg, hp⟩ := update_wp v hs
-  exact ⟨t, s', he, abiPreserved_of_exec (update_mx v) he hg, hp⟩
 
 theorem subkeys_correct (v : Ctr32Impl) (s : State) (hs : subkeysX86_64.pre s) :
     ∃ t s', Exec isa (subkeys v.callee) s t s' ∧ abiPreserved s s' ∧ subkeysX86_64.post s s' := by
@@ -505,12 +485,6 @@ theorem finalizeF_correct (v : Ctr32Impl) (f : Proof.Aes.X86_64.Ctr32Free v.call
     ∃ t s', Exec isa (finalize v.callee) s t s' ∧ abiPreserved s s' ∧ finalizeX86_64F.post s s' := by
   obtain ⟨t, s', he, hg, hp⟩ := finalizeF_wp v f hs
   exact ⟨t, s', he, abiPreserved_of_exec (finalize_mx v) he hg, hp⟩
-
-theorem updateS_correct (v : Ctr32Impl) (f : Proof.Aes.X86_64.Ctr32Small v.callee) (s : State)
-    (hs : updateX86_64S.pre s) :
-    ∃ t s', Exec isa (update v.callee) s t s' ∧ abiPreserved s s' ∧ updateX86_64S.post s s' := by
-  obtain ⟨t, s', he, hg, hp⟩ := updateS_wp v f hs
-  exact ⟨t, s', he, abiPreserved_of_exec (update_mx v) he hg, hp⟩
 
 theorem subkeysS_correct (v : Ctr32Impl) (f : Proof.Aes.X86_64.Ctr32Small v.callee) (s : State)
     (hs : subkeysX86_64S.pre s) :
@@ -646,51 +620,6 @@ def UpdateImpl.space (v : UpdateImpl) : Impl.Aes.X86_64.Space :=
   | some _, _ => .free
   | none, some _ => .small
   | none, none => .full
-
-theorem update_nosp (v : Ctr32Impl) : NoSp (Impl.CmacAes.X86_64.update v.callee) := by
-  have h : (Impl.CmacAes.X86_64.update v.callee).allInstrs (fun i => !Taint.clobbers i .rsp) = true := by
-    have hv : v.callee.code.allInstrs (fun i => !Taint.clobbers i .rsp) = true := by
-      rw [Code.allInstrs_eq, List.all_eq_true]
-      exact fun i hi => by simp [v.nosp i hi]
-    simp only [Impl.CmacAes.X86_64.update, Impl.CmacAes.X86_64.body, Code.allInstrs,
-      ctrCall_allInstrs (p := fun i => !Taint.clobbers i .rsp) (fun _ => rfl) hv]
-    decide +kernel
-  rw [Code.allInstrs_eq] at h
-  exact fun i hi => by simpa using List.all_eq_true.mp h i hi
-
-theorem update_depth (v : Ctr32Impl) : (Impl.CmacAes.X86_64.update v.callee).depth = 1 := by
-  show max 0 (max (max 0 (max 0 (max (Impl.CmacAes.X86_64.ctrCall v.callee).depth 0))) 0) = 1
-  rw [ctrCall_depth, v.depth]; rfl
-
-theorem update_xdepth (v : Ctr32Impl) : (Impl.CmacAes.X86_64.update v.callee).x86_64Depth = 8 := by
-  simp [Impl.CmacAes.X86_64.update, Impl.CmacAes.X86_64.body, Code.x86_64Depth, ctrCall_xdepth, v.noStack]
-
-/-- `vg_cmac_aes_update` over `v` meets what the cleanup of its callers needs:
-from its code over a stub, and `v`'s (`X86_64.Scrub.calleeSide_of_fill`). -/
-theorem update_side (v : Ctr32Impl) :
-    X86_64.Scrub.calleeSide (Impl.CmacAes.X86_64.update v.callee) v.level.level 8 = true :=
-  X86_64.Scrub.calleeSide_of_fill (n := fun _ => 0)
-    (a := Impl.CmacAes.X86_64.update ⟨"", .block [], v.callee.scrOff⟩) (by have := v.side; fill_calls) (Nat.zero_le _)
-    (by rcases v.scrOk with h | h <;> rw [h] <;> lit_decide)
-
-/-- The chaining by calls of `v` on one block at a time,
-`vg_cmac_aes_update` with `v`'s suffix. -/
-def UpdateImpl.ctr32 (v : Ctr32Impl) : UpdateImpl where
-  callee := ⟨"vg_cmac_aes_update" ++ v.suffix, Impl.CmacAes.X86_64.update v.callee⟩
-  depth := by rw [update_depth]
-  ok := update_correct v
-  ct := update_ct v
-  nosp := update_nosp v
-  mxcsr := update_mx v
-  spSafe := update_spSafe v
-  xdepth := by rw [update_xdepth]
-  fp := update_fp v
-  suffix := v.suffix
-  features := v.features
-  ctr := v
-  small := v.small.map fun f => ⟨updateS_correct v f, updateS_ct v f⟩
-  level := v.level
-  side := update_side v
 
 theorem aesniCbc_nosp : NoSp Impl.CmacAes.X86_64.AesNi.update := by
   have : ((instrs Impl.CmacAes.X86_64.AesNi.update).all fun i => !Taint.clobbers i .rsp) = true := by

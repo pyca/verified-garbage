@@ -326,8 +326,6 @@ open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
 open VG.Proof.Bignum.X86_64
 open VG.Proof.MlKem.X86_64 (WP.keep)
 
-
-
 theorem setup_ct : RelCT isa (Two GoodW) (.block AdxRotate8.setup) (fun _ _ => True) :=
   two_taint [.rdi] pins_goodW (by taint_decide)
 
@@ -440,7 +438,6 @@ end
 
 end
 
-
 /-! Constant time of the complete register-tiled Montgomery reduction. -/
 
 @[expose] public section
@@ -541,70 +538,6 @@ theorem pins_ff (o : Nat) : Pins (FF o) [.r12, .r8, .rsi, .rbx, .r10] := by
   · rw [e₁, e₂]
 
 theorem SizeOk.lt {w : Nat} (h : SizeOk w) : w < 2 ^ 31 := by unfold SizeOk at h; omega_arith
-
-/-- A row keeps the bases and the header, and moves the window. -/
-theorem row_fw {a b : Nat} (ha : a < 8) (hb : b < 8) (ha1 : a ≠ aAcc) (ha2 : a ≠ aTmp) (hb1 : b ≠ aAcc)
-    (hb2 : b ≠ aTmp) (L : Ws) (j : Nat) (s : State) (hj : j < L.w) (h : FW b L j s) :
-    WP isa (row a) s fun s' => isa.eval .ne s' = some (decide (j + 1 < L.w)) ∧
-      (j + 1 < L.w → FW b L (j + 1) s') ∧ (j + 1 = L.w → FW b L L.w s') := by
-  obtain ⟨⟨mi, hg, hZ⟩, hsz, h8, h9, h10, hbx⟩ := h
-  have hn := hg.scr.nowrap
-  have hg0 : hdrBytes ≤ slot L.w aAcc := by unfold slot; omega_arith
-  refine WP.mono (row_ok hg.scr hg.rdi hg.hdr hZ ha hb ha1 ha2 hb1 hb2 rfl hj hsz.1 hsz.2.1
-    (by have := hsz.lt; omega_arith) h8 h9 h10 hbx) fun s' ⟨_, ho, h8', hz, k⟩ => ?_
-  have hg' : GoodW L s' := ⟨mi, ⟨hg.scr.congr k.2.2, (k.gpr (by decide)).trans hg.rdi,
-    hg.hdr.of_outside ho (by omega_arith)⟩, hZ⟩
-  have hfw : FW b L (j + 1) s' := ⟨hg', hsz, by rw [h8', show slot L.w aAcc + 16 + 8 * j + 8 = slot L.w aAcc + 16 + 8 * (j + 1) by omega_arith], (k.gpr (by decide)).trans h9,
-    (k.gpr (by decide)).trans h10, (k.gpr (by decide)).trans hbx⟩
-  refine ⟨?_, fun _ => hfw, fun he => he ▸ hfw⟩
-  simp only [eval, hz, Option.map_some]
-  congr 1
-  by_cases he : j + 1 = L.w
-  · simp [he]
-  · simp [he]; omega_arith
-
-/-- The fused multiplication is constant time, given that the taint analysis
-checks its header loads from `rdi`. -/
-theorem fused_ct {o a b : Nat} (ho : o < 8) (ha : a < 8) (hb : b < 8)
-    (ha1 : a ≠ aAcc) (ha2 : a ≠ aTmp) (hb1 : b ≠ aAcc) (hb2 : b ≠ aTmp) {hc₁ hc₂ hc₃ : VG.Taint.Hint VG.X86_64.Taint.T}
-    (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (setup b)) hc₁).isSome = true)
-    (hR : (taint.check (Taint.ofRegs [.rdi]) (.block (rowBase a)) hc₂).isSome = true)
-    (hF : (taint.check (Taint.ofRegs [.rdi]) (.block (finishBases o)) hc₃).isSome = true) :
-    RelCT isa (Two fun L s => GoodW L s ∧ SizeOk L.w) (fused o a b) fun _ _ => True := by
-  unfold fused
-  -- The bases.
-  refine RelCT.seq (two_piece (Ψ := fun L s => FW b L 0 s) [.rdi]
-    (fun L s₁ s₂ h₁ h₂ => pins_goodW L s₁ s₂ h₁.1 h₂.1) hS fun L s ⟨⟨mi, hg, hZ⟩, hsz⟩ =>
-      WP.mono (adxSetup_ok hg.scr hg.rdi hg.hdr hZ hb) fun t ⟨h9, h10, h8, hbx, hm, k⟩ =>
-        ⟨⟨mi, ⟨hg.scr.congr k.2.2, (k.gpr (by decide)).trans hg.rdi, hm ▸ hg.hdr⟩, hZ⟩, hsz, h8, h9, h10, hbx⟩) ?_
-  -- The windows := 0.
-  refine RelCT.seq (two_piece (Ψ := fun L s => 0 < L.w ∧ FW b L 0 s) [.rdi, .r8, .r9, .r10, .rbx]
-    (fun L s₁ s₂ h₁ h₂ => h₁.pins h₂) (by taint_decide) fun L s h => ?_) ?_
-  · obtain ⟨⟨mi, hg, hZ⟩, hsz, h8, h9, h10, hbx⟩ := h
-    have hn := hg.scr.nowrap
-    refine WP.mono (zeroWin_ok (A := slot L.w aAcc + 16) hg.scr (by rw [h8, Nat.mul_zero, Nat.add_zero]) hbx (by have := hsz.lt; omega_arith)
-      (by unfold slot aAcc at *; omega_arith)) fun t ⟨_, ho', k⟩ => ⟨by have := hsz.2.1; omega_arith, ⟨mi, ⟨hg.scr.congr k.2.2,
-        (k.gpr (by decide)).trans hg.rdi, hg.hdr.of_outside ho' (by unfold slot hdrBytes; omega_arith)⟩, hZ⟩, hsz,
-      (k.gpr (by decide)).trans h8, (k.gpr (by decide)).trans h9, (k.gpr (by decide)).trans h10,
-      (k.gpr (by decide)).trans hbx⟩
-  -- The rows.
-  refine RelCT.seq (two_loop (fun L => L.w) (Φ := fun L j s => FW b L j s) (Ψ := fun L s => FW b L L.w s) ?_
-    (row_fw ha hb ha1 ha2 hb1 hb2)) ?_
-  · unfold row
-    refine RelCT.seq (two_piece (Ψ := FR a b) [.rdi] (fun p s₁ s₂ h₁ h₂ => pins_goodW p.1 s₁ s₂ h₁.2.1 h₂.2.1)
-      hR fun p s ⟨_, h⟩ => ?_) (two_taint _ (pins_fr a b) (by taint_decide))
-    obtain ⟨⟨mi, hg, hZ⟩, hsz, h8, h9, h10, hbx⟩ := h
-    exact WP.mono (rowBase_ok hg.scr hg.rdi hg.hdr hZ ha) fun t ⟨hax, hm, k⟩ =>
-      ⟨⟨⟨mi, ⟨hg.scr.congr k.2.2, (k.gpr (by decide)).trans hg.rdi, hm ▸ hg.hdr⟩, hZ⟩, hsz,
-        (k.gpr (by decide)).trans h8, (k.gpr (by decide)).trans h9, (k.gpr (by decide)).trans h10,
-        (k.gpr (by decide)).trans hbx⟩, hax⟩
-  -- `T - m`, and the selection.
-  unfold finish
-  refine RelCT.seq (two_piece (Ψ := FF o) [.rdi] (fun L s₁ s₂ h₁ h₂ => pins_goodW L s₁ s₂ h₁.1 h₂.1) hF
-    fun L s h => ?_) (two_taint _ (pins_ff o) (by taint_decide))
-  obtain ⟨⟨mi, hg, hZ⟩, hsz, h8, h9, h10, hbx⟩ := h
-  exact WP.mono (finishBases_ok hg.scr hg.rdi hg.hdr hZ ho) fun t ⟨h12, h8', hsi, hbx', _, k⟩ =>
-    ⟨h12, h8', hsi, hbx', (k.gpr (by decide)).trans h10⟩
 
 end VG.Proof.Bignum.X86_64
 

@@ -904,7 +904,7 @@ end
 
 The private operation, for an implementation `v` of the CRT (`CrtImpl`), is
 `vg_rsa_private_checked`'s code (`privCode v`), which has a frame of its own:
-it uses 1224 bytes of stack (`privCode_depth`). Its arguments
+it uses 1224 bytes of stack. Its arguments
 (`callArgs_ok`) and the call (`priv_call`), which signs `EM` into `out`.
 -/
 

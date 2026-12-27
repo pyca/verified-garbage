@@ -79,20 +79,6 @@ section
 namespace VG.Proof.RsaPkcs1Sig.X86.Sgn
 open VG VG.X86 VG.Impl.RsaPkcs1Sig.X86.Sign VG.Proof.Bignum.X86 VG.Proof.Mont.X86
 
-/-- The private call's arguments, each by evaluation: `simp only [Geometry.argument]` took half a
-second to unfold the twenty. -/
-theorem Geometry.argument_lits (g : Geometry) :
-    g.argument 0 = g.output ∧ g.argument 1 = BitVec.ofNat 32 g.length ∧ g.argument 2 = g.sources 0 ∧
-    g.argument 3 = BitVec.ofNat 32 g.length ∧ g.argument 4 = g.sources 1 ∧
-    g.argument 5 = BitVec.ofNat 32 g.exponentLength ∧ g.argument 9 = g.sources 3 ∧
-    g.argument 10 = BitVec.ofNat 32 g.pLength ∧ g.argument 11 = g.sources 4 ∧
-    g.argument 12 = BitVec.ofNat 32 g.qLength ∧ g.argument 13 = g.sources 5 ∧
-    g.argument 14 = BitVec.ofNat 32 g.pLength ∧ g.argument 15 = g.sources 6 ∧
-    g.argument 16 = BitVec.ofNat 32 g.qLength ∧ g.argument 17 = g.sources 7 ∧
-    g.argument 18 = BitVec.ofNat 32 g.pLength ∧ g.argument 19 = g.workspace ∧
-    g.argument 20 = BitVec.ofNat 32 g.scratchLength :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
 def privateArgument (g : Geometry) (j : Nat) : BitVec 32 :=
   if j < 6 then g.argument j else if j = 6 then g.temporary else if j = 7 then g.argument 3 else g.argument (j + 1)
 
@@ -172,118 +158,6 @@ theorem privateArgs_values {g : Geometry} {bs : Fin 8 → List Byte} {s : State}
   rw [h.address (by omega_using [hj])]
   exact a j hj
 
-theorem privateCall_pre {g : Geometry} {bs : Fin 8 → List Byte} {s : State}
-    (h : Context g bs s) (a : PrivateArgs g s) :
-    (Proof.Rsa.privateCheckedContract abi stackBytes).pre (s.callEntry.withRegions (privateRd g) (privateWr g)) := by
-  have sa := fun {j} (hj : j < 20) => privateArgs_values h a hj
-  have kfit : g.length < 2 ^ 32 := by have := h.valid.maxLength; omega_arith
-  have efit : g.exponentLength < 2 ^ 32 := by have := h.valid.exponentFits; omega_arith
-  have pfit : g.pLength < 2 ^ 32 := by have := h.valid.pFits; omega_arith
-  have qfit : g.qLength < 2 ^ 32 := by have := h.valid.qFits; omega_arith
-  have wfit : g.scratchLength < 2 ^ 32 := by have := h.valid.workspaceFit; omega_arith
-  sig_pre [Proof.Rsa.privateCheckedContract, Proof.Rsa.privateCheckedSig, abi, argSlots, argVal, argBytes, stackBelow]
-  simp only [sa (by decide : 0 < 20), sa (by decide : 1 < 20), sa (by decide : 2 < 20),
-    sa (by decide : 3 < 20), sa (by decide : 4 < 20), sa (by decide : 5 < 20),
-    sa (by decide : 6 < 20), sa (by decide : 7 < 20), sa (by decide : 8 < 20),
-    sa (by decide : 9 < 20), sa (by decide : 10 < 20), sa (by decide : 11 < 20),
-    sa (by decide : 12 < 20), sa (by decide : 13 < 20), sa (by decide : 14 < 20),
-    sa (by decide : 15 < 20), sa (by decide : 16 < 20), sa (by decide : 17 < 20),
-    sa (by decide : 18 < 20), sa (by decide : 19 < 20),
-    privateArgument, g.argument_lits, Nat.reduceAdd, Nat.reduceLT, Nat.reduceEqDiff, ↓reduceIte,
-    BitVec.toNat_ofNat, Nat.mod_eq_of_lt kfit, Nat.mod_eq_of_lt efit, Nat.mod_eq_of_lt pfit,
-    Nat.mod_eq_of_lt qfit, Nat.mod_eq_of_lt wfit,
-    argAddr_withRegions, argAddr_callEntry, h.sp,
-    Nat.mul_zero, BitVec.add_zero]
-
-  rw [show g.scratchLength * 8 = 8 * g.scratchLength from Nat.mul_comm _ _]
-  have tempStack := fun x hx => h.valid.innerSub x (h.temporarySub x hx)
-  have argStack := fun x hx => h.valid.innerSub x (h.outgoingSub x hx)
-  have cOut := h.valid.stackOutput.sub_left h.valid.calleeSub
-  have cSource := fun i => (h.valid.stackSources i).sub_left h.valid.calleeSub
-  have cTemp := h.valid.calleeInner.sub_right h.temporarySub
-  have cWork := h.valid.stackWorkspace.sub_left h.valid.calleeSub
-  have cArgs := h.valid.calleeInner.sub_right h.outgoingSub
-  have sourceArgs := fun i => ((h.valid.stackSources i).sub_left argStack).symm
-  have low : (g.stack - 4).toNat = g.stack.toNat - 4 :=
-    sub_toNat (k := 4) (by have := h.valid.stackLow; simp only [calleeBytes] at this; omega_arith)
-  rw [low]
-  exact ⟨by have := h.valid.stackLow; simp only [calleeBytes, stackBytes] at *; omega_arith,
-    by have := h.valid.stackHigh; omega_arith,
-    rfl,
-    rfl,
-    h.valid.outputSources 0,
-    h.valid.outputSources 1,
-    (h.valid.stackOutput.sub_left tempStack).symm,
-    h.valid.outputSources 3,
-    h.valid.outputSources 4,
-    h.valid.outputSources 5,
-    h.valid.outputSources 6,
-    h.valid.outputSources 7,
-    h.valid.outputWorkspace,
-    (h.valid.stackOutput.sub_left argStack).symm,
-    h.valid.sourcesWorkspace 0,
-    sourceArgs 0,
-    h.valid.sourcesWorkspace 1,
-    sourceArgs 1,
-    h.valid.stackWorkspace.sub_left tempStack,
-    h.temporaryArgs,
-    h.valid.sourcesWorkspace 3,
-    sourceArgs 3,
-    h.valid.sourcesWorkspace 4,
-    sourceArgs 4,
-    h.valid.sourcesWorkspace 5,
-    sourceArgs 5,
-    h.valid.sourcesWorkspace 6,
-    sourceArgs 6,
-    h.valid.sourcesWorkspace 7,
-    sourceArgs 7,
-    (h.valid.stackWorkspace.sub_left argStack).symm,
-    cOut.sub_left h.retSub,
-    (cSource 0).sub_left h.retSub,
-    (cSource 1).sub_left h.retSub,
-    cTemp.sub_left h.retSub,
-    (cSource 3).sub_left h.retSub,
-    (cSource 4).sub_left h.retSub,
-    (cSource 5).sub_left h.retSub,
-    (cSource 6).sub_left h.retSub,
-    (cSource 7).sub_left h.retSub,
-    cWork.sub_left h.retSub,
-    cArgs.sub_left h.retSub,
-    cOut.sub_left h.belowSub,
-    (cSource 0).sub_left h.belowSub,
-    (cSource 1).sub_left h.belowSub,
-    cTemp.sub_left h.belowSub,
-    (cSource 3).sub_left h.belowSub,
-    (cSource 4).sub_left h.belowSub,
-    (cSource 5).sub_left h.belowSub,
-    (cSource 6).sub_left h.belowSub,
-    (cSource 7).sub_left h.belowSub,
-    cWork.sub_left h.belowSub,
-    cArgs.sub_left h.belowSub,
-    h.valid.outputFit,
-    h.valid.sourceFits 0,
-    h.valid.sourceFits 1,
-    h.valid.temporaryFit,
-    h.valid.sourceFits 3,
-    h.valid.sourceFits 4,
-    h.valid.sourceFits 5,
-    h.valid.sourceFits 6,
-    h.valid.sourceFits 7,
-    h.valid.workspaceFit,
-    ⟨h.valid.minLength, h.valid.maxLength⟩,
-    trivial,
-    trivial,
-    h.valid.exponentPositive,
-    h.valid.exponentFits,
-    h.valid.pPositive,
-    h.valid.pFits,
-    h.valid.qPositive,
-    h.valid.qFits,
-    trivial,
-    trivial,
-    trivial,
-    h.valid.space⟩
-
 end VG.Proof.RsaPkcs1Sig.X86.Sgn
 
 end
@@ -355,27 +229,6 @@ open VG.Proof.Rsa.X86.PrivChecked (CrtImpl privCode stackBytes)
 
 def privName (v : CrtImpl) : String := "vg_rsa_private_checked" ++ v.suffix
 
-theorem privateCovers {g : Geometry} {bs : Fin 8 → List Byte} {s : State} (h : Context g bs s) :
-    Covers (privateRd g ++ privateWr g) (s.rd ++ s.wr) ∧ Covers (privateWr g) s.wr := by
-  have wr : Covers (privateWr g) s.wr := (Covers.one h.outputWrite).cons
-    ((Covers.one h.workspaceWrite).pair (Covers.one h.outgoingWrite))
-  have tmp : InRegions (s.rd ++ s.wr) (byteAddr g.temporary) g.length := by
-    obtain ⟨r, hr, hc⟩ := h.temporaryWrite
-    exact ⟨r, List.mem_append_right _ hr, hc⟩
-  refine ⟨Covers.append_left ?_ wr.right, wr⟩
-  exact (Covers.one (h.sources 0).read).cons ((Covers.one (h.sources 1).read).cons
-    ((Covers.one tmp).cons ((Covers.one (h.sources 3).read).cons ((Covers.one (h.sources 4).read).cons
-    ((Covers.one (h.sources 5).read).cons ((Covers.one (h.sources 6).read).pair (Covers.one (h.sources 7).read)))))))
-
-theorem privateWrites_sub {g : Geometry} {bs : Fin 8 → List Byte} {s : State} (h : Context g bs s) :
-    ∀ r ∈ privateWr g, ∃ R ∈ bodyWrites g, r.Sub R := by
-  intro r hr
-  simp only [privateWr, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
-  · exact ⟨_, by simp [bodyWrites], fun _ hx => hx⟩
-  · exact ⟨_, by simp [bodyWrites], fun _ hx => hx⟩
-  · exact ⟨_, by simp [bodyWrites], h.outgoingSub⟩
-
 theorem Context.callTemporary {g : Geometry} {bs : Fin 8 → List Byte} {s : State}
     (h : Context g bs s) :
     Spec.Rsa.bytesAt s.callEntry.mem (byteAddr g.temporary) g.length =
@@ -387,43 +240,5 @@ theorem Context.callTemporary {g : Geometry} {bs : Fin 8 → List Byte} {s : Sta
 def PrivateOut (g : Geometry) (bs : Fin 8 → List Byte) (em : List Byte) (s : State) : Prop :=
   Spec.Rsa.writtenOutcome s.mem (byteAddr g.output) g.length (s.gpr .eax)
     (Spec.Rsa.privateChecked (bs 0) (bs 1) em (bs 3) (bs 4) (bs 5) (bs 6) (bs 7))
-
-theorem private_call (v : CrtImpl) {g : Geometry} {bs : Fin 8 → List Byte} {s : State} {em : List Byte}
-    (h : Context g bs s) (a : PrivateArgs g s)
-    (bytes : Spec.Rsa.bytesAt s.mem (byteAddr g.temporary) g.length = em) :
-    WP isa (.call (privName v) (privCode v)) s fun t => Context g bs t ∧
-      Frame (privateWr g ++ [g.calleeRegion]) s.mem t.mem ∧ Keeps callClobbers s t ∧ PrivateOut g bs em t := by
-  refine WP.mono (private_call_ok h (VG.Proof.Rsa.X86.PrivChecked.code_verified v)
-    (VG.Proof.Rsa.X86.PrivChecked.code_stack v) (VG.Proof.Rsa.X86.PrivChecked.privateCode_noSp v)
-    (privateCall_pre h a) (privateCovers h).1 (privateCovers h).2 (privateWrites_sub h)) ?_
-  rintro t ⟨ht, F, K, u, M, G, post⟩
-  refine ⟨ht, F, K, ?_⟩
-  sig_post [Proof.Rsa.privateCheckedContract, Proof.Rsa.privateCheckedSig, abi, argSlots, argVal, argBytes] at post
-  have sa := fun {j} (hj : j < 20) => privateArgs_values h a hj
-  have kfit : g.length < 2 ^ 32 := by have := h.valid.maxLength; omega_using [this]
-  have efit : g.exponentLength < 2 ^ 32 := by have := h.valid.exponentFits; omega_using [kfit, this]
-  have pfit : g.pLength < 2 ^ 32 := by have := h.valid.pFits; omega_using [kfit, this]
-  have qfit : g.qLength < 2 ^ 32 := by have := h.valid.qFits; omega_using [kfit, this]
-  simp only [sa (by decide : 0 < 20), sa (by decide : 2 < 20), sa (by decide : 3 < 20),
-    sa (by decide : 4 < 20), sa (by decide : 5 < 20), sa (by decide : 6 < 20),
-    sa (by decide : 8 < 20), sa (by decide : 9 < 20), sa (by decide : 10 < 20), sa (by decide : 11 < 20),
-    sa (by decide : 12 < 20), sa (by decide : 14 < 20),
-    sa (by decide : 16 < 20), privateArgument, g.argument_lits,
-    Nat.reduceAdd, Nat.reduceLT, Nat.reduceEqDiff, ite_true, ite_false, BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt kfit, Nat.mod_eq_of_lt efit, Nat.mod_eq_of_lt pfit, Nat.mod_eq_of_lt qfit] at post
-  rw [BitVec.setWidth_append_eq_right, M, G .eax (by decide)] at post
-  change Spec.Rsa.writtenOutcome t.mem (byteAddr g.output) g.length (t.gpr .eax)
-    (Spec.Rsa.privateChecked
-      (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (g.sources 0)) (g.sourceLength 0))
-      (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (g.sources 1)) (g.sourceLength 1))
-      (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr g.temporary) g.length)
-      (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (g.sources 3)) (g.sourceLength 3))
-      (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (g.sources 4)) (g.sourceLength 4))
-      (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (g.sources 5)) (g.sourceLength 5))
-      (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (g.sources 6)) (g.sourceLength 6))
-      (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (g.sources 7)) (g.sourceLength 7))) at post
-  rw [h.callBytes 0, h.callBytes 1, h.callTemporary, bytes, h.callBytes 3, h.callBytes 4,
-    h.callBytes 5, h.callBytes 6, h.callBytes 7] at post
-  exact post
 
 end VG.Proof.RsaPkcs1Sig.X86.Sgn

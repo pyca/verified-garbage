@@ -19,7 +19,10 @@ import VerifiedGarbage.Proof.Bignum.Math
 import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeMain
-import VerifiedGarbage.Proof.Ffdh.Arm.PowerAt
+import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Impl.Ffdh.Arm.Arithmetic
+import VerifiedGarbage.Proof.Ffdh.Arm.Octets
 import VerifiedGarbage.Proof.Ffdh.Arm.KeyMemory
 import VerifiedGarbage.Proof.Ffdh.Arm.BranchCT
 import VerifiedGarbage.Proof.Bignum.Arm.MaskBytesCT

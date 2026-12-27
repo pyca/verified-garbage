@@ -22,7 +22,8 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.Framework.PPC64LE.RelCT
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 public import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sign.Lay
-public import VerifiedGarbage.Proof.MlDsa.PPC64LE.Rows
+public import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Lay
+public import VerifiedGarbage.Proof.MlDsa.PPC64LE.Copy
 public import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Piece
 public import VerifiedGarbage.Proof.MlKem.PPC64LE.TopSave
 import VerifiedGarbage.Proof.MlKem.PPC64LE.SampleCT

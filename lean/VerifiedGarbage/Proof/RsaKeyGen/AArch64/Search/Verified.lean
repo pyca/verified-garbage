@@ -5,7 +5,8 @@ public import VerifiedGarbage.Impl.RsaKeyGen.AArch64.Candidate
 public import VerifiedGarbage.Impl.RsaKeyGen.AArch64.Search
 public import VerifiedGarbage.Proof.RsaKeyGen.AArch64.Search.Correct
 public import VerifiedGarbage.Proof.RsaKeyGen.AArch64.Search.CT
-public import VerifiedGarbage.Proof.RsaKeyGen.AArch64.Search.Implies
+public import VerifiedGarbage.Proof.RsaKeyGen.AArch64.Search.Contract
+public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.RsaKeyGen.SearchContract
 public import VerifiedGarbage.Proof.RsaKeyGen.AArch64.SharedCode
 
@@ -23,11 +24,6 @@ namespace VG.Proof.RsaKeyGen.AArch64.Search
 open VG VG.AArch64 VG.Proof.Bignum.AArch64
 open VG.Impl.RsaKeyGen.AArch64.Candidate
 open VG.Proof.MillerRabin.AArch64 (RoundImpl)
-
-theorem search_verified_of (c : Cand) :
-    Verified target (Impl.RsaKeyGen.AArch64.Search.code c.call)
-      (Proof.RsaKeyGen.primeSearchContract abi stackUse) :=
-  Verified.of_correct (search_correct c) (search_constantTime c) search_implies
 
 theorem candidate_noFrames (v : RoundImpl) : (codeWith v.mont.mm v.kernel.run).noFrames = true := by
   simp only [codeWith, kMainWith, millerRabinWith, mrRoundWith, montSetup, mrWitness, mrResult, loadC,
@@ -53,9 +49,5 @@ def Cand.ofRound (v : RoundImpl) : Cand where
 
 /-- The search calling it. -/
 abbrev searchCode (v : RoundImpl) : Prog isa := Impl.RsaKeyGen.AArch64.Search.code (Cand.ofRound v).call
-
-theorem search_verified (v : RoundImpl) :
-    Verified target (searchCode v) (Proof.RsaKeyGen.primeSearchContract abi stackUse) :=
-  search_verified_of (Cand.ofRound v)
 
 end VG.Proof.RsaKeyGen.AArch64.Search

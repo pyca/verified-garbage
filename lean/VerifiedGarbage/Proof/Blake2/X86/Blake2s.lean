@@ -115,7 +115,7 @@ end
 /-!
 # BLAKE2s on x86 (32-bit), with SSE2: the rounds
 
-Doubleword `i` of `xmm r` holds word `4 r + i` of the work vector (`Rows`).
+Doubleword `i` of `xmm r` holds word `4 r + i` of the work vector.
 `vg_ok` executes `G` on each doubleword of the four rows once, for any
 values; `gather_ok` the gathering of four message words, for any words of
 the block (`Msg`); `round_ok` and `rounds_ok` compose them into the rounds of

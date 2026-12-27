@@ -581,37 +581,6 @@ theorem row_sim : Sim (M := isa) row rowU := by
     | iteF hc e => exact .iteF hc e
   exact .seq e₁ (.seq e₂ (.seq e₃ (.seq E₄ e₅)))
 
-/-- Rows have no frames: replacing them takes no more stack. -/
-theorem armStack_umaalRows (c : Prog isa) :
-    FrameStack.armStack (umaalRows c) ≤ FrameStack.armStack c := by
-  unfold umaalRows
-  induction c with
-  | block _ => simp only [Code.subst]; split <;> simp [FrameStack.armStack, rowU, rowLoopU, rowBody, rowStep, rowStepAt]
-  | seq a b iha ihb =>
-    simp only [Code.subst]; split
-    · simp [FrameStack.armStack, rowU, rowLoopU, rowBody, rowStep, rowStepAt]
-    · simp only [FrameStack.armStack]; omega_using [iha, ihb]
-  | ite _ t e iht ihe =>
-    simp only [Code.subst]; split
-    · simp [FrameStack.armStack, rowU, rowLoopU, rowBody, rowStep, rowStepAt]
-    · simp only [FrameStack.armStack]; omega_using [iht, ihe]
-  | loop b _ ih =>
-    simp only [Code.subst]; split
-    · simp [FrameStack.armStack, rowU, rowLoopU, rowBody, rowStep, rowStepAt]
-    · simpa only [FrameStack.armStack] using ih
-  | call _ b ih =>
-    simp only [Code.subst]; split
-    · simp [FrameStack.armStack, rowU, rowLoopU, rowBody, rowStep, rowStepAt]
-    · simpa only [FrameStack.armStack] using ih
-  | icall =>
-    simp only [Code.subst]; split
-    · simp [FrameStack.armStack, rowU, rowLoopU, rowBody, rowStep, rowStepAt]
-    · exact Nat.le_refl _
-  | frame i b j ih =>
-    simp only [Code.subst]; split
-    · simp [FrameStack.armStack, rowU, rowLoopU, rowBody, rowStep, rowStepAt]
-    · cases i <;> simp only [FrameStack.armStack] <;> omega_using [ih]
-
 end VG.Proof.Bignum.Arm
 
 end
@@ -650,7 +619,6 @@ def stepOld (k : Nat) (x : BitVec 32) (s : State) : State :=
       (BitVec.ofNat 32 (((inW k s).toNat * x.toNat + (0 : BitVec 32).toNat + (accW k s).toNat) / 2 ^ 32))).setReg
       .r3 (BitVec.ofNat 32 (stepSum k x s))).setReg .r11 (BitVec.ofNat 32 (stepSum k x s / 2 ^ 32))) with
     mem := s.mem.writeW (State.addr (s.gpr .r0 + BitVec.ofNat 32 k)) (BitVec.ofNat 32 (stepSum k x s)) }
-
 
 theorem step_fwd {k : Nat} (hk : k + 4 < 4096) {x : BitVec 32} {s s' : State} {t : List Leak}
     (h1 : s.gpr .r1 = x &&& mask16) (h10 : s.gpr .r10 = x >>> 16) (h9 : s.gpr .r9 = mask16)
@@ -760,13 +728,11 @@ theorem step_fwd {k : Nat} (hk : k + 4 < 4096) {x : BitVec 32} {s s' : State} {t
   · change s₄.unknowns = s.unknowns; rw [f₄.unknowns]; exact f₂.unknowns
   · change s₄.syms = s.syms; rw [f₄.syms]; exact f₂.syms
 
-
 end VG.Proof.Bignum.Arm.DownRowUmaal
 
 end
 
 end
-
 
 /-! One UMAAL iteration simulates a downward-write baseline iteration exactly. -/
 
@@ -782,7 +748,6 @@ def stepNew (k : Nat) (n : State) : State :=
         (accW k n).toNat) / 2 ^ 32)) with
     mem := n.mem.writeW (State.addr (n.gpr .r0 + BitVec.ofNat 32 k))
       (BitVec.ofNat 32 ((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r11).toNat + (accW k n).toNat)) }
-
 
 -- `rowUEnd` itself is shared unchanged with the existing UMAAL row.
 
@@ -873,7 +838,6 @@ end
 
 end
 
-
 /-! The UMAAL downward row has the baseline row's exact trace and final state. -/
 
 @[expose] public section
@@ -934,7 +898,6 @@ theorem coreU_sim {x : BitVec 32} {s s' : State} {t : List Leak}
   obtain ee : Exec isa (.block rowUEnd) n' [] (endState n') := Exec.block_iff.mpr (rowUEnd_exec n')
   have := Exec.seq ej (Exec.seq e' ee)
   rwa [List.nil_append, List.append_nil] at this
-
 
 theorem code_sim : Sim (M:=isa) DownRow.code DownRow.codeU := by
   intro s t s' h

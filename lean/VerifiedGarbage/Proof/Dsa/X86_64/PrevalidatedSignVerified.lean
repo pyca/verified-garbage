@@ -236,13 +236,11 @@ theorem signFailure_ok {s : State} {B : Addr} {Z k q : Nat} {op : Addr} (hs : Sc
   · intro x hx
     rw [hm, hI.frame x hx, hm₁]
 
-
 end VG.Proof.Dsa.X86_64
 
 end
 
 end
-
 
 /-! # Both signing branches return the packed byte specification -/
 
@@ -260,28 +258,6 @@ def SigningPost (p : SigningInput) (original t : State) : Prop :=
   (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
   (∀ x, usedBytes ≤ ofs p.base x → (∀ i < 2 * p.qLen, x ≠ original.gpr .rdi + BitVec.ofNat 64 i) →
     t.mem x = original.mem x) ∧ Keep coreRegs original t
-
-theorem signingAccepted_ok (M : Mont) (Sq : MontS) {p : SigningInput} {original s : State} (h : SigningPre p original)
-    (hi : SigningInitialized p original h.pLength s) (ha : p.accepted = true) :
-    WP isa (signBody Sq.mm M.mm) s (SigningPost p original) := by
-  obtain ⟨pi, qi, hr, ho, hm, hsave, hf, hk⟩ := hi
-  let L := (p.layout original h.pLength).withInverses pi qi
-  obtain ⟨hsize, hpodd, hqodd⟩ := p.shapeFacts ha
-  have hpf : L.modulus ≤ 256 ^ L.pLen := by
-    have hh := VG.Proof.Dsa.decodeBE_lt p.components.p
-    rw [p.components.pLength] at hh
-    exact Nat.le_of_lt hh
-  have hqf : L.subgroup ≤ 256 ^ L.qLen := by
-    have hh := VG.Proof.Dsa.decodeBE_lt p.components.q
-    rw [p.components.qLength] at hh
-    exact Nat.le_of_lt hh
-  have hqn := VG.Proof.Dsa.subgroup_scan_width hsize
-  have hkey : Spec.Dsa.privateKeyBytes L.pLen L.qLen p.key = p.values.key L p.components.y := rfl
-  refine WP.mono (signBody_spec M Sq hr p.values ho hsize hpodd hqodd hpf hqf p.keyLength hkey hqn rfl hm
-    (fun i hi => by rw [hk.2.2]; exact h.writable i hi) h.separate)
-    fun t ⟨hret, hout, hsaved, hframe, hkeep⟩ => ?_
-  exact ⟨hret, hout, fun i hi hne => (hsaved i hi hne).trans (hsave i hi),
-    fun x hx ho => (hframe x hx ho).trans (hf x hx), (hk.trans hkeep).mono (by decide)⟩
 
 theorem signingRejected_ok {p : SigningInput} {original s : State} (h : SigningPre p original)
     (hs : SigningShapePost p original h.pLength s) (ha : p.accepted = false) :
@@ -787,19 +763,6 @@ theorem signingReady_related {s₁ s₂ : State}
     (reference.val.input.shapeFacts reference.property).2.2
   exact ⟨_, h₁, h₂⟩
 
-theorem signingSuccess_ct (M : Mont) (Sq : MontS) :
-    RelCT isa (Two (fun c : AcceptedSigningCall => SigningShaped c.val))
-      (seqs [SignVerify.workspaces, Checks.signingKey Sq.mm M.mm, Checks.privateKey Sq.mm M.mm,
-        Core.sign Sq.mm M.mm, Checks.zero (Core.scalar r) true, Checks.zero (Core.scalar s) true,
-        SignVerify.writeScalar r false, SignVerify.writeScalar s true, .block SignVerify.result])
-      (fun _ _ => True) := by
-  refine RelCT.seq signingWorkspaces_ct ?_
-  apply RelCT.seqs_append (a := [Checks.signingKey Sq.mm M.mm, Checks.privateKey Sq.mm M.mm,
-    Core.sign Sq.mm M.mm, Checks.zero (Core.scalar r) true, Checks.zero (Core.scalar s) true])
-    (b := [SignVerify.writeScalar r false, SignVerify.writeScalar s true, .block SignVerify.result])
-    (by simp) (by simp)
-  exact (signBody_ct M Sq).mono (fun _ _ h => signingReady_related h) (fun _ _ h => h)
-
 end VG.Proof.Dsa.X86_64
 end
 
@@ -828,21 +791,6 @@ theorem SigningShaped.failure {reference : SigningCall} {s : State} (h : Signing
   have hf : ∀ f, word s.mem c.layout.base f.offset = c.layout.fields f := hs.fields
   rw [ha.layout] at hscr hr hf
   exact ⟨usedBytes, hscr, by decide, hr, hf .out, (hf .qLen).trans reference.layout.qLength⟩
-
-theorem signingMain_ct (M : Mont) (Sq : MontS) : RelCT isa (Two SigningStart) (SignVerify.sign Sq.mm M.mm) (fun _ _ => True) := by
-  apply RelCT.assoc
-  refine RelCT.seq signingShape_ct (RelCT.ite ?_ ?_ ?_)
-  · rintro s₁ s₂ ⟨reference, h₁, h₂⟩
-    exact h₁.branch.trans h₂.branch.symm
-  · exact ((two_map SigningCall.failure (fun _ _ h => h.failure) signFailure_ct).mono
-      (fun _ _ h => h.1) (fun _ _ h => h))
-  · refine (signingSuccess_ct M Sq).mono ?_ (fun _ _ h => h)
-    rintro s₁ s₂ ⟨⟨reference, h₁, h₂⟩, hb⟩
-    have ha : reference.input.accepted = true := by
-      change eval .e s₁ = some false at hb
-      rw [h₁.branch] at hb
-      cases h : reference.input.accepted <;> simp_all
-    exact ⟨⟨reference, ha⟩, h₁, h₂⟩
 
 end VG.Proof.Dsa.X86_64
 
@@ -1060,11 +1008,6 @@ theorem signingPublicRelated {s₁ s₂ : State} (h₁ : SigningABI s₁) (h₂ 
   exact ⟨h₂.call, ⟨h₁.call, signingAgreement h₁ h₂ hdi hdx h8 h9 hsp a0 a1 a2 a3 hb, rfl⟩,
     ⟨h₂.call, ⟨rfl, rfl, rfl, rfl, rfl⟩, rfl⟩⟩
 
-theorem signingConstantTime (M : Mont) (Sq : MontS) : ConstantTime isa (Spec.Dsa.signContract abi).pre
-    (Spec.Dsa.signContract abi).pub (SignVerify.sign Sq.mm M.mm) := by
-  intro s₁ s₂ trace₁ trace₂ t₁ t₂ h₁ h₂ hp e₁ e₂
-  exact (signingMain_ct M Sq _ _ _ _ _ _ (signingPublicRelated (signingABI_of h₁) (signingABI_of h₂) hp) e₁ e₂).1
-
 end VG.Proof.Dsa.X86_64
 
 end
@@ -1082,39 +1025,6 @@ section
 /-! # Functional correctness of the complete x86-64 DSA signing program -/
 
 @[expose] public section
-
-namespace VG.Proof.Dsa.X86_64
-open VG VG.X86_64 VG.Impl.Bignum.X86_64
-open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86_64
-open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
-
-theorem signingSuccess_ok (M : Mont) (Sq : MontS) {p : SigningInput} {original st : State} (h : SigningPre p original)
-    (hs : SigningShapePost p original h.pLength st) (ha : p.accepted = true) :
-    WP isa (seqs [SignVerify.workspaces, Checks.signingKey Sq.mm M.mm, Checks.privateKey Sq.mm M.mm,
-      Core.sign Sq.mm M.mm, Checks.zero (Core.scalar r) true, Checks.zero (Core.scalar s) true,
-      SignVerify.writeScalar r false, SignVerify.writeScalar s true, .block SignVerify.result]) st
-      (SigningPost p original) := by
-  refine WP.seq (WP.mono (signingInitialize_ok h hs ha) fun t ht => ?_)
-  have hb := signingAccepted_ok M Sq h ht ha
-  apply wpAppendSequences (a := [Checks.signingKey Sq.mm M.mm, Checks.privateKey Sq.mm M.mm,
-    Core.sign Sq.mm M.mm, Checks.zero (Core.scalar r) true, Checks.zero (Core.scalar s) true])
-    (b := [SignVerify.writeScalar r false, SignVerify.writeScalar s true, .block SignVerify.result])
-    (by simp) (by simp)
-  exact WP.seq_iff.mp hb
-
-theorem signingMain_ok (M : Mont) (Sq : MontS) {p : SigningInput} {s0 : State} (h : SigningPre p s0) :
-    WP isa (SignVerify.sign Sq.mm M.mm) s0 (SigningPost p s0) := by
-  apply WP.assoc
-  refine WP.seq (WP.mono (signingShape_ok h) fun s hs => ?_)
-  cases ha : p.accepted
-  · refine WP.ite true ?_ (fun _ => signingRejected_ok h hs ha) (fun h => Bool.noConfusion h)
-    change eval .e s = some true
-    simp only [eval, hs.branch, ha, Bool.not_false]
-  · refine WP.ite false ?_ (fun h => Bool.noConfusion h) (fun _ => signingSuccess_ok M Sq h hs ha)
-    change eval .e s = some false
-    simp only [eval, hs.branch, ha, Bool.not_true]
-
-end VG.Proof.Dsa.X86_64
 
 end
 
@@ -1165,16 +1075,6 @@ theorem signingSharedPost {s t : State} (h : SigningABI s) (hp : SigningPost h.i
   rw [h.outLength]
   exact hout
 
-theorem signingCorrect (M : Mont) (Sq : MontS)
-    (hmx : (SignVerify.sign Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hfp : noFp (SignVerify.sign Sq.mm M.mm) = true)
-    (s : State) (h : (Spec.Dsa.signContract abi).pre s) :
-    ∃ trace t, Exec isa (SignVerify.sign Sq.mm M.mm) s trace t ∧ abiPreserved s t ∧
-      (Spec.Dsa.signContract abi).post s t := by
-  have ha := signingABI_of h
-  obtain ⟨trace, t, he, hp⟩ := signingMain_ok M Sq ha.pre
-  exact ⟨trace, t, he, abiPreserved_of_exec hmx he (((signingGprPreserved ha hp).of_fp (Exec.fp hfp he))), signingSharedPost ha hp⟩
-
 end VG.Proof.Dsa.X86_64
 
 end
@@ -1203,10 +1103,6 @@ def signingSatState : State where
     else if a = 0x10021 then 0x80 else if a = 0x10029 then 8 else 0
   rd := [⟨0x2000, 424⟩, ⟨0x4000, 20⟩, ⟨0x5000, 0⟩, ⟨0x10008, 40⟩]
   wr := [⟨0x1000, 40⟩, ⟨0x8000, 16384⟩]
-
-theorem signingSatisfiable : ∃ s, (Spec.Dsa.signContract abi).pre s := by
-  sig_implies_sat [Spec.Dsa.signContract, Spec.Dsa.signSig, abi, argRegs, stackArgs_five]
-    [signingSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using signingSatState
 
 end VG.Proof.Dsa.X86_64
 
@@ -1301,15 +1197,6 @@ theorem prevalidatedSignSat_valid : Spec.Dsa.validatePrivateKeyBytes 128 20
     (Spec.Rsa.bytesAt prevalidatedSignSatState.mem 0x2000 424) = true := by
   rw [prevalidatedSignSat_key]; exact validPrivateKeyWitness_valid
 
-theorem prevalidatedSignSatisfiable :
-    ∃ s, (signContractWith Spec.Dsa.validatePrivateKeyBytes abi).pre s := by
-  have ho : ∃ s, (Spec.Dsa.signContract abi).pre s ∧ s = prevalidatedSignSatState := by
-    sig_implies_sat [Spec.Dsa.signContract, Spec.Dsa.signSig, abi, argRegs, stackArgs_five]
-      [prevalidatedSignSatState, signingSatState, stackArg, stackArgAddr, Mem.readW, Mem.read]
-      using prevalidatedSignSatState
-  obtain ⟨s, h, rfl⟩ := ho
-  exact ⟨_, signWith_of_pre h prevalidatedSignSat_valid⟩
-
 theorem prevalidatedSignSatisfiable8 :
     ∃ s, (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 8).pre s := by
   have ho : ∃ s, (Spec.Dsa.signContract abi 8).pre s ∧ s = prevalidatedSignSatState := by
@@ -1319,13 +1206,6 @@ theorem prevalidatedSignSatisfiable8 :
       using prevalidatedSignSatState
   obtain ⟨s, h, rfl⟩ := ho
   exact ⟨_, signWith_of_pre h prevalidatedSignSat_valid⟩
-
-theorem prevalidated_sign_verified (M : Mont) (Sq : MontS)
-    (hmx : (PrevalidatedSign.sign Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hfp : noFp (PrevalidatedSign.sign Sq.mm M.mm) = true) :
-    Verified target (PrevalidatedSign.sign Sq.mm M.mm) (signContractWith Spec.Dsa.validatePrivateKeyBytes abi) :=
-  ⟨prevalidatedSigningCorrect M Sq hmx hfp, prevalidatedSigningConstantTime M Sq,
-    prevalidatedSignSatisfiable⟩
 
 theorem prevalidatedSign_implies8 : (signContractWith Spec.Dsa.validatePrivateKeyBytes abi).Implies
     (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 8) where

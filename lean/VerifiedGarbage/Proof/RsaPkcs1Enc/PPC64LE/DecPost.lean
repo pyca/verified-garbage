@@ -41,7 +41,7 @@ section
 
 `DPre pc s`: the shared contract's precondition (`decryptContract`, or with
 `pc` `decryptPrecomputedBodyContract`, with the stack of the frame and of
-`vg_rsa_private_checked`'s, `stackBytes`), by name (`dPre_of`); with `pc`,
+`vg_rsa_private_checked`'s, `stackBytes`), by name; with `pc`,
 what it says of `pre` (`PreX`).
 -/
 

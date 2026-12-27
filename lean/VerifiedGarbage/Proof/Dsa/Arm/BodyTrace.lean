@@ -337,49 +337,6 @@ section
 /-! # Fixed pointer schedules for the signer's reduced public checks -/
 
 @[expose] public section
-namespace VG.Proof.Dsa.Arm
-open VG VG.Arm VG.Impl.Mont.Arm VG.Impl.Mont.Arm.Dynamic VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.Mont.Arm.Dyn
-open VG.Impl.Dsa.Arm VG.Impl.Dsa.Layout
-
-variable {umaal : Bool}
-
-theorem signingSubgroup_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ : Nat} {ins : List (Pointer × Nat)}
-    {val₁ val₂ : Pointer → Nat} {s₁ s₂ : State} (X : Pair base size₁ size₂ pLen qLen nP nQ ins val₁ val₂ s₁ s₂)
-    (mp : (.input .p, pLen) ∈ ins) (mq : (.input .q, qLen) ∈ ins) (mg : (.input .g, pLen) ∈ ins)
-    (D₁ : DomainOk (val₁ (.input .p)) (val₁ (.input .q))) (D₂ : DomainOk (val₂ (.input .p)) (val₂ (.input .q))) :
-    SameTrace isa (Validate.signingSubgroup umaal pLen qLen) s₁ s₂ := by
-  obtain ⟨q4, qp, p384, q32, pw, qw⟩ := X.C₁.S.lens
-  have b₁ := X.C₁.S.big
-  have b₂ := X.C₂.S.big
-  have Lt : Impl.Dsa.Layout.t = 14944 := rfl
-  have ho : 12016 ≤ Impl.Dsa.Layout.t ∧ Impl.Dsa.Layout.t + pLen ≤ 15712 := by omega_arith
-  have pt : PtrOk (.local Impl.Dsa.Layout.t) := (by decide : Impl.Dsa.Layout.t < 2 ^ 16)
-  unfold Validate.signingSubgroup
-  refine SameTrace.seq (power_trace (output := Impl.Dsa.Layout.t) (X.C₁.opPre mp X.C₁.S.wp D₁.hP D₁.hPo)
-      (X.C₂.opPre mp X.C₁.S.wp D₂.hP D₂.hPo) (X.C₁.inp mg).toReady (X.C₂.inp mg).toReady (X.C₁.inp mq).toReady
-      (X.E _ mp) (X.E _ mg) (X.E _ mq)
-      (X.C₂.inp mq).toReady q4 qp qw X.P)
-    (power_ok (output := Impl.Dsa.Layout.t) X.C₁.S.ws (by omega_arith) X.C₁.S.wp q4 qp qw (X.C₁.inp mp).toReady
-      (X.C₁.inp mg).toReady (X.C₁.inp mq).toReady (X.C₁.inp mp).value D₁.hP D₁.hPo ho.1 (by omega_arith) (by decide))
-    (power_ok (output := Impl.Dsa.Layout.t) X.C₂.S.ws (by omega_arith) X.C₁.S.wp q4 qp qw (X.C₂.inp mp).toReady
-      (X.C₂.inp mg).toReady (X.C₂.inp mq).toReady (X.C₂.inp mp).value D₂.hP D₂.hPo ho.1 (by omega_arith) (by decide))
-    fun v₁ v₂ ⟨_, St₁⟩ ⟨_, St₂⟩ => ?_
-  have X₁ := X.run (St₁.run (.inr ho)) (St₂.run (.inr ho))
-  exact isOne_trace X₁.C₁.S.ws X₁.C₂.S.ws (by omega_arith) (by omega_arith) pt
-    (ptrEq_local X₁.C₁.S.ws X₁.C₂.S.ws _)
-
-theorem signingKey_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ : Nat} {ins : List (Pointer × Nat)}
-    {val₁ val₂ : Pointer → Nat} {s₁ s₂ : State} (X : Pair base size₁ size₂ pLen qLen nP nQ ins val₁ val₂ s₁ s₂)
-    (mp : (.input .p, pLen) ∈ ins) (mq : (.input .q, qLen) ∈ ins) (mg : (.input .g, pLen) ∈ ins)
-    (my : (.input .y, pLen) ∈ ins)
-    (D₁ : DomainOk (val₁ (.input .p)) (val₁ (.input .q))) (D₂ : DomainOk (val₂ (.input .p)) (val₂ (.input .q))) :
-    SameTrace isa (Validate.signingKey umaal pLen qLen) s₁ s₂ :=
-  SameTrace.seq (domain_trace X mp mq mg my D₁ D₂)
-    (domain_ok X.C₁.S (X.C₁.inp mp) (X.C₁.inp mq) (X.C₁.inp mg) (X.C₁.inp my) D₁.hP D₁.hPo D₁.hQ D₁.hQo)
-    (domain_ok X.C₂.S (X.C₂.inp mp) (X.C₂.inp mq) (X.C₂.inp mg) (X.C₂.inp my) D₂.hP D₂.hPo D₂.hQ D₂.hQo)
-    fun _ _ ⟨_, _, Rn₁⟩ ⟨_, _, Rn₂⟩ => signingSubgroup_trace (X.run Rn₁ Rn₂) mp mq mg D₁ D₂
-
-end VG.Proof.Dsa.Arm
 
 end
 
@@ -403,65 +360,6 @@ open VG.Proof.X25519.Arm (Rest Upd wp_ldr wp_dp wp_movw op2_reg dpVal)
 open VG.Proof.Ecdsa.Arm (mask32)
 
 variable {umaal : Bool}
-
-theorem signCompute_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : Nat} {ins : List (Pointer × Nat)}
-    {val₁ val₂ : Pointer → Nat} {s₁ s₂ : State} (X : Pair base size₁ size₂ pLen qLen nP nQ ins val₁ val₂ s₁ s₂)
-    (mp : (.input .p, pLen) ∈ ins) (mq : (.input .q, qLen) ∈ ins) (mg : (.input .g, pLen) ∈ ins)
-    (my : (.input .y, pLen) ∈ ins) (mx : (.input .x, qLen) ∈ ins) (mk : (.input .nonce, qLen) ∈ ins)
-    (md : (.input .digest, c) ∈ ins)
-    (hc₁ : countValue base s₁ Core.digestPrefix = c) (hc₂ : countValue base s₂ Core.digestPrefix = c)
-    (D₁ : DomainOk (val₁ (.input .p)) (val₁ (.input .q))) (D₂ : DomainOk (val₂ (.input .p)) (val₂ (.input .q))) :
-    SameTrace isa (SignVerify.signCompute umaal pLen qLen) s₁ s₂ := by
-  obtain ⟨q4, qp, p384, q32, pw, qw⟩ := X.C₁.S.lens
-  have b₁ := X.C₁.S.big
-  have b₂ := X.C₂.S.big
-  have Lr : Impl.Dsa.Layout.r = 14720 := rfl
-  have Ls : Impl.Dsa.Layout.s = 14752 := rfl
-  have L2 : Impl.Dsa.Layout.qMinusTwo = 14912 := rfl
-  have Lt : Impl.Dsa.Layout.t = 14944 := rfl
-  simp only [SignVerify.signCompute, Core.sequence, List.foldr]
-  refine SameTrace.seq (signingKey_trace X mp mq mg my D₁ D₂)
-    (signingKey_ok X.C₁.S (X.C₁.inp mp) (X.C₁.inp mq) (X.C₁.inp mg) (X.C₁.inp my) D₁.hP D₁.hPo D₁.hQ D₁.hQo)
-    (signingKey_ok X.C₂.S (X.C₂.inp mp) (X.C₂.inp mq) (X.C₂.inp mg) (X.C₂.inp my) D₂.hP D₂.hPo D₂.hQ D₂.hQo)
-    fun u₁ u₂ ⟨_, L₁, A₁⟩ ⟨_, L₂, A₂⟩ => ?_
-  have X₁ := X.run A₁ A₂
-  refine SameTrace.seq (privateKey_trace X₁ mp mq mg my mx mk D₁ D₂)
-    (privateKey_ok X₁.C₁.S (X₁.C₁.inp mp) (X₁.C₁.inp mq) (X₁.C₁.inp mg) (X₁.C₁.inp my) (X₁.C₁.inp mx)
-      (X₁.C₁.inp mk) D₁.hP D₁.hPo)
-    (privateKey_ok X₁.C₂.S (X₁.C₂.inp mp) (X₁.C₂.inp mq) (X₁.C₂.inp mg) (X₁.C₂.inp my) (X₁.C₂.inp mx)
-      (X₁.C₂.inp mk) D₂.hP D₂.hPo)
-    fun u₁ u₂ ⟨_, K₁, B₁⟩ ⟨_, K₂, B₂⟩ => ?_
-  have X₂ := X₁.run B₁ B₂
-  have M₁ : localVal base u₁ Impl.Dsa.Layout.qMinusTwo qLen = val₁ (.input .q) - 2 := by
-    rw [K₁ _ _ (by decide) (by dsimp only; omega_arith), L₁]
-  have M₂ : localVal base u₂ Impl.Dsa.Layout.qMinusTwo qLen = val₂ (.input .q) - 2 := by
-    rw [K₂ _ _ (by decide) (by dsimp only; omega_arith), L₂]
-  have c₁ := ((countValue_run B₁).trans (countValue_run A₁)).trans hc₁
-  have c₂ := ((countValue_run B₂).trans (countValue_run A₂)).trans hc₂
-  refine SameTrace.seq (sign_trace X₂ mp mq mg mx mk md c₁ c₂ D₁ D₂)
-    (sign_ok X₂.C₁.S (X₂.C₁.inp mp) (X₂.C₁.inp mq) (X₂.C₁.inp mg) (X₂.C₁.inp mx) (X₂.C₁.inp mk) (X₂.C₁.inp md)
-      c₁ M₁ D₁.hP D₁.hPo D₁.hQ D₁.hQo)
-    (sign_ok X₂.C₂.S (X₂.C₂.inp mp) (X₂.C₂.inp mq) (X₂.C₂.inp mg) (X₂.C₂.inp mx) (X₂.C₂.inp mk) (X₂.C₂.inp md)
-      c₂ M₂ D₂.hP D₂.hPo D₂.hQ D₂.hQo)
-    fun u₁ u₂ ⟨_, _, _, A₁⟩ ⟨_, _, _, A₂⟩ => ?_
-  have X₃ := X₂.run A₁ A₂
-  have ok : ∀ o, o < 2 ^ 16 → PtrOk (.local o) := local_ptrOk
-  refine SameTrace.assoc_left (SameTrace.seq (zero_trace X₃.C₁.S.ws X₃.C₂.S.ws (by omega_arith) (by omega_arith)
-      (ok _ (by omega_arith)) (ptrEq_local X₃.C₁.S.ws X₃.C₂.S.ws _) true)
-    (zero_ok X₃.C₁.S.ws (by omega_arith) X.C₁.S.wq
-      (localReady (o := Impl.Dsa.Layout.r) (len := qLen) X₃.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith)) true)
-    (zero_ok X₃.C₂.S.ws (by omega_arith) X.C₁.S.wq
-      (localReady (o := Impl.Dsa.Layout.r) (len := qLen) X₃.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith)) true)
-    fun u₁ u₂ ⟨_, St₁⟩ ⟨_, St₂⟩ => ?_)
-  have w₁ := St₁.ws X₃.C₁.S.ws
-  have w₂ := St₂.ws X₃.C₂.S.ws
-  exact SameTrace.seq (zero_trace w₁ w₂ (by omega_arith) (by omega_arith) (ok _ (by omega_arith)) (ptrEq_local w₁ w₂ _) true)
-    (F₁ := fun _ => True) (F₂ := fun _ => True)
-    (WP.mono (zero_ok w₁ (by omega_arith) X.C₁.S.wq
-      (localReady (o := Impl.Dsa.Layout.s) (len := qLen) w₁ (by omega_arith) (by omega_arith) (by omega_arith)) true) fun _ _ => trivial)
-    (WP.mono (zero_ok w₂ (by omega_arith) X.C₁.S.wq
-      (localReady (o := Impl.Dsa.Layout.s) (len := qLen) w₂ (by omega_arith) (by omega_arith) (by omega_arith)) true) fun _ _ => trivial)
-    fun _ _ _ _ => SameTrace.block_nil
 
 /-- The checks after the public key's, given q − 2 in both runs. -/
 theorem verifyTail_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : Nat} {ins : List (Pointer × Nat)}
@@ -572,70 +470,5 @@ theorem writeScalar_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ qLe
   exact SameTrace.of_relCT (storeComponent_relCT qLen (baseS nQ))
     (agreeWs true false (wu₁.of_rest R₁ (by decide)) (wu₂.of_rest R₂ (by decide)) (fun _ => by rw [P₁, P₂, pe])
       (fun h => nomatch h))
-
-theorem signBody_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : Nat} {ins : List (Pointer × Nat)}
-    {val₁ val₂ : Pointer → Nat} {s₁ s₂ : State} (X : Pair base size₁ size₂ pLen qLen nP nQ ins val₁ val₂ s₁ s₂)
-    (mp : (.input .p, pLen) ∈ ins) (mq : (.input .q, qLen) ∈ ins) (mg : (.input .g, pLen) ∈ ins)
-    (my : (.input .y, pLen) ∈ ins) (mx : (.input .x, qLen) ∈ ins) (mk : (.input .nonce, qLen) ∈ ins)
-    (md : (.input .digest, c) ∈ ins)
-    (hc₁ : countValue base s₁ Core.digestPrefix = c) (hc₂ : countValue base s₂ Core.digestPrefix = c)
-    (D₁ : DomainOk (val₁ (.input .p)) (val₁ (.input .q))) (D₂ : DomainOk (val₂ (.input .p)) (val₂ (.input .q)))
-    (hm₁ : maskW base s₁ = BitVec.allOnes 32) (hm₂ : maskW base s₂ = BitVec.allOnes 32)
-    (O₁ : Output s₁ base size₁ (2 * qLen)) (O₂ : Output s₂ base size₂ (2 * qLen))
-    (heo : PtrEq base s₁ s₂ (.input .out)) :
-    SameTrace isa (SignVerify.signBody umaal pLen qLen) s₁ s₂ := by
-  obtain ⟨q4, qp, p384, q32, pw, qw⟩ := X.C₁.S.lens
-  have b₁ := X.C₁.S.big
-  have b₂ := X.C₂.S.big
-  have Q₁ := operand_lt_of (X.C₁.inp mq)
-  have Q₂ := operand_lt_of (X.C₂.inp mq)
-  have hQ₁ := D₁.hQ
-  have hQ₂ := D₂.hQ
-  have Lr : Impl.Dsa.Layout.r = 14720 := rfl
-  have Ls : Impl.Dsa.Layout.s = 14752 := rfl
-  unfold SignVerify.signBody
-  refine SameTrace.seq (signCompute_trace X mp mq mg my mx mk md hc₁ hc₂ D₁ D₂)
-    (signCompute_ok X.C₁.S (X.C₁.inp mp) (X.C₁.inp mq) (X.C₁.inp mg) (X.C₁.inp my) (X.C₁.inp mx) (X.C₁.inp mk)
-      (X.C₁.inp md) hc₁ D₁.hP D₁.hPo D₁.hQ D₁.hQo)
-    (signCompute_ok X.C₂.S (X.C₂.inp mp) (X.C₂.inp mq) (X.C₂.inp mg) (X.C₂.inp my) (X.C₂.inp mx) (X.C₂.inp mk)
-      (X.C₂.inp md) hc₂ D₂.hP D₂.hPo D₂.hQ D₂.hQo)
-    fun u₁ u₂ ⟨F₁, Ru₁, Su₁, A₁⟩ ⟨F₂, Ru₂, Su₂, A₂⟩ => ?_
-  have X₁ := X.run A₁ A₂
-  have hO : ∀ r ∈ runRanges, r.1 + r.2 ≤ 64 ∨ 116 ≤ r.1 := by decide
-  have pe : PtrEq base u₁ u₂ (.input .out) := by
-    unfold PtrEq
-    rw [pointerValue_keep (A₁.rest.gpr .r12 (by decide)) A₁.mem hO (p := .input .out) (by decide : Impl.Dsa.Layout.Field.out ≠ .mask),
-      pointerValue_keep (A₂.rest.gpr .r12 (by decide)) A₂.mem hO (p := .input .out) (by decide : Impl.Dsa.Layout.Field.out ≠ .mask)]
-    exact heo
-  have mu₁ : maskW base u₁ = mask32 (signChecks (val₁ (.input .p)) (val₁ (.input .q)) (val₁ (.input .g))
-      (val₁ (.input .y)) (val₁ (.input .x)) (val₁ (.input .nonce)) (val₁ (.input .digest))) := by
-    rw [F₁, hm₁, BitVec.allOnes_and]
-  have mu₂ : maskW base u₂ = mask32 (signChecks (val₂ (.input .p)) (val₂ (.input .q)) (val₂ (.input .g))
-      (val₂ (.input .y)) (val₂ (.input .x)) (val₂ (.input .nonce)) (val₂ (.input .digest))) := by
-    rw [F₂, hm₂, BitVec.allOnes_and]
-  have qlt₁ : ∀ x, x % val₁ (.input .q) < 256 ^ qLen := fun x => Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) Q₁
-  have qlt₂ : ∀ x, x % val₂ (.input .q) < 256 ^ qLen := fun x => Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) Q₂
-  refine SameTrace.seq (writeScalar_trace X₁.C₁.S.ws X₁.C₂.S.ws (by omega_arith) (by omega_arith) X.C₁.S.wq q32 (by omega_arith)
-      (by omega_arith) (by omega_arith) (by omega_arith) pe false)
-    (writeScalar_ok X₁.C₁.S.ws b₁ X.C₁.S.wq q32 (by omega_arith) (by omega_arith) Ru₁ (by simp only [rValue]; exact qlt₁ _)
-      _ mu₁ (O₁.run A₁) false)
-    (writeScalar_ok X₁.C₂.S.ws b₂ X.C₁.S.wq q32 (by omega_arith) (by omega_arith) Ru₂ (by simp only [rValue]; exact qlt₂ _)
-      _ mu₂ (O₂.run A₂) false)
-    fun v₁ v₂ ⟨_, mv₁, Pv₁, Wv₁, Kv₁, _, Bdv₁⟩ ⟨_, mv₂, Pv₂, Wv₂, Kv₂, _, Bdv₂⟩ => ?_
-  have wv₁ := X₁.C₁.S.ws.of_rest Bdv₁.rest (by decide)
-  have wv₂ := X₁.C₂.S.ws.of_rest Bdv₂.rest (by decide)
-  refine SameTrace.seq (writeScalar_trace wv₁ wv₂ (by omega_arith) (by omega_arith) X.C₁.S.wq q32 (by omega_arith)
-      (by omega_arith) (by omega_arith) (by omega_arith) (by unfold PtrEq; rw [Pv₁, Pv₂]; exact pe) true)
-    (writeScalar_ok (v := sValue (val₁ (.input .p)) (val₁ (.input .q)) (val₁ (.input .g)) (val₁ (.input .x))
-      (val₁ (.input .nonce)) (val₁ (.input .digest))) wv₁ b₁ X.C₁.S.wq q32 (by omega_arith) (by omega_arith)
-      (by rw [Kv₁ _ _ (by omega_arith) (by omega_arith)]; exact Su₁) (by simp only [sValue]; exact qlt₁ _) _ (mv₁.trans mu₁)
-      ((O₁.run A₁).keep Pv₁ Wv₁) true)
-    (writeScalar_ok (v := sValue (val₂ (.input .p)) (val₂ (.input .q)) (val₂ (.input .g)) (val₂ (.input .x))
-      (val₂ (.input .nonce)) (val₂ (.input .digest))) wv₂ b₂ X.C₁.S.wq q32 (by omega_arith) (by omega_arith)
-      (by rw [Kv₂ _ _ (by omega_arith) (by omega_arith)]; exact Su₂) (by simp only [sValue]; exact qlt₂ _) _ (mv₂.trans mu₂)
-      ((O₂.run A₂).keep Pv₂ Wv₂) true)
-    fun w₁ w₂ ⟨_, _, _, _, _, _, Bdw₁⟩ ⟨_, _, _, _, _, _, Bdw₂⟩ => ?_
-  exact SameTrace.of_relCT result_relCT
-    (agree0 (wv₁.of_rest Bdw₁.rest (by decide)) (wv₂.of_rest Bdw₂.rest (by decide)))
 
 end VG.Proof.Dsa.Arm

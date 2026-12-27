@@ -104,10 +104,6 @@ theorem p384xi_ok (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.
   am3 := by unfold Weierstrass.AM3; decide +kernel
   even _ := by decide
 
-theorem pre_of_x {s : State} (h : ecdhX86_64.pre s) : EPre p384xi s := by
-  obtain ⟨h1, h2, h3, -, -, h6, h7, -, -, h10, h11⟩ := h
-  exact ⟨h1, h2, h3, h6, h7, h10, h11⟩
-
 theorem post_of_x {s s' : State} (h : EPost p384xi s s') : ecdhX86_64.post s s' := by
   unfold EPost at h
   dsimp only [ecdhX86_64]
@@ -116,53 +112,6 @@ theorem post_of_x {s s' : State} (h : EPost p384xi s s') : ecdhX86_64.post s s' 
   rw [show Spec.Ecdh.exchange p384xi.C (dk p384xi s)
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .rdx) (1 + 2 * p384xi.C.len)) = ex s.mem (s.gpr .rsi) (s.gpr .rdx) from rfl, hq]
   rcases q with _ | z <;> exact id
-
-/-- The window method's working space for P-384 leaves the vectors' part (`VLay`). -/
-theorem vLayI (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
-    Proof.Fe48.X86_64.P384.VLay (jwQO p384xi) size A where
-  lay := jwLayQO (p384xi_ok hI hII) (Or.inr rfl)
-  n6 := rfl
-  sz := by decide
-  sl := by decide +kernel
-  tmp := by decide
-  mo := by decide
-  bits := by decide
-  ry := by decide
-  dy := by decide
-  imm := by decide
-  tv := by decide
-  tt := by decide
-  mt := by decide
-  wz := by cases A <;> decide
-  xmo := by cases A <;> decide +kernel
-  xro := by cases A <;> decide +kernel
-  xbits := by cases A <;> decide +kernel
-  xtbl := by cases A <;> decide +kernel
-  xr := by cases A <;> decide +kernel
-
-/-- The window method's working space for P-384 leaves the vectors' part (`VLay`), for `p384x`, whose
-inversion ECDSA verification calls. -/
-theorem vLay (hI : Weierstrass.X86_64.InvSounds) :
-    Proof.Fe48.X86_64.P384.VLay (jwQO p384x) size A where
-  lay := jwLayQO (p384x_ok hI) (Or.inr rfl)
-  n6 := rfl
-  sz := by decide
-  sl := by decide +kernel
-  tmp := by decide
-  mo := by decide
-  bits := by decide
-  ry := by decide
-  dy := by decide
-  imm := by decide
-  tv := by decide
-  tt := by decide
-  mt := by decide
-  wz := by cases A <;> decide
-  xmo := by cases A <;> decide +kernel
-  xro := by cases A <;> decide +kernel
-  xbits := by cases A <;> decide +kernel
-  xtbl := by cases A <;> decide +kernel
-  xr := by cases A <;> decide +kernel
 
 /-- The inversion of the table, for the odd windows' configuration. -/
 theorem invSpecJO {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none)
@@ -180,33 +129,9 @@ theorem oneO {c : Cfg} (hc : CfgOk c) :
   show Weierstrass.toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1
   rw [toM_cmont hc]; rfl
 
-/-- What the window method writes besides its slots. -/
-def eVI (A : Impl.Fe48.X86_64.Vec) : List (Nat × Nat) :=
-  (2240, 1296) :: (4096, 3840) :: (880, 96) :: (invJACallW p384xi ++ Proof.Fe48.X86_64.P384.xz A)
-
-theorem vWI : Proof.Fe48.X86_64.P384.VW (jwQO p384xi) (eVI A) (invJACallW p384xi) A where
-  v := ⟨List.mem_cons_self, fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_right _ h)))⟩
-  t := List.mem_cons_of_mem _ List.mem_cons_self
-  d := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
-  i := fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ h)))
-  mo := by cases A <;> decide +kernel
-  ro := by cases A <;> decide +kernel
-  bits := by cases A <;> decide +kernel
-  it := by decide +kernel
-
 /-- What the window method writes besides its slots, for `p384x`. -/
 def eV (A : Impl.Fe48.X86_64.Vec) : List (Nat × Nat) :=
   (2240, 1296) :: (4096, 3840) :: (880, 96) :: (invJACallW p384x ++ Proof.Fe48.X86_64.P384.xz A)
-
-theorem vW : Proof.Fe48.X86_64.P384.VW (jwQO p384x) (eV A) (invJACallW p384x) A where
-  v := ⟨List.mem_cons_self, fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_right _ h)))⟩
-  t := List.mem_cons_of_mem _ List.mem_cons_self
-  d := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
-  i := fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ h)))
-  mo := by cases A <;> decide +kernel
-  ro := by cases A <;> decide +kernel
-  bits := by cases A <;> decide +kernel
-  it := by decide +kernel
 
 /-! ## The six-base comb (`mulQC_ok`, `Comb.lean`) -/
 
@@ -409,13 +334,6 @@ theorem vW : Proof.Fe48.X86_64.P384.VW (jwQO p384xNoAdx) (eV A) (invJACallW p384
   ro := by cases A <;> decide +kernel
   bits := by cases A <;> decide +kernel
   it := by decide +kernel
-
-/-- The curve's constants as `vwindow_ok` states them. -/
-theorem mulQP384Vec_eq : mulQP384Vec A (fun _ c => c) p384xNoAdx = .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p384xNoAdx))
-    (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO p384xNoAdx (2 * p384xNoAdx.C.n))
-      (.seq (Impl.Fe48.X86_64.P384.vwindow (jwQO p384xNoAdx) (Impl.Ecdh.X86_64.Cfg.invJACall p384xNoAdx)
-          (2 * (2 ^ (64 * (jwQO p384xNoAdx).M.n) * 2 ^ (64 * (jwQO p384xNoAdx).M.n)) % Proof.Fe48.X86_64.P384.Cv.p) Impl.Fe48.X86_64.P384.rInv A)
-        (.block (Impl.Ecdh.X86_64.Cfg.fixSign p384xNoAdx)))) := by cases A <;> kernel_rfl
 
 theorem n_lt2 : 2 ^ (64 * p384xNoAdx.n) + 2 * p384xNoAdx.C.n ≤ 2 * 32 ^ (Impl.Ecdh.X86_64.Cfg.jwinJ p384xNoAdx - 1) := by
   decide +kernel

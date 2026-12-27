@@ -276,30 +276,6 @@ theorem minv_ok {s : State} {B : Addr} {Z d : Nat} (hs : Scr s B Z) (h7 : s.gpr 
 /-- The registers a square writes. -/
 def sqRegs : List Reg := [.a3, .a4] ++ tailRegs
 
-/-- `r2Sq`: `x := x² R⁻¹ mod n`, `x` in array 1. -/
-theorem r2Sq_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31)
-    (hZ : slot w 8 ≤ Z) (h2 : s.gpr .a2 = off B (slot w 1)) (h5 : s.gpr .a5 = off B (slot w 2))
-    (h6 : s.gpr .a6 = off B (slot w 3)) (h7 : s.gpr .a7 = off B (slot w 0))
-    (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
-    (hinv : ((Mont.word s.mem B (slot w 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
-    (hB : wordsVal s.mem B (slot w 1) w < wordsVal s.mem B (slot w 0) w) :
-    WP isa r2Sq s fun t =>
-      (wordsVal t.mem B (slot w 1) w < wordsVal s.mem B (slot w 0) w ∧
-        wordsVal t.mem B (slot w 1) w * 2 ^ (64 * w) % wordsVal s.mem B (slot w 0) w =
-          wordsVal s.mem B (slot w 1) w * wordsVal s.mem B (slot w 1) w % wordsVal s.mem B (slot w 0) w ∧
-        Arrays B w [2, 3, 1] s.mem t.mem) ∧
-      Keep sqRegs s t := by
-  unfold r2Sq
-  refine WP.seq (WP.mono (WP.keep [.a3, .a4] (Q := fun t => t.gpr .a3 = off B (slot w 1) ∧
-    t.gpr .a4 = off B (slot w 1) ∧ t.mem = s.mem) (by brun [h2, BitVec.add_zero]) (by rfl) (by rfl))
-    fun t₀ ⟨⟨a3, a4, m0⟩, k0⟩ => ?_)
-  rw [← m0] at hinv hB ⊢
-  refine WP.mono (tail_ok (hs.congr k0.2.2) (o := 1) (a := 1) (b := 1) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) hw2 hw' hZ ((k0.gpr (by decide)).trans h2) a3 a4
-    ((k0.gpr (by decide)).trans h5) ((k0.gpr (by decide)).trans h6) ((k0.gpr (by decide)).trans h7)
-    ((k0.gpr (by decide)).trans ht0) (by rw [k0.gpr (by decide)]; exact hinv) hB)
-    fun t ⟨h, k⟩ => ⟨h, (k0.trans k).mono (by decide)⟩
-
 /-- Arrays 1–3 are `24 (w + 2)` bytes from array 1's offset. -/
 theorem arrays_outside {B : Addr} {w : Nat} {m m' : Mem} (h : Arrays B w [2, 3, 1] m m') :
     Outside B (slot w 1) (24 * (w + 2)) m m' := fun x hx => h x fun j hj => by
@@ -328,106 +304,6 @@ structure SqFrame (extra : List Reg) (s : State) (B : Addr) (Z w N e : Nat) (t :
   x : wordsVal t.mem B (slot w 1) w % N = 2 ^ e * 2 ^ (64 * w) % N
   out : Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem
   keep : Keep (extra ++ sqRegs) s t
-
-private theorem sqFrame_step {extra : List Reg} {s t : State} {B : Addr} {Z w N e : Nat} (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 8 ≤ Z)
-    (hodd : N % 2 = 1) (h : SqFrame extra s B Z w N e t) :
-    WP isa r2Sq t fun u => SqFrame extra s B Z w N (2 * e) u ∧ u.gpr .s8 = t.gpr .s8 := by
-  have hnw := h.scr.nowrap
-  have e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
-  have e0 := e 0; have e1 := e 1; have e8 := e 8
-  have hh : hdrBytes = 256 := rfl
-  have hR := VG.Proof.Bignum.coprime_pow2 hodd (64 * w)
-  refine WP.mono (r2Sq_ok h.scr hw2 hw' hZ h.a2 h.a5 h.a6 h.a7 h.t0 h.inv (by rw [h.n]; exact h.lt))
-    fun u ⟨⟨ul, ue, uo⟩, k⟩ => ?_
-  rw [h.n] at ul ue
-  have uo' := arrays_outside uo
-  have n0 : wordsVal u.mem B (slot w 0) w = N := by rw [Outside.wordsVal uo' (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), h.n]
-  have w0 : Mont.word u.mem B (slot w 0) = Mont.word t.mem B (slot w 0) := Outside.word uo' (by omega_using [e0, e1]) (by omega_using [e0, hh])
-  have g : ∀ r ∈ [Reg.a2, .a5, .a6, .a7, .t0, .t1], u.gpr r = t.gpr r := fun r hr =>
-    k.gpr (by revert r hr; decide)
-  exact ⟨⟨h.scr.congr k.2.2, (g .a2 (by decide)).trans h.a2, (g .a5 (by decide)).trans h.a5,
-    (g .a6 (by decide)).trans h.a6, (g .a7 (by decide)).trans h.a7, (g .t0 (by decide)).trans h.t0,
-    by rw [g .t1 (by decide), w0]; exact h.inv, n0, ul, sq_step hR h.x ue, Outside.trans h.out uo',
-    Keep.trans' h.keep (k.mono (fun _ hr => List.mem_append_right extra hr))⟩, k.gpr (by decide)⟩
-
-/-- The square invariant with just the registers written by `r2Sq`. -/
-abbrev SqI := SqFrame []
-
-theorem sqI_step {s t : State} {B : Addr} {Z w N e : Nat} (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 8 ≤ Z)
-    (hodd : N % 2 = 1) (h : SqI s B Z w N e t) : WP isa r2Sq t (SqI s B Z w N (2 * e)) :=
-  WP.mono (sqFrame_step hw2 hw' hZ hodd h) fun _ h' => h'.1
-
-/-- `r2Squares`, with an odd `N` in array 0, `-N⁻¹ mod 2⁶⁴` in `t1` and `x ≡
-2^w R (mod N)` below `N` in array 1: `x := 2^(128 w) mod N`, changing only
-arrays 1–3. -/
-theorem r2Squares_ok {s : State} {B : Addr} {Z w N : Nat} (hs : Scr s B Z) (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31)
-    (hZ : slot w 8 ≤ Z) (h2 : s.gpr .a2 = off B (slot w 1)) (h5 : s.gpr .a5 = off B (slot w 2))
-    (h6 : s.gpr .a6 = off B (slot w 3)) (h7 : s.gpr .a7 = off B (slot w 0))
-    (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
-    (hinv : ((Mont.word s.mem B (slot w 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
-    (hN : wordsVal s.mem B (slot w 0) w = N) (hodd : N % 2 = 1)
-    (hlt : wordsVal s.mem B (slot w 1) w < N)
-    (hx : wordsVal s.mem B (slot w 1) w % N = 2 ^ w * 2 ^ (64 * w) % N) :
-    WP isa r2Squares s fun t =>
-      wordsVal t.mem B (slot w 1) w = 2 ^ (128 * w) % N ∧
-      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep sqRegs s t := by
-  have I0 : SqI s B Z w N w s := ⟨hs, h2, h5, h6, h7, ht0, hinv, hN, hlt, hx, Outside.refl _ _ _ _, Keep.refl _ _⟩
-  have st := fun {e : Nat} {t : State} (h : SqI s B Z w N e t) => sqI_step hw2 hw' hZ hodd h
-  refine WP.seq (WP.mono (st I0) fun u₁ I1 => WP.seq (WP.mono (st I1) fun u₂ I2 => WP.seq (WP.mono (st I2)
-    fun u₃ I3 => WP.seq (WP.mono (st I3) fun u₄ I4 => WP.seq (WP.mono (st I4) fun u₅ I5 =>
-      WP.mono (st I5) fun t I6 => ?_)))))
-  refine ⟨?_, I6.out, I6.keep⟩
-  rw [← Nat.mod_eq_of_lt I6.lt, I6.x, show 2 * (2 * (2 * (2 * (2 * (2 * w))))) = 64 * w by omega_using [],
-    ← Nat.pow_add, show 64 * w + 64 * w = 128 * w by omega_using []]
-
-private theorem r2_exec_li_six {s : State} {d : Reg} :
-    exec (.li d 6) s = some (s.write d (BitVec.ofNat 64 6)) := by
-  rw [exec_li (by decide)]; rfl
-
-private theorem SqFrame.of_keep {s t u : State} {B : Addr} {Z w N e : Nat} (h : SqFrame [.s8] s B Z w N e t)
-    (k : Keep [.s8] t u) (hm : u.mem = t.mem) : SqFrame [.s8] s B Z w N e u :=
-  ⟨h.scr.congr k.2.2, (k.gpr (by decide)).trans h.a2, (k.gpr (by decide)).trans h.a5,
-    (k.gpr (by decide)).trans h.a6, (k.gpr (by decide)).trans h.a7, (k.gpr (by decide)).trans h.t0,
-    by rw [k.gpr (r := .t1) (by decide), hm]; exact h.inv,
-    by rw [hm]; exact h.n, by rw [hm]; exact h.lt, by rw [hm]; exact h.x, by rw [hm]; exact h.out,
-    Keep.trans' h.keep (k.mono (by decide))⟩
-
-/-- `r2SquaresLoop`, with an odd `N` in array 0, `-N⁻¹ mod 2⁶⁴` in `t1` and `x ≡
-2^w R (mod N)` below `N` in array 1: `x := 2^(128 w) mod N`, changing only
-arrays 1–3. -/
-theorem r2SquaresLoop_ok {s : State} {B : Addr} {Z w N : Nat} (hs : Scr s B Z) (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31)
-    (hZ : slot w 8 ≤ Z) (h2 : s.gpr .a2 = off B (slot w 1)) (h5 : s.gpr .a5 = off B (slot w 2))
-    (h6 : s.gpr .a6 = off B (slot w 3)) (h7 : s.gpr .a7 = off B (slot w 0))
-    (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
-    (hinv : ((Mont.word s.mem B (slot w 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
-    (hN : wordsVal s.mem B (slot w 0) w = N) (hodd : N % 2 = 1)
-    (hlt : wordsVal s.mem B (slot w 1) w < N)
-    (hx : wordsVal s.mem B (slot w 1) w % N = 2 ^ w * 2 ^ (64 * w) % N) :
-    WP isa r2SquaresLoop s fun t =>
-      wordsVal t.mem B (slot w 1) w = 2 ^ (128 * w) % N ∧
-      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep (.s8 :: sqRegs) s t := by
-  have I0 : SqFrame [.s8] s B Z w N w s :=
-    ⟨hs, h2, h5, h6, h7, ht0, hinv, hN, hlt, hx, Outside.refl _ _ _ _, Keep.refl _ _⟩
-  unfold r2SquaresLoop
-  refine WP.seq (WP.mono (WP.keep [.s8] (Q := fun u =>
-    u.gpr .s8 = BitVec.ofNat 64 6 ∧ u.mem = s.mem)
-    (by brun [r2_exec_li_six]) (by rfl) (by rfl)) fun u ⟨⟨hc, hm⟩, k⟩ => ?_)
-  let Inv : Nat → State → Prop := fun j u => SqFrame [.s8] s B Z w N (w * 2 ^ j) u
-  refine WP.mono (wp_countdown (cnt := .s8) (N := 6) (by decide) (by decide) Inv
-    (fun j _ t I _ => ?_) (by simp only [Inv, Nat.pow_zero, Nat.mul_one]; exact I0.of_keep k hm) hc)
-    fun t I6 => ?_
-  · refine WP.seq (WP.mono (sqFrame_step hw2 hw' hZ hodd I) fun u₁ ⟨I1, g⟩ => ?_)
-    refine WP.mono (dec_ok u₁ .s8) fun u₂ e2 => ?_
-    subst e2
-    have he : w * 2 ^ (j + 1) = 2 * (w * 2 ^ j) := by rw [Nat.pow_succ, ← Nat.mul_assoc, Nat.mul_comm _ 2]
-    refine ⟨?_, ?_⟩
-    · show SqFrame [.s8] s B Z w N (w * 2 ^ (j + 1)) _
-      rw [he]
-      exact I1.of_keep (Keep.write _ _ _) (mem_write _ _ _)
-    · gsimp; rw [g]
-  · refine ⟨?_, I6.out, I6.keep⟩
-    have h6 : w * 2 ^ 6 = 64 * w := by rw [show (2 : Nat) ^ 6 = 64 from rfl, Nat.mul_comm]
-    rw [← Nat.mod_eq_of_lt I6.lt, I6.x, h6, ← Nat.pow_add, show 64 * w + 64 * w = 128 * w by omega_using []]
 
 /-! ## `R² mod n` -/
 

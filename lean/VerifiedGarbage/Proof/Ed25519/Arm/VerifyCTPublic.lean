@@ -120,19 +120,6 @@ theorem pointTableWrite_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllL
     tk.lim ho hn (um ▸ hl), (tk.env ho hn).trans (congrArg (fun m => env m b) um),
     tp.trans (congrArg (fun m => point (env m b) 0 1 2 3) um)⟩
 
-theorem pointTableRead_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b)
-    (o : Nat) (ho : 1632 ≤ o) (hn : o + 128 ≤ 8192) :
-    WP isa (.block (pointTableRead o)) s fun t => AccKeep b s t ∧ AllLim t.mem b ∧
-      point (env t.mem b) 0 1 2 3 = tablePoint s.mem b o ∧
-      ∀ i : Slot, 4 ≤ i.val → env t.mem b i = env s.mem b i := by
-  unfold pointTableRead
-  rw [WP.block_append_iff]
-  refine WP.mono (scratchAddr_ok hc o (by omega_using [hn])) fun u ⟨ur, um, up⟩ => ?_
-  refine WP.mono (pointFromTable_ok (hc.of_rest ur (by decide)) (um ▸ hl) up ho hn) fun t ⟨tp, tl, tk⟩ => ?_
-  refine ⟨(AccKeep.of_rest ur (by decide) um).trans (AccKeep.of_table tk (by decide) (by decide)), tl,
-    tp.trans (congrArg (fun m => tablePoint m b o) um), fun i hi => ?_⟩
-  exact (tk.high i hi).trans (congrArg (fun m => env m b i) um)
-
 theorem fromTableFn_noCalls : fromTableFn.noCalls = true := rfl
 theorem toTableFn_noCalls : toTableFn.noCalls = true := rfl
 
@@ -465,7 +452,6 @@ end VG.Proof.Ed25519.Arm
 end
 
 end
-
 
 /-! Merged from `Proof.Ed25519.Arm.VerifyBody`. -/
 
@@ -1801,7 +1787,6 @@ theorem decOk_succ (m : Mem) (pk sig : BitVec 32) (k : Nat) :
 theorem decOk_two (m : Mem) (pk sig : BitVec 32) :
     decOk m pk sig 2 = ((inPoint m pk sig 0).isSome && (inPoint m pk sig 1).isSome) := by
   simp only [decOk, Bool.true_and]
-
 
 /-- Before the decoding `k` (`A`'s, then `R`'s), from the state `s₀` before the loop. -/
 structure DecAt (s₀ : State) (b pk sig : BitVec 32) (k : Nat) (s : State) : Prop where

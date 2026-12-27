@@ -114,20 +114,6 @@ def dataOf (pc : Bool) (s : State) : Data :=
       (·.toNat),
     (if pc then Spec.Rsa.privatePrecomputedLeak s.mem (stackArg s 15) (s.gpr .r7).toNat else []), s.sp)
 
-theorem pub_data {s₁ s₂ : State} (h : (Proof.RsaPkcs1Enc.decryptContract abi stackBytes).pub s₁ s₂) :
-    dataOf false s₁ = dataOf false s₂ := by
-  have e : stackBytes = 3647 + 1 := rfl
-  rw [e] at h
-  sig_pub [Proof.RsaPkcs1Enc.decryptContract, Proof.RsaPkcs1Enc.decryptSig, abi, argRegs, stackArgs_fifteen,
-    List.append_eq] at h
-  simp only [List.getD_cons_succ, List.getD_cons_zero] at h
-  obtain ⟨hsp, hl, h3, h4, h5, h6, h7, h8, h9, h10, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13,
-    a14⟩ := h
-  unfold dataOf
-  rw [hl]
-  simp only [argRegs, nArgs, Bool.false_eq_true, ↓reduceIte, List.map_cons, List.map_nil, stackArgs_fifteen, h3,
-    h4, h5, h6, h7, h8, h9, h10, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, hsp]
-
 /-- The public data's facts. -/
 structure Same (pc : Bool) (s₁ s₂ : State) : Prop where
   gpr : ∀ r ∈ argRegs, s₁.gpr r = s₂.gpr r

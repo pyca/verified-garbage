@@ -1930,8 +1930,7 @@ end
 
 For each implementation `c` of `vg_rsa_private_crt`
 (a variant of `RsaPrivateCrt`), `vg_rsa_private_checked` calling it, the
-internal function the padding functions call, is a `PrivImpl`
-(`privOf`).
+internal function the padding functions call, is a `PrivImpl`.
 -/
 
 @[expose] public section

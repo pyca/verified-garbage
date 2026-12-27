@@ -2,7 +2,10 @@ module
 
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 
-public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Search.Implies
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Search.Contract
+public import VerifiedGarbage.Proof.RsaKeyGen.SearchContract
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.Contract
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Verified
 public import VerifiedGarbage.Proof.MillerRabin.Arm.Backend
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Search.Entry
@@ -1242,11 +1245,6 @@ theorem cand_stack (v : RoundImpl) (um : Bool) :
     List.length_cons, List.length_nil] at h3 ⊢
   omega_using [h1, h2, h3]
 
-theorem search_verified_of (c : Cand) :
-    Verified target (Impl.RsaKeyGen.Arm.Search.code c.call)
-      (Proof.RsaKeyGen.primeSearchContract (abi.withConsts trialConsts) stackUse) :=
-  Verified.of_correct (search_correct c) (search_constantTime c) search_implies
-
 /-- `vg_rsa_keygen_candidate` calling the shared round `v`, and `inverse`'s
 `umaal` variant where `um` (`Proof/Variants/RsaInverse/Arm.lean`), as the
 search calls it. -/
@@ -1259,9 +1257,5 @@ def Cand.ofRound [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) : Ca
 /-- The search calling it. -/
 abbrev searchCode [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) : Prog isa :=
   Impl.RsaKeyGen.Arm.Search.code (Cand.ofRound v um).call
-
-theorem search_verified [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) :
-    Verified target (searchCode v um) (Proof.RsaKeyGen.primeSearchContract (abi.withConsts trialConsts) stackUse) :=
-  search_verified_of (Cand.ofRound v um)
 
 end VG.Proof.RsaKeyGen.Arm.Search

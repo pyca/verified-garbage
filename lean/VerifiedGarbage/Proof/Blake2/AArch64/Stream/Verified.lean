@@ -1723,21 +1723,11 @@ theorem updateS_correctW {W : Nat} (hW : 104 ≤ W) (hW' : W ≤ 576) (st : Stat
       (updateAArch64 s W).post st s' :=
   WP.withPreservedV (Update.correct okS calleeS hW hW' hs) (by lit_decide)
 
-theorem updateS_correct (st : State) (hs : (updateAArch64 s).pre st) :
-    ∃ t s', Exec isa (Impl.Blake2.AArch64.Stream.update s) st t s' ∧ abiPreserved st s' ∧
-      (updateAArch64 s).post st s' :=
-  updateS_correctW (by decide) (by decide) st hs
-
 theorem finalizeS_correctW {W : Nat} (hW : 104 ≤ W) (hW' : W ≤ 576) (st : State)
     (hs : (finalizeAArch64 s W).pre st) :
     ∃ t s', Exec isa (Impl.Blake2.AArch64.Stream.finalize s) st t s' ∧ abiPreserved st s' ∧
       (finalizeAArch64 s W).post st s' :=
   WP.withPreservedV (Finalize.correct okS calleeS hW hW' hs) (by lit_decide)
-
-theorem finalizeS_correct (st : State) (hs : (finalizeAArch64 s).pre st) :
-    ∃ t s', Exec isa (Impl.Blake2.AArch64.Stream.finalize s) st t s' ∧ abiPreserved st s' ∧
-      (finalizeAArch64 s).post st s' :=
-  finalizeS_correctW (by decide) (by decide) st hs
 
 theorem initS_verified :
     Verified AArch64.target (Impl.Blake2.AArch64.Stream.init s)
@@ -1746,23 +1736,6 @@ theorem initS_verified :
     contract_implies [Spec.Blake2.initSContract, Spec.Blake2.initSSig, Proof.Blake2.initAArch64,
       Spec.Blake2.bufOff, Spec.Blake2.blockBytes, AArch64.abi, AArch64.argRegs] [initSat]
       using initSat 32)
-
-theorem updateS_verified :
-    Verified AArch64.target (Impl.Blake2.AArch64.Stream.update s)
-      (Proof.Blake2.updateSScratchContract AArch64.abi 16) :=
-  Verified.of_correct updateS_correct updateS_ct (by
-    sig_implies [Proof.Blake2.updateSScratchContract, Proof.Blake2.updateSScratchSig, Proof.Blake2.updateAArch64,
-      Spec.Blake2.bufOff, Spec.Blake2.blockBytes, AArch64.abi, AArch64.argRegs]
-      [updateSat] using updateSat 32)
-
-theorem finalizeS_verified :
-    Verified AArch64.target (Impl.Blake2.AArch64.Stream.finalize s)
-      (Proof.Blake2.finalizeSScratchContract AArch64.abi 16) :=
-  Verified.of_correct finalizeS_correct finalizeS_ct (by
-    sig_implies [Proof.Blake2.finalizeSScratchContract, Proof.Blake2.finalizeSScratchSig,
-      Proof.Blake2.finalizeAArch64, Spec.Blake2.bufOff, Spec.Blake2.blockBytes, AArch64.abi,
-      AArch64.argRegs]
-      [finalizeSat] using finalizeSat 32)
 
 /-! ## `update` and `finalize` with their working space in a frame of their own
 

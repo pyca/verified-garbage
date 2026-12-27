@@ -628,87 +628,6 @@ theorem finPadCall (P : Permutation) {st op sc B : Addr} {len rate : Nat} (hL : 
   rw [hpost msg (by unfold Spec.Sha3.Repr; rw [hce]; exact hm') hp]
   rfl
 
-/-- `squeeze`'s precondition at the call, narrowed to the state, `out` and
-the first 640 bytes of `scratch`. -/
-theorem finSqz_pre {st op sc B : Addr} {len rate : Nat} (hL : Lay st op sc B len) (hr : rate ∈ rates)
-    (hl : len < 2 ^ 32) {t : State} (hdi : t.gpr .rdi = st) (hsi : t.gpr .rsi = BitVec.ofNat 64 rate)
-    (hdx : t.gpr .rdx = 0) (hcx : t.gpr .rcx = op) (h8 : t.gpr .r8 = BitVec.ofNat 64 len)
-    (h9 : t.gpr .r9 = sc) (hsp : t.gpr .rsp = B + BitVec.ofNat 64 16) :
-    Proof.Sha3.squeezeX86_64.pre (t.callEntry.withRegions [] [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩]) := by
-  obtain hr64 : rate < 2 ^ 64 := by simp [rates] at hr; omega_using [hr]
-  obtain hl64 : len < 2 ^ 64 := by omega_using [hl]
-  obtain hsc := hL.st_sc.sub_right (sub_prefix sc (n := 640) (by omega_using []))
-  obtain hosc := hL.op_sc.sub_right (sub_prefix sc (n := 640) (by omega_using []))
-  obtain ⟨r1, r2⟩ := call_disj hL.stk_st
-  obtain ⟨r3, r4⟩ := call_disj hL.stk_op
-  obtain ⟨r5, r6⟩ := call_disj (hL.stk_sc.sub_right (sub_prefix sc (n := 640) (by omega_using [])))
-  simp only [Proof.Sha3.squeezeX86_64, gpr_ce _ _ _ (by decide : Reg.rdi ≠ .rsp),
-    gpr_ce _ _ _ (by decide : Reg.rsi ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.rdx ≠ .rsp),
-    gpr_ce _ _ _ (by decide : Reg.rcx ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.r8 ≠ .rsp),
-    gpr_ce _ _ _ (by decide : Reg.r9 ≠ .rsp), State.withRegions_gpr, State.callEntry_rsp,
-    State.withRegions_rd, State.withRegions_wr, hdi, hsi, hdx, hcx, h8, h9, hsp, b16_8, b8_8,
-    BitVec.toNat_ofNat, Nat.mod_eq_of_lt hr64, Nat.mod_eq_of_lt hl64]
-  exact ⟨trivial, trivial, hL.st_op, hsc, hosc, r1, r3, r5, r2, r4, r6, hr, by simp⟩
-
-theorem finSqz_cov {st op sc : Addr} {len : Nat} {t : State}
-    (hwr : t.wr = [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 656⟩]) :
-    Covers ([] ++ [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩]) (t.rd ++ t.wr) ∧
-      Covers [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩] t.wr := by
-  refine ⟨Covers.of_sub fun r hr' => ?_, Covers.of_sub fun r hr' => ?_⟩
-  all_goals
-    simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr'
-    rcases hr' with rfl | rfl | rfl
-    · exact ⟨⟨st, 200⟩, by simp [hwr], 0, by simp, by simp⟩
-    · exact ⟨⟨op, len⟩, by simp [hwr], 0, by simp, by simp⟩
-    · exact ⟨⟨sc, 656⟩, by simp [hwr], 0, by simp, by simp⟩
-
-/-- The call of `squeeze`, from position 0, for `len` bytes into `out`. -/
-theorem finSqzCall (P : Permutation) {st op sc B : Addr} {len rate : Nat} (hL : Lay st op sc B len) (hr : rate ∈ rates)
-    (hl : len < 2 ^ 32) {t : State} (hwr : t.wr = [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 656⟩])
-    (hdi : t.gpr .rdi = st) (hsi : t.gpr .rsi = BitVec.ofNat 64 rate) (hdx : t.gpr .rdx = 0)
-    (hcx : t.gpr .rcx = op) (h8 : t.gpr .r8 = BitVec.ofNat 64 len) (h9 : t.gpr .r9 = sc)
-    (hsp : t.gpr .rsp = B + BitVec.ofNat 64 16) :
-    WP isa (Impl.Sha3.X86_64.Stream.squeezeCall P.callee) t fun u =>
-      u.rd = t.rd ∧ u.wr = t.wr ∧ (∀ r ∈ calleeSaved, u.gpr r = t.gpr r) ∧
-      Frame [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩, below (B + BitVec.ofNat 64 16) 16] t.mem u.mem ∧
-      bytesAt u.mem op len = Spec.Sha3.squeezeFrom rate (stateAt t.mem st) 0 len := by
-  obtain hr64 : rate < 2 ^ 64 := by simp [rates] at hr; omega_using [hr]
-  obtain hl64 : len < 2 ^ 64 := by omega_using [hl]
-  obtain ⟨r1, -⟩ := call_disj hL.stk_st
-  refine WP.call (k := Proof.Sha3.squeezeX86_64) (Stream.Squeeze.squeezeWith_correct P) (squeeze_nosp P)
-    (by rw [squeeze_depth P]; decide) (rd := []) (wr := [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩])
-    (finSqz_pre hL hr hl hdi hsi hdx hcx h8 h9 hsp) (finSqz_cov hwr).1 (finSqz_cov hwr).2
-    fun u h1 h2 h3 h4 _ ⟨s₂, hm, _, hpost, _⟩ => ⟨h1, h2, h3,
-      by rw [squeeze_depth P, hsp] at h4; exact h4, ?_⟩
-  simp only [gpr_ce _ _ _ (by decide : Reg.rdi ≠ .rsp),
-    gpr_ce _ _ _ (by decide : Reg.rsi ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.rdx ≠ .rsp),
-    gpr_ce _ _ _ (by decide : Reg.rcx ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.r8 ≠ .rsp),
-    State.withRegions_mem, hdi, hsi, hdx, hcx, h8, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hr64,
-    Nat.mod_eq_of_lt hl64, hm] at hpost
-  obtain hce : stateAt t.callEntry.mem st = stateAt t.mem st := by
-    refine stateAt_frame (rs := [⟨B + BitVec.ofNat 64 8, 8⟩]) ?_ (by simpa using r1.symm)
-    rw [State.callEntry_mem, hsp, b16_8]
-    exact Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _ (Region.contains_self _ _)
-  rw [hpost, hce]
-  simp
-
-/-- After `finSqzArgs`. -/
-theorem finSqz_ok {rate len : Nat} (hr : rate < 2 ^ 32) (hl : len < 2 ^ 32) (s : State) :
-    WP isa (.block (finSqzArgs rate len)) s fun t =>
-      t.rd = s.rd ∧ t.wr = s.wr ∧ t.mxcsr = s.mxcsr ∧ t.mem = s.mem ∧
-      t.gpr .rsi = BitVec.ofNat 64 rate ∧ t.gpr .rdx = 0 ∧ t.gpr .rcx = s.gpr .r13 ∧
-      t.gpr .r8 = BitVec.ofNat 64 len ∧ t.gpr .r9 = s.gpr .r12 ∧
-      ∀ r, r ≠ .rsi → r ≠ .rdx → r ≠ .rcx → r ≠ .r8 → r ≠ .r9 → t.gpr r = s.gpr r := by
-  apply WP.of_runBlock
-  simp only [finSqzArgs, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, execAlu32,
-    BitVec.xor_self, Option.bind_some, RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags,
-    RegUpd.wr_arithFlags, State.setReg32, Option.map_some, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg,
-    RegUpd.wr_setReg, RegUpd.mxcsr_setReg, reduceCtorEq, ite_false, ite_true, Option.some.injEq,
-    exists_eq_left', setWidth_ofNat hr, setWidth_ofNat hl]
-  refine ⟨trivial, trivial, rfl, trivial, trivial, by decide, trivial, trivial, trivial,
-    fun r h1 h2 h3 h4 h5 => ?_⟩
-  simp only [h1, h2, h3, h4, h5, ite_false]
-
 /-- After `finRestore`, from a state with `rbx` = `sc`. -/
 theorem finRestore_ok {sc : Addr} {s : State} (hbx : s.gpr .r12 = sc)
     (h1 : InRegions (s.rd ++ s.wr) (sc + BitVec.ofNat 64 640) 8)
@@ -814,7 +733,6 @@ theorem copyWords_ok (s : State) (n : Nat)
         have he : 8 * n + (j - 8 * n) = j := by omega_using [h]
         simpa only [he] using copiedWord_byte s.mem t.mem (s.gpr .rdi) (s.gpr .r13) (d := 8 * n) hj'
 
-
 theorem copyTail_step (s : State) (d : Nat)
     (hi : InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 d) 4)
     (ho : InRegions s.wr (s.gpr .r13 + BitVec.ofNat 64 d) 4) :
@@ -883,7 +801,6 @@ theorem copyTail_ok (s t : State) (n : Nat) (ht : CopyState s (s.gpr .r13) (8 * 
       have he : 8 * n + (j - 8 * n) = j := by omega_using [h]
       simpa only [he] using copiedTail_byte s.mem t.mem (s.gpr .rdi) (s.gpr .r13) (d := 8 * n) hj'
 
-
 theorem coversPrefix {p : Addr} {a b : Nat} {rs : List Region} (h : a ≤ b)
     (hc : Covers [⟨p, b⟩] rs) : Covers [⟨p, a⟩] rs := by
   intro x k ⟨r, hr, hx⟩
@@ -923,7 +840,6 @@ theorem copied_squeeze {s t : State} {len rate : Nat}
     rw [Proof.Sha3.squeezeFrom_getElem hr hr' _ hi, Nat.zero_add,
       Nat.div_eq_of_lt (by omega_using [hi, hl]), Nat.mod_eq_of_lt (by omega_using [hi, hl])]
     rw [hc.out i hi, Proof.Sha3.iterF, Nat.repeat, Proof.Sha3.byteOf_stateAt _ _ (by omega_using [hi, hl, hr'])]
-
 
 theorem finCopyCall {st op sc B : Addr} {len rate : Nat}
     (hL : Lay st op sc B len) (hr : rate ∈ Spec.Sha3.rates) (hl : len ≤ rate)
@@ -1081,11 +997,6 @@ def G2 (σ u : State) : Prop :=
   u.rd = σ.rd ∧ u.wr = σ.wr ∧ u.gpr .rdi = σ.gpr .rdi ∧ u.gpr .r12 = σ.gpr .rcx ∧
     u.gpr .r13 = σ.gpr .rdx ∧ u.gpr .rsp = σ.gpr .rsp
 
-def G3 (rate len : Nat) (σ v : State) : Prop :=
-  v.rd = σ.rd ∧ v.wr = σ.wr ∧ v.gpr .rdi = σ.gpr .rdi ∧ v.gpr .rsi = BitVec.ofNat 64 rate ∧
-    v.gpr .rdx = 0 ∧ v.gpr .rcx = σ.gpr .rdx ∧ v.gpr .r8 = BitVec.ofNat 64 len ∧
-    v.gpr .r9 = σ.gpr .rcx ∧ v.gpr .r12 = σ.gpr .rcx ∧ v.gpr .rsp = σ.gpr .rsp
-
 theorem g1_ok {H : Spec.Sha3.HashFn} (hr : H.rate < 2 ^ 32) {σ : State} (hp : (finX86_64 H).pre σ) :
     WP isa (.block (finPadArgs H.rate)) σ (G1 H.rate σ) :=
   WP.mono (finPad_ok hr hp.2.1) fun _ ⟨h1, h2, _, _, h5, h6, h7, h8, h9, h10, h11, h12⟩ =>
@@ -1148,8 +1059,6 @@ theorem finBody_ct (P : Permutation) {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rat
         · rw [ha.2.2.2.1, hb.2.2.2.1, q4]) hb₂
   exact (hP _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
-/-! ### `Verified` -/
-
 /-! ### The code with any permutation, from the code with a hole -/
 
 theorem update_fill (c : Impl.Sha3.X86_64.Stream.Callee) (rate : Nat) :
@@ -1175,7 +1084,6 @@ theorem finalize_fill (c : Impl.Sha3.X86_64.Stream.Callee) (rate len : Nat) :
 theorem finBody_fill (c : Impl.Sha3.X86_64.Stream.Callee) (rate len : Nat) :
     (finBody c rate len).eraseNames = Code.fillDeep c.code.eraseNames (finBody hole rate len).eraseNames := by
   kernel_rfl
-
 
 theorem finBody_verified' (P : Permutation) {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate ∈ rates)
     (hl : H.len < 2 ^ 32) (hlen : H.len ≤ H.rate) (hmod : H.len % 8 = 0 ∨ H.len % 8 = 4)

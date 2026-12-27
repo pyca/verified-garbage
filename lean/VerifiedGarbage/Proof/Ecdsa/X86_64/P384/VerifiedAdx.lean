@@ -51,18 +51,11 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Wei
 compared by unfolding (which would evaluate the order's bits). -/
 
 theorem p384x_C : p384x.C = p384.C := rfl
-theorem p384x_n : p384x.n = p384.n := rfl
-theorem p384x_comb : p384x.comb = p384.comb := rfl
 
 theorem p384x_sh : p384x.sh = 0 := by
   unfold Cfg.sh
   rw [p384x_C]
   exact p384_sh
-
-theorem p384x_combConsts : p384x.combConsts = [("VG_P384_COMB", p384W)] := by
-  unfold Cfg.combConsts Cfg.combWords Cfg.R
-  rw [p384x_comb, p384x_C, p384x_n]
-  rfl
 
 theorem p384x_ok (hI : InvSounds) : CfgOk p384x where
   n0 := by decide
@@ -95,93 +88,5 @@ theorem p384x_ok (hI : InvSounds) : CfgOk p384x where
   comb_am3 := fun _ _ => by unfold AM3; decide +kernel
   am3 := by unfold AM3; decide +kernel
   even _ := by decide
-
-/-- `[k]G` is a call of `vg_p384_mul_base_adx`, which calls the products
-of its last addition. -/
-theorem p384x_mulBase : MulBaseOkI p384x :=
-  ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
-
-theorem p384x_tbls (hL : Law Spec.P384.curve)
-    (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start) :
-    CombTbls p384x := by
-  refine ⟨fun d h => ?_, fun _ h => by cases h⟩
-  cases h
-  have hb := Proof.P384.booth (J := 55) (k := p384x.n) hL rfl rfl
-  rw [show 64 * p384x.n = p384x.combBits from rfl] at hb
-  exact ⟨hT, fun _ => hb⟩
-
-theorem pre_of_x {s : State} (h : signX86_64.pre s) : Pre p384x s := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h
-  refine ⟨by rw [h1, p384x_combConsts, p384x_C, show p384.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
-    Abi.constRegions_nil, List.cons_append, List.nil_append], h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, ?_⟩
-  rw [TblsHeld, p384x_combConsts, Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
-  refine ⟨fun c hc => ?_, fit, fun r hr => hdw r ?_⟩
-  · simp only [List.mem_singleton] at hc; subst hc; exact held
-  · rw [h2] at hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-    rcases hr with h | h <;> simp [h]
-
-/-- `InlineOkN`, calls nested two deep (`vg_p384_mul_base` calls the
-products), checked once for every theorem that needs it. -/
-theorem sign_inlineOk_adx : signP384Adx.InlineOkN 2 = true := by lit_decide
-
-/-- The signature inlined at every depth is the code the proofs run. -/
-theorem sign_inlineAll_adx : (signP384Adx.joinCallsTo "vg_divsteps14").inlineAll = signI p384x := by kernel_rfl
-
-private theorem sign_tailX_adx : tailX (signP384Adx.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
-
-theorem sign_x86_adx (hL : Law Spec.P384.curve)
-    (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
-    (hI : InvSounds) (s : State)
-    (hs : signX86_64.pre s) :
-    ∃ t s', Exec isa signP384Adx.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p384x) (p384x_ok hI).toBaseCfgOk hL
-    (p384x_tbls hL hT) (pre_of_x hs) p384x_mulBase
-    (by have hx := sign_tailX_adx; rw [sign_inlineAll_adx] at hx; exact hx)
-  replace he := SameRuns.of_joinCallsTo sign_inlineAll_adx _ _ _ he
-  have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_adx
-  have hmx : signP384Adx.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
-    exact Code.allInstrs_inlineAll (by lit_decide)
-  have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk_adx)).2.2
-  obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec hmx he
-    ⟨fun r hr => ?_, ?_⟩, hpost⟩
-  · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
-    · exact Exec.gpr hsp he
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-  · rw [hwr] at F
-    exact F.readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false]
-      rintro r (rfl | rfl)
-      · exact hro
-      · exact hrs) (by decide)
-
-theorem sign_ct_adx : ConstantTime isa signX86_64.pre signX86_64.pub signP384Adx :=
-  VG.Taint.constantTime_mapBlocks (c' := signErasedAdx) (taintSym_eraseInv ["VG_P384_COMB"])
-    (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) rfl
-    (fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-      · exact h1
-      · exact h2
-      · exact h3
-      · exact h4
-      · exact h5
-      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩)
-    rfl (by taint_decide)
-
-/-- `sign_call_x86` with BMI2 and ADX. -/
-theorem sign_call_x86_adx (hL : Law Spec.P384.curve)
-    (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
-    (hI : InvSounds) (s : State) (hs : signX86_64.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
-    ∃ t s', Exec isa signP384Adx s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
-  ok_of_inlineAll (k := signX86_64) sign_inlineOk_adx (by decide) (sign_x86_adx hL hT hI)
-    (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
 
 end VG.Proof.Ecdsa.X86_64.P384

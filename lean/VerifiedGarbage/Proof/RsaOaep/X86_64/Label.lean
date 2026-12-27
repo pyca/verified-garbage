@@ -11,8 +11,8 @@ import VerifiedGarbage.Proof.Framework.Offset
 /-!
 # RSAES-OAEP on x86-64: the label's hash
 
-`hashLabel H o` writes the label's hash `H(label)` to `scratch + o`
-(`hashLabel_frame_ok`): `init`, `update` with the label (from its slots, in the
+`hashLabel H o` writes the label's hash `H(label)` to `scratch + o`:
+ `init`, `update` with the label (from its slots, in the
 caller's memory), and `finalize`. The working space changes only within the
 hash function's ranges and the digest's 64 bytes at `o`.
 -/
@@ -94,81 +94,5 @@ theorem hash_frame_large {F S : Addr} {rgs : List (Nat × Nat)} {m m' : Mem}
     exact ⟨⟨S, oRsa⟩, by simp, Offset.sub_base S (hr p hp)⟩
   · obtain rfl := List.mem_singleton.mp h
     exact ⟨retR F, by simp, fun _ h => h⟩
-
-include hG in
-theorem hashLabel_frame_ok {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hG.SH.H.hash x) {u : State} {F S : Addr}
-    (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64} (R : Rep u.mem F S V W) {lab : Addr} {labLen : Nat}
-    (A : LabAt u F S W lab labLen) {o : Nat} (ho : o = oDig ∨ o = oLh) :
-    WP isa (hashLabel G o) u fun u' => Lay u' F S ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
-      (∀ r ∈ calleeSaved, u'.gpr r = u.gpr r) ∧
-      Frame [⟨S, oRsa⟩, retR F] u.mem u'.mem ∧
-      ∃ V', Rep u'.mem F S V' W ∧ (∀ x, ¬ inR (labR o) x → V' x = V x) ∧
-        ∀ i < G.D, V' (o + i) = (Hs.hash (Spec.Rsa.bytesAt u.mem lab labLen)).getD i 0 := by
-  obtain ⟨hzS, hzF, hzW, hzDF, hzD⟩ := sizes hG
-  have hoo : oSt + 256 ≤ o ∧ o + 64 ≤ oW := by rcases ho with rfl | rfl <;> decide
-  have hlen := A.len
-  unfold hashLabel seqs seqs seqs seqs seqs
-  refine WP.seq (WP.mono (scr_ok L (d := .rdi) (by decide) (o := oSt) (by decide)) fun u1 ⟨hdi1, hm1, k1⟩ => ?_)
-  have L1 : Lay u1 F S := L.congr (k1.gpr (by decide)) k1.2.2 (by rw [hm1])
-  have R1 : Rep u1.mem F S V W := hm1 ▸ R
-  refine WP.seq (WP.mono (init_ok hG L1 R1 hdi1) fun u2 ⟨L2, rd2, wr2, cs2, R2, hF2, hr2⟩ => ?_)
-  obtain ⟨V2, R2, hV2, -⟩ := Rep.ex R2
-  have A2 : LabAt u2 F S W lab labLen := A.congr (rd2.trans k1.2.1) (wr2.trans k1.2.2) rfl rfl
-  refine WP.seq (WP.mono (labA_ok L2 R2 A2) fun u3 ⟨hdi3, hsi3, hdx3, hcx3, h83, hm3, k3⟩ => ?_)
-  have L3 : Lay u3 F S := L2.congr (k3.gpr (by decide)) k3.2.2 (by rw [hm3])
-  have R3 : Rep u3.mem F S V2 W := hm3 ▸ R2
-  have A3 : LabAt u3 F S W lab labLen := A2.congr k3.2.1 k3.2.2 rfl rfl
-  refine WP.seq (WP.mono (updExt_ok hG L3 R3 A3.len A3.cov A3.dS A3.dK hdi3 hdx3 hcx3 h83)
-    fun u4 ⟨L4, rd4, wr4, cs4, R4, hF4, hr4⟩ => ?_)
-  have hR4 := hr4 [] (hm3 ▸ hr2) (by rw [hsi3]; rfl)
-  rw [List.nil_append, hm3] at hR4
-  obtain ⟨V4, R4, hV4, -⟩ := Rep.ex R4
-  refine WP.seq (WP.mono (labF_ok L4 R4 A.hll (o := o) (by rcases ho with rfl | rfl <;> decide))
-    fun u5 ⟨hdi5, hsi5, hdx5, hcx5, hm5, k5⟩ => ?_)
-  have L5 : Lay u5 F S := L4.congr (k5.gpr (by decide)) k5.2.2 (by rw [hm5])
-  have R5 : Rep u5.mem F S V4 W := hm5 ▸ R4
-  refine WP.mono (fin_frame_ok hG L5 R5 (o := o) (Or.inr hoo) hdi5 hdx5 hcx5) fun u6 ⟨L6, rd6, wr6, cs6, R6, hF6, hr6⟩ => ?_
-  have hlb : (Spec.Rsa.bytesAt u2.mem lab labLen).length = labLen := by
-    simp [Spec.Rsa.bytesAt]
-  have hdig := hr6 _ (hm5 ▸ hR4) (by rw [hlb]; omega_using [hlen]) (by rw [hsi5, hlb])
-  have hlab : Spec.Rsa.bytesAt u2.mem lab labLen = Spec.Rsa.bytesAt u.mem lab labLen := by
-    rw [← hm1]
-    simp only [Spec.Rsa.bytesAt]
-    refine List.map_congr_left fun i hi => hF2.bytes (R := ⟨lab, labLen⟩) (fun r hr => ?_) (by show labLen ≤ 2 ^ 64; omega_using [hlen])
-      (List.mem_range.mp hi)
-    rcases List.mem_append.mp hr with hr | hr
-    · simp only [regs, List.map_cons, List.map_nil, List.mem_singleton] at hr; subst hr
-      have h1 : oSt + G.S ≤ oRsa := by unfold oSt oRsa; omega_using [hzS]
-      have hs : Region.Sub ⟨off S oSt, G.S⟩ ⟨S, oRsa⟩ := Offset.sub_base S h1
-      exact A.dS.sub_right hs
-    · rw [List.mem_singleton.mp hr]; exact A.dK.symm
-  obtain ⟨V6, R6, hV6, hV6'⟩ := Rep.ex R6
-  have frame2 := hash_frame_large (by
-    simp only [List.mem_singleton]
-    rintro r rfl
-    unfold oSt oRsa
-    omega) hF2
-  have frame4 := hash_frame_large (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl) <;> dsimp only [oSt, oW, oRsa] <;> omega_arith) hF4
-  have frame6 := hash_frame_large (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl | rfl)
-    · unfold oSt oRsa; omega
-    · rcases ho with rfl | rfl <;> dsimp only [oDig, oLh, oRsa] <;> omega_using [hzF]
-    · unfold oW oRsa; omega) hF6
-  rw [hm1] at frame2
-  rw [hm3] at frame4
-  rw [hm5] at frame6
-  refine ⟨L6, rd6.trans (k5.2.1.trans (rd4.trans (k3.2.1.trans (rd2.trans k1.2.1)))),
-    wr6.trans (k5.2.2.trans (wr4.trans (k3.2.2.trans (wr2.trans k1.2.2)))), fun r hr => ?_, (frame2.trans frame4).trans frame6, V6, R6,
-    fun x hx => ?_, fun i hi => ?_⟩
-  · rw [cs6 r hr, keep_cs' k5 (cs_disj _ (by decide)) r hr, cs4 r hr, keep_cs' k3 (cs_disj _ (by decide)) r hr,
-      cs2 r hr, keep_cs' k1 (cs_disj _ (by decide)) r hr]
-  · simp only [labR, inR_cons, inR_nil, or_false] at hx
-    rw [hV6 _ (by simp only [inR_cons, inR_nil, or_false]; omega_using [hzS, hzF, hzW, hx]),
-      hV4 _ (by simp only [inR_cons, inR_nil, or_false]; omega_using [hzS, hzW, hx]),
-      hV2 _ (by simp only [inR_cons, inR_nil, or_false]; omega_using [hzS, hx])]
-  · rw [hV6' _ (by simp only [inR_cons, inR_nil, or_false]; omega_using [hzDF, hi]), hdig i hi, hHh, hlab]
 
 end VG.Proof.RsaOaep.X86_64

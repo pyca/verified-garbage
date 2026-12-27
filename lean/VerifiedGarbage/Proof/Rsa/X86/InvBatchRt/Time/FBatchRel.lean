@@ -186,57 +186,6 @@ theorem relVirtualize (hG : Stable VG.Proof.Weierstrass.X86.Inv.wordClob G) (hn2
   relOp (by decide) hG (ws1 (by have := rv_a len 2; omega_using [this]) (by have := rv_a len 2; omega_using [hfit, this]))
     (fun s hb _ => WP.mono (virtualize_ok hb hn2) fun _ ⟨H, _, K, O⟩ => ⟨H, K, O.unch, trivial⟩) h
 
-theorem rowAdd_frame {set : Bool} {s : State} (h : Bx L s B Z len N) {c : Nat} (hc : c + 4 ≤ 160)
-    {acc src : Ref} {e : Nat} (he : e ≤ 4) (hsh : src.half = 0)
-    (haz : rv (kw len) acc + 4 * (nw len + e + 2) ≤ Z) (hsz : rv (kw len) src + 4 * (nw len + e) ≤ Z)
-    (sep : rv (kw len) src + 4 * (nw len + e) ≤ rv (kw len) acc ∨
-      rv (kw len) acc + 4 * (nw len + e + 2) ≤ rv (kw len) src) :
-    WP isa (rowAdd L set c acc src (nBytes .esi e)) s fun t =>
-      Bx L t B Z len N ∧ Outside B (rv (kw len) acc) (4 * (nw len + e + 2)) s.mem t.mem ∧
-      Keeps VG.Proof.Weierstrass.X86.Inv.wordClob s t := by
-  have ra := rv_ge (kw len) acc
-  unfold rowAdd
-  refine WP.seq (wp_movS (readSrc_sc h.ws.ws.workspace (d := c) (by omega_using [hc, haz, ra])) fun u U _ => WP.block_nil ?_)
-  have hu : Bx L u B Z len N := h.keep U.keeps (by decide) (by decide) (by rw [U.mem]; exact Outside.refl _ _ _ _)
-    (rv_ge _ acc) haz
-  exact WP.mono (mulRow_gen hu he hsh haz hsz sep) fun t ⟨H, O, _, K⟩ =>
-    ⟨H, by rw [U.mem] at O; exact O, (U.keeps.mono (by decide)).trans (K.mono (by decide))⟩
-
-theorem relRowAdd {set : Bool} {c : Nat} {acc src : Ref} {e : Nat}
-    (hG : Stable VG.Proof.Weierstrass.X86.Inv.wordClob G) (hc4 : c + 4 ≤ 160) (he : e ≤ 4) (hsh : src.half = 0)
-    (haz : rv (kw len) acc + 4 * (nw len + e + 2) ≤ Z) (hsz : rv (kw len) src + 4 * (nw len + e) ≤ Z)
-    (sep : rv (kw len) src + 4 * (nw len + e) ≤ rv (kw len) acc ∨
-      rv (kw len) acc + 4 * (nw len + e + 2) ≤ rv (kw len) src) {hc : VG.Taint.Hint VG.X86.Taint.T}
-    (h : (VG.Taint.check sseTaint (τS L) (rowAdd L set c acc src (nBytes .esi e)) hc).isSome = true) :
-    RelCT isa (Both L B Z len N (nw len) args sp C fun g => G g ∧ True) (rowAdd L set c acc src (nBytes .esi e))
-      (Both L B Z len N (nw len) args sp C fun g => G g ∧ True) :=
-  relOp (by decide) hG (ws1 (by have := rv_ge (kw len) acc; omega_using [this]) haz)
-    (fun s hb _ => WP.mono (rowAdd_frame hb hc4 he hsh haz hsz sep) fun _ ⟨H, O, K⟩ => ⟨H, K, O.unch, trivial⟩) h
-
-/-- A coefficient's sign, then the selection of a correction into `[acc + 4]`. -/
-theorem relMaskOfSel {c : Nat} {acc tmp : Ref} (hG : Stable [.eax, .ebx, .ecx, .edx, .ebp] G)
-    (hc4 : c + 4 ≤ 160) (haz : rv (kw len) acc n + 4 * (n + 1) ≤ Z) (htz : rv (kw len) tmp n + 4 * n ≤ Z)
-    (ta : rv (kw len) tmp n + 4 * n ≤ rv (kw len) acc n ∨ rv (kw len) acc n + 4 * (n + 1) ≤ rv (kw len) tmp n)
-    {hc : VG.Taint.Hint VG.X86.Taint.T}
-    (h : (VG.Taint.check sseTaint (τS L) (.seq (.block (VG.Impl.Weierstrass.X86.Inv.maskOf c))
-      (selIn L { acc with byte := acc.byte + 4 } tmp (nBytes .edi 0))) hc).isSome = true) :
-    RelCT isa (Both L B Z len N n args sp C fun g => G g ∧ True)
-      (.seq (.block (VG.Impl.Weierstrass.X86.Inv.maskOf c)) (selIn L { acc with byte := acc.byte + 4 } tmp (nBytes .edi 0)))
-      (Both L B Z len N n args sp C fun g => G g ∧ True) := by
-  have e4 := rv_byte (kw len) acc 4 n
-  refine relOp (ws := [(rv (kw len) acc n + 4, 4 * n)]) (by decide) hG
-    (ws1 (by have := rv_ge (kw len) acc n; omega_using [this]) (by omega_using [haz])) (fun s hb _ => ?_) h
-  refine WP.seq (WP.mono (VG.Proof.Weierstrass.X86.Inv.maskOf_ok hb.ws.ws.workspace (coefficient := c) (by
-    have := hb.fits16; omega_using [hc4, this])) fun s₂ ⟨M₂, K₂, m₂⟩ => ?_)
-  have H₂ : Bx L s₂ B Z len N n := hb.keep K₂ (by decide) (by decide) (by rw [m₂]; exact Outside.refl _ _ _ _)
-    (rv_ge _ acc n) haz
-  refine WP.mono (selIn_ok H₂ (o := { acc with byte := acc.byte + 4 }) (a := tmp) (e := 0)
-    (k := decide (2 ^ 31 ≤ w32 s.mem B c)) (by rw [M₂]; simp [cmask]) (by decide)
-    (by rw [e4]; have := kw_eq len; omega_using [haz]) (by simpa using htz) (by rw [e4]; have := kw_eq len; omega_using [ta])) fun u ⟨H, O, _, K⟩ => ?_
-  rw [e4] at O
-  simp only [Nat.add_zero] at O
-  exact ⟨H, (K₂.mono (by decide)).trans (K.mono (by decide)), by rw [m₂] at O; exact O.unch, trivial⟩
-
 theorem relBorrowMask {src : Ref} (hG : Stable [.eax, .ebx, .ecx, .edx] G) (hsh : src.half = 0)
     (hsz : rv (kw len) src + 4 * (nw len + 1) ≤ Z) {hc : VG.Taint.Hint VG.X86.Taint.T}
     (h : (VG.Taint.check sseTaint (τS L) (.block (borrowMask L src)) hc).isSome = true) :
@@ -361,14 +310,6 @@ theorem relInverse (hG : Stable [.eax, .ebx, .ecx, .edx, .ebp] G)
   exact ⟨hb.keepLow (K₁₀'.trans (V₁₁.keeps _)) (by decide) (by decide) O₁₁ (by decide), K₁₀'.trans (V₁₁.keeps _),
     O₁₁.unch, trivial⟩
 
-theorem relStart (hG : Stable wordClob G) (hfit : 160 + 16 * (8 * nw len + 8) ≤ Z) {hc : VG.Taint.Hint VG.X86.Taint.T}
-    (h : (VG.Taint.check sseTaint (τS L) (.block (start L)) hc).isSome = true) :
-    RelCT isa (Both L B Z len N (nw len) args sp C fun g => G g ∧ True) (.block (start L))
-      (Both L B Z len N (nw len) args sp C fun g => G g ∧ True) :=
-  relOp (ws := [(win + 4, 24)]) (by decide) hG (fun w hw => by
-      simp only [List.mem_singleton] at hw; subst w; exact ⟨.inr (by decide), by simp only [win]; omega_using [hfit]⟩)
-    (fun s hb _ => WP.mono (start_ok hb) fun _ ⟨H, _, K, O⟩ => ⟨H, K, O.unch, trivial⟩) h
-
 theorem relWordSteps (hG : Stable wordClob G) (hfit : 160 + 16 * (8 * nw len + 8) ≤ Z) {hc : VG.Taint.Hint VG.X86.Taint.T}
     (h : (VG.Taint.check sseTaint (τS L) (VG.Impl.Weierstrass.X86.Inv.wordSteps win 30) hc).isSome = true) :
     RelCT isa (Both L B Z len N n args sp C fun g => G g ∧ True) (VG.Impl.Weierstrass.X86.Inv.wordSteps win 30)
@@ -437,24 +378,6 @@ structure Fits (Z len : Nat) : Prop extends Room Z len where
   small : nw len ≤ 1024
 
 local notation "T2" => fun _ : Reg → BitVec 32 => True ∧ True
-
-theorem relCorrection {c i : Nat} (F : Room Z len) (hc4 : c + 4 ≤ 160) (hi : i < 11)
-    (h₁ : Ok L (chain L .sbb tmp { (a 11) with byte := (a 11).byte + 4 } (a i) (nBytes .edx 0)))
-    (h₂ : Ok L (.seq (.block (VG.Impl.Weierstrass.X86.Inv.maskOf c))
-      (selIn L { (a 11) with byte := (a 11).byte + 4 } tmp (nBytes .edi 0)))) :
-    RelCT isa (Both L B Z len N (nw len) args sp C T2) (correction L c (a 11) (a i) tmp)
-      (Both L B Z len N (nw len) args sp C T2) := by
-  have F1 := F.fit
-  have r11 := rv_a len 11 (nw len); have ri := rv_a len i (nw len); have r12 := rv_a len 12 (nw len)
-  have e4 := rv_byte (kw len) (a 11) 4 (nw len)
-  have rt : rv (kw len) tmp (nw len) = rv (kw len) (a 12) (nw len) := rfl
-  have hiS : i * (8 * nw len + 8) + (8 * nw len + 8) ≤ 11 * (8 * nw len + 8) :=
-    by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hi
-  obtain ⟨_, h₁⟩ := h₁; obtain ⟨_, h₂⟩ := h₂
-  exact RelCT.seq (relChainSub (X := fun _ => True) (stable_true _) (fun _ _ => trivial) (by decide) rfl
-      (by simp only [Nat.add_zero]; omega_using [F1, r12, rt]) (by simp only [Nat.add_zero]; omega_using [F1, r11, e4]) (by simp only [Nat.add_zero]; omega_using [F1, ri, hiS])
-      (by simp only [Nat.add_zero]; omega_using [r11, r12, e4, rt]) (by simp only [Nat.add_zero]; omega_using [ri, r12, rt, hiS]) h₁)
-    (relMaskOfSel (stable_true _) hc4 (by omega_using [F1, r11]) (by omega_using [F1, r12, rt]) (by omega_using [r11, r12, rt]) h₂)
 
 /-- `csub src o` with any register facts that it keeps (`esi`'s, in the doublings). -/
 theorem relCsub {G : (Reg → BitVec 32) → Prop} {src o : Ref}

@@ -318,14 +318,6 @@ theorem post_ofS {s s' : State} (h : PkPost p521s s s') : pkX86_64S.post s s' :=
   rw [show Spec.EcKey.publicKey p521s.C (dk p521s s) = pk s.mem (s.gpr .rsi) from rfl, hq]
   rcases q with _ | _ | ⟨x, y⟩ <;> exact id
 
-theorem post_of {s s' : State} (h : PkPost p521 s s') : pkX86_64.post s s' := by
-  unfold PkPost at h
-  dsimp only [pkX86_64]
-  revert h
-  generalize hq : pk s.mem (s.gpr .rsi) = q
-  rw [show Spec.EcKey.publicKey p521.C (dk p521 s) = pk s.mem (s.gpr .rsi) from rfl, hq]
-  rcases q with _ | _ | ⟨x, y⟩ <;> exact id
-
 /-- `publicKeyP521` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its checks of every instruction evaluate
 (`Proof/Weierstrass/X86_64/CodeErase.lean`). -/
@@ -387,31 +379,6 @@ theorem pk_ct : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP521 := by
       · exact h3
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
-theorem sat_spec16 :
-    (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521.combConsts) 16).pre satState := by
-  have held : ∀ i < p521W.length, satState.mem.readW (satState.syms "VG_P521_COMB" +
-      BitVec.ofNat 64 (8 * i)) 64 = p521W.getD i 0 := satMem_held
-  sig_pre [Spec.EcKey.P521.inst, Spec.EcKey.Instance.publicKeyContract,
-    Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.scratchWords, X86_64.abi,
-    X86_64.argRegs, p521_combConsts, Abi.withConsts, p521_constRegions, Abi.constsHeld, stackBelow]
-  sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
-
-/-- The contract with 16 bytes of stack, for the calls' return addresses
-(`vg_p521_mul_base` calls the products). -/
-theorem implies16 :
-    pkX86_64.Implies (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521.combConsts) 16) :=
-  implies.stack16 ⟨satState, sat_spec16⟩
-
-/-- The output is apart from the calls' return addresses. -/
-theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521.combConsts) 16).pre s)
-    (hp : pkX86_64.post s b) : pkX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies16.pre s hs
-  have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 1) hs) (p := s.gpr .rdi) (n := 133)
-    (by rw [hwr]; simp) (by decide)
-  simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
-
 theorem sat_spec16S :
     (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) 16).pre satStateS := by
   have held : ∀ i < p521sW.length, satStateS.mem.readW (satStateS.syms "VG_P521_HCOMB6" +
@@ -442,7 +409,6 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Pri
       (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) 16) :=
   Verified.of_inlineAll_ct pk_inlineOk (by decide) (pk_x86 hL hO hI) pk_ct implies16S
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patchS
-
 
 theorem publicKey_codeSp : (publicKeyP521).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe

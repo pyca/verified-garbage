@@ -104,15 +104,6 @@ theorem callerDepth.seq {a b : Prog isa} (ha : callerDepth a) (hb : callerDepth 
 theorem callerDepth.ite {a b : Prog isa} (ha : callerDepth a) (hb : callerDepth b) (cc : Cond) :
     callerDepth (.ite cc a b) := Nat.max_le.mpr ⟨ha, hb⟩
 
-theorem generation_depth_seqs (l : List (Prog isa)) :
-    (Impl.Bignum.X86_64.seqs l).x86_64Depth = l.foldr (fun c n => max c.x86_64Depth n) 0 := by
-  induction l with
-  | nil => rfl
-  | cons a l ih =>
-    cases l with
-    | nil => simp only [Impl.Bignum.X86_64.seqs, List.foldr_cons, List.foldr_nil, Nat.max_zero]
-    | cons b l => simp only [Impl.Bignum.X86_64.seqs, Code.x86_64Depth, List.foldr_cons] at ih ⊢; rw [ih]
-
 end VG.Proof.Dsa.X86_64.Generation
 
 end
@@ -421,16 +412,6 @@ section
 namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Impl.Dsa.X86_64.Generation VG.Impl.Bignum.X86_64
 
-theorem primeSetup_depth (mul : Nat → Nat → Nat → Prog isa)
-    (hm : ∀ o a b, generationDepth (mul o a b)) : generationDepth (primeSetup mul) := by
-  unfold generationDepth at hm ⊢
-  simp only [primeSetup, primeR2, Impl.Dsa.X86_64.Arithmetic.constants,
-    Impl.Ffdh.X86_64.ParameterCandidate.prepareConstants,
-    R2Words.choice, R2Words.fast, R2Words.old, VG.Impl.Bignum.X86_64.Public.R2Squares.run,
-    VG.Impl.Bignum.X86_64.Public.R2Squares.init, VG.Impl.Bignum.X86_64.Public.R2Squares.next, seqs, Code.x86_64Depth, Nat.max_le]
-  and_intros
-  all_goals first | exact hr | apply hm | exact (show 0 ≤ 128 by decide)
-
 theorem millerRabin_depth (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa)
     (hm : ∀ o a b, generationDepth (mul o a b)) (hr : generationDepth round) :
     generationDepth (millerRabin mul round) := by
@@ -439,19 +420,6 @@ theorem millerRabin_depth (mul : Nat → Nat → Nat → Prog isa) (round : Prog
     Impl.Ffdh.X86_64.ParameterCandidate.witnessRound, seqs, Code.x86_64Depth, Nat.max_le]
   and_intros
   all_goals first | exact hr | apply hm | exact (show 0 ≤ 128 by decide) | lit_decide
-
-theorem probablePrime_depth (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa)
-    (hm : ∀ o a b, generationDepth (mul o a b)) (hr : generationDepth round) :
-    generationDepth (probablePrime mul round) := by
-  exact (show generationDepth Impl.RsaKeyGen.X86_64.Candidate.trialCall by
-    unfold generationDepth; decide +kernel).seq
-    (((primeSetup_depth mul hm).seq (millerRabin_depth mul round hm hr)).ite
-      (show generationDepth (.block [.mov32 .rax (.imm 3), .store (hdr Impl.RsaKeyGen.X86_64.Candidate.kStat) .rax]) by exact (show 0 ≤ 128 by decide)) _)
-
-theorem primeBytes_depth (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa)
-    (hm : ∀ o a b, generationDepth (mul o a b)) (hr : generationDepth round) :
-    generationDepth (primeBytes mul round) :=
-  (show generationDepth (loadPadded 0 20 18) by exact (show 0 ≤ 128 by decide)).seq (probablePrime_depth mul round hm hr)
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -494,15 +462,6 @@ theorem code_noMx (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa)
   simp only [Impl.Dsa.X86_64.ProbablePrime.code, Impl.Bignum.X86_64.seqs, Code.allInstrs,
     VG.Proof.Dsa.X86_64.Generation.primeBytes_noMx mul round hm hr, Bool.true_and]
   lit_decide
-
-theorem code_depth (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa)
-    (hm : ∀ o a b, generationDepth (mul o a b)) (hr : generationDepth round) :
-    (code mul round).x86_64Depth ≤ 184 := by
-  have hp := VG.Proof.Dsa.X86_64.Generation.primeBytes_depth mul round hm hr
-  unfold generationDepth at hp
-  simp only [Impl.Dsa.X86_64.ProbablePrime.code, setup, Impl.Bignum.X86_64.seqs, sizedWorkspace, Code.x86_64Depth, Instr.frameBytes,
-    Nat.zero_max, Nat.max_zero]
-  exact Nat.add_le_add_right hp 56
 
 end VG.Proof.Dsa.X86_64.ProbablePrime
 end
@@ -728,7 +687,6 @@ namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Impl.Dsa.X86_64 VG.Impl.Dsa.X86_64.Generation VG.Impl.Bignum.X86_64
 open VG.Impl.Rsa.X86_64
 
-
 theorem validate_depth (check : Prog isa)
     (hc : generationDepth (.call "vg_dsa_generation_check_parameters" check)) (pLen qLen : Nat) :
     generationDepth (validate check pLen qLen) := by
@@ -900,7 +858,6 @@ end
 namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Impl.Dsa.X86_64 VG.Impl.Dsa.X86_64.Generation VG.Impl.Bignum.X86_64
 open VG.Impl.Rsa.X86_64
-
 
 theorem validate_safe (check : Prog isa)
     (hc : generationSafe check) (pLen qLen : Nat) :
@@ -1186,9 +1143,7 @@ end
 
 end
 
-
 end
-
 
 -- separate module: its proofs build in parallel with the constant-time ones, `RefillCT`
 

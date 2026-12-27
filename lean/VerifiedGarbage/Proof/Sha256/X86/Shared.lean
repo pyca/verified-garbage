@@ -374,8 +374,6 @@ def updateFit : Contract X86.isa :=
 
 theorem pfx {a : Addr} {m n : Nat} (h : Nat.ble m n = true) : Region.Prefix ⟨a, m⟩ ⟨a, n⟩ :=
   ⟨rfl, Nat.le_of_ble_eq_true h⟩
-theorem sub112 (a : Addr) : Region.Sub ⟨a, 112⟩ ⟨a, 560⟩ := Region.sub_prefix (by decide)
-theorem le112 {x : Nat} (h : x + 560 ≤ 2 ^ 32) : x + 112 ≤ 2 ^ 32 := by omega_using [h]
 
 /-- Rewrites the per-target contracts at a narrowed state (`arg` does not
 unfold cheaply). -/
@@ -383,22 +381,6 @@ macro "narrow" loc:(Lean.Parser.Tactic.location)? : tactic =>
   `(tactic| plain_simp_names simp only [Proof.Sha256.compressX86, Proof.Sha256.updateX86, Proof.Sha256.finalizeX86,
                      compressWide, updateFit, VG.X86.arg_withRegions, VG.X86.argAddr_withRegions, State.withRegions_gpr,
                      State.withRegions_mem, State.withRegions_rd, State.withRegions_wr] $(loc)?)
-
-theorem compressWide_of {code : Prog isa} (hv : Verified X86.target code Proof.Sha256.compressX86)
-    (hsat : ∃ s, compressWide.pre s) :
-    Verified X86.target code compressWide :=
-  Verified.widen hv
-    (fun s => [⟨(arg s 0).setWidth 64, 32⟩, ⟨(arg s 3).setWidth 64, 112⟩])
-    (fun _ h => by
-      obtain ⟨h₁, _, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁, h₁₂, h₁₃⟩ := h
-      narrow
-      exact ⟨h₁, trivial, h₃.sub_right (sub112 _), h₄, h₅.sub_right (sub112 _), h₆, h₇.sub_right (sub112 _),
-        h₈, h₉.sub_right (sub112 _), h₁₀, h₁₁, le112 h₁₂, h₁₃⟩)
-    (fun _ h => by
-      obtain ⟨_, h₂, _⟩ := h
-      rw [h₂]; exact .cons (pfx rfl) (.cons (pfx rfl) .nil))
-    (fun _ _ _ h => by narrow at h ⊢; exact h)
-    (fun _ _ _ _ h => by narrow; exact h) hsat
 
 /-- `update` only reads its arguments. -/
 theorem updateFit_of {code : Prog isa} (hv : Verified X86.target code Proof.Sha256.updateX86)
@@ -437,15 +419,6 @@ theorem updateFit_of {code : Prog isa} (hv : Verified X86.target code Proof.Sha2
 def updateFitSat : State :=
   { Proof.Sha256.X86.Stream.Update.sat with
     rd := [⟨0x2000, 0⟩], wr := [⟨0x1000, 96⟩, ⟨0x3000, 160⟩, ⟨0x5004, 24⟩] }
-
-/-- A state satisfying `compressWide.pre`. -/
-def compressSat : State := { Proof.Sha256.X86.satState with wr := [⟨0x1000, 32⟩, ⟨0x3000, 560⟩] }
-
-theorem compressWide_implies : compressWide.Implies (Proof.Sha256.compressContract X86.abi) := by
-  contract_implies [Proof.Sha256.compressContract, Proof.Sha256.compressSig, compressWide,
-    Proof.Sha256.compressX86, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-    [compressSat, Proof.Sha256.X86.satState, Proof.Sha256.X86.satMem, X86.arg, X86.argAddr,
-      Mem.readW, Mem.read] using compressSat
 
 theorem init :
     Verified X86.target Impl.Sha256.X86.Stream.init (Spec.Sha256.initContract X86.abi) :=

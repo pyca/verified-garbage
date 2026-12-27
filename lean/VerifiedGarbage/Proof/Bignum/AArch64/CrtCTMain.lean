@@ -8,45 +8,14 @@ public import VerifiedGarbage.Proof.Bignum.CrtResult
 import VerifiedGarbage.Proof.Bignum.AArch64.CTR2
 import VerifiedGarbage.Proof.Bignum.Octets
 
-
 /-!
 # RSA with the CRT on AArch64: the computation for a valid modulus
 
 `main`, from the header `entry` leaves, for a valid modulus: `privateCrt`'s
-result (zeros if it is `none`) to `out` and whether it is `some` returned
-(`crtMain_ok`).
+result (zeros if it is `none`) to `out` and whether it is `some` returned.
 -/
 
 @[expose] public section
-
-namespace VG.Proof.Bignum.AArch64
-
-open VG VG.AArch64 VG.Impl.Bignum VG.Impl.Bignum.AArch64 VG.Impl.Bignum.Crt VG.Impl.Rsa.AArch64
-open VG.Impl.Rsa.AArch64.Crt
-open VG.Proof.Bignum
-
-theorem crtMain_eq (chk : List (Prog isa)) (mul : Nat → Nat → Nat → Prog isa) :
-    Crt.mainWith chk mul = seqs ((nSetup mul ++ primesSetup ++ chk) ++ (qPhase mul ++ pPhase mul ++ finish)) := by
-  simp only [Crt.mainWith, List.append_assoc]
-
-/-- `main`, for a valid modulus: the result `r`, `some` exactly if the mask
-is set. -/
-theorem crtMain_ok (M : Mont) {s : State} {B : Addr} {Z k : Nat} {op np ip pp qp dpp dqp qip : Addr}
-    {pl ql : Nat} {nb xb pb qb dpb dqb qib : List Byte}
-    (h : CrtPre s B Z k op np ip pp qp dpp dqp qip pl ql nb xb pb qb dpb dqb qib)
-    (hv : Spec.Rsa.modulusValid (Spec.Rsa.os2ip nb) k = true) {C : List (Prog isa)} {G : Nat → Nat → Nat → Prop} (hC : ChecksOk C G)
-    (hG : G (Spec.Rsa.os2ip nb) (Spec.Rsa.os2ip pb) (Spec.Rsa.os2ip qb)) :
-    WP isa (Crt.mainWith C M.mm) s fun t => ∃ Mk : Bool, MainPost s t B Z k op
-      (if Mk then crtResult (Spec.Rsa.os2ip pb) (Spec.Rsa.os2ip qb) (Spec.Rsa.os2ip dpb) (Spec.Rsa.os2ip dqb)
-        (Spec.Rsa.os2ip qib) (Spec.Rsa.os2ip xb) else 0) Mk ∧
-      (Mk = true ↔ Spec.Rsa.os2ip xb < Spec.Rsa.os2ip nb ∧ Spec.Rsa.os2ip pb * Spec.Rsa.os2ip qb =
-        Spec.Rsa.os2ip nb ∧ Spec.Rsa.os2ip qib < Spec.Rsa.os2ip pb) := by
-  rw [crtMain_eq]
-  refine wp_seqs_append (by simp [nSetup]) (by simp [qPhase]) (WP.mono (front_ok M h hv hC hG)
-    fun t₀ ⟨minv, mp, mq, hr⟩ => WP.mono (back_ok M h hv hr rfl) fun t ht => ⟨_, ht, ?_⟩)
-  simp only [keyMask, Bool.and_eq_true, decide_eq_true_eq, and_assoc]
-
-end VG.Proof.Bignum.AArch64
 
 end
 
@@ -55,7 +24,7 @@ end
 
 `main` leaks the same in runs that agree on the public data (`CrtPub`: the
 working space, the pointers, the lengths and `n`), from the constant time of
-its parts (`crtMain_ct`). Its states between the parts are those of a run
+its parts. Its states between the parts are those of a run
 from a state `CrtPre` describes (`Stage`), where the correctness lemmas of
 the parts (`nPart_ok`, `setupPart_ok`, …) give what each part's claim needs.
 -/
@@ -217,86 +186,5 @@ theorem checksS_ct {C : List (Prog isa)} {G : Nat → Nat → Nat → Prop} (hC 
     show slot ((p.k + 7) / 8) 8 ≤ offP ((p.k + 7) / 8) from Nat.le_refl _, by unfold offQ offP; omega_arith, hZq, hwp2,
     wsWords_le (by have := h.pl2; omega_arith) (by omega_arith), hwq2, wsWords_le (by have := h.ql2; omega_arith) (by omega_arith),
     hr.wsP, hr.wsQ, hr.pws, hr.qws, hr.n.nv.n, hr.n.msk, hr.pv, hr.qv, hr.qiv, hodd⟩
-
-/-- `q`'s phase leaks the same in runs that agree on the public data. -/
-theorem qS_ct (M : Mont) (hQ : QPhaseCT M) : RelCT isa (Two (Stage R3)) (seqs (qPhase M.mm)) (Two (Stage R4)) := by
-  refine stage_step (hQ.mono (fun _ _ h => two_stage (fun p minv => (⟨p.B, p.Z, p.w, minv, p.N, offQ p.w p.pl,
-    wsWords p.ql, p.dqp, p.ql⟩ : PhasePub)) (fun p σ xb pb qb dpb dqb qib t h hv ⟨minv, mp, mq, hr⟩ => ?_) h)
-      fun _ _ h => h)
-    fun p σ xb pb qb dpb dqb qib t h hv ⟨minv, mp, mq, hr⟩ => WP.mono (qPart_ok M h hv hr rfl) fun _ h' =>
-      ⟨minv, mp, mq, h'⟩
-  obtain ⟨hodd, hN1, hPN, hQN⟩ := crt_bounds h hv
-  obtain ⟨-, -, hQ'⟩ := mask_facts (Mk := p.mask xb pb qb qib) rfl hodd hPN hQN
-  have hk1 := h.k1
-  have hk2 := h.k2
-  have hql2 := h.ql2
-  have hql1 := h.ql1
-  have hZq := h.z
-  have hQ8 : 256 ≤ slot (wsWords p.ql) 8 := by unfold slot hdrBytes; omega_arith
-  have hwq2 : 2 ≤ wsWords p.ql := by unfold wsWords; omega_arith
-  have hh : ∀ i < 32, hFixed i = true → word t.mem p.B (8 * i) = word σ.mem p.B (8 * i) := hr.hfix
-  refine ⟨minv, hr.nv, ?_⟩
-  unfold QPre
-  dsimp only [CrtPub.w]
-  exact ⟨mq, _, _, dqb, hr.good, by omega_arith, by omega_arith,
-    by unfold offQ; omega_arith, hZq, hwq2, wsWords_le (by omega_arith) (by omega_arith), hr.wsQ, hr.qws, hr.nv,
-    hodd, hN1, hr.xm, hr.qxv, hQ'.1, hQ'.2, by rw [hh _ (by decide) (by decide)]; exact h.hDq,
-    by rw [hh _ (by decide) (by decide), h.dql]; exact h.hQl, h.dql, by rw [h.dql]; omega_arith,
-    by rw [h.dql]; omega_arith, h.dq.congrK hr.iscr hr.keep⟩
-
-/-- `p`'s phase leaks the same in runs that agree on the public data. -/
-theorem pS_ct (M : Mont) (hP : PPhaseCT M) : RelCT isa (Two (Stage R4)) (seqs (pPhase M.mm)) (Two (Stage R5)) := by
-  refine stage_step (hP.mono (fun _ _ h => two_stage (fun p minv => (⟨⟨p.B, p.Z, p.w, minv, p.N, offP p.w,
-    wsWords p.pl, p.dpp, p.pl⟩, offQ p.w p.pl, wsWords p.ql, p.qip⟩ : PPhasePub))
-      (fun p σ xb pb qb dpb dqb qib t h hv ⟨minv, mp, mq, hr⟩ => ?_) h) fun _ _ h => h)
-    fun p σ xb pb qb dpb dqb qib t h hv ⟨minv, mp, mq, hr⟩ => WP.mono (pPart_ok M h hv hr rfl) fun _ h' =>
-      ⟨minv, mp, mq, h'⟩
-  obtain ⟨hodd, hN1, hPN, hQN⟩ := crt_bounds h hv
-  obtain ⟨hMk', hP', -⟩ := mask_facts (Mk := p.mask xb pb qb qib) rfl hodd hPN hQN
-  have hk1 := h.k1
-  have hk2 := h.k2
-  have hpl2 := h.pl2
-  have hql2 := h.ql2
-  have hpl1 := h.pl1
-  have hql1 := h.ql1
-  have hZq := h.z
-  have hP8 : 256 ≤ slot (wsWords p.pl) 8 := by unfold slot hdrBytes; omega_arith
-  have hQ8 : 256 ≤ slot (wsWords p.ql) 8 := by unfold slot hdrBytes; omega_arith
-  have hwp2 : 2 ≤ wsWords p.pl := by unfold wsWords; omega_arith
-  have hh : ∀ i < 32, hFixed i = true → word t.mem p.B (8 * i) = word σ.mem p.B (8 * i) := hr.hfix
-  refine ⟨minv, hr.nv, ?_⟩
-  unfold PPre
-  dsimp only [CrtPub.w]
-  refine ⟨mp, mq, _, _, dpb, qib, p.mask xb pb qb qib, hr.good, by omega_arith,
-    by omega_arith, show slot ((p.k + 7) / 8) 8 ≤ offP ((p.k + 7) / 8) from Nat.le_refl _, by unfold offQ offP; omega_arith, hZq, hwp2,
-    wsWords_le (by omega_arith) (by omega_arith), by unfold wsWords; omega_arith,
-    wsWords_le (by omega_arith) (by omega_arith), hr.wsP, hr.pws, hr.wsQ, hr.qws, hr.nv, hodd, hN1, hr.xm,
-    hr.pxv, hP'.1, hP'.2, hr.pmask, fun hm => ?_, by rw [hh _ (by decide) (by decide)]; exact h.hDp,
-    by rw [hh _ (by decide) (by decide), h.dpl]; exact h.hPl, h.dpl, by rw [h.dpl]; omega_arith, by rw [h.dpl]; omega_arith,
-    h.dp.congrK hr.iscr hr.keep, by rw [hh _ (by decide) (by decide)]; exact h.hQi, by rw [h.qil, h.dpl],
-    h.qi.congrK hr.iscr hr.keep, by rw [h.qil]; unfold wsWords; omega_arith, fun hm => ?_⟩
-  · obtain ⟨_, hpq, _⟩ := hMk' hm; simp only [hm, ↓reduceIte]; exact ⟨_, hpq.symm⟩
-  · obtain ⟨_, _, hqi⟩ := hMk' hm; simp only [hm, ↓reduceIte]; exact hqi
-
-/-! ## `main` -/
-
-/-- `main` leaks the same in runs that agree on the public data, given that
-its parts do. -/
-theorem crtMain_ct (M : Mont) {C : List (Prog isa)} {G : Nat → Nat → Nat → Prop}
-    (hN : RelCT isa (Two (Stage R0)) (seqs (nSetup M.mm)) fun _ _ => True)
-    (hS : SetupCT) (hC : ChecksCTOf C) (hok : ChecksOk C G) (hQ : QPhaseCT M) (hP : PPhaseCT M)
-    (hF : RelCT isa (Two (Stage R5)) (seqs finish) fun _ _ => True) :
-    RelCT isa (Two (Stage (RG G R0))) (Crt.mainWith C M.mm) fun _ _ => True := by
-  rw [crtMain_eq]
-  refine RelCT.seqs_append (by simp [nSetup]) (by simp [qPhase]) (RelCT.seq (R := Two (Stage R3)) ?_ ?_)
-  · refine RelCT.seqs_append (by simp [nSetup]) hok.ne
-      (RelCT.seq (R := Two (Stage (RG G R2))) ?_ (checksS_ct hC hok))
-    refine RelCT.seqs_append (by simp [nSetup]) (by simp [primesSetup])
-      (RelCT.seq (R := Two (Stage (RG G R1))) ?_ (setupS_ct G hS))
-    exact stage_step (two_map id (fun _ _ h => stage_forget h) hN) fun p σ xb _ _ _ _ _ t h hv ⟨hg, ht⟩ => by
-      subst ht; exact WP.mono (nPart_ok M h hv) fun _ ⟨minv, hr⟩ => ⟨hg, minv, hr⟩
-  rw [List.append_assoc]
-  refine RelCT.seqs_append (by simp [qPhase]) (by simp [pPhase]) (RelCT.seq (qS_ct M hQ) ?_)
-  exact RelCT.seqs_append (by simp [pPhase]) (by simp [finish]) (RelCT.seq (pS_ct M hP) hF)
 
 end VG.Proof.Bignum.AArch64

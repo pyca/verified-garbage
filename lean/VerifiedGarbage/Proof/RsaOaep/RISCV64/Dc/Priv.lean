@@ -43,7 +43,7 @@ Untrusted: everything here is checked by Lean. As on PPC64LE
 (`Proof/RsaOaep/PPC64LE/Dc/PrivCall.lean`, `Dc/Entry.lean`): `PreD s`, the
 contract's precondition (`Spec.RsaOaep.decryptMdTablesContract`, with the stack
 of the frames and of `vg_rsa_private_checked`, `stackBytes`), by name
-(`preD_of`), and what it says of the tables (`spec_tabD`); the working space `Sd s` and the values the decoding keeps in
+(`preD_of`), and what it says of the tables; the working space `Sd s` and the values the decoding keeps in
 `s1`–`s4` (`vD s rc`, with the private operation's result `rc` in `s4`),
 both functions of the entry state `s` alone, as `Base` takes them; `fits`,
 `Fits` for any state with `s`'s stack pointer and regions; and `entry_ok`:
@@ -237,29 +237,6 @@ macro "dec_pre" " at " h:ident : tactic => `(tactic| (
     Bool.cond_true, Bool.cond_false, Bool.true_or, Bool.false_or, List.cons_append, List.nil_append, Sig.conj,
     List.append_nil] at $h:ident))
 
-theorem preD_of {ts : List FnTable} {s : State} (h : (decSpec ts).pre s) : PreD false s := by
-  dec_pre at h
-  sig_split h
-  rename_i spal sp1 sp2 _ _ _ hrd hwr oml on oe op oq odp odq oqi ol oct os otl ot oa mln mle mlp mlq mldp mldq
-    mlqi mll mlct mls mltl mlt mla ns es ps qs dps dqs qis ls cts stl st sa ko kml kn ke kp kq kdp kdq kqi kl
-    kct ks ktl kt ka wo wml wn we wp wq wdp wdq wqi wl wct wsc wtl wt k1 k2 ok oc e1 e2 p1 p2 q1 q2 h4 h8 h6 hs
-    alm als altl
-  exact ⟨spal, sp1, by show s.sp.toNat + 136 ≤ 2 ^ 64; omega_using [sp2], hrd, hwr, oml, on, oe, op, oq, odp, odq, oqi, ol, oct, os, otl, ot, oa, mln, mle, mlp,
-    mlq, mldp, mldq, mlqi, mll, mlct, mls, mltl, mlt, mla, ns, es, ps, qs, dps, dqs, qis, ls, cts, stl, st, sa, ko, kml,
-    kn, ke, kp, kq, kdp, kdq, kqi, kl, kct, ks, ktl, kt, ka, wo, wml, wn, we, wp, wq, wdp, wdq, wqi, wl, wct, wsc, wtl,
-    wt, k1, k2, ok, oc, e1, e2, p1, p2, q1, q2, h4, h8, h6, hs, alm, als, altl, h, nofun⟩
-
-/-- The tables, as the contract gives them: each one of `ts`, the label's
-hash function's at the stack argument 15 and MGF1's at 16, with the
-functions of distinct names at distinct addresses. -/
-theorem spec_tabD {ts : List FnTable} {s : State} (h : (decSpec ts).pre s) :
-    (∃ T ∈ ts, Abi.tableHeld 64 s.mem (stackArg s 15) (FnTable.words isa s T)) ∧
-      (∃ T ∈ ts, Abi.tableHeld 64 s.mem (stackArg s 16) (FnTable.words isa s T)) ∧
-      ((ts.map (fun T : FnTable => T.fns)).flatten ++ (ts.map (fun T : FnTable => T.fns)).flatten).Pairwise
-        (fun f g => f ≠ g → s.syms f ≠ s.syms g) := by
-  dec_pre at h
-  exact ⟨h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1⟩
-
 /-! ## The working space and the registers the decoding keeps -/
 
 /-- The working space. -/
@@ -411,7 +388,6 @@ theorem entry_ok : WP isa (.block (save ++ prologue)) (allocd frameBytes s) (Ent
 end
 
 end VG.Proof.RsaOaep.RISCV64.Dec
-
 
 namespace VG.Proof.RsaOaep.RISCV64.Dec
 
@@ -603,7 +579,6 @@ theorem copies_ok {w : State} (hw0 : w.gpr .t0 = pb pc s) (hw6 : w.gpr .t6 = s.s
     WP isa (.block ((List.range 9).flatMap copyArg)) w (Cp pc s w 9) :=
   wp_range_flatMap (M := isa) (Cp pc s w) (fun _ _ hn hc => copy_step P hw0 hw6 hrd hwr hm hn hc) 9
     (Nat.le_refl _) w ⟨Kept.refl _ _, Frame.refl _ _, rfl, fun _ h => absurd h (Nat.not_lt_zero _)⟩
-
 
 /-- Our stack arguments' base, from the private operation's frame. -/
 theorem pb_top : pb pc s + BitVec.ofNat 64 (privBytes pc + frameBytes) = s.sp := by
@@ -871,7 +846,6 @@ theorem privArgs_ok {t : State} (E : Entered s t) :
 
 end
 
-
 /-! ## The call -/
 
 /-- `EM`'s place, the ciphertext as the call reads it, and the private
@@ -1071,7 +1045,6 @@ theorem preP_at {t : State} (A : AtPriv pc s t) : Rsa.RISCV64.Priv.PreP pc (call
     al := by rw [s10, sdt]; have := P.als; unfold oRsa; omega_using [e13, this] }
 
 end
-
 
 /-! ## The outcome -/
 

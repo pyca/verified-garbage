@@ -190,10 +190,6 @@ theorem fastGenerator16_checks : FastPrepChecks16 6 (p384v.sl U) 6400 := by
   · exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs (nafPrepPublicN 6))
       (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem fastPeer_adx_checks : FastPrepChecks 6 (p384vx.sl V) p384vx.winBits 5 := fastPeer_checks
-
-theorem fastGenerator16_adx_checks : FastPrepChecks16 6 (p384vx.sl U) 6400 := fastGenerator16_checks
-
 theorem jointDouble_ct : ScratchCT (jointDouble publicJointF.K).inline :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
@@ -283,11 +279,6 @@ theorem joint_after_ct : ScratchCT (Impl.Ecdsa.Verify.X86_64.Cfg.jointTail p384v
 def jointPrefixAdxErased : Prog isa := Code.erase (jointPrefix p384vx true)
 
 materialize_shared jointPrefixAdxErased
-
-theorem joint_adx_before_ct : ConstantTime isa (fun _ => True)
-    (X86_64.Taint.Agree (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])) (jointPrefix p384vx true) :=
-  VG.Taint.constantTime_mapBlocks (c' := jointPrefixAdxErased) taint_eraseInv (Taint.ofRegs [.rdi,.rsi,.rdx,.rcx])
-    rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
 
 /-- `(Cfg.jointTail p384vx).inline` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses

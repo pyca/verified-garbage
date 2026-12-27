@@ -34,29 +34,6 @@ theorem randomSignLoop_used_le (pLen qLen : Nat) (key digest : List VG.Byte)
         simp only
         omega_using [hd, hi]
 
-theorem randomSignLoop_used_budget (pLen qLen : Nat) (key digest : List VG.Byte)
-    (fuel : Nat) (rand : List VG.Byte) :
-    (randomSignLoop pLen qLen key digest fuel rand).used ≤
-      fuel * (128 * VG.Spec.Dsa.Random.drawBytes (privateKeyBytes pLen qLen key).params.q) := by
-  induction fuel generalizing rand with
-  | zero => simp [randomSignLoop]
-  | succ fuel ih =>
-    have hd := Random.sample_used_budget (privateKeyBytes pLen qLen key).params.q 128 rand
-    simp only [randomSignLoop]
-    split
-    · simp only
-      rw [Nat.succ_mul]
-      omega_using [hd]
-    · split
-      · simp only
-        rw [Nat.succ_mul]
-        omega_using [hd]
-      · have hi := ih (rand.drop (VG.Spec.Dsa.Random.sample
-          (privateKeyBytes pLen qLen key).params.q 128 rand).used)
-        simp only
-        rw [Nat.succ_mul]
-        omega_using [hd, hi]
-
 theorem randomSignBytes_used_le (pLen qLen : Nat) (key digest rand : List VG.Byte) :
     (randomSignBytes pLen qLen key digest rand).used ≤ rand.length := by
   simp only [randomSignBytes]

@@ -17,7 +17,7 @@ public import VerifiedGarbage.Spec.Rsa.Contract
 /-!
 # DSA signing on PPC64LE: a power by a secret in the P space
 
-`powSrc_ok`: `powP`, as `combPowP_ok` (`Comb/Pow.lean`), with the exponent's
+`powSrc_ok`: `powP`, with the exponent's
 `q_len` octets in a buffer apart from `scratch` (x in the key, or the nonce).
 -/
 

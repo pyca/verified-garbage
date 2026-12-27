@@ -203,12 +203,6 @@ theorem writeScalar_ct (offset : Nat) (second : Bool) (ho : offset < 2 ^ 31)
           · exact h.2.1
           · exact h.2.2)) (by taint_decide)
 
-theorem writeR_ct : RelCT isa (Two FailurePre) (SignVerify.writeScalar r false) (fun _ _ => True) :=
-  writeScalar_ct r false (by decide) (by taint_decide)
-
-theorem writeS_ct : RelCT isa (Two FailurePre) (SignVerify.writeScalar s true) (fun _ _ => True) :=
-  writeScalar_ct s true (by decide) (by taint_decide)
-
 end VG.Proof.Dsa.X86_64
 
 end
@@ -1252,11 +1246,6 @@ theorem coreVerifySchedule_ct (M : Mont) (Sq : MontS) (inputs : SchedulePublic �
     ⟨h.1, h.1.1.availableLocal .p t (by decide) (element_space (by decide) p)⟩) h8).mono
     (fun _ _ h => h) (fun _ _ => two_mono (fun _ _ h => h.1))
 
-theorem coreVerify_ct (M : Mont) (Sq : MontS) : RelCT isa (Two (ScheduleState verifyInputs))
-    (Core.verify Sq.mm M.mm) (fun _ _ => True) :=
-  (coreVerifySchedule_ct M Sq verifyInputs verifyInputs_stable (fun _ _ h => h)).mono
-    (fun _ _ h => h) (fun _ _ _ => True.intro)
-
 end VG.Proof.Dsa.X86_64
 
 end
@@ -1492,57 +1481,6 @@ theorem verifyComputeInputs_stable (p : SchedulePublic) (a : Operand × Nat)
     decide
   · exact verifyInputs_stable p a ha
 
-theorem signCompute_ct (M : Mont) (Sq : MontS) : RelCT isa (Two (PublicKeyPre signComputeInputs))
-    (signCompute Sq.mm M.mm) (Two (ScheduleState signComputeInputs)) := by
-  have h1 := signingKey_ct M Sq signComputeInputs signComputeInputs_stable
-    (by intro p; simp [signComputeInputs, signInputs])
-    (by intro p; simp [signComputeInputs]) (by intro p; simp [signComputeInputs])
-  have h2 := privateKey_ct M Sq signComputeInputs signComputeInputs_stable
-    (by intro p; simp [signComputeInputs, signInputs]) (by intro p; simp [signComputeInputs])
-    (by intro p; simp [signComputeInputs, signInputs]) (by intro p; simp [signComputeInputs, signInputs])
-  have h3 := coreSignSchedule_ct M Sq signComputeInputs signComputeInputs_stable
-    (by intro p a ha; simp [signComputeInputs, ha])
-  have h4 := scheduleZero_ct signComputeInputs signComputeInputs_stable (Core.scalar r)
-    (fun p => p.layout.qLen) true (by change r < 2 ^ 31; decide) (by trivial) (by decide)
-    (fun p => p.layout.widths.1) (by intro p; have := p.layout.widths; omega_using [this]) (by taint_decide)
-  have h5 := scheduleZero_ct signComputeInputs signComputeInputs_stable (Core.scalar s)
-    (fun p => p.layout.qLen) true (by change s < 2 ^ 31; decide) (by trivial) (by decide)
-    (fun p => p.layout.widths.1) (by intro p; have := p.layout.widths; omega_using [this]) (by taint_decide)
-  unfold signCompute seqs
-  refine RelCT.seq h1 (RelCT.seq h2 (RelCT.seq h3 (RelCT.seq (R := Two (ScheduleState signComputeInputs)) ?_ ?_)))
-  · exact two_map (fun p => p) (fun p st h =>
-      ⟨h, h.1.availableLocal .q r (by decide) (scalar_space (by decide) p)⟩) h4
-  · exact two_map (fun p => p) (fun p st h =>
-      ⟨h, h.1.availableLocal .q s (by decide) (scalar_space (by decide) p)⟩) h5
-
-theorem verifyCompute_ct (M : Mont) (Sq : MontS) : RelCT isa (Two (PublicKeyPre verifyComputeInputs))
-    (verifyCompute Sq.mm M.mm) (Two (ScheduleState verifyComputeInputs)) := by
-  have h1 := publicKey_ct M Sq verifyComputeInputs verifyComputeInputs_stable
-    (by intro p; simp [verifyComputeInputs, verifyInputs])
-    (by intro p; simp [verifyComputeInputs, verifyInputs]) (by intro p; simp [verifyComputeInputs])
-  have h2 := scheduleRange_ct verifyComputeInputs verifyComputeInputs_stable .q Core.signatureR
-    (fun p => p.layout.qLen) false (by trivial) (by simp [stablePointer, Core.signatureR])
-    (fun p => p.layout.widths.1) (fun _ => Nat.le_refl _) (by taint_decide)
-  have h3 := scheduleRange_ct verifyComputeInputs verifyComputeInputs_stable .q Core.signatureS
-    (fun p => p.layout.qLen) false (by trivial) (by trivial)
-    (fun p => p.layout.widths.1) (fun _ => Nat.le_refl _) (by taint_decide)
-  have h4 := coreVerifySchedule_ct M Sq verifyComputeInputs verifyComputeInputs_stable
-    (by intro p a ha; simp [verifyComputeInputs, ha])
-  have h5 := scheduleEqual_ct verifyComputeInputs verifyComputeInputs_stable (Core.scalar u) Core.signatureR
-    (fun p => p.layout.qLen) false (by change u < 2 ^ 31; decide) (by trivial) (by trivial)
-    (by simp [stablePointer, Core.signatureR]) (by decide)
-    (fun p => p.layout.widths.1) (by intro p; have := p.layout.widths; omega_using [this]) (by taint_decide)
-  unfold verifyCompute seqs
-  refine RelCT.seq h1 (RelCT.seq (R := Two (ScheduleState verifyComputeInputs)) ?_
-    (RelCT.seq (R := Two (ScheduleState verifyComputeInputs)) ?_ (RelCT.seq h4 ?_)))
-  · exact two_map (fun p => p) (fun p st h =>
-      ⟨h, (h.2.1 (Core.signatureR, p.layout.qLen) (by simp [verifyComputeInputs, verifyInputs])).active⟩) h2
-  · exact two_map (fun p => p) (fun p st h =>
-      ⟨h, (h.2.1 (Core.signatureS, p.layout.qLen) (by simp [verifyComputeInputs, verifyInputs])).active⟩) h3
-  · exact two_map (fun p => p) (fun p st h =>
-      ⟨h, h.1.availableLocal .q u (by decide) (scalar_space (by decide) p),
-        (h.2.1 (Core.signatureR, p.layout.qLen) (by simp [verifyComputeInputs, verifyInputs])).active⟩) h5
-
 end VG.Proof.Dsa.X86_64
 
 end
@@ -1586,24 +1524,6 @@ def SchedulePublic.release (p : SchedulePublic) : ReleasePublic where
   positive := p.layout.widths.1
   bound := p.layout.widths.2.1
 
-theorem signingComputeRelease_ok (M : Mont) (Sq : MontS) {p : SchedulePublic} {s : State} (h : SigningBodyPre p s) :
-    WP isa (signCompute Sq.mm M.mm) s (ReleasePre p.release) := by
-  obtain ⟨hr, ⟨data, yb, qb, ho, _⟩, ⟨valid, hm⟩, hw, hsep⟩ := h
-  refine WP.mono (signCompute_ok M Sq hr p.pGreater p.qGreater p.pOdd p.qOdd p.pFits p.qFits data
-    ho.generator ho.publicValue ho.subgroup ho.privateScalar ho.nonce ho.digest
-    ho.generatorLength ho.publicLength ho.subgroupLength ho.privateLength ho.nonceLength
-    ho.digestBound ho.subgroupValue hm) fun t ⟨ht, hm, _, _, _, hk⟩ => ?_
-  exact ⟨ht.scratch, ht.parent.rdi, ht.fields .out (by decide),
-    (ht.fields .qLen (by decide)).trans p.layout.qLength, ⟨_, hm⟩,
-    fun i hi => by rw [hk.2.2]; exact hw i hi, hsep⟩
-
-theorem signBody_ct (M : Mont) (Sq : MontS) : RelCT isa (Two SigningBodyPre) (signBody Sq.mm M.mm) (fun _ _ => True) := by
-  refine RelCT.seq (R := Two (fun p : SchedulePublic => ReleasePre p.release)) ?_ ?_
-  · refine two_post ((two_map (fun p => p) (fun _ _ h => h.schedule) (signCompute_ct M Sq)).mono
-      (fun _ _ h => h) (fun _ _ _ => trivial)) ?_
-    exact fun _ _ h => signingComputeRelease_ok M Sq h
-  · exact two_map SchedulePublic.release (fun _ _ h => h) signRelease_ct
-
 def VerifyingBodyPre (p : SchedulePublic) (s : State) : Prop :=
   Ready p.layout s ∧
   (∃ data qb, VerificationOperands p.layout data qb s ∧ data.digest.length = p.digestLen) ∧
@@ -1622,21 +1542,6 @@ theorem VerifyingBodyPre.schedule {p : SchedulePublic} {s : State} (h : Verifyin
   · exact ⟨data.signatureR, ho.signatureR, ho.rLength⟩
   · exact ⟨data.signatureS, ho.signatureS, ho.sLength⟩
   · exact ⟨data.digest, ho.digest, hd⟩
-
-theorem verifyingComputeReturn_ok (M : Mont) (Sq : MontS) {p : SchedulePublic} {s : State} (h : VerifyingBodyPre p s) :
-    WP isa (verifyCompute Sq.mm M.mm) s (fun t => t.gpr .rdi = p.layout.base) := by
-  obtain ⟨hr, ⟨data, qb, ho, _⟩, ⟨valid, hm⟩⟩ := h
-  refine WP.mono (verifyCompute_ok M Sq hr p.pGreater p.qGreater p.pOdd p.qOdd p.pFits p.qFits data
-    ho.generator ho.publicValue ho.subgroup ho.signatureR ho.signatureS ho.digest
-    ho.generatorLength ho.publicLength ho.subgroupLength ho.rLength ho.sLength
-    ho.digestBound ho.subgroupValue hm) fun _ h => h.1.parent.rdi
-
-theorem verifyBody_ct (M : Mont) (Sq : MontS) : RelCT isa (Two VerifyingBodyPre) (verifyBody Sq.mm M.mm) (fun _ _ => True) := by
-  refine RelCT.seq (R := Two (fun p : SchedulePublic => fun t => t.gpr .rdi = p.layout.base)) ?_ ?_
-  · refine two_post ((two_map (fun p => p) (fun _ _ h => h.schedule) (verifyCompute_ct M Sq)).mono
-      (fun _ _ h => h) (fun _ _ _ => trivial)) ?_
-    exact fun _ _ h => verifyingComputeReturn_ok M Sq h
-  · exact two_map (fun p => p.layout.base) (fun _ _ h => h) result_ct
 
 end VG.Proof.Dsa.X86_64
 
@@ -2151,19 +2056,6 @@ theorem verifyingReady_related {s₁ s₂ : State}
     (reference.val.input.shapeFacts reference.property).2.2
   exact ⟨_, h₁, h₂⟩
 
-theorem verifyingSuccess_ct (M : Mont) (Sq : MontS) :
-    RelCT isa (Two (fun c : AcceptedVerifyingCall => VerifyingShaped c.val))
-      (seqs [SignVerify.workspaces, Checks.publicKey Sq.mm M.mm,
-        Checks.range qWorkspace Core.signatureR, Checks.range qWorkspace Core.signatureS,
-        Core.verify Sq.mm M.mm, Checks.equal (Core.scalar u) Core.signatureR, .block SignVerify.result])
-      (fun _ _ => True) := by
-  refine RelCT.seq verifyingWorkspaces_ct ?_
-  apply RelCT.seqs_append (a := [Checks.publicKey Sq.mm M.mm,
-    Checks.range qWorkspace Core.signatureR, Checks.range qWorkspace Core.signatureS,
-    Core.verify Sq.mm M.mm, Checks.equal (Core.scalar u) Core.signatureR])
-    (b := [.block SignVerify.result]) (by simp) (by simp)
-  exact (verifyBody_ct M Sq).mono (fun _ _ h => verifyingReady_related h) (fun _ _ h => h)
-
 end VG.Proof.Dsa.X86_64
 
 end
@@ -2198,20 +2090,5 @@ theorem verifyFailure_ct : RelCT isa (Two (fun B : Addr => fun s => s.gpr .rdi =
     simp only [List.mem_singleton] at hr
     subst r
     exact h)) (by taint_decide)
-
-theorem verifyingMain_ct (M : Mont) (Sq : MontS) : RelCT isa (Two VerifyingStart) (SignVerify.verify Sq.mm M.mm) (fun _ _ => True) := by
-  apply RelCT.assoc
-  refine RelCT.seq verifyingShape_ct (RelCT.ite ?_ ?_ ?_)
-  · rintro s₁ s₂ ⟨reference, h₁, h₂⟩
-    exact h₁.branch.trans h₂.branch.symm
-  · exact ((two_map (fun c : VerifyingCall => c.layout.base) (fun _ _ h => h.rdi) verifyFailure_ct).mono
-      (fun _ _ h => h.1) (fun _ _ h => h))
-  · refine (verifyingSuccess_ct M Sq).mono ?_ (fun _ _ h => h)
-    rintro s₁ s₂ ⟨⟨reference, h₁, h₂⟩, hb⟩
-    have ha : reference.input.accepted = true := by
-      change eval .e s₁ = some false at hb
-      rw [h₁.branch] at hb
-      cases h : reference.input.accepted <;> simp_all
-    exact ⟨⟨reference, ha⟩, h₁, h₂⟩
 
 end VG.Proof.Dsa.X86_64

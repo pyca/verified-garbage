@@ -17,7 +17,8 @@ import VerifiedGarbage.Proof.MlDsa.PPC64LE.Copy
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.CallV
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Seeds
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Steps
-import VerifiedGarbage.Proof.MlDsa.PPC64LE.Rows
+import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Lay
+import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Piece
 import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
 import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
 import VerifiedGarbage.Proof.MlDsa.Verify.Final

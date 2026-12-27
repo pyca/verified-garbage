@@ -34,7 +34,6 @@ place is its term, of the state before.
 
 namespace VG.Proof.P256.X86_64.Ifma
 
-
 open VG VG.X86_64 VG.Impl.P256.X86_64.Ifma
 open VG.Proof.Bignum.X86_64.Ifma (vi vreg_vi vi_vreg qv)
 open VG.Impl.Rsa.X86_64.CrtIfma (vreg)
@@ -98,9 +97,6 @@ def locOk : Loc → Bool
 def lanesAt (s : State) : Loc → Nat → BitVec 64
   | .reg r, k => qv s (vreg r) k
   | .slot i, k => s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (slotOff i + 8 * k)) 64
-
-theorem leafOf_eval (s : State) (l : Loc) (k : Nat) : (leafOf l).eval s k = lanesAt s l k := by
-  cases l <;> rfl
 
 def group5 : List T → List (F5 T)
   | a :: b :: c :: d :: e :: rest => ⟨a, b, c, d, e⟩ :: group5 rest
@@ -218,10 +214,6 @@ theorem stage_wp {w : Nat} {c : List Instr} {ins : List (F5 T)} {seg : Seg Id T}
 /-- Quadword `k` of a place, as a signed integer. -/
 def ints (s : State) (l : Loc) (k : Nat) : Int := (lanesAt s l k).toInt
 
-theorem envOf_reg (s : State) (r k : Nat) : (envOf s).v r k = ints s (.reg r) k := rfl
-
-theorem envOf_slot (s : State) (i k : Nat) : (envOf s).m .rdi (slotOff i) k = ints s (.slot i) k := rfl
-
 /-- `stage_wp`, for integers: the quadwords of a place whose term has bounds
 (`T.iv`) within 64 signed bits are the term's integer. -/
 theorem stage_int {w : Nat} {c : List Instr} {ins : List (F5 T)} {seg : Seg Id T} {outs : List Loc}
@@ -277,8 +269,6 @@ theorem andc_m48 (a : T) : tops.andc a kM48 = .mask a 48 48 48 48 := by
   simp only [tops, maskOf_m48]
 
 theorem mask52_int (a : T) (E : Env) (k : Nat) : (T.mask a 52 52 52 52).int E k = a.int E k % 2 ^ 52 := by
-  simp only [T.int, pick4_same, Nat.reduceLeDiff, ↓reduceIte]
-theorem mask48_int (a : T) (E : Env) (k : Nat) : (T.mask a 48 48 48 48).int E k = a.int E k % 2 ^ 48 := by
   simp only [T.int, pick4_same, Nat.reduceLeDiff, ↓reduceIte]
 
 /-- The limbs of a field vector's lane `k`, as integers. -/
@@ -582,8 +572,7 @@ namespace VG.Proof.P256.X86_64.Ifma
 For each stage of each block: the bounds of its terms' limbs (`…IV`), lane
 by lane, from the bounds before it, which the kernel computes (`T.iv`,
 `StageFacts.lean`); and the bounds its results are known to have (`…BT`), which are
-those but for carried results, whose top limb's bounds are from their value
-(`normI_lt`).
+those but for carried results, whose top limb's bounds are from their value.
 -/
 
 section
@@ -795,9 +784,6 @@ open VG VG.X86_64 VG.Impl.P256.X86_64.Ifma
 /-- The registers from `r` as a field vector. -/
 def t5 (r : Nat) : F5 T := ⟨.reg r, .reg (r + 1), .reg (r + 2), .reg (r + 3), .reg (r + 4)⟩
 
-/-- Five times 32 bytes from `b + d`, `n` bytes apart. -/
-def ld5 (b : Reg) (d n : Nat) : F5 T := ⟨.ld b d, .ld b (d + n), .ld b (d + 2 * n), .ld b (d + 3 * n), .ld b (d + 4 * n)⟩
-
 /-- The accumulator in `ymm0`–`ymm19`. -/
 def stT : List (F5 T) := [t5 0, t5 5, t5 10, t5 15]
 
@@ -835,9 +821,6 @@ def tabT : List (F5 T) := [t5 0, t5 5, t5 10, t5 15]
 
 /-- `ymm0`–`ymm9`. -/
 def regs10 : List Loc := (List.range 10).map .reg
-
-/-- The registers of the entry's first vector, `ymm20`–`ymm24`. -/
-def regsE : List Loc := (List.range 5).map fun i => .reg (20 + i)
 
 end
 
@@ -887,14 +870,6 @@ def addB : Bnds := sgnB (bndsOf regs30 (stBT ++ entBT))
 
 /-- The bounds the first point starts from: the addition's. -/
 def setB : Bnds := addB
-
-/-- The terms of stage `j` of a block. -/
-def stageT (locs : List (List Loc)) (segs : List (Seg Id T)) (ins : List (F5 T)) (j : Nat) : List T :=
-  segT (segs.getD j (fun _ => pure [])) (if j = 0 then ins else leaves (locs.getD (j - 1) []))
-
-/-- The bounds stage `j` of a block starts from: `B0`, or those of the places before it. -/
-def stageB (locs : List (List Loc)) (bts : List BT) (B0 : Bnds) (j : Nat) : Bnds :=
-  if j = 0 then B0 else bndsOf (locs.getD (j - 1) []) (bts.getD (j - 1) [])
 
 end
 
@@ -965,18 +940,6 @@ def dblIV5 : BT :=
    [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (-1, 2 ^ 52 - 1)],
    [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
    [some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216)]]
-
-def dblBT5 : BT :=
-  [[some (-978161965391019888, 54342331410612216), some (-978161965391019888, 54342331410612216), some (-978161965391019888, 54342331410612216), some (-978161965391019888, 54342331410612216)],
-   [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (-1, 2 ^ 52 - 1)],
-   [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
-   [some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216)]]
-
-/-- The bounds after each stage. -/
-def dblBTs : List BT := [dblBT0, dblBT1, dblBT2, dblBT3, dblBT4, dblBT5]
-
-/-- The bounds of the terms of each stage. -/
-def dblIVs : List BT := [dblIV0, dblIV1, dblIV2, dblIV3, dblIV4, dblIV5]
 
 def addIV0 : BT :=
   [[some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216)],
@@ -1050,18 +1013,6 @@ def addIV6 : BT :=
    [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
    [some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216)]]
 
-def addBT6 : BT :=
-  [[some (-434738651284897728, 108684662821224432), some (-434738651284897728, 108684662821224432), some (-434738651284897728, 108684662821224432), some (-434738651284897728, 108684662821224432)],
-   [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
-   [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
-   [some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216)]]
-
-/-- The bounds after each stage. -/
-def addBTs : List BT := [addBT0, addBT1, addBT2, addBT3, addBT4, addBT5, addBT6]
-
-/-- The bounds of the terms of each stage. -/
-def addIVs : List BT := [addIV0, addIV1, addIV2, addIV3, addIV4, addIV5, addIV6]
-
 def setIV0 : BT :=
   [[some (-4503599627370495, 2 ^ 52 - 1), some (-4503599627370495, 2 ^ 52 - 1), some (-4503599627370495, 2 ^ 52 - 1), some (-4503599627370495, 2 ^ 52 - 1)],
    [some (-1, 2 ^ 52 - 1), some (-1, 2 ^ 52 - 1), some (-1, 2 ^ 52 - 1), some (-1, 2 ^ 52 - 1)],
@@ -1077,18 +1028,6 @@ def setIV1 : BT :=
    [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
    [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
    [some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216)]]
-
-def setBT1 : BT :=
-  [[some (-4503599627370495, 2 ^ 52 - 1), some (-4503599627370495, 2 ^ 52 - 1), some (-4503599627370495, 2 ^ 52 - 1), some (-4503599627370495, 2 ^ 52 - 1)],
-   [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
-   [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
-   [some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216)]]
-
-/-- The bounds after each stage. -/
-def setBTs : List BT := [setBT0, setBT1]
-
-/-- The bounds of the terms of each stage. -/
-def setIVs : List BT := [setIV0, setIV1]
 
 def outIV0 : BT :=
   [[some (-334299457, 2 ^ 52 - 1), some (-1, 2 ^ 52 - 1), none, some (-1, 2 ^ 52 - 1)]]
@@ -1108,12 +1047,6 @@ def outIV2 : BT :=
 def outBT2 : BT :=
   [[some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (-1, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)]]
 
-/-- The bounds after each stage. -/
-def outBTs : List BT := [outBT0, outBT1, outBT2]
-
-/-- The bounds of the terms of each stage. -/
-def outIVs : List BT := [outIV0, outIV1, outIV2]
-
 def convQIV0 : BT :=
   [[some (-1441151880758558720, 1152921504606846976), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1)],
    [some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 52 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1)],
@@ -1121,20 +1054,6 @@ def convQIV0 : BT :=
    [some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 56 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 56 - 1)],
    [some (-1, 2 ^ 52 - 1), some (-1, 2 ^ 52 - 1), some (-1, 2 ^ 52 - 1), some (-1, 2 ^ 52 - 1)],
    [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)]]
-
-def convQBT0 : BT :=
-  [[some (-1441151880758558720, 1152921504606846976), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1)],
-   [some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 52 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1)],
-   [some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 52 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 52 - 1)],
-   [some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 56 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 56 - 1)],
-   [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
-   [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)]]
-
-/-- The bounds after each stage. -/
-def convQBTs : List BT := [convQBT0]
-
-/-- The bounds of the terms of each stage. -/
-def convQIVs : List BT := [convQIV0]
 
 def convGIV0 : BT :=
   [[some (-1441151880758558720, 1152921504606846976), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1)],
@@ -1144,33 +1063,9 @@ def convGIV0 : BT :=
    [some (4, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (8, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
    [some (2, 2 ^ 52 - 1), some (0, 0), some (0, 0), some (0, 0)]]
 
-def convGBT0 : BT :=
-  [[some (-1441151880758558720, 1152921504606846976), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1)],
-   [some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 52 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1)],
-   [some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 52 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 52 - 1)],
-   [some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 56 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (0, 2 ^ 56 - 1)],
-   [some (4, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (8, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
-   [some (2, 2 ^ 52 - 1), some (0, 0), some (0, 0), some (0, 0)]]
-
-/-- The bounds after each stage. -/
-def convGBTs : List BT := [convGBT0]
-
-/-- The bounds of the terms of each stage. -/
-def convGIVs : List BT := [convGIV0]
-
 def tabGIV0 : BT :=
   [[some (4, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (8, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
    [some (2, 2 ^ 52 - 1), some (0, 0), some (0, 0), some (0, 0)]]
-
-def tabGBT0 : BT :=
-  [[some (4, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (8, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
-   [some (2, 2 ^ 52 - 1), some (0, 0), some (0, 0), some (0, 0)]]
-
-/-- The bounds after each stage. -/
-def tabGBTs : List BT := [tabGBT0]
-
-/-- The bounds of the terms of each stage. -/
-def tabGIVs : List BT := [tabGIV0]
 
 def dbluIV0 : BT :=
   [[some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216), some (0, 54342331410612216)],
@@ -1223,18 +1118,6 @@ def dbluIV4 : BT :=
    [some (0, 2 ^ 52 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1)],
    [some (-434738651284897728, 76860329542221816), some (-217369325642448864, 58845931037982632), some (0, 239887323774058464), some (-434738651284897728, 81363929168543736)],
    [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)]]
-
-def dbluBT4 : BT :=
-  [[some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
-   [some (0, 2 ^ 52 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1), some (-9223372036854775808, 2 ^ 63 - 1)],
-   [some (-434738651284897728, 76860329542221816), some (-217369325642448864, 58845931037982632), some (0, 239887323774058464), some (-434738651284897728, 81363929168543736)],
-   [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)]]
-
-/-- The bounds after each stage. -/
-def dbluBTs : List BT := [dbluBT0, dbluBT1, dbluBT2, dbluBT3, dbluBT4]
-
-/-- The bounds of the terms of each stage. -/
-def dbluIVs : List BT := [dbluIV0, dbluIV1, dbluIV2, dbluIV3, dbluIV4]
 
 def zadduIV0 : BT :=
   [[some (-264306946, 2 ^ 52 - 1), some (-531694081, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (-262209793, 2 ^ 52 - 1)],
@@ -1307,18 +1190,6 @@ def zadduIV6 : BT :=
    [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (-19071001, 2 ^ 52 - 1)],
    [some (0, 76860329542221816), some (0, 76860329542221816), some (-54342331410612216, 76860329542221816), some (0, 81363929168543736)],
    [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)]]
-
-def zadduBT6 : BT :=
-  [[some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)],
-   [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (-19071001, 2 ^ 52 - 1)],
-   [some (0, 76860329542221816), some (0, 76860329542221816), some (-54342331410612216, 76860329542221816), some (0, 81363929168543736)],
-   [some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1), some (0, 2 ^ 52 - 1)]]
-
-/-- The bounds after each stage. -/
-def zadduBTs : List BT := [zadduBT0, zadduBT1, zadduBT2, zadduBT3, zadduBT4, zadduBT5, zadduBT6]
-
-/-- The bounds of the terms of each stage. -/
-def zadduIVs : List BT := [zadduIV0, zadduIV1, zadduIV2, zadduIV3, zadduIV4, zadduIV5, zadduIV6]
 
 end
 

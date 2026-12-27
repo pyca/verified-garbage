@@ -35,7 +35,7 @@ theorem HashSlots.congr {G : Impl.Pbkdf2.Md.X86_64.Stream} {W : Nat → BitVec 6
     (h : HashSlots G W s) (hy : t.syms = s.syms) : HashSlots G W t :=
   ⟨by rw [hy]; exact h.1, by rw [hy]; exact h.2⟩
 
-/-- `hashLabel_frame_ok` of `hashLabelI`: with the addresses of `update` and
+/-- `hashLabelI`, with the addresses of `update` and
 `finalize` in frame words 29 and 30. -/
 theorem hashLabelI_frame_ok {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
     {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hG.SH.H.hash x) {u : State} {F S : Addr}

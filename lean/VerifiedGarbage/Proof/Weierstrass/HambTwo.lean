@@ -17,13 +17,13 @@ twice the second: `hRound 0 + 2 hRound 1` is every bit's term, `hHi 0`
 
 The mixed additions are safe: the sum of combs `0` to `j - 1` of a round, and
 it less comb `j`'s digit, are `Σ_{q<M} g_q 4^q` with `g_q ∈ [-1, 1]` and
-`g_0 = ±1`, which no `n > 4^M / 2` divides (`hamb2_up`). The last addition,
+`g_0 = ±1`, which no `n > 4^M / 2` divides. The last addition,
 of the two sums, fails where `n ∣ hRound 0 - 2 hRound 1`. That difference is
 `Σ_q (ε_{2q} - 2 ε_{2q+1}) 4^q`, below `4^M ≤ 2 n` and odd, so `±n`; and it is
 `S + 2 W` for `S = Σ_q 4^q` and the number `W` whose base-`4` digits are
 `b_{2q} - 2 b_{2q+1} ∈ {0, 1, -2, -1}`, one for each residue mod `4`, so
-that `W` determines the low `2 M` bits of `B` (`hW_inj`): there are two
-such `B` (`hamb2_bad`).
+that `W` determines the low `2 M` bits of `B`: there are two
+such `B`.
 -/
 
 @[expose] public section
@@ -55,27 +55,6 @@ theorem hLo_qsum (B t i : Nat) {M : Nat} : ∀ j, j * t ≤ M →
 
 variable {B t nc n : Nat}
 
-/-- Before comb `j` (`1 ≤ j ≤ nc`) of round `i`, the sum of combs `0` to
-`j - 1` is no multiple of `n`, nor (`j < nc`) is it less comb `j`'s digit. -/
-theorem hamb2_up (ht : 1 ≤ t) (hn : 2 ^ (nc * t * 2) < 2 * n) (i : Nat) {j : Nat} (hj1 : 1 ≤ j) (hj : j ≤ nc) :
-    ¬ (n : Int) ∣ hLo B t i j ∧ (j < nc → ¬ (n : Int) ∣ (hLo B t i j - hDig B t 2 j i)) := by
-  have hjt : j * t ≤ nc * t := Nat.mul_le_mul_right t hj
-  have h0t : 0 < j * t := Nat.mul_pos hj1 ht
-  refine ⟨?_, fun hjn => ?_⟩
-  · rw [hLo_qsum B t i j hjt]
-    refine qsum_ndvd1 (a := 0) (fun q => ?_) (fun q hq => absurd hq (Nat.not_lt_zero q))
-      (by rw [ite_eq_left h0t]; exact hEps_pm _ _) (by omega_using [h0t, hjt]) hn
-    split
-    · rcases hEps_pm B (q * 2 + i) with h | h <;> rw [h] <;> decide
-    · decide
-  · have hjt' : j * t + t ≤ nc * t := by
-      have := Nat.mul_le_mul_right t hjn; rw [Nat.succ_mul] at this; exact this
-    rw [hLo_qsum B t i j hjt, hDig_qsumN B t j i hjt', Int.sub_eq_add_neg, ← qsum_neg, ← qsum_add]
-    refine qsum_ndvd1 (a := 0) (fun q => pm_bound (hEps_pm _ _) (hEps_pm _ _) fun ⟨a, b⟩ => by omega_using [a, b.1])
-      (fun q hq => absurd hq (Nat.not_lt_zero q)) ?_ (by omega_using [h0t, hjt]) hn
-    rw [ite_eq_left h0t, ite_eq_right (by omega_using [h0t]), Int.neg_zero, Int.add_zero]
-    exact hEps_pm _ _
-
 /-- The first sum and twice the second: every bit's term. -/
 theorem hamb2_two (B t nc : Nat) : hRound B t 2 nc 0 + 2 * hRound B t 2 nc 1 = hHi B t 2 nc 0 := by
   rw [hHi_step (r := 0) (by decide), Nat.zero_add, hHi_one]
@@ -89,19 +68,6 @@ def wd (r : Nat) : Int := if r = 0 then 0 else if r = 1 then 1 else if r = 2 the
 def hW (B : Nat) : Nat → Int
   | 0 => 0
   | M + 1 => wd (B % 4) + 4 * hW (B / 4) M
-
-theorem wd_inj : ∀ r < 4, ∀ r' < 4, (wd r - wd r') % 4 = 0 → r = r' := by decide
-
-/-- `hW` determines the low `2 M` bits. -/
-theorem hW_inj : ∀ (M B B' : Nat), hW B M = hW B' M → B % 2 ^ (M * 2) = B' % 2 ^ (M * 2)
-  | 0, B, B', _ => by rw [Nat.zero_mul, Nat.pow_zero, Nat.mod_one, Nat.mod_one]
-  | M + 1, B, B', h => by
-    have h4 : 2 ^ ((M + 1) * 2) = 4 * 2 ^ (M * 2) := by
-      rw [Nat.succ_mul, Nat.pow_add, Nat.mul_comm]
-    have e : wd (B % 4) + 4 * hW (B / 4) M = wd (B' % 4) + 4 * hW (B' / 4) M := h
-    have hm : B % 4 = B' % 4 := wd_inj _ (Nat.mod_lt _ (by decide)) _ (Nat.mod_lt _ (by decide)) (by omega_using [e])
-    have hx : hW (B / 4) M = hW (B' / 4) M := by rw [hm] at e; omega_using [e]
-    rw [h4, Nat.mod_mul, Nat.mod_mul, hm, hW_inj M (B / 4) (B' / 4) hx]
 
 /-- `Σ_{q<M} 4^q`. -/
 def hS : Nat → Int
@@ -135,53 +101,6 @@ theorem hRound_diff (B t nc : Nat) : hRound B t 2 nc 0 - 2 * hRound B t 2 nc 1 =
     simp only [Nat.zero_mul, Nat.zero_add] at h0 ⊢
     omega_using [h, h0]
 
-/-- The last addition fails only for two `B`: where `W` is that of `±n`. -/
-theorem hamb2_bad (hM : 1 ≤ nc * t) (hn : 2 ^ (nc * t * 2) ≤ 2 * n) (hodd : n % 2 = 1)
-    (h : (n : Int) ∣ hRound B t 2 nc 0 - 2 * hRound B t 2 nc 1) :
-    2 * hW B (nc * t) = n - hS (nc * t) ∨ 2 * hW B (nc * t) = -n - hS (nc * t) := by
-  have hd := hRound_diff B t nc
-  rw [hRound_qsum, hRound_qsum] at hd h
-  have hq : qsum (fun q => hEps B (q * 2 + 0)) (nc * t) - 2 * qsum (fun q => hEps B (q * 2 + 1)) (nc * t) =
-      qsum (fun q => hEps B (q * 2 + 0) - 2 * hEps B (q * 2 + 1)) (nc * t) := by
-    unfold qsum
-    rw [← isum_mul_left, Int.sub_eq_add_neg, ← Int.neg_one_mul, ← isum_mul_left, ← isum_add_fn]
-    exact isum_congr fun q _ => by dsimp only; rw [Int.sub_mul, Int.mul_assoc]; omega_using []
-  obtain ⟨u1, u2⟩ := qsum_bound3 (g := fun q => hEps B (q * 2 + 0) - 2 * hEps B (q * 2 + 1))
-    (fun q => by rcases hEps_pm B (q * 2 + 0) with a | a <;> rcases hEps_pm B (q * 2 + 1) with b | b <;> rw [a, b] <;> decide)
-    (nc * t)
-  rw [← hq] at u1 u2
-  rw [hd] at h u1 u2
-  obtain ⟨m, hm⟩ := h
-  have hn' : ((2 ^ (nc * t * 2) : Nat) : Int) ≤ 2 * n := by exact_mod_cast hn
-  push_cast at hn'
-  -- `S + 2 W` is odd.
-  have hS1 : ∀ M, hS M % 2 = 1 ∨ M = 0 := fun M => by
-    cases M with
-    | zero => exact Or.inr rfl
-    | succ M => left; show (1 + 4 * hS M) % 2 = 1; omega_using []
-  rw [hm] at u1 u2
-  have hodd' : (n : Int) % 2 = 1 := by exact_mod_cast hodd
-  rcases Int.lt_trichotomy m 0 with hm0 | hm0 | hm0
-  · have : m = -1 := by
-      refine Classical.byContradiction fun hne => ?_
-      have : (n : Int) * m ≤ -2 * n := by
-        have := Int.mul_le_mul_of_nonneg_left (show m ≤ -2 by omega_using [hm0, hne]) (Int.natCast_nonneg n)
-        rw [Int.mul_comm (n : Int) (-2)] at this; exact this
-      omega_using [this, u2, hn']
-    right; rw [this, Int.mul_neg, Int.mul_one] at hm; omega_using [hm]
-  · exfalso
-    rw [hm0, Int.mul_zero] at hm
-    rcases hS1 (nc * t) with h1 | h1
-    · omega_using [hm, h1]
-    · omega_using [h1, hM]
-  · have : m = 1 := by
-      refine Classical.byContradiction fun hne => ?_
-      have : 2 * (n : Int) ≤ n * m := by
-        have := Int.mul_le_mul_of_nonneg_left (show 2 ≤ m by omega_using [hm0, hne]) (Int.natCast_nonneg n)
-        rw [Int.mul_comm (n : Int) 2] at this; exact this
-      omega_using [this, u1, hn']
-    left; rw [this, Int.mul_one] at hm; omega_using [hm]
-
 /-! ## The points -/
 
 /-- `2 A`. -/
@@ -213,23 +132,6 @@ theorem hamb2_first (hC : Law C) {x y : Fe C} {B t i : Nat} {P : Point C}
   have e : hLo B t i 1 = hDig B t 2 0 i := by rw [hLo_succ]; exact Int.zero_add _
   rw [e, rep1 hC h]
   exact InvJ.affine hC _ _
-
-/-- The mixed addition of comb `j`'s entry (`1 ≤ j < nc`). -/
-theorem hamb2_next (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)
-    (ht : 1 ≤ t) (hn : 2 ^ (nc * t * 2) < 2 * C.n) (i : Nat) {j : Nat} (hj1 : 1 ≤ j) (hj : j < nc)
-    {A : J3 C.p} (hA : InvJ C A.X A.Y A.Z (zmul (hLo B t i j) P)) {x y : Fe C} (he : Rep C x y 1 (zmul (hDig B t 2 j i) P)) :
-    let A' := A.next (A.Z * A.Z * A.Z * y - A.Y) (A.Z * A.Z * x - A.X); InvJ C A'.X A'.Y A'.Z (zmul (hLo B t i (j + 1)) P) := by
-  intro A'
-  obtain ⟨u0, u1⟩ := hamb2_up (B := B) ht hn i hj1 (Nat.le_of_lt hj)
-  have r := rep1 hC he
-  have ne : zmul (hLo B t i j) P ≠ .affine x y := fun e => by
-    rw [← r] at e
-    exact u1 hj (Window5.zmul_dvd hC hO hP hP0 e)
-  have on : onCurve C (Point.affine x y) = true := by rw [← r]; exact hC.onCurve_zmul hP _
-  have := InvJ.madd hC ha (hC.onCurve_zmul hP _) on hA (hz_ne hC hO hP hP0 u0 hA) ne
-  have e' := J3.next_eq A x y
-  rw [← e', ← r, hC.add_zmul hP, ← hLo_succ] at this
-  exact this
 
 /-- `[a]P + 2 [b]P`, where neither, nor their sum or difference, is a multiple of `n`. -/
 theorem hamb2_sum (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)

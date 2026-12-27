@@ -923,8 +923,6 @@ end
 
 end
 
-
-
 /-!
 # ChaCha20-Poly1305 with the data's first bytes from `src`, x86-64: the function
 
@@ -1504,14 +1502,6 @@ def splitKK (v : Proof.ChaCha20.X86_64.XorImpl) : Contract isa where
   pre := SPre
   post s₀ s' := splitK.post s₀ s' ∧ KsLeftZ v (cx s₀) (L s₀) s₀.mem s'.mem
   pub _ _ := True
-
-theorem split_hvK (v : Proof.ChaCha20.X86_64.XorImpl) (b : Impl.Poly1305.X86_64.Blocks) (hvb : v.poly = b)
-    (hb : b = .avx512 ∨ b = .ifma) :
-    ∀ s, (splitKK v).pre s → ∃ t s', Exec isa (sealSplitBody v.callee b) s t s' ∧ abiPreserved s s' ∧
-      (splitKK v).post s s' :=
-  fun _ h => by
-    obtain ⟨t, s', he, ha, hp, hk⟩ := sealSplitBody_correctK v b hvb hb h
-    exact ⟨t, s', he, ha, hp, hk⟩
 
 /-- The other instances: the copy of all of `src`, then `seal`. -/
 theorem whole_wp {x : Impl.ChaCha20.X86_64.Callee} {b : Impl.Poly1305.X86_64.Blocks}

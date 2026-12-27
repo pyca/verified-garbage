@@ -100,11 +100,6 @@ theorem finalize_ct : ConstantTime isa (finK (P := params) md 160).pre
   VG.Taint.constantTime (A := sseTaint) (Proof.MdStream.X86.Finalize.τ₀ params 160)
     (fun _ _ h₁ h₂ hp => Proof.MdStream.X86.Finalize.agree₀ dims h₁ h₂ hp) (by taint_decide)
 
-theorem compress_shared : Verified X86.target cmpC (Proof.Sha256.compressContract X86.abi) :=
-  (Proof.Sha256.X86.Shared.compressWide_of Proof.Sha256.X86.ShaNi.compress_verified
-    Proof.Sha256.X86.Shared.compressWide_implies.sat_left).of_implies
-      Proof.Sha256.X86.Shared.compressWide_implies
-
 /-- The streaming functions made with the SHA-NI compression function. Its checks of the code are one kernel
 evaluation (`taint_decide_all`). -/
 def stream : Sha256Stream := by

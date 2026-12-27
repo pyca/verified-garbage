@@ -242,28 +242,6 @@ def VerifyingPost (p : VerifyingInput) (original t : State) : Prop :=
   (∀ i < 6, i ≠ 1 → t.gpr (saved.getD i .rax) = original.gpr (saved.getD i .rax)) ∧
   InScr p.base usedBytes original.mem t.mem ∧ Keep coreRegs original t
 
-theorem verifyingAccepted_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {original s : State} (h : VerifyingPre p original)
-    (hi : VerifyingInitialized p original h.pLength h.qLength s) (ha : p.accepted = true) :
-    WP isa (verifyBody Sq.mm M.mm) s (VerifyingPost p original) := by
-  obtain ⟨pi, qi, hr, ho, hm, hsave, hf, hk⟩ := hi
-  let L := (p.layout original h.pLength h.qLength).withInverses pi qi
-  obtain ⟨hsize, hpodd, hqodd⟩ := p.shapeFacts ha
-  have hpf : L.modulus ≤ 256 ^ L.pLen := by
-    have hh := VG.Proof.Dsa.decodeBE_lt p.components.p
-    rw [p.components.pLength] at hh
-    exact Nat.le_of_lt hh
-  have hqf : L.subgroup ≤ 256 ^ L.qLen := by
-    have hh := VG.Proof.Dsa.decodeBE_lt p.components.q
-    rw [p.components.qLength] at hh
-    exact Nat.le_of_lt hh
-  have hqn := VG.Proof.Dsa.subgroup_scan_width hsize
-  have hkey : Spec.Dsa.publicKeyBytes L.pLen L.qLen p.key = p.values.key L := rfl
-  refine WP.mono (verifyBody_spec M Sq (L := L) hr p.values ho hsize hpodd hqodd hpf hqf
-    p.keyLength p.signatureLength hkey rfl rfl hqn rfl hm)
-    fun t ⟨hret, hsaved, hframe, hkeep⟩ => ?_
-  exact ⟨hret, fun i hi hne => (hsaved i hi hne).trans (hsave i hi),
-    hf.trans (InScr.of_outside hframe (by decide)), (hk.trans hkeep).mono (by decide)⟩
-
 theorem verifyingRejected_ok {p : VerifyingInput} {original s : State} (h : VerifyingPre p original)
     (hs : VerifyingShapePost p original h.pLength h.qLength s) (ha : p.accepted = false) :
     WP isa (.block (([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ VG.Impl.Bignum.X86_64.Public.exit)) s
@@ -1298,39 +1276,6 @@ section
 
 @[expose] public section
 
-namespace VG.Proof.Dsa.X86_64
-open VG VG.X86_64 VG.Impl.Bignum.X86_64
-open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86_64
-open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
-
-theorem verifyingSuccess_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {original st : State} (h : VerifyingPre p original)
-    (hs : VerifyingShapePost p original h.pLength h.qLength st) (ha : p.accepted = true) :
-    WP isa (seqs [SignVerify.workspaces, Checks.publicKey Sq.mm M.mm,
-      Checks.range qWorkspace Core.signatureR, Checks.range qWorkspace Core.signatureS,
-      Core.verify Sq.mm M.mm, Checks.equal (Core.scalar u) Core.signatureR, .block SignVerify.result]) st
-      (VerifyingPost p original) := by
-  refine WP.seq (WP.mono (verifyingInitialize_ok h hs ha) fun t ht => ?_)
-  have hb := verifyingAccepted_ok M Sq h ht ha
-  apply wpAppendSequences (a := [Checks.publicKey Sq.mm M.mm,
-    Checks.range qWorkspace Core.signatureR, Checks.range qWorkspace Core.signatureS,
-    Core.verify Sq.mm M.mm, Checks.equal (Core.scalar u) Core.signatureR])
-    (b := [.block SignVerify.result]) (by simp) (by simp)
-  exact WP.seq_iff.mp hb
-
-theorem verifyingMain_ok (M : Mont) (Sq : MontS) {p : VerifyingInput} {s0 : State} (h : VerifyingPre p s0) :
-    WP isa (SignVerify.verify Sq.mm M.mm) s0 (VerifyingPost p s0) := by
-  apply WP.assoc
-  refine WP.seq (WP.mono (verifyingShape_ok h) fun s hs => ?_)
-  cases ha : p.accepted
-  · refine WP.ite true ?_ (fun _ => verifyingRejected_ok h hs ha) (fun h => Bool.noConfusion h)
-    change eval .e s = some true
-    simp only [eval, hs.branch, ha, Bool.not_false]
-  · refine WP.ite false ?_ (fun h => Bool.noConfusion h) (fun _ => verifyingSuccess_ok M Sq h hs ha)
-    change eval .e s = some false
-    simp only [eval, hs.branch, ha, Bool.not_true]
-
-end VG.Proof.Dsa.X86_64
-
 end
 
 end
@@ -1537,16 +1482,6 @@ def validatingSatState : State where
   rd := [⟨0x2000, 404⟩]
   wr := [⟨0x8000, 16384⟩]
 
-theorem validatingSatisfiable : ∃ s, (Spec.Dsa.validatePublicKeyContract abi).pre s := by
-  sig_implies_sat [Spec.Dsa.validatePublicKeyContract, Spec.Dsa.validatePublicKeySig, abi, argRegs, stackArgs_zero]
-    [validatingSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using validatingSatState
-
-theorem validating_verified (M : Mont) (Sq : MontS)
-    (hmx : (Prevalidated.validate Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hfp : noFp (Prevalidated.validate Sq.mm M.mm) = true) :
-    Verified target (Prevalidated.validate Sq.mm M.mm) (Spec.Dsa.validatePublicKeyContract abi) :=
-  ⟨validatingCorrect M Sq hmx hfp, validatingConstantTime M Sq, validatingSatisfiable⟩
-
 theorem prevalidatedABI_of {s : State} (h : (Spec.Dsa.verifyPrevalidatedContract abi).pre s) :
     VerifyingABI s ∧ Spec.Dsa.validatePublicKeyBytes (s.gpr .rdx).toNat (s.gpr .rcx).toNat
       (Spec.Rsa.bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat) = true := by
@@ -1633,14 +1568,6 @@ theorem prevalidatedSat_valid : Spec.Dsa.validatePublicKeyBytes 128 20
     (Spec.Rsa.bytesAt prevalidatedSatState.mem 0x2000 404) = true := by
   rw [prevalidatedSat_key]; exact VG.Proof.Dsa.validKeyWitness_valid
 
-theorem prevalidatedSatisfiable : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi).pre s := by
-  have ho : ∃ s, (Spec.Dsa.verifyContract abi).pre s ∧ s = prevalidatedSatState := by
-    sig_implies_sat [Spec.Dsa.verifyContract, Spec.Dsa.verifySig, abi, argRegs, stackArgs_four]
-      [prevalidatedSatState, verifyingSatState, stackArg, stackArgAddr, Mem.readW, Mem.read]
-      using prevalidatedSatState
-  obtain ⟨s, h, rfl⟩ := ho
-  exact ⟨_, prevalidatedPre_of h prevalidatedSat_valid⟩
-
 theorem prevalidatedSatisfiable8 : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 8).pre s := by
   have ho : ∃ s, (Spec.Dsa.verifyContract abi 8).pre s ∧ s = prevalidatedSatState := by
     sig_implies_sat [Spec.Dsa.verifyContract, Spec.Dsa.verifySig, abi, argRegs, stackArgs_four, List.range,
@@ -1649,12 +1576,6 @@ theorem prevalidatedSatisfiable8 : ∃ s, (Spec.Dsa.verifyPrevalidatedContract a
       using prevalidatedSatState
   obtain ⟨s, h, rfl⟩ := ho
   exact ⟨_, prevalidatedPre_of h prevalidatedSat_valid⟩
-
-theorem prevalidated_verified (M : Mont) (Sq : MontS)
-    (hmx : (Prevalidated.verify Sq.mm M.mm).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hfp : noFp (Prevalidated.verify Sq.mm M.mm) = true) :
-    Verified target (Prevalidated.verify Sq.mm M.mm) (Spec.Dsa.verifyPrevalidatedContract abi) :=
-  ⟨prevalidatedCorrect M Sq hmx hfp, prevalidatedConstantTime M Sq, prevalidatedSatisfiable⟩
 
 theorem validating_implies8 :
     (Spec.Dsa.validatePublicKeyContract abi).Implies (Spec.Dsa.validatePublicKeyContract abi 8) where

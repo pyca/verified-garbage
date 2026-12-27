@@ -159,16 +159,6 @@ theorem Ctx.tbl (hc : Ctx L g m₀ t) (hL : L.Ok) (hw : Tbl L m₀) : Tbl L t.me
   exact hc.frame.readW (r := L.TB) (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj]))
     (hL.inputs_out (tb_input L)) (by decide)
 
-theorem equation_covers (L : Lay) :
-    Covers ([L.PK, L.SIG, kReg L] ++ [L.SCR]) (L.inputs ++ Whole.FR L.E :: L.outputs) := by
-  refine Shake.covers_of fun r hr => ?_
-  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
-  · exact .inr ⟨L.PK, by simp [Lay.inputs], 0, (BitVec.add_zero _).symm, by simp⟩
-  · exact .inr ⟨L.SIG, by simp [Lay.inputs], 0, (BitVec.add_zero _).symm, by simp⟩
-  · exact .inl (kWithin L)
-  · exact .inr ⟨L.SCR, by simp [Lay.outputs], 0, (BitVec.add_zero _).symm, by simp⟩
-
 theorem equation_writes (L : Lay) : ∀ r ∈ [L.SCR],
     Whole.Within r L.FR ∨ ∃ R ∈ L.outputs, Whole.Within r R := by
   intro r hr
@@ -937,7 +927,6 @@ end
 
 end
 
-
 /-!
 # Ed448 verification on ARMv7: constant time, and `Verified`
 
@@ -1087,33 +1076,6 @@ private theorem pre_bridge (s : State) (h : (Spec.Ed448.verifyContract Arm.abi 2
   simp only [Arm.State.addr, show (280#64) = (280 : Addr) from rfl] at *
   sig_and_intros
   all_goals first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›
-
-theorem verify_implies : verifyLocal0.Implies (Spec.Ed448.verifyContract Arm.abi 280) where
-  pre := pre_bridge
-  post s t _ h := by
-    sig_post [Spec.Ed448.verifyContract, Spec.Ed448.verifySig,
-      Spec.Ed448.scratchWords, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr]
-    rw [BitVec.setWidth_append_eq_right]
-    exact h
-  pub s t _ _ h := by
-    sig_pub [Spec.Ed448.verifyContract, Spec.Ed448.verifySig,
-      Spec.Ed448.scratchWords, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] at h
-    obtain ⟨sp, bytes, h0, h1, h2, h3, a0, a1, a2⟩ := h
-    have hb := byteMap_inj bytes
-    obtain ⟨first, sig⟩ := List.append_inj' hb (by
-      simp only [Spec.Ed448.bytesAt, List.length_map, List.length_range])
-    obtain ⟨first, msg⟩ := List.append_inj' first (by
-      simp only [Spec.Ed448.bytesAt, List.length_map, List.length_range, a0])
-    obtain ⟨pk, ctx⟩ := List.append_inj' first (by
-      simp only [Spec.Ed448.bytesAt, List.length_map, List.length_range, h2])
-    exact ⟨sp, h0, h1, h2, h3, a0, a1, a2, pk, ctx, msg, sig⟩
-  sat := by
-    refine ⟨verifySatState, ?_⟩
-    sig_apply_check
-    · decide +kernel
-    · sig_reduce [Spec.Ed448.verifyContract, Spec.Ed448.verifySig,
-        Spec.Ed448.scratchWords, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, verifySatState]
-      decide +kernel
 
 /-- The contract, the comb's table at its static's address. -/
 abbrev verifySpecC : Contract isa :=

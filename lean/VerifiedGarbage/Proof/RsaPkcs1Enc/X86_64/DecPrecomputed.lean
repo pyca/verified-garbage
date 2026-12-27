@@ -606,7 +606,7 @@ def preMem (a : Addr) : Byte :=
     BitVec.ofNat 8 (preArgs.getD ((i - 0x10008) / 8) 0 / 256 ^ ((i - 0x10008) % 8))
   else bif keyIn i then keyMem a else 0
 
-/-- `decSatState` with the key and its precomputed values. -/
+/-- A state that meets the precondition, with the key and its precomputed values. -/
 def preState : State where
   gpr r := match r with
     | .rdi => 0x1000 | .rsi => 64 | .rdx => 0x1800 | .rcx => 0x2000 | .r8 => 64 | .r9 => 0x3000

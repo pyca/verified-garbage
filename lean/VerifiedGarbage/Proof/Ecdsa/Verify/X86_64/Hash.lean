@@ -354,7 +354,6 @@ structure CopyInv (N : Nat) (s₀ : State) (k : Nat) (s : State) : Prop where
   wr : s.wr = s₀.wr
   keep : Kp s₀ s
 
-
 /-- `copyLoop` copies `N ≥ 1` bytes between separate buffers. -/
 theorem copyLoop_ok (s₀ : State) {N : Nat} (hN : 0 < N) (hN' : N < 2 ^ 64)
     (hc : s₀.gpr .rdx = BitVec.ofNat 64 N)
@@ -1049,9 +1048,6 @@ theorem stripConsts_nil (s : State) : stripConsts [] s = s := by
 theorem constsOk_nil (st : Nat) (s : State) : ConstsOk [] st s := by
   simp [ConstsOk, constRegs, Abi.constRegions, Abi.constsHeld]
 
-theorem below8_mem (sp : Addr) : (⟨sp - 8#64, 8⟩ : Region) ∈ (⟨sp, 8⟩ :: stackBelow sp 8 : List Region) := by
-  simp [stackBelow]
-
 /-- The verification's precondition under `abi`, from `KPre`, for the 8, 16 or
 24 bytes of stack its calls use. -/
 theorem core_pre {st : Nat} (hst : st = 8 ∨ st = 16 ∨ st = 24 ∨ st = 32 ∨ st = 40) {s : State} (h : KPre I W st s) :
@@ -1083,19 +1079,6 @@ theorem core_pub {st : Nat} {s₁ s₂ : State} (h : s₁.gpr .rsp = s₂.gpr .r
     X86_64.abi, X86_64.argRegs]
   obtain ⟨psp, pm, p0, p1, p2, p3, pl⟩ := h
   exact ⟨psp, pm, pl, p0, p1, p2, p3⟩
-
-/-- The verification, run as `coreR` describes it, from its proof under `abi`. -/
-theorem coreR_nil {core : Prog isa} (h : Verified target core (Proof.Ecdsa.verifyContract I abi 8 W)) :
-    (∀ s, (coreR I W [] 8).pre s → ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I W [] 8).post s s') ∧
-      ConstantTime isa (coreR I W [] 8).pre (coreR I W [] 8).pub core := by
-  obtain ⟨hc, hct, -⟩ := h
-  obtain hp : ∀ s, (coreR I W [] 8).pre s → (Proof.Ecdsa.verifyContract I abi 8 W).pre s := fun s hs => by
-    have := hs.1; rw [stripConsts_nil] at this; exact core_pre (Or.inl rfl) this
-  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_⟩
-  · obtain ⟨t, s', he, ha, hq⟩ := hc s (hp s hs)
-    exact ⟨t, s', he, ha, core_post hq⟩
-  · obtain ⟨psp, pm, p0, p1, p2, p3, pl, -⟩ := hpub
-    exact hct _ _ _ _ _ _ (hp _ h₁) (hp _ h₂) (core_pub ⟨psp, pm, p0, p1, p2, p3, pl⟩) e₁ e₂
 
 /-- The same, from its proof under `abi.withConsts` of its tables. -/
 theorem coreR_cons {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))} {st : Nat}
@@ -1160,19 +1143,6 @@ theorem inner_pub {st : Nat} {K : List (String × List (BitVec 64))} {s₁ s₂ 
     Spec.Ecdsa.Instance.verifyHashSig, X86_64.abi, X86_64.argRegs] at h
   obtain ⟨psp, pm, pl, p0, p1, p2, p3, p4, p5⟩ := h
   exact ⟨psp, pm, p0, p1, p2, p3, p4, p5, pl, hsy⟩
-
-/-- `hashed` under `abi`. -/
-theorem hashed_verified_nil {wide : Bool} {core : Prog isa}
-    (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcore : Verified target core (Proof.Ecdsa.verifyContract I abi 8 W)) {hc : Taint.Hint taint.T}
-    (htc : (taint.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .r9]) (convert I.curve.len wide) hc).isSome = true)
-    (hsat : ∃ s, (innerA (I := I) (W := W)).pre s) :
-    Verified target (hashed I.curve.len wide core) (innerA (I := I) (W := W)) := by
-  obtain ⟨hcv, hct⟩ := coreR_nil hcore
-  refine Verified.of_correct (T := target) (k := hashR I W [] 8) (k' := innerA (I := I) (W := W))
-    (hashed_correct I hL h66 hcv) (hashed_ct hL h66 hcv hct htc)
-    ⟨fun s hs => ⟨by rw [stripConsts_nil]; exact inner_ipre hs, constsOk_nil 8 s⟩,
-      fun s s' _ h => inner_post h, fun s₁ s₂ _ _ h => inner_pub h fun _ h => absurd h List.not_mem_nil, hsat⟩
 
 /-- `hashed` under `abi.withConsts` of the verification's tables. -/
 theorem hashed_verified_cons {wide : Bool} {core : Prog isa} {c₀ : String × List (BitVec 64)}
@@ -1408,23 +1378,6 @@ theorem hashSig_lt : ((I.verifyHashSig W).words abi.ptrBits).length < 6 := by
 theorem frame_bytes : 0 < bufBytes ∧ bufBytes < 4096 ∧ bufBytes % 8 = 0 ∧ 8 + 80 * Elem.u8.size ≤ bufBytes := by
   decide
 
-/-- `vg_ecdsa_<curve>_verify` under `abi`, from the verification of the `len`
-bytes, which writes `rsp` nowhere (`hsp`) and uses 8 bytes of stack (`hd`). -/
-theorem verifyHash_verified_nil {wide : Bool} {core : Prog isa}
-    (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcore : Verified target core (Proof.Ecdsa.verifyContract I abi 8 W))
-    (hsp : core.all (fun i => !isa.writesSp i) = true) (hd : core.x86_64Depth ≤ 8) {hc : Taint.Hint taint.T}
-    (htc : (taint.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .r9]) (convert I.curve.len wide) hc).isSome = true)
-    (hsat : ∃ s, (I.verifyHashContract abi 96 W).pre s) :
-    Verified target (verifyHash I.curve.len wide core) (I.verifyHashContract abi 96 W) := by
-  obtain ⟨s₀, h₀⟩ := hsat
-  exact stackScratchL (sig := (I.verifyHashSig W)) (nm := "buf") (e := .u8) (n := 80)
-    (pre := Curry.const (fun _ => True) _) (post := hPost I) (wa := true) (stack := 8) (bytes := bufBytes)
-    (hashed_verified_nil hL h66 hcore htc
-      ⟨_, narrow_pre (nm := "buf") hashSig_lt frame_bytes (by decide) (pre_leak.mp h₀) rfl⟩)
-    hashSig_lt frame_bytes (by decide) (hashed_spSafe hsp) (by rw [hashed_depth]; exact hd) hPost_out
-    ⟨s₀, h₀⟩ rfl
-
 /-- `vg_ecdsa_<curve>_verify` under `abi.withConsts`, from the verification of the `len` bytes. -/
 theorem verifyHash_verified_cons {wide : Bool} {core : Prog isa} {c₀ : String × List (BitVec 64)}
     {cs : List (String × List (BitVec 64))} {st : Nat}
@@ -1473,7 +1426,6 @@ theorem _root_.VG.X86_64.Sig.pre_stack0_le {st : Nat} {c : String × List (BitVe
       hrd, hwr, hpw, fun r hr => hres r (hsub r hr), hb, hp⟩
     exact abi_wf0_le _ s hw
 
-
 /-! ## Satisfiability -/
 
 section
@@ -1502,14 +1454,6 @@ theorem hashSat_abi {st : Nat} (hst : st = 8 ∨ st = 16 ∨ st = 24 ∨ st = 32
     rw [hrd, hwr] at hd
     exact ⟨hsp, hrd, hwr, d0, d1, d2, r0, r1, r2, r3, hd _ (by simp), hd _ (by simp), hd _ (by simp),
       hd _ (by simp), f0, f1, f2, f3⟩
-
-/-- A state satisfying `verifyHashContract`'s precondition under `abi`, from
-one of the verification's whose 96 bytes below `rsp` are free. -/
-theorem hashSat_nil (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I abi 8 W).pre s₀)
-    (hsp : 96 ≤ (s₀.gpr .rsp).toNat)
-    (hd : ∀ r ∈ s₀.rd ++ s₀.wr, (⟨s₀.gpr .rsp - 96#64, 96⟩ : Region).Disjoint r) :
-    ∃ s, (I.verifyHashContract abi 96 W).pre s :=
-  ⟨_, hashSat_abi (st := 8) (Or.inl rfl) h66 h₀ hsp hd⟩
 
 /-- The same under `abi.withConsts`. -/
 theorem hashSat_cons_at {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))} {st : Nat}

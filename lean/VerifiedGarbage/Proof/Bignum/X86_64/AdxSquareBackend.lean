@@ -29,9 +29,9 @@ meta import VerifiedGarbage.Proof.Bignum.X86_64.AdxRect8Row
 public import VerifiedGarbage.Proof.Bignum.X86_64.AdxFused
 meta import VerifiedGarbage.Proof.Bignum.X86_64.AdxFused
 public import VerifiedGarbage.Impl.Bignum.X86_64.AdxTiledProduct
-import VerifiedGarbage.Proof.Bignum.X86_64.AdxSquareRedcChoice
+import VerifiedGarbage.Proof.Bignum.X86_64.MontMul
 meta import VerifiedGarbage.Impl.Bignum.X86_64.AdxTiledProduct
-meta import VerifiedGarbage.Proof.Bignum.X86_64.AdxSquareRedcChoice
+meta import VerifiedGarbage.Proof.Bignum.X86_64.MontMul
 public import VerifiedGarbage.Proof.Bignum.X86_64.AdxSquareRaw
 public import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 import VerifiedGarbage.Proof.Bignum.X86_64.AdxRotate8Redc

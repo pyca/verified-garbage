@@ -298,7 +298,6 @@ end
 
 end
 
-
 /-!
 # One draw (32-bit ARM)
 
@@ -1199,9 +1198,6 @@ theorem callKey {s₀ t : State} (A : RandomABI s₀) (h : RReady s₀ t) :
   · exact A.outKey.symm
   · exact A.keyScratch
   · exact A.usedKey.symm
-
-/-- `vg_dsa_sign` uses no stack of its own. -/
-theorem sign_armStack : armStack (Entry.operation umaal true) = 0 := by cases umaal <;> decide +kernel
 
 open VG.Spec.Rsa (bytesAt) in
 /-- `signArm` under an extra precondition `valid` on the exact packed key

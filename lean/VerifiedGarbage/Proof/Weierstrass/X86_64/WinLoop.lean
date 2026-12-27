@@ -122,7 +122,7 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono)
 open Spec.Weierstrass
 
-/-! ## The doubling's operations, numbered (`dblJX`, as `dblJSN`) -/
+/-! ## The doubling's operations, numbered (`dblJX`) -/
 
 def dblJXN : List FOp := WinCfg.dblJX ⟨9, 10, 0, 1, 2, 3, 4, 5⟩ ⟨11, 12, 13⟩ ⟨6, 7, 8⟩
 

@@ -157,24 +157,6 @@ theorem sealOut (stack : Nat) :
       rw [h key hk, Proof.Aes.ScrubLocal.bytesAt_of0 hb.2.2.2.1 (by simp),
         Proof.Aes.ScrubLocal.bytesAt_of0 hb.2.2.2.2 (by simp)]
 
-theorem openOut (stack : Nat) :
-    PostOut (Spec.Ocb.openContract X86_64.abi stack) (Spec.Ocb.openSig.retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [cp, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
-      simp only [Spec.Ocb.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr,
-        ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64]
-        (Spec.Ocb.openPost 64) _ m m₁ r at h
-      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr,
-        ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64]
-        (Spec.Ocb.openPost 64) _ m m₂ r
-      dsimp only [Curry.apply, Spec.Ocb.openPost, ArgWord.ofRaw, IntTy.bits] at h ⊢
-      intro key hk
-      rw [Proof.Aes.ScrubLocal.bytesAt_of0 hb.2.2.2.1 (by simp)]
-      exact h key hk
-
 /-- `Spec.Ocb.sealApi`'s function over `v`, as emitted (`Impl.AesOcb.X86_64.Fn.«seal»`), its frame wiped
 whole on return and in a frame record in Go's shape. -/
 theorem seal_scrubbed (v : BlocksImpl) :

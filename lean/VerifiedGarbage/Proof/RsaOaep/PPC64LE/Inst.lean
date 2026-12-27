@@ -275,7 +275,6 @@ end
 
 end
 
-
 /-!
 # RSAES-OAEP encryption on PPC64LE: the public-key operation, and failing
 
@@ -538,7 +537,6 @@ end
 
 end
 
-
 /-!
 # RSAES-OAEP encryption on PPC64LE: correctness
 
@@ -739,7 +737,6 @@ end VG.Proof.RsaOaep.PPC64LE
 end
 
 end
-
 
 /-!
 # RSAES-OAEP encryption on PPC64LE: constant time
@@ -1048,7 +1045,6 @@ end
 
 end
 
-
 /-!
 # RSAES-OAEP encryption on PPC64LE: `Verified`
 
@@ -1270,7 +1266,6 @@ end
 
 end
 
-
 /-!
 # RSAES-OAEP on PPC64LE: the instances emitted
 
@@ -1301,11 +1296,6 @@ theorem OK.mem {vs : List MVar} (h : OK vs) : ∃ w, w ∈ vs := List.exists_mem
 theorem enc_ok (vs : List MVar) (hok : OK vs) :
     Verified PPC64LE.target (Impl.RsaOaep.PPC64LE.encrypt (fns3 vs)) (encSpec (tables vs)) :=
   enc_verified hok.1 (let ⟨_, hw⟩ := hok.mem; enc_sat hw hok.2.1)
-
-/-- `vg_rsa_oaep_decrypt`, with the tables of `vs`. -/
-theorem dec_ok (vs : List MVar) (hok : OK vs) :
-    Verified PPC64LE.target (Impl.RsaOaep.PPC64LE.Dec.decrypt (fns3 vs)) (Dec.decSpec (tables vs)) :=
-  Dec.dec_verified hok.1 (let ⟨_, hw⟩ := hok.mem; Dec.dec_sat hw hok.2.1)
 
 /-- `vg_rsa_oaep_decrypt_precomputed`, with the tables of `vs`. -/
 theorem decP_ok (vs : List MVar) (hok : OK vs) :

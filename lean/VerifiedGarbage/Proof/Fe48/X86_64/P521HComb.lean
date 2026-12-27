@@ -422,7 +422,7 @@ end
 section
 variable {C : Spec.Weierstrass.Curve}
 
-/-- `hamb2_next`, from the facts `hamb2_up` proves. -/
+/-- A step of the comb's sum, from facts about its digits. -/
 theorem hamb2_nextU (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)
     {B t i j : Nat} (u0 : ¬ (C.n : Int) ∣ hLo B t i j) (u1 : ¬ (C.n : Int) ∣ (hLo B t i j - hDig B t 2 j i))
     {A : J3 C.p} (hA : InvJ C A.X A.Y A.Z (zmul (hLo B t i j) P)) {x y : Fe C} (he : Rep C x y 1 (zmul (hDig B t 2 j i) P)) :

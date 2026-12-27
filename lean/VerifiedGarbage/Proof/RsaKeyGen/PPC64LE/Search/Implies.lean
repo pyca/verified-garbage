@@ -28,101 +28,8 @@ open VG VG.PPC64LE VG.Spec.RsaKeyGen
 theorem stackArgs_four (s : State) : List.map (stackArg s) (List.range 4) =
     [stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3] := rfl
 
-private theorem args_nowrap {s : State} (h : s.sp.toNat + 32 + 8 * 12 ≤ 2 ^ 64) :
-    (stackArgAddr s 0).toNat + 32 ≤ 2 ^ 64 := by
-  simp only [stackArgAddr, Nat.reduceMul, Nat.reduceAdd]
-  rw [BitVec.toNat_add, BitVec.toNat_ofNat]
-  omega_using [h]
-
-theorem search_implies_pre₀ (s : State) (h : (primeSearchContract abi stackUse).pre s) : basePre s := by
-  sig_pre [primeSearchContract, primeSearchSig, abi, argRegs, stackBelow, basePre,
-    inReads, inWrites, inOut, inUsed, inE, inP, inRand, inScr, inState, inArgs, stackArgs_four,
-    List.append_eq] at h
-  sig_pre [primeSearchContract, primeSearchSig, abi, argRegs, stackBelow, basePre,
-    inReads, inWrites, inOut, inUsed, inE, inP, inRand, inScr, inState, inArgs, stackArgs_four,
-    List.append_eq] at h
-  sig_split h
-  sig_reduce [primeSearchContract, primeSearchSig, abi, argRegs, stackBelow, basePre,
-    inReads, inWrites, inOut, inUsed, inE, inP, inRand, inScr, inState, inArgs, stackArgs_four,
-    List.append_eq]
-  simp only [List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq, List.pairwise_cons, List.Pairwise.nil, and_true, false_implies,
-    implies_true]
-  sig_and_intros
-  sig_close
-  all_goals first
-    | (intro x hx; cases hx)
-    | exact True.intro
-    | with_reducible assumption
-    | with_reducible rfl
-    | omega
-    | with_reducible exact Region.Disjoint.symm ‹_›
-    | exact args_nowrap ‹_›
-
-theorem search_implies_post₀ : ∀ s t, True → searchPost s t → (primeSearchContract abi stackUse).post s t := by
-  sig_implies_post [primeSearchContract, primeSearchSig, abi, argRegs, searchPost,
-    searchResult, searchRand, searchE, searchP, searchLen, searchRemaining, stackArgs_four,
-    List.append_eq, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-
-theorem search_implies_pub₀ (s t : State) (h : (primeSearchContract abi stackUse).pub s t) :
-    s.sp = t.sp ∧
-    s.gpr .r3 = t.gpr .r3 ∧ s.gpr .r4 = t.gpr .r4 ∧ s.gpr .r5 = t.gpr .r5 ∧ s.gpr .r6 = t.gpr .r6 ∧
-    s.gpr .r7 = t.gpr .r7 ∧ s.gpr .r8 = t.gpr .r8 ∧ s.gpr .r9 = t.gpr .r9 ∧ s.gpr .r10 = t.gpr .r10 ∧
-    (∀ j < 4, stackArg s j = stackArg t j) ∧
-    searchE s = searchE t ∧ Spec.Rsa.wordsAt s.mem (stackArg s 3) 4 = Spec.Rsa.wordsAt t.mem (stackArg t 3) 4 ∧
-    (searchResult s).status = (searchResult t).status ∧ (searchResult s).used = (searchResult t).used ∧
-    (requested (searchLen s) (searchResult s)) = (requested (searchLen t) (searchResult t)) ∧
-    (searchResult s).trace = (searchResult t).trace := by
-  sig_pub [primeSearchContract, primeSearchSig, abi, argRegs, stackArgs_four, List.append_eq] at h
-  simp only [List.getD_cons_succ, List.getD_cons_zero] at h
-  obtain ⟨hsp, hleak, r3, r4, r5, r6, r7, r8, r9, r10, a0, a1, a2, a3⟩ := h
-  have hl1 : (List.map (fun x => BitVec.toNat x) (Spec.Rsa.bytesAt s.mem (s.gpr .r6) (s.gpr .r7).toNat)).length =
-      (List.map (fun x => BitVec.toNat x) (Spec.Rsa.bytesAt t.mem (t.gpr .r6) (t.gpr .r7).toNat)).length := by
-    simp only [List.length_map, Spec.Rsa.bytesAt, List.length_range, r7]
-  have hl2 : (List.map (fun x => x.toNat) (Spec.Rsa.wordsAt s.mem (stackArg s 3) 4)).length =
-      (List.map (fun x => x.toNat) (Spec.Rsa.wordsAt t.mem (stackArg t 3) 4)).length := by
-    simp only [List.length_map, Spec.Rsa.wordsAt, List.length_range]
-  obtain ⟨habc, htr⟩ := List.append_inj hleak (by simp only [List.length_append, hl1, hl2, List.length_cons,
-    List.length_nil])
-  obtain ⟨hab, hc⟩ := List.append_inj habc (by simp only [List.length_append, hl1, hl2])
-  obtain ⟨he, hw⟩ := List.append_inj hab hl1
-  simp only [List.cons.injEq, and_true] at hc
-  refine ⟨hsp, r3, r4, r5, r6, r7, r8, r9, r10, fun j hj => ?_,
-    (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 he,
-    (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 hw, hc.1, hc.2.1,
-    (by rw [show searchLen s = searchLen t from congrArg BitVec.toNat r4]
-        exact Entropy.requested_congr hc.1 hc.2.2), htr⟩
-  match j, hj with
-  | 0, _ => exact a0
-  | 1, _ => exact a1
-  | 2, _ => exact a2
-  | 3, _ => exact a3
-  | _ + 4, h => omega
-
 private theorem tables_eq' :
     tables = [(Impl.RsaKeyGen.TrialTable32.symbol, Impl.RsaKeyGen.TrialTable32.packed)] := rfl
-
-theorem search_implies_pre (s : State)
-    (h : (primeSearchContract (abi.withConsts tables) stackUse).pre s) : searchContract.pre s := by
-  unfold primeSearchContract at h
-  rw [tables_eq'] at h
-  obtain ⟨h₁, h₂⟩ := pre_consts.mp h
-  exact ⟨search_implies_pre₀ _ h₁, h₂⟩
-
-theorem search_implies_post (s t : State) (_ : (primeSearchContract (abi.withConsts tables) stackUse).pre s)
-    (h : searchContract.post s t) : (primeSearchContract (abi.withConsts tables) stackUse).post s t := by
-  unfold primeSearchContract
-  rw [tables_eq']
-  exact post_consts.mpr (search_implies_post₀ s t trivial h)
-
-theorem search_implies_pub (s t : State) (_ : (primeSearchContract (abi.withConsts tables) stackUse).pre s)
-    (_ : (primeSearchContract (abi.withConsts tables) stackUse).pre t)
-    (h : (primeSearchContract (abi.withConsts tables) stackUse).pub s t) : searchContract.pub s t := by
-  unfold primeSearchContract at h
-  rw [tables_eq'] at h
-  obtain ⟨hp, hsy⟩ := pub_consts.mp h
-  obtain ⟨a, b, c, d, e, f, g, i, j, k, l, m, n, o, q, r⟩ := search_implies_pub₀ s t hp
-  exact ⟨a, b, c, d, e, f, g, i, j, k, l, m, n, o, q, r, hsy _ (List.mem_singleton_self _)⟩
 
 /-! ## A state satisfying the precondition -/
 
@@ -251,11 +158,5 @@ theorem sat : (primeSearchContract (abi.withConsts tables) stackUse).pre satStat
   unfold primeSearchContract at h₁
   rw [tables_eq'] at h₁ h₂
   exact pre_consts.mpr ⟨h₁, h₂⟩
-
-theorem search_implies : searchContract.Implies (primeSearchContract (abi.withConsts tables) stackUse) where
-  pre := search_implies_pre
-  post := search_implies_post
-  pub := search_implies_pub
-  sat := ⟨satState, sat⟩
 
 end VG.Proof.RsaKeyGen.PPC64LE.Search

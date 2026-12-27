@@ -56,11 +56,6 @@ open VG VG.RISCV64
 open VG.Impl.RsaKeyGen.RISCV64.Candidate
 open VG.Proof.MillerRabin.RISCV64 (RoundImpl)
 
-theorem search_verified_of (c : Cand) :
-    Verified target (Impl.RsaKeyGen.RISCV64.Search.code c.call)
-      (Proof.RsaKeyGen.primeSearchContract (abi.withConsts tables) stackUse) :=
-  Verified.of_correct (search_correct c) (search_constantTime c) search_implies
-
 theorem sdepth_of_noFrames {c : Prog isa} (h : c.noFrames = true) : sdepth c = 0 := by
   induction c <;> simp_all [Code.noFrames, sdepth]
 
@@ -99,16 +94,11 @@ def Cand.ofRound (v : RoundImpl) : Cand where
 /-- The search calling it. -/
 abbrev searchCode (v : RoundImpl) : Prog isa := Impl.RsaKeyGen.RISCV64.Search.code (Cand.ofRound v).call
 
-theorem search_verified (v : RoundImpl) :
-    Verified target (searchCode v) (Proof.RsaKeyGen.primeSearchContract (abi.withConsts tables) stackUse) :=
-  search_verified_of (Cand.ofRound v)
-
 end VG.Proof.RsaKeyGen.RISCV64.Search
 
 end
 
 end
-
 
 /-! # RSA key generation's controller on RISC-V: its public data, frame and loop states -/
 
@@ -506,7 +496,6 @@ in the frame saving `ra`, the controller is at the tape's start with the
 progress in the state (`gen_start`), as the prime search's entry
 (`Proof/RsaKeyGen/RISCV64/Search/Entry.lean`).
 -/
-
 
 namespace VG.Proof.RsaKeyGen.RISCV64.Generate
 
@@ -1493,7 +1482,6 @@ abbrev cS (p : GenPublic) : Region := ⟨p.stp, 56⟩
 abbrev cR (p : GenPublic) : Region := ⟨p.rp, p.randLen⟩
 abbrev cStack (p : GenPublic) : Region := below p.sp stackUse
 
-
 /-- What the controller's precondition says of its regions. -/
 structure CFacts (p : GenPublic) : Prop where
   room : stackUse ≤ p.sp.toNat
@@ -2227,7 +2215,6 @@ open VG.Impl.RsaKeyGen.RISCV64.Generate
 open VG.Spec.RsaKeyGen
 open VG.Proof.RsaKeyGen.KeySearch (limitOf)
 open VG.Proof.RsaKeyGen.RISCV64.Search (WP.keepS KeepS)
-
 
 /-- The low 32 bits (`slli 32`, `srli 32`), of a status that fits. -/
 theorem low32_of {x : BitVec 64} {status : Nat} (hs : (x.setWidth 32).toNat = status) (_h : status < 2 ^ 32) :

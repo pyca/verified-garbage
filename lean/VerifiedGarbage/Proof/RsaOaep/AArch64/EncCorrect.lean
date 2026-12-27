@@ -684,12 +684,6 @@ theorem body_ok {Hs Gs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash 
 
 /-! ## The whole function -/
 
-/-- The stack the contract gives. -/
-theorem spec_sp {ts : List FnTable} {P : Nat} {s : State} (h : (encSpec ts P).pre s) :
-    P + 288 ≤ s.sp.toNat := by
-  enc_pre at h
-  exact h.1
-
 /-- The postcondition, from what the body wrote with `Hs` and `Gs`, the hash
 functions the tables name. -/
 theorem result_ok {Hs Gs : Spec.Mgf1.Hash} {ts : List FnTable} {P : Nat} {s : State} {t : State}

@@ -842,10 +842,6 @@ def PStep.ok (P : Par) (yb S : Nat) (zs : List (Nat × Nat)) (U : List (Option (
   | c => RoutOk P 8 yb zs [] c.call.rout ∧ CallOk S c.call.as [] U c.call.rout ∧ c.call.as.length ≤ 3 ∧
       ∀ a ∈ c.call.as, a < S
 
-def pSlots : List (Option (List Nat)) → List PStep → List (Option (List Nat))
-  | U, [] => U
-  | U, c :: l => pSlots (c.slots U) l
-
 def pVals {m : Nat} [NeZero m] : (Nat → Nat → Fin m) → List PStep → (Nat → Nat → Fin m)
   | x, [] => x
   | x, c :: l => pVals (c.vals x) l
@@ -913,33 +909,6 @@ theorem rtCall_ok (hP : Prods P m 8 yb zs sq ml) (hal : P.al < 32) (hz : P.zs = 
   rw [h'.gpr r (fun e => hr (hsub _ e))]
   exact h.gpr r hr
 
-theorem pprog_ok (hP : Prods P m 8 yb zs sq ml) (hal : P.al < 32) (hz : P.zs = zs) (hS : SlotsOk P 8 pS S zs)
-    (hlim : ∀ b, P.lim b = 0) (hcb : P.cb ∉ pClob) {s₀ : State}
-    (hcs : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8
-      (s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + 8 * o))) (32 * 8)) :
-    ∀ (l : List PStep) {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {t : State},
-    POk P yb S zs U l → U.length ≤ S → PInv P 8 pS pClob s₀ t U x →
-    WP isa (pCode P.al pS sq ml l) t fun t' => PInv P 8 pS pClob s₀ t' (pSlots U l) (pVals x l) := by
-  have step : ∀ (c : PStep) {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {t : State},
-      c.ok P yb S zs U → U.length ≤ S → PInv P 8 pS pClob s₀ t U x →
-      WP isa (c.code P.al pS sq ml) t fun t' => PInv P 8 pS pClob s₀ t' (c.slots U) (c.vals x) := by
-    intro c U x t hc hU h
-    cases c with
-    | mul => exact rtCall_ok hP hal hz hS hlim hcb hcs hc hU h
-    | sqr => exact rtCall_ok hP hal hz hS hlim hcb hcs hc hU h
-    | sum c => exact sumCall_ok hS hlim (fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide) (by decide) hcb hcs hc hU h
-  intro l
-  induction l with
-  | nil => intro U x t _ _ h; exact WP.block_nil h
-  | cons c l ih =>
-    intro U x t hp hU h
-    cases l with
-    | nil => exact step c hp.1 hU h
-    | cons c' l' =>
-      exact WP.seq (WP.mono (step c hp.1 hU h) fun _ h' => ih hp.2 (by rw [PStep.slots_len]; exact hU) h')
-
 end
 
 /-! ## The values of a program, as nodes -/
@@ -958,134 +927,9 @@ theorem vals_sqr (x : Nat → Nat → Fin m) (a o q : Nat) {k : Nat} (hk : k < 4
 
 end
 
-/-- The node of lane `k` of slot `q`. -/
-def slab (L : List (List Nat)) (q k : Nat) : Nat := (L.getD q []).getD k 0
-
-/-- Slot `q` is labelled. -/
-def lab4 (L : List (List Nat)) (q : Nat) : Bool := (L.getD q []).length == 4
-
-/-- The labelled slots hold their nodes' values. -/
-def LabS {m : Nat} [NeZero m] (V : Nat → Fin m) (L : List (List Nat)) (x : Nat → Nat → Fin m) : Prop :=
-  ∀ q, lab4 L q = true → ∀ k < 4, x q k = V (slab L q k)
-
-/-- A sum's term, over the lanes of its inputs one after another. -/
-def toTm (t : LTm) : Tm := ⟨4 * t.i + t.j, t.c, t.s⟩
-
-/-- The labels of the lanes of a sum's inputs, one after another. -/
-def inLab (L : List (List Nat)) (ins : List Nat) : List Nat :=
-  (List.range (4 * ins.length)).map fun n => slab L (ins.getD (n / 4) 0) (n % 4)
-
 def PStep.out : PStep → Nat
   | .mul _ _ o => o
   | .sqr _ o => o
   | .sum c => c.out
-
-/-- A step's output has the labels `r`, from those `L` before. -/
-def PStep.labOk (ns : List Nd) (L : List (List Nat)) (r : List Nat) : PStep → Bool
-  | .mul a b o => lab4 L a && lab4 L b && o < L.length && r.length == 4 &&
-      (List.range 4).all fun k => isMul ns (r.getD k 0) (slab L a k) (slab L b k)
-  | .sqr a o => lab4 L a && o < L.length && r.length == 4 && (List.range 4).all fun k => isMul ns (r.getD k 0) (slab L a k) (slab L a k)
-  | .sum c => c.ins.all (lab4 L) && c.out < L.length && r.length == 4 && (c.spec.all fun l => l.all fun t => t.j < 4) &&
-      (List.range 4).all fun k => linOk ns (inLab L c.ins) (r.getD k 0) ((c.spec.getD k []).map toTm)
-
-/-- The labels after a step. -/
-def setLab (L : List (List Nat)) (o : Nat) (r : List Nat) : List (List Nat) := L.set o r
-
-def PLabOk (ns : List Nd) : List (List Nat) → List PStep → List (List Nat) → Bool
-  | _, [], _ => true
-  | L, c :: l, r :: rs => c.labOk ns L r && PLabOk ns (setLab L c.out r) l rs
-  | _, _ :: _, [] => false
-
-def pLab : List (List Nat) → List PStep → List (List Nat) → List (List Nat)
-  | L, c :: l, r :: rs => pLab (setLab L c.out r) l rs
-  | L, _, _ => L
-
-theorem getD_set_lab {L : List (List Nat)} {o : Nat} {r : List Nat} (ho : o < L.length) (q : Nat) :
-    (setLab L o r).getD q [] = if q = o then r else L.getD q [] := by
-  unfold setLab
-  rw [List.getD_eq_getElem?_getD, List.getElem?_set, List.getD_eq_getElem?_getD]
-  by_cases e : q = o
-  · subst e; rw [ite_eq_left rfl, ite_eq_left ho, ite_eq_left rfl]; rfl
-  · rw [ite_eq_right (Ne.symm e), ite_eq_right e]
-
-theorem slab_set {L : List (List Nat)} {o : Nat} {r : List Nat} (ho : o < L.length) (q k : Nat) :
-    slab (setLab L o r) q k = if q = o then r.getD k 0 else slab L q k := by
-  unfold slab; rw [getD_set_lab ho]; split <;> rfl
-
-theorem lab4_set {L : List (List Nat)} {o : Nat} {r : List Nat} (ho : o < L.length) (q : Nat) :
-    lab4 (setLab L o r) q = if q = o then (r.length == 4) else lab4 L q := by
-  unfold lab4; rw [getD_set_lab ho]; split <;> rfl
-
-section
-variable {m : Nat} [NeZero m]
-
-theorem evSF_toTm (y : Nat → Nat → Fin m) (ins : List Nat) (x : Nat → Fin m)
-    (hx : ∀ i j, j < 4 → x (4 * i + j) = y i j) :
-    ∀ l : List LTm, (l.all fun t => t.j < 4) = true → evSF y l = evF x (l.map toTm)
-  | [], _ => rfl
-  | t :: l, h => by
-    simp only [List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
-    simp only [evSF, List.map_cons, evF, toTm, evSF_toTm y ins x hx l h.2, hx _ _ h.1]
-
-theorem step_lab (env : Nat → Fin m) {ns : List Nd} (hb : Back ns) {L : List (List Nat)} {x : Nat → Nat → Fin m}
-    (hx : LabS (nodeV env ns) L x) {r : List Nat} {c : PStep} (h : c.labOk ns L r = true) :
-    LabS (nodeV env ns) (setLab L c.out r) (c.vals x) := by
-  intro q hq k hk
-  cases c with
-  | mul a b o =>
-    simp only [PStep.labOk, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨⟨ha, hb'⟩, ho⟩, -⟩, hm⟩ := h
-    simp only [PStep.out] at hq ⊢
-    rw [lab4_set ho] at hq
-    rw [vals_mul _ _ _ _ _ hk, slab_set ho]
-    split
-    · rw [hx a ha k hk, hx b hb' k hk, isMul_val env hb (hm k hk)]
-    · rw [ite_eq_right ‹_›] at hq; exact hx q hq k hk
-  | sqr a o =>
-    simp only [PStep.labOk, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨ha, ho⟩, -⟩, hm⟩ := h
-    simp only [PStep.out] at hq ⊢
-    rw [lab4_set ho] at hq
-    rw [vals_sqr _ _ _ _ hk, slab_set ho]
-    split
-    · rw [hx a ha k hk, isMul_val env hb (hm k hk)]
-    · rw [ite_eq_right ‹_›] at hq; exact hx q hq k hk
-  | sum c =>
-    simp only [PStep.labOk, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨⟨hins, ho⟩, -⟩, hj⟩, hm⟩ := h
-    simp only [PStep.out] at hq ⊢
-    rw [lab4_set ho] at hq
-    rw [slab_set ho]
-    simp only [PStep.vals, SumC.vals]
-    split
-    · rename_i e
-      have hjk : ((c.spec.getD k []).all fun t => t.j < 4) = true := by
-        rw [List.getD_eq_getElem?_getD]
-        cases e' : c.spec[k]? with
-        | none => rfl
-        | some l => rw [Option.getD_some, List.all_eq_true]; exact fun t ht => decide_eq_true (hj l (List.mem_of_getElem? e') t ht)
-      have hgi : ∀ i < c.ins.length, lab4 L (c.ins.getD i 0) = true := fun i hi => hins _ (by
-        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]; exact List.getElem_mem hi)
-      rw [evSF_toTm _ c.ins (fun n => x (c.ins.getD (n / 4) 0) (n % 4)) (fun i j hj => by
-        rw [show (4 * i + j) / 4 = i by omega, show (4 * i + j) % 4 = j by omega]) _ hjk]
-      refine linOk_val env hb (fun n hn => ?_) (hm k hk)
-      simp only [inLab, List.length_map, List.length_range] at hn
-      rw [inLab, getD_map_lt _ (by rw [List.length_range]; exact hn) 0, List.getD_eq_getElem?_getD (l := List.range _),
-        List.getElem?_range hn, Option.getD_some]
-      exact hx _ (hgi _ (by omega)) _ (Nat.mod_lt _ (by decide))
-    · rw [ite_eq_right ‹_›] at hq; exact hx q hq k hk
-
-
-/-- After a program, the labelled slots hold their nodes' values. -/
-theorem prog_lab (env : Nat → Fin m) {ns : List Nd} (hb : Back ns) :
-    ∀ (l : List PStep) {L : List (List Nat)} {rs : List (List Nat)} {x : Nat → Nat → Fin m},
-    PLabOk ns L l rs = true → LabS (nodeV env ns) L x → LabS (nodeV env ns) (pLab L l rs) (pVals x l)
-  | [], _, _, _, _, hx => by cases ‹List (List Nat)› <;> exact hx
-  | c :: l, L, r :: rs, x, h, hx => by
-    simp only [PLabOk, Bool.and_eq_true] at h
-    exact prog_lab env hb l h.2 (step_lab env hb hx h.1)
-  | _ :: _, _, [], _, h, _ => by simp [PLabOk] at h
-
-end
 
 end VG.Proof.Fe48.X86_64

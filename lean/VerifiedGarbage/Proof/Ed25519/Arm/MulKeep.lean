@@ -232,20 +232,6 @@ section
 /-! Merged from `Proof.Ed25519.Arm.PointLoop`. -/
 section
 /-! Fixed batches of exact doublings preserve the saved accumulator. -/
-namespace VG.Proof.Ed25519.Arm
-open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
-
-structure DoubleInv (s₀ : State) (b : BitVec 32) (n : Nat) (s : State) : Prop where
-  positive : 0 < n
-  bound : n ≤ 16
-  ctx : Ctx b s
-  lim : AllLim s.mem b
-  counter : s.gpr .r10 = BitVec.ofNat 32 n
-  value : point (env s.mem b) 0 1 2 3 = powerPoint (point (env s₀.mem b) 0 1 2 3) (16 - n)
-  high : ∀ i : Slot, 16 ≤ i.val → env s.mem b i = env s₀.mem b i
-  keep : IKeep b s₀ s
-
-end VG.Proof.Ed25519.Arm
 end
 
 /-! Public table addresses and bounded counters. -/
@@ -380,11 +366,6 @@ theorem AccKeep.of_rest {b : BitVec 32} {s t : State} {ws : List Reg} (hr : Rest
     (hws : ∀ r ∈ ws, r ∈ accClob) (hm : t.mem = s.mem) : AccKeep b s t :=
   ⟨hr.mono hws, by rw [hm]; exact Frame.refl _ _⟩
 
-theorem AccKeep.of_table {b : BitVec 32} {s t : State} {o n : Nat} (h : TableKeep b o n s t)
-    (ho : 64 ≤ o) (hn : o + n ≤ 1632) : AccKeep b s t :=
-  ⟨h.rest.mono (by decide), h.frame.sub fun r hm => ⟨_, List.mem_singleton_self _, by
-    rw [List.mem_singleton.mp hm]; exact Offset.sub _ ho hn⟩⟩
-
 theorem TableKeep.high {b : BitVec 32} {s t : State} (h : TableKeep b 64 256 s t)
     (i : Slot) (hi : 4 ≤ i.val) :
     VG.Proof.Ed25519.Arm.env t.mem b i = VG.Proof.Ed25519.Arm.env s.mem b i :=
@@ -395,14 +376,7 @@ theorem point_congr {e f : Env} (x y z t : Slot) (hx : e x = f x) (hy : e y = f 
     (hz : e z = f z) (ht : e t = f t) : point e x y z t = point f x y z t := by
   simp only [point, hx, hy, hz, ht]
 
-theorem savePoint_d (e : Env) : evalOps savePointOps e 16 = e 16 := rfl
 theorem copyPointToQ_d (e : Env) : evalOps copyPointToQOps e 16 = e 16 := rfl
-theorem restorePoint_d (e : Env) : evalOps restorePointOps e 16 = e 16 := rfl
-theorem copyPointToQ_saved (e : Env) :
-    point (evalOps copyPointToQOps e) 17 18 19 20 = point e 17 18 19 20 := rfl
-theorem restorePoint_saved (e : Env) :
-    point (evalOps restorePointOps e) 17 18 19 20 = point e 17 18 19 20 := rfl
-theorem restorePoint_q (e : Env) : point (evalOps restorePointOps e) 4 5 6 7 = point e 4 5 6 7 := rfl
 
 end VG.Proof.Ed25519.Arm
 end
@@ -410,10 +384,6 @@ end
 /-! Merged from `Proof.Ed25519.Arm.PrepareAdd`. -/
 section
 /-! Save the accumulator and load the next exact power into Q. -/
-namespace VG.Proof.Ed25519.Arm
-open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
-
-end VG.Proof.Ed25519.Arm
 end
 
 /-! Merged from `Proof.Ed25519.Arm.BitMask`. -/
@@ -428,29 +398,6 @@ theorem AccKeep.bit {b : BitVec 32} {s t : State} (h : AccKeep b s t) (j : Nat) 
   rw [List.mem_singleton.mp hr]
   exact (Offset.disjoint (State.addr b) (d := 32 + j) (n := 1) (e := 64) (k := 1568)
     (.inl (by omega_arith)) (by omega_arith) (by decide)) _ (Region.contains_self _ _)
-
-theorem scalarBitMask_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (j : Nat) (hj : j < 16)
-    (h11 : s.gpr .r11 = BitVec.ofNat 32 j) (bit : Bool)
-    (hbit : s.mem (State.addr b + BitVec.ofNat 64 (32 + j)) = BitVec.ofNat 8 bit.toNat) :
-    WP isa (.block scalarBitMask) s fun t => AccKeep b s t ∧ t.mem = s.mem ∧
-      t.gpr .r9 = 0 - BitVec.ofNat 32 (!bit).toNat := by
-  refine wp_dp (op2_reg _ _) fun s1 u1 => ?_
-  have ep : s1.gpr .r2 = b + BitVec.ofNat 32 j := by
-    rw [u1.gpr]
-    change s.gpr .r0 + s.gpr .r11 = _
-    rw [hc.r0, h11]
-  refine wp_ldrb (a := State.addr b + BitVec.ofNat 64 (32 + j)) (by decide)
-    (by rw [ep, Offset.add_add, addr_add (by have := hc.fit; omega_arith)]; rw [Nat.add_comm j 32])
-    (by rw [u1.rd, u1.wr]; exact hc.inR (by omega_arith)) fun s2 u2 =>
-    wp_dp (op2_imm (by decide)) fun s3 u3 => WP.block_nil ?_
-  have hr : Rest [.r2, .r9] s s3 :=
-    (u1.rest (by decide)).trans ((u2.rest (by decide)).trans (u3.rest (by decide)))
-  have hm : s3.mem = s.mem := by rw [u3.mem, u2.mem, u1.mem]
-  refine ⟨AccKeep.of_rest hr (by decide) hm, hm, ?_⟩
-  rw [u3.gpr]
-  change s2.gpr .r9 - 1 = _
-  rw [u2.gpr, u1.mem, hbit]
-  cases bit <;> decide
 
 end VG.Proof.Ed25519.Arm
 end
@@ -528,52 +475,15 @@ theorem pointSelect_eval (e : Env) (sw : Bool) :
     point (swapEnvs pointSelectPairs sw e) 0 1 2 3 =
       if sw then point e 17 18 19 20 else point e 0 1 2 3 := by cases sw <;> rfl
 
-theorem pointSelect_d (e : Env) (sw : Bool) : swapEnvs pointSelectPairs sw e 16 = e 16 := by
-  cases sw <;> rfl
-
-theorem pointSelect_ok {s : State} {base : BitVec 32} (hc : Ctx base s) (hl : AllLim s.mem base)
-    {sw : Bool} (hm : s.gpr .r9 = 0 - BitVec.ofNat 32 sw.toNat) :
-    WP isa (.block pointSelect) s fun t => Keep base s t ∧ AllLim t.mem base ∧
-      point (env t.mem base) 0 1 2 3 =
-        (if sw then point (env s.mem base) 17 18 19 20 else point (env s.mem base) 0 1 2 3) ∧
-      env t.mem base 16 = env s.mem base 16 := by
-  refine WP.mono (swapFields_ok hc hl pointSelectPairs (by decide) hm) fun t ⟨hk, hlt, _, hv⟩ => ?_
-  exact ⟨hk, hlt, by rw [hv, pointSelect_eval], by rw [hv, pointSelect_d]⟩
-
 end VG.Proof.Ed25519.Arm
 end
 
 /-! Add one exact table power and select with its scalar bit. -/
-namespace VG.Proof.Ed25519.Arm
-open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
-
-theorem select_flip {α : Type} (bit : Bool) {a b c d e : α}
-    (hc : c = if !bit then d else e) (hd : d = a) (he : e = b) : c = if bit then b else a := by
-  cases bit with
-  | false => exact hc.trans hd
-  | true => exact hc.trans he
-
-end VG.Proof.Ed25519.Arm
 end
 
 /-! One descending scalar bit implements the specification's recursion. -/
 namespace VG.Proof.Ed25519.Arm
 open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
-
-def scalarBit (s n : Nat) : Bool := decide ((s / 2 ^ n) % 2 ≠ 0)
-
-theorem scalarBit_nat (s n : Nat) : (scalarBit s n).toNat = (s / 2 ^ n) % 2 := by
-  rcases Nat.mod_two_eq_zero_or_one (s / 2 ^ n) with h | h <;> simp only [scalarBit, h] <;> decide
-
-theorem choose_after (s n : Nat) (p x y : Spec.Ed25519.Point)
-    (hx : x = after s p (n + 1)) (hy : y = powerPoint p n) :
-    (if scalarBit s n then Spec.Ed25519.pointAdd x y else x) = after s p n := by
-  rw [hx, hy]
-  have h := (after_step s p n).symm
-  by_cases hz : (s / 2 ^ n) % 2 = 0
-  · simpa only [scalarBit, hz, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true,
-      ite_false, ite_true] using h
-  · simpa only [scalarBit, hz, ne_eq, not_false_eq_true, decide_true, ite_true, ite_false] using h
 
 abbrev loopClob : List Reg := .r11 :: accClob
 structure LoopKeep (b : BitVec 32) (s t : State) : Prop where
@@ -585,11 +495,6 @@ theorem LoopKeep.ctx {b : BitVec 32} {s t : State} (h : LoopKeep b s t) (hc : Ct
   hc.of_rest h.rest (by decide)
 theorem LoopKeep.trans {b : BitVec 32} {s t u : State} (h : LoopKeep b s t) (k : LoopKeep b t u) :
     LoopKeep b s u := ⟨h.rest.trans k.rest, h.frame.trans k.frame⟩
-theorem LoopKeep.of_acc {b : BitVec 32} {s t : State} (h : AccKeep b s t) : LoopKeep b s t :=
-  ⟨h.rest.mono (by decide), h.frame⟩
-theorem LoopKeep.of_rest {b : BitVec 32} {s t : State} {ws : List Reg} (hr : Rest ws s t)
-    (hw : ∀ r ∈ ws, r ∈ loopClob) (hm : t.mem = s.mem) : LoopKeep b s t :=
-  ⟨hr.mono hw, by rw [hm]; exact Frame.refl _ _⟩
 
 theorem LoopKeep.bit {b : BitVec 32} {s t : State} (h : LoopKeep b s t) (j : Nat) (hj : j < 16) :
     t.mem (State.addr b + BitVec.ofNat 64 (32 + j)) = s.mem (State.addr b + BitVec.ofNat 64 (32 + j)) := by
@@ -597,22 +502,6 @@ theorem LoopKeep.bit {b : BitVec 32} {s t : State} (h : LoopKeep b s t) (j : Nat
   rw [List.mem_singleton.mp hr]
   exact (Offset.disjoint (State.addr b) (d := 32 + j) (n := 1) (e := 64) (k := 1568)
     (.inl (by omega_arith)) (by omega_arith) (by decide)) _ (Region.contains_self _ _)
-
-theorem accumulateDec_ok (s : State) (n : Nat) (h11 : s.gpr .r11 = BitVec.ofNat 32 (n + 1)) :
-    WP isa (.block [.dp .sub .r11 .r11 (.imm 1)]) s fun t =>
-      t.gpr .r11 = BitVec.ofNat 32 n ∧ Rest [.r11] s t ∧ t.mem = s.mem := by
-  refine wp_dp (op2_imm (by decide)) fun t ht => WP.block_nil ⟨?_, ht.rest (by decide), ht.mem⟩
-  rw [ht.gpr]
-  change s.gpr .r11 - 1 = _
-  rw [h11, BitVec.ofNat_add]
-  exact BitVec.add_sub_cancel _ _
-
-theorem accumulateTest_ok (s : State) (n : Nat) (hn : n < 16) (h11 : s.gpr .r11 = BitVec.ofNat 32 n) :
-    WP isa (.block [.cmp .r11 (.imm 0)]) s fun t => t.z = decide (n = 0) ∧
-      Rest [] s t ∧ t.mem = s.mem := by
-  refine wp_cmp (op2_imm (by decide)) fun t ht hz => WP.block_nil ⟨?_, ht.rest _, ht.mem⟩
-  have he : BitVec.ofNat 32 n - (0 : BitVec 32) = BitVec.ofNat 32 n := BitVec.sub_zero _
-  rw [hz, h11, he, ofNat_beq_zero (by omega_arith)]
 
 end VG.Proof.Ed25519.Arm
 
@@ -626,10 +515,6 @@ end
 
 section
 /-! Checkpoint-loop termination and exact table contents. -/
-namespace VG.Proof.Ed25519.Arm
-open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
-
-end VG.Proof.Ed25519.Arm
 end
 
 /-! Merged from `Proof.Ed25519.Arm.PointBatch`. -/
@@ -637,24 +522,6 @@ section
 /-! Merged from `Proof.Ed25519.Arm.AccumulateLoop`. -/
 section
 /-! The descending sixteen-bit loop follows the specification exactly. -/
-namespace VG.Proof.Ed25519.Arm
-open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
-
-structure AccumulateInv (s₀ : State) (b : BitVec 32) (start scalar : Nat)
-    (p : Spec.Ed25519.Point) (n : Nat) (s : State) : Prop where
-  positive : 0 < n
-  bound : n ≤ 16
-  ctx : Ctx b s
-  lim : AllLim s.mem b
-  counter : s.gpr .r11 = BitVec.ofNat 32 n
-  d : env s.mem b 16 = Spec.Ed25519.d
-  value : point (env s.mem b) 0 1 2 3 = after scalar p (start + n)
-  bits : ∀ i < 16, s.mem (State.addr b + BitVec.ofNat 64 (32 + i)) =
-    BitVec.ofNat 8 (scalarBit scalar (start + i)).toNat
-  table : ∀ i < 16, tablePoint s.mem b (5728 + 128 * i) = powerPoint p (start + i)
-  keep : LoopKeep b s₀ s
-
-end VG.Proof.Ed25519.Arm
 end
 
 /-! The local table preserves the accumulator and the checkpoint table. -/
@@ -703,13 +570,6 @@ theorem MulKeep.mono {b : BitVec 32} {o n o' n' : Nat} {s t : State}
 theorem MulKeep.of_powers {b : BitVec 32} {o n : Nat} {s t : State}
     (h : PowersKeep b o n s t) : MulKeep b o n s t :=
   ⟨h.rest, Frame.mono h.frame (by intro r hr; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr))⟩
-theorem MulKeep.of_loop {b : BitVec 32} {o n : Nat} {s t : State}
-    (h : LoopKeep b s t) : MulKeep b o n s t :=
-  ⟨h.rest.mono (by decide), h.frame.mono (by intro r hr; rw [List.mem_singleton.mp hr]; simp only [mulRegions, List.mem_cons, true_or, or_true])⟩
-theorem MulKeep.of_bits {b : BitVec 32} {o n : Nat} {s t : State} {ws : List Reg}
-    (hr : Rest ws s t) (hw : ∀ r ∈ ws, r ∈ powersClob)
-    (hf : Frame [⟨State.addr b + BitVec.ofNat 64 32, 16⟩] s.mem t.mem) : MulKeep b o n s t :=
-  ⟨hr.mono hw, hf.mono (by intro r hr; rw [List.mem_singleton.mp hr]; exact List.mem_cons_self ..)⟩
 theorem MulKeep.of_rest {b : BitVec 32} {o n : Nat} {s t : State} {ws : List Reg}
     (hr : Rest ws s t) (hw : ∀ r ∈ ws, r ∈ powersClob) (hm : t.mem = s.mem) : MulKeep b o n s t :=
   ⟨hr.mono hw, by rw [hm]; exact Frame.refl _ _⟩

@@ -157,34 +157,6 @@ theorem combA (hc : BaseCfgOk c) : CombA c.combCfg.toComb := combAAt hc (.inl rf
 theorem mont_lt (hc : BaseCfgOk c) (x : Nat) : c.mont x < c.C.p :=
   Nat.mod_lt _ (by have := hc.p_ge; omega_arith)
 
-/-- The comb's constants for `J` digits, from its tables' facts. -/
-theorem tcombValsJ (hc : BaseCfgOk c) (hC : Law c.C) (kbytes : Nat) {J : Nat}
-    (hT : CombOkW c.C Cfg.combW J c.tbl c.start) :
-    TCombVals { c.combCfg with kbytes := kbytes, J := J } c.C c.tbl where
-  len := hT.len
-  lenH := hT.lenH
-  tbl_lt := hT.lt
-  unit := unitMod_pow_two hc.p_odd _
-  one_lt := mont_lt hc 1
-  one := by
-    show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1
-    rw [toM_cmont hc]; rfl
-  entry j hj m hm := by
-    rw [combPtW, show c.combCfg.w = Cfg.combW from rfl, hT.entry j hj m hm]
-    exact rep_affine' hC _ _
-  start_lt := ⟨mont_lt hc _, mont_lt hc _⟩
-  start := by
-    show Rep c.C (toM c.C.p (2 ^ (64 * c.n)) (c.mont c.start.1))
-      (toM c.C.p (2 ^ (64 * c.n)) (c.mont c.start.2)) 1 _
-    rw [toM_cmont hc, toM_cmont hc]
-    show Rep c.C _ _ 1 (mul (2 ^ (Cfg.combW - 1) * geomW Cfg.combW J) (G c.C))
-    rw [hT.start]
-    exact rep_affine' hC _ _
-
-/-- The comb's constants, from its tables' facts. -/
-theorem tcombVals (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombOkW c.C Cfg.combW (Cfg.combJ c.n) c.tbl c.start) :
-    TCombVals c.combCfg c.C c.tbl := tcombValsJ hc hC (64 * c.n) hT
-
 /-- The tables, from the arguments' facts, at a state whose regions are the
 arguments' and whose memory changed only in the working space. -/
 theorem tbl_of {ws : List (BitVec 64)} {s₀ s : State} {T base : Addr} (hp : TblPreW ws s₀ T base)

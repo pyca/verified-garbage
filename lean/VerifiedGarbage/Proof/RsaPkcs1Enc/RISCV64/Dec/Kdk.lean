@@ -42,7 +42,7 @@ Untrusted: everything here is checked by Lean. As on PPC64LE
 (`Proof/RsaPkcs1Enc/PPC64LE/DecPre.lean`): `DPre pc s`, the shared
 contract's precondition (`decryptContract`, or with `pc`
 `decryptPrecomputedBodyContract`, with the stack of the frame and of
-`vg_rsa_private_checked`'s, `stackBytes`), by name (`dPre_of`); with `pc`,
+`vg_rsa_private_checked`'s, `stackBytes`), by name; with `pc`,
 what it says of `pre` (`PreX`).
 -/
 
@@ -54,11 +54,6 @@ open VG VG.RISCV64
 
 /-- The stack the function uses: its frame and `vg_rsa_private_checked`'s. -/
 def stackBytes : Nat := Impl.RsaPkcs1Enc.RISCV64.Decrypt.frameBytes + Impl.Rsa.RISCV64.Priv.frameBytes
-
-theorem stackArgs_fifteen (s : State) :
-    List.map (stackArg s) (List.range 15) = [stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3,
-      stackArg s 4, stackArg s 5, stackArg s 6, stackArg s 7, stackArg s 8, stackArg s 9, stackArg s 10,
-      stackArg s 11, stackArg s 12, stackArg s 13, stackArg s 14] := rfl
 
 /-! ## The buffers -/
 
@@ -192,23 +187,6 @@ structure PreX (s : State) : Prop where
   alP : (stackArg s 15).toNat % 8 = 0
   hyp : HypD true s
 
-theorem dPre_of {s : State} (h : (Proof.RsaPkcs1Enc.decryptContract RISCV64.abi stackBytes).pre s) :
-    DPre false s := by
-  have e : stackBytes = 3455 + 1 := rfl
-  rw [e] at h
-  sig_pre [Proof.RsaPkcs1Enc.decryptContract, Proof.RsaPkcs1Enc.decryptSig, RISCV64.abi, RISCV64.argRegs,
-    stackArgs_fifteen, List.append_eq, List.range, List.range.loop] at h
-  sig_split h
-  rename_i sp16 sp1 sp2 hrd hwr om on oe od oi op oq odp odq oqi os oa mn me md mi mp mq mdp mdq mqi ms ma ns es
-    ds is ps qs dps dqs qis sa ko km kn ke kd ki kp kq kdp kdq kqi ks ka wo wm wn we wd wi wp wq wdp wdq wqi ws
-    h_k1_k2 h1 hi e1 e2 d1 d2 p1 p2 q1 q2 h8 h12 h10 hs mal
-  have al := h
-  obtain ⟨k1, k2⟩ := h_k1_k2
-  exact ⟨sp16, sp1, by simp only [Bool.false_eq_true, ↓reduceIte]; omega_using [sp2], hrd, hwr, om, on, oe, od, oi, op, oq, odp, odq, oqi, os, oa, mn, me, md, mi, mp, mq, mdp,
-    mdq, mqi, ms, ma, ns, es, ds, is, ps, qs, dps, dqs, qis, sa, ko, km, kn, ke, kd, ki, kp, kq, kdp, kdq, kqi, ks,
-    ka, wo, wm, wn, we, wd, wi, wp, wq, wdp, wdq, wqi, ws, k1, k2, h1, hi, e1, e2, d1, d2, p1, p2, q1, q2, h8, h12,
-    h10, hs, mal, al⟩
-
 end VG.Proof.RsaPkcs1Enc.RISCV64.Dec
 
 end
@@ -227,26 +205,6 @@ changed (`After`).
 -/
 
 @[expose] public section
-
-/-! ## `vg_rsa_pkcs1_decrypt` on RISC-V: `D = I2OSP(d, k)`
-
-Untrusted: everything here is checked by Lean. As on PPC64LE
-(`Proof/RsaPkcs1Enc/PPC64LE/DecD.lean`): from the call on, `Post s R EM`
-holds: `Mid` with `out` and `scratch` written, `R` (the private-key
-operation's result, zero-extended) in `s7` and `EM` in `out`.
-`dBuild_ok`: `k` zeros at `scratch + sD`, then `d` at their end, which is
-`I2OSP(OS2IP(d), k)` (`DB`).
--/
-
-/-! ## `vg_rsa_pkcs1_decrypt` on RISC-V: the setup and the private-key operation
-
-Untrusted: everything here is checked by Lean. As for signing
-(`Proof/RsaPkcs1Sig/RISCV64/Sign/Verified.lean`): the saves, the values kept in
-`s0`–`s6`, the call's twelve stack arguments copied from ours and its
-arguments in registers (`setup_ok`, into `AtCall`); the regions the call is
-narrowed to (`callRd`, `callWr`) and its precondition (`preP_entry`); and
-what it writes (`call_ok`, into `AtRet`).
--/
 
 /-! ## `vg_rsa_pkcs1_decrypt` on RISC-V: the frame
 
@@ -1110,7 +1068,6 @@ theorem Post.keep {t w : State} (hp : Post s R EM t) {rs : List Reg} (o : Kept r
       · have := h.os.sub_right hr'; simp only [oR, h.h1] at this; exact this
       · have := (h.ko.symm.sub_right cs).sub_right hr'; simp only [oR, h.h1] at this; exact this)
       (by have := h.wo; have := h.h1; omega_using [])
-
 
 /-! ## `D` -/
 

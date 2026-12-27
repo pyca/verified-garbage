@@ -59,53 +59,6 @@ theorem signingPublicChecks_consistent {P Q G Y X : Nat} {A : Prop} (hp : 1 < P)
   · rintro ⟨⟨hr, hd, hg, _⟩, ha, he⟩
     exact ⟨⟨hr, hd, hg⟩, ha, he⟩
 
-theorem signingSubgroup_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G : Nat}
-    (S : Sched s base size pLen qLen nP nQ)
-    (Ip : Input s base size (.input .p) pLen P) (Iq : Input s base size (.input .q) qLen Q)
-    (Ig : Input s base size (.input .g) pLen G) (hP : 1 < P) (hPo : P % 2 = 1) :
-    WP isa (Validate.signingSubgroup umaal pLen qLen) s fun t =>
-      maskW base t = maskW base s &&& mask32 (G ^ Q % P = 1) ∧
-      KeepsLocals base s t scalars.1 scalars.2 ∧ Run base s t := by
-  obtain ⟨q4, qp, p384, q32, pw, qw⟩ := S.lens
-  have big := S.big
-  have Plt := operand_lt_of Ip
-  have ho : 12016 ≤ Impl.Dsa.Layout.t ∧ Impl.Dsa.Layout.t + pLen ≤ 15712 := by
-    simp only [Impl.Dsa.Layout.t]; omega_arith
-  have ht : Impl.Dsa.Layout.t + pLen < size := by omega_arith
-  unfold Validate.signingSubgroup
-  refine WP.seq (WP.mono (power_ok (output := Impl.Dsa.Layout.t) S.ws (by omega_arith) S.wp q4 qp qw Ip.toReady
-    Ig.toReady Iq.toReady Ip.value hP hPo ho.1 (by omega_arith) (by decide)) fun v₁ ⟨B₁, St₁⟩ => ?_)
-  rw [Ig.value, Iq.value] at B₁
-  have S₁ := S.stage St₁
-  refine WP.mono (isOne_ok S₁.ws (by omega_arith) S.wp (localReady S₁.ws ho.1 ht (by decide)))
-    fun v₂ ⟨F₂, St₂⟩ => ⟨?_, ?_, ?_⟩
-  · rw [local_operand S₁.ws (by omega_arith), localVal_of_bytes B₁ (Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) Plt)] at F₂
-    rw [F₂, St₁.maskW (by decide)]
-  · exact (St₁.keepsScalars (by omega_arith) (by simp only [Impl.Dsa.Layout.t]; omega_arith)).trans
-      (St₂.keepsScalars (by decide) (by decide))
-  · exact (St₁.run (.inr ho)).trans (St₂.run (.inl ⟨rfl, rfl⟩))
-
-theorem signingKey_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G Y : Nat}
-    (S : Sched s base size pLen qLen nP nQ)
-    (Ip : Input s base size (.input .p) pLen P) (Iq : Input s base size (.input .q) qLen Q)
-    (Ig : Input s base size (.input .g) pLen G) (Iy : Input s base size (.input .y) pLen Y)
-    (hP : 1 < P) (hPo : P % 2 = 1) (hQ : 255 < Q) (hQo : Q % 2 = 1) :
-    WP isa (Validate.signingKey umaal pLen qLen) s fun t =>
-      maskW base t = maskW base s &&& mask32 (signingPublicChecks P Q G Y) ∧
-      localVal base t Impl.Dsa.Layout.qMinusTwo qLen = Q - 2 ∧ Run base s t := by
-  have big := S.big
-  have fits := S.fits
-  unfold Validate.signingKey
-  refine WP.seq (WP.mono (domain_ok S Ip Iq Ig Iy hP hPo hQ hQo) fun u ⟨Fu, Lu, Ru⟩ =>
-    WP.mono (signingSubgroup_ok (S.run Ru) (Ip.run Ru (by omega_arith) fits) (Iq.run Ru (by omega_arith) fits)
-      (Ig.run Ru (by omega_arith) fits) hP hPo) fun t ⟨Ft, Kt, Rt⟩ => ?_)
-  have L : localVal base t Impl.Dsa.Layout.qMinusTwo qLen = Q - 2 := by
-    rw [Kt _ _ (by decide) (by simp only [Impl.Dsa.Layout.qMinusTwo, Impl.Dsa.Layout.t]; have := S.q32; omega_arith)]
-    exact Lu
-  refine ⟨?_, L, Ru.toRun.trans Rt⟩
-  rw [Ft, Fu, BitVec.and_assoc, mask32_and]
-  exact congrArg _ (mask32_iff (by simp only [signingPublicChecks, and_assoc]))
-
 end VG.Proof.Dsa.Arm
 
 end
@@ -727,7 +680,6 @@ end
 
 end
 
-
 /-! # Calls of the shared public-key validator -/
 
 @[expose] public section
@@ -987,14 +939,11 @@ end
 
 end
 
-
 /-!
 # DSA on 32-bit ARM: the computations of signing and verifying
 
 `signCompute_ok`: the flag `&=` every check of a signature (the domain,
-the keys, the nonce, and nonzero r and s), with r and s computed;
-`verifyCompute_ok`: the flag `&=` every check of a verification, the last
-the comparison of the computed value with r.
+the keys, the nonce, and nonzero r and s), with r and s computed.
 -/
 
 @[expose] public section
@@ -1015,60 +964,6 @@ theorem countValue_run {base : Addr} {s t : State} (Rn : Run base s t) :
 abbrev signChecks (P Q G Y X K D : Nat) : Prop :=
   publicChecks P Q G Y ∧ ((0 < X ∧ X < Q) ∧ (0 < K ∧ K < Q)) ∧ G ^ X % P = Y ∧
     rValue P Q G K ≠ 0 ∧ sValue P Q G X K D ≠ 0
-
-theorem signCompute_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G Y X K D c : Nat}
-    (Sc : Sched s base size pLen qLen nP nQ)
-    (Ip : Input s base size (.input .p) pLen P) (Iq : Input s base size (.input .q) qLen Q)
-    (Ig : Input s base size (.input .g) pLen G) (Iy : Input s base size (.input .y) pLen Y)
-    (Ix : Input s base size (.input .x) qLen X) (Ik : Input s base size (.input .nonce) qLen K)
-    (Id : Input s base size (.input .digest) c D) (hc : countValue base s Core.digestPrefix = c)
-    (hP : 1 < P) (hPo : P % 2 = 1) (hQ : 255 < Q) (hQo : Q % 2 = 1) :
-    WP isa (SignVerify.signCompute umaal pLen qLen) s fun t =>
-      maskW base t = maskW base s &&& mask32 (signChecks P Q G Y X K D) ∧
-      localVal base t Impl.Dsa.Layout.r qLen = rValue P Q G K ∧
-      localVal base t Impl.Dsa.Layout.s qLen = sValue P Q G X K D ∧ Run base s t := by
-  obtain ⟨q4, qp, p384, q32, pw, qw⟩ := Sc.lens
-  have big := Sc.big
-  have fits := Sc.fits
-  obtain Qlt := operand_lt_of Iq
-  obtain qlt : ∀ x, x % Q < 256 ^ qLen := fun x => Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) Qlt
-  have Lr : Impl.Dsa.Layout.r = 14720 := rfl
-  have Ls : Impl.Dsa.Layout.s = 14752 := rfl
-  simp only [SignVerify.signCompute, Core.sequence, List.foldr]
-  refine WP.seq (WP.mono (signingKey_ok Sc Ip Iq Ig Iy hP hPo hQ hQo) fun u₁ ⟨F₁, L₁, Rn₁⟩ => ?_)
-  obtain r₁ : ∀ {p : Impl.Dsa.Layout.Pointer} {len v : Nat}, Input s base size p len v → Input u₁ base size p len v :=
-    fun I => I.run Rn₁ (by omega_arith) fits
-  refine WP.seq (WP.mono (privateKey_ok (Sc.run Rn₁) (r₁ Ip) (r₁ Iq) (r₁ Ig) (r₁ Iy) (r₁ Ix) (r₁ Ik) hP hPo)
-    fun u₂ ⟨F₂, K₂, Rn₂⟩ => ?_)
-  obtain r₂ : ∀ {p : Impl.Dsa.Layout.Pointer} {len v : Nat}, Input s base size p len v → Input u₂ base size p len v :=
-    fun I => (r₁ I).run Rn₂ (by omega_arith) fits
-  obtain L₂ : localVal base u₂ Impl.Dsa.Layout.qMinusTwo qLen = Q - 2 := by
-    rw [K₂ _ _ (by decide) (by simp only [Impl.Dsa.Layout.qMinusTwo, Impl.Dsa.Layout.t]; omega_arith), L₁]
-  refine WP.seq (WP.mono (sign_ok (Sc.run (Rn₁.trans Rn₂)) (r₂ Ip) (r₂ Iq) (r₂ Ig) (r₂ Ix) (r₂ Ik) (r₂ Id)
-    (by rw [countValue_run Rn₂, countValue_run Rn₁, hc]) L₂ hP hPo hQ hQo) fun u₃ ⟨R₃, S₃, M₃, Rn₃⟩ => ?_)
-  obtain Sc₃ := Sc.run ((Rn₁.trans Rn₂).trans Rn₃)
-  refine WP.seq (WP.seq (WP.mono (zero_ok Sc₃.ws (by omega_arith) Sc.wq
-    (localReady (o := Impl.Dsa.Layout.r) (len := qLen) Sc₃.ws (by omega_arith) (by omega_arith) (by omega_arith)) true)
-    fun u₄ ⟨F₄, St₄⟩ => WP.mono (zero_ok (St₄.ws Sc₃.ws) (by omega_arith) Sc.wq
-      (localReady (o := Impl.Dsa.Layout.s) (len := qLen) (St₄.ws Sc₃.ws) (by omega_arith) (by omega_arith) (by omega_arith)) true)
-    fun u₅ ⟨F₅, St₅⟩ => WP.block_nil ⟨?_, ?_, ?_, ?_⟩))
-  · rw [local_operand Sc₃.ws (by omega_arith), R₃] at F₄
-    rw [local_operand (St₄.ws Sc₃.ws) (by omega_arith), St₄.localVal_eq (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith),
-      S₃] at F₅
-    rw [F₅, F₄, M₃, F₂, F₁, BitVec.and_assoc, BitVec.and_assoc, BitVec.and_assoc, mask32_and, mask32_and,
-      mask32_and]
-    apply congrArg _ (mask32_iff ?_)
-    obtain H := signingPublicChecks_consistent (P := P) (Q := Q) (G := G) (Y := Y) (X := X)
-      (A := ((0 < X ∧ X < Q) ∧ (0 < K ∧ K < Q))) hP
-    obtain H' := and_congr H (Iff.rfl :
-      (rValue P Q G K ≠ 0 ∧ sValue P Q G X K D ≠ 0) ↔
-        (rValue P Q G K ≠ 0 ∧ sValue P Q G X K D ≠ 0))
-    simpa only [↓reduceIte, signChecks, and_assoc] using H'
-  · rw [St₅.localVal_eq (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith),
-      St₄.localVal_eq (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith), R₃]
-  · rw [St₅.localVal_eq (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith),
-      St₄.localVal_eq (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith), S₃]
-  · exact (((Rn₁.trans Rn₂).trans Rn₃).trans (St₄.run (.inl ⟨rfl, rfl⟩))).trans (St₅.run (.inl ⟨rfl, rfl⟩))
 
 /-- Every check of a verification. -/
 abbrev verifyChecks (P Q G Y R S D : Nat) : Prop :=
@@ -1321,55 +1216,5 @@ theorem Output.keep {s t : State} {base : Addr} {size len : Nat} (O : Output s b
     (hp : pointerValue base t (.input .out) = pointerValue base s (.input .out)) (hw : t.wr = s.wr) :
     Output t base size len :=
   ⟨by rw [hp]; exact O.fits, by rw [hp, hw]; exact O.writes, by rw [hp]; exact O.apart⟩
-
-theorem signBody_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G Y X K D c : Nat}
-    (Sc : Sched s base size pLen qLen nP nQ)
-    (Ip : Input s base size (.input .p) pLen P) (Iq : Input s base size (.input .q) qLen Q)
-    (Ig : Input s base size (.input .g) pLen G) (Iy : Input s base size (.input .y) pLen Y)
-    (Ix : Input s base size (.input .x) qLen X) (Ik : Input s base size (.input .nonce) qLen K)
-    (Id : Input s base size (.input .digest) c D) (hc : countValue base s Core.digestPrefix = c)
-    (hP : 1 < P) (hPo : P % 2 = 1) (hQ : 255 < Q) (hQo : Q % 2 = 1)
-    (hm : maskW base s = BitVec.allOnes 32) (O : Output s base size (2 * qLen)) :
-    WP isa (SignVerify.signBody umaal pLen qLen) s fun t =>
-      t.gpr .r0 = (if signChecks P Q G Y X K D then 1 else 0) ∧
-      Spec.Rsa.bytesAt t.mem (State.addr (pointerValue base s (.input .out))) (2 * qLen) =
-        (if signChecks P Q G Y X K D then
-          Spec.Dsa.encodeBE qLen (rValue P Q G K) ++ Spec.Dsa.encodeBE qLen (sValue P Q G X K D)
-        else List.replicate (2 * qLen) 0) ∧
-      Body base (State.addr (pointerValue base s (.input .out))) (2 * qLen) s t := by
-  obtain ⟨q4, qp, p384, q32, pw, qw⟩ := Sc.lens
-  have big := Sc.big
-  obtain Qlt := operand_lt_of Iq
-  obtain qlt : ∀ x, x % Q < 256 ^ qLen := fun x => Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) Qlt
-  have Lr : Impl.Dsa.Layout.r = 14720 := rfl
-  have Ls : Impl.Dsa.Layout.s = 14752 := rfl
-  unfold SignVerify.signBody
-  refine WP.seq (WP.mono (signCompute_ok Sc Ip Iq Ig Iy Ix Ik Id hc hP hPo hQ hQo) fun u ⟨Fu, Ru, Su, Rn⟩ => ?_)
-  obtain mu : maskW base u = mask32 (signChecks P Q G Y X K D) := by
-    rw [Fu, hm, BitVec.allOnes_and]
-  obtain Pu : pointerValue base u (.input .out) = pointerValue base s (.input .out) :=
-    pointerValue_keep (Rn.rest.gpr .r12 (by decide)) Rn.mem (by decide) (by decide : Impl.Dsa.Layout.Field.out ≠ .mask)
-  obtain Ou := O.run Rn
-  obtain wu := Rn.ws Sc.ws
-  refine WP.seq (WP.mono (writeScalar_ok wu big Sc.wq q32 (by omega_arith) (by omega_arith) Ru (by simp only [rValue]; exact qlt _)
-    _ mu Ou false) fun v ⟨Bv, mv, Pv, Wv, Kv, _, Bdv⟩ => ?_)
-  obtain wv := wu.of_rest Bdv.rest (by decide)
-  refine WP.seq (WP.mono (writeScalar_ok (v := sValue P Q G X K D) wv big Sc.wq q32 (by omega_arith) (by omega_arith)
-    (by rw [Kv _ _ (by omega_arith) (by omega_arith)]; exact Su) (by simp only [sValue]; exact qlt _) _ (mv.trans mu)
-    (Ou.keep Pv Wv) true) fun w ⟨Bw, mw, Pw, Ww, Kw, Ew, Bdw⟩ => ?_)
-  obtain ww := wv.of_rest Bdw.rest (by decide)
-  refine WP.mono (result_ok ww (by omega_arith) _ ((mw.trans mv).trans mu)) fun t ⟨r0, Rt, Mt⟩ => ⟨r0, ?_, ?_⟩
-  · rw [Pu] at Bv
-    rw [Pv, Pu] at Bw
-    simp only [Bool.false_eq_true, ↓reduceIte] at Bv Bw
-    rw [Mt]
-    refine VG.Proof.Dsa.signatureBytes _ ?_ Bw
-    obtain E := Ew 0 qLen (by omega_arith) (.inl (by simp only [↓reduceIte]; omega_arith))
-    rw [Pv, Pu, BitVec.add_zero] at E
-    rw [E]
-    simpa only [BitVec.add_zero] using Bv
-  · rw [Pu] at Bdv
-    rw [Pv, Pu] at Bdw
-    exact ((Body.of_run Rn).trans Bdv).trans (Bdw.trans ⟨Rt.mono (by decide), fun x _ _ => by rw [Mt]⟩)
 
 end VG.Proof.Dsa.Arm

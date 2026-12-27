@@ -18,8 +18,7 @@ import VerifiedGarbage.Proof.Weierstrass.WinJacMath
 # x86-64: the signed comb with a top comb, its rounds one loop, for `[k]G`
 
 `Cfg.gMulGTL` (`Impl/Ecdsa/X86_64/CombGeneral.lean`, `TCombCfg.combHJTL`) meets what `Cfg.gMulGT`
-does (`gMulGTL_okG`, `gMulGTL_ok`, `gMulHTL_src`, as `CombTop.lean`'s `gMulGT_okG`, `gMulGT_ok`
-and `gMulHT_src`), for a curve whose comb's rounds write no `xmm8`, where they count, but where
+does (`gMulGTL_okG`, `gMulGTL_ok`, `gMulHTL_src`, as `CombTop.lean`'s `gMulGT_okG`), for a curve whose comb's rounds write no `xmm8`, where they count, but where
 they count it down (`hx8`, which each curve's proof decides).
 -/
 

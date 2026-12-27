@@ -18,8 +18,7 @@ The operations (`Rd/Frame.lean`) on the two views of the recovery's working spac
 those Appendix C.2 adds: sums with their carry (`KS.addC_w`, `KS.addC_W`),
 halving and the low word of narrow arrays, a wide array zeroed with its
 extra word (`KS.zeroWide_W`), a narrow number widened into it (`KS.widen`),
-a wide number's low half read narrow (`KS.view`), and the divisions
-(`KS.div_w`, `KS.div_W`).
+a wide number's low half read narrow (`KS.view`), and the divisions.
 -/
 
 @[expose] public section
@@ -89,27 +88,6 @@ theorem KS.setOne_W {j : Nat} (h : KS g s0 A live AW liveW V ls s)
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.setOne_ok h.rtW (h.liveW_lt j hj)) fun t ⟨_, k, e, r⟩ => ?_
   rw [kw_wid] at k e
   exact h.write_W k (h.liveW_lt j hj) (by simp) (r.mono (by decide)) (by rw [e, h.arrsW j hj]) hl (by simp)
-
-theorem KS.orOne_w {j : Nat} (h : KS g s0 A live AW liveW V ls s)
-    (hj : j ∈ live) (hlW : ∀ i ∈ liveW, j / 2 ≠ i) :
-    WP isa (.block (orOne nar j)) s fun t =>
-      KS g s0 (upd A j (2 * (A j / 2) + 1)) (j :: live) AW liveW V ls t := by
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.orOne_ok h.rt (h.live_lt j hj)) fun t ⟨_, k, e, r⟩ => ?_
-  rw [kw_nar] at k e
-  exact h.write_w k (h.live_lt j hj) (by simp) (r.mono (by decide)) (by rw [e, h.arrs j hj]) hlW (by simp)
-
-theorem KS.addLow_w {j sl : Nat} (h : KS g s0 A live AW liveW V ls s)
-    (hj : j ∈ live) (hsl : sl ∈ ls) (even : A j % 2 = 0) (bit : V sl ≤ 1)
-    (hlW : ∀ i ∈ liveW, j / 2 ≠ i) :
-    WP isa (.block (addLow nar j sl)) s fun t =>
-      KS g s0 (upd A j (A j + V sl)) (j :: live) AW liveW V ls t := by
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.addLow_ok h.rt (h.live_lt j hj) (h.ls_ok sl hsl).2.1)
-    fun t ⟨_, k, e, r, _⟩ => ?_
-  rw [kw_nar] at k e
-  have ev : num s.mem g.B g.w j % 2 = 0 := by rw [h.arrs j hj]; exact even
-  have bv : slot s.mem g.B sl ≤ 1 := by rw [h.sl sl hsl]; exact bit
-  exact h.write_w k (h.live_lt j hj) (by simp) (r.mono (by decide))
-    (by rw [e ev bv, h.arrs j hj, h.sl sl hsl]) hlW (by simp)
 
 /-- A wide array zeroed with the word above it. -/
 theorem KS.zeroWide_W {j : Nat} (h : KS g s0 A live AW liveW V ls s)
@@ -236,112 +214,6 @@ theorem KS.eq_w {d a b : Nat} (h : KS g s0 A live AW liveW V ls s)
     fun t ⟨_, k, e, r⟩ => ?_
   rw [kw_nar] at k e
   exact h.slot1 k hd (r.mono (by decide)) (by rw [e, h.arrs a ha, h.arrs b hb])
-
-theorem divSlots_ok : ∀ d ∈ [VG.Impl.Rsa.X86.KeyRt.sCy, VG.Impl.Rsa.X86.KeyRt.sQb], SlotOk d := by decide
-
-/-- The division of narrow arrays: `[q] / [d]` into `[q]` and `[q] mod [d]` into `[r]`, for the
-word above `[d]` zero and `[d]` positive; `[t]` is working space. -/
-theorem KS.div_w {q r d t : Nat} (h : KS g s0 A live AW liveW V ls s)
-    (hq : q ∈ live) (hd : d ∈ live) (hr : r < nArr) (ht : t < nArr)
-    (hqr : q ≠ r) (hqd : q ≠ d) (hqt : q ≠ t) (hrd : r ≠ d) (hrt : r ≠ t) (hdt : d ≠ t)
-    (top : w32 s.mem g.B (arr g.w d + 4 * g.w) = 0) (hl : ∀ j ∈ live, j ≠ t)
-    (hlW : ∀ j ∈ liveW, q / 2 ≠ j ∧ r / 2 ≠ j ∧ t / 2 ≠ j)
-    (hls : ∀ e ∈ ls, ∀ c ∈ [VG.Impl.Rsa.X86.KeyRt.sCy, VG.Impl.Rsa.X86.KeyRt.sQb], e + 4 ≤ c ∨ c + 4 ≤ e) :
-    WP isa (div nar q r d t) s fun u => ∃ Q R,
-      KS g s0 (upd (upd A q Q) r R) (r :: live) AW liveW V ls u ∧
-      (0 < A d → Q = A q / A d ∧ R = A q % A d) := by
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.div_ok h.rt (q := q) (r := r) (d := d) (t := t) (h.live_lt q hq) hr
-    (h.live_lt d hd) ht hqr hqd hqt hrd hrt hdt (by rw [kw_nar]; exact top) (h.retTop _))
-    fun u ⟨_, k, rr, res⟩ => ?_
-  obtain ⟨v, k'⟩ := k.toRet h.rt.retFar
-  have h' := h.stackWrite v
-  rw [kw_nar] at k' res
-  refine ⟨num u.mem g.B g.w q, num u.mem g.B g.w r, ?_, fun pos => ?_⟩
-  · refine h'.core k' (fun j hj => h.ws.arr_fit (by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-        rcases hj with rfl | rfl | rfl
-        · exact h.live_lt _ hq
-        · exact hr
-        · exact ht)) divSlots_ok (rr.mono (by decide)) ?_
-      (fun j hj => (List.mem_cons.mp hj).elim (fun e => e ▸ hr) (h.live_lt j))
-      (h'.arrsW_w k' (fun j hj i hi => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-        obtain ⟨a1, a2, a3⟩ := hlW j hj
-        rcases hi with rfl | rfl | rfl <;> with_reducible assumption) divSlots_ok) h.liveW_lt
-      (h'.sl_keep k' hls) h.ls_ok
-    intro j hj
-    by_cases jr : j = r
-    · subst jr; simp [upd]
-    by_cases jq : j = q
-    · subst jq; simp [upd, jr]
-    have jl : j ∈ live := (List.mem_cons.mp hj).resolve_left jr
-    simp only [upd, jr, jq, ↓reduceIte]
-    have e := KeepR.numW h.rt k (j := j) (by
-        intro c hc
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-        rcases hc with rfl | rfl | rfl
-        · exact Ne.symm jq
-        · exact Ne.symm jr
-        · exact Ne.symm (hl j jl))
-      (fun e he => (divSlots_ok e he).2.1) (h.live_lt j jl)
-    rw [kw_nar] at e
-    rw [e, h.arrs j jl]
-  · have p : 0 < num s.mem g.B g.w d := by rw [h.arrs d hd]; exact pos
-    obtain ⟨e1, e2⟩ := res p
-    rw [h.arrs q hq, h.arrs d hd] at e1 e2
-    exact ⟨e1, e2⟩
-
-/-- The division of wide arrays, as `KS.div_w`. -/
-theorem KS.div_W {q r d t : Nat} (h : KS g s0 A live AW liveW V ls s)
-    (hq : q ∈ liveW) (hd : d ∈ liveW) (hr : r < 22) (ht : t < 22)
-    (hqr : q ≠ r) (hqd : q ≠ d) (hqt : q ≠ t) (hrd : r ≠ d) (hrt : r ≠ t) (hdt : d ≠ t)
-    (top : w32 s.mem g.B (arr g.W d + 4 * g.W) = 0) (hlW : ∀ j ∈ liveW, j ≠ t)
-    (hl : ∀ j ∈ live, j / 2 ≠ q ∧ j / 2 ≠ r ∧ j / 2 ≠ t)
-    (hls : ∀ e ∈ ls, ∀ c ∈ [VG.Impl.Rsa.X86.KeyRt.sCy, VG.Impl.Rsa.X86.KeyRt.sQb], e + 4 ≤ c ∨ c + 4 ≤ e) :
-    WP isa (div wid q r d t) s fun u => ∃ Q R,
-      KS g s0 A live (upd (upd AW q Q) r R) (r :: liveW) V ls u ∧
-      (0 < AW d → Q = AW q / AW d ∧ R = AW q % AW d) := by
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.div_ok h.rtW (q := q) (r := r) (d := d) (t := t) (h.liveW_lt q hq) hr
-    (h.liveW_lt d hd) ht hqr hqd hqt hrd hrt hdt (by rw [kw_wid]; exact top) (h.retTop _))
-    fun u ⟨_, k, rr, res⟩ => ?_
-  obtain ⟨v, k'⟩ := k.toRet h.rtW.retFar
-  have h' := h.stackWrite v
-  rw [kw_wid] at k' res
-  refine ⟨num u.mem g.B g.W q, num u.mem g.B g.W r, ?_, fun pos => ?_⟩
-  · refine h'.core k' (fun j hj => h.wsW.arr_fit (by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-        rcases hj with rfl | rfl | rfl
-        · exact h.liveW_lt _ hq
-        · exact hr
-        · exact ht)) divSlots_ok (rr.mono (by decide))
-      (h'.arrs_W k' (fun j hj i hi => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-        obtain ⟨a1, a2, a3⟩ := hl j hj
-        rcases hi with rfl | rfl | rfl <;> with_reducible assumption) divSlots_ok) h.live_lt ?_
-      (fun j hj => (List.mem_cons.mp hj).elim (fun e => e ▸ hr) (h.liveW_lt j))
-      (h'.sl_keep k' hls) h.ls_ok
-    intro j hj
-    by_cases jr : j = r
-    · subst jr; simp [upd]
-    by_cases jq : j = q
-    · subst jq; simp [upd, jr]
-    have jl : j ∈ liveW := (List.mem_cons.mp hj).resolve_left jr
-    simp only [upd, jr, jq, ↓reduceIte]
-    have e := KeepR.numW h.rtW k (j := j) (by
-        intro c hc
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-        rcases hc with rfl | rfl | rfl
-        · exact Ne.symm jq
-        · exact Ne.symm jr
-        · exact Ne.symm (hlW j jl))
-      (fun e he => (divSlots_ok e he).2.1) (h.liveW_lt j jl)
-    rw [kw_wid] at e
-    rw [e, h.arrsW j jl]
-  · have p : 0 < num s.mem g.B g.W d := by rw [h.arrsW d hd]; exact pos
-    obtain ⟨e1, e2⟩ := res p
-    rw [h.arrsW q hq, h.arrsW d hd] at e1 e2
-    exact ⟨e1, e2⟩
-
 
 theorem upd_upd (A : Nat → Nat) (j x y : Nat) : upd (upd A j x) j y = upd A j y := by
   funext i; simp only [upd]; split <;> rfl

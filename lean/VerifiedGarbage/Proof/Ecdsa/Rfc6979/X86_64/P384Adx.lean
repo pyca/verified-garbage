@@ -55,15 +55,6 @@ theorem p384_nBits : Spec.Ecdsa.nBits Spec.P384.curve = 384 := by
   have h₂ : Spec.P384.curve.n.log2 < 384 := (Nat.log2_lt (by decide +kernel)).mpr (by decide +kernel)
   omega_using [h₁, h₂]
 
-/-- `coreK` at P-384's sizes is `Proof.Ecdsa.X86_64.P384.signX86_64` (by rewriting, as
-deciding it would evaluate the tables' length). -/
-theorem coreK_p384 : coreK Impl.Ecdsa.X86_64.p384 = Proof.Ecdsa.X86_64.P384.signX86_64 := by
-  simp only [coreK, TblsOk, Proof.Ecdsa.X86_64.P384.p384_combConsts, Abi.constRegions_cons,
-    Abi.constRegions_nil, Sig.forall_mem_const_single]
-  simp only [Abi.constsHeld, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil,
-    false_implies, implies_true, and_true, Proof.Ecdsa.X86_64.P384.signX86_64, Proof.Ecdsa.X86_64.P384.TblHeld]
-  rfl
-
 /-- `coreK` of `p384s`, whose `[k]G` is by the signed comb, is
 `Proof.Ecdsa.X86_64.P384.signX86_64S`. -/
 theorem coreK_p384s : coreK Impl.Ecdsa.X86_64.p384s = Proof.Ecdsa.X86_64.P384.signX86_64S := by
@@ -123,42 +114,6 @@ constant time against its contract.
 namespace VG.Proof.Ecdsa.Rfc6979.X86_64
 
 open VG VG.X86_64
-
-/-- `coreK` is the same for `p384x` as for `p384`, the same curve. -/
-theorem coreK_p384x : coreK Impl.Ecdsa.X86_64.p384x = Proof.Ecdsa.X86_64.P384.signX86_64 := by
-  simp only [coreK, TblsOk, Proof.Ecdsa.X86_64.P384.p384x_combConsts, Proof.Ecdsa.X86_64.P384.p384x_C,
-    Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
-  simp only [Abi.constsHeld, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil,
-    false_implies, implies_true, and_true, Proof.Ecdsa.X86_64.P384.signX86_64, Proof.Ecdsa.X86_64.P384.TblHeld]
-  rfl
-
-/-- The tests of the instructions of `signP384Adx`: one walk of it, and one
-match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
-theorem p384x_bits : Impl.Ecdsa.X86_64.signP384Adx.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
-  lit_decide
-
-/-- P-384 with BMI2 and ADX, with the group law `hL`, the comb's tables `hT`
-and the inversions' soundness `hI`. -/
-def p384x (hL : Weierstrass.Law Spec.P384.curve)
-    (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
-    (hI : Weierstrass.X86_64.InvSounds) : RfcCurve where
-  E := Impl.Ecdsa.X86_64.p384x
-  inst := Spec.Ecdsa.P384.inst
-  curve := rfl
-  big := false
-  sizes := ⟨.inr (.inl rfl), .inl rfl, p384_nBits, by decide +kernel⟩
-  n_lt := by decide +kernel
-  sh := 0
-  sh_eq := Proof.Ecdsa.X86_64.P384.p384x_sh
-  coreN := "vg_ecdsa_p384_sign_k" ++ "_adx"
-  coreC := Impl.Ecdsa.X86_64.signP384Adx
-  coreX := by rw [coreK_p384x]; exact coreX_of2 (Proof.Ecdsa.X86_64.P384.sign_call_x86_adx hL hT hI)
-  coreCT := by rw [coreK_p384x]; exact coreCT_of Proof.Ecdsa.X86_64.P384.sign_ct_adx
-  coreNs := Code.noRsp_of_bits rfl p384x_bits
-  coreSp := Code.sp_of_bits rfl p384x_bits
-  coreMx := Code.noMx_of_bits rfl p384x_bits
-  coreD := by lit_decide
-  blk := by exact p384_blk
 
 /-! ## The function as emitted -/
 

@@ -18,28 +18,8 @@ namespace VG.Proof.Ed448
 
 open VG.Impl.Ed448 (FOp doubleAt addAt decodeUV)
 
-theorem doubleAt_valid0 : ∀ op ∈ doubleAt 0 1 2, fopValid op := by decide
-theorem addAt_valid8 : ∀ op ∈ addAt 8 9, fopValid op := by decide
-theorem addAt_valid6 : ∀ op ∈ addAt 6 7, fopValid op := by decide
-
-theorem doubleAt_eval0 (e : Fin 22 → Spec.X448.Fe) :
-    pt (evalOps (doubleAt 0 1 2) e) 0 1 2 = double (pt e 0 1 2) := rfl
-
 theorem doubleAt_eval8 (e : Fin 22 → Spec.X448.Fe) :
     pt (evalOps (doubleAt 8 9 10) e) 8 9 10 = double (pt e 8 9 10) := rfl
-
-theorem addAt_eval8 (e : Fin 22 → Spec.X448.Fe) :
-    pt (evalOps (addAt 8 9) e) 3 4 5 = addWith (e 11) (pt e 0 1 2) (pt e 8 9 10) := rfl
-
-theorem addAt_eval6 (e : Fin 22 → Spec.X448.Fe) :
-    pt (evalOps (addAt 6 7) e) 3 4 5 = addWith (e 11) (pt e 0 1 2) (pt e 6 7 10) := rfl
-
-theorem doubleAt_keep0 (e : Fin 22 → Spec.X448.Fe) (i : Fin 22) (hi : 3 ≤ i.val ∧ i.val < 12 ∨ i.val = 20 ∨ i.val = 21) :
-    evalOps (doubleAt 0 1 2) e i = e i :=
-  evalOps_keep _ _ _ fun op hop => by
-    have : ∀ op ∈ doubleAt 0 1 2, fopDest op < 3 ∨ (12 ≤ fopDest op ∧ fopDest op < 20) := by decide
-    have := this op hop
-    omega_using [hi, this]
 
 theorem doubleAt_keep8 (e : Fin 22 → Spec.X448.Fe) (i : Fin 22)
     (hi : i.val < 8 ∨ i.val = 11 ∨ i.val = 20 ∨ i.val = 21) :
@@ -48,19 +28,6 @@ theorem doubleAt_keep8 (e : Fin 22 → Spec.X448.Fe) (i : Fin 22)
     have : ∀ op ∈ doubleAt 8 9 10, (8 ≤ fopDest op ∧ fopDest op < 11) ∨
         (12 ≤ fopDest op ∧ fopDest op < 20) := by decide
     have := this op hop
-    omega_using [hi, this]
-
-theorem addAt_keep (x y : Nat) (e : Fin 22 → Spec.X448.Fe) (i : Fin 22)
-    (hi : i.val < 3 ∨ (6 ≤ i.val ∧ i.val < 12) ∨ i.val = 21) :
-    evalOps (addAt x y) e i = e i :=
-  evalOps_keep _ _ _ fun op hop => by
-    have : ∀ x y, ∀ op ∈ addAt x y, (3 ≤ fopDest op ∧ fopDest op < 6) ∨
-        (12 ≤ fopDest op ∧ fopDest op < 21) := by
-      intro x y op hop
-      simp only [addAt, List.mem_cons, List.not_mem_nil, or_false] at hop
-      rcases hop with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl | rfl | rfl | rfl | rfl <;> simp [fopDest]
-    have := this x y op hop
     omega_using [hi, this]
 
 theorem idx_val (i : Fin 22) : idx i.val = i := Fin.ext (Nat.mod_eq_of_lt i.isLt)

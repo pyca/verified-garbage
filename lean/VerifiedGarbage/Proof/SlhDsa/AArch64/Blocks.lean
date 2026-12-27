@@ -50,13 +50,6 @@ theorem wp_eor {d n m : Reg} (k : ∀ s', Upd s s' d (s.gpr n ^^^ s.gpr m) → W
     have := k _ (Upd.write s d (s.gpr n ^^^ s.gpr m))
     simpa only [State.read, Size.bits, BitVec.setWidth_eq] using this)
 
-/-- `orr d, n, m`. -/
-theorem wp_orr {d n m : Reg} (k : ∀ s', Upd s s' d (s.gpr n ||| s.gpr m) → WP isa (.block is) s' Q) :
-    WP isa (.block (.logic .orr .x d n m :: is)) s Q :=
-  WP.cons rfl (by
-    have := k _ (Upd.write s d (s.gpr n ||| s.gpr m))
-    simpa only [State.read, Size.bits, BitVec.setWidth_eq] using this)
-
 /-- `and d, n, m`. -/
 theorem wp_and {d n m : Reg} (k : ∀ s', Upd s s' d (s.gpr n &&& s.gpr m) → WP isa (.block is) s' Q) :
     WP isa (.block (.logic .and .x d n m :: is)) s Q :=
@@ -99,13 +92,6 @@ theorem wp_movzw {d : Reg} {imm : BitVec 16} {hw : Nat} (hh : 16 * hw < 32)
     (k : ∀ s', Upd s s' d ((imm.setWidth 32 <<< (16 * hw)).setWidth 64) → WP isa (.block is) s' Q) :
     WP isa (.block (.movz .w d imm hw :: is)) s Q :=
   WP.cons (by simp only [reduceExec, Size.bits, hh, ite_true]) (k _ (Upd.writeW _ _ _))
-
-/-- `movk wd, #imm, lsl #16·hw`. -/
-theorem wp_movkw {d : Reg} {imm : BitVec 16} {hw : Nat} (hh : 16 * hw < 32)
-    (k : ∀ s', Upd s s' d ((((s.gpr d).setWidth 32 &&& ~~~((0xFFFF : BitVec 32) <<< (16 * hw))) |||
-      (imm.setWidth 32 <<< (16 * hw))).setWidth 64) → WP isa (.block is) s' Q) :
-    WP isa (.block (.movk .w d imm hw :: is)) s Q :=
-  WP.cons (by simp only [reduceExec, Size.bits, hh, ite_true, State.read]) (k _ (Upd.writeW _ _ _))
 
 /-- `ldr wt, [n, #off]`, zero-extended. -/
 theorem wp_ldrw {t n : Reg} {off : Nat} {a : Addr} (ho : off % 4 = 0 ∧ off < 16384)
@@ -188,7 +174,6 @@ theorem wp_vk {is : List Instr} (h : is.all keepsV = true) {s : State} {Q : Stat
     WP isa (.block is) s Q :=
   WP.mono (WP.preservedV hw (by rw [Code.allInstrs_eq]; simpa [instrs] using h)) fun _ h' => h'.1 h'.2
 
-
 /-! ## Bytes of memory -/
 
 theorem bytesAt_length' (m : Mem) (a : Addr) (n : Nat) : (bytesAt m a n).length = n := by simp [bytesAt]
@@ -210,11 +195,6 @@ theorem ofNat_add' (p : Addr) (a b : Nat) : p + BitVec.ofNat 64 a + BitVec.ofNat
 theorem write_in (m : Mem) (a : Addr) {n : Nat} (v : BitVec (8 * n)) {q : Nat} (hq : q < n) (hn : n < 2 ^ 64) :
     (m.write a n v) (a + BitVec.ofNat 64 q) = v.extractLsb' (8 * q) 8 := by
   simp only [Mem.write, Mem.sub_ofNat_toNat a (show q < 2 ^ 64 by omega_using [hq, hn]), hq, ite_true]
-
-/-- A byte outside a write of `n` bytes. -/
-theorem write_out (m : Mem) (a : Addr) {n : Nat} (v : BitVec (8 * n)) {x : Addr} (h : n ≤ (x - a).toNat) :
-    (m.write a n v) x = m x :=
-  Mem.write_apply (by omega_using [h])
 
 /-- Byte `j < 8` of the word at `a`. -/
 theorem byte_readW64 (m : Mem) (a : Addr) {j : Nat} (hj : j < 8) :
@@ -544,11 +524,6 @@ theorem wp_range_flatMap {f : Nat → List Instr} {P : Nat → State → Prop} :
     exact WP.block_append (WP.mono (wp_range_flatMap K h0 fun j hj => hs j (by omega_using [hj]))
       fun t ht => hs K (by omega_using []) t ht)
 
-/-- The masked copy of word `w` from `src + d₁` into `dst`, with the mask in `x12`. -/
-def selWord (dst src : Reg) (d₁ w : Nat) : List Instr :=
-  [.ldr .x .x13 dst (8 * w), .ldr .x .x14 src (d₁ + 8 * w), .logic .eor .x .x14 .x14 .x13,
-    .logic .and .x .x14 .x14 .x12, .logic .eor .x .x13 .x13 .x14, .str .x .x13 dst (8 * w)]
-
 /-- What the masked copy from `src` to `dst` does, for `len` bytes: the
 bytes of `src` if `b`, and `dst`'s own otherwise. -/
 structure SelPost (s s' : State) (b : Bool) (dst src : Addr) (len : Nat) : Prop where
@@ -590,72 +565,6 @@ theorem SelPost.trans {s s₁ s₂ : State} {b : Bool} {D Sr : Addr} {a c : Nat}
       exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (Nat.le_add_right a c)⟩
     · simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_singleton_self _, Offset.sub_base D (Nat.le_refl _)⟩
-
-/-- One word of the masked copy. -/
-theorem sel8_ok {dst src : Reg} (hd : dst ≠ .x13 ∧ dst ≠ .x14) {b : Bool}
-    (hm : s.gpr .x12 = if b then BitVec.allOnes 64 else 0) {d₁ w : Nat} (h₁ : (d₁ + 8 * w) % 8 = 0 ∧ d₁ + 8 * w < 32768)
-    (h₂ : 8 * w < 32768) (hsrc : InRegions (s.rd ++ s.wr) (s.gpr src + BitVec.ofNat 64 (d₁ + 8 * w)) 8)
-    (hdst : InRegions s.wr (s.gpr dst + BitVec.ofNat 64 (8 * w)) 8) (hs : src ≠ .x13) :
-    WP isa (.block (selWord dst src d₁ w)) s
-      (fun s' => SelPost s s' b (s.gpr dst + BitVec.ofNat 64 (8 * w)) (s.gpr src + BitVec.ofNat 64 (d₁ + 8 * w)) 8) := by
-  have hdst' : InRegions (s.rd ++ s.wr) (s.gpr dst + BitVec.ofNat 64 (8 * w)) 8 := by
-    obtain ⟨r, h, c⟩ := hdst; exact ⟨r, List.mem_append_right _ h, c⟩
-  simp only [selWord]
-  refine wp_ldr ⟨by omega_using [], h₂⟩ rfl hdst' fun s₁ u₁ => ?_
-  refine wp_ldr h₁ (by rw [u₁.other _ hs]) (by rw [u₁.rd, u₁.wr]; exact hsrc) fun s₂ u₂ => ?_
-  refine wp_eor fun s₃ u₃ => wp_and fun s₄ u₄ => wp_eor fun s₅ u₅ => ?_
-  refine wp_str ⟨by omega_using [], h₂⟩ (by
-      rw [u₅.other _ hd.1, u₄.other _ hd.2, u₃.other _ hd.2, u₂.other _ hd.2, u₁.other _ hd.1])
-    (by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact hdst) fun s₆ u₆ => WP.block_nil ?_
-  have hv : s₅.gpr .x13 = if b then s.mem.readW (s.gpr src + BitVec.ofNat 64 (d₁ + 8 * w)) 64
-      else s.mem.readW (s.gpr dst + BitVec.ofNat 64 (8 * w)) 64 := by
-    have a13 : s₂.gpr .x13 = s.mem.readW (s.gpr dst + BitVec.ofNat 64 (8 * w)) 64 := by
-      rw [u₂.other _ (by decide), u₁.gpr]
-    have a14 : s₂.gpr .x14 = s.mem.readW (s.gpr src + BitVec.ofNat 64 (d₁ + 8 * w)) 64 := by rw [u₂.gpr, u₁.mem]
-    have a12 : s₂.gpr .x12 = if b then BitVec.allOnes 64 else 0 := by
-      rw [u₂.other _ (by decide), u₁.other _ (by decide), hm]
-    rw [u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), u₄.gpr, u₃.gpr, u₃.other _ (by decide),
-      a13, a14, a12, sel]
-  refine ⟨fun r h h' => by
-      rw [u₆.gpr, u₅.other _ h, u₄.other _ h', u₃.other _ h', u₂.other _ h', u₁.other _ h],
-    by rw [u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp], by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd],
-    by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr], fun q hq => ?_, ?_⟩
-  · have hm₅ : s₅.mem = s.mem := by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-    rw [u₆.mem, hm₅, writeW64_in _ _ _ hq, hv]
-    cases b
-    · simp only [Bool.false_eq_true, ↓reduceIte]; rw [byte_readW64 _ _ hq]
-    · simp only [↓reduceIte]; rw [byte_readW64 _ _ hq]
-  · rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-    exact frame_writeW (w := 64) _ _ _ (by decide)
-
-/-- The masked copy of `w` words from `src + d₁` into `dst`. -/
-theorem selWords_ok {dst src : Reg} (hd : dst ≠ .x13 ∧ dst ≠ .x14) (hs : src ≠ .x13 ∧ src ≠ .x14) {b : Bool}
-    (hm : s.gpr .x12 = if b then BitVec.allOnes 64 else 0) {d₁ w : Nat} (hd₁ : d₁ % 8 = 0)
-    (hf₁ : d₁ + 8 * w ≤ 32768) (hf₂ : 8 * w ≤ 32768)
-    (hsrc : InRegions (s.rd ++ s.wr) (s.gpr src + BitVec.ofNat 64 d₁) (8 * w))
-    (hdst : InRegions s.wr (s.gpr dst) (8 * w))
-    (hdis : Region.Disjoint ⟨s.gpr dst, 8 * w⟩ ⟨s.gpr src + BitVec.ofNat 64 d₁, 8 * w⟩) :
-    WP isa (.block ((List.range w).flatMap (selWord dst src d₁))) s
-      (fun s' => SelPost s s' b (s.gpr dst) (s.gpr src + BitVec.ofNat 64 d₁) (8 * w)) := by
-  refine WP.mono (wp_range_flatMap (P := fun j t => j ≤ w → SelPost s t b (s.gpr dst) (s.gpr src + BitVec.ofNat 64 d₁) (8 * j))
-    w (fun _ => ⟨fun _ _ _ => rfl, rfl, rfl, rfl, fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _⟩)
-    fun j hj t ht => ?_) fun t h => h (Nat.le_refl _)
-  have c := ht (by omega_using [hj])
-  have hdt : t.gpr dst = s.gpr dst := c.gpr _ hd.1 hd.2
-  have hst : t.gpr src = s.gpr src := c.gpr _ hs.1 hs.2
-  refine WP.mono (sel8_ok (s := t) hd (b := b) (by rw [c.gpr _ (by decide) (by decide), hm])
-      ⟨by omega_using [hd₁], by omega_using [hf₁, hj]⟩ (by omega_using [hf₂, hj])
-      (by rw [hst, c.rd, c.wr, ← ofNat_add']; exact inRegions_off hsrc (by omega_using [hj]))
-      (by rw [hdt, c.wr]
-          have := inRegions_off (k := 8 * j) (l := 8) (show InRegions s.wr (s.gpr dst + BitVec.ofNat 64 0) (8 * w) by
-            simpa using hdst) (by omega_using [hj])
-          rwa [ofNat_add', Nat.zero_add] at this) hs.1) fun t' c' _ => ?_
-  rw [hdt, hst, ← ofNat_add'] at c'
-  have := SelPost.trans c c' (by
-      rw [show 8 * j + 8 = 8 * (j + 1) by omega_using []]
-      exact (hdis.sub_left (Region.sub_prefix (by omega_using [hj]))).sub_right (Region.sub_prefix (by omega_using [hj])))
-    (by omega_using [hf₂, hj])
-  rwa [show 8 * j + 8 = 8 * (j + 1) by omega_using []] at this
 
 /-! ## The multiplication by `n` -/
 
@@ -721,8 +630,5 @@ theorem kv_flatMap {f : Nat → List Instr} (K : Nat) (h : ∀ k, (f k).all keep
     ((List.range K).flatMap f).all keepsV = true := by
   simp only [List.all_flatMap, List.all_eq_true, List.mem_range]
   exact fun k _ => List.all_eq_true.mp (h k)
-
-theorem kv_selWords (dst src : Reg) (d₁ w : Nat) : ((List.range w).flatMap (selWord dst src d₁)).all keepsV = true :=
-  kv_flatMap w fun _ => rfl
 
 end VG.Proof.SlhDsa.AArch64.Blocks

@@ -12,7 +12,7 @@ The divstep with its transition matrix (`mstep`, as J. Harrison's
 (`msteps_dfg`) and `(u, v, q, r)` with `2^n f_n = u f + v g`,
 `2^n g_n = q f + r g` (`msteps_mat`), entries at most `2^n` (`msteps_bound`).
 They read only `d` and `g mod 2`, so `n` steps on `f`, `g` taken modulo
-`2^N` (`n ≤ N`) give the same `d` and matrix (`msteps_cong`): a batch runs on
+`2^N` (`n ≤ N`) give the same `d` and matrix: a batch runs on
 the low words and its matrix updates the whole numbers.
 -/
 
@@ -105,53 +105,5 @@ theorem mstep_bnd {t : MSt} {n : Nat} (h : t.bnd n) : (mstep t).bnd (n + 1) := b
 theorem msteps_bnd (d f g : Int) : ∀ n, (msteps n (MSt.init d f g)).bnd n
   | 0 => by simp only [MSt.bnd, MSt.init, msteps]; decide
   | n + 1 => by rw [msteps_succ]; exact mstep_bnd (msteps_bnd d f g n)
-
-/-- States with the same `d` and matrix, and `f`, `g` congruent modulo `2^k`. -/
-def MSt.cong (t t' : MSt) (k : Nat) : Prop :=
-  t.d = t'.d ∧ t.u = t'.u ∧ t.v = t'.v ∧ t.q = t'.q ∧ t.r = t'.r ∧
-    t.f % 2 ^ k = t'.f % 2 ^ k ∧ t.g % 2 ^ k = t'.g % 2 ^ k
-
-theorem mstep_cong {t t' : MSt} {k : Nat} (ht : t.f % 2 = 1) (h : t.cong t' (k + 1)) :
-    (mstep t).cong (mstep t') k := by
-  obtain ⟨hd, hu, hv, hq, hr, hf, hg⟩ := h
-  -- `g mod 2` and `f mod 2` agree.
-  have hg2 : t.g % 2 = t'.g % 2 := by
-    have := congrArg (· % 2) hg
-    simp only [Int.emod_emod_of_dvd _ (show (2 : Int) ∣ 2 ^ (k + 1) by
-      exact dvd_pow_self 2 (by omega_using []))] at this
-    exact this
-  have hf2 : t.f % 2 = t'.f % 2 := by
-    have := congrArg (· % 2) hf
-    simp only [Int.emod_emod_of_dvd _ (show (2 : Int) ∣ 2 ^ (k + 1) by
-      exact dvd_pow_self 2 (by omega_using []))] at this
-    exact this
-  have hk : (2 : Int) ^ k ∣ 2 ^ (k + 1) := pow_dvd_pow 2 (by omega_using [])
-  have hfk : t.f % 2 ^ k = t'.f % 2 ^ k := by
-    rw [← Int.emod_emod_of_dvd t.f hk, ← Int.emod_emod_of_dvd t'.f hk, hf]
-  unfold mstep MSt.cong
-  rw [hd, hg2]
-  split
-  · rename_i hc
-    refine ⟨rfl, by rw [hq], by rw [hr], by rw [hq, hu], by rw [hr, hv], ?_, ?_⟩
-    · rw [← Int.emod_emod_of_dvd t.g hk, ← Int.emod_emod_of_dvd t'.g hk, hg]
-    · refine half_cong ?_ (by omega_using [ht, hg2, hc]) (by omega_using [ht, hf2, hc])
-      rw [Int.sub_emod, hg, hf, ← Int.sub_emod]
-  · refine ⟨rfl, by rw [hu], by rw [hv], by rw [hq, hu], by rw [hr, hv], hfk, ?_⟩
-    rcases Int.emod_two_eq_zero_or_one t'.g with h0 | h0
-    · simp only [h0, Int.zero_mul, Int.add_zero]
-      exact half_cong hg (by omega_using [hg2, h0]) (by omega_using [h0])
-    · simp only [h0, Int.one_mul]
-      refine half_cong ?_ (by omega_using [ht, hg2, h0]) (by omega_using [ht, hf2, h0])
-      rw [Int.add_emod, hg, hf, ← Int.add_emod]
-
-/-- `n ≤ N` steps on `f`, `g` modulo `2^N` give the same `d` and matrix. -/
-theorem msteps_cong {t t' : MSt} {N : Nat} (ht : t.f % 2 = 1) (h : t.cong t' N) :
-    ∀ n ≤ N, (msteps n t).cong (msteps n t') (N - n)
-  | 0, _ => by simpa [msteps] using h
-  | n + 1, hn => by
-    rw [msteps_succ, msteps_succ]
-    have := msteps_cong ht h n (by omega_using [hn])
-    rw [show N - n = (N - (n + 1)) + 1 by omega_using [hn]] at this
-    exact mstep_cong (msteps_f_odd ht n) this
 
 end VG.Proof.Divstep

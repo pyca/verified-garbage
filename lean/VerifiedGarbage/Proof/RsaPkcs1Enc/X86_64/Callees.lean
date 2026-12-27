@@ -19,8 +19,8 @@ public import VerifiedGarbage.Proof.Rsa.X86_64.PrivPCT
 
 For each implementation `c` of `vg_rsa_private_crt` (a variant of
 `RsaPrivateCrt`), `vg_rsa_private_checked` calling it, the internal
-function the padding functions call, is a `PrivImpl`
-(`privOf`): `privK` is its contract, and it uses its frame and two return
+function the padding functions call, is a `PrivImpl`:
+ `privK` is its contract, and it uses its frame and two return
 addresses of stack, since its callees' callees use none. So is
 `vg_rsa_private_checked_precomputed` (`privNameP`, `privCodeP`), under
 `chkContractP`.

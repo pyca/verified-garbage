@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.RsaPkcs1Sig.Mem
 Untrusted: everything here is checked by Lean. As on PPC64LE
 (`Proof/RsaOaep/PPC64LE/Dc/VerifiedP.lean`). Two runs are compared through an
 anchor `a`, the first run's entry state: `PubD pc a s` says the entry state `s`
-has `a`'s public data (`pubD_of`, from the contract's). After the
+has `a`'s public data. After the
 private operation, `DX pc a t` says `t` has `Base` for the decoding from such an
 entry state, whose working space and `k`, `out` and `msg_len` in `s5` and `s1`–`s3`
 are then `a`'s (`DX.pins`), while `s4` holds that run's own result. The
@@ -41,40 +41,6 @@ structure PubD (pc : Bool) (a s : State) : Prop where
   args2 : pc = true → stackArg s 17 = stackArg a 17 ∧ stackArg s 18 = stackArg a 18
   leak : pc = true → Spec.Rsa.privatePrecomputedLeak s.mem (stackArg s 17) (s.gpr .a4).toNat =
     Spec.Rsa.privatePrecomputedLeak a.mem (stackArg a 17) (a.gpr .a4).toNat
-
-/-- The contract's public data: `PubD`, the tables' functions at the same
-addresses, and the same tables held at both tables' addresses. -/
-theorem pubD_of {ts : List FnTable} {s₁ s₂ : State} (h : (decSpec ts).pub s₁ s₂) :
-    PubD false s₁ s₂ ∧ (∀ f ∈ (ts.map (fun T : FnTable => T.fns)).flatten, s₁.syms f = s₂.syms f) ∧
-      (∀ T ∈ ts, (Abi.tableHeld 64 s₁.mem (stackArg s₁ 15) (FnTable.words isa s₁ T) ↔
-        Abi.tableHeld 64 s₂.mem (stackArg s₂ 15) (FnTable.words isa s₂ T))) ∧
-      ∀ T ∈ ts, (Abi.tableHeld 64 s₁.mem (stackArg s₁ 16) (FnTable.words isa s₁ T) ↔
-        Abi.tableHeld 64 s₂.mem (stackArg s₂ 16) (FnTable.words isa s₂ T)) := by
-  have e : stackBytes false = 3471 + 1 := rfl
-  unfold decSpec at h
-  rw [e] at h
-  sig_pub [Spec.RsaOaep.decryptMdTablesContract, Spec.RsaOaep.decryptMdTablesSig, Spec.RsaOaep.decryptSig,
-    Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi, argRegs,
-    stackArgs_seventeen, List.append_eq, List.range, List.range.loop] at h
-  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ,
-    List.getD_cons_zero, Option.some.injEq] at h
-  obtain ⟨hsp, hsy, htabL, htab, hl, g0, g1, g2, g3, g4, g5, g6, g7, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10,
-    a11, a12, a13, a14, a15, a16⟩ := h
-  simp only [List.map_append] at hl
-  obtain ⟨hn, he⟩ := List.append_inj hl (by simp [bytesAt_length, g4])
-  have inj := fun {x y : List Byte} (h : x.map (·.toNat) = y.map (·.toNat)) =>
-    (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 h
-  refine ⟨⟨hsp.symm, fun r hr => ?_, fun i hi => ?_, (inj hn).symm, (inj he).symm, nofun, nofun⟩,
-    fun f hf => hsy f (List.mem_append_left _ hf), fun T hT => htabL _ _ rfl rfl T hT,
-    fun T hT => htab _ _ rfl rfl T hT⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [g0.symm, g1.symm, g2.symm, g3.symm, g4.symm, g5.symm, g6.symm, g7.symm]
-  · rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨
-      i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 ∨ i = 16) with
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [a0.symm, a1.symm, a2.symm, a3.symm, a4.symm, a5.symm, a6.symm, a7.symm, a8.symm, a9.symm, a10.symm,
-      a11.symm, a12.symm, a13.symm, a14.symm, a15.symm, a16.symm]
 
 theorem pubD_refl (pc : Bool) (s : State) : PubD pc s s :=
   ⟨rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, rfl, fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩

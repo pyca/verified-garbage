@@ -1114,23 +1114,6 @@ theorem main_vp (P : EP) (g : OHash) {f : Fns} (hT : ∀ σ, P.T σ → TabFacts
       (buf_vp h g P hTL ((shift_vp h g P).seq ((okMask_vp h g P).seq (VP.cont2 (out_vp h g P)
         (end_vp h g P hTL)))))))))
 
-theorem body_vp (P : EP) (g : OHash) {f : Fns} (hT : ∀ σ, P.T σ → TabFacts g.H f P.tab P.ai P.au P.af σ)
-    (hTL : ∀ σ, P.TL σ → TabFacts h.H f P.tabL P.aiL P.auL P.afL σ)
-    (fne : f.init ≠ [] ∧ f.upd ≠ [] ∧ f.fin ≠ []) (v : Proof.Rsa.X86.PrivChecked.CrtImpl) :
-    VP (Sy (S P)) (decBody f (privName v) (Proof.Rsa.X86.PrivChecked.privCode v)) (Sy (Fin h.G g.G P)) := by
-  show VP _ (.seq (.block (decStart ++ privArgs)) (.seq (.call (privName v) (Proof.Rsa.X86.PrivChecked.privCode v))
-    (.seq (.block (dLoad .edx 23)) (.seq (.block decChk) (.ite .b decFail (decMain f)))))) _
-  refine VP.cont3 (VP.syms ((pa_vp P).seq ((call_vp P v).seq
-    (dLoad_vp h P hTL (by decide) (by decide) lenArg23_taint lenWord_taint (F := R2 P)
-      (fun _ _ hs => ⟨hs.1, hs.2.1⟩)
-      (fun _ _ _ _ ⟨hc, hi, he, hr0, hk⟩ u => ⟨hc.upd u (by decide) (by decide), hi, by rw [u.mem]; exact he,
-        by rw [u.other _ (by decide)]; exact hr0, hk⟩))))) ?_
-  exact VP.seq (VP.syms (chk_vp h P)) (VP.ite
-    (fun σ s hs => ⟨decide (P.K < 2 * h.H.D + 2), by simp only [eval, hs.1.2.2.2.2.2]⟩)
-    (fun _ _ _ _ h₁ h₂ => by simp only [eval, h₁.1.2.2.2.2.2, h₂.1.2.2.2.2.2])
-    ((VP.syms (fail_vp h g P)).mono (fun _ _ ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x)
-    (main_vp h P g hT hTL fne))
-
 /-! ## The stack -/
 
 theorem tail_noSp (G : Impl.Pbkdf2.Stream.X86.Hash) (c : OCerts G) {f : Fns} (hi : ∀ q ∈ f.init, NoSp q.2)
@@ -1145,28 +1128,9 @@ theorem tail_noSp (G : Impl.Pbkdf2.Stream.X86.Hash) (c : OCerts G) {f : Fns} (hi
     | exact hm | exact hl | exact p2 | exact p4 | exact p8 | exact p9 | exact p10 | exact p11 | exact p12
     | exact NoSp.of_all (by decide +kernel))
 
-theorem body_noSp {f : Fns} (hi : ∀ q ∈ f.init, NoSp q.2) (hu : ∀ q ∈ f.upd, NoSp q.2) (hf : ∀ q ∈ f.fin, NoSp q.2)
-    (v : Proof.Rsa.X86.PrivChecked.CrtImpl) :
-    NoSp (decBody f (privName v) (Proof.Rsa.X86.PrivChecked.privCode v)) := by
-  obtain hc := Proof.Rsa.X86.PrivChecked.privateCode_noSp v
-  obtain hb := tail_noSp _ (certsAll (dShape 20)) hi hu hf
-  simp only [decBody, seqs]
-  repeat' (first
-    | with_reducible apply noSp_seq | with_reducible apply noSp_call
-    | exact hc | exact hb
-    | exact NoSp.of_all (by decide +kernel))
-
 /-! ## The entry -/
 
 variable (vs : List TVar)
-
-/-- The code, calling `vg_rsa_private_checked` over `v`, with both hash
-functions any of the tables of `vs`. -/
-abbrev decCode (v : Proof.Rsa.X86.PrivChecked.CrtImpl) : Prog isa :=
-  decrypt (fnsOf vs) (privName v) (Proof.Rsa.X86.PrivChecked.privCode v)
-
-/-- The contract, with both hash functions each one of the tables of `vs`. -/
-abbrev dspec : Contract isa := spec (tables vs)
 
 variable {vs}
 
@@ -1178,163 +1142,12 @@ abbrev epw (s : State) (w w₁ : TVar) : EP :=
     (s.syms w₁.g.H.initN) (s.syms w₁.g.H.updN) (s.syms w₁.g.H.finN)
     (TabFacts w₁.g.H (fnsOf vs) (arg s 23) (s.syms w₁.g.H.initN) (s.syms w₁.g.H.updN) (s.syms w₁.g.H.finN))
 
-theorem spec_sp {s : State} (hs : (dspec vs).pre s) :
-    stackBytes ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 4 ≤ 2 ^ 32 := by
-  dec_pre at hs
-  obtain ⟨hsp, hsa, -⟩ := hs
-  exact ⟨hsp, by omega_using [hsa]⟩
-
 theorem fne_of {w : TVar} (hw : w ∈ vs) : (fnsOf vs).init ≠ [] ∧ (fnsOf vs).upd ≠ [] ∧ (fnsOf vs).fin ≠ [] := by
   have := List.ne_nil_of_mem hw
   simp only [fnsOf, ne_eq, List.map_eq_nil_iff]
   exact ⟨this, this, this⟩
 
-/-- The entry state, for the tables of `w` at the argument 24 and `w₁` at
-23, with the functions where `s'` has them (`s'` has them where `s` does). -/
-theorem entered_state (hc : Coh vs) {s s' : State} (hs : (dspec vs).pre s) {w w₁ : TVar} (hw : w ∈ vs)
-    (hw₁ : w₁ ∈ vs) (hh : Abi.tableHeld 32 s.mem ((arg s 24).setWidth 64) (FnTable.words isa s (tableOf w)))
-    (hhL : Abi.tableHeld 32 s.mem ((arg s 23).setWidth 64) (FnTable.words isa s (tableOf w₁)))
-    (hsy : ∀ n ∈ names vs, s.syms n = s'.syms n) :
-    Sy (S (ep s (s'.syms w.g.H.initN) (s'.syms w.g.H.updN) (s'.syms w.g.H.finN)
-      (TabFacts w.g.H (fnsOf vs) (arg s 24) (s'.syms w.g.H.initN) (s'.syms w.g.H.updN) (s'.syms w.g.H.finN))
-      (s'.syms w₁.g.H.initN) (s'.syms w₁.g.H.updN) (s'.syms w₁.g.H.finN)
-      (TabFacts w₁.g.H (fnsOf vs) (arg s 23) (s'.syms w₁.g.H.initN) (s'.syms w₁.g.H.updN)
-        (s'.syms w₁.g.H.finN))))
-      (entered frameBytes s) (entered frameBytes s) := by
-  obtain ⟨-, -, hpw, hfitL, hfit⟩ := spec_tab hs
-  obtain hpw' := hpw.sublist (List.sublist_append_left _ _)
-  obtain ⟨hsp0, -⟩ := spec_sp hs
-  obtain hsp : 16 + frameBytes ≤ (s.gpr .esp).toNat := by simp only [stackBytes, frameBytes] at hsp0 ⊢; omega_using [hsp0]
-  obtain ok := (in_of_pre (ai := 0) (au := 0) (af := 0) (T := fun _ => True) (aiL := 0) (auL := 0) (afL := 0)
-    (TL := fun _ => True) hs trivial trivial).ok
-  rw [ep_lay] at ok
-  obtain hn := Proof.HashTable.X86.mem_names hw
-  obtain hnL := Proof.HashTable.X86.mem_names hw₁
-  let e0 := ep s 0 0 0 (fun _ => True) 0 0 0 fun _ => True
-  obtain tf := tabFacts_entered (argv := e0.argv) (ro := e0.ro) (rw := e0.rw) (C := 3448) hsp ok (p := arg s 24)
-    (by simp [e0, ep]) hfit hc hpw' hw hh
-  obtain tfL := tabFacts_entered (argv := e0.argv) (ro := e0.ro) (rw := e0.rw) (C := 3448) hsp ok (p := arg s 23)
-    (by simp [e0, ep]) hfitL hc hpw' hw₁ hhL
-  rw [hsy _ hn.1, hsy _ hn.2.1, hsy _ hn.2.2] at tf
-  rw [hsy _ hnL.1, hsy _ hnL.2.1, hsy _ hnL.2.2] at tfL
-  obtain hi := in_of_pre (ai := s'.syms w.g.H.initN) (au := s'.syms w.g.H.updN) (af := s'.syms w.g.H.finN)
-    (aiL := s'.syms w₁.g.H.initN) (auL := s'.syms w₁.g.H.updN) (afL := s'.syms w₁.g.H.finN) hs tf tfL
-  exact ⟨⟨hi, ⟨hi.ok, hi.ok.sp, rfl, rfl, Frame.refl _ _⟩⟩, rfl⟩
-
-theorem code_ok (hc : Coh vs) (v : Proof.Rsa.X86.PrivChecked.CrtImpl) {s : State} (hs : (dspec vs).pre s) :
-    WP isa (decCode vs v) s fun t => abiPreserved s t ∧ (dspec vs).post s t := by
-  obtain ⟨⟨T₁, hT₁, hhL⟩, ⟨T, hT, hh⟩, -, hfitL, hfit⟩ := spec_tab hs
-  obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
-  obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
-  obtain hidx := (held_tableOf hfit hh).2.1
-  obtain hidxL := (held_tableOf hfitL hhL).2.1
-  obtain he := entered_state hc hs hw hw₁ hh hhL (s' := s) fun _ _ => rfl
-  have hin := he.1.1
-  obtain ⟨hsp0, hfit4⟩ := spec_sp hs
-  obtain hsp : 16 + frameBytes ≤ (s.gpr .esp).toNat := by simp only [stackBytes, frameBytes] at hsp0 ⊢; omega_using [hsp0]
-  obtain ⟨ni, nu, nf⟩ := fnsOf_noSp vs
-  obtain hb := (body_vp w₁.g (epw (vs := vs) s w w₁) w.g (fun _ x => x) (fun _ x => x) (fne_of hw) v).wp _ _ he
-  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp ni nu nf v) hsp hfit4
-    (W := (epw (vs := vs) s w w₁).lay.W)
-    (Q := fun r m => Res w₁.g.G w.g.G (epw (vs := vs) s w w₁) (entered frameBytes s) m r) (fun r hr => ?_)
-    (WP.mono hb fun u hu => ⟨hu.1.1.2.frame, hu.1.2⟩) (fun r m m' fl hres => ?_)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩
-  · have ok := hin.ok
-    rw [ep_lay] at ok hr
-    rw [save_eq (argv := (epw (vs := vs) s w w₁).argv) (ro := (epw (vs := vs) s w w₁).ro)
-        (rw := (epw (vs := vs) s w w₁).rw) (C := 3448) hsp,
-      ret_eq (argv := (epw (vs := vs) s w w₁).argv) (ro := (epw (vs := vs) s w w₁).ro)
-        (rw := (epw (vs := vs) s w w₁).rw) (C := 3448) hsp]
-    exact ⟨ok.save_apart r hr, ok.ret_apart r hr⟩
-  · have ok := hin.ok
-    rw [ep_lay] at ok
-    obtain F' := release_frame (argv := (epw (vs := vs) s w w₁).argv) (ro := (epw (vs := vs) s w w₁).ro) (rw := (epw (vs := vs) s w w₁).rw) (C := 3448) fl
-    obtain hO := VG.Proof.Rsa.rsa_bytes_frame F' (src := ((epw (vs := vs) s w w₁).out.setWidth 64)) (k := (epw (vs := vs) s w w₁).K)
-      (by show (arg s 4).toNat < 2 ^ 64; have := (arg s 4).isLt; omega_using [this])
-      (fun q hq => by rw [List.mem_singleton.mp hq]; exact (ok.stk (epw (vs := vs) s w w₁).OUT (by simp [layOf])).symm)
-    obtain hM : m'.readW ((epw (vs := vs) s w w₁).ml.setWidth 64) 64 = m.readW ((epw (vs := vs) s w w₁).ml.setWidth 64) 64 :=
-      F'.readW (r := (epw (vs := vs) s w w₁).ML) (Region.contains_self _ _) (fun q hq => by rw [List.mem_singleton.mp hq]; exact (ok.stk (epw (vs := vs) s w w₁).ML (by simp [layOf])).symm) (by decide)
-    have key : ∀ o, Spec.RsaOaep.writtenDecrypt m ((epw (vs := vs) s w w₁).out.setWidth 64) ((epw (vs := vs) s w w₁).ml.setWidth 64) (epw (vs := vs) s w w₁).K r o →
-        Spec.RsaOaep.writtenDecrypt m' ((epw (vs := vs) s w w₁).out.setWidth 64) ((epw (vs := vs) s w w₁).ml.setWidth 64) (epw (vs := vs) s w w₁).K r o := fun o => by
-      cases o <;> simp only [Spec.RsaOaep.writtenDecrypt] <;> rw [hO, hM] <;> exact id
-    unfold Res at hres ⊢
-    exact key _ hres
-  · have ok := hin.ok
-    rw [ep_lay] at ok
-    obtain ro := fun {R : Region} (hR : R ∈ (epw (vs := vs) s w w₁).ro) => entered_ro hsp ok hR
-    sig_post [Spec.RsaOaep.decryptMdTablesContract, Spec.RsaOaep.decryptMdTablesSig, Spec.RsaOaep.decryptSig,
-      Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Abi.withTables, Sig.wordIndex,
-      abi, argSlots, argVal, argBytes]
-    intro H G hH hG
-    rw [hashAt_tableOf hfitL hidxL, Option.some.injEq] at hH
-    rw [hashAt_tableOf hfit hidx, Option.some.injEq] at hG
-    subst hH hG
-    unfold Res at res
-    obtain hP : pB (epw (vs := vs) s w w₁) (entered frameBytes s) =
-        Spec.Rsa.bytesAt s.mem ((arg s 7).setWidth 64) (arg s 8).toNat :=
-      ro (R := (epw (vs := vs) s w w₁).PP) (by simp)
-    obtain hQ : qB (epw (vs := vs) s w w₁) (entered frameBytes s) =
-        Spec.Rsa.bytesAt s.mem ((arg s 9).setWidth 64) (arg s 10).toNat :=
-      ro (R := (epw (vs := vs) s w w₁).QQ) (by simp)
-    obtain hDP : dpB (epw (vs := vs) s w w₁) (entered frameBytes s) = Spec.Rsa.bytesAt s.mem ((arg s 11).setWidth 64)
-        (arg s 8).toNat := ro (R := (epw (vs := vs) s w w₁).DP) (by simp)
-    obtain hDQ : dqB (epw (vs := vs) s w w₁) (entered frameBytes s) = Spec.Rsa.bytesAt s.mem ((arg s 13).setWidth 64)
-        (arg s 10).toNat := ro (R := (epw (vs := vs) s w w₁).DQ) (by simp)
-    obtain hQI : qiB (epw (vs := vs) s w w₁) (entered frameBytes s) = Spec.Rsa.bytesAt s.mem ((arg s 15).setWidth 64)
-        (arg s 8).toNat := ro (R := (epw (vs := vs) s w w₁).QI) (by simp)
-    obtain hL : labB (epw (vs := vs) s w w₁) (entered frameBytes s) = Spec.Rsa.bytesAt s.mem ((arg s 17).setWidth 64)
-        (arg s 18).toNat := ro (R := (epw (vs := vs) s w w₁).LAB) (by simp)
-    obtain hC : ctB (epw (vs := vs) s w w₁) (entered frameBytes s) = Spec.Rsa.bytesAt s.mem ((arg s 19).setWidth 64)
-        (arg s 4).toNat := ro (R := (epw (vs := vs) s w w₁).CT) (by simp)
-    rw [hP, hQ, hDP, hDQ, hQI, hL, hC] at res
-    rw [BitVec.setWidth_append_eq_right]
-    exact res
-
 theorem map_toNat_inj {w : Nat} {a b : List (BitVec w)} (hab : a.map (·.toNat) = b.map (·.toNat)) : a = b :=
   (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 hab
-
-theorem code_ct (hc : Coh vs) (v : Proof.Rsa.X86.PrivChecked.CrtImpl) :
-    ConstantTime isa (dspec vs).pre (dspec vs).pub (decCode vs v) := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂
-  obtain ⟨⟨T₁, hT₁, hhL₁⟩, ⟨T, hT, hh₁⟩, -, -, -⟩ := spec_tab h₁
-  obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
-  obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
-  sig_pub [Spec.RsaOaep.decryptMdTablesContract, Spec.RsaOaep.decryptMdTablesSig, Spec.RsaOaep.decryptSig,
-    Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Abi.withTables, Sig.wordIndex,
-    abi, argSlots, argVal, argBytes] at hp
-  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ,
-    List.getD_cons_zero, Option.some.injEq] at hp
-  obtain ⟨hsp, hsy, htabL, htab, hl, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17,
-    a18, a19, a20, a21, a22, a23, a24⟩ := hp
-  obtain hh₂ := (htab _ _ rfl rfl _ hT).mp hh₁
-  obtain hhL₂ := (htabL _ _ rfl rfl _ hT₁).mp hhL₁
-  obtain hsy' : ∀ n ∈ names vs, s₂.syms n = s₁.syms n := fun n hn =>
-    (hsy n (List.mem_append_left _ hn)).symm
-  obtain hep : epw (vs := vs) s₁ w w₁ = ep s₂ (s₁.syms w.g.H.initN) (s₁.syms w.g.H.updN) (s₁.syms w.g.H.finN)
-      (TabFacts w.g.H (fnsOf vs) (arg s₂ 24) (s₁.syms w.g.H.initN) (s₁.syms w.g.H.updN) (s₁.syms w.g.H.finN))
-      (s₁.syms w₁.g.H.initN) (s₁.syms w₁.g.H.updN) (s₁.syms w₁.g.H.finN)
-      (TabFacts w₁.g.H (fnsOf vs) (arg s₂ 23) (s₁.syms w₁.g.H.initN) (s₁.syms w₁.g.H.updN)
-        (s₁.syms w₁.g.H.finN)) := by
-    obtain ⟨hn, he⟩ := List.append_inj (map_toNat_inj hl) (by simp [RsaPkcs1Sig.bytesAt_len, a4])
-    simp only [ep]
-    rw [hsp, a0, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a13, a15, a17, a18, a19, a21, a22, a23, a24]
-    rw [a3, a4] at hn
-    rw [a5, a6] at he
-    rw [hn, he]
-  obtain ⟨ni, nu, nf⟩ := fnsOf_noSp vs
-  refine (wrap_ct (F := frameBytes) (body_noSp ni nu nf v) (P := fun a b => a = s₁ ∧ b = s₂)
-    (fun a b h => by rw [h.1, h.2]; exact hsp) ?_ s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
-  refine (body_vp w₁.g (epw (vs := vs) s₁ w w₁) w.g (fun _ x => x) (fun _ x => x) (fne_of hw) v).ct.mono ?_
-    fun _ _ _ => trivial
-  rintro a b ⟨x, y, ⟨hx, hy⟩, ha, hb⟩
-  rw [ha, hb, hx, hy]
-  exact ⟨_, _, entered_state hc h₁ hw hw₁ hh₁ hhL₁ (s' := s₁) (fun _ _ => rfl),
-    by rw [hep]; exact entered_state hc h₂ hw hw₁ hh₂ hhL₂ (s' := s₁) hsy'⟩
-
-/-- `vg_rsa_oaep_decrypt`, calling `vg_rsa_private_checked` over `v`, with
-both hash functions any of the tables of `vs`, meets the shared contract
-(satisfiable, `Dec/Sat.lean`). -/
-theorem dec_verified (hc : Coh vs) (hsat : ∃ s, (dspec vs).pre s) (v : Proof.Rsa.X86.PrivChecked.CrtImpl) :
-    Verified target (decCode vs v) (dspec vs) :=
-  ⟨fun _ hs => let ⟨t, s', he, hq⟩ := code_ok hc v hs; ⟨t, s', he, hq.1, hq.2⟩, code_ct hc v, hsat⟩
 
 end VG.Proof.RsaOaep.X86.Dec

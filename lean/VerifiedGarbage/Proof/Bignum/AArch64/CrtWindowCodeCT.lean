@@ -645,7 +645,7 @@ section
 
 `entry` and the modulus' check leak the same in runs that agree on the
 public data (the arguments but the input and the key's values, and `n`),
-and so do `fail` and `main` (`crtMain_ct`), given that `n`'s setup is
+and so do `fail` and `main`, given that `n`'s setup is
 constant time.
 -/
 
@@ -1285,7 +1285,7 @@ end
 
 `entry` and the modulus' check leak the same in runs that agree on the
 public data (the arguments but the input and the key's values, and `n`),
-and so do `fail` and `main` (`crtMain_ct`): `crtCode_ct`, and the contract's
+and so do `fail` and `main`: `crtCode_ct`, and the contract's
 `ConstantTime` (`crtCode_constantTime_of`), given that `n`'s setup is
 constant time.
 -/

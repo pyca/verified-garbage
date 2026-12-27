@@ -1132,8 +1132,7 @@ zeros and the result `r = 2 ? 2 : 0` (`decFail_ok`, which is what `decOut`
 says for a too short `k`) or the decoding (`decMain_ok`), and the restores:
 RSAES-OAEP-DECRYPT (RFC 8017 §7.1.2), with the label's hash function and
 MGF1's those of the tables, the label's digest length read from its table where it is used. `code_correct`: the function against its contract, for the tables
-of `vs` (`tab_ofD`: each table is one of them, whose hash function it
-names).
+of `vs`.
 -/
 
 @[expose] public section
@@ -1317,7 +1316,6 @@ end
 
 end VG.Proof.RsaOaep.RISCV64.Dec
 
-
 namespace VG.Proof.RsaOaep.RISCV64.Dec
 
 open VG VG.RISCV64 VG.Impl.RsaOaep.RISCV64 VG.Impl.RsaOaep.RISCV64.Dec VG.WriteBytes
@@ -1493,33 +1491,5 @@ theorem tab_ofG {vs : List MVar} (hc : Coh vs) {pc : Bool} {s : State} (P : PreD
   exact ⟨w₁, hw₁, w, hw, Proof.MdHashTable.RISCV64.hashAt_tableOf (Proof.MdHashTable.RISCV64.held_tableOf hh₁).2,
     Proof.MdHashTable.RISCV64.hashAt_tableOf (Proof.MdHashTable.RISCV64.held_tableOf hh).2,
     tabS_entryDL hc P hpw' hw₁ hh₁, tabS_entryD hc P hpw' hw hh⟩
-
-theorem tab_ofD {vs : List MVar} (hc : Coh vs) {s : State} (h : (decSpec (tables vs)).pre s) :
-    ∃ w₁ ∈ vs, ∃ w ∈ vs, Spec.MdHashTable.hashAt 64 s.mem (stackArg s 15) = some w₁.w.l.G ∧
-      Spec.MdHashTable.hashAt 64 s.mem (stackArg s 16) = some w.w.l.G ∧
-      TabS w₁.w.H (fns3 vs) 15 (SD s) s (stackArg s 15) ∧ TabS w.w.H (fns3 vs) 16 (SD s) s (stackArg s 16) :=
-  tab_ofG hc (preD_of h) (spec_tabD h)
-
-/-- The correctness of `vg_rsa_oaep_decrypt`, against its contract, for the
-tables of `vs`. -/
-theorem code_correct {vs : List MVar} (hc : Coh vs) (s : State) (h : (decSpec (tables vs)).pre s) :
-    ∃ t s', Exec isa (decrypt (fns3 vs)) s t s' ∧ abiPreserved s s' ∧ (decSpec (tables vs)).post s s' := by
-  obtain ⟨w₁, -, w, -, hH, hG, TL, T⟩ := tab_ofD hc h
-  have P : PreD false s := preD_of h
-  obtain ⟨t, s', he, habi, hr⟩ := code_ok w₁.w.l.ok w.w.l.ok w₁.w.l.fits w.w.l.fits w₁.w.l.hash w₁.w.l.len w₁.w.l.valid
-    w.w.l.hash w.w.l.len w.w.l.valid P T TL
-  refine ⟨t, s', he, habi, ?_⟩
-  have e : stackBytes false = 3471 + 1 := rfl
-  unfold decSpec
-  rw [e]
-  sig_post [Spec.RsaOaep.decryptMdTablesContract, Spec.RsaOaep.decryptMdTablesSig, Spec.RsaOaep.decryptSig,
-    Spec.MdHashTable.param, Abi.withTables, abi, argRegs, stackArgs_seventeen, List.append_eq]
-  intro H' G' hH' hG'
-  rw [hH] at hH'
-  rw [hG] at hG'
-  cases hH'
-  cases hG'
-  rw [Proof.RsaOaep.decrypt_eq (by rw [bytesAt_length, bytesAt_length])]
-  exact hr
 
 end VG.Proof.RsaOaep.RISCV64.Dec

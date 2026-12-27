@@ -1068,8 +1068,7 @@ zeros and the result `r = 2 ? 2 : 0` (`decFail_ok`, which is what `decOut`
 says for a too short `k`) or the decoding (`decMain_ok`), and the restores:
 RSAES-OAEP-DECRYPT (RFC 8017 §7.1.2), with MGF1's hash function the
 table's. `code_correct`: the function against its contract, for the tables
-of `vs` (`tab_ofD`: the table is one of them, whose hash function it
-names).
+of `vs`.
 -/
 
 @[expose] public section
@@ -1243,43 +1242,6 @@ theorem tabS_entryD {vs : List MVar} (hc : Coh vs) {pc : Bool} {s : State} (P : 
   rw [stackArgAddr_eq]
   exact Offset.sub_base _ (by split <;> omega_using [])
 
-/-- The tables, on entry: each one of the tables of `vs`, which names its
-hash function and holds what the calls through it need. -/
-theorem tab_ofD {vs : List MVar} (hc : Coh vs) {s : State} (h : (decSpec (tables vs)).pre s) :
-    ∃ w₁ ∈ vs, ∃ w ∈ vs, Spec.MdHashTable.hashAt 64 s.mem (stackArg s 15) = some w₁.l.G ∧
-      Spec.MdHashTable.hashAt 64 s.mem (stackArg s 16) = some w.l.G ∧
-      TabS w₁.H (fns3 vs) 15 (SD s) s (stackArg s 15) ∧ TabS w.H (fns3 vs) 16 (SD s) s (stackArg s 16) := by
-  obtain ⟨⟨T₁, hT₁, hh₁⟩, ⟨T, hT, hh⟩, hpw⟩ := spec_tabD h
-  obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
-  obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
-  obtain hpw' := hpw.sublist (List.sublist_append_left _ _)
-  obtain P := preD_of h
-  exact ⟨w₁, hw₁, w, hw, Proof.MdHashTable.PPC64LE.hashAt_tableOf (Proof.MdHashTable.PPC64LE.held_tableOf hh₁).2.2.2,
-    Proof.MdHashTable.PPC64LE.hashAt_tableOf (Proof.MdHashTable.PPC64LE.held_tableOf hh).2.2.2,
-    tabS_entryDL hc P hpw' hw₁ hh₁, tabS_entryD hc P hpw' hw hh⟩
-
-/-- The correctness of `vg_rsa_oaep_decrypt`, against its contract, for the
-tables of `vs`. -/
-theorem code_correct {vs : List MVar} (hc : Coh vs) (s : State) (h : (decSpec (tables vs)).pre s) :
-    ∃ t s', Exec isa (decrypt (fns3 vs)) s t s' ∧ abiPreserved s s' ∧ (decSpec (tables vs)).post s s' := by
-  obtain ⟨w₁, -, w, -, hH, hG, TL, T⟩ := tab_ofD hc h
-  obtain P : PreD false s := preD_of h
-  obtain ⟨t, s', he, habi, hr⟩ := code_ok w₁.l.ok w.l.ok w₁.l.hash w₁.l.len w₁.l.valid w.l.hash w.l.len w.l.valid
-    P T TL nofun
-  refine ⟨t, s', he, habi, ?_⟩
-  have e : stackBytes = 3791 + 1 := rfl
-  unfold decSpec
-  rw [e]
-  sig_post [Spec.RsaOaep.decryptMdTablesContract, Spec.RsaOaep.decryptMdTablesSig, Spec.RsaOaep.decryptSig,
-    Spec.MdHashTable.param, Abi.withTables, abi, argRegs, stackArgs_seventeen, List.append_eq]
-  intro H' G' hH' hG'
-  rw [hH] at hH'
-  rw [hG] at hG'
-  cases hH'
-  cases hG'
-  rw [Proof.RsaOaep.decrypt_eq (by rw [bytesAt_length, bytesAt_length])]
-  exact hr
-
 end VG.Proof.RsaOaep.PPC64LE.Dec
 
 end
@@ -1295,7 +1257,7 @@ section
 
 Untrusted: everything here is checked by Lean. Two runs are compared through
 an anchor `a`, the first run's entry state: `PubD a s` says the entry state
-`s` has `a`'s public data (`pubD_of`, from the shared contract's). After the
+`s` has `a`'s public data. After the
 private operation, `DX a t` says `t` has `Base` for the decoding from such an
 entry state, whose working space and `k`, `out`, `msg_len` and the label in
 `r14`–`r19` are then `a`'s (`DX.pins`), while `r20` holds that run's own
@@ -1321,40 +1283,6 @@ structure PubD (a s : State) : Prop where
   args : ∀ i < 17, stackArg s i = stackArg a i
   n : Spec.Rsa.bytesAt s.mem (s.gpr .r6) (s.gpr .r7).toNat = Spec.Rsa.bytesAt a.mem (a.gpr .r6) (a.gpr .r7).toNat
   e : Spec.Rsa.bytesAt s.mem (s.gpr .r8) (s.gpr .r9).toNat = Spec.Rsa.bytesAt a.mem (a.gpr .r8) (a.gpr .r9).toNat
-
-/-- The contract's public data: `PubD`, the tables' functions at the same
-addresses, and the same tables held at both tables' addresses. -/
-theorem pubD_of {ts : List FnTable} {s₁ s₂ : State} (h : (decSpec ts).pub s₁ s₂) :
-    PubD s₁ s₂ ∧ (∀ f ∈ (ts.map (fun T : FnTable => T.fns)).flatten, s₁.syms f = s₂.syms f) ∧
-      (∀ T ∈ ts, (Abi.tableHeld 64 s₁.mem (stackArg s₁ 15) (FnTable.words isa s₁ T) ↔
-        Abi.tableHeld 64 s₂.mem (stackArg s₂ 15) (FnTable.words isa s₂ T))) ∧
-      ∀ T ∈ ts, (Abi.tableHeld 64 s₁.mem (stackArg s₁ 16) (FnTable.words isa s₁ T) ↔
-        Abi.tableHeld 64 s₂.mem (stackArg s₂ 16) (FnTable.words isa s₂ T)) := by
-  have e : stackBytes = 3791 + 1 := rfl
-  unfold decSpec at h
-  rw [e] at h
-  sig_pub [Spec.RsaOaep.decryptMdTablesContract, Spec.RsaOaep.decryptMdTablesSig, Spec.RsaOaep.decryptSig,
-    Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi, argRegs,
-    stackArgs_seventeen, List.append_eq, List.range, List.range.loop] at h
-  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ,
-    List.getD_cons_zero, Option.some.injEq] at h
-  obtain ⟨hsp, hsy, htabL, htab, hl, h3, h4, h5, h6, h7, h8, h9, h10, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10,
-    a11, a12, a13, a14, a15, a16⟩ := h
-  simp only [List.map_append] at hl
-  obtain ⟨hn, he⟩ := List.append_inj hl (by simp [bytesAt_length, h7])
-  have inj := fun {x y : List Byte} (h : x.map (·.toNat) = y.map (·.toNat)) =>
-    (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 h
-  refine ⟨⟨hsp.symm, fun r hr => ?_, fun i hi => ?_, (inj hn).symm, (inj he).symm⟩,
-    fun f hf => hsy f (List.mem_append_left _ hf), fun T hT => htabL _ _ rfl rfl T hT,
-    fun T hT => htab _ _ rfl rfl T hT⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [h3.symm, h4.symm, h5.symm, h6.symm, h7.symm, h8.symm, h9.symm, h10.symm]
-  · rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨
-      i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 ∨ i = 16) with
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [a0.symm, a1.symm, a2.symm, a3.symm, a4.symm, a5.symm, a6.symm, a7.symm, a8.symm, a9.symm, a10.symm,
-      a11.symm, a12.symm, a13.symm, a14.symm, a15.symm, a16.symm]
 
 theorem pubD_refl (s : State) : PubD s s := ⟨rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, rfl⟩
 
@@ -2081,139 +2009,6 @@ both tables that of any `w` of `vs`, at `0x300000` (`dec_sat`); and
 -/
 
 @[expose] public section
-
-namespace VG.Proof.RsaOaep.PPC64LE.Dec
-
-open VG VG.PPC64LE VG.Impl.RsaOaep.PPC64LE.Dec
-open VG.Impl.Hmac.Stream.PPC64LE (Hash)
-open VG.Proof.Hmac.Stream.PPC64LE (HashOK)
-
-open VG.Proof.MdHashTable.PPC64LE (MVar tables fns3 Coh)
-
-theorem code_constantTime {vs : List MVar} (hc : Coh vs) :
-    ConstantTime isa (decSpec (tables vs)).pre (decSpec (tables vs)).pub (decrypt (fns3 vs)) := by
-  refine RelCT.constantTime (Q := fun _ _ => True) fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ => ?_
-  obtain ⟨⟨T₁, hT₁, hhL₁⟩, ⟨T, hT, hh₁⟩, hpw₁⟩ := spec_tabD h₁
-  obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
-  obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
-  obtain ⟨p, hsy, hiffL, hiff⟩ := pubD_of hp
-  have hhL₂ := (hiffL _ hT₁).mp hhL₁
-  have hh₂ := (hiff _ hT).mp hh₁
-  have q₁ := hpw₁.sublist (List.sublist_append_left _ _)
-  have q₂ := (spec_tabD h₂).2.2.sublist (List.sublist_append_left _ _)
-  have hn := Proof.MdHashTable.PPC64LE.mem_names hw
-  have hnL := Proof.MdHashTable.PPC64LE.mem_names hw₁
-  have P₁ := preD_of h₁
-  have P₂ := preD_of h₂
-  exact code_ct w₁.l.ok w₁.l.ct w.l.ok w.l.ct w₁.l.hash w₁.l.len w₁.l.valid w.l.hash w.l.len w.l.valid
-    false _ _ _ _ _ _
-    ⟨s₁, ⟨⟨P₁, tabS_entryD hc P₁ q₁ hw hh₁, tabS_entryDL hc P₁ q₁ hw₁ hhL₁⟩, ⟨pubD_refl s₁, ⟨rfl, rfl, rfl⟩,
-        ⟨rfl, rfl, rfl⟩⟩, nofun⟩,
-      ⟨⟨P₂, tabS_entryD hc P₂ q₂ hw hh₂, tabS_entryDL hc P₂ q₂ hw₁ hhL₂⟩, ⟨p,
-        ⟨(hsy _ hn.1).symm, (hsy _ hn.2.1).symm, (hsy _ hn.2.2.1).symm⟩,
-        ⟨(hsy _ hnL.1).symm, (hsy _ hnL.2.1).symm, (hsy _ hnL.2.2.1).symm⟩⟩, nofun⟩⟩ e₁ e₂
-
-/-- `vg_rsa_oaep_decrypt` against its contract, for the tables of `vs`,
-given a state meeting it. -/
-theorem dec_verified {vs : List MVar} (hc : Coh vs) (hsat : ∃ s, (decSpec (tables vs)).pre s) :
-    Verified PPC64LE.target (decrypt (fns3 vs)) (decSpec (tables vs)) :=
-  ⟨code_correct hc, code_constantTime hc, hsat⟩
-
-/-! ## A state meeting the precondition -/
-
-/-- A state meeting decryption's contract, but for the tables: a 512-bit
-modulus, one-byte `e`, primes, exponents and `qInv`, an empty label, a
-working space of 2080 words, the stack arguments at `sp + 96`, and both
-tables' address `0x300000`. -/
-def decSatState : State where
-  gpr r := match r with
-    | .r3 => 0x1000 | .r4 => 64 | .r5 => 0x1800 | .r6 => 0x2000 | .r7 => 64 | .r8 => 0x3000 | .r9 => 1
-    | .r10 => 0x4200 | _ => 0
-  lr := 0
-  sp := 0x10000
-  mem a := bif Nat.beq a.toNat 0x10060 then 1
-    else bif Nat.beq a.toNat 0x10069 then 0x43 else bif Nat.beq a.toNat 0x10070 then 1
-    else bif Nat.beq a.toNat 0x10079 then 0x44 else bif Nat.beq a.toNat 0x10080 then 1
-    else bif Nat.beq a.toNat 0x10089 then 0x45 else bif Nat.beq a.toNat 0x10090 then 1
-    else bif Nat.beq a.toNat 0x10099 then 0x46 else bif Nat.beq a.toNat 0x100A0 then 1
-    else bif Nat.beq a.toNat 0x100A9 then 0x47 else bif Nat.beq a.toNat 0x100B9 then 0x41
-    else bif Nat.beq a.toNat 0x100C0 then 64 else bif Nat.beq a.toNat 0x100CA then 0x02
-    else bif Nat.beq a.toNat 0x100D0 then 0x20 else bif Nat.beq a.toNat 0x100D1 then 0x08
-    else bif Nat.beq a.toNat 0x100DA then 0x30 else bif Nat.beq a.toNat 0x100E2 then 0x30 else 0
-  rd := [⟨0x2000, 64⟩, ⟨0x3000, 1⟩, ⟨0x4200, 1⟩, ⟨0x4300, 1⟩, ⟨0x4400, 1⟩, ⟨0x4500, 1⟩, ⟨0x4600, 1⟩,
-    ⟨0x4700, 0⟩, ⟨0x4100, 64⟩, ⟨0x300000, 88⟩, ⟨0x300000, 88⟩, ⟨0x10060, 136⟩]
-  wr := [⟨0x1000, 64⟩, ⟨0x1800, 8⟩, ⟨0x20000, 16640⟩]
-
-section
-variable {vs : List MVar} {w : MVar}
-
-theorem stackArgAddr_dsat (j : Nat) (hj : j < 17) : (stackArgAddr decSatState j).toNat + 8 ≤ 0x300000 := by
-  revert j; decide
-
-theorem stackArg_dsat {j : Nat} {v : Addr} (hj : j < 17) (e : stackArg decSatState j = v) :
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) j = v :=
-  (Proof.MdHashTable.PPC64LE.withTable_below _ _ _ (stackArgAddr_dsat j hj)).trans e
-
-theorem dsat_args :
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 0 = 1 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 1 = 0x4300 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 2 = 1 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 3 = 0x4400 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 4 = 1 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 5 = 0x4500 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 6 = 1 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 7 = 0x4600 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 8 = 1 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 9 = 0x4700 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 10 = 0 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 11 = 0x4100 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 12 = 64 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 13 = 0x20000 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 14 = 2080 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 15 = 0x300000 ∧
-    stackArg (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 16 = 0x300000 :=
-  ⟨stackArg_dsat (by decide) (by decide), stackArg_dsat (by decide) (by decide),
-    stackArg_dsat (by decide) (by decide), stackArg_dsat (by decide) (by decide),
-    stackArg_dsat (by decide) (by decide), stackArg_dsat (by decide) (by decide),
-    stackArg_dsat (by decide) (by decide), stackArg_dsat (by decide) (by decide),
-    stackArg_dsat (by decide) (by decide), stackArg_dsat (by decide) (by decide),
-    stackArg_dsat (by decide) (by decide), stackArg_dsat (by decide) (by decide),
-    stackArg_dsat (by decide) (by decide), stackArg_dsat (by decide) (by decide),
-    stackArg_dsat (by decide) (by decide), stackArg_dsat (by decide) (by decide),
-    stackArg_dsat (by decide) (by decide)⟩
-
-/-- A state meeting the contract, with both tables that of `w`, at
-`0x300000`. -/
-theorem dec_sat (hw : w ∈ vs) (hl : (Proof.MdHashTable.PPC64LE.names vs).length < 2 ^ 32) :
-    ∃ s, (decSpec (tables vs)).pre s := by
-  -- before the witness: each `cases` of this `obtain` reduces the goal, then the contract's precondition
-  obtain ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16⟩ :=
-    dsat_args (vs := vs) (w := w)
-  refine ⟨Proof.MdHashTable.PPC64LE.withTable decSatState vs w, ?_⟩
-  have e : stackArgAddr (Proof.MdHashTable.PPC64LE.withTable decSatState vs w) 0 = 0x10060 :=
-    show stackArgAddr decSatState 0 = _ by decide
-  have e3792 : stackBytes = 3791 + 1 := rfl
-  unfold decSpec
-  rw [e3792]
-  sig_pre [Spec.RsaOaep.decryptMdTablesContract, Spec.RsaOaep.decryptMdTablesSig, Spec.RsaOaep.decryptSig,
-    Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi,
-    argRegs, stackArgs_seventeen, List.append_eq, List.range, List.range.loop]
-  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ,
-    List.getD_cons_zero, Option.some.injEq, exists_eq_left', a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12,
-    a13, a14, a15, a16, e]
-  sig_and_intros
-  all_goals first
-    | exact ⟨Proof.MdHashTable.PPC64LE.tableOf w, List.mem_map_of_mem hw, Proof.MdHashTable.PPC64LE.held_twL _ _ _ rfl⟩
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
-    | exact Proof.HashTable.symsOf_distinct2 hl
-    | (unfold Spec.Rsa.lenValid; decide)
-    | (unfold Spec.RsaPss.scratchWords Spec.Rsa.scratchWords; decide)
-
-end
-
-end VG.Proof.RsaOaep.PPC64LE.Dec
 
 end
 

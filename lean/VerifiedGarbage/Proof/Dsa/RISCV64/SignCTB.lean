@@ -49,7 +49,7 @@ and lengths, and `out`, which the header keeps. The entry loads `scratch`'s
 address from the stack, as verification's does (`sentry_rel`). Its levels
 are validation's (`ValidateCT.lean`), each failing to `zeroOut`
 (`szero_rel`, cut after its loads of the header), up to y's range (the
-key's level has no `elemOrder`: `midKs`), whose passing side is `body`, its
+key's level has no `elemOrder`), whose passing side is `body`, its
 relation a hypothesis here.
 -/
 
@@ -135,10 +135,6 @@ theorem outS : ∀ v s, C0s v s → v.out = some (oOf v) := by
   rintro _ s ⟨-, rfl⟩
   rfl
 
-theorem kyC0s : ∀ v s, C0s v s → KY v := by
-  rintro _ s ⟨-, rfl⟩
-  exact Nat.le_refl _
-
 /-- After loading `scratch`'s address. -/
 def L1s (v : VD) (s : State) : Prop := s.gpr .t2 = v.L.S
 
@@ -191,7 +187,6 @@ abbrev FR1s : List (Prog isa) := Code.flat R1s
 abbrev FR2s : List (Prog isa) := Code.flat R2s
 abbrev FR3s : List (Prog isa) := Code.flat R3s
 abbrev FKs : List (Prog isa) := Code.flat RKs
-abbrev FBs : List (Prog isa) := Code.flat Sign.body
 
 abbrev ΦX1s (v : VD) (u : State) : Prop := At C0s FTs 5 v u ∧ u.gpr .a0 = 0
 abbrev ΦX2s (v : VD) (u : State) : Prop := At ΦX1s FX1s 5 v u ∧ u.gpr .a0 = 0
@@ -199,7 +194,6 @@ abbrev ΦR0s (v : VD) (u : State) : Prop := At ΦX2s FX2s 12 v u ∧ u.gpr .a0 =
 abbrev ΦR1s (v : VD) (u : State) : Prop := At ΦR0s FR0s 1 v u ∧ u.gpr .a0 = 0
 abbrev ΦR2s (v : VD) (u : State) : Prop := At ΦR1s FR1s 1 v u ∧ u.gpr .a0 = 0
 abbrev ΦR3s (v : VD) (u : State) : Prop := At ΦR2s FR2s 23 v u ∧ u.gpr .a0 = 0
-abbrev ΦEgs (v : VD) (u : State) : Prop := At ΦR3s FR3s 30 v u ∧ u.gpr .a0 = 0
 abbrev ΦKs (v : VD) (u : State) : Prop := At ΦR3s FR3s 31 v u ∧ u.gpr .a0 = 0
 abbrev ΦBs (v : VD) (u : State) : Prop := At ΦKs FKs 28 v u ∧ u.gpr .a0 = 0
 
@@ -209,9 +203,7 @@ theorem hFX2s : (FX2s.drop 12).take 1 = [.ite (.zero .a0) R0s Sign.zeroOut] := r
 theorem hFR0s : (FR0s.drop 1).take 1 = [.ite (.zero .a0) R1s Sign.zeroOut] := rfl
 theorem hFR1s : (FR1s.drop 1).take 1 = [.ite (.zero .a0) R2s Sign.zeroOut] := rfl
 theorem hFR2s : (FR2s.drop 23).take 1 = [.ite (.zero .a0) R3s Sign.zeroOut] := rfl
-theorem hFR3gs : (FR3s.drop 30).take 1 = [.ite (.zero .a0) elemOrder (.block [])] := rfl
 theorem hFR3s : (FR3s.drop 31).take 1 = [.ite (.zero .a0) RKs Sign.zeroOut] := rfl
-theorem hFKs : (FKs.drop 28).take 1 = [.ite (.zero .a0) Sign.body Sign.zeroOut] := rfl
 
 theorem runTs : ∀ v s, C0s v s → WP isa (Code.seqL FTs) s fun _ => True := fun _ s h =>
   let ⟨tr, t, e, _⟩ := sign_correct s h.1
@@ -223,23 +215,7 @@ theorem runR0s : ∀ v s, ΦR0s v s → WP isa (Code.seqL FR0s) s fun _ => True 
 theorem runR1s : ∀ v s, ΦR1s v s → WP isa (Code.seqL FR1s) s fun _ => True := run_then runR0s hFR0s
 theorem runR2s : ∀ v s, ΦR2s v s → WP isa (Code.seqL FR2s) s fun _ => True := run_then runR1s hFR1s
 theorem runR3s : ∀ v s, ΦR3s v s → WP isa (Code.seqL FR3s) s fun _ => True := run_then runR2s hFR2s
-theorem runEgs : ∀ v s, ΦEgs v s → WP isa (Code.seqL FE) s fun _ => True := run_then runR3s hFR3gs
 theorem runKs : ∀ v s, ΦKs v s → WP isa (Code.seqL FKs) s fun _ => True := run_then runR3s hFR3s
-theorem runBs : ∀ v s, ΦBs v s → WP isa (Code.seqL FBs) s fun _ => True := run_then runKs hFKs
-
-theorem onX1s : ∀ v u, ΦX1s v u → SX1 v u := fun _ _ h => semX1 frontS ⟨atL rfl h.1, h.2⟩
-theorem onX2s : ∀ v u, ΦX2s v u → SX2 v u := fun _ _ h => semX2 onX1s ⟨atL rfl h.1, h.2⟩
-theorem onR0s : ∀ v u, ΦR0s v u → P1 v u := fun _ _ h => semR0 onX2s ⟨atL rfl h.1, h.2⟩
-theorem onR1s : ∀ v u, ΦR1s v u → P1 v u ∧ v.p % 2 = 1 := fun _ _ h => semR1 onR0s ⟨atL rfl h.1, h.2⟩
-theorem onR2s : ∀ v u, ΦR2s v u → SR2 v u := fun _ _ h => semR2 onR1s ⟨atL rfl h.1, h.2⟩
-theorem onR3s : ∀ v u, ΦR3s v u → SR3 v u := fun _ _ h => semR3 onR2s ⟨atL rfl h.1, h.2⟩
-
-theorem kyR3s : ∀ v u, ΦR3s v u → KY v := fun _ _ h =>
-  at_pure (G := KY) (fun _ _ h => at_pure (G := KY) (fun _ _ h => at_pure (G := KY) (fun _ _ h =>
-    at_pure (G := KY) (fun _ _ h => at_pure (G := KY) (fun _ _ h => at_pure (G := KY) kyC0s h.1) h.1) h.1) h.1)
-      h.1) h.1
-
-theorem onKs : ∀ v u, ΦKs v u → SK v u := fun _ _ h => semK onR3s kyR3s ⟨atL rfl h.1, h.2⟩
 
 /-- y's load and range, `CK` kept. -/
 theorem yrange_CK {v : VD} {s : State} {o : Nat} (h : CK v s) (ho : o + v.L.pl ≤ v.kn)
@@ -270,128 +246,15 @@ theorem yrange_CK {v : VD} {s : State} {o : Nat} (h : CK v s) (ho : o + v.L.pl �
 /-- At the branch on y's range: `body`'s phase if it passes. -/
 abbrev MKs (v : VD) (u : State) : Prop := SK v u ∧ (u.gpr .a0 = 0 ↔ ERange v (2 * v.L.pl + v.L.ql))
 
-theorem midKs {v : VD} {s : State} (h : ΦKs v s) : WP isa (Code.seqL (FKs.take 28)) s (MKs v) := by
-  obtain ⟨c, km, eg, ky⟩ := onKs _ _ h
-  exact WP.of_flat (c := .seq (.block ptrY) (.seq (loadArr 4) elemRange)) rfl
-    (WP.seq ((ptr_CK c (ptrY_ok c.base.scr c.base.ok c.base.regs)).mono fun _ ⟨⟨c', a7, a8⟩, _⟩ =>
-      (yrange_CK c' (by omega) a7 a8).mono fun _ ⟨c'', a0⟩ => ⟨⟨c'', km, eg, ky⟩, a0⟩))
-
-theorem zeroKs : ∀ v s₁ s₂, At ΦKs FKs 28 v s₁ → At ΦKs FKs 28 v s₂ → (s₁.gpr .a0 == 0) = (s₂.gpr .a0 == 0) :=
-  zero_at (fun v => ERange v (2 * v.L.pl + v.L.ql)) fun _ _ h => (midKs h).mono fun _ h => h.2
-
 /-- `body`'s phase: the domain passed the checks, and y its range. -/
 abbrev SS (v : VD) (u : State) : Prop := SK v u ∧ ERange v (2 * v.L.pl + v.L.ql)
 
-theorem onBs : ∀ v u, ΦBs v u → SS v u := fun _ _ h =>
-  let m := at_sem (Φ := ΦKs) (F := FKs) (n := 28) (M := MKs) (fun _ _ h => midKs h) h.1
-  ⟨m.1, m.2.mp h.2⟩
-
-theorem oX1s : ∀ v u, ΦX1s v u → v.out = some (oOf v) := fun _ _ h => at_pure outS h.1
-theorem oX2s : ∀ v u, ΦX2s v u → v.out = some (oOf v) := fun _ _ h => at_pure oX1s h.1
-theorem oR0s : ∀ v u, ΦR0s v u → v.out = some (oOf v) := fun _ _ h => at_pure oX2s h.1
-theorem oR1s : ∀ v u, ΦR1s v u → v.out = some (oOf v) := fun _ _ h => at_pure oR0s h.1
-theorem oR2s : ∀ v u, ΦR2s v u → v.out = some (oOf v) := fun _ _ h => at_pure oR1s h.1
-theorem oR3s : ∀ v u, ΦR3s v u → v.out = some (oOf v) := fun _ _ h => at_pure oR2s h.1
-theorem oKs : ∀ v u, ΦKs v u → v.out = some (oOf v) := fun _ _ h => at_pure oR3s h.1
-
 /-! ## The levels' relations -/
-
-theorem s6_kepts : ∀ i ∈ instrs (seg FTs 1 6), dstOf i ≠ some .s6 := by
-  have h : (instrs (seg FTs 1 6)).all (fun i => dstOf i != some .s6) = true := by
-    rw [← Code.allInstrs_eq]; decide +kernel
-  intro i hi
-  simpa using List.all_eq_true.mp h i hi
-
-theorem pinsTs6 : Pins (At C0s FTs 6) [.s6] :=
-  pins_fix (fun v => [(.s6, v.L.S)]) (fun _ => rfl) fun v u ⟨s₀, t, h₀, e⟩ => by
-    rw [take_split FTs (n := 1) (m := 6) (by decide)] at e
-    obtain ⟨_, _, u₁, -, e₁, e₂⟩ := exec_seqL_append.mp e
-    have h₁ : u₁.gpr .s6 = v.L.S := (at_sem (Φ := C0s) (F := FTs) (n := 1) (M := P0)
-      (fun _ _ h => WP.of_flat (c := .block Sign.entry) rfl (frontS _ _ h)) ⟨s₀, _, h₀, e₁⟩).1.regs.s6
-    exact ⟨(Exec.gpr s6_kepts e₂).trans h₁, trivial⟩
 
 section Levels
 
 variable (hbody : RelCT isa (Two ΦBs) Sign.body fun _ _ => True)
 include hbody
-
-theorem Ks_rel : RelCT isa (Two ΦKs) RKs fun _ _ => True := by
-  refine chain_start (chain_cons runKs (m := 1) (by decide)
-    (two_taint _ (pinsL rfl (pinsK_0 onKs)) (by taint_decide)) ?_)
-  refine chain_cons runKs (m := 28) (by decide) (two_taint _ (pinsL rfl (pinsK_1 onKs)) (by taint_decide)) ?_
-  exact chain_cons runKs (m := 29) (by decide) (rel_ite_at hFKs zeroKs hbody
-    (szero_rel (run_else runKs hFKs)
-      (fun _ _ h => (at_sem (Φ := ΦKs) (F := FKs) (n := 28) (M := MKs) (fun _ _ h => midKs h)
-        h.1).1.1.base) fun _ _ h => at_pure oKs h.1)) nil_rel
-
-theorem R3s_rel : RelCT isa (Two ΦR3s) R3s fun _ _ => True := by
-  refine chain_start (chain_cons runR3s (m := 1) (by decide)
-    (relL rfl rfl (relR3_0 onR3s)) ?_)
-  refine chain_cons runR3s (m := 2) (by decide) (two_taint _ (pinsL rfl (pinsR3_1 onR3s)) (by taint_decide)) ?_
-  refine chain_cons runR3s (m := 3) (by decide) (two_taint _ (pinsL rfl (pinsR3_2 onR3s)) (by taint_decide)) ?_
-  refine chain_cons runR3s (m := 30) (by decide) (two_taint _ (pinsL rfl (pinsR3_3 onR3s)) (by taint_decide)) ?_
-  refine chain_cons runR3s (m := 31) (by decide) (rel_ite_at hFR3gs (zeroL rfl (zeroEg onR3s))
-    (eo_rel runEgs fun _ _ h => semEg onR3s ⟨atL rfl h.1, h.2⟩) nil_rel) ?_
-  exact chain_cons runR3s (m := 32) (by decide) (rel_ite_at hFR3s (zeroL rfl (zeroR3 onR3s)) (Ks_rel hbody)
-    (szero_rel (run_else runR3s hFR3s)
-      (fun _ _ h => (at_sem (Φ := ΦR3s) (F := FR3) (n := 31) (M := MR3) (fun _ _ h => midR3 onR3s h)
-        (atL rfl h.1)).1.base) fun _ _ h => at_pure oR3s h.1)) nil_rel
-
-theorem R2s_rel : RelCT isa (Two ΦR2s) R2s fun _ _ => True := by
-  refine chain_start (chain_cons runR2s (m := 2) (by decide)
-    (two_taint _ (pinsL rfl (pinsR2_0 onR2s)) (by taint_decide)) ?_)
-  refine chain_cons runR2s (m := 10) (by decide) (two_taint _ (pinsL rfl (pinsR2_2 onR2s)) (by taint_decide)) ?_
-  refine chain_cons runR2s (m := 23) (by decide) (two_taint _ (pinsL rfl (pinsR2_10 onR2s)) (by taint_decide)) ?_
-  exact chain_cons runR2s (m := 24) (by decide) (rel_ite_at hFR2s (zeroL rfl (zeroR2 onR2s)) (R3s_rel hbody)
-    (szero_rel (run_else runR2s hFR2s)
-      (fun _ _ h => (at_sem (Φ := ΦR2s) (F := FR2) (n := 23) (M := MR2) (fun _ _ h => midR2 onR2s h)
-        (atL rfl h.1)).1.1.1) fun _ _ h => at_pure oR2s h.1)) nil_rel
-
-theorem R1s_rel : RelCT isa (Two ΦR1s) R1s fun _ _ => True :=
-  chain_start (chain_cons runR1s (m := 1) (by decide) (relL rfl rfl (relR1 onR1s))
-    (chain_cons runR1s (m := 2) (by decide) (rel_ite_at hFR1s (zeroL rfl (zeroR1 onR1s)) (R2s_rel hbody)
-      (szero_rel (run_else runR1s hFR1s)
-        (fun _ _ h => (at_sem (Φ := ΦR1s) (F := FR1) (n := 1) (M := MR1) (fun _ _ h => midR1 onR1s h)
-          (atL rfl h.1)).1.1) fun _ _ h => at_pure oR1s h.1)) nil_rel))
-
-theorem R0s_rel : RelCT isa (Two ΦR0s) R0s fun _ _ => True :=
-  chain_start (chain_cons runR0s (m := 1) (by decide) (relL rfl rfl (relR0 onR0s))
-    (chain_cons runR0s (m := 2) (by decide) (rel_ite_at hFR0s (zeroL rfl (zeroR0 onR0s)) (R1s_rel hbody)
-      (szero_rel (run_else runR0s hFR0s)
-        (fun _ _ h => (at_sem (Φ := ΦR0s) (F := FR0) (n := 1) (M := MR0) (fun _ _ h => midR0 onR0s h)
-          (atL rfl h.1)).1.1) fun _ _ h => at_pure oR0s h.1)) nil_rel))
-
-theorem X2s_rel : RelCT isa (Two ΦX2s) X2s fun _ _ => True :=
-  chain_start (chain_cons runX2s (m := 12) (by decide)
-    (two_taint _ (pinsL rfl (pinsX2_0 onX2s)) (by taint_decide))
-    (chain_cons runX2s (m := 13) (by decide) (rel_ite_at hFX2s (zeroL rfl (zeroX2 onX2s)) (R0s_rel hbody)
-      (szero_rel (run_else runX2s hFX2s)
-        (fun _ _ h => (at_sem (Φ := ΦX2s) (F := FX2) (n := 12) (M := MX2) (fun _ _ h => midX2 onX2s h)
-          (atL rfl h.1)).1) fun _ _ h => at_pure oX2s h.1)) nil_rel))
-
-theorem X1s_rel : RelCT isa (Two ΦX1s) X1s fun _ _ => True := by
-  refine chain_start (chain_cons runX1s (m := 2) (by decide)
-    (two_taint _ (pinsL rfl (pinsX1_0 onX1s)) (by taint_decide)) ?_)
-  refine chain_cons runX1s (m := 4) (by decide) (two_taint _ (pinsL rfl (pinsX1_2 onX1s)) (by taint_decide)) ?_
-  refine chain_cons runX1s (m := 5) (by decide) (two_taint _ (pinsL rfl (pinsX1_4 onX1s)) (by taint_decide)) ?_
-  exact chain_cons runX1s (m := 6) (by decide) (rel_ite_at hFX1s (zeroL rfl (zeroX1 onX1s)) (X2s_rel hbody)
-    (szero_rel (run_else runX1s hFX1s)
-      (fun _ _ h => (at_sem (Φ := ΦX1s) (F := FX1) (n := 5) (M := MX1) (fun _ _ h => midX1 onX1s h)
-        (atL rfl h.1)).1.1) fun _ _ h => at_pure oX1s h.1)) nil_rel
-
-theorem sign_rel : RelCT isa (Two C0s) Sign.sign fun _ _ => True := by
-  refine chain_start (chain_cons runTs (m := 1) (by decide) ?_ ?_)
-  · refine RelCT.mono (P := Two C0s)
-      (VG.Proof.Bignum.RISCV64.RelCT.seqL_single (sentry_rel.mono (fun _ _ h => h) fun _ _ _ => trivial))
-      (fun _ _ ⟨a, h₁, h₂, hsp⟩ => ⟨a, at_zero_inv h₁, at_zero_inv h₂, hsp⟩) fun _ _ h => h
-  refine chain_cons runTs (m := 2) (by decide) (two_taint _ (pinsL rfl (pinsT1 frontS)) (by taint_decide)) ?_
-  refine chain_cons runTs (m := 4) (by decide) (two_taint _ (pinsL rfl (pinsT2 frontS)) (by taint_decide)) ?_
-  refine chain_cons runTs (m := 5) (by decide) (two_taint _ (pinsL rfl (pinsT4 frontS)) (by taint_decide)) ?_
-  refine chain_cons runTs (m := 6) (by decide) (rel_ite_at hFTs (zeroL rfl (zeroT frontS)) (X1s_rel hbody)
-    (szero_rel (run_else runTs hFTs) (fun _ _ h => (at_sem (Φ := C0s) (F := TF Sign.entry) (n := 5) (M := MT)
-        (fun _ _ h => midT frontS h) (atL rfl h.1)).1.1)
-      fun _ _ h => at_pure outS h.1)) ?_
-  exact two_taint _ pinsTs6 (by taint_decide)
 
 end Levels
 
@@ -420,7 +283,7 @@ end
 
 `sign_ct`: two runs of `vg_dsa_sign` from states that satisfy `sContract`
 and agree on its public data leak the same trace. The levels are
-`SignCT.lean`'s; `Sign.body` is `keyPair` then `Sign.tail`. Its list (`FBs`)
+`SignCT.lean`'s; `Sign.body` is `keyPair` then `Sign.tail`. Its list
 is cut after each block that loads the header's words: in `keyPair` (2, 12,
 53), and after it (64); the tail's list (`FTl`, `tail_rel`), which
 `vg_dsa_sign_prevalidated` shares after its own first step
@@ -486,19 +349,8 @@ theorem osC0s : ∀ v s, C0s v s → OS v s := by
       Offset.contains_base _ (by simp only [vdS] at hi; omega_using [h1, hi]) (by simp only [vdS] at hi ⊢; omega_using [h1, hi])⟩,
     fun i hi => Pub.ne_of_disjoint dOS (by omega_using []) i (by simp only [vdS] at hi; omega_using [h1, hi])⟩⟩
 
-theorem gBs : ∀ v u, ΦBs v u → GS v := fun _ _ h =>
-  at_pure (G := GS) (fun _ _ h => at_pure (G := GS) (fun _ _ h => at_pure (G := GS) (fun _ _ h =>
-    at_pure (G := GS) (fun _ _ h => at_pure (G := GS) (fun _ _ h => at_pure (G := GS) (fun _ _ h =>
-      at_pure (G := GS) (fun _ _ h => at_pure (G := GS) gC0s h.1) h.1) h.1) h.1) h.1) h.1) h.1) h.1
-
-theorem osBs : ∀ v u, ΦBs v u → OS v u := fun _ _ h =>
-  os_at (fun _ _ h => os_at (fun _ _ h => os_at (fun _ _ h => os_at (fun _ _ h => os_at (fun _ _ h =>
-    os_at (fun _ _ h => os_at (fun _ _ h => os_at osC0s h.1) h.1) h.1) h.1) h.1) h.1) h.1) h.1
-
 /-- `body`'s phase, with the regions. -/
 abbrev SBs (v : VD) (u : State) : Prop := SS v u ∧ GS v ∧ OS v u
-
-theorem onSBs : ∀ v u, ΦBs v u → SBs v u := fun _ _ h => ⟨onBs _ _ h, gBs _ _ h, osBs _ _ h⟩
 
 theorem SBs.vals {v : VD} {s : State} (h : SBs v s) :
     2 ≤ v.q ∧ v.q % 2 = 1 ∧ v.q < 2 ^ (8 * v.L.ql) ∧ v.qb ≤ v.L.ql ∧ 2 ≤ v.p ∧ v.p % 2 = 1 := by
@@ -532,51 +384,10 @@ theorem PK.keepM {v : VD} {s t : State} {rs : List Reg} (h : PK v s) (k : Keep r
     (by rw [hm]; exact BKept.refl _ _) (by rw [arrP, hm]) (by rw [arrP, hm]) (by rw [arrQ, hm])
     fun r hm' => hr r (by simp [hm'])
 
-theorem sbs_PK {v : VD} {s : State} (h : SBs v s) : PK v s :=
-  let c := h.1.1.1
-  ⟨⟨c.base, c.inp, c.inv, c.p0, c.p24⟩, c.lens, c.q0, h.2.2⟩
-
 theorem fix_PK {v : VD} {t : State} (h : PK v t) : Fix (fixB v ++ envP v) t := fix_CB h.cb
 
 /-- `keyPair`'s first block: x's and g's pointers. -/
 abbrev KP0 : List Instr := Sign.ptrX ++ ([.addi .s9 .s7 0] : List Instr) ++ ptrG
-
-theorem stKP0 {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : PK v s)
-    (hc : ∀ t, PK v t → t.gpr .s7 = off v.key (v.L.pl + v.L.ql) → t.gpr .s8 = BitVec.ofNat 64 v.L.pl →
-      t.gpr .s9 = off v.key (3 * v.L.pl + v.L.ql) → WP isa c t Q) :
-    WP isa (.seq (.block KP0) c) s Q := by
-  have B := h.cb.1
-  have hL := B.ok
-  refine WP.seq (WP.block_append (WP.block_append (WP.mono (ptrX_ok B.scr hL B.regs) fun s₁ ⟨⟨a7, _, m1⟩, k1⟩ =>
-    WP.mono (WP.keep [.s9] (Q := fun u => u.gpr .s9 = off v.key (3 * v.L.pl + v.L.ql) ∧ u.mem = s₁.mem)
-      (by brun [a7, BitVec.add_zero]) (by decide) (by rfl)) fun s₂ ⟨⟨a9, m2⟩, k2⟩ => ?_)))
-  obtain h2 := (h.keepM k1 m1).keepM k2 m2
-  exact WP.mono (ptrG_ok h2.cb.1.scr hL h2.cb.1.regs) fun t ⟨⟨b7, b8, m3⟩, k3⟩ =>
-    hc t (h2.keepM k3 m3) b7 b8 ((k3.gpr (by decide)).trans a9)
-
-theorem pinsBs0 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SBs v u) :
-    Pins (At Φ FBs 0) [.s6, .s11, .ra, .a7, .s5, .t0] :=
-  pins_at_fix (fun v => fixB v ++ envP v) (fun _ => rfl) fun _ _ h =>
-    ⟨[], _, .block rfl, fix_PK (sbs_PK (hsem _ _ h))⟩
-
-theorem pinsBs2 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SBs v u) :
-    Pins (At Φ FBs 2) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8, .s9] :=
-  pins_at_fix (fun v => fixB v ++ envP v ++ [(.s7, off v.key (v.L.pl + v.L.ql)), (.s8, BitVec.ofNat 64 v.L.pl),
-      (.s9, off v.key (3 * v.L.pl + v.L.ql))]) (fun _ => rfl) fun _ _ h =>
-    WP.of_flat (c := .seq (.block KP0) (.block (getP .s8))) (by decide +kernel)
-      (stKP0 (sbs_PK (hsem _ _ h)) fun _ c a7 _ a9 =>
-        WP.mono (getP_ok c.cb.1.scr c.cb.1.ok c.cb.1.regs .s8) fun _ ⟨⟨a8, m⟩, k⟩ =>
-          (fix_PK (c.keepM k m)).app
-            ⟨(k.gpr (r := .s7) (by decide)).trans a7, a8, (k.gpr (r := .s9) (by decide)).trans a9, trivial⟩)
-
-theorem pinsBs12 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SBs v u) :
-    Pins (At Φ FBs 12) [.s6, .s11, .ra, .a7, .s5, .t0, .s9, .s10] :=
-  pins_at_fix (fun v => fixB v ++ envP v ++ [(.s9, off v.key (3 * v.L.pl + v.L.ql)), (.s10, BitVec.ofNat 64 v.L.ql)])
-    (fun _ => rfl) fun _ _ h =>
-    WP.of_flat (c := .seq (.block KP0) (.seq (.block (getP .s8)) (.seq (loadArr 4) (.seq (copy 1 24)
-      (.block (getQ .s10)))))) (by decide +kernel)
-      (stKP0 (sbs_PK (hsem _ _ h)) fun _ c a7 _ a9 =>
-        powP_pre c.cb (c.cb.1.hk.sub (by have := c.cb.1.kn; omega_using [this])) a7 a9)
 
 /-- A power in the P space, from its pointers. -/
 theorem powK {v : VD} {s : State} {N E : Addr} (h : PK v s) (hN : Src s v.L N v.L.pl) (h7 : s.gpr .s7 = N)
@@ -590,17 +401,6 @@ theorem powK {v : VD} {s : State} {N E : Addr} (h : PK v s) (hN : Src s v.L N v.
   refine WP.mono (powSrc_ok hL B.scr B.regs B.hsig ip I hN h7 hE h9 p0 hp hpo p24) fun t ⟨⟨_, ip', I', o⟩, k⟩ =>
     h.frame k ip' I' (BKept.ofBody hL (p_arrays_body hL o)) (o.wordsVal (by omega_using [e0, e1]) (by omega_arith))
       (o.wordsVal (by omega_using [e1, e24]) (by omega_arith)) (keepQ_arr0 hL ((PLow.keepQ hL o)))
-
-theorem pinsBs15 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SBs v u) :
-    Pins (At Φ FBs 15) [.s6, .s11, .ra, .a7, .s5, .t0, .s7, .s8] :=
-  pins_at_fix (fun v => fixB v ++ envP v ++ [(.s7, off v.key (2 * v.L.pl + v.L.ql)), (.s8, BitVec.ofNat 64 v.L.pl)])
-    (fun _ => rfl) fun _ _ h => by
-    obtain ⟨-, -, -, -, hp, hpo⟩ := (hsem _ _ h).vals
-    exact WP.of_flat (c := .seq (.block KP0) (.seq Verify.powP (.block ptrY))) (by kernel_rfl)
-      (stKP0 (sbs_PK (hsem _ _ h)) fun _ c a7 _ a9 => WP.seq (WP.mono (powK c
-        (c.cb.1.hk.sub (by have := c.cb.1.kn; omega_using [this])) a7 (c.os.key.sub (by omega_using [])) a9 hp hpo) fun _ c' =>
-        WP.mono (ptrY_ok c'.cb.1.scr c'.cb.1.ok c'.cb.1.regs) fun _ ⟨⟨b7, b8, m⟩, k⟩ =>
-          (fix_PK (c'.keepM k m)).app ⟨b7, b8, trivial⟩))
 
 /-- The mask of the key's checks is in the header's word `hMask`. -/
 abbrev MWs (v : VD) (t : State) : Prop := ∃ b, word t.mem v.L.S hMask = mask b
@@ -639,22 +439,6 @@ theorem TS.vals {v : VD} {s : State} (h : TS v s) :
 
 theorem TS.hz {v : VD} {s : State} (h : TS v s) (m : Mem) :
     Spec.Dsa.decodeBE (Spec.Rsa.bytesAt m v.dig (min v.d v.qb)) < 2 * v.q := h.2.2.hz m
-
-theorem SBs.tv {v : VD} {s : State} (h : SBs v s) : TV v :=
-  ⟨h.1.1.2.1.1, h.vals, h.hz⟩
-
-/-- `keyPair` leaves the tail's phase. -/
-theorem kp_TS {v : VD} {s : State} (h : SBs v s) : WP isa Sign.keyPair s (TS v) := by
-  obtain ⟨-, -, -, -, hp, hpo⟩ := h.vals
-  obtain P := sbs_PK h
-  obtain B := P.cb.1; have ip := P.cb.2.1; have I := P.cb.2.2.1; have p0 := P.cb.2.2.2.1
-  obtain p24 := P.cb.2.2.2.2; have os := P.os
-  have hL := B.ok
-  exact WP.mono (keyPair_ok hL B.scr B.regs B.hsig ip I os.key p0 hp hpo p24)
-    fun t ⟨⟨mx, ip', I', m, o, w⟩, k⟩ => ⟨⟨P.frame k ip' I' ((BKept.ofBody hL (PLow.body hL o)).trans
-      (BKept.ofMask hL w)) (by rw [mask_arrP hL w 0 (by decide), PLow.arr hL o (by decide) (.inl rfl)])
-      (by rw [mask_arrP hL w 24 (by decide), PLow.arr hL o (by decide) (.inr (by decide))])
-      (by rw [keepQ_arr0 hL (mask_keepQ hL w), keepQ_arr0 hL (PLow.keepQ hL o)]), ⟨_, mx⟩⟩, h.2.1, h.tv⟩
 
 abbrev FTl : List (Prog isa) := Code.flat Sign.tail
 
@@ -1151,24 +935,5 @@ theorem tail_rel {Ψ : VD → State → Prop} (runT : ∀ v s, Ψ v s → WP isa
   refine chain_cons runT (m := 112) (by decide) (two_taint _ (pinsTl98 hsem) (by taint_decide)) ?_
   refine chain_cons runT (m := 160) (by decide) (two_taint _ (pinsTl112 hsem) (by taint_decide)) ?_
   exact two_taint _ (pinsTl160 hsem) (by taint_decide)
-
-theorem dropKP : FBs.drop 26 = FTl := by kernel_rfl
-
-/-- `body`, from a level whose states are in its phase: `keyPair`'s cuts, then
-the tail's. -/
-theorem body_relS {Φ : VD → State → Prop} (runB : ∀ v s, Φ v s → WP isa (Code.seqL FBs) s fun _ => True)
-    (hsem : ∀ v u, Φ v u → SBs v u) : RelCT isa (Two Φ) Sign.body fun _ _ => True := by
-  refine chain_start (chain_cons runB (m := 2) (by decide) (two_taint _ (pinsBs0 hsem) (by taint_decide)) ?_)
-  refine chain_cons runB (m := 12) (by decide) (two_taint _ (pinsBs2 hsem) (by taint_decide)) ?_
-  refine chain_cons runB (m := 15) (by decide) (two_taint _ (pinsBs12 hsem) (by taint_decide)) ?_
-  refine chain_cons runB (m := 26) (by decide) (two_taint _ (pinsBs15 hsem) (by taint_decide)) ?_
-  rw [dropKP]
-  exact relCT_flat (tail_rel (run_drop runB dropKP) fun _ _ h =>
-    at_sem (Φ := Φ) (F := FBs) (n := 26) (M := TS)
-      (fun _ _ h' => WP.of_flat (c := Sign.keyPair) (by decide +kernel) (kp_TS (hsem _ _ h'))) h)
-
-theorem sign_ct : ConstantTime isa sContract.pre sContract.pub Sign.sign :=
-  RelCT.constantTime ((sign_rel (body_relS runBs onSBs)).mono (fun s _ ⟨hs, ht, hp⟩ =>
-    ⟨vdS s, ⟨hs, rfl⟩, ⟨ht, (vdS_eq hs hp).symm⟩, hp.1⟩) fun _ _ h => h)
 
 end VG.Proof.Dsa.RISCV64.CT

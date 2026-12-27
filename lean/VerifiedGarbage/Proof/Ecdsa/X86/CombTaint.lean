@@ -138,8 +138,7 @@ theorem widen32_inj {x y : BitVec 32} (h : x.setWidth 64 = y.setWidth 64) : x = 
 
 /-- That `[k]G` by the code of the comb `d` of `c` (`Cfg.combBody`) leaks the same in two runs
 whose working space, tables and stack are where the other's are, whatever their scalars
-(`gMul_rel` for the comb with Booth's digits, `gMulRcb_rel` for the comb by complete
-additions). -/
+(`gMul_rel` for the comb with Booth's digits). -/
 def GMulRelB (c : Cfg) (d : CombData) (scratchSecond : Bool) : Prop :=
   ∀ {base : Addr} {g₁ g₂ : Reg → BitVec 32} {s₀ t₀ : State} {k₁ k₂ : Nat},
     Scr s₀ base size c.dep → Scr t₀ base size c.dep →

@@ -36,23 +36,6 @@ def normI (v0 v1 v2 v3 v4 : Int) : Int × Int × Int × Int × Int :=
   let y3 := x3 + y2 / 2 ^ 52
   (x0 % 2 ^ 52, y1 % 2 ^ 52, y2 % 2 ^ 52, y3 % 2 ^ 52, x4 + y3 / 2 ^ 52)
 
-/-- `norm` subtracts a multiple of `p`. -/
-theorem normI_val (v0 v1 v2 v3 v4 : Int) :
-    let o := normI v0 v1 v2 v3 v4
-    val5 o.1 o.2.1 o.2.2.1 o.2.2.2.1 o.2.2.2.2 = val5 v0 v1 v2 v3 v4 - v4 / 2 ^ 48 * pI := by
-  simp only [normI, val5, pI]
-  grind
-
-/-- The limbs after `norm` are below `2⁵²`, of a number in `[0, 2²⁶⁰)`. -/
-theorem normI_lt {v0 v1 v2 v3 v4 : Int} (h0 : -2 ^ 63 ≤ v0) (h1 : -2 ^ 63 ≤ v1) (h2 : -2 ^ 63 ≤ v2)
-    (h3 : -2 ^ 63 ≤ v3) (g0 : v0 < 2 ^ 63) (g1 : v1 < 2 ^ 63) (g2 : v2 < 2 ^ 63) (g3 : v3 < 2 ^ 63)
-    (hv : 0 ≤ val5 v0 v1 v2 v3 v4) (gv : val5 v0 v1 v2 v3 v4 < 2 ^ 260) :
-    let o := normI v0 v1 v2 v3 v4
-    (0 ≤ o.1 ∧ o.1 < 2 ^ 52) ∧ (0 ≤ o.2.1 ∧ o.2.1 < 2 ^ 52) ∧ (0 ≤ o.2.2.1 ∧ o.2.2.1 < 2 ^ 52) ∧
-      (0 ≤ o.2.2.2.1 ∧ o.2.2.2.1 < 2 ^ 52) ∧ (0 ≤ o.2.2.2.2 ∧ o.2.2.2.2 < 2 ^ 49) := by
-  simp only [normI, val5] at *
-  omega_using [h0, h1, h2, h3, g0, g1, g2, g3, hv, gv]
-
 /-- `norm` of a number in `[0, 2²⁶⁸)`, where what its last carry is taken
 from is within 64 signed bits: carried limbs, of the number less a multiple of `p`,
 below `2²⁵⁶ + 2²³⁸`. -/
@@ -82,16 +65,6 @@ theorem lo52_add_hi52 {a b : Int} (ha : 0 ≤ a) (ga : a < 2 ^ 52) (hb : 0 ≤ b
   unfold lo52 hi52
   rw [Int.emod_eq_of_lt ha ga, Int.emod_eq_of_lt hb gb]
   generalize a * b = q
-  grind
-
-/-- A step of the reduction: `m = t₀ mod 2⁵²` times `p` added, which leaves a
-multiple of `2⁵²`. -/
-theorem mont_step (t0 t1 t2 t3 t4 t5 : Int) :
-    let m := t0 % 2 ^ 52
-    (t1 + t0 / 2 ^ 52 + m * 2 ^ 44 % 2 ^ 52 + (t2 + m / 2 ^ 8) * 2 ^ 52 + (t3 + lo52 m (2 ^ 36)) * 2 ^ 104 +
-        (t4 + hi52 m (2 ^ 36) + lo52 m (2 ^ 48 - 2 ^ 16)) * 2 ^ 156 + (t5 + hi52 m (2 ^ 48 - 2 ^ 16)) * 2 ^ 208) * 2 ^ 52 =
-      t0 + t1 * 2 ^ 52 + t2 * 2 ^ 104 + t3 * 2 ^ 156 + t4 * 2 ^ 208 + t5 * 2 ^ 260 + m * pI := by
-  simp only [lo52, hi52, pI]
   grind
 
 /-- A step of the reduction on the columns `t`, at column `i`. -/

@@ -1382,7 +1382,7 @@ theorem crtMainP_eq (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat �
     Crt.mainP mul ex = seqs ((nSetupP mul ++ primesSetup ++ checksP) ++ (qPhase mul ex ++ pPhase mul ex ++ finish)) := by
   simp only [Crt.mainP, List.append_assoc]
 
-/-- `mainP`, for a valid modulus: as `crtMain_ok`. -/
+/-- `mainP`, for a valid modulus. -/
 theorem crtMainP_ok (M : Mont) (E : CrtExpL M) {s : State} {B : Addr} {Z k : Nat} {op np ip pp qp dpp dqp qip : Addr}
     {pl ql : Nat} {nb xb pb qb dpb dqb qib : List Byte}
     (h : CrtPre s B Z k op np ip pp qp dpp dqp qip pl ql nb xb pb qb dpb dqb qib)

@@ -585,19 +585,6 @@ theorem Verified.viaDAt {L : List (String × VReg)} {c : Prog isa} {k : Contract
     obtain ⟨t₂, o₂⟩ := Exec.ofDL₁ c hc hv e₂ hd₂
     exact Exec.ofDL₂ c hc hv e₁ e₂ hd₁ hd₂ hy o₁ o₂ (hct _ _ _ _ _ _ hp₁ hp₂ hpub o₁ o₂)
 
-/-- `Verified.viaDAt` of one function, by `d8`. -/
-theorem Verified.viaD8At {n : String} {c : Prog isa} {k : Contract isa}
-    (h : Verified target c k) (hc : Code.icallFree c = true)
-    (hv : ∀ i ∈ instrs c, vclobbers i .v8 = false) (hsat : ∃ s, (Contract.d8 n k).pre s) :
-    Verified target (Code.viaD8At n c) (Contract.d8 n k) := by
-  obtain ⟨hok, hct, hs⟩ := Verified.viaDAt (L := [(n, .v8)]) h hc
-    (fun i hi p hp => by rw [List.mem_singleton.mp hp]; exact hv i hi)
-    (let ⟨s, hp, hd⟩ := hsat; ⟨s, hp, (D8_iff n s).mp hd⟩)
-  refine ⟨fun s ⟨hp, hd⟩ => hok s ⟨hp, (D8_iff n s).mp hd⟩,
-    fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨hp₁, hd₁⟩ ⟨hp₂, hd₂⟩ ⟨hpub, hy⟩ e₁ e₂ =>
-      hct s₁ s₂ t₁ t₂ s₁' s₂' ⟨hp₁, (D8_iff n s₁).mp hd₁⟩ ⟨hp₂, (D8_iff n s₂).mp hd₂⟩
-        ⟨hpub, by simp only [List.mem_singleton, forall_eq]; exact hy⟩ e₁ e₂, hsat⟩
-
 /-! ## The cleanup
 
 What the cleanup needs of code made to call the functions `L` names by their
@@ -638,9 +625,6 @@ theorem depth_viaDAt (L : List (String × VReg)) (c : Prog isa) :
     · simp only [Code.aarch64Depth, ih]
   | _ => simp only [Code.viaDAt, Code.aarch64Depth, *]
 
-theorem depth_viaD8At (n : String) (c : Prog isa) : (Code.viaD8At n c).aarch64Depth = c.aarch64Depth :=
-  depth_viaDAt _ c
-
 theorem inames_viaDAt {L : List (String × VReg)} {c : Prog isa} (hc : Code.icallFree c = true) :
     ∀ m ∈ AArch64.Scrub.inames (Code.viaDAt L c), m ∈ L.map (·.1) := by
   induction c with
@@ -662,10 +646,6 @@ theorem inames_viaDAt {L : List (String × VReg)} {c : Prog isa} (hc : Code.ical
       · exact ih hc m hm
     · exact ih hc m hm
   | icall _ _ _ _ _ _ => simp only [Code.icallFree, Bool.false_eq_true] at hc
-
-theorem inames_viaD8At {n : String} {c : Prog isa} (hc : Code.icallFree c = true) :
-    ∀ m ∈ AArch64.Scrub.inames (Code.viaD8At n c), m = n := fun m hm => by
-  simpa using inames_viaDAt (L := [(n, .v8)]) hc m hm
 
 open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
 /-- Code with its cleanup meets its contract in constant time and returns
@@ -710,36 +690,6 @@ theorem of_side {F : Prog isa} {W rb : Nat} (hs : scrubSide F W rb ⟨allGprs, a
     · simp only [sideI_eq, vkeeps_ofList, Bool.and_eq_true, List.all_eq_true] at this
       simpa using this.2 .v8 (by decide)
     all_goals rfl
-
-open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
-/-- `scrubSide` of a function that calls `F`, made to call `n` by `d8`, by
-`entryD8 n`, with the cleanup `clearD8` over 16 more bytes, from `F`'s with
-the cleanup that leaves `v8`: with `n` the function of a table. -/
-theorem scrubSide_entryD8 {n core : String} {F : Prog isa} {W rb : Nat}
-    (hs : scrubSide F W rb ⟨allGprs, allVecs, []⟩ [] = true) (hW : 0 < W) (hW' : W + 16 < 4096) :
-    scrubSide (entryD8 n core (Code.viaD8At n F)) (W + 16) rb clearD8 [("", [⟨"", "", [n], []⟩])] = true := by
-  obtain ⟨hc, -⟩ := of_side hs hW
-  have hW16 : W + 16 ≠ 0 := Nat.succ_ne_zero _
-  simp only [scrubSide, Nat.pos_iff_ne_zero.mp hW, hW16, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq,
-    beq_iff_eq] at hs ⊢
-  obtain ⟨⟨⟨⟨⟨⟨⟨-, h2⟩, h3⟩, -⟩, h5⟩, -⟩, h7⟩, -⟩ := hs
-  refine ⟨⟨⟨⟨⟨⟨⟨hW', by rw [Nat.add_mod_right]; exact h2⟩, ?_⟩, ?_⟩, h5⟩, by decide⟩, ?_⟩, ?_⟩
-  · simp only [entryD8, Code.aarch64Depth, depth_viaD8At, Instr.frameUnits, Nat.zero_max, Nat.max_zero]
-    rw [Nat.mul_add]
-    exact Nat.add_le_add_right h3 16
-  · unfold tablesCall
-    rw [List.all_eq_true]
-    intro f hf
-    simp only [entryD8, inames, List.nil_append, List.append_nil] at hf
-    rw [inames_viaD8At hc f hf]
-    simp [tableFns]
-  · have h := recAll_viaDAt (L := [(n, .v8)]) (fun q hq => by rw [List.mem_singleton.mp hq]; rfl) rfl
-      (recAll_mono (fun i => sideI_mono (fun q hq => hq)
-        (by decide : ∀ w ∈ keptV clearD8, w ∈ keptV ⟨allGprs, allVecs, []⟩)) h7)
-    refine recAll_frame rfl ?_ rfl
-    simp only [recAll, Bool.and_eq_true]
-    exact ⟨rfl, h, rfl⟩
-  · rfl
 
 theorem args_setV {ws : List Nat} {vals : State → List (BitVec 64)} (h : abi.args ws = some vals)
     (s : State) (r : VReg) (x : BitVec 128) : vals (s.setV r x) = vals s := by

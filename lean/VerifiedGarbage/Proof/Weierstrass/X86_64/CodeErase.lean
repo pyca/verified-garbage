@@ -36,42 +36,10 @@ theorem Code.allInstrs_mapBlocks {p : Instr → Bool} {f : Instr → Instr} (hp 
   | .frame _ b _ => by simp only [Code.mapBlocks, Code.allInstrs, Code.allInstrs_mapBlocks hp b]
   | .icall .. => rfl
 
-theorem Code.noCalls_mapBlocks (f : Instr → Instr) : ∀ c : Prog isa, (c.mapBlocks f).noCalls = c.noCalls
-  | .block _ => rfl
-  | .seq a b => by simp only [Code.mapBlocks, Code.noCalls, Code.noCalls_mapBlocks f a, Code.noCalls_mapBlocks f b]
-  | .ite _ t e => by simp only [Code.mapBlocks, Code.noCalls, Code.noCalls_mapBlocks f t, Code.noCalls_mapBlocks f e]
-  | .loop b _ => by simp only [Code.mapBlocks, Code.noCalls, Code.noCalls_mapBlocks f b]
-  | .call _ _ => rfl
-  | .frame .. => rfl
-  | .icall .. => rfl
-
 theorem Taint.clobbers_erase (r : Reg) (i : Instr) : Taint.clobbers i.erase r = Taint.clobbers i r := by
   cases i <;> rfl
 
 theorem loadsMxcsr_erase (i : Instr) : loadsMxcsr i.erase = loadsMxcsr i := by
   cases i <;> rfl
-
-theorem Src.noRsp_erase (s : Src) : s.erase.noRsp = s.noRsp := by
-  cases s <;> rfl
-
-theorem Instr.rspFree_erase (i : Instr) : i.erase.rspFree = i.rspFree := by
-  cases i <;> first | rfl | simp only [Instr.erase, reduceRspFree, Src.noRsp_erase]
-
-theorem Code.InlineOk_erase : ∀ c : Prog isa, (Code.erase c).InlineOk = c.InlineOk
-  | .block is => by
-    show KList.all (KList.map Instr.erase is) _ = KList.all is _
-    simp only [KList.all_eq, KList.map_eq, List.all_map, Function.comp_def, Taint.clobbers_erase]
-  | .seq a b => by
-    show ((Code.erase a).InlineOk && (Code.erase b).InlineOk) = _
-    rw [Code.InlineOk_erase a, Code.InlineOk_erase b]; rfl
-  | .ite _ t e => by
-    show ((Code.erase t).InlineOk && (Code.erase e).InlineOk) = _
-    rw [Code.InlineOk_erase t, Code.InlineOk_erase e]; rfl
-  | .loop b _ => Code.InlineOk_erase b
-  | .call _ b => by
-    show ((b.mapBlocks Instr.erase).noCalls && (b.mapBlocks Instr.erase).allInstrs Instr.rspFree) = _
-    rw [Code.noCalls_mapBlocks, Code.allInstrs_mapBlocks Instr.rspFree_erase]; rfl
-  | .frame .. => rfl
-  | .icall .. => rfl
 
 end VG.X86_64

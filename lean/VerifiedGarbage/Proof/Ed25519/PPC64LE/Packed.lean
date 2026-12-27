@@ -443,7 +443,6 @@ theorem mulFinal_ok {o : Nat} (ho : o + 32 ≤ 768) {s : State} (hc : Ctx3 b s)
     rw [hcv, val32_foldC, ← Proof.X25519.fold256, show (16 : Nat) = 8 + 8 from rfl, val32_append,
       show 32 * 8 = 256 from rfl]
 
-
 /-- The whole multiplication: `r3` the working space, `r4`, `r5` and `r6` the
 offsets of the product and the factors (as words). -/
 theorem mulFn_ok {o x y : Nat} (ho : o + 32 ≤ 768) (hx : x + 32 ≤ 768) (hy : y + 32 ≤ 768)
@@ -722,89 +721,10 @@ theorem fieldCode_ok (ops : List FieldOp) {s : State} {b : Addr} (hc : Ctx b s) 
     refine WP.mono (ih (ht.ctx hc)) fun u ⟨hu, eu⟩ => ?_
     exact ⟨ht.trans hu, by rw [eu, et]; rfl⟩
 
-/-! ## Inline programs, framed by the slots they write -/
-
-/-- The slot an operation writes. -/
-def opOut : FieldOp → Slot
-  | .copy o _ | .const o _ | .mul o _ _ | .mulc o _ _ | .add o _ _ | .sub o _ _ => o
-
-/-- An inline operation changes no register but X25519's `clob`, and no memory but its result
-and the product's limbs. -/
-theorem fieldOpW_ok {b : Addr} {s : State} (hc : Ctx b s) (op : FieldOp) (hi : op.inline = true) :
-    WP isa op.code s fun t => Rest clob s t ∧ Frame (opFrame b (offset (opOut op))) s.mem t.mem ∧
-      env t.mem b = evalOp op (env s.mem b) := by
-  have hA := ACC_eq
-  cases op with
-  | copy o a =>
-    refine WP.mono (copyField_op hc o a) fun t ⟨hr, hf, hv⟩ => ⟨hr.mono (by decide), frame_o hf, ?_⟩
-    rw [field_update o (frame_o hf), hv]; rfl
-  | const o v =>
-    refine WP.mono (constField_op hc o v) fun t ⟨hr, hf, hv⟩ => ⟨hr.mono (by decide), frame_o hf, ?_⟩
-    rw [field_update o (frame_o hf), hv]; rfl
-  | mul o a c =>
-    have ho := slot_range o
-    have ha := slot_range a
-    have hb := slot_range c
-    have := slot_al o; have := slot_al a; have := slot_al c
-    refine WP.mono (mul_ok (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
-      (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) hc) fun t ⟨hr, hf, hv⟩ =>
-      ⟨hr, hf, ?_⟩
-    rw [field_update o hf]; exact congrArg _ (Proof.X25519.toFe_mul hv)
-  | mulc => simp [FieldOp.inline] at hi
-  | add o a c =>
-    have ho := slot_range o
-    have ha := slot_range a
-    have hb := slot_range c
-    have := slot_al o; have := slot_al a; have := slot_al c
-    refine WP.mono (add_ok (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
-      (by omega_arith) (by omega_arith) hc)
-      fun t ⟨hr, hf, hv⟩ => ⟨hr, frame_o hf, ?_⟩
-    rw [field_update o (frame_o hf)]; exact congrArg _ (Proof.X25519.toFe_add hv)
-  | sub o a c =>
-    have ho := slot_range o
-    have ha := slot_range a
-    have hb := slot_range c
-    have := slot_al o; have := slot_al a; have := slot_al c
-    refine WP.mono (sub_ok (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
-      (by omega_arith) (by omega_arith) hc)
-      fun t ⟨hr, hf, hv⟩ => ⟨hr, frame_o hf, ?_⟩
-    rw [field_update o (frame_o hf)]; exact congrArg _ (Proof.X25519.toFe_sub hv)
-
-/-- Inline field code, framed by any regions `R` that hold the results and the product's limbs. -/
-theorem fieldCodeW_ok (ops : List FieldOp) (hi : ops.all FieldOp.inline = true) {b : Addr}
-    (R : List Region) (hR : ∀ op ∈ ops, ∀ r ∈ opFrame b (offset (opOut op)), ∃ r' ∈ R, r.Sub r')
-    {s : State} (hc : Ctx b s) :
-    WP isa (fieldCode ops) s fun t =>
-      Rest clob s t ∧ Frame R s.mem t.mem ∧ env t.mem b = evalOps ops (env s.mem b) := by
-  induction ops generalizing s with
-  | nil => exact WP.block_nil ⟨Rest.refl _ _, Frame.refl _ _, rfl⟩
-  | cons op ops ih =>
-    simp only [List.all_cons, Bool.and_eq_true] at hi
-    refine WP.seq (WP.mono (fieldOpW_ok hc op hi.1) fun t ⟨rt, ft, et⟩ => ?_)
-    refine WP.mono (ih hi.2 (fun op' h' => hR op' (List.mem_cons_of_mem _ h')) (hc.of_rest rt (by decide)))
-      fun u ⟨ru, fu, eu⟩ => ⟨rt.trans ru, (ft.sub (hR op List.mem_cons_self)).trans fu, by rw [eu, et]; rfl⟩
-
 /-! ## The addition formula -/
 
 /-- Coordinates in four consecutive slots. -/
 def point (e : Env) (x y z t : Slot) : Spec.Ed25519.Point := ⟨e x, e y, e z, e t⟩
-
-/-- The sum of the points at slots 0–3 and 4–7, as the formula computes it. -/
-def addResult (e : Env) : Spec.Ed25519.Point :=
-  let a := (e 1 - e 0) * (e 5 - e 4)
-  let b := (e 1 + e 0) * (e 5 + e 4)
-  let c := (e 3 * e 16 + e 3 * e 16) * e 7
-  let dd := (e 2 + e 2) * e 6
-  ⟨(b - a) * (dd - c), (dd + c) * (b + a), (dd - c) * (dd + c), (b - a) * (b + a)⟩
-
-theorem pointAdd_formula (e : Env) : point (evalOps pointAddOps e) 0 1 2 3 = addResult e := rfl
-
-theorem pointAdd_eval (e : Env) (hd : e 16 = Spec.Ed25519.d) :
-    point (evalOps pointAddOps e) 0 1 2 3 =
-      Spec.Ed25519.pointAdd (point e 0 1 2 3) (point e 4 5 6 7) := by
-  rw [pointAdd_formula]
-  simp only [addResult, point, Spec.Ed25519.pointAdd, hd]
-  congr 1 <;> grind
 
 end VG.Proof.Ed25519.PPC64LE
 
@@ -1052,8 +972,7 @@ end
 # Ed25519 on PPC64LE: the elements as the contracts read them
 
 An element's 32 bytes, little-endian, are its eight words (`read_V`), so the
-contracts' `valAt` and `elemAt` are the proofs' `V` and `FS` (`valAt_eq`,
-`elemAt_eq`), and their `Keeps` follow from the frames of the code.
+contracts' `valAt` and `elemAt` are the proofs' `V` and `FS` (`valAt_eq`), and their `Keeps` follow from the frames of the code.
 -/
 
 @[expose] public section
@@ -1079,18 +998,6 @@ theorem valAt_ofNat (m : Mem) (b : Addr) (i : Slot) :
   have := slot_range i
   rw [valAt_eq, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [this])]
 
-theorem elemAt_eq (m : Mem) (b : Addr) (i : Slot) :
-    Proof.Ed25519.Point32.elemAt m b (offset i) = env m b i :=
-  congrArg (Fin.ofNat P) (read_V m b (offset i))
-
-theorem pointAt_eq (m : Mem) (b : Addr) :
-    Proof.Ed25519.Point32.pointAt m b Proof.Ed25519.Point32.pAt = point (env m b) 0 1 2 3 := by
-  simp only [Proof.Ed25519.Point32.pointAt, point, ← elemAt_eq]; rfl
-
-theorem pointAt_q (m : Mem) (b : Addr) :
-    Proof.Ed25519.Point32.pointAt m b Proof.Ed25519.Point32.qAt = point (env m b) 4 5 6 7 := by
-  simp only [Proof.Ed25519.Point32.pointAt, point, ← elemAt_eq]; rfl
-
 /-- A byte of the working space outside `[e, e + k)` is in no region of a frame there. -/
 theorem byte_out {b : Addr} {i e k : Nat} (hi : i + 1 ≤ 8192) (he : e + k ≤ 8192) (h : i < e ∨ e + k ≤ i) :
     ¬ (⟨b + BitVec.ofNat 64 e, k⟩ : Region).Contains (b + BitVec.ofNat 64 i) 1 := fun hc =>
@@ -1105,18 +1012,6 @@ theorem keeps_pow {b : Addr} {m m' : Mem} (hf : Frame [PR b] m m') : Proof.X2551
 /-- What the point addition writes: the sum, the temporaries and the product's limbs. -/
 abbrev addW (b : Addr) : List Region :=
   [⟨b + BitVec.ofNat 64 64, 128⟩, ⟨b + BitVec.ofNat 64 320, 256⟩, ⟨b + BitVec.ofNat 64 ACC, 64⟩]
-
-/-- The point addition's `Keeps`, from its frame. -/
-theorem keeps_add {b : Addr} {m m' : Mem} (hf : Frame (addW b) m m') : Proof.Ed25519.Point32.Keeps b m m' := by
-  intro i hi hp ht ho
-  simp only [Proof.Ed25519.Point32.wsBytes, Proof.Ed25519.Point32.pAt, Proof.Ed25519.Point32.elemBytes] at hi hp ht ho
-  have hA := ACC_eq
-  refine hf _ fun r hr => ?_
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
-  · exact byte_out (by omega_using [hi]) (by omega_using []) hp
-  · exact byte_out (by omega_using [hi]) (by omega_using []) ht
-  · exact byte_out (by omega_using [hi]) (by omega_using [hA]) (by omega_using [ho, hA])
 
 /-- A power, as the contract states it. -/
 theorem val_of_env {m m' : Mem} {b : Addr} {i j : Slot} {e : Nat}

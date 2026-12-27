@@ -329,49 +329,6 @@ theorem PkSp.of (h : SpOk (Impl.EcKey.X86.Cfg.publicKey c) c.stk) : PkSp c := by
   rw [middle_split] at h₂
   exact ⟨h₁.left, h₁.right.left, (SpOk.split _ _ _ h₂).1⟩
 
-/-- `vg_ec_<curve>_public_key` computes the specification's public key and
-restores the callee-saved registers. -/
-theorem publicKey_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
-    (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0)
-    (hsp : SpOk (Impl.EcKey.X86.Cfg.publicKey c) c.stk)
-    {s₀ : State} (hp : PkPre c s₀) :
-    WP isa (Impl.EcKey.X86.Cfg.publicKey c) s₀ fun s' => PkKeep c s₀ s' ∧ PkPost c s₀ s' := by
-  obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  obtain H := PkSp.of hsp
-  rw [publicKey_eq']
-  refine WP.seq (stage₁ hc hp.setup fun _ S₁ => stage₂ hc hC hcomb hu0 S₁ ⟨rfl, rfl, rfl⟩ hp.stk_wr H.ladder H.pPow fun s₂ S₂ => WP.block_nil ?_)
-  obtain h3 : (s₀.gpr .esp).toNat + 4 + 4 * 3 ≤ 2 ^ 32 := by have := hp.sp_fit; omega_arith
-  refine WP.mono (middle_ok hc S₂.toKeep S₂.acc_lt S₂.flag H.ops hp.stk_wr
-    ⟨_, by rw [hp.rd]; simp, arg_containsN h3 (by decide)⟩ (pkArgs_disj hp)
-    hp.out_fit (by rw [hp.wr]; simp) hp.out_sc)
-    fun s' ⟨xv, yv, hxl, hx, hyl, hy, bytes, rax, saved, esp, frame⟩ => ⟨⟨saved, esp, frame⟩, ?_⟩
-  -- The specification.
-  obtain hD : sv c (ptr s₀ 2) s₂ D = dk c s₀ := by rw [S₂.d, dv_eq (A := Args.publicKey) rfl]
-  have hR := S₂.rep
-  obtain hxX : Fin.ofNat c.C.p xv = tmv c.C c.n (ptr s₀ 2) s₂ (c.sl RX) *
-      tmv c.C c.n (ptr s₀ 2) s₂ (c.sl RZ) ^ (c.C.p - 2) := by rw [hx, S₂.acc]
-  obtain hyY : Fin.ofNat c.C.p yv = tmv c.C c.n (ptr s₀ 2) s₂ (c.sl RY) *
-      tmv c.C c.n (ptr s₀ 2) s₂ (c.sl RZ) ^ (c.C.p - 2) := by rw [hy, S₂.acc]
-  obtain hz := toM_eq_zero_iff hpR (x := sv c (ptr s₀ 2) s₂ RZ) S₂.rz_lt
-  unfold PkPost
-  obtain hdk : dk c s₀ = kv c Args.publicKey s₀ := (kv_eq (A := Args.publicKey) rfl).symm
-  rw [hdk, publicKey_eq hC hR hxl hxX hyl hyY, ← hdk]
-  by_cases hd : 1 ≤ dk c s₀ ∧ dk c s₀ < c.C.n
-  · rw [ite_eq_left_of_eq_true _ _ (eq_true hd)]
-    by_cases h0 : sv c (ptr s₀ 2) s₂ RZ = 0
-    · have hok : ok c (ptr s₀ 2) s₂ = false := decide_eq_false (by rw [hD]; omega_arith)
-      rw [ite_eq_left_of_eq_true _ _ (eq_true (hz.mpr h0))]
-      exact ⟨by rw [rax, hok]; rfl, by rw [bytes, hok]; rfl⟩
-    · have hok : ok c (ptr s₀ 2) s₂ = true := decide_eq_true (by rw [hD]; omega_arith)
-      rw [ite_eq_right_of_eq_false _ _ (eq_false (fun h => h0 (hz.mp h)))]
-      refine ⟨by rw [rax, hok]; rfl, ?_⟩
-      rw [bytes, hok]
-      show _ = 4 :: (toBytes c.C.len xv ++ toBytes c.C.len yv)
-      rfl
-  · have hok : ok c (ptr s₀ 2) s₂ = false := decide_eq_false (by rw [hD]; omega_arith)
-    rw [ite_eq_right_of_eq_false _ _ (eq_false hd)]
-    exact ⟨by rw [rax, hok]; rfl, by rw [bytes, hok]; rfl⟩
-
 end VG.Proof.EcKey.X86
 
 end

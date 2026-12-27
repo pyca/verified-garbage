@@ -108,7 +108,6 @@ end
 
 end
 
-
 /-! # The randomized signer, calling a supplied-nonce signer (x86) -/
 
 -- Formerly `VerifiedGarbage/Proof/Dsa/X86/RandomSignVerified.lean`, which only this module imported.
@@ -134,33 +133,6 @@ def randomSignSatState : State where
     else if a = 0x20035 then 8 else 0
   rd := [⟨0x2000, 424⟩, ⟨0x5000, 0⟩, ⟨0x6000, 0⟩]
   wr := [⟨0x1000, 40⟩, ⟨0x7000, 8⟩, ⟨0x8000, 16896⟩, ⟨0x20004, 52⟩]
-
-theorem randomSign_satisfiable : ∃ s, (randomSignCheckedContract abi 236).pre s := by
-  have a0 : arg randomSignSatState 0 = 0x1000 := by decide
-  have a1 : arg randomSignSatState 1 = 40 := by decide
-  have a2 : arg randomSignSatState 2 = 0x7000 := by decide
-  have a3 : arg randomSignSatState 3 = 0x2000 := by decide
-  have a4 : arg randomSignSatState 4 = 424 := by decide
-  have a5 : arg randomSignSatState 5 = 128 := by decide
-  have a6 : arg randomSignSatState 6 = 20 := by decide
-  have a7 : arg randomSignSatState 7 = 0x5000 := by decide
-  have a8 : arg randomSignSatState 8 = 0 := by decide
-  have a9 : arg randomSignSatState 9 = 0x6000 := by decide
-  have a10 : arg randomSignSatState 10 = 0 := by decide
-  have a11 : arg randomSignSatState 11 = 0x8000 := by decide
-  have a12 : arg randomSignSatState 12 = 2112 := by decide
-  have e : argAddr randomSignSatState 0 = 0x20004 := by decide
-  have esp : randomSignSatState.gpr .esp = 0x20000 := rfl
-  sig_implies_sat [randomSignCheckedContract, Spec.Dsa.randomSignSig, abi, argSlots, argVal, argBytes,
-    stackBelow] [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, e, esp, randomSignSatState]
-    using randomSignSatState
-
-/-- A signer that accepts every key, in the randomized wrapper. -/
-theorem randomSign_verified (F : SignFn) (hall : ∀ s, KeyValid F.valid s) :
-    Verified target (code F.name F.code) (randomSignCheckedContract abi 236) :=
-  ⟨fun s h => randomSign_correct F s h (hall s),
-    fun s t tr ur sf tf hs ht => randomSign_constantTime F s t tr ur sf tf ⟨hs, hall s⟩ ⟨ht, hall t⟩,
-    randomSign_satisfiable⟩
 
 theorem randomPrevalidated_pre {s : State} (h : (Spec.Dsa.randomSignPrevalidatedContract abi 236).pre s) :
     (randomSignCheckedContract abi 236).pre s ∧ KeyValid Spec.Dsa.validatePrivateKeyBytes s := by

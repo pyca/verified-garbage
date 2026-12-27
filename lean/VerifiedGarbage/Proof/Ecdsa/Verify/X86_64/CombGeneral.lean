@@ -28,9 +28,8 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 `Cfg.verifyGW gm` (`Impl/Ecdsa/Verify/X86_64/CombGeneral.lean`) is
 `Cfg.verify` with `[u]G` by `gm` from `U`, so its proof (`verifyGM_ok`) is `verify_ok`'s
 (`Proof/Ecdsa/Verify/X86_64/Main.lean`) with the points' (`pointsGM_ok`),
-which is `pointsL_ok`'s (`Proof/Ecdsa/Verify/X86_64/Final.lean`) with `[u]G`
-by any `gm` that meets `GMulSrc` (`Proof/Ecdsa/X86_64/CombGeneral.lean`), such as the
-signed comb with a top comb (`gMulHT_src`).
+with `[u]G` by any `gm` that meets `GMulSrc` (`Proof/Ecdsa/X86_64/CombGeneral.lean`), such as the
+signed comb with a top comb.
 -/
 
 @[expose] public section
@@ -103,7 +102,7 @@ theorem apart_hW {i : Nat} (hi : i < 45)
     · exact Or.inl (sl_below_bits c hi 0 0 (.inl hT))
     · exact Or.inl (sl_lt c (show i < WK by unfold WK; omega_arith) (.inl hT))
 
-/-- `[u]G + [v]Q`, into `R`, `[u]G` by `gm` from `U` (`GMulSrc`): `pointsL_ok`'s proof. -/
+/-- `[u]G + [v]Q`, into `R`, `[u]G` by `gm` from `U` (`GMulSrc`). -/
 theorem pointsGM_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {gm : Prog isa} (hgm : GMulSrc c gm U)
     {s₀ : State} {base : Addr}
     {g : Reg → BitVec 64} {s : State} (hM : Mid c s₀ base g s) (htb : TblsHeld c s₀ s₀.wr)

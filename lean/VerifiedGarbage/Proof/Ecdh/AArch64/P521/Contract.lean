@@ -123,15 +123,4 @@ theorem impliesW : ecdhAArch64W.Implies (Spec.Ecdh.Instance.exchangeContract Spe
           AArch64.argRegs, ecdhAArch64W, ecdhAArch64, ex]
       sat := satW }
 
-/-- Code proven with 8 KiB of working space, with `vg_ecdh_p521`'s. -/
-theorem verified_wide {c : Prog isa}
-    (h : Verified AArch64.target c (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi)) :
-    Verified AArch64.target c (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0
-      Spec.Ecdh.P521.scratchWords) :=
-  Verified.widen h (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
-    (fun _ hs => (Proof.Ecdh.pre_narrow narrows (by decide) hs).2)
-    (fun _ hs => (Proof.Ecdh.pre_narrow narrows (by decide) hs).1)
-    (fun _ _ _ h => Proof.Ecdh.post_narrow narrows h)
-    (fun _ _ _ _ h => Proof.Ecdh.pub_narrow narrows h) satW
-
 end VG.Proof.Ecdh.AArch64.P521

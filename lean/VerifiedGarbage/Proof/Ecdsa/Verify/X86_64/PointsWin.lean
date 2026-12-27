@@ -16,7 +16,7 @@ import VerifiedGarbage.Proof.Weierstrass.JacMadd
 
 `[u]G` and `[v]Q` are `vg_<curve>_mul`'s windows (`mulFnW_ok`), and their sum
 is the windows' addition (`WinCfg.add3`, a call of `vg_<curve>_add3`,
-`sumWP_ok`): `pointsWP_ok` is `pointsM_ok` with those.
+`sumWP_ok`): `pointsWP_ok`.
 -/
 
 @[expose] public section
@@ -146,7 +146,7 @@ theorem sumWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (ha3 : AM3 c.C) {s : State} {
         show toM _ _ (wordsVal s.mem base (c.sl B3P) c.n) = _; rw [F.b3p]; exact toM_cmont hc _,
       ha3, ofNat_three_mul, rcbAdd_comm]
 
-/-- `pointsM_ok` for `vg_<curve>_mul` by windows for `a = -3` (`mulFnW_ok`), its sum by the windows'
+/-- `[u]G + [v]Q` with `vg_<curve>_mul` by windows for `a = -3` (`mulFnW_ok`), its sum by the windows'
 addition (`sumWP_ok`): `r` is kept in
 `D` while `K` holds `u`, then `v`. -/
 theorem pointsWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (hC : Law c.C) (ha3 : c.C.a ≠ 0 ∧ AM3 c.C) {s₀ : State} {base : Addr}

@@ -112,12 +112,6 @@ theorem priv_pre {S : Nat} {s : State} (h : (privK S).pre s) :
     | with_reducible assumption
     | with_reducible exact Region.Disjoint.symm ‹_›
 
-theorem priv_post {S : Nat} {s s' : State}
-    (h : (Proof.Rsa.privateCheckedContract AArch64.abi (S + 1)).post s s') : (privK S).post s s' := by
-  sig_post [Proof.Rsa.privateCheckedContract, Proof.Rsa.privateCheckedSig, AArch64.abi, AArch64.argRegs,
-    _root_.List.range, _root_.List.range.loop, List.append_eq] at h
-  exact h
-
 theorem priv_pub {S : Nat} {s₁ s₂ : State} (h : (privK S).pub s₁ s₂) (hd : s₁.dit = s₂.dit) :
     (Proof.Rsa.privateCheckedContract AArch64.abi (S + 1)).pub s₁ s₂ := by
   sig_pub [Proof.Rsa.privateCheckedContract, Proof.Rsa.privateCheckedSig, AArch64.abi, AArch64.argRegs,
@@ -139,19 +133,10 @@ theorem stack_eq : v.stack = v.S + 1 := by have := v.pos; unfold S; omega_using 
 theorem verified' : Verified AArch64.target v.code (Proof.Rsa.privateCheckedContract AArch64.abi (v.S + 1)) :=
   v.stack_eq ▸ v.verified
 
-theorem correct (s : State) (h : (privK v.S).pre s) :
-    ∃ t s', Exec isa v.code s t s' ∧ abiPreserved s s' ∧ (privK v.S).post s s' := by
-  obtain ⟨t, s', he, ha, hp⟩ := v.verified'.1 s (priv_pre h)
-  exact ⟨t, s', he, ha, priv_post hp⟩
-
 theorem ct : ConstantTime isa (privK v.S).pre (privK v.S).pub v.code :=
   ConstantTime.dropDit v.noDit (fun _ _ _ _ _ _ h₁ h₂ hp e₁ e₂ =>
     v.verified'.2.1 _ _ _ _ _ _ (priv_pre h₁) (priv_pre h₂) (priv_pub hp.1 hp.2) e₁ e₂) (fun _ _ h => h)
     fun _ _ h => h
-
-theorem depth' : 16 * v.code.aarch64Depth ≤ v.S + 1 := v.stack_eq ▸ v.depth
-
-theorem S15 : 15 ≤ v.S := by have := v.pos; unfold S; omega_using [this]
 
 end PrivImpl
 
