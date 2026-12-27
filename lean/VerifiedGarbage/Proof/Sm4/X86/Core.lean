@@ -14,6 +14,8 @@ public import VerifiedGarbage.Proof.Sm4.Rounds
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.X86.Wp
+import VerifiedGarbage.Proof.Aes.X86.Common
 public import VerifiedGarbage.Impl.Sm4.X86.Ecb
 
 /-! ### `Sm4.X86.Round`, which only this module used -/
@@ -244,9 +246,15 @@ open VG VG.X86 VG.X86.Straight VG.Bitslice VG.Impl.Sm4.X86
 open VG.Impl.Aes.X86 (sb tmpRegs)
 open VG.Proof.Sm4
 open VG.Proof.Sm4.W32 (bsByte getLsbD_bsByte)
+open VG.Proof.Aes.X86 (reg32 addr_zero part_disj reg_contains in_rd)
+open VG.X86.Wp (wp_stm wp_ldm)
 
-/-- The S-box's memory: its planes and spill slots, at `edi`. -/
+/-- The S-box's memory: its planes, spill slots and the slot that keeps
+`esi`, at `edi`. -/
 def sboxCfg : Cfg := { base := sb, slots := 32, ext := sb, exts := 0 }
+
+/-- The memory of `sboxCore`: slot 31 aside. -/
+def sboxCfgI : Cfg := { base := sb, slots := 31, ext := sb, exts := 0 }
 
 /-- Slot `j` of the scratch buffer. -/
 abbrev slotW (s : State) (j : Nat) : BitVec 32 := s.mem.readW (wordAddr (s.gpr sb) j) 32
@@ -258,27 +266,27 @@ def sboxPost (e : Env Nat) : Bool :=
   (List.range 8).all fun j => e.slot j == some (sboxT j)
 
 theorem sbox_check :
-    check (table 32 256) sboxCfg (fun _ => none) sboxCode sboxEnv sboxPost = true := by
+    check (table 32 256) sboxCfgI (fun _ => none) sboxCore sboxEnv sboxPost = true := by
   lit_decide
 
-/-- The registers the layers may write. -/
-theorem not_tmp (r : Reg) (hr : r ∉ tmpRegs) : r ∈ [Reg.esp, .esi, .edi] := by
+/-- The registers `sboxCore` does not write. -/
+theorem not_core (r : Reg) (hr : r ∉ sboxRegs) : r ∈ [Reg.esp, .edi, .ebp] := by
   revert hr; cases r <;> decide
 
-/-- The S-box, at every bit position of the planes in slots `0 … 7`. -/
-theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
-    ∃ s', runBlock isa sboxCode s = some s' ∧
+/-- `sboxCore`, at every bit position of the planes in slots `0 … 7`. -/
+theorem sbox_core {s : State} (hok : Ok sboxCfgI s) :
+    ∃ s', runBlock isa sboxCore s = some s' ∧
       (∀ j < 8, ∀ p < 32, (slotW s' j).getLsbD p = (sboxB (bsByte (slotW s) p)).getLsbD j) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ (∀ r, r ∉ tmpRegs → s'.gpr r = s.gpr r) ∧
-      Frame [slotRegion sboxCfg s] s.mem s'.mem := by
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ (∀ r, r ∉ sboxRegs → s'.gpr r = s.gpr r) ∧
+      Frame [slotRegion sboxCfgI s] s.mem s'.mem := by
   obtain ⟨e', he, hpost⟩ := of_check _ _ _ sbox_check
   have hout : ∀ j < 8, e'.slot j = some (sboxT j) := by
     intro j hj
     have := List.all_eq_true.mp hpost j (List.mem_range.mpr hj)
     simpa using this
-  have key : ∀ p < 32, ∃ s', runBlock isa sboxCode s = some s' ∧
-      Post (TableRel p (bsByte (slotW s) p).toNat) sboxCfg (fun _ => none) e' s s'
-        (fun r => (sboxCode.all fun i => i.dst != some r) = false) := by
+  have key : ∀ p < 32, ∃ s', runBlock isa sboxCore s = some s' ∧
+      Post (TableRel p (bsByte (slotW s) p).toNat) sboxCfgI (fun _ => none) e' s s'
+        (fun r => (sboxCore.all fun i => i.dst != some r) = false) := by
     intro p hp
     have hc := (bsByte (slotW s) p).isLt
     refine run (table_sound hp hc) hok ⟨(fun r a h => by cases h), fun k a _ h => ?_,
@@ -288,21 +296,80 @@ theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
     · rename_i hk8
       cases h
       simp only [TableRel, inT, testBit_tableOf, hc, decide_true, Bool.true_and,
-        BitVec.testBit_toNat, getLsbD_bsByte _ _ hk8, slotW, sboxCfg]
+        BitVec.testBit_toNat, getLsbD_bsByte _ _ hk8, slotW, sboxCfgI]
     · cases h
   obtain ⟨s', hs', p₀⟩ := key 0 (by omega_using [])
   refine ⟨s', hs', fun j hj p hp => ?_, p₀.rd, p₀.wr, fun r hr => p₀.other r ?_, p₀.frame⟩
   · obtain ⟨s'', hs'', p₁⟩ := key p hp
     obtain rfl := run_unique hs'' hs'
     have hc := (bsByte (slotW s) p).isLt
-    have := p₁.rel.slot j _ (by simp [sboxCfg]; omega_using [hj]) (hout j hj)
+    have := p₁.rel.slot j _ (by simp [sboxCfgI]; omega_using [hj]) (hout j hj)
     have hb : s''.gpr sb = s.gpr sb := p₁.base
-    simp only [TableRel, sboxCfg, hb] at this
+    simp only [TableRel, sboxCfgI, hb] at this
     rw [slotW, hb, ← this, sboxT, testBit_tableOf]
     simp [hc, sboxN_eq hc, BitVec.testBit_toNat]
-  · have h : ([Reg.esp, .esi, .edi].all fun r => sboxCode.all fun i => i.dst != some r) = true := by
+  · have h : ([Reg.esp, .edi, .ebp].all fun r => sboxCore.all fun i => i.dst != some r) = true := by
       decide +kernel
-    simp [List.all_eq_true.mp h r (not_tmp r hr)]
+    simp [List.all_eq_true.mp h r (not_core r hr)]
+
+/-- The registers the layers may write. -/
+theorem not_tmp (r : Reg) (hr : r ∉ tmpRegs) : r ∈ [Reg.esp, .esi, .edi] := by
+  revert hr; cases r <;> decide
+
+/-- The S-box, at every bit position of the planes in slots `0 … 7`: `sboxCore`
+with `esi` kept in slot 31. -/
+theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
+    WP isa (.block sboxCode) s fun s' =>
+      (∀ j < 8, ∀ p < 32, (slotW s' j).getLsbD p = (sboxB (bsByte (slotW s) p)).getLsbD j) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ (∀ r, r ∉ tmpRegs → s'.gpr r = s.gpr r) ∧
+      Frame [slotRegion sboxCfg s] s.mem s'.mem := by
+  have fit : (s.gpr sb).toNat + 128 ≤ 2 ^ 32 := hok.fit
+  have hin : InRegions s.wr (addr (s.gpr sb) (4 * esiSlot)) 4 := hok.slotIn 31 (by decide)
+  rw [sboxCode, WP.block_append_iff, WP.block_append_iff]
+  refine wp_stm rfl hin fun s₁ u₁ => WP.block_nil ?_
+  have hok₁ : Ok sboxCfgI s₁ :=
+    ⟨fun k hk => by rw [u₁.gpr, u₁.wr]; exact hok.slotIn k (by simp only [sboxCfgI] at hk; show k < 32; omega_using [hk]),
+     fun _ hk => absurd hk (Nat.not_lt_zero _),
+     by show (s₁.gpr sb).toNat + 4 * 31 ≤ _; rw [u₁.gpr]; omega_using [fit],
+     fun _ _ _ hj => absurd hj (Nat.not_lt_zero _)⟩
+  obtain ⟨s₂, hs₂, sx, rd₂, wr₂, o₂, f₂⟩ := sbox_core hok₁
+  refine WP.of_runBlock ⟨s₂, hs₂, ?_⟩
+  have b₂ : s₂.gpr sb = s.gpr sb := by rw [o₂ _ (by decide), u₁.gpr]
+  refine wp_ldm b₂ (in_rd (by rw [wr₂, u₁.wr]; exact hin)) fun s₃ u₃ => WP.block_nil ?_
+  have hreg : slotRegion sboxCfgI s₁ = ⟨addr (s.gpr sb) 0, 124⟩ := by
+    simp only [slotRegion, sboxCfgI, u₁.gpr, addr_zero]
+  rw [hreg] at f₂
+  have hdis : Region.Disjoint ⟨addr (s.gpr sb) (4 * esiSlot), 4⟩ ⟨addr (s.gpr sb) 0, 124⟩ :=
+    part_disj (N := 128) fit (by decide) (by decide) (.inr (by decide))
+  obtain esi₃ : s₃.gpr .esi = s.gpr .esi := by
+    rw [u₃.gpr, f₂.readW (Region.contains_self _ _) (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact hdis) (by decide), u₁.mem,
+      Mem.readW_writeW_self32]
+  have b₃ : s₃.gpr sb = s.gpr sb := by rw [u₃.other _ (by decide), b₂]
+  have hsl : ∀ j < 8, slotW s₁ j = slotW s j := fun j hj => by
+    simp only [slotW, u₁.gpr, u₁.mem]
+    exact ((Frame.refl _ _).writeW (r := ⟨addr (s.gpr sb) (4 * esiSlot), 4⟩) (List.mem_singleton_self _) _
+      (Region.contains_self _ _)).readW (Region.contains_self _ _) (fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact part_disj (N := 128) fit (by omega_using [hj]) (by decide) (.inl (by simp only [esiSlot]; omega_using [hj])))
+      (by decide)
+  refine ⟨fun j hj p hp => ?_, by rw [u₃.rd, rd₂, u₁.rd], by rw [u₃.wr, wr₂, u₁.wr], fun r hr => ?_, ?_⟩
+  · have hbs : bsByte (slotW s₁) p = bsByte (slotW s) p := BitVec.eq_of_getLsbD_eq fun k hk => by
+      rw [getLsbD_bsByte _ _ hk, getLsbD_bsByte _ _ hk, hsl k hk]
+    rw [← hbs, ← sx j hj p hp]
+    simp only [slotW, b₃, b₂, u₃.mem]
+  · by_cases hs : r = .esi
+    · subst hs; exact esi₃
+    · rw [u₃.other _ hs, o₂ r (by revert hr hs; cases r <;> decide), u₁.gpr]
+  · rw [u₃.mem]
+    refine ((Frame.refl _ _).writeW (r := slotRegion sboxCfg s) (List.mem_singleton_self _) _
+      ?_).trans (u₁.mem ▸ f₂.sub fun r hr => ?_)
+    · show (reg32 (s.gpr sb) 128).Contains _ _
+      exact reg_contains fit (by decide) (by decide)
+    · simp only [List.mem_singleton] at hr; subst hr
+      refine ⟨slotRegion sboxCfg s, by simp, ?_⟩
+      show Region.Sub ⟨addr (s.gpr sb) 0, 124⟩ (reg32 (s.gpr sb) 128)
+      rw [addr_zero]; exact Region.sub_prefix (by decide)
 
 /-- A slot of the scratch buffer, apart from the four bytes below `esp`, is
 kept by a write there. -/
@@ -347,11 +414,11 @@ theorem sbox_call {s : State} (hok : Ok sboxCfg s)
   have hbs : ∀ p, bsByte (slotW s.callEntry) p = bsByte (slotW s) p := fun p =>
     BitVec.eq_of_getLsbD_eq fun k hk => by
       rw [getLsbD_bsByte _ _ hk, getLsbD_bsByte _ _ hk, hkeep k (by omega_using [hk])]
-  obtain ⟨u, hu, sx, urd, uwr, uo, uf⟩ := sbox_ok hok'
+  refine WP.callBody (WP.mono (sbox_ok hok') fun u ⟨sx, urd, uwr, uo, uf⟩ => ?_)
   have hreg : slotRegion sboxCfg s.callEntry = slotRegion sboxCfg s := by simp only [slotRegion, sboxCfg, hsb]
   rw [hreg] at uf
   have uesp : u.gpr .esp = s.gpr .esp - 4 := by rw [uo _ (by decide), State.callEntry_esp]
-  refine WP.callBody (WP.of_runBlock ⟨u, hu, uesp, ?_, ?_⟩)
+  refine ⟨uesp, ?_, ?_⟩
   · have e := uf.readW (r := ⟨(s.gpr .esp - 4).setWidth 64, 4⟩) (a := (s.gpr .esp - 4).setWidth 64) (w := 32)
       (Region.contains_self _ 4) (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr

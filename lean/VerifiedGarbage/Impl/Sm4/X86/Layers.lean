@@ -151,7 +151,7 @@ def rounds4P (l : Lin) : Prog isa :=
 
 /-- The round key at `ecx`, its bytes reversed (the word's bytes are
 little-endian, the state's from the most significant), to slot 0. -/
-def keyWord : List Instr := [.mov .eax (.mem (at_ .ecx 0)), .bswap .eax, st 0 .eax]
+def keyWord : List Instr := [.mov .ebx (.mem (at_ .ecx 0)), .bswap .ebx, st 0 .ebx]
 
 /-- Plane `j` of the round key, to word `j` of the entry at `kp`: bit `j` of
 each byte of slot 0, masked into `ebx` and spread over its byte by three

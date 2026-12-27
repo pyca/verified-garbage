@@ -353,7 +353,7 @@ theorem crypt_wp (d : Dir) {s : State} {B : BitVec 32} {k : Spec.Sm4.Schedule} (
   have eax₃ : s₃.gpr .eax = BitVec.ofNat 32 wsWords := u₃.gpr
   obtain esi₃ : s₃.gpr .esi = s.mem.readW (addr B (4 * modeDSlot)) 32 := by
     rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
-  obtain ebp₃ : s₃.gpr .ebp = s.mem.readW (addr B (4 * modeNSlot)) 32 := by
+  obtain ebx₃ : s₃.gpr .ebx = s.mem.readW (addr B (4 * modeNSlot)) 32 := by
     rw [u₃.other _ (by decide), u₂.gpr, u₁.mem]
   let rs' : List Reg := [.eax, .edi]
   obtain hrs : Reg.esp ∉ rs' := by decide
@@ -444,7 +444,7 @@ theorem crypt_wp (d : Dir) {s : State} {B : BitVec 32} {k : Spec.Sm4.Schedule} (
     refine wp_stm (b := .edi) (B := B) (o := 4 * modeNSlot) ((congrFun u₈.gpr _).trans edi')
       ((u₈.wr.trans wr'') ▸ inN) fun s₉ u₉ => WP.block_nil ?_
     obtain m₉ : s₉.mem = s'.mem := by
-      rw [u₉.mem, u₈.gpr, u₈.mem, cs .esi (by decide), cs .ebp (by decide), esi₃, ebp₃, ← keepD,
+      rw [u₉.mem, u₈.gpr, u₈.mem, cs .esi (by decide), cs .ebx (by decide), esi₃, ebx₃, ← keepD,
         writeW_readW, ← keepN, writeW_readW]
     obtain g₉ : ∀ r, s₉.gpr r = s'.gpr r := fun r => by rw [u₉.gpr, u₈.gpr]
     refine ⟨by rw [g₉]; exact edi', by rw [g₉]; exact esp', ⟨?_, hfB, by rw [g₉, esp']; exact sW⟩, ?_,

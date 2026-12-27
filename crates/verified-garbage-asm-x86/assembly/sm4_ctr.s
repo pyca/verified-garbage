@@ -770,7 +770,7 @@ vg_sm4_ctr:
 	bswap eax
 	mov DWORD PTR [edi+1456], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -778,7 +778,7 @@ vg_sm4_ctr:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [esi]
@@ -1003,7 +1003,7 @@ vg_sm4_ctr:
 	bswap eax
 	mov DWORD PTR [edi+1456], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1011,7 +1011,7 @@ vg_sm4_ctr:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [esi]
@@ -1132,7 +1132,7 @@ vg_sm4_ctr:
 	bswap eax
 	mov DWORD PTR [edi+1456], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1140,7 +1140,7 @@ vg_sm4_ctr:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [esi]
@@ -1209,7 +1209,7 @@ vg_sm4_ctr:
 	bswap eax
 	mov DWORD PTR [edi+1456], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1217,7 +1217,7 @@ vg_sm4_ctr:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [esi]

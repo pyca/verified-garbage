@@ -32,7 +32,7 @@ open VG VG.X86
 /-- What ECB encryption and decryption have public at their calls of
 `vg_sm4_crypt_prepared`. -/
 def τCryptEcb : VG.X86.Taint.T :=
-  { regs := .ofList [.eax, .esp, .ebp, .esi, .edi], flags := false, lens := [8, 0, 8 * 184],
+  { regs := .ofList [.eax, .ebx, .esp, .esi, .edi], flags := false, lens := [8, 0, 8 * 184],
     bases := [(.edi, 2, 0), (.esp, 0, 0)], slots := ⟨[0xFF, 0, 0xFF <<< 1448]⟩, wbases := [(0, 0, 2)],
     argLen := 20, argBases := [(8, 1), (16, 2)], stk := [some 8], room := 20 }
 

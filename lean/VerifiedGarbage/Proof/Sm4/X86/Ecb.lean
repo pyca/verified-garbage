@@ -38,18 +38,18 @@ open VG.Impl.Aes.X86 (sb slotAt movS st movR addI subI subR movI)
 
 /-! ## Small blocks -/
 
-/-- `ecx := min(ebp, 8)`. -/
-theorem countR_wp {s : State} {v : Nat} (hn : s.gpr .ebp = BitVec.ofNat 32 v) (hv : v < 2 ^ 32) :
+/-- `ecx := min(esi, 8)`. -/
+theorem countR_wp {s : State} {v : Nat} (hn : s.gpr .esi = BitVec.ofNat 32 v) (hv : v < 2 ^ 32) :
     WP isa countR s fun s' => s'.gpr .ecx = BitVec.ofNat 32 (min v 8) ∧
       (∀ r, r ≠ .ecx → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁, -, -⟩ := movR_ok s .ecx .ebp
-  let s₂ := arithFlags s₁ (s₁.gpr .ebp - 8) ((s₁.gpr .ebp).toNat < (8 : BitVec 32).toNat)
-    (subOverflow (s₁.gpr .ebp) 8 (s₁.gpr .ebp - 8))
-  obtain e₂ : runBlock isa [movR .ecx .ebp, .alu .cmp .ebp (.imm 8)] s = some s₂ := by
-    rw [show ([movR .ecx .ebp, .alu .cmp .ebp (.imm 8)] : List Instr) =
-      [movR .ecx .ebp] ++ [.alu .cmp .ebp (.imm 8)] from rfl, runBlock_app, e₁, Option.bind_some]
+  obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁, -, -⟩ := movR_ok s .ecx .esi
+  let s₂ := arithFlags s₁ (s₁.gpr .esi - 8) ((s₁.gpr .esi).toNat < (8 : BitVec 32).toNat)
+    (subOverflow (s₁.gpr .esi) 8 (s₁.gpr .esi - 8))
+  obtain e₂ : runBlock isa [movR .ecx .esi, .alu .cmp .esi (.imm 8)] s = some s₂ := by
+    rw [show ([movR .ecx .esi, .alu .cmp .esi (.imm 8)] : List Instr) =
+      [movR .ecx .esi] ++ [.alu .cmp .esi (.imm 8)] from rfl, runBlock_app, e₁, Option.bind_some]
     rfl
-  obtain ebp₂ : s₂.gpr .ebp = BitVec.ofNat 32 v := by rw [RegUpd.gpr_arithFlags, o₁ _ (by decide), hn]
+  obtain esi₂ : s₂.gpr .esi = BitVec.ofNat 32 v := by rw [RegUpd.gpr_arithFlags, o₁ _ (by decide), hn]
   obtain cf₂ : s₂.cf = some (decide (v < 8)) := by
     rw [RegUpd.cf_arithFlags, o₁ _ (by decide), hn, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hv]; rfl
   obtain o₂ : ∀ r, r ≠ .ecx → s₂.gpr r = s.gpr r := fun r hr => by rw [RegUpd.gpr_arithFlags, o₁ r hr]

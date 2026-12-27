@@ -454,7 +454,7 @@ vg_sm4_ofb:
 	mov eax, DWORD PTR [edi+1468]
 	mov DWORD PTR [edi+268], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -462,7 +462,7 @@ vg_sm4_ofb:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+256]
@@ -1023,7 +1023,7 @@ vg_sm4_ofb_final:
 	mov eax, DWORD PTR [edi+1468]
 	mov DWORD PTR [edi+268], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1031,7 +1031,7 @@ vg_sm4_ofb_final:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	cmp edx, 16

@@ -109,7 +109,7 @@ namespace VG.Proof.Sm4.X86
 open VG VG.X86 VG.X86.Straight VG.Impl.Sm4.X86
 open VG.Proof.Sm4 (DInv quads ofBlock outBlock not_contains_off blockAt_getD blocksAt_of_dinv ecb_eq blockFn
   specDirX86 ecbX86 bytesAt_eq_blockAt)
-open VG.Impl.Aes.X86 (sb slotAt movS st movR addI subI subR movI argOp at_)
+open VG.Impl.Aes.X86 (sb slotAt movS st movR addI addR subI subR movI argOp at_)
 open VG.Proof.Modes.X86 (stkRegion)
 
 /-! ## ECB's Impl.Sm4.X86.slots after the functions' -/
@@ -174,47 +174,53 @@ theorem slotE_keep {rs : List Region} {m m' : Mem} {b : BitVec 32} (hfit : b.toN
 theorem modeDSlot_lt : modeDSlot < 368 := by decide
 theorem modeNSlot_lt : modeNSlot < 368 := by decide
 
-/-- The data pointer and the blocks left from their Impl.Sm4.X86.slots to `esi` and
-`ebp`, and `ecx := min(ebp, 8)`. -/
-theorem groupCount_wp {s : State} {b A : BitVec 32} {v : Nat} (hb : s.gpr .edi = b) (hw : EIn s.wr b)
+/-- The data pointer and the blocks left from their slots to `r` and `esi`,
+and `ecx := min(esi, 8)`. -/
+theorem groupCount_wp (r : Reg) {s : State} {b A : BitVec 32} {v : Nat} (hb : s.gpr .edi = b) (hw : EIn s.wr b)
     (hd : s.mem.readW (wordAddr b modeDSlot) 32 = A) (hn : s.mem.readW (wordAddr b modeNSlot) 32 = BitVec.ofNat 32 v)
-    (hv : v < 2 ^ 32) :
-    WP isa groupCount s fun s' => s'.gpr .esi = A ∧ s'.gpr .ebp = BitVec.ofNat 32 v ∧
+    (hv : v < 2 ^ 32) (hre : r ≠ .edi := by decide) (hrs : r ≠ .esi := by decide) (hrc : r ≠ .ecx := by decide) :
+    WP isa (groupCount r) s fun s' => s'.gpr r = A ∧ s'.gpr .esi = BitVec.ofNat 32 v ∧
       s'.gpr .ecx = BitVec.ofNat 32 (min v 8) ∧
-      (∀ r, r ≠ .esi → r ≠ .ebp → r ≠ .ecx → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
+      (∀ x, x ≠ r → x ≠ .esi → x ≠ .ecx → s'.gpr x = s.gpr x) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
       s'.wr = s.wr := by
-  obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁, -, -⟩ := ldE_ok s .esi .edi (k := modeDSlot) hb modeDSlot_lt hw
-  obtain ⟨s₂, e₂, r₂, o₂, m₂, rd₂, wr₂, -, -⟩ := ldE_ok s₁ .ebp .edi (k := modeNSlot)
-    (by rw [o₁ _ (by decide), hb]) modeNSlot_lt (by rw [wr₁]; exact hw)
+  obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁, -, -⟩ := ldE_ok s r .edi (k := modeDSlot) hb modeDSlot_lt hw
+  obtain ⟨s₂, e₂, r₂, o₂, m₂, rd₂, wr₂, -, -⟩ := ldE_ok s₁ .esi .edi (k := modeNSlot)
+    (by rw [o₁ _ (Ne.symm hre), hb]) modeNSlot_lt (by rw [wr₁]; exact hw)
   unfold groupCount
   refine WP.seq (WP.of_runBlock ⟨s₂, ?_, WP.mono (countR_wp (by rw [r₂, m₁, hn]) hv)
     fun s₃ ⟨c₃, o₃, m₃, rd₃, wr₃⟩ => ?_⟩)
-  · rw [show ([movS .esi modeDSlot, movS .ebp modeNSlot] : List Instr) =
-      [.mov .esi (.mem (slotAt .edi modeDSlot))] ++ [.mov .ebp (.mem (slotAt .edi modeNSlot))] from rfl,
+  · rw [show ([movS r modeDSlot, movS .esi modeNSlot] : List Instr) =
+      [.mov r (.mem (slotAt .edi modeDSlot))] ++ [.mov .esi (.mem (slotAt .edi modeNSlot))] from rfl,
       runBlock_app, e₁, Option.bind_some, e₂]
-  · exact ⟨by rw [o₃ _ (by decide), o₂ _ (by decide), r₁, hd], by rw [o₃ _ (by decide), r₂, m₁, hn], c₃,
-      fun r h1 h2 h3 => by rw [o₃ r h3, o₂ r h2, o₁ r h1], by rw [m₃, m₂, m₁], by rw [rd₃, rd₂, rd₁],
+  · exact ⟨by rw [o₃ _ hrc, o₂ _ hrs, r₁, hd], by rw [o₃ _ (by decide), r₂, m₁, hn], c₃,
+      fun x h1 h2 h3 => by rw [o₃ x h3, o₂ x h2, o₁ x h1], by rw [m₃, m₂, m₁], by rw [rd₃, rd₂, rd₁],
       by rw [wr₃, wr₂, wr₁]⟩
 
-/-- `st modeDSlot, esi; st modeNSlot, ebp`. -/
-theorem stDN_ok (s : State) {b : BitVec 32} (hb : s.gpr .edi = b) (hw : EIn s.wr b) :
-    ∃ s', runBlock isa [st modeDSlot .esi, st modeNSlot .ebp] s = some s' ∧
-      s'.mem.readW (wordAddr b modeDSlot) 32 = s.gpr .esi ∧ s'.mem.readW (wordAddr b modeNSlot) 32 = s.gpr .ebp ∧
+/-- `st modeDSlot, r; st modeNSlot, esi`. -/
+theorem stDN_ok (s : State) (r : Reg) {b : BitVec 32} (hb : s.gpr .edi = b) (hw : EIn s.wr b) :
+    ∃ s', runBlock isa [st modeDSlot r, st modeNSlot .esi] s = some s' ∧
+      s'.mem.readW (wordAddr b modeDSlot) 32 = s.gpr r ∧ s'.mem.readW (wordAddr b modeNSlot) 32 = s.gpr .esi ∧
       s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.zf = s.zf ∧
       Frame [⟨wordAddr b modeDSlot, 4⟩, ⟨wordAddr b modeNSlot, 4⟩] s.mem s'.mem := by
   have hfit := hw.fit
-  obtain ⟨s₁, e₁, m₁, g₁, rd₁, wr₁, z₁, -, f₁⟩ := stE_ok s .esi .edi (k := modeDSlot) hb modeDSlot_lt hw
-  obtain ⟨s₂, e₂, m₂, g₂, rd₂, wr₂, z₂, -, f₂⟩ := stE_ok s₁ .ebp .edi (k := modeNSlot) (by rw [g₁, hb])
+  obtain ⟨s₁, e₁, m₁, g₁, rd₁, wr₁, z₁, -, f₁⟩ := stE_ok s r .edi (k := modeDSlot) hb modeDSlot_lt hw
+  obtain ⟨s₂, e₂, m₂, g₂, rd₂, wr₂, z₂, -, f₂⟩ := stE_ok s₁ .esi .edi (k := modeNSlot) (by rw [g₁, hb])
     modeNSlot_lt (by rw [wr₁]; exact hw)
   refine ⟨s₂, ?_, ?_, ?_, by rw [g₂, g₁], by rw [rd₂, rd₁], by rw [wr₂, wr₁], by rw [z₂, z₁],
     (f₁.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩).trans
       (f₂.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩)⟩
-  · rw [show ([st modeDSlot .esi, st modeNSlot .ebp] : List Instr) =
-      [.store (slotAt .edi modeDSlot) .esi] ++ [.store (slotAt .edi modeNSlot) .ebp] from rfl, runBlock_app, e₁,
+  · rw [show ([st modeDSlot r, st modeNSlot .esi] : List Instr) =
+      [.store (slotAt .edi modeDSlot) r] ++ [.store (slotAt .edi modeNSlot) .esi] from rfl, runBlock_app, e₁,
       Option.bind_some, e₂]
   · rw [m₂, readW_slotE_write hfit _ modeDSlot_lt modeNSlot_lt, ite_eq_right (by decide), m₁,
       readW_slotE_write hfit _ modeDSlot_lt modeDSlot_lt, ite_eq_left rfl]
   · rw [m₂, readW_slotE_write hfit _ modeNSlot_lt modeNSlot_lt, ite_eq_left rfl, g₁]
+
+/-- Where a copy stopped, less what it copied: where it started. -/
+theorem copy_start (A x b K : BitVec 32) : A + x - (b + K + x) + b + K = A := by bv_omega
+
+/-- `copy_start`, plus `L`. -/
+theorem copy_start_add (A x b K L : BitVec 32) : A + x - (b + K + x) + b + (K + L) = A + L := by bv_omega
 
 /-! ## Saving and restoring the callee-saved registers -/
 
@@ -470,28 +476,27 @@ theorem dataGroup_wp (dir : Dir) {K : Spec.Sm4.Schedule} {s₀ : State} {b D : B
   obtain ⟨dsK, dsS⟩ := dnE_disj hfit
   unfold group copyIn
   -- The group's blocks to the tail buffer.
-  refine WP.seq (WP.seq (WP.mono (groupCount_wp hi.base hwE hi.dp hi.np hv)
-    fun s₁ ⟨esi₁, ebp₁, ecx₁, o₁, m₁, rd₁, wr₁⟩ => ?_))
-  obtain ⟨s₂a, e₂a, r₂a, o₂a, m₂a, rd₂a, wr₂a, -, -⟩ := movR_ok s₁ .edx .esi
-  obtain ⟨s₂b, e₂b, r₂b, o₂b, m₂b, rd₂b, wr₂b, -, -⟩ := movR_ok s₂a .ebx .edi
+  refine WP.seq (WP.seq (WP.mono (groupCount_wp .edx hi.base hwE hi.dp hi.np hv)
+    fun s₁ ⟨edx₁, esi₁, ecx₁, o₁, m₁, rd₁, wr₁⟩ => ?_))
+  obtain ⟨s₂b, e₂b, r₂b, o₂b, m₂b, rd₂b, wr₂b, -, -⟩ := movR_ok s₁ .ebx .edi
   obtain ⟨s₂, e₂, r₂, -, o₂, m₂, rd₂, wr₂⟩ := addI_ok s₂b .ebx (BitVec.ofNat 32 (4 * tailSlot))
-  obtain rd₂' : s₂.rd = s.rd := by rw [rd₂, rd₂b, rd₂a, rd₁]
-  obtain wr₂' : s₂.wr = s.wr := by rw [wr₂, wr₂b, wr₂a, wr₁]
-  obtain mem₂ : s₂.mem = s.mem := by rw [m₂, m₂b, m₂a, m₁]
+  obtain rd₂' : s₂.rd = s.rd := by rw [rd₂, rd₂b, rd₁]
+  obtain wr₂' : s₂.wr = s.wr := by rw [wr₂, wr₂b, wr₁]
+  obtain mem₂ : s₂.mem = s.mem := by rw [m₂, m₂b, m₁]
   refine WP.seq (WP.of_runBlock ⟨s₂, by
-    rw [tailAddr, show ([movR .edx .esi] ++ [movR .ebx .edi, addI .ebx (BitVec.ofNat 32 (4 * tailSlot))] :
-        List Instr) = [movR .edx .esi] ++ ([movR .ebx .edi] ++ [addI .ebx (BitVec.ofNat 32 (4 * tailSlot))])
-        from rfl, runBlock_app, e₂a, Option.bind_some, runBlock_app, e₂b, Option.bind_some, e₂], ?_⟩)
+    rw [tailAddr, show ([movR .ebx .edi, addI .ebx (BitVec.ofNat 32 (4 * tailSlot))] : List Instr) =
+        [movR .ebx .edi] ++ [addI .ebx (BitVec.ofNat 32 (4 * tailSlot))] from rfl,
+      runBlock_app, e₂b, Option.bind_some, e₂], ?_⟩)
   refine WP.seq (WP.mono (copyBlocks_wp (A := A) (B := T) hc0 hc8 hAn hTn
     (fun t ht h4 => by rw [rd₂', wr₂']; exact inRd (inA t ht h4))
     (fun t ht h4 => by rw [wr₂']; exact inT t ht h4) sepAT
-    ⟨by rw [o₂ _ (by decide), o₂b _ (by decide), r₂a, esi₁]; simp [A],
-      by rw [r₂, r₂b, o₂a _ (by decide), o₁ _ (by decide) (by decide) (by decide), hi.base]; simp [T],
-      by rw [o₂ _ (by decide), o₂b _ (by decide), o₂a _ (by decide), ecx₁, Nat.sub_zero],
+    ⟨by rw [o₂ _ (by decide), o₂b _ (by decide), edx₁]; simp [A],
+      by rw [r₂, r₂b, o₁ _ (by decide) (by decide) (by decide), hi.base]; simp [T],
+      by rw [o₂ _ (by decide), o₂b _ (by decide), ecx₁, Nat.sub_zero],
       ⟨fun t ht => by omega_arith, Frame.refl _ _⟩, fun _ _ _ _ _ => rfl, rfl, rfl⟩) fun s₃ h₃ => ?_)
   obtain f₃ : Frame [⟨T.setWidth 64, 16 * c⟩] s.mem s₃.mem := by rw [← mem₂]; exact h₃.cp.frame
   obtain g₃ : ∀ r, r ≠ .edx → r ≠ .ebx → r ≠ .ecx → r ≠ .eax → s₃.gpr r = s₁.gpr r :=
-    fun r h0 h1 h2 h3 => by rw [h₃.regs r h0 h1 h2 h3, o₂ r h1, o₂b r h1, o₂a r h0]
+    fun r h0 h1 h2 h3 => by rw [h₃.regs r h0 h1 h2 h3, o₂ r h1, o₂b r h1]
   obtain base₃ : s₃.gpr .edi = b := by
     rw [g₃ _ (by decide) (by decide) (by decide) (by decide), o₁ _ (by decide) (by decide) (by decide), hi.base]
   obtain esp₃ : s₃.gpr .esp = s₀.gpr .esp := by
@@ -502,18 +507,36 @@ theorem dataGroup_wp (dir : Dir) {K : Spec.Sm4.Schedule} {s₀ : State} {b D : B
   obtain wr₃ : s₃.wr = s.wr := by rw [h₃.wr, wr₂']
   obtain rd₃ : s₃.rd = s.rd := by rw [h₃.rd, rd₂']
   obtain hwE₃ : EIn s₃.wr b := by rw [wr₃]; exact hwE
-  -- The data pointer and the blocks left back to their Impl.Sm4.X86.slots.
-  obtain ⟨s₄, e₄, dp₄, np₄, g₄, rd₄, wr₄, -, fs⟩ := stDN_ok s₃ base₃ hwE₃
-  refine WP.of_runBlock ⟨s₄, e₄, ?_⟩
-  obtain esi₃ : s₃.gpr .esi = A := by rw [g₃ _ (by decide) (by decide) (by decide) (by decide), esi₁]
-  obtain ebp₃ : s₃.gpr .ebp = BitVec.ofNat 32 v := by
-    rw [g₃ _ (by decide) (by decide) (by decide) (by decide), ebp₁]
-  rw [esi₃] at dp₄
-  rw [ebp₃] at np₄
+  -- The data pointer (where the copy started) and the blocks left back to their slots.
+  obtain ⟨s₃a, e₃a, r₃a, -, o₃a, m₃a, rd₃a, wr₃a⟩ := subI_ok s₃ .edx (s₃.gpr .ebx)
+  obtain ⟨s₃b, e₃b, r₃b, -, o₃b, m₃b, rd₃b, wr₃b⟩ := addI_ok s₃a .edx (s₃a.gpr .edi)
+  obtain ⟨s₃c, e₃c, r₃c, -, o₃c, m₃c, rd₃c, wr₃c⟩ := addI_ok s₃b .edx (BitVec.ofNat 32 (4 * tailSlot))
+  obtain edx₃c : s₃c.gpr .edx = A := by
+    rw [r₃c, r₃b, r₃a, o₃a _ (by decide), h₃.src, h₃.dst, base₃]
+    exact copy_start _ _ _ _
+  obtain base₃c : s₃c.gpr .edi = b := by rw [o₃c _ (by decide), o₃b _ (by decide), o₃a _ (by decide), base₃]
+  obtain mem₃c : s₃c.mem = s₃.mem := by rw [m₃c, m₃b, m₃a]
+  obtain ⟨s₄, e₄, dp₄, np₄, g₄, rd₄, wr₄, -, fs⟩ :=
+    stDN_ok s₃c .edx base₃c (by rw [wr₃c, wr₃b, wr₃a]; exact hwE₃)
+  rw [mem₃c] at fs
+  refine WP.of_runBlock ⟨s₄, by
+    rw [show ([subR .edx .ebx, addR .edx .edi, addI .edx (BitVec.ofNat 32 (4 * tailSlot)),
+          st modeDSlot .edx, st modeNSlot .esi] : List Instr) = [subR .edx .ebx] ++ ([addR .edx .edi] ++
+          ([addI .edx (BitVec.ofNat 32 (4 * tailSlot))] ++ [st modeDSlot .edx, st modeNSlot .esi])) from rfl,
+      runBlock_app, show runBlock isa [subR .edx .ebx] s₃ = runBlock isa [subI .edx (s₃.gpr .ebx)] s₃ from rfl,
+      e₃a, Option.bind_some, runBlock_app,
+      show runBlock isa [addR .edx .edi] s₃a = runBlock isa [addI .edx (s₃a.gpr .edi)] s₃a from rfl,
+      e₃b, Option.bind_some, runBlock_app, e₃c, Option.bind_some, e₄], ?_⟩
+  obtain esi₃ : s₃c.gpr .esi = BitVec.ofNat 32 v := by
+    rw [o₃c _ (by decide), o₃b _ (by decide), o₃a _ (by decide),
+      g₃ _ (by decide) (by decide) (by decide) (by decide), esi₁]
+  rw [edx₃c] at dp₄
+  rw [esi₃] at np₄
   obtain sc₄ : ScrOkE s₀ b E s₄.mem := sc₃.frame hfit fs dsK dsS
-  obtain base₄ : s₄.gpr .edi = b := by rw [g₄]; exact base₃
-  obtain esp₄ : s₄.gpr .esp = s₀.gpr .esp := by rw [g₄]; exact esp₃
-  obtain wr₄' : s₄.wr = s.wr := by rw [wr₄, wr₃]
+  obtain base₄ : s₄.gpr .edi = b := by rw [g₄]; exact base₃c
+  obtain esp₄ : s₄.gpr .esp = s₀.gpr .esp := by
+    rw [g₄, o₃c _ (by decide), o₃b _ (by decide), o₃a _ (by decide)]; exact esp₃
+  obtain wr₄' : s₄.wr = s.wr := by rw [wr₄, wr₃c, wr₃b, wr₃a, wr₃]
   -- The eight blocks.
   refine WP.seq (WP.mono (cryptE_wp dir (K := K) base₄ (by rw [wr₄']; exact hwE) sc₄.keys
     (by rw [esp₄]; exact hp.stkS) (by rw [esp₄]; exact hp.lo))
@@ -543,35 +566,34 @@ theorem dataGroup_wp (dir : Dir) {K : Spec.Sm4.Schedule} {s₀ : State} {b D : B
     · exact dCore
     · exact (hp.stkS.sub_right subS).symm⟩
   obtain wr₅ : s₅.wr = s.wr := by rw [wr₅', wr₄']
-  obtain rd₅ : s₅.rd = s.rd := by rw [rd₅', rd₄, rd₃]
+  obtain rd₅ : s₅.rd = s.rd := by rw [rd₅', rd₄, rd₃c, rd₃b, rd₃a, rd₃]
   obtain hwE₅ : EIn s₅.wr b := by rw [wr₅]; exact hwE
   obtain hwS₅ : ScrIn s₅.wr b := hwE₅.scr
   -- The tail buffer back to the group's blocks.
   unfold copyOut
-  refine WP.seq (WP.seq (WP.mono (groupCount_wp (A := A) base₅ hwE₅
+  refine WP.seq (WP.seq (WP.mono (groupCount_wp .ebx (A := A) base₅ hwE₅
     (by rw [keep₅ _ (Nat.le_refl _) (by omega_using [])]; exact dp₄)
     (by rw [keep₅ _ (by decide) (by decide)]; exact np₄) hv)
-    fun s₆ ⟨esi₆, ebp₆, ecx₆, o₆, m₆, rd₆, wr₆⟩ => ?_))
+    fun s₆ ⟨ebx₆, esi₆, ecx₆, o₆, m₆, rd₆, wr₆⟩ => ?_))
   obtain ⟨s₇a, e₇a, r₇a, o₇a, m₇a, rd₇a, wr₇a, -, -⟩ := movR_ok s₆ .edx .edi
-  obtain ⟨s₇b, e₇b, r₇b, -, o₇b, m₇b, rd₇b, wr₇b⟩ := addI_ok s₇a .edx (BitVec.ofNat 32 (4 * tailSlot))
-  obtain ⟨s₇, e₇, r₇, o₇, m₇, rd₇, wr₇, -, -⟩ := movR_ok s₇b .ebx .esi
-  obtain mem₇ : s₇.mem = s₅.mem := by rw [m₇, m₇b, m₇a, m₆]
-  obtain rd₇' : s₇.rd = s.rd := by rw [rd₇, rd₇b, rd₇a, rd₆, rd₅]
-  obtain wr₇' : s₇.wr = s.wr := by rw [wr₇, wr₇b, wr₇a, wr₆, wr₅]
+  obtain ⟨s₇, e₇, r₇, -, o₇, m₇, rd₇, wr₇⟩ := addI_ok s₇a .edx (BitVec.ofNat 32 (4 * tailSlot))
+  obtain mem₇ : s₇.mem = s₅.mem := by rw [m₇, m₇a, m₆]
+  obtain rd₇' : s₇.rd = s.rd := by rw [rd₇, rd₇a, rd₆, rd₅]
+  obtain wr₇' : s₇.wr = s.wr := by rw [wr₇, wr₇a, wr₆, wr₅]
   refine WP.seq (WP.of_runBlock ⟨s₇, by
-    rw [tailAddr, show ([movR .edx .edi, addI .edx (BitVec.ofNat 32 (4 * tailSlot))] ++ [movR .ebx .esi] :
-        List Instr) = [movR .edx .edi] ++ ([addI .edx (BitVec.ofNat 32 (4 * tailSlot))] ++ [movR .ebx .esi])
-        from rfl, runBlock_app, e₇a, Option.bind_some, runBlock_app, e₇b, Option.bind_some, e₇], ?_⟩)
+    rw [tailAddr, show ([movR .edx .edi, addI .edx (BitVec.ofNat 32 (4 * tailSlot))] : List Instr) =
+        [movR .edx .edi] ++ [addI .edx (BitVec.ofNat 32 (4 * tailSlot))] from rfl,
+      runBlock_app, e₇a, Option.bind_some, e₇], ?_⟩)
   refine WP.mono (copyBlocks_wp (A := T) (B := A) hc0 hc8 hTn hAn
     (fun t ht h4 => by rw [rd₇', wr₇']; exact inRd (inT t ht h4))
     (fun t ht h4 => by rw [wr₇']; exact inA t ht h4) sepAT.symm
-    ⟨by rw [o₇ _ (by decide), r₇b, r₇a, o₆ _ (by decide) (by decide) (by decide), base₅]; simp [T],
-      by rw [r₇, o₇b _ (by decide), o₇a _ (by decide), esi₆]; simp [A],
-      by rw [o₇ _ (by decide), o₇b _ (by decide), o₇a _ (by decide), ecx₆, Nat.sub_zero],
+    ⟨by rw [r₇, r₇a, o₆ _ (by decide) (by decide) (by decide), base₅]; simp [T],
+      by rw [o₇ _ (by decide), o₇a _ (by decide), ebx₆]; simp [A],
+      by rw [o₇ _ (by decide), o₇a _ (by decide), ecx₆, Nat.sub_zero],
       ⟨fun t ht => by omega_arith, Frame.refl _ _⟩, fun _ _ _ _ _ => rfl, rfl, rfl⟩) fun s₈ h₈ => ?_
   obtain f₈ : Frame [⟨A.setWidth 64, 16 * c⟩] s₅.mem s₈.mem := by rw [← mem₇]; exact h₈.cp.frame
   obtain g₈ : ∀ r, r ≠ .edx → r ≠ .ebx → r ≠ .ecx → r ≠ .eax → s₈.gpr r = s₆.gpr r :=
-    fun r h0 h1 h2 h3 => by rw [h₈.regs r h0 h1 h2 h3, o₇ r h1, o₇b r h0, o₇a r h0]
+    fun r h0 h1 h2 h3 => by rw [h₈.regs r h0 h1 h2 h3, o₇ r h0, o₇a r h0]
   obtain sc₈ : ScrOkE s₀ b E s₈.mem := sc₅.frame hfit f₈
     (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dAk)
     (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dAs)
@@ -629,41 +651,59 @@ theorem dataGroup_wp (dir : Dir) {K : Spec.Sm4.Schedule} {s₀ : State} {b D : B
       · rw [ite_eq_left (show i < 16 * (8 * k) by omega_arith), ite_eq_left (show i < 16 * (8 * k + c) by omega_arith)]
       · rw [ite_eq_right (show ¬ i < 16 * (8 * k) by omega_arith), ite_eq_right (show ¬ i < 16 * (8 * k + c) by omega_arith)]
   -- On to the next group.
-  obtain esi₈ : s₈.gpr .esi = A := by rw [g₈ _ (by decide) (by decide) (by decide) (by decide), esi₆]
-  obtain ebp₈ : s₈.gpr .ebp = BitVec.ofNat 32 v := by
-    rw [g₈ _ (by decide) (by decide) (by decide) (by decide), ebp₆]
+  obtain esi₈ : s₈.gpr .esi = BitVec.ofNat 32 v := by
+    rw [g₈ _ (by decide) (by decide) (by decide) (by decide), esi₆]
   unfold advance
-  refine WP.seq (WP.mono (countR_wp ebp₈ hv) fun s₉ ⟨ecx₉, o₉, m₉, rd₉, wr₉⟩ => ?_)
-  obtain ⟨s₁₀a, e₁₀a, r₁₀a, -, o₁₀a, m₁₀a, rd₁₀a, wr₁₀a⟩ := addI_ok s₉ .esi 128
-  obtain ⟨s₁₀b, e₁₀b, r₁₀b, z₁₀b, o₁₀b, m₁₀b, rd₁₀b, wr₁₀b⟩ := subI_ok s₁₀a .ebp (s₁₀a.gpr .ecx)
+  refine WP.seq (WP.mono (countR_wp esi₈ hv) fun s₉ ⟨ecx₉, o₉, m₉, rd₉, wr₉⟩ => ?_)
+  obtain ⟨s₁₀a, e₁₀a, r₁₀a, -, o₁₀a, m₁₀a, rd₁₀a, wr₁₀a⟩ := subI_ok s₉ .ebx (s₉.gpr .edx)
+  obtain ⟨s₁₀c, e₁₀c, r₁₀c, -, o₁₀c, m₁₀c, rd₁₀c, wr₁₀c⟩ := addI_ok s₁₀a .ebx (s₁₀a.gpr .edi)
+  obtain ⟨s₁₀d, e₁₀d, r₁₀d, -, o₁₀d, m₁₀d, rd₁₀d, wr₁₀d⟩ :=
+    addI_ok s₁₀c .ebx (BitVec.ofNat 32 (4 * tailSlot + 128))
+  obtain ⟨s₁₀b, e₁₀b, r₁₀b, z₁₀b, o₁₀b, m₁₀b, rd₁₀b, wr₁₀b⟩ := subI_ok s₁₀d .esi (s₁₀d.gpr .ecx)
+  obtain base₉ : s₉.gpr .edi = b := by
+    rw [o₉ _ (by decide), g₈ _ (by decide) (by decide) (by decide) (by decide),
+      o₆ _ (by decide) (by decide) (by decide), base₅]
   obtain base₁₀b : s₁₀b.gpr .edi = b := by
-    rw [o₁₀b _ (by decide), o₁₀a _ (by decide), o₉ _ (by decide),
-      g₈ _ (by decide) (by decide) (by decide) (by decide), o₆ _ (by decide) (by decide) (by decide), base₅]
+    rw [o₁₀b _ (by decide), o₁₀d _ (by decide), o₁₀c _ (by decide), o₁₀a _ (by decide), base₉]
   obtain esp₁₀b : s₁₀b.gpr .esp = s₀.gpr .esp := by
-    rw [o₁₀b _ (by decide), o₁₀a _ (by decide), o₉ _ (by decide),
+    rw [o₁₀b _ (by decide), o₁₀d _ (by decide), o₁₀c _ (by decide), o₁₀a _ (by decide), o₉ _ (by decide),
       g₈ _ (by decide) (by decide) (by decide) (by decide), o₆ _ (by decide) (by decide) (by decide), esp₅, esp₄]
-  obtain wr₁₀b' : s₁₀b.wr = s.wr := by rw [wr₁₀b, wr₁₀a, wr₉, wr₈]
-  obtain ⟨s₁₀, e₁₀, dp₁₀, np₁₀, g₁₀, rd₁₀, wr₁₀, z₁₀, fa⟩ := stDN_ok s₁₀b base₁₀b (by rw [wr₁₀b']; exact hwE)
+  obtain wr₁₀b' : s₁₀b.wr = s.wr := by rw [wr₁₀b, wr₁₀d, wr₁₀c, wr₁₀a, wr₉, wr₈]
+  obtain ebx₁₀d : s₁₀d.gpr .ebx = A + BitVec.ofNat 32 128 := by
+    rw [r₁₀d, r₁₀c, r₁₀a, o₁₀a _ (by decide), o₉ _ (by decide), o₉ _ (by decide), h₈.src, h₈.dst, base₉]
+    show A + _ - (b + BitVec.ofNat 32 (4 * tailSlot) + _) + b + _ = _
+    rw [tailSlot_eq, show BitVec.ofNat 32 (4 * 64 + 128) = BitVec.ofNat 32 (4 * 64) + 128#32 from rfl]
+    exact copy_start_add _ _ _ _ _
+  obtain ⟨s₁₀, e₁₀, dp₁₀, np₁₀, g₁₀, rd₁₀, wr₁₀, z₁₀, fa⟩ :=
+    stDN_ok s₁₀b .ebx base₁₀b (by rw [wr₁₀b']; exact hwE)
   refine WP.of_runBlock ⟨s₁₀, by
-    rw [show ([addI .esi 128, subR .ebp .ecx, st modeDSlot .esi, st modeNSlot .ebp] : List Instr) =
-      [addI .esi 128] ++ ([subR .ebp .ecx] ++ [st modeDSlot .esi, st modeNSlot .ebp]) from rfl,
-      runBlock_app, e₁₀a, Option.bind_some, runBlock_app,
-      show runBlock isa [subR .ebp .ecx] s₁₀a = runBlock isa [subI .ebp (s₁₀a.gpr .ecx)] s₁₀a from rfl,
+    rw [show ([subR .ebx .edx, addR .ebx .edi, addI .ebx (BitVec.ofNat 32 (4 * tailSlot + 128)),
+          subR .esi .ecx, st modeDSlot .ebx, st modeNSlot .esi] : List Instr) = [subR .ebx .edx] ++
+          ([addR .ebx .edi] ++ ([addI .ebx (BitVec.ofNat 32 (4 * tailSlot + 128))] ++
+          ([subR .esi .ecx] ++ [st modeDSlot .ebx, st modeNSlot .esi]))) from rfl,
+      runBlock_app, show runBlock isa [subR .ebx .edx] s₉ = runBlock isa [subI .ebx (s₉.gpr .edx)] s₉ from rfl,
+      e₁₀a, Option.bind_some, runBlock_app,
+      show runBlock isa [addR .ebx .edi] s₁₀a = runBlock isa [addI .ebx (s₁₀a.gpr .edi)] s₁₀a from rfl,
+      e₁₀c, Option.bind_some, runBlock_app, e₁₀d, Option.bind_some, runBlock_app,
+      show runBlock isa [subR .esi .ecx] s₁₀d = runBlock isa [subI .esi (s₁₀d.gpr .ecx)] s₁₀d from rfl,
       e₁₀b, Option.bind_some, e₁₀], ?_⟩
-  obtain ecx₁₀a : s₁₀a.gpr .ecx = BitVec.ofNat 32 c := by rw [o₁₀a _ (by decide), ecx₉]
-  obtain ebp₁₀a : s₁₀a.gpr .ebp = BitVec.ofNat 32 v := by rw [o₁₀a _ (by decide), o₉ _ (by decide), ebp₈]
+  obtain ecx₁₀a : s₁₀d.gpr .ecx = BitVec.ofNat 32 c := by
+    rw [o₁₀d _ (by decide), o₁₀c _ (by decide), o₁₀a _ (by decide), ecx₉]
+  obtain esi₁₀a : s₁₀d.gpr .esi = BitVec.ofNat 32 v := by
+    rw [o₁₀d _ (by decide), o₁₀c _ (by decide), o₁₀a _ (by decide), o₉ _ (by decide), esi₈]
   obtain zz : s₁₀.zf = some (decide (v = c)) := by
-    rw [z₁₀, z₁₀b, ebp₁₀a, ecx₁₀a, ofNat32_sub_beq (by omega_arith) (by omega_arith)]
+    rw [z₁₀, z₁₀b, esi₁₀a, ecx₁₀a, ofNat32_sub_beq (by omega_arith) (by omega_arith)]
   obtain hmem : ∀ i < 16 * n, s₁₀.mem (D.setWidth 64 + BitVec.ofNat 64 i) = s₈.mem (D.setWidth 64 + BitVec.ofNat 64 i) :=
     fun i hi' => by
-      rw [fa.bytes (R := ⟨D.setWidth 64, 16 * n⟩) (dD hsub) (by simp only; omega_arith) hi', m₁₀b, m₁₀a, m₉]
+      rw [fa.bytes (R := ⟨D.setWidth 64, 16 * n⟩) (dD hsub) (by simp only; omega_arith) hi', m₁₀b, m₁₀d, m₁₀c,
+        m₁₀a, m₉]
   obtain hdata' : DInv s₀.mem s₁₀.mem (D.setWidth 64) n (8 * k + c) (outF s₀.mem (D.setWidth 64) E) :=
     fun i hi' => by rw [hmem i hi']; exact hdata i hi'
-  obtain mem₉' : s₁₀b.mem = s₈.mem := by rw [m₁₀b, m₁₀a, m₉]
+  obtain mem₉' : s₁₀b.mem = s₈.mem := by rw [m₁₀b, m₁₀d, m₁₀c, m₁₀a, m₉]
   obtain sc₁₀ : ScrOkE s₀ b E s₁₀.mem := (mem₉' ▸ sc₈).frame hfit fa dsK dsS
   obtain base₁₀ : s₁₀.gpr .edi = b := by rw [g₁₀]; exact base₁₀b
   obtain esp₁₀ : s₁₀.gpr .esp = s₀.gpr .esp := by rw [g₁₀]; exact esp₁₀b
-  obtain rd₁₀' : s₁₀.rd = s₀.rd := by rw [rd₁₀, rd₁₀b, rd₁₀a, rd₉, rd₈, hi.rd]
+  obtain rd₁₀' : s₁₀.rd = s₀.rd := by rw [rd₁₀, rd₁₀b, rd₁₀d, rd₁₀c, rd₁₀a, rd₉, rd₈, hi.rd]
   obtain wr₁₀' : s₁₀.wr = s₀.wr := by rw [wr₁₀, wr₁₀b', hi.wr]
   obtain fr : Frame [⟨b.setWidth 64, 4 * 368⟩, ⟨D.setWidth 64, 16 * n⟩, stkRegion (s₀.gpr .esp) 20]
       s₀.mem s₁₀.mem := by
@@ -684,11 +724,10 @@ theorem dataGroup_wp (dir : Dir) {K : Spec.Sm4.Schedule} {s₀ : State} {b D : B
   · have hc : c = 8 := by omega_arith
     refine .inr ⟨by rw [zz]; simp; omega_arith, base₁₀, esp₁₀, ?_, ?_, by omega_arith, sc₁₀,
       by rw [show 8 * (k + 1) = 8 * k + c by omega_arith]; exact hdata', fr, rd₁₀', wr₁₀'⟩
-    · rw [dp₁₀, o₁₀b _ (by decide), r₁₀a, o₉ _ (by decide), esi₈]
+    · rw [dp₁₀, o₁₀b _ (by decide), ebx₁₀d]
       simp only [A]
-      rw [show (128 : BitVec 32) = BitVec.ofNat 32 128 from rfl, VG.Offset.add_add,
-        show 128 * k + 128 = 128 * (k + 1) by omega_arith]
-    · rw [np₁₀, r₁₀b, ebp₁₀a, ecx₁₀a, VG.Offset.ofNat_sub_ofNat (by omega_arith), show v - c = n - 8 * (k + 1) by omega_arith]
+      rw [VG.Offset.add_add, show 128 * k + 128 = 128 * (k + 1) by omega_arith]
+    · rw [np₁₀, r₁₀b, esi₁₀a, ecx₁₀a, VG.Offset.ofNat_sub_ofNat (by omega_arith), show v - c = n - 8 * (k + 1) by omega_arith]
 
 /-- The data loop. -/
 theorem dataLoop_wp (dir : Dir) {K : Spec.Sm4.Schedule} {s₀ : State} {b D : BitVec 32} {n : Nat}

@@ -83,14 +83,14 @@ def prepareCall (d : Dir) : Prog isa :=
       (.block [.mov .edi (.mem (argOp 4))]))
 
 /-- A call of `vg_sm4_crypt_prepared` on the working space at `edi`. The
-modes' data pointer and steps left wait in `esi` and `ebp`, which the
+modes' data pointer and steps left wait in `esi` and `ebx`, which the
 function restores, and go back to their slots after it: the analysis of
 constant time forgets what the scratch buffer holds across the function's
 stores. -/
 def cryptCall : Prog isa :=
-  .seq (.block [movS .esi modeDSlot, movS .ebp modeNSlot, movI .eax (BitVec.ofNat 32 wsWords)])
+  .seq (.block [movS .esi modeDSlot, movS .ebx modeNSlot, movI .eax (BitVec.ofNat 32 wsWords)])
     (.seq (.frame (.push [.eax, .edi]) (.call "vg_sm4_crypt_prepared" cryptPrepared) (.pop .eax 2))
-      (.block [st modeDSlot .esi, st modeNSlot .ebp]))
+      (.block [st modeDSlot .esi, st modeNSlot .ebx]))
 
 /-! ## ECB
 

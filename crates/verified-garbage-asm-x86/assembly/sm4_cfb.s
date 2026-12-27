@@ -454,7 +454,7 @@ vg_sm4_cfb128_encrypt:
 	mov eax, DWORD PTR [edi+1468]
 	mov DWORD PTR [edi+268], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -462,7 +462,7 @@ vg_sm4_cfb128_encrypt:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [esi]
@@ -1133,7 +1133,7 @@ vg_sm4_cfb128_decrypt:
 	mov eax, DWORD PTR [esi+124]
 	mov DWORD PTR [edi+1468], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1141,7 +1141,7 @@ vg_sm4_cfb128_decrypt:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [esi]
@@ -1318,7 +1318,7 @@ vg_sm4_cfb128_decrypt:
 	mov eax, DWORD PTR [esi+60]
 	mov DWORD PTR [edi+1468], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1326,7 +1326,7 @@ vg_sm4_cfb128_decrypt:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [esi]
@@ -1423,7 +1423,7 @@ vg_sm4_cfb128_decrypt:
 	mov eax, DWORD PTR [esi+28]
 	mov DWORD PTR [edi+1468], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1431,7 +1431,7 @@ vg_sm4_cfb128_decrypt:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [esi]
@@ -1488,7 +1488,7 @@ vg_sm4_cfb128_decrypt:
 	mov eax, DWORD PTR [esi+12]
 	mov DWORD PTR [edi+1468], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1496,7 +1496,7 @@ vg_sm4_cfb128_decrypt:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [esi]
@@ -2049,7 +2049,7 @@ vg_sm4_cfb128_encrypt_final:
 	mov eax, DWORD PTR [edi+1468]
 	mov DWORD PTR [edi+268], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -2057,7 +2057,7 @@ vg_sm4_cfb128_encrypt_final:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	cmp edx, 16
@@ -2644,7 +2644,7 @@ vg_sm4_cfb128_decrypt_final:
 	mov eax, DWORD PTR [edi+1468]
 	mov DWORD PTR [edi+268], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -2652,7 +2652,7 @@ vg_sm4_cfb128_decrypt_final:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	cmp edx, 16

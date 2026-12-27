@@ -698,11 +698,11 @@ vg_sm4_ecb_encrypt:
 	mov ecx, DWORD PTR [esp+4]
 	mov esi, edi
 	add esi, 384
-	mov ebp, 32
+	mov eax, 32
 20:
-	mov eax, DWORD PTR [ecx]
-	bswap eax
-	mov DWORD PTR [edi], eax
+	mov ebx, DWORD PTR [ecx]
+	bswap ebx
+	mov DWORD PTR [edi], ebx
 	mov ebx, DWORD PTR [edi]
 	and ebx, 16843009
 	mov edx, ebx
@@ -808,7 +808,7 @@ vg_sm4_ecb_encrypt:
 	mov DWORD PTR [esi+28], ebx
 	add ecx, 4
 	add esi, 32
-	sub ebp, 1
+	sub eax, 1
 	jne 20b
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [edi+1448], eax
@@ -817,14 +817,13 @@ vg_sm4_ecb_encrypt:
 	test eax, eax
 	je 21f
 22:
-	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
-	mov ecx, ebp
-	cmp ebp, 8
+	mov edx, DWORD PTR [edi+1448]
+	mov esi, DWORD PTR [edi+1452]
+	mov ecx, esi
+	cmp esi, 8
 	jb 23f
 	mov ecx, 8
 23:
-	mov edx, esi
 	mov ebx, edi
 	add ebx, 256
 24:
@@ -840,10 +839,13 @@ vg_sm4_ecb_encrypt:
 	add ebx, 16
 	sub ecx, 1
 	jne 24b
-	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	sub edx, ebx
+	add edx, edi
+	add edx, 256
+	mov DWORD PTR [edi+1448], edx
+	mov DWORD PTR [edi+1452], esi
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -851,17 +853,16 @@ vg_sm4_ecb_encrypt:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
-	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
-	mov ecx, ebp
-	cmp ebp, 8
+	mov DWORD PTR [edi+1452], ebx
+	mov ebx, DWORD PTR [edi+1448]
+	mov esi, DWORD PTR [edi+1452]
+	mov ecx, esi
+	cmp esi, 8
 	jb 25f
 	mov ecx, 8
 25:
 	mov edx, edi
 	add edx, 256
-	mov ebx, esi
 26:
 	mov eax, DWORD PTR [edx]
 	mov DWORD PTR [ebx], eax
@@ -875,15 +876,17 @@ vg_sm4_ecb_encrypt:
 	add ebx, 16
 	sub ecx, 1
 	jne 26b
-	mov ecx, ebp
-	cmp ebp, 8
+	mov ecx, esi
+	cmp esi, 8
 	jb 27f
 	mov ecx, 8
 27:
-	add esi, 128
-	sub ebp, ecx
-	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	sub ebx, edx
+	add ebx, edi
+	add ebx, 384
+	sub esi, ecx
+	mov DWORD PTR [edi+1448], ebx
+	mov DWORD PTR [edi+1452], esi
 	jne 22b
 21:
 	mov ebx, DWORD PTR [edi+1432]
@@ -1251,11 +1254,11 @@ vg_sm4_ecb_decrypt:
 	mov ecx, DWORD PTR [esp+4]
 	mov esi, edi
 	add esi, 1376
-	mov ebp, 32
+	mov eax, 32
 20:
-	mov eax, DWORD PTR [ecx]
-	bswap eax
-	mov DWORD PTR [edi], eax
+	mov ebx, DWORD PTR [ecx]
+	bswap ebx
+	mov DWORD PTR [edi], ebx
 	mov ebx, DWORD PTR [edi]
 	and ebx, 16843009
 	mov edx, ebx
@@ -1361,7 +1364,7 @@ vg_sm4_ecb_decrypt:
 	mov DWORD PTR [esi+28], ebx
 	add ecx, 4
 	sub esi, 32
-	sub ebp, 1
+	sub eax, 1
 	jne 20b
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [edi+1448], eax
@@ -1370,14 +1373,13 @@ vg_sm4_ecb_decrypt:
 	test eax, eax
 	je 21f
 22:
-	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
-	mov ecx, ebp
-	cmp ebp, 8
+	mov edx, DWORD PTR [edi+1448]
+	mov esi, DWORD PTR [edi+1452]
+	mov ecx, esi
+	cmp esi, 8
 	jb 23f
 	mov ecx, 8
 23:
-	mov edx, esi
 	mov ebx, edi
 	add ebx, 256
 24:
@@ -1393,10 +1395,13 @@ vg_sm4_ecb_decrypt:
 	add ebx, 16
 	sub ecx, 1
 	jne 24b
-	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	sub edx, ebx
+	add edx, edi
+	add edx, 256
+	mov DWORD PTR [edi+1448], edx
+	mov DWORD PTR [edi+1452], esi
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1404,17 +1409,16 @@ vg_sm4_ecb_decrypt:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
-	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
-	mov ecx, ebp
-	cmp ebp, 8
+	mov DWORD PTR [edi+1452], ebx
+	mov ebx, DWORD PTR [edi+1448]
+	mov esi, DWORD PTR [edi+1452]
+	mov ecx, esi
+	cmp esi, 8
 	jb 25f
 	mov ecx, 8
 25:
 	mov edx, edi
 	add edx, 256
-	mov ebx, esi
 26:
 	mov eax, DWORD PTR [edx]
 	mov DWORD PTR [ebx], eax
@@ -1428,15 +1432,17 @@ vg_sm4_ecb_decrypt:
 	add ebx, 16
 	sub ecx, 1
 	jne 26b
-	mov ecx, ebp
-	cmp ebp, 8
+	mov ecx, esi
+	cmp esi, 8
 	jb 27f
 	mov ecx, 8
 27:
-	add esi, 128
-	sub ebp, ecx
-	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	sub ebx, edx
+	add ebx, edi
+	add ebx, 384
+	sub esi, ecx
+	mov DWORD PTR [edi+1448], ebx
+	mov DWORD PTR [edi+1452], esi
 	jne 22b
 21:
 	mov ebx, DWORD PTR [edi+1432]

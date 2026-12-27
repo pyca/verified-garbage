@@ -458,7 +458,7 @@ vg_sm4_cbc_encrypt_chained:
 	xor eax, DWORD PTR [edi+1468]
 	mov DWORD PTR [edi+268], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -466,7 +466,7 @@ vg_sm4_cbc_encrypt_chained:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+256]
@@ -1125,7 +1125,7 @@ vg_sm4_cbc_decrypt_chained:
 	mov eax, DWORD PTR [esi+124]
 	mov DWORD PTR [edi+380], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1133,7 +1133,7 @@ vg_sm4_cbc_decrypt_chained:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+256]
@@ -1406,7 +1406,7 @@ vg_sm4_cbc_decrypt_chained:
 	mov eax, DWORD PTR [esi+60]
 	mov DWORD PTR [edi+316], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1414,7 +1414,7 @@ vg_sm4_cbc_decrypt_chained:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+256]
@@ -1559,7 +1559,7 @@ vg_sm4_cbc_decrypt_chained:
 	mov eax, DWORD PTR [esi+28]
 	mov DWORD PTR [edi+284], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1567,7 +1567,7 @@ vg_sm4_cbc_decrypt_chained:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+256]
@@ -1648,7 +1648,7 @@ vg_sm4_cbc_decrypt_chained:
 	mov eax, DWORD PTR [esi+12]
 	mov DWORD PTR [edi+268], eax
 	mov esi, DWORD PTR [edi+1448]
-	mov ebp, DWORD PTR [edi+1452]
+	mov ebx, DWORD PTR [edi+1452]
 	mov eax, 179
 	push eax
 	push edi
@@ -1656,7 +1656,7 @@ vg_sm4_cbc_decrypt_chained:
 	pop eax
 	pop eax
 	mov DWORD PTR [edi+1448], esi
-	mov DWORD PTR [edi+1452], ebp
+	mov DWORD PTR [edi+1452], ebx
 	mov esi, DWORD PTR [edi+1448]
 	mov edx, DWORD PTR [edi+1452]
 	mov eax, DWORD PTR [edi+256]

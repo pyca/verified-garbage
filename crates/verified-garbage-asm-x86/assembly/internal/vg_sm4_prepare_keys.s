@@ -17,11 +17,11 @@ vg_sm4_prepare_keys:
 	mov ecx, DWORD PTR [esp+4]
 	mov esi, edi
 	add esi, 1376
-	mov ebp, 32
+	mov eax, 32
 22:
-	mov eax, DWORD PTR [ecx]
-	bswap eax
-	mov DWORD PTR [edi], eax
+	mov ebx, DWORD PTR [ecx]
+	bswap ebx
+	mov DWORD PTR [edi], ebx
 	mov ebx, DWORD PTR [edi]
 	and ebx, 16843009
 	mov edx, ebx
@@ -127,18 +127,18 @@ vg_sm4_prepare_keys:
 	mov DWORD PTR [esi+28], ebx
 	add ecx, 4
 	sub esi, 32
-	sub ebp, 1
+	sub eax, 1
 	jne 22b
 	jmp 21f
 20:
 	mov ecx, DWORD PTR [esp+4]
 	mov esi, edi
 	add esi, 384
-	mov ebp, 32
+	mov eax, 32
 23:
-	mov eax, DWORD PTR [ecx]
-	bswap eax
-	mov DWORD PTR [edi], eax
+	mov ebx, DWORD PTR [ecx]
+	bswap ebx
+	mov DWORD PTR [edi], ebx
 	mov ebx, DWORD PTR [edi]
 	and ebx, 16843009
 	mov edx, ebx
@@ -244,7 +244,7 @@ vg_sm4_prepare_keys:
 	mov DWORD PTR [esi+28], ebx
 	add ecx, 4
 	add esi, 32
-	sub ebp, 1
+	sub eax, 1
 	jne 23b
 21:
 	mov ebx, DWORD PTR [edi+1408]

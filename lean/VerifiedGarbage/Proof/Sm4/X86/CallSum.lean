@@ -42,7 +42,7 @@ taint_summary prepSum : taint τPrep (.call "vg_sm4_prepare_keys" Impl.Sm4.X86.p
 
 /-- What the modes have public at their calls of `vg_sm4_crypt_prepared`. -/
 def τCrypt : VG.X86.Taint.T :=
-  { regs := .ofList [.eax, .esp, .ebp, .esi, .edi], flags := false, lens := [8, 0, 16, 8 * 184],
+  { regs := .ofList [.eax, .ebx, .esp, .esi, .edi], flags := false, lens := [8, 0, 16, 8 * 184],
     bases := [(.edi, 3, 0), (.esp, 0, 0)], slots := ⟨[0xFF, 0, 0, 0xFF <<< 1448]⟩, wbases := [(0, 0, 3)],
     argLen := 24, argBases := [(12, 1), (8, 2), (20, 3)], stk := [some 8], room := 20 }
 

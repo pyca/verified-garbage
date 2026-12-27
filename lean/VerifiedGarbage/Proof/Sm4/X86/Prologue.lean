@@ -76,40 +76,40 @@ theorem entry_addr {b : BitVec 32} {e j : Nat} :
   simp only [wordAddr, addr]
   rw [VG.Offset.add_add, show 4 * tableSlot + 32 * e + 4 * j = 4 * (tableSlot + 8 * e + j) by omega_arith]
 
-/-- `mov eax, [ecx]; bswap eax; mov [edi], eax`. -/
+/-- `mov ebx, [ecx]; bswap ebx; mov [edi], ebx`. -/
 theorem keyWord_ok (s : State) {b : BitVec 32} (hb : s.gpr sb = b) (hw : ScrIn s.wr b)
     (h : InRegions (s.rd ++ s.wr) (addr (s.gpr .ecx) 0) 4) :
     ∃ s', runBlock isa keyWord s = some s' ∧
       s'.mem = s.mem.writeW (wordAddr b 0) (bswap (s.mem.readW (addr (s.gpr .ecx) 0) 32)) ∧
-      (∀ r, r ≠ .eax → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+      (∀ r, r ≠ .ebx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   let x := s.mem.readW (addr (s.gpr .ecx) 0) 32
-  let s₂ := (s.setReg .eax x).setReg .eax (bswap x)
+  let s₂ := (s.setReg .ebx x).setReg .ebx (bswap x)
   have hw₂ : InRegions s₂.wr (s₂.ea (VG.Impl.Aes.X86.slotAt sb 0)) 4 := by
     show InRegions s.wr (wordAddr (s₂.gpr sb) 0) 4
     rw [show s₂.gpr sb = b by
-      simp only [s₂, RegUpd.gpr_setReg_of_ne _ _ (show sb ≠ .eax by decide), hb]]
+      simp only [s₂, RegUpd.gpr_setReg_of_ne _ _ (show sb ≠ .ebx by decide), hb]]
     exact hw.slot (by decide)
-  refine ⟨{ s₂ with mem := s₂.mem.writeW (s₂.ea (VG.Impl.Aes.X86.slotAt sb 0)) (s₂.gpr .eax) }, ?_, ?_,
+  refine ⟨{ s₂ with mem := s₂.mem.writeW (s₂.ea (VG.Impl.Aes.X86.slotAt sb 0)) (s₂.gpr .ebx) }, ?_, ?_,
     fun r hr => by
       show s₂.gpr r = _
       simp only [s₂, RegUpd.gpr_setReg_of_ne _ _ hr], rfl, rfl⟩
-  · rw [keyWord, runBlock_cons, show exec (.mov .eax (.mem (at_ .ecx 0))) s = some (s.setReg .eax x) by
+  · rw [keyWord, runBlock_cons, show exec (.mov .ebx (.mem (at_ .ecx 0))) s = some (s.setReg .ebx x) by
         simp [exec, readSrc, State.load32, at_, ea_mk, h, x], runStep_some, runBlock_cons,
-      show exec (.bswap .eax) (s.setReg .eax x) = some s₂ by simp only [exec, RegUpd.gpr_setReg_self]; rfl,
+      show exec (.bswap .ebx) (s.setReg .ebx x) = some s₂ by simp only [exec, RegUpd.gpr_setReg_self]; rfl,
       runStep_some, runBlock_cons]
     simp only [VG.Impl.Aes.X86.st, exec, State.store32, hw₂, ↓reduceIte, runStep_some, runBlock_nil]
-  · show s.mem.writeW (s₂.ea (VG.Impl.Aes.X86.slotAt sb 0)) (s₂.gpr .eax) = _
+  · show s.mem.writeW (s₂.ea (VG.Impl.Aes.X86.slotAt sb 0)) (s₂.gpr .ebx) = _
     rw [RegUpd.gpr_setReg_self]
     congr 1
     show wordAddr (s₂.gpr sb) 0 = _
-    simp only [s₂, RegUpd.gpr_setReg_of_ne _ _ (show sb ≠ .eax by decide), hb]
+    simp only [s₂, RegUpd.gpr_setReg_of_ne _ _ (show sb ≠ .ebx by decide), hb]
 
 /-- The round key at `ecx` to the entry at `kp`. -/
 theorem keyOne_step {s : State} {b sched : BitVec 32} {e i : Nat} (hp : SchedPre s b sched)
     (hkp : s.gpr kp = b + BitVec.ofNat 32 (4 * tableSlot + 32 * e)) (he : e < 32)
     (hr : s.gpr .ecx = sched + BitVec.ofNat 32 (4 * i)) (hi : i < 32) :
     ∃ s', runBlock isa keyOne s = some s' ∧
-      (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .edx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      (∀ r, r ≠ .ebx → r ≠ .edx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Frame [⟨(b + BitVec.ofNat 32 (4 * tableSlot + 32 * e)).setWidth 64, 32⟩, ⟨wordAddr b 0, 4⟩] s.mem s'.mem ∧
       W32.WordRel (entryW s'.mem b e) (fun _ => (Spec.Sm4.scheduleAt s.mem (sched.setWidth 64)).getD i 0) := by
   have hfit := hp.scr.fit
@@ -153,9 +153,9 @@ theorem keyOne_step {s : State} {b sched : BitVec 32} {e i : Nat} (hp : SchedPre
       keyPlanes.all fun i => i.dst != some r) = true := by decide +kernel
   have k₂ : ∀ r ∈ [Reg.eax, .ecx, .esp, .ebp, .esi, .edi], s₂.gpr r = s₁.gpr r := fun r hr =>
     o₂ r (List.all_eq_true.mp hall₂ r hr)
-  refine ⟨s₂, ?_, fun r h0 h1 h2 => ?_, by rw [rd₂, rd₁], by rw [wr₂, wr₁], ?_, fun b' hb' i' hi' j hj => ?_⟩
+  refine ⟨s₂, ?_, fun r h1 h2 => ?_, by rw [rd₂, rd₁], by rw [wr₂, wr₁], ?_, fun b' hb' i' hi' j hj => ?_⟩
   · rw [keyOne, runBlock_app, e₁, Option.bind_some, e₂]
-  · rw [k₂ r (by revert h0 h1 h2; cases r <;> decide), o₁ r h0]
+  · rw [k₂ r (by revert h1 h2; cases r <;> decide), o₁ r h1]
   · refine Frame.trans (fun x hx => ?_) (f₂.mono fun r hr => ?_)
     · rw [m₁]
       simp only [Mem.writeW, Mem.write]
@@ -189,11 +189,11 @@ def kpStep : Dir → Instr
 
 /-- The loop's body. -/
 def tableBody (dir : Dir) : List Instr :=
-  keyOne ++ ([addI .ecx 4, kpStep dir, subI .ebp 1] : List Instr)
+  keyOne ++ ([addI .ecx 4, kpStep dir, subI .eax 1] : List Instr)
 
 theorem keys_eq (dir : Dir) :
     keys dir = .seq (.block (([.mov .ecx (.mem (argOp 0))] : List Instr) ++
-      kpAt (match dir with | .encrypt => tableSlot | .decrypt => tableSlot + 8 * 31) ++ ([movI .ebp 32] : List Instr)))
+      kpAt (match dir with | .encrypt => tableSlot | .decrypt => tableSlot + 8 * 31) ++ ([movI .eax 32] : List Instr)))
       (.loop (.block (tableBody dir)) .ne) := by
   cases dir <;> rfl
 
@@ -263,7 +263,7 @@ structure KInv (s₀ : State) (b sched : BitVec 32) (dir : Dir) (m : Nat) (s : S
   pre : SchedPre s b sched
   kpv : s.gpr kp = b + BitVec.ofNat 32 (kpAtIter dir m)
   ptr : s.gpr .ecx = sched + BitVec.ofNat 32 (4 * m)
-  cnt : s.gpr .ebp = BitVec.ofNat 32 (32 - m)
+  cnt : s.gpr .eax = BitVec.ofNat 32 (32 - m)
   ent : ∀ i < m, W32.WordRel (entryW s.mem b (entOf dir i))
     (fun _ => (Spec.Sm4.scheduleAt s₀.mem (sched.setWidth 64)).getD i 0)
   frame : Frame [⟨b.setWidth 64, 4 * tableEnd⟩] s₀.mem s.mem
@@ -299,25 +299,25 @@ theorem keyIter_ok (dir : Dir) {s₀ s : State} {b sched : BitVec 32} {m : Nat} 
   rw [hsched] at E₁
   obtain ⟨s₂, e₂, r₂, -, o₂, m₂, rd₂, wr₂⟩ := addI_ok s₁ .ecx 4
   obtain ⟨s₃, e₃, r₃, o₃, m₃, rd₃, wr₃⟩ := kpStep_ok dir s₂ (b := b) hm
-    (by rw [o₂ _ (by decide), o₁ _ (by decide) (by decide) (by decide), hi.kpv])
-  obtain ⟨s₄, e₄, c₄, z₄, o₄, m₄, rd₄, wr₄⟩ := subI_ok s₃ .ebp 1
-  have hc₃ : s₃.gpr .ebp = BitVec.ofNat 32 (32 - m) := by
-    rw [o₃ _ (by decide), o₂ _ (by decide), o₁ _ (by decide) (by decide) (by decide), hi.cnt]
+    (by rw [o₂ _ (by decide), o₁ _ (by decide) (by decide), hi.kpv])
+  obtain ⟨s₄, e₄, c₄, z₄, o₄, m₄, rd₄, wr₄⟩ := subI_ok s₃ .eax 1
+  have hc₃ : s₃.gpr .eax = BitVec.ofNat 32 (32 - m) := by
+    rw [o₃ _ (by decide), o₂ _ (by decide), o₁ _ (by decide) (by decide), hi.cnt]
   have hmem : s₄.mem = s₁.mem := by rw [m₄, m₃, m₂]
   have hb₄ : s₄.gpr sb = s.gpr sb := by
-    rw [o₄ _ (by decide), o₃ _ (by decide), o₂ _ (by decide), o₁ _ (by decide) (by decide) (by decide)]
+    rw [o₄ _ (by decide), o₃ _ (by decide), o₂ _ (by decide), o₁ _ (by decide) (by decide)]
   have hf₁ : Frame [⟨b.setWidth 64, 4 * tableEnd⟩] s₀.mem s₁.mem :=
     hi.frame.trans (f₁.sub fun r hr => ⟨_, List.mem_singleton_self _, entry_sub hfit he r hr⟩)
   refine ⟨s₄, ?_, ⟨hpre.congr hb₄ (by rw [rd₄, rd₃, rd₂, rd₁]) (by rw [wr₄, wr₃, wr₂, wr₁]),
       by rw [o₄ _ (by decide), r₃], ?_, ?_, fun i hi' => ?_, by rw [hmem]; exact hf₁,
       fun r h0 h1 h2 h3 hk hl => by
-        rw [o₄ r hl, o₃ r hk, o₂ r h2, o₁ r h0 h1 h3, hi.regs r h0 h1 h2 h3 hk hl],
+        rw [o₄ r h0, o₃ r hk, o₂ r h2, o₁ r h1 h3, hi.regs r h0 h1 h2 h3 hk hl],
       by rw [rd₄, rd₃, rd₂, rd₁, hi.rd], by rw [wr₄, wr₃, wr₂, wr₁, hi.wr]⟩, ?_⟩
   · rw [tableBody, runBlock_app, e₁, Option.bind_some,
-      show ([addI .ecx 4, kpStep dir, subI .ebp 1] : List Instr) =
-        [addI .ecx 4] ++ ([kpStep dir] ++ [subI .ebp 1]) from rfl,
+      show ([addI .ecx 4, kpStep dir, subI .eax 1] : List Instr) =
+        [addI .ecx 4] ++ ([kpStep dir] ++ [subI .eax 1]) from rfl,
       runBlock_app, e₂, Option.bind_some, runBlock_app, e₃, Option.bind_some, e₄]
-  · rw [o₄ _ (by decide), o₃ _ (by decide), r₂, o₁ _ (by decide) (by decide) (by decide), hi.ptr,
+  · rw [o₄ _ (by decide), o₃ _ (by decide), r₂, o₁ _ (by decide) (by decide), hi.ptr,
       show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl, VG.Offset.add_add, show 4 * m + 4 = 4 * (m + 1) by omega_arith]
   · rw [c₄, hc₃, show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, VG.Offset.ofNat_sub_ofNat (by omega_arith),
       show 32 - m - 1 = 32 - (m + 1) by omega_arith]
@@ -371,7 +371,7 @@ theorem keys_wp (dir : Dir) {s₀ : State} {b sched : BitVec 32} (hp : SchedPre 
   obtain ⟨s₁, e₁, c₁, o₁, m₁, rd₁, wr₁⟩ := ldArg_ok s₀ .ecx 0 harg
   obtain ⟨s₂a, e₂a, k₂a, o₂a, m₂a, rd₂a, wr₂a, -, -⟩ := movR_ok s₁ kp .edi
   obtain ⟨s₂, e₂, k₂, -, o₂, m₂, rd₂, wr₂⟩ := addI_ok s₂a kp (BitVec.ofNat 32 (4 * k))
-  obtain ⟨s₃, e₃, l₃, o₃, m₃, rd₃, wr₃⟩ := movI_ok s₂ .ebp 32
+  obtain ⟨s₃, e₃, l₃, o₃, m₃, rd₃, wr₃⟩ := movI_ok s₂ .eax 32
   have hinv : KInv s₀ b sched dir 0 s₃ := by
     refine ⟨hp.congr (by rw [o₃ _ (by decide), o₂ _ (by decide), o₂a _ (by decide), o₁ _ (by decide)])
         (by rw [rd₃, rd₂, rd₂a, rd₁]) (by rw [wr₃, wr₂, wr₂a, wr₁]),
@@ -379,12 +379,12 @@ theorem keys_wp (dir : Dir) {s₀ : State} {b sched : BitVec 32} (hp : SchedPre 
          rw [o₃ _ (by decide), k₂, k₂a, o₁ _ (by decide), hb]; cases dir <;> rfl,
       by rw [o₃ _ (by decide), o₂ _ (by decide), o₂a _ (by decide), c₁, hr]; simp,
       by rw [l₃]; rfl, fun i hi => by omega_arith, by rw [m₃, m₂, m₂a, m₁]; exact Frame.refl _ _,
-      fun r _ _ h2 _ hk hl => by rw [o₃ r hl, o₂ r hk, o₂a r hk, o₁ r h2], by rw [rd₃, rd₂, rd₂a, rd₁],
+      fun r h0 _ h2 _ hk _ => by rw [o₃ r h0, o₂ r hk, o₂a r hk, o₁ r h2], by rw [rd₃, rd₂, rd₂a, rd₁],
       by rw [wr₃, wr₂, wr₂a, wr₁]⟩
   refine WP.seq (WP.of_runBlock ⟨s₃, ?_, WP.mono (keyLoop_wp dir hinv) fun s h => ?_⟩)
   · rw [kpAt, show ([Instr.mov .ecx (.mem (argOp 0))] ++ [movR kp .edi, addI kp (BitVec.ofNat 32 (4 * k))] ++
-        [movI .ebp 32] : List Instr) = [.mov .ecx (.mem (argOp 0))] ++ ([movR kp .edi] ++
-          ([addI kp (BitVec.ofNat 32 (4 * k))] ++ [movI .ebp 32])) from rfl,
+        [movI .eax 32] : List Instr) = [.mov .ecx (.mem (argOp 0))] ++ ([movR kp .edi] ++
+          ([addI kp (BitVec.ofNat 32 (4 * k))] ++ [movI .eax 32])) from rfl,
       runBlock_app, e₁, Option.bind_some, runBlock_app, e₂a, Option.bind_some, runBlock_app, e₂,
       Option.bind_some, e₃]
   · refine ⟨h.pre, ⟨by rw [h.pre.base]; exact h.pre.scr, fun e he => ?_⟩, h.frame, h.regs, h.rd, h.wr⟩

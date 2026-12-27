@@ -12,7 +12,7 @@ tail buffer and back, of which `vg_sm4_ecb_encrypt` and `vg_sm4_ecb_decrypt`
 
 * The round keys are bitsliced into the table at slot 96, in the order the
   rounds use them: `rk₀ … rk₃₁` for encryption, `rk₃₁ … rk₀` for decryption
-  (§7.2), counting in `ebp`, the schedule's pointer in `ecx`. Decryption
+  (§7.2), counting in `eax`, the schedule's pointer in `ecx`. Decryption
   then runs the same rounds as encryption.
 * Each group of up to eight blocks is copied to the tail buffer, bitsliced,
   run through the 32 rounds (eight times four, the state's words taking the
@@ -43,15 +43,15 @@ def kpAt (k : Nat) : List Instr := [movR kp .edi, addI kp (BitVec.ofNat 32 (4 * 
 /-- The loop over the round keys: round key `i` (at `ecx`) to the entry at
 `kp`, which `step` moves to the next. -/
 def keyLoop (step : Instr) : Prog isa :=
-  .loop (.block (keyOne ++ [addI .ecx 4, step, subI .ebp 1])) .ne
+  .loop (.block (keyOne ++ [addI .ecx 4, step, subI .eax 1])) .ne
 
 /-- Encryption's table: round key `i` to entry `i`. -/
 def encKeys : Prog isa :=
-  .seq (.block ([.mov .ecx (.mem (argOp 0))] ++ kpAt tableSlot ++ [movI .ebp 32])) (keyLoop (addI kp 32))
+  .seq (.block ([.mov .ecx (.mem (argOp 0))] ++ kpAt tableSlot ++ [movI .eax 32])) (keyLoop (addI kp 32))
 
 /-- Decryption's table: round key `i` to entry `31 - i`. -/
 def decKeys : Prog isa :=
-  .seq (.block ([.mov .ecx (.mem (argOp 0))] ++ kpAt (tableSlot + 8 * 31) ++ [movI .ebp 32]))
+  .seq (.block ([.mov .ecx (.mem (argOp 0))] ++ kpAt (tableSlot + 8 * 31) ++ [movI .eax 32]))
     (keyLoop (subI kp 32))
 
 def keys : Dir → Prog isa
@@ -83,29 +83,33 @@ def copyBlocks : Prog isa :=
       .store (at_ .ebx 4) .eax, .mov .eax (.mem (at_ .edx 8)), .store (at_ .ebx 8) .eax,
       .mov .eax (.mem (at_ .edx 12)), .store (at_ .ebx 12) .eax, addI .edx 16, addI .ebx 16, subI .ecx 1]) .ne
 
-/-- `ecx := min(ebp, 8)`, the blocks of this group. -/
+/-- `ecx := min(esi, 8)`, the blocks of this group. -/
 def countR : Prog isa :=
-  .seq (.block [movR .ecx .ebp, .alu .cmp .ebp (.imm 8)]) (.ite .b (.block []) (.block [movI .ecx 8]))
+  .seq (.block [movR .ecx .esi, .alu .cmp .esi (.imm 8)]) (.ite .b (.block []) (.block [movI .ecx 8]))
 
-/-- The data pointer and the blocks left from their slots to `esi` and `ebp`,
+/-- The data pointer and the blocks left from their slots to `r` and `esi`,
 and the blocks of this group to `ecx`. -/
-def groupCount : Prog isa := .seq (.block [movS .esi modeDSlot, movS .ebp modeNSlot]) countR
+def groupCount (r : Reg) : Prog isa := .seq (.block [movS r modeDSlot, movS .esi modeNSlot]) countR
 
 /-- `r := ` the tail buffer's address. -/
 def tailAddr (r : Reg) : List Instr := [movR r .edi, addI r (BitVec.ofNat 32 (4 * tailSlot))]
 
 /-- The group's blocks to the tail buffer, and the data pointer and the
-blocks left back to their slots. -/
+blocks left back to their slots: the data pointer is where the copy
+stopped (`edx`) less what it copied (`ebx` less the tail buffer's address). -/
 def copyIn : Prog isa :=
-  .seq groupCount (.seq (.block ([movR .edx .esi] ++ tailAddr .ebx))
-    (.seq copyBlocks (.block [st modeDSlot .esi, st modeNSlot .ebp])))
+  .seq (groupCount .edx) (.seq (.block (tailAddr .ebx))
+    (.seq copyBlocks (.block [subR .edx .ebx, addR .edx .edi, addI .edx (BitVec.ofNat 32 (4 * tailSlot)),
+      st modeDSlot .edx, st modeNSlot .esi])))
 
 /-- The tail buffer back to the group's blocks. -/
-def copyOut : Prog isa := .seq groupCount (.seq (.block (tailAddr .edx ++ [movR .ebx .esi])) copyBlocks)
+def copyOut : Prog isa := .seq (groupCount .ebx) (.seq (.block (tailAddr .edx)) copyBlocks)
 
-/-- On to the next group, the data pointer and the blocks left (still in
-`esi` and `ebp`) back to their slots (Z set when none are left). -/
+/-- On to the next group: the data pointer (where the copy stopped, `ebx`,
+less what it copied, plus 128) and the blocks left (still in `esi`) back to
+their slots (Z set when none are left). -/
 def advance : Prog isa :=
-  .seq countR (.block [addI .esi 128, subR .ebp .ecx, st modeDSlot .esi, st modeNSlot .ebp])
+  .seq countR (.block [subR .ebx .edx, addR .ebx .edi, addI .ebx (BitVec.ofNat 32 (4 * tailSlot + 128)),
+    subR .esi .ecx, st modeDSlot .ebx, st modeNSlot .esi])
 
 end VG.Impl.Sm4.X86

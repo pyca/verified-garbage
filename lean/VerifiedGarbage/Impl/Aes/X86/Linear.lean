@@ -14,9 +14,9 @@ Number the bits of a word, and the words, in binary. The transpose exchanges
 three bits of the number of the bit with the three of the number of the
 word, one after the other: each time, four pairs of words exchange the half
 of their bits that have the one bit set in the one word and clear in the
-other (`exchange`). The pairs that differ in the low bit of the word's
-number, or the next, are within a group of four words, so those two passes
-are done for each group in registers (`orthoGroup`), and then the last.
+other (`exchange`), a pair at a time in `eax` and `ebx` through `ecx`
+(`orthoX`): the two low bits for each group of four words (`orthoGroup`),
+then the third.
 -/
 
 @[expose] public section
@@ -40,16 +40,18 @@ def mask1 : BitVec 32 := 0x55555555
 def mask2 : BitVec 32 := 0x33333333
 def mask4 : BitVec 32 := 0x0F0F0F0F
 
+/-- Words `k` and `k'`: the bit `n` (1, 2 or 4) of the numbers, through
+`eax`, `ebx` and `ecx`. -/
+def orthoX (k k' n : Nat) (m : BitVec 32) : List Instr :=
+  [movS .eax k, movS .ebx k'] ++ exchange .eax .ebx .ecx n m ++ [st k .eax, st k' .ebx]
+
 /-- Words `4 g … 4 g + 3`: the two low bits of the numbers. -/
 def orthoGroup (g : Nat) : List Instr :=
-  [movS .eax (4 * g), movS .ebx (4 * g + 1), movS .ecx (4 * g + 2), movS .edx (4 * g + 3)] ++
-  exchange .eax .ebx .ebp 1 mask1 ++ exchange .ecx .edx .ebp 1 mask1 ++
-  exchange .eax .ecx .ebp 2 mask2 ++ exchange .ebx .edx .ebp 2 mask2 ++
-  [st (4 * g) .eax, st (4 * g + 1) .ebx, st (4 * g + 2) .ecx, st (4 * g + 3) .edx]
+  orthoX (4 * g) (4 * g + 1) 1 mask1 ++ orthoX (4 * g + 2) (4 * g + 3) 1 mask1 ++
+  orthoX (4 * g) (4 * g + 2) 2 mask2 ++ orthoX (4 * g + 1) (4 * g + 3) 2 mask2
 
 /-- Words `k` and `k + 4`: the third bit. -/
-def orthoPair (k : Nat) : List Instr :=
-  [movS .eax k, movS .ebx (k + 4)] ++ exchange .eax .ebx .ebp 4 mask4 ++ [st k .eax, st (k + 4) .ebx]
+def orthoPair (k : Nat) : List Instr := orthoX k (k + 4) 4 mask4
 
 /-- The transpose. -/
 def ortho : List Instr := orthoGroup 0 ++ orthoGroup 1 ++ (List.range 4).flatMap orthoPair
