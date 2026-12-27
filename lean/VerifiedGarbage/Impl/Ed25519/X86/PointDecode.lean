@@ -13,8 +13,8 @@ def decodeY : List Instr :=
     .mov .eax (.mem (sc 124)), .alu .and .eax (.imm low31), .store (sc 124) .eax]
 
 def canonicalY : List Instr :=
-  [.mov .ebx (.imm 19), .mov .ecx (.imm 0), .mov .ebp (.imm 0)] ++
-    cols T 8 (fun k => [.addM (96 + 4 * k)]) ++
+  [.mov .ebx (.imm 19), .mov .ecx (.imm 0), .mov .esi (.imm 0)] ++
+    cols T 8 (fun k => [.addM (96 + 4 * k)]) .esi ++
       [.mov .eax (.mem (sc (T + 28))), .shift .shr .eax 31, .alu .test .eax (.reg .eax)]
 
 def pointDecode : Prog isa :=

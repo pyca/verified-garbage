@@ -56,13 +56,13 @@ theorem recoverCandidate_ct (base : BitVec 32) :
 
 theorem parityBlock_ct (base : BitVec 32) :
     RelCT isa (fun s t => s.gpr .edi = base ∧ t.gpr .edi = base)
-      (.block (Impl.X25519.X86.freeze 64 ++ recoverParity)) (fun _ _ => True) := by
+      (.block (Impl.X25519.X86.freeze 64 .esi ++ recoverParity)) (fun _ _ => True) := by
   apply VG.RelCT.taint (A := taint) (regsTaint [.edi]) _ (by native_taint_decide)
   exact fun _ _ h => edi_agree h.1 h.2
 
 theorem zeroBlock_ct (base : BitVec 32) :
     RelCT isa (fun s t => s.gpr .edi = base ∧ t.gpr .edi = base)
-      (.block (fieldZero 0)) (fun _ _ => True) := by
+      (.block (fieldZero 0 .esi)) (fun _ _ => True) := by
   apply VG.RelCT.taint (A := taint) (regsTaint [.edi]) _ (by native_taint_decide)
   exact fun _ _ h => edi_agree h.1 h.2
 
@@ -99,16 +99,16 @@ namespace VG.Proof.Ed25519.X86
 open VG VG.X86 VG.Impl.Ed25519.X86
 
 def SignCTPre (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) (s : State) : Prop :=
-  Ctx base s ∧ s.gpr .esi = signWord b ∧ env s.mem base 0 = x
+  Ctx base s ∧ wd s.mem base 32 = signWord b ∧ env s.mem base 0 = x
 
 theorem parityBlock_ok {s : State} {base : BitVec 32} (hs : Ctx base s)
-    (b : Bool) (hb : s.gpr .esi = signWord b) :
-    WP isa (.block (Impl.X25519.X86.freeze 64 ++ recoverParity)) s fun t =>
-      FieldKeep base s t ∧ t.zf = some (((env s.mem base 0).val % 2 == 1) == b) := by
+    (b : Bool) (hb : wd s.mem base 32 = signWord b) :
+    WP isa (.block (Impl.X25519.X86.freeze 64 .esi ++ recoverParity)) s fun t =>
+      FieldKeepE base s t ∧ t.zf = some (((env s.mem base 0).val % 2 == 1) == b) := by
   rw [WP.block_append_iff]
-  refine WP.mono (freezeField_ok hs 0) fun a ⟨ka, _, va⟩ => ?_
-  refine WP.mono (recoverParity_ok (ka.ctx hs) b (ka.keep.esi.trans hb)) fun t ⟨kt, _, tz⟩ => ?_
-  refine ⟨ka.trans kt, ?_⟩
+  refine WP.mono (freezeFieldS_ok hs 0) fun a ⟨ka, _, va⟩ => ?_
+  refine WP.mono (recoverParity_ok (ka.ctx hs) b ((ka.word32 hs).trans hb)) fun t ⟨kt, _, tz⟩ => ?_
+  refine ⟨ka.trans kt.e, ?_⟩
   change fe a.mem base 64 = _ at va
   rw [tz, va]
 
@@ -136,7 +136,7 @@ theorem recoverAdjustSign_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) 
     RelCT isa (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
       recoverAdjustSign (fun _ _ => True) := by
   have hw (s : State) (h : SignCTPre base b x s) :
-      WP isa (.block (Impl.X25519.X86.freeze 64 ++ recoverParity)) s fun t =>
+      WP isa (.block (Impl.X25519.X86.freeze 64 .esi ++ recoverParity)) s fun t =>
         Ctx base t ∧ t.zf = some ((x.val % 2 == 1) == b) := by
     refine WP.mono (parityBlock_ok h.1 b h.2.1) fun t ⟨kt, tz⟩ => ?_
     exact ⟨kt.ctx h.1, by rw [tz, h.2.2]⟩
@@ -171,7 +171,7 @@ theorem flagTest_ct {P : State → Prop} (base : BitVec 32) (c : Bool)
 
 theorem signCTPre_keep {base : BitVec 32} {b : Bool} {x : Spec.X25519.Fe} :
     ∀ s t, SignCTPre base b x s → FieldKeep base s t → t.mem = s.mem → SignCTPre base b x t :=
-  fun _ _ h kt mt => ⟨kt.ctx h.1, kt.keep.esi.trans h.2.1, by rw [mt]; exact h.2.2⟩
+  fun _ _ h kt mt => ⟨kt.ctx h.1, by rw [mt]; exact h.2.1, by rw [mt]; exact h.2.2⟩
 
 theorem recoverZero_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
     RelCT isa (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
@@ -180,17 +180,20 @@ theorem recoverZero_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
     (fun _ _ (h : SignCTPre base b x _ ∧ SignCTPre base b x _) => ⟨h.1.1.edi, h.2.1.edi⟩)
     (fun _ _ h => h)
   have hw (s : State) (h : SignCTPre base b x s) :
-      WP isa (.block (fieldZero 0)) s fun t =>
+      WP isa (.block (fieldZero 0 .esi)) s fun t =>
         SignCTPre base b x t ∧ t.zf = some (decide (x = 0)) := by
-    refine WP.mono (fieldZero_ok h.1 0) fun t ⟨kt, et, zt⟩ => ?_
-    exact ⟨⟨kt.ctx h.1, kt.keep.esi.trans h.2.1, by rw [et]; exact h.2.2⟩,
+    refine WP.mono (fieldZeroS_ok h.1 0) fun t ⟨kt, et, zt⟩ => ?_
+    exact ⟨⟨kt.ctx h.1, (kt.word32 h.1).trans h.2.1, by rw [et]; exact h.2.2⟩,
       by rw [zt, h.2.2]⟩
   have hp := ht.wp (fun s t h => ⟨hw s h.1, hw t h.2⟩)
   rw [recoverZero]
   refine VG.RelCT.seq hp (VG.RelCT.ite (M := isa) ?_ ?_ ?_)
   · exact fun _ _ h => h.2.1.2.trans h.2.2.2.symm
-  · apply VG.RelCT.taint (A := taint) (regsTaint []) _ (by native_taint_decide)
-    exact fun _ _ _ => regsTaint_agree (by simp)
+  · have lt : RelCT isa (fun s t => s.gpr .edi = base ∧ t.gpr .edi = base)
+        (.block [.mov .eax (.mem (Impl.X25519.X86.sc 32))]) (fun _ _ => True) := by
+      apply VG.RelCT.taint (A := taint) (regsTaint [.edi]) _ (by native_taint_decide)
+      exact fun _ _ h => edi_agree h.1 h.2
+    exact lt.mono (fun _ _ h => ⟨h.1.2.1.1.1.edi, h.1.2.2.1.1.edi⟩) (fun _ _ h => h)
   · exact recoverInvalid_ct.mono (fun _ _ _ => trivial) (fun _ _ h => h)
 
 theorem recoverSign_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
@@ -200,7 +203,7 @@ theorem recoverSign_ct (base : BitVec 32) (b : Bool) (x : Spec.X25519.Fe) :
       WP isa recoverZero s fun t =>
         SignCTPre base b x t ∧ t.gpr .eax = signWord (decide (x = 0) && b) := by
     refine WP.mono (recoverZero_ok h.1 b h.2.1) fun t ⟨kt, et, rt⟩ => ?_
-    exact ⟨⟨kt.ctx h.1, kt.keep.esi.trans h.2.1, by rw [et]; exact h.2.2⟩, by rw [rt, h.2.2]⟩
+    exact ⟨⟨kt.ctx h.1, (kt.word32 h.1).trans h.2.1, by rw [et]; exact h.2.2⟩, by rw [rt, h.2.2]⟩
   have hp := (recoverZero_ct base b x).wp (fun s t h => ⟨hw s h.1, hw t h.2⟩)
   have hf := flagTest_ct (P := SignCTPre base b x) base (decide (x = 0) && b) signCTPre_keep
   rw [recoverSign]
@@ -230,21 +233,21 @@ def rootCheckValue (y : Spec.X25519.Fe) (minus : Bool) : Bool :=
 
 theorem rootCheck_ct (base : BitVec 32) (b : Bool) (y : Spec.X25519.Fe) (minus : Bool) :
     RelCT isa (fun s t => RootCTState base b y s ∧ RootCTState base b y t)
-      (.block (fieldEqual 11 (if minus then 12 else 6)))
+      (.block (fieldEqual 11 (if minus then 12 else 6) .esi))
       (fun s t => (RootCTState base b y s ∧ s.zf = some (rootCheckValue y minus)) ∧
         (RootCTState base b y t ∧ t.zf = some (rootCheckValue y minus))) := by
   have ht : RelCT isa (fun s t => RootCTState base b y s ∧ RootCTState base b y t)
-      (.block (fieldEqual 11 (if minus then 12 else 6))) (fun _ _ => True) := by
+      (.block (fieldEqual 11 (if minus then 12 else 6) .esi)) (fun _ _ => True) := by
     cases minus
     · apply VG.RelCT.taint (A := taint) (regsTaint [.edi]) _ (by native_taint_decide)
       exact fun _ _ h => edi_agree h.1.1.1.edi h.2.1.1.edi
     · apply VG.RelCT.taint (A := taint) (regsTaint [.edi]) _ (by native_taint_decide)
       exact fun _ _ h => edi_agree h.1.1.1.edi h.2.1.1.edi
   have hw (s : State) (h : RootCTState base b y s) :
-      WP isa (.block (fieldEqual 11 (if minus then 12 else 6))) s fun t =>
+      WP isa (.block (fieldEqual 11 (if minus then 12 else 6) .esi)) s fun t =>
         RootCTState base b y t ∧ t.zf = some (rootCheckValue y minus) := by
-    refine WP.mono (fieldEqual_ok h.1.1 11 (if minus then 12 else 6)) fun t ⟨kt, te, tz⟩ => ?_
-    refine ⟨⟨⟨kt.ctx h.1.1, kt.keep.esi.trans h.1.2.1,
+    refine WP.mono (fieldEqualS_ok h.1.1 11 (if minus then 12 else 6)) fun t ⟨kt, te, tz⟩ => ?_
+    refine ⟨⟨⟨kt.ctx h.1.1, (kt.word32 h.1.1).trans h.1.2.1,
       (te 0 (by decide)).trans h.1.2.2⟩, (te 11 (by decide)).trans h.2.1,
       (te 6 (by decide)).trans h.2.2.1, (te 12 (by decide)).trans h.2.2.2⟩, ?_⟩
     rw [tz, rootCheckValue, h.2.1]
@@ -254,7 +257,7 @@ theorem rootCheck_ct (base : BitVec 32) (b : Bool) (y : Spec.X25519.Fe) (minus :
 
 /-- After `recoverRoot`: the root, if any, in slot 0. -/
 def SelCTState (base : BitVec 32) (b : Bool) (y : Spec.X25519.Fe) (s : State) : Prop :=
-  Ctx base s ∧ s.gpr .esi = signWord b ∧ ∀ x, rootSel y = some x → env s.mem base 0 = x
+  Ctx base s ∧ wd s.mem base 32 = signWord b ∧ ∀ x, rootSel y = some x → env s.mem base 0 = x
 
 theorem recoverRoot_ct (base : BitVec 32) (b : Bool) (y : Spec.X25519.Fe) :
     RelCT isa (fun s t => RootCTState base b y s ∧ RootCTState base b y t)
@@ -263,7 +266,7 @@ theorem recoverRoot_ct (base : BitVec 32) (b : Bool) (y : Spec.X25519.Fe) :
     apply VG.RelCT.taint (A := taint) (regsTaint []) _ (by native_taint_decide)
     exact fun _ _ _ => regsTaint_agree (by simp)
   have root2 : RelCT isa (fun s t => s.gpr .edi = base ∧ t.gpr .edi = base)
-      (.block (fieldCode [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18] ++ [.mov .eax (.imm 1)]))
+      (.block (fieldCodeS [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18] ++ [.mov .eax (.imm 1)]))
       (fun _ _ => True) := by
     apply VG.RelCT.taint (A := taint) (regsTaint [.edi]) _ (by native_taint_decide)
     exact fun _ _ h => edi_agree h.1 h.2
@@ -284,10 +287,10 @@ theorem recoverChecks_ct (base : BitVec 32) (b : Bool) (y : Spec.X25519.Fe) :
       WP isa recoverRoot s fun t =>
         SelCTState base b y t ∧ t.gpr .eax = signWord (rootSel y).isSome := by
     refine WP.mono (recoverRoot_ok h.1.1 y h.1.2.2 h.2.2.1 h.2.1 h.2.2.2) fun t ⟨kt, _, rt, xt⟩ => ?_
-    exact ⟨⟨kt.ctx h.1.1, kt.keep.esi.trans h.1.2.1, xt⟩, rt⟩
+    exact ⟨⟨kt.ctx h.1.1, (kt.word32 h.1.1).trans h.1.2.1, xt⟩, rt⟩
   have hp := (recoverRoot_ct base b y).wp (fun s t h => ⟨hw s h.1, hw t h.2⟩)
   have hf := flagTest_ct (P := SelCTState base b y) base (rootSel y).isSome
-    (fun _ _ h kt mt => ⟨kt.ctx h.1, kt.keep.esi.trans h.2.1, fun x hx => by rw [mt]; exact h.2.2 x hx⟩)
+    (fun _ _ h kt mt => ⟨kt.ctx h.1, by rw [mt]; exact h.2.1, fun x hx => by rw [mt]; exact h.2.2 x hx⟩)
   rw [recoverChecks]
   refine VG.RelCT.seq (hp.mono (fun _ _ h => h) (fun _ _ h => h.2))
     (VG.RelCT.seq hf (VG.RelCT.ite (M := isa) ?_ ?_ ?_))
@@ -350,24 +353,11 @@ theorem recoverPoint_ct (base sp : BitVec 32) (W : List Region) (b : Bool) (y : 
     · rw [tu, h.2.2]
     · rw [tn, h.2.2]
   have hp := ht.wp (fun s t h => ⟨hw s h.1, hw t h.2⟩)
-  have loadct : RelCT isa (fun s t => CandidateCTState base b y s ∧ CandidateCTState base b y t)
-      (.block [.mov .esi (.mem (Impl.X25519.X86.sc 32))]) (fun _ _ => True) := by
-    apply VG.RelCT.taint (A := taint) (regsTaint [.edi]) _ (by native_taint_decide)
-    exact fun _ _ h => edi_agree h.1.1.edi h.2.1.edi
-  have loadwp (s : State) (h : CandidateCTState base b y s) :
-      WP isa (.block [.mov .esi (.mem (Impl.X25519.X86.sc 32))]) s (RootCTState base b y) := by
-    refine Wp.wp_ldm h.1.edi (h.1.inRW (by decide) (by decide)) fun t kt => WP.block_nil ?_
-    have kb : t.gpr .esi = signWord b := kt.gpr.trans h.2.1
-    have ke := (IKeep.of_counter kt).ctx h.1
-    refine ⟨⟨ke, kb, ?_⟩, ?_, ?_, ?_⟩
-    · rw [kt.mem]; exact h.2.2.1
-    · rw [kt.mem]; exact h.2.2.2.1
-    · rw [kt.mem]; exact h.2.2.2.2.1
-    · rw [kt.mem]; exact h.2.2.2.2.2
-  have lp := loadct.wp (fun s t h => ⟨loadwp s h.1, loadwp t h.2⟩)
+  have conv : ∀ s, CandidateCTState base b y s → RootCTState base b y s :=
+    fun _ h => ⟨⟨h.1, h.2.1, h.2.2.1⟩, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩
   rw [recoverPoint]
-  exact VG.RelCT.seq (hp.mono (fun _ _ h => h) (fun _ _ h => h.2))
-    (VG.RelCT.seq (lp.mono (fun _ _ h => h) (fun _ _ h => h.2)) (recoverChecks_ct base b y))
+  exact VG.RelCT.seq (hp.mono (fun _ _ h => h) (fun _ _ h => ⟨conv _ h.2.1, conv _ h.2.2⟩))
+    (recoverChecks_ct base b y)
 
 end VG.Proof.Ed25519.X86
 end
@@ -518,7 +508,7 @@ theorem copyWords96_ct : RelCT isa (fun s t => s.gpr .edi = t.gpr .edi ∧ s.gpr
 theorem verifyScalar_ct {s₀ t₀ : State} (h : VerifyCTFacts s₀ t₀) :
     RelCT isa (VerifySaved s₀ t₀) (.block verifyScalar) (fun _ _ => True) := by
   have hc : RelCT isa (fun s t => s.gpr .edi = t.gpr .edi ∧ s.gpr .esi = t.gpr .esi)
-      (.block (copyWords 64 8 ++ scalarSubtract ++ ([.alu .test .ebx (.reg .ebx)] : List Instr))) (fun _ _ => True) := by
+      (.block (copyWords 64 8 ++ (scalarSubtract .esi ++ ([.alu .test .ebx (.reg .ebx)] : List Instr)))) (fun _ _ => True) := by
     apply VG.RelCT.taint (A := taint) (regsTaint [.edi, .esi]) _ (by native_taint_decide)
     intro s t h
     apply regsTaint_agree

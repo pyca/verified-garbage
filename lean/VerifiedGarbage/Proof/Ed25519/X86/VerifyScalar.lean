@@ -27,6 +27,22 @@ theorem scalarCarry_compare {x : BitVec 32} {s t : State}
   rw [beq_iff_eq, decide_eq_true_eq, hz, he]
   omega_using [hv, ht, hL]
 
+theorem scalarCarryS_compare {x : BitVec 32} {s t : State}
+    (hv : fe t.mem x T + 2 ^ 256 * VG.Proof.X25519.X86.accS t = fe s.mem x scalarR + (2 ^ 256 - Spec.Ed25519.L)) :
+    (t.gpr .ebx == 0) = decide (fe s.mem x scalarR < Spec.Ed25519.L) := by
+  have hr := fe_lt s.mem x scalarR
+  have ht := fe_lt t.mem x T
+  have hL := order_bound
+  have hc : VG.Proof.X25519.X86.accS t ≤ 1 := by omega_using [hv, hr, hL]
+  have he : (t.gpr .ebx).toNat = VG.Proof.X25519.X86.accS t := by
+    simp only [VG.Proof.X25519.X86.accS, v] at hc ⊢
+    omega_using [hc]
+  have hz : t.gpr .ebx = 0 ↔ (t.gpr .ebx).toNat = 0 :=
+    ⟨fun h => congrArg BitVec.toNat h, fun h => BitVec.eq_of_toNat_eq h⟩
+  apply Bool.eq_iff_iff.mpr
+  rw [beq_iff_eq, decide_eq_true_eq, hz, he]
+  omega_using [hv, ht, hL]
+
 theorem verifyScalar_ok {s₀ s : State}
     (hp : ScratchPre s₀ 3 4) (hi : SlicePre s₀ 3 (arg s₀ 1 + 32) 32)
     (hs : Saved s₀ (arg s₀ 3) s) :
@@ -42,12 +58,12 @@ theorem verifyScalar_ok {s₀ s : State}
       (wd s₀.mem (arg s₀ 1 + BitVec.ofNat 32 32) (0 + 4 * k)).toNat
     rw [Nat.zero_add]
     exact congrArg BitVec.toNat (wa k hk)
-  refine WP.block_append (WP.mono (scalarSubtract_ok (ha.ctx hp.fit hp.wr hp.stk)) fun b ⟨kb, fb, vb⟩ => ?_)
-  have hb := ha.of_offset hp.fit (Keep.scalar kb) fb (by decide) (by decide) (by decide)
+  refine WP.block_append (WP.mono (scalarSubtractS_ok (ha.ctx hp.fit hp.wr hp.stk)) fun b ⟨kb, fb, vb⟩ => ?_)
+  have hb := ha.of_offset hp.fit (KeepS.scalar kb) fb (by decide) (by decide) (by decide)
   refine Wp.wp_test fun t kt zt => WP.block_nil ?_
   refine ⟨⟨(congrFun kt.gpr .edi).trans hb.edi, (congrFun kt.gpr .esp).trans hb.esp,
     kt.rd.trans hb.rd, kt.wr.trans hb.wr, by rw [kt.mem]; exact hb.frame,
     by rw [kt.mem]; exact hb.saved, hb.stk⟩, ?_⟩
-  rw [zt, BitVec.and_self, scalarCarry_compare vb, fa]
+  rw [zt, BitVec.and_self, scalarCarryS_compare vb, fa]
 
 end VG.Proof.Ed25519.X86

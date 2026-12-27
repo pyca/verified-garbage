@@ -270,8 +270,9 @@ def WinAt (s₀ : State) (Aa : EPoint dZ) (R : Spec.Ed25519.Point) (i : Nat) (x 
 theorem doubleWindow_ct {s₀ t₀ : State} (h : VerifyCTFacts s₀ t₀) {Aa : EPoint dZ}
     {R : Spec.Ed25519.Point} {i : Nat} :
     RelCT isa (fun x y => WinAt s₀ Aa R i x ∧ WinAt t₀ Aa R i y) doubleWindow (fun _ _ => True) :=
-  VG.RelCT.taint (A := taint) (regsTaint [.edi, .esi])
-    (fun _ _ hh => agree_two ⟨saved_edi h hh.1.1.saved hh.2.1.saved, hh.1.2.1.trans hh.2.2.1.symm⟩)
+  VG.RelCT.taint (A := taint) (callTaintR [.esi])
+    (fun _ _ hh => callTaintR_agree (h.callPre hh.1.1.saved hh.2.1.saved) fun r hr => by
+      rw [List.mem_singleton.mp hr]; exact hh.1.2.1.trans hh.2.2.1.symm)
     (by native_taint_decide)
 
 theorem doubleWindow_at {s₀ x : State} {Aa : EPoint dZ} {R : Spec.Ed25519.Point} {i : Nat} (hi : i < 128)
@@ -591,13 +592,13 @@ theorem EqLoopCT.cond {base : BitVec 32} {P Q : Edwards.EPoint VG.Proof.Ed25519.
 theorem equalStep_ct (base : BitVec 32) (P Q : Edwards.EPoint VG.Proof.Ed25519.dZ) (n : Nat) :
     RelCT isa (fun s t => EqLoopCT base P Q n s ∧ EqLoopCT base P Q n t) equalStep (fun _ _ => True) := by
   have ht : RelCT isa (fun s t => EqLoopCT base P Q n s ∧ EqLoopCT base P Q n t)
-      (.block (fieldEqual 8 9)) (fun _ _ => True) := by
+      (.block (fieldEqualKeep 8 9)) (fun _ _ => True) := by
     apply VG.RelCT.taint (A := taint) (regsTaint [.edi]) _ (by native_taint_decide)
     exact fun _ _ h => edi_agree h.1.1.edi h.2.1.edi
   have hw (s : State) (h : EqLoopCT base P Q n s) :
-      WP isa (.block (fieldEqual 8 9)) s fun t => Ctx base t ∧ t.zf = some (decide (eqCond P Q n)) :=
-    WP.mono (fieldEqual_ok h.1 8 9) fun t k => ⟨k.1.ctx h.1, by
-      rw [k.2.2]; exact congrArg some (decide_eq_decide.mpr h.cond)⟩
+      WP isa (.block (fieldEqualKeep 8 9)) s fun t => Ctx base t ∧ t.zf = some (decide (eqCond P Q n)) :=
+    WP.mono (fieldEqualKeep_ok h.1 8 9) fun t k => ⟨k.1.ctx h.1, by
+      rw [k.2.2.2]; exact congrArg some (decide_eq_decide.mpr h.cond)⟩
   have hp := VG.RelCT.wp ht (fun s t h => ⟨hw s h.1, hw t h.2⟩)
   rw [equalStep]
   refine VG.RelCT.seq hp (VG.RelCT.ite (M := isa) ?_ ?_ ?_)

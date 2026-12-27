@@ -59,12 +59,19 @@ def dblOps : List FieldOp :=
 /-- One doubling. -/
 def dbl : Prog isa := .block (fieldCode dblOps)
 
-/-- A doubling, then `2³⁰` added to `esi`. -/
-def dblStep : List Instr := fieldCode dblOps ++ [.alu .add .esi (.imm 0x40000000)]
+/-- The working-space word that holds `esi` across a window's doublings, which sum their
+columns in `esi`. -/
+def WCNT : Nat := 936
+
+/-- A doubling, then `2³⁰` added to the word `WCNT`. -/
+def dblStep : List Instr :=
+  fieldCodeS dblOps ++ [.mov .eax (.mem (sc WCNT)), .alu .add .eax (.imm 0x40000000), .store (sc WCNT) .eax]
 
 /-- Four doublings, in a loop counted by the top two bits of `esi` (the byte counter, below
-`2³⁰`): adding `2³⁰` carries out of them the fourth time, leaving `esi` as it was. -/
-def doubleWindow : Prog isa := .loop (.block dblStep) .ae
+`2³⁰`), kept in the word `WCNT`: adding `2³⁰` carries out of them the fourth time, leaving the
+count as it was, which goes back to `esi`. -/
+def doubleWindow : Prog isa :=
+  .seq (.block [.store (sc WCNT) .esi]) (.seq (.loop (.block dblStep) .ae) (.block [.mov .esi (.mem (sc WCNT))]))
 
 /-- `A` from byte 7680 into slots 0–3 and into the table's entry 0; the counter `esi` = 1. -/
 def aTableInit : List Instr := pointTableRead 7680 ++ pointTableWrite 1024 ++ [.mov .esi (.imm 1)]

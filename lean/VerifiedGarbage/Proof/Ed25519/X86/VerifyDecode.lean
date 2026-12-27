@@ -34,6 +34,21 @@ private theorem eqOps_eval (e : Env) :
     evalOps pointEqualOps e 8 = e 0 * e 6 ∧ evalOps pointEqualOps e 9 = e 4 * e 2 ∧
     evalOps pointEqualOps e 10 = e 1 * e 6 ∧ evalOps pointEqualOps e 11 = e 5 * e 2 := ⟨rfl, rfl, rfl, rfl⟩
 
+/-- `esi` kept in the word `WCNT` across `fieldEqual`. -/
+theorem fieldEqualKeep_ok {x : BitVec 32} {s : State} (hc : Ctx x s) (a b : Slot) :
+    WP isa (.block (fieldEqualKeep a b)) s fun t => IKeep x s t ∧ wd t.mem x WCNT = s.gpr .esi ∧
+      (∀ i : Slot, i ≠ 21 → env t.mem x i = env s.mem x i) ∧
+      t.zf = some (decide (env s.mem x a = env s.mem x b)) := by
+  rw [fieldEqualKeep]
+  refine Wp.wp_stm hc.edi (hc.inW (by decide) (by decide)) fun u uu => ?_
+  obtain ku : IKeep x s u := IKeep.of_wcnt hc uu
+  obtain cu : Ctx x u := ku.ctx hc
+  obtain eu : env u.mem x = env s.mem x := by rw [uu.mem]; exact wcnt_env hc.fit _
+  obtain wu : wd u.mem x WCNT = s.gpr .esi := by rw [uu.mem]; exact wd_write_self _ _ _ _
+  refine WP.mono (fieldEqualS_ok cu a b) fun t ⟨kt, et, zt⟩ => ⟨ku.trans (IKeep.of_fieldE kt), ?_,
+    fun i hi => by rw [et i hi, eu], by rw [zt, eu]⟩
+  rw [wcnt_field cu kt, wu]
+
 /-- One pass of `equalStep`, with `esi = n` for `n` of 1 or 2. -/
 theorem equalStep_ok {x : BitVec 32} {s : State} (hc : Ctx x s) {n : Nat} (h1 : 1 ≤ n) (h2 : n ≤ 2)
     (hn : s.gpr .esi = BitVec.ofNat 32 n) :
@@ -42,14 +57,19 @@ theorem equalStep_ok {x : BitVec 32} {s : State} (hc : Ctx x s) {n : Nat} (h1 : 
         isa.eval .ne t = some (decide (n - 1 ≠ 0)) ∧
         env t.mem x 8 = env s.mem x 10 ∧ env t.mem x 9 = env s.mem x 11) ∧
       (env s.mem x 8 ≠ env s.mem x 9 → t.gpr .eax = 0 ∧ isa.eval .ne t = some false) := by
-  refine WP.seq (WP.mono (fieldEqual_ok hc 8 9) fun a ⟨ka, ea, za⟩ => ?_)
+  refine WP.seq (WP.mono (fieldEqualKeep_ok hc 8 9) fun a ⟨ka, wa, ea, za⟩ => ?_)
   apply WP.ite (decide (env s.mem x 8 = env s.mem x 9)) za
   · intro heq
+    obtain ca : Ctx x a := ka.ctx hc
+    refine Wp.wp_ldm ca.edi (ca.inRW (by decide) (by decide)) fun a' ua' => ?_
+    obtain ka' : IKeep x a a' := IKeep.of_counter ua'
+    obtain ea' : env a'.mem x = env a.mem x := by rw [ua'.mem]
     rw [WP.block_append_iff]
-    refine WP.mono (fieldCode_ok [.copy 8 10, .copy 9 11] (ka.ctx hc)) fun b ⟨kb, eb⟩ => ?_
+    refine WP.mono (fieldCode_ok [.copy 8 10, .copy 9 11] (ka'.ctx ca)) fun b ⟨kb, eb⟩ => ?_
     refine Wp.wp_movi fun c u₁ => Wp.wp_subi fun t u₂ _ z₂ => WP.block_nil ?_
-    have kab := IKeep.of_field (ka.trans kb)
-    have esi_b : b.gpr .esi = BitVec.ofNat 32 n := by rw [kb.keep.esi, ka.keep.esi, hn]
+    have kab := (ka.trans ka').trans (IKeep.of_field kb)
+    have esi_b : b.gpr .esi = BitVec.ofNat 32 n := by
+      rw [kb.keep.esi, ua'.gpr]; exact wa.trans hn
     refine ⟨kab.trans ((IKeep.of_field (FieldKeep.of_mem (updKeep u₁) u₁.mem)).trans (IKeep.of_counter u₂)),
       fun _ => ⟨by rw [u₂.other _ (by decide), u₁.gpr], ?_, ?_, ?_, ?_⟩,
       fun hne => absurd (of_decide_eq_true heq) hne⟩
@@ -57,11 +77,11 @@ theorem equalStep_ok {x : BitVec 32} {s : State} (hc : Ctx x s) {n : Nat} (h1 : 
     · show t.zf.map (!·) = _
       rw [z₂, u₁.other _ (by decide), esi_b, Wp.ofNat_pred h1, Wp.ofNat_beq_zero (by omega_using [h2])]
       cases h : decide (n - 1 = 0) <;> simp_all
-    · rw [u₂.mem, u₁.mem, eb]; exact ea 10 (by decide)
-    · rw [u₂.mem, u₁.mem, eb]; exact ea 11 (by decide)
+    · rw [u₂.mem, u₁.mem, eb, ea']; exact ea 10 (by decide)
+    · rw [u₂.mem, u₁.mem, eb, ea']; exact ea 11 (by decide)
   · intro hne
     refine Wp.wp_movi fun c u₁ => Wp.wp_movi fun d u₂ => Wp.wp_test fun t ft zt => WP.block_nil ?_
-    refine ⟨(IKeep.of_field ka).trans ((IKeep.of_field (FieldKeep.of_mem (updKeep u₁) u₁.mem)).trans
+    refine ⟨ka.trans ((IKeep.of_field (FieldKeep.of_mem (updKeep u₁) u₁.mem)).trans
         ((IKeep.of_counter u₂).trans (IKeep.of_field (FieldKeep.of_mem ⟨by rw [ft.gpr], by rw [ft.gpr],
           by rw [ft.gpr], ft.rd, ft.wr⟩ ft.mem)))),
       fun heq => absurd heq (of_decide_eq_false hne), fun _ => ⟨?_, ?_⟩⟩

@@ -14,14 +14,20 @@ and scratch; the result is exactly zero or one in EAX. -/
 namespace VG.Impl.Ed25519.X86
 open VG VG.X86 VG.Impl.X25519.X86
 
-def verifyScalar : List Instr := inputSliceWords 1 32 64 8 ++ scalarSubtract ++ [.alu .test .ebx (.reg .ebx)]
+def verifyScalar : List Instr :=
+  inputSliceWords 1 32 64 8 ++ scalarSubtract .esi ++ [.alu .test .ebx (.reg .ebx)]
 
 def pointEqualOps : List FieldOp := [.mul 8 0 6, .mul 9 4 2, .mul 10 1 6, .mul 11 5 2]
+
+/-- `esi` to the word `WCNT`, then `fieldEqual a b` summing in `esi`. -/
+def fieldEqualKeep (a b : Slot) : List Instr := .store (sc WCNT) .esi :: fieldEqual a b .esi
+
 /-- Slots 8 and 9 compared: if equal, slots 10 and 11 copied into them, `eax = 1` and `esi`
 counted down; otherwise `eax = 0` and `esi = 0`. ZF is clear while another comparison follows. -/
 def equalStep : Prog isa :=
-  .seq (.block (fieldEqual 8 9)) (.ite .e
-    (.block (fieldCode [.copy 8 10, .copy 9 11] ++ [.mov .eax (.imm 1), .alu .sub .esi (.imm 1)]))
+  .seq (.block (fieldEqualKeep 8 9)) (.ite .e
+    (.block (.mov .esi (.mem (sc WCNT)) :: (fieldCode [.copy 8 10, .copy 9 11] ++
+      [.mov .eax (.imm 1), .alu .sub .esi (.imm 1)])))
     (.block [.mov .eax (.imm 0), .mov .esi (.imm 0), .alu .test .esi (.reg .esi)]))
 
 /-- `eax = 1` if the points in slots 0–3 and 4–7 are equal (`X₁Z₂ = X₂Z₁` and `Y₁Z₂ = Y₂Z₁`):

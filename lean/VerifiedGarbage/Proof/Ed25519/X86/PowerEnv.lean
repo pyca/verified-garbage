@@ -41,6 +41,10 @@ theorem IKeep.of_call {x : BitVec 32} {s t : State} (h : CallKeep x s t) : IKeep
 theorem IKeep.of_field {x : BitVec 32} {s t : State} (h : FieldKeep x s t) : IKeep x s t :=
   IKeep.of_call h.call
 
+theorem IKeep.of_fieldE {x : BitVec 32} {s t : State} (h : FieldKeepE x s t) : IKeep x s t :=
+  ⟨h.keep.edi, h.keep.esp, h.keep.rd, h.keep.wr, h.frame.sub fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact ⟨_, List.mem_cons_self .., Region.sub_prefix (by decide)⟩⟩
+
 theorem IKeep.of_counter {x : BitVec 32} {s t : State} {v : BitVec 32}
     (h : Wp.Upd s t .esi v) : IKeep x s t :=
   ⟨h.other _ (by decide), h.other _ (by decide), h.rd, h.wr,

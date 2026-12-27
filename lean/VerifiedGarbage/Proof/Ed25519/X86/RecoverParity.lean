@@ -106,6 +106,37 @@ theorem fieldEqual_ok {x : BitVec 32} {s : State} (hc : Ctx x s) (a b : Slot) :
     simp only [show ∀ u v : VG.Spec.X25519.Fe, u - v = 0 ↔ u = v from
       fun _ _ => ⟨fun _ => by grind, fun _ => by grind⟩]
 
+/-! The same, the reduction summing in `esi` (not `ebp`). -/
+
+theorem fieldZeroS_ok {x : BitVec 32} {s : State} (hc : Ctx x s) (a : Slot) :
+    WP isa (.block (fieldZero a .esi)) s fun t => FieldKeepE x s t ∧ env t.mem x = env s.mem x ∧
+      t.zf = some (decide (env s.mem x a = 0)) := by
+  rw [fieldZero, WP.block_append_iff]
+  refine WP.mono (freezeFieldS_ok hc a) fun u ⟨ku, eu, vu⟩ => ?_
+  have ho : offset a + 32 ≤ 8192 := by have ha := a.isLt; simp only [offset]; omega_using [ha]
+  refine WP.mono (wordsZero_ok (ku.ctx hc) ho) fun t ⟨kt, mt, zt⟩ => ?_
+  refine ⟨ku.trans (FieldKeep.of_mem kt mt).e, by rw [mt, eu], ?_⟩
+  rw [zt, vu]
+  have he : (env s.mem x a).val = 0 ↔ env s.mem x a = 0 :=
+    ⟨fun h => Fin.ext h, fun h => congrArg Fin.val h⟩
+  simp only [he]
+
+theorem fieldEqualS_ok {x : BitVec 32} {s : State} (hc : Ctx x s) (a b : Slot) :
+    WP isa (.block (fieldEqual a b .esi)) s fun t => FieldKeepE x s t ∧
+      (∀ i : Slot, i ≠ 21 → env t.mem x i = env s.mem x i) ∧
+      t.zf = some (decide (env s.mem x a = env s.mem x b)) := by
+  rw [fieldEqual, WP.block_append_iff]
+  refine WP.mono (fieldCode_ok [.sub 21 a b] hc) fun u ⟨ku, eu⟩ => ?_
+  refine WP.mono (fieldZeroS_ok (ku.ctx hc) 21) fun t ⟨kt, et, zt⟩ => ?_
+  refine ⟨ku.e.trans kt, ?_, ?_⟩
+  · intro i hi
+    rw [et, eu]
+    exact Fun.update_of_ne hi _ _
+  · rw [zt, eu]
+    change some (decide (env s.mem x a - env s.mem x b = 0)) = _
+    simp only [show ∀ u v : VG.Spec.X25519.Fe, u - v = 0 ↔ u = v from
+      fun _ _ => ⟨fun _ => by grind, fun _ => by grind⟩]
+
 end VG.Proof.Ed25519.X86
 end
 
@@ -124,16 +155,18 @@ theorem parity_eq (w : BitVec 32) (b : Bool) :
   rcases Nat.mod_two_eq_zero_or_one w.toNat with h | h <;> rw [h] <;> cases b <;> decide
 
 theorem recoverParity_ok {x : BitVec 32} {s : State} (hc : Ctx x s)
-    (b : Bool) (hb : s.gpr .esi = signWord b) :
+    (b : Bool) (hb : wd s.mem x 32 = signWord b) :
     WP isa (.block recoverParity) s fun t => FieldKeep x s t ∧ t.mem = s.mem ∧
       t.zf = some ((fe s.mem x 64 % 2 == 1) == b) := by
   refine Wp.wp_ldm hc.edi (hc.inRW (by decide) (by decide)) fun a ha => ?_
-  refine Wp.wp_andi fun c hc' => Wp.wp_xor fun d hd => Wp.wp_test fun t ht zt => WP.block_nil ?_
+  refine Wp.wp_andi fun c hc' => ?_
+  have cc := ((updKeep ha).trans (updKeep hc')).ctx hc
+  refine Wp.wp_xorm cc.edi (cc.inRW (by decide) (by decide)) fun d hd => Wp.wp_test fun t ht zt => WP.block_nil ?_
   have kk := (updKeep ha).trans ((updKeep hc').trans (updKeep hd))
   have kt : Keep s t := kk.trans ⟨by rw [ht.gpr], by rw [ht.gpr], by rw [ht.gpr], ht.rd, ht.wr⟩
   have mt : t.mem = s.mem := by rw [ht.mem, hd.mem, hc'.mem, ha.mem]
   refine ⟨FieldKeep.of_mem kt mt, mt, ?_⟩
-  rw [zt, BitVec.and_self, hd.gpr, hc'.gpr, hc'.other .esi (by decide), ha.other .esi (by decide), hb, ha.gpr]
+  rw [zt, BitVec.and_self, hd.gpr, hc'.gpr, hc'.mem, ha.mem, show s.mem.readW (addr x 32) 32 = _ from hb, ha.gpr]
   rw [field_parity]
   exact congrArg some (parity_eq _ b)
 

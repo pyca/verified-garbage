@@ -312,10 +312,6 @@ theorem freezeField_ok {x : BitVec 32} {s : State} (hc : Ctx x s) (a : Slot) :
         (by simp only [T]; omega_using [fit]) (Or.inl (by simp only [offset, T]; omega_using [hk']))
 
 
-theorem IKeep.of_fieldE {x : BitVec 32} {s t : State} (h : FieldKeepE x s t) : IKeep x s t :=
-  ⟨h.keep.edi, h.keep.esp, h.keep.rd, h.keep.wr, h.frame.sub fun r hr => by
-    rw [List.mem_singleton.mp hr]; exact ⟨_, List.mem_cons_self .., Region.sub_prefix (by decide)⟩⟩
-
 /-- `freezeField_ok`, the reduction summing in `esi` (not `ebp`). -/
 theorem freezeFieldS_ok {x : BitVec 32} {s : State} (hc : Ctx x s) (a : Slot) :
     WP isa (.block (freeze (offset a) .esi)) s fun t => FieldKeepE x s t ∧

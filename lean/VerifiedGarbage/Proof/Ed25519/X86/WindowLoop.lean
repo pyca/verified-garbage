@@ -503,37 +503,100 @@ theorem dblCount_step {e u : BitVec 32} {n : Nat} (he : e.toNat < 2 ^ 30) (h1 : 
   · congr 1; omega_arith
   · simp only [decide_eq_decide]; omega_arith
 
+theorem dblS_ok {s : State} {x : BitVec 32} (hc : Ctx x s) {a : EPoint dZ}
+    (h : Rep (point (env s.mem x) 0 1 2 3) a) :
+    WP isa (.block (fieldCodeS dblOps)) s fun t => FieldKeepE x s t ∧
+      Rep (point (env t.mem x) 0 1 2 3) (a + a) ∧
+      ∀ i : Slot, 16 ≤ i.val → env t.mem x i = env s.mem x i := by
+  refine WP.mono (fieldCodeS_ok dblOps hc) fun t ⟨kt, vt⟩ => ⟨kt, ?_, fun i hi => ?_⟩
+  · rw [vt, dblOps_eval]; exact dblPoint_rep h.proj
+  · rw [vt]; exact point_ops_high _ (by decide) _ i hi
+
+/-- The slots lie below the word `WCNT`. -/
+theorem wcnt_env {x : BitVec 32} {m : Mem} (hx : x.toNat + 8192 ≤ 2 ^ 32) (v : BitVec 32) :
+    env (m.writeW (addr x WCNT) v) x = env m x := by
+  funext i
+  have hi := i.isLt
+  exact congrArg VG.Proof.X25519.toFe (fe_frame fun k hk =>
+    wd_frame1 ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 4)) hx
+      (by decide) (by simp only [offset]; omega_arith)
+      (Or.inl (by simp only [offset, WCNT]; omega_arith)))
+
+/-- A store into the word `WCNT` keeps what the internal functions keep. -/
+theorem IKeep.of_wcnt {x : BitVec 32} {s t : State} (hc : Ctx x s) {v : BitVec 32}
+    (h : Wp.Mupd s t (s.mem.writeW (addr x WCNT) v)) : IKeep x s t :=
+  ⟨by rw [h.gpr], by rw [h.gpr], h.rd, h.wr, by
+    rw [h.mem]
+    exact (Frame.refl _ _).writeW List.mem_cons_self _
+      (sub_contains (by have := hc.fit; omega_using [this]) (by decide) (by decide) (by decide))⟩
+
+/-- The word `WCNT` survives a doubling. -/
+theorem wcnt_field {x : BitVec 32} {s t : State} (hc : Ctx x s) (h : FieldKeepE x s t) :
+    wd t.mem x WCNT = wd s.mem x WCNT :=
+  wd_frame1 h.frame hc.fit (by decide) (by decide) (Or.inr (by decide))
+
 theorem doubleWindow_ok {s : State} {x : BitVec 32} (hc : Ctx x s) (hesi : (s.gpr .esi).toNat < 2 ^ 30)
     {a : EPoint dZ} (h : Rep (point (env s.mem x) 0 1 2 3) a) :
     WP isa doubleWindow s fun t => IKeep x s t ∧ t.gpr .esi = s.gpr .esi ∧
       Rep (point (env t.mem x) 0 1 2 3) ((16 : Nat) • a) ∧
       ∀ i : Slot, 16 ≤ i.val → env t.mem x i = env s.mem x i := by
-  refine WP.loop (M := isa) (Inv := fun n (t : State) => 1 ≤ n ∧ n ≤ 4 ∧
-    (t.gpr .esi).toNat = (s.gpr .esi).toNat + (4 - n) * 2 ^ 30 ∧ IKeep x s t ∧
-    Rep (point (env t.mem x) 0 1 2 3) ((2 ^ (4 - n) : Nat) • a) ∧
-    ∀ i : Slot, 16 ≤ i.val → env t.mem x i = env s.mem x i) ?_ 4 s
-    ⟨by decide, by decide, by simp, IKeep.refl _ _, by simpa using h, fun _ _ => rfl⟩
-  intro n t ⟨h1, h4, he, kt, rt, ht⟩
-  rw [dblStep, WP.block_append_iff]
-  refine WP.mono (dbl_ok (kt.ctx hc) rt) fun u ⟨ku, ru, hu⟩ => ?_
-  refine wp_addiC fun v hv cv => WP.block_nil ?_
-  obtain eu : (u.gpr .esi).toNat = (s.gpr .esi).toNat + (4 - n) * 2 ^ 30 := by rw [ku.keep.esi]; exact he
-  obtain ⟨ev, cv'⟩ := dblCount_step hesi h1 h4 eu
-  rw [cv'] at cv
-  obtain kv : IKeep x s v := kt.trans ((IKeep.of_field ku).trans (IKeep.of_counter hv))
-  obtain rv : Rep (point (env v.mem x) 0 1 2 3) ((2 ^ (4 - (n - 1)) : Nat) • a) := by
-    rw [hv.mem, show 4 - (n - 1) = (4 - n) + 1 by omega_arith, pow_succ, mul_comm, ← smul_smul, two_nsmul]
-    exact ru
-  obtain hv16 : ∀ i : Slot, 16 ≤ i.val → env v.mem x i = env s.mem x i :=
-    fun i hi => by rw [hv.mem, hu i hi, ht i hi]
-  rw [← hv.gpr] at ev
-  by_cases hn : n = 1
-  · subst hn
-    refine .inl ⟨by simp only [eval, cv]; rfl, kv, ?_, by simpa using rv, hv16⟩
-    apply BitVec.eq_of_toNat_eq
-    rw [ev]; omega_arith
-  · refine .inr ⟨by simp only [eval, cv, hn]; rfl, n - 1, by omega_arith, by omega_arith, by omega_arith,
-      by rw [ev, Nat.mod_eq_of_lt (by omega_arith)], kv, rv, hv16⟩
+  rw [doubleWindow]
+  refine WP.seq (Wp.wp_stm (o := WCNT) hc.edi (hc.inW (by decide) (by decide)) fun b ub => WP.block_nil ?_)
+  obtain kb : IKeep x s b := IKeep.of_wcnt hc ub
+  obtain eb : env b.mem x = env s.mem x := by rw [ub.mem]; exact wcnt_env hc.fit _
+  obtain wb : wd b.mem x WCNT = s.gpr .esi := by rw [ub.mem]; exact wd_write_self _ _ _ _
+  refine WP.seq (WP.mono (Q := fun (t : State) => IKeep x s t ∧ wd t.mem x WCNT = s.gpr .esi ∧
+      Rep (point (env t.mem x) 0 1 2 3) ((16 : Nat) • a) ∧
+      ∀ i : Slot, 16 ≤ i.val → env t.mem x i = env s.mem x i) ?_ fun (t : State) ⟨kt, wt, rt, ht⟩ => ?_)
+  · refine WP.loop (M := isa) (Inv := fun n (t : State) => 1 ≤ n ∧ n ≤ 4 ∧
+      (wd t.mem x WCNT).toNat = (s.gpr .esi).toNat + (4 - n) * 2 ^ 30 ∧ IKeep x s t ∧
+      Rep (point (env t.mem x) 0 1 2 3) ((2 ^ (4 - n) : Nat) • a) ∧
+      ∀ i : Slot, 16 ≤ i.val → env t.mem x i = env s.mem x i) ?_ 4 b
+      ⟨by decide, by decide, by simp [wb], kb, by simpa [eb] using h, fun _ _ => by rw [eb]⟩
+    intro n t ⟨h1, h4, he, kt, rt, ht⟩
+    obtain ct : Ctx x t := kt.ctx hc
+    rw [dblStep, WP.block_append_iff]
+    refine WP.mono (dblS_ok ct rt) fun u ⟨ku, ru, hu⟩ => ?_
+    obtain cu : Ctx x u := (IKeep.of_fieldE ku).ctx ct
+    refine Wp.wp_ldm cu.edi (cu.inRW (by decide) (by decide)) fun v uv => ?_
+    refine wp_addiC fun w uw cw => ?_
+    obtain cw' : Ctx x w := (IKeep.of_mem ⟨uw.other _ (by decide), uw.other _ (by decide),
+      uw.other _ (by decide), uw.rd, uw.wr⟩ uw.mem).ctx
+        ((IKeep.of_mem ⟨uv.other _ (by decide), uv.other _ (by decide), uv.other _ (by decide), uv.rd,
+          uv.wr⟩ uv.mem).ctx cu)
+    refine Wp.wp_stm cw'.edi (cw'.inW (by decide) (by decide)) fun y uy => WP.block_nil ?_
+    obtain eu : (wd u.mem x WCNT).toNat = (s.gpr .esi).toNat + (4 - n) * 2 ^ 30 := by
+      rw [wcnt_field ct ku]; exact he
+    obtain ⟨ev, cv'⟩ := dblCount_step hesi h1 h4 eu
+    have gw : w.gpr .eax = wd u.mem x WCNT + 0x40000000 := by
+      rw [uw.gpr, uv.gpr]
+    have cy : y.cf = some (decide (n = 1)) := by
+      rw [uy.cf, cw, uv.gpr, ← cv']
+    obtain my : y.mem = u.mem.writeW (addr x WCNT) (wd u.mem x WCNT + 0x40000000) := by
+      rw [uy.mem, gw, uw.mem, uv.mem]
+    obtain kuy : IKeep x u y := (IKeep.of_mem ⟨uv.other _ (by decide), uv.other _ (by decide),
+      uv.other _ (by decide), uv.rd, uv.wr⟩ uv.mem).trans ((IKeep.of_mem ⟨uw.other _ (by decide),
+        uw.other _ (by decide), uw.other _ (by decide), uw.rd, uw.wr⟩ uw.mem).trans (IKeep.of_wcnt cw' uy))
+    obtain kv : IKeep x s y := kt.trans ((IKeep.of_fieldE ku).trans kuy)
+    obtain ey : env y.mem x = env u.mem x := by rw [my]; exact wcnt_env hc.fit _
+    obtain rv : Rep (point (env y.mem x) 0 1 2 3) ((2 ^ (4 - (n - 1)) : Nat) • a) := by
+      rw [ey, show 4 - (n - 1) = (4 - n) + 1 by omega_arith, pow_succ, mul_comm, ← smul_smul, two_nsmul]
+      exact ru
+    obtain hv16 : ∀ i : Slot, 16 ≤ i.val → env y.mem x i = env s.mem x i :=
+      fun i hi => by rw [ey, hu i hi, ht i hi]
+    obtain wy : (wd y.mem x WCNT).toNat = ((s.gpr .esi).toNat + (4 - (n - 1)) * 2 ^ 30) % 2 ^ 32 := by
+      rw [my, wd_write_self]; exact ev
+    by_cases hn : n = 1
+    · subst hn
+      refine .inl ⟨by simp only [eval, cy]; rfl, kv, ?_, by simpa using rv, hv16⟩
+      apply BitVec.eq_of_toNat_eq
+      rw [wy]; omega_arith
+    · refine .inr ⟨by simp only [eval, cy, hn]; rfl, n - 1, by omega_arith, by omega_arith, by omega_arith,
+        by rw [wy, Nat.mod_eq_of_lt (by omega_arith)], kv, rv, hv16⟩
+  · obtain ct : Ctx x t := kt.ctx hc
+    refine Wp.wp_ldm ct.edi (ct.inRW (by decide) (by decide)) fun u uu => WP.block_nil ?_
+    refine ⟨kt.trans (IKeep.of_counter uu), by rw [uu.gpr]; exact wt, by rw [uu.mem]; exact rt,
+      fun i hi => by rw [uu.mem]; exact ht i hi⟩
 
 /-! ## Digits -/
 
