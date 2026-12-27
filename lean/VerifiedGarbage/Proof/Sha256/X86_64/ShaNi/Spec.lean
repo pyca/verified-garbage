@@ -4,6 +4,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Sse
 public import VerifiedGarbage.Proof.Sha256.Spec
 public import VerifiedGarbage.TCB.X86_64.Sse
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # SHA-256 with the SHA extensions: the values in the SSE registers
@@ -81,7 +82,7 @@ theorem schedule_eq (M : Block) (i : Nat) :
         (alignRight (quad M (i + 3)) (quad M (i + 2)) 4)) (quad M (i + 3)) = quad M (i + 4) := by
   have ess0 : sha256Sigma0 = ssig0 := rfl
   have ess1 : sha256Sigma1 = ssig1 := rfl
-  simp only [sha256Msg2, XBinOp.eval, alignRight_4, quad, dword_ofDwords_0, dword_ofDwords_1,
+  simp only [sha256Msg2, reduceXBinOpEval, alignRight_4, quad, dword_ofDwords_0, dword_ofDwords_1,
     dword_ofDwords_2, dword_ofDwords_3, ess0, ess1]
   have w0 := W_ge_rev M (4 * i)
   have w1 := W_ge_rev M (4 * i + 1)
@@ -99,12 +100,12 @@ theorem schedule_eq (M : Block) (i : Nat) :
 /-- Adding the working variables into the hash value, two registers at a time. -/
 theorem paddd_abef (v H : HashValue) :
     XBinOp.eval .paddd (abef v) (abef H) = abef (Vector.zipWith (· + ·) v H) := by
-  simp only [XBinOp.eval, abef, dword_ofDwords_0, dword_ofDwords_1, dword_ofDwords_2,
+  simp only [reduceXBinOpEval, abef, dword_ofDwords_0, dword_ofDwords_1, dword_ofDwords_2,
     dword_ofDwords_3, Vector.getElem_zipWith]
 
 theorem paddd_cdgh (v H : HashValue) :
     XBinOp.eval .paddd (cdgh v) (cdgh H) = cdgh (Vector.zipWith (· + ·) v H) := by
-  simp only [XBinOp.eval, cdgh, dword_ofDwords_0, dword_ofDwords_1, dword_ofDwords_2,
+  simp only [reduceXBinOpEval, cdgh, dword_ofDwords_0, dword_ofDwords_1, dword_ofDwords_2,
     dword_ofDwords_3, Vector.getElem_zipWith]
 
 end VG.Proof.Sha256.X86_64.ShaNi

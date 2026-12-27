@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.MdStream.X86_64.Common
 import VerifiedGarbage.Proof.MdStream.X86_64.Words
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # HMAC over any Merkle–Damgård hash function on x86-64: the outer block's padding
@@ -106,7 +107,7 @@ theorem padW_ok {H : Hash} {M : Md H.P.B H.P.N H.P.L} (hs : Shape M) (hok : M.le
   simp only [List.append_assoc, List.cons_append]
   refine head _ fun s₁ g₁ rd₁ wr₁ m₁ => wp_xbin ?_
   have z₀ : (XBinOp.eval .pxor (s₁.xmm .xmm0) (s₁.xmm .xmm0)) = 0 := by
-    simp only [XBinOp.eval, BitVec.xor_self]; rfl
+    simp only [reduceXBinOpEval, BitVec.xor_self]; rfl
   have c16 : H.padA + 16 * ((H.P.B - 16 - H.padA) / 16) = H.P.B - 16 := by omega_arith
   refine zst_ok H.padA ((H.P.B - 16 - H.padA) / 16) _ _ Q p (by rw [RegUpd.gpr_setXmm, g₁ _ (by decide), hbp])
     (by rw [RegUpd.xmm_setXmm_self, z₀]) (fun j hj => by rw [RegUpd.wr_setXmm, wr₁]; exact hw _ _ (by omega_arith))

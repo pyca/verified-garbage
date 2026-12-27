@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Bignum.Layout
 import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 
 /-! ### `Ffdh.PPC64LE.Cached.SearchProof.Call`, which this module and modules that import it used -/
 
@@ -97,7 +98,7 @@ theorem entry_ok {p : KeyPublic} {s : State} (h : KeyInput p s) :
   have b1 := a1; have b2 := a2; have b3 := a3; have b4 := a4
   rw [VG.Offset.add_add] at w1 w2 w3 w4 b1 b2 b3 b4
   have ea : exec (.addSp .r11 96) s = some (s.write .r11 (s.sp + BitVec.ofNat 64 96)) := by
-    simp [exec]
+    simp [reduceExec]
   refine WP.keep entryRegs ?_ (by decide)
   unfold entry writeController entryValues
   simp only [List.foldl_cons, List.foldl_nil]
@@ -411,7 +412,7 @@ theorem base_arguments_ok {p : KeyPublic} {original s : State} {used keys scalar
   obtain hv13 := hv 13 (by decide) (v := BitVec.ofNat 64 (p.Z / 8)) (by simp [KeyPublic.headers])
   simp only [Nat.reduceMul] at hv2 hv5 hv6 hv7 hv8 hv9 hv12 hv13
   obtain ea : ∀ t : State, exec (.addSp .r11 96) t = some (t.write .r11 (t.sp + BitVec.ofNat 64 96)) := by
-    intro t; simp [exec]
+    intro t; simp [reduceExec]
   obtain hwo : ∀ e, e + 8 ≤ 112 → InRegions (allocated 144 s).wr (Mont.off (callSp p) (32 + e)) 8 := by
     intro e he
     have := hw e he
@@ -513,7 +514,7 @@ theorem ctx_arguments_ok {p : KeyPublic} {original s : State} {used keys scalars
     change (stackArg original 6).toNat = p.ctxLen at hc
     rw [← hc, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   obtain ea : ∀ t : State, exec (.addSp .r12 328) t = some (t.write .r12 (t.sp + BitVec.ofNat 64 328)) := by
-    intro t; simp [exec]
+    intro t; simp [reduceExec]
   refine WP.keep [.r0, .r12] ?_ (by decide)
   unfold writeController ctxValues
   simp only [List.foldl_cons, List.foldl_nil]

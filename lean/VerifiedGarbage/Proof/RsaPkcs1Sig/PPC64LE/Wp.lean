@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.PPC64LE.Wp
 public import VerifiedGarbage.Impl.AesGcm.PPC64LE
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 
 /-!
 # RSASSA-PKCS1-v1_5 on PPC64LE: one instruction at a time
@@ -177,7 +178,7 @@ theorem wp_addSp {d : Reg} {imm : Nat}
     (k : ∀ s', Only [d] s s' → s'.gpr d = s.sp + BitVec.ofNat 64 imm → WP isa (.block is) s' Q)
     (h : imm < 2 ^ 15 := by decide) :
     WP isa (.block (.addSp d imm :: is)) s Q :=
-  ChaCha20Poly1305.PPC64LE.WP.cons (by simp [exec, show imm < 32768 from h])
+  ChaCha20Poly1305.PPC64LE.WP.cons (by simp [reduceExec, show imm < 32768 from h])
     (k _ (only_of_upd (ChaCha20Poly1305.PPC64LE.Upd.write _ _ _)) (ChaCha20Poly1305.PPC64LE.Upd.write _ _ _).gpr)
 
 theorem wp_mflr {d : Reg}

@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
 import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 
 /-!
 # ML-DSA on PPC64LE, deterministic message signing: the code before the hedged code
@@ -39,7 +40,7 @@ theorem det_hl (k : KeyArr) (L W : Nat) : Sig.noLists (detSig k L W).params = tr
 def setupSt (s : State) : State := ((execBlock isa setup s).map Prod.fst).getD s
 
 theorem setup_run (s : State) : execBlock isa setup s = some (setupSt s, []) := by
-  simp [setupSt, setup, execBlock, isa, exec, addrs]
+  simp [setupSt, setup, execBlock, isa, reduceExec, addrs]
 
 theorem setup_facts (s : State) :
     (setupSt s).gpr .r8 = s.syms "VG_MLDSA_ZERO_RND" ∧ (setupSt s).gpr .r9 = s.gpr .r8 ∧
@@ -47,7 +48,7 @@ theorem setup_facts (s : State) :
       (∀ q, q ≠ .r8 → q ≠ .r9 → q ≠ .r10 → q ≠ .r0 → (setupSt s).gpr q = s.gpr q) ∧
       (setupSt s).sp = s.sp ∧ (setupSt s).mem = s.mem ∧ (setupSt s).rd = s.rd ∧ (setupSt s).wr = s.wr ∧
       (setupSt s).syms = s.syms ∧ (setupSt s).lr = s.lr := by
-  simp only [setupSt, setup, execBlock, isa, exec, State.write, addrs]
+  simp only [setupSt, setup, execBlock, isa, reduceExec, State.write, addrs]
   refine ⟨by simp, by simp, by simp, fun q h8 h9 h10 h0 => by simp [h8, h9, h10, h0], ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp
 
 /-! ## The arguments and regions -/

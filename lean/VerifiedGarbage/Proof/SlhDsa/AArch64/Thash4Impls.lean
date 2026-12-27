@@ -61,22 +61,43 @@ theorem thash2_verified (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 appl
       ⟨s', e, a, fun _ k hk => ho k (Nat.lt_trans hk (by decide)) (.inr hk), hf⟩,
     Thash4.ct n hn sha3 apple true, ⟨_, thash4Sat_pre n hn⟩⟩
 
+/-- A check of code that is the check of its parts holds of `thash4` for any output size when it holds of
+the one for 16 bytes, which differs only in the block that writes the outputs, and of that block. -/
+theorem thash4_of_16 {f : Prog isa → Bool} (hf : ∀ a b, f (.seq a b) = (f a && f b)) {n : Nat}
+    {sha3 apple two : Bool} (h : f (Impl.SlhDsa.AArch64.Thash4.thash4 16 sha3 apple two) = true)
+    (hb : f (.block (Impl.SlhDsa.AArch64.Thash4.extract (Impl.SlhDsa.AArch64.Thash4.hybrid sha3 apple two) n ++
+      Impl.SlhDsa.AArch64.Thash4.restore)) = true) :
+    f (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) = true := by
+  unfold Impl.SlhDsa.AArch64.Thash4.thash4 at h ⊢
+  rw [hf, hf, hf, hf, Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true] at h ⊢
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, hb⟩
+
 theorem thash4_side (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
     Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) = true := by
-  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
+  refine thash4_of_16 (f := Scrub.sideAll fun i => !i.writesDit) (fun _ _ => rfl) ?_ ?_
+  · cases apple <;> cases sha3 <;> cases two <;> lit_decide
+  · generalize Impl.SlhDsa.AArch64.Thash4.hybrid sha3 apple two = hy
+    rcases hn with rfl | rfl | rfl <;> cases hy <;> lit_decide
 
-theorem thash4_depth (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
+theorem thash4_depth (n : Nat) (_ : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
     (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two).aarch64Depth ≤ 3 := by
-  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
+  refine of_decide_eq_true (thash4_of_16 (f := fun c => decide (c.aarch64Depth ≤ 3)) (fun a b => ?_) ?_ rfl)
+  · rw [← Bool.decide_and]; exact decide_eq_decide.mpr Nat.max_le
+  · cases apple <;> cases sha3 <;> cases two <;> lit_decide
 
 theorem thash4_plain (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
     Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) .rust true = true := by
-  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
+  refine thash4_of_16 (f := fun c => Impl.Frame.AArch64.plain c .rust true) (fun _ _ => rfl) ?_ ?_
+  · cases apple <;> cases sha3 <;> cases two <;> lit_decide
+  · generalize Impl.SlhDsa.AArch64.Thash4.hybrid sha3 apple two = hy
+    rcases hn with rfl | rfl | rfl <;> cases hy <;> lit_decide
 
 theorem thash4_framed (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
     CallsFramed.Recordable (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) true 0 := by
-  constructor
-  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
+  refine CallsFramed.recordable_of_plain (CallsFramed.rec_zero.trans ?_) ?_ (thash4_plain n hn sha3 apple two)
+  · refine thash4_of_16 (f := CallsFramed.B true) (fun _ _ => rfl) ?_ rfl
+    cases apple <;> cases sha3 <;> cases two <;> lit_decide
+  · cases apple <;> cases sha3 <;> cases two <;> rfl
 
 /-- `thash4`'s calls of the permutation are plain, for each output size, so that `calls_framed`
 finds it by instance in code generic over the variant rather than evaluating it. -/

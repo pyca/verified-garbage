@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.X86_64.Inline
 import VerifiedGarbage.Proof.Framework.X86_64.Abi
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 -- separate module: `WotsCT` runs the taint analysis, which needs a `meta import` of each of its imports;
 -- keeping the correctness proofs here keeps them out of that.
@@ -1157,7 +1158,7 @@ theorem wp_xorm {s : State} {is : List Instr} {Q : State → Prop} {d : Reg} {m 
     WP isa (.block (.alu .xor d (.mem m) :: is)) s Q := by
   refine WP.cons (s' := (arithFlags s (s.gpr d ^^^ s.mem.readW a 64) false false).setReg d
     (s.gpr d ^^^ s.mem.readW a 64)) ?_ (k _ (Upd.flags _ _ _ _ _ _))
-  simp [exec, execAlu, readSrc, State.load64, ha, hin]
+  simp [reduceExec, execAlu, readSrc, State.load64, ha, hin]
 
 /-- The masked copy of lane `k`'s value into chain `i` of the signature (at `rsi`). -/
 theorem capLane_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {k i j : Nat} {D : BitVec 64}

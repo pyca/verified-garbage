@@ -7,6 +7,7 @@ public import VerifiedGarbage.Spec.Rsa.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 
 /-!
 # DSA sampling on PPC64LE: the sampler's state
@@ -73,7 +74,7 @@ structure SEnv (E : SE) (R : List Byte) (s : State) : Prop where
 
 theorem exec_addSp {s : State} {d : Reg} {imm : Nat} (h : imm < 2 ^ 15) :
     exec (.addSp d imm) s = some (s.write d (s.sp + BitVec.ofNat 64 imm)) := by
-  simp only [exec, h, ite_true]
+  simp only [reduceExec, h, ite_true]
 
 theorem off_off (p : Addr) (a b : Nat) : off (off p a) b = off p (a + b) := by
   simp only [off, BitVec.add_assoc, BitVec.ofNat_add]

@@ -22,6 +22,7 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.Call
 public import VerifiedGarbage.Spec.Argon2.Contract
 public import VerifiedGarbage.TCB.PPC64LE.Target
 import VerifiedGarbage.Proof.Argon2.Dimensions
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 
 /-! ### `Argon2.PPC64LE.Derive.Parameters`, which this module and modules that import it used -/
 
@@ -665,7 +666,7 @@ theorem setup_ok {s₀ : State} (hp : DPre s₀) {is : List Instr} {Q : State �
   have hl : ∀ p ∈ savedSlots ++ argSlots, p.1 ≠ .r0 ∧ p.1 ≠ .r12 := by decide
   simp only [Impl.Argon2.PPC64LE.Derive.setup, List.cons_append, List.append_assoc]
   refine MdStream.PPC64LE.WP.cons (s' := (entry s₀).write .r12 (E s₀))
-    (by simp only [exec, show (0 : Nat) < 2 ^ 15 by decide, ite_true, entry_sp, h0]) ?_
+    (by simp only [reduceExec, show (0 : Nat) < 2 ^ 15 by decide, ite_true, entry_sp, h0]) ?_
   have u₁ := Upd.write (entry s₀) .r12 (E s₀)
   refine MdStream.PPC64LE.WP.cons exec_mflr ?_
   have u₂ := Upd.write ((entry s₀).write .r12 (E s₀)) .r0 ((entry s₀).write .r12 (E s₀)).lr

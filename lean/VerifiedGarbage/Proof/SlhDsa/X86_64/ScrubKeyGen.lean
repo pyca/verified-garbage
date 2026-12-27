@@ -46,7 +46,7 @@ theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
 /-- An instruction that does not clobber `rsp` does not write it. -/
 theorem writesSp_of_clobbers (i : Instr) (h : Taint.clobbers i .rsp = false) : isa.writesSp i = false := by
   rw [← Bool.not_eq_true', ← Taint.keepsSp_eq] at *
-  cases i <;> simp_all [reduceClobbers, reduceDstOf, Taint.keepsSp, Taint.ctorIdx_beq]
+  cases i <;> simp_all [reduceClobbers, reduceDstOf, Taint.reduceKeepsSp, Taint.ctorIdx_beq]
   exact ⟨fun e => h.1 e.symm, fun e => h.2 e.symm⟩
 
 theorem spSafe_of_nosp {c : Prog isa} (h : NoSp c) : c.all (fun i => !isa.writesSp i) = true := by

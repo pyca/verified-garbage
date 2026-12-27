@@ -16,6 +16,7 @@ import VerifiedGarbage.Proof.Aes.X86_64.Vaes.Rounds
 import VerifiedGarbage.Proof.Aes.X86_64.CodeLit
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # Interleaved counter mode and GHASH: a batch of eight blocks
@@ -280,25 +281,25 @@ theorem xor1M_ok (ix ld : Bool) (t : XReg) (b : XReg) (d : Nat) (s : State) (hb8
     rcases (by omega_using [hl] : l = 0 ∨ l = 1) with rfl | rfl <;> simp [s₁, State.lane_setV256, v]
   rw [WP.block_cons_iff]
   refine ⟨s₁, by
-    simp only [isa, exec, State.load256, ea_srcK, hinS, ite_true, Option.map_some]; rfl, ?_⟩
+    simp only [isa, reduceExec, State.load256, ea_srcK, hinS, ite_true, Option.map_some]; rfl, ?_⟩
   rw [WP.block_cons_iff]; refine ⟨s₂, rfl, ?_⟩
   rw [WP.block_cons_iff]
   have hg₂ : s₂.gpr = s.gpr := by simp [s₂, s₁]
   have hst : isa.exec (.vmovdquStore .l256 (dstK ix d) b) s₂ =
       some (s₂.setMem (s.mem.writeW a (s₂.ymm b))) := by
-    simp only [isa, exec, State.store256_eq, ea_dstK, oA_congr ix hg₂, s₂, s₁,
+    simp only [isa, reduceExec, State.store256_eq, ea_dstK, oA_congr ix hg₂, s₂, s₁,
       VOp.exec_wr, State.setV_wr, VOp.exec_mem, State.setV_mem, hin, ite_true, a]
   refine ⟨_, hst, WP.block_nil ?_⟩
   have z₂ : ∀ l < 2, s₂.lane b l = s.lane b l ^^^ s.mem.readW (as + BitVec.ofNat 64 (16 * l)) 128 :=
     fun l hl => by
-      simp only [s₂, lane_vbin256, ite_true, VBinOp.sse, ← l₁ l hl]
+      simp only [s₂, lane_vbin256, ite_true, reduceVBinOpSse, ← l₁ l hl]
       rcases (by omega_using [hl] : l = 0 ∨ l = 1) with rfl | rfl <;>
         simp [s₁, State.lane_setV256, hb8, VG.Proof.Aes.X86_64.AesNi.eval_pxor]
   refine ⟨⟨_, rfl⟩, fun l hl => ?_, by simp [s₂, s₁], by simp [s₂, s₁], by simp [s₂, s₁], fun r h1 h2 l hl => ?_⟩
   · simp only [State.setMem_mem]
     rw [StitchTo.blockAt_writeW_lane2 _ _ _ hl, StitchTo.ymm_lane2 _ _ hl, z₂ l hl,
       VG.Proof.Gcm.X86_64.pshufb_rev_xor, BitVec.xor_comm, ← VG.Proof.Gcm.X86_64.blockAt_eq]
-  · simp [s₂, s₁, lane_vbin256, State.lane_setV256, h1, h2]
+  · simp [s₂, s₁, State.lane_setV256, h1, h2]
 
 /-- `xorDataKM ix t ld regs j`: the pairs of blocks read at `oA ld + 32 (j + k)`,
 each XORed with the lanes of register `k` and written at
