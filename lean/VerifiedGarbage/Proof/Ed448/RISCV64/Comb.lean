@@ -803,32 +803,26 @@ private theorem product_preserves_ptrs : ∀ i ∈ combProduct, ∀ r ∈ pointe
   have h : combProduct.all (fun i => pointerRegs.all fun r => decide (dstOf i ≠ some r)) = true := by lit_decide
   exact fun i hi r hr => of_decide_eq_true (List.all_eq_true.mp (List.all_eq_true.mp h i hi) r hr)
 
+/-- One evaluation for every product: the generated code only adds to the operands' offsets. -/
+private theorem productLayout (o x y : Nat) : combProduct.map (rebase o x y) = product x y ++ reduce o := by
+  kernel_rfl
+
 /-- The shared product reads and writes the caller's field slots. -/
 private theorem product_rebased {o x y : Nat} {Q : State → Prop} {s : State}
     (ho : o + 56 ≤ 2048) (hx : x + 56 ≤ 2048) (hy : y + 56 ≤ 2048) (h : ProductPtrs o x y s)
-    (he : combProduct.map (rebase o x y) = product x y ++ reduce o)
     (wp : WP isa (.block (product x y ++ reduce o)) s Q) : WP isa (.block combProduct) s Q :=
-  rebase_wp ho hx hy combProduct h product_offsets product_preserves_ptrs (he ▸ wp)
+  rebase_wp ho hx hy combProduct h product_offsets product_preserves_ptrs (productLayout o x y ▸ wp)
 
 open VG.Proof.X25519.RISCV64 hiding V FS V_lt pass_ok limb_frame
 open VG.Proof.X448.RISCV64.R64 (clob64 mulSF addSF subSF Sep8 opsOk work sep8_sep1)
 open VG.Impl.X448.RISCV64 (ACC)
-
-private def hasProductLayout : COp → Prop
-  | .mul o x y => x ≠ y → combProduct.map (rebase o x y) = product x y ++ reduce o
-  | _ => True
-
-private theorem addProductLayouts (op : COp) (h : op ∈ addOps) : hasProductLayout op := by
-  simp only [addOps, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    first | trivial | (intro hne; exact absurd rfl hne) | (intro _; kernel_rfl)
 
 /-- Registers the shared addition can change. `s5` holds the returned public
 key's output pointer and `s3` holds the row number. -/
 abbrev addWrites : List Reg := [.ra, .s1, .s2] ++ work
 
 private theorem productCall_slots_ok {b : Addr} {o x y : Nat} {qs : List Nat} {v : Nat → Fe} {s : State}
-    (hxy : x ≠ y) (he : combProduct.map (rebase o x y) = product x y ++ reduce o)
+    (hxy : x ≠ y)
     (hq : Sep8 o qs = true) (ho : o + 56 ≤ ACC) (hx : x ∈ qs) (hy : y ∈ qs)
     (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) (h0 : s.gpr .a0 = s.gpr .s5) :
     WP isa (productCall o x y) s fun t => Rest addWrites s t ∧
@@ -860,7 +854,7 @@ private theorem productCall_slots_ok {b : Addr} {o x y : Nat} {qs : List Nat} {v
   rw [show Impl.X448.RISCV64.R64.mul o x y = .block (product x y ++ reduce o) by
     simp only [Impl.X448.RISCV64.R64.mul, ite_eq_right hxy]] at src
   refine WP.seq (callBody_wp (WP.mono (product_rebased (by omega_using [hA, ho])
-    (by omega_using [hA, hx']) (by omega_using [hA, hy']) rp he src) fun u ⟨ru, fu, su⟩ =>
+    (by omega_using [hA, hx']) (by omega_using [hA, hy']) rp src) fun u ⟨ru, fu, su⟩ =>
       ⟨ru.gpr .ra (by decide), ?_⟩))
   refine wp_mv fun t ut => WP.block_nil ?_
   have rku := rk.trans (ru.mono (by decide))
@@ -873,7 +867,7 @@ private theorem productCall_slots_ok {b : Addr} {o x y : Nat} {qs : List Nat} {v
   exact ⟨r, by rw [ut.mem, ← km]; exact fu, by rw [ut.mem]; exact su⟩
 
 private theorem addOp_ok {b : Addr} {qs : List Nat} {v : Nat → Fe} {s : State} (op : COp)
-    (hLayout : hasProductLayout op) (hq : Sep8 (toF op).out qs = true)
+    (hq : Sep8 (toF op).out qs = true)
     (ho : (toF op).out + 56 ≤ ACC) (hlo : (toF op).out + 56 ≤ SAVT1)
     (hx : (toF op).x ∈ qs) (hy : (toF op).y ∈ qs)
     (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) (h0 : s.gpr .a0 = s.gpr .s5) :
@@ -887,7 +881,7 @@ private theorem addOp_ok {b : Addr} {qs : List Nat} {v : Nat → Fe} {s : State}
       exact WP.mono (mulSF hq ho hx hy hc hS) fun _ ⟨hr, hf, hslots⟩ =>
         ⟨hr.mono (by decide), low_of hlo hf, hslots⟩
     · rw [ite_eq_right hxy]
-      exact WP.mono (productCall_slots_ok hxy (hLayout hxy) hq ho hx hy hc hS h0) fun _ ⟨hr, hf, hslots⟩ =>
+      exact WP.mono (productCall_slots_ok hxy hq ho hx hy hc hS h0) fun _ ⟨hr, hf, hslots⟩ =>
         ⟨hr, low_of hlo hf, hslots⟩
   | add o x y => exact WP.mono (addSF hq ho hx hy hc hS) fun _ ⟨hr, hf, hslots⟩ =>
       ⟨hr.mono (by decide), low_of hlo hf, hslots⟩
@@ -896,17 +890,17 @@ private theorem addOp_ok {b : Addr} {qs : List Nat} {v : Nat → Fe} {s : State}
 
 private theorem addProg_ok {b : Addr} : ∀ (ops : List COp) (qs : List Nat) (v : Nat → Fe) {s : State},
     opsOk (ops.map toF) qs = true → outsLow (ops.map toF) = true →
-    (∀ op ∈ ops, hasProductLayout op) → Ctx b s → SlotsOk s.mem b qs v → s.gpr .a0 = s.gpr .s5 →
+    Ctx b s → SlotsOk s.mem b qs v → s.gpr .a0 = s.gpr .s5 →
     WP isa (addProg ops) s fun t => Rest addWrites s t ∧ Frame (Low b) s.mem t.mem ∧
       SlotsOk t.mem b (outsQ (ops.map toF) qs) (runOps (ops.map toF) v)
-  | [], _, _, s, _, _, _, _, hS, _ => WP.block_nil ⟨Rest.refl _ _, Frame.refl _ _, hS⟩
-  | op :: ops, qs, v, _, hok, hlo, layouts, hc, hS, h0 => by
+  | [], _, _, s, _, _, _, hS, _ => WP.block_nil ⟨Rest.refl _ _, Frame.refl _ _, hS⟩
+  | op :: ops, qs, v, _, hok, hlo, hc, hS, h0 => by
     simp only [List.map_cons, opsOk, Bool.and_eq_true, decide_eq_true_eq, List.contains_iff_mem] at hok
     simp only [List.map_cons, outsLow, Bool.and_eq_true, decide_eq_true_eq] at hlo
     obtain ⟨⟨⟨⟨h1, h3⟩, h4⟩, h5⟩, h6⟩ := hok
-    refine WP.seq (WP.mono (addOp_ok op (layouts op List.mem_cons_self) h1 h3 hlo.1 h4 h5 hc hS h0)
+    refine WP.seq (WP.mono (addOp_ok op h1 h3 hlo.1 h4 h5 hc hS h0)
       fun u ⟨r, f, hS'⟩ => ?_)
-    refine WP.mono (addProg_ok ops _ _ h6 hlo.2 (fun p hp => layouts p (List.mem_cons_of_mem _ hp))
+    refine WP.mono (addProg_ok ops _ _ h6 hlo.2
       (hc.of_rest r (by decide)) hS' (by rw [r.gpr .a0 (by decide), r.gpr .s5 (by decide), h0]))
       (fun _ ⟨r', f', hS''⟩ => ⟨r.trans r', f.trans f', hS''⟩)
 
@@ -1006,7 +1000,7 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
   obtain d4 : FS s4.mem b DK = Spec.Ed448.d := by
     rw [keep DK (by decide), sl2 DK (dbl_sub DK (by decide)), (dbl_vals _).2, u1.mem]
     exact h.d
-  refine WP.mono (addProg_ok addOps AQ (FS s4.mem b) add_ok (by decide) addProductLayouts hc4 (fun _ _ => rfl)
+  refine WP.mono (addProg_ok addOps AQ (FS s4.mem b) add_ok (by decide) hc4 (fun _ _ => rfl)
     (by rw [r14.gpr .a0 (by decide), r14.gpr .s5 (by decide), h.output])) fun s5 ⟨r5, f5, slots5⟩ => ?_
   obtain p5 : ptOf (FS s5.mem b) = ptOf (runOps (addOps.map toF) (FS s4.mem b)) := by
     simp only [ptOf]

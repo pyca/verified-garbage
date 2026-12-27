@@ -15,11 +15,13 @@ public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Spec.Ed448.Contract
 public import VerifiedGarbage.TCB.RISCV64.Isa
 public import VerifiedGarbage.TCB.RISCV64.Target
+import VerifiedGarbage.Proof.Ed448.RISCV64.Lit
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RISCV64.StackScratchArgs
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.SigEval
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.LitHidden
 
 /-!
 # Ed448 on RISC-V, without secret residue
@@ -245,12 +247,21 @@ namespace VG.Proof.Ed448.RISCV64.Fn
 
 open VG.RISCV64 VG.RISCV64.Scrub VG.Proof.Ed448.RISCV64.Scrub
 
+/-- What `framedScrubbedAll` needs of the code of each function below. -/
+structure Sides : Prop where
+  publicKey : scrubSide Impl.Ed448.RISCV64.Whole.publicKeyCode 1328 0 [] = true
+  signCached : scrubSide Impl.Ed448.RISCV64.Whole.signCachedCode 1696 0 [] = true
+  verify : scrubSide Impl.Ed448.RISCV64.Whole.verifyCode 1616 32 [] = true
+
+/-- `Sides`: one kernel evaluation (`lit_decide_all`), which walks the code that the functions share once. -/
+theorem sides : Sides := by lit_decide_all
+
 theorem publicKey :
     VerifiedScrubbed target Impl.Ed448.RISCV64.Fn.publicKey (Spec.Ed448.publicKeyContract abi (1328 + 16)) 0 :=
   framedScrubbedAll (api := Spec.Ed448.publicKeyApi) (W := 1328)
     { code := Impl.Ed448.RISCV64.Whole.publicKeyCode,
       verified := Whole.publicKey_framed Proof.Ed448.baseLadder2_ok }
-    (publicKeyOut _) (by lit_decide)
+    (publicKeyOut _) sides.publicKey
     (hsat := by frame_sat)
 
 theorem signCached :
@@ -258,14 +269,14 @@ theorem signCached :
   framedScrubbedAll (api := Spec.Ed448.signCachedApi) (W := 1696)
     { code := Impl.Ed448.RISCV64.Whole.signCachedCode,
       verified := Whole.signCached_framed Proof.Ed448.baseLadder2_ok }
-    (signCachedOut _) (by lit_decide)
+    (signCachedOut _) sides.signCached
     (hsat := by exact Whole.signFrameSat_pre16)
 
 theorem verify :
     VerifiedScrubbed target Impl.Ed448.RISCV64.Fn.verify (Spec.Ed448.verifyContract abi (1616 + 16)) 32 :=
   framedScrubbedAll (api := Spec.Ed448.verifyApi) (W := 1616)
     { code := Impl.Ed448.RISCV64.Whole.verifyCode, verified := Whole.verify_framed Proof.Ed448.recover_ok }
-    (verifyOut _) (by lit_decide)
+    (verifyOut _) sides.verify
     (hsat := by frame_sat)
 
 end VG.Proof.Ed448.RISCV64.Fn

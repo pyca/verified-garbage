@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Ed448.RISCV64.VChecks
 public import VerifiedGarbage.Spec.Ed448.Contract
 public import VerifiedGarbage.Proof.Ed25519.RISCV64.Base
+import VerifiedGarbage.Proof.Ed448.RISCV64.Lit
 import VerifiedGarbage.Proof.Ed448.RISCV64.BaseInit
 import VerifiedGarbage.Proof.Ed448.RISCV64.BaseBits
 import VerifiedGarbage.Proof.Ed448.RISCV64.BaseSel
