@@ -112,7 +112,7 @@ def keyOff : Nat := 48
 /-- The table's base register in `crypt`. -/
 def tbr : Reg := .ebx
 /-- The pointer to the keys of the double round at hand. -/
-def kr : Reg := .ebp
+def kr : Reg := .esi
 
 /-- A constant to `d`. -/
 def tb (d : XReg) (off : Nat) : Instr := .movdquTbl d (at_ tbr off) tableName table
@@ -221,44 +221,45 @@ def crypt : Prog isa := .seq (.block cryptHead) (.seq rounds (.block cryptTail))
 /-! ## The keys -/
 
 /-- `(x >> n) & m` (`rot = false`) or `(x ror n) & m` of the word at
-`[src + off]`, to `ebp`. -/
+`[src + off]`, to `ecx`. -/
 def field (src : Reg) (off : Nat) (rot : Bool) (n : Nat) (m : BitVec 32) : List Instr :=
-  [.mov .ebp (.mem (at_ src off)), .shift (if rot then .ror else .shr) .ebp n, .alu .and .ebp (.imm m)]
+  [.mov .ecx (.mem (at_ src off)), .shift (if rot then .ror else .shr) .ecx n, .alu .and .ecx (.imm m)]
 
 /-- The two words of a round's keys, at `[esi + dst]`, from the round key in
 the eight bytes at `[src + off]` (48 bits, the first S-box's six the highest),
-through `ebx` and `ebp`. -/
+through `ebx` and `ecx`. -/
 def key (src : Reg) (off dst : Nat) : List Instr :=
-  field src off false 6 0x3f ++ [.mov .ebx (.reg .ebp)] ++
-  field src off false 10 0x3f00 ++ [.alu .or .ebx (.reg .ebp)] ++
-  field src off false 14 0x30000 ++ [.alu .or .ebx (.reg .ebp)] ++
-  field src (off + 4) true 14 0x3c0000 ++ [.alu .or .ebx (.reg .ebp)] ++
-  field src (off + 4) true 18 0x3f000000 ++ [.alu .or .ebx (.reg .ebp), .alu .or .ebx (.imm 0x40404040),
+  field src off false 6 0x3f ++ [.mov .ebx (.reg .ecx)] ++
+  field src off false 10 0x3f00 ++ [.alu .or .ebx (.reg .ecx)] ++
+  field src off false 14 0x30000 ++ [.alu .or .ebx (.reg .ecx)] ++
+  field src (off + 4) true 14 0x3c0000 ++ [.alu .or .ebx (.reg .ecx)] ++
+  field src (off + 4) true 18 0x3f000000 ++ [.alu .or .ebx (.reg .ecx), .alu .or .ebx (.imm 0x40404040),
     .store (at_ .esi dst) .ebx] ++
-  field src off false 4 0x3f00 ++ [.mov .ebx (.reg .ebp), .mov .ebp (.mem (at_ src off)),
-    .alu .and .ebp (.imm 0x3f), .alu .or .ebx (.reg .ebp)] ++
-  field src off false 8 0x3f0000 ++ [.alu .or .ebx (.reg .ebp)] ++
-  field src (off + 4) true 12 0x3f000000 ++ [.alu .or .ebx (.reg .ebp), .alu .or .ebx (.imm 0x40404040),
+  field src off false 4 0x3f00 ++ [.mov .ebx (.reg .ecx), .mov .ecx (.mem (at_ src off)),
+    .alu .and .ecx (.imm 0x3f), .alu .or .ebx (.reg .ecx)] ++
+  field src off false 8 0x3f0000 ++ [.alu .or .ebx (.reg .ecx)] ++
+  field src (off + 4) true 12 0x3f000000 ++ [.alu .or .ebx (.reg .ecx), .alu .or .ebx (.imm 0x40404040),
     .store (at_ .esi (dst + 4)) .ebx]
 
 /-- The table's address to the scratch buffer's first slot; the schedule's
-first round key at `eax` and the second key's last at `edx`, the rounds'
-keys at `esi`, and the count of the round keys of a key. -/
+first round key at `eax` and the second key's last at `edx`, and the rounds'
+keys at `esi`. -/
 def prepHead : List Instr :=
   [.store (at_ sb 0) .eax, .mov .eax (.mem (argOp 0)), .mov .edx (.reg .eax), .alu .add .edx (.imm 248),
-   .mov .esi (.reg sb), .alu .add .esi (.imm (BitVec.ofNat 32 keyOff)), .mov .ecx (.imm 16)]
+   .mov .esi (.reg sb), .alu .add .esi (.imm (BitVec.ofNat 32 keyOff))]
 
 /-- A round's keys of each of the three passes: the first key's forward, the
-second's backward, the third's forward. -/
+second's backward, the third's forward; CF is set but after the last (`eax`
+and `edx` meet in the middle of the second key). -/
 def prepBody : List Instr :=
   key .eax 0 0 ++ key .edx 0 128 ++ key .eax 256 256 ++
-  [.alu .add .eax (.imm 8), .alu .sub .edx (.imm 8), .alu .add .esi (.imm 8), .alu .sub .ecx (.imm 1)]
+  [.alu .add .eax (.imm 8), .alu .sub .edx (.imm 8), .alu .add .esi (.imm 8), .alu .cmp .eax (.reg .edx)]
 
 /-- The keys the rounds read, from the schedule in the first stack
 argument, and the table's address. -/
 def prepare : Prog isa :=
   .seq (.frame (.symPush .eax tableName) (.block []) (.pop .ecx 1))
-    (.seq (.block prepHead) (.loop (.block prepBody) .ne))
+    (.seq (.block prepHead) (.loop (.block prepBody) .b))
 
 /-- The core's slots, as many as the core's of the block function a round
 at a time (`dirCore`), so that the functions' working space is the same:

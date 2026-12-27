@@ -41,130 +41,129 @@ vg_triple_des_cfb64_encrypt_ssse3:
 	add edx, 248
 	mov esi, edi
 	add esi, 48
-	mov ecx, 16
 20:
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+4]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+4]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+4]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+4]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi], ebx
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+4]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+4]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+4], ebx
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx+4]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx+4]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx+4]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx+4]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+128], ebx
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [edx]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx+4]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [edx]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx+4]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+132], ebx
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+260]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+260]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+260]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+260]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+256], ebx
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+260]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+260]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+260], ebx
 	add eax, 8
 	sub edx, 8
 	add esi, 8
-	sub ecx, 1
-	jne 20b
+	cmp eax, edx
+	jb 20b
 	mov eax, DWORD PTR [esp+12]
 	mov DWORD PTR [edi+920], eax
 	mov eax, DWORD PTR [esp+16]
@@ -223,8 +222,8 @@ vg_triple_des_cfb64_encrypt_ssse3:
 	movd xmm0, esi
 	movdqu XMMWORD PTR [edi+32], xmm0
 	movd xmm7, ecx
-	mov ebp, edi
-	add ebp, 48
+	mov esi, edi
+	add esi, 48
 	mov edx, 3
 23:
 	mov ecx, 8
@@ -236,7 +235,7 @@ vg_triple_des_cfb64_encrypt_ssse3:
 	punpckldq xmm7, xmm0
 	movdqu xmm6, XMMWORD PTR [ebx]
 	pand xmm7, xmm6
-	movq xmm6, QWORD PTR [ebp]
+	movq xmm6, QWORD PTR [esi]
 	pxor xmm7, xmm6
 	movdqu xmm6, XMMWORD PTR [ebx+16]
 	movdqu xmm2, XMMWORD PTR [ebx+80]
@@ -336,7 +335,7 @@ vg_triple_des_cfb64_encrypt_ssse3:
 	punpckldq xmm7, xmm0
 	movdqu xmm6, XMMWORD PTR [ebx]
 	pand xmm7, xmm6
-	movq xmm6, QWORD PTR [ebp+8]
+	movq xmm6, QWORD PTR [esi+8]
 	pxor xmm7, xmm6
 	movdqu xmm6, XMMWORD PTR [ebx+16]
 	movdqu xmm2, XMMWORD PTR [ebx+80]
@@ -429,7 +428,7 @@ vg_triple_des_cfb64_encrypt_ssse3:
 	movdqu xmm7, XMMWORD PTR [edi+16]
 	pxor xmm7, xmm1
 	pxor xmm7, xmm5
-	add ebp, 16
+	add esi, 16
 	sub ecx, 1
 	jne 24b
 	movdqu xmm0, XMMWORD PTR [edi+32]
@@ -1867,130 +1866,129 @@ vg_triple_des_cfb64_encrypt_final_ssse3:
 	add edx, 248
 	mov esi, edi
 	add esi, 48
-	mov ecx, 16
 20:
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+4]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+4]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+4]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+4]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi], ebx
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+4]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+4]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+4], ebx
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx+4]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx+4]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx+4]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx+4]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+128], ebx
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [edx]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx+4]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [edx]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx+4]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+132], ebx
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+260]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+260]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+260]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+260]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+256], ebx
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+260]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+260]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+260], ebx
 	add eax, 8
 	sub edx, 8
 	add esi, 8
-	sub ecx, 1
-	jne 20b
+	cmp eax, edx
+	jb 20b
 	mov eax, DWORD PTR [esp+12]
 	mov DWORD PTR [edi+920], eax
 	mov eax, DWORD PTR [esp+16]
@@ -2049,8 +2047,8 @@ vg_triple_des_cfb64_encrypt_final_ssse3:
 	movd xmm0, esi
 	movdqu XMMWORD PTR [edi+32], xmm0
 	movd xmm7, ecx
-	mov ebp, edi
-	add ebp, 48
+	mov esi, edi
+	add esi, 48
 	mov edx, 3
 23:
 	mov ecx, 8
@@ -2062,7 +2060,7 @@ vg_triple_des_cfb64_encrypt_final_ssse3:
 	punpckldq xmm7, xmm0
 	movdqu xmm6, XMMWORD PTR [ebx]
 	pand xmm7, xmm6
-	movq xmm6, QWORD PTR [ebp]
+	movq xmm6, QWORD PTR [esi]
 	pxor xmm7, xmm6
 	movdqu xmm6, XMMWORD PTR [ebx+16]
 	movdqu xmm2, XMMWORD PTR [ebx+80]
@@ -2162,7 +2160,7 @@ vg_triple_des_cfb64_encrypt_final_ssse3:
 	punpckldq xmm7, xmm0
 	movdqu xmm6, XMMWORD PTR [ebx]
 	pand xmm7, xmm6
-	movq xmm6, QWORD PTR [ebp+8]
+	movq xmm6, QWORD PTR [esi+8]
 	pxor xmm7, xmm6
 	movdqu xmm6, XMMWORD PTR [ebx+16]
 	movdqu xmm2, XMMWORD PTR [ebx+80]
@@ -2255,7 +2253,7 @@ vg_triple_des_cfb64_encrypt_final_ssse3:
 	movdqu xmm7, XMMWORD PTR [edi+16]
 	pxor xmm7, xmm1
 	pxor xmm7, xmm5
-	add ebp, 16
+	add esi, 16
 	sub ecx, 1
 	jne 24b
 	movdqu xmm0, XMMWORD PTR [edi+32]
@@ -2634,130 +2632,129 @@ vg_triple_des_cfb64_decrypt_final_ssse3:
 	add edx, 248
 	mov esi, edi
 	add esi, 48
-	mov ecx, 16
 20:
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+4]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+4]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+4]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+4]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi], ebx
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+4]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+4]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+4], ebx
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx+4]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx+4]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx+4]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx+4]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+128], ebx
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [edx]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [edx+4]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [edx]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [edx+4]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+132], ebx
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+260]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+260]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+260]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+260]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+256], ebx
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+260]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+260]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+260], ebx
 	add eax, 8
 	sub edx, 8
 	add esi, 8
-	sub ecx, 1
-	jne 20b
+	cmp eax, edx
+	jb 20b
 	mov eax, DWORD PTR [esp+12]
 	mov DWORD PTR [edi+920], eax
 	mov eax, DWORD PTR [esp+16]
@@ -2816,8 +2813,8 @@ vg_triple_des_cfb64_decrypt_final_ssse3:
 	movd xmm0, esi
 	movdqu XMMWORD PTR [edi+32], xmm0
 	movd xmm7, ecx
-	mov ebp, edi
-	add ebp, 48
+	mov esi, edi
+	add esi, 48
 	mov edx, 3
 23:
 	mov ecx, 8
@@ -2829,7 +2826,7 @@ vg_triple_des_cfb64_decrypt_final_ssse3:
 	punpckldq xmm7, xmm0
 	movdqu xmm6, XMMWORD PTR [ebx]
 	pand xmm7, xmm6
-	movq xmm6, QWORD PTR [ebp]
+	movq xmm6, QWORD PTR [esi]
 	pxor xmm7, xmm6
 	movdqu xmm6, XMMWORD PTR [ebx+16]
 	movdqu xmm2, XMMWORD PTR [ebx+80]
@@ -2929,7 +2926,7 @@ vg_triple_des_cfb64_decrypt_final_ssse3:
 	punpckldq xmm7, xmm0
 	movdqu xmm6, XMMWORD PTR [ebx]
 	pand xmm7, xmm6
-	movq xmm6, QWORD PTR [ebp+8]
+	movq xmm6, QWORD PTR [esi+8]
 	pxor xmm7, xmm6
 	movdqu xmm6, XMMWORD PTR [ebx+16]
 	movdqu xmm2, XMMWORD PTR [ebx+80]
@@ -3022,7 +3019,7 @@ vg_triple_des_cfb64_decrypt_final_ssse3:
 	movdqu xmm7, XMMWORD PTR [edi+16]
 	pxor xmm7, xmm1
 	pxor xmm7, xmm5
-	add ebp, 16
+	add esi, 16
 	sub ecx, 1
 	jne 24b
 	movdqu xmm0, XMMWORD PTR [edi+32]
