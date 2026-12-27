@@ -1,0 +1,55 @@
+// The functions of `src/internal/vg_p521_carry_r_ifma.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
+// Each instruction the printer encodes is here as its text, and in
+// `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
+// gives.
+
+vg_p521_carry_r_ifma:
+	vmovdqu64 ymm0, YMMWORD PTR [r8]
+	vmovdqu64 ymm1, YMMWORD PTR [r8+32]
+	vmovdqu64 ymm2, YMMWORD PTR [r8+64]
+	vmovdqu64 ymm3, YMMWORD PTR [r8+96]
+	vmovdqu64 ymm4, YMMWORD PTR [r8+128]
+	vmovdqu64 ymm5, YMMWORD PTR [r8+160]
+	vmovdqu64 ymm6, YMMWORD PTR [r8+192]
+	vmovdqu64 ymm7, YMMWORD PTR [r8+224]
+	vmovdqu64 ymm8, YMMWORD PTR [r8+256]
+	vmovdqu64 ymm9, YMMWORD PTR [r8+288]
+	vmovdqu64 ymm10, YMMWORD PTR [r8+320]
+	vmovdqu64 ymm28, YMMWORD PTR [r10+448]
+	vmovdqu64 ymm29, YMMWORD PTR [r10+160]
+	vpsrlq ymm30, ymm0, 48
+	vpandq ymm0, ymm0, ymm28
+	vpsrlq ymm31, ymm1, 47
+	vpandq ymm1, ymm1, ymm29
+	vpaddq ymm1, ymm1, ymm30
+	vpsrlq ymm30, ymm2, 48
+	vpandq ymm2, ymm2, ymm28
+	vpaddq ymm2, ymm2, ymm31
+	vpsrlq ymm31, ymm3, 47
+	vpandq ymm3, ymm3, ymm29
+	vpaddq ymm3, ymm3, ymm30
+	vpsrlq ymm30, ymm4, 47
+	vpandq ymm4, ymm4, ymm29
+	vpaddq ymm4, ymm4, ymm31
+	vpsrlq ymm31, ymm5, 48
+	vpandq ymm5, ymm5, ymm28
+	vpaddq ymm5, ymm5, ymm30
+	vpsrlq ymm30, ymm6, 47
+	vpandq ymm6, ymm6, ymm29
+	vpaddq ymm6, ymm6, ymm31
+	vpsrlq ymm31, ymm7, 47
+	vpandq ymm7, ymm7, ymm29
+	vpaddq ymm7, ymm7, ymm30
+	vpsrlq ymm30, ymm8, 48
+	vpandq ymm8, ymm8, ymm28
+	vpaddq ymm8, ymm8, ymm31
+	vpsrlq ymm31, ymm9, 47
+	vpandq ymm9, ymm9, ymm29
+	vpaddq ymm9, ymm9, ymm30
+	vpsrlq ymm30, ymm10, 47
+	vpandq ymm10, ymm10, ymm29
+	vpaddq ymm10, ymm10, ymm31
+	vpaddq ymm0, ymm0, ymm30
+	ret
+	.p2align 6

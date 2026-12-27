@@ -232,7 +232,7 @@ theorem tbl_of_held {d : CombData} (hcd : c.comb = some d) {s₀ s : State} {bas
 
 /-- The tables, from the arguments' facts, at a state whose regions are the
 arguments' and whose memory changed only in the working space. -/
-theorem tbl_of {d : CombData} (hcd : c.comb = some d) {s₀ s : State} (hp : Pre c s₀) (hrd : s.rd = s₀.rd)
+theorem tbl_of {d : CombData} (hcd : c.comb = some d) {s₀ s : State} {xs : List Nat} (hp : Pre c s₀ xs) (hrd : s.rd = s₀.rd)
     (hu : Unch (s₀.gpr .r8) [(0, size)] s₀.mem s.mem) :
     TblMem s (s₀.syms d.tsym) (c.combWords d) ∧ ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs (s₀.gpr .r8) (s₀.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) :=
@@ -240,7 +240,7 @@ theorem tbl_of {d : CombData} (hcd : c.comb = some d) {s₀ s : State} (hp : Pre
 
 /-- The comb's tables, from the arguments' facts, for the configuration's
 `gtab`. -/
-theorem tbl_of_gtab {d : CombData} (hcd : c.gtab = some d) {s₀ s : State} (hp : Pre c s₀)
+theorem tbl_of_gtab {d : CombData} (hcd : c.gtab = some d) {s₀ s : State} {xs : List Nat} (hp : Pre c s₀ xs)
     (hrd : s.rd = s₀.rd) (hu : Unch (s₀.gpr .r8) [(0, size)] s₀.mem s.mem) :
     TblMem s (s₀.syms d.tsym) (c.combWords d) ∧ ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs (s₀.gpr .r8) (s₀.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) :=

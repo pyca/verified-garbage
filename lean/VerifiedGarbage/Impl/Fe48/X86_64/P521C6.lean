@@ -69,11 +69,14 @@ def mlP (ca cb : Bool) : Prog isa := .seq (.block (P521K.carsW ca cb)) mulkP
 def mulName (ca cb st : Bool) : String :=
   "vg_p521_mul" ++ (if ca then "_ca" else "") ++ (if cb then "_cb" else "") ++ (if st then "" else "_r") ++ "_ifma"
 
+/-- The name of a carry's function: whether it stores its result. -/
+def carName (st : Bool) : String := "vg_p521_carry" ++ (if st then "" else "_r") ++ "_ifma"
+
 /-- Its code; a product or carry after an empty block, where the proof reorders what it knows, at no cost in code. -/
 def Step.progs : Step → List (Prog isa)
   | .lin ins outs => [loopLin ins outs]
   | .mul ca cb a b o => [.block [], prodC (mulName ca cb (o != 0)) (mlP ca cb) false a b o]
-  | .car a o => [.block [], prodC "vg_p521_carry_ifma" (.block carA) true a 0 o]
+  | .car a o => [.block [], prodC (carName (o != 0)) (.block carA) true a 0 o]
 
 /-- Programs one after the other. -/
 def seqP : List (Prog isa) → Prog isa

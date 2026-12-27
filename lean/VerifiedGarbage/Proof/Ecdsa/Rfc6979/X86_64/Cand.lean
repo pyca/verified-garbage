@@ -377,7 +377,7 @@ theorem cand_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g m₀ t)
       (kv (by decide) (by omega_using [hD64])).trans hI₁.v, ?_, ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
-      · exact ⟨L.SCR, by simp, Offset.sub_base _ (by decide)⟩
+      · exact ⟨L.SCR, by simp, Offset.sub_base _ (Nat.le_trans (by decide) L.hz)⟩
       · exact ⟨⟨L.B + BitVec.ofNat 64 (24 + fT), 136⟩, by simp, Region.sub_prefix (by omega_using [hQ66])⟩
     · rw [show kArg P L = L.B + BitVec.ofNat 64 (24 + fT) from rfl, hbu, hbits,
         ofBytes_toBytes _ _ (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (by

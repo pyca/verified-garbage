@@ -316,60 +316,6 @@ theorem entryA_ok {xy : Nat → Nat → Fin p × Fin p} {s : State} (hc : CR bas
   rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
   · exact H 0 (by decide)
   · exact H 1 (by decide)
-
-theorem point_ok {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {s : State} (hc : CR base s) (hI : HEnt base T xy B s) {j : Nat} (hj : j < 88)
-    (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
-    WP isa HComb.point.inline s fun t => KeepRegs eR s t ∧ Unch base eW s.mem t.mem ∧ t.gpr .r12 = sg false ∧
-      ∃ x y, Holds 0 11 t [⟨0, 0, 1⟩, ⟨0, 1, 1⟩] (pX x y) ∧ En (C := Cv) (hpt xy B) 1 j x y := by
-  have hs := hc.scr
-  have hT := hI.tab
-  have nw := hs.nowrap
-  have he : hIdx B 6 2 (j % 44) (j / 44) < 32 := hIdx_lt B 6 2 _ _
-  have hc44 : j % 44 < 44 := Nat.mod_lt _ (by decide)
-  have e0 : HComb.point.inline = .seq (.block (HComb.digit ++ index ++ HComb.table)) (.seq HComb.select
-    (.block (([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 EN))] : List Instr) ++ (gEnt ++ signE)))) := rfl
-  rw [e0]
-  refine WP.seq ?_
-  rw [WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono_syms (digit_ok hs hj hb hI.dg) fun a ⟨⟨a1, a9, am⟩, ka⟩ sa => ?_
-  refine WP.mono_syms (index_ok (m := hIdx B 6 2 (j % 44) (j / 44) + 1) (by omega) a1) fun b ⟨⟨b8, b12, bm⟩, kb⟩ sb => ?_
-  rw [ite_eq_right (by omega : ¬ hIdx B 6 2 (j % 44) (j / 44) + 1 = 0), Nat.add_sub_cancel] at b8
-  rw [decide_eq_false (by omega)] at b12
-  refine WP.mono (table_ok hj (by rw [kb.gpr _ (by decide), ka.gpr _ (by decide), hb])) fun c ⟨⟨cd, cm⟩, kc⟩ => ?_
-  have k0 : KeepRegs eR s c := ((ka.mono (by decide)).trans (kb.mono (by decide))).trans (kc.mono (by decide))
-  have m0 : c.mem = s.mem := cm.trans (bm.trans am)
-  have hc' := hs.of_keepRegs k0 (by decide)
-  have o44 : 4608 * (j % 44) + 4608 ≤ 202752 := by omega
-  refine WP.seq (WP.mono (select_ok hc' he (by rw [kc.gpr _ (by decide)]; exact b8) cd (sub_in (by rw [k0.rd, k0.wr]; rw [sb, sa, hT.sym]; exact hT.rd) o44)
-    fun i hi => by rw [sb, sa, hT.sym, Offset.add_add]; exact hT.far _ (by omega)) fun d ⟨kd, ud, wd⟩ => ?_)
-  rw [sb, sa, hT.sym, m0] at wd
-  have hd := hc'.of_keepRegs kd (by decide)
-  have h3 : WP isa (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 EN))]) d fun u =>
-      (u.gpr .rdx = d.gpr .rdi + BitVec.ofNat 64 2880 ∧ u.mem = d.mem) ∧ KeepRegs [.rdx] d u := by
-    refine wpk _ ?_ rfl
-    have i1 : (BitVec.ofNat 32 EN).signExtend 64 = BitVec.ofNat 64 2880 := by decide
-    xrun [i1]
-  rw [WP.block_append_iff]
-  refine WP.mono h3 fun f ⟨⟨fd, fm⟩, kf⟩ => ?_
-  have k1 : KeepRegs eR s f := (k0.trans (kd.mono (by decide))).trans (kf.mono (by decide))
-  have u1 : Unch base eW s.mem f.mem := by rw [fm, ← m0]; exact ud
-  have hf := hc.next k1 (by decide) u1 (by decide)
-  have fd' : f.gpr .rdx = base + BitVec.ofNat 64 2880 := by rw [fd, hd.rdi]
-  refine WP.mono (entryA_ok hf (hT.val (j % 44) hc44 _ he) (fun i hi => ?_) (b := !hTop B 6 2 (j % 44) (j / 44)) ?_ fun o ho => by
-    rw [fd', Offset.add_add]; exact in_rd hf.scr (by omega) (by decide)) fun g ⟨⟨gg, gm, gr, gw⟩, x, y, H, hx, hy⟩ => ?_
-  · have := wd i hi
-    rw [← fm, Offset.add_add, ← Nat.add_assoc] at this
-    rw [fd', Mont.word, off, Offset.add_add]
-    exact this
-  · rw [kf.gpr _ (by decide), kd.gpr _ (by decide), kc.gpr _ (by decide), kb.gpr _ (by decide)]; exact a9
-  · exact ⟨⟨fun r hr => by rw [gg]; exact k1.gpr r hr, gr.trans k1.rd, gw.trans k1.wr⟩, by rw [gm]; exact u1,
-      by rw [gg, kf.gpr _ (by decide), kd.gpr _ (by decide), kc.gpr _ (by decide)]; exact b12, x, y, H, ⟨hx, hy⟩⟩
-
-theorem ent_ok {xy : Nat → Nat → Fin p × Fin p} {B : Nat} :
-    EntOk (C := Cv) par0 11 geo base HComb.point.inline eW (HEnt base T xy B) (2 * 44) 1 (hpt xy B) (fun _ => false) where
-  run _ _ hj r hI hb := point_ok (cr_iff.2 r) hI hj hb
-  keep s t h k hU hs := ⟨h.tab.next k hU (by decide) hs, (hU.wordsVal (by decide) (by omega)).trans h.dg⟩
-  sep := by unfold Wide.Sep; decide
 end
 
 /-! ## The lookup of a public scalar (`pointPub`)
@@ -970,39 +916,7 @@ theorem dok : Wide.DblOk par0 11 136 [(4736, 544)] geo where
 section
 variable {base T : Addr} {xy : Nat → Nat → Fin p × Fin p} {P : Point Cv}
 
-theorem comb_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 8192) (hM : ModOkW M 8192 p s.mem base) (hT : HTab base T xy s)
-    (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity) (h2 : Spec.Weierstrass.add P P = G Cv)
-    (hn : mul Cv.n P = .infinity) (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) {k : Nat} (hk : wordsVal s.mem base 2296 9 = k) :
-    WP isa (HComb.comb M).inline s fun t => KeepRegs (powClob 9) s t ∧ Unch base Comb.fW s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧ (∀ a ∈ [1072, 1144, 1216], wordsVal t.mem base a 9 < p) ∧
-      (0 < k → k < Cv.n → Rep Cv (tm base t.mem 1072) (tm base t.mem 1144) (tm base t.mem 1216) (mul k (G Cv))) := by
-  have e0 : (HComb.comb M).inline = .seq (.block HComb.init) (.seq (.seq (pairF 11 SLOTS 44 Impl.Fe48.X86_64.ST HComb.point.inline) (.block [.alu .add .rbx (.imm 1)]))
-      (.seq (.seq (pair 11 SLOTS 44 HComb.point.inline) (.block (start1 11 SLOTS ++ rhoZ 11 RI ++ start2 11 SLOTS)))
-      (.seq (.loop (stepE 11 SLOTS 44 44 HComb.point mul8).inline .ne) (.seq (hsum 11 SLOTS mul4 SLOTS RI RI).inline (toW M).inline)))) := rfl
-  have nw := hs.nowrap
-  rw [e0]
-  refine WP.seq (WP.mono_syms (init_ok hs) fun a ⟨ra, Ra, ab, ka, Ua, dk⟩ sa => ?_)
-  rw [hk] at dk
-  have Ta := hT.next ka Ua (by decide) sa
-  have hd : Wide.Dr 11 3104 geo := by constructor <;> decide
-  refine Wide.allH_ok wok sok dok (by decide) (mul8 := mul8) (mul4 := mul4) rfl rfl one_l one_l (Fin.mul_one 1) hd hd (by decide)
-    (ent_ok (T := T) (xy := xy) (B := k + c0)) (by decide) (V := True) (fun _ => dm_ok hC ha hO hP hP0 hent (k + c0))
-    (fun _ => f0_ok hC hent _) (fun _ => f1_ok hC hent _)
-    (fun s x y x' y' r hr h1 h2 => Wide.start_ok wok stok rfl (by decide) hd one_l rfl r hr h1 h2) (cr_iff.1 ra) ⟨Ta, dk⟩ Ra Ra ab fun d A0 A1 kd Ud HA hA => ?_
-  obtain ⟨hA0, hA1⟩ := hA trivial
-  have Uad : Unch base Comb.fW s.mem d.mem := (Ua.trans Ud).cover (by decide)
-  have kad : KeepRegs (powClob 9) s d := (ka.mono (by decide)).trans (kd.mono (by decide))
-  have rd := ra.next kd (by decide) Ud (by decide)
-  refine WP.mono (toW_ok h rd.scr (hM.unch Uad (by rw [h.n, h.mo]; decide) nw) (rd.ctx.zs (by decide) (by decide)) (by decide) HA) fun t ⟨Ft, Mt, lt, ex, ey, ez⟩ => ?_
-  have Ut : Unch base Comb.fW s.mem t.mem := (Uad.trans Ft.unch).cover (by decide)
-  refine ⟨kad.trans (Ft.keep.mono (by decide)), Ut, Mt, lt, fun h0 h1 => ?_⟩
-  obtain ⟨hJ, hne⟩ := sum_ok hC ha hO hP hP0 h2 hn h0 h1 hA0 hA1
-  exact OddComb.out_rep hC (c := 2) (by decide +kernel) hJ hne (ex.trans (mul1 _)) (ey.trans (mul1 _)) (ez.trans (mul1' _))
-end
-
-section
-variable {base T : Addr} {xy : Nat → Nat → Fin p × Fin p} {P : Point Cv}
-
-/-- `comb_ok` for a public scalar: the same contract. -/
+/-- `[k]G` from the public scalar at 2296 and its table, twice in Montgomery's form. -/
 theorem combPub_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 8192) (hM : ModOkW M 8192 p s.mem base) (hT : HTab base T xy s)
     (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity) (h2 : Spec.Weierstrass.add P P = G Cv)
     (hn : mul Cv.n P = .infinity) (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) {k : Nat} (hk : wordsVal s.mem base 2296 9 = k) :
@@ -1031,23 +945,5 @@ theorem combPub_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 8
   obtain ⟨hJ, hne⟩ := sum_ok hC ha hO hP hP0 h2 hn h0 h1 hA0 hA1
   exact OddComb.out_rep hC (c := 2) (by decide +kernel) hJ hne (ex.trans (mul1 _)) (ey.trans (mul1 _)) (ez.trans (mul1' _))
 end
-
-/-- What `comb_ok` proves of a comb: `[k]G` from the scalar at 2296. -/
-def CombSpec (cmb : Impl.Mont.Mod → Prog isa) : Prop :=
-  ∀ {base T : Addr} {xy : Nat → Nat → Fin p × Fin p} {P : Point Cv} {M : Impl.Mont.Mod}, MP M → ∀ {s : State}, Scr s base 8192 →
-    ModOkW M 8192 p s.mem base → HTab base T xy s → Law Cv → AM3 Cv → PrimeOrder Cv → onCurve Cv P = true → P ≠ .infinity →
-    Spec.Weierstrass.add P P = G Cv → mul Cv.n P = .infinity → (∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) →
-    ∀ {k : Nat}, wordsVal s.mem base 2296 9 = k →
-    WP isa (cmb M).inline s fun t => KeepRegs (powClob 9) s t ∧ Unch base Comb.fW s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
-      (∀ a ∈ [1072, 1144, 1216], wordsVal t.mem base a 9 < p) ∧
-      (0 < k → k < Cv.n → Rep Cv (tm base t.mem 1072) (tm base t.mem 1144) (tm base t.mem 1216) (mul k (G Cv)))
-
-theorem comb_spec : CombSpec HComb.comb := by
-  intro _ _ _ _ _ h _ hs hM hT hC ha hO hP hP0 h2 hn hent _ hk
-  exact comb_ok h hs hM hT hC ha hO hP hP0 h2 hn hent hk
-
-theorem combPub_spec : CombSpec combPub := by
-  intro _ _ _ _ _ h _ hs hM hT hC ha hO hP hP0 h2 hn hent _ hk
-  exact combPub_ok h hs hM hT hC ha hO hP hP0 h2 hn hent hk
 
 end VG.Proof.Fe48.X86_64.P521.HComb

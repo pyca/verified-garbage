@@ -193,14 +193,30 @@ def TblsHeld (c : Cfg) (s : State) (wr : List Region) : Prop :=
     ∀ t ∈ Abi.constRegions (fun n => s.syms n) c.combConsts, t.base.toNat + t.len ≤ 2 ^ 64 ∧
       ∀ r ∈ wr, t.Disjoint r
 
+/-- The working space at `base`, at each of the lengths `xs`. -/
+def longer (base : Addr) (xs : List Nat) : List Region := xs.map fun n => ⟨base, n⟩
+
+/-- The longest of the lengths `xs` and `size`. -/
+def longest (xs : List Nat) : Nat := xs.foldr max size
+
+theorem size_le_longest : ∀ xs, size ≤ longest xs
+  | [] => Nat.le_refl _
+  | _ :: xs => Nat.le_trans (size_le_longest xs) (Nat.le_max_right _ _)
+
+theorem le_longest {n : Nat} : ∀ {xs : List Nat}, n ∈ xs → n ≤ longest xs
+  | _ :: xs, h => (List.mem_cons.mp h).elim (fun e => e ▸ Nat.le_max_left _ _)
+      fun h => Nat.le_trans (le_longest h) (Nat.le_max_right _ (xs.foldr max size))
+
 /-- The arguments: `out = rdi` (`2 len` bytes), `d = rsi`, `digest = rdx`,
 `k = rcx` (`len` bytes each) and `scratch = r8`, readable and writable as
 the contract says and apart from each other as it says, and the comb's
-tables, if any. -/
-structure Pre (c : Cfg) (s : State) : Prop where
+tables, if any. Where the working space is longer than the `size` bytes the
+code around `[k]G` uses, it is writable at the lengths `xs` too (`longer`),
+which `[k]G`'s code may use. -/
+structure Pre (c : Cfg) (s : State) (xs : List Nat := []) : Prop where
   rd : s.rd = [⟨s.gpr .rsi, c.C.len⟩, ⟨s.gpr .rdx, c.C.len⟩, ⟨s.gpr .rcx, c.C.len⟩] ++
     Abi.constRegions (fun n => s.syms n) c.combConsts
-  wr : s.wr = [⟨s.gpr .rdi, 2 * c.C.len⟩, ⟨s.gpr .r8, size⟩]
+  wr : s.wr = ⟨s.gpr .rdi, 2 * c.C.len⟩ :: ⟨s.gpr .r8, size⟩ :: longer (s.gpr .r8) xs
   out_sc : Region.Disjoint ⟨s.gpr .rdi, 2 * c.C.len⟩ ⟨s.gpr .r8, size⟩
   out_d : Region.Disjoint ⟨s.gpr .rdi, 2 * c.C.len⟩ ⟨s.gpr .rsi, c.C.len⟩
   out_digest : Region.Disjoint ⟨s.gpr .rdi, 2 * c.C.len⟩ ⟨s.gpr .rdx, c.C.len⟩
@@ -209,7 +225,7 @@ structure Pre (c : Cfg) (s : State) : Prop where
   digest_sc : Region.Disjoint ⟨s.gpr .rdx, c.C.len⟩ ⟨s.gpr .r8, size⟩
   k_sc : Region.Disjoint ⟨s.gpr .rcx, c.C.len⟩ ⟨s.gpr .r8, size⟩
   out_fit : (s.gpr .rdi).toNat + 2 * c.C.len ≤ 2 ^ 64
-  sc_fit : (s.gpr .r8).toNat + size ≤ 2 ^ 64
+  sc_fit : (s.gpr .r8).toNat + longest xs ≤ 2 ^ 64
   tbls : TblsHeld c s s.wr
 
 /-- What `setup` needs of its arguments (`Pre` gives it, and so can the
@@ -226,7 +242,7 @@ structure SetupPre (c : Cfg) (s : State) : Prop where
   k_sc : Region.Disjoint ⟨s.gpr .rcx, c.C.len⟩ ⟨s.gpr .r8, size⟩
   sc_fit : (s.gpr .r8).toNat + size ≤ 2 ^ 64
 
-theorem Pre.setup {c : Cfg} {s : State} (hp : Pre c s) : SetupPre c s where
+theorem Pre.setup {c : Cfg} {s : State} {xs : List Nat} (hp : Pre c s xs) : SetupPre c s where
   wr := by rw [hp.wr]; simp
   k_in := inRegions_words (by rw [hp.rd]; simp) (by have := hp.out_fit; omega_using [this])
   d_in := inRegions_words (by rw [hp.rd]; simp) (by have := hp.out_fit; omega_using [this])
@@ -234,7 +250,16 @@ theorem Pre.setup {c : Cfg} {s : State} (hp : Pre c s) : SetupPre c s where
   d_sc := hp.d_sc
   digest_sc := hp.digest_sc
   k_sc := hp.k_sc
-  sc_fit := hp.sc_fit
+  sc_fit := Nat.le_trans (Nat.add_le_add_left (size_le_longest xs) _) hp.sc_fit
+
+/-- The working space at each of the lengths `xs`. -/
+theorem Pre.scr_longer {c : Cfg} {s₀ s : State} {xs : List Nat} (hp : Pre c s₀ xs) {n : Nat} (hn : n ∈ xs)
+    (hd : s.gpr .rdi = s₀.gpr .r8) (hw : s.wr = s₀.wr) : Scr s (s₀.gpr .r8) n where
+  rdi := hd
+  wr := by
+    rw [hw, hp.wr]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_map_of_mem hn))
+  nowrap := Nat.le_trans (Nat.add_le_add_left (le_longest hn) _) hp.sc_fit
 
 /-- The number in slot `i`. -/
 abbrev sv (c : Cfg) (base : Addr) (s : State) (i : Nat) : Nat := wordsVal s.mem base (c.sl i) c.n

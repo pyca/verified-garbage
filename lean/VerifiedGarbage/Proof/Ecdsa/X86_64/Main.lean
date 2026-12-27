@@ -43,11 +43,11 @@ structure St₂ (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s : St
 
 /-- The program `P` computes `R = [k]G` for a secret `k` after the setup and
 (unless `skip`) the table of its bits, and writes only `W`, which misses what
-the later steps read. -/
-structure GMul (c : Cfg) (skip : Bool) (P : Prog isa) (W : List (Nat × Nat)) : Prop where
+the later steps read, with the working space writable at the lengths `xs` too (`Pre`). -/
+structure GMul (c : Cfg) (skip : Bool) (P : Prog isa) (W : List (Nat × Nat)) (xs : List Nat := []) : Prop where
   fixed : FixedOk c W
   apart : ∀ i ∈ [K, D, E, FLAG], ∀ w ∈ W, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i
-  run : ∀ {hs : Option Nat} {s₀ : State}, Pre c s₀ → ∀ {s : State}, St₁ c hs s₀ (s₀.gpr .r8) s skip →
+  run : ∀ {hs : Option Nat} {s₀ : State}, Pre c s₀ xs → ∀ {s : State}, St₁ c hs s₀ (s₀.gpr .r8) s skip →
     WP isa P s fun s' => KeepRegs (powClob c.n) s s' ∧ Unch (s₀.gpr .r8) W s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem (s₀.gpr .r8) ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem (s₀.gpr .r8) x c.n < c.C.p) ∧
@@ -60,12 +60,12 @@ theorem apart_gWA4 : ∀ i ∈ [K, D, E, FLAG], ∀ w ∈ gWA c, c.sl i + 8 * c.
 
 /-- `P` returns the low 64 bits of `xmm10`, where the setup keeps `out`, as they were. Code that
 writes no `xmm10` does (`GMul.keepsOut`); code that does may keep them elsewhere meanwhile. -/
-def KeepsOut (c : Cfg) (skip : Bool) (P : Prog isa) : Prop :=
-  ∀ {hs : Option Nat} {s₀ : State}, Pre c s₀ → ∀ {s : State}, St₁ c hs s₀ (s₀.gpr .r8) s skip →
+def KeepsOut (c : Cfg) (skip : Bool) (P : Prog isa) (xs : List Nat := []) : Prop :=
+  ∀ {hs : Option Nat} {s₀ : State}, Pre c s₀ xs → ∀ {s : State}, St₁ c hs s₀ (s₀.gpr .r8) s skip →
     WP isa P s fun s' => (s'.xmm .xmm10).extractLsb' 0 64 = (s.xmm .xmm10).extractLsb' 0 64
 
-theorem GMul.keepsOut {skip : Bool} {P : Prog isa} {W : List (Nat × Nat)} (hP : GMul c skip P W)
-    (hx : keepsXCode .xmm10 P = true) : KeepsOut c skip P :=
+theorem GMul.keepsOut {skip : Bool} {P : Prog isa} {W : List (Nat × Nat)} {xs : List Nat} (hP : GMul c skip P W xs)
+    (hx : keepsXCode .xmm10 P = true) : KeepsOut c skip P xs :=
   fun {_ _} hp {_} hS => WP.mono (WP.xKeep hx (hP.run hp hS)) fun _ ⟨_, e⟩ => by rw [e]
 
 /-- Two postconditions of the same code, which runs one way. -/
@@ -82,9 +82,9 @@ theorem gMulKCI_gMul (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT 
     WP.mono (gMulKCI_ok hc hmb hC hT hp hS) fun _ ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun _ => R'⟩⟩
 
 /-- `[k]G`, then `Z^(p-2)`. -/
-theorem stage₂ (hc : BaseCfgOk c) {skip : Bool} {P : Prog isa} {W : List (Nat × Nat)} (hP : GMul c skip P W)
-    (hPx : KeepsOut c skip P) (hx : keepsXCode .xmm10 c.pPow.inline = true)
-    {hs : Option Nat} {s₀ : State} (hp : Pre c s₀) {base : Addr}
+theorem stage₂ (hc : BaseCfgOk c) {skip : Bool} {P : Prog isa} {W : List (Nat × Nat)} {xs : List Nat} (hP : GMul c skip P W xs)
+    (hPx : KeepsOut c skip P xs) (hx : keepsXCode .xmm10 c.pPow.inline = true)
+    {hs : Option Nat} {s₀ : State} (hp : Pre c s₀ xs) {base : Addr}
     (hb : base = s₀.gpr .r8) {s : State} (hS : St₁ c hs s₀ base s skip)
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', St₂ c hs s₀ base s' → WP isa rest s' Q) :
     WP isa (.seq P (.seq c.pPow.inline rest)) s Q := by
@@ -227,7 +227,7 @@ def scalarOps (c : Cfg) : List (Prog isa) :=
 theorem scalar_seqsX (c : Cfg) :
     c.scalar.inline = seqsX (scalarOps c) (.block (c.checkNonzero (c.sl SS) ++ c.finish)) := scalar_eq c
 
-theorem stage₄ (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} (hp : Pre c s₀) {base : Addr} (hb : base = s₀.gpr .r8)
+theorem stage₄ (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} {xs : List Nat} (hp : Pre c s₀ xs) {base : Addr} (hb : base = s₀.gpr .r8)
     {s : State} (hS : St₃ c s₀ base s) (hx : (scalarOps c).all (keepsXCode .xmm10) = true) :
     WP isa c.scalar.inline s fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ SignPost c s₀ s' := by
   have h0 := hc.n0
@@ -360,8 +360,8 @@ theorem signRest_x {c : Cfg} (h : keepsXCode .xmm10 (signRest c) = true) :
   exact ⟨hW, by simp only [List.all_cons, List.all_nil, hM, hN, Bool.and_self], hS⟩
 
 /-- The signature, with `[k]G` by `P`, which keeps `out` (`KeepsOut`). -/
-theorem sign_okPX (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} (hP : GMul c c.callsMul P W)
-    (hPx : KeepsOut c c.callsMul P) (hx : keepsXCode .xmm10 (signRest c) = true) {s₀ : State} (hp : Pre c s₀) :
+theorem sign_okPX (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} {xs : List Nat} (hP : GMul c c.callsMul P W xs)
+    (hPx : KeepsOut c c.callsMul P xs) (hx : keepsXCode .xmm10 (signRest c) = true) {s₀ : State} (hp : Pre c s₀ xs) :
     WP isa (signP c P) s₀ fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ SignPost c s₀ s' :=
   stage₁ hc (Or.inr (Or.inr rfl)) hp.setup fun _ S₁ => stage₂ hc hP hPx (signRest_x hx).1 hp rfl S₁ fun _ S₂ =>
     stage₃ hc S₂ (signRest_x hx).2.1 fun _ S₃ => stage₄ hc hC hp rfl S₃ (signRest_x hx).2.2
@@ -372,20 +372,20 @@ def parkP : Prog isa → Bool
   | .seq _ (.seq _ (.seq P _)) => (parkCode .xmm10 .rsi P (true, false)).1
   | _ => false
 
-theorem GMul.keepsOutP {skip : Bool} {P : Prog isa} {W : List (Nat × Nat)} (hP : GMul c skip P W)
-    (hx : (parkCode .xmm10 .rsi P (true, false)).1 = true) : KeepsOut c skip P :=
+theorem GMul.keepsOutP {skip : Bool} {P : Prog isa} {W : List (Nat × Nat)} {xs : List Nat} (hP : GMul c skip P W xs)
+    (hx : (parkCode .xmm10 .rsi P (true, false)).1 = true) : KeepsOut c skip P xs :=
   fun {_ _} hp {_} hS => WP.mono (WP.parkKeep (by decide) hx (hP.run hp hS)) fun _ ⟨_, e⟩ => e
 
 /-- `sign_okPX`, with both checks on the signature's code (`parkP`, `tailXP`), which a
 registration evaluates on its literal. -/
-theorem sign_okV (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} (hP : GMul c c.callsMul P W)
-    (hk : parkP (signP c P) = true) (hx : tailXP (signP c P) = true) {s₀ : State} (hp : Pre c s₀) :
+theorem sign_okV (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} {xs : List Nat} (hP : GMul c c.callsMul P W xs)
+    (hk : parkP (signP c P) = true) (hx : tailXP (signP c P) = true) {s₀ : State} (hp : Pre c s₀ xs) :
     WP isa (signP c P) s₀ fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ SignPost c s₀ s' :=
   sign_okPX hc hC hP (hP.keepsOutP hk) hx hp
 
 /-- The signature, with `[k]G` by `P`. -/
-theorem sign_okP (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} (hP : GMul c c.callsMul P W)
-    (hx : keepsXCode .xmm10 (signTail c P) = true) {s₀ : State} (hp : Pre c s₀) :
+theorem sign_okP (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} {xs : List Nat} (hP : GMul c c.callsMul P W xs)
+    (hx : keepsXCode .xmm10 (signTail c P) = true) {s₀ : State} (hp : Pre c s₀ xs) :
     WP isa (signP c P) s₀ fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ SignPost c s₀ s' := by
   have h := hx
   rw [signTail_eq] at h

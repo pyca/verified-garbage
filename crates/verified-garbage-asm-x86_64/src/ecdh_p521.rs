@@ -350,28 +350,8 @@ pub(crate) mod vg_p521_limbs_avx2;
 pub(crate) mod vg_p521_limbs_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_mul_ca_cb_ifma.rs"]
-pub(crate) mod vg_p521_mul_ca_cb_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_ca_ifma.rs"]
-pub(crate) mod vg_p521_mul_ca_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_cb_ifma.rs"]
-pub(crate) mod vg_p521_mul_cb_ifma;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p521_mul_cb_r_ifma.rs"]
 pub(crate) mod vg_p521_mul_cb_r_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_ifma.rs"]
-pub(crate) mod vg_p521_mul_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mulk_ifma.rs"]
-pub(crate) mod vg_p521_mulk_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_plane_dbl_ifma.rs"]

@@ -24,7 +24,7 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_p521_public_key_ifma` as emitted: its code, then its cleanup. -/
-def publicKeyP521Ifma.body : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.EcKey.X86_64.publicKeyP521Ifma
+def publicKeyP521Ifma.body : Prog isa := scrubAll .evex 32 24 _root_.VG.Impl.EcKey.X86_64.publicKeyP521Ifma
 
 /-- `publicKeyP521Ifma.body` in a frame record of Go's shape (`Impl.Frame.X86_64.goFramed`). -/
 def publicKeyP521Ifma : Prog isa := Impl.Frame.X86_64.goFramed publicKeyP521Ifma.body

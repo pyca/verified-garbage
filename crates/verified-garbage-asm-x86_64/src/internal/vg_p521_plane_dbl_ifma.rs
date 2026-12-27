@@ -17,6 +17,6 @@ call {vg_p521_mulk_ifma}
 call {vg_p521_mulk_ifma}
 .base64 "YvH+KH9HfmLx/ih/T39i8f4of5cAEAAAYvH+KH+fIBAAAGLx/ih/p0AQAABi8f4of69gEAAAYvH+KH+3gBAAAGLx/ih/v6AQAABicf4of4fAEAAAYnH+KH+P4BAAAGJx/ih/lwARAADD"
 .p2align 6"#,
-        vg_p521_mulk_ifma = sym crate::ecdh_p521::vg_p521_mulk_ifma::vg_p521_mulk_ifma,
+        vg_p521_mulk_ifma = sym crate::ec_p521::vg_p521_mulk_ifma::vg_p521_mulk_ifma,
     )
 }

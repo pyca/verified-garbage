@@ -108,10 +108,10 @@ vg_ec_p521_public_key_ifma:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 8
+	sub rsp, 16
 	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 16
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -124,6 +124,10 @@ vg_ec_p521_public_key_ifma:
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
 	kxorw k3, k3, k3
+	kxorw k4, k4, k4
+	kxorw k5, k5, k5
+	kxorw k6, k6, k6
+	kxorw k7, k7, k7
 	add rsp, 8
 	pop rbp
 	ret

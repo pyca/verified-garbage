@@ -376,7 +376,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_ifma(out: *mut [u8; 132]
 lea rax, [rip + {vg_ecdsa_p521_sign_k_ifma}]
 .base64 "SIkEJLgIAAAASIlEJAg="
 call {vg_ecdsa_rfc6979_sign_q66}
-.base64 "SIPEEMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7JACAAD2BCQAxf5/hCRwAgAAxf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSQAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9tbXcM="
+.base64 "SIPEEMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7JACAAD2BCQAxf5/hCRwAgAAxf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSQAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7cXMR/bFxEf/W13D"
 .p2align 6"#,
         vg_ecdsa_rfc6979_sign_q66 = sym super::ecdsa_p521::vg_ecdsa_rfc6979_sign_q66::vg_ecdsa_rfc6979_sign_q66,
         vg_ecdsa_p521_sign_k_ifma = sym super::ecdsa_p521::vg_ecdsa_p521_sign_k_ifma::vg_ecdsa_p521_sign_k_ifma,
@@ -510,8 +510,72 @@ pub(crate) mod vg_ecdsa_rfc6979_sign_q66;
 pub(crate) mod vg_p521_add_or_set_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_dw0_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_dw0_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_dw1_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_dw1_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_dw2_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_dw2_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_dw3_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_dw3_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_dw4_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_dw4_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_hsum0_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_hsum0_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_madd1_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_madd1_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_madd2_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_madd2_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_madd3_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_madd3_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_madd4_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_madd4_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_hcomb_point_pub_ifma.rs"]
 pub(crate) mod vg_p521_hcomb_point_pub_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_start_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_start_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_sum0_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_sum0_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_sum1_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_sum1_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_sum2_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_sum2_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_sum3_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_sum3_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_sum4_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_sum4_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_jac_add_tail.rs"]
@@ -524,6 +588,14 @@ pub(crate) mod vg_p521_jac_double_core;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_joint.rs"]
 pub(crate) mod vg_p521_joint;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul4_ifma.rs"]
+pub(crate) mod vg_p521_mul4_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul8_ifma.rs"]
+pub(crate) mod vg_p521_mul8_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_base_pub_ifma.rs"]

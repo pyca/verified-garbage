@@ -15,6 +15,6 @@ pub(crate) unsafe extern "sysv64" fn vg_p521_mul_ca_ifma() {
 call {vg_p521_mulk_ifma}
 .base64 "YvH+KH8CYvH+KH9KAWLx/ih/UgJi8f4of1oDYvH+KH9iBGLx/ih/agVi8f4of3IGYvH+KH96B2Jx/ih/Qghicf4of0oJYnH+KH9SCsM="
 .p2align 6"#,
-        vg_p521_mulk_ifma = sym crate::ecdh_p521::vg_p521_mulk_ifma::vg_p521_mulk_ifma,
+        vg_p521_mulk_ifma = sym crate::ec_p521::vg_p521_mulk_ifma::vg_p521_mulk_ifma,
     )
 }

@@ -19,7 +19,7 @@ pub const VG_EC_P521_PUBLIC_KEY_IFMA_FEATURES: verified_garbage_cpu::Features = 
 /// * `scratch` must be valid for reads and writes of 24576 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 40 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `avx512ifma`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p521_public_key_ifma(out: *mut [u8; 133], d: *const [u8; 66], scratch: *mut [u64; 3072]) -> u32 {
@@ -30,7 +30,7 @@ call {vg_p521_mul_base_ifma}
 .base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAASLgAAAAAAEAAAEiJh8AIAAAxwEiJh8gIAAAxwEiJh9AIAAAxwEiJh9gIAAAxwEiJh+AIAAAxwEiJh+gIAAAxwEiJh/AIAAA="
 call {vg_inv9_ifma}
 call {vg_ec_p521_public_key_out_adx}
-.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbSIPECF3D"
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIPsEPYEJADzD38EJEiDxBBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nF7EfSxeRH28XcR+TF1EftxcxH9sXER/9Ig8QIXcM="
 .p2align 6"#,
         vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_mul_base_ifma = sym super::ec_p521::vg_p521_mul_base_ifma::vg_p521_mul_base_ifma,
@@ -134,44 +134,8 @@ pub(crate) mod vg_inv9;
 pub(crate) mod vg_inv9_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_dw0_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_dw0_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_dw1_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_dw1_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_dw2_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_dw2_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_dw3_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_dw3_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_dw4_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_dw4_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_hsum0_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_hsum0_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_madd1_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_madd1_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_madd2_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_madd2_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_madd3_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_madd3_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_madd4_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_madd4_ifma;
+#[path = "internal/vg_p521_carry_r_ifma.rs"]
+pub(crate) mod vg_p521_carry_r_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_hcomb_point_avx2.rs"]
@@ -182,40 +146,8 @@ pub(crate) mod vg_p521_hcomb_point_avx2;
 pub(crate) mod vg_p521_hcomb_point_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_start_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_start_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_sum0_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_sum0_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_sum1_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_sum1_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_sum2_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_sum2_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_sum3_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_sum3_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_sum4_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_sum4_ifma;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p521_mul4_avx2.rs"]
 pub(crate) mod vg_p521_mul4_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul4_ifma.rs"]
-pub(crate) mod vg_p521_mul4_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul8_ifma.rs"]
-pub(crate) mod vg_p521_mul8_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_base.rs"]
@@ -230,6 +162,22 @@ pub(crate) mod vg_p521_mul_base_avx2_noadx;
 pub(crate) mod vg_p521_mul_base_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_mul_ca_cb_ifma.rs"]
+pub(crate) mod vg_p521_mul_ca_cb_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul_ca_ifma.rs"]
+pub(crate) mod vg_p521_mul_ca_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul_cb_ifma.rs"]
+pub(crate) mod vg_p521_mul_cb_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul_ifma.rs"]
+pub(crate) mod vg_p521_mul_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_p.rs"]
 pub(crate) mod vg_p521_mul_mod_p;
 
@@ -238,8 +186,16 @@ pub(crate) mod vg_p521_mul_mod_p;
 pub(crate) mod vg_p521_mul_mod_p_adx;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_mulk_ifma.rs"]
+pub(crate) mod vg_p521_mulk_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_setup.rs"]
 pub(crate) mod vg_p521_setup;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_tree_leaf_ifma.rs"]
+pub(crate) mod vg_p521_tree_leaf_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_words_avx2.rs"]

@@ -386,15 +386,15 @@ variable {c : Cfg}
 
 /-- The arguments: `out = rdi` (`1 + 2 len` bytes), `d = rsi` (`len`
 bytes) and `scratch = rdx`, readable and writable as the contract says and
-apart from each other as it says. -/
-structure PkPre (c : Cfg) (s : State) : Prop where
+apart from each other as it says; the working space at the lengths `xs` too, as `Ecdsa.X86_64.Pre`. -/
+structure PkPre (c : Cfg) (s : State) (xs : List Nat := []) : Prop where
   rd : s.rd = [⟨s.gpr .rsi, c.C.len⟩] ++ Abi.constRegions (fun n => s.syms n) c.combConsts
-  wr : s.wr = [⟨s.gpr .rdi, 1 + 2 * c.C.len⟩, ⟨s.gpr .rdx, size⟩]
+  wr : s.wr = ⟨s.gpr .rdi, 1 + 2 * c.C.len⟩ :: ⟨s.gpr .rdx, size⟩ :: longer (s.gpr .rdx) xs
   out_sc : Region.Disjoint ⟨s.gpr .rdi, 1 + 2 * c.C.len⟩ ⟨s.gpr .rdx, size⟩
   out_d : Region.Disjoint ⟨s.gpr .rdi, 1 + 2 * c.C.len⟩ ⟨s.gpr .rsi, c.C.len⟩
   d_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .rdx, size⟩
   out_fit : (s.gpr .rdi).toNat + (1 + 2 * c.C.len) ≤ 2 ^ 64
-  sc_fit : (s.gpr .rdx).toNat + size ≤ 2 ^ 64
+  sc_fit : (s.gpr .rdx).toNat + longest xs ≤ 2 ^ 64
   tbls : TblsHeld c s s.wr
 
 /-- The private key. -/
@@ -469,9 +469,9 @@ theorem publicKey_inline_I {c : Cfg} (hmb : MulBaseOk c) :
   rw [publicKey_inline, gMulKC_inline hmb]; rfl
 
 /-- The public key, with `[k]G` by `P`, which keeps `out` (`KeepsOut`). -/
-theorem publicKey_okPX (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} (hP : GMul c c.callsMul P W)
-    (hPx : KeepsOut c c.callsMul P) (xw : keepsXCode .xmm10 c.pPow.inline = true)
-    (xmid : keepsXCode .xmm10 (Impl.EcKey.X86_64.Cfg.middle c).inline = true) {s₀ : State} (hp : PkPre c s₀) :
+theorem publicKey_okPX (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} {xs : List Nat} (hP : GMul c c.callsMul P W xs)
+    (hPx : KeepsOut c c.callsMul P xs) (xw : keepsXCode .xmm10 c.pPow.inline = true)
+    (xmid : keepsXCode .xmm10 (Impl.EcKey.X86_64.Cfg.middle c).inline = true) {s₀ : State} (hp : PkPre c s₀ xs) :
     WP isa (publicKeyP c P) s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ PkPost c s₀ s' := by
   show WP isa (.seq (.block Impl.EcKey.X86_64.Cfg.args) (.seq (.seq (c.setupWith none)
@@ -486,13 +486,13 @@ theorem publicKey_okPX (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : Lis
   obtain ⟨sN, hsN⟩ : ∃ sN, sN = s₁.withRegions
       ([⟨s₀.gpr .rsi, c.C.len⟩, ⟨s₀.gpr .rsi, c.C.len⟩, ⟨s₀.gpr .rsi, c.C.len⟩] ++
         Abi.constRegions (fun n => s₀.syms n) c.combConsts)
-      [⟨s₀.gpr .rdi, 2 * c.C.len⟩, ⟨s₀.gpr .rdx, size⟩] := ⟨_, rfl⟩
+      (⟨s₀.gpr .rdi, 2 * c.C.len⟩ :: ⟨s₀.gpr .rdx, size⟩ :: longer (s₀.gpr .rdx) xs) := ⟨_, rfl⟩
   obtain g : ∀ r, sN.gpr r = s₁.gpr r := fun r => by rw [hsN]; rfl
   obtain mN : sN.mem = s₀.mem := by rw [hsN]; exact k₁.2.1
   obtain yN : sN.syms = s₀.syms := by rw [hsN, ← sy₁]; rfl
   obtain hsub : Region.Sub ⟨s₀.gpr .rdi, 2 * c.C.len⟩ ⟨s₀.gpr .rdi, 1 + 2 * c.C.len⟩ :=
     Region.sub_prefix (by omega_arith)
-  obtain hpN : Pre c sN := by
+  obtain hpN : Pre c sN xs := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       try simp only [g, rsi₁, rdi₁, rdx₁, rcx₁, r8₁, yN]
     · rw [hsN]; rfl
@@ -514,10 +514,11 @@ theorem publicKey_okPX (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : Lis
       obtain ⟨f1, f2⟩ := fit t ht
       refine ⟨f1, fun r hr => ?_⟩
       rw [hsN] at hr
-      simp only [State.withRegions_wr, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
+      simp only [State.withRegions_wr, List.mem_cons] at hr
+      rcases hr with rfl | rfl | hr
       · exact (((f2 _ (by rw [hp.wr]; simp)).symm).sub_left hsub).symm
       · exact f2 _ (by rw [hp.wr]; simp)
+      · exact f2 _ (by rw [hp.wr]; simp [hr])
   obtain hb : sN.gpr .r8 = s₀.gpr .rdx := by rw [g, r8₁]
   obtain ⟨t, s₂N, ex, S₂⟩ := stage₁ hc (hs := none) (Or.inl rfl) hpN.setup
     (rest := .seq P (.seq c.pPow.inline (.block [])))
@@ -526,29 +527,30 @@ theorem publicKey_okPX (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : Lis
   -- The same run, with the public key's regions.
   obtain hrd₁ : s₁.rd = [⟨s₀.gpr .rsi, c.C.len⟩] ++ Abi.constRegions (fun n => s₀.syms n) c.combConsts := by
     rw [k₁.2.2.1, hp.rd]
-  obtain hwr₁ : s₁.wr = [⟨s₀.gpr .rdi, 1 + 2 * c.C.len⟩, ⟨s₀.gpr .rdx, size⟩] := by rw [k₁.2.2.2, hp.wr]
+  obtain hwr₁ : s₁.wr = ⟨s₀.gpr .rdi, 1 + 2 * c.C.len⟩ :: ⟨s₀.gpr .rdx, size⟩ :: longer (s₀.gpr .rdx) xs := by rw [k₁.2.2.2, hp.wr]
   obtain ex' := Exec.widen ex (rd := s₁.rd) (wr := s₁.wr)
     (by
       rw [hsN, State.withRegions_rd, State.withRegions_wr, hrd₁, hwr₁]
       refine Covers.of_sub fun r hr => ?_
-      simp only [List.cons_append, List.nil_append, List.mem_cons, List.mem_append, List.not_mem_nil,
-        or_false] at hr
-      rcases hr with rfl | rfl | rfl | hr | rfl | rfl
+      simp only [List.cons_append, List.nil_append, List.mem_cons, List.mem_append] at hr
+      rcases hr with rfl | rfl | rfl | hr | rfl | rfl | hr
       · exact ⟨_, List.mem_cons_self .., 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩
       · exact ⟨_, List.mem_cons_self .., 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩
       · exact ⟨_, List.mem_cons_self .., 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩
       · exact ⟨r, by simp [hr], 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩
       · exact ⟨⟨s₀.gpr .rdi, 1 + 2 * c.C.len⟩, by simp, 0, (BitVec.add_zero _).symm,
           by show 0 + 2 * c.C.len ≤ 1 + 2 * c.C.len; omega_arith⟩
-      · exact ⟨⟨s₀.gpr .rdx, size⟩, by simp, 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩)
+      · exact ⟨⟨s₀.gpr .rdx, size⟩, by simp, 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩
+      · exact ⟨r, by simp [hr], 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩)
     (by
       rw [hsN, State.withRegions_wr, hwr₁]
       refine Covers.of_sub fun r hr => ?_
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
+      simp only [List.mem_cons] at hr
+      rcases hr with rfl | rfl | hr
       · exact ⟨⟨s₀.gpr .rdi, 1 + 2 * c.C.len⟩, List.mem_cons_self .., 0, (BitVec.add_zero _).symm,
           by show 0 + 2 * c.C.len ≤ 1 + 2 * c.C.len; omega_arith⟩
-      · exact ⟨⟨s₀.gpr .rdx, size⟩, by simp, 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩)
+      · exact ⟨⟨s₀.gpr .rdx, size⟩, by simp, 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩
+      · exact ⟨r, by simp [hr], 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩)
   rw [hsN, State.withRegions_withRegions, State.withRegions_self] at ex'
   obtain ⟨s₂, hs₂⟩ : ∃ s₂, s₂ = s₂N.withRegions s₁.rd s₁.wr := ⟨_, rfl⟩
   rw [← hs₂] at ex'
@@ -600,8 +602,8 @@ theorem publicKey_okPX (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : Lis
 
 
 /-- The public key, with `[k]G` by `P`. -/
-theorem publicKey_okP (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} (hP : GMul c c.callsMul P W)
-    (hx : pkTailX (publicKeyP c P) = true) {s₀ : State} (hp : PkPre c s₀) :
+theorem publicKey_okP (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} {xs : List Nat} (hP : GMul c c.callsMul P W xs)
+    (hx : pkTailX (publicKeyP c P) = true) {s₀ : State} (hp : PkPre c s₀ xs) :
     WP isa (publicKeyP c P) s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ PkPost c s₀ s' := by
   simp only [publicKeyP, pkTailX, keepsXCode, Bool.and_eq_true] at hx
@@ -620,8 +622,8 @@ def pkTailXP : Prog isa → Bool
 
 /-- `publicKey_okPX`, with both checks on the public key's code, which a registration evaluates
 on its literal. -/
-theorem publicKey_okV (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} (hP : GMul c c.callsMul P W)
-    (hk : pkParkP (publicKeyP c P) = true) (hx : pkTailXP (publicKeyP c P) = true) {s₀ : State} (hp : PkPre c s₀) :
+theorem publicKey_okV (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : List (Nat × Nat)} {xs : List Nat} (hP : GMul c c.callsMul P W xs)
+    (hk : pkParkP (publicKeyP c P) = true) (hx : pkTailXP (publicKeyP c P) = true) {s₀ : State} (hp : PkPre c s₀ xs) :
     WP isa (publicKeyP c P) s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ PkPost c s₀ s' := by
   simp only [publicKeyP, pkTailXP, keepsXCode, Bool.and_eq_true] at hx

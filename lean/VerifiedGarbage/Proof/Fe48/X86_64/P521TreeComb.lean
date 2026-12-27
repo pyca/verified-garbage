@@ -27,7 +27,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.Syms
 # The P-521 comb of four lanes: the whole program
 
 `treeComb_ok` says what `P521Tree.combCode` computes: from the scalar at 2296 and the signed comb's table, `[k]G` in
-projective coordinates at 1072, 1144 and 1216, twice in Montgomery's form, as `HComb.comb` does, in a working space
+projective coordinates at 1072, 1144 and 1216, twice in Montgomery's form, as `HComb.combPub` does, in a working space
 of 24 KiB. Its parts: the leaves' lookups (`treeFront_ok`), the first products and the late leaves (`treeMid_ok`),
 the second products and the conversion (`treeBack_ok`), and the statements' value, `[k]G` (`treeRes_ok`).
 -/

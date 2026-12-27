@@ -3998,6 +3998,10 @@ vg_ecdsa_p521_sign_ifma:
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
 	kxorw k3, k3, k3
+	kxorw k4, k4, k4
+	kxorw k5, k5, k5
+	kxorw k6, k6, k6
+	kxorw k7, k7, k7
 	pop rbx
 	pop rbp
 	ret

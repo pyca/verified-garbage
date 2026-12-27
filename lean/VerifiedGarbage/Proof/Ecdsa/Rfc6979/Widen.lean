@@ -68,23 +68,23 @@ namespace VG.Proof.Ecdsa.Rfc6979
 
 open VG VG.Proof.Ecdh VG.Spec.Ecdsa.Rfc6979
 
-/-- `T` with the 8 KiB of working space its implementations are proven with. -/
-def cut (T : TableInstance) : TableInstance := { T with scratchWords := 1024 }
+/-- `T` with the working space its implementations are proven with: `n` words, 8 KiB unless said. -/
+def cut (T : TableInstance) (n : Nat := 1024) : TableInstance := { T with scratchWords := n }
 
 /-- The working spaces the implementations' proofs are moved to: at least the
-8 KiB they are proven with, and no more than fits the states that meet the
+`n` words they are proven with (8 KiB unless said), and no more than fits the states that meet the
 contracts. By `rfl` for a curve. -/
-abbrev WordsOk (T : TableInstance) : Prop :=
-  (Nat.ble 1024 T.scratchWords && Nat.ble T.scratchWords 3072) = true
+abbrev WordsOk (T : TableInstance) (n : Nat := 1024) : Prop :=
+  (Nat.ble n T.scratchWords && Nat.ble T.scratchWords 3072) = true
 
-theorem WordsOk.le {T : TableInstance} (h : WordsOk T) : 1024 ≤ T.scratchWords ∧ T.scratchWords ≤ 3072 := by
+theorem WordsOk.le {T : TableInstance} {n : Nat} (h : WordsOk T n) : n ≤ T.scratchWords ∧ T.scratchWords ≤ 3072 := by
   simpa only [Bool.and_eq_true, Nat.ble_eq] using h
 
 variable {M : ISA} {A : Abi M} {W : M.State → List Region → List Region → M.State} {R : M.State → List Region}
-  {T : TableInstance} {stack : Nat}
+  {T : TableInstance} {n stack : Nat}
 
-theorem withTables_cut (A : Abi M) (T : TableInstance) (ts : List (String × List FnTable)) :
-    A.withTables (cut T).signSig ts = A.withTables T.signSig ts := by
+theorem withTables_cut (A : Abi M) (T : TableInstance) {n : Nat} (ts : List (String × List FnTable)) :
+    A.withTables (cut T n).signSig ts = A.withTables T.signSig ts := by
   cases ts <;> rfl
 
 /-- A list of the arguments' six words. -/
@@ -93,12 +93,12 @@ theorem sext {l : List (BitVec 64)} (h : l.length = 6) :
   match l, h with
   | [v0, v1, v2, v3, v4, v5], _ => exact ⟨v0, v1, v2, v3, v4, v5, rfl⟩
 
-theorem pre_narrow (hN : Narrows A W R) (hsw : WordsOk T) {s : M.State} (hs : (T.signContract A stack).pre s) :
-    List.Forall₂ Region.Prefix (narrowWr 1024 (A.wr s)) (A.wr s) ∧
-      ((cut T).signContract A stack).pre (W s (R s) (narrowWr 1024 (A.wr s))) := by
+theorem pre_narrow (hN : Narrows A W R) (hsw : WordsOk T n) {s : M.State} (hs : (T.signContract A stack).pre s) :
+    List.Forall₂ Region.Prefix (narrowWr n (A.wr s)) (A.wr s) ∧
+      ((cut T n).signContract A stack).pre (W s (R s) (narrowWr n (A.wr s))) := by
   have hn := hsw.le.1
   simp only [TableInstance.signContract, Sig.contract] at hs ⊢
-  rw [show List.map (fun x => ArgWord.bits A.ptrBits x) ((cut T).signSig.words A.ptrBits) =
+  rw [show List.map (fun x => ArgWord.bits A.ptrBits x) ((cut T n).signSig.words A.ptrBits) =
     List.map (fun x => ArgWord.bits A.ptrBits x) (T.signSig.words A.ptrBits) from rfl]
   split at hs
   · exact hs.elim
@@ -114,12 +114,12 @@ theorem pre_narrow (hN : Narrows A W R) (hsw : WordsOk T) {s : M.State} (hs : (T
     Bool.and_true, List.map_id', List.cons_append, List.nil_append, List.filter_cons, Bool.not_true, Bool.not_false,
     List.map_cons, Bool.false_eq_true, ↓reduceIte, Nat.mul_one] at hs ⊢
   obtain ⟨hwf, hrd, hwr, hpw, hres, hbd, hpre⟩ := hs
-  have hP : List.Forall₂ Region.Prefix (narrowWr 1024 (A.wr s)) (A.wr s) := by
+  have hP : List.Forall₂ Region.Prefix (narrowWr n (A.wr s)) (A.wr s) := by
     rw [hwr]
     exact .cons ⟨rfl, Nat.le_refl _⟩ (.cons ⟨rfl, Nat.mul_le_mul_right 8 hn⟩ (forall₂_prefix_refl _))
   have hS := fun L => List.Forall₂.cons (Shr.refl (⟨v0, 2 * T.ecdsa.curve.len⟩, true))
     (.cons (Shr.refl (⟨v1, T.ecdsa.curve.len⟩, false)) (.cons (Shr.refl (⟨v2, v3.toNat⟩, false))
-      (.cons (R := Shr) (a := (⟨v4, 1024 * 8⟩, true)) (b := (⟨v4, T.scratchWords * 8⟩, true))
+      (.cons (R := Shr) (a := (⟨v4, n * 8⟩, true)) (b := (⟨v4, T.scratchWords * 8⟩, true))
         ⟨rfl, rfl, Nat.mul_le_mul_right 8 hn⟩ (forall₂_shr_refl L))))
   refine ⟨hP, hN.wf _ _ _ _ hP hwf, hrd, by rw [hwr]; rfl, pairwise_of_shr (hS _) hpw, fun r hr a ha => ?_,
     fun a ha => ?_, hpre⟩
@@ -131,25 +131,25 @@ theorem pre_narrow (hN : Narrows A W R) (hsw : WordsOk T) {s : M.State} (hs : (T
     omega
 
 theorem post_narrow (hN : Narrows A W R) {s s' : M.State} {r w : List Region}
-    (h : ((cut T).signContract A stack).post (W s r w) (W s' r w)) : (T.signContract A stack).post s s' := by
+    (h : ((cut T n).signContract A stack).post (W s r w) (W s' r w)) : (T.signContract A stack).post s s' := by
   simp only [TableInstance.signContract, Sig.contract] at h ⊢
   split
   · rename_i hf
-    rw [show A.args (List.map (fun x => ArgWord.bits A.ptrBits x) ((cut T).signSig.words A.ptrBits)) = none from hf] at h
+    rw [show A.args (List.map (fun x => ArgWord.bits A.ptrBits x) ((cut T n).signSig.words A.ptrBits)) = none from hf] at h
     exact h
   rename_i f hf
-  rw [show A.args (List.map (fun x => ArgWord.bits A.ptrBits x) ((cut T).signSig.words A.ptrBits)) =
+  rw [show A.args (List.map (fun x => ArgWord.bits A.ptrBits x) ((cut T n).signSig.words A.ptrBits)) =
     some f from hf] at h
   simp only [hN.args _ _ hf, hN.mem, hN.ret] at h
   exact h
 
 theorem pub_narrow (hN : Narrows A W R) {s₁ s₂ : M.State} {r₁ w₁ r₂ w₂ : List Region}
-    (h : (T.signContract A stack).pub s₁ s₂) : ((cut T).signContract A stack).pub (W s₁ r₁ w₁) (W s₂ r₂ w₂) := by
+    (h : (T.signContract A stack).pub s₁ s₂) : ((cut T n).signContract A stack).pub (W s₁ r₁ w₁) (W s₂ r₂ w₂) := by
   simp only [TableInstance.signContract, Sig.contract] at h ⊢
   split at h
   · exact h.elim
   rename_i f hf
-  rw [show A.args (List.map (fun x => ArgWord.bits A.ptrBits x) ((cut T).signSig.words A.ptrBits)) =
+  rw [show A.args (List.map (fun x => ArgWord.bits A.ptrBits x) ((cut T n).signSig.words A.ptrBits)) =
     some f from hf]
   simp only [hN.args _ _ hf, hN.mem]
   refine ⟨⟨hN.pub _ _ _ _ _ _ h.1.1, h.1.2⟩, h.2.1, ?_⟩

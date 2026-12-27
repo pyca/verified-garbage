@@ -134,7 +134,7 @@ func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret u
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx512vl, avx512ifma, bmi2 and adx
 //     CPU features.
@@ -693,7 +693,7 @@ func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[3072]uint64) uint32 {
 	if useIFMA {

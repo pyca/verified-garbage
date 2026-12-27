@@ -5,8 +5,9 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P521Comb
 /-!
 # P-521 on x86-64 with AVX512_IFMA: multiples of the generator by a signed comb
 
-`[k]G` for a secret `k`, in vectors (`P521.lean`), from Hamburg's signed comb's
-table (`VG_P521_HCOMB6`: 44 combs of 6 teeth 2 bits apart, 32 entries each)
+The look-up of an entry for a secret scalar (`point`), which the comb of four
+lanes uses (`P521TreeComb.lean`), and `[k]G` for a public `k` (`combPub`), in
+vectors (`P521.lean`), from Hamburg's signed comb's table (`VG_P521_HCOMB6`: 44 combs of 6 teeth 2 bits apart, 32 entries each)
 for `B = k + (2^528 - 1 - n) / 2`. Digit `j < 44` is comb `j`'s in round 0,
 and digit `44 + c` comb `c`'s in round 1, both read from the words of `B` at
 `KD` (`digit`). The first accumulator takes round 0's digits and the second
@@ -73,8 +74,7 @@ def point : Prog isa := .call "vg_p521_hcomb_point_ifma" <|
 
 /-! ## The parts without table reads
 
-Functions of their own, which the comb for public scalars (`combPub`) calls too: inlined (`Code.inline`), each is the
-block it calls, so the comb's code inlined is what it was. -/
+Functions of their own: inlined (`Code.inline`), each is the block it calls. -/
 
 /-- A call of the function `n` whose code is the block `l`. -/
 def part (n : String) (l : List Instr) : Prog isa := .call ("vg_p521_hcomb_" ++ n ++ "_ifma") (.block l)
@@ -103,20 +103,10 @@ def start : Prog isa := part "start" (start1 11 SLOTS ++ rhoZ 11 RI ++ start2 11
 
 /-! ## The loop -/
 
-/-- The first points: comb 0's in each round. -/
-def first : Prog isa := .seq (pairF 11 SLOTS 44 ST point) (.block [.alu .add .rbx (.imm 1)])
-
-/-- The accumulators, and the points after the first. -/
-def set : Prog isa := .seq (pair 11 SLOTS 44 point) start
-
 /-- `B`, and the constants. -/
 def init : List Instr :=
   WinCfg.addConst 9 KS KD c0 ++ setConst 11 RI 1 ++ setConst 34 KC knum ++
     ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KC)), .alu32 .xor .rbx (.reg .rbx)] : List Instr)
-
-/-- `[k]G` into `R`, twice its coordinates in Montgomery's form, for the `k` at `KS`, below the order. -/
-def comb (M : Mod) : Prog isa :=
-  .seq (.block init) <| .seq first <| .seq set <| .seq (.loop (stepC point) .ne) <| .seq hsumC (toW M)
 
 /-! ## For public scalars
 
@@ -164,7 +154,7 @@ def pointPub : Prog isa := .call "vg_p521_hcomb_point_pub_ifma" <|
   .seq (.block (digitPub ++ index ++ table ++ copyE)) <|
   .block (([.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 EN))] : List Instr) ++ gEnt ++ signE)
 
-/-- `[k]G` as `comb`, for a public `k`. -/
+/-- `[k]G` into `R`, twice its coordinates in Montgomery's form, for the public `k` at `KS`, below the order. -/
 def combPub (M : Mod) : Prog isa :=
   .seq (.block initPub) <| .seq (.seq (pairF 11 SLOTS 44 ST pointPub) (.block [.alu .add .rbx (.imm 1)])) <|
   .seq (.seq (pair 11 SLOTS 44 pointPub) start) <| .seq (.loop (stepC pointPub) .ne) <| .seq hsumC (toW M)

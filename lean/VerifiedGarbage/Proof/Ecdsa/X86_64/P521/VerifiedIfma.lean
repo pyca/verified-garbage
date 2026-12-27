@@ -135,19 +135,6 @@ theorem p521xs_ok (hI : InvSounds) (hII : InvSoundsI) : CfgOk p521xs where
   am3 := by unfold AM3; decide +kernel
   even _ h := absurd h (by decide)
 
-theorem preXS_of {s : State} (h : signX86_64S.pre s) : Pre p521xs s := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h
-  refine ⟨by rw [h1, p521xs_combConsts, p521s_constRegions, show p521xs.C.len = 66 from rfl]; simp only [
-    List.cons_append, List.nil_append], h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, ?_⟩
-  rw [TblsHeld, p521xs_combConsts]
-  refine ⟨fun c hc => ?_, fun t ht => ?_⟩
-  · simp only [List.mem_singleton] at hc; subst hc; exact held
-  · simp only [p521s_constRegions, List.mem_singleton] at ht; subst ht
-    refine ⟨fit, fun r hr => hdw r ?_⟩
-    rw [h2] at hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-    rcases hr with h | h <;> simp [h]
-
 /-- The signed comb's entries. -/
 def xyS (c e : Nat) : Fin p × Fin p := (Fin.ofNat p (combAt Impl.P521.hcomb6 c e).1, Fin.ofNat p (combAt Impl.P521.hcomb6 c e).2)
 
@@ -179,24 +166,36 @@ theorem hent_of (hL : Law Spec.P521.curve) : ∀ c < 44, ∀ e < 32,
   rw [(Proof.P521.hcomb6Ok hL).entry c hc e (by decide +revert)]
   exact rep_affine' hL _ _
 
-/-- What `vg_p521_mul_base_ifma` writes: the comb's, and where it keeps the callee-saved registers. -/
+/-- What `vg_p521_mul_base_pub_ifma` writes: the comb's, and where it keeps the callee-saved registers. -/
 abbrev mbWS : List (Nat × Nat) := (2152, 72) :: VG.Proof.Fe48.X86_64.P521.Comb.fW
-
-theorem fixed_mbWS : FixedOk p521xs mbWS := by unfold FixedOk; decide
 
 theorem n9S : p521xs.n = 9 := rfl
 
 theorem saved_atS : ∀ q ∈ p521xs.mulBaseSaved, 2152 ≤ q.2 ∧ q.2 + 8 ≤ 2224 := by decide
 
-/-- `[k]G` by any comb of `comb_ok`'s contract (`mulBaseWith`), from any state with the constants, its table at `VG_P521_HCOMB6` and the scalar at `K`:
-`[k]G` at `R`, below `p`, writing only `mbWS`. -/
-theorem mulBaseWith_ok {cmb : Impl.Mont.Mod → Prog isa} (hcmb : VG.Proof.Fe48.X86_64.P521.HComb.CombSpec cmb) (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
+/-- What a comb does at a state `s` with the scalar `k` at `K`: `[k]G` at `R`, below `p`, writing only `W`. -/
+def CombAt (P : Prog isa) (W : List (Nat × Nat)) (base : Addr) (k : Nat) (s : State) : Prop :=
+  WP isa P s fun t => KeepRegs (powClob 9) s t ∧ Unch base W s.mem t.mem ∧ ModOkW p521xs.MP' 8192 p t.mem base ∧
+    (∀ a ∈ [1072, 1144, 1216], wordsVal t.mem base a 9 < p) ∧
+    (0 < k → k < Cv.n → Rep Cv (tm base t.mem 1072) (tm base t.mem 1144) (tm base t.mem 1216) (mul k (G Cv)))
+
+/-- `[k]G` by any comb (`mulBaseWith`, its calls inlined), from any state with the constants, its table at
+`VG_P521_HCOMB6` and the scalar at `K`, given what the comb does once the callee-saved registers are saved:
+`[k]G` at `R`, below `p`, writing only what the comb does and `ACC`'s slot. -/
+theorem mulBaseWith_ok {cmb : Prog isa} {W : List (Nat × Nat)} (hW : ∀ w ∈ W, 2224 ≤ w.1 ∨ w.1 + w.2 ≤ 2152)
+    (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve)
     {base : Addr} {s : State} {g : Reg → BitVec 64} (hs : Scr s base size) (hF : Fixed p521xs base g s.mem)
     (hTM : TblMem s (s.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d))
     (hout : ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
       size ≤ ofs base (s.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    {k : Nat} (hkv : wordsVal s.mem base 2296 9 = k) :
-    WP isa (mulBaseWith (cmb p521xs.MP')).inline s fun s' => KeepRegs (powClob p521xs.n) s s' ∧ Unch base mbWS s.mem s'.mem ∧
+    {k : Nat} (hkv : wordsVal s.mem base 2296 9 = k)
+    (hcmb : ∀ s₁, Scr s₁ base 8192 → s₁.wr = s.wr → ModOkW p521xs.MP' 8192 p s₁.mem base →
+      HTab base (s.syms "VG_P521_HCOMB6") xyS s₁ →
+      (∀ c < 44, ∀ e < 32, Rep Cv (xyS c e).1 (xyS c e).2 1 (zmul (hVal 6 2 c e) (ptN Cv Proof.P521.hcomb6P))) →
+      wordsVal s₁.mem base 2296 9 = k → CombAt cmb W base k s₁) :
+    WP isa (.seq (.block (Spill.saveCode .rdi p521xs.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq cmb
+      (.block (Spill.restoreCode .rdi p521xs.mulBaseSaved)))) s fun s' =>
+      KeepRegs (powClob p521xs.n) s s' ∧ Unch base ((2152, 72) :: W) s.mem s'.mem ∧
       ModOkW p521xs.MP' size p521xs.C.p s'.mem base ∧
       (∀ x ∈ [p521xs.sl RX, p521xs.sl RY, p521xs.sl RZ], wordsVal s'.mem base x p521xs.n < p521xs.C.p) ∧
       (0 < k → k < p521xs.C.n → Rep p521xs.C (tmv p521xs.C p521xs.n base s' (p521xs.sl RX))
@@ -205,8 +204,6 @@ theorem mulBaseWith_ok {cmb : Impl.Mont.Mod → Prog isa} (hcmb : VG.Proof.Fe48.
   have hc := (p521xs_ok hI hII).toBaseCfgOk
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
-  show WP isa (.seq (.block (Spill.saveCode .rdi p521xs.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (cmb p521xs.MP').inline
-    (.block (Spill.restoreCode .rdi p521xs.mulBaseSaved)))) s _
   refine WP.seq (WP.mono_syms (Spill.save_park_ok .rdi p521xs.mulBaseSaved .rsi .xmm10 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
     have := saved_atS q hq
@@ -226,14 +223,13 @@ theorem mulBaseWith_ok {cmb : Impl.Mont.Mod → Prog isa} (hcmb : VG.Proof.Fe48.
     exact e
   rw [words9 (c := p521xs) rfl rfl rfl p521h.d] at hTM₁ hout
   have hk : wordsVal s₁.mem base 2296 9 = k := (U₁.wordsVal (by decide) (by decide)).trans hkv
-  have hT6 := Proof.P521.hcomb6Ok hL
-  refine WP.seq (WP.mono_syms (hcmb ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp)
+  refine WP.seq (WP.mono_syms (hcmb s₁ hs₁ wr₁ (modP_of hc F₁.mp)
     (htab_of (by rw [sy₁]) (by decide +kernel) (p_lt9 (n := p521xs.n) (m := p521xs.C.p) rfl rfl hc.p_lt) hTM₁ hlen hout)
-    hL (p521xs_ok hI hII).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord (hent_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
+    (hent_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   have sv₂ : Spill.Saved s₂.mem base s.gpr p521xs.mulBaseSaved := fun q hq => by
     have := saved_atS q hq
     refine (U₂.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans (sv₁ q hq)
-    have ap : 2224 ≤ w.1 ∨ w.1 + w.2 ≤ 2152 := (by decide : ∀ w ∈ VG.Proof.Fe48.X86_64.P521.Comb.fW, 2224 ≤ w.1 ∨ w.1 + w.2 ≤ 2152) w hw
+    have ap := hW w hw
     omega_using [ap, this]
   have rdi₂ : s₂.gpr .rdi = base := by rw [K₂.gpr _ (by decide), g₁ _ (by decide), hs.rdi]
   refine WP.mono_syms (Spill.restore_ok .rdi p521xs.mulBaseSaved s.gpr s₂ (by decide) (fun q hq => ?_) (by rw [rdi₂]; exact sv₂))
@@ -250,23 +246,8 @@ theorem mulBaseWith_ok {cmb : Impl.Mont.Mod → Prog isa} (hcmb : VG.Proof.Fe48.
     exact this
 
 
-/-- `vg_p521_mul_base_ifma` from any state with the constants, its table at `VG_P521_HCOMB6` and the scalar at `K`:
+/-- `vg_p521_mul_base_pub_ifma` from any state with the constants, its table at `VG_P521_HCOMB6` and the scalar at `K`:
 `[k]G` at `R`, below `p`, writing only `mbWS`. -/
-theorem mulBaseIfma_ok (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
-    {base : Addr} {s : State} {g : Reg → BitVec 64} (hs : Scr s base size) (hF : Fixed p521xs base g s.mem)
-    (hTM : TblMem s (s.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d))
-    (hout : ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-      size ≤ ofs base (s.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    {k : Nat} (hkv : wordsVal s.mem base 2296 9 = k) :
-    WP isa mulBaseP521Ifma.inline s fun s' => KeepRegs (powClob p521xs.n) s s' ∧ Unch base mbWS s.mem s'.mem ∧
-      ModOkW p521xs.MP' size p521xs.C.p s'.mem base ∧
-      (∀ x ∈ [p521xs.sl RX, p521xs.sl RY, p521xs.sl RZ], wordsVal s'.mem base x p521xs.n < p521xs.C.p) ∧
-      (0 < k → k < p521xs.C.n → Rep p521xs.C (tmv p521xs.C p521xs.n base s' (p521xs.sl RX))
-        (tmv p521xs.C p521xs.n base s' (p521xs.sl RY)) (tmv p521xs.C p521xs.n base s' (p521xs.sl RZ))
-        (mul k (G p521xs.C))) :=
-  mulBaseWith_ok VG.Proof.Fe48.X86_64.P521.HComb.comb_spec hI hII hL hO hs hF hTM hout hkv
-
-/-- `vg_p521_mul_base_pub_ifma`: the same, by the comb for public scalars. -/
 theorem mulBasePubIfma_ok (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     {base : Addr} {s : State} {g : Reg → BitVec 64} (hs : Scr s base size) (hF : Fixed p521xs base g s.mem)
     (hTM : TblMem s (s.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d))
@@ -279,73 +260,9 @@ theorem mulBasePubIfma_ok (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P52
       (0 < k → k < p521xs.C.n → Rep p521xs.C (tmv p521xs.C p521xs.n base s' (p521xs.sl RX))
         (tmv p521xs.C p521xs.n base s' (p521xs.sl RY)) (tmv p521xs.C p521xs.n base s' (p521xs.sl RZ))
         (mul k (G p521xs.C))) :=
-  mulBaseWith_ok VG.Proof.Fe48.X86_64.P521.HComb.combPub_spec hI hII hL hO hs hF hTM hout hkv
-
-theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) :
-    GMul p521xs true mulBaseP521Ifma.inline mbWS := by
-  refine ⟨fixed_mbWS, by decide, fun {hs s₀} hp {s} hS => ?_⟩
-  obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p521h.d) rfl hp hS.rd hS.unch
-  rw [← hS.syms] at hTM hout
-  exact mulBaseIfma_ok hI hII hL hO hS.scr hS.fixed hTM hout hS.k
-
-/-- `InlineOk`, checked once for every theorem that needs it. -/
-theorem sign_inlineOk_ifma : signP521Ifma.InlineOkN 3 = true := by lit_decide
-
-theorem sign_inlineAll_ifma : (signP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = signP p521xs mulBaseP521Ifma.inline := by kernel_rfl
-
-private theorem sign_parkP_ifma : parkP (signP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
-
-private theorem sign_tailXP_ifma : tailXP (signP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
-
-theorem sign_x86_ifma (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
-    (hI : InvSounds) (hII : InvSoundsI) (s : State)
-    (hs : signX86_64S.pre s) :
-    ∃ t s', Exec isa signP521Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p521xs_ok hI hII).toBaseCfgOk hL (mulBaseIfma_gMul hI hII hL hO)
-    (by have h := sign_parkP_ifma; rw [sign_inlineAll_ifma] at h; exact h)
-    (by have h := sign_tailXP_ifma; rw [sign_inlineAll_ifma] at h; exact h) (preXS_of hs)
-  replace he := SameRuns.of_joinCallsTo sign_inlineAll_ifma _ _ _ he
-  have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_ifma
-  have hmx : signP521Ifma.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
-    exact Code.allInstrs_inlineAll (by lit_decide)
-  have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk_ifma)).2.2
-  obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec hmx he
-    ⟨fun r hr => ?_, ?_⟩, hpost⟩
-  · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
-    · exact Exec.gpr hsp he
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-    · exact hsv _ (by decide)
-  · rw [hwr] at F
-    exact F.readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false]
-      rintro r (rfl | rfl)
-      · exact hro
-      · exact hrs) (by decide)
-
-theorem sign_ct_ifma : ConstantTime isa signX86_64S.pre signX86_64S.pub signP521Ifma := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB6"])
-    (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ (by taint_decide)
-  exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-      · exact h1
-      · exact h2
-      · exact h3
-      · exact h4
-      · exact h5
-      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
-
-/-- `sign_call_x86` with AVX512_IFMA. -/
-theorem sign_call_x86_ifma (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
-    (hI : InvSounds) (hII : InvSoundsI) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
-    ∃ t s', Exec isa signP521Ifma s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
-  ok_of_inlineAll (k := signX86_64S) sign_inlineOk_ifma (by decide) (sign_x86_ifma hL hO hI hII)
-    (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩
+  have hT6 := Proof.P521.hcomb6Ok hL
+  mulBaseWith_ok (by decide) hI hII hL hs hF hTM hout hkv fun _ hs₁ _ hM hT hent hk =>
+    VG.Proof.Fe48.X86_64.P521.HComb.combPub_ok ⟨rfl, rfl, rfl⟩ hs₁ hM hT hL (p521xs_ok hI hII).am3 hO hT6.onP
+      (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord hent hk
 
 end VG.Proof.Ecdsa.X86_64.P521

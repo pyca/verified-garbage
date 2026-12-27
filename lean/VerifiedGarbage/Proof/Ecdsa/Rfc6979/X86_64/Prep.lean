@@ -233,7 +233,7 @@ theorem within (hd : DataOk L da len) :
     ∃ R ∈ [L.D, L.DG, L.FR, L.OUT, L.SCR], Within ⟨da, len⟩ R := by
   rcases hd with ⟨o, rfl, h₁, h₂⟩ | ⟨o, rfl, h₁, h₂⟩
   · exact ⟨L.FR, by simp, within_fr _ h₁ (by omega_using [h₂])⟩
-  · exact ⟨L.SCR, by simp, within_off _ h₂⟩
+  · exact ⟨L.SCR, by simp, within_off _ (Nat.le_trans h₂ L.hz)⟩
 
 end DataOk
 
@@ -428,20 +428,20 @@ theorem anyA (hL : L.Ok) {u : State} (hcu : Ctx L g m₀ u) (hdi : u.gpr .rdi = 
         exact ⟨L.FR, by simp, within_fr _ (by omega_using []) (by nums)⟩
       cw := hcu.coversW fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl <;> exact ⟨L.SCR, by simp, within_off _ (by nums)⟩
+        rcases hr with rfl | rfl | rfl <;> exact ⟨L.SCR, by simp, within_off _ (Nat.le_trans (by nums) L.hz)⟩
       i_o := Offset.disjoint _ (by nums) (by nums) (by nums)
       i_s := Offset.disjoint _ (by nums) (by nums) (by nums)
       o_s := Offset.disjoint _ (by nums) (by nums) (by nums)
       k_i := hL.stk_scr (by nums) (by nums)
       k_o := hL.stk_scr (by nums) (by nums)
       k_s := hL.stk_scr (by nums) (by nums)
-      stk_i := by rw [hsp]; exact hL.low32_SCR.sub_right (Offset.sub_base _ (by nums))
-      stk_o := by rw [hsp]; exact hL.low32_SCR.sub_right (Offset.sub_base _ (by nums))
+      stk_i := by rw [hsp]; exact hL.low32_SCR.sub_right (Offset.sub_base _ (Nat.le_trans (by nums) L.hz))
+      stk_o := by rw [hsp]; exact hL.low32_SCR.sub_right (Offset.sub_base _ (Nat.le_trans (by nums) L.hz))
       stk_k := by
         rw [hsp, k_above]
         exact Offset.base_disjoint _ (by omega_using []) (by have := hL.nb; nums)
-      stk_s := by rw [hsp]; exact hL.low32_SCR.sub_right (Offset.sub_base _ (by nums))
-      scnw := by rw [toNat_add_of (by have := hL.nc; omega_using [this])]; have := hL.nc; nums }
+      stk_s := by rw [hsp]; exact hL.low32_SCR.sub_right (Offset.sub_base _ (Nat.le_trans (by nums) L.hz))
+      scnw := by rw [toNat_add_of (by have h₁ := hL.nc; have h₂ := L.hz; omega_using [h₁, h₂])]; have := hL.nc; have := L.hz; nums }
 
 theorem xorPad_length (k : List Byte) (p : Byte) : (Spec.Hmac.xorPad k p).length = k.length :=
   List.length_map _
@@ -482,7 +482,7 @@ theorem init_step (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g m₀ t) 
     rw [hm', hmu]
   rw [hkey] at hi ho
   refine ⟨⟨hc'.keep hL hrd hwr (hcs .rsp (by decide)) (fun r hr _ => hcs r hr) hf
-    (safe_call hc' (fun r hr => .inr (.inl ((hsafe r hr).trans (Region.sub_prefix (by omega_using []))))) (Nat.le_refl _))
+    (safe_call hc' (fun r hr => .inr (.inl ((hsafe r hr).trans (Region.sub_prefix (Nat.le_trans (by omega_using []) L.hz))))) (Nat.le_refl _))
     hsy, blockKey_length (keyOf_length _), by simp, by simpa using hi, ho⟩, ?_⟩
   rw [← hmu, ← hm']
   exact hf.sub fun r hr => by
@@ -553,7 +553,7 @@ theorem updA (hL : L.Ok) {w : State} (hcw : Ctx L g m₀ w) {da : Addr} {len : N
         simp only [List.mem_singleton] at hr; subst hr; exact hd.within
       cw := hcw.coversW fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl <;> exact ⟨L.SCR, by simp, within_off _ (by nums)⟩
+        rcases hr with rfl | rfl <;> exact ⟨L.SCR, by simp, within_off _ (Nat.le_trans (by nums) L.hz)⟩
       st_sc := Offset.disjoint _ (by nums) (by nums) (by nums)
       d_st := hd.work hL (by nums)
       d_sc := hd.work hL (by nums)
@@ -591,7 +591,7 @@ theorem upd_call_ok (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State
       exact ⟨⟨L.B, 24⟩, by simp, hsp⟩
   have hkl := hu.klen
   refine ⟨⟨hcw.keep hL af.rd af.wr (af.cs .rsp (by decide)) (fun r hr _ => af.cs r hr) af.frame
-      (safe_call hcw (fun r hr => .inr (.inl ((hws r hr).trans (Region.sub_prefix (by omega_using []))))) (by omega_using [])) hsy,
+      (safe_call hcw (fun r hr => .inr (.inl ((hws r hr).trans (Region.sub_prefix (Nat.le_trans (by omega_using []) L.hz))))) (by omega_using [])) hsy,
     hkl, by simp [Spec.Sha256.bytesAt]; omega_using [htl], ?_, ?_⟩, hmw ▸ hf'⟩
   · rw [← hmw, ← List.append_assoc]
     exact hr _ (hmw ▸ hu.inner) (by
@@ -678,13 +678,13 @@ theorem finA (hL : L.Ok) {w : State} (hcw : Ctx L g m₀ w) {cnt : Nat} {dst : N
     { rdi := hdi, rsi := hsi, rdx := hdx, rcx := hcx, r8 := h8
       cr := hcw.covers fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
-        exact ⟨L.SCR, by simp, within_off _ (by nums)⟩
+        exact ⟨L.SCR, by simp, within_off _ (Nat.le_trans (by nums) L.hz)⟩
       cw := hcw.coversW fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl
-        · exact ⟨L.SCR, by simp, within_off _ (by nums)⟩
+        · exact ⟨L.SCR, by simp, within_off _ (Nat.le_trans (by nums) L.hz)⟩
         · exact ⟨L.FR, by simp, within_fr _ (by omega_using []) (by nums)⟩
-        · exact ⟨L.SCR, by simp, within_off _ (by nums)⟩
+        · exact ⟨L.SCR, by simp, within_off _ (Nat.le_trans (by nums) L.hz)⟩
       i_u := Offset.disjoint _ (by nums) (by nums) (by nums)
       i_o := (hL.stk_scr (d := 24 + dst) (by nums) (by nums)).symm
       i_s := Offset.disjoint _ (by nums) (by nums) (by nums)
@@ -695,7 +695,7 @@ theorem finA (hL : L.Ok) {w : State} (hcw : Ctx L g m₀ w) {cnt : Nat} {dst : N
       stk_u := by rw [hsp]; exact hL.low_scr (by nums)
       stk_o := by rw [hsp]; exact Offset.base_disjoint _ (by omega_using []) (by nums)
       stk_s := by rw [hsp]; exact hL.low_scr (by nums)
-      scnw := by rw [toNat_add_of (by have := hL.nc; omega_using [this])]; have := hL.nc; nums }
+      scnw := by rw [toNat_add_of (by have h₁ := hL.nc; have h₂ := L.hz; omega_using [h₁, h₂])]; have := hL.nc; have := L.hz; nums }
 
 /-- HMAC's `finalize`, for the key `K₀` and the text `text`, of `D + len`
 bytes: the MAC in the frame at `dst`. -/
@@ -735,7 +735,7 @@ theorem fin_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State} (
   · obtain ⟨r', hr', hs⟩ := hws r hr
     simp only [W, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl
-    · exact .inr (.inl (hs.trans (Region.sub_prefix (by omega_using []))))
+    · exact .inr (.inl (hs.trans (Region.sub_prefix (Nat.le_trans (by omega_using []) L.hz))))
     · exact .inr (.inr (.inl (hs.trans (Region.sub_prefix (by omega_using [])))))
     · exact (safe_low L (by nums)).of_sub hs
   · have hk := hu.klen
@@ -855,7 +855,7 @@ theorem tail_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) (hdi : u.gpr .rdi 
   refine WP.mono (copyB_ok hL hc (src := .rsi) hsi (by decide) hdi (so := 0) (d := a) h8 (by omega_using [ha])
     (by omega_using [hQ]) (fun j hj => by rw [Nat.zero_add]; exact hc.inD (by omega_using [hq, hj]) (by omega_using [hQ, hj]))
     (by rw [add_ofNat_zero]
-        exact (hL.dc.sub_left (Region.sub_prefix hq)).sub_right (Offset.sub_base _ (by omega_using [ha]))))
+        exact (hL.dc.sub_left (Region.sub_prefix hq)).sub_right (Offset.sub_base _ (Nat.le_trans (by omega_using [ha]) L.hz))))
     fun u₂ ⟨hc₂, hg₂, hf₂, hb₂⟩ => ?_
   obtain hdi₂ : u₂.gpr .rdi = L.scr := (hg₂ _ (by decide)).trans hdi
   refine WP.mono (copyB_ok hL hc₂ (S := L.B + BitVec.ofNat 64 24) (src := .rsp) hc₂.rsp (by decide) hdi₂
@@ -933,7 +933,7 @@ theorem msg_ok (hL : L.Ok) (hq : L.q = P.Q) {t : State} (hc : Ctx L g m₀ t) (h
       obtain hdq : Spec.Sha256.bytesAt u.mem L.d P.Q = Spec.Sha256.bytesAt t.mem L.d P.Q :=
         bytesAt_frame hf (fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr
-          exact (hL.dc.sub_left (Region.sub_prefix (by rw [hq]))).sub_right (Offset.sub_base _ (by omega_using [])))
+          exact (hL.dc.sub_left (Region.sub_prefix (by rw [hq]))).sub_right (Offset.sub_base _ (Nat.le_trans (by omega_using []) L.hz)))
           (by nums)
       rw [hdq]
       refine congrArg (Spec.Sha256.bytesAt t.mem L.d P.Q ++ ·) ?_
@@ -1018,7 +1018,7 @@ theorem W_save (hL : L.Ok) : ∀ r ∈ W L, Region.Disjoint (SaveR L) r := by
   simp only [W, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
   · exact (Offset.disjoint_base _ (by decide) (by decide))
-  · exact ((hL.kc.sub_left (Region.sub_prefix (by omega_using []))).sub_right (Offset.sub_base _ (by decide))).symm
+  · exact ((hL.kc.sub_left (Region.sub_prefix (by omega_using []))).sub_right (Offset.sub_base _ (Nat.le_trans (by decide) L.hz))).symm
 
 /-- `copyN`'s 384 bytes copied within `scratch` by a call, with `Ctx` kept. -/
 theorem copyCall_ok {name : String} (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) (hdi : u.gpr .rdi = L.scr)
@@ -1158,7 +1158,7 @@ theorem wd_kvw {dst : Nat} (h : dst + P.H.D ≤ 128) :
   kvw_of fun r hr => by
     simp only [W, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
-    · exact .inl (Region.sub_prefix (by omega_using []))
+    · exact .inl (Region.sub_prefix (Nat.le_trans (by omega_using []) L.hz))
     · exact .inr (Region.sub_prefix (by omega_using []))
     · exact .inr (Offset.sub_base _ (by omega_using [h]))
 
@@ -1264,7 +1264,7 @@ theorem hmacVS_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g m₀ t) 
     rcases List.mem_append.mp hr with hr | hr
     · exact wd_kvw (P := P) (dst := fV) (by simp only [fV]; nums) r (List.mem_append_left _ hr)
     · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨L.SCR, by simp, Offset.sub_base _ (by decide)⟩
+      exact ⟨L.SCR, by simp, Offset.sub_base _ (Nat.le_trans (by decide) L.hz)⟩
   · rw [show vOf P L t'.mem = Spec.Sha256.bytesAt t'.mem (L.B + BitVec.ofNat 64 (24 + fV)) P.H.D from rfl, hm, hv,
       mac_eq]
   · rw [hk]; exact hS.frame hf'' (wd_save hL (by simp only [fV]; nums))
@@ -1297,7 +1297,7 @@ theorem hmacVR_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g m₀ t)
   · refine (hfu.sub fun r hr => ?_).trans (hf'.sub (wd_kvw (P := P) (dst := fV) (by simp only [fV]; nums)))
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
-    · exact ⟨L.SCR, by simp, Offset.sub_base _ (by decide)⟩
+    · exact ⟨L.SCR, by simp, Offset.sub_base _ (Nat.le_trans (by decide) L.hz)⟩
     · exact ⟨⟨L.B, 152⟩, by simp, Region.sub_prefix (by omega_using [])⟩
   · rw [show vOf P L t'.mem = Spec.Sha256.bytesAt t'.mem (L.B + BitVec.ofNat 64 (24 + fV)) P.H.D from rfl, hm, hv,
       mac_eq]
@@ -1336,7 +1336,7 @@ theorem hmacKB_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g m₀ t) 
     have hu' : St P L g m₀ (Spec.Hmac.blockKey P.ok.SH.H (kOf P L t.mem)) [] u := hu
     refine post hu' hfu (fun r hr => ?_) (fun r hr => ?_) (fun r hr => ?_) <;>
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr <;> rcases hr with rfl | rfl
-    · exact ⟨L.SCR, by simp, Offset.sub_base _ (by decide)⟩
+    · exact ⟨L.SCR, by simp, Offset.sub_base _ (Nat.le_trans (by decide) L.hz)⟩
     · exact ⟨⟨L.B, 152⟩, by simp, Region.sub_prefix (by omega_using [])⟩
     · exact hL.stk_scr (by have := L.he; nums) (by decide)
     · exact Offset.disjoint_base _ (by omega_using []) (by nums)
@@ -1345,7 +1345,7 @@ theorem hmacKB_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g m₀ t) 
   · refine WP.seq (WP.mono (init_step hL hT hc) fun u ⟨hu, hfu⟩ => ?_)
     refine post hu hfu (fun r hr => ?_) (fun r hr => ?_) (fun r hr => ?_) <;>
       simp only [W, List.mem_cons, List.not_mem_nil, or_false] at hr <;> rcases hr with rfl | rfl
-    · exact ⟨L.SCR, by simp, Region.sub_prefix (by omega_using [])⟩
+    · exact ⟨L.SCR, by simp, Region.sub_prefix (Nat.le_trans (by decide) L.hz)⟩
     · exact ⟨⟨L.B, 152⟩, by simp, Region.sub_prefix (by omega_using [])⟩
     · exact hL.stk_scr0 (by have := L.he; nums) (by decide)
     · exact Offset.disjoint_base _ (by omega_using []) (by nums)
@@ -1385,7 +1385,7 @@ theorem rekey_gen (hL : L.Ok) (hq : HOk P L) {t : State} (hc : Ctx L g m₀ t) {
   refine WP.mono (hmacVS_ok hL hT hcw) fun t' ⟨hc', hf', hk', hv', hs'⟩ => ⟨hc', ?_, ?_, ?_, hs'⟩
   · exact ((hfu.sub (kvw_of fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      exact .inl (Offset.sub_base _ (by nums)))).trans hfw).trans hf'
+      exact .inl (Offset.sub_base _ (Nat.le_trans (by nums) L.hz)))).trans hfw).trans hf'
   · rw [hk', hkw, hku, hvu, hbu, List.append_assoc]
   · rw [hv', hk', hvw, hvu]
 
@@ -1734,7 +1734,7 @@ open VG.Proof.Weierstrass.X86_64 (loadBytes_ok shrWords_ok storeBytes_ok)
 
 variable {P : RfcHash} {dn : Nat} {L : Lay dn} {g : Reg → BitVec 64} {m₀ : Mem}
 
-theorem scr_of (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) (hdi : t.gpr .rdi = L.scr) : Scr t L.scr 8192 :=
+theorem scr_of (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) (hdi : t.gpr .rdi = L.scr) : Scr t L.scr L.sz :=
   ⟨hdi, by rw [hc.wr]; simp, hL.nc⟩
 
 theorem scr_keep {s s' : State} {base : Addr} {size : Nat} (h : Scr s base size) (hdi : s'.gpr .rdi = s.gpr .rdi)
@@ -1763,15 +1763,16 @@ theorem conv_ok (hL : L.Ok) (hW : P.R.big = true) {t : State} (hc : Ctx L g m₀
   obtain hW' := P.sizesW hW
   have he := L.he
   have hnb := hL.nb
+  have hz := L.hz
   refine WP.of_syms ?_
   rw [Cfg.conv, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (fr_ok hL hc (d := .rsi) (by decide) (o := o) (by omega_arith)) fun u₁ h₁ => ?_
-  obtain hS₁ : Scr u₁ L.scr 8192 := scr_keep (scr_of hL hc hdi) (h₁.keep _ (by decide)) (by rw [h₁.ctx.wr, hc.wr])
+  obtain hS₁ : Scr u₁ L.scr L.sz := scr_keep (scr_of hL hc hdi) (h₁.keep _ (by decide)) (by rw [h₁.ctx.wr, hc.wr])
   have hsi₁ : u₁.gpr .rsi = L.B + BitVec.ofNat 64 (24 + o) := h₁.val
-  refine WP.mono (loadBytes_ok hS₁ (len := P.Q) (n := P.w) (o := 3792) (src := .rsi) (by decide) (by omega_arith)
+  refine WP.mono (loadBytes_ok hS₁ (len := P.Q) (n := P.w) (o := 3792) (src := .rsi) (by decide) (Nat.le_trans (by omega_arith) L.hz)
     (by omega_arith) (by omega_arith) (by omega_arith) (fun d hd => by rw [hsi₁, Offset.add_add]; exact h₁.ctx.inFr (by omega_arith) (by omega_arith))
     (by rw [hsi₁]; exact hL.stk_scr (by omega_arith) (by omega_arith))) fun u₂ ⟨hv₂, k₂, O₂⟩ => ?_
-  refine WP.mono (shrWords_ok (scr_keep hS₁ (k₂.gpr _ (by decide)) k₂.wr) (n := P.w) (o := 3792) (sh := s) (by omega_arith)
+  refine WP.mono (shrWords_ok (scr_keep hS₁ (k₂.gpr _ (by decide)) k₂.wr) (n := P.w) (o := 3792) (sh := s) (Nat.le_trans (by omega_arith) L.hz)
     hs₁ hs₂) fun u₃ ⟨hv₃, k₃, O₃⟩ => ?_
   refine WP.mono (ones_ok u₃) fun u₄ ⟨hm₄, hrd₄, hwr₄, hcx₄, hg₄⟩ => ?_
   obtain hsp₄ : u₄.gpr .rsp = L.B + BitVec.ofNat 64 24 := by

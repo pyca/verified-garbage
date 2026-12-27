@@ -144,7 +144,7 @@ abbrev specKW (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List 
 /-- `PreW`, for `S` bytes of stack. -/
 def PreWS (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List MdHash) (S : Nat) (w : MdHash)
     (s : State) : Prop :=
-  (rfcX86_64 R.E.combConsts (instOf T w) S (tabFacts w.H (fnsOf vs)) (names vs)).pre (entryOf w s) ∧
+  (rfcX86_64 R.scr R.E.combConsts (instOf T w) S (tabFacts w.H (fnsOf vs)) (names vs)).pre (entryOf w s) ∧
     s.mem.readW (s.gpr .r9 + BitVec.ofNat 64 24) 64 = BitVec.ofNat 64 (Spec.HashTable.index w.mgf.G) ∧
     s.mem.readW (s.gpr .r9 + BitVec.ofNat 64 32) 64 = BitVec.ofNat 64 w.H.D ∧
     s.mem.readW (s.gpr .r9 + BitVec.ofNat 64 40) 64 = BitVec.ofNat 64 w.H.P.B
@@ -153,28 +153,28 @@ theorem preWS_of {S : Nat} {w : MdHash} (hv : w ∈ vs) (hc : Coh vs) (hw : WOk 
     (hsp : S ≤ (s.gpr .rsp).toNat)
     (hrd : s.rd = [⟨s.gpr .rsi, T.ecdsa.curve.len⟩, ⟨s.gpr .rdx, w.H.D⟩, ⟨s.gpr .r9, 48⟩] ++
       Abi.constRegions (fun n => s.syms n) R.E.combConsts)
-    (hwr : s.wr = [⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩, ⟨s.gpr .r8, 8192⟩])
+    (hwr : s.wr = [⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩, ⟨s.gpr .r8, R.scr⟩])
     (od : Region.Disjoint ⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩ ⟨s.gpr .rsi, T.ecdsa.curve.len⟩)
     (og : Region.Disjoint ⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩ ⟨s.gpr .rdx, w.H.D⟩)
-    (oc : Region.Disjoint ⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩ ⟨s.gpr .r8, 8192⟩)
-    (dc : Region.Disjoint ⟨s.gpr .rsi, T.ecdsa.curve.len⟩ ⟨s.gpr .r8, 8192⟩)
-    (gc : Region.Disjoint ⟨s.gpr .rdx, w.H.D⟩ ⟨s.gpr .r8, 8192⟩)
+    (oc : Region.Disjoint ⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩ ⟨s.gpr .r8, R.scr⟩)
+    (dc : Region.Disjoint ⟨s.gpr .rsi, T.ecdsa.curve.len⟩ ⟨s.gpr .r8, R.scr⟩)
+    (gc : Region.Disjoint ⟨s.gpr .rdx, w.H.D⟩ ⟨s.gpr .r8, R.scr⟩)
     (ro : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩)
     (rd : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rsi, T.ecdsa.curve.len⟩)
     (rg : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdx, w.H.D⟩)
-    (rc : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .r8, 8192⟩)
+    (rc : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .r8, R.scr⟩)
     (ko : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 S, S⟩ ⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩)
     (kd : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 S, S⟩ ⟨s.gpr .rsi, T.ecdsa.curve.len⟩)
     (kg : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 S, S⟩ ⟨s.gpr .rdx, w.H.D⟩)
-    (kc : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 S, S⟩ ⟨s.gpr .r8, 8192⟩)
+    (kc : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 S, S⟩ ⟨s.gpr .r8, R.scr⟩)
     (no : (s.gpr .rdi).toNat + 2 * T.ecdsa.curve.len ≤ 2 ^ 64)
     (nd : (s.gpr .rsi).toNat + T.ecdsa.curve.len ≤ 2 ^ 64) (ng : (s.gpr .rdx).toNat + w.H.D ≤ 2 ^ 64)
-    (nc : (s.gpr .r8).toNat + 8192 ≤ 2 ^ 64)
-    (ht : TblsOk R.E.combConsts s [⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩, ⟨s.gpr .r8, 8192⟩, ⟨s.gpr .rsp, 8⟩,
+    (nc : (s.gpr .r8).toNat + R.scr ≤ 2 ^ 64)
+    (ht : TblsOk R.E.combConsts s [⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩, ⟨s.gpr .r8, R.scr⟩, ⟨s.gpr .rsp, 8⟩,
       ⟨s.gpr .rsp - BitVec.ofNat 64 S, S⟩])
     (n9 : (s.gpr .r9).toNat + 48 ≤ 2 ^ 64)
     (tout : Region.Disjoint ⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩ ⟨s.gpr .r9, 48⟩)
-    (tsc : Region.Disjoint ⟨s.gpr .r8, 8192⟩ ⟨s.gpr .r9, 48⟩)
+    (tsc : Region.Disjoint ⟨s.gpr .r8, R.scr⟩ ⟨s.gpr .r9, 48⟩)
     (tret : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .r9, 48⟩)
     (tstk : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 S, S⟩ ⟨s.gpr .r9, 48⟩)
     (hheld : Abi.tableHeld 64 s.mem (s.gpr .r9) (FnTable.words isa s (tableOf w)))
@@ -190,7 +190,7 @@ def PreFactsS (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List M
   (∃ w ∈ vs, HeldW w s) ∧ ∀ w ∈ vs, HeldW w s → PreWS R T vs S w s
 
 /-- The precondition, with tables of constants. -/
-theorem pre_consW (hsw : T.scratchWords = 1024) (hO : OK vs) {c : String × List (BitVec 64)}
+theorem pre_consW (hsw : T.scratchWords * 8 = R.scr) (hO : OK vs) {c : String × List (BitVec 64)}
     {cs : List (String × List (BitVec 64))} (hcs : R.E.combConsts = c :: cs) {fn : String} {k : Nat} {s : State}
     (h : (specKW T (c :: cs) vs fn (k + 1)).pre s) : PreFactsS R T vs (k + 1) s := by
   sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
@@ -220,7 +220,7 @@ theorem pre_consW (hsw : T.scratchWords = 1024) (hO : OK vs) {c : String × List
     · exact (hfit t htm).2.2.2
 
 /-- The precondition, without tables of constants. -/
-theorem pre_nilW (hsw : T.scratchWords = 1024) (hO : OK vs) (hcs : R.E.combConsts = []) {fn : String} {k : Nat}
+theorem pre_nilW (hsw : T.scratchWords * 8 = R.scr) (hO : OK vs) (hcs : R.E.combConsts = []) {fn : String} {k : Nat}
     {s : State} (h : (specKW T [] vs fn (k + 1)).pre s) : PreFactsS R T vs (k + 1) s := by
   sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
     Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Abi.withFns, Sig.wordIndex,
@@ -451,12 +451,12 @@ theorem tabWord_frame {p : Addr} {m m' : Mem} {F : Region} (hf : Frame [F] m m')
 the stack, of a state with the same arguments, regions and symbols, whose
 memory differs only in those `e` bytes. -/
 theorem rfc_shift {cs : List (String × List (BitVec 64))} {I : Proof.Ecdsa.Rfc6979.Instance} {S e : Nat}
-    {H : Impl.Pbkdf2.Md.X86_64.Hash} {f : Impl.Mgf1.X86_64.Table.Fns} {ns : List String} {a b : State}
-    (h : (rfcX86_64 cs I (S + e) (tabFacts H f) ns).pre a) (he : 8 ≤ e)
+    {H : Impl.Pbkdf2.Md.X86_64.Hash} {f : Impl.Mgf1.X86_64.Table.Fns} {ns : List String} {sz : Nat} {a b : State}
+    (h : (rfcX86_64 sz cs I (S + e) (tabFacts H f) ns).pre a) (he : 8 ≤ e)
     (hg : ∀ r ∈ [Reg.rdi, .rsi, .rdx, .rcx, .r9, .r10, .r11], b.gpr r = a.gpr r)
     (hsp : b.gpr .rsp = a.gpr .rsp - BitVec.ofNat 64 e) (hrd : b.rd = a.rd) (hwr : b.wr = a.wr)
     (hsy : b.syms = a.syms) (hm : Frame [⟨a.gpr .rsp - BitVec.ofNat 64 e, e⟩] a.mem b.mem) :
-    (rfcX86_64 cs I S (tabFacts H f) ns).pre b := by
+    (rfcX86_64 sz cs I S (tabFacts H f) ns).pre b := by
   have e₁ := hg .rdi (by simp); have e₂ := hg .rsi (by simp); have e₃ := hg .rdx (by simp)
   have e₄ := hg .rcx (by simp); have e₅ := hg .r9 (by simp)
   have e₇ := hg .r10 (by simp); have e₈ := hg .r11 (by simp)
@@ -752,11 +752,11 @@ variable {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash
 
 /-- What `PreWS` says of the stack and the writable regions. -/
 theorem PreWS.stk {S : Nat} {w : MdHash} {s : State} (h : PreWS R T vs S w s) :
-    S ≤ (s.gpr .rsp).toNat ∧ s.wr = [⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩, ⟨s.gpr .r8, 8192⟩] ∧
+    S ≤ (s.gpr .rsp).toNat ∧ s.wr = [⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩, ⟨s.gpr .r8, R.scr⟩] ∧
       (⟨s.gpr .rsp - BitVec.ofNat 64 S, S⟩ : Region).Disjoint ⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩ ∧
       (⟨s.gpr .rsp - BitVec.ofNat 64 S, S⟩ : Region).Disjoint ⟨s.gpr .rsi, T.ecdsa.curve.len⟩ ∧
       (⟨s.gpr .rsp - BitVec.ofNat 64 S, S⟩ : Region).Disjoint ⟨s.gpr .rdx, w.H.D⟩ ∧
-      (⟨s.gpr .rsp - BitVec.ofNat 64 S, S⟩ : Region).Disjoint ⟨s.gpr .r8, 8192⟩ ∧
+      (⟨s.gpr .rsp - BitVec.ofNat 64 S, S⟩ : Region).Disjoint ⟨s.gpr .r8, R.scr⟩ ∧
       (⟨s.gpr .rsp, 8⟩ : Region).Disjoint ⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩ ∧
       (s.gpr .rsi).toNat + T.ecdsa.curve.len ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + w.H.D ≤ 2 ^ 64 ∧
       (s.gpr .rdi).toNat + 2 * T.ecdsa.curve.len ≤ 2 ^ 64 := by
@@ -949,7 +949,7 @@ theorem wrap_ct (hC : CurveT R T) (ht : T.tries < 2 ^ 32) {c : Cfg} (hc : cfgT R
     {w : MdHash} (hv : w ∈ vs) (hw : WOk w) {s₁ s₂ : State}
     (p₁ : PreWS R T vs (stackT R.xs + (c.wrapBytes + 8)) w s₁)
     (p₂ : PreWS R T vs (stackT R.xs + (c.wrapBytes + 8)) w s₂)
-    (hpub : (rfcX86_64 R.E.combConsts (instOf T w) (stackT R.xs + (c.wrapBytes + 8)) (tabFacts w.H (fnsOf vs))
+    (hpub : (rfcX86_64 R.scr R.E.combConsts (instOf T w) (stackT R.xs + (c.wrapBytes + 8)) (tabFacts w.H (fnsOf vs))
       (names vs)).pub (entryOf w s₁) (entryOf w s₂))
     (hfn : s₁.syms c.coreN = s₂.syms c.coreN)
     {t₁ t₂ : List Leak} {s₁' s₂' : State} (e₁ : Exec isa c.wrapper s₁ t₁ s₁') (e₂ : Exec isa c.wrapper s₂ t₂ s₂') :
@@ -1028,11 +1028,11 @@ theorem wrap_ct (hC : CurveT R T) (ht : T.tries < 2 ^ 32) {c : Cfg} (hc : cfgT R
         rw [← h₁, ← h₂]; rfl
       rw [hwe] at eu2
       exact eu2
-  have hwf : ∀ s, s.wr = [⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩, ⟨s.gpr .r8, 8192⟩] →
+  have hwf : ∀ s, s.wr = [⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩, ⟨s.gpr .r8, R.scr⟩] →
       (⟨s.gpr .rsp - BitVec.ofNat 64 (stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8)),
         stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8)⟩ : Region).Disjoint ⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩ →
       (⟨s.gpr .rsp - BitVec.ofNat 64 (stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8)),
-        stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8)⟩ : Region).Disjoint ⟨s.gpr .r8, 8192⟩ →
+        stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8)⟩ : Region).Disjoint ⟨s.gpr .r8, R.scr⟩ →
       ∀ r ∈ s.wr, (⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩ : Region).Disjoint r :=
     fun s hwr ko kc r hr => by
       rw [hwr] at hr
@@ -1088,7 +1088,7 @@ def tabKW (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List MdHas
     | none => (s'.gpr .rax).setWidth 32 = 0 ∧
         bytesAt s'.mem (s.gpr .rdi) (2 * T.ecdsa.curve.len) = List.replicate (2 * T.ecdsa.curve.len) 0
   pub s₁ s₂ := ∃ w ∈ vs, WOk w ∧ PreWS R T vs (stackT R.xs + e) w s₁ ∧ PreWS R T vs (stackT R.xs + e) w s₂ ∧
-    (rfcX86_64 R.E.combConsts (instOf T w) (stackT R.xs + e) (tabFacts w.H (fnsOf vs)) (names vs)).pub
+    (rfcX86_64 R.scr R.E.combConsts (instOf T w) (stackT R.xs + e) (tabFacts w.H (fnsOf vs)) (names vs)).pub
       (entryOf w s₁) (entryOf w s₂) ∧ s₁.syms fn = s₂.syms fn
 
 theorem fwdFinal_gpr (B : Nat) (s k' : State) {q : Reg} (h : q ≠ .rsp) : (fwdFinal B s k').gpr q = k'.gpr q := by
@@ -1219,7 +1219,7 @@ theorem pub_ofW (hO : OK vs) {fn : String} {e : Nat} {s₁ s₂ : State}
 
 /-- The wrapper's contract, `TableInstance.signContract` with `fn`'s address
 public and `e` bytes more of stack, implies `tabKW`. -/
-theorem tab_impliesW (hsw : T.scratchWords = 1024) (hO : OK vs) {fn : String} {e : Nat} (he : 0 < e)
+theorem tab_impliesW (hsw : T.scratchWords * 8 = R.scr) (hO : OK vs) {fn : String} {e : Nat} (he : 0 < e)
     (hsat : ∃ s, (specKW T R.E.combConsts vs fn (stackT R.xs + e)).pre s) :
     (tabKW R T vs fn e).Implies (specKW T R.E.combConsts vs fn (stackT R.xs + e)) := by
   obtain ⟨k, hk⟩ : ∃ k, stackT R.xs + e = k + 1 := ⟨stackT R.xs + e - 1, by omega⟩
@@ -1336,7 +1336,7 @@ theorem narrowsW (cs : List (String × List (BitVec 64))) (fns : List String) (s
   ((Proof.Ecdh.X86_64.narrows.withConsts cs).withFns (fun _ _ _ _ => rfl) fns).withTables (fun _ _ _ _ => rfl) sig ts
 
 /-- The wrapper meets the wrapper's contract, given a state that meets it. -/
-theorem wrap_verified (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrap_verified (hC : CurveT R T) (hsw : WordsOk T R.scrW) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hin : ∀ n ∈ UpperLock.inames (signCode (cfgT R T.tries vs)), n ∈ names vs)
     (hd : (signCode (cfgT R T.tries vs)).x86_64Depth ≤ stackT R.xs) (hb : (cfgT R T.tries vs).wrapBytes < 4096)
     (hsat : ∃ s, (specKW T R.E.combConsts vs (cfgT R T.tries vs).coreN
@@ -1345,17 +1345,17 @@ theorem wrap_verified (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.t
       (specKW T R.E.combConsts vs (cfgT R T.tries vs).coreN (stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8))) :=
   have hN := narrowsW R.E.combConsts [(cfgT R T.tries vs).coreN] T.signSig [("hmac", tables vs)]
   have hwr := fun s : State => hN.wr s s.rd s.wr
-  have hC' : CurveT R (cut T) := ⟨hC.ecdsa, hC.tries_pos, hC.tries_lt⟩
+  have hC' : CurveT R (cut T R.scrW) := ⟨hC.ecdsa, hC.tries_pos, hC.tries_lt⟩
   have h : Verified X86_64.target (cfgT R T.tries vs).wrapper
-      ((cut T).signContract (((X86_64.abi.withConsts R.E.combConsts).withFns [(cfgT R T.tries vs).coreN]).withTables
+      ((cut T R.scrW).signContract (((X86_64.abi.withConsts R.E.combConsts).withFns [(cfgT R T.tries vs).coreN]).withTables
         T.signSig [("hmac", tables vs)]) (stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8))) := by
-    rw [← withTables_cut]
+    rw [← withTables_cut (n := R.scrW)]
     refine Verified.of_correct (fun _ h => let ⟨t, s', he, hg, hp⟩ := wrapT_ok hC' ht hd hb h
         ⟨t, s', he, abiPreserved_of_exec (wrapper_mx _ ht (signCode_mx R T.tries vs)) he hg, hp⟩)
-      (wrapT_ct hC' ht hin hd hb) (tab_impliesW rfl hO (by omega) ?_)
+      (wrapT_ct hC' ht hin hd hb) (tab_impliesW R.hscr.2 hO (by omega) ?_)
     obtain ⟨s, hs⟩ := hsat
-    exact ⟨_, by rw [specKW, withTables_cut]; exact (pre_narrow hN hsw hs).2⟩
-  Verified.widen h (fun s => Proof.Ecdh.narrowWr 1024 s.wr) (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).2)
+    exact ⟨_, by rw [specKW, withTables_cut (n := R.scrW)]; exact (pre_narrow hN hsw hs).2⟩
+  Verified.widen h (fun s => Proof.Ecdh.narrowWr R.scrW s.wr) (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).2)
     (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).1) (fun _ _ _ h => post_narrow hN h) (fun _ _ _ _ h => pub_narrow hN h) hsat
 
 end
@@ -1868,7 +1868,7 @@ theorem stack_le16 (R : RfcCurve) (tries : Nat) (vs : List MdHash) (hb : (cfgS R
   omega
 
 /-- The wrapper's code meets its contract, given the driver's depth. -/
-theorem wrap_verifiedS (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrap_verifiedS (hC : CurveT R T) (hsw : WordsOk T R.scrW) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hv : ∀ w ∈ vs, HmacUp w) (hcore : UpperLock.inames R.coreC = [])
     (hd : (cfgS R T.tries).wrapper.x86_64Depth ≤ Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgS R T.tries))
     (hb : (cfgS R T.tries).wrapBytes < 4096)
@@ -1893,7 +1893,7 @@ theorem wrap_verifiedS (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.
 /-- `vg_ecdsa_<curve>_sign` on the curve `R`, with the tables of `vs`, as
 emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign`), its cleanup included, meets its contract in constant
 time and returns without secret residue. -/
-theorem wrapT_scrubbed.body (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrapT_scrubbed.body (hC : CurveT R T) (hsw : WordsOk T R.scrW) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStub R T.tries) :
     VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign.body (cfgT R T.tries vs))
@@ -1913,7 +1913,7 @@ theorem wrapT_scrubbed.body (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht
       · exact List.mem_append_right _ h) rfl (by rw [e3]; exact hl)
 
 /-- `wrapT_scrubbed`, with a cleanup of the level `v`, at least `avx`'s. -/
-theorem wrapTV_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (hsw : WordsOk T)
+theorem wrapTV_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (hsw : WordsOk T R.scrW)
     (hO : OK vs) (ht : T.tries < 2 ^ 32) (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV v R T.tries) :
     VerifiedScrubbed target (scrubAll v 32 (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs)) (cfgT R T.tries vs).wrapper)
@@ -1949,7 +1949,7 @@ theorem framedT {v : VecLevel} (ht : T.tries < 2 ^ 32)
     (hF := frameAbi_all _ _ _ hk _) (hsat := hsat _ (by omega)) (hk := hk) (h64 := by omega)
 
 /-- `wrapT_scrubbed.body` in a frame with a record: `vg_ecdsa_<curve>_sign` as emitted. -/
-theorem wrapT_scrubbed (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrapT_scrubbed (hC : CurveT R T) (hsw : WordsOk T R.scrW) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStub R T.tries)
     (hk : (T.signSig.words 64).length ≤ 6 := by decide) :
@@ -1968,7 +1968,7 @@ theorem wrapT_scrubbed (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.
       · exact List.mem_append_right _ h) hsat hk hS
 
 /-- `wrapTV_scrubbed` in a frame with a record. -/
-theorem wrapTVF_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (hsw : WordsOk T)
+theorem wrapTVF_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (hsw : WordsOk T R.scrW)
     (hO : OK vs) (ht : T.tries < 2 ^ 32) (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV v R T.tries)
     (hk : (T.signSig.words 64).length ≤ 6) :
@@ -1987,7 +1987,7 @@ theorem wrapTVF_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) 
       · exact List.mem_append_right _ h) hsat hk hS
 
 /-- `wrapTVF_scrubbed` for `Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signAvx`. -/
-theorem wrapTA_scrubbed (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrapTA_scrubbed (hC : CurveT R T) (hsw : WordsOk T R.scrW) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV .avx R T.tries)
     (hk : (T.signSig.words 64).length ≤ 6 := by decide) :
@@ -1996,7 +1996,7 @@ theorem wrapTA_scrubbed (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T
   wrapTVF_scrubbed .avx (by decide) hC hsw hO ht hsat hv hs hk
 
 /-- `wrapTVF_scrubbed` for `Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex`. -/
-theorem wrapTE_scrubbed (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrapTE_scrubbed (hC : CurveT R T) (hsw : WordsOk T R.scrW) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV .evex R T.tries)
     (hk : (T.signSig.words 64).length ≤ 6 := by decide) :
