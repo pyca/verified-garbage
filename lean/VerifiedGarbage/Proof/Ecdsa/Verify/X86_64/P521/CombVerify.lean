@@ -34,6 +34,9 @@ import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Bignum.PackedRead
+import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedIfma
+import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.CombSteps
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.CombPoints
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointCT
@@ -51,11 +54,12 @@ meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointMain
 # ECDSA verification over P-521 on x86-64 with AVX512_IFMA: the points by ECDH's comb
 
 `jointVerifyP521Ifma` computes `[v]Q` with ECDH's six-base comb (`vg_p521_comb6_ifma`) and `[u]G` with
-`vg_p521_mul_base_ifma`, so it reads both of their tables of constants (`VG_P521_HCOMB6`, `VG_P521_ECDH_IFMA`):
-its contract has both (`specC`), and only the pointers and the tables' addresses are public in it.
+`vg_p521_mul_base_pub_ifma`, which reads `vg_p521_mul_base_ifma`'s table by `u`, a public value, so it reads both
+tables of constants (`VG_P521_HCOMB6`, `VG_P521_ECDH_IFMA`): its contract has both (`specC`), and the pointers and the
+tables' addresses are public in it, as are the key, the digest and the signature.
 As for the other P-521 verifiers, the proofs run from the contract's state widened by the first 8 KiB of its
 working space (`widen`, `verifyX86_64C`). The points' code meets `JointPointsPost` (`pointsC_ok`), and its timing
-depends only on the scratch's address and the tables' (`points_ct`).
+depends only on the scratch's address, the tables' and `u` (`points_relCT`).
 -/
 
 @[expose] public section
@@ -64,7 +68,8 @@ namespace VG.Proof.Ecdsa.Verify.X86_64.P521.Comb
 
 open VG VG.X86_64 Spec.Weierstrass Spec.Ecdsa
 open VG.Impl.Ecdsa.X86_64
-open VG.Impl.Ecdsa.Verify.X86_64 (p521vxc p521vxi points521Comb)
+open VG.Impl.Ecdsa.Verify.X86_64 (p521vxc p521vxi points521Comb comb521Pre comb521Mid U)
+open VG.Proof.Ecdh.X86_64.P521 (mulQC)
 open VG.Proof.Mont VG.Proof.Ecdsa.X86_64 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64 VG.Proof.Ecdh.X86_64
 open VG.Proof.Ecdsa.Verify.X86_64
 open VG.Proof.Ecdsa.Verify.X86_64.P521 (widen verifyX86_64 vf sub8 p521vx_ok)
@@ -413,22 +418,135 @@ theorem points521C_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p521vx
   exact pointsC_ok hI hII hcc.toBaseCfgOk hL hO hK hcc.am3 h ⟨h.scr.rdi, by rw [h.wr]; exact hW, hf⟩
     (consts_of hp hW h) (tbl_of hp hW h) hQ hq
 
-/-- `points521Comb` without its displacements, as a literal of shared blocks (`materialize_shared`): what its
-constant-time check analyses. -/
-def pointsCombErased : Prog isa := Code.erase points521Comb.inlineAll
+/-! ### Timing
 
-materialize_shared pointsCombErased
+The points' code runs in three parts: the comb for `[v]Q` with its setup and the copies after it (`pointsX`),
+`vg_p521_mul_base_pub_ifma` for `[u]G` (`pointsMb`), and the sum (`pointsRest`). The first and last are constant
+time from the scratch's address and the tables'. The base-point multiplication reads the table at addresses that
+depend on `u`, which is public: both runs hold the same `u` at `2296` (`Mid.u`, from the same digest and `s`), so
+its check starts from that slot, on states narrowed to the first 8 KiB of the working space (`trace_narrow`), where
+the slot's region is the only writable one. -/
 
-/-- The points' code is constant time from the scratch's address and the tables'. -/
-theorem points_ct : ConstantTime isa (fun _ => True)
-    (Taint.AgreeS [constsName, "VG_P521_HCOMB6"] (Taint.ofRegs [.rdi])) points521Comb.inlineAll :=
-  VG.Taint.constantTime_mapBlocks (c' := pointsCombErased) (taintSym_eraseInv [constsName, "VG_P521_HCOMB6"])
+/-- The setup, the comb for `[v]Q` and the copies after it. -/
+def pointsX : Prog isa :=
+  .seq (.seq (.block comb521Pre) mulQC.inline) (.block comb521Mid)
+
+/-- The base-point multiplication of `[u]G`. -/
+def pointsMb : Prog isa := mulBasePubP521Ifma.inline
+
+/-- What follows the base-point multiplication: the sum and the result's copies. -/
+def pointsRest : Prog isa :=
+  match pointsC with
+  | .seq _ (.seq _ (.seq _ (.seq _ r))) => r
+  | c => c
+
+theorem pointsC_split : pointsC = .seq (.block comb521Pre) (.seq mulQC.inline (.seq (.block comb521Mid)
+    (.seq pointsMb pointsRest))) := rfl
+
+materialize_code pointsMb
+
+/-- `pointsX` without its displacements, as a literal of shared blocks. -/
+def pointsXErased : Prog isa := Code.erase pointsX
+
+materialize_shared pointsXErased
+
+/-- `pointsRest` without its displacements, as a literal of shared blocks. -/
+def pointsRestErased : Prog isa := Code.erase pointsRest
+
+materialize_shared pointsRestErased
+
+/-- The tables whose addresses the points' timing may depend on. -/
+abbrev combSyms : List String := [constsName, "VG_P521_HCOMB6"]
+
+theorem pointsX_ct : ConstantTime isa (fun _ => True) (Taint.AgreeS combSyms (Taint.ofRegs [.rdi])) pointsX :=
+  VG.Taint.constantTime_mapBlocks (c' := pointsXErased) (taintSym_eraseInv combSyms)
     (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
 
-/-- What the verification's timing may depend on: the pointers and both tables' addresses. -/
+theorem pointsRest_ct : ConstantTime isa (fun _ => True) (Taint.AgreeS combSyms (Taint.ofRegs [.rdi])) pointsRest :=
+  VG.Taint.constantTime_mapBlocks (c' := pointsRestErased) (taintSym_eraseInv combSyms)
+    (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
+
+/-- The base-point multiplication's taint: the scratch's address in `rdi`, its first 8 KiB the one writable region,
+and `u`'s 72 bytes at `2296` public. -/
+def mbTaint : X86_64.Taint.T :=
+  { Taint.ofRegs [.rdi] with lens := [8192], bases := [(.rdi, 0, 0)], slots := [(0, 2296, 72)] }
+
+theorem pointsMb_ct : ConstantTime isa (fun _ => True) (Taint.AgreeS combSyms mbTaint) pointsMb :=
+  VG.Taint.constantTime (A := taintSym combSyms) mbTaint (fun _ _ _ _ h => h) (by taint_decide)
+
+/-- Byte `k` of the nine words at `d`, from their value. -/
+private theorem byte_of_wordsVal {m m' : Mem} {base : Addr} {d : Nat}
+    (h : wordsVal m base d 9 = wordsVal m' base d 9) {k : Nat} (hk : k < 72) :
+    m (base + BitVec.ofNat 64 (d + k)) = m' (base + BitVec.ofNat 64 (d + k)) := by
+  have hr : m.read (off base d) (8 * 9) = m'.read (off base d) (8 * 9) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [← VG.Proof.Bignum.wordsVal_read, ← VG.Proof.Bignum.wordsVal_read]; exact h
+  have e : base + BitVec.ofNat 64 (d + k) = off base d + BitVec.ofNat 64 k := by
+    rw [BitVec.ofNat_add, BitVec.add_assoc]
+  rw [e, ← Mem.extractLsb'_read m _ (n := 8 * 9) (by omega), ← Mem.extractLsb'_read m' _ (n := 8 * 9) (by omega), hr]
+
+/-- Two states with the scratch at `base` in `rdi` and the same `u` at `2296`, narrowed to the scratch's first
+8 KiB, agree on `mbTaint`. -/
+theorem mbTaint_agree {a b : State} {base : Addr} (ha : a.gpr .rdi = base) (hb : b.gpr .rdi = base)
+    (hw : wordsVal a.mem base 2296 9 = wordsVal b.mem base 2296 9) (hs : ∀ n ∈ combSyms, a.syms n = b.syms n) :
+    Taint.AgreeS combSyms mbTaint (a.withRegions a.rd [⟨base, 8192⟩]) (b.withRegions b.rd [⟨base, 8192⟩]) := by
+  refine ⟨⟨⟨fun r hr => ?_, ?_⟩, fun _ => rfl, ?_, ?_, ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩, hs⟩
+  · have := RegSet.mem_ofList.mp hr
+    rw [List.mem_singleton] at this; subst this
+    simp only [State.withRegions_gpr, ha, hb]
+  · intro h; cases h
+  · exact ⟨fun _ => ⟨.cons (Nat.le_refl _) .nil, List.pairwise_singleton _ _, fun r hr => by
+      rw [List.mem_singleton.mp hr]; show 8192 ≤ 2 ^ 64; decide⟩, fun p hp => by
+      rw [List.mem_singleton.mp hp]; simp [X86_64.Taint.region, ha]⟩
+  · exact ⟨fun _ => ⟨.cons (Nat.le_refl _) .nil, List.pairwise_singleton _ _, fun r hr => by
+      rw [List.mem_singleton.mp hr]; show 8192 ≤ 2 ^ 64; decide⟩, fun p hp => by
+      rw [List.mem_singleton.mp hp]; simp [X86_64.Taint.region, hb]⟩
+  · intro sl hsl; rw [List.mem_singleton.mp hsl]; decide
+  · intro sl hsl k h1 h2
+    rw [List.mem_singleton.mp hsl] at h1 h2 ⊢
+    simp only [X86_64.Taint.byteAddr, X86_64.Taint.region, State.withRegions_wr, State.withRegions_mem,
+      List.getD_cons_zero]
+    dsimp only at h1 h2
+    obtain ⟨j, rfl⟩ : ∃ j, k = 2296 + j := ⟨k - 2296, by omega⟩
+    exact byte_of_wordsVal hw (by omega)
+
+include hL hI hII in
+/-- The peer's point, on the curve and represented at the verifier's `PX`, `PY`, `ONEP`. -/
+theorem peer_rep {s₀ s : State} {g : Reg → BitVec 64} (h : Mid p521vxc s₀ (s₀.gpr .rcx) g s) :
+    ∃ Q : Point p521vxc.C, onCurve p521vxc.C Q = true ∧
+      Rep p521vxc.C (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl Impl.Ecdh.X86_64.PX))
+        (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl Impl.Ecdh.X86_64.PY))
+        (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl ONEP)) Q := by
+  have hc := (p521vxc_ok hI hII).toBaseCfgOk
+  have one := (consts_tmv hc h.fixed).2.2
+  refine ⟨peerPt p521vxc (s₀.mem (s₀.gpr .rdi) = 4) (keyX p521vxc s₀) (keyY p521vxc s₀),
+    peerPt_onCurve hc _ _ _, ?_⟩
+  have hC : Law p521vxc.C := hL
+  rw [one]
+  exact peerPt_rep hC _ _ _ h.px h.py
+
+include hL hI hII hO hK in
+/-- What `pointsX` leaves: `u` at `2296`, the scratch, the tables and the constants. -/
+theorem pointsX_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p521vxc s₀)
+    (hW : (⟨s₀.gpr .rcx, 16384⟩ : Region) ∈ s₀.wr) (hf : (s₀.gpr .rcx).toNat + 16384 ≤ 2 ^ 64)
+    (h : Mid p521vxc s₀ (s₀.gpr .rcx) g s) :
+    WP isa pointsX s fun u => VG.Proof.Mont.X86_64.Scr u (s₀.gpr .rcx) size ∧ u.rd = s.rd ∧ u.syms = s.syms ∧
+      Fixed p521vxc (s₀.gpr .rcx) g u.mem ∧ Unch (s₀.gpr .rcx) [(0, 16384)] s.mem u.mem ∧
+      wordsVal u.mem (s₀.gpr .rcx) 2296 9 = sv p521vxc (s₀.gpr .rcx) s U := by
+  have hc := (p521vxc_ok hI hII).toBaseCfgOk
+  obtain ⟨Q, hQ, rep⟩ := peer_rep hL hI hII h
+  refine WP.seq (WP.mono (stageA_ok hI hII hc hL hO hK h ⟨h.scr.rdi, by rw [h.wr]; exact hW, hf⟩ (consts_of hp hW h)
+    hQ rep) fun t ⟨hst, rdt, _, syt, Ft, Ut, dt, _⟩ => ?_)
+  refine WP.mono_syms (stageMid_ok hst) fun u ⟨hsu, k, syu, V, _, _, _, kv⟩ _ => ?_
+  exact ⟨hsu, k.rd.trans rdt, syu.trans syt, Ft.unch hc.n10 hst.nowrap (by unfold FixedOk; decide) V,
+    (Ut.trans V).cover (by decide), kv.trans dt⟩
+
+/-- What the verification's timing may depend on: the pointers, both tables' addresses, and the digest and `s`,
+from which the verifier computes `u`. -/
 def PubC (a b : State) : Prop :=
   X86_64.Taint.Agree (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx]) a b ∧
-    a.syms "VG_P521_HCOMB6" = b.syms "VG_P521_HCOMB6" ∧ a.syms constsName = b.syms constsName
+    a.syms "VG_P521_HCOMB6" = b.syms "VG_P521_HCOMB6" ∧ a.syms constsName = b.syms constsName ∧
+    dig p521vxc a = dig p521vxc b ∧ sigS p521vxc a = sigS p521vxc b
 
 include hL hI hII hO hK in
 /-- Where the points' code leaves `rdi`: at the scratch. -/
@@ -436,21 +554,46 @@ theorem points_rdi {s₀ s s' : State} {g : Reg → BitVec 64} {tr : List Leak} 
     (hW : (⟨s₀.gpr .rcx, 16384⟩ : Region) ∈ s₀.wr) (hf : (s₀.gpr .rcx).toNat + 16384 ≤ 2 ^ 64)
     (h : Mid p521vxc s₀ (s₀.gpr .rcx) g s) (e : Exec isa points521Comb.inlineAll s tr s') :
     s'.gpr .rdi = s₀.gpr .rcx := by
-  have hc := (p521vxc_ok hI hII).toBaseCfgOk
-  have one := (consts_tmv hc h.fixed).2.2
-  let Q := peerPt p521vxc (s₀.mem (s₀.gpr .rdi) = 4) (keyX p521vxc s₀) (keyY p521vxc s₀)
-  have hQ : onCurve p521vxc.C Q = true := peerPt_onCurve hc _ _ _
-  have rep : Rep p521vxc.C (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl Impl.Ecdh.X86_64.PX))
-      (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl Impl.Ecdh.X86_64.PY))
-      (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl ONEP)) Q := by
-    have hC : Law p521vxc.C := hL
-    rw [one]
-    exact peerPt_rep hC _ _ _ h.px h.py
+  obtain ⟨Q, hQ, rep⟩ := peer_rep hL hI hII h
   have w := points521C_ok hL hI hII hO hK hp hW hf h hQ rep
   rw [inline_inlineAll] at w
   obtain ⟨_, _, e', post⟩ := w
   obtain ⟨-, rfl⟩ := Exec.det e e'
   exact post.input.scr.rdi
+
+include hL hI hII hO in
+/-- The base-point multiplication, from what `pointsX` leaves: its trace is that of the run from the state
+narrowed to the scratch's first 8 KiB, and it leaves the scratch's address in `rdi`. -/
+theorem pointsMb_narrow {s₀ s u u' : State} {g : Reg → BitVec 64} {l : List Leak} (hp : VPre p521vxc s₀)
+    (hW : (⟨s₀.gpr .rcx, 16384⟩ : Region) ∈ s₀.wr)
+    (h : Mid p521vxc s₀ (s₀.gpr .rcx) g s) (hu : VG.Proof.Mont.X86_64.Scr u (s₀.gpr .rcx) size) (rdu : u.rd = s.rd)
+    (syu : u.syms = s.syms) (Fu : Fixed p521vxc (s₀.gpr .rcx) g u.mem)
+    (Uu : Unch (s₀.gpr .rcx) [(0, 16384)] s.mem u.mem) (e : Exec isa pointsMb u l u') :
+    (∃ u'', Exec isa pointsMb (u.withRegions u.rd [⟨s₀.gpr .rcx, 8192⟩]) l u'') ∧
+      u'.gpr .rdi = s₀.gpr .rcx ∧ u'.syms = u.syms := by
+  have hn := hu.nowrap
+  let Pre : State → Prop := fun v => VG.Proof.Mont.X86_64.Scr v (s₀.gpr .rcx) size ∧ Fixed p521xs (s₀.gpr .rcx) g v.mem ∧
+    TblMem v (v.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d) ∧
+    ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
+      size ≤ ofs (s₀.gpr .rcx) (v.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
+  have hv : ∀ v, Pre v → ∃ t v', Exec isa pointsMb v t v' ∧ VG.Proof.Mont.X86_64.KeepRegs (powClob p521xs.n) v v' := by
+    intro v ⟨hs, hF, hT, ho⟩
+    obtain ⟨t, v', ev, kv, -⟩ := VG.Proof.Ecdsa.X86_64.P521.mulBasePubIfma_ok hI hII hL hO hs hF hT ho rfl
+    exact ⟨t, v', ev, kv⟩
+  have pre_of : ∀ v : State, v.rd = s.rd → v.syms = s.syms → v.mem = u.mem → VG.Proof.Mont.X86_64.Scr v (s₀.gpr .rcx) size → Pre v :=
+    fun v hrd hsy hm hs => by
+      obtain ⟨hT, ho⟩ := tbl_of hp hW h v hrd hsy (by rw [hm]; exact Uu)
+      exact ⟨hs, by rw [hm]; exact VG.Proof.Ecdsa.Verify.X86_64.CombSteps.Fixed.cfg (c := p521vxc) (c' := p521xs) rfl rfl Fu, hT, ho⟩
+  have hsz : size = 8192 := rfl
+  refine ⟨regionModel.trace_narrow (r := u.rd) (w := [⟨s₀.gpr .rcx, 8192⟩]) hv (pre_of _ rdu syu rfl ⟨hu.rdi, List.mem_singleton_self _, hn⟩)
+    (Covers.of_mem fun r hr => ?_) (Covers.of_mem fun r hr => ?_) e, ?_⟩
+  · rcases List.mem_append.mp hr with hr | hr
+    · exact List.mem_append_left _ hr
+    · rw [List.mem_singleton.mp hr]; exact List.mem_append_right _ (hsz ▸ hu.wr)
+  · rw [List.mem_singleton.mp hr]; exact hsz ▸ hu.wr
+  obtain ⟨_, _, e', kv⟩ := hv u (pre_of u rdu syu rfl hu)
+  obtain ⟨-, rfl⟩ := Exec.det e e'
+  exact ⟨(kv.gpr .rdi (by decide)).trans hu.rdi, Exec.syms e⟩
 
 include hL hI hII hO hK in
 /-- The points' code leaks only the scratch's address and the tables'. -/
@@ -460,18 +603,55 @@ theorem points_relCT {s₀ t₀ : State} (ps : verifyX86_64C.pre s₀) (pt : ver
   rw [inline_inlineAll]
   intro s t ls lt s' t' ⟨⟨g, hs⟩, ⟨h, ht⟩⟩ es et
   have base : s₀.gpr .rcx = t₀.gpr .rcx := pub.1.rf.1 .rcx (by decide)
-  refine ⟨points_ct _ _ _ _ _ _ trivial trivial ⟨Taint.agree_ofRegs fun r hr => ?_, fun n hn => ?_⟩ es et,
-    Taint.agree_ofRegs fun r hr => ?_⟩
-  · rw [List.mem_singleton] at hr; subst hr
-    rw [hs.scr.rdi, ht.scr.rdi, base]
-  · rw [hs.syms, ht.syms]
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
-    rcases hn with rfl | rfl
-    · exact pub.2.2
-    · exact pub.2.1
-  · rw [List.mem_singleton] at hr; subst hr
+  have fin : X86_64.Taint.Agree (Taint.ofRegs [.rdi]) s' t' := Taint.agree_ofRegs fun r hr => by
+    rw [List.mem_singleton] at hr; subst hr
     rw [points_rdi hL hI hII hO hK (pre_ofC ps) (wr16C ps) (fit16C ps) hs es,
       points_rdi hL hI hII hO hK (pre_ofC pt) (wr16C pt) (fit16C pt) ht et, base]
+  refine ⟨?_, fin⟩
+  rw [points_link, pointsC_split] at es et
+  obtain _ | ⟨a₁, es⟩ := es
+  obtain _ | ⟨b₁, es⟩ := es
+  obtain _ | ⟨c₁, es⟩ := es
+  obtain _ | ⟨d₁, r₁⟩ := es
+  obtain _ | ⟨a₂, et⟩ := et
+  obtain _ | ⟨b₂, et⟩ := et
+  obtain _ | ⟨c₂, et⟩ := et
+  obtain _ | ⟨d₂, r₂⟩ := et
+  have sy : ∀ n ∈ combSyms, s.syms n = t.syms n := fun n hn => by
+    rw [hs.syms, ht.syms]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl
+    · exact pub.2.2.1
+    · exact pub.2.1
+  -- The comb for `[v]Q`.
+  have x₁ : Exec isa pointsX s _ _ := .seq (.seq a₁ b₁) c₁
+  have x₂ : Exec isa pointsX t _ _ := .seq (.seq a₂ b₂) c₂
+  have lx := pointsX_ct _ _ _ _ _ _ trivial trivial ⟨Taint.agree_ofRegs fun r hr => by
+    rw [List.mem_singleton] at hr; subst hr; rw [hs.scr.rdi, ht.scr.rdi, base], sy⟩ x₁ x₂
+  obtain ⟨_, _, x₁', hu₁, rd₁, sy₁, F₁, U₁, k₁⟩ := pointsX_ok hL hI hII hO hK (pre_ofC ps) (wr16C ps) (fit16C ps) hs
+  obtain ⟨-, rfl⟩ := Exec.det x₁ x₁'
+  obtain ⟨_, _, x₂', hu₂, rd₂, sy₂, F₂, U₂, k₂⟩ := pointsX_ok hL hI hII hO hK (pre_ofC pt) (wr16C pt) (fit16C pt) ht
+  obtain ⟨-, rfl⟩ := Exec.det x₂ x₂'
+  -- The base-point multiplication, from the same `u`.
+  have hU : sv p521vxc (s₀.gpr .rcx) s U = sv p521vxc (s₀.gpr .rcx) t U := by
+    rw [mid_publicU hs, show sv p521vxc (s₀.gpr .rcx) t U = sv p521vxc (t₀.gpr .rcx) t U by rw [base], mid_publicU ht]
+    simp only [publicU, pub.2.2.2.1, pub.2.2.2.2]
+  obtain ⟨⟨n₁, en₁⟩, rdi₁, ys₁⟩ := pointsMb_narrow hL hI hII hO (pre_ofC ps) (wr16C ps) hs hu₁ rd₁ sy₁ F₁ U₁ d₁
+  obtain ⟨⟨n₂, en₂⟩, rdi₂, ys₂⟩ := pointsMb_narrow hL hI hII hO (pre_ofC pt) (wr16C pt) ht hu₂ rd₂ sy₂ F₂ U₂ d₂
+  rw [← base] at en₂
+  have lm := pointsMb_ct _ _ _ _ _ _ trivial trivial (mbTaint_agree hu₁.rdi (hu₂.rdi.trans base.symm) (k₁.trans (hU.trans
+    (by rw [← base] at k₂; exact k₂.symm))) fun n hn => by rw [sy₁, sy₂]; exact sy n hn) en₁ en₂
+  -- The sum.
+  have lr := pointsRest_ct _ _ _ _ _ _ trivial trivial ⟨Taint.agree_ofRegs fun r hr => by
+    rw [List.mem_singleton] at hr; subst hr; rw [rdi₁, rdi₂, base], fun n hn => by
+      rw [ys₁, ys₂, sy₁, sy₂]; exact sy n hn⟩ r₁ r₂
+  have key : ∀ {a b c d e a' b' c' d' e' : List Leak}, a ++ b ++ c = a' ++ b' ++ c' → d = d' → e = e' →
+      a ++ (b ++ (c ++ (d ++ e))) = a' ++ (b' ++ (c' ++ (d' ++ e'))) := by
+    intro _ _ _ _ _ _ _ _ _ _ h1 h2 h3
+    subst h2 h3
+    simp only [← List.append_assoc]
+    rw [h1]
+  exact key lx lm lr
 
 /-! ## The verifier -/
 
@@ -525,8 +705,16 @@ theorem pubC_of {a b : State} (h : verifyX86_64C.pub a b) : PubC a b := by
   sig_pub [verifyX86_64C, Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
     Spec.P521.curve, Spec.Ecdsa.P521.scratchWords, X86_64.abi, X86_64.argRegs, p521vxc_combConsts,
     Abi.withConsts] at h
-  obtain ⟨-, hs, hsT, -, h1, h2, h3, h4⟩ := h
-  refine ⟨Taint.agree_ofRegs fun r hr => ?_, hs, hsT⟩
+  obtain ⟨-, hs, hsT, inputs, h1, h2, h3, h4⟩ := h
+  have eqBytes := (List.map_inj_right (fun (a b : BitVec 8) h => BitVec.eq_of_toNat_eq h)).mp inputs
+  have parts := List.append_inj eqBytes (by simp only [List.length_append, length_bytesAt])
+  have kd := List.append_inj parts.1 (by simp only [length_bytesAt])
+  have sig := parts.2
+  change Spec.Ecdsa.bytesAt a.mem (a.gpr .rdx) (66 + 66) = Spec.Ecdsa.bytesAt b.mem (b.gpr .rdx) (66 + 66) at sig
+  rw [bytesAt_add, bytesAt_add] at sig
+  have rs := List.append_inj sig (by simp only [length_bytesAt])
+  refine ⟨Taint.agree_ofRegs fun r hr => ?_, hs, hsT, congrArg (fun bs => Spec.Weierstrass.ofBytes bs >>> p521vxc.sh) kd.2,
+    congrArg Spec.Weierstrass.ofBytes rs.2⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
   · exact h1

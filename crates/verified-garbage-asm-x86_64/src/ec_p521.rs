@@ -134,12 +134,76 @@ pub(crate) mod vg_inv9;
 pub(crate) mod vg_inv9_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_dw0_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_dw0_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_dw1_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_dw1_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_dw2_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_dw2_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_dw3_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_dw3_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_dw4_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_dw4_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_hsum0_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_hsum0_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_madd1_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_madd1_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_madd2_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_madd2_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_madd3_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_madd3_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_madd4_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_madd4_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_hcomb_point_avx2.rs"]
 pub(crate) mod vg_p521_hcomb_point_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_hcomb_point_ifma.rs"]
 pub(crate) mod vg_p521_hcomb_point_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_start_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_start_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_sum0_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_sum0_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_sum1_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_sum1_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_sum2_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_sum2_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_sum3_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_sum3_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_sum4_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_sum4_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul4_avx2.rs"]

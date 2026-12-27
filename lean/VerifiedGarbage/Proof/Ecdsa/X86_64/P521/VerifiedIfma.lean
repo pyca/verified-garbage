@@ -186,15 +186,15 @@ theorem n9S : p521xs.n = 9 := rfl
 
 theorem saved_atS : ∀ q ∈ p521xs.mulBaseSaved, 2152 ≤ q.2 ∧ q.2 + 8 ≤ 2224 := by decide
 
-/-- `vg_p521_mul_base_ifma` from any state with the constants, its table at `VG_P521_HCOMB6` and the scalar at `K`:
+/-- `[k]G` by any comb of `comb_ok`'s contract (`mulBaseWith`), from any state with the constants, its table at `VG_P521_HCOMB6` and the scalar at `K`:
 `[k]G` at `R`, below `p`, writing only `mbWS`. -/
-theorem mulBaseIfma_ok (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
+theorem mulBaseWith_ok {cmb : Impl.Mont.Mod → Prog isa} (hcmb : VG.Proof.Fe48.X86_64.P521.HComb.CombSpec cmb) (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     {base : Addr} {s : State} {g : Reg → BitVec 64} (hs : Scr s base size) (hF : Fixed p521xs base g s.mem)
     (hTM : TblMem s (s.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d))
     (hout : ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
       size ≤ ofs base (s.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
     {k : Nat} (hkv : wordsVal s.mem base 2296 9 = k) :
-    WP isa mulBaseP521Ifma.inline s fun s' => KeepRegs (powClob p521xs.n) s s' ∧ Unch base mbWS s.mem s'.mem ∧
+    WP isa (mulBaseWith (cmb p521xs.MP')).inline s fun s' => KeepRegs (powClob p521xs.n) s s' ∧ Unch base mbWS s.mem s'.mem ∧
       ModOkW p521xs.MP' size p521xs.C.p s'.mem base ∧
       (∀ x ∈ [p521xs.sl RX, p521xs.sl RY, p521xs.sl RZ], wordsVal s'.mem base x p521xs.n < p521xs.C.p) ∧
       (0 < k → k < p521xs.C.n → Rep p521xs.C (tmv p521xs.C p521xs.n base s' (p521xs.sl RX))
@@ -203,7 +203,7 @@ theorem mulBaseIfma_ok (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.c
   have hc := (p521xs_ok hI hII).toBaseCfgOk
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
-  show WP isa (.seq (.block (Spill.saveCode .rdi p521xs.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P521.HComb.comb p521xs.MP').inline
+  show WP isa (.seq (.block (Spill.saveCode .rdi p521xs.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (cmb p521xs.MP').inline
     (.block (Spill.restoreCode .rdi p521xs.mulBaseSaved)))) s _
   refine WP.seq (WP.mono_syms (Spill.save_park_ok .rdi p521xs.mulBaseSaved .rsi .xmm10 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
@@ -225,7 +225,7 @@ theorem mulBaseIfma_ok (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.c
   rw [words9 (c := p521xs) rfl rfl rfl p521h.d] at hTM₁ hout
   have hk : wordsVal s₁.mem base 2296 9 = k := (U₁.wordsVal (by decide) (by decide)).trans hkv
   have hT6 := Proof.P521.hcomb6Ok hL
-  refine WP.seq (WP.mono_syms (VG.Proof.Fe48.X86_64.P521.HComb.comb_ok ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp)
+  refine WP.seq (WP.mono_syms (hcmb ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp)
     (htab_of (by rw [sy₁]) (by decide +kernel) (p_lt9 (n := p521xs.n) (m := p521xs.C.p) rfl rfl hc.p_lt) hTM₁ hlen hout)
     hL (p521xs_ok hI hII).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord (hent_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   have sv₂ : Spill.Saved s₂.mem base s.gpr p521xs.mulBaseSaved := fun q hq => by
@@ -246,6 +246,38 @@ theorem mulBaseIfma_ok (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.c
   · have := R₂ h h'
     rw [← ms, ← tm9 (s := s') n9S, ← tm9 (s := s') n9S, ← tm9 (s := s') n9S] at this
     exact this
+
+
+/-- `vg_p521_mul_base_ifma` from any state with the constants, its table at `VG_P521_HCOMB6` and the scalar at `K`:
+`[k]G` at `R`, below `p`, writing only `mbWS`. -/
+theorem mulBaseIfma_ok (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
+    {base : Addr} {s : State} {g : Reg → BitVec 64} (hs : Scr s base size) (hF : Fixed p521xs base g s.mem)
+    (hTM : TblMem s (s.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d))
+    (hout : ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
+      size ≤ ofs base (s.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+    {k : Nat} (hkv : wordsVal s.mem base 2296 9 = k) :
+    WP isa mulBaseP521Ifma.inline s fun s' => KeepRegs (powClob p521xs.n) s s' ∧ Unch base mbWS s.mem s'.mem ∧
+      ModOkW p521xs.MP' size p521xs.C.p s'.mem base ∧
+      (∀ x ∈ [p521xs.sl RX, p521xs.sl RY, p521xs.sl RZ], wordsVal s'.mem base x p521xs.n < p521xs.C.p) ∧
+      (0 < k → k < p521xs.C.n → Rep p521xs.C (tmv p521xs.C p521xs.n base s' (p521xs.sl RX))
+        (tmv p521xs.C p521xs.n base s' (p521xs.sl RY)) (tmv p521xs.C p521xs.n base s' (p521xs.sl RZ))
+        (mul k (G p521xs.C))) :=
+  mulBaseWith_ok VG.Proof.Fe48.X86_64.P521.HComb.comb_spec hI hII hL hO hs hF hTM hout hkv
+
+/-- `vg_p521_mul_base_pub_ifma`: the same, by the comb for public scalars. -/
+theorem mulBasePubIfma_ok (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
+    {base : Addr} {s : State} {g : Reg → BitVec 64} (hs : Scr s base size) (hF : Fixed p521xs base g s.mem)
+    (hTM : TblMem s (s.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d))
+    (hout : ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
+      size ≤ ofs base (s.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+    {k : Nat} (hkv : wordsVal s.mem base 2296 9 = k) :
+    WP isa mulBasePubP521Ifma.inline s fun s' => KeepRegs (powClob p521xs.n) s s' ∧ Unch base mbWS s.mem s'.mem ∧
+      ModOkW p521xs.MP' size p521xs.C.p s'.mem base ∧
+      (∀ x ∈ [p521xs.sl RX, p521xs.sl RY, p521xs.sl RZ], wordsVal s'.mem base x p521xs.n < p521xs.C.p) ∧
+      (0 < k → k < p521xs.C.n → Rep p521xs.C (tmv p521xs.C p521xs.n base s' (p521xs.sl RX))
+        (tmv p521xs.C p521xs.n base s' (p521xs.sl RY)) (tmv p521xs.C p521xs.n base s' (p521xs.sl RZ))
+        (mul k (G p521xs.C))) :=
+  mulBaseWith_ok VG.Proof.Fe48.X86_64.P521.HComb.combPub_spec hI hII hL hO hs hF hTM hout hkv
 
 theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) :
     GMul p521xs true mulBaseP521Ifma.inline mbWS := by

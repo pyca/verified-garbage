@@ -15,15 +15,24 @@ open VG.X86_64
 (`VG_P521_HCOMB6`), multiplying with BMI2 and ADX, inverting with `vg_inv9_ifma`. -/
 def p521xs : Cfg := { p521s with adx := true, avx2 := true, verifyShared := true, invIfma := true }
 
-/-- `vg_p521_mul_base_ifma`: the signed comb in vectors, between saving the
+/-- `[k]G` by a signed comb in vectors, `comb`, between saving the
 callee-saved registers in `ACC`'s slot and restoring them. -/
-def mulBaseP521Ifma : Prog isa :=
+def mulBaseWith (comb : Prog isa) : Prog isa :=
   .seq (.block (p521xs.mulBaseSaved.map (fun p => .store { base := .rdi, disp := p.2 } p.1) ++ [.movqR .rsi .xmm10])) <|
-  .seq (Impl.Fe48.X86_64.P521.HComb.comb p521xs.MP') <|
+  .seq comb <|
   .block (p521xs.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
+
+/-- `vg_p521_mul_base_ifma`: the comb for secret scalars. -/
+def mulBaseP521Ifma : Prog isa := mulBaseWith (Impl.Fe48.X86_64.P521.HComb.comb p521xs.MP')
 
 /-- A call of `vg_p521_mul_base_ifma`. -/
 def callMulBaseP521Ifma : Prog isa := .call "vg_p521_mul_base_ifma" mulBaseP521Ifma
+
+/-- `vg_p521_mul_base_pub_ifma`: `mulBaseP521Ifma` for a public scalar (`combPub`). -/
+def mulBasePubP521Ifma : Prog isa := mulBaseWith (Impl.Fe48.X86_64.P521.HComb.combPub p521xs.MP')
+
+/-- A call of `vg_p521_mul_base_pub_ifma`. -/
+def callMulBasePubP521Ifma : Prog isa := .call "vg_p521_mul_base_pub_ifma" mulBasePubP521Ifma
 
 /-- `vg_ecdsa_p521_sign_ifma`. -/
 def signP521Ifma : Prog isa := p521xs.divs.signP521By callMulBaseP521Ifma

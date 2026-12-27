@@ -11,7 +11,7 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.Jacobian
 /-!
 # ECDSA verification over P-521 on x86-64 with AVX512_IFMA or AVX2
 
-With AVX512_IFMA, `[v]Q` by ECDH's six-base comb and `[u]G` by `vg_p521_mul_base_ifma`, summed by the complete
+With AVX512_IFMA, `[v]Q` by ECDH's six-base comb and `[u]G` by `vg_p521_mul_base_pub_ifma`, summed by the complete
 addition (`points521Comb`). With AVX2, the public joint method (`Cfg.jointVerifyWith`) with the table of `Q`'s odd multiples and the loop over the
 digits of both scalars in vectors (`jwindow`), and where that does not apply the baseline's points, a call of
 `vg_p521_joint` (`pointsP521`).
@@ -45,12 +45,12 @@ def keepSel521 (p : Pt) : List Instr :=
   let c := p521vxc
   sel c.n p.x (c.sl ZERO) p.x ++ sel c.n p.y (c.sl ONEP) p.y ++ sel c.n p.z (c.sl ZERO) p.z
 
-/-- Where `r` is kept while the comb and `vg_p521_mul_base_ifma` run, which write neither: `TY`. -/
+/-- Where `r` is kept while the comb and `vg_p521_mul_base_pub_ifma` run, which write neither: `TY`. -/
 def rAt521 : Nat := p521vxc.sl TY
 /-- `v`'s mask (`Cfg.nonzero`), past `FLAG`'s word. -/
 def vMaskAt521 : Nat := p521vxc.sl FLAG + 8
 
-/-- The slots of `[u]G` (`R`), of `[v]Q` while `vg_p521_mul_base_ifma` runs (`DY`, `DZ`, `TX`, which it does not
+/-- The slots of `[u]G` (`R`), of `[v]Q` while `vg_p521_mul_base_pub_ifma` runs (`DY`, `DZ`, `TX`, which it does not
 write), of their sum (`D`, `U`, `V`), and the addition's. -/
 def comb521R : Pt := ⟨p521vxc.sl RX, p521vxc.sl RY, p521vxc.sl RZ⟩
 def comb521T : Pt := ⟨p521vxc.sl DY, p521vxc.sl DZ, p521vxc.sl TX⟩
@@ -67,7 +67,7 @@ def comb521Pre : List Instr :=
     [.mov .rax (.mem (sc (c.sl K))), .alu .and .rax (.imm 1), .store8 (sc (bitsAt c.n 0)) .rax] ++
     c.nonzero (c.sl V) ++ [.store (sc vMaskAt521) .rdx]
 
-/-- Between the comb and `vg_p521_mul_base_ifma`: `[v]Q` to `comb521T`, `u` back to `K`, and `rcx` set to the
+/-- Between the comb and `vg_p521_mul_base_pub_ifma`: `[v]Q` to `comb521T`, `u` back to `K`, and `rcx` set to the
 working space's address, a public value: the base-point multiplication's first column reads it (`sbb rcx, rcx`). -/
 def comb521Mid : List Instr :=
   let c := p521vxc
@@ -87,18 +87,18 @@ def comb521Jac : List FOp :=
   [.mul (c.sl RX) comb521D.x comb521D.z, .mul (c.sl T0) comb521D.z comb521D.z, .mul (c.sl RY) comb521D.y (c.sl T0)]
 
 /-- `R = [u]G + [v]Q` (Jacobian), `r` back at `K`: `[v]Q` by ECDH's comb, `[u]G` by
-`vg_p521_mul_base_ifma`, both projective, then the complete addition (`rcb3`). -/
+`vg_p521_mul_base_pub_ifma` (its comb for public scalars), both projective, then the complete addition (`rcb3`). -/
 def points521Comb : Prog isa :=
   let c := p521vxc
   .seq (.block comb521Pre) <| .seq Impl.Ecdh.X86_64.callComb521 <| .seq (.block comb521Mid) <|
-  .seq callMulBaseP521Ifma <| .seq (.block comb521Zero) <|
+  .seq callMulBasePubP521Ifma <| .seq (.block comb521Zero) <|
   .seq (fprogB c.MP' (rcb3 comb521S comb521R comb521T comb521D)) <| .seq (fprogB c.MP' comb521Jac) <|
   .block (copy c.n (c.sl RZ) comb521D.z ++ copy c.n (c.sl K) rAt521)
 
 end CombPoints
 
 /-- The verifier with AVX512_IFMA: `s⁻¹ mod n` by `vg_inv9_ifma` (`p521vxi`), its points by ECDH's comb and
-`vg_p521_mul_base_ifma` (`points521Comb`). -/
+`vg_p521_mul_base_pub_ifma` (`points521Comb`). -/
 def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521vxc points521Comb
 /-- `[u]G + [v]Q` for CPUs with AVX2 and BMI2 but not ADX, by the joint method's loop in vectors (`jwindow`): its
 scalar products those of the baseline's
