@@ -1,0 +1,136 @@
+name: Measure SDE
+on:
+  push:
+    branches: [bench/sde-ternary]
+permissions:
+  contents: read
+jobs:
+  skx:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    env:
+      RUSTUP_TOOLCHAIN: stable
+      RUSTFLAGS: -D warnings -Cinstrument-coverage
+      LLVM_PROFILE_FILE: .rust-cov/cov-%p-%m.profraw
+      WYCHEPROOF_ROOT: wycheproof
+    steps:
+      - id: host
+        run: |
+          grep -m1 'model name' /proc/cpuinfo
+          if grep -qw avx512f /proc/cpuinfo; then echo "slow=0"; else echo "slow=1"; fi | tee -a "$GITHUB_OUTPUT"
+      - if: steps.host.outputs.slow == '1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - if: steps.host.outputs.slow == '1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {repository: C2SP/wycheproof, path: wycheproof, persist-credentials: false, ref: main}
+      - if: steps.host.outputs.slow == '1'
+        uses: ./.github/actions/sde
+      - if: steps.host.outputs.slow == '1'
+        run: |
+          rustup toolchain install stable --profile minimal --component llvm-tools
+          cargo test --locked --features cpu-features-env --no-run
+          echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=$SDE -p -assert_on_memory_conflict -p FIXED_ONLY -skx --" >> "$GITHUB_ENV"
+      - name: Test the implementations
+        if: steps.host.outputs.slow == '1'
+        shell: bash
+        env:
+          CPU: "skx x86_64 "
+          SHARD: ""
+          TIMES: "{}"
+          JOB: "0"
+          RUNS: |
+            - | dsa sha1 sha224 sha256 sha384 sha512 sha3 shake blake2 aes_gcm cmac chacha20 triple_des_ecb triple_des_cbc triple_des_cfb poly1305 mlkem mldsa scrypt argon2 rfc9106 x25519 x448 ed25519 ed448 rsa message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs cpu
+            avx,avx2,bmi2,adx | ffdh dsa ed448 rsa_pkcs1_hashes rsa_pss_hashes rsa_oaep_pairs p256 p384 p521 ed25519 message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs cpu
+            avx,avx2,avx512f | argon2 rfc9106 mlkem chacha20 cpu
+            avx,avx2,avx512bw,avx512f,avx512vl | mldsa slhdsa_once cpu
+            avx,avx2,avx512bw,avx512f,zen4 | sha3 shake cpu
+            avx,avx2,avx512bw,avx512f,avx512vl,zen4 | mlkem cpu
+        run: |
+          source ci/rust_test_timing.sh
+          # On a host without AVX512_IFMA (some runners' CPUs have none, or
+          # do not expose it), SDE emulates it for -icx and -dmr some thirty
+          # times slower than the ADX code runs: the RSA tests then leave
+          # out repeated 3072- and 4096-bit private-key operations. ICX's
+          # unrestricted line keeps a focused PSS signing check of both
+          # sizes (tests/wycheproof/harness.rs and rsa_pss_large_keys).
+          # DSA keeps its SHA-1/SHA-256 answers through 2048 bits; FFDH
+          # keeps focused generation, domain and exchange checks. Native
+          # hosts still run the complete generation suites.
+          if [ "${CPU%% *}" != native ] && ! grep -qw avx512ifma /proc/cpuinfo; then
+            export VG_TEST_HOST_WITHOUT_IFMA=1
+            RUNS=$(python3 ci/cpu_tests.py emulated-runs "$CPU" <<< "$RUNS")
+          fi
+          # Substitution keeps feature lines and their order: mixed hosts
+          # compute identical shard membership. Record the effective groups.
+          planner=pick
+          if [ -n "$SHARD" ]; then planner=pick-groups; fi
+          lines=$(python3 ci/cpu_shards.py "$planner" "$CPU" "$SHARD" "$TIMES" <<< "$RUNS")
+          cargo test --locked --features cpu-features-env --no-run
+          lists=$RUNNER_TEMP/lists
+          mkdir -p "$lists"
+          cargo test --locked --features cpu-features-env --lib -- --list --format terse > "$lists/lib"
+          cargo test --locked --features cpu-features-env --test tests --test cavp -- --list --format terse > "$lists/tests"
+          python3 ci/cpu_tests.py record "$CPU" "$RUNS" "$lists/lib" "$lists/tests" > "cpu-tests-$JOB.json"
+          # A line's tests: every test for `all`, otherwise those its groups
+          # select, by exact name, in each binary that has any.
+          run_line() {
+            local tests=$1 status=0 selected
+            if [ "$tests" = all ]; then
+              cargo test --locked --features cpu-features-env -- -Z unstable-options --report-time
+              return
+            fi
+            for binary in lib tests cavp; do
+              selected=$(python3 ci/cpu_tests.py select "$binary" "$lists/lib" "$lists/tests" $tests) || return
+              [ -n "$selected" ] || continue
+              if [ "$binary" = lib ]; then target=(--lib); else target=(--test "$binary"); fi
+              cargo test --locked --features cpu-features-env "${target[@]}" -- -Z unstable-options --report-time --exact $selected || status=$?
+            done
+            return "$status"
+          }
+          logs=$RUNNER_TEMP/runs
+          mkdir -p "$logs"
+          names=()
+          keys=()
+          # Bash's clock avoids spawning a process for each timestamp. Local
+          # records are printed with the logs; no upload or extra job is needed.
+          timing_origin=${EPOCHREALTIME/./}
+          while IFS='|' read -r -u 3 features tests key; do
+            keys+=("${key:-$features}")
+            [ "$features" = - ] && features=
+            while [ "$(jobs -rp | wc -l)" -ge "$(nproc)" ]; do wait -n || true; done
+            log=$logs/${#names[@]}
+            (
+              status=0
+              started=${EPOCHREALTIME/./}
+              TIMEFORMAT='%U %S'
+              export VG_CPU_FEATURES=$features
+              { time run_line "$tests" > "$log" 2>&1 || status=$?; } 2> "$log.time"
+              ended=${EPOCHREALTIME/./}
+              echo "$status" > "$log.status"
+              echo "$started $ended" > "$log.wall"
+            ) &
+            names+=("VG_CPU_FEATURES=$features: $tests")
+          done 3<<< "$lines"
+          wait
+          failed=()
+          for i in "${!names[@]}"; do
+            echo "::group::${names[$i]}"
+            sed 's/ <0\.000s>//g' "$logs/$i"
+            echo "::endgroup::"
+            echo "${names[$i]}: $(cat "$logs/$i.time") s of CPU (user, system)"
+            echo "CI_FEATURE_TIME_V1 $i $(cat "$logs/$i.wall") $timing_origin $(cat "$logs/$i.status")"
+            printf '%s\t%s\n' "${keys[$i]}" "$(cat "$logs/$i.time")" >> "$logs/times"
+            [ "$(cat "$logs/$i.status")" = 0 ] || failed+=("${names[$i]}")
+          done
+          # SDE emulates AVX-512 several times slower without it: the times
+          # are kept per class of host (ci/cpu_shards.py).
+          host=no-avx512f
+          if grep -qw avx512f /proc/cpuinfo; then host=avx512f; fi
+          python3 ci/cpu_shards.py times "$CPU" "$host" "$logs/times" > "cpu-features-times-$JOB.json"
+          for f in "${failed[@]}"; do echo "::error::Failed with $f"; done
+          [ ${#failed[@]} -eq 0 ]
