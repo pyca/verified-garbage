@@ -12,16 +12,16 @@ vg_aes_expand_key_scratch:
 	mov DWORD PTR [eax+268], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+12]
+	mov edx, DWORD PTR [esp+12]
 	mov ecx, DWORD PTR [esp+8]
 20:
 	mov eax, DWORD PTR [esi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add esi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 4
 	jne 20b
-	mov esi, ebp
+	mov esi, edx
 	sub esi, 4
 	mov eax, 0
 	mov DWORD PTR [edi+276], eax
@@ -49,6 +49,7 @@ vg_aes_expand_key_scratch:
 	je 26f
 	jmp 27f
 26:
+	mov DWORD PTR [edi+252], esi
 	mov DWORD PTR [edi], eax
 	shr eax, 1
 	mov DWORD PTR [edi+4], eax
@@ -72,15 +73,15 @@ vg_aes_expand_key_scratch:
 	xor ecx, ebx
 	mov edx, DWORD PTR [edi]
 	xor edx, ebx
-	mov ebp, DWORD PTR [edi+12]
-	xor ebp, ecx
-	xor ebp, DWORD PTR [edi+28]
+	mov esi, DWORD PTR [edi+12]
+	xor esi, ecx
+	xor esi, DWORD PTR [edi+28]
 	mov DWORD PTR [edi], ebx
-	mov ebx, ebp
+	mov ebx, esi
 	xor ebx, eax
 	mov DWORD PTR [edi+8], eax
 	mov eax, DWORD PTR [edi+16]
-	xor eax, ebp
+	xor eax, esi
 	mov DWORD PTR [edi+12], eax
 	mov eax, ebx
 	xor eax, edx
@@ -99,13 +100,13 @@ vg_aes_expand_key_scratch:
 	mov DWORD PTR [edi+44], edx
 	mov edx, DWORD PTR [edi+16]
 	xor edx, ebx
-	xor ebp, DWORD PTR [edi+36]
-	mov DWORD PTR [edi+16], ebp
-	mov ebp, DWORD PTR [edi+20]
-	xor ebp, edx
-	mov DWORD PTR [edi+48], ebp
-	mov ebp, DWORD PTR [edi+36]
-	xor ebp, eax
+	xor esi, DWORD PTR [edi+36]
+	mov DWORD PTR [edi+16], esi
+	mov esi, DWORD PTR [edi+20]
+	xor esi, edx
+	mov DWORD PTR [edi+48], esi
+	mov esi, DWORD PTR [edi+36]
+	xor esi, eax
 	mov DWORD PTR [edi+52], eax
 	mov eax, DWORD PTR [edi+4]
 	xor eax, edx
@@ -113,7 +114,7 @@ vg_aes_expand_key_scratch:
 	mov edx, ecx
 	xor edx, eax
 	mov DWORD PTR [edi+56], eax
-	mov eax, ebp
+	mov eax, esi
 	and eax, ecx
 	mov DWORD PTR [edi+60], ecx
 	mov ecx, DWORD PTR [edi+48]
@@ -121,15 +122,15 @@ vg_aes_expand_key_scratch:
 	mov DWORD PTR [edi+64], edx
 	mov edx, DWORD PTR [edi+4]
 	and edx, DWORD PTR [edi+16]
-	mov DWORD PTR [edi+68], ebp
-	mov ebp, DWORD PTR [edi+28]
-	xor ebp, DWORD PTR [edi+44]
+	mov DWORD PTR [edi+68], esi
+	mov esi, DWORD PTR [edi+28]
+	xor esi, DWORD PTR [edi+44]
 	xor eax, edx
 	xor ecx, eax
-	mov DWORD PTR [edi+72], ebp
-	mov ebp, DWORD PTR [edi+12]
-	and ebp, DWORD PTR [edi+44]
-	xor ecx, ebp
+	mov DWORD PTR [edi+72], esi
+	mov esi, DWORD PTR [edi+12]
+	and esi, DWORD PTR [edi+44]
+	xor ecx, esi
 	xor ebx, ecx
 	mov ecx, DWORD PTR [edi+52]
 	and ecx, DWORD PTR [edi+32]
@@ -139,7 +140,7 @@ vg_aes_expand_key_scratch:
 	xor ecx, edx
 	mov edx, DWORD PTR [edi+40]
 	and edx, DWORD PTR [edi+36]
-	xor ebp, ecx
+	xor esi, ecx
 	xor ebx, edx
 	xor ecx, ebx
 	mov ebx, DWORD PTR [edi+56]
@@ -151,32 +152,32 @@ vg_aes_expand_key_scratch:
 	mov ebx, DWORD PTR [edi+20]
 	and ebx, DWORD PTR [edi+24]
 	xor edx, DWORD PTR [edi+8]
-	xor ebp, ebx
+	xor esi, ebx
 	xor ecx, eax
 	mov eax, DWORD PTR [edi+20]
 	xor eax, DWORD PTR [edi]
 	mov ebx, ecx
 	and ebx, edx
-	xor eax, ebp
-	mov ebp, DWORD PTR [edi+76]
-	xor ebp, edx
+	xor eax, esi
+	mov esi, DWORD PTR [edi+76]
+	xor esi, edx
 	xor ecx, eax
 	mov DWORD PTR [edi+8], ecx
 	mov ecx, DWORD PTR [edi+76]
 	xor ecx, ebx
 	xor ebx, eax
-	and ebp, ebx
-	xor ebp, DWORD PTR [edi+76]
-	xor edx, ebp
+	and esi, ebx
+	xor esi, DWORD PTR [edi+76]
+	xor edx, esi
 	mov ebx, ecx
-	xor ebx, ebp
+	xor ebx, esi
 	and ebx, DWORD PTR [edi+76]
 	xor edx, ebx
 	xor ebx, ecx
 	and ecx, DWORD PTR [edi+8]
 	xor ecx, eax
 	and ebx, ecx
-	mov eax, ebp
+	mov eax, esi
 	xor eax, edx
 	xor ebx, DWORD PTR [edi+8]
 	mov DWORD PTR [edi+8], ecx
@@ -198,7 +199,7 @@ vg_aes_expand_key_scratch:
 	and edx, DWORD PTR [edi+32]
 	mov DWORD PTR [edi+32], eax
 	mov eax, DWORD PTR [edi+28]
-	and eax, ebp
+	and eax, esi
 	mov DWORD PTR [edi+28], eax
 	mov eax, DWORD PTR [edi+68]
 	and eax, ebx
@@ -208,18 +209,18 @@ vg_aes_expand_key_scratch:
 	xor ebx, DWORD PTR [edi+8]
 	mov DWORD PTR [edi+36], eax
 	mov eax, DWORD PTR [edi]
-	and eax, ebp
+	and eax, esi
 	xor edx, eax
 	mov DWORD PTR [edi], edx
 	mov edx, DWORD PTR [edi+64]
 	and edx, ebx
-	xor ebp, DWORD PTR [edi+8]
+	xor esi, DWORD PTR [edi+8]
 	and ebx, DWORD PTR [edi+48]
 	mov DWORD PTR [edi+48], eax
 	mov eax, DWORD PTR [edi+12]
-	and eax, ebp
+	and eax, esi
 	xor edx, DWORD PTR [edi+60]
-	xor ecx, ebp
+	xor ecx, esi
 	xor eax, edx
 	mov DWORD PTR [edi+12], eax
 	mov eax, DWORD PTR [edi+16]
@@ -227,9 +228,9 @@ vg_aes_expand_key_scratch:
 	and ecx, DWORD PTR [edi+4]
 	xor edx, eax
 	xor ecx, DWORD PTR [edi+40]
-	and ebp, DWORD PTR [edi+44]
-	xor ebp, ebx
-	xor ebp, ecx
+	and esi, DWORD PTR [edi+44]
+	xor esi, ebx
+	xor esi, ecx
 	xor ecx, DWORD PTR [edi+36]
 	xor ebx, DWORD PTR [edi+28]
 	xor ebx, ecx
@@ -245,9 +246,9 @@ vg_aes_expand_key_scratch:
 	xor eax, DWORD PTR [edi+16]
 	xor ecx, DWORD PTR [edi+60]
 	xor ecx, DWORD PTR [edi]
-	xor ebp, ecx
+	xor esi, ecx
 	xor ecx, DWORD PTR [edi+16]
-	xor ebx, ebp
+	xor ebx, esi
 	mov DWORD PTR [edi+8], ecx
 	mov ecx, DWORD PTR [edi]
 	xor ecx, eax
@@ -281,15 +282,17 @@ vg_aes_expand_key_scratch:
 	and edx, 16843009
 	ror ecx, 31
 	xor ecx, edx
-	and ebp, 16843009
+	and esi, 16843009
 	ror ecx, 31
-	xor ecx, ebp
+	xor ecx, esi
 	mov eax, ecx
 	xor eax, 1667457891
+	mov esi, DWORD PTR [edi+252]
 27:
 25:
 	jmp 23f
 22:
+	mov DWORD PTR [edi+252], esi
 	mov DWORD PTR [edi], eax
 	shr eax, 1
 	mov DWORD PTR [edi+4], eax
@@ -313,15 +316,15 @@ vg_aes_expand_key_scratch:
 	xor ecx, ebx
 	mov edx, DWORD PTR [edi]
 	xor edx, ebx
-	mov ebp, DWORD PTR [edi+12]
-	xor ebp, ecx
-	xor ebp, DWORD PTR [edi+28]
+	mov esi, DWORD PTR [edi+12]
+	xor esi, ecx
+	xor esi, DWORD PTR [edi+28]
 	mov DWORD PTR [edi], ebx
-	mov ebx, ebp
+	mov ebx, esi
 	xor ebx, eax
 	mov DWORD PTR [edi+8], eax
 	mov eax, DWORD PTR [edi+16]
-	xor eax, ebp
+	xor eax, esi
 	mov DWORD PTR [edi+12], eax
 	mov eax, ebx
 	xor eax, edx
@@ -340,13 +343,13 @@ vg_aes_expand_key_scratch:
 	mov DWORD PTR [edi+44], edx
 	mov edx, DWORD PTR [edi+16]
 	xor edx, ebx
-	xor ebp, DWORD PTR [edi+36]
-	mov DWORD PTR [edi+16], ebp
-	mov ebp, DWORD PTR [edi+20]
-	xor ebp, edx
-	mov DWORD PTR [edi+48], ebp
-	mov ebp, DWORD PTR [edi+36]
-	xor ebp, eax
+	xor esi, DWORD PTR [edi+36]
+	mov DWORD PTR [edi+16], esi
+	mov esi, DWORD PTR [edi+20]
+	xor esi, edx
+	mov DWORD PTR [edi+48], esi
+	mov esi, DWORD PTR [edi+36]
+	xor esi, eax
 	mov DWORD PTR [edi+52], eax
 	mov eax, DWORD PTR [edi+4]
 	xor eax, edx
@@ -354,7 +357,7 @@ vg_aes_expand_key_scratch:
 	mov edx, ecx
 	xor edx, eax
 	mov DWORD PTR [edi+56], eax
-	mov eax, ebp
+	mov eax, esi
 	and eax, ecx
 	mov DWORD PTR [edi+60], ecx
 	mov ecx, DWORD PTR [edi+48]
@@ -362,15 +365,15 @@ vg_aes_expand_key_scratch:
 	mov DWORD PTR [edi+64], edx
 	mov edx, DWORD PTR [edi+4]
 	and edx, DWORD PTR [edi+16]
-	mov DWORD PTR [edi+68], ebp
-	mov ebp, DWORD PTR [edi+28]
-	xor ebp, DWORD PTR [edi+44]
+	mov DWORD PTR [edi+68], esi
+	mov esi, DWORD PTR [edi+28]
+	xor esi, DWORD PTR [edi+44]
 	xor eax, edx
 	xor ecx, eax
-	mov DWORD PTR [edi+72], ebp
-	mov ebp, DWORD PTR [edi+12]
-	and ebp, DWORD PTR [edi+44]
-	xor ecx, ebp
+	mov DWORD PTR [edi+72], esi
+	mov esi, DWORD PTR [edi+12]
+	and esi, DWORD PTR [edi+44]
+	xor ecx, esi
 	xor ebx, ecx
 	mov ecx, DWORD PTR [edi+52]
 	and ecx, DWORD PTR [edi+32]
@@ -380,7 +383,7 @@ vg_aes_expand_key_scratch:
 	xor ecx, edx
 	mov edx, DWORD PTR [edi+40]
 	and edx, DWORD PTR [edi+36]
-	xor ebp, ecx
+	xor esi, ecx
 	xor ebx, edx
 	xor ecx, ebx
 	mov ebx, DWORD PTR [edi+56]
@@ -392,32 +395,32 @@ vg_aes_expand_key_scratch:
 	mov ebx, DWORD PTR [edi+20]
 	and ebx, DWORD PTR [edi+24]
 	xor edx, DWORD PTR [edi+8]
-	xor ebp, ebx
+	xor esi, ebx
 	xor ecx, eax
 	mov eax, DWORD PTR [edi+20]
 	xor eax, DWORD PTR [edi]
 	mov ebx, ecx
 	and ebx, edx
-	xor eax, ebp
-	mov ebp, DWORD PTR [edi+76]
-	xor ebp, edx
+	xor eax, esi
+	mov esi, DWORD PTR [edi+76]
+	xor esi, edx
 	xor ecx, eax
 	mov DWORD PTR [edi+8], ecx
 	mov ecx, DWORD PTR [edi+76]
 	xor ecx, ebx
 	xor ebx, eax
-	and ebp, ebx
-	xor ebp, DWORD PTR [edi+76]
-	xor edx, ebp
+	and esi, ebx
+	xor esi, DWORD PTR [edi+76]
+	xor edx, esi
 	mov ebx, ecx
-	xor ebx, ebp
+	xor ebx, esi
 	and ebx, DWORD PTR [edi+76]
 	xor edx, ebx
 	xor ebx, ecx
 	and ecx, DWORD PTR [edi+8]
 	xor ecx, eax
 	and ebx, ecx
-	mov eax, ebp
+	mov eax, esi
 	xor eax, edx
 	xor ebx, DWORD PTR [edi+8]
 	mov DWORD PTR [edi+8], ecx
@@ -439,7 +442,7 @@ vg_aes_expand_key_scratch:
 	and edx, DWORD PTR [edi+32]
 	mov DWORD PTR [edi+32], eax
 	mov eax, DWORD PTR [edi+28]
-	and eax, ebp
+	and eax, esi
 	mov DWORD PTR [edi+28], eax
 	mov eax, DWORD PTR [edi+68]
 	and eax, ebx
@@ -449,18 +452,18 @@ vg_aes_expand_key_scratch:
 	xor ebx, DWORD PTR [edi+8]
 	mov DWORD PTR [edi+36], eax
 	mov eax, DWORD PTR [edi]
-	and eax, ebp
+	and eax, esi
 	xor edx, eax
 	mov DWORD PTR [edi], edx
 	mov edx, DWORD PTR [edi+64]
 	and edx, ebx
-	xor ebp, DWORD PTR [edi+8]
+	xor esi, DWORD PTR [edi+8]
 	and ebx, DWORD PTR [edi+48]
 	mov DWORD PTR [edi+48], eax
 	mov eax, DWORD PTR [edi+12]
-	and eax, ebp
+	and eax, esi
 	xor edx, DWORD PTR [edi+60]
-	xor ecx, ebp
+	xor ecx, esi
 	xor eax, edx
 	mov DWORD PTR [edi+12], eax
 	mov eax, DWORD PTR [edi+16]
@@ -468,9 +471,9 @@ vg_aes_expand_key_scratch:
 	and ecx, DWORD PTR [edi+4]
 	xor edx, eax
 	xor ecx, DWORD PTR [edi+40]
-	and ebp, DWORD PTR [edi+44]
-	xor ebp, ebx
-	xor ebp, ecx
+	and esi, DWORD PTR [edi+44]
+	xor esi, ebx
+	xor esi, ecx
 	xor ecx, DWORD PTR [edi+36]
 	xor ebx, DWORD PTR [edi+28]
 	xor ebx, ecx
@@ -486,9 +489,9 @@ vg_aes_expand_key_scratch:
 	xor eax, DWORD PTR [edi+16]
 	xor ecx, DWORD PTR [edi+60]
 	xor ecx, DWORD PTR [edi]
-	xor ebp, ecx
+	xor esi, ecx
 	xor ecx, DWORD PTR [edi+16]
-	xor ebx, ebp
+	xor ebx, esi
 	mov DWORD PTR [edi+8], ecx
 	mov ecx, DWORD PTR [edi]
 	xor ecx, eax
@@ -522,11 +525,12 @@ vg_aes_expand_key_scratch:
 	and edx, 16843009
 	ror ecx, 31
 	xor ecx, edx
-	and ebp, 16843009
+	and esi, 16843009
 	ror ecx, 31
-	xor ecx, ebp
+	xor ecx, esi
 	mov eax, ecx
 	xor eax, 1667457891
+	mov esi, DWORD PTR [edi+252]
 	ror eax, 8
 	xor eax, DWORD PTR [edi+272]
 	mov ebx, DWORD PTR [edi+272]
@@ -547,18 +551,18 @@ vg_aes_expand_key_scratch:
 	xor eax, DWORD PTR [ebx]
 	mov ecx, DWORD PTR [edi+276]
 	mov edx, DWORD PTR [edi+284]
-	mov ebp, DWORD PTR [edi+280]
+	mov ebx, DWORD PTR [edi+280]
 	mov DWORD PTR [esi+4], eax
 	add esi, 4
 	add ecx, 4
-	cmp ecx, ebp
+	cmp ecx, ebx
 	je 28f
 	jmp 29f
 28:
 	mov ecx, 0
 29:
 	mov DWORD PTR [edi+276], ecx
-	mov DWORD PTR [edi+280], ebp
+	mov DWORD PTR [edi+280], ebx
 	sub edx, 1
 	mov DWORD PTR [edi+284], edx
 	jne 21b

@@ -179,8 +179,12 @@ theorem restore_ok {s : State} {B : BitVec 32} {N : Nat} {g : Reg → BitVec 32}
 
 /-! ## The S-box on every byte -/
 
-/-- The slots that `subWordCode` uses. -/
-def swCfg : Cfg := { base := .edi, slots := 64, ext := .edi, exts := 0 }
+/-- The slots that `subWordCode` may use: below `ptrOff`, where `subWordS`
+keeps `esi`. -/
+def swCfg : Cfg := { base := .edi, slots := 63, ext := .edi, exts := 0 }
+
+/-- The registers `subWordCode` changes. -/
+def swRegs : List Reg := [.eax, .ebx, .ecx, .edx, .esi]
 
 /-- What is at `l`. -/
 def gval (s : State) : Loc → BitVec 32
@@ -193,7 +197,7 @@ def gat {α : Type} (e : Env α) : Loc → Option α
 
 def gok : Loc → Bool
   | .r _ => true
-  | .m k => decide (k < 64)
+  | .m k => decide (k < 63)
 
 def genv {α : Type} (l : List (Loc × α)) : Env α :=
   { reg := fun r => (l.find? (·.1 == .r r)).map (·.2)
@@ -244,12 +248,12 @@ theorem gather_check : gatherCheck = true := by decide +kernel
 structure SwKeep (s s' : State) : Prop where
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
-  other : ∀ r, r ∉ tmpRegs → s'.gpr r = s.gpr r
-  frame : Frame [⟨(s.gpr .edi).setWidth 64, 256⟩] s.mem s'.mem
+  other : ∀ r, r ∉ swRegs → s'.gpr r = s.gpr r
+  frame : Frame [⟨(s.gpr .edi).setWidth 64, 252⟩] s.mem s'.mem
 
 theorem swKeep_of {α : Type} {R : α → BitVec 32 → Prop} {e : Env α} {s s' : State} {is : List Instr}
     (p : Post R swCfg (fun _ => none) e s s' fun r => (is.all fun i => i.dst != some r) = false)
-    (h : ∀ r, r ∉ tmpRegs → (is.all fun i => i.dst != some r) = true) : SwKeep s s' :=
+    (h : ∀ r, r ∉ swRegs → (is.all fun i => i.dst != some r) = true) : SwKeep s s' :=
   ⟨p.rd, p.wr, fun r hr => p.other r (by simp [h r hr]), p.frame⟩
 
 theorem slices_run {s : State} (hok : Ok swCfg s) : ∃ s', runBlock isa slices s = some s' ∧ SwKeep s s' ∧
@@ -305,19 +309,19 @@ theorem gather_run {s : State} (hok : Ok swCfg s) : ∃ s', runBlock isa gather 
     show (8 * t + j) % 8 = j by omega_using [hj], show (8 * t + j) / 8 = t by omega_using [hj],
     bitOf_word W j (8 * t) (by omega_using [ht])]
 
-/-- `SUBWORD` of `eax`. -/
-theorem subWord_wp {s : State} {B : BitVec 32} (hb : s.gpr sb = B) (fit : B.toNat + 512 ≤ 2 ^ 32)
+/-- `SUBWORD` of `eax`, by `subWordCode`. -/
+theorem subWordC_wp {s : State} {B : BitVec 32} (hb : s.gpr sb = B) (fit : B.toNat + 512 ≤ 2 ^ 32)
     (hw : reg32 B 512 ∈ s.wr) {P : State → Prop}
     (h : ∀ s', (∀ t < 4, (s'.gpr .eax).extractLsb' (8 * t) 8 = sbox ((s.gpr .eax).extractLsb' (8 * t) 8)) →
-      s'.rd = s.rd → s'.wr = s.wr → (∀ r, r ∉ tmpRegs → s'.gpr r = s.gpr r) →
-      Frame [reg32 B 256] s.mem s'.mem → P s') :
+      s'.rd = s.rd → s'.wr = s.wr → (∀ r, r ∉ swRegs → s'.gpr r = s.gpr r) →
+      Frame [reg32 B 252] s.mem s'.mem → P s') :
     WP isa (.block subWordCode) s P := by
   have hok : ∀ t : State, t.gpr .edi = B → t.wr = s.wr → Ok swCfg t := fun t hb' hw' =>
     ⟨fun k hk => by
       show InRegions t.wr (addr (t.gpr .edi) (4 * k)) 4
       rw [hb', hw']; exact in_reg hw fit (by simp only [swCfg] at hk; omega_using [hk]) (by decide),
      fun _ hk => absurd hk (Nat.not_lt_zero _),
-     by show (t.gpr .edi).toNat + 4 * 64 ≤ _; rw [hb']; omega_using [fit],
+     by show (t.gpr .edi).toNat + 4 * 63 ≤ _; rw [hb']; omega_using [fit],
      fun _ _ _ hj => absurd hj (Nat.not_lt_zero _)⟩
   rw [subWordCode, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
   obtain ⟨s₁, hs₁, k₁, v₁⟩ := slices_run (hok s hb rfl)
@@ -351,6 +355,37 @@ theorem subWord_wp {s : State} {B : BitVec 32} (hb : s.gpr sb = B) (fit : B.toNa
     rw [b₁] at f₂
     rw [b₂] at f₃
     exact (f₁.trans f₂).trans f₃
+
+/-- `SUBWORD` of `eax`, by `subWordS`, which keeps `esi`. -/
+theorem subWord_wp {s : State} {B : BitVec 32} (hb : s.gpr sb = B) (fit : B.toNat + 512 ≤ 2 ^ 32)
+    (hw : reg32 B 512 ∈ s.wr) {P : State → Prop}
+    (h : ∀ s', (∀ t < 4, (s'.gpr .eax).extractLsb' (8 * t) 8 = sbox ((s.gpr .eax).extractLsb' (8 * t) 8)) →
+      s'.rd = s.rd → s'.wr = s.wr → (∀ r, r ∉ tmpRegs → s'.gpr r = s.gpr r) →
+      Frame [reg32 B 256] s.mem s'.mem → P s') :
+    WP isa (.block subWordS) s P := by
+  rw [subWordS, WP.block_append_iff, WP.block_append_iff]
+  refine wp_stm hb (in_reg hw fit (by simp only [ptrOff]; omega_arith) (by decide)) fun s₁ u₁ => ?_
+  refine WP.block_nil (subWordC_wp (by rw [u₁.gpr]; exact hb) fit (by rw [u₁.wr]; exact hw)
+    fun s₂ h₂ rd₂ wr₂ o₂ f₂ => ?_)
+  refine wp_ldm (b := .edi) (B := B) (by rw [o₂ _ (by decide), u₁.gpr]; exact hb)
+    (in_rd (by rw [wr₂, u₁.wr]; exact in_reg hw fit (by simp only [ptrOff]; omega_arith) (by decide)))
+    fun s₃ u₃ => WP.block_nil ?_
+  obtain esi₃ : s₃.gpr .esi = s.gpr .esi := by
+    rw [u₃.gpr, f₂.readW (Region.contains_self _ _) (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      show Region.Disjoint _ ⟨B.setWidth 64, 252⟩
+      rw [← addr_zero]; exact part_disj fit (by simp only [ptrOff]; omega_arith) (by omega_arith)
+        (.inr (by simp only [ptrOff]; omega_arith))) (by decide), u₁.mem, Mem.readW_writeW_self32]
+  refine h s₃ (fun t ht => by rw [u₃.other _ (by decide), h₂ t ht, u₁.gpr]) (by rw [u₃.rd, rd₂, u₁.rd])
+    (by rw [u₃.wr, wr₂, u₁.wr]) (fun r hr => ?_) ?_
+  · by_cases hs : r = .esi
+    · subst hs; exact esi₃
+    · rw [u₃.other _ hs, o₂ r (by revert hr hs; cases r <;> decide), u₁.gpr]
+  · rw [u₃.mem]
+    refine ((Frame.refl _ _).writeW (r := reg32 B 256) (List.mem_singleton_self _) _
+      (reg_contains (N := 256) (by omega_arith) (by simp only [ptrOff]; omega_arith) (by decide))).trans (u₁.mem ▸ f₂.sub fun r hr => ?_)
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨reg32 B 256, by simp, Region.sub_prefix (by decide)⟩
 
 /-! ## Bytes -/
 
@@ -543,7 +578,7 @@ theorem temp_wp {i : Nat} {s : State} (hi : WInv s₁ S B kl nk i s) :
       WP isa (.ite .e (.block rotWordStep)
         (.seq (.block [.alu .cmp .ecx (.imm 16)])
           (.ite .e (.seq (.block [.mov .ecx (.mem (at_ .edi nkOff)), .alu .cmp .ecx (.imm 32)])
-              (.ite .e (.block subWordCode) (.block [])))
+              (.ite .e (.block subWordS) (.block [])))
             (.block [])))) s' (Mid B kl nk i s) := by
   have h3 := hs.nk3
   obtain hnk : 0 < nk := by omega_arith
@@ -714,7 +749,7 @@ theorem store_wp {i : Nat} {s s₂ : State} (hi : WInv s₁ S B kl nk i s) (hm :
   have ecx₁₃ : s₁₃.gpr .ecx = BitVec.ofNat 32 (4 * (i % nk) + 4) := by
     rw [u₁₃.gpr, u₁₂.other _ (by decide), u₁₁.gpr, u₁₀.other _ (by decide), u₉.other _ (by decide),
       u₈.gpr, m₇, slot₂ _ (by decide) (by decide), hi.jm, ofNat_add_four]
-  have ebp₁₃ : s₁₃.gpr .ebp = BitVec.ofNat 32 (4 * nk) := by
+  have ebx₁₃ : s₁₃.gpr .ebx = BitVec.ofNat 32 (4 * nk) := by
     rw [u₁₃.other _ (by decide), u₁₂.other _ (by decide), u₁₁.gpr, u₁₀.gpr, u₉.mem, u₈.mem, m₇,
       slot₂ _ (by decide) (by decide), hi.nk4]
   have edx₁₃ : s₁₃.gpr .edx = BitVec.ofNat 32 (4 * (nk + 7) - i) := by
@@ -723,7 +758,7 @@ theorem store_wp {i : Nat} {s s₂ : State} (hi : WInv s₁ S B kl nk i s) (hm :
   have esi₁₃ : s₁₃.gpr .esi = S + BitVec.ofNat 32 (4 * (i + 1 - 1)) := by
     rw [u₁₃.other _ (by decide), u₁₂.gpr, u₁₁.gpr, esi₁₀, add_four]
     congr 2; omega_arith
-  rw [ecx₁₃, ebp₁₃, sub_beq (by omega_arith) (by omega_arith)] at z₁₄
+  rw [ecx₁₃, ebx₁₃, sub_beq (by omega_arith) (by omega_arith)] at z₁₄
   have edi₁₄ : s₁₄.gpr .edi = B := by
     rw [u₁₄.gpr, u₁₃.other _ (by decide), u₁₂.other _ (by decide), u₁₁.gpr, u₁₀.other _ (by decide),
       u₉.other _ (by decide), u₈.other _ (by decide), edi₇]
@@ -750,7 +785,7 @@ theorem store_wp {i : Nat} {s s₂ : State} (hi : WInv s₁ S B kl nk i s) (hm :
   -- `4 ((i + 1) mod Nk)`, and the rest.
   have hq : ∀ s₁₅ : State, s₁₅.gpr .ecx = BitVec.ofNat 32 (4 * ((i + 1) % nk)) →
       (∀ r, r ≠ .ecx → s₁₅.gpr r = s₁₄.gpr r) → s₁₅.mem = s₁₄.mem → s₁₅.rd = s₁₄.rd → s₁₅.wr = s₁₄.wr →
-      WP isa (.block [.store (at_ .edi jmOff) .ecx, .store (at_ .edi nkOff) .ebp, subI .edx 1,
+      WP isa (.block [.store (at_ .edi jmOff) .ecx, .store (at_ .edi nkOff) .ebx, subI .edx 1,
         .store (at_ .edi leftOff) .edx]) s₁₅ fun s' => (s'.zf = some false ∧ WInv s₁ S B kl nk (i + 1) s') ∨
           (s'.zf = some true ∧ WDone s₁ S B kl nk s') := by
     intro s₁₅ ecx₁₅ o₁₅ m₁₅ rd₁₅ wr₁₅
@@ -765,14 +800,14 @@ theorem store_wp {i : Nat} {s s₂ : State} (hi : WInv s₁ S B kl nk i s) (hm :
     have edx₁₅ : s₁₅.gpr .edx = BitVec.ofNat 32 (4 * (nk + 7) - i) := by
       rw [o₁₅ _ (by decide), u₁₄.gpr, edx₁₃]
     rw [u₁₇.gpr, u₁₆.gpr, edx₁₅, ofNat_pred (by omega_arith), ofNat_beq_zero (by omega_arith)] at z₁₈
-    have ebp₁₅ : s₁₅.gpr .ebp = BitVec.ofNat 32 (4 * nk) := by rw [o₁₅ _ (by decide), u₁₄.gpr, ebp₁₃]
+    have ebx₁₅ : s₁₅.gpr .ebx = BitVec.ofNat 32 (4 * nk) := by rw [o₁₅ _ (by decide), u₁₄.gpr, ebx₁₃]
     have edx₁₈ : s₁₈.gpr .edx = BitVec.ofNat 32 (4 * (nk + 7) - (i + 1)) := by
       rw [u₁₈.gpr, u₁₇.gpr, u₁₆.gpr, edx₁₅, ofNat_pred (by omega_arith), Nat.sub_sub]
     let M₁ := (s₂.mem.writeW (addr S (4 * i)) v).writeW (addr B jmOff) (BitVec.ofNat 32 (4 * ((i + 1) % nk)))
     let M := (M₁.writeW (addr B nkOff) (BitVec.ofNat 32 (4 * nk))).writeW (addr B leftOff)
       (BitVec.ofNat 32 (4 * (nk + 7) - (i + 1)))
     have m₁₉ : s₁₉.mem = M := by
-      rw [u₁₉.mem, edx₁₈, u₁₈.mem, u₁₇.mem, u₁₆.gpr, ebp₁₅, u₁₆.mem, ecx₁₅, m₁₅, m₁₄]
+      rw [u₁₉.mem, edx₁₈, u₁₈.mem, u₁₇.mem, u₁₆.gpr, ebx₁₅, u₁₆.mem, ecx₁₅, m₁₅, m₁₄]
     have fr : Frame (ekFrame S B) s₁.mem M := by
       have hS : reg32 S 240 ∈ ekFrame S B := List.mem_cons_self ..
       have hC : (⟨addr B rcOff, 16⟩ : Region) ∈ ekFrame S B := by simp
@@ -861,7 +896,7 @@ structure CSetup (s₁ : State) (S P : BitVec 32) (K : Nat) : Prop where
 structure CInv (s₁ : State) (S P : BitVec 32) (K c : Nat) (s : State) : Prop where
   hc : 4 * c < K
   esi : s.gpr .esi = P + BitVec.ofNat 32 (4 * c)
-  ebp : s.gpr .ebp = S + BitVec.ofNat 32 (4 * c)
+  edx : s.gpr .edx = S + BitVec.ofNat 32 (4 * c)
   ecx : s.gpr .ecx = BitVec.ofNat 32 (K - 4 * c)
   edi : s.gpr .edi = s₁.gpr .edi
   esp : s.gpr .esp = s₁.gpr .esp
@@ -872,7 +907,7 @@ structure CInv (s₁ : State) (S P : BitVec 32) (K c : Nat) (s : State) : Prop w
 
 /-- After the copy. -/
 structure CDone (s₁ : State) (S P : BitVec 32) (K : Nat) (s : State) : Prop where
-  ebp : s.gpr .ebp = S + BitVec.ofNat 32 K
+  edx : s.gpr .edx = S + BitVec.ofNat 32 K
   edi : s.gpr .edi = s₁.gpr .edi
   esp : s.gpr .esp = s₁.gpr .esp
   rd : s.rd = s₁.rd
@@ -892,7 +927,7 @@ theorem copy_ok {s₁ : State} {S P : BitVec 32} {K : Nat} (hs : CSetup s₁ S P
   refine wp_ldm hi.esi (by
       rw [addr_add]; exact in_rd_left (in_reg (by rw [hi.rd]; exact hs.key) fK (by omega_arith) (by decide)))
     fun s₂ u₂ => ?_
-  refine wp_stm (B := S + BitVec.ofNat 32 (4 * c)) (by rw [u₂.other _ (by decide)]; exact hi.ebp)
+  refine wp_stm (B := S + BitVec.ofNat 32 (4 * c)) (by rw [u₂.other _ (by decide)]; exact hi.edx)
     (by rw [addr_add, u₂.wr, hi.wr]; exact in_reg hs.sch fS (by omega_arith) (by decide)) fun s₃ u₃ => ?_
   refine wp_addi fun s₄ u₄ => wp_addi fun s₅ u₅ => wp_subi fun s₆ u₆ _ z₆ => WP.block_nil ?_
   obtain ecx₅ : s₅.gpr .ecx = BitVec.ofNat 32 (K - 4 * c) := by
@@ -911,7 +946,7 @@ theorem copy_ok {s₁ : State} {S P : BitVec 32} {K : Nat} (hs : CSetup s₁ S P
     · exact hi.copied j (by omega_arith)
   obtain fr : Frame [reg32 S 240] s₁.mem s₆.mem := by
     rw [m₆]; exact hi.frame.writeW (List.mem_singleton_self _) _ (reg_contains fS (by omega_arith) (by decide))
-  obtain g : ∀ r, r ≠ .eax → r ≠ .esi → r ≠ .ebp → r ≠ .ecx → s₆.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
+  obtain g : ∀ r, r ≠ .eax → r ≠ .esi → r ≠ .edx → r ≠ .ecx → s₆.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
     rw [u₆.other r h4, u₅.other r h3, u₄.other r h2, u₃.gpr, u₂.other r h1]
   obtain edi₆ : s₆.gpr .edi = s₁.gpr .edi := by
     rw [g _ (by decide) (by decide) (by decide) (by decide), hi.edi]
@@ -919,13 +954,13 @@ theorem copy_ok {s₁ : State} {S P : BitVec 32} {K : Nat} (hs : CSetup s₁ S P
     rw [g _ (by decide) (by decide) (by decide) (by decide), hi.esp]
   obtain rd₆ : s₆.rd = s₁.rd := by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, hi.rd]
   obtain wr₆ : s₆.wr = s₁.wr := by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, hi.wr]
-  obtain ebp₆ : s₆.gpr .ebp = S + BitVec.ofNat 32 (4 * (c + 1)) := by
-    rw [u₆.other _ (by decide), u₅.gpr, u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), hi.ebp,
+  obtain edx₆ : s₆.gpr .edx = S + BitVec.ofNat 32 (4 * (c + 1)) := by
+    rw [u₆.other _ (by decide), u₅.gpr, u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), hi.edx,
       add_four, Nat.mul_succ]
   by_cases hl : K - 4 * c - 4 = 0
   · refine .inr ⟨by rw [z₆, hl]; rfl, ?_, edi₆, esp₆, rd₆, wr₆, fun j hj => copied j (by omega_arith), fr⟩
-    rw [ebp₆, show 4 * (c + 1) = K by omega_arith]
-  · refine .inl ⟨by rw [z₆]; simp [hl], ⟨by omega_arith, ?_, ebp₆, ?_, edi₆, esp₆, rd₆, wr₆, copied, fr⟩⟩
+    rw [edx₆, show 4 * (c + 1) = K by omega_arith]
+  · refine .inl ⟨by rw [z₆]; simp [hl], ⟨by omega_arith, ?_, edx₆, ?_, edi₆, esp₆, rd₆, wr₆, copied, fr⟩⟩
     · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, u₃.gpr, u₂.other _ (by decide), hi.esi,
         add_four, Nat.mul_succ]
     · rw [u₆.gpr, ecx₅, show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl, sub_ofNat (by omega_arith)]
@@ -947,7 +982,7 @@ structure EP1 (s₀ s : State) : Prop where
   esp : s.gpr .esp = s₀.gpr .esp
   edi : s.gpr .edi = ekScrP s₀
   esi : s.gpr .esi = keyP s₀
-  ebp : s.gpr .ebp = ekSchP s₀
+  edx : s.gpr .edx = ekSchP s₀
   ecx : s.gpr .ecx = arg s₀ 1
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -957,7 +992,7 @@ structure EP1 (s₀ s : State) : Prop where
 theorem ekPrologue_eq : saveRegs 3 ++ copySetup = ([
     .mov .eax (.mem (at_ .esp 16)), .store (at_ .eax 256) .ebx, .store (at_ .eax 260) .esi,
     .store (at_ .eax 264) .edi, .store (at_ .eax 268) .ebp, .mov .edi (.reg .eax),
-    .mov .esi (.mem (at_ .esp 4)), .mov .ebp (.mem (at_ .esp 12)), .mov .ecx (.mem (at_ .esp 8))] :
+    .mov .esi (.mem (at_ .esp 4)), .mov .edx (.mem (at_ .esp 12)), .mov .ecx (.mem (at_ .esp 8))] :
     List Instr) := rfl
 
 theorem ekPrologue_ok {s₀ : State} (hp : EPre s₀) :
@@ -1029,7 +1064,7 @@ theorem ekPrologue_ok {s₀ : State} (hp : EPre s₀) :
 
 /-! ## Setting up the word loop -/
 
-theorem wordSetup_eq : wordSetup = ([movR .esi .ebp, subI .esi 4, movI .eax 0, .store (at_ .edi 276) .eax,
+theorem wordSetup_eq : wordSetup = ([movR .esi .edx, subI .esi 4, movI .eax 0, .store (at_ .edi 276) .eax,
     .mov .eax (.mem (at_ .esp 8)), .store (at_ .edi 280) .eax, shrI .eax 2, movR .ebx .eax,
     addR .eax .eax, addR .eax .ebx, addI .eax 28, .store (at_ .edi 284) .eax, movI .eax 1,
     .store (at_ .edi 272) .eax] : List Instr) := rfl
@@ -1082,7 +1117,7 @@ theorem ek_correct {s₀ : State} (hp : EPre s₀) :
     { hK, key := by rw [h₁.rd, hp.rd]; exact List.mem_cons_self .., sch := by rw [h₁.wr]; exact hwS, fK, fS,
       dKS := hp.dKS }
   have ci : CInv s₁ S P K 0 s₁ :=
-    ⟨by omega_arith, by rw [h₁.esi]; simp [P], by rw [h₁.ebp]; simp [S],
+    ⟨by omega_arith, by rw [h₁.esi]; simp [P], by rw [h₁.edx]; simp [S],
       by rw [h₁.ecx, Nat.mul_zero, Nat.sub_zero, BitVec.ofNat_toNat, BitVec.setWidth_eq],
       rfl, rfl, rfl, rfl, fun j hj => absurd hj (by omega_arith), Frame.refl _ _⟩
   refine WP.seq (WP.mono (copyLoop_ok hsC ci) fun s₂ h₂ => ?_)
@@ -1155,7 +1190,7 @@ theorem ek_correct {s₀ : State} (hp : EPre s₀) :
       esi := by
         rw [u₁₆.gpr, u₁₅.other _ (by decide), u₁₄.gpr, u₁₃.other _ (by decide), u₁₂.other _ (by decide),
           u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.gpr,
-          u₇.other _ (by decide), u₆.gpr, u₅.other _ (by decide), u₄.gpr, u₃.gpr, h₂.ebp]
+          u₇.other _ (by decide), u₆.gpr, u₅.other _ (by decide), u₄.gpr, u₃.gpr, h₂.edx]
         exact esi_setup S hK
       edi := by rw [g₁₆ _ (by decide) (by decide) (by decide), edi₂]
       esp := by rw [g₁₆ _ (by decide) (by decide) (by decide), h₂.esp]
