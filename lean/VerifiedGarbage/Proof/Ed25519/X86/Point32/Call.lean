@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Ed25519.Point64Contract
 public import VerifiedGarbage.Proof.Framework.X86.Call
 import VerifiedGarbage.Proof.Framework.X86.CallWith
+import VerifiedGarbage.Proof.Framework.X86.Inline
 import VerifiedGarbage.Proof.Ed25519.X86.Point32.Lit
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
@@ -51,11 +52,11 @@ structure Entry (s : State) (x : BitVec 32) : Prop where
 /-- The registers saved at `SAVE`. -/
 structure Saved (x : BitVec 32) (g : Reg → BitVec 32) (m : Mem) : Prop where
   ebx : wd m x SAVE = g .ebx
-  ebp : wd m x (SAVE + 4) = g .ebp
+  esi : wd m x (SAVE + 4) = g .esi
   edi : wd m x (SAVE + 8) = g .edi
 
 theorem entry_ok {s : State} {x : BitVec 32} (h : Entry s x) :
-    WP isa (.block entry) s fun t => Ctx x t false ∧ t.gpr .esi = s.gpr .esi ∧ t.gpr .esp = s.gpr .esp ∧
+    WP isa (.block entry) s fun t => Ctx x t false ∧ t.gpr .ebp = s.gpr .ebp ∧ t.gpr .esp = s.gpr .esp ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ Frame [sub x SAVE 12] s.mem t.mem ∧ Saved x s.gpr t.mem := by
   have hfit := h.fit
   refine Wp.wp_ldm (b := .esp) (o := 4 + 4 * 0) rfl h.read fun s₁ u₁ => ?_
@@ -66,10 +67,10 @@ theorem entry_ok {s : State} {x : BitVec 32} (h : Entry s x) :
   refine Wp.wp_stm (by rw [u₃.gpr, u₂.gpr]; exact e₁)
     ⟨_, by rw [u₃.wr, u₂.wr, u₁.wr]; exact h.wr, scR_contains hfit (by decide) (by decide)⟩ fun s₄ u₄ => ?_
   refine Wp.wp_mov fun s₅ u₅ => WP.block_nil ?_
-  have m₅ : s₅.mem = ((s.mem.writeW (addr x SAVE) (s.gpr .ebx)).writeW (addr x (SAVE + 4)) (s.gpr .ebp)).writeW
+  have m₅ : s₅.mem = ((s.mem.writeW (addr x SAVE) (s.gpr .ebx)).writeW (addr x (SAVE + 4)) (s.gpr .esi)).writeW
       (addr x (SAVE + 8)) (s.gpr .edi) := by
     rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₃.gpr, u₂.gpr, u₁.other .edi (by decide),
-      u₁.other .ebp (by decide), u₁.other .ebx (by decide)]
+      u₁.other .esi (by decide), u₁.other .ebx (by decide)]
   have g₅ : ∀ r, r ≠ .eax → r ≠ .edi → s₅.gpr r = s.gpr r := fun r h1 h2 => by
     rw [u₅.other _ h2, u₄.gpr, u₃.gpr, u₂.gpr, u₁.other _ h1]
   refine ⟨⟨by rw [u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr]; exact e₁, hfit,
@@ -92,7 +93,7 @@ theorem entry_ok {s : State} {x : BitVec 32} (h : Entry s x) :
 
 /-- A field operation writes only its output and `T`. -/
 theorem fieldOp_frame {s : State} {x : BitVec 32} (hc : Ctx x s c) (op : FieldOp) :
-    WP isa (.block op.code) s fun t => Frame [sub x (offset (fieldDest op)) 32, sub x T 64] s.mem t.mem := by
+    WP isa (.block op.codeS) s fun t => Frame [sub x (offset (fieldDest op)) 32, sub x T 64] s.mem t.mem := by
   have wide : ∀ {o : Nat} {m m' : Mem}, Frame [sub x o 32] m m' → Frame [sub x o 32, sub x T 64] m m' :=
     fun hf => hf.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]
   cases op with
@@ -101,7 +102,7 @@ theorem fieldOp_frame {s : State} {x : BitVec 32} (hc : Ctx x s c) (op : FieldOp
     exact WP.mono (VG.Proof.X25519.X86.copy_ok hc (slot_below (slot_valid o)) (slot_below (slot_valid a))
       (VG.Proof.X25519.X86.slot_apart (slot_valid o) (slot_valid a))) fun _ ⟨_, f, _⟩ => wide f
   | mul o a b =>
-    exact WP.mono (VG.Proof.X25519.X86.mul_ok hc (slot_below (slot_valid o)) (slot_below (slot_valid a))
+    exact WP.mono (VG.Proof.X25519.X86.mulS_ok hc (slot_below (slot_valid o)) (slot_below (slot_valid a))
       (slot_below (slot_valid b))) fun _ ⟨_, f, _⟩ => f
   | add o a b =>
     exact WP.mono (VG.Proof.X25519.X86.add_ok hc (slot_below (slot_valid o)) (slot_below (slot_valid a))
@@ -116,11 +117,11 @@ theorem fieldOp_frame {s : State} {x : BitVec 32} (hc : Ctx x s c) (op : FieldOp
 outputs and `T`. -/
 theorem fieldCode_frame {x : BitVec 32} (R : List Region) : ∀ (ops : List FieldOp) {s : State}, Ctx x s c →
     (∀ op ∈ ops, ∀ r ∈ [sub x (offset (fieldDest op)) 32, sub x T 64], ∃ r' ∈ R, Region.Sub r r') →
-    WP isa (.block (fieldCode ops)) s fun t => Frame R s.mem t.mem
+    WP isa (.block (fieldCodeS ops)) s fun t => Frame R s.mem t.mem
   | [], _, _, _ => WP.block_nil (Frame.refl _ _)
   | op :: ops, s, hc, hR => by
-    rw [fieldCode, List.flatMap_cons, WP.block_append_iff]
-    refine WP.mono (WP.and (fieldOp_frame hc op) (fieldOp_ok hc op)) fun t ⟨f, k, _⟩ => ?_
+    rw [fieldCodeS, List.flatMap_cons, WP.block_append_iff]
+    refine WP.mono (WP.and (fieldOp_frame hc op) (fieldOpS_ok hc op)) fun t ⟨f, k, _⟩ => ?_
     refine WP.mono (fieldCode_frame R ops (k.ctx hc) fun o ho => hR o (List.mem_cons_of_mem _ ho))
       fun u fu => ?_
     exact (f.sub fun r hr => hR op List.mem_cons_self r hr).trans fu
@@ -143,7 +144,7 @@ theorem pointAddAffineOps_dests : DestsOk pointAddAffineOps := by decide
 theorem pointDoubleRfcOps_dests : DestsOk pointDoubleRfcOps := by decide
 
 theorem ops_frame {ops : List FieldOp} (hd : DestsOk ops) {s : State} {x : BitVec 32} (hc : Ctx x s c) :
-    WP isa (.block (fieldCode ops)) s fun t => Frame (bodyW x) s.mem t.mem := by
+    WP isa (.block (fieldCodeS ops)) s fun t => Frame (bodyW x) s.mem t.mem := by
   have hfit := hc.fit
   refine fieldCode_frame _ ops hc fun op hop r hr => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -155,8 +156,8 @@ theorem ops_frame {ops : List FieldOp} (hd : DestsOk ops) {s : State} {x : BitVe
   · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), fun _ h => h⟩
 
 theorem exit_ok {u : State} {x : BitVec 32} {g : Reg → BitVec 32} (hc : Ctx x u c) (hsv : Saved x g u.mem) :
-    WP isa (.block exit) u fun v => v.gpr .ebx = g .ebx ∧ v.gpr .ebp = g .ebp ∧ v.gpr .edi = g .edi ∧
-      v.gpr .esi = u.gpr .esi ∧ v.gpr .esp = u.gpr .esp ∧ v.rd = u.rd ∧ v.wr = u.wr ∧ v.mem = u.mem := by
+    WP isa (.block exit) u fun v => v.gpr .ebx = g .ebx ∧ v.gpr .esi = g .esi ∧ v.gpr .edi = g .edi ∧
+      v.gpr .ebp = u.gpr .ebp ∧ v.gpr .esp = u.gpr .esp ∧ v.rd = u.rd ∧ v.wr = u.wr ∧ v.mem = u.mem := by
   have hfit := hc.fit
   refine Wp.wp_mov fun u₁ v₁ => ?_
   have edx₁ : u₁.gpr .edx = x := by rw [v₁.gpr, hc.edi]
@@ -170,7 +171,7 @@ theorem exit_ok {u : State} {x : BitVec 32} {g : Reg → BitVec 32} (hc : Ctx x 
   refine ⟨?_, ?_, ?_, ?_, ?_, by rw [v₄.rd, v₃.rd, v₂.rd, v₁.rd], by rw [v₄.wr, v₃.wr, v₂.wr, v₁.wr],
     by rw [v₄.mem, v₃.mem, v₂.mem, v₁.mem]⟩
   · rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr, v₁.mem]; exact hsv.ebx
-  · rw [v₄.other _ (by decide), v₃.gpr, v₂.mem, v₁.mem]; exact hsv.ebp
+  · rw [v₄.other _ (by decide), v₃.gpr, v₂.mem, v₁.mem]; exact hsv.esi
   · rw [v₄.gpr, v₃.mem, v₂.mem, v₁.mem]; exact hsv.edi
   · rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.other _ (by decide), v₁.other _ (by decide)]
   · rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.other _ (by decide), v₁.other _ (by decide)]
@@ -187,7 +188,7 @@ theorem Saved.body {x : BitVec 32} (hfit : x.toNat + 8192 ≤ 2 ^ 32) {g : Reg �
       · exact sub_disj (by omega_using [hfit, h₂]) (by omega_using [hfit]) (.inr (by omega_using [h₁]))
       · exact sub_disj (by omega_using [hfit, h₂]) (by simp only [T]; omega_using [hfit])
           (.inr (by simp only [T]; omega_using [h₁]))
-  exact ⟨(k _ (by decide) (by decide)).trans h.ebx, (k _ (by decide) (by decide)).trans h.ebp,
+  exact ⟨(k _ (by decide) (by decide)).trans h.ebx, (k _ (by decide) (by decide)).trans h.esi,
     (k _ (by decide) (by decide)).trans h.edi⟩
 
 /-- The slots, through a frame of `SAVE`. -/
@@ -201,21 +202,29 @@ theorem env_save {x : BitVec 32} (hfit : x.toNat + 8192 ≤ 2 ^ 32) {m m' : Mem}
 /-- A function running the field program `ops`: the callee-saved registers kept, memory
 changed only in slots 0–3 and 8–15 and bytes 864 to 1023, and the slots' values `evalOps ops`
 of theirs. -/
-theorem fnOf_ok {ops : List FieldOp} (hd : DestsOk ops) {s : State} {x : BitVec 32} (h : Entry s x) :
+theorem fnOf_ok {ops : List FieldOp} (hd : DestsOk ops)
+    (hbp : (fnOf ops).allInstrs (fun i => !Taint.clobbers i .ebp) = true) {s : State} {x : BitVec 32}
+    (h : Entry s x) :
     WP isa (fnOf ops) s fun t => (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       Frame (addW x) s.mem t.mem ∧ env t.mem x = evalOps ops (env s.mem x) := by
   have hfit := h.fit
+  have hb : ∀ i ∈ instrs (.block (fieldCodeS ops) : Prog isa), Taint.clobbers i .ebp = false := by
+    intro i hi
+    rw [Code.allInstrs_eq, List.all_eq_true] at hbp
+    have := hbp i (by simp only [fnOf, instrs, List.mem_append] at hi ⊢; exact .inl (.inr hi))
+    simpa using this
   rw [fnOf, WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (entry_ok h) fun t ⟨hc, esi, esp, rd, wr, hf, hsv⟩ => ?_
-  refine WP.mono (WP.and (ops_frame hd hc) (fieldCode_ok ops hc)) fun u ⟨fu, ku, eu⟩ => ?_
-  refine WP.mono (exit_ok (ku.ctx hc) (hsv.body hfit fu)) fun v ⟨rb, rp, ri, rs, re, rr, rw', rm⟩ => ?_
+  refine WP.mono (entry_ok h) fun t ⟨hc, ebp, esp, rd, wr, hf, hsv⟩ => ?_
+  refine WP.mono (WP.gpr (WP.and (ops_frame hd hc) (fieldCodeS_ok ops hc)) hb)
+    fun u ⟨⟨fu, ku, eu⟩, ebpu⟩ => ?_
+  refine WP.mono (exit_ok (ku.ctx hc) (hsv.body hfit fu)) fun v ⟨rb, rs, ri, rp, re, rr, rw', rm⟩ => ?_
   refine ⟨fun r hr => ?_, by rw [rr, ku.keep.rd, rd], by rw [rw', ku.keep.wr, wr], ?_, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact rb
-    · rw [rs, ku.keep.esi, esi]
+    · exact rs
     · exact ri
-    · exact rp
+    · rw [rp, ebpu, ebp]
     · rw [re, ku.keep.esp, esp]
   · rw [rm]
     refine (hf.sub fun r hr => ?_).trans (fu.sub fun r hr => ?_)
@@ -302,12 +311,20 @@ theorem affFn_noSp : NoSp affFn := NoSp.of_all (by lit_decide)
 
 theorem doubleFn_noSp : NoSp doubleFn := NoSp.of_all (by lit_decide)
 
+/-- The functions never write `ebp`. -/
+theorem addFn_bp : addFn.allInstrs (fun i => !Taint.clobbers i .ebp) = true := by lit_decide
+
+theorem affFn_bp : affFn.allInstrs (fun i => !Taint.clobbers i .ebp) = true := by lit_decide
+
+theorem doubleFn_bp : doubleFn.allInstrs (fun i => !Taint.clobbers i .ebp) = true := by lit_decide
+
 theorem fnOf_stack (ops : List FieldOp) : stackUse (fnOf ops) = 0 := rfl
 
 /-- A call of a function running the field program `ops`: what the field arithmetic keeps,
 memory changed only in slots 0–3 and 8–15, bytes 864 to 1023 and the call's stack, and the
 slots' values `evalOps ops` of theirs. -/
-theorem callOf_ok {ops : List FieldOp} (hd : DestsOk ops) (hsp : NoSp (fnOf ops)) (name : String)
+theorem callOf_ok {ops : List FieldOp} (hd : DestsOk ops) (hsp : NoSp (fnOf ops))
+    (hbp : (fnOf ops).allInstrs (fun i => !Taint.clobbers i .ebp) = true) (name : String)
     {x : BitVec 32} {s : State} (hc : Ctx x s) :
     WP isa (callOf name (fnOf ops)) s fun t => Keep s t ∧ Frame (addW x ++ [callStk s]) s.mem t.mem ∧
       env t.mem x = evalOps ops (env s.mem x) := by
@@ -335,7 +352,7 @@ theorem callOf_ok {ops : List FieldOp} (hd : DestsOk ops) (hsp : NoSp (fnOf ops)
     intro t ht
     change t = e at ht
     subst ht
-    obtain ⟨tr, t', ex, hcs, -, -, hf, hv⟩ := fnOf_ok hd entry
+    obtain ⟨tr, t', ex, hcs, -, -, hf, hv⟩ := fnOf_ok hd hbp entry
     refine ⟨tr, t', ex, ⟨hcs, ?_⟩, hf, hv⟩
     refine hf.readW (Region.contains_self _ _) (fun r hr => hret.sub_right ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -382,7 +399,7 @@ theorem addCall_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
     WP isa addCall s fun t => Keep s t ∧ Frame (addW x ++ [callStk s]) s.mem t.mem ∧
       (env s.mem x 16 = Spec.Ed25519.d → point (env t.mem x) 0 1 2 3 =
         Spec.Ed25519.pointAdd (point (env s.mem x) 0 1 2 3) (point (env s.mem x) 4 5 6 7)) :=
-  WP.mono (callOf_ok pointAddOps_dests addFn_noSp _ hc) fun _ ⟨hk, hf, hv⟩ =>
+  WP.mono (callOf_ok pointAddOps_dests addFn_noSp addFn_bp _ hc) fun _ ⟨hk, hf, hv⟩ =>
     ⟨hk, hf, fun hd => by rw [hv]; exact pointAdd_eval _ hd⟩
 
 end VG.Proof.Ed25519.X86.Point32
@@ -423,11 +440,12 @@ theorem pointAddCall_ok {s : State} {base : BitVec 32} (hs : Ctx base s)
 
 /-- A call of a function running `ops`, as the code that calls it states what it keeps. -/
 theorem callOf_keep {ops : List FieldOp} (hd : Point32.DestsOk ops) (hsp : NoSp (Point32.fnOf ops))
+    (hbp : (Point32.fnOf ops).allInstrs (fun i => !Taint.clobbers i .ebp) = true)
     (name : String) {s : State} {base : BitVec 32} (hs : Ctx base s) :
     WP isa (Point32.callOf name (Point32.fnOf ops)) s fun t =>
       CallKeep base s t ∧ env t.mem base = evalOps ops (env s.mem base) := by
   have hfit := hs.fit
-  refine WP.mono (Point32.callOf_ok hd hsp name hs) fun t ⟨hk, hf, hv⟩ => ⟨⟨hk, hf.sub fun r hr => ?_⟩, hv⟩
+  refine WP.mono (Point32.callOf_ok hd hsp hbp name hs) fun t ⟨hk, hf, hv⟩ => ⟨⟨hk, hf.sub fun r hr => ?_⟩, hv⟩
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
   · exact ⟨_, List.mem_cons_self .., sub_sub hfit (Nat.le_refl _) (by decide) (by decide)⟩
@@ -445,7 +463,7 @@ theorem affCall_ok {s : State} {base : BitVec 32} (hs : Ctx base s) (q : Spec.Ed
       CallKeep base s t ∧ point (env t.mem base) 0 1 2 3 =
         Spec.Ed25519.pointAdd (point (env s.mem base) 0 1 2 3) q ∧
       ∀ i : Slot, 16 ≤ i.val → env t.mem base i = env s.mem base i := by
-  refine WP.mono (callOf_keep Point32.pointAddAffineOps_dests Point32.affFn_noSp _ hs)
+  refine WP.mono (callOf_keep Point32.pointAddAffineOps_dests Point32.affFn_noSp Point32.affFn_bp _ hs)
     fun t ⟨hk, hv⟩ => ⟨hk, ?_, fun i hi => ?_⟩
   · rw [hv]
     refine (Point32.addAffine_formula _).trans ?_
@@ -466,7 +484,7 @@ theorem doubleCall_ok {s : State} {base : BitVec 32} (hs : Ctx base s) :
       CallKeep base s t ∧ point (env t.mem base) 0 1 2 3 =
         Proof.Ed25519.Point64.pointDouble (point (env s.mem base) 0 1 2 3) ∧
       ∀ i : Slot, 16 ≤ i.val → env t.mem base i = env s.mem base i := by
-  refine WP.mono (callOf_keep Point32.pointDoubleRfcOps_dests Point32.doubleFn_noSp _ hs)
+  refine WP.mono (callOf_keep Point32.pointDoubleRfcOps_dests Point32.doubleFn_noSp Point32.doubleFn_bp _ hs)
     fun t ⟨hk, hv⟩ => ⟨hk, by rw [hv]; exact Point32.dbl_eval _, fun i hi => ?_⟩
   rw [hv]
   apply evalOps_unchanged

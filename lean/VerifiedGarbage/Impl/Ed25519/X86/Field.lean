@@ -40,6 +40,14 @@ def FieldOp.code : FieldOp → List Instr
 
 def fieldCode (ops : List FieldOp) : List Instr := ops.flatMap FieldOp.code
 
+/-- `FieldOp.code`, its products summing their columns' top word in `esi` (not `ebp`). -/
+def FieldOp.codeS : FieldOp → List Instr
+  | .mul o a b => VG.Impl.X25519.X86.mul (offset o) (offset a) (offset b) .esi
+  | op => op.code
+
+/-- `fieldCode`, its products summing in `esi`: for functions that save `esi`. -/
+def fieldCodeS (ops : List FieldOp) : List Instr := ops.flatMap FieldOp.codeS
+
 /-- Add the points in slots 0–3 and 4–7 into slots 0–3. The coordinates
 are X,Y,Z,T. Slot 16 holds d; slots 8–15 are temporary. Both points are
 read before the result overwrites the first. -/

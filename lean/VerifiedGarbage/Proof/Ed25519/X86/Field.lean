@@ -181,6 +181,53 @@ theorem fieldCode_ok (ops : List FieldOp) {s : State} {x : BitVec 32} (hc : Ctx 
     refine WP.mono (ih (ht.ctx hc)) fun u ⟨hu, eu⟩ => ?_
     exact ⟨ht.trans hu, by rw [eu, et]; rfl⟩
 
+/-- What `fieldCodeS` keeps: `FieldKeep` but `esi`, where its products sum. -/
+structure FieldKeepE (x : BitVec 32) (s t : State) : Prop where
+  keep : VG.Proof.X25519.X86.KeepE s t
+  frame : Frame [sub x 64 864] s.mem t.mem
+
+theorem FieldKeepE.refl (x : BitVec 32) (s : State) : FieldKeepE x s s :=
+  ⟨⟨rfl, rfl, rfl, rfl⟩, Frame.refl _ _⟩
+
+theorem FieldKeepE.trans {x : BitVec 32} {s t u : State}
+    (h : FieldKeepE x s t) (k : FieldKeepE x t u) : FieldKeepE x s u :=
+  ⟨h.keep.trans k.keep, h.frame.trans k.frame⟩
+
+theorem FieldKeepE.ctx {x : BitVec 32} {s t : State}
+    (h : FieldKeepE x s t) (hc : Ctx x s c) : Ctx x t c := h.keep.ctx hc
+
+theorem FieldKeep.e {x : BitVec 32} {s t : State} (h : FieldKeep x s t) : FieldKeepE x s t :=
+  ⟨h.keep.e, h.frame⟩
+
+theorem fieldOpS_ok {s : State} {x : BitVec 32} (hc : Ctx x s c) (op : FieldOp) :
+    WP isa (.block op.codeS) s fun t => FieldKeepE x s t ∧ env t.mem x = evalOp op (env s.mem x) := by
+  cases op with
+  | mul o a b =>
+    refine WP.mono (VG.Proof.X25519.X86.mulOpS_ok hc (o := offset o) (a := offset a) (b := offset b)
+      (by simp only [opValid, opOut, opIns, List.all_cons, List.all_nil, slot_valid]; rfl))
+      fun t ⟨hk, hf, he⟩ => ⟨⟨hk, hf⟩, ?_⟩
+    have hr := restrict_update (F s.mem x) o (opVal (.mul (offset o) (offset a) (offset b)) (F s.mem x))
+    funext i
+    change F t.mem x (offset i) = Fun.update (fun j => F s.mem x (offset j)) o
+      (opVal (.mul (offset o) (offset a) (offset b)) (F s.mem x)) i
+    rw [← congrFun hr i]
+    exact he (offset i) (slot_valid i)
+  | const o v => exact WP.mono (fieldOp_ok hc (.const o v)) fun _ ⟨k, e⟩ => ⟨k.e, e⟩
+  | copy o a => exact WP.mono (fieldOp_ok hc (.copy o a)) fun _ ⟨k, e⟩ => ⟨k.e, e⟩
+  | add o a b => exact WP.mono (fieldOp_ok hc (.add o a b)) fun _ ⟨k, e⟩ => ⟨k.e, e⟩
+  | sub o a b => exact WP.mono (fieldOp_ok hc (.sub o a b)) fun _ ⟨k, e⟩ => ⟨k.e, e⟩
+
+theorem fieldCodeS_ok (ops : List FieldOp) {s : State} {x : BitVec 32} (hc : Ctx x s c) :
+    WP isa (.block (fieldCodeS ops)) s fun t =>
+      FieldKeepE x s t ∧ env t.mem x = evalOps ops (env s.mem x) := by
+  induction ops generalizing s with
+  | nil => exact WP.block_nil ⟨FieldKeepE.refl _ _, rfl⟩
+  | cons op ops ih =>
+    rw [fieldCodeS, List.flatMap_cons, WP.block_append_iff]
+    refine WP.mono (fieldOpS_ok hc op) fun t ⟨ht, et⟩ => ?_
+    refine WP.mono (ih (ht.ctx hc)) fun u ⟨hu, eu⟩ => ?_
+    exact ⟨ht.trans hu, by rw [eu, et]; rfl⟩
+
 /-! ## Code with calls
 
 A call of `vg_ed25519_r32_point_add`, or the addition chain, also changes

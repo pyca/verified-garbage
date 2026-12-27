@@ -12,7 +12,8 @@ meta import VerifiedGarbage.Impl.Ed25519.X86.Point32
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 
 /-! The summaries of `vg_ed25519_r32_point_add` and `_add_affine` (see
-`X25519/X86/Field32/CallTaint`), which keep `esi`, the callers' loop counter. The comb calls
+`X25519/X86/Field32/CallTaint`), from a taint with `esi`, the callers' loop counter, public too:
+the functions save it in the workspace and restore it, public, from there. The comb calls
 `_add_affine` in its loop, with the tables' address at byte 1160 of the workspace (`combTbl`)
 public too (`τCallTbl`), which it reads again after the call. -/
 
@@ -20,16 +21,21 @@ public too (`τCallTbl`), which it reads again after the call. -/
 
 namespace VG.Proof.Ed25519.X86
 
-taint_summary addSum : VG.X86.taint X25519.X86.τCall
-  (.call "vg_ed25519_r32_point_add" Impl.Ed25519.X86.Point32.addFn)
-  keeping ({ regs := .ofList [.esi], flags := false } : VG.X86.Taint.T)
+/-- `τCall`, with `esi` public too. -/
+def τCallS : VG.X86.Taint.T := { X25519.X86.τCall with regs := ⟨208⟩ }
 
-/-- `τCall`, with the tables' address at byte 1160 of the workspace (`combTbl`) public too: what
+taint_summary addSum : VG.X86.taint τCallS
+  (.call "vg_ed25519_r32_point_add" Impl.Ed25519.X86.Point32.addFn)
+
+-- `vg_ed25519_r32_point_add`'s summary for callers with `esi` secret (`τCall`).
+taint_summary addSum0 : VG.X86.taint X25519.X86.τCall
+  (.call "vg_ed25519_r32_point_add" Impl.Ed25519.X86.Point32.addFn)
+
+/-- `τCallS`, with the tables' address at byte 1160 of the workspace (`combTbl`) public too: what
 is public before the comb's calls, in its loops. -/
-def τCallTbl : VG.X86.Taint.T := { X25519.X86.τCall with slots := VG.Slots.ofList [(0, 0, 4), (2, 1160, 4)] }
+def τCallTbl : VG.X86.Taint.T := { τCallS with slots := VG.Slots.ofList [(0, 0, 4), (2, 1160, 4)] }
 
 taint_summary affSum : VG.X86.taint τCallTbl
   (.call "vg_ed25519_r32_add_affine" Impl.Ed25519.X86.Point32.affFn)
-  keeping ({ regs := .ofList [.esi], flags := false } : VG.X86.Taint.T)
 
 end VG.Proof.Ed25519.X86

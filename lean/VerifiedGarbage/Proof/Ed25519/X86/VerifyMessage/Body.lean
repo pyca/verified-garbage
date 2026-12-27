@@ -244,8 +244,8 @@ theorem addDigit_ct (o : Nat) (ho : o = 1024 ∨ o = 3072) {v : Nat} (hv : v < 1
     obtain ⟨_, hc⟩ : ∃ h, (taint.check (callTaintR [.eax])
         (.seq (.block (entryAddr o ++ pointFromTableQ)) Point32.addCall) h).isSome = true := by
       rcases ho with rfl | rfl
-      · native_taint_decide_sum [addSum]
-      · native_taint_decide_sum [addSum]
+      · native_taint_decide_sum [addSum0]
+      · native_taint_decide_sum [addSum0]
     exact VG.RelCT.taint (A := taint) (callTaintR [.eax])
       (fun _ _ hh => callTaintR_agree hh.1 fun r hr => by
         rw [List.mem_singleton.mp hr]; exact hh.2) hc
