@@ -101,46 +101,50 @@ inductive Term
   | addNot (x : Nat)
   deriving DecidableEq, Repr
 
-/-- `ebx:ecx:ebp += eax`, and more generally `+= src` (`eax` and `edx` aside). -/
-def accAdd (src : Src) : List Instr :=
-  [.alu .add .ebx src, .alu .adc .ecx (.imm 0), .alu .adc .ebp (.imm 0)]
+/-- `ebx:ecx:t += eax`, and more generally `+= src` (`eax` and `edx` aside).
+The accumulator's top word `t` is `ebp` here; the curves' products
+(`Impl/Weierstrass/X86/Mont.lean`) use `esi`. -/
+def accAdd (src : Src) (t : Reg := .ebp) : List Instr :=
+  [.alu .add .ebx src, .alu .adc .ecx (.imm 0), .alu .adc t (.imm 0)]
 
-/-- `ebx:ecx:ebp += eax · src`. -/
-def accMul (src : Src) : List Instr :=
+/-- `ebx:ecx:t += eax · src`. -/
+def accMul (src : Src) (t : Reg := .ebp) : List Instr :=
   [.mov .edx src, .mul .edx, .alu .add .ebx (.reg .eax), .alu .adc .ecx (.reg .edx),
-    .alu .adc .ebp (.imm 0)]
+    .alu .adc t (.imm 0)]
 
-/-- `ebx:ecx:ebp += 2 · eax · src`: the product `edx:eax` doubled in place, its
-carry out added to `ebp`, then added to the accumulator. -/
-def accMul2 (src : Src) : List Instr :=
+/-- `ebx:ecx:t += 2 · eax · src`: the product `edx:eax` doubled in place, its
+carry out added to `t`, then added to the accumulator. -/
+def accMul2 (src : Src) (t : Reg := .ebp) : List Instr :=
   [.mov .edx src, .mul .edx, .alu .add .eax (.reg .eax), .alu .adc .edx (.reg .edx),
-    .alu .adc .ebp (.imm 0), .alu .add .ebx (.reg .eax), .alu .adc .ecx (.reg .edx),
-    .alu .adc .ebp (.imm 0)]
+    .alu .adc t (.imm 0), .alu .add .ebx (.reg .eax), .alu .adc .ecx (.reg .edx),
+    .alu .adc t (.imm 0)]
 
 /-- Adding a term to the accumulator. -/
-def Term.code : Term → List Instr
-  | .mulM x y => .mov .eax (.mem (sc x)) :: accMul (.mem (sc y))
-  | .mulM2 x y => .mov .eax (.mem (sc x)) :: accMul2 (.mem (sc y))
-  | .mulI x c => .mov .eax (.mem (sc x)) :: accMul (.imm c)
-  | .addM x => accAdd (.mem (sc x))
-  | .addI c => accAdd (.imm c)
-  | .addNot x => [.mov .eax (.mem (sc x)), .alu .xor .eax (.imm 0xffffffff)] ++ accAdd (.reg .eax)
+def Term.code (x : Term) (t : Reg := .ebp) : List Instr :=
+  match x with
+  | .mulM x y => .mov .eax (.mem (sc x)) :: accMul (.mem (sc y)) t
+  | .mulM2 x y => .mov .eax (.mem (sc x)) :: accMul2 (.mem (sc y)) t
+  | .mulI x c => .mov .eax (.mem (sc x)) :: accMul (.imm c) t
+  | .addM x => accAdd (.mem (sc x)) t
+  | .addI c => accAdd (.imm c) t
+  | .addNot x => [.mov .eax (.mem (sc x)), .alu .xor .eax (.imm 0xffffffff)] ++ accAdd (.reg .eax) t
 
 /-- The accumulator's low word stored at `[edi + o]`, and the accumulator
 shifted down by a word. -/
-def colEnd (o : Nat) : List Instr :=
-  [.store (sc o) .ebx, .mov .ebx (.reg .ecx), .mov .ecx (.reg .ebp), .mov .ebp (.imm 0)]
+def colEnd (o : Nat) (t : Reg := .ebp) : List Instr :=
+  [.store (sc o) .ebx, .mov .ebx (.reg .ecx), .mov .ecx (.reg t), .mov t (.imm 0)]
 
 /-- A column: its terms summed into the accumulator, then its word stored at
 `[edi + o]`. -/
-def column (ts : List Term) (o : Nat) : List Instr := ts.flatMap Term.code ++ colEnd o
+def column (ts : List Term) (o : Nat) (t : Reg := .ebp) : List Instr :=
+  ts.flatMap (Term.code · t) ++ colEnd o t
 
 /-- `n` columns, the terms `ts k` of column `k` stored at `[edi + o + 4k]`. -/
-def cols (o n : Nat) (ts : Nat → List Term) : List Instr :=
-  (List.range n).flatMap fun k => column (ts k) (o + 4 * k)
+def cols (o n : Nat) (ts : Nat → List Term) (t : Reg := .ebp) : List Instr :=
+  (List.range n).flatMap fun k => column (ts k) (o + 4 * k) t
 
 /-- The accumulator cleared. -/
-def zeroAcc : List Instr := [.mov .ebx (.imm 0), .mov .ecx (.imm 0), .mov .ebp (.imm 0)]
+def zeroAcc (t : Reg := .ebp) : List Instr := [.mov .ebx (.imm 0), .mov .ecx (.imm 0), .mov t (.imm 0)]
 
 /-- The carry `c` in the accumulator (with `38 c < 2³²`) folded into the
 element at `[edi + o]` as `38 c`, and its carry out as 38 more. -/

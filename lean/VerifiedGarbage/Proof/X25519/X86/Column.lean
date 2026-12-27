@@ -347,4 +347,259 @@ theorem cols_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o : Nat} (ts : N
         acc s + num (fun k => colv s.mem x (ts k)) n ∧ acc s' < 2 ^ 40 :=
   cols_ok70 hc ts n ho hr (fun k hk => Nat.lt_trans (hb k hk) (by decide)) ha
 
+
+/-! ## The accumulator with its top word in `esi`
+
+The curves' products (`Impl/Weierstrass/X86/Mont.lean`) keep the accumulator
+in `ebx + 2³² ecx + 2⁶⁴ esi` (`accS`), and `ebp` is left alone (`KeepS`): the
+lemmas above, for that accumulator. -/
+
+/-- The accumulator `ebx + 2³² ecx + 2⁶⁴ esi`. -/
+abbrev accS (s : State) : Nat := v s .ebx + 2 ^ 32 * v s .ecx + 2 ^ 64 * v s .esi
+
+/-- What the arithmetic with the accumulator `accS` keeps: `ebp`, the base
+`edi`, `esp` and the regions. -/
+structure KeepS (s s' : State) : Prop where
+  ebp : s'.gpr .ebp = s.gpr .ebp
+  edi : s'.gpr .edi = s.gpr .edi
+  esp : s'.gpr .esp = s.gpr .esp
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+
+/-- `regupd`, for `accS`. -/
+tactic_template "regupdS" : tactic => `(tactic| simp only [accS, v, reduceCtorEq, eq_self_iff_true,
+  RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.gpr_arithFlags,
+  RegUpd.mem_arithFlags, RegUpd.rd_arithFlags, RegUpd.wr_arithFlags, RegUpd.gpr_setFlags,
+  RegUpd.mem_setFlags, RegUpd.rd_setFlags, RegUpd.wr_setFlags, ↓reduceIte])
+
+theorem KeepS.refl (s : State) : KeepS s s := ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+theorem KeepS.trans {s₁ s₂ s₃ : State} (h₁ : KeepS s₁ s₂) (h₂ : KeepS s₂ s₃) : KeepS s₁ s₃ :=
+  ⟨h₂.ebp.trans h₁.ebp, h₂.edi.trans h₁.edi, h₂.esp.trans h₁.esp, h₂.rd.trans h₁.rd,
+    h₂.wr.trans h₁.wr⟩
+
+theorem KeepS.ctx {x : BitVec 32} {s s' : State} {c : Bool} (h : KeepS s s') (hc : Ctx W x s c) : Ctx W x s' c :=
+  hc.keep h.edi h.wr h.esp
+
+theorem accAddS_ok {s : State} {src : Src} {x : BitVec 32} (hx : readSrc s src = some x) :
+    WP isa (.block (accAdd src .esi)) s fun s' =>
+      (accS s + x.toNat < 2 ^ 96 → accS s' = accS s + x.toNat) ∧ KeepS s s' ∧ s'.mem = s.mem := by
+  apply WP.of_runBlock
+  simp only [accAdd, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, hx, readSrc_imm,
+    Option.bind_some, Option.map_some, RegUpd.cf_setReg, RegUpd.cf_arithFlags, Option.some.injEq,
+    exists_eq_left']
+  refine ⟨fun hlt => ?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;> regupdS
+  have ha := (s.gpr .ebx).isLt; have hb := (s.gpr .ecx).isLt; have hc := (s.gpr .esi).isLt
+  have hx' := x.isLt
+  simp only [add3_toNat, toNat_zero32, Nat.add_zero]
+  simp only [BitVec.toNat_add]
+  rw [carry_toNat (by omega_using [ha, hx']), carry_toNat (by omega_using [hb, ha, hx'])]
+  have := acc3 (c := (s.gpr .esi).toNat) (x1 := 0) ha hb hx' (by decide) (by omega_using [hlt])
+  simp only [Nat.add_zero, Nat.mul_zero] at this
+  exact this
+
+
+theorem accMulS_ok {s : State} {src : Src} {y : BitVec 32} (hy : readSrc s src = some y) :
+    WP isa (.block (accMul src .esi)) s fun s' =>
+      (accS s + v s .eax * y.toNat < 2 ^ 96 → accS s' = accS s + v s .eax * y.toNat) ∧ KeepS s s' ∧
+        s'.mem = s.mem := by
+  apply WP.of_runBlock
+  simp only [accMul, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, execMul, hy,
+    readSrc_imm, readSrc_reg, Option.bind_some, Option.map_some, RegUpd.cf_setReg,
+    RegUpd.cf_arithFlags, Option.some.injEq, exists_eq_left']
+  refine ⟨fun hlt => ?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;> regupdS
+  simp only [accS, v] at hlt
+  have ha := (s.gpr .ebx).isLt; have hb := (s.gpr .ecx).isLt
+  have e := toNat_mul_lo (s.gpr .eax) y
+  generalize (BitVec.ofNat 32 ((s.gpr .eax).toNat * y.toNat)) = lo at *
+  generalize (BitVec.ofNat 32 ((s.gpr .eax).toNat * y.toNat / 2 ^ 32)) = hi at *
+  have hl := lo.isLt; have hh := hi.isLt
+  simp only [add3_toNat, toNat_zero32, Nat.add_zero]
+  simp only [BitVec.toNat_add]
+  rw [carry_toNat (by omega_using [ha, hl]), carry_toNat (by omega_using [hb, hh, ha, hl])]
+  have := acc3 (c := (s.gpr .esi).toNat) ha hb hl hh (by omega_using [hlt, e])
+  rw [← e]
+  exact this
+
+
+theorem accMul2S_ok {s : State} {src : Src} {y : BitVec 32} (hy : readSrc s src = some y) :
+    WP isa (.block (accMul2 src .esi)) s fun s' =>
+      (accS s + 2 * (v s .eax * y.toNat) < 2 ^ 96 → accS s' = accS s + 2 * (v s .eax * y.toNat)) ∧
+        KeepS s s' ∧ s'.mem = s.mem := by
+  apply WP.of_runBlock
+  simp only [accMul2, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, execMul, hy,
+    readSrc_imm, readSrc_reg, Option.bind_some, Option.map_some, RegUpd.cf_setReg,
+    RegUpd.cf_arithFlags, Option.some.injEq, exists_eq_left']
+  refine ⟨fun hlt => ?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;> regupdS
+  simp only [accS, v] at hlt
+  have ha := (s.gpr .ebx).isLt; have hb := (s.gpr .ecx).isLt; have hc := (s.gpr .esi).isLt
+  have e := toNat_mul_lo (s.gpr .eax) y
+  generalize (BitVec.ofNat 32 ((s.gpr .eax).toNat * y.toNat)) = lo at *
+  generalize (BitVec.ofNat 32 ((s.gpr .eax).toNat * y.toNat / 2 ^ 32)) = hi at *
+  have hl := lo.isLt; have hh := hi.isLt
+  simp only [BitVec.toNat_add, toNat_zero32, Nat.add_zero, ofBool_toNat]
+  simp (disch := omega_using []) only [carry_toNat]
+  rw [← e]
+  generalize lo.toNat = l at *
+  generalize hi.toNat = h at *
+  omega_using [hlt, e]
+
+
+theorem updKeepS {s s' : State} {d : Reg} {w : BitVec 32} (h : Wp.Upd s s' d w)
+    (hd : d ≠ .ebp ∧ d ≠ .edi ∧ d ≠ .esp := by decide) : KeepS s s' :=
+  ⟨h.other _ hd.1.symm, h.other _ hd.2.1.symm, h.other _ hd.2.2.symm, h.rd, h.wr⟩
+
+
+theorem updAccS {s s' : State} {w : BitVec 32} (h : Wp.Upd s s' .eax w) : accS s' = accS s := by
+  simp only [accS, v, h.other .ebx (by decide), h.other .ecx (by decide), h.other .esi (by decide)]
+
+
+open VG.X86.Wp in
+theorem termS_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) (t : Term) (hr : ∀ d ∈ treads t, d + 4 ≤ 4096) :
+    WP isa (.block (Term.code t .esi)) s fun s' =>
+      (accS s + tval s.mem x t < 2 ^ 96 → accS s' = accS s + tval s.mem x t) ∧ KeepS s s' ∧ s'.mem = s.mem := by
+  cases t with
+  | mulM a b =>
+    have ha := hr a (by simp [treads]); have hb := hr b (by simp [treads])
+    refine wp_ldm hc.edi (hc.inRW4 ha (by decide)) fun s₁ u₁ => ?_
+    have c₁ := (updKeepS u₁).ctx hc
+    refine WP.mono (accMulS_ok (readSrc_sc c₁ hb)) fun s' ⟨h, k, m⟩ => ⟨fun hlt => ?_, (updKeepS u₁).trans k,
+      m.trans u₁.mem⟩
+    rw [h (by rw [updAccS u₁, v, u₁.gpr, u₁.mem]; exact hlt), updAccS u₁, v, u₁.gpr, u₁.mem]; rfl
+  | mulM2 a b =>
+    have ha := hr a (by simp [treads]); have hb := hr b (by simp [treads])
+    refine wp_ldm hc.edi (hc.inRW4 ha (by decide)) fun s₁ u₁ => ?_
+    have c₁ := (updKeepS u₁).ctx hc
+    refine WP.mono (accMul2S_ok (readSrc_sc c₁ hb)) fun s' ⟨h, k, m⟩ => ⟨fun hlt => ?_, (updKeepS u₁).trans k,
+      m.trans u₁.mem⟩
+    rw [h (by rw [updAccS u₁, v, u₁.gpr, u₁.mem]; exact hlt), updAccS u₁, v, u₁.gpr, u₁.mem]; rfl
+  | mulI a c =>
+    have ha := hr a (by simp [treads])
+    refine wp_ldm hc.edi (hc.inRW4 ha (by decide)) fun s₁ u₁ => ?_
+    refine WP.mono (accMulS_ok (readSrc_imm s₁ c)) fun s' ⟨h, k, m⟩ => ⟨fun hlt => ?_, (updKeepS u₁).trans k,
+      m.trans u₁.mem⟩
+    rw [h (by rw [updAccS u₁, v, u₁.gpr]; exact hlt), updAccS u₁, v, u₁.gpr]; rfl
+  | addM a =>
+    have ha := hr a (by simp [treads])
+    exact accAddS_ok (readSrc_sc hc ha)
+  | addI c => exact accAddS_ok (readSrc_imm s c)
+  | addNot a =>
+    have ha := hr a (by simp [treads])
+    refine wp_ldm hc.edi (hc.inRW4 ha (by decide)) fun s₁ u₁ => ?_
+    refine Wp.cons (s' := (arithFlags s₁ (s₁.gpr .eax ^^^ 0xffffffff) false false).setReg .eax
+      (s₁.gpr .eax ^^^ 0xffffffff)) rfl ?_
+    have u₂ := Upd.flags s₁ .eax (s₁.gpr .eax ^^^ 0xffffffff) false false (s₁.gpr .eax ^^^ 0xffffffff)
+    refine WP.mono (accAddS_ok (readSrc_reg _ .eax)) fun s' ⟨h, k, m⟩ =>
+      ⟨fun hlt => ?_, (updKeepS u₁).trans ((updKeepS u₂).trans k), m.trans (u₂.mem.trans u₁.mem)⟩
+    have e : (((arithFlags s₁ (s₁.gpr .eax ^^^ 0xffffffff) false false).setReg .eax
+        (s₁.gpr .eax ^^^ 0xffffffff)).gpr .eax).toNat = tval s.mem x (.addNot a) := by
+      rw [u₂.gpr, u₁.gpr, xor_ones_toNat]; rfl
+    rw [e] at h
+    rw [h (by rw [(updAccS u₂), (updAccS u₁)]; exact hlt), (updAccS u₂), (updAccS u₁)]
+
+
+theorem termsS_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) (ts : List Term)
+    (hr : ∀ t ∈ ts, ∀ d ∈ treads t, d + 4 ≤ 4096) :
+    WP isa (.block (ts.flatMap (Term.code · .esi))) s fun s' =>
+      (accS s + colv s.mem x ts < 2 ^ 96 → accS s' = accS s + colv s.mem x ts) ∧ KeepS s s' ∧
+        s'.mem = s.mem := by
+  induction ts generalizing s with
+  | nil => exact WP.block_nil ⟨fun _ => by simp [colv], KeepS.refl _, rfl⟩
+  | cons t ts ih =>
+    rw [List.flatMap_cons]
+    refine WP.block_append (WP.mono (termS_ok hc t (hr t List.mem_cons_self)) fun s₁ ⟨h₁, k₁, m₁⟩ => ?_)
+    refine WP.mono (ih (k₁.ctx hc) fun t' ht' => hr t' (List.mem_cons_of_mem _ ht'))
+      fun s₂ ⟨h₂, k₂, m₂⟩ => ⟨fun hlt => ?_, k₁.trans k₂, m₂.trans m₁⟩
+    simp only [colv, List.map_cons, List.sum_cons] at hlt ⊢
+    rw [m₁] at h₂
+    simp only [colv] at h₂
+    rw [h₂ (by rw [h₁ (by omega_using [hlt])]; omega_using [hlt]), h₁ (by omega_using [hlt])]
+    omega_using []
+
+
+open VG.X86.Wp in
+theorem colEndS_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o : Nat} (ho : o + 4 ≤ 4096) :
+    WP isa (.block (colEnd o .esi)) s fun s' =>
+      KeepS s s' ∧ s'.mem = s.mem.writeW (addr x o) (s.gpr .ebx) ∧ accS s' = accS s / 2 ^ 32 := by
+  refine wp_stm hc.edi (hc.inW4 ho (by decide)) fun s₁ u₁ => ?_
+  refine wp_mov fun s₂ u₂ => wp_mov fun s₃ u₃ => wp_movi fun s₄ u₄ => WP.block_nil ?_
+  have k₁ : KeepS s s₁ := ⟨by rw [u₁.gpr], by rw [u₁.gpr], by rw [u₁.gpr], u₁.rd, u₁.wr⟩
+  refine ⟨k₁.trans ((updKeepS u₂).trans ((updKeepS u₃).trans (updKeepS u₄))), by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem], ?_⟩
+  simp only [accS, v, u₄.gpr, u₄.other .ebx (by decide), u₄.other .ecx (by decide), u₃.gpr,
+    u₃.other .ebx (by decide), u₂.gpr, u₂.other .esi (by decide), u₁.gpr, toNat_zero32, Nat.mul_zero,
+    Nat.add_zero]
+  have := (s.gpr .ebx).isLt
+  omega_using [this]
+
+
+theorem columnS_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) (ts : List Term) {o : Nat}
+    (hr : ∀ t ∈ ts, ∀ d ∈ treads t, d + 4 ≤ 4096) (ho : o + 4 ≤ 4096)
+    (hlt : accS s + colv s.mem x ts < 2 ^ 96) :
+    WP isa (.block (column ts o .esi)) s fun s' => KeepS s s' ∧ Frame [sub x o 4] s.mem s'.mem ∧
+      wv s'.mem x o = (accS s + colv s.mem x ts) % 2 ^ 32 ∧
+      accS s' = (accS s + colv s.mem x ts) / 2 ^ 32 := by
+  refine WP.block_append (WP.mono (termsS_ok hc ts hr) fun s₁ ⟨h₁, k₁, m₁⟩ => ?_)
+  refine WP.mono (colEndS_ok (k₁.ctx hc) ho) fun s₂ ⟨k₂, m₂, h₂⟩ =>
+    ⟨k₁.trans k₂, ?_, ?_, by rw [h₂, h₁ hlt]⟩
+  · rw [m₂, m₁]
+    exact frame_write1 (Frame.refl _ _) hc.fit4 ho (Nat.le_refl _) (Nat.le_refl _) _
+  · rw [m₂, wv, wd_write_self, ← h₁ hlt]
+    have := (s₁.gpr .ecx).isLt; have := (s₁.gpr .esi).isLt
+    simp only [accS, v]
+    omega_using []
+
+
+theorem cols_succS (o n : Nat) (ts : Nat → List Term) :
+    cols o (n + 1) ts .esi = cols o n ts .esi ++ column (ts n) (o + 4 * n) .esi := by
+  simp only [cols, List.range_succ, List.flatMap_append, List.flatMap_singleton]
+
+
+theorem cols_ok70S {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o : Nat} (ts : Nat → List Term) :
+    ∀ n, o + 4 * n ≤ 4096 →
+    (∀ k < n, ∀ t ∈ ts k, ∀ d ∈ treads t, d + 4 ≤ 4096 ∧ (d + 4 ≤ o ∨ o + 4 * k ≤ d)) →
+    (∀ k < n, colv s.mem x (ts k) < 2 ^ 70) → accS s < 2 ^ 40 →
+    WP isa (.block (cols o n ts .esi)) s fun s' => KeepS s s' ∧ Frame [sub x o (4 * n)] s.mem s'.mem ∧
+      num (fun k => wv s'.mem x (o + 4 * k)) n + (2 ^ 32) ^ n * accS s' =
+        accS s + num (fun k => colv s.mem x (ts k)) n ∧ accS s' < 2 ^ 40
+  | 0, _, _, _, ha => WP.block_nil ⟨KeepS.refl _, Frame.refl _ _, by simp [num], ha⟩
+  | n + 1, ho, hr, hb, ha => by
+    rw [cols_succS]
+    refine WP.block_append (WP.mono (cols_ok70S hc ts n (by omega_using [ho])
+      (fun k hk => hr k (by omega_using [hk])) (fun k hk => hb k (by omega_using [hk])) ha)
+      fun s₁ ⟨k₁, f₁, e₁, a₁⟩ => ?_)
+    have hfit := hc.fit4
+    have hV : colv s₁.mem x (ts n) = colv s.mem x (ts n) := colv_congr fun t ht d hd =>
+      wd_frame1 f₁ hfit (by omega_using [ho]) (hr n (by omega_using []) t ht d hd).1
+        (hr n (by omega_using []) t ht d hd).2
+    have hb' := hb n (by omega_using [])
+    refine WP.mono (columnS_ok (k₁.ctx hc) (ts n) (fun t ht d hd => (hr n (by omega_using []) t ht d hd).1)
+      (by omega_using [ho]) (by rw [hV]; omega_using [a₁, hb'])) fun s₂ ⟨k₂, f₂, w₂, a₂⟩ =>
+      ⟨k₁.trans k₂, ?_, ?_, ?_⟩
+    · exact (frameWiden f₁ hfit (Nat.le_refl _) (by omega_using []) (by omega_using [ho])).trans
+        (frameWiden f₂ hfit (by omega_using []) (by omega_using []) (by omega_using [ho]))
+    · have hw : num (fun k => wv s₂.mem x (o + 4 * k)) n = num (fun k => wv s₁.mem x (o + 4 * k)) n :=
+        num_congr fun k hk => by
+          show (wd s₂.mem x (o + 4 * k)).toNat = (wd s₁.mem x (o + 4 * k)).toNat
+          rw [wd_frame1 f₂ hfit (by omega_using [ho]) (by omega_using [ho, hk]) (by omega_using [hk])]
+      rw [num_succ, num_succ, hw, w₂, a₂, hV, Nat.add_assoc, Nat.pow_succ (2 ^ 32) n,
+        digit_step, Nat.mul_add, ← Nat.add_assoc, e₁, Nat.add_assoc]
+    · rw [a₂, hV]; omega_using [a₁, hb']
+
+
+theorem colsS_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o : Nat} (ts : Nat → List Term)
+    (n : Nat) (ho : o + 4 * n ≤ 4096)
+    (hr : ∀ k < n, ∀ t ∈ ts k, ∀ d ∈ treads t, d + 4 ≤ 4096 ∧ (d + 4 ≤ o ∨ o + 4 * k ≤ d))
+    (hb : ∀ k < n, colv s.mem x (ts k) < 2 ^ 68) (ha : accS s < 2 ^ 40) :
+    WP isa (.block (cols o n ts .esi)) s fun s' => KeepS s s' ∧ Frame [sub x o (4 * n)] s.mem s'.mem ∧
+      num (fun k => wv s'.mem x (o + 4 * k)) n + (2 ^ 32) ^ n * accS s' =
+        accS s + num (fun k => colv s.mem x (ts k)) n ∧ accS s' < 2 ^ 40 :=
+  cols_ok70S hc ts n ho hr (fun k hk => Nat.lt_trans (hb k hk) (by decide)) ha
+
+theorem zeroAccS_ok {s : State} :
+    WP isa (.block (zeroAcc .esi)) s fun s' => KeepS s s' ∧ s'.mem = s.mem ∧ accS s' = 0 := by
+  refine Wp.wp_movi fun s₁ u₁ => Wp.wp_movi fun s₂ u₂ => Wp.wp_movi fun s₃ u₃ => WP.block_nil ?_
+  refine ⟨(updKeepS u₁).trans ((updKeepS u₂).trans (updKeepS u₃)), by rw [u₃.mem, u₂.mem, u₁.mem], ?_⟩
+  simp only [accS, v, u₃.gpr, u₃.other .ebx (by decide), u₃.other .ecx (by decide), u₂.gpr,
+    u₂.other .ebx (by decide), u₁.gpr, toNat_zero32]
+
 end VG.Proof.X25519.X86

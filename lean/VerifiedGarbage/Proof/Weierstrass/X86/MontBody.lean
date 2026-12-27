@@ -30,9 +30,9 @@ section
 
 variable {s : State} {base : Addr} {size : Nat}
 
-theorem copyWords_ok (hb : Bx s base size) {r : Reg} {a d : Nat} (hp : Ptr s r a) (hr : r ≠ .eax)
+theorem copyWords_ok {b : Reg} (hb : Bx s base size b) {r : Reg} {a d : Nat} (hp : Ptr s r a b) (hr : r ≠ .eax)
     {N : Nat} (ha : a + 4 * N ≤ d) (hd : d + 4 * N ≤ size) : ∀ j, j ≤ N →
-    WP isa (.block (copyWords r d j)) s fun u =>
+    WP isa (.block (copyWords r d b j)) s fun u =>
       Outside base d (4 * j) s.mem u.mem ∧ Keeps [.eax] s u ∧
       ∀ i < j, w32 u.mem base (d + 4 * i) = w32 s.mem base (a + 4 * i)
   | 0, _ => WP.block_nil ⟨Outside.refl _ _ _ _, Keeps.refl _ _, by omega_using []⟩
@@ -40,10 +40,10 @@ theorem copyWords_ok (hb : Bx s base size) {r : Reg} {a d : Nat} (hp : Ptr s r a
     have hn := hb.nowrap
     rw [copyWords]
     refine WP.block_append (WP.mono (copyWords_ok hb hp hr ha hd j (by omega_using [hj])) fun t ⟨O, K, V⟩ => ?_)
-    have hbt := hb.of_keeps K (by decide)
-    have hpt := hp.of_keeps K (by simp only [List.mem_singleton]; exact hr) (by decide)
+    have hbt := hb.of_keeps K (by bx_reg)
+    have hpt := hp.of_keeps K (by simp only [List.mem_singleton]; exact hr) (by bx_reg)
     refine wp_movS (readSrc_ptr hbt hpt (d := 4 * j) (by omega_using [ha, hj, hd])) fun v R _ => ?_
-    have hbv := hbt.of_keeps R.keeps (by decide)
+    have hbv := hbt.of_keeps R.keeps (by bx_reg)
     refine wp_storeS (hbv.ea (d := d + 4 * j) (by omega_using [hj, hd])) (hbv.write (n := 4) (by omega_using [hj, hd]))
       fun u M => WP.block_nil ?_
     have hm : u.mem = t.mem.writeW (off base (d + 4 * j))
@@ -996,15 +996,15 @@ namespace VG.Proof.Weierstrass.X86.Mont
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Mont
 open VG.Proof.Mont VG.Proof.Mont.X86
 
-theorem square_pointer_eq {s : State} {a b : Nat} (ha : a < 2 ^ 32) (hb : b < 2 ^ 32)
-    (pa : Ptr s .edi a) (pb : Ptr s .esi b) (he : (s.gpr .edi - s.gpr .esi == 0) = true) : a = b := by
+theorem square_pointer_eq {s : State} {a b : Nat} {r : Reg} (ha : a < 2 ^ 32) (hb : b < 2 ^ 32)
+    (pa : Ptr s .edi a r) (pb : Ptr s .esi b r) (he : (s.gpr .edi - s.gpr .esi == 0) = true) : a = b := by
   have h : s.gpr .edi - s.gpr .esi = 0 := by simpa only [beq_iff_eq] using he
   have h' := BitVec.sub_eq_iff_eq_add.mp h
   have hz : ∀ x : BitVec 32, (0 : BitVec 32) + x = x := BitVec.zero_add
   rw [hz, pa, pb] at h'
-  have h'' := congrArg (fun x : BitVec 32 => x - s.gpr .ebp) h'
-  rw [BitVec.add_comm (s.gpr .ebp), BitVec.add_sub_cancel,
-    BitVec.add_comm (s.gpr .ebp), BitVec.add_sub_cancel] at h''
+  have h'' := congrArg (fun x : BitVec 32 => x - s.gpr r) h'
+  rw [BitVec.add_comm (s.gpr r), BitVec.add_sub_cancel,
+    BitVec.add_comm (s.gpr r), BitVec.add_sub_cancel] at h''
   have hnat := congrArg BitVec.toNat h''
   simpa only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] using hnat
 
@@ -1018,7 +1018,7 @@ values put together (`num_colAt`), and the code's columns: `lowCols_ok`,
 section
 
 open VG.Impl.X25519.X86 (Term)
-open VG.Proof.X25519.X86 (v wv wd acc colv tval treads num num_succ num_congr num_add sub Keep Ctx)
+open VG.Proof.X25519.X86 (v wv wd acc accS colv tval treads num num_succ num_congr num_add sub Keep KeepS Ctx)
 
 /-- `h 0 + … + h (n - 1)`. -/
 def sumTo (h : Nat → Nat) : Nat → Nat
@@ -1236,53 +1236,53 @@ theorem mul_le32 (a b : BitVec 32) : a.toNat * b.toNat ≤ 2 ^ 64 := by
 
 /-- The digit's store, its product by `m_0`, and the shift. -/
 theorem colShift_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x s cl) {m o : Nat}
-    {q : BitVec 32} (hq : s.gpr .eax = q) (ho : o + 4 ≤ 4096) (ha : acc s < 2 ^ 72)
-    (hz : (acc s + q.toNat * (mw m 0).toNat) % 2 ^ 32 = 0) :
-    WP isa (.block (.store (Impl.X25519.X86.sc o) .eax :: (Impl.X25519.X86.accMul (.imm (mw m 0)) ++
-        ([.mov .ebx (.reg .ecx), .mov .ecx (.reg .ebp), .mov .ebp (.imm 0)] : List Instr)))) s
-      fun u => Keep s u ∧ Frame [sub x o 4] s.mem u.mem ∧
-        2 ^ 32 * acc u = acc s + wv u.mem x o * (mw m 0).toNat := by
+    {q : BitVec 32} (hq : s.gpr .eax = q) (ho : o + 4 ≤ 4096) (ha : accS s < 2 ^ 72)
+    (hz : (accS s + q.toNat * (mw m 0).toNat) % 2 ^ 32 = 0) :
+    WP isa (.block (.store (Impl.X25519.X86.sc o) .eax :: (Impl.X25519.X86.accMul (.imm (mw m 0)) .esi ++
+        ([.mov .ebx (.reg .ecx), .mov .ecx (.reg .esi), .mov .esi (.imm 0)] : List Instr)))) s
+      fun u => KeepS s u ∧ Frame [sub x o 4] s.mem u.mem ∧
+        2 ^ 32 * accS u = accS s + wv u.mem x o * (mw m 0).toNat := by
   refine wp_stm hc.edi (hc.inW4 ho (by decide)) fun s₁ u₁ => ?_
-  refine WP.block_append (WP.mono (VG.Proof.X25519.X86.accMul_ok (s := s₁) (src := .imm (mw m 0)) rfl)
+  refine WP.block_append (WP.mono (VG.Proof.X25519.X86.accMulS_ok (s := s₁) (src := .imm (mw m 0)) rfl)
     fun s₂ ⟨a₂, k₂, m₂⟩ => ?_)
   refine wp_mov fun s₃ u₃ => wp_mov fun s₄ u₄ => wp_movi fun s₅ u₅ => WP.block_nil ?_
-  have k₁ : Keep s s₁ := ⟨by rw [u₁.gpr], by rw [u₁.gpr], by rw [u₁.gpr], u₁.rd, u₁.wr⟩
-  have acc₁ : acc s₁ = acc s := by simp only [acc, v, u₁.gpr]
+  have k₁ : KeepS s s₁ := ⟨by rw [u₁.gpr], by rw [u₁.gpr], by rw [u₁.gpr], u₁.rd, u₁.wr⟩
+  have acc₁ : accS s₁ = accS s := by simp only [accS, v, u₁.gpr]
   have eax₁ : v s₁ .eax = q.toNat := by simp only [v, u₁.gpr, hq]
   have hmul := mul_le32 q (mw m 0)
-  have acc₂ : acc s₂ = acc s + q.toNat * (mw m 0).toNat := by
+  have acc₂ : accS s₂ = accS s + q.toNat * (mw m 0).toNat := by
     rw [a₂ (by rw [acc₁, eax₁]; omega_using [hmul, ha]), acc₁, eax₁]
   have memu : s₅.mem = s.mem.writeW (addr x o) q := by rw [u₅.mem, u₄.mem, u₃.mem, m₂, u₁.mem, hq]
   have wq : wv s₅.mem x o = q.toNat := by rw [memu, wv, VG.Proof.X25519.X86.wd_write_self]
-  refine ⟨k₁.trans (k₂.trans ((VG.Proof.X25519.X86.updKeep u₃).trans
-    ((VG.Proof.X25519.X86.updKeep u₄).trans (VG.Proof.X25519.X86.updKeep u₅)))), ?_, ?_⟩
+  refine ⟨k₁.trans (k₂.trans ((VG.Proof.X25519.X86.updKeepS u₃).trans
+    ((VG.Proof.X25519.X86.updKeepS u₄).trans (VG.Proof.X25519.X86.updKeepS u₅)))), ?_, ?_⟩
   · rw [memu]
     exact VG.Proof.X25519.X86.frame_write1 (Frame.refl _ _) hc.fit4 ho (Nat.le_refl _) (Nat.le_refl _) _
   · rw [wq, ← acc₂]
     rw [← acc₂] at hz
-    have h2 : acc s₅ = acc s₂ / 2 ^ 32 := by
-      simp only [acc, v, u₅.gpr, u₅.other .ebx (by decide), u₅.other .ecx (by decide), u₄.gpr,
-        u₄.other .ebx (by decide), u₃.gpr, u₃.other .ebp (by decide), VG.Proof.X25519.X86.toNat_zero32]
+    have h2 : accS s₅ = accS s₂ / 2 ^ 32 := by
+      simp only [accS, v, u₅.gpr, u₅.other .ebx (by decide), u₅.other .ecx (by decide), u₄.gpr,
+        u₄.other .ebx (by decide), u₃.gpr, u₃.other .esi (by decide), VG.Proof.X25519.X86.toNat_zero32]
       have := (s₂.gpr .ebx).isLt
       omega_using [this]
     rw [h2]
     exact Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hz)
 
 theorem colDigit_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x s cl) {k m o : Nat}
-    (hM : MulOk k m) (ho : o + 4 ≤ 4096) (ha : acc s < 2 ^ 72) :
-    WP isa (.block (colDigit k m o)) s fun u => Keep s u ∧ Frame [sub x o 4] s.mem u.mem ∧
-      2 ^ 32 * acc u = acc s + wv u.mem x o * (mw m 0).toNat := by
-  have hs : acc s % 2 ^ 32 = v s .ebx % 2 ^ 32 := by
-    simp only [acc, Nat.add_assoc]
+    (hM : MulOk k m) (ho : o + 4 ≤ 4096) (ha : accS s < 2 ^ 72) :
+    WP isa (.block (colDigit k m o)) s fun u => KeepS s u ∧ Frame [sub x o 4] s.mem u.mem ∧
+      2 ^ 32 * accS u = accS s + wv u.mem x o * (mw m 0).toNat := by
+  have hs : accS s % 2 ^ 32 = v s .ebx % 2 ^ 32 := by
+    simp only [accS, Nat.add_assoc]
     rw [show (2 : Nat) ^ 64 = 2 ^ 32 * 2 ^ 32 from rfl, Nat.mul_assoc, ← Nat.mul_add, Nat.add_mul_mod_self_left]
   have hz := digit_zero hs (minv32_mod hM)
   rw [← mw_zero] at hz
-  have tail : ∀ {t : State} {q : BitVec 32}, t.gpr .eax = q → Keep s t → t.mem = s.mem → acc t = acc s →
+  have tail : ∀ {t : State} {q : BitVec 32}, t.gpr .eax = q → KeepS s t → t.mem = s.mem → accS t = accS s →
       q.toNat = v s .ebx * (minv32 (mod k m)).toNat % 2 ^ 32 →
-      WP isa (.block (.store (Impl.X25519.X86.sc o) .eax :: (Impl.X25519.X86.accMul (.imm (mw m 0)) ++
-        ([.mov .ebx (.reg .ecx), .mov .ecx (.reg .ebp), .mov .ebp (.imm 0)] : List Instr)))) t
-        fun u => Keep s u ∧ Frame [sub x o 4] s.mem u.mem ∧
-          2 ^ 32 * acc u = acc s + wv u.mem x o * (mw m 0).toNat := by
+      WP isa (.block (.store (Impl.X25519.X86.sc o) .eax :: (Impl.X25519.X86.accMul (.imm (mw m 0)) .esi ++
+        ([.mov .ebx (.reg .ecx), .mov .ecx (.reg .esi), .mov .esi (.imm 0)] : List Instr)))) t
+        fun u => KeepS s u ∧ Frame [sub x o 4] s.mem u.mem ∧
+          2 ^ 32 * accS u = accS s + wv u.mem x o * (mw m 0).toNat := by
     intro t q hq kt mt at_ hv
     refine WP.mono (colShift_ok (kt.ctx hc) hq ho (by rw [at_]; exact ha) (by rw [at_, hv]; exact hz))
       fun u ⟨K, F, E⟩ => ⟨kt.trans K, ?_, ?_⟩
@@ -1293,21 +1293,21 @@ theorem colDigit_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx 
   split
   next h =>
     rw [List.nil_append]
-    refine tail r₁.gpr (VG.Proof.X25519.X86.updKeep r₁) r₁.mem (VG.Proof.X25519.X86.updAcc r₁) ?_
+    refine tail r₁.gpr (VG.Proof.X25519.X86.updKeepS r₁) r₁.mem (VG.Proof.X25519.X86.updAccS r₁) ?_
     rw [h]
     change _ = v s .ebx * 1 % 2 ^ 32
     rw [Nat.mul_one, Nat.mod_eq_of_lt (s.gpr .ebx).isLt]
   next _ =>
     simp only [List.cons_append, List.nil_append]
     refine wp_movi fun t₂ r₂ => wp_mul fun t₃ m₃ => ?_
-    have k₃ : Keep t₂ t₃ := ⟨m₃.other _ (by decide) (by decide), m₃.other _ (by decide) (by decide),
+    have k₃ : KeepS t₂ t₃ := ⟨m₃.other _ (by decide) (by decide), m₃.other _ (by decide) (by decide),
       m₃.other _ (by decide) (by decide), m₃.rd, m₃.wr⟩
-    refine tail m₃.eax ((VG.Proof.X25519.X86.updKeep r₁).trans ((VG.Proof.X25519.X86.updKeep r₂).trans k₃))
+    refine tail m₃.eax ((VG.Proof.X25519.X86.updKeepS r₁).trans ((VG.Proof.X25519.X86.updKeepS r₂).trans k₃))
       (by rw [m₃.mem, r₂.mem, r₁.mem]) ?_ ?_
-    · rw [← VG.Proof.X25519.X86.updAcc r₁]
-      simp only [acc, v, m₃.other .ebx (by decide) (by decide), m₃.other .ecx (by decide) (by decide),
-        m₃.other .ebp (by decide) (by decide), r₂.other .ebx (by decide), r₂.other .ecx (by decide),
-        r₂.other .ebp (by decide)]
+    · rw [← VG.Proof.X25519.X86.updAccS r₁]
+      simp only [accS, v, m₃.other .ebx (by decide) (by decide), m₃.other .ecx (by decide) (by decide),
+        m₃.other .esi (by decide) (by decide), r₂.other .ebx (by decide), r₂.other .ecx (by decide),
+        r₂.other .esi (by decide)]
     · rw [BitVec.toNat_ofNat, r₂.other .eax (by decide), r₁.gpr, r₂.gpr]
 
 theorem colAt_congr {f f' g : Nat → Nat} {N c : Nat} (h : ∀ i ≤ c, f i = f' i) : colAt f g N c = colAt f' g N c :=
@@ -1350,11 +1350,11 @@ theorem low_arith {P A₁ A₂ A₃ q V C R S : Nat} (h3 : 2 ^ 32 * A₃ = A₂ 
 
 theorem lowCols_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x s cl) {k m Q : Nat}
     (hM : MulOk k m) (hk : k ≤ 9) (hQ : Q + 4 * (2 * k) ≤ 4096) {ts : Nat → List Term} {f g : Nat → Nat}
-    (hT : TermsOk s.mem x Q (2 * k) ts f g) (h0 : acc s = 0) : ∀ n, n ≤ 2 * k →
-    WP isa (.block (lowCols k m Q ts n)) s fun u => Keep s u ∧ Frame [sub x Q (4 * n)] s.mem u.mem ∧
-      acc u < 2 ^ 40 ∧
-      (2 ^ 32) ^ n * acc u = num (fun c => colAt f g (2 * k) c + colAt (qw u.mem x Q) (mn m) (2 * k) c) n
-  | 0, _ => WP.block_nil ⟨Keep.refl _, Frame.refl _ _, by rw [h0]; decide, by rw [h0]; rfl⟩
+    (hT : TermsOk s.mem x Q (2 * k) ts f g) (h0 : accS s = 0) : ∀ n, n ≤ 2 * k →
+    WP isa (.block (lowCols k m Q ts n)) s fun u => KeepS s u ∧ Frame [sub x Q (4 * n)] s.mem u.mem ∧
+      accS u < 2 ^ 40 ∧
+      (2 ^ 32) ^ n * accS u = num (fun c => colAt f g (2 * k) c + colAt (qw u.mem x Q) (mn m) (2 * k) c) n
+  | 0, _ => WP.block_nil ⟨KeepS.refl _, Frame.refl _ _, by rw [h0]; decide, by rw [h0]; rfl⟩
   | n + 1, hn => by
     have hfit := hc.fit4
     rw [lowCols]
@@ -1371,7 +1371,7 @@ theorem lowCols_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W
       · exact (hT.reads n t ht d hd).1
       · obtain ⟨i, _, hi, _, rfl⟩ := redTerms_reads ht hd
         omega_using [hi, hQ]
-    refine WP.block_append (WP.mono (VG.Proof.X25519.X86.terms_ok (k₁.ctx hc) _ hr) fun s₂ ⟨a₂, k₂, m₂⟩ => ?_)
+    refine WP.block_append (WP.mono (VG.Proof.X25519.X86.termsS_ok (k₁.ctx hc) _ hr) fun s₂ ⟨a₂, k₂, m₂⟩ => ?_)
     have hVle := colAt_le hT.hf hT.hg (2 * k) n
     have hRle : colv s₁.mem x (redTerms Q m (2 * k) n) ≤ 2 * k * 2 ^ 64 :=
       Nat.le_trans (Nat.le_add_right _ _) (Nat.le_trans (Nat.le_of_eq (redTerms_colv s₁.mem x Q m (2 * k) n))
@@ -1406,17 +1406,17 @@ theorem lowCols_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W
 
 theorem highCols_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x s cl) {k m Q : Nat}
     (hk : k ≤ 9) (hQ : Q + 4 * (2 * k) ≤ 4096) {ts : Nat → List Term} {f g : Nat → Nat}
-    (hT : TermsOk s.mem x Q (2 * k) ts f g) (ha : acc s < 2 ^ 40) :
-    WP isa (.block (highCols k m Q ts)) s fun u => Keep s u ∧ Frame [sub x Q (4 * (2 * k))] s.mem u.mem ∧
-      num (qw u.mem x Q) (2 * k) + (2 ^ 32) ^ (2 * k) * acc u =
-        acc s + num (fun j => colAt f g (2 * k) (2 * k + j) + colAt (qw s.mem x Q) (mn m) (2 * k) (2 * k + j)) (2 * k) := by
+    (hT : TermsOk s.mem x Q (2 * k) ts f g) (ha : accS s < 2 ^ 40) :
+    WP isa (.block (highCols k m Q ts)) s fun u => KeepS s u ∧ Frame [sub x Q (4 * (2 * k))] s.mem u.mem ∧
+      num (qw u.mem x Q) (2 * k) + (2 ^ 32) ^ (2 * k) * accS u =
+        accS s + num (fun j => colAt f g (2 * k) (2 * k + j) + colAt (qw s.mem x Q) (mn m) (2 * k) (2 * k + j)) (2 * k) := by
   have hV : ∀ j, colv s.mem x (ts (2 * k + j) ++ redTerms Q m (2 * k) (2 * k + j)) =
       colAt f g (2 * k) (2 * k + j) + colAt (qw s.mem x Q) (mn m) (2 * k) (2 * k + j) := fun j => by
     have h := redTerms_colv s.mem x Q m (2 * k) (2 * k + j)
     rw [ite_eq_right (by omega_using []), Nat.add_zero] at h
     rw [colv_append, hT.val, h]
   unfold highCols
-  refine WP.mono (VG.Proof.X25519.X86.cols_ok70 hc _ (2 * k) hQ ?_ ?_ ha) fun u ⟨K, F, E, _⟩ => ⟨K, F, ?_⟩
+  refine WP.mono (VG.Proof.X25519.X86.cols_ok70S hc _ (2 * k) hQ ?_ ?_ ha) fun u ⟨K, F, E, _⟩ => ⟨K, F, ?_⟩
   · intro j hj t ht d hd
     rcases List.mem_append.mp ht with ht | ht
     · have h := hT.reads _ t ht d hd
@@ -1482,14 +1482,14 @@ theorem sideAdds_ok {W : Nat} {cl : Bool} {x : BitVec 32} : ∀ {s : State} (_ :
     (∀ d ∈ ds, d + 4 ≤ 4096) → v s .eax + 2 ^ 32 * v s .edx + (ds.map (wv s.mem x)).sum < 2 ^ 64 →
     WP isa (.block (ds.flatMap fun d =>
         ([.alu .add .eax (.mem (Impl.X25519.X86.sc d)), .alu .adc .edx (.imm 0)] : List Instr))) s fun u =>
-      v u .eax + 2 ^ 32 * v u .edx = v s .eax + 2 ^ 32 * v s .edx + (ds.map (wv s.mem x)).sum ∧ Keep s u ∧
-        u.mem = s.mem ∧ acc u = acc s
-  | s, _, [], _, _ => WP.block_nil ⟨by simp, Keep.refl _, rfl, rfl⟩
+      v u .eax + 2 ^ 32 * v u .edx = v s .eax + 2 ^ 32 * v s .edx + (ds.map (wv s.mem x)).sum ∧ KeepS s u ∧
+        u.mem = s.mem ∧ accS u = accS s
+  | s, _, [], _, _ => WP.block_nil ⟨by simp, KeepS.refl _, rfl, rfl⟩
   | s, hc, d :: ds, hd, hlt => by
     rw [List.flatMap_cons, List.cons_append, List.cons_append, List.nil_append]
     refine wp_addS (VG.Proof.X25519.X86.readSrc_sc hc (hd d List.mem_cons_self)) fun s₁ u₁ c₁ => ?_
     refine wp_adcS rfl c₁ fun s₂ u₂ _ => ?_
-    have k₂ : Keep s s₂ := (VG.Proof.X25519.X86.updKeep u₁).trans (VG.Proof.X25519.X86.updKeep u₂)
+    have k₂ : KeepS s s₂ := (VG.Proof.X25519.X86.updKeepS u₁).trans (VG.Proof.X25519.X86.updKeepS u₂)
     have m₂ : s₂.mem = s.mem := u₂.mem.trans u₁.mem
     simp only [List.map_cons, List.sum_cons] at hlt ⊢
     have e₂ : v s₂ .eax + 2 ^ 32 * v s₂ .edx = v s .eax + 2 ^ 32 * v s .edx + wv s.mem x d := by
@@ -1503,21 +1503,21 @@ theorem sideAdds_ok {W : Nat} {cl : Bool} {x : BitVec 32} : ∀ {s : State} (_ :
     refine WP.mono (sideAdds_ok (k₂.ctx hc) ds (fun d' h => hd d' (List.mem_cons_of_mem _ h))
       (by rw [e₂, m₂]; omega_using [hlt])) fun u ⟨e, k, m, a⟩ => ⟨?_, k₂.trans k, m.trans m₂, a.trans ?_⟩
     · rw [e, e₂, m₂]; omega_using []
-    · simp only [acc, v, u₂.other .ebx (by decide), u₂.other .ecx (by decide), u₂.other .ebp (by decide),
-        u₁.other .ebx (by decide), u₁.other .ecx (by decide), u₁.other .ebp (by decide)]
+    · simp only [accS, v, u₂.other .ebx (by decide), u₂.other .ecx (by decide), u₂.other .esi (by decide),
+        u₁.other .ebx (by decide), u₁.other .ecx (by decide), u₁.other .esi (by decide)]
 
 /-- `ebx:ecx:ebp += edx:eax`. -/
-theorem accSide_ok {s : State} (hlt : acc s + (v s .eax + 2 ^ 32 * v s .edx) < 2 ^ 96) :
-    WP isa (.block [.alu .add .ebx (.reg .eax), .alu .adc .ecx (.reg .edx), .alu .adc .ebp (.imm 0)]) s fun u =>
-      acc u = acc s + (v s .eax + 2 ^ 32 * v s .edx) ∧ Keep s u ∧ u.mem = s.mem := by
+theorem accSide_ok {s : State} (hlt : accS s + (v s .eax + 2 ^ 32 * v s .edx) < 2 ^ 96) :
+    WP isa (.block [.alu .add .ebx (.reg .eax), .alu .adc .ecx (.reg .edx), .alu .adc .esi (.imm 0)]) s fun u =>
+      accS u = accS s + (v s .eax + 2 ^ 32 * v s .edx) ∧ KeepS s u ∧ u.mem = s.mem := by
   refine wp_addS rfl fun s₁ u₁ c₁ => wp_adcS rfl c₁ fun s₂ u₂ c₂ => wp_adcS rfl c₂ fun s₃ u₃ _ => WP.block_nil
-    ⟨?_, (VG.Proof.X25519.X86.updKeep u₁).trans ((VG.Proof.X25519.X86.updKeep u₂).trans
-      (VG.Proof.X25519.X86.updKeep u₃)), by rw [u₃.mem, u₂.mem, u₁.mem]⟩
-  have ha := (s.gpr .ebx).isLt; have hb := (s.gpr .ecx).isLt; have hc := (s.gpr .ebp).isLt
+    ⟨?_, (VG.Proof.X25519.X86.updKeepS u₁).trans ((VG.Proof.X25519.X86.updKeepS u₂).trans
+      (VG.Proof.X25519.X86.updKeepS u₃)), by rw [u₃.mem, u₂.mem, u₁.mem]⟩
+  have ha := (s.gpr .ebx).isLt; have hb := (s.gpr .ecx).isLt; have hc := (s.gpr .esi).isLt
   have hl := (s.gpr .eax).isLt; have hh := (s.gpr .edx).isLt
-  simp only [acc, v] at hlt ⊢
+  simp only [accS, v] at hlt ⊢
   rw [u₃.other .ebx (by decide), u₃.other .ecx (by decide), u₂.other .ebx (by decide), u₁.gpr, u₂.gpr, u₃.gpr,
-    u₂.other .ebp (by decide), u₁.other .ebp (by decide), u₁.other .ecx (by decide), u₁.other .edx (by decide),
+    u₂.other .esi (by decide), u₁.other .esi (by decide), u₁.other .ecx (by decide), u₁.other .edx (by decide),
     add3_toNat, add3_toNat, BitVec.toNat_add, VG.Proof.X25519.X86.toNat_zero32]
   by_cases h₁ : 2 ^ 32 ≤ (s.gpr .ebx).toNat + (s.gpr .eax).toNat <;>
     simp only [h₁, decide_true, decide_false, Bool.toNat_true, Bool.toNat_false] <;>
@@ -1550,9 +1550,9 @@ theorem max_digit (q : BitVec 32) : (0 - q).toNat + 2 ^ 32 * (q - 0 - (BitVec.of
 
 /-- `ebx:ecx:ebp +=` the column of the digits and `p + 1`. -/
 theorem pRed_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x s cl) {Q c : Nat}
-    (hQ : Q + 32 ≤ 4096) (ha : acc s < 2 ^ 72) :
+    (hQ : Q + 32 ≤ 4096) (ha : accS s < 2 ^ 72) :
     WP isa (.block (pRed Q c)) s fun u =>
-      acc u = acc s + pVal (qw s.mem x Q) c ∧ Keep s u ∧ u.mem = s.mem := by
+      accS u = accS s + pVal (qw s.mem x Q) c ∧ KeepS s u ∧ u.mem = s.mem := by
   have hr : ∀ d ∈ pAdds Q c, d + 4 ≤ 4096 := fun d hd => by have := pAdds_reads hd; omega_using [hQ, this]
   have hs := pAdds_sum s.mem x Q c
   unfold pRed
@@ -1563,14 +1563,14 @@ theorem pRed_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x 
     refine wp_ldm (u₁.other .edi (by decide) |>.trans hc.edi)
       (by rw [u₁.rd, u₁.wr]; exact hc.inRW4 (d := Q + 4 * (c - 7)) (by omega_using [hQ, h]) (by decide)) fun s₂ u₂ => ?_
     refine wp_subS rfl fun s₃ u₃ c₃ => wp_sbbS rfl c₃ fun s₄ u₄ _ => ?_
-    have k₄ : Keep s s₄ := (VG.Proof.X25519.X86.updKeep u₁).trans ((VG.Proof.X25519.X86.updKeep u₂).trans
-      ((VG.Proof.X25519.X86.updKeep u₃).trans (VG.Proof.X25519.X86.updKeep u₄)))
+    have k₄ : KeepS s s₄ := (VG.Proof.X25519.X86.updKeepS u₁).trans ((VG.Proof.X25519.X86.updKeepS u₂).trans
+      ((VG.Proof.X25519.X86.updKeepS u₃).trans (VG.Proof.X25519.X86.updKeepS u₄)))
     have m₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-    have a₄ : acc s₄ = acc s := by
-      simp only [acc, v, u₄.other .ebx (by decide), u₄.other .ecx (by decide), u₄.other .ebp (by decide),
-        u₃.other .ebx (by decide), u₃.other .ecx (by decide), u₃.other .ebp (by decide),
-        u₂.other .ebx (by decide), u₂.other .ecx (by decide), u₂.other .ebp (by decide),
-        u₁.other .ebx (by decide), u₁.other .ecx (by decide), u₁.other .ebp (by decide)]
+    have a₄ : accS s₄ = accS s := by
+      simp only [accS, v, u₄.other .ebx (by decide), u₄.other .ecx (by decide), u₄.other .esi (by decide),
+        u₃.other .ebx (by decide), u₃.other .ecx (by decide), u₃.other .esi (by decide),
+        u₂.other .ebx (by decide), u₂.other .ecx (by decide), u₂.other .esi (by decide),
+        u₁.other .ebx (by decide), u₁.other .ecx (by decide), u₁.other .esi (by decide)]
     have hq := wv_lt32 s.mem x (Q + 4 * (c - 7))
     have e₄ : v s₄ .eax + 2 ^ 32 * v s₄ .edx = qw s.mem x Q (c - 7) * (2 ^ 32 - 1) := by
       rw [v, v, u₄.other .eax (by decide), u₄.gpr, u₃.gpr, u₃.other .edx (by decide), u₂.gpr,
@@ -1589,13 +1589,13 @@ theorem pRed_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x 
       ⟨?_, k₄.trans (k₅.trans k), m.trans (m₅.trans m₄)⟩
     rw [e, a₅, a₄, e₅, hs, pVal, ite_eq_left h]
   next h =>
-    have hco : ((pAdds Q c).flatMap fun d => Impl.X25519.X86.accAdd (.mem (Impl.X25519.X86.sc d))) =
-        ((pAdds Q c).map Term.addM).flatMap Term.code := by
+    have hco : ((pAdds Q c).flatMap fun d => Impl.X25519.X86.accAdd (.mem (Impl.X25519.X86.sc d)) .esi) =
+        ((pAdds Q c).map Term.addM).flatMap (Term.code · .esi) := by
       rw [List.flatMap_map]; rfl
     have hcv : colv s.mem x ((pAdds Q c).map Term.addM) = ((pAdds Q c).map (wv s.mem x)).sum := by
       rw [colv, List.map_map]; rfl
     rw [hco]
-    refine WP.mono (VG.Proof.X25519.X86.terms_ok hc _ fun t ht d hd => ?_) fun u ⟨e, k, m⟩ => ⟨?_, k, m⟩
+    refine WP.mono (VG.Proof.X25519.X86.termsS_ok hc _ fun t ht d hd => ?_) fun u ⟨e, k, m⟩ => ⟨?_, k, m⟩
     · obtain ⟨d', hd', rfl⟩ := List.mem_map.mp ht
       rw [List.mem_singleton.mp hd]
       exact hr d' hd'
@@ -1606,14 +1606,14 @@ theorem pRed_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x 
 /-- A column of the product and the digits. -/
 theorem pCol_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x s cl) {Q o c : Nat}
     (hQ : Q + 32 ≤ 4096) (ho : o + 4 ≤ 4096) {ts : Nat → List Term} {f g : Nat → Nat}
-    (hT : TermsOk s.mem x Q 8 ts f g) (ha : acc s < 2 ^ 40) :
-    WP isa (.block (pCol Q ts o c)) s fun u => Keep s u ∧ Frame [sub x o 4] s.mem u.mem ∧ acc u < 2 ^ 40 ∧
-      wv u.mem x o + 2 ^ 32 * acc u = acc s + (colAt f g 8 c + pVal (qw s.mem x Q) c) := by
+    (hT : TermsOk s.mem x Q 8 ts f g) (ha : accS s < 2 ^ 40) :
+    WP isa (.block (pCol Q ts o c)) s fun u => KeepS s u ∧ Frame [sub x o 4] s.mem u.mem ∧ accS u < 2 ^ 40 ∧
+      wv u.mem x o + 2 ^ 32 * accS u = accS s + (colAt f g 8 c + pVal (qw s.mem x Q) c) := by
   have hV := hT.val c
   have hVle := colAt_le hT.hf hT.hg 8 c
   have hPle := pVal_le (qw s.mem x Q) (fun i => wv_lt32 _ _ _) c
   unfold pCol
-  refine WP.block_append (WP.mono (VG.Proof.X25519.X86.terms_ok hc (ts c) fun t ht d hd => (hT.reads c t ht d hd).1)
+  refine WP.block_append (WP.mono (VG.Proof.X25519.X86.termsS_ok hc (ts c) fun t ht d hd => (hT.reads c t ht d hd).1)
     fun s₁ ⟨a₁, k₁, m₁⟩ => ?_)
   rw [hV] at a₁
   have e₁ := a₁ (by omega_using [ha, hVle])
@@ -1621,14 +1621,14 @@ theorem pCol_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x 
     fun s₂ ⟨e₂, k₂, m₂⟩ => ?_)
   rw [m₁, e₁] at e₂
   have hc₂ := k₂.ctx (k₁.ctx hc)
-  refine WP.mono (VG.Proof.X25519.X86.colEnd_ok hc₂ ho) fun s₃ ⟨k₃, m₃, e₃⟩ =>
+  refine WP.mono (VG.Proof.X25519.X86.colEndS_ok hc₂ ho) fun s₃ ⟨k₃, m₃, e₃⟩ =>
     ⟨k₁.trans (k₂.trans k₃), ?_, ?_, ?_⟩
   · rw [m₃, m₂, m₁]
     exact VG.Proof.X25519.X86.frame_write1 (Frame.refl _ _) hc.fit4 ho (Nat.le_refl _) (Nat.le_refl _) _
   · rw [e₃, e₂]; omega_using [ha, hVle, hPle]
-  · rw [m₃, wv, VG.Proof.X25519.X86.wd_write_self, e₃, ← Nat.add_assoc (acc s), ← e₂]
+  · rw [m₃, wv, VG.Proof.X25519.X86.wd_write_self, e₃, ← Nat.add_assoc (accS s), ← e₂]
     have := (s₂.gpr .ebx).isLt
-    simp only [acc, v]
+    simp only [accS, v]
     omega_using [this]
 
 theorem TermsOk.frame {mem mem' : Mem} {x : BitVec 32} {Q N : Nat} {ts : Nat → List Term} {f g : Nat → Nat}
@@ -1641,10 +1641,10 @@ theorem TermsOk.frame {mem mem' : Mem} {x : BitVec 32} {Q N : Nat} {ts : Nat →
 
 theorem pLow_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x s cl) {Q : Nat}
     (hQ : Q + 32 ≤ 4096) {ts : Nat → List Term} {f g : Nat → Nat} (hT : TermsOk s.mem x Q 8 ts f g)
-    (h0 : acc s = 0) : ∀ n, n ≤ 8 →
-    WP isa (.block (pLow Q ts n)) s fun u => Keep s u ∧ Frame [sub x Q (4 * n)] s.mem u.mem ∧ acc u < 2 ^ 40 ∧
-      num (qw u.mem x Q) n + (2 ^ 32) ^ n * acc u = num (fun c => colAt f g 8 c + pVal (qw u.mem x Q) c) n
-  | 0, _ => WP.block_nil ⟨Keep.refl _, Frame.refl _ _, by rw [h0]; decide, by rw [h0]; rfl⟩
+    (h0 : accS s = 0) : ∀ n, n ≤ 8 →
+    WP isa (.block (pLow Q ts n)) s fun u => KeepS s u ∧ Frame [sub x Q (4 * n)] s.mem u.mem ∧ accS u < 2 ^ 40 ∧
+      num (qw u.mem x Q) n + (2 ^ 32) ^ n * accS u = num (fun c => colAt f g 8 c + pVal (qw u.mem x Q) c) n
+  | 0, _ => WP.block_nil ⟨KeepS.refl _, Frame.refl _ _, by rw [h0]; decide, by rw [h0]; rfl⟩
   | n + 1, hn => by
     have hfit := hc.fit4
     rw [pLow]
@@ -1669,11 +1669,11 @@ theorem pLow_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x 
 
 theorem pHigh_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x s cl) {Q : Nat}
     (hQ : Q + 32 ≤ 4096) {ts : Nat → List Term} {f g : Nat → Nat} (hT : TermsOk s.mem x Q 8 ts f g)
-    (ha : acc s < 2 ^ 40) : ∀ n, n ≤ 8 →
-    WP isa (.block (pHigh Q ts n)) s fun u => Keep s u ∧ Frame [sub x Q (4 * n)] s.mem u.mem ∧ acc u < 2 ^ 40 ∧
-      num (qw u.mem x Q) n + (2 ^ 32) ^ n * acc u =
-        acc s + num (fun j => colAt f g 8 (8 + j) + pVal (qw s.mem x Q) (8 + j)) n
-  | 0, _ => WP.block_nil ⟨Keep.refl _, Frame.refl _ _, ha, by simp [num]⟩
+    (ha : accS s < 2 ^ 40) : ∀ n, n ≤ 8 →
+    WP isa (.block (pHigh Q ts n)) s fun u => KeepS s u ∧ Frame [sub x Q (4 * n)] s.mem u.mem ∧ accS u < 2 ^ 40 ∧
+      num (qw u.mem x Q) n + (2 ^ 32) ^ n * accS u =
+        accS s + num (fun j => colAt f g 8 (8 + j) + pVal (qw s.mem x Q) (8 + j)) n
+  | 0, _ => WP.block_nil ⟨KeepS.refl _, Frame.refl _ _, ha, by simp [num]⟩
   | n + 1, hn => by
     have hfit := hc.fit4
     rw [pHigh]
@@ -1724,10 +1724,10 @@ theorem own_le {k : Nat} (hk : k ≤ 9) : own k + 64 * k = 4096 := by
 accumulator. -/
 theorem allCols_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W x s cl) {k m Q : Nat}
     (hM : MulOk k m) (hk : k ≤ 9) (hQ : Q + 4 * (2 * k) ≤ 4096) {ts : Nat → List Term} {f g : Nat → Nat}
-    (hT : TermsOk s.mem x Q (2 * k) ts f g) (h0 : acc s = 0) :
-    WP isa (.block (allCols k m Q ts)) s fun u => Keep s u ∧ Frame [sub x Q (4 * (2 * k))] s.mem u.mem ∧
+    (hT : TermsOk s.mem x Q (2 * k) ts f g) (h0 : accS s = 0) :
+    WP isa (.block (allCols k m Q ts)) s fun u => KeepS s u ∧ Frame [sub x Q (4 * (2 * k))] s.mem u.mem ∧
       ∃ U, U < (2 ^ 32) ^ (2 * k) ∧
-        (2 ^ 32) ^ (2 * k) * (num (qw u.mem x Q) (2 * k) + (2 ^ 32) ^ (2 * k) * acc u) =
+        (2 ^ 32) ^ (2 * k) * (num (qw u.mem x Q) (2 * k) + (2 ^ 32) ^ (2 * k) * accS u) =
           num f (2 * k) * num g (2 * k) + U * m := by
   have hfit := hc.fit4
   unfold allCols
@@ -1759,11 +1759,11 @@ theorem allCols_ok {W : Nat} {cl : Bool} {x : BitVec 32} {s : State} (hc : Ctx W
     rw [Nat.two_mul (2 * k), num_split] at hsum
     exact cols_arith e₁ e₂ hsum
 
-theorem montCols_ok {s : State} {base : Addr} (hb : Bx s base 8192) {k m : Nat} (hM : MulOk k m) (hk : k ≤ 9)
+theorem montCols_ok {s : State} {base : Addr} (hb : Bx s base 8192 .ebx) {k m : Nat} (hM : MulOk k m) (hk : k ≤ 9)
     {ts : Nat → List Term} {f g : Nat → Nat}
-    (hT : TermsOk s.mem (s.gpr .ebp) (own k + 4 * (2 * k)) (2 * k) ts f g) (hg : num g (2 * k) < m) :
+    (hT : TermsOk s.mem (s.gpr .ebx) (own k + 4 * (2 * k)) (2 * k) ts f g) (hg : num g (2 * k) < m) :
     WP isa (.block (montCols k m ts)) s fun u =>
-      Outside base (own k + 4 * (2 * k)) (8 * k + 4) s.mem u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .edi] s u ∧
+      Outside base (own k + 4 * (2 * k)) (8 * k + 4) s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .esi, .edi] s u ∧
       val32 u.mem base (own k + 4 * (2 * k)) (2 * k + 1) < 2 * m ∧
       ∃ U, 2 ^ (32 * (2 * k)) * val32 u.mem base (own k + 4 * (2 * k)) (2 * k + 1) =
         num f (2 * k) * num g (2 * k) + U * m := by
@@ -1776,11 +1776,11 @@ theorem montCols_ok {s : State} {base : Addr} (hb : Bx s base 8192) {k m : Nat} 
   unfold montCols
   rw [hQ]
   refine wp_mov fun s₁ u₁ => ?_
-  have hc₁ : Ctx 8192 (s.gpr .ebp) s₁ false :=
+  have hc₁ : Ctx 8192 (s.gpr .ebx) s₁ false :=
     ⟨u₁.gpr, by rw [hx]; exact hn, by
-      change (⟨(s.gpr .ebp).setWidth 64, 8192⟩ : Region) ∈ s₁.wr
+      change (⟨(s.gpr .ebx).setWidth 64, 8192⟩ : Region) ∈ s₁.wr
       rw [u₁.wr, hb.ebp]; exact hb.wr, by decide, nofun⟩
-  refine WP.block_append (WP.mono VG.Proof.X25519.X86.zeroAcc_ok fun s₂ ⟨k₂, m₂, a₂⟩ => ?_)
+  refine WP.block_append (WP.mono VG.Proof.X25519.X86.zeroAccS_ok fun s₂ ⟨k₂, m₂, a₂⟩ => ?_)
   have mem₂ : s₂.mem = s.mem := m₂.trans u₁.mem
   refine WP.block_append (WP.mono (allCols_ok (f := f) (g := g) (k₂.ctx hc₁) hM hk (by omega_using [hQ'])
     (by rw [mem₂]; exact hT) a₂) fun s₄ ⟨k₄, f₄, U, hUlt, hres⟩ => ?_)
@@ -1792,42 +1792,42 @@ theorem montCols_ok {s : State} {base : Addr} (hb : Bx s base 8192) {k m : Nat} 
   have hlt := cols_lt hres hFlt hg hUlt
   have hm2 : m < (2 ^ 32) ^ (2 * k) := by rw [← Nat.pow_mul, ← Nat.mul_assoc]; exact hM.m_lt
   -- The carry is the accumulator's low word.
-  have hacc : acc s₄ = v s₄ .ebx := by
-    have h2 : acc s₄ < 2 := by
+  have hacc : accS s₄ = v s₄ .ebx := by
+    have h2 : accS s₄ < 2 := by
       refine Nat.lt_of_mul_lt_mul_left (a := (2 ^ 32) ^ (2 * k)) ?_
       generalize (2 ^ 32) ^ (2 * k) = P at hlt hm2 ⊢
       omega_using [hlt, hm2]
-    simp only [acc] at h2 ⊢
+    simp only [accS] at h2 ⊢
     omega_using [h2]
   rw [hacc] at hres hlt
   have hQk : own k + 16 * k = Q + 4 * (2 * k) := by omega_using [hQ]
   rw [hQk] at u₅
-  have f₅ : Frame [sub (s.gpr .ebp) (Q + 4 * (2 * k)) 4] s₄.mem s₅.mem := by
+  have f₅ : Frame [sub (s.gpr .ebx) (Q + 4 * (2 * k)) 4] s₄.mem s₅.mem := by
     rw [u₅.mem]
     exact VG.Proof.X25519.X86.frame_write1 (Frame.refl _ _) hfit (by omega_using [hQ']) (Nat.le_refl _) (Nat.le_refl _) _
-  have hF : Frame [sub (s.gpr .ebp) Q (8 * k + 4)] s.mem s₅.mem := by
+  have hF : Frame [sub (s.gpr .ebx) Q (8 * k + 4)] s.mem s₅.mem := by
     rw [← mem₂]
     exact (VG.Proof.X25519.X86.frameWiden f₄ hfit (Nat.le_refl _) (by omega_using []) (by omega_using [hQ'])).trans
       (VG.Proof.X25519.X86.frameWiden f₅ hfit (by omega_using []) (by omega_using []) (by omega_using [hQ']))
   have hval : val32 u.mem base Q (2 * k + 1) =
-      num (qw s₄.mem (s.gpr .ebp) Q) (2 * k) + (2 ^ 32) ^ (2 * k) * v s₄ .ebx := by
-    have h := square_num_eq u.mem (x := s.gpr .ebp) (o := Q) (2 * k + 1) (by omega_using [hx, hn, hQ'])
+      num (qw s₄.mem (s.gpr .ebx) Q) (2 * k) + (2 ^ 32) ^ (2 * k) * v s₄ .ebx := by
+    have h := square_num_eq u.mem (x := s.gpr .ebx) (o := Q) (2 * k + 1) (by omega_using [hx, hn, hQ'])
     rw [hb.ebp] at h
     rw [← h, num_succ, u₆.mem]
     refine congr (congrArg _ (num_congr fun i hi => ?_)) ?_
     · exact congrArg BitVec.toNat (VG.Proof.X25519.X86.wd_frame1 f₅ hfit (by omega_using [hQ'])
         (by omega_using [hQ', hi]) (by omega_using [hi]))
     · rw [u₅.mem, wv, VG.Proof.X25519.X86.wd_write_self]
-  have K₁₄ : Keep s₁ s₄ := k₂.trans k₄
-  have edi₅ : s₅.gpr .edi = s.gpr .ebp := by rw [u₅.gpr, K₁₄.edi, u₁.gpr]
+  have K₁₄ : KeepS s₁ s₄ := k₂.trans k₄
+  have edi₅ : s₅.gpr .edi = s.gpr .ebx := by rw [u₅.gpr, K₁₄.edi, u₁.gpr]
   refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, U, ?_⟩
   · rw [u₆.mem, ← hb.ebp]
     exact square_frame_outside (by omega_using [hx, hn, hQ']) (by omega_using []) hF
   · intro r hr
     cases r <;> simp at hr
-    · rw [u₆.other _ (by decide), u₅.gpr, K₁₄.esp, u₁.other _ (by decide)]
     · rw [u₆.gpr, edi₅]
-    · rw [u₆.other _ (by decide), u₅.gpr, K₁₄.esi, u₁.other _ (by decide)]
+    · rw [u₆.other _ (by decide), u₅.gpr, K₁₄.esp, u₁.other _ (by decide)]
+    · rw [u₆.other _ (by decide), u₅.gpr, K₁₄.ebp, u₁.other _ (by decide)]
   · rw [u₆.rd, u₅.rd, K₁₄.rd, u₁.rd]
   · rw [u₆.wr, u₅.wr, K₁₄.wr, u₁.wr]
   · rw [hval]; exact hlt
@@ -1858,11 +1858,11 @@ theorem sqTerms_ok {mem : Mem} {x : BitVec 32} {A N Q : Nat} (hA : A + 4 * N ≤
     rcases hd' with rfl | rfl <;> constructor <;> omega_using [hc, hA, hQ]
   next => cases h
 
-theorem colsMul_ok {s : State} {base : Addr} {k m pa pb : Nat} (hb : Bx s base 8192)
-    (hM : MulOk k m) (hk : k ≤ 9) (hpa : Ptr s .edi pa) (hpb : Ptr s .esi pb)
+theorem colsMul_ok {s : State} {base : Addr} {k m pa pb : Nat} (hb : Bx s base 8192 .ebx)
+    (hM : MulOk k m) (hk : k ≤ 9) (hpa : Ptr s .edi pa .ebx) (hpb : Ptr s .esi pb .ebx)
     (hL : MulLayB k 8192 pa pb (own k)) (hB : val32 s.mem base pb (2 * k) < m) :
     WP isa (.block (colsMul k m)) s fun u =>
-      Outside base (own k) (24 * k + 4) s.mem u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .edi] s u ∧
+      Outside base (own k) (24 * k + 4) s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .esi, .edi] s u ∧
       val32 u.mem base (own k + 4 * (2 * k)) (2 * k + 1) < 2 * m ∧
       ∃ U, 2 ^ (32 * (2 * k)) * val32 u.mem base (own k + 4 * (2 * k)) (2 * k + 1) =
         val32 s.mem base pa (2 * k) * val32 s.mem base pb (2 * k) + U * m := by
@@ -1880,14 +1880,14 @@ theorem colsMul_ok {s : State} {base : Addr} {k m pa pb : Nat} (hb : Bx s base 8
     fun s₂ ⟨O₂, K₂, V₂⟩ => ?_)
   have hb₂ := hb₁.of_keeps K₂ (by decide)
   have ex := hb₂.ebp_toNat
-  have hval : ∀ o, o + 4 * (2 * k) ≤ 4096 → num (qw s₂.mem (s₂.gpr .ebp) o) (2 * k) = val32 s₂.mem base o (2 * k) :=
+  have hval : ∀ o, o + 4 * (2 * k) ≤ 4096 → num (qw s₂.mem (s₂.gpr .ebx) o) (2 * k) = val32 s₂.mem base o (2 * k) :=
     fun o ho => by rw [← hb₂.ebp]; exact square_num_eq _ _ (by omega_using [ex, hn, ho])
   have hA₂ : val32 s₂.mem base (own k) (2 * k) = val32 s.mem base pa (2 * k) := by
     rw [O₂.val32 (by omega_using [htmp]) (by omega_using [hown, hn]), square_val_congr _ V₁]
   have hB₂ : val32 s₂.mem base (tmpAt k) (2 * k) = val32 s.mem base pb (2 * k) := by
     rw [square_val_congr _ V₂, O₁.val32 (by omega_using [hLb]) (by omega_using [hown, hn, hLb])]
-  have hT : TermsOk s₂.mem (s₂.gpr .ebp) (own k + 4 * (2 * k)) (2 * k) (mulTerms (own k) (tmpAt k) (2 * k))
-      (qw s₂.mem (s₂.gpr .ebp) (own k)) (qw s₂.mem (s₂.gpr .ebp) (tmpAt k)) :=
+  have hT : TermsOk s₂.mem (s₂.gpr .ebx) (own k + 4 * (2 * k)) (2 * k) (mulTerms (own k) (tmpAt k) (2 * k))
+      (qw s₂.mem (s₂.gpr .ebx) (own k)) (qw s₂.mem (s₂.gpr .ebx) (tmpAt k)) :=
     mulTerms_ok (Nat.le_refl _) (by omega_using [htmp]) (by omega_using [htmp, hown, hk0])
   refine WP.mono (montCols_ok hb₂ hM hk hT (by rw [hval (tmpAt k) (by omega_using [htmp, hown, hk0]), hB₂]; exact hB))
     fun u ⟨O, K, H, U, E⟩ => ⟨?_, ?_, H, U, ?_⟩
@@ -1897,11 +1897,11 @@ theorem colsMul_ok {s : State} {base : Addr} {k m pa pb : Nat} (hb : Bx s base 8
   · exact ((K₁.trans K₂).mono (by decide)).trans K
   · rw [E, hval (own k) (by omega_using [hown]), hval (tmpAt k) (by omega_using [htmp, hown, hk0]), hA₂, hB₂]
 
-theorem colsSquare_ok {s : State} {base : Addr} {k m pa : Nat} (hb : Bx s base 8192)
-    (hM : MulOk k m) (hk : k ≤ 9) (hpa : Ptr s .edi pa) (hLa : pa + 4 * (2 * k) ≤ own k)
+theorem colsSquare_ok {s : State} {base : Addr} {k m pa : Nat} (hb : Bx s base 8192 .ebx)
+    (hM : MulOk k m) (hk : k ≤ 9) (hpa : Ptr s .edi pa .ebx) (hLa : pa + 4 * (2 * k) ≤ own k)
     (hB : val32 s.mem base pa (2 * k) < m) :
     WP isa (.block (colsSquare k m)) s fun u =>
-      Outside base (own k) (24 * k + 4) s.mem u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .edi] s u ∧
+      Outside base (own k) (24 * k + 4) s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .esi, .edi] s u ∧
       val32 u.mem base (own k + 4 * (2 * k)) (2 * k + 1) < 2 * m ∧
       ∃ U, 2 ^ (32 * (2 * k)) * val32 u.mem base (own k + 4 * (2 * k)) (2 * k + 1) =
         val32 s.mem base pa (2 * k) * val32 s.mem base pa (2 * k) + U * m := by
@@ -1912,11 +1912,11 @@ theorem colsSquare_ok {s : State} {base : Addr} {k m pa : Nat} (hb : Bx s base 8
     (2 * k) (Nat.le_refl _)) fun s₁ ⟨O₁, K₁, V₁⟩ => ?_)
   have hb₁ := hb.of_keeps K₁ (by decide)
   have ex := hb₁.ebp_toNat
-  have hval : num (qw s₁.mem (s₁.gpr .ebp) (own k)) (2 * k) = val32 s.mem base pa (2 * k) := by
+  have hval : num (qw s₁.mem (s₁.gpr .ebx) (own k)) (2 * k) = val32 s.mem base pa (2 * k) := by
     rw [← square_val_congr _ V₁, ← hb₁.ebp]
     exact square_num_eq _ _ (by omega_using [ex, hn, hown])
-  have hT : TermsOk s₁.mem (s₁.gpr .ebp) (own k + 4 * (2 * k)) (2 * k) (sqTerms (own k) (2 * k))
-      (qw s₁.mem (s₁.gpr .ebp) (own k)) (qw s₁.mem (s₁.gpr .ebp) (own k)) :=
+  have hT : TermsOk s₁.mem (s₁.gpr .ebx) (own k + 4 * (2 * k)) (2 * k) (sqTerms (own k) (2 * k))
+      (qw s₁.mem (s₁.gpr .ebx) (own k)) (qw s₁.mem (s₁.gpr .ebx) (own k)) :=
     sqTerms_ok (Nat.le_refl _) (by omega_using [hown])
   refine WP.mono (montCols_ok hb₁ hM hk hT (by rw [hval]; exact hB)) fun u ⟨O, K, H, U, E⟩ => ⟨?_, ?_, H, U, ?_⟩
   · have o₁ : Outside base (own k) (24 * k + 4) s.mem s₁.mem := O₁.mono (Nat.le_refl _) (by omega_using [])
@@ -1967,28 +1967,35 @@ theorem mulBody_ok {s : State} {base : Addr} {k m pa pb : Nat} (hb : Bx s base 8
         (by rw [R.mem]; exact hB) (2 * 9) (by decide) (by decide)) fun u ⟨O, K', H, E⟩ => ?_
       rewrite [R.mem] at O E
       exact ⟨O.mono (by omega_using []) (by omega_using []), (K.mono (by decide)).widen K' (by decide), H, E⟩
-  next _ =>
-    split
-    next hk9 =>
-      refine WP.seq (wp_cmp fun t R _ Z => ?_)
-      apply WP.block_nil
-      have K := R.keeps []
-      have hbt := hb.of_keeps K (by decide)
-      have hpat : Ptr t .edi pa := hpa.of_keeps K (by decide) (by decide)
-      refine WP.ite (s.gpr .edi - s.gpr .esi == 0) Z (fun h => ?_) (fun _ => ?_)
-      · have hpaFit := hL.pa; have hpbFit := hL.pb
-        have ho := own_le hk9.2
-        have hab := square_pointer_eq (by omega_using [hpaFit, ho] : pa < 2 ^ 32)
-          (by omega_using [hpbFit, ho] : pb < 2 ^ 32) hpa hpb h
-        subst pa
-        refine WP.mono (colsSquare_ok hbt hM hk9.2 hpat hpbFit (by rw [R.mem]; exact hB))
-          fun u ⟨O, K', H, E⟩ => ?_
-        rw [R.mem] at O E
-        exact ⟨O, (K.mono (by decide)).trans K', H, E⟩
-      · refine WP.mono (colsMul_ok hbt hM hk9.2 hpat (hpb.of_keeps K (by decide) (by decide)) hL
-          (by rw [R.mem]; exact hB)) fun u ⟨O, K', H, E⟩ => ?_
-        rw [R.mem] at O E
-        exact ⟨O, (K.mono (by decide)).trans K', H, E⟩
-    next _ => exact general
+  next _ => exact general
+
+theorem mulColsBody_ok {s : State} {base : Addr} {k m pa pb : Nat} (hb : Bx s base 8192 .ebx)
+    (hM : MulOk k m) (hk9 : 4 ≤ k ∧ k ≤ 9) (hpa : Ptr s .edi pa .ebx) (hpb : Ptr s .esi pb .ebx)
+    (hL : MulLayB k 8192 pa pb (own k)) (hB : val32 s.mem base pb (2 * k) < m) :
+    WP isa (mulColsBody k m) s fun u =>
+      Outside base (own k) (24 * k + 4) s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .esi, .edi] s u ∧
+      val32 u.mem base (own k + 4 * (2 * k)) (2 * k + 1) < 2 * m ∧
+      ∃ U, 2 ^ (32 * (2 * k)) * val32 u.mem base (own k + 4 * (2 * k)) (2 * k + 1) =
+        val32 s.mem base pa (2 * k) * val32 s.mem base pb (2 * k) + U * m := by
+  unfold mulColsBody
+  refine WP.seq (wp_cmp fun t R _ Z => ?_)
+  apply WP.block_nil
+  have K := R.keeps []
+  have hbt := hb.of_keeps K (by decide)
+  have hpat : Ptr t .edi pa .ebx := hpa.of_keeps K (by decide) (by decide)
+  refine WP.ite (s.gpr .edi - s.gpr .esi == 0) Z (fun h => ?_) (fun _ => ?_)
+  · have hpaFit := hL.pa; have hpbFit := hL.pb
+    have ho := own_le hk9.2
+    have hab := square_pointer_eq (by omega_using [hpaFit, ho] : pa < 2 ^ 32)
+      (by omega_using [hpbFit, ho] : pb < 2 ^ 32) hpa hpb h
+    subst pa
+    refine WP.mono (colsSquare_ok hbt hM hk9.2 hpat hpbFit (by rw [R.mem]; exact hB))
+      fun u ⟨O, K', H, E⟩ => ?_
+    rw [R.mem] at O E
+    exact ⟨O, (K.mono (by decide)).trans K', H, E⟩
+  · refine WP.mono (colsMul_ok hbt hM hk9.2 hpat (hpb.of_keeps K (by decide) (by decide)) hL
+      (by rw [R.mem]; exact hB)) fun u ⟨O, K', H, E⟩ => ?_
+    rw [R.mem] at O E
+    exact ⟨O, (K.mono (by decide)).trans K', H, E⟩
 
 end VG.Proof.Weierstrass.X86.Mont

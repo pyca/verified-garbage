@@ -16,8 +16,9 @@ functions use the `64 k` bytes below byte 4096 of `ws` for themselves
 modulus is in the code (immediates), so it is not stored.
 
 * `mulFn`: Montgomery's product: `ebx`, `esi`,
-  `edi` and `ebp` are saved in the own working space, `ebp` holds `ws`,
-  `esi` points to `[b]` and `edi` to `[a]`. Modulo P-521's `p`, and
+  `edi` and `ebp` are saved in the own working space, `ebp` holds `ws`
+  (`ebx` in the product by columns), `esi` points to `[b]` and `edi` to
+  `[a]`. Modulo P-521's `p`, and
   moduli of three words, it is coarsely integrated operand scanning, as
   `Impl/Mont/X86.lean`'s `mul`, but with its rows unrolled: row `i` adds
   `a_i [b]` (`rowG`) and `q m` (`redRowI`: for P-521's `p = 2⁵²¹ - 1`, whose
@@ -29,7 +30,8 @@ modulus is in the code (immediates), so it is not stored.
   reduction are of `p + 1`'s three words that are not zero (`pRed`). The
   accumulator's words from `N` are then below `2m`, reduced by a conditional
   subtraction (`csubOut`) into `[o]`, through `ecx`. `esi` and `edi` are
-  restored before the result is stored, `ebx` and `ebp` after. For P-521's
+  restored before the result is stored, `ebx` and `ebp` after (the one that
+  holds `ws` last). For P-521's
   `p`, equal public operand pointers select `p521Square` (153 word products,
   then the reduction as two rows by `2⁹`).
 * `addFn`, `subFn`: `[a] ± [b]` into the accumulator through pointers in
@@ -43,9 +45,9 @@ The conditional subtraction selects the number or its difference with `m`
 and -1, subtracts `m` under the mask (`maskedOut`), its word 1 as the mask's
 low bit, which `maskBit` keeps in the temporary area.
 
-The functions never write `esi` or `edi` but to restore them before any
+The functions restore `esi` and `edi` from where they saved them before any
 store at an address that depends on an offset (`o`): every other store is at
-`ws` plus a constant. So a constant-time analysis of a caller, which analyses
+`ws` plus a constant, which leaves the saved words as they were. So a constant-time analysis of a caller, which analyses
 the callee's code at each call, still knows the caller's `esi` and `edi`
 (its loop counter and its working space) to be public after a call (the
 callee's stores at computed addresses make it forget what it knew of memory).
@@ -263,27 +265,32 @@ def csubOut (k m src : Nat) (rest : List Instr) (b : Reg := .ebp) : List Instr :
 /-! ## The functions -/
 
 /-- `vg_<curve>_mul_mod_<p|n>`'s entry: `ebx`, `esi`, `edi` and `ebp` saved,
-`ebp = ws`, `esi = ws + b`, `edi = ws + a`. -/
-def mulEntry (k : Nat) : List Instr :=
+`b = ws` (`ebp`, or `ebx` for the product by columns), `esi = ws + b`,
+`edi = ws + a`. -/
+def mulEntry (k : Nat) (b : Reg := .ebp) : List Instr :=
   [.mov .eax (.mem (at_ .esp 4)), .store (at_ .eax (saveAt k)) .ebx, .store (at_ .eax (saveAt k + 4)) .esi,
     .store (at_ .eax (saveAt k + 8)) .edi, .store (at_ .eax (saveAt k + 12)) .ebp,
-    .mov .ebp (.reg .eax),
-    .mov .esi (.mem (at_ .esp 16)), .alu .add .esi (.reg .ebp),
-    .mov .edi (.mem (at_ .esp 12)), .alu .add .edi (.reg .ebp)]
+    .mov b (.reg .eax),
+    .mov .esi (.mem (at_ .esp 16)), .alu .add .esi (.reg b),
+    .mov .edi (.mem (at_ .esp 12)), .alu .add .edi (.reg b)]
 
 /-- `esi` and `edi` restored. -/
-def mulRestoreSI (k : Nat) : List Instr :=
-  [.mov .esi (.mem (bp (saveAt k + 4))), .mov .edi (.mem (bp (saveAt k + 8)))]
+def mulRestoreSI (k : Nat) (b : Reg := .ebp) : List Instr :=
+  [.mov .esi (.mem (bp (saveAt k + 4) b)), .mov .edi (.mem (bp (saveAt k + 8) b))]
 
 /-- `ebx` and `ebp` restored (`ebp` last). -/
 def restoreBP (k : Nat) : List Instr :=
   [.mov .ebx (.mem (bp (saveAt k))), .mov .ebp (.mem (bp (saveAt k + 12)))]
 
-/-- Words `0 … j - 1` of the operand at `[r]` copied to `[ebp + d]`, before
+/-- `ebp` and `ebx` restored, with `ws` in `ebx` (`ebx` last). -/
+def restoreBX (k : Nat) : List Instr :=
+  [.mov .ebp (.mem (bp (saveAt k + 12) .ebx)), .mov .ebx (.mem (bp (saveAt k) .ebx))]
+
+/-- Words `0 … j - 1` of the operand at `[r]` copied to `[b + d]`, before
 Comba uses the general-purpose registers for its accumulator. -/
-def copyWords (r : Reg) (d : Nat) : Nat → List Instr
+def copyWords (r : Reg) (d : Nat) (b : Reg := .ebp) : Nat → List Instr
   | 0 => []
-  | j + 1 => copyWords r d j ++ [.mov .eax (.mem (at_ r (4 * j))), .store (bp (d + 4 * j)) .eax]
+  | j + 1 => copyWords r d b j ++ [.mov .eax (.mem (at_ r (4 * j))), .store (bp (d + 4 * j) b) .eax]
 
 /-! ## P-521's square
 
@@ -349,7 +356,7 @@ def p521Square : List Instr :=
 /-! ## Any other modulus's product, by columns
 
 The product of `N` words `[a] [b]` and its Montgomery reduction together, a
-column at a time, in the accumulator `ebx:ecx:ebp` (Comba's method): `edi`
+column at a time, in the accumulator `ebx:ecx:esi` (Comba's method): `edi`
 holds `ws`, and the operands are copied below it first (a square, at equal
 pointers, copies one, and adds the products of different words once,
 doubled). Column `c < N` adds the products `a_i b_{c-i}` and
@@ -381,19 +388,19 @@ accumulator `+= q m_0`, whose low word becomes zero, shifted down a word. -/
 def colDigit (k m o : Nat) : List Instr :=
   .mov .eax (.reg .ebx) ::
     ((if minv32 (mod k m) = 1 then [] else [.mov .edx (.imm (minv32 (mod k m))), .mul .edx]) ++
-      .store (Impl.X25519.X86.sc o) .eax :: (Impl.X25519.X86.accMul (.imm (mw m 0)) ++
-        [.mov .ebx (.reg .ecx), .mov .ecx (.reg .ebp), .mov .ebp (.imm 0)]))
+      .store (Impl.X25519.X86.sc o) .eax :: (Impl.X25519.X86.accMul (.imm (mw m 0)) .esi ++
+        [.mov .ebx (.reg .ecx), .mov .ecx (.reg .esi), .mov .esi (.imm 0)]))
 
 /-- Columns `0 … n - 1` (below `N`), for the product's terms `ts`. -/
 def lowCols (k m Q : Nat) (ts : Nat → List Impl.X25519.X86.Term) : Nat → List Instr
   | 0 => []
-  | n + 1 => lowCols k m Q ts n ++ ((ts n ++ redTerms Q m (2 * k) n).flatMap Impl.X25519.X86.Term.code ++
+  | n + 1 => lowCols k m Q ts n ++ ((ts n ++ redTerms Q m (2 * k) n).flatMap (Impl.X25519.X86.Term.code · .esi) ++
       colDigit k m (Q + 4 * n))
 
 /-- The columns from `N`: the result's `N` words at `[edi + Q]`, and the
 carry in the accumulator. -/
 def highCols (k m Q : Nat) (ts : Nat → List Impl.X25519.X86.Term) : List Instr :=
-  Impl.X25519.X86.cols Q (2 * k) fun j => ts (2 * k + j) ++ redTerms Q m (2 * k) (2 * k + j)
+  Impl.X25519.X86.cols Q (2 * k) (fun j => ts (2 * k + j) ++ redTerms Q m (2 * k) (2 * k + j)) .esi
 
 /-- The offsets of the digits whose words column `c` adds. -/
 def pAdds (Q c : Nat) : List Nat :=
@@ -409,14 +416,14 @@ def pRed (Q c : Nat) : List Instr :=
       .alu .sbb .edx (.imm 0)] : List Instr) ++
       (((pAdds Q c).flatMap fun d =>
         ([.alu .add .eax (.mem (Impl.X25519.X86.sc d)), .alu .adc .edx (.imm 0)] : List Instr)) ++
-      ([.alu .add .ebx (.reg .eax), .alu .adc .ecx (.reg .edx), .alu .adc .ebp (.imm 0)] : List Instr))
-  else (pAdds Q c).flatMap fun d => Impl.X25519.X86.accAdd (.mem (Impl.X25519.X86.sc d))
+      ([.alu .add .ebx (.reg .eax), .alu .adc .ecx (.reg .edx), .alu .adc .esi (.imm 0)] : List Instr))
+  else (pAdds Q c).flatMap fun d => Impl.X25519.X86.accAdd (.mem (Impl.X25519.X86.sc d)) .esi
 
 /-- Column `c` of the product by columns modulo P-256's `p`, its low word
 stored at `[edi + o]`: below 8, that is the digit, which clears the column's
 low word as `p = -1` modulo `2³²`. -/
 def pCol (Q : Nat) (ts : Nat → List Impl.X25519.X86.Term) (o c : Nat) : List Instr :=
-  (ts c).flatMap Impl.X25519.X86.Term.code ++ (pRed Q c ++ Impl.X25519.X86.colEnd o)
+  (ts c).flatMap (Impl.X25519.X86.Term.code · .esi) ++ (pRed Q c ++ Impl.X25519.X86.colEnd o .esi)
 
 /-- Columns `0 … n - 1` (below 8). -/
 def pLow (Q : Nat) (ts : Nat → List Impl.X25519.X86.Term) : Nat → List Instr
@@ -433,38 +440,50 @@ accumulator. -/
 def allCols (k m Q : Nat) (ts : Nat → List Impl.X25519.X86.Term) : List Instr :=
   if p256Field k m then pLow Q ts 8 ++ pHigh Q ts 8 else lowCols k m Q ts (2 * k) ++ highCols k m Q ts
 
-/-- The columns of the copied operands, and the result's top word. `ebp` is
+/-- The columns of the copied operands, and the result's top word. `ebx` is
 `ws` before and after. -/
 def montCols (k m : Nat) (ts : Nat → List Impl.X25519.X86.Term) : List Instr :=
-  .mov .edi (.reg .ebp) :: (Impl.X25519.X86.zeroAcc ++
+  .mov .edi (.reg .ebx) :: (Impl.X25519.X86.zeroAcc .esi ++
     (allCols k m (own k + 4 * (2 * k)) ts ++
-      [.store (Impl.X25519.X86.sc (own k + 16 * k)) .ebx, .mov .ebp (.reg .edi)]))
+      [.store (Impl.X25519.X86.sc (own k + 16 * k)) .ebx, .mov .ebx (.reg .edi)]))
 
 /-- The product by columns. -/
 def colsMul (k m : Nat) : List Instr :=
-  copyWords .edi (own k) (2 * k) ++ (copyWords .esi (tmpAt k) (2 * k) ++
+  copyWords .edi (own k) .ebx (2 * k) ++ (copyWords .esi (tmpAt k) .ebx (2 * k) ++
     montCols k m (mulTerms (own k) (tmpAt k) (2 * k)))
 
 /-- The square by columns. -/
 def colsSquare (k m : Nat) : List Instr :=
-  copyWords .edi (own k) (2 * k) ++ montCols k m (sqTerms (own k) (2 * k))
+  copyWords .edi (own k) .ebx (2 * k) ++ montCols k m (sqTerms (own k) (2 * k))
 
-/-- Public operand-pointer equality selects P-521's square, or the square by
-columns of any other modulus of four words or more (for fewer, the rows are as
-fast). -/
+/-- The product by rows, after `mulEntry`: public operand-pointer equality
+selects P-521's square. -/
 def mulBody (k m : Nat) : Prog isa :=
   if k = 9 ∧ m = p521Prime then
     .seq (.block [.alu .cmp .edi (.reg .esi)])
       (.ite .e (.block p521Square) (.block (rowsF k m (2 * k))))
-  else if 4 ≤ k ∧ k ≤ 9 then
-    .seq (.block [.alu .cmp .edi (.reg .esi)])
-      (.ite .e (.block (colsSquare k m)) (.block (colsMul k m)))
   else .block (rowsF k m (2 * k))
 
-/-- `vg_<curve>_mul_mod_<p|n>`, with the modulus's words as immediates. -/
+/-- The product by columns, after `mulEntry k .ebx`: public operand-pointer
+equality selects the square. -/
+def mulColsBody (k m : Nat) : Prog isa :=
+  .seq (.block [.alu .cmp .edi (.reg .esi)])
+    (.ite .e (.block (colsSquare k m)) (.block (colsMul k m)))
+
+/-- Whether the product is by columns: modulo any modulus of four words or
+more (for fewer, the rows are as fast) but P-521's `p`. -/
+def byCols (k m : Nat) : Bool := 4 ≤ k && k ≤ 9 && !(k == 9 && m == p521Prime)
+
+/-- `vg_<curve>_mul_mod_<p|n>`, with the modulus's words as immediates. The
+product by columns keeps `ws` in `ebx` (and its accumulator's top word in
+`esi`); the product by rows, in `ebp`. -/
 def mulFnI (k m : Nat) : Prog isa :=
-  .seq (.block (mulEntry k)) <| .seq (mulBody k m) <|
-    .block (csubOut k m (own k + 4 * (2 * k)) (mulRestoreSI k) ++ restoreBP k)
+  if byCols k m then
+    .seq (.block (mulEntry k .ebx)) <| .seq (mulColsBody k m) <|
+      .block (csubOut k m (own k + 4 * (2 * k)) (mulRestoreSI k .ebx) .ebx ++ restoreBX k)
+  else
+    .seq (.block (mulEntry k)) <| .seq (mulBody k m) <|
+      .block (csubOut k m (own k + 4 * (2 * k)) (mulRestoreSI k) ++ restoreBP k)
 
 /-! ## One product for two moduli
 
@@ -490,53 +509,53 @@ def redTermsW (k m Q N c : Nat) : List Impl.X25519.X86.Term :=
 def colDigitW (k o : Nat) : List Instr :=
   .mov .eax (.reg .ebx) ::
     ([.mov .edx (.mem (Impl.X25519.X86.sc (modAt k + 8 * k))), .mul .edx] ++
-      .store (Impl.X25519.X86.sc o) .eax :: (Impl.X25519.X86.accMul (.mem (Impl.X25519.X86.sc (modAt k))) ++
-        [.mov .ebx (.reg .ecx), .mov .ecx (.reg .ebp), .mov .ebp (.imm 0)]))
+      .store (Impl.X25519.X86.sc o) .eax :: (Impl.X25519.X86.accMul (.mem (Impl.X25519.X86.sc (modAt k))) .esi ++
+        [.mov .ebx (.reg .ecx), .mov .ecx (.reg .esi), .mov .esi (.imm 0)]))
 
 /-- Columns `0 … n - 1`, the modulus in the working space. -/
 def lowColsW (k m Q : Nat) (ts : Nat → List Impl.X25519.X86.Term) : Nat → List Instr
   | 0 => []
-  | n + 1 => lowColsW k m Q ts n ++ ((ts n ++ redTermsW k m Q (2 * k) n).flatMap Impl.X25519.X86.Term.code ++
+  | n + 1 => lowColsW k m Q ts n ++ ((ts n ++ redTermsW k m Q (2 * k) n).flatMap (Impl.X25519.X86.Term.code · .esi) ++
       colDigitW k (Q + 4 * n))
 
 /-- The columns from `N`, the modulus in the working space. -/
 def highColsW (k m Q : Nat) (ts : Nat → List Impl.X25519.X86.Term) : List Instr :=
-  Impl.X25519.X86.cols Q (2 * k) fun j => ts (2 * k + j) ++ redTermsW k m Q (2 * k) (2 * k + j)
+  Impl.X25519.X86.cols Q (2 * k) (fun j => ts (2 * k + j) ++ redTermsW k m Q (2 * k) (2 * k + j)) .esi
 
 /-- `montCols`, the modulus in the working space. -/
 def montColsW (k m : Nat) (ts : Nat → List Impl.X25519.X86.Term) : List Instr :=
-  .mov .edi (.reg .ebp) :: (Impl.X25519.X86.zeroAcc ++
+  .mov .edi (.reg .ebx) :: (Impl.X25519.X86.zeroAcc .esi ++
     ((lowColsW k m (own k + 4 * (2 * k)) ts (2 * k) ++ highColsW k m (own k + 4 * (2 * k)) ts) ++
-      [.store (Impl.X25519.X86.sc (own k + 16 * k)) .ebx, .mov .ebp (.reg .edi)]))
+      [.store (Impl.X25519.X86.sc (own k + 16 * k)) .ebx, .mov .ebx (.reg .edi)]))
 
-/-- `[ebp + tmp] = [ebp + src] - m`, `N` words, the nonzero words of `m` read
-at `[ebp + modAt k + 4j]`. -/
+/-- `[ebx + tmp] = [ebx + src] - m`, `N` words, the nonzero words of `m` read
+at `[ebx + modAt k + 4j]`. -/
 def diffsW (k m src tmp N : Nat) : List Instr :=
   (List.range N).flatMap fun j =>
-    [.mov .eax (.mem (bp (src + 4 * j))),
-      .alu (if j = 0 then .sub else .sbb) .eax (if mw m j = 0 then .imm 0 else .mem (bp (modAt k + 4 * j))),
-      .store (bp (tmp + 4 * j)) .eax]
+    [.mov .eax (.mem (bp (src + 4 * j) .ebx)),
+      .alu (if j = 0 then .sub else .sbb) .eax (if mw m j = 0 then .imm 0 else .mem (bp (modAt k + 4 * j) .ebx)),
+      .store (bp (tmp + 4 * j) .ebx) .eax]
 
 /-- `ecx = ws + o`, `o` a word further up the stack. -/
-def outPtrW : List Instr := [.mov .ecx (.mem (at_ .esp 12)), .alu .add .ecx (.reg .ebp)]
+def outPtrW : List Instr := [.mov .ecx (.mem (at_ .esp 12)), .alu .add .ecx (.reg .ebx)]
 
-/-- `mulEntry`, the arguments a word further up the stack. -/
+/-- `mulEntry k .ebx`, the arguments a word further up the stack. -/
 def mulEntryW (k : Nat) : List Instr :=
   [.mov .eax (.mem (at_ .esp 8)), .store (at_ .eax (saveAt k)) .ebx, .store (at_ .eax (saveAt k + 4)) .esi,
     .store (at_ .eax (saveAt k + 8)) .edi, .store (at_ .eax (saveAt k + 12)) .ebp,
-    .mov .ebp (.reg .eax),
-    .mov .esi (.mem (at_ .esp 20)), .alu .add .esi (.reg .ebp),
-    .mov .edi (.mem (at_ .esp 16)), .alu .add .edi (.reg .ebp)]
+    .mov .ebx (.reg .eax),
+    .mov .esi (.mem (at_ .esp 20)), .alu .add .esi (.reg .ebx),
+    .mov .edi (.mem (at_ .esp 16)), .alu .add .edi (.reg .ebx)]
 
 /-- `vg_<curve>_mul_mod`: the product modulo the modulus in the working
 space, by columns (a square at equal public operand pointers). -/
 def mulCoreFn (k m : Nat) : Prog isa :=
   .seq (.block (mulEntryW k)) <| .seq (.seq (.block [.alu .cmp .edi (.reg .esi)])
-      (.ite .e (.block (copyWords .edi (own k) (2 * k) ++ montColsW k m (sqTerms (own k) (2 * k))))
-        (.block (copyWords .edi (own k) (2 * k) ++ (copyWords .esi (tmpAt k) (2 * k) ++
+      (.ite .e (.block (copyWords .edi (own k) .ebx (2 * k) ++ montColsW k m (sqTerms (own k) (2 * k))))
+        (.block (copyWords .edi (own k) .ebx (2 * k) ++ (copyWords .esi (tmpAt k) .ebx (2 * k) ++
           montColsW k m (mulTerms (own k) (tmpAt k) (2 * k))))))) <|
-    .block (diffsW k m (own k + 4 * (2 * k)) (tmpAt k) (2 * k) ++ maskTop (own k + 4 * (2 * k)) (2 * k) ++
-      outPtrW ++ mulRestoreSI k ++ selectsP (own k + 4 * (2 * k)) (tmpAt k) (2 * k) ++ restoreBP k)
+    .block (diffsW k m (own k + 4 * (2 * k)) (tmpAt k) (2 * k) ++ maskTop (own k + 4 * (2 * k)) (2 * k) .ebx ++
+      outPtrW ++ mulRestoreSI k .ebx ++ selectsP (own k + 4 * (2 * k)) (tmpAt k) (2 * k) .ebx ++ restoreBX k)
 
 /-- The nonzero words of `m` and `-m⁻¹ mod 2³²` stored at `modAt k`, through
 `ecx`, `eax = ws`. -/

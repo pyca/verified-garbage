@@ -490,12 +490,12 @@ theorem ea_base {t : State} {r : Reg} {W : BitVec 32} (hr : t.gpr r = W) (hW : W
   change addr (t.gpr r) d = _
   rw [hr, addr_eq (by omega_using [hW, hd])]
 
-/-- After `mulEntry`: `ebp` the working space, `esi` and `edi` pointing to
+/-- After `mulEntry k b`: `b` the working space, `esi` and `edi` pointing to
 `[b]` and `[a]`, the caller's registers saved. -/
-theorem mulEntry_ok (hp : Pre k s) :
-    WP isa (.block (mulEntry k)) s fun u =>
-      Bx u (wsOf s) 8192 ∧ Ptr u .esi (arg s 3).toNat ∧ Ptr u .edi (arg s 2).toNat ∧
-      Keeps [.eax, .esi, .edi, .ebp] s u ∧ u.gpr .esp = s.gpr .esp ∧
+theorem mulEntry_ok {b : Reg} (hp : Pre k s) (hbR : b = .ebx ∨ b = .ebp) :
+    WP isa (.block (mulEntry k b)) s fun u =>
+      Bx u (wsOf s) 8192 b ∧ Ptr u .esi (arg s 3).toNat b ∧ Ptr u .edi (arg s 2).toNat b ∧
+      Keeps [.eax, .esi, .edi, b] s u ∧ u.gpr .esp = s.gpr .esp ∧
       Outside (wsOf s) (saveAt k) 16 s.mem u.mem ∧
       w32 u.mem (wsOf s) (saveAt k) = (s.gpr .ebx).toNat ∧
       w32 u.mem (wsOf s) (saveAt k + 4) = (s.gpr .esi).toNat ∧
@@ -534,35 +534,35 @@ theorem mulEntry_ok (hp : Pre k s) :
   obtain rd₅ : s₅.rd = s.rd := by rw [m₅.rd, m₄.rd, m₃.rd, m₂.rd, u₁.rd]
   obtain wr₅ : s₅.wr = s.wr := by rw [m₅.wr, m₄.wr, m₃.wr, m₂.wr, u₁.wr]
   refine wp_movS rfl fun s₆ u₆ _ => ?_
-  refine wp_movS (hp.readArg (by rw [u₆.other _ (by decide), esp₅]) (by rw [u₆.rd, rd₅])
-    (by rw [u₆.mem]; exact F₅) (i := 3) (by decide)) fun s₇ u₇ _ => ?_
+  refine wp_movS (hp.readArg (by rw [u₆.other _ (by bx_reg), esp₅]) (by rw [u₆.rd, rd₅])
+    (by rw [u₆.mem]; exact F₅) (i := 3) (by bx_reg)) fun s₇ u₇ _ => ?_
   refine wp_addS rfl fun s₈ u₈ _ => ?_
-  refine wp_movS (hp.readArg (by rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), esp₅])
-    (by rw [u₈.rd, u₇.rd, u₆.rd, rd₅]) (by rw [u₈.mem, u₇.mem, u₆.mem]; exact F₅) (i := 2) (by decide))
+  refine wp_movS (hp.readArg (by rw [u₈.other _ (by bx_reg), u₇.other _ (by bx_reg), u₆.other _ (by bx_reg), esp₅])
+    (by rw [u₈.rd, u₇.rd, u₆.rd, rd₅]) (by rw [u₈.mem, u₇.mem, u₆.mem]; exact F₅) (i := 2) (by bx_reg))
     fun s₉ u₉ _ => ?_
   refine wp_addS rfl fun s₁₀ u₁₀ _ => WP.block_nil ?_
   obtain mem₁₀ : s₁₀.mem = s₅.mem := by rw [u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, u₆.mem]
-  obtain ebp₁₀ : s₁₀.gpr .ebp = arg s 0 := by
-    rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr,
+  obtain ebp₁₀ : s₁₀.gpr b = arg s 0 := by
+    rw [u₁₀.other _ (by bx_reg), u₉.other _ (by bx_reg), u₈.other _ (by bx_reg), u₇.other _ (by bx_reg), u₆.gpr,
       g₅, u₁.gpr]
   obtain hof : ∀ x : BitVec 32, BitVec.ofNat 32 x.toNat = x := fun x => by simp
-  obtain bx : Bx s₁₀ (wsOf s) 8192 := by
+  obtain bx : Bx s₁₀ (wsOf s) 8192 b := by
     refine ⟨by rw [ebp₁₀], by rw [u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, wr₅, hp.wr]; exact List.mem_singleton_self _, ?_,
-      by decide⟩
+      hbR⟩
     exact hn'
   refine ⟨bx, ?_, ?_, ?_, ?_, by rw [mem₁₀]; exact O₅, ?_, ?_, ?_, ?_⟩
-  · change s₁₀.gpr .esi = s₁₀.gpr .ebp + _
-    rw [ebp₁₀, hof, u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.gpr, u₇.gpr, u₇.other _ (by decide),
+  · change s₁₀.gpr .esi = s₁₀.gpr b + _
+    rw [ebp₁₀, hof, u₁₀.other _ (by bx_reg), u₉.other _ (by bx_reg), u₈.gpr, u₇.gpr, u₇.other _ (by bx_reg),
       u₆.gpr, g₅, u₁.gpr, BitVec.add_comm]
-  · change s₁₀.gpr .edi = s₁₀.gpr .ebp + _
-    rw [ebp₁₀, hof, u₁₀.gpr, u₉.gpr, u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
+  · change s₁₀.gpr .edi = s₁₀.gpr b + _
+    rw [ebp₁₀, hof, u₁₀.gpr, u₉.gpr, u₉.other _ (by bx_reg), u₈.other _ (by bx_reg), u₇.other _ (by bx_reg),
       u₆.gpr, g₅, u₁.gpr, BitVec.add_comm]
   · refine ⟨fun r hr => ?_, by rw [u₁₀.rd, u₉.rd, u₈.rd, u₇.rd, u₆.rd, rd₅], by rw [u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, wr₅]⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     obtain ⟨h1, h2, h3, h4⟩ := hr
     rw [u₁₀.other _ h3, u₉.other _ h3, u₈.other _ h2, u₇.other _ h2, u₆.other _ h4, g₅, u₁.other _ h1]
-  · rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
-      u₆.other _ (by decide), esp₅]
+  · rw [u₁₀.other _ (by bx_reg), u₉.other _ (by bx_reg), u₈.other _ (by bx_reg), u₇.other _ (by bx_reg),
+      u₆.other _ (by bx_reg), esp₅]
   all_goals rw [mem₁₀, hm₅]
   · rw [w32_write_ne hn' (by omega_using [hsv]) (by omega_using [hsv]) (by omega_using []), w32_write_ne hn' (by omega_using [hsv]) (by omega_using [hsv]) (by omega_using []),
       w32_write_ne hn' (by omega_using [hsv]) (by omega_using [hsv]) (by omega_using []), w32_write_self]
@@ -901,11 +901,11 @@ theorem Pre.readArg' (hp : Pre k s) {t : State} (hsp : t.gpr .esp = s.gpr .esp) 
 theorem own_mem (k : Nat) (s : State) : (own k, 64 * k) ∈ outs k s := by simp
 theorem o_mem (k : Nat) (s : State) : ((arg s 1).toNat, 8 * k) ∈ outs k s := by simp
 
-/-- `vg_<curve>_mul_mod_<p|n>` with the modulus as immediates:
-`[o] = [a] [b] R⁻¹ mod m`. -/
-theorem mulFnI_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
+/-- `mulFnI` by rows. -/
+theorem mulFnRows_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
     (hB : val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) < m) :
-    WP isa (mulFnI k m) s fun u => abiPreserved s u ∧ Outs (wsOf s) (outs k s) s.mem u.mem ∧
+    WP isa (.seq (.block (mulEntry k)) <| .seq (mulBody k m) <|
+      .block (csubOut k m (own k + 4 * (2 * k)) (mulRestoreSI k) ++ restoreBP k)) s fun u => abiPreserved s u ∧ Outs (wsOf s) (outs k s) s.mem u.mem ∧
       val32 u.mem (wsOf s) (arg s 1).toNat (2 * k) < m ∧
       val32 u.mem (wsOf s) (arg s 1).toNat (2 * k) * 2 ^ (64 * k) % m =
         val32 s.mem (wsOf s) (arg s 2).toNat (2 * k) * val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) % m := by
@@ -914,8 +914,8 @@ theorem mulFnI_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
   have := hp.fo; have := hp.fa; have := hp.fb
   obtain hsv' : saveAt k = own k + 24 * k + 4 := by simp only [saveAt, tmpAt]; omega_arith
   obtain htmp : tmpAt k = own k + 16 * k + 4 := by simp only [tmpAt]; omega_arith
-  simp only [mulFnI, csubOut, List.append_assoc]
-  refine WP.seq (WP.mono (mulEntry_ok hp) fun s₁ ⟨bx₁, pb₁, pa₁, K₁, esp₁, O₁, v₁, v₂, v₃, v₄⟩ => ?_)
+  simp only [csubOut, List.append_assoc]
+  refine WP.seq (WP.mono (mulEntry_ok hp (Or.inr rfl)) fun s₁ ⟨bx₁, pb₁, pa₁, K₁, esp₁, O₁, v₁, v₂, v₃, v₄⟩ => ?_)
   have hn := bx₁.nowrap
   obtain hB₁ : val32 s₁.mem (wsOf s) (arg s 3).toNat (2 * k) < m := by
     rw [O₁.val32 (by omega_using [this, hsv']) (by omega_using [hown])]; exact hB
@@ -989,6 +989,110 @@ theorem mulFnI_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
       O₁.val32 (by omega_using [this, hsv']) (by omega_using [hown])
     rw [hA, hB'] at hU
     rw [Nat.mod_mul_mod, show 64 * k = 32 * (2 * k) by omega_arith, Nat.mul_comm, hU, Nat.add_mul_mod_self_right]
+
+/-- `mulFnI` by columns. -/
+theorem mulFnCols_ok {m : Nat} (hM : MulOk k m) (hk9 : 4 ≤ k ∧ k ≤ 9) (hp : Pre k s)
+    (hB : val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) < m) :
+    WP isa (.seq (.block (mulEntry k .ebx)) <| .seq (mulColsBody k m) <|
+      .block (csubOut k m (own k + 4 * (2 * k)) (mulRestoreSI k .ebx) .ebx ++ restoreBX k)) s fun u => abiPreserved s u ∧ Outs (wsOf s) (outs k s) s.mem u.mem ∧
+      val32 u.mem (wsOf s) (arg s 1).toNat (2 * k) < m ∧
+      val32 u.mem (wsOf s) (arg s 1).toNat (2 * k) * 2 ^ (64 * k) % m =
+        val32 s.mem (wsOf s) (arg s 2).toNat (2 * k) * val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) % m := by
+  have hk0 := hp.k0
+  have ⟨hsv, hown⟩ := saveAt_le hp.k0 hp.k9
+  have := hp.fo; have := hp.fa; have := hp.fb
+  obtain hsv' : saveAt k = own k + 24 * k + 4 := by simp only [saveAt, tmpAt]; omega_arith
+  obtain htmp : tmpAt k = own k + 16 * k + 4 := by simp only [tmpAt]; omega_arith
+  simp only [csubOut, List.append_assoc]
+  refine WP.seq (WP.mono (mulEntry_ok hp (Or.inl rfl)) fun s₁ ⟨bx₁, pb₁, pa₁, K₁, esp₁, O₁, v₁, v₂, v₃, v₄⟩ => ?_)
+  have hn := bx₁.nowrap
+  obtain hB₁ : val32 s₁.mem (wsOf s) (arg s 3).toNat (2 * k) < m := by
+    rw [O₁.val32 (by omega_using [this, hsv']) (by omega_using [hown])]; exact hB
+  obtain hL : MulLayB k 8192 (arg s 2).toNat (arg s 3).toNat (own k) := ⟨by omega_arith, by omega_arith, by omega_arith⟩
+  refine WP.seq (WP.mono (mulColsBody_ok bx₁ hM hk9 pa₁ pb₁ hL hB₁)
+    fun s₂ ⟨O₂, K₂, T₂, U, hU⟩ => ?_)
+  obtain bx₂ := bx₁.of_keeps K₂ (by decide)
+  obtain W₂ : Outs (wsOf s) (outs k s) s.mem s₂.mem :=
+    (Outside.outs O₁ (own_mem k s) (by omega_using [hsv']) (by omega_using [hsv, hown])).trans
+      (Outside.outs O₂ (own_mem k s) (by omega_using []) (by omega_using [hk0]))
+  obtain K₁₂ : Keeps [.eax, .esi, .edi, .ebx, .ecx, .edx] s s₂ := (K₁.mono (by decide)).widen K₂
+  obtain hm : m < 2 ^ (32 * (2 * k)) := by rw [← Nat.mul_assoc]; exact hM.m_lt
+  refine csubHead_ok bx₂ (k := k) (src := own k + 4 * (2 * k)) (O := arg s 1)
+    (by omega_using [hk0]) hm (by omega_using [htmp]) (by omega_using [hown, htmp]) T₂ (fun t hsp hrd O' => hp.readArg' (i := 1)
+      (by rw [hsp, K₂.1 _ (by decide), esp₁]) (by rw [hrd, K₂.2.1, K₁.2.1])
+      (W₂.trans (Outside.outs O' (own_mem k s) (by omega_using [htmp]) (by omega_using [hk0, htmp]))) (by decide)) ?_
+  intro s₃ K₃ O₃ po₃ b mk₃ S₃ V₃
+  obtain bx₃ := bx₂.of_keeps K₃ (by decide)
+  obtain W₃ : Outs (wsOf s) (outs k s) s.mem s₃.mem := W₂.trans (Outside.outs O₃ (own_mem k s) (by omega_using [htmp]) (by omega_using [hk0, htmp]))
+  -- The save slots are as the entry wrote them.
+  obtain sv₃ : ∀ d, saveAt k ≤ d → d + 4 ≤ saveAt k + 16 →
+      s₃.mem.readW (off (wsOf s) d) 32 = s₁.mem.readW (off (wsOf s) d) 32 := fun d h1 h2 => by
+    rw [Outside.readW32 O₃ (by omega_using [hsv', htmp, h1]) (by omega_using [hown, hsv', h2]), Outside.readW32 O₂ (by omega_using [hsv', h1]) (by omega_using [hown, hsv', h2])]
+  simp only [mulRestoreSI, List.cons_append, List.nil_append]
+  refine wp_movS (readSrc_bp bx₃ (d := saveAt k + 4) (by omega_using [hown, hsv'])) fun s₄ u₄ _ => ?_
+  obtain bx₄ := bx₃.of_keeps u₄.keeps (by decide)
+  refine wp_movS (readSrc_bp bx₄ (d := saveAt k + 8) (by omega_using [hown, hsv'])) fun s₅ u₅ _ => ?_
+  obtain K₅ : Keeps [.esi, .edi] s₃ s₅ := (u₄.keeps.mono (by decide)).widen u₅.keeps
+  obtain bx₅ := bx₃.of_keeps K₅ (by decide)
+  obtain mem₅ : s₅.mem = s₃.mem := by rw [u₅.mem, u₄.mem]
+  refine WP.block_append (WP.mono (csubSel_ok bx₅ (by omega_using [hk0]) hm (po₃.of_keeps K₅ (by decide) (by decide))
+    (by rw [K₅.1 _ (by decide)]; exact mk₃) (by rw [mem₅]; exact S₃) (by rw [mem₅, V₃]; exact T₂)
+    (by omega_using [htmp]) (by omega_using [hown, htmp]) (by omega_arith)) fun s₆ ⟨⟨mem₆, O₆t, O₆⟩, V₆, K₆⟩ => ?_)
+  obtain bx₆ := bx₅.of_keeps K₆ (by decide)
+  obtain sv₆ : ∀ d, saveAt k ≤ d → d + 4 ≤ saveAt k + 16 →
+      s₆.mem.readW (off (wsOf s) d) 32 = s₁.mem.readW (off (wsOf s) d) 32 := fun d h1 h2 => by
+    rw [Outside.readW32 O₆ (by omega_arith) (by omega_using [hown, hsv', h2]),
+      Outside.readW32 O₆t (by omega_using [hsv', htmp, h1]) (by omega_using [hown, hsv', h2]), mem₅, sv₃ d h1 h2]
+  simp only [restoreBX]
+  refine wp_movS (readSrc_bp bx₆ (d := saveAt k + 12) (by omega_using [hown, hsv'])) fun s₇ u₇ _ => ?_
+  obtain bx₇ := bx₆.of_keeps u₇.keeps (by decide)
+  refine wp_movS (readSrc_bp bx₇ (d := saveAt k) (by omega_using [hown, hsv'])) fun s₈ u₈ _ => WP.block_nil ?_
+  obtain mem₈ : s₈.mem = s₆.mem := by rw [u₈.mem, u₇.mem]
+  obtain W₈ : Outs (wsOf s) (outs k s) s.mem s₈.mem := by
+    rw [mem₈]; exact ((W₃.trans (by rw [← mem₅]; exact Outs.refl _ _ _)).trans
+      (Outside.outs O₆t (own_mem k s) (by omega_using [htmp]) (by omega_using [hk0, htmp]))).trans
+      (Outside.outs O₆ (o_mem k s) (by omega_using []) (by omega_using []))
+  obtain rv : ∀ {d} {r : Reg}, w32 s₁.mem (wsOf s) d = (s.gpr r).toNat →
+      s₁.mem.readW (off (wsOf s) d) 32 = s.gpr r := fun h => BitVec.eq_of_toNat_eq h
+  refine ⟨⟨fun r hr => ?_, ?_⟩, W₈, ?_⟩
+  · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl
+    · rw [u₈.gpr, u₇.mem, sv₆ _ (Nat.le_refl _) (by omega_using []), rv v₁]
+    · rw [u₈.other _ (by decide), u₇.other _ (by decide), K₆.1 _ (by decide), u₅.other _ (by decide), u₄.gpr,
+        sv₃ _ (by omega_using []) (by omega_using []), rv v₂]
+    · rw [u₈.other _ (by decide), u₇.other _ (by decide), K₆.1 _ (by decide), u₅.gpr, u₄.mem,
+        sv₃ _ (by omega_using []) (by omega_using []), rv v₃]
+    · rw [u₈.other _ (by decide), u₇.gpr, sv₆ _ (by omega_using []) (by omega_using []), rv v₄]
+    · rw [u₈.other _ (by decide), u₇.other _ (by decide), K₆.1 _ (by decide), K₅.1 _ (by decide),
+        K₃.1 _ (by decide), K₁₂.1 _ (by decide)]
+  · exact (Outs.frame W₈ hp.outs_le).readW (r := ⟨(s.gpr .esp).setWidth 64, 4⟩) (Region.contains_self _ 4)
+      (fun r hr => by rw [List.mem_singleton.mp hr]; exact hp.ret_ws) (by decide)
+  · have hT : val32 s₆.mem (wsOf s) (arg s 1).toNat (2 * k) =
+        val32 s₂.mem (wsOf s) (own k + 4 * (2 * k)) (2 * k + 1) % m := by
+      rw [V₆, mem₅, V₃]
+    rw [mem₈, hT]
+    refine ⟨Nat.mod_lt _ hM.m_pos, ?_⟩
+    obtain hA : val32 s₁.mem (wsOf s) (arg s 2).toNat (2 * k) = val32 s.mem (wsOf s) (arg s 2).toNat (2 * k) :=
+      O₁.val32 (by omega_arith) (by omega_using [hown])
+    obtain hB' : val32 s₁.mem (wsOf s) (arg s 3).toNat (2 * k) = val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) :=
+      O₁.val32 (by omega_using [this, hsv']) (by omega_using [hown])
+    rw [hA, hB'] at hU
+    rw [Nat.mod_mul_mod, show 64 * k = 32 * (2 * k) by omega_arith, Nat.mul_comm, hU, Nat.add_mul_mod_self_right]
+
+/-- `vg_<curve>_mul_mod_<p|n>` with the modulus as immediates:
+`[o] = [a] [b] R⁻¹ mod m`. -/
+theorem mulFnI_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
+    (hB : val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) < m) :
+    WP isa (mulFnI k m) s fun u => abiPreserved s u ∧ Outs (wsOf s) (outs k s) s.mem u.mem ∧
+      val32 u.mem (wsOf s) (arg s 1).toNat (2 * k) < m ∧
+      val32 u.mem (wsOf s) (arg s 1).toNat (2 * k) * 2 ^ (64 * k) % m =
+        val32 s.mem (wsOf s) (arg s 2).toNat (2 * k) * val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) % m := by
+  unfold mulFnI
+  split
+  next h =>
+    simp only [byCols, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact mulFnCols_ok hM ⟨h.1.1, h.1.2⟩ hp hB
+  next => exact mulFnRows_ok hM hp hB
 
 /-! ## The sum and the difference -/
 
