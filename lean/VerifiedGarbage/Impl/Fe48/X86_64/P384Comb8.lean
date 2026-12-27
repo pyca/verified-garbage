@@ -34,7 +34,7 @@ def KI : Nat := 1760
 def WIN : Nat := 2240
 
 /-- The result's slot, from `WIN`. -/
-def RES : Nat := 256 * 21
+def RES : Nat := 256 * P384Tree.slotItems.2.2
 
 /-- Limb `j` of `z`, in 48 bits. -/
 def limb (z j : Nat) : Nat := z / 2 ^ (48 * j) % 2 ^ 48
@@ -53,7 +53,7 @@ def words : List (BitVec 64) :=
 the slots. -/
 def init : List Instr :=
   WinCfg.addConst 6 Comb.KS BOFF HComb.c0 ++ setConst 30 KI knum ++
-    [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KI)), .leaSym .r9 "VG_P384_COMB8",
+    [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KI)),
       .mov .r11 (.reg .rdi), .alu .add .r11 (.imm (BitVec.ofNat 32 BOFF)), .alu .add .rdi (.imm (BitVec.ofNat 32 WIN))]
 
 /-- The result to `zmm0`–`zmm7`, `rdi` back, and the constants where `toR` reads them. -/

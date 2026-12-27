@@ -187,6 +187,10 @@ mod vg_p384_comb8;
 pub use vg_p384_comb8::VG_P384_COMB8;
 
 #[rustfmt::skip]
+mod vg_p384_hsel_ifma;
+pub use vg_p384_hsel_ifma::VG_P384_HSEL_IFMA;
+
+#[rustfmt::skip]
 mod vg_p384_ecdh_ifma;
 pub use vg_p384_ecdh_ifma::VG_P384_ECDH_IFMA;
 

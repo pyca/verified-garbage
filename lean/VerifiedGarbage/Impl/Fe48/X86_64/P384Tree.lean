@@ -209,7 +209,7 @@ def quad (R : QR) (x n zwSel : Sc) (last : Bool) (c cube : Sc) (unit : Bool) : B
   let zw := if last then R.C else R.z
   let _ := zwSel
   let (r4, _) ← round [(s, s), (g, zw), (h, ssc 2 H), (ssc 2 M ++ U, I)]
-  let w := if unit then g else r4[1]!; let v := r4[2]!
+  let w := if unit && !last then g else r4[1]!; let v := r4[2]!
   let E := r4[0]! ++ ssc (-1) r4[3]!
   let (r5, _) ← round [(E, s), (E, E), (E, gq), (v, I)]
   let sE := r5[0]!; let F := r5[1]!; let gqE := r5[2]!; let Iv := r5[3]!
@@ -239,11 +239,21 @@ def comb : B Nat := do
   let scale ← mul (xApart last[0]! last[1]!) (V sc2)
   let (l, half) ← others scale
   let Bp ← alone last[0]! last[1]! l
-  let c ← sqr (sc 2 (V half))
-  let cube ← mul (V c) (V half)
-  let mut R : QR := ⟨S Bp.x 3, S Bp.n 3, [], [], S c 0⟩
-  for (lv, i) in [(2, 0), (1, 1), (0, 2)] do
-    R ← quad R (S Bp.x lv) (S Bp.n lv) [] (lv == 0) (S c 0) (S cube 0) (i == 0)
+  -- lanes k and k + 2 joined
+  let bx ← lin [(.perm (.var Bp.x) 2 3 0 1, 1)]
+  let bn ← lin [(.perm (.var Bp.n) 2 3 0 1, 1)]
+  let Q : Pt := ⟨bx, bn⟩
+  let d ← lin (xApart Bp Q)
+  let l2 ← lin [(.perm (.var d) 1 0 3 2, 1)]
+  let q ← mul (V d) (V l2)
+  let q2 ← sqr (sc 2 (V q))
+  let q3 ← mul (V q2) (V q)
+  let M ← chord Bp Q (some l2) q2 q3
+  let half2 ← mul (V half) (sc 2 (V q))
+  let c ← sqr (sc 2 (V half2))
+  let cube ← mul (V c) (V half2)
+  let mut R : QR := ⟨S M.x 1, S M.n 1, [], [], S c 0⟩
+  R ← quad R (S M.x 0) (S M.n 0) [] true (S c 0) (S cube 0) true
   -- (4C·X, N·z, 4C·z)
   let (_, fin) ← round [(R.X, ssc 4 R.C), (R.N, R.z), (R.z, ssc 4 R.C)]
   return fin

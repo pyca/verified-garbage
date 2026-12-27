@@ -126,21 +126,81 @@ def column (l : Nat) : List Instr :=
 def colHalf (h l : Nat) : List Instr :=
   colBody l ++ [if h = 0 then .evStore (at_ .rcx (32 * (l % 8))) (vreg 0) else .e5ExtractStore (at_ .rcx (32 * (l % 8))) (vreg 0) 1]
 
-/-- The pointers of input `v` of the comb step (leaf `i = v / 2`, table `c = i % 8`) selected into slot `s` (place
-`pS + 8 s`): the constants (`r8`) after the tables at `r9`, table `c` (`rdx`), its six bytes of the scalar's buffer at
-`r11` (`rbx`), and the slot (`rcx`). -/
+/-! ## The selection from `VG_P384_HCOMB64` (prototype)
+
+Leaf `i` of lane `k`: comb `i % 8 + 8 (k / 2)`, round `i / 8 + 2 (k % 2)`. Lanes 0 and 1 from table `A` (comb `i % 8`),
+lanes 2 and 3 from table `B` (comb `i % 8 + 8`), merged by `k1`. -/
+
+def HROT (h : Nat) : Nat := 64 * h
+def HK01 : Nat := 128
+def HK4 : Nat := 192
+def HCIDX : Nat := 256
+def HONE32 : Nat := 320
+def HM48 : Nat := 384
+def HTWOP (j : Nat) : Nat := 448 + 64 * j
+
+def hconsts (p : Nat) : List Nat :=
+  ((List.range 2).flatMap fun h => (List.range 8).map fun k => (64 - (h + 2 * (k % 2))) % 64) ++
+    List.replicate 8 0x11111 ++ List.replicate 8 0x1111 ++ List.replicate 8 (0x1E + 0x1E * 2 ^ 32) ++
+    List.replicate 8 (2 ^ 32) ++ List.replicate 8 (2 ^ 48 - 1) ++ (twoP p).flatMap (List.replicate 8)
+
+def hdigits (h : Nat) : List Instr :=
+  [.mov32 .rax (.imm 12), .kmovwK .k1 .rax,
+    .evBroadcastLoad (vreg 5) (at_ .rbx 0), .kBroadcastLoad (vreg 5) .k1 (at_ .rbx 24),
+    .e5Load (vreg 6) (at_ .r8 (HROT h)), .e5op (.vprolvq (vreg 5) (vreg 5) (vreg 6)),
+    .e5op (.shift .vpsllq (vreg 7) (vreg 5) 43), .e5op (.vpsraq (vreg 7) (vreg 7) 63),
+    .e5Load (vreg 8) (at_ .r8 HK01), .e5op (.vpternlogq (vreg 5) (vreg 7) (vreg 8) (tl fun a b c => a ^^ (!b && c))),
+    .e5op (.shift .vpsllq (vreg 16) (vreg 5) 47), .e5op (.vpsraq (vreg 16) (vreg 16) 63),
+    (if h = 0 then .e5op (.vpternlogq (vreg 17) (vreg 7) (vreg 7) (tl fun _ b _ => !b)) else .e5op (.vmovdqa64 (vreg 17) (vreg 7))),
+    .e5Load (vreg 9) (at_ .r8 HK4), .e5op (.bin .vpandq (vreg 11) (vreg 5) (vreg 9)),
+    .e5op (.shift .vpsrlq (vreg 12) (vreg 11) 3), .e5op (.shift .vpsrlq (vreg 13) (vreg 11) 6),
+    .e5op (.shift .vpsrlq (vreg 14) (vreg 11) 9),
+    .e5op (.vpternlogq (vreg 11) (vreg 12) (vreg 13) (tl fun a b c => a || b || c)),
+    .e5op (.bin .vporq (vreg 11) (vreg 11) (vreg 14)),
+    .e5op (.shift .vpsllq (vreg 12) (vreg 11) 1), .e5op (.shift .vpsllq (vreg 13) (vreg 11) 33),
+    .e5Load (vreg 4) (at_ .r8 HCIDX), .e5op (.vpternlogq (vreg 4) (vreg 12) (vreg 13) (tl fun a b c => a && (b || c))),
+    .e5Load (vreg 15) (at_ .r8 HONE32), .e5op (.bin .vporq (vreg 4) (vreg 4) (vreg 15))]
+
+/-- Word `l` of the leaf's entries (column `l` of both tables), into `zmm r`. -/
+def hcol (l r : Nat) : List Instr :=
+  [.e5Load (vreg 0) (at_ .rdx (256 * l)), .e5Load (vreg 1) (at_ .rdx (256 * l + 64)),
+    .e5Load (vreg 2) (at_ .rdx (256 * l + 128)), .e5Load (vreg 3) (at_ .rdx (256 * l + 192)),
+    .e5Load (vreg 5) (at_ .rdx (24576 + 256 * l)), .e5Load (vreg 6) (at_ .rdx (24576 + 256 * l + 64)),
+    .e5Load (vreg 7) (at_ .rdx (24576 + 256 * l + 128)), .e5Load (vreg 8) (at_ .rdx (24576 + 256 * l + 192)),
+    .e5op (.vpermt2d (vreg 0) (vreg 4) (vreg 1)), .e5op (.vpermt2d (vreg 2) (vreg 4) (vreg 3)),
+    .e5op (.vpternlogq (vreg 0) (vreg 2) (vreg 16) (tl fun a b c => if c then b else a)),
+    .e5op (.vpermt2d (vreg 5) (vreg 4) (vreg 6)), .e5op (.vpermt2d (vreg 7) (vreg 4) (vreg 8)),
+    .e5op (.vpternlogq (vreg 5) (vreg 7) (vreg 16) (tl fun a b c => if c then b else a)),
+    .vpblendmq (vreg r) .k1 (vreg 0) (vreg 5)]
+
+/-- Limb `j` of the six words in `zmm20`–`zmm25` into `zmm26`. -/
+def hlimb (j : Nat) : List Instr :=
+  let w := 20 + 3 * (j / 4)
+  match j % 4 with
+  | 0 => [.e5op (.bin .vpandq (vreg 26) (vreg w) (vreg 15))]
+  | 1 => [.e5op (.shift .vpsrlq (vreg 26) (vreg w) 48), .e5op (.shift .vpsllq (vreg 27) (vreg (w + 1)) 16),
+      .e5op (.vpternlogq (vreg 26) (vreg 27) (vreg 15) (tl fun a b c => a || (b && c)))]
+  | 2 => [.e5op (.shift .vpsrlq (vreg 26) (vreg (w + 1)) 32), .e5op (.shift .vpsllq (vreg 27) (vreg (w + 2)) 32),
+      .e5op (.vpternlogq (vreg 26) (vreg 27) (vreg 15) (tl fun a b c => a || (b && c)))]
+  | _ => [.e5op (.shift .vpsrlq (vreg 26) (vreg (w + 2)) 16)]
+
+/-- The pointers of input `v` (leaf `i = v / 2`, `i' = i % 8`): the constants (`r8`), table `i'` (`rdx`), its three
+bytes of the scalar's buffer at `r11` (`rbx`), and the slot (`rcx`). -/
 def selPtrs (al pS v s : Nat) : List Instr :=
   let c := v / 2 % 8
-  [.mov .r8 (.reg .r9), .alu .add .r8 (.imm (BitVec.ofNat 32 tablesSize)),
-    .mov .rdx (.reg .r9), .alu .add .rdx (.imm (BitVec.ofNat 32 (4096 * c))),
-    .mov .rbx (.reg .r11), .alu .add .rbx (.imm (BitVec.ofNat 32 (6 * c))),
+  [.leaSym .r8 "VG_P384_HSEL_IFMA", .leaSym .rdx "VG_P384_HCOMB64", .alu .add .rdx (.imm (BitVec.ofNat 32 (3072 * c))),
+    .mov .rbx (.reg .r11), .alu .add .rbx (.imm (BitVec.ofNat 32 (3 * c))),
     .mov .rcx (.reg .rdi), .alu .add .rcx (.imm (BitVec.ofNat 32 (poff al (pS + 8 * s))))]
 
-/-- The selection of coordinate `a` (`x`, or `y` for `a = 1`) of a leaf in half `h` of the quadwords, from the
-pointers `selPtrs` sets. -/
+/-- The selection of coordinate `a` of a leaf in row `h`. -/
 def selBody (a h : Nat) : List Instr :=
-  digits ++ (if a = 0 then [] else (List.range 8).map (fun j => .e5Load (vreg (18 + j)) (at_ .r8 (TWOP j)))) ++
-    (List.range 8).flatMap (fun j => colHalf h (8 * a + j))
+  hdigits h ++ (List.range 6).flatMap (fun w => hcol (6 * a + w) (20 + w)) ++
+    [.e5Load (vreg 15) (at_ .r8 HM48)] ++
+    (List.range 8).flatMap fun j => hlimb j ++
+      (if a = 0 then [] else
+        [.e5Load (vreg 27) (at_ .r8 (HTWOP j)), .e5op (.bin .vpsubq (vreg 27) (vreg 27) (vreg 26)),
+          .e5op (.vpternlogq (vreg 26) (vreg 27) (vreg 17) (tl fun a b c => if c then b else a))]) ++
+      [.evStore (at_ .rcx (32 * j)) (vreg 26)]
 
 /-- Input `v` of the comb step (leaf `i = v / 2`'s `x`, or its `y` for odd `v`: table `i % 8`, leaf half `i / 8`)
 selected into slot `s` (place `pS + 8 s`), with the tables at `r9` and the scalar's buffer at `r11`. -/

@@ -229,6 +229,10 @@ pub(crate) mod vg_p384_pair8_ifma;
 pub(crate) mod vg_p384_sel_x0_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_sqr4_ifma.rs"]
+pub(crate) mod vg_p384_sqr4_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_sel_x1_ifma.rs"]
 pub(crate) mod vg_p384_sel_x1_ifma;
 
