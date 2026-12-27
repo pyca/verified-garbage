@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.Wide
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.X86_64.Sse
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -810,6 +811,37 @@ theorem wideP_ok (hW : 2 * W ≤ 2 ^ 64) (hW32 : W % 32 = 0) : ∀ (V : Prog isa
     obtain ⟨b', h1, rfl⟩ := Option.map_eq_some_iff.1 e
     exact Sim.loop (wideP_ok hW hW32 b h1) c
   | .ite .., _, e | .call .., _, e | .frame .., _, e | .icall .., _, e => by simp only [wideP, reduceCtorEq] at e
+
+/-- As `wideP`, also through calls: each function called is the 512-bit one of the 256-bit one's, named by `nm`. -/
+def wideC (nm : String → String) : Prog isa → Option (Prog isa)
+  | .block l => (wideL l).map .block
+  | .seq a b => (wideC nm a).bind fun a' => (wideC nm b).map (.seq a')
+  | .loop b c => (wideC nm b).map (.loop · c)
+  | .call n b => (wideC nm b).map (.call (nm n))
+  | _ => none
+
+/-- Inlined, it is `wideP`'s of the inlined code. -/
+theorem wideC_inline (nm : String → String) : ∀ (V : Prog isa) {Z : Prog isa}, wideC nm V = some Z →
+    wideP V.inlineAll = some Z.inlineAll
+  | .block l, Z, e => by
+    obtain ⟨l', h1, rfl⟩ := Option.map_eq_some_iff.1 e
+    simp only [Code.inlineAll, wideP, h1, Option.map_some]
+  | .seq a b, Z, e => by
+    obtain ⟨a', h1, h2⟩ := Option.bind_eq_some_iff.1 e
+    obtain ⟨b', h3, rfl⟩ := Option.map_eq_some_iff.1 h2
+    simp only [Code.inlineAll, wideP, wideC_inline nm a h1, wideC_inline nm b h3, Option.bind_some, Option.map_some]
+  | .loop b c, Z, e => by
+    obtain ⟨b', h1, rfl⟩ := Option.map_eq_some_iff.1 e
+    simp only [Code.inlineAll, wideP, wideC_inline nm b h1, Option.map_some]
+  | .call n b, Z, e => by
+    obtain ⟨b', h1, rfl⟩ := Option.map_eq_some_iff.1 e
+    simp only [Code.inlineAll]
+    exact wideC_inline nm b h1
+  | .ite .., _, e | .frame .., _, e | .icall .., _, e => by simp only [wideC, reduceCtorEq] at e
+
+theorem wideC_ok (hW : 2 * W ≤ 2 ^ 64) (hW32 : W % 32 = 0) (nm : String → String) {V Z : Prog isa}
+    (e : wideC nm V = some Z) : Sim W base Z.inlineAll V.inlineAll :=
+  wideP_ok hW hW32 _ (wideC_inline nm V e)
 
 end
 
