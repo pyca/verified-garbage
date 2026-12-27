@@ -3175,6 +3175,11 @@ The tables are generated from the code by `ci/algorithms_table.py`.
   is. A program making many short calls can set it once around them with
   `verified_garbage::dit::scope`. On CPUs without `FEAT_DIT`, Arm makes no
   timing statement at all.
+* **In Go, the timing modes are Go's.** The generated Go code neither sets
+  nor checks PSTATE.DIT or, on amd64, the MXCSR value that some Intel
+  processors' vector multiplies need to take a time independent of their
+  data (MCDT); the Rust dispatchers set the latter. Go sets them around the
+  calls it wants them for (`go/README.md`, "Timing modes: DIT and MCDT").
 * **PPC64LE's multiplies are constant time only on the cores surveyed.** The
   Power ISA makes no architectural promise about the timing of any
   instruction. The model has no division and only the 64-bit multiplies

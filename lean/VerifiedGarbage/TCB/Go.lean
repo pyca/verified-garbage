@@ -23,7 +23,7 @@ architecture:
     function with `.p2align 6`), in
     Go's syntax where its assembler has the instruction, and otherwise as
     the model's machine code (see "What Go's assembler is trusted with");
-  * for every function Go code calls (`Rust.Checked.callable`), an ABI0
+  * for every artifact, which Go code calls, an ABI0
     *stub*, `TEXT ·name(SB), $<frame>-<args>`, whose prologue, which Go's
     assembler writes, grows the goroutine's stack if it must ("The stack"),
     and which loads the arguments from Go's argument frame into the
@@ -48,10 +48,9 @@ the NIST curves' `ec`, `ecdh` and `ecdsa` are `nistec`, `mlkem768` is
 this repository's module, `go/`), so that what is generated and what is
 written by hand are told apart by directory. A package's files have its
 functions and what they call, and nothing of another package: each has its
-own internal functions, tables, variables and `init`, and the function that
-sets the mode (`Api.mode`), which only its stubs call (`packageArts`). Go code
+own internal functions, tables, variables and `init` (`packageArts`). Go code
 calls its exported names: each function's dispatcher (`autoName`:
-`ECDHP384Auto`), and `CheckMode` (`modeCheck`), for the tests.
+`ECDHP384Auto`).
 
 What differs between this module and a copy of the package in another tree
 (Go's standard library keeps such code in `crypto/internal/fips140/`),
@@ -148,13 +147,21 @@ bytes (`internal/abi/stack.go`) that every check leaves below the frame.
 So a stub may be called at any depth of a goroutine's stack, and by any Go
 function.
 
-## Who sets the mode
+## The timing modes are Go's
 
-`Arch.mode` (`Rust.ModeOwner`) says who sets the mode the code's timing
-rests on (`Abi.mode`) for code Go calls. Where it is the stub
-(`ModeOwner.stub`, amd64's MXCSR), a stub may find that it cannot set it,
-and then does not run the function: it has a second result, `ok`, and the
-dispatcher panics unless it is true (`modeCheck`).
+The time some of the code's instructions take is independent of their data
+only in a mode of the CPU (`Abi.mode`): on arm64, with PSTATE.DIT on; on
+amd64, on the Intel processors that MXCSR-configuration-dependent timing
+(MCDT) affects, for the vector multiplies on Intel's list, with MXCSR holding
+`0x1FBF` ("MCDT" in `TCB/X86_64/Isa.lean`). In Go that mode is Go's to set
+(`Rust.ModeOwner.runtime`), around the calls it wants it for: nothing here
+sets, checks or saves it. The emitted code neither reads nor writes it (the
+printers refuse the instructions that do: `TCB/X86_64/Go/Print.lean`,
+`TCB/AArch64/Go/Print.lean`), and is proven to return with it as it was
+called (`TCB/X86_64/Go/Target.lean`, `TCB/AArch64/Go/Target.lean`); a
+function that changes it (`Api.mode`) has no stub or dispatcher
+(`packageArts`). So what the contracts say of the time those instructions
+take holds only where Go has set the mode.
 -/
 
 @[expose] public section
@@ -186,13 +193,13 @@ def tableData (n : String) (ws : List (BitVec 64)) : String :=
 
 /-! ## Go declarations -/
 
-/-- Go's reserved words, the stubs' results' names, and `g`, which no
+/-- Go's reserved words, the stubs' result's name, and `g`, which no
 parameter may be named: Go's arm64 assembler reads `g+off(FP)` as an operand
 of the register `g` (`R28`), not as the argument named `g`. -/
 def goKeywords : List String :=
   ["break", "case", "chan", "const", "continue", "default", "defer", "else", "fallthrough",
     "for", "func", "go", "goto", "if", "import", "interface", "map", "package", "range",
-    "return", "select", "struct", "switch", "type", "var", "ok", "ret", "g"]
+    "return", "select", "struct", "switch", "type", "var", "ret", "g"]
 
 /-- A parameter name is a Go identifier of lowercase letters, digits and
 underscores, not a reserved word nor a stub's result's name. -/
@@ -249,31 +256,27 @@ def roundUp (n a : Nat) : Nat := (n + a - 1) / a * a
 
 /-- A stub's ABI0 argument frame: each word the stub passes with its offset
 (every word aligned to its size, in order); the offset of the result `ret`,
-a `uint32`, if the function returns one, and that of `ok`, a `bool`, if the
-stub has one, the results starting after the arguments, aligned to 8, `ok`
-right after `ret`; and the frame's size: the last result's end, or with no
+a `uint32`, if the function returns one, after the arguments, aligned to 8;
+and the frame's size: the result's end, or with no
 result the last argument's, unaligned, as Go's `vet` asmdecl computes it
 (`asmParseDecl`: it aligns the offset to the pointer size only before
 results, and does not align the end). -/
 structure Frame where
   args : List (Word × Nat)
   ret : Option Nat
-  ok : Option Nat
   size : Nat
   deriving Repr, DecidableEq
 
 /-- The argument frame of a stub of the words `ws`, with the result `ret` or
-not, and with `ok` or not. -/
-def Frame.of (ws : List Word) (ret ok : Bool) : Frame :=
+not. -/
+def Frame.of (ws : List Word) (ret : Bool) : Frame :=
   let (args, end_) := ws.foldl (init := ([], 0)) fun (acc, off) w =>
     let o := roundUp off w.size
     (if w.pass then acc ++ [(w, o)] else acc, o + w.size)
   let r := roundUp end_ 8
-  let okOff := if ret then r + 4 else r
   { args
     ret := if ret then some r else none
-    ok := if ok then some okOff else none
-    size := if ok then okOff + 1 else if ret then r + 4 else end_ }
+    size := if ret then r + 4 else end_ }
 
 /-- The algorithm an `Api`'s module names: its first word, without the digits
 it ends in (its parameters): `ec` of `ec_p384_compressed`, `mlkem` of
@@ -285,7 +288,7 @@ def algorithmOf (module : String) : String :=
 initialisms (`ECDH`, `AVX2`): add a new algorithm's or feature's here. One
 that is missing is only written `Ecdh`. -/
 def goInitialisms : List String :=
-  ["ec", "ecdh", "ecdsa", "mcdt", "mldsa", "mlkem", "adx", "avx", "avx2", "avx512", "bmi2",
+  ["ec", "ecdh", "ecdsa", "mldsa", "mlkem", "adx", "avx", "avx2", "avx512", "bmi2",
     "ifma", "neon", "shani", "sve", "vbmi2"]
 
 /-- A word of a name as Go's mixed caps have it after the first: in capitals
@@ -357,8 +360,6 @@ structure Arch where
   /-- Go's name of the CPU in its features' variables (`featureVar`): `X86`
   of `cpu.X86HasAVX2`. -/
   cpu : String
-  /-- Who sets the mode of the target (`Abi.mode`) for code Go calls. -/
-  mode : ModeOwner
   /-- The flags of a file-local function's `TEXT`, which declares a frame
   (`frame`) or not. -/
   textFlags : (framed : Bool) → String
@@ -381,13 +382,9 @@ structure Arch where
   /-- The body of the stub of the file-local function `fn`, after its
   `TEXT`: it loads the arguments of `frame` into the calling convention's
   registers, and stores those after them in its frame, where the convention
-  passes them on the stack (`argRegs`, `stubFrame`), calls `fn`, and stores its result if `frame` has one, and `ok`
-  if `frame` has one. With `enter`, the file-local function that sets the mode
-  (`ModeOwner.stub`), which it calls first. -/
-  stub : (fn : String) → (frame : Frame) → (enter : Option String) → String
-  /-- What `Arch.dispatchers`' `modeCheck` says the mode is, in a panic and
-  in documentation, where a stub sets it (`ModeOwner.stub`). -/
-  modeDoc : String := ""
+  passes them on the stack (`argRegs`, `stubFrame`), calls `fn`, and stores its
+  result if `frame` has one. -/
+  stub : (fn : String) → (frame : Frame) → String
   /-- The stack a stub with `n` arguments on the stack adds to its function's,
   below the frame it declares, which its prologue checks ("The stack"). -/
   stubStack : (n : Nat) → Nat
@@ -415,9 +412,6 @@ def Arch.checkStackBudget (a : EmitArtifact) : Option String :=
 (`ISA.requires`'s names; see the module docs): `deps.X86HasAVX512IFMA`, as
 Go's `cpu.X86HasAVX512IFMA`. -/
 def Arch.featureVar (f : String) : String := s!"deps.{A.cpu}Has{featureName f}"
-
-/-- Whether the stubs have the result `ok` (see "Who sets the mode"). -/
-def Arch.hasOk : Bool := A.mode = .stub
 
 /-- The Go text of a line of a function's body. -/
 def Arch.goLine : Line → String
@@ -462,12 +456,10 @@ def Arch.checkLines (name : String) (lines : List Line) : Except String Unit := 
 
 /-! ## Stubs -/
 
-/-- What the stub of an artifact is: its Go parameters, and the function
-that sets the mode, if it calls it first. -/
+/-- What the stub of an artifact is: its Go parameters. -/
 structure Stub where
   art : EmitArtifact
   params : List GoParam
-  enter : Option String
 
 /-- The words of the stub's argument frame. -/
 def Stub.words (s : Stub) : List Word := s.params.flatMap (·.words)
@@ -498,24 +490,16 @@ def Arch.checkStub (a : EmitArtifact) : Except String Unit := do
   if let some why := A.refuse a then
     throw s!"{t}: {a.name} {why}"
 
-/-- The stub of `a` (after `checkStub`): with the function that sets the
-mode where the stub does and `needs a` (`Rust.needsMcdtIn`). -/
-def Arch.stubOf (needs : EmitArtifact → Bool) (a : EmitArtifact) : Stub :=
+/-- The stub of `a` (after `Arch.checkStub`). -/
+def stubOf (a : EmitArtifact) : Stub :=
   { art := a
-    params := match paramsOf a.sig with | .ok ps => ps | .error _ => []
-    enter := if A.mode = .stub && needs a then some mcdtEnter else none }
+    params := match paramsOf a.sig with | .ok ps => ps | .error _ => [] }
 
 /-- The parameters of the stub's Go declaration. -/
 def Stub.decl (s : Stub) : String := ", ".intercalate (s.params.map fun p => s!"{p.name} {p.ty}")
 
-/-- The results of the Go declaration of a stub that returns `ret` or not:
-`ret`, and `ok` where the stubs have it. -/
-def Arch.results (ret : Bool) : String :=
-  match ret, A.hasOk with
-  | true, true => "(ret uint32, ok bool)"
-  | true, false => "(ret uint32)"
-  | false, true => "(ok bool)"
-  | false, false => ""
+/-- The result of the Go declaration of a stub that returns `ret` or not. -/
+def results (ret : Bool) : String := if ret then "(ret uint32)" else ""
 
 /-- A Go signature's parameters and its results `res`, if any. -/
 def withResults (params res : String) : String :=
@@ -525,18 +509,18 @@ def withResults (params res : String) : String :=
 `decl`, whose argument words are `ws` and which returns `ret` or not: before
 it, as Go's generated assembly has them, its declaration and the CPU
 features it requires (`needs`). -/
-def Arch.stubAsm (name decl : String) (ws : List Word) (ret : Bool) (needs : List String)
-    (enter : Option String) : String :=
-  let frame := Frame.of ws ret A.hasOk
+def Arch.stubAsm (name decl : String) (ws : List Word) (ret : Bool) (needs : List String) :
+    String :=
+  let frame := Frame.of ws ret
   let features := ", ".intercalate (needs.map featureName)
-  s!"\n// func {goName name}{withResults decl (A.results ret)}\n" ++
+  s!"\n// func {goName name}{withResults decl (results ret)}\n" ++
   (if needs.isEmpty then "" else s!"// Requires: {features}\n") ++
   s!"TEXT ·{goName name}(SB), ${A.stubFrame (frame.args.length - A.argRegs)}-\
     {frame.size}\n" ++
-  A.stub name frame enter
+  A.stub name frame
 
 def Arch.stubText (s : Stub) : String :=
-  A.stubAsm s.art.name s.decl s.words s.hasRet s.art.features s.enter
+  A.stubAsm s.art.name s.decl s.words s.hasRet s.art.features
 
 /-! ## Documentation -/
 
@@ -567,53 +551,16 @@ def goDoc (name doc : String) : String :=
       String.join ((wrapLine 80 "//   - " "//     " (l.drop 2).toString).map (· ++ "\n"))
     else String.join ((wrapLine 80 "// " "// " l).map (· ++ "\n")))
 
-/-- `doc` with the paragraph `p` before its `# Safety` section, if it has one. -/
-def insertBeforeSafety (doc p : String) : String :=
-  match doc.splitOn "\n\n# Safety\n\n" with
-  | [d, rest] => d ++ "\n\n" ++ p ++ "\n\n# Safety\n\n" ++ rest
-  | _ => doc ++ "\n\n" ++ p
-
-/-- What a stub's `ok` says, where it has one: whether it ran the function,
-which it does unless it calls the function that sets the mode and that
-function returns 0. -/
-def Arch.okDoc (s : Stub) : String :=
-  match s.enter, s.hasRet with
-  | some enter, true =>
-    s!"This is its ABI0 stub, which returns ok false and ret 0, without running it, if and \
-      only if {enter} returns 0: if {A.modeDoc}; and otherwise ok true and ret what it returns."
-  | some enter, false =>
-    s!"This is its ABI0 stub, which returns ok false, without running it, if and only if \
-      {enter} returns 0: if {A.modeDoc}; and otherwise runs it and returns ok true."
-  | none, true => "This is its ABI0 stub, which returns ok true and ret what it returns."
-  | none, false => "This is its ABI0 stub, which runs it and returns ok true."
-
 /-- The stub's Go declaration, with its function's documentation as the
 Rust emitter writes it (but the bytes it writes, which the Go package has no
-constant for), and what `ok` says, if it has one. -/
-def Arch.stubDecl (s : Stub) : String :=
+constant for). -/
+def stubDecl (s : Stub) : String :=
   let a := s.art
   let doc := Rust.fullDoc.fullDocWith a a.name a.stack [] a.features (Rust.residueDoc [a])
-  let doc := if A.hasOk then insertBeforeSafety doc (A.okDoc s) else doc
   s!"\n{goDoc (goName a.name) doc}//\n//go:noescape\nfunc {goName a.name}\
-    {withResults s.decl (A.results s.hasRet)}\n"
+    {withResults s.decl (results s.hasRet)}\n"
 
 /-! ## Dispatchers -/
-
-/-- The name of the function the dispatchers call with their stub's `ok`,
-which panics unless it is true (`modeCheck`). -/
-def modeCheckName : String := "CheckMode"
-
-/-- That function, once in the package `pkg`, where the stubs have `ok`: a
-stub's `ok` is false only if the mode is not one Go code leaves it in, so
-only a test that calls it with false reaches its panic, for which it is
-exported. -/
-def Arch.modeCheck (pkg : String) : String :=
-  String.join ((wrapLine 80 "// " "// " s!"{modeCheckName} panics unless ok: a stub returns ok \
-    false only if {A.modeDoc} (see each stub's documentation).").map (· ++ "\n")) ++
-  s!"func {modeCheckName}(ok bool) \{\n" ++
-  "\tif !ok {\n" ++
-  "\t\t// Go code never does that.\n" ++
-  s!"\t\tpanic(\"{pkg}: internal error: {A.modeDoc}\")\n\t}\n}\n"
 
 /-- The Go name of the dispatcher of the function whose base is `b`
 (`Rust.dispatcher`'s `<name>_auto`). -/
@@ -665,7 +612,7 @@ def Arch.useVars (pkg : String) (dispatched : List (Stub × List Stub)) : String
 and then `base`, which needs no feature, documented as the Rust emitter
 documents its dispatcher: the base's documentation, for the largest stack of
 its implementations and without CPU features. -/
-def Arch.dispatcher (base : Stub) (ss : List Stub) : String :=
+def dispatcher (base : Stub) (ss : List Stub) : String :=
   let args := ", ".intercalate (base.params.map (·.name))
   let b := base.art
   let all := b :: ss.map (·.art)
@@ -676,24 +623,14 @@ def Arch.dispatcher (base : Stub) (ss : List Stub) : String :=
       s!"It runs the first of these implementations that its variable allows (`use…`), in \
         the order of their registration file: " ++
       ", ".intercalate ((ss ++ [base]).map (goName ·.art.name))
-  let note := order ++ (if A.hasOk then
-      s!", and panics ({modeCheckName}) if its stub did not run it: if {A.modeDoc}."
-    else ".")
+  let note := order ++ "."
   let doc := Rust.fullDoc.fullDocWith b s!"{b.name}_auto" stack [] [] (note :: Rust.residueDoc all)
   let ret := base.hasRet
-  let body := match A.hasOk, ret with
-    | true, _ =>
-      let res := if ret then "r, ok" else "ok"
-      (if ret then "\tvar r uint32\n" else "") ++ "\tvar ok bool\n\t" ++
-      String.join (ss.map fun s =>
-        s!"if {useVar base.art s.art} \{\n\t\t{res} = {goName s.art.name}({args})\n\t} else ") ++
-      s!"\{\n\t\t{res} = {goName b.name}({args})\n\t}\n\t{modeCheckName}(ok)\n" ++
-      (if ret then "\treturn r\n" else "")
-    | false, true =>
+  let body := if ret then
       String.join (ss.map fun s =>
         s!"\tif {useVar base.art s.art} \{\n\t\treturn {goName s.art.name}({args})\n\t}\n") ++
       s!"\treturn {goName b.name}({args})\n"
-    | false, false =>
+    else
       String.join (ss.map fun s =>
         s!"\tif {useVar base.art s.art} \{\n\t\t{goName s.art.name}({args})\n\t\treturn\n\t}\n") ++
       s!"\t{goName b.name}({args})\n"
@@ -739,22 +676,22 @@ could then not call. -/
 def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
     Except String (List (String × String)) := do
   let t := A.target.name
-  let c := Rust.Checked.of A.target as A.mode
+  let c := Rust.Checked.of A.target as .runtime
   c.check
-  let own := c.callable
+  let own := c.arts
   let fns := (← c.ps.mapM fun p => A.text p.own.name p.own.code p.lines) ++
     (← c.l.hs.mapM fun h => A.text h.name h.code h.lines)
   for f in fns do A.checkLines f.name f.lines
   forMPar own A.checkStub
-  let stubs := own.map (A.stubOf c.needs)
+  let stubs := own.map stubOf
   let stubOfName (n : String) := stubs.find? (·.art.name == n)
-  let groups := c.modules.flatMap fun m => groupsOf ((c.inModule m).filter (·.api.mode.isNone))
+  let groups := c.modules.flatMap fun m => groupsOf (c.inModule m)
   for g in groups do
     unless g.base.features.isEmpty do
       throw s!"{t}: {g.base.name}, a function's base implementation, requires CPU features"
   let dispatched : List (Stub × List Stub) := groups.filterMap fun g =>
     (stubOfName g.base.name).map fun b => (b, g.arms.filterMap fun a => stubOfName a.impl.name)
-  let dispatchers := dispatched.map fun (b, ss) => A.dispatcher b ss
+  let dispatchers := dispatched.map fun (b, ss) => dispatcher b ss
   -- The tables, each once.
   let tables := (c.ps.flatMap (·.tables) ++ c.l.hs.flatMap (·.tables)).foldl (init := [])
     fun acc (n, ws) => if acc.any (·.1 == n) then acc else acc ++ [(n, ws)]
@@ -765,27 +702,25 @@ def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
   let useVars := A.useVars pkg dispatched
   let go := header ++ "\n//go:build !purego\n\npackage " ++ pkg ++ "\n" ++
     (if useVars.isEmpty then "" else s!"\nimport \"{depsImport}\"\n") ++ useVars ++
-    String.join (stubs.map A.stubDecl) ++ String.join dispatchers ++
-    (if A.hasOk && !dispatchers.isEmpty then "\n" ++ A.modeCheck pkg else "")
+    String.join (stubs.map stubDecl) ++ String.join dispatchers
   return [(s!"{packageDir pkg}/vg_{A.goarch}.s", asm),
     (s!"{packageDir pkg}/vg_{A.goarch}.go", go)]
 
 /-- The artifacts `as` of a Go target by package, in the order the packages
-first have one: each package's (`packageOf` of its `Api`'s module), and with
-them, in each package, the functions that change the mode (`Api.mode`), which
-only stubs call and which belong to no algorithm, since a stub calls only a
-function of its own file. An error if a function of another algorithm is in
-no package (`packages`). -/
+first have one: each package's (`packageOf` of its `Api`'s module). An error if
+a function of an algorithm is in no package (`packages`), or one changes the
+mode the code's timing rests on (`Api.mode`), which is Go's to set ("The timing
+modes are Go's"). -/
 def packageArts {T : Target} (as : List (Artifact T)) :
-    Except String (List (String × List (Artifact T))) :=
-  let algos := as.filter (·.api.mode.isNone)
-  match algos.find? (packageOf ·.api.module |>.isNone) with
-  | some a => .error s!"{a.name}: its module {a.api.module} is of the algorithm \
-      {algorithmOf a.api.module}, which has no Go package (`Go.packages`)"
-  | none =>
-    let pkgs := Rust.dedup (algos.filterMap (packageOf ·.api.module))
-    .ok (pkgs.map fun p =>
-      (p, as.filter fun a => a.api.mode.isSome || packageOf a.api.module == some p))
+    Except String (List (String × List (Artifact T))) := do
+  for a in as do
+    if a.api.mode.isSome then
+      throw s!"{a.name} changes the mode the code's timing rests on, which is Go's to set"
+    if (packageOf a.api.module).isNone then
+      throw s!"{a.name}: its module {a.api.module} is of the algorithm \
+        {algorithmOf a.api.module}, which has no Go package (`Go.packages`)"
+  return (Rust.dedup (as.filterMap (packageOf ·.api.module))).map fun p =>
+    (p, as.filter (packageOf ·.api.module == some p))
 
 /-- The generated files of the Go targets `all`, each architecture's: those
 of each of its packages (`packageArts`, `Arch.files`), of the artifacts of
