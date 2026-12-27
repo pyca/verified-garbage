@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Sha3.Stream
 import VerifiedGarbage.Proof.Sha3.X86.Stream.Absorb
 import VerifiedGarbage.Proof.MlKem.Mem
@@ -56,7 +57,7 @@ structure AbsArgs (s : State) (S D W : BitVec 32) (rate pos len : Nat) : Prop wh
   pos : s.gpr .edx = BitVec.ofNat 32 pos
   src : s.gpr .esi = D
   len : s.gpr .edi = BitVec.ofNat 32 len
-  ws : s.gpr .ebp = W
+  ws : s.gpr .ebx = W
 
 theorem absorb_pre {s : State} {E S D W : BitVec 32} {rate pos len : Nat} (hesp : s.gpr .esp = E)
     (ha : AbsArgs s S D W rate pos len) (hk : KBufs E S W) (fD : D.toNat + len ≤ 2 ^ 32)
@@ -448,18 +449,27 @@ theorem aset_ok (d : Reg) (a : Arg) (ha : aok a = true) (s : State) (hx : AOk s)
     have e : o = 20 + 4 * ((o - 20) / 4) := by omega
     refine wp_ldm (b := .esp) rfl (by rw [e]; exact hx _ (by omega)) fun s1 u => WP.block_nil ⟨u.gpr, only_upd u⟩
   | scr o =>
-    refine wp_mov fun s1 u1 => wp_addi fun s2 u2 => WP.block_nil ⟨?_, ?_⟩
-    · rw [u2.gpr, u1.gpr]; rfl
-    · exact ((only_upd u1).trans (only_upd u2)).mono fun r hr => by simpa using hr
+    simp only [Impl.SlhDsa.X86.Shake.Arg.set]
+    split
+    · rename_i hb
+      subst hb
+      exact wp_addi fun s1 u1 => WP.block_nil ⟨by rw [u1.gpr]; rfl, only_upd u1⟩
+    · refine wp_mov fun s1 u1 => wp_addi fun s2 u2 => WP.block_nil ⟨?_, ?_⟩
+      · rw [u2.gpr, u1.gpr]; rfl
+      · exact ((only_upd u1).trans (only_upd u2)).mono fun r hr => by simpa using hr
   | imm v => exact wp_movi fun s1 u => WP.block_nil ⟨u.gpr, only_upd u⟩
   | ret => exact wp_mov fun s1 u => WP.block_nil ⟨u.gpr, only_upd u⟩
 
-/-- Distinct registers but `esp` and `ebx`, each argument fit, and `eax`
-read only before it is written. -/
+/-- Distinct registers but `esp`, and `ebx` only last (its argument is then
+read from `ebx` before it is written), each argument fit, and `eax` read
+only before it is written. -/
 def argsOk : List (Reg × Arg) → Bool
   | [] => true
-  | (d, a) :: as => aok a && d != .esp && d != .ebx &&
+  | (d, a) :: as => aok a && d != .esp && (d != .ebx || as.isEmpty) &&
       as.all (fun da => da.1 != d && (d != .eax || !aret da.2)) && argsOk as
+
+/-- No argument goes in `ebx`. -/
+def argsNoB (as : List (Reg × Arg)) : Bool := as.all (·.1 != .ebx)
 
 theorem aval_only {d : Reg} (hd : d ≠ .esp) (hb : d ≠ .ebx) {s s1 : State} (o : Only [d] s s1) (a : Arg)
     (ha : aok a = true) (hr : d ≠ .eax ∨ aret a = false) : aval s1 a = aval s a := by
@@ -490,6 +500,10 @@ theorem setArgs_ok : ∀ (as : List (Reg × Arg)), argsOk as = true → ∀ s : 
     simp only [argsOk, Bool.and_eq_true, bne_iff_ne, ne_eq, List.all_eq_true, Bool.or_eq_true,
       Bool.not_eq_true'] at h
     obtain ⟨⟨⟨⟨ha, hd⟩, hb⟩, hall⟩, hrest⟩ := h
+    have hb' : as ≠ [] → d ≠ .ebx := fun hn e => by
+      rcases hb with hb | hb
+      · exact hb e
+      · exact hn (List.isEmpty_iff.mp hb)
     simp only [setArgs, List.flatMap_cons]
     rw [WP.block_append_iff]
     refine WP.mono (aset_ok d a ha s hx) fun s1 ⟨h1, o1⟩ => ?_
@@ -508,29 +522,33 @@ theorem setArgs_ok : ∀ (as : List (Reg × Arg)), argsOk as = true → ∀ s : 
             rcases List.mem_cons.mp hda with rfl | hm
             · exact hrest.1.1.1.1
             · exact ih hm hrest.2
-        rw [h2 da hda, aval_only hd hb o1 da.2 hok ((hall da hda).2.elim .inl fun h' => .inr h')]
+        rw [h2 da hda, aval_only hd (hb' (List.ne_nil_of_mem hda)) o1 da.2 hok
+          ((hall da hda).2.elim .inl fun h' => .inr h')]
     · exact (o1.trans o2).mono (by simp)
 
 /-- The moves of the arguments `as` from `s` to `s₁`. -/
 def SetPost (as : List (Reg × Arg)) (s s₁ : State) : Prop :=
   (∀ da ∈ as, s₁.gpr da.1 = aval s da.2) ∧ Only (as.map (·.1)) s s₁
 
-theorem argsOk_regs : ∀ {as : List (Reg × Arg)}, argsOk as = true → ∀ r ∈ as.map (·.1), r ≠ .esp ∧ r ≠ .ebx
+theorem argsOk_regs : ∀ {as : List (Reg × Arg)}, argsOk as = true → ∀ r ∈ as.map (·.1), r ≠ .esp
   | [], _, _, h => by simp at h
   | (d, a) :: as, h, r, hr => by
     simp only [argsOk, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
     simp only [List.map_cons, List.mem_cons] at hr
     rcases hr with rfl | hr
-    · exact ⟨h.1.1.1.2, h.1.1.2⟩
+    · exact h.1.1.1.2
     · exact argsOk_regs h.2 r hr
 
 theorem SetPost.esp {as : List (Reg × Arg)} (ho : argsOk as = true) {s s₁ : State} (h : SetPost as s s₁) :
     s₁.gpr .esp = s.gpr .esp :=
-  h.2.gpr _ fun hm => (argsOk_regs ho _ hm).1 rfl
+  h.2.gpr _ fun hm => (argsOk_regs ho _ hm) rfl
 
-theorem SetPost.ebx {as : List (Reg × Arg)} (ho : argsOk as = true) {s s₁ : State} (h : SetPost as s s₁) :
+theorem SetPost.ebx {as : List (Reg × Arg)} (hb : argsNoB as = true) {s s₁ : State} (h : SetPost as s s₁) :
     s₁.gpr .ebx = s.gpr .ebx :=
-  h.2.gpr _ fun hm => (argsOk_regs ho _ hm).2 rfl
+  h.2.gpr _ fun hm => by
+    obtain ⟨x, hx, e⟩ := List.mem_map.mp hm
+    have := List.all_eq_true.mp hb x hx
+    simp [e] at this
 
 end Args
 
@@ -761,13 +779,45 @@ theorem KC.call {s₀ s s' : State} (he : Ent p s₀) (hk : KC p s₀ s) (e₁ :
     · have := h.le hn; exact Offset.disjoint _ (by omega) (by omega) (by omega)
     · exact kp_stk he h h'
 
+/-- `KC`, for the state after a call's moves with `ebx` back at `scratch`. -/
+theorem KC.regsB {s₀ s s₁ : State} (hk : KC p s₀ s) (hs : s₁.gpr .esp = s.gpr .esp) (hrd : s₁.rd = s.rd)
+    (hwr : s₁.wr = s.wr) (hm : s₁.mem = s.mem) : KC p s₀ (s₁.setReg .ebx (arg s₀ 7)) :=
+  hk.regs (by rw [RegUpd.gpr_setReg_self, hk.bx]) (by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), hs]) hrd hwr hm
+
+/-- A callee keeps what it keeps for the states with `ebx` set to the same value. -/
+theorem calleeB {s₁ s' : State} {v : BitVec 32} (e₃ : ∀ r ∈ calleeSaved, s'.gpr r = s₁.gpr r) :
+    ∀ r ∈ calleeSaved, (s'.setReg .ebx v).gpr r = (s₁.setReg .ebx v).gpr r := by
+  intro r hr
+  simp only [RegUpd.gpr_setReg]
+  split
+  · rfl
+  · exact e₃ r hr
+
+/-- `ebx` back at `scratch` (`unKs`), after a call that took the sponge's
+working space in it. -/
+theorem unKs_piece
+    (hA : ∀ s₀ s, BPre p s₀ → A s₀ s → s.gpr .ebx = KS s₀ ∧ KC p s₀ (s.setReg .ebx (arg s₀ 7)))
+    (hQ : ∀ s₀ s s', BPre p s₀ → A s₀ s → KC p s₀ s' → s'.mem = s.mem →
+      (∀ r, r ≠ .ebx → s'.gpr r = s.gpr r) → B s₀ s') :
+    Piece (BPre p) (VPub p) A B (.block Impl.SlhDsa.X86.Shake.unKs) :=
+  pieceSse [.ebx] (fun s₀ s h₀ ha => by
+      obtain ⟨hb, hc⟩ := hA s₀ s h₀ ha
+      refine Wp.wp_subi fun s₁ u _ _ => WP.block_nil ?_
+      refine hQ s₀ s s₁ h₀ ha (hc.regs ?_ (by rw [u.other _ (by decide)]; rfl) (by rw [u.rd]; rfl)
+        (by rw [u.wr]; rfl) (by rw [u.mem]; rfl)) u.mem fun r hr => u.other r hr
+      rw [u.gpr, hb, KS, BitVec.add_sub_cancel]; rfl)
+    (fun s₀ s₀' s s' h₀ h₀' hq ha ha' r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      rw [(hA s₀ s h₀ ha).1, (hA s₀' s' h₀' ha').1, KS, KS, hq.args 7 (by decide)]) (hc := .block [] 1024) rfl
+
 /-- The arguments of a call of `vg_keccak_absorb_scratch`. -/
 abbrev absArgs (src len pos : Arg) : List (Reg × Arg) :=
-  [(.edx, pos), (.eax, .scr Layout.oStream), (.ecx, .imm 136), (.esi, src), (.edi, len), (.ebp, .scr oKs)]
+  [(.edx, pos), (.eax, .scr Layout.oStream), (.ecx, .imm 136), (.esi, src), (.edi, len), (.ebx, .scr oKs)]
 
 theorem kabs_eq (src len pos : Arg) : Impl.SlhDsa.X86.Shake.kabs src len pos =
-    .seq (.block (setArgs (absArgs src len pos)))
-      (Impl.MlKem.X86.callRet rs6 "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb) := rfl
+    .seq (.seq (.block (setArgs (absArgs src len pos)))
+      (Impl.MlKem.X86.callRet rs6 "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb))
+      (.block Impl.SlhDsa.X86.Shake.unKs) := rfl
 
 /-- A call of `vg_keccak_absorb_scratch`, continuing the message at the
 position `q s₀` with the `nb s₀` bytes at `dp s₀`. -/
@@ -785,6 +835,15 @@ theorem kabs_piece (src len pos : Arg) (dp : State → BitVec 32) (nb q : State 
         Repr s'.mem (at' (SA s₀) Layout.oStream) 136 (msg ++ bytesAt s.mem ((dp s₀).setWidth 64) (nb s₀))) →
       (s'.gpr .eax).toNat = (q s₀ + nb s₀) % 136 → B s₀ s') :
     Piece (BPre p) (VPub p) A B (Impl.SlhDsa.X86.Shake.kabs src len pos) := by
+  rw [kabs_eq]
+  refine Piece.seq (B := fun s₀ u => ∃ s, A s₀ s ∧ u.gpr .ebx = KS s₀ ∧ KC p s₀ (u.setReg .ebx (arg s₀ 7)) ∧
+      Frame [⟨at' (SA s₀) Layout.oStream, 200⟩, ⟨at' (SA s₀) oKs, 640⟩, cStk p s₀] s.mem u.mem ∧
+      (∀ msg, Repr s.mem (at' (SA s₀) Layout.oStream) 136 msg → q s₀ = msg.length % 136 →
+        Repr u.mem (at' (SA s₀) Layout.oStream) 136 (msg ++ bytesAt s.mem ((dp s₀).setWidth 64) (nb s₀))) ∧
+      (u.gpr .eax).toNat = (q s₀ + nb s₀) % 136) ?_
+    (unKs_piece (fun s₀ u _ ⟨_, _, hb, hc, _⟩ => ⟨hb, hc⟩)
+      fun s₀ u u' h₀ ⟨s, ha, _, _, fr, hr, he⟩ hc' hm ho => hQ s₀ s u' h₀ ha hc' (by rw [hm]; exact fr)
+        (fun msg h1 h2 => by rw [hm]; exact hr msg h1 h2) (by rw [ho .eax (by decide)]; exact he))
   obtain hargs : ∀ s₀ s s₁, BPre p s₀ → A s₀ s → SetPost (absArgs src len pos) s s₁ →
       AbsArgs s₁ (ST s₀) (dp s₀) (KS s₀) 136 (q s₀) (nb s₀) := by
     intro s₀ s s₁ h₀ ha hs
@@ -795,13 +854,12 @@ theorem kabs_piece (src len pos : Arg) (dp : State → BitVec 32) (nb q : State 
     have e1 := hs.1 (.ecx, .imm 136) (by simp)
     have e3 := hs.1 (.esi, src) (by simp)
     have e4 := hs.1 (.edi, len) (by simp)
-    have e5 := hs.1 (.ebp, .scr oKs) (by simp)
+    have e5 := hs.1 (.ebx, .scr oKs) (by simp)
     simp only [aval, hk.bx] at e0 e1 e5
     rw [v₃] at e2
     rw [v₁] at e3
     rw [v₂] at e4
     exact ⟨e0, e1, e2, e3, e4, e5⟩
-  rw [kabs_eq]
   refine argsRet_piece (Proof.Sha3.X86.Stream.Absorb.absorb_verified.1)
     Proof.Sha3.X86.Stream.Absorb.absorb_verified.2.1 absorb_nosp (by decide) (by decide) tt hA hok
     (fun s₀ => [reg32 (dp s₀) (nb s₀)]) (fun s₀ => [reg32 (ST s₀) 200, reg32 (KS s₀) 640, below (E1 s₀) 24])
@@ -832,7 +890,7 @@ theorem kabs_piece (src len pos : Arg) (dp : State → BitVec 32) (nb q : State 
     exact args6_eq hE hsp (absArgs_eq a a') _ _
   · have hk := hA s₀ s h₀ ha
     have hc1 : Ctx p s₀ s₁ := hk.ctx.regs (hs.esp hok) hs.2.rd hs.2.wr hs.2.mem
-    have hk1 : KC p s₀ s₁ := hk.regs (hs.ebx hok) (hs.esp hok) hs.2.rd hs.2.wr hs.2.mem
+    have hk1 : KC p s₀ (s₁.setReg .ebx (arg s₀ 7)) := hk.regsB (hs.esp hok) hs.2.rd hs.2.wr hs.2.mem
     have a := hargs s₀ s s₁ h₀ ha hs
     obtain ⟨hql, hd⟩ := hb s₀ h₀
     have hsp : s₁.gpr .esp = E1 s₀ := hc1.sp
@@ -850,8 +908,8 @@ theorem kabs_piece (src len pos : Arg) (dp : State → BitVec 32) (nb q : State 
       · exact ⟨_, by simp, b40 h₀.1 (by omega)⟩
       · exact ⟨_, by simp, b40 h₀.1 (by omega)⟩
     obtain ⟨s₂, m₂, g₂, post⟩ := post
-    refine hQ s₀ s s' h₀ ha (hk1.call h₀.1 e₁ e₂ e₃ fr' fun r hr => ?_) (by rw [← hs.2.mem]; exact fr')
-      (fun msg hm hp => ?_) ?_
+    refine ⟨s, ha, (e₃ .ebx (by decide)).trans a.ws, hk1.call h₀.1 e₁ e₂ (calleeB e₃) fr' (fun r hr => ?_),
+      by rw [← hs.2.mem]; exact fr', fun msg hm hp => ?_, ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · exact .inl rfl
@@ -931,7 +989,7 @@ theorem kpad_piece (pos : Arg) (q : State → Nat) {ht : Taint.Hint VG.X86.Taint
     exact args5_eq hE hsp (padArgs_eq a a') _ _
   · have hk := hA s₀ s h₀ ha
     have hc1 : Ctx p s₀ s₁ := hk.ctx.regs (hs.esp hok) hs.2.rd hs.2.wr hs.2.mem
-    have hk1 : KC p s₀ s₁ := hk.regs (hs.ebx hok) (hs.esp hok) hs.2.rd hs.2.wr hs.2.mem
+    have hk1 : KC p s₀ s₁ := hk.regs (hs.ebx rfl) (hs.esp hok) hs.2.rd hs.2.wr hs.2.mem
     have a := hargs s₀ s s₁ h₀ ha hs
     have hsp : s₁.gpr .esp = E1 s₀ := hc1.sp
     have hE := (kbufs h₀.1).hE
@@ -962,11 +1020,12 @@ theorem kpad_piece (pos : Arg) (q : State → Nat) {ht : Taint.Hint VG.X86.Taint
 
 /-- The arguments of a call of `vg_keccak_squeeze_scratch`. -/
 abbrev sqzArgs (dst : Arg) (len : Nat) : List (Reg × Arg) :=
-  [(.eax, .scr Layout.oStream), (.ecx, .imm 136), (.edx, .imm 0), (.esi, dst), (.edi, .imm len), (.ebp, .scr oKs)]
+  [(.eax, .scr Layout.oStream), (.ecx, .imm 136), (.edx, .imm 0), (.esi, dst), (.edi, .imm len), (.ebx, .scr oKs)]
 
 theorem ksqz_eq (dst : Arg) (len : Nat) : Impl.SlhDsa.X86.Shake.ksqz dst len =
-    .seq (.block (setArgs (sqzArgs dst len)))
-      (Impl.MlKem.X86.callWith rs6 "vg_keccak_squeeze_scratch" Impl.Sha3.X86.Stream.squeeze) := rfl
+    .seq (.seq (.block (setArgs (sqzArgs dst len)))
+      (Impl.MlKem.X86.callWith rs6 "vg_keccak_squeeze_scratch" Impl.Sha3.X86.Stream.squeeze))
+      (.block Impl.SlhDsa.X86.Shake.unKs) := rfl
 
 /-- A call of `vg_keccak_squeeze_scratch` of `len` bytes to `scratch + o`. -/
 theorem ksqz_piece (o len : Nat) (ho : 30304 ≤ o ∧ o + len ≤ 30368) {ht : Taint.Hint VG.X86.Taint.T}
@@ -977,6 +1036,12 @@ theorem ksqz_piece (o len : Nat) (ho : 30304 ≤ o ∧ o + len ≤ 30368) {ht : 
       bytesAt s'.mem (at' (SA s₀) o) len = squeezeFrom 136 (stateAt s.mem (at' (SA s₀) Layout.oStream)) 0 len →
       B s₀ s') :
     Piece (BPre p) (VPub p) A B (Impl.SlhDsa.X86.Shake.ksqz (.scr o) len) := by
+  rw [ksqz_eq]
+  refine Piece.seq (B := fun s₀ u => ∃ s, A s₀ s ∧ u.gpr .ebx = KS s₀ ∧ KC p s₀ (u.setReg .ebx (arg s₀ 7)) ∧
+      Frame [⟨at' (SA s₀) Layout.oStream, 200⟩, ⟨at' (SA s₀) o, len⟩, ⟨at' (SA s₀) oKs, 640⟩, cStk p s₀] s.mem u.mem ∧
+      bytesAt u.mem (at' (SA s₀) o) len = squeezeFrom 136 (stateAt s.mem (at' (SA s₀) Layout.oStream)) 0 len) ?_
+    (unKs_piece (fun s₀ u _ ⟨_, _, hb, hc, _⟩ => ⟨hb, hc⟩)
+      fun s₀ u u' h₀ ⟨s, ha, _, _, fr, hr⟩ hc' hm _ => hQ s₀ s u' h₀ ha hc' (by rw [hm]; exact fr) (by rw [hm]; exact hr))
   have hok : argsOk (sqzArgs (.scr o) len) = true := by simp [argsOk, aok, aret]
   obtain hargs : ∀ s₀ s s₁, BPre p s₀ → A s₀ s → SetPost (sqzArgs (.scr o) len) s s₁ →
       AbsArgs s₁ (ST s₀) (arg s₀ 7 + BitVec.ofNat 32 o) (KS s₀) 136 0 len := by
@@ -987,12 +1052,11 @@ theorem ksqz_piece (o len : Nat) (ho : 30304 ≤ o ∧ o + len ≤ 30368) {ht : 
     have e2 := hs.1 (.edx, .imm 0) (by simp)
     have e3 := hs.1 (.esi, .scr o) (by simp)
     have e4 := hs.1 (.edi, .imm len) (by simp)
-    have e5 := hs.1 (.ebp, .scr oKs) (by simp)
+    have e5 := hs.1 (.ebx, .scr oKs) (by simp)
     simp only [aval, hk.bx] at e0 e1 e2 e3 e4 e5
     exact ⟨e0, e1, e2, e3, e4, e5⟩
   have eO : ∀ {s₀}, Ent p s₀ → reg32 (arg s₀ 7 + BitVec.ofNat 32 o) len = ⟨at' (SA s₀) o, len⟩ :=
     fun he => reg_scr he (by omega)
-  rw [ksqz_eq]
   refine argsWith_piece (Proof.Sha3.X86.Stream.Squeeze.squeeze_verified.1)
     Proof.Sha3.X86.Stream.Squeeze.squeeze_verified.2.1 squeeze_nosp (by decide) (by decide) tt hA hok
     (fun _ => []) (fun s₀ => [reg32 (ST s₀) 200, reg32 (arg s₀ 7 + BitVec.ofNat 32 o) len, reg32 (KS s₀) 640,
@@ -1026,7 +1090,7 @@ theorem ksqz_piece (o len : Nat) (ho : 30304 ≤ o ∧ o + len ≤ 30368) {ht : 
     exact args6_eq hE hsp (absArgs_eq a a') _ _
   · have hk := hA s₀ s h₀ ha
     have hc1 : Ctx p s₀ s₁ := hk.ctx.regs (hs.esp hok) hs.2.rd hs.2.wr hs.2.mem
-    have hk1 : KC p s₀ s₁ := hk.regs (hs.ebx hok) (hs.esp hok) hs.2.rd hs.2.wr hs.2.mem
+    have hk1 : KC p s₀ (s₁.setReg .ebx (arg s₀ 7)) := hk.regsB (hs.esp hok) hs.2.rd hs.2.wr hs.2.mem
     have a := hargs s₀ s s₁ h₀ ha hs
     have hsp : s₁.gpr .esp = E1 s₀ := hc1.sp
     have hE := (kbufs h₀.1).hE
@@ -1045,7 +1109,8 @@ theorem ksqz_piece (o len : Nat) (ho : 30304 ≤ o ∧ o + len ≤ 30368) {ht : 
       · exact ⟨_, by simp, b40 h₀.1 (by omega)⟩
       · exact ⟨_, by simp, b40 h₀.1 (by omega)⟩
     obtain ⟨s₂, m₂, post⟩ := post
-    refine hQ s₀ s s' h₀ ha (hk1.call h₀.1 e₁ e₂ e₃ fr' fun r hr => ?_) (by rw [← hs.2.mem]; exact fr') ?_
+    refine ⟨s, ha, (e₃ .ebx (by decide)).trans a.ws, hk1.call h₀.1 e₁ e₂ (calleeB e₃) fr' (fun r hr => ?_),
+      by rw [← hs.2.mem]; exact fr', ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · exact .inl rfl

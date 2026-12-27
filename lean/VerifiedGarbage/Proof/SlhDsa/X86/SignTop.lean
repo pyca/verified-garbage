@@ -57,7 +57,7 @@ open VG.Proof.SlhDsa (layerTree forsAdrs treeAdrs)
 
 theorem argSet_nosp {d : Reg} (hd : d ≠ .esp) (a : Arg) :
     ∀ i ∈ Arg.set d a, Taint.clobbers i .esp = false := by
-  cases a <;> simp [Arg.set, Impl.SlhDsa.X86.scr, Taint.clobbers, Taint.dst, hd]
+  cases a <;> simp only [Arg.set] <;> (try split) <;> simp [Impl.SlhDsa.X86.scr, Taint.clobbers, Taint.dst, hd]
 
 theorem setArgs_nosp : ∀ (as : List (Reg × Arg)), (as.all fun x => x.1 != .esp) = true →
     NoSp (.block (setArgs as))
@@ -69,8 +69,10 @@ theorem setArgs_nosp : ∀ (as : List (Reg × Arg)), (as.all fun x => x.1 != .es
     · exact argSet_nosp h.1 a i hi
     · exact setArgs_nosp as h.2 i (by simpa [VG.instrs, setArgs] using hi)
 
+theorem unKs_nosp : NoSp (.block Impl.SlhDsa.X86.Shake.unKs) := NoSp.of_all (by kernel_rfl)
+
 theorem kabs_nosp (src len pos : Arg) : NoSp (kabs src len pos) := by
-  refine NoSp.seq (setArgs_nosp _ rfl) fun i hi => ?_
+  refine NoSp.seq (NoSp.seq (setArgs_nosp _ rfl) fun i hi => ?_) unKs_nosp
   simp only [VG.instrs, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hi
   rcases hi with (rfl | hi) | rfl
   · rfl
@@ -81,7 +83,7 @@ theorem kpad_nosp (pos : Arg) : NoSp (kpad pos) :=
   NoSp.seq (setArgs_nosp _ rfl) (NoSp.callWith Proof.MlKem.X86.pad_nosp)
 
 theorem ksqz_nosp (dst : Arg) (len : Nat) : NoSp (ksqz dst len) :=
-  NoSp.seq (setArgs_nosp _ rfl) (NoSp.callWith Proof.MlKem.X86.squeeze_nosp)
+  NoSp.seq (NoSp.seq (setArgs_nosp _ rfl) (NoSp.callWith Proof.MlKem.X86.squeeze_nosp)) unKs_nosp
 
 theorem zero_nosp : NoSp (.block zeroState) := NoSp.of_all (by kernel_rfl)
 

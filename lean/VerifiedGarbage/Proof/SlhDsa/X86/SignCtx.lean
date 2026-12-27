@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.MlKem.Mem
 
 /-!
@@ -430,18 +431,27 @@ theorem Arg.set_ok (d : Reg) (a : Arg) (ha : argOk a = true) (s : State) (hx : A
     obtain ⟨rfl, i, hi, rfl⟩ := ha
     exact wp_ldm (b := .esp) rfl (hx i hi) fun s1 u => WP.block_nil ⟨u.gpr, only_upd u⟩
   | scr o =>
-    refine wp_mov fun s1 u1 => wp_addi fun s2 u2 => WP.block_nil ⟨?_, ?_⟩
-    · rw [u2.gpr, u1.gpr]; rfl
-    · exact ((only_upd u1).trans (only_upd u2)).mono fun r hr => by simpa using hr
+    simp only [Impl.SlhDsa.X86.Shake.Arg.set]
+    split
+    · rename_i hb
+      subst hb
+      exact wp_addi fun s1 u1 => WP.block_nil ⟨by rw [u1.gpr]; rfl, only_upd u1⟩
+    · refine wp_mov fun s1 u1 => wp_addi fun s2 u2 => WP.block_nil ⟨?_, ?_⟩
+      · rw [u2.gpr, u1.gpr]; rfl
+      · exact ((only_upd u1).trans (only_upd u2)).mono fun r hr => by simpa using hr
   | imm v => exact wp_movi fun s1 u => WP.block_nil ⟨u.gpr, only_upd u⟩
   | ret => exact wp_mov fun s1 u => WP.block_nil ⟨u.gpr, only_upd u⟩
 
-/-- Distinct registers but `esp` and `ebx`, each argument fit, and `eax`
-read only before it is written. -/
+/-- Distinct registers but `esp`, and `ebx` only last (its argument is then
+read from `ebx` before it is written), each argument fit, and `eax` read
+only before it is written. -/
 def argsOk : List (Reg × Arg) → Bool
   | [] => true
-  | (d, a) :: as => argOk a && d != .esp && d != .ebx &&
+  | (d, a) :: as => argOk a && d != .esp && (d != .ebx || as.isEmpty) &&
       as.all (fun da => da.1 != d && (d != .eax || !isRet da.2)) && argsOk as
+
+/-- No argument goes in `ebx`. -/
+def argsNoB (as : List (Reg × Arg)) : Bool := as.all (·.1 != .ebx)
 
 theorem argVal_only {d : Reg} (hd : d ≠ .esp) (hb : d ≠ .ebx) {s s1 : State} (o : Only [d] s s1) (a : Arg)
     (ha : argOk a = true) (hr : d ≠ .eax ∨ isRet a = false) : argVal s1 a = argVal s a := by
@@ -472,6 +482,10 @@ theorem setArgs_ok : ∀ (as : List (Reg × Arg)), argsOk as = true → ∀ s : 
     simp only [argsOk, Bool.and_eq_true, bne_iff_ne, ne_eq, List.all_eq_true, Bool.or_eq_true,
       Bool.not_eq_true'] at h
     obtain ⟨⟨⟨⟨ha, hd⟩, hb⟩, hall⟩, hrest⟩ := h
+    have hb' : as ≠ [] → d ≠ .ebx := fun hn e => by
+      rcases hb with hb | hb
+      · exact hb e
+      · exact hn (List.isEmpty_iff.mp hb)
     simp only [Impl.SlhDsa.X86.Shake.setArgs, List.flatMap_cons]
     rw [WP.block_append_iff]
     refine WP.mono (Arg.set_ok d a ha s hx) fun s1 ⟨h1, o1⟩ => ?_
@@ -482,7 +496,8 @@ theorem setArgs_ok : ∀ (as : List (Reg × Arg)), argsOk as = true → ∀ s : 
           exact (hall x hx').1 hx''), h1]
       · have hok : argsOk as = true := hrest
         have hda' : argOk da.2 = true := argsOk_arg hok da hda
-        rw [h2 da hda, argVal_only hd hb o1 da.2 hda' ((hall da hda).2.elim .inl fun h' => .inr h')]
+        rw [h2 da hda, argVal_only hd (hb' (List.ne_nil_of_mem hda)) o1 da.2 hda'
+          ((hall da hda).2.elim .inl fun h' => .inr h')]
     · exact (o1.trans o2).mono (by simp)
 where
   argsOk_arg : ∀ {as : List (Reg × Arg)}, argsOk as = true → ∀ da ∈ as, argOk da.2 = true
@@ -493,13 +508,13 @@ where
       · exact h.1.1.1.1
       · exact argsOk_arg h.2 da hda
 
-theorem argsOk_regs : ∀ {as : List (Reg × Arg)}, argsOk as = true → ∀ r ∈ as.map (·.1), r ≠ .esp ∧ r ≠ .ebx
+theorem argsOk_regs : ∀ {as : List (Reg × Arg)}, argsOk as = true → ∀ r ∈ as.map (·.1), r ≠ .esp
   | [], _, _, h => by simp at h
   | (d, a) :: as, h, r, hr => by
     simp only [argsOk, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
     simp only [List.map_cons, List.mem_cons] at hr
     rcases hr with rfl | hr
-    · exact ⟨h.1.1.1.2, h.1.1.2⟩
+    · exact h.1.1.1.2
     · exact argsOk_regs h.2 r hr
 
 /-- The moves of the arguments `as` from `s` to `s₁`. -/
@@ -508,15 +523,35 @@ def SetPost (as : List (Reg × Arg)) (s s₁ : State) : Prop :=
 
 theorem SetPost.esp {as : List (Reg × Arg)} (ho : argsOk as = true) {s s₁ : State} (h : SetPost as s s₁) :
     s₁.gpr .esp = s.gpr .esp :=
-  h.2.gpr _ fun hm => (argsOk_regs ho _ hm).1 rfl
+  h.2.gpr _ fun hm => (argsOk_regs ho _ hm) rfl
 
-theorem SetPost.ebx {as : List (Reg × Arg)} (ho : argsOk as = true) {s s₁ : State} (h : SetPost as s s₁) :
+theorem SetPost.ebx {as : List (Reg × Arg)} (hb : argsNoB as = true) {s s₁ : State} (h : SetPost as s s₁) :
     s₁.gpr .ebx = s.gpr .ebx :=
-  h.2.gpr _ fun hm => (argsOk_regs ho _ hm).2 rfl
+  h.2.gpr _ fun hm => by
+    obtain ⟨x, hx, e⟩ := List.mem_map.mp hm
+    have := List.all_eq_true.mp hb x hx
+    simp [e] at this
 
 theorem SetPost.ctx {p : Params} {stack : Nat} {s₀ : State} {as : List (Reg × Arg)} (ho : argsOk as = true)
-    {s s₁ : State} (hs : SetPost as s s₁) (hc : Ctx p stack s₀ s) : Ctx p stack s₀ s₁ :=
-  hc.regs hs.2.rd hs.2.wr hs.2.mem (hs.esp ho) (hs.ebx ho)
+    (hb : argsNoB as = true) {s s₁ : State} (hs : SetPost as s s₁) (hc : Ctx p stack s₀ s) : Ctx p stack s₀ s₁ :=
+  hc.regs hs.2.rd hs.2.wr hs.2.mem (hs.esp ho) (hs.ebx hb)
+
+/-- `Ctx.keep` for states whose `ebx` is set to the same value. -/
+theorem Ctx.keepB {p : Params} {stack : Nat} {s₀ t t' : State} {v : BitVec 32}
+    (hc : Ctx p stack s₀ (t.setReg .ebx v)) (he : Ent p stack s₀) (hn : p.n ≤ 32) (hrd : t'.rd = t.rd)
+    (hwr : t'.wr = t.wr) (hsp : t'.gpr .esp = t.gpr .esp) {rs : List Region} (hf : Frame rs t.mem t'.mem)
+    (hrs : ∀ r ∈ rs, Free p stack s₀ r) : Ctx p stack s₀ (t'.setReg .ebx v) :=
+  hc.keep he hn hrd hwr (by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_setReg_of_ne _ _ (by decide), hsp])
+    (by rw [RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_self]) hf hrs
+
+/-- After moves whose last puts `ebx + o` in `ebx`: the context, for the
+state with `ebx` back at `scratch`. -/
+theorem SetPost.ctxB {p : Params} {stack : Nat} {s₀ : State} {as : List (Reg × Arg)} (ho : argsOk as = true)
+    {s s₁ : State} (hs : SetPost as s s₁) (hc : Ctx p stack s₀ s) :
+    Ctx p stack s₀ (s₁.setReg .ebx (s.gpr .ebx)) :=
+  hc.regs (by rw [RegUpd.rd_setReg, hs.2.rd]) (by rw [RegUpd.wr_setReg, hs.2.wr])
+    (by rw [RegUpd.mem_setReg, hs.2.mem]) (by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), hs.esp ho])
+    (RegUpd.gpr_setReg_self _ _ _)
 
 theorem Ctx0.aOk {p : Params} {stack : Nat} {s₀ t : State} (hc : Ctx0 p stack s₀ t) (he : Ent p stack s₀) : AOk t :=
   fun _ hi => hc.argIn he hi

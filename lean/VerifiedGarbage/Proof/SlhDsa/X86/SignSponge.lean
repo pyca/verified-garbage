@@ -78,7 +78,7 @@ theorem zero_piece (hn : p.n ≤ 32) (hA : ∀ s₀ s, Ent p stack s₀ → A s�
 /-- The arguments of a call of `vg_keccak_absorb`. -/
 abbrev absArgs (src len pos : Arg) : List (Reg × Arg) :=
   [(.edx, pos), (.eax, .scr Layout.oStream), (.ecx, .imm 136), (.esi, src), (.edi, len),
-    (.ebp, .scr Impl.SlhDsa.X86.Shake.oKs)]
+    (.ebx, .scr Impl.SlhDsa.X86.Shake.oKs)]
 
 /-- The position `vg_keccak_absorb` returns. -/
 theorem absorb_eax {s s₂ : State} {E S D W : BitVec 32} {pos len : Nat} (hesp : s.gpr .esp = E)
@@ -143,6 +143,14 @@ theorem kabs_piece (hn : p.n ≤ 32) (src len pos : Arg) (dp : State → BitVec 
         Repr s'.mem (ST s₀) 136 (msg ++ bytesAt s.mem ((dp s₀).setWidth 64) (nl s₀))) →
       (s'.gpr .eax).toNat = (q s₀ + nl s₀) % 136 → B s₀ s') :
     Piece (Ent p stack) (SPub p) A B (kabs src len pos) := by
+  refine Piece.seq (B := fun s₀ u => ∃ s, A s₀ s ∧ u.gpr .ebx = KS32 s₀ ∧
+      Ctx p stack s₀ (u.setReg .ebx (arg s₀ 7)) ∧ Frame [⟨ST s₀, 200⟩, ⟨KS s₀, 640⟩, below (E1 s₀) 40] s.mem u.mem ∧
+      (∀ msg, Repr s.mem (ST s₀) 136 msg → q s₀ = msg.length % 136 →
+        Repr u.mem (ST s₀) 136 (msg ++ bytesAt s.mem ((dp s₀).setWidth 64) (nl s₀))) ∧
+      (u.gpr .eax).toNat = (q s₀ + nl s₀) % 136) ?_
+    (unKs_piece (fun s₀ u _ ⟨_, _, hb, hc, _⟩ => ⟨hb, hc⟩)
+      fun s₀ u u' h₀ ⟨s, ha, _, _, fr, hr, he⟩ hc' hm ho => hQ s₀ s u' h₀ ha hc' (by rw [hm]; exact fr)
+        (fun msg h1 h2 => by rw [hm]; exact hr msg h1 h2) (by rw [ho .eax (by decide)]; exact he))
   obtain hargs : ∀ s₀ s s₁, Ent p stack s₀ → A s₀ s → SetPost (absArgs src len pos) s s₁ →
       AbsArgs s₁ (ST32 s₀) (dp s₀) (KS32 s₀) 136 (q s₀) (nl s₀) := by
     intro s₀ s s₁ h₀ ha hs
@@ -153,30 +161,29 @@ theorem kabs_piece (hn : p.n ≤ 32) (src len pos : Arg) (dp : State → BitVec 
     obtain e1 := hs.1 (.ecx, .imm 136) (by simp)
     obtain e3 := hs.1 (.esi, src) (by simp)
     obtain e4 := hs.1 (.edi, len) (by simp)
-    obtain e5 := hs.1 (.ebp, .scr Impl.SlhDsa.X86.Shake.oKs) (by simp)
+    obtain e5 := hs.1 (.ebx, .scr Impl.SlhDsa.X86.Shake.oKs) (by simp)
     simp only [argVal, hc.ebx] at e0 e1 e5
     rw [v₃] at e2
     rw [v₁] at e3
     rw [v₂] at e4
     exact ⟨e0, e1, e2, e3, e4, e5⟩
-  have := argsRet_piece (B := B) (rs := rs6) (c := Impl.Sha3.X86.Stream.absorb) (n := "vg_keccak_absorb_scratch") Proof.Sha3.X86.Stream.Absorb.absorb_verified.1
+  refine argsRet_piece (rs := rs6) (c := Impl.Sha3.X86.Stream.absorb) (n := "vg_keccak_absorb_scratch") Proof.Sha3.X86.Stream.Absorb.absorb_verified.1
     Proof.Sha3.X86.Stream.Absorb.absorb_verified.2.1 absorb_nosp (by decide) (by decide) tt hA hok
     (fun s₀ => [reg32 (dp s₀) (nl s₀)])
     (fun s₀ => [reg32 (ST32 s₀) 200, reg32 (KS32 s₀) 640, below (E1 s₀) 24])
     (fun s₀ s₀' h₀ h₀' hq => ?_) (fun s₀ h₀ => ?_) (fun s₀ s s₁ h₀ ha hs => ?_)
     (fun s₀ s₀' s s' s₁ s₁' h₀ h₀' hq ha ha' hs hs' => ?_) (fun s₀ s s₁ s' h₀ ha hs e₁ e₂ e₃ fr post => ?_)
-  · exact this
   · obtain ⟨d₁, d₂, -⟩ := hdn s₀ s₀' h₀ h₀' hq
     refine ⟨by rw [d₁, d₂], ?_⟩
     simp only [ST32, KS32, E1, E0, hq.esp, hq.args 7 (by decide)]
   · have := e40 h₀
     rw [absorb_stack]; simp only [List.length_cons, List.length_nil]; omega_using [this]
   · obtain hc := hA s₀ s h₀ ha
-    obtain hc1 := SetPost.ctx hok hs hc
+    obtain hc1 := SetPost.ctxB hok hs hc
     obtain ⟨hql, hnl, hfit, hin, dS, dK, kD⟩ := hb s₀ h₀
-    refine absorb_pre hc1.esp (hargs s₀ s s₁ h₀ ha hs) (kbufs h₀) hfit (by rw [regST h₀]; exact dS)
+    refine absorb_pre ((hs.esp hok).trans hc.esp) (hargs s₀ s s₁ h₀ ha hs) (kbufs h₀) hfit (by rw [regST h₀]; exact dS)
       (by rw [regKS h₀]; exact dK) (kD.sub_left (kb_stk h₀ (by have := h₀.st; omega_arith))) (by decide) hql hnl
-      (by rw [hc1.rd, hc1.wr]; exact hin) (by rw [regST h₀]; exact withinScr hc1 h₀ (by decide))
+      (by rw [hs.2.rd, hs.2.wr, hc.rd, hc.wr]; exact hin) (by rw [regST h₀]; exact withinScr hc1 h₀ (by decide))
       (by rw [regKS h₀]; exact withinScr hc1 h₀ (by decide))
   · have a := hargs s₀ s s₁ h₀ ha hs
     obtain a' := hargs s₀' s' s₁' h₀' ha' hs'
@@ -189,16 +196,17 @@ theorem kabs_piece (hn : p.n ≤ 32) (src len pos : Arg) (dp : State → BitVec 
       rw [hs.esp hok, (hA s₀ s h₀ ha).esp]; exact e40 h₀
     exact args6_eq hE hsp (absArgs_eq a a') _ _
   · obtain hc := hA s₀ s h₀ ha
-    obtain hc1 := SetPost.ctx hok hs hc
+    obtain hc1 := SetPost.ctxB hok hs hc
+    rw [hc.ebx] at hc1
     obtain a := hargs s₀ s s₁ h₀ ha hs
     obtain ⟨hql, hnl, -, -, -, -, kD⟩ := hb s₀ h₀
-    have hsp : s₁.gpr .esp = E1 s₀ := hc1.esp
+    have hsp : s₁.gpr .esp = E1 s₀ := (hs.esp hok).trans hc.esp
     obtain hE := e40 h₀
     rw [absorb_stack, hsp] at fr
     obtain ⟨s₂, m₂, g₂, post⟩ := post
-    refine hQ s₀ s s' h₀ ha (hc1.keep h₀ hn e₁ e₂ (e₃ .esp (by decide)) (e₃ .ebx (by decide)) fr
-      (kfree h₀ hn (a := 24) (by decide) (by decide))) (by rw [← hs.2.mem]; exact kframe h₀ (a := 24) (by decide) (by decide) fr)
-      (fun msg hm hp => ?_) ?_
+    refine ⟨s, ha, (e₃ .ebx (by decide)).trans a.ws, hc1.keepB h₀ hn e₁ e₂ (e₃ .esp (by decide)) fr
+      (kfree h₀ hn (a := 24) (by decide) (by decide)), by rw [← hs.2.mem]; exact kframe h₀ (a := 24) (by decide) (by decide) fr,
+      fun msg hm hp => ?_, ?_⟩
     · have := absorb_post hsp a hE hnl (by decide) (by omega_using [hql])
         (kbufs h₀).bS
         (kD.sub_left (kb_stk h₀ (by have := h₀.st; omega_arith))) (s := s₁) (E := E1 s₀) ⟨s₂, m₂, post⟩ msg
@@ -245,7 +253,7 @@ theorem kpad_piece (hn : p.n ≤ 32) (pos : Arg) (q : State → Nat) (hok : args
       have := e40 h₀
       rw [pad_stack]; simp only [List.length_cons, List.length_nil]; omega_using [this])
     (fun s₀ s s₁ h₀ ha hs => by
-      obtain hc1 := SetPost.ctx hok hs (hA s₀ s h₀ ha)
+      obtain hc1 := SetPost.ctx hok rfl hs (hA s₀ s h₀ ha)
       exact pad_pre hc1.esp (hargs s₀ s s₁ h₀ ha hs) (kbufs h₀) (by decide) (hb s₀ h₀)
         (by rw [regST h₀]; exact withinScr hc1 h₀ (by decide))
         (by rw [regKS h₀]; exact withinScr hc1 h₀ (by decide)))
@@ -260,7 +268,7 @@ theorem kpad_piece (hn : p.n ≤ 32) (pos : Arg) (q : State → Nat) (hok : args
         rw [hs.esp hok, (hA s₀ s h₀ ha).esp]; exact e40 h₀
       exact args5_eq hE hsp (padArgs_eq a a') _ _)
     (fun s₀ s s₁ s' h₀ ha hs e₁ e₂ e₃ fr post => by
-      obtain hc1 := SetPost.ctx hok hs (hA s₀ s h₀ ha)
+      obtain hc1 := SetPost.ctx hok rfl hs (hA s₀ s h₀ ha)
       obtain a := hargs s₀ s s₁ h₀ ha hs
       have hsp : s₁.gpr .esp = E1 s₀ := hc1.esp
       obtain hE := e40 h₀
@@ -280,7 +288,7 @@ theorem kpad_piece (hn : p.n ≤ 32) (pos : Arg) (q : State → Nat) (hok : args
 /-- The arguments of a call of `vg_keccak_squeeze`. -/
 abbrev sqzArgs (dst : Arg) (len : Nat) : List (Reg × Arg) :=
   [(.eax, .scr Layout.oStream), (.ecx, .imm 136), (.edx, .imm 0), (.esi, dst), (.edi, .imm len),
-    (.ebp, .scr Impl.SlhDsa.X86.Shake.oKs)]
+    (.ebx, .scr Impl.SlhDsa.X86.Shake.oKs)]
 
 /-- A call of `vg_keccak_squeeze`, of `len` bytes to `op s₀`. -/
 theorem ksqz_piece (hn : p.n ≤ 32) (dst : Arg) (len : Nat) (op : State → BitVec 32) (hlen : len < 2 ^ 32)
@@ -299,6 +307,12 @@ theorem ksqz_piece (hn : p.n ≤ 32) (dst : Arg) (len : Nat) (op : State → Bit
       Frame [⟨ST s₀, 200⟩, ⟨KS s₀, 640⟩, below (E1 s₀) 40, ⟨(op s₀).setWidth 64, len⟩] s.mem s'.mem →
       bytesAt s'.mem ((op s₀).setWidth 64) len = squeezeFrom 136 (stateAt s.mem (ST s₀)) 0 len → B s₀ s') :
     Piece (Ent p stack) (SPub p) A B (ksqz dst len) := by
+  refine Piece.seq (B := fun s₀ u => ∃ s, A s₀ s ∧ u.gpr .ebx = KS32 s₀ ∧
+      Ctx p stack s₀ (u.setReg .ebx (arg s₀ 7)) ∧
+      Frame [⟨ST s₀, 200⟩, ⟨KS s₀, 640⟩, below (E1 s₀) 40, ⟨(op s₀).setWidth 64, len⟩] s.mem u.mem ∧
+      bytesAt u.mem ((op s₀).setWidth 64) len = squeezeFrom 136 (stateAt s.mem (ST s₀)) 0 len) ?_
+    (unKs_piece (fun s₀ u _ ⟨_, _, hb, hc, _⟩ => ⟨hb, hc⟩)
+      fun s₀ u u' h₀ ⟨s, ha, _, _, fr, hr⟩ hc' hm _ => hQ s₀ s u' h₀ ha hc' (by rw [hm]; exact fr) (by rw [hm]; exact hr))
   obtain hargs : ∀ s₀ s s₁, Ent p stack s₀ → A s₀ s → SetPost (sqzArgs dst len) s s₁ →
       AbsArgs s₁ (ST32 s₀) (op s₀) (KS32 s₀) 136 0 len := by
     intro s₀ s s₁ h₀ ha hs
@@ -308,11 +322,11 @@ theorem ksqz_piece (hn : p.n ≤ 32) (dst : Arg) (len : Nat) (op : State → Bit
     obtain e2 := hs.1 (.edx, .imm 0) (by simp)
     obtain e3 := hs.1 (.esi, dst) (by simp)
     obtain e4 := hs.1 (.edi, .imm len) (by simp)
-    obtain e5 := hs.1 (.ebp, .scr Impl.SlhDsa.X86.Shake.oKs) (by simp)
+    obtain e5 := hs.1 (.ebx, .scr Impl.SlhDsa.X86.Shake.oKs) (by simp)
     simp only [argVal, hc.ebx] at e0 e1 e2 e4 e5
     rw [hv s₀ s h₀ ha] at e3
     exact ⟨e0, e1, e2, e3, e4, e5⟩
-  exact argsWith_piece (B := B) (n := "vg_keccak_squeeze_scratch") Proof.Sha3.X86.Stream.Squeeze.squeeze_verified.1
+  exact argsWith_piece (n := "vg_keccak_squeeze_scratch") Proof.Sha3.X86.Stream.Squeeze.squeeze_verified.1
     Proof.Sha3.X86.Stream.Squeeze.squeeze_verified.2.1 squeeze_nosp (by decide) (by decide) tt hA hok
     (fun _ => [])
     (fun s₀ => [reg32 (ST32 s₀) 200, reg32 (op s₀) len, reg32 (KS32 s₀) 640, below (E1 s₀) 24])
@@ -322,11 +336,11 @@ theorem ksqz_piece (hn : p.n ≤ 32) (dst : Arg) (len : Nat) (op : State → Bit
       have := e40 h₀
       rw [squeeze_stack]; simp only [List.length_cons, List.length_nil]; omega_using [this])
     (fun s₀ s s₁ h₀ ha hs => by
-      obtain hc1 := SetPost.ctx hok hs (hA s₀ s h₀ ha)
+      obtain hc1 := SetPost.ctxB hok hs (hA s₀ s h₀ ha)
       obtain ⟨fO, wO, -, dSO, dOK, kO⟩ := hb s₀ h₀
-      exact squeeze_pre hc1.esp (hargs s₀ s s₁ h₀ ha hs) (kbufs h₀) fO (by rw [regST h₀]; exact dSO)
+      exact squeeze_pre ((hs.esp hok).trans (hA s₀ s h₀ ha).esp) (hargs s₀ s s₁ h₀ ha hs) (kbufs h₀) fO (by rw [regST h₀]; exact dSO)
         (by rw [regKS h₀]; exact dOK) (kO.sub_left (kb_stk h₀ (by have := h₀.st; omega_arith))) (by decide)
-        (by decide) hlen (by rw [regST h₀]; exact withinScr hc1 h₀ (by decide)) (by rw [hc1.wr]; exact wO)
+        (by decide) hlen (by rw [regST h₀]; exact withinScr hc1 h₀ (by decide)) (by rw [hs.2.wr, (hA s₀ s h₀ ha).wr]; exact wO)
         (by rw [regKS h₀]; exact withinScr hc1 h₀ (by decide)))
     (fun s₀ s₀' s s' s₁ s₁' h₀ h₀' hq ha ha' hs hs' => by
       have a := hargs s₀ s s₁ h₀ ha hs
@@ -339,10 +353,12 @@ theorem ksqz_piece (hn : p.n ≤ 32) (dst : Arg) (len : Nat) (op : State → Bit
         rw [hs.esp hok, (hA s₀ s h₀ ha).esp]; exact e40 h₀
       exact args6_eq hE hsp (absArgs_eq a a') _ _)
     (fun s₀ s s₁ s' h₀ ha hs e₁ e₂ e₃ fr post => by
-      obtain hc1 := SetPost.ctx hok hs (hA s₀ s h₀ ha)
+      obtain hc := hA s₀ s h₀ ha
+      obtain hc1 := SetPost.ctxB hok hs hc
+      rw [hc.ebx] at hc1
       obtain a := hargs s₀ s s₁ h₀ ha hs
       obtain ⟨-, -, fO, -, -, kO⟩ := hb s₀ h₀
-      have hsp : s₁.gpr .esp = E1 s₀ := hc1.esp
+      have hsp : s₁.gpr .esp = E1 s₀ := (hs.esp hok).trans hc.esp
       obtain hE := e40 h₀
       rw [squeeze_stack, hsp] at fr
       have fr' : Frame [⟨ST s₀, 200⟩, ⟨KS s₀, 640⟩, below (E1 s₀) 40, ⟨(op s₀).setWidth 64, len⟩] s₁.mem s'.mem := by
@@ -355,8 +371,8 @@ theorem ksqz_piece (hn : p.n ≤ 32) (dst : Arg) (len : Nat) (op : State → Bit
         · exact ⟨_, by simp, below_sub (by decide) hE⟩
         · exact ⟨_, by simp, fun _ h => h⟩
       obtain ⟨s₂, m₂, post⟩ := post
-      refine hQ s₀ s s' h₀ ha (hc1.keep h₀ hn e₁ e₂ (e₃ .esp (by decide)) (e₃ .ebx (by decide)) fr' fun r hr => ?_)
-        (by rw [← hs.2.mem]; exact fr') ?_
+      refine ⟨s, ha, (e₃ .ebx (by decide)).trans a.ws, hc1.keepB h₀ hn e₁ e₂ (e₃ .esp (by decide)) fr' fun r hr => ?_,
+        by rw [← hs.2.mem]; exact fr', ?_⟩
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl
         · exact st_free hn

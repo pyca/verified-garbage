@@ -245,9 +245,8 @@ vg_slhdsa_shake_128s_sign:
 	mov esi, ebx
 	add esi, 3200
 	mov edi, 16
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -260,15 +259,15 @@ vg_slhdsa_shake_128s_sign:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, 16
 	mov eax, ebx
 	add eax, 30560
 	mov ecx, 136
 	mov esi, DWORD PTR [esp+40]
 	mov edi, 16
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -281,6 +280,7 @@ vg_slhdsa_shake_128s_sign:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, 32
 	mov eax, ebx
 	add eax, 30560
@@ -288,9 +288,8 @@ vg_slhdsa_shake_128s_sign:
 	mov esi, ebx
 	add esi, 2808
 	mov edi, 2
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -303,15 +302,15 @@ vg_slhdsa_shake_128s_sign:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, eax
 	mov eax, ebx
 	add eax, 30560
 	mov ecx, 136
 	mov esi, DWORD PTR [esp+32]
 	mov edi, DWORD PTR [esp+36]
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -324,15 +323,15 @@ vg_slhdsa_shake_128s_sign:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, eax
 	mov eax, ebx
 	add eax, 30560
 	mov ecx, 136
 	mov esi, DWORD PTR [esp+24]
 	mov edi, DWORD PTR [esp+28]
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -345,6 +344,7 @@ vg_slhdsa_shake_128s_sign:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, eax
 	mov eax, ebx
 	add eax, 30560
@@ -369,9 +369,8 @@ vg_slhdsa_shake_128s_sign:
 	mov edx, 0
 	mov esi, DWORD PTR [esp+44]
 	mov edi, 16
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -384,6 +383,7 @@ vg_slhdsa_shake_128s_sign:
 	pop eax
 	pop eax
 	pop eax
+	sub ebx, 32160
 	mov eax, 0
 	pxor xmm0, xmm0
 	movdqu XMMWORD PTR [ebx+30560], xmm0
@@ -406,9 +406,8 @@ vg_slhdsa_shake_128s_sign:
 	mov ecx, 136
 	mov esi, DWORD PTR [esp+44]
 	mov edi, 16
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -421,6 +420,7 @@ vg_slhdsa_shake_128s_sign:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, 16
 	mov eax, ebx
 	add eax, 30560
@@ -428,9 +428,8 @@ vg_slhdsa_shake_128s_sign:
 	mov esi, ebx
 	add esi, 3232
 	mov edi, 16
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -443,6 +442,7 @@ vg_slhdsa_shake_128s_sign:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, 32
 	mov eax, ebx
 	add eax, 30560
@@ -450,9 +450,8 @@ vg_slhdsa_shake_128s_sign:
 	mov esi, ebx
 	add esi, 3264
 	mov edi, 16
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -465,6 +464,7 @@ vg_slhdsa_shake_128s_sign:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, 48
 	mov eax, ebx
 	add eax, 30560
@@ -472,9 +472,8 @@ vg_slhdsa_shake_128s_sign:
 	mov esi, ebx
 	add esi, 2808
 	mov edi, 2
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -487,15 +486,15 @@ vg_slhdsa_shake_128s_sign:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, eax
 	mov eax, ebx
 	add eax, 30560
 	mov ecx, 136
 	mov esi, DWORD PTR [esp+32]
 	mov edi, DWORD PTR [esp+36]
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -508,15 +507,15 @@ vg_slhdsa_shake_128s_sign:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, eax
 	mov eax, ebx
 	add eax, 30560
 	mov ecx, 136
 	mov esi, DWORD PTR [esp+24]
 	mov edi, DWORD PTR [esp+28]
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -529,6 +528,7 @@ vg_slhdsa_shake_128s_sign:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, eax
 	mov eax, ebx
 	add eax, 30560
@@ -554,9 +554,8 @@ vg_slhdsa_shake_128s_sign:
 	mov esi, ebx
 	add esi, 30304
 	mov edi, 30
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -569,6 +568,7 @@ vg_slhdsa_shake_128s_sign:
 	pop eax
 	pop eax
 	pop eax
+	sub ebx, 32160
 	mov eax, DWORD PTR [ebx+30325]
 	bswap eax
 	mov ecx, DWORD PTR [ebx+30329]
@@ -947,9 +947,8 @@ vg_slhdsa_shake_128s_verify:
 	mov ecx, 136
 	mov esi, DWORD PTR [esp+40]
 	mov edi, 16
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -962,6 +961,7 @@ vg_slhdsa_shake_128s_verify:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, 16
 	mov eax, ebx
 	add eax, 30560
@@ -969,9 +969,8 @@ vg_slhdsa_shake_128s_verify:
 	mov esi, ebx
 	add esi, 3232
 	mov edi, 16
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -984,6 +983,7 @@ vg_slhdsa_shake_128s_verify:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, 32
 	mov eax, ebx
 	add eax, 30560
@@ -991,9 +991,8 @@ vg_slhdsa_shake_128s_verify:
 	mov esi, ebx
 	add esi, 3264
 	mov edi, 16
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -1006,6 +1005,7 @@ vg_slhdsa_shake_128s_verify:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, 48
 	mov eax, ebx
 	add eax, 30560
@@ -1013,9 +1013,8 @@ vg_slhdsa_shake_128s_verify:
 	mov esi, ebx
 	add esi, 2808
 	mov edi, 2
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -1028,15 +1027,15 @@ vg_slhdsa_shake_128s_verify:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, eax
 	mov eax, ebx
 	add eax, 30560
 	mov ecx, 136
 	mov esi, DWORD PTR [esp+32]
 	mov edi, DWORD PTR [esp+36]
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -1049,15 +1048,15 @@ vg_slhdsa_shake_128s_verify:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, eax
 	mov eax, ebx
 	add eax, 30560
 	mov ecx, 136
 	mov esi, DWORD PTR [esp+24]
 	mov edi, DWORD PTR [esp+28]
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -1070,6 +1069,7 @@ vg_slhdsa_shake_128s_verify:
 	pop ecx
 	pop ecx
 	pop ecx
+	sub ebx, 32160
 	mov edx, eax
 	mov eax, ebx
 	add eax, 30560
@@ -1095,9 +1095,8 @@ vg_slhdsa_shake_128s_verify:
 	mov esi, ebx
 	add esi, 30304
 	mov edi, 30
-	mov ebp, ebx
-	add ebp, 32160
-	push ebp
+	add ebx, 32160
+	push ebx
 	push edi
 	push esi
 	push edx
@@ -1110,6 +1109,7 @@ vg_slhdsa_shake_128s_verify:
 	pop eax
 	pop eax
 	pop eax
+	sub ebx, 32160
 	mov eax, DWORD PTR [ebx+30325]
 	bswap eax
 	mov ecx, DWORD PTR [ebx+30329]

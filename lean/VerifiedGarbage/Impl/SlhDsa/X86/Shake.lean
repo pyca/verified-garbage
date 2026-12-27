@@ -148,26 +148,32 @@ inductive Arg
   /-- `eax`, the position the previous `vg_keccak_absorb_scratch` returned. -/
   | ret
 
-/-- Set `d` to the argument `a`. -/
+/-- Set `d` to the argument `a` (`ebx + o`, into `ebx` itself, by one add). -/
 def Arg.set (d : Reg) : Arg → List Instr
   | .mem m => [.mov d (.mem m)]
-  | .scr o => VG.Impl.SlhDsa.X86.scr d o
+  | .scr o => if d = .ebx then [.alu .add .ebx (.imm (BitVec.ofNat 32 o))] else VG.Impl.SlhDsa.X86.scr d o
   | .imm v => [.mov d (.imm (BitVec.ofNat 32 v))]
   | .ret => [.mov d (.reg .eax)]
 
 /-- Set the arguments' registers, in order. -/
 def setArgs (as : List (Reg × Arg)) : List Instr := as.flatMap fun (d, a) => a.set d
 
-/-- The registers of a call's six and five arguments, in the order pushed. -/
-abbrev rs6 : List Reg := [.ebp, .edi, .esi, .edx, .ecx, .eax]
+/-- The registers of a call's six and five arguments, in the order pushed.
+The sixth, the sponge's working space at `scratch + oKs`, is in `ebx`, which
+the callee keeps, so `ebx` is `scratch` again after `unKs`. -/
+abbrev rs6 : List Reg := [.ebx, .edi, .esi, .edx, .ecx, .eax]
+
+/-- `ebx` back to `scratch`, from the working space a call took in it. -/
+def unKs : List Instr := [.alu .sub .ebx (.imm (BitVec.ofNat 32 oKs))]
 abbrev rs5 : List Reg := [.edi, .esi, .edx, .ecx, .eax]
 
 /-- Absorb `len` bytes at `src` at the position `pos` (SHAKE256's rate),
 keeping the position it returns in `eax`. -/
 def kabs (src len pos : Arg) : Prog isa :=
-  .seq (.block (setArgs [(.edx, pos), (.eax, .scr Layout.oStream), (.ecx, .imm 136), (.esi, src), (.edi, len),
-      (.ebp, .scr oKs)]))
-    (.frame (.push rs6) (.call "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb) (.pop .ecx 6))
+  .seq (.seq (.block (setArgs [(.edx, pos), (.eax, .scr Layout.oStream), (.ecx, .imm 136), (.esi, src), (.edi, len),
+      (.ebx, .scr oKs)]))
+    (.frame (.push rs6) (.call "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb) (.pop .ecx 6)))
+    (.block unKs)
 
 /-- Pad at the position `pos`, with SHAKE's suffix. -/
 def kpad (pos : Arg) : Prog isa :=
@@ -177,9 +183,10 @@ def kpad (pos : Arg) : Prog isa :=
 
 /-- Squeeze `len` bytes from position 0 to `dst`. -/
 def ksqz (dst : Arg) (len : Nat) : Prog isa :=
-  .seq (.block (setArgs [(.eax, .scr Layout.oStream), (.ecx, .imm 136), (.edx, .imm 0), (.esi, dst), (.edi, .imm len),
-      (.ebp, .scr oKs)]))
-    (callWith rs6 "vg_keccak_squeeze_scratch" Impl.Sha3.X86.Stream.squeeze)
+  .seq (.seq (.block (setArgs [(.eax, .scr Layout.oStream), (.ecx, .imm 136), (.edx, .imm 0), (.esi, dst),
+      (.edi, .imm len), (.ebx, .scr oKs)]))
+    (callWith rs6 "vg_keccak_squeeze_scratch" Impl.Sha3.X86.Stream.squeeze))
+    (.block unKs)
 
 /-- The Keccak state of the sponge, zeroed (`eax` too). -/
 def zeroState : List Instr := zeroWords .ebx Layout.oStream 50

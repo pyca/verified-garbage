@@ -129,6 +129,24 @@ theorem setArgs_piece (as : List (Reg × Arg)) {ht : Taint.Hint VG.X86.Taint.T}
       · rw [h.esp, h'.esp, E1, E1, E0, E0, hq.esp]
       · rw [h.ebx, h'.ebx, hq.args 7 (by decide)]) tt
 
+/-- `ebx` back at `scratch` (`unKs`), after a call that took the sponge's
+working space in it: the context holds again, with memory and the other
+registers as they were. -/
+theorem unKs_piece
+    (hA : ∀ s₀ s, Ent p stack s₀ → A s₀ s → s.gpr .ebx = KS32 s₀ ∧ Ctx p stack s₀ (s.setReg .ebx (arg s₀ 7)))
+    (hQ : ∀ s₀ s s', Ent p stack s₀ → A s₀ s → Ctx p stack s₀ s' → s'.mem = s.mem →
+      (∀ r, r ≠ .ebx → s'.gpr r = s.gpr r) → B s₀ s') :
+    Piece (Ent p stack) (SPub p) A B (.block Impl.SlhDsa.X86.Shake.unKs) :=
+  pieceSse [.ebx] (fun s₀ s h₀ ha => by
+      obtain ⟨hb, hc⟩ := hA s₀ s h₀ ha
+      refine Wp.wp_subi fun s₁ u _ _ => WP.block_nil ?_
+      refine hQ s₀ s s₁ h₀ ha (hc.regs (by rw [u.rd]; rfl) (by rw [u.wr]; rfl) (by rw [u.mem]; rfl)
+        (by rw [u.other _ (by decide)]; rfl) ?_) u.mem fun r hr => u.other r hr
+      rw [u.gpr, hb, KS32, BitVec.add_sub_cancel]; rfl)
+    (fun s₀ s₀' s s' h₀ h₀' hq ha ha' r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      rw [(hA s₀ s h₀ ha).1, (hA s₀' s' h₀' ha').1, KS32, KS32, hq.args 7 (by decide)]) (hc := .block [] 1024) rfl
+
 /-- A call of verified code, returning a value in `eax`, with the arguments `as`. -/
 theorem argsRet_piece {as : List (Reg × Arg)} {rs : List Reg} {n : String} {c : Prog isa} {k : Contract isa}
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')

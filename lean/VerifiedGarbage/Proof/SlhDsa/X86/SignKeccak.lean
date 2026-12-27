@@ -19,7 +19,7 @@ ML-KEM's lemmas on the calls of `vg_keccak_absorb`, `vg_keccak_pad` and
 `sign` passes their arguments in (`Impl.SlhDsa.X86.Shake.rs6`, `rs5`): the
 state in `eax`, the rate in `ecx`, the position in `edx`, the data, the
 output or the suffix in `esi`, the length (or the working space, for `pad`)
-in `edi`, and the working space in `ebp`.
+in `edi`, and the working space in `ebx`.
 -/
 
 @[expose] public section
@@ -40,7 +40,7 @@ structure AbsArgs (s : State) (S D W : BitVec 32) (rate pos len : Nat) : Prop wh
   pos : s.gpr .edx = BitVec.ofNat 32 pos
   src : s.gpr .esi = D
   len : s.gpr .edi = BitVec.ofNat 32 len
-  ws : s.gpr .ebp = W
+  ws : s.gpr .ebx = W
 
 theorem absorb_pre {s : State} {E S D W : BitVec 32} {rate pos len : Nat} (hesp : s.gpr .esp = E)
     (ha : AbsArgs s S D W rate pos len) (hk : KBufs E S W) (fD : D.toNat + len ≤ 2 ^ 32)

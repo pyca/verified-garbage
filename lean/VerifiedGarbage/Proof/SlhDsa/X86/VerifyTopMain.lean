@@ -217,7 +217,8 @@ theorem nosp_frame {rs : List Reg} {nm : String} {c : Prog isa} {k : Nat} (hc : 
 
 theorem set_nosp {d : Reg} (hd : d ≠ .esp) (a : Impl.SlhDsa.X86.Shake.Arg) :
     ∀ i ∈ a.set d, VG.X86.Taint.clobbers i .esp = false := by
-  cases a <;> simp [Impl.SlhDsa.X86.Shake.Arg.set, Impl.SlhDsa.X86.scr, VG.X86.Taint.clobbers, VG.X86.Taint.dst, hd]
+  cases a <;> simp only [Impl.SlhDsa.X86.Shake.Arg.set] <;> (try split) <;>
+    simp [Impl.SlhDsa.X86.scr, VG.X86.Taint.clobbers, VG.X86.Taint.dst, hd]
 
 theorem setArgs_nosp (as : List (Reg × Impl.SlhDsa.X86.Shake.Arg)) (h : ∀ x ∈ as, x.1 ≠ .esp) :
     NoSp (.block (Impl.SlhDsa.X86.Shake.setArgs as)) := fun i hi => by
@@ -225,14 +226,16 @@ theorem setArgs_nosp (as : List (Reg × Impl.SlhDsa.X86.Shake.Arg)) (h : ∀ x �
   obtain ⟨⟨d, a⟩, hm, hi⟩ := hi
   exact set_nosp (h _ hm) a i hi
 
+theorem unKs_nosp : NoSp (.block Impl.SlhDsa.X86.Shake.unKs) := NoSp.of_all (by kernel_rfl)
+
 theorem kabs_nosp (a b c : Impl.SlhDsa.X86.Shake.Arg) : NoSp (Impl.SlhDsa.X86.Shake.kabs a b c) :=
-  NoSp.seq (setArgs_nosp _ (by simp)) (nosp_frame Proof.MlKem.X86.absorb_nosp)
+  NoSp.seq (NoSp.seq (setArgs_nosp _ (by simp)) (nosp_frame Proof.MlKem.X86.absorb_nosp)) unKs_nosp
 
 theorem kpad_nosp (a : Impl.SlhDsa.X86.Shake.Arg) : NoSp (Impl.SlhDsa.X86.Shake.kpad a) :=
   NoSp.seq (setArgs_nosp _ (by simp)) (NoSp.callWith Proof.MlKem.X86.pad_nosp)
 
 theorem ksqz_nosp (a : Impl.SlhDsa.X86.Shake.Arg) (n : Nat) : NoSp (Impl.SlhDsa.X86.Shake.ksqz a n) :=
-  NoSp.seq (setArgs_nosp _ (by simp)) (NoSp.callWith Proof.MlKem.X86.squeeze_nosp)
+  NoSp.seq (NoSp.seq (setArgs_nosp _ (by simp)) (NoSp.callWith Proof.MlKem.X86.squeeze_nosp)) unKs_nosp
 
 theorem kabs_su (a b c : Impl.SlhDsa.X86.Shake.Arg) : stackUse (Impl.SlhDsa.X86.Shake.kabs a b c) = 40 := by
   simp only [Impl.SlhDsa.X86.Shake.kabs, stackUse, frameBytes, Proof.MlKem.X86.absorb_stack, List.length_cons,
