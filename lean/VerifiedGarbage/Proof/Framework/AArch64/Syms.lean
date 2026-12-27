@@ -29,7 +29,7 @@ namespace VG.AArch64
 
 /-- What no instruction changes in the state but `msr DIT`, which writes PSTATE.DIT, and the memory it may write:
 the rest is the registers and the flags. -/
-structure Kept (s s' : State) : Prop where
+structure InstrKept (s s' : State) : Prop where
   syms : s'.syms = s.syms
   unknowns : s'.unknowns = s.unknowns
   rd : s'.rd = s.rd
@@ -38,31 +38,31 @@ structure Kept (s s' : State) : Prop where
   dit : s'.dit = s.dit
   mem : Frame s.wr s.mem s'.mem
 
-theorem Kept.refl (s : State) : Kept s s := ⟨rfl, rfl, rfl, rfl, rfl, rfl, Frame.refl _ _⟩
+theorem InstrKept.refl (s : State) : InstrKept s s := ⟨rfl, rfl, rfl, rfl, rfl, rfl, Frame.refl _ _⟩
 
-theorem Kept.store {s s' : State} (h : Kept s s') {a : Addr} {n : Nat} (v : BitVec (8 * n)) (hr : InRegions s'.wr a n) :
-    Kept s { s' with mem := s'.mem.write a n v } := by
+theorem InstrKept.store {s s' : State} (h : InstrKept s s') {a : Addr} {n : Nat} (v : BitVec (8 * n)) (hr : InRegions s'.wr a n) :
+    InstrKept s { s' with mem := s'.mem.write a n v } := by
   obtain ⟨r, hr, hc⟩ := hr
   exact ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7.write (h.4 ▸ hr) _ hc⟩
 
-theorem Kept.of {s s' t : State} (h : Kept s s') (e : (t.syms, t.unknowns, t.rd, t.wr, t.sp, t.dit, t.mem) =
-    (s'.syms, s'.unknowns, s'.rd, s'.wr, s'.sp, s'.dit, s'.mem)) : Kept s t := by
+theorem InstrKept.of {s s' t : State} (h : InstrKept s s') (e : (t.syms, t.unknowns, t.rd, t.wr, t.sp, t.dit, t.mem) =
+    (s'.syms, s'.unknowns, s'.rd, s'.wr, s'.sp, s'.dit, s'.mem)) : InstrKept s t := by
   simp only [Prod.mk.injEq] at e
   obtain ⟨e₁, e₂, e₃, e₄, e₅, e₆, e₇⟩ := e
   exact ⟨e₁ ▸ h.1, e₂ ▸ h.2, e₃ ▸ h.3, e₄ ▸ h.4, e₅ ▸ h.5, e₆ ▸ h.6, e₇ ▸ h.7⟩
 
-theorem Kept.setV {s s' : State} (h : Kept s s') (d : VReg) (x : BitVec 128) : Kept s (s'.setV d x) := .of h rfl
-theorem Kept.write {s s' : State} (h : Kept s s') (sz : Size) (d : Reg) (x : BitVec sz.bits) :
-    Kept s (s'.write sz d x) := .of h rfl
+theorem InstrKept.setV {s s' : State} (h : InstrKept s s') (d : VReg) (x : BitVec 128) : InstrKept s (s'.setV d x) := .of h rfl
+theorem InstrKept.write {s s' : State} (h : InstrKept s s') (sz : Size) (d : Reg) (x : BitVec sz.bits) :
+    InstrKept s (s'.write sz d x) := .of h rfl
 
-theorem exec_kept {i : Instr} {s : State} (hi : ∀ on, i ≠ .msrDitImm on) : Ends (Kept s) (exec i s) := by
+theorem exec_kept {i : Instr} {s : State} (hi : ∀ on, i ≠ .msrDitImm on) : Ends (InstrKept s) (exec i s) := by
   cases i
   case msrDitImm => exact absurd rfl (hi _)
   all_goals unfold_step exec State.store
   all_goals ends
   case ccmp | ccmpR => split <;> exact .of (.refl _) rfl
-  case ld1x4 => exact (((Kept.refl s).setV _ _).setV _ _ |>.setV _ _).setV _ _
-  case ld1x4Post => exact ((((Kept.refl s).setV _ _).setV _ _ |>.setV _ _).setV _ _).write _ _ _
+  case ld1x4 => exact (((InstrKept.refl s).setV _ _).setV _ _ |>.setV _ _).setV _ _
+  case ld1x4Post => exact ((((InstrKept.refl s).setV _ _).setV _ _ |>.setV _ _).setV _ _).write _ _ _
   all_goals first
     | (rename_i h; exact .of h rfl)
     | exact .store ‹_› _ ‹_›
@@ -71,7 +71,7 @@ theorem exec_kept {i : Instr} {s : State} (hi : ∀ on, i ≠ .msrDitImm on) : E
 
 /-- As `exec_kept`, for a run and any instruction. -/
 theorem exec_kept_or {i : Instr} {s s' : State} (h : exec i s = some s') :
-    Kept s s' ∨ ∃ on, i = .msrDitImm on ∧ s' = { s with dit := on } := by
+    InstrKept s s' ∨ ∃ on, i = .msrDitImm on ∧ s' = { s with dit := on } := by
   by_cases hi : ∃ on, i = .msrDitImm on
   · obtain ⟨on, rfl⟩ := hi
     exact .inr ⟨on, rfl, (Option.some.inj h).symm⟩
