@@ -477,13 +477,7 @@ theorem WS.congr {m : Mem} {msg msg' : List Byte → List Byte} (h : WS w L m₀
 /-- `update`'s registers: the working state, holding `lo` bytes, `len` bytes at `d`. -/
 def UR (lo d : BitVec 32) (len : Nat) : Pr eSh := fun L _ u =>
   u.gpr .edi = L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW ∧ u.gpr .esi = lo ∧ u.gpr .eax = 0 ∧ u.gpr .edx = d ∧
-    u.gpr .ecx = BitVec.ofNat 32 len ∧ u.gpr .ebp = L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eWork
-
-theorem UR.keep {lo d : BitVec 32} {len : Nat} {t t' : State} (h : UR lo d len L m₀ t)
-    (hk : ∀ r, r ≠ .ebx → t'.gpr r = t.gpr r) : UR lo d len L m₀ t' := by
-  obtain ⟨a1, a2, a3, a4, a5, a6⟩ := h
-  exact ⟨(hk _ (by decide)).trans a1, (hk _ (by decide)).trans a2, (hk _ (by decide)).trans a3,
-    (hk _ (by decide)).trans a4, (hk _ (by decide)).trans a5, (hk _ (by decide)).trans a6⟩
+    u.gpr .ecx = BitVec.ofNat 32 len ∧ u.gpr .ebx = L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eWork
 
 /-- `update`'s arguments, from its registers and the data's regions. -/
 theorem eupdA {k : Nat} (hL : L.Ok) {u : State} (hc : Ctx ⟨w, f⟩ L g m₀ y u) (hb : BI w k L m₀ u)
@@ -493,7 +487,7 @@ theorem eupdA {k : Nat} (hL : L.Ok) {u : State} (hc : Ctx ⟨w, f⟩ L g m₀ y 
     (hdS : Region.Disjoint ⟨d.setWidth 64, len⟩
       ⟨(L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eWork).setWidth 64, w.ok.hH.Wb⟩)
     (hdC : L.CALLS.Disjoint ⟨d.setWidth 64, len⟩) (hnd : d.toNat + len ≤ 2 ^ 32) :
-    UpdArgs w.ok.hH u .esi .edi (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW) d
+    UpdArgs (b := .ebx) w.ok.hH u .esi .edi (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW) d
       (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eWork) lo len := by
   obtain ⟨a1, a2, a3, a4, a5, a6⟩ := ha
   have hx := hb.1
@@ -529,17 +523,18 @@ theorem eupd_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ 
     (hn : ∀ prk, Keyd w L m₀ prk → (msg prk).length = n) {d : BitVec 32} {len : Nat}
     (ha : UR (BitVec.ofNat 32 (w.F.H.B + n)) d len L m₀ t) (hBn : w.F.H.B + n < 2 ^ 32)
     (hA : ∀ u : State, Ctx ⟨w, f⟩ L g m₀ y u → BI w k L m₀ u → UR (BitVec.ofNat 32 (w.F.H.B + n)) d len L m₀ u →
-      UpdArgs w.ok.hH u .esi .edi (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW) d
+      UpdArgs (b := .ebx) w.ok.hH u .esi .edi (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW) d
         (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eWork) (BitVec.ofNat 32 (w.F.H.B + n)) len) :
     WP isa (Impl.Hkdf.X86.tcall Impl.Hkdf.X86.eFr 5 1 f.upd Impl.Ecdsa.Rfc6979.X86.upd6) t fun u =>
       Ctx ⟨w, f⟩ L g m₀ y u ∧ BI w k L m₀ u ∧
         WS w L m₀ u.mem (fun prk => msg prk ++ Spec.Sha256.bytesAt t.mem (d.setWidth 64) len) := by
-  refine tcall_ok (K := ⟨w, f⟩) hL hc (j := 1) (by decide) hc.tabMem.2.1 hc.tabOk.u fun t' c' hm' hk' _ => ?_
-  have ua := hA t' c' (hb.mem hm') (ha.keep hk')
+  refine tcall_ok (K := ⟨w, f⟩) hL hc (j := 1) (by decide) hc.tabMem.2.1 hc.tabOk.u fun hl => ?_
+  have hm' : t.mem = t.mem := rfl
+  have ua := hA t hc hb ha
   have hx := hb.1
   obtain ⟨-, hS, -, hWb, -, -, -, -⟩ := esizes hx
   obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, e1, e2, e3, e4⟩ := econsts
-  refine WP.mono (upd_wp hL c' ua fun r hr => ?_) fun u ⟨cu, _, hf, hR⟩ => ⟨cu, ?_, ?_⟩
+  refine WP.mono (upd_wp (hl := hl) hL hc ua fun r hr => ?_) fun u ⟨cu, _, hf, hR⟩ => ⟨cu, ?_, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl <;> exact .inr (.inl (hL.fr_hi (by decide) (by omega_arith)))
   · refine BI.keep (hb.mem hm') hf ?_ ?_ ?_ <;> intro r hr <;>
@@ -573,14 +568,14 @@ theorem updT_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ 
   rw [show Impl.Hkdf.X86.updT = Impl.Hkdf.X86.fr .edi Impl.Hkdf.X86.eW ++
       [.mov .esi (.mem (Impl.Hkdf.X86.sp Impl.Hkdf.X86.eB))] ++ [.mov .eax (.imm 0)] ++
       Impl.Hkdf.X86.fr .edx Impl.Hkdf.X86.eT ++ [.mov .ecx (.mem (Impl.Hkdf.X86.sp Impl.Hkdf.X86.eTl))] ++
-      Impl.Hkdf.X86.fr .ebp Impl.Hkdf.X86.eWork from rfl]
+      Impl.Hkdf.X86.fr .ebx Impl.Hkdf.X86.eWork from rfl]
   repeat rw [WP.block_append_iff]
   refine WP.mono (fr_ok hL hc (d := .edi) (by decide) Impl.Hkdf.X86.eW) fun u₁ h₁ => ?_
   refine WP.mono (ldF_ok hL h₁.ctx (d := .esi) (by decide) (o := Impl.Hkdf.X86.eB) (by decide)) fun u₂ h₂ => ?_
   refine WP.mono (movi_ok hL h₂.ctx (d := .eax) (by decide) 0) fun u₃ h₃ => ?_
   refine WP.mono (fr_ok hL h₃.ctx (d := .edx) (by decide) Impl.Hkdf.X86.eT) fun u₄ h₄ => ?_
   refine WP.mono (ldF_ok hL h₄.ctx (d := .ecx) (by decide) (o := Impl.Hkdf.X86.eTl) (by decide)) fun u₅ h₅ => ?_
-  refine WP.mono (fr_ok hL h₅.ctx (d := .ebp) (by decide) Impl.Hkdf.X86.eWork) fun u₆ h₆ => ?_
+  refine WP.mono (fr_ok hL h₅.ctx (d := .ebx) (by decide) Impl.Hkdf.X86.eWork) fun u₆ h₆ => ?_
   have hw := hb.2.2.1
   refine ⟨h₆.ctx, ⟨?_, ?_, ?_, ?_, ?_, h₆.val⟩, by rw [h₆.mem, h₅.mem, h₄.mem, h₃.mem, h₂.mem, h₁.mem]⟩
   · rw [h₆.keep _ (by decide), h₅.keep _ (by decide), h₄.keep _ (by decide), h₃.keep _ (by decide),
@@ -594,7 +589,7 @@ theorem updT_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ 
 /-- `update`'s arguments for `T(k)`, its regions. -/
 theorem argsT {k : Nat} (hL : L.Ok) {u : State} (hc : Ctx ⟨w, f⟩ L g m₀ y u) (hb : BI w k L m₀ u)
     (ha : UR (BitVec.ofNat 32 (w.F.H.B + 0)) (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eT) (pl w k) L m₀ u) :
-    UpdArgs w.ok.hH u .esi .edi (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW) (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eT)
+    UpdArgs (b := .ebx) w.ok.hH u .esi .edi (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW) (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eT)
       (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eWork) (BitVec.ofNat 32 (w.F.H.B + 0)) (pl w k) := by
   have hx := hb.1
   obtain ⟨-, hS, -, hWb, -, hD, -, hBB⟩ := esizes hx
@@ -634,7 +629,7 @@ theorem updI_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ 
       [.mov .esi (.mem (Impl.Hkdf.X86.sp Impl.Hkdf.X86.eB))] ++
       [.alu .add .esi (.mem (Impl.Hkdf.X86.sp Impl.Hkdf.X86.eTl))] ++ [.mov .eax (.imm 0)] ++
       [.mov .edx (Impl.Hkdf.X86.argM eSh.FB 1)] ++ [.mov .ecx (Impl.Hkdf.X86.argM eSh.FB 2)] ++
-      Impl.Hkdf.X86.fr .ebp Impl.Hkdf.X86.eWork from rfl]
+      Impl.Hkdf.X86.fr .ebx Impl.Hkdf.X86.eWork from rfl]
   repeat rw [WP.block_append_iff]
   refine WP.mono (fr_ok hL hc (d := .edi) (by decide) Impl.Hkdf.X86.eW) fun u₁ h₁ => ?_
   refine WP.mono (ldF_ok hL h₁.ctx (d := .esi) (by decide) (o := Impl.Hkdf.X86.eB) (by decide)) fun u₂ h₂ => ?_
@@ -642,7 +637,7 @@ theorem updI_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ 
   refine WP.mono (movi_ok hL h₃.ctx (d := .eax) (by decide) 0) fun u₄ h₄ => ?_
   refine WP.mono (arg_ok hL h₄.ctx (d := .edx) (by decide) (i := 1) (by decide)) fun u₅ h₅ => ?_
   refine WP.mono (arg_ok hL h₅.ctx (d := .ecx) (by decide) (i := 2) (by decide)) fun u₆ h₆ => ?_
-  refine WP.mono (fr_ok hL h₆.ctx (d := .ebp) (by decide) Impl.Hkdf.X86.eWork) fun u₇ h₇ => ?_
+  refine WP.mono (fr_ok hL h₆.ctx (d := .ebx) (by decide) Impl.Hkdf.X86.eWork) fun u₇ h₇ => ?_
   have hw := hb.2.2.1
   refine ⟨h₇.ctx, ⟨?_, ?_, ?_, ?_, ?_, h₇.val⟩, by rw [h₇.mem, h₆.mem, h₅.mem, h₄.mem, h₃.mem, h₂.mem, h₁.mem]⟩
   · rw [h₇.keep _ (by decide), h₆.keep _ (by decide), h₅.keep _ (by decide), h₄.keep _ (by decide),
@@ -658,7 +653,7 @@ theorem updI_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ 
 /-- `update`'s arguments for `info`, its regions. -/
 theorem argsI {k : Nat} (hL : L.Ok) {u : State} (hc : Ctx ⟨w, f⟩ L g m₀ y u) (hb : BI w k L m₀ u)
     (ha : UR (BitVec.ofNat 32 (w.F.H.B + pl w k)) (L.a 1) (L.a 2).toNat L m₀ u) :
-    UpdArgs w.ok.hH u .esi .edi (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW) (L.a 1)
+    UpdArgs (b := .ebx) w.ok.hH u .esi .edi (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW) (L.a 1)
       (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eWork) (BitVec.ofNat 32 (w.F.H.B + pl w k)) (L.a 2).toNat := by
   have hx := hb.1
   obtain ⟨-, hS, -, hWb, -, -, -, -⟩ := esizes hx
@@ -695,7 +690,7 @@ theorem updC_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ 
       [.alu .add .esi (.mem (Impl.Hkdf.X86.sp Impl.Hkdf.X86.eTl))] ++
       [.alu .add .esi (Impl.Hkdf.X86.argM eSh.FB 2)] ++ [.mov .eax (.imm 0)] ++
       Impl.Hkdf.X86.fr .edx Impl.Hkdf.X86.eC ++ [.mov .ecx (.imm 1)] ++
-      Impl.Hkdf.X86.fr .ebp Impl.Hkdf.X86.eWork from rfl]
+      Impl.Hkdf.X86.fr .ebx Impl.Hkdf.X86.eWork from rfl]
   repeat rw [WP.block_append_iff]
   have hx := hb.1
   obtain ⟨-, hS, -, -, -, hD, -, -⟩ := esizes hx
@@ -710,7 +705,7 @@ theorem updC_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ 
   refine WP.mono (movi_ok hL h₆.ctx (d := .eax) (by decide) 0) fun u₇ h₇ => ?_
   refine WP.mono (fr_ok hL h₇.ctx (d := .edx) (by decide) Impl.Hkdf.X86.eC) fun u₈ h₈ => ?_
   refine WP.mono (movi_ok hL h₈.ctx (d := .ecx) (by decide) 1) fun u₉ h₉ => ?_
-  refine WP.mono (fr_ok hL h₉.ctx (d := .ebp) (by decide) Impl.Hkdf.X86.eWork) fun u h => ?_
+  refine WP.mono (fr_ok hL h₉.ctx (d := .ebx) (by decide) Impl.Hkdf.X86.eWork) fun u h => ?_
   have hm₂ : u.mem = u₂.mem := by rw [h.mem, h₉.mem, h₈.mem, h₇.mem, h₆.mem, h₅.mem, h₄.mem, h₃.mem]
   have hbyte : (u₁.gpr Reg8.al.reg).setWidth 8 = BitVec.ofNat 8 (k + 1) := by
     rw [show Reg8.al.reg = .eax from rfl, h₁.val, show t.mem.readW _ 32 = fw L Impl.Hkdf.X86.eCnt t.mem from rfl,
@@ -752,7 +747,7 @@ theorem updC_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ 
 theorem argsC {k : Nat} (hL : L.Ok) {u : State} (hc : Ctx ⟨w, f⟩ L g m₀ y u) (hb : BI w k L m₀ u)
     (ha : UR (BitVec.ofNat 32 (w.F.H.B + (pl w k + (L.a 2).toNat))) (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eC) 1
       L m₀ u) :
-    UpdArgs w.ok.hH u .esi .edi (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW) (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eC)
+    UpdArgs (b := .ebx) w.ok.hH u .esi .edi (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW) (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eC)
       (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eWork) (BitVec.ofNat 32 (w.F.H.B + (pl w k + (L.a 2).toNat))) 1 := by
   have hx := hb.1
   obtain ⟨-, hS, -, hWb, -, -, -, -⟩ := esizes hx
@@ -792,7 +787,7 @@ theorem callC_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀
 def FA (w : HVar) (k : Nat) : Pr eSh := fun L _ u =>
   u.gpr .edx = L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW ∧ u.gpr .esi = L.a 0 + BitVec.ofNat 32 192 ∧
     u.gpr .eax = BitVec.ofNat 32 (w.F.H.B + (pl w k + (L.a 2).toNat + 1)) ∧ u.gpr .ecx = 0 ∧
-    u.gpr .edi = L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eT ∧ u.gpr .ebp = L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eWork
+    u.gpr .edi = L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eT ∧ u.gpr .ebx = L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eWork
 
 theorem finT_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ y t) (hb : BI w k L m₀ t) :
     WP isa (.block Impl.Hkdf.X86.finT) t fun u => Ctx ⟨w, f⟩ L g m₀ y u ∧ FA w k L m₀ u ∧ u.mem = t.mem := by
@@ -801,7 +796,7 @@ theorem finT_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ 
       [.mov .eax (.mem (Impl.Hkdf.X86.sp Impl.Hkdf.X86.eB))] ++
       [.alu .add .eax (.mem (Impl.Hkdf.X86.sp Impl.Hkdf.X86.eTl))] ++
       [.alu .add .eax (Impl.Hkdf.X86.argM eSh.FB 2)] ++ [.alu .add .eax (.imm 1)] ++ [.mov .ecx (.imm 0)] ++
-      Impl.Hkdf.X86.fr .edi Impl.Hkdf.X86.eT ++ Impl.Hkdf.X86.fr .ebp Impl.Hkdf.X86.eWork from rfl]
+      Impl.Hkdf.X86.fr .edi Impl.Hkdf.X86.eT ++ Impl.Hkdf.X86.fr .ebx Impl.Hkdf.X86.eWork from rfl]
   repeat rw [WP.block_append_iff]
   refine WP.mono (fr_ok hL hc (d := .edx) (by decide) Impl.Hkdf.X86.eW) fun u₁ h₁ => ?_
   refine WP.mono (arg_ok hL h₁.ctx (d := .esi) (by decide) (i := 0) (by decide)) fun u₂ h₂ => ?_
@@ -812,7 +807,7 @@ theorem finT_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ 
   refine WP.mono (addI_ok hL h₆.ctx (d := .eax) (by decide) 1) fun u₇ h₇ => ?_
   refine WP.mono (movi_ok hL h₇.ctx (d := .ecx) (by decide) 0) fun u₈ h₈ => ?_
   refine WP.mono (fr_ok hL h₈.ctx (d := .edi) (by decide) Impl.Hkdf.X86.eT) fun u₉ h₉ => ?_
-  refine WP.mono (fr_ok hL h₉.ctx (d := .ebp) (by decide) Impl.Hkdf.X86.eWork) fun u h => ?_
+  refine WP.mono (fr_ok hL h₉.ctx (d := .ebx) (by decide) Impl.Hkdf.X86.eWork) fun u h => ?_
   have hw := hb.2.2.1
   refine ⟨h.ctx, ⟨?_, ?_, ?_, ?_, ?_, h.val⟩,
     by rw [h.mem, h₉.mem, h₈.mem, h₇.mem, h₆.mem, h₅.mem, h₄.mem, h₃.mem, h₂.mem, h₁.mem]⟩
@@ -831,7 +826,7 @@ theorem finT_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀ 
 
 /-- `finalize`'s regions. -/
 theorem finE {k : Nat} (hL : L.Ok) (hx : EOk w L) {u : State} (hc : Ctx ⟨w, f⟩ L g m₀ y u) (ha : FA w k L m₀ u) :
-    HfArgs w.ok.hH.SH w.ok.Wf u (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW) (L.a 0 + BitVec.ofNat 32 192)
+    HfArgs (b := .ebx) w.ok.hH.SH w.ok.Wf u (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eW) (L.a 0 + BitVec.ofNat 32 192)
       (BitVec.ofNat 32 (w.F.H.B + (pl w k + (L.a 2).toNat + 1))) 0 (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eT)
       (L.F + BitVec.ofNat 32 Impl.Hkdf.X86.eWork) := by
   obtain ⟨hdx, hsi, hax, hcx, hdi, hbp⟩ := ha
@@ -888,18 +883,15 @@ theorem callF_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀
     (ha : FA w k L m₀ t) :
     WP isa (Impl.Hkdf.X86.tcall Impl.Hkdf.X86.eFr 5 2 f.fin Impl.Ecdsa.Rfc6979.X86.fin6) t fun u =>
       Ctx ⟨w, f⟩ L g m₀ y u ∧ BF w k L m₀ u := by
-  refine tcall_ok (K := ⟨w, f⟩) hL hc (j := 2) (by decide) hc.tabMem.2.2 hc.tabOk.f fun t' c' hm' hk' _ => ?_
-  have ha' : FA w k L m₀ t' := by
-    obtain ⟨a1, a2, a3, a4, a5, a6⟩ := ha
-    exact ⟨(hk' _ (by decide)).trans a1, (hk' _ (by decide)).trans a2, (hk' _ (by decide)).trans a3,
-      (hk' _ (by decide)).trans a4, (hk' _ (by decide)).trans a5, (hk' _ (by decide)).trans a6⟩
+  refine tcall_ok (K := ⟨w, f⟩) hL hc (j := 2) (by decide) hc.tabMem.2.2 hc.tabOk.f fun hl => ?_
+  have hm' : t.mem = t.mem := rfl
   obtain ⟨hx, hlt, hwd, hob, -⟩ := hb
   obtain ⟨hS, hS', hWf, -, hD, hD64, -, -⟩ := esizes hx
   obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, e1, e2, e3, e4⟩ := econsts
   have hpl := pl_le (w := w) k
   have hi := info_lt hL hx
   have hFN := hL.FN; have := hL.e0; have := hL.e1; have nk := hx.nk
-  refine WP.mono (fin_wp hL c' (finE hL hx c' ha') fun r hr => ?_) fun u ⟨cu, _, hf, hpost⟩ =>
+  refine WP.mono (fin_wp (hl := hl) hL hc (finE hL hx hc ha) fun r hr => ?_) fun u ⟨cu, _, hf, hpost⟩ =>
     ⟨cu, hx, hlt, ?_, ?_, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> exact .inr (.inl (hL.fr_hi (by decide) (by omega_arith)))
@@ -935,10 +927,10 @@ theorem callF_ok {k : Nat} (hL : L.Ok) {t : State} (hc : Ctx ⟨w, f⟩ L g m₀
       (by rw [hB, htl]; exact Proof.Pbkdf2.Stream.X86.zero_append_ofNat (by omega_arith))
       (by
         rw [hk2]
-        refine w.ok.hH.repr m₀ t'.mem _ _ _ (fun i hi' => ?_) hk.2
+        refine w.ok.hH.repr m₀ t.mem _ _ _ (fun i hi' => ?_) hk.2
         have hR : Region.Sub ⟨(L.a 0).setWidth 64 + BitVec.ofNat 64 192, 192⟩ ⟨(L.a 0).setWidth 64, 384⟩ :=
           Offset.sub_base _ (by decide)
-        exact c'.bytes (R := ⟨(L.a 0).setWidth 64 + BitVec.ofNat 64 192, 192⟩) (hx.kW.sub_left hR)
+        exact hc.bytes (R := ⟨(L.a 0).setWidth 64 + BitVec.ofNat 64 192, 192⟩) (hx.kW.sub_left hR)
           (hx.kK.symm.sub_left hR) (show 192 ≤ 2 ^ 64 by decide) (show i < 192 by omega_arith))
     rw [hD] at e
     rw [show pl w (k + 1) = w.F.H.D by simp only [pl, Nat.add_one_ne_zero, ↓reduceIte]]
@@ -1372,8 +1364,6 @@ theorem movcx_taint : TaintOk [.esp] (.block [.mov .ecx (.reg .edx)]) := ⟨_, b
 theorem nil_taint : TaintOk [.esp] (.block []) := ⟨_, by taint_decide⟩
 theorem outA_taint : TaintOk [.esp] (.block Impl.Hkdf.X86.outA) := ⟨_, by taint_decide⟩
 theorem next_taint : TaintOk [.esp] (.block Impl.Hkdf.X86.nextBlock) := ⟨_, by taint_decide⟩
-theorem tblk1_taintE : TaintOk [.esp] (.block [.mov .ebx (Impl.Hkdf.X86.argM eSh.FB eSh.ti)]) :=
-  ⟨_, by taint_decide⟩
 
 /-- The copy's arguments, and the out copy's, agree. -/
 theorem agreeCA {k : Nat} : Agree ⟨w, f⟩ (CA w k) [.esi, .ebx, .ecx] := by
@@ -1431,9 +1421,7 @@ theorem block_rel (k : Nat) (e : Env2 eSh) :
       WP.mono (updT_ok hL hc hb) fun u ⟨cu, ru, mu⟩ => ⟨cu, hb.mem mu, by rw [mu]; exact hw, ru⟩).seq ?_
   refine (two_wpAt (Ψ := fun L m₀ u => BI w k L m₀ u ∧
       WS w L m₀ u.mem fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf L m₀) k)
-    (tcall_rel (K := ⟨w, f⟩) (by decide) tblk1_taintE tblk2_taint1 tfn_upd
-      (fun _ _ _ _ ⟨hb, hw, hr⟩ hk hm _ => ⟨hb.mem hm, by rw [hm]; exact hw, hr.keep hk⟩)
-      (upd_rel' fun L g m₀ y u hL hc ⟨hb, _, hr⟩ => argsT hL hc hb hr))
+    (upd_rel' (K := ⟨w, f⟩) fun L g m₀ y u hL hc ⟨hb, _, hr⟩ => argsT hL hc hb hr)
     fun L g m₀ y t hL hc ⟨hb, hw, hr⟩ => callT_ok hL hc hb hw hr).seq ?_
   -- `update` of `info`
   refine (two_wpAt (Ψ := fun L m₀ u => BI w k L m₀ u ∧
@@ -1443,9 +1431,7 @@ theorem block_rel (k : Nat) (e : Env2 eSh) :
       WP.mono (updI_ok hL hc hb) fun u ⟨cu, ru, mu⟩ => ⟨cu, hb.mem mu, by rw [mu]; exact hw, ru⟩).seq ?_
   refine (two_wpAt (Ψ := fun L m₀ u => BI w k L m₀ u ∧
       WS w L m₀ u.mem fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf L m₀) k ++ infoOf L m₀)
-    (tcall_rel (K := ⟨w, f⟩) (by decide) tblk1_taintE tblk2_taint1 tfn_upd
-      (fun _ _ _ _ ⟨hb, hw, hr⟩ hk hm _ => ⟨hb.mem hm, by rw [hm]; exact hw, hr.keep hk⟩)
-      (upd_rel' fun L g m₀ y u hL hc ⟨hb, _, hr⟩ => argsI hL hc hb hr))
+    (upd_rel' (K := ⟨w, f⟩) fun L g m₀ y u hL hc ⟨hb, _, hr⟩ => argsI hL hc hb hr)
     fun L g m₀ y t hL hc ⟨hb, hw, hr⟩ => callI_ok hL hc hb hw hr).seq ?_
   -- `update` of the counter's byte
   refine (two_wpAt (Ψ := fun L m₀ u => BI w k L m₀ u ∧
@@ -1458,9 +1444,7 @@ theorem block_rel (k : Nat) (e : Env2 eSh) :
   refine (two_wpAt (Ψ := fun L m₀ u => BI w k L m₀ u ∧
       WS w L m₀ u.mem fun prk =>
         Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf L m₀) k ++ infoOf L m₀ ++ [BitVec.ofNat 8 (k + 1)])
-    (tcall_rel (K := ⟨w, f⟩) (by decide) tblk1_taintE tblk2_taint1 tfn_upd
-      (fun _ _ _ _ ⟨hb, hw, hr, hy⟩ hk hm _ => ⟨hb.mem hm, by rw [hm]; exact hw, hr.keep hk, by rw [hm]; exact hy⟩)
-      (upd_rel' fun L g m₀ y u hL hc ⟨hb, _, hr, _⟩ => argsC hL hc hb hr))
+    (upd_rel' (K := ⟨w, f⟩) fun L g m₀ y u hL hc ⟨hb, _, hr, _⟩ => argsC hL hc hb hr)
     fun L g m₀ y t hL hc ⟨hb, hw, hr, hy⟩ => callC_ok hL hc hb hw hr hy).seq ?_
   -- `finalize`
   refine (two_wpAt (Ψ := fun L m₀ u => BI w k L m₀ u ∧
@@ -1470,11 +1454,7 @@ theorem block_rel (k : Nat) (e : Env2 eSh) :
     (two_prog [.esp] espOnly finT_taint) fun L g m₀ y t hL hc ⟨hb, hw⟩ =>
       WP.mono (finT_ok hL hc hb) fun u ⟨cu, au, mu⟩ => ⟨cu, hb.mem mu, by rw [mu]; exact hw, au⟩).seq ?_
   refine (two_wpAt (Ψ := BF w k)
-    (tcall_rel (K := ⟨w, f⟩) (by decide) tblk1_taintE tblk2_taint2 tfn_fin
-      (fun _ _ _ _ ⟨hb, hw, a1, a2, a3, a4, a5, a6⟩ hk hm _ => ⟨hb.mem hm, by rw [hm]; exact hw,
-        (hk _ (by decide)).trans a1, (hk _ (by decide)).trans a2, (hk _ (by decide)).trans a3,
-        (hk _ (by decide)).trans a4, (hk _ (by decide)).trans a5, (hk _ (by decide)).trans a6⟩)
-      (fin_rel fun L g m₀ y u hL hc ⟨hb, _, ha⟩ => finE hL hb.1 hc ha))
+    (fin_rel (K := ⟨w, f⟩) fun L g m₀ y u hL hc ⟨hb, _, ha⟩ => finE hL hb.1 hc ha)
     fun L g m₀ y t hL hc ⟨hb, hw, ha⟩ => callF_ok hL hc hb hw ha).seq ?_
   -- the output
   refine (outLen_rel e).seq ?_

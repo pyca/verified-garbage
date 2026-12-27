@@ -39,19 +39,19 @@ theorem okP_push {rs : List Reg} {n : Nat} {a : Prog isa} (ha : OkP a) : OkP (.f
 /-- No instruction of any of the functions `ts` writes `esp`. -/
 def FnsOk (ts : List (String × Prog isa)) : Prop := ∀ q ∈ ts, OkP q.2
 
-theorem icalls_okP : ∀ {ts : List (String × Prog isa)}, FnsOk ts → OkP (Code.icalls (.callr .ebx) ts)
+theorem icalls_okP : ∀ {ts : List (String × Prog isa)}, FnsOk ts → OkP (Code.icalls (.callr .eax) ts)
   | [], _ => rfl
   | q :: ts, h => by
     have hq := h q (List.mem_cons_self ..)
     have ih := icalls_okP (ts := ts) fun r hr => h r (List.mem_cons_of_mem _ hr)
-    show (Code.icalls (.callr .ebx) (q :: ts)).allInstrs _ = true
+    show (Code.icalls (.callr .eax) (q :: ts)).allInstrs _ = true
     simp only [Code.icalls, Code.allInstrs, show q.2.allInstrs _ = true from hq,
-      show (Code.icalls (.callr .ebx) ts).allInstrs _ = true from ih, Bool.and_true]; rfl
+      show (Code.icalls (.callr .eax) ts).allInstrs _ = true from ih, Bool.and_true]; rfl
 
 theorem tcall_okP {j : Nat} {ts : List (String × Prog isa)} {rs : List Reg} (h : FnsOk ts) :
     OkP (Cfg.tcall j ts rs) := by
-  show (true && (true && ((!Taint.clobbers (.push rs) .esp) && (Code.icalls (.callr .ebx) ts).allInstrs _ &&
-    !Taint.clobbers (.pop .eax rs.length) .esp))) = true
+  show ((!Taint.clobbers (.push rs) .esp) && (true && (true && (Code.icalls (.callr .eax) ts).allInstrs _)) &&
+    !Taint.clobbers (.pop .eax rs.length) .esp) = true
   rw [icalls_okP h]; rfl
 
 /-- The code's blocks of the curve, with the functions it calls and the

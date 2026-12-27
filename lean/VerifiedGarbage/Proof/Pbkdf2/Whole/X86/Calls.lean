@@ -4,6 +4,7 @@ public import VerifiedGarbage.Spec.Pbkdf2.Generic
 public import VerifiedGarbage.Proof.Pbkdf2.Contract
 public import VerifiedGarbage.Proof.Hmac.Contract
 public import VerifiedGarbage.Proof.Pbkdf2.Stream.X86.Hash
+public import VerifiedGarbage.Proof.Framework.X86.CallLoad
 import VerifiedGarbage.Proof.Framework.X86.RelCT
 import VerifiedGarbage.Proof.Framework.OffsetBelow
 import VerifiedGarbage.Proof.Framework.Offset
@@ -360,19 +361,21 @@ theorem entry_repr {S : StreamingHash} (hR : ReprOK S) (hS : S.stateBytes ≤ 2 
 /-! ## HMAC's `finalize`, in a frame of its arguments -/
 
 /-- The six words of `finalize`'s frame, last to first. -/
-abbrev hf6 : List Reg := [.ebp, .edi, .ecx, .eax, .esi, .edx]
+abbrev hf6 (b : Reg := .ebp) : List Reg := [b, .edi, .ecx, .eax, .esi, .edx]
 
 /-- What a framed call of HMAC's `finalize` needs of the state before its
 push: the inner and outer states at `inn` and `ou` in `edx` and `esi`, the
 count `hi ++ lo` in `ecx` and `eax`, `out` at `o` in `edi` and `8 Wf` bytes
-of scratch space at `sc` in `ebp`, as for `init`. -/
-structure HfArgs (S : StreamingHash) (Wf : Nat) (s : State) (inn ou lo hi o sc : BitVec 32) : Prop where
+of scratch space at `sc` in `b`, as for `init`. -/
+structure HfArgs (S : StreamingHash) (Wf : Nat) (s : State) (inn ou lo hi o sc : BitVec 32) (b : Reg := .ebp) :
+    Prop where
   edx : s.gpr .edx = inn
   esi : s.gpr .esi = ou
   eax : s.gpr .eax = lo
   ecx : s.gpr .ecx = hi
   edi : s.gpr .edi = o
-  ebp : s.gpr .ebp = sc
+  ebp : s.gpr b = sc
+  nb : b ≠ .esp := by decide
   sp : 76 ≤ (s.gpr .esp).toNat
   cr : Covers [⟨ou.setWidth 64, S.stateBytes⟩] (s.rd ++ s.wr)
   cw : Covers [⟨inn.setWidth 64, S.stateBytes⟩, ⟨o.setWidth 64, S.digestBytes⟩, ⟨sc.setWidth 64, Wf * 8⟩] s.wr
@@ -397,8 +400,8 @@ abbrev HfArgs.wr (S : StreamingHash) (Wf : Nat) (sp inn o sc : BitVec 32) : List
   [⟨inn.setWidth 64, S.stateBytes⟩, ⟨o.setWidth 64, S.digestBytes⟩, ⟨sc.setWidth 64, Wf * 8⟩,
     ⟨(sp - BitVec.ofNat 32 24).setWidth 64, 24⟩]
 
-theorem HfArgs.pre_of {S : StreamingHash} {Wf : Nat} {s : State} {inn ou lo hi o sc : BitVec 32}
-    (h : HfArgs S Wf s inn ou lo hi o sc) {t : State} (hsp : t.gpr .esp = s.gpr .esp - BitVec.ofNat 32 28)
+theorem HfArgs.pre_of {S : StreamingHash} {Wf : Nat} {s : State} {inn ou lo hi o sc : BitVec 32} {b : Reg}
+    (h : HfArgs S Wf s inn ou lo hi o sc b) {t : State} (hsp : t.gpr .esp = s.gpr .esp - BitVec.ofNat 32 28)
     (a0 : arg t 0 = inn) (a1 : arg t 1 = ou) (a4 : arg t 4 = o) (a5 : arg t 5 = sc)
     (hA : argAddr t 0 = (s.gpr .esp - BitVec.ofNat 32 24).setWidth 64)
     (hrd : t.rd = HfArgs.rd S ou) (hwr : t.wr = HfArgs.wr S Wf (s.gpr .esp) inn o sc) :
@@ -440,29 +443,28 @@ theorem fin_post {S : StreamingHash} {Wf : Nat} {t t' : State} {inn ou lo hi o :
   exact h
 
 namespace HfArgs
-variable {S : StreamingHash} {Wf : Nat} {s : State} {inn ou lo hi o sc : BitVec 32}
-  (h : HfArgs S Wf s inn ou lo hi o sc)
+variable {S : StreamingHash} {Wf : Nat} {s : State} {inn ou lo hi o sc : BitVec 32} {b : Reg}
+  (h : HfArgs S Wf s inn ou lo hi o sc b)
 include h
 
-theorem fit : 4 * hf6.length + 4 ≤ (s.gpr .esp).toNat := by have := h.sp; simp only [List.length_cons, List.length_nil]; omega_arith
+theorem fit : 4 * (hf6 b).length + 4 ≤ (s.gpr .esp).toNat := by have := h.sp; simp only [List.length_cons, List.length_nil]; omega_arith
 
-omit h in
-theorem nesp : Reg.esp ∉ hf6 := by decide
+theorem nesp : Reg.esp ∉ hf6 b := by simp [Ne.symm h.nb]
 
-theorem a0 : arg (pushed hf6 s).callEntry 0 = inn := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.edx
-theorem a1 : arg (pushed hf6 s).callEntry 1 = ou := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.esi
-theorem a2 : arg (pushed hf6 s).callEntry 2 = lo := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.eax
-theorem a3 : arg (pushed hf6 s).callEntry 3 = hi := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.ecx
-theorem a4 : arg (pushed hf6 s).callEntry 4 = o := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.edi
-theorem a5 : arg (pushed hf6 s).callEntry 5 = sc := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.ebp
+theorem a0 : arg (pushed (hf6 b) s).callEntry 0 = inn := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.edx
+theorem a1 : arg (pushed (hf6 b) s).callEntry 1 = ou := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.esi
+theorem a2 : arg (pushed (hf6 b) s).callEntry 2 = lo := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.eax
+theorem a3 : arg (pushed (hf6 b) s).callEntry 3 = hi := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.ecx
+theorem a4 : arg (pushed (hf6 b) s).callEntry 4 = o := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.edi
+theorem a5 : arg (pushed (hf6 b) s).callEntry 5 = sc := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.ebp
 
 theorem pre : (Proof.Hmac.finalizeScratchContract S Wf X86.abi 48).pre
-    ((pushed hf6 s).callEntry.withRegions (HfArgs.rd S ou) (HfArgs.wr S Wf (s.gpr .esp) inn o sc)) :=
+    ((pushed (hf6 b) s).callEntry.withRegions (HfArgs.rd S ou) (HfArgs.wr S Wf (s.gpr .esp) inn o sc)) :=
   h.pre_of (by rw [State.withRegions_gpr, callEntry_esp']; rfl) (by rw [arg_withRegions, h.a0])
     (by rw [arg_withRegions, h.a1]) (by rw [arg_withRegions, h.a4]) (by rw [arg_withRegions, h.a5])
     (by rw [argAddr_withRegions, callEntry_argAddr0]; rfl) rfl rfl
 
-theorem callPre : CallPre (Proof.Hmac.finalizeScratchContract S Wf X86.abi 48) hf6 (HfArgs.rd S ou)
+theorem callPre : CallPre (Proof.Hmac.finalizeScratchContract S Wf X86.abi 48) (hf6 b) (HfArgs.rd S ou)
     (HfArgs.wr S Wf (s.gpr .esp) inn o sc) s := by
   refine ⟨h.pre, ?_, ?_⟩
   · intro a n ⟨q, hq, hc⟩
@@ -486,10 +488,12 @@ theorem callPre : CallPre (Proof.Hmac.finalizeScratchContract S Wf X86.abi 48) h
 
 end HfArgs
 
-theorem hf_frame {S : StreamingHash} {Wf : Nat} {n : String} {c : Prog isa} (hR : ReprOK S)
+/-- `hf_frame`, for any body that runs as the call of `finalize` (`CallBody`). -/
+theorem hf_frameB {S : StreamingHash} {Wf : Nat} {c : Prog isa} {b : Reg} {body : Prog isa} (hR : ReprOK S)
     (hSn : S.stateBytes ≤ 2 ^ 64)
-    (hv : Sound c (Proof.Hmac.finalizeScratchContract S Wf X86.abi 48)) (hsp : NoSp c) (hsu : stackUse c ≤ 48)
-    {s : State} {inn ou lo hi o sc : BitVec 32} (h : HfArgs S Wf s inn ou lo hi o sc) {Q : State → Prop}
+    (hsu : stackUse c ≤ 48)
+    {s : State} {inn ou lo hi o sc : BitVec 32} (h : HfArgs S Wf s inn ou lo hi o sc b)
+    (hb : CallBody (Proof.Hmac.finalizeScratchContract S Wf X86.abi 48) c (hf6 b) body s) {Q : State → Prop}
     (hQ : ∀ s', After s [⟨inn.setWidth 64, S.stateBytes⟩, ⟨o.setWidth 64, S.digestBytes⟩,
         ⟨sc.setWidth 64, Wf * 8⟩] s' →
       (∀ k0 text, k0.length = S.H.blockSize → k0.length + text.length < 2 ^ 64 →
@@ -497,9 +501,9 @@ theorem hf_frame {S : StreamingHash} {Wf : Nat} {n : String} {c : Prog isa} (hR 
         hi ++ lo = BitVec.ofNat 64 (S.H.blockSize + text.length) →
         S.Repr s.mem (ou.setWidth 64) (xorPad k0 opad) →
         bytesAt s'.mem (o.setWidth 64) S.digestBytes = hmacBlockKey S.H k0 text) → Q s') :
-    WP isa (.frame (.push hf6) (.call n c) (.pop .eax hf6.length)) s Q := by
+    WP isa (.frame (.push (hf6 b)) body (.pop .eax (hf6 b).length)) s Q := by
   have e := h.sp
-  refine WP.callWith hv.ok hsp (by simp) HfArgs.nesp (by simp only [List.length_cons, List.length_nil]; omega_arith)
+  refine hb (by simp only [List.length_cons, List.length_nil]; omega_arith)
     h.callPre fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
   have f'' : Frame ([⟨inn.setWidth 64, S.stateBytes⟩, ⟨o.setWidth 64, S.digestBytes⟩, ⟨sc.setWidth 64, Wf * 8⟩] ++
       [below (s.gpr .esp) 76]) s.mem s'.mem := by
@@ -511,21 +515,36 @@ theorem hf_frame {S : StreamingHash} {Wf : Nat} {n : String} {c : Prog isa} (hR 
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), fun _ h => h⟩
     · exact ⟨_, by simp, args_sub e (n := 6) (by decide)⟩
     · exact ⟨_, by simp, below_sub (by simp only [List.length_cons, List.length_nil]; omega_arith) e⟩
-  have post' := fin_post (t := (pushed hf6 s).callEntry.withRegions (HfArgs.rd S ou)
+  have post' := fin_post (t := (pushed (hf6 b) s).callEntry.withRegions (HfArgs.rd S ou)
     (HfArgs.wr S Wf (s.gpr .esp) inn o sc)) (by rw [arg_withRegions, h.a0]) (by rw [arg_withRegions, h.a1])
     (by rw [arg_withRegions, h.a2]) (by rw [arg_withRegions, h.a3]) (by rw [arg_withRegions, h.a4]) post
-  rw [State.withRegions_mem, ← back_bytes (by decide) e m₂ h.b_o (by have := h.no; omega_arith)] at post'
+  rw [State.withRegions_mem, ← back_bytes (by simp) e m₂ h.b_o (by have := h.no; omega_arith)] at post'
   refine hQ s' ⟨rd', wr', cs', f''⟩ fun k0 text hk hl hi' hc ho => post' k0 text hk hl ?_ hc ?_
-  · exact entry_repr hR hSn HfArgs.nesp (by decide) e h.b_i hi'
-  · exact entry_repr hR hSn HfArgs.nesp (by decide) e h.b_u ho
+  · exact entry_repr hR hSn h.nesp (by simp) e h.b_i hi'
+  · exact entry_repr hR hSn h.nesp (by simp) e h.b_u ho
 
-theorem hf_rel {S : StreamingHash} {Wf : Nat} {n : String} {c : Prog isa}
-    (hv : Sound c (Proof.Hmac.finalizeScratchContract S Wf X86.abi 48)) {P : State → State → Prop}
+theorem hf_frame {S : StreamingHash} {Wf : Nat} {n : String} {c : Prog isa} {b : Reg} (hR : ReprOK S)
+    (hSn : S.stateBytes ≤ 2 ^ 64)
+    (hv : Sound c (Proof.Hmac.finalizeScratchContract S Wf X86.abi 48)) (hsp : NoSp c) (hsu : stackUse c ≤ 48)
+    {s : State} {inn ou lo hi o sc : BitVec 32} (h : HfArgs S Wf s inn ou lo hi o sc b) {Q : State → Prop}
+    (hQ : ∀ s', After s [⟨inn.setWidth 64, S.stateBytes⟩, ⟨o.setWidth 64, S.digestBytes⟩,
+        ⟨sc.setWidth 64, Wf * 8⟩] s' →
+      (∀ k0 text, k0.length = S.H.blockSize → k0.length + text.length < 2 ^ 64 →
+        S.Repr s.mem (inn.setWidth 64) (xorPad k0 ipad ++ text) →
+        hi ++ lo = BitVec.ofNat 64 (S.H.blockSize + text.length) →
+        S.Repr s.mem (ou.setWidth 64) (xorPad k0 opad) →
+        bytesAt s'.mem (o.setWidth 64) S.digestBytes = hmacBlockKey S.H k0 text) → Q s') :
+    WP isa (.frame (.push (hf6 b)) (.call n c) (.pop .eax (hf6 b).length)) s Q :=
+  hf_frameB hR hSn hsu h (CallBody.call hv.ok hsp (by simp) h.nesp s) hQ
+
+/-- `hf_rel`, for any body whose runs are related as calls of `finalize` (`CallRel`). -/
+theorem hf_relB {S : StreamingHash} {Wf : Nat} {b : Reg} {body : Prog isa} {P : State → State → Prop}
     {sp inn ou lo hi o sc : BitVec 32}
-    (h : ∀ s s', P s s' → HfArgs S Wf s inn ou lo hi o sc ∧ HfArgs S Wf s' inn ou lo hi o sc ∧
+    (hb : CallRel (Proof.Hmac.finalizeScratchContract S Wf X86.abi 48) (hf6 b) body P)
+    (h : ∀ s s', P s s' → HfArgs S Wf s inn ou lo hi o sc b ∧ HfArgs S Wf s' inn ou lo hi o sc b ∧
       s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
-    RelCT isa P (.frame (.push hf6) (.call n c) (.pop .eax hf6.length)) fun _ _ => True := by
-  refine RelCT.callWith hv.ok hv.ct (HfArgs.rd S ou) (HfArgs.wr S Wf sp inn o sc) fun s s' hp => ?_
+    RelCT isa P (.frame (.push (hf6 b)) body (.pop .eax (hf6 b).length)) fun _ _ => True := by
+  refine hb (HfArgs.rd S ou) (HfArgs.wr S Wf sp inn o sc) fun s s' hp => ?_
   obtain ⟨a, a', e, e'⟩ := h s s' hp
   have c := a.callPre
   have c' := a'.callPre
@@ -533,6 +552,14 @@ theorem hf_rel {S : StreamingHash} {Wf : Nat} {n : String} {c : Prog isa}
   refine ⟨c, c', e.trans e'.symm, fin_pub ?_ ?_ ?_ ?_ ?_ ?_ ?_⟩
   · simp only [State.withRegions_gpr, callEntry_esp', e, e']
   all_goals simp only [arg_withRegions, a.a0, a'.a0, a.a1, a'.a1, a.a2, a'.a2, a.a3, a'.a3, a.a4, a'.a4, a.a5, a'.a5]
+
+theorem hf_rel {S : StreamingHash} {Wf : Nat} {n : String} {c : Prog isa} {b : Reg}
+    (hv : Sound c (Proof.Hmac.finalizeScratchContract S Wf X86.abi 48)) {P : State → State → Prop}
+    {sp inn ou lo hi o sc : BitVec 32}
+    (h : ∀ s s', P s s' → HfArgs S Wf s inn ou lo hi o sc b ∧ HfArgs S Wf s' inn ou lo hi o sc b ∧
+      s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
+    RelCT isa P (.frame (.push (hf6 b)) (.call n c) (.pop .eax (hf6 b).length)) fun _ _ => True :=
+  hf_relB (CallRel.call hv.ok hv.ct P) h
 
 /-! ## `iterate`, in a frame of its arguments -/
 

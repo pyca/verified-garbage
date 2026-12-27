@@ -2077,16 +2077,16 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, esp
 	add edx, 0
 	mov ecx, DWORD PTR [esp+144]
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+556]
+	mov eax, DWORD PTR [eax]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2099,17 +2099,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, esp
 	add edx, 64
 	mov ecx, DWORD PTR [esp+144]
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2124,17 +2124,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, DWORD PTR [esp+532]
 	add edx, 3792
 	mov ecx, 57
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2151,17 +2151,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov ecx, 0
 	mov edi, esp
 	add edi, 0
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+8]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push edi
 	push ecx
 	push eax
 	push esi
 	push edx
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+8]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2175,16 +2175,16 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, esp
 	add edx, 0
 	mov ecx, DWORD PTR [esp+144]
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+556]
+	mov eax, DWORD PTR [eax]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2210,17 +2210,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, esp
 	add edx, 64
 	mov ecx, DWORD PTR [esp+144]
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2237,17 +2237,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov ecx, 0
 	mov edi, esp
 	add edi, 64
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+8]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push edi
 	push ecx
 	push eax
 	push esi
 	push edx
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+8]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2306,17 +2306,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, esp
 	add edx, 64
 	mov ecx, DWORD PTR [esp+144]
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2331,17 +2331,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, DWORD PTR [esp+532]
 	add edx, 3792
 	mov ecx, 57
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2358,17 +2358,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov ecx, 0
 	mov edi, esp
 	add edi, 0
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+8]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push edi
 	push ecx
 	push eax
 	push esi
 	push edx
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+8]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2382,16 +2382,16 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, esp
 	add edx, 0
 	mov ecx, DWORD PTR [esp+144]
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+556]
+	mov eax, DWORD PTR [eax]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2417,17 +2417,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, esp
 	add edx, 64
 	mov ecx, DWORD PTR [esp+144]
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2444,17 +2444,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov ecx, 0
 	mov edi, esp
 	add edi, 64
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+8]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push edi
 	push ecx
 	push eax
 	push esi
 	push edx
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+8]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2487,17 +2487,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, esp
 	add edx, 64
 	mov ecx, DWORD PTR [esp+144]
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2514,17 +2514,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov ecx, 0
 	mov edi, esp
 	add edi, 64
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+8]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push edi
 	push ecx
 	push eax
 	push esi
 	push edx
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+8]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2556,8 +2556,8 @@ vg_ecdsa_brainpoolp224r1_sign:
 	add edx, 232
 	mov ecx, esp
 	add ecx, 376
-	mov ebp, DWORD PTR [esp+532]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	push ebx
 	push ecx
 	push edx
 	push esi
@@ -2591,16 +2591,16 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, esp
 	add edx, 0
 	mov ecx, DWORD PTR [esp+144]
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+556]
+	mov eax, DWORD PTR [eax]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2613,17 +2613,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, esp
 	add edx, 64
 	mov ecx, DWORD PTR [esp+144]
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2638,17 +2638,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, DWORD PTR [esp+532]
 	add edx, 3792
 	mov ecx, 1
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2665,17 +2665,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov ecx, 0
 	mov edi, esp
 	add edi, 0
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+8]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push edi
 	push ecx
 	push eax
 	push esi
 	push edx
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+8]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2689,16 +2689,16 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, esp
 	add edx, 0
 	mov ecx, DWORD PTR [esp+144]
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+556]
+	mov eax, DWORD PTR [eax]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2724,17 +2724,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov edx, esp
 	add edx, 64
 	mov ecx, DWORD PTR [esp+144]
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -2751,17 +2751,17 @@ vg_ecdsa_brainpoolp224r1_sign:
 	mov ecx, 0
 	mov edi, esp
 	add edi, 64
-	mov ebp, DWORD PTR [esp+532]
-	add ebp, 384
-	mov ebx, DWORD PTR [esp+536]
-	mov ebx, DWORD PTR [ebx+8]
-	push ebp
+	mov ebx, DWORD PTR [esp+532]
+	add ebx, 384
+	push ebx
 	push edi
 	push ecx
 	push eax
 	push esi
 	push edx
-	call ebx
+	mov eax, DWORD PTR [esp+560]
+	mov eax, DWORD PTR [eax+8]
+	call eax
 	pop eax
 	pop eax
 	pop eax

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Pbkdf2.Md.AnyKey.X86
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.X86.Loop
 import VerifiedGarbage.Proof.Hmac.Generic.Common
 import VerifiedGarbage.Proof.Framework.OffsetBelow
+public import VerifiedGarbage.Proof.Framework.X86.CallLoad
 import VerifiedGarbage.Proof.Framework.TacticTemplate
 import VerifiedGarbage.Proof.Sha256.X86.Lit
 import VerifiedGarbage.Proof.Sha256.X86.Compress
@@ -1379,12 +1380,14 @@ theorem cstk_args100 :
 
 end Frames
 
-structure AnyArgs (S : StreamingHash) (W : Nat) (s : State) (inn out k sc : BitVec 32) (kl : Nat) : Prop where
+structure AnyArgs (S : StreamingHash) (W : Nat) (s : State) (inn out k sc : BitVec 32) (kl : Nat) (b : Reg := .ebp) :
+    Prop where
   edi : s.gpr .edi = inn
   esi : s.gpr .esi = out
   edx : s.gpr .edx = k
   ecx : s.gpr .ecx = BitVec.ofNat 32 kl
-  ebp : s.gpr .ebp = sc
+  ebp : s.gpr b = sc
+  nb : b ≠ .esp := by decide
   kl32 : kl < 2 ^ 32
   sp : 100 ≤ (s.gpr .esp).toNat
   cr : Covers [⟨k.setWidth 64, kl⟩] (s.rd ++ s.wr)
@@ -1409,8 +1412,8 @@ abbrev AnyArgs.wr (S : StreamingHash) (W : Nat) (sp inn out sc : BitVec 32) : Li
   [⟨inn.setWidth 64, S.stateBytes⟩, ⟨out.setWidth 64, S.stateBytes⟩, ⟨sc.setWidth 64, W * 8⟩,
     ⟨(sp - BitVec.ofNat 32 20).setWidth 64, 20⟩]
 
-theorem AnyArgs.pre_of {S : StreamingHash} {W : Nat} {s : State} {inn out k sc : BitVec 32} {kl : Nat}
-    (h : AnyArgs S W s inn out k sc kl) {t : State} (hsp : t.gpr .esp = s.gpr .esp - BitVec.ofNat 32 24)
+theorem AnyArgs.pre_of {S : StreamingHash} {W : Nat} {s : State} {inn out k sc : BitVec 32} {kl : Nat} {b : Reg}
+    (h : AnyArgs S W s inn out k sc kl b) {t : State} (hsp : t.gpr .esp = s.gpr .esp - BitVec.ofNat 32 24)
     (a0 : arg t 0 = inn) (a1 : arg t 1 = out) (a2 : arg t 2 = k) (a3 : arg t 3 = BitVec.ofNat 32 kl)
     (a4 : arg t 4 = sc) (hA : argAddr t 0 = (s.gpr .esp - BitVec.ofNat 32 20).setWidth 64)
     (hrd : t.rd = AnyArgs.rd k kl) (hwr : t.wr = AnyArgs.wr S W (s.gpr .esp) inn out sc) :
@@ -1449,29 +1452,28 @@ theorem any_post {S : StreamingHash} {W : Nat} {t t' : State} {inn out k : BitVe
   exact h
 
 namespace AnyArgs
-variable {S : StreamingHash} {W : Nat} {s : State} {inn out k sc : BitVec 32} {kl : Nat}
-  (h : AnyArgs S W s inn out k sc kl)
+variable {S : StreamingHash} {W : Nat} {s : State} {inn out k sc : BitVec 32} {kl : Nat} {b : Reg}
+  (h : AnyArgs S W s inn out k sc kl b)
 include h
 
-theorem fit : 4 * hi5.length + 4 ≤ (s.gpr .esp).toNat := by have := h.sp; simp only [List.length_cons, List.length_nil]; omega_arith
+theorem fit : 4 * (hi5 b).length + 4 ≤ (s.gpr .esp).toNat := by have := h.sp; simp only [List.length_cons, List.length_nil]; omega_arith
 
-omit h in
-theorem nesp : Reg.esp ∉ hi5 := by decide
+theorem nesp : Reg.esp ∉ hi5 b := by simp [Ne.symm h.nb]
 
-theorem a0 : arg (pushed hi5 s).callEntry 0 = inn := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.edi
-theorem a1 : arg (pushed hi5 s).callEntry 1 = out := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.esi
-theorem a2 : arg (pushed hi5 s).callEntry 2 = k := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.edx
-theorem a3 : arg (pushed hi5 s).callEntry 3 = BitVec.ofNat 32 kl := by
-  rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.ecx
-theorem a4 : arg (pushed hi5 s).callEntry 4 = sc := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.ebp
+theorem a0 : arg (pushed (hi5 b) s).callEntry 0 = inn := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.edi
+theorem a1 : arg (pushed (hi5 b) s).callEntry 1 = out := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.esi
+theorem a2 : arg (pushed (hi5 b) s).callEntry 2 = k := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.edx
+theorem a3 : arg (pushed (hi5 b) s).callEntry 3 = BitVec.ofNat 32 kl := by
+  rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.ecx
+theorem a4 : arg (pushed (hi5 b) s).callEntry 4 = sc := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.ebp
 
 theorem pre : (anyScratchContract S W).pre
-    ((pushed hi5 s).callEntry.withRegions (AnyArgs.rd k kl) (AnyArgs.wr S W (s.gpr .esp) inn out sc)) :=
+    ((pushed (hi5 b) s).callEntry.withRegions (AnyArgs.rd k kl) (AnyArgs.wr S W (s.gpr .esp) inn out sc)) :=
   h.pre_of (by rw [State.withRegions_gpr, callEntry_esp']; rfl) (by rw [arg_withRegions, h.a0])
     (by rw [arg_withRegions, h.a1]) (by rw [arg_withRegions, h.a2]) (by rw [arg_withRegions, h.a3])
     (by rw [arg_withRegions, h.a4]) (by rw [argAddr_withRegions, callEntry_argAddr0]; rfl) rfl rfl
 
-theorem callPre : CallPre (anyScratchContract S W) hi5 (AnyArgs.rd k kl)
+theorem callPre : CallPre (anyScratchContract S W) (hi5 b) (AnyArgs.rd k kl)
     (AnyArgs.wr S W (s.gpr .esp) inn out sc) s := by
   refine ⟨h.pre, ?_, ?_⟩
   · intro a n ⟨q, hq, hc⟩
@@ -1499,21 +1501,22 @@ theorem b76 {R : Region} (hR : (stk100 s).Disjoint R) : (Proof.Pbkdf2.Whole.X86.
 
 end AnyArgs
 
-/-- A call of `initAny` in a frame of its five arguments: it changes only
+/-- A run of `initAny` (`CallBody`) in a frame of its five arguments: it changes only
 its states and working space and the 100 bytes below `esp`, keeps the
 callee-saved registers, and leaves its states representing the padded key. -/
-theorem any_frame {S : StreamingHash} {W : Nat} {n : String} {c : Prog isa} (hR : ReprOK S)
-    (hv : Sound c (anyScratchContract S W)) (hsp : NoSp c) (hsu : stackUse c ≤ 76)
-    {s : State} {inn out k sc : BitVec 32} {kl : Nat} (h : AnyArgs S W s inn out k sc kl) {Q : State → Prop}
+theorem any_frameB {S : StreamingHash} {W : Nat} {c : Prog isa} {b : Reg} {body : Prog isa} (hR : ReprOK S)
+    (hsu : stackUse c ≤ 76)
+    {s : State} {inn out k sc : BitVec 32} {kl : Nat} (h : AnyArgs S W s inn out k sc kl b)
+    (hb : CallBody (anyScratchContract S W) c (hi5 b) body s) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
       Frame ([⟨inn.setWidth 64, S.stateBytes⟩, ⟨out.setWidth 64, S.stateBytes⟩, ⟨sc.setWidth 64, W * 8⟩] ++
         [stk100 s]) s.mem s'.mem →
       S.Repr s'.mem (inn.setWidth 64) (xorPad (blockKey S.H (bytesAt s.mem (k.setWidth 64) kl)) ipad) →
       S.Repr s'.mem (out.setWidth 64) (xorPad (blockKey S.H (bytesAt s.mem (k.setWidth 64) kl)) opad) → Q s') :
-    WP isa (.frame (.push hi5) (.call n c) (.pop .eax hi5.length)) s Q := by
+    WP isa (.frame (.push (hi5 b)) body (.pop .eax (hi5 b).length)) s Q := by
   have e := h.sp
   have e76 : 76 ≤ (s.gpr .esp).toNat := by omega_arith
-  refine WP.callWith hv.ok hsp (by simp) AnyArgs.nesp (by simp only [List.length_cons, List.length_nil]; omega_arith)
+  refine hb (by simp only [List.length_cons, List.length_nil]; omega_arith)
     h.callPre fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
   have f'' : Frame ([⟨inn.setWidth 64, S.stateBytes⟩, ⟨out.setWidth 64, S.stateBytes⟩, ⟨sc.setWidth 64, W * 8⟩] ++
       [stk100 s]) s.mem s'.mem := by
@@ -1525,23 +1528,36 @@ theorem any_frame {S : StreamingHash} {W : Nat} {n : String} {c : Prog isa} (hR 
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), fun _ h => h⟩
     · exact ⟨_, by simp, args_sub100 e⟩
     · exact ⟨_, by simp, below_sub (by simp only [List.length_cons, List.length_nil]; omega_arith) e⟩
-  have post' := any_post h.kl32 (t := (pushed hi5 s).callEntry.withRegions (AnyArgs.rd k kl)
+  have post' := any_post h.kl32 (t := (pushed (hi5 b) s).callEntry.withRegions (AnyArgs.rd k kl)
     (AnyArgs.wr S W (s.gpr .esp) inn out sc)) (by rw [arg_withRegions, h.a0]) (by rw [arg_withRegions, h.a1])
     (by rw [arg_withRegions, h.a2]) (by rw [arg_withRegions, h.a3]) post
-  have ek : bytesAt (pushed hi5 s).callEntry.mem (k.setWidth 64) kl = bytesAt s.mem (k.setWidth 64) kl :=
-    entry_bytes AnyArgs.nesp (by decide) e76 (h.b76 h.b_k) (by have := h.kl32; omega_arith)
+  have ek : bytesAt (pushed (hi5 b) s).callEntry.mem (k.setWidth 64) kl = bytesAt s.mem (k.setWidth 64) kl :=
+    entry_bytes h.nesp (by simp) e76 (h.b76 h.b_k) (by have := h.kl32; omega_arith)
   rw [State.withRegions_mem, ek] at post'
-  exact hQ s' rd' wr' cs' f'' (back_repr hR (by have := h.ni; omega_arith) (by decide) e76 m₂ (h.b76 h.b_i) post'.1)
-    (back_repr hR (by have := h.no; omega_arith) (by decide) e76 m₂ (h.b76 h.b_o) post'.2)
+  exact hQ s' rd' wr' cs' f'' (back_repr hR (by have := h.ni; omega_arith) (by simp) e76 m₂ (h.b76 h.b_i) post'.1)
+    (back_repr hR (by have := h.no; omega_arith) (by simp) e76 m₂ (h.b76 h.b_o) post'.2)
 
-/-- Two framed calls of `initAny` with the same arguments, from the same `esp`, leak the same trace. -/
-theorem any_rel {S : StreamingHash} {W : Nat} {n : String} {c : Prog isa}
-    (hv : Sound c (anyScratchContract S W)) {P : State → State → Prop}
-    {sp inn out k sc : BitVec 32} {kl : Nat}
-    (h : ∀ s s', P s s' → AnyArgs S W s inn out k sc kl ∧ AnyArgs S W s' inn out k sc kl ∧
+/-- A call of `initAny` in a frame of its five arguments: it changes only
+its states and working space and the 100 bytes below `esp`, keeps the
+callee-saved registers, and leaves its states representing the padded key. -/
+theorem any_frame {S : StreamingHash} {W : Nat} {n : String} {c : Prog isa} {b : Reg} (hR : ReprOK S)
+    (hv : Sound c (anyScratchContract S W)) (hsp : NoSp c) (hsu : stackUse c ≤ 76)
+    {s : State} {inn out k sc : BitVec 32} {kl : Nat} (h : AnyArgs S W s inn out k sc kl b) {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
+      Frame ([⟨inn.setWidth 64, S.stateBytes⟩, ⟨out.setWidth 64, S.stateBytes⟩, ⟨sc.setWidth 64, W * 8⟩] ++
+        [stk100 s]) s.mem s'.mem →
+      S.Repr s'.mem (inn.setWidth 64) (xorPad (blockKey S.H (bytesAt s.mem (k.setWidth 64) kl)) ipad) →
+      S.Repr s'.mem (out.setWidth 64) (xorPad (blockKey S.H (bytesAt s.mem (k.setWidth 64) kl)) opad) → Q s') :
+    WP isa (.frame (.push (hi5 b)) (.call n c) (.pop .eax (hi5 b).length)) s Q :=
+  any_frameB hR hsu h (CallBody.call hv.ok hsp (by simp) h.nesp s) hQ
+
+/-- Two framed runs of `initAny` (`CallRel`) with the same arguments, from the same `esp`, leak the same trace. -/
+theorem any_relB {S : StreamingHash} {W : Nat} {b : Reg} {body : Prog isa} {P : State → State → Prop}
+    {sp inn out k sc : BitVec 32} {kl : Nat} (hb : CallRel (anyScratchContract S W) (hi5 b) body P)
+    (h : ∀ s s', P s s' → AnyArgs S W s inn out k sc kl b ∧ AnyArgs S W s' inn out k sc kl b ∧
       s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
-    RelCT isa P (.frame (.push hi5) (.call n c) (.pop .eax hi5.length)) fun _ _ => True := by
-  refine RelCT.callWith hv.ok hv.ct (AnyArgs.rd k kl) (AnyArgs.wr S W sp inn out sc) fun s s' hp => ?_
+    RelCT isa P (.frame (.push (hi5 b)) body (.pop .eax (hi5 b).length)) fun _ _ => True := by
+  refine hb (AnyArgs.rd k kl) (AnyArgs.wr S W sp inn out sc) fun s s' hp => ?_
   obtain ⟨a, a', e, e'⟩ := h s s' hp
   have c := a.callPre
   have c' := a'.callPre
@@ -1549,6 +1565,15 @@ theorem any_rel {S : StreamingHash} {W : Nat} {n : String} {c : Prog isa}
   refine ⟨c, c', e.trans e'.symm, any_pub ?_ ?_ ?_ ?_ ?_ ?_⟩
   · simp only [State.withRegions_gpr, callEntry_esp', e, e']
   all_goals simp only [arg_withRegions, a.a0, a'.a0, a.a1, a'.a1, a.a2, a'.a2, a.a3, a'.a3, a.a4, a'.a4]
+
+/-- Two framed calls of `initAny` with the same arguments, from the same `esp`, leak the same trace. -/
+theorem any_rel {S : StreamingHash} {W : Nat} {n : String} {c : Prog isa} {b : Reg}
+    (hv : Sound c (anyScratchContract S W)) {P : State → State → Prop}
+    {sp inn out k sc : BitVec 32} {kl : Nat}
+    (h : ∀ s s', P s s' → AnyArgs S W s inn out k sc kl b ∧ AnyArgs S W s' inn out k sc kl b ∧
+      s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
+    RelCT isa P (.frame (.push (hi5 b)) (.call n c) (.pop .eax (hi5 b).length)) fun _ _ => True :=
+  any_relB (CallRel.call hv.ok hv.ct P) h
 
 end
 

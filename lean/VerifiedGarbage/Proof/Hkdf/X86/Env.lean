@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Framework.X86.Spill
 public import VerifiedGarbage.Proof.Framework.X86.AllocFrame
 public import VerifiedGarbage.Proof.Framework.X86.Taint
 public import VerifiedGarbage.Proof.Framework.X86.RelCT
+public import VerifiedGarbage.Proof.Framework.X86.CallLoad
 public import VerifiedGarbage.Proof.Framework.ICall
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.X86.AnyKeyCT
 public import VerifiedGarbage.Proof.Bignum.X86.CopyRegion
@@ -658,41 +659,60 @@ theorem restore_ok (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) :
 section
 variable {S : Sh} {K : Hk} {L : Lay S} {g : Reg → BitVec 32} {m₀ : Mem} {y : String → BitVec 32}
 
+/-- What the loads of the table's word `j` after the push of `rs` need: the
+table's address, our argument `ti`, above the frame, and its word `j`, which
+`Ctx` says holds the address of `n`. -/
+theorem tcall_loads (hL : L.Ok) {t : State} (hc : Ctx K L g m₀ y t) {j : Nat} (hj : 4 * j + 4 ≤ 24)
+    {n : String} {c : Prog isa} {ts : List (String × Prog isa)} {rs : List Reg} (hr : rs.length ≤ 6)
+    (hw : m₀.readW (addr L.tb (4 * j)) 32 = y n)
+    (hf : ts.find? (fun q => (y q.1).setWidth 64 == (y n).setWidth 64) = some (n, c)) :
+    LoadsTo rs (S.FB + 4 + 4 * S.ti) j ts n c L.tb (y n) t := by
+  have e0 := hL.e0
+  have c76 := hL.c76
+  have hti := hL.ti
+  have nB := hL.nB
+  have nt := hL.nt
+  have := S.N_eq
+  have hF : S.cb ≤ (t.gpr .esp).toNat := by rw [hc.esp, hL.FN]; omega_arith
+  have hA : addr (t.gpr .esp) (S.FB + 4 + 4 * S.ti) = L.B + BitVec.ofNat 64 (S.N + 4 + 4 * S.ti) := by
+    rw [hc.esp, hL.addrF (by omega_arith), show S.cb + (S.FB + 4 + 4 * S.ti) = S.N + 4 + 4 * S.ti by omega_arith]
+  have hlow : Region.Sub (below (t.gpr .esp) (4 * rs.length)) L.CALLS := by
+    have h := below_sub (sp := t.gpr .esp) (a := 4 * rs.length) (b := S.cb) (by omega_arith) hF
+    rw [hc.esp] at h ⊢; exact fun x hx => hL.below_F (Nat.le_refl _) x (h x hx)
+  have hT : Region.Sub ⟨addr L.tb (4 * j), 4⟩ L.TAB := by
+    rw [addr_eq (by omega_arith)]; exact Offset.sub_base _ hj
+  rw [← hc.syms] at hf
+  exact
+    { n4 := by omega_arith
+      in₁ := by rw [hA]; exact hc.inArg hL hti
+      d₁ := by
+        rw [hA]
+        exact (Offset.disjoint_base L.B (k := S.cb) (by omega_arith) (by omega_arith)).sub_right hlow
+      w₁ := by rw [hA]; exact hc.arg hL hti
+      in₂ := hL.inTab hc.rd hj
+      d₂ := (hL.tK.sub_left hT).sub_right (fun x hx => Lay.Ok.calls_stk (L := L) x (hlow x hx))
+      w₂ := by rw [hc.tabWord hL hj, hw]
+      hf := by rw [← hc.syms]; exact hf }
+
 /-- The indirect call of the table's function `j`, at the address its word
-`j` holds, of `n`, in a frame pushing `rs`: only `ebx` changes before the
-frame. -/
+`j` holds, of `n`, in a frame pushing `rs`, loading the address after the
+push. -/
 theorem tcall_ok (hL : L.Ok) {t : State} (hc : Ctx K L g m₀ y t) {j : Nat} (hj : 4 * j + 4 ≤ 24)
     {n : String} {c : Prog isa} {ts : List (String × Prog isa)} {rs : List Reg}
     (hw : m₀.readW (addr L.tb (4 * j)) 32 = y n)
     (hf : ts.find? (fun q => (y q.1).setWidth 64 == (y n).setWidth 64) = some (n, c))
     {Q : State → Prop}
-    (h : ∀ t', Ctx K L g m₀ y t' → t'.mem = t.mem → (∀ r, r ≠ .ebx → t'.gpr r = t.gpr r) → t'.syms = t.syms →
-      WP isa (.frame (.push rs) (.call n c) (.pop .eax rs.length)) t' Q) :
-    WP isa (Impl.Hkdf.X86.tcall S.FB S.ti j ts rs) t Q := by
-  unfold Impl.Hkdf.X86.tcall
-  refine WP.seq (WP.mono (arg_ok hL hc (d := .ebx) (by decide) hL.ti) fun t₁ h₁ => ?_)
-  refine WP.seq ?_
-  have hb : t₁.gpr .ebx = L.tb := h₁.val
-  refine wp_ldm hb (hL.inTab (h₁.ctx.rd) hj) fun t₂ v₂ => WP.block_nil ?_
-  obtain u₂ := Upd.of_wp hL h₁.ctx (d := .ebx) (by decide) v₂
-  obtain hsy : t₂.syms = t.syms := u₂.syms.trans h₁.syms
-  obtain hm : t₂.mem = t.mem := u₂.mem.trans h₁.mem
-  obtain hk : ∀ r, r ≠ .ebx → t₂.gpr r = t.gpr r := fun r hr => (u₂.keep r hr).trans (h₁.keep r hr)
-  obtain hv : t₂.gpr .ebx = t.syms n := by rw [u₂.val, h₁.ctx.tabWord hL hj, hw, hc.syms]
-  rw [← hc.syms] at hf
-  refine WP.frame_icalls_of_call (fun u hp => ⟨_, rfl, ?_⟩) (h t₂ u₂.ctx hm hk hsy)
-  obtain ⟨-, -, -, rfl⟩ := push_some hp
-  show icallTarget isa (pushed rs t₂) (((pushed rs t₂).gpr .ebx).setWidth 64) ts = some (n, c)
-  rw [pushed_gpr _ _ (by decide), hv, icallTarget_congr (s₂ := t) fun q _ => by
-    show ((pushed rs t₂).syms q.1).setWidth 64 = (t.syms q.1).setWidth 64
-    rw [show (pushed rs t₂).syms = t₂.syms from pushRegs_syms t₂ rs, hsy]]
-  exact hf
+    (h : LoadsTo rs (S.FB + 4 + 4 * S.ti) j ts n c L.tb (y n) t →
+      WP isa (.frame (.push rs) (loadCall rs (S.FB + 4 + 4 * S.ti) j ts) (.pop .eax rs.length)) t Q)
+    (hr : rs.length ≤ 6 := by decide) :
+    WP isa (Impl.Hkdf.X86.tcall S.FB S.ti j ts rs) t Q :=
+  h (tcall_loads hL hc hj hr hw hf)
 
 /-! ## HMAC's functions -/
 
-open VG.Proof.Pbkdf2.Whole.X86 (HfArgs hf_frame)
-open VG.Proof.Pbkdf2.Whole.X86.Any (AnyArgs any_frame)
-open VG.Proof.Pbkdf2.Stream.X86 (UpdArgs upd_frame)
+open VG.Proof.Pbkdf2.Whole.X86 (HfArgs hf_frameB)
+open VG.Proof.Pbkdf2.Whole.X86.Any (AnyArgs any_frameB)
+open VG.Proof.Pbkdf2.Stream.X86 (UpdArgs upd_frameB updK_view)
 
 /-- The bytes below `esp` a call uses, for `n` up to `cb`, are safe. -/
 theorem safe_below (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) {n : Nat} (hn : n ≤ S.cb) :
@@ -709,11 +729,14 @@ theorem sub_below (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) {n : Nat} (h
 space, which are safe, and the calls' bytes, and leaves the states of the
 key. -/
 theorem init_wp (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) {inn out k sc : BitVec 32} {kl : Nat}
-    (a : AnyArgs K.w.ok.hH.SH (K.w.F.W + K.w.F.H.S) u inn out k sc kl) (hcb : 100 ≤ S.cb)
+    (a : AnyArgs K.w.ok.hH.SH (K.w.F.W + K.w.F.H.S) u inn out k sc kl .ebx) (hcb : 100 ≤ S.cb)
+    (hl : LoadsTo (Proof.Pbkdf2.Whole.X86.hi5 .ebx) (S.FB + 4 + 4 * S.ti) 0 K.f.init K.w.F.hiAnyN
+      K.w.F.hmacInitAny L.tb (y K.w.F.hiAnyN) u)
     (hs : ∀ r ∈ [(⟨inn.setWidth 64, K.w.ok.hH.SH.stateBytes⟩ : Region), ⟨out.setWidth 64, K.w.ok.hH.SH.stateBytes⟩,
       ⟨sc.setWidth 64, (K.w.F.W + K.w.F.H.S) * 8⟩], Safe L r) :
-    WP isa (.frame (.push Proof.Pbkdf2.Whole.X86.hi5) (.call K.w.F.hiAnyN K.w.F.hmacInitAny)
-      (.pop .eax Proof.Pbkdf2.Whole.X86.hi5.length)) u fun u' => Ctx K L g m₀ y u' ∧
+    WP isa (.frame (.push (Proof.Pbkdf2.Whole.X86.hi5 .ebx)) (loadCall (Proof.Pbkdf2.Whole.X86.hi5 .ebx) (S.FB + 4 + 4 * S.ti) 0 K.f.init)
+      (.pop .eax (Proof.Pbkdf2.Whole.X86.hi5 .ebx).length)) u fun u' =>
+      Ctx K L g m₀ y u' ∧
       (∀ r ∈ calleeSaved, u'.gpr r = u.gpr r) ∧
       Frame ([(⟨inn.setWidth 64, K.w.ok.hH.SH.stateBytes⟩ : Region), ⟨out.setWidth 64, K.w.ok.hH.SH.stateBytes⟩,
         ⟨sc.setWidth 64, (K.w.F.W + K.w.F.H.S) * 8⟩] ++ [L.CALLS]) u.mem u'.mem ∧
@@ -723,8 +746,9 @@ theorem init_wp (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) {inn out k sc 
       K.w.ok.hH.SH.Repr u'.mem (out.setWidth 64)
         (Spec.Hmac.xorPad (Spec.Hmac.blockKey K.w.ok.hH.SH.H (Spec.Sha256.bytesAt u.mem (k.setWidth 64) kl))
           Spec.Hmac.opad) := by
-  refine WP.of_syms (any_frame (fun m m' p q msg hb => K.w.ok.hH.repr m m' p q msg (fun i hi => hb i (by
-      rw [K.w.ok.hH.hS]; exact hi))) K.w.any K.w.anySp K.w.anySU a fun v hrd hwr hcs hf hi ho => ?_)
+  refine WP.of_syms (any_frameB (fun m m' p q msg hb => K.w.ok.hH.repr m m' p q msg (fun i hi => hb i (by
+      rw [K.w.ok.hH.hS]; exact hi))) K.w.anySU a (CallBody.load K.w.any.ok K.w.anySp ViewOnly.sig (by decide)
+      (by decide) hl) fun v hrd hwr hcs hf hi ho => ?_)
   intro hsy
   have hb : Region.Sub (Proof.Pbkdf2.Whole.X86.Any.stk100 u) L.CALLS := sub_below hL hc hcb
   refine ⟨hc.keep hL hrd hwr (hcs .esp (by decide)) hf (fun r hr => ?_) hsy, hcs,
@@ -739,15 +763,19 @@ theorem init_wp (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) {inn out k sc 
 
 /-- The streaming `update`, through its contract. -/
 theorem upd_wp (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) {st d sc c : BitVec 32} {len : Nat}
-    (a : UpdArgs K.w.ok.hH u .esi .edi st d sc c len)
-    (hs : ∀ r ∈ [(⟨st.setWidth 64, K.w.F.H.S⟩ : Region), ⟨sc.setWidth 64, K.w.ok.hH.Wb⟩], Safe L r) :
-    WP isa (.frame (.push (Proof.Pbkdf2.Stream.X86.upd6 .esi .edi)) (.call K.w.F.H.updN K.w.F.H.updC)
-      (.pop .eax (Proof.Pbkdf2.Stream.X86.upd6 .esi .edi).length)) u fun u' => Ctx K L g m₀ y u' ∧
+    (a : UpdArgs K.w.ok.hH u .esi .edi st d sc c len .ebx)
+    (hs : ∀ r ∈ [(⟨st.setWidth 64, K.w.F.H.S⟩ : Region), ⟨sc.setWidth 64, K.w.ok.hH.Wb⟩], Safe L r)
+    (hl : LoadsTo (Proof.Pbkdf2.Stream.X86.upd6 .esi .edi .ebx) (S.FB + 4 + 4 * S.ti) 1 K.f.upd K.w.F.H.updN
+      K.w.F.H.updC L.tb (y K.w.F.H.updN) u) :
+    WP isa (.frame (.push (Proof.Pbkdf2.Stream.X86.upd6 .esi .edi .ebx))
+      (loadCall (Proof.Pbkdf2.Stream.X86.upd6 .esi .edi .ebx) (S.FB + 4 + 4 * S.ti) 1 K.f.upd)
+      (.pop .eax (Proof.Pbkdf2.Stream.X86.upd6 .esi .edi .ebx).length)) u fun u' => Ctx K L g m₀ y u' ∧
       (∀ r ∈ calleeSaved, u'.gpr r = u.gpr r) ∧
       Frame ([(⟨st.setWidth 64, K.w.F.H.S⟩ : Region), ⟨sc.setWidth 64, K.w.ok.hH.Wb⟩] ++ [L.CALLS]) u.mem u'.mem ∧
       (∀ m, K.w.ok.hH.SH.Repr u.mem (st.setWidth 64) m → (0 : BitVec 32) ++ c = BitVec.ofNat 64 m.length →
         K.w.ok.hH.SH.Repr u'.mem (st.setWidth 64) (m ++ Spec.Sha256.bytesAt u.mem (d.setWidth 64) len)) := by
-  refine WP.of_syms (upd_frame K.w.ok.hH a fun v af hr => ?_)
+  refine WP.of_syms (upd_frameB K.w.ok.hH (CallBody.load K.w.ok.hH.upd.1 K.w.ok.hH.updSp (updK_view _ _ _)
+    (by decide) (by decide) hl) a fun v af hr => ?_)
   intro hsy
   have hb : Region.Sub (Proof.Pbkdf2.Stream.X86.stk u) L.CALLS := sub_below hL hc (by have := hL.c76; omega_arith)
   refine ⟨hc.keep hL af.rd af.wr (af.cs .esp (by decide)) af.frame (fun r hr => ?_) hsy, af.cs,
@@ -762,11 +790,14 @@ theorem upd_wp (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) {st d sc c : Bi
 
 /-- HMAC's `finalize`, through its contract. -/
 theorem fin_wp (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) {inn ou lo hi o sc : BitVec 32}
-    (a : HfArgs K.w.ok.hH.SH K.w.ok.Wf u inn ou lo hi o sc)
+    (a : HfArgs K.w.ok.hH.SH K.w.ok.Wf u inn ou lo hi o sc .ebx)
     (hs : ∀ r ∈ [(⟨inn.setWidth 64, K.w.ok.hH.SH.stateBytes⟩ : Region), ⟨o.setWidth 64, K.w.ok.hH.SH.digestBytes⟩,
-      ⟨sc.setWidth 64, K.w.ok.Wf * 8⟩], Safe L r) :
-    WP isa (.frame (.push Proof.Pbkdf2.Whole.X86.hf6) (.call K.w.F.hfN K.w.F.hfC)
-      (.pop .eax Proof.Pbkdf2.Whole.X86.hf6.length)) u fun u' => Ctx K L g m₀ y u' ∧
+      ⟨sc.setWidth 64, K.w.ok.Wf * 8⟩], Safe L r)
+    (hl : LoadsTo (Proof.Pbkdf2.Whole.X86.hf6 .ebx) (S.FB + 4 + 4 * S.ti) 2 K.f.fin K.w.F.hfN
+      K.w.F.hfC L.tb (y K.w.F.hfN) u) :
+    WP isa (.frame (.push (Proof.Pbkdf2.Whole.X86.hf6 .ebx)) (loadCall (Proof.Pbkdf2.Whole.X86.hf6 .ebx) (S.FB + 4 + 4 * S.ti) 2 K.f.fin)
+      (.pop .eax (Proof.Pbkdf2.Whole.X86.hf6 .ebx).length)) u fun u' =>
+      Ctx K L g m₀ y u' ∧
       (∀ r ∈ calleeSaved, u'.gpr r = u.gpr r) ∧
       Frame ([(⟨inn.setWidth 64, K.w.ok.hH.SH.stateBytes⟩ : Region), ⟨o.setWidth 64, K.w.ok.hH.SH.digestBytes⟩,
         ⟨sc.setWidth 64, K.w.ok.Wf * 8⟩] ++ [L.CALLS]) u.mem u'.mem ∧
@@ -776,9 +807,10 @@ theorem fin_wp (hL : L.Ok) {u : State} (hc : Ctx K L g m₀ y u) {inn ou lo hi o
         K.w.ok.hH.SH.Repr u.mem (ou.setWidth 64) (Spec.Hmac.xorPad k0 Spec.Hmac.opad) →
         Spec.Sha256.bytesAt u'.mem (o.setWidth 64) K.w.ok.hH.SH.digestBytes =
           Spec.Hmac.hmacBlockKey K.w.ok.hH.SH.H k0 text) := by
-  refine WP.of_syms (hf_frame (fun m m' p q msg hb => K.w.ok.hH.repr m m' p q msg (fun i hi => hb i (by
+  refine WP.of_syms (hf_frameB (fun m m' p q msg hb => K.w.ok.hH.repr m m' p q msg (fun i hi => hb i (by
       rw [K.w.ok.hH.hS]; exact hi))) (by rw [K.w.ok.hH.hS]; have := K.w.ok.hH.hSB; omega_arith)
-    K.w.ok.hf K.w.ok.hfSp K.w.ok.hfSU a fun v af hpost => ?_)
+    K.w.ok.hfSU a (CallBody.load K.w.ok.hf.ok K.w.ok.hfSp ViewOnly.sig (by decide) (by decide) hl)
+    fun v af hpost => ?_)
   intro hsy
   have hb : Region.Sub (Proof.Pbkdf2.Whole.X86.stk u) L.CALLS := sub_below hL hc hL.c76
   refine ⟨hc.keep hL af.rd af.wr (af.cs .esp (by decide)) af.frame (fun r hr => ?_) hsy, af.cs,
@@ -911,11 +943,6 @@ theorem espOnly {Φ : Pr S} : Agree K Φ [.esp] := by
   simp only [List.mem_singleton] at hr; subst hr
   exact c₁.esp.trans c₂.esp.symm
 
-/-- What only `ebx` changing keeps. -/
-def KeepsB (Φ : Pr S) : Prop :=
-  ∀ L m₀ (t u : State), Φ L m₀ t → (∀ r, r ≠ .ebx → u.gpr r = t.gpr r) → u.mem = t.mem → u.syms = t.syms →
-    Φ L m₀ u
-
 /-- What an indirect call of `n` needs of the table in each run. -/
 def TabFn (K : Hk) (S : Sh) (j : Nat) (n : String) (c : Prog isa) (ts : List (String × Prog isa)) : Prop :=
   ∀ (L : Lay S) g m₀ y (t : State), L.Ok → Ctx K L g m₀ y t →
@@ -931,89 +958,67 @@ theorem tfn_upd : TabFn K S 1 K.w.F.H.updN K.w.F.H.updC K.f.upd := fun _ _ _ _ _
 theorem tfn_fin : TabFn K S 2 K.w.F.hfN K.w.F.hfC K.f.fin := fun _ _ _ _ _ _ hc =>
   ⟨hc.tabMem.2.2, hc.tabOk.f, hc.fsy _ (by simp)⟩
 
-theorem tblk2_taint0 : TaintOk [.ebx] (.block [.mov .ebx (.mem (Impl.Pbkdf2.Stream.X86.at_ .ebx (4 * 0)))]) :=
-  ⟨_, by taint_decide⟩
-theorem tblk2_taint1 : TaintOk [.ebx] (.block [.mov .ebx (.mem (Impl.Pbkdf2.Stream.X86.at_ .ebx (4 * 1)))]) :=
-  ⟨_, by taint_decide⟩
-theorem tblk2_taint2 : TaintOk [.ebx] (.block [.mov .ebx (.mem (Impl.Pbkdf2.Stream.X86.at_ .ebx (4 * 2)))]) :=
-  ⟨_, by taint_decide⟩
-
-/-- Two runs of the indirect call of the table's function `j`, pushing `rs`:
-both of the same function. -/
-theorem tcall_rel {Φ : Pr S} {j : Nat} (hj : 4 * j + 4 ≤ 24)
-    (ht : TaintOk [.esp] (.block [.mov .ebx (Impl.Hkdf.X86.argM S.FB S.ti)]))
-    (ht₂ : TaintOk [.ebx] (.block [.mov .ebx (.mem (Impl.Pbkdf2.Stream.X86.at_ .ebx (4 * j)))])) {n : String}
-    {c : Prog isa} {ts : List (String × Prog isa)} {rs : List Reg} (hn : TabFn K S j n c ts) (hΦ : KeepsB Φ)
-    (hcall : RelCT isa (Two K Φ) (.frame (.push rs) (.call n c) (.pop .eax rs.length)) fun _ _ => True) :
+/-- The indirect call of the table's function `j`, pushing `rs`, in two
+runs: both load the layout's address of `n` (the table's word `j`) after
+the push, so a relation of the call with its target loaded gives it. -/
+theorem tcall_rel {Φ : Pr S} {j : Nat} (hj : 4 * j + 4 ≤ 24) {n : String} {c : Prog isa}
+    {ts : List (String × Prog isa)} {rs : List Reg} (hr : rs.length ≤ 6) (hn : TabFn K S j n c ts)
+    (hrel : ∀ {p : String × Prog isa} {ts' : List (String × Prog isa)}, ts = p :: ts' →
+      (∀ s₁ s₂, Two K Φ s₁ s₂ → ∃ tb a,
+        LoadsTo rs (S.FB + 4 + 4 * S.ti) j (p :: ts') n c tb a s₁ ∧
+        LoadsTo rs (S.FB + 4 + 4 * S.ti) j (p :: ts') n c tb a s₂) →
+      RelCT isa (Two K Φ)
+        (.frame (.push rs) (loadCall rs (S.FB + 4 + 4 * S.ti) j (p :: ts')) (.pop .eax rs.length))
+        fun _ _ => True) :
     RelCT isa (Two K Φ) (Impl.Hkdf.X86.tcall S.FB S.ti j ts rs) fun _ _ => True := by
-  unfold Impl.Hkdf.X86.tcall
-  have s₁ : RelCT isa (Two K Φ) (.block [.mov .ebx (Impl.Hkdf.X86.argM S.FB S.ti)])
-      (Two K fun L m₀ u => Φ L m₀ u ∧ u.gpr .ebx = L.tb) :=
-    two_wp (two_prog [.esp] espOnly ht) fun L g m₀ y t hL hc hφ =>
-      WP.mono (arg_ok hL hc (d := .ebx) (by decide) hL.ti) fun u h =>
-        ⟨h.ctx, hΦ _ _ _ _ hφ h.keep h.mem h.syms, h.val⟩
-  have s₂ : RelCT isa (Two K fun L m₀ u => Φ L m₀ u ∧ u.gpr .ebx = L.tb)
-      (.block [.mov .ebx (.mem (Impl.Pbkdf2.Stream.X86.at_ .ebx (4 * j)))])
-      (Two K fun L m₀ u => Φ L m₀ u ∧ u.gpr .ebx = L.fa n ∧ u.syms n = L.fa n ∧
-        ts.find? (fun q => (u.syms q.1).setWidth 64 == (u.syms n).setWidth 64) = some (n, c)) :=
-    two_wp (two_prog [.ebx] (fun _ _ _ _ _ _ _ _ _ _ _ f₁ f₂ r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact f₁.2.trans f₂.2.symm) ht₂)
-      fun L g m₀ y t hL hc ⟨hφ, hb⟩ => wp_ldm hb (hL.inTab hc.rd hj) fun u v => WP.block_nil (by
-        have u₂ := Upd.of_wp hL hc (d := .ebx) (by decide) v
-        obtain ⟨hw, hf, hfa⟩ := hn L g m₀ y t hL hc
-        have hsy : u.syms = y := u₂.syms.trans hc.syms
-        exact ⟨u₂.ctx, hΦ _ _ _ _ hφ u₂.keep u₂.mem u₂.syms, by rw [u₂.val, hc.tabWord hL hj, hw, hfa],
-          by rw [hsy, hfa], by rw [hsy]; exact hf⟩)
-  refine s₁.seq (s₂.seq ?_)
   cases ts with
-  | nil => exact RelCT.of_false fun _ _ ⟨_, _, _, _, f₁, _⟩ => by simp at f₁
-  | cons q ts =>
-    refine RelCT.frame_icalls_of_call (hcall.mono (fun _ _ => Two.mono fun _ _ _ h => h.1) fun _ _ h => h)
-      fun s₁ s₂ ⟨e, _, c₁, c₂, f₁, f₂⟩ => ⟨?_, fun u₁ u₂ p₁ p₂ => ?_⟩
-    · simp only [addrs, c₁.esp, c₂.esp]
-    · obtain ⟨-, -, -, rfl⟩ := push_some p₁
-      obtain ⟨-, -, -, rfl⟩ := push_some p₂
-      refine ⟨(e.L.fa n).setWidth 64, by show some _ = _; rw [pushed_gpr _ _ (by decide), f₁.2.1],
-        by show some _ = _; rw [pushed_gpr _ _ (by decide), f₂.2.1], ?_, ?_, rfl⟩
-      · rw [← f₁.2.2.1, icallTarget_congr (s₂ := s₁) fun q _ => by
-          show ((pushed rs s₁).syms q.1).setWidth 64 = (s₁.syms q.1).setWidth 64
-          rw [show (pushed rs s₁).syms = s₁.syms from pushRegs_syms s₁ rs]]
-        exact f₁.2.2.2
-      · rw [← f₂.2.2.1, icallTarget_congr (s₂ := s₂) fun q _ => by
-          show ((pushed rs s₂).syms q.1).setWidth 64 = (s₂.syms q.1).setWidth 64
-          rw [show (pushed rs s₂).syms = s₂.syms from pushRegs_syms s₂ rs]]
-        exact f₂.2.2.2
+  | nil =>
+    refine RelCT.of_false fun _ _ ⟨e, hL, c₁, _, _, _⟩ => ?_
+    obtain ⟨-, hf, -⟩ := hn e.L _ _ _ _ hL c₁
+    simp at hf
+  | cons p ts' =>
+    refine hrel rfl fun s₁ s₂ ⟨e, hL, c₁, c₂, _, _⟩ => ⟨e.L.tb, e.L.fa n, ?_, ?_⟩
+    · obtain ⟨hw, hf, hfa⟩ := hn e.L _ _ _ _ hL c₁
+      exact hfa ▸ tcall_loads hL c₁ hj hr hw hf
+    · obtain ⟨hw, hf, hfa⟩ := hn e.L _ _ _ _ hL c₂
+      exact hfa ▸ tcall_loads hL c₂ hj hr hw hf
 
-open VG.Proof.Pbkdf2.Whole.X86 (HfArgs hf_rel)
-open VG.Proof.Pbkdf2.Whole.X86.Any (AnyArgs any_rel)
-open VG.Proof.Pbkdf2.Stream.X86 (UpdArgs upd_rel)
+open VG.Proof.Pbkdf2.Whole.X86 (HfArgs hf_relB)
+open VG.Proof.Pbkdf2.Whole.X86.Any (AnyArgs any_relB)
+open VG.Proof.Pbkdf2.Stream.X86 (UpdArgs upd_relB updK_view)
 
 /-- Two runs of HMAC's `init` for a key of any length, with arguments that are
 functions of the layout. -/
 theorem init_rel {Φ : Pr S} {inn out k sc : Lay S → BitVec 32} {kl : Lay S → Nat}
     (ha : ∀ (L : Lay S) g m₀ y u, L.Ok → Ctx K L g m₀ y u → Φ L m₀ u →
-      AnyArgs K.w.ok.hH.SH (K.w.F.W + K.w.F.H.S) u (inn L) (out L) (k L) (sc L) (kl L)) :
-    RelCT isa (Two K Φ) (.frame (.push Proof.Pbkdf2.Whole.X86.hi5) (.call K.w.F.hiAnyN K.w.F.hmacInitAny)
-      (.pop .eax Proof.Pbkdf2.Whole.X86.hi5.length)) fun _ _ => True :=
-  two_exists fun e => any_rel K.w.any (sp := e.L.F) fun _ _ ⟨hL, c₁, c₂, f₁, f₂⟩ =>
+      AnyArgs K.w.ok.hH.SH (K.w.F.W + K.w.F.H.S) u (inn L) (out L) (k L) (sc L) (kl L) .ebx) :
+    RelCT isa (Two K Φ) (Impl.Hkdf.X86.tcall S.FB S.ti 0 K.f.init (Proof.Pbkdf2.Whole.X86.hi5 .ebx))
+      fun _ _ => True :=
+  tcall_rel (by decide) (by decide) tfn_init fun _ hl => two_exists fun e =>
+    any_relB (CallRel.load K.w.any.ok K.w.any.ct ViewOnly.sig (by decide) fun s₁ s₂ h => hl s₁ s₂ ⟨e, h⟩)
+      (sp := e.L.F) fun _ _ ⟨hL, c₁, c₂, f₁, f₂⟩ =>
     ⟨ha _ _ _ _ _ hL c₁ f₁, ha _ _ _ _ _ hL c₂ f₂, c₁.esp, c₂.esp⟩
 
 /-- Two runs of the streaming `update`. -/
 theorem upd_rel' {Φ : Pr S} {st d sc c : Lay S → BitVec 32} {len : Lay S → Nat}
     (ha : ∀ (L : Lay S) g m₀ y u, L.Ok → Ctx K L g m₀ y u → Φ L m₀ u →
-      UpdArgs K.w.ok.hH u .esi .edi (st L) (d L) (sc L) (c L) (len L)) :
-    RelCT isa (Two K Φ) (.frame (.push (Proof.Pbkdf2.Stream.X86.upd6 .esi .edi)) (.call K.w.F.H.updN K.w.F.H.updC)
-      (.pop .eax (Proof.Pbkdf2.Stream.X86.upd6 .esi .edi).length)) fun _ _ => True :=
-  two_exists fun e => upd_rel K.w.ok.hH (sp := e.L.F) fun _ _ ⟨hL, c₁, c₂, f₁, f₂⟩ =>
+      UpdArgs K.w.ok.hH u .esi .edi (st L) (d L) (sc L) (c L) (len L) .ebx) :
+    RelCT isa (Two K Φ) (Impl.Hkdf.X86.tcall S.FB S.ti 1 K.f.upd (Proof.Pbkdf2.Stream.X86.upd6 .esi .edi .ebx))
+      fun _ _ => True :=
+  tcall_rel (by decide) (by decide) tfn_upd fun _ hl => two_exists fun e =>
+    upd_relB K.w.ok.hH (CallRel.load K.w.ok.hH.upd.1 K.w.ok.hH.upd.2.1 (updK_view _ _ _) (by decide)
+      fun s₁ s₂ h => hl s₁ s₂ ⟨e, h⟩) (sp := e.L.F) fun _ _ ⟨hL, c₁, c₂, f₁, f₂⟩ =>
     ⟨ha _ _ _ _ _ hL c₁ f₁, ha _ _ _ _ _ hL c₂ f₂, c₁.esp, c₂.esp⟩
 
 /-- Two runs of HMAC's `finalize`. -/
 theorem fin_rel {Φ : Pr S} {inn ou lo hi o sc : Lay S → BitVec 32}
     (ha : ∀ (L : Lay S) g m₀ y u, L.Ok → Ctx K L g m₀ y u → Φ L m₀ u →
-      HfArgs K.w.ok.hH.SH K.w.ok.Wf u (inn L) (ou L) (lo L) (hi L) (o L) (sc L)) :
-    RelCT isa (Two K Φ) (.frame (.push Proof.Pbkdf2.Whole.X86.hf6) (.call K.w.F.hfN K.w.F.hfC)
-      (.pop .eax Proof.Pbkdf2.Whole.X86.hf6.length)) fun _ _ => True :=
-  two_exists fun e => hf_rel K.w.ok.hf (sp := e.L.F) fun _ _ ⟨hL, c₁, c₂, f₁, f₂⟩ =>
+      HfArgs K.w.ok.hH.SH K.w.ok.Wf u (inn L) (ou L) (lo L) (hi L) (o L) (sc L) .ebx) :
+    RelCT isa (Two K Φ) (Impl.Hkdf.X86.tcall S.FB S.ti 2 K.f.fin (Proof.Pbkdf2.Whole.X86.hf6 .ebx))
+      fun _ _ => True :=
+  tcall_rel (by decide) (by decide) tfn_fin fun _ hl => two_exists fun e =>
+    hf_relB (CallRel.load K.w.ok.hf.ok K.w.ok.hf.ct ViewOnly.sig (by decide) fun s₁ s₂ h => hl s₁ s₂ ⟨e, h⟩)
+      (sp := e.L.F) fun _ _ ⟨hL, c₁, c₂, f₁, f₂⟩ =>
     ⟨ha _ _ _ _ _ hL c₁ f₁, ha _ _ _ _ _ hL c₂ f₂, c₁.esp, c₂.esp⟩
 
 theorem cpLoop_taint : TaintOk [.esi, .ebx, .ecx] Impl.Hkdf.X86.cpLoop := ⟨_, by taint_decide⟩

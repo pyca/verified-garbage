@@ -59,7 +59,7 @@ blocks address only the stack and the buffers, from registers that agree
 (the taint analysis, of the blocks whose contents depend on the curve:
 `RfcT`, each curve's `RfcCurve.blk`), or, for the byte loops, from registers
 both runs set alike; an indirect call reaches, through the table, whose
-address our arguments hold, the same function in both runs (`tcall_piece`);
+address our arguments hold, the same function in both runs (`tcall_rel`);
 each call, in a frame of its arguments, is of constant-time code whose public
 data agree (`any_rel`, `upd_rel`, `hf_rel`, `callWithR_ct`); and the loop's
 branch agrees, since in both runs it goes on after candidate `i` iff `i` is
@@ -73,9 +73,9 @@ the table's address, which agree, gives `Two` (`start_ct`).
 namespace VG.Proof.Ecdsa.Rfc6979.X86
 
 open VG VG.X86 VG.Impl.Ecdsa.Rfc6979.X86
-open VG.Proof.Pbkdf2.Whole.X86 (hf_rel hf_frame)
-open VG.Proof.Pbkdf2.Whole.X86.Any (any_rel any_frame)
-open VG.Proof.Pbkdf2.Stream.X86 (upd_rel upd_frame)
+open VG.Proof.Pbkdf2.Whole.X86 (hf_relB hf_frameB)
+open VG.Proof.Pbkdf2.Whole.X86.Any (any_relB any_frameB)
+open VG.Proof.Pbkdf2.Stream.X86 (upd_relB upd_frameB updK_view)
 open VG.X86.Wp
 
 /-! ## Frames -/
@@ -282,59 +282,30 @@ theorem tfn_fin : TabFn P 2 P.F.hfN P.F.hfC P.f.fin := fun L _ _ _ _ hk hc => by
   rw [hk.2.1, hk.2.2] at hok; rw [hk.2.1] at htm hf
   exact ⟨htm.2.2, hok.f, hf _ (by simp)⟩
 
-/-- What only `ebx` changing keeps. -/
-def KeepsB (Φ : Pr P) : Prop :=
-  ∀ L m₀ (t u : State), Φ L m₀ t → (∀ r, r ≠ .ebx → u.gpr r = t.gpr r) → u.mem = t.mem → u.syms = t.syms →
-    Φ L m₀ u
-
-theorem tblk1_taint : TaintOk [.esp] [.mov .ebx (argM 5)] := ⟨_, by taint_decide⟩
-
-/-- The indirect call of the table's function `j`, pushing `rs`: in both
-runs of the same function, `n`'s (the table's word `j` holds the layout's
-address of `n`). -/
-theorem tcall_piece {Φ Ψ : Pr P} {j : Nat} (hj : 4 * j + 4 ≤ 24)
-    (ht : TaintOk [.ebx] [.mov .ebx (.mem (VG.Impl.Pbkdf2.Stream.X86.at_ .ebx (4 * j)))]) {n : String}
-    {c : Prog isa} {ts : List (String × Prog isa)} {rs : List Reg} (hn : TabFn P j n c ts) (hΦ : KeepsB Φ)
-    (hcall : Piece P Φ (.frame (.push rs) (.call n c) (.pop .eax rs.length)) Ψ) :
-    Piece P Φ (Cfg.tcall j ts rs) Ψ := by
-  refine ⟨?_, fun L g m₀ t hL hk hc hφ => ?_⟩
-  · unfold Cfg.tcall
-    have s₁ : Piece P Φ (.block [.mov .ebx (argM 5)]) fun L m₀ u => Φ L m₀ u ∧ u.gpr .ebx = L.tb :=
-      Piece.blkS tblk1_taint fun L g m₀ t hL hk hc hφ =>
-        WP.mono (arg_ok hL hc (d := .ebx) (by decide) (i := 5) (by decide)) fun u h =>
-          ⟨h.ctx, hΦ _ _ _ _ hφ h.keep h.mem h.syms, h.val⟩
-    have s₂ : Piece P (fun L m₀ u => Φ L m₀ u ∧ u.gpr .ebx = L.tb)
-        (.block [.mov .ebx (.mem (VG.Impl.Pbkdf2.Stream.X86.at_ .ebx (4 * j)))])
-        fun L m₀ u => Φ L m₀ u ∧ u.gpr .ebx = L.fa n ∧ u.syms n = L.fa n ∧
-          ts.find? (fun q => (u.syms q.1).setWidth 64 == (u.syms n).setWidth 64) = some (n, c) :=
-      Piece.blk [.ebx] (fun _ _ _ _ _ _ _ _ _ f₁ f₂ r hr => by
-          simp only [List.mem_singleton] at hr; subst hr; exact f₁.2.trans f₂.2.symm) ht
-        fun L g m₀ t hL hk hc ⟨hφ, hb⟩ => wp_ldm hb (hc.inTab hL hj) fun u v => WP.block_nil (by
-          have u₂ := Upd.of_wp hL hc (d := .ebx) (by decide) v
-          obtain ⟨hw, hf, hfa⟩ := hn L g m₀ t hL hk hc
-          exact ⟨u₂.ctx, hΦ _ _ _ _ hφ u₂.keep u₂.mem u₂.syms, by rw [u₂.val, hc.tabWord hL hj, hw, hfa],
-            by rw [u₂.syms, hfa], by rw [u₂.syms]; exact hf⟩)
-    refine s₁.ct.seq (s₂.ct.seq ?_)
-    cases ts with
-    | nil => exact RelCT.of_false fun _ _ ⟨_, _, _, _, _, _, f₁, _⟩ => by simp at f₁
-    | cons q ts =>
-      refine RelCT.frame_icalls_of_call (hcall.ct.mono (fun _ _ => Two.mono fun _ _ _ h => h.1) fun _ _ h => h)
-        fun s₁ s₂ ⟨e, _, _, _, c₁, c₂, f₁, f₂⟩ => ⟨?_, fun u₁ u₂ p₁ p₂ => ?_⟩
-      · simp only [addrs, esp_two c₁ c₂]
-      · obtain ⟨-, -, -, rfl⟩ := push_some p₁
-        obtain ⟨-, -, -, rfl⟩ := push_some p₂
-        refine ⟨(e.1.fa n).setWidth 64, by show some _ = _; rw [pushed_gpr _ _ (by decide), f₁.2.1],
-          by show some _ = _; rw [pushed_gpr _ _ (by decide), f₂.2.1], ?_, ?_, rfl⟩
-        · rw [← f₁.2.2.1, icallTarget_congr (s₂ := s₁) fun q _ => by
-            show ((pushed rs s₁).syms q.1).setWidth 64 = (s₁.syms q.1).setWidth 64
-            rw [show (pushed rs s₁).syms = s₁.syms from pushRegs_syms s₁ rs]]
-          exact f₁.2.2.2
-        · rw [← f₂.2.2.1, icallTarget_congr (s₂ := s₂) fun q _ => by
-            show ((pushed rs s₂).syms q.1).setWidth 64 = (s₂.syms q.1).setWidth 64
-            rw [show (pushed rs s₂).syms = s₂.syms from pushRegs_syms s₂ rs]]
-          exact f₂.2.2.2
-  · obtain ⟨hw, hf, -⟩ := hn L g m₀ t hL hk hc
-    exact tcall_ok hL hc hj hw hf fun t' hc' hm hr hs => hcall.wp L g m₀ t' hL hk hc' (hΦ _ _ _ _ hφ hr hm hs)
+/-- The indirect call of the table's function `j`, pushing `rs`, in two
+runs: both load the layout's address of `n` (the table's word `j`) after
+the push, so a relation of the call with its target loaded gives it. -/
+theorem tcall_rel {Φ : Pr P} {j : Nat} (hj : 4 * j + 4 ≤ 24) {n : String} {c : Prog isa}
+    {ts : List (String × Prog isa)} {rs : List Reg} (hr : rs.length ≤ 6) (hn : TabFn P j n c ts)
+    (hrel : ∀ {p : String × Prog isa} {ts' : List (String × Prog isa)}, ts = p :: ts' →
+      (∀ s₁ s₂, Two P Φ s₁ s₂ → ∃ tb a,
+        LoadsTo rs (Impl.Ecdsa.Rfc6979.X86.frameBytes + 4 + 4 * 5) j (p :: ts') n c tb a s₁ ∧
+        LoadsTo rs (Impl.Ecdsa.Rfc6979.X86.frameBytes + 4 + 4 * 5) j (p :: ts') n c tb a s₂) →
+      RelCT isa (Two P Φ)
+        (.frame (.push rs) (loadCall rs (Impl.Ecdsa.Rfc6979.X86.frameBytes + 4 + 4 * 5) j (p :: ts'))
+          (.pop .eax rs.length)) fun _ _ => True) :
+    RelCT isa (Two P Φ) (Cfg.tcall j ts rs) fun _ _ => True := by
+  cases ts with
+  | nil =>
+    refine RelCT.of_false fun _ _ ⟨e, hL, hk, _, c₁, _, _, _⟩ => ?_
+    obtain ⟨-, hf, -⟩ := hn e.1 _ _ _ hL hk c₁
+    simp at hf
+  | cons p ts' =>
+    refine hrel rfl fun s₁ s₂ ⟨e, hL, hk, _, c₁, c₂, _, _⟩ => ⟨e.1.tb, e.1.fa n, ?_, ?_⟩
+    · obtain ⟨hw, hf, hfa⟩ := hn e.1 _ _ _ hL hk c₁
+      exact hfa ▸ tcall_loads hL c₁ hj hr hw hf
+    · obtain ⟨hw, hf, hfa⟩ := hn e.1 _ _ _ hL hk c₂
+      exact hfa ▸ tcall_loads hL c₂ hj hr hw hf
 
 /-! ## HMAC's calls -/
 
@@ -342,30 +313,35 @@ theorem tcall_piece {Φ Ψ : Pr P} {j : Nat} (hj : 4 * j + 4 ≤ 24)
 def IA (P : RfcHash) : Pr P := fun L _ u =>
   u.gpr .edi = L.sc + BitVec.ofNat 32 0 ∧ u.gpr .esi = L.sc + BitVec.ofNat 32 192 ∧
     u.gpr .edx = L.F + BitVec.ofNat 32 0 ∧ u.gpr .ecx = BitVec.ofNat 32 P.F.H.D ∧
-    u.gpr .ebp = L.sc + BitVec.ofNat 32 384
+    u.gpr .ebx = L.sc + BitVec.ofNat 32 384
 
 /-- The streaming `update`'s arguments: the inner state holding `cnt`
 bytes, the `len` bytes at `dv`, and the working space. -/
 def UA (P : RfcHash) (cnt : Nat) (dv : Lay P.I.hashLen → BitVec 32) (len : Nat) : Pr P := fun L _ u =>
   u.gpr .edi = L.sc + BitVec.ofNat 32 0 ∧ u.gpr .esi = BitVec.ofNat 32 cnt ∧ u.gpr .eax = 0 ∧
-    u.gpr .edx = dv L ∧ u.gpr .ecx = BitVec.ofNat 32 len ∧ u.gpr .ebp = L.sc + BitVec.ofNat 32 384
+    u.gpr .edx = dv L ∧ u.gpr .ecx = BitVec.ofNat 32 len ∧ u.gpr .ebx = L.sc + BitVec.ofNat 32 384
 
 /-- HMAC's `finalize`'s arguments: the states, the `cnt` bytes the inner one
 holds, the MAC's place in the frame at `dst`, and the working space. -/
 def FA (P : RfcHash) (cnt dst : Nat) : Pr P := fun L _ u =>
   u.gpr .edx = L.sc + BitVec.ofNat 32 0 ∧ u.gpr .esi = L.sc + BitVec.ofNat 32 192 ∧
     u.gpr .eax = BitVec.ofNat 32 cnt ∧ u.gpr .ecx = 0 ∧ u.gpr .edi = L.F + BitVec.ofNat 32 dst ∧
-    u.gpr .ebp = L.sc + BitVec.ofNat 32 384
+    u.gpr .ebx = L.sc + BitVec.ofNat 32 384
 
 theorem hinit_piece :
-    Piece P (IA P) (.frame (.push init5) (.call P.F.hiAnyN P.F.hmacInitAny) (.pop .eax init5.length)) (Tt P) := by
-  refine Piece.of (two_exists fun e => any_rel P.any (sp := e.1.F) fun _ _ ⟨hL, _, _, c₁, c₂, a₁, a₂⟩ =>
+    Piece P (IA P) (Cfg.tcall 0 P.f.init init5) (Tt P) := by
+  refine Piece.of (tcall_rel (by decide) (by decide) tfn_init fun _ hl => two_exists fun e =>
+    any_relB (CallRel.load P.any.ok P.any.ct ViewOnly.sig (by decide) fun s₁ s₂ h => hl s₁ s₂ ⟨e, h⟩)
+      (sp := e.1.F) fun _ _ ⟨hL, _, _, c₁, c₂, a₁, a₂⟩ =>
     ⟨anyA (P := P) hL c₁ a₁.1 a₁.2.1 a₁.2.2.1 a₁.2.2.2.1 a₁.2.2.2.2,
       anyA (P := P) hL c₂ a₂.1 a₂.2.1 a₂.2.2.1 a₂.2.2.2.1 a₂.2.2.2.2, c₁.esp, c₂.esp⟩)
-    fun L g m₀ u hL _ hc a => ?_
+    fun L g m₀ u hL hk hc a => ?_
   have hS := P.ok.hH.hS
-  refine WP.of_syms (any_frame P.reprOK P.any P.anySp P.anySU
-    (anyA (P := P) hL hc a.1 a.2.1 a.2.2.1 a.2.2.2.1 a.2.2.2.2) fun v hrd hwr hcs hf _ _ hsy => ?_)
+  obtain ⟨hw, hf₀, -⟩ := tfn_init (P := P) L g m₀ u hL hk hc
+  refine tcall_ok hL hc (by decide) hw hf₀ fun hl => ?_
+  refine WP.of_syms (any_frameB P.reprOK P.anySU
+    (anyA (P := P) hL hc a.1 a.2.1 a.2.2.1 a.2.2.2.1 a.2.2.2.2)
+    (CallBody.load P.any.ok P.anySp ViewOnly.sig (by decide) (by decide) hl) fun v hrd hwr hcs hf _ _ hsy => ?_)
   have hsafe : ∀ r ∈ [(⟨(L.sc + BitVec.ofNat 32 0).setWidth 64, P.ok.hH.SH.stateBytes⟩ : Region),
       ⟨(L.sc + BitVec.ofNat 32 192).setWidth 64, P.ok.hH.SH.stateBytes⟩,
       ⟨(L.sc + BitVec.ofNat 32 384).setWidth 64, (P.F.W + P.F.H.S) * 8⟩], Region.Sub r ⟨L.scr, 3792⟩ := by
@@ -380,15 +356,19 @@ theorem hinit_piece :
 
 theorem upd_piece {cnt : Nat} {dv : Lay P.I.hashLen → BitVec 32} {len : Nat}
     (hd : ∀ L : Lay P.I.hashLen, L.Ok → DataOk L (dv L) len) (hlen : len ≤ 256) :
-    Piece P (UA P cnt dv len) (.frame (.push upd6) (.call P.F.H.updN P.F.H.updC) (.pop .eax upd6.length))
-      (Tt P) := by
-  refine Piece.of (two_exists fun e => upd_rel P.ok.hH (sp := e.1.F) fun _ _ ⟨hL, _, _, c₁, c₂, a₁, a₂⟩ =>
+    Piece P (UA P cnt dv len) (Cfg.tcall 1 P.f.upd upd6) (Tt P) := by
+  refine Piece.of (tcall_rel (by decide) (by decide) tfn_upd fun _ hl => two_exists fun e =>
+    upd_relB P.ok.hH (CallRel.load P.ok.hH.upd.1 P.ok.hH.upd.2.1 (updK_view _ _ _) (by decide)
+      fun s₁ s₂ h => hl s₁ s₂ ⟨e, h⟩) (sp := e.1.F) fun _ _ ⟨hL, _, _, c₁, c₂, a₁, a₂⟩ =>
     ⟨updA (P := P) hL c₁ (hd _ hL) hlen a₁.1 a₁.2.1 a₁.2.2.1 a₁.2.2.2.1 a₁.2.2.2.2.1 a₁.2.2.2.2.2,
       updA (P := P) hL c₂ (hd _ hL) hlen a₂.1 a₂.2.1 a₂.2.2.1 a₂.2.2.2.1 a₂.2.2.2.2.1 a₂.2.2.2.2.2, c₁.esp, c₂.esp⟩)
-    fun L g m₀ w hL _ hcw a => ?_
+    fun L g m₀ w hL hk hcw a => ?_
   have hsp : Region.Sub (Proof.Pbkdf2.Stream.X86.stk w) (below L.F 76) := by
     show Region.Sub (below (w.gpr .esp) 48) _; rw [hcw.esp]; exact hL.below48
-  refine WP.of_syms (upd_frame P.ok.hH (updA (P := P) hL hcw (hd _ hL) hlen a.1 a.2.1 a.2.2.1 a.2.2.2.1
+  obtain ⟨hw, hf₀, -⟩ := tfn_upd (P := P) L g m₀ w hL hk hcw
+  refine tcall_ok hL hcw (by decide) hw hf₀ fun hl => ?_
+  refine WP.of_syms (upd_frameB P.ok.hH (CallBody.load P.ok.hH.upd.1 P.ok.hH.updSp (updK_view _ _ _)
+    (by decide) (by decide) hl) (updA (P := P) hL hcw (hd _ hL) hlen a.1 a.2.1 a.2.2.1 a.2.2.2.1
     a.2.2.2.2.1 a.2.2.2.2.2) fun w' af _ hsy => ?_)
   have hws : ∀ r ∈ [(⟨(L.sc + BitVec.ofNat 32 0).setWidth 64, P.F.H.S⟩ : Region),
       ⟨(L.sc + BitVec.ofNat 32 384).setWidth 64, P.ok.hH.Wb⟩], Region.Sub r ⟨L.scr, 3792⟩ := by
@@ -402,15 +382,20 @@ theorem upd_piece {cnt : Nat} {dv : Lay P.I.hashLen → BitVec 32} {len : Nat}
     exact .inr (.inr (.inl (sub_trans hsp (sub_trans h76 (Lay.sub_LOW' (by omega_arith))))))
 
 theorem hfin_piece {cnt dst : Nat} (hdst : dst + P.F.H.D ≤ 128) :
-    Piece P (FA P cnt dst) (.frame (.push fin6) (.call P.F.hfN P.F.hfC) (.pop .eax fin6.length)) (Tt P) := by
-  refine Piece.of (two_exists fun e => hf_rel P.ok.hf (sp := e.1.F) fun _ _ ⟨hL, _, _, c₁, c₂, a₁, a₂⟩ =>
+    Piece P (FA P cnt dst) (Cfg.tcall 2 P.f.fin fin6) (Tt P) := by
+  refine Piece.of (tcall_rel (by decide) (by decide) tfn_fin fun _ hl => two_exists fun e =>
+    hf_relB (CallRel.load P.ok.hf.ok P.ok.hf.ct ViewOnly.sig (by decide) fun s₁ s₂ h => hl s₁ s₂ ⟨e, h⟩)
+      (sp := e.1.F) fun _ _ ⟨hL, _, _, c₁, c₂, a₁, a₂⟩ =>
     ⟨finA (P := P) hL c₁ hdst a₁.1 a₁.2.1 a₁.2.2.1 a₁.2.2.2.1 a₁.2.2.2.2.1 a₁.2.2.2.2.2,
       finA (P := P) hL c₂ hdst a₂.1 a₂.2.1 a₂.2.2.1 a₂.2.2.2.1 a₂.2.2.2.2.1 a₂.2.2.2.2.2, c₁.esp, c₂.esp⟩)
-    fun L g m₀ w hL _ hcw a => ?_
+    fun L g m₀ w hL hk hcw a => ?_
   have hS := P.ok.hH.hS
   have hD := P.ok.hH.hD
-  refine WP.of_syms (hf_frame P.reprOK (by rw [hS]; nums) P.ok.hf P.ok.hfSp P.ok.hfSU
-    (finA (P := P) hL hcw hdst a.1 a.2.1 a.2.2.1 a.2.2.2.1 a.2.2.2.2.1 a.2.2.2.2.2) fun w' af _ hsy => ?_)
+  obtain ⟨hw, hf₀, -⟩ := tfn_fin (P := P) L g m₀ w hL hk hcw
+  refine tcall_ok hL hcw (by decide) hw hf₀ fun hl => ?_
+  refine WP.of_syms (hf_frameB P.reprOK (by rw [hS]; nums) P.ok.hfSU
+    (finA (P := P) hL hcw hdst a.1 a.2.1 a.2.2.1 a.2.2.2.1 a.2.2.2.2.1 a.2.2.2.2.2)
+    (CallBody.load P.ok.hf.ok P.ok.hfSp ViewOnly.sig (by decide) (by decide) hl) fun w' af _ hsy => ?_)
   have hO : (L.F + BitVec.ofNat 32 dst).setWidth 64 = L.B + BitVec.ofNat 64 (76 + dst) := hL.frv (by nums)
   refine ⟨hcw.keep (hsy := hsy) hL af.rd af.wr (af.cs .esp (by decide)) af.frame fun r hr => ?_, trivial⟩
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -421,25 +406,7 @@ theorem hfin_piece {cnt dst : Nat} (hdst : dst + P.F.H.D ≤ 128) :
   · rw [show Proof.Pbkdf2.Whole.X86.stk w = below (w.gpr .esp) 76 from rfl, hcw.esp, hL.below_F]
     exact .inr (.inr (.inl (Lay.sub_LOW' (by omega_arith))))
 
-theorem keepsB_ia : KeepsB (IA P) := fun _ _ _ _ ⟨d, s, x, k, r⟩ hr _ _ => ⟨(hr _ (by decide)).trans d,
-  (hr _ (by decide)).trans s, (hr _ (by decide)).trans x, (hr _ (by decide)).trans k, (hr _ (by decide)).trans r⟩
-
-theorem keepsB_ua {cnt : Nat} {dv : Lay P.I.hashLen → BitVec 32} {len : Nat} : KeepsB (UA P cnt dv len) :=
-  fun _ _ _ _ ⟨d, s, a, x, k, r⟩ hr _ _ => ⟨(hr _ (by decide)).trans d, (hr _ (by decide)).trans s,
-    (hr _ (by decide)).trans a, (hr _ (by decide)).trans x, (hr _ (by decide)).trans k, (hr _ (by decide)).trans r⟩
-
-theorem keepsB_fa {cnt dst : Nat} : KeepsB (FA P cnt dst) :=
-  fun _ _ _ _ ⟨d, s, a, x, k, r⟩ hr _ _ => ⟨(hr _ (by decide)).trans d, (hr _ (by decide)).trans s,
-    (hr _ (by decide)).trans a, (hr _ (by decide)).trans x, (hr _ (by decide)).trans k, (hr _ (by decide)).trans r⟩
-
 /-! ## HMAC through the table -/
-
-theorem tblk2_taint0 : TaintOk [.ebx] [.mov .ebx (.mem (VG.Impl.Pbkdf2.Stream.X86.at_ .ebx (4 * 0)))] :=
-  ⟨_, by taint_decide⟩
-theorem tblk2_taint1 : TaintOk [.ebx] [.mov .ebx (.mem (VG.Impl.Pbkdf2.Stream.X86.at_ .ebx (4 * 1)))] :=
-  ⟨_, by taint_decide⟩
-theorem tblk2_taint2 : TaintOk [.ebx] [.mov .ebx (.mem (VG.Impl.Pbkdf2.Stream.X86.at_ .ebx (4 * 2)))] :=
-  ⟨_, by taint_decide⟩
 
 theorem initArgs_taint : TaintOk [.esp] Cfg.initArgs := ⟨_, by taint_decide⟩
 
@@ -455,15 +422,14 @@ theorem fin1_taint : TaintOk [.esp] (Cfg.finArgs 1 fK) := ⟨_, by taint_decide�
 theorem initK_piece {Φ : Pr P} : Piece P Φ (cfgOf P).initK (Tt P) :=
   (Piece.blkS (Ψ := IA P) initArgs_taint fun _ _ _ _ hL hk hc _ =>
     WP.mono (initArgs_ok hL hk.2 hc) fun _ ⟨c, _, _, d, s, x, k, r⟩ => ⟨c, d, s, x, k, r⟩).seq
-    (tcall_piece (by decide) tblk2_taint0 tfn_init keepsB_ia hinit_piece)
+    hinit_piece
 
 /-- The inner state updated with `V`. -/
 theorem updV_piece {Φ : Pr P} : Piece P Φ (cfgOf P).updV (Tt P) :=
   (Piece.blkS (Ψ := UA P P.F.H.B (fun L => L.F + BitVec.ofNat 32 fV) P.F.H.D) updVArgs_taint
     fun _ _ _ _ hL hk hc _ =>
       WP.mono (updVArgs_ok hL hk.2 hc) fun _ ⟨c, _, _, d, s, a, x, k, r⟩ => ⟨c, d, s, a, x, k, r⟩).seq
-    (tcall_piece (by decide) tblk2_taint1 tfn_upd keepsB_ua
-      (upd_piece (fun L _ => .inl ⟨fV, rfl, by simp only [fV]; nums⟩) (by nums)))
+    (upd_piece (fun L _ => .inl ⟨fV, rfl, by simp only [fV]; nums⟩) (by nums))
 
 /-- The inner state updated with the message's `len` bytes. -/
 theorem updM_piece {Φ : Pr P} {len : Nat} (hlen : len ≤ 256) (ht : TaintOk [.esp] (Cfg.updMArgs len)) :
@@ -471,15 +437,14 @@ theorem updM_piece {Φ : Pr P} {len : Nat} (hlen : len ≤ 256) (ht : TaintOk [.
   (Piece.blkS (Ψ := UA P (P.F.H.B + P.F.H.D) (fun L => L.sc + BitVec.ofNat 32 sMsg) len) ht
     fun _ _ _ _ hL hk hc _ =>
       WP.mono (updMArgs_ok hL hk.2 hc len) fun _ ⟨c, _, _, d, s, a, x, k, r⟩ => ⟨c, d, s, a, x, k, r⟩).seq
-    (tcall_piece (by decide) tblk2_taint1 tfn_upd keepsB_ua
-      (upd_piece (fun L _ => .inr ⟨sMsg, rfl, by simp only [sMsg]; omega_arith, by simp only [sMsg]; omega_arith⟩) hlen))
+    (upd_piece (fun L _ => .inr ⟨sMsg, rfl, by simp only [sMsg]; omega_arith, by simp only [sMsg]; omega_arith⟩) hlen)
 
 /-- The MAC, of `D + len` bytes, to the frame at `dst`. -/
 theorem fin_piece {Φ : Pr P} {len dst : Nat} (hdst : dst + P.F.H.D ≤ 128) (ht : TaintOk [.esp] (Cfg.finArgs len dst)) :
     Piece P Φ ((cfgOf P).fin len dst) (Tt P) :=
   (Piece.blkS (Ψ := FA P (P.F.H.B + P.F.H.D + len) dst) ht fun _ _ _ _ hL hk hc _ =>
     WP.mono (finArgs_ok hL hk.2 hc len dst) fun _ ⟨c, _, _, d, s, a, x, k, r⟩ => ⟨c, d, s, a, x, k, r⟩).seq
-    (tcall_piece (by decide) tblk2_taint2 tfn_fin keepsB_fa (hfin_piece hdst))
+    (hfin_piece hdst)
 
 /-- HMAC's states saved (`toSave`), or restored. -/
 theorem copyS_piece {Φ : Pr P} (toSave : Bool) :

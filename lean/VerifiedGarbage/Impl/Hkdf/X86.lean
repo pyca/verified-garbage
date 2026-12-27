@@ -7,9 +7,10 @@ public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.X86
 
 Three functions, every argument on the stack (cdecl), each with HMAC over
 the hash function of the table `hmac` of the interface `Hmac`
-(`Spec/HmacTable.lean`), whose functions they call indirectly (`tcall`: the
-table's address, our last argument, into `ebx`, its word `j` into `ebx`,
-then `call ebx` in a frame of the callee's arguments, pushed last to first):
+(`Spec/HmacTable.lean`), whose functions they call indirectly (`tcall`: in
+a frame of the callee's arguments, pushed last to first, the table's
+address, our last argument, into `eax`, its word `j` into `eax`, then
+`call eax`):
 HMAC's `init` for a key of any length (word 0), the streaming `update`
 (word 1) and HMAC's `finalize` (word 2), each with its working space in the
 frame. The digest length `D` and HMAC's block size `B` are the table's
@@ -77,11 +78,15 @@ def entry (F ti : Nat) : List Instr := saveRegs ++ [.mov .eax (argM F ti)]
 
 /-- The indirect call of the table's function `j` (the table our argument
 `ti`, above a frame of `F` bytes), among `ts`, in a frame pushing `rs` (its
-arguments): the table's address into `ebx`, its word `j` into `ebx`, then
-`call ebx`. -/
+arguments, every register but `esp` and `ebp` with the working space in
+`ebx`): after the push, the table's address (now `4 |rs|` bytes further
+from `esp`) into `eax`, its word `j` into `eax`, then `call eax`. The callee
+never reads the `eax` it was given in place of the argument pushed from it. -/
 def tcall (F ti j : Nat) (ts : List (String × Prog isa)) (rs : List Reg) : Prog isa :=
-  .seq (.block [.mov .ebx (argM F ti)]) (.seq (.block [.mov .ebx (.mem (at_ .ebx (4 * j)))])
-    (.frame (.push rs) (Code.icalls (.callr .ebx) ts) (.pop .eax rs.length)))
+  .frame (.push rs)
+    (.seq (.block [.mov .eax (.mem { base := .esp, disp := 4 * rs.length + (F + 4 + 4 * ti) })])
+      (.seq (.block [.mov .eax (.mem { base := .eax, disp := 4 * j })]) (Code.icalls (.callr .eax) ts)))
+    (.pop .eax rs.length)
 
 /-- The `ecx` bytes at `esi` to `ebx` (`ecx > 0`), a byte at a time, `ebx`
 and `esi` past them. -/
@@ -95,10 +100,10 @@ def kWork : Nat := 16
 def kFr : Nat := 3424
 
 /-- `init`'s arguments: the states at `key` and `key + 192` (`edi`, `esi`),
-`PRK` as the key (`edx`, `ecx`), the working space (`ebp`). -/
+`PRK` as the key (`edx`, `ecx`), the working space (`ebx`). -/
 def keyArgs : List Instr :=
   [.mov .edi (argM kFr 2), .mov .esi (.reg .edi), .alu .add .esi (.imm 192), .mov .edx (argM kFr 0),
-    .mov .ecx (argM kFr 1)] ++ fr .ebp kWork
+    .mov .ecx (argM kFr 1)] ++ fr .ebx kWork
 
 /-- The frame's body of `vg_hkdf_key`, whose table's `init` may be `f`'s. -/
 def keyBody (f : Fns) : Prog isa :=
@@ -122,24 +127,24 @@ def xFr : Nat := 3812
 def extractTab : List Instr := [.mov .ecx (.mem (at_ .eax 20)), .store (sp xB) .ecx]
 
 /-- `init`'s arguments: the states (`edi`, `esi`), the salt as the key
-(`edx`, `ecx`), the working space (`ebp`). -/
+(`edx`, `ecx`), the working space (`ebx`). -/
 def extractInit : List Instr :=
-  fr .edi xIn ++ fr .esi xOut ++ [.mov .edx (argM xFr 0), .mov .ecx (argM xFr 1)] ++ fr .ebp xWork
+  fr .edi xIn ++ fr .esi xOut ++ [.mov .edx (argM xFr 0), .mov .ecx (argM xFr 1)] ++ fr .ebx xWork
 
 /-- `update`'s arguments: the inner state (`edi`), the `B` bytes it holds
 (`esi`, and `eax` the high word), the input keying material (`edx`,
-`ecx`), the working space (`ebp`). -/
+`ecx`), the working space (`ebx`). -/
 def extractUpd : List Instr :=
   fr .edi xIn ++ [.mov .esi (.mem (sp xB)), .mov .eax (.imm 0), .mov .edx (argM xFr 2), .mov .ecx (argM xFr 3)] ++
-    fr .ebp xWork
+    fr .ebx xWork
 
 /-- `finalize`'s arguments: the states (`edx`, `esi`), the `B + ikm_len`
 bytes the inner one holds (`eax`, and `ecx` the high word), `prk` (`edi`),
-the working space (`ebp`). -/
+the working space (`ebx`). -/
 def extractFin : List Instr :=
   fr .edx xIn ++ fr .esi xOut ++
     [.mov .eax (.mem (sp xB)), .alu .add .eax (argM xFr 3), .mov .ecx (.imm 0), .mov .edi (argM xFr 4)] ++
-    fr .ebp xWork
+    fr .ebx xWork
 
 /-- The frame's body of `vg_hkdf_extract`, whose table's functions may be
 `f`'s. -/
@@ -190,28 +195,28 @@ def copyA : List Instr := [.mov .esi (argM eFr 0), .mov .ebx (.reg .esp), .alu .
 bytes, the `tlen` bytes at `T`, the working space. -/
 def updT : List Instr :=
   fr .edi eW ++ [.mov .esi (.mem (sp eB)), .mov .eax (.imm 0)] ++ fr .edx eT ++ [.mov .ecx (.mem (sp eTl))] ++
-    fr .ebp eWork
+    fr .ebx eWork
 
 /-- `update`'s arguments for `info`: the working state, which holds
 `B + tlen` bytes. -/
 def updI : List Instr :=
   fr .edi eW ++ [.mov .esi (.mem (sp eB)), .alu .add .esi (.mem (sp eTl)), .mov .eax (.imm 0),
-    .mov .edx (argM eFr 1), .mov .ecx (argM eFr 2)] ++ fr .ebp eWork
+    .mov .edx (argM eFr 1), .mov .ecx (argM eFr 2)] ++ fr .ebx eWork
 
 /-- The counter's byte stored; `update`'s arguments for it: the working
 state, which holds `B + tlen + info_len` bytes, and the byte. -/
 def updC : List Instr :=
   [.mov .eax (.mem (sp eCnt)), .store8 (sp eC) .al] ++ fr .edi eW ++
     [.mov .esi (.mem (sp eB)), .alu .add .esi (.mem (sp eTl)), .alu .add .esi (argM eFr 2), .mov .eax (.imm 0)] ++
-    fr .edx eC ++ [.mov .ecx (.imm 1)] ++ fr .ebp eWork
+    fr .edx eC ++ [.mov .ecx (.imm 1)] ++ fr .ebx eWork
 
 /-- `finalize`'s arguments: the working state (`edx`), which holds
 `B + tlen + info_len + 1` bytes (`eax`, and `ecx` the high word), the outer
-state at `key + 192` (`esi`), `T` (`edi`), the working space (`ebp`). -/
+state at `key + 192` (`esi`), `T` (`edi`), the working space (`ebx`). -/
 def finT : List Instr :=
   fr .edx eW ++ [.mov .esi (argM eFr 0), .alu .add .esi (.imm 192), .mov .eax (.mem (sp eB)),
     .alu .add .eax (.mem (sp eTl)), .alu .add .eax (argM eFr 2), .alu .add .eax (.imm 1), .mov .ecx (.imm 0)] ++
-    fr .edi eT ++ fr .ebp eWork
+    fr .edi eT ++ fr .ebx eWork
 
 /-- `D` and `rem`, compared. -/
 def outCmp : List Instr := [.mov .ecx (.mem (sp eD)), .mov .edx (.mem (sp eRem)), .alu .cmp .edx (.reg .ecx)]
