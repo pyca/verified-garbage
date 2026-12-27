@@ -136,14 +136,18 @@ overwrote (for a digest shorter than the hash value) written back. -/
 def digest : List Instr := H.atBlk ++ H.out ++ storeW .ebx (H.N + H.D) H.tailB ((H.N - H.D) / 4)
 
 /-- One compression of the block (at `eax`) into the hash value, with the
-scratch space at `ebp`. -/
-def cmp : Prog isa := Impl.MdStream.X86.compressAt H.compN H.compC .ebx .ebp
+scratch space at `b`. -/
+def cmp (b : Reg := .ebp) : Prog isa := Impl.MdStream.X86.compressAt H.compN H.compC .ebx b
 
 /-! ## `iterate`
 
-Registers: `ebp` = `scratch`, `ebx` = the hash value being compressed (at
-`scratch + buf`, the block right after it), `esi` = `key`, `edi` = the steps
-left; `t` is read from the stack into `edx` for `T ← T ⊕ U`. -/
+Registers: `ebx` = the hash value being compressed (at `scratch + buf`, the
+block right after it), `esi` = `key`, `edi` = the steps left; `scratch` is
+`ebx - buf`, into `edx` for each compression, and `t` is read from the stack
+into `edx` for `T ← T ⊕ U`. -/
+
+/-- `edx ← ebx - buf`: `scratch`, for the compression. -/
+def scrDx : List Instr := [.mov .edx (.reg .ebx), .alu .sub .edx (.imm (BitVec.ofNat 32 H.st.buf))]
 
 /-- The hash value at `key + o` into the one at `ebx`. -/
 def loadKey (o : Nat) : List Instr := copyW .esi o .ebx 0 (H.N / 4)
@@ -159,36 +163,37 @@ def tStep : List Instr :=
 
 /-- One step. -/
 def body : Prog isa :=
-  .seq (.block (H.loadKey 0 ++ H.atBlk))
-  (.seq H.cmp
-  (.seq (.block (H.digest ++ H.loadKey H.S ++ H.atBlk))
-  (.seq H.cmp
+  .seq (.block (H.loadKey 0 ++ H.atBlk ++ H.scrDx))
+  (.seq (H.cmp .edx)
+  (.seq (.block (H.digest ++ H.loadKey H.S ++ H.atBlk ++ H.scrDx))
+  (.seq (H.cmp .edx)
     (.block (H.digest ++ H.tStep)))))
 
 /-- Saving our caller's registers, setting up ours, and writing `U` and the
 padding into the block. -/
 def prologue : List Instr :=
   ([.mov .eax (.mem (at_ .esp 20))] : List Instr) ++ H.st.save ++
-    ([.mov .ebp (.reg .eax), .mov .esi (.mem (at_ .esp 4)), .mov .edi (.mem (at_ .esp 12)),
-      .mov .ebx (.reg .ebp), .alu .add .ebx (.imm (BitVec.ofNat 32 H.st.buf)), .mov .edx (.mem (at_ .esp 8))] : List Instr) ++
+    ([.mov .esi (.mem (at_ .esp 4)), .mov .edi (.mem (at_ .esp 12)),
+      .mov .ebx (.reg .eax), .alu .add .ebx (.imm (BitVec.ofNat 32 H.st.buf)), .mov .edx (.mem (at_ .esp 8))] : List Instr) ++
     copyW .edx 0 .ebx H.N (H.D / 4) ++ H.pad ++ ([.alu .test .edi (.reg .edi)] : List Instr)
 
 def iterate : Prog isa :=
   .seq (.block H.prologue)
   (.seq (.ite .e (.block []) (.loop H.body .ne))
-    (.block H.st.restore))
+    (.block (.alu .sub .ebx (.imm (BitVec.ofNat 32 H.st.buf)) :: H.st.restore .ebx)))
 
 /-! ## HMAC's `init`
 
-Registers: `ebp` = `scratch`, `ebx` = `inner` (the hash value being
-compressed: then `outer`), `esi` = `outer`; in the key loop, `edi` = the next
-key byte, `edx` = where it goes, `ecx` = the bytes left. -/
+Registers: `ebx` = `inner` (the hash value being compressed: then `outer`),
+`esi` = `outer`; in the key loop, `edi` = the next key byte, `edx` = where it
+goes, `ecx` = the bytes left; after it, `edi` = `scratch`, read from the
+stack. -/
 
-/-- Saving our caller's registers, and `scratch`, `inner` and `outer` into
-`ebp`, `ebx` and `esi`. -/
+/-- Saving our caller's registers, and `inner` and `outer` into `ebx` and
+`esi`. -/
 def initPrologue : List Instr :=
   ([.mov .eax (.mem (at_ .esp 20))] : List Instr) ++ H.st.save ++
-    ([.mov .ebp (.reg .eax), .mov .ebx (.mem (at_ .esp 4)), .mov .esi (.mem (at_ .esp 8))] : List Instr)
+    ([.mov .ebx (.mem (at_ .esp 4)), .mov .esi (.mem (at_ .esp 8))] : List Instr)
 
 /-- `ipad` in every byte of the inner state's buffer, a word at a time;
 then the key and its length (whose flags skip the key loop for an empty
@@ -209,8 +214,9 @@ def opadW (k : Nat) : List Instr :=
   [.mov .eax (.mem (at_ .ebx (H.N + 4 * k))), .alu .xor .eax (.imm 0x6a6a6a6a),
     .store (at_ .esi (H.N + 4 * k)) .eax]
 
-/-- The outer state's buffer, and `eax` at the inner one. -/
-def fillOpad : List Instr := (List.range (H.B / 4)).flatMap H.opadW ++ H.atBlk
+/-- The outer state's buffer, `eax` at the inner one, and `scratch` into `edi`. -/
+def fillOpad : List Instr :=
+  (List.range (H.B / 4)).flatMap H.opadW ++ H.atBlk ++ ([.mov .edi (.mem (at_ .esp 20))] : List Instr)
 
 /-- The two blocks: `K₀ ⊕ ipad` in the inner state's buffer and `K₀ ⊕ opad`
 in the outer one's, the part of `init` between the calls of the streaming
@@ -226,32 +232,34 @@ def hmacInit : Prog isa :=
   (.seq (H.st.callInit .ebx)
   (.seq (H.st.callInit .esi)
   (.seq H.blocks
-  (.seq H.cmp
+  (.seq (H.cmp .edi)
   (.seq (.block H.toOuter)
-  (.seq H.cmp
-    (.block H.st.restore)))))))
+  (.seq (H.cmp .edi)
+    (.block (H.st.restore .edi))))))))
 
 /-! ## HMAC's `finalize`
 
 Registers as `Impl.Pbkdf2.Stream.X86.Hash.finPrologue` sets them:
-`ebx` = `inner`, `esi` = `outer`, `edi` = `out`, `ebp` = `scratch`. The
-streaming `finalize` writes the inner digest to `scratch + buf`. -/
+`ebx` = `inner`, `esi` = `outer`, `edi` = `scratch`; `out` is read from the
+stack into `esi` once `outer` is no longer needed. The streaming `finalize`
+writes the inner digest to `scratch + buf`. -/
 
 /-- The outer hash value over the inner state's, the inner digest into its
 buffer and the padding after it, and `eax` at the buffer. -/
 def finMid : List Instr :=
-  copyW .esi 0 .ebx 0 (H.N / 4) ++ copyW .ebp H.st.buf .ebx H.N (H.D / 4) ++ H.pad ++ H.atBlk
+  copyW .esi 0 .ebx 0 (H.N / 4) ++ copyW .edi H.st.buf .ebx H.N (H.D / 4) ++ H.pad ++ H.atBlk
 
-/-- The MAC to `out`, and our caller's registers back. -/
+/-- The MAC to `out` (from the stack, into `esi`), and our caller's registers back. -/
 def finOut : List Instr :=
-  (if H.D < H.N then H.atBlk ++ H.out ++ copyW .ebx H.N .edi 0 (H.D / 4) else .mov .eax (.reg .edi) :: H.out) ++
-    H.st.restore
+  .mov .esi (.mem (at_ .esp 20)) ::
+  (if H.D < H.N then H.atBlk ++ H.out ++ copyW .ebx H.N .esi 0 (H.D / 4) else .mov .eax (.reg .esi) :: H.out) ++
+    H.st.restore .edi
 
 def hmacFin : Prog isa :=
   .seq (.block H.st.finPrologue)
-  (.seq (H.st.callFin [] Impl.Pbkdf2.Stream.X86.Hash.count1 .ebx H.st.buf)
+  (.seq (H.st.callFin [] Impl.Pbkdf2.Stream.X86.Hash.count1 .ebx H.st.buf .edi)
   (.seq (.block H.finMid)
-  (.seq H.cmp
+  (.seq (H.cmp .edi)
     (.block H.finOut))))
 
 end Hash

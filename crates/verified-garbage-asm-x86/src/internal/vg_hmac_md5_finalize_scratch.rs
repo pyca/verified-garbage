@@ -11,11 +11,11 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_md5_finalize_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGIlYcIlwdIl4eIlofInFi1wkBIt0JAiLfCQUi0QkDItMJBCJ6oHCgAAAAFVSUVBT"
+        r#".base64 "i0QkGIlYcIlwdIl4eIlofInHi1wkBIt0JAiLRCQMi0wkEIn6gcKAAAAAV1JRUFM="
 call {vg_md5_finalize_scratch}
-.base64 "WFhYWFiLDokLi04EiUsEi04IiUsIi04MiUsMi42AAAAAiUsQi42EAAAAiUsUi42IAAAAiUsYi42MAAAAiUscuYAAAACJSyC5AAAAAIlLJLkAAAAAiUsouQAAAACJSyy5AAAAAIlLMLkAAAAAiUs0uQAAAACJSzi5AAAAAIlLPLkAAAAAiUtAuQAAAACJS0S5gAIAAIlLSLkAAAAAiUtMidiDwBC5AQAAAFVRUFM="
+.base64 "WFhYWFiLDokLi04EiUsEi04IiUsIi04MiUsMi4+AAAAAiUsQi4+EAAAAiUsUi4+IAAAAiUsYi4+MAAAAiUscuYAAAACJSyC5AAAAAIlLJLkAAAAAiUsouQAAAACJSyy5AAAAAIlLMLkAAAAAiUs0uQAAAACJSzi5AAAAAIlLPLkAAAAAiUtAuQAAAACJS0S5gAIAAIlLSLkAAAAAiUtMidiDwBC5AQAAAFdRUFM="
 call {vg_md5_compress}
-.base64 "WFhYWIn4iwuJCItLBIlIBItLCIlICItLDIlIDInoi1hwi3B0i3h4i2h8ww=="
+.base64 "WFhYWIt0JBSJ8IsLiQiLSwSJSASLSwiJSAiLSwyJSAyJ+ItYcItwdIt4eItofMM="
 .p2align 6"#,
         vg_md5_finalize_scratch = sym crate::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
         vg_md5_compress = sym crate::md5::vg_md5_compress::vg_md5_compress,

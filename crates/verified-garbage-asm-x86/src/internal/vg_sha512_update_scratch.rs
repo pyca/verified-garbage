@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_update_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGImY4AAAAImw5AAAAIm46AAAAImo7AAAAItcJASLbCQQi3QkFIt8JAiD538="
+        r#".base64 "i0QkGImY4AAAAImw5AAAAIm46AAAAImo7AAAAItcJASLVCQQi3QkFIt8JAiD538="
 20:
 .base64 "hf8="
 je 21f
@@ -24,7 +24,7 @@ jmp 24f
 .base64 "KcYB34XA"
 je 25f
 26:
-.base64 "D7ZNAIhPQIPFAYPHAYPoAQ=="
+.base64 "D7YKiE9Ag8IBg8cBg+gB"
 jne 26b
 25:
 .base64 "Kd+5AAAAAIH/gAAAAA=="
@@ -46,7 +46,7 @@ jmp 212f
 .base64 "KcYB34XA"
 je 213f
 214:
-.base64 "D7ZNAIhPQIPFAYPHAYPoAQ=="
+.base64 "D7YKiE9Ag8IBg8cBg+gB"
 jne 214b
 213:
 .base64 "Kd+5AAAAAIH/gAAAAA=="
@@ -57,16 +57,16 @@ jmp 216f
 216:
 jmp 210f
 29:
-.base64 "ieiJ8YPhf4nyKcoB1YnOidHB6Qc="
+.base64 "idCJ8YPhf4n3Kc8B+onOifnB6Qe/AAAAAA=="
 210:
 22:
 .base64 "hck="
 jne 217f
 jmp 218f
 217:
-.base64 "i1QkGFJRUFM="
+.base64 "ideLVCQYUlFQUw=="
 call {vg_sha512_compress}
-.base64 "WFhYWLkBAAAAhck="
+.base64 "WFhYWIn6vwAAAAC5AQAAAIXJ"
 218:
 jne 20b
 .base64 "i0QkGIuY4AAAAIuw5AAAAIu46AAAAIuo7AAAAMM="

@@ -37,8 +37,8 @@ frame opens it in its code (`strLrPre` alone). And so is a call in code that is
 not in such a frame, to which the assembler would add one of its own.
 
 Who sets PSTATE.DIT, the mode of the target (`AArch64.abi`'s `mode`), for
-code Go calls is Go's runtime (`Rust.ModeOwner.runtime`;
-`TCB/AArch64/Go/Target.lean`, "PSTATE.DIT is the runtime's"): no function
+code Go calls is Go's runtime ("The timing modes are
+Go's" in `TCB/Go.lean`; `TCB/AArch64/Go/Target.lean`, "PSTATE.DIT is the runtime's"): no function
 that sets it is emitted, and no stub runs one.
 
 ## Tracebacks
@@ -166,7 +166,7 @@ def refuse (a : EmitArtifact) : Option String :=
       registers its stub copies them by"
 
 /-- The body of the stub of the file-local function `fn` (see "Stubs"). -/
-def stub (fn : String) (frame : Frame) (_enter : Option String) : String :=
+def stub (fn : String) (frame : Frame) : String :=
   let load (w : Word) (o : Nat) (reg : Reg) :=
     if w.size == 4 then s!"\tMOVWU {w.name}+{o}(FP), {reg.go}\n"
     else s!"\tMOVD {w.name}+{o}(FP), {reg.go}\n"
@@ -200,7 +200,6 @@ def arch : Arch where
   target := .of AArch64Go.target AArch64Go.emitter
   goarch := "arm64"
   cpu := "ARM64"
-  mode := .runtime
   textFlags _ := "NOSPLIT"
   frame := frame
   refuseCode := refuseCode

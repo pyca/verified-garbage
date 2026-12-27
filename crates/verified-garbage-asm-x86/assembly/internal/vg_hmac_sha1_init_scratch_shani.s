@@ -10,7 +10,6 @@ vg_hmac_sha1_init_scratch_shani:
 	mov DWORD PTR [eax+164], esi
 	mov DWORD PTR [eax+168], edi
 	mov DWORD PTR [eax+172], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	push ebx
@@ -101,8 +100,9 @@ vg_hmac_sha1_init_scratch_shani:
 	mov DWORD PTR [esi+80], eax
 	mov eax, ebx
 	add eax, 20
+	mov edi, DWORD PTR [esp+20]
 	mov ecx, 1
-	push ebp
+	push edi
 	push ecx
 	push eax
 	push ebx
@@ -115,7 +115,7 @@ vg_hmac_sha1_init_scratch_shani:
 	mov eax, ebx
 	add eax, 20
 	mov ecx, 1
-	push ebp
+	push edi
 	push ecx
 	push eax
 	push ebx
@@ -124,7 +124,7 @@ vg_hmac_sha1_init_scratch_shani:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, ebp
+	mov eax, edi
 	mov ebx, DWORD PTR [eax+160]
 	mov esi, DWORD PTR [eax+164]
 	mov edi, DWORD PTR [eax+168]

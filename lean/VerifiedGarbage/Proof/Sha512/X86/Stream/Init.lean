@@ -120,25 +120,25 @@ theorem lenOf_eq (hi lo : BitVec 32) :
   rfl
 
 theorem len_ok (s : State) (hfit : (s.gpr .ebx).toNat + (params.N + params.B) ≤ 2 ^ 32)
-    (hlo : InRegions (s.rd ++ s.wr) (addr (s.gpr .ebp) (params.so + 16)) 4)
-    (hhi : InRegions (s.rd ++ s.wr) (addr (s.gpr .ebp) (params.so + 20)) 4)
+    (hlo : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 8) 4)
+    (hhi : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 12) 4)
     (ho : ∀ d, params.N + params.B - params.L ≤ d → d + 4 ≤ params.N + params.B →
       InRegions s.wr (addr (s.gpr .ebx) d) 4) :
     WP isa (.block params.len) s fun s' =>
       (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.mem = writeBytes s.mem ((s.gpr .ebx).setWidth 64 + BitVec.ofNat 64 (params.N + params.B - params.L))
-        (md.lenOf (s.mem.readW (addr (s.gpr .ebp) (params.so + 20)) 32 ++
-          s.mem.readW (addr (s.gpr .ebp) (params.so + 16)) 32)) := by
+        (md.lenOf (s.mem.readW (addr (s.gpr .esp) 12) 32 ++
+          s.mem.readW (addr (s.gpr .esp) 8) 32)) := by
   have hfit' : (s.gpr .ebx).toNat + 192 ≤ 2 ^ 32 := hfit
   have ho' : ∀ d, 176 ≤ d → d + 4 ≤ 192 → InRegions s.wr (addr (s.gpr .ebx) d) 4 := ho
-  show WP isa (.block (Impl.MdStream.X86.loadCount 224 ++ ([.mov .edx (.imm 0), .store (at_ .ebx 176) .edx,
+  show WP isa (.block (Impl.MdStream.X86.loadCount ++ ([.mov .edx (.imm 0), .store (at_ .ebx 176) .edx,
     .mov .edx (.reg .ecx), .shift .shr .edx 29, .bswap .edx, .store (at_ .ebx 180) .edx] ++
     len64Of 184 true))) s fun s' => _ ∧ _ ∧ _ ∧ s'.mem = writeBytes s.mem ((s.gpr .ebx).setWidth 64 +
-      BitVec.ofNat 64 176) (md.lenOf (s.mem.readW (addr (s.gpr .ebp) 244) 32 ++
-        s.mem.readW (addr (s.gpr .ebp) 240) 32))
+      BitVec.ofNat 64 176) (md.lenOf (s.mem.readW (addr (s.gpr .esp) 12) 32 ++
+        s.mem.readW (addr (s.gpr .esp) 8) 32))
   refine loadCount_ok hlo hhi fun s₂ g₂ m₂ rd₂ wr₂ ha hc => ?_
-  generalize s.mem.readW (addr (s.gpr .ebp) (224 + 16)) 32 = lo at ha
-  generalize s.mem.readW (addr (s.gpr .ebp) (224 + 20)) 32 = hi at hc
+  generalize s.mem.readW (addr (s.gpr .esp) 8) 32 = lo at ha
+  generalize s.mem.readW (addr (s.gpr .esp) 12) 32 = hi at hc
   have hb₂ : s₂.gpr .ebx = s.gpr .ebx := g₂ _ (by decide) (by decide)
   simp only [List.cons_append, List.nil_append]
   refine wp_movi fun s₃ u₃ => wp_store (a := addr (s.gpr .ebx) 176)

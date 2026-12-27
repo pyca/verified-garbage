@@ -46,7 +46,7 @@ abbrev params := Impl.Sha1.X86.Stream.params
 theorem dims : Dims params 160 := ⟨.inl rfl, by decide, by decide, by decide, by decide⟩
 
 theorem shape : Shape (P := params) md where
-  len _ hfit hlo hhi ho := len64_ok (so := params.so) (d := params.N + params.B - params.L) (be := true)
+  len _ hfit hlo hhi ho := len64_ok (d := params.N + params.B - params.L) (be := true)
     (by have : params.N + params.B - params.L + 8 = params.N + params.B := rfl; omega_using [hfit, this]) hlo hhi
     (ho _ (Nat.le_refl _) (by decide)) (ho _ (by decide) (by decide))
   out _ hbx hax hin hout hd := by

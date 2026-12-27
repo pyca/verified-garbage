@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 /-!
 # ML-DSA on PPC64LE: the rows of a matrix key
 
-Signing and verification with rows (`withRows`) keep their address in `r14`
+Verification with rows (`withRows`) keeps their address in `r14`
 and their length in `r15`, which is 0 if there are none. Here: the copy of a
 part of them to `scratch` (`rowCopy_ok`, `rowCopy_tr`), and the branch on
 `r15` (`pieceIte`).

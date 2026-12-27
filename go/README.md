@@ -37,6 +37,23 @@ would lose. Go's linker and the emitter check that those use no more than the
 `lean/VerifiedGarbage/TCB/Go.lean`). There are no stack probes: a goroutine's
 stack has no guard page.
 
+## Timing modes: DIT and MCDT
+
+Some of the code's instructions take a time independent of their data only in
+a mode of the CPU, which is Go's to set around the calls it wants it for:
+
+* on arm64, with PSTATE.DIT on, as `crypto/subtle.WithDataIndependentTiming`
+  turns it on;
+* on amd64, on the Intel processors that MXCSR-configuration-dependent timing
+  (MCDT) affects, the vector multiplies on Intel's list ("MCDT Data Operand
+  Independent Timing Instructions"), with MXCSR holding `0x1FBF`, loaded
+  before the call and followed by an `LFENCE`. Go 1.27 does not do this:
+  `WithDataIndependentTiming` has no effect on amd64.
+
+Nothing here sets, checks or saves either: the verified functions return with
+PSTATE.DIT and MXCSR as they were called with them, which is proven
+("The timing modes are Go's" in `lean/VerifiedGarbage/TCB/Go.lean`).
+
 ## Indirect calls and `-spectre=ret`
 
 Some functions call others through a register (`CALL R11` on amd64,

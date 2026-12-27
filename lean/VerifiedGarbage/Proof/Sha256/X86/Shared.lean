@@ -247,7 +247,7 @@ def params : Params where
   B := 64
   L := 8
   so := 112
-  len := len64 112 88 true
+  len := len64 88 true
   out := out32 8 true
 
 theorem update_eq :
@@ -262,7 +262,7 @@ theorem finalize_eq :
 theorem dims : Dims params 160 := ⟨.inl rfl, by decide, by decide, by decide, by decide⟩
 
 theorem shape : Shape (P := params) md where
-  len _ hfit hlo hhi ho := len64_ok (so := params.so) (d := params.N + params.B - params.L) (be := true)
+  len _ hfit hlo hhi ho := len64_ok (d := params.N + params.B - params.L) (be := true)
     (by have : params.N + params.B - params.L + 8 = params.N + params.B := rfl; omega_using [hfit, this]) hlo hhi
     (ho _ (Nat.le_refl _) (by decide)) (ho _ (by decide) (by decide))
   out _ hbx hax hin hout hd := by

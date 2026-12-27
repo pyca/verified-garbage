@@ -11,9 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_core() {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfNH/IfggAAH4AAADOQAAIDk="
-bl {vg_mldsa87_sign_with_rows}
-.base64 "IAAB6DAAITimAwh8IACATg==""#,
-        vg_mldsa87_sign_with_rows = sym crate::mldsa87::vg_mldsa87_sign_with_rows::vg_mldsa87_sign_with_rows,
+        r#".base64 "AACAPQDcjGEUYod9pgIIfAAALPsIAEz7EABs+xgAjPsgAKz7KADM+zAADPgAACM7AABEOwAAZTsAAIY7AACnOwAAzDsAAHk4AASeOAAAvTg="
+bl {vg_mldsa87_prepare_signing_key_matrix_core}
+.base64 "AAR+OAAAmjgAALs4AADcOAAA/Tg="
+bl {vg_mldsa87_sign_prepared_matrix_core}
+.base64 "MAAe6AAAPusIAF7rEAB+6xgAnusgAL7rKADe66YDCHwgAIBO""#,
+        vg_mldsa87_prepare_signing_key_matrix_core = sym crate::mldsa87::vg_mldsa87_prepare_signing_key_matrix_core::vg_mldsa87_prepare_signing_key_matrix_core,
+        vg_mldsa87_sign_prepared_matrix_core = sym crate::mldsa87::vg_mldsa87_sign_prepared_matrix_core::vg_mldsa87_sign_prepared_matrix_core,
     )
 }

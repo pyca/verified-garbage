@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha512_init_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFImYEAEAAImwFAEAAIm4GAEAAImoHAEAAInFi1wkBIt0JAhT"
+        r#".base64 "i0QkFImYEAEAAImwFAEAAIm4GAEAAImoHAEAAItcJASLdCQIUw=="
 call {vg_sha512_init_core}
 .base64 "WFY="
 call {vg_sha512_init_core}
@@ -21,11 +21,11 @@ je 20f
 .base64 "D7YHg/A2iAKDxwGDwgGD6QE="
 jne 21b
 20:
-.base64 "i0NANWpqamqJRkCLQ0Q1ampqaolGRItDSDVqampqiUZIi0NMNWpqamqJRkyLQ1A1ampqaolGUItDVDVqampqiUZUi0NYNWpqamqJRliLQ1w1ampqaolGXItDYDVqampqiUZgi0NkNWpqamqJRmSLQ2g1ampqaolGaItDbDVqampqiUZsi0NwNWpqamqJRnCLQ3Q1ampqaolGdItDeDVqampqiUZ4i0N8NWpqamqJRnyLg4AAAAA1ampqaomGgAAAAIuDhAAAADVqampqiYaEAAAAi4OIAAAANWpqamqJhogAAACLg4wAAAA1ampqaomGjAAAAIuDkAAAADVqampqiYaQAAAAi4OUAAAANWpqamqJhpQAAACLg5gAAAA1ampqaomGmAAAAIuDnAAAADVqampqiYacAAAAi4OgAAAANWpqamqJhqAAAACLg6QAAAA1ampqaomGpAAAAIuDqAAAADVqampqiYaoAAAAi4OsAAAANWpqamqJhqwAAACLg7AAAAA1ampqaomGsAAAAIuDtAAAADVqampqiYa0AAAAi4O4AAAANWpqamqJhrgAAACLg7wAAAA1ampqaomGvAAAAInYg8BAuQEAAABVUVBT"
+.base64 "i0NANWpqamqJRkCLQ0Q1ampqaolGRItDSDVqampqiUZIi0NMNWpqamqJRkyLQ1A1ampqaolGUItDVDVqampqiUZUi0NYNWpqamqJRliLQ1w1ampqaolGXItDYDVqampqiUZgi0NkNWpqamqJRmSLQ2g1ampqaolGaItDbDVqampqiUZsi0NwNWpqamqJRnCLQ3Q1ampqaolGdItDeDVqampqiUZ4i0N8NWpqamqJRnyLg4AAAAA1ampqaomGgAAAAIuDhAAAADVqampqiYaEAAAAi4OIAAAANWpqamqJhogAAACLg4wAAAA1ampqaomGjAAAAIuDkAAAADVqampqiYaQAAAAi4OUAAAANWpqamqJhpQAAACLg5gAAAA1ampqaomGmAAAAIuDnAAAADVqampqiYacAAAAi4OgAAAANWpqamqJhqAAAACLg6QAAAA1ampqaomGpAAAAIuDqAAAADVqampqiYaoAAAAi4OsAAAANWpqamqJhqwAAACLg7AAAAA1ampqaomGsAAAAIuDtAAAADVqampqiYa0AAAAi4O4AAAANWpqamqJhrgAAACLg7wAAAA1ampqaomGvAAAAInYg8BAi3wkFLkBAAAAV1FQUw=="
 call {vg_sha512_compress}
-.base64 "WFhYWInzidiDwEC5AQAAAFVRUFM="
+.base64 "WFhYWInzidiDwEC5AQAAAFdRUFM="
 call {vg_sha512_compress}
-.base64 "WFhYWInoi5gQAQAAi7AUAQAAi7gYAQAAi6gcAQAAww=="
+.base64 "WFhYWIn4i5gQAQAAi7AUAQAAi7gYAQAAi6gcAQAAww=="
 .p2align 6"#,
         vg_sha512_init_core = sym crate::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,

@@ -186,6 +186,14 @@ def notDit : String :=
     { a with vendor := none, extra := [], notWith := ["dit"] }))
   has sel "if (const { verified_garbage_cpu::COMPILED.0 != 0 }" && has sel notDit
 
+-- Two: each keeps it from being chosen on its own, not only where detection reports both.
+#guard
+  let d := dispatchOf (others ++ neon.map fun a => { a with notWith := ["dit", "aes"] })
+  let sel := updateSelect d
+  has sel notDit &&
+    has sel "&& !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::AES))" &&
+    !has sel "DIT |" && has d "detection reports none of `dit` and `aes`"
+
 -- `_neon2` would hide `_neon` (it needs nothing `_neon` does not), but not where it is kept
 -- from being chosen and `_neon` is not: no error; where both are, it hides it again.
 #guard !has (dispatchOf (others ++ neon2.map (fun a => { a with notWith := ["dit"] }) ++ neon))

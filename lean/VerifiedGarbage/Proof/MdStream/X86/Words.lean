@@ -138,31 +138,31 @@ theorem len64Of_ok {d : Nat} {be : Bool} {s : State} {hi lo : BitVec 32}
       rw [addr_eq (by omega_arith), add_ofNat]; rfl,
       writeBytes_append _ _ _ _ (by simp [bytes32])]
 
-/-- `loadCount so` loads `count` into `eax` (low word) and `ecx` (high word). -/
-theorem loadCount_ok {so : Nat} {s : State} {rest : List Instr} {Q : State → Prop}
-    (hlo : InRegions (s.rd ++ s.wr) (addr (s.gpr .ebp) (so + 16)) 4)
-    (hhi : InRegions (s.rd ++ s.wr) (addr (s.gpr .ebp) (so + 20)) 4)
+/-- `loadCount` loads `count` into `eax` (low word) and `ecx` (high word). -/
+theorem loadCount_ok {s : State} {rest : List Instr} {Q : State → Prop}
+    (hlo : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 8) 4)
+    (hhi : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 12) 4)
     (k : ∀ s', (∀ r, r ≠ .eax → r ≠ .ecx → s'.gpr r = s.gpr r) → s'.mem = s.mem → s'.rd = s.rd →
-      s'.wr = s.wr → s'.gpr .eax = s.mem.readW (addr (s.gpr .ebp) (so + 16)) 32 →
-      s'.gpr .ecx = s.mem.readW (addr (s.gpr .ebp) (so + 20)) 32 → WP isa (.block rest) s' Q) :
-    WP isa (.block (loadCount so ++ rest)) s Q := by
-  refine wp_movm (a := addr (s.gpr .ebp) (so + 16)) (ea_at _ _ _) hlo fun s₁ u₁ => ?_
-  refine wp_movm (a := addr (s.gpr .ebp) (so + 20)) (by rw [ea_at, u₁.other _ (by decide)])
+      s'.wr = s.wr → s'.gpr .eax = s.mem.readW (addr (s.gpr .esp) 8) 32 →
+      s'.gpr .ecx = s.mem.readW (addr (s.gpr .esp) 12) 32 → WP isa (.block rest) s' Q) :
+    WP isa (.block (loadCount ++ rest)) s Q := by
+  refine wp_movm (a := addr (s.gpr .esp) 8) (ea_at _ _ _) hlo fun s₁ u₁ => ?_
+  refine wp_movm (a := addr (s.gpr .esp) 12) (by rw [ea_at, u₁.other _ (by decide)])
     (by rw [u₁.rd, u₁.wr]; exact hhi) fun s₂ u₂ => k s₂ (fun r h1 h2 => by rw [u₂.other r h2, u₁.other r h1])
       (by rw [u₂.mem, u₁.mem]) (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr])
       (by rw [u₂.other _ (by decide), u₁.gpr]) (by rw [u₂.gpr, u₁.mem])
 
-/-- `len64 so d be` stores `8 · count`, from `count` in `[ebp + so + 16]` (low
-word) and `[ebp + so + 20]` (high word), at `ebx + d`. -/
-theorem len64_ok {so d : Nat} {be : Bool} {s : State} (hfit : (s.gpr .ebx).toNat + d + 8 ≤ 2 ^ 32)
-    (hlo : InRegions (s.rd ++ s.wr) (addr (s.gpr .ebp) (so + 16)) 4)
-    (hhi : InRegions (s.rd ++ s.wr) (addr (s.gpr .ebp) (so + 20)) 4)
+/-- `len64 d be` stores `8 · count`, from `count` in its argument words
+(`[esp + 8]`, the low word, and `[esp + 12]`), at `ebx + d`. -/
+theorem len64_ok {d : Nat} {be : Bool} {s : State} (hfit : (s.gpr .ebx).toNat + d + 8 ≤ 2 ^ 32)
+    (hlo : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 8) 4)
+    (hhi : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 12) 4)
     (ho₁ : InRegions s.wr (addr (s.gpr .ebx) d) 4) (ho₂ : InRegions s.wr (addr (s.gpr .ebx) (d + 4)) 4) :
-    WP isa (.block (len64 so d be)) s fun s' =>
+    WP isa (.block (len64 d be)) s fun s' =>
       (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.mem = writeBytes s.mem ((s.gpr .ebx).setWidth 64 + BitVec.ofNat 64 d)
-        (bytes64 be (BitVec.ofNat 64 (8 * (s.mem.readW (addr (s.gpr .ebp) (so + 20)) 32 ++
-          s.mem.readW (addr (s.gpr .ebp) (so + 16)) 32).toNat))) :=
+        (bytes64 be (BitVec.ofNat 64 (8 * (s.mem.readW (addr (s.gpr .esp) 12) 32 ++
+          s.mem.readW (addr (s.gpr .esp) 8) 32).toNat))) :=
   loadCount_ok hlo hhi fun s' g m rd wr ha hc => by
     have hb : s'.gpr .ebx = s.gpr .ebx := g _ (by decide) (by decide)
     refine (len64Of_ok (by rw [hb]; exact hfit) ha hc (by rw [wr, hb]; exact ho₁) (by rw [wr, hb]; exact ho₂)).mono

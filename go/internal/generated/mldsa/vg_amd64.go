@@ -51,10 +51,6 @@ func init() {
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 32 bytes.
@@ -74,7 +70,7 @@ func init() {
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
-func vgMLDSA44KeygenVBMI2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32, ok bool)
+func vgMLDSA44KeygenVBMI2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
 
 // vgMLDSA65KeygenVBMI2 implements ML-DSA-65 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -94,10 +90,6 @@ func vgMLDSA44KeygenVBMI2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratc
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 32 bytes.
@@ -117,7 +109,7 @@ func vgMLDSA44KeygenVBMI2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratc
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
-func vgMLDSA65KeygenVBMI2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32, ok bool)
+func vgMLDSA65KeygenVBMI2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
 
 // vgMLDSA87KeygenVBMI2 implements ML-DSA-87 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -137,10 +129,6 @@ func vgMLDSA65KeygenVBMI2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratc
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 32 bytes.
@@ -160,7 +148,7 @@ func vgMLDSA65KeygenVBMI2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratc
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
-func vgMLDSA87KeygenVBMI2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32, ok bool)
+func vgMLDSA87KeygenVBMI2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
 
 // vgMLDSA44KeygenAVX512 implements ML-DSA-44 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -180,10 +168,6 @@ func vgMLDSA87KeygenVBMI2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratc
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 32 bytes.
@@ -203,7 +187,7 @@ func vgMLDSA87KeygenVBMI2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratc
 //     features.
 //
 //go:noescape
-func vgMLDSA44KeygenAVX512(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32, ok bool)
+func vgMLDSA44KeygenAVX512(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
 
 // vgMLDSA65KeygenAVX512 implements ML-DSA-65 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -223,10 +207,6 @@ func vgMLDSA44KeygenAVX512(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scrat
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 32 bytes.
@@ -246,7 +226,7 @@ func vgMLDSA44KeygenAVX512(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scrat
 //     features.
 //
 //go:noescape
-func vgMLDSA65KeygenAVX512(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32, ok bool)
+func vgMLDSA65KeygenAVX512(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
 
 // vgMLDSA87KeygenAVX512 implements ML-DSA-87 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -266,10 +246,6 @@ func vgMLDSA65KeygenAVX512(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scrat
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 32 bytes.
@@ -289,7 +265,7 @@ func vgMLDSA65KeygenAVX512(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scrat
 //     features.
 //
 //go:noescape
-func vgMLDSA87KeygenAVX512(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32, ok bool)
+func vgMLDSA87KeygenAVX512(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
 
 // vgMLDSA44KeygenAVX2 implements ML-DSA-44 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -309,10 +285,6 @@ func vgMLDSA87KeygenAVX512(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scrat
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 32 bytes.
@@ -331,7 +303,7 @@ func vgMLDSA87KeygenAVX512(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scrat
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44KeygenAVX2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32, ok bool)
+func vgMLDSA44KeygenAVX2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
 
 // vgMLDSA65KeygenAVX2 implements ML-DSA-65 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -351,10 +323,6 @@ func vgMLDSA44KeygenAVX2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 32 bytes.
@@ -373,7 +341,7 @@ func vgMLDSA44KeygenAVX2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65KeygenAVX2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32, ok bool)
+func vgMLDSA65KeygenAVX2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
 
 // vgMLDSA87KeygenAVX2 implements ML-DSA-87 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -393,10 +361,6 @@ func vgMLDSA65KeygenAVX2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 32 bytes.
@@ -415,7 +379,7 @@ func vgMLDSA65KeygenAVX2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87KeygenAVX2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32, ok bool)
+func vgMLDSA87KeygenAVX2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
 
 // vgMLDSA44Keygen implements ML-DSA-44 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -435,10 +399,6 @@ func vgMLDSA87KeygenAVX2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 32 bytes.
@@ -456,7 +416,7 @@ func vgMLDSA87KeygenAVX2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32, ok bool)
+func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
 
 // vgMLDSA65Keygen implements ML-DSA-65 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -476,10 +436,6 @@ func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 32 bytes.
@@ -497,7 +453,7 @@ func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32, ok bool)
+func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
 
 // vgMLDSA87Keygen implements ML-DSA-87 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -517,10 +473,6 @@ func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 32 bytes.
@@ -538,7 +490,7 @@ func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32, ok bool)
+func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
 
 // vgMLDSA44PkTrAVX512 implements ML-DSA-44 public-key hash: writes tr = H(pk,
 // 64) (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64
@@ -551,8 +503,6 @@ func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[1
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
@@ -568,7 +518,7 @@ func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[1
 //   - The CPU must support the avx and avx512f CPU features.
 //
 //go:noescape
-func vgMLDSA44PkTrAVX512(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+func vgMLDSA44PkTrAVX512(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64)
 
 // vgMLDSA65PkTrAVX512 implements ML-DSA-65 public-key hash: writes tr = H(pk,
 // 64) (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64
@@ -581,8 +531,6 @@ func vgMLDSA44PkTrAVX512(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
@@ -598,7 +546,7 @@ func vgMLDSA44PkTrAVX512(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok
 //   - The CPU must support the avx and avx512f CPU features.
 //
 //go:noescape
-func vgMLDSA65PkTrAVX512(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+func vgMLDSA65PkTrAVX512(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64)
 
 // vgMLDSA87PkTrAVX512 implements ML-DSA-87 public-key hash: writes tr = H(pk,
 // 64) (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64
@@ -611,8 +559,6 @@ func vgMLDSA65PkTrAVX512(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 2592 bytes.
@@ -628,7 +574,7 @@ func vgMLDSA65PkTrAVX512(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok
 //   - The CPU must support the avx and avx512f CPU features.
 //
 //go:noescape
-func vgMLDSA87PkTrAVX512(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+func vgMLDSA87PkTrAVX512(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64)
 
 // vgMLDSA44PkTrBMI2 implements ML-DSA-44 public-key hash: writes tr = H(pk, 64)
 // (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64 bytes,
@@ -641,8 +587,6 @@ func vgMLDSA87PkTrAVX512(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
@@ -658,7 +602,7 @@ func vgMLDSA87PkTrAVX512(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok
 //   - The CPU must support the bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA44PkTrBMI2(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+func vgMLDSA44PkTrBMI2(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64)
 
 // vgMLDSA65PkTrBMI2 implements ML-DSA-65 public-key hash: writes tr = H(pk, 64)
 // (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64 bytes,
@@ -671,8 +615,6 @@ func vgMLDSA44PkTrBMI2(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok b
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
@@ -688,7 +630,7 @@ func vgMLDSA44PkTrBMI2(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok b
 //   - The CPU must support the bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA65PkTrBMI2(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+func vgMLDSA65PkTrBMI2(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64)
 
 // vgMLDSA87PkTrBMI2 implements ML-DSA-87 public-key hash: writes tr = H(pk, 64)
 // (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64 bytes,
@@ -700,8 +642,6 @@ func vgMLDSA65PkTrBMI2(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok b
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which runs it and returns ok true.
 //
 // # Safety
 //
@@ -718,7 +658,7 @@ func vgMLDSA65PkTrBMI2(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok b
 //   - The CPU must support the bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA87PkTrBMI2(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+func vgMLDSA87PkTrBMI2(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64)
 
 // vgMLDSA44PkTr implements ML-DSA-44 public-key hash: writes tr = H(pk, 64)
 // (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64 bytes,
@@ -730,8 +670,6 @@ func vgMLDSA87PkTrBMI2(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok b
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which runs it and returns ok true.
 //
 // # Safety
 //
@@ -747,7 +685,7 @@ func vgMLDSA87PkTrBMI2(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok b
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64)
 
 // vgMLDSA65PkTr implements ML-DSA-65 public-key hash: writes tr = H(pk, 64)
 // (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64 bytes,
@@ -759,8 +697,6 @@ func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which runs it and returns ok true.
 //
 // # Safety
 //
@@ -776,7 +712,7 @@ func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64)
 
 // vgMLDSA87PkTr implements ML-DSA-87 public-key hash: writes tr = H(pk, 64)
 // (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64 bytes,
@@ -788,8 +724,6 @@ func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which runs it and returns ok true.
 //
 // # Safety
 //
@@ -805,7 +739,7 @@ func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
+func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64)
 
 // vgMLDSA44PrepareVerifyingKeyMatrixAVX512 implements ML-DSA-44 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -823,10 +757,6 @@ func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
@@ -843,7 +773,7 @@ func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 //     features.
 //
 //go:noescape
-func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
 
 // vgMLDSA44PrepareSigningKeyMatrixAVX512 implements ML-DSA-44 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -862,10 +792,6 @@ func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]b
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 2560 bytes.
@@ -884,7 +810,7 @@ func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]b
 //     features.
 //
 //go:noescape
-func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
 
 // vgMLDSA65PrepareVerifyingKeyMatrixAVX512 implements ML-DSA-65 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -902,10 +828,6 @@ func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byt
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
@@ -922,7 +844,7 @@ func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byt
 //     features.
 //
 //go:noescape
-func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
 
 // vgMLDSA65PrepareSigningKeyMatrixAVX512 implements ML-DSA-65 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -941,10 +863,6 @@ func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]b
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4032 bytes.
@@ -963,7 +881,7 @@ func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]b
 //     features.
 //
 //go:noescape
-func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
 
 // vgMLDSA87PrepareVerifyingKeyMatrixAVX512 implements ML-DSA-87 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -981,10 +899,6 @@ func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byt
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 2592 bytes.
@@ -1001,7 +915,7 @@ func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byt
 //     features.
 //
 //go:noescape
-func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
 
 // vgMLDSA87PrepareSigningKeyMatrixAVX512 implements ML-DSA-87 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1020,10 +934,6 @@ func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]b
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4896 bytes.
@@ -1042,7 +952,7 @@ func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]b
 //     features.
 //
 //go:noescape
-func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
 
 // vgMLDSA44PrepareVerifyingKeyMatrixAVX2 implements ML-DSA-44 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -1060,10 +970,6 @@ func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byt
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
@@ -1079,7 +985,7 @@ func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byt
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
 
 // vgMLDSA44PrepareSigningKeyMatrixAVX2 implements ML-DSA-44 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1098,10 +1004,6 @@ func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byt
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 2560 bytes.
@@ -1119,7 +1021,7 @@ func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byt
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
 
 // vgMLDSA65PrepareVerifyingKeyMatrixAVX2 implements ML-DSA-65 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -1137,10 +1039,6 @@ func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte,
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
@@ -1156,7 +1054,7 @@ func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte,
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
 
 // vgMLDSA65PrepareSigningKeyMatrixAVX2 implements ML-DSA-65 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1175,10 +1073,6 @@ func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byt
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4032 bytes.
@@ -1196,7 +1090,7 @@ func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byt
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
 
 // vgMLDSA87PrepareVerifyingKeyMatrixAVX2 implements ML-DSA-87 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -1214,10 +1108,6 @@ func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte,
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 2592 bytes.
@@ -1233,7 +1123,7 @@ func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte,
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
 
 // vgMLDSA87PrepareSigningKeyMatrixAVX2 implements ML-DSA-87 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1252,10 +1142,6 @@ func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byt
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4896 bytes.
@@ -1273,7 +1159,7 @@ func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byt
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
 
 // vgMLDSA44PrepareVerifyingKeyMatrix implements ML-DSA-44 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -1291,10 +1177,6 @@ func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte,
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
@@ -1309,7 +1191,7 @@ func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte,
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
 
 // vgMLDSA44PrepareSigningKeyMatrix implements ML-DSA-44 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1328,10 +1210,6 @@ func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, s
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 2560 bytes.
@@ -1348,7 +1226,7 @@ func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, s
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
 
 // vgMLDSA65PrepareVerifyingKeyMatrix implements ML-DSA-65 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -1366,10 +1244,6 @@ func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scr
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
@@ -1384,7 +1258,7 @@ func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scr
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
 
 // vgMLDSA65PrepareSigningKeyMatrix implements ML-DSA-65 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1403,10 +1277,6 @@ func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, s
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4032 bytes.
@@ -1423,7 +1293,7 @@ func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, s
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
 
 // vgMLDSA87PrepareVerifyingKeyMatrix implements ML-DSA-87 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -1441,10 +1311,6 @@ func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scr
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 2592 bytes.
@@ -1459,7 +1325,7 @@ func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scr
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
 
 // vgMLDSA87PrepareSigningKeyMatrix implements ML-DSA-87 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1478,10 +1344,6 @@ func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, s
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4896 bytes.
@@ -1498,7 +1360,7 @@ func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, s
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) (ok bool)
+func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
 
 // vgMLDSA44SignAVX512 implements ML-DSA-44 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1521,10 +1383,6 @@ func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scr
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 2560 bytes.
@@ -1546,7 +1404,7 @@ func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scr
 //     features.
 //
 //go:noescape
-func vgMLDSA44SignAVX512(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignAVX512(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 
 // vgMLDSA65SignAVX512 implements ML-DSA-65 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1569,10 +1427,6 @@ func vgMLDSA44SignAVX512(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4032 bytes.
@@ -1594,7 +1448,7 @@ func vgMLDSA44SignAVX512(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420
 //     features.
 //
 //go:noescape
-func vgMLDSA65SignAVX512(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignAVX512(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 
 // vgMLDSA87SignAVX512 implements ML-DSA-87 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1617,10 +1471,6 @@ func vgMLDSA65SignAVX512(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4896 bytes.
@@ -1642,7 +1492,7 @@ func vgMLDSA65SignAVX512(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309
 //     features.
 //
 //go:noescape
-func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 
 // vgMLDSA44SignPreparedMatrixAVX512 implements ML-DSA-44 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa44_sign
@@ -1654,10 +1504,6 @@ func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1683,7 +1529,7 @@ func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627
 //     features.
 //
 //go:noescape
-func vgMLDSA44SignPreparedMatrixAVX512(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignPreparedMatrixAVX512(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 
 // vgMLDSA65SignPreparedMatrixAVX512 implements ML-DSA-65 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa65_sign
@@ -1695,10 +1541,6 @@ func vgMLDSA44SignPreparedMatrixAVX512(sk *[23104]byte, mu *[64]byte, rnd *[32]b
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1724,7 +1566,7 @@ func vgMLDSA44SignPreparedMatrixAVX512(sk *[23104]byte, mu *[64]byte, rnd *[32]b
 //     features.
 //
 //go:noescape
-func vgMLDSA65SignPreparedMatrixAVX512(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignPreparedMatrixAVX512(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 
 // vgMLDSA87SignPreparedMatrixAVX512 implements ML-DSA-87 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa87_sign
@@ -1736,10 +1578,6 @@ func vgMLDSA65SignPreparedMatrixAVX512(sk *[40960]byte, mu *[64]byte, rnd *[32]b
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1765,7 +1603,7 @@ func vgMLDSA65SignPreparedMatrixAVX512(sk *[40960]byte, mu *[64]byte, rnd *[32]b
 //     features.
 //
 //go:noescape
-func vgMLDSA87SignPreparedMatrixAVX512(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignPreparedMatrixAVX512(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 
 // vgMLDSA44SignAVX2 implements ML-DSA-44 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1788,10 +1626,6 @@ func vgMLDSA87SignPreparedMatrixAVX512(sk *[70464]byte, mu *[64]byte, rnd *[32]b
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 2560 bytes.
@@ -1812,7 +1646,7 @@ func vgMLDSA87SignPreparedMatrixAVX512(sk *[70464]byte, mu *[64]byte, rnd *[32]b
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA44SignAVX2(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignAVX2(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 
 // vgMLDSA65SignAVX2 implements ML-DSA-65 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1835,10 +1669,6 @@ func vgMLDSA44SignAVX2(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]b
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4032 bytes.
@@ -1859,7 +1689,7 @@ func vgMLDSA44SignAVX2(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]b
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA65SignAVX2(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignAVX2(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 
 // vgMLDSA87SignAVX2 implements ML-DSA-87 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1882,10 +1712,6 @@ func vgMLDSA65SignAVX2(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]b
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4896 bytes.
@@ -1906,7 +1732,7 @@ func vgMLDSA65SignAVX2(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]b
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 
 // vgMLDSA44SignPreparedMatrixAVX2 implements ML-DSA-44 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa44_sign
@@ -1918,10 +1744,6 @@ func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]b
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1946,7 +1768,7 @@ func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]b
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA44SignPreparedMatrixAVX2(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignPreparedMatrixAVX2(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 
 // vgMLDSA65SignPreparedMatrixAVX2 implements ML-DSA-65 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa65_sign
@@ -1958,10 +1780,6 @@ func vgMLDSA44SignPreparedMatrixAVX2(sk *[23104]byte, mu *[64]byte, rnd *[32]byt
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1986,7 +1804,7 @@ func vgMLDSA44SignPreparedMatrixAVX2(sk *[23104]byte, mu *[64]byte, rnd *[32]byt
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA65SignPreparedMatrixAVX2(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignPreparedMatrixAVX2(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 
 // vgMLDSA87SignPreparedMatrixAVX2 implements ML-DSA-87 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa87_sign
@@ -1998,10 +1816,6 @@ func vgMLDSA65SignPreparedMatrixAVX2(sk *[40960]byte, mu *[64]byte, rnd *[32]byt
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -2026,7 +1840,7 @@ func vgMLDSA65SignPreparedMatrixAVX2(sk *[40960]byte, mu *[64]byte, rnd *[32]byt
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA87SignPreparedMatrixAVX2(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignPreparedMatrixAVX2(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 
 // vgMLDSA44Sign implements ML-DSA-44 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -2049,10 +1863,6 @@ func vgMLDSA87SignPreparedMatrixAVX2(sk *[70464]byte, mu *[64]byte, rnd *[32]byt
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 2560 bytes.
@@ -2072,7 +1882,7 @@ func vgMLDSA87SignPreparedMatrixAVX2(sk *[70464]byte, mu *[64]byte, rnd *[32]byt
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32, ok bool)
+func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 
 // vgMLDSA65Sign implements ML-DSA-65 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -2095,10 +1905,6 @@ func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte,
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4032 bytes.
@@ -2118,7 +1924,7 @@ func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte,
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32, ok bool)
+func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 
 // vgMLDSA87Sign implements ML-DSA-87 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -2141,10 +1947,6 @@ func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte,
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4896 bytes.
@@ -2164,7 +1966,7 @@ func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte,
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32, ok bool)
+func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 
 // vgMLDSA44SignPreparedMatrix implements ML-DSA-44 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa44_sign
@@ -2176,10 +1978,6 @@ func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte,
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -2203,7 +2001,7 @@ func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte,
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44SignPreparedMatrix(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignPreparedMatrix(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 
 // vgMLDSA65SignPreparedMatrix implements ML-DSA-65 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa65_sign
@@ -2215,10 +2013,6 @@ func vgMLDSA44SignPreparedMatrix(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, s
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -2242,7 +2036,7 @@ func vgMLDSA44SignPreparedMatrix(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, s
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65SignPreparedMatrix(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignPreparedMatrix(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 
 // vgMLDSA87SignPreparedMatrix implements ML-DSA-87 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa87_sign
@@ -2254,10 +2048,6 @@ func vgMLDSA65SignPreparedMatrix(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, s
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -2281,7 +2071,7 @@ func vgMLDSA65SignPreparedMatrix(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, s
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87SignPreparedMatrix(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignPreparedMatrix(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 
 // vgMLDSA44SignMessageAVX512 implements ML-DSA-44 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -2306,10 +2096,6 @@ func vgMLDSA87SignPreparedMatrix(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, s
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 2560 bytes.
@@ -2332,7 +2118,7 @@ func vgMLDSA87SignPreparedMatrix(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, s
 //     features.
 //
 //go:noescape
-func vgMLDSA44SignMessageAVX512(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignMessageAVX512(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 
 // vgMLDSA65SignMessageAVX512 implements ML-DSA-65 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -2357,10 +2143,6 @@ func vgMLDSA44SignMessageAVX512(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4032 bytes.
@@ -2383,7 +2165,7 @@ func vgMLDSA44SignMessageAVX512(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32
 //     features.
 //
 //go:noescape
-func vgMLDSA65SignMessageAVX512(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignMessageAVX512(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 
 // vgMLDSA87SignMessageAVX512 implements ML-DSA-87 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -2408,10 +2190,6 @@ func vgMLDSA65SignMessageAVX512(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4896 bytes.
@@ -2434,7 +2212,7 @@ func vgMLDSA65SignMessageAVX512(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32
 //     features.
 //
 //go:noescape
-func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 
 // vgMLDSA44SignMessagePreparedMatrixAVX512 implements ML-DSA-44 signing with a
 // private matrix key: vg_mldsa44_sign_message (with its results and leakage,
@@ -2445,10 +2223,6 @@ func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -2475,7 +2249,7 @@ func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32
 //     features.
 //
 //go:noescape
-func vgMLDSA44SignMessagePreparedMatrixAVX512(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignMessagePreparedMatrixAVX512(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 
 // vgMLDSA65SignMessagePreparedMatrixAVX512 implements ML-DSA-65 signing with a
 // private matrix key: vg_mldsa65_sign_message (with its results and leakage,
@@ -2486,10 +2260,6 @@ func vgMLDSA44SignMessagePreparedMatrixAVX512(sk *[23104]byte, msg []byte, ctx [
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -2516,7 +2286,7 @@ func vgMLDSA44SignMessagePreparedMatrixAVX512(sk *[23104]byte, msg []byte, ctx [
 //     features.
 //
 //go:noescape
-func vgMLDSA65SignMessagePreparedMatrixAVX512(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignMessagePreparedMatrixAVX512(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 
 // vgMLDSA87SignMessagePreparedMatrixAVX512 implements ML-DSA-87 signing with a
 // private matrix key: vg_mldsa87_sign_message (with its results and leakage,
@@ -2527,10 +2297,6 @@ func vgMLDSA65SignMessagePreparedMatrixAVX512(sk *[40960]byte, msg []byte, ctx [
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -2557,7 +2323,7 @@ func vgMLDSA65SignMessagePreparedMatrixAVX512(sk *[40960]byte, msg []byte, ctx [
 //     features.
 //
 //go:noescape
-func vgMLDSA87SignMessagePreparedMatrixAVX512(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignMessagePreparedMatrixAVX512(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 
 // vgMLDSA44SignMessageAVX2 implements ML-DSA-44 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -2582,10 +2348,6 @@ func vgMLDSA87SignMessagePreparedMatrixAVX512(sk *[70464]byte, msg []byte, ctx [
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 2560 bytes.
@@ -2607,7 +2369,7 @@ func vgMLDSA87SignMessagePreparedMatrixAVX512(sk *[70464]byte, msg []byte, ctx [
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44SignMessageAVX2(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignMessageAVX2(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 
 // vgMLDSA65SignMessageAVX2 implements ML-DSA-65 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -2632,10 +2394,6 @@ func vgMLDSA44SignMessageAVX2(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]b
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4032 bytes.
@@ -2657,7 +2415,7 @@ func vgMLDSA44SignMessageAVX2(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]b
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65SignMessageAVX2(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignMessageAVX2(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 
 // vgMLDSA87SignMessageAVX2 implements ML-DSA-87 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -2682,10 +2440,6 @@ func vgMLDSA65SignMessageAVX2(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]b
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4896 bytes.
@@ -2707,7 +2461,7 @@ func vgMLDSA65SignMessageAVX2(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]b
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 
 // vgMLDSA44SignMessagePreparedMatrixAVX2 implements ML-DSA-44 signing with a
 // private matrix key: vg_mldsa44_sign_message (with its results and leakage,
@@ -2718,10 +2472,6 @@ func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]b
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -2747,7 +2497,7 @@ func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]b
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44SignMessagePreparedMatrixAVX2(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignMessagePreparedMatrixAVX2(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 
 // vgMLDSA65SignMessagePreparedMatrixAVX2 implements ML-DSA-65 signing with a
 // private matrix key: vg_mldsa65_sign_message (with its results and leakage,
@@ -2758,10 +2508,6 @@ func vgMLDSA44SignMessagePreparedMatrixAVX2(sk *[23104]byte, msg []byte, ctx []b
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -2787,7 +2533,7 @@ func vgMLDSA44SignMessagePreparedMatrixAVX2(sk *[23104]byte, msg []byte, ctx []b
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65SignMessagePreparedMatrixAVX2(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignMessagePreparedMatrixAVX2(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 
 // vgMLDSA87SignMessagePreparedMatrixAVX2 implements ML-DSA-87 signing with a
 // private matrix key: vg_mldsa87_sign_message (with its results and leakage,
@@ -2798,10 +2544,6 @@ func vgMLDSA65SignMessagePreparedMatrixAVX2(sk *[40960]byte, msg []byte, ctx []b
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -2827,7 +2569,7 @@ func vgMLDSA65SignMessagePreparedMatrixAVX2(sk *[40960]byte, msg []byte, ctx []b
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87SignMessagePreparedMatrixAVX2(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignMessagePreparedMatrixAVX2(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 
 // vgMLDSA44SignMessage implements ML-DSA-44 signing, ML-DSA.Sign(sk, M, ctx)
 // (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private key
@@ -2852,10 +2594,6 @@ func vgMLDSA87SignMessagePreparedMatrixAVX2(sk *[70464]byte, msg []byte, ctx []b
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 2560 bytes.
@@ -2876,7 +2614,7 @@ func vgMLDSA87SignMessagePreparedMatrixAVX2(sk *[70464]byte, msg []byte, ctx []b
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 
 // vgMLDSA65SignMessage implements ML-DSA-65 signing, ML-DSA.Sign(sk, M, ctx)
 // (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private key
@@ -2901,10 +2639,6 @@ func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte,
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4032 bytes.
@@ -2925,7 +2659,7 @@ func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 
 // vgMLDSA87SignMessage implements ML-DSA-87 signing, ML-DSA.Sign(sk, M, ctx)
 // (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private key
@@ -2950,10 +2684,6 @@ func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte,
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - sk must be valid for reads of 4896 bytes.
@@ -2974,7 +2704,7 @@ func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 
 // vgMLDSA44SignMessagePreparedMatrix implements ML-DSA-44 signing with a
 // private matrix key: vg_mldsa44_sign_message (with its results and leakage,
@@ -2985,10 +2715,6 @@ func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte,
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3013,7 +2739,7 @@ func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44SignMessagePreparedMatrix(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignMessagePreparedMatrix(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 
 // vgMLDSA65SignMessagePreparedMatrix implements ML-DSA-65 signing with a
 // private matrix key: vg_mldsa65_sign_message (with its results and leakage,
@@ -3024,10 +2750,6 @@ func vgMLDSA44SignMessagePreparedMatrix(sk *[23104]byte, msg []byte, ctx []byte,
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3052,7 +2774,7 @@ func vgMLDSA44SignMessagePreparedMatrix(sk *[23104]byte, msg []byte, ctx []byte,
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65SignMessagePreparedMatrix(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignMessagePreparedMatrix(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 
 // vgMLDSA87SignMessagePreparedMatrix implements ML-DSA-87 signing with a
 // private matrix key: vg_mldsa87_sign_message (with its results and leakage,
@@ -3063,10 +2785,6 @@ func vgMLDSA65SignMessagePreparedMatrix(sk *[40960]byte, msg []byte, ctx []byte,
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3091,7 +2809,7 @@ func vgMLDSA65SignMessagePreparedMatrix(sk *[40960]byte, msg []byte, ctx []byte,
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 
 // vgMLDSA44VerifyAVX512 implements ML-DSA-44 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -3108,10 +2826,6 @@ func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte,
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
@@ -3128,7 +2842,7 @@ func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte,
 //     features.
 //
 //go:noescape
-func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 
 // vgMLDSA65VerifyAVX512 implements ML-DSA-65 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -3145,10 +2859,6 @@ func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratc
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
@@ -3165,7 +2875,7 @@ func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratc
 //     features.
 //
 //go:noescape
-func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLDSA87VerifyAVX512 implements ML-DSA-87 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -3182,10 +2892,6 @@ func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratc
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 2592 bytes.
@@ -3202,7 +2908,7 @@ func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratc
 //     features.
 //
 //go:noescape
-func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 
 // vgMLDSA44VerifyPreparedMatrixAVX512 implements ML-DSA-44 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3214,10 +2920,6 @@ func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratc
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3237,7 +2939,7 @@ func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratc
 //     features.
 //
 //go:noescape
-func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 
 // vgMLDSA65VerifyPreparedMatrixAVX512 implements ML-DSA-65 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3249,10 +2951,6 @@ func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[24
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3272,7 +2970,7 @@ func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[24
 //     features.
 //
 //go:noescape
-func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLDSA87VerifyPreparedMatrixAVX512 implements ML-DSA-87 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3284,10 +2982,6 @@ func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[33
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3307,7 +3001,7 @@ func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[33
 //     features.
 //
 //go:noescape
-func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 
 // vgMLDSA44VerifyAVX2 implements ML-DSA-44 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -3324,10 +3018,6 @@ func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[46
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
@@ -3343,7 +3033,7 @@ func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[46
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 
 // vgMLDSA65VerifyAVX2 implements ML-DSA-65 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -3360,10 +3050,6 @@ func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch 
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
@@ -3379,7 +3065,7 @@ func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch 
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLDSA87VerifyAVX2 implements ML-DSA-87 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -3396,10 +3082,6 @@ func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch 
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 2592 bytes.
@@ -3415,7 +3097,7 @@ func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch 
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 
 // vgMLDSA44VerifyPreparedMatrixAVX2 implements ML-DSA-44 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3427,10 +3109,6 @@ func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch 
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3449,7 +3127,7 @@ func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch 
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 
 // vgMLDSA65VerifyPreparedMatrixAVX2 implements ML-DSA-65 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3461,10 +3139,6 @@ func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3483,7 +3157,7 @@ func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLDSA87VerifyPreparedMatrixAVX2 implements ML-DSA-87 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3495,10 +3169,6 @@ func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3517,7 +3187,7 @@ func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 
 // vgMLDSA44Verify implements ML-DSA-44 verification of a signature of a message
 // representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm 8) with
@@ -3534,10 +3204,6 @@ func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
@@ -3552,7 +3218,7 @@ func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
+func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 
 // vgMLDSA65Verify implements ML-DSA-65 verification of a signature of a message
 // representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm 8) with
@@ -3569,10 +3235,6 @@ func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[57
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
@@ -3587,7 +3249,7 @@ func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[57
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLDSA87Verify implements ML-DSA-87 verification of a signature of a message
 // representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm 8) with
@@ -3604,10 +3266,6 @@ func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[61
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 2592 bytes.
@@ -3622,7 +3280,7 @@ func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[61
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
+func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 
 // vgMLDSA44VerifyPreparedMatrix implements ML-DSA-44 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3634,10 +3292,6 @@ func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[66
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3655,7 +3309,7 @@ func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[66
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 
 // vgMLDSA65VerifyPreparedMatrix implements ML-DSA-65 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3667,10 +3321,6 @@ func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byt
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3688,7 +3338,7 @@ func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byt
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLDSA87VerifyPreparedMatrix implements ML-DSA-87 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3700,10 +3350,6 @@ func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byt
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3721,7 +3367,7 @@ func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byt
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 
 // vgMLDSA44VerifyMessageCachedAVX512 implements ML-DSA-44 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -3741,10 +3387,6 @@ func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byt
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
@@ -3765,7 +3407,7 @@ func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byt
 //     features.
 //
 //go:noescape
-func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA65VerifyMessageCachedAVX512 implements ML-DSA-65 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -3785,10 +3427,6 @@ func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, 
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
@@ -3809,7 +3447,7 @@ func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, 
 //     features.
 //
 //go:noescape
-func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA87VerifyMessageCachedAVX512 implements ML-DSA-87 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -3829,10 +3467,6 @@ func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, 
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 2592 bytes.
@@ -3853,7 +3487,7 @@ func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, 
 //     features.
 //
 //go:noescape
-func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA44VerifyMessagePreparedMatrixAVX512 implements ML-DSA-44 verification
 // with a public matrix key: vg_mldsa44_verify_message_cached (with its results
@@ -3864,10 +3498,6 @@ func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, 
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3891,7 +3521,7 @@ func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, 
 //     features.
 //
 //go:noescape
-func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA65VerifyMessagePreparedMatrixAVX512 implements ML-DSA-65 verification
 // with a public matrix key: vg_mldsa65_verify_message_cached (with its results
@@ -3902,10 +3532,6 @@ func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3929,7 +3555,7 @@ func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx
 //     features.
 //
 //go:noescape
-func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA87VerifyMessagePreparedMatrixAVX512 implements ML-DSA-87 verification
 // with a public matrix key: vg_mldsa87_verify_message_cached (with its results
@@ -3940,10 +3566,6 @@ func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -3967,7 +3589,7 @@ func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx
 //     features.
 //
 //go:noescape
-func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA44VerifyMessageCachedAVX2 implements ML-DSA-44 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -3987,10 +3609,6 @@ func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
@@ -4010,7 +3628,7 @@ func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA65VerifyMessageCachedAVX2 implements ML-DSA-65 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -4030,10 +3648,6 @@ func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, si
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
@@ -4053,7 +3667,7 @@ func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, si
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA87VerifyMessageCachedAVX2 implements ML-DSA-87 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -4073,10 +3687,6 @@ func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, si
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 2592 bytes.
@@ -4096,7 +3706,7 @@ func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, si
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA44VerifyMessagePreparedMatrixAVX2 implements ML-DSA-44 verification
 // with a public matrix key: vg_mldsa44_verify_message_cached (with its results
@@ -4107,10 +3717,6 @@ func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, si
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -4133,7 +3739,7 @@ func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, si
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA65VerifyMessagePreparedMatrixAVX2 implements ML-DSA-65 verification
 // with a public matrix key: vg_mldsa65_verify_message_cached (with its results
@@ -4144,10 +3750,6 @@ func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx [
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -4170,7 +3772,7 @@ func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx [
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA87VerifyMessagePreparedMatrixAVX2 implements ML-DSA-87 verification
 // with a public matrix key: vg_mldsa87_verify_message_cached (with its results
@@ -4181,10 +3783,6 @@ func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx [
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -4207,7 +3805,7 @@ func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx [
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA44VerifyMessageCached implements ML-DSA-44 message verification with a
 // cached public-key digest. Returns 1 for a valid signature, 0 for an invalid
@@ -4227,10 +3825,6 @@ func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx [
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
@@ -4249,7 +3843,7 @@ func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx [
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA65VerifyMessageCached implements ML-DSA-65 message verification with a
 // cached public-key digest. Returns 1 for a valid signature, 0 for an invalid
@@ -4269,10 +3863,6 @@ func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
@@ -4291,7 +3881,7 @@ func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA87VerifyMessageCached implements ML-DSA-87 message verification with a
 // cached public-key digest. Returns 1 for a valid signature, 0 for an invalid
@@ -4311,10 +3901,6 @@ func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - pk must be valid for reads of 2592 bytes.
@@ -4333,7 +3919,7 @@ func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA44VerifyMessagePreparedMatrix implements ML-DSA-44 verification with a
 // public matrix key: vg_mldsa44_verify_message_cached (with its results and
@@ -4344,10 +3930,6 @@ func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -4369,7 +3951,7 @@ func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA65VerifyMessagePreparedMatrix implements ML-DSA-65 verification with a
 // public matrix key: vg_mldsa65_verify_message_cached (with its results and
@@ -4380,10 +3962,6 @@ func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byt
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -4405,7 +3983,7 @@ func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byt
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA87VerifyMessagePreparedMatrix implements ML-DSA-87 verification with a
 // public matrix key: vg_mldsa87_verify_message_cached (with its results and
@@ -4416,10 +3994,6 @@ func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byt
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -4441,7 +4015,7 @@ func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byt
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 
 // MLDSA44KeygenAuto implements ML-DSA-44 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -4459,9 +4033,7 @@ func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byt
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA44KeygenVBMI2,
-// vgMLDSA44KeygenAVX512, vgMLDSA44KeygenAVX2, vgMLDSA44Keygen, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// vgMLDSA44KeygenAVX512, vgMLDSA44KeygenAVX2, vgMLDSA44Keygen.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4483,19 +4055,16 @@ func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byt
 //     stack or the 144 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useVBMI2 {
-		r, ok = vgMLDSA44KeygenVBMI2(seed, pk, sk, scratch)
-	} else if useAVX512 {
-		r, ok = vgMLDSA44KeygenAVX512(seed, pk, sk, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA44KeygenAVX2(seed, pk, sk, scratch)
-	} else {
-		r, ok = vgMLDSA44Keygen(seed, pk, sk, scratch)
+		return vgMLDSA44KeygenVBMI2(seed, pk, sk, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX512 {
+		return vgMLDSA44KeygenAVX512(seed, pk, sk, scratch)
+	}
+	if useAVX2 {
+		return vgMLDSA44KeygenAVX2(seed, pk, sk, scratch)
+	}
+	return vgMLDSA44Keygen(seed, pk, sk, scratch)
 }
 
 // MLDSA44PkTrAuto implements ML-DSA-44 public-key hash: writes tr = H(pk, 64)
@@ -4507,8 +4076,7 @@ func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA44PkTrAVX512,
-// vgMLDSA44PkTrBMI2, vgMLDSA44PkTr, and panics (CheckMode) if its stub did not
-// run it: if MXCSR's control bits are not the default.
+// vgMLDSA44PkTrBMI2, vgMLDSA44PkTr.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4527,15 +4095,15 @@ func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *
 //     the 48 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) {
-	var ok bool
 	if useAVX512 {
-		ok = vgMLDSA44PkTrAVX512(pk, tr, scratch)
-	} else if useBMI2 {
-		ok = vgMLDSA44PkTrBMI2(pk, tr, scratch)
-	} else {
-		ok = vgMLDSA44PkTr(pk, tr, scratch)
+		vgMLDSA44PkTrAVX512(pk, tr, scratch)
+		return
 	}
-	CheckMode(ok)
+	if useBMI2 {
+		vgMLDSA44PkTrBMI2(pk, tr, scratch)
+		return
+	}
+	vgMLDSA44PkTr(pk, tr, scratch)
 }
 
 // MLDSA44PrepareVerifyingKeyMatrixAuto implements ML-DSA-44 public-key
@@ -4553,9 +4121,7 @@ func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) {
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file:
 // vgMLDSA44PrepareVerifyingKeyMatrixAVX512,
-// vgMLDSA44PrepareVerifyingKeyMatrixAVX2, vgMLDSA44PrepareVerifyingKeyMatrix,
-// and panics (CheckMode) if its stub did not run it: if MXCSR's control bits
-// are not the default.
+// vgMLDSA44PrepareVerifyingKeyMatrixAVX2, vgMLDSA44PrepareVerifyingKeyMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4574,15 +4140,15 @@ func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) {
 //     stack or the 80 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA44PrepareVerifyingKeyMatrixAuto(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) {
-	var ok bool
 	if useAVX512 {
-		ok = vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk, prepared, scratch)
-	} else if useAVX2 {
-		ok = vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk, prepared, scratch)
-	} else {
-		ok = vgMLDSA44PrepareVerifyingKeyMatrix(pk, prepared, scratch)
+		vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk, prepared, scratch)
+		return
 	}
-	CheckMode(ok)
+	if useAVX2 {
+		vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk, prepared, scratch)
+		return
+	}
+	vgMLDSA44PrepareVerifyingKeyMatrix(pk, prepared, scratch)
 }
 
 // MLDSA44PrepareSigningKeyMatrixAuto implements ML-DSA-44 private-key
@@ -4601,8 +4167,7 @@ func MLDSA44PrepareVerifyingKeyMatrixAuto(pk *[1312]byte, prepared *[21824]byte,
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file:
 // vgMLDSA44PrepareSigningKeyMatrixAVX512, vgMLDSA44PrepareSigningKeyMatrixAVX2,
-// vgMLDSA44PrepareSigningKeyMatrix, and panics (CheckMode) if its stub did not
-// run it: if MXCSR's control bits are not the default.
+// vgMLDSA44PrepareSigningKeyMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4623,15 +4188,15 @@ func MLDSA44PrepareVerifyingKeyMatrixAuto(pk *[1312]byte, prepared *[21824]byte,
 //     stack or the 80 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA44PrepareSigningKeyMatrixAuto(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) {
-	var ok bool
 	if useAVX512 {
-		ok = vgMLDSA44PrepareSigningKeyMatrixAVX512(sk, prepared, scratch)
-	} else if useAVX2 {
-		ok = vgMLDSA44PrepareSigningKeyMatrixAVX2(sk, prepared, scratch)
-	} else {
-		ok = vgMLDSA44PrepareSigningKeyMatrix(sk, prepared, scratch)
+		vgMLDSA44PrepareSigningKeyMatrixAVX512(sk, prepared, scratch)
+		return
 	}
-	CheckMode(ok)
+	if useAVX2 {
+		vgMLDSA44PrepareSigningKeyMatrixAVX2(sk, prepared, scratch)
+		return
+	}
+	vgMLDSA44PrepareSigningKeyMatrix(sk, prepared, scratch)
 }
 
 // MLDSA44SignAuto implements ML-DSA-44 signing of a message representative,
@@ -4653,8 +4218,7 @@ func MLDSA44PrepareSigningKeyMatrixAuto(sk *[2560]byte, prepared *[23104]byte, s
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA44SignAVX512,
-// vgMLDSA44SignAVX2, vgMLDSA44Sign, and panics (CheckMode) if its stub did not
-// run it: if MXCSR's control bits are not the default.
+// vgMLDSA44SignAVX2, vgMLDSA44Sign.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4678,17 +4242,13 @@ func MLDSA44PrepareSigningKeyMatrixAuto(sk *[2560]byte, prepared *[23104]byte, s
 //     the stack or the 216 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA44SignAVX512(sk, mu, rnd, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA44SignAVX2(sk, mu, rnd, sig, scratch)
-	} else {
-		r, ok = vgMLDSA44Sign(sk, mu, rnd, sig, scratch)
+		return vgMLDSA44SignAVX512(sk, mu, rnd, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA44SignAVX2(sk, mu, rnd, sig, scratch)
+	}
+	return vgMLDSA44Sign(sk, mu, rnd, sig, scratch)
 }
 
 // MLDSA44SignPreparedMatrixAuto implements ML-DSA-44 signing of an external
@@ -4700,9 +4260,7 @@ func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byt
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA44SignPreparedMatrixAVX512,
-// vgMLDSA44SignPreparedMatrixAVX2, vgMLDSA44SignPreparedMatrix, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// vgMLDSA44SignPreparedMatrixAVX2, vgMLDSA44SignPreparedMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4729,17 +4287,13 @@ func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byt
 //     the stack or the 216 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 func MLDSA44SignPreparedMatrixAuto(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA44SignPreparedMatrixAVX512(sk, mu, rnd, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA44SignPreparedMatrixAVX2(sk, mu, rnd, sig, scratch)
-	} else {
-		r, ok = vgMLDSA44SignPreparedMatrix(sk, mu, rnd, sig, scratch)
+		return vgMLDSA44SignPreparedMatrixAVX512(sk, mu, rnd, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA44SignPreparedMatrixAVX2(sk, mu, rnd, sig, scratch)
+	}
+	return vgMLDSA44SignPreparedMatrix(sk, mu, rnd, sig, scratch)
 }
 
 // MLDSA44SignMessageAuto implements ML-DSA-44 signing, ML-DSA.Sign(sk, M, ctx)
@@ -4763,8 +4317,7 @@ func MLDSA44SignPreparedMatrixAuto(sk *[23104]byte, mu *[64]byte, rnd *[32]byte,
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA44SignMessageAVX512,
-// vgMLDSA44SignMessageAVX2, vgMLDSA44SignMessage, and panics (CheckMode) if its
-// stub did not run it: if MXCSR's control bits are not the default.
+// vgMLDSA44SignMessageAVX2, vgMLDSA44SignMessage.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4789,17 +4342,13 @@ func MLDSA44SignPreparedMatrixAuto(sk *[23104]byte, mu *[64]byte, rnd *[32]byte,
 //     on the stack or the 320 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA44SignMessageAVX512(sk, msg, ctx, rnd, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA44SignMessageAVX2(sk, msg, ctx, rnd, sig, scratch)
-	} else {
-		r, ok = vgMLDSA44SignMessage(sk, msg, ctx, rnd, sig, scratch)
+		return vgMLDSA44SignMessageAVX512(sk, msg, ctx, rnd, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA44SignMessageAVX2(sk, msg, ctx, rnd, sig, scratch)
+	}
+	return vgMLDSA44SignMessage(sk, msg, ctx, rnd, sig, scratch)
 }
 
 // MLDSA44SignMessagePreparedMatrixAuto implements ML-DSA-44 signing with a
@@ -4811,9 +4360,7 @@ func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byt
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file:
 // vgMLDSA44SignMessagePreparedMatrixAVX512,
-// vgMLDSA44SignMessagePreparedMatrixAVX2, vgMLDSA44SignMessagePreparedMatrix,
-// and panics (CheckMode) if its stub did not run it: if MXCSR's control bits
-// are not the default.
+// vgMLDSA44SignMessagePreparedMatrixAVX2, vgMLDSA44SignMessagePreparedMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4841,17 +4388,13 @@ func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byt
 //     on the stack or the 320 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 func MLDSA44SignMessagePreparedMatrixAuto(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA44SignMessagePreparedMatrixAVX512(sk, msg, ctx, rnd, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA44SignMessagePreparedMatrixAVX2(sk, msg, ctx, rnd, sig, scratch)
-	} else {
-		r, ok = vgMLDSA44SignMessagePreparedMatrix(sk, msg, ctx, rnd, sig, scratch)
+		return vgMLDSA44SignMessagePreparedMatrixAVX512(sk, msg, ctx, rnd, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA44SignMessagePreparedMatrixAVX2(sk, msg, ctx, rnd, sig, scratch)
+	}
+	return vgMLDSA44SignMessagePreparedMatrix(sk, msg, ctx, rnd, sig, scratch)
 }
 
 // MLDSA44VerifyAuto implements ML-DSA-44 verification of a signature of a
@@ -4867,8 +4410,7 @@ func MLDSA44SignMessagePreparedMatrixAuto(sk *[23104]byte, msg []byte, ctx []byt
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA44VerifyAVX512,
-// vgMLDSA44VerifyAVX2, vgMLDSA44Verify, and panics (CheckMode) if its stub did
-// not run it: if MXCSR's control bits are not the default.
+// vgMLDSA44VerifyAVX2, vgMLDSA44Verify.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4887,17 +4429,13 @@ func MLDSA44SignMessagePreparedMatrixAuto(sk *[23104]byte, msg []byte, ctx []byt
 //     stack or the 264 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA44VerifyAVX512(pk, mu, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA44VerifyAVX2(pk, mu, sig, scratch)
-	} else {
-		r, ok = vgMLDSA44Verify(pk, mu, sig, scratch)
+		return vgMLDSA44VerifyAVX512(pk, mu, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA44VerifyAVX2(pk, mu, sig, scratch)
+	}
+	return vgMLDSA44Verify(pk, mu, sig, scratch)
 }
 
 // MLDSA44VerifyPreparedMatrixAuto implements ML-DSA-44 verification of an
@@ -4909,9 +4447,7 @@ func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA44VerifyPreparedMatrixAVX512,
-// vgMLDSA44VerifyPreparedMatrixAVX2, vgMLDSA44VerifyPreparedMatrix, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// vgMLDSA44VerifyPreparedMatrixAVX2, vgMLDSA44VerifyPreparedMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4932,17 +4468,13 @@ func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[
 //     stack or the 264 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA44VerifyPreparedMatrixAuto(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA44VerifyPreparedMatrixAVX512(pk, mu, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA44VerifyPreparedMatrixAVX2(pk, mu, sig, scratch)
-	} else {
-		r, ok = vgMLDSA44VerifyPreparedMatrix(pk, mu, sig, scratch)
+		return vgMLDSA44VerifyPreparedMatrixAVX512(pk, mu, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA44VerifyPreparedMatrixAVX2(pk, mu, sig, scratch)
+	}
+	return vgMLDSA44VerifyPreparedMatrix(pk, mu, sig, scratch)
 }
 
 // MLDSA44VerifyMessageCachedAuto implements ML-DSA-44 message verification with
@@ -4961,9 +4493,7 @@ func MLDSA44VerifyPreparedMatrixAuto(pk *[21824]byte, mu *[64]byte, sig *[2420]b
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA44VerifyMessageCachedAVX512,
-// vgMLDSA44VerifyMessageCachedAVX2, vgMLDSA44VerifyMessageCached, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// vgMLDSA44VerifyMessageCachedAVX2, vgMLDSA44VerifyMessageCached.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4986,17 +4516,13 @@ func MLDSA44VerifyPreparedMatrixAuto(pk *[21824]byte, mu *[64]byte, sig *[2420]b
 //     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA44VerifyMessageCachedAVX512(pk, msg, ctx, sig, scratch, tr)
-	} else if useAVX2 {
-		r, ok = vgMLDSA44VerifyMessageCachedAVX2(pk, msg, ctx, sig, scratch, tr)
-	} else {
-		r, ok = vgMLDSA44VerifyMessageCached(pk, msg, ctx, sig, scratch, tr)
+		return vgMLDSA44VerifyMessageCachedAVX512(pk, msg, ctx, sig, scratch, tr)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA44VerifyMessageCachedAVX2(pk, msg, ctx, sig, scratch, tr)
+	}
+	return vgMLDSA44VerifyMessageCached(pk, msg, ctx, sig, scratch, tr)
 }
 
 // MLDSA44VerifyMessagePreparedMatrixAuto implements ML-DSA-44 verification with
@@ -5009,8 +4535,7 @@ func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig 
 // in the order of their registration file:
 // vgMLDSA44VerifyMessagePreparedMatrixAVX512,
 // vgMLDSA44VerifyMessagePreparedMatrixAVX2,
-// vgMLDSA44VerifyMessagePreparedMatrix, and panics (CheckMode) if its stub did
-// not run it: if MXCSR's control bits are not the default.
+// vgMLDSA44VerifyMessagePreparedMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5035,17 +4560,13 @@ func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig 
 //     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk, msg, ctx, sig, scratch, tr)
-	} else if useAVX2 {
-		r, ok = vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk, msg, ctx, sig, scratch, tr)
-	} else {
-		r, ok = vgMLDSA44VerifyMessagePreparedMatrix(pk, msg, ctx, sig, scratch, tr)
+		return vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk, msg, ctx, sig, scratch, tr)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk, msg, ctx, sig, scratch, tr)
+	}
+	return vgMLDSA44VerifyMessagePreparedMatrix(pk, msg, ctx, sig, scratch, tr)
 }
 
 // MLDSA65KeygenAuto implements ML-DSA-65 key generation from a seed,
@@ -5064,9 +4585,7 @@ func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[21824]byte, msg []byte, ctx []b
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA65KeygenVBMI2,
-// vgMLDSA65KeygenAVX512, vgMLDSA65KeygenAVX2, vgMLDSA65Keygen, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// vgMLDSA65KeygenAVX512, vgMLDSA65KeygenAVX2, vgMLDSA65Keygen.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5088,19 +4607,16 @@ func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[21824]byte, msg []byte, ctx []b
 //     stack or the 152 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useVBMI2 {
-		r, ok = vgMLDSA65KeygenVBMI2(seed, pk, sk, scratch)
-	} else if useAVX512 {
-		r, ok = vgMLDSA65KeygenAVX512(seed, pk, sk, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA65KeygenAVX2(seed, pk, sk, scratch)
-	} else {
-		r, ok = vgMLDSA65Keygen(seed, pk, sk, scratch)
+		return vgMLDSA65KeygenVBMI2(seed, pk, sk, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX512 {
+		return vgMLDSA65KeygenAVX512(seed, pk, sk, scratch)
+	}
+	if useAVX2 {
+		return vgMLDSA65KeygenAVX2(seed, pk, sk, scratch)
+	}
+	return vgMLDSA65Keygen(seed, pk, sk, scratch)
 }
 
 // MLDSA65PkTrAuto implements ML-DSA-65 public-key hash: writes tr = H(pk, 64)
@@ -5112,8 +4628,7 @@ func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA65PkTrAVX512,
-// vgMLDSA65PkTrBMI2, vgMLDSA65PkTr, and panics (CheckMode) if its stub did not
-// run it: if MXCSR's control bits are not the default.
+// vgMLDSA65PkTrBMI2, vgMLDSA65PkTr.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5132,15 +4647,15 @@ func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *
 //     the 48 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) {
-	var ok bool
 	if useAVX512 {
-		ok = vgMLDSA65PkTrAVX512(pk, tr, scratch)
-	} else if useBMI2 {
-		ok = vgMLDSA65PkTrBMI2(pk, tr, scratch)
-	} else {
-		ok = vgMLDSA65PkTr(pk, tr, scratch)
+		vgMLDSA65PkTrAVX512(pk, tr, scratch)
+		return
 	}
-	CheckMode(ok)
+	if useBMI2 {
+		vgMLDSA65PkTrBMI2(pk, tr, scratch)
+		return
+	}
+	vgMLDSA65PkTr(pk, tr, scratch)
 }
 
 // MLDSA65PrepareVerifyingKeyMatrixAuto implements ML-DSA-65 public-key
@@ -5158,9 +4673,7 @@ func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) {
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file:
 // vgMLDSA65PrepareVerifyingKeyMatrixAVX512,
-// vgMLDSA65PrepareVerifyingKeyMatrixAVX2, vgMLDSA65PrepareVerifyingKeyMatrix,
-// and panics (CheckMode) if its stub did not run it: if MXCSR's control bits
-// are not the default.
+// vgMLDSA65PrepareVerifyingKeyMatrixAVX2, vgMLDSA65PrepareVerifyingKeyMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5179,15 +4692,15 @@ func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) {
 //     stack or the 80 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA65PrepareVerifyingKeyMatrixAuto(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) {
-	var ok bool
 	if useAVX512 {
-		ok = vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk, prepared, scratch)
-	} else if useAVX2 {
-		ok = vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk, prepared, scratch)
-	} else {
-		ok = vgMLDSA65PrepareVerifyingKeyMatrix(pk, prepared, scratch)
+		vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk, prepared, scratch)
+		return
 	}
-	CheckMode(ok)
+	if useAVX2 {
+		vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk, prepared, scratch)
+		return
+	}
+	vgMLDSA65PrepareVerifyingKeyMatrix(pk, prepared, scratch)
 }
 
 // MLDSA65PrepareSigningKeyMatrixAuto implements ML-DSA-65 private-key
@@ -5206,8 +4719,7 @@ func MLDSA65PrepareVerifyingKeyMatrixAuto(pk *[1952]byte, prepared *[38848]byte,
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file:
 // vgMLDSA65PrepareSigningKeyMatrixAVX512, vgMLDSA65PrepareSigningKeyMatrixAVX2,
-// vgMLDSA65PrepareSigningKeyMatrix, and panics (CheckMode) if its stub did not
-// run it: if MXCSR's control bits are not the default.
+// vgMLDSA65PrepareSigningKeyMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5228,15 +4740,15 @@ func MLDSA65PrepareVerifyingKeyMatrixAuto(pk *[1952]byte, prepared *[38848]byte,
 //     stack or the 80 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA65PrepareSigningKeyMatrixAuto(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) {
-	var ok bool
 	if useAVX512 {
-		ok = vgMLDSA65PrepareSigningKeyMatrixAVX512(sk, prepared, scratch)
-	} else if useAVX2 {
-		ok = vgMLDSA65PrepareSigningKeyMatrixAVX2(sk, prepared, scratch)
-	} else {
-		ok = vgMLDSA65PrepareSigningKeyMatrix(sk, prepared, scratch)
+		vgMLDSA65PrepareSigningKeyMatrixAVX512(sk, prepared, scratch)
+		return
 	}
-	CheckMode(ok)
+	if useAVX2 {
+		vgMLDSA65PrepareSigningKeyMatrixAVX2(sk, prepared, scratch)
+		return
+	}
+	vgMLDSA65PrepareSigningKeyMatrix(sk, prepared, scratch)
 }
 
 // MLDSA65SignAuto implements ML-DSA-65 signing of a message representative,
@@ -5258,8 +4770,7 @@ func MLDSA65PrepareSigningKeyMatrixAuto(sk *[4032]byte, prepared *[40960]byte, s
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA65SignAVX512,
-// vgMLDSA65SignAVX2, vgMLDSA65Sign, and panics (CheckMode) if its stub did not
-// run it: if MXCSR's control bits are not the default.
+// vgMLDSA65SignAVX2, vgMLDSA65Sign.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5283,17 +4794,13 @@ func MLDSA65PrepareSigningKeyMatrixAuto(sk *[4032]byte, prepared *[40960]byte, s
 //     the stack or the 216 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA65SignAVX512(sk, mu, rnd, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA65SignAVX2(sk, mu, rnd, sig, scratch)
-	} else {
-		r, ok = vgMLDSA65Sign(sk, mu, rnd, sig, scratch)
+		return vgMLDSA65SignAVX512(sk, mu, rnd, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA65SignAVX2(sk, mu, rnd, sig, scratch)
+	}
+	return vgMLDSA65Sign(sk, mu, rnd, sig, scratch)
 }
 
 // MLDSA65SignPreparedMatrixAuto implements ML-DSA-65 signing of an external
@@ -5305,9 +4812,7 @@ func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byt
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA65SignPreparedMatrixAVX512,
-// vgMLDSA65SignPreparedMatrixAVX2, vgMLDSA65SignPreparedMatrix, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// vgMLDSA65SignPreparedMatrixAVX2, vgMLDSA65SignPreparedMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5334,17 +4839,13 @@ func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byt
 //     the stack or the 216 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 func MLDSA65SignPreparedMatrixAuto(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA65SignPreparedMatrixAVX512(sk, mu, rnd, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA65SignPreparedMatrixAVX2(sk, mu, rnd, sig, scratch)
-	} else {
-		r, ok = vgMLDSA65SignPreparedMatrix(sk, mu, rnd, sig, scratch)
+		return vgMLDSA65SignPreparedMatrixAVX512(sk, mu, rnd, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA65SignPreparedMatrixAVX2(sk, mu, rnd, sig, scratch)
+	}
+	return vgMLDSA65SignPreparedMatrix(sk, mu, rnd, sig, scratch)
 }
 
 // MLDSA65SignMessageAuto implements ML-DSA-65 signing, ML-DSA.Sign(sk, M, ctx)
@@ -5368,8 +4869,7 @@ func MLDSA65SignPreparedMatrixAuto(sk *[40960]byte, mu *[64]byte, rnd *[32]byte,
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA65SignMessageAVX512,
-// vgMLDSA65SignMessageAVX2, vgMLDSA65SignMessage, and panics (CheckMode) if its
-// stub did not run it: if MXCSR's control bits are not the default.
+// vgMLDSA65SignMessageAVX2, vgMLDSA65SignMessage.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5394,17 +4894,13 @@ func MLDSA65SignPreparedMatrixAuto(sk *[40960]byte, mu *[64]byte, rnd *[32]byte,
 //     on the stack or the 320 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA65SignMessageAVX512(sk, msg, ctx, rnd, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA65SignMessageAVX2(sk, msg, ctx, rnd, sig, scratch)
-	} else {
-		r, ok = vgMLDSA65SignMessage(sk, msg, ctx, rnd, sig, scratch)
+		return vgMLDSA65SignMessageAVX512(sk, msg, ctx, rnd, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA65SignMessageAVX2(sk, msg, ctx, rnd, sig, scratch)
+	}
+	return vgMLDSA65SignMessage(sk, msg, ctx, rnd, sig, scratch)
 }
 
 // MLDSA65SignMessagePreparedMatrixAuto implements ML-DSA-65 signing with a
@@ -5416,9 +4912,7 @@ func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byt
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file:
 // vgMLDSA65SignMessagePreparedMatrixAVX512,
-// vgMLDSA65SignMessagePreparedMatrixAVX2, vgMLDSA65SignMessagePreparedMatrix,
-// and panics (CheckMode) if its stub did not run it: if MXCSR's control bits
-// are not the default.
+// vgMLDSA65SignMessagePreparedMatrixAVX2, vgMLDSA65SignMessagePreparedMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5446,17 +4940,13 @@ func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byt
 //     on the stack or the 320 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 func MLDSA65SignMessagePreparedMatrixAuto(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA65SignMessagePreparedMatrixAVX512(sk, msg, ctx, rnd, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA65SignMessagePreparedMatrixAVX2(sk, msg, ctx, rnd, sig, scratch)
-	} else {
-		r, ok = vgMLDSA65SignMessagePreparedMatrix(sk, msg, ctx, rnd, sig, scratch)
+		return vgMLDSA65SignMessagePreparedMatrixAVX512(sk, msg, ctx, rnd, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA65SignMessagePreparedMatrixAVX2(sk, msg, ctx, rnd, sig, scratch)
+	}
+	return vgMLDSA65SignMessagePreparedMatrix(sk, msg, ctx, rnd, sig, scratch)
 }
 
 // MLDSA65VerifyAuto implements ML-DSA-65 verification of a signature of a
@@ -5472,8 +4962,7 @@ func MLDSA65SignMessagePreparedMatrixAuto(sk *[40960]byte, msg []byte, ctx []byt
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA65VerifyAVX512,
-// vgMLDSA65VerifyAVX2, vgMLDSA65Verify, and panics (CheckMode) if its stub did
-// not run it: if MXCSR's control bits are not the default.
+// vgMLDSA65VerifyAVX2, vgMLDSA65Verify.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5492,17 +4981,13 @@ func MLDSA65SignMessagePreparedMatrixAuto(sk *[40960]byte, msg []byte, ctx []byt
 //     stack or the 264 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA65VerifyAVX512(pk, mu, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA65VerifyAVX2(pk, mu, sig, scratch)
-	} else {
-		r, ok = vgMLDSA65Verify(pk, mu, sig, scratch)
+		return vgMLDSA65VerifyAVX512(pk, mu, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA65VerifyAVX2(pk, mu, sig, scratch)
+	}
+	return vgMLDSA65Verify(pk, mu, sig, scratch)
 }
 
 // MLDSA65VerifyPreparedMatrixAuto implements ML-DSA-65 verification of an
@@ -5514,9 +4999,7 @@ func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA65VerifyPreparedMatrixAVX512,
-// vgMLDSA65VerifyPreparedMatrixAVX2, vgMLDSA65VerifyPreparedMatrix, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// vgMLDSA65VerifyPreparedMatrixAVX2, vgMLDSA65VerifyPreparedMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5537,17 +5020,13 @@ func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[
 //     stack or the 264 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA65VerifyPreparedMatrixAuto(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA65VerifyPreparedMatrixAVX512(pk, mu, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA65VerifyPreparedMatrixAVX2(pk, mu, sig, scratch)
-	} else {
-		r, ok = vgMLDSA65VerifyPreparedMatrix(pk, mu, sig, scratch)
+		return vgMLDSA65VerifyPreparedMatrixAVX512(pk, mu, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA65VerifyPreparedMatrixAVX2(pk, mu, sig, scratch)
+	}
+	return vgMLDSA65VerifyPreparedMatrix(pk, mu, sig, scratch)
 }
 
 // MLDSA65VerifyMessageCachedAuto implements ML-DSA-65 message verification with
@@ -5566,9 +5045,7 @@ func MLDSA65VerifyPreparedMatrixAuto(pk *[38848]byte, mu *[64]byte, sig *[3309]b
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA65VerifyMessageCachedAVX512,
-// vgMLDSA65VerifyMessageCachedAVX2, vgMLDSA65VerifyMessageCached, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// vgMLDSA65VerifyMessageCachedAVX2, vgMLDSA65VerifyMessageCached.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5591,17 +5068,13 @@ func MLDSA65VerifyPreparedMatrixAuto(pk *[38848]byte, mu *[64]byte, sig *[3309]b
 //     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA65VerifyMessageCachedAVX512(pk, msg, ctx, sig, scratch, tr)
-	} else if useAVX2 {
-		r, ok = vgMLDSA65VerifyMessageCachedAVX2(pk, msg, ctx, sig, scratch, tr)
-	} else {
-		r, ok = vgMLDSA65VerifyMessageCached(pk, msg, ctx, sig, scratch, tr)
+		return vgMLDSA65VerifyMessageCachedAVX512(pk, msg, ctx, sig, scratch, tr)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA65VerifyMessageCachedAVX2(pk, msg, ctx, sig, scratch, tr)
+	}
+	return vgMLDSA65VerifyMessageCached(pk, msg, ctx, sig, scratch, tr)
 }
 
 // MLDSA65VerifyMessagePreparedMatrixAuto implements ML-DSA-65 verification with
@@ -5614,8 +5087,7 @@ func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig 
 // in the order of their registration file:
 // vgMLDSA65VerifyMessagePreparedMatrixAVX512,
 // vgMLDSA65VerifyMessagePreparedMatrixAVX2,
-// vgMLDSA65VerifyMessagePreparedMatrix, and panics (CheckMode) if its stub did
-// not run it: if MXCSR's control bits are not the default.
+// vgMLDSA65VerifyMessagePreparedMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5640,17 +5112,13 @@ func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig 
 //     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk, msg, ctx, sig, scratch, tr)
-	} else if useAVX2 {
-		r, ok = vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk, msg, ctx, sig, scratch, tr)
-	} else {
-		r, ok = vgMLDSA65VerifyMessagePreparedMatrix(pk, msg, ctx, sig, scratch, tr)
+		return vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk, msg, ctx, sig, scratch, tr)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk, msg, ctx, sig, scratch, tr)
+	}
+	return vgMLDSA65VerifyMessagePreparedMatrix(pk, msg, ctx, sig, scratch, tr)
 }
 
 // MLDSA87KeygenAuto implements ML-DSA-87 key generation from a seed,
@@ -5669,9 +5137,7 @@ func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[38848]byte, msg []byte, ctx []b
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA87KeygenVBMI2,
-// vgMLDSA87KeygenAVX512, vgMLDSA87KeygenAVX2, vgMLDSA87Keygen, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// vgMLDSA87KeygenAVX512, vgMLDSA87KeygenAVX2, vgMLDSA87Keygen.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5693,19 +5159,16 @@ func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[38848]byte, msg []byte, ctx []b
 //     stack or the 160 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useVBMI2 {
-		r, ok = vgMLDSA87KeygenVBMI2(seed, pk, sk, scratch)
-	} else if useAVX512 {
-		r, ok = vgMLDSA87KeygenAVX512(seed, pk, sk, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA87KeygenAVX2(seed, pk, sk, scratch)
-	} else {
-		r, ok = vgMLDSA87Keygen(seed, pk, sk, scratch)
+		return vgMLDSA87KeygenVBMI2(seed, pk, sk, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX512 {
+		return vgMLDSA87KeygenAVX512(seed, pk, sk, scratch)
+	}
+	if useAVX2 {
+		return vgMLDSA87KeygenAVX2(seed, pk, sk, scratch)
+	}
+	return vgMLDSA87Keygen(seed, pk, sk, scratch)
 }
 
 // MLDSA87PkTrAuto implements ML-DSA-87 public-key hash: writes tr = H(pk, 64)
@@ -5717,8 +5180,7 @@ func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA87PkTrAVX512,
-// vgMLDSA87PkTrBMI2, vgMLDSA87PkTr, and panics (CheckMode) if its stub did not
-// run it: if MXCSR's control bits are not the default.
+// vgMLDSA87PkTrBMI2, vgMLDSA87PkTr.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5737,15 +5199,15 @@ func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *
 //     the 48 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) {
-	var ok bool
 	if useAVX512 {
-		ok = vgMLDSA87PkTrAVX512(pk, tr, scratch)
-	} else if useBMI2 {
-		ok = vgMLDSA87PkTrBMI2(pk, tr, scratch)
-	} else {
-		ok = vgMLDSA87PkTr(pk, tr, scratch)
+		vgMLDSA87PkTrAVX512(pk, tr, scratch)
+		return
 	}
-	CheckMode(ok)
+	if useBMI2 {
+		vgMLDSA87PkTrBMI2(pk, tr, scratch)
+		return
+	}
+	vgMLDSA87PkTr(pk, tr, scratch)
 }
 
 // MLDSA87PrepareVerifyingKeyMatrixAuto implements ML-DSA-87 public-key
@@ -5763,9 +5225,7 @@ func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) {
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file:
 // vgMLDSA87PrepareVerifyingKeyMatrixAVX512,
-// vgMLDSA87PrepareVerifyingKeyMatrixAVX2, vgMLDSA87PrepareVerifyingKeyMatrix,
-// and panics (CheckMode) if its stub did not run it: if MXCSR's control bits
-// are not the default.
+// vgMLDSA87PrepareVerifyingKeyMatrixAVX2, vgMLDSA87PrepareVerifyingKeyMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5784,15 +5244,15 @@ func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) {
 //     stack or the 80 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA87PrepareVerifyingKeyMatrixAuto(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) {
-	var ok bool
 	if useAVX512 {
-		ok = vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk, prepared, scratch)
-	} else if useAVX2 {
-		ok = vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk, prepared, scratch)
-	} else {
-		ok = vgMLDSA87PrepareVerifyingKeyMatrix(pk, prepared, scratch)
+		vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk, prepared, scratch)
+		return
 	}
-	CheckMode(ok)
+	if useAVX2 {
+		vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk, prepared, scratch)
+		return
+	}
+	vgMLDSA87PrepareVerifyingKeyMatrix(pk, prepared, scratch)
 }
 
 // MLDSA87PrepareSigningKeyMatrixAuto implements ML-DSA-87 private-key
@@ -5811,8 +5271,7 @@ func MLDSA87PrepareVerifyingKeyMatrixAuto(pk *[2592]byte, prepared *[68160]byte,
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file:
 // vgMLDSA87PrepareSigningKeyMatrixAVX512, vgMLDSA87PrepareSigningKeyMatrixAVX2,
-// vgMLDSA87PrepareSigningKeyMatrix, and panics (CheckMode) if its stub did not
-// run it: if MXCSR's control bits are not the default.
+// vgMLDSA87PrepareSigningKeyMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5833,15 +5292,15 @@ func MLDSA87PrepareVerifyingKeyMatrixAuto(pk *[2592]byte, prepared *[68160]byte,
 //     stack or the 80 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA87PrepareSigningKeyMatrixAuto(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) {
-	var ok bool
 	if useAVX512 {
-		ok = vgMLDSA87PrepareSigningKeyMatrixAVX512(sk, prepared, scratch)
-	} else if useAVX2 {
-		ok = vgMLDSA87PrepareSigningKeyMatrixAVX2(sk, prepared, scratch)
-	} else {
-		ok = vgMLDSA87PrepareSigningKeyMatrix(sk, prepared, scratch)
+		vgMLDSA87PrepareSigningKeyMatrixAVX512(sk, prepared, scratch)
+		return
 	}
-	CheckMode(ok)
+	if useAVX2 {
+		vgMLDSA87PrepareSigningKeyMatrixAVX2(sk, prepared, scratch)
+		return
+	}
+	vgMLDSA87PrepareSigningKeyMatrix(sk, prepared, scratch)
 }
 
 // MLDSA87SignAuto implements ML-DSA-87 signing of a message representative,
@@ -5863,8 +5322,7 @@ func MLDSA87PrepareSigningKeyMatrixAuto(sk *[4896]byte, prepared *[70464]byte, s
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA87SignAVX512,
-// vgMLDSA87SignAVX2, vgMLDSA87Sign, and panics (CheckMode) if its stub did not
-// run it: if MXCSR's control bits are not the default.
+// vgMLDSA87SignAVX2, vgMLDSA87Sign.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5888,17 +5346,13 @@ func MLDSA87PrepareSigningKeyMatrixAuto(sk *[4896]byte, prepared *[70464]byte, s
 //     the stack or the 216 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA87SignAVX512(sk, mu, rnd, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA87SignAVX2(sk, mu, rnd, sig, scratch)
-	} else {
-		r, ok = vgMLDSA87Sign(sk, mu, rnd, sig, scratch)
+		return vgMLDSA87SignAVX512(sk, mu, rnd, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA87SignAVX2(sk, mu, rnd, sig, scratch)
+	}
+	return vgMLDSA87Sign(sk, mu, rnd, sig, scratch)
 }
 
 // MLDSA87SignPreparedMatrixAuto implements ML-DSA-87 signing of an external
@@ -5910,9 +5364,7 @@ func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byt
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA87SignPreparedMatrixAVX512,
-// vgMLDSA87SignPreparedMatrixAVX2, vgMLDSA87SignPreparedMatrix, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// vgMLDSA87SignPreparedMatrixAVX2, vgMLDSA87SignPreparedMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5939,17 +5391,13 @@ func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byt
 //     the stack or the 216 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 func MLDSA87SignPreparedMatrixAuto(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA87SignPreparedMatrixAVX512(sk, mu, rnd, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA87SignPreparedMatrixAVX2(sk, mu, rnd, sig, scratch)
-	} else {
-		r, ok = vgMLDSA87SignPreparedMatrix(sk, mu, rnd, sig, scratch)
+		return vgMLDSA87SignPreparedMatrixAVX512(sk, mu, rnd, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA87SignPreparedMatrixAVX2(sk, mu, rnd, sig, scratch)
+	}
+	return vgMLDSA87SignPreparedMatrix(sk, mu, rnd, sig, scratch)
 }
 
 // MLDSA87SignMessageAuto implements ML-DSA-87 signing, ML-DSA.Sign(sk, M, ctx)
@@ -5973,8 +5421,7 @@ func MLDSA87SignPreparedMatrixAuto(sk *[70464]byte, mu *[64]byte, rnd *[32]byte,
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA87SignMessageAVX512,
-// vgMLDSA87SignMessageAVX2, vgMLDSA87SignMessage, and panics (CheckMode) if its
-// stub did not run it: if MXCSR's control bits are not the default.
+// vgMLDSA87SignMessageAVX2, vgMLDSA87SignMessage.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5999,17 +5446,13 @@ func MLDSA87SignPreparedMatrixAuto(sk *[70464]byte, mu *[64]byte, rnd *[32]byte,
 //     on the stack or the 320 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA87SignMessageAVX512(sk, msg, ctx, rnd, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA87SignMessageAVX2(sk, msg, ctx, rnd, sig, scratch)
-	} else {
-		r, ok = vgMLDSA87SignMessage(sk, msg, ctx, rnd, sig, scratch)
+		return vgMLDSA87SignMessageAVX512(sk, msg, ctx, rnd, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA87SignMessageAVX2(sk, msg, ctx, rnd, sig, scratch)
+	}
+	return vgMLDSA87SignMessage(sk, msg, ctx, rnd, sig, scratch)
 }
 
 // MLDSA87SignMessagePreparedMatrixAuto implements ML-DSA-87 signing with a
@@ -6021,9 +5464,7 @@ func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byt
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file:
 // vgMLDSA87SignMessagePreparedMatrixAVX512,
-// vgMLDSA87SignMessagePreparedMatrixAVX2, vgMLDSA87SignMessagePreparedMatrix,
-// and panics (CheckMode) if its stub did not run it: if MXCSR's control bits
-// are not the default.
+// vgMLDSA87SignMessagePreparedMatrixAVX2, vgMLDSA87SignMessagePreparedMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -6051,17 +5492,13 @@ func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byt
 //     on the stack or the 320 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 func MLDSA87SignMessagePreparedMatrixAuto(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA87SignMessagePreparedMatrixAVX512(sk, msg, ctx, rnd, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA87SignMessagePreparedMatrixAVX2(sk, msg, ctx, rnd, sig, scratch)
-	} else {
-		r, ok = vgMLDSA87SignMessagePreparedMatrix(sk, msg, ctx, rnd, sig, scratch)
+		return vgMLDSA87SignMessagePreparedMatrixAVX512(sk, msg, ctx, rnd, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA87SignMessagePreparedMatrixAVX2(sk, msg, ctx, rnd, sig, scratch)
+	}
+	return vgMLDSA87SignMessagePreparedMatrix(sk, msg, ctx, rnd, sig, scratch)
 }
 
 // MLDSA87VerifyAuto implements ML-DSA-87 verification of a signature of a
@@ -6077,8 +5514,7 @@ func MLDSA87SignMessagePreparedMatrixAuto(sk *[70464]byte, msg []byte, ctx []byt
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA87VerifyAVX512,
-// vgMLDSA87VerifyAVX2, vgMLDSA87Verify, and panics (CheckMode) if its stub did
-// not run it: if MXCSR's control bits are not the default.
+// vgMLDSA87VerifyAVX2, vgMLDSA87Verify.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -6097,17 +5533,13 @@ func MLDSA87SignMessagePreparedMatrixAuto(sk *[70464]byte, msg []byte, ctx []byt
 //     stack or the 264 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA87VerifyAVX512(pk, mu, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA87VerifyAVX2(pk, mu, sig, scratch)
-	} else {
-		r, ok = vgMLDSA87Verify(pk, mu, sig, scratch)
+		return vgMLDSA87VerifyAVX512(pk, mu, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA87VerifyAVX2(pk, mu, sig, scratch)
+	}
+	return vgMLDSA87Verify(pk, mu, sig, scratch)
 }
 
 // MLDSA87VerifyPreparedMatrixAuto implements ML-DSA-87 verification of an
@@ -6119,9 +5551,7 @@ func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA87VerifyPreparedMatrixAVX512,
-// vgMLDSA87VerifyPreparedMatrixAVX2, vgMLDSA87VerifyPreparedMatrix, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// vgMLDSA87VerifyPreparedMatrixAVX2, vgMLDSA87VerifyPreparedMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -6142,17 +5572,13 @@ func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[
 //     stack or the 264 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA87VerifyPreparedMatrixAuto(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA87VerifyPreparedMatrixAVX512(pk, mu, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLDSA87VerifyPreparedMatrixAVX2(pk, mu, sig, scratch)
-	} else {
-		r, ok = vgMLDSA87VerifyPreparedMatrix(pk, mu, sig, scratch)
+		return vgMLDSA87VerifyPreparedMatrixAVX512(pk, mu, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA87VerifyPreparedMatrixAVX2(pk, mu, sig, scratch)
+	}
+	return vgMLDSA87VerifyPreparedMatrix(pk, mu, sig, scratch)
 }
 
 // MLDSA87VerifyMessageCachedAuto implements ML-DSA-87 message verification with
@@ -6171,9 +5597,7 @@ func MLDSA87VerifyPreparedMatrixAuto(pk *[68160]byte, mu *[64]byte, sig *[4627]b
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLDSA87VerifyMessageCachedAVX512,
-// vgMLDSA87VerifyMessageCachedAVX2, vgMLDSA87VerifyMessageCached, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// vgMLDSA87VerifyMessageCachedAVX2, vgMLDSA87VerifyMessageCached.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -6196,17 +5620,13 @@ func MLDSA87VerifyPreparedMatrixAuto(pk *[68160]byte, mu *[64]byte, sig *[4627]b
 //     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA87VerifyMessageCachedAVX512(pk, msg, ctx, sig, scratch, tr)
-	} else if useAVX2 {
-		r, ok = vgMLDSA87VerifyMessageCachedAVX2(pk, msg, ctx, sig, scratch, tr)
-	} else {
-		r, ok = vgMLDSA87VerifyMessageCached(pk, msg, ctx, sig, scratch, tr)
+		return vgMLDSA87VerifyMessageCachedAVX512(pk, msg, ctx, sig, scratch, tr)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgMLDSA87VerifyMessageCachedAVX2(pk, msg, ctx, sig, scratch, tr)
+	}
+	return vgMLDSA87VerifyMessageCached(pk, msg, ctx, sig, scratch, tr)
 }
 
 // MLDSA87VerifyMessagePreparedMatrixAuto implements ML-DSA-87 verification with
@@ -6219,8 +5639,7 @@ func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig 
 // in the order of their registration file:
 // vgMLDSA87VerifyMessagePreparedMatrixAVX512,
 // vgMLDSA87VerifyMessagePreparedMatrixAVX2,
-// vgMLDSA87VerifyMessagePreparedMatrix, and panics (CheckMode) if its stub did
-// not run it: if MXCSR's control bits are not the default.
+// vgMLDSA87VerifyMessagePreparedMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -6245,24 +5664,11 @@ func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig 
 //     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
 func MLDSA87VerifyMessagePreparedMatrixAuto(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk, msg, ctx, sig, scratch, tr)
-	} else if useAVX2 {
-		r, ok = vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk, msg, ctx, sig, scratch, tr)
-	} else {
-		r, ok = vgMLDSA87VerifyMessagePreparedMatrix(pk, msg, ctx, sig, scratch, tr)
+		return vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk, msg, ctx, sig, scratch, tr)
 	}
-	CheckMode(ok)
-	return r
-}
-
-// CheckMode panics unless ok: a stub returns ok false only if MXCSR's control
-// bits are not the default (see each stub's documentation).
-func CheckMode(ok bool) {
-	if !ok {
-		// Go code never does that.
-		panic("mldsa: internal error: MXCSR's control bits are not the default")
+	if useAVX2 {
+		return vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk, msg, ctx, sig, scratch, tr)
 	}
+	return vgMLDSA87VerifyMessagePreparedMatrix(pk, msg, ctx, sig, scratch, tr)
 }

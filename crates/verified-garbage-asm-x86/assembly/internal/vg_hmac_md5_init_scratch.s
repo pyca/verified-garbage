@@ -10,7 +10,6 @@ vg_hmac_md5_init_scratch:
 	mov DWORD PTR [eax+116], esi
 	mov DWORD PTR [eax+120], edi
 	mov DWORD PTR [eax+124], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	push ebx
@@ -101,8 +100,9 @@ vg_hmac_md5_init_scratch:
 	mov DWORD PTR [esi+76], eax
 	mov eax, ebx
 	add eax, 16
+	mov edi, DWORD PTR [esp+20]
 	mov ecx, 1
-	push ebp
+	push edi
 	push ecx
 	push eax
 	push ebx
@@ -115,7 +115,7 @@ vg_hmac_md5_init_scratch:
 	mov eax, ebx
 	add eax, 16
 	mov ecx, 1
-	push ebp
+	push edi
 	push ecx
 	push eax
 	push ebx
@@ -124,7 +124,7 @@ vg_hmac_md5_init_scratch:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, ebp
+	mov eax, edi
 	mov ebx, DWORD PTR [eax+112]
 	mov esi, DWORD PTR [eax+116]
 	mov edi, DWORD PTR [eax+120]

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha1_finalize_scratch_shani() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIlYcIlwdIl4eIlofInFi1wkBItMJAiJjYAAAACLTCQMiY2EAAAAi0wkEImNiAAAAIt8JAiD5z+J2gH6uYAAAACIShSDxwG+AAAAAIP/OQ=="
+        r#".base64 "i0QkFIlYcIlwdIl4eIlofItcJASLfCQIg+c/idoB+rmAAAAAiEoUg8cBvgAAAACD/zk="
 jae 20f
 jmp 21f
 20:
@@ -34,13 +34,13 @@ jne 26b
 je 27f
 jmp 28f
 27:
-.base64 "i4WAAAAAi42EAAAAAckByQHJicLB6h0J0QHAAcABwA/JiUtMD8iJQ1A="
+.base64 "i0QkCItMJAwByQHJAcmJwsHqHQnRAcABwAHAD8mJS0wPyIlDUA=="
 28:
-.base64 "idiDwBS5AQAAAFVRUFM="
+.base64 "idiDwBSLVCQUuQEAAABSUVBT"
 call {vg_sha1_compress_shani}
 .base64 "WFhYWL8AAAAAg+4B"
 je 22b
-.base64 "i4WIAAAAiwsPyYkIi0sED8mJSASLSwgPyYlICItLDA/JiUgMi0sQD8mJSBCLXXCLdXSLfXiLbXzD"
+.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0QkFItYcItwdIt4eItofMM="
 .p2align 6"#,
         vg_sha1_compress_shani = sym crate::sha1::vg_sha1_compress_shani::vg_sha1_compress_shani,
     )

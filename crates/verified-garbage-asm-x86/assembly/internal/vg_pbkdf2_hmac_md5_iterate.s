@@ -10,10 +10,9 @@ vg_pbkdf2_hmac_md5_iterate:
 	mov DWORD PTR [eax+116], esi
 	mov DWORD PTR [eax+120], edi
 	mov DWORD PTR [eax+124], ebp
-	mov ebp, eax
 	mov esi, DWORD PTR [esp+4]
 	mov edi, DWORD PTR [esp+12]
-	mov ebx, ebp
+	mov ebx, eax
 	add ebx, 128
 	mov edx, DWORD PTR [esp+8]
 	mov ecx, DWORD PTR [edx]
@@ -61,8 +60,10 @@ vg_pbkdf2_hmac_md5_iterate:
 	mov DWORD PTR [ebx+12], ecx
 	mov eax, ebx
 	add eax, 16
+	mov edx, ebx
+	sub edx, 128
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -91,8 +92,10 @@ vg_pbkdf2_hmac_md5_iterate:
 	mov DWORD PTR [ebx+12], ecx
 	mov eax, ebx
 	add eax, 16
+	mov edx, ebx
+	sub edx, 128
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -127,7 +130,8 @@ vg_pbkdf2_hmac_md5_iterate:
 	sub edi, 1
 	jne 21b
 20:
-	mov eax, ebp
+	sub ebx, 128
+	mov eax, ebx
 	mov ebx, DWORD PTR [eax+112]
 	mov esi, DWORD PTR [eax+116]
 	mov edi, DWORD PTR [eax+120]

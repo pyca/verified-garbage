@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_md5_init_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIlYcIlwdIl4eIlofInFi1wkBIt0JAhT"
+        r#".base64 "i0QkFIlYcIlwdIl4eIlofItcJASLdCQIUw=="
 call {vg_md5_init_core}
 .base64 "WFY="
 call {vg_md5_init_core}
@@ -21,11 +21,11 @@ je 20f
 .base64 "D7YHg/A2iAKDxwGDwgGD6QE="
 jne 21b
 20:
-.base64 "i0MQNWpqamqJRhCLQxQ1ampqaolGFItDGDVqampqiUYYi0McNWpqamqJRhyLQyA1ampqaolGIItDJDVqampqiUYki0MoNWpqamqJRiiLQyw1ampqaolGLItDMDVqampqiUYwi0M0NWpqamqJRjSLQzg1ampqaolGOItDPDVqampqiUY8i0NANWpqamqJRkCLQ0Q1ampqaolGRItDSDVqampqiUZIi0NMNWpqamqJRkyJ2IPAELkBAAAAVVFQUw=="
+.base64 "i0MQNWpqamqJRhCLQxQ1ampqaolGFItDGDVqampqiUYYi0McNWpqamqJRhyLQyA1ampqaolGIItDJDVqampqiUYki0MoNWpqamqJRiiLQyw1ampqaolGLItDMDVqampqiUYwi0M0NWpqamqJRjSLQzg1ampqaolGOItDPDVqampqiUY8i0NANWpqamqJRkCLQ0Q1ampqaolGRItDSDVqampqiUZIi0NMNWpqamqJRkyJ2IPAEIt8JBS5AQAAAFdRUFM="
 call {vg_md5_compress}
-.base64 "WFhYWInzidiDwBC5AQAAAFVRUFM="
+.base64 "WFhYWInzidiDwBC5AQAAAFdRUFM="
 call {vg_md5_compress}
-.base64 "WFhYWInoi1hwi3B0i3h4i2h8ww=="
+.base64 "WFhYWIn4i1hwi3B0i3h4i2h8ww=="
 .p2align 6"#,
         vg_md5_init_core = sym crate::md5::vg_md5_init_core::vg_md5_init_core,
         vg_md5_compress = sym crate::md5::vg_md5_compress::vg_md5_compress,

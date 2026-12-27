@@ -10,15 +10,14 @@ vg_hmac_md5_finalize_scratch:
 	mov DWORD PTR [eax+116], esi
 	mov DWORD PTR [eax+120], edi
 	mov DWORD PTR [eax+124], ebp
-	mov ebp, eax
+	mov edi, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
-	mov edi, DWORD PTR [esp+20]
 	mov eax, DWORD PTR [esp+12]
 	mov ecx, DWORD PTR [esp+16]
-	mov edx, ebp
+	mov edx, edi
 	add edx, 128
-	push ebp
+	push edi
 	push edx
 	push ecx
 	push eax
@@ -37,13 +36,13 @@ vg_hmac_md5_finalize_scratch:
 	mov DWORD PTR [ebx+8], ecx
 	mov ecx, DWORD PTR [esi+12]
 	mov DWORD PTR [ebx+12], ecx
-	mov ecx, DWORD PTR [ebp+128]
+	mov ecx, DWORD PTR [edi+128]
 	mov DWORD PTR [ebx+16], ecx
-	mov ecx, DWORD PTR [ebp+132]
+	mov ecx, DWORD PTR [edi+132]
 	mov DWORD PTR [ebx+20], ecx
-	mov ecx, DWORD PTR [ebp+136]
+	mov ecx, DWORD PTR [edi+136]
 	mov DWORD PTR [ebx+24], ecx
-	mov ecx, DWORD PTR [ebp+140]
+	mov ecx, DWORD PTR [edi+140]
 	mov DWORD PTR [ebx+28], ecx
 	mov ecx, 128
 	mov DWORD PTR [ebx+32], ecx
@@ -72,7 +71,7 @@ vg_hmac_md5_finalize_scratch:
 	mov eax, ebx
 	add eax, 16
 	mov ecx, 1
-	push ebp
+	push edi
 	push ecx
 	push eax
 	push ebx
@@ -81,7 +80,8 @@ vg_hmac_md5_finalize_scratch:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, edi
+	mov esi, DWORD PTR [esp+20]
+	mov eax, esi
 	mov ecx, DWORD PTR [ebx]
 	mov DWORD PTR [eax], ecx
 	mov ecx, DWORD PTR [ebx+4]
@@ -90,7 +90,7 @@ vg_hmac_md5_finalize_scratch:
 	mov DWORD PTR [eax+8], ecx
 	mov ecx, DWORD PTR [ebx+12]
 	mov DWORD PTR [eax+12], ecx
-	mov eax, ebp
+	mov eax, edi
 	mov ebx, DWORD PTR [eax+112]
 	mov esi, DWORD PTR [eax+116]
 	mov edi, DWORD PTR [eax+120]

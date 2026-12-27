@@ -45,8 +45,6 @@ func init() {
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok true and ret what it returns.
-//
 // # Safety
 //
 //   - ek must be valid for reads of 1184 bytes.
@@ -54,7 +52,7 @@ func init() {
 //     end of the address space (no Go object does).
 //
 //go:noescape
-func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32, ok bool)
+func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32)
 
 // vgMLKEM768CheckEkAVX2 implements The ML-KEM-768 encapsulation key check (FIPS
 // 203 §7.2): returns 1 if every 12-bit integer that the first 1152 bytes of *ek
@@ -68,8 +66,6 @@ func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32, ok bool)
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok true and ret what it returns.
-//
 // # Safety
 //
 //   - ek must be valid for reads of 1184 bytes.
@@ -78,7 +74,7 @@ func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32, ok bool)
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLKEM768CheckEkAVX2(ek *[1184]byte) (ret uint32, ok bool)
+func vgMLKEM768CheckEkAVX2(ek *[1184]byte) (ret uint32)
 
 // vgMLKEM768EncapsHVBMI2 implements ML-KEM-768 encapsulation with given
 // randomness and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203
@@ -97,10 +93,6 @@ func vgMLKEM768CheckEkAVX2(ek *[1184]byte) (ret uint32, ok bool)
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -124,7 +116,7 @@ func vgMLKEM768CheckEkAVX2(ek *[1184]byte) (ret uint32, ok bool)
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
-func vgMLKEM768EncapsHVBMI2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768EncapsHVBMI2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768EncapsVBMI2 implements ML-KEM-768 encapsulation with given
 // randomness, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the
@@ -142,10 +134,6 @@ func vgMLKEM768EncapsHVBMI2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]b
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -167,7 +155,7 @@ func vgMLKEM768EncapsHVBMI2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]b
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
-func vgMLKEM768EncapsVBMI2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768EncapsVBMI2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768KeygenMatrixVBMI2 implements ML-KEM-768 key generation from a seed,
 // ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also keep the
@@ -191,10 +179,6 @@ func vgMLKEM768EncapsVBMI2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 64 bytes.
@@ -215,7 +199,7 @@ func vgMLKEM768EncapsVBMI2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
-func vgMLKEM768KeygenMatrixVBMI2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768KeygenMatrixVBMI2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768DecapsMatrixVBMI2 implements ML-KEM-768 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -241,10 +225,6 @@ func vgMLKEM768KeygenMatrixVBMI2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte,
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - dk must be valid for reads of 7016 bytes.
@@ -264,7 +244,7 @@ func vgMLKEM768KeygenMatrixVBMI2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte,
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
-func vgMLKEM768DecapsMatrixVBMI2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768DecapsMatrixVBMI2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM1024EncapsHVBMI2 implements ML-KEM-1024 encapsulation with given
 // randomness and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203
@@ -283,10 +263,6 @@ func vgMLKEM768DecapsMatrixVBMI2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, 
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -310,7 +286,7 @@ func vgMLKEM768DecapsMatrixVBMI2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, 
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
-func vgMLKEM1024EncapsHVBMI2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024EncapsHVBMI2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024EncapsVBMI2 implements ML-KEM-1024 encapsulation with given
 // randomness, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the
@@ -328,10 +304,6 @@ func vgMLKEM1024EncapsHVBMI2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -353,7 +325,7 @@ func vgMLKEM1024EncapsHVBMI2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
-func vgMLKEM1024EncapsVBMI2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024EncapsVBMI2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024KeygenMatrixVBMI2 implements ML-KEM-1024 key generation from a
 // seed, ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also
@@ -377,10 +349,6 @@ func vgMLKEM1024EncapsVBMI2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[156
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 64 bytes.
@@ -401,7 +369,7 @@ func vgMLKEM1024EncapsVBMI2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[156
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
-func vgMLKEM1024KeygenMatrixVBMI2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024KeygenMatrixVBMI2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024DecapsMatrixVBMI2 implements ML-KEM-1024 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -427,10 +395,6 @@ func vgMLKEM1024KeygenMatrixVBMI2(seed *[64]byte, ek *[1568]byte, dk *[11368]byt
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - dk must be valid for reads of 11368 bytes.
@@ -450,7 +414,7 @@ func vgMLKEM1024KeygenMatrixVBMI2(seed *[64]byte, ek *[1568]byte, dk *[11368]byt
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
-func vgMLKEM1024DecapsMatrixVBMI2(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024DecapsMatrixVBMI2(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM768EncapsHAVX512 implements ML-KEM-768 encapsulation with given
 // randomness and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203
@@ -469,10 +433,6 @@ func vgMLKEM1024DecapsMatrixVBMI2(dk *[11368]byte, ct *[1568]byte, key *[32]byte
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -496,7 +456,7 @@ func vgMLKEM1024DecapsMatrixVBMI2(dk *[11368]byte, ct *[1568]byte, key *[32]byte
 //     features.
 //
 //go:noescape
-func vgMLKEM768EncapsHAVX512(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768EncapsHAVX512(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768EncapsAVX512 implements ML-KEM-768 encapsulation with given
 // randomness, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the
@@ -514,10 +474,6 @@ func vgMLKEM768EncapsHAVX512(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -539,7 +495,7 @@ func vgMLKEM768EncapsHAVX512(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]
 //     features.
 //
 //go:noescape
-func vgMLKEM768EncapsAVX512(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768EncapsAVX512(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768KeygenMatrixAVX512 implements ML-KEM-768 key generation from a
 // seed, ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also
@@ -563,10 +519,6 @@ func vgMLKEM768EncapsAVX512(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[108
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 64 bytes.
@@ -587,7 +539,7 @@ func vgMLKEM768EncapsAVX512(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[108
 //     features.
 //
 //go:noescape
-func vgMLKEM768KeygenMatrixAVX512(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768KeygenMatrixAVX512(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768DecapsMatrixAVX512 implements ML-KEM-768 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -613,10 +565,6 @@ func vgMLKEM768KeygenMatrixAVX512(seed *[64]byte, ek *[1184]byte, dk *[7016]byte
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - dk must be valid for reads of 7016 bytes.
@@ -636,7 +584,7 @@ func vgMLKEM768KeygenMatrixAVX512(seed *[64]byte, ek *[1184]byte, dk *[7016]byte
 //     features.
 //
 //go:noescape
-func vgMLKEM768DecapsMatrixAVX512(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768DecapsMatrixAVX512(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM1024EncapsHAVX512 implements ML-KEM-1024 encapsulation with given
 // randomness and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203
@@ -655,10 +603,6 @@ func vgMLKEM768DecapsMatrixAVX512(dk *[7016]byte, ct *[1088]byte, key *[32]byte,
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -682,7 +626,7 @@ func vgMLKEM768DecapsMatrixAVX512(dk *[7016]byte, ct *[1088]byte, key *[32]byte,
 //     features.
 //
 //go:noescape
-func vgMLKEM1024EncapsHAVX512(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024EncapsHAVX512(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024EncapsAVX512 implements ML-KEM-1024 encapsulation with given
 // randomness, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the
@@ -700,10 +644,6 @@ func vgMLKEM1024EncapsHAVX512(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -725,7 +665,7 @@ func vgMLKEM1024EncapsHAVX512(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32
 //     features.
 //
 //go:noescape
-func vgMLKEM1024EncapsAVX512(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024EncapsAVX512(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024KeygenMatrixAVX512 implements ML-KEM-1024 key generation from a
 // seed, ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also
@@ -749,10 +689,6 @@ func vgMLKEM1024EncapsAVX512(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[15
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 64 bytes.
@@ -773,7 +709,7 @@ func vgMLKEM1024EncapsAVX512(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[15
 //     features.
 //
 //go:noescape
-func vgMLKEM1024KeygenMatrixAVX512(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024KeygenMatrixAVX512(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024DecapsMatrixAVX512 implements ML-KEM-1024 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -799,10 +735,6 @@ func vgMLKEM1024KeygenMatrixAVX512(seed *[64]byte, ek *[1568]byte, dk *[11368]by
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - dk must be valid for reads of 11368 bytes.
@@ -822,7 +754,7 @@ func vgMLKEM1024KeygenMatrixAVX512(seed *[64]byte, ek *[1568]byte, dk *[11368]by
 //     features.
 //
 //go:noescape
-func vgMLKEM1024DecapsMatrixAVX512(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024DecapsMatrixAVX512(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM768EncapsHAVX2 implements ML-KEM-768 encapsulation with given
 // randomness and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203
@@ -841,10 +773,6 @@ func vgMLKEM1024DecapsMatrixAVX512(dk *[11368]byte, ct *[1568]byte, key *[32]byt
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -867,7 +795,7 @@ func vgMLKEM1024DecapsMatrixAVX512(dk *[11368]byte, ct *[1568]byte, key *[32]byt
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLKEM768EncapsHAVX2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768EncapsHAVX2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768EncapsAVX2 implements ML-KEM-768 encapsulation with given
 // randomness, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the
@@ -885,10 +813,6 @@ func vgMLKEM768EncapsHAVX2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]by
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -909,7 +833,7 @@ func vgMLKEM768EncapsHAVX2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]by
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLKEM768EncapsAVX2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768EncapsAVX2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768KeygenMatrixAVX2 implements ML-KEM-768 key generation from a seed,
 // ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also keep the
@@ -933,10 +857,6 @@ func vgMLKEM768EncapsAVX2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 64 bytes.
@@ -956,7 +876,7 @@ func vgMLKEM768EncapsAVX2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLKEM768KeygenMatrixAVX2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768KeygenMatrixAVX2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768DecapsMatrixAVX2 implements ML-KEM-768 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -982,10 +902,6 @@ func vgMLKEM768KeygenMatrixAVX2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, 
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - dk must be valid for reads of 7016 bytes.
@@ -1004,7 +920,7 @@ func vgMLKEM768KeygenMatrixAVX2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, 
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLKEM768DecapsMatrixAVX2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768DecapsMatrixAVX2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM1024EncapsHAVX2 implements ML-KEM-1024 encapsulation with given
 // randomness and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203
@@ -1023,10 +939,6 @@ func vgMLKEM768DecapsMatrixAVX2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, s
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1049,7 +961,7 @@ func vgMLKEM768DecapsMatrixAVX2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, s
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLKEM1024EncapsHAVX2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024EncapsHAVX2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024EncapsAVX2 implements ML-KEM-1024 encapsulation with given
 // randomness, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the
@@ -1067,10 +979,6 @@ func vgMLKEM1024EncapsHAVX2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]b
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1091,7 +999,7 @@ func vgMLKEM1024EncapsHAVX2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]b
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLKEM1024EncapsAVX2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024EncapsAVX2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024KeygenMatrixAVX2 implements ML-KEM-1024 key generation from a
 // seed, ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also
@@ -1115,10 +1023,6 @@ func vgMLKEM1024EncapsAVX2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 64 bytes.
@@ -1138,7 +1042,7 @@ func vgMLKEM1024EncapsAVX2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLKEM1024KeygenMatrixAVX2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024KeygenMatrixAVX2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024DecapsMatrixAVX2 implements ML-KEM-1024 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -1164,10 +1068,6 @@ func vgMLKEM1024KeygenMatrixAVX2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - dk must be valid for reads of 11368 bytes.
@@ -1186,7 +1086,7 @@ func vgMLKEM1024KeygenMatrixAVX2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLKEM1024DecapsMatrixAVX2(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024DecapsMatrixAVX2(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM768EncapsHAVX implements ML-KEM-768 encapsulation with given
 // randomness and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203
@@ -1205,10 +1105,6 @@ func vgMLKEM1024DecapsMatrixAVX2(dk *[11368]byte, ct *[1568]byte, key *[32]byte,
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1231,7 +1127,7 @@ func vgMLKEM1024DecapsMatrixAVX2(dk *[11368]byte, ct *[1568]byte, key *[32]byte,
 //   - The CPU must support the avx CPU feature.
 //
 //go:noescape
-func vgMLKEM768EncapsHAVX(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768EncapsHAVX(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768EncapsAVX implements ML-KEM-768 encapsulation with given
 // randomness, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the
@@ -1249,10 +1145,6 @@ func vgMLKEM768EncapsHAVX(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byt
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1273,7 +1165,7 @@ func vgMLKEM768EncapsHAVX(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byt
 //   - The CPU must support the avx CPU feature.
 //
 //go:noescape
-func vgMLKEM768EncapsAVX(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768EncapsAVX(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768KeygenMatrixAVX implements ML-KEM-768 key generation from a seed,
 // ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also keep the
@@ -1297,10 +1189,6 @@ func vgMLKEM768EncapsAVX(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]b
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 64 bytes.
@@ -1320,7 +1208,7 @@ func vgMLKEM768EncapsAVX(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]b
 //   - The CPU must support the avx CPU feature.
 //
 //go:noescape
-func vgMLKEM768KeygenMatrixAVX(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768KeygenMatrixAVX(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768DecapsMatrixAVX implements ML-KEM-768 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -1346,10 +1234,6 @@ func vgMLKEM768KeygenMatrixAVX(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, s
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - dk must be valid for reads of 7016 bytes.
@@ -1368,7 +1252,7 @@ func vgMLKEM768KeygenMatrixAVX(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, s
 //   - The CPU must support the avx CPU feature.
 //
 //go:noescape
-func vgMLKEM768DecapsMatrixAVX(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768DecapsMatrixAVX(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM1024EncapsHAVX implements ML-KEM-1024 encapsulation with given
 // randomness and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203
@@ -1387,10 +1271,6 @@ func vgMLKEM768DecapsMatrixAVX(dk *[7016]byte, ct *[1088]byte, key *[32]byte, sc
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1413,7 +1293,7 @@ func vgMLKEM768DecapsMatrixAVX(dk *[7016]byte, ct *[1088]byte, key *[32]byte, sc
 //   - The CPU must support the avx CPU feature.
 //
 //go:noescape
-func vgMLKEM1024EncapsHAVX(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024EncapsHAVX(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024EncapsAVX implements ML-KEM-1024 encapsulation with given
 // randomness, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the
@@ -1431,10 +1311,6 @@ func vgMLKEM1024EncapsHAVX(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]by
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1455,7 +1331,7 @@ func vgMLKEM1024EncapsHAVX(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]by
 //   - The CPU must support the avx CPU feature.
 //
 //go:noescape
-func vgMLKEM1024EncapsAVX(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024EncapsAVX(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024KeygenMatrixAVX implements ML-KEM-1024 key generation from a seed,
 // ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also keep the
@@ -1479,10 +1355,6 @@ func vgMLKEM1024EncapsAVX(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 64 bytes.
@@ -1502,7 +1374,7 @@ func vgMLKEM1024EncapsAVX(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]
 //   - The CPU must support the avx CPU feature.
 //
 //go:noescape
-func vgMLKEM1024KeygenMatrixAVX(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024KeygenMatrixAVX(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024DecapsMatrixAVX implements ML-KEM-1024 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -1528,10 +1400,6 @@ func vgMLKEM1024KeygenMatrixAVX(seed *[64]byte, ek *[1568]byte, dk *[11368]byte,
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - dk must be valid for reads of 11368 bytes.
@@ -1550,7 +1418,7 @@ func vgMLKEM1024KeygenMatrixAVX(seed *[64]byte, ek *[1568]byte, dk *[11368]byte,
 //   - The CPU must support the avx CPU feature.
 //
 //go:noescape
-func vgMLKEM1024DecapsMatrixAVX(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024DecapsMatrixAVX(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM768EncapsH implements ML-KEM-768 encapsulation with given randomness
 // and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm
@@ -1569,10 +1437,6 @@ func vgMLKEM1024DecapsMatrixAVX(dk *[11368]byte, ct *[1568]byte, key *[32]byte, 
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1594,7 +1458,7 @@ func vgMLKEM1024DecapsMatrixAVX(dk *[11368]byte, ct *[1568]byte, key *[32]byte, 
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768Encaps implements ML-KEM-768 encapsulation with given randomness,
 // ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the encapsulation
@@ -1612,10 +1476,6 @@ func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, 
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1635,7 +1495,7 @@ func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, 
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768KeygenMatrix implements ML-KEM-768 key generation from a seed,
 // ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also keep the
@@ -1659,10 +1519,6 @@ func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 64 bytes.
@@ -1681,7 +1537,7 @@ func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM768DecapsMatrix implements ML-KEM-768 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -1707,10 +1563,6 @@ func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scra
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - dk must be valid for reads of 7016 bytes.
@@ -1728,7 +1580,7 @@ func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scra
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
 
 // vgMLKEM1024EncapsH implements ML-KEM-1024 encapsulation with given randomness
 // and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm
@@ -1747,10 +1599,6 @@ func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scrat
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1772,7 +1620,7 @@ func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scrat
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024Encaps implements ML-KEM-1024 encapsulation with given randomness,
 // ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the encapsulation
@@ -1790,10 +1638,6 @@ func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte,
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -1813,7 +1657,7 @@ func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte,
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024KeygenMatrix implements ML-KEM-1024 key generation from a seed,
 // ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also keep the
@@ -1837,10 +1681,6 @@ func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byt
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - seed must be valid for reads of 64 bytes.
@@ -1859,7 +1699,7 @@ func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byt
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024DecapsMatrix implements ML-KEM-1024 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -1885,10 +1725,6 @@ func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, sc
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - dk must be valid for reads of 11368 bytes.
@@ -1906,7 +1742,7 @@ func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, sc
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLKEM1024DecapsMatrix(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+func vgMLKEM1024DecapsMatrix(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLKEM1024CheckEk implements The ML-KEM-1024 encapsulation key check (FIPS
 // 203 §7.2): returns 1 if every 12-bit integer that the first 1536 bytes of *ek
@@ -1920,8 +1756,6 @@ func vgMLKEM1024DecapsMatrix(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scr
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok true and ret what it returns.
-//
 // # Safety
 //
 //   - ek must be valid for reads of 1568 bytes.
@@ -1929,7 +1763,7 @@ func vgMLKEM1024DecapsMatrix(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scr
 //     end of the address space (no Go object does).
 //
 //go:noescape
-func vgMLKEM1024CheckEk(ek *[1568]byte) (ret uint32, ok bool)
+func vgMLKEM1024CheckEk(ek *[1568]byte) (ret uint32)
 
 // vgMLKEM1024CheckEkAVX2 implements The ML-KEM-1024 encapsulation key check
 // (FIPS 203 §7.2): returns 1 if every 12-bit integer that the first 1536 bytes
@@ -1943,8 +1777,6 @@ func vgMLKEM1024CheckEk(ek *[1568]byte) (ret uint32, ok bool)
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok true and ret what it returns.
-//
 // # Safety
 //
 //   - ek must be valid for reads of 1568 bytes.
@@ -1953,7 +1785,7 @@ func vgMLKEM1024CheckEk(ek *[1568]byte) (ret uint32, ok bool)
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLKEM1024CheckEkAVX2(ek *[1568]byte) (ret uint32, ok bool)
+func vgMLKEM1024CheckEkAVX2(ek *[1568]byte) (ret uint32)
 
 // MLKEM768CheckEkAuto implements The ML-KEM-768 encapsulation key check (FIPS
 // 203 §7.2): returns 1 if every 12-bit integer that the first 1152 bytes of *ek
@@ -1965,8 +1797,7 @@ func vgMLKEM1024CheckEkAVX2(ek *[1568]byte) (ret uint32, ok bool)
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLKEM768CheckEkAVX2,
-// vgMLKEM768CheckEk, and panics (CheckMode) if its stub did not run it: if
-// MXCSR's control bits are not the default.
+// vgMLKEM768CheckEk.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1978,15 +1809,10 @@ func vgMLKEM1024CheckEkAVX2(ek *[1568]byte) (ret uint32, ok bool)
 //   - ek must not overlap the return address on the stack, or wrap around the
 //     end of the address space (no Go object does).
 func MLKEM768CheckEkAuto(ek *[1184]byte) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX2 {
-		r, ok = vgMLKEM768CheckEkAVX2(ek)
-	} else {
-		r, ok = vgMLKEM768CheckEk(ek)
+		return vgMLKEM768CheckEkAVX2(ek)
 	}
-	CheckMode(ok)
-	return r
+	return vgMLKEM768CheckEk(ek)
 }
 
 // MLKEM768EncapsHAuto implements ML-KEM-768 encapsulation with given randomness
@@ -2006,8 +1832,7 @@ func MLKEM768CheckEkAuto(ek *[1184]byte) uint32 {
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLKEM768EncapsHVBMI2,
 // vgMLKEM768EncapsHAVX512, vgMLKEM768EncapsHAVX2, vgMLKEM768EncapsHAVX,
-// vgMLKEM768EncapsH, and panics (CheckMode) if its stub did not run it: if
-// MXCSR's control bits are not the default.
+// vgMLKEM768EncapsH.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2032,21 +1857,19 @@ func MLKEM768CheckEkAuto(ek *[1184]byte) uint32 {
 //     the stack or the 72 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 func MLKEM768EncapsHAuto(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useVBMI2 {
-		r, ok = vgMLKEM768EncapsHVBMI2(ek, h, m, key, ct, scratch)
-	} else if useAVX512 {
-		r, ok = vgMLKEM768EncapsHAVX512(ek, h, m, key, ct, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLKEM768EncapsHAVX2(ek, h, m, key, ct, scratch)
-	} else if useAVX {
-		r, ok = vgMLKEM768EncapsHAVX(ek, h, m, key, ct, scratch)
-	} else {
-		r, ok = vgMLKEM768EncapsH(ek, h, m, key, ct, scratch)
+		return vgMLKEM768EncapsHVBMI2(ek, h, m, key, ct, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX512 {
+		return vgMLKEM768EncapsHAVX512(ek, h, m, key, ct, scratch)
+	}
+	if useAVX2 {
+		return vgMLKEM768EncapsHAVX2(ek, h, m, key, ct, scratch)
+	}
+	if useAVX {
+		return vgMLKEM768EncapsHAVX(ek, h, m, key, ct, scratch)
+	}
+	return vgMLKEM768EncapsH(ek, h, m, key, ct, scratch)
 }
 
 // MLKEM768EncapsAuto implements ML-KEM-768 encapsulation with given randomness,
@@ -2065,8 +1888,7 @@ func MLKEM768EncapsHAuto(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLKEM768EncapsVBMI2,
 // vgMLKEM768EncapsAVX512, vgMLKEM768EncapsAVX2, vgMLKEM768EncapsAVX,
-// vgMLKEM768Encaps, and panics (CheckMode) if its stub did not run it: if
-// MXCSR's control bits are not the default.
+// vgMLKEM768Encaps.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2089,21 +1911,19 @@ func MLKEM768EncapsHAuto(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte
 //     stack or the 72 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLKEM768EncapsAuto(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useVBMI2 {
-		r, ok = vgMLKEM768EncapsVBMI2(ek, m, key, ct, scratch)
-	} else if useAVX512 {
-		r, ok = vgMLKEM768EncapsAVX512(ek, m, key, ct, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLKEM768EncapsAVX2(ek, m, key, ct, scratch)
-	} else if useAVX {
-		r, ok = vgMLKEM768EncapsAVX(ek, m, key, ct, scratch)
-	} else {
-		r, ok = vgMLKEM768Encaps(ek, m, key, ct, scratch)
+		return vgMLKEM768EncapsVBMI2(ek, m, key, ct, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX512 {
+		return vgMLKEM768EncapsAVX512(ek, m, key, ct, scratch)
+	}
+	if useAVX2 {
+		return vgMLKEM768EncapsAVX2(ek, m, key, ct, scratch)
+	}
+	if useAVX {
+		return vgMLKEM768EncapsAVX(ek, m, key, ct, scratch)
+	}
+	return vgMLKEM768Encaps(ek, m, key, ct, scratch)
 }
 
 // MLKEM768KeygenMatrixAuto implements ML-KEM-768 key generation from a seed,
@@ -2127,8 +1947,7 @@ func MLKEM768EncapsAuto(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]by
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLKEM768KeygenMatrixVBMI2,
 // vgMLKEM768KeygenMatrixAVX512, vgMLKEM768KeygenMatrixAVX2,
-// vgMLKEM768KeygenMatrixAVX, vgMLKEM768KeygenMatrix, and panics (CheckMode) if
-// its stub did not run it: if MXCSR's control bits are not the default.
+// vgMLKEM768KeygenMatrixAVX, vgMLKEM768KeygenMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2151,21 +1970,19 @@ func MLKEM768EncapsAuto(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]by
 //     stack or the 72 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLKEM768KeygenMatrixAuto(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useVBMI2 {
-		r, ok = vgMLKEM768KeygenMatrixVBMI2(seed, ek, dk, scratch)
-	} else if useAVX512 {
-		r, ok = vgMLKEM768KeygenMatrixAVX512(seed, ek, dk, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLKEM768KeygenMatrixAVX2(seed, ek, dk, scratch)
-	} else if useAVX {
-		r, ok = vgMLKEM768KeygenMatrixAVX(seed, ek, dk, scratch)
-	} else {
-		r, ok = vgMLKEM768KeygenMatrix(seed, ek, dk, scratch)
+		return vgMLKEM768KeygenMatrixVBMI2(seed, ek, dk, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX512 {
+		return vgMLKEM768KeygenMatrixAVX512(seed, ek, dk, scratch)
+	}
+	if useAVX2 {
+		return vgMLKEM768KeygenMatrixAVX2(seed, ek, dk, scratch)
+	}
+	if useAVX {
+		return vgMLKEM768KeygenMatrixAVX(seed, ek, dk, scratch)
+	}
+	return vgMLKEM768KeygenMatrix(seed, ek, dk, scratch)
 }
 
 // MLKEM768DecapsMatrixAuto implements ML-KEM-768 decapsulation,
@@ -2191,8 +2008,7 @@ func MLKEM768KeygenMatrixAuto(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, sc
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLKEM768DecapsMatrixVBMI2,
 // vgMLKEM768DecapsMatrixAVX512, vgMLKEM768DecapsMatrixAVX2,
-// vgMLKEM768DecapsMatrixAVX, vgMLKEM768DecapsMatrix, and panics (CheckMode) if
-// its stub did not run it: if MXCSR's control bits are not the default.
+// vgMLKEM768DecapsMatrixAVX, vgMLKEM768DecapsMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2214,21 +2030,19 @@ func MLKEM768KeygenMatrixAuto(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, sc
 //     stack or the 72 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLKEM768DecapsMatrixAuto(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useVBMI2 {
-		r, ok = vgMLKEM768DecapsMatrixVBMI2(dk, ct, key, scratch)
-	} else if useAVX512 {
-		r, ok = vgMLKEM768DecapsMatrixAVX512(dk, ct, key, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLKEM768DecapsMatrixAVX2(dk, ct, key, scratch)
-	} else if useAVX {
-		r, ok = vgMLKEM768DecapsMatrixAVX(dk, ct, key, scratch)
-	} else {
-		r, ok = vgMLKEM768DecapsMatrix(dk, ct, key, scratch)
+		return vgMLKEM768DecapsMatrixVBMI2(dk, ct, key, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX512 {
+		return vgMLKEM768DecapsMatrixAVX512(dk, ct, key, scratch)
+	}
+	if useAVX2 {
+		return vgMLKEM768DecapsMatrixAVX2(dk, ct, key, scratch)
+	}
+	if useAVX {
+		return vgMLKEM768DecapsMatrixAVX(dk, ct, key, scratch)
+	}
+	return vgMLKEM768DecapsMatrix(dk, ct, key, scratch)
 }
 
 // MLKEM1024EncapsHAuto implements ML-KEM-1024 encapsulation with given
@@ -2248,8 +2062,7 @@ func MLKEM768DecapsMatrixAuto(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scr
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLKEM1024EncapsHVBMI2,
 // vgMLKEM1024EncapsHAVX512, vgMLKEM1024EncapsHAVX2, vgMLKEM1024EncapsHAVX,
-// vgMLKEM1024EncapsH, and panics (CheckMode) if its stub did not run it: if
-// MXCSR's control bits are not the default.
+// vgMLKEM1024EncapsH.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2274,21 +2087,19 @@ func MLKEM768DecapsMatrixAuto(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scr
 //     the stack or the 72 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 func MLKEM1024EncapsHAuto(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useVBMI2 {
-		r, ok = vgMLKEM1024EncapsHVBMI2(ek, h, m, key, ct, scratch)
-	} else if useAVX512 {
-		r, ok = vgMLKEM1024EncapsHAVX512(ek, h, m, key, ct, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLKEM1024EncapsHAVX2(ek, h, m, key, ct, scratch)
-	} else if useAVX {
-		r, ok = vgMLKEM1024EncapsHAVX(ek, h, m, key, ct, scratch)
-	} else {
-		r, ok = vgMLKEM1024EncapsH(ek, h, m, key, ct, scratch)
+		return vgMLKEM1024EncapsHVBMI2(ek, h, m, key, ct, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX512 {
+		return vgMLKEM1024EncapsHAVX512(ek, h, m, key, ct, scratch)
+	}
+	if useAVX2 {
+		return vgMLKEM1024EncapsHAVX2(ek, h, m, key, ct, scratch)
+	}
+	if useAVX {
+		return vgMLKEM1024EncapsHAVX(ek, h, m, key, ct, scratch)
+	}
+	return vgMLKEM1024EncapsH(ek, h, m, key, ct, scratch)
 }
 
 // MLKEM1024EncapsAuto implements ML-KEM-1024 encapsulation with given
@@ -2307,8 +2118,7 @@ func MLKEM1024EncapsHAuto(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byt
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLKEM1024EncapsVBMI2,
 // vgMLKEM1024EncapsAVX512, vgMLKEM1024EncapsAVX2, vgMLKEM1024EncapsAVX,
-// vgMLKEM1024Encaps, and panics (CheckMode) if its stub did not run it: if
-// MXCSR's control bits are not the default.
+// vgMLKEM1024Encaps.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2331,21 +2141,19 @@ func MLKEM1024EncapsHAuto(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byt
 //     stack or the 72 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLKEM1024EncapsAuto(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useVBMI2 {
-		r, ok = vgMLKEM1024EncapsVBMI2(ek, m, key, ct, scratch)
-	} else if useAVX512 {
-		r, ok = vgMLKEM1024EncapsAVX512(ek, m, key, ct, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLKEM1024EncapsAVX2(ek, m, key, ct, scratch)
-	} else if useAVX {
-		r, ok = vgMLKEM1024EncapsAVX(ek, m, key, ct, scratch)
-	} else {
-		r, ok = vgMLKEM1024Encaps(ek, m, key, ct, scratch)
+		return vgMLKEM1024EncapsVBMI2(ek, m, key, ct, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX512 {
+		return vgMLKEM1024EncapsAVX512(ek, m, key, ct, scratch)
+	}
+	if useAVX2 {
+		return vgMLKEM1024EncapsAVX2(ek, m, key, ct, scratch)
+	}
+	if useAVX {
+		return vgMLKEM1024EncapsAVX(ek, m, key, ct, scratch)
+	}
+	return vgMLKEM1024Encaps(ek, m, key, ct, scratch)
 }
 
 // MLKEM1024KeygenMatrixAuto implements ML-KEM-1024 key generation from a seed,
@@ -2369,8 +2177,7 @@ func MLKEM1024EncapsAuto(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]b
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLKEM1024KeygenMatrixVBMI2,
 // vgMLKEM1024KeygenMatrixAVX512, vgMLKEM1024KeygenMatrixAVX2,
-// vgMLKEM1024KeygenMatrixAVX, vgMLKEM1024KeygenMatrix, and panics (CheckMode)
-// if its stub did not run it: if MXCSR's control bits are not the default.
+// vgMLKEM1024KeygenMatrixAVX, vgMLKEM1024KeygenMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2393,21 +2200,19 @@ func MLKEM1024EncapsAuto(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]b
 //     stack or the 72 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLKEM1024KeygenMatrixAuto(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useVBMI2 {
-		r, ok = vgMLKEM1024KeygenMatrixVBMI2(seed, ek, dk, scratch)
-	} else if useAVX512 {
-		r, ok = vgMLKEM1024KeygenMatrixAVX512(seed, ek, dk, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLKEM1024KeygenMatrixAVX2(seed, ek, dk, scratch)
-	} else if useAVX {
-		r, ok = vgMLKEM1024KeygenMatrixAVX(seed, ek, dk, scratch)
-	} else {
-		r, ok = vgMLKEM1024KeygenMatrix(seed, ek, dk, scratch)
+		return vgMLKEM1024KeygenMatrixVBMI2(seed, ek, dk, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX512 {
+		return vgMLKEM1024KeygenMatrixAVX512(seed, ek, dk, scratch)
+	}
+	if useAVX2 {
+		return vgMLKEM1024KeygenMatrixAVX2(seed, ek, dk, scratch)
+	}
+	if useAVX {
+		return vgMLKEM1024KeygenMatrixAVX(seed, ek, dk, scratch)
+	}
+	return vgMLKEM1024KeygenMatrix(seed, ek, dk, scratch)
 }
 
 // MLKEM1024DecapsMatrixAuto implements ML-KEM-1024 decapsulation,
@@ -2433,8 +2238,7 @@ func MLKEM1024KeygenMatrixAuto(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, 
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLKEM1024DecapsMatrixVBMI2,
 // vgMLKEM1024DecapsMatrixAVX512, vgMLKEM1024DecapsMatrixAVX2,
-// vgMLKEM1024DecapsMatrixAVX, vgMLKEM1024DecapsMatrix, and panics (CheckMode)
-// if its stub did not run it: if MXCSR's control bits are not the default.
+// vgMLKEM1024DecapsMatrixAVX, vgMLKEM1024DecapsMatrix.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2456,21 +2260,19 @@ func MLKEM1024KeygenMatrixAuto(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, 
 //     stack or the 72 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLKEM1024DecapsMatrixAuto(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useVBMI2 {
-		r, ok = vgMLKEM1024DecapsMatrixVBMI2(dk, ct, key, scratch)
-	} else if useAVX512 {
-		r, ok = vgMLKEM1024DecapsMatrixAVX512(dk, ct, key, scratch)
-	} else if useAVX2 {
-		r, ok = vgMLKEM1024DecapsMatrixAVX2(dk, ct, key, scratch)
-	} else if useAVX {
-		r, ok = vgMLKEM1024DecapsMatrixAVX(dk, ct, key, scratch)
-	} else {
-		r, ok = vgMLKEM1024DecapsMatrix(dk, ct, key, scratch)
+		return vgMLKEM1024DecapsMatrixVBMI2(dk, ct, key, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX512 {
+		return vgMLKEM1024DecapsMatrixAVX512(dk, ct, key, scratch)
+	}
+	if useAVX2 {
+		return vgMLKEM1024DecapsMatrixAVX2(dk, ct, key, scratch)
+	}
+	if useAVX {
+		return vgMLKEM1024DecapsMatrixAVX(dk, ct, key, scratch)
+	}
+	return vgMLKEM1024DecapsMatrix(dk, ct, key, scratch)
 }
 
 // MLKEM1024CheckEkAuto implements The ML-KEM-1024 encapsulation key check (FIPS
@@ -2483,8 +2285,7 @@ func MLKEM1024DecapsMatrixAuto(dk *[11368]byte, ct *[1568]byte, key *[32]byte, s
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgMLKEM1024CheckEkAVX2,
-// vgMLKEM1024CheckEk, and panics (CheckMode) if its stub did not run it: if
-// MXCSR's control bits are not the default.
+// vgMLKEM1024CheckEk.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2496,22 +2297,8 @@ func MLKEM1024DecapsMatrixAuto(dk *[11368]byte, ct *[1568]byte, key *[32]byte, s
 //   - ek must not overlap the return address on the stack, or wrap around the
 //     end of the address space (no Go object does).
 func MLKEM1024CheckEkAuto(ek *[1568]byte) uint32 {
-	var r uint32
-	var ok bool
 	if useAVX2 {
-		r, ok = vgMLKEM1024CheckEkAVX2(ek)
-	} else {
-		r, ok = vgMLKEM1024CheckEk(ek)
+		return vgMLKEM1024CheckEkAVX2(ek)
 	}
-	CheckMode(ok)
-	return r
-}
-
-// CheckMode panics unless ok: a stub returns ok false only if MXCSR's control
-// bits are not the default (see each stub's documentation).
-func CheckMode(ok bool) {
-	if !ok {
-		// Go code never does that.
-		panic("mlkem: internal error: MXCSR's control bits are not the default")
-	}
+	return vgMLKEM1024CheckEk(ek)
 }

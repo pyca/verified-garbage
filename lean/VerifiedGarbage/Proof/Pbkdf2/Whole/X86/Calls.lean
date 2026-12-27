@@ -167,20 +167,21 @@ theorem back_repr {S : StreamingHash} (hR : ReprOK S) (hS : S.stateBytes ≤ 2 ^
 /-! ## HMAC's `init`, in a frame of its arguments -/
 
 /-- The five words of `init`'s frame, last to first. -/
-abbrev hi5 : List Reg := [.ebp, .ecx, .edx, .esi, .edi]
+abbrev hi5 (b : Reg := .ebp) : List Reg := [b, .ecx, .edx, .esi, .edi]
 
 /-- What a framed call of HMAC's `init` needs of the state before its push:
 the states at `inn` and `out` in `edi` and `esi`, the `kl` bytes of key at
-`k` in `edx` and `ecx`, and `8 Wi` bytes of scratch space at `sc` in `ebp`;
+`k` in `edx` and `ecx`, and `8 Wi` bytes of scratch space at `sc` in `b`;
 the regions the callee may read and write; that they are disjoint as it
 needs, and from the 76 bytes below `esp`; and that none of them wraps
 around. -/
-structure HiArgs (S : StreamingHash) (Wi : Nat) (s : State) (inn out k sc : BitVec 32) (kl : Nat) : Prop where
+structure HiArgs (S : StreamingHash) (Wi : Nat) (s : State) (inn out k sc : BitVec 32) (kl : Nat)
+    (b : Reg := .ebp) : Prop where
   edi : s.gpr .edi = inn
   esi : s.gpr .esi = out
   edx : s.gpr .edx = k
   ecx : s.gpr .ecx = BitVec.ofNat 32 kl
-  ebp : s.gpr .ebp = sc
+  ebp : s.gpr b = sc
   klB : kl ≤ S.H.blockSize
   kl32 : kl < 2 ^ 32
   sp : 76 ≤ (s.gpr .esp).toNat
@@ -200,6 +201,7 @@ structure HiArgs (S : StreamingHash) (Wi : Nat) (s : State) (inn out k sc : BitV
   no : out.toNat + S.stateBytes ≤ 2 ^ 32
   nk : k.toNat + kl ≤ 2 ^ 32
   nsc : sc.toNat + Wi * 8 ≤ 2 ^ 32
+  hb : b ≠ .esp := by decide
 
 /-- The regions `init` is given. -/
 abbrev HiArgs.rd (k : BitVec 32) (kl : Nat) : List Region := [⟨k.setWidth 64, kl⟩]
@@ -209,8 +211,8 @@ abbrev HiArgs.wr (S : StreamingHash) (Wi : Nat) (sp inn out sc : BitVec 32) : Li
 
 /-- `init`'s precondition on its entry state `t`, after a frame of its five
 arguments pushed from a state that `HiArgs` describes. -/
-theorem HiArgs.pre_of {S : StreamingHash} {Wi : Nat} {s : State} {inn out k sc : BitVec 32} {kl : Nat}
-    (h : HiArgs S Wi s inn out k sc kl) {t : State} (hsp : t.gpr .esp = s.gpr .esp - BitVec.ofNat 32 24)
+theorem HiArgs.pre_of {S : StreamingHash} {Wi : Nat} {s : State} {inn out k sc : BitVec 32} {kl : Nat} {b : Reg}
+    (h : HiArgs S Wi s inn out k sc kl b) {t : State} (hsp : t.gpr .esp = s.gpr .esp - BitVec.ofNat 32 24)
     (a0 : arg t 0 = inn) (a1 : arg t 1 = out) (a2 : arg t 2 = k) (a3 : arg t 3 = BitVec.ofNat 32 kl)
     (a4 : arg t 4 = sc) (hA : argAddr t 0 = (s.gpr .esp - BitVec.ofNat 32 20).setWidth 64)
     (hrd : t.rd = HiArgs.rd k kl) (hwr : t.wr = HiArgs.wr S Wi (s.gpr .esp) inn out sc) :
@@ -249,29 +251,35 @@ theorem init_post {S : StreamingHash} {Wi : Nat} {t t' : State} {inn out k : Bit
   exact h
 
 namespace HiArgs
-variable {S : StreamingHash} {Wi : Nat} {s : State} {inn out k sc : BitVec 32} {kl : Nat}
-  (h : HiArgs S Wi s inn out k sc kl)
+variable {S : StreamingHash} {Wi : Nat} {s : State} {inn out k sc : BitVec 32} {kl : Nat} {b : Reg}
+  (h : HiArgs S Wi s inn out k sc kl b)
 include h
 
-theorem fit : 4 * hi5.length + 4 ≤ (s.gpr .esp).toNat := by have := h.sp; simp only [List.length_cons, List.length_nil]; omega_arith
+theorem fit : 4 * (hi5 b).length + 4 ≤ (s.gpr .esp).toNat := by
+  have := h.sp; simp only [List.length_cons, List.length_nil]; omega_arith
 
-omit h in
-theorem nesp : Reg.esp ∉ hi5 := by decide
+theorem nesp : Reg.esp ∉ hi5 b := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+  exact ⟨fun e => h.hb e.symm, by decide, by decide, by decide, by decide⟩
 
-theorem a0 : arg (pushed hi5 s).callEntry 0 = inn := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.edi
-theorem a1 : arg (pushed hi5 s).callEntry 1 = out := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.esi
-theorem a2 : arg (pushed hi5 s).callEntry 2 = k := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.edx
-theorem a3 : arg (pushed hi5 s).callEntry 3 = BitVec.ofNat 32 kl := by
-  rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.ecx
-theorem a4 : arg (pushed hi5 s).callEntry 4 = sc := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.ebp
+theorem a0 : arg (pushed (hi5 b) s).callEntry 0 = inn := by
+  rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.edi
+theorem a1 : arg (pushed (hi5 b) s).callEntry 1 = out := by
+  rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.esi
+theorem a2 : arg (pushed (hi5 b) s).callEntry 2 = k := by
+  rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.edx
+theorem a3 : arg (pushed (hi5 b) s).callEntry 3 = BitVec.ofNat 32 kl := by
+  rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.ecx
+theorem a4 : arg (pushed (hi5 b) s).callEntry 4 = sc := by
+  rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.ebp
 
 theorem pre : (Proof.Hmac.initScratchContract S Wi X86.abi 48).pre
-    ((pushed hi5 s).callEntry.withRegions (HiArgs.rd k kl) (HiArgs.wr S Wi (s.gpr .esp) inn out sc)) :=
+    ((pushed (hi5 b) s).callEntry.withRegions (HiArgs.rd k kl) (HiArgs.wr S Wi (s.gpr .esp) inn out sc)) :=
   h.pre_of (by rw [State.withRegions_gpr, callEntry_esp']; rfl) (by rw [arg_withRegions, h.a0])
     (by rw [arg_withRegions, h.a1]) (by rw [arg_withRegions, h.a2]) (by rw [arg_withRegions, h.a3])
     (by rw [arg_withRegions, h.a4]) (by rw [argAddr_withRegions, callEntry_argAddr0]; rfl) rfl rfl
 
-theorem callPre : CallPre (Proof.Hmac.initScratchContract S Wi X86.abi 48) hi5 (HiArgs.rd k kl)
+theorem callPre : CallPre (Proof.Hmac.initScratchContract S Wi X86.abi 48) (hi5 b) (HiArgs.rd k kl)
     (HiArgs.wr S Wi (s.gpr .esp) inn out sc) s := by
   refine ⟨h.pre, ?_, ?_⟩
   · intro a n ⟨q, hq, hc⟩
@@ -297,14 +305,15 @@ end HiArgs
 
 theorem hi_frame {S : StreamingHash} {Wi : Nat} {n : String} {c : Prog isa} (hR : ReprOK S)
     (hv : Sound c (Proof.Hmac.initScratchContract S Wi X86.abi 48)) (hsp : NoSp c) (hsu : stackUse c ≤ 48)
-    {s : State} {inn out k sc : BitVec 32} {kl : Nat} (h : HiArgs S Wi s inn out k sc kl) {Q : State → Prop}
+    {s : State} {inn out k sc : BitVec 32} {kl : Nat} {b : Reg} (h : HiArgs S Wi s inn out k sc kl b)
+    {Q : State → Prop}
     (hQ : ∀ s', After s [⟨inn.setWidth 64, S.stateBytes⟩, ⟨out.setWidth 64, S.stateBytes⟩,
         ⟨sc.setWidth 64, Wi * 8⟩] s' →
       S.Repr s'.mem (inn.setWidth 64) (xorPad (blockKey S.H (bytesAt s.mem (k.setWidth 64) kl)) ipad) →
       S.Repr s'.mem (out.setWidth 64) (xorPad (blockKey S.H (bytesAt s.mem (k.setWidth 64) kl)) opad) → Q s') :
-    WP isa (.frame (.push hi5) (.call n c) (.pop .eax hi5.length)) s Q := by
+    WP isa (.frame (.push (hi5 b)) (.call n c) (.pop .eax (hi5 b).length)) s Q := by
   have e := h.sp
-  refine WP.callWith hv.ok hsp (by simp) HiArgs.nesp (by simp only [List.length_cons, List.length_nil]; omega_arith)
+  refine WP.callWith hv.ok hsp (by simp) h.nesp (by simp only [List.length_cons, List.length_nil]; omega_arith)
     h.callPre fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
   have f'' : Frame ([⟨inn.setWidth 64, S.stateBytes⟩, ⟨out.setWidth 64, S.stateBytes⟩, ⟨sc.setWidth 64, Wi * 8⟩] ++
       [below (s.gpr .esp) 76]) s.mem s'.mem := by
@@ -316,21 +325,21 @@ theorem hi_frame {S : StreamingHash} {Wi : Nat} {n : String} {c : Prog isa} (hR 
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), fun _ h => h⟩
     · exact ⟨_, by simp, args_sub e (n := 5) (by decide)⟩
     · exact ⟨_, by simp, below_sub (by simp only [List.length_cons, List.length_nil]; omega_arith) e⟩
-  have post' := init_post h.kl32 (t := (pushed hi5 s).callEntry.withRegions (HiArgs.rd k kl)
+  have post' := init_post h.kl32 (t := (pushed (hi5 b) s).callEntry.withRegions (HiArgs.rd k kl)
     (HiArgs.wr S Wi (s.gpr .esp) inn out sc)) (by rw [arg_withRegions, h.a0]) (by rw [arg_withRegions, h.a1])
     (by rw [arg_withRegions, h.a2]) (by rw [arg_withRegions, h.a3]) post
-  have ek : bytesAt (pushed hi5 s).callEntry.mem (k.setWidth 64) kl = bytesAt s.mem (k.setWidth 64) kl :=
-    entry_bytes HiArgs.nesp (by decide) e h.b_k (by have := h.kl32; omega_arith)
+  have ek : bytesAt (pushed (hi5 b) s).callEntry.mem (k.setWidth 64) kl = bytesAt s.mem (k.setWidth 64) kl :=
+    entry_bytes h.nesp (by simp) e h.b_k (by have := h.kl32; omega_arith)
   rw [State.withRegions_mem, ek] at post'
-  exact hQ s' ⟨rd', wr', cs', f''⟩ (back_repr hR (by have := h.ni; omega_arith) (by decide) e m₂ h.b_i post'.1)
-    (back_repr hR (by have := h.no; omega_arith) (by decide) e m₂ h.b_o post'.2)
+  exact hQ s' ⟨rd', wr', cs', f''⟩ (back_repr hR (by have := h.ni; omega_arith) (by simp) e m₂ h.b_i post'.1)
+    (back_repr hR (by have := h.no; omega_arith) (by simp) e m₂ h.b_o post'.2)
 
 theorem hi_rel {S : StreamingHash} {Wi : Nat} {n : String} {c : Prog isa}
     (hv : Sound c (Proof.Hmac.initScratchContract S Wi X86.abi 48)) {P : State → State → Prop}
-    {sp inn out k sc : BitVec 32} {kl : Nat}
-    (h : ∀ s s', P s s' → HiArgs S Wi s inn out k sc kl ∧ HiArgs S Wi s' inn out k sc kl ∧
+    {sp inn out k sc : BitVec 32} {kl : Nat} {b : Reg}
+    (h : ∀ s s', P s s' → HiArgs S Wi s inn out k sc kl b ∧ HiArgs S Wi s' inn out k sc kl b ∧
       s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
-    RelCT isa P (.frame (.push hi5) (.call n c) (.pop .eax hi5.length)) fun _ _ => True := by
+    RelCT isa P (.frame (.push (hi5 b)) (.call n c) (.pop .eax (hi5 b).length)) fun _ _ => True := by
   refine RelCT.callWith hv.ok hv.ct (HiArgs.rd k kl) (HiArgs.wr S Wi sp inn out sc) fun s s' hp => ?_
   obtain ⟨a, a', e, e'⟩ := h s s' hp
   have c := a.callPre

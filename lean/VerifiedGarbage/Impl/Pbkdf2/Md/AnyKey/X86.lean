@@ -16,7 +16,7 @@ key of at most a block) is called with the key or its digest.
 `scratch` has `pbkdf2`'s working space, `W + S` words, laid out as its
 (`Impl/Pbkdf2/Whole/X86.lean`): the working space of the functions we call
 (`8 W` bytes), our caller's `ebx`, `esi`, `edi` and `ebp`, and for a long key
-the working state (at `stWO`) and its digest (at `hkO`). `ebp` is always
+the working state (at `stWO`) and its digest (at `hkO`). `ebx` is always
 `scratch`; our arguments are read from the stack whenever they are needed.
 Every call passes its arguments in a frame of their own, pushed last to
 first. The only branch is on `key_len`, which is public.
@@ -39,10 +39,10 @@ namespace Fns
 
 variable (F : Fns)
 
-/-- Our caller's registers into `scratch` (argument 4), which `ebp` then
+/-- Our caller's registers into `scratch` (argument 4), which `ebx` then
 holds. -/
 def anyPrologue : List Instr :=
-  ([.mov .eax (argM 4)] : List Instr) ++ F.L.save ++ ([.mov .ebp (.reg .eax)] : List Instr)
+  ([.mov .eax (argM 4)] : List Instr) ++ F.L.save ++ ([.mov .ebx (.reg .eax)] : List Instr)
 
 /-- `key_len`, compared with `B + 1`. -/
 def anyCmp : List Instr := [.mov .ecx (argM 3), .alu .cmp .ecx (.imm (BitVec.ofNat 32 (F.H.B + 1)))]
@@ -52,17 +52,17 @@ def anyHk3 : List Instr := [.mov .eax (.imm 0), .mov .esi (.imm 0), .mov .ecx (a
 
 /-- `finalize`'s arguments: the key's length as the count, and the digest into
 `scratch`. -/
-def anyHk5 : List Instr := ([.mov .eax (argM 3), .mov .ecx (.imm 0)] : List Instr) ++ scr .edx F.hkO
+def anyHk5 : List Instr := ([.mov .eax (argM 3), .mov .ecx (.imm 0)] : List Instr) ++ scr .edx F.hkO .ebx
 
 /-- A key longer than a block: its digest is the key. -/
 def anyHashKey : Prog isa :=
-  .seq (.block (scr .edi F.stWO))
+  .seq (.block (scr .edi F.stWO .ebx))
   (.seq (F.H.callInit .edi)
   (.seq (.block anyHk3)
-  (.seq (.frame (.push [.ebp, .ecx, .edx, .eax, .esi, .edi]) (.call F.H.updN F.H.updC) (.pop .eax 6))
+  (.seq (.frame (.push [.ebx, .ecx, .edx, .eax, .esi, .edi]) (.call F.H.updN F.H.updC) (.pop .eax 6))
   (.seq (.block F.anyHk5)
-  (.seq (.frame (.push [.ebp, .edx, .ecx, .eax, .edi]) (.call F.H.finN F.H.finC) (.pop .eax 5))
-    (.block (scr .edx F.hkO ++ ([.mov .ecx (.imm (BitVec.ofNat 32 F.H.D))] : List Instr))))))))
+  (.seq (.frame (.push [.ebx, .edx, .ecx, .eax, .edi]) (.call F.H.finN F.H.finC) (.pop .eax 5))
+    (.block (scr .edx F.hkO .ebx ++ ([.mov .ecx (.imm (BitVec.ofNat 32 F.H.D))] : List Instr))))))))
 
 /-- The key at most a block long. -/
 def anyShort : List Instr := [.mov .edx (argM 2)]
@@ -72,15 +72,15 @@ def anyKey : Prog isa :=
   .seq (.block F.anyCmp) (.ite .ae F.anyHashKey (.block anyShort))
 
 /-- HMAC's `init`'s states (its key is in `edx`, `ecx`, and its working space
-in `ebp`). -/
+in `ebx`). -/
 def anyArgs : List Instr := [.mov .edi (argM 0), .mov .esi (argM 1)]
 
 def hmacInitAny : Prog isa :=
   .seq (.block F.anyPrologue)
   (.seq F.anyKey
   (.seq (.block anyArgs)
-  (.seq (.frame (.push [.ebp, .ecx, .edx, .esi, .edi]) (.call F.hiN F.hiC) (.pop .eax 5))
-    (.block F.L.restore))))
+  (.seq (.frame (.push [.ebx, .ecx, .edx, .esi, .edi]) (.call F.hiN F.hiC) (.pop .eax 5))
+    (.block (F.L.restore .ebx)))))
 
 end Fns
 

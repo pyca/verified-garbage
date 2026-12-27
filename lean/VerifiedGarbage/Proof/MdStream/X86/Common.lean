@@ -488,19 +488,19 @@ end
 /-! ## What each hash function's own code must do -/
 
 /-- The length field and the digest: `P.len` stores the length field for the
-byte count in `[ebp + so + 16]` (low word) and `[ebp + so + 20]` (high word)
+byte count in its argument words, `[esp + 8]` (low word) and `[esp + 12]`,
 at `ebx + N + B - L`, writing only `eax`, `ecx` and `edx`, and `P.out` writes
 the digest of the hash value at `ebx` to `eax`, writing only `ecx`. -/
 structure Shape {P : Params} (H : Md P.B P.N P.L) : Prop where
   len : ∀ s : State, (s.gpr .ebx).toNat + (P.N + P.B) ≤ 2 ^ 32 →
-    InRegions (s.rd ++ s.wr) (addr (s.gpr .ebp) (P.so + 16)) 4 →
-    InRegions (s.rd ++ s.wr) (addr (s.gpr .ebp) (P.so + 20)) 4 →
+    InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 8) 4 →
+    InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 12) 4 →
     (∀ d, P.N + P.B - P.L ≤ d → d + 4 ≤ P.N + P.B → InRegions s.wr (addr (s.gpr .ebx) d) 4) →
     WP isa (.block P.len) s fun s' =>
       (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.mem = writeBytes s.mem ((s.gpr .ebx).setWidth 64 + BitVec.ofNat 64 (P.N + P.B - P.L))
-        (H.lenOf (s.mem.readW (addr (s.gpr .ebp) (P.so + 20)) 32 ++
-          s.mem.readW (addr (s.gpr .ebp) (P.so + 16)) 32))
+        (H.lenOf (s.mem.readW (addr (s.gpr .esp) 12) 32 ++
+          s.mem.readW (addr (s.gpr .esp) 8) 32))
   out : ∀ s : State, (s.gpr .ebx).toNat + P.N ≤ 2 ^ 32 → (s.gpr .eax).toNat + P.N ≤ 2 ^ 32 →
     InRegions (s.rd ++ s.wr) ((s.gpr .ebx).setWidth 64) P.N → InRegions s.wr ((s.gpr .eax).setWidth 64) P.N →
     Region.Disjoint ⟨(s.gpr .ebx).setWidth 64, P.N⟩ ⟨(s.gpr .eax).setWidth 64, P.N⟩ →
@@ -513,14 +513,14 @@ structure Shape {P : Params} (H : Md P.B P.N P.L) : Prop where
 structure ShapeD {P : Params} (H : Md P.B P.N P.L) (D : Nat) : Prop where
   le : D ≤ P.N
   len : ∀ s : State, (s.gpr .ebx).toNat + (P.N + P.B) ≤ 2 ^ 32 →
-    InRegions (s.rd ++ s.wr) (addr (s.gpr .ebp) (P.so + 16)) 4 →
-    InRegions (s.rd ++ s.wr) (addr (s.gpr .ebp) (P.so + 20)) 4 →
+    InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 8) 4 →
+    InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 12) 4 →
     (∀ d, P.N + P.B - P.L ≤ d → d + 4 ≤ P.N + P.B → InRegions s.wr (addr (s.gpr .ebx) d) 4) →
     WP isa (.block P.len) s fun s' =>
       (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.mem = writeBytes s.mem ((s.gpr .ebx).setWidth 64 + BitVec.ofNat 64 (P.N + P.B - P.L))
-        (H.lenOf (s.mem.readW (addr (s.gpr .ebp) (P.so + 20)) 32 ++
-          s.mem.readW (addr (s.gpr .ebp) (P.so + 16)) 32))
+        (H.lenOf (s.mem.readW (addr (s.gpr .esp) 12) 32 ++
+          s.mem.readW (addr (s.gpr .esp) 8) 32))
   out : ∀ s : State, (s.gpr .ebx).toNat + P.N ≤ 2 ^ 32 → (s.gpr .eax).toNat + D ≤ 2 ^ 32 →
     InRegions (s.rd ++ s.wr) ((s.gpr .ebx).setWidth 64) P.N → InRegions s.wr ((s.gpr .eax).setWidth 64) D →
     Region.Disjoint ⟨(s.gpr .ebx).setWidth 64, P.N⟩ ⟨(s.gpr .eax).setWidth 64, D⟩ →

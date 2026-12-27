@@ -10,7 +10,6 @@ vg_hmac_sha512_224_init_scratch:
 	mov DWORD PTR [eax+276], esi
 	mov DWORD PTR [eax+280], edi
 	mov DWORD PTR [eax+284], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	push ebx
@@ -165,8 +164,9 @@ vg_hmac_sha512_224_init_scratch:
 	mov DWORD PTR [esi+188], eax
 	mov eax, ebx
 	add eax, 64
+	mov edi, DWORD PTR [esp+20]
 	mov ecx, 1
-	push ebp
+	push edi
 	push ecx
 	push eax
 	push ebx
@@ -179,7 +179,7 @@ vg_hmac_sha512_224_init_scratch:
 	mov eax, ebx
 	add eax, 64
 	mov ecx, 1
-	push ebp
+	push edi
 	push ecx
 	push eax
 	push ebx
@@ -188,7 +188,7 @@ vg_hmac_sha512_224_init_scratch:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, ebp
+	mov eax, edi
 	mov ebx, DWORD PTR [eax+272]
 	mov esi, DWORD PTR [eax+276]
 	mov edi, DWORD PTR [eax+280]
