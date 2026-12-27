@@ -108,7 +108,7 @@ theorem execBlock_unknowns : ∀ {is : List Instr} {s₁ s₂ a b : State} {t₁
         simp only [List.length_append, List.length_map, hl, RTaintCT.addrs_length i s₁ s₂]
 
 theorem push_unknowns {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : s₁.unknowns = s.unknowns := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h <;> split at h <;> cases h <;> rfl
+  cases isPush h <;> simp only [isa, push] at h <;> split at h <;> cases h <;> rfl
 
 /-- The unknowns a frame's release uses, when its push moved the stack pointer
 down by `n` bytes: one for every 4 of them, or, for the frame of `sturFp`, which
@@ -124,7 +124,7 @@ theorem pop_unknowns_head {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁
         ((r.base - s₁.sp).toNat + r.len + frameTop (r.base - s₁.sp).toNat)) := by
   have eq (a : Nat) {b : Nat} (e : a = b) : (fun n => s₂.unknowns (n + a)) = fun m => s₂.unknowns (m + b) := by rw [e]
   have ne {n : Nat} (hn : 0 < n) : n / 4 = frameUnknowns n := (ite_eq_right (Nat.ne_of_gt hn)).symm
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  cases isPop h <;> simp only [isa, pop] at h
   case freeDyn =>
     split at h
     · rename_i b v hd
@@ -166,7 +166,7 @@ theorem frame_unknowns {i j : Instr} {s s₁ s₂ s' : State} (hp : isa.push i s
   obtain ⟨r, hr, hu⟩ := pop_unknowns_head hq
   rw [hu]
   suffices e : (r.base - s₁.sp).toNat + r.len + frameTop (r.base - s₁.sp).toNat = (s.sp - s₁.sp).toNat by rw [e]
-  cases i <;> simp only [isa, push, reduceCtorEq] at hp <;> split at hp <;> cases hp <;>
+  cases isPush hp <;> simp only [isa, push] at hp <;> split at hp <;> cases hp <;>
     simp only [List.head?_cons, Option.some.injEq] at hr <;> subst hr <;> rename_i hc
   · have := hc
     rw [show s.sp - 16 - (s.sp - 16) = 0 from BitVec.sub_self _]
@@ -196,7 +196,7 @@ leak the same addresses move it to the same place. -/
 theorem push_sp_addrs {i : Instr} {s s' s₁ s₁' : State} (h : isa.push i s = some s₁)
     (h' : isa.push i s' = some s₁') (hs : s.sp = s'.sp)
     (ha : (isa.addrs i s).map Leak.addr = (isa.addrs i s').map Leak.addr) : s₁.sp = s₁'.sp := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h h' <;> split at h <;> cases h <;>
+  cases isPush h <;> simp only [isa, push] at h h' <;> split at h <;> cases h <;>
     split at h' <;> cases h'
   case allocDyn r _ _ _ _ =>
     change [Leak.addr (s.sp - (s.gpr r + 16))] = [Leak.addr (s'.sp - (s'.gpr r + 16))] at ha
@@ -217,7 +217,7 @@ theorem ret_unknowns {s₁ s₂ s' : State} (h : isa.ret s₁ s₂ = some s') : 
   simp only [isa, ret] at h; split at h <;> cases h; rfl
 
 theorem push_syms {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : s₁.syms = s.syms := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h <;> split at h <;> cases h <;> rfl
+  cases isPush h <;> simp only [isa, push] at h <;> split at h <;> cases h <;> rfl
 
 theorem call_syms {s s₁ : State} (h : isa.call s = some s₁) : s₁.syms = s.syms := by
   simp only [isa, call, Option.some.injEq] at h; subst h; rfl

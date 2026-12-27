@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.Taint
 public import VerifiedGarbage.TCB.AArch64.Target
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-!
 # Inlining verified code (AArch64)
@@ -71,11 +72,11 @@ theorem clobbers_of_dstOf {i : Instr} {r : Reg} (h : dstOf i = some r) : clobber
   clobbers_iff.mpr (by
     unfold dsts
     split
-    · simp [dstOf] at h
-    · simp [dstOf] at h
-    · simp [dstOf] at h
-    · simp [dstOf] at h
-    · simp [dstOf] at h
+    · cases h
+    · cases h
+    · cases h
+    · cases h
+    · cases h
     · simp [h])
 
 theorem dstOf_ne_of_clobbers {i : Instr} {r : Reg} (h : clobbers i r = false) : dstOf i ≠ some r :=
@@ -114,22 +115,22 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     (h : exec i s = some s') : exec i (s.withRegions rd wr) = some (s'.withRegions rd wr) := by
   cases i with
   | ldr sz t n off =>
-    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
+    simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨a, ha, v, load_widen hc hv, rfl⟩
   | ldrb t n off | ldrh t n off | ldrsh t n off =>
-    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
+    simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨a, ha, v, load_widen hc hv, rfl⟩
   | str sz t n off | strz n off =>
-    simp only [exec, Option.bind_eq_some_iff] at h ⊢
+    simp only [reduceExec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     exact ⟨a, ha, store_widen hw hs⟩
   | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m | ldrdR t n m sc | ld1 t n | ld1PostR t n m | ld1rPost t n =>
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     exact Option.map_eq_some_iff.mpr ⟨v, load_widen hc hv, rfl⟩
   | strb t n off | strh t n off =>
-    simp only [exec, Option.bind_eq_some_iff] at h ⊢
+    simp only [reduceExec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     exact ⟨a, ha, store_widen hw hs⟩
   | stur ms t n imm9 | strR ms t n m sc | sturq t n imm9 | strdR t n m sc | strdZr t n | st1 t n => exact store_widen hw h
@@ -141,19 +142,19 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     obtain ⟨s₁, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
     exact Option.map_eq_some_iff.mpr ⟨_, store_widen hw h₁, rfl⟩
   | ld1x4 t n | ld1x4Post t n =>
-    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨v₀, h₀, v₁, h₁, v₂, h₂, v₃, h₃, rfl⟩ := h
     simp only [exec, State.withRegions_gpr, load_widen hc h₀, load_widen hc h₁, load_widen hc h₂, load_widen hc h₃,
       Option.bind_some, Option.map_some]
     rfl
   | st1x4 t n =>
-    simp only [exec, Option.bind_eq_some_iff] at h ⊢
+    simp only [reduceExec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨s₁, h₁, s₂, h₂, s₃, h₃, h₄⟩ := h
     have e₁ := store_regions h₁; have e₂ := store_regions h₂; have e₃ := store_regions h₃
     have w₁ := e₁.2.1; have w₂ := e₂.2.1.trans w₁; have w₃ := e₃.2.1.trans w₂
     exact ⟨_, store_widen hw h₁, _, store_widen (w₁ ▸ hw) h₂, _, store_widen (w₂ ▸ hw) h₃, store_widen (w₃ ▸ hw) h₄⟩
   | st1x4Post t n =>
-    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
+    simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨s₁, h₁, s₂, h₂, s₃, h₃, s₄, h₄, rfl⟩ := h
     have e₁ := store_regions h₁; have e₂ := store_regions h₂; have e₃ := store_regions h₃
     have w₁ := e₁.2.1; have w₂ := e₂.2.1.trans w₁; have w₃ := e₃.2.1.trans w₂
@@ -170,7 +171,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [ho, and_self, ite_true]
     exact store_widen hw h
   | ldrq t n off | ldrd t n off =>
-    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
+    simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨a, ha, v, load_widen hc hv, rfl⟩
   | ldrqTbl t n off name ws =>
@@ -182,7 +183,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [e₁, e₂, ite_eq_left hk]
     rfl
   | strq t n off =>
-    simp only [exec, Option.bind_eq_some_iff] at h ⊢
+    simp only [reduceExec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     exact ⟨a, ha, store_widen hw hs⟩
   | ldp t1 t2 n off | ldpSp t1 t2 off | ldpPost t1 t2 n off =>
@@ -224,7 +225,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [exec, hh, and_self, ite_true, Option.bind_eq_some_iff, Option.map_eq_some_iff]
     exact ⟨s₁.withRegions rd wr, store_widen hw h₁, s₂.withRegions rd wr, store_widen (e ▸ hw) h₂, rfl⟩
   | vop op =>
-    simp only [exec, Option.map_eq_some_iff] at h ⊢
+    simp only [reduceExec, Option.map_eq_some_iff] at h ⊢
     obtain ⟨⟨d, x⟩, he, rfl⟩ := h
     exact ⟨(d, x), he, rfl⟩
   | ccmp sz n imm nzcv cond =>
@@ -274,11 +275,11 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     fun t sz d v hd => by simp [State.write, Ne.symm hd]
   cases i with
   | str sz t n off | strz n off =>
-    simp only [exec, Option.bind_eq_some_iff, State.store] at h
+    simp only [reduceExec, Option.bind_eq_some_iff, State.store] at h
     obtain ⟨a, -, h⟩ := h
     split at h <;> cases h; rfl
   | strb t n off | strh t n off =>
-    simp only [exec, Option.bind_eq_some_iff, State.store] at h
+    simp only [reduceExec, Option.bind_eq_some_iff, State.store] at h
     obtain ⟨a, -, h⟩ := h
     split at h <;> cases h; rfl
   | stur ms t n imm9 | strR ms t n m sc | sturq t n imm9 | strdR t n m sc | strdZr t n | st1 t n =>
@@ -308,7 +309,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     simp only [State.store] at h
     split at h <;> cases h; rfl
   | ldr sz t n off =>
-    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
   | ld1Post t n | ldurh t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m | ld1PostR t n m | ld1rPost t n =>
@@ -316,15 +317,15 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
   | ldurq t n imm9 | ldrdR t n m sc | ld1 t n => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
   | ldrb t n off | ldrh t n off | ldrsh t n off =>
-    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
   | strq t n off =>
-    simp only [exec, Option.bind_eq_some_iff, State.store] at h
+    simp only [reduceExec, Option.bind_eq_some_iff, State.store] at h
     obtain ⟨a, -, h⟩ := h
     split at h <;> cases h; rfl
   | ldrq t n off | ldrd t n off =>
-    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     rfl
   | ldrqTbl t n off name ws => simp only [exec] at h; split at h <;> cases h; rfl
@@ -352,7 +353,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     split at h₂ <;> cases h₂
     rfl
   | vop op =>
-    simp only [exec, Option.map_eq_some_iff] at h
+    simp only [reduceExec, Option.map_eq_some_iff] at h
     obtain ⟨⟨_, _⟩, -, rfl⟩ := h
     rfl
   | ldrSp t off | ldrbSp t off | ldrSp32 t off =>
@@ -361,7 +362,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h
     exact hw _ _ _ _ fun e => hi (by simp [dstOf, e])
   | tst sz n m | cmp n m | cmp32 n m =>
-    simp only [exec, Option.some.injEq] at h; subst h; rfl
+    simp only [reduceExec, Option.some.injEq] at h; subst h; rfl
   | tstImm n bitN immr imms | cmpImm n imm | cmnImm n imm | cmpImm32 n imm | cmpImm12 sz n imm | cmpShift st sz n m sh =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h; rfl
   | ccmp sz n imm nzcv cond | ccmpR sz n m nzcv cond =>
@@ -407,7 +408,7 @@ register it writes (`allocDyn` its scratch register), and moves `sp`. -/
 theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧ (∀ r, clobbers i r = false → s₁.gpr r = s.gpr r) ∧
       ∃ k, s₁.sp = s.sp - BitVec.ofNat 64 k := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  cases isPush h <;> simp only [isa, push] at h
   all_goals split at h <;> cases h
   case allocDyn r tmp max _ =>
     refine ⟨_, rfl, rfl, fun q hq => ?_, _, rfl⟩
@@ -424,7 +425,7 @@ theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = som
     s₂.wr = s₁.wr ∧ s'.rd = s₂.rd ∧ s'.wr = s₂.wr.tail ∧
       (∀ r, clobbers j r = false → s'.gpr r = s₂.gpr r) ∧ s₂.sp = s₁.sp ∧
       ∃ k, s'.sp = s₂.sp + BitVec.ofNat 64 k := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  cases isPop h <;> simp only [isa, pop] at h
   case freeDyn tmp =>
     split at h
     · rename_i b v hd
@@ -458,7 +459,7 @@ theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = som
 theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧ ∀ rd wr,
       isa.push i (s.withRegions rd wr) = some (s₁.withRegions rd (f :: wr)) := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  cases isPush h <;> simp only [isa, push] at h
   all_goals
     split at h <;> cases h
     rename_i hc
@@ -470,7 +471,7 @@ theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
 theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') (rd : List Region)
     {wr : List Region} (hw : wr.head? = s₁.wr.head?) :
     isa.pop j (s₁.withRegions rd wr) (s₂.withRegions rd wr) = some (s'.withRegions rd wr.tail) := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  cases isPop h <;> simp only [isa, pop] at h
   case freeDyn tmp =>
     split at h
     · rename_i b v hd

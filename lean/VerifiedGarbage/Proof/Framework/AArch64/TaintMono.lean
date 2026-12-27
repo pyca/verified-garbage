@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 public import VerifiedGarbage.Proof.Framework.TaintSum
 public import VerifiedGarbage.Proof.Framework.RegSetOrder
+import VerifiedGarbage.Proof.Framework.EveryInstr
 meta import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 meta import VerifiedGarbage.Proof.Framework.TaintSum
 meta import VerifiedGarbage.Proof.Framework.RegSetOrder
@@ -41,7 +42,7 @@ theorem step_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : st
   have and2 : ∀ {a b : Reg}, (pub τ a && pub τ b) = true → (pub σ a && pub σ b) = true :=
     fun hab => by
       simp only [Bool.and_eq_true] at hab ⊢; exact ⟨pub_mono h hab.1, pub_mono h hab.2⟩
-  cases i <;> simp only [step, stepFn, reduceCtorEq] at hs ⊢
+  cases i <;> unfold_step step stepFn at hs ⊢ <;> try simp only [reduceCtorEq] at hs ⊢
   case ldrR | strR | ldrshR | ldrdR | strdR =>
     split at hs <;> [rename_i hn; cases hs]
     cases hs
@@ -115,8 +116,8 @@ theorem set_keeps {Φ F σ : T} (hΦF : Φ.subset F = true) (hΦ : Φ.subset σ 
 
 theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keepsI F i = true) (hΦF : Φ.subset F = true)
     (hΦ : Φ.subset σ = true) (hs : step σ i = some σ') : Φ.subset σ' = true := by
-  cases i <;> simp only [step, stepFn, reduceCtorEq] at hs <;>
-    simp only [keepsI, gprDst, Bool.not_eq_true'] at hk
+  cases i <;> unfold_step step stepFn at hs <;> (try simp only [reduceCtorEq] at hs) <;>
+    unfold_step keepsI gprDst at hk <;> try simp only [Bool.not_eq_true'] at hk
   case ldp | ldrPost =>
     split at hs <;> [skip; cases hs]
     cases hs

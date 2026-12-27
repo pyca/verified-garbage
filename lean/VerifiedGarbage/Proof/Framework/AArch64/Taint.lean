@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.Taint
 public import VerifiedGarbage.Proof.Framework.RegSet
 public import VerifiedGarbage.TCB.AArch64.Isa
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.EveryInstr
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 
 /-!
@@ -193,7 +194,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     addrs i s₁ = addrs i s₂ ∧ Agree τ' s₁' s₂' := by
   cases i with
   | push | pop | pushPair | popPair | strLrPre | ldrLrPost | sturFp | ldurFp | alloc | free | allocDyn | freeDyn | blr =>
-    simp only [step, stepFn, reduceCtorEq] at hs
+    cases hs
   | add sz d n m =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
@@ -394,34 +395,34 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write sz d fun hp => by rw [ha.read hp]⟩
   | ldr sz t n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨a₁, -, v₁, -, rfl⟩ := e₁; obtain ⟨a₂, -, v₂, -, rfl⟩ := e₂
     exact ha.write sz t fun h => by cases h
   | str sz t n off | strz n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     simp only [reduceExec, Option.bind_eq_some_iff, State.store] at e₁ e₂
     obtain ⟨a₁, -, e₁⟩ := e₁; obtain ⟨a₂, -, e₂⟩ := e₂
     split at e₁ <;> [cases e₁; cases e₁]
     split at e₂ <;> [cases e₂; cases e₂]
     exact ha
   | ldrdR t n m sc =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
     simp only [Bool.and_eq_true] at hn
-    refine ⟨by simp [addrs, addrR, ha.reg hn.1, ha.reg hn.2], ?_⟩
+    refine ⟨by unfold_step addrs; simp [addrR, ha.reg hn.1, ha.reg hn.2], ?_⟩
     obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₁; obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₂
     exact ⟨ha.1, ha.2⟩
   | strSp t off | strbSp t off | strSp32 t off =>
     obtain rfl := Option.some.inj hs
-    refine ⟨by simp [addrs, ha.1], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.1], ?_⟩
     simp only [reduceExec] at e₁ e₂
     split at e₁ <;> [skip; cases e₁]
     rename_i h; simp only [h, and_self, ite_true, State.store] at e₁ e₂
@@ -429,214 +430,214 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     split at e₂ <;> [cases e₂; cases e₂]
     exact ha
   | ldurh t n imm9 =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₁; obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₂
     exact ha.write .w t fun h => by cases h
   | ldur ms t n imm9 =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₁; obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₂
     exact ha.write .x t fun h => by cases h
   | ldrR ms t n m sc | ldrshR t n m =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
     simp only [Bool.and_eq_true] at hn
-    refine ⟨by simp [addrs, addrR, ha.reg hn.1, ha.reg hn.2], ?_⟩
+    refine ⟨by unfold_step addrs; simp [addrR, ha.reg hn.1, ha.reg hn.2], ?_⟩
     obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₁; obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₂
     exact ha.write .x t fun h => by cases h
   | strR ms t n m sc | strdR t n m sc =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
     simp only [Bool.and_eq_true] at hn
-    refine ⟨by simp [addrs, addrR, ha.reg hn.1, ha.reg hn.2], ?_⟩
+    refine ⟨by unfold_step addrs; simp [addrR, ha.reg hn.1, ha.reg hn.2], ?_⟩
     simp only [reduceExec, State.store] at e₁ e₂
     split at e₁ <;> [cases e₁; cases e₁]
     split at e₂ <;> [cases e₂; cases e₂]
     exact ha
   | stur ms t n imm9 | sturq t n imm9 | strdZr t n | st1 t n =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     simp only [reduceExec, State.store] at e₁ e₂
     split at e₁ <;> [cases e₁; cases e₁]
     split at e₂ <;> [cases e₂; cases e₂]
     exact ha
   | ldrPost ms t n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq e₁; obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq e₂
     exact (ha.write .x t fun h => by cases h).write .x n fun _ => by rw [ha.reg hn]
   | ldpPost t1 t2 n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, _, rfl⟩ := exec_ldpPost_eq e₁; obtain ⟨_, _, rfl⟩ := exec_ldpPost_eq e₂
     exact ((ha.write .x t1 fun h => by cases h).write .x t2 fun h => by cases h).write .x n fun _ => by rw [ha.reg hn]
   | ldpSp t1 t2 off =>
     obtain rfl := Option.some.inj hs
-    refine ⟨by simp [addrs, ha.1], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.1], ?_⟩
     obtain ⟨_, _, rfl⟩ := exec_ldpSp_eq e₁; obtain ⟨_, _, rfl⟩ := exec_ldpSp_eq e₂
     exact (ha.write .x t1 fun h => by cases h).write .x t2 fun h => by cases h
   | ldpqPost t1 t2 n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq e₁; obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq e₂
     exact Agree.write (s₁ := (s₁.setV _ _).setV _ _) (s₂ := (s₂.setV _ _).setV _ _) ha .x n fun _ => by rw [ha.reg hn]
   | stpqPost t1 t2 n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, rfl⟩ := exec_stpqPost_eq e₁; obtain ⟨_, rfl⟩ := exec_stpqPost_eq e₂
     exact Agree.write (s₁ := { s₁ with mem := _ }) (s₂ := { s₂ with mem := _ }) ha .x n fun _ => by rw [ha.reg hn]
   | strPost ms t n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, rfl⟩ := exec_strPost_eq e₁; obtain ⟨_, rfl⟩ := exec_strPost_eq e₂
     exact Agree.write (s₁ := { s₁ with mem := _ }) (s₂ := { s₂ with mem := _ }) ha .x n fun _ => by rw [ha.reg hn]
   | ldrdPost t n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, rfl⟩ := exec_ldrdPost_eq e₁; obtain ⟨_, rfl⟩ := exec_ldrdPost_eq e₂
     exact Agree.write (s₁ := s₁.setV _ _) (s₂ := s₂.setV _ _) ha .x n fun _ => by rw [ha.reg hn]
   | ld1PostR t n m =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, rfl⟩ := exec_ld1PostR_eq e₁; obtain ⟨_, rfl⟩ := exec_ld1PostR_eq e₂
     exact Agree.write (s₁ := s₁.setV _ _) (s₂ := s₂.setV _ _) ha .x n fun hp => by rw [ha.reg hn, ha.reg hp]
   | ld1rPost t n =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, rfl⟩ := exec_ld1rPost_eq e₁; obtain ⟨_, rfl⟩ := exec_ld1rPost_eq e₂
     exact Agree.write (s₁ := s₁.setV _ _) (s₂ := s₂.setV _ _) ha .x n fun _ => by rw [ha.reg hn]
   | ld1x4 t n =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq e₁; obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq e₂
     exact ⟨ha.1, ha.2⟩
   | ld1x4Post t n =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq e₁; obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq e₂
     exact Agree.write (s₁ := (((s₁.setV _ _).setV _ _).setV _ _).setV _ _) (s₂ := (((s₂.setV _ _).setV _ _).setV _ _).setV _ _) ha .x n fun _ => by rw [ha.reg hn]
   | st1Post t n =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, rfl⟩ := exec_st1Post_eq e₁; obtain ⟨_, rfl⟩ := exec_st1Post_eq e₂
     exact Agree.write (s₁ := { s₁ with mem := _ }) (s₂ := { s₂ with mem := _ }) ha .x n fun _ => by rw [ha.reg hn]
   | st1PostR t n m =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, rfl⟩ := exec_st1PostR_eq e₁; obtain ⟨_, rfl⟩ := exec_st1PostR_eq e₂
     exact Agree.write (s₁ := { s₁ with mem := _ }) (s₂ := { s₂ with mem := _ }) ha .x n fun hp => by rw [ha.reg hn, ha.reg hp]
   | st1x4 t n =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, rfl⟩ := exec_st1x4_eq e₁; obtain ⟨_, rfl⟩ := exec_st1x4_eq e₂
     exact ⟨ha.1, ha.2⟩
   | st1x4Post t n =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, rfl⟩ := exec_st1x4Post_eq e₁; obtain ⟨_, rfl⟩ := exec_st1x4Post_eq e₂
     exact Agree.write (s₁ := { s₁ with mem := _ }) (s₂ := { s₂ with mem := _ }) ha .x n fun _ => by rw [ha.reg hn]
   | ld1Post t n =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, rfl⟩ := exec_ld1Post_eq e₁; obtain ⟨_, rfl⟩ := exec_ld1Post_eq e₂
     exact Agree.write (s₁ := s₁.setV _ _) (s₂ := s₂.setV _ _) ha .x n fun _ => by rw [ha.reg hn]
   | ldurq t n imm9 | ld1 t n =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₁; obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₂
     exact ⟨ha.1, ha.2⟩
   | ldrb t n off | ldrh t n off | ldrsh t n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨a₁, -, v₁, -, rfl⟩ := e₁; obtain ⟨a₂, -, v₂, -, rfl⟩ := e₂
     exact ha.write _ t fun h => by cases h
   | ldrSp t off | ldrbSp t off | ldrSp32 t off =>
     obtain rfl := Option.some.inj hs
-    refine ⟨by simp [addrs, ha.1], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.1], ?_⟩
     simp only [reduceExec] at e₁ e₂
     split at e₁ <;> [skip; cases e₁]
     rename_i h; simp only [h, and_self, ite_true, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
     exact ha.write .x t fun h => by cases h
   | strb t n off | strh t n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     simp only [reduceExec, Option.bind_eq_some_iff, State.store] at e₁ e₂
     obtain ⟨a₁, -, e₁⟩ := e₁; obtain ⟨a₂, -, e₂⟩ := e₂
     split at e₁ <;> [cases e₁; cases e₁]
     split at e₂ <;> [cases e₂; cases e₂]
     exact ha
   | ldp t1 t2 n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨_, -, _, -, rfl⟩ := e₁; obtain ⟨_, -, _, -, rfl⟩ := e₂
     exact (ha.write .x t1 fun h => by cases h).write .x t2 fun h => by cases h
   | ldpq t1 t2 n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨_, -, _, -, rfl⟩ := e₁; obtain ⟨_, -, _, -, rfl⟩ := e₂
     exact ha
   | stp t1 t2 n off | stpq t1 t2 n off | stpz n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
     simp only [Option.bind_eq_some_iff, State.store] at e₁ e₂
@@ -650,15 +651,15 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain ⟨⟨_, _⟩, -, rfl⟩ := e₁; obtain ⟨⟨_, _⟩, -, rfl⟩ := e₂
     exact ⟨rfl, ha.1, ha.2⟩
   | ldrq t n off | ldrd t n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨a₁, -, v₁, -, rfl⟩ := e₁; obtain ⟨a₂, -, v₂, -, rfl⟩ := e₂
     exact ⟨ha.1, ha.2⟩
   | fmovDX d n | fmovSW d n =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
@@ -679,10 +680,10 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write sz t fun _ => rfl⟩
   | strq t n off =>
-    simp only [step, stepFn] at hs
+    unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
-    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    refine ⟨by unfold_step addrs; simp [ha.reg hn], ?_⟩
     simp only [reduceExec, Option.bind_eq_some_iff, State.store] at e₁ e₂
     obtain ⟨a₁, -, e₁⟩ := e₁; obtain ⟨a₂, -, e₂⟩ := e₂
     split at e₁ <;> [cases e₁; cases e₁]
@@ -743,8 +744,8 @@ theorem push_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (h :
     split at e₁ <;> [skip; cases e₁]
     split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
-  case push => exact ⟨by simp [addrs, h.1], by simp [h.1], h.2⟩
-  case pushPair => exact ⟨by simp [addrs, h.1], by simp [h.1], h.2⟩
+  case push => exact ⟨by dsimp only; unfold_step addrs; simp [h.1], by simp [h.1], h.2⟩
+  case pushPair => exact ⟨by dsimp only; unfold_step addrs; simp [h.1], by simp [h.1], h.2⟩
   case alloc => exact ⟨rfl, by simp [h.1], h.2⟩
 
 theorem pop_sound {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (h : Agree τ b₁ b₂)
@@ -758,11 +759,11 @@ theorem pop_sound {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : Stat
     split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
   case pop r =>
-    refine ⟨by simp [addrs, h.1], by simp [h.1], fun r' hr' => ?_⟩
+    refine ⟨by dsimp only; unfold_step addrs; simp [h.1], by simp [h.1], fun r' hr' => ?_⟩
     simp only [RegSet.mem_erase] at hr'
     simp [State.write, hr'.1, h.2 r' hr'.2]
   case popPair t1 t2 bytes =>
-    refine ⟨by simp [addrs, h.1], by simp [h.1], fun r' hr' => ?_⟩
+    refine ⟨by dsimp only; unfold_step addrs; simp [h.1], by simp [h.1], fun r' hr' => ?_⟩
     simp only [RegSet.mem_erase] at hr'
     simp [State.write, hr'.1, hr'.2.1, h.2 r' hr'.2.2]
   case free bytes => exact ⟨rfl, by simp [h.1], h.2⟩

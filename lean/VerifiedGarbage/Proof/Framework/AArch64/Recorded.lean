@@ -570,7 +570,7 @@ theorem push_gh {i : Instr} {τ σ₁ : State} {α : Ghost} {U : Nat → BitVec 
       (ov α m).write (τ.sp - BitVec.ofNat 64 n) 8 v = ov α (m.write (τ.sp - BitVec.ofNat 64 n) 8 v) := fun hk hn h =>
     ov_write fun x hx => h x (by have := τ.sp.isLt; bv_omega)
   have hsp := τ.sp.isLt
-  cases i <;> simp only [isa, push, reduceCtorEq] at h ⊢
+  cases isPush h <;> simp only [isa, push] at h ⊢
   case strLrPre => cases hg
   case sturFp => cases hg
   case push r =>
@@ -633,7 +633,7 @@ theorem pop_gh {j : Instr} {τ₁ τ₂ σ₁ σ' : State} {β : Ghost} {W V : N
     ov_read fun x hx => Ghost.below_none (by bv_omega)
   have hl := lose_mix (m := τ₂.mem) (W := τ₂.unknowns) (V := V) (by omega_using [hn8]) ha hβ
   have hu := mixU_tail β τ₁.sp n τ₂.unknowns V
-  cases j <;> simp only [isa, pop, reduceCtorEq, hs, hw, hf] at h ⊢
+  cases isPop h <;> simp only [isa, pop, hs, hw, hf] at h ⊢
   case ldrLrPost bytes =>
     split at h <;> [rename_i hc; cases h]
     obtain ⟨h₀, -, h₁, -, -, h₂⟩ := hc

@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 public import VerifiedGarbage.Proof.Framework.AArch64.Call
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Sha3.AArch64.Entry
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-!
 # Calls of a function made calls by its address in `d8`
@@ -77,7 +78,7 @@ theorem call_syms {s s' : State} (h : isa.call s = some s') : s'.syms = s.syms :
   subst h; rfl
 
 theorem push_syms {i : Instr} {s s' : State} (h : isa.push i s = some s') : s'.syms = s.syms := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  cases isPush h <;> simp only [isa, push] at h
   all_goals split at h <;> cases h
   all_goals rfl
 

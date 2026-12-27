@@ -19,6 +19,7 @@ public import VerifiedGarbage.Proof.AesGcm.AArch64.PreparedPw
 import VerifiedGarbage.Proof.Framework.EntryBranch
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-!
 # `vg_aes_gcm_seal_gather_prepared` on AArch64, cleanup included
@@ -143,10 +144,10 @@ theorem Exec.flags {c : Prog isa} (hc : ∀ i ∈ instrs c, keepsFlags i = true)
       obtain ⟨a, b, c, d⟩ := RTaint.exec_flags hi' he; simp only [a, b, c, d])
     (fun {i j s s₁ s₂ s'} hi _ hp hq hb => by
       have e₁ : (s₁.c, s₁.nf, s₁.zf, s₁.vf) = (s.c, s.nf, s.zf, s.vf) := by
-        cases i <;> simp only [keepsFlags, Bool.false_eq_true] at hi <;>
-          simp only [isa, push, reduceCtorEq] at hp <;> split at hp <;> cases hp <;> rfl
+        cases isPush hp <;> simp only [keepsFlags, Bool.false_eq_true] at hi <;>
+          simp only [isa, push] at hp <;> split at hp <;> cases hp <;> rfl
       have e₂ : (s'.c, s'.nf, s'.zf, s'.vf) = (s₂.c, s₂.nf, s₂.zf, s₂.vf) := by
-        cases j <;> simp only [isa, pop, reduceCtorEq] at hq <;> (repeat' split at hq) <;> cases hq <;> rfl
+        cases isPop hq <;> simp only [isa, pop] at hq <;> (repeat' split at hq) <;> cases hq <;> rfl
       exact e₂.trans (hb.trans e₁))
     hc (.inl hn) h
   simp only [Prod.mk.injEq] at this
@@ -163,7 +164,7 @@ theorem Exec.unknowns {c : Prog isa} (hc : ∀ i ∈ instrs c, notPop i = true)
   Exec.keep (M := isa) (fun s : State => s.unknowns) (ok := fun i => notPop i = true)
     (fun _ he => (RTaint.exec_ud he).1)
     (fun {_ j _ _ _ _} hj _ hq _ => by
-      cases j <;> simp only [notPop, Bool.false_eq_true] at hj <;> simp only [isa, pop, reduceCtorEq] at hq)
+      cases isPop hq <;> simp only [notPop, Bool.false_eq_true] at hj)
     hc (.inl hn) h
 
 /-- The entry writes no vector register, no flag, no DIT and no unknown. -/

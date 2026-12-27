@@ -136,7 +136,7 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
             first | (obtain rfl := Option.some.inj h; rfl) | cases h)
     rw [Option.map_some, ← hsy]
     exact runIn_same hm hrd hwr hsy hmem
-  · cases i <;> simp only [regOnly, Bool.false_eq_true, not_false_eq_true, not_true_eq_false] at hr
+  · cases i <;> first | exact absurd rfl hr | clear hr
     case ldr sz d n off =>
       simp only [reduceExec, addr_withMS] at h ⊢
       cases ha : addr s sz.bytes n off with
