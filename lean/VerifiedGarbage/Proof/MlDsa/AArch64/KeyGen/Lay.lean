@@ -40,7 +40,7 @@ structure PFacts (p : Params) : Prop where
   mem : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
   k : 1 ≤ p.k ∧ p.k ≤ 8
   l : 1 ≤ p.ℓ ∧ p.ℓ ≤ 7
-  kl : p.k * p.ℓ ≤ 56
+  kl : 16 ≤ p.k * p.ℓ ∧ p.k * p.ℓ ≤ 56
   eta : (p.η = 2 ∧ lenS p = 96) ∨ (p.η = 4 ∧ lenS p = 128)
   pk : p.pkLen = 32 + 320 * p.k
   sk : p.skLen = oT0 p + 416 * p.k

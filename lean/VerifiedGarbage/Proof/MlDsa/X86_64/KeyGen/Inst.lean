@@ -56,10 +56,11 @@ variable {c : Cur} {mont : Bool}
 
 /-! ## A row -/
 
-theorem row_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) (hie : p.ℓ * (i + 1) ≤ c.e) :
-    Piece p (KRx P.montgomery p c (p.ℓ + p.k) p.ℓ i) (KRx P.montgomery p c (p.ℓ + p.k) p.ℓ (i + 1)) (row P p i) := by
+theorem row_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k) (hri : c.r ≤ i) (hie : p.ℓ * (i + 1) ≤ c.e)
+    (hw : c.e ≤ p.ℓ * c.r + 11) :
+    Piece p (KRx P.montgomery p c (p.ℓ + p.k) p.ℓ i) (KRx P.montgomery p c (p.ℓ + p.k) p.ℓ (i + 1)) (row P p c.r i) := by
   unfold Impl.MlDsa.X86_64.KeyGen.row
-  exact (dot_piece hP hF hi hie).seq ((inv_piece hP hF hi).seq (rp_piece hP hF hi))
+  exact (dot_piece hP hF hi hri hie hw).seq ((inv_piece hP hF hi).seq (rp_piece hP hF hi))
 
 /-! ## The keys in memory -/
 
@@ -99,7 +100,7 @@ theorem sk_bytes {p : Params} (hF : PFacts p) {σ : State} {A : Nat → Poly} {S
 
 /-- At the end: the keys, but for the return. -/
 abbrev KFin (mont : Bool) (p : Params) (σ s : State) : Prop :=
-  ∃ A S R, KR mont p ⟨p.k * p.ℓ, none⟩ σ A S R (p.ℓ + p.k) p.ℓ p.k s ∧
+  ∃ A S R, KR mont p ⟨p.k * p.ℓ, p.k, none⟩ σ A S R (p.ℓ + p.k) p.ℓ p.k s ∧
     bytesAt s.mem (pa s (.r13, 64)) 64 = Spec.MlDsa.H (pkK p A S (rhoOf p σ)) 64
 
 /-- The end of the hash of `pk`, `d` blocks of it absorbed, as `tailBy`. -/
@@ -109,8 +110,8 @@ theorem trHash_by (P : Prims) {p : Params} {d : Nat} :
       [((.r12, 136 * d), p.pkLen - 136 * d)] 136 (p.pkLen % 136) 0x1f (.r13, 64) 64 := by
   rw [trHash, tailBy, absAllC_by]; rfl
 
-theorem trHash_piece {P : Prims} (hK : KeccakOk P) {p : Params} (hF : PFacts p) {e d : Nat} (he : p.k * p.ℓ ≤ e)
-    (hd : 136 * d ≤ p.pkLen) : Piece p (KRx P.montgomery p ⟨e, some d⟩ (p.ℓ + p.k) p.ℓ p.k) (KFin P.montgomery p) (trHash P p d) := by
+theorem trHash_piece {P : Prims} (hK : KeccakOk P) {p : Params} (hF : PFacts p) {d : Nat}
+    (hd : 136 * d ≤ p.pkLen) : Piece p (KRx P.montgomery p ⟨p.k * p.ℓ, p.k, some d⟩ (p.ℓ + p.k) p.ℓ p.k) (KFin P.montgomery p) (trHash P p d) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hpk := hF.pk
   have hc : hashChk (kgB p) (kgW p) [((.r12, 136 * d), p.pkLen - 136 * d)] 136 (.r13, 64) 64 = true := by
     rw [hpk] at hd ⊢
@@ -129,18 +130,18 @@ theorem trHash_piece {P : Prims} (hK : KeccakOk P) {p : Params} (hF : PFacts p) 
     (fun _ _ h => h.lrel) fun _ _ h => h) fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ =>
       kc_two hF p₁ p₂ pub h₁.kc h₂.kc⟩
   have L := h.kc.lay hF hp
-  have h' := (h.lower he).drop
+  have h' := h.drop
   refine WP.mono (WP.mx (noLd_spec (noLd_seq (absAllBy_noLd hK.noMx.1 _ _ _)
       (noLd_seq (noLd_seq (by rfl) (noLd_call hK.noMx.2.1)) (noLd_seq (by rfl) (noLd_call hK.noMx.2.2)))))
     (tailBy_ok hK.absorb hK.pad hK.squeeze (kgB_bases p) hq hc (by decide) L
       (by rw [Proof.MlKem.bytesAt_length]; exact Nat.mul_mod_right _ _) (h.hs d rfl).2))
     fun s' ⟨⟨hP', ho⟩, hx⟩ => ⟨A, S, R, ?_, ?_⟩
-  · have hc : KRChk p ⟨p.k * p.ℓ, none⟩ (p.ℓ + p.k) p.ℓ p.k [(sc 0, 200), (sc 200, 640), ((.r13, 64), 64)] :=
-      (KRChk.rbx hF h'.he (Nat.le_refl _) (Nat.le_refl _) (.inl (by decide)) (.inl (by decide))
+  · have hc : KRChk p ⟨p.k * p.ℓ, p.k, none⟩ (p.ℓ + p.k) p.ℓ p.k [(sc 0, 200), (sc 200, 640), ((.r13, 64), 64)] :=
+      (KRChk.rbx hF h'.hw.2 (Nat.le_refl _) (Nat.le_refl _) (.inl (by decide)) (.inl (by decide))
         (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using []) (.inl (by decide)) (.inl rfl)).append (ws₁ := [_])
-      ((KRChk.rbx hF h'.he (Nat.le_refl _) (Nat.le_refl _) (.inl (by decide)) (.inl (by decide))
+      ((KRChk.rbx hF h'.hw.2 (Nat.le_refl _) (Nat.le_refl _) (.inl (by decide)) (.inl (by decide))
         (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using []) (.inl (by decide)) (.inl rfl)).append (ws₁ := [_])
-      (KRChk.r13 hF h'.he (Nat.le_refl _) (Nat.le_refl _) (by decide) (.inl (by decide))
+      (KRChk.r13 hF h'.hw.2 (Nat.le_refl _) (Nat.le_refl _) (by decide) (.inl (by decide))
         (.inl (by simp only [oT0]; omega_using [])) (by rw [hF.sk, oT0]; omega_using [])))
     exact h'.keep hF hp hP'.b hx (hP'.cs .r15 (by decide)) hc
   · have e : bytesAt s.mem (pa s (.r12, 0)) (136 * d) ++ pieces s [((.r12, 136 * d), p.pkLen - 136 * d)] =
@@ -188,59 +189,69 @@ theorem epi_piece {p : Params} (hF : PFacts p) :
 
 /-- The rows from `r`, `n` of them, whose entries of `Â` are there. -/
 theorem rows_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {r n : Nat} (hr : r + n ≤ p.k)
-    (he : p.ℓ * (r + n) ≤ c.e) :
-    Piece p (KRx P.montgomery p c (p.ℓ + p.k) p.ℓ r) (KRx P.montgomery p c (p.ℓ + p.k) p.ℓ (r + n)) (seqR (row P p) r n) :=
-  Piece.seqR (I := fun i => KRx P.montgomery p c (p.ℓ + p.k) p.ℓ i) n r fun i _ hi => row_piece hP hF (by omega_using [hr, hi])
-    (Nat.le_trans (Nat.mul_le_mul_left _ (show i + 1 ≤ r + n by omega_using [hi])) he)
+    (hri : c.r ≤ r) (he : p.ℓ * (r + n) ≤ c.e) (hw : c.e ≤ p.ℓ * c.r + 11) :
+    Piece p (KRx P.montgomery p c (p.ℓ + p.k) p.ℓ r) (KRx P.montgomery p c (p.ℓ + p.k) p.ℓ (r + n)) (seqR (row P p c.r) r n) :=
+  Piece.seqR (I := fun i => KRx P.montgomery p c (p.ℓ + p.k) p.ℓ i) n r fun i h0 hi => row_piece hP hF (by omega_using [hr, hi])
+    (by omega_using [hri, h0]) (Nat.le_trans (Nat.mul_le_mul_left _ (show i + 1 ≤ r + n by omega_using [hi])) he) hw
+
+/-- The entries of a batch are in `Â`, and the blocks that it absorbs are written. -/
+def kindOk (p : Params) (e r d : Nat) : Batch.Kind → Bool
+  | .eight => decide (e + 8 ≤ p.k * p.ℓ)
+  | .absorb _ m => decide (1 ≤ e ∧ e - 1 + 8 ≤ p.k * p.ℓ ∧ m ≠ 0 ∧ m ≤ 5 ∧ 136 * (d + m) ≤ 32 + 320 * r)
 
 /-- What a schedule must satisfy, with `e` entries of `Â`, `r` rows and `d` blocks absorbed: every batch samples
-entries that follow those there are, absorbs blocks of `pk` that are written, and is followed by rows whose entries
-are there; and in the end there is everything. -/
+entries that are in `Â` and fit, absorbs blocks of `pk` that are written, and is followed by at least one row, whose
+entries are there; and in the end there is everything. -/
 def batchesOk (p : Params) : List Batch → Nat → Nat → Nat → Bool
-  | [], e, r, d => decide (p.k * p.ℓ ≤ e ∧ r = p.k ∧ 136 * d ≤ p.pkLen)
-  | b :: l, e, r, d => decide (b.e + 1 ≤ e ∧ b.e + 8 ≤ p.k * p.ℓ ∧ r + b.n ≤ p.k ∧ p.ℓ * r ≤ b.e + 1 ∧
-      p.ℓ * (r + b.n) ≤ b.e + b.N.num ∧ b.m ≠ 0 ∧ b.m ≤ 5 ∧ 136 * (d + b.m) ≤ 32 + 320 * r) &&
-      batchesOk p l (b.e + b.N.num) (r + b.n) (d + b.m)
+  | [], e, r, d => decide (e = p.k * p.ℓ ∧ r = p.k ∧ 136 * d ≤ p.pkLen)
+  | b :: l, e, r, d => decide (p.ℓ * r ≤ e ∧ r + b.n ≤ p.k ∧ 1 ≤ b.n ∧ e + b.kind.num ≤ p.ℓ * r + 11 ∧
+      p.ℓ * (r + b.n) ≤ e + b.kind.num ∧ e + b.kind.num ≤ p.ℓ * (r + b.n) + p.ℓ ∧ kindOk p e r d b.kind = true) &&
+      batchesOk p l (e + b.kind.num) (r + b.n) (d + b.kind.blocks)
 
 theorem batches_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) :
     ∀ (l : List Batch) {e r d : Nat}, batchesOk p l e r d = true →
-      Piece p (KRx P.montgomery p ⟨e, some d⟩ (p.ℓ + p.k) p.ℓ r) (KFin P.montgomery p) (batches P p direct l r d)
+      Piece p (KRx P.montgomery p ⟨e, r, some d⟩ (p.ℓ + p.k) p.ℓ r) (KFin P.montgomery p) (batches P p direct l e r d)
   | [], e, r, d, h => by
-    obtain ⟨he, rfl, hd⟩ := of_decide_eq_true h
-    exact trHash_piece hP.keccak hF he hd
+    obtain ⟨rfl, rfl, hd⟩ := of_decide_eq_true h
+    exact trHash_piece hP.keccak hF hd
   | b :: l, e, r, d, h => by
     rw [batchesOk, Bool.and_eq_true] at h
-    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := of_decide_eq_true h.1
-    exact (expAh_piece hP hF h2 (by omega_using [h3]) h4 h6 h7 h8 h1).seq
-      ((rows_piece hP hF h3 h5).seq (batches_piece hP hF l h.2))
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := of_decide_eq_true h.1
+    have hr : r ≤ p.k := Nat.le_trans (Nat.le_add_right _ _) h2
+    refine Piece.seq (J := KRx P.montgomery p ⟨e + b.kind.num, r, some (d + b.kind.blocks)⟩ (p.ℓ + p.k) p.ℓ r) ?_
+      ((rows_piece (c := ⟨e + b.kind.num, r, some (d + b.kind.blocks)⟩) hP hF h2 (Nat.le_refl _) h5 h4).seq
+        ((shift_piece hF h2 h3 h5 h4 h6).seq (batches_piece hP hF l h.2)))
+    obtain ⟨k, n⟩ := b
+    cases k with
+    | eight => exact expA8_piece hP hF (of_decide_eq_true h7) hr h1 h4
+    | absorb N m =>
+      obtain ⟨h7, h8, h9, h10, h11⟩ := of_decide_eq_true h7
+      obtain ⟨e, rfl⟩ : ∃ e', e = e' + 1 := ⟨e - 1, by omega_using [h7]⟩
+      exact expAh_piece hP hF h8 hr h1 (by
+        have := N.le_num
+        omega_using [this, show e + 1 + (N.num - 1) ≤ p.ℓ * r + 11 from h4]) h9 h10 h11
 
 /-- The schedules are good. -/
-theorem plan_ok {p : Params} (hF : PFacts p) : (8 * (plan p).full ≤ p.k * p.ℓ ∧ (plan p).rows ≤ p.k ∧
-    p.ℓ * (plan p).rows ≤ 8 * (plan p).full) ∧
-      batchesOk p (plan p).batches (8 * (plan p).full) (plan p).rows 0 = true := by
+theorem plan_ok {p : Params} (hF : PFacts p) : batchesOk p (plan p) 0 0 0 = true := by
   rcases hF.mem with rfl | rfl | rfl <;> decide
 
 theorem rest_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) :
-    Piece p (fun σ s => KSamp p σ (8 * (plan p).full) (p.ℓ + p.k) s) (KFin P.montgomery p) (rest P p) := by
+    Piece p (fun σ s => KSamp p σ (p.ℓ + p.k) s) (KFin P.montgomery p) (rest P p) := by
   unfold rest
-  obtain ⟨⟨hf, hr, hfr⟩, hb⟩ := plan_ok hF
-  refine (copies_piece (mont := P.montgomery) hF hf).seq (Piece.seq (J := KRx P.montgomery p ⟨8 * (plan p).full, none⟩ (p.ℓ + p.k) 0 0) ?_
-    (Piece.seq (J := KRx P.montgomery p ⟨8 * (plan p).full, none⟩ (p.ℓ + p.k) p.ℓ 0) ?_ (Piece.seq (J := KRx P.montgomery p ⟨8 * (plan p).full, none⟩ (p.ℓ + p.k) p.ℓ (plan p).rows) ?_
-      ((kzero_piece hF (Nat.le_refl _) hr).seq (batches_piece hP hF _ hb)))))
-  · refine Piece.mono (Piece.seqR (I := fun r => KRx P.montgomery p ⟨8 * (plan p).full, none⟩ r 0 0) (p.ℓ + p.k) 0 fun r _ hr => packS_piece hP hF (by omega_using [hr]))
+  refine (copies_piece (mont := P.montgomery) hF).seq (Piece.seq (J := KRx P.montgomery p ⟨0, 0, none⟩ (p.ℓ + p.k) 0 0) ?_
+    (Piece.seq (J := KRx P.montgomery p ⟨0, 0, none⟩ (p.ℓ + p.k) p.ℓ 0) ?_
+      ((kzero_piece hF (Nat.le_refl _) (Nat.zero_le _)).seq (batches_piece hP hF _ (plan_ok hF)))))
+  · refine Piece.mono (Piece.seqR (I := fun r => KRx P.montgomery p ⟨0, 0, none⟩ r 0 0) (p.ℓ + p.k) 0 fun r _ hr => packS_piece hP hF (by omega_using [hr]))
       (fun _ _ _ h => h) fun _ _ _ h => ?_
     simpa using h
-  · refine Piece.mono (Piece.seqR (I := fun j => KRx P.montgomery p ⟨8 * (plan p).full, none⟩ (p.ℓ + p.k) j 0) p.ℓ 0 fun j _ hj => nttS_piece hP hF (by omega_using [hj]))
+  · refine Piece.mono (Piece.seqR (I := fun j => KRx P.montgomery p ⟨0, 0, none⟩ (p.ℓ + p.k) j 0) p.ℓ 0 fun j _ hj => nttS_piece hP hF (by omega_using [hj]))
       (fun _ _ _ h => h) fun _ _ _ h => ?_
     simpa using h
-  · have := rows_piece (c := ⟨8 * (plan p).full, none⟩) hP hF (r := 0) (n := (plan p).rows) (by rw [Nat.zero_add]; exact hr)
-      (by rw [Nat.zero_add]; exact hfr)
-    rwa [Nat.zero_add] at this
 
 theorem keyGen_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) :
     Piece p (fun σ s => s = σ) (fun σ s => abiPreserved σ s ∧ (kgK p).post σ s) (keyGen P p) :=
-  (pro_piece hF).seq ((seeds_piece hP.keccak hF).seq ((sampAll_piece hP hF (plan_ok hF).1.1).seq ((sampS_piece hP hF (plan_ok hF).1.1).seq
-    ((rest_piece hP hF).seq (epi_piece hF)))))
+  (pro_piece hF).seq ((seeds_piece hP.keccak hF).seq ((sampS_piece hP hF).seq
+    ((rest_piece hP hF).seq (epi_piece hF))))
 
 theorem keyGen_correct {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) (σ : State) (hp : (kgK p).pre σ) :
     ∃ t s', Exec isa (keyGen P p) σ t s' ∧ abiPreserved σ s' ∧ (kgK p).post σ s' :=
@@ -367,21 +378,22 @@ theorem keyGen_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h
     unfold Prims.dot; split
     · rfl
     · split <;> rfl
-  have hb : ∀ (l : List Batch) (r d : Nat), Same m (batches (primsWith B K) p direct l r d) (batches primsEmpty p direct l r d) := by
+  have hs : ∀ r n e, Same m (shift p r n e) (shift p r n e) := fun _ _ _ => rfl
+  have hb : ∀ (l : List Batch) (e r d : Nat), Same m (batches (primsWith B K) p direct l e r d) (batches primsEmpty p direct l e r d) := by
     intro l
     induction l with
-    | nil => intro r d; unfold batches; same_tac hm
+    | nil => intro e r d; unfold batches; same_tac hm
     | cons b l ih =>
-      intro r d
-      obtain ⟨N, _, _, _⟩ := b
+      intro e r d
+      obtain ⟨k, _⟩ := b
       unfold batches
-      cases N <;> (
-        refine Same.seq hm ?_ (Same.seq hm ?_ (ih _ _)) <;> same_tac hm
-        all_goals rw [he]; exact Same.call hm hd _ _)
+      refine Same.seq hm ?_ (Same.seq hm ?_ (Same.seq hm (hs _ _ _) (ih _ _ _)))
+      · rcases k with _ | ⟨_ | _, _⟩ <;> same_tac hm
+      · same_tac hm
+        all_goals rw [he]; exact Same.call hm hd _ _
   unfold keyGen
   same_tac hm
-  any_goals exact hb _ _ _
-  all_goals rw [he]; exact Same.call hm hd _ _
+  any_goals exact hb _ _ _ _
 
 theorem keyGen0_sp {p : Spec.MlDsa.Params}
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :

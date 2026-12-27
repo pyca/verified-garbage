@@ -127,6 +127,11 @@ theorem pa_poly4 (s : State) (e k : Nat) : poly4 (pa s (aP e)) k = pa s (aP (e +
   rw [show pa s (aP e) + BitVec.ofNat 64 (1024 * k) = pa s (sc (oP e + 1024 * k)) from sc_add _ _ _,
     show oP e + 1024 * k = oP (e + k) by simp only [oP]; omega_using []]
 
+theorem wP_poly4 {p : Params} {r e : Nat} (h : p.ℓ * r ≤ e) (s : State) (k : Nat) :
+    poly4 (pa s (wP p r e)) k = pa s (wP p r (e + k)) := by
+  unfold wP
+  rw [pa_poly4, show p.ℓ + p.k + 1 + (e - p.ℓ * r) + k = p.ℓ + p.k + 1 + (e + k - p.ℓ * r) by omega_using [h]]
+
 /-- One bound for `n` polynomials. -/
 theorem bounds {ρ : Nat → List Byte} {x : Nat → Poly} : ∀ n : Nat, (∀ k < n, ∃ b : Spec.MlDsa.Bounds,
     rejNTTPoly b.rejNTT (ρ k) = some (x k)) → ∃ N : Nat, ∀ k < n, rejNTTPoly N (ρ k) = some (x k)

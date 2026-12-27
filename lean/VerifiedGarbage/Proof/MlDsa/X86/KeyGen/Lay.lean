@@ -37,14 +37,14 @@ structure PFacts (p : Params) : Prop where
   eta : (p.η = 2 ∧ lenS p = 96) ∨ (p.η = 4 ∧ lenS p = 128)
   pk : p.pkLen = 32 + 320 * p.k
   sk : p.skLen = oT0 p + 416 * p.k
-  sw : keyGenScratchWords p = 128 * (p.k * p.ℓ + p.k + p.ℓ + 18)
+  sw : 128 * (p.k + p.ℓ + 27) ≤ keyGenScratchWords p
   /-- Which parameter set: a check about one can be decided for each (`layd`). -/
   mem : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
 
 theorem pfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : PFacts p := by
   have hm := hp
   rcases hp with rfl | rfl | rfl <;>
-    exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, rfl, hm⟩
+    exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, hm⟩
 
 /-- The size of `scratch`, in bytes. -/
 abbrev scrLen (p : Params) : Nat := keyGenScratchWords p * 8
@@ -70,7 +70,7 @@ tactic_template "lay" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(t
                        set_option linter.unusedSimpArgs false in
                        simp (config := { decide := true }) only [VG.Proof.MlKem.X86.Top.Lay.apart, VG.Proof.MlKem.X86.Top.Lay.ok,
                          VG.Proof.MlKem.X86.Top.Lay.okW, VG.Proof.MlKem.X86.Top.Lay.sep, VG.Impl.MlDsa.X86.KeyGen.Arg.ok, VG.Impl.MlDsa.X86.KeyGen.sb,
-                         VG.Impl.MlDsa.X86.KeyGen.pB, VG.Impl.MlDsa.X86.KeyGen.aB, VG.Impl.MlDsa.X86.KeyGen.sB,
+                         VG.Impl.MlDsa.X86.KeyGen.pB, VG.Impl.MlDsa.X86.KeyGen.wB, VG.Impl.MlDsa.X86.KeyGen.sB,
                          VG.Impl.MlDsa.X86.KeyGen.tB, VG.Impl.MlDsa.X86.KeyGen.t1B, VG.Impl.MlDsa.X86.KeyGen.t0B,
                          VG.Impl.MlDsa.X86.KeyGen.ssB, VG.Impl.MlDsa.X86.KeyGen.kS,
                          VG.Proof.MlDsa.X86.KeyGen.YK_n, VG.Proof.MlDsa.X86.KeyGen.YK_sc,
@@ -91,11 +91,11 @@ tactic_template "lay" " [" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(t
 /-- `lay`, with the facts of the parameter set `hF : PFacts p`: for any `η` if the check does not
 depend on it, and otherwise in each case of `η`. -/
 tactic_template "layp " hF:term:max " [" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
-      have := ($hF).k; have := ($hF).l; have := ($hF).kl
+      have := ($hF).k; have := ($hF).l; have := ($hF).kl; have := ($hF).sw
       first
-        | lay [($hF).pk, ($hF).sk, ($hF).sw, $ls,*]
+        | lay [($hF).pk, ($hF).sk, $ls,*]
         | rcases ($hF).eta with ⟨_, hlen⟩ | ⟨_, hlen⟩ <;>
-            lay [hlen, ($hF).pk, ($hF).sk, ($hF).sw, $ls,*]))
+            lay [hlen, ($hF).pk, ($hF).sk, $ls,*]))
 
 /-- A check about the layout that mentions no variable but the parameter set and
 bounded indices, decided for each parameter set (`decide_at`): cheaper than

@@ -47,18 +47,19 @@ theorem and_01 {v r : BitVec 32} (hv : v = 0 ∨ v = 1) (hr : r = 0 ∨ r = 1) :
 
 /-- An entry of `Â`, sampled: `y` is what is stored, the output if the
 sampler succeeded. -/
-theorem good_A {p : Params} {ξ : List Byte} {e : Nat} (he : e < p.k * p.ℓ) {A : Nat → Poly} {S : Nat → IPoly}
-    {v r : BitVec 32} {x y : Poly} (hG : Good p ξ e 0 A S v)
+theorem good_A {p : Params} {ξ : List Byte} {e r₀ : Nat} (he : e < p.k * p.ℓ) {A : Nat → Poly} {S : Nat → IPoly}
+    {v r : BitVec 32} {x y : Poly} (hG : Good p ξ e r₀ A S v)
     (ho : Outcome (fun b => rejNTTPoly b.rejNTT (seedA (keyGenSeeds p ξ).1 (e / p.ℓ) (e % p.ℓ))) r x)
     (hy : r = 1 → y = x) :
-    Good p ξ (e + 1) 0 (fun e' => if e' = e then y else A e') S (v &&& r) := by
+    Good p ξ (e + 1) r₀ (fun e' => if e' = e then y else A e') S (v &&& r) := by
   have hl : 0 < p.ℓ := Nat.pos_of_ne_zero fun h => by rw [h, Nat.mul_zero] at he; exact Nat.not_lt_zero _ he
   have hq : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
   have hr : e % p.ℓ < p.ℓ := Nat.mod_lt _ hl
   rw [and_01 (good_01 hG) (outcome_01 ho)]
-  rcases hG with ⟨h1, b, hb, _⟩ | ⟨h0, hn⟩
+  rcases hG with ⟨h1, b, hb, hbS⟩ | ⟨h0, hn⟩
   · rcases ho with ⟨ho, b', hb'⟩ | ⟨ho, hn⟩
-    · refine .inl ⟨by rw [ifp ⟨h1, ho⟩], bmax b b', fun e' he' => ?_, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+    · refine .inl ⟨by rw [ifp ⟨h1, ho⟩], bmax b b', fun e' he' => ?_,
+        fun r' hr' => rejBoundedPoly_mono (Bounds.le_max_left b b').rejBounded (hbS r' hr')⟩
       dsimp only
       rcases (by omega_using [he'] : e' < e ∨ e' = e) with he' | rfl
       · rw [ifn (by omega_using [he'])]
@@ -72,12 +73,12 @@ theorem good_A {p : Params} {ξ : List Byte} {e : Nat} (he : e < p.k * p.ℓ) {A
 
 /-- An entry of `s₁ ‖ s₂`, sampled: what is stored is `toRq z` for a small `z`,
 the output if the sampler succeeded. -/
-theorem good_S {p : Params} {ξ : List Byte} {r : Nat} (hr : r < p.ℓ + p.k) {A : Nat → Poly} {S : Nat → IPoly}
+theorem good_S {p : Params} {ξ : List Byte} {e r : Nat} (hr : r < p.ℓ + p.k) {A : Nat → Poly} {S : Nat → IPoly}
     {v res : BitVec 32} {x : Poly}
-    (hG : Good p ξ (p.k * p.ℓ) r A S v)
+    (hG : Good p ξ e r A S v)
     (ho : Outcome (fun b => (rejBoundedPoly p.η b.rejBounded (seedS (keyGenSeeds p ξ).2.1 r)).map toRq) res x) :
     ∃ z : IPoly, Small p.η z ∧ (res = 1 → toRq z = x) ∧ (res ≠ 1 → z = Vector.replicate 256 0) ∧
-      Good p ξ (p.k * p.ℓ) (r + 1) A (fun r' => if r' = r then z else S r') (v &&& res) := by
+      Good p ξ e (r + 1) A (fun r' => if r' = r then z else S r') (v &&& res) := by
   rw [and_01 (good_01 hG) (outcome_01 ho)]
   by_cases h1 : res = 1
   · obtain ⟨b', hb'⟩ : ∃ b' : Bounds, (rejBoundedPoly p.η b'.rejBounded (seedS (keyGenSeeds p ξ).2.1 r)).map toRq =
@@ -110,6 +111,37 @@ theorem idx_lt {p : Params} {i j : Nat} (hi : i < p.k) (hj : j < p.ℓ) : p.ℓ 
   have : p.ℓ * i + j < p.ℓ * (i + 1) := by rw [Nat.mul_succ]; omega_using [hj]
   have : p.ℓ * (i + 1) ≤ p.ℓ * p.k := Nat.mul_le_mul_left _ hi
   rw [Nat.mul_comm p.k]; omega_arith
+
+/-- Entry `[i, j]` of `Â`, sampled (`good_A`). -/
+theorem good_row {p : Params} {ξ : List Byte} {i j r₀ : Nat} (hi : i < p.k) (hj : j < p.ℓ) {A : Nat → Poly}
+    {S : Nat → IPoly} {v r : BitVec 32} {x y : Poly} (hG : Good p ξ (p.ℓ * i + j) r₀ A S v)
+    (ho : Outcome (fun b => rejNTTPoly b.rejNTT (seedA (keyGenSeeds p ξ).1 i j)) r x) (hy : r = 1 → y = x) :
+    Good p ξ (p.ℓ * i + (j + 1)) r₀ (fun e' => if e' = p.ℓ * i + j then y else A e') S (v &&& r) := by
+  have hl : 0 < p.ℓ := Nat.zero_lt_of_lt hj
+  have e1 : (p.ℓ * i + j) / p.ℓ = i := by rw [Nat.mul_add_div hl, Nat.div_eq_of_lt hj, Nat.add_zero]
+  have e2 : (p.ℓ * i + j) % p.ℓ = j := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
+  exact good_A (idx_lt hi hj) hG (by rw [e1, e2]; exact ho) hy
+
+/-- What holds of more entries of `Â` holds of fewer. -/
+theorem Good.lower {p : Params} {ξ : List Byte} {e e' r : Nat} (he : e' ≤ e) {A : Nat → Poly} {S : Nat → IPoly}
+    {v : BitVec 32} (h : Good p ξ e r A S v) : Good p ξ e' r A S v :=
+  h.imp_left fun ⟨h1, b, hA, hS⟩ => ⟨h1, b, fun x hx => hA x (Nat.lt_of_lt_of_le hx he), hS⟩
+
+/-- Row `i` of `t` depends on row `i` of `Â` alone. -/
+theorem tK_congr {p : Params} {A A' : Nat → Poly} {S : Nat → IPoly} {i : Nat}
+    (h : ∀ j < p.ℓ, A (p.ℓ * i + j) = A' (p.ℓ * i + j)) : tK p A S i = tK p A' S i := by
+  have e : dotK p A S i p.ℓ = dotK p A' S i p.ℓ := by
+    unfold dotK
+    refine congrArg (List.foldl add Spec.MlDsa.zero) (List.map_congr_left fun j hj => ?_)
+    rw [h j (List.mem_range.mp hj)]
+  unfold tK
+  rw [e]
+
+/-- An entry of an earlier row is not entry `e` of row `i` or later. -/
+theorem idx_ne {p : Params} {i i' j j' : Nat} (hi : i' < i) (hj : j' < p.ℓ) : p.ℓ * i' + j' ≠ p.ℓ * i + j := by
+  have : p.ℓ * i' + j' < p.ℓ * (i' + 1) := by rw [Nat.mul_succ]; omega_using [hj]
+  have : p.ℓ * (i' + 1) ≤ p.ℓ * i := Nat.mul_le_mul_left _ hi
+  omega_arith
 
 /-- At the end, the AND of the results is the outcome of key generation. -/
 theorem outcome_keyGen {p : Params} {ξ : List Byte} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 32}

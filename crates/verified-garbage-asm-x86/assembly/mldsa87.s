@@ -139,19 +139,20 @@ vg_mldsa87_keygen:
 	mov eax, 0
 	mov BYTE PTR [esi+1281], al
 	mov eax, 0
-	mov BYTE PTR [esi+1184], al
-	mov eax, 0
-	mov BYTE PTR [esi+1185], al
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 4096
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 4096
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -171,19 +172,20 @@ vg_mldsa87_keygen:
 	sub ecx, 1
 	jne 23b
 	mov eax, 1
-	mov BYTE PTR [esi+1184], al
-	mov eax, 0
-	mov BYTE PTR [esi+1185], al
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 5120
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 5120
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -203,19 +205,20 @@ vg_mldsa87_keygen:
 	sub ecx, 1
 	jne 24b
 	mov eax, 2
-	mov BYTE PTR [esi+1184], al
-	mov eax, 0
-	mov BYTE PTR [esi+1185], al
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 6144
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 6144
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -235,19 +238,20 @@ vg_mldsa87_keygen:
 	sub ecx, 1
 	jne 25b
 	mov eax, 3
-	mov BYTE PTR [esi+1184], al
-	mov eax, 0
-	mov BYTE PTR [esi+1185], al
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 7168
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 7168
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -267,19 +271,20 @@ vg_mldsa87_keygen:
 	sub ecx, 1
 	jne 26b
 	mov eax, 4
-	mov BYTE PTR [esi+1184], al
-	mov eax, 0
-	mov BYTE PTR [esi+1185], al
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 8192
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 8192
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -299,19 +304,20 @@ vg_mldsa87_keygen:
 	sub ecx, 1
 	jne 27b
 	mov eax, 5
-	mov BYTE PTR [esi+1184], al
-	mov eax, 0
-	mov BYTE PTR [esi+1185], al
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 9216
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 9216
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -331,19 +337,20 @@ vg_mldsa87_keygen:
 	sub ecx, 1
 	jne 28b
 	mov eax, 6
-	mov BYTE PTR [esi+1184], al
-	mov eax, 0
-	mov BYTE PTR [esi+1185], al
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 10240
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 10240
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -362,20 +369,21 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 29b
-	mov eax, 0
-	mov BYTE PTR [esi+1184], al
-	mov eax, 1
-	mov BYTE PTR [esi+1185], al
+	mov eax, 7
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 11264
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 11264
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -394,20 +402,21 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 210b
-	mov eax, 1
-	mov BYTE PTR [esi+1184], al
-	mov eax, 1
-	mov BYTE PTR [esi+1185], al
+	mov eax, 8
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 12288
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 12288
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -426,20 +435,21 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 211b
-	mov eax, 2
-	mov BYTE PTR [esi+1184], al
-	mov eax, 1
-	mov BYTE PTR [esi+1185], al
+	mov eax, 9
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 13312
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 13312
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -458,20 +468,21 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 212b
-	mov eax, 3
-	mov BYTE PTR [esi+1184], al
-	mov eax, 1
-	mov BYTE PTR [esi+1185], al
+	mov eax, 10
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 14336
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 14336
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -490,20 +501,21 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 213b
-	mov eax, 4
-	mov BYTE PTR [esi+1184], al
-	mov eax, 1
-	mov BYTE PTR [esi+1185], al
+	mov eax, 11
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 15360
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 15360
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -522,20 +534,21 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 214b
-	mov eax, 5
-	mov BYTE PTR [esi+1184], al
-	mov eax, 1
-	mov BYTE PTR [esi+1185], al
+	mov eax, 12
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 16384
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 16384
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -554,20 +567,21 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 215b
-	mov eax, 6
-	mov BYTE PTR [esi+1184], al
-	mov eax, 1
-	mov BYTE PTR [esi+1185], al
+	mov eax, 13
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 17408
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 17408
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -586,20 +600,21 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 216b
-	mov eax, 0
-	mov BYTE PTR [esi+1184], al
-	mov eax, 2
-	mov BYTE PTR [esi+1185], al
+	mov eax, 14
+	mov BYTE PTR [esi+1280], al
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 18432
+	add eax, 1216
+	mov ecx, 2
 	mov edx, esi
-	add edx, 2048
+	add edx, 18432
+	mov ebx, esi
+	add ebx, 2048
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
+	call {vg_mldsa_rej_bounded_poly}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -618,105 +633,378 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 217b
-	mov eax, 1
-	mov BYTE PTR [esi+1184], al
-	mov eax, 2
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 19456
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
 	mov edi, esi
-	add edi, 19456
-	mov ecx, 256
+	add edi, 1024
+	mov edx, DWORD PTR [esp+24]
+	add edx, 0
+	mov ecx, 8
 218:
 	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
+	add edx, 4
 	sub ecx, 1
 	jne 218b
-	mov eax, 2
-	mov BYTE PTR [esi+1184], al
-	mov eax, 2
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 20480
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
 	mov edi, esi
-	add edi, 20480
-	mov ecx, 256
+	add edi, 1024
+	mov edx, DWORD PTR [esp+28]
+	add edx, 0
+	mov ecx, 8
 219:
 	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
+	add edx, 4
 	sub ecx, 1
 	jne 219b
-	mov eax, 3
-	mov BYTE PTR [esi+1184], al
-	mov eax, 2
-	mov BYTE PTR [esi+1185], al
+	mov edi, esi
+	add edi, 1120
+	mov edx, DWORD PTR [esp+28]
+	add edx, 32
+	mov ecx, 8
+220:
+	mov eax, DWORD PTR [edi]
+	mov DWORD PTR [edx], eax
+	add edi, 4
+	add edx, 4
+	sub ecx, 1
+	jne 220b
 	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 21504
-	mov edx, esi
-	add edx, 2048
+	add eax, 4096
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 128
+	mov edi, 96
+	push edi
+	push ebx
 	push edx
 	push ecx
 	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 21504
-	mov ecx, 256
-220:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 220b
-	mov eax, 4
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 5120
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 224
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 6144
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 320
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 7168
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 416
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 8192
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 512
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 9216
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 608
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 10240
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 704
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 11264
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 800
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 12288
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 896
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 13312
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 992
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 14336
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 1088
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 15360
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 1184
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 16384
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 1280
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 17408
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 1376
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 18432
+	mov ecx, 2
+	mov edx, 2
+	mov ebx, DWORD PTR [esp+28]
+	add ebx, 1472
+	mov edi, 96
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_bit_pack}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 4096
+	mov ecx, esi
+	add ecx, 2048
+	push ecx
+	push eax
+	call {vg_mldsa_ntt}
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 5120
+	mov ecx, esi
+	add ecx, 2048
+	push ecx
+	push eax
+	call {vg_mldsa_ntt}
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 6144
+	mov ecx, esi
+	add ecx, 2048
+	push ecx
+	push eax
+	call {vg_mldsa_ntt}
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 7168
+	mov ecx, esi
+	add ecx, 2048
+	push ecx
+	push eax
+	call {vg_mldsa_ntt}
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 8192
+	mov ecx, esi
+	add ecx, 2048
+	push ecx
+	push eax
+	call {vg_mldsa_ntt}
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 9216
+	mov ecx, esi
+	add ecx, 2048
+	push ecx
+	push eax
+	call {vg_mldsa_ntt}
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 10240
+	mov ecx, esi
+	add ecx, 2048
+	push ecx
+	push eax
+	call {vg_mldsa_ntt}
+	pop eax
+	pop eax
+	mov eax, 0
 	mov BYTE PTR [esi+1184], al
-	mov eax, 2
+	mov eax, 0
 	mov BYTE PTR [esi+1185], al
 	mov eax, esi
 	add eax, 1152
@@ -746,9 +1034,9 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 221b
-	mov eax, 5
+	mov eax, 1
 	mov BYTE PTR [esi+1184], al
-	mov eax, 2
+	mov eax, 0
 	mov BYTE PTR [esi+1185], al
 	mov eax, esi
 	add eax, 1152
@@ -778,9 +1066,9 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 222b
-	mov eax, 6
-	mov BYTE PTR [esi+1184], al
 	mov eax, 2
+	mov BYTE PTR [esi+1184], al
+	mov eax, 0
 	mov BYTE PTR [esi+1185], al
 	mov eax, esi
 	add eax, 1152
@@ -810,9 +1098,9 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 223b
-	mov eax, 0
-	mov BYTE PTR [esi+1184], al
 	mov eax, 3
+	mov BYTE PTR [esi+1184], al
+	mov eax, 0
 	mov BYTE PTR [esi+1185], al
 	mov eax, esi
 	add eax, 1152
@@ -842,9 +1130,9 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 224b
-	mov eax, 1
+	mov eax, 4
 	mov BYTE PTR [esi+1184], al
-	mov eax, 3
+	mov eax, 0
 	mov BYTE PTR [esi+1185], al
 	mov eax, esi
 	add eax, 1152
@@ -874,9 +1162,9 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 225b
-	mov eax, 2
+	mov eax, 5
 	mov BYTE PTR [esi+1184], al
-	mov eax, 3
+	mov eax, 0
 	mov BYTE PTR [esi+1185], al
 	mov eax, esi
 	add eax, 1152
@@ -906,9 +1194,9 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 226b
-	mov eax, 3
+	mov eax, 6
 	mov BYTE PTR [esi+1184], al
-	mov eax, 3
+	mov eax, 0
 	mov BYTE PTR [esi+1185], al
 	mov eax, esi
 	add eax, 1152
@@ -938,1868 +1226,12 @@ vg_mldsa87_keygen:
 	add edi, 4
 	sub ecx, 1
 	jne 227b
-	mov eax, 4
-	mov BYTE PTR [esi+1184], al
-	mov eax, 3
-	mov BYTE PTR [esi+1185], al
 	mov eax, esi
-	add eax, 1152
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 29696
+	add ecx, 22528
 	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 29696
-	mov ecx, 256
-228:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 228b
-	mov eax, 5
-	mov BYTE PTR [esi+1184], al
-	mov eax, 3
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 30720
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 30720
-	mov ecx, 256
-229:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 229b
-	mov eax, 6
-	mov BYTE PTR [esi+1184], al
-	mov eax, 3
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 31744
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 31744
-	mov ecx, 256
-230:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 230b
-	mov eax, 0
-	mov BYTE PTR [esi+1184], al
-	mov eax, 4
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 32768
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 32768
-	mov ecx, 256
-231:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 231b
-	mov eax, 1
-	mov BYTE PTR [esi+1184], al
-	mov eax, 4
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 33792
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 33792
-	mov ecx, 256
-232:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 232b
-	mov eax, 2
-	mov BYTE PTR [esi+1184], al
-	mov eax, 4
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 34816
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 34816
-	mov ecx, 256
-233:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 233b
-	mov eax, 3
-	mov BYTE PTR [esi+1184], al
-	mov eax, 4
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 35840
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 35840
-	mov ecx, 256
-234:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 234b
-	mov eax, 4
-	mov BYTE PTR [esi+1184], al
-	mov eax, 4
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 36864
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 36864
-	mov ecx, 256
-235:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 235b
-	mov eax, 5
-	mov BYTE PTR [esi+1184], al
-	mov eax, 4
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 37888
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 37888
-	mov ecx, 256
-236:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 236b
-	mov eax, 6
-	mov BYTE PTR [esi+1184], al
-	mov eax, 4
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 38912
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 38912
-	mov ecx, 256
-237:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 237b
-	mov eax, 0
-	mov BYTE PTR [esi+1184], al
-	mov eax, 5
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 39936
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 39936
-	mov ecx, 256
-238:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 238b
-	mov eax, 1
-	mov BYTE PTR [esi+1184], al
-	mov eax, 5
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 40960
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 40960
-	mov ecx, 256
-239:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 239b
-	mov eax, 2
-	mov BYTE PTR [esi+1184], al
-	mov eax, 5
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 41984
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 41984
-	mov ecx, 256
-240:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 240b
-	mov eax, 3
-	mov BYTE PTR [esi+1184], al
-	mov eax, 5
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 43008
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 43008
-	mov ecx, 256
-241:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 241b
-	mov eax, 4
-	mov BYTE PTR [esi+1184], al
-	mov eax, 5
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 44032
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 44032
-	mov ecx, 256
-242:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 242b
-	mov eax, 5
-	mov BYTE PTR [esi+1184], al
-	mov eax, 5
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 45056
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 45056
-	mov ecx, 256
-243:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 243b
-	mov eax, 6
-	mov BYTE PTR [esi+1184], al
-	mov eax, 5
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 46080
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 46080
-	mov ecx, 256
-244:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 244b
-	mov eax, 0
-	mov BYTE PTR [esi+1184], al
-	mov eax, 6
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 47104
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 47104
-	mov ecx, 256
-245:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 245b
-	mov eax, 1
-	mov BYTE PTR [esi+1184], al
-	mov eax, 6
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 48128
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 48128
-	mov ecx, 256
-246:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 246b
-	mov eax, 2
-	mov BYTE PTR [esi+1184], al
-	mov eax, 6
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 49152
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 49152
-	mov ecx, 256
-247:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 247b
-	mov eax, 3
-	mov BYTE PTR [esi+1184], al
-	mov eax, 6
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 50176
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 50176
-	mov ecx, 256
-248:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 248b
-	mov eax, 4
-	mov BYTE PTR [esi+1184], al
-	mov eax, 6
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 51200
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 51200
-	mov ecx, 256
-249:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 249b
-	mov eax, 5
-	mov BYTE PTR [esi+1184], al
-	mov eax, 6
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 52224
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 52224
-	mov ecx, 256
-250:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 250b
-	mov eax, 6
-	mov BYTE PTR [esi+1184], al
-	mov eax, 6
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 53248
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 53248
-	mov ecx, 256
-251:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 251b
-	mov eax, 0
-	mov BYTE PTR [esi+1184], al
-	mov eax, 7
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 54272
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 54272
-	mov ecx, 256
-252:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 252b
-	mov eax, 1
-	mov BYTE PTR [esi+1184], al
-	mov eax, 7
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 55296
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 55296
-	mov ecx, 256
-253:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 253b
-	mov eax, 2
-	mov BYTE PTR [esi+1184], al
-	mov eax, 7
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 56320
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 56320
-	mov ecx, 256
-254:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 254b
-	mov eax, 3
-	mov BYTE PTR [esi+1184], al
-	mov eax, 7
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 57344
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 57344
-	mov ecx, 256
-255:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 255b
-	mov eax, 4
-	mov BYTE PTR [esi+1184], al
-	mov eax, 7
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 58368
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 58368
-	mov ecx, 256
-256:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 256b
-	mov eax, 5
-	mov BYTE PTR [esi+1184], al
-	mov eax, 7
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 59392
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 59392
-	mov ecx, 256
-257:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 257b
-	mov eax, 6
-	mov BYTE PTR [esi+1184], al
-	mov eax, 7
-	mov BYTE PTR [esi+1185], al
-	mov eax, esi
-	add eax, 1152
-	mov ecx, esi
-	add ecx, 60416
-	mov edx, esi
-	add edx, 2048
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_ntt_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 60416
-	mov ecx, 256
-258:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 258b
-	mov eax, 0
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 61440
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 61440
-	mov ecx, 256
-259:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 259b
-	mov eax, 1
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 62464
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 62464
-	mov ecx, 256
-260:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 260b
-	mov eax, 2
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 63488
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 63488
-	mov ecx, 256
-261:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 261b
-	mov eax, 3
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 64512
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 64512
-	mov ecx, 256
-262:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 262b
-	mov eax, 4
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 65536
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 65536
-	mov ecx, 256
-263:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 263b
-	mov eax, 5
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 66560
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 66560
-	mov ecx, 256
-264:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 264b
-	mov eax, 6
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 67584
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 67584
-	mov ecx, 256
-265:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 265b
-	mov eax, 7
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 68608
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 68608
-	mov ecx, 256
-266:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 266b
-	mov eax, 8
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 69632
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 69632
-	mov ecx, 256
-267:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 267b
-	mov eax, 9
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 70656
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 70656
-	mov ecx, 256
-268:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 268b
-	mov eax, 10
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 71680
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 71680
-	mov ecx, 256
-269:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 269b
-	mov eax, 11
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 72704
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 72704
-	mov ecx, 256
-270:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 270b
-	mov eax, 12
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 73728
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 73728
-	mov ecx, 256
-271:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 271b
-	mov eax, 13
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 74752
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 74752
-	mov ecx, 256
-272:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 272b
-	mov eax, 14
-	mov BYTE PTR [esi+1280], al
-	mov eax, esi
-	add eax, 1216
-	mov ecx, 2
-	mov edx, esi
-	add edx, 75776
-	mov ebx, esi
-	add ebx, 2048
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_rej_bounded_poly}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov edx, 0
-	sub edx, eax
-	mov ecx, DWORD PTR [esi+900]
-	and ecx, eax
-	mov DWORD PTR [esi+900], ecx
-	mov edi, esi
-	add edi, 75776
-	mov ecx, 256
-273:
-	mov eax, DWORD PTR [edi]
-	and eax, edx
-	mov DWORD PTR [edi], eax
-	add edi, 4
-	sub ecx, 1
-	jne 273b
-	mov edi, esi
-	add edi, 1024
-	mov edx, DWORD PTR [esp+24]
-	add edx, 0
-	mov ecx, 8
-274:
-	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [edx], eax
-	add edi, 4
-	add edx, 4
-	sub ecx, 1
-	jne 274b
-	mov edi, esi
-	add edi, 1024
-	mov edx, DWORD PTR [esp+28]
-	add edx, 0
-	mov ecx, 8
-275:
-	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [edx], eax
-	add edi, 4
-	add edx, 4
-	sub ecx, 1
-	jne 275b
-	mov edi, esi
-	add edi, 1120
-	mov edx, DWORD PTR [esp+28]
-	add edx, 32
-	mov ecx, 8
-276:
-	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [edx], eax
-	add edi, 4
-	add edx, 4
-	sub ecx, 1
-	jne 276b
-	mov eax, esi
-	add eax, 61440
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 128
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 62464
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 224
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 63488
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 320
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 64512
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 416
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 65536
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 512
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 66560
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 608
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 67584
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 704
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 68608
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 800
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 69632
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 896
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 70656
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 992
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 71680
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 1088
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 72704
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 1184
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 73728
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 1280
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 74752
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 1376
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 75776
-	mov ecx, 2
-	mov edx, 2
-	mov ebx, DWORD PTR [esp+28]
-	add ebx, 1472
-	mov edi, 96
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_bit_pack}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 61440
-	mov ecx, esi
-	add ecx, 2048
-	push ecx
-	push eax
-	call {vg_mldsa_ntt}
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 62464
-	mov ecx, esi
-	add ecx, 2048
-	push ecx
-	push eax
-	call {vg_mldsa_ntt}
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 63488
-	mov ecx, esi
-	add ecx, 2048
-	push ecx
-	push eax
-	call {vg_mldsa_ntt}
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 64512
-	mov ecx, esi
-	add ecx, 2048
-	push ecx
-	push eax
-	call {vg_mldsa_ntt}
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 65536
-	mov ecx, esi
-	add ecx, 2048
-	push ecx
-	push eax
-	call {vg_mldsa_ntt}
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 66560
-	mov ecx, esi
-	add ecx, 2048
-	push ecx
-	push eax
-	call {vg_mldsa_ntt}
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 67584
-	mov ecx, esi
-	add ecx, 2048
-	push ecx
-	push eax
-	call {vg_mldsa_ntt}
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 76800
-	mov ecx, esi
-	add ecx, 4096
-	mov edx, esi
-	add edx, 61440
+	add edx, 4096
 	push edx
 	push ecx
 	push eax
@@ -2808,11 +1240,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 5120
+	add ecx, 23552
 	mov edx, esi
-	add edx, 62464
+	add edx, 5120
 	push edx
 	push ecx
 	push eax
@@ -2821,11 +1253,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 6144
+	add ecx, 24576
 	mov edx, esi
-	add edx, 63488
+	add edx, 6144
 	push edx
 	push ecx
 	push eax
@@ -2834,11 +1266,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 7168
+	add ecx, 25600
 	mov edx, esi
-	add edx, 64512
+	add edx, 7168
 	push edx
 	push ecx
 	push eax
@@ -2847,11 +1279,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 8192
+	add ecx, 26624
 	mov edx, esi
-	add edx, 65536
+	add edx, 8192
 	push edx
 	push ecx
 	push eax
@@ -2860,11 +1292,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 9216
+	add ecx, 27648
 	mov edx, esi
-	add edx, 66560
+	add edx, 9216
 	push edx
 	push ecx
 	push eax
@@ -2873,11 +1305,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 10240
+	add ecx, 28672
 	mov edx, esi
-	add edx, 67584
+	add edx, 10240
 	push edx
 	push ecx
 	push eax
@@ -2886,7 +1318,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 2048
 	push ecx
@@ -2895,20 +1327,20 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 68608
+	add ecx, 11264
 	push ecx
 	push eax
 	call {vg_mldsa_add}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 77824
+	add ecx, 20480
 	mov edx, esi
-	add edx, 78848
+	add edx, 21504
 	push edx
 	push ecx
 	push eax
@@ -2917,7 +1349,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 77824
+	add eax, 20480
 	mov ecx, 1023
 	mov edx, DWORD PTR [esp+24]
 	add edx, 32
@@ -2932,7 +1364,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 78848
+	add eax, 21504
 	mov ecx, 4095
 	mov edx, 4096
 	mov ebx, DWORD PTR [esp+28]
@@ -2949,12 +1381,236 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	pop eax
+	mov eax, 0
+	mov BYTE PTR [esi+1184], al
+	mov eax, 1
+	mov BYTE PTR [esi+1185], al
 	mov eax, esi
-	add eax, 76800
+	add eax, 1152
 	mov ecx, esi
-	add ecx, 11264
+	add ecx, 22528
 	mov edx, esi
-	add edx, 61440
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 22528
+	mov ecx, 256
+228:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 228b
+	mov eax, 1
+	mov BYTE PTR [esi+1184], al
+	mov eax, 1
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 23552
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 23552
+	mov ecx, 256
+229:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 229b
+	mov eax, 2
+	mov BYTE PTR [esi+1184], al
+	mov eax, 1
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 24576
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 24576
+	mov ecx, 256
+230:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 230b
+	mov eax, 3
+	mov BYTE PTR [esi+1184], al
+	mov eax, 1
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 25600
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 25600
+	mov ecx, 256
+231:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 231b
+	mov eax, 4
+	mov BYTE PTR [esi+1184], al
+	mov eax, 1
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 26624
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 26624
+	mov ecx, 256
+232:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 232b
+	mov eax, 5
+	mov BYTE PTR [esi+1184], al
+	mov eax, 1
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 27648
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 27648
+	mov ecx, 256
+233:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 233b
+	mov eax, 6
+	mov BYTE PTR [esi+1184], al
+	mov eax, 1
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 28672
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 28672
+	mov ecx, 256
+234:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 234b
+	mov eax, esi
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 22528
+	mov edx, esi
+	add edx, 4096
 	push edx
 	push ecx
 	push eax
@@ -2963,11 +1619,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 12288
+	add ecx, 23552
 	mov edx, esi
-	add edx, 62464
+	add edx, 5120
 	push edx
 	push ecx
 	push eax
@@ -2976,11 +1632,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 13312
+	add ecx, 24576
 	mov edx, esi
-	add edx, 63488
+	add edx, 6144
 	push edx
 	push ecx
 	push eax
@@ -2989,11 +1645,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 14336
+	add ecx, 25600
 	mov edx, esi
-	add edx, 64512
+	add edx, 7168
 	push edx
 	push ecx
 	push eax
@@ -3002,11 +1658,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 15360
+	add ecx, 26624
 	mov edx, esi
-	add edx, 65536
+	add edx, 8192
 	push edx
 	push ecx
 	push eax
@@ -3015,11 +1671,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 16384
+	add ecx, 27648
 	mov edx, esi
-	add edx, 66560
+	add edx, 9216
 	push edx
 	push ecx
 	push eax
@@ -3028,11 +1684,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 17408
+	add ecx, 28672
 	mov edx, esi
-	add edx, 67584
+	add edx, 10240
 	push edx
 	push ecx
 	push eax
@@ -3041,7 +1697,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 2048
 	push ecx
@@ -3050,20 +1706,20 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 69632
+	add ecx, 12288
 	push ecx
 	push eax
 	call {vg_mldsa_add}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 77824
+	add ecx, 20480
 	mov edx, esi
-	add edx, 78848
+	add edx, 21504
 	push edx
 	push ecx
 	push eax
@@ -3072,7 +1728,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 77824
+	add eax, 20480
 	mov ecx, 1023
 	mov edx, DWORD PTR [esp+24]
 	add edx, 352
@@ -3087,7 +1743,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 78848
+	add eax, 21504
 	mov ecx, 4095
 	mov edx, 4096
 	mov ebx, DWORD PTR [esp+28]
@@ -3104,12 +1760,236 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	pop eax
+	mov eax, 0
+	mov BYTE PTR [esi+1184], al
+	mov eax, 2
+	mov BYTE PTR [esi+1185], al
 	mov eax, esi
-	add eax, 76800
+	add eax, 1152
 	mov ecx, esi
-	add ecx, 18432
+	add ecx, 22528
 	mov edx, esi
-	add edx, 61440
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 22528
+	mov ecx, 256
+235:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 235b
+	mov eax, 1
+	mov BYTE PTR [esi+1184], al
+	mov eax, 2
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 23552
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 23552
+	mov ecx, 256
+236:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 236b
+	mov eax, 2
+	mov BYTE PTR [esi+1184], al
+	mov eax, 2
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 24576
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 24576
+	mov ecx, 256
+237:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 237b
+	mov eax, 3
+	mov BYTE PTR [esi+1184], al
+	mov eax, 2
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 25600
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 25600
+	mov ecx, 256
+238:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 238b
+	mov eax, 4
+	mov BYTE PTR [esi+1184], al
+	mov eax, 2
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 26624
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 26624
+	mov ecx, 256
+239:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 239b
+	mov eax, 5
+	mov BYTE PTR [esi+1184], al
+	mov eax, 2
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 27648
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 27648
+	mov ecx, 256
+240:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 240b
+	mov eax, 6
+	mov BYTE PTR [esi+1184], al
+	mov eax, 2
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 28672
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 28672
+	mov ecx, 256
+241:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 241b
+	mov eax, esi
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 22528
+	mov edx, esi
+	add edx, 4096
 	push edx
 	push ecx
 	push eax
@@ -3118,63 +1998,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
-	mov ecx, esi
-	add ecx, 19456
-	mov edx, esi
-	add edx, 62464
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_multiply_add_ntt}
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 76800
-	mov ecx, esi
-	add ecx, 20480
-	mov edx, esi
-	add edx, 63488
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_multiply_add_ntt}
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 76800
-	mov ecx, esi
-	add ecx, 21504
-	mov edx, esi
-	add edx, 64512
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_multiply_add_ntt}
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 76800
-	mov ecx, esi
-	add ecx, 22528
-	mov edx, esi
-	add edx, 65536
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_multiply_add_ntt}
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 23552
 	mov edx, esi
-	add edx, 66560
+	add edx, 5120
 	push edx
 	push ecx
 	push eax
@@ -3183,11 +2011,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 24576
 	mov edx, esi
-	add edx, 67584
+	add edx, 6144
 	push edx
 	push ecx
 	push eax
@@ -3196,7 +2024,59 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 25600
+	mov edx, esi
+	add edx, 7168
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_multiply_add_ntt}
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 26624
+	mov edx, esi
+	add edx, 8192
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_multiply_add_ntt}
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 27648
+	mov edx, esi
+	add edx, 9216
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_multiply_add_ntt}
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 28672
+	mov edx, esi
+	add edx, 10240
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_multiply_add_ntt}
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 2048
 	push ecx
@@ -3205,20 +2085,20 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 70656
+	add ecx, 13312
 	push ecx
 	push eax
 	call {vg_mldsa_add}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 77824
+	add ecx, 20480
 	mov edx, esi
-	add edx, 78848
+	add edx, 21504
 	push edx
 	push ecx
 	push eax
@@ -3227,7 +2107,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 77824
+	add eax, 20480
 	mov ecx, 1023
 	mov edx, DWORD PTR [esp+24]
 	add edx, 672
@@ -3242,7 +2122,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 78848
+	add eax, 21504
 	mov ecx, 4095
 	mov edx, 4096
 	mov ebx, DWORD PTR [esp+28]
@@ -3259,12 +2139,236 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	pop eax
+	mov eax, 0
+	mov BYTE PTR [esi+1184], al
+	mov eax, 3
+	mov BYTE PTR [esi+1185], al
 	mov eax, esi
-	add eax, 76800
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 22528
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 22528
+	mov ecx, 256
+242:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 242b
+	mov eax, 1
+	mov BYTE PTR [esi+1184], al
+	mov eax, 3
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 23552
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 23552
+	mov ecx, 256
+243:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 243b
+	mov eax, 2
+	mov BYTE PTR [esi+1184], al
+	mov eax, 3
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 24576
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 24576
+	mov ecx, 256
+244:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 244b
+	mov eax, 3
+	mov BYTE PTR [esi+1184], al
+	mov eax, 3
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
 	mov ecx, esi
 	add ecx, 25600
 	mov edx, esi
-	add edx, 61440
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 25600
+	mov ecx, 256
+245:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 245b
+	mov eax, 4
+	mov BYTE PTR [esi+1184], al
+	mov eax, 3
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 26624
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 26624
+	mov ecx, 256
+246:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 246b
+	mov eax, 5
+	mov BYTE PTR [esi+1184], al
+	mov eax, 3
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 27648
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 27648
+	mov ecx, 256
+247:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 247b
+	mov eax, 6
+	mov BYTE PTR [esi+1184], al
+	mov eax, 3
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 28672
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 28672
+	mov ecx, 256
+248:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 248b
+	mov eax, esi
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 22528
+	mov edx, esi
+	add edx, 4096
 	push edx
 	push ecx
 	push eax
@@ -3273,11 +2377,50 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 23552
+	mov edx, esi
+	add edx, 5120
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_multiply_add_ntt}
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 24576
+	mov edx, esi
+	add edx, 6144
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_multiply_add_ntt}
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 25600
+	mov edx, esi
+	add edx, 7168
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_multiply_add_ntt}
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 26624
 	mov edx, esi
-	add edx, 62464
+	add edx, 8192
 	push edx
 	push ecx
 	push eax
@@ -3286,11 +2429,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 27648
 	mov edx, esi
-	add edx, 63488
+	add edx, 9216
 	push edx
 	push ecx
 	push eax
@@ -3299,11 +2442,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 28672
 	mov edx, esi
-	add edx, 64512
+	add edx, 10240
 	push edx
 	push ecx
 	push eax
@@ -3312,46 +2455,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
-	mov ecx, esi
-	add ecx, 29696
-	mov edx, esi
-	add edx, 65536
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_multiply_add_ntt}
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 76800
-	mov ecx, esi
-	add ecx, 30720
-	mov edx, esi
-	add edx, 66560
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_multiply_add_ntt}
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 76800
-	mov ecx, esi
-	add ecx, 31744
-	mov edx, esi
-	add edx, 67584
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa_multiply_add_ntt}
-	pop eax
-	pop eax
-	pop eax
-	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 2048
 	push ecx
@@ -3360,20 +2464,20 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 71680
+	add ecx, 14336
 	push ecx
 	push eax
 	call {vg_mldsa_add}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 77824
+	add ecx, 20480
 	mov edx, esi
-	add edx, 78848
+	add edx, 21504
 	push edx
 	push ecx
 	push eax
@@ -3382,7 +2486,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 77824
+	add eax, 20480
 	mov ecx, 1023
 	mov edx, DWORD PTR [esp+24]
 	add edx, 992
@@ -3397,7 +2501,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 78848
+	add eax, 21504
 	mov ecx, 4095
 	mov edx, 4096
 	mov ebx, DWORD PTR [esp+28]
@@ -3414,12 +2518,236 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	pop eax
+	mov eax, 0
+	mov BYTE PTR [esi+1184], al
+	mov eax, 4
+	mov BYTE PTR [esi+1185], al
 	mov eax, esi
-	add eax, 76800
+	add eax, 1152
 	mov ecx, esi
-	add ecx, 32768
+	add ecx, 22528
 	mov edx, esi
-	add edx, 61440
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 22528
+	mov ecx, 256
+249:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 249b
+	mov eax, 1
+	mov BYTE PTR [esi+1184], al
+	mov eax, 4
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 23552
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 23552
+	mov ecx, 256
+250:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 250b
+	mov eax, 2
+	mov BYTE PTR [esi+1184], al
+	mov eax, 4
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 24576
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 24576
+	mov ecx, 256
+251:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 251b
+	mov eax, 3
+	mov BYTE PTR [esi+1184], al
+	mov eax, 4
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 25600
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 25600
+	mov ecx, 256
+252:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 252b
+	mov eax, 4
+	mov BYTE PTR [esi+1184], al
+	mov eax, 4
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 26624
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 26624
+	mov ecx, 256
+253:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 253b
+	mov eax, 5
+	mov BYTE PTR [esi+1184], al
+	mov eax, 4
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 27648
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 27648
+	mov ecx, 256
+254:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 254b
+	mov eax, 6
+	mov BYTE PTR [esi+1184], al
+	mov eax, 4
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 28672
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 28672
+	mov ecx, 256
+255:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 255b
+	mov eax, esi
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 22528
+	mov edx, esi
+	add edx, 4096
 	push edx
 	push ecx
 	push eax
@@ -3428,11 +2756,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 33792
+	add ecx, 23552
 	mov edx, esi
-	add edx, 62464
+	add edx, 5120
 	push edx
 	push ecx
 	push eax
@@ -3441,11 +2769,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 34816
+	add ecx, 24576
 	mov edx, esi
-	add edx, 63488
+	add edx, 6144
 	push edx
 	push ecx
 	push eax
@@ -3454,11 +2782,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 35840
+	add ecx, 25600
 	mov edx, esi
-	add edx, 64512
+	add edx, 7168
 	push edx
 	push ecx
 	push eax
@@ -3467,11 +2795,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 36864
+	add ecx, 26624
 	mov edx, esi
-	add edx, 65536
+	add edx, 8192
 	push edx
 	push ecx
 	push eax
@@ -3480,11 +2808,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 37888
+	add ecx, 27648
 	mov edx, esi
-	add edx, 66560
+	add edx, 9216
 	push edx
 	push ecx
 	push eax
@@ -3493,11 +2821,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 38912
+	add ecx, 28672
 	mov edx, esi
-	add edx, 67584
+	add edx, 10240
 	push edx
 	push ecx
 	push eax
@@ -3506,7 +2834,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 2048
 	push ecx
@@ -3515,20 +2843,20 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 72704
+	add ecx, 15360
 	push ecx
 	push eax
 	call {vg_mldsa_add}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 77824
+	add ecx, 20480
 	mov edx, esi
-	add edx, 78848
+	add edx, 21504
 	push edx
 	push ecx
 	push eax
@@ -3537,7 +2865,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 77824
+	add eax, 20480
 	mov ecx, 1023
 	mov edx, DWORD PTR [esp+24]
 	add edx, 1312
@@ -3552,7 +2880,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 78848
+	add eax, 21504
 	mov ecx, 4095
 	mov edx, 4096
 	mov ebx, DWORD PTR [esp+28]
@@ -3569,12 +2897,236 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	pop eax
+	mov eax, 0
+	mov BYTE PTR [esi+1184], al
+	mov eax, 5
+	mov BYTE PTR [esi+1185], al
 	mov eax, esi
-	add eax, 76800
+	add eax, 1152
 	mov ecx, esi
-	add ecx, 39936
+	add ecx, 22528
 	mov edx, esi
-	add edx, 61440
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 22528
+	mov ecx, 256
+256:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 256b
+	mov eax, 1
+	mov BYTE PTR [esi+1184], al
+	mov eax, 5
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 23552
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 23552
+	mov ecx, 256
+257:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 257b
+	mov eax, 2
+	mov BYTE PTR [esi+1184], al
+	mov eax, 5
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 24576
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 24576
+	mov ecx, 256
+258:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 258b
+	mov eax, 3
+	mov BYTE PTR [esi+1184], al
+	mov eax, 5
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 25600
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 25600
+	mov ecx, 256
+259:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 259b
+	mov eax, 4
+	mov BYTE PTR [esi+1184], al
+	mov eax, 5
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 26624
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 26624
+	mov ecx, 256
+260:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 260b
+	mov eax, 5
+	mov BYTE PTR [esi+1184], al
+	mov eax, 5
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 27648
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 27648
+	mov ecx, 256
+261:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 261b
+	mov eax, 6
+	mov BYTE PTR [esi+1184], al
+	mov eax, 5
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 28672
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 28672
+	mov ecx, 256
+262:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 262b
+	mov eax, esi
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 22528
+	mov edx, esi
+	add edx, 4096
 	push edx
 	push ecx
 	push eax
@@ -3583,11 +3135,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 40960
+	add ecx, 23552
 	mov edx, esi
-	add edx, 62464
+	add edx, 5120
 	push edx
 	push ecx
 	push eax
@@ -3596,11 +3148,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 41984
+	add ecx, 24576
 	mov edx, esi
-	add edx, 63488
+	add edx, 6144
 	push edx
 	push ecx
 	push eax
@@ -3609,11 +3161,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 43008
+	add ecx, 25600
 	mov edx, esi
-	add edx, 64512
+	add edx, 7168
 	push edx
 	push ecx
 	push eax
@@ -3622,11 +3174,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 44032
+	add ecx, 26624
 	mov edx, esi
-	add edx, 65536
+	add edx, 8192
 	push edx
 	push ecx
 	push eax
@@ -3635,11 +3187,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 45056
+	add ecx, 27648
 	mov edx, esi
-	add edx, 66560
+	add edx, 9216
 	push edx
 	push ecx
 	push eax
@@ -3648,11 +3200,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 46080
+	add ecx, 28672
 	mov edx, esi
-	add edx, 67584
+	add edx, 10240
 	push edx
 	push ecx
 	push eax
@@ -3661,7 +3213,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 2048
 	push ecx
@@ -3670,20 +3222,20 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 73728
+	add ecx, 16384
 	push ecx
 	push eax
 	call {vg_mldsa_add}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 77824
+	add ecx, 20480
 	mov edx, esi
-	add edx, 78848
+	add edx, 21504
 	push edx
 	push ecx
 	push eax
@@ -3692,7 +3244,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 77824
+	add eax, 20480
 	mov ecx, 1023
 	mov edx, DWORD PTR [esp+24]
 	add edx, 1632
@@ -3707,7 +3259,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 78848
+	add eax, 21504
 	mov ecx, 4095
 	mov edx, 4096
 	mov ebx, DWORD PTR [esp+28]
@@ -3724,12 +3276,236 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	pop eax
+	mov eax, 0
+	mov BYTE PTR [esi+1184], al
+	mov eax, 6
+	mov BYTE PTR [esi+1185], al
 	mov eax, esi
-	add eax, 76800
+	add eax, 1152
 	mov ecx, esi
-	add ecx, 47104
+	add ecx, 22528
 	mov edx, esi
-	add edx, 61440
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 22528
+	mov ecx, 256
+263:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 263b
+	mov eax, 1
+	mov BYTE PTR [esi+1184], al
+	mov eax, 6
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 23552
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 23552
+	mov ecx, 256
+264:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 264b
+	mov eax, 2
+	mov BYTE PTR [esi+1184], al
+	mov eax, 6
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 24576
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 24576
+	mov ecx, 256
+265:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 265b
+	mov eax, 3
+	mov BYTE PTR [esi+1184], al
+	mov eax, 6
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 25600
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 25600
+	mov ecx, 256
+266:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 266b
+	mov eax, 4
+	mov BYTE PTR [esi+1184], al
+	mov eax, 6
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 26624
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 26624
+	mov ecx, 256
+267:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 267b
+	mov eax, 5
+	mov BYTE PTR [esi+1184], al
+	mov eax, 6
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 27648
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 27648
+	mov ecx, 256
+268:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 268b
+	mov eax, 6
+	mov BYTE PTR [esi+1184], al
+	mov eax, 6
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 28672
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 28672
+	mov ecx, 256
+269:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 269b
+	mov eax, esi
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 22528
+	mov edx, esi
+	add edx, 4096
 	push edx
 	push ecx
 	push eax
@@ -3738,11 +3514,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 48128
+	add ecx, 23552
 	mov edx, esi
-	add edx, 62464
+	add edx, 5120
 	push edx
 	push ecx
 	push eax
@@ -3751,11 +3527,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 49152
+	add ecx, 24576
 	mov edx, esi
-	add edx, 63488
+	add edx, 6144
 	push edx
 	push ecx
 	push eax
@@ -3764,11 +3540,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 50176
+	add ecx, 25600
 	mov edx, esi
-	add edx, 64512
+	add edx, 7168
 	push edx
 	push ecx
 	push eax
@@ -3777,11 +3553,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 51200
+	add ecx, 26624
 	mov edx, esi
-	add edx, 65536
+	add edx, 8192
 	push edx
 	push ecx
 	push eax
@@ -3790,11 +3566,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 52224
+	add ecx, 27648
 	mov edx, esi
-	add edx, 66560
+	add edx, 9216
 	push edx
 	push ecx
 	push eax
@@ -3803,11 +3579,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 53248
+	add ecx, 28672
 	mov edx, esi
-	add edx, 67584
+	add edx, 10240
 	push edx
 	push ecx
 	push eax
@@ -3816,7 +3592,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 2048
 	push ecx
@@ -3825,20 +3601,20 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 74752
+	add ecx, 17408
 	push ecx
 	push eax
 	call {vg_mldsa_add}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 77824
+	add ecx, 20480
 	mov edx, esi
-	add edx, 78848
+	add edx, 21504
 	push edx
 	push ecx
 	push eax
@@ -3847,7 +3623,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 77824
+	add eax, 20480
 	mov ecx, 1023
 	mov edx, DWORD PTR [esp+24]
 	add edx, 1952
@@ -3862,7 +3638,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 78848
+	add eax, 21504
 	mov ecx, 4095
 	mov edx, 4096
 	mov ebx, DWORD PTR [esp+28]
@@ -3879,12 +3655,236 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	pop eax
+	mov eax, 0
+	mov BYTE PTR [esi+1184], al
+	mov eax, 7
+	mov BYTE PTR [esi+1185], al
 	mov eax, esi
-	add eax, 76800
+	add eax, 1152
 	mov ecx, esi
-	add ecx, 54272
+	add ecx, 22528
 	mov edx, esi
-	add edx, 61440
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 22528
+	mov ecx, 256
+270:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 270b
+	mov eax, 1
+	mov BYTE PTR [esi+1184], al
+	mov eax, 7
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 23552
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 23552
+	mov ecx, 256
+271:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 271b
+	mov eax, 2
+	mov BYTE PTR [esi+1184], al
+	mov eax, 7
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 24576
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 24576
+	mov ecx, 256
+272:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 272b
+	mov eax, 3
+	mov BYTE PTR [esi+1184], al
+	mov eax, 7
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 25600
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 25600
+	mov ecx, 256
+273:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 273b
+	mov eax, 4
+	mov BYTE PTR [esi+1184], al
+	mov eax, 7
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 26624
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 26624
+	mov ecx, 256
+274:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 274b
+	mov eax, 5
+	mov BYTE PTR [esi+1184], al
+	mov eax, 7
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 27648
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 27648
+	mov ecx, 256
+275:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 275b
+	mov eax, 6
+	mov BYTE PTR [esi+1184], al
+	mov eax, 7
+	mov BYTE PTR [esi+1185], al
+	mov eax, esi
+	add eax, 1152
+	mov ecx, esi
+	add ecx, 28672
+	mov edx, esi
+	add edx, 2048
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa_rej_ntt_poly}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 0
+	sub edx, eax
+	mov ecx, DWORD PTR [esi+900]
+	and ecx, eax
+	mov DWORD PTR [esi+900], ecx
+	mov edi, esi
+	add edi, 28672
+	mov ecx, 256
+276:
+	mov eax, DWORD PTR [edi]
+	and eax, edx
+	mov DWORD PTR [edi], eax
+	add edi, 4
+	sub ecx, 1
+	jne 276b
+	mov eax, esi
+	add eax, 19456
+	mov ecx, esi
+	add ecx, 22528
+	mov edx, esi
+	add edx, 4096
 	push edx
 	push ecx
 	push eax
@@ -3893,11 +3893,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 55296
+	add ecx, 23552
 	mov edx, esi
-	add edx, 62464
+	add edx, 5120
 	push edx
 	push ecx
 	push eax
@@ -3906,11 +3906,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 56320
+	add ecx, 24576
 	mov edx, esi
-	add edx, 63488
+	add edx, 6144
 	push edx
 	push ecx
 	push eax
@@ -3919,11 +3919,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 57344
+	add ecx, 25600
 	mov edx, esi
-	add edx, 64512
+	add edx, 7168
 	push edx
 	push ecx
 	push eax
@@ -3932,11 +3932,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 58368
+	add ecx, 26624
 	mov edx, esi
-	add edx, 65536
+	add edx, 8192
 	push edx
 	push ecx
 	push eax
@@ -3945,11 +3945,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 59392
+	add ecx, 27648
 	mov edx, esi
-	add edx, 66560
+	add edx, 9216
 	push edx
 	push ecx
 	push eax
@@ -3958,11 +3958,11 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 60416
+	add ecx, 28672
 	mov edx, esi
-	add edx, 67584
+	add edx, 10240
 	push edx
 	push ecx
 	push eax
@@ -3971,7 +3971,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
 	add ecx, 2048
 	push ecx
@@ -3980,20 +3980,20 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 75776
+	add ecx, 18432
 	push ecx
 	push eax
 	call {vg_mldsa_add}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 19456
 	mov ecx, esi
-	add ecx, 77824
+	add ecx, 20480
 	mov edx, esi
-	add edx, 78848
+	add edx, 21504
 	push edx
 	push ecx
 	push eax
@@ -4002,7 +4002,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 77824
+	add eax, 20480
 	mov ecx, 1023
 	mov edx, DWORD PTR [esp+24]
 	add edx, 2272
@@ -4017,7 +4017,7 @@ vg_mldsa87_keygen:
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 78848
+	add eax, 21504
 	mov ecx, 4095
 	mov edx, 4096
 	mov ebx, DWORD PTR [esp+28]
