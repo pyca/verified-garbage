@@ -307,6 +307,14 @@ theorem noLd_seq {a b : Prog isa} (ha : noLd a = true) (hb : noLd b = true) : no
 theorem noLd_call {n : String} {b : Prog isa} (hb : noLd b = true) : noLd (.call n b) = true := by
   simp only [noLd, Code.allInstrs] at hb ⊢; exact hb
 
+/-- A sponge function called as proven (`Stream.SpongeVia`). -/
+theorem noLd_via {v : Impl.Sha3.X86_64.Stream.SpongeVia} {i : Nat} {n : String} {b : Prog isa}
+    (hv : v.proven = true) (hb : noLd b = true) : noLd (v.call i n b) = true := by
+  cases v with
+  | direct => exact noLd_call hb
+  | lea => exact noLd_call (noLd_seq rfl hb)
+  | slots => exact absurd hv Bool.false_ne_true
+
 section
 open VG.Proof.Sha3.X86_64 (Permutation)
 open VG.Impl.Sha3.X86_64.Stream (absorbWith padWith squeezeWith)
@@ -325,12 +333,12 @@ theorem absAll_noLd (Q : Permutation) (rate : Nat) :
   | [], _ => rfl
   | _ :: ps, pos => noLd_seq (noLd_seq (by
       rcases loadImm_cases .rdx (BitVec.ofNat 32 pos) with h | ⟨_, h⟩ <;> rw [h] <;> rfl)
-      (noLd_call (absorb_noLd Q))) (absAll_noLd Q rate ps _)
+      (noLd_via Q.viaOk (absorb_noLd Q))) (absAll_noLd Q rate ps _)
 
 theorem hash_noLd (Q : Permutation) (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr) (len : Nat) :
     noLd (VG.Impl.MlKem.X86_64.hashAtWith Q.callee ps rate suffix out len) = true :=
-  noLd_seq (by rfl) (noLd_seq (absAll_noLd Q rate ps 0) (noLd_seq (noLd_seq (by rfl) (noLd_call (pad_noLd Q)))
-    (noLd_seq (by rfl) (noLd_call (squeeze_noLd Q)))))
+  noLd_seq (by rfl) (noLd_seq (absAll_noLd Q rate ps 0) (noLd_seq (noLd_seq (by rfl) (noLd_via Q.viaOk (pad_noLd Q)))
+    (noLd_seq (by rfl) (noLd_via Q.viaOk (squeeze_noLd Q)))))
 
 /-- `P`'s absorption of the pieces, its sponge function called by name. -/
 theorem absAllC_by (P : Prims) (rate : Nat) :

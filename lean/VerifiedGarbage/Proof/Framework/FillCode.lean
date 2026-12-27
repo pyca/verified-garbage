@@ -241,6 +241,9 @@ partial def prove' (rel a b : Expr) : M Expr := do
   if b'.getAppFn.constName?.any (·.getString! == "icalls") then rules := rules.push (R ++ `tab)
   if a' == b' then rules := rules.push (R ++ `same)
   if let some c ← ctor? a' then rules := rules.push (R ++ .mkSimple c.getString!)
+  -- A block that loads a function's address, by the stub's name and the
+  -- implementation's.
+  if (← ctor? a').any (·.getString! == "block") then rules := rules.push (R ++ `leaSym)
   if b'.isAppOf ``ite then
     rules := if a'.isAppOf ``ite then rules ++ #[R ++ `ifp, R ++ `ite_same] else rules ++ #[R ++ `if_pos, R ++ `if_neg]
   rules := rules.filter env.contains

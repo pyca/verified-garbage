@@ -153,25 +153,31 @@ theorem xdLe_callee {k : Nat} {kk : Contract isa} {c : Prog isa} (h : CalleeOk k
 theorem xdLe_s16 {k : Nat} {c : Prog isa} (S : S16Ok c) (hk : 24 ≤ k) : xdLe k c = true :=
   xdLe_of_le (by rw [x86_64Depth_noSp S.nosp]; have := S.depth_le; omega_using [hk, this])
 
+/-- A call by `v`, as proven, uses as much stack as a direct call of its code. -/
+theorem via_xd {v : Impl.Sha3.X86_64.Stream.SpongeVia} (hv : v.proven = true) {k i : Nat} {n : String} {b : Prog isa} :
+    xdLe k (v.call i n b) = xdLe k (.call n b) := by
+  rcases SpongeVia.call_proven hv i n b with e | e <;> rw [e]
+  simp [VG.Impl.ForwardCall.X86_64.leaCall, xdLe, Code.x86_64Depth]
+
 theorem Sample4Impl.kabs_xd (v : Sample4Impl) {k : Nat} (hk : 16 ≤ k) :
-    xdLe k (Impl.Sha3.X86_64.Stream.absorbCall v.callee.keccak) = true := by
-  rw [← v.hkeccak]
+    xdLe k (Impl.Sha3.X86_64.Stream.absorbVia v.callee.keccak) = true := by
+  rw [← v.hkeccak, Impl.Sha3.X86_64.Stream.absorbVia, via_xd v.keccak.viaOk]
   apply xdLe_of_le
   simp only [Code.x86_64Depth]
   rw [x86_64Depth_noSp (absorbWith_nosp v.keccak), absorbWith_depth v.keccak]
   omega_using [hk]
 
 theorem Sample4Impl.kpad_xd (v : Sample4Impl) {k : Nat} (hk : 16 ≤ k) :
-    xdLe k (Impl.Sha3.X86_64.Stream.padCall v.callee.keccak) = true := by
-  rw [← v.hkeccak]
+    xdLe k (Impl.Sha3.X86_64.Stream.padVia v.callee.keccak) = true := by
+  rw [← v.hkeccak, Impl.Sha3.X86_64.Stream.padVia, via_xd v.keccak.viaOk]
   apply xdLe_of_le
   simp only [Code.x86_64Depth]
   rw [x86_64Depth_noSp (Proof.Sha3.X86_64.Instances.pad_nosp v.keccak), Proof.Sha3.X86_64.Instances.pad_depth v.keccak]
   omega_using [hk]
 
 theorem Sample4Impl.ksqz_xd (v : Sample4Impl) {k : Nat} (hk : 16 ≤ k) :
-    xdLe k (Impl.Sha3.X86_64.Stream.squeezeCall v.callee.keccak) = true := by
-  rw [← v.hkeccak]
+    xdLe k (Impl.Sha3.X86_64.Stream.squeezeVia v.callee.keccak) = true := by
+  rw [← v.hkeccak, Impl.Sha3.X86_64.Stream.squeezeVia, via_xd v.keccak.viaOk]
   apply xdLe_of_le
   simp only [Code.x86_64Depth]
   rw [x86_64Depth_noSp (Proof.Sha3.X86_64.Instances.squeeze_nosp v.keccak),

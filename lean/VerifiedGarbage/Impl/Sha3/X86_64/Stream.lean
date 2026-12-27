@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Sha3.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64
+public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 
 /-!
 # The SHA-3 sponge: x86-64 implementation
@@ -43,6 +44,33 @@ namespace VG.Impl.Sha3.X86_64.Stream
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_ permute)
 
+/-- How a caller calls the sponge's functions of a permutation (`absorbVia`
+and the others): directly; directly, with the function's address in `r11`
+(`leaCall`), as a call through a slot reaches it, which is what the proofs
+of a caller whose code its variants share are about; or through the slots
+`[rsp + d]`, `[rsp + d + 8]` and `[rsp + d + 16]` (absorb, pad, squeeze) of
+such shared code, by `mov r11, [slot]; call r11`, which Go's
+`-spectre=ret` can make a retpoline (a call through memory it cannot). -/
+inductive SpongeVia
+  | direct
+  | lea
+  | slots (d : Nat)
+  deriving DecidableEq
+
+/-- Whether proofs are about calls by `v`: all but those through slots,
+which follow from those by `leaCall` (`Slotted`). -/
+def SpongeVia.proven : SpongeVia → Bool
+  | .slots _ => false
+  | _ => true
+
+/-- The call of the function `n`, whose code is `b`, the `i`th of the
+sponge's functions, by `v`. -/
+def SpongeVia.call : SpongeVia → Nat → String → Prog isa → Prog isa
+  | .direct, _, n, b => .call n b
+  | .lea, _, n, b => .call n (VG.Impl.ForwardCall.X86_64.leaCall n b)
+  | .slots d, i, n, b =>
+    .seq (.block [.mov .r11 (.mem { base := .rsp, disp := ((d + 8 * i : Nat) : Int) })]) (.icall (.callr .r11) n b (.block []))
+
 /-- An implementation of the permutation, `permute(state = rdi, scratch =
 rsi)`, which preserves `rdi`, `rsi` and the registers the calling convention
 does, and the suffix of the functions that call it. -/
@@ -62,6 +90,9 @@ structure Callee where
   /-- The microarchitectures it is measured slower on than the next
   implementation (`Registration.notWith`), which its callers' registrations pass on. -/
   notWith : List String := []
+  /-- How the hashes of ML-KEM's top-level functions call its sponge's
+  functions (`absorbVia` and the others). -/
+  via : SpongeVia := .direct
 
 /-- `vg_keccak_f1600`, in general registers. -/
 def Callee.scalar : Callee where
@@ -180,5 +211,14 @@ The calls of the sponge's functions with `c`, named with its suffix. -/
 abbrev absorbCall (c : Callee) : Prog isa := .call ("vg_keccak_absorb_scratch" ++ c.suffix) (absorbWith c)
 abbrev padCall (c : Callee) : Prog isa := .call ("vg_keccak_pad_scratch" ++ c.suffix) (padWith c)
 abbrev squeezeCall (c : Callee) : Prog isa := .call ("vg_keccak_squeeze_scratch" ++ c.suffix) (squeezeWith c)
+
+/-- The calls of the sponge's functions with `c`, by `c.via`. -/
+def absorbVia (c : Callee) : Prog isa := c.via.call 0 ("vg_keccak_absorb_scratch" ++ c.suffix) (absorbWith c)
+def padVia (c : Callee) : Prog isa := c.via.call 1 ("vg_keccak_pad_scratch" ++ c.suffix) (padWith c)
+def squeezeVia (c : Callee) : Prog isa := c.via.call 2 ("vg_keccak_squeeze_scratch" ++ c.suffix) (squeezeWith c)
+
+/-- The names of the sponge's functions with `c`, in the order of their slots. -/
+def spongeNames (c : Callee) : List String :=
+  ["vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix, "vg_keccak_squeeze_scratch" ++ c.suffix]
 
 end VG.Impl.Sha3.X86_64.Stream

@@ -23,51 +23,16 @@ namespace VG.Proof.MlDsa.X86_64.Lea
 open VG VG.X86_64
 open VG.Impl.ForwardCall.X86_64 (leaCall)
 
-/-! ## What the code of `leaCall n c` is -/
+/-! ## What the code of `leaCall n c` is
 
-theorem nosp {n : String} {c : Prog isa} (h : NoSp c) : NoSp (leaCall n c) := by
-  intro i hi
-  simp only [leaCall, instrs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | hi
-  · rfl
-  · exact h i hi
+The rest is in `Proof/MlKem/X86_64/KCall.lean` (`Lea`). -/
 
-theorem allInstrs {p : Instr → Bool} {n : String} {c : Prog isa} (hp : p (.leaSym .r11 n) = true)
-    (h : c.allInstrs p = true) : (leaCall n c).allInstrs p = true := by
-  simp [leaCall, Code.allInstrs, hp, h]
-
-theorem all {p : Instr → Bool} {n : String} {c : Prog isa} (hp : p (.leaSym .r11 n) = true)
-    (h : c.all p = true) : (leaCall n c).all p = true := by
-  simp [leaCall, Code.all, hp, h]
-
-theorem depth_eq {n : String} {c : Prog isa} : (leaCall n c).depth = c.depth := by
-  simp only [leaCall, Code.depth, Nat.zero_max]
+open VG.Proof.MlKem.X86_64.Lea
 
 theorem ctlOk_leaCall {n : String} {c : Prog isa} (h : ctlOk c = true) : ctlOk (leaCall n c) = true := by
   simp [leaCall, ctlOk, KList.all, loadsMxcsr, h]
 
-/-! ## Contracts that read none of `r10`, `r11` and the flags -/
-
-theorem absorb_insens : Insens Proof.Sha3.absorbX86_64 :=
-  ⟨fun s u h hp => by simp only [Proof.Sha3.absorbX86_64] at hp ⊢; simp (disch := decide) only [h.gpr, h.rd, h.wr]; exact hp,
-    fun s u s' h hp => by simp only [Proof.Sha3.absorbX86_64] at hp ⊢; simp (disch := decide) only [h.gpr, h.mem] at hp; exact hp,
-    fun s₁ s₂ u₁ u₂ h₁ h₂ hp => by simp only [Proof.Sha3.absorbX86_64] at hp ⊢; simp (disch := decide) only [h₁.gpr, h₂.gpr]; exact hp⟩
-
-theorem pad_insens : Insens Proof.Sha3.padX86_64 :=
-  ⟨fun s u h hp => by simp only [Proof.Sha3.padX86_64] at hp ⊢; simp (disch := decide) only [h.gpr, h.rd, h.wr]; exact hp,
-    fun s u s' h hp => by simp only [Proof.Sha3.padX86_64] at hp ⊢; simp (disch := decide) only [h.gpr, h.mem] at hp; exact hp,
-    fun s₁ s₂ u₁ u₂ h₁ h₂ hp => by simp only [Proof.Sha3.padX86_64] at hp ⊢; simp (disch := decide) only [h₁.gpr, h₂.gpr]; exact hp⟩
-
-theorem squeeze_insens : Insens Proof.Sha3.squeezeX86_64 :=
-  ⟨fun s u h hp => by simp only [Proof.Sha3.squeezeX86_64] at hp ⊢; simp (disch := decide) only [h.gpr, h.rd, h.wr]; exact hp,
-    fun s u s' h hp => by simp only [Proof.Sha3.squeezeX86_64] at hp ⊢; simp (disch := decide) only [h.gpr, h.mem] at hp; exact hp,
-    fun s₁ s₂ u₁ u₂ h₁ h₂ hp => by simp only [Proof.Sha3.squeezeX86_64] at hp ⊢; simp (disch := decide) only [h₁.gpr, h₂.gpr]; exact hp⟩
-
 /-! ## The bundles of facts the proofs take of the primitives -/
-
-theorem spongeFn {n : String} {c : Prog isa} {k : Contract isa} (hk : Insens k)
-    (h : Proof.MlKem.X86_64.SpongeFn c k) : Proof.MlKem.X86_64.SpongeFn (leaCall n c) k :=
-  ⟨correct_leaCall hk h.ok, ct_leaCall hk h.ct, nosp h.nosp, by rw [depth_eq]; exact h.depth⟩
 
 theorem spongeOk {na np nq : String} {a p q : Prog isa} (h : Proof.MlKem.X86_64.SpongeOk a p q) :
     Proof.MlKem.X86_64.SpongeOk (leaCall na a) (leaCall np p) (leaCall nq q) :=
