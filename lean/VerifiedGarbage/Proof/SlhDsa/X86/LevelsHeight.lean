@@ -74,7 +74,13 @@ theorem next_piece (hn : p.n = 16 ∨ p.n = 32) (hs : 16 ≤ stack) {H k : Nat} 
     fun t₇ u₇ => wp_shr ⟨by decide, by decide⟩ fun t₈ u₈ _ => ?_
   refine wp_stm (b := .ebx) (B := s₀.gpr .ebx) (o := Layout.oVar 4 6) (by rw [u₈.other _ (by decide),
     u₇.other _ (by decide), hb₆]) (hinW _ (by rw [u₈.wr, u₇.wr, hw₆]) 6 (by decide)) fun t₉ u₉ => ?_
-  refine wp_addi fun t₁₀ u₁₀ => wp_cmpi fun t₁₁ u₁₁ _ z₁₁ => WP.block_nil ?_
+  refine wp_ldm (b := .ebx) (B := s₀.gpr .ebx) (o := Layout.oVar 4 1) (by rw [u₉.gpr, u₈.other _ (by decide),
+    u₇.other _ (by decide), hb₆]) (hin _ (by rw [u₉.rd, u₈.rd, u₇.rd, hr₆]) (by rw [u₉.wr, u₈.wr, u₇.wr, hw₆]) 1 (by decide))
+    fun tA uA => wp_addi fun t₁₀ u₁₀ => ?_
+  refine wp_stm (b := .ebx) (B := s₀.gpr .ebx) (o := Layout.oVar 4 1) (by rw [u₁₀.other _ (by decide),
+    uA.other _ (by decide), u₉.gpr, u₈.other _ (by decide), u₇.other _ (by decide), hb₆])
+    (hinW _ (by rw [u₁₀.wr, uA.wr, u₉.wr, u₈.wr, u₇.wr, hw₆]) 1 (by decide)) fun tB uB => ?_
+  refine wp_cmpi fun t₁₁ u₁₁ _ z₁₁ => WP.block_nil ?_
   -- the three writes
   have f₃ : Frame [⟨at' (SA s₀) (Layout.oVar 4 0), 4⟩] t.mem t₃.mem := by
     rw [u₃.mem, u₂.mem, u₁.mem, ha 0 (by decide)]
@@ -90,22 +96,24 @@ theorem next_piece (hn : p.n = 16 ∨ p.n = 32) (hs : 16 ≤ stack) {H k : Nat} 
     rw [List.mem_singleton.mp hr]
     exact Offset.disjoint _ (by rw [oVar4, oVar4]; omega_using [h]) (by rw [oVar4]; omega_using [hi])
       (by rw [oVar4]; omega_using [hj])
-  have hm₁₁ : t₁₁.mem = t₉.mem := by rw [u₁₁.mem, u₁₀.mem]
+  have f₁₂ : Frame [⟨at' (SA s₀) (Layout.oVar 4 1), 4⟩] t₉.mem t₁₁.mem := by
+    rw [u₁₁.mem, uB.mem, u₁₀.mem, uA.mem, ha 1 (by decide)]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
   have hfr : Frame [⟨at' (SA s₀) (Layout.oVar 4 0), 4⟩, ⟨at' (SA s₀) (Layout.oVar 4 5), 4⟩,
-      ⟨at' (SA s₀) (Layout.oVar 4 6), 4⟩] t.mem t₁₁.mem := by
-    rw [hm₁₁]
-    exact ((f₃.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]).trans
+      ⟨at' (SA s₀) (Layout.oVar 4 6), 4⟩, ⟨at' (SA s₀) (Layout.oVar 4 1), 4⟩] t.mem t₁₁.mem :=
+    (((f₃.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]).trans
       (f₆.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr])).trans
-      (f₉.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr])
-  have d3 : ∀ X : Region, (∀ i ∈ [0, 5, 6], Region.Disjoint X ⟨at' (SA s₀) (Layout.oVar 4 i), 4⟩) →
+      (f₉.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr])).trans
+      (f₁₂.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr])
+  have d3 : ∀ X : Region, (∀ i ∈ [0, 5, 6, 1], Region.Disjoint X ⟨at' (SA s₀) (Layout.oVar 4 i), 4⟩) →
       ∀ r ∈ [(⟨at' (SA s₀) (Layout.oVar 4 0), 4⟩ : Region), ⟨at' (SA s₀) (Layout.oVar 4 5), 4⟩,
-        ⟨at' (SA s₀) (Layout.oVar 4 6), 4⟩], Region.Disjoint X r := fun X h r hr => by
+        ⟨at' (SA s₀) (Layout.oVar 4 6), 4⟩, ⟨at' (SA s₀) (Layout.oVar 4 1), 4⟩], Region.Disjoint X r := fun X h r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with h' | h' | h' <;> rw [h']
-    exacts [h 0 (by simp), h 5 (by simp), h 6 (by simp)]
-  have hreg : ∀ g, g ≠ .eax → g ≠ .ebp → t₁₁.gpr g = t.gpr g := fun g h₁ h₂ => by
-    rw [u₁₁.gpr, u₁₀.other _ h₂, u₉.gpr, u₈.other _ h₁, u₇.other _ h₁, u₆.gpr, u₅.other _ h₁, u₄.other _ h₁,
-      u₃.gpr, u₂.other _ h₁, u₁.other _ h₁]
+    rcases hr with h' | h' | h' | h' <;> rw [h']
+    exacts [h 0 (by simp), h 5 (by simp), h 6 (by simp), h 1 (by simp)]
+  have hreg : ∀ g, g ≠ .eax → t₁₁.gpr g = t.gpr g := fun g h₁ => by
+    rw [u₁₁.gpr, uB.gpr, u₁₀.other _ h₁, uA.other _ h₁, u₉.gpr, u₈.other _ h₁, u₇.other _ h₁, u₆.gpr, u₅.other _ h₁,
+      u₄.other _ h₁, u₃.gpr, u₂.other _ h₁, u₁.other _ h₁]
   have hcnt : cnt s₀ k / 2 = cnt s₀ (k + 1) := by
     simp only [cnt]
     rw [show heightsOf s₀ - k = heightsOf s₀ - (k + 1) + 1 by omega_using [hkh], Nat.pow_succ, Nat.mul_div_cancel _ (by decide)]
@@ -115,22 +123,29 @@ theorem next_piece (hn : p.n = 16 ∨ p.n = 32) (hs : 16 ≤ stack) {H k : Nat} 
   -- the halved variables
   have v0 : vr s₀ t₁₁.mem 0 = BitVec.ofNat 32 (V s₀ 0 / 2 ^ (k + 1)) := by
     show t₁₁.mem.readW (at' (SA s₀) (Layout.oVar 4 0)) 32 = _
-    rw [hm₁₁, readW_off f₉ (dv 0 6 (by decide) (by decide) (by decide)), readW_off f₆ (dv 0 5 (by decide) (by decide) (by decide)),
+    rw [readW_off f₁₂ (dv 0 1 (by decide) (by decide) (by decide)), readW_off f₉ (dv 0 6 (by decide) (by decide) (by decide)), readW_off f₆ (dv 0 5 (by decide) (by decide) (by decide)),
       u₃.mem, ← ha 0 (by decide), Mem.readW_writeW_self32, u₂.gpr, u₁.gpr, ha 0 (by decide),
       show t.mem.readW (at' (SA s₀) (Layout.oVar 4 0)) 32 = _ from ht.vars.1,
       shr1 (Nat.lt_of_le_of_lt (Nat.div_le_self _ _) (hlt 0)), div_succ]
   have v5 : vr s₀ t₁₁.mem 5 = BitVec.ofNat 32 (V s₀ 5 / 2 ^ (k + 1)) := by
     show t₁₁.mem.readW (at' (SA s₀) (Layout.oVar 4 5)) 32 = _
-    rw [hm₁₁, readW_off f₉ (dv 5 6 (by decide) (by decide) (by decide)), u₆.mem, ← ha 5 (by decide),
+    rw [readW_off f₁₂ (dv 5 1 (by decide) (by decide) (by decide)), readW_off f₉ (dv 5 6 (by decide) (by decide) (by decide)), u₆.mem, ← ha 5 (by decide),
       Mem.readW_writeW_self32, u₅.gpr, u₄.gpr, ha 5 (by decide), readW_off f₃ (dv 5 0 (by decide) (by decide) (by decide)),
       show t.mem.readW (at' (SA s₀) (Layout.oVar 4 5)) 32 = _ from ht.vars.2.1,
       shr1 (Nat.lt_of_le_of_lt (Nat.div_le_self _ _) (hlt 5)), div_succ]
   have v6 : vr s₀ t₁₁.mem 6 = BitVec.ofNat 32 (V s₀ 6 / 2 ^ (k + 1)) := by
     show t₁₁.mem.readW (at' (SA s₀) (Layout.oVar 4 6)) 32 = _
-    rw [hm₁₁, u₉.mem, ← ha 6 (by decide), Mem.readW_writeW_self32, u₈.gpr, u₇.gpr, ha 6 (by decide),
+    rw [readW_off f₁₂ (dv 6 1 (by decide) (by decide) (by decide)), u₉.mem, ← ha 6 (by decide), Mem.readW_writeW_self32, u₈.gpr, u₇.gpr, ha 6 (by decide),
       readW_off f₆ (dv 6 5 (by decide) (by decide) (by decide)), readW_off f₃ (dv 6 0 (by decide) (by decide) (by decide)),
       show t.mem.readW (at' (SA s₀) (Layout.oVar 4 6)) 32 = _ from ht.vars.2.2.1,
       shr1 (Nat.lt_of_le_of_lt (Nat.div_le_self _ _) (hlt 6)), div_succ]
+  have v1 : vr s₀ t₁₁.mem 1 = BitVec.ofNat 32 (Z0 s₀ + (k + 1)) := by
+    show t₁₁.mem.readW (at' (SA s₀) (Layout.oVar 4 1)) 32 = _
+    rw [u₁₁.mem, uB.mem, ← ha 1 (by decide), Mem.readW_writeW_self32, u₁₀.gpr, uA.gpr, ha 1 (by decide),
+      readW_off f₉ (dv 1 6 (by decide) (by decide) (by decide)), readW_off f₆ (dv 1 5 (by decide) (by decide) (by decide)),
+      readW_off f₃ (dv 1 0 (by decide) (by decide) (by decide)),
+      show t.mem.readW (at' (SA s₀) (Layout.oVar 4 1)) 32 = _ from ht.vars.2.2.2.2.2,
+      show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, BitVec.ofNat_add_ofNat, Nat.add_assoc]
   have v78 : ∀ i ∈ [7, 8], vr s₀ t₁₁.mem i = vr s₀ t.mem i := fun i hi => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     exact readW_off hfr (d3 _ fun j hj => by
@@ -138,16 +153,14 @@ theorem next_piece (hn : p.n = 16 ∨ p.n = 32) (hs : 16 ≤ stack) {H k : Nat} 
       exact Offset.disjoint _ (by rw [oVar4, oVar4]; omega_using [hi, hj]) (by rw [oVar4]; omega_using [hi])
         (by rw [oVar4]; omega_using [hj]))
   have hG : cnt s₀ k / 2 ≤ 4 * ((2 ^ (H - k) / 2 + 3) / 4) := by simp only [cnt, hH]; omega_using []
-  refine ⟨⟨hc.next (by rw [hreg _ (by decide) (by decide)]) (by rw [hreg _ (by decide) (by decide)])
-      (by rw [u₁₁.rd, u₁₀.rd, u₉.rd, u₈.rd, u₇.rd, hr₆]) (by rw [u₁₁.wr, u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, hw₆]) hfr
+  refine ⟨⟨hc.next (by rw [hreg _ (by decide)]) (by rw [hreg _ (by decide)])
+      (by rw [u₁₁.rd, uB.rd, u₁₀.rd, uA.rd, u₉.rd, u₈.rd, u₇.rd, hr₆])
+      (by rw [u₁₁.wr, uB.wr, u₁₀.wr, uA.wr, u₉.wr, u₈.wr, u₇.wr, hw₆]) hfr
       (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with h | h | h <;> rw [h] <;> exact sub_f4 (by rw [oVar4] <;> omega_using []) (by rw [oVar4] <;> omega_using [])),
-    by rw [hreg _ (by decide) (by decide), ht.esi, hcnt],
-    by rw [u₁₁.gpr, u₁₀.gpr, u₉.gpr, u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr, u₅.other _ (by decide),
-      u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), ht.ebp,
-      show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, BitVec.ofNat_add_ofNat, Nat.add_assoc],
-    ⟨v0, v5, v6, by rw [v78 7 (by simp)]; exact ht.vars.2.2.2.1, by rw [v78 8 (by simp)]; exact ht.vars.2.2.2.2⟩,
+        rcases hr with h | h | h | h <;> rw [h] <;> exact sub_f4 (by rw [oVar4] <;> omega_using []) (by rw [oVar4] <;> omega_using [])),
+    by rw [hreg _ (by decide), ht.esi, hcnt],
+    ⟨v0, v5, v6, by rw [v78 7 (by simp)]; exact ht.vars.2.2.2.1, by rw [v78 8 (by simp)]; exact ht.vars.2.2.2.2.1, v1⟩,
     ?_, ht.auth.frame hp hkh hfr (d3 _ fun i hi => (hp.scr_disj hs (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
       rw [oVar4, show Layout.oSigTmp = 32160 from rfl]; omega_using [hi])).1.symm)⟩, ?_⟩
@@ -163,7 +176,7 @@ theorem next_piece (hn : p.n = 16 ∨ p.n = 32) (hs : 16 ≤ stack) {H k : Nat} 
     exact hn'
   · -- the flag
     show t₁₁.zf.map (!·) = _
-    rw [z₁₁, u₁₀.other _ (by decide), u₉.gpr, u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr,
+    rw [z₁₁, uB.gpr, u₁₀.other _ (by decide), uA.other _ (by decide), u₉.gpr, u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr,
       u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), ht.esi,
       hcnt, show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, sub_beq hc14 (by decide)]
     simp only [Option.map_some, Option.some.injEq]
