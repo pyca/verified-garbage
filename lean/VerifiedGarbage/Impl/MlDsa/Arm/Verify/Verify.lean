@@ -12,8 +12,8 @@ public import VerifiedGarbage.Spec.MlDsa
 `ML-DSA.Verify_internal(pk, M′, σ)` (FIPS 204 Algorithm 8) with the message
 representative `μ` given (`verifyMu`), for the parameter set `p`, as calls of
 the primitives `P` and of the sponge functions (`KeyGen/Frag.lean`). It keeps
-`pk` in `r4`, `mu` in `r5`, `sig` in `r6`, `scratch` in `r7`, and its result
-so far in `r11`; it saves our caller's `r4`–`r11` and `lr` in `scratch`.
+`pk` in `r4` (and `r10`), `mu` in `r5`, `sig` in `r6`, `scratch` in `r7`, and its
+result so far in `r11`; it saves our caller's `r4`–`r11` and `lr` in `scratch`.
 
 The layout of `scratch` (in bytes): the Keccak state at 0 (200 bytes) and
 the sponge functions' working space at 200 (640 bytes); our caller's
@@ -22,8 +22,9 @@ registers at 840 (36 bytes); the seed of `RejNTTPoly` (`SB`, 34 bytes) at
 hash `c̃′` at 2048 (at most 64 bytes); the working space of the primitives
 at 4096 (2048 bytes); and polynomials of 1024 bytes from 8192 (`oP j`): the
 hint `h` (polynomials 0 to 7, of which the first `k`), `z` (8 to 14), `c`
-(15), two temporaries (16, 17), `w′` (18), `w′₁` (19), and the row `Â[r]`
-of the matrix in use (`20 + s` for `Â[r, s]`).
+(15), `w′₁` (16), a temporary (17), `w′` (18), and, without a matrix key's rows,
+`NTT(t₁[r] · 2ᵈ)` (19) and the row `Â[r]` of the matrix in use (`20 + s` for
+`Â[r, s]`).
 
 1. `h ← HintBitUnpack` of the last `ω + k` bytes of `σ` to polynomials
    `0, …, k - 1` (`vg_mldsa_hint_bit_unpack`); `r11` is its result, and it
@@ -36,11 +37,12 @@ of the matrix in use (`20 + s` for `Â[r, s]`).
    masking makes it reduced (zero) without a branch on the result, which
    is not a function of the inputs when it fails.
 4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`:
-   `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` (polynomial `20 + s`), or, with a
-   matrix key's rows, `Â[r]` copied from them, so that the working space
-   holds one row of `Â`;
+   `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` (polynomial `20 + s`) and
+   `NTT(t₁[r] · 2ᵈ)`, decoded and transformed, just before it, or, with a
+   matrix key's rows, both where they are in the key; `r4` points to them
+   (`pR`) for the products, and then to `pk` again;
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · NTT(t₁[r] · 2ᵈ))` (polynomial 18),
-   `w′₁ = UseHint(h[r], w′)` (polynomial 19), and its `SimpleBitPack` to
+   `w′₁ = UseHint(h[r], w′)` (polynomial 16), and its `SimpleBitPack` to
    `1024 + r · 32 bitlen b`.
 5. `c̃′ = H(μ ‖ w1Encode(w′₁), λ/4)` to `2048`, and `r11 ← 0` unless
    `c̃′ = c̃`, without a branch.
@@ -55,7 +57,7 @@ the results of the samplers.
 namespace VG.Impl.MlDsa.Arm.Verify
 
 open VG.Arm
-open VG.Impl.MlKem.Arm (hash copy topEnd cmpBody)
+open VG.Impl.MlKem.Arm (hash copy topEnd cmpBody ptrTo)
 open VG.Impl.MlDsa.Arm.KeyGen (Ptr Arg callAt callAtS setB seqR and11 sampled pro ldc)
 open VG.Spec.MlDsa
 open VG.Impl.MlDsa (KeyForm)
@@ -112,12 +114,15 @@ abbrev pS (j : Nat) : Ptr := sc (oP j)
 abbrev pH (r : Nat) : Ptr := pS r
 abbrev pZ (i : Nat) : Ptr := pS (8 + i)
 abbrev pC : Ptr := pS 15
-abbrev pT : Ptr := pS 16
+abbrev pW1 : Ptr := pS 16
 abbrev pT2 : Ptr := pS 17
 abbrev pW : Ptr := pS 18
-abbrev pW1 : Ptr := pS 19
-/-- `Â[r, s]`, for the row `r` in use. -/
+/-- `t̂₁[r]`, just before `Â[r]`, for a row `r` that is sampled. -/
+abbrev pT : Ptr := pS 19
+/-- `Â[r, s]`, for a row `r` that is sampled. -/
 abbrev pA (s : Nat) : Ptr := pS (20 + s)
+/-- Polynomial `j` of the row in use, at `r4`: `t̂₁[r]`, then `Â[r, 0], …, Â[r, ℓ - 1]`. -/
+abbrev pR (j : Nat) : Ptr := (.r4, 1024 * j)
 
 /-! ## The primitives -/
 
@@ -198,37 +203,29 @@ def zOne (i : Nat) : Prog isa :=
 def aOne (r s : Nat) : Prog isa :=
   .seq (.block (setB (sc (oSB + 32)) s ++ setB (sc (oSB + 33)) r)) (sampled (rejNttAt P (pA s)) (pA s))
 
-/-- Copy `n` bytes (a multiple of 4) from `r8 + so`, in the rows of a matrix key, to
-`scratch + dO`, a word at a time. -/
-def copyKey (so dO n : Nat) : Prog isa :=
-  .seq (.block [Impl.MlKem.Arm.ptrTo .r0 .r8 so, Impl.MlKem.Arm.ptrTo .r1 .r7 dO, .mov .r2 (.imm (BitVec.ofNat 32 (n / 4)))])
-    (.loop (.block Impl.MlDsa.Arm.Sign.copyWBody) .ne)
-
 /-- `t` if the key has rows (`r8` is not 0), and `e` otherwise. -/
 def ifRows (t e : Prog isa) : Prog isa := .seq (.block [.cmp .r8 (.imm 0)]) (.ite .ne t e)
 
-/-- `Â[r, 0], …, Â[r, ℓ - 1]` from the key's row `r`. -/
-def restoreA (r : Nat) : Prog isa := copyKey (1024 * ((p.ℓ + 1) * r + 1)) (oP 20) (1024 * p.ℓ)
+/-- `t̂₁[r] = NTT(t₁[r] · 2ᵈ)`, from `pk`, and `Â[r]`, sampled, with `r4 ←` where they are. -/
+def ownRow (r : Nat) : Prog isa :=
+  .seq (seqR (aOne P r) 0 p.ℓ) (.seq (unpackT1At P (.r4, 32 + 320 * r) pT)
+    (.seq (nttAt P pT) (.block [ptrTo .r4 .r7 (oP 19)])))
 
-/-- `Â[r]`: from the key's row, or sampled. -/
-def aRow (r : Nat) : Prog isa := ifRows (restoreA p r) (seqR (aOne P r) 0 p.ℓ)
+/-- `r4 ←` row `r`, `t̂₁[r]` and `Â[r]`: that of the key, where it is, or computed. -/
+def aRow (r : Nat) : Prog isa :=
+  ifRows (.block [ptrTo .r4 .r8 (1024 * ((p.ℓ + 1) * r))]) (ownRow P p r)
 
 /-- `ρ` to `SB`, and `c`. -/
 def samples : Prog isa := .seq (copy .r4 0 .r7 oSB 32) (sampled (ballAt P (.r6, 0) p.ctildeLen p.τ pC) pC)
 
 /-- `Σₛ Â[r, s] ẑ[s]` to `W`. -/
 def dot : Prog isa :=
-  .seq (mulAt P pW (pA 0) (pZ 0)) (seqR (fun s => mulAddAt P pW (pA s) (pZ s)) 1 (p.ℓ - 1))
+  .seq (mulAt P pW (pR 1) (pZ 0)) (seqR (fun s => mulAddAt P pW (pR (s + 1)) (pZ s)) 1 (p.ℓ - 1))
 
-/-- `t̂₁[r] = NTT(t₁[r] · 2ᵈ)` to `T`: from the key's row `r`, or unpacked from the public key
-and transformed. -/
-def keyRow (r : Nat) : Prog isa :=
-  ifRows (copyKey (1024 * ((p.ℓ + 1) * r)) (oP 16) 1024) (.seq (unpackT1At P (.r4, 32 + 320 * r) pT) (nttAt P pT))
-
-/-- Row `r` of `Â`, `w′`, `w′₁`, packed to `B`. -/
+/-- Row `r` of `Â`, `w′`, `w′₁`, packed to `B`; `r4` is `pk` again once the row is used. -/
 def row (r : Nat) : Prog isa :=
-  .seq (aRow P p r) (.seq (dot P p) (.seq (keyRow P p r)
-    (.seq (mulAt P pT2 pC pT) (.seq (subAt P pW pT2) (.seq (invNttAt P pW)
+  .seq (aRow P p r) (.seq (dot P p) (.seq (mulAt P pT2 pC (pR 0)) (.seq (.block [.mov .r4 (.reg .r10)])
+    (.seq (subAt P pW pT2) (.seq (invNttAt P pW)
       (.seq (useHintAt P (pH r) pW p.γ₂ pW1) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p))))))))
 
 /-- The NTTs of `z` and `c`, the rows, the hash and the comparison. -/
@@ -244,9 +241,9 @@ def body : Prog isa :=
 scratch = r3, cache = [sp]) -> r0` for the parameter set `p`, calling the
 primitives `P`: the verification kernel of `vg_mldsa*_verify` and of the
 matrix keys' `vg_mldsa*_verify_prepared_matrix`. `cache` is 0, or where the rows
-of a matrix key are, from which it copies `Â` and `t̂₁` rather than compute them;
+of a matrix key are, which it uses there rather than compute `Â` and `t̂₁`;
 it keeps it in `r8`. -/
-def withCache : Prog isa := .seq (.block (pro ++ [.ldrSp .r8 0])) (.seq (body P p) (.block topEnd))
+def withCache : Prog isa := .seq (.block (pro ++ [.ldrSp .r8 0, .mov .r10 (.reg .r4)])) (.seq (body P p) (.block topEnd))
 
 end
 
