@@ -4,6 +4,104 @@
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
+vg_mldsa87_keygen_vbmi2_lines:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 104
+	test byte ptr [rsp], 0
+	lea rax, {vg_mldsa_ntt_avx512}
+	mov QWORD PTR [rsp], rax
+	lea rax, {vg_mldsa_dot7_avx512}
+	mov QWORD PTR [rsp+8], rax
+	lea rax, {vg_mldsa_row_pack_avx2}
+	mov QWORD PTR [rsp+16], rax
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
+	mov QWORD PTR [rsp+24], rax
+	lea rax, {vg_mldsa_bounded_streams_avx512}
+	mov QWORD PTR [rsp+32], rax
+	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
+	mov QWORD PTR [rsp+40], rax
+	lea rax, {vg_mldsa_bit_pack_avx2}
+	mov QWORD PTR [rsp+48], rax
+	lea rax, {vg_mldsa_rej_bounded_poly_vbmi2}
+	mov QWORD PTR [rsp+56], rax
+	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
+	mov QWORD PTR [rsp+64], rax
+	lea rax, {vg_keccak_pad_scratch_avx512_lines}
+	mov QWORD PTR [rsp+72], rax
+	lea rax, {vg_keccak_squeeze_scratch_avx512_lines}
+	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_mldsa_rej_ntt_poly7_absorb_avx512}
+	mov QWORD PTR [rsp+88], rax
+	lea rax, {vg_mldsa_rej_ntt_poly3_absorb_avx512}
+	mov QWORD PTR [rsp+96], rax
+	call {vg_mldsa87_keygen_shared}
+	add rsp, 104
+	vpxor xmm0, xmm0, xmm0
+	vpxor xmm1, xmm1, xmm1
+	vpxor xmm2, xmm2, xmm2
+	vpxor xmm3, xmm3, xmm3
+	vpxor xmm4, xmm4, xmm4
+	vpxor xmm5, xmm5, xmm5
+	vpxor xmm6, xmm6, xmm6
+	vpxor xmm7, xmm7, xmm7
+	vpxor xmm8, xmm8, xmm8
+	vpxor xmm9, xmm9, xmm9
+	vpxor xmm10, xmm10, xmm10
+	vpxor xmm11, xmm11, xmm11
+	vpxor xmm12, xmm12, xmm12
+	vpxor xmm13, xmm13, xmm13
+	vpxor xmm14, xmm14, xmm14
+	vpxor xmm15, xmm15, xmm15
+	vpxorq zmm16, zmm16, zmm16
+	vpxorq zmm17, zmm17, zmm17
+	vpxorq zmm18, zmm18, zmm18
+	vpxorq zmm19, zmm19, zmm19
+	vpxorq zmm20, zmm20, zmm20
+	vpxorq zmm21, zmm21, zmm21
+	vpxorq zmm22, zmm22, zmm22
+	vpxorq zmm23, zmm23, zmm23
+	vpxorq zmm24, zmm24, zmm24
+	vpxorq zmm25, zmm25, zmm25
+	vpxorq zmm26, zmm26, zmm26
+	vpxorq zmm27, zmm27, zmm27
+	vpxorq zmm28, zmm28, zmm28
+	vpxorq zmm29, zmm29, zmm29
+	vpxorq zmm30, zmm30, zmm30
+	vpxorq zmm31, zmm31, zmm31
+	xor r11d, r11d
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
+	sub rsp, 136
+	test byte ptr [rsp], 0
+	vmovdqu YMMWORD PTR [rsp+104], ymm0
+	vmovdqu YMMWORD PTR [rsp+72], ymm0
+	vmovdqu YMMWORD PTR [rsp+40], ymm0
+	vmovdqu YMMWORD PTR [rsp+8], ymm0
+	mov QWORD PTR [rsp], r11
+	add rsp, 136
+	add rsp, 8
+	mov eax, eax
+	xor ecx, ecx
+	xor edx, edx
+	xor esi, esi
+	xor edi, edi
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	kxorw k1, k1, k1
+	kxorw k2, k2, k2
+	kxorw k3, k3, k3
+	kxorw k4, k4, k4
+	kxorw k5, k5, k5
+	add rsp, 8
+	pop rbp
+	ret
+	.p2align 6
+
 vg_mldsa87_keygen_vbmi2:
 	push rbp
 	mov rbp, rsp
@@ -93,6 +191,104 @@ vg_mldsa87_keygen_vbmi2:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
+	ret
+	.p2align 6
+
+vg_mldsa87_keygen_avx512_lines:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 104
+	test byte ptr [rsp], 0
+	lea rax, {vg_mldsa_ntt_avx512}
+	mov QWORD PTR [rsp], rax
+	lea rax, {vg_mldsa_dot7_avx512}
+	mov QWORD PTR [rsp+8], rax
+	lea rax, {vg_mldsa_row_pack_avx2}
+	mov QWORD PTR [rsp+16], rax
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
+	mov QWORD PTR [rsp+24], rax
+	lea rax, {vg_mldsa_bounded_streams_avx512}
+	mov QWORD PTR [rsp+32], rax
+	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
+	mov QWORD PTR [rsp+40], rax
+	lea rax, {vg_mldsa_bit_pack_avx2}
+	mov QWORD PTR [rsp+48], rax
+	lea rax, {vg_mldsa_rej_bounded_poly_avx2}
+	mov QWORD PTR [rsp+56], rax
+	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
+	mov QWORD PTR [rsp+64], rax
+	lea rax, {vg_keccak_pad_scratch_avx512_lines}
+	mov QWORD PTR [rsp+72], rax
+	lea rax, {vg_keccak_squeeze_scratch_avx512_lines}
+	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_mldsa_rej_ntt_poly7_absorb_avx512}
+	mov QWORD PTR [rsp+88], rax
+	lea rax, {vg_mldsa_rej_ntt_poly3_absorb_avx512}
+	mov QWORD PTR [rsp+96], rax
+	call {vg_mldsa87_keygen_shared}
+	add rsp, 104
+	vpxor xmm0, xmm0, xmm0
+	vpxor xmm1, xmm1, xmm1
+	vpxor xmm2, xmm2, xmm2
+	vpxor xmm3, xmm3, xmm3
+	vpxor xmm4, xmm4, xmm4
+	vpxor xmm5, xmm5, xmm5
+	vpxor xmm6, xmm6, xmm6
+	vpxor xmm7, xmm7, xmm7
+	vpxor xmm8, xmm8, xmm8
+	vpxor xmm9, xmm9, xmm9
+	vpxor xmm10, xmm10, xmm10
+	vpxor xmm11, xmm11, xmm11
+	vpxor xmm12, xmm12, xmm12
+	vpxor xmm13, xmm13, xmm13
+	vpxor xmm14, xmm14, xmm14
+	vpxor xmm15, xmm15, xmm15
+	vpxorq zmm16, zmm16, zmm16
+	vpxorq zmm17, zmm17, zmm17
+	vpxorq zmm18, zmm18, zmm18
+	vpxorq zmm19, zmm19, zmm19
+	vpxorq zmm20, zmm20, zmm20
+	vpxorq zmm21, zmm21, zmm21
+	vpxorq zmm22, zmm22, zmm22
+	vpxorq zmm23, zmm23, zmm23
+	vpxorq zmm24, zmm24, zmm24
+	vpxorq zmm25, zmm25, zmm25
+	vpxorq zmm26, zmm26, zmm26
+	vpxorq zmm27, zmm27, zmm27
+	vpxorq zmm28, zmm28, zmm28
+	vpxorq zmm29, zmm29, zmm29
+	vpxorq zmm30, zmm30, zmm30
+	vpxorq zmm31, zmm31, zmm31
+	xor r11d, r11d
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
+	sub rsp, 136
+	test byte ptr [rsp], 0
+	vmovdqu YMMWORD PTR [rsp+104], ymm0
+	vmovdqu YMMWORD PTR [rsp+72], ymm0
+	vmovdqu YMMWORD PTR [rsp+40], ymm0
+	vmovdqu YMMWORD PTR [rsp+8], ymm0
+	mov QWORD PTR [rsp], r11
+	add rsp, 136
+	add rsp, 8
+	mov eax, eax
+	xor ecx, ecx
+	xor edx, edx
+	xor esi, esi
+	xor edi, edi
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	kxorw k1, k1, k1
+	kxorw k2, k2, k2
+	kxorw k3, k3, k3
+	kxorw k4, k4, k4
+	kxorw k5, k5, k5
 	add rsp, 8
 	pop rbp
 	ret
@@ -345,6 +541,141 @@ vg_mldsa87_keygen:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
+	ret
+	.p2align 6
+
+vg_mldsa87_pk_tr_avx512_lines:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rdx+840], rbx
+	mov QWORD PTR [rdx+848], rbp
+	mov QWORD PTR [rdx+856], r12
+	mov QWORD PTR [rdx+864], r13
+	mov QWORD PTR [rdx+872], r14
+	mov QWORD PTR [rdx+880], r15
+	mov rbx, rdx
+	mov r12, rdi
+	mov r13, rsi
+	mov r15d, 1
+	xor eax, eax
+	mov QWORD PTR [rbx], rax
+	mov QWORD PTR [rbx+8], rax
+	mov QWORD PTR [rbx+16], rax
+	mov QWORD PTR [rbx+24], rax
+	mov QWORD PTR [rbx+32], rax
+	mov QWORD PTR [rbx+40], rax
+	mov QWORD PTR [rbx+48], rax
+	mov QWORD PTR [rbx+56], rax
+	mov QWORD PTR [rbx+64], rax
+	mov QWORD PTR [rbx+72], rax
+	mov QWORD PTR [rbx+80], rax
+	mov QWORD PTR [rbx+88], rax
+	mov QWORD PTR [rbx+96], rax
+	mov QWORD PTR [rbx+104], rax
+	mov QWORD PTR [rbx+112], rax
+	mov QWORD PTR [rbx+120], rax
+	mov QWORD PTR [rbx+128], rax
+	mov QWORD PTR [rbx+136], rax
+	mov QWORD PTR [rbx+144], rax
+	mov QWORD PTR [rbx+152], rax
+	mov QWORD PTR [rbx+160], rax
+	mov QWORD PTR [rbx+168], rax
+	mov QWORD PTR [rbx+176], rax
+	mov QWORD PTR [rbx+184], rax
+	mov QWORD PTR [rbx+192], rax
+	mov rdi, rbx
+	add rdi, 0
+	mov esi, 136
+	xor edx, edx
+	mov rcx, r12
+	add rcx, 0
+	mov r8d, 2592
+	mov r9, rbx
+	add r9, 200
+	call {vg_keccak_absorb_scratch_avx512_lines}
+	mov rdi, rbx
+	add rdi, 0
+	mov esi, 136
+	mov edx, 8
+	mov ecx, 31
+	mov r8, rbx
+	add r8, 200
+	call {vg_keccak_pad_scratch_avx512_lines}
+	mov rdi, rbx
+	add rdi, 0
+	mov esi, 136
+	xor edx, edx
+	mov rcx, r13
+	add rcx, 0
+	mov r8d, 64
+	mov r9, rbx
+	add r9, 200
+	call {vg_keccak_squeeze_scratch_avx512_lines}
+	mov eax, r15d
+	mov r15, QWORD PTR [rbx+880]
+	mov r14, QWORD PTR [rbx+872]
+	mov r13, QWORD PTR [rbx+864]
+	mov r12, QWORD PTR [rbx+856]
+	mov rbx, QWORD PTR [rbx+840]
+	vpxor xmm0, xmm0, xmm0
+	vpxor xmm1, xmm1, xmm1
+	vpxor xmm2, xmm2, xmm2
+	vpxor xmm3, xmm3, xmm3
+	vpxor xmm4, xmm4, xmm4
+	vpxor xmm5, xmm5, xmm5
+	vpxor xmm6, xmm6, xmm6
+	vpxor xmm7, xmm7, xmm7
+	vpxor xmm8, xmm8, xmm8
+	vpxor xmm9, xmm9, xmm9
+	vpxor xmm10, xmm10, xmm10
+	vpxor xmm11, xmm11, xmm11
+	vpxor xmm12, xmm12, xmm12
+	vpxor xmm13, xmm13, xmm13
+	vpxor xmm14, xmm14, xmm14
+	vpxor xmm15, xmm15, xmm15
+	vpxorq zmm16, zmm16, zmm16
+	vpxorq zmm17, zmm17, zmm17
+	vpxorq zmm18, zmm18, zmm18
+	vpxorq zmm19, zmm19, zmm19
+	vpxorq zmm20, zmm20, zmm20
+	vpxorq zmm21, zmm21, zmm21
+	vpxorq zmm22, zmm22, zmm22
+	vpxorq zmm23, zmm23, zmm23
+	vpxorq zmm24, zmm24, zmm24
+	vpxorq zmm25, zmm25, zmm25
+	vpxorq zmm26, zmm26, zmm26
+	vpxorq zmm27, zmm27, zmm27
+	vpxorq zmm28, zmm28, zmm28
+	vpxorq zmm29, zmm29, zmm29
+	vpxorq zmm30, zmm30, zmm30
+	vpxorq zmm31, zmm31, zmm31
+	xor r11d, r11d
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
+	sub rsp, 24
+	test byte ptr [rsp], 0
+	movdqu XMMWORD PTR [rsp+8], xmm0
+	mov QWORD PTR [rsp], r11
+	add rsp, 24
+	add rsp, 8
+	xor eax, eax
+	xor ecx, ecx
+	xor edx, edx
+	xor esi, esi
+	xor edi, edi
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	kxorw k1, k1, k1
+	kxorw k2, k2, k2
+	kxorw k3, k3, k3
+	kxorw k4, k4, k4
+	kxorw k5, k5, k5
 	add rsp, 8
 	pop rbp
 	ret
@@ -2199,6 +2530,208 @@ vg_mldsa87_sign_message_prepared_deterministic_matrix:
 	ret
 	.p2align 6
 
+vg_mldsa87_verify_avx512_lines:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 200
+	test byte ptr [rsp], 0
+	lea rax, {vg_mldsa_ntt_avx512}
+	mov QWORD PTR [rsp+88], rax
+	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
+	mov QWORD PTR [rsp+96], rax
+	lea rax, {vg_mldsa_dot8_avx512}
+	mov QWORD PTR [rsp+104], rax
+	lea rax, {vg_mldsa_sub_avx512}
+	mov QWORD PTR [rsp+112], rax
+	lea rax, {vg_mldsa_use_hint_pack_avx2}
+	mov QWORD PTR [rsp+120], rax
+	lea rax, {vg_mldsa_norm_lt_avx512}
+	mov QWORD PTR [rsp+128], rax
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
+	mov QWORD PTR [rsp+136], rax
+	lea rax, {vg_mldsa_bit_unpack_avx512}
+	mov QWORD PTR [rsp+144], rax
+	lea rax, {vg_mldsa_unpack_t1_avx2}
+	mov QWORD PTR [rsp+152], rax
+	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
+	mov QWORD PTR [rsp+160], rax
+	lea rax, {vg_keccak_pad_scratch_avx512_lines}
+	mov QWORD PTR [rsp+168], rax
+	lea rax, {vg_keccak_squeeze_scratch_avx512_lines}
+	mov QWORD PTR [rsp+176], rax
+	lea rax, {vg_mldsa_sample_in_ball_avx512_lines}
+	mov QWORD PTR [rsp+184], rax
+	call {vg_mldsa87_verify_shared}
+	add rsp, 200
+	vpxor xmm0, xmm0, xmm0
+	vpxor xmm1, xmm1, xmm1
+	vpxor xmm2, xmm2, xmm2
+	vpxor xmm3, xmm3, xmm3
+	vpxor xmm4, xmm4, xmm4
+	vpxor xmm5, xmm5, xmm5
+	vpxor xmm6, xmm6, xmm6
+	vpxor xmm7, xmm7, xmm7
+	vpxor xmm8, xmm8, xmm8
+	vpxor xmm9, xmm9, xmm9
+	vpxor xmm10, xmm10, xmm10
+	vpxor xmm11, xmm11, xmm11
+	vpxor xmm12, xmm12, xmm12
+	vpxor xmm13, xmm13, xmm13
+	vpxor xmm14, xmm14, xmm14
+	vpxor xmm15, xmm15, xmm15
+	vpxorq zmm16, zmm16, zmm16
+	vpxorq zmm17, zmm17, zmm17
+	vpxorq zmm18, zmm18, zmm18
+	vpxorq zmm19, zmm19, zmm19
+	vpxorq zmm20, zmm20, zmm20
+	vpxorq zmm21, zmm21, zmm21
+	vpxorq zmm22, zmm22, zmm22
+	vpxorq zmm23, zmm23, zmm23
+	vpxorq zmm24, zmm24, zmm24
+	vpxorq zmm25, zmm25, zmm25
+	vpxorq zmm26, zmm26, zmm26
+	vpxorq zmm27, zmm27, zmm27
+	vpxorq zmm28, zmm28, zmm28
+	vpxorq zmm29, zmm29, zmm29
+	vpxorq zmm30, zmm30, zmm30
+	vpxorq zmm31, zmm31, zmm31
+	xor r11d, r11d
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
+	sub rsp, 240
+	test byte ptr [rsp], 0
+	vmovdqu YMMWORD PTR [rsp+208], ymm0
+	vmovdqu YMMWORD PTR [rsp+176], ymm0
+	vmovdqu YMMWORD PTR [rsp+144], ymm0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 240
+	add rsp, 8
+	mov eax, eax
+	xor ecx, ecx
+	xor edx, edx
+	xor esi, esi
+	xor edi, edi
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	kxorw k1, k1, k1
+	kxorw k2, k2, k2
+	kxorw k3, k3, k3
+	kxorw k4, k4, k4
+	kxorw k5, k5, k5
+	add rsp, 8
+	pop rbp
+	ret
+	.p2align 6
+
+vg_mldsa87_verify_prepared_matrix_avx512_lines:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 200
+	test byte ptr [rsp], 0
+	lea rax, {vg_mldsa_ntt_avx512}
+	mov QWORD PTR [rsp+88], rax
+	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
+	mov QWORD PTR [rsp+96], rax
+	lea rax, {vg_mldsa_dot8_avx512}
+	mov QWORD PTR [rsp+104], rax
+	lea rax, {vg_mldsa_sub_avx512}
+	mov QWORD PTR [rsp+112], rax
+	lea rax, {vg_mldsa_use_hint_pack_avx2}
+	mov QWORD PTR [rsp+120], rax
+	lea rax, {vg_mldsa_norm_lt_avx512}
+	mov QWORD PTR [rsp+128], rax
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
+	mov QWORD PTR [rsp+136], rax
+	lea rax, {vg_mldsa_bit_unpack_avx512}
+	mov QWORD PTR [rsp+144], rax
+	lea rax, {vg_mldsa_unpack_t1_avx2}
+	mov QWORD PTR [rsp+152], rax
+	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
+	mov QWORD PTR [rsp+160], rax
+	lea rax, {vg_keccak_pad_scratch_avx512_lines}
+	mov QWORD PTR [rsp+168], rax
+	lea rax, {vg_keccak_squeeze_scratch_avx512_lines}
+	mov QWORD PTR [rsp+176], rax
+	lea rax, {vg_mldsa_sample_in_ball_avx512_lines}
+	mov QWORD PTR [rsp+184], rax
+	call {vg_mldsa87_verify_prepared_matrix_shared}
+	add rsp, 200
+	vpxor xmm0, xmm0, xmm0
+	vpxor xmm1, xmm1, xmm1
+	vpxor xmm2, xmm2, xmm2
+	vpxor xmm3, xmm3, xmm3
+	vpxor xmm4, xmm4, xmm4
+	vpxor xmm5, xmm5, xmm5
+	vpxor xmm6, xmm6, xmm6
+	vpxor xmm7, xmm7, xmm7
+	vpxor xmm8, xmm8, xmm8
+	vpxor xmm9, xmm9, xmm9
+	vpxor xmm10, xmm10, xmm10
+	vpxor xmm11, xmm11, xmm11
+	vpxor xmm12, xmm12, xmm12
+	vpxor xmm13, xmm13, xmm13
+	vpxor xmm14, xmm14, xmm14
+	vpxor xmm15, xmm15, xmm15
+	vpxorq zmm16, zmm16, zmm16
+	vpxorq zmm17, zmm17, zmm17
+	vpxorq zmm18, zmm18, zmm18
+	vpxorq zmm19, zmm19, zmm19
+	vpxorq zmm20, zmm20, zmm20
+	vpxorq zmm21, zmm21, zmm21
+	vpxorq zmm22, zmm22, zmm22
+	vpxorq zmm23, zmm23, zmm23
+	vpxorq zmm24, zmm24, zmm24
+	vpxorq zmm25, zmm25, zmm25
+	vpxorq zmm26, zmm26, zmm26
+	vpxorq zmm27, zmm27, zmm27
+	vpxorq zmm28, zmm28, zmm28
+	vpxorq zmm29, zmm29, zmm29
+	vpxorq zmm30, zmm30, zmm30
+	vpxorq zmm31, zmm31, zmm31
+	xor r11d, r11d
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
+	sub rsp, 240
+	test byte ptr [rsp], 0
+	vmovdqu YMMWORD PTR [rsp+208], ymm0
+	vmovdqu YMMWORD PTR [rsp+176], ymm0
+	vmovdqu YMMWORD PTR [rsp+144], ymm0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 240
+	add rsp, 8
+	mov eax, eax
+	xor ecx, ecx
+	xor edx, edx
+	xor esi, esi
+	xor edi, edi
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	kxorw k1, k1, k1
+	kxorw k2, k2, k2
+	kxorw k3, k3, k3
+	kxorw k4, k4, k4
+	kxorw k5, k5, k5
+	add rsp, 8
+	pop rbp
+	ret
+	.p2align 6
+
 vg_mldsa87_verify_avx512:
 	push rbp
 	mov rbp, rsp
@@ -2722,6 +3255,226 @@ vg_mldsa87_verify_prepared_matrix:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
+	ret
+	.p2align 6
+
+vg_mldsa87_verify_message_cached_avx512_lines:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 136
+	test byte ptr [rsp], 0
+	mov rax, QWORD PTR [rsp+160]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+168]
+	mov QWORD PTR [rsp+8], rax
+	lea rax, {vg_mldsa_ntt_avx512}
+	mov QWORD PTR [rsp+16], rax
+	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
+	mov QWORD PTR [rsp+24], rax
+	lea rax, {vg_mldsa_dot8_avx512}
+	mov QWORD PTR [rsp+32], rax
+	lea rax, {vg_mldsa_sub_avx512}
+	mov QWORD PTR [rsp+40], rax
+	lea rax, {vg_mldsa_use_hint_pack_avx2}
+	mov QWORD PTR [rsp+48], rax
+	lea rax, {vg_mldsa_norm_lt_avx512}
+	mov QWORD PTR [rsp+56], rax
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
+	mov QWORD PTR [rsp+64], rax
+	lea rax, {vg_mldsa_bit_unpack_avx512}
+	mov QWORD PTR [rsp+72], rax
+	lea rax, {vg_mldsa_unpack_t1_avx2}
+	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
+	mov QWORD PTR [rsp+88], rax
+	lea rax, {vg_keccak_pad_scratch_avx512_lines}
+	mov QWORD PTR [rsp+96], rax
+	lea rax, {vg_keccak_squeeze_scratch_avx512_lines}
+	mov QWORD PTR [rsp+104], rax
+	lea rax, {vg_mldsa_sample_in_ball_avx512_lines}
+	mov QWORD PTR [rsp+112], rax
+	call {vg_mldsa87_verify_message_cached_shared}
+	add rsp, 136
+	vpxor xmm0, xmm0, xmm0
+	vpxor xmm1, xmm1, xmm1
+	vpxor xmm2, xmm2, xmm2
+	vpxor xmm3, xmm3, xmm3
+	vpxor xmm4, xmm4, xmm4
+	vpxor xmm5, xmm5, xmm5
+	vpxor xmm6, xmm6, xmm6
+	vpxor xmm7, xmm7, xmm7
+	vpxor xmm8, xmm8, xmm8
+	vpxor xmm9, xmm9, xmm9
+	vpxor xmm10, xmm10, xmm10
+	vpxor xmm11, xmm11, xmm11
+	vpxor xmm12, xmm12, xmm12
+	vpxor xmm13, xmm13, xmm13
+	vpxor xmm14, xmm14, xmm14
+	vpxor xmm15, xmm15, xmm15
+	vpxorq zmm16, zmm16, zmm16
+	vpxorq zmm17, zmm17, zmm17
+	vpxorq zmm18, zmm18, zmm18
+	vpxorq zmm19, zmm19, zmm19
+	vpxorq zmm20, zmm20, zmm20
+	vpxorq zmm21, zmm21, zmm21
+	vpxorq zmm22, zmm22, zmm22
+	vpxorq zmm23, zmm23, zmm23
+	vpxorq zmm24, zmm24, zmm24
+	vpxorq zmm25, zmm25, zmm25
+	vpxorq zmm26, zmm26, zmm26
+	vpxorq zmm27, zmm27, zmm27
+	vpxorq zmm28, zmm28, zmm28
+	vpxorq zmm29, zmm29, zmm29
+	vpxorq zmm30, zmm30, zmm30
+	vpxorq zmm31, zmm31, zmm31
+	xor r11d, r11d
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
+	sub rsp, 376
+	test byte ptr [rsp], 0
+	vmovdqu YMMWORD PTR [rsp+344], ymm0
+	vmovdqu YMMWORD PTR [rsp+312], ymm0
+	vmovdqu YMMWORD PTR [rsp+280], ymm0
+	vmovdqu YMMWORD PTR [rsp+248], ymm0
+	vmovdqu YMMWORD PTR [rsp+216], ymm0
+	vmovdqu YMMWORD PTR [rsp+184], ymm0
+	vmovdqu YMMWORD PTR [rsp+152], ymm0
+	vmovdqu YMMWORD PTR [rsp+120], ymm0
+	vmovdqu YMMWORD PTR [rsp+88], ymm0
+	vmovdqu YMMWORD PTR [rsp+56], ymm0
+	vmovdqu YMMWORD PTR [rsp+24], ymm0
+	movdqu XMMWORD PTR [rsp+8], xmm0
+	mov QWORD PTR [rsp], r11
+	add rsp, 376
+	add rsp, 8
+	mov eax, eax
+	xor ecx, ecx
+	xor edx, edx
+	xor esi, esi
+	xor edi, edi
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	kxorw k1, k1, k1
+	kxorw k2, k2, k2
+	kxorw k3, k3, k3
+	kxorw k4, k4, k4
+	kxorw k5, k5, k5
+	add rsp, 8
+	pop rbp
+	ret
+	.p2align 6
+
+vg_mldsa87_verify_message_prepared_matrix_avx512_lines:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 136
+	test byte ptr [rsp], 0
+	mov rax, QWORD PTR [rsp+160]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+168]
+	mov QWORD PTR [rsp+8], rax
+	lea rax, {vg_mldsa_ntt_avx512}
+	mov QWORD PTR [rsp+16], rax
+	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
+	mov QWORD PTR [rsp+24], rax
+	lea rax, {vg_mldsa_dot8_avx512}
+	mov QWORD PTR [rsp+32], rax
+	lea rax, {vg_mldsa_sub_avx512}
+	mov QWORD PTR [rsp+40], rax
+	lea rax, {vg_mldsa_use_hint_pack_avx2}
+	mov QWORD PTR [rsp+48], rax
+	lea rax, {vg_mldsa_norm_lt_avx512}
+	mov QWORD PTR [rsp+56], rax
+	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
+	mov QWORD PTR [rsp+64], rax
+	lea rax, {vg_mldsa_bit_unpack_avx512}
+	mov QWORD PTR [rsp+72], rax
+	lea rax, {vg_mldsa_unpack_t1_avx2}
+	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
+	mov QWORD PTR [rsp+88], rax
+	lea rax, {vg_keccak_pad_scratch_avx512_lines}
+	mov QWORD PTR [rsp+96], rax
+	lea rax, {vg_keccak_squeeze_scratch_avx512_lines}
+	mov QWORD PTR [rsp+104], rax
+	lea rax, {vg_mldsa_sample_in_ball_avx512_lines}
+	mov QWORD PTR [rsp+112], rax
+	call {vg_mldsa87_verify_message_prepared_matrix_shared}
+	add rsp, 136
+	vpxor xmm0, xmm0, xmm0
+	vpxor xmm1, xmm1, xmm1
+	vpxor xmm2, xmm2, xmm2
+	vpxor xmm3, xmm3, xmm3
+	vpxor xmm4, xmm4, xmm4
+	vpxor xmm5, xmm5, xmm5
+	vpxor xmm6, xmm6, xmm6
+	vpxor xmm7, xmm7, xmm7
+	vpxor xmm8, xmm8, xmm8
+	vpxor xmm9, xmm9, xmm9
+	vpxor xmm10, xmm10, xmm10
+	vpxor xmm11, xmm11, xmm11
+	vpxor xmm12, xmm12, xmm12
+	vpxor xmm13, xmm13, xmm13
+	vpxor xmm14, xmm14, xmm14
+	vpxor xmm15, xmm15, xmm15
+	vpxorq zmm16, zmm16, zmm16
+	vpxorq zmm17, zmm17, zmm17
+	vpxorq zmm18, zmm18, zmm18
+	vpxorq zmm19, zmm19, zmm19
+	vpxorq zmm20, zmm20, zmm20
+	vpxorq zmm21, zmm21, zmm21
+	vpxorq zmm22, zmm22, zmm22
+	vpxorq zmm23, zmm23, zmm23
+	vpxorq zmm24, zmm24, zmm24
+	vpxorq zmm25, zmm25, zmm25
+	vpxorq zmm26, zmm26, zmm26
+	vpxorq zmm27, zmm27, zmm27
+	vpxorq zmm28, zmm28, zmm28
+	vpxorq zmm29, zmm29, zmm29
+	vpxorq zmm30, zmm30, zmm30
+	vpxorq zmm31, zmm31, zmm31
+	xor r11d, r11d
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
+	sub rsp, 376
+	test byte ptr [rsp], 0
+	vmovdqu YMMWORD PTR [rsp+344], ymm0
+	vmovdqu YMMWORD PTR [rsp+312], ymm0
+	vmovdqu YMMWORD PTR [rsp+280], ymm0
+	vmovdqu YMMWORD PTR [rsp+248], ymm0
+	vmovdqu YMMWORD PTR [rsp+216], ymm0
+	vmovdqu YMMWORD PTR [rsp+184], ymm0
+	vmovdqu YMMWORD PTR [rsp+152], ymm0
+	vmovdqu YMMWORD PTR [rsp+120], ymm0
+	vmovdqu YMMWORD PTR [rsp+88], ymm0
+	vmovdqu YMMWORD PTR [rsp+56], ymm0
+	vmovdqu YMMWORD PTR [rsp+24], ymm0
+	movdqu XMMWORD PTR [rsp+8], xmm0
+	mov QWORD PTR [rsp], r11
+	add rsp, 376
+	add rsp, 8
+	mov eax, eax
+	xor ecx, ecx
+	xor edx, edx
+	xor esi, esi
+	xor edi, edi
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	kxorw k1, k1, k1
+	kxorw k2, k2, k2
+	kxorw k3, k3, k3
+	kxorw k4, k4, k4
+	kxorw k5, k5, k5
 	add rsp, 8
 	pop rbp
 	ret

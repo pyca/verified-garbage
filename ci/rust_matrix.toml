@@ -295,8 +295,8 @@ ssse3 | aes_ccm aes_gcm aes_gcm_siv aes_ocb aes_ecb aes_cbc aes_ofb aes_cfb aes_
 # ML-DSA's `pk_tr` with vg_keccak_f1600_avx512); SHA-3's and SHAKE's
 # `_avx512` functions with vg_keccak_f1600_avx512, which Zen 4 (`zen4`, a
 # microarchitecture that may be named on any CPU) chooses, since it never
-# chooses the `_avx512_lines` ones (`notWith`), and ML-KEM's `_avx512`
-# functions, which it chooses over their `_avx512_lines` twins; BMI2 and ADX, which are
+# chooses the `_avx512_lines` ones (`notWith`), and ML-KEM's and ML-DSA's
+# `_avx512` functions, which it chooses over their `_avx512_lines` twins; BMI2 and ADX, which are
 # detected only with AVX2 (`REPORTED_WITH` in crates/verified-garbage-cpu/src/detect.rs), without AVX-512F (FFDH's,
 # DSA's and Ed448's ADX functions, RSA's ADX functions, whose
 # private-key operation selects its table's entries with AVX2, and
@@ -321,7 +321,7 @@ avx,avx2,bmi2,adx | ffdh dsa ed448 rsa_pkcs1_hashes rsa_pss_hashes rsa_oaep_pair
 avx,avx2,avx512f | argon2 rfc9106 mlkem chacha20 cpu
 avx,avx2,avx512bw,avx512f,avx512vl | mldsa slhdsa_once cpu
 avx,avx2,avx512bw,avx512f,zen4 | sha3 shake cpu
-avx,avx2,avx512bw,avx512f,avx512vl,zen4 | mlkem cpu
+avx,avx2,avx512bw,avx512f,avx512vl,zen4 | mlkem mldsa cpu
 """
 
 # AVX2, but not AVX-512F or ADX (SHA-3, SHAKE and ML-DSA's `pk_tr`
@@ -385,8 +385,8 @@ avx,avx2,sha512,sha,ssse3 | rsa_oaep_pairs cpu
 # and the AES-GCM and AES-CMAC instances calling them (AES-GCM's
 # with its 512-bit loops), and XTS's 512-bit one-pass instances;
 # AVX512_VBMI2, for ML-KEM's and ML-DSA's `_vbmi2` functions (skx runs
-# their `_avx512` ones), and with Zen 5 (`zen5`) ML-KEM's `_vbmi2`
-# functions, which it chooses over their `_vbmi2_lines` twins; and
+# their `_avx512` ones), and with Zen 5 (`zen5`) ML-KEM's and ML-DSA's
+# `_vbmi2` functions, which it chooses over their `_vbmi2_lines` twins; and
 # AES-GCM's instances with both in 256-bit registers alone, which a
 # chip with AVX512BW never chooses; and
 # RSAES-PKCS1-v1_5 decryption and RSASSA-PSS signing with
@@ -422,7 +422,7 @@ avx,avx2,avx512f,bmi1,bmi2,adx,avx512ifma,avx512vl | dsa_parameters_dispatch rsa
 avx,avx2,avx512f,bmi2,adx,avx512ifma,avx512vl,sha,ssse3 | rsa_oaep_pairs cpu
 aes,avx,avx2,avx512f,ssse3,vaes | aes_cbc cpu
 aes,avx,avx2,pclmulqdq,ssse3,vaes,vpclmulqdq | aes_gcm cpu
-avx,avx2,avx512bw,avx512f,avx512vl,avx512vbmi2,popcnt,zen5 | mlkem cpu
+avx,avx2,avx512bw,avx512f,avx512vl,avx512vbmi2,popcnt,zen5 | mlkem mldsa cpu
 """
 
 # Diamond Rapids: the SHA512 extension and AVX512_IFMA, for

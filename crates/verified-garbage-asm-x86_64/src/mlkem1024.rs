@@ -41,9 +41,9 @@ call {vg_mlkem1024_encaps_h_shared_vbmi2}
 .base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mlkem1024_encaps_h_shared_vbmi2 = sym super::mlkem1024::vg_mlkem1024_encaps_h_shared_vbmi2::vg_mlkem1024_encaps_h_shared_vbmi2,
-        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
-        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
-        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
     )
 }
 
@@ -83,9 +83,9 @@ call {vg_mlkem1024_encaps_shared_vbmi2}
 .base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mlkem1024_encaps_shared_vbmi2 = sym super::mlkem1024::vg_mlkem1024_encaps_shared_vbmi2::vg_mlkem1024_encaps_shared_vbmi2,
-        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
-        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
-        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
     )
 }
 
@@ -124,9 +124,9 @@ call {vg_mlkem1024_keygen_matrix_shared_vbmi2}
 .base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mlkem1024_keygen_matrix_shared_vbmi2 = sym super::mlkem1024::vg_mlkem1024_keygen_matrix_shared_vbmi2::vg_mlkem1024_keygen_matrix_shared_vbmi2,
-        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
-        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
-        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
     )
 }
 
@@ -164,9 +164,9 @@ call {vg_mlkem1024_decaps_matrix_shared_vbmi2}
 .base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mlkem1024_decaps_matrix_shared_vbmi2 = sym super::mlkem1024::vg_mlkem1024_decaps_matrix_shared_vbmi2::vg_mlkem1024_decaps_matrix_shared_vbmi2,
-        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
-        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
-        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
     )
 }
 
@@ -375,9 +375,9 @@ call {vg_mlkem1024_encaps_h_shared_avx512}
 .base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mlkem1024_encaps_h_shared_avx512 = sym super::mlkem1024::vg_mlkem1024_encaps_h_shared_avx512::vg_mlkem1024_encaps_h_shared_avx512,
-        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
-        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
-        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
     )
 }
 
@@ -417,9 +417,9 @@ call {vg_mlkem1024_encaps_shared_avx512}
 .base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mlkem1024_encaps_shared_avx512 = sym super::mlkem1024::vg_mlkem1024_encaps_shared_avx512::vg_mlkem1024_encaps_shared_avx512,
-        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
-        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
-        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
     )
 }
 
@@ -458,9 +458,9 @@ call {vg_mlkem1024_keygen_matrix_shared_avx512}
 .base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mlkem1024_keygen_matrix_shared_avx512 = sym super::mlkem1024::vg_mlkem1024_keygen_matrix_shared_avx512::vg_mlkem1024_keygen_matrix_shared_avx512,
-        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
-        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
-        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
     )
 }
 
@@ -498,9 +498,9 @@ call {vg_mlkem1024_decaps_matrix_shared_avx512}
 .base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mlkem1024_decaps_matrix_shared_avx512 = sym super::mlkem1024::vg_mlkem1024_decaps_matrix_shared_avx512::vg_mlkem1024_decaps_matrix_shared_avx512,
-        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
-        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
-        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
     )
 }
 
@@ -1137,28 +1137,8 @@ jne 20b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_keccak_absorb_blocks_avx512_lines.rs"]
-pub(crate) mod vg_keccak_absorb_blocks_avx512_lines;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_absorb_scratch_avx512_lines.rs"]
-pub(crate) mod vg_keccak_absorb_scratch_avx512_lines;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_f1600_avx512_lines.rs"]
-pub(crate) mod vg_keccak_f1600_avx512_lines;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_pad_scratch_avx512_lines.rs"]
-pub(crate) mod vg_keccak_pad_scratch_avx512_lines;
-
-#[rustfmt::skip]
 #[path = "internal/vg_keccak_rounds8_avx512.rs"]
 pub(crate) mod vg_keccak_rounds8_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_keccak_squeeze_scratch_avx512_lines.rs"]
-pub(crate) mod vg_keccak_squeeze_scratch_avx512_lines;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_compress_encode.rs"]
