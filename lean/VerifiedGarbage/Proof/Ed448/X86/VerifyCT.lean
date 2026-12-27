@@ -469,7 +469,7 @@ theorem RecSt.agree (hκ : ∀ σ₁ σ₂, VP₀ σ₁ σ₂ → κ σ₁ = κ 
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
   · exact hedi
-  · exact h₁.esi.trans h₂.esi.symm
+  · rw [h₁.esi, h₂.esi, hedi]
   · rw [h₁.ebx, h₂.ebx, hκ _ _ hP]
   · rw [h₁.eax, h₂.eax, hedi, hκ _ _ hP]
 
@@ -491,12 +491,12 @@ theorem recBit_tr (hκ : ∀ σ₁ σ₂, VP₀ σ₁ σ₂ → κ σ₁ = κ σ
         (fun _ _ ⟨_, _, hP, h₁, h₂⟩ => RecSt.agree hκ hP h₁ h₂) (by taint_decide)⟩
     · exact ⟨_, RelCT.taint (A := taint) (τr [.edi, .esi, .ebx, .eax])
         (fun _ _ ⟨_, _, hP, h₁, h₂⟩ => RecSt.agree hκ hP h₁ h₂) (by taint_decide)⟩
-  obtain tg : ∀ P : State → State → Prop, (∀ s₁ s₂, P s₁ s₂ → VG.X86.Taint.Agree (τr [.ebp, .eax]) s₁ s₂) →
+  obtain tg : ∀ P : State → State → Prop, (∀ s₁ s₂, P s₁ s₂ → VG.X86.Taint.Agree (τr [.esi, .eax]) s₁ s₂) →
       ∃ R, RelCT isa P (.block (Impl.Ed448.X86.recGrow B (2 ^ W - 1))) R := by
     intro P hP
     rcases hBW with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact ⟨_, RelCT.taint (A := taint) (τr [.ebp, .eax]) hP (by taint_decide)⟩
-    · exact ⟨_, RelCT.taint (A := taint) (τr [.ebp, .eax]) hP (by taint_decide)⟩
+    · exact ⟨_, RelCT.taint (A := taint) (τr [.esi, .eax]) hP (by taint_decide)⟩
+    · exact ⟨_, RelCT.taint (A := taint) (τr [.esi, .eax]) hP (by taint_decide)⟩
   unfold Impl.Ed448.X86.recBit
   refine RelCT.seq (Runs.step (G := fun σ s => RecH B W (bsV σ) (κ σ) i s) th
       fun σ s h => WP.mono (recHead_ok hW hW8 hB h hi) fun t ht => ht.1)
@@ -509,13 +509,13 @@ theorem recBit_tr (hκ : ∀ σ₁ σ₂, VP₀ σ₁ σ₂ → κ σ₁ = κ σ
   · exact RelCT.taint (A := taint) (τr []) (fun _ _ _ => agree_regs fun _ h => (List.not_mem_nil h).elim)
       (by taint_decide)
   · have ag : ∀ s₁ s₂, Runs VP₀ (fun σ s => RecH B W (bsV σ) (κ σ) i s) s₁ s₂ →
-        VG.X86.Taint.Agree (τr [.ebp, .eax]) s₁ s₂ := by
+        VG.X86.Taint.Agree (τr [.esi, .eax]) s₁ s₂ := by
       rintro s₁ s₂ ⟨σ₁, σ₂, hP, h₁, h₂⟩
       have hedi : s₁.gpr .edi = s₂.gpr .edi := edi_eq h₁.st.scr (hP.hp.1 ▸ h₂.st.scr)
       refine agree_regs fun r hr => ?_
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
-      · rw [h₁.ebp, h₂.ebp, hedi]
+      · rw [h₁.st.esi, h₂.st.esi, hedi]
       · rw [h₁.st.eax, h₂.st.eax, hedi, hκ _ _ hP]
     obtain ⟨_, t⟩ := tg _ ag
     exact t.mono (fun _ _ h => h.1) fun _ _ _ => trivial
@@ -629,7 +629,8 @@ theorem vbase_rel : RelCT isa (Runs VP₀ fun σ s => VR σ s ∧ s.syms = σ.sy
 /-! ## The table of `-A`'s odd multiples -/
 
 /-- In the table's code: the entry to store. -/
-def TI (j : Nat) (σ s : State) : Prop := FE bsV σ s ∧ s.gpr .esi = BitVec.ofNat 32 (VTAB + 384 * j) ∧ j < 8
+def TI (j : Nat) (σ s : State) : Prop :=
+  FE bsV σ s ∧ s.gpr .esi = s.gpr .edi + BitVec.ofNat 32 (VTAB + 384 * j) ∧ j < 8
 
 theorem TI.agree {j : Nat} {s₁ s₂ : State} (h : Runs VP₀ (TI j) s₁ s₂) :
     VG.X86.Taint.Agree (τr [.esp, .esi, .edi]) s₁ s₂ := by
@@ -638,13 +639,13 @@ theorem TI.agree {j : Nat} {s₁ s₂ : State} (h : Runs VP₀ (TI j) s₁ s₂)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
   · exact f₁.1.sp.trans (hP.hp.2.trans f₂.1.sp.symm)
-  · exact f₁.2.1.trans f₂.2.1.symm
+  · rw [f₁.2.1, f₂.2.1, edi_eq f₁.1.fin.scr (hP.hp.1 ▸ f₂.1.fin.scr)]
   · exact edi_eq f₁.1.fin.scr (hP.hp.1 ▸ f₂.1.fin.scr)
 
 /-- An entry's store keeps `FE`. -/
 theorem ventryStoreT_ok {j : Nat} {σ s : State} (h : TI j σ s) :
     WP isa (.block ventryStore) s fun t => FE bsV σ t ∧
-      t.gpr .esi = BitVec.ofNat 32 (VTAB + 384 * (j + 1)) ∧ t.zf = some (decide (j + 1 = 8)) := by
+      t.gpr .esi = t.gpr .edi + BitVec.ofNat 32 (VTAB + 384 * (j + 1)) ∧ t.zf = some (decide (j + 1 = 8)) := by
   obtain ⟨fe, he, hj⟩ := h
   exact fe.wp (NoSp.of_all (by lit_decide)) (by lit_decide)
     (WP.mono (ventryStore_ok fe.fin.scr hj he) fun t ⟨k, o, _, g, z⟩ =>
@@ -658,12 +659,15 @@ theorem vtableInit_rel : RelCT isa (Runs VP₀ VW) vtableInit (Runs VP₀ (TI 1)
     (RelCT.seq (Runs.step (G := TI 1) (RelCT.taint (A := taint) (τr [.esp, .edi])
         (fun _ _ ⟨_, _, hP, f₁, f₂⟩ => FS.agree hP f₁.fs f₂.fs) (by taint_decide)) ?_)
       (Runs.step (ops_tr (fun _ _ h => h.hp) (fun _ _ h => h.1.fs) _) fun σ s h =>
-        WP.mono (ops_FE h.1 _) fun t ⟨fe, k, _⟩ => ⟨fe, (k.regs.1 _ (by decide)).trans h.2.1, h.2.2⟩))
+        WP.mono (ops_FE h.1 _) fun t ⟨fe, k, _⟩ =>
+          ⟨fe, by rw [k.regs.1 .esi (by decide), k.regs.1 .edi (by decide)]; exact h.2.1, h.2.2⟩))
   intro σ s fe
-  refine wp_mov rfl fun u hu => ?_
-  have feu : FE bsV σ u := feMem fe (hu.rest (rs := [.esi]) (by decide)) (by decide) (by decide) hu.mem
-  exact WP.mono (ventryStoreT_ok (j := 0) ⟨feu, by rw [hu.gpr]; rfl, by decide⟩) fun t ⟨f, g, _⟩ =>
-    ⟨f, g, by decide⟩
+  refine wp_mov rfl fun u' hu' => wp_alu (Or.inl rfl) rfl fun u hu _ => ?_
+  have feu : FE bsV σ u := feMem fe ((hu'.rest (rs := [.esi]) (by decide)).trans (hu.rest (by decide)))
+    (by decide) (by decide) (hu.mem.trans hu'.mem)
+  refine WP.mono (ventryStoreT_ok (j := 0) ⟨feu, ?_, by decide⟩) fun t ⟨f, g, _⟩ => ⟨f, g, by decide⟩
+  rw [hu.gpr, hu.other .edi (by decide)]; change u'.gpr .esi + BitVec.ofNat 32 VTAB = _
+  rw [hu'.gpr, hu'.other .edi (by decide)]; rfl
 
 theorem vtableStep_rel (n : Nat) :
     RelCT isa (Runs VP₀ fun σ s => n ≤ 6 ∧ TI (7 - n) σ s) vtableStep fun x y =>
@@ -672,15 +676,16 @@ theorem vtableStep_rel (n : Nat) :
   unfold Impl.Ed448.X86.vtableStep
   rw [addTake6_impl]
   refine Runs.then (G := fun σ t => n ≤ 6 ∧ FE bsV σ t ∧
-      t.gpr .esi = BitVec.ofNat 32 (VTAB + 384 * (7 - n + 1)) ∧ t.zf = some (decide (7 - n + 1 = 8)))
+      t.gpr .esi = t.gpr .edi + BitVec.ofNat 32 (VTAB + 384 * (7 - n + 1)) ∧ t.zf = some (decide (7 - n + 1 = 8)))
     (fun _ _ h => h)
     (RelCT.seq (Runs.step (G := TI (7 - n)) (ops_tr (fun _ _ h => h.hp) (fun _ _ h => h.2.1.fs) _)
         fun σ s h => WP.mono (ops_FE h.2.1 _) fun t ⟨fe, k, _⟩ =>
-          ⟨fe, (k.regs.1 _ (by decide)).trans h.2.2.1, h.2.2.2⟩)
+          ⟨fe, by rw [k.regs.1 .esi (by decide), k.regs.1 .edi (by decide)]; exact h.2.2.1, h.2.2.2⟩)
       (RelCT.taint (A := taint) (τr [.esp, .esi, .edi]) (fun _ _ h => TI.agree h) (by taint_decide))) ?_ ?_
   · rintro σ s ⟨hn, h⟩
     exact WP.seq (WP.mono (ops_FE h.1 _) fun t ⟨fe, k, _⟩ =>
-      WP.mono (ventryStoreT_ok ⟨fe, (k.regs.1 _ (by decide)).trans h.2.1, h.2.2⟩) fun u ⟨f, g, z⟩ => ⟨hn, f, g, z⟩)
+      WP.mono (ventryStoreT_ok ⟨fe, by rw [k.regs.1 .esi (by decide), k.regs.1 .edi (by decide)]; exact h.2.1, h.2.2⟩)
+        fun u ⟨f, g, z⟩ => ⟨hn, f, g, z⟩)
   · rintro σ₁ σ₂ t₁ t₂ hP - ⟨hn, f₁, g₁, z₁⟩ ⟨-, f₂, g₂, z₂⟩
     rw [eval_ne z₁, eval_ne z₂]
     refine ⟨rfl, fun _ => ⟨σ₁, σ₂, hP, f₁, f₂⟩, fun hz => ?_⟩
@@ -775,7 +780,7 @@ def StepB (n : Nat) (σ t : State) : Prop :=
 
 /-- The address of the static's entry of a digit that is not zero. -/
 def StepA (n : Nat) (σ t : State) : Prop := StepW n σ t ∧
-  t.gpr .ebp = σ.syms bSym + BitVec.ofNat 32 (112 * ((bdigits (SV σ) n - 1) / 2)) ∧
+  t.gpr .ecx = σ.syms bSym + BitVec.ofNat 32 (112 * ((bdigits (SV σ) n - 1) / 2)) ∧
   (bdigits (SV σ) n % 2 = 1 ∧ bdigits (SV σ) n < 128)
 
 theorem bdigits_odd {S n : Nat} (h0 : bdigits S n ≠ 0) : bdigits S n % 2 = 1 ∧ bdigits S n < 128 :=
@@ -815,7 +820,7 @@ theorem vbaseIf_rel (n : Nat) : RelCT isa (Runs VP₀ (StepW n)) vbaseIf (Runs V
         (F := fun σ t => StepB n σ t ∧ bdigits (SV σ) n ≠ 0) (G := StepA n)
         (RelCT.taint (A := taint) (τr [.esp, .edi]) ?_ (by taint_decide))
         fun σ s h => baseAddrW_ok h.1 h.2)
-        (Runs.step (G := StepW n) (RelCT.taint (A := taint) (τr [.esp, .edi, .ebp]) ?_ (by taint_decide))
+        (Runs.step (G := StepW n) (RelCT.taint (A := taint) (τr [.esp, .edi, .ecx]) ?_ (by taint_decide))
           fun σ s h => baseLoadW_ok h)) (addBaseW n)).mono ?_ fun _ _ h => h
     · rintro s₁ s₂ ⟨σ₁, σ₂, hP, ⟨d₁, -⟩, ⟨d₂, -⟩⟩
       exact FS.agree hP d₁.1.1.1.fe.fs d₂.1.1.1.fe.fs

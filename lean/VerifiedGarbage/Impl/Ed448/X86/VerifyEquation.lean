@@ -223,7 +223,8 @@ each zero or odd and below `2^W` (`M = 2^W - 1` is below), that sum to the scala
 powers of two: a set bit that no window covers opens a
 window of `W` bits there, whose digit is those bits' value, and the other digits of the
 window are zero. Byte `t`, the bit, becomes the digit. The recoding reads one
-bit a step (`recBit`): `esi` counts the bits read, `ebx` holds the weight of the next bit in the
+bit a step (`recBit`): `esi` points at the next bit's byte, less `B` (the working space's
+address plus the count of bits read), `ebx` holds the weight of the next bit in the
 window in hand (zero with none: 2, 4, … and then none again), `ecx` that window's digit so far
 and `eax` the address of that digit's byte, less `B`. With no window, the bit is the digit,
 so the byte stays, and opens a window if it is set; with one, the digit is zero and the bit, at
@@ -231,35 +232,34 @@ its weight, is added to the window's digit, whose byte is stored again: the byte
 read are those of their digits, and nothing is left to do after the last. `S` and `k` are public, and so
 are the digits: `k`'s at `KBITS` (`W = 4`) and `S`'s at `BITS` (`W = 7`). -/
 
-/-- The address of byte `esi`, less `B`, into `ebp`, the byte (the bit) into `edx`,
-and ZF set with no window in hand. -/
+/-- The byte (the bit) at `esi + B` into `edx`, and ZF set with no window in hand. -/
 def recHead (B : Nat) : List Instr :=
-  [.mov .ebp (.reg .edi), .alu .add .ebp (.reg .esi), .movzx8 .edx (at_ .ebp B),
-    .alu .cmp .ebx (.imm 0)]
+  [.movzx8 .edx (at_ .esi B), .alu .cmp .ebx (.imm 0)]
 
 /-- No window in hand: the bit is the digit, so the byte stays; it is a window's first,
 with the weight 2 next, if it is set. -/
 def recOpen : List Instr :=
-  [.mov .ecx (.reg .edx), .mov .ebx (.reg .edx), .alu .add .ebx (.reg .ebx), .mov .eax (.reg .ebp)]
+  [.mov .ecx (.reg .edx), .mov .ebx (.reg .edx), .alu .add .ebx (.reg .ebx), .mov .eax (.reg .esi)]
 
 /-- A window in hand: the bit is added to the window's digit at the weight `ebx` (under
 the mask of the bit), the digit of the bit is zero, the window's digit is stored again, and the
 weight doubles, and is none after the window's last. -/
 def recGrow (B M : Nat) : List Instr :=
   [.alu .xor .edx (.imm 0xFFFFFFFF), .alu .add .edx (.imm 1), .alu .and .edx (.reg .ebx),
-    .alu .add .ecx (.reg .edx), .mov .edx (.imm 0), .store8 (at_ .ebp B) .dl,
+    .alu .add .ecx (.reg .edx), .mov .edx (.imm 0), .store8 (at_ .esi B) .dl,
     .store8 (at_ .eax B) .cl, .alu .add .ebx (.reg .ebx), .alu .and .ebx (.imm (BitVec.ofNat 32 M))]
 
-/-- The next bit; ZF is set after bit 455. -/
-def recNext : List Instr := [.alu .add .esi (.imm 1), .alu .cmp .esi (.imm 456)]
+/-- The next bit; ZF is set after bit 455 (the count of bits read, `esi - edi`, through `edx`). -/
+def recNext : List Instr :=
+  [.alu .add .esi (.imm 1), .mov .edx (.reg .esi), .alu .sub .edx (.reg .edi), .alu .cmp .edx (.imm 456)]
 
-/-- One bit, of byte `esi`. -/
+/-- One bit, of the byte at `esi + B`. -/
 def recBit (B M : Nat) : Prog isa :=
   .seq (.block (recHead B)) (.seq (.ite .e (.block recOpen) (.block (recGrow B M))) (.block recNext))
 
 /-- No bit read, no window, and a window's address that is in the bytes. -/
 def recInit : List Instr :=
-  [.mov .esi (.imm 0), .mov .ebx (.imm 0), .mov .ecx (.imm 0), .mov .eax (.reg .edi)]
+  [.mov .esi (.reg .edi), .mov .ebx (.imm 0), .mov .ecx (.imm 0), .mov .eax (.reg .edi)]
 
 /-- A scalar's digits in place of its bits, in the bytes at `B`, for windows of `W` bits and
 `M = 2^W - 1`. -/
@@ -267,20 +267,20 @@ def vrecode (B M : Nat) : Prog isa := .seq (.block recInit) (.loop (recBit B M) 
 
 /-! ### The table of `-A`'s odd multiples -/
 
-/-- The words of the slot at `a` to the fourteen words at `ebp + o`. -/
+/-- The words of the slot at `a` to the fourteen words at `esi + o`. -/
 def toEntry (o a : Nat) : List Instr :=
-  (List.range 14).flatMap fun i => [ld .eax (a + 4 * i), .store (at_ .ebp (o + 4 * i)) .eax]
+  (List.range 14).flatMap fun i => [ld .eax (a + 4 * i), .store (at_ .esi (o + 4 * i)) .eax]
 
-/-- The fourteen words at `ebp + a` to those of the slot at `o`. -/
+/-- The fourteen words at `ecx + a` to those of the slot at `o`. -/
 def fromEntry (o a : Nat) : List Instr :=
-  (List.range 14).flatMap fun i => [.mov .eax (.mem (at_ .ebp (a + 4 * i))), st .eax (o + 4 * i)]
+  (List.range 14).flatMap fun i => [.mov .eax (.mem (at_ .ecx (a + 4 * i))), st .eax (o + 4 * i)]
 
-/-- `Q` (slots 0–2) to the entry at byte `esi` of the working space; then `esi` moved to the next
-entry, and ZF set after the last. -/
+/-- `Q` (slots 0–2) to the entry at `esi` (in the working space); then `esi` moved to the next
+entry, and ZF set after the last (its offset, `esi - edi`, through `eax`). -/
 def ventryStore : List Instr :=
-  [.mov .ebp (.reg .edi), .alu .add .ebp (.reg .esi)] ++ toEntry 0 (slot 0) ++ toEntry 128 (slot 1) ++
-    toEntry 256 (slot 2) ++
-    [.alu .add .esi (.imm 384), .alu .cmp .esi (.imm (BitVec.ofNat 32 (VTAB + 8 * 384)))]
+  toEntry 0 (slot 0) ++ toEntry 128 (slot 1) ++ toEntry 256 (slot 2) ++
+    [.alu .add .esi (.imm 384), .mov .eax (.reg .esi), .alu .sub .eax (.reg .edi),
+      .alu .cmp .eax (.imm (BitVec.ofNat 32 (VTAB + 8 * 384)))]
 
 /-- `Q = -A` (slots 6, 7 and 10, whose `Z` is 1) and its copy's `Z` in slot 21. -/
 def vtableQ : List Op :=
@@ -292,7 +292,8 @@ def addTake (l : List FOp) : Prog isa := ops (l.map toOp ++ takeOps)
 /-- `Q = -A`, the table's first entry, and `[2](-A)` in slots 6, 7 and 21. -/
 def vtableInit : Prog isa :=
   .seq (ops vtableQ) <|
-  .seq (.block ([.mov .esi (.imm (BitVec.ofNat 32 VTAB))] ++ ventryStore)) (field (doubleAt 6 7 21))
+  .seq (.block ([.mov .esi (.reg .edi), .alu .add .esi (.imm (BitVec.ofNat 32 VTAB))] ++ ventryStore))
+    (field (doubleAt 6 7 21))
 
 /-- The next entry: `Q = Q + [2](-A)`, stored. -/
 def vtableStep : Prog isa := .seq (addTake (addAtZ 6 7 21)) (.block ventryStore)
@@ -328,16 +329,17 @@ def vbase : Prog isa :=
 
 /-! ### The sum -/
 
-/-- Digit `esi` of those at `B` into `ecx`, and ZF clear exactly when it is not zero. -/
+/-- Digit `esi` of those at `B` into `ecx` (through its address, in `ecx`), and ZF clear exactly
+when it is not zero. -/
 def vdigit (B : Nat) : List Instr :=
-  [.mov .ebp (.reg .edi), .alu .add .ebp (.reg .esi), .movzx8 .ecx (at_ .ebp B),
+  [.mov .ecx (.reg .esi), .alu .add .ecx (.reg .edi), .movzx8 .ecx (at_ .ecx B),
     .alu .cmp .ecx (.imm 0)]
 
-/-- `ebp` = the address of the entry of the odd digit `ecx` of the static, entry `(ecx - 1) / 2`:
+/-- `ecx` = the address of the entry of the odd digit `ecx` of the static, entry `(ecx - 1) / 2`:
 56 bytes a unit of `ecx - 1` (64 and 8 times it, by rotations). -/
 def vbaseAddr : List Instr :=
   [.alu .sub .ecx (.imm 1), .shift .ror .ecx 29, .mov .eax (.reg .ecx), .shift .ror .ecx 29,
-    .alu .sub .ecx (.reg .eax), ld .ebp BPTR, .alu .add .ebp (.reg .ecx)]
+    .alu .sub .ecx (.reg .eax), ld .eax BPTR, .alu .add .ecx (.reg .eax)]
 
 /-- The static's entry of the odd digit `ecx` into slots 8 and 9. -/
 def vbaseLoad : Prog isa := .seq (.block vbaseAddr) (.block (fromEntry (slot 8) 0 ++ fromEntry (slot 9) 56))
@@ -346,11 +348,11 @@ def vbaseLoad : Prog isa := .seq (.block vbaseAddr) (.block (fromEntry (slot 8) 
 def vbaseIf : Prog isa :=
   .seq (.block (vdigit BITS)) (.ite .ne (.seq vbaseLoad (ops (addAff 0 1 2))) (.block []))
 
-/-- `ebp` = the address of the entry of the odd digit `ecx`, entry `(ecx - 1) / 2`, less
+/-- `ecx` = the address of the entry of the odd digit `ecx`, entry `(ecx - 1) / 2`, less
 `VTAB - 192`: 192 bytes a unit of the digit (64 and 128 times it, by rotations). -/
 def ventryAddr : List Instr :=
-  [.shift .ror .ecx 26, .mov .ebp (.reg .ecx), .shift .ror .ecx 31, .alu .add .ebp (.reg .ecx),
-    .alu .add .ebp (.reg .edi)]
+  [.shift .ror .ecx 26, .mov .eax (.reg .ecx), .shift .ror .ecx 31, .alu .add .ecx (.reg .eax),
+    .alu .add .ecx (.reg .edi)]
 
 /-- The entry of the odd digit `ecx` into slots 6, 7 and 21. -/
 def ventryLoad : List Instr :=
@@ -374,12 +376,12 @@ def vloop : Prog isa := .seq (.block [.mov .esi (.imm 456)]) (.loop vstep .ne)
 /-! ## The function -/
 
 /-- The bits of `k` (the challenge) at `KBITS` and those of `S` (the signature's last 57 bytes) at
-`BITS`, by `bitsLoop`, with the signature's pointer kept in `ebx`; then `esi` back at the
-signature. -/
+`BITS`, by `bitsLoop` (counting in `ebx`), the signature's pointer read again after the first;
+then `esi` back at the signature. -/
 def vbits : Prog isa :=
-  .seq (.block [.mov .esi (.mem (at_ .esp 12)), .mov .ebx (.mem (at_ .esp 8))]) <|
-  .seq (bitsLoop KBITS 57) <| .seq (.block [.mov .esi (.reg .ebx), .alu .add .esi (.imm 57)]) <|
-  .seq (bitsLoop BITS 57) (.block [.alu .sub .esi (.imm 114)])
+  .seq (.block [.mov .esi (.mem (at_ .esp 12))]) <|
+  .seq (bitsLoop KBITS 57 .ebx) <| .seq (.block [.mov .esi (.mem (at_ .esp 8)), .alu .add .esi (.imm 57)]) <|
+  .seq (bitsLoop BITS 57 .ebx) (.block [.alu .sub .esi (.imm 114)])
 
 /-- After the bits: `BAD = 0`, the check of `S`, and the slots initialized as for base-point
 multiplication. -/
