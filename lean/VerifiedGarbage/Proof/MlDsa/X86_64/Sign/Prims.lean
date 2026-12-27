@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 public import VerifiedGarbage.Proof.MlDsa.Sparse
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Tables
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Sign
+public import VerifiedGarbage.Spec.Zeroize.Contract
 import VerifiedGarbage.Proof.Framework.AddrArith
 
 /-!
@@ -69,6 +70,9 @@ theorem SlotsOk.highPack : P.viaSlots = true → SL[5]? = some ("vg_mldsa_high_p
 
 theorem SlotsOk.lowBits : P.viaSlots = true → SL[6]? = some ("vg_mldsa_low_bits" ++ P.nsfx) :=
   fun hv => (h 6 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
+
+theorem SlotsOk.zero : P.viaSlots = true → SL[18]? = some P.zeroName :=
+  fun hv => (h 18 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.normLt : P.viaSlots = true → SL[7]? = some ("vg_mldsa_norm_lt" ++ P.nsfx) :=
   fun hv => (h 7 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
@@ -213,6 +217,8 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   ballMax : ∀ ℓ s t s', (Sample.ballContract (P.ballOf ℓ).isSome (ball ℓ).S).pre s → Exec isa (P.ballFn ℓ).2 s t s' →
     (s'.gpr .rax).setWidth 32 = 1 →
     (sampleInBall ((s.gpr .rdx).setWidth 32).toNat maxBounds.ball (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat)).isSome
+  /-- The wipe of `scratch` before returning. -/
+  zero : Callee (fun S => Spec.Zeroize.zeroizeContract X86_64.abi S) D P.zero
   /-- `D` leaves room for the calls of the sponge functions. -/
   hD : 24 ≤ D
   hD' : D < 2 ^ 32

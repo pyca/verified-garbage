@@ -47,7 +47,9 @@ lea rax, [rip + {vg_mldsa_sample_in_ball}]
 lea rax, [rip + {vg_mldsa_small_table2}]
 .base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_windows}]
-.base64 "SImEJIgAAABBugAAAAA="
+.base64 "SImEJIgAAAA="
+lea rax, [rip + {vg_zeroize_core}]
+.base64 "SImEJJAAAABBugAAAAA="
 call {vg_mldsa44_sign_with_cache_body}
 .base64 "SIHEmAAAAMM="
 .p2align 6"#,
@@ -70,5 +72,6 @@ call {vg_mldsa44_sign_with_cache_body}
         vg_mldsa_sample_in_ball = sym crate::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
         vg_mldsa_small_table2 = sym crate::mldsa44::vg_mldsa_small_table2::vg_mldsa_small_table2,
         vg_mldsa_windows = sym crate::mldsa44::vg_mldsa_windows::vg_mldsa_windows,
+        vg_zeroize_core = sym crate::zeroize::vg_zeroize_core::vg_zeroize_core,
     )
 }
