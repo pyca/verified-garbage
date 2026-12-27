@@ -87,14 +87,15 @@ theorem rangeByte_ok {s₀ t₀ t : State} (A : KeyABI s₀) {cs : List Byte} {k
     (hrf.read (d := drawPlace s₀ + k) (n := 1) (by unfold drawPlace oNonce; omega_arith) |> fun h => by
       rw [u₂.rd, u₁.rd, u₂.wr, u₁.wr]; exact h) fun t₃ u₃ _ _ => ?_
   rw [u₂.mem, u₁.mem, hn] at u₃
-  refine wp_or fun t₄ u₄ => ?_
+  refine wp_or fun t₄ u₄ => wp_sub fun t₅ u₅ _ => ?_
   obtain hqi : (rQBytes s₀).length - rWidth s₀ + k < (rQBytes s₀).length := by omega_arith
   refine wp_load8 (a := (rQ s₀).setWidth 64 + BitVec.ofNat 64 ((rQBytes s₀).length - rWidth s₀ + k))
-    (by rw [ea_at0, u₄.other _ (by decide), u₃.other _ (by decide), s₂]; exact ptr_add (by omega_arith))
-    (by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd, u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact hq.rd _ hqi)
-    fun t₅ u₅ _ _ => ?_
-  rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem, hq.val _ hqi] at u₅
-  refine wp_add fun t₆ u₆ _ => wp_sub fun t₇ u₇ _ => wp_shr (by decide) fun t₈ u₈ _ =>
+    (by rw [ea_at0, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), s₂]
+        exact ptr_add (by omega_arith))
+    (by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact hq.rd _ hqi)
+    fun t₆ u₆ _ _ => ?_
+  rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem, hq.val _ hqi] at u₆
+  refine wp_sub fun t₇ u₇ _ => wp_shr (by decide) fun t₈ u₈ _ =>
     wp_mov fun t₉ u₉ => wp_subi fun t₁₀ u₁₀ _ z₁₀ => WP.block_nil ?_
   -- The values.
   obtain hc := VG.Proof.Dsa.randomBorrow_le (cs.drop (k + 1)) ((qSig s₀).drop (k + 1))
@@ -112,9 +113,9 @@ theorem rangeByte_ok {s₀ t₀ t : State} (A : KeyABI s₀) {cs : List Byte} {k
     simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hcs', Option.getD_some]
   obtain eax₇ : t₇.gpr .eax = (cs[k].setWidth 32) - (((qSig s₀)[k]).setWidth 32 +
       BitVec.ofNat 32 (VG.Proof.Dsa.randomBorrow (cs.drop (k + 1)) ((qSig s₀).drop (k + 1)))) := by
-    rw [u₇.gpr, u₆.gpr, u₆.other .eax (by decide), u₅.gpr, u₅.other .eax (by decide),
-      u₅.other .ebx (by decide), u₄.other .eax (by decide), u₄.other .ebx (by decide), u₃.gpr,
-      u₃.other .ebx (by decide), u₂.other .ebx (by decide), u₁.other .ebx (by decide), I.ebx, ← hcg, hqk]
+    rw [u₇.gpr, u₆.other .eax (by decide), u₆.gpr, u₅.gpr, u₄.other .eax (by decide),
+      u₄.other .ebx (by decide), u₃.gpr, u₃.other .ebx (by decide), u₂.other .ebx (by decide),
+      u₁.other .ebx (by decide), I.ebx, ← hcg, hqk, BitVec.sub_sub, BitVec.add_comm]
   obtain toOfNat : ∀ b : Byte, b.setWidth 32 = BitVec.ofNat 32 b.toNat := fun b => by
     apply BitVec.eq_of_toNat_eq; rw [toNat_setWidth8, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith)]
   have hc' := hc

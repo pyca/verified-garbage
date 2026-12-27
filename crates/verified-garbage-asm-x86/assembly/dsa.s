@@ -66,50 +66,50 @@ vg_dsa_generate_key:
 	sub esi, ebx
 	mov DWORD PTR [esp+72], esi
 	mov DWORD PTR [esp+76], ebx
-	mov ebp, 255
+	mov eax, 255
 	cmp edx, 128
 	jb 26f
 	jmp 27f
 26:
-	mov ebp, 127
+	mov eax, 127
 27:
 	cmp edx, 64
 	jb 28f
 	jmp 29f
 28:
-	mov ebp, 63
+	mov eax, 63
 29:
 	cmp edx, 32
 	jb 210f
 	jmp 211f
 210:
-	mov ebp, 31
+	mov eax, 31
 211:
 	cmp edx, 16
 	jb 212f
 	jmp 213f
 212:
-	mov ebp, 15
+	mov eax, 15
 213:
 	cmp edx, 8
 	jb 214f
 	jmp 215f
 214:
-	mov ebp, 7
+	mov eax, 7
 215:
 	cmp edx, 4
 	jb 216f
 	jmp 217f
 216:
-	mov ebp, 3
+	mov eax, 3
 217:
 	cmp edx, 2
 	jb 218f
 	jmp 219f
 218:
-	mov ebp, 1
+	mov eax, 1
 219:
-	mov DWORD PTR [esp+80], ebp
+	mov DWORD PTR [esp+80], eax
 	mov eax, 0
 	cmp ebx, 2
 	jae 220f
@@ -174,9 +174,9 @@ vg_dsa_generate_key:
 	sub esi, 1
 	movzx eax, BYTE PTR [edx]
 	or edi, eax
-	movzx ebp, BYTE PTR [esi]
-	add ebp, ebx
-	sub eax, ebp
+	sub eax, ebx
+	movzx ebx, BYTE PTR [esi]
+	sub eax, ebx
 	shr eax, 31
 	mov ebx, eax
 	sub ecx, 1
@@ -12063,50 +12063,50 @@ vg_dsa_sign_random_prevalidated:
 	sub esi, ebx
 	mov DWORD PTR [esp+72], esi
 	mov DWORD PTR [esp+76], ebx
-	mov ebp, 255
+	mov eax, 255
 	cmp edx, 128
 	jb 25f
 	jmp 26f
 25:
-	mov ebp, 127
+	mov eax, 127
 26:
 	cmp edx, 64
 	jb 27f
 	jmp 28f
 27:
-	mov ebp, 63
+	mov eax, 63
 28:
 	cmp edx, 32
 	jb 29f
 	jmp 210f
 29:
-	mov ebp, 31
+	mov eax, 31
 210:
 	cmp edx, 16
 	jb 211f
 	jmp 212f
 211:
-	mov ebp, 15
+	mov eax, 15
 212:
 	cmp edx, 8
 	jb 213f
 	jmp 214f
 213:
-	mov ebp, 7
+	mov eax, 7
 214:
 	cmp edx, 4
 	jb 215f
 	jmp 216f
 215:
-	mov ebp, 3
+	mov eax, 3
 216:
 	cmp edx, 2
 	jb 217f
 	jmp 218f
 217:
-	mov ebp, 1
+	mov eax, 1
 218:
-	mov DWORD PTR [esp+80], ebp
+	mov DWORD PTR [esp+80], eax
 	mov eax, 0
 	cmp ebx, 2
 	jae 219f
@@ -12172,9 +12172,9 @@ vg_dsa_sign_random_prevalidated:
 	sub esi, 1
 	movzx eax, BYTE PTR [edx]
 	or edi, eax
-	movzx ebp, BYTE PTR [esi]
-	add ebp, ebx
-	sub eax, ebp
+	sub eax, ebx
+	movzx ebx, BYTE PTR [esi]
+	sub eax, ebx
 	shr eax, 31
 	mov ebx, eax
 	sub ecx, 1

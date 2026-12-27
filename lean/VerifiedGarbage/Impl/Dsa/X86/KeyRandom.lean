@@ -72,14 +72,14 @@ nonzero one, `edx` that byte; both zero for zero. -/
 def significant : Prog isa :=
   .seq (.block [.mov .ebx (.imm 0), .mov .edx (.imm 0)]) (.loop significantByte .ne)
 
-/-- `ebp = bits` if the public leading byte `edx` is below `threshold`. -/
+/-- `eax = bits` if the public leading byte `edx` is below `threshold`. -/
 def maskStep (threshold bits : Nat) : Prog isa :=
   .seq (.block [.alu .cmp .edx (.imm (BitVec.ofNat 32 threshold))])
-    (.ite .b (.block [.mov .ebp (.imm (BitVec.ofNat 32 bits))]) (.block []))
+    (.ite .b (.block [.mov .eax (.imm (BitVec.ofNat 32 bits))]) (.block []))
 
-/-- The mask of the leading byte's bits, in `ebp`. -/
+/-- The mask of the leading byte's bits, in `eax`. -/
 def mask : Prog isa :=
-  .seq (.block [.mov .ebp (.imm 255)]) <|
+  .seq (.block [.mov .eax (.imm 255)]) <|
   .seq (maskStep 128 127) <| .seq (maskStep 64 63) <| .seq (maskStep 32 31) <|
   .seq (maskStep 16 15) <| .seq (maskStep 8 7) <| .seq (maskStep 4 3) (maskStep 2 1)
 
@@ -94,7 +94,7 @@ def clearNonce : List Instr :=
 leading byte of at least two. -/
 def prepareFinish : Prog isa :=
   .seq mask <|
-  .seq (.block [.store (sp oMask) .ebp, .mov .eax (.imm 0), .alu .cmp .ebx (.imm 2)])
+  .seq (.block [.store (sp oMask) .eax, .mov .eax (.imm 0), .alu .cmp .ebx (.imm 2)])
     (.seq (.ite .ae (.block [.mov .eax (.imm 1)]) (.block []))
       (.seq (.block [.alu .cmp .edx (.imm 2)]) (.ite .ae (.block [.mov .eax (.imm 1)]) (.block []))))
 
@@ -132,15 +132,17 @@ def copyRest : Prog isa := .ite .ne (.loop (.block copyByte) .ne) (.block [])
 /-- One masked draw into the scalar. -/
 def copy : Prog isa := .seq (.block copyInit) copyRest
 
-/-- `ebx = 1` iff the scalar byte `eax` is below the modulus byte `ebp` and
-the incoming borrow `ebx`. -/
+/-- `ebx = 1` iff the scalar byte `eax` is below the modulus byte at `esi`
+and the incoming borrow `ebx`: the borrow is subtracted first, which frees
+`ebx` for the modulus byte. -/
 def borrow : List Instr :=
-  [.alu .add .ebp (.reg .ebx), .alu .sub .eax (.reg .ebp), .shift .shr .eax 31, .mov .ebx (.reg .eax)]
+  [.alu .sub .eax (.reg .ebx), .movzx8 .ebx (at_ .esi 0), .alu .sub .eax (.reg .ebx),
+    .shift .shr .eax 31, .mov .ebx (.reg .eax)]
 
 /-- One right-to-left byte of the comparison. -/
 def rangeByte : List Instr :=
   [.alu .sub .edx (.imm 1), .alu .sub .esi (.imm 1),
-    .movzx8 .eax (at_ .edx 0), .alu .or .edi (.reg .eax), .movzx8 .ebp (at_ .esi 0)] ++
+    .movzx8 .eax (at_ .edx 0), .alu .or .edi (.reg .eax)] ++
   borrow ++ [.alu .sub .ecx (.imm 1)]
 
 /-- The scalar from its end (`edx`), q from its end (`esi`), `ecx` bytes. -/

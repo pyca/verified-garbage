@@ -14,7 +14,7 @@ section
 /-!
 # The leading byte's mask, and the check that q > 1 (x86)
 
-`mask` leaves in `ebp` the mask of the significant bits of the public
+`mask` leaves in `eax` the mask of the significant bits of the public
 leading byte in `edx` (`maskValue`), branching on that byte;
 `prepareFinish` stores it and sets `eax = 1` exactly when q > 1.
 -/
@@ -55,14 +55,14 @@ theorem maskValue_eq (n : Nat) (hpos : 0 < n) (hbound : n < 256) :
 
 /-- One threshold of the mask. -/
 theorem maskStep_ok {th bits n : Nat} (hth : th < 2 ^ 32) {s u : State} {Q : State → Prop}
-    (hd : (u.gpr .edx).toNat = n) (hk : Keeps [.ebp] s u) (hm : u.mem = s.mem)
-    (k : ∀ t, t.gpr .ebp = (if n < th then BitVec.ofNat 32 bits else u.gpr .ebp) →
-      (t.gpr .edx).toNat = n → Keeps [.ebp] s t → t.mem = s.mem → Q t) :
+    (hd : (u.gpr .edx).toNat = n) (hk : Keeps [.eax] s u) (hm : u.mem = s.mem)
+    (k : ∀ t, t.gpr .eax = (if n < th then BitVec.ofNat 32 bits else u.gpr .eax) →
+      (t.gpr .edx).toNat = n → Keeps [.eax] s t → t.mem = s.mem → Q t) :
     WP isa (maskStep th bits) u Q := by
   unfold maskStep
   refine WP.seq (wp_cmpi fun u₁ f₁ c₁ _ => WP.block_nil ?_)
   rw [hd, toNat_ofNat_lt hth] at c₁
-  have k₁ : Keeps [.ebp] s u₁ := hk.trans (f₁.keeps _)
+  have k₁ : Keeps [.eax] s u₁ := hk.trans (f₁.keeps _)
   by_cases h : n < th
   · refine WP.ite true (by simp only [eval, c₁, h, decide_true]) (fun _ =>
       wp_movS rfl fun u₂ v₂ _ => WP.block_nil ?_) (fun e => Bool.noConfusion e)
@@ -73,7 +73,7 @@ theorem maskStep_ok {th bits n : Nat} (hth : th < 2 ^ 32) {s u : State} {Q : Sta
     exact k u₁ (by simp only [h, ↓reduceIte]; rw [f₁.gpr]) (by rw [f₁.gpr, hd]) k₁ (by rw [f₁.mem, hm])
 
 theorem mask_ok {s : State} {n : Nat} (hd : (s.gpr .edx).toNat = n) :
-    WP isa mask s fun t => t.gpr .ebp = maskValue n ∧ t.mem = s.mem ∧ Keeps [.ebp] s t := by
+    WP isa mask s fun t => t.gpr .eax = maskValue n ∧ t.mem = s.mem ∧ Keeps [.eax] s t := by
   unfold mask
   refine WP.seq (wp_movS rfl fun s₀ u₀ _ => WP.block_nil ?_)
   have d₀ : (s₀.gpr .edx).toNat = n := by rw [u₀.other _ (by decide), hd]
