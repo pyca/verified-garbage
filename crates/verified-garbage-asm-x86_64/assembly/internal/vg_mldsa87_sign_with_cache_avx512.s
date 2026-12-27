@@ -17,7 +17,7 @@ vg_mldsa87_sign_with_cache_avx512:
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_mldsa_masks_ahead7_avx512}
 	mov QWORD PTR [rsp+32], rax
-	lea rax, {vg_mldsa_high_pack_avx2}
+	lea rax, {vg_mldsa_high_pack_avx512}
 	mov QWORD PTR [rsp+40], rax
 	lea rax, {vg_mldsa_low_bits_avx512}
 	mov QWORD PTR [rsp+48], rax

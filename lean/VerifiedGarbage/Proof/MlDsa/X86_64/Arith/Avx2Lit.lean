@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Avx512
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.Avx512
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.W1Z
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -14,6 +15,7 @@ meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Avx512
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Round.Avx512
+meta import VerifiedGarbage.Impl.MlDsa.X86_64.Round.W1Z
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -71,6 +73,8 @@ materialize_code Round.Avx512.normLtZ
 materialize_code Arith.T0.hintT0Avx512 := Arith.T0.hintT0 .avx512
 materialize_code Pack.Avx512.bitUnpackZ
 materialize_code Pack.Avx512.unpackT1Z
+materialize_code Round.W1.highPackZ
+materialize_code Round.W1.useHintPackZ
 materialize_code Sample.Rej8.rej8Avx2 := Sample.Rej8.rej8 (some false)
 materialize_code Sample.Rej8.rej8Avx512 := Sample.Rej8.rej8 (some true)
 materialize_code Sample.Rej8.rej7Avx2 := Sample.Rej8.rejh (some false) .eight

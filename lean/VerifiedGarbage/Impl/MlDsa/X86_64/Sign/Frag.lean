@@ -325,7 +325,7 @@ def ballAt (ℓ len tau : Nat) (c w : Ptr) : Prog isa :=
 
 /-- `HighBits` of `r`, packed to the `len` bytes at `out`. -/
 def highPackAt (r : Ptr) (gamma2 : Nat) (out : Ptr) (len : Nat) : Prog isa :=
-  callV P.viaSlots 5 ("vg_mldsa_high_pack" ++ P.asfx) P.highPack [.ptr r, .imm gamma2, .ptr out, .imm len]
+  callV P.viaSlots 5 ("vg_mldsa_high_pack" ++ P.nsfx) P.highPack [.ptr r, .imm gamma2, .ptr out, .imm len]
 
 def lowBitsAt (r : Ptr) (gamma2 : Nat) (out : Ptr) : Prog isa :=
   callV P.viaSlots 6 ("vg_mldsa_low_bits" ++ P.nsfx) P.lowBits [.ptr r, .imm gamma2, .ptr out]
@@ -413,7 +413,7 @@ def slotNames (ℓ : Nat) : List String :=
     (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx,
     dotName ℓ ++ P.nsfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1,
-    "vg_mldsa_high_pack" ++ P.asfx, "vg_mldsa_low_bits" ++ P.nsfx, "vg_mldsa_norm_lt" ++ P.nsfx,
+    "vg_mldsa_high_pack" ++ P.nsfx, "vg_mldsa_low_bits" ++ P.nsfx, "vg_mldsa_norm_lt" ++ P.nsfx,
     "vg_mldsa_hint_t0" ++ P.nsfx, "vg_mldsa_add_windows" ++ P.nsfx, "vg_mldsa_bit_unpack" ++ P.nsfx,
     "vg_mldsa_bit_pack" ++ P.asfx, "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx,
     "vg_keccak_squeeze_scratch" ++ P.ksfx, (P.ballFn ℓ).1,

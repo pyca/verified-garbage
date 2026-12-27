@@ -203,7 +203,7 @@ def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) (cl : Caller := direct) : Prog i
 
 /-- `UseHint` of `h` and `r`, packed to the `len` bytes at `out`. -/
 def useHintPackAt (h r : Ptr) (g2 : Nat) (out : Ptr) (len : Nat) (cl : Caller := direct) : Prog isa :=
-  callAt ("vg_mldsa_use_hint_pack" ++ P.asfx) P.useHintPack
+  callAt ("vg_mldsa_use_hint_pack" ++ P.nsfx) P.useHintPack
     [(.rdi, .ptr h), (.rsi, .ptr r), (.rdx, .imm g2), (.rcx, .ptr out), (.r8, .imm len)] (cl 4)
 
 def bitUnpackAt (v : Ptr) (len a b : Nat) (f : Ptr) (cl : Caller := direct) : Prog isa :=

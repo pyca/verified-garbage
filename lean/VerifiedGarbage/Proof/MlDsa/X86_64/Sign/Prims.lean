@@ -64,7 +64,7 @@ theorem SlotsOk.invNtt : P.viaSlots = true → SL[1]? = some ((if P.montgomery t
 theorem SlotsOk.rej8 : P.viaSlots = true → SL[3]? = some ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) :=
   fun hv => (h 3 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
-theorem SlotsOk.highPack : P.viaSlots = true → SL[5]? = some ("vg_mldsa_high_pack" ++ P.asfx) :=
+theorem SlotsOk.highPack : P.viaSlots = true → SL[5]? = some ("vg_mldsa_high_pack" ++ P.nsfx) :=
   fun hv => (h 5 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.lowBits : P.viaSlots = true → SL[6]? = some ("vg_mldsa_low_bits" ++ P.nsfx) :=
