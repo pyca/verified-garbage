@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Copy
 public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Verify.Verify
 public import VerifiedGarbage.Spec.MlDsa.MatrixKey
