@@ -99,7 +99,7 @@ theorem front_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Pre c s₀)
     (hxp : keepsXCode .xmm10 (.block (Impl.Ecdh.X86_64.Cfg.peer c)) = true)
     (hxc : keepsXCode .xmm10 (Impl.Ecdh.X86_64.Cfg.check c flat).inline = true) :
     WP isa (.seq (.block Impl.EcKey.Compressed.X86_64.args)
-      (.seq (.block (c.setupWith none))
+      (.seq (c.setupWith none)
       (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
       (.seq (Impl.Ecdh.X86_64.Cfg.check c flat).inline rest)))) s₀ Q := by
   have h0 := hc.n0

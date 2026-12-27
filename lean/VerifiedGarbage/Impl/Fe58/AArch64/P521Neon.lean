@@ -229,21 +229,30 @@ def scal (e : Fo) (f : Option Fo) (o : Nat) : List Instr × List Instr :=
 /-- Two NEON squares or products and a scalar one at once: the NEON operands, the scalar ones, then both products woven. -/
 def hyb (np nr : List Instr) (s : List Instr × List Instr) : List Instr := np ++ s.1 ++ Impl.AArch64Weave.weave s.2 nr
 
-/-- The doubling's first six steps: `d = Z²` (slot 8), `g = Y²` (10) and `Z = 2 Y Z` (6), then `a = (X - d) (X + d)` (8),
-`s = (2 g)²` (10) and `b = 4 X g` (5). -/
-def dblNcode : List Instr :=
-  save ++ consts ++
-  hyb (prep (.sc 1 6) (.sc 1 5)) (sqrRest 8 10) (scal (.sc 2 5) (some (.sc 1 6)) 6) ++
-  hyb (mulPrep (.diff 4 8) (.sum 4 8) (.sc 2 10) (.sc 2 10)) (mulRest 8 10) (scal (.sc 1 4) (some (.sc 4 10)) 5) ++
-  restore
+/-- After `mulPrep` and a scalar product's operands: the scalar product into slot 7, woven with the two of `mulPrep`'s
+operands, into slots 10 and 8. -/
+def prodS : List Instr := Impl.AArch64Weave.weave (mulC false .x0 (72 * 7)) (mulRest 10 8)
+
+/-- `hyb` of the products `f₁ g₁` (into slot 10) and `f₂ g₂` (8) and the scalar one `e f` (7), its products (`prodS`) a
+function of its own, which the doubling and the mixed addition share and which leaves `x27` as it is: `x30` waits in
+`x27`. -/
+def hybC (f₁ g₁ f₂ g₂ e f : Fo) : Prog isa :=
+  .seq (.block (mulPrep f₁ g₁ f₂ g₂ ++ ((scal e (some f) 7).1 ++ [.addImm .x OP .x30 0])))
+    (.seq (.call "vg_p521_mul58_neon_scalar" (.block prodS)) (.block [.addImm .x .x30 OP 0]))
+
+/-- The doubling's first six steps: `d = Z²` (slot 8), `g = Y²` (10) and `Z = 2 Y Z` (6), then `s = (2 g)²` (10),
+`a = (X - d) (X + d)` (8) and `b = 4 X g` (7). -/
+def dblNcode : Prog isa :=
+  .seq (.block (save ++ consts ++ hyb (prep (.sc 1 6) (.sc 1 5)) (sqrRest 8 10) (scal (.sc 2 5) (some (.sc 1 6)) 6))) <|
+  .seq (hybC (.sc 2 10) (.sc 2 10) (.diff 4 8) (.sum 4 8) (.sc 1 4) (.sc 4 10)) (.block restore)
 
 /-- The doubling's last steps, in scalar code: `X = 9 a² - 2 b`, `Y = 3 a (b - X) - 2 s`. -/
-def dblNS : List Step := [⟨4, .sc 3 8, none, .one 2 5⟩, ⟨5, .sc 3 8, some (.diff 5 4), .one 2 10⟩]
+def dblNS : List Step := [⟨4, .sc 3 8, none, .one 2 7⟩, ⟨5, .sc 3 8, some (.diff 7 4), .one 2 10⟩]
 
-/-- The accumulator doubled, two of its products at a time in AdvSIMD: its first six products in a function of their
-own, which leaves `x30` as it is, and its last two steps in scalar code. -/
+/-- The accumulator doubled, two of its products at a time in AdvSIMD: its first six products in a function that
+calls only `prodS`'s, and its last two steps in scalar code. -/
 def dblN : Prog isa :=
-  .seq (.call "vg_p521_dbl58_neon" (.block dblNcode)) (stepsFn "vg_p521_dbl58_neon_tail" dblNS)
+  .seq (.call "vg_p521_dbl58_neon" dblNcode) (stepsFn "vg_p521_dbl58_neon_tail" dblNS)
 
 /-! ## A mixed addition -/
 
@@ -257,9 +266,8 @@ def scalO (e : Fo) (f : Option Fo) (o : Nat) (ad : Ad := .no) : List Instr × Li
 def maddNH : List Step := [⟨7, .sc 1 6, none, .no⟩]
 def maddNT : List Step := [⟨5, .diff 7 5, some (.diff 8 4), .one 1 10⟩]
 
-/-- The mixed addition's last two pairs of products and the restore of `v8`–`v15`. -/
+/-- The mixed addition's last pair of products and the restore of `v8`–`v15`. -/
 def maddNlast : List Instr :=
-  hyb (mulPrep (.diff 10 4) (.sc 1 12) (.sc 1 4) (.sc 1 12)) (mulRest 10 8) (scalO (.sc 1 14) (some (.sc 1 8)) 7) ++
   hyb (mulPrep (.sc 1 5) (.sc 1 10) (.sc 1 5) (.sc 1 10)) (mulRest 10 2) (scalO (.diff 7 5) none 4 (.two 1 10 2 8)) ++
   restore
 
@@ -269,11 +277,13 @@ its products two at a time in AdvSIMD: `b = Z a` (8) and `u = x a` (10); `c = h�
 which nothing reads), with `X = r² - e - 2 w` for `r = v - Y` in scalar code. -/
 def maddNcode : Prog isa :=
   .seq (.block (save ++ consts)) <|
-  .seq (.seq (mul2C (.sc 1 6) (.sc 1 7) (.sc 1 13) (.sc 1 7) 8 10) (mul2C (.diff 10 4) (.diff 10 4) (.sc 1 6) (.diff 10 4) 12 6))
+  .seq
+    (.seq (.seq (mul2C (.sc 1 6) (.sc 1 7) (.sc 1 13) (.sc 1 7) 8 10) (mul2C (.diff 10 4) (.diff 10 4) (.sc 1 6) (.diff 10 4) 12 6))
+      (hybC (.diff 10 4) (.sc 1 12) (.sc 1 4) (.sc 1 12) (.sc 1 14) (.sc 1 8)))
     (.block maddNlast)
 
 /-- The mixed addition, its products two at a time in AdvSIMD where they do not wait on each other: its first and last
-steps in scalar code, in functions of their own, and the others in a function that calls only `mulCore`'s. -/
+steps in scalar code, in functions of their own, and the others in a function that calls only `mulCore`'s and `prodS`'s. -/
 def maddN : Prog isa :=
   .seq (stepsFn "vg_p521_madd58_neon_head" maddNH) <|
     .seq (.call "vg_p521_madd58_neon" maddNcode) (stepsFn "vg_p521_madd58_neon_tail" maddNT)

@@ -4,6 +4,7 @@ import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.AddTiming
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.PubNaf
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.JacAddTiming
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
 import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.AddC
 import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Add
 import VerifiedGarbage.Proof.Weierstrass.JacMul
@@ -41,12 +42,13 @@ open VG VG.AArch64 VG.Impl.Mont VG.Impl.Mont.AArch64 VG.Impl.Weierstrass
 open VG.Impl.Weierstrass.AArch64 VG.Proof.Mont VG.Proof.Mont.AArch64
 
 /-- The pieces of the cached addition whose timing taint tracking checks. -/
-structure AddCChecks (K : WinCfg) (p q o : Pt) : Prop where
+structure AddCChecks (K : WinCfg) (F : WinCfg.LinFns) (p q o : Pt) : Prop where
   zero : ∀ a∈[p.z,q.z,K.S.t3,K.S.t5], FieldCT (.block (zeroMask K.M.n a))
   copyP : FieldCT (.block (copyPt K.M.n o p))
   copyQ : FieldCT (.block (copyPt K.M.n o q))
-  head : FieldCT (fprogB K.M (CachedJac.headAt K.S p q o.y o.z))
-  tail : FieldCT (fprogB K.M (jacTail K.S p q o))
+  head : FieldCT (WinCfg.linProg (some F) K.M (CachedJac.headAt K.S p q o.y o.z) .v28 0)
+  tail : FieldCT (WinCfg.linProg (some F) K.M (jacTail K.S p q o) .v28 0)
+  lin : LinKeeps F K.M (CachedJac.headAt K.S p q o.y o.z) ∧ LinKeeps F K.M (jacTail K.S p q o)
   infinity : FieldCT (.block (Jacobian.infinity K o))
 
 theorem addCB_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
@@ -55,11 +57,11 @@ theorem addCB_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
     (hSl : ∀ x∈rcbW K.S o ++ rcbR K.S p q, Sl x) (hLow : Low K.M (rcbW K.S o ++ rcbR K.S p q))
     {V : List Nat} {E : Nat → Fin m} (hV : ∀ x∈rcbR K.S p q, x∈V) (hy : o.y ∈ V) (hz : o.z ∈ V)
     (h2 : E o.y = E q.z * E q.z) (h3 : E o.z = E q.z * (E q.z * E q.z))
-    (hOne : K.one<m) (hc : AddCChecks K p q o)
+    (hOne : K.one<m) {F : WinCfg.LinFns} (hc : AddCChecks K F p q o)
     {dbl : Prog isa} {L : List Nat} (hLV : ∀ x ∈ L, x ∈ [o.x,o.y,o.z]++V)
     (hd : ∀ E, RelCT isa (FieldPair K.M base size m Sl L E) dbl
       (fun s t => ∃ E', FieldPair K.M base size m Sl L E' s t)) :
-    RelCT isa (FieldPair K.M base size m Sl V E) (PubNaf.addC K dbl p q o)
+    RelCT isa (FieldPair K.M base size m Sl V E) (PubNaf.addC K F dbl p q o)
       (fun s t => ∃ E', FieldPair K.M base size m Sl L E' s t) := by
   obtain os : ∀ x∈[o.x,o.y,o.z], Sl x := by
     intro x hx; apply hSl x
@@ -83,11 +85,11 @@ theorem addCB_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
       exact (copyPoint_relCT hL hAl os pv hc.copyP).mono (fun _ _ h => h) (fun _ _ h => ⟨_,h.sub hLV⟩)
     · intro _
       let H := CachedJac.headAt K.S p q o.y o.z
-      obtain hh : RelCT isa (FieldPair K.M base size m Sl V E) (fprogB K.M H)
+      obtain hh : RelCT isa (FieldPair K.M base size m Sl V E) (WinCfg.linProg (some F) K.M H .v28 0)
           (FieldPair K.M base size m Sl (validAfter H V) (runOps H E)) := by
         apply fieldWP_relCT hc.head
         intro s hi
-        exact WP.mono (jacHeadCB_ok hL hAl hm hA hSl hLow hi hV hy hz h2 h3) fun _ ⟨hk,it,_,_⟩ => ⟨it,hk.sp⟩
+        exact WP.mono (jacHeadCB_ok hL hAl hm hA hSl hLow hi hV hy hz h2 h3 hc.lin.1) fun _ ⟨hk,it,_,_⟩ => ⟨it,hk.sp⟩
       apply RelCT.seq hh
       obtain oldV : ∀ x∈V, x∈validAfter H V :=
         fun x hx => (mem_validAfter _ _).mpr (Or.inl hx)
@@ -110,11 +112,11 @@ theorem addCB_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
       · intro _
         obtain ht : RelCT isa
             (FieldPair K.M base size m Sl (validAfter H V) (runOps H E))
-            (fprogB K.M (jacTail K.S p q o))
+            (WinCfg.linProg (some F) K.M (jacTail K.S p q o) .v28 0)
             (FieldPair K.M base size m Sl ([o.x,o.y,o.z]++V) (runOps (H ++ jacTail K.S p q o) E)) := by
           apply fieldWP_relCT hc.tail
           intro s hi
-          exact WP.mono (jacTailCB_ok hL hAl hm hA hSl hLow hi hV hy hz h2 h3) fun _ ⟨hk,it,_⟩ => ⟨it,hk.sp⟩
+          exact WP.mono (jacTailCB_ok hL hAl hm hA hSl hLow hi hV hy hz h2 h3 hc.lin.2) fun _ ⟨hk,it,_⟩ => ⟨it,hk.sp⟩
         exact ht.mono (fun _ _ h => h) (fun _ _ h => ⟨_,h.sub hLV⟩)
 
 end VG.Proof.Weierstrass.AArch64
@@ -144,7 +146,7 @@ open VG.Proof.Ed25519.AArch64 (Keeps Keeps.trans Keeps.mono read_x)
 open Spec.Weierstrass
 
 /-- The pieces of a digit's step whose timing taint tracking checks. -/
-structure DigitChecks (K : WinCfg) : Prop where
+structure DigitChecks (K : WinCfg) (F : WinCfg.LinFns) : Prop where
   read : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0, .x19]))
     (.block (Naf.digitRead K))
   lookup : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0, .x2]))
@@ -152,7 +154,7 @@ structure DigitChecks (K : WinCfg) : Prop where
   sign : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0, .x19]))
     (.block (Naf.signRead K))
   neg : FieldCT (.block (VG.Impl.Mont.AArch64.sub K.M K.E.y K.zero K.E.y))
-  add : AddCChecks K K.D K.E K.R
+  add : AddCChecks K F K.D K.E K.R
   copy : FieldCT (.block (copyPt K.M.n K.D K.R))
 
 /-- The slots the entry writes: `E`, and `R.y`, `R.z` for its cached `Z²` and `Z³`. -/
@@ -270,7 +272,7 @@ def EntryPair (K : WinCfg) (C : Curve) (base : Addr) (size : Nat) (V : List Nat)
 
 /-- The entry of a nonzero digit, negated for a negative one. -/
 theorem signedEntry_relCT {K : WinCfg} {C : Curve} {base : Addr} {size k j : Nat}
-    (hL : NafLay K size) (_hm : UnitMod C.p (2^(64*K.M.n))) (hc : DigitChecks K)
+    (hL : NafLay K size) (_hm : UnitMod C.p (2^(64*K.M.n))) {F : WinCfg.LinFns} (hc : DigitChecks K F)
     {P : Point C} {s₀ t₀ : State} (hF₁ : NafFixed K C base s₀ P k) (hF₂ : NafFixed K C base t₀ P k)
     (hj : j < 64 * K.M.n + 1) (hm0 : Naf5.magnitude k j ≠ 0)
     {V : List Nat} (hV : ∀ x ∈ winRo K ++ winTblSlots K, x ∈ V) {E : Nat → Fe C} :
@@ -444,7 +446,7 @@ theorem digitLive_slots (K : WinCfg) : ∀ x ∈ digitLive K, x ∈ winSlots K :
 
 /-- A nonzero digit's sum, its byte in `x2`. -/
 theorem digitNonzero_relCT {K : WinCfg} {C : Curve} {base : Addr} {size k j : Nat}
-    (hL : NafLay K size) (hm : UnitMod C.p (2^(64*K.M.n))) (hone : K.one < C.p) (hc : DigitChecks K)
+    (hL : NafLay K size) (hm : UnitMod C.p (2^(64*K.M.n))) (hone : K.one < C.p) {F : WinCfg.LinFns} (hc : DigitChecks K F)
     {P : Point C} {s₀ t₀ : State} (hF₁ : NafFixed K C base s₀ P k) (hF₂ : NafFixed K C base t₀ P k)
     (hj : j < 64 * K.M.n + 1) (hm0 : Naf5.magnitude k j ≠ 0) {E : Nat → Fe C}
     {dbl : Prog isa} (hd : ∀ E, RelCT isa (FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E) dbl
@@ -454,7 +456,7 @@ theorem digitNonzero_relCT {K : WinCfg} {C : Curve} {base : Addr} {size k j : Na
         CacheOk K C base s ∧ CacheOk K C base t ∧
         s.gpr .x19 = BitVec.ofNat 64 j ∧ t.gpr .x19 = BitVec.ofNat 64 j ∧
         s.gpr .x2 = (Naf5.byte k j).setWidth 64 ∧ t.gpr .x2 = (Naf5.byte k j).setWidth 64)
-      (.seq (signedEntry K) (addC K dbl K.D K.E K.R))
+      (.seq (signedEntry K) (addC K F dbl K.D K.E K.R))
       (fun s t => ∃ E', FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E' s t) := by
   have hW := hL.win
   obtain ⟨-, a2, -, -, -, -, -, -⟩ := rcbApart_naf hW
@@ -486,14 +488,14 @@ theorem digitNonzero_relCT {K : WinCfg} {C : Curve} {base : Addr} {size k j : Na
       exact ⟨by rw [he₁, he₂], E'', pair'⟩
 
 /-- The pieces of an iteration whose timing taint tracking checks. -/
-structure StepChecks (K : WinCfg) : Prop where
+structure StepChecks (K : WinCfg) (F : WinCfg.LinFns) : Prop where
   dec : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0, .x19]))
     (.block [decCounter])
-  digit : DigitChecks K
+  digit : DigitChecks K F
 
 /-- `digitR`'s timing. -/
 theorem digitR_relCT {K : WinCfg} {C : Curve} {base : Addr} {size k j : Nat}
-    (hL : NafLay K size) (hm : UnitMod C.p (2^(64*K.M.n))) (hone : K.one < C.p) (hc : DigitChecks K)
+    (hL : NafLay K size) (hm : UnitMod C.p (2^(64*K.M.n))) (hone : K.one < C.p) {F : WinCfg.LinFns} (hc : DigitChecks K F)
     {P : Point C} {s₀ t₀ : State} (hF₁ : NafFixed K C base s₀ P k) (hF₂ : NafFixed K C base t₀ P k)
     (hj : j < 64 * K.M.n + 1) {E : Nat → Fe C}
     {dbl : Prog isa} (hd : ∀ E, RelCT isa (FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E) dbl
@@ -502,7 +504,7 @@ theorem digitR_relCT {K : WinCfg} {C : Curve} {base : Addr} {size k j : Nat}
       NSt K C base size P s₀ s ∧ NSt K C base size P t₀ t ∧
       CacheOk K C base s ∧ CacheOk K C base t ∧
       s.gpr .x19 = BitVec.ofNat 64 j ∧ t.gpr .x19 = BitVec.ofNat 64 j)
-      (PubNaf.digitR K dbl)
+      (PubNaf.digitR K F dbl)
       (fun s t => ∃ E', FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E' s t) := by
   have hW := hL.win
   have hb4 := hL.al.bits4

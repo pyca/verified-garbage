@@ -41,7 +41,7 @@ def mulQP521Comb (c : Cfg := p521xi) : Prog isa :=
   .seq (Impl.Fe48.X86_64.P521C6.combWin c.MP') (.block (Cfg.fixSign c))
 
 /-- `vg_ecdh_p521_ifma`. -/
-def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521xi (mulQP521Comb p521xi)
+def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521xi.divs (mulQP521Comb p521xi.divs)
 
 /-- `vg_ecdh_p521_avx2` without ADX: its scalar products without BMI2 and ADX (`p521xNoAdx`). -/
 def exchangeP521Avx2NoAdx : Prog isa := Cfg.exchangeWith p521xNoAdx.divs (mulQP521Vec .avx2 Impl.Fe48.X86_64.P521.Avx2.partNoAdx p521xNoAdx.divs)

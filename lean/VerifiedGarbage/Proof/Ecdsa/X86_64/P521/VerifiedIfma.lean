@@ -243,11 +243,11 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521
 /-- `InlineOk`, checked once for every theorem that needs it. -/
 theorem sign_inlineOk_ifma : signP521Ifma.InlineOkN 3 = true := by lit_decide
 
-theorem sign_inlineAll_ifma : (signP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = signP p521xs mulBaseP521Ifma.inline := by kernel_rfl
+theorem sign_inlineAll_ifma : (signP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = signP p521xs mulBaseP521Ifma.inline := by kernel_rfl
 
-private theorem sign_parkP_ifma : parkP (signP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+private theorem sign_parkP_ifma : parkP (signP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
-private theorem sign_tailXP_ifma : tailXP (signP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+private theorem sign_tailXP_ifma : tailXP (signP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
 theorem sign_x86_ifma (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     (hI : InvSounds) (hII : InvSoundsI) (s : State)

@@ -133,6 +133,10 @@ call {vg_p384_mul_mod_p}
 pub(crate) mod vg_inv6_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_inv_ifma_pass.rs"]
+pub(crate) mod vg_inv_ifma_pass;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_add.rs"]
 pub(crate) mod vg_p384_add;
 

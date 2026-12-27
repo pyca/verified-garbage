@@ -1,5 +1,6 @@
 module
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.JacAdd
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
 
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedAdd
 import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Add
@@ -20,14 +21,15 @@ theorem jacMixedHeadB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     (hLow : Low M (rcbW S o ++ rcbR S p q))
     {V : List Nat} {E : Nat → Fin m} {s : State}
     (hI : Inv M base size m Sl (S.t4::S.t2::V) (jacMixedInit S p E) s)
-    (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
-    WP isa (fprogB M (jacMixedHead S p q)) s fun t =>
+    (hV : ∀ x ∈ rcbR S p q, x ∈ V)
+    {F : WinCfg.LinFns} (hf : LinKeeps F M (jacMixedHead S p q)) :
+    WP isa (WinCfg.linProg (some F) M (jacMixedHead S p q) .v28 0) s fun t =>
       ProgKeep M base (rcbW S o) s t ∧
       Inv M base size m Sl (validAfter (jacMixedHead S p q) (S.t4::S.t2::V))
         (runOps (jacMixedHead S p q) (jacMixedInit S p E)) t ∧
       runOps (jacMixedHead S p q) (jacMixedInit S p E) S.t3 = E q.x*(E p.z*E p.z)-E p.x ∧
       runOps (jacMixedHead S p q) (jacMixedInit S p E) S.t5 = E q.y*E p.z*(E p.z*E p.z)-E p.y := by
-  rw [jacMixedHead_eq S p q o]
+  rw [jacMixedHead_eq S p q o] at hf ⊢
   have hr := readsOk_rename (rcbσ S p q o)
     (show readsOk jacMixedHeadN [4,2,9,10,11,12,13,14,15,16] = true by decide)
   have hr' : readsOk (ofN jacMixedHeadN S p q o) (S.t4::S.t2::V) = true :=
@@ -40,7 +42,7 @@ theorem jacMixedHeadB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
       · exact Or.inr (Or.inl h)
       · exact Or.inr (Or.inr (hV x h)))
   refine WP.mono (ofN_partialB_ok hL hAl hm
-    (show ∀ op ∈ jacMixedHeadN, op.out<9 by decide) hA hSl hLow hI hr')
+    (show ∀ op ∈ jacMixedHeadN, op.out<9 by decide) hA hSl hLow hI hr' hf)
     fun t ⟨kt,it,he⟩ => ⟨kt,it,?_,?_⟩
   · have h := he 3
     rw [jacMixedInit_rename hA] at h
@@ -57,8 +59,9 @@ theorem jacMixedTailB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     {V : List Nat} {E : Nat → Fin m} {s : State}
     (hI : Inv M base size m Sl (validAfter (jacMixedHead S p q) (S.t4::S.t2::V))
       (runOps (jacMixedHead S p q) (jacMixedInit S p E)) s)
-    (hV : ∀ x ∈ rcbR S p q, x ∈ V) :
-    WP isa (fprogB M (jacMixedTail S p q o)) s fun t =>
+    (hV : ∀ x ∈ rcbR S p q, x ∈ V)
+    {F : WinCfg.LinFns} (hf : LinKeeps F M (jacMixedTail S p q o)) :
+    WP isa (WinCfg.linProg (some F) M (jacMixedTail S p q o) .v28 0) s fun t =>
       ProgKeep M base (rcbW S o) s t ∧
       Inv M base size m Sl ([o.x,o.y,o.z]++V)
         (runOps (jacMixedHead S p q ++ jacMixedTail S p q o) (jacMixedInit S p E)) t ∧
@@ -92,7 +95,7 @@ theorem jacMixedTailB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     intro x hx
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hx
     rcases hx with rfl | rfl | rfl <;> simp [jacMixedTail,jacTail,FOp.out]
-  refine WP.mono (fprogB_ok hL hAl hm _ hI
+  refine WP.mono (linProg_ok hL hAl hm _ (fun _ h => Option.some.inj h ▸ hf) hI
     (fun op hop x hx => hSl x (ofN_slots op (he ▸ List.mem_append_right _ hop) x hx))
     (fun op hop => hLow.mono (ofN_slots op (he ▸ List.mem_append_right _ hop))) hr'.2)
     fun t ⟨kt,it⟩ => ⟨kt.mono ?_,?_,?_⟩
@@ -126,8 +129,9 @@ theorem jacMixedAddB_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
     (hJP : InvJ C (E p.x) (E p.y) (E p.z) P) (hJQ : InvJ C (E q.x) (E q.y) (E q.z) Q) (hAff : E q.z=1)
     {dbl : Prog isa} {Post : Point C → State → Prop}
     (post : ∀ A t, JacPost K.M K.S base size C Sl V o A s t → Post A t)
-    (hd : ∀ t, Post P t → WP isa dbl t (Post (Spec.Weierstrass.add P P))) :
-    WP isa (Jacobian.jacMixedAdd K dbl p q o) s (Post (Spec.Weierstrass.add P Q)) := by
+    (hd : ∀ t, Post P t → WP isa dbl t (Post (Spec.Weierstrass.add P P)))
+    {F : WinCfg.LinFns} (hf : LinKeeps F K.M (jacMixedHead K.S p q) ∧ LinKeeps F K.M (jacMixedTail K.S p q o)) :
+    WP isa (Jacobian.jacMixedAdd K F dbl p q o) s (Post (Spec.Weierstrass.add P Q)) := by
   rw [Jacobian.jacMixedAdd]
   apply fieldBranch_ok hL hAl hm hI (hV p.z (by simp [rcbR]))
   · intro a ia ka hz
@@ -140,7 +144,7 @@ theorem jacMixedAddB_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
     apply WP.seq
     refine WP.mono (jacMixedInit_ok hL hAl hSl ia hV) fun b ⟨kb,ib⟩ => ?_
     apply WP.seq
-    refine WP.mono (jacMixedHeadB_ok hL hAl hm hA hSl hLow ib hV) fun c ⟨kc,ic,eh,er⟩ => ?_
+    refine WP.mono (jacMixedHeadB_ok hL hAl hm hA hSl hLow ib hV hf.1) fun c ⟨kc,ic,eh,er⟩ => ?_
     let EH := runOps (jacMixedHead K.S p q) (jacMixedInit K.S p E)
     have hkeep := (ka.mono (W' := rcbW K.S o) (by simp)).trans
       ((kb.mono (by simp)).trans kc)
@@ -191,7 +195,7 @@ theorem jacMixedAddB_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
         apply hz
         rw [eh]
         simpa only [hAff,Lean.Grind.Semiring.mul_one] using he
-      refine WP.mono (jacMixedTailB_ok hL hAl hm hA hSl hLow id hV) fun t ⟨kt,it,ht⟩ => ?_
+      refine WP.mono (jacMixedTailB_ok hL hAl hm hA hSl hLow id hV hf.2) fun t ⟨kt,it,ht⟩ => ?_
       have jt := hJP.add_ne hC ha hP hQ hJQ hpz hqz hh
       dsimp only at jt
       rw [hAff,←ht] at jt

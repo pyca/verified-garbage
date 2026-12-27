@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 
 /-! ### `Ecdsa.X86_64.Lays`, which this module and modules that import it used -/
 
@@ -417,21 +418,22 @@ theorem setupFlag_ok {c : Cfg} (hc : BaseCfgOk c) {t : State} {base : Addr} (hs 
 
 /-! ## The whole setup -/
 
-theorem setup_eq (c : Cfg) (hs : Option Nat) : c.setupWith hs = Spill.saveCode .r8 Cfg.saved ++
+theorem setup_eq (c : Cfg) : c.setup = Spill.saveCode .r8 Cfg.saved ++
     (([.mov .r14 (.reg .rdi), .mov .rdi (.reg .r8)] : List Instr) ++
     (loadBytes c.C.len c.n (c.sl K) .rcx ++ (loadBytes c.C.len c.n (c.sl D) .rsi ++
-    (loadBytes c.C.len c.n (c.sl E) .rdx ++ (c.shiftCode hs ++
+    (loadBytes c.C.len c.n (c.sl E) .rdx ++ (
     (c.consts.flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
     (setConst 1 (c.sl FLAG) (2 ^ 64 - 1) ++ ([.xop (.movq .xmm10 .r14)] : List Instr)))))))) := by
-  simp only [Cfg.setupWith, List.append_assoc]; rfl
+  simp only [Cfg.setup, List.append_assoc]; rfl
 
-theorem setup_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
-    (hp : SetupPre c s) : WP isa (.block (c.setupWith hs)) s (SetupPost c hs s (s.gpr .r8)) := by
+/-- The setup, which shifts nothing. -/
+private theorem setupNone_ok {c : Cfg} (hc : BaseCfgOk c) {s : State}
+    (hp : SetupPre c s) : WP isa (.block c.setup) s (SetupPost c none s (s.gpr .r8)) := by
   have h7 := hc.n10
   have h0 := hc.n0
   have hsz : size = 8192 := rfl
   have hw : (⟨s.gpr .r8, size⟩ : Region) ∈ s.wr := hp.wr
-  rw [setup_eq c hs, WP.block_append_iff]
+  rw [setup_eq c, WP.block_append_iff]
   refine WP.mono (setupSaves_ok rfl hw) fun s₁ ⟨g₁, rd₁, wr₁, O₁, sv₁⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (setupMovs_ok s₁) fun s₂ ⟨r14₂, rdi₂, k₂, m₂⟩ => ?_
@@ -468,16 +470,12 @@ theorem setup_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk h
     ((O₂.trans (O₃.mono (Nat.zero_le _) (by omega_arith))).trans (O₄.mono (Nat.zero_le _) (by omega_arith))))
     fun s₅ ⟨e₅, k₅, O₅⟩ => ?_
   obtain hs₅ := hs₄.of_keepRegs k₅ (by decide)
-  -- `e`, the hash shifted
-  rw [WP.block_append_iff]
-  refine WP.mono (setupShift_ok hc hhs hs₅) fun s₅' ⟨eSD, eS, kS, OS⟩ => ?_
-  obtain hs₅' := hs₅.of_keepRegs kS (by decide)
   -- the constants
   rw [WP.block_append_iff]
-  refine WP.mono (setupConsts_ok hc c.consts hs₅' (consts_bounds hc) (consts_nodup c))
+  refine WP.mono (setupConsts_ok hc c.consts hs₅ (consts_bounds hc) (consts_nodup c))
     fun s₆ ⟨e₆, k₆, U₆⟩ => ?_
-  obtain hs₆ := hs₅'.of_keepRegs k₆ (by decide)
-  obtain O₆ : Outside (s.gpr .r8) (c.sl 0) (8 * c.n * 17) s₅'.mem s₆.mem := U₆.outside fun w hw => by
+  obtain hs₆ := hs₅.of_keepRegs k₆ (by decide)
+  obtain O₆ : Outside (s.gpr .r8) (c.sl 0) (8 * c.n * 17) s₅.mem s₆.mem := U₆.outside fun w hw => by
     obtain ⟨ix, hix, rfl⟩ := List.mem_map.mp hw
     have := sl_lt c (consts_bounds hc ix hix).1 (.inl (consts_ne_tmp c ix hix))
     obtain h0' : c.sl 0 = 64 := by simp (disch := sl_ne) only [sl_eq]; omega_arith
@@ -491,13 +489,12 @@ theorem setup_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk h
   -- `out` to `xmm10`
   refine WP.mono (setupOut_ok s₇) fun s' ⟨rsi', k', m'⟩ => ?_
   obtain K₃ : KeepRegs [.rax, .rdx] s₂ s₇ :=
-    ((((((k₃.trans k₄).trans k₅).mono (by decide)).trans kS).trans (k₆.mono (by decide))).trans
-      (k₇.mono (by decide)))
+    ((((k₃.trans k₄).trans k₅).mono (by decide)).trans (k₆.mono (by decide))).trans (k₇.mono (by decide))
   obtain hs₇ := hs₆.of_keepRegs k₇ (by decide)
   -- Everything after the movs writes only in `[64, size)`.
   obtain Ol : Outside (s.gpr .r8) 64 (size - 64) s₂.mem s₇.mem :=
-    (((((O₃.mono (by omega_arith) (by omega_arith)).trans (O₄.mono (by omega_arith) (by omega_arith))).trans
-      (O₅.mono (by omega_arith) (by omega_arith))).trans (OS.mono (by omega_arith) (by omega_arith))).trans
+    ((((O₃.mono (by omega_arith) (by omega_arith)).trans (O₄.mono (by omega_arith) (by omega_arith))).trans
+      (O₅.mono (by omega_arith) (by omega_arith))).trans
       (O₆.mono (by omega_arith) (by omega_arith))).trans (O'.mono (by omega_arith) (by omega_arith))
   refine ⟨hs₇.of_keepRegs k' (by decide), ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun ix hix => ?_, ?_⟩
   · rw [rsi', K₃.gpr _ (by decide), r14₂, g₁]
@@ -512,18 +509,60 @@ theorem setup_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk h
       ((congrArg (fun m => Mem.readW m _ 64) m₂).trans (sv₁ rd hrd))
   · show wordsVal s'.mem _ _ _ = _
     rw [m', O'.wordsVal (by omega_arith) (by omega_arith), O₆.wordsVal (by omega_arith) (by omega_arith),
-      OS.wordsVal (by omega_arith) (by omega_arith), O₅.wordsVal (by omega_arith) (by omega_arith),
+      O₅.wordsVal (by omega_arith) (by omega_arith),
       O₄.wordsVal (by omega_arith) (by omega_arith), e₃]
   · show wordsVal s'.mem _ _ _ = _
     rw [m', O'.wordsVal (by omega_arith) (by omega_arith), O₆.wordsVal (by omega_arith) (by omega_arith),
-      eSD, O₅.wordsVal (by omega_arith) (by omega_arith), e₄]
+      O₅.wordsVal (by omega_arith) (by omega_arith), e₄]
+    rfl
   · show wordsVal s'.mem _ _ _ = _
-    rw [m', O'.wordsVal (by omega_arith) (by omega_arith), O₆.wordsVal (by omega_arith) (by omega_arith), eS, e₅]
+    rw [m', O'.wordsVal (by omega_arith) (by omega_arith), O₆.wordsVal (by omega_arith) (by omega_arith), e₅]
+    rfl
   · have := sl_lt c (consts_bounds hc ix hix).1 (.inl (consts_ne_tmp c ix hix))
     have := sl_le c hc.n10 (i := 17) (by decide)
     show wordsVal s'.mem _ _ _ = _
     rw [m', O'.wordsVal (by omega_arith) (by omega_arith), e₆ ix hix]
   · rw [m']; exact f₇
+
+/-- The shift writes no vector register. -/
+private theorem keepsX_shiftCode (c : Cfg) (hs : Option Nat) : keepsXCode .xmm10 (.block (c.shiftCode hs)) = true := by
+  refine List.all_eq_true.mpr fun i hi => ?_
+  unfold Cfg.shiftCode at hi
+  split at hi
+  · split at hi
+    · cases hi
+    · obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp hi
+      split at hj <;> simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_assoc] at hj
+      · rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+      · rcases hj with rfl | rfl | rfl <;> rfl
+  · cases hi
+
+/-- The setup, with the slot `hs` shifted. -/
+theorem setup_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
+    (hp : SetupPre c s) : WP isa (c.setupWith hs) s (SetupPost c hs s (s.gpr .r8)) := by
+  cases hs with
+  | none => exact setupNone_ok hc hp
+  | some i =>
+    refine WP.seq (WP.mono (setupNone_ok hc hp) fun u P => ?_)
+    have h7 := hc.n10
+    have hsz : size = 8192 := rfl
+    have hK : c.sl K = 64 + 8 * c.n * 31 := sl_eq c K
+    have hD : c.sl D = 64 + 8 * c.n * 32 := sl_eq c D
+    have hF : c.sl FLAG = 64 + 8 * c.n * 44 := sl_eq c FLAG
+    have h17 : c.sl 17 = 64 + 8 * c.n * 17 := sl_eq c 17
+    refine WP.mono (WP.xKeep (keepsX_shiftCode c _) (setupShift_ok hc hhs P.scr)) fun t ⟨⟨fD, fE, k, O⟩, x10⟩ => ?_
+    refine ⟨P.scr.of_keepRegs k (by decide), (congrArg (·.extractLsb' 0 64) x10).trans P.out, P.keep.trans (k.mono (by decide)),
+      ?_, fun rd hrd => ?_, ?_, ?_, ?_, fun ix hix => ?_, ?_⟩
+    · refine (P.unch.trans (O.mono (n' := size) (Nat.zero_le _) (by omega_arith)).unch).mono fun w hw => ?_
+      simpa using hw
+    · have := setupSaved_lt rd hrd
+      exact (O.word (d := rd.2) (by omega_arith) (by omega_arith)).trans (P.saved rd hrd)
+    · exact (O.wordsVal (by omega_arith) (by omega_arith)).trans P.k
+    · exact fD.trans (congrArg (· >>> shAt c (some i) D) (P.d.trans (Nat.shiftRight_zero ..)))
+    · exact fE.trans (congrArg (· >>> shAt c (some i) E) (P.e.trans (Nat.shiftRight_zero ..)))
+    · have := sl_lt c (consts_bounds hc ix hix).1 (.inl (consts_ne_tmp c ix hix))
+      exact (O.wordsVal (by omega_arith) (by omega_arith)).trans (P.consts ix hix)
+    · exact (O.word (by omega_arith) (by omega_arith)).trans P.flag
 
 end VG.Proof.Ecdsa.X86_64
 

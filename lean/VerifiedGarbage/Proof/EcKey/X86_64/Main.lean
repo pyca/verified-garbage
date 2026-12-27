@@ -446,7 +446,7 @@ def pkTailX : Prog isa → Bool
 
 /-- The public key inlined: only `[k]G` and the inversion call functions. -/
 theorem publicKey_inline (c : Cfg) : (Impl.EcKey.X86_64.Cfg.publicKey c).inline =
-    .seq (.block Impl.EcKey.X86_64.Cfg.args) (.seq (.seq (.block (c.setupWith none))
+    .seq (.block Impl.EcKey.X86_64.Cfg.args) (.seq (.seq (c.setupWith none)
       (.seq c.kBits (.seq c.gMulKC.inline (.seq c.pPow.inline (.block [])))))
       (Impl.EcKey.X86_64.Cfg.middle c).inline) := by
   show Code.seq _ (Code.seq (Code.seq _ (Code.seq c.kBits.inline (Code.seq _
@@ -456,7 +456,7 @@ theorem publicKey_inline (c : Cfg) : (Impl.EcKey.X86_64.Cfg.publicKey c).inline 
 
 /-- The public key as the proofs run it: inlined, with `[k]G` as `P`. -/
 def publicKeyP (c : Cfg) (P : Prog isa) : Prog isa :=
-  .seq (.block Impl.EcKey.X86_64.Cfg.args) (.seq (.seq (.block (c.setupWith none))
+  .seq (.block Impl.EcKey.X86_64.Cfg.args) (.seq (.seq (c.setupWith none)
     (.seq c.kBits (.seq P (.seq c.pPow.inline (.block [])))))
     (Impl.EcKey.X86_64.Cfg.middle c).inline)
 
@@ -474,7 +474,7 @@ theorem publicKey_okPX (hc : BaseCfgOk c) (hC : Law c.C) {P : Prog isa} {W : Lis
     (xmid : keepsXCode .xmm10 (Impl.EcKey.X86_64.Cfg.middle c).inline = true) {s₀ : State} (hp : PkPre c s₀) :
     WP isa (publicKeyP c P) s₀ fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ PkPost c s₀ s' := by
-  show WP isa (.seq (.block Impl.EcKey.X86_64.Cfg.args) (.seq (.seq (.block (c.setupWith none))
+  show WP isa (.seq (.block Impl.EcKey.X86_64.Cfg.args) (.seq (.seq (c.setupWith none)
     (.seq c.kBits (.seq P (.seq c.pPow.inline (.block [])))))
     (Impl.EcKey.X86_64.Cfg.middle c).inline)) s₀ _
   have h0 := hc.n0

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.JointFinish
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedSource
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.JointDigit
 public import VerifiedGarbage.Proof.Weierstrass.FastNaf
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedEntry
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedAddB
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JacTreeStore
@@ -20,6 +21,11 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 Spec.Weierstrass
 open VG.Proof.Weierstrass.AArch64.PubNaf
 open VG.Proof.Ed25519.AArch64 (read_x)
 private theorem byteTest : ∀b : BitVec 8,(b.setWidth 64 != 0)=decide (nafMagnitude b≠0) := by decide +kernel
+
+/-- The sums' and differences' functions of the mixed addition keep the lane of `v28` with the link. -/
+theorem mixed_lin : LinKeeps P521Joint.lin P521Joint.K.M (jacMixedHead P521Joint.K.S P521Joint.K.D P521Joint.K.E) ∧
+    LinKeeps P521Joint.lin P521Joint.K.M (jacMixedTail P521Joint.K.S P521Joint.K.D P521Joint.K.E P521Joint.K.R) := by
+  constructor <;> (unfold LinKeeps; decide +kernel)
 
 theorem fixedDigit_ok {s₀ s : State} {base T : Addr} {u v j : Nat} {C : Curve} {P G A : Point C}
  (hL : NafLay P521Joint.K 8192)
@@ -94,7 +100,7 @@ theorem fixedDigit_ok {s₀ s : State} {base T : Addr} {u v j : Nat} {C : Curve}
    refine jacMixedAddB_ok hL.win.lay hL.al.al hm hC hA3 a2
      (by decide) (hL.al.low (by decide)) id (by decide) hone hA (FastNaf.onCurve_point hC hG 7 u j) jd jE
      ((eE K.E.z (by simp)).trans zb) (Post := fun B t => JointDigitPost K C base 8192 P s₀ t j B)
-     (fun B t ht => ?_) (fun t ht => jointDbl_ok hL hC hA3 hf hA hD ht)
+     (fun B t ht => ?_) (fun t ht => jointDbl_ok hL hC hA3 hf hA hD ht) mixed_lin
    obtain ⟨Et,kt,it,jt⟩ := ht
    have kbt : ProgKeep K.M base (winOther K) a t :=
      (kb.mono (by decide)).trans ((kd.mono (by decide)).trans (kt.mono (by decide)))

@@ -66,7 +66,7 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
  (hM3 : AM3 C) (hpn : C.p<2^(64*P521Joint.K.M.n)) (hone_lt : P521Joint.K.one<C.p)
  (hone : toM C.p (2^(64*P521Joint.K.M.n)) P521Joint.K.one=1)
  (hc : WindowChecks P521Joint.K (some P521Joint.lin) 521)
- (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R)
+ (mixed : JacMixedChecks P521Joint.K P521Joint.lin P521Joint.K.D P521Joint.K.E P521Joint.K.R)
  (hO : PrimeOrder C) (hn17 : 17≤C.n) {P G : Point C} (hP : onCurve C P=true) (hG : onCurve C G=true)
  (hv : v<2^521) (hu : u<2^521) {E : Nat→Fe C}
  (hz1 : E P521Joint.K.P.z=1) :
@@ -140,12 +140,12 @@ theorem jointWindow_relCT {C : Curve} {base T : Addr} {u v : Nat}
       exact h
   obtain ⟨tr3, p3, I3, J3, sy3, ty3⟩:=jointDigits_relCT hL hp hC hM3 hone_lt hP hG
     (hC.onCurve_add (jointPoint_curve hC hG hP u v 522) (jointPoint_curve hC hG hP u v 522))
-    G₁ G₂ gen₁ gen₂ hc.step.digit mixed (j:=521) (by decide)
+    G₁ G₂ gen₁ gen₂ (hc.step _ rfl).digit mixed (j:=521) (by decide)
     _ _ _ _ _ _ ⟨⟨E2,p2⟩,⟨S2,a19,Dl2,dj DJ2,C2⟩,⟨T2,b19,Dl2',dj DJ2',D2⟩,
       Exec.syms e2,Exec.syms f2⟩ e3 f3
   rw [jointPoint_step hC hG hP] at I3 J3
   obtain ⟨tr4, ⟨E4,p4⟩, I4, J4, _, _⟩:=jointLoop_relCT hL hp hC hM3 hone_lt hP hG
-    G₁ G₂ gen₁ gen₂ hc.step mixed _ _ _ _ _ _ ⟨p3,I3,J3,sy3,ty3⟩ e4 f4
+    G₁ G₂ gen₁ gen₂ (hc.step _ rfl) mixed _ _ _ _ _ _ ⟨p3,I3,J3,sy3,ty3⟩ e4 f4
   -- Projective coordinates.
   have tr5 := hc.finish _ _ _ _ _ _ trivial trivial
     ⟨p4.sp, fun q hq => pub_x0 p4 (Taint.mem_ofRegs.mp hq)⟩ e5 f5

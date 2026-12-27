@@ -155,7 +155,7 @@ theorem verify_ct (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Prime
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pre
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pub verifyP521 :=
   verify_ct_with hL hO hI hT (fun H _ => VG.Proof.Fe58.AArch64.dbl1_dok H) VG.Proof.Fe58.AArch64.Joint.dbl1_ct
-    (fun H _ => VG.Proof.Fe58.AArch64.Joint.maddF_mok H) VG.Proof.Fe58.AArch64.Joint.maddF_ct
+    (fun H _ => VG.Proof.Fe58.AArch64.maddF_mok H) VG.Proof.Fe58.AArch64.Joint.maddF_ct
 
 /-- `vg_ecdsa_p521_verify`, taking the hash function's output, with `vg_ecdsa_p521_verify`'s 16 KiB of working
 space, of which it writes the first 8 KiB. -/
@@ -167,7 +167,7 @@ theorem verifyHash_verified_wide (hL : Weierstrass.Law Spec.P521.curve) (hO : We
       (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) 80
         Spec.Ecdsa.P521.scratchWords) :=
   verifyHash_verified_wide_with hL hO hI hT (fun H _ => VG.Proof.Fe58.AArch64.dbl1_dok H) VG.Proof.Fe58.AArch64.Joint.dbl1_ct
-    (fun H _ => VG.Proof.Fe58.AArch64.Joint.maddF_mok H) VG.Proof.Fe58.AArch64.Joint.maddF_ct
+    (fun H _ => VG.Proof.Fe58.AArch64.maddF_mok H) VG.Proof.Fe58.AArch64.Joint.maddF_ct
     dbl1_keepsV
 
 end VG.Proof.Ecdsa.Verify.AArch64.P521

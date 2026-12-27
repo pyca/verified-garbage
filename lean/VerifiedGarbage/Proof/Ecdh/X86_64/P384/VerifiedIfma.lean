@@ -256,12 +256,12 @@ comb, whose chain calls its step, which calls the products' wrappers, which call
 proofs run. -/
 structure CombCode (code : Prog isa) : Prop where
   ok : code.InlineOkN 5 = true
-  all : (code.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mulQC true).inline
+  all : (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mulQC true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
   ct : ConstantTime isa ecdhX86_64C.pre ecdhX86_64C.pub code
-  park : exchangeParkM (code.joinCallsTo "vg_divsteps14").inlineAll = true
-  tail : exchangeTailK (code.joinCallsTo "vg_divsteps14").inlineAll = true
+  park : exchangeParkM (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
+  tail : exchangeTailK (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
 
 theorem combCode_ifma : CombCode exchangeP384Ifma where
   ok := by lit_decide

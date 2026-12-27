@@ -68,7 +68,66 @@ vg_ecdsa_p521_verify_ifma:
 	add r10, 66
 	mov rdx, rdi
 	add rdx, 1
-	call {vg_p521_setup_d}
+	call {vg_p521_setup}
+	mov rax, QWORD PTR [rdi+2368]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2376]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2368], rax
+	mov rax, QWORD PTR [rdi+2376]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2384]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2376], rax
+	mov rax, QWORD PTR [rdi+2384]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2392]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2384], rax
+	mov rax, QWORD PTR [rdi+2392]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2400]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2392], rax
+	mov rax, QWORD PTR [rdi+2400]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2408]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2400], rax
+	mov rax, QWORD PTR [rdi+2408]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2416]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2408], rax
+	mov rax, QWORD PTR [rdi+2416]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2424]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2416], rax
+	mov rax, QWORD PTR [rdi+2424]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2432]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2424], rax
+	mov rax, QWORD PTR [rdi+2432]
+	shr rax, 7
+	mov QWORD PTR [rdi+2432], rax
 	mov rax, QWORD PTR [r10+58]
 	bswap rax
 	mov QWORD PTR [rdi+2224], rax
@@ -1605,7 +1664,66 @@ vg_ecdsa_p521_verify_avx2:
 	add r10, 66
 	mov rdx, rdi
 	add rdx, 1
-	call {vg_p521_setup_d}
+	call {vg_p521_setup}
+	mov rax, QWORD PTR [rdi+2368]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2376]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2368], rax
+	mov rax, QWORD PTR [rdi+2376]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2384]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2376], rax
+	mov rax, QWORD PTR [rdi+2384]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2392]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2384], rax
+	mov rax, QWORD PTR [rdi+2392]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2400]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2392], rax
+	mov rax, QWORD PTR [rdi+2400]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2408]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2400], rax
+	mov rax, QWORD PTR [rdi+2408]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2416]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2408], rax
+	mov rax, QWORD PTR [rdi+2416]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2424]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2416], rax
+	mov rax, QWORD PTR [rdi+2424]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2432]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2424], rax
+	mov rax, QWORD PTR [rdi+2432]
+	shr rax, 7
+	mov QWORD PTR [rdi+2432], rax
 	mov rax, QWORD PTR [r10+58]
 	bswap rax
 	mov QWORD PTR [rdi+2224], rax
@@ -3035,7 +3153,66 @@ vg_ecdsa_p521_verify:
 	add r10, 66
 	mov rdx, rdi
 	add rdx, 1
-	call {vg_p521_setup_d}
+	call {vg_p521_setup}
+	mov rax, QWORD PTR [rdi+2368]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2376]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2368], rax
+	mov rax, QWORD PTR [rdi+2376]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2384]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2376], rax
+	mov rax, QWORD PTR [rdi+2384]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2392]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2384], rax
+	mov rax, QWORD PTR [rdi+2392]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2400]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2392], rax
+	mov rax, QWORD PTR [rdi+2400]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2408]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2400], rax
+	mov rax, QWORD PTR [rdi+2408]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2416]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2408], rax
+	mov rax, QWORD PTR [rdi+2416]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2424]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2416], rax
+	mov rax, QWORD PTR [rdi+2424]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2432]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2424], rax
+	mov rax, QWORD PTR [rdi+2432]
+	shr rax, 7
+	mov QWORD PTR [rdi+2432], rax
 	mov rax, QWORD PTR [r10+58]
 	bswap rax
 	mov QWORD PTR [rdi+2224], rax

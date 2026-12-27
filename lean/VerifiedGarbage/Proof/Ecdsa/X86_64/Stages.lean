@@ -71,7 +71,7 @@ theorem keepsX_kBitsIf (c : Cfg) (skip : Bool) : keepsXCode .xmm10 (c.kBitsIf sk
 theorem stage₁ (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s₀ : State} (hp : SetupPre c s₀)
     {rest : Prog isa} {Q : State → Prop} {skip : Bool}
     (h : ∀ s, St₁ c hs s₀ (s₀.gpr .r8) s skip → WP isa rest s Q) :
-    WP isa (.seq (.block (c.setupWith hs)) (.seq (c.kBitsIf skip) rest)) s₀ Q := by
+    WP isa (.seq (c.setupWith hs) (.seq (c.kBitsIf skip) rest)) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
   refine WP.seq (WP.mono_syms (setup_ok hc hhs hp) fun s₁ P sy₁ => ?_)

@@ -312,11 +312,11 @@ theorem post_patchS8 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : sign
 /-- `InlineOk`, checked once for every theorem that needs it. -/
 theorem sign_inlineOk_ifma : signP384Ifma.InlineOkN 2 = true := by lit_decide
 
-theorem sign_inlineAll_ifma : (signP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = signP p384xs mulBaseP384Ifma.inline := by kernel_rfl
+theorem sign_inlineAll_ifma : (signP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = signP p384xs mulBaseP384Ifma.inline := by kernel_rfl
 
-private theorem sign_parkP_ifma : parkP (signP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+private theorem sign_parkP_ifma : parkP (signP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
-private theorem sign_tailXP_ifma : tailXP (signP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+private theorem sign_tailXP_ifma : tailXP (signP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
 theorem sign_x86_ifma (hL : Law Spec.P384.curve) (_hO : PrimeOrder Spec.P384.curve)
     (hI : InvSounds) (hII : InvSoundsI) (s : State)

@@ -198,7 +198,7 @@ theorem digitsBody_ok {C : Curve} {base : Addr} {P G A : Point C} {s₀ s : Stat
   JointDigitPost P521Joint.K C base 8192 P s₀ t j
    (add (add A (FastNaf.point C P 5 v j)) (FastNaf.point C G 7 u j)) := by
  rw [P521Joint.digitsBody]
- refine WP.seq (WP.mono_syms (jointDigitR_ok hL hp hC hM3 hone hP hA hF hj h (fun _ h => jointDbl_ok hL hC hM3 hF hA (dbl_spec hL hp) h))
+ refine WP.seq (WP.mono_syms (jointDigitR_ok hL hp hC hM3 hone hP hA hF hj h (fun _ h => jointDbl_ok hL hC hM3 hF hA (dbl_spec hL hp) h) add_lin)
   fun a ha sy=>?_)
  exact fixed s₀.gpr a j _ hj (hC.onCurve_add hA (Naf5.onCurve_point hC hP v j)) (sy.trans sym) ha
 

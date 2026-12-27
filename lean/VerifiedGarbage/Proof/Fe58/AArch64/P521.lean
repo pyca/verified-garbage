@@ -1587,11 +1587,11 @@ def MaddOk (C : Curve) (b : Area) (A : Prog isa) : Prop :=
     (ev C.p m' 4, ev C.p m' 5, ev C.p m' 6) = maddJF (ev C.p m 4) (ev C.p m 5) (ev C.p m 6) (ev C.p m 13) (ev C.p m 14) ∧
     Kv stepR dblV mdW m m'
 
-theorem madd1_mok (H : Crv C) : MaddOk C b madd1 := fun m c hB =>
-  T.mono (steps_ev H.z rfl (maddS 13 14) c.x0 hB (by decide)) fun m' ⟨b', e', k⟩ =>
-    ⟨c.kp k (by decide), fun n hn => b' n ((by decide : ∀ n ∈ accV, n ∈ outV [4, 5, 6, 13, 14] (maddS 13 14)) n hn),
+theorem maddF_mok (H : Crv C) : MaddOk C b maddF := fun m c hB =>
+  T.mono (stepsFn_ok H (maddS 13 14) c hB (by decide)) fun m' ⟨b', e', k⟩ =>
+    ⟨c.kv k (by decide), fun n hn => b' n ((by decide : ∀ n ∈ accV, n ∈ outV [4, 5, 6, 13, 14] (maddS 13 14)) n hn),
       by rw [e' 4 (by decide), e' 5 (by decide), e' 6 (by decide)]; exact maddS_ev _,
-      (Kv.refl stepR dblV mdW m).trans (k.kv []) (fun _ h => h) (by simp) fun j hj => .inl (by simp only [stW] at hj; omega)⟩
+      (Kv.refl stepR dblV mdW m).trans k (fun _ h => h) (by decide) fun j hj => .inl (by simp only [stW] at hj; omega)⟩
 
 theorem dblP (H : Crv C) {D : Prog isa} (hD : DblOk C b D) {P : Point C} (hP : onCurve C P = true) {m : M} (c : Cx b m) (hB : Bd accV m) {V : Prop} {k : Nat}
     (h : V → InvJ C (ev C.p m 4) (ev C.p m 5) (ev C.p m 6) (mul k P)) :

@@ -49,8 +49,8 @@ jne 25b
 jne 26b
 21:
 .base64 "TInOSInKTInBSYnISYn5SInRSYnSSYPCQkiJ+kiDwgE="
-call {vg_p521_setup_d}
-.base64 "SYtCOkgPyEiJh7AIAABJi0IySA/ISImHuAgAAEmLQipID8hIiYfACAAASYtCIkgPyEiJh8gIAABJi0IaSA/ISImH0AgAAEmLQhJID8hIiYfYCAAASYtCCkgPyEiJh+AIAABJi0ICSA/ISImH6AgAAEmLAkgPyEjB6DBIiYfwCAAA"
+call {vg_p521_setup}
+.base64 "SIuHQAkAAEjB6AdIi5dICQAASIPif0jBygdICdBIiYdACQAASIuHSAkAAEjB6AdIi5dQCQAASIPif0jBygdICdBIiYdICQAASIuHUAkAAEjB6AdIi5dYCQAASIPif0jBygdICdBIiYdQCQAASIuHWAkAAEjB6AdIi5dgCQAASIPif0jBygdICdBIiYdYCQAASIuHYAkAAEjB6AdIi5doCQAASIPif0jBygdICdBIiYdgCQAASIuHaAkAAEjB6AdIi5dwCQAASIPif0jBygdICdBIiYdoCQAASIuHcAkAAEjB6AdIi5d4CQAASIPif0jBygdICdBIiYdwCQAASIuHeAkAAEjB6AdIi5eACQAASIPif0jBygdICdBIiYd4CQAASIuHgAkAAEjB6AdIiYeACQAASYtCOkgPyEiJh7AIAABJi0IySA/ISImHuAgAAEmLQipID8hIiYfACAAASYtCIkgPyEiJh8gIAABJi0IaSA/ISImH0AgAAEmLQhJID8hIiYfYCAAASYtCCkgPyEiJh+AIAABJi0ICSA/ISImH6AgAAEmLAkgPyEjB6DBIiYfwCAAA"
 call {vg_p521_peer}
 call {vg_p521_check_point_adx}
 call {vg_ecdsa_p521_verify_scalars_adx}
@@ -150,7 +150,7 @@ call {vg_p521_joint}
 call {vg_ecdsa_p521_verify_tail_adx}
 .base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7HD2BCQAxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIg8RwSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9tIg8QIXcM="
 .p2align 6"#,
-        vg_p521_setup_d = sym super::ecdsa_p521::vg_p521_setup_d::vg_p521_setup_d,
+        vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
         vg_p521_check_point_adx = sym super::ec_p521_compressed::vg_p521_check_point_adx::vg_p521_check_point_adx,
         vg_ecdsa_p521_verify_scalars_adx = sym super::ecdsa_p521::vg_ecdsa_p521_verify_scalars_adx::vg_ecdsa_p521_verify_scalars_adx,
@@ -218,8 +218,8 @@ jne 25b
 jne 26b
 21:
 .base64 "TInOSInKTInBSYnISYn5SInRSYnSSYPCQkiJ+kiDwgE="
-call {vg_p521_setup_d}
-.base64 "SYtCOkgPyEiJh7AIAABJi0IySA/ISImHuAgAAEmLQipID8hIiYfACAAASYtCIkgPyEiJh8gIAABJi0IaSA/ISImH0AgAAEmLQhJID8hIiYfYCAAASYtCCkgPyEiJh+AIAABJi0ICSA/ISImH6AgAAEmLAkgPyEjB6DBIiYfwCAAA"
+call {vg_p521_setup}
+.base64 "SIuHQAkAAEjB6AdIi5dICQAASIPif0jBygdICdBIiYdACQAASIuHSAkAAEjB6AdIi5dQCQAASIPif0jBygdICdBIiYdICQAASIuHUAkAAEjB6AdIi5dYCQAASIPif0jBygdICdBIiYdQCQAASIuHWAkAAEjB6AdIi5dgCQAASIPif0jBygdICdBIiYdYCQAASIuHYAkAAEjB6AdIi5doCQAASIPif0jBygdICdBIiYdgCQAASIuHaAkAAEjB6AdIi5dwCQAASIPif0jBygdICdBIiYdoCQAASIuHcAkAAEjB6AdIi5d4CQAASIPif0jBygdICdBIiYdwCQAASIuHeAkAAEjB6AdIi5eACQAASIPif0jBygdICdBIiYd4CQAASIuHgAkAAEjB6AdIiYeACQAASYtCOkgPyEiJh7AIAABJi0IySA/ISImHuAgAAEmLQipID8hIiYfACAAASYtCIkgPyEiJh8gIAABJi0IaSA/ISImH0AgAAEmLQhJID8hIiYfYCAAASYtCCkgPyEiJh+AIAABJi0ICSA/ISImH6AgAAEmLAkgPyEjB6DBIiYfwCAAA"
 call {vg_p521_peer}
 call {vg_p521_check_point}
 call {vg_ecdsa_p521_verify_scalars}
@@ -319,7 +319,7 @@ call {vg_p521_joint}
 call {vg_ecdsa_p521_verify_tail}
 .base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7HD2BCQAxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIg8RwSIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_p521_setup_d = sym super::ecdsa_p521::vg_p521_setup_d::vg_p521_setup_d,
+        vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
         vg_ecdsa_p521_verify_scalars = sym super::ecdsa_p521::vg_ecdsa_p521_verify_scalars::vg_ecdsa_p521_verify_scalars,
@@ -383,8 +383,8 @@ jne 25b
 jne 26b
 21:
 .base64 "TInOSInKTInBSYnISYn5SInRSYnSSYPCQkiJ+kiDwgE="
-call {vg_p521_setup_d}
-.base64 "SYtCOkgPyEiJh7AIAABJi0IySA/ISImHuAgAAEmLQipID8hIiYfACAAASYtCIkgPyEiJh8gIAABJi0IaSA/ISImH0AgAAEmLQhJID8hIiYfYCAAASYtCCkgPyEiJh+AIAABJi0ICSA/ISImH6AgAAEmLAkgPyEjB6DBIiYfwCAAA"
+call {vg_p521_setup}
+.base64 "SIuHQAkAAEjB6AdIi5dICQAASIPif0jBygdICdBIiYdACQAASIuHSAkAAEjB6AdIi5dQCQAASIPif0jBygdICdBIiYdICQAASIuHUAkAAEjB6AdIi5dYCQAASIPif0jBygdICdBIiYdQCQAASIuHWAkAAEjB6AdIi5dgCQAASIPif0jBygdICdBIiYdYCQAASIuHYAkAAEjB6AdIi5doCQAASIPif0jBygdICdBIiYdgCQAASIuHaAkAAEjB6AdIi5dwCQAASIPif0jBygdICdBIiYdoCQAASIuHcAkAAEjB6AdIi5d4CQAASIPif0jBygdICdBIiYdwCQAASIuHeAkAAEjB6AdIi5eACQAASIPif0jBygdICdBIiYd4CQAASIuHgAkAAEjB6AdIiYeACQAASYtCOkgPyEiJh7AIAABJi0IySA/ISImHuAgAAEmLQipID8hIiYfACAAASYtCIkgPyEiJh8gIAABJi0IaSA/ISImH0AgAAEmLQhJID8hIiYfYCAAASYtCCkgPyEiJh+AIAABJi0ICSA/ISImH6AgAAEmLAkgPyEjB6DBIiYfwCAAA"
 call {vg_p521_peer}
 call {vg_p521_check_point}
 call {vg_ecdsa_p521_verify_scalars}
@@ -395,7 +395,7 @@ call {vg_p521_joint}
 call {vg_ecdsa_p521_verify_tail}
 .base64 "SIPEWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7HD2BCQA8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg8RwSIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_p521_setup_d = sym super::ecdsa_p521::vg_p521_setup_d::vg_p521_setup_d,
+        vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_peer = sym super::ec_p521_compressed::vg_p521_peer::vg_p521_peer,
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
         vg_ecdsa_p521_verify_scalars = sym super::ecdsa_p521::vg_ecdsa_p521_verify_scalars::vg_ecdsa_p521_verify_scalars,
@@ -596,14 +596,6 @@ pub(crate) mod vg_p521_joint;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_n.rs"]
 pub(crate) mod vg_p521_mul_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_setup_d.rs"]
-pub(crate) mod vg_p521_setup_d;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_setup_e.rs"]
-pub(crate) mod vg_p521_setup_e;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_sqr4_ifma.rs"]

@@ -219,12 +219,12 @@ theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64WC.pre ecdhX86_64WC.pub exchan
 depth it is the code the proofs run. -/
 structure CombCode (code : Prog isa) : Prop where
   ok : code.InlineOkN 2 = true
-  all : (code.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521xi mulQC true).inline
+  all : (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521xi mulQC true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
   ct : ConstantTime isa ecdhX86_64WC.pre ecdhX86_64WC.pub code
-  park : exchangeParkM (code.joinCallsTo "vg_divsteps14").inlineAll = true
-  tail : exchangeTailK (code.joinCallsTo "vg_divsteps14").inlineAll = true
+  park : exchangeParkM (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
+  tail : exchangeTailK (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
 
 theorem combCode_ifma : CombCode exchangeP521Ifma where
   ok := by lit_decide

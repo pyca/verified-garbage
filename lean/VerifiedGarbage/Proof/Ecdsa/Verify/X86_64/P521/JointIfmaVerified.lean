@@ -459,7 +459,7 @@ abbrev jointVerifyP521VecF (A : Impl.Fe48.X86_64.Vec) : Prog isa := Impl.Ecdsa.V
 /-- What the proof of `Verified` needs of a verifier's code. -/
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (core : Prog isa) : Prop where
   ok : core.InlineOkN 4 = true
-  all : (core.joinCallsTo "vg_divsteps14").inlineAll = (jointVerifyP521VecF A).inline
+  all : (core.joinCallsTo "vg_inv_ifma_pass").inlineAll = (jointVerifyP521VecF A).inline
   rsp : core.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true
 
 theorem vecCode_ifma : VecCode .ifma jointVerifyP521Ifma where

@@ -263,6 +263,10 @@ theorem progsLin_ok {F : WinCfg.LinFns} {M : Mod} {base : Addr} {size m : Nat} [
     rw [k₂.mem x (fun w hw => hx w (List.mem_cons_of_mem _ hw)) ht,
       k₁.mem x (fun w hw => hx w (by rw [List.mem_singleton.mp hw]; exact List.mem_cons_self ..)) ht]
 
+/-- The operations `ops`, their sums and differences calls of `F`'s functions, keep `v28`, where the link is. -/
+def LinKeeps (F : WinCfg.LinFns) (M : Mod) (ops : List FOp) : Prop :=
+  (progs (ops.map (WinCfg.opLin F M))).allInstrs (fun i => !vclobbers i .v28) = true
+
 /-- The operations, the link kept around them. -/
 theorem linProg_ok {F : Option WinCfg.LinFns} {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop}
     {v : VReg} {l : Nat}

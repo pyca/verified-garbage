@@ -829,7 +829,7 @@ theorem invS_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {
   unfold Cfg.invCallS
   by_cases hif : c.invIfma = true
   · obtain ⟨h69, hSI⟩ := hI hif
-    rw [ite_eq_left_of_eq_true _ _ (eq_true hif)]
+    rw [ite_eq_left_of_eq_true _ _ (eq_true hif), hc.divCalls, ite_eq_right_of_eq_false _ _ (eq_false Bool.false_ne_true)]
     rcases h69 with h6 | ⟨h9, h521⟩
     · exact invSI_ok hc hMn hmo hjm hb h6 hif hm2 hSI hR hs hM hB
     · exact invSI_ok9 hc hMn hmo hjm hb h9 hif hm2 h521 hSI hR hs hM hB

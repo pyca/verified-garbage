@@ -680,12 +680,6 @@ theorem madd_D {A : Prog isa} (hA : MaddOk C b A) (hac : CT [.x0] A) {e : Fe C �
 theorem maddF_ct : CT [.x0] maddF :=
   VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem maddF_mok (H : Crv C) {b : Area} : MaddOk C b maddF := fun m c hB =>
-  T.mono (stepsFn_ok H (maddS 13 14) c hB (by decide)) fun m' ⟨b', e', k⟩ =>
-    ⟨c.kv k (by decide), fun n hn => b' n ((by decide : ∀ n ∈ accV, n ∈ outV [4, 5, 6, 13, 14] (maddS 13 14)) n hn),
-      by rw [e' 4 (by decide), e' 5 (by decide), e' 6 (by decide)]; exact maddS_ev _,
-      (Kv.refl stepR dblV mdW m).trans k (fun _ h => h) (by decide) fun j hj => .inl (by simp only [stW] at hj; omega)⟩
-
 theorem first_D (H : Crv C) {E : Fe C × Fe C} :
     D (.seq (.block (cp 13 4 ++ one 6 ++ ([.movz .x T0 1 0, .str .x T0 .x0 FL] : List Instr))) (steps [⟨5, .sc 1 14, some (.sc 1 6), .no⟩]))
       (LS b τ S G Q u v (Xe E none) (j + 1) none) (LS b τ S G Q u v X0 (j + 1) (aAdd E none)) := by

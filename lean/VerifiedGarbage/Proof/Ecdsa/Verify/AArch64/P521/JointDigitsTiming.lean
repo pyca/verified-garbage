@@ -24,8 +24,8 @@ theorem jointDigitsBody_relCT {C : Curve} {base T : Addr} {P G A : Point C} {s�
  (hA : onCurve C A=true)
  (hF₁ : NafFixed P521Joint.K C base s₀ P v) (hF₂ : NafFixed P521Joint.K C base t₀ P v)
  (g₁ : GeneratorInput C base T G u s₀) (g₂ : GeneratorInput C base T G u t₀)
- (checks : DigitChecks P521Joint.K)
- (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R)
+ (checks : DigitChecks P521Joint.K P521Joint.lin)
+ (mixed : JacMixedChecks P521Joint.K P521Joint.lin P521Joint.K.D P521Joint.K.E P521Joint.K.R)
  (hj : j<577) :
  RelCT isa (fun s t=>
   (∃E,FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (loopLive P521Joint.K) E s t) ∧
@@ -52,8 +52,8 @@ theorem jointDigitsBody_relCT {C : Curve} {base T : Addr} {P G A : Point C} {s�
     | seq pt gt =>
      obtain ⟨he,E',hpair⟩:=digitR_relCT hL hp hone checks hF₁ hF₂ hj (dblR_relCT hL.win (dbl_spec hL hp) double_ct)
       _ _ _ _ _ _ ⟨pair,hs.st,ht.st,hs.cache,ht.cache,hs.x19,ht.x19⟩ ps pt
-     obtain ⟨_,_,e1,h1⟩:=jointDigitR_ok hL hp hC hM3 hone hP hA hF₁ hj hs (fun _ h => jointDbl_ok hL hC hM3 hF₁ hA (dbl_spec hL hp) h)
-     obtain ⟨_,_,e2,h2⟩:=jointDigitR_ok hL hp hC hM3 hone hP hA hF₂ hj ht (fun _ h => jointDbl_ok hL hC hM3 hF₂ hA (dbl_spec hL hp) h)
+     obtain ⟨_,_,e1,h1⟩:=jointDigitR_ok hL hp hC hM3 hone hP hA hF₁ hj hs (fun _ h => jointDbl_ok hL hC hM3 hF₁ hA (dbl_spec hL hp) h) checks.add.lin
+     obtain ⟨_,_,e2,h2⟩:=jointDigitR_ok hL hp hC hM3 hone hP hA hF₂ hj ht (fun _ h => jointDbl_ok hL hC hM3 hF₂ hA (dbl_spec hL hp) h) checks.add.lin
      obtain ⟨_,rfl⟩:=Exec.det ps e1
      obtain ⟨_,rfl⟩:=Exec.det pt e2
      have a:=g₁.current hj ((Exec.syms ps).trans sys) h1
@@ -73,8 +73,8 @@ theorem jointDigits_relCT {C : Curve} {base T : Addr} {P G A : Point C} {s₀ t�
  (hA : onCurve C A=true)
  (hF₁ : NafFixed P521Joint.K C base s₀ P v) (hF₂ : NafFixed P521Joint.K C base t₀ P v)
  (g₁ : GeneratorInput C base T G u s₀) (g₂ : GeneratorInput C base T G u t₀)
- (checks : DigitChecks P521Joint.K)
- (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R)
+ (checks : DigitChecks P521Joint.K P521Joint.lin)
+ (mixed : JacMixedChecks P521Joint.K P521Joint.lin P521Joint.K.D P521Joint.K.E P521Joint.K.R)
  (hj : j<577) :
  RelCT isa (fun s t=>
   (∃E,FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (loopLive P521Joint.K) E s t) ∧
@@ -111,8 +111,8 @@ theorem jointStep_relCT {C : Curve} {base T : Addr} {P G : Point C} {s₀ t₀ :
  (hM3 : AM3 C) (hone : P521Joint.K.one<C.p) (hP : onCurve C P=true) (hG : onCurve C G=true)
  (hF₁ : NafFixed P521Joint.K C base s₀ P v) (hF₂ : NafFixed P521Joint.K C base t₀ P v)
  (g₁ : GeneratorInput C base T G u s₀) (g₂ : GeneratorInput C base T G u t₀)
- (checks : StepChecks P521Joint.K)
- (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R)
+ (checks : StepChecks P521Joint.K P521Joint.lin)
+ (mixed : JacMixedChecks P521Joint.K P521Joint.lin P521Joint.K.D P521Joint.K.E P521Joint.K.R)
  (hj : j<521) :
  RelCT isa (JointRelation C base P G u v (j+1) s₀ t₀) P521Joint.step
   (JointRelation C base P G u v j s₀ t₀) := by
