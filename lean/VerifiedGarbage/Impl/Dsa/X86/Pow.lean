@@ -167,13 +167,16 @@ bounds the exponent's shifts, whose end it computes once, before their loop. -/
 /-- The exponent's length in bytes, `4 e`: the second argument. -/
 def expBytes : Src := .mem (at_ .esp 8)
 
-/-- `Comb.shiftOne`, over the exponent's `e` words at `o`: its loop's bound,
-`edi + 4 e` in `edx`, set before it. -/
+/-- `Comb.shiftOne`, over the exponent's `e` words at `o`, through `ebx`: its
+loop's bound, `edi + 4 e` in `edx`, set before it. The bit carried from word
+to word is the carry flag, kept in `ecx` (0 or 1) across the loop's own
+instructions and set again from it by `add ecx, 0xFFFFFFFF`, so that no
+other register holds the word's top bit. -/
 def shiftOneE (o : Nat) : Prog isa :=
-  .seq (.block [.mov .ecx (.imm 0), .mov .ebp (.reg .edi), .mov .edx (.reg .edi), .alu .add .edx expBytes])
-    (.loop (.block [.mov .eax (.mem (at_ .ebp o)), .mov .ebx (.reg .eax), .shift .shr .ebx 31,
-      .alu .add .eax (.reg .eax), .alu .add .eax (.reg .ecx), .store (at_ .ebp o) .eax, .mov .ecx (.reg .ebx),
-      .alu .add .ebp (.imm 4), .alu .cmp .ebp (.reg .edx)]) .ne)
+  .seq (.block [.mov .ecx (.imm 0), .mov .ebx (.reg .edi), .mov .edx (.reg .edi), .alu .add .edx expBytes])
+    (.loop (.block [.alu .add .ecx (.imm 0xFFFFFFFF), .mov .eax (.mem (at_ .ebx o)), .alu .adc .eax (.reg .eax),
+      .store (at_ .ebx o) .eax, .mov .ecx (.imm 0), .alu .adc .ecx (.imm 0),
+      .alu .add .ebx (.imm 4), .alu .cmp .ebx (.reg .edx)]) .ne)
 
 /-- The window: the exponent's top two bits, from its top word, at
 `slot n 8 + 4 e - 4`. -/

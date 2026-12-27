@@ -555,34 +555,32 @@ vg_dsa_pow2_16:
 	call {vg_rsa_mont_mul_at}
 	lea esp, [esp+36]
 	mov ecx, 0
-	mov ebp, edi
+	mov ebx, edi
 	mov edx, edi
 	add edx, DWORD PTR [esp+8]
 222:
-	mov eax, DWORD PTR [ebp+2176]
-	mov ebx, eax
-	shr ebx, 31
-	add eax, eax
-	add eax, ecx
-	mov DWORD PTR [ebp+2176], eax
-	mov ecx, ebx
-	add ebp, 4
-	cmp ebp, edx
+	add ecx, -1
+	mov eax, DWORD PTR [ebx+2176]
+	adc eax, eax
+	mov DWORD PTR [ebx+2176], eax
+	mov ecx, 0
+	adc ecx, 0
+	add ebx, 4
+	cmp ebx, edx
 	jne 222b
 	mov ecx, 0
-	mov ebp, edi
+	mov ebx, edi
 	mov edx, edi
 	add edx, DWORD PTR [esp+8]
 223:
-	mov eax, DWORD PTR [ebp+2304]
-	mov ebx, eax
-	shr ebx, 31
-	add eax, eax
-	add eax, ecx
-	mov DWORD PTR [ebp+2304], eax
-	mov ecx, ebx
-	add ebp, 4
-	cmp ebp, edx
+	add ecx, -1
+	mov eax, DWORD PTR [ebx+2304]
+	adc eax, eax
+	mov DWORD PTR [ebx+2304], eax
+	mov ecx, 0
+	adc ecx, 0
+	add ebx, 4
+	cmp ebx, edx
 	jne 223b
 	sub esi, 1
 	cmp esi, 0

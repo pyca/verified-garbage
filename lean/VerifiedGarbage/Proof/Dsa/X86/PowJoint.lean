@@ -601,6 +601,21 @@ theorem ArgE.next {n m size e : Nat} {base : Addr} {sp : BitVec 32} {s₀ u v : 
     (Sv.keeps.2.2.trans Su.keeps.2.2.symm) fun k _ hk => ?_
   rw [hb, Sv.argByte fit apart hk, Su.argByte fit apart hk]
 
+/-- The address `[r + d]`, with `r` at `4 i` bytes into the working space. -/
+theorem ea_atReg {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r : Reg} {i d : Nat}
+    (hp : s.gpr r = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hd : 4 * i + d + 4 ≤ size) :
+    s.ea (at_ r d) = off base (4 * i + d) := by
+  change ((s.gpr r + BitVec.ofNat 32 d).setWidth 64) = _
+  rw [hp, Offset.add_add]
+  exact hs.ea (by omega)
+
+/-- A load of the working space through `r`, at `4 i` bytes into it. -/
+theorem readSrc_atReg {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r : Reg} {i d : Nat}
+    (hp : s.gpr r = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hd : 4 * i + d + 4 ≤ size) :
+    readSrc s (.mem (at_ r d)) = some (s.mem.readW (off base (4 * i + d)) 32) := by
+  show s.load32 (s.ea (at_ r d)) = _
+  rw [ea_atReg hs hp hd, State.load32, ite_eq_left_iff.mpr fun h => absurd (hs.read hd) h]
+
 /-- A load of the working space through `eax`, at `4 i` bytes into it. -/
 theorem readSrc_atEax {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {i d : Nat}
     (hp : s.gpr .eax = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hd : 4 * i + d + 4 ≤ size) :
@@ -645,11 +660,11 @@ theorem shiftOneE_ok {s : State} {base : Addr} {size k o : Nat} (hs : Scr s base
       Outside base o (4 * j) s.mem t.mem ∧
       val32 t.mem base o j = val32 s.mem base o j * 2 % 2 ^ (32 * j) ∧
       (t.gpr .ecx).toNat = val32 s.mem base o j * 2 / 2 ^ (32 * j) ∧
-      t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * j) ∧ t.gpr .edx = t.gpr .edi + BitVec.ofNat 32 (4 * k)
+      t.gpr .ebx = t.gpr .edi + BitVec.ofNat 32 (4 * j) ∧ t.gpr .edx = t.gpr .edi + BitVec.ofNat 32 (4 * k)
   have p₀ : P 0 s₄ := by
     have e₁ : s₄.gpr .edi = s.gpr .edi := by
       rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
-    have e₂ : s₄.gpr .ebp = s.gpr .edi := by
+    have e₂ : s₄.gpr .ebx = s.gpr .edi := by
       rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide)]
     have e₃ : s₄.gpr .edx = s.gpr .edi + BitVec.ofNat 32 (4 * k) := by
       rw [u₄.gpr, u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide)]
@@ -663,63 +678,79 @@ theorem shiftOneE_ok {s : State} {base : Addr} {size k o : Nat} (hs : Scr s base
   refine WP.loop (M := isa) (fun m t => ∃ j, m = k - j ∧ j < k ∧ P j t) ?_ k s₄ ⟨0, rfl, hk, p₀⟩
   rintro m t ⟨j, rfl, hj, K, O, V, C, ej, edx⟩
   have ht := hs.of_keeps K (by decide)
-  refine wp_movS (readSrc_at' ht ej (d := o) (by omega_using [ho, hj])) fun s₅ u₅ _ => ?_
-  refine wp_movS rfl fun s₆ u₆ _ => ?_
-  refine wp_shr (by decide) fun s₇ u₇ _ => ?_
-  refine wp_addS rfl fun s₈ u₈ _ => ?_
-  refine wp_addS rfl fun s₉ u₉ _ => ?_
-  have k₉ : Keeps [.eax, .ebx] t s₉ := ((((u₅.keeps.mono (by decide)).widen u₆.keeps).widen
-    u₇.keeps).widen u₈.keeps).widen u₉.keeps
-  have hs₉ := ht.of_keeps k₉ (by decide)
-  have ej₉ : s₉.gpr .ebp = s₉.gpr .edi + BitVec.ofNat 32 (4 * j) := by
-    rw [k₉.1 _ (by decide), k₉.1 _ (by decide)]; exact ej
-  refine wp_storeS (hs₉.ea_at' ej₉ (d := o) (by omega_using [ho, hj]))
-    (hs₉.write (d := o + 4 * j) (n := 4) (by omega_using [ho, hj])) fun s₁₀ m₁₀ => ?_
-  refine wp_movS rfl fun s₁₁ u₁₁ _ => ?_
-  refine wp_addS rfl fun s₁₂ u₁₂ _ => ?_
-  refine wp_cmpS rfl fun u f₁₃ z₁₃ => WP.block_nil ?_
-  have mem₉ : s₉.mem = t.mem := by rw [u₉.mem, u₈.mem, u₇.mem, u₆.mem, u₅.mem]
-  have memu : u.mem = s₁₀.mem := by rw [f₁₃.mem, u₁₂.mem, u₁₁.mem]
-  have k₁₃ : Keeps [.eax, .ebx, .ecx, .edx, .ebp] t u :=
-    ((((k₉.mono (by decide)).trans (m₁₀.keeps _)).trans (u₁₁.keeps.mono (by decide))).trans
-      (u₁₂.keeps.mono (by decide))).trans (f₁₃.keeps _)
-  have edi₁₂ : s₁₂.gpr .edi = t.gpr .edi := by
-    rw [u₁₂.other _ (by decide), u₁₁.other _ (by decide), m₁₀.gpr, k₉.1 _ (by decide)]
-  have ebp₁₂ : s₁₂.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * j) + 4 := by
-    rw [u₁₂.gpr, u₁₁.other _ (by decide), m₁₀.gpr, k₉.1 _ (by decide), ej]
-  have edx₁₂ : s₁₂.gpr .edx = t.gpr .edi + BitVec.ofNat 32 (4 * k) := by
-    rw [u₁₂.other _ (by decide), u₁₁.other _ (by decide), m₁₀.gpr, k₉.1 _ (by decide), edx]
+  have word : w32 t.mem base (o + 4 * j) = w32 s.mem base (o + 4 * j) :=
+    O.w32 (by omega_using []) (by omega_using [ho, hn, hj])
+  have hc2 : val32 s.mem base o j * 2 / 2 ^ (32 * j) < 2 :=
+    (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (by have := val32_lt s.mem base o j; omega_using [this])
+  have hw := (t.mem.readW (off base (o + 4 * j)) 32).isLt
+  refine wp_addS rfl fun s₅ u₅ c₅ => ?_
+  refine wp_movS (readSrc_atReg (ht.of_keeps u₅.keeps (by decide)) (r := .ebx) (i := j) (d := o)
+    (by rw [u₅.other _ (by decide), u₅.other _ (by decide)]; exact ej) (by omega_using [ho, hj]))
+    fun s₆ u₆ f₆ => ?_
+  refine wp_adcS rfl (f₆.trans c₅) fun s₇ u₇ c₇ => ?_
+  have k₇ : Keeps [.eax, .ecx] t s₇ := ((u₅.keeps.mono (by decide)).widen u₆.keeps).widen u₇.keeps
+  have hs₇ := ht.of_keeps k₇ (by decide)
+  have ej₇ : s₇.gpr .ebx = s₇.gpr .edi + BitVec.ofNat 32 (4 * j) := by
+    rw [k₇.1 _ (by decide), k₇.1 _ (by decide)]; exact ej
+  refine wp_storeS (ea_atReg hs₇ ej₇ (d := o) (by omega_using [ho, hj]))
+    (hs₇.write (d := 4 * j + o) (n := 4) (by omega_using [ho, hj])) fun s₈ m₈ => ?_
+  refine wp_movS rfl fun s₉ u₉ f₉ => ?_
+  refine wp_adcS rfl (f₉.trans (m₈.cf.trans c₇)) fun s₁₀ u₁₀ _ => ?_
+  refine wp_addS rfl fun s₁₁ u₁₁ _ => ?_
+  refine wp_cmpS rfl fun u f₁₂ z₁₂ => WP.block_nil ?_
+  have mem₇ : s₇.mem = t.mem := by rw [u₇.mem, u₆.mem, u₅.mem]
+  have memu : u.mem = s₈.mem := by rw [f₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem]
+  have k₁₂ : Keeps [.eax, .ebx, .ecx, .edx, .ebp] t u :=
+    ((((k₇.mono (by decide)).trans (m₈.keeps _)).trans ((u₉.keeps.mono (by decide)).trans
+      (u₁₀.keeps.mono (by decide)))).trans (u₁₁.keeps.mono (by decide))).trans (f₁₂.keeps _)
+  have edi₁₁ : s₁₁.gpr .edi = t.gpr .edi := by
+    rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), m₈.gpr, k₇.1 _ (by decide)]
+  have ebx₁₁ : s₁₁.gpr .ebx = t.gpr .edi + BitVec.ofNat 32 (4 * j) + 4 := by
+    rw [u₁₁.gpr, u₁₀.other _ (by decide), u₉.other _ (by decide), m₈.gpr, k₇.1 _ (by decide), ej]
+  have edx₁₁ : s₁₁.gpr .edx = t.gpr .edi + BitVec.ofNat 32 (4 * k) := by
+    rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), m₈.gpr, k₇.1 _ (by decide), edx]
+  -- The carry in: `ecx + 0xFFFFFFFF` carries exactly when the bit in `ecx` is set.
+  have cin : (decide (2 ^ 32 ≤ (t.gpr .ecx).toNat + (0xFFFFFFFF : BitVec 32).toNat)).toNat =
+      val32 s.mem base o j * 2 / 2 ^ (32 * j) := by
+    rw [C, show (0xFFFFFFFF : BitVec 32).toNat = 2 ^ 32 - 1 from rfl]
+    rcases Nat.lt_or_ge (val32 s.mem base o j * 2 / 2 ^ (32 * j)) 1 with h | h
+    · rw [decide_eq_false (by omega_using [h])]; simp only [Bool.toNat_false]; omega_using [h]
+    · rw [decide_eq_true (by omega_using [h])]; simp only [Bool.toNat_true]; omega_using [h, hc2]
+  have eax₆ : s₆.gpr .eax = t.mem.readW (off base (o + 4 * j)) 32 := by
+    rw [u₆.gpr, u₅.mem, Nat.add_comm (4 * j)]
   have next : P (j + 1) u := by
-    refine ⟨K.trans k₁₃, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [memu, m₁₀.mem, mem₉]
+    refine ⟨K.trans k₁₂, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [memu, m₈.mem, mem₇, Nat.add_comm (4 * j)]
       exact (O.mono (Nat.le_refl _) (by omega_using [])).trans
         ((writeW32_outside _ _ _ (by omega_using [ho, hn, hj])).mono (by omega_using []) (by omega_using []))
-    · have word : w32 t.mem base (o + 4 * j) = w32 s.mem base (o + 4 * j) :=
-        O.w32 (by omega_using []) (by omega_using [ho, hn, hj])
-      have ecx₈ : s₈.gpr .ecx = t.gpr .ecx := by
-        rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide)]
-      have value : (s₉.gpr .eax).toNat =
+    · have value : (s₇.gpr .eax).toNat =
           w32 s.mem base (o + 4 * j) * 2 % 2 ^ 32 + val32 s.mem base o j * 2 / 2 ^ (32 * j) := by
-        rw [u₉.gpr, BitVec.toNat_add, ecx₈, C, u₈.gpr,
-          u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, t2]
-        change (w32 t.mem base (o + 4 * j) * 2 % 2 ^ 32 + _) % 2 ^ 32 = _
+        rw [u₇.gpr, add3_toNat, eax₆, cin]
+        change (w32 t.mem base (o + 4 * j) + w32 t.mem base (o + 4 * j) + _) % 2 ^ 32 = _
         rw [word]
-        have : val32 s.mem base o j * 2 / 2 ^ (32 * j) < 2 :=
-          (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (by have := val32_lt s.mem base o j; omega_using [this])
-        omega_using [C, this]
-      rw [memu, m₁₀.mem, mem₉, val32_store hn (by omega_using [ho, hj]), V, value, val32_succ, pow32_succ,
-        Nat.mul_comm (2 ^ 32), shift_top_scale (by decide) (by decide) (Nat.two_pow_pos _) (val32_lt _ _ _ _)]
-    · rw [f₁₃.gpr, u₁₂.other _ (by decide), u₁₁.gpr, m₁₀.gpr, u₉.other _ (by decide), u₈.other _ (by decide),
-        u₇.gpr, u₆.gpr, u₅.gpr, shr31_nat, top_bit32]
-      exact congrArg (· / 2 ^ 31) (O.w32 (by omega_using []) (by omega_using [ho, hn, hj]))
-    · rw [f₁₃.gpr, ebp₁₂, edi₁₂, row_ebp]
-    · rw [f₁₃.gpr, edx₁₂, edi₁₂]
-  rw [ebp₁₂, edx₁₂, row_zf _ hj hk32] at z₁₃
+        omega_using [hc2]
+      rw [memu, m₈.mem, mem₇, Nat.add_comm (4 * j), val32_store hn (by omega_using [ho, hj]), V, value,
+        val32_succ, pow32_succ, Nat.mul_comm (2 ^ 32),
+        shift_top_scale (by decide) (by decide) (Nat.two_pow_pos _) (val32_lt _ _ _ _)]
+    · rw [f₁₂.gpr, u₁₁.other _ (by decide), u₁₀.gpr, u₉.gpr, add3_toNat, top_bit32,
+        eax₆, cin]
+      change (0 + 0 + (decide (2 ^ 32 ≤ w32 t.mem base (o + 4 * j) + w32 t.mem base (o + 4 * j) +
+        val32 s.mem base o j * 2 / 2 ^ (32 * j))).toNat) % 2 ^ 32 = _
+      rw [word]
+      have hw' : w32 s.mem base (o + 4 * j) < 2 ^ 32 := by rw [← word]; exact hw
+      rcases Nat.lt_or_ge (w32 s.mem base (o + 4 * j)) (2 ^ 31) with h | h
+      · rw [decide_eq_false (by omega_using [h, hc2])]; simp only [Bool.toNat_false]
+        rw [Nat.div_eq_of_lt h]
+      · rw [decide_eq_true (by omega_using [h])]; simp only [Bool.toNat_true]
+        omega_using [h, hw']
+    · rw [f₁₂.gpr, ebx₁₁, edi₁₁, row_ebp]
+    · rw [f₁₂.gpr, edx₁₁, edi₁₁]
+  rw [ebx₁₁, edx₁₁, row_zf _ hj hk32] at z₁₂
   by_cases hjk : j + 1 = k
-  · refine .inl ⟨by simp only [eval, z₁₃, hjk, decide_true, Option.map_some, Bool.not_true], ?_⟩
+  · refine .inl ⟨by simp only [eval, z₁₂, hjk, decide_true, Option.map_some, Bool.not_true], ?_⟩
     obtain ⟨Ku, Ou, Vu, _⟩ := hjk ▸ next
     exact ⟨Ou, Vu, Ku⟩
-  · exact .inr ⟨by simp only [eval, z₁₃, hjk, decide_false, Option.map_some, Bool.not_false],
+  · exact .inr ⟨by simp only [eval, z₁₂, hjk, decide_false, Option.map_some, Bool.not_false],
       k - (j + 1), by omega_using [hj], j + 1, rfl, by omega_using [hj, hjk], next⟩
 
 section
@@ -1790,7 +1821,7 @@ theorem digitB_check (n : Nat) :
 
 /-- The shift's start: its carry, pointer and bound. -/
 def shiftA : List Instr :=
-  [.mov .ecx (.imm 0), .mov .ebp (.reg .edi), .mov .edx (.reg .edi), .alu .add .edx expBytes]
+  [.mov .ecx (.imm 0), .mov .ebx (.reg .edi), .mov .edx (.reg .edi), .alu .add .edx expBytes]
 
 theorem shiftA_check :
     (VG.Taint.check taint (τr [.edi, .esp, .esi]) (.block shiftA) (.block [])).isSome = true := by
@@ -1798,18 +1829,18 @@ theorem shiftA_check :
 
 /-- The shift's loop. -/
 def shiftB (o : Nat) : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .ebp o)), .mov .ebx (.reg .eax), .shift .shr .ebx 31,
-    .alu .add .eax (.reg .eax), .alu .add .eax (.reg .ecx), .store (at_ .ebp o) .eax, .mov .ecx (.reg .ebx),
-    .alu .add .ebp (.imm 4), .alu .cmp .ebp (.reg .edx)]) .ne
+  .loop (.block [.alu .add .ecx (.imm 0xFFFFFFFF), .mov .eax (.mem (at_ .ebx o)), .alu .adc .eax (.reg .eax),
+    .store (at_ .ebx o) .eax, .mov .ecx (.imm 0), .alu .adc .ecx (.imm 0),
+    .alu .add .ebx (.imm 4), .alu .cmp .ebx (.reg .edx)]) .ne
 
 theorem shiftOneE_eq (o : Nat) : shiftOneE o = .seq (.block shiftA) (shiftB o) := rfl
 
 def shiftBHint : VG.Taint.Hint VG.X86.Taint.T :=
-  VG.Taint.hintOf taint (τr [.edi, .esp, .esi, .ebp, .edx]) (Code.erase (shiftB 0))
+  VG.Taint.hintOf taint (τr [.edi, .esp, .esi, .ebx, .edx]) (Code.erase (shiftB 0))
 
 theorem shiftB_check (o : Nat) :
-    (VG.Taint.check taint (τr [.edi, .esp, .esi, .ebp, .edx]) (shiftB o) shiftBHint).isSome = true :=
-  (congrArg Option.isSome (check_of_erase_eq (shiftB o) (shiftB 0) (τr [.edi, .esp, .esi, .ebp, .edx])
+    (VG.Taint.check taint (τr [.edi, .esp, .esi, .ebx, .edx]) (shiftB o) shiftBHint).isSome = true :=
+  (congrArg Option.isSome (check_of_erase_eq (shiftB o) (shiftB 0) (τr [.edi, .esp, .esi, .ebx, .edx])
     shiftBHint rfl rfl (by kernel_rfl))).trans (by kernel_rfl)
 
 theorem startW_check :
@@ -1859,13 +1890,13 @@ theorem wa_shift_trace {j o : Nat} {cs : List Cell} :
     RelCT isa (Both (Wa n e base sp (some j) cs)) (shiftOneE o) fun _ _ => True := by
   rw [shiftOneE_eq]
   refine RelCT.seq (R := Both fun u => u.gpr .edi = BitVec.ofNat 32 base.toNat ∧
-    u.gpr .esp = sp ∧ u.gpr .esi = BitVec.ofNat 32 j ∧ u.gpr .ebp = u.gpr .edi ∧
+    u.gpr .esp = sp ∧ u.gpr .esi = BitVec.ofNat 32 j ∧ u.gpr .ebx = u.gpr .edi ∧
     u.gpr .edx = u.gpr .edi + BitVec.ofNat 32 (4 * e)) ?_ ?_
   · refine relCT_both (wa_trace shiftA_check) fun u ⟨W, A⟩ => ?_
     obtain ⟨_, _, _, S, _, c, _⟩ := W
     unfold shiftA
     refine wp_movS rfl fun u₁ U₁ _ => wp_movS rfl fun u₂ U₂ _ => wp_movS rfl fun u₃ U₃ _ => ?_
-    have k₃ : Keeps [.ecx, .ebp, .edx] u u₃ :=
+    have k₃ : Keeps [.ecx, .ebx, .edx] u u₃ :=
       ((U₁.keeps.mono (by decide)).trans (U₂.keeps.mono (by decide))).trans (U₃.keeps.mono (by decide))
     have m₃ : u₃.mem = u.mem := U₃.mem.trans (U₂.mem.trans U₁.mem)
     refine wp_addS ((readSrc_expBytes (k₃.1 _ (by decide)) m₃ k₃.2.1 k₃.2.2).trans A.read) fun v U₄ _ =>
@@ -1876,9 +1907,9 @@ theorem wa_shift_trace {j o : Nat} {cs : List Cell} :
     · rw [U₄.other _ (by decide), U₃.other _ (by decide), U₂.gpr, U₄.other _ (by decide),
         U₃.other _ (by decide), U₂.other _ (by decide)]
     · rw [U₄.gpr, U₃.gpr, U₄.other _ (by decide), U₃.other _ (by decide)]
-  · exact RelCT.taint (A := taint) (τr [.edi, .esp, .esi, .ebp, .edx])
+  · exact RelCT.taint (A := taint) (τr [.edi, .esp, .esi, .ebx, .edx])
       (fun s t ⟨⟨d₁, p₁, i₁, b₁, x₁⟩, ⟨d₂, p₂, i₂, b₂, x₂⟩⟩ =>
-        agree_regs (rs := [.edi, .esp, .esi, .ebp, .edx]) fun r hr => by
+        agree_regs (rs := [.edi, .esp, .esi, .ebx, .edx]) fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl
         · rw [d₁, d₂]
