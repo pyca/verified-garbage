@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 import VerifiedGarbage.Proof.X25519.X86_64.Iter
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Fe48.X86_64.FldFast
 
 -- separate module: the plane's doubling blocks, whose kernel checks build in parallel with the field identities (`PlaneOdd`)
 
@@ -54,7 +55,8 @@ def out2 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨5, 1, fals
 def dblL : List BlkL :=
   [.lin out1 5 16 ((List.range 8).flatMap (lin1Limb pS pB)), .prod false 0 0 0, .lin out2 16 16 (lin2 pS pB), .prod false 0 0 0]
 
-theorem dbl_run : RunL parP 8 7 14 0 16 zN ptK dblL ptK := by decide +kernel
+theorem dbl_run : RunL parP 8 7 14 0 16 zN ptK dblL ptK :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem dblCode_eq : dblP.inlineAll = seqCL sqrNI mulNI dblL := by kernel_rfl
 
@@ -111,7 +113,8 @@ def entL : List BlkL := [.gen eo0 entIn0 entOut0, .prod false 0 0 0, .gen eo1 en
   .gen eo2 entIn2 entOut2, .prod false 0 0 0, .gen eo3 entIn3 entOut3, .prod false 0 0 0,
   .gen eo4 entIn4 entOut4, .prod false 0 0 0]
 
-theorem ent_run : RunL parP 8 7 14 0 16 zN entK entL ptK := by decide +kernel
+theorem ent_run : RunL parP 8 7 14 0 16 zN entK entL ptK :=
+  .of_fast (by decide) (by decide +kernel)
 
 /-- The entry's values: crypto-notes' tangent coordinates, with `H = N q² = 2 m N - N²`. -/
 def entPS {m : Nat} [NeZero m] (x y : Fin m) : PS m :=

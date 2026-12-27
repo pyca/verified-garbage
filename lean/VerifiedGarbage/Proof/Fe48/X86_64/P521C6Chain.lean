@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.FldW
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldSym
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Fe48.X86_64.FldWFast
 import all Init.Data.Nat.Bitwise.Basic
 
 /-!
@@ -89,7 +90,8 @@ def chS0 : List (List Tm) := [[⟨0, 1, false⟩], [⟨1, 1, false⟩], [⟨2, 1
 
 theorem ch_eq : (steps bodySteps).inlineAll = seqCW (.block carA) mlW chL := by kernel_rfl
 
-theorem ch_run : RunW parCh Ya Yb Yc Yo (2 ^ 39 - 1) zK chK chL chK := by decide +kernel
+theorem ch_run : RunW parCh Ya Yb Yc Yo (2 ^ 39 - 1) zK chK chL chK :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem ch_num : numbered (chL.flatMap BlkW.blks) chIds = true := by decide +kernel
 

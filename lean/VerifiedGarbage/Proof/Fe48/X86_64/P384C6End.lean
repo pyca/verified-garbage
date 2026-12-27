@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Chain
 import all Init.Data.Nat.Bitwise.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
+import VerifiedGarbage.Proof.Fe48.X86_64.FldFast
 
 -- separate module: the end of the chain and the packing, built in parallel with the window's other phases
 
@@ -70,7 +71,8 @@ def fS1 : List (List Tm) := [[⟨76, 1, false⟩], [⟨77, 1, false⟩], [⟨78,
 
 theorem f_eq : (steps finSteps).inlineAll = seqCL sqrNI mulNI fL := by kernel_rfl
 
-theorem f_run : RunL parE 8 7 14 0 64 zN fK0 fL fK1 := by decide +kernel
+theorem f_run : RunL parE 8 7 14 0 64 zN fK0 fL fK1 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem f_num : numbered (fL.map BlkL.blk) fIds = true := by decide +kernel
 
@@ -113,7 +115,8 @@ def cL : List BlkL :=
 
 theorem cp_eq : (steps [.lin [175] [⟨126, P384Plane.idLanes 0⟩]]).inlineAll = seqCL sqrNI mulNI cL := by kernel_rfl
 
-theorem cp_run : RunL parCp 8 7 14 0 64 zN fK1 cL cK1 := by decide +kernel
+theorem cp_run : RunL parCp 8 7 14 0 64 zN fK1 cL cK1 :=
+  .of_fast (by decide) (by decide +kernel)
 
 def cS : List (List Tm) := [[⟨0, 1, false⟩], [⟨1, 1, false⟩], [⟨2, 1, false⟩], [⟨3, 1, false⟩]]
 

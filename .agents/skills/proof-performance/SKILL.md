@@ -187,6 +187,12 @@ Avoid these patterns (each has cost tens of seconds in one proof):
     known bases at every instruction, cost 0.25 ms of CI for each base at
     each instruction): test first (`noBase b d`, which the kernel
     evaluates once for a list and a register);
+  * is the same for a checker whose steps are blocks of code (`RunL.of_fast`,
+    `Proof/Fe48/X86_64/FldFast.lean`): a table of values that is a term over
+    the table before is evaluated again by every later block, so force it
+    after each (`kF`), and check what a block does not touch by one fact (no
+    store reaches it) rather than by looking each part up through all the
+    stores (P-521's comb table: 302 s to 81 s);
   * leaves a numeral wider than 64 bits it changed as a term (x86's
     `Slots` masks, a bit for each byte of a region): the kernel's hash of
     a numeral is of its low 64 bits, so states that differ only above

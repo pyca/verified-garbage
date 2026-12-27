@@ -9,6 +9,7 @@ import all Init.Data.Nat.Bitwise.Basic
 import VerifiedGarbage.Proof.Fe48.X86_64.LinLoop
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 import VerifiedGarbage.Proof.X25519.X86_64.Iter
+import VerifiedGarbage.Proof.Fe48.X86_64.FldWFast
 -- separate module: the plane doubling's kernel checks, which a change to the window's other proofs should not repeat
 
 /-!
@@ -71,7 +72,8 @@ def dblL : List BlkW :=
   [.lin dO1 5 16 r1, .prod .car 0 0 0, .lin dO2 16 16 perm1, .prod (.mul false false) 0 0 0, .lin dO3 16 16 r2,
    .prod (.mul true false) 0 0 0, .lin dO4 16 16 stSt]
 
-theorem dbl_run : RunW parD Ya Yb Yc Yo (2 ^ 39 - 1) zK dbK dblL dbK := by decide +kernel
+theorem dbl_run : RunW parD Ya Yb Yc Yo (2 ^ 39 - 1) zK dbK dblL dbK :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem dblCode_eq : dblP.inlineAll = seqCW (.block carA) mlW dblL := by kernel_rfl
 
@@ -384,7 +386,8 @@ def eK1 : List EntS := [⟨158, 0, 16777217, 0⟩, ⟨158, 1, 16777217, 0⟩, �
 
 theorem e_eq : (steps entSteps).inlineAll = seqCW (.block carA) mlW eL := by kernel_rfl
 
-theorem e_run : RunW parE Ya Yb Yc Yo (2 ^ 39 - 1) zK eK eL eK1 := by decide +kernel
+theorem e_run : RunW parE Ya Yb Yc Yo (2 ^ 39 - 1) zK eK eL eK1 :=
+  .of_fast (by decide) (by decide +kernel)
 
 /-- The entry's inputs: `(x, y, 0, 1)` in the slot `IN`, and the constants (the biases, which are 0, and `c`). -/
 def eV {m : Nat} [NeZero m] (x y c : Fin m) (i : Nat) : Fin m := [x, y, 0, 1, 0, 0, 0, c].getD i 0

@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import Mathlib.Tactic.Ring
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Fe48.X86_64.P521C6Chain
+import VerifiedGarbage.Proof.Fe48.X86_64.FldWFast
 import all Init.Data.Nat.Bitwise.Basic
 
 -- separate module: the chain's first lookup and steps, built in parallel with the end's blocks
@@ -71,7 +72,8 @@ def iS1 : List (List Tm) := [[⟨8, 1, false⟩], [⟨9, 1, false⟩], [⟨10, 1
 
 theorem i_eq : (steps initSteps).inlineAll = seqCW (.block carA) mlW iL := by kernel_rfl
 
-theorem i_run : RunW parI Ya Yb Yc Yo (2 ^ 39 - 1) zK iK0 iL iK1 := by decide +kernel
+theorem i_run : RunW parI Ya Yb Yc Yo (2 ^ 39 - 1) zK iK0 iL iK1 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem i_num : numbered (iL.flatMap BlkW.blks) iIds = true := by decide +kernel
 

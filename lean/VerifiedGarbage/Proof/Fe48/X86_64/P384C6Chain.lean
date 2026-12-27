@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.FldL
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldSym
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Fe48.X86_64.FldFast
 import all Init.Data.Nat.Bitwise.Basic
 
 /-!
@@ -110,7 +111,8 @@ def chO : List (Nat × List Tm × List Tm) := [(16, [⟨11, 1, false⟩, ⟨10, 
 
 theorem ch_eq : (steps bodySteps).inlineAll = seqCL sqrNI mulNI chL := by kernel_rfl
 
-theorem ch_run : RunL parCh 8 7 14 0 64 zN chK chL chK := by decide +kernel
+theorem ch_run : RunL parCh 8 7 14 0 64 zN chK chL chK :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem ch_num : numbered (chL.map BlkL.blk) chIds = true := by decide +kernel
 

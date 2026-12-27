@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Fe48.X86_64.P521C6Chain
 import all Init.Data.Nat.Bitwise.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
+import VerifiedGarbage.Proof.Fe48.X86_64.FldWFast
 
 -- separate module: the end of the chain, built in parallel with the window's other phases
 
@@ -76,7 +77,8 @@ def fS1 : List (List Tm) := [[⟨24, 1, false⟩], [⟨25, 1, false⟩], [⟨26,
 
 theorem f_eq : (steps finSteps).inlineAll = seqCW (.block carA) mlW fL := by kernel_rfl
 
-theorem f_run : RunW parFn Ya Yb Yc Yo (2 ^ 39 - 1) zK fK0 fL fK1 := by decide +kernel
+theorem f_run : RunW parFn Ya Yb Yc Yo (2 ^ 39 - 1) zK fK0 fL fK1 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem f_num : numbered (fL.flatMap BlkW.blks) fIds = true := by decide +kernel
 

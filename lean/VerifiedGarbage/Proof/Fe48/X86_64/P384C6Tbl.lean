@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.FldSym
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Chain
+import VerifiedGarbage.Proof.Fe48.X86_64.FldFast
 import all Init.Data.Nat.Bitwise.Basic
 
 -- separate module: the table's blocks, whose kernel checks build in parallel with its field identities
@@ -1082,7 +1083,8 @@ def tK16 : List EntS := [⟨239, 0, 6, 0⟩, ⟨239, 1, 6, 0⟩, ⟨239, 2, 6, 0
 
 def tS16 : List (List Tm) := [[⟨512, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 2, false⟩], [⟨513, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 2, false⟩], [⟨514, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 2, false⟩], [⟨515, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 2, false⟩], [⟨508, 1, false⟩, ⟨395, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 2, false⟩], [⟨509, 1, false⟩, ⟨395, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 2, false⟩], [⟨510, 1, false⟩, ⟨395, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 2, false⟩], [⟨511, 1, false⟩, ⟨395, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 2, false⟩], [⟨500, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 2, false⟩], [⟨501, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 2, false⟩], [⟨502, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 2, false⟩], [⟨503, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 2, false⟩], [⟨496, 1, false⟩, ⟨395, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 2, false⟩], [⟨497, 1, false⟩, ⟨395, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 2, false⟩], [⟨498, 1, false⟩, ⟨395, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 2, false⟩], [⟨499, 1, false⟩, ⟨395, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 2, false⟩], [⟨488, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 2, false⟩], [⟨489, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 2, false⟩], [⟨490, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 2, false⟩], [⟨491, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 2, false⟩], [⟨484, 1, false⟩, ⟨394, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 2, false⟩], [⟨485, 1, false⟩, ⟨394, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 2, false⟩], [⟨486, 1, false⟩, ⟨394, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 2, false⟩], [⟨487, 1, false⟩, ⟨394, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 2, false⟩], [⟨476, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 2, false⟩], [⟨477, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 2, false⟩], [⟨478, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 2, false⟩], [⟨479, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 2, false⟩], [⟨472, 1, false⟩, ⟨394, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 2, false⟩], [⟨473, 1, false⟩, ⟨394, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 2, false⟩], [⟨474, 1, false⟩, ⟨394, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 2, false⟩], [⟨475, 1, false⟩, ⟨394, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 2, false⟩], [⟨464, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 2, false⟩], [⟨465, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 2, false⟩], [⟨466, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 2, false⟩], [⟨467, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 2, false⟩], [⟨460, 1, false⟩, ⟨393, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 2, false⟩], [⟨461, 1, false⟩, ⟨393, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 2, false⟩], [⟨462, 1, false⟩, ⟨393, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 2, false⟩], [⟨463, 1, false⟩, ⟨393, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 2, false⟩], [⟨452, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 2, false⟩], [⟨453, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 2, false⟩], [⟨454, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 2, false⟩], [⟨455, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 2, false⟩], [⟨448, 1, false⟩, ⟨393, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 2, false⟩], [⟨449, 1, false⟩, ⟨393, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 2, false⟩], [⟨450, 1, false⟩, ⟨393, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 2, false⟩], [⟨451, 1, false⟩, ⟨393, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 2, false⟩], [⟨440, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 2, false⟩], [⟨441, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 2, false⟩], [⟨442, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 2, false⟩], [⟨443, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 2, false⟩], [⟨436, 1, false⟩, ⟨392, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 2, false⟩], [⟨437, 1, false⟩, ⟨392, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 2, false⟩], [⟨438, 1, false⟩, ⟨392, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 2, false⟩], [⟨439, 1, false⟩, ⟨392, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 2, false⟩], [⟨428, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 2, false⟩], [⟨429, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 2, false⟩], [⟨430, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 2, false⟩], [⟨431, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 2, false⟩], [⟨424, 1, false⟩, ⟨392, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 2, false⟩], [⟨425, 1, false⟩, ⟨392, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 2, false⟩], [⟨426, 1, false⟩, ⟨392, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 2, false⟩], [⟨427, 1, false⟩, ⟨392, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 2, false⟩], [⟨416, 1, false⟩], [⟨417, 1, false⟩], [⟨418, 1, false⟩], [⟨419, 1, false⟩], [⟨408, 1, false⟩], [⟨409, 1, false⟩], [⟨410, 1, false⟩], [⟨411, 1, false⟩], [⟨400, 1, false⟩], [⟨401, 1, false⟩], [⟨402, 1, false⟩], [⟨403, 1, false⟩], [⟨396, 1, false⟩], [⟨397, 1, false⟩], [⟨398, 1, false⟩], [⟨399, 1, false⟩], [⟨28, 1, false⟩], [⟨29, 1, false⟩], [⟨30, 1, false⟩], [⟨31, 1, false⟩]]
 
-theorem t_run0 : RunL parT 8 7 14 0 64 zN tK0 tL0 tK1 := by decide +kernel
+theorem t_run0 : RunL parT 8 7 14 0 64 zN tK0 tL0 tK1 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num0 : numbered (tL0.map BlkL.blk) tIds0 = true := by decide +kernel
 
@@ -1090,7 +1092,8 @@ theorem t_sym0 : symRun tS0 (tL0.map BlkL.blk) tIds0 = tS1 := by decide +kernel
 
 theorem t_obl0 : oblig tS0 (tL0.map BlkL.blk) tIds0 = tO0 := by decide +kernel
 
-theorem t_run1 : RunL parT 8 7 14 0 64 zN tK1 tL1 tK2 := by decide +kernel
+theorem t_run1 : RunL parT 8 7 14 0 64 zN tK1 tL1 tK2 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num1 : numbered (tL1.map BlkL.blk) tIds1 = true := by decide +kernel
 
@@ -1098,7 +1101,8 @@ theorem t_sym1 : symRun tS1 (tL1.map BlkL.blk) tIds1 = tS2 := by decide +kernel
 
 theorem t_obl1 : oblig tS1 (tL1.map BlkL.blk) tIds1 = tO1 := by decide +kernel
 
-theorem t_run2 : RunL parT 8 7 14 0 64 zN tK2 tL2 tK3 := by decide +kernel
+theorem t_run2 : RunL parT 8 7 14 0 64 zN tK2 tL2 tK3 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num2 : numbered (tL2.map BlkL.blk) tIds2 = true := by decide +kernel
 
@@ -1106,7 +1110,8 @@ theorem t_sym2 : symRun tS2 (tL2.map BlkL.blk) tIds2 = tS3 := by decide +kernel
 
 theorem t_obl2 : oblig tS2 (tL2.map BlkL.blk) tIds2 = tO2 := by decide +kernel
 
-theorem t_run3 : RunL parT 8 7 14 0 64 zN tK3 tL3 tK4 := by decide +kernel
+theorem t_run3 : RunL parT 8 7 14 0 64 zN tK3 tL3 tK4 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num3 : numbered (tL3.map BlkL.blk) tIds3 = true := by decide +kernel
 
@@ -1114,7 +1119,8 @@ theorem t_sym3 : symRun tS3 (tL3.map BlkL.blk) tIds3 = tS4 := by decide +kernel
 
 theorem t_obl3 : oblig tS3 (tL3.map BlkL.blk) tIds3 = tO3 := by decide +kernel
 
-theorem t_run4 : RunL parT 8 7 14 0 64 zN tK4 tL4 tK5 := by decide +kernel
+theorem t_run4 : RunL parT 8 7 14 0 64 zN tK4 tL4 tK5 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num4 : numbered (tL4.map BlkL.blk) tIds4 = true := by decide +kernel
 
@@ -1122,7 +1128,8 @@ theorem t_sym4 : symRun tS4 (tL4.map BlkL.blk) tIds4 = tS5 := by decide +kernel
 
 theorem t_obl4 : oblig tS4 (tL4.map BlkL.blk) tIds4 = tO4 := by decide +kernel
 
-theorem t_run5 : RunL parT 8 7 14 0 64 zN tK5 tL5 tK6 := by decide +kernel
+theorem t_run5 : RunL parT 8 7 14 0 64 zN tK5 tL5 tK6 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num5 : numbered (tL5.map BlkL.blk) tIds5 = true := by decide +kernel
 
@@ -1130,7 +1137,8 @@ theorem t_sym5 : symRun tS5 (tL5.map BlkL.blk) tIds5 = tS6 := by decide +kernel
 
 theorem t_obl5 : oblig tS5 (tL5.map BlkL.blk) tIds5 = tO5 := by decide +kernel
 
-theorem t_run6 : RunL parT 8 7 14 0 64 zN tK6 tL6 tK7 := by decide +kernel
+theorem t_run6 : RunL parT 8 7 14 0 64 zN tK6 tL6 tK7 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num6 : numbered (tL6.map BlkL.blk) tIds6 = true := by decide +kernel
 
@@ -1138,7 +1146,8 @@ theorem t_sym6 : symRun tS6 (tL6.map BlkL.blk) tIds6 = tS7 := by decide +kernel
 
 theorem t_obl6 : oblig tS6 (tL6.map BlkL.blk) tIds6 = tO6 := by decide +kernel
 
-theorem t_run7 : RunL parT 8 7 14 0 64 zN tK7 tL7 tK8 := by decide +kernel
+theorem t_run7 : RunL parT 8 7 14 0 64 zN tK7 tL7 tK8 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num7 : numbered (tL7.map BlkL.blk) tIds7 = true := by decide +kernel
 
@@ -1146,7 +1155,8 @@ theorem t_sym7 : symRun tS7 (tL7.map BlkL.blk) tIds7 = tS8 := by decide +kernel
 
 theorem t_obl7 : oblig tS7 (tL7.map BlkL.blk) tIds7 = tO7 := by decide +kernel
 
-theorem t_run8 : RunL parT 8 7 14 0 64 zN tK8 tL8 tK9 := by decide +kernel
+theorem t_run8 : RunL parT 8 7 14 0 64 zN tK8 tL8 tK9 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num8 : numbered (tL8.map BlkL.blk) tIds8 = true := by decide +kernel
 
@@ -1154,7 +1164,8 @@ theorem t_sym8 : symRun tS8 (tL8.map BlkL.blk) tIds8 = tS9 := by decide +kernel
 
 theorem t_obl8 : oblig tS8 (tL8.map BlkL.blk) tIds8 = tO8 := by decide +kernel
 
-theorem t_run9 : RunL parT 8 7 14 0 64 zN tK9 tL9 tK10 := by decide +kernel
+theorem t_run9 : RunL parT 8 7 14 0 64 zN tK9 tL9 tK10 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num9 : numbered (tL9.map BlkL.blk) tIds9 = true := by decide +kernel
 
@@ -1162,7 +1173,8 @@ theorem t_sym9 : symRun tS9 (tL9.map BlkL.blk) tIds9 = tS10 := by decide +kernel
 
 theorem t_obl9 : oblig tS9 (tL9.map BlkL.blk) tIds9 = tO9 := by decide +kernel
 
-theorem t_run10 : RunL parT 8 7 14 0 64 zN tK10 tL10 tK11 := by decide +kernel
+theorem t_run10 : RunL parT 8 7 14 0 64 zN tK10 tL10 tK11 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num10 : numbered (tL10.map BlkL.blk) tIds10 = true := by decide +kernel
 
@@ -1170,7 +1182,8 @@ theorem t_sym10 : symRun tS10 (tL10.map BlkL.blk) tIds10 = tS11 := by decide +ke
 
 theorem t_obl10 : oblig tS10 (tL10.map BlkL.blk) tIds10 = tO10 := by decide +kernel
 
-theorem t_run11 : RunL parT 8 7 14 0 64 zN tK11 tL11 tK12 := by decide +kernel
+theorem t_run11 : RunL parT 8 7 14 0 64 zN tK11 tL11 tK12 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num11 : numbered (tL11.map BlkL.blk) tIds11 = true := by decide +kernel
 
@@ -1178,7 +1191,8 @@ theorem t_sym11 : symRun tS11 (tL11.map BlkL.blk) tIds11 = tS12 := by decide +ke
 
 theorem t_obl11 : oblig tS11 (tL11.map BlkL.blk) tIds11 = tO11 := by decide +kernel
 
-theorem t_run12 : RunL parT 8 7 14 0 64 zN tK12 tL12 tK13 := by decide +kernel
+theorem t_run12 : RunL parT 8 7 14 0 64 zN tK12 tL12 tK13 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num12 : numbered (tL12.map BlkL.blk) tIds12 = true := by decide +kernel
 
@@ -1186,7 +1200,8 @@ theorem t_sym12 : symRun tS12 (tL12.map BlkL.blk) tIds12 = tS13 := by decide +ke
 
 theorem t_obl12 : oblig tS12 (tL12.map BlkL.blk) tIds12 = tO12 := by decide +kernel
 
-theorem t_run13 : RunL parT 8 7 14 0 64 zN tK13 tL13 tK14 := by decide +kernel
+theorem t_run13 : RunL parT 8 7 14 0 64 zN tK13 tL13 tK14 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num13 : numbered (tL13.map BlkL.blk) tIds13 = true := by decide +kernel
 
@@ -1194,7 +1209,8 @@ theorem t_sym13 : symRun tS13 (tL13.map BlkL.blk) tIds13 = tS14 := by decide +ke
 
 theorem t_obl13 : oblig tS13 (tL13.map BlkL.blk) tIds13 = tO13 := by decide +kernel
 
-theorem t_run14 : RunL parT 8 7 14 0 64 zN tK14 tL14 tK15 := by decide +kernel
+theorem t_run14 : RunL parT 8 7 14 0 64 zN tK14 tL14 tK15 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num14 : numbered (tL14.map BlkL.blk) tIds14 = true := by decide +kernel
 
@@ -1202,7 +1218,8 @@ theorem t_sym14 : symRun tS14 (tL14.map BlkL.blk) tIds14 = tS15 := by decide +ke
 
 theorem t_obl14 : oblig tS14 (tL14.map BlkL.blk) tIds14 = tO14 := by decide +kernel
 
-theorem t_run15 : RunL parT 8 7 14 0 64 zN tK15 tL15 tK16 := by decide +kernel
+theorem t_run15 : RunL parT 8 7 14 0 64 zN tK15 tL15 tK16 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num15 : numbered (tL15.map BlkL.blk) tIds15 = true := by decide +kernel
 

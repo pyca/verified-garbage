@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Fe48.X86_64.P384EcdhConst
 import Mathlib.Tactic.Ring
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Chain
+import VerifiedGarbage.Proof.Fe48.X86_64.FldFast
 import all Init.Data.Nat.Bitwise.Basic
 
 -- separate module: the chain's first lookup and steps, built in parallel with the end's blocks
@@ -66,7 +67,8 @@ def iS1 : List (List Tm) := [[⟨32, 1, false⟩], [⟨33, 1, false⟩], [⟨34,
 
 theorem i_eq : (steps initSteps).inlineAll = seqCL sqrNI mulNI iL := by kernel_rfl
 
-theorem i_run : RunL parI 8 7 14 0 64 zN iK0 iL iK1 := by decide +kernel
+theorem i_run : RunL parI 8 7 14 0 64 zN iK0 iL iK1 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem i_num : numbered (iL.map BlkL.blk) iIds = true := by decide +kernel
 

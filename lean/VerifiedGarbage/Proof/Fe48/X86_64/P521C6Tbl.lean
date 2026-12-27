@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P521C6
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Fe48.X86_64.P521C6Chain
+import VerifiedGarbage.Proof.Fe48.X86_64.FldWFast
 import all Init.Data.Nat.Bitwise.Basic
 
 -- separate module: the table's blocks, whose kernel checks build in parallel with its field identities
@@ -1194,7 +1195,8 @@ def tK16 : List EntS := [⟨447, 0, 16777217, 0⟩, ⟨447, 1, 16777217, 0⟩, �
 
 def tS16 : List (List Tm) := [[⟨512, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 3, false⟩], [⟨513, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 3, false⟩], [⟨514, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 3, false⟩], [⟨515, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 3, false⟩], [⟨508, 1, false⟩, ⟨395, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 3, false⟩], [⟨509, 1, false⟩, ⟨395, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 3, false⟩], [⟨510, 1, false⟩, ⟨395, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 3, false⟩], [⟨511, 1, false⟩, ⟨395, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 3, false⟩], [⟨500, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 3, false⟩], [⟨501, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 3, false⟩], [⟨502, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 3, false⟩], [⟨503, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 3, false⟩], [⟨496, 1, false⟩, ⟨395, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 3, false⟩], [⟨497, 1, false⟩, ⟨395, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 3, false⟩], [⟨498, 1, false⟩, ⟨395, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 3, false⟩], [⟨499, 1, false⟩, ⟨395, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 3, false⟩], [⟨488, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 3, false⟩], [⟨489, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 3, false⟩], [⟨490, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 3, false⟩], [⟨491, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 3, false⟩], [⟨484, 1, false⟩, ⟨394, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 3, false⟩], [⟨485, 1, false⟩, ⟨394, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 3, false⟩], [⟨486, 1, false⟩, ⟨394, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 3, false⟩], [⟨487, 1, false⟩, ⟨394, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 3, false⟩], [⟨476, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 3, false⟩], [⟨477, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 3, false⟩], [⟨478, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 3, false⟩], [⟨479, 2, false⟩, ⟨406, 2, true⟩, ⟨28, 3, false⟩], [⟨472, 1, false⟩, ⟨394, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 3, false⟩], [⟨473, 1, false⟩, ⟨394, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 3, false⟩], [⟨474, 1, false⟩, ⟨394, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 3, false⟩], [⟨475, 1, false⟩, ⟨394, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 3, false⟩], [⟨464, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 3, false⟩], [⟨465, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 3, false⟩], [⟨466, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 3, false⟩], [⟨467, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 3, false⟩], [⟨460, 1, false⟩, ⟨393, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 3, false⟩], [⟨461, 1, false⟩, ⟨393, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 3, false⟩], [⟨462, 1, false⟩, ⟨393, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 3, false⟩], [⟨463, 1, false⟩, ⟨393, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 3, false⟩], [⟨452, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 3, false⟩], [⟨453, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 3, false⟩], [⟨454, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 3, false⟩], [⟨455, 2, false⟩, ⟨405, 2, true⟩, ⟨28, 3, false⟩], [⟨448, 1, false⟩, ⟨393, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 3, false⟩], [⟨449, 1, false⟩, ⟨393, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 3, false⟩], [⟨450, 1, false⟩, ⟨393, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 3, false⟩], [⟨451, 1, false⟩, ⟨393, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 3, false⟩], [⟨440, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 3, false⟩], [⟨441, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 3, false⟩], [⟨442, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 3, false⟩], [⟨443, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 3, false⟩], [⟨436, 1, false⟩, ⟨392, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 3, false⟩], [⟨437, 1, false⟩, ⟨392, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 3, false⟩], [⟨438, 1, false⟩, ⟨392, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 3, false⟩], [⟨439, 1, false⟩, ⟨392, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 3, false⟩], [⟨428, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 3, false⟩], [⟨429, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 3, false⟩], [⟨430, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 3, false⟩], [⟨431, 2, false⟩, ⟨404, 2, true⟩, ⟨28, 3, false⟩], [⟨424, 1, false⟩, ⟨392, 1, true⟩, ⟨388, 1, true⟩, ⟨28, 3, false⟩], [⟨425, 1, false⟩, ⟨392, 1, true⟩, ⟨389, 1, true⟩, ⟨28, 3, false⟩], [⟨426, 1, false⟩, ⟨392, 1, true⟩, ⟨390, 1, true⟩, ⟨28, 3, false⟩], [⟨427, 1, false⟩, ⟨392, 1, true⟩, ⟨391, 1, true⟩, ⟨28, 3, false⟩], [⟨416, 1, false⟩], [⟨417, 1, false⟩], [⟨418, 1, false⟩], [⟨419, 1, false⟩], [⟨408, 1, false⟩], [⟨409, 1, false⟩], [⟨410, 1, false⟩], [⟨411, 1, false⟩], [⟨400, 1, false⟩], [⟨401, 1, false⟩], [⟨402, 1, false⟩], [⟨403, 1, false⟩], [⟨396, 1, false⟩], [⟨397, 1, false⟩], [⟨398, 1, false⟩], [⟨399, 1, false⟩], [⟨28, 1, false⟩], [⟨29, 1, false⟩], [⟨30, 1, false⟩], [⟨31, 1, false⟩]]
 
-theorem t_run0 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK0 tL0 tK1 := by decide +kernel
+theorem t_run0 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK0 tL0 tK1 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num0 : numbered (tL0.flatMap BlkW.blks) tIds0 = true := by decide +kernel
 
@@ -1202,7 +1204,8 @@ theorem t_sym0 : symRun tS0 (tL0.flatMap BlkW.blks) tIds0 = tS1 := by decide +ke
 
 theorem t_obl0 : oblig tS0 (tL0.flatMap BlkW.blks) tIds0 = tO0 := by decide +kernel
 
-theorem t_run1 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK1 tL1 tK2 := by decide +kernel
+theorem t_run1 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK1 tL1 tK2 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num1 : numbered (tL1.flatMap BlkW.blks) tIds1 = true := by decide +kernel
 
@@ -1210,7 +1213,8 @@ theorem t_sym1 : symRun tS1 (tL1.flatMap BlkW.blks) tIds1 = tS2 := by decide +ke
 
 theorem t_obl1 : oblig tS1 (tL1.flatMap BlkW.blks) tIds1 = tO1 := by decide +kernel
 
-theorem t_run2 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK2 tL2 tK3 := by decide +kernel
+theorem t_run2 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK2 tL2 tK3 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num2 : numbered (tL2.flatMap BlkW.blks) tIds2 = true := by decide +kernel
 
@@ -1218,7 +1222,8 @@ theorem t_sym2 : symRun tS2 (tL2.flatMap BlkW.blks) tIds2 = tS3 := by decide +ke
 
 theorem t_obl2 : oblig tS2 (tL2.flatMap BlkW.blks) tIds2 = tO2 := by decide +kernel
 
-theorem t_run3 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK3 tL3 tK4 := by decide +kernel
+theorem t_run3 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK3 tL3 tK4 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num3 : numbered (tL3.flatMap BlkW.blks) tIds3 = true := by decide +kernel
 
@@ -1226,7 +1231,8 @@ theorem t_sym3 : symRun tS3 (tL3.flatMap BlkW.blks) tIds3 = tS4 := by decide +ke
 
 theorem t_obl3 : oblig tS3 (tL3.flatMap BlkW.blks) tIds3 = tO3 := by decide +kernel
 
-theorem t_run4 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK4 tL4 tK5 := by decide +kernel
+theorem t_run4 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK4 tL4 tK5 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num4 : numbered (tL4.flatMap BlkW.blks) tIds4 = true := by decide +kernel
 
@@ -1234,7 +1240,8 @@ theorem t_sym4 : symRun tS4 (tL4.flatMap BlkW.blks) tIds4 = tS5 := by decide +ke
 
 theorem t_obl4 : oblig tS4 (tL4.flatMap BlkW.blks) tIds4 = tO4 := by decide +kernel
 
-theorem t_run5 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK5 tL5 tK6 := by decide +kernel
+theorem t_run5 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK5 tL5 tK6 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num5 : numbered (tL5.flatMap BlkW.blks) tIds5 = true := by decide +kernel
 
@@ -1242,7 +1249,8 @@ theorem t_sym5 : symRun tS5 (tL5.flatMap BlkW.blks) tIds5 = tS6 := by decide +ke
 
 theorem t_obl5 : oblig tS5 (tL5.flatMap BlkW.blks) tIds5 = tO5 := by decide +kernel
 
-theorem t_run6 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK6 tL6 tK7 := by decide +kernel
+theorem t_run6 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK6 tL6 tK7 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num6 : numbered (tL6.flatMap BlkW.blks) tIds6 = true := by decide +kernel
 
@@ -1250,7 +1258,8 @@ theorem t_sym6 : symRun tS6 (tL6.flatMap BlkW.blks) tIds6 = tS7 := by decide +ke
 
 theorem t_obl6 : oblig tS6 (tL6.flatMap BlkW.blks) tIds6 = tO6 := by decide +kernel
 
-theorem t_run7 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK7 tL7 tK8 := by decide +kernel
+theorem t_run7 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK7 tL7 tK8 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num7 : numbered (tL7.flatMap BlkW.blks) tIds7 = true := by decide +kernel
 
@@ -1258,7 +1267,8 @@ theorem t_sym7 : symRun tS7 (tL7.flatMap BlkW.blks) tIds7 = tS8 := by decide +ke
 
 theorem t_obl7 : oblig tS7 (tL7.flatMap BlkW.blks) tIds7 = tO7 := by decide +kernel
 
-theorem t_run8 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK8 tL8 tK9 := by decide +kernel
+theorem t_run8 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK8 tL8 tK9 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num8 : numbered (tL8.flatMap BlkW.blks) tIds8 = true := by decide +kernel
 
@@ -1266,7 +1276,8 @@ theorem t_sym8 : symRun tS8 (tL8.flatMap BlkW.blks) tIds8 = tS9 := by decide +ke
 
 theorem t_obl8 : oblig tS8 (tL8.flatMap BlkW.blks) tIds8 = tO8 := by decide +kernel
 
-theorem t_run9 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK9 tL9 tK10 := by decide +kernel
+theorem t_run9 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK9 tL9 tK10 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num9 : numbered (tL9.flatMap BlkW.blks) tIds9 = true := by decide +kernel
 
@@ -1274,7 +1285,8 @@ theorem t_sym9 : symRun tS9 (tL9.flatMap BlkW.blks) tIds9 = tS10 := by decide +k
 
 theorem t_obl9 : oblig tS9 (tL9.flatMap BlkW.blks) tIds9 = tO9 := by decide +kernel
 
-theorem t_run10 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK10 tL10 tK11 := by decide +kernel
+theorem t_run10 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK10 tL10 tK11 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num10 : numbered (tL10.flatMap BlkW.blks) tIds10 = true := by decide +kernel
 
@@ -1282,7 +1294,8 @@ theorem t_sym10 : symRun tS10 (tL10.flatMap BlkW.blks) tIds10 = tS11 := by decid
 
 theorem t_obl10 : oblig tS10 (tL10.flatMap BlkW.blks) tIds10 = tO10 := by decide +kernel
 
-theorem t_run11 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK11 tL11 tK12 := by decide +kernel
+theorem t_run11 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK11 tL11 tK12 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num11 : numbered (tL11.flatMap BlkW.blks) tIds11 = true := by decide +kernel
 
@@ -1290,9 +1303,11 @@ theorem t_sym11 : symRun tS11 (tL11.flatMap BlkW.blks) tIds11 = tS12 := by decid
 
 theorem t_obl11 : oblig tS11 (tL11.flatMap BlkW.blks) tIds11 = tO11 := by decide +kernel
 
-theorem t_run12a : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK12 tL12a tK12m := by decide +kernel
+theorem t_run12a : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK12 tL12a tK12m :=
+  .of_fast (by decide) (by decide +kernel)
 
-theorem t_run12b : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK12m tL12b tK13 := by decide +kernel
+theorem t_run12b : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK12m tL12b tK13 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num12 : numbered (tL12.flatMap BlkW.blks) tIds12 = true := by decide +kernel
 
@@ -1300,9 +1315,11 @@ theorem t_sym12 : symRun tS12 (tL12.flatMap BlkW.blks) tIds12 = tS13 := by decid
 
 theorem t_obl12 : oblig tS12 (tL12.flatMap BlkW.blks) tIds12 = tO12 := by decide +kernel
 
-theorem t_run13a : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK13 tL13a tK13m := by decide +kernel
+theorem t_run13a : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK13 tL13a tK13m :=
+  .of_fast (by decide) (by decide +kernel)
 
-theorem t_run13b : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK13m tL13b tK14 := by decide +kernel
+theorem t_run13b : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK13m tL13b tK14 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num13 : numbered (tL13.flatMap BlkW.blks) tIds13 = true := by decide +kernel
 
@@ -1310,9 +1327,11 @@ theorem t_sym13 : symRun tS13 (tL13.flatMap BlkW.blks) tIds13 = tS14 := by decid
 
 theorem t_obl13 : oblig tS13 (tL13.flatMap BlkW.blks) tIds13 = tO13 := by decide +kernel
 
-theorem t_run14a : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK14 tL14a tK14m := by decide +kernel
+theorem t_run14a : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK14 tL14a tK14m :=
+  .of_fast (by decide) (by decide +kernel)
 
-theorem t_run14b : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK14m tL14b tK15 := by decide +kernel
+theorem t_run14b : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK14m tL14b tK15 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num14 : numbered (tL14.flatMap BlkW.blks) tIds14 = true := by decide +kernel
 
@@ -1320,7 +1339,8 @@ theorem t_sym14 : symRun tS14 (tL14.flatMap BlkW.blks) tIds14 = tS15 := by decid
 
 theorem t_obl14 : oblig tS14 (tL14.flatMap BlkW.blks) tIds14 = tO14 := by decide +kernel
 
-theorem t_run15 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK15 tL15 tK16 := by decide +kernel
+theorem t_run15 : RunW parT Ya Yb Yc Yo (2 ^ 39 - 1) zK tK15 tL15 tK16 :=
+  .of_fast (by decide) (by decide +kernel)
 
 theorem t_num15 : numbered (tL15.flatMap BlkW.blks) tIds15 = true := by decide +kernel
 
