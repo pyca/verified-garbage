@@ -40,8 +40,12 @@ def mulQP521Comb (c : Cfg := p521xi) : Prog isa :=
   .seq (.block (Cfg.maskK c ++ oddScalar 9 c.C.n (c.sl K) Impl.Fe48.X86_64.P521.S1)) <|
   .seq (Impl.Fe48.X86_64.P521C6.combWin c.MP') (.block (Cfg.fixSign c))
 
-/-- `vg_ecdh_p521_ifma`. -/
-def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521xi (mulQP521Comb p521xi)
+/-- The six-base comb (`mulQP521Comb`) as a function of its own, `vg_p521_comb6_ifma`, which ECDSA's verifier with
+AVX512_IFMA shares. -/
+def callComb521 : Prog isa := .call "vg_p521_comb6_ifma" (mulQP521Comb p521xi)
+
+/-- `vg_ecdh_p521_ifma`: `[d]P` by the six-base comb (`callComb521`). -/
+def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521xi callComb521
 
 /-- `vg_ecdh_p521_avx2` without ADX: its scalar products without BMI2 and ADX (`p521xNoAdx`). -/
 def exchangeP521Avx2NoAdx : Prog isa := Cfg.exchangeWith p521xNoAdx.divs (mulQP521Vec .avx2 Impl.Fe48.X86_64.P521.Avx2.partNoAdx p521xNoAdx.divs)
@@ -54,7 +58,7 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p521_ifma` as emitted: its code, then its cleanup. -/
-def exchangeP521Ifma.body : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Ifma
+def exchangeP521Ifma.body : Prog isa := scrubAll .evex 32 24 _root_.VG.Impl.Ecdh.X86_64.exchangeP521Ifma
 
 /-- `exchangeP521Ifma.body` in a frame record of Go's shape (`Impl.Frame.X86_64.goFramed`). -/
 def exchangeP521Ifma : Prog isa := Impl.Frame.X86_64.goFramed exchangeP521Ifma.body

@@ -89,8 +89,8 @@ theorem sat_specC :
   sig_and_intros
   all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
 
-theorem sat_specC16 :
-    (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 16
+theorem sat_specC24 :
+    (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 24
       Spec.Ecdh.P521.scratchWords).pre satStateC := by
   have held : ∀ i < constsWords.length, satStateC.mem.readW (satStateC.syms "VG_P521_ECDH_IFMA" +
       BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0 := satMemC_held
@@ -164,19 +164,19 @@ theorem implies_stackSC {c : String × List (BitVec 64)} {cs : List (String × L
   ⟨fun s hs => h.pre s (pre_stack0_SC hs), fun s s' hs hp => h.post s s' (pre_stack0_SC hs) hp,
     fun s₁ s₂ h₁ h₂ hp => h.pub s₁ s₂ (pre_stack0_SC h₁) (pre_stack0_SC h₂) hp, hsat⟩
 
-/-- The contract with 16 bytes of stack, for the calls' return addresses (nested two deep). -/
-theorem implies16C :
-    ecdhX86_64WC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 16
+/-- The contract with 24 bytes of stack, for the calls' return addresses (nested three deep). -/
+theorem implies24C :
+    ecdhX86_64WC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 24
       Spec.Ecdh.P521.scratchWords) :=
-  implies_stackSC impliesC ⟨satStateC, sat_specC16⟩
+  implies_stackSC impliesC ⟨satStateC, sat_specC24⟩
 
 /-- The output is apart from the calls' return addresses. -/
-theorem ecdh_patch16C (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 16
+theorem ecdh_patch24C (s b : State) (hv : Mem) (u : Nat → BitVec 64)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 24
       Spec.Ecdh.P521.scratchWords).pre s)
-    (hp : ecdhX86_64WC.post s b) : ecdhX86_64WC.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies16C.pre s hs
-  have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 1) hs) (p := s.gpr .rdi) (n := 66)
+    (hp : ecdhX86_64WC.post s b) : ecdhX86_64WC.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies24C.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 2) hs) (p := s.gpr .rdi) (n := 66)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64WC, ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 

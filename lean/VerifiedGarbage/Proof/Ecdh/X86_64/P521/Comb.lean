@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Ecdh.X86_64.P521.VerifiedIfma
 public import VerifiedGarbage.Proof.Ecdh.X86_64.P521.ContractC
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521C6
 import VerifiedGarbage.Proof.Fe48.X86_64.P521C6Win
+public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacOddG
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -89,8 +90,12 @@ theorem ConstsG.keep {base : Addr} {s s' : State} (h : ConstsG base s) (hy : s'.
 def mulQC : Prog isa := .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p521xi ++ oddScalar 9 p521xi.C.n (p521xi.sl K) Impl.Fe48.X86_64.P521.S1))
   (.seq (Impl.Fe48.X86_64.P521C6.combWin p521xi.MP').inlineAll (.block (Impl.Ecdh.X86_64.Cfg.fixSign p521xi)))
 
+/-- What the multiplication with the comb writes, before the power: `R`, `T0` to `T2`, `T4` to `K`, the slots past
+`D` to `RR`, and everything past the table of `k`'s bits. -/
+def cWP : List (Nat × Nat) := [(1072, 288), (1704, 288), (1992, 144), (2224, 144), (2440, 272), (3328, 13056)]
+
 /-- What the multiplication with the comb and the power write. -/
-private def cW : List (Nat × Nat) := (2296, 72) :: (1704, 72) :: (2224, 72) :: (4024, 72) :: (1144, 72) :: zW ++ pwW p521xi
+private def cW : List (Nat × Nat) := cWP ++ pwW p521xi
 
 private theorem mulQC_w : MulW p521xi cW := ⟨by unfold FixedOk; decide, by decide, by decide⟩
 
@@ -100,10 +105,18 @@ private theorem point_inl : (Impl.Fe48.X86_64.P521.point p521xi.MP').inlineAll =
 private theorem toW_inl : (Impl.Fe48.X86_64.P521.toW p521xi.MP').inlineAll = (Impl.Fe48.X86_64.P521.toW p521xi.MP').inline := by
   kernel_rfl
 
-/-- The comb computes `[d]P` on P-521, reading the static table of its constants. -/
-private theorem mulQC_ok (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (hL : Law Spec.P521.curve)
-    (hO : PrimeOrder Spec.P521.curve) (hK : KilledByN Spec.P521.curve) : MulOkG p521xi mulQC cW [16384] ConstsG := by
-  intro base s hs hZ hG g F hbp P hP hpx hpy hrep _ _ _ k hk hk8 ht₀ rest R h
+/-- The multiplication with the comb, before the power: `[k]P` at `R` in projective coordinates, for a caller other
+than the exchange (verification) as for the exchange. -/
+theorem mulQCP_ok (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (hL : Law Spec.P521.curve)
+    (hO : PrimeOrder Spec.P521.curve) (hK : KilledByN Spec.P521.curve) {base : Addr} {s : State}
+    (hs : Scr s base size) (hZ : Scr s base 16384) (hG : ConstsG base s) {g : Reg → BitVec 64}
+    (F : Fixed p521xi base g s.mem) {P : Point p521xi.C} (hP : onCurve p521xi.C P = true)
+    (hpx : sv p521xi base s PX < p521xi.C.p) (hpy : sv p521xi base s PY < p521xi.C.p)
+    (hrep : Rep p521xi.C (tmv p521xi.C p521xi.n base s (p521xi.sl PX)) (tmv p521xi.C p521xi.n base s (p521xi.sl PY))
+      (tmv p521xi.C p521xi.n base s (p521xi.sl ONEP)) P)
+    {k : Nat} (hk : sv p521xi base s K = k) (hk8 : k < 2 ^ (8 * p521xi.C.len))
+    (ht₀ : s.mem (off base (bitsAt p521xi.n 0)) = if k.testBit 0 then 1 else 0) :
+    WP isa mulQC.inline s (MulPostP p521xi cWP base g P k s) := by
   have hc := (p521xi_ok hI hII).toBaseCfgOk
   have h7 : p521xi.n < 10 := by decide
   have e0 : mulQC.inline = .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p521xi ++ oddScalar 9 p521xi.C.n (p521xi.sl K) Impl.Fe48.X86_64.P521.S1))
@@ -112,7 +125,7 @@ private theorem mulQC_ok (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.
     rw [Proof.Fe48.X86_64.P384.inline_inlineAll]
     rfl
   rw [e0]
-  refine WP.seq (WP.seq (WP.mono_syms (odd_ok hI hII hs hk hk8) fun a ⟨sa, ka, Ua, ea⟩ ya => ?_))
+  refine WP.seq (WP.mono_syms (odd_ok hI hII hs hk hk8) fun a ⟨sa, ka, Ua, ea⟩ ya => ?_)
   have Fa := F.unch h7 hs.nowrap (by unfold FixedOk; decide) Ua
   have h10 : (1 : Fe Cv) ≠ 0 := by decide +kernel
   have ez : tmv Cv p521xi.n base s (p521xi.sl ONEP) = 1 := tm_one hc.p_odd F.onep
@@ -121,8 +134,7 @@ private theorem mulQC_ok (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.
   have ey : wordsVal a.mem base 3160 9 = wordsVal s.mem base 3160 9 := Ua.wordsVal (by decide) (by decide)
   have hj' : InvJ Cv (tm base a.mem 2800) (tm base a.mem 3160) 1 P := by
     rw [tm_eq ex, tm_eq ey, ← tm9 (s := s) n9, ← tm9 (s := s) n9]; exact hj
-  have za : Scr a base 16384 := ⟨sa.rdi, by rw [ka.wr]; exact (hZ _ (List.mem_singleton_self _)).wr,
-    (hZ _ (List.mem_singleton_self _)).nowrap⟩
+  have za : Scr a base 16384 := ⟨sa.rdi, by rw [ka.wr]; exact hZ.wr, hZ.nowrap⟩
   have hCa : ConstsAt base (s.syms constsName) a := by
     rw [← ya]; exact (hG.keep ya ka.rd (Unch.beyond Ua (by decide))).at
   refine WP.seq (WP.mono (VG.Proof.Fe48.X86_64.P521C6.combWin_ok mp point_inl toW_inl hL hO (p521xi_ok hI hII).am3 hP hP0
@@ -130,27 +142,49 @@ private theorem mulQC_ok (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.
   have Fb := Fa.unch h7 hs.nowrap (by unfold FixedOk; decide) Ub
   have sb : Scr b base 8192 := sa.of_keepRegs kb (by decide)
   have tb : b.mem (off base 3304) = if k.testBit 0 then 1 else 0 :=
-    ((Ub.byte (by decide) (by decide)).trans (Ua.byte (by decide) (by decide))).trans (ht₀ 0 (by decide))
+    ((Ub.byte (by decide) (by decide)).trans (Ua.byte (by decide) (by decide))).trans ht₀
   refine WP.mono (fix_ok hI hII sb Fb (lb _ (by simp)) tb) fun c ⟨sc, kc, Uc, ec⟩ => ?_
   have Fc := Fb.unch h7 hs.nowrap (by unfold FixedOk; decide) Uc
   have zc : wordsVal c.mem base 1216 9 = wordsVal b.mem base 1216 9 := Uc.wordsVal (by decide) (by decide)
   have xc : wordsVal c.mem base 1072 9 = wordsVal b.mem base 1072 9 := Uc.wordsVal (by decide) (by decide)
-  have rz : wordsVal c.mem base 1216 9 < p := by rw [zc]; exact lb _ (by simp)
-  refine WP.seq (WP.mono (pPow_ok hc sc (modP_of hc Fc.mp) rz) fun d ⟨kd, Ud, ld, vd⟩ => h d ?_)
-  have kk := ((ka.mono (by decide)).trans kb).trans ((kc.mono (by decide)).trans kd)
-  have xd : wordsVal d.mem base 1072 9 = wordsVal c.mem base 1072 9 := Ud.wordsVal (by decide) (by decide)
-  have yd : wordsVal d.mem base 1144 9 = wordsVal c.mem base 1144 9 := Ud.wordsVal (by decide) (by decide)
-  have zd : wordsVal d.mem base 1216 9 = wordsVal c.mem base 1216 9 := Ud.wordsVal (by decide) (by decide)
-  refine ⟨sc.of_keepRegs kd (by decide), kk.rd, kk.wr, ((Ua.trans Ub).trans (Uc.trans Ud)).cover (by decide), fun h1 hn => ?_, ld, ?_, ?_⟩
+  have hyl : wordsVal b.mem base 1144 9 < p := lb 1144 (by simp)
+  refine ⟨(((ka.mono (by decide)).trans kb).trans (kc.mono (by decide)) : KeepRegs (invClob 9) s c).mono (by decide), sc, Fc, ((Ua.trans Ub).trans Uc).cover (by decide),
+    fun h1 hn => ?_, ?_, ?_, ?_⟩
   · have e := ea hn
     have q := rb (by rw [e]; exact ⟨OddWin.oddK_odd (by decide +kernel) (Nat.le_of_lt hn), (OddWin.oddK_lt h1 hn).2⟩)
     unfold RepR at q
     rw [e] at q
     simp only [zmul, Int.natCast_nonneg, ↓reduceIte, Int.toNat_natCast] at q
     rw [← tm9 (s := b) n9, ← tm9 (s := b) n9, ← tm9 (s := b) n9] at q
-    exact rep_fix hL hK hP (xd.trans xc) (zd.trans zc) (yd.trans ec) (lb 1144 (by simp)) h1 hn q
+    exact rep_fix hL hK hP xc zc ec hyl h1 hn q
+  · exact lt_of_eq_of_lt xc (lb 1072 (by simp))
+  · show wordsVal c.mem base 1144 9 < p
+    rw [ec]
+    split
+    · exact hyl
+    · exact Nat.mod_lt _ (by decide +kernel)
+  · exact lt_of_eq_of_lt zc (lb _ (by simp))
+
+/-- The comb computes `[d]P` on P-521, reading the static table of its constants. -/
+private theorem mulQC_ok (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (hL : Law Spec.P521.curve)
+    (hO : PrimeOrder Spec.P521.curve) (hK : KilledByN Spec.P521.curve) : MulOkG p521xi mulQC cW [16384] ConstsG := by
+  intro base s hs hZ hG g F _ P hP hpx hpy hrep _ _ _ k hk hk8 ht₀ rest R h
+  have hc := (p521xi_ok hI hII).toBaseCfgOk
+  refine WP.seq (WP.mono (mulQCP_ok hI hII hL hO hK hs (hZ _ (List.mem_singleton_self _)) hG F hP hpx hpy hrep hk hk8
+    (ht₀ 0 (by decide))) fun c H => ?_)
+  refine WP.seq (WP.mono (pPow_ok hc H.scr (modP_of hc H.fixed.mp) H.rz_lt) fun d ⟨kd, Ud, ld, vd⟩ => h d ?_)
+  have xd : wordsVal d.mem base (p521xi.sl RX) p521xi.n = wordsVal c.mem base (p521xi.sl RX) p521xi.n :=
+    Ud.wordsVal (by decide) (by decide)
+  have yd : wordsVal d.mem base (p521xi.sl RY) p521xi.n = wordsVal c.mem base (p521xi.sl RY) p521xi.n :=
+    Ud.wordsVal (by decide) (by decide)
+  have zd : wordsVal d.mem base (p521xi.sl RZ) p521xi.n = wordsVal c.mem base (p521xi.sl RZ) p521xi.n :=
+    Ud.wordsVal (by decide) (by decide)
+  refine ⟨H.scr.of_keepRegs kd (by decide), by rw [kd.rd, H.keep.rd], by rw [kd.wr, H.keep.wr],
+    (H.unch.trans Ud).cover (by decide), fun h1 hn => ?_, ld, ?_, ?_⟩
+  · rw [tmv9 xd, tmv9 yd, tmv9 zd]
+    exact H.q h1 hn
   · exact pow_tm zd vd
-  · exact lt_of_eq_of_lt zd rz
+  · exact lt_of_eq_of_lt zd H.rz_lt
 
 theorem pre_of_xC {s : State} (h : ecdhX86_64WC.pre s) :
     EPreR p521xi [16384] [⟨s.syms constsName, 8 * constsWords.length⟩] (nw s) := by
@@ -215,10 +249,11 @@ theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64WC.pre ecdhX86_64WC.pub exchan
       · exact h4
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
-/-- What the proof of `Verified` needs of the exchange's code: its calls are nested two deep, and inlined at every
-depth it is the code the proofs run. -/
+/-- What the proof of `Verified` needs of the exchange's code: its calls are nested three deep (the exchange calls the
+comb, which calls the products and the plane doubling, which call the carries), and inlined at every depth it is the
+code the proofs run. -/
 structure CombCode (code : Prog isa) : Prop where
-  ok : code.InlineOkN 2 = true
+  ok : code.InlineOkN 3 = true
   all : (code.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521xi mulQC true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
@@ -239,14 +274,14 @@ theorem ecdh_verified_comb {code : Prog isa} (h : CombCode code) (hL : Weierstra
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hK : Weierstrass.KilledByN Spec.P521.curve) :
     Verified X86_64.target code (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst
-      (X86_64.abi.withConsts ecdhConsts) 16 Spec.Ecdh.P521.scratchWords) :=
+      (X86_64.abi.withConsts ecdhConsts) 24 Spec.Ecdh.P521.scratchWords) :=
   Verified.of_inlineAll_ct h.ok (by decide)
     (fun s hs => ecdh_abi_ofWC
       (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithKG_ok (p521xi_ok hI hII).toBaseCfgOk hL (mulQC_ok hI hII hL hO hK)
         mulQC_w (pre_of_xC hs) (fun _ hy hrd hb => (consts_start hs).keep hy hrd hb) true
         (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.park; rw [exchangeWith_inline] at k; exact k)) (h.all ▸ h.tail)))
       (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll h.fp)) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
-    h.ct implies16C (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) ecdh_patch16C
+    h.ct implies24C (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) ecdh_patch24C
 
 
 
@@ -257,10 +292,10 @@ meets its contract in constant time and returns without secret residue. -/
 theorem exchangeIfma_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.body
-      (Spec.Ecdh.P521.exchangeApi.contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P521C6.ecdhConsts) 16) 32 :=
+      (Spec.Ecdh.P521.exchangeApi.contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P521C6.ecdhConsts) 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
     { code := exchangeP521Ifma
-      stack := 16
+      stack := 24
       verified := ecdh_verified_comb combCode_ifma hL hI hII hO hK
       spSafe := exchangeIfma_codeSp } .evex
       (VG.Proof.EcKey.X86_64.Scrub.exchangeOut_consts _ _ Impl.Fe48.X86_64.P521C6.ecdhConsts Spec.Ecdh.P521.scratchWords)
@@ -269,8 +304,8 @@ theorem exchangeIfma_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hI : 
 theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Ifma
-      (Spec.Ecdh.P521.exchangeApi.contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P521C6.ecdhConsts) (16 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := exchangeP521Ifma) (n := 16) (exchangeIfma_scrubbed.body hL hI hII hO hK)
+      (Spec.Ecdh.P521.exchangeApi.contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P521C6.ecdhConsts) (24 + 16)) 32 :=
+  VG.X86_64.goFramed_scrubKs (c := exchangeP521Ifma) (n := 24) (exchangeIfma_scrubbed.body hL hI hII hO hK)
     (VG.Proof.EcKey.X86_64.Scrub.exchangeOut_consts _ _ Impl.Fe48.X86_64.P521C6.ecdhConsts Spec.Ecdh.P521.scratchWords)
     (exchangeIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))

@@ -164,9 +164,6 @@ theorem ea_at (s : State) (r : Reg) (o : Nat) : s.ea (at_ r o) = s.gpr r + BitVe
   show s.gpr r + BitVec.ofInt 64 ((o : Nat) : Int) = _
   rw [BitVec.ofInt_natCast]
 
-theorem ea_off {s : State} {r : Reg} {d o : Nat} (h : s.gpr r = base + BitVec.ofNat 64 d) : s.ea (at_ r o) = base + BitVec.ofNat 64 (d + o) := by
-  rw [ea_at, h, Offset.add_add]
-
 /-! ## The numbers into their slots -/
 
 theorem limb_ok {s : State} (hs : Scr s base 8192) {l i : Nat} (hl : l < 4) (hi : i < 11) (hc : s.gpr .rcx = base + BitVec.ofNat 64 (72 * l))

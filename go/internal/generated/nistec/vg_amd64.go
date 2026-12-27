@@ -9,7 +9,7 @@ import "github.com/pyca/verified-garbage/go/internal/deps"
 // useIFMA is whether the dispatchers may run their IFMA implementations:
 // whether the CPU has every feature they require, unless a test chose another
 // implementation.
-var useIFMA = deps.X86HasAVX && deps.X86HasAVX512F && deps.X86HasAVX512VL && deps.X86HasAVX512IFMA && deps.X86HasAVX512BW && deps.X86HasBMI2 && deps.X86HasADX && deps.X86HasAVX2
+var useIFMA = deps.X86HasAVX && deps.X86HasAVX512F && deps.X86HasAVX512VL && deps.X86HasAVX512IFMA && deps.X86HasAVX512BW && deps.X86HasBMI2 && deps.X86HasADX
 
 // useAVX2 is whether the dispatchers may run their AVX2 implementations:
 // whether the CPU has every feature they require, unless a test chose another
@@ -334,9 +334,9 @@ func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint6
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx512f, avx512vl, avx, bmi2, adx and avx512ifma
+//   - The CPU must support the avx, avx512f, bmi2, adx, avx512vl and avx512ifma
 //     CPU features.
 //
 //go:noescape
@@ -550,8 +550,8 @@ func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *
 //   - None of public, digest, sig and scratch may overlap the return address on
 //     the stack or the 136 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
-//   - The CPU must support the avx512f, avx512vl, avx, avx2, bmi2, adx and
-//     avx512ifma CPU features.
+//   - The CPU must support the avx, avx512f, bmi2, adx, avx512vl and avx512ifma
+//     CPU features.
 //
 //go:noescape
 func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
@@ -781,7 +781,7 @@ func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uin
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) uint32 {
 	if useIFMA {

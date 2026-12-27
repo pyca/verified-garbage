@@ -54,10 +54,6 @@ def TB : Nat := 5376
 
 /-! ## Points -/
 
-/-- A part of the code as a function of its own, which ECDH and verification share: a definition's `f` makes its longest
-parts functions, or leaves them in place, as the proofs run them. -/
-def part (n : String) (c : Prog isa) : Prog isa := .call ("vg_p521_" ++ n ++ "_ifma") c
-
 /-- `ymm0`–`ymm10` squared. -/
 def sqr4 : Prog isa := .call "vg_p521_sqr4_ifma" (.block (carI ++ sqrI))
 /-- `ymm0`–`ymm10` by `ymm11`–`ymm21`. -/
