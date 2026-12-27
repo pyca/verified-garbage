@@ -123,6 +123,7 @@ inductive M
   | hld (d : HReg) (k : Nat) | hst (k : Nat) (r : HReg)
   | hmov (d : XReg) (a : HReg) | hperm (d : HReg) (i : XReg) (b : HReg) | lperm (d i : XReg) (b : HReg)
   | hadd (d a : HReg) (b : XReg) | hsub (d a : HReg) (b : XReg)
+  | vadd (d a b : VReg) | vsub (d a b : VReg) | vmov (d a : VReg) | mulh (o : HReg) (x z n0 n1 : XReg)
 
 def M.code : M → List Instr
   | .ld d k => [zload d k]
@@ -147,6 +148,10 @@ def M.code : M → List Instr
   | .lperm d i b => [zhperm (.lo d) i b]
   | .hadd d a b => [zhadd d a b]
   | .hsub d a b => [zhsub d a b]
+  | .vadd d a b => [zvadd d a b]
+  | .vsub d a b => [zvsub d a b]
+  | .vmov d a => [zvmov d a]
+  | .mulh o x z n0 n1 => zmulh o x z n0 n1
 
 /-- The registers `zmm0`–`zmm15` and `zmm16`–`zmm31`, the polynomial, and what `rdx` and `r8` point to
 (`r8` to nothing known if `pz` is not below `2²⁵`). -/
@@ -174,6 +179,15 @@ def xh : HReg → Nat
 def St.hreg (σ : St) (r : HReg) : Y := σ.hregs.getD (xh r) []
 
 def St.hset (σ : St) (d : HReg) (v : Y) : St := { σ with hregs := σ.hregs.set (xh d) v }
+
+/-- Any of the thirty-two registers. -/
+def St.vreg (σ : St) : VReg → Y
+  | .lo r => σ.reg r
+  | .hi r => σ.hreg r
+
+def St.vset (σ : St) : VReg → Y → St
+  | .lo r, v => σ.set r v
+  | .hi r, v => σ.hset r v
 
 /-- The doubleword that an index chooses of `a` and `b`. -/
 def permE (a b : Y) : E → E
@@ -226,11 +240,17 @@ def St.step (R : Rules) (σ : St) : M → Option St
   | .lperm d i b => some (σ.set d ((σ.reg i).map (permE (σ.reg d) (σ.hreg b))))
   | .hadd d a b => some (σ.hset d ((σ.hreg a).zipWith R.add (σ.reg b)))
   | .hsub d a b => some (σ.hset d ((σ.hreg a).zipWith R.sub (σ.reg b)))
+  | .vadd d a b => some (σ.vset d ((σ.vreg a).zipWith R.add (σ.vreg b)))
+  | .vsub d a b => some (σ.vset d ((σ.vreg a).zipWith R.sub (σ.vreg b)))
+  | .vmov d a => some (σ.vset d (σ.vreg a))
+  | .mulh o x z n0 n1 => bif isMrg 16 0 (σ.reg .xmm9) then
+      some ((((σ.set .xmm2 []).set .xmm4 []).set x []).hset o (mulL R (σ.reg x) (σ.reg z) (σ.reg n0) (σ.reg n1))) else none
 
 /-- The registers and immediates of a step are ones the machine follows. -/
 def M.ok : M → Bool
-  | .ld d _ | .row d _ | .row8 d _ | .mov d _ | .perm d _ _ | .add d _ _ | .sub d _ _ | .hmov d _ | .lperm d _ _ => d != .xmm15
-  | .mul x z n0 n1 => !([XReg.xmm2, .xmm4, .xmm9, .xmm15].contains x) && !([XReg.xmm2, .xmm4].contains z) && n0 != .xmm4 &&
+  | .ld d _ | .row d _ | .row8 d _ | .mov d _ | .perm d _ _ | .add d _ _ | .sub d _ _ | .hmov d _ | .lperm d _ _
+  | .vadd (.lo d) _ _ | .vsub (.lo d) _ _ | .vmov (.lo d) _ => d != .xmm15
+  | .mul x z n0 n1 | .mulh _ x z n0 n1 => !([XReg.xmm2, .xmm4, .xmm9, .xmm15].contains x) && !([XReg.xmm2, .xmm4].contains z) && n0 != .xmm4 &&
       !([XReg.xmm2, .xmm4].contains n1)
   | .cadd x => x != .xmm2 && x != .xmm15
   | .at_ k | .dx k | .r8 k | .r8s k => Nat.blt k 33554432
@@ -263,9 +283,6 @@ def P.fnL (ls : List Instr) : P → Prog isa
   | .seq (.blk l) d => .seq (.block (ls ++ zpro ++ l.flatMap M.code)) d.fin
   | _ => .block []
 
-/-- `fnL` without loads. -/
-def P.fn (c : P) : Prog isa := c.fnL []
-
 /-- The loads of the sixteen registers, from `rdx`. -/
 def loads (n : Nat) : List Instr := (List.range n).map fun k => zhload (zh k) k
 
@@ -289,10 +306,6 @@ def P.run (R : Rules) : P → St → Option St
 
 /-! ## The transforms -/
 
-def mibf (a b o z zn : XReg) : List M := [.sub o b a, .add a a b] ++ [.mul o z zn zn]
-def mperm (i j : XReg) : List M := [.mov .xmm1 .xmm0, .perm .xmm1 j .xmm3, .perm .xmm0 i .xmm3]
-def mzeta3 : List M := [.row8 .xmm7 0, .row8 .xmm8 1, .row8 .xmm10 2, .row8 .xmm11 3, .row8 .xmm12 4, .row8 .xmm13 5]
-def mload4 (d : Nat) : List M := [.ld .xmm0 0, .ld .xmm1 d, .ld .xmm5 (2 * d), .ld .xmm6 (3 * d)]
 
 def mhbf (a : HReg) (b : XReg) (o : HReg) (n1 : XReg) : List M := [.mul b .xmm13 .xmm12 n1] ++ [.hsub o a b, .hadd a a b]
 def mlayer (d g : Nat) (row : Nat → Nat) : List M :=
@@ -317,38 +330,46 @@ def fwd : P :=
   .seq (.blk ([.row .xmm5 2, .row .xmm6 3] ++ mfwd 44 ++ mfwd 62 ++ mfwd 80)) <|
   .blk ([.row .xmm5 4, .row .xmm6 5, .row .xmm7 6, .row .xmm8 7] ++ mfwd1)
 
-def minv4 (z0 z1 : XReg) : List M :=
-  mibf .xmm0 .xmm1 .xmm3 .xmm12 .xmm13 ++ mibf .xmm5 .xmm6 .xmm1 .xmm10 .xmm11 ++
-    mibf .xmm0 .xmm5 .xmm6 z0 z1 ++ mibf .xmm3 .xmm1 .xmm5 z0 z1
-def mstore4 (d : Nat) : List M := [.st 0 .xmm0, .st d .xmm3, .st (2 * d) .xmm6, .st (3 * d) .xmm5]
-def minv1 : List M :=
-  [.ld .xmm0 0, .ld .xmm3 1] ++ mperm .xmm5 .xmm6 ++
-    [.add .xmm3 .xmm0 .xmm1, .sub .xmm0 .xmm0 .xmm1, .row8 .xmm13 0, .row8 .xmm12 1, .row8 .xmm14 2] ++
-    [.mul .xmm0 .xmm13 .xmm12 .xmm14] ++ mperm .xmm7 .xmm8 ++ [.st 0 .xmm0, .st 1 .xmm1, .dx 2, .r8s 3]
-def minv : List M :=
-  [.ld .xmm0 0, .ld .xmm1 1, .row8 .xmm13 0, .row8 .xmm12 1, .add .xmm3 .xmm0 .xmm1, .sub .xmm0 .xmm0 .xmm1] ++
-    [.mul .xmm0 .xmm13 .xmm12 .xmm12] ++ mperm .xmm5 .xmm6 ++ [.st 0 .xmm0, .st 1 .xmm1, .dx 2, .r8s 2]
+def minv1 (k : Nat) : List M :=
+  [.hmov .xmm1 (zh (2 * k)), .lperm .xmm1 .xmm6 (zh (2 * k + 1)), .hperm (zh (2 * k)) .xmm5 (zh (2 * k + 1)),
+    .vsub (.lo .xmm0) (.hi (zh (2 * k))) (.lo .xmm1), .vadd (.hi (zh (2 * k))) (.hi (zh (2 * k))) (.lo .xmm1),
+    .row .xmm13 (119 - 3 * k), .row .xmm12 (120 - 3 * k), .row .xmm14 (121 - 3 * k),
+    .mulh (zh (2 * k + 1)) .xmm0 .xmm13 .xmm12 .xmm14,
+    .hmov .xmm1 (zh (2 * k + 1)), .lperm .xmm1 .xmm7 (zh (2 * k)), .hperm (zh (2 * k + 1)) .xmm8 (zh (2 * k)),
+    .vmov (.hi (zh (2 * k))) (.lo .xmm1)]
+def minv (k : Nat) : List M :=
+  [.row8 .xmm13 (16 - 2 * k), .row8 .xmm12 (17 - 2 * k),
+    .vsub (.lo .xmm0) (.hi (zh (2 * k))) (.hi (zh (2 * k + 1))), .vadd (.hi (zh (2 * k))) (.hi (zh (2 * k))) (.hi (zh (2 * k + 1))),
+    .mulh (zh (2 * k + 1)) .xmm0 .xmm13 .xmm12 .xmm12,
+    .hmov .xmm1 (zh (2 * k + 1)), .lperm .xmm1 .xmm5 (zh (2 * k)), .hperm (zh (2 * k + 1)) .xmm6 (zh (2 * k)),
+    .vmov (.hi (zh (2 * k))) (.lo .xmm1)]
+def mibf (a b : Nat) (z zn : XReg) : List M :=
+  [.vsub (.lo .xmm0) (.hi (zh b)) (.hi (zh a)), .vadd (.hi (zh a)) (.hi (zh a)) (.hi (zh b)), .mulh (zh b) .xmm0 z zn zn]
+def minv16 (t : Nat) : List M :=
+  [.row .xmm7 (34 - 6 * t), .row .xmm8 (35 - 6 * t), .row .xmm10 (36 - 6 * t), .row .xmm11 (37 - 6 * t),
+    .row .xmm12 (38 - 6 * t), .row .xmm13 (39 - 6 * t)] ++
+  mibf (4 * t) (4 * t + 1) .xmm12 .xmm13 ++ mibf (4 * t + 2) (4 * t + 3) .xmm10 .xmm11 ++
+  mibf (4 * t) (4 * t + 2) .xmm7 .xmm8 ++ mibf (4 * t + 1) (4 * t + 3) .xmm7 .xmm8
+def minvLast (a b : Nat) (s d : XReg) : List M :=
+  [.vsub (.lo d) (.hi (zh b)) (.hi (zh a)), .vadd (.lo s) (.hi (zh a)) (.hi (zh b)), .mul d .xmm7 .xmm8 .xmm8,
+    .mul s .xmm14 .xmm1 .xmm1, .cadd s, .cadd d, .st a s, .st b d]
+def minv64 (t : Nat) : List M :=
+  mibf t (t + 4) .xmm12 .xmm13 ++ mibf (t + 8) (t + 12) .xmm10 .xmm11 ++
+    minvLast t (t + 8) .xmm0 .xmm3 ++ minvLast (t + 4) (t + 12) .xmm5 .xmm6
 
 /-- `nttInv`, between its prologue and its epilogue. -/
 def inv : P :=
-  .seq (.blk [.at_ 119, .row .xmm5 8, .row .xmm6 9, .row .xmm7 4, .row .xmm8 5]) <|
-  .seq (.rcx 8 minv1) <| .seq (.blk [.r8 1]) <|
-  .seq (.rax (.seq (.blk [.row8 .xmm5 0, .row8 .xmm6 1, .r8s 2, .first]) (.rcx 8 minv))) <|
-  .seq (.blk [.first, .at_ 34]) <|
-  .seq (.rcx 4 (mzeta3 ++ mload4 1 ++ minv4 .xmm7 .xmm8 ++ mstore4 1 ++ [.dx 4, .r8s 6])) <|
-  .seq (.blk ([.first] ++ [.row .xmm10 12, .row .xmm11 13, .row .xmm12 14, .row .xmm13 15, .row .xmm7 40,
-    .row .xmm8 41, .row .xmm14 42])) <|
-  .rcx 4 (mload4 4 ++ minv4 .xmm7 .xmm8 ++ [.row .xmm1 43] ++ [.mul .xmm0 .xmm14 .xmm1 .xmm1] ++
-    [.mul .xmm3 .xmm14 .xmm1 .xmm1] ++ [.cadd .xmm0] ++ [.cadd .xmm3] ++ [.cadd .xmm6] ++ [.cadd .xmm5] ++ mstore4 4 ++ [.dx 1])
+  .seq (.blk ([.row .xmm5 8, .row .xmm6 9, .row .xmm7 4, .row .xmm8 5] ++ (List.range 8).flatMap minv1 ++ [.at_ 96])) <|
+  .seq (.rax (.blk ([.r8s 18, .row8 .xmm5 18, .row8 .xmm6 19] ++ (List.range 8).flatMap minv))) <|
+  .seq (.blk ((List.range 4).flatMap minv16)) <|
+  .blk ([.row .xmm10 12, .row .xmm11 13, .row .xmm12 14, .row .xmm13 15, .row .xmm7 40,
+    .row .xmm8 41, .row .xmm14 42, .row .xmm1 43] ++ (List.range 4).flatMap minv64)
 
 /-- The coefficients of the polynomial, sixteen in each. -/
 def coeffs : List Y := (List.range 16).map fun j => (List.range 16).map fun e => .v 0 (16 * j + e)
 
 /-- The indices of `zmul` in `xmm9`, and `hr` in `zmm16`–`zmm31` and `m` in memory. -/
 def start (hr m : List Y) : St := ⟨(List.replicate 16 []).set 9 ((rows.getD 1 []).map .c), hr, m, 0, 33554432⟩
-
-/-- The polynomial in memory. -/
-def init : St := start (List.replicate 16 []) coeffs
 
 /-- The polynomial in `zmm16`–`zmm31`. -/
 def initH : St := start coeffs (List.replicate 16 [])
@@ -546,13 +567,40 @@ theorem hupd_perm (s : State) (d : HReg) (i : XReg) (b : HReg) :
 theorem vperm_get {s : State} {d a b : VReg} {j k : Nat} (h : (s.vzdword a j).toNat % 32 = k) :
     s.vperm2Dword d a b j = if k < 16 then s.vzdword d k else s.vzdword b (k - 16) := by subst h; rfl
 
+/-! Of any of the thirty-two registers, into `zmm0`–`zmm15` (`vupd`) or `zmm16`–`zmm31` (`hvupd`). -/
+
+theorem vupd_add (s : State) (d : XReg) (a b : VReg) :
+    DUpd s ((E5Op.dbin .vpaddd (.lo d) a b).exec s) d fun e => s.vzdword a e + s.vzdword b e :=
+  (DUpd.setZ s d fun l => XBinOp.eval .paddd (s.vz a l) (s.vz b l)).congr fun e _ => dword_paddd _ _ (mod4_lt e)
+
+theorem vupd_sub (s : State) (d : XReg) (a b : VReg) :
+    DUpd s ((E5Op.dbin .vpsubd (.lo d) a b).exec s) d fun e => s.vzdword a e - s.vzdword b e :=
+  (DUpd.setZ s d fun l => XBinOp.eval .psubd (s.vz a l) (s.vz b l)).congr fun e _ => dword_psubd _ _ (mod4_lt e)
+
+theorem vupd_mov (s : State) (d : XReg) (a : VReg) :
+    DUpd s ((E5Op.vmovdqa64 (.lo d) a).exec s) d fun e => s.vzdword a e :=
+  DUpd.setZ s d fun l => s.vz a l
+
+theorem hvupd_add (s : State) (d : HReg) (a b : VReg) :
+    HUpd s ((E5Op.dbin .vpaddd (.hi d) a b).exec s) d fun e => s.vzdword a e + s.vzdword b e :=
+  (HUpd.setZH s d fun l => XBinOp.eval .paddd (s.vz a l) (s.vz b l)).congr fun e _ => dword_paddd _ _ (mod4_lt e)
+
+theorem hvupd_sub (s : State) (d : HReg) (a b : VReg) :
+    HUpd s ((E5Op.dbin .vpsubd (.hi d) a b).exec s) d fun e => s.vzdword a e - s.vzdword b e :=
+  (HUpd.setZH s d fun l => XBinOp.eval .psubd (s.vz a l) (s.vz b l)).congr fun e _ => dword_psubd _ _ (mod4_lt e)
+
+theorem hvupd_mov (s : State) (d : HReg) (a : VReg) :
+    HUpd s ((E5Op.vmovdqa64 (.hi d) a).exec s) d fun e => s.vzdword a e :=
+  HUpd.setZH s d fun l => s.vz a l
+
 /-- `x` times a constant `z` whose quotient by `q` is `n`. -/
 def shoupD (x z n : BitVec 32) : BitVec 32 := x * z - (mulS x n).extractLsb' 32 32 * 8380417#32
 
-theorem zmul_ok {x z n0 n1 : XReg} {s : State} (hx : x ∉ [XReg.xmm2, .xmm4, .xmm9, .xmm15]) (hz : z ∉ [XReg.xmm2, .xmm4])
+/-- `zmul` but its last instruction, which leaves the product as the difference of `x` and `xmm2`. -/
+theorem zmul6_ok {x z n0 n1 : XReg} {s : State} (hx : x ∉ [XReg.xmm2, .xmm4, .xmm9, .xmm15]) (hz : z ∉ [XReg.xmm2, .xmm4])
     (h0 : n0 ≠ .xmm4) (h1 : n1 ∉ [XReg.xmm2, .xmm4]) (hq : ∀ e < 16, s.zdword .xmm15 e = 8380417#32)
     (h9 : ∀ e < 16, (s.zdword .xmm9 e).toNat = e / 2 * 2 + 1 + 16 * (e % 2)) :
-    WP isa (.block (zmul x z n0 n1)) s fun s' => Same [x, .xmm2, .xmm4] s s' ∧ ∀ e < 16, s'.zdword x e =
+    WP isa (.block ((zmul x z n0 n1).take 6)) s fun s' => Same [x, .xmm2, .xmm4] s s' ∧ ∀ e < 16, s'.zdword x e - s'.zdword .xmm2 e =
       shoupD (s.zdword x e) (s.zdword z e) (if e % 2 = 0 then s.zdword n0 e else s.zdword n1 (e - 1)) := by
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx hz h1
   obtain ⟨x2, x4, x9, x15⟩ := hx
@@ -560,9 +608,8 @@ theorem zmul_ok {x z n0 n1 : XReg} {s : State} (hx : x ∉ [XReg.xmm2, .xmm4, .x
   obtain ⟨n2, n4⟩ := h1
   refine wp_zop (upd_srlq s .xmm4 x (n := 32) (by decide)) fun s1 u1 => wp_zop (upd_muldq s1 .xmm2 x n0) fun s2 u2 =>
     wp_zop (upd_muldq s2 .xmm4 .xmm4 n1) fun s3 u3 => wp_zop (upd_perm s3 .xmm2 .xmm9 .xmm4) fun s4 u4 =>
-    wp_zop (upd_mulld s4 x x z) fun s5 u5 => wp_zop (upd_mulld s5 .xmm2 .xmm2 .xmm15) fun s6 u6 =>
-    wp_zop (upd_subd s6 x x .xmm2) fun s7 u7 => WP.block_nil
-      ⟨((u1.same.trans (u2.same.trans (u3.same.trans u4.same))).trans (u5.same.trans (u6.same.trans u7.same))).mono (by simp),
+    wp_zop (upd_mulld s4 x x z) fun s5 u5 => wp_zop (upd_mulld s5 .xmm2 .xmm2 .xmm15) fun s6 u6 => WP.block_nil
+      ⟨((u1.same.trans (u2.same.trans (u3.same.trans u4.same))).trans (u5.same.trans u6.same)).mono (by simp),
         fun e he => ?_⟩
   have h4 : s4.zdword .xmm2 e = (mulS (s.zdword x e) (if e % 2 = 0 then s.zdword n0 e else s.zdword n1 (e - 1))).extractLsb' 32 32 := by
     rw [u4.val e he, perm_get (k := e / 2 * 2 + 1 + 16 * (e % 2)) (by
@@ -579,11 +626,30 @@ theorem zmul_ok {x z n0 n1 : XReg} {s : State} (hx : x ∉ [XReg.xmm2, .xmm4, .x
         show (e - 1) / 2 = e / 2 by omega_using [h], show (e - 1) % 2 = 0 by omega_using [h], h]
       refine congrArg (fun y => (mulS y _).extractLsb' 32 32) (BitVec.eq_of_toNat_eq ?_)
       simp only [BitVec.extractLsb'_toNat, BitVec.toNat_ushiftRight]; rfl
-  rw [u7.val e he, u6.other x x2 e he, u6.val e he, u5.val e he, u5.other _ (Ne.symm x2) e he, u5.other _ (Ne.symm x15) e he, h4,
+  rw [u6.other x x2 e he, u6.val e he, u5.val e he, u5.other _ (Ne.symm x2) e he, u5.other _ (Ne.symm x15) e he, h4,
     u4.other x x2 e he, u4.other z z2 e he, u4.other _ (by decide) e he, u3.other x x4 e he, u3.other z z4 e he, u3.other _ (by decide) e he,
     u2.other x x2 e he, u2.other z z2 e he, u2.other _ (by decide) e he, u1.other x x4 e he, u1.other z z4 e he, u1.other _ (by decide) e he,
     hq e he]
   rfl
+
+theorem zmul_ok {x z n0 n1 : XReg} {s : State} (hx : x ∉ [XReg.xmm2, .xmm4, .xmm9, .xmm15]) (hz : z ∉ [XReg.xmm2, .xmm4])
+    (h0 : n0 ≠ .xmm4) (h1 : n1 ∉ [XReg.xmm2, .xmm4]) (hq : ∀ e < 16, s.zdword .xmm15 e = 8380417#32)
+    (h9 : ∀ e < 16, (s.zdword .xmm9 e).toNat = e / 2 * 2 + 1 + 16 * (e % 2)) :
+    WP isa (.block (zmul x z n0 n1)) s fun s' => Same [x, .xmm2, .xmm4] s s' ∧ ∀ e < 16, s'.zdword x e =
+      shoupD (s.zdword x e) (s.zdword z e) (if e % 2 = 0 then s.zdword n0 e else s.zdword n1 (e - 1)) := by
+  rw [show zmul x z n0 n1 = (zmul x z n0 n1).take 6 ++ [zb .vpsubd x x .xmm2] from rfl, WP.block_append_iff]
+  exact WP.mono (zmul6_ok hx hz h0 h1 hq h9) fun s6 ⟨hS, hv⟩ => wp_zop (upd_subd s6 x x .xmm2) fun s7 u7 =>
+    WP.block_nil ⟨(hS.trans u7.same).mono (by simp), fun e he => by rw [u7.val e he]; exact hv e he⟩
+
+/-- `zmul` into one of `zmm16`–`zmm31`, after which `x` and `xmm2`, `xmm4` hold nothing followed. -/
+theorem zmulh_ok {o : HReg} {x z n0 n1 : XReg} {s : State} (hx : x ∉ [XReg.xmm2, .xmm4, .xmm9, .xmm15]) (hz : z ∉ [XReg.xmm2, .xmm4])
+    (h0 : n0 ≠ .xmm4) (h1 : n1 ∉ [XReg.xmm2, .xmm4]) (hq : ∀ e < 16, s.zdword .xmm15 e = 8380417#32)
+    (h9 : ∀ e < 16, (s.zdword .xmm9 e).toNat = e / 2 * 2 + 1 + 16 * (e % 2)) :
+    WP isa (.block (zmulh o x z n0 n1)) s fun s' => ∃ s6, Same [x, .xmm2, .xmm4] s s6 ∧ HUpd s6 s' o fun e =>
+      shoupD (s.zdword x e) (s.zdword z e) (if e % 2 = 0 then s.zdword n0 e else s.zdword n1 (e - 1)) := by
+  rw [zmulh, WP.block_append_iff]
+  exact WP.mono (zmul6_ok hx hz h0 h1 hq h9) fun s6 ⟨hS, hv⟩ =>
+    WP.block_cons_iff.mpr ⟨_, by simp only [zvsub, exec], WP.block_nil ⟨s6, hS, (hvupd_sub s6 o (.lo x) (.lo .xmm2)).congr hv⟩⟩
 
 /-! ## The reductions -/
 
@@ -1050,6 +1116,11 @@ theorem Rel.set3 (h : Rel ev p s₀ σ s) {d : XReg} {v : Y} (hs : Same [d, .xmm
       · exact Hd.junk
       · rename_i hr hr4 hr2; rw [hs.other r (by simp [hr, hr2, hr4]) e he]; exact h.reg r e he
 
+/-- What any of the thirty-two registers holds. -/
+theorem Rel.vreg (h : Rel ev p s₀ σ s) : ∀ (a : VReg), ∀ e < 16, Hd ev ((σ.vreg a).get e) (s.vzdword a e)
+  | .lo r, e, he => h.reg r e he
+  | .hi r, e, he => h.hreg r e he
+
 /-- `s'` is `s` with `v` in `r`, and other flags. -/
 structure One (r : Reg) (v : BitVec 64) (s s' : State) : Prop where
   val : s'.gpr r = v
@@ -1251,6 +1322,63 @@ theorem step_ok {R : Rules} {ev : Ev} (hR : R.Ok ev) {p : Addr} {s₀ : State} (
     obtain rfl := Option.some.inj h
     have u := hupd_sub s d a b
     exact wp_e5 ⟨hs.hset u fun e he => sub_hd hR (hs.hreg a) (hs.reg b) he, by rw [u.gpr], by rw [u.gpr]⟩
+  | vadd d a b =>
+    obtain rfl := Option.some.inj h
+    cases d with
+    | lo d =>
+      have u := vupd_add s d a b
+      exact wp_e5 ⟨hs.set1 u.same (by simpa [M.ok] using hi) fun e he => by
+        rw [u.val e he]; exact add_hd hR (hs.vreg a) (hs.vreg b) he, by rw [u.gpr], by rw [u.gpr]⟩
+    | hi d =>
+      have u := hvupd_add s d a b
+      exact wp_e5 ⟨hs.hset u fun e he => add_hd hR (hs.vreg a) (hs.vreg b) he, by rw [u.gpr], by rw [u.gpr]⟩
+  | vsub d a b =>
+    obtain rfl := Option.some.inj h
+    cases d with
+    | lo d =>
+      have u := vupd_sub s d a b
+      exact wp_e5 ⟨hs.set1 u.same (by simpa [M.ok] using hi) fun e he => by
+        rw [u.val e he]; exact sub_hd hR (hs.vreg a) (hs.vreg b) he, by rw [u.gpr], by rw [u.gpr]⟩
+    | hi d =>
+      have u := hvupd_sub s d a b
+      exact wp_e5 ⟨hs.hset u fun e he => sub_hd hR (hs.vreg a) (hs.vreg b) he, by rw [u.gpr], by rw [u.gpr]⟩
+  | vmov d a =>
+    obtain rfl := Option.some.inj h
+    cases d with
+    | lo d =>
+      have u := vupd_mov s d a
+      exact wp_e5 ⟨hs.set1 u.same (by simpa [M.ok] using hi) fun e he => by rw [u.val e he]; exact hs.vreg a e he,
+        by rw [u.gpr], by rw [u.gpr]⟩
+    | hi d =>
+      have u := hvupd_mov s d a
+      exact wp_e5 ⟨hs.hset u fun e he => hs.vreg a e he, by rw [u.gpr], by rw [u.gpr]⟩
+  | mulh o x z n0 n1 =>
+    simp only [St.step, cond_eq_ite] at h
+    split at h <;> [skip; cases h]
+    rename_i hk
+    obtain rfl := Option.some.inj h
+    simp only [M.ok, Bool.and_eq_true, Bool.not_eq_true', List.contains_eq_mem, decide_eq_false_iff_not, bne_iff_ne] at hi
+    obtain ⟨⟨⟨ix, iz⟩, i0⟩, i1⟩ := hi
+    refine WP.mono (zmulh_ok (o := o) ix iz i0 i1 hs.q fun e he => ?_) fun s' ⟨s6, hS, u⟩ => ?_
+    · have h := isMrg_get hk e he
+      rw [Nat.zero_add] at h
+      rw [hs.reg _ e he (by rw [h]; simp), h, hR.c, Cst.val, BitVec.toNat_ofNat]
+      omega_using [he]
+    · have h6 := hs.set3 (v := []) hS (fun h => ix (by rw [h]; simp)) fun e _ => Hd.junk
+      refine ⟨h6.hset u fun e he => ?_, by rw [u.gpr, hS.gpr], by rw [u.gpr, hS.gpr]⟩
+      rcases get_mulL R (σ.reg x) (σ.reg z) (σ.reg n0) (σ.reg n1) e with h | h <;> rw [h]
+      · exact Hd.junk
+      · intro hj
+        obtain ⟨k, hz, hn, h3⟩ := prE_ne hj
+        have ez := hs.reg z e he (by rw [hz]; simp)
+        have en : (if e % 2 = 0 then s.zdword n0 e else s.zdword n1 (e - 1)) = BitVec.ofNat 32 (Cst.zn k).val := by
+          split at hn
+          · rename_i h; rw [ifp h, hs.reg n0 e he (by rw [hn]; simp), hn, hR.c]
+          · rename_i h; rw [ifn h, hs.reg n1 _ (by omega_using [he]) (by rw [hn]; simp), hn, hR.c]
+        rw [h3] at hj ⊢
+        obtain ⟨h1, h2⟩ := hR.pr _ _ hj
+        rw [en, ez, hz, hR.c, h2, hs.reg x e he h1]
+        rfl
   | mul x z n0 n1 =>
     simp only [St.step, cond_eq_ite] at h
     split at h <;> [skip; cases h]
@@ -1755,10 +1883,10 @@ theorem inv_ok (F : Poly) : invR.Ok (invE F) where
 kernel_fn P.run fwdR, P.run invR
 
 theorem fwd_run : outOk (fwd.run fwdR initH) = true := by lit_decide
-theorem inv_run : outOk (inv.run invR init) = true := by lit_decide
+theorem inv_run : outOk (inv.run invR initH) = true := by lit_decide
 
 theorem fwd_fn : fwd.fnL (loads 16) = Avx512.nttFrom := by kernel_rfl
-theorem inv_fn : inv.fn = Avx512.nttInv := by kernel_rfl
+theorem inv_fn : inv.fnL ([zfirst] ++ loads 16) = Avx512.nttInv := by kernel_rfl
 
 theorem isOut_get : ∀ {n i : Nat} {a : Y}, isOut n i a = true → ∀ e < n, a.get e = .o (i + e)
   | 0, _, _, _, _, h => absurd h (Nat.not_lt_zero _)
@@ -1836,14 +1964,6 @@ theorem body_ok {R : Rules} {ev : Ev} (hR : R.Ok ev) {ls : List Instr} {l : List
   rw [h, Nat.div_add_mod] at h'
   exact h'
 
-/-- No loads, of a polynomial in place. -/
-theorem noLoads_ok {ev : Ev} {p : Addr} {s : State} (hdi : s.gpr .rdi = p) (hw : pR p ∈ s.wr) (hF : ∀ i < 256, coeffAt s.mem p i = ev (.v 0 i)) :
-    WP isa (.block []) s fun s1 => (s1.gpr .rdi = p ∧ pR p ∈ s1.wr ∧ s1.mem = s.mem) ∧
-      (∀ r, ∀ e < 16, Hd ev (Y.get ((List.replicate 16 []).getD (xh r) []) e) (s1.vzdword (.hi r) e)) ∧
-      ∀ j < 16, ∀ e < 16, Hd ev (Y.get (coeffs.getD j []) e) (coeffAt s1.mem p (16 * j + e)) :=
-  WP.block_nil ⟨⟨hdi, hw, rfl⟩, fun r e _ => by rw [none_get]; exact Hd.junk,
-    fun j hj e he => by rw [coeffs_get hj he]; exact fun _ => hF _ (by omega_using [hj, he])⟩
-
 /-- The first `n` loads, of the polynomial at `q`. -/
 theorem loadsN_ok {q : Addr} {s : State} (hq : s.gpr .rdx = q) (hr : pR q ∈ s.rd ++ s.wr) : ∀ n ≤ 16,
     WP isa (.block (loads n)) s fun s1 => (s1.gpr = s.gpr ∧ s1.mem = s.mem ∧ s1.rd = s.rd ∧ s1.wr = s.wr) ∧
@@ -1875,6 +1995,19 @@ theorem loads_ok {ev : Ev} {p q : Addr} {s : State} (hdi : s.gpr .rdi = p) (hw :
         rw [coeffs_get (xh_lt r) he, h r (xh_lt r) e he]
         exact fun _ => hF _ (by have := xh_lt r; omega_using [this, he]),
       fun j _ e _ => by rw [none_get]; exact Hd.junk⟩
+
+/-- The loads of a polynomial in place. -/
+theorem loadsDi_ok {ev : Ev} {p : Addr} {s : State} (hdi : s.gpr .rdi = p) (hw : pR p ∈ s.wr)
+    (hF : ∀ i < 256, coeffAt s.mem p i = ev (.v 0 i)) :
+    WP isa (.block ([zfirst] ++ loads 16)) s fun s1 => (s1.gpr .rdi = p ∧ pR p ∈ s1.wr ∧ s1.mem = s.mem) ∧
+      (∀ r, ∀ e < 16, Hd ev (Y.get (coeffs.getD (xh r) []) e) (s1.vzdword (.hi r) e)) ∧
+      ∀ j < 16, ∀ e < 16, Hd ev (Y.get ((List.replicate 16 []).getD j []) e) (coeffAt s1.mem p (16 * j + e)) := by
+  rw [WP.block_append_iff]
+  refine WP.mono (zfirst_ok s) fun s1 o => ?_
+  have hm : s1.mem = s.mem := o.mem
+  refine WP.mono (loads_ok (p := p) (q := p) (by rw [o.keep.gpr (by decide), hdi]) (by rw [o.keep.2.2]; exact hw)
+    (by rw [o.val, hdi]) (List.mem_append_right _ (by rw [o.keep.2.2]; exact hw)) (by rw [hm]; exact hF))
+    fun s2 ⟨⟨a, b, c⟩, d, e⟩ => ⟨⟨a, b, c.trans hm⟩, d, e⟩
 
 theorem fl_rel {F : Poly} {f : Spec.MlDsa.Poly} (h : Lazy.Rel 1 F f) : Rel4 44 (fl F 8) (Spec.MlDsa.ntt f) := by
   have h0 : Rel4 4 F f := fun i hi => by
@@ -1987,7 +2120,7 @@ theorem inv_correct (s : State) (hs : invK.pre s) :
     ∃ t s', Exec isa Avx512.nttInv s t s' ∧ abiPreserved s s' ∧ invK.post s s' :=
   correct_of s hs (by decide +kernel) (by decide +kernel) fun p s hdi hw hF => by
     rw [← inv_fn]
-    refine WP.mono (body_ok (inv_ok (raw s.mem p)) (by decide +kernel) inv_run rfl rfl (noLoads_ok hdi hw fun i hi => raw_bv _ _ hi))
+    refine WP.mono (body_ok (inv_ok (raw s.mem p)) (by decide +kernel) inv_run rfl rfl (loadsDi_ok hdi hw fun i hi => raw_bv _ _ hi))
       fun s' ⟨h, hf⟩ => ⟨VG.Proof.MlDsa.Arith.polyIs_of_toNat fun i hi => ?_, hf⟩
     rw [h i hi, invE, lastW_ok (raw_signed (b := 1) hF) hi]; rfl
 

@@ -27,10 +27,10 @@ are in the order `NTT` takes them, and `NTT⁻¹` reads them backwards.
   of 8, 4 and 2 the permutation is the same one, `rot`; the last layer
   puts the coefficients back in order.
 
-`NTT` keeps all coefficients in `zmm16`–`zmm31` (`zh`) from its loads to its
-stores, a layer after the other, without loops, so that it reads them where they
-are (`nttFrom`) and `ntt` calls it; `NTT⁻¹` loads and stores them in
-every pass.
+Both keep all coefficients in `zmm16`–`zmm31` (`zh`) from their loads to their
+stores, a layer after the other, so that `NTT` reads them where they are
+(`nttFrom`) and `ntt` calls it. `NTT⁻¹`'s layers with `len` of 2, 4 and 8
+are one loop, whose zetas and permutations are rows from `r8`.
 -/
 
 @[expose] public section
@@ -110,14 +110,6 @@ def zmul (d z n0 n1 : XReg) : List Instr :=
   [.zop (.vshift .vpsrlq .xmm4 d 32), zb .vpmuldq .xmm2 d n0, zb .vpmuldq .xmm4 .xmm4 n1, .zop (.vpermt2d .xmm2 .xmm9 .xmm4),
     zb .vpmulld d d z, zb .vpmulld .xmm2 .xmm2 .xmm15, zb .vpsubd d d .xmm2]
 
-/-- Those of Algorithm 42, `a ← a + b` and `o ← ζ (b - a)`. -/
-def zibf (a b o z zn : XReg) : List Instr := [zb .vpsubd o b a, zb .vpaddd a a b] ++ zmul o z zn zn
-
-/-- The doublewords of `xmm0` and `xmm3` that the indices `i` and `j` choose, to
-`xmm0` and `xmm1`. -/
-def zperm (i j : XReg) : List Instr :=
-  [zmov .xmm1 .xmm0, .zop (.vpermt2d .xmm1 j .xmm3), .zop (.vpermt2d .xmm0 i .xmm3)]
-
 /-- `x ← x mod q` for `x` in `(-q, 2q)`. -/
 def zcadd (x : XReg) : List Instr :=
   [zb .vpaddd .xmm2 x .xmm15, zb .vpminud x x .xmm2, zb .vpsubd .xmm2 x .xmm15, zb .vpminud x x .xmm2]
@@ -135,12 +127,6 @@ def zsub (k : Nat) : Instr := .alu .sub .r8 (.imm (BitVec.ofNat 32 (64 * k)))
 /-- The address of the table, `q` and the indices of `zmul`, and the first coefficient. -/
 def zpro : List Instr := [.leaSym .r9 zTbl, zrow .xmm15 0, zrow .xmm9 1, zfirst]
 
-/-- Three zetas, from row `r8`. -/
-def zeta3 : List Instr :=
-  [zrow8 .xmm7 0, zrow8 .xmm8 1, zrow8 .xmm10 2, zrow8 .xmm11 3, zrow8 .xmm12 4, zrow8 .xmm13 5]
-
-/-- Four registers of coefficients `16 d` apart. -/
-def zload4 (d : Nat) : List Instr := [zload .xmm0 0, zload .xmm1 d, zload .xmm5 (2 * d), zload .xmm6 (3 * d)]
 
 /-! ## `NTT` -/
 
@@ -207,37 +193,64 @@ def ntt : Prog isa := inPlace "vg_mldsa_ntt_from_avx512" nttFrom
 
 /-! ## `NTT⁻¹` -/
 
-/-- Two layers of `NTT⁻¹` on four registers, with the zetas of the first in `xmm12` and `xmm10`. -/
-def zinv4 (z0 z1 : XReg) : List Instr :=
-  zibf .xmm0 .xmm1 .xmm3 .xmm12 .xmm13 ++ zibf .xmm5 .xmm6 .xmm1 .xmm10 .xmm11 ++
-    zibf .xmm0 .xmm5 .xmm6 z0 z1 ++ zibf .xmm3 .xmm1 .xmm5 z0 z1
+/-- `d ← a + b` and `d ← a - b`, of any of the thirty-two registers, and `d ← a`. -/
+def zvadd (d a b : VReg) : Instr := .e5op (.dbin .vpaddd d a b)
+def zvsub (d a b : VReg) : Instr := .e5op (.dbin .vpsubd d a b)
+def zvmov (d a : VReg) : Instr := .e5op (.vmovdqa64 d a)
 
-def zstore4 (d : Nat) : List Instr :=
-  [zstore 0 .xmm0, zstore d .xmm3, zstore (2 * d) .xmm6, zstore (3 * d) .xmm5]
+/-- `o ← x · ζ`, as `zmul`, into one of `zmm16`–`zmm31` (`x` is left a product of its own). -/
+def zmulh (o : HReg) (x z n0 n1 : XReg) : List Instr :=
+  (zmul x z n0 n1).take 6 ++ [zvsub (.hi o) (.lo x) (.lo .xmm2)]
 
-/-- A group of 32 coefficients in the first layer. -/
-def zinv1 : List Instr :=
-  [zload .xmm0 0, zload .xmm3 1] ++ zperm .xmm5 .xmm6 ++
-    [zb .vpaddd .xmm3 .xmm0 .xmm1, zb .vpsubd .xmm0 .xmm0 .xmm1, zrow8 .xmm13 0, zrow8 .xmm12 1, zrow8 .xmm14 2] ++
-    zmul .xmm0 .xmm13 .xmm12 .xmm14 ++ zperm .xmm7 .xmm8 ++ [zstore 0 .xmm0, zstore 1 .xmm1, zadd .rdx 2, zsub 3]
+/-- The first layer (`len = 1`) of the group of registers `2 k` and `2 k + 1`: from the order of the
+coefficients to that of the next layer. The indices of the permutations are in `xmm5`–`xmm8`. -/
+def zinv1 (k : Nat) : List Instr :=
+  [zhmov .xmm1 (zh (2 * k)), zhperm (.lo .xmm1) .xmm6 (zh (2 * k + 1)), zhperm (.hi (zh (2 * k))) .xmm5 (zh (2 * k + 1)),
+    zvsub (.lo .xmm0) (.hi (zh (2 * k))) (.lo .xmm1), zvadd (.hi (zh (2 * k))) (.hi (zh (2 * k))) (.lo .xmm1),
+    zrow .xmm13 (119 - 3 * k), zrow .xmm12 (120 - 3 * k), zrow .xmm14 (121 - 3 * k)] ++
+    zmulh (zh (2 * k + 1)) .xmm0 .xmm13 .xmm12 .xmm14 ++
+    [zhmov .xmm1 (zh (2 * k + 1)), zhperm (.lo .xmm1) .xmm7 (zh (2 * k)), zhperm (.hi (zh (2 * k + 1))) .xmm8 (zh (2 * k)),
+      zvmov (.hi (zh (2 * k))) (.lo .xmm1)]
 
-/-- A group in a layer with `len` of 2, 4 or 8. -/
-def zinv : List Instr :=
-  [zload .xmm0 0, zload .xmm1 1, zrow8 .xmm13 0, zrow8 .xmm12 1, zb .vpaddd .xmm3 .xmm0 .xmm1,
-    zb .vpsubd .xmm0 .xmm0 .xmm1] ++ zmul .xmm0 .xmm13 .xmm12 .xmm12 ++ zperm .xmm5 .xmm6 ++
-    [zstore 0 .xmm0, zstore 1 .xmm1, zadd .rdx 2, zsub 2]
+/-- The group of registers `2 k` and `2 k + 1` in a layer with `len` of 2, 4 or 8, its zetas from row `r8`, and
+the indices of its permutation in `xmm5` and `xmm6`. -/
+def zinv (k : Nat) : List Instr :=
+  [zrow8 .xmm13 (16 - 2 * k), zrow8 .xmm12 (17 - 2 * k),
+    zvsub (.lo .xmm0) (.hi (zh (2 * k))) (.hi (zh (2 * k + 1))), zvadd (.hi (zh (2 * k))) (.hi (zh (2 * k))) (.hi (zh (2 * k + 1)))] ++
+    zmulh (zh (2 * k + 1)) .xmm0 .xmm13 .xmm12 .xmm12 ++
+    [zhmov .xmm1 (zh (2 * k + 1)), zhperm (.lo .xmm1) .xmm5 (zh (2 * k)), zhperm (.hi (zh (2 * k + 1))) .xmm6 (zh (2 * k)),
+      zvmov (.hi (zh (2 * k))) (.lo .xmm1)]
 
+/-- The butterfly of Algorithm 42 on registers `a` and `b`, `a ← a + b` and `b ← ζ (b - a)`. -/
+def zibfh (a b : Nat) (z zn : XReg) : List Instr :=
+  [zvsub (.lo .xmm0) (.hi (zh b)) (.hi (zh a)), zvadd (.hi (zh a)) (.hi (zh a)) (.hi (zh b))] ++ zmulh (zh b) .xmm0 z zn zn
+
+/-- The layers with `len` of 16 and 32 on registers `4 t` to `4 t + 3`. -/
+def zinv16 (t : Nat) : List Instr :=
+  [zrow .xmm7 (34 - 6 * t), zrow .xmm8 (35 - 6 * t), zrow .xmm10 (36 - 6 * t), zrow .xmm11 (37 - 6 * t),
+    zrow .xmm12 (38 - 6 * t), zrow .xmm13 (39 - 6 * t)] ++
+  zibfh (4 * t) (4 * t + 1) .xmm12 .xmm13 ++ zibfh (4 * t + 2) (4 * t + 3) .xmm10 .xmm11 ++
+  zibfh (4 * t) (4 * t + 2) .xmm7 .xmm8 ++ zibfh (4 * t + 1) (4 * t + 3) .xmm7 .xmm8
+
+/-- The last layer of registers `a` and `b`, into `s` and `d`, its sums scaled by `xmm14` and `xmm1`,
+reduced and stored. -/
+def zinvLast (a b : Nat) (s d : XReg) : List Instr :=
+  [zvsub (.lo d) (.hi (zh b)) (.hi (zh a)), zvadd (.lo s) (.hi (zh a)) (.hi (zh b))] ++ zmul d .xmm7 .xmm8 .xmm8 ++
+    zmul s .xmm14 .xmm1 .xmm1 ++ zcadd s ++ zcadd d ++ [zstore a s, zstore b d]
+
+/-- The layers with `len` of 64 and 128 on registers `t`, `t + 4`, `t + 8` and `t + 12`. -/
+def zinv64 (t : Nat) : List Instr :=
+  zibfh t (t + 4) .xmm12 .xmm13 ++ zibfh (t + 8) (t + 12) .xmm10 .xmm11 ++
+    zinvLast t (t + 8) .xmm0 .xmm3 ++ zinvLast (t + 4) (t + 12) .xmm5 .xmm6
+
+/-- `NTT⁻¹` of the polynomial at `rdi`, in place. -/
 def nttInv : Prog isa :=
-  .seq (.block (zpro ++ [zat 119, zrow .xmm5 8, zrow .xmm6 9, zrow .xmm7 4, zrow .xmm8 5])) <|
-  .seq (rcxLoop 8 zinv1) <| .seq (.block [zadd .r8 1]) <|
-  .seq (rax3 (.seq (.block [zrow8 .xmm5 0, zrow8 .xmm6 1, zsub 2, zfirst]) (rcxLoop 8 zinv))) <|
-  .seq (.block [zfirst, zat 34]) <|
-  .seq (rcxLoop 4 (zeta3 ++ zload4 1 ++ zinv4 .xmm7 .xmm8 ++ zstore4 1 ++ [zadd .rdx 4, zsub 6])) <|
-  .seq (.block ([zfirst] ++ [zrow .xmm10 12, zrow .xmm11 13, zrow .xmm12 14, zrow .xmm13 15, zrow .xmm7 40,
-    zrow .xmm8 41, zrow .xmm14 42])) <|
-  .seq (rcxLoop 4 (zload4 4 ++ zinv4 .xmm7 .xmm8 ++ [zrow .xmm1 43] ++ zmul .xmm0 .xmm14 .xmm1 .xmm1 ++
-    zmul .xmm3 .xmm14 .xmm1 .xmm1 ++ zcadd .xmm0 ++ zcadd .xmm3 ++ zcadd .xmm6 ++ zcadd .xmm5 ++ zstore4 4 ++ [zadd .rdx 1]))
-    (.block yepi)
+  .seq (.block ([zfirst] ++ ((List.range 16).map fun k => zhload (zh k) k) ++ zpro ++
+    [zrow .xmm5 8, zrow .xmm6 9, zrow .xmm7 4, zrow .xmm8 5] ++ (List.range 8).flatMap zinv1 ++ [zat 96])) <|
+  .seq (rax3 (.block ([zsub 18, zrow8 .xmm5 18, zrow8 .xmm6 19] ++ (List.range 8).flatMap zinv))) <|
+  .seq (.block ((List.range 4).flatMap zinv16)) <|
+  .seq (.block ([zrow .xmm10 12, zrow .xmm11 13, zrow .xmm12 14, zrow .xmm13 15, zrow .xmm7 40,
+    zrow .xmm8 41, zrow .xmm14 42, zrow .xmm1 43] ++ (List.range 4).flatMap zinv64)) (.block yepi)
 
 /-! ## A row's sum of products -/
 
