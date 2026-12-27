@@ -299,26 +299,27 @@ def decryptBlocks : Prog isa := dec.blocks
 
 namespace Ctr
 
-/-- Where the first twelve bytes of the counter block are kept, as a vector. -/
+/-- Where the counter block is kept, as a vector, its last 32 bits the
+counter of the next block. -/
 def prefixOff : Nat := enc.saved + 16
 
-/-- The counter block's prefix kept, its 32-bit counter in `edx`, the final
-counter written back, and the data's pointers and count. -/
+/-- The counter block kept, the final counter written back, and the data's
+pointers and count. -/
 def args : List Instr :=
-  [.mov .ecx (.mem (argOp 2)), .movdquLoad .xmm0 (at_ .ecx 0), .xop (.shift .pslldq .xmm0 4),
-    .xop (.shift .psrldq .xmm0 4), .movdquStore (at_ .edi prefixOff) .xmm0, .mov .edx (.mem (at_ .ecx 12)),
-    .bswap .edx, .mov .eax (.reg .edx), .alu .add .eax (.mem (argOp 4)), .bswap .eax, .store (at_ .ecx 12) .eax,
-    .mov .esi (.mem (argOp 3)), .mov .eax (.mem (argOp 6)), .mov .ebp (.mem (argOp 4)), .alu .test .ebp (.reg .ebp)]
+  [.mov .ecx (.mem (argOp 2)), .movdquLoad .xmm0 (at_ .ecx 0), .movdquStore (at_ .edi prefixOff) .xmm0,
+    .mov .edx (.mem (at_ .ecx 12)), .bswap .edx, .alu .add .edx (.mem (argOp 4)), .bswap .edx,
+    .store (at_ .ecx 12) .edx, .mov .esi (.mem (argOp 3)), .mov .eax (.mem (argOp 6)), .mov .edx (.mem (argOp 4)),
+    .alu .test .edx (.reg .edx)]
 
-/-- The counter block, and the counter's increment. -/
+/-- The counter block, and the counter's increment, in big-endian order. -/
 def counter : List Instr :=
-  [.mov .ecx (.reg .edx), .bswap .ecx, .xop (.movd .xmm0 .ecx), .xop (.shift .pslldq .xmm0 12),
-    .movdquLoad .xmm1 (at_ .edi prefixOff), .xop (.bin .por .xmm0 .xmm1), .alu .add .edx (.imm 1)]
+  [.movdquLoad .xmm0 (at_ .edi prefixOff), .mov .ecx (.mem (at_ .edi (prefixOff + 12))), .bswap .ecx,
+    .alu .add .ecx (.imm 1), .bswap .ecx, .store (at_ .edi (prefixOff + 12)) .ecx]
 
 /-- The keystream block XORed into a block of the data, and on to the next. -/
 def xor : List Instr :=
   [.movdquLoad .xmm1 (at_ .esi 0), px .xmm0 .xmm1, .movdquStore (at_ .eax 0) .xmm0, .alu .add .esi (.imm 16),
-    .alu .add .eax (.imm 16), .alu .sub .ebp (.imm 1)]
+    .alu .add .eax (.imm 16), .alu .sub .edx (.imm 1)]
 
 def body : Prog isa := .seq (.block counter) (.seq enc.core (.block xor))
 

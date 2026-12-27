@@ -146,28 +146,24 @@ vg_aes_ctr32_to_ssse3:
 	movdqu XMMWORD PTR [ebx], xmm0
 	mov ecx, DWORD PTR [esp+12]
 	movdqu xmm0, XMMWORD PTR [ecx]
-	pslldq xmm0, 4
-	psrldq xmm0, 4
 	movdqu XMMWORD PTR [edi+480], xmm0
 	mov edx, DWORD PTR [ecx+12]
 	bswap edx
-	mov eax, edx
-	add eax, DWORD PTR [esp+20]
-	bswap eax
-	mov DWORD PTR [ecx+12], eax
+	add edx, DWORD PTR [esp+20]
+	bswap edx
+	mov DWORD PTR [ecx+12], edx
 	mov esi, DWORD PTR [esp+16]
 	mov eax, DWORD PTR [esp+28]
-	mov ebp, DWORD PTR [esp+20]
-	test ebp, ebp
+	mov edx, DWORD PTR [esp+20]
+	test edx, edx
 	je 21f
 22:
-	mov ecx, edx
+	movdqu xmm0, XMMWORD PTR [edi+480]
+	mov ecx, DWORD PTR [edi+492]
 	bswap ecx
-	movd xmm0, ecx
-	pslldq xmm0, 12
-	movdqu xmm1, XMMWORD PTR [edi+480]
-	por xmm0, xmm1
-	add edx, 1
+	add ecx, 1
+	bswap ecx
+	mov DWORD PTR [edi+492], ecx
 	movdqa xmm1, xmm0
 	psrld xmm1, 4
 	pand xmm1, xmm7
@@ -263,7 +259,7 @@ vg_aes_ctr32_to_ssse3:
 	movdqu XMMWORD PTR [eax], xmm0
 	add esi, 16
 	add eax, 16
-	sub ebp, 1
+	sub edx, 1
 	jne 22b
 21:
 	mov ebx, DWORD PTR [edi+464]

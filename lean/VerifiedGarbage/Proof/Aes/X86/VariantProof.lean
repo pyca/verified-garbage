@@ -94,31 +94,30 @@ theorem encrypt_ok {to : Bool} {s₀ : State} (hp : GPre to s₀ B) (rs : List X
 
   obtain ⟨hnd, h6, h7, hlen⟩ := regs_shape rs hrs
   have hw := hp.fD
-  have ep : s.ea (at_ .ebp 16) = addr (scrP s₀) 16 := by
-    rw [ea_mk]; simp only [at_, hI.ebp]
-  have ea : s.ea (argOp 0) = argAddr s₀ 0 := by
+  have ea : ∀ i, s.ea (argOp i) = argAddr s₀ i := fun i => by
     simp only [State.ea, argOp, at_, argAddr, hI.esp]
-  have ha : InRegions (s.rd ++ s.wr) (s.ea (argOp 0)) 4 := by
+  have ha : ∀ i < 6, InRegions (s.rd ++ s.wr) (s.ea (argOp i)) 4 := fun i hi => by
     rw [ea, hI.rd, hI.wr]
-    obtain ⟨r, hr, hc⟩ := hp.rA 0 (.inl (by decide))
+    obtain ⟨r, hr, hc⟩ := hp.rA i (.inl hi)
     exact ⟨r, List.mem_append_left _ hr, hc⟩
-  have harg : s.mem.readW (s.ea (argOp 0)) 32 = schP s₀ := by
+  have hargs : ∀ i < 6, s.mem.readW (s.ea (argOp i)) 32 = arg s₀ i := fun i hi => by
     rw [ea]
-    exact hI.frame.readW (arg_contains hp (.inl (by decide))) (by
+    exact hI.frame.readW (arg_contains hp (.inl hi)) (by
       intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact hp.aD
       · exact hp.aB) (by decide)
-  have hpfx : InRegions (s.rd ++ s.wr) (s.ea (at_ .ebp 16)) 16 := by
-    rw [ep, hI.rd, hI.wr]
+  have harg : s.mem.readW (s.ea (argOp 0)) 32 = schP s₀ := hargs 0 (by decide)
+  have hpfx : InRegions (s.rd ++ s.wr) (addr (scrP s₀) 16) 16 := by
+    rw [hI.rd, hI.wr]
     exact inRegions_wr (scratch_in hp (by decide))
-  refine WP.seq (WP.mono (ctrLoad_ok rs s hnd h7 hpfx ha)
+  refine WP.seq (WP.mono (ctrLoad_ok rs s hnd h7 (ha 5 (by decide)) (hargs 5 (by decide)) hpfx (ha 0 (by decide)))
     fun s₁ ⟨e₁, c₁, a₁, f₁⟩ => ?_)
   have ek : ∀ k (h : k < rs.length), st (s₁.xmm rs[k]) =
       VG.Proof.Aes.ctrState (cb s₀) (c + k) := by
     intro k hk
-    rw [e₁ k hk, hI.ebx, ep, hI.scratchPrefix, BitVec.add_assoc, ← BitVec.ofNat_add]
+    rw [e₁ k hk, hI.ebx, hI.scratchPrefix, BitVec.add_assoc, ← BitVec.ofNat_add]
     exact counterLane_state _ _ _ (fun k hk => memory_prefix _ _ hk)
   have hK : Keys (nRounds s₀) (sch s₀) s₁ := GPre.keys hp (by rw [a₁, harg])
     (f₁.rd.trans hI.rd) (f₁.wr.trans hI.wr) (by rw [f₁.mem]; exact hI.frame)

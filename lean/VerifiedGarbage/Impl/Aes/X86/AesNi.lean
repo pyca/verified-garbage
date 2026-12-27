@@ -74,10 +74,10 @@ def expandKey : Prog isa :=
 /-! ## Six-lane counter mode -/
 
 /-- `eax` schedule, `ecx` rounds, `edx` counter, `esi` data, `edi` n,
-`ebp` scratch, `ebx` counter low word as a big-endian integer.
-Scratch [0,16) saves callee GPRs, [16,32) holds the prefix with its last word
-zero; the immutable stack arguments supply the schedule pointer. -/
-def savedRegs : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8), (.ebp, 12)]
+`ebx` counter low word as a big-endian integer.
+Scratch [0,12) saves callee GPRs, [16,32) holds the prefix with its last word
+zero; the immutable stack arguments supply the schedule and scratch pointers. -/
+def savedRegs : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8)]
 
 def keyOp (regs : List XReg) (op : XBinOp) (off : Nat) : List Instr :=
   .movdquLoad .xmm6 (at_ .eax off) :: regs.map fun b => .xop (.bin op b .xmm6)
@@ -101,9 +101,10 @@ def ctrs : List XReg → List Instr
       .xop (.shift .pslldq b 12), .xop (.bin .por b .xmm7),
       .alu .add .ebx (.imm 1)] : List Instr) ++ ctrs bs
 
-/-- The prefix survives in scratch; reload the schedule from immutable arguments. -/
+/-- The prefix survives in scratch, whose pointer, like the schedule's, is
+reloaded from the immutable arguments. -/
 def ctrLoad (regs : List XReg) : List Instr :=
-  ([.movdquLoad .xmm7 (at_ .ebp 16)] : List Instr) ++ ctrs regs ++
+  ([.mov .eax (.mem (argOp 5)), .movdquLoad .xmm7 (at_ .eax 16)] : List Instr) ++ ctrs regs ++
   ([.mov .eax (.mem (argOp 0))] : List Instr)
 
 /-- XOR the lanes `regs` into the data at `esi`, from block `j` on, storing
@@ -134,11 +135,11 @@ def body1 (to : Bool := false) : Prog isa :=
 
 def prologue : List Instr :=
   ([.mov .eax (.mem (argOp 5))] : List Instr) ++ savedRegs.map (fun (r, d) => .store (at_ .eax d) r) ++
-  ([.mov .ebp (.reg .eax), .mov .eax (.mem (argOp 0)), .mov .ecx (.mem (argOp 1)),
+  ([.mov .ecx (.mem (argOp 1)),
    .mov .edx (.mem (argOp 2)), .mov .esi (.mem (argOp 3)), .mov .edi (.mem (argOp 4)),
    .mov .ebx (.mem (at_ .edx 12)), .bswap .ebx,
    .movdquLoad .xmm7 (at_ .edx 0), .xop (.shift .pslldq .xmm7 4),
-   .xop (.shift .psrldq .xmm7 4), .movdquStore (at_ .ebp 16) .xmm7,
+   .xop (.shift .psrldq .xmm7 4), .movdquStore (at_ .eax 16) .xmm7,
    .alu .cmp .edi (.imm 6)] : List Instr)
 
 /-- Out of place, the destination (argument 6) replaces the counter pointer
@@ -149,9 +150,8 @@ def setDst (to : Bool) : List Instr := if to then [.mov .edx (.mem (argOp 6))] e
 def setCtr (to : Bool) : List Instr := if to then [.mov .edx (.mem (argOp 2))] else []
 
 def restore : List Instr :=
-  [.mov .eax (.reg .ebx), .bswap .eax, .store (at_ .edx 12) .eax,
-   .mov .ebx (.mem (at_ .ebp 0)), .mov .esi (.mem (at_ .ebp 4)),
-   .mov .edi (.mem (at_ .ebp 8)), .mov .ebp (.mem (at_ .ebp 12))]
+  [.mov .eax (.mem (argOp 5)), .mov .ecx (.reg .ebx), .bswap .ecx, .store (at_ .edx 12) .ecx,
+   .mov .ebx (.mem (at_ .eax 0)), .mov .esi (.mem (at_ .eax 4)), .mov .edi (.mem (at_ .eax 8))]
 
 /-- `vg_aes_ctr32_to_aesni(schedule, rounds, counter, src, n, scratch, dst)`
 (`to`), or the counter mode in place with six arguments, which nothing

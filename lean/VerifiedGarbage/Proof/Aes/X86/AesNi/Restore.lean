@@ -15,41 +15,59 @@ open VG VG.X86 VG.X86.RegUpd
 open VG.Proof.Aes.X86 (GPre dstP dstR ctrP datP nBlk scrP ctrR scrR retR)
 
 variable {B : Nat}
-open VG.Impl.Aes.X86.AesNi (at_)
+open VG.Impl.Aes.X86.AesNi (at_ argOp savedRegs)
 
 /-- Restoring the saved GPRs does not write memory; only the final numeric
-counter word is written, in big-endian byte order. -/
+counter word is written, in big-endian byte order. The scratch pointer comes
+from the immutable arguments. -/
 theorem restoreCore_ok {to : Bool} {s₀ s : State} (hp : GPre to s₀ B) (saved : Saved s₀ s.mem)
-    (edx : s.gpr .edx = ctrP s₀) (ebp : s.gpr .ebp = scrP s₀)
-    (esp : s.gpr .esp = s₀.gpr .esp) (_rd : s.rd = s₀.rd) (wr : s.wr = s₀.wr) :
+    (edx : s.gpr .edx = ctrP s₀) (ebp : s.gpr .ebp = s₀.gpr .ebp)
+    (arg5 : s.mem.readW (argAddr s₀ 5) 32 = scrP s₀)
+    (esp : s.gpr .esp = s₀.gpr .esp) (rd : s.rd = s₀.rd) (wr : s.wr = s₀.wr) :
     WP isa (.block Impl.Aes.X86.AesNi.restore) s fun s' =>
       s'.mem = s.mem.writeW (addr (ctrP s₀) 12) (bswap (s.gpr .ebx)) ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) := by
   have hc : InRegions s.wr (addr (ctrP s₀) 12) 4 := by
     exact ⟨ctrR s₀, by rw [wr]; exact hp.wC, ctr_contains hp (by decide)⟩
-  rw [show Impl.Aes.X86.AesNi.restore = .mov .eax (.reg .ebx) :: .bswap .eax :: .store (at_ .edx 12) .eax ::
-    (Spill.restoreCode .ebp ([(.ebx, 0), (.esi, 4), (.edi, 8)] ++ [(.ebp, 12)]) ++ []) from rfl]
+  have he : s.ea (argOp 5) = argAddr s₀ 5 := by
+    simp only [State.ea, argOp, at_, argAddr, esp]
+  have hin : InRegions (s.rd ++ s.wr) (argAddr s₀ 5) 4 := by
+    obtain ⟨r, hr, hc⟩ := hp.rA 5 (.inl (by decide))
+    exact ⟨r, by rw [rd]; exact List.mem_append_left _ hr, hc⟩
+  rw [show Impl.Aes.X86.AesNi.restore = .mov .eax (.mem (argOp 5)) :: .mov .ecx (.reg .ebx) :: .bswap .ecx ::
+    .store (at_ .edx 12) .ecx :: (Spill.restoreCode .eax savedRegs ++ []) from rfl]
+  refine Wp.cons (s' := s.setReg .eax (scrP s₀))
+    (by simp only [exec, readSrc, State.load32, he, hin, ite_true, arg5, Option.map_some]) ?_
   refine Wp.wp_mov fun s₁ u₁ => Wp.wp_bswap fun s₂ u₂ => ?_
-  refine Wp.wp_stm (by rw [u₂.other _ (by decide), u₁.other _ (by decide), edx])
-    (by rw [u₂.wr, u₁.wr]; exact hc) fun s₃ u₃ => ?_
+  refine Wp.wp_stm (by rw [u₂.other _ (by decide), u₁.other _ (by decide), gpr_setReg_of_ne _ _ (by decide), edx])
+    (by rw [u₂.wr, u₁.wr, wr_setReg]; exact hc) fun s₃ u₃ => ?_
   have hm : s₃.mem = s.mem.writeW (addr (ctrP s₀) 12) (bswap (s.gpr .ebx)) := by
-    rw [u₃.mem, u₂.gpr, u₂.mem, u₁.gpr, u₁.mem]
-  have e : s₃.gpr .ebp = scrP s₀ := by rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), ebp]
+    rw [u₃.mem, u₂.gpr, u₂.mem, u₁.gpr, u₁.mem, gpr_setReg_of_ne _ _ (by decide), mem_setReg]
+  have e : s₃.gpr .eax = scrP s₀ := by
+    rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), gpr_setReg_self]
   have sv : Saved s₀ s₃.mem := by
     rw [hm]
     exact saved.of_readW fun p h => Mem.readW_writeW_sep (hp.dCB.symm.sep
       (scratch_contains hp (by have := savedRegs_bound p h; omega_using [this])) (ctr_contains hp (by decide))) (by decide)
-  refine Spill.restoreBase_ok _ (by decide) (fun p h => by
-      have := savedRegs_bound p (by revert p h; decide)
-      rw [e, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]
+  have keep : ∀ r, r ≠ .eax → r ≠ .ecx → s₃.gpr r = s.gpr r := fun r h1 h2 => by
+    rw [u₃.gpr, u₂.other _ h2, u₁.other _ h2, gpr_setReg_of_ne _ _ h1]
+  refine Spill.restore_ok savedRegs (by decide) (fun p h => by
+      have := savedRegs_bound p h
+      rw [e, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr, rd_setReg, wr_setReg]
       exact inRegions_wr (by rw [wr]; exact scratch_in hp (by omega_using [this])))
-    (by rw [e]; exact sv.sub (by decide)) fun s' r' => WP.block_nil ⟨by rw [r'.mem, hm],
-        r'.abi (by decide) (by decide) (by rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), esp])⟩
+    (by rw [e]; exact sv) fun s' r' => WP.block_nil ⟨by rw [r'.mem, hm], fun r hr => ?_⟩
+  simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  · exact r'.regs _ (by decide)
+  · exact r'.regs _ (by decide)
+  · exact r'.regs _ (by decide)
+  · rw [r'.other _ (by decide), keep _ (by decide) (by decide), ebp]
+  · rw [r'.other _ (by decide), keep _ (by decide) (by decide), esp]
 
 /-- The complete restore preserves the encrypted data and the return slot,
 and advances only the low 32 counter bits. -/
 theorem restore_ok {to : Bool} {s₀ s : State} (hp : GPre to s₀ B) (i : Nat)
-    (saved : Saved s₀ s.mem) (edx : s.gpr .edx = ctrP s₀) (ebp : s.gpr .ebp = scrP s₀)
+    (saved : Saved s₀ s.mem) (edx : s.gpr .edx = ctrP s₀) (ebp : s.gpr .ebp = s₀.gpr .ebp)
     (esp : s.gpr .esp = s₀.gpr .esp) (rd : s.rd = s₀.rd) (wr : s.wr = s₀.wr)
     (frame : Frame [dstR to s₀, scrR s₀ B] s₀.mem s.mem)
     (low : s.gpr .ebx = (Spec.Gcm.blockAt s₀.mem ((ctrP s₀).setWidth 64)).extractLsb' 0 32 +
@@ -62,7 +80,13 @@ theorem restore_ok {to : Bool} {s₀ s : State} (hp : GPre to s₀ B) (i : Nat)
         Spec.Gcm.blocksAt s.mem ((dstP to s₀).setWidth 64) (nBlk s₀) ∧
       Frame [ctrR s₀, dstR to s₀, scrR s₀ B] s₀.mem s'.mem ∧
       Frame [ctrR s₀] s.mem s'.mem := by
-  refine WP.mono (restoreCore_ok hp saved edx ebp esp rd wr) fun s' ⟨mem, regs⟩ => ?_
+  have arg5 : s.mem.readW (argAddr s₀ 5) 32 = scrP s₀ :=
+    frame.readW (arg_contains hp (.inl (by decide))) (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact hp.aD
+      · exact hp.aB) (by decide)
+  refine WP.mono (restoreCore_ok hp saved edx ebp arg5 esp rd wr) fun s' ⟨mem, regs⟩ => ?_
   have f : Frame [ctrR s₀, dstR to s₀, scrR s₀ B] s₀.mem s'.mem := by
     rw [mem]
     exact (frame.mono (fun r hr => List.mem_cons_of_mem _ hr)).writeW
