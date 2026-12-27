@@ -211,6 +211,35 @@ theorem matrixSignKE_implies {p : Params} (h3 : Ok3 p) :
     exact ⟨hdi, hsi, hdx, hcx, h8, hsp, hb, hf⟩
   sat := matrixSign_sat h3
 
+/-- What `vg_mldsa*_sign_prepared_matrix` leaves in `scratch`, as numbers, of
+the key's flag `f`, `ρ` and what it held. -/
+def keepNXM (p : Params) (f : BitVec 64) (ρ : List Byte) (g : List Nat) : List Nat :=
+  if f = 0 then g else (keptSc p ρ f).map (·.toNat) ++ g.drop (keptSc p ρ f).length
+
+theorem matrixSignKE_impliesK {p : Params} (h3 : Ok3 p) :
+    (signKE p .matrix 200).Implies (matrixSignContractK p (keepNXM p) X86_64.abi 200) where
+  pre s h := (matrixSignKE_implies h3).pre s h
+  post := by
+    intro s s' hp h
+    obtain ⟨h1, h2⟩ := h
+    have h3 : Spec.Zeroize.left s'.mem (s.gpr .r8) (8 * matrixScratchWords p) =
+        keepNXM p (matrixKeyFlag p.skLen s.mem (s.gpr .rdi)) ((bytesAt s.mem (s.gpr .rdi) p.skLen).take 32)
+          (Spec.Zeroize.left s.mem (s.gpr .r8) (8 * matrixScratchWords p)) := by
+      have e : 8 * signWords p .matrix = 8 * matrixScratchWords p := rfl
+      rw [e] at h2
+      simp only [Spec.Zeroize.left, keepNXM]
+      rw [zb_eq, h2, keptE, zb_eq, show keyFlag p.skLen .matrix s.mem (s.gpr .rdi) = matrixKeyFlag p.skLen s.mem (s.gpr .rdi)
+        from rfl]
+      by_cases hf : matrixKeyFlag p.skLen s.mem (s.gpr .rdi) = 0
+      · rw [ite_eq_left ⟨rfl, hf⟩, ite_eq_left hf]
+      · rw [ite_eq_right (fun h => hf h.2), ite_eq_right hf, List.map_append, List.map_drop]
+    have h := And.intro h1 h3
+    clear h1 h2 h3
+    revert h hp s' s
+    sig_implies_post [matrixSignContractK, matrixSignPostK, matrixSignSig, signKE, X86_64.abi, X86_64.argRegs]
+  pub := (matrixSignKE_implies h3).pub
+  sat := (matrixSignKE_implies h3).sat
+
 section
 variable {p : Params} {k : KeyForm} {S : Nat} {σ s : State} (hp : (signKE p k (S + 8)).pre σ)
   (hs : Moved .r9 (keyFlag p.skLen k σ.mem (σ.gpr .rdi)) σ s) (hz : k = .matrix → s.gpr .r9 ≠ 0)

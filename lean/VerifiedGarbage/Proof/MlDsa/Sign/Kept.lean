@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.MlDsa.PolyBytes
 public import VerifiedGarbage.Spec.Zeroize
 public import VerifiedGarbage.Proof.Framework.PublicOut
 public import VerifiedGarbage.Spec.MlDsa.Contract
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 
 /-!
 # ML-DSA signing: the matrix it may leave in `scratch`, for every target
@@ -127,6 +128,56 @@ theorem sign_public {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat} 
       ((e s₁).symm.trans (hl.trans (e s₂)))
   · exact ((congrFun (congrFun (congrFun (apply5 (α := Mem → Mem → BitVec _ → Prop) (signPostK p keep A.ptrBits) vs) m)
       m') r).mp hq).2
+
+/-! ## With a private matrix key -/
+
+/-- The postcondition of `matrixSignContract`, with `scratch` left as `keep`
+says, of the key's flag, `ρ` and what it held. -/
+def matrixSignPostK (p : Params) (keep : BitVec 64 → List Byte → List Nat → List Nat) (pb : Nat) :
+    (matrixSignSig p).Post pb :=
+  fun sk mu rnd sig scratch m m' r =>
+    Outcome (fun b => signMu p b (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64)
+      (Spec.Sha3.bytesAt m rnd 32)) r (Spec.Sha3.bytesAt m' sig p.sigLen) ∧
+    Spec.Zeroize.left m' scratch (8 * matrixScratchWords p) =
+      keep (matrixKeyFlag p.skLen m sk) ((Spec.Sha3.bytesAt m sk p.skLen).take 32)
+        (Spec.Zeroize.left m scratch (8 * matrixScratchWords p))
+
+/-- `matrixSignContract`, with `scratch` left as `keep` says. -/
+def matrixSignContractK (p : Params) (keep : BitVec 64 → List Byte → List Nat → List Nat) {M : ISA} (A : Abi M)
+    (stack : Nat := 0) : Contract M :=
+  (matrixSignSig p).contract A
+    (pre := fun sk _mu _rnd _sig _scratch m => MatrixSecretKey p m sk)
+    (post := matrixSignPostK p keep A.ptrBits) (writeArgs := true) (stack := stack)
+    (leak := some fun sk mu rnd _sig _scratch m =>
+      matrixKeyLeak p.skLen m sk ++
+        signLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64) (Spec.Sha3.bytesAt m rnd 32))
+
+/-- What signing with a private matrix key leaves in `scratch` is public, if it is what `keep` says. -/
+theorem matrixSign_public {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat} {p : Params}
+    {keep : BitVec 64 → List Byte → List Nat → List Nat} (h : Verified T c (matrixSignContractK p keep A stack)) :
+    (matrixSignScratchOut p).Of A c (matrixSignContract p A stack) := by
+  unfold matrixSignScratchOut
+  refine publicOut_of_kept (8 * matrixScratchWords p) (fun vs => vs.getD 4 0)
+    (fun vs m => (matrixKeyFlag p.skLen m (vs.getD 0 0), (Spec.Sha3.bytesAt m (vs.getD 0 0) p.skLen).take 32))
+    (fun k => keep k.1 k.2) h ?_ ?_ (fun vals hv s₁ s₂ hpub => ?_) (fun vs m m' r hq => ?_)
+  · intro vs m; dsimp only
+    exact congrFun (apply5 (α := Mem → List Nat)
+      (fun _ _ _ _ s m => Spec.Zeroize.left m s (8 * matrixScratchWords p)) vs) m
+  · intro vs m m' r; dsimp only
+    exact congrFun (congrFun (congrFun (apply5 (α := Mem → Mem → BitVec _ → List Nat)
+      (fun _ _ _ _ s _ m' _ => Spec.Zeroize.left m' s (8 * matrixScratchWords p)) vs) m) m') r
+  · have hl := pub_leak hv hpub
+    have e := fun s => congrFun (apply5 (α := Mem → List Nat) (fun sk mu rnd _sig _scratch m =>
+      matrixKeyLeak p.skLen m sk ++
+        signLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64) (Spec.Sha3.bytesAt m rnd 32))
+      (vals s)) (A.mem s)
+    have hl' := (e s₁).symm.trans (hl.trans (e s₂))
+    simp only [matrixKeyLeak, List.cons_append, List.nil_append, List.cons.injEq] at hl'
+    refine Prod.ext (BitVec.eq_of_toNat_eq hl'.1) ?_
+    exact signLeak_rho (by simp only [Spec.Sha3.bytesAt, List.length_map, List.length_range]; exact skLen_ge p)
+      (by simp only [Spec.Sha3.bytesAt, List.length_map, List.length_range]; exact skLen_ge p) hl'.2
+  · exact ((congrFun (congrFun (congrFun (apply5 (α := Mem → Mem → BitVec _ → Prop) (matrixSignPostK p keep A.ptrBits) vs)
+      m) m') r).mp hq).2
 
 end VG.Proof.MlDsa.Sign
 

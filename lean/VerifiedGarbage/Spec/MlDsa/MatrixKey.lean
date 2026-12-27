@@ -207,6 +207,13 @@ def matrixSignContract (p : Params) {M : ISA} (A : Abi M)
     (leak := some fun sk mu rnd _sig _scratch m =>
       matrixKeyLeak p.skLen m sk ++ signLeak p (bytesAt m sk p.skLen) (bytesAt m mu 64) (bytesAt m rnd 32))
 
+/-- Two runs of `vg_mldsa*_sign_prepared_matrix` that agree on what is public
+and on the bytes of `scratch` on entry leave the same bytes in it: what
+signing leaves there is public. -/
+def matrixSignScratchOut (p : Params) : PublicOut (matrixSignSig p) where
+  given _ := fun _sk _mu _rnd _sig scratch m => Zeroize.left m scratch (8 * matrixScratchWords p)
+  out _ := fun _sk _mu _rnd _sig scratch _m m' _r => Zeroize.left m' scratch (8 * matrixScratchWords p)
+
 /-- Verifying an external 64-byte `μ` with a public matrix key and
 `matrixVerifyScratchWords` words of working space. -/
 def matrixVerifySig (p : Params) : Sig where

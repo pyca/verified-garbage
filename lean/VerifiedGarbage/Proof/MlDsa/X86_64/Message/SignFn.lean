@@ -259,6 +259,20 @@ theorem signMatrixEntryV_verified (v : ArithImpl) (Q : Permutation) {p : Params}
       (I.pre _ h₁) (I.pre _ h₂) ⟨I.pub _ _ h₁ h₂ hpub.1, hpub.2⟩ e₁ e₂)
     I.sat
 
+/-- `signMatrixEntryV_verified`, with what it leaves in `scratch`. -/
+theorem signMatrixEntryV_verifiedK (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ params) (n b : String) :
+    Verified X86_64.target (Impl.MlDsa.X86_64.Sign.entry n
+      (Impl.MlDsa.X86_64.Sign.signVia ((primsWith v.code true Q.callee).aheadBit p.ℓ) (viaNames v Q p) b (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p)) .matrix p)
+      (Proof.MlDsa.Sign.matrixSignContractK p (Sign.keepNXM p) (X86_64.abi.withFns (viaNames v Q p)) 200) :=
+  have hK := kernelVia v Q hp b
+  have I := Sign.matrixSignKE_impliesK (ok3_of hp)
+  VG.X86_64.Scrub.verified_withFns
+    (fun s h => let ⟨t, s', he, ha, hq⟩ := Sign.entry_correct (k := .matrix) (n := n) hK s (I.pre s h)
+      ⟨t, s', he, ha, I.post s s' h hq⟩)
+    (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => Sign.entry_ct (k := .matrix) (n := n) hK s₁ s₂ t₁ t₂ s₁' s₂'
+      (I.pre _ h₁) (I.pre _ h₂) ⟨I.pub _ _ h₁ h₂ hpub.1, hpub.2⟩ e₁ e₂)
+    I.sat
+
 theorem signEntry_spSafe {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
     (key : KeyForm) : (Impl.MlDsa.X86_64.Sign.entry n c key p).all (fun i => !isa.writesSp i) = true := by
   simp only [Impl.MlDsa.X86_64.Sign.entry, Code.all, callFlag_all (d := .r9) rfl rfl hc key, Bool.and_true]

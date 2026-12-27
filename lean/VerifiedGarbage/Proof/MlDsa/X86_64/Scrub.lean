@@ -85,6 +85,22 @@ theorem matrixSignOut : PostOut (matrixSignContract p X86_64.abi stack) ((matrix
       rw [bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
       exact h
 
+theorem matrixSignOutK (keep : BitVec 64 → List Byte → List Nat → List Nat) :
+    PostOut (Proof.MlDsa.Sign.matrixSignContractK p keep X86_64.abi stack) ((matrixSignSig p).retBits 64) :=
+  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
+    match vs, hlen with
+    | [sk, mu, rnd, sig, sc], _ =>
+      simp only [matrixSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      obtain ⟨h1, h2⟩ := h
+      refine ⟨?_, ?_⟩
+      · show Outcome _ r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
+        rw [bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
+        exact h1
+      · show (Spec.Sha3.bytesAt m₂ sc (8 * matrixScratchWords p)).map (·.toNat) = _
+        rw [bytesAt_of (Nat.le_of_eq (Nat.mul_comm _ _)) hb.2.2.2.2]
+        exact h2
+
 /-- `signMessageOut` in Go's frame record, under `(abiG 16).withFns`. -/
 theorem signMessageOutG (l : List String) : PostOut (signMessageContract p ((abiG 16).withFns l) stack) ((signMessageSig p).retBits 64) :=
   postOut_of_localC (scrubAbiCore_abiG_fnsL 16 l) fun vs m m₁ m₂ r hlen hb h => by
