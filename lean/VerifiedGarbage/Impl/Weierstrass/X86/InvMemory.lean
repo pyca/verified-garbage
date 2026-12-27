@@ -30,9 +30,10 @@ def addInPlace (dst src n : Nat) : List Instr :=
      .alu (if j = 0 then .add else .adc) .eax (.mem (sc (src + 4 * j))),
      .store (sc (dst + 4 * j)) .eax]
 
-/-- Add an unsigned word times a multiword input to a wide accumulator. -/
+/-- Add an unsigned word times a multiword input to a wide accumulator,
+whose window is at `edi`. -/
 def rowAdd (coefficient acc src n : Nat) : List Instr :=
-  [.mov .ecx (.mem (sc coefficient)), .mov .ebp (.reg .edi)] ++ mulRow acc src n
+  .mov .ecx (.mem (sc coefficient)) :: mulRow acc src n .edi
 
 def linearUnsigned (u v acc a b n : Nat) : List Instr :=
   zeros acc (n + 2) ++ rowAdd u acc a n ++ rowAdd v acc b n

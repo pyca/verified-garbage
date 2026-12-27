@@ -1259,9 +1259,9 @@ theorem zeros_free (o k : Nat) : AllF (VG.Impl.Mont.X86.zeros o k) :=
   allF_cons rfl (by simp only [AllF, List.all_map, List.all_eq_true, Function.comp_apply]; exact fun _ _ => rfl)
 
 theorem setConst_free (n o x : Nat) : AllF (setConst n o x) := allF_flatMap fun _ => rfl
-theorem mulRow_free (acc b N : Nat) : AllF (mulRow acc b N) :=
+theorem mulRow_free (acc b N : Nat) : AllF (mulRow acc b N .edi) :=
   allF_cons rfl (allF_append (allF_flatMap fun _ => rfl) rfl)
-theorem rowAdd_free (c acc a n : Nat) : AllF (Inv.rowAdd c acc a n) := allF_append rfl (mulRow_free _ _ _)
+theorem rowAdd_free (c acc a n : Nat) : AllF (Inv.rowAdd c acc a n) := allF_cons rfl (mulRow_free _ _ _)
 theorem subInPlace_free (d s n : Nat) : AllF (Inv.subInPlace d s n) := allF_flatMap fun _ => rfl
 theorem addInPlace_free (d s n : Nat) : AllF (Inv.addInPlace d s n) := allF_flatMap fun _ => rfl
 theorem correction_free (c acc src tmp n : Nat) : AllF (Inv.correction c acc src tmp n) :=

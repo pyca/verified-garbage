@@ -2806,40 +2806,37 @@ vg_rsa_recover_primes_det:
 	mov DWORD PTR [edi+16], eax
 	mov ebx, DWORD PTR [edi+20]
 	mov eax, DWORD PTR [edi+24]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+20]
 	shr eax, 1
 	mov DWORD PTR [edi+20], ebx
 	mov DWORD PTR [edi+24], eax
 	mov ebx, DWORD PTR [edi+28]
 	mov eax, DWORD PTR [edi+36]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+28]
 	add ebx, ebx
 	mov DWORD PTR [edi+28], ebx
 	mov DWORD PTR [edi+36], eax
 	mov ebx, DWORD PTR [edi+32]
 	mov eax, DWORD PTR [edi+40]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+32]
 	add ebx, ebx
 	mov DWORD PTR [edi+32], ebx
 	mov DWORD PTR [edi+40], eax
@@ -3128,40 +3125,37 @@ vg_rsa_recover_primes_det:
 	mov DWORD PTR [edi+16], eax
 	mov ebx, DWORD PTR [edi+20]
 	mov eax, DWORD PTR [edi+24]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+20]
 	shr eax, 1
 	mov DWORD PTR [edi+20], ebx
 	mov DWORD PTR [edi+24], eax
 	mov ebx, DWORD PTR [edi+28]
 	mov eax, DWORD PTR [edi+36]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+28]
 	add ebx, ebx
 	mov DWORD PTR [edi+28], ebx
 	mov DWORD PTR [edi+36], eax
 	mov ebx, DWORD PTR [edi+32]
 	mov eax, DWORD PTR [edi+40]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+32]
 	add ebx, ebx
 	mov DWORD PTR [edi+32], ebx
 	mov DWORD PTR [edi+40], eax
@@ -3455,40 +3449,37 @@ vg_rsa_recover_primes_det:
 	mov DWORD PTR [edi+16], eax
 	mov ebx, DWORD PTR [edi+20]
 	mov eax, DWORD PTR [edi+24]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+20]
 	shr eax, 1
 	mov DWORD PTR [edi+20], ebx
 	mov DWORD PTR [edi+24], eax
 	mov ebx, DWORD PTR [edi+28]
 	mov eax, DWORD PTR [edi+36]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+28]
 	add ebx, ebx
 	mov DWORD PTR [edi+28], ebx
 	mov DWORD PTR [edi+36], eax
 	mov ebx, DWORD PTR [edi+32]
 	mov eax, DWORD PTR [edi+40]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+32]
 	add ebx, ebx
 	mov DWORD PTR [edi+32], ebx
 	mov DWORD PTR [edi+40], eax
@@ -13366,40 +13357,37 @@ vg_rsa_crt_values:
 	mov DWORD PTR [edi+16], eax
 	mov ebx, DWORD PTR [edi+20]
 	mov eax, DWORD PTR [edi+24]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+20]
 	shr eax, 1
 	mov DWORD PTR [edi+20], ebx
 	mov DWORD PTR [edi+24], eax
 	mov ebx, DWORD PTR [edi+28]
 	mov eax, DWORD PTR [edi+36]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+28]
 	add ebx, ebx
 	mov DWORD PTR [edi+28], ebx
 	mov DWORD PTR [edi+36], eax
 	mov ebx, DWORD PTR [edi+32]
 	mov eax, DWORD PTR [edi+40]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+32]
 	add ebx, ebx
 	mov DWORD PTR [edi+32], ebx
 	mov DWORD PTR [edi+40], eax
@@ -14083,40 +14071,37 @@ vg_rsa_crt_values:
 	mov DWORD PTR [edi+16], eax
 	mov ebx, DWORD PTR [edi+20]
 	mov eax, DWORD PTR [edi+24]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+20]
 	shr eax, 1
 	mov DWORD PTR [edi+20], ebx
 	mov DWORD PTR [edi+24], eax
 	mov ebx, DWORD PTR [edi+28]
 	mov eax, DWORD PTR [edi+36]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+28]
 	add ebx, ebx
 	mov DWORD PTR [edi+28], ebx
 	mov DWORD PTR [edi+36], eax
 	mov ebx, DWORD PTR [edi+32]
 	mov eax, DWORD PTR [edi+40]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+32]
 	add ebx, ebx
 	mov DWORD PTR [edi+32], ebx
 	mov DWORD PTR [edi+40], eax
@@ -14805,40 +14790,37 @@ vg_rsa_crt_values:
 	mov DWORD PTR [edi+16], eax
 	mov ebx, DWORD PTR [edi+20]
 	mov eax, DWORD PTR [edi+24]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+20]
 	shr eax, 1
 	mov DWORD PTR [edi+20], ebx
 	mov DWORD PTR [edi+24], eax
 	mov ebx, DWORD PTR [edi+28]
 	mov eax, DWORD PTR [edi+36]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+28]
 	add ebx, ebx
 	mov DWORD PTR [edi+28], ebx
 	mov DWORD PTR [edi+36], eax
 	mov ebx, DWORD PTR [edi+32]
 	mov eax, DWORD PTR [edi+40]
-	mov ebp, ebx
-	xor ebp, edx
-	sub ebp, edx
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, eax
-	and ebp, edx
-	add ebx, ebp
+	xor ebx, edx
+	sub ebx, edx
+	and ebx, ecx
+	add eax, ebx
+	mov ebx, eax
+	and ebx, edx
+	add ebx, DWORD PTR [edi+32]
 	add ebx, ebx
 	mov DWORD PTR [edi+32], ebx
 	mov DWORD PTR [edi+40], eax

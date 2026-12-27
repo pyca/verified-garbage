@@ -29,14 +29,13 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Inv
 def pairRight (left right odd swap : BitVec 32) : BitVec 32 :=
   right + (((left ^^^ swap) - swap) &&& odd)
 
-theorem pairRegs_ok (s : State) :
-    WP isa (.block pairRegs) s fun u =>
+theorem pairMix_ok (s : State) :
+    WP isa (.block pairMix) s fun u =>
       u.gpr .eax = pairRight (s.gpr .ebx) (s.gpr .eax) (s.gpr .ecx) (s.gpr .edx) ∧
-      u.gpr .ebx = s.gpr .ebx +
-        (pairRight (s.gpr .ebx) (s.gpr .eax) (s.gpr .ecx) (s.gpr .edx) &&& s.gpr .edx) ∧
-      Keeps [.eax, .ebx, .ebp] s u ∧ u.mem = s.mem := by
+      u.gpr .ebx = pairRight (s.gpr .ebx) (s.gpr .eax) (s.gpr .ecx) (s.gpr .edx) &&& s.gpr .edx ∧
+      Keeps [.eax, .ebx] s u ∧ u.mem = s.mem := by
   apply WP.of_runBlock
-  simp only [pairRegs, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
+  simp only [pairMix, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
     Option.bind_some, Option.map_some, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
     reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left',
     pairRight]
@@ -44,7 +43,19 @@ theorem pairRegs_ok (s : State) :
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
-    hr.1, hr.2.1, hr.2.2, ↓reduceIte]
+    hr.1, hr.2, ↓reduceIte]
+
+theorem pairRegs_ok {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {left : Nat}
+    (hl : left + 4 ≤ size) (hL : s.gpr .ebx = s.mem.readW (VG.Proof.Mont.off base left) 32) :
+    WP isa (.block (pairRegs left)) s fun u =>
+      u.gpr .eax = pairRight (s.gpr .ebx) (s.gpr .eax) (s.gpr .ecx) (s.gpr .edx) ∧
+      u.gpr .ebx = s.gpr .ebx +
+        (pairRight (s.gpr .ebx) (s.gpr .eax) (s.gpr .ecx) (s.gpr .edx) &&& s.gpr .edx) ∧
+      Keeps [.eax, .ebx] s u ∧ u.mem = s.mem := by
+  refine WP.block_append (WP.mono (pairMix_ok s) fun t ⟨A, B, K, M⟩ => ?_)
+  refine wp_addS (readSrc_sc (hs.of_keeps K (by decide)) hl) fun u U _ => WP.block_nil ?_
+  refine ⟨by rw [U.other _ (by decide), A], ?_, K.trans (U.keeps.mono (by decide)), by rw [U.mem, M]⟩
+  rw [U.gpr, B, M, ← hL, BitVec.add_comm]
 
 def oddMask (g : BitVec 32) : BitVec 32 := 0 - (g &&& 1)
 def swapMask (d g : BitVec 32) : BitVec 32 := ((d >>> 31) - 1) &&& oddMask g
@@ -135,7 +146,9 @@ theorem pair_ok {s : State} {base : Addr} {size left right : Nat} {dd : Nat} (hs
   obtain K₀ : Keeps [.eax, .ebx, .ebp] s s₂ :=
     (U₁.keeps.mono (by decide)).trans (U₂.keeps.mono (by decide))
   obtain M₀ : s₂.mem = s.mem := U₂.mem.trans U₁.mem
-  refine WP.mono (pairRegs_ok s₂) fun s₃ ⟨R₃, L₃, K₃, M₃⟩ => ?_
+  refine WP.mono (pairRegs_ok (hs.of_keeps K₀ (by decide)) hl
+    (by rw [U₂.other _ (by decide), U₁.gpr, U₂.mem, U₁.mem])) fun s₃ ⟨R₃, L₃, K₃', M₃⟩ => ?_
+  obtain K₃ : Keeps [.eax, .ebx, .ebp] s₂ s₃ := K₃'.mono (by decide)
   obtain hs₃ := ((hs.of_keeps K₀ (by decide)).of_keeps K₃ (by decide))
   refine WP.mono (pairShift_ok s₃ matrix) fun s₄ ⟨L₄, R₄, K₄, M₄⟩ => ?_
   refine WP.mono (storePair_ok (hs₃.of_keeps K₄ (by decide)) hl hr sep) fun u ⟨L, R, K, U⟩ => ?_

@@ -5,12 +5,13 @@ public import VerifiedGarbage.Proof.Mont.X86.Words
 
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.Framework.AddrArith
 
 /-!
 # Montgomery arithmetic on x86 (32-bit): a multiply-accumulate step
 
 `mulStep acc b j` adds `ecx · b_j` and the carry `ebx` to the word of the
-accumulator at `[ebp + acc + 4j]`, and leaves the carry word in `ebx`
+accumulator at `[r + acc + 4j]` (`r` is `ebp` unless given), and leaves the carry word in `ebx`
 (`mulStep_ok`): `x = c b_j + k + t` is below `2⁶⁴`, its low word is stored
 and its high word is the carry.
 -/
@@ -57,17 +58,40 @@ theorem step_regs (A C K T : BitVec 32) (c3 c5 : Bool)
     simp only [h1, h2, decide_true, decide_false, Bool.toNat_true, Bool.toNat_false, Nat.add_zero] <;>
     constructor <;> omega_arith
 
-/-- `[ebp + acc + 4j] += ecx · [edi + b + 4j] + ebx`, the carry word to `ebx`. -/
+/-- `[r + d]`, with `r` at `4i` bytes into the working space. -/
+theorem Scr.ea_atR {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {r : Reg} {i d : Nat}
+    (hp : s.gpr r = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hd : 4 * i + d < size) :
+    s.ea (at_ r d) = off base (4 * i + d) := by
+  change ((s.gpr r + BitVec.ofNat 32 d).setWidth 64) = _
+  rw [hp, Offset.add_add]
+  exact hs.ea hd
+
+/-- A load of the working space through `r`, at `4i` bytes into it. -/
+theorem readSrc_atR {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {r : Reg} {i d : Nat}
+    (hp : s.gpr r = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hd : 4 * i + d + 4 ≤ size) :
+    readSrc s (.mem (at_ r d)) = some (s.mem.readW (off base (4 * i + d)) 32) := by
+  show s.load32 (s.ea (at_ r d)) = _
+  rw [hs.ea_atR hp (by omega_using [hd]), State.load32, ite_eq_left_iff.mpr fun h => absurd (hs.read hd) h]
+
+/-- A window register is none of the registers a row computes in. -/
+theorem rowReg {r : Reg} (hr : r ∉ [.eax, .ebx, .ecx, .edx]) :
+    r ≠ .eax ∧ r ≠ .ebx ∧ r ≠ .ecx ∧ r ≠ .edx ∧ r ∉ [.eax, .ebx, .edx] ∧ r ∉ [.eax] := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr ⊢
+  exact ⟨hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ⟨hr.1, hr.2.1, hr.2.2.2⟩, hr.1⟩
+
+/-- `[r + acc + 4j] += ecx · [edi + b + 4j] + ebx`, the carry word to `ebx`. -/
 theorem mulStep_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {acc b i j : Nat}
-    (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i))
-    (hb : b + 4 * j + 4 ≤ size) (ht : 4 * i + (acc + 4 * j) + 4 ≤ size) :
-    WP isa (.block (mulStep acc b j)) s fun u =>
+    {r : Reg} (hp : s.gpr r = s.gpr .edi + BitVec.ofNat 32 (4 * i))
+    (hb : b + 4 * j + 4 ≤ size) (ht : 4 * i + (acc + 4 * j) + 4 ≤ size)
+    (hr : r ∉ [.eax, .ebx, .ecx, .edx] := by decide) :
+    WP isa (.block (mulStep acc b j r)) s fun u =>
       u.mem = s.mem.writeW (off base (4 * i + (acc + 4 * j))) (BitVec.ofNat 32
         ((s.gpr .ecx).toNat * w32 s.mem base (b + 4 * j) + (s.gpr .ebx).toNat +
           w32 s.mem base (4 * i + (acc + 4 * j)))) ∧
       (u.gpr .ebx).toNat = ((s.gpr .ecx).toNat * w32 s.mem base (b + 4 * j) + (s.gpr .ebx).toNat +
           w32 s.mem base (4 * i + (acc + 4 * j))) / 2 ^ 32 ∧
       Keeps [.eax, .ebx, .edx] s u := by
+  obtain ⟨ra, -, -, rd, -, -⟩ := rowReg hr
   simp only [mulStep]
   refine wp_movS (readSrc_sc hs hb) fun s₁ u₁ _ => ?_
   refine wp_mul fun s₂ m₂ => ?_
@@ -77,18 +101,18 @@ theorem mulStep_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s
     m₂.other _ (by decide) (by decide), u₁.other _ (by decide)]) (by rw [u₄.other _ (by decide),
     u₃.other _ (by decide), m₂.other _ (by decide) (by decide), u₁.other _ (by decide)])
     (by rw [u₄.wr, u₃.wr, m₂.wr, u₁.wr])
-  have hp₄ : s₄.gpr .ebp = s₄.gpr .edi + BitVec.ofNat 32 (4 * i) := by
-    rw [u₄.other _ (by decide), u₃.other _ (by decide), m₂.other _ (by decide) (by decide), u₁.other _ (by decide),
+  have hp₄ : s₄.gpr r = s₄.gpr .edi + BitVec.ofNat 32 (4 * i) := by
+    rw [u₄.other r rd, u₃.other r ra, m₂.other r ra rd, u₁.other r ra,
       u₄.other _ (by decide), u₃.other _ (by decide), m₂.other _ (by decide) (by decide), u₁.other _ (by decide)]
     exact hp
-  refine wp_addS (readSrc_at hs₄ hp₄ ht) fun s₅ u₅ c₅ => ?_
+  refine wp_addS (readSrc_atR hs₄ hp₄ ht) fun s₅ u₅ c₅ => ?_
   refine wp_adcS rfl c₅ fun s₆ u₆ c₆ => ?_
   have hs₆ : Scr s₆ base size _ := hs₄.of_eq (by rw [u₆.other _ (by decide), u₅.other _ (by decide)])
     (by rw [u₆.other _ (by decide), u₅.other _ (by decide)]) (by rw [u₆.wr, u₅.wr])
-  have hp₆ : s₆.gpr .ebp = s₆.gpr .edi + BitVec.ofNat 32 (4 * i) := by
-    rw [u₆.other _ (by decide), u₅.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide)]
+  have hp₆ : s₆.gpr r = s₆.gpr .edi + BitVec.ofNat 32 (4 * i) := by
+    rw [u₆.other r rd, u₅.other r ra, u₆.other _ (by decide), u₅.other _ (by decide)]
     exact hp₄
-  refine wp_storeS (hs₆.ea_at hp₆ (by omega_using [ht])) (hs₆.write ht) fun s₇ m₇ => ?_
+  refine wp_storeS (hs₆.ea_atR hp₆ (by omega_using [ht])) (hs₆.write ht) fun s₇ m₇ => ?_
   refine wp_movS rfl fun s₈ u₈ _ => WP.block_nil ?_
   -- The registers and memory along the way.
   have m₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, m₂.mem, u₁.mem]
@@ -119,11 +143,11 @@ theorem mulStep_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s
       (s.gpr .ebx).toNat + w32 s.mem base (4 * i + (acc + 4 * j))) := by
     apply BitVec.eq_of_toNat_eq
     rw [ex₆, hpost.1, BitVec.toNat_ofNat]
-  refine ⟨by rw [u₈.mem, m₇.mem, m₆, hx], by rw [u₈.gpr, m₇.gpr, dx₆, hpost.2], fun r hr => ?_,
+  refine ⟨by rw [u₈.mem, m₇.mem, m₆, hx], by rw [u₈.gpr, m₇.gpr, dx₆, hpost.2], fun q hq => ?_,
     by rw [u₈.rd, m₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, m₂.rd, u₁.rd],
     by rw [u₈.wr, m₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, m₂.wr, u₁.wr]⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  obtain ⟨h1, h2, h3⟩ := hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
+  obtain ⟨h1, h2, h3⟩ := hq
   rw [u₈.other _ h2, m₇.gpr, u₆.other _ h3, u₅.other _ h1, u₄.other _ h3, u₃.other _ h1, m₂.other _ h1 h3,
     u₁.other _ h1]
 

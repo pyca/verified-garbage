@@ -16,7 +16,7 @@ other targets, so the slots, the modulus `[M.mo]` and the temporary area
 * The parts (`mulRow`, `redDigit`) of an iteration of a multiplication
   `[a] [b] R⁻¹ mod m` by coarsely integrated operand scanning (CIOS) with
   the accumulator in memory, `2N + 1` words at `[acc]` with a window of them
-  at `[ebp + acc]`, `ebp` starting at `edi`: it adds `a_i [b]` to the window,
+  at `[ebp + acc]` (or another register's), `ebp` starting at `edi`: it adds `a_i [b]` to the window,
   then `u m` for `u = t₀ m' mod 2³²`, which clears the window's low word, and
   moves the window up a word (`ebp += 4`) instead of shifting the
   accumulator.
@@ -53,22 +53,23 @@ def words (M : Mod) : Nat := 2 * M.n
 /-- `-m⁻¹ mod 2³²`. -/
 def minv32 (M : Mod) : BitVec 32 := M.minv.setWidth 32
 
-/-- `[ebp + acc + 4j] += ecx · [edi + b + 4j] + ebx`, its carry word to
-`ebx` (a multiply-accumulate step; it never overflows). -/
-def mulStep (acc b j : Nat) : List Instr :=
+/-- `[r + acc + 4j] += ecx · [edi + b + 4j] + ebx`, its carry word to
+`ebx` (a multiply-accumulate step; it never overflows). The window's
+register `r` is `ebp` unless given. -/
+def mulStep (acc b j : Nat) (r : Reg := .ebp) : List Instr :=
   [.mov .eax (.mem (sc (b + 4 * j))), .mul .ecx, .alu .add .eax (.reg .ebx), .alu .adc .edx (.imm 0),
-    .alu .add .eax (.mem (at_ .ebp (acc + 4 * j))), .alu .adc .edx (.imm 0),
-    .store (at_ .ebp (acc + 4 * j)) .eax, .mov .ebx (.reg .edx)]
+    .alu .add .eax (.mem (at_ r (acc + 4 * j))), .alu .adc .edx (.imm 0),
+    .store (at_ r (acc + 4 * j)) .eax, .mov .ebx (.reg .edx)]
 
 /-- The carry word `ebx` added into the window's words `N` and `N + 1`. -/
-def carryUp (acc N : Nat) : List Instr :=
-  [.mov .eax (.mem (at_ .ebp (acc + 4 * N))), .alu .add .eax (.reg .ebx),
-    .store (at_ .ebp (acc + 4 * N)) .eax, .mov .eax (.mem (at_ .ebp (acc + 4 * N + 4))),
-    .alu .adc .eax (.imm 0), .store (at_ .ebp (acc + 4 * N + 4)) .eax]
+def carryUp (acc N : Nat) (r : Reg := .ebp) : List Instr :=
+  [.mov .eax (.mem (at_ r (acc + 4 * N))), .alu .add .eax (.reg .ebx),
+    .store (at_ r (acc + 4 * N)) .eax, .mov .eax (.mem (at_ r (acc + 4 * N + 4))),
+    .alu .adc .eax (.imm 0), .store (at_ r (acc + 4 * N + 4)) .eax]
 
 /-- The window `+= ecx · [b]`, `N` words, with its carry. -/
-def mulRow (acc b N : Nat) : List Instr :=
-  .mov .ebx (.imm 0) :: (List.range N).flatMap (mulStep acc b) ++ carryUp acc N
+def mulRow (acc b N : Nat) (r : Reg := .ebp) : List Instr :=
+  .mov .ebx (.imm 0) :: (List.range N).flatMap (fun j => mulStep acc b j r) ++ carryUp acc N r
 
 /-- The reduction digit `q = t₀ m' mod 2³²`. A unit inverse, as in
 P-256's field, needs only the load: its multiplication is the identity. -/

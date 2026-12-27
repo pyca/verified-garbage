@@ -72,17 +72,13 @@ theorem rowAdd_ok {s : State} {base : Addr} {size coefficient acc src n : Nat}
       Outside base acc (4 * (n + 2)) s.mem u.mem ∧
       val32 u.mem base acc (n + 2) = val32 s.mem base acc (n + 2) +
         w32 s.mem base coefficient * val32 s.mem base src n ∧ Keeps clob s u := by
-  simp only [rowAdd, List.cons_append, List.nil_append]
-  refine wp_movS (readSrc_sc hs hc) fun s₁ U₁ _ => ?_
-  refine wp_movS rfl fun s₂ U₂ _ => ?_
-  have K : Keeps clob s s₂ := (U₁.keeps.mono (by decide)).trans (U₂.keeps.mono (by decide))
+  simp only [rowAdd]
+  refine wp_movS (readSrc_sc hs hc) fun s₂ U₂ _ => ?_
+  have K : Keeps clob s s₂ := U₂.keeps.mono (by decide)
   have hs₂ := hs.of_keeps K (by decide)
-  have M : s₂.mem = s.mem := U₂.mem.trans U₁.mem
-  have C : s₂.gpr .ecx = s.mem.readW (off base coefficient) 32 := by
-    rw [U₂.other _ (by decide), U₁.gpr]
-  have P : s₂.gpr .ebp = s₂.gpr .edi + BitVec.ofNat 32 (4 * 0) := by
-    change s₂.gpr .ebp = s₂.gpr .edi + 0
-    simpa using U₂.gpr.trans (U₂.other .edi (by decide)).symm
+  have M : s₂.mem = s.mem := U₂.mem
+  have C : s₂.gpr .ecx = s.mem.readW (off base coefficient) 32 := U₂.gpr
+  have P : s₂.gpr .edi = s₂.gpr .edi + BitVec.ofNat 32 (4 * 0) := (BitVec.add_zero _).symm
   refine WP.mono (mulRow_ok hs₂ P (acc := acc) (b := src) (N := n) (w := acc) (by omega_using [])
     hb (by omega_using [ha]) (by omega_using [sep]) (by rw [M, C]; exact hlt)) fun u ⟨O, V, K'⟩ => ?_
   rw [show 4 * n + 8 = 4 * (n + 2) by omega_using [], M] at O
