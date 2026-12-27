@@ -3661,41 +3661,24 @@ vg_mldsa65_sign:
 	sd ra, 8(sp)
 	sd s0, 0(sp)
 	addi s0, sp, 16
-	lui t2, 10
-	addi t2, t2, -2048
-	add t2, a4, t2
-	sd s5, 0(t2)
-	sd s6, 8(t2)
-	sd s7, 16(t2)
-	sd s8, 24(t2)
-	sd s9, 32(t2)
-	sd s10, 40(t2)
-	sd ra, 48(t2)
-	addi s5, a0, 0
-	addi s6, a1, 0
-	addi s7, a2, 0
-	addi s8, a3, 0
-	addi s9, a4, 0
-	addi s10, t2, 0
-	addi a0, s5, 0
-	addi a1, s10, 1024
-	addi a2, s9, 0
-	call {vg_mldsa65_prepare_signing_key_matrix_core}
-	addi a0, s10, 1024
-	addi a1, s6, 0
-	addi a2, s7, 0
-	addi a3, s8, 0
-	addi a4, s9, 0
-	call {vg_mldsa65_sign_prepared_matrix_core}
-	ld ra, 48(s10)
-	ld s5, 0(s10)
-	ld s6, 8(s10)
-	ld s7, 16(s10)
-	ld s8, 24(s10)
-	ld s9, 32(s10)
-	ld s10, 40(s10)
+	addi sp, sp, -32
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	sd ra, 0(t0)
+	sd a4, 8(t0)
+	call {vg_mldsa65_sign_core}
+	addi t0, sp, 0
+	sd a0, 16(t0)
+	ld a0, 8(t0)
+	lui a1, 20
+	addi a1, a1, 1024
+	call {vg_zeroize}
+	addi t0, sp, 0
+	ld a0, 16(t0)
+	ld ra, 0(t0)
+	addi sp, sp, 32
 	addi t0, zero, 0
-	addi sp, sp, -1168
+	addi sp, sp, -1200
 	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
@@ -3713,7 +3696,11 @@ vg_mldsa65_sign:
 	bnez t2, 20b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
-	addi sp, sp, 1168
+	sd t0, 16(t1)
+	sd t0, 24(t1)
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
 	addiw a0, a0, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
@@ -3743,13 +3730,24 @@ vg_mldsa65_sign_prepared_matrix:
 	sd ra, 8(sp)
 	sd s0, 0(sp)
 	addi s0, sp, 16
-	addi sp, sp, -16
-	sd ra, 8(sp)
+	addi sp, sp, -32
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	sd ra, 0(t0)
+	sd a4, 8(t0)
 	call {vg_mldsa65_sign_prepared_matrix_core}
-	ld ra, 8(sp)
-	addi sp, sp, 16
+	addi t0, sp, 0
+	sd a0, 16(t0)
+	ld a0, 8(t0)
+	lui a1, 12
+	addi a1, a1, -2048
+	call {vg_zeroize}
+	addi t0, sp, 0
+	ld a0, 16(t0)
+	ld ra, 0(t0)
+	addi sp, sp, 32
 	addi t0, zero, 0
-	addi sp, sp, -1184
+	addi sp, sp, -1200
 	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
@@ -3769,7 +3767,9 @@ vg_mldsa65_sign_prepared_matrix:
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1184
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
 	addiw a0, a0, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
@@ -3799,13 +3799,24 @@ vg_mldsa65_sign_message:
 	sd ra, 8(sp)
 	sd s0, 0(sp)
 	addi s0, sp, 16
-	addi sp, sp, -16
-	sd ra, 8(sp)
+	addi sp, sp, -32
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	sd ra, 0(t0)
+	sd a7, 8(t0)
 	call {vg_mldsa65_sign_message_core}
-	ld ra, 8(sp)
-	addi sp, sp, 16
+	addi t0, sp, 0
+	sd a0, 16(t0)
+	ld a0, 8(t0)
+	lui a1, 21
+	addi a1, a1, -2048
+	call {vg_zeroize}
+	addi t0, sp, 0
+	ld a0, 16(t0)
+	ld ra, 0(t0)
+	addi sp, sp, 32
 	addi t0, zero, 0
-	addi sp, sp, -1184
+	addi sp, sp, -1200
 	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
@@ -3825,7 +3836,9 @@ vg_mldsa65_sign_message:
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1184
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
 	addiw a0, a0, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
@@ -3855,13 +3868,24 @@ vg_mldsa65_sign_message_prepared_matrix:
 	sd ra, 8(sp)
 	sd s0, 0(sp)
 	addi s0, sp, 16
-	addi sp, sp, -16
-	sd ra, 8(sp)
+	addi sp, sp, -32
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	sd ra, 0(t0)
+	sd a7, 8(t0)
 	call {vg_mldsa65_sign_message_prepared_matrix_core}
-	ld ra, 8(sp)
-	addi sp, sp, 16
+	addi t0, sp, 0
+	sd a0, 16(t0)
+	ld a0, 8(t0)
+	lui a1, 12
+	addi a1, a1, -1024
+	call {vg_zeroize}
+	addi t0, sp, 0
+	ld a0, 16(t0)
+	ld ra, 0(t0)
+	addi sp, sp, 32
 	addi t0, zero, 0
-	addi sp, sp, -1184
+	addi sp, sp, -1200
 	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
@@ -3881,7 +3905,9 @@ vg_mldsa65_sign_message_prepared_matrix:
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1184
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
 	addiw a0, a0, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
@@ -3914,13 +3940,24 @@ vg_mldsa65_sign_message_deterministic:
 	addi a7, a6, 0
 	addi a6, a5, 0
 	lla a5, {VG_MLDSA_ZERO_RND}
-	addi sp, sp, -16
-	sd ra, 8(sp)
+	addi sp, sp, -32
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	sd ra, 0(t0)
+	sd a7, 8(t0)
 	call {vg_mldsa65_sign_message_core}
-	ld ra, 8(sp)
-	addi sp, sp, 16
+	addi t0, sp, 0
+	sd a0, 16(t0)
+	ld a0, 8(t0)
+	lui a1, 21
+	addi a1, a1, -2048
+	call {vg_zeroize}
+	addi t0, sp, 0
+	ld a0, 16(t0)
+	ld ra, 0(t0)
+	addi sp, sp, 32
 	addi t0, zero, 0
-	addi sp, sp, -1184
+	addi sp, sp, -1200
 	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
@@ -3940,7 +3977,9 @@ vg_mldsa65_sign_message_deterministic:
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1184
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
 	addiw a0, a0, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
@@ -3973,13 +4012,24 @@ vg_mldsa65_sign_message_prepared_deterministic_matrix:
 	addi a7, a6, 0
 	addi a6, a5, 0
 	lla a5, {VG_MLDSA_ZERO_RND}
-	addi sp, sp, -16
-	sd ra, 8(sp)
+	addi sp, sp, -32
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	sd ra, 0(t0)
+	sd a7, 8(t0)
 	call {vg_mldsa65_sign_message_prepared_matrix_core}
-	ld ra, 8(sp)
-	addi sp, sp, 16
+	addi t0, sp, 0
+	sd a0, 16(t0)
+	ld a0, 8(t0)
+	lui a1, 12
+	addi a1, a1, -1024
+	call {vg_zeroize}
+	addi t0, sp, 0
+	ld a0, 16(t0)
+	ld ra, 0(t0)
+	addi sp, sp, 32
 	addi t0, zero, 0
-	addi sp, sp, -1184
+	addi sp, sp, -1200
 	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
@@ -3999,7 +4049,9 @@ vg_mldsa65_sign_message_prepared_deterministic_matrix:
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1184
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
 	addiw a0, a0, 0
 	addi a1, zero, 0
 	addi a2, zero, 0

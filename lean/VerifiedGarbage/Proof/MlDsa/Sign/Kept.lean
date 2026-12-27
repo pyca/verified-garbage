@@ -154,6 +154,10 @@ def matrixSignContractK (p : Params) (keep : BitVec 64 → List Byte → List Na
       matrixKeyLeak p.skLen m sk ++
         signLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64) (Spec.Sha3.bytesAt m rnd 32))
 
+/-- `matrixSignApi` with that contract. -/
+def matrixSignApiK (api : Api) (p : Params) (keep : BitVec 64 → List Byte → List Nat → List Nat) : Api :=
+  { api with contracts := some fun A stack => matrixSignContractK p keep A stack }
+
 /-- What signing with a private matrix key leaves in `scratch` is public, if it is what `keep` says. -/
 theorem matrixSign_public {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat} {p : Params}
     {keep : BitVec 64 → List Byte → List Nat → List Nat} (h : Verified T c (matrixSignContractK p keep A stack)) :
@@ -249,6 +253,10 @@ def signMessageContractK (p : Params) (keep : Option (List Byte) → List Nat �
       signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg msgLen.toNat)
         (Spec.Sha3.bytesAt m ctx ctxLen.toNat) (Spec.Sha3.bytesAt m rnd 32))
 
+/-- `signMessageApi` with that contract. -/
+def signMessageApiK (api : Api) (p : Params) (keep : Option (List Byte) → List Nat → List Nat) : Api :=
+  { api with contracts := some fun A stack => signMessageContractK p keep A stack }
+
 theorem bytesAt_sk_len (p : Params) (m : Mem) (sk : Addr) : 32 ≤ (Spec.Sha3.bytesAt m sk p.skLen).length := by
   simp only [Spec.Sha3.bytesAt, List.length_map, List.length_range]; exact skLen_ge p
 
@@ -297,6 +305,11 @@ def matrixSignMessageContractK (p : Params) (keep : BitVec 64 → Option (List B
     (leak := some fun sk msg msgLen ctx ctxLen rnd _sig _scratch m =>
       matrixKeyLeak p.skLen m sk ++ signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen)
         (Spec.Sha3.bytesAt m msg msgLen.toNat) (Spec.Sha3.bytesAt m ctx ctxLen.toNat) (Spec.Sha3.bytesAt m rnd 32))
+
+/-- `matrixSignMessageApi` with that contract. -/
+def matrixSignMessageApiK (api : Api) (p : Params) (keep : BitVec 64 → Option (List Byte) → List Nat → List Nat) :
+    Api :=
+  { api with contracts := some fun A stack => matrixSignMessageContractK p keep A stack }
 
 /-- What signing a message with a private matrix key leaves in `scratch` is
 public, if it is what `keep` says. -/
@@ -359,6 +372,10 @@ def signMessageDetContractK (p : Params) (keep : Option (List Byte) → List Nat
       signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg msgLen.toNat)
         (Spec.Sha3.bytesAt m ctx ctxLen.toNat) deterministicRnd)
 
+/-- `signMessageDeterministicApi` with that contract. -/
+def signMessageDetApiK (api : Api) (p : Params) (keep : Option (List Byte) → List Nat → List Nat) : Api :=
+  { api with contracts := some fun A stack => signMessageDetContractK p keep A stack }
+
 /-- What signing a message deterministically leaves in `scratch` is public, if it is what `keep` says. -/
 theorem signMessageDet_public {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat} {p : Params}
     {keep : Option (List Byte) → List Nat → List Nat} (h : Verified T c (signMessageDetContractK p keep A stack)) :
@@ -404,6 +421,11 @@ def matrixSignMessageDetContractK (p : Params) (keep : BitVec 64 → Option (Lis
     (leak := some fun sk msg msgLen ctx ctxLen _sig _scratch m =>
       matrixKeyLeak p.skLen m sk ++ signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen)
         (Spec.Sha3.bytesAt m msg msgLen.toNat) (Spec.Sha3.bytesAt m ctx ctxLen.toNat) deterministicRnd)
+
+/-- `matrixSignMessageDeterministicApi` with that contract. -/
+def matrixSignMessageDetApiK (api : Api) (p : Params)
+    (keep : BitVec 64 → Option (List Byte) → List Nat → List Nat) : Api :=
+  { api with contracts := some fun A stack => matrixSignMessageDetContractK p keep A stack }
 
 /-- What signing a message deterministically with a private matrix key leaves
 in `scratch` is public, if it is what `keep` says. -/
