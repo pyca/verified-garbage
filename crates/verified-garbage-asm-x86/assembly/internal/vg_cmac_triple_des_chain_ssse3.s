@@ -9,11 +9,10 @@ vg_cmac_triple_des_chain_ssse3:
 	je 20f
 	mov DWORD PTR [edi+432], ebx
 	mov DWORD PTR [edi+436], esi
-	mov DWORD PTR [edi+440], ebp
 	mov DWORD PTR [edi+448], edx
 	mov DWORD PTR [edi+452], ebx
 	mov DWORD PTR [edi+456], esi
-	mov ebp, eax
+	mov edx, eax
 	call 2f
 2:
 	mov eax, DWORD PTR [esp]
@@ -21,7 +20,7 @@ vg_cmac_triple_des_chain_ssse3:
 	.long {VG_TRIPLE_DES_SSSE3}
 	pop ecx
 	mov DWORD PTR [edi], eax
-	mov eax, ebp
+	mov eax, edx
 	mov esi, edi
 	mov ecx, DWORD PTR [eax]
 	shr ecx, 6
@@ -2211,20 +2210,17 @@ vg_cmac_triple_des_chain_ssse3:
 	mov edx, DWORD PTR [edi+12]
 	mov ecx, DWORD PTR [edi+448]
 	mov esi, DWORD PTR [edi+452]
-	mov ebp, DWORD PTR [edi+456]
-	mov ebx, DWORD PTR [edi+440]
+	mov ebx, DWORD PTR [edi+456]
 	mov DWORD PTR [ecx], eax
 	mov DWORD PTR [ecx+4], edx
 	add esi, 8
 	mov DWORD PTR [edi+448], ecx
 	mov DWORD PTR [edi+452], esi
-	mov DWORD PTR [edi+440], ebx
-	sub ebp, 1
-	mov DWORD PTR [edi+456], ebp
+	sub ebx, 1
+	mov DWORD PTR [edi+456], ebx
 	jne 21b
 	mov ebx, DWORD PTR [edi+432]
 	mov esi, DWORD PTR [edi+436]
-	mov ebp, DWORD PTR [edi+440]
 20:
 	ret
 	.p2align 6

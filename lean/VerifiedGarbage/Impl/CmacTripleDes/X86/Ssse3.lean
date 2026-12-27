@@ -19,11 +19,12 @@ such variant.
 `update` on registers: the key schedule in `eax`, the chaining value's
 address in `edx`, the blocks' in `ebx`, their number in `esi` and the
 working space in `edi`, of which it uses the first 464 bytes; it keeps
-`ebx`, `esi`, `edi`, `ebp` and `esp`. With no blocks it does nothing.
+`ebx`, `esi`, `edi`, `ebp` and `esp`, and never writes `ebp`. With no
+blocks it does nothing.
 Otherwise the working space is the block function's buffer in its first 432
 bytes (the table's address, the block at byte 8, the two slots of the
-halves, the rounds' keys from byte 48); the function keeps the three
-registers at bytes 432 to 443, and the chaining value's address, the next
+halves, the rounds' keys from byte 48); the function keeps `ebx` and `esi`
+at bytes 432 to 439, and the chaining value's address, the next
 block's and the count of blocks left at 448, 452 and 456. It takes the
 table's address (`symPush`), makes the rounds' keys from the schedule
 (`keys`), and for each block exclusive-ors it with the chaining value into
@@ -35,8 +36,8 @@ round keys one after another, with no pointer that moves: the analysis of
 constant time then knows where each store goes and keeps what it knows of
 the function's slots, which a store of a secret through an address it does
 not know makes it forget. The block's store to the chaining value is such a
-store, so the loop loads the three slots and `ebp`'s before it and stores
-them back after it (as `update`'s loop does with its two).
+store, so the loop loads the three slots before it and stores them back
+after it (as `update`'s loop does with its two).
 
 `fin`, a run of `finalize` on registers (the key schedule and the subkeys
 in `eax`, the chaining value's address in `edx`, the last bytes' in `ebx`,
@@ -64,7 +65,7 @@ def chainName : String := "vg_cmac_triple_des_chain_ssse3"
 
 /-! ## The working space's offsets -/
 
-/-- `ebx`, `esi` and `ebp`, kept. -/
+/-- `ebx` and `esi`, kept. -/
 def oSave : Nat := 432
 /-- The chaining value's address. -/
 def oC : Nat := 448
@@ -88,15 +89,15 @@ def keys : List Instr :=
       key .eax (256 + 8 * t) (keyOff + 256 + 8 * t)
 
 /-- The registers and the run's arguments to their slots, and the schedule's
-address to `ebp`. -/
+address to `edx`. -/
 def chainSave : List Instr :=
-  [.store (at_ sb oSave) .ebx, .store (at_ sb (oSave + 4)) .esi, .store (at_ sb (oSave + 8)) .ebp,
-   .store (at_ sb oC) .edx, .store (at_ sb oD) .ebx, .store (at_ sb oN) .esi, .mov .ebp (.reg .eax)]
+  [.store (at_ sb oSave) .ebx, .store (at_ sb (oSave + 4)) .esi,
+   .store (at_ sb oC) .edx, .store (at_ sb oD) .ebx, .store (at_ sb oN) .esi, .mov .edx (.reg .eax)]
 
 /-- The table's address (in `eax`) to the buffer's first slot, and the
 rounds' keys. -/
 def chainKeys : List Instr :=
-  ([.store (at_ sb 0) .eax, .mov .eax (.reg .ebp), .mov .esi (.reg sb)] : List Instr) ++ keys
+  ([.store (at_ sb 0) .eax, .mov .eax (.reg .edx), .mov .esi (.reg sb)] : List Instr) ++ keys
 
 /-- The chaining value exclusive-ored with the next block, to the buffer's
 block. -/
@@ -110,17 +111,17 @@ slots are loaded before the block is stored and stored back after it; ZF is
 set after the last block. -/
 def chainOut : List Instr :=
   [.mov .eax (.mem (at_ sb blkOff)), .mov .edx (.mem (at_ sb (blkOff + 4))), .mov .ecx (.mem (at_ sb oC)),
-   .mov .esi (.mem (at_ sb oD)), .mov .ebp (.mem (at_ sb oN)), .mov .ebx (.mem (at_ sb (oSave + 8))),
+   .mov .esi (.mem (at_ sb oD)), .mov .ebx (.mem (at_ sb oN)),
    .store (at_ .ecx 0) .eax, .store (at_ .ecx 4) .edx, .alu .add .esi (.imm 8),
-   .store (at_ sb oC) .ecx, .store (at_ sb oD) .esi, .store (at_ sb (oSave + 8)) .ebx,
-   .alu .sub .ebp (.imm 1), .store (at_ sb oN) .ebp]
+   .store (at_ sb oC) .ecx, .store (at_ sb oD) .esi,
+   .alu .sub .ebx (.imm 1), .store (at_ sb oN) .ebx]
 
 /-- A block. -/
 def chainBody : Prog isa := .seq (.block chainIn) (.seq crypt (.block chainOut))
 
 /-- The registers back. -/
 def chainRestore : List Instr :=
-  [.mov .ebx (.mem (at_ sb oSave)), .mov .esi (.mem (at_ sb (oSave + 4))), .mov .ebp (.mem (at_ sb (oSave + 8)))]
+  [.mov .ebx (.mem (at_ sb oSave)), .mov .esi (.mem (at_ sb (oSave + 4)))]
 
 /-- The run's work once the registers are in their slots and the table's
 address is in `eax`: the keys, the blocks, and the registers back. -/
