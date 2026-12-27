@@ -81,23 +81,24 @@ theorem pointEncode_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
         (env s.mem x 1 * Spec.X25519.pow (env s.mem x 2) (Spec.X25519.P - 2)).val +
         ((env s.mem x 0 * Spec.X25519.pow (env s.mem x 2) (Spec.X25519.P - 2)).val % 2) * 2 ^ 255 := by
   refine WP.seq (WP.mono (pointAffine_ok hc) fun a ⟨ka, ax, ay⟩ => ?_)
+  obtain ca : Ctx x a := ka.ctx hc
   rw [List.append_assoc, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (freezeField_ok (ka.ctx hc) 0) fun b ⟨kb, eb, vb⟩ => ?_
+  refine WP.mono (freezeFieldS_keep ca 0) fun b ⟨kb, vb, ob⟩ => ?_
+  obtain cb : Ctx x b := (IKeep.of_fieldE kb).ctx ca
   rw [WP.block_append_iff]
-  refine WP.mono (pointSign_ok (kb.ctx (ka.ctx hc))) fun c ⟨kc, mc, sc⟩ => ?_
+  refine WP.mono (freezeFieldS_keep cb 1) fun c ⟨kc, vc, oc⟩ => ?_
+  obtain cc : Ctx x c := (IKeep.of_fieldE kc).ctx cb
   rw [WP.block_append_iff]
-  have cc := kc.ctx (kb.ctx (ka.ctx hc))
-  refine WP.mono (freezeField_ok cc 1) fun d ⟨kd, _, vd⟩ => ?_
+  refine WP.mono (pointSign_ok cc) fun d ⟨kd, md, sd⟩ => ?_
   have ds : d.gpr .esi = BitVec.ofNat 32 (((env a.mem x 0).val % 2) * 2 ^ 31) := by
-    change fe b.mem x 64 = _ at vb
-    rw [kd.keep.esi, sc, vb]
+    rw [sd, show (64 : Nat) = offset 0 from rfl, oc 0 (by decide), vb]
   have dy : fe d.mem x 96 = (env a.mem x 1).val := by
-    rw [mc, eb] at vd
-    exact vd
+    have e1 : env b.mem x 1 = env a.mem x 1 := congrArg VG.Proof.X25519.toFe (ob 1 (by decide))
+    rw [md, show (96 : Nat) = offset 1 from rfl, vc, e1]
   refine WP.mono (encodeSign_ok (kd.ctx cc) ((env a.mem x 0).val % 2) ((env a.mem x 1).val)
     (by omega_using []) (Nat.lt_trans (env a.mem x 1).isLt (by decide : Spec.X25519.P < 2 ^ 255)) dy ds)
     fun t ⟨kt, vt⟩ => ?_
-  refine ⟨(((ka.trans (IKeep.of_field kb)).trans kc).trans (IKeep.of_field kd)).trans (IKeep.of_field kt), ?_⟩
+  refine ⟨(((ka.trans (IKeep.of_fieldE kb)).trans (IKeep.of_fieldE kc)).trans kd).trans (IKeep.of_field kt), ?_⟩
   rw [vt, ax, ay]
 
 end VG.Proof.Ed25519.X86

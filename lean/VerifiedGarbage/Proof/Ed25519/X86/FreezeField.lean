@@ -197,8 +197,8 @@ theorem pointAffine_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
       env t.mem x 0 = env s.mem x 0 * Spec.X25519.pow (env s.mem x 2) (Spec.X25519.P - 2) ∧
       env t.mem x 1 = env s.mem x 1 * Spec.X25519.pow (env s.mem x 2) (Spec.X25519.P - 2) := by
   refine WP.seq (WP.mono (invert_ok hc) fun u ⟨ku, eu, el⟩ => ?_)
-  refine WP.mono (fieldCode_ok affineOps (ku.ctx hc)) fun t ⟨kt, et⟩ => ?_
-  refine ⟨ku.trans (IKeep.of_field kt), ?_, ?_⟩
+  refine WP.mono (fieldCodeS_ok affineOps (ku.ctx hc)) fun t ⟨kt, et⟩ => ?_
+  refine ⟨ku.trans (IKeep.of_fieldE kt), ?_, ?_⟩
   · rw [et, (affine_eval _).1, eu, el 0 (by decide), VG.Proof.X25519.invert_eq]
   · rw [et, (affine_eval _).2, eu, el 1 (by decide), VG.Proof.X25519.invert_eq]
 
@@ -336,5 +336,25 @@ theorem freezeFieldS_ok {x : BitVec 32} {s : State} (hc : Ctx x s) (a : Slot) :
         (by simp only [offset]; omega_using [fit, a.isLt]) (by omega_using [hs, hk'])
     · exact sub_disj (by simp only [offset]; omega_using [fit, i.isLt, hk'])
         (by simp only [T]; omega_using [fit]) (Or.inl (by simp only [offset, T]; omega_using [hk']))
+
+/-- `freezeFieldS_ok`, which also leaves the other slots' words as they were. -/
+theorem freezeFieldS_keep {x : BitVec 32} {s : State} (hc : Ctx x s) (a : Slot) :
+    WP isa (.block (freeze (offset a) .esi)) s fun t => FieldKeepE x s t ∧
+      fe t.mem x (offset a) = (env s.mem x a).val ∧
+      ∀ i : Slot, i ≠ a → fe t.mem x (offset i) = fe s.mem x (offset i) := by
+  refine WP.mono (VG.Proof.X25519.X86.freezeS_ok hc (slot_valid a)) fun t ⟨hk, hf, hv⟩ => ?_
+  have fit := hc.fit
+  refine ⟨⟨hk, frame_wide hc.fit4 (slot_valid a) (by decide) hf⟩, hv, fun i hi => ?_⟩
+  apply fe_frame
+  intro k hk'
+  apply wd_frame hf
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · have hs := slot_ne (slot_valid a) (slot_valid i) (fun h => hi (offset_inj h))
+    exact sub_disj (by simp only [offset]; omega_using [fit, i.isLt, hk'])
+      (by simp only [offset]; omega_using [fit, a.isLt]) (by omega_using [hs, hk'])
+  · exact sub_disj (by simp only [offset]; omega_using [fit, i.isLt, hk'])
+      (by simp only [T]; omega_using [fit]) (Or.inl (by simp only [offset, T]; omega_using [hk']))
 
 end VG.Proof.Ed25519.X86
