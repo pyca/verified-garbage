@@ -61,5 +61,5 @@ gh workflow run bench.yml --ref my-branch -f base_commit=$(git rev-parse origin/
   copies of each binary.
 
 Results are in each job's summary and in the run's `benchmarks.html`.
-`ci/bench_report.py` charts results files. For numbers to publish against
-OpenSSL and aws-lc-rs, see [Publishing benchmarks](publishing.md).
+`ci/bench_report.py` charts results files, and `ci/bench_publish.py` measures
+against OpenSSL and aws-lc-rs for numbers to publish.

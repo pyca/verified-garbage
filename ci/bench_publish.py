@@ -7,8 +7,7 @@ Each BENCH is a benchmark of bench/benches/primitives (a file's name, a
 `BENCHES` entry of its main.rs), with, after `=`, a regular expression over
 its benchmark ids (`<group>/<library>/<size>`) for Criterion; `rustls` is
 the rustls provider's suite (crates/rustls-verified-garbage/bench/run.sh),
-against aws-lc-rs, of `--rustls-rounds` rounds. The
-`benchmarking` skill has the command of the published run.
+against aws-lc-rs, of `--rustls-rounds` rounds.
 
 Unlike `ci/bench_compare.py`, which looks for a slowdown of this library,
 every library is measured alike. The benchmark binary is copied to
