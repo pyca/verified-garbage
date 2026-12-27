@@ -599,7 +599,8 @@ theorem VC.congr {p : Params} {STK : Nat} {σ s s' : State} (h : VC p STK σ s)
         fun e => by subst e; simp [savedTop] at hs⟩
       rw [hr r hp this.1 this.2]; exact h.pres r hp hs,
     by rw [hm]; exact h.sav, by rw [hm]; exact h.pk, by rw [hm]; exact h.mu, by rw [hm]; exact h.sg, h.pre,
-    by rw [hr .s3 (by decide) (by decide) (by decide)]; exact h.s3, by rw [hm]; exact h.rows⟩
+    by rw [hr .s3 (by decide) (by decide) (by decide)]; exact h.s3,
+    by rw [hr .s5 (by decide) (by decide) (by decide)]; exact h.s5, by rw [hm]; exact h.rows⟩
 
 /-! ## The comparison -/
 
@@ -933,7 +934,7 @@ theorem verify_piece {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF 
       (verify P p) :=
   (vpro_piece hF h48).seq ((body_piece hP hF hS).seq (vepi_piece hF))
 
-/-- A state satisfying `verifyWithRowsContract`'s precondition, with an
+/-- A state satisfying `rowsContract`'s precondition, with an
 empty cache. -/
 def verifySat (p : Params) : State where
   gpr r := match r with
@@ -950,13 +951,14 @@ sponge needs. The contract's satisfiability (`hsat`, by `verifySat`) is
 evaluated once `S` is known. -/
 theorem verify_verified {P : Prims} {S : Nat} (hP : VPrimsOk P S) (h48 : 1168 ≤ S) (p : Spec.MlDsa.Params)
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87)
-    (hsat : (Proof.MlDsa.verifyWithRowsContract p RISCV64.abi S).pre (verifySat p)) :
-    Verified RISCV64.target (verify P p) (Proof.MlDsa.verifyWithRowsContract p RISCV64.abi S) := by
+    (hsat : (rowsContract p S).pre (verifySat p)) :
+    Verified RISCV64.target (verify P p) (rowsContract p S) := by
   have hF := vfacts hp
   have hk := verify_piece hP hF (Nat.le_refl _) h48
   obtain ⟨n, rfl⟩ : ∃ n, S = n + 1 := ⟨S - 1, by omega_using [h48]⟩
   refine ⟨fun s hs => hk.ok s s (vpre_of hs) rfl, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_,
     ⟨verifySat p, hsat⟩⟩
+  dsimp only [rowsContract] at hpub
   sig_pub [Proof.MlDsa.verifyWithRowsContract, Proof.MlDsa.verifyWithRowsSig, Spec.MlDsa.verifySig, RISCV64.abi,
     RISCV64.argRegs] at hpub
   obtain ⟨hsp, hl, h3, h4, h5, h6, h7, h8⟩ := hpub
@@ -1557,8 +1559,8 @@ theorem prims_ok : VPrimsOk prims 1168 where
 
 theorem withRows_sat {p : Spec.MlDsa.Params}
     (hp3 : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
-    (Proof.MlDsa.verifyWithRowsContract p RISCV64.abi 1168).pre
-    (verifySat p) := by
+    (rowsContract p 1168).pre (verifySat p) := by
+  refine ⟨?_, .inl rfl⟩
   rcases hp3 with rfl | rfl | rfl
   all_goals
     sig_apply_check
@@ -1568,15 +1570,15 @@ theorem withRows_sat {p : Spec.MlDsa.Params}
       decide +kernel
 
 theorem withRows44_verified :
-    Verified RISCV64.target withRows44 (Proof.MlDsa.verifyWithRowsContract Spec.MlDsa.mlDsa44 RISCV64.abi 1168) :=
+    Verified RISCV64.target withRows44 (rowsContract Spec.MlDsa.mlDsa44 1168) :=
   verify_verified prims_ok (by decide) _ (.inl rfl) (withRows_sat (.inl rfl))
 
 theorem withRows65_verified :
-    Verified RISCV64.target withRows65 (Proof.MlDsa.verifyWithRowsContract Spec.MlDsa.mlDsa65 RISCV64.abi 1168) :=
+    Verified RISCV64.target withRows65 (rowsContract Spec.MlDsa.mlDsa65 1168) :=
   verify_verified prims_ok (by decide) _ (.inr (.inl rfl)) (withRows_sat (.inr (.inl rfl)))
 
 theorem withRows87_verified :
-    Verified RISCV64.target withRows87 (Proof.MlDsa.verifyWithRowsContract Spec.MlDsa.mlDsa87 RISCV64.abi 1168) :=
+    Verified RISCV64.target withRows87 (rowsContract Spec.MlDsa.mlDsa87 1168) :=
   verify_verified prims_ok (by decide) _ (.inr (.inr rfl)) (withRows_sat (.inr (.inr rfl)))
 
 end VG.Proof.MlDsa.RISCV64.Verify

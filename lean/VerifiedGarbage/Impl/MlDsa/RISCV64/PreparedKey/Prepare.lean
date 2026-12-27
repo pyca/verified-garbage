@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.RISCV64.CacheCopy
 public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Impl.MlDsa.RISCV64.Verify.Verify
 public import VerifiedGarbage.Spec.MlDsa.MatrixKey
