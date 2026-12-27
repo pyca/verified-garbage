@@ -6,7 +6,7 @@
 ///
 /// Contract: `VG.Spec.MlDsa.keyGenContract`. Constant time but for `ρ` and rejections: timing may depend on the pointers, on `ρ` (the first 32 bytes of the public key), and on which half-bytes of the SHAKE256 outputs `RejBoundedPoly` rejects (`rejBoundedLeak`, which is independent of the coefficients it samples), but not on anything else of the seed or the keys.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_keygen_vbmi2` if the CPU supports its features (`VG_MLDSA44_KEYGEN_VBMI2_FEATURES`); `vg_mldsa44_keygen_avx512` if the CPU supports its features (`VG_MLDSA44_KEYGEN_AVX512_FEATURES`); `vg_mldsa44_keygen_avx2` if the CPU supports its features (`VG_MLDSA44_KEYGEN_AVX2_FEATURES`); or else `vg_mldsa44_keygen`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_keygen_vbmi2_lines` if the CPU supports its features (`VG_MLDSA44_KEYGEN_VBMI2_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mldsa44_keygen_vbmi2` if the CPU supports its features (`VG_MLDSA44_KEYGEN_VBMI2_FEATURES`); `vg_mldsa44_keygen_avx512_lines` if the CPU supports its features (`VG_MLDSA44_KEYGEN_AVX512_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mldsa44_keygen_avx512` if the CPU supports its features (`VG_MLDSA44_KEYGEN_AVX512_FEATURES`); `vg_mldsa44_keygen_avx2` if the CPU supports its features (`VG_MLDSA44_KEYGEN_AVX2_FEATURES`); or else `vg_mldsa44_keygen`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -32,10 +32,24 @@ pub unsafe fn vg_mldsa44_keygen_auto(_dit: verified_garbage_cpu::Dit<'_>, seed: 
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_KEYGEN_VBMI2_LINES_FEATURES) }
+            || cpu.contains(crate::mldsa44::VG_MLDSA44_KEYGEN_VBMI2_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mldsa44::vg_mldsa44_keygen_vbmi2_lines;
+        }
         if const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_KEYGEN_VBMI2_FEATURES) }
             || cpu.contains(crate::mldsa44::VG_MLDSA44_KEYGEN_VBMI2_FEATURES)
         {
             return crate::mldsa44::vg_mldsa44_keygen_vbmi2;
+        }
+        if (const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_KEYGEN_AVX512_LINES_FEATURES) }
+            || cpu.contains(crate::mldsa44::VG_MLDSA44_KEYGEN_AVX512_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mldsa44::vg_mldsa44_keygen_avx512_lines;
         }
         if const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_KEYGEN_AVX512_FEATURES) }
             || cpu.contains(crate::mldsa44::VG_MLDSA44_KEYGEN_AVX512_FEATURES)
@@ -72,7 +86,7 @@ pub unsafe fn vg_mldsa44_keygen_auto(_dit: verified_garbage_cpu::Dit<'_>, seed: 
 ///
 /// Contract: `VG.Spec.MlDsa.pkTrContract`. Constant time: only the pointers may affect timing, not the key, the digest or the working space.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_pk_tr_avx512` if the CPU supports its features (`VG_MLDSA44_PK_TR_AVX512_FEATURES`); `vg_mldsa44_pk_tr_bmi2` if the CPU supports its features (`VG_MLDSA44_PK_TR_BMI2_FEATURES`); or else `vg_mldsa44_pk_tr`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_pk_tr_avx512_lines` if the CPU supports its features (`VG_MLDSA44_PK_TR_AVX512_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mldsa44_pk_tr_avx512` if the CPU supports its features (`VG_MLDSA44_PK_TR_AVX512_FEATURES`); `vg_mldsa44_pk_tr_bmi2` if the CPU supports its features (`VG_MLDSA44_PK_TR_BMI2_FEATURES`); or else `vg_mldsa44_pk_tr`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -94,6 +108,13 @@ pub unsafe fn vg_mldsa44_pk_tr_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *co
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_PK_TR_AVX512_LINES_FEATURES) }
+            || cpu.contains(crate::mldsa44::VG_MLDSA44_PK_TR_AVX512_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mldsa44::vg_mldsa44_pk_tr_avx512_lines;
+        }
         if const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_PK_TR_AVX512_FEATURES) }
             || cpu.contains(crate::mldsa44::VG_MLDSA44_PK_TR_AVX512_FEATURES)
         {
@@ -629,7 +650,7 @@ pub unsafe fn vg_mldsa44_sign_message_prepared_deterministic_matrix_auto(_dit: v
 ///
 /// Contract: `VG.Spec.MlDsa.verifyContract`. Not constant time: timing may depend on the public key, the message representative and the signature.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_verify_avx512` if the CPU supports its features (`VG_MLDSA44_VERIFY_AVX512_FEATURES`); `vg_mldsa44_verify_avx2` if the CPU supports its features (`VG_MLDSA44_VERIFY_AVX2_FEATURES`); or else `vg_mldsa44_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_verify_avx512_lines` if the CPU supports its features (`VG_MLDSA44_VERIFY_AVX512_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mldsa44_verify_avx512` if the CPU supports its features (`VG_MLDSA44_VERIFY_AVX512_FEATURES`); `vg_mldsa44_verify_avx2` if the CPU supports its features (`VG_MLDSA44_VERIFY_AVX2_FEATURES`); or else `vg_mldsa44_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -654,6 +675,13 @@ pub unsafe fn vg_mldsa44_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *c
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_VERIFY_AVX512_LINES_FEATURES) }
+            || cpu.contains(crate::mldsa44::VG_MLDSA44_VERIFY_AVX512_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mldsa44::vg_mldsa44_verify_avx512_lines;
+        }
         if const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_VERIFY_AVX512_FEATURES) }
             || cpu.contains(crate::mldsa44::VG_MLDSA44_VERIFY_AVX512_FEATURES)
         {
@@ -689,7 +717,7 @@ pub unsafe fn vg_mldsa44_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *c
 ///
 /// Contract: `VG.Spec.MlDsa.matrixVerifyContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_verify_prepared_matrix_avx512` if the CPU supports its features (`VG_MLDSA44_VERIFY_PREPARED_MATRIX_AVX512_FEATURES`); `vg_mldsa44_verify_prepared_matrix_avx2` if the CPU supports its features (`VG_MLDSA44_VERIFY_PREPARED_MATRIX_AVX2_FEATURES`); or else `vg_mldsa44_verify_prepared_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_verify_prepared_matrix_avx512_lines` if the CPU supports its features (`VG_MLDSA44_VERIFY_PREPARED_MATRIX_AVX512_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mldsa44_verify_prepared_matrix_avx512` if the CPU supports its features (`VG_MLDSA44_VERIFY_PREPARED_MATRIX_AVX512_FEATURES`); `vg_mldsa44_verify_prepared_matrix_avx2` if the CPU supports its features (`VG_MLDSA44_VERIFY_PREPARED_MATRIX_AVX2_FEATURES`); or else `vg_mldsa44_verify_prepared_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -715,6 +743,13 @@ pub unsafe fn vg_mldsa44_verify_prepared_matrix_auto(_dit: verified_garbage_cpu:
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_VERIFY_PREPARED_MATRIX_AVX512_LINES_FEATURES) }
+            || cpu.contains(crate::mldsa44::VG_MLDSA44_VERIFY_PREPARED_MATRIX_AVX512_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mldsa44::vg_mldsa44_verify_prepared_matrix_avx512_lines;
+        }
         if const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_VERIFY_PREPARED_MATRIX_AVX512_FEATURES) }
             || cpu.contains(crate::mldsa44::VG_MLDSA44_VERIFY_PREPARED_MATRIX_AVX512_FEATURES)
         {
@@ -750,7 +785,7 @@ pub unsafe fn vg_mldsa44_verify_prepared_matrix_auto(_dit: verified_garbage_cpu:
 ///
 /// Contract: `VG.Spec.MlDsa.verifyMessageCachedContract`. Timing may depend on the public key, message, context string and signature, and on argument addresses and lengths.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_verify_message_cached_avx512` if the CPU supports its features (`VG_MLDSA44_VERIFY_MESSAGE_CACHED_AVX512_FEATURES`); `vg_mldsa44_verify_message_cached_avx2` if the CPU supports its features (`VG_MLDSA44_VERIFY_MESSAGE_CACHED_AVX2_FEATURES`); or else `vg_mldsa44_verify_message_cached`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_verify_message_cached_avx512_lines` if the CPU supports its features (`VG_MLDSA44_VERIFY_MESSAGE_CACHED_AVX512_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mldsa44_verify_message_cached_avx512` if the CPU supports its features (`VG_MLDSA44_VERIFY_MESSAGE_CACHED_AVX512_FEATURES`); `vg_mldsa44_verify_message_cached_avx2` if the CPU supports its features (`VG_MLDSA44_VERIFY_MESSAGE_CACHED_AVX2_FEATURES`); or else `vg_mldsa44_verify_message_cached`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -778,6 +813,13 @@ pub unsafe fn vg_mldsa44_verify_message_cached_auto(_dit: verified_garbage_cpu::
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_VERIFY_MESSAGE_CACHED_AVX512_LINES_FEATURES) }
+            || cpu.contains(crate::mldsa44::VG_MLDSA44_VERIFY_MESSAGE_CACHED_AVX512_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mldsa44::vg_mldsa44_verify_message_cached_avx512_lines;
+        }
         if const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_VERIFY_MESSAGE_CACHED_AVX512_FEATURES) }
             || cpu.contains(crate::mldsa44::VG_MLDSA44_VERIFY_MESSAGE_CACHED_AVX512_FEATURES)
         {
@@ -813,7 +855,7 @@ pub unsafe fn vg_mldsa44_verify_message_cached_auto(_dit: verified_garbage_cpu::
 ///
 /// Contract: `VG.Spec.MlDsa.matrixVerifyMessageContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_verify_message_prepared_matrix_avx512` if the CPU supports its features (`VG_MLDSA44_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES`); `vg_mldsa44_verify_message_prepared_matrix_avx2` if the CPU supports its features (`VG_MLDSA44_VERIFY_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES`); or else `vg_mldsa44_verify_message_prepared_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_verify_message_prepared_matrix_avx512_lines` if the CPU supports its features (`VG_MLDSA44_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mldsa44_verify_message_prepared_matrix_avx512` if the CPU supports its features (`VG_MLDSA44_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES`); `vg_mldsa44_verify_message_prepared_matrix_avx2` if the CPU supports its features (`VG_MLDSA44_VERIFY_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES`); or else `vg_mldsa44_verify_message_prepared_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -842,6 +884,13 @@ pub unsafe fn vg_mldsa44_verify_message_prepared_matrix_auto(_dit: verified_garb
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_LINES_FEATURES) }
+            || cpu.contains(crate::mldsa44::VG_MLDSA44_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mldsa44::vg_mldsa44_verify_message_prepared_matrix_avx512_lines;
+        }
         if const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES) }
             || cpu.contains(crate::mldsa44::VG_MLDSA44_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES)
         {

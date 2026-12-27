@@ -36,8 +36,19 @@ def withKeccak : List (Proof.MlDsa.X86_64.ArithImpl × Proof.Sha3.X86_64.Scrub.V
   [(avx512, Proof.Variants.Keccak.X86_64.avx512), (avx2, Proof.Variants.Keccak.X86_64.bmi2),
     (sse2, Proof.Variants.Keccak.X86_64.scalar)]
 
-/-- Those that key generation is emitted for, best first. -/
-def keyGen : List (Proof.MlDsa.X86_64.ArithImpl × Proof.Sha3.X86_64.Scrub.Variant) :=
-  (vbmi2, Proof.Variants.Keccak.X86_64.avx512) :: withKeccak
+/-- Those that key generation is emitted for, best first, each with the
+suffix that tells its functions from those of the same implementation with
+another permutation: `_lines` for SHA-3's lines Keccak, which some
+microarchitectures never choose (`notWith`), and whose functions share all
+of their code with the `_avx512` permutation's but their entries. -/
+def keyGen : List (Proof.MlDsa.X86_64.ArithImpl × Proof.Sha3.X86_64.Scrub.Variant × String) :=
+  [(vbmi2, Proof.Variants.Keccak.X86_64.lines, "_lines"), (vbmi2, Proof.Variants.Keccak.X86_64.avx512, ""),
+    (avx512, Proof.Variants.Keccak.X86_64.lines, "_lines"), (avx512, Proof.Variants.Keccak.X86_64.avx512, ""),
+    (avx2, Proof.Variants.Keccak.X86_64.bmi2, ""), (sse2, Proof.Variants.Keccak.X86_64.scalar, "")]
+
+/-- Those that verification is emitted for, best first, with their suffixes
+as in `keyGen`. -/
+def verify : List (Proof.MlDsa.X86_64.ArithImpl × Proof.Sha3.X86_64.Scrub.Variant × String) :=
+  (avx512, Proof.Variants.Keccak.X86_64.lines, "_lines") :: withKeccak.map fun (v, k) => (v, k, "")
 
 end VG.Proof.Variants.MlDsaArith.X86_64

@@ -33,6 +33,6 @@ jne 21b
 20:
 .base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAADD"
 .p2align 6"#,
-        vg_keccak_f1600_avx512_lines = sym crate::mlkem1024::vg_keccak_f1600_avx512_lines::vg_keccak_f1600_avx512_lines,
+        vg_keccak_f1600_avx512_lines = sym crate::mldsa44::vg_keccak_f1600_avx512_lines::vg_keccak_f1600_avx512_lines,
     )
 }

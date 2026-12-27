@@ -26,9 +26,7 @@ def variants := [lines, avx512, bmi2, scalar]
 
 /-- The implementations that every CPU with their features may run, best
 first: those of `variants` with no microarchitecture they are kept off
-(`notWith`). Callers whose bodies are not yet shared between Keccak
-implementations (ML-KEM, ML-DSA's hash of the public key) map over these, so
-that an implementation for some microarchitectures does not copy them. -/
+(`notWith`): those a caller may choose by CPU features alone. -/
 def anyCpu := variants.filter (·.callee.notWith.isEmpty)
 
 end VG.Proof.Variants.Keccak.X86_64

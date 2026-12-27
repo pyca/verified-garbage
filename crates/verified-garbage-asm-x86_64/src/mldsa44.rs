@@ -3,6 +3,70 @@
 //! `assembly/mldsa44.s`.
 #![allow(dead_code)]
 
+/// The CPU features `vg_mldsa44_keygen_vbmi2_lines` requires (`Artifact.features`).
+pub const VG_MLDSA44_KEYGEN_VBMI2_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512VBMI2 | verified_garbage_cpu::feature::POPCNT);
+
+/// ML-DSA-44 key generation from a seed, `ML-DSA.KeyGen_internal(ξ)` (FIPS 204 Algorithm 6): with the 32-byte seed `ξ` at `seed`, writes the public key to `*pk` and the private key to `*sk`. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlDsa.keyGenContract`. Constant time but for `ρ` and rejections: timing may depend on the pointers, on `ρ` (the first 32 bytes of the public key), and on which half-bytes of the SHAKE256 outputs `RejBoundedPoly` rejects (`rejBoundedLeak`, which is independent of the coefficients it samples), but not on anything else of the seed or the keys.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `seed` must be valid for reads of 32 bytes.
+/// * `pk` must be valid for reads and writes of 1312 bytes.
+/// * `sk` must be valid for reads and writes of 2560 bytes.
+/// * `scratch` must be valid for reads and writes of 43008 bytes.
+/// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 144 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `avx2`, `avx512vl`, `avx512vbmi2` and `popcnt` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_keygen_vbmi2_lines(seed: *const [u8; 32], pk: *mut [u8; 1312], sk: *mut [u8; 2560], scratch: *mut [u64; 5376]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsWPYEJAA="
+lea rax, [rip + {vg_mldsa_ntt_avx512}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_mldsa_dot4_avx512}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_mldsa_row_pack_avx2}]
+.base64 "SIlEJBA="
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
+.base64 "SIlEJBg="
+lea rax, [rip + {vg_mldsa_bounded_streams_avx512}]
+.base64 "SIlEJCA="
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
+.base64 "SIlEJCg="
+lea rax, [rip + {vg_mldsa_bit_pack_avx2}]
+.base64 "SIlEJDA="
+lea rax, [rip + {vg_mldsa_rej_bounded_poly_vbmi2}]
+.base64 "SIlEJDg="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SIlEJEA="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SIlEJEg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SIlEJFA="
+call {vg_mldsa44_keygen_shared}
+.base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7Hj2BCQAxf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiDxHhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nF7EfSxeRH28XcR+TF1EftSIPECF3D"
+.p2align 6"#,
+        vg_mldsa44_keygen_shared = sym super::mldsa44::vg_mldsa44_keygen_shared::vg_mldsa44_keygen_shared,
+        vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
+        vg_mldsa_dot4_avx512 = sym super::mldsa44::vg_mldsa_dot4_avx512::vg_mldsa_dot4_avx512,
+        vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
+        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
+        vg_mldsa_bounded_streams_avx512 = sym super::mldsa44::vg_mldsa_bounded_streams_avx512::vg_mldsa_bounded_streams_avx512,
+        vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
+        vg_mldsa_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
+        vg_mldsa_rej_bounded_poly_vbmi2 = sym super::mldsa44::vg_mldsa_rej_bounded_poly_vbmi2::vg_mldsa_rej_bounded_poly_vbmi2,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+    )
+}
+
 /// The CPU features `vg_mldsa44_keygen_vbmi2` requires (`Artifact.features`).
 pub const VG_MLDSA44_KEYGEN_VBMI2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VBMI2 | verified_garbage_cpu::feature::POPCNT);
 
@@ -67,6 +131,70 @@ call {vg_clear_vector_evex}
         vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
+    )
+}
+
+/// The CPU features `vg_mldsa44_keygen_avx512_lines` requires (`Artifact.features`).
+pub const VG_MLDSA44_KEYGEN_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
+
+/// ML-DSA-44 key generation from a seed, `ML-DSA.KeyGen_internal(ξ)` (FIPS 204 Algorithm 6): with the 32-byte seed `ξ` at `seed`, writes the public key to `*pk` and the private key to `*sk`. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlDsa.keyGenContract`. Constant time but for `ρ` and rejections: timing may depend on the pointers, on `ρ` (the first 32 bytes of the public key), and on which half-bytes of the SHAKE256 outputs `RejBoundedPoly` rejects (`rejBoundedLeak`, which is independent of the coefficients it samples), but not on anything else of the seed or the keys.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `seed` must be valid for reads of 32 bytes.
+/// * `pk` must be valid for reads and writes of 1312 bytes.
+/// * `sk` must be valid for reads and writes of 2560 bytes.
+/// * `scratch` must be valid for reads and writes of 43008 bytes.
+/// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 144 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `avx2` and `avx512vl` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_keygen_avx512_lines(seed: *const [u8; 32], pk: *mut [u8; 1312], sk: *mut [u8; 2560], scratch: *mut [u64; 5376]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsWPYEJAA="
+lea rax, [rip + {vg_mldsa_ntt_avx512}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_mldsa_dot4_avx512}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_mldsa_row_pack_avx2}]
+.base64 "SIlEJBA="
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
+.base64 "SIlEJBg="
+lea rax, [rip + {vg_mldsa_bounded_streams_avx512}]
+.base64 "SIlEJCA="
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
+.base64 "SIlEJCg="
+lea rax, [rip + {vg_mldsa_bit_pack_avx2}]
+.base64 "SIlEJDA="
+lea rax, [rip + {vg_mldsa_rej_bounded_poly_avx2}]
+.base64 "SIlEJDg="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SIlEJEA="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SIlEJEg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SIlEJFA="
+call {vg_mldsa44_keygen_shared}
+.base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7Hj2BCQAxf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiDxHhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nF7EfSxeRH28XcR+TF1EftSIPECF3D"
+.p2align 6"#,
+        vg_mldsa44_keygen_shared = sym super::mldsa44::vg_mldsa44_keygen_shared::vg_mldsa44_keygen_shared,
+        vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
+        vg_mldsa_dot4_avx512 = sym super::mldsa44::vg_mldsa_dot4_avx512::vg_mldsa_dot4_avx512,
+        vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
+        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
+        vg_mldsa_bounded_streams_avx512 = sym super::mldsa44::vg_mldsa_bounded_streams_avx512::vg_mldsa_bounded_streams_avx512,
+        vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
+        vg_mldsa_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
+        vg_mldsa_rej_bounded_poly_avx2 = sym super::mldsa44::vg_mldsa_rej_bounded_poly_avx2::vg_mldsa_rej_bounded_poly_avx2,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
     )
 }
 
@@ -264,6 +392,41 @@ call {vg_clear_vector_sse}
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+    )
+}
+
+/// The CPU features `vg_mldsa44_pk_tr_avx512_lines` requires (`Artifact.features`).
+pub const VG_MLDSA44_PK_TR_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW);
+
+/// ML-DSA-44 public-key hash: writes `tr = H(pk, 64)` (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key `*pk` to 64 bytes, to `*tr`, the digest `vg_mldsa44_verify_message_cached` takes.
+///
+/// Contract: `VG.Spec.MlDsa.pkTrContract`. Constant time: only the pointers may affect timing, not the key, the digest or the working space.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `pk` must be valid for reads of 1312 bytes.
+/// * `tr` must be valid for reads and writes of 64 bytes.
+/// * `scratch` must be valid for reads and writes of 1408 bytes.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
+/// * None of `pk`, `tr` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_pk_tr_avx512_lines(pk: *const [u8; 1312], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASImaSAMAAEiJqlADAABMiaJYAwAATImqYAMAAEyJsmgDAABMibpwAwAASInTSYn8SYn1Qb8BAAAAMcBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid9Ig8cAvogAAAAx0kyJ4UiDwQBBuCAFAABJidlJgcHIAAAA"
+call {vg_keccak_absorb_scratch_avx512_lines}
+.base64 "SInfSIPHAL6IAAAAulgAAAC5HwAAAEmJ2EmBwMgAAAA="
+call {vg_keccak_pad_scratch_avx512_lines}
+.base64 "SInfSIPHAL6IAAAAMdJMielIg8EAQbhAAAAASYnZSYHByAAAAA=="
+call {vg_keccak_squeeze_scratch_avx512_lines}
+.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+wY9gQkAPMPf0QkCEyJHCRIg8QYSIPECDHAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
+.p2align 6"#,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
     )
 }
 
@@ -1243,6 +1406,145 @@ jne 20b
     )
 }
 
+/// The CPU features `vg_mldsa44_verify_avx512_lines` requires (`Artifact.features`).
+pub const VG_MLDSA44_VERIFY_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
+
+/// ML-DSA-44 verification of a signature of a message representative, `ML-DSA.Verify_internal(pk, M′, σ)` (FIPS 204 Algorithm 8) with `μ` computed by the caller: with the public key `*pk`, the 64-byte message representative `μ = H(H(pk, 64) ‖ M′, 64)` at `mu` and the signature `*sig`, returns 1 if the signature is valid, and 0 if it is not or if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less).
+///
+/// Contract: `VG.Spec.MlDsa.verifyContract`. Not constant time: timing may depend on the public key, the message representative and the signature.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `pk` must be valid for reads of 1312 bytes.
+/// * `mu` must be valid for reads of 64 bytes.
+/// * `sig` must be valid for reads of 2420 bytes.
+/// * `scratch` must be valid for reads and writes of 46080 bytes.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_verify_avx512_lines(pk: *const [u8; 1312], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 5760]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJAA="
+lea rax, [rip + {vg_mldsa_ntt_avx512}]
+.base64 "SIlEJFg="
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
+.base64 "SIlEJGA="
+lea rax, [rip + {vg_mldsa_dot5_avx512}]
+.base64 "SIlEJGg="
+lea rax, [rip + {vg_mldsa_sub_avx512}]
+.base64 "SIlEJHA="
+lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
+.base64 "SIlEJHg="
+lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
+.base64 "SImEJIAAAAA="
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
+.base64 "SImEJIgAAAA="
+lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
+.base64 "SImEJJAAAAA="
+lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_mldsa_sample_in_ball_avx512_lines}]
+.base64 "SImEJLgAAAA="
+call {vg_mldsa44_verify_shared}
+.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcTwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
+.p2align 6"#,
+        vg_mldsa44_verify_shared = sym super::mldsa44::vg_mldsa44_verify_shared::vg_mldsa44_verify_shared,
+        vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
+        vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
+        vg_mldsa_dot5_avx512 = sym super::mldsa44::vg_mldsa_dot5_avx512::vg_mldsa_dot5_avx512,
+        vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
+        vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
+        vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
+        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
+        vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
+        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+        vg_mldsa_sample_in_ball_avx512_lines = sym super::mldsa44::vg_mldsa_sample_in_ball_avx512_lines::vg_mldsa_sample_in_ball_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_mldsa44_verify_prepared_matrix_avx512_lines` requires (`Artifact.features`).
+pub const VG_MLDSA44_VERIFY_PREPARED_MATRIX_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
+
+/// ML-DSA-44 verification of an external 64-byte message representative `*mu` with a public matrix key: `vg_mldsa44_verify` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
+///
+/// Contract: `VG.Spec.MlDsa.matrixVerifyContract`.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `pk` must be valid for reads of 21824 bytes.
+/// * `mu` must be valid for reads of 64 bytes.
+/// * `sig` must be valid for reads of 2420 bytes.
+/// * `scratch` must be valid for reads and writes of 46080 bytes.
+/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key_matrix`, and not changed since.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_verify_prepared_matrix_avx512_lines(pk: *const [u64; 2728], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 5760]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJAA="
+lea rax, [rip + {vg_mldsa_ntt_avx512}]
+.base64 "SIlEJFg="
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
+.base64 "SIlEJGA="
+lea rax, [rip + {vg_mldsa_dot5_avx512}]
+.base64 "SIlEJGg="
+lea rax, [rip + {vg_mldsa_sub_avx512}]
+.base64 "SIlEJHA="
+lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
+.base64 "SIlEJHg="
+lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
+.base64 "SImEJIAAAAA="
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
+.base64 "SImEJIgAAAA="
+lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
+.base64 "SImEJJAAAAA="
+lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+.base64 "SImEJJgAAAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SImEJKAAAAA="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SImEJKgAAAA="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SImEJLAAAAA="
+lea rax, [rip + {vg_mldsa_sample_in_ball_avx512_lines}]
+.base64 "SImEJLgAAAA="
+call {vg_mldsa44_verify_prepared_matrix_shared}
+.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcTwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
+.p2align 6"#,
+        vg_mldsa44_verify_prepared_matrix_shared = sym super::mldsa44::vg_mldsa44_verify_prepared_matrix_shared::vg_mldsa44_verify_prepared_matrix_shared,
+        vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
+        vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
+        vg_mldsa_dot5_avx512 = sym super::mldsa44::vg_mldsa_dot5_avx512::vg_mldsa_dot5_avx512,
+        vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
+        vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
+        vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
+        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
+        vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
+        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+        vg_mldsa_sample_in_ball_avx512_lines = sym super::mldsa44::vg_mldsa_sample_in_ball_avx512_lines::vg_mldsa_sample_in_ball_avx512_lines,
+    )
+}
+
 /// The CPU features `vg_mldsa44_verify_avx512` requires (`Artifact.features`).
 pub const VG_MLDSA44_VERIFY_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
 
@@ -1667,6 +1969,159 @@ call {vg_clear_vector_sse}
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
+    )
+}
+
+/// The CPU features `vg_mldsa44_verify_message_cached_avx512_lines` requires (`Artifact.features`).
+pub const VG_MLDSA44_VERIFY_MESSAGE_CACHED_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
+
+/// ML-DSA-44 message verification with a cached public-key digest. Returns 1 for a valid signature, 0 for an invalid signature or exhausted sampling bound, and 2 if the context exceeds 255 bytes. It is `ML-DSA.Verify(pk, M, σ, ctx)` (FIPS 204 Algorithm 3) with `H(pk, 64)` read from `*tr`: with the public key `*pk`, the `msg_len` bytes of the message at `msg`, the `ctx_len` bytes of the context string at `ctx` and the signature `*sig`, it formats the message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 5), computes `μ = H(tr ‖ M′, 64)`, and verifies `*sig` on `μ` with `*pk`, `ML-DSA.Verify_internal(pk, M′, σ)` (Algorithm 8).
+///
+/// Contract: `VG.Spec.MlDsa.verifyMessageCachedContract`. Timing may depend on the public key, message, context string and signature, and on argument addresses and lengths.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `pk` must be valid for reads of 1312 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads of 2420 bytes.
+/// * `scratch` must be valid for reads and writes of 47104 bytes.
+/// * `tr` must be valid for reads of 64 bytes.
+/// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `avx2` and `avx512vl` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_verify_message_cached_avx512_lines(pk: *const [u8; 1312], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 5888], tr: *const [u8; 64]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQI"
+lea rax, [rip + {vg_mldsa_ntt_avx512}]
+.base64 "SIlEJBA="
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
+.base64 "SIlEJBg="
+lea rax, [rip + {vg_mldsa_dot5_avx512}]
+.base64 "SIlEJCA="
+lea rax, [rip + {vg_mldsa_sub_avx512}]
+.base64 "SIlEJCg="
+lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
+.base64 "SIlEJDA="
+lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
+.base64 "SIlEJDg="
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
+.base64 "SIlEJEA="
+lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
+.base64 "SIlEJEg="
+lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+.base64 "SIlEJFA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SIlEJFg="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SIlEJGA="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SIlEJGg="
+lea rax, [rip + {vg_mldsa_sample_in_ball_avx512_lines}]
+.base64 "SIlEJHA="
+call {vg_mldsa44_verify_message_cached_shared}
+.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAuQABAAA="
+20:
+.base64 "xf5/RAxYxf5/RAw4xf5/RAwYxf5/RAz4g8GA"
+jne 20b
+.base64 "xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nF7EfSxeRH28XcR+TF1EftSIPECF3D"
+.p2align 6"#,
+        vg_mldsa44_verify_message_cached_shared = sym super::mldsa44::vg_mldsa44_verify_message_cached_shared::vg_mldsa44_verify_message_cached_shared,
+        vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
+        vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
+        vg_mldsa_dot5_avx512 = sym super::mldsa44::vg_mldsa_dot5_avx512::vg_mldsa_dot5_avx512,
+        vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
+        vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
+        vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
+        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
+        vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
+        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+        vg_mldsa_sample_in_ball_avx512_lines = sym super::mldsa44::vg_mldsa_sample_in_ball_avx512_lines::vg_mldsa_sample_in_ball_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_mldsa44_verify_message_prepared_matrix_avx512_lines` requires (`Artifact.features`).
+pub const VG_MLDSA44_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
+
+/// ML-DSA-44 verification with a public matrix key: `vg_mldsa44_verify_message_cached` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
+///
+/// Contract: `VG.Spec.MlDsa.matrixVerifyMessageContract`.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `pk` must be valid for reads of 21824 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads of 2420 bytes.
+/// * `scratch` must be valid for reads and writes of 47104 bytes.
+/// * `tr` must be valid for reads of 64 bytes.
+/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key_matrix`, and not changed since.
+/// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `avx2` and `avx512vl` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_verify_message_prepared_matrix_avx512_lines(pk: *const [u64; 2728], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 5888], tr: *const [u8; 64]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQI"
+lea rax, [rip + {vg_mldsa_ntt_avx512}]
+.base64 "SIlEJBA="
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
+.base64 "SIlEJBg="
+lea rax, [rip + {vg_mldsa_dot5_avx512}]
+.base64 "SIlEJCA="
+lea rax, [rip + {vg_mldsa_sub_avx512}]
+.base64 "SIlEJCg="
+lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
+.base64 "SIlEJDA="
+lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
+.base64 "SIlEJDg="
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
+.base64 "SIlEJEA="
+lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
+.base64 "SIlEJEg="
+lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+.base64 "SIlEJFA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SIlEJFg="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SIlEJGA="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SIlEJGg="
+lea rax, [rip + {vg_mldsa_sample_in_ball_avx512_lines}]
+.base64 "SIlEJHA="
+call {vg_mldsa44_verify_message_prepared_matrix_shared}
+.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAuQABAAA="
+20:
+.base64 "xf5/RAxYxf5/RAw4xf5/RAwYxf5/RAz4g8GA"
+jne 20b
+.base64 "xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nF7EfSxeRH28XcR+TF1EftSIPECF3D"
+.p2align 6"#,
+        vg_mldsa44_verify_message_prepared_matrix_shared = sym super::mldsa44::vg_mldsa44_verify_message_prepared_matrix_shared::vg_mldsa44_verify_message_prepared_matrix_shared,
+        vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
+        vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
+        vg_mldsa_dot5_avx512 = sym super::mldsa44::vg_mldsa_dot5_avx512::vg_mldsa_dot5_avx512,
+        vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
+        vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
+        vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
+        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
+        vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
+        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+        vg_mldsa_sample_in_ball_avx512_lines = sym super::mldsa44::vg_mldsa_sample_in_ball_avx512_lines::vg_mldsa_sample_in_ball_avx512_lines,
     )
 }
 
@@ -2148,8 +2603,16 @@ pub(crate) mod vg_clear_vector_sse;
 pub(crate) mod vg_keccak_absorb_blocks_avx512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_keccak_absorb_blocks_avx512_lines.rs"]
+pub(crate) mod vg_keccak_absorb_blocks_avx512_lines;
+
+#[rustfmt::skip]
 #[path = "internal/vg_keccak_absorb_scratch_avx512.rs"]
 pub(crate) mod vg_keccak_absorb_scratch_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_absorb_scratch_avx512_lines.rs"]
+pub(crate) mod vg_keccak_absorb_scratch_avx512_lines;
 
 #[rustfmt::skip]
 #[path = "internal/vg_keccak_absorb_scratch_bmi2.rs"]
@@ -2158,6 +2621,10 @@ pub(crate) mod vg_keccak_absorb_scratch_bmi2;
 #[rustfmt::skip]
 #[path = "internal/vg_keccak_f1600_avx512.rs"]
 pub(crate) mod vg_keccak_f1600_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_f1600_avx512_lines.rs"]
+pub(crate) mod vg_keccak_f1600_avx512_lines;
 
 #[rustfmt::skip]
 #[path = "internal/vg_keccak_f1600_bmi2.rs"]
@@ -2180,12 +2647,20 @@ pub(crate) mod vg_keccak_f1600x8_avx512;
 pub(crate) mod vg_keccak_pad_scratch_avx512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_keccak_pad_scratch_avx512_lines.rs"]
+pub(crate) mod vg_keccak_pad_scratch_avx512_lines;
+
+#[rustfmt::skip]
 #[path = "internal/vg_keccak_pad_scratch_bmi2.rs"]
 pub(crate) mod vg_keccak_pad_scratch_bmi2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_keccak_squeeze_scratch_avx512.rs"]
 pub(crate) mod vg_keccak_squeeze_scratch_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_squeeze_scratch_avx512_lines.rs"]
+pub(crate) mod vg_keccak_squeeze_scratch_avx512_lines;
 
 #[rustfmt::skip]
 #[path = "internal/vg_keccak_squeeze_scratch_bmi2.rs"]
@@ -2538,6 +3013,10 @@ pub(crate) mod vg_mldsa_sample_in_ball;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_sample_in_ball_avx512.rs"]
 pub(crate) mod vg_mldsa_sample_in_ball_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_sample_in_ball_avx512_lines.rs"]
+pub(crate) mod vg_mldsa_sample_in_ball_avx512_lines;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_sample_in_ball_bmi2.rs"]
