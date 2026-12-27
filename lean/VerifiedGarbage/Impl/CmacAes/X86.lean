@@ -103,16 +103,15 @@ def subkeysPre : List Instr :=
   [.mov .eax (argOp 3)] ++ save ++ [.mov .ebp (.reg .eax), .mov .ebx (argOp 2)] ++ zero4 .ebp cOff ++
     zero4 .ebx 0 ++ ctrArgs
 
-/-- The block at `ebx + src`, doubled (`VG.Spec.Cmac.dbl 16`), to `ebx + dst`. -/
+/-- The block at `ebx + src`, doubled (`VG.Spec.Cmac.dbl 16`), to `ebx + dst`:
+its four words, byte-reversed, shifted left one bit together through the
+carry (`add`, then `adc` from the lowest word up), and `0x87` XORed into the
+lowest word if the top bit was set (`sbb edi, edi`, all ones then). -/
 def dbl (src dst : Nat) : List Instr :=
   [.mov .eax (.mem (at_ .ebx src)), .mov .ecx (.mem (at_ .ebx (src + 4))), .mov .edx (.mem (at_ .ebx (src + 8))),
    .mov .esi (.mem (at_ .ebx (src + 12))), .bswap .eax, .bswap .ecx, .bswap .edx, .bswap .esi,
-   .mov .edi (.reg .eax), .shift .shr .edi 31, .mov .ebp (.imm 0), .alu .sub .ebp (.reg .edi),
-   .alu .and .ebp (.imm 0x87),
-   .alu .add .eax (.reg .eax), .mov .edi (.reg .ecx), .shift .shr .edi 31, .alu .or .eax (.reg .edi),
-   .alu .add .ecx (.reg .ecx), .mov .edi (.reg .edx), .shift .shr .edi 31, .alu .or .ecx (.reg .edi),
-   .alu .add .edx (.reg .edx), .mov .edi (.reg .esi), .shift .shr .edi 31, .alu .or .edx (.reg .edi),
-   .alu .add .esi (.reg .esi), .alu .xor .esi (.reg .ebp),
+   .alu .add .esi (.reg .esi), .alu .adc .edx (.reg .edx), .alu .adc .ecx (.reg .ecx), .alu .adc .eax (.reg .eax),
+   .alu .sbb .edi (.reg .edi), .alu .and .edi (.imm 0x87), .alu .xor .esi (.reg .edi),
    .bswap .eax, .bswap .ecx, .bswap .edx, .bswap .esi,
    .store (at_ .ebx dst) .eax, .store (at_ .ebx (dst + 4)) .ecx, .store (at_ .ebx (dst + 8)) .edx,
    .store (at_ .ebx (dst + 12)) .esi]

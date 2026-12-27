@@ -53,15 +53,13 @@ caller's `ebx`, `esi`, `edi` and `ebp` saved at `scratch + 2176`.
 
 ## Registers
 
-`ebp` holds `W` throughout (but in `dbl`, which needs it, and restores it);
-the functions called preserve it. Everything else is reloaded from `W`. Each
-call pushes its arguments in a frame of its own, popped into `eax`:
-`vg_cmac_aes_update`'s and `vg_cmac_aes_finalize`'s from `eax`, `ecx`,
-`edx`, `ebx`, `esi` and `edi` (streaming CMAC's `call6`), `vg_aes_ctr32_to`'s,
-in place, from `eax`, `ecx`, `edx`, `ebx`, `edi`, `ebp` and `ebx` again
-(AES-GCM's), with its
-working space, `W + 256`, in `ebp`, moved there before the frame and back
-after it.
+`ebp` holds `W` throughout; the functions called preserve it. Everything
+else is reloaded from `W`. Each call pushes its arguments in a frame of its
+own, popped into `eax`: `vg_cmac_aes_update`'s and `vg_cmac_aes_finalize`'s
+from `eax`, `ecx`, `edx`, `ebx`, `esi` and `edi` (streaming CMAC's `call6`),
+`vg_aes_ctr32_to`'s, in place, from `eax`, `ecx`, `edx`, `ebx`, `edi`, `ebp`
+and `ebx` again (AES-GCM's), with its working space, `W + 256`, in `ebp`,
+moved there before the frame and back after it.
 
 ## The pieces
 
@@ -224,11 +222,9 @@ def cmacOf (st : Nat) : Prog isa :=
 
 /-! ## `dbl` -/
 
-/-- `dbl` of the block at `W + o` in place (AES-CMAC's, with `ebx` its base;
-it overwrites `ebp`, which is `W` again after it). -/
+/-- `dbl` of the block at `W + o` in place (AES-CMAC's, with `ebx` its base). -/
 def dblAt (o : Nat) : List Instr :=
-  ([.mov .ebx (.reg .ebp), .alu .add .ebx (imm o)] : List Instr) ++ Impl.CmacAes.X86.dbl 0 0 ++
-    ([.mov .ebp (.reg .ebx), .alu .sub .ebp (imm o)] : List Instr)
+  ([.mov .ebx (.reg .ebp), .alu .add .ebx (imm o)] : List Instr) ++ Impl.CmacAes.X86.dbl 0 0
 
 /-- The 16 bytes at `W + src` XORed into those at `edx + d`. -/
 def xorInto (src d : Nat) : List Instr :=

@@ -781,8 +781,7 @@ theorem start_ok (v : Ctr32Impl) {s₀ : State} {C W SP : BitVec 32} {R : Nat} {
 
 /-! ## `dbl` in place -/
 
-/-- `dblAt o`: the block at `W + o` doubled in place; `ebp` is `W` again
-after it. -/
+/-- `dblAt o`: the block at `W + o` doubled in place. -/
 theorem dblAt_wp {C W SP : BitVec 32} (L : Lay C W SP) {s : State} (E : Env C W SP s) {o : Nat}
     (ho : o + 16 ≤ 2576) {is : List Instr} {Q : State → Prop}
     (k : ∀ s', s'.gpr .ebp = W → s'.gpr .esp = SP →
@@ -790,22 +789,18 @@ theorem dblAt_wp {C W SP : BitVec 32} (L : Lay C W SP) {s : State} (E : Env C W 
       WP isa (.block is) s' Q) :
     WP isa (.block (dblAt o ++ is)) s Q := by
   have hW := L.fw
-  rw [dblAt, List.append_assoc, List.append_assoc, WP.block_append_iff]
+  rw [dblAt, List.append_assoc, WP.block_append_iff]
   refine WP.of_runBlock ⟨_, by crun [E.ebp], ?_⟩
   obtain aW : (W + BitVec.ofNat 32 o).setWidth 64 = w64 W + BitVec.ofNat 64 o := L.sW (by omega_arith)
   refine Proof.CmacAes.X86.dbl_wp (K := W + BitVec.ofNat 32 o) (src := 0) (dst := 0) (by cregs [E.ebp])
     (by rw [L.nW (by omega_arith)]; omega_arith) (by rw [L.nW (by omega_arith)]; omega_arith)
     (by cmems []; rw [aW, BitVec.add_zero]; exact covers_left (E.perm.wC ho))
     (by cmems []; rw [aW, BitVec.add_zero]; exact E.perm.wC ho) fun s₁ g₁ m₁ rd₁ wr₁ => ?_
-  rw [WP.block_append_iff]
-  obtain bx₁ : s₁.gpr .ebx = W + BitVec.ofNat 32 o := by
-    rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+  refine k _ ?_ ?_ (by cmems [m₁, aW]) (by cmems [rd₁]) (by cmems [wr₁])
+  · rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)]
     cregs [E.ebp]
-  obtain sp₁ : s₁.gpr .esp = SP := by
-    rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+  · rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)]
     cregs [E.esp]
-  refine WP.of_runBlock ⟨_, by crun [bx₁], k _ (by cregs [bx₁]; exact BitVec.add_sub_cancel _ _) (by cregs [sp₁])
-    (by cmems [m₁, aW]) (by cmems [rd₁]) (by cmems [wr₁])⟩
 
 /-! ## A step of S2V -/
 

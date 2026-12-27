@@ -253,25 +253,13 @@ vg_aes_siv_encrypt_aesni:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -280,8 +268,6 @@ vg_aes_siv_encrypt_aesni:
 	mov DWORD PTR [ebx+4], ecx
 	mov DWORD PTR [ebx+8], edx
 	mov DWORD PTR [ebx+12], esi
-	mov ebp, ebx
-	sub ebp, 2560
 	mov edx, ebp
 	add edx, 2560
 	mov eax, DWORD PTR [ebp+144]
@@ -481,25 +467,13 @@ vg_aes_siv_encrypt_aesni:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -508,8 +482,6 @@ vg_aes_siv_encrypt_aesni:
 	mov DWORD PTR [ebx+4], ecx
 	mov DWORD PTR [ebx+8], edx
 	mov DWORD PTR [ebx+12], esi
-	mov ebp, ebx
-	sub ebp, 160
 	mov edx, ebp
 	mov eax, DWORD PTR [ebp+160]
 	xor eax, DWORD PTR [edx+32]
@@ -833,25 +805,13 @@ vg_aes_siv_decrypt_aesni:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -860,8 +820,6 @@ vg_aes_siv_decrypt_aesni:
 	mov DWORD PTR [ebx+4], ecx
 	mov DWORD PTR [ebx+8], edx
 	mov DWORD PTR [ebx+12], esi
-	mov ebp, ebx
-	sub ebp, 2560
 	mov edx, ebp
 	add edx, 2560
 	mov eax, DWORD PTR [ebp+144]
@@ -1162,25 +1120,13 @@ vg_aes_siv_decrypt_aesni:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -1189,8 +1135,6 @@ vg_aes_siv_decrypt_aesni:
 	mov DWORD PTR [ebx+4], ecx
 	mov DWORD PTR [ebx+8], edx
 	mov DWORD PTR [ebx+12], esi
-	mov ebp, ebx
-	sub ebp, 160
 	mov edx, ebp
 	mov eax, DWORD PTR [ebp+160]
 	xor eax, DWORD PTR [edx+32]
@@ -1575,25 +1519,13 @@ vg_aes_siv_encrypt_ssse3:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -1602,8 +1534,6 @@ vg_aes_siv_encrypt_ssse3:
 	mov DWORD PTR [ebx+4], ecx
 	mov DWORD PTR [ebx+8], edx
 	mov DWORD PTR [ebx+12], esi
-	mov ebp, ebx
-	sub ebp, 2560
 	mov edx, ebp
 	add edx, 2560
 	mov eax, DWORD PTR [ebp+144]
@@ -1803,25 +1733,13 @@ vg_aes_siv_encrypt_ssse3:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -1830,8 +1748,6 @@ vg_aes_siv_encrypt_ssse3:
 	mov DWORD PTR [ebx+4], ecx
 	mov DWORD PTR [ebx+8], edx
 	mov DWORD PTR [ebx+12], esi
-	mov ebp, ebx
-	sub ebp, 160
 	mov edx, ebp
 	mov eax, DWORD PTR [ebp+160]
 	xor eax, DWORD PTR [edx+32]
@@ -2155,25 +2071,13 @@ vg_aes_siv_decrypt_ssse3:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -2182,8 +2086,6 @@ vg_aes_siv_decrypt_ssse3:
 	mov DWORD PTR [ebx+4], ecx
 	mov DWORD PTR [ebx+8], edx
 	mov DWORD PTR [ebx+12], esi
-	mov ebp, ebx
-	sub ebp, 2560
 	mov edx, ebp
 	add edx, 2560
 	mov eax, DWORD PTR [ebp+144]
@@ -2484,25 +2386,13 @@ vg_aes_siv_decrypt_ssse3:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -2511,8 +2401,6 @@ vg_aes_siv_decrypt_ssse3:
 	mov DWORD PTR [ebx+4], ecx
 	mov DWORD PTR [ebx+8], edx
 	mov DWORD PTR [ebx+12], esi
-	mov ebp, ebx
-	sub ebp, 160
 	mov edx, ebp
 	mov eax, DWORD PTR [ebp+160]
 	xor eax, DWORD PTR [edx+32]
@@ -2897,25 +2785,13 @@ vg_aes_siv_encrypt:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -2924,8 +2800,6 @@ vg_aes_siv_encrypt:
 	mov DWORD PTR [ebx+4], ecx
 	mov DWORD PTR [ebx+8], edx
 	mov DWORD PTR [ebx+12], esi
-	mov ebp, ebx
-	sub ebp, 2560
 	mov edx, ebp
 	add edx, 2560
 	mov eax, DWORD PTR [ebp+144]
@@ -3125,25 +2999,13 @@ vg_aes_siv_encrypt:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -3152,8 +3014,6 @@ vg_aes_siv_encrypt:
 	mov DWORD PTR [ebx+4], ecx
 	mov DWORD PTR [ebx+8], edx
 	mov DWORD PTR [ebx+12], esi
-	mov ebp, ebx
-	sub ebp, 160
 	mov edx, ebp
 	mov eax, DWORD PTR [ebp+160]
 	xor eax, DWORD PTR [edx+32]
@@ -3477,25 +3337,13 @@ vg_aes_siv_decrypt:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -3504,8 +3352,6 @@ vg_aes_siv_decrypt:
 	mov DWORD PTR [ebx+4], ecx
 	mov DWORD PTR [ebx+8], edx
 	mov DWORD PTR [ebx+12], esi
-	mov ebp, ebx
-	sub ebp, 2560
 	mov edx, ebp
 	add edx, 2560
 	mov eax, DWORD PTR [ebp+144]
@@ -3806,25 +3652,13 @@ vg_aes_siv_decrypt:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -3833,8 +3667,6 @@ vg_aes_siv_decrypt:
 	mov DWORD PTR [ebx+4], ecx
 	mov DWORD PTR [ebx+8], edx
 	mov DWORD PTR [ebx+12], esi
-	mov ebp, ebx
-	sub ebp, 160
 	mov edx, ebp
 	mov eax, DWORD PTR [ebp+160]
 	xor eax, DWORD PTR [edx+32]

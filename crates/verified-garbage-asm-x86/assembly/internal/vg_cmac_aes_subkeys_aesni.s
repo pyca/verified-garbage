@@ -50,25 +50,13 @@ vg_cmac_aes_subkeys_aesni:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx
@@ -85,25 +73,13 @@ vg_cmac_aes_subkeys_aesni:
 	bswap ecx
 	bswap edx
 	bswap esi
-	mov edi, eax
-	shr edi, 31
-	mov ebp, 0
-	sub ebp, edi
-	and ebp, 135
-	add eax, eax
-	mov edi, ecx
-	shr edi, 31
-	or eax, edi
-	add ecx, ecx
-	mov edi, edx
-	shr edi, 31
-	or ecx, edi
-	add edx, edx
-	mov edi, esi
-	shr edi, 31
-	or edx, edi
 	add esi, esi
-	xor esi, ebp
+	adc edx, edx
+	adc ecx, ecx
+	adc eax, eax
+	sbb edi, edi
+	and edi, 135
+	xor esi, edi
 	bswap eax
 	bswap ecx
 	bswap edx

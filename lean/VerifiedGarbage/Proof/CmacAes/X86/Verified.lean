@@ -62,6 +62,75 @@ theorem add_self_shl (x : BitVec 32) : x + x = x <<< 1 := by
   simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
   omega_arith
 
+theorem top_carry0 (x : BitVec 32) :
+    decide (2 ^ 32 ≤ x.toNat + x.toNat) = decide (2 ^ 31 ≤ x.toNat) := by
+  have := x.isLt; apply decide_eq_decide.mpr; omega
+
+theorem top_carry (x : BitVec 32) (c : Bool) :
+    decide (2 ^ 32 ≤ x.toNat + x.toNat + c.toNat) = decide (2 ^ 31 ≤ x.toNat) := by
+  have := x.isLt; cases c <;> simp only [Bool.toNat_true, Bool.toNat_false] <;> (apply decide_eq_decide.mpr; omega)
+
+/-- A word doubled with the top bit of the next lower word carried in. -/
+theorem add_carry_eq (x y : BitVec 32) :
+    x <<< 1 + (BitVec.ofBool (decide (2 ^ 31 ≤ y.toNat))).setWidth 32 = Proof.Cmac.dblW0 x y := by
+  have hy := y.isLt
+  rw [Proof.Cmac.dblW0, ← BitVec.add_eq_or_of_and_eq_zero]
+  · apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_setWidth,
+      BitVec.toNat_ofBool, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
+    by_cases h : 2 ^ 31 ≤ y.toNat <;> simp [h] <;> omega
+  · ext i hi
+    simp only [BitVec.getElem_and, BitVec.getElem_shiftLeft, BitVec.getElem_ushiftRight, BitVec.getElem_zero]
+    by_cases h0 : i = 0
+    · simp [h0]
+    · have : 31 + i ≥ 32 := by omega
+      simp [h0, BitVec.getLsbD_of_ge y (31 + i) this]
+
+/-- `sbb edi, edi` after the top bit `a` was carried out, masked, is `dbl`'s mask. -/
+theorem mask_eq (a : BitVec 32) :
+    ((if 2 ^ 31 ≤ a.toNat then BitVec.allOnes 32 else 0) &&& 0x87) =
+      ((0 : BitVec 32) - (a >>> 31)) &&& 0x87 := by
+  have ha := a.isLt
+  congr 1
+  by_cases h : 2 ^ 31 ≤ a.toNat
+  · have : a >>> 31 = 1 := by
+      apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; omega
+    simp [h, this]
+  · have : a >>> 31 = 0 := by
+      apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; omega
+    simp [h, this]
+
+section
+variable {is : List Instr} {s : State} {Q : State → Prop}
+open VG.Proof.MdStream.X86 (Upd)
+
+/-- `add d, d`, and the carry out. -/
+theorem wp_add_self {d : Reg}
+    (k : ∀ s', Upd s s' d (s.gpr d + s.gpr d) → s'.cf = some (decide (2 ^ 32 ≤ (s.gpr d).toNat + (s.gpr d).toNat)) →
+      WP isa (.block is) s' Q) :
+    WP isa (.block (.alu .add d (.reg d) :: is)) s Q :=
+  VG.Proof.MdStream.X86.WP.cons rfl (k _ (Upd.flags _ _ _ _ _ _) rfl)
+
+/-- `adc d, d`, and the carry out. -/
+theorem wp_adc_self {d : Reg} {c : Bool} (hc : s.cf = some c)
+    (k : ∀ s', Upd s s' d (s.gpr d + s.gpr d + (BitVec.ofBool c).setWidth 32) →
+      s'.cf = some (decide (2 ^ 32 ≤ (s.gpr d).toNat + (s.gpr d).toNat + c.toNat)) → WP isa (.block is) s' Q) :
+    WP isa (.block (.alu .adc d (.reg d) :: is)) s Q :=
+  VG.Proof.MdStream.X86.WP.cons (by simp [exec, execAlu, readSrc, hc]; rfl) (k _ (Upd.flags _ _ _ _ _ _) rfl)
+
+/-- `sbb d, d`: all ones if CF is set, and zero otherwise. -/
+theorem wp_sbb_self' {d : Reg} {c : Bool} (hc : s.cf = some c)
+    (k : ∀ s', Upd s s' d (if c then BitVec.allOnes 32 else 0) → WP isa (.block is) s' Q) :
+    WP isa (.block (.alu .sbb d (.reg d) :: is)) s Q := by
+  refine VG.Proof.MdStream.X86.WP.cons ?_ (k _ (Upd.flags s d (s.gpr d - s.gpr d - (BitVec.ofBool c).setWidth 32)
+    (decide ((s.gpr d).toNat < (s.gpr d).toNat + c.toNat))
+    (subOverflow (s.gpr d) (s.gpr d) (s.gpr d - s.gpr d - (BitVec.ofBool c).setWidth 32))
+    (if c then BitVec.allOnes 32 else 0)))
+  simp only [exec, execAlu, readSrc, Option.bind_some, hc, Option.map_some]
+  cases c <;> simp <;> rfl
+
+end
+
 /-- The memory after `dbl src dst`, with `ebx` pointing at `A`. -/
 def dblMem (m : Mem) (A : Addr) (src dst : Nat) : Mem :=
   let P := A + BitVec.ofNat 64 src
@@ -88,7 +157,7 @@ theorem dbl_wp {is : List Instr} {s : State} {Q : State → Prop} {K : BitVec 32
     (hb : s.gpr .ebx = K) (fs : K.toNat + src + 16 ≤ 2 ^ 32) (fd : K.toNat + dst + 16 ≤ 2 ^ 32)
     (rS : Covers [⟨K.setWidth 64 + BitVec.ofNat 64 src, 16⟩] (s.rd ++ s.wr))
     (wD : Covers [⟨K.setWidth 64 + BitVec.ofNat 64 dst, 16⟩] s.wr)
-    (k : ∀ s', (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → r ≠ .edi → r ≠ .ebp → s'.gpr r = s.gpr r) →
+    (k : ∀ s', (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → r ≠ .edi → s'.gpr r = s.gpr r) →
       s'.mem = dblMem s.mem (K.setWidth 64) src dst → s'.rd = s.rd → s'.wr = s.wr → WP isa (.block is) s' Q) :
     WP isa (.block (dbl src dst ++ is)) s Q := by
   simp only [dbl, List.cons_append, List.nil_append]
@@ -105,33 +174,25 @@ theorem dbl_wp {is : List Instr} {s : State} {Q : State → Prop} {K : BitVec 32
         exact addr_word 12 fs (by decide))
     (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact in_word rS (by decide)) fun s₄ u₄ => ?_
   refine wp_bswap fun s₅ u₅ => wp_bswap fun s₆ u₆ => wp_bswap fun s₇ u₇ => wp_bswap fun s₈ u₈ => ?_
-  refine wp_mov fun s₉ u₉ => wp_shr (by decide) fun s₁₀ u₁₀ => wp_movi fun s₁₁ u₁₁ =>
-    wp_sub fun s₁₂ u₁₂ _ => wp_andi fun s₁₃ u₁₃ => ?_
-  refine wp_add fun s₁₄ u₁₄ => wp_mov fun s₁₅ u₁₅ => wp_shr (by decide) fun s₁₆ u₁₆ => wp_or fun s₁₇ u₁₇ => ?_
-  refine wp_add fun s₁₈ u₁₈ => wp_mov fun s₁₉ u₁₉ => wp_shr (by decide) fun s₂₀ u₂₀ => wp_or fun s₂₁ u₂₁ => ?_
-  refine wp_add fun s₂₂ u₂₂ => wp_mov fun s₂₃ u₂₃ => wp_shr (by decide) fun s₂₄ u₂₄ => wp_or fun s₂₅ u₂₅ => ?_
-  refine wp_add fun s₂₆ u₂₆ => wp_xor fun s₂₇ u₂₇ => ?_
-  refine wp_bswap fun s₂₈ u₂₈ => wp_bswap fun s₂₉ u₂₉ => wp_bswap fun s₃₀ u₃₀ => wp_bswap fun s₃₁ u₃₁ => ?_
-  obtain g : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → r ≠ .edi → r ≠ .ebp → s₃₁.gpr r = s.gpr r :=
-    fun r ha hc hd hs hi hp => by
-      rw [u₃₁.other _ hs, u₃₀.other _ hd, u₂₉.other _ hc, u₂₈.other _ ha, u₂₇.other _ hs, u₂₆.other _ hs,
-        u₂₅.other _ hd, u₂₄.other _ hi, u₂₃.other _ hi, u₂₂.other _ hd, u₂₁.other _ hc, u₂₀.other _ hi,
-        u₁₉.other _ hi, u₁₈.other _ hc, u₁₇.other _ ha, u₁₆.other _ hi, u₁₅.other _ hi, u₁₄.other _ ha,
-        u₁₃.other _ hp, u₁₂.other _ hp, u₁₁.other _ hp, u₁₀.other _ hi, u₉.other _ hi, u₈.other _ hs,
+  refine wp_add_self fun s₉ u₉ c₉ => wp_adc_self c₉ fun s₁₀ u₁₀ c₁₀ => wp_adc_self c₁₀ fun s₁₁ u₁₁ c₁₁ => ?_
+  refine wp_adc_self c₁₁ fun s₁₂ u₁₂ c₁₂ => wp_sbb_self' c₁₂ fun s₁₃ u₁₃ => wp_andi fun s₁₄ u₁₄ => ?_
+  refine wp_xor fun s₁₅ u₁₅ => ?_
+  refine wp_bswap fun s₁₆ u₁₆ => wp_bswap fun s₁₇ u₁₇ => wp_bswap fun s₁₈ u₁₈ => wp_bswap fun s₁₉ u₁₉ => ?_
+  obtain g : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → r ≠ .edi → s₁₉.gpr r = s.gpr r :=
+    fun r ha hc hd hs hi => by
+      rw [u₁₉.other _ hs, u₁₈.other _ hd, u₁₇.other _ hc, u₁₆.other _ ha, u₁₅.other _ hs, u₁₄.other _ hi,
+        u₁₃.other _ hi, u₁₂.other _ ha, u₁₁.other _ hc, u₁₀.other _ hd, u₉.other _ hs, u₈.other _ hs,
         u₇.other _ hd, u₆.other _ hc, u₅.other _ ha, u₄.other _ hs, u₃.other _ hd, u₂.other _ hc, u₁.other _ ha]
-  obtain gb : s₃₁.gpr .ebx = K := by
-    rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hb]
-  obtain m31 : s₃₁.mem = s.mem := by
-    rw [u₃₁.mem, u₃₀.mem, u₂₉.mem, u₂₈.mem, u₂₇.mem, u₂₆.mem, u₂₅.mem, u₂₄.mem, u₂₃.mem, u₂₂.mem, u₂₁.mem,
-      u₂₀.mem, u₁₉.mem, u₁₈.mem, u₁₇.mem, u₁₆.mem, u₁₅.mem, u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem,
+  obtain gb : s₁₉.gpr .ebx = K := by
+    rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide), hb]
+  obtain m31 : s₁₉.mem = s.mem := by
+    rw [u₁₉.mem, u₁₈.mem, u₁₇.mem, u₁₆.mem, u₁₅.mem, u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem,
       u₉.mem, u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  obtain rd31 : s₃₁.rd = s.rd := by
-    rw [u₃₁.rd, u₃₀.rd, u₂₉.rd, u₂₈.rd, u₂₇.rd, u₂₆.rd, u₂₅.rd, u₂₄.rd, u₂₃.rd, u₂₂.rd, u₂₁.rd,
-      u₂₀.rd, u₁₉.rd, u₁₈.rd, u₁₇.rd, u₁₆.rd, u₁₅.rd, u₁₄.rd, u₁₃.rd, u₁₂.rd, u₁₁.rd, u₁₀.rd,
+  obtain rd31 : s₁₉.rd = s.rd := by
+    rw [u₁₉.rd, u₁₈.rd, u₁₇.rd, u₁₆.rd, u₁₅.rd, u₁₄.rd, u₁₃.rd, u₁₂.rd, u₁₁.rd, u₁₀.rd,
       u₉.rd, u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
-  obtain wr31 : s₃₁.wr = s.wr := by
-    rw [u₃₁.wr, u₃₀.wr, u₂₉.wr, u₂₈.wr, u₂₇.wr, u₂₆.wr, u₂₅.wr, u₂₄.wr, u₂₃.wr, u₂₂.wr, u₂₁.wr,
-      u₂₀.wr, u₁₉.wr, u₁₈.wr, u₁₇.wr, u₁₆.wr, u₁₅.wr, u₁₄.wr, u₁₃.wr, u₁₂.wr, u₁₁.wr, u₁₀.wr,
+  obtain wr31 : s₁₉.wr = s.wr := by
+    rw [u₁₉.wr, u₁₈.wr, u₁₇.wr, u₁₆.wr, u₁₅.wr, u₁₄.wr, u₁₃.wr, u₁₂.wr, u₁₁.wr, u₁₀.wr,
       u₉.wr, u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
   -- The four words, byte-reversed.
   obtain b₀ : s₈.gpr .eax = byteRev32 (s.mem.readW (K.setWidth 64 + BitVec.ofNat 64 src) 32) := by
@@ -146,12 +207,15 @@ theorem dbl_wp {is : List Instr} {s : State} {Q : State → Prop} {K : BitVec 32
   obtain b₃ : s₈.gpr .esi = byteRev32 (s.mem.readW (K.setWidth 64 + BitVec.ofNat 64 src + BitVec.ofNat 64 12) 32) := by
     rw [u₈.gpr, u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, u₃.mem, u₂.mem,
       u₁.mem, bswap_eq]
-  obtain v : s₃₁.gpr .eax = byteRev32 (Proof.Cmac.dblW0 (s₈.gpr .eax) (s₈.gpr .ecx)) ∧
-      s₃₁.gpr .ecx = byteRev32 (Proof.Cmac.dblW0 (s₈.gpr .ecx) (s₈.gpr .edx)) ∧
-      s₃₁.gpr .edx = byteRev32 (Proof.Cmac.dblW0 (s₈.gpr .edx) (s₈.gpr .esi)) ∧
-      s₃₁.gpr .esi = byteRev32 (Proof.Cmac.dblW3 (s₈.gpr .eax) (s₈.gpr .esi)) := by
-    simp (disch := decide) only [u₃₁.gpr, u₃₁.other, u₃₀.gpr, u₃₀.other, u₂₉.gpr, u₂₉.other, u₂₈.gpr, u₂₈.other, u₂₇.gpr, u₂₇.other, u₂₆.gpr, u₂₆.other, u₂₅.gpr, u₂₅.other, u₂₄.gpr, u₂₄.other, u₂₃.gpr, u₂₃.other, u₂₂.gpr, u₂₂.other, u₂₁.gpr, u₂₁.other, u₂₀.gpr, u₂₀.other, u₁₉.gpr, u₁₉.other, u₁₈.gpr, u₁₈.other, u₁₇.gpr, u₁₇.other, u₁₆.gpr, u₁₆.other, u₁₅.gpr, u₁₅.other, u₁₄.gpr, u₁₄.other, u₁₃.gpr, u₁₃.other, u₁₂.gpr, u₁₂.other, u₁₁.gpr, u₁₁.other, u₁₀.gpr, u₁₀.other, u₉.gpr, u₉.other,
-      bswap_eq, add_self_shl, Proof.Cmac.dblW0, Proof.Cmac.dblW3, and_self]
+  obtain v : s₁₉.gpr .eax = byteRev32 (Proof.Cmac.dblW0 (s₈.gpr .eax) (s₈.gpr .ecx)) ∧
+      s₁₉.gpr .ecx = byteRev32 (Proof.Cmac.dblW0 (s₈.gpr .ecx) (s₈.gpr .edx)) ∧
+      s₁₉.gpr .edx = byteRev32 (Proof.Cmac.dblW0 (s₈.gpr .edx) (s₈.gpr .esi)) ∧
+      s₁₉.gpr .esi = byteRev32 (Proof.Cmac.dblW3 (s₈.gpr .eax) (s₈.gpr .esi)) := by
+    simp (disch := decide) only [u₁₉.gpr, u₁₉.other, u₁₈.gpr, u₁₈.other, u₁₇.gpr, u₁₇.other, u₁₆.gpr, u₁₆.other,
+      u₁₅.gpr, u₁₅.other, u₁₄.gpr, u₁₄.other, u₁₃.gpr, u₁₃.other, u₁₂.gpr, u₁₂.other, u₁₁.gpr, u₁₁.other,
+      u₁₀.gpr, u₁₀.other, u₉.gpr, u₉.other, top_carry0, top_carry, add_self_shl, add_carry_eq, decide_eq_true_eq,
+      bswap_eq, Proof.Cmac.dblW3, true_and]
+    exact congrArg byteRev32 (congrArg (_ ^^^ ·) (mask_eq _))
   obtain ⟨v₀, v₁, v₂, v₃⟩ := v
   refine wp_store (a := K.setWidth 64 + BitVec.ofNat 64 dst) (by rw [ea_at', gb]; exact addr_eq (by omega_arith))
     (by rw [wr31]; exact in_word0 wD) fun s₃₂ v₃₂ => ?_
@@ -164,8 +228,8 @@ theorem dbl_wp {is : List Instr} {s : State} {Q : State → Prop} {K : BitVec 32
   refine wp_store (a := K.setWidth 64 + BitVec.ofNat 64 dst + BitVec.ofNat 64 12)
     (by rw [ea_at', v₃₄.gpr, v₃₃.gpr, v₃₂.gpr, gb]; exact addr_word 12 fd (by decide))
     (by rw [v₃₄.wr, v₃₃.wr, v₃₂.wr, wr31]; exact in_word wD (by decide)) fun s₃₅ v₃₅ => k s₃₅ ?_ ?_ ?_ ?_
-  · intro r ha hc hd hs hi hp
-    rw [v₃₅.gpr, v₃₄.gpr, v₃₃.gpr, v₃₂.gpr, g r ha hc hd hs hi hp]
+  · intro r ha hc hd hs hi
+    rw [v₃₅.gpr, v₃₄.gpr, v₃₃.gpr, v₃₂.gpr, g r ha hc hd hs hi]
   · rw [v₃₅.mem, v₃₄.mem, v₃₃.mem, v₃₂.mem, v₃₄.gpr, v₃₃.gpr, v₃₂.gpr, m31, v₀, v₁, v₂, v₃, b₀, b₁, b₂, b₃]
     rfl
   · rw [v₃₅.rd, v₃₄.rd, v₃₃.rd, v₃₂.rd, rd31]
@@ -490,7 +554,7 @@ theorem subkeys_wp {s₀ : State} (h0 : subkeysX86.pre s₀) :
   refine dbl_wp b₂ (by omega_arith) (by omega_arith) (by rw [rdwr₂]; exact cKr 0 16 (by decide))
     (by rw [wr₂]; exact cK 0 16 (by decide)) fun s₃ g₃ m₃ rd₃ wr₃ => ?_
   obtain b₃ : s₃.gpr .ebx = Kb s₀ := by
-    rw [g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), b₂]
+    rw [g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide), b₂]
   refine dbl_wp b₃ (by omega_arith) (by omega_arith) (by rw [rd₃, wr₃, rdwr₂]; exact cKr 0 16 (by decide))
     (by rw [wr₃, wr₂]; exact cK 16 16 (by decide)) fun s₄ g₄ m₄ rd₄ wr₄ => ?_
   obtain f₄ : Frame [kR s₀, ⟨(Sc s₀).setWidth 64, 2064⟩, stkR s₀] (sSaved s₀) s₄.mem := by
@@ -501,8 +565,8 @@ theorem subkeys_wp {s₀ : State} (h0 : subkeysX86.pre s₀) :
     · exact ⟨kR s₀, by simp, Offset.sub_base _ (by decide)⟩
   obtain big₄ := sbig_of f₄
   obtain esp₄ : s₄.gpr .esp = E s₀ := by
-    rw [g₄ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-      g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+    rw [g₄ _ (by decide) (by decide) (by decide) (by decide) (by decide),
+      g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide),
       h₂.saved .esp (by simp [calleeSaved]), a.esp]
   obtain rdwr₄ : s₄.rd ++ s₄.wr = s₀.rd ++ s₀.wr := by rw [rd₄, wr₄, rd₃, wr₃, rdwr₂]
   -- The restore.
