@@ -400,4 +400,73 @@ theorem ops_ok {x : BitVec 32} : ∀ {s : State} (l : List Op), Ctx W x s c → 
     rw [e₂ q hq, run]
     exact run_congr l (fun o ho => hv o (List.mem_cons_of_mem _ ho)) e₁ q hq
 
+/-- `op_ok`, the products summing in `esi` (`Op.codeS`). -/
+theorem opS_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) (op : Op) (hv : opValid lo op = true) :
+    WP isa (.block op.codeS) s fun s' => KeepE s s' ∧ Frame [sub x lo (T + 64 - lo)] s.mem s'.mem ∧
+      ∀ q, isSlot lo q = true → F s'.mem x q = Fun.update (F s.mem x) (opOut op) (opVal op (F s.mem x)) q := by
+  have hfit := hc.fit4
+  simp only [opValid, Bool.and_eq_true, List.all_eq_true] at hv
+  obtain ⟨ho, hi⟩ := hv
+  obtain hob := slot_below ho
+  simp only [Below, T] at hob
+  -- An element outside the output's region (and `T`'s).
+  obtain other : ∀ {m m' : Mem}, Frame [sub x (opOut op) 32, sub x T 64] m m' → ∀ q, isSlot lo q = true →
+      q ≠ (opOut op) → F m' x q = F m x q := fun {m m'} hf q hq hne => by
+    obtain hqb := slot_below hq; simp only [Below, T] at hqb
+    obtain hs := slot_ne ho hq hne
+    simp only [F]
+    refine congrArg toFe (fe_frame fun k hk => wd_frame hf fun r hr => ?_)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact sub_disj (by omega_using [hfit, hqb, hk]) (by omega_using [hfit, hob]) (by omega_using [hs, hk])
+    · exact sub_disj (by omega_using [hfit, hqb, hk]) (by simp only [T]; omega_using [hfit])
+        (by simp only [T]; omega_using [hqb, hk])
+  obtain frame1 : ∀ {m m' : Mem}, Frame [sub x (opOut op) 32] m m' → Frame [sub x (opOut op) 32, sub x T 64] m m' :=
+    fun hf => hf.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]
+  obtain fin : ∀ s', KeepE s s' → Frame [sub x (opOut op) 32, sub x T 64] s.mem s'.mem →
+      F s'.mem x (opOut op) = opVal op (F s.mem x) →
+      KeepE s s' ∧ Frame [sub x lo (T + 64 - lo)] s.mem s'.mem ∧
+        ∀ q, isSlot lo q = true → F s'.mem x q = Fun.update (F s.mem x) (opOut op) (opVal op (F s.mem x)) q :=
+    fun s' k f e => ⟨k, frame_wide hfit ho (Nat.le_refl _) f, fun q hq => by
+      by_cases hq' : q = (opOut op)
+      · subst hq'; rw [Fun.update_self]; exact e
+      · rw [Fun.update_of_ne hq']; exact other f q hq hq'⟩
+  cases op with
+  | mul o a b =>
+    simp only [opIns, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq] at hi
+    exact WP.mono (mulS_ok hc (slot_below ho) (slot_below hi.1) (slot_below hi.2)) fun s' ⟨k, f, e⟩ =>
+      fin s' k f (toFe_mul e)
+  | mulSmall o a =>
+    simp only [opIns, List.mem_singleton, forall_eq] at hi
+    exact WP.mono (mulSmallS_ok hc (slot_below ho) (slot_below hi) (slot_apart ho hi)) fun s' ⟨k, f, e⟩ =>
+      fin s' k (frame1 f) (toFe_a24 e)
+  | add o a b =>
+    simp only [opIns, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq] at hi
+    exact WP.mono (add_ok hc (slot_below ho) (slot_below hi.1) (slot_below hi.2) (slot_apart ho hi.1)
+      (slot_apart ho hi.2)) fun s' ⟨k, f, e⟩ => fin s' k.e (frame1 f) (toFe_add e)
+  | sub o a b =>
+    simp only [opIns, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq] at hi
+    exact WP.mono (sub_ok hc (slot_below ho) (slot_below hi.1) (slot_below hi.2) (slot_apart ho hi.1)
+      (slot_apart ho hi.2)) fun s' ⟨k, f, e⟩ => fin s' k.e (frame1 f) (toFe_sub e)
+  | copy o a =>
+    simp only [opIns, List.mem_singleton, forall_eq] at hi
+    exact WP.mono (copy_ok hc (slot_below ho) (slot_below hi) (slot_apart ho hi)) fun s' ⟨k, f, e⟩ =>
+      fin s' k.e (frame1 f) (by simp only [F, opVal, opOut]; rw [e])
+
+/-- `ops_ok`, the products summing in `esi`. -/
+theorem opsS_ok {x : BitVec 32} : ∀ {s : State} (l : List Op), Ctx W x s c → (∀ op ∈ l, opValid lo op = true) →
+    WP isa (.block (opsS l)) s fun s' => KeepE s s' ∧ Frame [sub x lo (T + 64 - lo)] s.mem s'.mem ∧
+      ∀ q, isSlot lo q = true → F s'.mem x q = run l (F s.mem x) q
+  | _, [], _, _ => WP.block_nil ⟨⟨rfl, rfl, rfl, rfl⟩, Frame.refl _ _, fun _ _ => rfl⟩
+  | s, op :: l, hc, hv => by
+    rw [opsS, List.flatMap_cons]
+    refine WP.block_append (WP.mono (opS_ok hc op (hv op List.mem_cons_self)) fun s₁ ⟨k₁, f₁, e₁⟩ => ?_)
+    refine WP.mono (opsS_ok l (k₁.ctx hc) fun o ho => hv o (List.mem_cons_of_mem _ ho))
+      fun s₂ ⟨k₂, f₂, e₂⟩ => ⟨k₁.trans k₂, f₁.trans f₂, fun q hq => ?_⟩
+    rw [e₂ q hq, run]
+    exact run_congr l (fun o ho => hv o (List.mem_cons_of_mem _ ho)) e₁ q hq
+
 end VG.Proof.X25519.X86

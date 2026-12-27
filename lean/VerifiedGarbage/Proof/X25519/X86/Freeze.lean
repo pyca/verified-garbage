@@ -321,4 +321,188 @@ theorem freeze_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o : Nat} (ho :
     simp only [P] at hlt ⊢
     split <;> rename_i hsplit <;> omega_using [hlt, hsplit]
 
+
+/-! ### `freeze` with the accumulator `accS` (`esi`) -/
+
+theorem topAccS_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o : Nat} (ho : o + 32 ≤ 4096) :
+    WP isa (.block [.mov .eax (.mem (sc (o + 28))), .shift .shr .eax 31, .mov .edx (.imm 19), .mul .edx,
+      .mov .ebx (.reg .eax), .mov .ecx (.imm 0), .mov .esi (.imm 0),
+      .mov .eax (.mem (sc (o + 28))), .alu .and .eax (.imm low31), .store (sc (o + 28)) .eax]) s fun s' =>
+      KeepS s s' ∧ Frame [sub x (o + 28) 4] s.mem s'.mem ∧ accS s' = 19 * (wv s.mem x (o + 28) / 2 ^ 31) ∧
+        wv s'.mem x (o + 28) = wv s.mem x (o + 28) % 2 ^ 31 := by
+  have hfit := hc.fit4
+  refine Wp.wp_ldm hc.edi (hc.inRW4 (by omega_using [ho]) (by decide)) fun s₁ u₁ => ?_
+  refine Wp.wp_shr (by decide) fun s₂ u₂ _ => Wp.wp_movi fun s₃ u₃ => wp_mul fun s₄ u₄ => ?_
+  refine Wp.wp_mov fun s₅ u₅ => Wp.wp_movi fun s₆ u₆ => Wp.wp_movi fun s₇ u₇ => ?_
+  have k₇ : KeepS s s₇ := (updKeepS u₁).trans ((updKeepS u₂).trans ((updKeepS u₃).trans (u₄.keepS.trans
+    ((updKeepS u₅).trans ((updKeepS u₆).trans (updKeepS u₇))))))
+  have m₇ : s₇.mem = s.mem := by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+  have c₇ := k₇.ctx hc
+  refine Wp.wp_ldm c₇.edi (c₇.inRW4 (by omega_using [ho]) (by decide)) fun s₈ u₈ => ?_
+  refine Wp.wp_andi fun s₉ u₉ => ?_
+  have c₉ := (updKeepS u₉).ctx ((updKeepS u₈).ctx c₇)
+  refine Wp.wp_stm c₉.edi (c₉.inW4 (by omega_using [ho]) (by decide)) fun s₁₀ u₁₀ => WP.block_nil ?_
+  have hb : v s₄ .eax = wv s.mem x (o + 28) / 2 ^ 31 * 19 := by
+    rw [u₄.eax, v, u₃.other _ (by decide), u₂.gpr, v, u₃.gpr, shr31_toNat, u₁.gpr]
+    have := wv_lt s.mem x (o + 28)
+    exact Nat.mod_eq_of_lt (by simp only [wv, wd] at this ⊢; show _ * 19 < _; omega_using [this])
+  refine ⟨k₇.trans ((updKeepS u₈).trans ((updKeepS u₉).trans ⟨by rw [u₁₀.gpr], by rw [u₁₀.gpr],
+    by rw [u₁₀.gpr], u₁₀.rd, u₁₀.wr⟩)), ?_, ?_, ?_⟩
+  · rw [u₁₀.mem, u₉.mem, u₈.mem, m₇]
+    exact frame_write1 (Frame.refl _ _) hfit (by omega_using [ho]) (Nat.le_refl _) (Nat.le_refl _) _
+  · simp only [accS, v, u₁₀.gpr, u₉.other .ebx (by decide), u₉.other .ecx (by decide),
+      u₉.other .esi (by decide), u₈.other .ebx (by decide), u₈.other .ecx (by decide),
+      u₈.other .esi (by decide), u₇.gpr, u₇.other .ebx (by decide), u₇.other .ecx (by decide), u₆.gpr,
+      u₆.other .ebx (by decide), u₅.gpr, toNat_zero32, Nat.mul_zero, Nat.add_zero]
+    simp only [v] at hb; rw [hb, Nat.mul_comm]
+  · rw [u₁₀.mem, wv, wd_write_self, u₉.gpr, u₈.gpr, low31_toNat, m₇]
+
+theorem setAccS_ok {s : State} (c : BitVec 32) :
+    WP isa (.block [.mov .ebx (.imm c), .mov .ecx (.imm 0), .mov .esi (.imm 0)]) s fun s' =>
+      KeepS s s' ∧ s'.mem = s.mem ∧ accS s' = c.toNat := by
+  refine Wp.wp_movi fun s₁ u₁ => Wp.wp_movi fun s₂ u₂ => Wp.wp_movi fun s₃ u₃ => WP.block_nil ?_
+  refine ⟨(updKeepS u₁).trans ((updKeepS u₂).trans (updKeepS u₃)), by rw [u₃.mem, u₂.mem, u₁.mem], ?_⟩
+  simp only [accS, v, u₃.gpr, u₃.other .ebx (by decide), u₃.other .ecx (by decide), u₂.gpr,
+    u₂.other .ebx (by decide), u₁.gpr, toNat_zero32, Nat.mul_zero, Nat.add_zero]
+
+theorem freezeS_eq (o : Nat) : freeze o .esi =
+    ([.mov .eax (.mem (sc (o + 28))), .shift .shr .eax 31, .mov .edx (.imm 19), .mul .edx,
+      .mov .ebx (.reg .eax), .mov .ecx (.imm 0), .mov .esi (.imm 0),
+      .mov .eax (.mem (sc (o + 28))), .alu .and .eax (.imm low31), .store (sc (o + 28)) .eax] : List Instr) ++
+    (cols o 8 (fun k => [.addM (o + 4 * k)]) .esi ++
+    (([.mov .ebx (.imm 19), .mov .ecx (.imm 0), .mov .esi (.imm 0)] : List Instr) ++
+    (cols T 8 (fun k => [.addM (o + 4 * k)]) .esi ++
+    (([.mov .eax (.mem (sc (T + 28))), .shift .shr .eax 31, .mov .ecx (.imm 0), .alu .sub .ecx (.reg .eax),
+      .mov .eax (.mem (sc (T + 28))), .alu .and .eax (.imm low31), .store (sc (T + 28)) .eax] : List Instr) ++
+    (List.range 8).flatMap fun k =>
+      [.mov .eax (.mem (sc (o + 4 * k))), .mov .edx (.mem (sc (T + 4 * k))), .alu .xor .edx (.reg .eax),
+        .alu .and .edx (.reg .ecx), .alu .xor .eax (.reg .edx), .store (sc (o + 4 * k)) .eax])))) := by
+  simp only [freeze, List.append_assoc, List.cons_append, List.nil_append]
+
+/-- `freeze_ok`, with the accumulator in `esi`. -/
+theorem freezeS_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o : Nat} (ho : isSlot lo o = true) :
+    WP isa (.block (freeze o .esi)) s fun s' => KeepE s s' ∧ Frame [sub x o 32, sub x T 32] s.mem s'.mem ∧
+      fe s'.mem x o = fe s.mem x o % P := by
+  have hfit := hc.fit4
+  have hob := slot_below ho
+  simp only [Below, T] at hob
+  rw [freezeS_eq]
+  -- The words of the element on entry.
+  have hV := fold_top (f := fun k => wv s.mem x (o + 4 * k)) fun k _ => wv_lt _ _ _
+  have hVa : fe s.mem x o % 2 ^ 255 = num (fun k => wv s.mem x (o + 4 * k)) 7 +
+      2 ^ 224 * (wv s.mem x (o + 28) % 2 ^ 31) := hV.1
+  have hVb : fe s.mem x o / 2 ^ 255 = wv s.mem x (o + 28) / 2 ^ 31 := hV.2
+  refine WP.block_append (WP.mono (topAccS_ok hc (by omega_using [hob])) fun s₁ ⟨k₁, f₁, a₁, w₁⟩ => ?_)
+  have c₁ := k₁.ctx hc
+  -- `V1`: the element without bit 255.
+  have e₁ : fe s₁.mem x o = fe s.mem x o % 2 ^ 255 := by
+    have n7 : num (fun k => wv s₁.mem x (o + 4 * k)) 7 = num (fun k => wv s.mem x (o + 4 * k)) 7 :=
+      num_congr fun j hj => by
+        show (wd s₁.mem x (o + 4 * j)).toNat = (wd s.mem x (o + 4 * j)).toNat
+        rw [wd_frame1 f₁ hfit (by omega_using [hob]) (by omega_using [hob, hj]) (.inl (by omega_using [hj]))]
+    rw [hVa, ← w₁, ← n7]
+    rfl
+  have hb : wv s.mem x (o + 28) / 2 ^ 31 ≤ 1 := by
+    have := wv_lt s.mem x (o + 28); simp only [wv, wd] at this ⊢; omega_using [this]
+  refine WP.block_append (WP.mono (colsS_ok c₁ (fun k => [.addM (o + 4 * k)]) 8 (by omega_using [hob])
+    (fun k hk t ht d hd => ?_) (fun k _ => ?_) (by rw [a₁]; omega_using [hb])) fun s₂ ⟨k₂, f₂, e₂, _⟩ => ?_)
+  · simp only [List.mem_singleton] at ht; subst ht
+    simp only [treads, List.mem_singleton] at hd; subst hd
+    exact ⟨by omega_using [hob, hk], .inr (Nat.le_refl _)⟩
+  · rw [colv_addM]; have := wv_lt s₁.mem x (o + 4 * k); omega_using [this]
+  have c₂ := k₂.ctx c₁
+  -- `V' = V1 + 19 b`.
+  have hs₂ : num (fun k => colv s₁.mem x [.addM (o + 4 * k)]) 8 = fe s₁.mem x o :=
+    num_congr fun k _ => colv_addM _ _ _
+  rw [hs₂, a₁, e₁] at e₂
+  have hV1 : fe s.mem x o % 2 ^ 255 < 2 ^ 255 := Nat.mod_lt _ (by decide)
+  have eV' : fe s₂.mem x o = 19 * (fe s.mem x o / 2 ^ 255) + fe s.mem x o % 2 ^ 255 := by
+    rw [hVb]
+    change num _ 8 + (2 ^ 32) ^ 8 * accS s₂ = _ at e₂
+    have : accS s₂ = 0 := by
+      rcases Nat.eq_zero_or_pos (accS s₂) with h | h
+      · exact h
+      · have := Nat.mul_le_mul_left ((2 ^ 32) ^ 8) h; omega_using [this, e₂, hV1, hb]
+    rw [this, Nat.mul_zero, Nat.add_zero] at e₂
+    exact e₂
+  refine WP.block_append (WP.mono (setAccS_ok (s := s₂) 19) fun s₃ ⟨k₃, m₃, a₃⟩ => ?_)
+  have c₃ := k₃.ctx c₂
+  refine WP.block_append (WP.mono (colsS_ok c₃ (fun k => [.addM (o + 4 * k)]) 8 (by simp only [T]; decide)
+    (fun k hk t ht d hd => ?_) (fun k _ => ?_) (by rw [a₃]; decide)) fun s₄ ⟨k₄, f₄, e₄, _⟩ => ?_)
+  · simp only [List.mem_singleton] at ht; subst ht
+    simp only [treads, List.mem_singleton] at hd; subst hd
+    exact ⟨by omega_using [hob, hk], .inl (by simp only [T]; omega_using [hob, hk])⟩
+  · rw [colv_addM]; have := wv_lt s₃.mem x (o + 4 * k); omega_using [this]
+  have c₄ := k₄.ctx c₃
+  -- `W = V' + 19`.
+  have hs₄ : num (fun k => colv s₃.mem x [.addM (o + 4 * k)]) 8 = fe s₂.mem x o := by
+    rw [m₃]; exact num_congr fun k _ => colv_addM _ _ _
+  rw [hs₄, a₃, show (19 : BitVec 32).toNat = 19 from rfl] at e₄
+  have eW : num (fun k => wv s₄.mem x (T + 4 * k)) 8 = fe s₂.mem x o + 19 := by
+    change num _ 8 + (2 ^ 32) ^ 8 * accS s₄ = _ at e₄
+    have : accS s₄ = 0 := by
+      rcases Nat.eq_zero_or_pos (accS s₄) with h | h
+      · exact h
+      · have := Nat.mul_le_mul_left ((2 ^ 32) ^ 8) h
+        rw [eV'] at e₄; omega_using [this, e₄, hV1, hb, hVb]
+    rw [this, Nat.mul_zero, Nat.add_zero] at e₄
+    rw [e₄]; omega_using []
+  have hW := fold_top (f := fun k => wv s₄.mem x (T + 4 * k)) fun k _ => wv_lt _ _ _
+  have hWa : num (fun k => wv s₄.mem x (T + 4 * k)) 8 % 2 ^ 255 = num (fun k => wv s₄.mem x (T + 4 * k)) 7 +
+      2 ^ 224 * (wv s₄.mem x (T + 28) % 2 ^ 31) := hW.1
+  have hWb : num (fun k => wv s₄.mem x (T + 4 * k)) 8 / 2 ^ 255 = wv s₄.mem x (T + 28) / 2 ^ 31 := hW.2
+  refine WP.block_append (WP.mono (mask_ok c₄) fun s₅ ⟨k₅, f₅, m₅, w₅⟩ => ?_)
+  have c₅ := k₅.ctx c₄
+  have hg : wv s₄.mem x (T + 28) / 2 ^ 31 ≤ 1 := by
+    have := wv_lt s₄.mem x (T + 28); simp only [wv, wd] at this ⊢; omega_using [this]
+  have hoT : ∀ j < 8, wd s₅.mem x (o + 4 * j) = wd s₂.mem x (o + 4 * j) := fun j hj => by
+    rw [wd_frame1 f₅ hfit (by simp only [T]; decide) (by omega_using [hob, hj])
+      (.inl (by simp only [T]; omega_using [hob, hj])), wd_frame1 f₄ hfit (by simp only [T]; decide)
+      (by omega_using [hob, hj]) (.inl (by simp only [T]; omega_using [hob, hj])), m₃]
+  -- `T` now holds `W mod 2²⁵⁵`.
+  have eT : num (fun k => wv s₅.mem x (T + 4 * k)) 8 = (fe s₂.mem x o + 19) % 2 ^ 255 := by
+    have n7 : num (fun k => wv s₅.mem x (T + 4 * k)) 7 = num (fun k => wv s₄.mem x (T + 4 * k)) 7 :=
+      num_congr fun j hj => by
+        show (wd s₅.mem x (T + 4 * j)).toNat = (wd s₄.mem x (T + 4 * j)).toNat
+        rw [wd_frame1 f₅ hfit (by simp only [T]; decide) (by simp only [T]; omega_using [hj])
+          (.inl (by simp only [T]; omega_using [hj]))]
+    rw [← eW, hWa, ← w₅, ← n7]
+    rfl
+  refine WP.mono (selects_ok c₅ (o := o) (g := wv s₄.mem x (T + 28) / 2 ^ 31) (by simp only [Below, T]; omega_using [hob]) hg m₅ 8
+    (Nat.le_refl _) s₅ ⟨Keep.refl _, rfl, Frame.refl _ _, fun j hj => absurd hj (Nat.not_lt_zero _)⟩)
+    fun s₆ h₆ => ⟨k₁.e.trans (k₂.e.trans (k₃.e.trans (k₄.e.trans (k₅.e.trans h₆.keep.e)))), ?_, ?_⟩
+  · -- Everything written is in the element and `T`.
+    have w1 : ∀ {m m' : Mem} {a n : Nat}, Frame [sub x a n] m m' →
+        o ≤ a → a + n ≤ o + 32 → a < 4096 → Frame [sub x o 32, sub x T 32] m m' := fun hf h1 h2 h3 =>
+      (frameWiden hf hfit h1 h2 h3).mono (fun r hr => List.mem_cons.mpr (Or.inl (List.mem_singleton.mp hr)))
+    have w2 : ∀ {m m' : Mem} {a n : Nat}, Frame [sub x a n] m m' →
+        T ≤ a → a + n ≤ T + 32 → a < 4096 → Frame [sub x o 32, sub x T 32] m m' := fun hf h1 h2 h3 =>
+      (frameWiden hf hfit h1 h2 h3).mono (fun r hr => List.mem_cons_of_mem _ hr)
+    rw [m₃] at f₄
+    exact (w1 f₁ (by omega_using []) (by omega_using []) (by omega_using [hob])).trans
+      ((w1 f₂ (by omega_using []) (by omega_using []) (by omega_using [hob])).trans
+      ((w2 f₄ (by decide) (by decide) (by decide)).trans
+      ((w2 f₅ (by simp only [T]; decide) (by simp only [T]; decide) (by simp only [T]; decide)).trans
+      (w1 h₆.frame (by omega_using []) (by omega_using []) (by omega_using [hob])))))
+  · -- The selection is the value modulo `p`.
+    have e₆ : fe s₆.mem x o = if wv s₄.mem x (T + 28) / 2 ^ 31 = 1 then (fe s₂.mem x o + 19) % 2 ^ 255
+        else fe s₂.mem x o := by
+      rw [← eT]
+      split
+      · exact num_congr fun j hj => by
+          show (wd s₆.mem x (o + 4 * j)).toNat = (wd s₅.mem x (T + 4 * j)).toNat
+          rw [h₆.done j hj, ite_eq_left ‹_›]
+      · exact num_congr fun j hj => by
+          show (wd s₆.mem x (o + 4 * j)).toNat = (wd s₂.mem x (o + 4 * j)).toNat
+          rw [h₆.done j hj, ite_eq_right ‹_›, hoT j hj]
+    have hWb' : wv s₄.mem x (T + 28) / 2 ^ 31 = (fe s₂.mem x o + 19) / 2 ^ 255 := by
+      rw [← eW, hWb]
+    rw [e₆, hWb']
+    have hmod : fe s₂.mem x o % P = fe s.mem x o % P := by
+      rw [eV', Nat.add_comm, ← fold255, Nat.mul_comm, Nat.mod_add_div']
+    rw [← hmod]
+    have hlt : fe s₂.mem x o < P + 38 := by rw [eV']; simp only [P]; omega_using [hV1, hb, hVb]
+    simp only [P] at hlt ⊢
+    split <;> rename_i hsplit <;> omega_using [hlt, hsplit]
+
 end VG.Proof.X25519.X86

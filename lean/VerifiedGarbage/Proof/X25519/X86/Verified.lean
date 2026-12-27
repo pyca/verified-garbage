@@ -224,10 +224,15 @@ theorem Base.ops {x : BitVec 32} {k : Nat} {s₀ s s' : State} (h : Base x k s�
     (hf : Frame [sub x 288 640] s.mem s'.mem) : Base x k s₀ s' :=
   h.of_frame hk.edi hk.esp hk.rd hk.wr hf (by decide) (by decide) (.inr (Nat.le_refl _)) (by decide)
 
+/-- `Base.ops`, for operations that may change `esi` (`opsS`). -/
+theorem Base.opsE {x : BitVec 32} {k : Nat} {s₀ s s' : State} (h : Base x k s₀ s) (hk : KeepE s s')
+    (hf : Frame [sub x 288 640] s.mem s'.mem) : Base x k s₀ s' :=
+  h.of_frame hk.edi hk.esp hk.rd hk.wr hf (by decide) (by decide) (.inr (Nat.le_refl _)) (by decide)
+
 /-- The ladder's state after the bits `254` down to `n`, in the slots. -/
 structure LInv (x : BitVec 32) (k : Nat) (x1 : Fe) (s₀ : State) (n : Nat) (s : State) : Prop
     extends Base x k s₀ s where
-  esi : s.gpr .esi = BitVec.ofNat 32 n
+  ctr : wd s.mem x CTR = BitVec.ofNat 32 n
   vx1 : F s.mem x X1 = x1
   vx2 : F s.mem x X2 = (ladderAfter k x1 n).x2
   vz2 : F s.mem x Z2 = (ladderAfter k x1 n).z2
@@ -288,64 +293,86 @@ theorem wp_movzx8 {is : List Instr} {s : State} {Q : State → Prop} {d b : Reg}
   refine Wp.cons (s' := s.setReg d ((s.mem a).setWidth 32)) ?_ (k _ (Wp.Upd.setReg _ _ _))
   simp only [exec, State.load8, ea_mk, ha, hin, ↓reduceIte, Option.map_some]
 
-/-- The start of an iteration: the counter decremented to `n`, `swap` updated
-and the mask of the swap in `ecx`. -/
+/-- The start of an iteration: the counter decremented to `n` (at `CTR` and in `esi`), `swap`
+updated and the mask of the swap in `ecx`. -/
 theorem stepHead_ok {x : BitVec 32} {k : Nat} {x1 : Fe} {s₀ s : State} {n : Nat} (hn : n < 255)
     (h : LInv x k x1 s₀ (n + 1) s) :
     WP isa (.block stepHead) s fun s' => Base x k s₀ s' ∧ s'.gpr .esi = BitVec.ofNat 32 n ∧
       s'.gpr .ecx = mask ((ladderAfter k x1 (n + 1)).swap ^^^ bit k n) ∧
       (∀ q, isSlot 288 q = true → F s'.mem x q = F s.mem x q) ∧
-      wd s'.mem x SWAP = BitVec.ofNat 32 (bit k n) := by
+      wd s'.mem x SWAP = BitVec.ofNat 32 (bit k n) ∧ wd s'.mem x CTR = BitVec.ofNat 32 n := by
   have hc := h.ctx
   have hfit := hc.fit
   obtain hsw := ladderAfter_swap_le k x1 (n := n + 1) (by omega_using [hn])
   obtain hb := bit_le k n
-  refine Wp.wp_subi fun s₁ u₁ _ _ => Wp.wp_mov fun s₂ u₂ => Wp.wp_add fun s₃ u₃ _ => ?_
-  obtain esi₁ : s₁.gpr .esi = BitVec.ofNat 32 n := by
-    rw [u₁.gpr, h.esi]; exact Wp.ofNat_pred (by omega_using [])
+  -- The counter, decremented in `esi` and stored back.
+  refine Wp.wp_ldm hc.edi (hc.inRW (by simp only [CTR]; decide) (by decide)) fun sa ua => ?_
+  refine Wp.wp_subi fun sb ub _ _ => ?_
+  obtain esib : sb.gpr .esi = BitVec.ofNat 32 n := by
+    rw [ub.gpr, ua.gpr, show s.mem.readW (addr x CTR) 32 = _ from h.ctr]
+    exact Wp.ofNat_pred (by omega_using [])
+  obtain gb : ∀ r, r ≠ .esi → sb.gpr r = s.gpr r := fun r hr => by rw [ub.other _ hr, ua.other _ hr]
+  obtain cb : Ctx 4096 x sb := hc.keep (gb _ (by decide)) (by rw [ub.wr, ua.wr]) (gb _ (by decide))
+  refine Wp.wp_stm cb.edi (cb.inW (by simp only [CTR]; decide) (by decide)) fun s₁ u₁ => ?_
+  obtain esi₁ : s₁.gpr .esi = BitVec.ofNat 32 n := by rw [u₁.gpr, esib]
+  obtain g₁ : ∀ r, r ≠ .esi → s₁.gpr r = s.gpr r := fun r hr => by rw [u₁.gpr, gb _ hr]
+  obtain mem₁ : s₁.mem = s.mem.writeW (addr x CTR) (BitVec.ofNat 32 n) := by
+    rw [u₁.mem, esib, ub.mem, ua.mem]
+  obtain hf₁ : Frame [sub x CTR 4] s.mem s₁.mem := by
+    rw [mem₁]; exact frame_write1 (Frame.refl _ _) hfit (by decide) (Nat.le_refl _) (Nat.le_refl _) _
+  obtain rd₁ : s₁.rd = s.rd := by rw [u₁.rd, ub.rd, ua.rd]
+  obtain wr₁ : s₁.wr = s.wr := by rw [u₁.wr, ub.wr, ua.wr]
+  obtain b₁ : Base x k s₀ s₁ := h.toBase.of_frame (g₁ _ (by decide)) (g₁ _ (by decide)) rd₁ wr₁ hf₁
+    (by decide) (by decide) (.inl (by decide)) (by decide)
+  obtain swap₁ : wd s₁.mem x SWAP = BitVec.ofNat 32 (ladderAfter k x1 (n + 1)).swap := by
+    rw [wd_frame1 hf₁ hfit (by decide) (by decide) (.inl (by decide))]; exact h.swap
+  obtain hc₁ := b₁.ctx
+  refine Wp.wp_mov fun s₂ u₂ => Wp.wp_add fun s₃ u₃ _ => ?_
   obtain esi₃ : s₃.gpr .esi = BitVec.ofNat 32 n := by
     rw [u₃.other _ (by decide), u₂.other _ (by decide), esi₁]
   obtain eax₃ : s₃.gpr .eax = x + BitVec.ofNat 32 n := by
-    rw [u₃.gpr, u₂.gpr, u₂.other .esi (by decide), esi₁, u₁.other _ (by decide), hc.edi]
-  obtain m₃ : s₃.mem = s.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
+    rw [u₃.gpr, u₂.gpr, u₂.other .esi (by decide), esi₁, hc₁.edi]
+  obtain m₃ : s₃.mem = s₁.mem := by rw [u₃.mem, u₂.mem]
   obtain edi₃ : s₃.gpr .edi = x := by
-    rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hc.edi]
-  obtain c₃ : Ctx 4096 x s₃ := hc.keep (by rw [edi₃, hc.edi]) (by rw [u₃.wr, u₂.wr, u₁.wr])
-    (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)])
+    rw [u₃.other _ (by decide), u₂.other _ (by decide), hc₁.edi]
+  obtain c₃ : Ctx 4096 x s₃ := hc₁.keep (by rw [edi₃, hc₁.edi]) (by rw [u₃.wr, u₂.wr])
+    (by rw [u₃.other _ (by decide), u₂.other _ (by decide)])
   refine wp_movzx8 (a := addr x (BITS + n)) (by rw [eax₃, addr_add_ofNat])
     (c₃.inRW (by simp only [BITS]; omega_using [hn]) (by decide)) fun s₄ u₄ => ?_
   obtain eax₄ : s₄.gpr .eax = BitVec.ofNat 32 (bit k n) := by
-    rw [u₄.gpr, m₃, h.bits n (by omega_using [hn]), byte_ofNat hb]
+    rw [u₄.gpr, m₃, b₁.bits n (by omega_using [hn]), byte_ofNat hb]
   obtain c₄ := (updKeep u₄).ctx c₃
   refine Wp.wp_ldm c₄.edi (c₄.inRW (by simp only [SWAP]; decide) (by decide)) fun s₅ u₅ => ?_
   refine Wp.wp_xor fun s₆ u₆ => ?_
   obtain edx₆ : s₆.gpr .edx = BitVec.ofNat 32 ((ladderAfter k x1 (n + 1)).swap ^^^ bit k n) := by
     rw [u₆.gpr, u₅.gpr, u₄.mem, m₃, u₅.other .eax (by decide), eax₄]
-    exact (congrArg (· ^^^ _) h.swap).trans (ofNat_xor hsw hb)
+    exact (congrArg (· ^^^ _) swap₁).trans (ofNat_xor hsw hb)
   obtain c₆ := (updKeep u₆).ctx ((updKeep u₅).ctx c₄)
   refine Wp.wp_stm c₆.edi (c₆.inW (by simp only [SWAP]; decide) (by decide)) fun s₇ u₇ => ?_
   refine Wp.wp_movi fun s₈ u₈ => Wp.wp_sub fun s₉ u₉ _ => WP.block_nil ?_
-  obtain m₇ : s₉.mem = s.mem.writeW (addr x SWAP) (BitVec.ofNat 32 (bit k n)) := by
+  obtain m₇ : s₉.mem = s₁.mem.writeW (addr x SWAP) (BitVec.ofNat 32 (bit k n)) := by
     rw [u₉.mem, u₈.mem, u₇.mem, u₆.other .eax (by decide), u₅.other .eax (by decide), eax₄, u₆.mem,
       u₅.mem, u₄.mem, m₃]
-  obtain hf : Frame [sub x SWAP 4] s.mem s₉.mem := by
+  obtain hf : Frame [sub x SWAP 4] s₁.mem s₉.mem := by
     rw [m₇]; exact frame_write1 (Frame.refl _ _) hfit (by decide) (Nat.le_refl _) (Nat.le_refl _) _
-  obtain g : ∀ r, r ≠ .ecx → r ≠ .eax → r ≠ .edx → r ≠ .esi → s₉.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
+  obtain g : ∀ r, r ≠ .ecx → r ≠ .eax → r ≠ .edx → s₉.gpr r = s₁.gpr r := fun r h1 h2 h3 => by
     rw [u₉.other _ h1, u₈.other _ h1, u₇.gpr, u₆.other _ h3, u₅.other _ h3, u₄.other _ h2, u₃.other _ h2,
-      u₂.other _ h2, u₁.other _ h4]
-  refine ⟨h.toBase.of_frame (g _ (by decide) (by decide) (by decide) (by decide))
-    (g _ (by decide) (by decide) (by decide) (by decide))
-    (by rw [u₉.rd, u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd])
-    (by rw [u₉.wr, u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) hf (by decide) (by decide)
-    (.inl (by decide)) (by decide), ?_, ?_, fun q hq => ?_, ?_⟩
+      u₂.other _ h2]
+  refine ⟨b₁.of_frame (g _ (by decide) (by decide) (by decide))
+    (g _ (by decide) (by decide) (by decide))
+    (by rw [u₉.rd, u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd])
+    (by rw [u₉.wr, u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr]) hf (by decide) (by decide)
+    (.inl (by decide)) (by decide), ?_, ?_, fun q hq => ?_, ?_, ?_⟩
   · rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.gpr, u₆.other _ (by decide),
       u₅.other _ (by decide), u₄.other _ (by decide), esi₃]
   · rw [u₉.gpr, u₈.gpr, u₈.other .edx (by decide), u₇.gpr, edx₆]; rfl
   · have hq' := slot_ge hq; have hqb := slot_below hq; simp only [Below, T] at hqb
     simp only [F]
-    exact congrArg toFe (fe_frame fun j hj => wd_frame1 hf hfit (by decide) (by omega_using [hqb, hj])
-      (by simp only [SWAP]; omega_using [hq']))
+    refine congrArg toFe (fe_frame fun j hj => ?_)
+    rw [wd_frame1 hf hfit (by decide) (by omega_using [hqb, hj]) (by simp only [SWAP]; omega_using [hq']),
+      wd_frame1 hf₁ hfit (by decide) (by omega_using [hqb, hj]) (by simp only [CTR]; omega_using [hq'])]
   · rw [m₇, wd_write_self]
+  · rw [wd_frame1 hf hfit (by decide) (by decide) (.inr (by decide)), mem₁, wd_write_self]
 
 /-- A frame of two slots is one of the slots and `T`. -/
 theorem frame2_wide {m m' : Mem} {x : BitVec 32} {a b : Nat} (hx : x.toNat + 4096 ≤ 2 ^ 32)
@@ -380,16 +407,23 @@ theorem step_ok {x : BitVec 32} {k : Nat} {x1 : Fe} {s₀ s : State} {n : Nat} (
   have hfit := h.ctx.fit
   obtain hsw := xor_le_one (ladderAfter_swap_le k x1 (n := n + 1) (by omega_using [hn])) (bit_le k n)
   simp only [step, List.append_assoc]
-  refine WP.block_append (WP.mono (stepHead_ok hn h) fun s₁ ⟨b₁, esi₁, ecx₁, F₁, sw₁⟩ => ?_)
+  refine WP.block_append (WP.mono (stepHead_ok hn h) fun s₁ ⟨b₁, _, ecx₁, F₁, sw₁, ctr₁⟩ => ?_)
   refine WP.block_append (WP.mono (cswap_ok b₁.ctx (X := X2) (Y := X3) (by decide) (by decide) (by decide)
     hsw ecx₁) fun s₂ ⟨k₂, ecx₂, f₂, x₂, y₂⟩ => ?_)
   obtain b₂ := b₁.ops k₂ (frame2_wide hfit f₂ (by decide) (by decide))
   refine WP.block_append (WP.mono (cswap_ok b₂.ctx (X := Z2) (Y := Z3) (by decide) (by decide) (by decide)
     hsw (ecx₂.trans ecx₁)) fun s₃ ⟨k₃, _, f₃, x₃, y₃⟩ => ?_)
   obtain b₃ := b₂.ops k₃ (frame2_wide hfit f₃ (by decide) (by decide))
-  refine WP.block_append (WP.mono (ops_ok stepOps b₃.ctx stepOps_valid) fun s₄ ⟨k₄, f₄, e₄⟩ => ?_)
-  obtain b₄ := b₃.ops k₄ f₄
+  refine WP.block_append (WP.mono (opsS_ok stepOps b₃.ctx stepOps_valid) fun s₄ ⟨k₄, f₄, e₄⟩ => ?_)
+  obtain b₄ := b₃.opsE k₄ f₄
+  have hs : ∀ {m m' : Mem} {d : Nat}, d + 4 ≤ 288 → Frame [sub x 288 640] m m' → wd m' x d = wd m x d :=
+    fun hd hf => wd_frame1 hf hfit (by decide) (by omega_using [hd]) (.inl hd)
+  obtain ctr₄ : wd s₄.mem x CTR = BitVec.ofNat 32 n := by
+    rw [hs (by decide) f₄, hs (by decide) (frame2_wide hfit f₃ (by decide) (by decide)),
+      hs (by decide) (frame2_wide hfit f₂ (by decide) (by decide)), ctr₁]
+  refine Wp.wp_ldm b₄.ctx.edi (b₄.ctx.inRW (by simp only [CTR]; decide) (by decide)) fun s₅' u₅' => ?_
   refine Wp.wp_test fun s₅ u₅ z₅ => WP.block_nil ?_
+  obtain eax₅ : s₅'.gpr .eax = BitVec.ofNat 32 n := by rw [u₅'.gpr]; exact ctr₄
   -- The values after the swaps.
   obtain hstep := ladderAfter_step k x1 hn
   have v₁ : ∀ q, isSlot 288 q = true → F s₁.mem x q = F s.mem x q := F₁
@@ -415,21 +449,20 @@ theorem step_ok {x : BitVec 32} {k : Nat} {x1 : Fe} {s₀ s : State} {n : Nat} (
     rw [F_frame2 hfit f₃ (by decide) (by decide) (by decide) (by decide) (by decide),
       F_frame2 hfit f₂ (by decide) (by decide) (by decide) (by decide) (by decide), v₁ _ (by decide), h.vx1]
   obtain ⟨r2, rz2, r3, rz3, r1⟩ := run_step (F s₃.mem x)
-  have m₅ : s₅.mem = s₄.mem := u₅.mem
-  refine ⟨⟨b₄.of_frame (o := 288) (n := 640) (by rw [u₅.gpr]) (by rw [u₅.gpr]) u₅.rd u₅.wr
+  have m₅ : s₅.mem = s₄.mem := by rw [u₅.mem, u₅'.mem]
+  refine ⟨⟨b₄.of_frame (o := 288) (n := 640) (by rw [u₅.gpr, u₅'.other _ (by decide)])
+    (by rw [u₅.gpr, u₅'.other _ (by decide)]) (by rw [u₅.rd, u₅'.rd]) (by rw [u₅.wr, u₅'.wr])
     (by rw [m₅]; exact Frame.refl _ _) (by decide) (by decide) (.inr (by decide)) (by decide),
     ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · rw [u₅.gpr, k₄.esi, k₃.esi, k₂.esi, esi₁]
+  · rw [m₅]; exact ctr₄
   · rw [m₅, e₄ _ (by decide), r1, eX1]
   · rw [m₅, e₄ _ (by decide), r2, hstep, ladderStep_eq, eX2, eZ2]
   · rw [m₅, e₄ _ (by decide), rz2, hstep, ladderStep_eq, eX2, eZ2]
   · rw [m₅, e₄ _ (by decide), r3, hstep, ladderStep_eq, eX3, eZ3, eX2, eZ2]
   · rw [m₅, e₄ _ (by decide), rz3, hstep, ladderStep_eq, eX3, eZ3, eX2, eZ2, eX1]
-  · have hs : ∀ {m m' : Mem}, Frame [sub x 288 640] m m' → wd m' x SWAP = wd m x SWAP := fun hf =>
-      wd_frame1 hf hfit (by decide) (by decide) (.inl (by decide))
-    rw [m₅, hs f₄, hs (frame2_wide hfit f₃ (by decide) (by decide)),
-      hs (frame2_wide hfit f₂ (by decide) (by decide)), sw₁, hstep, ladderStep_eq]
-  · rw [z₅, k₄.esi, k₃.esi, k₂.esi, esi₁, BitVec.and_self, Wp.ofNat_beq_zero (by omega_using [hn])]
+  · rw [m₅, hs (by decide) f₄, hs (by decide) (frame2_wide hfit f₃ (by decide) (by decide)),
+      hs (by decide) (frame2_wide hfit f₂ (by decide) (by decide)), sw₁, hstep, ladderStep_eq]
+  · rw [z₅, eax₅, BitVec.and_self, Wp.ofNat_beq_zero (by omega_using [hn])]
 
 /-- The 255 iterations. -/
 theorem ladderLoop_ok {x : BitVec 32} {k : Nat} {x1 : Fe} {s₀ s : State} (h : LInv x k x1 s₀ 255 s) :
@@ -672,6 +705,11 @@ theorem After.of_frame {x : BitVec 32} {s₀ s s' : State} (h : After x s₀ s)
 
 /-- The operations keep `After`. -/
 theorem After.ops {x : BitVec 32} {s₀ s s' : State} (h : After x s₀ s) (hk : Keep s s')
+    (hf : Frame [sub x 288 640] s.mem s'.mem) : After x s₀ s' :=
+  h.of_frame hk.edi hk.esp hk.rd hk.wr hf (by decide) (by decide) (by decide)
+
+/-- `After.ops`, for operations that may change `esi` (`opsS`). -/
+theorem After.opsE {x : BitVec 32} {s₀ s s' : State} (h : After x s₀ s) (hk : KeepE s s')
     (hf : Frame [sub x 288 640] s.mem s'.mem) : After x s₀ s' :=
   h.of_frame hk.edi hk.esp hk.rd hk.wr hf (by decide) (by decide) (by decide)
 
@@ -1337,13 +1375,13 @@ namespace VG.Proof.X25519.X86
 open VG VG.X86 VG.Impl.X25519.X86 VG.Spec.X25519
 
 theorem x25519_code : Impl.X25519.X86.x25519 =
-    .seq setup (.seq (.seq (.block [.mov .esi (.imm 255)]) (.loop (.block step) .ne))
+    .seq setup (.seq (.seq (.block [.mov .eax (.imm 255), .store (sc CTR) .eax]) (.loop (.block step) .ne))
       (.seq (.block lastSwap) (.seq Impl.X25519.X86.invert (.block finish)))) := rfl
 
-theorem finish_eq : finish = ops ([.mul X2 X2 Field32.E1] : List Op) ++ (freeze X2 ++ (.mov .esi (.mem (at_ .esp 4)) ::
+theorem finish_eq : finish = opsS ([.mul X2 X2 Field32.E1] : List Op) ++ (freeze X2 .esi ++ (.mov .esi (.mem (at_ .esp 4)) ::
     (((List.range 8).flatMap fun k => ([.mov .eax (.mem (sc (X2 + 4 * k))), .store (at_ .esi (4 * k)) .eax] :
       List Instr)) ++ restore))) := by
-  simp only [finish, ops, List.flatMap_cons, List.flatMap_nil, Op.code, List.append_nil, List.append_assoc,
+  simp only [finish, opsS, List.flatMap_cons, List.flatMap_nil, Op.codeS, List.append_nil, List.append_assoc,
     List.cons_append]
 
 /-- The result `r`, as the words of its value at `[x + X2]`, to `out`, and the registers restored. -/
@@ -1353,10 +1391,10 @@ theorem finish_ok {s₀ s : State} (hp : Pre s₀) (hb : After (arg s₀ 3) s₀
         encodeUCoordinate (F s.mem (arg s₀ 3) X2 * F s.mem (arg s₀ 3) Field32.E1) := by
   have hfit := hp.sc_fit
   rw [finish_eq]
-  refine WP.block_append (WP.mono (ops_ok (lo := 288) [.mul X2 X2 Field32.E1] hb.ctx (by decide)) fun s₁ ⟨k₁, f₁, e₁⟩ => ?_)
-  obtain b₁ := hb.ops k₁ f₁
-  refine WP.block_append (WP.mono (freeze_ok b₁.ctx (lo := 288) (o := X2) (by decide)) fun s₂ ⟨k₂, f₂, e₂⟩ => ?_)
-  obtain b₂ := b₁.ops k₂ (frame_wide hfit (lo := 288) (by decide) (by decide) f₂)
+  refine WP.block_append (WP.mono (opsS_ok (lo := 288) [.mul X2 X2 Field32.E1] hb.ctx (by decide)) fun s₁ ⟨k₁, f₁, e₁⟩ => ?_)
+  obtain b₁ := hb.opsE k₁ f₁
+  refine WP.block_append (WP.mono (freezeS_ok b₁.ctx (lo := 288) (o := X2) (by decide)) fun s₂ ⟨k₂, f₂, e₂⟩ => ?_)
+  obtain b₂ := b₁.opsE k₂ (frame_wide hfit (lo := 288) (by decide) (by decide) f₂)
   -- The value: fully reduced.
   obtain hv : fe s₂.mem (arg s₀ 3) X2 = (F s.mem (arg s₀ 3) X2 * F s.mem (arg s₀ 3) Field32.E1).val := by
     rw [e₂, ← toFe_val]
@@ -1410,14 +1448,27 @@ theorem x25519_correct {s₀ : State} (hp : Pre s₀) :
     WP isa Impl.X25519.X86.x25519 s₀ fun s' => abiPreserved s₀ s' ∧ Proof.X25519.x25519X86.post s₀ s' := by
   rw [x25519_code]
   refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨b₁, x1₁, x2₁, z2₁, x3₁, z3₁, sw₁⟩ => ?_)
-  refine WP.seq (WP.seq (Wp.wp_movi fun s₂ u₂ => WP.block_nil ?_))
-  obtain b₂ : Base (arg s₀ 3) (kOf s₀) s₀ s₂ := b₁.of_frame (o := 288) (n := 640) (u₂.other _ (by decide))
-    (u₂.other _ (by decide)) u₂.rd u₂.wr (by rw [u₂.mem]; exact Frame.refl _ _) (by decide) (by decide)
-    (.inr (Nat.le_refl _)) (by decide)
+  have hfit := b₁.ctx.fit
+  refine WP.seq (WP.seq (Wp.wp_movi fun s₂' u₂' => ?_))
+  obtain c₂' : Ctx 4096 (arg s₀ 3) s₂' := (updKeep u₂').ctx b₁.ctx
+  refine Wp.wp_stm c₂'.edi (c₂'.inW (by simp only [CTR]; decide) (by decide)) fun s₂ u₂ => WP.block_nil ?_
+  obtain hf₂ : Frame [sub (arg s₀ 3) CTR 4] s₁.mem s₂.mem := by
+    rw [u₂.mem, u₂'.mem]
+    exact frame_write1 (Frame.refl _ _) hfit (by decide) (Nat.le_refl _) (Nat.le_refl _) _
+  obtain b₂ : Base (arg s₀ 3) (kOf s₀) s₀ s₂ := b₁.of_frame (by rw [u₂.gpr, u₂'.other _ (by decide)])
+    (by rw [u₂.gpr, u₂'.other _ (by decide)]) (by rw [u₂.rd, u₂'.rd]) (by rw [u₂.wr, u₂'.wr]) hf₂
+    (by decide) (by decide) (.inl (by decide)) (by decide)
+  have hsl : ∀ q, isSlot 288 q = true → F s₂.mem (arg s₀ 3) q = F s₁.mem (arg s₀ 3) q := fun q hq => by
+    have hq' := slot_ge hq; have hqb := slot_below hq; simp only [Below, T] at hqb
+    simp only [F]
+    exact congrArg toFe (fe_frame fun j hj => wd_frame1 hf₂ hfit (by decide) (by omega_using [hqb, hj])
+      (by simp only [CTR]; omega_using [hq']))
   obtain L₂ : LInv (arg s₀ 3) (kOf s₀) (uOf s₀) s₀ 255 s₂ :=
-    ⟨b₂, u₂.gpr, by rw [u₂.mem]; exact x1₁, by rw [u₂.mem, ladderAfter_255_eq]; exact x2₁,
-      by rw [u₂.mem, ladderAfter_255_eq]; exact z2₁, by rw [u₂.mem, ladderAfter_255_eq]; exact x3₁,
-      by rw [u₂.mem, ladderAfter_255_eq]; exact z3₁, by rw [u₂.mem, ladderAfter_255_eq]; exact sw₁⟩
+    ⟨b₂, by rw [u₂.mem, wd_write_self, u₂'.gpr]; rfl, by rw [hsl _ (by decide)]; exact x1₁,
+      by rw [hsl _ (by decide), ladderAfter_255_eq]; exact x2₁,
+      by rw [hsl _ (by decide), ladderAfter_255_eq]; exact z2₁, by rw [hsl _ (by decide), ladderAfter_255_eq]; exact x3₁,
+      by rw [hsl _ (by decide), ladderAfter_255_eq]; exact z3₁,
+      by rw [wd_frame1 hf₂ hfit (by decide) (by decide) (.inl (by decide)), ladderAfter_255_eq]; exact sw₁⟩
   refine WP.mono (ladderLoop_ok L₂) fun s₃ L₃ => ?_
   refine WP.seq (WP.mono (lastSwap_ok L₃) fun s₄ ⟨b₄, x2₄, z2₄⟩ => ?_)
   refine WP.seq (WP.mono (invert_ok b₄ hp.sp_room hp.sc_callStk) fun s₅ ⟨b₅, t1₅, x2₅⟩ => ?_)

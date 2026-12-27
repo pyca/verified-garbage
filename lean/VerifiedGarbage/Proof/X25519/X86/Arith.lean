@@ -739,22 +739,6 @@ theorem mul_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o a b : Nat} (ho 
       simp only [hcol]
       exact prod_identity (fun i => wv s.mem x (a + 4 * i)) (fun j => wv s.mem x (b + 4 * j))
 
-/-- What both accumulators' arithmetic keeps: the base `edi`, `esp` and the
-regions. -/
-structure KeepE (s s' : State) : Prop where
-  edi : s'.gpr .edi = s.gpr .edi
-  esp : s'.gpr .esp = s.gpr .esp
-  rd : s'.rd = s.rd
-  wr : s'.wr = s.wr
-
-theorem KeepE.trans {s₁ s₂ s₃ : State} (h₁ : KeepE s₁ s₂) (h₂ : KeepE s₂ s₃) : KeepE s₁ s₃ :=
-  ⟨h₂.edi.trans h₁.edi, h₂.esp.trans h₁.esp, h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr⟩
-
-theorem KeepE.ctx {x : BitVec 32} {s s' : State} (h : KeepE s s') (hc : Ctx W x s c) : Ctx W x s' c :=
-  hc.keep h.edi h.wr h.esp
-
-theorem Keep.e {s s' : State} (h : Keep s s') : KeepE s s' := ⟨h.edi, h.esp, h.rd, h.wr⟩
-theorem KeepS.e {s s' : State} (h : KeepS s s') : KeepE s s' := ⟨h.edi, h.esp, h.rd, h.wr⟩
 
 /-- 16 columns summed into `T`, then reduced to `[o]`, with the accumulator `accS`: the value of the columns modulo `p`, when
 they read only below `T` and each is below `2⁶⁸`. -/
@@ -882,6 +866,28 @@ theorem mulSmall_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o a : Nat} (
       Nat.mul_comm (wv _ _ _)]
     rfl
   refine WP.mono (linear_ok hc o _ (by simp only [Below, T] at ho; omega_using [ho])
+    (fun k hk t ht d hd => ?_) (fun k _ => ?_) ?_) fun s' ⟨k', f', e'⟩ => ⟨k', f', by rw [e', hs]⟩
+  · simp only [List.mem_singleton] at ht; subst ht
+    simp only [treads, List.mem_singleton] at hd; subst hd
+    exact read_ok hoa ha hk
+  · simp only [colv, tval, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
+    have h1 := wv_lt s.mem x (a + 4 * k)
+    have : wv s.mem x (a + 4 * k) * (121665 : BitVec 32).toNat ≤ 2 ^ 32 * 121665 :=
+      Nat.mul_le_mul (Nat.le_of_lt h1) (by decide)
+    omega_using [this]
+  · rw [hs]; have h1 := fe_lt s.mem x a; omega_using [h1]
+
+theorem mulSmallS_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o a : Nat} (ho : Below o) (ha : Below a)
+    (hoa : Apart o a) :
+    WP isa (.block (mulSmall o a .esi)) s fun s' => KeepE s s' ∧ Frame [sub x o 32] s.mem s'.mem ∧
+      fe s'.mem x o % P = 121665 * fe s.mem x a % P := by
+  have hs : num (fun k => colv s.mem x [.mulI (a + 4 * k) 121665]) 8 = 121665 * fe s.mem x a := by
+    rw [fe, ← num_mul]
+    refine num_congr fun k _ => ?_
+    simp only [colv, tval, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero,
+      Nat.mul_comm (wv _ _ _)]
+    rfl
+  refine WP.mono (linearS_ok hc o _ (by simp only [Below, T] at ho; omega_using [ho])
     (fun k hk t ht d hd => ?_) (fun k _ => ?_) ?_) fun s' ⟨k', f', e'⟩ => ⟨k', f', by rw [e', hs]⟩
   · simp only [List.mem_singleton] at ht; subst ht
     simp only [treads, List.mem_singleton] at hd; subst hd

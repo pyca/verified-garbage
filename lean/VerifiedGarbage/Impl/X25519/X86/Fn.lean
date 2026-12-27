@@ -27,7 +27,7 @@ def invert : Prog isa := .seq (.block (copy Field32.aAt Z2)) Field32.invert
 /-- `x2 · z2^(p-2)`, reduced fully, to `out` (`[esp + 4]`), and the saved
 registers restored. -/
 def finish : List Instr :=
-  mul X2 X2 Field32.E1 ++ freeze X2 ++
+  mul X2 X2 Field32.E1 .esi ++ freeze X2 .esi ++
   .mov .esi (.mem (at_ .esp 4)) :: ((List.range 8).flatMap fun k =>
     [.mov .eax (.mem (sc (X2 + 4 * k))), .store (at_ .esi (4 * k)) .eax]) ++
   restore

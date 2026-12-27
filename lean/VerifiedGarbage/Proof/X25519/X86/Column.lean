@@ -381,6 +381,23 @@ theorem KeepS.trans {s₁ s₂ s₃ : State} (h₁ : KeepS s₁ s₂) (h₂ : Ke
 theorem KeepS.ctx {x : BitVec 32} {s s' : State} {c : Bool} (h : KeepS s s') (hc : Ctx W x s c) : Ctx W x s' c :=
   hc.keep h.edi h.wr h.esp
 
+/-- What both accumulators' arithmetic keeps: the base `edi`, `esp` and the
+regions. -/
+structure KeepE (s s' : State) : Prop where
+  edi : s'.gpr .edi = s.gpr .edi
+  esp : s'.gpr .esp = s.gpr .esp
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+
+theorem KeepE.trans {s₁ s₂ s₃ : State} (h₁ : KeepE s₁ s₂) (h₂ : KeepE s₂ s₃) : KeepE s₁ s₃ :=
+  ⟨h₂.edi.trans h₁.edi, h₂.esp.trans h₁.esp, h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr⟩
+
+theorem KeepE.ctx {x : BitVec 32} {s s' : State} (h : KeepE s s') {c : Bool} (hc : Ctx W x s c) : Ctx W x s' c :=
+  hc.keep h.edi h.wr h.esp
+
+theorem Keep.e {s s' : State} (h : Keep s s') : KeepE s s' := ⟨h.edi, h.esp, h.rd, h.wr⟩
+theorem KeepS.e {s s' : State} (h : KeepS s s') : KeepE s s' := ⟨h.edi, h.esp, h.rd, h.wr⟩
+
 theorem accAddS_ok {s : State} {src : Src} {x : BitVec 32} (hx : readSrc s src = some x) :
     WP isa (.block (accAdd src .esi)) s fun s' =>
       (accS s + x.toNat < 2 ^ 96 → accS s' = accS s + x.toNat) ∧ KeepS s s' ∧ s'.mem = s.mem := by

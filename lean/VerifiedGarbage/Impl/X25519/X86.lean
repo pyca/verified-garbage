@@ -16,6 +16,7 @@ constant offset from its base, which is in `edi` once the arguments are read:
 
 * `[0, 16)`: the saved `ebx, esi, edi, ebp`;
 * `[16, 20)`: `swap` (0 or 1);
+* `[20, 24)`: the ladder's counter;
 * `[32, 288)`: the bits of the scalar (byte `t` is bit `t` of the clamped
   scalar, for `t < 255`);
 * from `288`: `x1, x2, z2, x3, z3` and the ladder's temporaries, 32 bytes
@@ -42,7 +43,8 @@ carry of that as 38 more, which cannot carry again. So:
   then selecting `x + 19 - 2²⁵⁵` with a mask if it is not negative.
 
 The ladder follows RFC 7748 §5 operation by operation, over the bits of the
-scalar from 254 down to 0 (the counter `esi` is `t + 1`). The inversion and
+scalar from 254 down to 0 (the counter at `CTR` is `t + 1`), its products summing in
+`esi` (`opsS`). The inversion and
 the function itself are in `Impl/X25519/X86/Fn.lean`.
 
 The only branches are on the loop counters, and every address is a pointer
@@ -66,6 +68,8 @@ def sc (d : Nat) : MemOp := at_ .edi d
 
 def SWAP : Nat := 16
 def BITS : Nat := 32
+/-- The ladder's counter, `t + 1`. -/
+def CTR : Nat := 20
 def X1 : Nat := 288
 def X2 : Nat := 320
 def Z2 : Nat := 352
@@ -148,14 +152,14 @@ def zeroAcc (t : Reg := .ebp) : List Instr := [.mov .ebx (.imm 0), .mov .ecx (.i
 
 /-- The carry `c` in the accumulator (with `38 c < 2³²`) folded into the
 element at `[edi + o]` as `38 c`, and its carry out as 38 more. -/
-def fold (o : Nat) : List Instr :=
+def fold (o : Nat) (t : Reg := .ebp) : List Instr :=
   [.mov .eax (.imm 38), .mul .ebx, .mov .ebx (.reg .eax)] ++
-  cols o 8 (fun k => [.addM (o + 4 * k)]) ++
+  cols o 8 (fun k => [.addM (o + 4 * k)]) t ++
   [.mov .eax (.imm 38), .mul .ebx, .alu .add .eax (.mem (sc o)), .store (sc o) .eax]
 
 /-- An element at `[edi + o]` summed by eight columns, then folded. -/
-def linear (o : Nat) (ts : Nat → List Term) : List Instr :=
-  zeroAcc ++ cols o 8 ts ++ fold o
+def linear (o : Nat) (ts : Nat → List Term) (t : Reg := .ebp) : List Instr :=
+  zeroAcc t ++ cols o 8 ts t ++ fold o t
 
 /-! ## Field arithmetic -/
 
@@ -234,8 +238,8 @@ def mul (o a b : Nat) (t : Reg := .ebp) : List Instr :=
   if a = b then mulSq o a t else mulPr o a b t
 
 /-- `[o] = 121665 · [a]`. -/
-def mulSmall (o a : Nat) : List Instr :=
-  linear o (fun k => [.mulI (a + 4 * k) 121665])
+def mulSmall (o a : Nat) (t : Reg := .ebp) : List Instr :=
+  linear o (fun k => [.mulI (a + 4 * k) 121665]) t
 
 /-- `[o] = [a]`. -/
 def copy (o a : Nat) : List Instr :=
@@ -268,6 +272,15 @@ def Op.code : Op → List Instr
 /-- A sequence of operations. -/
 def ops (l : List Op) : List Instr := l.flatMap Op.code
 
+/-- `Op.code`, its products summing their accumulator's top word in `esi` (not `ebp`). -/
+def Op.codeS : Op → List Instr
+  | .mul o a b => X86.mul o a b .esi
+  | .mulSmall o a => X86.mulSmall o a .esi
+  | op => op.code
+
+/-- `ops`, the products summing in `esi`. -/
+def opsS (l : List Op) : List Instr := l.flatMap Op.codeS
+
 /-! ## The ladder -/
 
 /-- The operations of one iteration of the ladder, after the swaps (RFC 7748
@@ -278,20 +291,22 @@ def stepOps : List Op :=
     .add X3 DA CB, .mul X3 X3 X3, .sub Z3 DA CB, .mul Z3 Z3 Z3, .mul Z3 X1 Z3,
     .mul X2 AA BB, .mulSmall Z2 E, .add Z2 AA Z2, .mul Z2 E Z2]
 
-/-- The start of an iteration, for the bit `t = esi - 1`: `k_t` from `BITS`
-(at `edi + t`), `swap ^= k_t` into the mask `ecx = -swap`, and `swap = k_t`. -/
+/-- The start of an iteration, for the bit `t`, one less than the counter at `CTR`: the
+counter decremented into `esi` and back, `k_t` from `BITS` (at `edi + t`), `swap ^= k_t` into
+the mask `ecx = -swap`, and `swap = k_t`. -/
 def stepHead : List Instr :=
-  [.alu .sub .esi (.imm 1), .mov .eax (.reg .edi), .alu .add .eax (.reg .esi),
+  [.mov .esi (.mem (sc CTR)), .alu .sub .esi (.imm 1), .store (sc CTR) .esi, .mov .eax (.reg .edi), .alu .add .eax (.reg .esi),
     .movzx8 .eax (at_ .eax BITS), .mov .edx (.mem (sc SWAP)), .alu .xor .edx (.reg .eax),
     .store (sc SWAP) .eax, .mov .ecx (.imm 0), .alu .sub .ecx (.reg .edx)]
 
 /-- One iteration of the ladder. -/
 def step : List Instr :=
-  stepHead ++ cswap X2 X3 ++ cswap Z2 Z3 ++ ops stepOps ++ [.alu .test .esi (.reg .esi)]
+  stepHead ++ cswap X2 X3 ++ cswap Z2 Z3 ++ opsS stepOps ++
+    [.mov .eax (.mem (sc CTR)), .alu .test .eax (.reg .eax)]
 
 /-- The 255 iterations, for `t` from 254 down to 0. -/
 def ladder : Prog isa :=
-  .seq (.block [.mov .esi (.imm 255)]) (.loop (.block step) .ne)
+  .seq (.block [.mov .eax (.imm 255), .store (sc CTR) .eax]) (.loop (.block step) .ne)
 
 /-- The swap after the loop. -/
 def lastSwap : List Instr :=
@@ -306,13 +321,13 @@ def low31 : BitVec 32 := 0x7fffffff
 /-- The element at `[edi + o]` reduced fully (`< p`), in place: bit 255
 folded in as 19 (`x < 2²⁵⁵ + 19`), then `x + 19 - 2²⁵⁵` (computed in `T`)
 selected if it is not negative. -/
-def freeze (o : Nat) : List Instr :=
+def freeze (o : Nat) (t : Reg := .ebp) : List Instr :=
   [.mov .eax (.mem (sc (o + 28))), .shift .shr .eax 31, .mov .edx (.imm 19), .mul .edx,
-    .mov .ebx (.reg .eax), .mov .ecx (.imm 0), .mov .ebp (.imm 0),
+    .mov .ebx (.reg .eax), .mov .ecx (.imm 0), .mov t (.imm 0),
     .mov .eax (.mem (sc (o + 28))), .alu .and .eax (.imm low31), .store (sc (o + 28)) .eax] ++
-  cols o 8 (fun k => [.addM (o + 4 * k)]) ++
-  [.mov .ebx (.imm 19), .mov .ecx (.imm 0), .mov .ebp (.imm 0)] ++
-  cols T 8 (fun k => [.addM (o + 4 * k)]) ++
+  cols o 8 (fun k => [.addM (o + 4 * k)]) t ++
+  [.mov .ebx (.imm 19), .mov .ecx (.imm 0), .mov t (.imm 0)] ++
+  cols T 8 (fun k => [.addM (o + 4 * k)]) t ++
   [.mov .eax (.mem (sc (T + 28))), .shift .shr .eax 31, .mov .ecx (.imm 0), .alu .sub .ecx (.reg .eax),
     .mov .eax (.mem (sc (T + 28))), .alu .and .eax (.imm low31), .store (sc (T + 28)) .eax] ++
   (List.range 8).flatMap fun k =>

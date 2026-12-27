@@ -161,6 +161,101 @@ theorem fold_ok {x : BitVec 32} {s : State} (hctx : Ctx W x s c) {o c : Nat} (ho
 
 /-- An element summed by eight columns (reading no word an earlier one
 stored) and folded: the sum of the columns modulo `p`. -/
+theorem MulUpd.keepS {s s' : State} {r : Reg} (h : MulUpd s s' r) : KeepS s s' :=
+  ⟨h.other _ (by decide) (by decide), h.other _ (by decide) (by decide), h.other _ (by decide) (by decide),
+    h.rd, h.wr⟩
+
+/-- `acc_small`, for `accS`. -/
+theorem accS_small {s : State} {c : Nat} (h : accS s = c) (hc : c < 2 ^ 32) :
+    v s .ebx = c ∧ v s .ecx = 0 ∧ v s .esi = 0 := by
+  simp only [accS] at h
+  omega_using [h, hc]
+
+theorem headS_ok {s : State} {c : Nat} (hc : accS s = c) (hc' : c < 2 ^ 26) :
+    WP isa (.block [.mov .eax (.imm 38), .mul .ebx, .mov .ebx (.reg .eax)]) s fun s' =>
+      KeepS s s' ∧ s'.mem = s.mem ∧ accS s' = 38 * c := by
+  obtain ⟨hb, hcx, hsi⟩ := accS_small hc (by omega_using [hc'])
+  refine Wp.wp_movi fun s₁ u₁ => wp_mul fun s₂ u₂ => Wp.wp_mov fun s₃ u₃ => WP.block_nil ?_
+  refine ⟨(updKeepS u₁).trans (u₂.keepS.trans (updKeepS u₃)), by rw [u₃.mem, u₂.mem, u₁.mem], ?_⟩
+  have e₂ : v s₂ .eax = 38 * c := by
+    rw [u₂.eax, v, u₁.gpr, v, u₁.other _ (by decide), ← v, hb, toNat_38]
+    exact Nat.mod_eq_of_lt (by omega_using [hc'])
+  simp only [accS, v, u₃.gpr, u₃.other .ecx (by decide), u₃.other .esi (by decide),
+    u₂.other .ecx (by decide) (by decide), u₂.other .esi (by decide) (by decide),
+    u₁.other .ecx (by decide), u₁.other .esi (by decide)]
+  simp only [v] at e₂ hcx hsi
+  rw [e₂, hcx, hsi]; omega_using []
+
+theorem tailS_ok {x : BitVec 32} {s : State} (hctx : Ctx W x s c) {o c : Nat} (ho : o + 4 ≤ 4096)
+    (hc : accS s = c) (hc' : c ≤ 1) (hw : wv s.mem x o + 38 * c < 2 ^ 32) :
+    WP isa (.block [.mov .eax (.imm 38), .mul .ebx, .alu .add .eax (.mem (sc o)), .store (sc o) .eax]) s
+      fun s' => Keep s s' ∧ Frame [sub x o 4] s.mem s'.mem ∧ wv s'.mem x o = wv s.mem x o + 38 * c := by
+  obtain ⟨hb, -, -⟩ := accS_small hc (by omega_using [hc'])
+  refine Wp.wp_movi fun s₁ u₁ => wp_mul fun s₂ u₂ => ?_
+  have c₂ := u₂.keep.ctx ((updKeep u₁).ctx hctx)
+  refine Wp.wp_addm c₂.edi (c₂.inRW4 ho (by decide)) fun s₃ u₃ => ?_
+  have c₃ := (updKeep u₃).ctx c₂
+  refine Wp.wp_stm c₃.edi (c₃.inW4 ho (by decide)) fun s₄ u₄ => WP.block_nil ?_
+  have m₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
+  refine ⟨(updKeep u₁).trans (u₂.keep.trans ((updKeep u₃).trans ⟨by rw [u₄.gpr], by rw [u₄.gpr],
+    by rw [u₄.gpr], u₄.rd, u₄.wr⟩)), ?_, ?_⟩
+  · rw [u₄.mem, u₃.mem, m₂]
+    exact frame_write1 (Frame.refl _ _) hctx.fit4 ho (Nat.le_refl _) (Nat.le_refl _) _
+  · rw [u₄.mem, u₃.mem, u₃.gpr, m₂, wv, wd_write_self, BitVec.toNat_add]
+    have e₂ : v s₂ .eax = 38 * c := by
+      rw [u₂.eax, v, u₁.gpr, v, u₁.other _ (by decide), ← v, hb, toNat_38]
+      exact Nat.mod_eq_of_lt (by omega_using [hc'])
+    simp only [v] at e₂
+    rw [e₂]
+    simp only [wv, wd] at hw ⊢
+    omega_using [hw]
+
+/-- The fold of the carry `c < 2²⁶` in the accumulator into the element at
+`[x + o]`. -/
+theorem foldS_ok {x : BitVec 32} {s : State} (hctx : Ctx W x s c) {o c : Nat} (ho : o + 32 ≤ 4096)
+    (hc : accS s = c) (hc' : c < 2 ^ 26) :
+    WP isa (.block (fold o .esi)) s fun s' => KeepE s s' ∧ Frame [sub x o 32] s.mem s'.mem ∧
+      fe s'.mem x o % P = (fe s.mem x o + 38 * c) % P := by
+  have hfit := hctx.fit4
+  refine WP.block_append (WP.block_append (WP.mono (headS_ok hc hc') fun s₁ ⟨k₁, m₁, a₁⟩ => ?_))
+  have c₁ := k₁.ctx hctx
+  refine WP.mono (colsS_ok c₁ (fun k => [.addM (o + 4 * k)]) 8 ho (fun k hk t ht d hd => ?_)
+    (fun k hk => ?_) (by rw [a₁]; omega_using [hc'])) fun s₂ ⟨k₂, f₂, e₂, a₂⟩ => ?_
+  · simp only [List.mem_singleton] at ht; subst ht
+    simp only [treads, List.mem_singleton] at hd; subst hd
+    exact ⟨by omega_using [ho, hk], .inr (Nat.le_refl _)⟩
+  · simp only [colv, tval, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
+    have := BitVec.isLt (wd s₁.mem x (o + 4 * k)); simp only [wv, wd] at this ⊢; omega_using [this]
+  · -- The columns' sum is the element plus `38 c`, and the carry is at most 1.
+    have hV : num (fun k => colv s₁.mem x [.addM (o + 4 * k)]) 8 = fe s.mem x o := by
+      rw [m₁]; simp only [colv, tval, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+        Nat.add_zero]; rfl
+    rw [hV, a₁] at e₂
+    have hlt := fe_lt s.mem x o
+    have hw := num_lt (f := fun k => wv s₂.mem x (o + 4 * k)) (n := 8) fun _ _ => BitVec.isLt _
+    have h0 := le_num (f := fun k => wv s₂.mem x (o + 4 * k)) (n := 8) (by decide)
+    simp only [Nat.mul_zero, Nat.add_zero] at h0
+    generalize hW : num (fun k => wv s₂.mem x (o + 4 * k)) 8 = W at e₂ hw h0
+    have hc2 : accS s₂ ≤ 1 := by
+      rcases Nat.lt_or_ge (accS s₂) 2 with h | h
+      · omega_using [h]
+      · have : (2 ^ 32) ^ 8 * 2 ≤ (2 ^ 32) ^ 8 * accS s₂ := Nat.mul_le_mul_left _ h
+        omega_using [this, e₂, hlt, hc']
+    have hw0 : wv s₂.mem x o + 38 * accS s₂ < 2 ^ 32 := by
+      rcases Nat.lt_or_ge (accS s₂) 1 with h | h
+      · have := BitVec.isLt (wd s₂.mem x o); simp only [wv, wd] at this ⊢; omega_using [h, this]
+      · omega_using [h, hc2, e₂, hlt, hc', h0]
+    refine WP.mono (tailS_ok (k₂.ctx c₁) (by omega_using [ho]) rfl hc2 hw0) fun s₃ ⟨k₃, f₃, w₃⟩ =>
+      ⟨k₁.e.trans (k₂.e.trans k₃.e), ?_, ?_⟩
+    · rw [m₁] at f₂
+      exact f₂.trans (frameWiden f₃ hfit (Nat.le_refl _) (by omega_using []) (by omega_using [ho]))
+    · have e₃ : fe s₃.mem x o = W + 38 * accS s₂ := by
+        rw [← hW]
+        refine num_add0 (by decide) (by simp only [Nat.mul_zero, Nat.add_zero]; exact w₃) fun k h₁ h₂ => ?_
+        show (wd s₃.mem x (o + 4 * k)).toNat = (wd s₂.mem x (o + 4 * k)).toNat
+        rw [wd_frame1 f₃ hfit (by omega_using [ho]) (by omega_using [ho, h₂]) (by omega_using [h₁])]
+      rw [e₃, ← fold256 W (accS s₂), e₂, Nat.add_comm]
+
 theorem linear_ok {x : BitVec 32} {s : State} (hctx : Ctx W x s c) (o : Nat) (ts : Nat → List Term)
     (ho : o + 32 ≤ 4096)
     (hr : ∀ k < 8, ∀ t ∈ ts k, ∀ d ∈ treads t, d + 4 ≤ 4096 ∧ (d + 4 ≤ o ∨ o + 4 * k ≤ d))
@@ -185,6 +280,33 @@ theorem linear_ok {x : BitVec 32} {s : State} (hctx : Ctx W x s c) (o : Nat) (ts
     exact Nat.lt_of_mul_lt_mul_left this
   refine WP.mono (fold_ok (k₄.ctx c₃) ho rfl hc) fun s₅ ⟨k₅, f₅, e₅⟩ =>
     ⟨k₃.trans (k₄.trans k₅), by rw [m₃] at f₄; exact f₄.trans f₅, ?_⟩
+  rw [e₅, ← fold256, ← e₄]
+  rfl
+
+theorem linearS_ok {x : BitVec 32} {s : State} (hctx : Ctx W x s c) (o : Nat) (ts : Nat → List Term)
+    (ho : o + 32 ≤ 4096)
+    (hr : ∀ k < 8, ∀ t ∈ ts k, ∀ d ∈ treads t, d + 4 ≤ 4096 ∧ (d + 4 ≤ o ∨ o + 4 * k ≤ d))
+    (hb : ∀ k < 8, colv s.mem x (ts k) < 2 ^ 68)
+    (hV : num (fun k => colv s.mem x (ts k)) 8 < 2 ^ 256 * 2 ^ 26) :
+    WP isa (.block (linear o ts .esi)) s fun s' => KeepE s s' ∧ Frame [sub x o 32] s.mem s'.mem ∧
+      fe s'.mem x o % P = num (fun k => colv s.mem x (ts k)) 8 % P := by
+  have hfit := hctx.fit4
+  refine WP.block_append (WP.block_append ?_)
+  refine Wp.wp_movi fun s₁ u₁ => Wp.wp_movi fun s₂ u₂ => Wp.wp_movi fun s₃ u₃ => WP.block_nil ?_
+  have k₃ : KeepS s s₃ := (updKeepS u₁).trans ((updKeepS u₂).trans (updKeepS u₃))
+  have m₃ : s₃.mem = s.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
+  have a₃ : accS s₃ = 0 := by
+    simp only [accS, v, u₃.gpr, u₃.other .ebx (by decide), u₃.other .ecx (by decide), u₂.gpr,
+      u₂.other .ebx (by decide), u₁.gpr, toNat_zero32]
+  have c₃ := k₃.ctx hctx
+  refine WP.mono (colsS_ok c₃ ts 8 ho hr (by rw [m₃]; exact hb) (by rw [a₃]; decide))
+    fun s₄ ⟨k₄, f₄, e₄, _⟩ => ?_
+  rw [a₃, m₃, Nat.zero_add] at e₄
+  have hc : accS s₄ < 2 ^ 26 := by
+    have : (2 ^ 32) ^ 8 * accS s₄ < (2 ^ 32) ^ 8 * 2 ^ 26 := by omega_using [e₄, hV]
+    exact Nat.lt_of_mul_lt_mul_left this
+  refine WP.mono (foldS_ok (k₄.ctx c₃) ho rfl hc) fun s₅ ⟨k₅, f₅, e₅⟩ =>
+    ⟨k₃.e.trans (k₄.e.trans k₅), by rw [m₃] at f₄; exact f₄.trans f₅, ?_⟩
   rw [e₅, ← fold256, ← e₄]
   rfl
 
