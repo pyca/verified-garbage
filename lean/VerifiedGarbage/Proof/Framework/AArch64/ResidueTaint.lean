@@ -7,6 +7,8 @@ public import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 public import VerifiedGarbage.Proof.Framework.AArch64.LaneTaint
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.AArch64.Syms
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # What a function leaves in its registers (AArch64)
@@ -121,90 +123,24 @@ def step (τ : T) (i : Instr) : Option T :=
 /-- An instruction that writes no flag leaves them as they were. -/
 theorem exec_flags {i : Instr} {s s' : State} (hi : setsFlags i = false) (he : exec i s = some s') :
     s'.c = s.c ∧ s'.nf = s.nf ∧ s'.zf = s.zf ∧ s'.vf = s.vf := by
-  cases i <;> simp only [setsFlags, Bool.true_eq_false] at hi
-  case ldp => obtain ⟨_, _, rfl⟩ := exec_ldp_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case ldpSp => obtain ⟨_, _, rfl⟩ := exec_ldpSp_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case ldpPost => obtain ⟨_, _, rfl⟩ := exec_ldpPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case stp => obtain ⟨_, rfl⟩ := exec_stp_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case stpz => obtain ⟨_, rfl⟩ := exec_stpz_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case ldpq => obtain ⟨_, _, rfl⟩ := exec_ldpq_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case stpq => obtain ⟨_, rfl⟩ := exec_stpq_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case strPost => obtain ⟨_, rfl⟩ := exec_strPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case ldrdPost => obtain ⟨_, rfl⟩ := exec_ldrdPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case ld1PostR => obtain ⟨_, rfl⟩ := exec_ld1PostR_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case ld1rPost => obtain ⟨_, rfl⟩ := exec_ld1rPost_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case ld1x4 => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case ld1x4Post => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case st1Post => obtain ⟨_, rfl⟩ := exec_st1Post_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case st1PostR => obtain ⟨_, rfl⟩ := exec_st1PostR_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case st1x4 => obtain ⟨_, rfl⟩ := exec_st1x4_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  case st1x4Post => obtain ⟨_, rfl⟩ := exec_st1x4Post_eq he; exact ⟨rfl, rfl, rfl, rfl⟩
-  all_goals
-    simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he
-  all_goals
-    repeat' first
-      | split at he
-      | simp only [Option.map_eq_some_iff] at he
-      | rcases he with ⟨_, _, he⟩
-  all_goals
-    try simp_all only [State.store]
-  all_goals
-    repeat' first | split at he | cases he
+  refine (?_ : Ends (fun s' => s'.c = s.c ∧ s'.nf = s.nf ∧ s'.zf = s.zf ∧ s'.vf = s.vf) (exec i s)) _ he
+  cases i <;> first
+    | (cases hi; done)
+    | skip
+  all_goals unfold_step exec State.store
+  all_goals ends
   all_goals first
     | exact ⟨rfl, rfl, rfl, rfl⟩
-    | simp_all only [RegUpd.c_write, RegUpd.nf_write, RegUpd.zf_write, RegUpd.vf_write, and_self]
+    | (rename_i h; exact h)
+    | (rename_i h _; exact h)
 
 /-- No instruction changes `unknowns`, and only `msr DIT` PSTATE.DIT, to a
 value of its own. -/
 theorem exec_ud {i : Instr} {s s' : State} (he : exec i s = some s') :
     s'.unknowns = s.unknowns ∧ (s'.dit = s.dit ∨ ∃ on, i = .msrDitImm on ∧ s'.dit = on) := by
-  cases i
-  case ldp => obtain ⟨_, _, rfl⟩ := exec_ldp_eq he; exact ⟨rfl, .inl rfl⟩
-  case ldpSp => obtain ⟨_, _, rfl⟩ := exec_ldpSp_eq he; exact ⟨rfl, .inl rfl⟩
-  case ldpPost => obtain ⟨_, _, rfl⟩ := exec_ldpPost_eq he; exact ⟨rfl, .inl rfl⟩
-  case stp => obtain ⟨_, rfl⟩ := exec_stp_eq he; exact ⟨rfl, .inl rfl⟩
-  case stpz => obtain ⟨_, rfl⟩ := exec_stpz_eq he; exact ⟨rfl, .inl rfl⟩
-  case ldpq => obtain ⟨_, _, rfl⟩ := exec_ldpq_eq he; exact ⟨rfl, .inl rfl⟩
-  case stpq => obtain ⟨_, rfl⟩ := exec_stpq_eq he; exact ⟨rfl, .inl rfl⟩
-  case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq he; exact ⟨rfl, .inl rfl⟩
-  case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq he; exact ⟨rfl, .inl rfl⟩
-  case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq he; exact ⟨rfl, .inl rfl⟩
-  case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq he; exact ⟨rfl, .inl rfl⟩
-  case strPost => obtain ⟨_, rfl⟩ := exec_strPost_eq he; exact ⟨rfl, .inl rfl⟩
-  case ldrdPost => obtain ⟨_, rfl⟩ := exec_ldrdPost_eq he; exact ⟨rfl, .inl rfl⟩
-  case ld1PostR => obtain ⟨_, rfl⟩ := exec_ld1PostR_eq he; exact ⟨rfl, .inl rfl⟩
-  case ld1rPost => obtain ⟨_, rfl⟩ := exec_ld1rPost_eq he; exact ⟨rfl, .inl rfl⟩
-  case ld1x4 => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq he; exact ⟨rfl, .inl rfl⟩
-  case ld1x4Post => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq he; exact ⟨rfl, .inl rfl⟩
-  case st1Post => obtain ⟨_, rfl⟩ := exec_st1Post_eq he; exact ⟨rfl, .inl rfl⟩
-  case st1PostR => obtain ⟨_, rfl⟩ := exec_st1PostR_eq he; exact ⟨rfl, .inl rfl⟩
-  case st1x4 => obtain ⟨_, rfl⟩ := exec_st1x4_eq he; exact ⟨rfl, .inl rfl⟩
-  case st1x4Post => obtain ⟨_, rfl⟩ := exec_st1x4Post_eq he; exact ⟨rfl, .inl rfl⟩
-  case msrDitImm on =>
-    simp only [reduceExec, Option.some.injEq] at he
-    subst he; exact ⟨rfl, .inr ⟨on, rfl, rfl⟩⟩
-  case mrsDit t =>
-    simp only [reduceExec] at he
-    split at he <;> (cases he; exact ⟨rfl, .inl rfl⟩)
-  all_goals
-    simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he
-  all_goals
-    repeat' first
-      | split at he
-      | simp only [Option.map_eq_some_iff] at he
-      | rcases he with ⟨_, _, he⟩
-  all_goals
-    try simp_all only [State.store]
-  all_goals
-    repeat' first | split at he | cases he
-  all_goals first
-    | exact ⟨rfl, .inl rfl⟩
-    | exact ⟨rfl, trivial⟩
-    | simp_all only [true_or, and_self]
+  obtain h | ⟨on, hi, rfl⟩ := exec_kept_or he
+  · exact ⟨h.unknowns, .inl h.dit⟩
+  · exact ⟨rfl, .inr ⟨on, hi, rfl⟩⟩
 
 theorem dit_step {i : Instr} {s₁ s₂ s₁' s₂' : State} (h : s₁.dit = s₂.dit)
     (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') : s₁'.dit = s₂'.dit := by

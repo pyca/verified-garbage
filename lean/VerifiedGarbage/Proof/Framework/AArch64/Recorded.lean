@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.EntryLocal
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # Frame records in the functions a function calls (AArch64)
@@ -68,8 +69,8 @@ theorem vop_tw {op : VOp} (h : plainI (.vop op) = true) (s : State) : op.eval (s
   cases op with
   | dup b _ _ | ins b _ _ _ =>
     simp only [plainI, Bool.not_eq_true'] at h
-    cases b <;> simp only [VOp.eval, gpr_tw h, hv]
-  | _ => simp only [VOp.eval, hv]
+    cases b <;> simp only [reduceVOpEval, gpr_tw h, hv]
+  | _ => rfl
 
 /-- A store, then what `F` does, which is what `G` does without them. -/
 theorem store_bind_tw (s : State) (x : Addr) {n : Nat} (v : BitVec (8 * n)) {F G : State → Option State}
@@ -84,7 +85,11 @@ theorem exec_tw {i : Instr} (h : plainI i = true) (s : State) :
     exec i (s.tw a f u) = (exec i s).map (·.tw a f u) := by
   cases i
   case vop op => simp only [exec, vop_tw h, Option.map_map]; rfl
-  all_goals simp only [plainI, Bool.not_eq_true', Bool.or_eq_false_iff, Bool.false_eq_true] at h
+  all_goals first
+    | (cases h; done)
+    | (unfold_step plainI at h
+       simp only [Bool.not_eq_true', Bool.or_eq_false_iff] at h)
+    | skip
   case st1x4 t n =>
     simp only [reduceExec, gpr_tw h]
     exact store_bind_tw _ _ _ fun _ => store_bind_tw _ _ _ fun _ => store_bind_tw _ _ _ fun _ => store_tw _ _ _ _
@@ -149,8 +154,10 @@ theorem addrs_tw {i : Instr} (h : plainI i = true) (s : State) : addrs i (s.tw a
   cases i <;> first
     | cases h; done
     | rfl
-    | (simp only [plainI, Bool.not_eq_true', Bool.or_eq_false_iff] at h
-       simp only [addrs, addrR, h, gpr_tw, read_tw])
+    | (unfold_step plainI at h
+       unfold_step addrs addrR
+       simp only [Bool.not_eq_true', Bool.or_eq_false_iff] at h
+       simp only [h, gpr_tw, read_tw])
 
 theorem eval_tw {c : Cond} (h : plainC c = true) (s : State) : eval c (s.tw a f u) = eval c s := by
   cases c with
@@ -1477,8 +1484,9 @@ theorem SimR.fn {fr : Frames} {lf : Bool} {j : Nat} {b b' : Prog isa} {σ₀ σ�
 theorem plain_fp : ∀ {i : Instr}, plainI i = true → i.usesFp = false := by
   intro i h
   cases i
-  case vop op => cases op <;> simp_all [plainI, Instr.usesFp, dstOf]
-  all_goals simp_all [plainI, Instr.usesFp, dstOf]
+  case vop op => cases op <;> unfold_step plainI Instr.usesFp dstOf at h ⊢ <;> first | rfl | simp_all
+  all_goals unfold_step plainI Instr.usesFp dstOf at h ⊢
+  all_goals first | rfl | (cases h; done) | simp_all
 
 theorem arg_fp {i : Instr} (h : (plainI i || argI i) = true) (j : Nat) : (shiftI j i).usesFp = false := by
   rcases Bool.or_eq_true_iff.mp h with h | h

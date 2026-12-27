@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.AArch64Weave
 public import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # AArch64: interleaving independent code
@@ -316,7 +318,7 @@ theorem store_eq {s s' : State} {a : Addr} {n : Nat} {v : BitVec (8 * n)} (h : s
 theorem frame_stp {t1 t2 : Reg} {off : Nat} {s s' : State}
     (he : exec (.stp t1 t2 xb off) s = some s') :
     Frame xb ⟨gbit xb ||| gbit t1 ||| gbit t2, 0, 0, 0, false, false, 0, range off 16, false⟩ s s' := by
-  simp only [exec] at he
+  simp only [reduceExec] at he
   split at he
   · cases e1 : s.store (s.gpr xb + BitVec.ofNat 64 off) 8 ((s.read .x t1).setWidth 64) with
     | none => rw [e1] at he; cases he
@@ -334,22 +336,24 @@ theorem VOp.frame {op : VOp} {F : Fp} (hf : VOp.fp op = some F) {s s' : State}
     (he : (op.eval s).map (fun (p : VReg × BitVec 128) => s.setV p.1 p.2) = some s') : Frame xb F s s' := by
   cases op <;> cases hf
   case ins a d i n =>
-    cases a <;> simp only [VOp.eval] at he <;> split at he <;>
+    cases a <;> simp only [reduceVOpEval] at he <;> split at he <;>
       simp only [Option.map_some, Option.map_none, Option.some.injEq, reduceCtorEq] at he <;>
       subst he <;> exact Frame.setV _ _ (by simp)
-  all_goals simp only [VOp.eval, Option.map_some, Option.some.injEq] at he
+  all_goals try simp only [reduceVOpEval, Option.map_some, Option.some.injEq] at he
   all_goals first
     | (subst he; exact Frame.setV _ _ (by simp [vecFp]))
     | (split at he
        · simp only [Option.map_some, Option.some.injEq] at he
          subst he; exact Frame.setV _ _ (by simp [vecFp])
        · cases he)
-    | (rename_i a _ _; cases a <;> simp only [Option.map_some, Option.some.injEq] at he <;> subst he <;>
+    | (rename_i a _ _; cases a <;> simp only [reduceVOpEval, Option.map_some, Option.some.injEq] at he <;> subst he <;>
         exact Frame.setV _ _ (by simp))
 
 theorem frame {i : Instr} {F : Fp} (hf : fp xb i = some F) {s s' : State} (he : exec i s = some s') :
     Frame xb F s s' := by
-  cases i <;> simp only [fp, reduceCtorEq] at hf
+  cases i <;> first
+    | (cases hf; done)
+    | unfold_step fp at hf
   case vop op => exact VOp.frame hf he
   case stp t1 t2 n off =>
     split at hf
@@ -357,7 +361,7 @@ theorem frame {i : Instr} {F : Fp} (hf : fp xb i = some F) {s s' : State} (he : 
     · cases hf
   case ldp t1 t2 n off =>
     split at hf <;> cases hf <;>
-    · simp only [exec] at he
+    · simp only [reduceExec] at he
       split at he
       · cases e1 : s.load (s.gpr n + BitVec.ofNat 64 off) 8 with
         | none => rw [e1] at he; cases he
@@ -376,16 +380,16 @@ theorem frame {i : Instr} {F : Fp} (hf : fp xb i = some F) {s s' : State} (he : 
               unknowns := rfl, syms := rfl, dit := rfl }
       · cases he
   all_goals first
-    | (cases hf; simp only [exec, Option.some.injEq] at he; subst he
+    | (cases hf; simp only [reduceExec, Option.some.injEq] at he; subst he
        first
        | exact Frame.write _ _ _ (by simp [regFp])
        | exact Frame.awc _ _ _ _ _ (by simp) rfl)
-    | (cases hf; simp only [exec] at he; split at he
+    | (cases hf; simp only [reduceExec] at he; split at he
        · simp only [Option.some.injEq] at he; subst he; exact Frame.write _ _ _ (by simp [regFp])
        · cases he)
     | (split at hf
        · rename_i hn; subst hn; cases hf
-         simp only [exec, addr] at he
+         simp only [reduceExec, addr] at he
          split at he
          · simp only [Option.bind_some] at he
            first
@@ -401,7 +405,7 @@ theorem frame {i : Instr} {F : Fp} (hf : fp xb i = some F) {s s' : State} (he : 
        · first
          | (cases hf; done)
          | (cases hf
-            simp only [exec] at he
+            simp only [reduceExec] at he
             cases ha : addr s _ _ _ with
             | none => rw [ha] at he; cases he
             | some a =>
@@ -495,12 +499,12 @@ theorem VOp.det {op : VOp} {F : Fp} (hf : VOp.fp op = some F) {s t : State} (h :
   have hv := h.v
   have hg := h.gpr
   cases op <;> cases hf
-  case dup a d n => cases a <;> simp (disch := simp) only [VOp.eval, hg]
-  case ins a d i n => cases a <;> simp (disch := simp) only [VOp.eval, hg, hv]
-  all_goals simp (disch := simp [vecFp, Nat.testBit_or]) only [VOp.eval, hv]
+  case dup a d n => cases a <;> simp (disch := simp) only [reduceVOpEval, hg]
+  case ins a d i n => cases a <;> simp (disch := simp) only [reduceVOpEval, hg, hv]
+  all_goals simp (disch := simp [vecFp, Nat.testBit_or]) only [reduceVOpEval, hv]
 
 theorem VOp.fp_shape {op : VOp} {F : Fp} (hf : VOp.fp op = some F) : F.gw = 0 ∧ F.cw = false ∧ F.mw = 0 := by
-  cases op <;> simp only [VOp.fp, reduceCtorEq, Option.some.injEq] at hf <;> subst hf <;>
+  cases op <;> cases hf <;>
     exact ⟨rfl, rfl, rfl⟩
 
 theorem VOp.dst_eq {op : VOp} {F : Fp} (hf : VOp.fp op = some F) {s : State} {d : VReg} {x : BitVec 128}
@@ -508,13 +512,13 @@ theorem VOp.dst_eq {op : VOp} {F : Fp} (hf : VOp.fp op = some F) {s : State} {d 
   intro r hr
   cases op <;> cases hf
   case dup a d' n =>
-    cases a <;> simp only [VOp.eval, Option.some.injEq, Prod.mk.injEq] at he <;>
+    cases a <;> simp only [reduceVOpEval, Option.some.injEq, Prod.mk.injEq] at he <;>
       obtain ⟨rfl, -⟩ := he <;> simpa using hr
   case ins a d' i n =>
-    cases a <;> simp only [VOp.eval] at he <;> split at he <;>
+    cases a <;> simp only [reduceVOpEval] at he <;> split at he <;>
       simp only [Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at he <;>
       obtain ⟨rfl, -⟩ := he <;> simpa using hr
-  all_goals simp only [VOp.eval, Option.some.injEq, Prod.mk.injEq] at he
+  all_goals simp only [reduceVOpEval, Option.some.injEq, Prod.mk.injEq] at he
   all_goals first
     | (obtain ⟨rfl, -⟩ := he; simpa [vecFp] using hr)
     | (split at he
@@ -527,7 +531,7 @@ theorem det_add {sz : Size} {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb (
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg, Option.some.injEq] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
   rfl
@@ -538,7 +542,7 @@ theorem det_sub {sz : Size} {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb (
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg, Option.some.injEq] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
   rfl
@@ -549,7 +553,7 @@ theorem det_mul {sz : Size} {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb (
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg, Option.some.injEq] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
   rfl
@@ -560,7 +564,7 @@ theorem det_umulh {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb (.umulh d n
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, hg, Option.some.injEq] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, hg, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
   rfl
@@ -571,7 +575,7 @@ theorem det_madd {sz : Size} {d : Reg} {n : Reg} {m : Reg} {a : Reg} {F : Fp} (h
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg, Option.some.injEq] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
   rfl
@@ -582,7 +586,7 @@ theorem det_logic {op : LogicOp} {sz : Size} {d : Reg} {n : Reg} {m : Reg} {F : 
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg, Option.some.injEq] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
   rfl
@@ -596,7 +600,7 @@ theorem det_adc {sz : Size} {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb (
     simp only [State.flags, Prod.mk.injEq] at this; exact this.2.2.1
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg, hc, Option.some.injEq] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg, hc, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
   rfl
@@ -610,7 +614,7 @@ theorem det_csel {sz : Size} {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb 
     simp only [State.flags, Prod.mk.injEq] at this; exact this.2.2.1
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg, hc, Option.some.injEq] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg, hc, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
   rfl
@@ -624,7 +628,7 @@ theorem det_sbc {sz : Size} {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb (
     simp only [State.flags, Prod.mk.injEq] at this; exact this.2.2.1
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg, hc, Option.some.injEq] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg, hc, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
   rfl
@@ -635,7 +639,7 @@ theorem det_adds {sz : Size} {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb 
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [Nat.testBit_or]) only [exec, State.read, hg, Option.some.injEq] at he
+  simp (disch := simp [Nat.testBit_or]) only [reduceExec, State.read, hg, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.awc (t := t) _ _ _ _ _ (fun r hr => only_gbit hr) rfl rfl⟩
   rfl
@@ -646,7 +650,7 @@ theorem det_subs {sz : Size} {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb 
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [Nat.testBit_or]) only [exec, State.read, hg, Option.some.injEq] at he
+  simp (disch := simp [Nat.testBit_or]) only [reduceExec, State.read, hg, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.awc (t := t) _ _ _ _ _ (fun r hr => only_gbit hr) rfl rfl⟩
   rfl
@@ -660,7 +664,7 @@ theorem det_adcs {sz : Size} {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb 
     simp only [State.flags, Prod.mk.injEq] at this; exact this.2.2.1
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [Nat.testBit_or]) only [exec, State.read, hg, hc, Option.some.injEq] at he
+  simp (disch := simp [Nat.testBit_or]) only [reduceExec, State.read, hg, hc, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.awc (t := t) _ _ _ _ _ (fun r hr => only_gbit hr) rfl rfl⟩
   rfl
@@ -674,7 +678,7 @@ theorem det_sbcs {sz : Size} {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb 
     simp only [State.flags, Prod.mk.injEq] at this; exact this.2.2.1
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [Nat.testBit_or]) only [exec, State.read, hg, hc, Option.some.injEq] at he
+  simp (disch := simp [Nat.testBit_or]) only [reduceExec, State.read, hg, hc, Option.some.injEq] at he
   subst he
   refine ⟨_, ?_, Writes.awc (t := t) _ _ _ _ _ (fun r hr => only_gbit hr) rfl rfl⟩
   rfl
@@ -685,13 +689,13 @@ theorem det_addImm {sz : Size} {d : Reg} {n : Reg} {imm : Nat} {F : Fp} (hf : fp
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg] at he
   split at he
   · rename_i hcond
     simp only [Option.some.injEq] at he
     subst he
     refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
-    simp only [exec, State.read, hcond, ite_true]
+    simp only [reduceExec, State.read, hcond, ite_true]
   · cases he
 
 theorem det_andImm {d : Reg} {n : Reg} {bitN immr imms : Nat} {F : Fp}
@@ -700,13 +704,13 @@ theorem det_andImm {d : Reg} {n : Reg} {bitN immr imms : Nat} {F : Fp}
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg] at he
   split at he
   · rename_i hcond
     simp only [Option.some.injEq] at he
     subst he
     refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
-    simp only [exec, State.read, hcond, ite_true]
+    simp only [reduceExec, State.read, hcond, ite_true]
   · cases he
 
 theorem det_subImm {sz : Size} {d : Reg} {n : Reg} {imm : Nat} {F : Fp} (hf : fp xb (.subImm sz d n imm) = some F) :
@@ -715,13 +719,13 @@ theorem det_subImm {sz : Size} {d : Reg} {n : Reg} {imm : Nat} {F : Fp} (hf : fp
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg] at he
   split at he
   · rename_i hcond
     simp only [Option.some.injEq] at he
     subst he
     refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
-    simp only [exec, State.read, hcond, ite_true]
+    simp only [reduceExec, State.read, hcond, ite_true]
   · cases he
 
 theorem det_lsr {sz : Size} {d : Reg} {n : Reg} {sh : Nat} {F : Fp} (hf : fp xb (.lsr sz d n sh) = some F) :
@@ -730,13 +734,13 @@ theorem det_lsr {sz : Size} {d : Reg} {n : Reg} {sh : Nat} {F : Fp} (hf : fp xb 
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg] at he
   split at he
   · rename_i hcond
     simp only [Option.some.injEq] at he
     subst he
     refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
-    simp only [exec, State.read, hcond, ite_true]
+    simp only [reduceExec, State.read, hcond, ite_true]
   · cases he
 
 theorem det_lsl {sz : Size} {d : Reg} {n : Reg} {sh : Nat} {F : Fp} (hf : fp xb (.lsl sz d n sh) = some F) :
@@ -745,13 +749,13 @@ theorem det_lsl {sz : Size} {d : Reg} {n : Reg} {sh : Nat} {F : Fp} (hf : fp xb 
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg] at he
   split at he
   · rename_i hcond
     simp only [Option.some.injEq] at he
     subst he
     refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
-    simp only [exec, State.read, hcond, ite_true]
+    simp only [reduceExec, State.read, hcond, ite_true]
   · cases he
 
 theorem det_logicRor {op : LogicOp} {sz : Size} {d : Reg} {n : Reg} {m : Reg} {sh : Nat} {F : Fp} (hf : fp xb (.logicRor op sz d n m sh) = some F) :
@@ -760,13 +764,13 @@ theorem det_logicRor {op : LogicOp} {sz : Size} {d : Reg} {n : Reg} {m : Reg} {s
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg] at he
   split at he
   · rename_i hcond
     simp only [Option.some.injEq] at he
     subst he
     refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
-    simp only [exec, State.read, hcond, ite_true]
+    simp only [reduceExec, State.read, hcond, ite_true]
   · cases he
 
 theorem det_bicRor {sz : Size} {d : Reg} {n : Reg} {m : Reg} {sh : Nat} {F : Fp} (hf : fp xb (.bicRor sz d n m sh) = some F) :
@@ -775,13 +779,13 @@ theorem det_bicRor {sz : Size} {d : Reg} {n : Reg} {m : Reg} {sh : Nat} {F : Fp}
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg] at he
   split at he
   · rename_i hcond
     simp only [Option.some.injEq] at he
     subst he
     refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
-    simp only [exec, State.read, hcond, ite_true]
+    simp only [reduceExec, State.read, hcond, ite_true]
   · cases he
 
 theorem det_ror {sz : Size} {d : Reg} {n : Reg} {sh : Nat} {F : Fp} (hf : fp xb (.ror sz d n sh) = some F) :
@@ -790,13 +794,13 @@ theorem det_ror {sz : Size} {d : Reg} {n : Reg} {sh : Nat} {F : Fp} (hf : fp xb 
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg] at he
   split at he
   · rename_i hcond
     simp only [Option.some.injEq] at he
     subst he
     refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
-    simp only [exec, State.read, hcond, ite_true]
+    simp only [reduceExec, State.read, hcond, ite_true]
   · cases he
 
 theorem det_extr {sz : Size} {d : Reg} {n : Reg} {m : Reg} {lsb : Nat} {F : Fp} (hf : fp xb (.extr sz d n m lsb) = some F) :
@@ -805,13 +809,13 @@ theorem det_extr {sz : Size} {d : Reg} {n : Reg} {m : Reg} {lsb : Nat} {F : Fp} 
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg] at he
   split at he
   · rename_i hcond
     simp only [Option.some.injEq] at he
     subst he
     refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
-    simp only [exec, State.read, hcond, ite_true]
+    simp only [reduceExec, State.read, hcond, ite_true]
   · cases he
 
 theorem det_movz {sz : Size} {d : Reg} {imm : BitVec 16} {hw : Nat} {F : Fp} (hf : fp xb (.movz sz d imm hw) = some F) :
@@ -819,13 +823,13 @@ theorem det_movz {sz : Size} {d : Reg} {imm : BitVec 16} {hw : Nat} {F : Fp} (hf
   intro s t h s' he
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp only [exec] at he
+  simp only [reduceExec] at he
   split at he
   · rename_i hcond
     simp only [Option.some.injEq] at he
     subst he
     refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
-    simp only [exec, hcond, ite_true]
+    simp only [reduceExec, hcond, ite_true]
   · cases he
 
 theorem det_movn {sz : Size} {d : Reg} {imm : BitVec 16} {hw : Nat} {F : Fp} (hf : fp xb (.movn sz d imm hw) = some F) :
@@ -833,13 +837,13 @@ theorem det_movn {sz : Size} {d : Reg} {imm : BitVec 16} {hw : Nat} {F : Fp} (hf
   intro s t h s' he
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp only [exec] at he
+  simp only [reduceExec] at he
   split at he
   · rename_i hcond
     simp only [Option.some.injEq] at he
     subst he
     refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
-    simp only [exec, hcond, ite_true]
+    simp only [reduceExec, hcond, ite_true]
   · cases he
 
 theorem det_movk {sz : Size} {d : Reg} {imm : BitVec 16} {hw : Nat} {F : Fp} (hf : fp xb (.movk sz d imm hw) = some F) :
@@ -848,13 +852,13 @@ theorem det_movk {sz : Size} {d : Reg} {imm : BitVec 16} {hw : Nat} {F : Fp} (hf
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg] at he
   split at he
   · rename_i hcond
     simp only [Option.some.injEq] at he
     subst he
     refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
-    simp only [exec, State.read, hcond, ite_true]
+    simp only [reduceExec, State.read, hcond, ite_true]
   · cases he
 
 theorem det_str {sz : Size} {r n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.str sz r n off) = some F) :
@@ -866,7 +870,7 @@ theorem det_str {sz : Size} {r n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.str s
   · rename_i hn; subst hn
     simp only [Option.some.injEq] at hf
     subst hf
-    simp only [exec, addr] at he ⊢
+    simp only [reduceExec, addr] at he ⊢
     split at he
     · rename_i ha
       simp only [Option.bind_some, ha, and_self, ite_true] at he ⊢
@@ -886,7 +890,7 @@ theorem det_strq {r : VReg} {n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.strq r 
   · rename_i hn; subst hn
     simp only [Option.some.injEq] at hf
     subst hf
-    simp only [exec, addr] at he ⊢
+    simp only [reduceExec, addr] at he ⊢
     split at he
     · rename_i ha
       simp only [Option.bind_some, ha, and_self, ite_true] at he ⊢
@@ -903,7 +907,7 @@ theorem det_ldr {sz : Size} {r n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.ldr s
   · rename_i hn; subst hn
     simp only [Option.some.injEq] at hf
     subst hf
-    simp only [exec, addr] at he ⊢
+    simp only [reduceExec, addr] at he ⊢
     split at he
     · rename_i ha
       simp only [Option.bind_some, ha, and_self, ite_true] at he ⊢
@@ -922,7 +926,7 @@ theorem det_ldr {sz : Size} {r n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.ldr s
     have hm : s.mem = t.mem := h.any rfl
     have hl : ∀ a k, t.load a k = s.load a k := fun a k => by simp only [State.load, hm, h.rd, h.wr]
     have ha' : addr t sz.bytes n off = addr s sz.bytes n off := by simp only [addr, hn']
-    simp only [exec, ha', hl] at he ⊢
+    simp only [reduceExec, ha', hl] at he ⊢
     cases ha : addr s sz.bytes n off with
     | none => rw [ha] at he; cases he
     | some a =>
@@ -944,7 +948,7 @@ theorem det_ldrq {r : VReg} {n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.ldrq r 
   · rename_i hn; subst hn
     simp only [Option.some.injEq] at hf
     subst hf
-    simp only [exec, addr] at he ⊢
+    simp only [reduceExec, addr] at he ⊢
     split at he
     · rename_i ha
       simp only [Option.bind_some, ha, and_self, ite_true] at he ⊢
@@ -963,7 +967,7 @@ theorem det_ldrq {r : VReg} {n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.ldrq r 
     have hm : s.mem = t.mem := h.any rfl
     have hl : ∀ a k, t.load a k = s.load a k := fun a k => by simp only [State.load, hm, h.rd, h.wr]
     have ha' : addr t 16 n off = addr s 16 n off := by simp only [addr, hn']
-    simp only [exec, ha', hl] at he ⊢
+    simp only [reduceExec, ha', hl] at he ⊢
     cases ha : addr s 16 n off with
     | none => rw [ha] at he; cases he
     | some a =>
@@ -989,7 +993,7 @@ theorem det_ldp {t1 t2 n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.ldp t1 t2 n o
     have l2 : s.load (s.gpr n + BitVec.ofNat 64 off + 8) 8 = t.load (t.gpr n + BitVec.ofNat 64 off + 8) 8 := by
       have := load_congr (off := off + 8) (n := 8) h (fun o h1 h2 => by simp [testBit_range]; omega_using [h1, h2])
       rwa [BitVec.ofNat_add, ← BitVec.add_assoc, ← BitVec.add_assoc] at this
-    simp only [exec] at he ⊢
+    simp only [reduceExec] at he ⊢
     split at he
     · rename_i hc
       rw [ite_eq_left_iff.mpr fun h => absurd hc h]
@@ -1013,7 +1017,7 @@ theorem det_ldp {t1 t2 n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.ldp t1 t2 n o
     have hn' : s.gpr n = t.gpr n := h.gpr n (by simp)
     have hm : s.mem = t.mem := h.any rfl
     have hl : ∀ a k, t.load a k = s.load a k := fun a k => by simp only [State.load, hm, h.rd, h.wr]
-    simp only [exec, hl, hn'] at he ⊢
+    simp only [reduceExec, hl, hn'] at he ⊢
     split at he
     · rename_i hc
       rw [ite_eq_left hc]
@@ -1042,7 +1046,7 @@ theorem det_stp {t1 t2 n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.stp t1 t2 n o
     subst hf
     have r1 : s.read .x t1 = t.read .x t1 := by simp only [State.read]; rw [h.gpr t1 (by simp [Nat.testBit_or])]
     have r2 : s.read .x t2 = t.read .x t2 := by simp only [State.read]; rw [h.gpr t2 (by simp [Nat.testBit_or])]
-    simp only [exec] at he ⊢
+    simp only [reduceExec] at he ⊢
     split at he
     · rename_i hc
       rw [ite_eq_left_iff.mpr fun h => absurd hc h]
@@ -1084,7 +1088,7 @@ theorem det_rev32 {d n : Reg} {F : Fp} (hf : fp xb (.rev32 d n) = some F) : Det 
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg, Option.some.injEq] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg, Option.some.injEq] at he
   subst he
   exact ⟨_, rfl, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
 
@@ -1093,14 +1097,14 @@ theorem det_rev {d n : Reg} {F : Fp} (hf : fp xb (.rev d n) = some F) : Det xb (
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
   subst hf
-  simp (disch := simp [regFp, Nat.testBit_or]) only [exec, State.read, hg, Option.some.injEq] at he
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg, Option.some.injEq] at he
   subst he
   exact ⟨_, rfl, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
 
 theorem det_vop {op : VOp} {F : Fp} (hf : fp xb (.vop op) = some F) : Det xb (.vop op) F := by
   intro s t h s' he
   simp only [fp] at hf
-  simp only [exec] at he ⊢
+  simp only [reduceExec] at he ⊢
   rw [← VOp.det hf h]
   cases e : VOp.eval s op with
   | none => rw [e] at he; cases he

@@ -758,3 +758,10 @@ Avoid these patterns (each has cost tens of seconds in one proof):
   the outer `match`, as an equation lemma does, but needs its argument to be
   a constructor: where a proof relies on `simp` unfolding a `match` it
   cannot reduce, keep the definition.
+  A proof about every instruction (`cases i <;> …`) in the framework, where
+  the function may be defined in the same file, unfolds it with `unfold_step
+  f at h ⊢`, and one about the state after `exec` is an `Ends R (exec i s)`,
+  which the tactic `ends` takes to `R` of the state each path ends in
+  without splitting hypotheses (`Proof/Framework/EveryInstr.lean`). Prove
+  one fact about all that an instruction keeps, and get the others from it
+  (`AArch64.exec_kept`, which four proofs by cases became).
