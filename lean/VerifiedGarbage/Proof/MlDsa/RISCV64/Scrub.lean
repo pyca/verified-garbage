@@ -1146,7 +1146,7 @@ structure Sides : Prop where
         Impl.MlDsa.RISCV64.Verify.verify44 mlDsa44)
   preparedVerifyMessage44 : Side 1184 32
       (Impl.MlDsa.RISCV64.Message.verifyMessageCached (s!"vg_{"mldsa44"}_verify_prepared_matrix" ++ "_core")
-        (Impl.MlDsa.RISCV64.Verify.verify44E .matrix) mlDsa44)
+        (Impl.MlDsa.RISCV64.Verify.verify44E .matrix) mlDsa44 .matrix)
   sign65 : Side 1168 32 Impl.MlDsa.RISCV64.Sign.sign65
   signPrepared65 : Side 1184 32
       (Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_prepared_matrix_core" (Impl.MlDsa.RISCV64.Sign.sign65E .matrix))
@@ -1165,7 +1165,7 @@ structure Sides : Prop where
         Impl.MlDsa.RISCV64.Verify.verify65 mlDsa65)
   preparedVerifyMessage65 : Side 1184 32
       (Impl.MlDsa.RISCV64.Message.verifyMessageCached (s!"vg_{"mldsa65"}_verify_prepared_matrix" ++ "_core")
-        (Impl.MlDsa.RISCV64.Verify.verify65E .matrix) mlDsa65)
+        (Impl.MlDsa.RISCV64.Verify.verify65E .matrix) mlDsa65 .matrix)
   sign87 : Side 1168 32 Impl.MlDsa.RISCV64.Sign.sign87
   signPrepared87 : Side 1184 32
       (Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_prepared_matrix_core" (Impl.MlDsa.RISCV64.Sign.sign87E .matrix))
@@ -1184,7 +1184,7 @@ structure Sides : Prop where
         Impl.MlDsa.RISCV64.Verify.verify87 mlDsa87)
   preparedVerifyMessage87 : Side 1184 32
       (Impl.MlDsa.RISCV64.Message.verifyMessageCached (s!"vg_{"mldsa87"}_verify_prepared_matrix" ++ "_core")
-        (Impl.MlDsa.RISCV64.Verify.verify87E .matrix) mlDsa87)
+        (Impl.MlDsa.RISCV64.Verify.verify87E .matrix) mlDsa87 .matrix)
   signMessageDeterministic44 : Side 1184 32
       (.seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
         (Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_message_core"
