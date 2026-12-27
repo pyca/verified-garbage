@@ -19,6 +19,7 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
 import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubVclear
 
 /-!
 # ML-DSA on x86-64, without secret residue
@@ -413,7 +414,7 @@ theorem keyGen_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p
       stubStack 32 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen n (vlevel v V) v.code V.callee p)
       (Spec.MlDsa.keyGenContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) (32 + frame p + 8 + 16)) 32 := by
-  refine goVerifiedScrubbedSlottedR (sig := Spec.MlDsa.keyGenSig p) (stack := 32) (bytes := frame p) (vlevel v V)
+  refine goVerifiedScrubbedSlottedRCall (sig := Spec.MlDsa.keyGenSig p) (stack := 32) (bytes := frame p) (vlevel v V)
     (keyGenR_verified v V hp) (keyGen_slotted _ p) (keyGenR_spSafe v V hp)
     (calleeSide_of_fillG (he ▸ fillG_of (sigmaKR_side v V) _) (Nat.zero_le _) ha) (by show 4 ≤ 6; decide) rfl (frame_ok _ p)
     (by rcases hp with rfl | rfl | rfl <;> decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl hp hb h => ?_) (fun vs m m₁ m₂ r hl hp hb h => ?_)
@@ -445,7 +446,7 @@ theorem keyGen_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p
 theorem keyGen_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p : Spec.MlDsa.Params} (n : String)
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
     (Impl.MlDsa.X86_64.Fn.keyGen n (vlevel v V) v.code V.callee p).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (forwardAt_spSafe ((keyGen_slotted _ p).all (fun _ => rfl) (keyGenR_spSafe v V hp)))
+  goFramed_spSafe <| scrubKsCall_spSafe (forwardAt_spSafe ((keyGen_slotted _ p).all (fun _ => rfl) (keyGenR_spSafe v V hp)))
 
 end
 
@@ -521,7 +522,7 @@ theorem prepare_side (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ params)
 
 theorem prepare_spSafe (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ params) (n : String) (k : KeyKind) :
     (Impl.MlDsa.X86_64.Fn.prepare n v.level (primsWith v.code) p k).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (forwardAt_spSafe ((prepare_slotted _ p k).all (fun _ => rfl) (prepareR_spSafe v hp k)))
+  goFramed_spSafe <| scrubKsCall_spSafe (forwardAt_spSafe ((prepare_slotted _ p k).all (fun _ => rfl) (prepareR_spSafe v hp k)))
 
 theorem keyB_lt : ∀ p ∈ params, ∀ k ∈ kinds, Proof.MlDsa.Prepare.keyB p k < 2 ^ 64 := by decide
 
@@ -535,7 +536,7 @@ theorem prepared_out {p : Spec.MlDsa.Params} (hp : p ∈ params) {k : KeyKind} {
 theorem public_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ params) (n : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.prepare n v.level (primsWith v.code) p .verifying)
       (publicContract p (X86_64.abi.withFns (slotNames (primsWith v.code) .verifying)) 80) 0 := by
-  refine goVerifiedScrubbedSlottedR (sig := Spec.MlDsa.preparePublicKeyMatrixSig p) (stack := 32) (bytes := 24) v.level
+  refine goVerifiedScrubbedSlottedRCall (sig := Spec.MlDsa.preparePublicKeyMatrixSig p) (stack := 32) (bytes := 24) v.level
     (prepare_viaR _ hp .verifying ▸
       Proof.MlDsa.X86_64.Verify.Prepare.public_verified (Lea.verifyPrimsOk (prims_okWith v)) hp)
     (prepare_slotted _ p .verifying) (prepareR_spSafe v hp .verifying) (prepare_side v hp .verifying)
@@ -567,7 +568,7 @@ theorem public_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ para
 theorem secret_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ params) (n : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.prepare n v.level (primsWith v.code) p .signing)
       (secretContract p (X86_64.abi.withFns (slotNames (primsWith v.code) .signing)) 80) 0 := by
-  refine goVerifiedScrubbedSlottedR (sig := Spec.MlDsa.prepareSecretKeyMatrixSig p) (stack := 32) (bytes := 24) v.level
+  refine goVerifiedScrubbedSlottedRCall (sig := Spec.MlDsa.prepareSecretKeyMatrixSig p) (stack := 32) (bytes := 24) v.level
     (prepare_viaR _ hp .signing ▸
       Proof.MlDsa.X86_64.Verify.Prepare.secret_verified (Lea.verifyPrimsOk (prims_okWith v)) hp)
     (prepare_slotted _ p .signing) (prepareR_spSafe v hp .signing) (prepare_side v hp .signing)

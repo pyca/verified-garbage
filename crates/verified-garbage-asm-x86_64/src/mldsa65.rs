@@ -52,9 +52,12 @@ lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb_avx512}]
 .base64 "SIlEJFg="
 call {vg_mldsa65_keygen_shared}
-.base64 "SIPEYMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiDxID2BCQAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIg+yASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
+.base64 "SIPEYA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIPEgPYEJADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiD7IBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
 .p2align 6"#,
         vg_mldsa65_keygen_shared = sym super::mldsa65::vg_mldsa65_keygen_shared::vg_mldsa65_keygen_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_dot5_avx512 = sym super::mldsa44::vg_mldsa_dot5_avx512::vg_mldsa_dot5_avx512,
         vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
@@ -119,9 +122,12 @@ lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb_avx512}]
 .base64 "SIlEJFg="
 call {vg_mldsa65_keygen_shared}
-.base64 "SIPEYMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiDxID2BCQAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIg+yASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
+.base64 "SIPEYA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIPEgPYEJADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiD7IBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
 .p2align 6"#,
         vg_mldsa65_keygen_shared = sym super::mldsa65::vg_mldsa65_keygen_shared::vg_mldsa65_keygen_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_dot5_avx512 = sym super::mldsa44::vg_mldsa_dot5_avx512::vg_mldsa_dot5_avx512,
         vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
@@ -186,9 +192,12 @@ lea rax, [rip + {vg_keccak_squeeze_scratch_bmi2}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb_avx2}]
 .base64 "SIlEJFg="
 call {vg_mldsa65_keygen_shared}
-.base64 "SIPEYMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiDxID2BCQAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIg+yASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "SIPEYA=="
+call {vg_clear_vector_avx}
+.base64 "RTHbSIPsCPYEJABMiRwkSIPEgPYEJADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiD7IBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa65_keygen_shared = sym super::mldsa65::vg_mldsa65_keygen_shared::vg_mldsa65_keygen_shared,
+        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_dot5_avx2 = sym super::mldsa44::vg_mldsa_dot5_avx2::vg_mldsa_dot5_avx2,
         vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
@@ -249,9 +258,12 @@ lea rax, [rip + {vg_keccak_squeeze_scratch}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb}]
 .base64 "SIlEJFg="
 call {vg_mldsa65_keygen_shared}
-.base64 "SIPEYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiDxID2BCQA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg+yASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "SIPEYA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIPEgPYEJADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiD7IBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa65_keygen_shared = sym super::mldsa65::vg_mldsa65_keygen_shared::vg_mldsa65_keygen_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_dot5 = sym super::mldsa44::vg_mldsa_dot5::vg_mldsa_dot5,
         vg_mldsa_row_pack = sym super::mldsa44::vg_mldsa_row_pack::vg_mldsa_row_pack,
@@ -397,9 +409,12 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
 .base64 "SIlEJBA="
 call {vg_mldsa65_prepare_verifying_key_matrix_shared}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7Dj2BCQAxf5/RCQY8w9/RCQITIkcJEiDxDhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+.base64 "SIPEGA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIPsOPYEJADF/n9EJBjzD39EJAhMiRwkSIPEOEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
 .p2align 6"#,
         vg_mldsa65_prepare_verifying_key_matrix_shared = sym super::mldsa65::vg_mldsa65_prepare_verifying_key_matrix_shared::vg_mldsa65_prepare_verifying_key_matrix_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
@@ -436,9 +451,12 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SIlEJBA="
 call {vg_mldsa65_prepare_signing_key_matrix_shared}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7Dj2BCQAxf5/RCQY8w9/RCQITIkcJEiDxDhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+.base64 "SIPEGA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIPsOPYEJADF/n9EJBjzD39EJAhMiRwkSIPEOEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
 .p2align 6"#,
         vg_mldsa65_prepare_signing_key_matrix_shared = sym super::mldsa65::vg_mldsa65_prepare_signing_key_matrix_shared::vg_mldsa65_prepare_signing_key_matrix_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
@@ -474,9 +492,12 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
 .base64 "SIlEJBA="
 call {vg_mldsa65_prepare_verifying_key_matrix_shared}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Dj2BCQAxf5/RCQY8w9/RCQITIkcJEiDxDhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEGA=="
+call {vg_clear_vector_avx}
+.base64 "RTHbSIPsCPYEJABMiRwkSIPsOPYEJADF/n9EJBjzD39EJAhMiRwkSIPEOEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_mldsa65_prepare_verifying_key_matrix_shared = sym super::mldsa65::vg_mldsa65_prepare_verifying_key_matrix_shared::vg_mldsa65_prepare_verifying_key_matrix_shared,
+        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_rej_ntt_poly8_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,
         vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
@@ -513,9 +534,12 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
 lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
 .base64 "SIlEJBA="
 call {vg_mldsa65_prepare_signing_key_matrix_shared}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Dj2BCQAxf5/RCQY8w9/RCQITIkcJEiDxDhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEGA=="
+call {vg_clear_vector_avx}
+.base64 "RTHbSIPsCPYEJABMiRwkSIPsOPYEJADF/n9EJBjzD39EJAhMiRwkSIPEOEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_mldsa65_prepare_signing_key_matrix_shared = sym super::mldsa65::vg_mldsa65_prepare_signing_key_matrix_shared::vg_mldsa65_prepare_signing_key_matrix_shared,
+        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_rej_ntt_poly8_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,
         vg_mldsa_bit_unpack_avx2 = sym super::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
@@ -547,9 +571,12 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
 lea rax, [rip + {vg_mldsa_unpack_t1}]
 .base64 "SIlEJBA="
 call {vg_mldsa65_prepare_verifying_key_matrix_shared}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Dj2BCQA8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxDhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEGA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIPsOPYEJADzD39EJCjzD39EJBjzD39EJAhMiRwkSIPEOEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_mldsa65_prepare_verifying_key_matrix_shared = sym super::mldsa65::vg_mldsa65_prepare_verifying_key_matrix_shared::vg_mldsa65_prepare_verifying_key_matrix_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_rej_ntt_poly8 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8::vg_mldsa_rej_ntt_poly8,
         vg_mldsa_unpack_t1 = sym super::mldsa44::vg_mldsa_unpack_t1::vg_mldsa_unpack_t1,
@@ -582,9 +609,12 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8}]
 lea rax, [rip + {vg_mldsa_bit_unpack}]
 .base64 "SIlEJBA="
 call {vg_mldsa65_prepare_signing_key_matrix_shared}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Dj2BCQA8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxDhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEGA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIPsOPYEJADzD39EJCjzD39EJBjzD39EJAhMiRwkSIPEOEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_mldsa65_prepare_signing_key_matrix_shared = sym super::mldsa65::vg_mldsa65_prepare_signing_key_matrix_shared::vg_mldsa65_prepare_signing_key_matrix_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_rej_ntt_poly8 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8::vg_mldsa_rej_ntt_poly8,
         vg_mldsa_bit_unpack = sym super::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
@@ -1266,9 +1296,12 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_avx512}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb_avx512}]
 .base64 "SImEJMAAAAA="
 call {vg_mldsa65_verify_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcTwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
+.base64 "SIHEyAAAAA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
 .p2align 6"#,
         vg_mldsa65_verify_shared = sym super::mldsa65::vg_mldsa65_verify_shared::vg_mldsa65_verify_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot6_avx512 = sym super::mldsa65::vg_mldsa_dot6_avx512::vg_mldsa_dot6_avx512,
@@ -1339,9 +1372,12 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_avx512}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb_avx512}]
 .base64 "SImEJMAAAAA="
 call {vg_mldsa65_verify_prepared_matrix_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcTwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
+.base64 "SIHEyAAAAA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
 .p2align 6"#,
         vg_mldsa65_verify_prepared_matrix_shared = sym super::mldsa65::vg_mldsa65_verify_prepared_matrix_shared::vg_mldsa65_verify_prepared_matrix_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot6_avx512 = sym super::mldsa65::vg_mldsa_dot6_avx512::vg_mldsa_dot6_avx512,
@@ -1411,9 +1447,12 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_bmi2}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb_avx2}]
 .base64 "SImEJMAAAAA="
 call {vg_mldsa65_verify_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcTwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "SIHEyAAAAA=="
+call {vg_clear_vector_avx}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa65_verify_shared = sym super::mldsa65::vg_mldsa65_verify_shared::vg_mldsa65_verify_shared,
+        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_dot6_avx2 = sym super::mldsa65::vg_mldsa_dot6_avx2::vg_mldsa_dot6_avx2,
@@ -1484,9 +1523,12 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_bmi2}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb_avx2}]
 .base64 "SImEJMAAAAA="
 call {vg_mldsa65_verify_prepared_matrix_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcTwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "SIHEyAAAAA=="
+call {vg_clear_vector_avx}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa65_verify_prepared_matrix_shared = sym super::mldsa65::vg_mldsa65_verify_prepared_matrix_shared::vg_mldsa65_verify_prepared_matrix_shared,
+        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_dot6_avx2 = sym super::mldsa65::vg_mldsa_dot6_avx2::vg_mldsa_dot6_avx2,
@@ -1552,9 +1594,12 @@ lea rax, [rip + {vg_mldsa_sample_in_ball}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb}]
 .base64 "SImEJMAAAAA="
 call {vg_mldsa65_verify_shared}
-.base64 "SIHEyAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "SIHEyAAAAA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa65_verify_shared = sym super::mldsa65::vg_mldsa65_verify_shared::vg_mldsa65_verify_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_dot6 = sym super::mldsa65::vg_mldsa_dot6::vg_mldsa_dot6,
@@ -1621,9 +1666,12 @@ lea rax, [rip + {vg_mldsa_sample_in_ball}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb}]
 .base64 "SImEJMAAAAA="
 call {vg_mldsa65_verify_prepared_matrix_shared}
-.base64 "SIHEyAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTwAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "SIHEyAAAAA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa65_verify_prepared_matrix_shared = sym super::mldsa65::vg_mldsa65_verify_prepared_matrix_shared::vg_mldsa65_verify_prepared_matrix_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_dot6 = sym super::mldsa65::vg_mldsa_dot6::vg_mldsa_dot6,
@@ -1696,13 +1744,16 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_avx512}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb_avx512}]
 .base64 "SIlEJHg="
 call {vg_mldsa65_verify_message_cached_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAuQABAAA="
+.base64 "SIHEiAAAAA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJAC5AAEAAA=="
 20:
 .base64 "xf5/RAxYxf5/RAw4xf5/RAwYxf5/RAz4g8GA"
 jne 20b
 .base64 "xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
 .p2align 6"#,
         vg_mldsa65_verify_message_cached_shared = sym super::mldsa65::vg_mldsa65_verify_message_cached_shared::vg_mldsa65_verify_message_cached_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot6_avx512 = sym super::mldsa65::vg_mldsa_dot6_avx512::vg_mldsa_dot6_avx512,
@@ -1776,13 +1827,16 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_avx512}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb_avx512}]
 .base64 "SIlEJHg="
 call {vg_mldsa65_verify_message_prepared_matrix_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAuQABAAA="
+.base64 "SIHEiAAAAA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJAC5AAEAAA=="
 20:
 .base64 "xf5/RAxYxf5/RAw4xf5/RAwYxf5/RAz4g8GA"
 jne 20b
 .base64 "xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
 .p2align 6"#,
         vg_mldsa65_verify_message_prepared_matrix_shared = sym super::mldsa65::vg_mldsa65_verify_message_prepared_matrix_shared::vg_mldsa65_verify_message_prepared_matrix_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot6_avx512 = sym super::mldsa65::vg_mldsa_dot6_avx512::vg_mldsa_dot6_avx512,
@@ -1855,13 +1909,16 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_bmi2}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb_avx2}]
 .base64 "SIlEJHg="
 call {vg_mldsa65_verify_message_cached_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAuQABAAA="
+.base64 "SIHEiAAAAA=="
+call {vg_clear_vector_avx}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJAC5AAEAAA=="
 20:
 .base64 "xf5/RAxYxf5/RAw4xf5/RAwYxf5/RAz4g8GA"
 jne 20b
 .base64 "xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa65_verify_message_cached_shared = sym super::mldsa65::vg_mldsa65_verify_message_cached_shared::vg_mldsa65_verify_message_cached_shared,
+        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_dot6_avx2 = sym super::mldsa65::vg_mldsa_dot6_avx2::vg_mldsa_dot6_avx2,
@@ -1935,13 +1992,16 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_bmi2}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb_avx2}]
 .base64 "SIlEJHg="
 call {vg_mldsa65_verify_message_prepared_matrix_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAuQABAAA="
+.base64 "SIHEiAAAAA=="
+call {vg_clear_vector_avx}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJAC5AAEAAA=="
 20:
 .base64 "xf5/RAxYxf5/RAw4xf5/RAwYxf5/RAz4g8GA"
 jne 20b
 .base64 "xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa65_verify_message_prepared_matrix_shared = sym super::mldsa65::vg_mldsa65_verify_message_prepared_matrix_shared::vg_mldsa65_verify_message_prepared_matrix_shared,
+        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_dot6_avx2 = sym super::mldsa65::vg_mldsa_dot6_avx2::vg_mldsa_dot6_avx2,
@@ -2010,13 +2070,16 @@ lea rax, [rip + {vg_mldsa_sample_in_ball}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb}]
 .base64 "SIlEJHg="
 call {vg_mldsa65_verify_message_cached_shared}
-.base64 "SIHEiAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAuUABAAA="
+.base64 "SIHEiAAAAA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJAC5QAEAAA=="
 20:
 .base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 20b
 .base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa65_verify_message_cached_shared = sym super::mldsa65::vg_mldsa65_verify_message_cached_shared::vg_mldsa65_verify_message_cached_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_dot6 = sym super::mldsa65::vg_mldsa_dot6::vg_mldsa_dot6,
@@ -2086,13 +2149,16 @@ lea rax, [rip + {vg_mldsa_sample_in_ball}]
 lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb}]
 .base64 "SIlEJHg="
 call {vg_mldsa65_verify_message_prepared_matrix_shared}
-.base64 "SIHEiAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7HgBAAD2BCQAuUABAAA="
+.base64 "SIHEiAAAAA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJAC5QAEAAA=="
 20:
 .base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 20b
 .base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_mldsa65_verify_message_prepared_matrix_shared = sym super::mldsa65::vg_mldsa65_verify_message_prepared_matrix_shared::vg_mldsa65_verify_message_prepared_matrix_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_dot6 = sym super::mldsa65::vg_mldsa_dot6::vg_mldsa_dot6,
