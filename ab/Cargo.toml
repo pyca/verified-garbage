@@ -1,0 +1,10 @@
+[package]
+name="ab"
+version="0.1.0"
+edition="2024"
+[dependencies]
+va={package="verified-garbage",path="/tmp/abva",features=["cpu-features-env"]}
+vb={package="verified-garbage",path="/tmp/abvb",features=["cpu-features-env"]}
+[workspace]
+[profile.release]
+debug=0
