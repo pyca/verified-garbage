@@ -128,7 +128,8 @@ def endc (C : Cfg) : List Instr :=
 theorem finish_eq (C : Cfg) (h6 : C.n = 6) (h8 : C.L = 8) :
     finish C = (updStart ++ (List.range C.L).flatMap (updLimb C true)) ++
       (stg C ++ (wdc ++ (ngc ++ (a32 C ++ (rdc C ++ (csc C ++ endc C)))))) := by
-  simp only [finish, h6, ↓reduceIte, finish6, stg, wdc, ngc, a32, rdc, csc, endc, List.append_assoc, h8]
+  delta finish finish6 stg wdc ngc a32 rdc csc endc
+  simp only [h6, ↓reduceIte, List.append_assoc, h8]
 
 /-! ## The limbs to the staging area -/
 
@@ -680,7 +681,8 @@ theorem rows_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base 
   refine ⟨c6, o6, f6, g6, ?_, fun r hr => ?_, r6.trans (r5.trans (r4.trans (r3.trans (r2.trans r1)))),
     m6.trans (m5.trans (m4.trans (m3.trans (m2.trans m1))))⟩
   · -- the memory and `rdx` along the row
-    have em : ∀ o, wd t5.mem base o = wd s.mem base o := fun o => by rw [m5, m4, m3, m2, m1]
+    have em : ∀ o, wd t5.mem base o = wd s.mem base o := fun o =>
+      congrArg (wd · base o) (m5.trans (m4.trans (m3.trans (m2.trans m1))))
     have q5 : t5.gpr .rdx = s.gpr .rdx := by
       rw [k5 .rdx (by decide), k4 .rdx (by decide), k3 .rdx (by decide), k2 .rdx (by decide), k1 .rdx (by decide)]
     have q4 : t4.gpr .rdx = s.gpr .rdx := by
@@ -1430,7 +1432,8 @@ theorem startW_ok (C : Cfg) (hL : C.L ≤ 11) (hL1 : 1 ≤ C.L) (hW : 52 * (C.L 
     decide_eq_false fun e => by
       have := xr_apart (C.L - 1) (by omega)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp_all
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;>
+        simp only [← e, ne_eq, not_true_eq_false, false_and, and_false] at this
   refine ⟨T1.sk.scr hs1, T1.sk.rsp.trans (g1 .rsp (by decide)),
     T1.sk.rd.trans (congrArg (fun x => x.2.2.2.2.2.2.2.1) r1),
     T1.sk.wr.trans (congrArg (fun x => x.2.2.2.2.2.2.2.2.1) r1), ⟨?_, fun k hk => ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_,
@@ -2227,7 +2230,7 @@ theorem code_ws (C : Cfg) (h6 : C.n = 6) (h8 : C.L = 8) (hg : C.gap = 3) {base :
       VG.Proof.Mont.wordsVal t.mem base C.out 6 < M ∧
       (x = 0 → VG.Proof.Mont.wordsVal t.mem base C.out 6 = 0) ∧
       (Nat.gcd M x = 1 → (M : Int) ∣ (VG.Proof.Mont.wordsVal t.mem base C.out 6 : Int) * 2 ^ 19 * x - st) := by
-  have hL : C.L ≤ 11 := by omega
+  have hL : C.L ≤ 11 := h8.trans_le (by decide)
   have hS : Shape C := Or.inl ⟨h8, hg⟩
   refine WP.seq ((startC_ok C hL (by omega) (startW_ok C hL (by omega) (by omega) (by omega) hdi hw hn hZ hfb
     (by omega) (by omega) (by omega) hmi8 (by omega) (by omega) (by omega) ami)).mono fun t1 hp => ?_)
@@ -2332,7 +2335,7 @@ theorem code_ws9 (C : Cfg) (h9 : C.n = 9) (h11 : C.L = 11) (hg : C.gap = 2) {bas
       VG.Proof.Mont.wordsVal t.mem base C.out 9 < M ∧
       (x = 0 → VG.Proof.Mont.wordsVal t.mem base C.out 9 = 0) ∧
       (Nat.gcd M x = 1 → (M : Int) ∣ (VG.Proof.Mont.wordsVal t.mem base C.out 9 : Int) * 2 ^ 64 * x - st) := by
-  have hL : C.L ≤ 11 := by omega
+  have hL : C.L ≤ 11 := h11.le
   have hS : Shape C := Or.inr ⟨h11, hg⟩
   refine WP.seq ((startC_ok C hL (by omega) (startW_ok C hL (by omega) (by omega) (by omega) hdi hw hn hZ hfb
     (by omega) (by omega) (by omega) hmi8 (by omega) (by omega) (by omega) ami)).mono fun t1 hp => ?_)
