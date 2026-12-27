@@ -384,10 +384,10 @@ abbrev Am (σ : State) (i j : Nat) : Poly := aF maxBounds.rejNTT (rhoOf p σ) i 
 
 /-- The slots of `h`, `y`, `ŷ` and `w`. -/
 abbrev yBase : Nat := 1 + p.k
-abbrev yhBase : Nat := 1 + p.k + p.ℓ
-abbrev wBase : Nat := 1 + p.k + 2 * p.ℓ
+abbrev yhBase (_ : Params) : Nat := 1
+abbrev wBase : Nat := 1 + p.k + p.ℓ
 /-- The slots of the last polynomials of `y` of four iterations. -/
-abbrev kpBase : Nat := 9 + 3 * p.k + 3 * p.ℓ
+abbrev kpBase : Nat := 9 + 3 * p.k + 2 * p.ℓ
 
 /-- `y[r]`, `ŷ[r]`, `w[i]` and `c̃` of the iteration with counter `κ`. -/
 abbrev Yv (σ : State) (κ r : Nat) : Poly := toRq (yF p (rppOf p σ) κ r)
@@ -1180,8 +1180,8 @@ theorem ICv.step {p : Params} {D : Nat} {σ s s' : State} {t i : Nat} (h : ICv m
   exact FamH.keep h.l.st.lay hP hc.1.2 h.yh
 
 theorem aP_ij (p : Params) (i j : Nat) : aP p i j = pS (aBase p + (p.ℓ * i + j)) := by
-  show pS (13 + 3 * p.k + 3 * p.ℓ + p.ℓ * i + j) = _
-  rw [Nat.add_assoc (13 + 3 * p.k + 3 * p.ℓ)]
+  show pS (13 + 3 * p.k + 2 * p.ℓ + p.ℓ * i + j) = _
+  rw [Nat.add_assoc (13 + 3 * p.k + 2 * p.ℓ)]
 
 theorem famP_aP (p : Params) (i j : Nat) : famP (aP p i 0) j = aP p i j := by
   simp only [famP, aP, pS, sc, oP, Prod.mk.injEq, true_and]; omega_using []

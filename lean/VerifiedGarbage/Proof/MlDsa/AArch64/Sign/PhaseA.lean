@@ -36,7 +36,7 @@ section
 variable (p : Params)
 
 /-- The slot of `Â[0, 0]`; entry `e = ℓi + j` is in slot `aBase + e`. -/
-abbrev aBase : Nat := 13 + 3 * p.k + 3 * p.ℓ
+abbrev aBase : Nat := 13 + 3 * p.k + 2 * p.ℓ
 
 /-- `ρ`. -/
 abbrev rhoOf (σ : State) : List Byte := (skOf p σ).take 32
@@ -50,7 +50,7 @@ abbrev aVal (σ : State) (e : Nat) : Poly := aF maxBounds.rejNTT (rhoOf p σ) (e
 end
 
 theorem aP_eq (p : Params) (e : Nat) : aP p (e / p.ℓ) (e % p.ℓ) = pS (aBase p + e) := by
-  show pS (13 + 3 * p.k + 3 * p.ℓ + p.ℓ * (e / p.ℓ) + e % p.ℓ) = pS (13 + 3 * p.k + 3 * p.ℓ + e)
+  show pS (13 + 3 * p.k + 2 * p.ℓ + p.ℓ * (e / p.ℓ) + e % p.ℓ) = pS (13 + 3 * p.k + 2 * p.ℓ + e)
   rw [Nat.add_assoc _ (p.ℓ * _), Nat.div_add_mod]
 
 theorem Fam.snoc {s : State} {b m : Nat} {f : Nat → Poly} (h : Fam s b m f) (h' : Pl s (b + m) (f m)) :

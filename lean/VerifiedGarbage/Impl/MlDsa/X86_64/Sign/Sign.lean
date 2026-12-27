@@ -93,29 +93,30 @@ abbrev sigH : Nat := cLen p + zLen p * p.ℓ
 
 /-! ## The polynomials of the working space
 
-`c` (0), then `h` (`k`, in which the hint's function finds the low bits of `w - cs₂`), `y` (`ℓ`), `ŷ` (`ℓ`),
+`c` (0), then `h` (`k`, in which the hint's function finds the low bits of `w - cs₂`), `y` (`ℓ`),
 `w` (`k`), the tables of `s₁` (`ℓ`) and `s₂` (`k`), the working space of
 `vg_mldsa_rej_ntt_poly8` (8 KiB), the last polynomials of `y` of four iterations (4), and last,
-unless it is in the key, `Â` (`kℓ`, row by row), which that working space's last KiB may not reach. -/
+unless it is in the key, `Â` (`kℓ`, row by row), which that working space's last KiB may not reach.`ŷ` (`ℓ`, and `ℓ ≤ k`) is where
+`h` is: `w` is made of it before `h` is. -/
 
 abbrev pS (i : Nat) : Ptr := sc (oP i)
 abbrev cP : Ptr := pS 0
 abbrev hP (i : Nat) : Ptr := pS (1 + i)
 abbrev yP (r : Nat) : Ptr := pS (1 + p.k + r)
-abbrev yhP (r : Nat) : Ptr := pS (1 + p.k + p.ℓ + r)
-abbrev wP (i : Nat) : Ptr := pS (1 + p.k + 2 * p.ℓ + i)
-abbrev s1P (r : Nat) : Ptr := pS (1 + 2 * p.k + 2 * p.ℓ + r)
-abbrev s2P (i : Nat) : Ptr := pS (1 + 2 * p.k + 3 * p.ℓ + i)
-abbrev aP (i j : Nat) : Ptr := pS (13 + 3 * p.k + 3 * p.ℓ + p.ℓ * i + j)
+abbrev yhP (_ : Params) (r : Nat) : Ptr := pS (1 + r)
+abbrev wP (i : Nat) : Ptr := pS (1 + p.k + p.ℓ + i)
+abbrev s1P (r : Nat) : Ptr := pS (1 + 2 * p.k + p.ℓ + r)
+abbrev s2P (i : Nat) : Ptr := pS (1 + 2 * p.k + 2 * p.ℓ + i)
+abbrev aP (i j : Nat) : Ptr := pS (13 + 3 * p.k + 2 * p.ℓ + p.ℓ * i + j)
 /-- Entry `e = ℓi + j` of `Â`. -/
-abbrev aE (e : Nat) : Ptr := pS (13 + 3 * p.k + 3 * p.ℓ + e)
+abbrev aE (e : Nat) : Ptr := pS (13 + 3 * p.k + 2 * p.ℓ + e)
 /-- The working space of `vg_mldsa_rej_ntt_poly8`. -/
-abbrev r8P : Ptr := pS (1 + 3 * p.k + 3 * p.ℓ)
+abbrev r8P : Ptr := pS (1 + 3 * p.k + 2 * p.ℓ)
 /-- The working space of the challenge's sampler: for ML-DSA-65, it is after the masks sampled ahead, where `aheadFn 5` may leave
 the state of its hash (`Prims.ballOf`). -/
 abbrev ballW : Ptr := if p.ℓ = 5 then ((r8P p).1, (r8P p).2 + 4080) else sc oPS
 /-- The last polynomial of `y` of iteration `4g + j`. -/
-abbrev kpP (j : Nat) : Ptr := pS (9 + 3 * p.k + 3 * p.ℓ + j)
+abbrev kpP (j : Nat) : Ptr := pS (9 + 3 * p.k + 2 * p.ℓ + j)
 
 end
 
@@ -182,7 +183,7 @@ def mask4 (g : Nat) : Prog isa :=
   .seq (seqR (cpM4 oMS4 g) 0 4) (.seq (mask4At P p.ℓ p.γ₁ (yP p (4 * g)) (r8P p)) (seqR (yhR P p) (4 * g) 4))
 
 /-- `y`, eight at a time, from `y[0]` (the eighth polynomial, of `κ + 7`, is not
-used: it lands on `ŷ[0]` when `ℓ = 7`), and its `ŷ`. -/
+used: it lands on `w[0]` when `ℓ = 7`), and its `ŷ`. -/
 def mask8 : Prog isa :=
   .seq (seqR (cpM4 oMS8 0) 0 8) (.seq (mask8At P p.ℓ p.γ₁ (yP p 0) (r8P p)) (seqR (yhR P p) 0 p.ℓ))
 

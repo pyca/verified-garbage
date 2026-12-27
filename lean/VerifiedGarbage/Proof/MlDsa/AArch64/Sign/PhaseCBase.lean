@@ -123,8 +123,8 @@ abbrev Am (σ : State) (i j : Nat) : Poly := aF maxBounds.rejNTT (rhoOf p σ) i 
 
 /-- The slots of `h`, `y`, `ŷ` and `w`. -/
 abbrev yBase : Nat := 5 + p.k
-abbrev yhBase : Nat := 5 + p.k + p.ℓ
-abbrev wBase : Nat := 5 + p.k + 2 * p.ℓ
+abbrev yhBase (_ : Params) : Nat := 5
+abbrev wBase : Nat := 5 + p.k + p.ℓ
 
 /-- `y[r]`, `ŷ[r]`, `w[i]` and `c̃` of the iteration with counter `κ`. -/
 abbrev Yv (σ : State) (κ r : Nat) : Poly := toRq (yF p (rppOf p σ) κ r)

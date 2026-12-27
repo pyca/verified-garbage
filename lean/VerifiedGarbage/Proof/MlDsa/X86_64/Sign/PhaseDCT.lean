@@ -729,8 +729,8 @@ section
 variable (p : Params)
 
 /-- The slots of the tables of `s₁` and `s₂`. -/
-abbrev s1Base : Nat := 1 + 2 * p.k + 2 * p.ℓ
-abbrev s2Base : Nat := 1 + 2 * p.k + 3 * p.ℓ
+abbrev s1Base : Nat := 1 + 2 * p.k + p.ℓ
+abbrev s2Base : Nat := 1 + 2 * p.k + 2 * p.ℓ
 
 /-- `ŝ₁[r]`, `ŝ₂[i]` and `t̂₀[i]`, and the encodings of `s₁[r]` and `s₂[i]`, of the function
 entered in `σ`. -/
