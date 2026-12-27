@@ -243,6 +243,47 @@ theorem rr_rs {I E : State → State → Prop} {x y : State} (h : RR p D SL I E 
   obtain ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, _⟩ := h
   exact ⟨σ₁, σ₂, p₁, p₂, hpub, trivial, i₁, i₂⟩
 
+/-- The wiping loops and the epilogue address only through `rbx`. -/
+theorem wipeA_tr (h3 : Ok3 p) {P : State → State → Prop} (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
+    RelCT isa P (wipeA p) fun _ _ => True := by
+  rcases h3 with rfl | rfl | rfl <;> exact VG.Proof.MlKem.X86_64.taintRel [.rbx] hr (by taint_decide)
+
+theorem wipeT_tr (h3 : Ok3 p) {P : State → State → Prop} (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
+    RelCT isa P (wipe (oTail p) (16 * p.ℓ)) fun _ _ => True := by
+  rcases h3 with rfl | rfl | rfl <;> exact VG.Proof.MlKem.X86_64.taintRel [.rbx] hr (by taint_decide)
+
+theorem epiWipe_tr (h3 : Ok3 p) {P : State → State → Prop} (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
+    RelCT isa P ((Code.block (epiWipe p)).seq Impl.MlDsa.X86_64.Pack.zeroBlocks) fun _ _ => True := by
+  rcases h3 with rfl | rfl | rfl <;> exact VG.Proof.MlKem.X86_64.taintRel [.rbx] hr (by taint_decide)
+
+/-- Whether the matrix is the key's is public, so the two runs take the same branch. -/
+theorem wipeTail_tr (h3 : Ok3 p) {E : State → State → Prop} :
+    RelCT isa (RS p D SL E (FS p D SL)) (wipeTail p) (RS p D SL E (FS p D SL)) := by
+  refine liftR (fun σ s _ h => wipeTail_ok h3 h) ?_
+  obtain ⟨hin, h0, -⟩ := pkChk_spec (pkChk_ok h3)
+  have hw := wipeChk_ok h3
+  simp only [wipeChk, Bool.and_eq_true, decide_eq_true_eq] at hw
+  obtain ⟨⟨⟨⟨⟨⟨⟨k0, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -, -, -⟩ := hw
+  unfold wipeTail
+  refine RelCT.seq (liftR (J := fun σ s => FS p D SL σ s ∧ s.zf = some (σ.gpr .r9 == 0))
+    (fun σ s _ h => WP.mono (testFlag_ok (D := D) h.st.top (h.st.lay.iR hin)) fun s1 ⟨hP1, hcs, _, hz⟩ =>
+      ⟨h.stepW h.st.lay hP1 h0 k0 (hcs _ (by decide)), hz⟩)
+    (block_tr (rs := [.rbx]) rfl fun x y h => lrel_rbx (h.lrel fun _ _ h => h.st))) ?_
+  refine RelCT.ite (fun x y h => ?_) (wipeT_tr h3 fun x y h => lrel_rbx (h.1.lrel fun _ _ h => h.1.st))
+    (RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial)
+  obtain ⟨σ₁, σ₂, _, _, hpub, _, ⟨_, z₁⟩, ⟨_, z₂⟩⟩ := h
+  show x.zf = y.zf
+  rw [z₁, z₂, hpub.1.2.2.2.2.2.2.2]
+
+/-- After a failed sampling of `Â`, each run is at the end with `r15 = 0`. -/
+theorem else_fs (st0 : stChk p [] = true) {σ x₀ x : State} (h₂ : MX p D SL σ x₀) (hP : PPostB D x₀ x [])
+    (hcs : ∀ r ∈ calleeSaved, x.gpr r = x₀.gpr r) (he : (x₀.gpr .r15).setWidth 32 = 0) :
+    FS p D SL σ x ∧ σ.gpr .r9 = 0 := by
+  have h0 := r15_zero h₂.r01 he
+  have e15 : x.gpr .r15 = 0 := by rw [hcs _ (by decide), h0]
+  exact ⟨⟨h₂.st.step hP st0, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),
+    fun _ => signMu_min_A (h₂.bad h0)⟩, h₂.f0 h0⟩
+
 theorem sign_ct {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) (hdot : DotSl P p SL) :
     ConstantTime isa (signKS p D SL).pre (signKS p D SL).pub (Impl.MlDsa.X86_64.Sign.sign P p) := by
   have hc := allChk_ok h3
@@ -269,16 +310,17 @@ theorem sign_ct {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) (hdot : DotSl P p
         ⟨by rw [i₁.1.regs (.rbx, .r8) (by decide), i₂.1.regs (.rbx, .r8) (by decide), hpub.1.2.2.2.2.1],
           by rw [i₁.2.2.2.1, i₂.2.2.2.1, hpub.1.2.2.1]⟩)) ?_
   refine RelCT.seq (matrix_tr hP ha (pkChk_ok h3)) ?_
-  refine RelCT.seq (Q := fun _ _ => True) (R := fun (x y : State) => ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) ?_
-    (VG.Proof.MlKem.X86_64.taintRel [.rbx] (fun x y h => h) (by taint_decide))
-  unfold ifOk
-  refine ifOkElse_tr (D := D) (P := RR p D SL (fun σ s => MX p D SL σ s) fun x y => x.gpr .r15 = y.gpr .r15) (fun x y h => by rw [h.2]) (RelCT.mono (rest_tr hP h3 hdot)
-    (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, h15⟩, ⟨hPx, _, _⟩, ⟨hPy, _, _⟩, hne⟩ => ?_)
-    fun x y h => lrel_rbx (h.lrel fun _ _ h => h.st))
-    (RelCT.mono nil_tr (fun _ _ h => h) fun x y h =>
-      ifOk_rbx (I := fun σ s => MX p D SL σ s) (fun _ _ h => h.st) (E := fun _ _ => True)
-        (C := fun x₀ => (x₀.gpr .r15).setWidth 32 = 0)
-        (by obtain ⟨x₀, y₀, R, hx, hy, h0⟩ := h; exact ⟨x₀, y₀, rr_rs R, hx, hy, h0⟩))
+  refine RelCT.seq (Q := fun _ _ => True) (R := RS p D SL (fun _ _ => True) (FS p D SL)) ?_
+    (epiWipe_tr h3 fun x y h => lrel_rbx (h.lrel fun _ _ h => h.st))
+  refine ifOkElse_tr (D := D) (P := RR p D SL (fun σ s => MX p D SL σ s) fun x y => x.gpr .r15 = y.gpr .r15) (fun x y h => by rw [h.2])
+    (RelCT.mono (RelCT.seq (rest_tr hP h3 hdot) (wipeTail_tr h3))
+      (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, h15⟩, ⟨hPx, _, _⟩, ⟨hPy, _, _⟩, hne⟩ => ?_)
+      fun _ _ ⟨σ₁, σ₂, p₁, p₂, hpub, _, i₁, i₂⟩ => ⟨σ₁, σ₂, p₁, p₂, hpub, trivial, i₁, i₂⟩)
+    (RelCT.mono (liftR (I := fun σ s => FS p D SL σ s ∧ σ.gpr .r9 = 0) (J := FS p D SL)
+        (fun σ s _ h => wipeA_ok h3 h.1 h.2) (wipeA_tr h3 fun x y h => lrel_rbx (h.lrel fun _ _ h => h.1.st)))
+      (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, h15⟩, ⟨hPx, hcx, _⟩, ⟨hPy, hcy, _⟩, he⟩ =>
+        ⟨σ₁, σ₂, p₁, p₂, hpub, trivial, else_fs st0 i₁ hPx hcx he, else_fs st0 i₂ hPy hcy (h15 ▸ he)⟩)
+      fun _ _ h => h)
   have e₁ := r15_one i₁.r01 hne
   have e₂ : y₀.gpr .r15 = 1 := h15 ▸ e₁
   have M₁ := i₁.ok e₁

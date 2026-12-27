@@ -319,6 +319,8 @@ structure MX (p : Params) (D : Nat) (SL : List String) (σ s : State) : Prop whe
   r01 : s.gpr .r15 = 0 ∨ s.gpr .r15 = 1
   ok : s.gpr .r15 = 1 → IM p D SL σ s
   bad : s.gpr .r15 = 0 → ∃ e' < p.k * p.ℓ, rejNTTPoly minBounds.rejNTT (seedE p σ e') = none
+  /-- Only sampling can fail, which needs no flag. -/
+  f0 : s.gpr .r15 = 0 → σ.gpr .r9 = 0
 
 theorem matrix_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : aChk p = true)
     (hk : pkChk p = true) {σ s : State} (hpre : (signKS p D SL).pre σ) (hs : St p D SL σ s) (h15 : s.gpr .r15 = 1) :
@@ -330,11 +332,12 @@ theorem matrix_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc :
   have e1 : s1.gpr .r15 = 1 := (hcs _ (by decide)).trans h15
   refine WP.ite (M := isa) (σ.gpr .r9 == 0) hz (fun hb => ?_) fun hb => ?_
   · have h9 : σ.gpr .r9 = 0 := by simpa using hb
-    refine WP.mono (expandA_ok hP hc h1 h9 e1) fun s2 I => ⟨I.st, I.r01, fun h => ?_, I.bad⟩
+    refine WP.mono (expandA_ok hP hc h1 h9 e1) fun s2 I => ⟨I.st, I.r01, fun h => ?_, I.bad, fun _ => h9⟩
     obtain ⟨ok, fam⟩ := I.ok h
     exact ⟨I.st, ok, fun _ => fam, fun h => absurd h9 h⟩
   · have h9 : σ.gpr .r9 ≠ 0 := by simpa using hb
-    refine WP.block_nil ⟨h1, .inr e1, fun _ => ?_, fun h0 => absurd (h0.symm.trans e1) (by decide)⟩
+    refine WP.block_nil ⟨h1, .inr e1, fun _ => ?_, fun h0 => absurd (h0.symm.trans e1) (by decide),
+      fun h0 => absurd (h0.symm.trans e1) (by decide)⟩
     have hK := (hpre.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 h9).polys.2
     refine ⟨h1, fun e he => ?_, fun h => absurd h h9, fun _ i hi j hj => h1.polyK hpre h9 hi (by omega_using [hj]) (hK i hi j hj).2⟩
     have hl : 0 < p.ℓ := Nat.pos_of_ne_zero fun h => by rw [h, Nat.mul_zero] at he; exact absurd he (Nat.not_lt_zero _)

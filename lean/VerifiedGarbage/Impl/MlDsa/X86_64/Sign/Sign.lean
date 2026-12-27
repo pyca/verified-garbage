@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Frag
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Hint
 public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 
 /-!
@@ -357,11 +358,44 @@ def decode : Prog isa :=
 loop succeeded. -/
 def rest : Prog isa := .seq (decode P p) (.seq (signLoop P p) (ifOk (output P p)))
 
+/-! ### Wiping `scratch` -/
+
+/-- `r9 ← scratch + o`, `r10 ← n`, `xmm0 ← 0`: `zeroBlocks` then zeroes the `64 n` bytes from `scratch + o`. -/
+def wipeSetup (o n : Nat) : List Instr :=
+  [.lea .r9 (at_ .rbx o), .mov32 .r10 (.imm (BitVec.ofNat 32 n)), .xop (.bin .pxor .xmm0 .xmm0)]
+
+/-- The `64 n` bytes from `scratch + o`, zeroed. -/
+def wipe (o n : Nat) : Prog isa := .seq (.block (wipeSetup o n)) Impl.MlDsa.X86_64.Pack.zeroBlocks
+
+/-- The offset of `Â` in `scratch`, and of the `ℓ` polynomials after it, which signing never writes. -/
+abbrev oA : Nat := oP (13 + 3 * p.k + 2 * p.ℓ)
+abbrev oTail : Nat := oP (13 + 3 * p.k + 2 * p.ℓ + p.k * p.ℓ)
+
+/-- After `rest`: without the flag, the polynomials after `Â` zeroed, so that
+all of `scratch` from `Â` on is `Â` and zeros. -/
+def wipeTail : Prog isa := .seq (.block testFlag) (.ite .e (wipe (oTail p) (16 * p.ℓ)) (.block []))
+
+/-- If sampling `Â` failed (which it can only without the flag): `Â` and the
+polynomials after it zeroed. -/
+def wipeA : Prog isa := wipe (oA p) (16 * (p.k * p.ℓ + p.ℓ))
+
+/-- `topEpi`, keeping `scratch`'s address in `r9`, then what `zeroBlocks`
+needs to zero the part of `scratch` before `Â`, where the callee-saved
+registers were saved too. -/
+def epiWipe : List Instr :=
+  .mov32 .rax (.reg .r15) :: .mov .r9 (.reg .rbx) ::
+    ((List.range 4).map fun k => .mov (savedRegs.getD (5 - k) .rbx) (.mem (at_ .rbx (oSV + 8 * (5 - k))))) ++
+    ([.mov .rbx (.mem (at_ .rbx oSV)), .mov32 .r10 (.imm (BitVec.ofNat 32 (oA p / 64))),
+      .xop (.bin .pxor .xmm0 .xmm0)] : List Instr)
+
 end
 
-/-- `vg_mldsa{44,65,87}_sign` for the parameter set `p`, with the primitives `P`. -/
+/-- `vg_mldsa{44,65,87}_sign` for the parameter set `p`, with the primitives `P`:
+it returns with all of `scratch` zero but `Â`, which it leaves there when
+it sampled it (without the flag). -/
 def sign (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block pro) (.seq rndCopy (.seq (matrix P p) (.seq (ifOk (rest P p)) (.block topEpi))))
+  .seq (.block pro) (.seq rndCopy (.seq (matrix P p) (.seq (ifOkElse (.seq (rest P p) (wipeTail p)) (wipeA p))
+    (.seq (.block (epiWipe p)) Impl.MlDsa.X86_64.Pack.zeroBlocks))))
 
 /-- An entry of the signing function `c` on `μ`, named `n`: `r9` is the flag of
 the key at `rdi`, then a call of `c` with the arguments as they are (`callFlag`). -/
