@@ -13,7 +13,7 @@ public: the rows are at fixed offsets, `S[i]` is at the public index `i`,
 and the constants are at fixed offsets of a table (`VG_RC4_SSSE3`).
 
 The key schedule's step, with `S[i]` in `ecx` and the secret index `j` in
-`ebp`:
+`ebx`:
 
 * `head`: the index vector `X` (`xmm4`), `j`'s high nibble at the lane of
   its low nibble and `0x80` at the other lanes, and `S[i]` at that lane
@@ -46,7 +46,7 @@ it there), and `S[j]` by the second pass of the iteration before. With
   takes nothing, and the bit is flipped for the second half).
 
 So the loop runs an exchange ahead of the context with its indices: `esi`
-and `ebp` are the next `i` and `j`, and `last` gives back the last
+and `ebx` are the next `i` and `j`, and `last` gives back the last
 exchange's for the context.
 
 A row's registers are taken in turn (two pairs in the key schedule's pass,
@@ -57,8 +57,14 @@ upper halves of the registers are not known to be zero.
 
 The working space is the baseline's `scratch` (64 bytes): our caller's
 registers in its first 16 bytes, eight bytes for bytes out of a register
-at 16, `S[i]` at 24, the constants' address at 28, and the stream
-function's `S[j]` at 32, next `S[i]` at 36 and keystream index at 40.
+at 16, `S[i]` at 24, the constants' address at 28, the stream function's
+`S[j]` at 32, next `S[i]` at 36 and keystream index at 40, and at 44 the
+key schedule's key offset or the stream function's count of bytes done
+(`oCnt`), as the baseline's. `ebp` is not written. The analysis of constant
+time knows that count public only from its store: a store of a secret at an
+address it does not know (`iRow`'s row, the data byte) forgets what it knows
+of memory, so the count is held in a register across those stores and
+stored again after them.
 -/
 
 @[expose] public section
@@ -66,7 +72,7 @@ function's `S[j]` at 32, next `S[i]` at 36 and keystream index at 40.
 namespace VG.Impl.Rc4.X86.Ssse3
 
 open VG.X86
-open VG.Impl.Rc4.X86 (at_ imm save restore entry start finish)
+open VG.Impl.Rc4.X86 (at_ imm oCnt save restore entry start finish nextOff)
 
 /-- The table of constants' name. -/
 def tableName : String := "VG_RC4_SSSE3"
@@ -121,12 +127,12 @@ def x (op : XBinOp) (a b : XReg) : Instr := .xop (.bin op a b)
 def ld (d : XReg) (off : Nat) : Instr := .movdquLoad d (at_ .edi off)
 def stx (off : Nat) (r : XReg) : Instr := .movdquStore (at_ .edi off) r
 
-/-- `xmm4` := `X`, `xmm5` := `S[i]` (`ecx`) at the lane of `j`'s (`ebp`) low
+/-- `xmm4` := `X`, `xmm5` := `S[i]` (`ecx`) at the lane of `j`'s (`ebx`) low
 nibble. Clobbers `eax`, `xmm0` and `xmm1`. -/
 def head : List Instr :=
-  [.mov .eax (.reg .ebp), .alu .and .eax (imm 15), .xop (.movd .xmm0 .eax), x .pxor .xmm1 .xmm1,
+  [.mov .eax (.reg .ebx), .alu .and .eax (imm 15), .xop (.movd .xmm0 .eax), x .pxor .xmm1 .xmm1,
    x .pshufb .xmm0 .xmm1, tb .xmm1 (oI 0), x .pxor .xmm1 .xmm0, .xop (.movd .xmm5 .ecx), x .pshufb .xmm5 .xmm1,
-   tb .xmm4 oT, .mov .eax (.reg .ebp), .shift .shr .eax 4, .xop (.movd .xmm0 .eax), x .por .xmm4 .xmm0,
+   tb .xmm4 oT, .mov .eax (.reg .ebx), .shift .shr .eax 4, .xop (.movd .xmm0 .eax), x .por .xmm4 .xmm0,
    x .pshufb .xmm4 .xmm1]
 
 /-- A row's mask, the bytes that change, and the row stored: the mask and
@@ -146,7 +152,7 @@ def swapRows : List Instr := (List.range 8).flatMap swapPair
 /-- `eax` := the old `S[j]`, with the working space's address in `edx`.
 Clobbers `xmm3` and `xmm7`. -/
 def sj : List Instr :=
-  [.mov .eax (.reg .ebp), .alu .and .eax (imm 15), .xop (.movd .xmm7 .eax), x .pshufb .xmm3 .xmm7,
+  [.mov .eax (.reg .ebx), .alu .and .eax (imm 15), .xop (.movd .xmm7 .eax), x .pshufb .xmm3 .xmm7,
    .mov .edx (.mem (at_ .esp 16)), .movqStore (at_ .edx sSlot) .xmm3, .movzx8 .eax (at_ .edx sSlot),
    .alu .xor .eax (.mem (at_ .edx sSi))]
 
@@ -190,36 +196,41 @@ space. -/
 def nextSi : List Instr :=
   [.mov .ecx (.reg .esi), .alu .add .ecx (imm 1), .alu .and .ecx (imm 255),
    .mov .eax (.reg .edi), .alu .add .eax (.reg .ecx), .movzx8 .eax (at_ .eax 0),
-   .alu .xor .ecx (.reg .ebp), .alu .sub .ecx (imm 1), .alu .sbb .ecx (.reg .ecx),
+   .alu .xor .ecx (.reg .ebx), .alu .sub .ecx (imm 1), .alu .sbb .ecx (.reg .ecx),
    .mov .edx (.mem (at_ .esp 16)), .store (at_ .edx sNext) .eax, .alu .xor .eax (.mem (at_ .edx sSi)),
    .alu .and .eax (.reg .ecx), .alu .xor .eax (.mem (at_ .edx sNext)), .store (at_ .edx sNext) .eax]
 
 /-- `ecx` := `S[i] ^ S[j]`, the constants' address to `edx`, and the row of
-the public `i` exclusive-ored with that difference at `i`'s lane. -/
+the public `i` exclusive-ored with that difference at `i`'s lane. The count
+of bytes done is held in `ecx` while the row is stored, and stored again
+after it. -/
 def iRow : List Instr :=
   [.mov .ecx (.mem (at_ .edx sSj)), .alu .xor .ecx (.mem (at_ .edx sSi)), .mov .edx (.mem (at_ .edx sTab)),
-   .xop (.movd .xmm7 .ecx), .mov .eax (.reg .esi), .alu .and .eax (imm 15), .xop (.movd .xmm0 .eax),
+   .xop (.movd .xmm7 .ecx), .mov .ecx (.mem (at_ .esp 16)), .mov .ecx (.mem (at_ .ecx oCnt)),
+   .mov .eax (.reg .esi), .alu .and .eax (imm 15), .xop (.movd .xmm0 .eax),
    x .pxor .xmm1 .xmm1, x .pshufb .xmm0 .xmm1, tb .xmm1 (oI 0), x .pxor .xmm1 .xmm0, x .pshufb .xmm7 .xmm1,
    .mov .eax (.reg .esi), .alu .and .eax (imm 240), .alu .add .eax (.reg .edi),
-   .movdquLoad .xmm3 (at_ .eax 0), x .pxor .xmm3 .xmm7, .movdquStore (at_ .eax 0) .xmm3]
+   .movdquLoad .xmm3 (at_ .eax 0), x .pxor .xmm3 .xmm7, .movdquStore (at_ .eax 0) .xmm3,
+   .mov .eax (.mem (at_ .esp 16)), .store (at_ .eax oCnt) .ecx, .mov .ecx (.mem (at_ .eax sSj)),
+   .alu .xor .ecx (.mem (at_ .eax sSi))]
 
 /-- The index of the keystream byte to `eax`, and the next `i`, `S[i]` and
 `j`. -/
 def advance : List Instr :=
   [.mov .edx (.mem (at_ .esp 16)), .mov .eax (.mem (at_ .edx sSj)), .alu .add .eax (.mem (at_ .edx sSi)),
    .alu .and .eax (imm 255), .alu .add .esi (imm 1), .alu .and .esi (imm 255),
-   .mov .ecx (.mem (at_ .edx sNext)), .store (at_ .edx sSi) .ecx, .alu .add .ebp (.reg .ecx),
-   .alu .and .ebp (imm 255)]
+   .mov .ecx (.mem (at_ .edx sNext)), .store (at_ .edx sSi) .ecx, .alu .add .ebx (.reg .ecx),
+   .alu .and .ebx (imm 255)]
 
 /-- The second pass: `eax` := the table's byte at `eax`, and the table's
-byte at `ebp` to its slot, with the working space's address in `edx`. -/
+byte at `ebx` to its slot, with the working space's address in `edx`. -/
 def read2 : List Instr :=
-  ([.store (at_ .edx sT) .eax, .mov .ecx (.reg .ebp), .alu .and .ecx (imm 15), .shift .ror .ecx 24,
+  ([.store (at_ .edx sT) .eax, .mov .ecx (.reg .ebx), .alu .and .ecx (imm 15), .shift .ror .ecx 24,
     .alu .and .eax (imm 15), .alu .or .eax (.reg .ecx), .xop (.movd .xmm7 .eax)] : List Instr) ++
     readHalf 0 ++ readHalf 1 ++
   ([.mov .eax (.mem (at_ .edx sT)), .mov .ecx (.reg .eax), .shift .shr .ecx 3, .alu .and .ecx (imm 14),
     .alu .and .eax (imm 128), .alu .or .eax (.reg .ecx), .store (at_ .edx sT) .eax,
-    .mov .eax (.reg .ebp), .mov .ecx (.reg .eax), .shift .shr .ecx 3, .alu .and .ecx (imm 14),
+    .mov .eax (.reg .ebx), .mov .ecx (.reg .eax), .shift .shr .ecx 3, .alu .and .ecx (imm 14),
     .alu .and .eax (imm 128), .alu .or .eax (.reg .ecx), .alu .or .eax (imm 1), .shift .ror .eax 24,
     .alu .or .eax (.mem (at_ .edx sT)), .xop (.movd .xmm7 .eax),
     x .pshufb .xmm1 .xmm7, .mov .eax (.reg .edx), .mov .edx (.mem (at_ .eax sTab)), tb .xmm5 oH,
@@ -236,16 +247,13 @@ def loadSi : List Instr :=
 /-- A row of the identity permutation. -/
 def identityRow (r : Nat) : List Instr := [tb .xmm0 (oI r), stx (16 * r) .xmm0]
 
-/-- `j += S[i] + key[off]`, the swap, the next key offset and `i`, as the
-baseline's `scheduleStep`. -/
+/-- `j += S[i] + key[off]` (the key offset read from `scratch[44]`, whose
+address `loadSi` leaves in `eax`), the swap, the next key offset and `i`, as
+the baseline's `scheduleStep`. -/
 def scheduleStep : List Instr :=
-  loadSi ++ ([.alu .add .ebp (.reg .ecx), .mov .eax (.mem (at_ .esp 4)), .alu .add .eax (.reg .ebx),
-    .movzx8 .eax (at_ .eax 0), .alu .add .ebp (.reg .eax), .alu .and .ebp (imm 255)] : List Instr) ++
-    head ++ swapRows ++ sj ++
-    ([.alu .add .ebx (imm 1), .mov .edx (.mem (at_ .esp 8)), .alu .cmp .ebx (.reg .edx),
-      .mov .edx (imm 0), .alu .sbb .edx (.reg .edx), .alu .and .ebx (.reg .edx),
-      .mov .edx (.reg .edi), .alu .add .edx (.reg .esi), .store8 (at_ .edx 0) .al,
-      .alu .add .esi (imm 1), .alu .cmp .esi (imm 256)] : List Instr)
+  loadSi ++ ([.alu .add .ebx (.reg .ecx), .mov .eax (.mem (at_ .eax oCnt)), .alu .add .eax (.mem (at_ .esp 4)),
+    .movzx8 .eax (at_ .eax 0), .alu .add .ebx (.reg .eax), .alu .and .ebx (imm 255)] : List Instr) ++
+    head ++ swapRows ++ sj ++ nextOff ++ ([.alu .add .esi (imm 1), .alu .cmp .esi (imm 256)] : List Instr)
 
 /-- The constants' address to its slot and to `edx`, after `symPush` took it into `eax`. -/
 def keepTable : List Instr :=
@@ -256,7 +264,8 @@ def initValid : Prog isa :=
   .seq (.block (save ++ ([.mov .edi (.mem (at_ .esp 12))] : List Instr)))
     (.seq (.frame (.symPush .eax tableName) (.block []) (.pop .ecx 1))
       (.seq (.block (keepTable ++ (List.range 16).flatMap identityRow ++
-          ([.mov .esi (imm 0), .mov .ebx (imm 0), .mov .ebp (imm 0)] : List Instr)))
+          ([.mov .esi (imm 0), .mov .ebx (imm 0), .mov .ecx (.mem (at_ .esp 16)),
+            .store (at_ .ecx oCnt) .ebx] : List Instr)))
         (.seq (.loop (.block scheduleStep) .ne)
           (.block (([.mov .eax (imm 0), .store8 (at_ .edi 256) .al, .store8 (at_ .edi 257) .al] :
             List Instr) ++ restore)))))
@@ -271,22 +280,29 @@ def init : Prog isa :=
 /-- The first `i`, `S[i]`, `j` and `S[j]`, before the loop. -/
 def first : List Instr :=
   ([.alu .add .esi (imm 1), .alu .and .esi (imm 255)] : List Instr) ++ loadSi ++
-    ([.alu .add .ebp (.reg .ecx), .alu .and .ebp (imm 255), .mov .edx (.mem (at_ .esp 16)),
+    ([.alu .add .ebx (.reg .ecx), .alu .and .ebx (imm 255), .mov .edx (.mem (at_ .esp 16)),
       .mov .eax (imm 0)] : List Instr) ++ read2
 
-/-- One byte: the exchange at `i` (`esi`) and `j` (`ebp`), whose bytes are
+/-- The keystream byte (`eax`) exclusive-ored into the data byte at the
+count of bytes done (`scratch[44]`, held in `edx`, which holds the byte's
+address meanwhile), and the count incremented, stored after the data byte
+and compared with the length. -/
+def xorData : List Instr :=
+  [.mov .edx (.mem (at_ .esp 16)), .mov .edx (.mem (at_ .edx oCnt)), .alu .add .edx (.mem (at_ .esp 8)),
+   .movzx8 .ecx (at_ .edx 0), .alu .xor .ecx (.reg .eax), .store8 (at_ .edx 0) .cl,
+   .alu .sub .edx (.mem (at_ .esp 8)), .alu .add .edx (imm 1), .mov .ecx (.mem (at_ .esp 16)),
+   .store (at_ .ecx oCnt) .edx, .mov .ecx (.mem (at_ .esp 12)), .alu .cmp .edx (.reg .ecx)]
+
+/-- One byte: the exchange at `i` (`esi`) and `j` (`ebx`), whose bytes are
 in their slots; the next `i`, `S[i]` and `j`; then the keystream byte
-`S[S[i] + S[j]]`, exclusive-ored into data byte `ebx`, with the next `S[j]`. -/
+`S[S[i] + S[j]]`, exclusive-ored into the data byte, with the next `S[j]`. -/
 def applyStep : List Instr :=
-  nextSi ++ iRow ++ head ++ xorRows ++ advance ++ read2 ++
-    ([.mov .ecx (.mem (at_ .esp 8)), .alu .add .ecx (.reg .ebx), .movzx8 .edx (at_ .ecx 0),
-      .alu .xor .edx (.reg .eax), .store8 (at_ .ecx 0) .dl,
-      .alu .add .ebx (imm 1), .mov .edx (.mem (at_ .esp 12)), .alu .cmp .ebx (.reg .edx)] : List Instr)
+  nextSi ++ iRow ++ head ++ xorRows ++ advance ++ read2 ++ xorData
 
 /-- The indices of the last exchange, from the next ones. -/
 def last : List Instr :=
   [.alu .sub .esi (imm 1), .alu .and .esi (imm 255), .mov .edx (.mem (at_ .esp 16)),
-   .alu .sub .ebp (.mem (at_ .edx sSi)), .alu .and .ebp (imm 255)]
+   .alu .sub .ebx (.mem (at_ .edx sSi)), .alu .and .ebx (imm 255)]
 
 /-- The stream function after its entry, for data that is not empty. -/
 def applyRest : Prog isa :=
