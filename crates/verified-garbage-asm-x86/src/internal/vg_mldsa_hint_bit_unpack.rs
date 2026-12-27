@@ -15,7 +15,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa_hint_bit_unpack() {
 20:
 .base64 "iQGDwQSD6gE="
 jne 20b
-.base64 "i0wkIIt8JBSLVCQYK1QkHIn+A3QkHIlUJBiJdCQkvgEAAAA="
+.base64 "i0wkIIt8JBSLVCQYK1QkHIn+A3QkHIlUJBiJdCQk"
 21:
 .base64 "i1QkJA+2GjnD"
 jb 22f
@@ -25,17 +25,17 @@ jb 24f
 jb 26f
 jmp 27f
 26:
-.base64 "ifoBwg+2KgHtAe0BzYl1AIPAATnY"
+.base64 "ifoBwg+2MgH2AfYBzroBAAAAiRaDwAE52A=="
 jb 28f
 jmp 29f
 28:
 210:
-.base64 "ifoBwg+2KoPqAQ+2Ejnq"
+.base64 "ifoBwg+2MoPqAQ+2Ejny"
 jb 211f
 .base64 "uAABAAA="
 jmp 212f
 211:
-.base64 "Ae0B7QHNiXUAg8AB"
+.base64 "AfYB9gHOugEAAACJFoPAAQ=="
 212:
 .base64 "Odg="
 jb 210b

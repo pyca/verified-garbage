@@ -25,7 +25,6 @@ vg_mldsa_hint_bit_unpack:
 	add esi, DWORD PTR [esp+28]
 	mov DWORD PTR [esp+24], edx
 	mov DWORD PTR [esp+36], esi
-	mov esi, 1
 21:
 	mov edx, DWORD PTR [esp+36]
 	movzx ebx, BYTE PTR [edx]
@@ -40,11 +39,12 @@ vg_mldsa_hint_bit_unpack:
 26:
 	mov edx, edi
 	add edx, eax
-	movzx ebp, BYTE PTR [edx]
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, ecx
-	mov DWORD PTR [ebp], esi
+	movzx esi, BYTE PTR [edx]
+	add esi, esi
+	add esi, esi
+	add esi, ecx
+	mov edx, 1
+	mov DWORD PTR [esi], edx
 	add eax, 1
 	cmp eax, ebx
 	jb 28f
@@ -53,18 +53,19 @@ vg_mldsa_hint_bit_unpack:
 210:
 	mov edx, edi
 	add edx, eax
-	movzx ebp, BYTE PTR [edx]
+	movzx esi, BYTE PTR [edx]
 	sub edx, 1
 	movzx edx, BYTE PTR [edx]
-	cmp edx, ebp
+	cmp edx, esi
 	jb 211f
 	mov eax, 256
 	jmp 212f
 211:
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, ecx
-	mov DWORD PTR [ebp], esi
+	add esi, esi
+	add esi, esi
+	add esi, ecx
+	mov edx, 1
+	mov DWORD PTR [esi], edx
 	add eax, 1
 212:
 	cmp eax, ebx
