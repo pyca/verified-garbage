@@ -1249,7 +1249,7 @@ def CallWipeSOk (fr : Frames) (A : Abi isa) (p : String) (L : List String) : Pro
     BodyOk p body →
     (sig.words A.ptrBits).length ≤ 8 → Sig.noLists sig.params = true →
     sig.params = ps₁ ++ (nm, .array true e k) :: ps₂ → i = (ps₁.flatMap fun p => p.2.words 64).length →
-    n ≤ k * e.size → n < 2 ^ 16 →
+    n ≤ k * e.size → n < 2 ^ 32 →
     (∀ vs m₁ m₂, vs.length = (sig.words A.ptrBits).length →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words A.ptrBits) pre vs m₁ → Curry.apply (sig.words A.ptrBits) pre vs m₂) →

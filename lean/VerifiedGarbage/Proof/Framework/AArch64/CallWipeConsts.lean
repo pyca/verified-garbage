@@ -99,7 +99,7 @@ theorem Verified.callWipeC' {post' : sig.Post abi.ptrBits} {name zname : String}
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     (hps : sig.params = ps₁ ++ (nm, .array true e k) :: ps₂)
     (hi : i = (ps₁.flatMap fun p => p.2.words 64).length)
-    (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 16)
+    (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 32)
     (hd : 16 * body.aarch64Depth ≤ stack) (hzdit : zcode.all (fun i => !i.touchesDit) = true)
     (hzd : 16 * zcode.aarch64Depth ≤ zst) (hzs : zst ≤ stack)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
@@ -192,7 +192,7 @@ theorem Verified.callWipeC {name zname : String} {body zcode : Prog isa} {zst : 
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     (hps : sig.params = ps₁ ++ (nm, .array true e k) :: ps₂)
     (hi : i = (ps₁.flatMap fun p => p.2.words 64).length)
-    (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 16)
+    (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 32)
     (hd : 16 * body.aarch64Depth ≤ stack) (hzdit : zcode.all (fun i => !i.touchesDit) = true)
     (hzd : 16 * zcode.aarch64Depth ≤ zst) (hzs : zst ≤ stack)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →

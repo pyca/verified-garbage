@@ -12,7 +12,8 @@ the zeroize function `zname`, whose code is `zcode`, and returns what `name`
 returned. It allocates a frame of 32 bytes: the return address (`x30`, which
 each call replaces) at `sp`, the buffer's address at `sp + 8`, saved before
 the first call, and `name`'s result at `sp + 16`, saved across the second.
-`n` is a 16-bit immediate (`movz`).
+`n` is below `2 ^ 32`: a `movz`, and a `movk` of its upper half where that
+is not zero.
 
 The same shape as x86-64's (`Impl/CallWipe/X86_64.lean`), with the return
 address saved too: a call on AArch64 leaves it in `x30`, not on the stack.
@@ -28,9 +29,12 @@ open VG.AArch64
 buffer's address. -/
 def saveArg (r : Reg) : List Instr := [.strSp .x30 0, .strSp r 8]
 
-/-- `str x0, [sp, #16]; ldr x0, [sp, #8]; movz x1, #n`: save the result, and
-pass the buffer's address and `n` to the zeroize function. -/
-def zeroArgs (n : Nat) : List Instr := [.strSp .x0 16, .ldrSp .x0 8, .movz .x .x1 n 0]
+/-- `str x0, [sp, #16]; ldr x0, [sp, #8]; movz x1, #n` (and
+`movk x1, #(n >> 16), lsl #16` where `n ≥ 2 ^ 16`): save the result, and pass
+the buffer's address and `n` to the zeroize function. -/
+def zeroArgs (n : Nat) : List Instr :=
+  if n < 2 ^ 16 then [.strSp .x0 16, .ldrSp .x0 8, .movz .x .x1 n 0]
+  else [.strSp .x0 16, .ldrSp .x0 8, .movz .x .x1 n 0, .movk .x .x1 (n / 2 ^ 16 : Nat) 1]
 
 /-- `ldr x0, [sp, #16]; ldr x30, [sp]`: restore the result and the return
 address. -/
