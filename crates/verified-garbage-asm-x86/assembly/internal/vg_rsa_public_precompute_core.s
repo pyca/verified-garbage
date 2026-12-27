@@ -80,31 +80,31 @@ vg_rsa_public_precompute_core:
 	mov ecx, ebx
 	mov eax, ebx
 	mul ecx
-	mov ebp, 2
-	sub ebp, eax
+	mov edx, 2
+	sub edx, eax
 	mov eax, ecx
-	mul ebp
+	mul edx
 	mov ecx, eax
 	mov eax, ebx
 	mul ecx
-	mov ebp, 2
-	sub ebp, eax
+	mov edx, 2
+	sub edx, eax
 	mov eax, ecx
-	mul ebp
+	mul edx
 	mov ecx, eax
 	mov eax, ebx
 	mul ecx
-	mov ebp, 2
-	sub ebp, eax
+	mov edx, 2
+	sub edx, eax
 	mov eax, ecx
-	mul ebp
+	mul edx
 	mov ecx, eax
 	mov eax, ebx
 	mul ecx
-	mov ebp, 2
-	sub ebp, eax
+	mov edx, 2
+	sub edx, eax
 	mov eax, ecx
-	mul ebp
+	mul edx
 	mov ecx, eax
 	mov eax, 0
 	sub eax, ecx

@@ -79,7 +79,7 @@ theorem newton_ok (s : State) :
   refine wp_movS rfl fun _s₇ u₇ _ => WP.block_nil ⟨?_, ?_, ?_⟩
   · rw [u₇.gpr, m₆.eax, u₅.gpr, u₄.other .ecx (by decide), u₃.other .ecx (by decide),
       m₂.other .ecx (by decide) (by decide), u₁.other .ecx (by decide),
-      u₅.other .ebp (by decide), u₄.gpr, u₃.gpr, u₃.other .eax (by decide),
+      u₅.other .edx (by decide), u₄.gpr, u₃.gpr, u₃.other .eax (by decide),
       m₂.eax, u₁.gpr, u₁.other .ecx (by decide)]
     exact Int.emod_eq_emod_iff_emod_sub_eq_zero.mp (newton_val _ _)
   · exact (((((u₁.keeps.mono (by decide) |>.widen m₂.keeps).widen u₃.keeps).widen

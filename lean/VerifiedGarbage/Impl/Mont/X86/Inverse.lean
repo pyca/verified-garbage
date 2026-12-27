@@ -10,10 +10,11 @@ namespace VG.Impl.Mont.X86.Dynamic
 
 open VG VG.X86 VG.Impl.Mont.X86
 
-/-- Newton iteration, `ecx := ecx * (2 - ebx * ecx)`. -/
+/-- Newton iteration, `ecx := ecx * (2 - ebx * ecx)`. The factor goes in
+`edx`, which the first product's high word leaves free. -/
 def newton : List Instr :=
-  [.mov .eax (.reg .ebx), .mul .ecx, .mov .ebp (.imm 2),
-   .alu .sub .ebp (.reg .eax), .mov .eax (.reg .ecx), .mul .ebp,
+  [.mov .eax (.reg .ebx), .mul .ecx, .mov .edx (.imm 2),
+   .alu .sub .edx (.reg .eax), .mov .eax (.reg .ecx), .mul .edx,
    .mov .ecx (.reg .eax)]
 
 /-- Negative inverse of the odd word in `ebx`, returned in `eax`. Four

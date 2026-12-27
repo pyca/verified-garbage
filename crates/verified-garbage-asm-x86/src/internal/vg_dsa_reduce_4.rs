@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_reduce_4() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkBIlYCIlwDIloEIl4FInHi0QkEItMJAyJRxiJTxyLX0CJ2YnY9+G9AgAAACnFicj35YnBidj34b0CAAAAKcWJyPflicGJ2PfhvQIAAAApxYnI9+WJwYnY9+G9AgAAACnFicj35YnBuAAAAAApyIkHuAAAAACJ+oPqIA=="
+        r#".base64 "i0QkBIlYCIlwDIloEIl4FInHi0QkEItMJAyJRxiJTxyLX0CJ2YnY9+G6AgAAACnCicj34onBidj34boCAAAAKcKJyPfiicGJ2PfhugIAAAApwonI9+KJwYnY9+G6AgAAACnCicj34onBuAAAAAApyIkHuAAAAACJ+oPqIA=="
 20:
 .base64 "iYI4AQAAg8IEOfo="
 jne 20b
