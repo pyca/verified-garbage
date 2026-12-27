@@ -86,7 +86,7 @@ theorem lanes_call {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p))
   have cs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r := tp.cs
   refine ⟨⟨⟨by rw [cs _ (by simp [calleeSaved]), hl.esp], by rw [cs _ (by simp [calleeSaved]), hl.ebx],
     by rw [tp.rd, hl.rd], by rw [tp.wr, hl.wr]⟩, by rw [cs _ (by simp [calleeSaved]), hl.esi],
-    by rw [cs _ (by simp [calleeSaved]), hl.edi], by rw [cs _ (by simp [calleeSaved]), hl.ebp]⟩,
+    by rw [cs _ (by simp [calleeSaved]), hl.edi]⟩,
     KL.frame h₀ hp hst' htt (Nat.le_of_lt hu) kl (Frame.pts fr (thP_leafL hst h₀)), fr,
     fun k' hk' ty x M hf hm => ⟨?_, ?_⟩⟩
   · rw [Lfield, keepR h₀ fr hok (by rw [laneA_eq, oSigTmp_eq]; omega_using [hk', hn32])

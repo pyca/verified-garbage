@@ -163,12 +163,10 @@ vg_slhdsa_shake_fors_256s:
 	movdqu XMMWORD PTR [edx+464], xmm0
 	mov edi, 0
 21:
-	mov ebp, 0
 22:
 	mov ecx, esi
 	imul ecx, ecx, 16384
 	add ecx, edi
-	add ecx, ebp
 	mov eax, 100663296
 	mov DWORD PTR [ebx+3344], eax
 	mov eax, DWORD PTR [esp+24]
@@ -252,7 +250,6 @@ vg_slhdsa_shake_fors_256s:
 	imul edx, edx, 480
 	add edx, DWORD PTR [esp+20]
 	mov eax, edi
-	add eax, ebp
 	add eax, 0
 	xor eax, DWORD PTR [ebx+2656]
 	sub eax, 1
@@ -292,7 +289,6 @@ vg_slhdsa_shake_fors_256s:
 	xor eax, DWORD PTR [edx+28]
 	mov DWORD PTR [edx+28], eax
 	mov eax, edi
-	add eax, ebp
 	add eax, 1
 	xor eax, DWORD PTR [ebx+2656]
 	sub eax, 1
@@ -332,7 +328,6 @@ vg_slhdsa_shake_fors_256s:
 	xor eax, DWORD PTR [edx+28]
 	mov DWORD PTR [edx+28], eax
 	mov eax, edi
-	add eax, ebp
 	add eax, 2
 	xor eax, DWORD PTR [ebx+2656]
 	sub eax, 1
@@ -372,7 +367,6 @@ vg_slhdsa_shake_fors_256s:
 	xor eax, DWORD PTR [edx+28]
 	mov DWORD PTR [edx+28], eax
 	mov eax, edi
-	add eax, ebp
 	add eax, 3
 	xor eax, DWORD PTR [ebx+2656]
 	sub eax, 1
@@ -434,7 +428,8 @@ vg_slhdsa_shake_fors_256s:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, ebp
+	mov edx, edi
+	and edx, 511
 	imul edx, edx, 32
 	add edx, ebx
 	movdqu xmm1, XMMWORD PTR [ebx+3360]
@@ -453,9 +448,13 @@ vg_slhdsa_shake_fors_256s:
 	movdqu XMMWORD PTR [edx+12736], xmm1
 	movdqu xmm1, XMMWORD PTR [ebx+3760]
 	movdqu XMMWORD PTR [edx+12752], xmm1
-	add ebp, 4
-	cmp ebp, 512
-	jb 22b
+	add edi, 4
+	mov eax, edi
+	and eax, 511
+	cmp eax, 0
+	jne 22b
+	sub edi, 512
+	mov DWORD PTR [ebx+2664], edi
 	mov ecx, esi
 	imul ecx, ecx, 16384
 	add ecx, edi
@@ -473,13 +472,13 @@ vg_slhdsa_shake_fors_256s:
 	mov edx, esi
 	imul edx, edx, 480
 	add edx, DWORD PTR [esp+20]
-	mov ebp, edx
-	add ebp, 32
+	mov edi, edx
+	add edi, 32
 	mov eax, ebx
 	add eax, 12640
 	mov ecx, 512
 	mov edx, 0
-	push ebp
+	push edi
 	push edx
 	push ecx
 	push eax
@@ -488,6 +487,7 @@ vg_slhdsa_shake_fors_256s:
 	pop eax
 	pop eax
 	pop eax
+	mov edi, DWORD PTR [ebx+2664]
 	mov edx, edi
 	shr edx, 9
 	imul edx, edx, 32
@@ -644,13 +644,13 @@ vg_slhdsa_shake_fors_256s:
 	mov edx, esi
 	imul edx, edx, 480
 	add edx, DWORD PTR [esp+20]
-	mov ebp, edx
-	add ebp, 320
+	mov edi, edx
+	add edi, 320
 	mov eax, ebx
 	add eax, 12640
 	mov ecx, 32
 	mov edx, 9
-	push ebp
+	push edi
 	push edx
 	push ecx
 	push eax

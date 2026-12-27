@@ -40,7 +40,7 @@ structure LvC (tt z0 h base cap idx : Nat) (s₀ s : State) : Prop extends RB s�
   eax : s.gpr .eax = Sb s₀ + BitVec.ofNat 32 Layout.oN
   ecx : s.gpr .ecx = BitVec.ofNat 32 (2 ^ h)
   edx : s.gpr .edx = BitVec.ofNat 32 z0
-  ebp : s.gpr .ebp = Gb s₀ + BitVec.ofNat 32 (tt * D p + p.n + z0 * p.n)
+  edi : s.gpr .edi = Gb s₀ + BitVec.ofNat 32 (tt * D p + p.n + z0 * p.n)
   v0 : varAt s.mem (Sa s₀) 4 0 = idx / 2 ^ z0
   v5 : varAt s.mem (Sa s₀) 4 5 = cap / 2 ^ z0
   v6 : varAt s.mem (Sa s₀) 4 6 = base / 2 ^ (z0 + 1)
@@ -66,7 +66,7 @@ structure LvPost (tt z0 h base cap idx : Nat) (s₀ s s' : State) : Prop where
         (nodesAt p s.mem (at' (Sa s₀) Layout.oN) (2 ^ h)) r) (cap / 2 ^ (z0 + r)) idx (z0 + r))
 
 /-- The arguments of `levels`, pushed. -/
-abbrev lvRs : List Reg := [.ebp, .edx, .ecx, .eax]
+abbrev lvRs : List Reg := [.edi, .edx, .ecx, .eax]
 
 section
 variable {p stack} {s₀ : State} {stkL : Nat} (hp : PF p) (hst : 36 + stkL ≤ stack) (h₀ : FP p stack s₀)
@@ -173,7 +173,7 @@ theorem lv_pre {tt z0 h base cap idx : Nat} (htt : tt < p.k) (h1 : 1 ≤ h) (hzh
   have a1 : arg (pushed lvRs s).callEntry 1 = BitVec.ofNat 32 (2 ^ h) := by rw [carg 1 (by decide)]; exact H.ecx
   have a2 : arg (pushed lvRs s).callEntry 2 = BitVec.ofNat 32 z0 := by rw [carg 2 (by decide)]; exact H.edx
   have a3 : arg (pushed lvRs s).callEntry 3 = Gb s₀ + BitVec.ofNat 32 (tt * D p + p.n + z0 * p.n) := by
-    rw [carg 3 (by decide)]; exact H.ebp
+    rw [carg 3 (by decide)]; exact H.edi
   have hh : (arg (pushed lvRs s).callEntry 1).toNat.log2 = h := by
     rw [a1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [h2h]), Nat.log2_two_pow]
   have hz : (arg (pushed lvRs s).callEntry 2).toNat = z0 := by
@@ -283,7 +283,7 @@ theorem lv_e {tt z0 h base cap idx : Nat} {s : State} (H : LvC p stack tt z0 h b
     LvE p s₀ tt z0 h s ((pushed lvRs s).callEntry.withRegions rd wr) := by
   obtain ⟨cbx, csp, carg, -, cfr⟩ := lv_entry hst h₀ H.toRB
   exact ⟨cbx, csp, (carg 0 (by decide)).trans H.eax, (carg 1 (by decide)).trans H.ecx,
-    (carg 2 (by decide)).trans H.edx, (carg 3 (by decide)).trans H.ebp, cfr⟩
+    (carg 2 (by decide)).trans H.edx, (carg 3 (by decide)).trans H.edi, cfr⟩
 
 end
 

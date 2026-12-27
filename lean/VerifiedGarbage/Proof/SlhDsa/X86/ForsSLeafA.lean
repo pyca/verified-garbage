@@ -48,12 +48,11 @@ structure RB (s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = (P0 s₀).wr
 
-/-- The registers of the leaves' loop: the tree, the subtree's first leaf,
-the group's first leaf. -/
+/-- The registers of the leaves' loop: the tree, and the group's first leaf
+in the tree (the subtree's first leaf plus the group's in the subtree). -/
 structure LC (tt u j : Nat) (s : State) : Prop extends RB s₀ s where
   esi : s.gpr .esi = BitVec.ofNat 32 tt
-  edi : s.gpr .edi = BitVec.ofNat 32 (u * 2 ^ sA p)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (4 * j)
+  edi : s.gpr .edi = BitVec.ofNat 32 (u * 2 ^ sA p + 4 * j)
 
 /-- Lane `k'`'s address fields: the type `ty`, the key pair, the height 0,
 the index `X + k'`. -/
@@ -139,16 +138,15 @@ theorem bL1_wp {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (hj :
   have hokL := leafL_ok hp hst h₀ htt
   have hokA : ∀ x ∈ lanesA p, x.Ok (lay p stack s₀) := fun x hx => hokL x (lanesA_leafL hx)
   simp only [bL1, leafIdx, LL, Impl.SlhDsa.X86.Shake.layout, List.cons_append, List.nil_append]
-  refine wp_mov fun u₁ e₁ => wp_imul3 fun u₂ e₂ => wp_add fun u₃ e₃ _ => wp_add fun u₄ e₄ _ => ?_
+  refine wp_mov fun u₁ e₁ => wp_imul3 fun u₂ e₂ => wp_add fun u₄ e₄ _ => ?_
   have g₄ : ∀ r, r ≠ .ecx → u₄.gpr r = s.gpr r := fun r hr => by
-    rw [e₄.other _ hr, e₃.other _ hr, e₂.other _ hr, e₁.other _ hr]
+    rw [e₄.other _ hr, e₂.other _ hr, e₁.other _ hr]
   have c₄ : u₄.gpr .ecx = BitVec.ofNat 32 (lx p tt u j) := by
-    rw [e₄.gpr, e₃.gpr, e₂.gpr, e₁.gpr, e₃.other _ (by decide), e₂.other _ (by decide), e₁.other _ (by decide),
-      e₂.other _ (by decide), e₁.other _ (by decide), h.esi, h.edi, h.ebp, BitVec.ofNat_mul_ofNat,
-      BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat]
-  have m₄ : u₄.mem = s.mem := by rw [e₄.mem, e₃.mem, e₂.mem, e₁.mem]
-  have r₄ : u₄.rd = s.rd := by rw [e₄.rd, e₃.rd, e₂.rd, e₁.rd]
-  have w₄ : u₄.wr = s.wr := by rw [e₄.wr, e₃.wr, e₂.wr, e₁.wr]
+    rw [e₄.gpr, e₂.gpr, e₁.gpr, e₂.other _ (by decide), e₁.other _ (by decide), h.esi, h.edi, BitVec.ofNat_mul_ofNat,
+      BitVec.ofNat_add_ofNat, ← Nat.add_assoc]
+  have m₄ : u₄.mem = s.mem := by rw [e₄.mem, e₂.mem, e₁.mem]
+  have r₄ : u₄.rd = s.rd := by rw [e₄.rd, e₂.rd, e₁.rd]
+  have w₄ : u₄.wr = s.wr := by rw [e₄.wr, e₂.wr, e₁.wr]
   let P : Nat → State → Prop := fun k' v => (∀ r, r ≠ .eax → r ≠ .edx → v.gpr r = u₄.gpr r) ∧ v.rd = u₄.rd ∧
     v.wr = u₄.wr ∧ Frame ((lanesA p).map (Pt.reg (lay p stack s₀))) u₄.mem v.mem ∧
     ∀ k'' < k', Lfield p s₀ 6 (lx p tt u j) k'' v.mem ∧ Lmsg p s₀ k'' (skS p s₀) v.mem
@@ -205,7 +203,7 @@ theorem bL1_wp {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (hj :
       rw [gv r h₁ h₂, g₄ r h₃]
     refine ⟨⟨⟨by rw [gs _ (by decide) (by decide) (by decide), h.esp], by rw [gs _ (by decide) (by decide) (by decide), h.ebx],
       by rw [rv, r₄, h.rd], by rw [wv, w₄, h.wr]⟩, by rw [gs _ (by decide) (by decide) (by decide), h.esi],
-      by rw [gs _ (by decide) (by decide) (by decide), h.edi], by rw [gs _ (by decide) (by decide) (by decide), h.ebp]⟩,
+      by rw [gs _ (by decide) (by decide) (by decide), h.edi]⟩,
       KL.frame h₀ hp hst htt (Nat.le_of_lt hu) h.kl (Frame.pts hfv fun x hx => ⟨x, lanesA_leafL hx, fun _ h => h⟩),
       ?_, ?_, by rw [gv _ (by decide) (by decide), c₄], fun k' hk' => (lv k' hk').1, fun k' hk' => (lv k' hk').2⟩
     · exact (keepRG h₀ hfv hokA (o := tt * D p + 0) (by omega_using [hD, hnD]) (by ap_tac)).trans h.sk

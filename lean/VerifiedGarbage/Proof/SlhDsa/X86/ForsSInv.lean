@@ -108,12 +108,12 @@ def leafL (tt : Nat) : List Pt :=
 /-- What the subtrees of tree `tt` change. -/
 def subL (tt : Nat) : List Pt :=
   lanesA p ++ workL ++ [.s Layout.oN (32 * Layout.nodeSlots), .s (Layout.oFrame 4) 128, .s Layout.oRoots 1024,
-    .g (tt * D p) (D p), stkP stack s₀]
+    .s (Layout.oVar 2 1) 4, .g (tt * D p) (D p), stkP stack s₀]
 
 /-- What the trees change. -/
 def treeL : List Pt :=
   lanesA p ++ workL ++ [.s Layout.oN (32 * Layout.nodeSlots), .s (Layout.oFrame 4) 128, .s Layout.oRoots 1024,
-    .s (Layout.oVar 2 0) 4, .s (Layout.laneB 0 + p.n + 32) (p.k * p.n), .g 0 p.forsSigLen, stkP stack s₀]
+    .s (Layout.oVar 2 0) 12, .s (Layout.laneB 0 + p.n + 32) (p.k * p.n), .g 0 p.forsSigLen, stkP stack s₀]
 
 end
 
@@ -218,12 +218,14 @@ theorem subL_tree {tt : Nat} (htt : tt < p.k) :
       Region.Sub (y.reg (lay p stack s₀)) (y'.reg (lay p stack s₀)) := fun y hy => ⟨y, hy, fun _ h => h⟩
   intro x hx
   simp only [subL, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with (h | h) | rfl | rfl | rfl | rfl | rfl
+  rcases hx with (h | h) | rfl | rfl | rfl | rfl | rfl | rfl
   · exact hs _ (by simp only [treeL, List.mem_append]; exact .inl (.inl h))
   · exact hs _ (by simp only [treeL, List.mem_append]; exact .inl (.inr h))
   · exact hs _ (by simp [treeL])
   · exact hs _ (by simp [treeL])
   · exact hs _ (by simp [treeL])
+  · exact ⟨.s (Layout.oVar 2 0) 12, by simp [treeL], Pt.sub_s _ (by simp only [oVar_eq]; omega_using [])
+      (by simp only [oVar_eq]; omega_using [])⟩
   · exact ⟨.g 0 p.forsSigLen, by simp [treeL], Pt.sub_g _ (Nat.zero_le _) (by omega_using [hD])⟩
   · exact hs _ (by simp [treeL])
 
@@ -252,8 +254,9 @@ theorem subL_ok (hp : PF p) (hst : 36 ≤ stack) (h₀ : FP p stack s₀) {tt : 
   intro x hx
   simp only [subL, lanesA, workL, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil,
     or_false] at hx
-  rcases hx with ((⟨k, hk, rfl⟩ | rfl | rfl | rfl) | rfl | rfl | rfl | rfl | rfl) <;>
-    simp only [Pt.Ok, laneA_eq, oFrame_eq, oN_eq, oRoots_eq, oKeccak_eq, nodeSlots_eq, oSigTmp_eq] <;> try omega_arith
+  rcases hx with ((⟨k, hk, rfl⟩ | rfl | rfl | rfl) | rfl | rfl | rfl | rfl | rfl | rfl) <;>
+    simp only [Pt.Ok, laneA_eq, oFrame_eq, oN_eq, oRoots_eq, oKeccak_eq, nodeSlots_eq, oSigTmp_eq, oVar_eq] <;>
+    try omega_arith
   · simp only [lay]; omega_using [hD]
   · exact below_inner (by omega_using [hst]) h₀.R.sp
 

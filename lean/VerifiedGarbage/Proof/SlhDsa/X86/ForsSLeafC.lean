@@ -116,24 +116,22 @@ theorem cap_wp {tt u j k' : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (h
     exact keepRW h₀ fv hokG (by rw [oVar_eq, oSigTmp_eq]; omega_using []) (fun x hx => by
       simp only [List.mem_singleton] at hx; subst hx; trivial)
   simp only [Impl.SlhDsa.X86.Fors.captureSk, List.append_assoc, List.cons_append]
-  refine wp_mov fun v₁ e₁ => wp_add fun v₂ e₂ _ => wp_addi fun v₃ e₃ => wp_xorm (b := .ebx)
-    (by rw [e₃.other _ (by decide), e₂.other _ (by decide), e₁.other _ (by decide), gv _ (by decide) (by decide), h.ebx])
-    (by rw [e₃.rd, e₃.wr, e₂.rd, e₂.wr, e₁.rd, e₁.wr]; exact inR_app (in_scr hscr fit (by rw [oVar_eq]; omega_using [])
+  refine wp_mov fun v₁ e₁ => wp_addi fun v₃ e₃ => wp_xorm (b := .ebx)
+    (by rw [e₃.other _ (by decide), e₁.other _ (by decide), gv _ (by decide) (by decide), h.ebx])
+    (by rw [e₃.rd, e₃.wr, e₁.rd, e₁.wr]; exact inR_app (in_scr hscr fit (by rw [oVar_eq]; omega_using [])
       (by decide))) fun v₄ e₄ => wp_subi fun v₅ e₅ _ _ => wp_shr (by decide) fun v₆ e₆ _ =>
     wp_movi fun v₇ e₇ => wp_sub fun v₈ e₈ _ => ?_
   have hax : v₃.gpr .eax = BitVec.ofNat 32 (u * 2 ^ sA p + 4 * j + k') := by
-    rw [e₃.gpr, e₂.gpr, e₁.gpr, e₁.other _ (by decide), gv _ (by decide) (by decide), gv _ (by decide) (by decide),
-      h.edi, h.ebp, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat]
+    rw [e₃.gpr, e₁.gpr, gv _ (by decide) (by decide), h.edi, BitVec.ofNat_add_ofNat]
   have hcx : v₈.gpr .ecx = if decide (u * 2 ^ sA p + 4 * j + k' = ixS p s₀ tt) = true then BitVec.allOnes 32 else 0 := by
-    rw [e₈.gpr, e₇.gpr, e₇.other _ (by decide), e₆.gpr, e₅.gpr, e₄.gpr, hax, e₃.mem, e₂.mem, e₁.mem, hv0]
+    rw [e₈.gpr, e₇.gpr, e₇.other _ (by decide), e₆.gpr, e₅.gpr, e₄.gpr, hax, e₃.mem, e₁.mem, hv0]
     simp only [decide_eq_true_eq]
     exact mask_bv (by omega_using [hc, h2a, hk']) (by omega_using [hix, h2a])
   have g₈ : ∀ r, r ≠ .eax → r ≠ .ecx → v₈.gpr r = v.gpr r := fun r h₁ h₂ => by
-    rw [e₈.other _ h₂, e₇.other _ h₂, e₆.other _ h₁, e₅.other _ h₁, e₄.other _ h₁, e₃.other _ h₁, e₂.other _ h₁,
-      e₁.other _ h₁]
-  have m₈ : v₈.mem = v.mem := by rw [e₈.mem, e₇.mem, e₆.mem, e₅.mem, e₄.mem, e₃.mem, e₂.mem, e₁.mem]
-  have r₈ : v₈.rd = v.rd := by rw [e₈.rd, e₇.rd, e₆.rd, e₅.rd, e₄.rd, e₃.rd, e₂.rd, e₁.rd]
-  have w₈ : v₈.wr = v.wr := by rw [e₈.wr, e₇.wr, e₆.wr, e₅.wr, e₄.wr, e₃.wr, e₂.wr, e₁.wr]
+    rw [e₈.other _ h₂, e₇.other _ h₂, e₆.other _ h₁, e₅.other _ h₁, e₄.other _ h₁, e₃.other _ h₁, e₁.other _ h₁]
+  have m₈ : v₈.mem = v.mem := by rw [e₈.mem, e₇.mem, e₆.mem, e₅.mem, e₄.mem, e₃.mem, e₁.mem]
+  have r₈ : v₈.rd = v.rd := by rw [e₈.rd, e₇.rd, e₆.rd, e₅.rd, e₄.rd, e₃.rd, e₁.rd]
+  have w₈ : v₈.wr = v.wr := by rw [e₈.wr, e₇.wr, e₆.wr, e₅.wr, e₄.wr, e₃.wr, e₁.wr]
   have hGd : (Gb s₀ + BitVec.ofNat 32 (tt * D p)).toNat = (Gb s₀).toNat + tt * D p :=
     toNat_add32 (by omega_using [gfit, hD, hnD, hn16])
   have hA : Layout.laneA k' = 3296 + 128 * k' := laneA_eq k'
@@ -277,7 +275,7 @@ theorem bL3_wp {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (hj :
       have gs : ∀ r, r ≠ .eax → r ≠ .ecx → w.gpr r = s.gpr r := fun r h₁ h₂ => by rw [gw _ h₁, gv _ h₁ h₂]
       refine ⟨⟨⟨by rw [gs _ (by decide) (by decide), h.esp], by rw [gs _ (by decide) (by decide), h.ebx],
         by rw [rw', rv, h.rd], by rw [ww, wv, h.wr]⟩, by rw [gs _ (by decide) (by decide), h.esi],
-        by rw [gs _ (by decide) (by decide), h.edi], by rw [gs _ (by decide) (by decide), h.ebp]⟩,
+        by rw [gs _ (by decide) (by decide), h.edi]⟩,
         KL.frame h₀ hp hst htt (Nat.le_of_lt hu) h.kl (Frame.pts fr fun x hx => ?_), ?_,
         NodesF.keep h₀ fr hok ?_ hn32 ?_ h.nodes, fun k' hk' => f3 k' hk' hk', fun k' hk' => ?_⟩
       · rcases List.mem_append.mp hx with hx | hx
@@ -306,11 +304,33 @@ theorem bL3_wp {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (hj :
             simp only [Pt.apS, laneA_eq]; omega_using [hk, hk', hn32])]
         exact h.msg k' hk' 
 
+omit hp hst h₀ in
+theorem and_mask {v s : Nat} (hv : v < 2 ^ 32) (hs : s ≤ 31) :
+    BitVec.ofNat 32 v &&& BitVec.ofNat 32 (2 ^ s - 1) = BitVec.ofNat 32 (v % 2 ^ s) := by
+  have h2 : 2 ^ s ≤ 2 ^ 31 := Nat.pow_le_pow_right (by decide) hs
+  have h3 : v % 2 ^ s < 2 ^ s := Nat.mod_lt _ (Nat.two_pow_pos _)
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and]
+  simp only [BitVec.toNat_ofNat]
+  rw [Nat.mod_eq_of_lt hv, Nat.mod_eq_of_lt (a := 2 ^ s - 1) (by omega_using [h2]), Nat.and_two_pow_sub_one_eq_mod,
+    Nat.mod_eq_of_lt (a := v % 2 ^ s) (by omega_using [h3, h2])]
+
+omit hp hst h₀ in
+theorem mod_low {u s x : Nat} (hx : x < 2 ^ s) : (u * 2 ^ s + x) % 2 ^ s = x := by
+  rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hx]
+
 /-- The leaves to the nodes, and the next group. -/
 theorem bL5_wp {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (hj : 4 * j + 4 ≤ 2 ^ sA p)
     {s : State} (h : P5 p stack s₀ tt u j s) :
     WP isa (.block (bL5 p)) s fun s' => LI p stack s₀ tt u (j + 1) s' ∧
-      isa.eval .b s' = some (decide (j + 1 < 2 ^ sA p / 4)) := by
+      isa.eval .ne s' = some (decide (j + 1 < 2 ^ sA p / 4)) := by
+  have hs31 : Impl.SlhDsa.X86.Fors.s p.a ≤ 31 := Nat.le_trans (Nat.min_le_right _ _) (by decide)
+  have h2a : 2 ^ p.a ≤ 2 ^ 14 := Nat.pow_le_pow_right (by decide) hp.a14
+  have hc : u * 2 ^ sA p + 4 * j + 4 ≤ 2 ^ p.a := by
+    have hs : sA p ≤ p.a := Nat.min_le_left _ _
+    have e : 2 ^ (p.a - sA p) * 2 ^ sA p = 2 ^ p.a := by rw [← Nat.pow_add, Nat.sub_add_cancel hs]
+    have : u * 2 ^ sA p + 2 ^ sA p ≤ 2 ^ p.a := by rw [← Nat.succ_mul, ← e]; exact Nat.mul_le_mul_right _ hu
+    omega_using [this, hj]
   have hn32 : p.n ≤ 32 := by rcases hp.n with h | h <;> omega_using [h]
   have e4 : 4 * (p.n / 4) = p.n := by rcases hp.n with h | h <;> omega_using [h]
   have fit : (Sb s₀).toNat + 65536 ≤ 2 ^ 32 := h₀.R.scr_fit
@@ -332,14 +352,16 @@ theorem bL5_wp {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (hj :
     simp only [List.mem_singleton] at hx; subst hx; simp only [Pt.Ok, oN_eq, oSigTmp_eq]; omega_using [hjn]
   simp only [bL5, LL, Impl.SlhDsa.X86.Shake.layout, Impl.SlhDsa.X86.mulN, Layout.msgOff, List.append_assoc,
     List.cons_append]
-  refine Wp.wp_mov fun u₁ e₁ => Wp.wp_imul3 fun u₂ e₂ => Wp.wp_add fun u₃ e₃ _ => ?_
+  refine Wp.wp_mov fun u₁ e₁ => Wp.wp_andi fun uA eA => Wp.wp_imul3 fun u₂ e₂ => Wp.wp_add fun u₃ e₃ _ => ?_
   have hdx : u₃.gpr .edx = Sb s₀ + BitVec.ofNat 32 (4 * j * p.n) := by
-    rw [e₃.gpr, e₂.gpr, e₁.gpr, e₂.other _ (by decide), e₁.other _ (by decide), h.ebp, h.ebx, BitVec.ofNat_mul_ofNat,
+    rw [e₃.gpr, e₂.gpr, eA.gpr, e₁.gpr, e₂.other _ (by decide), eA.other _ (by decide), e₁.other _ (by decide), h.edi,
+      h.ebx, and_mask (by omega_using [hc, h2a]) hs31, mod_low (by omega_using [hj]), BitVec.ofNat_mul_ofNat,
       BitVec.add_comm]
-  have g₃ : ∀ r, r ≠ .edx → u₃.gpr r = s.gpr r := fun r hr => by rw [e₃.other _ hr, e₂.other _ hr, e₁.other _ hr]
-  have m₃ : u₃.mem = s.mem := by rw [e₃.mem, e₂.mem, e₁.mem]
-  have r₃ : u₃.rd = s.rd := by rw [e₃.rd, e₂.rd, e₁.rd]
-  have w₃ : u₃.wr = s.wr := by rw [e₃.wr, e₂.wr, e₁.wr]
+  have g₃ : ∀ r, r ≠ .edx → u₃.gpr r = s.gpr r := fun r hr => by
+    rw [e₃.other _ hr, e₂.other _ hr, eA.other _ hr, e₁.other _ hr]
+  have m₃ : u₃.mem = s.mem := by rw [e₃.mem, e₂.mem, eA.mem, e₁.mem]
+  have r₃ : u₃.rd = s.rd := by rw [e₃.rd, e₂.rd, eA.rd, e₁.rd]
+  have w₃ : u₃.wr = s.wr := by rw [e₃.wr, e₂.wr, eA.wr, e₁.wr]
   have eN : ∀ k', 4 * j * p.n + (Layout.oN + p.n * k') = Layout.oN + (4 * j + k') * p.n := fun k' => by
     rw [Nat.add_mul, Nat.mul_comm k' p.n]; omega_using []
   let Q : Nat → State → Prop := fun k' v => (∀ r, r ≠ .eax → v.gpr r = u₃.gpr r) ∧ v.rd = u₃.rd ∧ v.wr = u₃.wr ∧
@@ -403,21 +425,22 @@ theorem bL5_wp {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (hj :
           (by rw [oN_eq]; omega_using [h1, hjn, hkn])]
         exact nv k'' hlt
   · -- the next group
-    refine Wp.wp_addi fun v₁ e₁ => Wp.wp_cmpi fun v₂ e₂ c₂ _ => WP.block_nil ⟨?_, ?_⟩
-    · have hb : v₂.gpr .ebp = BitVec.ofNat 32 (4 * (j + 1)) := by
-        rw [e₂.gpr, e₁.gpr, gv _ (by decide), g₃ _ (by decide), h.ebp, show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl,
-          BitVec.ofNat_add_ofNat]
-        rfl
-      have gs : ∀ r, r ≠ .eax → r ≠ .edx → r ≠ .ebp → v₂.gpr r = s.gpr r := fun r h₁ h₂ h₃ => by
-        rw [e₂.gpr, e₁.other _ h₃, gv _ h₁, g₃ _ h₂]
+    refine Wp.wp_addi fun v₁ e₁ => Wp.wp_mov fun vM eM => Wp.wp_andi fun vA eA' =>
+      Wp.wp_cmpi fun v₂ e₂ _ z₂ => WP.block_nil ⟨?_, ?_⟩
+    · have hb : v₂.gpr .edi = BitVec.ofNat 32 (u * 2 ^ sA p + 4 * (j + 1)) := by
+        rw [e₂.gpr, eA'.other _ (by decide), eM.other _ (by decide), e₁.gpr, gv _ (by decide), g₃ _ (by decide), h.edi,
+          show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl, BitVec.ofNat_add_ofNat]
+        congr 1
+      have gs : ∀ r, r ≠ .eax → r ≠ .edx → r ≠ .edi → v₂.gpr r = s.gpr r := fun r h₁ h₂ h₃ => by
+        rw [e₂.gpr, eA'.other _ h₁, eM.other _ h₁, e₁.other _ h₃, gv _ h₁, g₃ _ h₂]
       have fr : Frame ([Pt.s (Layout.oN + 4 * j * p.n) (4 * p.n)].map (Pt.reg (lay p stack s₀))) s.mem v₂.mem := by
-        rw [e₂.mem, e₁.mem]; exact fv
+        rw [e₂.mem, eA'.mem, eM.mem, e₁.mem]; exact fv
       have hapS : ∀ (o l : Nat), (o + l ≤ Layout.oN + 4 * j * p.n ∨ Layout.oN + 4 * j * p.n + 4 * p.n ≤ o) →
           ∀ x ∈ [Pt.s (Layout.oN + 4 * j * p.n) (4 * p.n)], x.apS o l := fun o l h x hx => by
         simp only [List.mem_singleton] at hx; subst hx; simp only [Pt.apS]; omega_using [h]
       refine ⟨⟨⟨by rw [gs _ (by decide) (by decide) (by decide), h.esp], by rw [gs _ (by decide) (by decide) (by decide), h.ebx],
-        by rw [e₂.rd, e₁.rd, rv, r₃, h.rd], by rw [e₂.wr, e₁.wr, wv, w₃, h.wr]⟩,
-        by rw [gs _ (by decide) (by decide) (by decide), h.esi], by rw [gs _ (by decide) (by decide) (by decide), h.edi], hb⟩,
+        by rw [e₂.rd, eA'.rd, eM.rd, e₁.rd, rv, r₃, h.rd], by rw [e₂.wr, eA'.wr, eM.wr, e₁.wr, wv, w₃, h.wr]⟩,
+        by rw [gs _ (by decide) (by decide) (by decide), h.esi], hb⟩,
         KL.frame h₀ hp hst htt (Nat.le_of_lt hu) h.kl (Frame.pts fr fun x hx => ?_), ?_, ?_⟩
       · simp only [List.mem_singleton] at hx; subst hx
         exact ⟨.s Layout.oN (32 * Layout.nodeSlots), by simp [leafL], Pt.sub_s _ (by omega_using [])
@@ -434,13 +457,22 @@ theorem bL5_wp {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (hj :
           rw [keepR h₀ fr hokN (by rw [oN_eq, oSigTmp_eq]; omega_using [h1, hjn]) (hapS _ _ (.inl (by omega_using [h1])))]
           exact h.nodes i hi'
         · obtain ⟨k'', rfl⟩ : ∃ k'', i = 4 * j + k'' := ⟨i - 4 * j, by omega_using [hi']⟩
-          rw [e₂.mem, e₁.mem, nv k'' (by omega_using [hi]), lx]; congr 1; omega_using []
-    · show v₂.cf = _
+          rw [e₂.mem, eA'.mem, eM.mem, e₁.mem, nv k'' (by omega_using [hi]), lx]; congr 1; omega_using []
+    · show v₂.zf.map (!·) = _
       have es : (2 : Nat) ^ Impl.SlhDsa.X86.Fors.s p.a = 2 ^ sA p := rfl
-      rw [c₂, e₁.gpr, gv .ebp (by decide), g₃ .ebp (by decide), h.ebp,
-        show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl, BitVec.ofNat_add_ofNat,
-        toNat_ofNat32 (by omega_using [hj, hs9]), toNat_ofNat32 (by omega_using [hs9, es])]
-      congr 1; apply decide_eq_decide.mpr; omega_using [h4s, es]
+      rw [z₂, eA'.gpr, eM.gpr, e₁.gpr, gv _ (by decide), g₃ _ (by decide), h.edi,
+        show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl, BitVec.ofNat_add_ofNat, and_mask (by omega_using [hc, h2a]) hs31,
+        es, Nat.add_assoc]
+      by_cases hl : j + 1 < 2 ^ sA p / 4
+      · rw [mod_low (by omega_using [hl, h4s]), decide_eq_true hl]
+        have : BitVec.ofNat 32 (4 * j + 4) ≠ 0 := fun e => by
+          have := congrArg BitVec.toNat e
+          rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hj, hs9])] at this
+          simp at this
+        simpa using this
+      · rw [show 4 * j + 4 = 2 ^ sA p by omega_using [hl, hj, h4s], decide_eq_false hl,
+          show (u * 2 ^ sA p + 2 ^ sA p) % 2 ^ sA p = 0 by simp]
+        simp
 
 end
 

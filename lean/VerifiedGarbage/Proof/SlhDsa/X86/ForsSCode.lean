@@ -45,10 +45,11 @@ def bL3 : List Instr :=
 
 /-- The leaves to the nodes, and the next group. -/
 def bL5 : List Instr :=
-  [.mov .edx (.reg .ebp)] ++ Impl.SlhDsa.X86.mulN (LL p).n .edx ++ [.alu .add .edx (.reg .ebx)] ++
+  [.mov .edx (.reg .edi), .alu .and .edx (.imm (BitVec.ofNat 32 (2 ^ s p.a - 1)))] ++ Impl.SlhDsa.X86.mulN (LL p).n .edx ++
+    [.alu .add .edx (.reg .ebx)] ++
     (List.range 4).flatMap (fun k' =>
       copyWords .edx (Layout.oN + (LL p).n * k') .ebx (Layout.laneA k' + (LL p).msgOff) ((LL p).n / 4)) ++
-    [.alu .add .ebp (.imm 4), .alu .cmp .ebp (.imm (BitVec.ofNat 32 (2 ^ s p.a)))]
+    [.alu .add .edi (.imm 4), .mov .eax (.reg .edi), .alu .and .eax (.imm (BitVec.ofNat 32 (2 ^ s p.a - 1))), .alu .cmp .eax (.imm 0)]
 
 theorem leafBody_eq (nm : String) (t4 : Prog isa) :
     leafBody (LL p) p.a nm t4 =
@@ -63,7 +64,7 @@ section
 variable {p}
 
 theorem t_bL1 (hp : PSet p) :
-    (sseTaint.check (τr [.esp, .ebx, .esi, .edi, .ebp]) (.block (bL1 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi, .edi]) (.block (bL1 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_treeSig :
@@ -75,7 +76,7 @@ theorem t_bL3 (hp : PSet p) :
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bL5 (hp : PSet p) :
-    (sseTaint.check (τr [.esp, .ebx, .ebp]) (.block (bL5 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .edi]) (.block (bL5 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 end
