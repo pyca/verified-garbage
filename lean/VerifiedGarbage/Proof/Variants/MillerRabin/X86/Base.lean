@@ -181,18 +181,18 @@ namespace VG.Proof.MillerRabin.X86
 open VG VG.X86 VG.Impl.MillerRabin.X86 VG.Proof.Dsa.X86
 
 theorem markerPointer_trace {g : Geometry} (v : g.Valid) :
-    RelCT isa (Pair g [.edi]) (.block markerPointer) (VG.X86.Taint.Agree (roundTaint [.edi, .ebp])) := by
+    RelCT isa (Pair g [.edi]) (.block markerPointer) (VG.X86.Taint.Agree (roundTaint [.edi, .ecx])) := by
   unfold markerPointer
   rw [List.append_assoc]
   refine RelCT.block_append (RelCT.seq
-    (pointer_pair_relCT v .ebp aExponent (by decide) (by decide) [.edi] (by decide))
-    (RelCT.block_append (RelCT.seq (words_pair_relCT v [.ebp, .edi] (by decide)) ?_)))
-  exact (checkedProgramChange (hint := .block []) (τ' := roundTaint [.edi, .ebp, .esi, .eax] true) (by kernel_rfl) (by kernel_rfl)).mono
+    (pointer_pair_relCT v .ecx aExponent (by decide) (by decide) [.edi] (by decide))
+    (RelCT.block_append (RelCT.seq (words_pair_relCT v [.ecx, .edi] (by decide)) ?_)))
+  exact (checkedProgramChange (hint := .block []) (τ' := roundTaint [.edi, .ecx, .esi, .eax] true) (by kernel_rfl) (by kernel_rfl)).mono
     (fun _ _ H => H.2.2) (fun _ _ H => H)
 
-theorem markerCalc_trace : RelCT isa (VG.X86.Taint.Agree (roundTaint [.edi, .ebp]))
+theorem markerCalc_trace : RelCT isa (VG.X86.Taint.Agree (roundTaint [.edi, .ecx]))
     (.block markerCalc) (VG.X86.Taint.Agree (roundTaint [.edi])) :=
-  checkedProgramChange (hint := .block []) (τ' := roundTaint [.edi, .ebp]) (by kernel_rfl) (by kernel_rfl)
+  checkedProgramChange (hint := .block []) (τ' := roundTaint [.edi, .ecx]) (by kernel_rfl) (by kernel_rfl)
 
 theorem lastSquares_trace {g : Geometry} (v : g.Valid) :
     RelCT isa (Pair g [.edi]) (.block lastSquares) (VG.X86.Taint.Agree (roundTaint [.edi])) := by

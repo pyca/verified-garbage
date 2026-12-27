@@ -14,7 +14,7 @@ namespace VG.Proof.MillerRabin.X86
 open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Impl.MillerRabin.X86 VG.Proof.Dsa.X86
 
-def copyRegisters : List Reg := [.esi, .ebx, .ebp, .edi]
+def copyRegisters : List Reg := [.esi, .ebx, .ecx, .edi]
 
 theorem copyLoop_raw : RelCT isa (VG.X86.Taint.Agree (roundTaint copyRegisters))
     (.loop (.block copyBody) .ne) (VG.X86.Taint.Agree (roundTaint copyRegisters)) :=
@@ -26,10 +26,10 @@ theorem copy_trace {g : Geometry} (v : g.Valid) (dst src : Nat) (di : dst < 28) 
   unfold copy
   rw [List.append_assoc]
   refine RelCT.seq (RelCT.block_append (RelCT.seq
-    (pointer_pair_relCT v .ebp dst (by decide) di [.edi] (by decide))
+    (pointer_pair_relCT v .ecx dst (by decide) di [.edi] (by decide))
     (RelCT.block_append (RelCT.seq
-      (pointer_pair_relCT v .ebx src (by decide) si [.ebp, .edi] (by decide))
-      (words_pair_relCT v [.ebx, .ebp, .edi] (by decide)))))) ?_
+      (pointer_pair_relCT v .ebx src (by decide) si [.ecx, .edi] (by decide))
+      (words_pair_relCT v [.ebx, .ecx, .edi] (by decide)))))) ?_
   exact copyLoop_raw.mono (P' := Pair g copyRegisters) (fun _ _ H => H.2.2) (fun _ _ H => H)
 
 theorem copy_relCT {g : Geometry} (v : g.Valid) (dst src : Nat) (di : dst < 28) (si : src < 28) :

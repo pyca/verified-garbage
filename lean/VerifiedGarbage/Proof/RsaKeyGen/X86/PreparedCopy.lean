@@ -15,7 +15,7 @@ theorem copy_ready {g : Geometry} (v : g.Valid) {s : State} {c capacity : Nat} {
     (S : Ready g c capacity p s) (dst src : Nat) (dstIndex : dst < 28) (srcIndex : src < 28) (notMod : 0 < dst) :
     WP isa (VG.Impl.MillerRabin.X86.copy dst src) s fun t =>
       Ready g c capacity p t ∧ val32 t.mem g.W (g.array dst) g.words = val32 s.mem g.W (g.array src) g.words ∧
-      Outside g.W (g.array dst) (4 * g.words) s.mem t.mem ∧ Keeps [.eax, .ebx, .edx, .ebp, .esi] s t := by
+      Outside g.W (g.array dst) (4 * g.words) s.mem t.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .esi] s t := by
   refine WP.mono (copy_ok v S.context dst src dstIndex srcIndex) fun t ⟨V, O, K, C⟩ => ?_
   have W := Outs.of_outside O (List.mem_singleton_self _)
   have F := WorkspaceFrame.of_outs S.scratch.nowrap W

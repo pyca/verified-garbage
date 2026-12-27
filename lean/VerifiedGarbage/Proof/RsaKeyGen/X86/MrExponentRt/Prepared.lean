@@ -609,8 +609,8 @@ theorem copyTops_ok {g : Geometry} (v : g.Valid) {c capacity : Nat} {p : BitVec 
   refine wp_storeS (ea_ptr hwb bxb (d := 0) (by omega_using [fit0, words]))
     (ws_write hwb (y := g.array 0 + 4 * g.words + 0) (n := 4) (by omega_using [fit0, words])) fun d D => ?_
   have hwd : Ws d g.W g.L := hwb.of_keeps (D.keeps [])
-  have bpd : PtrAt d g.W .ebp (g.array 27 + 4 * g.words) := by
-    rw [PtrAt, D.gpr, B.other .ebp (by decide)]; exact bp
+  have bpd : PtrAt d g.W .ecx (g.array 27 + 4 * g.words) := by
+    rw [PtrAt, D.gpr, B.other .ecx (by decide)]; exact bp
   refine wp_storeS (ea_ptr hwd bpd (d := 0) (by omega_using [fit27, words]))
     (ws_write hwd (y := g.array 27 + 4 * g.words + 0) (n := 4) (by omega_using [fit27, words])) fun e E => ?_
   refine wp_movS rfl fun t T _ => WP.block_nil ?_

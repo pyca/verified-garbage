@@ -232,20 +232,20 @@ open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt
 open VG.Proof.Bignum.X86.PublicRt (countLoop count1_zf ptr4)
 
 def equalBody : List Instr :=
-  [.mov .eax (.mem (at_ .ebp 0)), .alu .xor .eax (.mem (at_ .ecx 0)),
-    .alu .or .ebx (.reg .eax), .alu .add .ebp (.imm 4), .alu .add .ecx (.imm 4),
+  [.mov .eax (.mem (at_ .ebx 0)), .alu .xor .eax (.mem (at_ .ecx 0)),
+    .alu .or .edx (.reg .eax), .alu .add .ebx (.imm 4), .alu .add .ecx (.imm 4),
     .alu .sub .esi (.imm 1)]
 
 theorem equalLoop_ok {s : State} {W : Addr} {L x y N : Nat} (hw : Ws s W L)
     (positive : 0 < N) (aFit : x + 4 * N ≤ L) (bFit : y + 4 * N ≤ L)
-    (aPtr : PtrAt s W .ebp x) (bPtr : PtrAt s W .ecx y)
-    (count : (s.gpr .esi).toNat = N) (zero : s.gpr .ebx = 0#32) :
+    (aPtr : PtrAt s W .ebx x) (bPtr : PtrAt s W .ecx y)
+    (count : (s.gpr .esi).toNat = N) (zero : s.gpr .edx = 0#32) :
     WP isa (.loop (.block equalBody) .ne) s fun t =>
-      t.mem = s.mem ∧ t.gpr .ebx = xorWords s.mem W x y N ∧
-      Keeps [.eax, .ebx, .ebp, .ecx, .esi] s t := by
-  refine WP.mono (countLoop positive (fun i t => Keeps [.eax, .ebx, .ebp, .ecx, .esi] s t ∧
-    PtrAt t W .ebp (x + 4 * i) ∧ PtrAt t W .ecx (y + 4 * i) ∧
-    (t.gpr .esi).toNat = N - i ∧ t.mem = s.mem ∧ t.gpr .ebx = xorWords s.mem W x y i) ?_
+      t.mem = s.mem ∧ t.gpr .edx = xorWords s.mem W x y N ∧
+      Keeps [.eax, .edx, .ebx, .ecx, .esi] s t := by
+  refine WP.mono (countLoop positive (fun i t => Keeps [.eax, .edx, .ebx, .ecx, .esi] s t ∧
+    PtrAt t W .ebx (x + 4 * i) ∧ PtrAt t W .ecx (y + 4 * i) ∧
+    (t.gpr .esi).toNat = N - i ∧ t.mem = s.mem ∧ t.gpr .edx = xorWords s.mem W x y i) ?_
     ⟨Keeps.refl _ _, by simpa using aPtr, by simpa using bPtr, by simpa using count, rfl, zero⟩)
     fun t ⟨K, _, _, _, M, V⟩ => ⟨M, V, K⟩
   rintro i t index ⟨K, bp, cx, countI, M, V⟩
@@ -262,15 +262,15 @@ theorem equalLoop_ok {s : State} {W : Addr} {L x y N : Nat} (hw : Ws s W L)
   obtain ⟨nextCount, last⟩ := count1_zf countI index
   refine ⟨⟨(((((K.widen A.keeps).widen B.keeps).widen C.keeps).widen D.keeps).widen E.keeps).widen U.keeps,
     ?_, ?_, by rw [U.gpr, esiE]; exact nextCount, ?_, ?_⟩, by rw [Z, esiE, last]⟩
-  · rw [PtrAt, U.other .ebp (by decide), E.other .ebp (by decide), D.gpr,
-      C.other .ebp (by decide), B.other .ebp (by decide), A.other .ebp (by decide)]
+  · rw [PtrAt, U.other .ebx (by decide), E.other .ebx (by decide), D.gpr,
+      C.other .ebx (by decide), B.other .ebx (by decide), A.other .ebx (by decide)]
     exact ptr4 bp
   · rw [PtrAt, U.other .ecx (by decide), E.gpr, D.other .ecx (by decide),
       C.other .ecx (by decide), B.other .ecx (by decide), A.other .ecx (by decide)]
     exact ptr4 cx
   · rw [U.mem, E.mem, D.mem, C.mem, B.mem, A.mem, M]
-  · rw [U.other .ebx (by decide), E.other .ebx (by decide), D.other .ebx (by decide),
-      C.gpr, B.other .ebx (by decide), A.other .ebx (by decide), V,
+  · rw [U.other .edx (by decide), E.other .edx (by decide), D.other .edx (by decide),
+      C.gpr, B.other .edx (by decide), A.other .edx (by decide), V,
       B.gpr, A.gpr, A.mem, M, Nat.add_zero, Nat.add_zero, xorWords_succ]
     rfl
 
@@ -294,30 +294,30 @@ open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt
 
 theorem equalFinish_ok {s : State} {W : Addr} {L result : Nat} (hw : Ws s W L)
     (base : PtrAt s W .edi 0) (fit : result + 4 ≤ L) :
-    WP isa (.block [.mov .eax (.imm 0), .alu .sub .ebx (.imm 1),
+    WP isa (.block [.mov .eax (.imm 0), .alu .sub .edx (.imm 1),
       .alu .adc .eax (.imm 0), .store (slot result) .eax]) s fun t =>
-      w32 t.mem W result = (decide (s.gpr .ebx = 0#32)).toNat ∧
-      Outside W result 4 s.mem t.mem ∧ Keeps [.eax, .ebx] s t := by
+      w32 t.mem W result = (decide (s.gpr .edx = 0#32)).toNat ∧
+      Outside W result 4 s.mem t.mem ∧ Keeps [.eax, .edx] s t := by
   refine wp_movS rfl fun a A _ => wp_subS rfl fun b B cf => wp_adcS rfl cf fun c C _ => ?_
-  have K : Keeps [.eax, .ebx] s c := ((A.keeps.mono (by decide)).widen B.keeps).widen C.keeps
+  have K : Keeps [.eax, .edx] s c := ((A.keeps.mono (by decide)).widen B.keeps).widen C.keeps
   have hc := hw.of_keeps K
   have baseC : PtrAt c W .edi 0 := by rw [PtrAt, K.1 .edi (by decide)]; exact base
   refine wp_storeS (ea_ptr hc baseC (d := result) (by omega))
     (ws_write hc (y := 0 + result) (n := 4) (by omega)) fun t T => WP.block_nil ?_
   have M : c.mem = s.mem := C.mem.trans (B.mem.trans A.mem)
-  have value : c.gpr .eax = BitVec.ofNat 32 (decide (s.gpr .ebx = 0#32)).toNat := by
-    rw [C.gpr, B.other .eax (by decide), A.gpr, A.other .ebx (by decide)]
-    have test : decide ((s.gpr .ebx).toNat < (1 : BitVec 32).toNat) = decide (s.gpr .ebx = 0#32) := by
-      have iffZero : (s.gpr .ebx).toNat < (1 : BitVec 32).toNat ↔ s.gpr .ebx = 0#32 := by
+  have value : c.gpr .eax = BitVec.ofNat 32 (decide (s.gpr .edx = 0#32)).toNat := by
+    rw [C.gpr, B.other .eax (by decide), A.gpr, A.other .edx (by decide)]
+    have test : decide ((s.gpr .edx).toNat < (1 : BitVec 32).toNat) = decide (s.gpr .edx = 0#32) := by
+      have iffZero : (s.gpr .edx).toNat < (1 : BitVec 32).toNat ↔ s.gpr .edx = 0#32 := by
         rw [← BitVec.toNat_inj]
-        change (s.gpr .ebx).toNat < 1 ↔ (s.gpr .ebx).toNat = 0
+        change (s.gpr .edx).toNat < 1 ↔ (s.gpr .edx).toNat = 0
         omega
       simp only [iffZero]
     rw [test]
-    cases decide (s.gpr .ebx = 0#32) <;> rfl
+    cases decide (s.gpr .edx = 0#32) <;> rfl
   refine ⟨?_, ?_, K.widen (T.keeps [])⟩
   · rw [T.mem, Nat.zero_add, w32_write_self, value, BitVec.toNat_ofNat]
-    cases decide (s.gpr .ebx = 0#32) <;> rfl
+    cases decide (s.gpr .edx = 0#32) <;> rfl
   · rw [T.mem, Nat.zero_add, M]
     exact writeW32_outside _ _ _ (by have := hw.nowrap; omega)
 
@@ -336,10 +336,10 @@ theorem equal_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s)
     WP isa (equal result a b) s fun t =>
       w32 t.mem g.W result =
         (decide (val32 s.mem g.W (g.array a) g.words = val32 s.mem g.W (g.array b) g.words)).toNat ∧
-      Outside g.W result 4 s.mem t.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s t := by
+      Outside g.W result 4 s.mem t.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .esi] s t := by
   unfold equal
   simp only [List.append_assoc]
-  refine WP.seq (WP.block_append (WP.mono (C.ptr v a aIndex .ebp (by decide) (by decide))
+  refine WP.seq (WP.block_append (WP.mono (C.ptr v a aIndex .ebx (by decide) (by decide))
     fun u ⟨P, M, K⟩ => ?_))
   have Cu := C.keepMem K (by decide) M
   refine WP.block_append (WP.mono (Cu.ptr v b bIndex .ecx (by decide) (by decide))
@@ -347,17 +347,17 @@ theorem equal_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s)
   have Cb := Cu.keepMem Kb (by decide) Mb
   refine WP.block_append (WP.mono (words_ok v Cb) fun c ⟨Count, Mc, Kc⟩ => ?_)
   refine wp_movS rfl fun d D _ => WP.block_nil ?_
-  have keep : Keeps [.ebx, .ecx, .edx, .ebp, .esi] s d :=
+  have keep : Keeps [.ebx, .ecx, .edx, .esi] s d :=
     (((K.mono (by decide)).trans (Kb.mono (by decide))).trans (Kc.mono (by decide))).widen D.keeps
   have mem : d.mem = s.mem := D.mem.trans (Mc.trans (Mb.trans M))
-  have bp : PtrAt d g.W .ebp (g.array a) := by
-    rw [PtrAt, D.other .ebp (by decide), Kc.1 .ebp (by decide), Kb.1 .ebp (by decide)]; exact P
+  have bp : PtrAt d g.W .ebx (g.array a) := by
+    rw [PtrAt, D.other .ebx (by decide), Kc.1 .ebx (by decide), Kb.1 .ebx (by decide)]; exact P
   have cx : PtrAt d g.W .ecx (g.array b) := by
     rw [PtrAt, D.other .ecx (by decide), Kc.1 .ecx (by decide)]; exact Pb
   refine WP.seq (WP.mono (equalLoop_ok (C.ws.of_keeps keep)
     (by have := v.minWidth; unfold Geometry.words; omega_using [this]) (v.arrayFit aIndex) (v.arrayFit bIndex)
     bp cx (by rw [D.other .esi (by decide)]; exact Count) D.gpr) fun e ⟨Me, V, Ke⟩ => ?_)
-  have Kall : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s e :=
+  have Kall : Keeps [.eax, .ebx, .ecx, .edx, .esi] s e :=
     (keep.mono (by decide)).trans (Ke.mono (by decide))
   have Ce := C.keepMem Kall (by decide) (Me.trans mem)
   refine WP.mono (equalFinish_ok Ce.ws Ce.base resultFit) fun t ⟨Value, O, Kt⟩ => ?_
@@ -555,7 +555,7 @@ theorem Data.equal {g : Geometry} (v : g.Valid) {A : Nat → Nat} {Js : List Nat
     change w32 t.mem g.W d = _
     rw [Value]
     cases decide (A a = A b) <;> rfl
-  exact ⟨D.afterScalar v C d scratch _ O stored, O, K⟩
+  exact ⟨D.afterScalar v C d scratch _ O stored, O, K.mono (by decide)⟩
 
 end VG.Proof.MillerRabin.X86
 end
@@ -724,12 +724,12 @@ namespace VG.Proof.MillerRabin.X86
 open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Impl.MillerRabin.X86 VG.Proof.Dsa.X86
 
-def equalRegisters : List Reg := [.esi, .ecx, .ebp, .edi]
+def equalRegisters : List Reg := [.esi, .ecx, .ebx, .edi]
 
 theorem equalZero_relCT {g : Geometry} :
-    RelCT isa (Pair g equalRegisters) (.block [.mov .ebx (.imm 0)]) (Pair g equalRegisters) := by
+    RelCT isa (Pair g equalRegisters) (.block [.mov .edx (.imm 0)]) (Pair g equalRegisters) := by
   refine readonly_relCT (checkedProgramChange (hint := .block [])
-    (τ' := roundTaint (.ebx :: equalRegisters)) (by kernel_rfl) (by kernel_rfl)) ?_
+    (τ' := roundTaint (.edx :: equalRegisters)) (by kernel_rfl) (by kernel_rfl)) ?_
   intro s _
   exact wp_movS rfl fun t T _ => WP.block_nil ⟨T.mem, T.keeps.mono (by decide)⟩
 
@@ -740,9 +740,9 @@ theorem equalLoop_raw : RelCT isa (VG.X86.Taint.Agree (roundTaint equalRegisters
 
 theorem equalFinish_raw (result : Nat) :
     RelCT isa (VG.X86.Taint.Agree (roundTaint [.edi]))
-      (.block [.mov .eax (.imm 0), .alu .sub .ebx (.imm 1), .alu .adc .eax (.imm 0), .store (slot result) .eax])
+      (.block [.mov .eax (.imm 0), .alu .sub .edx (.imm 1), .alu .adc .eax (.imm 0), .store (slot result) .eax])
       (VG.X86.Taint.Agree (roundTaint [.edi])) :=
-  erased_relCT _ (.block [.mov .eax (.imm 0), .alu .sub .ebx (.imm 1),
+  erased_relCT _ (.block [.mov .eax (.imm 0), .alu .sub .edx (.imm 1),
     .alu .adc .eax (.imm 0), .store (slot 0) .eax]) (.block []) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
 
 theorem equal_trace {g : Geometry} (v : g.Valid) (result a b : Nat) (ai : a < 28) (bi : b < 28) :
@@ -750,11 +750,11 @@ theorem equal_trace {g : Geometry} (v : g.Valid) (result a b : Nat) (ai : a < 28
   unfold equal
   simp only [List.append_assoc]
   refine RelCT.seq (RelCT.block_append (RelCT.seq
-    (pointer_pair_relCT v .ebp a (by decide) ai [.edi] (by decide))
+    (pointer_pair_relCT v .ebx a (by decide) ai [.edi] (by decide))
     (RelCT.block_append (RelCT.seq
-      (pointer_pair_relCT v .ecx b (by decide) bi [.ebp, .edi] (by decide))
+      (pointer_pair_relCT v .ecx b (by decide) bi [.ebx, .edi] (by decide))
       (RelCT.block_append (RelCT.seq
-        (words_pair_relCT v [.ecx, .ebp, .edi] (by decide)) equalZero_relCT)))))) ?_
+        (words_pair_relCT v [.ecx, .ebx, .edi] (by decide)) equalZero_relCT)))))) ?_
   refine RelCT.seq (equalLoop_raw.mono (P' := Pair g equalRegisters) (fun _ _ H => H.2.2) (fun _ _ H => H)) ?_
   exact (equalFinish_raw result).mono (fun _ _ H => round_add_regs (round_forget H) fun r mem =>
     round_regs H (by obtain rfl := List.mem_singleton.mp mem; decide)) (fun _ _ H => H)

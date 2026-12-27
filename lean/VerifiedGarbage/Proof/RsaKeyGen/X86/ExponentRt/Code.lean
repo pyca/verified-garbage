@@ -583,13 +583,13 @@ open VG.Impl.Bignum.X86.PublicContext VG.Impl.RsaKeyGen.X86.ExponentRt
 theorem copyCount_ok {s : State} {base : Addr} {size w : Nat} {is : List Instr} {Q : State → Prop}
     (S : Scr s base size) (header : 8 ≤ size) (hw : w ≤ 64)
     (len : s.mem.readW (off base 4) 32 = BitVec.ofNat 32 (8 * w))
-    (k : ∀ u, Keeps [.esi, .ecx] s u → u.mem = s.mem → (u.gpr .esi).toNat = 2 * w →
-      u.gpr .ecx = BitVec.allOnes 32 → WP isa (.block is) u Q) :
+    (k : ∀ u, Keeps [.esi, .edx] s u → u.mem = s.mem → (u.gpr .esi).toNat = 2 * w →
+      u.gpr .edx = BitVec.allOnes 32 → WP isa (.block is) u Q) :
     WP isa (.block (copyCount ++ is)) s Q := by
   simp only [copyCount, List.cons_append, List.nil_append]
   refine wp_movS (readSrc_sc S (by omega_using [header])) fun a A _ =>
     VG.Proof.Bignum.X86.PublicRt.wp_shr (by decide) fun b B => wp_movS rfl fun u U _ => ?_
-  obtain K : Keeps [.esi, .ecx] s u := ((A.keeps.trans B.keeps).mono (by decide)).trans (U.keeps.mono (by decide))
+  obtain K : Keeps [.esi, .edx] s u := ((A.keeps.trans B.keeps).mono (by decide)).trans (U.keeps.mono (by decide))
   refine k u K (by rw [U.mem, B.mem, A.mem]) ?_ U.gpr
   rw [U.other .esi (by decide), B.gpr, A.gpr, len, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (by omega_using [hw]), Nat.shiftRight_eq_div_pow]
@@ -599,23 +599,23 @@ theorem copyCount_ok {s : State} {base : Addr} {size w : Nat} {is : List Instr} 
 theorem copyLoop_ok {s : State} {W : Addr} {L x y N : Nat} (hw : Ws s W L)
     (positive : 0 < N) (dstFit : x + 4 * N ≤ L) (srcFit : y + 4 * N ≤ L)
     (apart : x + 4 * N ≤ y ∨ y + 4 * N ≤ x)
-    (dst : PtrAt s W .ebx x) (src : PtrAt s W .ebp y) (count : (s.gpr .esi).toNat = N)
-    (mask : s.gpr .ecx = BitVec.allOnes 32) :
+    (dst : PtrAt s W .ebx x) (src : PtrAt s W .ecx y) (count : (s.gpr .esi).toNat = N)
+    (mask : s.gpr .edx = BitVec.allOnes 32) :
     WP isa copyLoop s fun t =>
       Outside W x (4 * N) s.mem t.mem ∧ val32 t.mem W x N = val32 s.mem W y N ∧
-      Keeps [.eax, .ebx, .ebp, .esi] s t :=
+      Keeps [.eax, .ebx, .ecx, .esi] s t :=
   VG.Proof.MillerRabin.X86.selectLoop_ok hw positive dstFit srcFit apart dst src count true
     (by rw [mask]; rfl)
 
 theorem saveSetup_ok {s : State} {base : Addr} {size w : Nat} (S : Scr s base size) (hw : w ≤ 64)
     (header : 8 ≤ size) (len : s.mem.readW (off base 4) 32 = BitVec.ofNat 32 (8 * w)) :
     WP isa (.block saveSetup) s
-      fun d => Keeps [.ebx, .edx, .esi, .ecx, .ebp] s d ∧ d.mem = s.mem ∧
-        d.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 256 ∧ d.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 (slot w 5) ∧
-        (d.gpr .esi).toNat = 2 * w ∧ d.gpr .ecx = BitVec.allOnes 32 := by
+      fun d => Keeps [.ebx, .edx, .esi, .edx, .ecx] s d ∧ d.mem = s.mem ∧
+        d.gpr .ecx = s.gpr .edi + BitVec.ofNat 32 256 ∧ d.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 (slot w 5) ∧
+        (d.gpr .esi).toNat = 2 * w ∧ d.gpr .edx = BitVec.allOnes 32 := by
   simp only [saveSetup, List.cons_append]
   refine wp_movS rfl fun a A _ => wp_addS rfl fun b B _ => ?_
-  obtain Kb : Keeps [.ebp] s b := (A.keeps.trans B.keeps)
+  obtain Kb : Keeps [.ecx] s b := (A.keeps.trans B.keeps)
   obtain Sb := S.of_keeps Kb (by decide)
   obtain edib : b.gpr .edi = s.gpr .edi := Kb.1 .edi (by decide)
   refine savedPtr_ok Sb header (by rw [B.mem, A.mem]; exact len) (by decide) (by decide) (by decide)
@@ -624,15 +624,15 @@ theorem saveSetup_ok {s : State} {base : Addr} {size w : Nat} (S : Scr s base si
   refine copyCount_ok Sc header hw (by rw [Mc, B.mem, A.mem]; exact len) fun d Kd Md esi ecx => WP.block_nil ?_
   refine ⟨(Kb.mono (by decide)).trans ((Kc.mono (by decide)).trans (Kd.mono (by decide))),
     by rw [Md, Mc, B.mem, A.mem], ?_, ?_, esi, ecx⟩
-  · rw [Kd.1 .ebp (by decide), Kc.1 .ebp (by decide), B.gpr, A.gpr]; rfl
+  · rw [Kd.1 .ecx (by decide), Kc.1 .ecx (by decide), B.gpr, A.gpr]; rfl
   · rw [Kd.1 .ebx (by decide), ebx, edib]
 
 theorem restoreSetup_ok {s : State} {base : Addr} {size w : Nat} (S : Scr s base size) (hw : w ≤ 64)
     (header : 8 ≤ size) (len : s.mem.readW (off base 4) 32 = BitVec.ofNat 32 (8 * w)) :
     WP isa (.block restoreSetup) s
-      fun d => Keeps [.ebx, .edx, .esi, .ecx, .ebp] s d ∧ d.mem = s.mem ∧
-        d.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 256 ∧ d.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (slot w 5) ∧
-        (d.gpr .esi).toNat = 2 * w ∧ d.gpr .ecx = BitVec.allOnes 32 := by
+      fun d => Keeps [.ebx, .edx, .esi, .edx, .ecx] s d ∧ d.mem = s.mem ∧
+        d.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 256 ∧ d.gpr .ecx = s.gpr .edi + BitVec.ofNat 32 (slot w 5) ∧
+        (d.gpr .esi).toNat = 2 * w ∧ d.gpr .edx = BitVec.allOnes 32 := by
   simp only [restoreSetup, List.cons_append]
   refine wp_movS rfl fun a A _ => wp_addS rfl fun b B _ => ?_
   obtain Kb : Keeps [.ebx] s b := (A.keeps.trans B.keeps)
@@ -645,7 +645,7 @@ theorem restoreSetup_ok {s : State} {base : Addr} {size w : Nat} (S : Scr s base
   refine ⟨(Kb.mono (by decide)).trans ((Kc.mono (by decide)).trans (Kd.mono (by decide))),
     by rw [Md, Mc, B.mem, A.mem], ?_, ?_, esi, ecx⟩
   · rw [Kd.1 .ebx (by decide), Kc.1 .ebx (by decide), B.gpr, A.gpr]; rfl
-  · rw [Kd.1 .ebp (by decide), ebp, edib]
+  · rw [Kd.1 .ecx (by decide), ebp, edib]
 
 theorem save_ok {s : State} {base : Addr} {size w : Nat} (S : Scr s base size) (width : 4 ≤ w) (hw : w ≤ 64)
     (space : slot w 5 + 8 * w ≤ size) (len : s.mem.readW (off base 4) 32 = BitVec.ofNat 32 (8 * w))
@@ -660,22 +660,22 @@ theorem save_ok {s : State} {base : Addr} {size w : Nat} (S : Scr s base size) (
   unfold save saveSetup
   simp only [List.cons_append]
   refine WP.seq (wp_movS rfl fun a A _ => wp_addS rfl fun b B _ => ?_)
-  obtain Kb : Keeps [.ebp] s b := (A.keeps.trans B.keeps)
+  obtain Kb : Keeps [.ecx] s b := (A.keeps.trans B.keeps)
   obtain Sb := S.of_keeps Kb (by decide)
-  obtain ebp : b.gpr .ebp = b.gpr .edi + BitVec.ofNat 32 256 := by
+  obtain ebp : b.gpr .ecx = b.gpr .edi + BitVec.ofNat 32 256 := by
     rw [B.gpr, A.gpr, Kb.1 .edi (by decide)]; rfl
   refine savedPtr_ok Sb (by omega_using [width, space]) (by rw [B.mem, A.mem]; exact len) (by decide) (by decide) (by decide)
     fun c Kc Mc ebx => ?_
   obtain Sc := Sb.of_keeps Kc (by decide)
   refine copyCount_ok Sc (by omega_using [width, space]) hw (by rw [Mc, B.mem, A.mem]; exact len) fun d Kd Md esi ecx => WP.block_nil ?_
-  obtain Kbd : Keeps [.ebx, .edx, .esi, .ecx] b d := (Kc.mono (by decide)).trans (Kd.mono (by decide))
+  obtain Kbd : Keeps [.ebx, .edx, .esi, .edx] b d := (Kc.mono (by decide)).trans (Kd.mono (by decide))
   obtain Sd := Sb.of_keeps Kbd (by decide)
   obtain edi : d.gpr .edi = b.gpr .edi := Kbd.1 .edi (by decide)
   obtain Md' : d.mem = s.mem := by rw [Md, Mc, B.mem, A.mem]
   obtain K6 : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s d := (Kb.mono (by decide)).trans (Kbd.mono (by decide))
   refine WP.seq (WP.mono (copyLoop_ok (hws.of_keeps K6) (x := slot w 5) (y := 256) (N := 2 * w) (by omega_using [width]) (by omega_using [space]) (by omega_using [space, lo])
     (by omega_using [lo]) (ptrAt_edi Sd (by rw [Kd.1 .ebx (by decide), ebx, edi]))
-    (ptrAt_edi Sd (by rw [Kbd.1 .ebp (by decide), ebp, edi])) esi ecx) fun e ⟨Oe, Ve, Ke⟩ => ?_)
+    (ptrAt_edi Sd (by rw [Kbd.1 .ecx (by decide), ebp, edi])) esi ecx) fun e ⟨Oe, Ve, Ke⟩ => ?_)
   obtain Se := Sd.of_keeps Ke (by decide)
   obtain Le : e.mem.readW (off base 4) 32 = BitVec.ofNat 32 (8 * w) :=
     (BitVec.eq_of_toNat_eq (Oe.w32 (d := 4) (Or.inl (by omega_using [lo])) (by omega_using []))).trans (by rw [Md']; exact len)
@@ -735,14 +735,14 @@ theorem restore_ok {s : State} {base : Addr} {size w : Nat} (S : Scr s base size
     fun c Kc Mc ebp => ?_
   obtain Sc := Sb.of_keeps Kc (by decide)
   refine copyCount_ok Sc (by omega_using [width, space]) hw (by rw [Mc, B.mem, A.mem]; exact len) fun d Kd Md esi ecx => WP.block_nil ?_
-  obtain Kbd : Keeps [.ebp, .edx, .esi, .ecx] b d := (Kc.mono (by decide)).trans (Kd.mono (by decide))
+  obtain Kbd : Keeps [.ecx, .edx, .esi, .edx] b d := (Kc.mono (by decide)).trans (Kd.mono (by decide))
   obtain Sd := Sb.of_keeps Kbd (by decide)
   obtain edi : d.gpr .edi = b.gpr .edi := Kbd.1 .edi (by decide)
   obtain Md' : d.mem = s.mem := by rw [Md, Mc, B.mem, A.mem]
   obtain K6 : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s d := (Kb.mono (by decide)).trans (Kbd.mono (by decide))
   refine WP.seq (WP.mono (copyLoop_ok (hws.of_keeps K6) (x := 256) (y := slot w 5) (N := 2 * w) (by omega_using [width]) (by omega_using [space, lo]) (by omega_using [space])
     (by omega_using [lo]) (ptrAt_edi Sd (by rw [Kbd.1 .ebx (by decide), ebx, edi]))
-    (ptrAt_edi Sd (by rw [Kd.1 .ebp (by decide), ebp, edi])) esi ecx) fun e ⟨Oe, Ve, Ke⟩ => ?_)
+    (ptrAt_edi Sd (by rw [Kd.1 .ecx (by decide), ebp, edi])) esi ecx) fun e ⟨Oe, Ve, Ke⟩ => ?_)
   obtain Se := Sd.of_keeps Ke (by decide)
   obtain copied : val32 e.mem base 256 (2 * w) = val32 s.mem base (slot w 5) (2 * w) := by rw [Ve, Md']
   obtain bound : w32 e.mem base 256 + 1 < 2 ^ 32 :=

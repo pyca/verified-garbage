@@ -174,28 +174,28 @@ theorem Space.header {workspace p : BitVec 32} {size w : Nat} {s : State}
 def copyRegs (workspace p : BitVec 32) (w src dst : Nat) : Reg → BitVec 32
   | .esp => p
   | .edi => workspace
-  | .ebp => workspace + BitVec.ofNat 32 src
+  | .ecx => workspace + BitVec.ofNat 32 src
   | .ebx => workspace + BitVec.ofNat 32 dst
   | .esi => BitVec.ofNat 32 (2 * w)
-  | .ecx => BitVec.allOnes 32
+  | .edx => BitVec.allOnes 32
   | _ => 0
 
 /-- A copy about to run: the working space and its pointers. -/
 structure CopyIn (workspace p : BitVec 32) (size w src dst : Nat) (s : State) : Prop where
   space : Space workspace p size w s
-  regs : ∀ r ∈ [Reg.esp, .edi, .ebp, .ebx, .esi, .ecx], s.gpr r = copyRegs workspace p w src dst r
+  regs : ∀ r ∈ [Reg.esp, .edi, .ecx, .ebx, .esi, .edx], s.gpr r = copyRegs workspace p w src dst r
 
 theorem copy_trace {workspace p : BitVec 32} {size w src dst : Nat}
     (fits : slot w 5 + 8 * w ≤ size → src + 8 * w ≤ size ∧ dst + 8 * w ≤ size ∧
       (dst + 8 * w ≤ src ∨ src + 8 * w ≤ dst) ∧ 8 ≤ dst) :
     RelCT isa (fun s t => (CopyIn workspace p size w src dst s ∧ CopyIn workspace p size w src dst t) ∧
-        VG.X86.Taint.Agree (τr [.esp, .edi, .ebp, .ebx, .esi, .ecx]) s t) copyLoop
+        VG.X86.Taint.Agree (τr [.esp, .edi, .ecx, .ebx, .esi, .edx]) s t) copyLoop
       (fun u z => (Space workspace p size w u ∧ Space workspace p size w z) ∧
         VG.X86.Taint.Agree (τr [.esp, .edi]) u z) := by
-  have raw : RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi, .ebp, .ebx, .esi, .ecx])) copyLoop
+  have raw : RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi, .ecx, .ebx, .esi, .edx])) copyLoop
       (VG.X86.Taint.Agree (τr [.esp, .edi])) :=
     erased_relCT copyLoop copyLoop
-      (VG.Taint.hintOf taint (τr [.esp, .edi, .ebp, .ebx, .esi, .ecx]) (Code.erase copyLoop))
+      (VG.Taint.hintOf taint (τr [.esp, .edi, .ecx, .ebx, .esi, .edx]) (Code.erase copyLoop))
       (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by decide +kernel)
   refine checked raw fun s S => ?_
   obtain ⟨fit, dstFit, apart, headerApart⟩ := fits S.space.space
@@ -205,10 +205,10 @@ theorem copy_trace {workspace p : BitVec 32} {size w src dst : Nat}
   refine WP.mono (copyLoop_ok hws (x := dst) (y := src) (N := 2 * w) (by have := S.space.width; omega_using [this]) (by omega_using [dstFit])
     (by omega_using [fit]) (by omega_using [apart])
     (ptrAt_edi S.space.scratch (by rw [S.regs .ebx (by simp), edi]; rfl))
-    (ptrAt_edi S.space.scratch (by rw [S.regs .ebp (by simp), edi]; rfl))
+    (ptrAt_edi S.space.scratch (by rw [S.regs .ecx (by simp), edi]; rfl))
     (by rw [S.regs .esi (by simp)]; change (BitVec.ofNat 32 (2 * w)).toNat = 2 * w
         rw [BitVec.toNat_ofNat]; have := S.space.widthBound; omega_using [this])
-    (S.regs .ecx (by simp))) fun u ⟨O, _, K⟩ => ?_
+    (S.regs .edx (by simp))) fun u ⟨O, _, K⟩ => ?_
   exact S.space.keep K (by decide) (by decide)
     (BitVec.eq_of_toNat_eq (O.w32 (d := 4) (Or.inl (by omega_using [headerApart])) (by omega_using [])))
 
@@ -223,13 +223,13 @@ theorem save_trace {workspace p : BitVec 32} {size w : Nat} :
       RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi])) _ (VG.X86.Taint.Agree (τr [.esp, .edi]))).mono
       (fun _ _ H => H) (fun _ _ _ => trivial)
   have setup := publish (X := Space workspace p size w) (Y := CopyIn workspace p size w 256 (slot w 5))
-    [.esp, .edi, .ebp, .ebx, .esi, .ecx] (copyRegs workspace p w 256 (slot w 5)) (fun _ _ S T => S.agree T)
+    [.esp, .edi, .ecx, .ebx, .esi, .edx] (copyRegs workspace p w 256 (slot w 5)) (fun _ _ S T => S.agree T)
     setupRaw (fun s S => ?_)
   rotate_left
   · have header := S.header
     refine WP.mono (saveSetup_ok S.scratch S.widthBound (by omega_using [header]) S.len) fun d ⟨K, M, ebp, ebx, esi, ecx⟩ => ?_
     have Sd : Space workspace p size w d := S.keep K (by decide) (by decide) (by rw [M])
-    have regs : ∀ r ∈ [Reg.esp, .edi, .ebp, .ebx, .esi, .ecx], d.gpr r = copyRegs workspace p w 256 (slot w 5) r := by
+    have regs : ∀ r ∈ [Reg.esp, .edi, .ecx, .ebx, .esi, .edx], d.gpr r = copyRegs workspace p w 256 (slot w 5) r := by
       intro r mem
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
@@ -787,13 +787,13 @@ theorem restore_trace {workspace p : BitVec 32} {size w : Nat} :
       RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi])) _ (VG.X86.Taint.Agree (τr [.esp, .edi]))).mono
       (fun _ _ H => H) (fun _ _ _ => trivial)
   have setup := publish (X := Space workspace p size w) (Y := CopyIn workspace p size w (slot w 5) 256)
-    [.esp, .edi, .ebp, .ebx, .esi, .ecx] (copyRegs workspace p w (slot w 5) 256) (fun _ _ S T => S.agree T)
+    [.esp, .edi, .ecx, .ebx, .esi, .edx] (copyRegs workspace p w (slot w 5) 256) (fun _ _ S T => S.agree T)
     setupRaw (fun s S => ?_)
   rotate_left
   · have header := S.header
     refine WP.mono (restoreSetup_ok S.scratch S.widthBound (by omega_using [header]) S.len) fun d ⟨K, M, ebx, ebp, esi, ecx⟩ => ?_
     have Sd : Space workspace p size w d := S.keep K (by decide) (by decide) (by rw [M])
-    have regs : ∀ r ∈ [Reg.esp, .edi, .ebp, .ebx, .esi, .ecx], d.gpr r = copyRegs workspace p w (slot w 5) 256 r := by
+    have regs : ∀ r ∈ [Reg.esp, .edi, .ecx, .ebx, .esi, .edx], d.gpr r = copyRegs workspace p w (slot w 5) 256 r := by
       intro r mem
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
@@ -1155,7 +1155,7 @@ theorem copyTops_trace {g : Geometry} (v : g.Valid) {capacity : Nat} {p : BitVec
     RelCT isa (fun s t => Prepared g capacity p s ∧ Prepared g capacity p t) copyTops
       (fun s t => Halving g capacity p s ∧ Halving g capacity p t) := by
   obtain topsRaw : RelCT isa (VG.X86.Taint.Agree (roundTaint copyRegisters))
-      (.block [.mov .eax (.imm 0), .store (VG.Impl.Mont.X86.at_ .ebx 0) .eax, .store (VG.Impl.Mont.X86.at_ .ebp 0) .eax,
+      (.block [.mov .eax (.imm 0), .store (VG.Impl.Mont.X86.at_ .ebx 0) .eax, .store (VG.Impl.Mont.X86.at_ .ecx 0) .eax,
         .mov .ecx (.imm (BitVec.allOnes 32))]) (fun _ _ => True) :=
     (erased_relCT _ _ (.block []) rfl rfl rfl (by decide +kernel) :
       RelCT isa (VG.X86.Taint.Agree (roundTaint copyRegisters)) _ (VG.X86.Taint.Agree (τr [.esp]))).mono

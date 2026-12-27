@@ -52,20 +52,20 @@ theorem Geometry.Valid.markerFit {g : Geometry} (v : g.Valid) :
 
 theorem markerPointer_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) :
     WP isa (.block markerPointer) s fun t =>
-      PtrAt t g.W .ebp (g.array aExponent + 4 * g.words) ∧
-      t.mem = s.mem ∧ Keeps [.eax, .edx, .ebp, .esi] s t := by
+      PtrAt t g.W .ecx (g.array aExponent + 4 * g.words) ∧
+      t.mem = s.mem ∧ Keeps [.eax, .edx, .ecx, .esi] s t := by
   unfold markerPointer
   rw [List.append_assoc]
-  refine WP.block_append (WP.mono (C.ptr v aExponent (by decide) .ebp (by decide) (by decide))
+  refine WP.block_append (WP.mono (C.ptr v aExponent (by decide) .ecx (by decide) (by decide))
     fun a ⟨P, Ma, Ka⟩ => ?_)
   have Ca := C.keepMem Ka (by decide) Ma
   refine WP.block_append (WP.mono (words_ok v Ca) fun b ⟨Count, Mb, Kb⟩ => ?_)
   refine wp_movS rfl fun c D _ => wp_addS rfl fun d H _ => wp_addS rfl fun e I _ => ?_
-  have Ke : Keeps [.eax, .edx, .ebp, .esi] s e :=
+  have Ke : Keeps [.eax, .edx, .ecx, .esi] s e :=
     (((((Ka.mono (by decide)).trans (Kb.mono (by decide))).widen D.keeps).widen H.keeps).widen I.keeps)
-  have bp : PtrAt e g.W .ebp (g.array aExponent) := by
-    rw [PtrAt, I.other .ebp (by decide), H.other .ebp (by decide), D.other .ebp (by decide),
-      Kb.1 .ebp (by decide)]; exact P
+  have bp : PtrAt e g.W .ecx (g.array aExponent) := by
+    rw [PtrAt, I.other .ecx (by decide), H.other .ecx (by decide), D.other .ecx (by decide),
+      Kb.1 .ecx (by decide)]; exact P
   have width : (e.gpr .eax).toNat = 4 * g.words := by
     rw [I.gpr, H.gpr, D.gpr]
     simp only [BitVec.toNat_add, Count]
@@ -144,7 +144,7 @@ theorem Data.copy {g : Geometry} (v : g.Valid) {A : Nat → Nat} {Js : List Nat}
     WP isa (copy dst src) s fun t =>
       Data g (setAt A dst (A src)) (dst :: Js) V Ds t ∧
       Outside g.W (g.array dst) (4 * g.words) s.mem t.mem ∧
-      Keeps [.eax, .ebx, .edx, .ebp, .esi] s t := by
+      Keeps [.eax, .ebx, .ecx, .edx, .esi] s t := by
   have source := D.arrayValues src srcKnown
   refine WP.mono (copy_ok v D.context dst src dstIndex source.1) fun t ⟨Value, O, K, C⟩ => ?_
   refine ⟨⟨C, ?_, ?_⟩, O, K⟩
@@ -186,7 +186,7 @@ theorem Stage.copy {g : Geometry} (v : g.Valid) {capacity c : Nat} {p : BitVec 3
     WP isa (copy dst src) s fun t =>
       Stage g capacity c p (setAt A dst (A src)) (dst :: Js) V Ds t ∧
       Outside g.W (g.array dst) (4 * g.words) s.mem t.mem ∧
-      Keeps [.eax, .ebx, .edx, .ebp, .esi] s t := by
+      Keeps [.eax, .ebx, .ecx, .edx, .esi] s t := by
   refine WP.mono (S.data.copy v dst src index source) fun t ⟨D, O, K⟩ => ?_
   refine ⟨⟨D, S.modulus.keepArray v S.data.context.ws.nowrap notMod O, ?_, ?_⟩, O, K⟩
   · exact S.caller.keepOuts K (by decide) (Outs.of_outside O (List.mem_singleton_self _)) (by
@@ -384,13 +384,13 @@ open VG VG.X86 VG.X86.Wp VG.Impl.MillerRabin.X86
 open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt
 
 theorem markerCalc_ok {s : State} {W : Addr} {L d : Nat} (hw : Ws s W L)
-    (ptr : PtrAt s W .ebp d) (fit : d + 8 ≤ L) :
+    (ptr : PtrAt s W .ecx d) (fit : d + 8 ≤ L) :
     WP isa (.block markerCalc) s fun t =>
       t.gpr .eax = markerFold (s.mem.readW (off W d) 32) (s.mem.readW (off W (d + 4)) 32) ∧
       t.mem = s.mem ∧ Keeps [.eax, .ebx, .edx] s t := by
   unfold markerCalc
   refine wp_movS (readSrc_ptr hw ptr (d := 0) (by omega_using [fit])) fun s1 u1 _ => ?_
-  have bp1 : PtrAt s1 W .ebp d := by rw [PtrAt, u1.other .ebp (by decide)]; exact ptr
+  have bp1 : PtrAt s1 W .ecx d := by rw [PtrAt, u1.other .ecx (by decide)]; exact ptr
   refine wp_orS (readSrc_ptr (hw.of_keeps u1.keeps) bp1 (d := 4) fit) fun s2 u2 => ?_
   refine wp_movS rfl fun s3 u3 _ => ?_
   refine wp_shr (by decide) fun s4 u4 _ => ?_
@@ -634,7 +634,7 @@ theorem selectEntry_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s
   unfold selectEntry
   simp only [List.append_assoc]
   refine WP.seq (WP.block_append (WP.mono (C.ptr v (aTable + j) (by unfold aTable; omega_using [index])
-    .ebp (by decide) (by decide)) fun a ⟨P, M, K⟩ => ?_))
+    .ecx (by decide) (by decide)) fun a ⟨P, M, K⟩ => ?_))
   have Ca := C.keepMem K (by decide) M
   refine WP.block_append (WP.mono (Ca.ptr v aX (by decide) .ebx (by decide) (by decide))
     fun b ⟨Pb, Mb, Kb⟩ => ?_)
@@ -643,11 +643,11 @@ theorem selectEntry_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s
   have Cc := Cb.keepMem Kc (by decide) Mc
   refine wp_movS (readSrc_ptr Cc.ws Cc.base (d := sEq1) (by have := v.headerFit; unfold sEq1; omega_using [this]))
     fun d D _ => WP.block_nil ?_
-  have keep : Keeps [.ebx, .ecx, .edx, .ebp, .esi] s d :=
+  have keep : Keeps [.ebx, .ecx, .edx, .esi] s d :=
     (((K.mono (by decide)).trans (Kb.mono (by decide))).trans (Kc.mono (by decide))).widen D.keeps
   have mem : d.mem = s.mem := D.mem.trans (Mc.trans (Mb.trans M))
-  have bp : PtrAt d g.W .ebp (g.array (aTable + j)) := by
-    rw [PtrAt, D.other .ebp (by decide), Kc.1 .ebp (by decide), Kb.1 .ebp (by decide)]; exact P
+  have bp : PtrAt d g.W .ecx (g.array (aTable + j)) := by
+    rw [PtrAt, D.other .ecx (by decide), Kc.1 .ecx (by decide), Kb.1 .ecx (by decide)]; exact P
   have bx : PtrAt d g.W .ebx (g.array aX) := by
     rw [PtrAt, D.other .ebx (by decide), Kc.1 .ebx (by decide)]; exact Pb
   have apart : g.array aX + 4 * g.words ≤ g.array (aTable + j) ∨
@@ -1692,7 +1692,7 @@ theorem tableInit_ok {g : Geometry} (v : g.Valid) {capacity c : Nat} {p : BitVec
     (S : Stage g capacity c p A initialArrays V Ds s) :
     WP isa (seqs [copy aTable aOne, copy (aTable + 1) aX, copy aY aX]) s fun t =>
       Stage g capacity c p (tableValues A c g.w 0) (tableArrays 0) V Ds t ∧
-      WorkspaceFrame g (roundWrites g) s.mem t.mem ∧ Keeps [.eax, .ebx, .edx, .ebp, .esi] s t := by
+      WorkspaceFrame g (roundWrites g) s.mem t.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .esi] s t := by
   change WP isa (.seq (copy aTable aOne) (.seq (copy (aTable + 1) aX) (copy aY aX))) s _
   refine WP.seq (WP.mono (S.copy v aTable aOne (by decide) (by decide) (by decide) (by decide))
     fun a ⟨Sa, Oa, Ka⟩ => ?_)
@@ -1930,7 +1930,7 @@ open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt
 open VG.Impl.MillerRabin.X86 VG.Proof.Dsa.X86
 
 theorem loadMask_relCT {g : Geometry} (v : g.Valid) :
-    RelCT isa (Pair g copyRegisters) (.block [.mov .ecx (.mem (slot sEq1))]) (Pair g copyRegisters) := by
+    RelCT isa (Pair g copyRegisters) (.block [.mov .edx (.mem (slot sEq1))]) (Pair g copyRegisters) := by
   refine readonly_relCT (checkedBlockInvariant rfl rfl) ?_
   intro s C
   exact wp_movS (readSrc_ptr C.ws C.base (d := sEq1) (by have := v.headerFit; unfold sEq1; omega_using [this]))
@@ -1946,11 +1946,11 @@ theorem selectEntry_trace {g : Geometry} (v : g.Valid) (j : Nat) (digit : j < 16
   unfold selectEntry
   simp only [List.append_assoc]
   refine RelCT.seq (RelCT.block_append (RelCT.seq
-    (pointer_pair_relCT v .ebp (aTable + j) (by decide) (by unfold aTable; omega_using [digit]) [.edi] (by decide))
+    (pointer_pair_relCT v .ecx (aTable + j) (by decide) (by unfold aTable; omega_using [digit]) [.edi] (by decide))
     (RelCT.block_append (RelCT.seq
-      (pointer_pair_relCT v .ebx aX (by decide) (by decide) [.ebp, .edi] (by decide))
+      (pointer_pair_relCT v .ebx aX (by decide) (by decide) [.ecx, .edi] (by decide))
       (RelCT.block_append (RelCT.seq
-        (words_pair_relCT v [.ebx, .ebp, .edi] (by decide)) (loadMask_relCT v))))))) ?_
+        (words_pair_relCT v [.ebx, .ecx, .edi] (by decide)) (loadMask_relCT v))))))) ?_
   exact selectLoop_raw.mono (P' := Pair g copyRegisters) (fun _ _ H => H.2.2) (fun _ _ H => H)
 
 def masked (g : Geometry) (s : State) : Prop :=
@@ -2182,30 +2182,30 @@ open VG VG.X86 VG.X86.Wp VG.Impl.MillerRabin.X86
 open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt
 
 def wordPointer : List Instr :=
-  ptr .ebp aExponent ++ [.mov .eax (.mem (slot sWords)), .alu .sub .eax (.imm 1),
-    .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .ebp (.reg .eax)]
+  ptr .ecx aExponent ++ [.mov .eax (.mem (slot sWords)), .alu .sub .eax (.imm 1),
+    .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .ecx (.reg .eax)]
 
 theorem wordPointer_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s)
     (q : Nat) (positive : 0 < q) (bound : q ≤ g.words)
     (count : s.mem.readW (off g.W sWords) 32 = BitVec.ofNat 32 q) :
     WP isa (.block wordPointer) s fun t =>
-      PtrAt t g.W .ebp (g.array aExponent + 4 * (q - 1)) ∧ t.mem = s.mem ∧
-      Keeps [.eax, .edx, .ebp] s t := by
+      PtrAt t g.W .ecx (g.array aExponent + 4 * (q - 1)) ∧ t.mem = s.mem ∧
+      Keeps [.eax, .edx, .ecx] s t := by
   have header := v.headerFit
   have expFit := v.arrayFit (j := aExponent) (by decide)
   have small : q ≤ 256 := by have := v.maxWidth; unfold Geometry.words at bound; omega_using [bound, this]
   unfold wordPointer
-  refine WP.block_append (WP.mono (C.ptr v aExponent (by decide) .ebp (by decide) (by decide))
+  refine WP.block_append (WP.mono (C.ptr v aExponent (by decide) .ecx (by decide) (by decide))
     fun u ⟨P, Mu, Ku⟩ => ?_)
   have Cu := C.keepMem Ku (by decide) Mu
   refine wp_movS (Cu.readScalar sWords (by unfold sWords; omega_using [header])) fun a A _ => ?_
   refine wp_subS rfl fun b B _ => wp_addS rfl fun c D _ => wp_addS rfl fun d H _ => ?_
-  have Kd : Keeps [.eax, .edx, .ebp] s d :=
+  have Kd : Keeps [.eax, .edx, .ecx] s d :=
     ((((Ku.mono (by decide)).widen A.keeps).widen B.keeps).widen D.keeps).widen H.keeps
   have Md : d.mem = s.mem := H.mem.trans (D.mem.trans (B.mem.trans (A.mem.trans Mu)))
-  have bp : PtrAt d g.W .ebp (g.array aExponent) := by
-    rw [PtrAt, H.other .ebp (by decide), D.other .ebp (by decide), B.other .ebp (by decide),
-      A.other .ebp (by decide)]; exact P
+  have bp : PtrAt d g.W .ecx (g.array aExponent) := by
+    rw [PtrAt, H.other .ecx (by decide), D.other .ecx (by decide), B.other .ecx (by decide),
+      A.other .ecx (by decide)]; exact P
   have indexVal : (d.gpr .eax).toNat = 4 * (q - 1) := by
     rw [H.gpr, D.gpr, B.gpr, A.gpr, Mu, count]
     simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat]
@@ -2213,9 +2213,9 @@ theorem wordPointer_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s
       ((2 ^ 32 - 1 + q % 2 ^ 32) % 2 ^ 32 + (2 ^ 32 - 1 + q % 2 ^ 32) % 2 ^ 32) % 2 ^ 32) % 2 ^ 32 = _
     omega_using [positive, small]
   refine wp_addS rfl fun e I _ => ?_
-  have Ke : Keeps [.eax, .edx, .ebp] s e := Kd.widen I.keeps
+  have Ke : Keeps [.eax, .edx, .ecx] s e := Kd.widen I.keeps
   have Me : e.mem = s.mem := I.mem.trans Md
-  have be : PtrAt e g.W .ebp (g.array aExponent + 4 * (q - 1)) := by
+  have be : PtrAt e g.W .ecx (g.array aExponent + 4 * (q - 1)) := by
     rw [PtrAt, I.gpr, ptr_add bp, indexVal]
   exact WP.block_nil ⟨be, Me, Ke⟩
 
@@ -2238,7 +2238,7 @@ theorem wordPointer_trace {g : Geometry} (v : g.Valid) :
     RelCT isa (Pair g [.edi]) (.block wordPointer) (VG.X86.Taint.Agree (roundTaint [.edi])) := by
   unfold wordPointer
   refine RelCT.block_append (RelCT.seq
-    (pointer_pair_relCT v .ebp aExponent (by decide) (by decide) [.edi] (by decide)) ?_)
+    (pointer_pair_relCT v .ecx aExponent (by decide) (by decide) [.edi] (by decide)) ?_)
   exact (checkedProgramChange (hint := .block []) (τ' := roundTaint [.edi]) (by kernel_rfl) (by kernel_rfl)).mono
     (fun _ _ H => H.2.2) (fun _ _ H => H)
 
@@ -2246,7 +2246,7 @@ theorem wordPointer_relCT {g : Geometry} (v : g.Valid) (q : Nat) (positive : 0 <
     RelCT isa (fun s t => Pair g [.edi] s t ∧
       s.mem.readW (off g.W sWords) 32 = BitVec.ofNat 32 q ∧
       t.mem.readW (off g.W sWords) 32 = BitVec.ofNat 32 q)
-      (.block wordPointer) (VG.X86.Taint.Agree (roundTaint [.edi, .ebp])) := by
+      (.block wordPointer) (VG.X86.Taint.Agree (roundTaint [.edi, .ecx])) := by
   intro s t tr ur u z ⟨H, S, T⟩ E G
   obtain ⟨trace, A⟩ := wordPointer_trace v _ _ _ _ _ _ H E G
   obtain ⟨Pu, _, _⟩ := wp_result (wordPointer_ok v H.1 q positive bound S) E
@@ -2263,10 +2263,10 @@ theorem loadWord_trace {g : Geometry} (v : g.Valid) (q : Nat) (positive : 0 < q)
       s.mem.readW (off g.W sWords) 32 = BitVec.ofNat 32 q ∧
       t.mem.readW (off g.W sWords) 32 = BitVec.ofNat 32 q)
       (.block loadWord) (VG.X86.Taint.Agree (roundTaint [.edi])) := by
-  change RelCT isa _ (.block (wordPointer ++ [.mov .eax (.mem (at_ .ebp 0)), .store (slot sValue) .eax,
+  change RelCT isa _ (.block (wordPointer ++ [.mov .eax (.mem (at_ .ecx 0)), .store (slot sValue) .eax,
     .mov .eax (.imm 8), .store (slot sWindows) .eax])) _
   exact RelCT.block_append (RelCT.seq (wordPointer_relCT v q positive bound)
-    (checkedProgramChange (hint := .block []) (τ' := roundTaint [.edi, .ebp, .eax]) (by kernel_rfl) (by kernel_rfl)))
+    (checkedProgramChange (hint := .block []) (τ' := roundTaint [.edi, .ecx, .eax]) (by kernel_rfl) (by kernel_rfl)))
 
 end VG.Proof.MillerRabin.X86
 end

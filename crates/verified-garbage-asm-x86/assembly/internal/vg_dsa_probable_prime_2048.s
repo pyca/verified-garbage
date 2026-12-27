@@ -345,15 +345,15 @@ vg_dsa_probable_prime_2048:
 	pop eax
 	pop eax
 	pop eax
-	mov ebp, DWORD PTR [edi+96]
+	mov ecx, DWORD PTR [edi+96]
 	mov ebx, DWORD PTR [edi+112]
 	mov esi, DWORD PTR [edi+48]
 	add esi, esi
 211:
 	mov eax, DWORD PTR [ebx]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ecx], eax
 	add ebx, 4
-	add ebp, 4
+	add ecx, 4
 	sub esi, 1
 	jne 211b
 	mov eax, 0
@@ -381,24 +381,24 @@ vg_dsa_probable_prime_2048:
 	pop eax
 	pop eax
 	mov edx, DWORD PTR [edi+224]
-	mov ebp, 0
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, edx
-	add ebp, edi
-	add ebp, 256
+	mov ecx, 0
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, edx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, edx
+	add ecx, edi
+	add ecx, 256
 	mov ebx, DWORD PTR [edi+112]
 	mov esi, DWORD PTR [edi+48]
 	add esi, esi
 213:
 	mov eax, DWORD PTR [ebx]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ecx], eax
 	add ebx, 4
-	add ebp, 4
+	add ecx, 4
 	sub esi, 1
 	jne 213b
 	mov ecx, 0
@@ -918,15 +918,15 @@ vg_dsa_probable_prime_2048:
 	pop eax
 	pop eax
 	pop eax
-	mov ebp, DWORD PTR [edi+104]
+	mov ecx, DWORD PTR [edi+104]
 	mov ebx, DWORD PTR [edi+112]
 	mov esi, DWORD PTR [edi+48]
 	add esi, esi
 225:
 	mov eax, DWORD PTR [ebx]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ecx], eax
 	add ebx, 4
-	add ebp, 4
+	add ecx, 4
 	sub esi, 1
 	jne 225b
 	mov edx, DWORD PTR [esp+24]

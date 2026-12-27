@@ -561,22 +561,22 @@ theorem loadWord_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s)
         (s.mem.readW (off g.W (g.array aExponent + 4 * (q - 1))) 32)).writeW
           (off g.W sWindows) 8#32 ∧
       Outs g.W [(sValue, 4), (sWindows, 4)] s.mem t.mem ∧
-      Keeps [.eax, .edx, .ebp] s t ∧ Context g t := by
+      Keeps [.eax, .edx, .ecx] s t ∧ Context g t := by
   have header := v.headerFit
   have expFit := v.arrayFit (j := aExponent) (by decide)
   have small : q ≤ 256 := by have := v.maxWidth; unfold Geometry.words at bound; omega_using [bound, this]
   unfold loadWord
-  refine WP.block_append (WP.mono (C.ptr v aExponent (by decide) .ebp (by decide) (by decide))
+  refine WP.block_append (WP.mono (C.ptr v aExponent (by decide) .ecx (by decide) (by decide))
     fun u ⟨P, Mu, Ku⟩ => ?_)
   have Cu := C.keepMem Ku (by decide) Mu
   refine wp_movS (Cu.readScalar sWords (by unfold sWords; omega_using [header])) fun a A _ => ?_
   refine wp_subS rfl fun b B _ => wp_addS rfl fun c D _ => wp_addS rfl fun d H _ => ?_
-  have Kd : Keeps [.eax, .edx, .ebp] s d :=
+  have Kd : Keeps [.eax, .edx, .ecx] s d :=
     ((((Ku.mono (by decide)).widen A.keeps).widen B.keeps).widen D.keeps).widen H.keeps
   have Md : d.mem = s.mem := H.mem.trans (D.mem.trans (B.mem.trans (A.mem.trans Mu)))
-  have bp : PtrAt d g.W .ebp (g.array aExponent) := by
-    rw [PtrAt, H.other .ebp (by decide), D.other .ebp (by decide), B.other .ebp (by decide),
-      A.other .ebp (by decide)]; exact P
+  have bp : PtrAt d g.W .ecx (g.array aExponent) := by
+    rw [PtrAt, H.other .ecx (by decide), D.other .ecx (by decide), B.other .ecx (by decide),
+      A.other .ecx (by decide)]; exact P
   have indexVal : (d.gpr .eax).toNat = 4 * (q - 1) := by
     rw [H.gpr, D.gpr, B.gpr, A.gpr, Mu, count]
     simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat]
@@ -584,13 +584,13 @@ theorem loadWord_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s)
       ((2 ^ 32 - 1 + q % 2 ^ 32) % 2 ^ 32 + (2 ^ 32 - 1 + q % 2 ^ 32) % 2 ^ 32) % 2 ^ 32) % 2 ^ 32 = _
     omega_using [positive, small]
   refine wp_addS rfl fun e I _ => ?_
-  have Ke : Keeps [.eax, .edx, .ebp] s e := Kd.widen I.keeps
+  have Ke : Keeps [.eax, .edx, .ecx] s e := Kd.widen I.keeps
   have Me : e.mem = s.mem := I.mem.trans Md
-  have be : PtrAt e g.W .ebp (g.array aExponent + 4 * (q - 1)) := by
+  have be : PtrAt e g.W .ecx (g.array aExponent + 4 * (q - 1)) := by
     rw [PtrAt, I.gpr, ptr_add bp, indexVal]
   have Ce := C.keepMem Ke (by decide) Me
   refine wp_movS (readSrc_ptr Ce.ws be (d := 0) (by omega_using [positive, bound, expFit])) fun f J _ => ?_
-  have Kf : Keeps [.eax, .edx, .ebp] s f := Ke.widen J.keeps
+  have Kf : Keeps [.eax, .edx, .ecx] s f := Ke.widen J.keeps
   have Mf : f.mem = s.mem := J.mem.trans Me
   have Cf := C.keepMem Kf (by decide) Mf
   refine wp_storeS (ea_ptr Cf.ws Cf.base (d := sValue) (by unfold sValue; omega_using [header]))
@@ -606,7 +606,7 @@ theorem loadWord_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s)
   have Ow : Outside g.W sWindows 4 h.mem t.mem := by
     rw [T.mem, Nat.zero_add, N.mem]
     exact writeW32_outside _ _ _ (by have := C.ws.nowrap; unfold sWindows; omega_using [])
-  have Kall : Keeps [.eax, .edx, .ebp] s t :=
+  have Kall : Keeps [.eax, .edx, .ecx] s t :=
     (((Kf.widen (L.keeps [])).widen N.keeps).widen (T.keeps []))
   refine ⟨?_, ?_, Kall, Ck.keepScalar (T.keeps []) (by decide)
     (by rw [N.mem]; exact Ow) (by unfold scratchWord sWindows; simp)⟩
@@ -637,7 +637,7 @@ theorem Stage.loadWord {g : Geometry} (v : g.Valid) {capacity c : Nat} {p : BitV
     (word : BitVec 32) (readWord : s.mem.readW (off g.W (g.array aExponent + 4 * (q - 1))) 32 = word) :
     WP isa (.block loadWord) s fun t =>
       Stage g capacity c p A Js (setAt (setAt V sValue word) sWindows 8#32) windowFields t ∧
-      WorkspaceFrame g (roundWrites g) s.mem t.mem ∧ Keeps [.eax, .edx, .ebp] s t := by
+      WorkspaceFrame g (roundWrites g) s.mem t.mem ∧ Keeps [.eax, .edx, .ecx] s t := by
   have header := v.headerFit
   have wf : sWindows + 4 ≤ g.L := by unfold sWindows; omega_using [header]
   have vf : sValue + 4 ≤ g.L := by unfold sValue; omega_using [header]

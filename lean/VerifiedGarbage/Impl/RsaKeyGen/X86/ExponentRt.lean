@@ -31,22 +31,22 @@ def savedPtr (r t : Reg) : List Instr :=
   [.mov r (.mem (sc 4)), .alu .add r (.imm 16), .mov t (.reg r), .alu .add r (.reg r),
     .alu .add r (.reg r), .alu .add r (.reg t), .alu .add r (.imm 256), .alu .add r (.reg .edi)]
 
-/-- `[ebx] := [ebp]` (the mask `ecx` all ones), `esi` native words. -/
+/-- `[ebx] := [ecx]` (the mask `edx` all ones), `esi` native words. -/
 def copyLoop : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .ebp 0)), .alu .xor .eax (.mem (at_ .ebx 0)),
-    .alu .and .eax (.reg .ecx), .alu .xor .eax (.mem (at_ .ebx 0)), .store (at_ .ebx 0) .eax,
-    .alu .add .ebp (.imm 4), .alu .add .ebx (.imm 4), .alu .sub .esi (.imm 1)]) .ne
+  .loop (.block [.mov .eax (.mem (at_ .ecx 0)), .alu .xor .eax (.mem (at_ .ebx 0)),
+    .alu .and .eax (.reg .edx), .alu .xor .eax (.mem (at_ .ebx 0)), .store (at_ .ebx 0) .eax,
+    .alu .add .ecx (.imm 4), .alu .add .ebx (.imm 4), .alu .sub .esi (.imm 1)]) .ne
 
-/-- `esi := 2 w`, the candidate's native words, and the mask `ecx` of a copy. -/
+/-- `esi := 2 w`, the candidate's native words, and the mask `edx` of a copy. -/
 def copyCount : List Instr :=
-  [.mov .esi (.mem (sc 4)), .shift .shr .esi 2, .mov .ecx (.imm (BitVec.allOnes 32))]
+  [.mov .esi (.mem (sc 4)), .shift .shr .esi 2, .mov .edx (.imm (BitVec.allOnes 32))]
 
 /-- `[ebx] := [ebx] − 1`. -/
 def decrementAt : List Instr := [.mov .eax (.mem (at_ .ebx 0)), .alu .sub .eax (.imm 1), .store (at_ .ebx 0) .eax]
 
 /-- The copy from array 0 to array 5. -/
 def saveSetup : List Instr :=
-  [.mov .ebp (.reg .edi), .alu .add .ebp (.imm 256)] ++ savedPtr .ebx .edx ++ copyCount
+  [.mov .ecx (.reg .edi), .alu .add .ecx (.imm 256)] ++ savedPtr .ebx .edx ++ copyCount
 
 /-- The candidate saved into array 5 and decremented there. -/
 def save : Prog isa :=
@@ -54,7 +54,7 @@ def save : Prog isa :=
 
 /-- The copy from array 5 to array 0. -/
 def restoreSetup : List Instr :=
-  [.mov .ebx (.reg .edi), .alu .add .ebx (.imm 256)] ++ savedPtr .ebp .edx ++ copyCount
+  [.mov .ebx (.reg .edi), .alu .add .ebx (.imm 256)] ++ savedPtr .ecx .edx ++ copyCount
 
 /-- The candidate restored from array 5 and incremented. -/
 def restore : Prog isa :=

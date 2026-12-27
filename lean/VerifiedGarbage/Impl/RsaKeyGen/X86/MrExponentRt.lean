@@ -40,7 +40,7 @@ def marker : Prog isa := .seq scan (.block (LowBit.code ++ Exponent.saveMarker))
 /-- Array 0 into array 27, the word above each zeroed, and the mask `ecx`
 of a halving. -/
 def copyTops : Prog isa :=
-  .seq (copy aExponent 0) (.block [.mov .eax (.imm 0), .store (at_ .ebx 0) .eax, .store (at_ .ebp 0) .eax,
+  .seq (copy aExponent 0) (.block [.mov .eax (.imm 0), .store (at_ .ebx 0) .eax, .store (at_ .ecx 0) .eax,
     .mov .ecx (.imm (BitVec.allOnes 32))])
 
 /-- One word of a pass: the word at `ebp` halved, with the next word's low

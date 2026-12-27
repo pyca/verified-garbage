@@ -64,9 +64,9 @@ def window (montName : String) (montCode : Prog isa) : Prog isa :=
 /-- One exponent word, with its eight windows read from most significant to
 least significant. The native word index is public. -/
 def loadWord : List Instr :=
-  ptr .ebp aExponent ++ [.mov .eax (.mem (slot sWords)), .alu .sub .eax (.imm 1),
-    .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .ebp (.reg .eax),
-    .mov .eax (.mem (at_ .ebp 0)), .store (slot sValue) .eax,
+  ptr .ecx aExponent ++ [.mov .eax (.mem (slot sWords)), .alu .sub .eax (.imm 1),
+    .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .ecx (.reg .eax),
+    .mov .eax (.mem (at_ .ecx 0)), .store (slot sValue) .eax,
     .mov .eax (.imm 8), .store (slot sWindows) .eax]
 
 def wordEnd : List Instr :=
@@ -80,12 +80,12 @@ def initWindows : List Instr :=
 
 /-- Address the marker immediately after the exponent's native words. -/
 def markerPointer : List Instr :=
-  ptr .ebp aExponent ++ words ++ [.mov .eax (.reg .esi), .alu .add .eax (.reg .eax),
-    .alu .add .eax (.reg .eax), .alu .add .ebp (.reg .eax)]
+  ptr .ecx aExponent ++ words ++ [.mov .eax (.reg .esi), .alu .add .eax (.reg .eax),
+    .alu .add .eax (.reg .eax), .alu .add .ecx (.reg .eax)]
 
 /-- Fold the two marker halves and derive 4-sigma without a secret branch. -/
 def markerCalc : List Instr :=
-  [.mov .eax (.mem (at_ .ebp 0)), .alu .or .eax (.mem (at_ .ebp 4)),
+  [.mov .eax (.mem (at_ .ecx 0)), .alu .or .eax (.mem (at_ .ecx 4)),
     .mov .edx (.reg .eax), .shift .shr .edx 16, .alu .or .eax (.reg .edx),
     .mov .edx (.reg .eax), .shift .shr .edx 8, .alu .or .eax (.reg .edx),
     .mov .edx (.reg .eax), .shift .shr .edx 4, .alu .or .eax (.reg .edx),
