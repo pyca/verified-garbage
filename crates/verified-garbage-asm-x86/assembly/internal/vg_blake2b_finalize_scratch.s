@@ -10,7 +10,6 @@ vg_blake2b_finalize_scratch:
 	mov DWORD PTR [eax+516], esi
 	mov DWORD PTR [eax+520], edi
 	mov DWORD PTR [eax+524], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov ecx, DWORD PTR [esp+12]
@@ -38,11 +37,11 @@ vg_blake2b_finalize_scratch:
 	mov esi, ebx
 	add esi, 64
 	mov edi, 1
-	mov eax, 1
+	mov eax, DWORD PTR [esp+20]
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+12]
-	push ebp
 	push eax
+	push edi
 	push edx
 	push ecx
 	push edi
@@ -89,7 +88,7 @@ vg_blake2b_finalize_scratch:
 	mov DWORD PTR [eax+56], ecx
 	mov ecx, DWORD PTR [ebx+60]
 	mov DWORD PTR [eax+60], ecx
-	mov eax, ebp
+	mov eax, DWORD PTR [esp+20]
 	mov ebx, DWORD PTR [eax+512]
 	mov esi, DWORD PTR [eax+516]
 	mov edi, DWORD PTR [eax+520]

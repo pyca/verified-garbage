@@ -62,12 +62,13 @@ theorem init_ct : ConstantTime isa (initX86 b).pre (initX86 b).pub (Impl.Blake2.
     (by native_taint_decide)
 
 /-- What is public at `update`'s calls of the compression function: its
-pushed arguments, the stack and the bases of `state` and `scratch`, and the
-words of `scratch` at `o` that it reads back after the call (`data` and the
-bytes left, or the bytes left and the bytes compressed). -/
+arguments in their frame, the stack, the bases of `scratch` and of `state`
+(in `eax`, which stored it into the frame), and the words of `scratch` at
+`o` that it reads back after the call (`data` and the bytes left, or the
+bytes left and the bytes compressed). -/
 def τCall (o : Nat) : VG.X86.Taint.T :=
-  { regs := ⟨249⟩, flags := false, lens := [28, 192, 576],
-    bases := [(.ebp, 2, 0), (.ebx, 1, 0), (.esp, 0, 0)], slots := ⟨[267390975, 0, 0xFF <<< o]⟩,
+  { regs := ⟨217⟩, flags := false, lens := [28, 192, 576],
+    bases := [(.ebx, 2, 0), (.esp, 0, 0), (.eax, 1, 0)], slots := ⟨[267390975, 0, 0xFF <<< o]⟩,
     wbases := [(0, 24, 2), (0, 0, 1)], argLen := 28, argBases := [(4, 1), (24, 2)], stk := [some 28],
     room := 32 }
 

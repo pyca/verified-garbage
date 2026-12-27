@@ -17,8 +17,8 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 
 What the proofs of `init`, `update` and `finalize` need of the parameters
 (`Ok`) and of the compression function they call (`CalleeOk`: BLAKE2s's or
-BLAKE2b's, verified against `compressX86`), the call (`call_ok`), and the loop
-copying bytes into the buffer (`copyLoop_ok`).
+BLAKE2b's, verified against `compressX86`), its calls (`call_ok`,
+`callS_ok`), and the loop copying bytes into the buffer (`copyLoop_ok`).
 -/
 
 @[expose] public section
@@ -296,37 +296,61 @@ theorem Saved.keep {s₀ : State} {rs : List Region} {m m' : Mem} (h : Saved scr
 
 end
 
-/-- Restoring our caller's registers from the scratch space at `scr`, in `ebp`. -/
-theorem restore_saved {s₀ s : State} {scr : BitVec 32} (hbp : s.gpr .ebp = scr)
+/-- Restoring our caller's registers from the scratch space at `scr`, once
+it is in `eax`. -/
+theorem restore_tail {s₀ s : State} {scr : BitVec 32} (e₁ : s.gpr .eax = scr)
     (hin : ∀ d, 512 ≤ d → d + 4 ≤ 528 → InRegions (s.rd ++ s.wr) (addr scr d) 4) (hsv : Saved scr s₀ s.mem) :
-    WP isa (.block restore) s fun s' =>
-      (∀ r ∈ calleeSaved, r ≠ .esp → s'.gpr r = s₀.gpr r) ∧ s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem := by
-  rw [show restore = .mov .eax (.reg .ebp) :: (Spill.restoreCode .eax saved ++ []) from rfl]
-  refine Wp.wp_mov fun s₁ u₁ => ?_
-  have e₁ : s₁.gpr .eax = scr := by rw [u₁.gpr, hbp]
-  refine Spill.restore_ok saved (by decide)
-    (fun p h => by rw [e₁, u₁.rd, u₁.wr]; exact hin _ (saved_bound p h).1 (saved_bound p h).2)
-    (by rw [e₁, u₁.mem]; exact hsv) fun s' r' =>
+    WP isa (.block (Spill.restoreCode .eax saved ++ [])) s fun s' =>
+      (∀ r ∈ calleeSaved, r ≠ .esp → s'.gpr r = s₀.gpr r) ∧ s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem :=
+  Spill.restore_ok saved (by decide)
+    (fun p h => by rw [e₁]; exact hin _ (saved_bound p h).1 (saved_bound p h).2)
+    (by rw [e₁]; exact hsv) fun s' r' =>
       WP.block_nil ⟨fun r hr hsp => r'.regs r (by revert hsp; revert hr; revert r; decide),
-        by rw [r'.other _ (by decide), u₁.other _ (by decide)], by rw [r'.mem, u₁.mem]⟩
+        by rw [r'.other _ (by decide)], by rw [r'.mem]⟩
+
+/-- Restoring them from the scratch space at `scr`, in `r`. -/
+theorem restore_saved {s₀ s : State} {scr : BitVec 32} {r : Reg} (hbp : s.gpr r = scr)
+    (hin : ∀ d, 512 ≤ d → d + 4 ≤ 528 → InRegions (s.rd ++ s.wr) (addr scr d) 4) (hsv : Saved scr s₀ s.mem) :
+    WP isa (.block (restoreFrom (.reg r))) s fun s' =>
+      (∀ r ∈ calleeSaved, r ≠ .esp → s'.gpr r = s₀.gpr r) ∧ s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem := by
+  rw [show restoreFrom (.reg r) = .mov .eax (.reg r) :: (Spill.restoreCode .eax saved ++ []) from rfl]
+  refine Wp.wp_mov fun s₁ u₁ => ?_
+  refine WP.mono (restore_tail (s₀ := s₀) (by rw [u₁.gpr, hbp]) (fun d h1 h2 => by rw [u₁.rd, u₁.wr]; exact hin d h1 h2)
+    (by rw [u₁.mem]; exact hsv)) fun s' ⟨h1, h2, h3⟩ =>
+    ⟨h1, by rw [h2, u₁.other _ (by decide)], by rw [h3, u₁.mem]⟩
+
+/-- `restoreFrom` with `scratch` loaded from `[b + o]`. -/
+theorem restore_savedM {s₀ s : State} {scr B : BitVec 32} {b : Reg} {o : Nat} (hb : s.gpr b = B)
+    (hl : InRegions (s.rd ++ s.wr) (addr B o) 4) (hv : s.mem.readW (addr B o) 32 = scr)
+    (hin : ∀ d, 512 ≤ d → d + 4 ≤ 528 → InRegions (s.rd ++ s.wr) (addr scr d) 4) (hsv : Saved scr s₀ s.mem) :
+    WP isa (.block (restoreFrom (.mem ⟨b, o⟩))) s fun s' =>
+      (∀ r ∈ calleeSaved, r ≠ .esp → s'.gpr r = s₀.gpr r) ∧ s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem := by
+  rw [show restoreFrom (.mem ⟨b, o⟩) = .mov .eax (.mem ⟨b, o⟩) :: (Spill.restoreCode .eax saved ++ []) from rfl]
+  refine Wp.wp_ldm hb hl fun s₁ u₁ => ?_
+  refine WP.mono (restore_tail (s₀ := s₀) (by rw [u₁.gpr, hv]) (fun d h1 h2 => by rw [u₁.rd, u₁.wr]; exact hin d h1 h2)
+    (by rw [u₁.mem]; exact hsv)) fun s' ⟨h1, h2, h3⟩ =>
+    ⟨h1, by rw [h2, u₁.other _ (by decide)], by rw [h3, u₁.mem]⟩
 
 /-! ## The call -/
 
-theorem frame_ne : [Reg.ebp, .eax, .edx, .ecx, .edi, .esi, .ebx] ≠ [] := by simp
+theorem frame_ne (sr lr : Reg) : [sr, lr, .edx, .ecx, .edi, .esi, .ebx] ≠ [] := by simp
 
-theorem frame_esp : Reg.esp ∉ [Reg.ebp, .eax, .edx, .ecx, .edi, .esi, .ebx] := by decide
+theorem frame_esp {sr lr : Reg} (h₁ : sr ≠ .esp) (h₂ : lr ≠ .esp) :
+    Reg.esp ∉ [sr, lr, .edx, .ecx, .edi, .esi, .ebx] := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+  exact ⟨h₁.symm, h₂.symm, by decide, by decide, by decide, by decide, by decide⟩
 
 /-- Compressing the `k` blocks at `esi` (`blk`) into the state at `ebx`
-(`st`), with the scratch space at `ebp` (`scr`), the counter in `edx:ecx` and
-the final block flag in `eax`: a call of `compress(st, blk, k, t, last, scr)`
+(`st`), with the scratch space at `sr` (`scr`), the counter in `edx:ecx` and
+the final block flag in `lr`: a call of `compress(st, blk, k, t, last, scr)`
 in a frame of its arguments, which uses the 32 bytes below `esp` (`E`) and
 writes only there, the hash value and the first 512 bytes of the scratch
 space. -/
 theorem call_ok {name : String} {code : Prog isa} (hf : CalleeOk P code) {s : State}
-    {st scr blk E tlo thi lst : BitVec 32} {k : Nat}
-    (hesp : s.gpr .esp = E) (hS : s.gpr .ebx = st) (hC : s.gpr .ebp = scr) (hB : s.gpr .esi = blk)
+    {st scr blk E tlo thi lst : BitVec 32} {k : Nat} {sr lr : Reg}
+    (hesp : s.gpr .esp = E) (hS : s.gpr .ebx = st) (hC : s.gpr sr = scr) (hB : s.gpr .esi = blk)
     (hk : (s.gpr .edi).toNat = k) (hlo : s.gpr .ecx = tlo) (hhi : s.gpr .edx = thi)
-    (hl : s.gpr .eax = lst)
+    (hl : s.gpr lr = lst)
     (hE : 32 ≤ E.toNat) (f₀ : st.toNat + bufOff w ≤ 2 ^ 32) (f₁ : blk.toNat + blockBytes w * k ≤ 2 ^ 32)
     (f₃ : scr.toNat + 512 ≤ 2 ^ 32)
     (d₁ : Region.Disjoint ⟨st.setWidth 64, bufOff w⟩ ⟨scr.setWidth 64, 512⟩)
@@ -342,14 +366,15 @@ theorem call_ok {name : String} {code : Prog isa} (hf : CalleeOk P code) {s : St
       Frame [⟨st.setWidth 64, bufOff w⟩, ⟨scr.setWidth 64, 512⟩, below E 32] s.mem s'.mem →
       stateAt w s'.mem (st.setWidth 64) =
         compressBlocks P (stateAt w s.mem (st.setWidth 64)) s.mem (blk.setWidth 64) k
-          (thi ++ tlo).toNat (lst != 0) → Q s') :
-    WP isa (compressCall name code) s Q := by
-  have fit : 4 * [Reg.ebp, .eax, .edx, .ecx, .edi, .esi, .ebx].length + 4 ≤ (s.gpr .esp).toNat := by
+          (thi ++ tlo).toNat (lst != 0) → Q s')
+    (hsr : sr ≠ .esp := by decide) (hlr : lr ≠ .esp := by decide) :
+    WP isa (compressCall name code sr lr) s Q := by
+  have fit : 4 * [sr, lr, .edx, .ecx, .edi, .esi, .ebx].length + 4 ≤ (s.gpr .esp).toNat := by
     rw [hesp]; simp only [List.length_cons, List.length_nil]; omega_arith
-  have hrs := frame_esp
-  let sE := (pushed [Reg.ebp, .eax, .edx, .ecx, .edi, .esi, .ebx] s).callEntry
-  try rewrite [show (pushed [Reg.ebp, .eax, .edx, .ecx, .edi, .esi, .ebx] s).callEntry = sE from rfl] at *
-  have hsE : sE = (pushed [Reg.ebp, .eax, .edx, .ecx, .edi, .esi, .ebx] s).callEntry := rfl
+  have hrs := frame_esp hsr hlr
+  let sE := (pushed [sr, lr, .edx, .ecx, .edi, .esi, .ebx] s).callEntry
+  try rewrite [show (pushed [sr, lr, .edx, .ecx, .edi, .esi, .ebx] s).callEntry = sE from rfl] at *
+  have hsE : sE = (pushed [sr, lr, .edx, .ecx, .edi, .esi, .ebx] s).callEntry := rfl
   have a0 : arg sE 0 = st := by rw [hsE, callEntry_arg fit hrs (by simp)]; simp [hS]
   have a1 : arg sE 1 = blk := by rw [hsE, callEntry_arg fit hrs (by simp)]; simp [hB]
   have a2 : (arg sE 2).toNat = k := by rw [hsE, callEntry_arg fit hrs (by simp)]; simp [hk]
@@ -367,7 +392,7 @@ theorem call_ok {name : String} {code : Prog isa} (hf : CalleeOk P code) {s : St
     rw [show E - BitVec.ofNat 32 32 = E - BitVec.ofNat 32 28 - BitVec.ofNat 32 4 by
       rw [← VG.Offset.sub_add_eq]; rfl]
     exact this
-  refine WP.callWith (k := compressX86 P) hf.verified hf.nosp frame_ne hrs
+  refine WP.callWith (k := compressX86 P) hf.verified hf.nosp (frame_ne sr lr) hrs
     (by rw [hf.stack, hesp]; simp only [List.length_cons, List.length_nil]; omega_arith)
     (rd := [⟨blk.setWidth 64, blockBytes w * k⟩, ⟨argAddr sE 0, 28⟩])
     (wr := [⟨st.setWidth 64, 8 * (w / 8)⟩, ⟨scr.setWidth 64, 512⟩])
@@ -418,6 +443,202 @@ theorem call_ok {name : String} {code : Prog isa} (hf : CalleeOk P code) {s : St
           (thi ++ tlo).toNat (lst != 0) :=
       compressBlocks_congr P fun j hj =>
         hsE'.bytes (R := ⟨blk.setWidth 64, blockBytes w * k⟩) (by simpa using dB.symm) (by simp; omega_arith) hj
+    rw [e₀, post, e₁, e₂]
+
+/-- A word above `esp` is kept by writes below it. -/
+theorem above_readW {E : BitVec 32} {n d : Nat} {m m' : Mem} (hf : Frame [below E n] m m')
+    (hn : n ≤ E.toNat) (hd : E.toNat + d + 4 ≤ 2 ^ 32) :
+    m'.readW (addr E d) 32 = m.readW (addr E d) 32 := by
+  refine hf.readW (r := ⟨E.setWidth 64 + BitVec.ofNat 64 d, 4⟩) ?_ ?_ (by decide)
+  · rw [addr_eq (by omega_arith)]; exact Region.contains_self _ _
+  · simp only [List.mem_singleton]
+    rintro r rfl
+    have := (Offset.disjoint_below_above (E.setWidth 64) (m := n) (a := d) (l := 4) (by omega_arith)).symm
+    simpa [below, Taint.sub_setWidth hn] using this
+
+/-- `compressCallS`: as `call_ok`, with `state` read from the word at `E + 4`
+and `scratch` in `ebx`. -/
+theorem callS_ok {name : String} {code : Prog isa} (hf : CalleeOk P code) {s : State}
+    {st scr blk E tlo thi lst : BitVec 32} {k : Nat}
+    (hesp : s.gpr .esp = E) (hS : s.mem.readW (addr E 4) 32 = st)
+    (hSin : InRegions (s.rd ++ s.wr) (addr E 4) 4) (hC : s.gpr .ebx = scr) (hB : s.gpr .esi = blk)
+    (hk : (s.gpr .edi).toNat = k) (hlo : s.gpr .ecx = tlo) (hhi : s.gpr .edx = thi)
+    (hl : s.gpr .eax = lst)
+    (hE : 32 ≤ E.toNat) (hE' : E.toNat + 8 ≤ 2 ^ 32) (f₀ : st.toNat + bufOff w ≤ 2 ^ 32)
+    (f₁ : blk.toNat + blockBytes w * k ≤ 2 ^ 32) (f₃ : scr.toNat + 512 ≤ 2 ^ 32)
+    (d₁ : Region.Disjoint ⟨st.setWidth 64, bufOff w⟩ ⟨scr.setWidth 64, 512⟩)
+    (d₂ : Region.Disjoint ⟨blk.setWidth 64, blockBytes w * k⟩ ⟨st.setWidth 64, bufOff w⟩)
+    (d₃ : Region.Disjoint ⟨blk.setWidth 64, blockBytes w * k⟩ ⟨scr.setWidth 64, 512⟩)
+    (dS : Region.Disjoint (below E 32) ⟨st.setWidth 64, bufOff w⟩)
+    (dC : Region.Disjoint (below E 32) ⟨scr.setWidth 64, 512⟩)
+    (dB : Region.Disjoint (below E 32) ⟨blk.setWidth 64, blockBytes w * k⟩)
+    (hc : Covers [⟨blk.setWidth 64, blockBytes w * k⟩] (s.rd ++ s.wr))
+    (hw : Covers [⟨st.setWidth 64, bufOff w⟩, ⟨scr.setWidth 64, 512⟩] s.wr)
+    {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
+      Frame [⟨st.setWidth 64, bufOff w⟩, ⟨scr.setWidth 64, 512⟩, below E 32] s.mem s'.mem →
+      stateAt w s'.mem (st.setWidth 64) =
+        compressBlocks P (stateAt w s.mem (st.setWidth 64)) s.mem (blk.setWidth 64) k
+          (thi ++ tlo).toNat (lst != 0) → Q s') :
+    WP isa (compressCallS name code) s Q := by
+  have hrs : Reg.esp ∉ [.ebx, .eax, .edx, .ecx, .edi, .esi, .ebx] := by decide
+  have hn : 4 * [Reg.ebx, .eax, .edx, .ecx, .edi, .esi, .ebx].length ≤ (s.gpr .esp).toNat := by
+    rw [hesp]; simp only [List.length_cons, List.length_nil]; omega_arith
+  have hsp : NoSp (.seq (.block [.mov .eax (.mem (at_ .esp 32)), .store (at_ .esp 0) .eax]) (.call name code)) := by
+    intro i hi
+    simp only [instrs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with (rfl | rfl) | hi
+    · rfl
+    · rfl
+    · exact hf.nosp i hi
+  refine WP.frame (by simp) hrs (by decide) hn hsp ?_
+  -- In the frame: `esp` = `E - 28`.
+  let p := pushed [.ebx, .eax, .edx, .ecx, .edi, .esi, .ebx] s
+  have hp : pushed [.ebx, .eax, .edx, .ecx, .edi, .esi, .ebx] s = p := rfl
+  rw [hp]
+  have E28 : (E - BitVec.ofNat 32 28).toNat = E.toNat - 28 := sub_toNat (by omega_arith)
+  have pE : p.gpr .esp = E - BitVec.ofNat 32 28 := by rw [← hp, pushed_esp, hesp]; rfl
+  have fP : Frame [below E 28] s.mem p.mem := by
+    have := pushed_frame hrs hn; rw [hesp] at this; exact this
+  have e32 : addr (E - BitVec.ofNat 32 28) 32 = addr E 4 := by
+    simpa using Taint.addr_move (x := E) (x' := E - BitVec.ofNat 32 28) (d := 4) (d' := 32) (by omega_arith) 0
+  rw [show (Code.block [.mov .eax (.mem (at_ .esp 32)), .store (at_ .esp 0) .eax] : Prog isa) =
+    .block [.mov .eax (.mem ⟨.esp, 32⟩), .store ⟨.esp, 0⟩ .eax] from rfl]
+  refine WP.seq (wp_ldm pE (by
+      rw [e32, ← hp, pushed_rd, pushed_wr]
+      obtain ⟨r, hr, hcn⟩ := hSin
+      refine ⟨r, ?_, hcn⟩
+      simp only [List.mem_append, List.mem_cons] at hr ⊢
+      rcases hr with h | h
+      · exact .inl h
+      · exact .inr (.inr h)) fun s₁ u₁ => ?_)
+  refine wp_stm (by rw [u₁.other _ (by decide), pE]) (by
+      rw [u₁.wr, ← hp, pushed_wr, hesp]
+      refine ⟨_, List.mem_cons_self .., ?_⟩
+      rw [show addr (E - BitVec.ofNat 32 28) 0 = (E - BitVec.ofNat 32 28).setWidth 64 by simp [addr]]
+      exact below_top (k := 28) (by simp) (by simp; omega_arith) (by decide)) fun s₂ u₂ => WP.block_nil ?_
+  have pw : ∀ i (hi : i < 7), p.mem.readW (addr (E - BitVec.ofNat 32 28) (4 * i)) 32 =
+      s.gpr ([Reg.ebx, .eax, .edx, .ecx, .edi, .esi, .ebx])[6 - i] := fun i hi => by
+    have := pushed_word hrs hn (i := i) (by simpa using hi)
+    rw [hp, pE] at this; exact this
+  -- After the store.
+  have sp₂ : s₂.gpr .esp = E - BitVec.ofNat 32 28 := by rw [u₂.gpr, u₁.other _ (by decide), pE]
+  have gr : ∀ r, r ≠ .eax → r ≠ .esp → s₂.gpr r = s.gpr r := fun r h₁ h₂ => by
+    rw [u₂.gpr, u₁.other r h₁, ← hp, pushed_gpr _ _ h₂]
+  have ax₁ : s₁.gpr .eax = st := by
+    rw [u₁.gpr, e32, above_readW fP (by omega_arith) (by omega_arith), hS]
+  have m₂ : s₂.mem = p.mem.writeW (addr (E - BitVec.ofNat 32 28) 0) st := by
+    rw [u₂.mem, u₁.mem, ax₁]
+  have rd₂ : s₂.rd = s.rd := by rw [u₂.rd, u₁.rd, ← hp, pushed_rd]
+  have wr₂ : s₂.wr = below E 28 :: s.wr := by
+    rw [u₂.wr, u₁.wr, ← hp, pushed_wr, hesp]; rfl
+  -- The callee's arguments.
+  let sE := s₂.callEntry
+  have hsE : s₂.callEntry = sE := rfl
+  have argA : ∀ j, 1 ≤ j → (hj : j < 7) → arg sE j = s.gpr ([Reg.ebx, .eax, .edx, .ecx, .edi, .esi, .ebx])[6 - j] := by
+    intro j h1 h7
+    rw [← hsE, arg_callEntry (by rw [sp₂, E28]; omega_arith) (by rw [sp₂, E28]; omega_arith), sp₂, m₂,
+      show ((E - BitVec.ofNat 32 28) + BitVec.ofNat 32 (4 * j)).setWidth 64 = addr (E - BitVec.ofNat 32 28) (4 * j)
+        from rfl,
+      Proof.MdStream.X86.readW_writeW_addr _ _ (by rw [E28]; omega_arith) (by rw [E28]; omega_arith) (by omega_arith)]
+    exact pw j h7
+  have a0 : arg sE 0 = st := by
+    rw [← hsE, arg_callEntry (by rw [sp₂, E28]; omega_arith) (by rw [sp₂, E28]; omega_arith), sp₂, m₂,
+      show addr (E - BitVec.ofNat 32 28) 0 = (E - BitVec.ofNat 32 28).setWidth 64 by simp [addr]]
+    simpa using Mem.readW_writeW_self32 p.mem ((E - BitVec.ofNat 32 28).setWidth 64) st
+  have a1 : arg sE 1 = blk := by rw [argA 1 (by decide) (by decide)]; exact hB
+  have a2 : (arg sE 2).toNat = k := by rw [argA 2 (by decide) (by decide)]; exact hk
+  have a3 : arg sE 3 = tlo := by rw [argA 3 (by decide) (by decide)]; exact hlo
+  have a4 : arg sE 4 = thi := by rw [argA 4 (by decide) (by decide)]; exact hhi
+  have a5 : arg sE 5 = lst := by rw [argA 5 (by decide) (by decide)]; exact hl
+  have a6 : arg sE 6 = scr := by rw [argA 6 (by decide) (by decide)]; exact hC
+  have eA : argAddr sE 0 = (E - BitVec.ofNat 32 28).setWidth 64 := by
+    rw [← hsE, argAddr_callEntry, sp₂]; simp
+  have eSp : sE.gpr .esp = E - BitVec.ofNat 32 32 := by
+    rw [← hsE, State.callEntry_esp, sp₂, BitVec.sub_sub]; rfl
+  have b28 : Region.Sub (below E 28) (below E 32) := below_sub (by omega_arith) hE
+  have r4 : Region.Sub ⟨(E - BitVec.ofNat 32 32).setWidth 64, 4⟩ (below E 32) := by
+    have := below_inner (sp := E) (a := 4) (b := 32) (k := 28) (by omega_arith) hE
+    rw [show E - BitVec.ofNat 32 32 = E - BitVec.ofNat 32 28 - BitVec.ofNat 32 4 by
+      rw [← VG.Offset.sub_add_eq]; rfl]
+    exact this
+  -- Memory, up to the call.
+  have F₁ : Frame [below E 32] s.mem s₂.mem := by
+    rw [m₂]
+    refine (fP.sub fun r hr => ?_).writeW (List.mem_singleton_self _) _ ?_
+    · simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_singleton_self _, b28⟩
+    · rw [show addr (E - BitVec.ofNat 32 28) 0 = (E - BitVec.ofNat 32 28).setWidth 64 by simp [addr]]
+      exact below_top (by omega_arith) hE (by decide)
+  have FE : Frame [below E 32] s.mem sE.mem := by
+    rw [← hsE, State.callEntry_mem]
+    refine F₁.writeW (List.mem_singleton_self _) _ ?_
+    rw [sp₂, BitVec.sub_sub, show BitVec.ofNat 32 28 + 4 = BitVec.ofNat 32 32 from rfl]
+    exact below_top (Nat.le_refl _) hE (by decide)
+  refine WP.call (k := compressX86 P) hf.verified hf.nosp (by rw [hf.stack, sp₂, E28]; omega_arith)
+    (rd := [⟨blk.setWidth 64, blockBytes w * k⟩, ⟨argAddr sE 0, 28⟩])
+    (wr := [⟨st.setWidth 64, 8 * (w / 8)⟩, ⟨scr.setWidth 64, 512⟩]) ?_ ?_ ?_
+    fun s' rd' wr' cs' f' _ ⟨s₃, m₃, _, post⟩ m u fl => ?_
+  · rw [hsE]
+    simp only [compressX86, State.withRegions_rd, State.withRegions_wr, State.withRegions_gpr,
+      arg_withRegions, argAddr_withRegions, a0, a1, a2, a6, eA, eSp]
+    refine ⟨trivial, trivial, d₁, d₂, d₃, dS.sub_left b28, dC.sub_left b28,
+      dS.sub_left r4, dC.sub_left r4, f₀, f₁, f₃, ?_⟩
+    rw [sub_toNat hE]; have := E.isLt; omega_arith
+  · rw [rd₂, wr₂]
+    intro a n ⟨r, hr, hcn⟩
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · obtain ⟨r', hr', hc'⟩ := hc a n ⟨_, List.mem_singleton_self _, by simpa using hcn⟩
+      exact InRegions_append_cons.mpr (.inr ⟨r', hr', hc'⟩)
+    · refine InRegions_append_cons.mpr (.inl ?_)
+      rw [eA] at hcn
+      simpa [below] using hcn
+    · obtain ⟨r', hr', hc'⟩ := hw a n ⟨_, by simp, hcn⟩
+      exact InRegions_append_cons.mpr (.inr ⟨r', List.mem_append_right _ hr', hc'⟩)
+    · obtain ⟨r', hr', hc'⟩ := hw a n ⟨_, by simp, hcn⟩
+      exact InRegions_append_cons.mpr (.inr ⟨r', List.mem_append_right _ hr', hc'⟩)
+  · rw [wr₂]
+    intro a n ⟨r, hr, hcn⟩
+    obtain ⟨r', hr', hc'⟩ := hw a n ⟨r, hr, hcn⟩
+    exact ⟨r', List.mem_cons_of_mem _ hr', hc'⟩
+  -- After the call and the pop.
+  rw [hf.stack, sp₂] at f'
+  rw [hesp] at fl
+  simp only [List.length_cons, List.length_nil] at fl
+  have fL : Frame [below E 32] s'.mem m := fl.sub fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_singleton_self _, b28⟩
+  have fM : Frame [⟨st.setWidth 64, bufOff w⟩, ⟨scr.setWidth 64, 512⟩, below E 32] s₂.mem s'.mem :=
+    f'.sub fun r hr => by
+      simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+      · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
+      · exact ⟨below E 32, by simp, below_inner (by omega_arith) hE⟩
+  rw [hsE] at post
+  simp only [compressX86, arg_withRegions, State.withRegions_mem, a0, a1, a2, a3, a4, a5] at post
+  refine hQ _ (by show (popped .eax 7 s').rd = s.rd; rw [popped_rd, rd', rd₂])
+    (by show (popped .eax 7 s').wr = s.wr; rw [popped_wr, wr', wr₂]; rfl) (fun r hr => ?_)
+    (((F₁.mono (by simp)).trans fM).trans (fL.mono (by simp))) ?_
+  · show (popped .eax [Reg.ebx, .eax, .edx, .ecx, .edi, .esi, .ebx].length s').gpr r = _
+    by_cases h : r = .esp
+    · subst h
+      rw [popped_esp, cs' .esp hr, sp₂, hesp]; exact BitVec.sub_add_cancel _ _
+    · have hne : r ≠ .eax := by rintro rfl; simp [calleeSaved] at hr
+      rw [popped_gpr _ _ _ h hne, cs' r hr, gr r hne h]
+  · show stateAt w m (st.setWidth 64) = _
+    have e₀ : stateAt w m (st.setWidth 64) = stateAt w s₃.mem (st.setWidth 64) :=
+      stateAt_congr fun i hi => by
+        rw [m₃]
+        exact fL.bytes (R := ⟨st.setWidth 64, bufOff w⟩) (by simpa using dS.symm) (by simp; omega_arith) hi
+    have e₁ : stateAt w sE.mem (st.setWidth 64) = stateAt w s.mem (st.setWidth 64) :=
+      stateAt_congr fun i hi =>
+        FE.bytes (R := ⟨st.setWidth 64, bufOff w⟩) (by simpa using dS.symm) (by simp; omega_arith) hi
+    have e₂ : compressBlocks P (stateAt w s.mem (st.setWidth 64)) sE.mem (blk.setWidth 64) k
+          (thi ++ tlo).toNat (lst != 0) =
+        compressBlocks P (stateAt w s.mem (st.setWidth 64)) s.mem (blk.setWidth 64) k
+          (thi ++ tlo).toNat (lst != 0) :=
+      compressBlocks_congr P fun j hj =>
+        FE.bytes (R := ⟨blk.setWidth 64, blockBytes w * k⟩) (by simpa using dB.symm) (by simp; omega_arith) hj
     rw [e₀, post, e₁, e₂]
 
 /-! ## Copying bytes into the buffer -/

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blake2b_update_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGImYAAIAAImwBAIAAIm4CAIAAImoDAIAAInFi1wkBIt0JBCLfCQUi0QkCImFEAIAAItMJAyJjRQCAAAJwQ=="
+        r#".base64 "i0QkGImYAAIAAImwBAIAAIm4CAIAAImoDAIAAInDi3QkEIt8JBSLRCQIiYMQAgAAi0wkDImLFAIAAAnB"
 je 20f
 .base64 "g+gBg+B/g8AB"
 jmp 21f
@@ -28,7 +28,7 @@ jmp 25f
 24:
 .base64 "ifk="
 25:
-.base64 "Kc+J2gHCi4UQAgAAAciJhRACAACLhRQCAACD0ACJhRQCAACFyQ=="
+.base64 "Kc+LVCQEAcKLgxACAAAByImDEAIAAIuDFAIAAIPQAImDFAIAAIXJ"
 je 26f
 27:
 .base64 "D7YGiEJAg8YBg8IBg+kB"
@@ -36,26 +36,26 @@ jne 27b
 26:
 .base64 "hf8="
 je 28f
-.base64 "ibUYAgAAib0cAgAAid6DxkC/AQAAAIuNEAIAAIuVFAIAALgAAAAAVVBSUVdWUw=="
+.base64 "ibMYAgAAibscAgAAi3QkBIPGQL8BAAAAi4sQAgAAi5MUAgAAuAAAAABTUFJRV1ZTi0QkIIkEJA=="
 call {vg_blake2b_compress}
-.base64 "WFhYWFhYWIu1GAIAAIu9HAIAAA=="
+.base64 "WFhYWFhYWIuzGAIAAIu7HAIAAA=="
 28:
 23:
 .base64 "hf8="
 je 29f
 .base64 "ifiD6AGJwYPhfynI"
 je 210f
-.base64 "ib0cAgAAiYUgAgAAicfB7weLjRACAACBwYAAAACLlRQCAACD0gC4AAAAAFVQUlFXVlM="
+.base64 "ibscAgAAiYMgAgAAicfB7weLixACAACBwYAAAACLkxQCAACD0gC4AAAAAFNQUlFXVlOLRCQgiQQk"
 call {vg_blake2b_compress}
-.base64 "WFhYWFhYWIuFIAIAAAHGi70cAgAAKcc="
+.base64 "WFhYWFhYWIuDIAIAAAHGi7scAgAAKcc="
 210:
-.base64 "ifmJ2g=="
+.base64 "ifmLVCQE"
 211:
 .base64 "D7YGiEJAg8YBg8IBg+kB"
 jne 211b
 29:
 22:
-.base64 "ieiLmAACAACLsAQCAACLuAgCAACLqAwCAADD"
+.base64 "idiLmAACAACLsAQCAACLuAgCAACLqAwCAADD"
 .p2align 6"#,
         vg_blake2b_compress = sym crate::blake2b::vg_blake2b_compress::vg_blake2b_compress,
     )

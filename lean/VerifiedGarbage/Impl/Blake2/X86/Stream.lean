@@ -25,17 +25,17 @@ argument is on the stack (cdecl).
 The compression function (`name`, `code`: `compress(state, blocks, n, t,
 last, scratch)`, BLAKE2s's or BLAKE2b's) is called with `scratch[0..512)` as
 its scratch space. Each call pushes its seven arguments in a frame of their
-own (`scratch` = `ebp`, `last` = `eax`, the high and low words of `t` =
-`edx` and `ecx`, `n` = `edi`, `blocks` = `esi`, `state` = `ebx`), popped
-(into `eax`) when it returns: with the return address the call stores, it
-uses the 32 bytes below `esp`. The compression function preserves `ebx`,
-`esi`, `edi` and `ebp`, so `ebx` (`state`) and `ebp` (`scratch`) live there
-across it; our caller's values of those registers are saved in
-`scratch[512..528)`, and the rest of the stream's variables in
-`scratch[528..548)`: the byte count (low and high words), and the data
-pointer, the bytes of data left and the bytes compressed straight from
-`data` across the calls. Every address and branch depends only on `esp`,
-the pointers, `count` and `len`.
+own, popped (into `eax`) when it returns: with the return address the call
+stores, it uses the 32 bytes below `esp`. Neither function writes `ebp`:
+`update` keeps `scratch` in `ebx` and reads `state` from its argument where
+it needs it (`compressCallS`), and `finalize` keeps `state` in `ebx` and
+reads `scratch` from its argument (`compressCall`). The compression function
+preserves `ebx`, `esi`, `edi` and `ebp`; our caller's values of those
+registers are saved in `scratch[512..528)`, and the rest of the stream's
+variables in `scratch[528..548)`: the byte count (low and high words), and
+the data pointer, the bytes of data left and the bytes compressed straight
+from `data` across the calls. Every address and branch depends only on
+`esp`, the pointers, `count` and `len`.
 -/
 
 @[expose] public section
@@ -72,13 +72,13 @@ def bytesOff : Nat := 544
 /-- Save the callee-saved registers, with `scratch` in `eax`. -/
 def save : List Instr := saved.map fun (r, d) => .store (at_ .eax d) r
 
-/-- Restore them, with `scratch` in `ebp` (copied to `eax` first). -/
-def restore : List Instr := .mov .eax (.reg .ebp) :: saved.map fun (r, d) => .mov r (.mem (at_ .eax d))
+/-- Restore them, with `scratch` read from `src` into `eax` first. -/
+def restoreFrom (src : Src) : List Instr := .mov .eax src :: saved.map fun (r, d) => .mov r (.mem (at_ .eax d))
 
-/-- `compress(ebx, esi, edi, ecx:edx, eax, ebp)`: its arguments pushed last
-to first. -/
-def compressCall (name : String) (code : Prog isa) : Prog isa :=
-  .frame (.push [.ebp, .eax, .edx, .ecx, .edi, .esi, .ebx]) (.call name code) (.pop .eax 7)
+/-- `compress(ebx, esi, edi, ecx:edx, last, scratch)`: its arguments pushed
+last to first, `scratch` from `sr` and `last` from `lr`. -/
+def compressCall (name : String) (code : Prog isa) (sr lr : Reg) : Prog isa :=
+  .frame (.push [sr, lr, .edx, .ecx, .edi, .esi, .ebx]) (.call name code) (.pop .eax 7)
 
 section
 variable (w : Nat)
@@ -100,9 +100,19 @@ def copyLoop (src dst cnt : Reg) (tmp : Reg8) : Prog isa :=
 
 /-! ## `update`
 
-Registers: `ebx` = `state`, `ebp` = `scratch`, `esi` = `data`, `edi` = bytes
-of `data` left, `eax` = bytes in the buffer; the byte count is in
-`scratch[528..536)`. -/
+Registers: `ebx` = `scratch`, `esi` = `data`, `edi` = bytes of `data` left,
+`eax` = bytes in the buffer; `state` is read from its argument where it is
+needed, and the byte count is in `scratch[528..536)`. -/
+
+/-- `compress(state, esi, edi, ecx:edx, eax, ebx)`: its arguments pushed in a
+frame of their own, `scratch` (`ebx`) in place of `state`, which is then read
+from its argument and stored over it. With the return address the call
+stores, it uses the 32 bytes below `esp`, as `compressCall` does. The
+compression function preserves `ebx` (`scratch`). -/
+def compressCallS (name : String) (code : Prog isa) : Prog isa :=
+  .frame (.push [.ebx, .eax, .edx, .ecx, .edi, .esi, .ebx])
+    (.seq (.block [.mov .eax (.mem (at_ .esp 32)), .store (at_ .esp 0) .eax]) (.call name code))
+    (.pop .eax 7)
 
 /-- Copy `min(B - eax, edi)` bytes of `data` to the buffer, adding them to the
 byte count. -/
@@ -110,20 +120,20 @@ def fill : Prog isa :=
   .seq (.block [.mov .ecx (.imm (BitVec.ofNat 32 (B w))), .alu .sub .ecx (.reg .eax),
       .alu .cmp .edi (.reg .ecx)])
   (.seq (.ite .b (.block [.mov .ecx (.reg .edi)]) (.block []))
-  (.seq (.block [.alu .sub .edi (.reg .ecx), .mov .edx (.reg .ebx), .alu .add .edx (.reg .eax),
-      .mov .eax (.mem (at_ .ebp cloOff)), .alu .add .eax (.reg .ecx), .store (at_ .ebp cloOff) .eax,
-      .mov .eax (.mem (at_ .ebp chiOff)), .alu .adc .eax (.imm 0), .store (at_ .ebp chiOff) .eax,
+  (.seq (.block [.alu .sub .edi (.reg .ecx), .mov .edx (.mem (at_ .esp 4)), .alu .add .edx (.reg .eax),
+      .mov .eax (.mem (at_ .ebx cloOff)), .alu .add .eax (.reg .ecx), .store (at_ .ebx cloOff) .eax,
+      .mov .eax (.mem (at_ .ebx chiOff)), .alu .adc .eax (.imm 0), .store (at_ .ebx chiOff) .eax,
       .alu .test .ecx (.reg .ecx)])
     (.ite .e (.block []) (copyLoop w .esi .edx .ecx .al))))
 
 /-- Compress the (full) buffer, which is not the last block: its counter is
 the byte count. `data` and the bytes left are kept across the call. -/
 def compressBuf (name : String) (code : Prog isa) : Prog isa :=
-  .seq (.block [.store (at_ .ebp dataOff) .esi, .store (at_ .ebp lenOff) .edi,
-      .mov .esi (.reg .ebx), .alu .add .esi (.imm (BitVec.ofNat 32 (N w))), .mov .edi (.imm 1),
-      .mov .ecx (.mem (at_ .ebp cloOff)), .mov .edx (.mem (at_ .ebp chiOff)), .mov .eax (.imm 0)])
-    (.seq (compressCall name code)
-      (.block [.mov .esi (.mem (at_ .ebp dataOff)), .mov .edi (.mem (at_ .ebp lenOff))]))
+  .seq (.block [.store (at_ .ebx dataOff) .esi, .store (at_ .ebx lenOff) .edi,
+      .mov .esi (.mem (at_ .esp 4)), .alu .add .esi (.imm (BitVec.ofNat 32 (N w))), .mov .edi (.imm 1),
+      .mov .ecx (.mem (at_ .ebx cloOff)), .mov .edx (.mem (at_ .ebx chiOff)), .mov .eax (.imm 0)])
+    (.seq (compressCallS name code)
+      (.block [.mov .esi (.mem (at_ .ebx dataOff)), .mov .edi (.mem (at_ .ebx lenOff))]))
 
 /-- If the buffer is not empty: fill it, and if more data follows, compress
 it. -/
@@ -140,17 +150,17 @@ def direct (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block [.mov .eax (.reg .edi), .alu .sub .eax (.imm 1), .mov .ecx (.reg .eax),
       .alu .and .ecx (.imm (BitVec.ofNat 32 (B w - 1))), .alu .sub .eax (.reg .ecx)])
     (.ite .e (.block [])
-      (.seq (.block [.store (at_ .ebp lenOff) .edi, .store (at_ .ebp bytesOff) .eax,
+      (.seq (.block [.store (at_ .ebx lenOff) .edi, .store (at_ .ebx bytesOff) .eax,
           .mov .edi (.reg .eax), .shift .shr .edi (Nat.log2 (B w)),
-          .mov .ecx (.mem (at_ .ebp cloOff)), .alu .add .ecx (.imm (BitVec.ofNat 32 (B w))),
-          .mov .edx (.mem (at_ .ebp chiOff)), .alu .adc .edx (.imm 0), .mov .eax (.imm 0)])
-        (.seq (compressCall name code)
-          (.block [.mov .eax (.mem (at_ .ebp bytesOff)), .alu .add .esi (.reg .eax),
-            .mov .edi (.mem (at_ .ebp lenOff)), .alu .sub .edi (.reg .eax)]))))
+          .mov .ecx (.mem (at_ .ebx cloOff)), .alu .add .ecx (.imm (BitVec.ofNat 32 (B w))),
+          .mov .edx (.mem (at_ .ebx chiOff)), .alu .adc .edx (.imm 0), .mov .eax (.imm 0)])
+        (.seq (compressCallS name code)
+          (.block [.mov .eax (.mem (at_ .ebx bytesOff)), .alu .add .esi (.reg .eax),
+            .mov .edi (.mem (at_ .ebx lenOff)), .alu .sub .edi (.reg .eax)]))))
 
 /-- Copy the last `edi` (1 to `B`) bytes of `data` to the (empty) buffer. -/
 def tail : Prog isa :=
-  .seq (.block [.mov .ecx (.reg .edi), .mov .edx (.reg .ebx)]) (copyLoop w .esi .edx .ecx .al)
+  .seq (.block [.mov .ecx (.reg .edi), .mov .edx (.mem (at_ .esp 4))]) (copyLoop w .esi .edx .ecx .al)
 
 /-- The rest of `data`, if any, after `head`. -/
 def rest (name : String) (code : Prog isa) : Prog isa :=
@@ -160,18 +170,19 @@ def rest (name : String) (code : Prog isa) : Prog isa :=
 /-- Save registers, set up ours, and keep the byte count in `scratch`. -/
 def updateStart : List Instr :=
   ([.mov .eax (.mem (at_ .esp 24))] : List Instr) ++ save ++
-  ([.mov .ebp (.reg .eax), .mov .ebx (.mem (at_ .esp 4)), .mov .esi (.mem (at_ .esp 16)),
-   .mov .edi (.mem (at_ .esp 20)), .mov .eax (.mem (at_ .esp 8)), .store (at_ .ebp cloOff) .eax,
-   .mov .ecx (.mem (at_ .esp 12)), .store (at_ .ebp chiOff) .ecx] : List Instr)
+  ([.mov .ebx (.reg .eax), .mov .esi (.mem (at_ .esp 16)),
+   .mov .edi (.mem (at_ .esp 20)), .mov .eax (.mem (at_ .esp 8)), .store (at_ .ebx cloOff) .eax,
+   .mov .ecx (.mem (at_ .esp 12)), .store (at_ .ebx chiOff) .ecx] : List Instr)
 
 def update (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block updateStart) (.seq (bufLen w)
     (.seq (.block [.alu .test .edi (.reg .edi)])
-      (.seq (.ite .e (.block []) (.seq (head w name code) (rest w name code))) (.block restore))))
+      (.seq (.ite .e (.block []) (.seq (head w name code) (rest w name code))) (.block (restoreFrom (.reg .ebx))))))
 
 /-! ## `finalize`
 
-Registers: `ebx` = `state`, `ebp` = `scratch`. -/
+Registers: `ebx` = `state`; `scratch` is read from its argument where it is
+needed. -/
 
 /-- The loop zeroing the buffer from `edx` (`[edx + N]`) on, `ecx ≥ 1` bytes
 (`eax = 0`). -/
@@ -184,12 +195,14 @@ def pad : Prog isa :=
       .mov .ecx (.imm (BitVec.ofNat 32 (B w))), .alu .sub .ecx (.reg .eax), .mov .eax (.imm 0)])
     (.ite .e (.block []) (zeroLoop w))
 
-/-- Compress the buffer as the last block: its counter is the byte count. -/
+/-- Compress the buffer as the last block: its counter is the byte count. One
+block, and the last: `edi = 1` is both `n` and `last`, so `eax` can hold
+`scratch`. -/
 def compressLast (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block [.mov .esi (.reg .ebx), .alu .add .esi (.imm (BitVec.ofNat 32 (N w))),
-      .mov .edi (.imm 1), .mov .eax (.imm 1), .mov .ecx (.mem (at_ .esp 8)),
+      .mov .edi (.imm 1), .mov .eax (.mem (at_ .esp 20)), .mov .ecx (.mem (at_ .esp 8)),
       .mov .edx (.mem (at_ .esp 12))])
-    (compressCall name code)
+    (compressCall name code .eax .edi)
 
 /-- Copy the hash value (at `ebx`) to `out` (at `eax`). -/
 def output : List Instr :=
@@ -198,12 +211,12 @@ def output : List Instr :=
 
 def finalizeStart : List Instr :=
   ([.mov .eax (.mem (at_ .esp 20))] : List Instr) ++ save ++
-  ([.mov .ebp (.reg .eax), .mov .ebx (.mem (at_ .esp 4)), .mov .eax (.mem (at_ .esp 8)),
+  ([.mov .ebx (.mem (at_ .esp 4)), .mov .eax (.mem (at_ .esp 8)),
    .mov .ecx (.mem (at_ .esp 12))] : List Instr)
 
 def finalize (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block finalizeStart) (.seq (bufLen w) (.seq (pad w) (.seq (compressLast w name code)
-    (.block (.mov .eax (.mem (at_ .esp 16)) :: output w ++ restore)))))
+    (.block (.mov .eax (.mem (at_ .esp 16)) :: output w ++ restoreFrom (.mem (at_ .esp 20)))))))
 
 end
 
