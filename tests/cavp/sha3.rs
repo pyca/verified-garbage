@@ -25,9 +25,21 @@ fn check_messages<const N: usize>(text: &str, digest: fn(&[u8]) -> [u8; N]) -> u
 use verified_garbage::hashes::sha3::{Sha3_224, Sha3_256, Sha3_384, Sha3_512, Shake128, Shake256};
 use verified_garbage_test_vectors::{cavp_fields, unhex};
 
+/// How many of a Monte Carlo test's 100 checkpoints to check: all of them,
+/// but 10 where CI emulates a CPU with AVX-512 on a host without it, which
+/// runs the AVX-512 permutation tens of times slower.
+fn monte_carlo_checkpoints() -> usize {
+    #[cfg(target_arch = "x86_64")]
+    let avx512 = std::arch::is_x86_feature_detected!("avx512f");
+    #[cfg(not(target_arch = "x86_64"))]
+    let avx512 = false;
+    let emulated = avx512 && std::env::var_os("VG_TEST_HOST_WITHOUT_AVX512").is_some();
+    if emulated { 10 } else { 100 }
+}
+
 /// The SHA3VS Monte Carlo test of a hash function `digest` with `N`-byte
-/// digests: 100 checkpoints, each after 1000 iterations of hashing the
-/// previous digest.
+/// digests: 100 checkpoints ([`monte_carlo_checkpoints`]), each after 1000
+/// iterations of hashing the previous digest.
 fn check_monte_carlo<const N: usize>(text: &str, digest: fn(&[u8]) -> [u8; N]) {
     monte_carlo(text, N, &|msg, out| out.copy_from_slice(&digest(msg)));
 }
@@ -44,7 +56,11 @@ fn monte_carlo(text: &str, n: usize, digest: &dyn Fn(&[u8], &mut [u8])) {
     let mut next = vec![0; n];
     let checkpoints = &fields[1..];
     assert_eq!(checkpoints.len(), 2 * 100);
-    for (j, v) in checkpoints.chunks(2).enumerate() {
+    for (j, v) in checkpoints
+        .chunks(2)
+        .take(monte_carlo_checkpoints())
+        .enumerate()
+    {
         assert_eq!([v[0].0, v[1].0], ["COUNT", "MD"]);
         assert_eq!(v[0].1, j.to_string());
         for _ in 0..1000 {
@@ -135,11 +151,11 @@ fn check_shake_variable(text: &str, xof: fn(&[u8], &mut [u8])) -> usize {
     fields.len() / 4
 }
 
-/// The SHAKE Monte Carlo test (SHA3VS §6.3.3): 100 checkpoints of 1000
-/// iterations, each hashing the leftmost 16 bytes of the previous
-/// output to an output whose length is derived from its last 2 bytes.
-/// Output lengths are from `min` to `max` bytes; a shorter output is
-/// padded with zeros to 16 bytes.
+/// The SHAKE Monte Carlo test (SHA3VS §6.3.3): 100 checkpoints
+/// ([`monte_carlo_checkpoints`]) of 1000 iterations, each hashing the
+/// leftmost 16 bytes of the previous output to an output whose length is
+/// derived from its last 2 bytes. Output lengths are from `min` to `max`
+/// bytes; a shorter output is padded with zeros to 16 bytes.
 fn check_shake_monte_carlo(text: &str, min: usize, max: usize, xof: fn(&[u8], &mut [u8])) {
     assert!(text.contains(&format!("[Minimum Output Length (bits) = {}]", 8 * min)));
     assert!(text.contains(&format!("[Maximum Output Length (bits) = {}]", 8 * max)));
@@ -150,7 +166,11 @@ fn check_shake_monte_carlo(text: &str, min: usize, max: usize, xof: fn(&[u8], &m
     assert_eq!(checkpoints.len(), 3 * 100);
     let range = max - min + 1;
     let mut outlen = max;
-    for (j, v) in checkpoints.chunks(3).enumerate() {
+    for (j, v) in checkpoints
+        .chunks(3)
+        .take(monte_carlo_checkpoints())
+        .enumerate()
+    {
         assert_eq!([v[0].0, v[1].0, v[2].0], ["COUNT", "Outputlen", "Output"]);
         assert_eq!(v[0].1, j.to_string());
         for _ in 0..1000 {

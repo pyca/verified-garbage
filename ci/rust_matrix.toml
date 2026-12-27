@@ -312,9 +312,12 @@ ssse3 | aes_ccm aes_gcm aes_gcm_siv aes_ocb aes_ecb aes_cbc aes_ofb aes_cfb aes_
 # The unrestricted line runs RSA's ADX arithmetic in full; the line
 # without BMI1 (whose SHA-256 is then the baseline's) runs only the small
 # RSA groups that reach each hash's implementation.
+# Two shards, for the hosts without AVX-512: SDE emulates it there, which
+# takes over ten times the CPU time.
 [[cpu]]
 chip = "skx"
 arch = "x86_64"
+shards = 2
 runs = """
 - | dsa sha1 sha224 sha256 sha384 sha512 sha3 shake blake2 aes_gcm cmac chacha20 triple_des_ecb triple_des_cbc triple_des_cfb poly1305 mlkem mldsa scrypt argon2 rfc9106 x25519 x448 ed25519 ed448 rsa message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs cpu
 avx,avx2,bmi2,adx | ffdh dsa ed448 rsa_pkcs1_hashes rsa_pss_hashes rsa_oaep_pairs p256 p384 p521 ed25519 message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs cpu

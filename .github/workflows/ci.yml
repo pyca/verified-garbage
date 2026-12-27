@@ -1211,6 +1211,11 @@ jobs:
             export VG_TEST_HOST_WITHOUT_IFMA=1
             RUNS=$(python3 ci/cpu_tests.py emulated-runs "$CPU" <<< "$RUNS")
           fi
+          # Likewise AVX-512, on a host with none of it: SHA-3's Monte Carlo
+          # tests then stop at an earlier checkpoint (tests/cavp/sha3.rs).
+          if [ "${CPU%% *}" != native ] && ! grep -qw avx512f /proc/cpuinfo; then
+            export VG_TEST_HOST_WITHOUT_AVX512=1
+          fi
           # Substitution keeps feature lines and their order: mixed hosts
           # compute identical shard membership. Record the effective groups.
           planner=pick
