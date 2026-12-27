@@ -4652,7 +4652,7 @@ bx lr
 /// * `out` must be valid for reads and writes of 132 bytes.
 /// * `d` must be valid for reads of 66 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 24576 bytes.
 /// * `hmac` must be valid for reads of `6 * size_of::<usize>()` bytes.
 /// * `digest_len` must be the digest length of the hash function `hmac` names.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
@@ -4661,7 +4661,7 @@ bx lr
 /// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the 560 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_ecdsa_p521_sign(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_ecdsa_p521_sign(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 3072], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r12, lr}}
 ldr r12, [sp, #8]
@@ -4726,7 +4726,7 @@ pub const VG_ECDSA_P521_SIGN_UMAAL_FEATURES: verified_garbage_cpu::Features = ve
 /// * `out` must be valid for reads and writes of 132 bytes.
 /// * `d` must be valid for reads of 66 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 24576 bytes.
 /// * `hmac` must be valid for reads of `6 * size_of::<usize>()` bytes.
 /// * `digest_len` must be the digest length of the hash function `hmac` names.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
@@ -4737,7 +4737,7 @@ pub const VG_ECDSA_P521_SIGN_UMAAL_FEATURES: verified_garbage_cpu::Features = ve
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_ecdsa_p521_sign_umaal(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_ecdsa_p521_sign_umaal(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 3072], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r12, lr}}
 ldr r12, [sp, #8]

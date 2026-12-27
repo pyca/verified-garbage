@@ -280,7 +280,8 @@ returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP192
       (Spec.EcKey.P192.inst.publicKeyContract AArch64.abi (16 * 2 + 16)) 32 :=
-  AArch64.framed_recorded (d := 2) .abi .abi (Proof.EcKey.publicKey_local Spec.EcKey.P192.inst _)
+  AArch64.framed_recorded (d := 2) (K := fun n => Spec.EcKey.P192.inst.publicKeyContract AArch64.abi n)
+    .abi .abi (Proof.EcKey.publicKey_local Spec.EcKey.P192.inst _)
     (pk_scrubbed.body hL hI) (by lit_decide) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 

@@ -118516,7 +118516,7 @@ TEXT ·vgECP384PublicKey(SB), $0-28
 	MOVL AX, ret+24(FP)
 	RET
 
-// func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
+// func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[3072]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX512VL, AVX512IFMA, BMI2, ADX
 TEXT ·vgECP521PublicKeyIFMA(SB), $0-28
 	MOVQ out+0(FP), DI
@@ -118526,7 +118526,7 @@ TEXT ·vgECP521PublicKeyIFMA(SB), $0-28
 	MOVL AX, ret+24(FP)
 	RET
 
-// func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
+// func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[3072]uint64) (ret uint32)
 // Requires: AVX, AVX2
 TEXT ·vgECP521PublicKeyAVX2(SB), $0-28
 	MOVQ out+0(FP), DI
@@ -118536,7 +118536,7 @@ TEXT ·vgECP521PublicKeyAVX2(SB), $0-28
 	MOVL AX, ret+24(FP)
 	RET
 
-// func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
+// func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[3072]uint64) (ret uint32)
 TEXT ·vgECP521PublicKey(SB), $0-28
 	MOVQ out+0(FP), DI
 	MOVQ d+8(FP), SI

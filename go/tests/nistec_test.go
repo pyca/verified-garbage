@@ -69,7 +69,7 @@ func p521() curve {
 	return curve{
 		name: "P-521", size: 66,
 		publicKey: func(out, d []byte) uint32 {
-			var s [1024]uint64
+			var s [3072]uint64
 			return nistec.ECP521PublicKeyAuto((*[133]byte)(out), (*[66]byte)(d), &s)
 		},
 		ecdh: func(out, d, peer []byte) uint32 {

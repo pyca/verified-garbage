@@ -76,10 +76,12 @@ def p384SignApi : Api := p384.signApi
 /-- P-521 (`Spec/Ecdsa/P521.lean`): `vg_ecdsa_p521_sign`, in the module
 `ecdsa_p521`. At most 8 candidates whatever the hash function: each is
 unsuitable with probability under `2^-261`
-(`n > 2^521 - 2^259`), so all 8 with probability under `2^-2088`. -/
+(`n > 2^521 - 2^259`), so all 8 with probability under `2^-2088`. Its
+working space is 24 KiB. -/
 def p521 : TableInstance where
   ecdsa := Ecdsa.P521.inst
   tries := 8
+  scratchWords := 3072
 
 /-- `vg_ecdsa_p521_sign` on every target. -/
 def p521SignApi : Api := p521.signApi

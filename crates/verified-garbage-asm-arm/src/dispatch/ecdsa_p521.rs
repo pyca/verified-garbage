@@ -69,7 +69,7 @@ pub unsafe fn vg_ecdsa_p521_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pub
 /// * `out` must be valid for reads and writes of 132 bytes.
 /// * `d` must be valid for reads of 66 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 24576 bytes.
 /// * `hmac` must be valid for reads of `6 * size_of::<usize>()` bytes.
 /// * `digest_len` must be the digest length of the hash function `hmac` names.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
@@ -79,9 +79,9 @@ pub unsafe fn vg_ecdsa_p521_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pub
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_ecdsa_p521_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+pub unsafe fn vg_ecdsa_p521_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 3072], hmac: *const [usize; 6]) -> u32 {
     /// The type of the implementations.
-    type Impl = unsafe extern "C" fn(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32;
+    type Impl = unsafe extern "C" fn(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 3072], hmac: *const [usize; 6]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
@@ -98,7 +98,7 @@ pub unsafe fn vg_ecdsa_p521_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, out: 
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "C" fn first(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+    unsafe extern "C" fn first(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 3072], hmac: *const [usize; 6]) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`

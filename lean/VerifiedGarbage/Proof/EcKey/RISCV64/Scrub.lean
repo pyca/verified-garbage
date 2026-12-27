@@ -40,8 +40,8 @@ theorem bytesAt_congr {m₁ m₂ : Mem} {p : Addr} {n k : Nat} (hk : n ≤ k)
 
 variable (I : Instance) (stack : Nat) (cs : List (String × List (BitVec 64)))
 
-theorem publicKeyOut :
-    PostOut (I.publicKeyContract (RISCV64.abi.withConsts cs) stack) (I.publicKeySig.retBits 64) :=
+theorem publicKeyOut (words : Nat := Spec.EcKey.scratchWords) :
+    PostOut (I.publicKeyContract (RISCV64.abi.withConsts cs) stack words) ((I.publicKeySig words).retBits 64) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 2) hlen
     replace hlen := Nat.succ.inj hlen

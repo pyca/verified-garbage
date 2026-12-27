@@ -213,7 +213,8 @@ returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyBrainpoolP320r1
       (Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract (AArch64.abi.withConsts combCfg.combConsts) (16 * 1 + 16)) 32 :=
-  AArch64.framed_recorded (d := 1) (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.BrainpoolP320r1.inst _)
+  AArch64.framed_recorded (d := 1) (K := fun n => Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract (AArch64.abi.withConsts combCfg.combConsts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.BrainpoolP320r1.inst _)
     (pk_scrubbed.body hL hI) (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one combCfg_combWords_length (by decide)) trivial)
 

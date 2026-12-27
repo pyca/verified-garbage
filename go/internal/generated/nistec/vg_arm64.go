@@ -50,7 +50,7 @@ func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret u
 //
 //   - out must be valid for reads and writes of 133 bytes.
 //   - d must be valid for reads of 66 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 24576 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
@@ -60,7 +60,7 @@ func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret u
 //     does).
 //
 //go:noescape
-func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
+func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[3072]uint64) (ret uint32)
 
 // vgECDHP384 implements ECDH over P-384 (the ECC CDH primitive of SP 800-56A
 // §5.7.1.2): validates the peer's public key at peer (SP 800-56A §5.6.2.3.3:
@@ -250,7 +250,7 @@ func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint
 //
 //   - out must be valid for reads and writes of 133 bytes.
 //   - d must be valid for reads of 66 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 24576 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
@@ -258,7 +258,7 @@ func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint
 //   - None of out, d and scratch may overlap the 64 bytes of stack below the
 //     stack pointer, or wrap around the end of the address space (no Go object
 //     does).
-func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uint32 {
+func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[3072]uint64) uint32 {
 	return vgECP521PublicKey(out, d, scratch)
 }
 

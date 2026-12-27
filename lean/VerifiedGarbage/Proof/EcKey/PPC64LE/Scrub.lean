@@ -112,6 +112,8 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.PPC64LE.Syms
+import VerifiedGarbage.Proof.EcKey.Widen
+import VerifiedGarbage.Proof.Ecdh.PPC64LE.Narrows
 meta import VerifiedGarbage.Impl.EcKey.P192.PPC64LE
 meta import VerifiedGarbage.Impl.Ecdsa.P224.PPC64LEComb
 meta import VerifiedGarbage.Impl.Ecdsa.P256.PPC64LEComb
@@ -792,10 +794,22 @@ theorem combPk_sat : (Spec.EcKey.P521.inst.publicKeyContract (abi.withConsts pkK
 theorem pkPC_implies : pkPC.Implies (Spec.EcKey.P521.inst.publicKeyContract (abi.withConsts pkK)) :=
   withTables_implies pkPPC_implies ⟨combSatC, combPk_sat⟩
 
-theorem combPk_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
+theorem combPk_verified8 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target Impl.EcKey.PPC64LE.publicKeyP521Comb
       (Spec.EcKey.P521.inst.publicKeyContract (PPC64LE.abi.withConsts pkK)) :=
   Verified.of_correct (combPk_ok hL hI) combPk_ct pkPC_implies
+
+/-- `combPk_verified8`, with the contract's working space. -/
+theorem combPk_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
+    Verified PPC64LE.target Impl.EcKey.PPC64LE.publicKeyP521Comb
+      (Spec.EcKey.P521.inst.publicKeyContract (PPC64LE.abi.withConsts pkK) 0 Spec.EcKey.P521.scratchWords) :=
+  have hN := Proof.Ecdh.PPC64LE.narrows.withConsts pkK
+  Verified.widen (combPk_verified8 hL hI) (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
+    (fun _ hs => (Proof.EcKey.pre_narrow hN (by decide) hs).2)
+    (fun _ hs => (Proof.EcKey.pre_narrow hN (by decide) hs).1)
+    (fun _ _ _ h => Proof.EcKey.post_narrow hN h) (fun _ _ _ _ h => Proof.EcKey.pub_narrow hN h)
+    (by ppc_frame_sat tables (VG.PPC64LE.Scrub.tablesOk_two (by decide)
+      Proof.P521.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.p521) (by decide)))
 
 end VG.Proof.EcKey.PPC64LE.P521
 
@@ -1601,13 +1615,14 @@ theorem p384Decompress_scrubbed (hL : Law Spec.P384.curve) :
 and returns without secret residue. -/
 theorem p521PublicKey_scrubbed (hL : Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.p521PublicKey
-      (Spec.EcKey.P521.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.P521.pkK) 56) 32 :=
+      (Spec.EcKey.P521.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.P521.pkK) 56
+        Spec.EcKey.P521.scratchWords) 32 :=
   framedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi) {
       code := Impl.EcKey.PPC64LE.publicKeyP521Comb
       verified := Proof.EcKey.PPC64LE.P521.combPk_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v18, .v19], []⟩
-    (publicKeyOut _ _ Proof.EcKey.PPC64LE.P521.pkK)
+    (publicKeyOut _ _ Proof.EcKey.PPC64LE.P521.pkK Spec.EcKey.P521.scratchWords)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
       Proof.P521.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.p521) (by decide)))

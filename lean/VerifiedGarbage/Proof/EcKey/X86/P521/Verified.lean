@@ -6,6 +6,8 @@ public import VerifiedGarbage.Spec.EcKey.P521
 public import VerifiedGarbage.Impl.EcKey.P521.X86
 public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.EcKey.X86.P521.Lit
+import VerifiedGarbage.Proof.EcKey.Widen
+import VerifiedGarbage.Proof.Ecdh.X86.Narrows
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86.Lit
@@ -69,8 +71,8 @@ theorem pk_ct (hC : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.I
   publicKeyComb_ct (d := p521d) (p521Comb_ok hI) hC (p521Comb_tables hC) rfl p521Comb_shape
     (p521Comb_gMul hC hI) pkCT (PkCombSp.of pk_sp)
 
-abbrev pkSpec : Contract isa :=
-  Spec.EcKey.P521.inst.publicKeyContract (X86.abi.withConsts p521Comb.combConsts) 24
+abbrev pkSpec (words : Nat := Spec.EcKey.scratchWords) : Contract isa :=
+  Spec.EcKey.P521.inst.publicKeyContract (X86.abi.withConsts p521Comb.combConsts) 24 words
 
 def pkLocal : Contract isa where
   pre := PkCombPre p521Comb
@@ -152,14 +154,14 @@ theorem pkSatMem_held : ∀ i < p521W.length,
   unfold pkSatMem
   exact tblMem_held satMem (by rw [p521W_length]) (by decide)
 
-/-- A state satisfying the precondition. -/
-def pkSatState : State := { satBase with
+/-- A state satisfying the precondition with `words` words of working space. -/
+def pkSatState (words : Nat) : State := { satBase with
   mem := pkSatMem
   rd := [⟨0x2000, 66⟩, ⟨0x100000, 202752⟩]
-  wr := [⟨0x1000, 133⟩, ⟨0x8000, 8192⟩, ⟨0x20004, 12⟩]
+  wr := [⟨0x1000, 133⟩, ⟨0x8000, words * 8⟩, ⟨0x20004, 12⟩]
   syms := fun _ => 0x100000 }
 
-theorem pkSat_arg (j : Nat) (hj : j < 3) : arg pkSatState j = arg satBase j := by
+theorem pkSat_arg (words j : Nat) (hj : j < 3) : arg (pkSatState words) j = arg satBase j := by
   have outside : ∀ j < 3, ∀ b < 4,
       202752 ≤ (argAddr satBase j + BitVec.ofNat 64 b - 0x100000).toNat := by decide
   unfold arg
@@ -169,38 +171,41 @@ theorem pkSat_arg (j : Nat) (hj : j < 3) : arg pkSatState j = arg satBase j := b
   unfold pkSatMem tblMem
   rw [ite_eq_right (by have := outside j hj b (by omega_using [hb]); omega_using [this])]
 
-theorem pkSat_spec : pkSpec.pre pkSatState := by
-  have a0 : arg pkSatState 0 = 0x1000 := (pkSat_arg 0 (by decide)).trans (by decide)
-  have a1 : arg pkSatState 1 = 0x2000 := (pkSat_arg 1 (by decide)).trans (by decide)
-  have a2 : arg pkSatState 2 = 0x8000 := (pkSat_arg 2 (by decide)).trans (by decide)
-  have held : ∀ i < p521W.length, pkSatState.mem.readW
-      ((pkSatState.syms "VG_P521_COMB").setWidth 64 + BitVec.ofNat 64 (8 * i)) 64 = p521W.getD i 0 :=
+theorem pkSat_spec {words : Nat} (hw : words = Spec.EcKey.scratchWords ∨ words = Spec.EcKey.P521.scratchWords) :
+    (pkSpec words).pre (pkSatState words) := by
+  have a0 : arg (pkSatState words) 0 = 0x1000 := (pkSat_arg words 0 (by decide)).trans (by decide)
+  have a1 : arg (pkSatState words) 1 = 0x2000 := (pkSat_arg words 1 (by decide)).trans (by decide)
+  have a2 : arg (pkSatState words) 2 = 0x8000 := (pkSat_arg words 2 (by decide)).trans (by decide)
+  have held : ∀ i < p521W.length, (pkSatState words).mem.readW
+      (((pkSatState words).syms "VG_P521_COMB").setWidth 64 + BitVec.ofNat 64 (8 * i)) 64 = p521W.getD i 0 :=
     pkSatMem_held
-  generalize e : pkSatState = s
+  generalize e : pkSatState words = s
   sig_pre [pkSpec, Spec.EcKey.P521.inst, Spec.EcKey.Instance.publicKeyContract,
     Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.scratchWords, X86.abi,
     X86.argSlots, X86.argVal, X86.argBytes, p521Comb_consts,
     Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
   subst s
-  refine ⟨by decide, by decide, ?_, held, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [p521W_length]; rfl
-  · rw [p521W_length]; decide
-  · rw [p521W_length]
-    intro r hr
-    change r ∈ [⟨0x1000, 133⟩, ⟨0x8000, 8192⟩, ⟨0x20004, 12⟩] at hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
-  · rw [p521W_length]; exact Region.disjoint_of_sep (by decide)
-  · rw [p521W_length]; exact Region.disjoint_of_sep (by decide)
-  · rw [a0, a1, a2]
-    refine ⟨rfl, rfl, ?_⟩
-    repeat' apply And.intro
-    all_goals first | exact Region.disjoint_of_sep (by decide) | decide
+  rcases hw with rfl | rfl
+  all_goals
+    refine ⟨by decide, by decide, ?_, held, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [p521W_length]; rfl
+    · rw [p521W_length]; decide
+    · rw [p521W_length]
+      intro r hr
+      change r ∈ [⟨0x1000, 133⟩, ⟨0x8000, _⟩, ⟨0x20004, 12⟩] at hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+    · rw [p521W_length]; exact Region.disjoint_of_sep (by decide)
+    · rw [p521W_length]; exact Region.disjoint_of_sep (by decide)
+    · rw [a0, a1, a2]
+      refine ⟨rfl, rfl, ?_⟩
+      repeat' apply And.intro
+      all_goals first | exact Region.disjoint_of_sep (by decide) | decide
 
-theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
+theorem pk_verified8 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     Verified X86.target publicKeyP521 pkSpec := by
-  have hs : ∃ s, pkSpec.pre s := ⟨pkSatState, pkSat_spec⟩
-  have sl : ∃ s, pkLocal.pre s := ⟨_, pk_pre pkSat_spec⟩
+  have hs : ∃ s, pkSpec.pre s := ⟨_, pkSat_spec (.inl rfl)⟩
+  have sl : ∃ s, pkLocal.pre s := ⟨_, pk_pre (pkSat_spec (.inl rfl))⟩
   have hv : Verified X86.target publicKeyP521 pkLocal := Verified.of_correct (k := pkLocal)
     (fun s h => by obtain ⟨tr, t, e, a, p⟩ := pk_ok hL hI h; exact ⟨tr, t, e, a, p⟩)
     (pk_ct hL hI) (.refl sl)
@@ -245,5 +250,15 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86
     · exact a0
     · exact a1
     · exact a2
+
+/-- `pk_verified8`, with the contract's working space. -/
+theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
+    Verified X86.target publicKeyP521 (pkSpec Spec.EcKey.P521.scratchWords) :=
+  have hN := Proof.Ecdh.X86.narrows.withConsts p521Comb.combConsts
+  Verified.widen (pk_verified8 hL hI) (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
+    (fun _ hs => (Proof.EcKey.pre_narrow hN (by decide) hs).2)
+    (fun _ hs => (Proof.EcKey.pre_narrow hN (by decide) hs).1)
+    (fun _ _ _ h => Proof.EcKey.post_narrow hN h) (fun _ _ _ _ h => Proof.EcKey.pub_narrow hN h)
+    ⟨_, pkSat_spec (.inr rfl)⟩
 
 end VG.Proof.EcKey.X86.P521

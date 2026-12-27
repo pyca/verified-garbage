@@ -108,7 +108,8 @@ returns without secret residue. -/
 theorem hcombw_pk_scrubbed (hL : Law Spec.P256.curve) (hI : InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP256
       (Spec.EcKey.P256.inst.publicKeyContract (AArch64.abi.withConsts Impl.P256.HCombW.combCfg.combConsts) (16 * 1 + 16)) 32 :=
-  AArch64.framed_recorded (d := 1) (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P256.inst _)
+  AArch64.framed_recorded (d := 1) (K := fun n => Spec.EcKey.P256.inst.publicKeyContract (AArch64.abi.withConsts Impl.P256.HCombW.combCfg.combConsts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P256.inst _)
     (hcombw_pk_scrubbed.body hL hI) (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one VG.Proof.Ecdsa.AArch64.p256_combWords_length (by decide)) trivial)
 

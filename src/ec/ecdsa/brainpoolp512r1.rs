@@ -55,7 +55,7 @@ impl<H: HmacHash> sealed::Functions<BrainpoolP512r1> for H {
         d: &[u8; 64],
         digest: &H::Output,
     ) -> Result<[u8; 128], InvalidKey> {
-        sign_with::<H, 64, 128>(
+        sign_with::<H, 64, 128, 1024>(
             dit,
             |dit, out, d, digest, scratch, table| {
                 // SAFETY: as `sign_with` says of its arguments; the dispatcher

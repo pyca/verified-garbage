@@ -212,7 +212,8 @@ returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP224
       (Spec.EcKey.P224.inst.publicKeyContract (AArch64.abi.withConsts p224.combConsts) (16 * 1 + 16)) 32 :=
-  AArch64.framed_recorded (d := 1) (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P224.inst _)
+  AArch64.framed_recorded (d := 1) (K := fun n => Spec.EcKey.P224.inst.publicKeyContract (AArch64.abi.withConsts p224.combConsts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P224.inst _)
     (pk_scrubbed.body hL hI) (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one p224_combWords_length (by decide)) trivial)
 

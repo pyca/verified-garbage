@@ -73,7 +73,7 @@ impl HmacHash for Sha512_256 {
 
 /// The signature `r ‖ s` of `digest`, the hash of a message with `H`, with
 /// the key `d`, by `sign`, a curve's `vg_ecdsa_<curve>_sign_auto`, which it
-/// calls with `dit`, the signature's buffer, `d`, `digest`, 1024 words of working
+/// calls with `dit`, the signature's buffer, `d`, `digest`, `W` words of working
 /// space and the best of `H`'s tables of `Hmac` that this CPU runs.
 ///
 /// Each is valid for reads (and the signature and working space for writes)
@@ -83,14 +83,14 @@ impl HmacHash for Sha512_256 {
 /// and the table is one of the interface `Hmac`'s, for `H`, whose functions
 /// need no CPU feature that this CPU lacks (its dispatcher chose it,
 /// `TableHash::hmac_table`).
-pub(super) fn sign_with<H: HmacHash, const Q: usize, const S: usize>(
+pub(super) fn sign_with<H: HmacHash, const Q: usize, const S: usize, const W: usize>(
     dit: crate::dit::Dit<'_>,
     sign: impl FnOnce(
         crate::dit::Dit<'_>,
         &mut [u8; S],
         &[u8; Q],
         &[u8],
-        &mut [u64; 1024],
+        &mut [u64; W],
         *const [usize; 6],
     ) -> u32,
     d: &[u8; Q],
@@ -98,7 +98,7 @@ pub(super) fn sign_with<H: HmacHash, const Q: usize, const S: usize>(
 ) -> Result<[u8; S], InvalidKey> {
     let table = H::hmac_table();
     let mut out = [0; S];
-    let mut scratch = CacheAligned([0u64; 1024]);
+    let mut scratch = CacheAligned([0u64; W]);
     let ok = sign(dit, &mut out, d, digest.as_ref(), &mut scratch.0, table);
     zeroize(&mut scratch.0);
     if ok == 1 { Ok(out) } else { Err(InvalidKey) }

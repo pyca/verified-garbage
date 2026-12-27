@@ -31,6 +31,8 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.EcKey.Widen
+import VerifiedGarbage.Proof.Ecdh.RISCV64.Narrows
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.PublicKeyAll
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.P521.Exchange
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.P521.Tail
@@ -292,20 +294,32 @@ theorem pkRVC_implies :
       (pub_consts.mp hp).2 _ List.mem_cons_self⟩
     sat := ⟨pkSatC, pk_sat⟩ }
 
-theorem pk_verified (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) :
+theorem pk_verified8 (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) :
     Verified RISCV64.target publicKeyP521 (Spec.EcKey.P521.inst.publicKeyContract
       (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts)) :=
   Verified.of_correct (pk_rv hL hD) (pk_ct hD) pkRVC_implies
+
+/-- `pk_verified8`, with the contract's working space. -/
+theorem pk_verified (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) :
+    Verified RISCV64.target publicKeyP521 (Spec.EcKey.P521.inst.publicKeyContract
+      (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) 0 Spec.EcKey.P521.scratchWords) :=
+  have hN := Proof.Ecdh.RISCV64.narrows.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts
+  Verified.widen (pk_verified8 hL hD) (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
+    (fun _ hs => (Proof.EcKey.pre_narrow hN (by decide) hs).2)
+    (fun _ hs => (Proof.EcKey.pre_narrow hN (by decide) hs).1)
+    (fun _ _ _ h => Proof.EcKey.post_narrow hN h) (fun _ _ _ _ h => Proof.EcKey.pub_narrow hN h)
+    (by frame_sat tables (RISCV64.Scrub.tablesOk_one Proof.Ecdsa.RISCV64.P521.Comb.combWords_length (by decide)))
 
 /-- `vg_ec_p521_public_key` as emitted, cleanup included
 (`Impl.Ecdh.RISCV64.Fn.publicKeyP521`), meets its contract in constant time and
 returns without secret residue. -/
 theorem publicKey_scrubbed (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) :
     VerifiedScrubbed RISCV64.target Impl.Ecdh.RISCV64.Fn.publicKeyP521
-      (Spec.EcKey.P521.inst.publicKeyContract (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) 16) 32 :=
+      (Spec.EcKey.P521.inst.publicKeyContract (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) 16
+        Spec.EcKey.P521.scratchWords) 32 :=
   RISCV64.Scrub.framedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi) (W := 0)
     { code := publicKeyP521, verified := pk_verified hL hD }
-    (EcKey.RISCV64.Scrub.publicKeyOut _ _ Impl.Ecdsa.RISCV64.CombU.p521CombConsts) (by dsimp only; lit_decide)
+    (EcKey.RISCV64.Scrub.publicKeyOut _ _ Impl.Ecdsa.RISCV64.CombU.p521CombConsts Spec.EcKey.P521.scratchWords) (by dsimp only; lit_decide)
     (hsat := by frame_sat tables (RISCV64.Scrub.tablesOk_one Proof.Ecdsa.RISCV64.P521.Comb.combWords_length (by decide)))
 
 end VG.Proof.Ecdh.RISCV64.P521

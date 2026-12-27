@@ -8,6 +8,8 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ScrubUp
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Scrub
+public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Widen
+import VerifiedGarbage.Proof.Ecdh.X86_64.Narrows
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Framework.Mem
@@ -1326,17 +1328,35 @@ theorem wrapper_sp (c : Cfg) (ht : c.tries < 2 ^ 32) (h : (signCode c).all (fun 
     fun _ => rfl
   rw [e, hs, hdr] <;> rfl
 
+/-- What the wrapper's calling convention keeps when the writable regions change. -/
+theorem narrowsW (cs : List (String × List (BitVec 64))) (fns : List String) (sig : Sig)
+    (ts : List (String × List FnTable)) :
+    Proof.Ecdh.Narrows (((X86_64.abi.withConsts cs).withFns fns).withTables sig ts) (fun s r w => s.withRegions r w)
+      (·.rd) :=
+  ((Proof.Ecdh.X86_64.narrows.withConsts cs).withFns (fun _ _ _ _ => rfl) fns).withTables (fun _ _ _ _ => rfl) sig ts
+
 /-- The wrapper meets the wrapper's contract, given a state that meets it. -/
-theorem wrap_verified (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrap_verified (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hin : ∀ n ∈ UpperLock.inames (signCode (cfgT R T.tries vs)), n ∈ names vs)
     (hd : (signCode (cfgT R T.tries vs)).x86_64Depth ≤ stackT R.xs) (hb : (cfgT R T.tries vs).wrapBytes < 4096)
     (hsat : ∃ s, (specKW T R.E.combConsts vs (cfgT R T.tries vs).coreN
       (stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8))).pre s) :
     Verified X86_64.target (cfgT R T.tries vs).wrapper
       (specKW T R.E.combConsts vs (cfgT R T.tries vs).coreN (stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8))) :=
-  Verified.of_correct (fun _ h => let ⟨t, s', he, hg, hp⟩ := wrapT_ok hC ht hd hb h
-      ⟨t, s', he, abiPreserved_of_exec (wrapper_mx _ ht (signCode_mx R T.tries vs)) he hg, hp⟩)
-    (wrapT_ct hC ht hin hd hb) (tab_impliesW hsw hO (by omega) hsat)
+  have hN := narrowsW R.E.combConsts [(cfgT R T.tries vs).coreN] T.signSig [("hmac", tables vs)]
+  have hwr := fun s : State => hN.wr s s.rd s.wr
+  have hC' : CurveT R (cut T) := ⟨hC.ecdsa, hC.tries_pos, hC.tries_lt⟩
+  have h : Verified X86_64.target (cfgT R T.tries vs).wrapper
+      ((cut T).signContract (((X86_64.abi.withConsts R.E.combConsts).withFns [(cfgT R T.tries vs).coreN]).withTables
+        T.signSig [("hmac", tables vs)]) (stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8))) := by
+    rw [← withTables_cut]
+    refine Verified.of_correct (fun _ h => let ⟨t, s', he, hg, hp⟩ := wrapT_ok hC' ht hd hb h
+        ⟨t, s', he, abiPreserved_of_exec (wrapper_mx _ ht (signCode_mx R T.tries vs)) he hg, hp⟩)
+      (wrapT_ct hC' ht hin hd hb) (tab_impliesW rfl hO (by omega) ?_)
+    obtain ⟨s, hs⟩ := hsat
+    exact ⟨_, by rw [specKW, withTables_cut]; exact (pre_narrow hN hsw hs).2⟩
+  Verified.widen h (fun s => Proof.Ecdh.narrowWr 1024 s.wr) (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).2)
+    (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).1) (fun _ _ _ h => post_narrow hN h) (fun _ _ _ _ h => pub_narrow hN h) hsat
 
 end
 
@@ -1611,22 +1631,23 @@ open VG.Proof.Ecdsa.Rfc6979.X86_64
 theorem sat_oneW {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO : OK vs) {n : String}
     {W : List (BitVec 64)} (m₀ : Mem) (hna : n ∉ names vs) (hW : 8 * W.length ≤ 0x100000)
     (hheld : ∀ i < W.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0)
-    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) (fn : String) (k : Nat) (hk : k < 65536) :
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : WordsOk T) (fn : String) (k : Nat) (hk : k < 65536) :
     ∃ s, (specKW T [(n, W)] vs fn (k + 1)).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hw := hO.2.2.2 w hv
-  refine ⟨satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩], ?_⟩
+  refine ⟨satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords, ?_⟩
   sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
     Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Abi.withFns, Sig.wordIndex,
     X86_64.abi, X86_64.argRegs, Abi.withConsts, stackBelow, String.reduceEq, Option.map_some,
-    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', hsw, tableRegion_eq,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
     List.append_nil, names_eq]
   have hD : w.H.D ≤ 64 := by have := w.ok.hDN; have := w.ok.N_le; omega_arith
+  have hS := hsw.le.2
   have hDn : (BitVec.ofNat 64 w.H.D).toNat = w.H.D := by rw [BitVec.toNat_ofNat]; omega_using [hD]
   have hsym : symT vs n = 0x100000 := by simp only [symT, hna, ite_false]
-  have hG : Spec.HmacTable.hashAt 64 (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩]).mem 0x300000 =
-      some w.mgf.G := hashAt_tableOf (held_tableOf (satT_held vs w m₀ _ _)).2.1
-  simp only [hsw, hDn, satT] at hG ⊢
+  have hG : Spec.HmacTable.hashAt 64 (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords).mem 0x300000 =
+      some w.mgf.G := hashAt_tableOf (held_tableOf (satT_held vs w m₀ _ _ _)).2.1
+  simp only [hDn, satT] at hG ⊢
   sig_and_intros
   all_goals try (intro c hc; simp only [List.mem_singleton] at hc; subst hc)
   all_goals try (intro t ht; rw [constRegions_symT vs n W hna, List.mem_singleton] at ht; subst ht)
@@ -1635,7 +1656,7 @@ theorem sat_oneW {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO :
   all_goals try (show k + 1 ≤ _; bv_omega)
   all_goals first
     | rfl
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, satT_held vs w m₀ _ _⟩
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, satT_held vs w m₀ _ _ _⟩
     | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
     | exact (constRegions_symT vs n W hna).symm
     | exact Region.disjoint_of_sep (by
@@ -1659,24 +1680,25 @@ theorem sat_twoW {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO :
     (hW : 8 * W.length ≤ 0x100000) (hW₂ : 8 * W₂.length ≤ 0x100000)
     (hheld : ∀ i < W.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0)
     (hheld₂ : ∀ i < W₂.length, m₀.readW (0x200000 + BitVec.ofNat 64 (8 * i)) 64 = W₂.getD i 0)
-    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) (fn : String) (k : Nat) (hk : k < 65536) :
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : WordsOk T) (fn : String) (k : Nat) (hk : k < 65536) :
     ∃ s, (specKW T [(n, W), (n₂, W₂)] vs fn (k + 1)).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hw := hO.2.2.2 w hv
-  refine ⟨satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩, ⟨0x200000, 8 * W₂.length⟩] n₂, ?_⟩
+  refine ⟨satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩, ⟨0x200000, 8 * W₂.length⟩] n₂ T.scratchWords, ?_⟩
   sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
     Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Abi.withFns, Sig.wordIndex,
     X86_64.abi, X86_64.argRegs, Abi.withConsts, stackBelow, String.reduceEq, Option.map_some,
-    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', hsw, tableRegion_eq,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
     List.append_nil, names_eq]
   have hD : w.H.D ≤ 64 := by have := w.ok.hDN; have := w.ok.N_le; omega_arith
+  have hS := hsw.le.2
   have hDn : (BitVec.ofNat 64 w.H.D).toNat = w.H.D := by rw [BitVec.toNat_ofNat]; omega_using [hD]
   have hsym : symT2 vs n₂ n = 0x100000 := by simp only [symT2, symT, hna, hn, ite_false]
   have hsym₂ : symT2 vs n₂ n₂ = 0x200000 := by simp only [symT2, ite_true]
   have hG : Spec.HmacTable.hashAt 64 (satT2 vs w m₀ T.ecdsa.curve.len
-      [⟨0x100000, 8 * W.length⟩, ⟨0x200000, 8 * W₂.length⟩] n₂).mem 0x300000 =
-      some w.mgf.G := hashAt_tableOf (held_tableOf (satT2_held vs w m₀ _ _ _)).2.1
-  simp only [hsw, hDn, satT2] at hG ⊢
+      [⟨0x100000, 8 * W.length⟩, ⟨0x200000, 8 * W₂.length⟩] n₂ T.scratchWords).mem 0x300000 =
+      some w.mgf.G := hashAt_tableOf (held_tableOf (satT2_held vs w m₀ _ _ _ _)).2.1
+  simp only [hDn, satT2] at hG ⊢
   sig_and_intros
   all_goals try (intro c hc; simp only [List.mem_cons, List.not_mem_nil, or_false] at hc; rcases hc with rfl | rfl)
   all_goals try (intro t ht
@@ -1704,7 +1726,7 @@ theorem sat_twoW {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO :
        exact Region.disjoint_of_sep (by
          simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
     | exact (constRegions_symT2 vs n n₂ W W₂ hna hn).symm
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, satT2_held vs w m₀ _ _ _⟩
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, satT2_held vs w m₀ _ _ _ _⟩
     | (rw [List.append_eq, List.append_nil]; exact symT2_distinct hO.2.1 hna₂)
     | rfl
     | exact Region.disjoint_of_sep (by
@@ -1716,28 +1738,29 @@ theorem sat_twoW {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO :
     | decide
 
 theorem sat_nilW {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO : OK vs)
-    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) (fn : String) (k : Nat) (hk : k < 65536) :
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : WordsOk T) (fn : String) (k : Nat) (hk : k < 65536) :
     ∃ s, (specKW T [] vs fn (k + 1)).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hw := hO.2.2.2 w hv
-  refine ⟨satT vs w (fun _ => 0) T.ecdsa.curve.len [], ?_⟩
+  refine ⟨satT vs w (fun _ => 0) T.ecdsa.curve.len [] T.scratchWords, ?_⟩
   sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
     Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Abi.withFns, Sig.wordIndex,
     X86_64.abi, X86_64.argRegs, Abi.withConsts, stackBelow, String.reduceEq, Option.map_some,
-    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', hsw, tableRegion_eq,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
     List.append_nil, names_eq]
   have hD : w.H.D ≤ 64 := by have := w.ok.hDN; have := w.ok.N_le; omega_arith
+  have hS := hsw.le.2
   have hDn : (BitVec.ofNat 64 w.H.D).toNat = w.H.D := by rw [BitVec.toNat_ofNat]; omega_using [hD]
-  have hG : Spec.HmacTable.hashAt 64 (satT vs w (fun _ => 0) T.ecdsa.curve.len []).mem 0x300000 =
-      some w.mgf.G := hashAt_tableOf (held_tableOf (satT_held vs w _ _ _)).2.1
-  simp only [hsw, hDn, satT] at hG ⊢
+  have hG : Spec.HmacTable.hashAt 64 (satT vs w (fun _ => 0) T.ecdsa.curve.len [] T.scratchWords).mem 0x300000 =
+      some w.mgf.G := hashAt_tableOf (held_tableOf (satT_held vs w _ _ _ _)).2.1
+  simp only [hDn, satT] at hG ⊢
   sig_and_intros
   all_goals try (exact Region.disjoint_of_sep (by
     simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
   all_goals try (show k + 1 ≤ _; bv_omega)
   all_goals first
     | rfl
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, satT_held vs w _ _ _⟩
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, satT_held vs w _ _ _ _⟩
     | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
     | exact Region.disjoint_of_sep (by
         simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
@@ -1845,7 +1868,7 @@ theorem stack_le16 (R : RfcCurve) (tries : Nat) (vs : List MdHash) (hb : (cfgS R
   omega
 
 /-- The wrapper's code meets its contract, given the driver's depth. -/
-theorem wrap_verifiedS (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrap_verifiedS (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hv : ∀ w ∈ vs, HmacUp w) (hcore : UpperLock.inames R.coreC = [])
     (hd : (cfgS R T.tries).wrapper.x86_64Depth ≤ Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgS R T.tries))
     (hb : (cfgS R T.tries).wrapBytes < 4096)
@@ -1870,7 +1893,7 @@ theorem wrap_verifiedS (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK 
 /-- `vg_ecdsa_<curve>_sign` on the curve `R`, with the tables of `vs`, as
 emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign`), its cleanup included, meets its contract in constant
 time and returns without secret residue. -/
-theorem wrapT_scrubbed.body (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrapT_scrubbed.body (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStub R T.tries) :
     VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign.body (cfgT R T.tries vs))
@@ -1890,7 +1913,7 @@ theorem wrapT_scrubbed.body (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO 
       · exact List.mem_append_right _ h) rfl (by rw [e3]; exact hl)
 
 /-- `wrapT_scrubbed`, with a cleanup of the level `v`, at least `avx`'s. -/
-theorem wrapTV_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (hsw : T.scratchWords = 1024)
+theorem wrapTV_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (hsw : WordsOk T)
     (hO : OK vs) (ht : T.tries < 2 ^ 32) (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV v R T.tries) :
     VerifiedScrubbed target (scrubAll v 32 (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs)) (cfgT R T.tries vs).wrapper)
@@ -1926,7 +1949,7 @@ theorem framedT {v : VecLevel} (ht : T.tries < 2 ^ 32)
     (hF := frameAbi_all _ _ _ hk _) (hsat := hsat _ (by omega)) (hk := hk) (h64 := by omega)
 
 /-- `wrapT_scrubbed.body` in a frame with a record: `vg_ecdsa_<curve>_sign` as emitted. -/
-theorem wrapT_scrubbed (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrapT_scrubbed (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStub R T.tries)
     (hk : (T.signSig.words 64).length ≤ 6 := by decide) :
@@ -1945,7 +1968,7 @@ theorem wrapT_scrubbed (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK 
       · exact List.mem_append_right _ h) hsat hk hS
 
 /-- `wrapTV_scrubbed` in a frame with a record. -/
-theorem wrapTVF_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (hsw : T.scratchWords = 1024)
+theorem wrapTVF_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (hsw : WordsOk T)
     (hO : OK vs) (ht : T.tries < 2 ^ 32) (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV v R T.tries)
     (hk : (T.signSig.words 64).length ≤ 6) :
@@ -1964,7 +1987,7 @@ theorem wrapTVF_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) 
       · exact List.mem_append_right _ h) hsat hk hS
 
 /-- `wrapTVF_scrubbed` for `Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signAvx`. -/
-theorem wrapTA_scrubbed (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrapTA_scrubbed (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV .avx R T.tries)
     (hk : (T.signSig.words 64).length ≤ 6 := by decide) :
@@ -1973,7 +1996,7 @@ theorem wrapTA_scrubbed (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK
   wrapTVF_scrubbed .avx (by decide) hC hsw hO ht hsat hv hs hk
 
 /-- `wrapTVF_scrubbed` for `Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex`. -/
-theorem wrapTE_scrubbed (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
+theorem wrapTE_scrubbed (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
     (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubV .evex R T.tries)
     (hk : (T.signSig.words 64).length ≤ 6 := by decide) :

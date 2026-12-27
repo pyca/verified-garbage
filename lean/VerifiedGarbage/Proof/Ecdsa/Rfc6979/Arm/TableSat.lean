@@ -7,6 +7,8 @@ meta import VerifiedGarbage.Proof.HashTable.Basic
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.Wrap
+public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Widen
+import VerifiedGarbage.Proof.Ecdh.Arm.Narrows
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
@@ -267,9 +269,20 @@ theorem tab_implies (hsw : T.scratchWords = 1024) (hO : OK vs)
 /-- `vg_ecdsa_<curve>_sign`, with the tables of `vs`, meets
 `TableInstance.signContract` (given a state that meets it). -/
 theorem signT_verified (hC : CurveT R T) (hst : VG.Arm.FrameStack.armStack (innerCodeT R T.tries vs) ≤ 544)
-    (hsw : T.scratchWords = 1024) (hO : OK vs) (hsat : ∃ s, (specK T R.coreConsts vs R.coreN).pre s) :
+    (hsw : WordsOk T) (hO : OK vs) (hsat : ∃ s, (specK T R.coreConsts vs R.coreN).pre s) :
     Verified Arm.target (signCodeT R T.tries vs) (specK T R.coreConsts vs R.coreN) :=
-  Verified.of_correct (fun _ h => signT_ok hC hst h) (signT_ct hC) (tab_implies hsw hO hsat)
+  have hN := ((Proof.Ecdh.Arm.narrows.withConsts R.coreConsts).withFns (fun _ _ _ _ => rfl) [R.coreN]).withTables (fun _ _ _ _ => rfl) T.signSig [("hmac", tables vs)]
+  have hwr := fun s : State => hN.wr s s.rd s.wr
+  have hC' : CurveT R (cut T) := ⟨hC.ecdsa, hC.tries_pos, hC.tries_lt⟩
+  have h : Verified Arm.target (signCodeT R T.tries vs)
+      ((cut T).signContract (((Arm.abi.withConsts R.coreConsts).withFns [R.coreN]).withTables T.signSig [("hmac", tables vs)]) stackW) := by
+    rw [← withTables_cut]
+    obtain ⟨s, hs⟩ := hsat
+    have hsat' : ∃ s, (specK (cut T) R.coreConsts vs R.coreN).pre s :=
+      ⟨_, by rw [specK, withTables_cut]; exact (pre_narrow hN hsw hs).2⟩
+    exact Verified.of_correct (fun _ h => signT_ok hC' hst h) (signT_ct hC') (tab_implies rfl hO hsat')
+  Verified.widen h (fun s => Proof.Ecdh.narrowWr 1024 s.wr) (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).2)
+    (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).1) (fun _ _ _ h => post_narrow hN h) (fun _ _ _ _ h => pub_narrow hN h) hsat
 
 end VG.Proof.Ecdsa.Rfc6979.Arm
 
@@ -303,8 +316,9 @@ def tw6 (vs : List HVar) (w : HVar) : List (BitVec 64) :=
     BitVec.ofNat 64 (Spec.HmacTable.blockSize w.G)]
 
 /-- A state meeting the contract, for scalars of `Q` bytes, with the table
-of `w` and the memory `m₀` (the curve's tables of constants `Tr`). -/
-def satT (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) : State where
+of `w` and the memory `m₀` (the curve's tables of constants `Tr`), and `S`
+words of working space. -/
+def satT (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) (S : Nat) : State where
   gpr r := match r with
     | .r0 => 0x1000 | .r1 => 0x2000 | .r2 => 0x3000 | .r3 => BitVec.ofNat 32 w.F.H.D | _ => 0
   sp := 0x9000
@@ -316,19 +330,19 @@ def satT (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) :
     (((tw6 vs w).getD 1 0).setWidth 32) (((tw6 vs w).getD 2 0).setWidth 32) (((tw6 vs w).getD 3 0).setWidth 32)
     (((tw6 vs w).getD 4 0).setWidth 32) (((tw6 vs w).getD 5 0).setWidth 32)
   rd := [⟨0x2000, Q⟩, ⟨0x3000, w.F.H.D⟩, ⟨0x300000, 24⟩, ⟨0x9000, 8⟩] ++ Tr
-  wr := [⟨0x1000, 2 * Q⟩, ⟨0x10000, 8192⟩]
+  wr := [⟨0x1000, 2 * Q⟩, ⟨0x10000, S * 8⟩]
   syms := symT vs
 
-theorem satT_arg0 (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) :
-    stackArg (satT vs w m₀ Q Tr) 0 = 0x10000 := by
+theorem satT_arg0 (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) (S : Nat) :
+    stackArg (satT vs w m₀ Q Tr S) 0 = 0x10000 := by
   show (put6w _ _ _ _ _ _ _ _).readW (State.addr (0x9000 + BitVec.ofNat 32 (4 * 0))) 32 = _
   rw [put6w_below (by decide) (by decide)]
   simp only [put2w]
   rw [readW_sepW (.inl (by decide)) (by decide) (by decide) (by decide)]
   exact Mem.readW_writeW_self32 _ _ _
 
-theorem satT_arg1 (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) :
-    stackArg (satT vs w m₀ Q Tr) 1 = 0x300000 := by
+theorem satT_arg1 (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) (S : Nat) :
+    stackArg (satT vs w m₀ Q Tr S) 1 = 0x300000 := by
   show (put6w _ _ _ _ _ _ _ _).readW (State.addr (0x9000 + BitVec.ofNat 32 (4 * 1))) 32 = _
   rw [put6w_below (by decide) (by decide)]
   simp only [put2w]
@@ -349,15 +363,15 @@ theorem symT2_of_ne {vs : List HVar} {n₂ n : String} (h : n ≠ n₂) : symT2 
   simp only [symT2, h, ite_false]
 
 /-- `satT` with the second table's symbol at `0x1FF000`. -/
-def satT2 (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) (n₂ : String) : State :=
-  { satT vs w m₀ Q Tr with syms := symT2 vs n₂ }
+def satT2 (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) (n₂ : String) (S : Nat) : State :=
+  { satT vs w m₀ Q Tr S with syms := symT2 vs n₂ }
 
-theorem satT2_held {vs : List HVar} {w : HVar} (hv : w ∈ vs) (m₀ : Mem) (Q : Nat) (Tr : List Region)
+theorem satT2_held {vs : List HVar} {w : HVar} (hv : w ∈ vs) (m₀ : Mem) (Q : Nat) (Tr : List Region) (S : Nat)
     {n₂ : String} (hna : n₂ ∉ names vs) :
-    Abi.tableHeld 32 (satT2 vs w m₀ Q Tr n₂).mem (State.addr (0x300000 : BitVec 32))
-      (FnTable.words isa (satT2 vs w m₀ Q Tr n₂) (tableOf w)) := by
+    Abi.tableHeld 32 (satT2 vs w m₀ Q Tr n₂ S).mem (State.addr (0x300000 : BitVec 32))
+      (FnTable.words isa (satT2 vs w m₀ Q Tr n₂ S) (tableOf w)) := by
   obtain ⟨h1, h2, h3⟩ := mem_names hv
-  have e : ∀ x ∈ names vs, (satT2 vs w m₀ Q Tr n₂).syms x = symT vs x := fun x hx =>
+  have e : ∀ x ∈ names vs, (satT2 vs w m₀ Q Tr n₂ S).syms x = symT vs x := fun x hx =>
     symT2_of_ne fun h => hna (by rw [← h]; exact hx)
   rw [show State.addr (0x300000 : BitVec 32) = 0x300000 by decide, words_tableOf, e _ h1, e _ h2, e _ h3]
   exact put6w_held (ws := tw6 vs w) rfl
@@ -380,23 +394,24 @@ theorem sat_two {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} {w : HVa
     (hW₁ : 8 * W₁.length ≤ 0xFF000) (hW₂ : W₂.length ≤ 512)
     (hheld₁ : ∀ i < W₁.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W₁.getD i 0)
     (hheld₂ : ∀ i < W₂.length, m₀.readW (0x1FF000 + BitVec.ofNat 64 (8 * i)) 64 = W₂.getD i 0)
-    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) {coN : String} :
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : WordsOk T) {coN : String} :
     ∃ s, (specK T [(n₁, W₁), (n₂, W₂)] vs coN).pre s := by
-  refine ⟨satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂, ?_⟩
-  have a0 : stackArg (satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂)
+  have hS := hsw.le.2
+  refine ⟨satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂ T.scratchWords, ?_⟩
+  have a0 : stackArg (satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂ T.scratchWords)
       0 = 0x10000 :=
-    satT_arg0 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩]
-  have a1 : stackArg (satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂)
+    satT_arg0 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] T.scratchWords
+  have a1 : stackArg (satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂ T.scratchWords)
       1 = 0x300000 :=
-    satT_arg1 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩]
+    satT_arg1 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] T.scratchWords
   have hG : Spec.HmacTable.hashAt 32
-      (satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂).mem
+      (satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂ T.scratchWords).mem
       (State.addr (0x300000 : BitVec 32)) = some w.G :=
-    hashAt_tableOf (by decide) (held_tableOf (by decide) (satT2_held hv _ _ _ hna₂)).2.1
+    hashAt_tableOf (by decide) (held_tableOf (by decide) (satT2_held hv _ _ _ _ hna₂)).2.1
   have hDn : (BitVec.ofNat 32 w.F.H.D).toNat = w.F.H.D := by rw [BitVec.toNat_ofNat]; omega_using [hD]
-  have hsp : (satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂).sp =
+  have hsp : (satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂ T.scratchWords).sp =
     0x9000 := rfl
-  have hsy : (satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂).syms =
+  have hsy : (satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂ T.scratchWords).syms =
     symT2 vs n₂ := rfl
   have hs₁ : symT2 vs n₂ n₁ = 0x100000 := by simp only [symT2, symT, hne, hna₁, ite_false]
   have hs₂ : symT2 vs n₂ n₂ = 0x1FF000 := by simp only [symT2, ite_true]
@@ -404,9 +419,9 @@ theorem sat_two {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} {w : HVa
     Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
     Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Abi.withConsts, Abi.withFns, stackBelow, stackW, String.reduceEq,
     Option.map_some, List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
-    List.append_nil, hsw, tableRegion_eq, names_eq, argAddr0, a0, a1, hsp, hsy]
+    List.append_nil, tableRegion_eq, names_eq, argAddr0, a0, a1, hsp, hsy]
   have hA : State.addr (0x9000 : BitVec 32) = 0x9000 := by decide
-  simp only [hDn, a0, a1, hsw, hA]
+  simp only [hDn, a0, a1, hA]
   sig_and_intros
   all_goals try rw [hsp]
   all_goals try rw [hA]
@@ -415,16 +430,16 @@ theorem sat_two {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} {w : HVa
   all_goals try exact Region.disjoint_of_sep (by
     simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, BitVec.reduceSetWidth,
       BitVec.reduceSub, BitVec.reduceToNat]
-    omega_using [hQ, hD])
+    omega_using [hQ, hD, hS])
   all_goals try decide
-  all_goals try exact ⟨tableOf w, List.mem_map_of_mem hv, satT2_held hv _ _ _ hna₂⟩
+  all_goals try exact ⟨tableOf w, List.mem_map_of_mem hv, satT2_held hv _ _ _ _ hna₂⟩
   all_goals try (rw [List.append_eq, List.append_nil]; exact symT2_distinct hl hna₂)
   all_goals try exact (constRegions_symT2 W₁ W₂ hna₁ hne).symm
   all_goals try (dsimp only; refine ⟨by bv_omega, ?_, ?_, ?_⟩ <;>
     exact Region.disjoint_of_sep (by
       simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, BitVec.reduceSub,
         BitVec.reduceToNat]
-      omega_using [hQ, hW₁, hW₂]))
+      omega_using [hQ, hS, hW₁, hW₂]))
   all_goals try (intro i hi; dsimp only at hi ⊢; rw [hs₁, put6w_below (by decide) (by bv_omega), put2w_above (by decide) (by bv_omega) (by bv_omega)]; exact hheld₁ i hi)
   all_goals try (intro i hi; dsimp only at hi ⊢; rw [hs₂, put6w_below (by decide) (by bv_omega), put2w_above (by decide) (by bv_omega) (by bv_omega)]; exact hheld₂ i hi)
   all_goals try (intro H hH; obtain rfl := Option.some.inj (hH.symm.trans hG); exact ⟨w.glen.symm, by rw [w.hmac]; rfl⟩)
@@ -459,7 +474,7 @@ on ARMv7, for a curve whose code reads two tables of constants, the first of
 at most `0xFF000` bytes (`sat_two`, `twoMem`). -/
 theorem twoT_verified {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance} (hC : CurveT R T)
     (hst : VG.Arm.FrameStack.armStack (innerCodeT R T.tries vars) ≤ 544)
-    (hsw : T.scratchWords = 1024) (hQ : T.ecdsa.curve.len ≤ 66) {n₁ n₂ : String} {W₁ W₂ : List (BitVec 64)}
+    (hsw : WordsOk T) (hQ : T.ecdsa.curve.len ≤ 66) {n₁ n₂ : String} {W₁ W₂ : List (BitVec 64)}
     (hcs : R.coreConsts = [(n₁, W₁), (n₂, W₂)]) (hna₁ : n₁ ∉ names vars) (hna₂ : n₂ ∉ names vars)
     (hne : n₁ ≠ n₂) (hW₁ : 8 * W₁.length ≤ 0xFF000) (hW₂ : W₂.length ≤ 512) :
     Verified Arm.target (signCodeT R T.tries vars) (specK T R.coreConsts vars R.coreN) := by

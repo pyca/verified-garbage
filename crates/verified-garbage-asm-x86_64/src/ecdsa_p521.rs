@@ -360,7 +360,7 @@ pub const VG_ECDSA_P521_SIGN_IFMA_FEATURES: verified_garbage_cpu::Features = ver
 /// * `out` must be valid for reads and writes of 132 bytes.
 /// * `d` must be valid for reads of 66 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 24576 bytes.
 /// * `hmac` must be valid for reads of `6 * size_of::<usize>()` bytes.
 /// * `digest_len` must be the digest length of the hash function `hmac` names.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
@@ -370,7 +370,7 @@ pub const VG_ECDSA_P521_SIGN_IFMA_FEATURES: verified_garbage_cpu::Features = ver
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `avx512ifma`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_ifma(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_ifma(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 3072], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNIg+wQ9gQkAA=="
 lea rax, [rip + {vg_ecdsa_p521_sign_k_ifma}]
@@ -397,7 +397,7 @@ pub const VG_ECDSA_P521_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = ver
 /// * `out` must be valid for reads and writes of 132 bytes.
 /// * `d` must be valid for reads of 66 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 24576 bytes.
 /// * `hmac` must be valid for reads of `6 * size_of::<usize>()` bytes.
 /// * `digest_len` must be the digest length of the hash function `hmac` names.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
@@ -407,7 +407,7 @@ pub const VG_ECDSA_P521_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = ver
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_avx2(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_avx2(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 3072], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNIg+wQ9gQkAA=="
 lea rax, [rip + {vg_ecdsa_p521_sign_k_avx2_noadx}]
@@ -431,7 +431,7 @@ call {vg_ecdsa_rfc6979_sign_q66}
 /// * `out` must be valid for reads and writes of 132 bytes.
 /// * `d` must be valid for reads of 66 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 24576 bytes.
 /// * `hmac` must be valid for reads of `6 * size_of::<usize>()` bytes.
 /// * `digest_len` must be the digest length of the hash function `hmac` names.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
@@ -440,7 +440,7 @@ call {vg_ecdsa_rfc6979_sign_q66}
 /// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 3072], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNIg+wQ9gQkAA=="
 lea rax, [rip + {vg_ecdsa_p521_sign_k}]

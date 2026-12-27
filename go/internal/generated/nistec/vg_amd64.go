@@ -128,7 +128,7 @@ func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret u
 //
 //   - out must be valid for reads and writes of 133 bytes.
 //   - d must be valid for reads of 66 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 24576 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
@@ -140,7 +140,7 @@ func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret u
 //     CPU features.
 //
 //go:noescape
-func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
+func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[3072]uint64) (ret uint32)
 
 // vgECP521PublicKeyAVX2 implements P-521 public-key derivation (FIPS 186-5
 // §A.2, SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d
@@ -159,7 +159,7 @@ func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (
 //
 //   - out must be valid for reads and writes of 133 bytes.
 //   - d must be valid for reads of 66 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 24576 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
@@ -170,7 +170,7 @@ func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
+func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[3072]uint64) (ret uint32)
 
 // vgECP521PublicKey implements P-521 public-key derivation (FIPS 186-5 §A.2, SP
 // 800-56A §5.6.1.2): writes the public key Q = dG of the private key d at d (66
@@ -189,7 +189,7 @@ func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (
 //
 //   - out must be valid for reads and writes of 133 bytes.
 //   - d must be valid for reads of 66 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 24576 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
@@ -199,7 +199,7 @@ func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (
 //     space (no Go object does).
 //
 //go:noescape
-func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
+func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[3072]uint64) (ret uint32)
 
 // vgECDHP384IFMA implements ECDH over P-384 (the ECC CDH primitive of SP
 // 800-56A §5.7.1.2): validates the peer's public key at peer (SP 800-56A
@@ -687,7 +687,7 @@ func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint
 //
 //   - out must be valid for reads and writes of 133 bytes.
 //   - d must be valid for reads of 66 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 24576 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
@@ -695,7 +695,7 @@ func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint
 //   - None of out, d and scratch may overlap the return address on the stack or
 //     the 32 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
-func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uint32 {
+func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[3072]uint64) uint32 {
 	if useIFMA {
 		return vgECP521PublicKeyIFMA(out, d, scratch)
 	}

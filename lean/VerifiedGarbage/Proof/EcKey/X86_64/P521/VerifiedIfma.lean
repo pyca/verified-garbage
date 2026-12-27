@@ -152,8 +152,9 @@ theorem publicKeyIfma_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hO :
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi)
     { code := publicKeyP521Ifma
       stack := 16
-      verified := pk_verified_ifma hL hO hI hII
-      spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts)
+      verified := pk_widen (pk_verified_ifma hL hO hI hII)
+      spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts
+        Spec.EcKey.P521.scratchWords)
 
 /-- `publicKeyIfma_scrubbed.body` in a frame record of Go's shape. -/
 theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
@@ -161,7 +162,8 @@ theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weie
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Ifma
       (Spec.EcKey.P521.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) (16 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := publicKeyP521Ifma) (n := 16) (publicKeyIfma_scrubbed.body hL hO hI hII)
-    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts
+        Spec.EcKey.P521.scratchWords)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem publicKeyIfma_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP521Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by

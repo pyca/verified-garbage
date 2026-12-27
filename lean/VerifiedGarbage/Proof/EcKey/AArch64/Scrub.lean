@@ -38,9 +38,10 @@ theorem bytesAt_congr {m₁ m₂ : Mem} {p : Addr} {n k : Nat} (hk : n ≤ k)
 variable (I : Instance)
 
 /-- `publicKeyOk` for code that takes tables of constants. -/
-theorem publicKeyOk_consts (c₀ : String × List (BitVec 64)) (cs : List (String × List (BitVec 64))) {W : Nat} :
-    ScrubAllOk (I.publicKeyContract (abi.withConsts (c₀ :: cs)) W) W (I.publicKeySig.retBits abi.ptrBits) :=
-  scrubAllOk_consts_any (sig := I.publicKeySig) (Nat.le_of_ble_eq_true rfl) fun vs m m₁ m₂ r hlen hb h => by
+theorem publicKeyOk_consts (c₀ : String × List (BitVec 64)) (cs : List (String × List (BitVec 64))) {W : Nat}
+    (words : Nat := Spec.EcKey.scratchWords) :
+    ScrubAllOk (I.publicKeyContract (abi.withConsts (c₀ :: cs)) W words) W ((I.publicKeySig words).retBits abi.ptrBits) :=
+  scrubAllOk_consts_any (sig := I.publicKeySig words) (Nat.le_of_ble_eq_true rfl) fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 2) hlen
     replace hlen := Nat.succ.inj hlen
     obtain ⟨d, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen

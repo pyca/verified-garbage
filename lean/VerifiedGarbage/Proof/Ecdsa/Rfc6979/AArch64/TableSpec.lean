@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Table
+public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Widen
+import VerifiedGarbage.Proof.Ecdh.AArch64.Narrows
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Table
@@ -175,12 +177,23 @@ theorem tab_implies (hne : R.E.tbl.isEmpty = false) (hsw : T.scratchWords = 1024
 
 /-- `vg_ecdsa_<curve>_sign`, with the tables of `vs`, meets
 `TableInstance.signContract` (given a state that meets it). -/
-theorem signT_verified (hC : CurveT R T) (hne : R.E.tbl.isEmpty = false) (hsw : T.scratchWords = 1024)
+theorem signT_verified (hC : CurveT R T) (hne : R.E.tbl.isEmpty = false) (hsw : WordsOk T)
     (hO : OK vs) (hsat : ∃ s, (specK T R.E.combConsts vs).pre s) :
     Verified AArch64.target (signCodeT R T.tries vs) (specK T R.E.combConsts vs) :=
-  Verified.of_correct (fun _ h => let ⟨t, s', he, ⟨hg, hsp⟩, hp⟩ := signT_ok hC h
-      ⟨t, s', he, ⟨hg, hsp, Exec.preservedV he (signT_keepsV R T.tries vs)⟩, hp⟩)
-    (signT_ct hC) (tab_implies hne hsw hO hsat)
+  have hN := (Proof.Ecdh.AArch64.narrows.withConsts R.E.combConsts).withTables (fun _ _ _ _ => rfl) T.signSig [("hmac", tables vs)]
+  have hwr := fun s : State => hN.wr s s.rd s.wr
+  have hC' : CurveT R (cut T) := ⟨hC.ecdsa, hC.tries_pos, hC.tries_lt⟩
+  have h : Verified AArch64.target (signCodeT R T.tries vs)
+      ((cut T).signContract ((AArch64.abi.withConsts R.E.combConsts).withTables T.signSig [("hmac", tables vs)]) stackT) := by
+    rw [← withTables_cut]
+    obtain ⟨s, hs⟩ := hsat
+    have hsat' : ∃ s, (specK (cut T) R.E.combConsts vs).pre s :=
+      ⟨_, by rw [specK, withTables_cut]; exact (pre_narrow hN hsw hs).2⟩
+    exact Verified.of_correct (fun _ h => let ⟨t, s', he, ⟨hg, hsp⟩, hp⟩ := signT_ok hC' h
+        ⟨t, s', he, ⟨hg, hsp, Exec.preservedV he (signT_keepsV R T.tries vs)⟩, hp⟩)
+      (signT_ct hC') (tab_implies hne rfl hO hsat')
+  Verified.widen h (fun s => Proof.Ecdh.narrowWr 1024 s.wr) (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).2)
+    (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).1) (fun _ _ _ h => post_narrow hN h) (fun _ _ _ _ h => pub_narrow hN h) hsat
 
 /-! ## Without comb tables -/
 
@@ -257,10 +270,21 @@ theorem tab_implies_nil (hne : R.E.tbl.isEmpty = true) (hw0 : R.E.combWords = []
 /-- `vg_ecdsa_<curve>_sign`, for a curve without comb tables, with the
 tables of `vs`, meets `TableInstance.signContract` (given a state that meets it). -/
 theorem signT_verified_nil (hC : CurveT R T) (hne : R.E.tbl.isEmpty = true) (hw0 : R.E.combWords = [])
-    (hsw : T.scratchWords = 1024) (hO : OK vs) (hsat : ∃ s, (specK T [] vs).pre s) :
+    (hsw : WordsOk T) (hO : OK vs) (hsat : ∃ s, (specK T [] vs).pre s) :
     Verified AArch64.target (signCodeT R T.tries vs) (specK T [] vs) :=
-  Verified.of_correct (fun _ h => let ⟨t, s', he, ⟨hg, hsp⟩, hp⟩ := signT_ok hC h
-      ⟨t, s', he, ⟨hg, hsp, Exec.preservedV he (signT_keepsV R T.tries vs)⟩, hp⟩)
-    (signT_ct hC) (tab_implies_nil hne hw0 hsw hO hsat)
+  have hN := (Proof.Ecdh.AArch64.narrows.withConsts []).withTables (fun _ _ _ _ => rfl) T.signSig [("hmac", tables vs)]
+  have hwr := fun s : State => hN.wr s s.rd s.wr
+  have hC' : CurveT R (cut T) := ⟨hC.ecdsa, hC.tries_pos, hC.tries_lt⟩
+  have h : Verified AArch64.target (signCodeT R T.tries vs)
+      ((cut T).signContract ((AArch64.abi.withConsts []).withTables T.signSig [("hmac", tables vs)]) stackT) := by
+    rw [← withTables_cut]
+    obtain ⟨s, hs⟩ := hsat
+    have hsat' : ∃ s, (specK (cut T) [] vs).pre s :=
+      ⟨_, by rw [specK, withTables_cut]; exact (pre_narrow hN hsw hs).2⟩
+    exact Verified.of_correct (fun _ h => let ⟨t, s', he, ⟨hg, hsp⟩, hp⟩ := signT_ok hC' h
+        ⟨t, s', he, ⟨hg, hsp, Exec.preservedV he (signT_keepsV R T.tries vs)⟩, hp⟩)
+      (signT_ct hC') (tab_implies_nil hne hw0 rfl hO hsat')
+  Verified.widen h (fun s => Proof.Ecdh.narrowWr 1024 s.wr) (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).2)
+    (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).1) (fun _ _ _ h => post_narrow hN h) (fun _ _ _ _ h => pub_narrow hN h) hsat
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64

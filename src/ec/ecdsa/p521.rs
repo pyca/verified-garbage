@@ -53,7 +53,7 @@ impl<H: HmacHash> sealed::Functions<P521> for H {
         d: &[u8; 66],
         digest: &H::Output,
     ) -> Result<[u8; 132], InvalidKey> {
-        sign_with::<H, 66, 132>(
+        sign_with::<H, 66, 132, 3072>(
             dit,
             |dit, out, d, digest, scratch, table| {
                 // SAFETY: as `sign_with` says of its arguments; the dispatcher

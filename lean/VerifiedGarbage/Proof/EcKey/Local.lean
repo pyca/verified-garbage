@@ -19,8 +19,8 @@ namespace VG.Proof.EcKey
 open Spec.EcKey (Instance)
 
 open Spec.EcKey.Instance in
-theorem publicKey_local (I : Instance) {M : ISA} (A : Abi M) :
-    LocalContract A (publicKeySig I) fun n => publicKeyContract I A n := by
+theorem publicKey_local (I : Instance) {M : ISA} (A : Abi M) (words : Nat := Spec.EcKey.scratchWords) :
+    LocalContract A (publicKeySig I words) fun n => publicKeyContract I A n words := by
   entry_local [publicKeySig]
 
 open Spec.EcKey.Instance in

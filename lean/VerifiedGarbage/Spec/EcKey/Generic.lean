@@ -17,8 +17,9 @@ The signature determines memory validity, separation and that the pointers
 are public, through `Sig.contract`. `publicKey` keeps the private key
 secret: only the pointers may affect timing. It returns 1 and writes the
 public key, or returns 0 and writes zeros, so the return value depends on
-the private key (whether it is in `[1, n-1]`). `scratch` is 8 KiB of
-working space, whose contents on return are unspecified. `stack` is the
+the private key (whether it is in `[1, n-1]`). `scratch` is working space,
+whose contents on return are unspecified: 8 KiB (`scratchWords`), or more for
+a curve whose implementations need it (`words`). `stack` is the
 number of bytes below the stack pointer that an implementation's calls and
 frames use. The functions may overwrite their arguments passed in memory,
 where the calling convention allows it (`writeArgs`).
@@ -34,7 +35,7 @@ open Weierstrass
 def bytesAt (m : Mem) (p : Addr) (n : Nat) : List Byte :=
   (List.range n).map fun i => m (p + BitVec.ofNat 64 i)
 
-/-- Working space in `u64`s. -/
+/-- Working space in `u64`s, unless a curve's contract says otherwise. -/
 def scratchWords : Nat := 1024
 
 /-- The `# Safety` item on the working space. -/
@@ -54,18 +55,18 @@ namespace Instance
 
 variable (I : Instance)
 
-/-- `(out: *mut [u8; 2 len + 1], d: *const [u8; len], scratch: *mut [u64; 1024]) -> u32`. -/
-def publicKeySig : Sig where
+/-- `(out: *mut [u8; 2 len + 1], d: *const [u8; len], scratch: *mut [u64; words]) -> u32`. -/
+def publicKeySig (words : Nat := scratchWords) : Sig where
   params := [("out", .array true .u8 (2 * I.curve.len + 1)), ("d", .array false .u8 I.curve.len),
-    ("scratch", .array true .u64 scratchWords)]
+    ("scratch", .array true .u64 words)]
   ret := some .u32
 
 /-- The public key `Q = dG` of the private key at `d`, if `d` is in
 `[1, n-1]` (and `Q ≠ O`, which always holds then): the function returns 1
 and writes `Q` (`04 ‖ x ‖ y`) to `out`; otherwise it returns 0 and writes
 zeros. Constant time: the private key may not affect timing. -/
-def publicKeyContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  I.publicKeySig.contract A
+def publicKeyContract {M : ISA} (A : Abi M) (stack : Nat := 0) (words : Nat := scratchWords) : Contract M :=
+  (I.publicKeySig words).contract A
     (post := fun out d _scratch m m' r =>
       match publicKey I.curve (ofBytes (bytesAt m d I.curve.len)) with
       | some (.affine x y) =>
@@ -73,13 +74,13 @@ def publicKeyContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
       | _ => r = 0 ∧ bytesAt m' out (2 * I.curve.len + 1) = List.replicate (2 * I.curve.len + 1) 0)
     (writeArgs := true) (stack := stack)
 
-/-- `vg_ec_<name>_public_key` on every target. -/
-def publicKeyApi : Api where
+/-- `vg_ec_<name>_public_key` on every target, with `words` of working space. -/
+def publicKeyApi (words : Nat := scratchWords) : Api where
   module := s!"ec_{I.name}"
   name := s!"vg_ec_{I.name}_public_key"
-  sig := I.publicKeySig
+  sig := I.publicKeySig words
   writeArgs := true
-  contracts := some fun A stack => I.publicKeyContract A stack
+  contracts := some fun A stack => I.publicKeyContract A stack words
   summary := s!"{I.title} public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): \
     writes the public key `Q = dG` of the private key `d` at `d` ({I.curve.len} bytes, most \
     significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` \

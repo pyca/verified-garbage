@@ -21,6 +21,8 @@ public import VerifiedGarbage.Spec.P521
 public import VerifiedGarbage.TCB.Arm.Isa
 public import VerifiedGarbage.TCB.Arm.Target
 import VerifiedGarbage.Proof.EcKey.Arm.P521.Lit
+import VerifiedGarbage.Proof.EcKey.Widen
+import VerifiedGarbage.Proof.Ecdh.Arm.Narrows
 import VerifiedGarbage.Proof.Ecdsa.Arm.P521.CombLit
 import VerifiedGarbage.Proof.Ecdsa.Arm.P521.Lit
 import VerifiedGarbage.Proof.Ecdsa.Arm.P521.Umaal
@@ -163,8 +165,8 @@ open VG.Proof.Ecdsa.Arm VG.Proof.Ecdsa.Arm.P521 VG.Proof.EcKey.Arm
 /-- The tables the public key reads: the comb's, and the setup's constants. -/
 abbrev combPkK (u : Bool) : List (String × List (BitVec 64)) := p521CombConsts ++ (p521With u).constsK
 
-abbrev combPkSpec (u : Bool) : Contract isa :=
-  Spec.EcKey.P521.inst.publicKeyContract (abi.withConsts (combPkK u))
+abbrev combPkSpec (u : Bool) (words : Nat := Spec.EcKey.scratchWords) : Contract isa :=
+  Spec.EcKey.P521.inst.publicKeyContract (abi.withConsts (combPkK u)) 0 words
 
 def combPkPre (u : Bool) (s : State) : Prop :=
   PkPre (p521With u) s (constRegs (combPkK u) s) ∧ ConstsOk (combPkK u) 0 s
@@ -215,30 +217,32 @@ theorem combPkU_ct : ConstantTime isa (combPkPre true) (combPkPub true) publicKe
 open VG.Proof.P521.Arm in
 /-- A state satisfying the precondition without the tables, which it holds
 in `constMem`: the comb's at `0x100000`, then the setup's constants at
-`0x120A00`. -/
-def combPkSat (u : Bool) : State := {combSatState with
+`0x120A00`, with `words` words of working space. -/
+def combPkSat (u : Bool) (words : Nat) : State := {combSatState with
   gpr := fun r => match r with | .r0 => 0x10000 | .r1 => 0x12000 | _ => 0
   mem := constMem ((0x100000 : BitVec 32).setWidth 64) (p521CombWords ++ (p521With u).constTbl)
   rd := [⟨0x12000,66⟩]
-  wr := [⟨0x10000,133⟩,⟨0,8192⟩]
+  wr := [⟨0x10000,133⟩,⟨0,words * 8⟩]
   syms := fun n => if n = (p521With u).constSym then 0x120A00 else 0x100000 }
 
 open VG.Proof.P521.Arm in
-theorem combPk_sat (u : Bool) : ∃ s, (combPkSpec u).pre s :=
-  sat_consts (s := combPkSat u)
+theorem combPk_sat (u wide : Bool) :
+    ∃ s, (combPkSpec u (bif wide then Spec.EcKey.P521.scratchWords else Spec.EcKey.scratchWords)).pre s :=
+  sat_consts (s := combPkSat u (bif wide then Spec.EcKey.P521.scratchWords else Spec.EcKey.scratchWords))
     (by
-      cases u <;>
+      cases u <;> cases wide <;>
       (sig_pre [Spec.EcKey.P521.inst,Spec.EcKey.Instance.publicKeyContract,Spec.EcKey.Instance.publicKeySig,
-    Spec.P521.curve,Spec.EcKey.scratchWords,abi,argRegs,reduceClassify,Loc.val,State.addr,combPkSat,combSatState]
+    Spec.P521.curve,Spec.EcKey.scratchWords,Spec.EcKey.P521.scratchWords,abi,argRegs,reduceClassify,Loc.val,State.addr,combPkSat,combSatState]
        sig_and_intros
        all_goals first
          | rfl
          | decide
          | exact Region.disjoint_of_sep (by decide)))
-    (constsOk_two _ (T := 0x100000) (T₂ := 0x120A00) (by cases u <;> decide) (by cases u <;> decide)
+    (constsOk_two _ (T := 0x100000) (T₂ := 0x120A00)
+      (by cases u <;> cases wide <;> decide) (by cases u <;> cases wide <;> decide)
       (by rw [comb_words_length]; decide) rfl (by cases u <;> decide) (by decide) (by decide)
-      (by rw [comb_words_length]; cases u <;> decide) (by cases u <;> decide)
-      (by rw [comb_words_length]; cases u <;> decide) (by cases u <;> decide))
+      (by rw [comb_words_length]; cases u <;> cases wide <;> decide) (by cases u <;> cases wide <;> decide)
+      (by rw [comb_words_length]; cases u <;> cases wide <;> decide) (by cases u <;> cases wide <;> decide))
 
 def combPkLocal (u : Bool) : Contract isa where
   pre := combPkPre u
@@ -249,7 +253,7 @@ theorem combPkWith_verified (hC : Weierstrass.Law Spec.P521.curve) (u : Bool)
     (hct : ConstantTime isa (combPkPre u) (combPkPub u) (publicKeyP521CombWith u)) :
     Verified Arm.target (publicKeyP521CombWith u) (combPkSpec u) := by
   refine Verified.of_correct (k := combPkLocal u) (fun s hs => ?_) hct
-    ⟨fun _ h => combPk_pre h,?_,?_,combPk_sat u⟩
+    ⟨fun _ h => combPk_pre h,?_,?_,combPk_sat u false⟩
   · obtain ⟨tr,t,exec,keep,post⟩ := combPk_ok hC hs
     exact ⟨tr,t,exec,VG.Proof.Ecdsa.Arm.abi_of_saved keep.saved keep.sp,post⟩
   · intro s t _ post
@@ -271,13 +275,23 @@ theorem combPkWith_verified (hC : Weierstrass.Law Spec.P521.curve) (u : Bool)
     exact ⟨⟨sp,h0,h1,h2⟩,symAddr_eq_iff.mp (sy (p521Comb.tsym, p521CombWords) List.mem_cons_self),
       symAddr_eq_iff.mp (sy ((p521With u).constSym, (p521With u).constTbl) (List.mem_cons_of_mem _ (List.mem_singleton_self _)))⟩
 
+/-- What is proven with 8 KiB of working space holds with the contract's. -/
+theorem combPk_widen {c : Prog isa} {u : Bool} (h : Verified Arm.target c (combPkSpec u)) :
+    Verified Arm.target c (combPkSpec u Spec.EcKey.P521.scratchWords) :=
+  have hN := Proof.Ecdh.Arm.narrows.withConsts (combPkK u)
+  Verified.widen h (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
+    (fun _ hs => (Proof.EcKey.pre_narrow hN (by decide) hs).2)
+    (fun _ hs => (Proof.EcKey.pre_narrow hN (by decide) hs).1)
+    (fun _ _ _ h => Proof.EcKey.post_narrow hN h) (fun _ _ _ _ h => Proof.EcKey.pub_narrow hN h)
+    (combPk_sat u true)
+
 theorem combPk_verified (hC : Weierstrass.Law Spec.P521.curve) :
-    Verified Arm.target publicKeyP521Comb (combPkSpec false) :=
-  combPkWith_verified hC false combPk_ct
+    Verified Arm.target publicKeyP521Comb (combPkSpec false Spec.EcKey.P521.scratchWords) :=
+  combPk_widen (combPkWith_verified hC false combPk_ct)
 
 theorem combPkU_verified (hC : Weierstrass.Law Spec.P521.curve) :
-    Verified Arm.target publicKeyP521CombU (combPkSpec true) :=
-  combPkWith_verified hC true combPkU_ct
+    Verified Arm.target publicKeyP521CombU (combPkSpec true Spec.EcKey.P521.scratchWords) :=
+  combPk_widen (combPkWith_verified hC true combPkU_ct)
 
 end VG.Proof.EcKey.Arm.P521
 
@@ -322,7 +336,7 @@ open VG VG.Arm VG.Arm.Scrub
 /-- `vg_ec_p521_public_key`, given the group law. -/
 theorem publicKeyP521 (hL : Proof.Weierstrass.Law Spec.P521.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyP521
-      (Proof.EcKey.Arm.P521.combPkSpec false) 32 :=
+      (Proof.EcKey.Arm.P521.combPkSpec false Spec.EcKey.P521.scratchWords) 32 :=
   verifiedScrubbed (api := Spec.EcKey.P521.publicKeyApi)
     { code := Impl.Ecdsa.Arm.publicKeyP521Comb
       verified := Proof.EcKey.Arm.P521.combPk_verified hL }
@@ -331,7 +345,7 @@ theorem publicKeyP521 (hL : Proof.Weierstrass.Law Spec.P521.curve) :
 /-- `vg_ec_p521_public_key_umaal`, given the group law. -/
 theorem publicKeyP521U (hL : Proof.Weierstrass.Law Spec.P521.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyP521U
-      (Proof.EcKey.Arm.P521.combPkSpec true) 32 :=
+      (Proof.EcKey.Arm.P521.combPkSpec true Spec.EcKey.P521.scratchWords) 32 :=
   verifiedScrubbed (api := Spec.EcKey.P521.publicKeyApi)
     { code := Impl.Ecdsa.Arm.publicKeyP521CombU
       verified := Proof.EcKey.Arm.P521.combPkU_verified hL }
