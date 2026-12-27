@@ -93,22 +93,22 @@ public def artifacts : List (Artifact Arm.target) := [
       publicOutOk := Proof.MlDsa.Arm.Fn.prepareSecret_public "mldsa87" "ML-DSA-87" (.inr (.inr rfl)) }] ++
   [
     Spec.MlDsa.sign44Api.artifact Arm.target {
-      code := Impl.MlDsa.Arm.Fn.sign Spec.MlDsa.mlDsa44
+      code := Impl.MlDsa.Arm.Fn.sign Spec.MlDsa.mlDsa44 "mldsa44"
       verified := Proof.MlDsa.Arm.Fn.sign "mldsa44" "ML-DSA-44" (.inl rfl) },
     Spec.MlDsa.sign65Api.artifact Arm.target {
-      code := Impl.MlDsa.Arm.Fn.sign Spec.MlDsa.mlDsa65
+      code := Impl.MlDsa.Arm.Fn.sign Spec.MlDsa.mlDsa65 "mldsa65"
       verified := Proof.MlDsa.Arm.Fn.sign "mldsa65" "ML-DSA-65" (.inr (.inl rfl)) },
     Spec.MlDsa.sign87Api.artifact Arm.target {
-      code := Impl.MlDsa.Arm.Fn.sign Spec.MlDsa.mlDsa87
+      code := Impl.MlDsa.Arm.Fn.sign Spec.MlDsa.mlDsa87 "mldsa87"
       verified := Proof.MlDsa.Arm.Fn.sign "mldsa87" "ML-DSA-87" (.inr (.inr rfl)) },
     Spec.MlDsa.matrixSign44Api.artifact Arm.target {
-      code := Impl.MlDsa.Arm.Fn.signPrepared Spec.MlDsa.mlDsa44
+      code := Impl.MlDsa.Arm.Fn.signPrepared Spec.MlDsa.mlDsa44 "mldsa44"
       verified := Proof.MlDsa.Arm.Fn.signPrepared "mldsa44" "ML-DSA-44" (.inl rfl) },
     Spec.MlDsa.matrixSign65Api.artifact Arm.target {
-      code := Impl.MlDsa.Arm.Fn.signPrepared Spec.MlDsa.mlDsa65
+      code := Impl.MlDsa.Arm.Fn.signPrepared Spec.MlDsa.mlDsa65 "mldsa65"
       verified := Proof.MlDsa.Arm.Fn.signPrepared "mldsa65" "ML-DSA-65" (.inr (.inl rfl)) },
     Spec.MlDsa.matrixSign87Api.artifact Arm.target {
-      code := Impl.MlDsa.Arm.Fn.signPrepared Spec.MlDsa.mlDsa87
+      code := Impl.MlDsa.Arm.Fn.signPrepared Spec.MlDsa.mlDsa87 "mldsa87"
       verified := Proof.MlDsa.Arm.Fn.signPrepared "mldsa87" "ML-DSA-87" (.inr (.inr rfl)) }] ++
   [
     Spec.MlDsa.signMessage44Api.artifact Arm.target {
