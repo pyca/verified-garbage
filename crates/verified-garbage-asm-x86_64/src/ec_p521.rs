@@ -138,6 +138,10 @@ pub(crate) mod vg_inv9_ifma;
 pub(crate) mod vg_p521_hcomb_point_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_hcomb_point2a_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_point2a_ifma;
+#[path = "internal/vg_p521_hcomb_point2b_ifma.rs"]
+pub(crate) mod vg_p521_hcomb_point2b_ifma;
 #[path = "internal/vg_p521_hcomb_point_ifma.rs"]
 pub(crate) mod vg_p521_hcomb_point_ifma;
 
