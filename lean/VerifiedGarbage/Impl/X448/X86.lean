@@ -143,18 +143,19 @@ def foldSrc (k : Nat) : Src := if k = 0 ∨ k = 7 then .reg .ecx else .imm 0
 /-- `ecx` = 1 if the carry flag is set, else 0; the carry flag cleared. -/
 def carry1 : List Instr := [.alu .sbb .ecx (.reg .ecx), .alu .and .ecx (.imm 1)]
 
-/-- The carry (or borrow) `ecx` of 448 bits, below `2^32 - 1`, folded into the element at `ebp`, as
-`2^448 = 2^224 + 1`; then a carry out of that, which leaves the high seven words so small (or so
+/-- The carry (or borrow) `ecx` of 448 bits, below `2^32 - 1`, folded into the element at `r` (`ebp`
+by default), as `2^448 = 2^224 + 1`; then a carry out of that, which leaves the high seven words so small (or so
 large, for a borrow) that folding it does not carry out of word 7. The carry flag is clear. -/
-def foldChain (op : AluOp) : List Instr :=
-  chain op (wordAt .ebp) (wordAt .ebp) foldSrc 14 ++ carry1 ++ chain op (wordAt .ebp) (wordAt .ebp) foldSrc 8
+def foldChain (op : AluOp) (r : Reg := .ebp) : List Instr :=
+  chain op (wordAt r) (wordAt r) foldSrc 14 ++ carry1 ++ chain op (wordAt r) (wordAt r) foldSrc 8
 
 /-- The carry flag cleared (and `ecx`). -/
 def clearCarry : List Instr := [.alu .xor .ecx (.reg .ecx)]
 
-/-- The element at `ebp` = that at `esi` `op` that at `ebx`. -/
+/-- The element at `edx` = that at `esi` `op` that at `ebx`. -/
 def addSub (op : AluOp) : List Instr :=
-  clearCarry ++ chain op (wordAt .ebp) (wordAt .esi) (fun k => .mem (wordAt .ebx k)) 14 ++ carry1 ++ foldChain op
+  clearCarry ++ chain op (wordAt .edx) (wordAt .esi) (fun k => .mem (wordAt .ebx k)) 14 ++ carry1 ++
+    foldChain op .edx
 
 /-! ### The product
 
@@ -222,8 +223,8 @@ def mulA24 : List Instr :=
   [.mov .ebx (.imm 39081), .mov .ecx (.imm 0)] ++ (List.range 14).flatMap a24Step ++
     [.alu .test .ecx (.reg .ecx)] ++ foldChain .adc
 
-/-- The pointers of a binary function: `esi` and `ebx` at its operands, `ebp` at its result. -/
-def argPtrs : List Instr := argPtr .esi 2 ++ argPtr .ebx 3 ++ argPtr .ebp 1
+/-- The pointers of a binary function: `esi` and `ebx` at its operands, `edx` at its result. -/
+def argPtrs : List Instr := argPtr .esi 2 ++ argPtr .ebx 3 ++ argPtr .edx 1
 
 /-- `vg_gf448_r32_add`. -/
 def addFn : Prog isa := .block (fnEntry ++ argPtrs ++ addSub .adc ++ fnExit)

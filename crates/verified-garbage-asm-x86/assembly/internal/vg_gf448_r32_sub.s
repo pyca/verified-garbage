@@ -15,121 +15,121 @@ vg_gf448_r32_sub:
 	add esi, edi
 	mov ebx, DWORD PTR [esp+16]
 	add ebx, edi
-	mov ebp, DWORD PTR [esp+8]
-	add ebp, edi
+	mov edx, DWORD PTR [esp+8]
+	add edx, edi
 	xor ecx, ecx
 	mov eax, DWORD PTR [esi]
 	sbb eax, DWORD PTR [ebx]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	mov eax, DWORD PTR [esi+4]
 	sbb eax, DWORD PTR [ebx+4]
-	mov DWORD PTR [ebp+4], eax
+	mov DWORD PTR [edx+4], eax
 	mov eax, DWORD PTR [esi+8]
 	sbb eax, DWORD PTR [ebx+8]
-	mov DWORD PTR [ebp+8], eax
+	mov DWORD PTR [edx+8], eax
 	mov eax, DWORD PTR [esi+12]
 	sbb eax, DWORD PTR [ebx+12]
-	mov DWORD PTR [ebp+12], eax
+	mov DWORD PTR [edx+12], eax
 	mov eax, DWORD PTR [esi+16]
 	sbb eax, DWORD PTR [ebx+16]
-	mov DWORD PTR [ebp+16], eax
+	mov DWORD PTR [edx+16], eax
 	mov eax, DWORD PTR [esi+20]
 	sbb eax, DWORD PTR [ebx+20]
-	mov DWORD PTR [ebp+20], eax
+	mov DWORD PTR [edx+20], eax
 	mov eax, DWORD PTR [esi+24]
 	sbb eax, DWORD PTR [ebx+24]
-	mov DWORD PTR [ebp+24], eax
+	mov DWORD PTR [edx+24], eax
 	mov eax, DWORD PTR [esi+28]
 	sbb eax, DWORD PTR [ebx+28]
-	mov DWORD PTR [ebp+28], eax
+	mov DWORD PTR [edx+28], eax
 	mov eax, DWORD PTR [esi+32]
 	sbb eax, DWORD PTR [ebx+32]
-	mov DWORD PTR [ebp+32], eax
+	mov DWORD PTR [edx+32], eax
 	mov eax, DWORD PTR [esi+36]
 	sbb eax, DWORD PTR [ebx+36]
-	mov DWORD PTR [ebp+36], eax
+	mov DWORD PTR [edx+36], eax
 	mov eax, DWORD PTR [esi+40]
 	sbb eax, DWORD PTR [ebx+40]
-	mov DWORD PTR [ebp+40], eax
+	mov DWORD PTR [edx+40], eax
 	mov eax, DWORD PTR [esi+44]
 	sbb eax, DWORD PTR [ebx+44]
-	mov DWORD PTR [ebp+44], eax
+	mov DWORD PTR [edx+44], eax
 	mov eax, DWORD PTR [esi+48]
 	sbb eax, DWORD PTR [ebx+48]
-	mov DWORD PTR [ebp+48], eax
+	mov DWORD PTR [edx+48], eax
 	mov eax, DWORD PTR [esi+52]
 	sbb eax, DWORD PTR [ebx+52]
-	mov DWORD PTR [ebp+52], eax
+	mov DWORD PTR [edx+52], eax
 	sbb ecx, ecx
 	and ecx, 1
-	mov eax, DWORD PTR [ebp]
+	mov eax, DWORD PTR [edx]
 	sbb eax, ecx
-	mov DWORD PTR [ebp], eax
-	mov eax, DWORD PTR [ebp+4]
+	mov DWORD PTR [edx], eax
+	mov eax, DWORD PTR [edx+4]
 	sbb eax, 0
-	mov DWORD PTR [ebp+4], eax
-	mov eax, DWORD PTR [ebp+8]
+	mov DWORD PTR [edx+4], eax
+	mov eax, DWORD PTR [edx+8]
 	sbb eax, 0
-	mov DWORD PTR [ebp+8], eax
-	mov eax, DWORD PTR [ebp+12]
+	mov DWORD PTR [edx+8], eax
+	mov eax, DWORD PTR [edx+12]
 	sbb eax, 0
-	mov DWORD PTR [ebp+12], eax
-	mov eax, DWORD PTR [ebp+16]
+	mov DWORD PTR [edx+12], eax
+	mov eax, DWORD PTR [edx+16]
 	sbb eax, 0
-	mov DWORD PTR [ebp+16], eax
-	mov eax, DWORD PTR [ebp+20]
+	mov DWORD PTR [edx+16], eax
+	mov eax, DWORD PTR [edx+20]
 	sbb eax, 0
-	mov DWORD PTR [ebp+20], eax
-	mov eax, DWORD PTR [ebp+24]
+	mov DWORD PTR [edx+20], eax
+	mov eax, DWORD PTR [edx+24]
 	sbb eax, 0
-	mov DWORD PTR [ebp+24], eax
-	mov eax, DWORD PTR [ebp+28]
+	mov DWORD PTR [edx+24], eax
+	mov eax, DWORD PTR [edx+28]
 	sbb eax, ecx
-	mov DWORD PTR [ebp+28], eax
-	mov eax, DWORD PTR [ebp+32]
+	mov DWORD PTR [edx+28], eax
+	mov eax, DWORD PTR [edx+32]
 	sbb eax, 0
-	mov DWORD PTR [ebp+32], eax
-	mov eax, DWORD PTR [ebp+36]
+	mov DWORD PTR [edx+32], eax
+	mov eax, DWORD PTR [edx+36]
 	sbb eax, 0
-	mov DWORD PTR [ebp+36], eax
-	mov eax, DWORD PTR [ebp+40]
+	mov DWORD PTR [edx+36], eax
+	mov eax, DWORD PTR [edx+40]
 	sbb eax, 0
-	mov DWORD PTR [ebp+40], eax
-	mov eax, DWORD PTR [ebp+44]
+	mov DWORD PTR [edx+40], eax
+	mov eax, DWORD PTR [edx+44]
 	sbb eax, 0
-	mov DWORD PTR [ebp+44], eax
-	mov eax, DWORD PTR [ebp+48]
+	mov DWORD PTR [edx+44], eax
+	mov eax, DWORD PTR [edx+48]
 	sbb eax, 0
-	mov DWORD PTR [ebp+48], eax
-	mov eax, DWORD PTR [ebp+52]
+	mov DWORD PTR [edx+48], eax
+	mov eax, DWORD PTR [edx+52]
 	sbb eax, 0
-	mov DWORD PTR [ebp+52], eax
+	mov DWORD PTR [edx+52], eax
 	sbb ecx, ecx
 	and ecx, 1
-	mov eax, DWORD PTR [ebp]
+	mov eax, DWORD PTR [edx]
 	sbb eax, ecx
-	mov DWORD PTR [ebp], eax
-	mov eax, DWORD PTR [ebp+4]
+	mov DWORD PTR [edx], eax
+	mov eax, DWORD PTR [edx+4]
 	sbb eax, 0
-	mov DWORD PTR [ebp+4], eax
-	mov eax, DWORD PTR [ebp+8]
+	mov DWORD PTR [edx+4], eax
+	mov eax, DWORD PTR [edx+8]
 	sbb eax, 0
-	mov DWORD PTR [ebp+8], eax
-	mov eax, DWORD PTR [ebp+12]
+	mov DWORD PTR [edx+8], eax
+	mov eax, DWORD PTR [edx+12]
 	sbb eax, 0
-	mov DWORD PTR [ebp+12], eax
-	mov eax, DWORD PTR [ebp+16]
+	mov DWORD PTR [edx+12], eax
+	mov eax, DWORD PTR [edx+16]
 	sbb eax, 0
-	mov DWORD PTR [ebp+16], eax
-	mov eax, DWORD PTR [ebp+20]
+	mov DWORD PTR [edx+16], eax
+	mov eax, DWORD PTR [edx+20]
 	sbb eax, 0
-	mov DWORD PTR [ebp+20], eax
-	mov eax, DWORD PTR [ebp+24]
+	mov DWORD PTR [edx+20], eax
+	mov eax, DWORD PTR [edx+24]
 	sbb eax, 0
-	mov DWORD PTR [ebp+24], eax
-	mov eax, DWORD PTR [ebp+28]
+	mov DWORD PTR [edx+24], eax
+	mov eax, DWORD PTR [edx+28]
 	sbb eax, ecx
-	mov DWORD PTR [ebp+28], eax
+	mov DWORD PTR [edx+28], eax
 	mov ebx, DWORD PTR [edi+4080]
 	mov esi, DWORD PTR [edi+4084]
 	mov ebp, DWORD PTR [edi+4092]
