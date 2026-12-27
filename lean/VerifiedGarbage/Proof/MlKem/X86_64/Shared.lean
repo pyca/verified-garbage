@@ -137,7 +137,7 @@ theorem encapsS_wiped (v : Sample4Impl) (z : ZeroizeImpl)
     rw [← bytesAt_agree0 hb.2.2.1 (by decide) (n := 32) (by decide),
       ← bytesAt_agree0 hb.2.2.2.1 (by decide) (n := 1088) (by decide)]
     exact h1
-  · exact ⟨encapsSat 1184 1088 32768, by
+  · exact ⟨encapsSat 1184 1088 26624, by
       sig_pre [Spec.MlKem.encapsSig, X86_64.abi, VG.X86_64.argRegs]
       sig_and_intros
       all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
@@ -202,10 +202,10 @@ theorem encapsH1024S_wiped (v : Sample4Impl) (z : ZeroizeImpl)
     rw [← bytesAt_agree0 hb.2.2.2.1 (by decide) (n := 32) (by decide),
       ← bytesAt_agree0 hb.2.2.2.2.1 (by decide) (n := 1568) (by decide)]
     exact h1
-  · exact ⟨encapsHSat 1568 1568 49152, by
+  · exact ⟨encapsHSat 1568 1568 36352, by
       sig_pre [Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, X86_64.abi, VG.X86_64.argRegs]
       sig_and_intros
-      all_goals first | exact encapsHSat_h (ekLen := 1568) (ctLen := 1568) (scr := 49152) (by decide) | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
+      all_goals first | exact encapsHSat_h (ekLen := 1568) (ctLen := 1568) (scr := 36352) (by decide) | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
   · intro f hf vs m₁ m₂ hl _ hb _
     obtain rfl := Option.some.inj hf
     obtain ⟨a, b, c, d, e, f, rfl⟩ := Scrubbed.vs6 hl
@@ -259,7 +259,7 @@ theorem encaps1024S_wiped (v : Sample4Impl) (z : ZeroizeImpl)
     rw [← bytesAt_agree0 hb.2.2.1 (by decide) (n := 32) (by decide),
       ← bytesAt_agree0 hb.2.2.2.1 (by decide) (n := 1568) (by decide)]
     exact h1
-  · exact ⟨encapsSat 1568 1568 49152, by
+  · exact ⟨encapsSat 1568 1568 36352, by
       sig_pre [Spec.MlKem1024.encapsSig, X86_64.abi, VG.X86_64.argRegs]
       sig_and_intros
       all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
@@ -343,7 +343,7 @@ theorem keyGenMS_wiped (v : Sample4Impl) (z : ZeroizeImpl)
       exact ht
     · rw [← e]
       exact hl' hx
-  · exact ⟨keyGenMatrixSat 1184 7016 32768, by
+  · exact ⟨keyGenMatrixSat 1184 7016 26624, by
       sig_pre [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, X86_64.abi, VG.X86_64.argRegs]
@@ -422,7 +422,7 @@ theorem decapsMS_wiped (v : Sample4Impl) (z : ZeroizeImpl)
     refine ⟨?_, Scrubbed.wiped_congr hb.2.2.2 h2⟩
     rw [← bytesAt_agree0 hb.2.2.1 (by decide) (n := 32) (by decide)]
     exact h1
-  · exact ⟨decapsMatrixSat 7016 1088 32768, by
+  · exact ⟨decapsMatrixSat 7016 1088 26624, by
       sig_pre [Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, X86_64.abi, VG.X86_64.argRegs]
@@ -515,7 +515,7 @@ theorem keyGen1024MS_wiped (v : Sample4Impl) (z : ZeroizeImpl)
       exact ht
     · rw [← e]
       exact hl' hx
-  · exact ⟨keyGenMatrixSat 1568 11368 49152, by
+  · exact ⟨keyGenMatrixSat 1568 11368 36352, by
       sig_pre [Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024, X86_64.abi, VG.X86_64.argRegs]
@@ -594,7 +594,7 @@ theorem decaps1024MS_wiped (v : Sample4Impl) (z : ZeroizeImpl)
     refine ⟨?_, Scrubbed.wiped_congr hb.2.2.2 h2⟩
     rw [← bytesAt_agree0 hb.2.2.1 (by decide) (n := 32) (by decide)]
     exact h1
-  · exact ⟨decapsMatrixSat 11368 1568 49152, by
+  · exact ⟨decapsMatrixSat 11368 1568 36352, by
       sig_pre [Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024, X86_64.abi, VG.X86_64.argRegs]
