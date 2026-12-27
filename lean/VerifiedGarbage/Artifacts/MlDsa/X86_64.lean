@@ -25,25 +25,28 @@ namespace VG.Artifacts.MlDsa.X86_64.KeyGen
 open VG
 open VG.Proof.MlDsa.X86_64 (ArithImpl)
 
-def artifactsFor (v : ArithImpl) (k : Proof.Sha3.X86_64.Scrub.Variant) : List (Artifact X86_64.target) := [
+def artifactsFor (v : ArithImpl) (k : Proof.Sha3.X86_64.Scrub.Variant) (s : String) : List (Artifact X86_64.target) := [
   Spec.MlDsa.keyGen44Api.artifact X86_64.target {
-    suffix := v.keyGenSfx
+    suffix := v.keyGenSfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa44_keygen_shared" (v.level.join k.callee.vec) v.code k.callee Spec.MlDsa.mlDsa44
     verified := Proof.MlDsa.X86_64.FnScrub.keyGen44_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen44_spSafe v k },
   Spec.MlDsa.keyGen65Api.artifact X86_64.target {
-    suffix := v.keyGenSfx
+    suffix := v.keyGenSfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa65_keygen_shared" (v.level.join k.callee.vec) v.code k.callee Spec.MlDsa.mlDsa65
     verified := Proof.MlDsa.X86_64.FnScrub.keyGen65_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen65_spSafe v k },
   Spec.MlDsa.keyGen87Api.artifact X86_64.target {
-    suffix := v.keyGenSfx
+    suffix := v.keyGenSfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa87_keygen_shared" (v.level.join k.callee.vec) v.code k.callee Spec.MlDsa.mlDsa87
     verified := Proof.MlDsa.X86_64.FnScrub.keyGen87_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.FnScrub.keyGen87_spSafe v k }]
 
 def artifacts : List (Artifact X86_64.target) :=
-  VG.Proof.Variants.MlDsaArith.X86_64.keyGen.flatMap fun (v, k) => artifactsFor v k
+  VG.Proof.Variants.MlDsaArith.X86_64.keyGen.flatMap fun (v, k, s) => artifactsFor v k s
 
 end VG.Artifacts.MlDsa.X86_64.KeyGen
 
@@ -228,40 +231,46 @@ namespace VG.Artifacts.MlDsa.X86_64.Verify
 open VG
 open VG.Proof.MlDsa.X86_64 (ArithImpl)
 
-def artifactsFor (v : ArithImpl) (k : Proof.Sha3.X86_64.Scrub.Variant) : List (Artifact X86_64.target) := [
+def artifactsFor (v : ArithImpl) (k : Proof.Sha3.X86_64.Scrub.Variant) (s : String) : List (Artifact X86_64.target) := [
   Spec.MlDsa.verify44Api.artifact X86_64.target {
-    suffix := v.code.sfx
+    suffix := v.code.sfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa44_verify_shared" "vg_mldsa44_verify_with_cache_shared" (v.level.join k.callee.vec) (Proof.MlDsa.X86_64.Verify.primsWith v.code k.callee) Spec.MlDsa.mlDsa44 .encoded
     verified := Proof.MlDsa.X86_64.VerifyScrub.verify44_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.VerifyScrub.verify44_spSafe v k },
   Spec.MlDsa.verify65Api.artifact X86_64.target {
-    suffix := v.code.sfx
+    suffix := v.code.sfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa65_verify_shared" "vg_mldsa65_verify_with_cache_shared" (v.level.join k.callee.vec) (Proof.MlDsa.X86_64.Verify.primsWith v.code k.callee) Spec.MlDsa.mlDsa65 .encoded
     verified := Proof.MlDsa.X86_64.VerifyScrub.verify65_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.VerifyScrub.verify65_spSafe v k },
   Spec.MlDsa.verify87Api.artifact X86_64.target {
-    suffix := v.code.sfx
+    suffix := v.code.sfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa87_verify_shared" "vg_mldsa87_verify_with_cache_shared" (v.level.join k.callee.vec) (Proof.MlDsa.X86_64.Verify.primsWith v.code k.callee) Spec.MlDsa.mlDsa87 .encoded
     verified := Proof.MlDsa.X86_64.VerifyScrub.verify87_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.VerifyScrub.verify87_spSafe v k },
   Spec.MlDsa.matrixVerify44Api.artifact X86_64.target {
-    suffix := v.code.sfx
+    suffix := v.code.sfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa44_verify_prepared_matrix_shared" "vg_mldsa44_verify_with_cache_shared" (v.level.join k.callee.vec) (Proof.MlDsa.X86_64.Verify.primsWith v.code k.callee) Spec.MlDsa.mlDsa44 .matrix
     verified := Proof.MlDsa.X86_64.VerifyScrub.matrixVerify44_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.VerifyScrub.matrixVerify44_spSafe v k },
   Spec.MlDsa.matrixVerify65Api.artifact X86_64.target {
-    suffix := v.code.sfx
+    suffix := v.code.sfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa65_verify_prepared_matrix_shared" "vg_mldsa65_verify_with_cache_shared" (v.level.join k.callee.vec) (Proof.MlDsa.X86_64.Verify.primsWith v.code k.callee) Spec.MlDsa.mlDsa65 .matrix
     verified := Proof.MlDsa.X86_64.VerifyScrub.matrixVerify65_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.VerifyScrub.matrixVerify65_spSafe v k },
   Spec.MlDsa.matrixVerify87Api.artifact X86_64.target {
-    suffix := v.code.sfx
+    suffix := v.code.sfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa87_verify_prepared_matrix_shared" "vg_mldsa87_verify_with_cache_shared" (v.level.join k.callee.vec) (Proof.MlDsa.X86_64.Verify.primsWith v.code k.callee) Spec.MlDsa.mlDsa87 .matrix
     verified := Proof.MlDsa.X86_64.VerifyScrub.matrixVerify87_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.VerifyScrub.matrixVerify87_spSafe v k }]
 
 def artifacts : List (Artifact X86_64.target) :=
-  VG.Proof.Variants.MlDsaArith.X86_64.withKeccak.flatMap fun (v, k) => artifactsFor v k
+  VG.Proof.Variants.MlDsaArith.X86_64.verify.flatMap fun (v, k, s) => artifactsFor v k s
 
 end VG.Artifacts.MlDsa.X86_64.Verify
 
@@ -271,40 +280,46 @@ namespace VG.Artifacts.MlDsa.X86_64.VerifyMessageCached
 open VG
 open VG.Proof.MlDsa.X86_64 (ArithImpl)
 
-def artifactsFor (v : ArithImpl) (k : Proof.Sha3.X86_64.Scrub.Variant) : List (Artifact X86_64.target) := [
+def artifactsFor (v : ArithImpl) (k : Proof.Sha3.X86_64.Scrub.Variant) (s : String) : List (Artifact X86_64.target) := [
   Spec.MlDsa.verifyMessageCached44Api.artifact X86_64.target {
-    suffix := v.code.sfx
+    suffix := v.code.sfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa44_verify_message_cached_shared" "vg_mldsa44_verify_with_cache_shared" (v.level.join k.callee.vec) (Proof.MlDsa.X86_64.Verify.primsWith v.code k.callee) Spec.MlDsa.mlDsa44 .encoded
     verified := Proof.MlDsa.X86_64.VerifyScrub.verifyMessage44_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.VerifyScrub.verifyMessage44_spSafe v k },
   Spec.MlDsa.verifyMessageCached65Api.artifact X86_64.target {
-    suffix := v.code.sfx
+    suffix := v.code.sfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa65_verify_message_cached_shared" "vg_mldsa65_verify_with_cache_shared" (v.level.join k.callee.vec) (Proof.MlDsa.X86_64.Verify.primsWith v.code k.callee) Spec.MlDsa.mlDsa65 .encoded
     verified := Proof.MlDsa.X86_64.VerifyScrub.verifyMessage65_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.VerifyScrub.verifyMessage65_spSafe v k },
   Spec.MlDsa.verifyMessageCached87Api.artifact X86_64.target {
-    suffix := v.code.sfx
+    suffix := v.code.sfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa87_verify_message_cached_shared" "vg_mldsa87_verify_with_cache_shared" (v.level.join k.callee.vec) (Proof.MlDsa.X86_64.Verify.primsWith v.code k.callee) Spec.MlDsa.mlDsa87 .encoded
     verified := Proof.MlDsa.X86_64.VerifyScrub.verifyMessage87_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.VerifyScrub.verifyMessage87_spSafe v k },
   Spec.MlDsa.matrixVerifyMessage44Api.artifact X86_64.target {
-    suffix := v.code.sfx
+    suffix := v.code.sfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa44_verify_message_prepared_matrix_shared" "vg_mldsa44_verify_with_cache_shared" (v.level.join k.callee.vec) (Proof.MlDsa.X86_64.Verify.primsWith v.code k.callee) Spec.MlDsa.mlDsa44 .matrix
     verified := Proof.MlDsa.X86_64.VerifyScrub.matrixVerifyMessage44_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.VerifyScrub.matrixVerifyMessage44_spSafe v k },
   Spec.MlDsa.matrixVerifyMessage65Api.artifact X86_64.target {
-    suffix := v.code.sfx
+    suffix := v.code.sfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa65_verify_message_prepared_matrix_shared" "vg_mldsa65_verify_with_cache_shared" (v.level.join k.callee.vec) (Proof.MlDsa.X86_64.Verify.primsWith v.code k.callee) Spec.MlDsa.mlDsa65 .matrix
     verified := Proof.MlDsa.X86_64.VerifyScrub.matrixVerifyMessage65_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.VerifyScrub.matrixVerifyMessage65_spSafe v k },
   Spec.MlDsa.matrixVerifyMessage87Api.artifact X86_64.target {
-    suffix := v.code.sfx
+    suffix := v.code.sfx ++ s
+    notWith := k.callee.notWith
     code := Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa87_verify_message_prepared_matrix_shared" "vg_mldsa87_verify_with_cache_shared" (v.level.join k.callee.vec) (Proof.MlDsa.X86_64.Verify.primsWith v.code k.callee) Spec.MlDsa.mlDsa87 .matrix
     verified := Proof.MlDsa.X86_64.VerifyScrub.matrixVerifyMessage87_scrubbed v k
     spSafe := Proof.MlDsa.X86_64.VerifyScrub.matrixVerifyMessage87_spSafe v k }]
 
 def artifacts : List (Artifact X86_64.target) :=
-  VG.Proof.Variants.MlDsaArith.X86_64.withKeccak.flatMap fun (v, k) => artifactsFor v k
+  VG.Proof.Variants.MlDsaArith.X86_64.verify.flatMap fun (v, k, s) => artifactsFor v k s
 
 end VG.Artifacts.MlDsa.X86_64.VerifyMessageCached
 
@@ -314,19 +329,22 @@ namespace VG.Artifacts.MlDsa.X86_64.PkTr
 open VG
 
 def artifacts : List (Artifact X86_64.target) :=
-  VG.Proof.Variants.Keccak.X86_64.anyCpu.flatMap fun (v : Proof.Sha3.X86_64.Scrub.Variant) => [
+  VG.Proof.Variants.Keccak.X86_64.variants.flatMap fun (v : Proof.Sha3.X86_64.Scrub.Variant) => [
     Spec.MlDsa.pkTr44Api.artifact X86_64.target {
       suffix := v.callee.suffix
+      notWith := v.callee.notWith
       code := Impl.MlDsa.X86_64.Fn.pkTr v.callee Spec.MlDsa.mlDsa44
       verified := Proof.MlDsa.X86_64.FnScrub.pkTr44_scrubbed v
       spSafe := Proof.MlDsa.X86_64.FnScrub.pkTr44_spSafe v },
     Spec.MlDsa.pkTr65Api.artifact X86_64.target {
       suffix := v.callee.suffix
+      notWith := v.callee.notWith
       code := Impl.MlDsa.X86_64.Fn.pkTr v.callee Spec.MlDsa.mlDsa65
       verified := Proof.MlDsa.X86_64.FnScrub.pkTr65_scrubbed v
       spSafe := Proof.MlDsa.X86_64.FnScrub.pkTr65_spSafe v },
     Spec.MlDsa.pkTr87Api.artifact X86_64.target {
       suffix := v.callee.suffix
+      notWith := v.callee.notWith
       code := Impl.MlDsa.X86_64.Fn.pkTr v.callee Spec.MlDsa.mlDsa87
       verified := Proof.MlDsa.X86_64.FnScrub.pkTr87_scrubbed v
       spSafe := Proof.MlDsa.X86_64.FnScrub.pkTr87_spSafe v }]
