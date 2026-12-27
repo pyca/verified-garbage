@@ -2633,12 +2633,15 @@ inductive ModeOwner
 
 /-- A target's artifacts, with what their emitters read of them: of each
 artifact (`Prepared`), the functions they call (`Linked`), and which of them
-need Intel's mitigation of MCDT run before them (`needsMcdt`). What every
-emitter checks of them is `Checked.check`. -/
+need Intel's mitigation of MCDT run before them (`needsMcdtAll`; `none` where
+none does, whatever its code). What every emitter checks of them is
+`Checked.check`. `mcdt` is the answers, not the function that looks them up
+(`Checked.needs`): the compiler may move what a function's definition computes
+once into its body, and so go through the code of every function at each call. -/
 structure Checked (T : EmitTarget) where
   ps : List (Prepared T)
   l : Linked T
-  needs : EmitArtifact → Bool
+  mcdt : Option (ByName Bool)
 
 /-- The artifacts `as` of the target `T`, prepared, for an environment where
 `mode` sets the mode: where its runtime does (`ModeOwner.runtime`), without
@@ -2647,7 +2650,13 @@ def Checked.of (T : EmitTarget) (as : List (Artifact T.toTarget)) (mode : ModeOw
     Checked T :=
   let ps := prepareAll (if mode = .runtime then as.filter (·.api.mode.isNone) else as)
   let l := Linked.of ps (internalsOf ps)
-  { ps, l, needs := if mode = .runtime then fun _ => false else needsMcdtIn (needsMcdtAll l) }
+  { ps, l, mcdt := if mode = .runtime then none else some (needsMcdtAll l) }
+
+/-- Whether `a`, an artifact of `c`, needs Intel's mitigation of MCDT run before it. -/
+def Checked.needs {T : EmitTarget} (c : Checked T) (a : EmitArtifact) : Bool :=
+  match c.mcdt with
+  | some known => needsMcdtIn known a
+  | none => false
 
 /-- The artifacts of `c`, in order. -/
 def Checked.arts {T : EmitTarget} (c : Checked T) : List EmitArtifact := c.ps.map (·.art)
