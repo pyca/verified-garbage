@@ -82,9 +82,30 @@ theorem StreamFn.framed_post (f : StreamFn) (post : f.api.sig.Post abi.ptrBits)
   rw [he']
   exact postOut_stack hk (Nat.le_add_right _ _) (he ▸ hpost)
 
+/-- Granules cover in a stack of 16 bytes more what they cover in one that is
+wiped in one chunk below its top 8 bytes. -/
+theorem cov_chunksA_add {n : Nat} (hn : 8 < n ∧ n ≤ 4072) (ks : List Nat) {o : Nat} (ho : o < n)
+    (h : cov ks (Impl.Scrub.X86_64.chunksA n) o = true) :
+    cov ks (Impl.Scrub.X86_64.chunksA (n + 16)) o = true := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
+  have e : ∀ k, k + 1 ≤ 4080 → Impl.Scrub.X86_64.chunksA (k + 9) = [8, k + 1] := fun k hk => by
+    simp only [Impl.Scrub.X86_64.chunksA, show ¬ k + 9 ≤ 8 by omega, ↓reduceIte,
+      show k + 9 - 8 = k + 1 by omega, Impl.Scrub.X86_64.chunks, Impl.Scrub.X86_64.chunksAux, hk]
+  rw [e m (by omega)] at h
+  rw [show m + 9 + 16 = (m + 16) + 9 by omega, e (m + 16) (by omega)]
+  have hr : (m + 16 + 1) % 16 = (m + 1) % 16 := by omega
+  simp only [cov, List.sum_cons, List.sum_nil, Nat.add_zero, Nat.not_lt_zero, ↓reduceIte, Nat.sub_zero,
+    show o < m + 16 + 1 by omega, decide_true, Bool.true_and, covC, hr, Nat.zero_add] at h ⊢
+  by_cases hm : o < m + 1
+  · simpa only [hm, ↓reduceIte, decide_true, Bool.true_and] using h
+  · simp only [hm, ↓reduceIte, show o - (m + 1) < 8 by omega, decide_true, Bool.true_and, Nat.reduceMod,
+      BEq.rfl] at h
+    rw [ite_eq_right (by omega), show (m + 1) % 16 + 16 * ((o - (m + 1) % 16) / 16) = m + 1 by omega]
+    exact h
+
 /-- `ResOk` of `f.framed` with the cleanup wiping the granules `runs`, from
-the residue analysis of `f`'s code (`hok`, as `SelScrub.ok`) and that those
-granules cover in the larger stack what they cover in `f`'s (`hm`). -/
+the residue analysis of `f`'s code (`hok`, as `SelScrub.ok`): those granules
+cover in the larger stack what they cover in `f`'s (`cov_chunksA_add`). -/
 theorem StreamFn.framed_res (f : StreamFn) (post : f.api.sig.Post abi.ptrBits)
     {rb : Nat}
     (hpost : PostOut f.contract rb)
@@ -100,8 +121,7 @@ theorem StreamFn.framed_res (f : StreamFn) (post : f.api.sig.Post abi.ptrBits)
     (hok : ∃ h : VG.Taint.Hint RTaint.FT,
       (VG.Taint.check RTaint.rtaint (RScrub.init f.api.sig f.stack []) f.code h).any
         (RScrub.resOkB · f.stack (Impl.Scrub.X86_64.runKs runs) (Impl.Scrub.X86_64.chunksA f.stack)) = true)
-    (hm : (List.range f.stack).all (fun o => !cov (Impl.Scrub.X86_64.runKs runs) (Impl.Scrub.X86_64.chunksA f.stack) o ||
-      cov (Impl.Scrub.X86_64.runKs runs) (Impl.Scrub.X86_64.chunksA (f.stack + 16)) o) = true) :
+    (hn : 8 < f.stack ∧ f.stack ≤ 4072) :
     ResOk (f.framed post hpost hd pre leak he hsat he' hk h64).code
       (f.framed post hpost hd pre leak he hsat he' hk h64).contract
       (f.framed post hpost hd pre leak he hsat he' hk h64).stack
@@ -114,7 +134,6 @@ theorem StreamFn.framed_res (f : StreamFn) (post : f.api.sig.Post abi.ptrBits)
   show ResOk (Impl.Frame.X86_64.framed f.code) (f.api.contract abi (f.stack + 16)) (f.stack + 16) _ _
   rw [he']
   exact resOk_framed FrameAbi.plain hv hk (SpSafe.of_all f.spSafe) hd hb (chunksA_sum _) (chunksA_sum _)
-    (fun o ho hc => (by simpa [hc] using List.all_eq_true.mp hm o (List.mem_range.mpr ho) :
-      cov (Impl.Scrub.X86_64.runKs runs) (Impl.Scrub.X86_64.chunksA (f.stack + 16)) o = true)) h64
+    (fun _ ho hc => cov_chunksA_add hn _ ho hc) h64
 
 end VG.Proof.Pbkdf2.Md.X86_64

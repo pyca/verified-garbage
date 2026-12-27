@@ -189,46 +189,46 @@ theorem sha512_sides :
     (sha512_256.initSides .sse && sha512_256.pbkdf2Side .sse) = true := by
   lit_decide
 
-def md5Inits : List (InitImpl Spec.Hmac.md5I) := [md5.initSelB .sse (by decide) (by decide) (both md5_sides).1]
+def md5Inits : List (InitImpl Spec.Hmac.md5I) := [md5.initSelB .sse [] (by decide) (by decide) (both md5_sides).1]
 
 def sha1Inits : List (InitImpl Spec.Hmac.sha1I) :=
-  [sha1ShaNi.initSelB .sse (by decide) (by decide) (both sha1ShaNi_sides).1,
-    sha1AvxBmi.initSelB .avx (by decide) (by decide) (both sha1AvxBmi_sides).1,
-    sha1.initSelB .sse (by decide) (by decide) (both sha1_sides).1]
+  [sha1ShaNi.initSelB .sse [] (by decide) (by decide) (both sha1ShaNi_sides).1,
+    sha1AvxBmi.initSelB .avx [] (by decide) (by decide) (both sha1AvxBmi_sides).1,
+    sha1.initSelB .sse [] (by decide) (by decide) (both sha1_sides).1]
 
 def sha224Inits : List (InitImpl Spec.Hmac.sha224I) :=
-  [sha224ShaNi.initSelB .sse (by decide) (by decide) (both sha256ShaNi_sides.1).1,
-    sha224Avx2.initSelB .avx (by decide) (by decide) (both sha256Avx2_sides.1).1,
-    sha224.initSelB .sse (by decide) (by decide) (both sha256_sides.1).1]
+  [sha224ShaNi.initSelB .sse [] (by decide) (by decide) (both sha256ShaNi_sides.1).1,
+    sha224Avx2.initSelB .avx [] (by decide) (by decide) (both sha256Avx2_sides.1).1,
+    sha224.initSelB .sse [] (by decide) (by decide) (both sha256_sides.1).1]
 
 def sha256Inits : List (InitImpl Spec.Hmac.sha256I) :=
-  [sha256ShaNi.initSelB .sse (by decide) (by decide) (both sha256ShaNi_sides.2).1,
-    sha256Avx2.initSelB .avx (by decide) (by decide) (both sha256Avx2_sides.2).1,
-    sha256.initSelB .sse (by decide) (by decide) (both sha256_sides.2).1]
+  [sha256ShaNi.initSelB .sse [] (by decide) (by decide) (both sha256ShaNi_sides.2).1,
+    sha256Avx2.initSelB .avx [] (by decide) (by decide) (both sha256Avx2_sides.2).1,
+    sha256.initSelB .sse [] (by decide) (by decide) (both sha256_sides.2).1]
 
 def sha384Inits : List (InitImpl Spec.Hmac.sha384I) :=
-  [sha384ShaNi.initSelB .avx (by decide) (by decide) (both sha512ShaNi_sides.1).1,
+  [sha384ShaNi.initSelB .avx [] (by decide) (by decide) (both sha512ShaNi_sides.1).1,
     Sha512Avx512.init384,
-    sha384Avx2.initSelB .avx (by decide) (by decide) (both sha512Avx2_sides.1).1,
-    sha384.initSelB .sse (by decide) (by decide) (both sha512_sides.1).1]
+    sha384Avx2.initSelB .avx [] (by decide) (by decide) (both sha512Avx2_sides.1).1,
+    sha384.initSelB .sse [] (by decide) (by decide) (both sha512_sides.1).1]
 
 def sha512Inits : List (InitImpl Spec.Hmac.sha512I) :=
-  [sha512ShaNi.initSelB .avx (by decide) (by decide) (both sha512ShaNi_sides.2.1).1,
+  [sha512ShaNi.initSelB .avx [] (by decide) (by decide) (both sha512ShaNi_sides.2.1).1,
     Sha512Avx512.init512,
-    sha512Avx2.initSelB .avx (by decide) (by decide) (both sha512Avx2_sides.2.1).1,
-    sha512.initSelB .sse (by decide) (by decide) (both sha512_sides.2.1).1]
+    sha512Avx2.initSelB .avx [] (by decide) (by decide) (both sha512Avx2_sides.2.1).1,
+    sha512.initSelB .sse [] (by decide) (by decide) (both sha512_sides.2.1).1]
 
 def sha512_224Inits : List (InitImpl Spec.Hmac.sha512_224I) :=
-  [sha512_224ShaNi.initSelB .avx (by decide) (by decide) (both sha512ShaNi_sides.2.2.1).1,
+  [sha512_224ShaNi.initSelB .avx [] (by decide) (by decide) (both sha512ShaNi_sides.2.2.1).1,
     Sha512Avx512.init512_224,
-    sha512_224Avx2.initSelB .avx (by decide) (by decide) (both sha512Avx2_sides.2.2.1).1,
-    sha512_224.initSelB .sse (by decide) (by decide) (both sha512_sides.2.2.1).1]
+    sha512_224Avx2.initSelB .avx [] (by decide) (by decide) (both sha512Avx2_sides.2.2.1).1,
+    sha512_224.initSelB .sse [] (by decide) (by decide) (both sha512_sides.2.2.1).1]
 
 def sha512_256Inits : List (InitImpl Spec.Hmac.sha512_256I) :=
-  [sha512_256ShaNi.initSelB .avx (by decide) (by decide) (both sha512ShaNi_sides.2.2.2).1,
+  [sha512_256ShaNi.initSelB .avx [] (by decide) (by decide) (both sha512ShaNi_sides.2.2.2).1,
     Sha512Avx512.init512_256,
-    sha512_256Avx2.initSelB .avx (by decide) (by decide) (both sha512Avx2_sides.2.2.2).1,
-    sha512_256.initSelB .sse (by decide) (by decide) (both sha512_sides.2.2.2).1]
+    sha512_256Avx2.initSelB .avx [] (by decide) (by decide) (both sha512Avx2_sides.2.2.2).1,
+    sha512_256.initSelB .sse [] (by decide) (by decide) (both sha512_sides.2.2.2).1]
 
 /-! ## HMAC's `finalize`
 
