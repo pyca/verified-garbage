@@ -306,8 +306,8 @@ theorem rbx4_ok (s : State) {j : Nat} (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
 
 open VG.Impl.Fe48.X86_64.P521Tree (LY0 LY1) in
 theorem lateB_ok (s : State) (r : Nat) (hr : r < 2) :
-    WP isa (.block ((if r = 0 then setR10 KC else []) ++ [.mov32 .rbx (.imm (BitVec.ofNat 32 (44 * r + 40))), .mov .r15 (.reg .rdi),
-      .alu .add .r15 (.imm (BitVec.ofNat 32 (if r = 0 then LY0 else LY1)))])) s fun t =>
+    WP isa (.block ((if r = 0 then setR10 KC else []) ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 (44 * r + 40))), .mov .r15 (.reg .rdi),
+      .alu .add .r15 (.imm (BitVec.ofNat 32 (if r = 0 then LY0 else LY1)))] : List Instr))) s fun t =>
       (t.gpr .rbx = BitVec.ofNat 64 (44 * r + 40) ∧ t.gpr .r15 = s.gpr .rdi + BitVec.ofNat 64 (if r = 0 then LY0 else LY1) ∧
         (r = 0 → t.gpr .r10 = s.gpr .rdi + BitVec.ofNat 64 KC) ∧ t.mem = s.mem) ∧ KeepRegs [.rbx, .r15, .r10] s t := by
   rcases (by omega : r = 0 ∨ r = 1) with rfl | rfl
@@ -452,8 +452,8 @@ theorem HTab.mv {T : Addr} {xy : Nat → Nat → Fin p × Fin p} {s t : State} (
 
 open VG.Impl.Fe48.X86_64.P521Tree (LY0 LY1) in
 theorem late1B_ok (s : State) :
-    WP isa (.block ((if 1 = 0 then setR10 KC else []) ++ [.mov32 .rbx (.imm (BitVec.ofNat 32 (44 * 1 + 40))), .mov .r15 (.reg .rdi),
-      .alu .add .r15 (.imm (BitVec.ofNat 32 (if 1 = 0 then LY0 else LY1)))])) s fun t =>
+    WP isa (.block ((if 1 = 0 then setR10 KC else []) ++ ([.mov32 .rbx (.imm (BitVec.ofNat 32 (44 * 1 + 40))), .mov .r15 (.reg .rdi),
+      .alu .add .r15 (.imm (BitVec.ofNat 32 (if 1 = 0 then LY0 else LY1)))] : List Instr))) s fun t =>
       (t.gpr .rbx = BitVec.ofNat 64 84 ∧ t.gpr .r15 = s.gpr .rdi + BitVec.ofNat 64 LY1 ∧ t.mem = s.mem) ∧
         KeepRegs [.rbx, .r15] s t := by
   refine wpk _ ?_ rfl

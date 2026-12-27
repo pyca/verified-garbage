@@ -193,7 +193,7 @@ theorem mulBaseWith_ok {cmb : Prog isa} {W : List (Nat × Nat)} (hW : ∀ w ∈ 
       HTab base (s.syms "VG_P521_HCOMB6") xyS s₁ →
       (∀ c < 44, ∀ e < 32, Rep Cv (xyS c e).1 (xyS c e).2 1 (zmul (hVal 6 2 c e) (ptN Cv Proof.P521.hcomb6P))) →
       wordsVal s₁.mem base 2296 9 = k → CombAt cmb W base k s₁) :
-    WP isa (.seq (.block (Spill.saveCode .rdi p521xs.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq cmb
+    WP isa (.seq (.block (Spill.saveCode .rdi p521xs.mulBaseSaved ++ ([.movqR .rsi .xmm10] : List Instr))) (.seq cmb
       (.block (Spill.restoreCode .rdi p521xs.mulBaseSaved)))) s fun s' =>
       KeepRegs (powClob p521xs.n) s s' ∧ Unch base ((2152, 72) :: W) s.mem s'.mem ∧
       ModOkW p521xs.MP' size p521xs.C.p s'.mem base ∧

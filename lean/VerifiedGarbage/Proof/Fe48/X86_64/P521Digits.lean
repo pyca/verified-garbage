@@ -72,7 +72,7 @@ theorem wsum_leaf (B l r t : Nat) : wsum B (W.leaf l r t) = hDig B 6 2 (l + 4 * 
 def tsum (B l r : Nat) : Int := isum (fun t => hDig B 6 2 (l + 4 * t) r) 11
 
 theorem wsum_RP (B l r : Nat) : wsum B (W.RP l r) = tsum B l r := by
-  simp (config := { decide := true }) only [W.RP, W.L3, W.L2, W.L1, W.nxt, nadd, wsum_neg, wsum_append, wsum_leaf,
+  simp only [Nat.reduceDiv, Nat.reduceLT, Nat.lt_irrefl, W.RP, W.L3, W.L2, W.L1, W.nxt, nadd, wsum_neg, wsum_append, wsum_leaf,
     tsum, isum, ↓reduceIte, Nat.reduceMul, Nat.reduceAdd, Nat.reduceSub]
   omega_using []
 
@@ -116,11 +116,11 @@ theorem PS_sum (B : Nat) {i : Nat} (hi : i < 2) :
     wsum B (W.PS (2 * i)) + wsum B (W.PS (2 * i + 1)) = isum (fun c => (-1) * hDig B 6 2 c i) 44 := by
   match i, hi with
   | 0, _ =>
-    simp (config := { decide := true }) only [W.PS, W.PU, W.PV, nadd, wsum_neg, wsum_append, wsum_RP, tsum, isum,
+    simp only [Nat.reduceLT, W.PS, W.PU, W.PV, nadd, wsum_neg, wsum_append, wsum_RP, tsum, isum,
       ↓reduceIte, Nat.reduceMul, Nat.reduceAdd, Nat.reduceMod, List.getD_cons_zero, List.getD_cons_succ]
     omega_using []
   | 1, _ =>
-    simp (config := { decide := true }) only [W.PS, W.PU, W.PV, nadd, wsum_neg, wsum_append, wsum_RP, tsum, isum,
+    simp only [Nat.reduceLT, Nat.lt_irrefl, W.PS, W.PU, W.PV, nadd, wsum_neg, wsum_append, wsum_RP, tsum, isum,
       ↓reduceIte, Nat.reduceMul, Nat.reduceAdd, Nat.reduceMod, List.getD_cons_zero, List.getD_cons_succ]
     omega_using []
 
@@ -129,11 +129,11 @@ theorem PS_diff (B : Nat) {i : Nat} (hi : i < 2) :
       isum (fun c => (if c % 4 < 2 then -1 else 1) * hDig B 6 2 c i) 44 := by
   match i, hi with
   | 0, _ =>
-    simp (config := { decide := true }) only [W.PS, W.PU, W.PV, nadd, wsum_neg, wsum_append, wsum_RP, tsum, isum,
+    simp only [Nat.reduceLT, Nat.lt_irrefl, W.PS, W.PU, W.PV, nadd, wsum_neg, wsum_append, wsum_RP, tsum, isum,
       ↓reduceIte, Nat.reduceMul, Nat.reduceAdd, Nat.reduceMod, List.getD_cons_zero, List.getD_cons_succ]
     omega_using []
   | 1, _ =>
-    simp (config := { decide := true }) only [W.PS, W.PU, W.PV, nadd, wsum_neg, wsum_append, wsum_RP, tsum, isum,
+    simp only [Nat.reduceLT, Nat.lt_irrefl, W.PS, W.PU, W.PV, nadd, wsum_neg, wsum_append, wsum_RP, tsum, isum,
       ↓reduceIte, Nat.reduceMul, Nat.reduceAdd, Nat.reduceMod, List.getD_cons_zero, List.getD_cons_succ]
     omega_using []
 

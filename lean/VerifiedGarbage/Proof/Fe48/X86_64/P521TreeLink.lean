@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Tree
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldSym
 
+-- separate module: the match of products' atoms with statements, for any program, apart from the kernel checks that use it
+
 /-!
 # Products' atoms as statements' variables
 

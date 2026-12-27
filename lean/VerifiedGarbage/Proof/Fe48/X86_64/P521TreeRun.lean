@@ -11,6 +11,8 @@ import VerifiedGarbage.Proof.Fe48.X86_64.P521TreeW2
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import all Init.Data.Nat.Bitwise.Basic
 
+-- separate module: the kernel checks of the products' atoms, which take seconds, apart from the comb's proof that uses them
+
 /-!
 # The P-521 comb of four lanes: its code computes its statements
 

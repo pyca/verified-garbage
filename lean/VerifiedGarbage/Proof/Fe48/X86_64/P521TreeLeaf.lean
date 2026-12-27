@@ -16,6 +16,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 
+-- separate module: the look-ups and stores of the leaves, whose symbolic runs build in parallel with the trees' checks
+
 /-!
 # The P-521 comb of four lanes: its leaves, the table's entries with their limbs
 

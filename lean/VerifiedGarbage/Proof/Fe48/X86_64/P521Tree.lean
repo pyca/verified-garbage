@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521Tree
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Tree
 
+-- separate module: the statements' values, by algebra over a field, which build in parallel with the digits' checks
+
 /-!
 # What the P-521 comb's statements compute
 
