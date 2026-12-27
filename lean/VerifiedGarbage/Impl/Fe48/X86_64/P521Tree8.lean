@@ -1,0 +1,91 @@
+module
+
+public import VerifiedGarbage.Impl.Fe48.X86_64.P521Tree
+
+/-!
+# The P-521 comb of eight lanes as statements on vectors
+
+`P521Tree.comb`'s sums on eight lanes: the two halves of 512-bit vectors are lanes of one round each, and run the same
+statements (`half`): lane `l` of half `r` sums the entries of the combs `l + 4 t` (`t < 11`) of round `r`, by
+chords over common denominators (`P384Tree.levelF`), a level of one pair by a chord alone (`levelH`). Then, on four
+lanes, both rounds' sums are brought to one scale (`tail`) and joined as `P521Tree.comb` joins them.
+
+Written as statements on vectors of four field elements (`P384Tree.CSt`), which is what the programs of slots run.
+Nothing here is trusted: what the statements compute is proved from `P384Tree.run` (`Proof/`).
+-/
+
+@[expose] public section
+
+namespace VG.Impl.Fe48.X86_64.P521Tree8
+
+open VG.Impl.Fe48.X86_64.Lanes (VE)
+open VG.Impl.Fe48.X86_64.P384Tree
+open VG.Impl.Fe48.X86_64.P521Tree (leaf carryOf levelR lift gather joinAll joinPair dbl pairOne)
+
+/-- A level of one round's points: by `levelR` where it has two pairs or more, else its one pair by a chord with no
+factor, a last point without a pair carried. Gives the points after it and the level's factor. -/
+def levelH (r : List Pt) (leaves : Bool) : B (List Pt × Nat) :=
+  if 4 ≤ r.length then do
+    let (s, _, q) ← levelR r [] leaves
+    return (s, q)
+  else do
+    let a := r.getD 0 ⟨0, 0⟩
+    let b := r.getD 1 ⟨0, 0⟩
+    let q ← lin (xApart a b)
+    let q2 ← sqr (if leaves then V q else sc 2 (V q))
+    let q3 ← mul (V q2) (V q)
+    let s ← chord a b none q2 q3
+    let c ← carryOf r q2 q3
+    return (s :: c, q)
+
+/-- One round's tree, from the leaves `leaf t` (`t < 11`): its sum, and the lane's scale over the leaves'. -/
+def half : B (Pt × Nat) := do
+  let r := (List.range 11).map leaf
+  let (a, f1) ← levelH r true
+  let (b, f2) ← levelH a false
+  let (c, f3) ← levelH b false
+  let (d, f4) ← levelH c false
+  let g2 ← mul (V f1) (sc 2 (V f2))
+  let g3 ← mul (V g2) (sc 2 (V f3))
+  let g4 ← mul (V g3) (sc 2 (V f4))
+  return (d.getD 0 ⟨0, 0⟩, g4)
+
+/-- The halves' statements, latest first, and the variables of their sum and scale. -/
+def halfProg : List CSt × Pt × Nat := ((half.run { next := 22 }).2.body, (half.run { next := 22 }).1)
+
+/-- The rounds' sums, `x` and `n` in the variables `0`, `1` (round 0) and `3`, `4` (round 1), at the scales in `2` and
+`5`: the variable whose lanes 0 to 2 are `x Z`, `y` and `Z³` of their sum, as `P521Tree.comb` gives it. -/
+def tail : B Nat := do
+  let a0 : Pt := ⟨0, 1⟩
+  let a1 : Pt := ⟨3, 4⟩
+  -- one scale: each round's sum times the other's scale and the product of the other lanes'
+  let p ← mul (V 2) (V 5)
+  let (l, all) ← others p
+  let l0 ← mul (V l) (V 5)
+  let l1 ← mul (V l) (V 2)
+  let a0 ← lift a0 l0
+  let a1 ← lift a1 l1
+  -- from here as `P521Tree.comb`
+  let (u, v) ← gather a0 a1 [0, 2] [1, 3]
+  let (s, h1) ← joinAll u v
+  let (u, v) ← gather s s [0, 2] [1, 3]
+  let (w, h2) ← joinPair u v
+  let g1 ← mul (V all) (sc 2 (V h1))
+  let g2 ← mul (V g1) (sc 2 (V h2))
+  let c ← sqr (V g2)
+  let wx ← lin [(.perm (.var w.x) 1 0 3 2, 1)]
+  let wn ← lin [(.perm (.var w.n) 1 0 3 2, 1)]
+  let d ← dbl ⟨wx, wn⟩ c
+  let gn ← mul (V g2) (V wn)
+  let t ← lift w wn
+  let (r, h3) ← pairOne d t
+  let g3 ← mul (V gn) (sc 2 (V h3))
+  let g3b ← sqr (V g3)
+  let g3c ← mul (V g3b) (V g3)
+  let xz ← mul (V r.x) (V g3)
+  P384Tree.lanes [[(xz, 0, 2)], [(r.n, 0, -1)], [(g3c, 0, 2)], []]
+
+/-- The tail's statements, latest first, and the variable of its result. -/
+def tailProg : List CSt × Nat := ((tail.run { next := 6 }).2.body, (tail.run { next := 6 }).1)
+
+end VG.Impl.Fe48.X86_64.P521Tree8
