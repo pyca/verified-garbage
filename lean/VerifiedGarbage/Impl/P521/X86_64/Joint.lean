@@ -36,11 +36,12 @@ joint method does not: the cached `Z²`, `Z³` of the eight entries at `4096`
 `5968`, between the window method's bits of `k` and its table of odd
 multiples, and the generator's digits of width nine (`gw`), in sixteen bits
 each, past the first 8 KiB at `8192`, from the table `p521GTab`. The cache is
-unrolled: its loop measured about 2% slower on Zen 5 (EPYC 9V45). -/
+built in a loop (`Naf.cacheTable`): each of its eight steps is two calls of
+`vg_p521_mul_mod_p`, and unrolled it made `vg_p521_joint` 2 KB longer. -/
 def publicJoint : Joint.Cfg :=
   { K := p521v.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecdh.X86_64.BP,
     gBits := 8192, tsym := "VG_P521_GTAB", cache := 4096, selected := 5968,
-    cacheUnroll := true, gw := 9, skip := 55 }
+    gw := 9, skip := 55 }
 
 def publicJointAdx : Joint.Cfg :=
   {publicJoint with K := p521vx.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecdh.X86_64.BP}
