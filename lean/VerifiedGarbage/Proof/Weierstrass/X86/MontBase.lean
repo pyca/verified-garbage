@@ -30,58 +30,66 @@ namespace VG.Proof.Weierstrass.X86.Mont
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Mont
 open VG.Proof.Mont VG.Proof.Mont.X86
 
-/-- The working space: `ebp` holds its base `base`, it is writable and it
-lies below `2³²`. -/
-structure Bx (s : State) (base : Addr) (size : Nat) : Prop where
-  ebp : (s.gpr .ebp).setWidth 64 = base
+/-- The working space: `b` (`ebp`, but in `add` and `sub`) holds its base
+`base`, it is writable and it lies below `2³²`. -/
+structure Bx (s : State) (base : Addr) (size : Nat) (b : Reg := .ebp) : Prop where
+  ebp : (s.gpr b).setWidth 64 = base
   wr : (⟨base, size⟩ : Region) ∈ s.wr
   nowrap : base.toNat + size ≤ 2 ^ 32
+  reg : b = .ebx ∨ b = .ebp := by decide
 
-/-- `r` points `p` bytes into the working space at `ebp`. -/
-abbrev Ptr (s : State) (r : Reg) (p : Nat) : Prop := s.gpr r = s.gpr .ebp + BitVec.ofNat 32 p
+/-- That the register `b` of a working space (`Bx … b`, or `b = ebx ∨ b = ebp`,
+in the context) is not one of the registers of a goal `b ∉ rs` or `r ≠ b`. -/
+macro "bx_reg" : tactic => `(tactic| first
+  | decide
+  | (rcases (‹Bx _ _ _ _›).reg with h | h <;> subst h <;> decide)
+  | (rcases ‹_ = Reg.ebx ∨ _ = Reg.ebp› with h | h <;> subst h <;> decide))
 
-variable {s : State} {base : Addr} {size : Nat}
+/-- `r` points `p` bytes into the working space at `b`. -/
+abbrev Ptr (s : State) (r : Reg) (p : Nat) (b : Reg := .ebp) : Prop := s.gpr r = s.gpr b + BitVec.ofNat 32 p
 
-theorem Bx.ebp_toNat (hb : Bx s base size) : (s.gpr .ebp).toNat = base.toNat := by
-  rw [← hb.ebp, BitVec.toNat_setWidth, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (s.gpr .ebp).isLt
+variable {s : State} {base : Addr} {size : Nat} {b : Reg}
+
+theorem Bx.ebp_toNat (hb : Bx s base size b) : (s.gpr b).toNat = base.toNat := by
+  rw [← hb.ebp, BitVec.toNat_setWidth, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (s.gpr b).isLt
     (Nat.pow_le_pow_right (by decide) (by decide)))]
 
-/-- `[ebp + d]`. -/
-theorem Bx.ea (hb : Bx s base size) {d : Nat} (hd : d < size) : s.ea (bp d) = off base d := by
-  change addr (s.gpr .ebp) d = _
+/-- `[b + d]`. -/
+theorem Bx.ea (hb : Bx s base size b) {d : Nat} (hd : d < size) : s.ea (bp d b) = off base d := by
+  change addr (s.gpr b) d = _
   rw [addr_eq (by have := hb.nowrap; have := hb.ebp_toNat; omega_arith), hb.ebp]
 
 /-- `[r + d]`, for `r` pointing `p` bytes into the working space. -/
-theorem Bx.ea_ptr (hb : Bx s base size) {r : Reg} {p d : Nat} (hp : Ptr s r p) (hd : p + d < size) :
+theorem Bx.ea_ptr (hb : Bx s base size b) {r : Reg} {p d : Nat} (hp : Ptr s r p b) (hd : p + d < size) :
     s.ea (at_ r d) = off base (p + d) := by
   change ((s.gpr r + BitVec.ofNat 32 d).setWidth 64) = _
   rw [hp, Offset.add_add]
   exact hb.ea hd
 
-theorem Bx.read (hb : Bx s base size) {d n : Nat} (hd : d + n ≤ size) :
+theorem Bx.read (hb : Bx s base size b) {d n : Nat} (hd : d + n ≤ size) :
     InRegions (s.rd ++ s.wr) (off base d) n :=
   ⟨_, List.mem_append_right _ hb.wr, Scr.contains hb.nowrap hd⟩
 
-theorem Bx.write (hb : Bx s base size) {d n : Nat} (hd : d + n ≤ size) : InRegions s.wr (off base d) n :=
+theorem Bx.write (hb : Bx s base size b) {d n : Nat} (hd : d + n ≤ size) : InRegions s.wr (off base d) n :=
   ⟨_, hb.wr, Scr.contains hb.nowrap hd⟩
 
-theorem Bx.of_keeps {rs : List Reg} {s' : State} (hb : Bx s base size) (h : Keeps rs s s')
-    (hr : .ebp ∉ rs) : Bx s' base size :=
-  ⟨by rw [h.1 _ hr]; exact hb.ebp, h.2.2 ▸ hb.wr, hb.nowrap⟩
+theorem Bx.of_keeps {rs : List Reg} {s' : State} (hb : Bx s base size b) (h : Keeps rs s s')
+    (hr : b ∉ rs) : Bx s' base size b :=
+  ⟨by rw [h.1 _ hr]; exact hb.ebp, h.2.2 ▸ hb.wr, hb.nowrap, hb.reg⟩
 
-theorem Ptr.of_keeps {rs : List Reg} {s' : State} {r : Reg} {p : Nat} (hp : Ptr s r p) (h : Keeps rs s s')
-    (hr : r ∉ rs) (he : .ebp ∉ rs) : Ptr s' r p := by
-  change s'.gpr r = s'.gpr .ebp + _
+theorem Ptr.of_keeps {rs : List Reg} {s' : State} {r : Reg} {p : Nat} (hp : Ptr s r p b) (h : Keeps rs s s')
+    (hr : r ∉ rs) (he : b ∉ rs) : Ptr s' r p b := by
+  change s'.gpr r = s'.gpr b + _
   rw [h.1 _ hr, h.1 _ he]; exact hp
 
-/-- A load of the working space through `ebp`. -/
-theorem readSrc_bp (hb : Bx s base size) {d : Nat} (hd : d + 4 ≤ size) :
-    readSrc s (.mem (bp d)) = some (s.mem.readW (off base d) 32) := by
-  show s.load32 (s.ea (bp d)) = _
+/-- A load of the working space through `b`. -/
+theorem readSrc_bp (hb : Bx s base size b) {d : Nat} (hd : d + 4 ≤ size) :
+    readSrc s (.mem (bp d b)) = some (s.mem.readW (off base d) 32) := by
+  show s.load32 (s.ea (bp d b)) = _
   rw [hb.ea (by omega_using [hd]), State.load32, ite_eq_left_iff.mpr fun h => absurd (hb.read hd) h]
 
 /-- A load of the working space through a pointer. -/
-theorem readSrc_ptr (hb : Bx s base size) {r : Reg} {p d : Nat} (hp : Ptr s r p) (hd : p + d + 4 ≤ size) :
+theorem readSrc_ptr (hb : Bx s base size b) {r : Reg} {p d : Nat} (hp : Ptr s r p b) (hd : p + d + 4 ≤ size) :
     readSrc s (.mem (at_ r d)) = some (s.mem.readW (off base (p + d)) 32) := by
   show s.load32 (s.ea (at_ r d)) = _
   rw [hb.ea_ptr hp (by omega_using [hd]), State.load32, ite_eq_left_iff.mpr fun h => absurd (hb.read (by omega_using [hd])) h]

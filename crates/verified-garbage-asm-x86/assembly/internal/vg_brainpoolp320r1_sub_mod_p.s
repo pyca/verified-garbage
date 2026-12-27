@@ -6,105 +6,105 @@
 
 vg_brainpoolp320r1_sub_mod_p:
 	mov eax, DWORD PTR [esp+4]
-	mov DWORD PTR [eax+3912], ebp
-	mov ebp, eax
+	mov DWORD PTR [eax+3912], ebx
+	mov ebx, eax
 	mov ecx, DWORD PTR [esp+12]
-	add ecx, ebp
+	add ecx, ebx
 	mov edx, DWORD PTR [esp+16]
-	add edx, ebp
+	add edx, ebx
 	mov eax, DWORD PTR [ecx]
 	sub eax, DWORD PTR [edx]
-	mov DWORD PTR [ebp+3776], eax
+	mov DWORD PTR [ebx+3776], eax
 	mov eax, DWORD PTR [ecx+4]
 	sbb eax, DWORD PTR [edx+4]
-	mov DWORD PTR [ebp+3780], eax
+	mov DWORD PTR [ebx+3780], eax
 	mov eax, DWORD PTR [ecx+8]
 	sbb eax, DWORD PTR [edx+8]
-	mov DWORD PTR [ebp+3784], eax
+	mov DWORD PTR [ebx+3784], eax
 	mov eax, DWORD PTR [ecx+12]
 	sbb eax, DWORD PTR [edx+12]
-	mov DWORD PTR [ebp+3788], eax
+	mov DWORD PTR [ebx+3788], eax
 	mov eax, DWORD PTR [ecx+16]
 	sbb eax, DWORD PTR [edx+16]
-	mov DWORD PTR [ebp+3792], eax
+	mov DWORD PTR [ebx+3792], eax
 	mov eax, DWORD PTR [ecx+20]
 	sbb eax, DWORD PTR [edx+20]
-	mov DWORD PTR [ebp+3796], eax
+	mov DWORD PTR [ebx+3796], eax
 	mov eax, DWORD PTR [ecx+24]
 	sbb eax, DWORD PTR [edx+24]
-	mov DWORD PTR [ebp+3800], eax
+	mov DWORD PTR [ebx+3800], eax
 	mov eax, DWORD PTR [ecx+28]
 	sbb eax, DWORD PTR [edx+28]
-	mov DWORD PTR [ebp+3804], eax
+	mov DWORD PTR [ebx+3804], eax
 	mov eax, DWORD PTR [ecx+32]
 	sbb eax, DWORD PTR [edx+32]
-	mov DWORD PTR [ebp+3808], eax
+	mov DWORD PTR [ebx+3808], eax
 	mov eax, DWORD PTR [ecx+36]
 	sbb eax, DWORD PTR [edx+36]
-	mov DWORD PTR [ebp+3812], eax
+	mov DWORD PTR [ebx+3812], eax
 	sbb eax, eax
 	mov edx, -239915481
 	and edx, eax
-	mov DWORD PTR [ebp+3860], edx
+	mov DWORD PTR [ebx+3860], edx
 	mov edx, -53210447
 	and edx, eax
-	mov DWORD PTR [ebp+3864], edx
+	mov DWORD PTR [ebx+3864], edx
 	mov edx, 2022960168
 	and edx, eax
-	mov DWORD PTR [ebp+3868], edx
+	mov DWORD PTR [ebx+3868], edx
 	mov edx, 1335015916
 	and edx, eax
-	mov DWORD PTR [ebp+3872], edx
+	mov DWORD PTR [ebx+3872], edx
 	mov edx, -151777809
 	and edx, eax
-	mov DWORD PTR [ebp+3876], edx
+	mov DWORD PTR [ebx+3876], edx
 	mov edx, -108015706
 	and edx, eax
-	mov DWORD PTR [ebp+3880], edx
+	mov DWORD PTR [ebx+3880], edx
 	mov edx, -771628955
 	and edx, eax
-	mov DWORD PTR [ebp+3884], edx
+	mov DWORD PTR [ebx+3884], edx
 	mov edx, -516130722
 	and edx, eax
-	mov DWORD PTR [ebp+3888], edx
+	mov DWORD PTR [ebx+3888], edx
 	mov edx, 918310839
 	and edx, eax
-	mov DWORD PTR [ebp+3892], edx
+	mov DWORD PTR [ebx+3892], edx
 	mov edx, -748796128
 	and edx, eax
-	mov DWORD PTR [ebp+3896], edx
+	mov DWORD PTR [ebx+3896], edx
 	mov ecx, DWORD PTR [esp+8]
-	add ecx, ebp
-	mov edx, DWORD PTR [ebp+3776]
-	add edx, DWORD PTR [ebp+3860]
+	add ecx, ebx
+	mov edx, DWORD PTR [ebx+3776]
+	add edx, DWORD PTR [ebx+3860]
 	mov DWORD PTR [ecx], edx
-	mov edx, DWORD PTR [ebp+3780]
-	adc edx, DWORD PTR [ebp+3864]
+	mov edx, DWORD PTR [ebx+3780]
+	adc edx, DWORD PTR [ebx+3864]
 	mov DWORD PTR [ecx+4], edx
-	mov edx, DWORD PTR [ebp+3784]
-	adc edx, DWORD PTR [ebp+3868]
+	mov edx, DWORD PTR [ebx+3784]
+	adc edx, DWORD PTR [ebx+3868]
 	mov DWORD PTR [ecx+8], edx
-	mov edx, DWORD PTR [ebp+3788]
-	adc edx, DWORD PTR [ebp+3872]
+	mov edx, DWORD PTR [ebx+3788]
+	adc edx, DWORD PTR [ebx+3872]
 	mov DWORD PTR [ecx+12], edx
-	mov edx, DWORD PTR [ebp+3792]
-	adc edx, DWORD PTR [ebp+3876]
+	mov edx, DWORD PTR [ebx+3792]
+	adc edx, DWORD PTR [ebx+3876]
 	mov DWORD PTR [ecx+16], edx
-	mov edx, DWORD PTR [ebp+3796]
-	adc edx, DWORD PTR [ebp+3880]
+	mov edx, DWORD PTR [ebx+3796]
+	adc edx, DWORD PTR [ebx+3880]
 	mov DWORD PTR [ecx+20], edx
-	mov edx, DWORD PTR [ebp+3800]
-	adc edx, DWORD PTR [ebp+3884]
+	mov edx, DWORD PTR [ebx+3800]
+	adc edx, DWORD PTR [ebx+3884]
 	mov DWORD PTR [ecx+24], edx
-	mov edx, DWORD PTR [ebp+3804]
-	adc edx, DWORD PTR [ebp+3888]
+	mov edx, DWORD PTR [ebx+3804]
+	adc edx, DWORD PTR [ebx+3888]
 	mov DWORD PTR [ecx+28], edx
-	mov edx, DWORD PTR [ebp+3808]
-	adc edx, DWORD PTR [ebp+3892]
+	mov edx, DWORD PTR [ebx+3808]
+	adc edx, DWORD PTR [ebx+3892]
 	mov DWORD PTR [ecx+32], edx
-	mov edx, DWORD PTR [ebp+3812]
-	adc edx, DWORD PTR [ebp+3896]
+	mov edx, DWORD PTR [ebx+3812]
+	adc edx, DWORD PTR [ebx+3896]
 	mov DWORD PTR [ecx+36], edx
-	mov ebp, DWORD PTR [ebp+3912]
+	mov ebx, DWORD PTR [ebx+3912]
 	ret
 	.p2align 6

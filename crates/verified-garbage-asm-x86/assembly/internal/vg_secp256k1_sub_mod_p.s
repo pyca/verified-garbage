@@ -6,87 +6,87 @@
 
 vg_secp256k1_sub_mod_p:
 	mov eax, DWORD PTR [esp+4]
-	mov DWORD PTR [eax+3952], ebp
-	mov ebp, eax
+	mov DWORD PTR [eax+3952], ebx
+	mov ebx, eax
 	mov ecx, DWORD PTR [esp+12]
-	add ecx, ebp
+	add ecx, ebx
 	mov edx, DWORD PTR [esp+16]
-	add edx, ebp
+	add edx, ebx
 	mov eax, DWORD PTR [ecx]
 	sub eax, DWORD PTR [edx]
-	mov DWORD PTR [ebp+3840], eax
+	mov DWORD PTR [ebx+3840], eax
 	mov eax, DWORD PTR [ecx+4]
 	sbb eax, DWORD PTR [edx+4]
-	mov DWORD PTR [ebp+3844], eax
+	mov DWORD PTR [ebx+3844], eax
 	mov eax, DWORD PTR [ecx+8]
 	sbb eax, DWORD PTR [edx+8]
-	mov DWORD PTR [ebp+3848], eax
+	mov DWORD PTR [ebx+3848], eax
 	mov eax, DWORD PTR [ecx+12]
 	sbb eax, DWORD PTR [edx+12]
-	mov DWORD PTR [ebp+3852], eax
+	mov DWORD PTR [ebx+3852], eax
 	mov eax, DWORD PTR [ecx+16]
 	sbb eax, DWORD PTR [edx+16]
-	mov DWORD PTR [ebp+3856], eax
+	mov DWORD PTR [ebx+3856], eax
 	mov eax, DWORD PTR [ecx+20]
 	sbb eax, DWORD PTR [edx+20]
-	mov DWORD PTR [ebp+3860], eax
+	mov DWORD PTR [ebx+3860], eax
 	mov eax, DWORD PTR [ecx+24]
 	sbb eax, DWORD PTR [edx+24]
-	mov DWORD PTR [ebp+3864], eax
+	mov DWORD PTR [ebx+3864], eax
 	mov eax, DWORD PTR [ecx+28]
 	sbb eax, DWORD PTR [edx+28]
-	mov DWORD PTR [ebp+3868], eax
+	mov DWORD PTR [ebx+3868], eax
 	sbb eax, eax
 	mov edx, -977
 	and edx, eax
-	mov DWORD PTR [ebp+3908], edx
+	mov DWORD PTR [ebx+3908], edx
 	mov edx, -2
 	and edx, eax
-	mov DWORD PTR [ebp+3912], edx
+	mov DWORD PTR [ebx+3912], edx
 	mov edx, -1
 	and edx, eax
-	mov DWORD PTR [ebp+3916], edx
+	mov DWORD PTR [ebx+3916], edx
 	mov edx, -1
 	and edx, eax
-	mov DWORD PTR [ebp+3920], edx
+	mov DWORD PTR [ebx+3920], edx
 	mov edx, -1
 	and edx, eax
-	mov DWORD PTR [ebp+3924], edx
+	mov DWORD PTR [ebx+3924], edx
 	mov edx, -1
 	and edx, eax
-	mov DWORD PTR [ebp+3928], edx
+	mov DWORD PTR [ebx+3928], edx
 	mov edx, -1
 	and edx, eax
-	mov DWORD PTR [ebp+3932], edx
+	mov DWORD PTR [ebx+3932], edx
 	mov edx, -1
 	and edx, eax
-	mov DWORD PTR [ebp+3936], edx
+	mov DWORD PTR [ebx+3936], edx
 	mov ecx, DWORD PTR [esp+8]
-	add ecx, ebp
-	mov edx, DWORD PTR [ebp+3840]
-	add edx, DWORD PTR [ebp+3908]
+	add ecx, ebx
+	mov edx, DWORD PTR [ebx+3840]
+	add edx, DWORD PTR [ebx+3908]
 	mov DWORD PTR [ecx], edx
-	mov edx, DWORD PTR [ebp+3844]
-	adc edx, DWORD PTR [ebp+3912]
+	mov edx, DWORD PTR [ebx+3844]
+	adc edx, DWORD PTR [ebx+3912]
 	mov DWORD PTR [ecx+4], edx
-	mov edx, DWORD PTR [ebp+3848]
-	adc edx, DWORD PTR [ebp+3916]
+	mov edx, DWORD PTR [ebx+3848]
+	adc edx, DWORD PTR [ebx+3916]
 	mov DWORD PTR [ecx+8], edx
-	mov edx, DWORD PTR [ebp+3852]
-	adc edx, DWORD PTR [ebp+3920]
+	mov edx, DWORD PTR [ebx+3852]
+	adc edx, DWORD PTR [ebx+3920]
 	mov DWORD PTR [ecx+12], edx
-	mov edx, DWORD PTR [ebp+3856]
-	adc edx, DWORD PTR [ebp+3924]
+	mov edx, DWORD PTR [ebx+3856]
+	adc edx, DWORD PTR [ebx+3924]
 	mov DWORD PTR [ecx+16], edx
-	mov edx, DWORD PTR [ebp+3860]
-	adc edx, DWORD PTR [ebp+3928]
+	mov edx, DWORD PTR [ebx+3860]
+	adc edx, DWORD PTR [ebx+3928]
 	mov DWORD PTR [ecx+20], edx
-	mov edx, DWORD PTR [ebp+3864]
-	adc edx, DWORD PTR [ebp+3932]
+	mov edx, DWORD PTR [ebx+3864]
+	adc edx, DWORD PTR [ebx+3932]
 	mov DWORD PTR [ecx+24], edx
-	mov edx, DWORD PTR [ebp+3868]
-	adc edx, DWORD PTR [ebp+3936]
+	mov edx, DWORD PTR [ebx+3868]
+	adc edx, DWORD PTR [ebx+3936]
 	mov DWORD PTR [ecx+28], edx
-	mov ebp, DWORD PTR [ebp+3952]
+	mov ebx, DWORD PTR [ebx+3952]
 	ret
 	.p2align 6

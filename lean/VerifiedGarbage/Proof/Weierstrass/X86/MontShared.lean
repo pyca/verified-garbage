@@ -574,7 +574,8 @@ theorem mulEntryW_ok (hp : PreW k s) :
       g₅, u₁.gpr]
   obtain hof : ∀ x : BitVec 32, BitVec.ofNat 32 x.toNat = x := fun x => by simp
   obtain bx : Bx s₁₀ ((arg s 1).setWidth 64) 8192 := by
-    refine ⟨by rw [ebp₁₀], by rw [u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, wr₅, hp.wr]; exact List.mem_singleton_self _, ?_⟩
+    refine ⟨by rw [ebp₁₀], by rw [u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, wr₅, hp.wr]; exact List.mem_singleton_self _, ?_,
+      by decide⟩
     exact hn'
   refine ⟨bx, ?_, ?_, ?_, ?_, by rw [mem₁₀]; exact O₅, ?_, ?_, ?_, ?_⟩
   · change s₁₀.gpr .esi = s₁₀.gpr .ebp + _

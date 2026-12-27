@@ -188,7 +188,7 @@ theorem ysOk_b (hb : Bx s base size) {pb : Nat} (hp : Ptr s .esi pb) {acc len N 
     YsOk bWord (fun j => s.mem.readW (off base (pb + 4 * j)) 32) base acc len N s := by
   intro j hj t K
   have hn := hb.nowrap
-  have hbt : Bx t base size := ⟨by rw [K.ebp]; exact hb.ebp, K.wr ▸ hb.wr, hb.nowrap⟩
+  have hbt : Bx t base size := ⟨by rw [K.ebp]; exact hb.ebp, K.wr ▸ hb.wr, hb.nowrap, hb.reg⟩
   have hpt : Ptr t .esi pb := by
     change t.gpr .esi = t.gpr .ebp + _
     rw [K.esi, K.ebp]; exact hp
@@ -445,7 +445,7 @@ theorem ysOk_acc (hb : Bx s base size) {d acc len N : Nat} (hfit : d + 4 * N ≤
     YsOk (accWord d) (fun j => s.mem.readW (off base (d + 4 * j)) 32) base acc len N s := by
   intro j hj t K
   have hn := hb.nowrap
-  have hbt : Bx t base size := ⟨by rw [K.ebp]; exact hb.ebp, K.wr ▸ hb.wr, hb.nowrap⟩
+  have hbt : Bx t base size := ⟨by rw [K.ebp]; exact hb.ebp, K.wr ▸ hb.wr, hb.nowrap, hb.reg⟩
   rw [accWord, readSrc_bp hbt (by omega_arith)]
   exact congrArg some (BitVec.eq_of_toNat_eq (K.out.w32 (by omega_arith) (by omega_arith)))
 
