@@ -191,17 +191,18 @@ def pw (k : Nat) : MemOp := sc (PROD + 4 * k)
 def carryUp : List Instr := [.alu .adc .ecx (.imm 0)]
 
 /-- The product `p0 + p1 φ + p2 φ² + p3 φ³` (of seven words each, `φ = 2^224`, `φ² = φ + 1`) into
-the element at `ebp`: `(p0, p1) + (p2, p3) + (p3, p3) + (0, p2)`, and the carries, at most 3,
+the element at `r`: `(p0, p1) + (p2, p3) + (p3, p3) + (0, p2)`, and the carries, at most 3,
 folded. -/
-def reduce : List Instr :=
-  clearCarry ++ chain .adc (wordAt .ebp) pw (fun k => .mem (pw (14 + k))) 14 ++ carryUp ++
-    chain .adc (wordAt .ebp) (wordAt .ebp) (fun k => .mem (pw (21 + k % 7))) 14 ++ carryUp ++
-    chain .adc (fun k => wordAt .ebp (7 + k)) (fun k => wordAt .ebp (7 + k)) (fun k => .mem (pw (14 + k))) 7 ++
-    carryUp ++ foldChain .adc
+def reduce (r : Reg) : List Instr :=
+  clearCarry ++ chain .adc (wordAt r) pw (fun k => .mem (pw (14 + k))) 14 ++ carryUp ++
+    chain .adc (wordAt r) (wordAt r) (fun k => .mem (pw (21 + k % 7))) 14 ++ carryUp ++
+    chain .adc (fun k => wordAt r (7 + k)) (fun k => wordAt r (7 + k)) (fun k => .mem (pw (14 + k))) 7 ++
+    carryUp ++ foldChain .adc r
 
-/-- The 28 columns `ts` of a product into `PROD`, reduced into the element at argument 1. -/
+/-- The 28 columns `ts` of a product into `PROD`, summed in `esi`, reduced into the element at
+argument 1 (through `esi`). -/
 def prodWords (ts : Nat → List Impl.X25519.X86.Term) : List Instr :=
-  Impl.X25519.X86.zeroAcc ++ Impl.X25519.X86.cols PROD 28 ts ++ argPtr .ebp 1 ++ reduce
+  Impl.X25519.X86.zeroAcc .esi ++ Impl.X25519.X86.cols PROD 28 ts .esi ++ argPtr .esi 1 ++ reduce .esi
 
 /-- `vg_gf448_r32_mul`. -/
 def mulFn : Prog isa :=
@@ -212,16 +213,16 @@ columns of a square: 105 multiplications rather than 196. -/
 def sqrFn : Prog isa :=
   .block (fnEntry ++ argPtr .esi 2 ++ operand PA ++ prodWords sqrTerms ++ fnExit)
 
-/-- Word `k` of `39081` (in `ebx`) times the element at `esi`, and the carry word `ecx`, to the
-element at `ebp`. -/
+/-- Word `k` of `39081` (in `ebx`) times the operand's copy at `PA`, and the carry word `ecx`, to
+the element at `esi`. -/
 def a24Step (k : Nat) : List Instr :=
-  [.mov .eax (.mem (wordAt .esi k)), .mul .ebx, .alu .add .eax (.reg .ecx), .alu .adc .edx (.imm 0),
-    .store (wordAt .ebp k) .eax, .mov .ecx (.reg .edx)]
+  [.mov .eax (.mem (sc (PA + 4 * k))), .mul .ebx, .alu .add .eax (.reg .ecx), .alu .adc .edx (.imm 0),
+    .store (wordAt .esi k) .eax, .mov .ecx (.reg .edx)]
 
-/-- The element at `ebp` = `39081` times that at `esi`. -/
+/-- The element at `esi` = `39081` times the operand's copy at `PA`. -/
 def mulA24 : List Instr :=
   [.mov .ebx (.imm 39081), .mov .ecx (.imm 0)] ++ (List.range 14).flatMap a24Step ++
-    [.alu .test .ecx (.reg .ecx)] ++ foldChain .adc
+    [.alu .test .ecx (.reg .ecx)] ++ foldChain .adc .esi
 
 /-- The pointers of a binary function: `esi` and `ebx` at its operands, `edx` at its result. -/
 def argPtrs : List Instr := argPtr .esi 2 ++ argPtr .ebx 3 ++ argPtr .edx 1
@@ -233,7 +234,8 @@ def addFn : Prog isa := .block (fnEntry ++ argPtrs ++ addSub .adc ++ fnExit)
 def subFn : Prog isa := .block (fnEntry ++ argPtrs ++ addSub .sbb ++ fnExit)
 
 /-- `vg_gf448_r32_mul_a24`. -/
-def mulA24Fn : Prog isa := .block (fnEntry ++ argPtr .esi 2 ++ argPtr .ebp 1 ++ mulA24 ++ fnExit)
+def mulA24Fn : Prog isa :=
+  .block (fnEntry ++ argPtr .esi 2 ++ operand PA ++ argPtr .esi 1 ++ mulA24 ++ fnExit)
 
 /-! ## Calls of the field functions
 

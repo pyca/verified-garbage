@@ -676,6 +676,10 @@ theorem keeps_of_keep {s t : State} (h : Proof.X25519.X86.Keep s t) : Keeps clob
   ⟨fun r hr => by
     cases r <;> first | exact h.esi | exact h.edi | exact h.esp | exact absurd (by decide) hr, h.rd, h.wr⟩
 
+theorem keeps_of_keepS {s t : State} (h : Proof.X25519.X86.KeepS s t) : Keeps (.esi :: clob) s t :=
+  ⟨fun r hr => by
+    cases r <;> first | exact h.ebp | exact h.edi | exact h.esp | exact absurd (by decide) hr, h.rd, h.wr⟩
+
 /-- A frame of the `n` bytes at offset `d`. -/
 theorem Outside.of_frameAt {base : Addr} {d n : Nat} {m m' : Mem} (hd : d + n ≤ 8192)
     (hf : Frame [⟨off base d, n⟩] m m') : Outside base d n m m' :=
@@ -752,10 +756,10 @@ theorem prodTerms_lt (m : Mem) (x : BitVec 32) (k : Nat) : colv m x (prodTerms k
   have h2 := Nat.mul_le_mul_right (2 ^ 64) hl
   omega_using [h1, h2]
 
-/-- The product's words at `PROD` reduced into the element at `ebp`. -/
+/-- The product's words at `PROD` reduced into the element at `esi`. -/
 theorem reduce_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat} (ho : Slot o)
-    (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 o) :
-    WP isa (.block Impl.X448.X86.reduce) s fun t =>
+    (hp : s.gpr .esi = s.gpr .edi + BitVec.ofNat 32 o) :
+    WP isa (.block (Impl.X448.X86.reduce .esi)) s fun t =>
       fe t.mem base o % Spec.X448.P = num (limbs s.mem base PROD) 28 % Spec.X448.P ∧
       Outside base o 56 s.mem t.mem ∧ Keeps [.eax, .ecx] s t := by
   have ho' : o + 56 ≤ 3584 := ho
@@ -769,7 +773,7 @@ theorem reduce_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat} (ho : Sl
   refine WP.mono (clearCarry_ok s) fun t₀ ⟨f₀, e₀, m₀, k₀⟩ => ?_
   have k₀ : Keeps [.eax, .ecx] s t₀ := k₀.mono (by decide)
   have hs₀ := hs.of_keeps k₀ (by decide)
-  have p₀ : t₀.gpr .ebp = t₀.gpr .edi + BitVec.ofNat 32 o := by
+  have p₀ : t₀.gpr .esi = t₀.gpr .edi + BitVec.ofNat 32 o := by
     rw [k₀.1 _ (by decide), k₀.1 _ (by decide)]; exact hp
   rw [WP.block_append_iff]
   refine WP.mono (chain_ok (.inl rfl) hs₀ (yo := o) (xo := PROD) (v := fun k => word s.mem base (PROD + 4 * (14 + k)))
@@ -785,7 +789,7 @@ theorem reduce_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat} (ho : Sl
   refine WP.mono (carryUp_ok (n := 0) f₁ ((k₁.1 _ (by decide)).trans e₀) (by decide)) fun t₂ ⟨f₂, e₂, m₂, k₂⟩ => ?_
   have k₂ : Keeps [.eax, .ecx] s t₂ := k₀.trans ((k₁.mono (by decide)).trans (k₂.mono (by decide)))
   have hs₂ := hs.of_keeps k₂ (by decide)
-  have p₂ : t₂.gpr .ebp = t₂.gpr .edi + BitVec.ofNat 32 o := by
+  have p₂ : t₂.gpr .esi = t₂.gpr .edi + BitVec.ofNat 32 o := by
     rw [k₂.1 _ (by decide), k₂.1 _ (by decide)]; exact hp
   rw [WP.block_append_iff]
   refine WP.mono (chain_ok (.inl rfl) hs₂ (yo := o) (xo := o)
@@ -804,7 +808,7 @@ theorem reduce_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat} (ho : Sl
     (by cases c₁ <;> decide)) fun t₄ ⟨f₄, e₄, m₄, k₄⟩ => ?_
   have k₄ : Keeps [.eax, .ecx] s t₄ := k₂.trans ((k₃.mono (by decide)).trans (k₄.mono (by decide)))
   have hs₄ := hs.of_keeps k₄ (by decide)
-  have p₄ : t₄.gpr .ebp = t₄.gpr .edi + BitVec.ofNat 32 o := by
+  have p₄ : t₄.gpr .esi = t₄.gpr .edi + BitVec.ofNat 32 o := by
     rw [k₄.1 _ (by decide), k₄.1 _ (by decide)]; exact hp
   rw [WP.block_append_iff]
   refine WP.mono (chain_ok (.inl rfl) hs₄ (yo := o + 28) (xo := o + 28)
@@ -864,27 +868,27 @@ theorem prodWords_ok {s : State} {base : Addr} {n o a : Nat} (hc : FnCtx s base 
     (hb : ∀ k < 28, colv s.mem (s.gpr .edi) (ts k) < 2 ^ 68)
     (hV : num (fun k => colv s.mem (s.gpr .edi) (ts k)) 28 = V) (hlt : V < (2 ^ 32) ^ 28) :
     WP isa (.block (prodWords ts)) s fun t =>
-      fe t.mem base o % Spec.X448.P = V % Spec.X448.P ∧ FieldMem base o s.mem t.mem WORK ∧ Keeps clob s t := by
+      fe t.mem base o % Spec.X448.P = V % Spec.X448.P ∧ FieldMem base o s.mem t.mem WORK ∧ Keeps (.esi :: clob) s t := by
   have hs := hc.scr
   have hx := hs.ctx
   unfold prodWords
   simp only [List.append_assoc]
-  refine WP.block_append (WP.mono Proof.X25519.X86.zeroAcc_ok fun s₁ ⟨k₁, m₁, a₁⟩ => ?_)
+  refine WP.block_append (WP.mono Proof.X25519.X86.zeroAccS_ok fun s₁ ⟨k₁, m₁, a₁⟩ => ?_)
   have c₁ := k₁.ctx hx
-  refine WP.block_append (WP.mono (cols_ok c₁ ts 28 (by decide) (fun k hk t ht d hd => ?_)
+  refine WP.block_append (WP.mono (Proof.X25519.X86.colsS_ok c₁ ts 28 (by decide) (fun k hk t ht d hd => ?_)
     (fun k hk => by rw [m₁]; exact hb k hk) (by rw [a₁]; decide)) fun s₂ ⟨k₂, f₂, e₂, _⟩ => ?_)
   · have := hr k hk t ht d hd
     simp only [PROD, ACC] at this ⊢
     exact ⟨by omega_using [this], .inl this⟩
   rw [a₁, Nat.zero_add, m₁, hV] at e₂
   rw [m₁] at f₂
-  have z₂ : acc s₂ = 0 := by
-    rcases Nat.eq_zero_or_pos (acc s₂) with h | h
+  have z₂ : Proof.X25519.X86.accS s₂ = 0 := by
+    rcases Nat.eq_zero_or_pos (Proof.X25519.X86.accS s₂) with h | h
     · exact h
     · have := Nat.mul_le_mul_left ((2 ^ 32) ^ 28) h
       omega_using [this, e₂, hlt]
   rw [z₂, Nat.mul_zero, Nat.add_zero] at e₂
-  have k₁₂ : Keeps clob s s₂ := keeps_of_keep (k₁.trans k₂)
+  have k₁₂ : Keeps (.esi :: clob) s s₂ := keeps_of_keepS (k₁.trans k₂)
   have o₂ := outside_of_frame hs (by decide) (by decide) f₂
   have hc₂ := hc.keep k₁₂ (by decide) (by decide) (o₂.mono (by decide) (by decide))
   rw [WP.block_append_iff]
@@ -906,7 +910,7 @@ theorem num_wv {s : State} {base : Addr} (hs : Scr s base) (m : Mem) {o : Nat} (
 theorem mulWords_ok {s : State} {base : Addr} {n o a : Nat} (hc : FnCtx s base n o a) :
     WP isa (.block (prodWords prodTerms)) s fun t =>
       fe t.mem base o % Spec.X448.P = fe s.mem base PA * fe s.mem base PB % Spec.X448.P ∧
-      FieldMem base o s.mem t.mem WORK ∧ Keeps clob s t := by
+      FieldMem base o s.mem t.mem WORK ∧ Keeps (.esi :: clob) s t := by
   rw [fe, fe, ← num_wv hc.scr _ (by decide), ← num_wv hc.scr _ (by decide)]
   have hA := num_lt (f := fun i => wv s.mem (s.gpr .edi) (PA + 4 * i)) (n := 14) fun _ _ => wv_lt _ _ _
   have hB := num_lt (f := fun j => wv s.mem (s.gpr .edi) (PB + 4 * j)) (n := 14) fun _ _ => wv_lt _ _ _
@@ -967,7 +971,7 @@ theorem sqrTerms_lt (m : Mem) (x : BitVec 32) {k : Nat} (hk : k < 28) : colv m x
 theorem sqrWords_ok {s : State} {base : Addr} {n o a : Nat} (hc : FnCtx s base n o a) :
     WP isa (.block (prodWords sqrTerms)) s fun t =>
       fe t.mem base o % Spec.X448.P = fe s.mem base PA * fe s.mem base PA % Spec.X448.P ∧
-      FieldMem base o s.mem t.mem WORK ∧ Keeps clob s t := by
+      FieldMem base o s.mem t.mem WORK ∧ Keeps (.esi :: clob) s t := by
   rw [fe, ← num_wv hc.scr _ (by decide)]
   have hA := num_lt (f := fun i => wv s.mem (s.gpr .edi) (PA + 4 * i)) (n := 14) fun _ _ => wv_lt _ _ _
   refine prodWords_ok hc (fun k _ => sqrTerms_reads) (fun k hk => sqrTerms_lt _ _ hk) ?_ ?_
@@ -1201,12 +1205,35 @@ theorem entry_operand {s t : State} {base : Addr} {a : Nat} (ha : Slot a)
   have ha' : a + 56 ≤ 3584 := ha
   exact tm.fe (Or.inl (by simp only [SAVE]; omega_arith)) (by omega_arith)
 
-theorem mulA24Fn_ok {s : State} {base : Addr} {o a : Nat} (h : FnEntry s base 3 o a) (hoa : SlotApart o a) :
+/-- `vg_gf448_r32_mul_a24` between its entry and its exit. -/
+theorem a24Body_ok {s : State} {base : Addr} {o a : Nat} (hc : FnCtx s base 3 o a) :
+    WP isa (.block (argPtr .esi 2 ++ operand PA ++ argPtr .esi 1 ++ mulA24)) s fun t =>
+      FnPost base o s t ∧ F t.mem base o = Spec.X448.a24 * F s.mem base a := by
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (argPtr_ok hc.args (by decide) (by decide) hc.argA) fun s1 ⟨p1, m1, k1⟩ => ?_
+  have c1 := hc.keep k1 (by decide) (by decide) (by rw [m1]; exact Outside.refl _ _ _ _)
+  rw [WP.block_append_iff]
+  refine WP.mono (operand_ok c1.scr hc.slotA (by decide) (by decide) p1) fun s2 ⟨v2, m2, k2⟩ => ?_
+  rw [m1] at v2 m2
+  have k02 : Keeps (.esi :: clob) s s2 := (k1.mono (by decide)).trans (k2.mono (by decide))
+  have o2 : Outside base 0 8192 s.mem s2.mem := m2.mono (by decide) (by decide)
+  have c2 := hc.keep k02 (by decide) (by decide) o2
+  rw [WP.block_append_iff]
+  refine WP.mono (argPtr_ok c2.args (i := 1) (by decide) (by decide)
+    ((hc.args.arg_keep k02 (by decide) o2 (by decide)).trans hc.argO)) fun s3 ⟨p3, m3, k3⟩ => ?_
+  have k03 : Keeps (.esi :: clob) s s3 := k02.trans (k3.mono (by decide))
+  refine WP.mono (mulA24_ok (hc.scr.of_keeps k03 (by decide)) p3 hc.slotO) fun t ⟨v, m, k⟩ =>
+    ⟨⟨k03.trans (k.mono (by decide)), ?_⟩, ?_⟩
+  · rw [m3] at m; exact (FieldMem.work m2 (by decide) (by decide)).trans (FieldMem.output m)
+  · rw [m3, v2] at v; exact toFe_a24 v
+
+theorem mulA24Fn_ok {s : State} {base : Addr} {o a : Nat} (h : FnEntry s base 3 o a) (_hoa : SlotApart o a) :
     WP isa mulA24Fn s fun t => FnOut base o s t ∧ F t.mem base o = Spec.X448.a24 * F s.mem base a := by
-  rw [show mulA24Fn = .block (fnEntry ++ (argPtr .esi 2 ++ argPtr .ebp 1 ++ mulA24) ++ fnExit)
+  rw [show mulA24Fn = .block (fnEntry ++ (argPtr .esi 2 ++ operand PA ++ argPtr .esi 1 ++ mulA24) ++ fnExit)
     by simp only [mulA24Fn, List.append_assoc]]
   refine fnBlock_ok (Q := fun m => F m base o = Spec.X448.a24 * F s.mem base a) h fun t tc tm _ => ?_
-  exact WP.mono (a24Body_ok tc hoa) fun u ⟨up, uv⟩ => ⟨up, by rw [uv, F, F, entry_operand h.slotA tm]⟩
+  exact WP.mono (a24Body_ok tc) fun u ⟨up, uv⟩ => ⟨up, by rw [uv, F, F, entry_operand h.slotA tm]⟩
 
 theorem addFn_ok {s : State} {base : Addr} {o a b : Nat} (h : FnEntry s base 4 o a)
     (hvb : arg s 3 = BitVec.ofNat 32 b) (hb : Slot b) (hoa : SlotApart o a) (hob : SlotApart o b) :

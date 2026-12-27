@@ -324,45 +324,40 @@ theorem mulAdd_ok (s : State) : WP isa (.block [.mul .ebx, .alu .add .eax (.reg 
   · simp only [RegUpd.wr_setReg, RegUpd.wr_arithFlags, RegUpd.wr_setFlags]
 
 /-- The pointers of the unary operations. -/
-structure Ptrs2 (s : State) (o a : Nat) : Prop where
-  o : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 o
-  a : s.gpr .esi = s.gpr .edi + BitVec.ofNat 32 a
-
-theorem a24Step_ok {s : State} {base : Addr} (hs : Scr s base) {o a k : Nat} (hp : Ptrs2 s o a)
-    (ho : Slot o) (ha : Slot a) (hk : k < 14) (hb : s.gpr .ebx = 39081) (hc : (s.gpr .ecx).toNat ≤ 39081) :
+theorem a24Step_ok {s : State} {base : Addr} (hs : Scr s base) {o k : Nat}
+    (hp : s.gpr .esi = s.gpr .edi + BitVec.ofNat 32 o)
+    (ho : Slot o) (hk : k < 14) (hb : s.gpr .ebx = 39081) (hc : (s.gpr .ecx).toNat ≤ 39081) :
     WP isa (.block (a24Step k)) s fun t => (t.gpr .ecx).toNat ≤ 39081 ∧ Keeps [.eax, .ecx, .edx] s t ∧
       ∃ r : BitVec 32, t.mem = s.mem.writeW (off base (o + 4 * k)) r ∧
-        r.toNat + 2 ^ 32 * (t.gpr .ecx).toNat = 39081 * limbs s.mem base a k + (s.gpr .ecx).toNat := by
+        r.toNat + 2 ^ 32 * (t.gpr .ecx).toNat = 39081 * limbs s.mem base PA k + (s.gpr .ecx).toNat := by
   have ho' : o + 56 ≤ 3584 := ho
-  have ha' : a + 56 ≤ 3584 := ha
   unfold a24Step
-  refine wp_load (a := off base (a + 4 * k)) (hs.ea_ptr hp.a (by omega_arith)) (hs.read (by omega_arith))
-    fun t₁ u₁ => ?_
+  refine wp_load (a := off base (PA + 4 * k)) (hs.ea (by simp only [PA, ACC]; omega_arith))
+    (hs.read (by simp only [PA, ACC]; omega_arith)) fun t₁ u₁ => ?_
   change WP isa (.block (([.mul .ebx, .alu .add .eax (.reg .ecx), .alu .adc .edx (.imm 0)] : List Instr) ++
-    [.store (wordAt .ebp k) .eax, .mov .ecx (.reg .edx)])) t₁ _
+    [.store (wordAt .esi k) .eax, .mov .ecx (.reg .edx)])) t₁ _
   rw [WP.block_append_iff]
   refine WP.mono (mulAdd_ok t₁) fun t₂ ⟨e₂, m₂, k₂⟩ => ?_
   have k₁ : Keeps [.eax, .edx] s t₁ := u₁.rest (by decide)
   have k₁₂ := k₁.trans k₂
   have hs₂ := hs.of_keeps k₁₂ (by decide)
-  refine wp_store (a := off base (o + 4 * k)) (ptr_ea hs hp.o k₁₂ (by decide) (by decide) (by omega_arith))
+  refine wp_store (a := off base (o + 4 * k)) (ptr_ea hs hp k₁₂ (by decide) (by decide) (by omega_arith))
     (hs₂.write (by omega_arith)) fun t₃ u₃ => wp_mov rfl fun t₄ u₄ => WP.block_nil ?_
   have e₄ : t₄.gpr .ecx = t₂.gpr .edx := by rw [u₄.gpr, u₃.gpr]
-  have e : (t₂.gpr .eax).toNat + 2 ^ 32 * (t₄.gpr .ecx).toNat = 39081 * limbs s.mem base a k + (s.gpr .ecx).toNat := by
+  have e : (t₂.gpr .eax).toNat + 2 ^ 32 * (t₄.gpr .ecx).toNat = 39081 * limbs s.mem base PA k + (s.gpr .ecx).toNat := by
     rw [e₄, e₂, u₁.gpr, u₁.other .ebx (by decide), u₁.other .ecx (by decide), hb, Nat.mul_comm 39081]
     rfl
   refine ⟨?_, (k₁₂.mono (by decide)).trans ((u₃.rest _).trans (u₄.rest (by decide))), t₂.gpr .eax, ?_, e⟩
-  · have hw : limbs s.mem base a k < 2 ^ 32 := BitVec.isLt _
+  · have hw : limbs s.mem base PA k < 2 ^ 32 := BitVec.isLt _
     omega_using [e, hc, hw]
   · rw [u₄.mem, u₃.mem, m₂, u₁.mem]
 
-theorem mulA24_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat} (hp : Ptrs2 s o a)
-    (ho : Slot o) (ha : Slot a) (hoa : SlotApart o a) :
-    WP isa (.block mulA24) s fun t => fe t.mem base o % Spec.X448.P = 39081 * fe s.mem base a % Spec.X448.P ∧
+theorem mulA24_ok {s : State} {base : Addr} (hs : Scr s base) {o : Nat}
+    (hp : s.gpr .esi = s.gpr .edi + BitVec.ofNat 32 o) (ho : Slot o) :
+    WP isa (.block mulA24) s fun t => fe t.mem base o % Spec.X448.P = 39081 * fe s.mem base PA % Spec.X448.P ∧
       Outside base o 56 s.mem t.mem ∧ Keeps [.eax, .ebx, .ecx, .edx] s t := by
   have ho' : o + 56 ≤ 3584 := ho
-  have ha' : a + 56 ≤ 3584 := ha
-  unfold SlotApart at hoa
+  have hPA : PA = 3584 := rfl
   unfold mulA24
   rw [List.append_assoc, List.append_assoc]
   refine wp_mov rfl fun t₁ u₁ => wp_mov rfl fun t₂ u₂ => ?_
@@ -370,22 +365,22 @@ theorem mulA24_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat} (hp : 
   have m₂ : t₂.mem = s.mem := u₂.mem.trans u₁.mem
   have hs₂ := hs.of_keeps k₂ (by decide)
   have b₂ : t₂.gpr .ebx = 39081 := (u₂.other _ (by decide)).trans u₁.gpr
-  have p₂ : Ptrs2 t₂ o a := ⟨by rw [k₂.1 _ (by decide), k₂.1 _ (by decide)]; exact hp.o,
-    by rw [k₂.1 _ (by decide), k₂.1 _ (by decide)]; exact hp.a⟩
+  have p₂ : t₂.gpr .esi = t₂.gpr .edi + BitVec.ofNat 32 o := by
+    rw [k₂.1 _ (by decide), k₂.1 _ (by decide)]; exact hp
   let inv := fun n (t : State) => Keeps [.eax, .ecx, .edx] t₂ t ∧ Outside base o (4 * n) s.mem t.mem ∧
     (t.gpr .ecx).toNat ≤ 39081 ∧
-    num (limbs t.mem base o) n + (2 ^ 32) ^ n * (t.gpr .ecx).toNat = 39081 * num (limbs s.mem base a) n
+    num (limbs t.mem base o) n + (2 ^ 32) ^ n * (t.gpr .ecx).toNat = 39081 * num (limbs s.mem base PA) n
   have step : ∀ n t, n < 14 → inv n t → WP isa (.block (a24Step n)) t (inv (n + 1)) := by
     intro n t hn ⟨tk, tm, tc, tv⟩
-    have pt : Ptrs2 t o a := ⟨by rw [tk.1 _ (by decide), tk.1 _ (by decide)]; exact p₂.o,
-      by rw [tk.1 _ (by decide), tk.1 _ (by decide)]; exact p₂.a⟩
-    refine WP.mono (a24Step_ok (hs₂.of_keeps tk (by decide)) pt ho ha hn ((tk.1 _ (by decide)).trans b₂) tc)
+    have pt : t.gpr .esi = t.gpr .edi + BitVec.ofNat 32 o := by
+      rw [tk.1 _ (by decide), tk.1 _ (by decide)]; exact p₂
+    refine WP.mono (a24Step_ok (hs₂.of_keeps tk (by decide)) pt ho hn ((tk.1 _ (by decide)).trans b₂) tc)
       fun u ⟨uc, uk, r, um, ur⟩ => ⟨tk.trans uk, ?_, uc, ?_⟩
     · rw [um]
       exact (tm.mono (by omega_arith) (by omega_arith)).trans
         ((writeW_outside _ _ _ (by omega_arith)).mono (by omega_arith) (by omega_arith))
-    · have la : limbs t.mem base a n = limbs s.mem base a n :=
-        congrArg BitVec.toNat (tm.word (by omega_arith) (by omega_arith))
+    · have la : limbs t.mem base PA n = limbs s.mem base PA n :=
+        congrArg BitVec.toNat (tm.word (by rw [hPA]; omega_arith) (by rw [hPA]; omega_arith))
       have low : num (limbs u.mem base o) n = num (limbs t.mem base o) n := num_congr fun k hk => by
         show (word u.mem base (o + 4 * k)).toNat = _
         rw [um, word_write t.mem base (by omega_arith) (by omega_arith), ite_eq_right (by omega_arith)]
@@ -397,7 +392,7 @@ theorem mulA24_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat} (hp : 
         ← Nat.mul_add, ur, Nat.mul_add, Nat.mul_add 39081, ← tv, Nat.mul_left_comm]
       omega_arith
   change WP isa (.block (List.flatMap a24Step (List.range 14) ++
-    (([.alu .test .ecx (.reg .ecx)] : List Instr) ++ foldChain .adc))) t₂ _
+    (([.alu .test .ecx (.reg .ecx)] : List Instr) ++ foldChain .adc .esi))) t₂ _
   rw [WP.block_append_iff]
   refine WP.mono (wp_range_flatMap (M := isa) (N := 14) inv step 14 (by decide) t₂
     ⟨Keeps.refl _ _, by rw [m₂]; exact Outside.refl _ _ _ _, by rw [u₂.gpr]; decide, by
@@ -406,27 +401,11 @@ theorem mulA24_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat} (hp : 
   have k₄ : Keeps [.eax, .ecx, .edx] t₂ (arithFlags t₃ (t₃.gpr .ecx &&& t₃.gpr .ecx) false false) :=
     k₃.trans ⟨fun _ _ => rfl, rfl, rfl⟩
   refine WP.mono (foldChain_ok (.inl rfl) (hs₂.of_keeps k₄ (by decide)) ho
-    (by rw [k₄.1 _ (by decide), k₄.1 _ (by decide)]; exact p₂.o) rfl (c := (t₃.gpr .ecx).toNat)
+    (by rw [k₄.1 _ (by decide), k₄.1 _ (by decide)]; exact p₂) rfl (c := (t₃.gpr .ecx).toNat)
     (by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]; rfl) (BitVec.isLt _)) fun t₅ ⟨r₅, m₅, k₅⟩ =>
     ⟨?_, m₃.trans m₅, k₂.trans ((k₄.mono (by decide)).trans (k₅.mono (by decide)))⟩
   rw [folded_add r₅ (fe_lt _ _ _) (by omega_using [c₃])]
   rw [pow14] at v₃
   exact congrArg (· % Spec.X448.P) v₃
-
-theorem a24Body_ok {s : State} {base : Addr} {o a : Nat} (hc : FnCtx s base 3 o a) (hoa : SlotApart o a) :
-    WP isa (.block (argPtr .esi 2 ++ argPtr .ebp 1 ++ mulA24)) s fun t =>
-      FnPost base o s t ∧ F t.mem base o = Spec.X448.a24 * F s.mem base a := by
-  rw [List.append_assoc, WP.block_append_iff]
-  refine WP.mono (argPtr_ok hc.args (by decide) (by decide) hc.argA) fun t₁ ⟨p₁, m₁, k₁⟩ => ?_
-  obtain ⟨a₁, g₁⟩ := hc.args.keep (k₁.1 _ (by decide)) k₁.2.1 k₁.2.2 (by rw [m₁]; exact Outside.refl _ _ _ _)
-  rw [WP.block_append_iff]
-  refine WP.mono (argPtr_ok a₁ (i := 1) (by decide) (by decide) ((g₁ 1 (by decide)).trans hc.argO))
-    fun t₂ ⟨p₂, m₂, k₂⟩ => ?_
-  have k₁₂ : Keeps [.esi, .ebp] s t₂ := (k₁.mono (by decide)).trans (k₂.mono (by decide))
-  refine WP.mono (mulA24_ok (hc.scr.of_keeps k₁₂ (by decide)) ⟨p₂, ?_⟩ hc.slotO hc.slotA hoa)
-    fun t₃ ⟨v₃, m₃, k₃⟩ => ⟨⟨(k₁₂.mono (by decide)).trans (k₃.mono (by decide)), ?_⟩, ?_⟩
-  · rw [k₂.1 .esi (by decide), p₁, k₂.1 .edi (by decide)]
-  · rw [m₂, m₁] at m₃; exact FieldMem.output m₃
-  · rw [m₂, m₁] at v₃; exact toFe_a24 v₃
 
 end VG.Proof.X448.X86
