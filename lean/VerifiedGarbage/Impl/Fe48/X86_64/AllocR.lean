@@ -32,6 +32,8 @@ structure ASR where
   want : List (Nat × Nat) := []
   /-- Slots whose values are dead. -/
   fslots : List Nat := []
+  /-- Whether a multiplication may take a factor from its slot. -/
+  memMadd : Bool := true
 
 /-- The register of `v`, if it has one. -/
 def ASR.regOf (a : ASR) (v : Nat) : Option Nat := (a.reg.find? fun e => e.1 == v).map (·.2.1)
@@ -111,9 +113,9 @@ def ASR.stepCore (c : Cfg) (a : ASR) (op : Op) (idx : Nat) (ann : Option Nat × 
   let srcs := op.srcs
   let nexts := srcs.zip ann.2
   let dying := (nexts.filter fun e => e.2.isNone).map (·.1) |>.eraseDups
-  -- a multiplication's factor that has no register is taken from its slot, but on `zmm` registers, whose
+  -- a multiplication's factor that has no register is taken from its slot (where `memMadd`), but on `zmm` registers, whose
   -- products take no factor from memory in the model, it is loaded first
-  let msrc : Option Nat := match !c.z, op with
+  let msrc : Option Nat := match a.memMadd && !c.z, op with
     | true, .madd _ acc x y =>
       let inSlot := fun v => (a.regOf v).isNone && (find a.slot v).isSome && !(acc == some v)
       if inSlot y && !(x == y) then some y else if inSlot x then some x else none
@@ -225,8 +227,8 @@ register given with it; a new piece starts before each operation of `cuts`,
 and with the pieces come the places, there, of the values given with it (a
 value that has a register then is no longer taken to be in its slot, so that
 each has one place). -/
-def allocCuts (c : Cfg) (ops : List Op) (cuts : List (Nat × List Nat)) (outs : List (Nat × Nat)) :
-    List (List Instr) × List (List Loc) :=
+def allocCuts (c : Cfg) (ops : List Op) (cuts : List (Nat × List Nat)) (outs : List (Nat × Nat))
+    (memMadd : Bool := true) : List (List Instr) × List (List Loc) :=
   let ov := outs.map (·.1)
   let ann := annOf ops ov
   let oa := ops.zip ann
@@ -234,7 +236,7 @@ def allocCuts (c : Cfg) (ops : List Op) (cuts : List (Nat × List Nat)) (outs : 
   let live : List (Nat × Nat × Nat) := oa.zipIdx.filterMap fun ((op, an), idx) => match op, an.1 with
     | .reg r, some n => some (idx, r, n)
     | _, _ => none
-  let a : ASR := ⟨live, [], (List.range 32).filter fun r => !(live.any fun e => e.2.1 == r), 0, [], wants ops outs, []⟩
+  let a : ASR := ⟨live, [], (List.range 32).filter fun r => !(live.any fun e => e.2.1 == r), 0, [], wants ops outs, [], memMadd⟩
   let (a, ps, ls) := allocGo c cuts oa 0 (a, [], [])
   let a := outs.foldl (fun a o => a.ensure c o.1 atEnd ov) a
   let ms := outs.filterMap fun o =>
@@ -245,7 +247,7 @@ def allocCuts (c : Cfg) (ops : List Op) (cuts : List (Nat × List Nat)) (outs : 
   (((a.out.reverse ++ pmove c.z tmp (2 * ms.length + 1) ms) :: ps).reverse, ls.reverse)
 
 /-- The code of a block in one piece. -/
-def alloc (c : Cfg) (ops : List Op) (outs : List (Nat × Nat)) : List Instr :=
-  (allocCuts c ops [] outs).1.flatten
+def alloc (c : Cfg) (ops : List Op) (outs : List (Nat × Nat)) (memMadd : Bool := true) : List Instr :=
+  (allocCuts c ops [] outs memMadd).1.flatten
 
 end VG.Impl.Fe48.X86_64.AllocR
