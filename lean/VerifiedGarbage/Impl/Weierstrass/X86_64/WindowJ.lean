@@ -14,7 +14,8 @@ and the complete addition's 29 field additions and 3 of its products.
 The table of `Window.lean` (`build`, projective) is brought into affine
 coordinates by one inversion (`normTbl`, Montgomery's trick: the prefix
 products of the entries' `Z`, the inversion `inv` of the last, then back
-from entry `8`). For a curve whose points all have order `n` (prime), an
+from entry `8`, entries `8` to `3` in a loop where the products are calls,
+`backL`). For a curve whose points all have order `n` (prime), an
 iteration's addition `[16 e]P + [d]P` for `|d| ≤ 8` has operands that are
 neither equal nor opposite, unless one of them is `O`, as long as
 `16 e + 8 < n`: which holds of every digit but the last. So each iteration
@@ -77,13 +78,75 @@ def backStep (m : Nat) : Prog isa :=
 /-- Entry `1`, by `E.x = Z_1^(p-2)`. -/
 def backOne : Prog isa := .seq (mulTx K (K.tblPt 1).x K.E.x) (mulTx K (K.tblPt 1).y K.E.x)
 
+/-- An offset of a product by a call: `.inl o`, the offset `o`, or
+`.inr (k3, d)`: `rbx + d`, or `3 rbx + d` if `k3`. -/
+abbrev ArgL := Nat ⊕ (Bool × Nat)
+
+/-- The offset `x` into `r`: `mov r32, o`, `lea r64, [rbx + d]` or
+`lea r64, [rbx + 2 rbx + d]`. -/
+def argL (r : Reg) : ArgL → Instr
+  | .inl o => .mov32 r (.imm (BitVec.ofNat 32 o))
+  | .inr (false, d) => .lea r { base := .rbx, disp := d }
+  | .inr (true, d) => .lea r { base := .rbx, index := some .rbx, scale := 2, disp := d }
+
+/-- `Mont.mulCall`, with offsets that may be `rbx` or `3 rbx` plus a constant (`ArgL`). -/
+def mulCallL (f : String) (body : Prog isa) (o a b : ArgL) : Prog isa :=
+  .seq (.block [argL .rsi o, argL .rdx a, argL .rcx b]) (.call f body)
+
+/-- Coordinate `c` of entry `m` is `3 rbx` plus this, for `rbx` at `c_{m-1}`
+(`t0 + 8 n (m - 3)`, `3 ≤ m ≤ 8`). -/
+def tblD (c : Nat) : Nat := K.tbl + 48 * K.M.n + 8 * K.M.n * c - 3 * K.S.t0
+
+/-- Whether `c_2 … c_7` are `t0 … t5` one after the other, the table past
+three times `t0`, and `t0` past `8 n`: what `backStepL` addresses them by. -/
+def layoutL : Bool :=
+  K.S.t1 == K.S.t0 + 8 * K.M.n && K.S.t2 == K.S.t0 + 16 * K.M.n && K.S.t3 == K.S.t0 + 24 * K.M.n &&
+    K.S.t4 == K.S.t0 + 32 * K.M.n && K.S.t5 == K.S.t0 + 40 * K.M.n && decide (8 * K.M.n ≤ K.S.t0) &&
+    decide (3 * K.S.t0 ≤ K.tbl + 48 * K.M.n)
+
+/-- Whether the products of `backStep m` are calls of `vg_<curve>_mul_mod_p`
+(`Mont.lowArgs`). -/
+def backLowL (m : Nat) : Bool :=
+  Mont.lowArgs K.M.n K.D.x K.E.x (prodSl K (m - 1)) && Mont.lowArgs K.M.n K.E.x K.E.x (K.tblPt m).z &&
+    Mont.lowArgs K.M.n (K.tblPt m).x (K.tblPt m).x K.D.x && Mont.lowArgs K.M.n (K.tblPt m).y (K.tblPt m).y K.D.x
+
+/-- The function of the products (`Mont.callOf`), if every product of
+`backStep m` for `3 ≤ m ≤ 8` is a call of it (`backLowL`), `M` has no other
+(`Mod.fn`), and the slots are laid out for the loop (`layoutL`). -/
+def callL : Option (String × Prog isa) :=
+  match Mont.callOf K.M with
+  | some fb => if K.M.fn.isNone && layoutL K && (List.range 6).all (fun i => backLowL K (8 - i)) then some fb
+      else none
+  | none => none
+
+/-- `backStep m`, for `3 ≤ m ≤ 8`, by calls of `f` (`body`), from `rbx` at
+`c_{m-1}`: entry `m`'s slots at `3 rbx` plus a constant (`tblD`); then `rbx`
+at `c_{m-2}`, compared with the slot below `c_2`. -/
+def backStepL (f : String) (body : Prog isa) : Prog isa :=
+  progs [mulCallL f body (.inl K.D.x) (.inl K.E.x) (.inr (false, 0)),
+    mulCallL f body (.inl K.E.x) (.inl K.E.x) (.inr (true, tblD K 2)),
+    mulCallL f body (.inr (true, tblD K 0)) (.inr (true, tblD K 0)) (.inl K.D.x),
+    mulCallL f body (.inr (true, tblD K 1)) (.inr (true, tblD K 1)) (.inl K.D.x),
+    .block [.alu .sub .rbx (.imm (BitVec.ofNat 32 (8 * K.M.n))),
+      .alu .cmp .rbx (.imm (BitVec.ofNat 32 (K.S.t0 - 8 * K.M.n)))]]
+
+/-- The entries' `X` and `Y` by their `Z^(p-2)`, from entry `8` down to `2`:
+where the products are calls (`callL`), entries `8` down to `3` in a loop
+over `rbx` (`backStepL`), whose calls dominate its cost, then entry `2`;
+else written out. -/
+def backL : Prog isa :=
+  match callL K with
+  | some (f, body) => .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (prodSl K 7)))])
+      (.seq (.loop (backStepL K f body) .ne) (backStep K 2))
+  | none => seqRange (fun i => backStep K (8 - i)) 7
+
 /-- The table into affine coordinates, by one inversion (Montgomery's
 trick): `Z_1` copied into `D.z`, the prefix products, `inv` (`E.x =
-R.z^(p-2)`), the entries' `X` and `Y` by their `Z^(p-2)` from entry `8`, and
-every `Z` one. -/
+R.z^(p-2)`), the entries' `X` and `Y` by their `Z^(p-2)` from entry `8`
+(`backL`), and every `Z` one. -/
 def normTbl (inv : Prog isa) : Prog isa :=
   .seq (.block (copy K.M.n K.D.z (K.tblPt 1).z)) <| .seq (seqRange (prodStep K) 7) <| .seq inv <|
-  .seq (seqRange (fun i => backStep K (8 - i)) 7) <| .seq (backOne K) <|
+  .seq (backL K) <| .seq (backOne K) <|
   .block ((List.range 8).flatMap fun i => setConst K.M.n (K.tblPt (i + 1)).z K.one)
 
 /-- A pair of Jacobian doublings, `a` into `b` and back, with the public

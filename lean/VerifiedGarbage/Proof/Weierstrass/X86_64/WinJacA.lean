@@ -626,9 +626,6 @@ theorem argRes_inr {s : State} {B k o : Nat} {d : Int} (hb : s.gpr .rbx = BitVec
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
   omega_arith
 
-theorem exec_mov32_immB (r : Reg) (v : BitVec 32) (s : State) :
-    isa.exec (.mov32 r (.imm v)) s = some (s.setReg32 r v) := rfl
-
 theorem argR_exec {r : Reg} {x : JacWinCfg.ArgR} {s : State} {o : Nat} (h : ArgRes s x o) :
     isa.exec (JacWinCfg.argR r x) s = some (s.setReg32 r (BitVec.ofNat 32 o)) := by
   cases x with
@@ -679,23 +676,6 @@ theorem callR_some {f : String} {body : Prog isa} (h : K.callR = some (f, body))
     · cases h
   · cases h
 
-theorem opProg_mul_call {f : String} {body : Prog isa} {M : Mod} (hc : Mont.callOf M = some (f, body))
-    (hfn : M.fn = none) {o a b : Nat} (hl : Mont.lowArgs M.n o a b = true) :
-    opProg M (.mul o a b) = Mont.mulCall f body o a b := by
-  simp only [opProg, fnCall?, hfn, Option.bind_none, Option.getD_none, opCall?, hc, hl, ↓reduceIte,
-    Option.getD_some]
-
-/-- The offsets of the six-word products, below `2^31`. -/
-theorem lowArgs6_lt {o a b : Nat} (h : Mont.lowArgs 6 o a b = true) : o < 2 ^ 31 ∧ a < 2 ^ 31 ∧ b < 2 ^ 31 := by
-  simp only [Mont.lowArgs, show ¬ (6 = 9) by decide, ↓reduceIte, Bool.and_eq_true, Bool.or_eq_true,
-    decide_eq_true_eq] at h
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  simp only [Mont.fnTmp6] at h1 h2 h3
-  refine ⟨?_, ?_, ?_⟩
-  · rcases h1 with h | h <;> omega_using [h]
-  · rcases h2 with h | h <;> omega_using [h]
-  · rcases h3 with h | h <;> omega_using [h]
-
 /-- `slotMulJ_ok` for a product by a call whose offsets may be `rbx` plus a
 constant (`mulCallR`). -/
 theorem slotMulR_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {f : String}
@@ -733,49 +713,6 @@ theorem BackInvJ.of_mem {rs : List Reg} (hrdi : .rdi ∉ rs) {base : Addr} {u₀
     by rw [hm]; exact I.ex_lt, (tmv_congr (x := K.E.x) (t := t') (s := t) (by rw [hm])).trans I.ex,
     fun j h1 h2 => (I.done j h1 h2).congr (by rw [hm]) (by rw [hm]),
     fun x hx hb h => by rw [hm]; exact I.same x hx hb h⟩
-
-/-- `sub rbx, d` then `cmp rbx, k`, for `rbx = x ≥ d`. -/
-theorem subCmpRbx_ok (s : State) {x d k : Nat} (hx : x < 2 ^ 31) (hd : d ≤ x) (hd' : d < 2 ^ 31)
-    (hk : k < 2 ^ 31) (hb : s.gpr .rbx = BitVec.ofNat 64 x) :
-    WP isa (.block [.alu .sub .rbx (.imm (BitVec.ofNat 32 d)), .alu .cmp .rbx (.imm (BitVec.ofNat 32 k))]) s
-      fun s' => s'.gpr .rbx = BitVec.ofNat 64 (x - d) ∧ s'.zf = some (decide (x - d = k)) ∧
-        s'.mem = s.mem ∧ KeepRegs [.rbx] s s' := by
-  rw [show ([.alu .sub .rbx (.imm (BitVec.ofNat 32 d)), .alu .cmp .rbx (.imm (BitVec.ofNat 32 k))] : List Instr) =
-    [.alu .sub .rbx (.imm (BitVec.ofNat 32 d))] ++ [.alu .cmp .rbx (.imm (BitVec.ofNat 32 k))] from rfl,
-    WP.block_append_iff]
-  have hsub : WP isa (.block [.alu .sub .rbx (.imm (BitVec.ofNat 32 d))]) s fun s' =>
-      s'.gpr .rbx = BitVec.ofNat 64 (x - d) ∧ Keeps [.rbx] s s' := by
-    apply WP.of_runBlock
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some,
-      RegUpd.gpr_setReg, ite_true, Option.some.injEq, exists_eq_left', hb]
-    refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
-    · have e : (BitVec.ofNat 32 d).signExtend 64 = BitVec.ofNat 64 d := by
-        apply BitVec.eq_of_toNat_eq
-        rw [BitVec.toNat_signExtend]
-        simp [BitVec.toNat_ofNat, BitVec.msb_eq_decide]
-        split <;> omega_arith
-      rw [e]
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-      omega_arith
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
-  refine WP.mono hsub fun t ⟨bt, kt⟩ => WP.mono (cmpRbxImm_ok t (by omega_arith) hk bt)
-    fun t' ⟨zt, kt'⟩ => ⟨by rw [kt'.1 _ (by simp)]; exact bt, zt, by rw [kt'.2.1, kt.2.1],
-      ⟨fun r hr => by rw [kt'.1 r (by simp), kt.1 r hr], by rw [kt'.2.2.1, kt.2.2.1], by rw [kt'.2.2.2, kt.2.2.2]⟩⟩
-
-/-- `mov ebx, v`. -/
-theorem movRbxB_ok (s : State) {v : Nat} (hv : v < 2 ^ 32) :
-    WP isa (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 v))]) s fun s' =>
-      s'.gpr .rbx = BitVec.ofNat 64 v ∧ s'.mem = s.mem ∧ KeepRegs [.rbx] s s' := by
-  rw [WP.block_cons_iff, exec_mov32_immB]
-  refine ⟨_, rfl, WP.block_nil ⟨?_, rfl, fun r hr => ?_, rfl, rfl⟩⟩
-  · show (BitVec.ofNat 32 v).setWidth 64 = BitVec.ofNat 64 v
-    apply BitVec.eq_of_toNat_eq
-    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-    omega_arith
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    exact RegUpd.gpr_setReg_of_ne s _ hr
 
 /-- Entry `m = 16 - i` (`3 ≤ m`) by `backStepR`, from `rbx` at `c_{m-1}`; then
 `rbx` at `c_{m-2}`, and `ZF` of `m = 3`. -/

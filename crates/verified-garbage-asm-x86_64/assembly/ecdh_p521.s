@@ -6537,102 +6537,27 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+5680], rax
 	mov rax, QWORD PTR [rdi+4840]
 	mov QWORD PTR [rdi+5688], rax
+	mov ebx, 2080
+23:
 	mov esi, 1288
 	mov edx, 1504
-	mov ecx, 2080
+	lea rcx, QWORD PTR [rbx]
 	call {vg_p521_mul_mod_p}
 	mov esi, 1504
 	mov edx, 1504
-	mov ecx, 7768
+	lea rcx, QWORD PTR [rbx+rbx*2+1528]
 	call {vg_p521_mul_mod_p}
-	mov esi, 7624
-	mov edx, 7624
+	lea rsi, QWORD PTR [rbx+rbx*2+1384]
+	lea rdx, QWORD PTR [rbx+rbx*2+1384]
 	mov ecx, 1288
 	call {vg_p521_mul_mod_p}
-	mov esi, 7696
-	mov edx, 7696
+	lea rsi, QWORD PTR [rbx+rbx*2+1456]
+	lea rdx, QWORD PTR [rbx+rbx*2+1456]
 	mov ecx, 1288
 	call {vg_p521_mul_mod_p}
-	mov esi, 1288
-	mov edx, 1504
-	mov ecx, 2008
-	call {vg_p521_mul_mod_p}
-	mov esi, 1504
-	mov edx, 1504
-	mov ecx, 7552
-	call {vg_p521_mul_mod_p}
-	mov esi, 7408
-	mov edx, 7408
-	mov ecx, 1288
-	call {vg_p521_mul_mod_p}
-	mov esi, 7480
-	mov edx, 7480
-	mov ecx, 1288
-	call {vg_p521_mul_mod_p}
-	mov esi, 1288
-	mov edx, 1504
-	mov ecx, 1936
-	call {vg_p521_mul_mod_p}
-	mov esi, 1504
-	mov edx, 1504
-	mov ecx, 7336
-	call {vg_p521_mul_mod_p}
-	mov esi, 7192
-	mov edx, 7192
-	mov ecx, 1288
-	call {vg_p521_mul_mod_p}
-	mov esi, 7264
-	mov edx, 7264
-	mov ecx, 1288
-	call {vg_p521_mul_mod_p}
-	mov esi, 1288
-	mov edx, 1504
-	mov ecx, 1864
-	call {vg_p521_mul_mod_p}
-	mov esi, 1504
-	mov edx, 1504
-	mov ecx, 7120
-	call {vg_p521_mul_mod_p}
-	mov esi, 6976
-	mov edx, 6976
-	mov ecx, 1288
-	call {vg_p521_mul_mod_p}
-	mov esi, 7048
-	mov edx, 7048
-	mov ecx, 1288
-	call {vg_p521_mul_mod_p}
-	mov esi, 1288
-	mov edx, 1504
-	mov ecx, 1792
-	call {vg_p521_mul_mod_p}
-	mov esi, 1504
-	mov edx, 1504
-	mov ecx, 6904
-	call {vg_p521_mul_mod_p}
-	mov esi, 6760
-	mov edx, 6760
-	mov ecx, 1288
-	call {vg_p521_mul_mod_p}
-	mov esi, 6832
-	mov edx, 6832
-	mov ecx, 1288
-	call {vg_p521_mul_mod_p}
-	mov esi, 1288
-	mov edx, 1504
-	mov ecx, 1720
-	call {vg_p521_mul_mod_p}
-	mov esi, 1504
-	mov edx, 1504
-	mov ecx, 6688
-	call {vg_p521_mul_mod_p}
-	mov esi, 6544
-	mov edx, 6544
-	mov ecx, 1288
-	call {vg_p521_mul_mod_p}
-	mov esi, 6616
-	mov edx, 6616
-	mov ecx, 1288
-	call {vg_p521_mul_mod_p}
+	sub rbx, 72
+	cmp rbx, 1648
+	jne 23b
 	mov esi, 1288
 	mov edx, 1504
 	mov ecx, 1432
@@ -6777,10 +6702,10 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+1272], rax
 	mov QWORD PTR [rdi+1280], rax
 	mov ebx, 131
-23:
+24:
 	sub rbx, 1
 	add rbx, 16384
-24:
+25:
 	call {vg_p521_ecdh_double}
 	mov rax, QWORD PTR [rdi+1288]
 	mov QWORD PTR [rdi+1072], rax
@@ -6838,9 +6763,9 @@ vg_ecdh_p521:
 	mov QWORD PTR [rdi+1280], rax
 	sub rbx, 4096
 	cmp rbx, 4096
-	jae 24b
+	jae 25b
 	test rbx, rbx
-	je 25f
+	je 26f
 	call {vg_p521_win_entry}
 	mov esi, 1720
 	mov edx, 1216
@@ -7538,9 +7463,9 @@ vg_ecdh_p521:
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+1280], rax
-25:
+26:
 	test rbx, rbx
-	jne 23b
+	jne 24b
 	mov esi, 1288
 	mov edx, 1072
 	mov ecx, 1216

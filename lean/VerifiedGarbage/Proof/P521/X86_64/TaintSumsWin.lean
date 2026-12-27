@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.P521.X86_64.TaintSumsBase
 public import VerifiedGarbage.Proof.P521.X86_64.FieldTmpl
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.P521.X86_64.TaintSumsBase
 meta import VerifiedGarbage.Proof.P521.X86_64.FieldTmpl
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -36,10 +38,27 @@ theorem winK_quad : WinCfg.quadJ winK = WinCfg.quadG winK := by rw [WinCfg.quadJ
 theorem winK_madd : WinCfg.maddP winK = fprogB winK.M (maddJ winK.S winK.R winK.E winK.D) := by
   rw [WinCfg.maddP, winK_lazy]; rfl
 
+theorem winK_callOf : Impl.Weierstrass.X86_64.Mont.callOf winK.M =
+    some ("vg_p521_mul_mod_p", Impl.Weierstrass.X86_64.Mont.mulFn) := by kernel_rfl
+
+/-- The table's normalization makes entries `8` to `3` in a loop (`WinCfg.backL`). -/
+theorem winK_callL : WinCfg.callL winK = some ("vg_p521_mul_mod_p", Impl.Weierstrass.X86_64.Mont.mulFn) := by
+  kernel_rfl
+
+/-- A product of the loop of `WinCfg.backL` without its displacements: its
+arguments', then the call of the templates (`FieldTmpl.call`). -/
+theorem winK_mulCallL_erase (xo xa xb : WinCfg.ArgL) :
+    Code.mapBlocks Instr.erase (WinCfg.mulCallL "vg_p521_mul_mod_p" Impl.Weierstrass.X86_64.Mont.mulFn xo xa xb) =
+      .seq (.block [(WinCfg.argL .rsi xo).erase, (WinCfg.argL .rdx xa).erase, (WinCfg.argL .rcx xb).erase])
+        (match p521T.call with | .seq _ c => c | c => c) := by
+  rw [← winK_ok.call _ _ winK_callOf 0 8 16]; rfl
+
 taint_summary winBuildJSum : taintS τB winBuildJ
 taint_summary_map winNormJSum : taintS τB winNormJ via taintS_eraseInv
   (by simp only [winNormJ, WinCfg.normTbl, WinCfg.seqRange, WinCfg.prodStep, WinCfg.backStep,
-    WinCfg.backOne, WinCfg.mulTb, WinCfg.mulTx, Code.mapBlocks, winK_ok.fprogB]; rfl :
+    WinCfg.backOne, WinCfg.mulTb, WinCfg.mulTx, WinCfg.backL, winK_callL, WinCfg.backStepL, progs,
+    Code.mapBlocks, winK_ok.fprogB]; rw [winK_mulCallL_erase, winK_mulCallL_erase, winK_mulCallL_erase,
+    winK_mulCallL_erase] :
     Code.mapBlocks Instr.erase winNormJ = _)
 taint_summary_map winLoopJSum : taintS τL winLoopJ via taintS_eraseInv
   (by simp only [winLoopJ, WinCfg.stepJ, winK_quad, WinCfg.quadG, WinCfg.dblCopy, id, WinCfg.sumJ, winK_madd, Code.mapBlocks,
