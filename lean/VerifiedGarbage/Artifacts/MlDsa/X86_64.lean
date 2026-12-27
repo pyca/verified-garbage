@@ -107,32 +107,38 @@ def artifactsFor (v : ArithImpl) (k : Proof.Sha3.X86_64.Scrub.Variant) : List (A
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Fn.signEntry (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa44 .encoded
     verified := Proof.MlDsa.X86_64.SignScrub.sign44_scrubbed v k
-    spSafe := Proof.MlDsa.X86_64.SignScrub.sign44_spSafe v k },
+    spSafe := Proof.MlDsa.X86_64.SignScrub.sign44_spSafe v k
+    publicOutOk := Proof.MlDsa.X86_64.SignScrub.sign44_public v k },
   Spec.MlDsa.sign65Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Fn.signEntry (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa65 .encoded
     verified := Proof.MlDsa.X86_64.SignScrub.sign65_scrubbed v k
-    spSafe := Proof.MlDsa.X86_64.SignScrub.sign65_spSafe v k },
+    spSafe := Proof.MlDsa.X86_64.SignScrub.sign65_spSafe v k
+    publicOutOk := Proof.MlDsa.X86_64.SignScrub.sign65_public v k },
   Spec.MlDsa.sign87Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Fn.signEntry (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa87 .encoded
     verified := Proof.MlDsa.X86_64.SignScrub.sign87_scrubbed v k
-    spSafe := Proof.MlDsa.X86_64.SignScrub.sign87_spSafe v k },
+    spSafe := Proof.MlDsa.X86_64.SignScrub.sign87_spSafe v k
+    publicOutOk := Proof.MlDsa.X86_64.SignScrub.sign87_public v k },
   Spec.MlDsa.matrixSign44Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Fn.signEntry (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa44 .matrix
     verified := Proof.MlDsa.X86_64.SignScrub.matrixSign44_scrubbed v k
-    spSafe := Proof.MlDsa.X86_64.SignScrub.matrixSign44_spSafe v k },
+    spSafe := Proof.MlDsa.X86_64.SignScrub.matrixSign44_spSafe v k
+    publicOutOk := Proof.MlDsa.X86_64.SignScrub.matrixSign44_public v k },
   Spec.MlDsa.matrixSign65Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Fn.signEntry (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa65 .matrix
     verified := Proof.MlDsa.X86_64.SignScrub.matrixSign65_scrubbed v k
-    spSafe := Proof.MlDsa.X86_64.SignScrub.matrixSign65_spSafe v k },
+    spSafe := Proof.MlDsa.X86_64.SignScrub.matrixSign65_spSafe v k
+    publicOutOk := Proof.MlDsa.X86_64.SignScrub.matrixSign65_public v k },
   Spec.MlDsa.matrixSign87Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Fn.signEntry (v.level.join k.callee.vec) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa87 .matrix
     verified := Proof.MlDsa.X86_64.SignScrub.matrixSign87_scrubbed v k
-    spSafe := Proof.MlDsa.X86_64.SignScrub.matrixSign87_spSafe v k }]
+    spSafe := Proof.MlDsa.X86_64.SignScrub.matrixSign87_spSafe v k
+    publicOutOk := Proof.MlDsa.X86_64.SignScrub.matrixSign87_public v k }]
 
 def artifacts : List (Artifact X86_64.target) :=
   VG.Proof.Variants.MlDsaArith.X86_64.withKeccak.flatMap fun (v, k) => artifactsFor v k
@@ -150,32 +156,38 @@ def artifactsFor (v : ArithImpl) (k : Proof.Sha3.X86_64.Scrub.Variant) : List (A
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Fn.signMessage (v.level.join k.callee.vec) ("vg_mldsa44_sign_message_core" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa44 .encoded
     verified := Proof.MlDsa.X86_64.SignScrub.signMessage44_scrubbed v k ("vg_mldsa44_sign_message_core" ++ v.code.sfx)
-    spSafe := Proof.MlDsa.X86_64.SignScrub.signMessage44_spSafe v k ("vg_mldsa44_sign_message_core" ++ v.code.sfx) },
+    spSafe := Proof.MlDsa.X86_64.SignScrub.signMessage44_spSafe v k ("vg_mldsa44_sign_message_core" ++ v.code.sfx)
+    publicOutOk := Proof.MlDsa.X86_64.SignScrub.signMessage44_public v k ("vg_mldsa44_sign_message_core" ++ v.code.sfx) },
   Spec.MlDsa.signMessage65Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Fn.signMessage (v.level.join k.callee.vec) ("vg_mldsa65_sign_message_core" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa65 .encoded
     verified := Proof.MlDsa.X86_64.SignScrub.signMessage65_scrubbed v k ("vg_mldsa65_sign_message_core" ++ v.code.sfx)
-    spSafe := Proof.MlDsa.X86_64.SignScrub.signMessage65_spSafe v k ("vg_mldsa65_sign_message_core" ++ v.code.sfx) },
+    spSafe := Proof.MlDsa.X86_64.SignScrub.signMessage65_spSafe v k ("vg_mldsa65_sign_message_core" ++ v.code.sfx)
+    publicOutOk := Proof.MlDsa.X86_64.SignScrub.signMessage65_public v k ("vg_mldsa65_sign_message_core" ++ v.code.sfx) },
   Spec.MlDsa.signMessage87Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Fn.signMessage (v.level.join k.callee.vec) ("vg_mldsa87_sign_message_core" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa87 .encoded
     verified := Proof.MlDsa.X86_64.SignScrub.signMessage87_scrubbed v k ("vg_mldsa87_sign_message_core" ++ v.code.sfx)
-    spSafe := Proof.MlDsa.X86_64.SignScrub.signMessage87_spSafe v k ("vg_mldsa87_sign_message_core" ++ v.code.sfx) },
+    spSafe := Proof.MlDsa.X86_64.SignScrub.signMessage87_spSafe v k ("vg_mldsa87_sign_message_core" ++ v.code.sfx)
+    publicOutOk := Proof.MlDsa.X86_64.SignScrub.signMessage87_public v k ("vg_mldsa87_sign_message_core" ++ v.code.sfx) },
   Spec.MlDsa.matrixSignMessage44Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Fn.signMessage (v.level.join k.callee.vec) ("vg_mldsa44_sign_message_prepared_matrix_core" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa44 .matrix
     verified := Proof.MlDsa.X86_64.SignScrub.matrixSignMessage44_scrubbed v k ("vg_mldsa44_sign_message_prepared_matrix_core" ++ v.code.sfx)
-    spSafe := Proof.MlDsa.X86_64.SignScrub.matrixSignMessage44_spSafe v k ("vg_mldsa44_sign_message_prepared_matrix_core" ++ v.code.sfx) },
+    spSafe := Proof.MlDsa.X86_64.SignScrub.matrixSignMessage44_spSafe v k ("vg_mldsa44_sign_message_prepared_matrix_core" ++ v.code.sfx)
+    publicOutOk := Proof.MlDsa.X86_64.SignScrub.matrixSignMessage44_public v k ("vg_mldsa44_sign_message_prepared_matrix_core" ++ v.code.sfx) },
   Spec.MlDsa.matrixSignMessage65Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Fn.signMessage (v.level.join k.callee.vec) ("vg_mldsa65_sign_message_prepared_matrix_core" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa65 .matrix
     verified := Proof.MlDsa.X86_64.SignScrub.matrixSignMessage65_scrubbed v k ("vg_mldsa65_sign_message_prepared_matrix_core" ++ v.code.sfx)
-    spSafe := Proof.MlDsa.X86_64.SignScrub.matrixSignMessage65_spSafe v k ("vg_mldsa65_sign_message_prepared_matrix_core" ++ v.code.sfx) },
+    spSafe := Proof.MlDsa.X86_64.SignScrub.matrixSignMessage65_spSafe v k ("vg_mldsa65_sign_message_prepared_matrix_core" ++ v.code.sfx)
+    publicOutOk := Proof.MlDsa.X86_64.SignScrub.matrixSignMessage65_public v k ("vg_mldsa65_sign_message_prepared_matrix_core" ++ v.code.sfx) },
   Spec.MlDsa.matrixSignMessage87Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Fn.signMessage (v.level.join k.callee.vec) ("vg_mldsa87_sign_message_prepared_matrix_core" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa87 .matrix
     verified := Proof.MlDsa.X86_64.SignScrub.matrixSignMessage87_scrubbed v k ("vg_mldsa87_sign_message_prepared_matrix_core" ++ v.code.sfx)
-    spSafe := Proof.MlDsa.X86_64.SignScrub.matrixSignMessage87_spSafe v k ("vg_mldsa87_sign_message_prepared_matrix_core" ++ v.code.sfx) }]
+    spSafe := Proof.MlDsa.X86_64.SignScrub.matrixSignMessage87_spSafe v k ("vg_mldsa87_sign_message_prepared_matrix_core" ++ v.code.sfx)
+    publicOutOk := Proof.MlDsa.X86_64.SignScrub.matrixSignMessage87_public v k ("vg_mldsa87_sign_message_prepared_matrix_core" ++ v.code.sfx) }]
 
 def artifacts : List (Artifact X86_64.target) :=
   VG.Proof.Variants.MlDsaArith.X86_64.withKeccak.flatMap fun (v, k) => artifactsFor v k
@@ -193,32 +205,38 @@ def artifactsFor (v : ArithImpl) (k : Proof.Sha3.X86_64.Scrub.Variant) : List (A
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Deterministic.signMessage (v.level.join k.callee.vec) ("vg_mldsa44_sign_message_core" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa44 .encoded ("vg_mldsa44_sign_message_deterministic_body" ++ v.code.sfx)
     verified := Proof.MlDsa.X86_64.DetScrub.signMessageDeterministic44_scrubbed v k ("vg_mldsa44_sign_message_core" ++ v.code.sfx) ("vg_mldsa44_sign_message_deterministic_body" ++ v.code.sfx)
-    spSafe := Proof.MlDsa.X86_64.DetScrub.signMessageDeterministic44_spSafe v k ("vg_mldsa44_sign_message_core" ++ v.code.sfx) ("vg_mldsa44_sign_message_deterministic_body" ++ v.code.sfx) },
+    spSafe := Proof.MlDsa.X86_64.DetScrub.signMessageDeterministic44_spSafe v k ("vg_mldsa44_sign_message_core" ++ v.code.sfx) ("vg_mldsa44_sign_message_deterministic_body" ++ v.code.sfx)
+    publicOutOk := Proof.MlDsa.X86_64.DetScrub.signMessageDeterministic44_public v k ("vg_mldsa44_sign_message_core" ++ v.code.sfx) ("vg_mldsa44_sign_message_deterministic_body" ++ v.code.sfx) },
   Spec.MlDsa.signMessageDeterministic65Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Deterministic.signMessage (v.level.join k.callee.vec) ("vg_mldsa65_sign_message_core" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa65 .encoded ("vg_mldsa65_sign_message_deterministic_body" ++ v.code.sfx)
     verified := Proof.MlDsa.X86_64.DetScrub.signMessageDeterministic65_scrubbed v k ("vg_mldsa65_sign_message_core" ++ v.code.sfx) ("vg_mldsa65_sign_message_deterministic_body" ++ v.code.sfx)
-    spSafe := Proof.MlDsa.X86_64.DetScrub.signMessageDeterministic65_spSafe v k ("vg_mldsa65_sign_message_core" ++ v.code.sfx) ("vg_mldsa65_sign_message_deterministic_body" ++ v.code.sfx) },
+    spSafe := Proof.MlDsa.X86_64.DetScrub.signMessageDeterministic65_spSafe v k ("vg_mldsa65_sign_message_core" ++ v.code.sfx) ("vg_mldsa65_sign_message_deterministic_body" ++ v.code.sfx)
+    publicOutOk := Proof.MlDsa.X86_64.DetScrub.signMessageDeterministic65_public v k ("vg_mldsa65_sign_message_core" ++ v.code.sfx) ("vg_mldsa65_sign_message_deterministic_body" ++ v.code.sfx) },
   Spec.MlDsa.signMessageDeterministic87Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Deterministic.signMessage (v.level.join k.callee.vec) ("vg_mldsa87_sign_message_core" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa87 .encoded ("vg_mldsa87_sign_message_deterministic_body" ++ v.code.sfx)
     verified := Proof.MlDsa.X86_64.DetScrub.signMessageDeterministic87_scrubbed v k ("vg_mldsa87_sign_message_core" ++ v.code.sfx) ("vg_mldsa87_sign_message_deterministic_body" ++ v.code.sfx)
-    spSafe := Proof.MlDsa.X86_64.DetScrub.signMessageDeterministic87_spSafe v k ("vg_mldsa87_sign_message_core" ++ v.code.sfx) ("vg_mldsa87_sign_message_deterministic_body" ++ v.code.sfx) },
+    spSafe := Proof.MlDsa.X86_64.DetScrub.signMessageDeterministic87_spSafe v k ("vg_mldsa87_sign_message_core" ++ v.code.sfx) ("vg_mldsa87_sign_message_deterministic_body" ++ v.code.sfx)
+    publicOutOk := Proof.MlDsa.X86_64.DetScrub.signMessageDeterministic87_public v k ("vg_mldsa87_sign_message_core" ++ v.code.sfx) ("vg_mldsa87_sign_message_deterministic_body" ++ v.code.sfx) },
   Spec.MlDsa.matrixSignMessageDeterministic44Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Deterministic.signMessage (v.level.join k.callee.vec) ("vg_mldsa44_sign_message_prepared_matrix_core" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa44 .matrix ("vg_mldsa44_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx)
     verified := Proof.MlDsa.X86_64.DetScrub.matrixSignMessageDeterministic44_scrubbed v k ("vg_mldsa44_sign_message_prepared_matrix_core" ++ v.code.sfx) ("vg_mldsa44_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx)
-    spSafe := Proof.MlDsa.X86_64.DetScrub.matrixSignMessageDeterministic44_spSafe v k ("vg_mldsa44_sign_message_prepared_matrix_core" ++ v.code.sfx) ("vg_mldsa44_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx) },
+    spSafe := Proof.MlDsa.X86_64.DetScrub.matrixSignMessageDeterministic44_spSafe v k ("vg_mldsa44_sign_message_prepared_matrix_core" ++ v.code.sfx) ("vg_mldsa44_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx)
+    publicOutOk := Proof.MlDsa.X86_64.DetScrub.matrixSignMessageDeterministic44_public v k ("vg_mldsa44_sign_message_prepared_matrix_core" ++ v.code.sfx) ("vg_mldsa44_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx) },
   Spec.MlDsa.matrixSignMessageDeterministic65Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Deterministic.signMessage (v.level.join k.callee.vec) ("vg_mldsa65_sign_message_prepared_matrix_core" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa65 .matrix ("vg_mldsa65_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx)
     verified := Proof.MlDsa.X86_64.DetScrub.matrixSignMessageDeterministic65_scrubbed v k ("vg_mldsa65_sign_message_prepared_matrix_core" ++ v.code.sfx) ("vg_mldsa65_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx)
-    spSafe := Proof.MlDsa.X86_64.DetScrub.matrixSignMessageDeterministic65_spSafe v k ("vg_mldsa65_sign_message_prepared_matrix_core" ++ v.code.sfx) ("vg_mldsa65_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx) },
+    spSafe := Proof.MlDsa.X86_64.DetScrub.matrixSignMessageDeterministic65_spSafe v k ("vg_mldsa65_sign_message_prepared_matrix_core" ++ v.code.sfx) ("vg_mldsa65_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx)
+    publicOutOk := Proof.MlDsa.X86_64.DetScrub.matrixSignMessageDeterministic65_public v k ("vg_mldsa65_sign_message_prepared_matrix_core" ++ v.code.sfx) ("vg_mldsa65_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx) },
   Spec.MlDsa.matrixSignMessageDeterministic87Api.artifact X86_64.target {
     suffix := v.code.sfx
     code := Impl.MlDsa.X86_64.Deterministic.signMessage (v.level.join k.callee.vec) ("vg_mldsa87_sign_message_prepared_matrix_core" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (Proof.MlDsa.X86_64.Sign.primsWith v.code true k.callee) Spec.MlDsa.mlDsa87 .matrix ("vg_mldsa87_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx)
     verified := Proof.MlDsa.X86_64.DetScrub.matrixSignMessageDeterministic87_scrubbed v k ("vg_mldsa87_sign_message_prepared_matrix_core" ++ v.code.sfx) ("vg_mldsa87_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx)
-    spSafe := Proof.MlDsa.X86_64.DetScrub.matrixSignMessageDeterministic87_spSafe v k ("vg_mldsa87_sign_message_prepared_matrix_core" ++ v.code.sfx) ("vg_mldsa87_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx) }]
+    spSafe := Proof.MlDsa.X86_64.DetScrub.matrixSignMessageDeterministic87_spSafe v k ("vg_mldsa87_sign_message_prepared_matrix_core" ++ v.code.sfx) ("vg_mldsa87_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx)
+    publicOutOk := Proof.MlDsa.X86_64.DetScrub.matrixSignMessageDeterministic87_public v k ("vg_mldsa87_sign_message_prepared_matrix_core" ++ v.code.sfx) ("vg_mldsa87_sign_message_prepared_deterministic_matrix_body" ++ v.code.sfx) }]
 
 def artifacts : List (Artifact X86_64.target) :=
   VG.Proof.Variants.MlDsaArith.X86_64.withKeccak.flatMap fun (v, k) => artifactsFor v k

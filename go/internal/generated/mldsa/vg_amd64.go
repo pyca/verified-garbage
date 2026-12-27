@@ -1393,8 +1393,9 @@ func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[8808]uint64, sc
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1437,8 +1438,9 @@ func vgMLDSA44SignAVX512(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1481,8 +1483,9 @@ func vgMLDSA65SignAVX512(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1518,8 +1521,9 @@ func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1555,8 +1559,9 @@ func vgMLDSA44SignPreparedMatrixAVX512(sk *[2888]uint64, mu *[64]byte, rnd *[32]
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1592,8 +1597,9 @@ func vgMLDSA65SignPreparedMatrixAVX512(sk *[5120]uint64, mu *[64]byte, rnd *[32]
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1636,8 +1642,9 @@ func vgMLDSA87SignPreparedMatrixAVX512(sk *[8808]uint64, mu *[64]byte, rnd *[32]
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1679,8 +1686,9 @@ func vgMLDSA44SignAVX2(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]b
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1722,8 +1730,9 @@ func vgMLDSA65SignAVX2(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]b
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1758,8 +1767,9 @@ func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]b
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1794,8 +1804,9 @@ func vgMLDSA44SignPreparedMatrixAVX2(sk *[2888]uint64, mu *[64]byte, rnd *[32]by
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1830,8 +1841,9 @@ func vgMLDSA65SignPreparedMatrixAVX2(sk *[5120]uint64, mu *[64]byte, rnd *[32]by
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1873,8 +1885,9 @@ func vgMLDSA87SignPreparedMatrixAVX2(sk *[8808]uint64, mu *[64]byte, rnd *[32]by
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1915,8 +1928,9 @@ func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte,
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1957,8 +1971,9 @@ func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte,
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -1992,8 +2007,9 @@ func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte,
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -2027,8 +2043,9 @@ func vgMLDSA44SignPreparedMatrix(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, 
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -2062,8 +2079,9 @@ func vgMLDSA65SignPreparedMatrix(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, 
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -2107,8 +2125,9 @@ func vgMLDSA87SignPreparedMatrix(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, 
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2154,8 +2173,9 @@ func vgMLDSA44SignMessageAVX512(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2201,8 +2221,9 @@ func vgMLDSA65SignMessageAVX512(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2238,8 +2259,9 @@ func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2275,8 +2297,9 @@ func vgMLDSA44SignMessagePreparedMatrixAVX512(sk *[2888]uint64, msg []byte, ctx 
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2312,8 +2335,9 @@ func vgMLDSA65SignMessagePreparedMatrixAVX512(sk *[5120]uint64, msg []byte, ctx 
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2359,8 +2383,9 @@ func vgMLDSA87SignMessagePreparedMatrixAVX512(sk *[8808]uint64, msg []byte, ctx 
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2405,8 +2430,9 @@ func vgMLDSA44SignMessageAVX2(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]b
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2451,8 +2477,9 @@ func vgMLDSA65SignMessageAVX2(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]b
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2487,8 +2514,9 @@ func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]b
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2523,8 +2551,9 @@ func vgMLDSA44SignMessagePreparedMatrixAVX2(sk *[2888]uint64, msg []byte, ctx []
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2559,8 +2588,9 @@ func vgMLDSA65SignMessagePreparedMatrixAVX2(sk *[5120]uint64, msg []byte, ctx []
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2605,8 +2635,9 @@ func vgMLDSA87SignMessagePreparedMatrixAVX2(sk *[8808]uint64, msg []byte, ctx []
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2650,8 +2681,9 @@ func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2695,8 +2727,9 @@ func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2730,8 +2763,9 @@ func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2765,8 +2799,9 @@ func vgMLDSA44SignMessagePreparedMatrix(sk *[2888]uint64, msg []byte, ctx []byte
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -2800,8 +2835,9 @@ func vgMLDSA65SignMessagePreparedMatrix(sk *[5120]uint64, msg []byte, ctx []byte
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -4234,8 +4270,9 @@ func MLDSA44PrepareSigningKeyMatrixAuto(sk *[2560]byte, prepared *[2888]uint64, 
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -4279,8 +4316,9 @@ func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byt
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -4334,8 +4372,9 @@ func MLDSA44SignPreparedMatrixAuto(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -4380,8 +4419,9 @@ func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byt
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -4786,8 +4826,9 @@ func MLDSA65PrepareSigningKeyMatrixAuto(sk *[4032]byte, prepared *[5120]uint64, 
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -4831,8 +4872,9 @@ func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byt
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -4886,8 +4928,9 @@ func MLDSA65SignPreparedMatrixAuto(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -4932,8 +4975,9 @@ func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byt
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -5338,8 +5382,9 @@ func MLDSA87PrepareSigningKeyMatrixAuto(sk *[4896]byte, prepared *[8808]uint64, 
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -5383,8 +5428,9 @@ func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byt
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, mu or rnd (distinct Go
 //     objects never do).
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
@@ -5438,8 +5484,9 @@ func MLDSA87SignPreparedMatrixAuto(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
@@ -5484,8 +5531,9 @@ func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byt
 //     §3.6.3).
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
+//   - scratch is working space: what it holds on return depends only on public
+//     values and on what it held on entry, so it holds no intermediate value of
+//     signing that the caller must destroy (FIPS 204 §3.6.3).
 //   - sig and scratch must not overlap each other, sk, msg, ctx, rnd or the
 //     arguments on the stack (distinct Go objects never do).
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address

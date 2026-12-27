@@ -57,58 +57,76 @@ public def artifacts : List (Artifact RISCV64.target) := [
     publicOutOk := Proof.MlDsa.RISCV64.Scrub.prepareSecret87_public },
   Spec.MlDsa.sign44Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.sign44
-    verified := Proof.MlDsa.RISCV64.Scrub.sign44_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.sign44_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.sign44_public },
   Spec.MlDsa.sign65Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.sign65
-    verified := Proof.MlDsa.RISCV64.Scrub.sign65_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.sign65_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.sign65_public },
   Spec.MlDsa.sign87Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.sign87
-    verified := Proof.MlDsa.RISCV64.Scrub.sign87_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.sign87_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.sign87_public },
   Spec.MlDsa.matrixSign44Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.signPrepared44
-    verified := Proof.MlDsa.RISCV64.Scrub.signPrepared44_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.signPrepared44_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.signPrepared44_public },
   Spec.MlDsa.matrixSign65Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.signPrepared65
-    verified := Proof.MlDsa.RISCV64.Scrub.signPrepared65_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.signPrepared65_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.signPrepared65_public },
   Spec.MlDsa.matrixSign87Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.signPrepared87
-    verified := Proof.MlDsa.RISCV64.Scrub.signPrepared87_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.signPrepared87_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.signPrepared87_public },
   Spec.MlDsa.signMessage44Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.signMessage44
-    verified := Proof.MlDsa.RISCV64.Scrub.signMessage44_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.signMessage44_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.signMessage44_public },
   Spec.MlDsa.signMessage65Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.signMessage65
-    verified := Proof.MlDsa.RISCV64.Scrub.signMessage65_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.signMessage65_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.signMessage65_public },
   Spec.MlDsa.signMessage87Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.signMessage87
-    verified := Proof.MlDsa.RISCV64.Scrub.signMessage87_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.signMessage87_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.signMessage87_public },
   Spec.MlDsa.matrixSignMessage44Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.preparedSignMessage44
-    verified := Proof.MlDsa.RISCV64.Scrub.preparedSignMessage44_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.preparedSignMessage44_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.preparedSignMessage44_public },
   Spec.MlDsa.matrixSignMessage65Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.preparedSignMessage65
-    verified := Proof.MlDsa.RISCV64.Scrub.preparedSignMessage65_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.preparedSignMessage65_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.preparedSignMessage65_public },
   Spec.MlDsa.matrixSignMessage87Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.preparedSignMessage87
-    verified := Proof.MlDsa.RISCV64.Scrub.preparedSignMessage87_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.preparedSignMessage87_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.preparedSignMessage87_public },
   Spec.MlDsa.signMessageDeterministic44Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Deterministic.signMessage44
-    verified := Proof.MlDsa.RISCV64.Scrub.signMessageDeterministic44_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.signMessageDeterministic44_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.signMessageDeterministic44_public },
   Spec.MlDsa.signMessageDeterministic65Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Deterministic.signMessage65
-    verified := Proof.MlDsa.RISCV64.Scrub.signMessageDeterministic65_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.signMessageDeterministic65_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.signMessageDeterministic65_public },
   Spec.MlDsa.signMessageDeterministic87Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Deterministic.signMessage87
-    verified := Proof.MlDsa.RISCV64.Scrub.signMessageDeterministic87_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.signMessageDeterministic87_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.signMessageDeterministic87_public },
   Spec.MlDsa.matrixSignMessageDeterministic44Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Deterministic.preparedSignMessage44
-    verified := Proof.MlDsa.RISCV64.Scrub.preparedSignMessageDeterministic44_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.preparedSignMessageDeterministic44_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.preparedSignMessageDeterministic44_public },
   Spec.MlDsa.matrixSignMessageDeterministic65Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Deterministic.preparedSignMessage65
-    verified := Proof.MlDsa.RISCV64.Scrub.preparedSignMessageDeterministic65_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.preparedSignMessageDeterministic65_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.preparedSignMessageDeterministic65_public },
   Spec.MlDsa.matrixSignMessageDeterministic87Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Deterministic.preparedSignMessage87
-    verified := Proof.MlDsa.RISCV64.Scrub.preparedSignMessageDeterministic87_scrubbed },
+    verified := Proof.MlDsa.RISCV64.Scrub.preparedSignMessageDeterministic87_scrubbed
+    publicOutOk := Proof.MlDsa.RISCV64.Scrub.preparedSignMessageDeterministic87_public },
   Spec.MlDsa.verify44Api.artifact RISCV64.target {
     code := Impl.MlDsa.RISCV64.Fn.verify44
     verified := Proof.MlDsa.RISCV64.Scrub.verify44_scrubbed },

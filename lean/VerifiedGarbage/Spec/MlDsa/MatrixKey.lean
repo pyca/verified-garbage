@@ -391,6 +391,7 @@ def matrixSignMessageApi (p : Params) (module name : String) : Api where
   sig := matrixSignMessageSig p
   writeArgs := true
   contracts := some fun A stack => matrixSignMessageContract p A stack
+  publicOut := some (matrixSignMessageScratchOut p)
   summary := s!"{name} signing with a private matrix key: `vg_{module}_sign_message` (with \
     its results and leakage, and the flag's) of the private key that `*sk` begins with.\n\n\
     Contract: `VG.Spec.MlDsa.matrixSignMessageContract`."
@@ -400,7 +401,7 @@ def matrixSignMessageApi (p : Params) (module name : String) : Api where
     "`*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).",
     "`rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic \
       signing.",
-    keyScratchSafety]
+    signScratchSafety]
 
 /-- `vg_<module>_verify_message_prepared_matrix` for the parameter set `p` named `name`. -/
 def matrixVerifyMessageApi (p : Params) (module name : String) : Api where
@@ -426,6 +427,7 @@ def matrixSignApi (p : Params) (module name : String) : Api where
   sig := matrixSignSig p
   writeArgs := true
   contracts := some fun A stack => matrixSignContract p A stack
+  publicOut := some (matrixSignScratchOut p)
   summary := s!"{name} signing of an external 64-byte message representative `*mu` \
     with a private matrix key: `vg_{module}_sign` (with its results and leakage, and the flag's) \
     of the private key that `*sk` begins with.\n\n\
@@ -436,7 +438,7 @@ def matrixSignApi (p : Params) (module name : String) : Api where
     "`*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).",
     "`rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic \
       signing.",
-    keyScratchSafety]
+    signScratchSafety]
 
 /-- `vg_<module>_verify_prepared_matrix` for the parameter set `p` named `name`. -/
 def matrixVerifyApi (p : Params) (module name : String) : Api where
@@ -461,6 +463,7 @@ def matrixSignMessageDeterministicApi (p : Params) (module name : String) : Api 
   sig := matrixSignMessageDeterministicSig p
   writeArgs := true
   contracts := some fun A stack => matrixSignMessageDeterministicContract p A stack
+  publicOut := some (matrixSignMessageDeterministicScratchOut p)
   summary := s!"{name} deterministic signing with a private matrix key: \
     `vg_{module}_sign_message_deterministic` (with its results and leakage, and the flag's) of the \
     private key that `*sk` begins with.\n\n\
@@ -469,7 +472,7 @@ def matrixSignMessageDeterministicApi (p : Params) (module name : String) : Api 
     "`sk` must have been written by `" ++ s!"vg_{module}_prepare_signing_key_matrix" ++ "` from a \
       private key written by `" ++ s!"vg_{module}_keygen" ++ "`, and not changed since.",
     "`*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).",
-    keyScratchSafety]
+    signScratchSafety]
 
 /-- `vg_mldsa44_prepare_verifying_key_matrix` on every target. -/
 def preparePublicKeyMatrix44Api : Api := preparePublicKeyMatrixApi mlDsa44 "mldsa44" "ML-DSA-44"
