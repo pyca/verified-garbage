@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.InRecord
 public import VerifiedGarbage.Proof.Framework.X86_64.GoScratch
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # A forwarding call in a Go-shaped frame record, wiped in `chunksRec` (x86-64)
@@ -165,9 +166,9 @@ theorem goVerifiedScrubbedForwardFactsC {lm : Nat} {c : Prog isa} {k : Nat} {cs 
         (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c) (lm := lm)))
       (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak) rb := by
   have hIF := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack sig) (name := name)
-    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf])
-    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers])
-    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]) hI
+    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers, reduceDstOf])
+    (by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers])
+    (by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers]) hI
   obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level hkv hIF
   have hV := Verified.forwardGE (name := name) h hk hm hb hsp hdep hL hsat h64
   exact goVerifiedScrubbedFactsC v hV hk (forward_spSafeG hsp) (forwardG_depth hdep) hlv

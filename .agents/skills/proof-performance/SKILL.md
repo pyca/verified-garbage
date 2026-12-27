@@ -744,8 +744,9 @@ Avoid these patterns (each has cost tens of seconds in one proof):
   and `simp` spent up to half a second realizing them. Unfold a model's
   function on an instruction given by its constructor with its `dsimproc`
   (`reduceExec`, `reduceVOpEval`, `reduceInstrDst`, …,
-  `Proof/Framework/<ISA>/Reduce.lean`; `reduceClobbers` and `reduceDstOf`
-  for `Taint.clobbers` and `Taint.dstOf` on x86-64, where `cases i <;> simp
+  `Proof/Framework/<ISA>/Reduce.lean`; `reduceClobbers`, `reduceDstOf` and
+  `reduceVecLevel` for `Taint.clobbers`, `Taint.dstOf` and
+  `Instr.vecLevel` on x86-64, where `cases i <;> simp
   [Taint.clobbers]` took 16 s, `X86_64/ReduceClobbers.lean`; all built on `unfoldStep?` in
   `Proof/Framework/UnfoldStep.lean`), which unfolds by definitional
   reduction and realizes nothing; for a function without one, add it there.

@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.UpperLock
 import VerifiedGarbage.Proof.Framework.X86_64.Inline
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Scratch
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 
@@ -2196,7 +2197,10 @@ theorem callRec_end {n : String} {b' : Prog isa} {τ τ₂' : State} {lo : Nat} 
     (fun r hr x hx hx' => hC r hr x hx (by
       simp only [FramedP.recRegion, Region.Contains, State.callEntry_rsp, hτ] at hx'; bv_omega))
     (fun x hx hx' => by
-      simp only [FramedP.recRegion, Region.Contains, State.callEntry_rsp, hτ] at hx hx'; bv_omega)
+      simp only [FramedP.recRegion, Region.Contains, State.callEntry_rsp, hτ] at hx hx'
+      have hd' : b'.x86_64Depth + 16 ≤ 2 ^ 64 := by omega_using [hlo, a.isLt]
+      generalize a - 8 - 8 = q at hx hx'
+      bv_omega_using [hx, hx', hd'])
     ex hu₁
   generalize hu : τ₂'.over (hole P) (FramedP.inner τ.callEntry).mem = u at efr hu₁
   have huM : u.mem = overlay (hole P) τ.callEntry.mem τ₂'.mem := by

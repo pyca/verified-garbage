@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.X86_64.MxCall
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelFramed
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # A Go-shaped frame record around a scratch buffer after stack arguments (x86-64)
@@ -348,9 +349,9 @@ theorem goVerifiedScrubbedForwardFacts {lm : Nat} {c : Prog isa} {k : Nat}
         (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c) (lm := lm)))
       (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak) rb := by
   have hIF := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack sig) (name := name)
-    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf])
-    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers])
-    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]) hI
+    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers, reduceDstOf])
+    (by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers])
+    (by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers]) hI
   obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level hkv hIF
   have hV := Verified.forwardGE (name := name) h hk hm hb hsp hdep hL hsat h64
   exact goVerifiedScrubbedFacts v hV hk (forward_spSafeG hsp) (forwardG_depth hdep) hlv
@@ -593,9 +594,9 @@ theorem goVerifiedScrubbedForwardRM {api : Api} (r : Unscrubbed api target) (v :
       simp [tableFns] at ht
   have hI := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack api.sig) (name := name)
     (p := fun i => decide (i.vecLevelR ≤ v.level) && !Taint.clobbers i .rbp)
-    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, Instr.vecLevel, Taint.clobbers, Taint.dstOf])
-    (by simp [Instr.vecLevelR, Instr.vecLevel, Taint.clobbers])
-    (by simp [Instr.vecLevelR, Instr.vecLevel, Taint.clobbers])
+    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, reduceVecLevel, reduceClobbers, reduceDstOf])
+    (by simp [Instr.vecLevelR, reduceVecLevel, reduceClobbers])
+    (by simp [Instr.vecLevelR, reduceVecLevel, reduceClobbers])
     (allInstrs_level_mono hkv (hf.level (allInstrs_level_mono hks hs)))
   obtain ⟨hlv, hfp⟩ := allInstrs_and_fp hI
   have hcp := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack api.sig) (name := name) (p := noLd)
