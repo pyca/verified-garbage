@@ -300,6 +300,8 @@ entry's stream) found it, and `ℓ` polynomials of zeros. -/
 def keptSc (p : Params) (ρ : List Byte) (f : BitVec 64) : List Byte :=
   Spec.Zeroize.zeros (oA p) ++ if f = 0 then aBytes 1008 p ρ ++ Spec.Zeroize.zeros (1024 * p.ℓ) else []
 
+theorem zb_eq (m : Mem) (a : Addr) (n : Nat) : Spec.Zeroize.bytesAt m a n = bytesAt m a n := rfl
+
 theorem oA_eq (p : Params) : oA p = wsLen p := by
   simp only [oA, oP, wsLen]; omega_using []
 

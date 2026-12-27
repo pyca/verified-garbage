@@ -119,6 +119,10 @@ theorem signKE_implies_of {p : Params} (hsat : ∃ s, (signContract p X86_64.abi
     exact ⟨hdi, hsi, hdx, hcx, h8, hsp, hb, rfl⟩
   sat := hsat
 
+/-- What `vg_mldsa*_sign` leaves in `scratch`, as numbers, of `ρ` and what it held. -/
+def keepNX (p : Params) (ρ : List Byte) (g : List Nat) : List Nat :=
+  (keptSc p ρ 0).map (·.toNat) ++ g.drop (keptSc p ρ 0).length
+
 theorem signKE_implies {p : Params} (h3 : Ok3 p) :
     (signKE p .encoded 200).Implies (signContract p X86_64.abi 200) := by
   refine signKE_implies_of ?_
@@ -126,6 +130,26 @@ theorem signKE_implies {p : Params} (h3 : Ok3 p) :
   · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa44
   · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa65
   · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa87
+
+theorem signKE_impliesK {p : Params} (h3 : Ok3 p) :
+    (signKE p .encoded 200).Implies (signContractK p (keepNX p) X86_64.abi 200) where
+  pre s h := (signKE_implies h3).pre s h
+  post := by
+    intro s s' hp h
+    obtain ⟨h1, h2⟩ := h
+    have h3 : Spec.Zeroize.left s'.mem (s.gpr .r8) (8 * scratchWords p) =
+        keepNX p ((bytesAt s.mem (s.gpr .rdi) p.skLen).take 32) (Spec.Zeroize.left s.mem (s.gpr .r8) (8 * scratchWords p)) := by
+      have e : 8 * signWords p .encoded = 8 * scratchWords p := rfl
+      rw [e] at h2
+      simp only [Spec.Zeroize.left, keepNX]
+      rw [zb_eq, h2, keptE, ite_eq_right (fun h => nomatch h.1), List.map_append, List.map_drop, zb_eq,
+        show keyFlag p.skLen .encoded s.mem (s.gpr .rdi) = 0 from rfl]
+    have h := And.intro h1 h3
+    clear h1 h2 h3
+    revert h hp s' s
+    sig_implies_post [signContractK, signPostK, signSig, signKE, X86_64.abi, X86_64.argRegs]
+  pub := (signKE_implies h3).pub
+  sat := (signKE_implies h3).sat
 
 /-- A state satisfying `matrixSignContract`'s precondition. -/
 noncomputable def matrixSignSat (p : Params) : State where

@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.MlDsa.Sign.Setup
 public import VerifiedGarbage.Proof.MlDsa.PolyBytes
 public import VerifiedGarbage.Spec.Zeroize
+public import VerifiedGarbage.Proof.Framework.PublicOut
+public import VerifiedGarbage.Spec.MlDsa.Contract
 
 /-!
 # ML-DSA signing: the matrix it may leave in `scratch`, for every target
@@ -35,6 +37,96 @@ theorem length_aBytes (B : Nat) (p : Params) (ρ : List Byte) : (aBytes B p ρ).
   unfold aBytes; split
   · exact VG.Proof.MlDsa.length_polysBytes _ _
   · exact List.length_replicate
+
+/-! ## What is left in `scratch` is public -/
+
+/-- What code leaves in the `len` bytes at `scr`, an argument, is public, if it
+is a function `keep` of what was there and of `key`, on which two runs that
+agree on what is public agree. -/
+theorem publicOut_of_kept {T : Target} {c : Prog T.isa} {A : Abi T.isa} {sig : Sig} {o : PublicOut sig}
+    {pre : Curry (sig.words A.ptrBits) (Mem → Prop)} {post post' : sig.Post A.ptrBits}
+    {writeArgs : Bool} {stack : Nat} {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
+    {κ : Type} (len : Nat) (scr : List (BitVec 64) → Addr) (key : List (BitVec 64) → Mem → κ)
+    (keep : κ → List Nat → List Nat)
+    (h : Verified T c (sig.contract A pre post' writeArgs stack leak))
+    (hg : ∀ vs m, Curry.apply _ (o.given A.ptrBits) vs m = Spec.Zeroize.left m (scr vs) len)
+    (ho : ∀ vs m m' r, Curry.apply _ (o.out A.ptrBits) vs m m' r = Spec.Zeroize.left m' (scr vs) len)
+    (hk : ∀ vals, A.args ((sig.words A.ptrBits).map (·.bits A.ptrBits)) = some vals → ∀ s₁ s₂,
+      (sig.contract A pre post writeArgs stack leak).pub s₁ s₂ → key (vals s₁) (A.mem s₁) = key (vals s₂) (A.mem s₂))
+    (hp : ∀ vs m m' r, Curry.apply _ post' vs m m' r →
+      Spec.Zeroize.left m' (scr vs) len = keep (key vs m) (Spec.Zeroize.left m (scr vs) len)) :
+    o.Of A c (sig.contract A pre post writeArgs stack leak) :=
+  PublicOut.of_post h fun vals hv s₁ s₂ _ _ _ _ hpub hgiven h₁ h₂ => by
+    rw [ho, ho, hp _ _ _ _ h₁, hp _ _ _ _ h₂, hk vals hv s₁ s₂ hpub, ← hg, ← hg, hgiven]
+
+/-- Leaks that agree agree on `ρ`, the first 32 bytes of the key. -/
+theorem signLeak_rho {p : Params} {sk sk' mu mu' rnd rnd' : List Byte} (hl : 32 ≤ sk.length) (hl' : 32 ≤ sk'.length)
+    (h : signLeak p sk mu rnd = signLeak p sk' mu' rnd') : sk.take 32 = sk'.take 32 := by
+  simp only [signLeak, skDecode, leakBytes] at h
+  have e := List.append_inj_left h (by simp only [List.length_map, List.length_take, Nat.min_eq_left hl, Nat.min_eq_left hl'])
+  exact (List.map_inj_right fun a b h => BitVec.eq_of_toNat_eq h).mp e
+
+/-- The postcondition of `signContract`, with `scratch` left as `keep` says, of
+`ρ` and what it held. -/
+def signPostK (p : Params) (keep : List Byte → List Nat → List Nat) (pb : Nat) : (signSig p).Post pb :=
+  fun sk mu rnd sig scratch m m' r =>
+    Outcome (fun b => signMu p b (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64)
+      (Spec.Sha3.bytesAt m rnd 32)) r (Spec.Sha3.bytesAt m' sig p.sigLen) ∧
+    Spec.Zeroize.left m' scratch (8 * scratchWords p) =
+      keep ((Spec.Sha3.bytesAt m sk p.skLen).take 32) (Spec.Zeroize.left m scratch (8 * scratchWords p))
+
+/-- `signContract`, with `scratch` left as `keep` says. -/
+def signContractK (p : Params) (keep : List Byte → List Nat → List Nat) {M : ISA} (A : Abi M) (stack : Nat := 0) :
+    Contract M :=
+  (signSig p).contract A (post := signPostK p keep A.ptrBits) (writeArgs := true) (stack := stack)
+    (leak := some fun sk mu rnd _sig _scratch m =>
+      signLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64) (Spec.Sha3.bytesAt m rnd 32))
+
+/-- `signApi` with that contract: the forms that clean up a function's code take an `Api`. -/
+def signApiK (api : Api) (p : Params) (keep : List Byte → List Nat → List Nat) : Api :=
+  { api with contracts := some fun A stack => signContractK p keep A stack }
+
+/-- `F` at the arguments `vs`. -/
+theorem apply5 {α : Type} (F : Addr → Addr → Addr → Addr → Addr → α) :
+    ∀ vs, Curry.apply [.addr, .addr, .addr, .addr, .addr] F vs =
+    F (vs.getD 0 0) (vs.getD 1 0) (vs.getD 2 0) (vs.getD 3 0) (vs.getD 4 0)
+  | [] | [_] | [_, _] | [_, _, _] | [_, _, _, _] | _ :: _ :: _ :: _ :: _ :: _ => rfl
+
+theorem skLen_ge (p : Params) : 32 ≤ p.skLen := by
+  unfold Params.skLen; omega
+
+/-- Runs that agree on what is public agree on the leak. -/
+theorem pub_leak {M : ISA} {A : Abi M} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+    {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat} {f : Curry (sig.words A.ptrBits) (Mem → List Nat)}
+    {vals : M.State → List (BitVec 64)} (hv : A.args ((sig.words A.ptrBits).map (·.bits A.ptrBits)) = some vals)
+    {s₁ s₂ : M.State} (h : (sig.contract A pre post wa stack (some f)).pub s₁ s₂) :
+    Curry.apply _ f (vals s₁) (A.mem s₁) = Curry.apply _ f (vals s₂) (A.mem s₂) := by
+  unfold Sig.contract at h
+  dsimp only at h
+  rw [hv] at h
+  exact h.1.2
+
+/-- What signing leaves in `scratch` is public, if it is what `keep` says. -/
+theorem sign_public {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat} {p : Params}
+    {keep : List Byte → List Nat → List Nat} (h : Verified T c (signContractK p keep A stack)) :
+    (signScratchOut p).Of A c (signContract p A stack) := by
+  unfold signScratchOut
+  refine publicOut_of_kept (8 * scratchWords p) (fun vs => vs.getD 4 0)
+    (fun vs m => (Spec.Sha3.bytesAt m (vs.getD 0 0) p.skLen).take 32) keep h ?_ ?_
+    (fun vals hv s₁ s₂ hpub => ?_) (fun vs m m' r hq => ?_)
+  · intro vs m; dsimp only
+    exact congrFun (apply5 (α := Mem → List Nat) (fun _ _ _ _ s m => Spec.Zeroize.left m s (8 * scratchWords p)) vs) m
+  · intro vs m m' r; dsimp only
+    exact congrFun (congrFun (congrFun (apply5 (α := Mem → Mem → BitVec _ → List Nat)
+      (fun _ _ _ _ s _ m' _ => Spec.Zeroize.left m' s (8 * scratchWords p)) vs) m) m') r
+  · have hl := pub_leak hv hpub
+    have e := fun s => congrFun (apply5 (α := Mem → List Nat) (fun sk mu rnd _sig _scratch m =>
+      signLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64) (Spec.Sha3.bytesAt m rnd 32)) (vals s)) (A.mem s)
+    exact signLeak_rho (by simp only [Spec.Sha3.bytesAt, List.length_map, List.length_range]; exact skLen_ge p)
+      (by simp only [Spec.Sha3.bytesAt, List.length_map, List.length_range]; exact skLen_ge p)
+      ((e s₁).symm.trans (hl.trans (e s₂)))
+  · exact ((congrFun (congrFun (congrFun (apply5 (α := Mem → Mem → BitVec _ → Prop) (signPostK p keep A.ptrBits) vs) m)
+      m') r).mp hq).2
 
 end VG.Proof.MlDsa.Sign
 

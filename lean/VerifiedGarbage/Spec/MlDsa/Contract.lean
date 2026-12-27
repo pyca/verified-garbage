@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.TCB.Artifact
+public import VerifiedGarbage.Spec.Zeroize
 
 /-!
 # ML-DSA-44, ML-DSA-65 and ML-DSA-87: the contracts, on every target
@@ -267,6 +268,13 @@ def signContract (p : Params) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contrac
     (stack := stack)
     (leak := some fun sk mu rnd _sig _scratch m =>
       signLeak p (bytesAt m sk p.skLen) (bytesAt m mu 64) (bytesAt m rnd 32))
+
+/-- Two runs of `vg_mldsa*_sign` that agree on what is public and on the bytes
+of `scratch` on entry leave the same bytes in it: what signing leaves there is
+public. -/
+def signScratchOut (p : Params) : PublicOut (signSig p) where
+  given _ := fun _sk _mu _rnd _sig scratch m => Zeroize.left m scratch (8 * scratchWords p)
+  out _ := fun _sk _mu _rnd _sig scratch _m m' _r => Zeroize.left m' scratch (8 * scratchWords p)
 
 /-! ## Verification -/
 

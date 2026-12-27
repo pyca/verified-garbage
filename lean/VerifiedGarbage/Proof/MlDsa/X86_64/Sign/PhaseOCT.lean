@@ -1141,8 +1141,6 @@ abbrev aTail (p : Params) (σ : State) : List Byte := aBytes 1008 p (rhoOf p σ)
 /-- What signing leaves in `scratch`. -/
 abbrev keptS (p : Params) (σ : State) : List Byte := keptSc p (rhoOf p σ) (σ.gpr .r9)
 
-theorem zb_eq (m : Mem) (a : Addr) (n : Nat) : Spec.Zeroize.bytesAt m a n = bytesAt m a n := rfl
-
 /-- What the wipes need of the layout to keep `Â` and the zeros. -/
 def keptChk (p : Params) : Bool :=
   keepB (sgBF p) [] (.rbx, oA p) (1024 * (p.k * p.ℓ)) &&

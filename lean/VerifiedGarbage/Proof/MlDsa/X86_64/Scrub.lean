@@ -4,6 +4,7 @@ public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 public import VerifiedGarbage.Spec.MlDsa.PkTr
+public import VerifiedGarbage.Proof.MlDsa.Sign.Kept
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.AbiGap
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -57,6 +58,22 @@ theorem signOut : PostOut (signContract p X86_64.abi stack) ((signSig p).retBits
       show Outcome _ r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
       rw [bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
       exact h
+
+theorem signOutK (keep : List Byte → List Nat → List Nat) :
+    PostOut (Proof.MlDsa.Sign.signContractK p keep X86_64.abi stack) ((signSig p).retBits 64) :=
+  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
+    match vs, hlen with
+    | [sk, mu, rnd, sig, sc], _ =>
+      simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      obtain ⟨h1, h2⟩ := h
+      refine ⟨?_, ?_⟩
+      · show Outcome _ r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
+        rw [bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
+        exact h1
+      · show (Spec.Sha3.bytesAt m₂ sc (8 * scratchWords p)).map (·.toNat) = _
+        rw [bytesAt_of (Nat.le_of_eq (Nat.mul_comm _ _)) hb.2.2.2.2]
+        exact h2
 
 theorem matrixSignOut : PostOut (matrixSignContract p X86_64.abi stack) ((matrixSignSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
