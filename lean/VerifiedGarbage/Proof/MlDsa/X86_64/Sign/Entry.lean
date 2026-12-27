@@ -124,7 +124,7 @@ noncomputable def matrixSignSat (p : Params) : State where
   of := none
   mem := secretMem p (fun _ => 0) 0x100000
   rd := [⟨0x100000, matrixSecretKeyBytes p⟩, ⟨0x3000, 64⟩, ⟨0x3100, 32⟩]
-  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, 8 * scratchWords p⟩]
+  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, 8 * matrixScratchWords p⟩]
 
 theorem matrixSign_sat {p : Params} (h3 : Ok3 p) : ∃ s, (matrixSignContract p X86_64.abi 200).pre s := by
   refine ⟨matrixSignSat p, ?_⟩
@@ -155,7 +155,7 @@ theorem matrixSignKE_implies {p : Params} (h3 : Ok3 p) :
     (signKE p .matrix 200).Implies (matrixSignContract p X86_64.abi 200) where
   pre s h := by
     sig_pre [matrixSignContract, matrixSignSig, X86_64.abi, X86_64.argRegs] at h
-    simp only [Nat.mul_comm (scratchWords p) 8] at h
+    simp only [Nat.mul_comm (matrixScratchWords p) 8] at h
     obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23,
       a24, a25, a26⟩ := h
     exact ⟨a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24,
@@ -180,7 +180,7 @@ theorem scL_le_words : scL p s ≤ 8 * signWords p k := by
   cases k
   · exact scL_le p s
   · rw [scL, ite_eq_right (hz rfl)]
-    simp only [wsLen, signWords, scratchWords]; omega_using []
+    simp only [wsLen, signWords, matrixScratchWords]; omega_using []
 
 include hp hs
 

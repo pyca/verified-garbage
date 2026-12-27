@@ -577,7 +577,7 @@ theorem scrUse_le (p : Params) {key : KeyForm} {f : BitVec 64} (hz : key = .matr
     · exact Nat.le_refl _
     · exact wsLen_le p
   · rw [scrUse, ite_eq_right (hz rfl)]
-    simp only [wsLen, signWords, scratchWords]; omega_using []
+    simp only [wsLen, signWords, matrixScratchWords]; omega_using []
 
 theorem scrMu_sub (p : Params) (key : KeyForm) (s : State) : Region.Sub (rScrMu p key s) (rScr p key s) :=
   Region.sub_prefix (by rw [mScr_eq p key]; simp [oE])

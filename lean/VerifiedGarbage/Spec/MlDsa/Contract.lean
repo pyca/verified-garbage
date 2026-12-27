@@ -54,11 +54,12 @@ context string are secret, as `μ` is, and only their lengths are public.
 Verification's inputs are all public, and it may leak them. The working
 space `scratch` holds intermediate values on return, which the caller must
 destroy (§3.6.3): in signing, room for the matrix `Â` (`kℓ` polynomials of
-1 KiB), `4k + 3ℓ` more polynomials, and 18 KiB for the rest (`scratchWords`);
-less in key generation (`keyGenScratchWords`), in verification
-(`verifyScratchWords`), which need not hold all of `Â` at once, and in
-preparing a matrix key (`prepareScratchWords`), whose output holds `Â`; and,
-for the external functions, 1 KiB more (`messageScratchWords`,
+1 KiB), `3k + 3ℓ` more polynomials, and 18 KiB for the rest (`scratchWords`);
+less with a matrix key (`matrixScratchWords`), which has `Â`, in key
+generation (`keyGenScratchWords`), in verification (`verifyScratchWords`),
+which need not hold all of `Â` at once, and in preparing a matrix key
+(`prepareScratchWords`), whose output holds `Â`; and, for the external
+functions, 1 KiB more (`messageScratchWords`,
 `verifyMessageScratchWords`), for `μ` and `tr` beside the working space of the
 functions on `μ`, which they may call.
 
@@ -109,12 +110,20 @@ def rejBoundedLeak (η : Nat) (ρ : List Byte) : List Nat :=
   (H ρ maxBounds.rejBounded).flatMap fun z => [halfByteOk η (z.toNat % 16), halfByteOk η (z.toNat / 16)]
 
 /-- The size of the working space of signing, in `u64`s: 1 KiB (`128` of them)
-for each of `kℓ + 4k + 3ℓ + 18` polynomials. -/
-def scratchWords (p : Params) : Nat := 128 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 18)
+for each of `kℓ + 3k + 3ℓ + 18` polynomials. -/
+def scratchWords (p : Params) : Nat := 128 * (p.k * p.ℓ + 3 * p.k + 3 * p.ℓ + 18)
 
 /-- The size of the working space of the external signing functions, in `u64`s:
 `scratchWords` and 1 KiB (`128` of them) more. -/
 def messageScratchWords (p : Params) : Nat := scratchWords p + 128
+
+/-- The size of the working space of signing with a matrix key, in `u64`s: that
+of `scratchWords` without the `kℓ` polynomials of `Â`, which the key has. -/
+def matrixScratchWords (p : Params) : Nat := 128 * (3 * p.k + 3 * p.ℓ + 18)
+
+/-- The size of the working space of the external signing functions with a matrix
+key, in `u64`s: `matrixScratchWords` and 1 KiB (`128` of them) more. -/
+def matrixMessageScratchWords (p : Params) : Nat := matrixScratchWords p + 128
 
 /-- The size of the working space of verification, in `u64`s: 1 KiB (`128` of
 them) for each of `k + ℓ + 37` polynomials, which is not enough for all of `Â`. -/

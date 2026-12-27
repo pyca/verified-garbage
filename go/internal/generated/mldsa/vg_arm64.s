@@ -36047,7 +36047,7 @@ TEXT ·vgMLDSA87PrepareSigningKeyMatrix(SB), $0-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA44SignX2Sha3(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+// func vgMLDSA44SignX2Sha3(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7424]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA44SignX2Sha3(SB), $0-44
 	MOVD sk+0(FP), R0
@@ -36062,7 +36062,7 @@ TEXT ·vgMLDSA44SignX2Sha3(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLDSA44SignPreparedMatrixX2Sha3(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+// func vgMLDSA44SignPreparedMatrixX2Sha3(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[5376]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA44SignPreparedMatrixX2Sha3(SB), $0-44
 	MOVD sk+0(FP), R0
@@ -36077,7 +36077,7 @@ TEXT ·vgMLDSA44SignPreparedMatrixX2Sha3(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLDSA65SignX2Sha3(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+// func vgMLDSA65SignX2Sha3(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[10368]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA65SignX2Sha3(SB), $0-44
 	MOVD sk+0(FP), R0
@@ -36092,7 +36092,7 @@ TEXT ·vgMLDSA65SignX2Sha3(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLDSA65SignPreparedMatrixX2Sha3(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+// func vgMLDSA65SignPreparedMatrixX2Sha3(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[6528]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA65SignPreparedMatrixX2Sha3(SB), $0-44
 	MOVD sk+0(FP), R0
@@ -36107,7 +36107,7 @@ TEXT ·vgMLDSA65SignPreparedMatrixX2Sha3(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLDSA87SignX2Sha3(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+// func vgMLDSA87SignX2Sha3(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[15232]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA87SignX2Sha3(SB), $0-44
 	MOVD sk+0(FP), R0
@@ -36122,7 +36122,7 @@ TEXT ·vgMLDSA87SignX2Sha3(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLDSA87SignPreparedMatrixX2Sha3(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+// func vgMLDSA87SignPreparedMatrixX2Sha3(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[8064]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA87SignPreparedMatrixX2Sha3(SB), $0-44
 	MOVD sk+0(FP), R0
@@ -36137,7 +36137,7 @@ TEXT ·vgMLDSA87SignPreparedMatrixX2Sha3(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+// func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7424]uint64) (ret uint32)
 TEXT ·vgMLDSA44Sign(SB), $0-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
@@ -36151,7 +36151,7 @@ TEXT ·vgMLDSA44Sign(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLDSA44SignPreparedMatrix(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+// func vgMLDSA44SignPreparedMatrix(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[5376]uint64) (ret uint32)
 TEXT ·vgMLDSA44SignPreparedMatrix(SB), $0-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
@@ -36165,7 +36165,7 @@ TEXT ·vgMLDSA44SignPreparedMatrix(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+// func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[10368]uint64) (ret uint32)
 TEXT ·vgMLDSA65Sign(SB), $0-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
@@ -36179,7 +36179,7 @@ TEXT ·vgMLDSA65Sign(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLDSA65SignPreparedMatrix(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+// func vgMLDSA65SignPreparedMatrix(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[6528]uint64) (ret uint32)
 TEXT ·vgMLDSA65SignPreparedMatrix(SB), $0-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
@@ -36193,7 +36193,7 @@ TEXT ·vgMLDSA65SignPreparedMatrix(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+// func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[15232]uint64) (ret uint32)
 TEXT ·vgMLDSA87Sign(SB), $0-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
@@ -36207,7 +36207,7 @@ TEXT ·vgMLDSA87Sign(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLDSA87SignPreparedMatrix(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+// func vgMLDSA87SignPreparedMatrix(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[8064]uint64) (ret uint32)
 TEXT ·vgMLDSA87SignPreparedMatrix(SB), $0-44
 	MOVD sk+0(FP), R0
 	MOVD mu+8(FP), R1
@@ -36221,7 +36221,7 @@ TEXT ·vgMLDSA87SignPreparedMatrix(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLDSA44SignMessageX2Sha3(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+// func vgMLDSA44SignMessageX2Sha3(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[7552]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA44SignMessageX2Sha3(SB), $0-84
 	MOVD sk+0(FP), R0
@@ -36239,7 +36239,7 @@ TEXT ·vgMLDSA44SignMessageX2Sha3(SB), $0-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA44SignMessagePreparedMatrixX2Sha3(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+// func vgMLDSA44SignMessagePreparedMatrixX2Sha3(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[5504]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA44SignMessagePreparedMatrixX2Sha3(SB), $0-84
 	MOVD sk+0(FP), R0
@@ -36257,7 +36257,7 @@ TEXT ·vgMLDSA44SignMessagePreparedMatrixX2Sha3(SB), $0-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA65SignMessageX2Sha3(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+// func vgMLDSA65SignMessageX2Sha3(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[10496]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA65SignMessageX2Sha3(SB), $0-84
 	MOVD sk+0(FP), R0
@@ -36275,7 +36275,7 @@ TEXT ·vgMLDSA65SignMessageX2Sha3(SB), $0-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA65SignMessagePreparedMatrixX2Sha3(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+// func vgMLDSA65SignMessagePreparedMatrixX2Sha3(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[6656]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA65SignMessagePreparedMatrixX2Sha3(SB), $0-84
 	MOVD sk+0(FP), R0
@@ -36293,7 +36293,7 @@ TEXT ·vgMLDSA65SignMessagePreparedMatrixX2Sha3(SB), $0-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA87SignMessageX2Sha3(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+// func vgMLDSA87SignMessageX2Sha3(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[15360]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA87SignMessageX2Sha3(SB), $0-84
 	MOVD sk+0(FP), R0
@@ -36311,7 +36311,7 @@ TEXT ·vgMLDSA87SignMessageX2Sha3(SB), $0-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA87SignMessagePreparedMatrixX2Sha3(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+// func vgMLDSA87SignMessagePreparedMatrixX2Sha3(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[8192]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA87SignMessagePreparedMatrixX2Sha3(SB), $0-84
 	MOVD sk+0(FP), R0
@@ -36329,7 +36329,7 @@ TEXT ·vgMLDSA87SignMessagePreparedMatrixX2Sha3(SB), $0-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+// func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[7552]uint64) (ret uint32)
 TEXT ·vgMLDSA44SignMessage(SB), $0-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
@@ -36346,7 +36346,7 @@ TEXT ·vgMLDSA44SignMessage(SB), $0-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA44SignMessagePreparedMatrix(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+// func vgMLDSA44SignMessagePreparedMatrix(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[5504]uint64) (ret uint32)
 TEXT ·vgMLDSA44SignMessagePreparedMatrix(SB), $0-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
@@ -36363,7 +36363,7 @@ TEXT ·vgMLDSA44SignMessagePreparedMatrix(SB), $0-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+// func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[10496]uint64) (ret uint32)
 TEXT ·vgMLDSA65SignMessage(SB), $0-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
@@ -36380,7 +36380,7 @@ TEXT ·vgMLDSA65SignMessage(SB), $0-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA65SignMessagePreparedMatrix(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+// func vgMLDSA65SignMessagePreparedMatrix(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[6656]uint64) (ret uint32)
 TEXT ·vgMLDSA65SignMessagePreparedMatrix(SB), $0-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
@@ -36397,7 +36397,7 @@ TEXT ·vgMLDSA65SignMessagePreparedMatrix(SB), $0-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+// func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[15360]uint64) (ret uint32)
 TEXT ·vgMLDSA87SignMessage(SB), $0-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1
@@ -36414,7 +36414,7 @@ TEXT ·vgMLDSA87SignMessage(SB), $0-84
 	MOVW R0, ret+80(FP)
 	RET
 
-// func vgMLDSA87SignMessagePreparedMatrix(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+// func vgMLDSA87SignMessagePreparedMatrix(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[8192]uint64) (ret uint32)
 TEXT ·vgMLDSA87SignMessagePreparedMatrix(SB), $0-84
 	MOVD sk+0(FP), R0
 	MOVD msg_base+8(FP), R1

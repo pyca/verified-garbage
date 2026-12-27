@@ -338,7 +338,7 @@ theorem signMessageDetMatrix_verifiedF {S : Impl.MlDsa.X86_64.Message.Sponge} (h
     Verified X86_64.target (Impl.MlDsa.X86_64.Deterministic.wrap d (signMessage S n c p .matrix))
       (matrixSignMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs)) 304) := by
   have hl : p.skLen ≤ matrixSecretKeyBytes p := len_le_size p p.skLen .matrix
-  refine Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := messageScratchWords p) (stack := 272)
+  refine Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := matrixMessageScratchWords p) (stack := 272)
     (signMessageMatrix_verifiedF hK hS hp) (SpSafe.of_all hsp) hd (by decide) ?_ ?_ ?_ ?_
   · intro vs z m m' hl' hb _ hq
     match vs, hl' with

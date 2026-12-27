@@ -1859,7 +1859,7 @@ theorem detMessage_sat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = ml
            Proof.MlDsa.AArch64.Optimized.InverseTable.expandedWords_length] at hR ⊢
          rcases hR with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))) (fun _ _ _ => trivial)
   · exact Proof.MlDsa.AArch64.Det.sat_of_hed (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen)
-      (W := messageScratchWords p) hs (by decide) (by simp [messageSignSat]) (by rcases hp with rfl | rfl | rfl <;>
+      (W := matrixMessageScratchWords p) hs (by decide) (by simp [messageSignSat]) (by rcases hp with rfl | rfl | rfl <;>
         (intro R hR
          simp [messageSignSat, AArch64.constRegs, Abi.constRegions,
            Proof.MlDsa.AArch64.Optimized.TableConstants.staticNttWords_length,
@@ -1929,7 +1929,7 @@ theorem signMessageDet {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = ml
           rw [bytesAt_zero hz]) hsat
 
   · exact Proof.MlDsa.AArch64.Det.verifiedF (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen)
-      (W := messageScratchWords p) he
+      (W := matrixMessageScratchWords p) he
       (fun vs z m hl _ h => by
         match vs, hl with
         | [_, _, _, _, _, _, _], _ => exact h)

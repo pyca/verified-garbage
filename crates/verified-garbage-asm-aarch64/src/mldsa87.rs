@@ -556,7 +556,7 @@ pub const VG_MLDSA87_SIGN_SHA3_FEATURES: verified_garbage_cpu::Features = verifi
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 130048 bytes.
+/// * `scratch` must be valid for reads and writes of 121856 bytes.
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -564,7 +564,7 @@ pub const VG_MLDSA87_SIGN_SHA3_FEATURES: verified_garbage_cpu::Features = verifi
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_sha3(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_sha3(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15232]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x91000005,0xd2800006
 bl {vg_mldsa87_sign_with_cache_sha3}
@@ -597,7 +597,7 @@ pub const VG_MLDSA87_SIGN_PREPARED_MATRIX_SHA3_FEATURES: verified_garbage_cpu::F
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 130048 bytes.
+/// * `scratch` must be valid for reads and writes of 64512 bytes.
 /// * `sk` must have been written by `vg_mldsa87_prepare_signing_key_matrix` from a private key written by `vg_mldsa87_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
@@ -606,7 +606,7 @@ pub const VG_MLDSA87_SIGN_PREPARED_MATRIX_SHA3_FEATURES: verified_garbage_cpu::F
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_matrix_sha3(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_matrix_sha3(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 8064]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x52800005,0x72a00025,0xf9499006,0x9b057cc6,0xd2826805,0x8b050005
 cbnz x6, 20f
@@ -644,7 +644,7 @@ pub const VG_MLDSA87_SIGN_X2_SHA3_FEATURES: verified_garbage_cpu::Features = ver
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 130048 bytes.
+/// * `scratch` must be valid for reads and writes of 121856 bytes.
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -652,7 +652,7 @@ pub const VG_MLDSA87_SIGN_X2_SHA3_FEATURES: verified_garbage_cpu::Features = ver
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_x2_sha3(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_x2_sha3(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15232]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x91000005,0xd2800006
 bl {vg_mldsa87_sign_with_cache_x2_sha3}
@@ -685,7 +685,7 @@ pub const VG_MLDSA87_SIGN_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 130048 bytes.
+/// * `scratch` must be valid for reads and writes of 64512 bytes.
 /// * `sk` must have been written by `vg_mldsa87_prepare_signing_key_matrix` from a private key written by `vg_mldsa87_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
@@ -694,7 +694,7 @@ pub const VG_MLDSA87_SIGN_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_matrix_x2_sha3(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_matrix_x2_sha3(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 8064]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x52800005,0x72a00025,0xf9499006,0x9b057cc6,0xd2826805,0x8b050005
 cbnz x6, 20f
@@ -729,14 +729,14 @@ bl {vg_mldsa87_sign_with_cache_x2_sha3}
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 130048 bytes.
+/// * `scratch` must be valid for reads and writes of 121856 bytes.
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15232]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x91000005,0xd2800006
 bl {vg_mldsa87_sign_with_cache}
@@ -766,7 +766,7 @@ bl {vg_mldsa87_sign_with_cache}
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 130048 bytes.
+/// * `scratch` must be valid for reads and writes of 64512 bytes.
 /// * `sk` must have been written by `vg_mldsa87_prepare_signing_key_matrix` from a private key written by `vg_mldsa87_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
@@ -774,7 +774,7 @@ bl {vg_mldsa87_sign_with_cache}
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_matrix(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_matrix(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 8064]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x52800005,0x72a00025,0xf9499006,0x9b057cc6,0xd2826805,0x8b050005
 cbnz x6, 20f
@@ -813,7 +813,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_SHA3_FEATURES: verified_garbage_cpu::Features 
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 131072 bytes.
+/// * `scratch` must be valid for reads and writes of 122880 bytes.
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -821,7 +821,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_SHA3_FEATURES: verified_garbage_cpu::Features 
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_sha3(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_sha3(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
@@ -872,7 +872,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_MATRIX_SHA3_FEATURES: verified_garbag
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 131072 bytes.
+/// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `sk` must have been written by `vg_mldsa87_prepare_signing_key_matrix` from a private key written by `vg_mldsa87_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
@@ -881,7 +881,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_MATRIX_SHA3_FEATURES: verified_garbag
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_matrix_sha3(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_matrix_sha3(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
@@ -932,7 +932,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_X2_SHA3_FEATURES: verified_garbage_cpu::Featur
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 131072 bytes.
+/// * `scratch` must be valid for reads and writes of 122880 bytes.
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -940,7 +940,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_X2_SHA3_FEATURES: verified_garbage_cpu::Featur
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_x2_sha3(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_x2_sha3(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
@@ -991,7 +991,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_gar
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 131072 bytes.
+/// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `sk` must have been written by `vg_mldsa87_prepare_signing_key_matrix` from a private key written by `vg_mldsa87_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
@@ -1000,7 +1000,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_gar
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_matrix_x2_sha3(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_matrix_x2_sha3(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
@@ -1048,14 +1048,14 @@ bl {vg_mldsa87_sign_message_core}
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 131072 bytes.
+/// * `scratch` must be valid for reads and writes of 122880 bytes.
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
@@ -1103,7 +1103,7 @@ bl {vg_mldsa87_sign_message_core}
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 131072 bytes.
+/// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `sk` must have been written by `vg_mldsa87_prepare_signing_key_matrix` from a private key written by `vg_mldsa87_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
@@ -1111,7 +1111,7 @@ bl {vg_mldsa87_sign_message_core}
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
@@ -1161,14 +1161,14 @@ pub const VG_MLDSA87_SIGN_MESSAGE_DETERMINISTIC_SHA3_FEATURES: verified_garbage_
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 131072 bytes.
+/// * `scratch` must be valid for reads and writes of 122880 bytes.
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_deterministic_sha3(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_deterministic_sha3(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
         concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
@@ -1222,7 +1222,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_SHA3_FEATURES: v
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 131072 bytes.
+/// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `sk` must have been written by `vg_mldsa87_prepare_signing_key_matrix` from a private key written by `vg_mldsa87_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -1230,7 +1230,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_SHA3_FEATURES: v
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic_matrix_sha3(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic_matrix_sha3(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
         concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
@@ -1284,14 +1284,14 @@ pub const VG_MLDSA87_SIGN_MESSAGE_DETERMINISTIC_X2_SHA3_FEATURES: verified_garba
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 131072 bytes.
+/// * `scratch` must be valid for reads and writes of 122880 bytes.
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_deterministic_x2_sha3(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_deterministic_x2_sha3(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
         concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
@@ -1345,7 +1345,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_X2_SHA3_FEATURES
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 131072 bytes.
+/// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `sk` must have been written by `vg_mldsa87_prepare_signing_key_matrix` from a private key written by `vg_mldsa87_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -1353,7 +1353,7 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_X2_SHA3_FEATURES
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic_matrix_x2_sha3(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic_matrix_x2_sha3(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
         concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
@@ -1404,13 +1404,13 @@ bl {vg_mldsa87_sign_message_core}
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 131072 bytes.
+/// * `scratch` must be valid for reads and writes of 122880 bytes.
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_deterministic(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_deterministic(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
         concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
@@ -1461,14 +1461,14 @@ bl {vg_mldsa87_sign_message_core}
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 4627 bytes.
-/// * `scratch` must be valid for reads and writes of 131072 bytes.
+/// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `sk` must have been written by `vg_mldsa87_prepare_signing_key_matrix` from a private key written by `vg_mldsa87_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
         concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),

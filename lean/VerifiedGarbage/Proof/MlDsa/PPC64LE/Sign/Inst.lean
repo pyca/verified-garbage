@@ -923,7 +923,7 @@ noncomputable def msSat (p : Params) (n : Nat) : State where
 theorem matrix_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {stack : Nat}
     (hst : stack = 192 ∨ stack = 240 ∨ stack = 240 + 56 := by decide) :
     ∃ s, (matrixSignContract p PPC64LE.abi stack).pre s := by
-  refine ⟨msSat p (scratchWords p * 8), ?_⟩
+  refine ⟨msSat p (matrixScratchWords p * 8), ?_⟩
   rcases hp3 with rfl | rfl | rfl <;> rcases hst with rfl | rfl | rfl
   all_goals
     sig_pre [matrixSignContract, matrixSignSig, PPC64LE.abi, PPC64LE.argRegs, msSat]

@@ -39,7 +39,9 @@ alone, and the algorithms they state sample `Â` themselves: so an
 implementation may use the rows it is given, and nothing else changes.
 
 The preparing functions take little working space (`prepareScratchWords`): the
-matrix is made in the matrix key.
+matrix is made in the matrix key. Signing takes less than with the encoded key
+(`matrixScratchWords`): with rows, it reads `Â` there, and without them, no
+signature is asked of it.
 -/
 
 @[expose] public section
@@ -178,11 +180,11 @@ def prepareSecretKeyMatrixOut (p : Params) : PublicOut (prepareSecretKeyMatrixSi
 /-! ## Signing and verifying with matrix keys -/
 
 /-- Signing an external 64-byte `μ` with a private matrix key, explicit
-32-byte randomness and `scratchWords p` words of working space. -/
+32-byte randomness and `matrixScratchWords p` words of working space. -/
 def matrixSignSig (p : Params) : Sig where
   params := [("sk", .array false .u64 (matrixSecretKeyWords p)), ("mu", .array false .u8 64),
     ("rnd", .array false .u8 32), ("sig", .array true .u8 p.sigLen),
-    ("scratch", .array true .u64 (scratchWords p))]
+    ("scratch", .array true .u64 (matrixScratchWords p))]
   ret := some .u32
 
 /-- `signContract` of the encoded key a private matrix key begins with. -/
@@ -220,12 +222,12 @@ def matrixVerifyContract (p : Params) {M : ISA} (A : Abi M)
 /-- `vg_mldsa*_sign_message_prepared_matrix(sk: *const [u64; matrixSecretKeyWords],
 msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize,
 rnd: *const [u8; 32], sig: *mut [u8; sigLen],
-scratch: *mut [u64; messageScratchWords]) -> u32`: `signMessageSig` with a
+scratch: *mut [u64; matrixMessageScratchWords]) -> u32`: `signMessageSig` with a
 private matrix key. -/
 def matrixSignMessageSig (p : Params) : Sig where
   params := [("sk", .array false .u64 (matrixSecretKeyWords p)), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("rnd", .array false .u8 32),
-    ("sig", .array true .u8 p.sigLen), ("scratch", .array true .u64 (messageScratchWords p))]
+    ("sig", .array true .u8 p.sigLen), ("scratch", .array true .u64 (matrixMessageScratchWords p))]
   ret := some .u32
 
 /-- With a private matrix key at `sk` (a precondition), `signMessageContract`
@@ -278,12 +280,12 @@ def matrixVerifyMessageContract (p : Params) {M : ISA} (A : Abi M)
 
 /-- `vg_mldsa*_sign_message_prepared_deterministic_matrix(sk: *const [u64; matrixSecretKeyWords],
 msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; sigLen],
-scratch: *mut [u64; messageScratchWords]) -> u32`:
+scratch: *mut [u64; matrixMessageScratchWords]) -> u32`:
 `matrixSignMessageSig` without `rnd`. `scratch` is working space. -/
 def matrixSignMessageDeterministicSig (p : Params) : Sig where
   params := [("sk", .array false .u64 (matrixSecretKeyWords p)), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("sig", .array true .u8 p.sigLen),
-    ("scratch", .array true .u64 (messageScratchWords p))]
+    ("scratch", .array true .u64 (matrixMessageScratchWords p))]
   ret := some .u32
 
 /-- `matrixSignMessageContract` with `rnd` the 32 zero bytes

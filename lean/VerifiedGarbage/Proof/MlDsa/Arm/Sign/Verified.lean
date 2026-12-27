@@ -499,14 +499,14 @@ theorem mem_params {p : Params} (h3 : Ok3 p) : p ∈ PreparedKey.params := by
 
 /-! ## With a matrix key -/
 
-theorem kWords_matrix {p : Params} (h3 : Ok3 p) : 8 * kWords p ≤ 8 * scratchWords p := by
+theorem kWords_matrix {p : Params} (h3 : Ok3 p) : 8 * kWords p ≤ 8 * matrixScratchWords p := by
   rcases h3 with rfl | rfl | rfl <;> decide
 
 theorem prep_pre {p : Params} (h3 : Ok3 p) {σ : State} (h : (signE p .matrix entryStack).pre σ) :
     (signK p entryStack).pre (σ.withRegions (rdC p σ) (wrC p σ)) := by
   obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, k1, k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp, hsp4, hq⟩ := h
-  have hle : 8 * kWords p ≤ 8 * scratchWords p := kWords_matrix h3
-  have sS : Region.Sub ⟨State.addr (stackArg σ 0), 8 * kWords p⟩ ⟨State.addr (stackArg σ 0), 8 * scratchWords p⟩ :=
+  have hle : 8 * kWords p ≤ 8 * matrixScratchWords p := kWords_matrix h3
+  have sS : Region.Sub ⟨State.addr (stackArg σ 0), 8 * kWords p⟩ ⟨State.addr (stackArg σ 0), 8 * matrixScratchWords p⟩ :=
     Region.sub_prefix hle
   exact ⟨rfl, rfl, d1, d2.sub_right sS, d3, d4.sub_right sS, d5, d6.sub_right sS, d7.sub_right sS, d8, d9.sub_left sS,
     k1, k2, k3, k4, k5.sub_right sS, n1, n2, n3, n4, Nat.le_trans (Nat.add_le_add_left hle _) n5, hsp, hsp4, hq⟩
@@ -514,7 +514,7 @@ theorem prep_pre {p : Params} (h3 : Ok3 p) {σ : State} (h : (signE p .matrix en
 theorem prep_covers {p : Params} (h3 : Ok3 p) {σ : State} (h : (signE p .matrix entryStack).pre σ) :
     Covers (rdC p σ ++ wrC p σ) (σ.rd ++ σ.wr) ∧ Covers (wrC p σ) σ.wr := by
   obtain ⟨hrd, hwr, -⟩ := h
-  have hle : 8 * kWords p ≤ 8 * scratchWords p := kWords_matrix h3
+  have hle : 8 * kWords p ≤ 8 * matrixScratchWords p := kWords_matrix h3
   have w : Covers (wrC p σ) σ.wr := by
     rw [hwr]
     refine VG.Proof.MlDsa.Arm.Message.covers_of_within fun r hr => ?_

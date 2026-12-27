@@ -50,6 +50,8 @@ macro_rules! ml_dsa {
         keygen_scratch: $keygen_scratch:literal,
         scratch: $scratch:literal,
         message_scratch: $message_scratch:literal,
+        matrix_scratch: $matrix_scratch:literal,
+        matrix_message_scratch: $matrix_message_scratch:literal,
         verify_scratch: $verify_scratch:literal,
         verify_message_scratch: $verify_message_scratch:literal $(,)?
     ) => {
@@ -86,6 +88,12 @@ macro_rules! ml_dsa {
 
         /// The working space of the assembly functions that sign messages.
         type MessageScratch = [u64; $message_scratch];
+
+        /// The working space of the assembly functions that sign `μ` with a prepared key.
+        type MatrixScratch = [u64; $matrix_scratch];
+
+        /// The working space of the assembly functions that sign messages with a prepared key.
+        type MatrixMessageScratch = [u64; $matrix_message_scratch];
 
         /// The working space of the assembly functions that verify `μ`.
         type VerifyScratch = [u64; $verify_scratch];
@@ -524,7 +532,7 @@ macro_rules! ml_dsa {
                 $crate::dit::enter!(dit);
                 let mut sig = [0u8; $sig];
                 // The verified contracts accept arbitrary initial scratch bytes.
-                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<Scratch>::uninit());
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<MatrixScratch>::uninit());
                 // SAFETY: `self.prepared.0`, `mu`, `rnd`, `sig` and `scratch` are
                 // valid for reads (and, for the last two, writes) of their
                 // sizes; they are distinct Rust objects, so they do not
@@ -568,7 +576,7 @@ macro_rules! ml_dsa {
                 $crate::dit::enter!(dit);
                 let mut sig = [0u8; $sig];
                 // The verified contracts accept arbitrary initial scratch bytes.
-                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<MessageScratch>::uninit());
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<MatrixMessageScratch>::uninit());
                 let (m, m_len, c, c_len) = (msg.as_ptr(), msg.len(), ctx.as_ptr(), ctx.len());
                 // SAFETY: `self.prepared`, `sig` and `scratch` are valid for
                 // reads (and, for the last two, writes) of their sizes, and
@@ -590,7 +598,7 @@ macro_rules! ml_dsa {
                 $crate::dit::enter!(dit);
                 let mut sig = [0u8; $sig];
                 // The verified contracts accept arbitrary initial scratch bytes.
-                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<MessageScratch>::uninit());
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<MatrixMessageScratch>::uninit());
                 let (m, m_len, c, c_len) = (msg.as_ptr(), msg.len(), ctx.as_ptr(), ctx.len());
                 // SAFETY: `self.prepared`, `rnd`, `sig` and `scratch` are
                 // valid for reads (and, for the last two, writes) of their

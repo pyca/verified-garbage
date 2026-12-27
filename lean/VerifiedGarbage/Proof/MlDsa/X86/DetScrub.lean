@@ -302,7 +302,7 @@ theorem detPreparedVerified {p : Params} {c : Prog isa} (hp3 : p = mlDsa44 ∨ p
     (name : String) :
     Verified X86.target (Impl.MlDsa.X86.Deterministic.wrap name c)
       (matrixSignMessageDeterministicContract p (X86.abi.withConsts K0) 224) := by
-  refine Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := messageScratchWords p) (stack := 176) hv hc hd ?_ ?_ ?_ ?_ ?_
+  refine Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := matrixMessageScratchWords p) (stack := 176) hv hc hd ?_ ?_ ?_ ?_ ?_
   · exact fun vs _ m m' hl hb' _ h => by
       match vs, hl with
       | [sk, _, _, _, _, _, _], _ =>

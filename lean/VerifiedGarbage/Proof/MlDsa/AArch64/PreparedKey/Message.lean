@@ -251,7 +251,7 @@ theorem message_sign_call_base_pre {p : Params} (hp : Ok3 p) {key : KeyForm} {s 
     have nS := h.nScr
     show (s.gpr .x7 + BitVec.ofNat 64 0 + BitVec.ofNat 64 1024).toNat + _ ≤ _
     have hw : 0 < Impl.MlDsa.signWords p key := by
-      cases key <;> simp only [Impl.MlDsa.signWords, scratchWords] <;> omega_using []
+      cases key <;> simp only [Impl.MlDsa.signWords, scratchWords, matrixScratchWords] <;> omega_using []
     simp only [Message.mScrLen,Message.sScr] at nS ⊢
     rw [VG.Offset.add_add, toNat_add_ofNat (by omega_using [nS, hw])]
     omega_using [nS]

@@ -577,7 +577,7 @@ def mspSat (p : Params) (m : Mem) : State where
   sp := 0x100000
   mem := m
   rd := [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x10000, 0⟩, ⟨0x10100, 0⟩, ⟨0x10200, 32⟩]
-  wr := [⟨0x11000, p.sigLen⟩, ⟨0x20000, messageScratchWords p * 8⟩]
+  wr := [⟨0x11000, p.sigLen⟩, ⟨0x20000, matrixMessageScratchWords p * 8⟩]
 
 /-- `m`, with `H` of the encoded key at `0x200000` written to `tr`, at `0x12000`. -/
 def trMem (p : Params) (m : Mem) : Mem := fun a =>
@@ -1573,7 +1573,7 @@ theorem detPreparedVerified {p : Params} {c : Prog isa}
     (hsat : ∃ s, (matrixSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 1184).pre s) :
     Verified target (.seq (.block Impl.MlDsa.RISCV64.Deterministic.setup) c)
       (matrixSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 1184) :=
-  Proof.MlDsa.RISCV64.Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := messageScratchWords p) hv
+  Proof.MlDsa.RISCV64.Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := matrixMessageScratchWords p) hv
     (fun vs z m hl _ h => by
       match vs, hl with
       | [_, _, _, _, _, _, _], _ => exact h)
@@ -1622,7 +1622,7 @@ theorem detPreparedSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = ml
     · exact Proof.MlDsa.RISCV64.Message.mspSat_pre1200 hp hk
   simp only [Proof.MlDsa.RISCV64.Message.signMessageEK] at hs
   refine Proof.MlDsa.RISCV64.Det.sat_of_hed (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen)
-    (W := messageScratchWords p) hs (by show (0x10200 : BitVec 64).toNat % 64 = 0; decide) ?_
+    (W := matrixMessageScratchWords p) hs (by show (0x10200 : BitVec 64).toNat % 64 = 0; decide) ?_
     (fun m' hm' h => SecretHolds.congr (p := p) (k := .matrix) (bytesAt_of (Nat.le_refl _)
       fun a ha => (hm' _ (List.mem_cons_self ..) a (by exact ha)).symm) h)
   intro R hR

@@ -221,7 +221,7 @@ noncomputable def pmsSat (p : Params) : State where
   sp := 0x100000
   mem := Proof.MlDsa.secretMem p (fun _ => 0) 0x200000
   rd := [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x8000, 0⟩, ⟨0x9000, 0⟩, ⟨0xA000, 32⟩]
-  wr := [⟨0xB000, p.sigLen⟩, ⟨0x20000, messageScratchWords p * 8⟩]
+  wr := [⟨0xB000, p.sigLen⟩, ⟨0x20000, matrixMessageScratchWords p * 8⟩]
 
 theorem matrixSignMessage_pre : (msgSK p .matrix PPC64LE.abi 240).pre (pmsSat p) := by
   simp only [msgSK]

@@ -2574,7 +2574,7 @@ theorem shared_sign_input {p : Params} {key : KeyForm} (hp : Ok3 p) {s : State}
     cases key
     · rw [Nat.mul_comm]; exact scL_le p s
     · rw [scL, ite_eq_right (hz rfl)]
-      simp only [wsLen, signWords, scratchWords]; omega_using []
+      simp only [wsLen, signWords, matrixScratchWords]; omega_using []
   obtain hrd : s.rd = [⟨s.gpr .x0, p.skLen⟩, ⟨s.gpr .x1, 64⟩, ⟨s.gpr .x2, 32⟩,
       ⟨s.gpr .x5, (s.gpr .x6).toNat⟩] ++
       [⟨s.syms "VG_MLDSA_NTT_EXPANDED", 3904⟩, ⟨s.syms "VG_MLDSA_INV_FOLDED", 3904⟩] := by

@@ -95,15 +95,15 @@ def matrixSignContractW (p : Params) (W : Nat) {M : ISA} (A : Abi M) (stack : Na
 
 /-- Signing that needs less working space than its caller gives. -/
 theorem matrixSign_widen {T : Target} {A : Abi T.isa} (G : ArgRegions T A) {p : Params} {W stack : Nat} {c : Prog T.isa}
-    (hW : W ≤ scratchWords p) (h : Verified T c (matrixSignContractW p W A stack))
+    (hW : W ≤ matrixScratchWords p) (h : Verified T c (matrixSignContractW p W A stack))
     (hsat : ∃ s, (matrixSignContract p A stack).pre s) : Verified T c (matrixSignContract p A stack) :=
   G.verified_widenArg (ps₁ := matrixSignParams p) (nm := "scratch") (w := true) (e := .u64)
-    (n := W) (n' := scratchWords p) (ps₂ := []) (ret := some .u32) hW
+    (n := W) (n' := matrixScratchWords p) (ps₂ := []) (ret := some .u32) hW
     (fun q hq => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
       rcases hq with rfl | rfl | rfl | rfl <;> exact ⟨_, _, _, rfl⟩)
     h (fun _ _ hp => hp) (fun _ _ _ _ hl => hl)
-    (fun _ _ _ hs _ hq => G.post_narrowArg (ps₁ := matrixSignParams p) (ps₂ := []) (n := W) (n' := scratchWords p) hs (fun _ _ hp => hp) hq) hsat
+    (fun _ _ _ hs _ hq => G.post_narrowArg (ps₁ := matrixSignParams p) (ps₂ := []) (n := W) (n' := matrixScratchWords p) hs (fun _ _ hp => hp) hq) hsat
 
 /-! ## The rows, entry by entry -/
 

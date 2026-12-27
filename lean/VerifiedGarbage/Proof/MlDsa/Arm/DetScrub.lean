@@ -288,7 +288,7 @@ theorem detPreparedVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.para
     Verified Arm.target (Impl.MlDsa.Arm.Deterministic.wrap name c)
       (matrixSignMessageDeterministicContract p (Arm.abi.withConsts K0) 88) := by
   have hkl : p.skLen ≤ matrixKeyBytes p p.skLen := len_le_size p p.skLen .matrix
-  refine Proof.MlDsa.Arm.Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := messageScratchWords p)
+  refine Proof.MlDsa.Arm.Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := matrixMessageScratchWords p)
     (stack := 56) hv hd ?_ ?_ ?_ ?_ ?_
   · exact fun vs _ m m' hl hb' _ h => by
       match vs, hl with

@@ -380,7 +380,7 @@ def externalSignSat (p : Params) (m : Mem) : State :=
     gpr := fun r => if r = .r0 then 0x200000 else (Sign.signSat p).gpr r
     mem := fun a => if 0x80000 ≤ a.toNat ∧ a.toNat < 0x80010 then (Sign.signSat p).mem a else m a
     rd := [⟨0x200000, matrixKeyBytes p p.skLen⟩, ⟨0x3000, 64⟩, ⟨0x3100, 32⟩, ⟨0x80000, 4⟩]
-    wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, 8 * scratchWords p⟩] }
+    wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, 8 * matrixScratchWords p⟩] }
 
 theorem externalSign_sat {p : Params} (hp : p ∈ params) :
     ∃ s, (matrixSignContract p Arm.abi 48).pre s := by
@@ -412,7 +412,7 @@ theorem externalSign_verified {p : Params} (hp : p ∈ params) :
   · intro s h
     sig_pre [matrixSignContract, matrixSignSig, Sign.signE, Sign.signC, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
     obtain ⟨hsp, hsp4, hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, k1, k2, k3, k4, k5, -, n1, n2, n3, n4, n5, hk⟩ := h
-    simp only [Nat.mul_comm (scratchWords p) 8] at hwr d2 d4 d6 d7 d9 k5 n5
+    simp only [Nat.mul_comm (matrixScratchWords p) 8] at hwr d2 d4 d6 d7 d9 k5 n5
     exact ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, k1, k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp, hsp4, hk⟩
   · intro s s' _ h
     sig_post [matrixSignContract, matrixSignSig, Sign.signE, Sign.signC, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]

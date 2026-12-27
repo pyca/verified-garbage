@@ -163,7 +163,7 @@ theorem core_piece {n : String} {f : Prog isa} (hv : Verified X86.target f (core
     EP p kf kl (Made p kf kl K fl) (fun s₀ s' => Ctx (YE p kl kf) s₀ s' ∧ CoreDone p s₀ s') (callPR 4 n f (CA p K)) := by
   obtain hsk : 0 < p.skLen := by have := ps.hskLen; omega_using [this]
   obtain hsig : 0 < p.sigLen := by have := ps.hsigLen; rcases ps.hcLen with h | h | h <;> omega_using [this, h]
-  obtain hscr : 0 < scrBytes p kf := by cases kf <;> simp only [scrBytes, signWords, scratchWords] <;> omega_using []
+  obtain hscr : 0 < scrBytes p kf := by cases kf <;> simp only [scrBytes, signWords, scratchWords, matrixScratchWords] <;> omega_using []
   obtain ⟨-, o1, o2, w3, w4⟩ := ye_ok hkl hsk hsig hscr
   replace w4 : (YE p kl kf).okW ⟨4, 0, 8 * kWords p⟩ = true := by
     obtain ⟨⟨h₁, -, h₃⟩, h₄⟩ := Lay.okW_iff.mp w4 |>.imp_left Lay.ok_iff.mp
@@ -401,7 +401,7 @@ theorem prepared_piece {n : String} {f : Prog isa} (hv : Verified X86.target f (
   let fl : State → BitVec 64 := fun s₀ => matrixKeyFlag p.skLen s₀.mem ((arg s₀ 0).setWidth 64)
   refine (piece_pure (Holds p .matrix) (liftE (ldsc_piece (Y := YE p (matrixKeyBytes p p.skLen) .matrix) (ht := .block []) (by kernel_rfl)))).seq
     (Piece.seq (B := Made p .matrix (matrixKeyBytes p p.skLen) (bSk 0 (matrixKeyBytes p p.skLen)) fl) (Verify.nil_piece fun s₀ s hp h => ?_)
-      (core_piece hv hsp hst (by omega_using [hl]) ps (by simp only [kWords, scrBytes, signWords, scratchWords]; omega_arith) rfl oK
+      (core_piece hv hsp hst (by omega_using [hl]) ps (by simp only [kWords, scrBytes, signWords, matrixScratchWords]; omega_arith) rfl oK
         (VG.Proof.MlDsa.X86.Sign.Lay.sep_iff.mpr (.inr ⟨by simp, .inr rfl⟩))
         (VG.Proof.MlDsa.X86.Sign.Lay.sep_iff.mpr (.inr ⟨by simp, .inr rfl⟩)) (fun s₀ s₀' s s' hq ha ha' => ?_) tt))
   · have hb := h.1.roBytes hp oK rfl
@@ -623,7 +623,7 @@ theorem satMemM_holds (hp : Ok3 p) : MatrixSecretKey p (satMemM p) 0x200000 :=
 
 theorem prepared_sat (hp : Ok3 p) : ∃ s, (matrixSignContract p X86.abi 136).pre s := by
   refine ⟨satState (satMemM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
-    [⟨0x8000, p.sigLen⟩, ⟨0x10000, scratchWords p * 8⟩, ⟨0x5004, 20⟩], ?_⟩
+    [⟨0x8000, p.sigLen⟩, ⟨0x10000, matrixScratchWords p * 8⟩, ⟨0x5004, 20⟩], ?_⟩
   have hk := satMemM_holds hp
   have a0 : ∀ τ : State, τ.mem = (satMemM p) → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0x3000 ∧ arg τ 3 = 0x8000 ∧ arg τ 4 = 0x10000 := by
@@ -633,9 +633,9 @@ theorem prepared_sat (hp : Ok3 p) : ∃ s, (matrixSignContract p X86.abi 136).pr
       rw [Mem.readW_congr (m' := satMemM0) fun j hj => VG.Proof.MlDsa.secretMem_low (satMemM_lt hp) ?_]
     all_goals first | kernel_rfl | (revert hj; revert j; decide)
   obtain ⟨b0, b1, b2, b3, b4⟩ := a0 (satState (satMemM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
-    [⟨0x8000, p.sigLen⟩, ⟨0x10000, scratchWords p * 8⟩, ⟨0x5004, 20⟩]) rfl rfl
+    [⟨0x8000, p.sigLen⟩, ⟨0x10000, matrixScratchWords p * 8⟩, ⟨0x5004, 20⟩]) rfl rfl
   have ag : argAddr (satState (satMemM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
-    [⟨0x8000, p.sigLen⟩, ⟨0x10000, scratchWords p * 8⟩, ⟨0x5004, 20⟩]) 0 = 0x5004 := rfl
+    [⟨0x8000, p.sigLen⟩, ⟨0x10000, matrixScratchWords p * 8⟩, ⟨0x5004, 20⟩]) 0 = 0x5004 := rfl
   sig_pre [matrixSignContract, matrixSignSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   simp only [b0, b1, b2, b3, b4, ag]
   rcases hp with rfl | rfl | rfl
@@ -660,7 +660,7 @@ theorem prepared_verified {n : String} {f : Prog isa} (h3 : Ok3 p) (hv : Verifie
   sig_post [matrixSignContract, matrixSignSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   obtain hsk : 0 < p.skLen := by have := ps.hskLen; omega_using [this]
   obtain hsig : 0 < p.sigLen := by have := ps.hsigLen; rcases ps.hcLen with h | h | h <;> omega_using [this, h]
-  obtain hscr : 0 < scrBytes p .matrix := by simp only [scrBytes, signWords, scratchWords]; omega_using []
+  obtain hscr : 0 < scrBytes p .matrix := by simp only [scrBytes, signWords, matrixScratchWords]; omega_using []
   rw [sw_app, hax, argKeep (mPre_of h₀).1 hm (k := 3) (l := p.sigLen)
     (Lay.okW_iff.mp (ye_ok (VG.Proof.MlDsa.len_le_size p p.skLen .matrix) hsk hsig hscr).2.2.2.1).1]
   unfold CoreDone at hd

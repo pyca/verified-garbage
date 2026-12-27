@@ -1121,7 +1121,7 @@ theorem detVerified {p : Params} {q : KeyForm} {c : Prog isa}
             (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) deterministicRnd
           rw [bytesAt_zero hz]) hsat
   · exact Proof.MlDsa.PPC64LE.Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen)
-      (W := messageScratchWords p) hv
+      (W := matrixMessageScratchWords p) hv
       (fun vs z m hl _ h => by
         match vs, hl with
         | [_, _, _, _, _, _, _], _ => exact h)
@@ -1157,7 +1157,7 @@ theorem detPreparedSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = ml
   have hs := pmsSat_pre288 hp hst
   simp only [Message.msgSK] at hs
   refine Proof.MlDsa.PPC64LE.Det.sat_of_hed (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen)
-    (W := messageScratchWords p) hs (by show (0xA000 : BitVec 64).toNat % 64 = 0; decide) ?_
+    (W := matrixMessageScratchWords p) hs (by show (0xA000 : BitVec 64).toNat % 64 = 0; decide) ?_
     (fun m' hm' h => SecretHolds.congr (p := p) (k := .matrix) (bytesAt_of (Nat.le_refl _)
       fun a ha => (hm' _ (List.mem_cons_self ..) a (by exact ha)).symm) h)
   intro R hR
