@@ -55,9 +55,9 @@ jne 210b
 22:
 .base64 "RYX/"
 jne 211f
-.base64 "TI2LALgAAEG6MAIAAGYP78A="
+.base64 "TI2LALgAAEG6MAIAAMX578A="
 213:
-.base64 "80EPfwHzQQ9/QRDzQQ9/QSDzQQ9/QTBJg8FASYPqAQ=="
+.base64 "xMF+fwHEwX5/QSBJg8FASYPqAQ=="
 jne 213b
 jmp 212f
 211:
@@ -262,17 +262,17 @@ call {vg_mldsa_hint_bit_pack}
 je 276f
 jmp 277f
 276:
-.base64 "TI2LADABAEG6UAAAAGYP78A="
+.base64 "TI2LADABAEG6UAAAAMX578A="
 278:
-.base64 "80EPfwHzQQ9/QRDzQQ9/QSDzQQ9/QTBJg8FASYPqAQ=="
+.base64 "xMF+fwHEwX5/QSBJg8FASYPqAQ=="
 jne 278b
 277:
 212:
-.base64 "RIn4SYnZTIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAABBuuACAABmD+/A"
+.base64 "RIn4SYnZTIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAABBuuACAADF+e/A"
 279:
-.base64 "80EPfwHzQQ9/QRDzQQ9/QSDzQQ9/QTBJg8FASYPqAQ=="
+.base64 "xMF+fwHEwX5/QSBJg8FASYPqAQ=="
 jne 279b
-.base64 "ww=="
+.base64 "xfh3ww=="
 .p2align 6"#,
         vg_mldsa_hint_bit_pack = sym crate::mldsa44::vg_mldsa_hint_bit_pack::vg_mldsa_hint_bit_pack,
     )
