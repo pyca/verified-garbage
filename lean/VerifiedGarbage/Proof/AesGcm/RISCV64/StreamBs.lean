@@ -996,7 +996,7 @@ theorem init_scrubbed :
     { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a3 Impl.AesGcm.RISCV64.init
       verified := init_framed }
     initOut init_scrubSide
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 16])
 
 /-- `vg_aes_gcm_stream_init` as emitted (`Impl.AesGcm.RISCV64.Fn.streamInit`) meets its contract in
 constant time and returns without secret residue: the theorem its registration binds. -/

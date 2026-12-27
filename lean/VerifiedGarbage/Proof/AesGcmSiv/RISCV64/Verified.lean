@@ -2449,7 +2449,7 @@ theorem seal_scrubbed [Gcm.RISCV64.GhashLaw] (hti : TagInputEq) :
     { code := Impl.StackScratch.RISCV64.withStackScratchArgs 3856 0 Impl.AesGcmSiv.RISCV64.«seal»
       verified := Proof.AesGcmSiv.seal_keyed (seal_framed hti) }
     (sealOut _) seal_scrubSide
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 10])
 
 /-- What the cleanup needs of `vg_aes_gcm_siv_open`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the
@@ -2468,6 +2468,6 @@ theorem open_scrubbed [Gcm.RISCV64.GhashLaw] (hti : TagInputEq) :
     { code := Impl.StackScratch.RISCV64.withStackScratchArgs 3856 0 Impl.AesGcmSiv.RISCV64.«open»
       verified := Proof.AesGcmSiv.open_keyed (open_framed hti) }
     (@openOut _) open_scrubSide
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 10])
 
 end VG.Proof.AesGcmSiv.RISCV64.Scrub

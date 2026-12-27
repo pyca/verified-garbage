@@ -1471,7 +1471,7 @@ theorem ecbEncrypt_scrubbed :
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 3200 .a4 400 (Impl.Camellia.RISCV64.ecb .encrypt)
       verified := Proof.Camellia.RISCV64.ecb_framed .encrypt }
     [] [] (ecbOut .encrypt _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 18])
 
 /-- `vg_camellia_ecb_decrypt` as emitted (`Impl.Camellia.RISCV64.Fn.ecbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
@@ -1481,7 +1481,7 @@ theorem ecbDecrypt_scrubbed :
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 3200 .a4 400 (Impl.Camellia.RISCV64.ecb .decrypt)
       verified := Proof.Camellia.RISCV64.ecb_framed .decrypt }
     [] [] (ecbOut .decrypt _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 18])
 
 /-- `vg_camellia_cbc_encrypt_chained` as emitted (`Impl.Camellia.RISCV64.Fn.cbcEncryptChained`) meets its contract in
 constant time and returns without secret residue. -/
@@ -1491,7 +1491,7 @@ theorem cbcEncryptChained_scrubbed :
     { code := Impl.Camellia.RISCV64.cbcEncryptChained
       verified := Proof.Camellia.RISCV64.Modes.cbcEncryptChained_verified }
     (cbcEncryptOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 18])
 
 /-- `vg_camellia_cbc_decrypt_chained` as emitted (`Impl.Camellia.RISCV64.Fn.cbcDecryptChained`) meets its contract in
 constant time and returns without secret residue. -/
@@ -1501,7 +1501,7 @@ theorem cbcDecryptChained_scrubbed :
     { code := Impl.Camellia.RISCV64.cbcDecryptChained
       verified := Proof.Camellia.RISCV64.Modes.cbcDecryptChained_verified }
     (cbcDecryptOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 18])
 
 /-- `vg_camellia_cfb128_encrypt` as emitted (`Impl.Camellia.RISCV64.Fn.cfbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
@@ -1511,7 +1511,7 @@ theorem cfbEncrypt_scrubbed :
     { code := Impl.Camellia.RISCV64.cfbEncrypt
       verified := Proof.Camellia.RISCV64.Modes.cfbEncrypt_verified }
     (cfbEncryptOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 18])
 
 /-- `vg_camellia_cfb128_decrypt` as emitted (`Impl.Camellia.RISCV64.Fn.cfbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
@@ -1521,7 +1521,7 @@ theorem cfbDecrypt_scrubbed :
     { code := Impl.Camellia.RISCV64.cfbDecrypt
       verified := Proof.Camellia.RISCV64.Modes.cfbDecrypt_verified }
     (cfbDecryptOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 18])
 
 /-- `vg_camellia_cfb128_encrypt_final` as emitted (`Impl.Camellia.RISCV64.Fn.cfbEncryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
@@ -1531,7 +1531,7 @@ theorem cfbEncryptFinal_scrubbed :
     { code := Impl.Camellia.RISCV64.cfbEncryptFinal
       verified := Proof.Camellia.RISCV64.Modes.cfbEncryptFinal_verified }
     (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 18])
 
 /-- `vg_camellia_cfb128_decrypt_final` as emitted (`Impl.Camellia.RISCV64.Fn.cfbDecryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
@@ -1541,7 +1541,7 @@ theorem cfbDecryptFinal_scrubbed :
     { code := Impl.Camellia.RISCV64.cfbDecryptFinal
       verified := Proof.Camellia.RISCV64.Modes.cfbDecryptFinal_verified }
     (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 18])
 
 /-- `vg_camellia_ctr`'s code called in a frame that keeps `ra` (`callRa`), as
 `vg_camellia_ctr` as emitted runs it: with 16 more bytes of stack. Its
@@ -1582,9 +1582,9 @@ theorem ctr_scrubbed :
       (ctrContract RISCV64.abi (Proof.Camellia.RISCV64.Modes.frameBytes + 16 + 16)) 0 :=
   framedScrubbedAll (api := Spec.Camellia.ctrApi)
     { code := Impl.CallRa.RISCV64.callRa "vg_camellia_ctr_entry" Impl.Camellia.RISCV64.ctr
-      verified := ctrCall_verified (by frame_sat) }
+      verified := ctrCall_verified (by frame_sat [0, 18]) }
     (ctrOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 18])
 
 /-- `vg_camellia_ofb` as emitted (`Impl.Camellia.RISCV64.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
@@ -1594,7 +1594,7 @@ theorem ofb_scrubbed :
     { code := Impl.Camellia.RISCV64.ofb
       verified := Proof.Camellia.RISCV64.Modes.ofb_verified }
     (ofbOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 18])
 
 /-- `vg_camellia_ofb_final` as emitted (`Impl.Camellia.RISCV64.Fn.ofbFinal`) meets its contract in
 constant time and returns without secret residue. -/
@@ -1604,7 +1604,7 @@ theorem ofbFinal_scrubbed :
     { code := Impl.Camellia.RISCV64.ofbFinal
       verified := Proof.Camellia.RISCV64.Modes.ofbFinal_verified }
     (ofbFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 18])
 
 /-- `vg_camellia_ctr_final` as emitted (`Impl.Camellia.RISCV64.Fn.ctrFinal`) meets its contract in
 constant time and returns without secret residue. -/
@@ -1614,6 +1614,6 @@ theorem ctrFinal_scrubbed :
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 80 .a5 10 Impl.Camellia.RISCV64.ctrFinal
       verified := Proof.Camellia.RISCV64.CtrFinal.ctrFinal_framed }
     (ctrFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 18])
 
 end VG.Proof.Camellia.RISCV64.Scrub

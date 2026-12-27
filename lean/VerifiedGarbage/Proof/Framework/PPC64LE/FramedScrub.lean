@@ -32,14 +32,16 @@ first-order unification. -/
 syntax (name := ppcSatUnfold) "ppc_sat_unfold" : tactic
 
 /-- Proves `∃ s, k.pre s` for a contract of arguments all in registers, with
-56 more bytes of stack than the code needs, by `sat_regsOf` or
-`sat_constsOf`: tries the integer arguments of `satRegsOf` that preconditions
-fix (none; or one of them a key length, a number of rounds or a count). -/
-syntax (name := ppcFrameSat) "ppc_frame_sat" : tactic
-/-- `ppc_frame_sat` with the integers of `satRegsOf` given. -/
-syntax (name := ppcFrameSatWith) "ppc_frame_sat" "[" num,* "]" : tactic
-/-- `ppc_frame_sat` with the integers of `satRegsOf` and the proof of the precondition given. -/
-syntax (name := ppcFrameSatUsing) "ppc_frame_sat" "[" num,* "]" "using" term : tactic
+16 more bytes of stack than the code needs, by `sat_regsOf` or
+`sat_constsOf`: `ppc_frame_sat [0, 0, 0, 16]` with the integer arguments of
+`satRegsOf`, in the order of the registers, zeros after the last given.
+Without them, it tries those that preconditions fix (none; or one of them a
+key length, a number of rounds or a count), each a few hundredths of a second:
+give those that are not zero. After them come, each optional, `tables` and a proof of
+`tablesOk` of the contract's tables, which otherwise the kernel evaluates,
+counting their words (seconds for a large table: `tablesOk_one`), and `using`
+and the proof of the precondition. -/
+syntax (name := ppcFrameSat) "ppc_frame_sat" ("[" num,* "]")? (&"tables" term:max)? ("using" term)? : tactic
 
 /-- What `ppc_frame_sat` tries on the precondition of `satRegsOf`'s state. -/
 syntax "ppc_sat_pre_tac" : tactic
@@ -100,40 +102,34 @@ def satCands : List (List Nat) :=
     [16, 10, 18, 12, 1, 32, 14, 24, 64].map fun v => List.replicate p 0 ++ [v]
 
 elab_rules : tactic
-  | `(tactic| ppc_frame_sat) => do
+  | `(tactic| ppc_frame_sat $[[$ns,*]]? $[tables $ht]? $[using $hp]?) => do
     evalTactic (← `(tactic| ppc_sat_unfold))
+    let hp ← match hp with
+      | some hp => `(tactic| exact $hp)
+      | none => `(tactic| ppc_sat_pre_tac)
+    let run (ints : Term) : TacticM Unit := do
+      if let some ht := ht then
+        evalTactic (← `(tactic| exact $(mkIdent `VG.PPC64LE.Scrub.sat_constsOfP) $ints (by $hp:tactic) (by decide) (by decide)
+          (by decide +kernel) (by decide +kernel) $ht))
+      else
+        evalTactic (← `(tactic| first
+          | exact $(mkIdent `VG.PPC64LE.Scrub.sat_regsOfP) $ints (by $hp:tactic) (by decide) (by decide)
+              (by decide +kernel)
+          | exact $(mkIdent `VG.PPC64LE.Scrub.sat_constsOfP) $ints (by $hp:tactic) (by decide) (by decide)
+              (by decide +kernel) (by decide +kernel) (by decide +kernel)))
+    if let some ns := ns then return ← run (← `(term| [$ns,*]))
     let mut errs : Array MessageData := #[]
     for c in satCands do
-      let ints ← `(term| [$((c.map fun n => Syntax.mkNumLit (toString n)).toArray),*])
-      for t in [← `(tactic| exact $(mkIdent `VG.PPC64LE.Scrub.sat_regsOfP) $ints (by ppc_sat_pre_tac) (by decide) (by decide)
-                  (by decide +kernel)),
-                ← `(tactic| exact $(mkIdent `VG.PPC64LE.Scrub.sat_constsOfP) $ints (by ppc_sat_pre_tac) (by decide) (by decide)
-                  (by decide +kernel) (by decide +kernel) (by decide +kernel))] do
-        let st ← saveState
-        try
-          Term.withoutErrToSorry (evalTactic t)
-          if (← getUnsolvedGoals).isEmpty then return
-          st.restore
-        catch e =>
-          if c == [] then errs := errs.push m!"{c}: {e.toMessageData}"
-          st.restore
+      let st ← saveState
+      try
+        Term.withoutErrToSorry
+          (run (← `(term| [$((c.map fun n => Syntax.mkNumLit (toString n)).toArray),*])))
+        if (← getUnsolvedGoals).isEmpty then return
+        st.restore
+      catch e =>
+        if c == [] then errs := errs.push m!"{c}: {e.toMessageData}"
+        st.restore
     throwError "ppc_frame_sat: no candidate satisfies the precondition {errs}"
-  | `(tactic| ppc_frame_sat [$ns,*]) => do
-    evalTactic (← `(tactic| ppc_sat_unfold))
-    let ints ← `(term| [$ns,*])
-    evalTactic (← `(tactic| first
-      | exact $(mkIdent `VG.PPC64LE.Scrub.sat_regsOfP) $ints (by ppc_sat_pre_tac) (by decide) (by decide)
-          (by decide +kernel)
-      | exact $(mkIdent `VG.PPC64LE.Scrub.sat_constsOfP) $ints (by ppc_sat_pre_tac) (by decide) (by decide)
-          (by decide +kernel) (by decide +kernel) (by decide +kernel)))
-  | `(tactic| ppc_frame_sat [$ns,*] using $hp) => do
-    evalTactic (← `(tactic| ppc_sat_unfold))
-    let ints ← `(term| [$ns,*])
-    evalTactic (← `(tactic| first
-      | exact $(mkIdent `VG.PPC64LE.Scrub.sat_regsOfP) $ints (by exact $hp) (by decide) (by decide)
-          (by decide +kernel)
-      | exact $(mkIdent `VG.PPC64LE.Scrub.sat_constsOfP) $ints (by exact $hp) (by decide) (by decide)
-          (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 end VG.PPC64LE.FramedTactics
 
@@ -325,6 +321,21 @@ def tablesSym : Nat → List (String × List (BitVec 64)) → String → BitVec 
 /-- What `sat_constsOf` needs of the tables, which it evaluates. -/
 def tablesOk (cs : List (String × List (BitVec 64))) : Bool :=
   decide (cs.map (·.1)).Nodup && cs.all (fun c => decide (c.2.length < 2 ^ 26)) && decide (cs.length < 2 ^ 10)
+
+/-- `tablesOk` of two tables, from their lengths: the kernel takes seconds to count the words of a large one. -/
+theorem tablesOk_two {n n' : String} {w w' : List (BitVec 64)} (hn : n ≠ n') {l l' : Nat} (hw : w.length = l) (hw' : w'.length = l')
+    (hl : decide (l < 2 ^ 26 ∧ l' < 2 ^ 26) = true) : tablesOk [(n, w), (n', w')] = true := by
+  obtain ⟨h, h'⟩ := of_decide_eq_true hl
+  simp only [tablesOk, List.map_cons, List.map_nil, List.all_cons, List.all_nil, List.length_cons, List.length_nil, Bool.and_true,
+    Bool.and_eq_true, decide_eq_true_eq, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_false_eq_true, List.nodup_nil, and_true]
+  exact ⟨⟨hn, hw ▸ h, hw' ▸ h'⟩, by decide⟩
+
+/-- `tablesOk` of a table, from its length. -/
+theorem tablesOk_one {n : String} {w : List (BitVec 64)} {l : Nat} (hw : w.length = l) (hl : decide (l < 2 ^ 26) = true) :
+    tablesOk [(n, w)] = true := by
+  simp only [tablesOk, List.map_cons, List.map_nil, List.all_cons, List.all_nil, List.length_cons, List.length_nil, Bool.and_true,
+    Bool.and_eq_true, decide_eq_true_eq, List.nodup_cons, List.not_mem_nil, not_false_eq_true, List.nodup_nil, and_true, true_and]
+  exact ⟨hw ▸ of_decide_eq_true hl, by decide⟩
 
 theorem tableAt_toNat {i : Nat} (h : i < 2 ^ 10) : (tableAt i).toNat = 2 ^ 50 + 2 ^ 30 * i := by
   rw [tableAt, BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_using [h])

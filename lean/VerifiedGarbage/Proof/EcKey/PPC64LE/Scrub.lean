@@ -1471,7 +1471,8 @@ theorem p224PublicKey_scrubbed (hL : Law Spec.P224.curve) (hI : Weierstrass.PPC6
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.P224.pkK)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.P224.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.p224) (by decide)))
 
 /-- `Spec.EcKey.P224.inst.compressPublicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.p224Compress`) meets its contract in constant time and
@@ -1516,7 +1517,8 @@ theorem p256PublicKey_scrubbed (hL : Law Spec.P256.curve) (hI : Weierstrass.PPC6
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.pkK)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.P256.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.p256) (by decide)))
 
 /-- `Spec.EcKey.P256.inst.compressPublicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.p256Compress`) meets its contract in constant time and
@@ -1561,7 +1563,8 @@ theorem p384PublicKey_scrubbed (hL : Law Spec.P384.curve) (hI : Weierstrass.PPC6
       [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.P384.pkK)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.P384.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.p384) (by decide)))
 
 /-- `Spec.EcKey.P384.inst.compressPublicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.p384Compress`) meets its contract in constant time and
@@ -1606,7 +1609,8 @@ theorem p521PublicKey_scrubbed (hL : Law Spec.P521.curve) (hI : Weierstrass.PPC6
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.P521.pkK)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.P521.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.p521) (by decide)))
 
 /-- `Spec.EcKey.P521.inst.compressPublicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.p521Compress`) meets its contract in constant time and
@@ -1651,7 +1655,8 @@ theorem secp256k1PublicKey_scrubbed (hL : Law Spec.Secp256k1.curve) (hI : Weiers
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.Secp256k1.pkK)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.Secp256k1.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.secp256k1) (by decide)))
 
 /-- `Spec.EcKey.Secp256k1.inst.compressPublicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.secp256k1Compress`) meets its contract in constant
@@ -1696,7 +1701,8 @@ theorem brainpoolp224r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) 
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.BrainpoolP224r1.pkK)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.BrainpoolP224r1.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.brainpoolp224r1) (by decide)))
 
 /-- `Spec.EcKey.BrainpoolP256r1.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.brainpoolp256r1PublicKey`) meets its contract in
@@ -1711,7 +1717,8 @@ theorem brainpoolp256r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) 
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.BrainpoolP256r1.pkK)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.BrainpoolP256r1.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.brainpoolp256r1) (by decide)))
 
 /-- `Spec.EcKey.BrainpoolP224r1.inst.compressPublicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.brainpoolp224r1Compress`) meets its contract in
@@ -1786,7 +1793,8 @@ theorem brainpoolp320r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) 
       [.v0, .v1, .v2, .v3, .v4, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.BrainpoolP320r1.pkK)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.BrainpoolP320r1.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.brainpoolp320r1) (by decide)))
 
 /-- `Spec.EcKey.BrainpoolP384r1.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.brainpoolp384r1PublicKey`) meets its contract in
@@ -1801,7 +1809,8 @@ theorem brainpoolp384r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) 
       [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.BrainpoolP384r1.pkK)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.BrainpoolP384r1.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.brainpoolp384r1) (by decide)))
 
 /-- `Spec.EcKey.BrainpoolP320r1.inst.compressPublicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.brainpoolp320r1Compress`) meets its contract in
@@ -1876,7 +1885,8 @@ theorem brainpoolp512r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) 
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.BrainpoolP512r1.pkK)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.BrainpoolP512r1.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.brainpoolp512r1) (by decide)))
 
 /-- `Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.brainpoolp512r1Compress`) meets its contract in

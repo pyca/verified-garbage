@@ -2163,7 +2163,7 @@ theorem init_scrubbed :
   framedScrubbedAll (api := Spec.Cmac.tdesStreamInitApi) (W := 1584)
     { code := _, verified := Proof.CmacTripleDes.Stream.RISCV64.init_framed } (initOut _)
     (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 0, 16])
 
 /-- `vg_cmac_triple_des_absorb` as emitted (`Impl.CmacTripleDes.Stream.RISCV64.Fn.absorb`) meets its
 contract in constant time and returns without secret residue. -/

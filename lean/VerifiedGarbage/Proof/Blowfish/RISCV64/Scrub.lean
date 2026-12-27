@@ -1407,7 +1407,7 @@ theorem expandKey_scrubbed :
     { code := Impl.Blowfish.RISCV64.expandKey
       verified := Proof.Blowfish.RISCV64.expandKey_verified }
     (expandKeyOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 16])
 
 /-- `Spec.Blowfish.ecbEncryptApi` as emitted (`Impl.Blowfish.RISCV64.Fn.ecbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/

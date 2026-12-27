@@ -251,9 +251,20 @@ Avoid these patterns (each has cost tens of seconds in one proof):
   Boolean or one conjunction, evaluated in one declaration, and take each
   function's from it (`stream_sides`, `Proof/Variants/MdHash/X86_64/`;
   `sd_all`, `Proof/MlDsa/AArch64/Scrub.lean`: the module's kernel time from
-  68 s to 10 s). Of literals it gains nothing, nor where the checks
+  68 s to 10 s), or as a structure with a field for each function, by
+  `lit_decide_all` (`LitHidden.lean`; `Sides`,
+  `Proof/MlDsa/RISCV64/Scrub.lean`: 42 functions, the module from 137 s to
+  20 s). Of literals it gains nothing, nor where the checks
   share code but not the term asked of each instruction (a mask that
   differs), and `taint_decide` of different taints does not share.
+* **A contract that can be met (`hsat`), on RISC-V and PowerPC:** give
+  `frame_sat` (`ppc_frame_sat`) the integer arguments that the precondition
+  fixes (`frame_sat [0, 10]`: a number of rounds in `a1`), which it
+  otherwise searches for, up to a tenth of a second for each it tries
+  (three quarters of the time of PBKDF2's module on RISC-V), and for a
+  large table of constants the proof of its length (`frame_sat tables
+  (tablesOk_one combWords_length (by decide))`), which the kernel otherwise
+  counts.
 * **Residue analyses of functions that run the same code:** a cipher's modes,
   or a hash's functions, reach the code they share in the same taint, its
   literal or not, so their analyses in one declaration are little more than

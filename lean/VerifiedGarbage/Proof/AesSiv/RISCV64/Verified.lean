@@ -1690,7 +1690,7 @@ theorem encrypt_scrubbed :
     { code := Impl.StackScratch.RISCV64.withStackScratch 2576 .a7 Impl.AesSiv.RISCV64.encrypt
       verified := Proof.AesSiv.encrypt_keyed encrypt_framed }
     (encryptOut _) encrypt_scrubSide
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 10])
 
 /-- What the cleanup needs of `vg_aes_siv_decrypt`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the
@@ -1709,6 +1709,6 @@ theorem decrypt_scrubbed :
     { code := Impl.StackScratch.RISCV64.withStackScratch 2576 .a7 Impl.AesSiv.RISCV64.decrypt
       verified := Proof.AesSiv.decrypt_keyed decrypt_framed }
     (decryptOut _) decrypt_scrubSide
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 10])
 
 end VG.Proof.AesSiv.RISCV64.Scrub

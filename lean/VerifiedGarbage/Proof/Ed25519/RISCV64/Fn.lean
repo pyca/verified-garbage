@@ -23,6 +23,7 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.LitHidden
 meta import VerifiedGarbage.Impl.Ed25519.RISCV64.KeyPair
 meta import VerifiedGarbage.Proof.Ed25519.RISCV64.Whole.ExpandedVerified
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -778,6 +779,16 @@ namespace VG.Proof.Ed25519.RISCV64.Fn
 open VG.RISCV64 VG.RISCV64.Scrub VG.Proof.Ed25519.RISCV64.Scrub
 open VG.Impl.Ed25519.RISCV64 (combConsts bConsts)
 
+/-- What `framedScrubbedAll` needs of the code of each function below. -/
+structure Sides : Prop where
+  keyPair : scrubSide (Impl.Ed25519.RISCV64.KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core")
+    KeyPair.dgCode "vg_ed25519_public_key_expanded" Impl.Ed25519.RISCV64.Whole.publicKeyExpandedCode) 480 0 [] = true
+  signExpanded : scrubSide Impl.Ed25519.RISCV64.Whole.signExpandedCode 496 0 [] = true
+  verify : scrubSide Impl.Ed25519.RISCV64.Whole.verifyCode 480 32 [] = true
+
+/-- `Sides`: one kernel evaluation (`lit_decide_all`), which walks the code that the functions share once. -/
+theorem sides : Sides := by lit_decide_all
+
 theorem keyPair :
     VerifiedScrubbed target (Impl.Ed25519.RISCV64.Fn.keyPair KeyPair.dgCode)
       (Spec.Ed25519.keyPairContract (abi.withConsts combConsts) (480 + 16)) 0 :=
@@ -785,7 +796,7 @@ theorem keyPair :
     { code := Impl.Ed25519.RISCV64.KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core")
         KeyPair.dgCode "vg_ed25519_public_key_expanded" Impl.Ed25519.RISCV64.Whole.publicKeyExpandedCode
       verified := KeyPair.verified }
-    (keyPairOut combConsts _) (by lit_decide)
+    (keyPairOut combConsts _) sides.keyPair
     (hsat := by frame_sat)
 
 theorem signExpanded :
@@ -793,7 +804,7 @@ theorem signExpanded :
       (Spec.Ed25519.signExpandedContract (abi.withConsts combConsts) (496 + 16)) 0 :=
   framedScrubbedAll (api := Spec.Ed25519.signExpandedApi) (W := 496)
     { code := Impl.Ed25519.RISCV64.Whole.signExpandedCode, verified := Whole.signExpanded_framed }
-    (signExpandedOut combConsts _) (by lit_decide)
+    (signExpandedOut combConsts _) sides.signExpanded
     (hsat := by exact Whole.signFrameSatE_pre16)
 
 theorem verify :
@@ -801,11 +812,9 @@ theorem verify :
       (Spec.Ed25519.verifyContract (abi.withConsts bConsts) (480 + 16)) 32 := by
   have hsp : Impl.Ed25519.RISCV64.Whole.verifyCode.all (fun i => !isa.writesSp i) = true := by
     sp_safe
-  have hside : scrubSide Impl.Ed25519.RISCV64.Whole.verifyCode 480 32 [] = true := by
-    lit_decide
   exact framedScrubbedAll (api := Spec.Ed25519.verifyApi) (W := 480)
     { code := Impl.Ed25519.RISCV64.Whole.verifyCode, verified := Whole.verify_framed, spSafe := hsp }
-    (verifyOut bConsts _) hside
+    (verifyOut bConsts _) sides.verify
     (hsat := by exact Whole.verFrameSat_pre16)
 
 end VG.Proof.Ed25519.RISCV64.Fn

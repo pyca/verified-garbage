@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.SlhDsa.RISCV64.Sha2HashCT
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.LitHidden
 import VerifiedGarbage.Proof.SlhDsa.RISCV64.Thash4Sha2Lit
 import VerifiedGarbage.Proof.Sha256.RISCV64.Compress
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
@@ -352,6 +353,17 @@ theorem signSha2_verified (set : String) :
       (hashes_ct hK₁ hK₂ hE h4).1 (hashes_ct hK₁ hK₂ hE h4).2
 
 open VG.RISCV64.Scrub in
+/-- What `framedScrubbedAll` needs of the code of signing with the functions `F`, of `sign`, which calls it, and
+of `sign_deterministic` (`SignDet.lean`), which does too. -/
+structure Sha2Sides (p : Params) (F : Shake.Fns) : Prop where
+  core : scrubSide (Sha2.sign p F) 608 32 [] = true
+  sign : scrubSide (Impl.CallRa.RISCV64.callRa F.signName (Sha2.sign p F)) 624 32 [] = true
+  signDet : scrubSide (Impl.SlhDsa.RISCV64.Fn.signDetBody p F.signName (Sha2.sign p F)) 624 32 [] = true
+
+/-- `Sha2Sides` in one kernel evaluation (`lit_decide_all`), which walks the code that they share once. -/
+theorem sha2Sides : Sha2Sides sha2_128s (Fn.sha2Fns sha2_128s "128s") := by lit_decide_all
+
+open VG.RISCV64.Scrub in
 theorem signSha2_128s_scrubbed :
     VerifiedScrubbed target (Impl.SlhDsa.RISCV64.Fn.signSha2 sha2_128s (Fn.sha2Fns sha2_128s "128s"))
       (signSha2_128sApi.contract RISCV64.abi (624 + 16)) 32 :=
@@ -359,10 +371,9 @@ theorem signSha2_128s_scrubbed :
     { code := Impl.CallRa.RISCV64.callRa (Fn.sha2Fns sha2_128s "128s").signName (Sha2.sign sha2_128s (Fn.sha2Fns sha2_128s "128s"))
       contract := signSha2_128sApi.contract RISCV64.abi 624
       verified := signCall_verified (signSha2_verified _)
-        (sdepth_le (show scrubSide (Sha2.sign sha2_128s (Fn.sha2Fns sha2_128s "128s")) 608 32 [] = true by lit_decide))
+        (sdepth_le sha2Sides.core)
         (by frame_sat) _ }
-    (signOut _ 624) (show scrubSide (Impl.CallRa.RISCV64.callRa (Fn.sha2Fns sha2_128s "128s").signName
-        (Sha2.sign sha2_128s (Fn.sha2Fns sha2_128s "128s"))) 624 32 [] = true by lit_decide)
+    (signOut _ 624) sha2Sides.sign
     (hsat := by frame_sat)
 
 end VG.Proof.SlhDsa.RISCV64.Sign

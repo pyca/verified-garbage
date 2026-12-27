@@ -529,10 +529,8 @@ theorem signDet128s_scrubbed :
       contract := signDeterministicShake_128sApi.contract RISCV64.abi 1184
       verified := signDet_verified (W := 1168) (by decide) (conv1168 (by decide) (by decide))
         (Sign.signShake_verified (.inl rfl) _)
-        (sdepth_of (show scrubSide (Shake.sign shake_128s (Fn.shakeFns shake_128s "128s")) 1168 32 [] = true by
-          lit_decide)) }
-    (signDetOut _ 1184) (show scrubSide (signDetBody shake_128s (Fn.shakeFns shake_128s "128s").signName
-        (Shake.sign shake_128s (Fn.shakeFns shake_128s "128s"))) 1184 32 [] = true by lit_decide)
+        (sdepth_of Sign.sides.1.core) }
+    (signDetOut _ 1184) Sign.sides.1.signDet
     (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
@@ -545,10 +543,8 @@ theorem signDet128f_scrubbed :
       contract := signDeterministicShake_128fApi.contract RISCV64.abi 1184
       verified := signDet_verified (W := 1168) (by decide) (conv1168 (by decide) (by decide))
         (Sign.signShake_verified (.inr (.inl rfl)) _)
-        (sdepth_of (show scrubSide (Shake.sign shake_128f (Fn.shakeFns shake_128f "128f")) 1168 32 [] = true by
-          lit_decide)) }
-    (signDetOut _ 1184) (show scrubSide (signDetBody shake_128f (Fn.shakeFns shake_128f "128f").signName
-        (Shake.sign shake_128f (Fn.shakeFns shake_128f "128f"))) 1184 32 [] = true by lit_decide)
+        (sdepth_of Sign.sides.2.1.core) }
+    (signDetOut _ 1184) Sign.sides.2.1.signDet
     (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
@@ -561,10 +557,8 @@ theorem signDet256s_scrubbed :
       contract := signDeterministicShake_256sApi.contract RISCV64.abi 1184
       verified := signDet_verified (W := 1168) (by decide) (conv1168 (by decide) (by decide))
         (Sign.signShake_verified (.inr (.inr rfl)) _)
-        (sdepth_of (show scrubSide (Shake.sign shake_256s (Fn.shakeFns shake_256s "256s")) 1168 32 [] = true by
-          lit_decide)) }
-    (signDetOut _ 1184) (show scrubSide (signDetBody shake_256s (Fn.shakeFns shake_256s "256s").signName
-        (Shake.sign shake_256s (Fn.shakeFns shake_256s "256s"))) 1184 32 [] = true by lit_decide)
+        (sdepth_of Sign.sides.2.2.core) }
+    (signDetOut _ 1184) Sign.sides.2.2.signDet
     (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
@@ -578,10 +572,8 @@ theorem signDetSha2_128s_scrubbed :
       contract := signDeterministicSha2_128sApi.contract RISCV64.abi 624
       verified := signDet_verified (W := 608) (by decide) (conv608 (by decide) (by decide))
         (Sign.signSha2_verified _)
-        (sdepth_of (show scrubSide (Sha2.sign sha2_128s (Fn.sha2Fns sha2_128s "128s")) 608 32 [] = true by
-          lit_decide)) }
-    (signDetOut _ 624) (show scrubSide (signDetBody sha2_128s (Fn.sha2Fns sha2_128s "128s").signName
-        (Sha2.sign sha2_128s (Fn.sha2Fns sha2_128s "128s"))) 624 32 [] = true by lit_decide)
+        (sdepth_of Sign.sha2Sides.core) }
+    (signDetOut _ 624) Sign.sha2Sides.signDet
     (hsat := by frame_sat)
 
 end VG.Proof.SlhDsa.RISCV64.SignDet
