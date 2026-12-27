@@ -7,17 +7,18 @@ public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 /-!
 # ML-DSA on x86 (32-bit): `vg_mldsa{44,65,87}_verify_core`
 
-`verify P p (pk, mu, sig, scratch, t1) -> eax`: `ML-DSA.Verify_internal(pk, M′, σ)`
+`verify P p (pk, mu, sig, scratch) -> eax`: `ML-DSA.Verify_internal(pk, M′, σ)`
 (FIPS 204 Algorithm 8) with the message representative `μ` given
 (`verifyMu`), for the parameter set `p`, as calls of the primitives `P`
 (`Prims`, any implementations of them) and of the SHA-3 sponge functions. As
 key generation (`Impl/MlDsa/X86/KeyGen/`), it is a leaf that keeps `scratch`
 (argument 3) in `esi`, and its result so far in the word `oACC` of
 `scratch`. It is the code that `vg_mldsa*_verify` and
-`vg_mldsa*_verify_prepared_matrix` share (`Entry.lean`): `t1` holds the `k`
-polynomials `t̂₁[r] = NTT(t₁[r] · 2ᵈ)` of `pk`, which the former computes
-and the latter finds in its matrix key; and if the word `oKEYS` of `scratch`
-is not 0, `pk` is a matrix key with rows, whose `Â` it copies, a row at a time.
+`vg_mldsa*_verify_prepared_matrix` share (`Entry.lean`): if the word `oKEYS`
+of `scratch` is not 0, `pk` is a matrix key with rows, `t̂₁[r] = NTT(t₁[r] · 2ᵈ)`
+and `Â[r, 0], …, Â[r, ℓ - 1]`, which it uses where they are; and otherwise it
+computes a row at a time in `scratch`. The products of a row are a function of
+their own (`rowProducts`), so that both have the same code.
 
 The layout of `scratch` (in bytes): the Keccak state at 0 and the sponge
 functions' working space at 200; the result at 900 (`oACC`); whether `Â` is
@@ -25,16 +26,16 @@ given at 1088 (`oKEYS`); the seed of `RejNTTPoly` at 1152 (`oSB`, 34 bytes); `w1
 most 1024 bytes); `c̃′` at 3072 (`oCT`, at most 64 bytes); the working space
 of the primitives at 4096 (2048 bytes); and polynomials of 1024 bytes from
 8192 (`oP j`): the hint `h` (polynomials 0 to `k - 1`), `z` (8 to 14), `c`
-(15), two temporaries (16, 17), `w′` (18), `w′₁` (19), and the row of `Â` in
-use, `Â[r, s]` (`20 + s`).
+(15), `w′₁` (16), a temporary (17), `w′` (18), and, if `Â` is not given, the
+row in use, `t̂₁[r]` (19) and `Â[r, s]` (`20 + s`).
 
 1. `h ← HintBitUnpack` of the last `ω + k` bytes of `σ`, and the result is
    its value: 0 if the hint is malformed, and then it returns 0.
 2. `z[i] = BitUnpack` of the `i`-th piece of `σ`, and the result ANDed with
    `‖z[i]‖∞ < γ₁ - β`; it returns 0 if one of them is not.
 3. `ρ` (`pk[0 : 32]`) to the seed, and `c = SampleInBall(c̃)`.
-4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`: `Â[r, s]`, copied from
-   the key's rows if it is given, and otherwise `RejNTTPoly(ρ ‖ s ‖ r)`;
+4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`, if it is not
+   given, `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` and `t̂₁[r]`;
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · t̂₁[r])`, `w′₁ = UseHint(h[r], w′)`,
    and its `SimpleBitPack` to `oB + r · 32 bitlen b`.
    Each sampler's result, of `c` and of `Â[r, s]`, is ANDed into the result,
@@ -63,12 +64,8 @@ structure Prims where
   ntt : Prog isa
   /-- `vg_mldsa_inv_ntt` -/
   invNtt : Prog isa
-  /-- `vg_mldsa_multiply_ntt` -/
-  mul : Prog isa
-  /-- `vg_mldsa_multiply_add_ntt` -/
-  mulAdd : Prog isa
-  /-- `vg_mldsa_sub` -/
-  sub : Prog isa
+  /-- `vg_mldsa_row_products{ℓ}` (`rowProducts`) -/
+  row : Nat → Prog isa
   /-- `vg_mldsa_rej_ntt_poly` -/
   rejNtt : Prog isa
   /-- `vg_mldsa_sample_in_ball` -/
@@ -105,14 +102,12 @@ abbrev sb (o l : Nat) : Buf := ⟨vS, o, l⟩
 abbrev pB (j : Nat) : Buf := sb (oP j) 1024
 abbrev pZ (i : Nat) : Buf := pB (8 + i)
 abbrev pC : Buf := pB 15
-abbrev pT : Buf := pB 16
-abbrev pT2 : Buf := pB 17
+abbrev pW1 : Buf := pB 16
 abbrev pW : Buf := pB 18
-abbrev pW1 : Buf := pB 19
+/-- `t̂₁[r] = NTT(t₁[r] · 2ᵈ)`, for the row `r` in use. -/
+abbrev pT1 : Buf := pB 19
 /-- `Â[r, s]`, for the row `r` in use. -/
 abbrev pA (s : Nat) : Buf := pB (20 + s)
-/-- `t̂₁[r] = NTT(t₁[r] · 2ᵈ)`, polynomial `r` of the argument `t1` (4). -/
-abbrev tB (r : Nat) : Buf := ⟨4, 1024 * r, 1024⟩
 
 /-- The hint, as `k` polynomials. -/
 abbrev hB (k : Nat) : Buf := sb (oP 0) (256 * k * 4)
@@ -134,10 +129,32 @@ def w1Max : Nat := (q - 1) / (2 * p.γ₂) - 1
 /-- The length of a packed `w₁[i]`, `32 · bitlen b`. -/
 def w1Len : Nat := 32 * bitlen (w1Max p)
 
-/-- `Â[r, 0], …, Â[r, ℓ - 1]`, in row `r` of the matrix key `pk`, after `t̂₁[r]`. -/
-abbrev rowA (r : Nat) : Buf := ⟨0, matrixKeyRows p.pkLen + 1024 * ((p.ℓ + 1) * r + 1), 1024 * p.ℓ⟩
+/-- The bytes of `scratch` that it uses. -/
+abbrev coreLen : Nat := 8192 + 1024 * (20 + p.ℓ)
+
+/-- `t̂₁[r], Â[r, 0], …, Â[r, ℓ - 1]`, row `r` of the matrix key `pk`. -/
+abbrev rowK (r : Nat) : Buf := ⟨0, matrixKeyRows p.pkLen + 1024 * ((p.ℓ + 1) * r), 1024 * (p.ℓ + 1)⟩
+
+/-- The same polynomials, computed in `scratch`. -/
+abbrev rowS : Buf := sb (oP 19) (1024 * (p.ℓ + 1))
 
 end
+
+/-! ## The products of a row -/
+
+/-- `vg_mldsa_row_products{ℓ}(w, z, row)`: `w[1] = Σₛ row[s + 1] z[s] - z[7] row[0]`, for `s < ℓ`,
+of polynomials in the NTT domain, with `w[0]` a temporary; for any code of
+`vg_mldsa_multiply_ntt`, `vg_mldsa_multiply_add_ntt` and `vg_mldsa_sub`. A leaf that keeps `w` in `esi`. -/
+def rowProducts (mul mulAdd sub : Prog isa) (ℓ : Nat) : Prog isa :=
+  leaf <| .seq (.block [.mov .esi (.mem (at_ .esp 20))]) <|
+    .seq (callP 0 "vg_mldsa_multiply_ntt" mul [.buf ⟨0, 1024, 1024⟩, .buf ⟨2, 1024, 1024⟩, .buf ⟨1, 0, 1024⟩]) <|
+    .seq (seqR (fun s => callP 0 "vg_mldsa_multiply_add_ntt" mulAdd
+      [.buf ⟨0, 1024, 1024⟩, .buf ⟨2, 1024 * (s + 1), 1024⟩, .buf ⟨1, 1024 * s, 1024⟩]) 1 (ℓ - 1)) <|
+    .seq (callP 0 "vg_mldsa_multiply_ntt" mul [.buf ⟨0, 0, 1024⟩, .buf ⟨1, 7168, 1024⟩, .buf ⟨2, 0, 1024⟩])
+      (callP 0 "vg_mldsa_sub" sub [.buf ⟨0, 1024, 1024⟩, .buf ⟨0, 0, 1024⟩])
+
+/-- The name of `rowProducts` for `ℓ`. -/
+def rowName (ℓ : Nat) : String := s!"vg_mldsa_row_products{ℓ}"
 
 /-! ## The result -/
 
@@ -189,10 +206,6 @@ def aOne (r s : Nat) : Prog isa :=
   .seq (callPR vS "vg_mldsa_rej_ntt_poly" P.rejNtt [.buf (sb oSB 34), .buf (pA s), .buf (ssB 2048)])
     (maskA oACC (oP (20 + s)))
 
-/-- Row `r` of `Â`: sampled, or copied from the key. -/
-def aRow (r : Nat) : Prog isa :=
-  ifNoKeys (seqR (aOne P r) 0 p.ℓ) (copyW vS (rowA p r) (sb (oP 20) (1024 * p.ℓ)) (256 * p.ℓ))
-
 /-- `ρ` to the seed, and `c`. -/
 def samples : Prog isa :=
   .seq (copyW vS ⟨0, 0, 32⟩ (sb oSB 32) 8) <|
@@ -203,17 +216,21 @@ def samples : Prog isa :=
 /-- `f ← NTT(f)`. -/
 def nttAt (f : Buf) : Prog isa := callP vS "vg_mldsa_ntt" P.ntt [.buf f, .buf (ssB 1024)]
 
-/-- `w′ ← w′ + Â[r, s] ẑ[s]`, for the row `r` in use. -/
-def mulAddS (s : Nat) : Prog isa :=
-  callP vS "vg_mldsa_multiply_add_ntt" P.mulAdd [.buf pW, .buf (pA s), .buf (pZ s)]
+/-- `t̂₁[r]`, computed. -/
+def t1Own (r : Nat) : Prog isa :=
+  .seq (callP vS "vg_mldsa_unpack_t1" P.unpackT1 [.buf ⟨0, 32 + 320 * r, 320⟩, .buf pT1]) (nttAt P pT1)
 
-/-- Row `r` of `Â`, of `w′` and of `w′₁`, packed to `oB`. -/
+/-- `w′ ← Σₛ Â[r, s] ẑ[s] - ĉ · t̂₁[r]`, with row `r` at `b`. -/
+def products (b : Buf) : Prog isa :=
+  callP vS (rowName p.ℓ) (P.row p.ℓ) [.buf (sb (oP 17) 2048), .buf (sb (oP 8) 8192), .buf b]
+
+/-- Row `r` of `w′` in the NTT domain, with the row computed or in the key. -/
+def rowW (r : Nat) : Prog isa :=
+  ifNoKeys (.seq (seqR (aOne P r) 0 p.ℓ) (.seq (t1Own P r) (products P p (rowS p)))) (products P p (rowK p r))
+
+/-- Row `r` of `w′` and of `w′₁`, packed to `oB`. -/
 def row (r : Nat) : Prog isa :=
-  .seq (aRow P p r) <|
-  .seq (callP vS "vg_mldsa_multiply_ntt" P.mul [.buf pW, .buf (pA 0), .buf (pZ 0)]) <|
-  .seq (seqR (mulAddS P) 1 (p.ℓ - 1)) <|
-  .seq (callP vS "vg_mldsa_multiply_ntt" P.mul [.buf pT2, .buf pC, .buf (tB r)]) <|
-  .seq (callP vS "vg_mldsa_sub" P.sub [.buf pW, .buf pT2]) <|
+  .seq (rowW P p r) <|
   .seq (callP vS "vg_mldsa_inv_ntt" P.invNtt [.buf pW, .buf (ssB 1024)]) <|
   .seq (callP vS "vg_mldsa_use_hint" P.useHint [.buf (pB r), .buf pW, .imm p.γ₂, .buf pW1])
     (callP vS "vg_mldsa_simple_bit_pack" P.simpleBitPack

@@ -467,6 +467,133 @@ theorem normLt_piece {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.normLt
     rw [ent_polyAt he hk] at post
     exact hQ s₀ s s' hp ha h' fr post
 
+/-! ## `vg_mldsa_row_products`
+
+Not trusted: the contract of an internal function, `vg_mldsa_row_products{ℓ}` (`rowProducts`), and a call of it. -/
+
+open VG.Impl.MlDsa.X86.Verify (rowName)
+open VG.Spec.MlDsa (Params)
+
+/-- `Σ_{s < j} a[s] z[s]`, from `s = 0`. -/
+def rowDot (a z : Nat → Spec.MlDsa.Poly) : Nat → Spec.MlDsa.Poly
+  | 0 => Spec.MlDsa.zero
+  | j + 1 => Spec.MlDsa.add (rowDot a z j) (Spec.MlDsa.multiplyNTT (a j) (z j))
+
+/-- What it computes from the polynomials `a` of the row and `z`. -/
+def rowVal (ℓ : Nat) (a z : Nat → Spec.MlDsa.Poly) : Spec.MlDsa.Poly :=
+  Spec.MlDsa.sub (rowDot (fun s => a (s + 1)) z ℓ) (Spec.MlDsa.multiplyNTT (z 7) (a 0))
+
+/-- `vg_mldsa_row_products{ℓ}(w, z, row)`. -/
+def rowSig (ℓ : Nat) : Sig where
+  params := [("w", .array true .u8 2048), ("z", .array false .u8 8192), ("row", .array false .u8 (1024 * (ℓ + 1)))]
+
+/-- The polynomials it reads are reduced. -/
+structure RowIn (ℓ : Nat) (z row : Addr) (m : Mem) : Prop where
+  hz : ∀ s < ℓ, Reduced m (z + BitVec.ofNat 64 (1024 * s))
+  h7 : Reduced m (z + BitVec.ofNat 64 (1024 * 7))
+  hrow : ∀ s ≤ ℓ, Reduced m (row + BitVec.ofNat 64 (1024 * s))
+
+/-- The polynomials from `x`. -/
+def polysAt (m : Mem) (x : Addr) (i : Nat) : Spec.MlDsa.Poly := polyAt m (x + BitVec.ofNat 64 (1024 * i))
+
+/-- If the polynomials are reduced, the second of `w` becomes `rowVal` of them, reduced. -/
+def rowContract (ℓ : Nat) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  (rowSig ℓ).contract A
+    (pre := fun _w z row m => RowIn ℓ z row m)
+    (post := fun w z row m m' _ => PolyIs m' (w + BitVec.ofNat 64 1024) (rowVal ℓ (polysAt m row) (polysAt m z)))
+    (writeArgs := true) (stack := stack)
+
+theorem off_congr {m m' : Mem} {x : Addr} {L : Nat} (h : ∀ j < L, m' (x + BitVec.ofNat 64 j) = m (x + BitVec.ofNat 64 j))
+    {o len : Nat} (ho : o + len ≤ L) : ∀ i < len, m' (x + BitVec.ofNat 64 o + BitVec.ofNat 64 i) =
+      m (x + BitVec.ofNat 64 o + BitVec.ofNat 64 i) := fun i hi => by
+  rw [BitVec.add_assoc, ← BitVec.ofNat_add]; exact h _ (by omega_using [ho, hi])
+
+theorem rowDot_congr {a a' z z' : Nat → Poly} : ∀ {j : Nat}, (∀ s < j, a s = a' s) → (∀ s < j, z s = z' s) →
+    rowDot a z j = rowDot a' z' j
+  | 0, _, _ => rfl
+  | j + 1, ha, hz => by
+    rw [rowDot, rowDot, rowDot_congr (fun s hs => ha s (Nat.lt_succ_of_lt hs)) fun s hs => hz s (Nat.lt_succ_of_lt hs),
+      ha j (Nat.lt_succ_self j), hz j (Nat.lt_succ_self j)]
+
+theorem rowVal_congr {ℓ : Nat} {a a' z z' : Nat → Poly} (ha : ∀ s ≤ ℓ, a s = a' s) (hz : ∀ s < ℓ, z s = z' s)
+    (h7 : z 7 = z' 7) : rowVal ℓ a z = rowVal ℓ a' z' := by
+  rw [rowVal, rowVal, rowDot_congr (fun s hs => ha (s + 1) hs) hz, h7, ha 0 (Nat.zero_le _)]
+
+/-- `rowDot` is the sum of verification. -/
+theorem rowDot_dotAcc (p : Params) (sg : List Byte) (A : Nat → Nat → Poly) (r : Nat) : ∀ j : Nat,
+    rowDot (A r) (Proof.MlDsa.Verify.zHat p sg) j = Proof.MlDsa.Verify.dotAcc p sg A r j
+  | 0 => rfl
+  | j + 1 => by rw [rowDot, rowDot_dotAcc p sg A r j]; rfl
+
+theorem rowVal_eq (p : Params) (sg : List Byte) (A : Nat → Nat → Poly) (r : Nat) {a z : Nat → Poly} {t c : Poly} {ℓ : Nat}
+    (h0 : a 0 = t) (ha : ∀ s < ℓ, a (s + 1) = A r s) (hz : ∀ s < ℓ, z s = Proof.MlDsa.Verify.zHat p sg s) (h7 : z 7 = c) :
+    rowVal ℓ a z = Spec.MlDsa.sub (Proof.MlDsa.Verify.dotAcc p sg A r ℓ) (Spec.MlDsa.multiplyNTT c t) := by
+  rw [rowVal, rowDot_congr ha hz, rowDot_dotAcc, h0, h7]
+
+theorem rowCall_piece {c : Prog isa} {ℓ : Nat} (hc : Callee c fun stk => rowContract ℓ X86.abi stk) (hl : ℓ ≤ 7)
+    (wa wo za zo ra ro : Nat)
+    (hk : (Y.okW ⟨wa, wo, 2048⟩ && Y.ok ⟨za, zo, 8192⟩ && Y.ok ⟨ra, ro, 1024 * (ℓ + 1)⟩ &&
+      Y.sep ⟨wa, wo, 2048⟩ ⟨za, zo, 8192⟩ && Y.sep ⟨wa, wo, 2048⟩ ⟨ra, ro, 1024 * (ℓ + 1)⟩) = true)
+    (hN : 96 ≤ Y.stk) {ht : Taint.Hint VG.X86.Taint.T}
+    (tt : (VG.X86.taint.check (τr [.esp, .esi]) (.block (setArgs Y.sc argRegs
+      [.buf ⟨wa, wo, 2048⟩, .buf ⟨za, zo, 8192⟩, .buf ⟨ra, ro, 1024 * (ℓ + 1)⟩])) ht).isSome = true)
+    (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s ∧
+      RowIn ℓ (Buf.addr s₀ ⟨za, zo, 8192⟩) (Buf.addr s₀ ⟨ra, ro, 1024 * (ℓ + 1)⟩) s.mem)
+    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → Frame (FR s₀ [⟨wa, wo, 2048⟩] 80) s.mem s'.mem →
+      PolyIs s'.mem (Buf.addr s₀ ⟨wa, wo, 2048⟩ + BitVec.ofNat 64 1024)
+        (rowVal ℓ (polysAt s.mem (Buf.addr s₀ ⟨ra, ro, 1024 * (ℓ + 1)⟩)) (polysAt s.mem (Buf.addr s₀ ⟨za, zo, 8192⟩))) →
+      B s₀ s') :
+    Piece (TPre Y) (TPub Y lk) A B (callP Y.sc (rowName ℓ) c
+      [.buf ⟨wa, wo, 2048⟩, .buf ⟨za, zo, 8192⟩, .buf ⟨ra, ro, 1024 * (ℓ + 1)⟩]) := by
+  obtain ⟨⟨K, hK, hv⟩, hst, hsp⟩ := hc
+  obtain ⟨hWw, hW, hZ, hR, dWZ, dWR⟩ := chk3_iff hk
+  refine callP_piece _ [⟨za, zo, 8192⟩, ⟨ra, ro, 1024 * (ℓ + 1)⟩] [⟨wa, wo, 2048⟩] hv hsp hst (by simp) (by simp)
+    (by simp [Arg.ok, hW, hZ, hR]) hN (by simp [hZ, hR]) (by simp [hWw]) tt (fun s₀ s hp ha => (hA s₀ s hp ha).1)
+    (fun s₀ s e hp ha he => ?_) (fun s₀ s₀' s s' e e' hp hp' hq ha ha' he he' => ?_)
+    (fun s₀ s s' hp ha h' fr ⟨e, s₂, he, m₂, post⟩ => ?_)
+  · obtain ⟨h₁, h₂, h₃, h₄⟩ := he.buf hp hN (by simp) hW hK
+    obtain ⟨f₁, f₂, f₃, f₄⟩ := he.buf hp hN (by simp) hZ hK
+    obtain ⟨g₁, g₂, g₃, g₄⟩ := he.buf hp hN (by simp) hR hK
+    obtain ⟨x₁, x₂⟩ := he.self hp hN (by simp) hK
+    obtain ⟨en, hE⟩ := he.espNat hp hN (by simp)
+    obtain d₁ := Buf.disj hp hW hZ dWZ
+    obtain d₂ := Buf.disj hp hW hR dWR
+    obtain ri : RowIn ℓ (Buf.addr s₀ ⟨za, zo, 8192⟩) (Buf.addr s₀ ⟨ra, ro, 1024 * (ℓ + 1)⟩) e.mem := by
+      obtain ⟨r₁, r₂, r₃⟩ := (hA s₀ s hp ha).2
+      exact ⟨fun s hs => Proof.MlDsa.Verify.reduced_congr (off_congr (he.mem _ hZ) (by show _ ≤ 8192; omega_using [hs, hl])) (r₁ s hs),
+        Proof.MlDsa.Verify.reduced_congr (off_congr (he.mem _ hZ) (by show _ ≤ 8192; decide)) r₂,
+        fun s hs => Proof.MlDsa.Verify.reduced_congr (off_congr (he.mem _ hR) (by show _ ≤ 1024 * (ℓ + 1); omega_using [hs])) (r₃ s hs)⟩
+    have := (E1 s₀).isLt
+    obtain a₀ := he.arg 0 (by simp)
+    obtain a₁ := he.arg 1 (by simp)
+    obtain a₂ := he.arg 2 (by simp)
+    have aa := he.argAddr0
+    generalize e = e' at *
+    sig_pre [rowContract, rowSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+    simp only [arg_withRegions, argAddr_withRegions, a₀, a₁, a₂, aa, List.getElem_cons_zero,
+      List.getElem_cons_succ, Arg.val, List.length_cons, List.length_nil, Nat.reduceAdd, Nat.reduceMul] at *
+    ent_pre
+  · obtain ⟨esp, ags⟩ := call_pubs _ hq (by simp [Arg.ok, hW, hZ, hR]) he he'
+    generalize e = e₁ at *
+    generalize e' = e₂ at *
+    sig_pub [rowContract, rowSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+    simp only [arg_withRegions]
+    exact ⟨esp, ags 0 (by simp), ags 1 (by simp), ags 2 (by simp)⟩
+  · have a₀ := he.arg 0 (by simp)
+    obtain a₁ := he.arg 1 (by simp)
+    obtain a₂ := he.arg 2 (by simp)
+    obtain eV : rowVal ℓ (polysAt e.mem (Buf.addr s₀ ⟨ra, ro, 1024 * (ℓ + 1)⟩)) (polysAt e.mem (Buf.addr s₀ ⟨za, zo, 8192⟩)) =
+        rowVal ℓ (polysAt s.mem (Buf.addr s₀ ⟨ra, ro, 1024 * (ℓ + 1)⟩)) (polysAt s.mem (Buf.addr s₀ ⟨za, zo, 8192⟩)) :=
+      rowVal_congr (fun i hi => Proof.MlDsa.Verify.polyAt_congr (off_congr (he.mem _ hR) (by show _ ≤ 1024 * (ℓ + 1); omega_using [hi])))
+        (fun i hi => Proof.MlDsa.Verify.polyAt_congr (off_congr (he.mem _ hZ) (by show _ ≤ 8192; omega_using [hi, hl])))
+        (Proof.MlDsa.Verify.polyAt_congr (off_congr (he.mem _ hZ) (by show _ ≤ 8192; decide)))
+    generalize e = e' at *
+    sig_post [rowContract, rowSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at post
+    simp only [arg_withRegions, a₀, a₁, a₂, List.getElem_cons_zero, List.getElem_cons_succ, Arg.val] at post
+    rw [eV] at post
+    exact hQ s₀ s s' hp ha h' fr (Proof.MlDsa.Verify.polyIs_congr
+      (off_congr (lostK hp h' (by simp) hN m₂ hW) (by show _ ≤ 2048; decide)) post)
+
 end VG.Proof.MlDsa.X86.Verify
 
 end
@@ -479,7 +606,7 @@ end
 Verification is proven for any implementations of the primitives it calls that
 are verified against their contracts (`PrimsOk`), as key generation
 (`Proof/MlDsa/X86/KeyGen/`): the contract's precondition gives the layout of
-the arguments (`YV p g`: `pk`, a matrix key if `g` is 1, `mu`, `sig`, `scratch` and `t1`, and 96 bytes of stack;
+the arguments (`YV p g`: `pk`, a matrix key if `g` is 1, `mu`, `sig` and `scratch`, and 96 bytes of stack;
 `pre_of`), and its public data the pointers and the inputs, as bytes (`lkV`,
 `pub_of`). What the proof uses of a parameter set is `VFacts`; `layv` proves
 the checks of buffers against the layout.
@@ -499,9 +626,7 @@ open VG.Spec.Sha3 (bytesAt)
 structure PrimsOk (P : Prims) : Prop where
   ntt : Callee P.ntt (fun stk => Proof.MlDsa.nttContract X86.abi stk)
   invNtt : Callee P.invNtt (fun stk => Proof.MlDsa.nttInvContract X86.abi stk)
-  mul : Callee P.mul (fun stk => Proof.MlDsa.mulContract X86.abi stk)
-  mulAdd : Callee P.mulAdd (fun stk => Proof.MlDsa.mulAddContract X86.abi stk)
-  sub : Callee P.sub (fun stk => Proof.MlDsa.subContract X86.abi stk)
+  row : ∀ ℓ ∈ [4, 5, 7], Callee (P.row ℓ) (fun stk => rowContract ℓ X86.abi stk)
   rejNtt : Callee P.rejNtt (fun stk => Proof.MlDsa.rejNTTContract X86.abi stk)
   ball : Callee P.ball (fun stk => Proof.MlDsa.sampleInBallContract X86.abi stk)
   useHint : Callee P.useHint (fun stk => Proof.MlDsa.useHintContract X86.abi stk)
@@ -521,7 +646,8 @@ structure VFacts (p : Params) : Prop where
   ct : 32 ≤ p.ctildeLen ∧ p.ctildeLen ≤ 64
   lz : 576 ≤ lenZ p ∧ lenZ p ≤ 640
   w1 : 128 ≤ w1Len p ∧ 512 ≤ p.k * w1Len p ∧ p.k * w1Len p ≤ 1024
-  scr : 8192 + 1024 * (20 + p.ℓ) ≤ verifyScratchWords p * 8 - 1024 * p.k
+  scr : 8192 + 1024 * (20 + p.ℓ) ≤ verifyScratchWords p * 8
+  ls : p.ℓ ∈ [4, 5, 7]
   pk : p.pkLen = 32 + 320 * p.k
   sig : p.sigLen = p.ctildeLen + lenZ p * p.ℓ + p.ω + p.k
   sw : verifyScratchWords p = 128 * (p.k + p.ℓ + 37)
@@ -539,14 +665,10 @@ structure VFacts (p : Params) : Prop where
 theorem vfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : VFacts p := by
   have hm := hp
   rcases hp with rfl | rfl | rfl <;>
-    exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, rfl,
+    exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, rfl,
       by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, hm⟩
 
 /-! ## The layout -/
-
-/-- The size of `scratch`, in bytes: that of the external functions but the
-`1024 k` bytes `vg_mldsa*_verify` computes `t̂₁` in. -/
-abbrev scrLenV (p : Params) : Nat := verifyScratchWords p * 8 - 1024 * p.k
 
 /-- The size of `pk`: an encoded key, or, for `g = 1`, a matrix key. -/
 def keyLen (p : Params) (g : Nat) : Nat := if g = 0 then p.pkLen else matrixKeyBytes p p.pkLen
@@ -561,47 +683,42 @@ theorem keyLen_ge (p : Params) (g : Nat) : p.pkLen ≤ keyLen p g := by
 structure GFacts (p : Params) (g : Nat) : Prop extends VFacts p where
   key : g < 2
 
-/-- `pk`, `mu` and `sig` (read), `scratch` (written), `t1` (read); 96 bytes of stack. -/
+/-- `pk`, `mu` and `sig` (read), `scratch` (written); 96 bytes of stack. -/
 def YV (p : Params) (g : Nat) : Lay :=
-  ⟨[(keyLen p g, false), (64, false), (p.sigLen, false), (scrLenV p, true), (1024 * p.k, false)], 3, 96⟩
+  ⟨[(keyLen p g, false), (64, false), (p.sigLen, false), (coreLen p, true)], 3, 96⟩
 
 theorem YV_sc (p : Params) (g : Nat) : (YV p g).sc = vS := rfl
 theorem YV_stk (p : Params) (g : Nat) : (YV p g).stk = 96 := rfl
 theorem stkV {p : Params} {g : Nat} {N : Nat} (h : N + 16 ≤ 96) : N + 16 ≤ (YV p g).stk := h
-theorem YV_n (p : Params) (g : Nat) : (YV p g).n = 5 := rfl
+theorem YV_n (p : Params) (g : Nat) : (YV p g).n = 4 := rfl
 theorem YV_alen0 (p : Params) (g : Nat) : (YV p g).alen 0 = keyLen p g := rfl
 theorem YV_alen1 (p : Params) (g : Nat) : (YV p g).alen 1 = 64 := rfl
 theorem YV_alen2 (p : Params) (g : Nat) : (YV p g).alen 2 = p.sigLen := rfl
-theorem YV_alen3 (p : Params) (g : Nat) : (YV p g).alen 3 = scrLenV p := rfl
+theorem YV_alen3 (p : Params) (g : Nat) : (YV p g).alen 3 = coreLen p := rfl
 theorem YV_awr0 (p : Params) (g : Nat) : (YV p g).awr 0 = false := rfl
 theorem YV_awr1 (p : Params) (g : Nat) : (YV p g).awr 1 = false := rfl
 theorem YV_awr2 (p : Params) (g : Nat) : (YV p g).awr 2 = false := rfl
 theorem YV_awr3 (p : Params) (g : Nat) : (YV p g).awr 3 = true := rfl
-theorem YV_alen4 (p : Params) (g : Nat) : (YV p g).alen 4 = 1024 * p.k := rfl
-theorem YV_awr4 (p : Params) (g : Nat) : (YV p g).awr 4 = false := rfl
 
 /-! ### Checks of buffers, as arithmetic -/
 
 /-- The result, a word of `scratch`. -/
 abbrev accB (Y : Lay) : Buf := ⟨Y.sc, oACC, 4⟩
 
-theorem okS {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ verifyScratchWords p * 8 - 1024 * p.k) :
-    (YV p g).ok ⟨3, o, l⟩ = true := Lay.ok_iff.mpr ⟨show 3 < 5 by decide, h₁, h₂⟩
+theorem okS {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ 8192 + 1024 * (20 + p.ℓ)) :
+    (YV p g).ok ⟨3, o, l⟩ = true := Lay.ok_iff.mpr ⟨show 3 < 4 by decide, h₁, h₂⟩
 
-theorem okWS {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ verifyScratchWords p * 8 - 1024 * p.k) :
+theorem okWS {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ 8192 + 1024 * (20 + p.ℓ)) :
     (YV p g).okW ⟨3, o, l⟩ = true := Lay.okW_iff.mpr ⟨okS h₁ h₂, rfl⟩
 
 theorem okPk {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ p.pkLen) : (YV p g).ok ⟨0, o, l⟩ = true :=
-  Lay.ok_iff.mpr ⟨show 0 < 5 by decide, h₁, Nat.le_trans h₂ (keyLen_ge p g)⟩
+  Lay.ok_iff.mpr ⟨show 0 < 4 by decide, h₁, Nat.le_trans h₂ (keyLen_ge p g)⟩
 
 theorem okMu {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ 64) : (YV p g).ok ⟨1, o, l⟩ = true :=
-  Lay.ok_iff.mpr ⟨show 1 < 5 by decide, h₁, h₂⟩
+  Lay.ok_iff.mpr ⟨show 1 < 4 by decide, h₁, h₂⟩
 
 theorem okSig {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ p.sigLen) : (YV p g).ok ⟨2, o, l⟩ = true :=
-  Lay.ok_iff.mpr ⟨show 2 < 5 by decide, h₁, h₂⟩
-
-theorem okT {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ 1024 * p.k) : (YV p g).ok ⟨4, o, l⟩ = true :=
-  Lay.ok_iff.mpr ⟨show 4 < 5 by decide, h₁, h₂⟩
+  Lay.ok_iff.mpr ⟨show 2 < 4 by decide, h₁, h₂⟩
 
 theorem sepS {p : Params} {g : Nat} {o₁ l₁ o₂ l₂ : Nat} (h : o₁ + l₁ ≤ o₂ ∨ o₂ + l₂ ≤ o₁) :
     (YV p g).sep ⟨3, o₁, l₁⟩ ⟨3, o₂, l₂⟩ = true := by
@@ -609,12 +726,12 @@ theorem sepS {p : Params} {g : Nat} {o₁ l₁ o₂ l₂ : Nat} (h : o₁ + l₁
   simp only [ite_true, Bool.or_eq_true, decide_eq_true_eq]
   exact h
 
-theorem sepRS {p : Params} {g : Nat} {a o₁ l₁ o₂ l₂ : Nat} (ha : a < 3 ∨ a = 4) : (YV p g).sep ⟨a, o₁, l₁⟩ ⟨3, o₂, l₂⟩ = true := by
+theorem sepRS {p : Params} {g : Nat} {a o₁ l₁ o₂ l₂ : Nat} (ha : a < 3) : (YV p g).sep ⟨a, o₁, l₁⟩ ⟨3, o₂, l₂⟩ = true := by
   unfold Lay.sep
   rw [ite_eq_right_iff.mpr fun h => absurd h (show a ≠ 3 by omega_using [ha])]
   exact Bool.or_eq_true_iff.mpr (.inr rfl)
 
-theorem sepSR {p : Params} {g : Nat} {a o₁ l₁ o₂ l₂ : Nat} (ha : a < 3 ∨ a = 4) : (YV p g).sep ⟨3, o₁, l₁⟩ ⟨a, o₂, l₂⟩ = true := by
+theorem sepSR {p : Params} {g : Nat} {a o₁ l₁ o₂ l₂ : Nat} (ha : a < 3) : (YV p g).sep ⟨3, o₁, l₁⟩ ⟨a, o₂, l₂⟩ = true := by
   unfold Lay.sep
   rw [ite_eq_right_iff.mpr fun h => absurd h (show 3 ≠ a by omega_using [ha])]
   exact Bool.or_eq_true_iff.mpr (.inl rfl)
@@ -647,8 +764,7 @@ elab "lv_step" : tactic => withMainContext do
       | with_reducible apply VG.Proof.MlDsa.X86.Verify.okS
       | with_reducible apply VG.Proof.MlDsa.X86.Verify.okPk
       | with_reducible apply VG.Proof.MlDsa.X86.Verify.okMu
-      | with_reducible apply VG.Proof.MlDsa.X86.Verify.okSig
-      | with_reducible apply VG.Proof.MlDsa.X86.Verify.okT))
+      | with_reducible apply VG.Proof.MlDsa.X86.Verify.okSig))
   | some ``VG.Proof.MlKem.X86.Top.Lay.sep =>
     evalTactic (← `(tactic| first
       | with_reducible apply VG.Proof.MlDsa.X86.Verify.sepS
@@ -691,7 +807,7 @@ tactic_template "lv " hF:term:max : tactic => `(tactic| first
         | with_reducible apply VG.Proof.MlDsa.X86.Verify.apart_nil'
         | with_reducible apply VG.Proof.MlDsa.X86.Verify.okWS | with_reducible apply VG.Proof.MlDsa.X86.Verify.okS
         | with_reducible apply VG.Proof.MlDsa.X86.Verify.okPk | with_reducible apply VG.Proof.MlDsa.X86.Verify.okMu
-        | with_reducible apply VG.Proof.MlDsa.X86.Verify.okSig | with_reducible apply VG.Proof.MlDsa.X86.Verify.okT
+        | with_reducible apply VG.Proof.MlDsa.X86.Verify.okSig
         | with_reducible apply VG.Proof.MlDsa.X86.Verify.sepS
         | with_reducible apply VG.Proof.MlDsa.X86.Verify.sepRS
         | with_reducible apply VG.Proof.MlDsa.X86.Verify.sepSR))
@@ -734,105 +850,98 @@ theorem inputs_pub {p : Params} {g : Nat} {s₀ s₀' : State} (hq : TPub (YV p 
 /-! ## The contract of `vg_mldsa*_verify_core`
 
 Not trusted: the contract of the internal function that `vg_mldsa*_verify`
-and `vg_mldsa*_verify_prepared` share. It is `verifyContract`, with `scratch`
-`1024 k` bytes shorter and a further argument `t1` holding the polynomials
-`preparedPublicPolys` of `pk` (`T1In`), and for `g = 1`, with the size of a
-matrix key for `pk`, which has the rows of `Â` if the word `KEYS` of `scratch`
-is not 0 (`AIn`); whether it is may leak too. -/
+and `vg_mldsa*_verify_prepared` share. It is `verifyContract`, with a shorter
+`scratch`, and for `g = 1`, with the size of a matrix key for `pk`, which has
+the rows of `t̂₁` and `Â` if the word `KEYS` of `scratch` is not 0 (`AIn`);
+whether it is may leak too. -/
 
-/-- The `k` polynomials of `t1` are `preparedPublicPolys` of the public key `pk`. -/
-def T1In (p : Params) (m : Mem) (t1 : Addr) (pk : List Byte) : Prop :=
-  ∀ r < p.k, PolyIs m (t1 + BitVec.ofNat 64 (1024 * r)) (Spec.MlDsa.preparedPublicPolys p pk)[r]!
-
-/-- If the word `KEYS` of `scratch` is not 0, `pk` is a matrix key with the rows of `Â`. -/
+/-- If the word `KEYS` of `scratch` is not 0, `pk` is a matrix key with the rows of `t̂₁` and `Â`. -/
 def AIn (p : Params) (g : Nat) (m : Mem) (scratch key : Addr) (pk : List Byte) : Prop :=
-  m.readW (scratch + BitVec.ofNat 64 oKEYS) 32 = 0 ∨ g = 1 ∧ ∃ A : Nat → Nat → Spec.MlDsa.Poly, ∀ r < p.k, ∀ s < p.ℓ,
+  m.readW (scratch + BitVec.ofNat 64 oKEYS) 32 = 0 ∨ g = 1 ∧ ∃ A : Nat → Nat → Spec.MlDsa.Poly, ∀ r < p.k,
+    PolyIs m (key + BitVec.ofNat 64 (matrixKeyRows p.pkLen) + BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r)))
+      (Proof.MlDsa.Verify.t1Hat pk r) ∧ ∀ s < p.ℓ,
     Spec.MlDsa.rejNTTPoly Spec.MlDsa.maxBounds.rejNTT (Proof.MlDsa.Verify.aSeed pk r s) = some (A r s) ∧
       PolyIs m (key + BitVec.ofNat 64 (matrixKeyRows p.pkLen) + BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r + 1 + s))) (A r s)
 
-/-- `vg_mldsa*_verify_core(pk, mu, sig, scratch, t1) -> u32`. -/
+/-- `vg_mldsa*_verify_core(pk, mu, sig, scratch) -> u32`. -/
 def verifyCoreSig (p : Params) (g : Nat) : Sig where
   params := [("pk", .array false .u8 (keyLen p g)), ("mu", .array false .u8 64),
-    ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (verifyScratchWords p - 128 * p.k)),
-    ("t1", .array false .u8 (1024 * p.k))]
+    ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (128 * (28 + p.ℓ)))]
   ret := some .u32
 
-/-- `verifyContract`, with `t̂₁` given in `t1`, and for `g = 1` maybe `Â` in `pk`. -/
+/-- `verifyContract`, with for `g = 1` maybe `t̂₁` and `Â` in `pk`. -/
 def verifyCoreContract (p : Params) (g : Nat) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   (verifyCoreSig p g).contract A
-    (pre := fun pk _mu _sig scratch t1 m => T1In p m t1 (bytesAt m pk p.pkLen) ∧
-      AIn p g m scratch pk (bytesAt m pk p.pkLen))
-    (post := fun pk mu sig _scratch _t1 m _m' r =>
+    (pre := fun pk _mu _sig scratch m => AIn p g m scratch pk (bytesAt m pk p.pkLen))
+    (post := fun pk mu sig _scratch m _m' r =>
       let v := fun b => Spec.MlDsa.verifyMu p b (bytesAt m pk p.pkLen) (bytesAt m mu 64) (bytesAt m sig p.sigLen)
       (r = 1 ∧ ∃ b, v b = some true) ∨ (r = 0 ∧ v Spec.MlDsa.minBounds ≠ some true))
     (writeArgs := true) (stack := stack)
-    (leak := some fun pk mu sig scratch _t1 m =>
+    (leak := some fun pk mu sig scratch m =>
       Spec.MlDsa.leakBytes (keysAt m scratch :: bytesAt m pk p.pkLen ++ bytesAt m mu 64 ++ bytesAt m sig p.sigLen))
 
 theorem pre_of {p : Params} {g : Nat} {s₀ : State} (h : (verifyCoreContract p g X86.abi 96).pre s₀) :
-    TPre (YV p g) s₀ ∧ T1In p s₀.mem ((arg s₀ 4).setWidth 64) (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.pkLen) ∧
+    TPre (YV p g) s₀ ∧
       AIn p g s₀.mem ((arg s₀ 3).setWidth 64) ((arg s₀ 0).setWidth 64) (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.pkLen) := by
   sig_pre [verifyCoreContract, verifyCoreSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
-  obtain ⟨h1, h2, h3, h4, d0s, d0g, d1s, d1g, d2s, d2g, ds4, dsg, d4g, r0, r1, r2, r3, r4, rg,
-    s0, s1, s2, s3, s4, sg, f0, f1, f2, f3, f4, kp⟩ := h
+  obtain ⟨h1, h2, h3, h4, d0s, d0g, d1s, d1g, d2s, d2g, dsg, r0, r1, r2, r3, rg,
+    s0, s1, s2, s3, sg, f0, f1, f2, f3, kp⟩ := h
   have hs : (⟨(E0 s₀).setWidth 64 - 96#64, 96⟩ : Region) = below (E0 s₀) 96 := by
     simp only [below]; rw [Taint.sub_setWidth h1]
-  rw [hs] at s0 s1 s2 s3 s4 sg
-  have c5 : ∀ i, i < (YV p g).n → i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := fun i hi => by
+  rw [hs] at s0 s1 s2 s3 sg
+  have c4 : ∀ i, i < (YV p g).n → i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := fun i hi => by
     rw [YV_n] at hi; omega_using [hi]
-  have e3 : (verifyScratchWords p - 128 * p.k) * 8 = scrLenV p := by simp only [scrLenV]; omega_using []
-  rw [e3] at h4 d0s d1s d2s ds4 dsg r3 s3 f3
+  have e3 : 128 * (28 + p.ℓ) * 8 = coreLen p := by simp only [coreLen]; omega_using []
+  rw [e3] at h4 d0s d1s d2s dsg r3 s3 f3
   refine ⟨⟨h1, by rw [YV_stk]; omega_using [], by rw [YV_n]; omega, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, sg, ?_, by rw [YV_sc, YV_n]; decide⟩, kp⟩
   · intro i hi hw
     rw [h3]
-    rcases c5 i hi with rfl | rfl | rfl | rfl | rfl
+    rcases c4 i hi with rfl | rfl | rfl | rfl
     · simp [argR, Lay.alen, YV]
     · simp [argR, Lay.alen, YV]
     · simp [argR, Lay.alen, YV]
     · simp [YV, Lay.awr] at hw
-    · simp [argR, Lay.alen, YV]
   · intro i hi hw
     rw [h4]
-    rcases c5 i hi with rfl | rfl | rfl | rfl | rfl
+    rcases c4 i hi with rfl | rfl | rfl | rfl
     any_goals simp [YV, Lay.awr] at hw
     simp [argR, Lay.alen, YV]
   · rw [h4]; simp [gR, Lay.n, YV]
   · intro i hi j hj hne hw
-    rcases c5 i hi with rfl | rfl | rfl | rfl | rfl <;> rcases c5 j hj with rfl | rfl | rfl | rfl | rfl
+    rcases c4 i hi with rfl | rfl | rfl | rfl <;> rcases c4 j hj with rfl | rfl | rfl | rfl
     all_goals first | exact absurd rfl hne | skip
-    all_goals simp only [YV_awr0, YV_awr1, YV_awr2, YV_awr3, YV_awr4, Bool.or_false, Bool.or_true,
+    all_goals simp only [YV_awr0, YV_awr1, YV_awr2, YV_awr3, Bool.or_false, Bool.or_true,
       Bool.false_eq_true] at hw
-    all_goals simp only [argR, YV_alen0, YV_alen1, YV_alen2, YV_alen3, YV_alen4]
-    exacts [d0s, d1s, d2s, d0s.symm, d1s.symm, d2s.symm, ds4, ds4.symm]
+    all_goals simp only [argR, YV_alen0, YV_alen1, YV_alen2, YV_alen3]
+    exacts [d0s, d1s, d2s, d0s.symm, d1s.symm, d2s.symm]
   · intro i hi
-    rcases c5 i hi with rfl | rfl | rfl | rfl | rfl <;>
-      simp only [argR, gR, YV_n, YV_alen0, YV_alen1, YV_alen2, YV_alen3, YV_alen4]
+    rcases c4 i hi with rfl | rfl | rfl | rfl <;>
+      simp only [argR, gR, YV_n, YV_alen0, YV_alen1, YV_alen2, YV_alen3]
     · exact d0g.symm
     · exact d1g.symm
     · exact d2g.symm
     · exact dsg.symm
-    · exact d4g.symm
   · intro i hi
-    rcases c5 i hi with rfl | rfl | rfl | rfl | rfl <;>
-      simp only [argR, YV_alen0, YV_alen1, YV_alen2, YV_alen3, YV_alen4]
-    exacts [r0, r1, r2, r3, r4]
+    rcases c4 i hi with rfl | rfl | rfl | rfl <;>
+      simp only [argR, YV_alen0, YV_alen1, YV_alen2, YV_alen3]
+    exacts [r0, r1, r2, r3]
   · intro i hi
-    rcases c5 i hi with rfl | rfl | rfl | rfl | rfl <;>
-      simp only [argR, YV_stk, YV_alen0, YV_alen1, YV_alen2, YV_alen3, YV_alen4]
-    exacts [s0, s1, s2, s3, s4]
+    rcases c4 i hi with rfl | rfl | rfl | rfl <;>
+      simp only [argR, YV_stk, YV_alen0, YV_alen1, YV_alen2, YV_alen3]
+    exacts [s0, s1, s2, s3]
   · intro i hi
-    rcases c5 i hi with rfl | rfl | rfl | rfl | rfl <;> simp only [YV_alen0, YV_alen1, YV_alen2, YV_alen3, YV_alen4]
-    exacts [f0, f1, f2, f3, f4]
+    rcases c4 i hi with rfl | rfl | rfl | rfl <;> simp only [YV_alen0, YV_alen1, YV_alen2, YV_alen3]
+    exacts [f0, f1, f2, f3]
 
 theorem pub_of {p : Params} {g : Nat} {s₀ s₀' : State} (h : (verifyCoreContract p g X86.abi 96).pub s₀ s₀') :
     TPub (YV p g) (lkC p) s₀ s₀' := by
   sig_pub [verifyCoreContract, verifyCoreSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
-  obtain ⟨e₁, e₂, e₃, e₄, e₅, e₆, e₇⟩ := h
+  obtain ⟨e₁, e₂, e₃, e₄, e₅, e₆⟩ := h
   refine ⟨e₁, fun i hi => ?_, ?_⟩
   · rw [YV_n] at hi
-    obtain rfl | rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega_using [hi]
-    exacts [e₃, e₄, e₅, e₆, e₇]
+    obtain rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega_using [hi]
+    exacts [e₃, e₄, e₅, e₆]
   · simp only [lkC, lkV, vPk, vMu, vSig, addr0]
     exact Proof.MlDsa.KeyGen.leakBytes_inj e₂
 

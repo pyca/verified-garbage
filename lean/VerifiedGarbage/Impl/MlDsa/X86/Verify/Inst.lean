@@ -27,9 +27,7 @@ open VG.X86
 def prims : Prims where
   ntt := Arith.ntt
   invNtt := Arith.nttInv
-  mul := Arith.mul
-  mulAdd := Arith.mulAdd
-  sub := Arith.sub
+  row := rowProducts Arith.mul Arith.mulAdd Arith.sub
   rejNtt := Sample.rejNTT
   ball := Sample.sampleInBall
   useHint := Round.useHint
@@ -41,10 +39,10 @@ def prims : Prims where
 
 /-- `vg_mldsa{44,65,87}_verify`, for the module `module`. -/
 def verifyOf (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
-  verifyEntry p prims (coreName module) (verify prims p)
+  verifyEntry p (coreName module) (verify prims p)
 /-- `vg_mldsa{44,65,87}_verify_prepared_matrix`, for the module `module`. -/
 def verifyPreparedOf (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
-  verifyPrepared p prims (coreName module) (verify prims p)
+  verifyPrepared p (coreName module) (verify prims p)
 
 /-- `vg_mldsa44_verify` -/
 def verify44 : Prog isa := verifyOf Spec.MlDsa.mlDsa44 "mldsa44"
