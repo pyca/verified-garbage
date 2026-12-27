@@ -347,8 +347,9 @@ theorem order_ok {k : Nat} (hk : k < 4) (s : State) : WP isa (.block (order v k)
       rw [o2.lane _ (by simpa using h2.symm) m hm, a1 m hm]
     rw [a4 l hl, o4.lane _ (by simpa using h2.symm) l hl, a3 l hl]
     rcases cases4 hl with rfl | rfl | rfl | rfl <;>
-      simp only [e, b1 0 (by decide), b1 1 (by decide), b1 2 (by decide), b1 3 (by decide), b2 0 (by decide), b2 1 (by decide), b2 2 (by decide), b2 3 (by decide)] <;>
-      exact ⟨rfl, rfl⟩
+      simp only [part, Vec.ln, Nat.reduceMod, Nat.reduceAdd, Nat.reduceDiv, Nat.reduceEqDiff, ite_true, ite_false, e, b1 0 (by decide),
+        b1 1 (by decide), b1 2 (by decide), b1 3 (by decide), b2 0 (by decide), b2 1 (by decide), b2 2 (by decide), b2 3 (by decide),
+        and_true]
 
 /-! ## What the code computes -/
 
@@ -1740,8 +1741,8 @@ structure Fo (x y : BitVec 128) (s s' : State) : Prop extends XKeep s s' where
 
 theorem fold2_ok (s : State) : WP isa (.block fold.fold2) s
     (Fo (XBinOp.eval .por (s.lane .xmm14 0) (s.lane .xmm14 1)) (XBinOp.eval .paddd (s.lane .xmm15 0) (s.lane .xmm15 1)) s) := by
-  refine WP.block_cons_iff.mpr ⟨s.setV .l128 .xmm0 (s.lane .xmm14 1) 0, rfl, ?_⟩
-  refine WP.block_cons_iff.mpr ⟨_, rfl, WP.block_cons_iff.mpr ⟨_, rfl, WP.block_cons_iff.mpr ⟨_, rfl, WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil ?_⟩⟩⟩⟩
+  refine WP.of_runBlock ?_
+  simp only [fold.fold2, runBlock_cons, runStep_some, runBlock_nil, exec, VOp.exec, Option.some.injEq, exists_eq_left']
   exact ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl⟩
 
 theorem lo_dword (x : BitVec 128) : BitVec.setWidth 32 (BitVec.extractLsb' 0 64 x) = dword x 0 ∧ BitVec.setWidth 32 (BitVec.extractLsb' 0 64 x >>> 32) = dword x 1 := by

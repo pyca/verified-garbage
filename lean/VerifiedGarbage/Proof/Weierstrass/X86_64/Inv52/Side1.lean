@@ -476,15 +476,9 @@ theorem sc1_ok7 {f g0 fh gh : BitVec 64} {sp : Addr} {s : State} (h : Sc1 f g0 f
 theorem sc1_ok {f g0 fh gh : BitVec 64} {sp : Addr} {i : Nat} (hi : i < 8) {s : State}
     (h : Sc1 f g0 fh gh sp i s) :
     WP isa (.block (sc1.getD i [])) s fun s' => Sc1 f g0 fh gh sp (i + 1) s' ∧ VFr s s' ∧
-      GKeep [.r13, .r14, .r15] s s' ∧ SlFr FI (GAM128 + 8) s s' :=
-  match i, hi with
-  | 0, _ => sc1_ok0 h
-  | 1, _ => sc1_ok1 h
-  | 2, _ => sc1_ok2 h
-  | 3, _ => sc1_ok3 h
-  | 4, _ => sc1_ok4 h
-  | 5, _ => sc1_ok5 h
-  | 6, _ => sc1_ok6 h
-  | 7, _ => sc1_ok7 h
+      GKeep [.r13, .r14, .r15] s s' ∧ SlFr FI (GAM128 + 8) s s' := by
+  have hc : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega_using [hi]
+  rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [sc1_ok0 h, sc1_ok1 h, sc1_ok2 h, sc1_ok3 h, sc1_ok4 h, sc1_ok5 h, sc1_ok6 h, sc1_ok7 h]
 
 end VG.Proof.Weierstrass.X86_64.Inv52

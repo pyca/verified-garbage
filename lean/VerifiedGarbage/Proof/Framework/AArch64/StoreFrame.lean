@@ -39,6 +39,11 @@ private theorem storesAt_cases {ok : Nat → Bool} {i : Instr} (h : storesAt ok 
   | strq t n d => cases n <;> first | exact .inr (.inl ⟨t, d, rfl, h⟩) | cases h
   | _ => first | exact .inr (.inr rfl) | cases h
 
+private theorem storesAt_clobbers {ok : Nat → Bool} {i : Instr} (h : storesAt ok i = true) : clobbers i .x3 = false := by
+  cases i with
+  | str | strq => rfl
+  | _ => first | cases h; done | exact (Bool.not_eq_true' _).mp h
+
 /-- The byte at `a` is in no store at `base + d`, for `ok d`. -/
 def Unstored (ok : Nat → Bool) (base a : Addr) : Prop :=
   ∀ d, ok d = true → ¬ (a - (base + BitVec.ofNat 64 d)).toNat < 8
@@ -102,10 +107,7 @@ noncomputable def storeGet (ok : Nat → Bool) (s : State) : Addr × (Addr → B
 
 theorem exec_storeGet {ok : Nat → Bool} {i : Instr} {s s' : State} (hi : storesAt ok i = true)
     (h : exec i s = some s') : storeGet ok s' = storeGet ok s := by
-  have h3 : s'.gpr .x3 = s.gpr .x3 := by
-    refine exec_gpr ?_ h
-    unfold storesAt at hi
-    split at hi <;> simp_all [clobbers, dstOf]
+  have h3 : s'.gpr .x3 = s.gpr .x3 := exec_gpr (storesAt_clobbers hi) h
   have hm : ∀ a, Unstored ok (s.gpr .x3) a → s'.mem a = s.mem a := by
     intro a ha
     rcases storesAt_cases hi with ⟨t, d, rfl, hd⟩ | ⟨t, d, rfl, hd⟩ | hi

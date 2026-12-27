@@ -1122,7 +1122,8 @@ theorem srcAddrs_length (src : Src) (s s' : State) : (srcAddrs s src).length = (
 theorem addrs_length (i : Instr) (s s' : State) : (addrs i s).length = (addrs i s').length := by
   cases i
   case vpcompressw => simp only [addrs, List.length_cons, List.length_map]
-  case epub op _ => cases op <;> rfl
+  case epub op _ => cases op <;>
+    simp only [addrs, EPubOp.inputs, List.length_cons, List.length_append, List.length_map]
   case epubLoad op _ _ => cases op <;>
     simp only [addrs, EPubLoadOp.inputs, List.length_cons, List.length_append, List.length_map]
   all_goals first

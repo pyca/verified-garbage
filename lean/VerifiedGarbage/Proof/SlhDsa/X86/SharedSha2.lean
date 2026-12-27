@@ -377,9 +377,11 @@ theorem wrap_ctF {x : String} {xs : List String} {name : String} {c : Prog isa}
       rcases i with _ | _ | _ | _ | _ | _ | _ | i
       all_goals first | rfl | omega_using [hi]
     rw [hw, det_args, det_args] at this
-    match i, hi with
-    | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ =>
-      simp only [List.getD_cons_zero, List.getD_cons_succ, av_setWidth] at this; exact this
+    clear hw
+    rcases i with _ | _ | _ | _ | _ | _ | _ | i
+    all_goals first
+      | (simp only [List.getD_cons_zero, List.getD_cons_succ, av_setWidth] at this; exact this)
+      | omega_using [hi]
   have hdet : stackArgs (signDeterministicSig p) σ₁ = stackArgs (signDeterministicSig p) σ₂ := by
     rw [det_args, det_args]
     simp only [av, hA 0 (by decide), hA 1 (by decide), hA 2 (by decide), hA 3 (by decide), hA 4 (by decide),
