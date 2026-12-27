@@ -311,4 +311,34 @@ theorem freezeField_ok {x : BitVec 32} {s : State} (hc : Ctx x s) (a : Slot) :
     · exact sub_disj (by simp only [offset]; omega_using [fit, i.isLt, hk'])
         (by simp only [T]; omega_using [fit]) (Or.inl (by simp only [offset, T]; omega_using [hk']))
 
+
+theorem IKeep.of_fieldE {x : BitVec 32} {s t : State} (h : FieldKeepE x s t) : IKeep x s t :=
+  ⟨h.keep.edi, h.keep.esp, h.keep.rd, h.keep.wr, h.frame.sub fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact ⟨_, List.mem_cons_self .., Region.sub_prefix (by decide)⟩⟩
+
+/-- `freezeField_ok`, the reduction summing in `esi` (not `ebp`). -/
+theorem freezeFieldS_ok {x : BitVec 32} {s : State} (hc : Ctx x s) (a : Slot) :
+    WP isa (.block (freeze (offset a) .esi)) s fun t => FieldKeepE x s t ∧
+      env t.mem x = env s.mem x ∧ fe t.mem x (offset a) = (env s.mem x a).val := by
+  refine WP.mono (VG.Proof.X25519.X86.freezeS_ok hc (slot_valid a)) fun t ⟨hk, hf, hv⟩ => ?_
+  have fit := hc.fit
+  refine ⟨⟨hk, frame_wide hc.fit4 (slot_valid a) (by decide) hf⟩, ?_, hv⟩
+  funext i
+  by_cases hi : i = a
+  · subst i
+    change toFe (fe t.mem x (offset a)) = _
+    rw [hv]; exact toFe_mod _
+  · apply congrArg toFe
+    apply fe_frame
+    intro k hk'
+    apply wd_frame hf
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · have hs := slot_ne (slot_valid a) (slot_valid i) (fun h => hi (offset_inj h))
+      exact sub_disj (by simp only [offset]; omega_using [fit, i.isLt, hk'])
+        (by simp only [offset]; omega_using [fit, a.isLt]) (by omega_using [hs, hk'])
+    · exact sub_disj (by simp only [offset]; omega_using [fit, i.isLt, hk'])
+        (by simp only [T]; omega_using [fit]) (Or.inl (by simp only [offset, T]; omega_using [hk']))
+
 end VG.Proof.Ed25519.X86

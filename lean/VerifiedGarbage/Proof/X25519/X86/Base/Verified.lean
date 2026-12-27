@@ -180,10 +180,10 @@ theorem uEncode_ok {x : BitVec 32} {s : State} (hc : Ed25519.X86.Ctx x s) :
   have ca := (IKeep.of_field ka).ctx hc
   refine WP.seq (WP.mono (invert_ok ca) fun b ⟨kb, eb, el⟩ => ?_)
   have cb := kb.ctx ca
-  refine WP.seq (WP.mono (fieldCode_ok uMulOps cb) fun c ⟨kc, ec⟩ => ?_)
-  have cc := (IKeep.of_field kc).ctx cb
-  refine WP.mono (freezeField_ok cc 0) fun t ⟨kt, _, vt⟩ => ?_
-  refine ⟨(((IKeep.of_field ka).trans kb).trans (IKeep.of_field kc)).trans (IKeep.of_field kt), ?_⟩
+  refine WP.seq (WP.mono (fieldCodeS_ok uMulOps cb) fun c ⟨kc, ec⟩ => ?_)
+  have cc := (IKeep.of_fieldE kc).ctx cb
+  refine WP.mono (freezeFieldS_ok cc 0) fun t ⟨kt, _, vt⟩ => ?_
+  refine ⟨(((IKeep.of_field ka).trans kb).trans (IKeep.of_fieldE kc)).trans (IKeep.of_fieldE kt), ?_⟩
   change fe t.mem x (offset 0) = _
   rw [vt, ec, uMul_eval, eb, el 0 (by decide), ea, (uOps_eval _).1, (uOps_eval _).2,
     VG.Proof.X25519.invert_eq]

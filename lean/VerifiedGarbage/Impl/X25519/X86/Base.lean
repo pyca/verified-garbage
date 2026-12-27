@@ -38,10 +38,11 @@ def uOps : List FieldOp := [.add 0 2 1, .sub 2 2 1]
 
 def uMulOps : List FieldOp := [.mul 0 0 15]
 
-/-- `u = (Z + Y) / (Z - Y)`, reduced, in slot 0 (bytes 64–95). -/
+/-- `u = (Z + Y) / (Z - Y)`, reduced, in slot 0 (bytes 64–95); the product and the
+reduction sum in `esi` (not `ebp`), which the function saved. -/
 def uEncode : Prog isa :=
   .seq (.block (fieldCode uOps))
-    (.seq Impl.Ed25519.X86.invert (.seq (.block (fieldCode uMulOps)) (.block (freeze 64))))
+    (.seq Impl.Ed25519.X86.invert (.seq (.block (fieldCodeS uMulOps)) (.block (freeze 64 .esi))))
 
 /-- The callee-saved registers saved, the clamped scalar's bits expanded, and `d` in slot 16. -/
 def x25519BaseStart : Prog isa :=
