@@ -846,7 +846,7 @@ theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     ∃ f : Region, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧
       (∀ r, Taint.clobbers i r = false → s₁.gpr r = s.gpr r) ∧
       s.gpr .rsp = f.base + BitVec.ofNat 64 f.len := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  cases isPush h <;> simp only [isa, push] at h
   case push rs =>
     split at h <;> cases h
     obtain ⟨h₁, -, h₃, h₄⟩ := pushRegs_eq s rs
@@ -874,7 +874,7 @@ theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = som
       (∀ r, r ≠ .rsp → Taint.clobbers j r = false → s'.gpr r = s₂.gpr r) ∧
       s₂.gpr .rsp = s₁.gpr .rsp ∧
       ∃ f : Region, s₁.wr.head? = some f ∧ s'.gpr .rsp = f.base + BitVec.ofNat 64 f.len := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  cases isPop h <;> simp only [isa, pop] at h
   case pop d k =>
     split at h <;> cases h
     rename_i hc
@@ -905,7 +905,7 @@ theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = som
 theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧ ∀ rd wr,
       isa.push i (s.withRegions rd wr) = some (s₁.withRegions rd (f :: wr)) := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  cases isPush h <;> simp only [isa, push] at h
   case allocDyn =>
     split at h <;> cases h
     rename_i hc
@@ -927,7 +927,7 @@ theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
 theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') (rd : List Region)
     {wr : List Region} (hw : wr.head? = s₁.wr.head?) :
     isa.pop j (s₁.withRegions rd wr) (s₂.withRegions rd wr) = some (s'.withRegions rd wr.tail) := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  cases isPop h <;> simp only [isa, pop] at h
   case pop =>
     split at h <;> cases h
     rename_i hc

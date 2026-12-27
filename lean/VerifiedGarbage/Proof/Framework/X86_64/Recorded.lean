@@ -891,7 +891,7 @@ theorem push_gh {i : Instr} {τ σ₁ : State} {α : Ghost} {U : Nat → BitVec 
     (h : isa.push i (τ.gh α U) = some σ₁) (hα : ∀ x : Addr, (σ₁.gpr .rsp).toNat ≤ x.toNat → α x = none) :
     ∃ τ₁, isa.push i τ = some τ₁ ∧ σ₁ = τ₁.gh α U := by
   have hsp := (τ.gpr .rsp).isLt
-  cases i <;> simp only [isa, push, reduceCtorEq] at h ⊢
+  cases isPush h <;> simp only [isa, push] at h ⊢
   case push rs =>
     split at h <;> [rename_i hc; cases h]
     cases h
@@ -937,7 +937,7 @@ theorem pop_gh {j : Instr} {τ₁ τ₂ σ₁ σ' : State} {β : Ghost} {W V : N
     ov_readW fun x hx => Ghost.below_none (by bv_omega)
   have hl := lose_mix (m := τ₂.mem) (W := τ₂.unknowns) (V := V) hn8 ha hβ
   have hu := mixU_tail β (τ₁.gpr .rsp) n τ₂.unknowns V
-  cases j <;> simp only [isa, pop, reduceCtorEq, hs, hw, hf] at h ⊢
+  cases isPop h <;> simp only [isa, pop, hs, hw, hf] at h ⊢
   case pop r k =>
     split at h <;> [rename_i hc; cases h]
     cases h
@@ -985,14 +985,14 @@ theorem pop_gh {j : Instr} {τ₁ τ₂ σ₁ σ' : State} {β : Ghost} {W V : N
     rfl
 
 theorem push_rd' {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : s₁.rd = s.rd := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h <;> split at h <;> cases h
+  cases isPush h <;> simp only [isa, push] at h <;> split at h <;> cases h
   · exact (pushRegs_eq _ _).1
   all_goals rfl
 
 /-- A frame's push moves `rsp` down by a multiple of 8 bytes. -/
 theorem push_mod8 {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     ∃ n, n % 8 = 0 ∧ n ≤ (s.gpr .rsp).toNat ∧ s₁.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 n := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  cases isPush h <;> simp only [isa, push] at h
   case allocDyn =>
     split at h <;> cases h; rename_i hc
     exact ⟨_, by omega_using [hc.2.2.1], hc.2.2.2.1, by simp only [State.setReg, ite_true]⟩
@@ -1019,7 +1019,7 @@ theorem Supp.mono {lo : Nat} {p a : Addr} {α : Ghost} (h : Supp lo a α) (ha : 
 
 theorem push_rbp {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (hc : Taint.clobbers i .rbp = false) :
     s₁.gpr .rbp = s.gpr .rbp := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  cases isPush h <;> simp only [isa, push] at h
   case allocDyn r tmp max =>
     split at h <;> cases h
     simp only [State.setReg, State.setFlags, reduceCtorEq, ite_false]

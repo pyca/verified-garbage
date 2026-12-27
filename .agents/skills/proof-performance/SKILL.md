@@ -749,6 +749,9 @@ Avoid these patterns (each has cost tens of seconds in one proof):
   [Taint.clobbers]` took 16 s, `X86_64/ReduceClobbers.lean`; all built on `unfoldStep?` in
   `Proof/Framework/UnfoldStep.lean`), which unfolds by definitional
   reduction and realizes nothing; for a function without one, add it there.
+  A frame's `push` or `pop` is `none` but for a few instructions: `cases
+  isPush h` (`isPop h`, `Proof/Framework/<ISA>/Reduce.lean`), of `h : isa.push i s = some s₁`, leaves
+  those, where `cases i` leaves every instruction to rule out (0.5 s).
   A module finds the equations that a module it imports (or that one passes
   on) has generated: `realize_eqns exec` in `Framework/<ISA>/Exec.lean`
   (`Contract.lean` defines the command, and generates those of `Sig.bufs`

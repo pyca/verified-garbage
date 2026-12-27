@@ -1721,7 +1721,7 @@ theorem pushRegs_unknowns : ∀ (s : State) (rs : List Reg), (pushRegs s rs).unk
   | _, _ :: rs => pushRegs_unknowns _ rs
 
 theorem push_unknowns {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : s₁.unknowns = s.unknowns := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h <;> split at h <;> cases h
+  cases isPush h <;> simp only [isa, push] at h <;> split at h <;> cases h
   · exact pushRegs_unknowns _ _
   · rfl
   · rfl
@@ -1732,7 +1732,7 @@ quadword. -/
 theorem pop_unknowns_head {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
     ∃ f : Region, s₁.wr.head? = some f ∧
       s'.unknowns = fun n => s₂.unknowns (n + ((f.base - s₁.gpr .rsp).toNat + f.len) / 4) := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  cases isPop h <;> simp only [isa, pop] at h
   case pop r k =>
     split at h <;> cases h
     rename_i hc
@@ -1779,7 +1779,7 @@ theorem push_rsp_addrs {i : Instr} {s s' s₁ s₁' : State} (h : isa.push i s =
     (h' : isa.push i s' = some s₁') (hs : s.gpr .rsp = s'.gpr .rsp)
     (ha : (isa.addrs i s).map Leak.addr = (isa.addrs i s').map Leak.addr) :
     s₁.gpr .rsp = s₁'.gpr .rsp := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h h' <;> split at h <;> cases h <;>
+  cases isPush h <;> simp only [isa, push] at h h' <;> split at h <;> cases h <;>
     split at h' <;> cases h'
   case push rs _ _ =>
     show (pushRegs s rs).gpr .rsp = (pushRegs s' rs).gpr .rsp
