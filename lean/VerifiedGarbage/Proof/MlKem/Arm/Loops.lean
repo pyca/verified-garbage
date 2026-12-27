@@ -182,7 +182,7 @@ theorem zero_step {P : BitVec 32} {s₀ : State} (fP : P.toNat + 1024 ≤ 2 ^ 32
   · rw [m, eP]; exact coeff_one hk h.zero rfl
   · rw [z]; exact count_z (k := 1) hk (by decide) (by decide)
 
-theorem zeroPoly_ok {L : Lay} {s : State} (hc : Ctx L s) {off : Nat} (hoff : off + 1024 ≤ 32768)
+theorem zeroPoly_ok {L : Lay} {s : State} (hc : Ctx L s) {off : Nat} (hoff : off + 1024 ≤ 26624)
     (he : encodable (BitVec.ofNat 32 off) = true) :
     WP isa (zeroPoly off) s fun s' => Kept (L.RL [(0, off, 1024)]) s s' ∧ PolyIs s'.mem (L.A 0 off) zero := by
   have ea := hc.addr (o := off) (by omega_using [hoff])

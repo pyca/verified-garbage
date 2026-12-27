@@ -326,7 +326,7 @@ theorem Ctx.alP {L : Lay} {s : State} (hc : Ctx L s) (j : Nat) : L.Al 0 (oPoly j
   show (L.ptr 0 + BitVec.ofNat 64 (oPoly j)).toNat % 8 = 0
   rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [this, h8]
 
-theorem zeroPoly_ok {L : Lay} {s : State} (hc : Ctx L s) {j : Nat} (hoff : oPoly j + 1024 ≤ 32768) :
+theorem zeroPoly_ok {L : Lay} {s : State} (hc : Ctx L s) {j : Nat} (hoff : oPoly j + 1024 ≤ 26624) :
     WP isa (zeroPoly j) s fun s' => Kept (L.RL [(0, oPoly j, 1024)]) s s' ∧ PolyIs s'.mem (L.A 0 (oPoly j)) zero := by
   have hfin : ∀ s', ZeroInv (L.A 0 (oPoly j)) s 256 s' →
       Kept (L.RL [(0, oPoly j, 1024)]) s s' ∧ PolyIs s'.mem (L.A 0 (oPoly j)) zero := fun s' h => by

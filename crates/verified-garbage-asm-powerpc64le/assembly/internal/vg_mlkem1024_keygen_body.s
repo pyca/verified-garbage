@@ -137,12 +137,12 @@ vg_mlkem1024_keygen_body:
 	addi %r3, %r31, 1056
 	rldicr %r4, %r26, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 6144
+	addi %r4, %r4, 5424
 	bl {vg_mlkem_cbd2}
 	rldicr %r3, %r26, 10, 53
 	add %r3, %r31, %r3
-	addi %r3, %r3, 6144
-	addi %r4, %r31, 21504
+	addi %r3, %r3, 5424
+	addi %r4, %r31, 20784
 	bl {vg_mlkem_ntt}
 	addi %r26, %r26, 1
 	addi %r0, %r26, -8
@@ -151,7 +151,7 @@ vg_mlkem1024_keygen_body:
 	li %r24, 1
 	li %r26, 0
 22:
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	li %r4, 0
 	li %r5, 32
 23:
@@ -169,56 +169,56 @@ vg_mlkem1024_keygen_body:
 	add %r7, %r7, %r25
 	addi %r8, %r7, 1
 	addi %r3, %r31, 1248
-	addi %r4, %r31, 18432
-	addi %r5, %r31, 26624
-	addi %r6, %r31, 27648
+	addi %r4, %r31, 17712
+	addi %r5, %r31, 16688
+	addi %r6, %r31, 18736
 	bl {vg_mlkem_sample_ntt_x2}
 	and %r24, %r24, %r3
 	and %r24, %r24, %r4
 	std %r4, 1288(%r31)
 	cmpldi %cr0, %r3, 0
 	beq %cr0, 25f
-	addi %r4, %r31, 18432
+	addi %r4, %r31, 17712
 	b 26f
 25:
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 6144
+	addi %r4, %r4, 5424
 26:
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
-	addi %r5, %r5, 6144
-	addi %r6, %r31, 21504
+	addi %r5, %r5, 5424
+	addi %r6, %r31, 20784
 	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -4
 	ld %r3, 1288(%r31)
 	cmpldi %cr0, %r3, 0
 	beq %cr0, 27f
-	addi %r4, %r31, 26624
+	addi %r4, %r31, 16688
 	b 28f
 27:
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 6144
+	addi %r4, %r4, 5424
 28:
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
-	addi %r5, %r5, 6144
-	addi %r6, %r31, 21504
+	addi %r5, %r5, 5424
+	addi %r6, %r31, 20784
 	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -4
 	cmpldi %cr0, %r0, 0
 	bne %cr0, 24b
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	rldicr %r4, %r26, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 10240
+	addi %r4, %r4, 9520
 	bl {vg_mlkem_add}
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	li %r0, 384
 	mulld %r0, %r26, %r0
 	add %r4, %r29, %r0
@@ -231,7 +231,7 @@ vg_mlkem1024_keygen_body:
 29:
 	rldicr %r3, %r26, 10, 53
 	add %r3, %r31, %r3
-	addi %r3, %r3, 6144
+	addi %r3, %r3, 5424
 	li %r0, 384
 	mulld %r0, %r26, %r0
 	add %r4, %r28, %r0

@@ -181,7 +181,7 @@ structure DEnv (K : KemLay) (s₀ s : State) : Prop where
 
 They depend on the parameter set only through `k`, the size of `scratch`, and
 the length of `c`: each is decided for every `k ≤ 4` with a `scratch` of
-32 KiB (`kOf`) and the longest `c` that fits (8192 bytes from `oCin`), and
+26 KiB (`kOf`) and the longest `c` that fits (2048 bytes from `oCin`), and
 holds for a bigger `scratch` (`sepB_scr`) and a shorter `c` (`sepB_mono`). -/
 
 /-- What a phase may change, with the sizes `sz` of the buffers: apart from
@@ -197,12 +197,12 @@ def okD (K : KemLay) (w : Nat × Nat × Nat) : Bool := okW K w && sepB (dSz K) (
 
 /-- `okD`, with the sizes `sz` of the buffers and the longest `c`. -/
 abbrev okDm (K : KemLay) (sz : List Nat) (w : Nat × Nat × Nat) : Bool :=
-  okWm K sz w && sepB sz (0, oCin, 8192) w
+  okWm K sz w && sepB sz (0, oCin, 2048) w
 
 theorem inB_len {i o n l : Nat} (h : n ≤ l) : inB (i, o, n) (i, o, l) = true := by
   simp only [inB, beq_self_eq_true, Bool.true_and, Bool.and_eq_true, decide_eq_true_eq]; omega_using [h]
 
-theorem ct_le {K : KemLay} (hK : K.WF) : K.ctLen ≤ 8192 := by
+theorem ct_le {K : KemLay} (hK : K.WF) : K.ctLen ≤ 2048 := by
   have := hK.cin; simp only [oCin, oPoly] at this; omega_using [this]
 
 theorem ct_lt {K : KemLay} (hK : K.WF) : K.ctLen < 2048 := by
@@ -241,14 +241,14 @@ section
 variable {K : KemLay} (hK : K.WF)
 include hK
 
-theorem oAcc_fit : K.oAcc + 1024 ≤ 32768 := by offs
-theorem oNtt_fit : K.oNtt + 1024 ≤ 32768 := by offs
-theorem oP3_fit : oPoly (3 * K.k) + 1024 ≤ 32768 := by offs
+theorem oAcc_fit : K.oAcc + 1024 ≤ 26624 := by offs
+theorem oNtt_fit : K.oNtt + 1024 ≤ 26624 := by offs
+theorem oP3_fit : oPoly (3 * K.k) + 1024 ≤ 26624 := by offs
 theorem oAcc_le_oNtt : K.oAcc + 1024 ≤ K.oNtt := by offs
 theorem oP3_le_oAcc : oPoly (3 * K.k) + 1024 ≤ K.oAcc := by offs
 theorem oP3_le_cin : oPoly (3 * K.k) + 1024 ≤ oCin := by offs
 theorem oMsg_le_oP3 : oMsg + 32 ≤ oPoly (3 * K.k) := by offs
-theorem vIn_fit : oCin + K.uLen * K.k + 32 * K.dv ≤ 32768 := by
+theorem vIn_fit : oCin + K.uLen * K.k + 32 * K.dv ≤ 26624 := by
   have h := hK.cin
   rw [ctLen_split, ← Nat.add_assoc] at h
   exact h
@@ -310,7 +310,7 @@ theorem setup_ok {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
   have hK := hp.wf
   have scr := hK.scr
   obtain ⟨w0, -, -, -, -⟩ := buf_wr hp
-  have wS : ∀ {o n : Nat}, o + n ≤ 32768 → InRegions s₀.wr (pScr s₀ + BitVec.ofNat 64 o) n := fun h =>
+  have wS : ∀ {o n : Nat}, o + n ≤ 26624 → InRegions s₀.wr (pScr s₀ + BitVec.ofNat 64 o) n := fun h =>
     Lay.covers w0 (by simp only [lay, Lay.size, List.getD_cons_zero]; omega_using [scr, h]) _ _
       ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
   rw [decapsSetup, WP.block_append_iff]
@@ -837,7 +837,7 @@ theorem dk_slice {K : KemLay} {s₀ s : State} (h : DD K s₀ s) {k : Nat} (hk :
 abbrev HashF (K : KemLay) (sz : List Nat) : Prop :=
   sepAll sz (0, oMsg, 32) kRegs = true ∧ sepAll sz (2, 768 * K.k + 32, 32) kRegs = true ∧
   sepAll sz (0, oG, 64) kRegs = true ∧ sepAll sz (2, 768 * K.k + 64, 32) kRegs = true ∧
-  sepAll sz (0, oCin, 8192) kRegs = true ∧ sepAll sz (0, oKbar, 32) kRegs = true ∧
+  sepAll sz (0, oCin, 2048) kRegs = true ∧ sepAll sz (0, oKbar, 32) kRegs = true ∧
   (kRegs ++ [((0 : Nat), oG, (64 : Nat))]).all (okDm K sz) = true ∧
   (kRegs ++ [((0 : Nat), oKbar, (32 : Nat))]).all (okDm K sz) = true ∧
   sepAll sz (0, oMsg, 32) (kRegs ++ [((0 : Nat), oKbar, (32 : Nat))]) = true ∧
@@ -998,7 +998,7 @@ abbrev db (K : KemLay) : EB := ⟨2, 384 * K.k, 0, oMsg, 0, K.oCt⟩
 /-- The facts on the buffers of the re-encryption, with the sizes `sz` and the longest `c'`. -/
 abbrev EncF (K : KemLay) (sz : List Nat) : Prop :=
   (encW0 K ++ [((0 : Nat), K.oCt, oCin - K.oCt)]).all (okWm K sz) = true ∧
-  [((0 : Nat), oCin, (8192 : Nat)), (0, oG, 32), (0, oKbar, 32)].all
+  [((0 : Nat), oCin, (2048 : Nat)), (0, oG, 32), (0, oKbar, 32)].all
     (fun w => sepAll sz w (encW0 K ++ [((0 : Nat), K.oCt, oCin - K.oCt)])) = true ∧
   sepAll sz (2, 384 * K.k, K.ekLen) (encW0 K) = true ∧ sepAll sz (0, oMsg, 32) (encW0 K) = true ∧
   sepAll sz (0, K.oCt, oCin - K.oCt) (encW0 K) = true
@@ -1099,8 +1099,8 @@ theorem reenc_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DP K s₀ 
 
 /-! ## The comparison and the selection -/
 
-theorem covers2 {L : Lay} {s : State} (hc : Ctx L s) {o o' l l' : Nat} (h : o + l ≤ 32768)
-    (h' : o' + l' ≤ 32768) : Covers [L.R 0 o l, L.R 0 o' l'] (s.rd ++ s.wr) :=
+theorem covers2 {L : Lay} {s : State} (hc : Ctx L s) {o o' l l' : Nat} (h : o + l ≤ 26624)
+    (h' : o' + l' ≤ 26624) : Covers [L.R 0 o l, L.R 0 o' l'] (s.rd ++ s.wr) :=
   fun a n ⟨r, hr, hcn⟩ => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -1122,8 +1122,8 @@ theorem cmp_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DQ K s₀ s)
     WP isa K.compare s (DR K s₀) := by
   have hc := h.env.ctx
   have hK := hp.wf
-  have hct : K.oCt + K.ctLen ≤ 32768 := Nat.le_trans hK.ct (by decide)
-  have hcin : oCin + K.ctLen ≤ 32768 := hK.cin
+  have hct : K.oCt + K.ctLen ≤ 26624 := Nat.le_trans hK.ct (by decide)
+  have hcin : oCin + K.ctLen ≤ 26624 := hK.cin
   refine WP.mono (compare_ok hK h.s8 h.s7
     (covers2 hc hcin hct)) fun s' ⟨cs, m, rd, wr, sp, lt, eq⟩ => ?_
   have k : KeptX [.s6] ((lay s₀ K).RL []) s s' :=

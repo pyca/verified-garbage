@@ -39,7 +39,7 @@ jne 23b
 24:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 24b
-.base64 "uAMAAACIg4YAAAAxwIiDhwAAAEiJ30iDxwBIid5IgcYAVAAASInaSIHCAJwAAA=="
+.base64 "uAMAAACIg4YAAAAxwIiDhwAAAEiJ30iDxwBIid5IgcYATgAASInaSIHCAC4AAA=="
 call {vg_mlkem_sample_ntt4}
 .base64 "QSHHSInfSIPHAEiJ3kiBxogDAAC5BAAAAA=="
 25:
@@ -57,7 +57,7 @@ jne 27b
 28:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 28b
-.base64 "uAMAAACIg4YAAAC4AQAAAIiDhwAAAEiJ30iDxwBIid5IgcYAZAAASInaSIHCAJwAAA=="
+.base64 "uAMAAACIg4YAAAC4AQAAAIiDhwAAAEiJ30iDxwBIid5IgcYAXgAASInaSIHCAC4AAA=="
 call {vg_mlkem_sample_ntt4}
 .base64 "QSHHSInfSIPHAEiJ3kiBxogDAAC5BAAAAA=="
 29:
@@ -75,7 +75,7 @@ jne 211b
 212:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 212b
-.base64 "uAMAAACIg4YAAAC4AgAAAIiDhwAAAEiJ30iDxwBIid5IgcYAdAAASInaSIHCAJwAAA=="
+.base64 "uAMAAACIg4YAAAC4AgAAAIiDhwAAAEiJ30iDxwBIid5IgcYAbgAASInaSIHCAC4AAA=="
 call {vg_mlkem_sample_ntt4}
 .base64 "QSHHSInfSIPHAEiJ3kiBxogDAAC5BAAAAA=="
 213:
@@ -93,7 +93,7 @@ jne 215b
 216:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"
 jne 216b
-.base64 "uAMAAACIg4YAAAC4AwAAAIiDhwAAAEiJ30iDxwBIid5IgcYAhAAASInaSIHCAJwAAA=="
+.base64 "uAMAAACIg4YAAAC4AwAAAIiDhwAAAEiJ30iDxwBIid5IgcYAfgAASInaSIHCAC4AAA=="
 call {vg_mlkem_sample_ntt4}
 .base64 "QSHHRYX/"
 jne 217f
@@ -105,7 +105,7 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_absorb_scratch}
 .base64 "SInfSIPHAL6IAAAAuiEAAAC5HwAAAEmJ2EmBwMgAAAA="
 call {vg_keccak_pad_scratch}
-.base64 "SInfSIPHAL6IAAAAMdJIidlIgcEAqAAAQbiAAAAASYnZSYHByAAAAA=="
+.base64 "SInfSIPHAL6IAAAAMdJIidlIgcFABQAAQbiAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch}
 .base64 "uAEAAACIg4ADAAAxwEiJA0iJQwhIiUMQSIlDGEiJQyBIiUMoSIlDMEiJQzhIiUNASIlDSEiJQ1BIiUNYSIlDYEiJQ2hIiUNwSIlDeEiJg4AAAABIiYOIAAAASImDkAAAAEiJg5gAAABIiYOgAAAASImDqAAAAEiJg7AAAABIiYO4AAAASImDwAAAAEiJ30iDxwC+iAAAADHSSInZSIHBIAQAAEG4IAAAAEmJ2UmBwcgAAAA="
 call {vg_keccak_absorb_scratch}
@@ -113,7 +113,7 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_absorb_scratch}
 .base64 "SInfSIPHAL6IAAAAuiEAAAC5HwAAAEmJ2EmBwMgAAAA="
 call {vg_keccak_pad_scratch}
-.base64 "SInfSIPHAL6IAAAAMdJIidlIgcGAqAAAQbiAAAAASYnZSYHByAAAAA=="
+.base64 "SInfSIPHAL6IAAAAMdJIidlIgcHABQAAQbiAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch}
 .base64 "uAIAAACIg4ADAAAxwEiJA0iJQwhIiUMQSIlDGEiJQyBIiUMoSIlDMEiJQzhIiUNASIlDSEiJQ1BIiUNYSIlDYEiJQ2hIiUNwSIlDeEiJg4AAAABIiYOIAAAASImDkAAAAEiJg5gAAABIiYOgAAAASImDqAAAAEiJg7AAAABIiYO4AAAASImDwAAAAEiJ30iDxwC+iAAAADHSSInZSIHBIAQAAEG4IAAAAEmJ2UmBwcgAAAA="
 call {vg_keccak_absorb_scratch}
@@ -121,7 +121,7 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_absorb_scratch}
 .base64 "SInfSIPHAL6IAAAAuiEAAAC5HwAAAEmJ2EmBwMgAAAA="
 call {vg_keccak_pad_scratch}
-.base64 "SInfSIPHAL6IAAAAMdJIidlIgcEAqQAAQbiAAAAASYnZSYHByAAAAA=="
+.base64 "SInfSIPHAL6IAAAAMdJIidlIgcFABgAAQbiAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch}
 .base64 "uAMAAACIg4ADAAAxwEiJA0iJQwhIiUMQSIlDGEiJQyBIiUMoSIlDMEiJQzhIiUNASIlDSEiJQ1BIiUNYSIlDYEiJQ2hIiUNwSIlDeEiJg4AAAABIiYOIAAAASImDkAAAAEiJg5gAAABIiYOgAAAASImDqAAAAEiJg7AAAABIiYO4AAAASImDwAAAAEiJ30iDxwC+iAAAADHSSInZSIHBIAQAAEG4IAAAAEmJ2UmBwcgAAAA="
 call {vg_keccak_absorb_scratch}
@@ -129,7 +129,7 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_absorb_scratch}
 .base64 "SInfSIPHAL6IAAAAuiEAAAC5HwAAAEmJ2EmBwMgAAAA="
 call {vg_keccak_pad_scratch}
-.base64 "SInfSIPHAL6IAAAAMdJIidlIgcGAqQAAQbiAAAAASYnZSYHByAAAAA=="
+.base64 "SInfSIPHAL6IAAAAMdJIidlIgcHABgAAQbiAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch}
 .base64 "uAQAAACIg4ADAAAxwEiJA0iJQwhIiUMQSIlDGEiJQyBIiUMoSIlDMEiJQzhIiUNASIlDSEiJQ1BIiUNYSIlDYEiJQ2hIiUNwSIlDeEiJg4AAAABIiYOIAAAASImDkAAAAEiJg5gAAABIiYOgAAAASImDqAAAAEiJg7AAAABIiYO4AAAASImDwAAAAEiJ30iDxwC+iAAAADHSSInZSIHBIAQAAEG4IAAAAEmJ2UmBwcgAAAA="
 call {vg_keccak_absorb_scratch}
@@ -137,7 +137,7 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_absorb_scratch}
 .base64 "SInfSIPHAL6IAAAAuiEAAAC5HwAAAEmJ2EmBwMgAAAA="
 call {vg_keccak_pad_scratch}
-.base64 "SInfSIPHAL6IAAAAMdJIidlIgcEAqgAAQbiAAAAASYnZSYHByAAAAA=="
+.base64 "SInfSIPHAL6IAAAAMdJIidlIgcFABwAAQbiAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch}
 .base64 "uAUAAACIg4ADAAAxwEiJA0iJQwhIiUMQSIlDGEiJQyBIiUMoSIlDMEiJQzhIiUNASIlDSEiJQ1BIiUNYSIlDYEiJQ2hIiUNwSIlDeEiJg4AAAABIiYOIAAAASImDkAAAAEiJg5gAAABIiYOgAAAASImDqAAAAEiJg7AAAABIiYO4AAAASImDwAAAAEiJ30iDxwC+iAAAADHSSInZSIHBIAQAAEG4IAAAAEmJ2UmBwcgAAAA="
 call {vg_keccak_absorb_scratch}
@@ -145,7 +145,7 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_absorb_scratch}
 .base64 "SInfSIPHAL6IAAAAuiEAAAC5HwAAAEmJ2EmBwMgAAAA="
 call {vg_keccak_pad_scratch}
-.base64 "SInfSIPHAL6IAAAAMdJIidlIgcGAqgAAQbiAAAAASYnZSYHByAAAAA=="
+.base64 "SInfSIPHAL6IAAAAMdJIidlIgcHABwAAQbiAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch}
 .base64 "uAYAAACIg4ADAAAxwEiJA0iJQwhIiUMQSIlDGEiJQyBIiUMoSIlDMEiJQzhIiUNASIlDSEiJQ1BIiUNYSIlDYEiJQ2hIiUNwSIlDeEiJg4AAAABIiYOIAAAASImDkAAAAEiJg5gAAABIiYOgAAAASImDqAAAAEiJg7AAAABIiYO4AAAASImDwAAAAEiJ30iDxwC+iAAAADHSSInZSIHBIAQAAEG4IAAAAEmJ2UmBwcgAAAA="
 call {vg_keccak_absorb_scratch}
@@ -153,7 +153,7 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_absorb_scratch}
 .base64 "SInfSIPHAL6IAAAAuiEAAAC5HwAAAEmJ2EmBwMgAAAA="
 call {vg_keccak_pad_scratch}
-.base64 "SInfSIPHAL6IAAAAMdJIidlIgcEAqwAAQbiAAAAASYnZSYHByAAAAA=="
+.base64 "SInfSIPHAL6IAAAAMdJIidlIgcFACAAAQbiAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch}
 .base64 "uAcAAACIg4ADAAAxwEiJA0iJQwhIiUMQSIlDGEiJQyBIiUMoSIlDMEiJQzhIiUNASIlDSEiJQ1BIiUNYSIlDYEiJQ2hIiUNwSIlDeEiJg4AAAABIiYOIAAAASImDkAAAAEiJg5gAAABIiYOgAAAASImDqAAAAEiJg7AAAABIiYO4AAAASImDwAAAAEiJ30iDxwC+iAAAADHSSInZSIHBIAQAAEG4IAAAAEmJ2UmBwcgAAAA="
 call {vg_keccak_absorb_scratch}
@@ -161,41 +161,41 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_absorb_scratch}
 .base64 "SInfSIPHAL6IAAAAuiEAAAC5HwAAAEmJ2EmBwMgAAAA="
 call {vg_keccak_pad_scratch}
-.base64 "SInfSIPHAL6IAAAAMdJIidlIgcGAqwAAQbiAAAAASYnZSYHByAAAAA=="
+.base64 "SInfSIPHAL6IAAAAMdJIidlIgcHACAAAQbiAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch}
-.base64 "SInfSIHHAKgAAEiJ3kiBxgAQAAA="
+.base64 "SInfSIHHQAUAAEiJ3kiBxgAKAAA="
 call {vg_mlkem_cbd2}
-.base64 "SInfSIHHgKgAAEiJ3kiBxgAUAAA="
+.base64 "SInfSIHHwAUAAEiJ3kiBxgAOAAA="
 call {vg_mlkem_cbd2}
-.base64 "SInfSIHHAKkAAEiJ3kiBxgAYAAA="
+.base64 "SInfSIHHQAYAAEiJ3kiBxgASAAA="
 call {vg_mlkem_cbd2}
-.base64 "SInfSIHHgKkAAEiJ3kiBxgAcAAA="
+.base64 "SInfSIHHwAYAAEiJ3kiBxgAWAAA="
 call {vg_mlkem_cbd2}
-.base64 "SInfSIHHAKoAAEiJ3kiBxgAgAAA="
+.base64 "SInfSIHHQAcAAEiJ3kiBxgAaAAA="
 call {vg_mlkem_cbd2}
-.base64 "SInfSIHHgKoAAEiJ3kiBxgAkAAA="
+.base64 "SInfSIHHwAcAAEiJ3kiBxgAeAAA="
 call {vg_mlkem_cbd2}
-.base64 "SInfSIHHAKsAAEiJ3kiBxgAoAAA="
+.base64 "SInfSIHHQAgAAEiJ3kiBxgAiAAA="
 call {vg_mlkem_cbd2}
-.base64 "SInfSIHHgKsAAEiJ3kiBxgAsAAA="
+.base64 "SInfSIHHwAgAAEiJ3kiBxgAmAAA="
 call {vg_mlkem_cbd2}
-.base64 "SInfSIHHADAAAEiJ3kiBxgAQAABIidpIgcIAVAAASInZSIHBACAAAEmJ2EmBwACwAABBuQQAAAA="
+.base64 "SInfSIHHACoAAEiJ3kiBxgAKAABIidpIgcIATgAASInZSIHBABoAAEmJ2EmBwAA+AABBuQQAAAA="
 call {vg_mlkem_keygen_mul}
-.base64 "SInfSIHHADAAAEyJ5kiDxgA="
+.base64 "SInfSIHHACoAAEyJ5kiDxgA="
 call {vg_mlkem_encode12}
-.base64 "SInfSIHHADQAAEyJ5kiBxoABAAA="
+.base64 "SInfSIHHAC4AAEyJ5kiBxoABAAA="
 call {vg_mlkem_encode12}
-.base64 "SInfSIHHADgAAEyJ5kiBxgADAAA="
+.base64 "SInfSIHHADIAAEyJ5kiBxgADAAA="
 call {vg_mlkem_encode12}
-.base64 "SInfSIHHADwAAEyJ5kiBxoAEAAA="
+.base64 "SInfSIHHADYAAEyJ5kiBxoAEAAA="
 call {vg_mlkem_encode12}
-.base64 "SInfSIHHABAAAEyJ7kiDxgA="
+.base64 "SInfSIHHAAoAAEyJ7kiDxgA="
 call {vg_mlkem_encode12}
-.base64 "SInfSIHHABQAAEyJ7kiBxoABAAA="
+.base64 "SInfSIHHAA4AAEyJ7kiBxoABAAA="
 call {vg_mlkem_encode12}
-.base64 "SInfSIHHABgAAEyJ7kiBxgADAAA="
+.base64 "SInfSIHHABIAAEyJ7kiBxgADAAA="
 call {vg_mlkem_encode12}
-.base64 "SInfSIHHABwAAEyJ7kiBxoAEAAA="
+.base64 "SInfSIHHABYAAEyJ7kiBxoAEAAA="
 call {vg_mlkem_encode12}
 .base64 "TInnSIHHAAYAAEiJ3kiBxgAEAAC5BAAAAA=="
 219:

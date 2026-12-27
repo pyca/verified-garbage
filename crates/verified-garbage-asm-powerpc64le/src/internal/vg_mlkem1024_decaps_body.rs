@@ -11,41 +11,41 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_body() {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfEgDBvtQAyb7WANG+2ADZvtoA4b7cAOm+3gDxvuAA+b7iAMG+JADpvgAAMM7AACEOwAA5jsAAHw4AGA/OcQAoDg="
+        r#".base64 "pgIIfEgDBvtQAyb7WANG+2ADZvtoA4b7cAOm+3gDxvuAA+b7iAMG+JADpvgAAMM7AACEOwAA5jsAAHw44GE/OcQAoDg="
 20:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 20b
-.base64 "AGCfOwAAQDs="
+.base64 "4GGfOwAAQDs="
 21:
-.base64 "YAEAONIBGnwUAnx8YAGAOAsAoDhkVUZ7FDLffAAYxjg="
+.base64 "YAEAONIBGnwUAnx8YAGAOAsAoDhkVUZ7FDLffDAVxjg="
 bl {vg_mlkem1024_decode_decompress}
-.base64 "ZFVDexQaf3wAGGM4AFSfOA=="
+.base64 "ZFVDexQaf3wwFWM4MFGfOA=="
 bl {vg_mlkem_ntt}
 .base64 "AQBaO/z/GjgAACAo"
 bne %cr0, 21b
 .base64 "AABAOw=="
 22:
-.base64 "gAEAONIBGnwUAn58ZFVEexQin3wACIQ4"
+.base64 "gAEAONIBGnwUAn58ZFVEexQin3wwBYQ4"
 bl {vg_mlkem_decode12}
 .base64 "AQBaO/z/GjgAACAo"
 bne %cr0, 22b
-.base64 "AEB/OAAAgDggAKA4"
+.base64 "MD1/OAAAgDggAKA4"
 23:
 .base64 "AACD+AgAg/gQAIP4GACD+CAAYzj//6U4AAAlKA=="
 bne %cr0, 23b
 .base64 "AAAgOw=="
 24:
-.base64 "AEB/OGRVJHsUIp98AAiEOGRVJXsUKr98ABilOABU3zg="
+.base64 "MD1/OGRVJHsUIp98MAWEOGRVJXsUKr98MBWlODBR3zg="
 bl {vg_mlkem_multiply_add_ntts}
 .base64 "AQA5O/z/GTgAACAo"
 bne %cr0, 24b
-.base64 "AEB/OABUnzg="
+.base64 "MD1/ODBRnzg="
 bl {vg_mlkem_inv_ntt}
-.base64 "gAV8OKAAgDgFAKA4ADjfOA=="
+.base64 "gAV8OKAAgDgFAKA4MDXfOA=="
 bl {vg_mlkem1024_decode_decompress}
-.base64 "ADh/OABAnzg="
+.base64 "MDV/ODA9nzg="
 bl {vg_mlkem_sub}
-.base64 "ADh/OAEAgDgABL84IADAOA=="
+.base64 "MDV/OAEAgDgABL84IADAOA=="
 bl {vg_mlkem_compress_encode}
 .base64 "AAAAOAAAH/gIAB/4EAAf+BgAH/ggAB/4KAAf+DAAH/g4AB/4QAAf+EgAH/hQAB/4WAAf+GAAH/hoAB/4cAAf+HgAH/iAAB/4iAAf+JAAH/iYAB/4oAAf+KgAH/iwAB/4uAAf+MAAH/gAAKA4AAB/OEgAgDgABN84IADgOMgAHzk="
 bl {vg_keccak_absorb_scratch}
@@ -57,19 +57,19 @@ bl {vg_keccak_pad_scratch}
 bl {vg_keccak_squeeze_scratch}
 .base64 "AAAAOAAAH/gIAB/4EAAf+BgAH/ggAB/4KAAf+DAAH/g4AB/4QAAf+EgAH/hQAB/4WAAf+GAAH/hoAB/4cAAf+HgAH/iAAB/4iAAf+JAAH/iYAB/4oAAf+KgAH/iwAB/4uAAf+MAAH/gAAKA4AAB/OIgAgDhADN44IADgOMgAHzk="
 bl {vg_keccak_absorb_scratch}
-.base64 "AACjOAAAfziIAIA4AGDfOCAG4DjIAB85"
+.base64 "AACjOAAAfziIAIA44GHfOCAG4DjIAB85"
 bl {vg_keccak_absorb_scratch}
 .base64 "AACjOAAAfziIAIA4HwDAOMgA/zg="
 bl {vg_keccak_pad_scratch}
 .base64 "AACgOAAAfziIAIA4wATfOCAA4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
-.base64 "AAbeOwAEvzsAWH87AAZ+OOAEPzkEAKA4"
+.base64 "AAbeOwAEvzvAW387AAZ+OOAEPzkEAKA4"
 25:
 .base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
 bne %cr0, 25b
 .base64 "AABAOw=="
 26:
-.base64 "gAEAONIBGnwUAn58ZFVEexQin3wACIQ4"
+.base64 "gAEAONIBGnwUAn58ZFVEexQin3wwBYQ4"
 bl {vg_mlkem_decode12}
 .base64 "AQBaO/z/GjgAACAo"
 bne %cr0, 26b
@@ -81,9 +81,9 @@ bl {vg_keccak_absorb_scratch}
 bl {vg_keccak_pad_scratch}
 .base64 "AACgOAAAfziIAIA4IATfOIAA4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
-.base64 "IAR/OGRVRHsUIp98ABiEOA=="
+.base64 "IAR/OGRVRHsUIp98MBWEOA=="
 bl {vg_mlkem_cbd2}
-.base64 "ZFVDexQaf3wAGGM4AFSfOA=="
+.base64 "ZFVDexQaf3wwFWM4MFGfOA=="
 bl {vg_mlkem_ntt}
 .base64 "AQBaO/z/GjgAACAo"
 bne %cr0, 27b
@@ -95,69 +95,69 @@ bl {vg_keccak_absorb_scratch}
 bl {vg_keccak_pad_scratch}
 .base64 "AACgOAAAfziIAIA4IATfOIAA4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
-.base64 "IAR/OGRVRHsUIp98ABiEOA=="
+.base64 "IAR/OGRVRHsUIp98MBWEOA=="
 bl {vg_mlkem_cbd2}
 .base64 "AQBaO/f/GjgAACAo"
 bne %cr0, 28b
-.base64 "AAB9OCAAgDgBAKA4ADzfOA=="
+.base64 "AAB9OCAAgDgBAKA4MDnfOA=="
 bl {vg_mlkem_decode_decompress}
 .base64 "AQAAOwAAQDs="
 29:
-.base64 "AEB/OAAAgDggAKA4"
+.base64 "MD1/OAAAgDggAKA4"
 210:
 .base64 "AACD+AgAg/gQAIP4GACD+CAAYzj//6U4AAAlKA=="
 bne %cr0, 210b
 .base64 "AAAgOw=="
 211:
-.base64 "5EUnexTS53wAAQc54AR/OABInzgAaL84AGzfOA=="
+.base64 "5EUnexTS53wAAQc54AR/ODBFnzgwQb84MEnfOA=="
 bl {vg_mlkem_sample_ntt_x2}
 .base64 "OBgYfzggGH8IBZ/4AAAjKA=="
 beq %cr0, 212f
-.base64 "AEifOA=="
+.base64 "MEWfOA=="
 b 213f
 212:
-.base64 "ZFUkexQin3wAGIQ4"
+.base64 "ZFUkexQin3wwFYQ4"
 213:
-.base64 "AEB/OGRVJXsUKr98ABilOABU3zg="
+.base64 "MD1/OGRVJXsUKr98MBWlODBR3zg="
 bl {vg_mlkem_multiply_add_ntts}
 .base64 "AQA5O/z/GTgIBX/oAAAjKA=="
 beq %cr0, 214f
-.base64 "AGifOA=="
+.base64 "MEGfOA=="
 b 215f
 214:
-.base64 "ZFUkexQin3wAGIQ4"
+.base64 "ZFUkexQin3wwFYQ4"
 215:
-.base64 "AEB/OGRVJXsUKr98ABilOABU3zg="
+.base64 "MD1/OGRVJXsUKr98MBWlODBR3zg="
 bl {vg_mlkem_multiply_add_ntts}
 .base64 "AQA5O/z/GTgAACAo"
 bne %cr0, 211b
-.base64 "AEB/OABUnzg="
+.base64 "MD1/ODBRnzg="
 bl {vg_mlkem_inv_ntt}
-.base64 "AEB/OGRVRHsUIp98ACiEOA=="
+.base64 "MD1/OGRVRHsUIp98MCWEOA=="
 bl {vg_mlkem_add}
-.base64 "YAEAONIBGnwUArt8AEB/OAsAgDhgAcA4"
+.base64 "YAEAONIBGnwUArt8MD1/OAsAgDhgAcA4"
 bl {vg_mlkem1024_compress_encode}
 .base64 "AQBaO/z/GjgAACAo"
 bne %cr0, 29b
-.base64 "AEB/OAAAgDggAKA4"
+.base64 "MD1/OAAAgDggAKA4"
 216:
 .base64 "AACD+AgAg/gQAIP4GACD+CAAYzj//6U4AAAlKA=="
 bne %cr0, 216b
 .base64 "AAAgOw=="
 217:
-.base64 "AEB/OGRVJHsUIp98AAiEOGRVJXsUKr98ABilOABU3zg="
+.base64 "MD1/OGRVJHsUIp98MAWEOGRVJXsUKr98MBWlODBR3zg="
 bl {vg_mlkem_multiply_add_ntts}
 .base64 "AQA5O/z/GTgAACAo"
 bne %cr0, 217b
-.base64 "AEB/OABUnzg="
+.base64 "MD1/ODBRnzg="
 bl {vg_mlkem_inv_ntt}
-.base64 "AEB/OAA4nzg="
+.base64 "MD1/ODA1nzg="
 bl {vg_mlkem_add}
-.base64 "AEB/OAA8nzg="
+.base64 "MD1/ODA5nzg="
 bl {vg_mlkem_add}
-.base64 "AEB/OAUAgDiABbs4oADAOA=="
+.base64 "MD1/OAUAgDiABbs4oADAOA=="
 bl {vg_mlkem1024_compress_encode}
-.base64 "AAB8OABYnzgAAIA5xABAOw=="
+.base64 "AAB8OMBbnzgAAIA5xABAOw=="
 218:
 .base64 "AACj6AAAxOh4MqV8eCuMfQgAYzgIAIQ4//9aOwAAOig="
 bne %cr0, 218b

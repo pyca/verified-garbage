@@ -21,45 +21,45 @@ vg_mlkem768_decaps_body:
 	mov esi, 320
 	mov edx, 10
 	mov rcx, rbx
-	add rcx, 4096
+	add rcx, 2560
 	call {vg_mlkem_decode_decompress}
 	mov rdi, r14
 	add rdi, 320
 	mov esi, 320
 	mov edx, 10
 	mov rcx, rbx
-	add rcx, 5120
+	add rcx, 3584
 	call {vg_mlkem_decode_decompress}
 	mov rdi, r14
 	add rdi, 640
 	mov esi, 320
 	mov edx, 10
 	mov rcx, rbx
-	add rcx, 6144
+	add rcx, 4608
 	call {vg_mlkem_decode_decompress}
 	mov rdi, r13
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 7168
+	add rsi, 5632
 	call {vg_mlkem_decode12}
 	mov rdi, r13
 	add rdi, 384
 	mov rsi, rbx
-	add rsi, 8192
+	add rsi, 6656
 	call {vg_mlkem_decode12}
 	mov rdi, r13
 	add rdi, 768
 	mov rsi, rbx
-	add rsi, 9216
+	add rsi, 7680
 	call {vg_mlkem_decode12}
 	mov rdi, rbx
-	add rdi, 19456
+	add rdi, 17920
 	mov rsi, rbx
-	add rsi, 7168
+	add rsi, 5632
 	mov rdx, rbx
-	add rdx, 4096
+	add rdx, 2560
 	mov rcx, rbx
-	add rcx, 10240
+	add rcx, 8704
 	mov r8d, 3
 	call {vg_mlkem_decrypt_mul}
 	mov rdi, r14
@@ -67,15 +67,15 @@ vg_mlkem768_decaps_body:
 	mov esi, 128
 	mov edx, 4
 	mov rcx, rbx
-	add rcx, 20480
+	add rcx, 18944
 	call {vg_mlkem_decode_decompress}
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 18944
 	mov rsi, rbx
-	add rsi, 19456
+	add rsi, 17920
 	call {vg_mlkem_sub}
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 18944
 	mov esi, 1
 	mov rdx, rbx
 	add rdx, 1248
@@ -300,9 +300,9 @@ vg_mlkem768_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 10240
+	add rsi, 8704
 	mov rdx, rbx
-	add rdx, 21504
+	add rdx, 17920
 	call {vg_mlkem_sample_ntt4}
 	and r15d, eax
 	mov rdi, rbx
@@ -372,9 +372,9 @@ vg_mlkem768_decaps_body:
 	mov rdi, rbx
 	add rdi, 0
 	mov rsi, rbx
-	add rsi, 14336
+	add rsi, 12800
 	mov rdx, rbx
-	add rdx, 21504
+	add rdx, 17920
 	call {vg_mlkem_sample_ntt4}
 	and r15d, eax
 	mov eax, 2
@@ -384,7 +384,7 @@ vg_mlkem768_decaps_body:
 	mov rdi, rbx
 	add rdi, 904
 	mov rsi, rbx
-	add rsi, 18432
+	add rsi, 16896
 	mov rdx, rbx
 	add rdx, 2048
 	call {vg_mlkem_sample_ntt}
@@ -454,7 +454,7 @@ vg_mlkem768_decaps_body:
 	mov esi, 136
 	xor edx, edx
 	mov rcx, rbx
-	add rcx, 24576
+	add rcx, 1344
 	mov r8d, 128
 	mov r9, rbx
 	add r9, 200
@@ -520,7 +520,7 @@ vg_mlkem768_decaps_body:
 	mov esi, 136
 	xor edx, edx
 	mov rcx, rbx
-	add rcx, 24704
+	add rcx, 1472
 	mov r8d, 128
 	mov r9, rbx
 	add r9, 200
@@ -586,7 +586,7 @@ vg_mlkem768_decaps_body:
 	mov esi, 136
 	xor edx, edx
 	mov rcx, rbx
-	add rcx, 24832
+	add rcx, 1600
 	mov r8d, 128
 	mov r9, rbx
 	add r9, 200
@@ -652,7 +652,7 @@ vg_mlkem768_decaps_body:
 	mov esi, 136
 	xor edx, edx
 	mov rcx, rbx
-	add rcx, 24960
+	add rcx, 1728
 	mov r8d, 128
 	mov r9, rbx
 	add r9, 200
@@ -718,7 +718,7 @@ vg_mlkem768_decaps_body:
 	mov esi, 136
 	xor edx, edx
 	mov rcx, rbx
-	add rcx, 25088
+	add rcx, 1856
 	mov r8d, 128
 	mov r9, rbx
 	add r9, 200
@@ -784,7 +784,7 @@ vg_mlkem768_decaps_body:
 	mov esi, 136
 	xor edx, edx
 	mov rcx, rbx
-	add rcx, 25216
+	add rcx, 1984
 	mov r8d, 128
 	mov r9, rbx
 	add r9, 200
@@ -850,137 +850,137 @@ vg_mlkem768_decaps_body:
 	mov esi, 136
 	xor edx, edx
 	mov rcx, rbx
-	add rcx, 25344
+	add rcx, 2112
 	mov r8d, 128
 	mov r9, rbx
 	add r9, 200
 	call {vg_keccak_squeeze_scratch}
 	mov rdi, rbx
-	add rdi, 24576
+	add rdi, 1344
 	mov rsi, rbx
-	add rsi, 4096
+	add rsi, 2560
 	call {vg_mlkem_cbd2}
 	mov rdi, rbx
-	add rdi, 24704
+	add rdi, 1472
 	mov rsi, rbx
-	add rsi, 5120
+	add rsi, 3584
 	call {vg_mlkem_cbd2}
 	mov rdi, rbx
-	add rdi, 24832
+	add rdi, 1600
 	mov rsi, rbx
-	add rsi, 6144
+	add rsi, 4608
 	call {vg_mlkem_cbd2}
 	mov rdi, r13
 	add rdi, 1152
 	mov rsi, rbx
-	add rsi, 7168
+	add rsi, 5632
 	call {vg_mlkem_decode12}
 	mov rdi, r13
 	add rdi, 1536
 	mov rsi, rbx
-	add rsi, 8192
+	add rsi, 6656
 	call {vg_mlkem_decode12}
 	mov rdi, r13
 	add rdi, 1920
 	mov rsi, rbx
-	add rsi, 9216
+	add rsi, 7680
 	call {vg_mlkem_decode12}
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 22016
 	mov rsi, rbx
-	add rsi, 10240
+	add rsi, 8704
 	mov rdx, rbx
-	add rdx, 7168
+	add rdx, 5632
 	mov rcx, rbx
-	add rcx, 4096
+	add rcx, 2560
 	mov r8, rbx
-	add r8, 25600
+	add r8, 17920
 	mov r9d, 3
 	call {vg_mlkem_encrypt_mul}
 	mov rdi, rbx
-	add rdi, 24960
+	add rdi, 1728
 	mov rsi, rbx
-	add rsi, 19456
+	add rsi, 17920
 	call {vg_mlkem_cbd2}
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 22016
 	mov rsi, rbx
-	add rsi, 19456
+	add rsi, 17920
 	call {vg_mlkem_add}
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 22016
 	mov esi, 10
 	mov rdx, rbx
-	add rdx, 30720
+	add rdx, 8704
 	mov ecx, 320
 	call {vg_mlkem_compress_encode}
+	mov rdi, rbx
+	add rdi, 1856
+	mov rsi, rbx
+	add rsi, 17920
+	call {vg_mlkem_cbd2}
+	mov rdi, rbx
+	add rdi, 23040
+	mov rsi, rbx
+	add rsi, 17920
+	call {vg_mlkem_add}
+	mov rdi, rbx
+	add rdi, 23040
+	mov esi, 10
+	mov rdx, rbx
+	add rdx, 9024
+	mov ecx, 320
+	call {vg_mlkem_compress_encode}
+	mov rdi, rbx
+	add rdi, 1984
+	mov rsi, rbx
+	add rsi, 17920
+	call {vg_mlkem_cbd2}
+	mov rdi, rbx
+	add rdi, 24064
+	mov rsi, rbx
+	add rsi, 17920
+	call {vg_mlkem_add}
+	mov rdi, rbx
+	add rdi, 24064
+	mov esi, 10
+	mov rdx, rbx
+	add rdx, 9344
+	mov ecx, 320
+	call {vg_mlkem_compress_encode}
+	mov rdi, rbx
+	add rdi, 2112
+	mov rsi, rbx
+	add rsi, 17920
+	call {vg_mlkem_cbd2}
 	mov rdi, rbx
 	add rdi, 25088
 	mov rsi, rbx
-	add rsi, 19456
-	call {vg_mlkem_cbd2}
-	mov rdi, rbx
-	add rdi, 21504
-	mov rsi, rbx
-	add rsi, 19456
-	call {vg_mlkem_add}
-	mov rdi, rbx
-	add rdi, 21504
-	mov esi, 10
-	mov rdx, rbx
-	add rdx, 31040
-	mov ecx, 320
-	call {vg_mlkem_compress_encode}
-	mov rdi, rbx
-	add rdi, 25216
-	mov rsi, rbx
-	add rsi, 19456
-	call {vg_mlkem_cbd2}
-	mov rdi, rbx
-	add rdi, 22528
-	mov rsi, rbx
-	add rsi, 19456
-	call {vg_mlkem_add}
-	mov rdi, rbx
-	add rdi, 22528
-	mov esi, 10
-	mov rdx, rbx
-	add rdx, 31360
-	mov ecx, 320
-	call {vg_mlkem_compress_encode}
-	mov rdi, rbx
-	add rdi, 25344
-	mov rsi, rbx
-	add rsi, 19456
-	call {vg_mlkem_cbd2}
-	mov rdi, rbx
-	add rdi, 23552
-	mov rsi, rbx
-	add rsi, 19456
+	add rsi, 17920
 	call {vg_mlkem_add}
 	mov rdi, rbx
 	add rdi, 1248
 	mov esi, 32
 	mov edx, 1
 	mov rcx, rbx
-	add rcx, 19456
+	add rcx, 17920
 	call {vg_mlkem_decode_decompress}
 	mov rdi, rbx
-	add rdi, 23552
+	add rdi, 25088
 	mov rsi, rbx
-	add rsi, 19456
+	add rsi, 17920
 	call {vg_mlkem_add}
 	mov rdi, rbx
-	add rdi, 23552
+	add rdi, 25088
 	mov esi, 4
 	mov rdx, rbx
-	add rdx, 31680
+	add rdx, 9664
 	mov ecx, 128
 	call {vg_mlkem_compress_encode}
 211:
 	mov rsi, r14
 	mov rdi, rbx
-	add rdi, 30720
+	add rdi, 8704
 	mov ecx, 136
 	mov edx, 0
 212:

@@ -113,13 +113,13 @@ theorem decTArgs_ok {s : State} {P B : BitVec 64} {i : Nat} (h31 : s.gpr .r31 = 
 
 /-- The polynomials `0` to `k - 1` decoded from the `384 k` bytes at offset `o` of buffer `i` (in `r30`). -/
 structure DecInv (K : KemLay) (L : Lay) (i o : Nat) (s₀ : State) (j : Nat) (s : State) : Prop where
-  kx : KeptX [.r26] (L.RL [(0, 2048, 1024 * K.k)]) s₀ s
+  kx : KeptX [.r26] (L.RL [(0, 1328, 1024 * K.k)]) s₀ s
   r26 : s.gpr .r26 = BitVec.ofNat 64 j
   t : ∀ k < j, PolyIs s.mem (L.A 0 (oPoly k)) (decode12 (bytesAt s₀.mem (L.A i (o + 384 * k)) 384))
 
 /-- Polynomial `k < K.k` of `t̂` is in what the decoding writes, apart from the others. -/
 abbrev DecTSlots (K : KemLay) : Prop :=
-  ∀ k < K.k, [((0 : Nat), oPoly k, (1024 : Nat))].all (fun w => [(0, 2048, 1024 * K.k)].any (subB0 w)) = true ∧
+  ∀ k < K.k, [((0 : Nat), oPoly k, (1024 : Nat))].all (fun w => [(0, 1328, 1024 * K.k)].any (subB0 w)) = true ∧
     (∀ k' < K.k, k' ≠ k → [((0 : Nat), oPoly k, (1024 : Nat))].all (sep0 (oPoly k') 1024) = true)
 
 section
@@ -129,7 +129,7 @@ include hK
 theorem decT_slots : DecTSlots K := (by decide : ∀ k < 5, DecTSlots (kOf k)) K.k (by have := hK.k4; omega_arith)
 
 theorem decT_step {L : Lay} {i o : Nat} {s₀ : State} (hc : Ctx L s₀) (h30 : s₀.gpr .r30 = L.A i o)
-    (hs : sepAll L.sizes (i, o, 384 * K.k) [(0, 2048, 1024 * K.k)] = true) (hr : L.buf i ∈ s₀.rd ++ s₀.wr)
+    (hs : sepAll L.sizes (i, o, 384 * K.k) [(0, 1328, 1024 * K.k)] = true) (hr : L.buf i ∈ s₀.rd ++ s₀.wr)
     {j : Nat} (hj : j < K.k) {s : State} (h : DecInv K L i o s₀ j s) :
     WP isa K.decTBody s fun s' => DecInv K L i o s₀ (j + 1) s' ∧ (s'.gpr .r0 != 0) = decide (j + 1 ≠ K.k) := by
   have hL := hc.ok
@@ -139,9 +139,9 @@ theorem decT_step {L : Lay} {i o : Nat} {s₀ : State} (hc : Ctx L s₀) (h30 : 
   have g30 : s.gpr .r30 = L.A i o := by rw [h.kx.cs .r30 (by decide) (by decide), h30]
   refine WP.seq (WP.mono (decTArgs_ok hc'.r31 g30 h.r26) fun s₁ ⟨o₁, a3, a4⟩ => ?_)
   rw [ptr_add] at a3
-  rw [slot_eq _ (by offs), show 2048 + 1024 * 0 + 1024 * j = 2048 + 1024 * j by omega_arith] at a4
+  rw [slot_eq _ (by offs), show 1328 + 1024 * 0 + 1024 * j = 1328 + 1024 * j by omega_arith] at a4
   have hc₁ := hc'.only o₁
-  have hsj : sepAll L.sizes (i, o + 384 * j, 384) [(0, 2048, 1024 * K.k)] = true :=
+  have hsj : sepAll L.sizes (i, o + 384 * j, 384) [(0, 1328, 1024 * K.k)] = true :=
     sepAll_mono hs (inB_off (by omega_arith)) (by kdecide)
   have hsep : sepB L.sizes (i, o + 384 * j, 384) (0, oPoly j, 1024) = true :=
     sepB_mono (List.all_eq_true.mp hsj _ (List.mem_singleton_self _)) (inB_refl _) (by
@@ -170,7 +170,7 @@ theorem decT_init {L : Lay} {i o : Nat} {s₀ : State} :
     ⟨k.mono (fun _ h => absurd h List.not_mem_nil), g, fun _ hk => absurd hk (Nat.not_lt_zero _)⟩
 
 theorem decT_loop {L : Lay} {i o : Nat} {s₀ : State} (hc : Ctx L s₀) (h30 : s₀.gpr .r30 = L.A i o)
-    (hs : sepAll L.sizes (i, o, 384 * K.k) [(0, 2048, 1024 * K.k)] = true) (hr : L.buf i ∈ s₀.rd ++ s₀.wr) {s : State}
+    (hs : sepAll L.sizes (i, o, 384 * K.k) [(0, 1328, 1024 * K.k)] = true) (hr : L.buf i ∈ s₀.rd ++ s₀.wr) {s : State}
     (h : DecInv K L i o s₀ 0 s) : WP isa (.loop K.decTBody (.nonzero .d .r0)) s (DecInv K L i o s₀ K.k) :=
   wp_loop_nz (DecInv K L i o s₀) (N := K.k) (by have := hK.k1; omega_arith)
     (fun _ hj _ h => decT_step hK hc h30 hs hr hj h) (fun _ h => h) h
@@ -193,8 +193,7 @@ structure EB where
 /-- What `encrypt` changes in `scratch` and the stack: the polynomials and the
 working spaces of the callees. -/
 abbrev encW0 (K : KemLay) : List (Nat × Nat × Nat) :=
-  [(0, 0, 840), (0, 984, 1), (0, 1056, 128), (0, 1248, 48), (0, 2048, 1024 * (3 * K.k + 5)), (0, K.oSample, 3072),
-    (0, oA1, 5776), (1, 0, 48)]
+  [(0, 0, 840), (0, 984, 1), (0, 1056, 128), (0, 1248, 48), (0, 1328, 1024 * (3 * K.k + 5)), (0, K.oSample, 4752), (1, 0, 48)]
 
 /-- What `encrypt` changes. -/
 abbrev encW (K : KemLay) (b : EB) : List (Nat × Nat × Nat) := encW0 K ++ [(b.iC, b.oC, K.ctLen)]
@@ -378,7 +377,7 @@ theorem enc5b_ok {s₄ s : State} (h₄ : EA K L s₀ s₄) (h : EA K L s₀ s �
   have hK := hp.wf
   have hc := EA.ctx hp h.1
   have hs : sepB L.sizes (b.iM, b.oM, 32 * 1) (0, oPoly (3 * K.k + 1), 1024) = true :=
-    sepB_mono (List.all_eq_true.mp hp.sM (0, 2048, 1024 * (3 * K.k + 5)) (by simp)) (inB_refl _) (by kdecide)
+    sepB_mono (List.all_eq_true.mp hp.sM (0, 1328, 1024 * (3 * K.k + 5)) (by simp)) (inB_refl _) (by kdecide)
   refine decompressL hp.ctx.ok a3 a4 a5 a6 (by decide) hs (by rw [h.1.rd, h.1.wr]; exact hp.wM)
     hc.cw fun s' k p => ⟨?_, ?_, ?_⟩
   · exact h.1.trans ((k.x _).subL hp.ctx (by kdecide))
@@ -409,7 +408,7 @@ structure EData (K : KemLay) (L : Lay) (b : EB) (s₀ s : State) : Prop where
 
 theorem EData.keep {K : KemLay} {L : Lay} {b : EB} {s₀ s s' : State} (hL : L.Ok) (h : EData K L b s₀ s)
     {W : List (Nat × Nat × Nat)} (hf : Frame (L.RL W) s.mem s'.mem) (h1 : sepAll L.sizes (0, 1248, 32) W = true)
-    (h2 : sepAll L.sizes (0, 2048, 1024 * (3 * K.k + 2)) W = true) : EData K L b s₀ s' := by
+    (h2 : sepAll L.sizes (0, 1328, 1024 * (3 * K.k + 2)) W = true) : EData K L b s₀ s' := by
   have hp : ∀ k < 3 * K.k + 2, sepAll L.sizes (0, oPoly k, 1024) W = true := fun k hk =>
     sepAll_left h2 (by
       simp only [inB, oPoly, beq_self_eq_true, Bool.true_and, Bool.and_eq_true, decide_eq_true_eq]; omega_arith)
@@ -445,7 +444,7 @@ structure RC (K : KemLay) (L : Lay) (b : EB) (s₀ : State) (i : Nat) (s : State
 /-- How the regions of a row lie among those of `encrypt`. -/
 abbrev RowFacts (K : KemLay) : Prop := (rowW K).all (fun w => (encW0 K).any (subB0 w)) = true ∧
     (rowW K).all (fun w => (encW0 K).any (inB w)) = true ∧
-    (rowW K).all (sep0 1248 32) = true ∧ (rowW K).all (sep0 2048 (1024 * (3 * K.k + 2))) = true ∧
+    (rowW K).all (sep0 1248 32) = true ∧ (rowW K).all (sep0 1328 (1024 * (3 * K.k + 2))) = true ∧
     [((0 : Nat), K.oAcc, (1024 : Nat)), (0, K.oNtt, 1024)].all (fun w => (rowW K).any (subB0 w)) = true ∧
     [((0 : Nat), K.oAcc, (1024 : Nat))].all (fun w => (rowW K).any (subB0 w)) = true ∧
     (∀ i < K.k, (rowW K).all (sep0 (oPoly (K.k + (K.k + i))) 1024) = true)
@@ -485,10 +484,10 @@ theorem cSep {k n : Nat} (hk : k + n ≤ K.ctLen) {W : List (Nat × Nat × Nat)}
 
 theorem cData {k n : Nat} (hk : k + n ≤ K.ctLen) :
     sepAll L.sizes (0, 1248, 32) [(b.iC, b.oC + k, n)] = true ∧
-      sepAll L.sizes (0, 2048, 1024 * (3 * K.k + 2)) [(b.iC, b.oC + k, n)] = true := by
+      sepAll L.sizes (0, 1328, 1024 * (3 * K.k + 2)) [(b.iC, b.oC + k, n)] = true := by
   have hK := hp.wf
   have c1 := cSep hp hk (W := [(0, 1248, 32)]) (by kdecide)
-  have c2 := cSep hp hk (W := [(0, 2048, 1024 * (3 * K.k + 2))]) (by kdecide)
+  have c2 := cSep hp hk (W := [(0, 1328, 1024 * (3 * K.k + 2))]) (by kdecide)
   simp only [sepAll, List.all_cons, List.all_nil, Bool.and_true] at c1 c2 ⊢
   exact ⟨sepB_symm c1, sepB_symm c2⟩
 
@@ -677,7 +676,7 @@ structure VEnv (K : KemLay) (L : Lay) (b : EB) (s₀ s : State) : Prop where
 
 /-- A region of `scratch` the steps of `v` may change. -/
 def vOK (K : KemLay) (w : Nat × Nat × Nat) : Bool :=
-  (encW0 K).any (subB0 w) && (encW0 K).any (inB w) && sep0 1248 32 w && sep0 2048 (1024 * (3 * K.k + 2)) w
+  (encW0 K).any (subB0 w) && (encW0 K).any (inB w) && sep0 1248 32 w && sep0 1328 (1024 * (3 * K.k + 2)) w
 
 /-- What `v` writes keeps `VEnv`. -/
 abbrev VOKFacts (K : KemLay) : Prop := (dotW K).all (vOK K) = true ∧
@@ -703,7 +702,7 @@ theorem VEnv.keep {s s' : State} (h : VEnv K L b s₀ s) {xs : List Reg} {W : Li
     have := List.all_eq_true.mp hW w hw; simp only [vOK, Bool.and_eq_true] at this; exact this.1.1.2
   have w3 : W.all (sep0 1248 32) = true := List.all_eq_true.mpr fun w hw => by
     have := List.all_eq_true.mp hW w hw; simp only [vOK, Bool.and_eq_true] at this; exact this.1.2
-  have w4 : W.all (sep0 2048 (1024 * (3 * K.k + 2))) = true := List.all_eq_true.mpr fun w hw => by
+  have w4 : W.all (sep0 1328 (1024 * (3 * K.k + 2))) = true := List.all_eq_true.mpr fun w hw => by
     have := List.all_eq_true.mp hW w hw; simp only [vOK, Bool.and_eq_true] at this; exact this.2
   refine ⟨h.kx.trans ?_, ?_, h.d.keep hL k.frame (hc.sepAll0 (by decide) w3) (hc.sepAll0 (by offs) w4),
     fun i' hi' => (Lay.bytes_keep hL k.frame (cSep hp (uSlot hi') w2)
@@ -869,7 +868,7 @@ include hp
 
 theorem dec_pre {s₁ : State} (e₁ : EA K L s₀ s₁) :
     Ctx L s₁ ∧ s₁.gpr .r30 = L.A b.iE b.oE ∧
-      sepAll L.sizes (b.iE, b.oE, 384 * K.k) [(0, 2048, 1024 * K.k)] = true ∧ L.buf b.iE ∈ s₁.rd ++ s₁.wr := by
+      sepAll L.sizes (b.iE, b.oE, 384 * K.k) [(0, 1328, 1024 * K.k)] = true ∧ L.buf b.iE ∈ s₁.rd ++ s₁.wr := by
   have hK := hp.wf
   exact ⟨EA.ctx hp e₁, by rw [EA.reg e₁ (by simp), hp.r30], sepAll_mono hp.sE (by simp [inB]) (by kdecide),
     by rw [e₁.rd, e₁.wr]; exact hp.wE⟩

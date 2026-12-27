@@ -137,12 +137,12 @@ vg_mlkem768_keygen_body:
 	addi %r3, %r31, 1056
 	rldicr %r4, %r26, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 5120
+	addi %r4, %r4, 4400
 	bl {vg_mlkem_cbd2}
 	rldicr %r3, %r26, 10, 53
 	add %r3, %r31, %r3
-	addi %r3, %r3, 5120
-	addi %r4, %r31, 18432
+	addi %r3, %r3, 4400
+	addi %r4, %r31, 17712
 	bl {vg_mlkem_ntt}
 	addi %r26, %r26, 1
 	addi %r0, %r26, -6
@@ -151,7 +151,7 @@ vg_mlkem768_keygen_body:
 	li %r24, 1
 	li %r26, 0
 22:
-	addi %r3, %r31, 13312
+	addi %r3, %r31, 12592
 	li %r4, 0
 	li %r5, 32
 23:
@@ -169,45 +169,45 @@ vg_mlkem768_keygen_body:
 	add %r7, %r7, %r25
 	addi %r8, %r7, 1
 	addi %r3, %r31, 1248
-	addi %r4, %r31, 15360
-	addi %r5, %r31, 26624
-	addi %r6, %r31, 27648
+	addi %r4, %r31, 14640
+	addi %r5, %r31, 13616
+	addi %r6, %r31, 15664
 	bl {vg_mlkem_sample_ntt_x2}
 	and %r24, %r24, %r3
 	and %r24, %r24, %r4
 	std %r4, 1288(%r31)
 	cmpldi %cr0, %r3, 0
 	beq %cr0, 25f
-	addi %r4, %r31, 15360
+	addi %r4, %r31, 14640
 	b 26f
 25:
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 5120
+	addi %r4, %r4, 4400
 26:
-	addi %r3, %r31, 13312
+	addi %r3, %r31, 12592
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
-	addi %r5, %r5, 5120
-	addi %r6, %r31, 18432
+	addi %r5, %r5, 4400
+	addi %r6, %r31, 17712
 	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -3
 	ld %r3, 1288(%r31)
 	cmpldi %cr0, %r3, 0
 	beq %cr0, 27f
-	addi %r4, %r31, 26624
+	addi %r4, %r31, 13616
 	b 28f
 27:
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 5120
+	addi %r4, %r4, 4400
 28:
-	addi %r3, %r31, 13312
+	addi %r3, %r31, 12592
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
-	addi %r5, %r5, 5120
-	addi %r6, %r31, 18432
+	addi %r5, %r5, 4400
+	addi %r6, %r31, 17712
 	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -2
@@ -216,33 +216,33 @@ vg_mlkem768_keygen_body:
 	stb %r25, 1280(%r31)
 	stb %r26, 1281(%r31)
 	addi %r3, %r31, 1248
-	addi %r4, %r31, 15360
-	addi %r5, %r31, 16384
+	addi %r4, %r31, 14640
+	addi %r5, %r31, 15664
 	bl {vg_mlkem_sample_ntt}
 	and %r24, %r24, %r3
 	cmpldi %cr0, %r3, 0
 	beq %cr0, 29f
-	addi %r4, %r31, 15360
+	addi %r4, %r31, 14640
 	b 210f
 29:
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 5120
+	addi %r4, %r4, 4400
 210:
-	addi %r3, %r31, 13312
+	addi %r3, %r31, 12592
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
-	addi %r5, %r5, 5120
-	addi %r6, %r31, 18432
+	addi %r5, %r5, 4400
+	addi %r6, %r31, 17712
 	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -3
-	addi %r3, %r31, 13312
+	addi %r3, %r31, 12592
 	rldicr %r4, %r26, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 8192
+	addi %r4, %r4, 7472
 	bl {vg_mlkem_add}
-	addi %r3, %r31, 13312
+	addi %r3, %r31, 12592
 	li %r0, 384
 	mulld %r0, %r26, %r0
 	add %r4, %r29, %r0
@@ -255,7 +255,7 @@ vg_mlkem768_keygen_body:
 211:
 	rldicr %r3, %r26, 10, 53
 	add %r3, %r31, %r3
-	addi %r3, %r3, 5120
+	addi %r3, %r3, 4400
 	li %r0, 384
 	mulld %r0, %r26, %r0
 	add %r4, %r28, %r0

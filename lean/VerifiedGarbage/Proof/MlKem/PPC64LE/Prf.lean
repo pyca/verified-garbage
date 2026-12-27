@@ -75,10 +75,10 @@ theorem KeptX.ctx {L : Lay} {xs : List Reg} {rs : List Region} {s s' : State} (h
 
 /-- A region of `scratch` apart from the region `w` of `scratch` or of the stack. -/
 def sep0 (o l : Nat) (w : Nat × Nat × Nat) : Bool :=
-  (w.1 == 0 && decide (w.2.1 + w.2.2 ≤ 32768) && (decide (o + l ≤ w.2.1) || decide (w.2.1 + w.2.2 ≤ o))) ||
+  (w.1 == 0 && decide (w.2.1 + w.2.2 ≤ 26624) && (decide (o + l ≤ w.2.1) || decide (w.2.1 + w.2.2 ≤ o))) ||
     (w.1 == 1 && decide (w.2.1 + w.2.2 ≤ 48))
 
-theorem Ctx.sepAll0 {L : Lay} {s : State} (hc : Ctx L s) {o l : Nat} (hl : o + l ≤ 32768)
+theorem Ctx.sepAll0 {L : Lay} {s : State} (hc : Ctx L s) {o l : Nat} (hl : o + l ≤ 26624)
     {W : List (Nat × Nat × Nat)} (h : W.all (sep0 o l) = true) : sepAll L.sizes (0, o, l) W = true := by
   refine List.all_eq_true.mpr fun w hw => ?_
   have h' := List.all_eq_true.mp h w hw
@@ -95,12 +95,12 @@ theorem Lay.R_sub_R (L : Lay) {i a l b l' : Nat} (h₁ : b ≤ a) (h₂ : a + l 
 
 /-- A part of `scratch` inside a bigger one. -/
 theorem Ctx.sub0 {L : Lay} {s : State} (_hc : Ctx L s) {a l b l' : Nat} (h₁ : b ≤ a) (h₂ : a + l ≤ b + l')
-    (_h₃ : b + l' ≤ 32768) : Region.Sub (L.R 0 a l) (L.R 0 b l') :=
+    (_h₃ : b + l' ≤ 26624) : Region.Sub (L.R 0 a l) (L.R 0 b l') :=
   Lay.R_sub_R L h₁ h₂
 
-/-- A separation decided with a `scratch` of 32 KiB holds for a bigger one. -/
-theorem sepB_scr {r : List Nat} {s : Nat} {a b : Nat × Nat × Nat} (h : sepB (32768 :: r) a b = true)
-    (hs : 32768 ≤ s) : sepB (s :: r) a b = true := by
+/-- A separation decided with a `scratch` of 26 KiB holds for a bigger one. -/
+theorem sepB_scr {r : List Nat} {s : Nat} {a b : Nat × Nat × Nat} (h : sepB (26624 :: r) a b = true)
+    (hs : 26624 ≤ s) : sepB (s :: r) a b = true := by
   obtain ⟨i, o, l⟩ := a
   obtain ⟨j, o', l'⟩ := b
   simp only [sepB, List.length_cons, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
@@ -110,13 +110,13 @@ theorem sepB_scr {r : List Nat} {s : Nat} {a b : Nat × Nat × Nat} (h : sepB (3
   · cases j <;> simp only [List.getD_cons_zero, List.getD_cons_succ] at h4 ⊢ <;> omega_arith
 
 theorem sepAll_scr {r : List Nat} {s : Nat} {a : Nat × Nat × Nat} {W : List (Nat × Nat × Nat)}
-    (h : sepAll (32768 :: r) a W = true) (hs : 32768 ≤ s) : sepAll (s :: r) a W = true :=
+    (h : sepAll (26624 :: r) a W = true) (hs : 26624 ≤ s) : sepAll (s :: r) a W = true :=
   List.all_eq_true.mpr fun w hw => sepB_scr (List.all_eq_true.mp h w hw) hs
 
 /-- `w` inside `w'`, a region of `scratch` or of the stack. -/
 def subB0 (w w' : Nat × Nat × Nat) : Bool :=
   w.1 == w'.1 && decide (w'.2.1 ≤ w.2.1) && decide (w.2.1 + w.2.2 ≤ w'.2.1 + w'.2.2) &&
-    ((w'.1 == 0 && decide (w'.2.1 + w'.2.2 ≤ 32768)) || (w'.1 == 1 && decide (w'.2.1 + w'.2.2 ≤ 48)))
+    ((w'.1 == 0 && decide (w'.2.1 + w'.2.2 ≤ 26624)) || (w'.1 == 1 && decide (w'.2.1 + w'.2.2 ≤ 48)))
 
 theorem Ctx.subL {L : Lay} {s : State} (_hc : Ctx L s) {W W' : List (Nat × Nat × Nat)}
     (h : W.all (fun w => W'.any (subB0 w)) = true) : ∀ r ∈ L.RL W, ∃ r' ∈ L.RL W', Region.Sub r r' := by
@@ -146,7 +146,7 @@ tactic_template "offs" : tactic => `(tactic| (
                    (try have := (‹KemLay.WF _›).du)
                    (try have := (‹KemLay.WF _›).dv)
                    (try simp only [oPoly, oPrf, KemLay.oNtt, oSeed, oSigma, KemLay.oAcc, KemLay.oAhat, KemLay.oSample,
-                     oK, oKbar, oMsg, oHek, KemLay.oCt, oWork, oSave, oExtra, oG, oCin, oA1, oFlag, oPair, KemLay.ekLen, KemLay.ctLen, KemLay.uLen,
+                     oK, oKbar, oMsg, oHek, KemLay.oCt, oWork, oSave, oExtra, oG, KemLay.oCin, KemLay.oA1, oFlag, KemLay.oPair, KemLay.ekLen, KemLay.ctLen, KemLay.uLen,
                      KemLay.vLen])
                    omega_arith))
 
@@ -163,7 +163,7 @@ tactic_template "kdecide" : tactic => `(tactic| first
                    (try simp only [List.all_cons, List.all_nil, List.any_cons, List.any_nil, List.all_append, List.any_append, sep0,
                      subB0, inB, sepB, sepAll, List.length_cons, List.length_nil, List.getD_cons_zero, List.getD_cons_succ,
                      oPoly, oPrf, KemLay.oNtt, oSeed, oSigma, KemLay.oAcc, KemLay.oAhat, KemLay.oSample, oK,
-                     oKbar, oMsg, oHek, KemLay.oCt, oWork, oSave, oExtra, oG, oCin, oA1, oFlag, oPair, KemLay.ekLen, KemLay.ctLen, KemLay.uLen,
+                     oKbar, oMsg, oHek, KemLay.oCt, oWork, oSave, oExtra, oG, KemLay.oCin, KemLay.oA1, oFlag, KemLay.oPair, KemLay.ekLen, KemLay.ctLen, KemLay.uLen,
                      KemLay.vLen, KemLay.dkLen, Bool.and_true, Bool.or_false,
                      Bool.true_and, Bool.false_or, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
                      decide_eq_true_eq, true_and, and_true, not_true_eq_false, not_false_eq_true, false_or, or_false, true_or,

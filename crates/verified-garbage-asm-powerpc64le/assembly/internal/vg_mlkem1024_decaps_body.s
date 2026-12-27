@@ -20,7 +20,7 @@ vg_mlkem1024_decaps_body:
 	addi %r28, %r4, 0
 	addi %r31, %r6, 0
 	addi %r3, %r28, 0
-	addi %r9, %r31, 24576
+	addi %r9, %r31, 25056
 	li %r5, 196
 20:
 	ld %r0, 0(%r3)
@@ -30,7 +30,7 @@ vg_mlkem1024_decaps_body:
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
 	bne %cr0, 20b
-	addi %r28, %r31, 24576
+	addi %r28, %r31, 25056
 	li %r26, 0
 21:
 	li %r0, 352
@@ -40,12 +40,12 @@ vg_mlkem1024_decaps_body:
 	li %r5, 11
 	rldicr %r6, %r26, 10, 53
 	add %r6, %r31, %r6
-	addi %r6, %r6, 6144
+	addi %r6, %r6, 5424
 	bl {vg_mlkem1024_decode_decompress}
 	rldicr %r3, %r26, 10, 53
 	add %r3, %r31, %r3
-	addi %r3, %r3, 6144
-	addi %r4, %r31, 21504
+	addi %r3, %r3, 5424
+	addi %r4, %r31, 20784
 	bl {vg_mlkem_ntt}
 	addi %r26, %r26, 1
 	addi %r0, %r26, -4
@@ -58,13 +58,13 @@ vg_mlkem1024_decaps_body:
 	add %r3, %r30, %r0
 	rldicr %r4, %r26, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 2048
+	addi %r4, %r4, 1328
 	bl {vg_mlkem_decode12}
 	addi %r26, %r26, 1
 	addi %r0, %r26, -4
 	cmpldi %cr0, %r0, 0
 	bne %cr0, 22b
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	li %r4, 0
 	li %r5, 32
 23:
@@ -78,31 +78,31 @@ vg_mlkem1024_decaps_body:
 	bne %cr0, 23b
 	li %r25, 0
 24:
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 2048
+	addi %r4, %r4, 1328
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
-	addi %r5, %r5, 6144
-	addi %r6, %r31, 21504
+	addi %r5, %r5, 5424
+	addi %r6, %r31, 20784
 	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -4
 	cmpldi %cr0, %r0, 0
 	bne %cr0, 24b
-	addi %r3, %r31, 16384
-	addi %r4, %r31, 21504
+	addi %r3, %r31, 15664
+	addi %r4, %r31, 20784
 	bl {vg_mlkem_inv_ntt}
 	addi %r3, %r28, 1408
 	li %r4, 160
 	li %r5, 5
-	addi %r6, %r31, 14336
+	addi %r6, %r31, 13616
 	bl {vg_mlkem1024_decode_decompress}
-	addi %r3, %r31, 14336
-	addi %r4, %r31, 16384
+	addi %r3, %r31, 13616
+	addi %r4, %r31, 15664
 	bl {vg_mlkem_sub}
-	addi %r3, %r31, 14336
+	addi %r3, %r31, 13616
 	li %r4, 1
 	addi %r5, %r31, 1024
 	li %r6, 32
@@ -196,7 +196,7 @@ vg_mlkem1024_decaps_body:
 	addi %r5, %r3, 0
 	addi %r3, %r31, 0
 	li %r4, 136
-	addi %r6, %r31, 24576
+	addi %r6, %r31, 25056
 	li %r7, 1568
 	addi %r8, %r31, 200
 	bl {vg_keccak_absorb_scratch}
@@ -215,7 +215,7 @@ vg_mlkem1024_decaps_body:
 	bl {vg_keccak_squeeze_scratch}
 	addi %r30, %r30, 1536
 	addi %r29, %r31, 1024
-	addi %r27, %r31, 22528
+	addi %r27, %r31, 23488
 	addi %r3, %r30, 1536
 	addi %r9, %r31, 1248
 	li %r5, 4
@@ -234,7 +234,7 @@ vg_mlkem1024_decaps_body:
 	add %r3, %r30, %r0
 	rldicr %r4, %r26, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 2048
+	addi %r4, %r4, 1328
 	bl {vg_mlkem_decode12}
 	addi %r26, %r26, 1
 	addi %r0, %r26, -4
@@ -292,12 +292,12 @@ vg_mlkem1024_decaps_body:
 	addi %r3, %r31, 1056
 	rldicr %r4, %r26, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 6144
+	addi %r4, %r4, 5424
 	bl {vg_mlkem_cbd2}
 	rldicr %r3, %r26, 10, 53
 	add %r3, %r31, %r3
-	addi %r3, %r3, 6144
-	addi %r4, %r31, 21504
+	addi %r3, %r3, 5424
+	addi %r4, %r31, 20784
 	bl {vg_mlkem_ntt}
 	addi %r26, %r26, 1
 	addi %r0, %r26, -4
@@ -355,7 +355,7 @@ vg_mlkem1024_decaps_body:
 	addi %r3, %r31, 1056
 	rldicr %r4, %r26, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 6144
+	addi %r4, %r4, 5424
 	bl {vg_mlkem_cbd2}
 	addi %r26, %r26, 1
 	addi %r0, %r26, -9
@@ -364,12 +364,12 @@ vg_mlkem1024_decaps_body:
 	addi %r3, %r29, 0
 	li %r4, 32
 	li %r5, 1
-	addi %r6, %r31, 15360
+	addi %r6, %r31, 14640
 	bl {vg_mlkem_decode_decompress}
 	li %r24, 1
 	li %r26, 0
 29:
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	li %r4, 0
 	li %r5, 32
 210:
@@ -387,62 +387,62 @@ vg_mlkem1024_decaps_body:
 	add %r7, %r7, %r26
 	addi %r8, %r7, 256
 	addi %r3, %r31, 1248
-	addi %r4, %r31, 18432
-	addi %r5, %r31, 26624
-	addi %r6, %r31, 27648
+	addi %r4, %r31, 17712
+	addi %r5, %r31, 16688
+	addi %r6, %r31, 18736
 	bl {vg_mlkem_sample_ntt_x2}
 	and %r24, %r24, %r3
 	and %r24, %r24, %r4
 	std %r4, 1288(%r31)
 	cmpldi %cr0, %r3, 0
 	beq %cr0, 212f
-	addi %r4, %r31, 18432
+	addi %r4, %r31, 17712
 	b 213f
 212:
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 6144
+	addi %r4, %r4, 5424
 213:
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
-	addi %r5, %r5, 6144
-	addi %r6, %r31, 21504
+	addi %r5, %r5, 5424
+	addi %r6, %r31, 20784
 	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -4
 	ld %r3, 1288(%r31)
 	cmpldi %cr0, %r3, 0
 	beq %cr0, 214f
-	addi %r4, %r31, 26624
+	addi %r4, %r31, 16688
 	b 215f
 214:
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 6144
+	addi %r4, %r4, 5424
 215:
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
-	addi %r5, %r5, 6144
-	addi %r6, %r31, 21504
+	addi %r5, %r5, 5424
+	addi %r6, %r31, 20784
 	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -4
 	cmpldi %cr0, %r0, 0
 	bne %cr0, 211b
-	addi %r3, %r31, 16384
-	addi %r4, %r31, 21504
+	addi %r3, %r31, 15664
+	addi %r4, %r31, 20784
 	bl {vg_mlkem_inv_ntt}
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	rldicr %r4, %r26, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 10240
+	addi %r4, %r4, 9520
 	bl {vg_mlkem_add}
 	li %r0, 352
 	mulld %r0, %r26, %r0
 	add %r5, %r27, %r0
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	li %r4, 11
 	li %r6, 352
 	bl {vg_mlkem1024_compress_encode}
@@ -450,7 +450,7 @@ vg_mlkem1024_decaps_body:
 	addi %r0, %r26, -4
 	cmpldi %cr0, %r0, 0
 	bne %cr0, 29b
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	li %r4, 0
 	li %r5, 32
 216:
@@ -464,35 +464,35 @@ vg_mlkem1024_decaps_body:
 	bne %cr0, 216b
 	li %r25, 0
 217:
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	rldicr %r4, %r25, 10, 53
 	add %r4, %r31, %r4
-	addi %r4, %r4, 2048
+	addi %r4, %r4, 1328
 	rldicr %r5, %r25, 10, 53
 	add %r5, %r31, %r5
-	addi %r5, %r5, 6144
-	addi %r6, %r31, 21504
+	addi %r5, %r5, 5424
+	addi %r6, %r31, 20784
 	bl {vg_mlkem_multiply_add_ntts}
 	addi %r25, %r25, 1
 	addi %r0, %r25, -4
 	cmpldi %cr0, %r0, 0
 	bne %cr0, 217b
-	addi %r3, %r31, 16384
-	addi %r4, %r31, 21504
+	addi %r3, %r31, 15664
+	addi %r4, %r31, 20784
 	bl {vg_mlkem_inv_ntt}
-	addi %r3, %r31, 16384
-	addi %r4, %r31, 14336
+	addi %r3, %r31, 15664
+	addi %r4, %r31, 13616
 	bl {vg_mlkem_add}
-	addi %r3, %r31, 16384
-	addi %r4, %r31, 15360
+	addi %r3, %r31, 15664
+	addi %r4, %r31, 14640
 	bl {vg_mlkem_add}
-	addi %r3, %r31, 16384
+	addi %r3, %r31, 15664
 	li %r4, 5
 	addi %r5, %r27, 1408
 	li %r6, 160
 	bl {vg_mlkem1024_compress_encode}
 	addi %r3, %r28, 0
-	addi %r4, %r31, 22528
+	addi %r4, %r31, 23488
 	li %r12, 0
 	li %r26, 196
 218:

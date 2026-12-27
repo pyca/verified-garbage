@@ -14,12 +14,11 @@ and `d_v = 5`, which `vg_mlkem1024_compress_encode` and
 `vg_mlkem1024_decode_decompress` (`Compress.lean`) take. The 16 entries of
 `Â` are polynomials 17–32 of the working space (`Â[i, j]` is polynomial
 `17 + 4i + j`), after the accumulator (polynomial 15) and the products
-(polynomial 16), and the ciphertext of the re-encryption (1568 bytes) is in
-polynomials 33 and 34; the outputs of `PRF₂` are in polynomials 38 and 39,
-and the working space of their computation and of `vg_mlkem_sample_ntt4`
-from polynomial 35; in encryption, `u` and `v` are in polynomials 8–12 and
-the working space of `vg_mlkem1024_encrypt_mul` in 40–43. `scratch` is 48
-KiB (44 polynomials).
+(polynomial 16); the working space of the computation of the outputs of
+`PRF₂` and of `vg_mlkem_sample_ntt4` is from polynomial 9; in encryption, `u`
+and `v` are in polynomials 8–12, the working space of
+`vg_mlkem1024_encrypt_mul` in 13–16, and the ciphertext (1568 bytes) in 17 and
+18, once `Â` has been used. These are 33 polynomials.
 -/
 
 @[expose] public section
@@ -33,11 +32,10 @@ def kem1024 : Kem where
   p := Spec.MlKem.mlKem1024
   scr := 49152
   pA := 17
-  pW := 35
-  pPR := 38
-  pCT := 33
+  pW := 9
+  pCT := 17
   pU := 8
-  pZ := 40
+  pZ := 13
   ceN := "vg_mlkem1024_compress_encode"
   ce := compressEncode1024
   ddN := "vg_mlkem1024_decode_decompress"

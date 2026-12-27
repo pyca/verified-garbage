@@ -264,7 +264,7 @@ theorem zero_step {P : Addr} {s₀ : State} (cw : Covers [polyRegion P] s₀.wr)
       show 8 * i + 2 * 1 + 2 = 8 * i + 2 * 2 by omega_using [], show 8 * i + 2 * 2 + 2 = 8 * i + 2 * 3 by omega_using []] at this
   · rw [r5, count_sub hi]; exact count_nz hi (by decide)
 
-theorem zeroPoly_ok {L : Lay} {s : State} (hc : Ctx L s) {off : Nat} (hoff : off + 1024 ≤ 32768) :
+theorem zeroPoly_ok {L : Lay} {s : State} (hc : Ctx L s) {off : Nat} (hoff : off + 1024 ≤ 26624) :
     WP isa (zeroPoly off) s fun s' => Kept (L.RL [(0, off, 1024)]) s s' ∧ PolyIs s'.mem (L.A 0 off) zero := by
   have hfin : ∀ s', ZeroInv (L.A 0 off) s 32 s' →
       Kept (L.RL [(0, off, 1024)]) s s' ∧ PolyIs s'.mem (L.A 0 off) zero := fun s' h => by

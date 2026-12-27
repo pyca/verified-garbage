@@ -10,8 +10,8 @@ The functions of ML-KEM-768 (`Impl/MlKem/PPC64LE/Top.lean`) for `k = 4`,
 `d_u = 11` and `d_v = 5`, which compress with
 `vg_mlkem1024_compress_encode` and `vg_mlkem1024_decode_decompress` (and the
 message, to and from 1 bit, with ML-KEM-768's). `scratch` holds polynomials
-`0` to `20` from 2048, the working spaces of the callees, `c'` at 22528 and
-the copy of `c` at 24576: its first 26144 bytes (of 49152).
+`0` to `16` from 1328, the working space of the callees at 18736, `c'` at
+23488 and the copy of `c` at 25056: its first 26624 bytes (of 49152).
 
 The keys and ciphertexts are laid out as FIPS 203 says: `ek` is
 `ByteEncode₁₂(t̂)` (1536 bytes) then `ρ`; `dk` is `ByteEncode₁₂(ŝ)`, `ek`

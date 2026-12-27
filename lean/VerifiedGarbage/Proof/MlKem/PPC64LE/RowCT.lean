@@ -236,8 +236,8 @@ theorem rho_kept {v : Nat → Poly} {fl : Bool} {s₀ : State} (hp : RowPre K L 
 /-- Two runs that call `vg_mlkem_sample_ntt_x2` on the same pointers, `ρ` and indices. -/
 theorem pair_ct (hK : K.WF) {P : State → State → Prop}
     (hP : ∀ a b, P a b → Ctx L a ∧ Ctx L b ∧
-      a.gpr .r3 = L.A 0 oSeed ∧ a.gpr .r4 = L.A 0 K.oAhat ∧ a.gpr .r5 = L.A 0 oA1 ∧ a.gpr .r6 = L.A 0 oPair ∧
-      b.gpr .r3 = L.A 0 oSeed ∧ b.gpr .r4 = L.A 0 K.oAhat ∧ b.gpr .r5 = L.A 0 oA1 ∧ b.gpr .r6 = L.A 0 oPair ∧
+      a.gpr .r3 = L.A 0 oSeed ∧ a.gpr .r4 = L.A 0 K.oAhat ∧ a.gpr .r5 = L.A 0 K.oA1 ∧ a.gpr .r6 = L.A 0 K.oPair ∧
+      b.gpr .r3 = L.A 0 oSeed ∧ b.gpr .r4 = L.A 0 K.oAhat ∧ b.gpr .r5 = L.A 0 K.oA1 ∧ b.gpr .r6 = L.A 0 K.oPair ∧
       (a.gpr .r7).toNat < 65536 ∧ (a.gpr .r8).toNat < 65536 ∧ a.gpr .r7 = b.gpr .r7 ∧ a.gpr .r8 = b.gpr .r8 ∧
       bytesAt a.mem (L.A 0 oSeed) 32 = bytesAt b.mem (L.A 0 oSeed) 32) :
     RelCT isa P callPair fun _ _ => True :=

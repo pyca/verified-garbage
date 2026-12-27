@@ -165,10 +165,10 @@ theorem Only.trans {s₁ s₂ s₃ : State} (h₁ : Only s₁ s₂) (h₂ : Only
 /-! ## The setting of the parts -/
 
 /-- `s` runs a part of a top-level function: `scratch` (buffer 0, writable,
-of which the parts use the first 32768 bytes) in `s11`, and the 1168 bytes
+of which the parts use the first 26624 bytes) in `s11`, and the 1168 bytes
 below the stack pointer (buffer 1), the stack pointer 16-byte aligned and
 `scratch` 8-byte aligned. -/
-structure Ctx (L : Lay) (s : State) (SZ : Nat := 32768) : Prop where
+structure Ctx (L : Lay) (s : State) (SZ : Nat := 26624) : Prop where
   sz : 1408 ≤ SZ
   ok : L.Ok
   sz0 : SZ ≤ L.size 0

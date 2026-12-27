@@ -299,7 +299,7 @@ structure _root_.VG.Impl.MlKem.PPC64LE.KemLay.CallsOk (K : KemLay) : Prop where
   ekT : RegsCT [.r28, .r29] (copyD .r29 0 .r28 (384 * K.k) K.ekLen)
   zT : RegsCT [.r28, .r30] (copyD .r30 32 .r28 (768 * K.k + 64) 32)
   encSeedT : RegsCT [.r30, .r31] (copyD .r30 (384 * K.k) .r31 oSeed 32)
-  ctT : RegsCT [.r28, .r31] (copyD .r28 0 .r31 oCin K.ctLen)
+  ctT : RegsCT [.r28, .r31] (copyD .r28 0 .r31 K.oCin K.ctLen)
   cmpT : RegsCT [.r28, .r31] K.compare
 
 theorem kl768_calls : kl768.CallsOk :=
@@ -458,10 +458,9 @@ structure RowPre (K : KemLay) (L : Lay) (ρ : List Byte) (v : Nat → Poly) (i :
   vec : ∀ j < K.k, PolyIs s.mem (L.A 0 (oPoly (K.k + j))) (v j)
 
 /-- What a row changes: the indices of the seed and the flag, polynomials
-`3k + 2` to `3k + 4`, the working space of the callees, the second entry of
-a pair and the working space of `vg_mlkem_sample_ntt_x2`, and the stack. -/
+`3k + 2` to `3k + 4`, the working space of the callees, and the stack. -/
 abbrev rowW (K : KemLay) : List (Nat × Nat × Nat) :=
-  [(0, 1280, 16), (0, K.oAcc, 3072), (0, K.oSample, 3072), (0, oA1, 5776), (1, 0, 48)]
+  [(0, 1280, 16), (0, K.oAcc, 3072), (0, K.oSample, 4752), (1, 0, 48)]
 
 /-- After the first `j` entries of the row. -/
 structure RowInv (K : KemLay) (L : Lay) (transpose : Bool) (ρ : List Byte) (v : Nat → Poly) (i : Nat) (fl : Bool)
@@ -477,9 +476,9 @@ abbrev RowWVec (K : KemLay) : Prop := ∀ j < K.k, (rowW K).all (sep0 (oPoly (K.
 /-- The facts on the offsets of `scratch` that a row's steps use. -/
 abbrev RowLF (K : KemLay) : Prop :=
   (rowW K).all (sep0 oSeed 32) = true ∧ [((0 : Nat), (1280 : Nat), (2 : Nat))].all (fun w => (rowW K).any (subB0 w)) = true ∧
-  K.oAcc + 1024 ≤ 32768 ∧ [((0 : Nat), (1280 : Nat), (2 : Nat))].all (sep0 K.oAcc 1024) = true ∧
-  K.oAhat + 1024 ≤ 32768 ∧ (oSeed + 34 ≤ K.oAhat ∨ K.oAhat + 1024 ≤ oSeed) ∧
-  K.oSample + 2048 ≤ 32768 ∧ (oSeed + 34 ≤ K.oSample ∨ K.oSample + 2048 ≤ oSeed) ∧
+  K.oAcc + 1024 ≤ 26624 ∧ [((0 : Nat), (1280 : Nat), (2 : Nat))].all (sep0 K.oAcc 1024) = true ∧
+  K.oAhat + 1024 ≤ 26624 ∧ (oSeed + 34 ≤ K.oAhat ∨ K.oAhat + 1024 ≤ oSeed) ∧
+  K.oSample + 2048 ≤ 26624 ∧ (oSeed + 34 ≤ K.oSample ∨ K.oSample + 2048 ≤ oSeed) ∧
   (K.oAhat + 1024 ≤ K.oSample ∨ K.oSample + 2048 ≤ K.oAhat) ∧
   [((0 : Nat), K.oAhat, (1024 : Nat)), (0, K.oSample, 2048), (1, 0, 48)].all (fun w => (rowW K).any (subB0 w)) = true ∧
   [((0 : Nat), K.oAhat, (1024 : Nat)), (0, K.oSample, 2048), (1, 0, 48)].all (sep0 K.oAcc 1024) = true ∧
@@ -513,8 +512,8 @@ abbrev oSel (K : KemLay) (oa : Nat) (c : Bool) (j : Nat) : Nat := if c then oa e
 /-- What the use of an entry changes: the sum and the working space of the product. -/
 abbrev useW (K : KemLay) : List (Nat × Nat × Nat) := [(0, K.oAcc, 1024), (0, K.oNtt, 1024)]
 
-/-- Where an entry is sampled: polynomial `3k + 4`, or `26624` (the second of a pair). -/
-abbrev EntryOff (K : KemLay) (oa : Nat) : Prop := oa = K.oAhat ∨ oa = oA1
+/-- Where an entry is sampled: polynomial `3k + 4`, or `3k + 3` (the second of a pair). -/
+abbrev EntryOff (K : KemLay) (oa : Nat) : Prop := oa = K.oAhat ∨ oa = K.oA1
 
 section
 variable (K : KemLay) (L : Lay) (transpose : Bool) (ρ : List Byte) (v : Nat → Poly) (i : Nat) (fl : Bool)
@@ -721,7 +720,7 @@ theorem useE_ok (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {oa : Nat} {s₁
   exact ⟨⟨h.rs.only hp o', h.ux.trans o', by rw [m4, h.r4], by rw [o'.mem]; exact h.sel⟩, m3, m5, m6⟩
 
 theorem sel_sep (hK : K.WF) {oa : Nat} (hoa : EntryOff K oa) (c : Bool) {j : Nat} (hj : j < K.k) :
-    oSel K oa c j + 1024 ≤ 32768 ∧ (K.oAcc + 1024 ≤ oSel K oa c j ∨ oSel K oa c j + 1024 ≤ K.oAcc) ∧
+    oSel K oa c j + 1024 ≤ 26624 ∧ (K.oAcc + 1024 ≤ oSel K oa c j ∨ oSel K oa c j + 1024 ≤ K.oAcc) ∧
       (oSel K oa c j + 1024 ≤ K.oNtt ∨ K.oNtt + 1024 ≤ oSel K oa c j) := by
   cases c <;> simp only [oSel, Bool.false_eq_true, ite_false, ite_true] <;> rcases hoa with rfl | rfl <;> offs
 
@@ -804,8 +803,8 @@ structure PairA (s : State) : Prop where
   ri : RowInv K L transpose ρ v i fl s₀ j s
   r3 : s.gpr .r3 = L.A 0 oSeed
   r4 : s.gpr .r4 = L.A 0 K.oAhat
-  r5 : s.gpr .r5 = L.A 0 oA1
-  r6 : s.gpr .r6 = L.A 0 oPair
+  r5 : s.gpr .r5 = L.A 0 K.oA1
+  r6 : s.gpr .r6 = L.A 0 K.oPair
   r7 : s.gpr .r7 = BitVec.ofNat 64 (idxN transpose i j)
   r8 : s.gpr .r8 = BitVec.ofNat 64 (idxN transpose i (j + 1))
 
@@ -816,40 +815,40 @@ structure PairB (s : State) : Prop where
   r3 : s.gpr .r3 = if cOk transpose ρ i j then 1 else 0
   r4 : s.gpr .r4 = if cOk transpose ρ i (j + 1) then 1 else 0
   a0 : ∀ a, sampleNTT 280 (rowSeed transpose ρ i j) = some a → PolyIs s.mem (L.A 0 K.oAhat) a
-  a1 : ∀ a, sampleNTT 280 (rowSeed transpose ρ i (j + 1)) = some a → PolyIs s.mem (L.A 0 oA1) a
+  a1 : ∀ a, sampleNTT 280 (rowSeed transpose ρ i (j + 1)) = some a → PolyIs s.mem (L.A 0 K.oA1) a
 
 /-- After the flags, the second entry's in `scratch`. -/
 structure PairC (s : State) : Prop where
   uc : UseC K L transpose ρ v i s₀ j K.oAhat s
   r24 : s.gpr .r24 = if fl && okRow transpose ρ i (j + 2) then 1 else 0
   flag : s.mem.readW (L.A 0 oFlag) 64 = if cOk transpose ρ i (j + 1) then 1 else 0
-  a1 : ∀ a, sampleNTT 280 (rowSeed transpose ρ i (j + 1)) = some a → PolyIs s.mem (L.A 0 oA1) a
+  a1 : ∀ a, sampleNTT 280 (rowSeed transpose ρ i (j + 1)) = some a → PolyIs s.mem (L.A 0 K.oA1) a
 
 /-- After the use of the first entry. -/
 structure PairD (s : State) : Prop where
   rs : RS K L transpose ρ v i s₀ (j + 1) s
   r24 : s.gpr .r24 = if fl && okRow transpose ρ i (j + 2) then 1 else 0
   flag : s.mem.readW (L.A 0 oFlag) 64 = if cOk transpose ρ i (j + 1) then 1 else 0
-  a1 : ∀ a, sampleNTT 280 (rowSeed transpose ρ i (j + 1)) = some a → PolyIs s.mem (L.A 0 oA1) a
+  a1 : ∀ a, sampleNTT 280 (rowSeed transpose ρ i (j + 1)) = some a → PolyIs s.mem (L.A 0 K.oA1) a
 
 /-- Before the use of the second entry. -/
 structure PairE (s : State) : Prop where
-  uc : UseC K L transpose ρ v i s₀ (j + 1) oA1 s
+  uc : UseC K L transpose ρ v i s₀ (j + 1) K.oA1 s
   r24 : s.gpr .r24 = if fl && okRow transpose ρ i (j + 2) then 1 else 0
 
 end
 
 /-- The facts on the offsets of `scratch` that a pair's steps use. -/
 abbrev PairLF (K : KemLay) : Prop :=
-  [((0 : Nat), K.oAhat, (1024 : Nat)), (0, oA1, 1024), (0, oPair, 4752), (1, 0, 48)].all
+  [((0 : Nat), K.oAhat, (1024 : Nat)), (0, K.oA1, 1024), (0, K.oPair, 4752), (1, 0, 48)].all
     (fun w => (rowW K).any (subB0 w)) = true ∧
-  [((0 : Nat), K.oAhat, (1024 : Nat)), (0, oA1, 1024), (0, oPair, 4752), (1, 0, 48)].all (sep0 K.oAcc 1024) = true ∧
+  [((0 : Nat), K.oAhat, (1024 : Nat)), (0, K.oA1, 1024), (0, K.oPair, 4752), (1, 0, 48)].all (sep0 K.oAcc 1024) = true ∧
   [((0 : Nat), oFlag, (8 : Nat))].all (fun w => (rowW K).any (subB0 w)) = true ∧
   [((0 : Nat), oFlag, (8 : Nat))].all (sep0 K.oAcc 1024) = true ∧
   [((0 : Nat), oFlag, (8 : Nat))].all (sep0 K.oAhat 1024) = true ∧
-  [((0 : Nat), oFlag, (8 : Nat))].all (sep0 oA1 1024) = true ∧
-  (useW K).all (sep0 oFlag 8) = true ∧ (useW K).all (sep0 oA1 1024) = true ∧
-  oSeed + 32 ≤ K.oAhat ∧ K.oAhat + 1024 ≤ oA1 ∧ K.oAhat + 1024 ≤ 32768
+  [((0 : Nat), oFlag, (8 : Nat))].all (sep0 K.oA1 1024) = true ∧
+  (useW K).all (sep0 oFlag 8) = true ∧ (useW K).all (sep0 K.oA1 1024) = true ∧
+  oSeed + 32 ≤ K.oAhat ∧ K.oA1 + 1024 ≤ K.oAhat ∧ K.oAhat + 1024 ≤ 26624
 
 theorem pair_lf {K : KemLay} (hK : K.WF) : PairLF K :=
   (by decide : ∀ k < 5, PairLF (kOf k)) K.k (by have := hK.k4; omega_using [this])
@@ -862,14 +861,14 @@ theorem RowInv.only (hp : RowPre K L ρ v i fl s₀) {s s' : State} (h : RowInv 
 theorem pairArgs_ok (hK : K.WF) {s : State} {P : BitVec 64} (transpose : Bool) (h31 : s.gpr .r31 = P)
     (h26 : s.gpr .r26 = BitVec.ofNat 64 i) (h25 : s.gpr .r25 = BitVec.ofNat 64 j) (hi : i < 256) (hj : j + 1 < 256) :
     WP isa (.block (pairIdx transpose ++
-      ([.addi .r3 .r31 oSeed, .addi .r4 .r31 K.oAhat, .addi .r5 .r31 oA1, .addi .r6 .r31 oPair] : List Instr))) s
+      ([.addi .r3 .r31 oSeed, .addi .r4 .r31 K.oAhat, .addi .r5 .r31 K.oA1, .addi .r6 .r31 K.oPair] : List Instr))) s
       fun s' => Only s s' ∧ s'.gpr .r3 = P + BitVec.ofNat 64 oSeed ∧ s'.gpr .r4 = P + BitVec.ofNat 64 K.oAhat ∧
-        s'.gpr .r5 = P + BitVec.ofNat 64 oA1 ∧ s'.gpr .r6 = P + BitVec.ofNat 64 oPair ∧
+        s'.gpr .r5 = P + BitVec.ofNat 64 K.oA1 ∧ s'.gpr .r6 = P + BitVec.ofNat 64 K.oPair ∧
         s'.gpr .r7 = BitVec.ofNat 64 (idxN transpose i j) ∧ s'.gpr .r8 = BitVec.ofNat 64 (idxN transpose i (j + 1)) := by
   have e1 : oSeed < 32768 := by decide
   have e2 : K.oAhat < 32768 := oAhat_lt hK
-  have e3 : oA1 < 32768 := by decide
-  have e4 : oPair < 32768 := by decide
+  have e3 : K.oA1 < 32768 := by offs
+  have e4 : K.oPair < 32768 := by offs
   cases transpose
   · prun [pairIdx, List.cons_append, List.nil_append, Bool.false_eq_true, ite_false, e1, e2, e3, e4, h31, h25, h26]
     refine ⟨Only.of_writes rfl rfl rfl rfl (by pres_tac), trivial, trivial, trivial, trivial, ?_, ?_⟩
@@ -885,7 +884,7 @@ theorem pairArgs_ok (hK : K.WF) {s : State} {P : BitVec 64} (transpose : Bool) (
 theorem pairA_ok (hp : RowPre K L ρ v i fl s₀) (hj : j + 2 ≤ K.k) {s : State}
     (h : RowInv K L transpose ρ v i fl s₀ j s) :
     WP isa (.block (pairIdx transpose ++
-      ([.addi .r3 .r31 oSeed, .addi .r4 .r31 K.oAhat, .addi .r5 .r31 oA1, .addi .r6 .r31 oPair] : List Instr))) s
+      ([.addi .r3 .r31 oSeed, .addi .r4 .r31 K.oAhat, .addi .r5 .r31 K.oA1, .addi .r6 .r31 K.oPair] : List Instr))) s
       (PairA K L transpose ρ v i fl s₀ j) := by
   have hK := hp.wf
   have k4 := hK.k4
@@ -902,12 +901,12 @@ abbrev pairSeed (m : Mem) (p : Addr) (x : BitVec 64) : List Byte :=
 /-- The regions `vg_mlkem_sample_ntt_x2` reads and writes, as `pairL` calls it. -/
 abbrev pairRd (L : Lay) : List Region := [⟨L.A 0 oSeed, 32⟩]
 abbrev pairWr (K : KemLay) (L : Lay) : List Region :=
-  [polyRegion (L.A 0 K.oAhat), polyRegion (L.A 0 oA1), ⟨L.A 0 oPair, Impl.MlKem.PPC64LE.Pair.size false⟩]
+  [polyRegion (L.A 0 K.oAhat), polyRegion (L.A 0 K.oA1), ⟨L.A 0 K.oPair, Impl.MlKem.PPC64LE.Pair.size false⟩]
 
 /-- What `vg_mlkem_sample_ntt_x2` needs, as `pairL` builds it. -/
 theorem pair_view (hK : K.WF) {s : State} (hc : Ctx L s)
-    (g3 : s.gpr .r3 = L.A 0 oSeed) (g4 : s.gpr .r4 = L.A 0 K.oAhat) (g5 : s.gpr .r5 = L.A 0 oA1)
-    (g6 : s.gpr .r6 = L.A 0 oPair) (i0 : (s.gpr .r7).toNat < 65536) (i1 : (s.gpr .r8).toNat < 65536) :
+    (g3 : s.gpr .r3 = L.A 0 oSeed) (g4 : s.gpr .r4 = L.A 0 K.oAhat) (g5 : s.gpr .r5 = L.A 0 K.oA1)
+    (g6 : s.gpr .r6 = L.A 0 K.oPair) (i0 : (s.gpr .r7).toNat < 65536) (i1 : (s.gpr .r8).toNat < 65536) :
     Pair.Pre false (view s (pairRd L) (pairWr K L)) ∧ Covers (pairRd L ++ pairWr K L) (s.rd ++ s.wr) ∧
       Covers (pairWr K L) s.wr ∧
       Pair.B false (view s (pairRd L) (pairWr K L)) 0 = pairSeed s.mem (L.A 0 oSeed) (s.gpr .r7) ∧
@@ -917,22 +916,22 @@ theorem pair_view (hK : K.WF) {s : State} (hc : Ctx L s)
   let V := view s (pairRd L) (pairWr K L)
   have eS : Pair.RHO V = L.A 0 oSeed := by simp only [V, Pair.RHO, view_r3, g3]
   have eA : Pair.O0 V = L.A 0 K.oAhat := by simp only [V, Pair.O0, view_r4, g4]
-  have eB : Pair.O1 V = L.A 0 oA1 := by simp only [V, Pair.O1, view_r5, g5]
-  have eC : Pair.S V = L.A 0 oPair := by simp only [V, Pair.S, view_r6, g6]
+  have eB : Pair.O1 V = L.A 0 K.oA1 := by simp only [V, Pair.O1, view_r5, g5]
+  have eC : Pair.S V = L.A 0 K.oPair := by simp only [V, Pair.S, view_r6, g6]
   have eb : Pair.STK V = L.R 1 0 48 := hc.bel
   have s_sa : sepB L.sizes (0, oSeed, 32) (0, K.oAhat, 1024) = true := hc.sep00 (by decide) lf.2.2.2.2.2.2.2.2.2.2 (.inl lf.2.2.2.2.2.2.2.2.1)
-  have s_sb : sepB L.sizes (0, oSeed, 32) (0, oA1, 1024) = true := hc.sep00 (by decide) (by decide) (.inl (by decide))
-  have s_sc : sepB L.sizes (0, oSeed, 32) (0, oPair, 4752) = true := hc.sep00 (by decide) (by decide) (.inl (by decide))
-  have s_ab : sepB L.sizes (0, K.oAhat, 1024) (0, oA1, 1024) = true :=
-    hc.sep00 lf.2.2.2.2.2.2.2.2.2.2 (by decide) (.inl lf.2.2.2.2.2.2.2.2.2.1)
-  have s_ac : sepB L.sizes (0, K.oAhat, 1024) (0, oPair, 4752) = true :=
-    hc.sep00 lf.2.2.2.2.2.2.2.2.2.2 (by decide)
-      (.inl (by have := lf.2.2.2.2.2.2.2.2.2.1; simp only [oA1, oPair] at this ⊢; omega_using [this]))
-  have s_bc : sepB L.sizes (0, oA1, 1024) (0, oPair, 4752) = true := hc.sep00 (by decide) (by decide) (.inl (by decide))
+  have s_sb : sepB L.sizes (0, oSeed, 32) (0, K.oA1, 1024) = true := hc.sep00 (by offs) (by offs) (.inl (by offs))
+  have s_sc : sepB L.sizes (0, oSeed, 32) (0, K.oPair, 4752) = true := hc.sep00 (by offs) (by offs) (.inl (by offs))
+  have s_ab : sepB L.sizes (0, K.oAhat, 1024) (0, K.oA1, 1024) = true :=
+    hc.sep00 lf.2.2.2.2.2.2.2.2.2.2 (by offs) (.inr lf.2.2.2.2.2.2.2.2.2.1)
+  have s_ac : sepB L.sizes (0, K.oAhat, 1024) (0, K.oPair, 4752) = true :=
+    hc.sep00 lf.2.2.2.2.2.2.2.2.2.2 (by offs)
+      (.inl (by offs))
+  have s_bc : sepB L.sizes (0, K.oA1, 1024) (0, K.oPair, 4752) = true := hc.sep00 (by offs) (by offs) (.inl (by offs))
   have s_s1 : sepB L.sizes (0, oSeed, 32) (1, 0, 48) = true := hc.sep01 (by decide) (by decide)
   have s_a1 : sepB L.sizes (0, K.oAhat, 1024) (1, 0, 48) = true := hc.sep01 lf.2.2.2.2.2.2.2.2.2.2 (by decide)
-  have s_b1 : sepB L.sizes (0, oA1, 1024) (1, 0, 48) = true := hc.sep01 (by decide) (by decide)
-  have s_c1 : sepB L.sizes (0, oPair, 4752) (1, 0, 48) = true := hc.sep01 (by decide) (by decide)
+  have s_b1 : sepB L.sizes (0, K.oA1, 1024) (1, 0, 48) = true := hc.sep01 (by offs) (by offs)
+  have s_c1 : sepB L.sizes (0, K.oPair, 4752) (1, 0, 48) = true := hc.sep01 (by offs) (by offs)
   have cw : Covers (pairWr K L) s.wr :=
     covers_cons' (Lay.covers hc.cw (sepB_bounds s_ab).2) (covers_cons' (Lay.covers hc.cw (sepB_bounds s_bc).2)
       (covers_cons' (Lay.covers hc.cw (sepB_bounds (sepB_symm s_bc)).2) covers_nil'))
@@ -954,21 +953,21 @@ theorem pair_view (hK : K.WF) {s : State} (hc : Ctx L s)
   · show bytesAt s.mem (Pair.RHO V) 32 ++ _ = _
     rw [eS]; simp only [Pair.idx, Nat.one_ne_zero, ite_false, view_gpr' _ _ _ (show Reg.r8 ∉ linkRegs by decide)]
 
-/-- A call of `vg_mlkem_sample_ntt_x2` with the entries at `K.oAhat` and `26624`. -/
+/-- A call of `vg_mlkem_sample_ntt_x2` with the entries at `K.oAhat` and `K.oA1`. -/
 theorem pairL (hK : K.WF) {s : State} (hc : Ctx L s)
-    (g3 : s.gpr .r3 = L.A 0 oSeed) (g4 : s.gpr .r4 = L.A 0 K.oAhat) (g5 : s.gpr .r5 = L.A 0 oA1)
-    (g6 : s.gpr .r6 = L.A 0 oPair) (i0 : (s.gpr .r7).toNat < 65536) (i1 : (s.gpr .r8).toNat < 65536)
+    (g3 : s.gpr .r3 = L.A 0 oSeed) (g4 : s.gpr .r4 = L.A 0 K.oAhat) (g5 : s.gpr .r5 = L.A 0 K.oA1)
+    (g6 : s.gpr .r6 = L.A 0 K.oPair) (i0 : (s.gpr .r7).toNat < 65536) (i1 : (s.gpr .r8).toNat < 65536)
     {Q : State → Prop}
-    (hQ : ∀ s', Kept (L.RL [(0, K.oAhat, 1024), (0, oA1, 1024), (0, oPair, 4752), (1, 0, 48)]) s s' →
+    (hQ : ∀ s', Kept (L.RL [(0, K.oAhat, 1024), (0, K.oA1, 1024), (0, K.oPair, 4752), (1, 0, 48)]) s s' →
       s'.gpr .r3 = (if (sampleNTT 280 (pairSeed s.mem (L.A 0 oSeed) (s.gpr .r7))).isSome then 1 else 0) →
       s'.gpr .r4 = (if (sampleNTT 280 (pairSeed s.mem (L.A 0 oSeed) (s.gpr .r8))).isSome then 1 else 0) →
       (∀ a, sampleNTT 280 (pairSeed s.mem (L.A 0 oSeed) (s.gpr .r7)) = some a → PolyIs s'.mem (L.A 0 K.oAhat) a) →
-      (∀ a, sampleNTT 280 (pairSeed s.mem (L.A 0 oSeed) (s.gpr .r8)) = some a → PolyIs s'.mem (L.A 0 oA1) a) →
+      (∀ a, sampleNTT 280 (pairSeed s.mem (L.A 0 oSeed) (s.gpr .r8)) = some a → PolyIs s'.mem (L.A 0 K.oA1) a) →
       Q s') :
     WP isa callPair s Q := by
   obtain ⟨hpre, c1, c2, b0, b1⟩ := pair_view hK hc g3 g4 g5 g6 i0 i1
   have eA : Pair.O0 (view s (pairRd L) (pairWr K L)) = L.A 0 K.oAhat := by simp only [Pair.O0, view_r4, g4]
-  have eB : Pair.O1 (view s (pairRd L) (pairWr K L)) = L.A 0 oA1 := by simp only [Pair.O1, view_r5, g5]
+  have eB : Pair.O1 (view s (pairRd L) (pairWr K L)) = L.A 0 K.oA1 := by simp only [Pair.O1, view_r5, g5]
   refine call48 (k := Pair.kPair) Pair.kPair_ok Pair.pair_sdepth hpre c1 c2
     fun s' hrd hwr hsp hf hcs hq => hQ s' ⟨hcs, hsp, hrd, hwr, ?_⟩ ?_ ?_ ?_ ?_
   · rw [hc.bel] at hf; exact hf
@@ -1039,7 +1038,7 @@ theorem pairC_ok (hp : RowPre K L ρ v i fl s₀) {s : State} (h : PairB K L tra
   have k'' : KeptX [.r24] (L.RL [(0, oFlag, 8)]) s s' := k'
   refine ⟨⟨h.rs.step hp k'' (by simp) (by decide) lf.2.2.1 (hc.sepAll0 (by offs) lf.2.2.2.1), by rw [g3', h.r3],
     fun a ha => Lay.polyIs_keep hL k''.frame (hc.sepAll0 (by offs) lf.2.2.2.2.1) (h.a0 a ha)⟩, ?_, m',
-    fun a ha => Lay.polyIs_keep hL k''.frame (hc.sepAll0 (by decide) lf.2.2.2.2.2.1) (h.a1 a ha)⟩
+    fun a ha => Lay.polyIs_keep hL k''.frame (hc.sepAll0 (by offs) lf.2.2.2.2.2.1) (h.a1 a ha)⟩
   rw [f', show j + 2 = j + 1 + 1 from rfl, okRow_succ, okRow_succ]
   simp only [Bool.and_assoc]
 
@@ -1063,7 +1062,7 @@ theorem pairD_ok (hp : RowPre K L ρ v i fl s₀) (hj : j + 2 ≤ K.k) {s : Stat
   exact ⟨u₄.rs, by rw [u₄.ux.cs .r24 (by decide) (by decide), h.r24],
     (u₄.ux.frame.readW (r := L.R 0 oFlag 8) (Region.contains_self _ _)
       (Lay.disjAll hL (hc₄.sepAll0 (by decide) lf.2.2.2.2.2.2.1)) (by decide)).trans h.flag,
-    fun a ha => Lay.polyIs_keep hL u₄.ux.frame (hc₄.sepAll0 (by decide) lf.2.2.2.2.2.2.2.1) (h.a1 a ha)⟩
+    fun a ha => Lay.polyIs_keep hL u₄.ux.frame (hc₄.sepAll0 (by offs) lf.2.2.2.2.2.2.2.1) (h.a1 a ha)⟩
 
 /-- The second entry's flag loaded. -/
 theorem pairE_ok (hp : RowPre K L ρ v i fl s₀) {s : State} (h : PairD K L transpose ρ v i fl s₀ j s) :
@@ -1077,7 +1076,7 @@ theorem pairE_ok (hp : RowPre K L ρ v i fl s₀) {s : State} (h : PairD K L tra
 
 /-- The second entry of a pair used. -/
 theorem pairF_ok (hp : RowPre K L ρ v i fl s₀) (hj : j + 2 ≤ K.k) {s : State} (h : PairE K L transpose ρ v i fl s₀ j s) :
-    WP isa (K.useBody oA1 (2 * (K.k / 2))) s fun s' =>
+    WP isa (K.useBody K.oA1 (2 * (K.k / 2))) s fun s' =>
       RowInv K L transpose ρ v i fl s₀ (j + 2) s' ∧ (s'.gpr .r0 != 0) = decide (j + 2 ≠ 2 * (K.k / 2)) := by
   have hK := hp.wf
   exact WP.mono (useBody_ok hp (.inr rfl) (by omega_using [hj]) (by offs) h.uc) fun _ u =>

@@ -39,11 +39,11 @@ theorem decT1_ok {K : KemLay} {L : Lay} {i o : Nat} {x s : State} (hc : Ctx L x)
   have g30' : s.gpr .r30 = L.A i o := by rw [h.kx.cs .r30 (by decide) (by decide), g30]
   refine WP.mono (decTArgs_ok hc'.r31 g30' h.r26) fun s₁ ⟨o₁, a3, a4⟩ => ⟨hc'.only o₁, ?_, ?_⟩
   · rw [a3, ptr_add]
-  · rw [a4, slot_eq _ (by offs), show 2048 + 1024 * 0 + 1024 * j = oPoly j by simp only [oPoly]]
+  · rw [a4, slot_eq _ (by offs), show 1328 + 1024 * 0 + 1024 * j = oPoly j by simp only [oPoly]]
 
 theorem decT_ctG {K : KemLay} (hK : K.WF) {L : Lay} {i o : Nat} {x y : State} (hcx : Ctx L x) (hcy : Ctx L y)
     (g30x : x.gpr .r30 = L.A i o) (g30y : y.gpr .r30 = L.A i o)
-    (hs : sepAll L.sizes (i, o, 384 * K.k) [(0, 2048, 1024 * K.k)] = true) (hrx : L.buf i ∈ x.rd ++ x.wr)
+    (hs : sepAll L.sizes (i, o, 384 * K.k) [(0, 1328, 1024 * K.k)] = true) (hrx : L.buf i ∈ x.rd ++ x.wr)
     (hry : L.buf i ∈ y.rd ++ y.wr) {j : Nat} (hj : j < K.k) :
     RelCT isa (fun a₁ a₂ => DecInv K L i o x j a₁ ∧ DecInv K L i o y j a₂) K.decTBody fun a₁ a₂ =>
       (DecInv K L i o x (j + 1) a₁ ∧ (a₁.gpr .r0 != 0) = decide (j + 1 ≠ K.k)) ∧

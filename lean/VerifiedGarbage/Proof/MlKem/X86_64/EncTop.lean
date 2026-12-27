@@ -168,7 +168,7 @@ theorem KRestT.keep {L : Kem} (W : KgWf L) {σ : State} (hp : (keyGenK L).pre σ
 
 theorem pS_add (s : State) (a j : Nat) : pa s (pS a) + BitVec.ofNat 64 (1024 * j) = pa s (pS (a + j)) := by
   simp only [pa, oP]
-  rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 4096 + 1024 * a + 1024 * j = 4096 + 1024 * (a + j) by omega_using []]
+  rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 2560 + 1024 * a + 1024 * j = 2560 + 1024 * (a + j) by omega_using []]
 
 /-- `t̂[i]`, from the polynomials in memory. -/
 theorem kgT_of {L : Kem} {σ : State} {m : Mem} {s : State} {i : Nat} (hi : i < L.k)
@@ -907,31 +907,43 @@ def encW (L : Kem) (ek r : List Byte) (i : Nat) : Poly :=
   if i < L.k then nttInv (KPke.dotK (fun j => aHat (rhoE L ek) j i) (encY r) L.k)
   else nttInv (KPke.dotK (ekT ek) (encY r) L.k)
 
+/-- What the steps after the products still read of those before them: not the
+matrix, `y` or `t̂`, whose place the ciphertext may take. -/
+structure EI (L : Kem) (C : Ctx rbs wbs) (E : Ptr) (ek m r : List Byte) (s : State) : Prop where
+  ok : allOk L.k (rhoE L ek) (L.k * L.k)
+  i : EIn L C E ek m r s
+  r15 : s.gpr .r15 = 1
+  prf : ∀ N < 2 * L.k + 1, bytesAt s.mem (pa s (prfO L N)) 128 = prf 2 r (BitVec.ofNat 8 N)
+
+theorem ER.ei {C : Ctx rbs wbs} {ek m r : List Byte} {ny nt : Nat} {s : State} (h : ER L C E ek m r ny nt s) :
+    EI L C E ek m r s := ⟨h.ok, h.i, h.r15, h.prf⟩
+
 /-- After the products: the first `nu` of `u` are in the ciphertext, the
 others of the products are in place. -/
 structure EU (L : Kem) (C : Ctx rbs wbs) (E : Ptr) (ek m r : List Byte) (nu : Nat) (s : State) : Prop
-    extends ER L C E ek m r L.k L.k s where
+    extends EI L C E ek m r s where
   w : ∀ i < L.k + 1, nu ≤ i → PolyIs s.mem (pa s (pS (L.pU + i))) (encW L ek r i)
   u : ∀ i < nu, bytesAt s.mem (pa s (sc (L.oCT + 32 * L.du * i))) (32 * L.du) =
     compressEncode L.du (KPke.encU L.p (aHat (rhoE L ek)) r i)
 
-/-- A piece that writes `ws` keeps `ER k k`, the products from `nw` and the first `nu` of `u`. -/
+/-- A piece that writes `ws` keeps `EI`, the products from `nw` and the first `nu` of `u`. -/
 def euChk (L : Kem) (bs : List (Reg × Nat)) (chk : List (Ptr × Nat) → Bool) (E : Ptr) (nw nu : Nat)
     (ws : List (Ptr × Nat)) : Bool :=
-  erChk L bs chk E L.k L.k ws &&
+  inKeep L bs chk E ws && (List.range (2 * L.k + 1)).all (fun N => keepB bs ws (prfO L N) 128) &&
     (List.range (L.k + 1)).all (fun i => !decide (nw ≤ i) || keepB bs ws (pS (L.pU + i)) 1024) &&
     (List.range nu).all (fun i => keepB bs ws (sc (L.oCT + 32 * L.du * i)) (32 * L.du))
 
 theorem EU.keep {C : Ctx rbs wbs} {ek m r : List Byte} {nu nw : Nat} {s s' : State} (h : EU L C E ek m r nu s)
     (hn : nu ≤ nw) {ws : List (Ptr × Nat)} (hP : PPost s s' ws) (hc : euChk L (rbs ++ wbs) C.chk E nw nu ws = true) :
-    ER L C E ek m r L.k L.k s' ∧ (∀ i < L.k + 1, nw ≤ i → PolyIs s'.mem (pa s' (pS (L.pU + i))) (encW L ek r i)) ∧
+    EI L C E ek m r s' ∧ (∀ i < L.k + 1, nw ≤ i → PolyIs s'.mem (pa s' (pS (L.pU + i))) (encW L ek r i)) ∧
       ∀ i < nu, bytesAt s'.mem (pa s' (sc (L.oCT + 32 * L.du * i))) (32 * L.du) =
         compressEncode L.du (KPke.encU L.p (aHat (rhoE L ek)) r i) := by
   simp only [euChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true, Bool.not_eq_true',
     decide_eq_false_iff_not] at hc
-  obtain ⟨⟨hr, kw⟩, ku⟩ := hc
+  obtain ⟨⟨⟨hin, kR⟩, kw⟩, ku⟩ := hc
   have L₀ := C.lay h.i.out
-  exact ⟨h.toER.keep hP hr, fun i hi hi' => L₀.keepPoly hP.b ((kw i hi).resolve_left fun h' => h' hi')
+  exact ⟨⟨h.ok, h.i.keep hP.b hin, by rw [hP.cs .r15 (by decide)]; exact h.r15,
+    fun N hN => by rw [L₀.keepBytes hP.b (kR N hN)]; exact h.prf N hN⟩, fun i hi hi' => L₀.keepPoly hP.b ((kw i hi).resolve_left fun h' => h' hi')
     (h.w i hi (Nat.le_trans hn hi')), fun i hi => by rw [L₀.keepBytes hP.b (ku i hi)]; exact h.u i hi⟩
 
 theorem ER.vred {C : Ctx rbs wbs} {ek m r : List Byte} {s : State} (h : ER L C E ek m r L.k L.k s) :
@@ -989,7 +1001,7 @@ theorem mul_ok {A : Arith} (hA : ArithOk A) (hk : L.k = 3 ∨ L.k = 4) {C : Ctx 
   have L₀ := C.lay h.i.out
   have hr := h.vred
   refine WP.mono (encMulAt_okL hA hk L₀ rbx_na rbx_na rbx_na rbx_na hc.1 hr.1 hr.2.1 hr.2.2) fun s' ⟨hP, hv⟩ => ?_
-  refine ⟨hP, h.keep hP hc.2, fun i hi _ => ?_, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  refine ⟨hP, (h.keep hP hc.2).ei, fun i hi _ => ?_, fun _ h => absurd h (Nat.not_lt_zero _)⟩
   have e := hv.2 i hi
   rw [← pa_pS, ← hP.pa rbx_cs, h.prods hi] at e
   exact e

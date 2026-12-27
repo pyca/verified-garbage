@@ -31,62 +31,62 @@ bl {vg_keccak_absorb_scratch}
 bl {vg_keccak_pad_scratch}
 .base64 "AACgOAAAfziIAIA4IATfOIAA4DjIAB85"
 bl {vg_keccak_squeeze_scratch}
-.base64 "IAR/OGRVRHsUIp98ABSEOA=="
+.base64 "IAR/OGRVRHsUIp98MBGEOA=="
 bl {vg_mlkem_cbd2}
-.base64 "ZFVDexQaf3wAFGM4AEifOA=="
+.base64 "ZFVDexQaf3wwEWM4MEWfOA=="
 bl {vg_mlkem_ntt}
 .base64 "AQBaO/r/GjgAACAo"
 bne %cr0, 21b
 .base64 "AQAAOwAAQDs="
 22:
-.base64 "ADR/OAAAgDggAKA4"
+.base64 "MDF/OAAAgDggAKA4"
 23:
 .base64 "AACD+AgAg/gQAIP4GACD+CAAYzj//6U4AAAlKA=="
 bne %cr0, 23b
 .base64 "AAAgOw=="
 24:
-.base64 "5EVHexTK53wBAAc54AR/OAA8nzgAaL84AGzfOA=="
+.base64 "5EVHexTK53wBAAc54AR/ODA5nzgwNb84MD3fOA=="
 bl {vg_mlkem_sample_ntt_x2}
 .base64 "OBgYfzggGH8IBZ/4AAAjKA=="
 beq %cr0, 25f
-.base64 "ADyfOA=="
+.base64 "MDmfOA=="
 b 26f
 25:
-.base64 "ZFUkexQin3wAFIQ4"
+.base64 "ZFUkexQin3wwEYQ4"
 26:
-.base64 "ADR/OGRVJXsUKr98ABSlOABI3zg="
+.base64 "MDF/OGRVJXsUKr98MBGlODBF3zg="
 bl {vg_mlkem_multiply_add_ntts}
 .base64 "AQA5O/3/GTgIBX/oAAAjKA=="
 beq %cr0, 27f
-.base64 "AGifOA=="
+.base64 "MDWfOA=="
 b 28f
 27:
-.base64 "ZFUkexQin3wAFIQ4"
+.base64 "ZFUkexQin3wwEYQ4"
 28:
-.base64 "ADR/OGRVJXsUKr98ABSlOABI3zg="
+.base64 "MDF/OGRVJXsUKr98MBGlODBF3zg="
 bl {vg_mlkem_multiply_add_ntts}
 .base64 "AQA5O/7/GTgAACAo"
 bne %cr0, 24b
-.base64 "AAU/mwEFX5vgBH84ADyfOABAvzg="
+.base64 "AAU/mwEFX5vgBH84MDmfODA9vzg="
 bl {vg_mlkem_sample_ntt}
 .base64 "OBgYfwAAIyg="
 beq %cr0, 29f
-.base64 "ADyfOA=="
+.base64 "MDmfOA=="
 b 210f
 29:
-.base64 "ZFUkexQin3wAFIQ4"
+.base64 "ZFUkexQin3wwEYQ4"
 210:
-.base64 "ADR/OGRVJXsUKr98ABSlOABI3zg="
+.base64 "MDF/OGRVJXsUKr98MBGlODBF3zg="
 bl {vg_mlkem_multiply_add_ntts}
-.base64 "AQA5O/3/GTgANH84ZFVEexQin3wAIIQ4"
+.base64 "AQA5O/3/GTgwMX84ZFVEexQin3wwHYQ4"
 bl {vg_mlkem_add}
-.base64 "ADR/OIABADjSARp8FAKdfA=="
+.base64 "MDF/OIABADjSARp8FAKdfA=="
 bl {vg_mlkem_encode12}
 .base64 "AQBaO/3/GjgAACAo"
 bne %cr0, 22b
 .base64 "AABAOw=="
 211:
-.base64 "ZFVDexQaf3wAFGM4gAEAONIBGnwUApx8"
+.base64 "ZFVDexQaf3wwEWM4gAEAONIBGnwUApx8"
 bl {vg_mlkem_encode12}
 .base64 "AQBaO/3/GjgAACAo"
 bne %cr0, 211b

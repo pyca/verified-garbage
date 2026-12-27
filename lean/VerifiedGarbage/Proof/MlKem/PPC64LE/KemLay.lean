@@ -9,9 +9,8 @@ As on 32-bit ARM (`Proof/MlKem/Arm/KemLay.lean`): the proofs of the
 top-level functions hold for any parameter set `K : KemLay` that passes
 `KemLay.wf`, a computation on the literals of `K`, which each parameter set
 checks by `decide` (`kl768_wf`). The proofs use it as facts (`KemLay.WF`):
-`1 ≤ k ≤ 4`, a `scratch` of at least 32 KiB, `η₁ = η₂ = 2`, that the
-buffers of decapsulation fit in `scratch` (the copy of `c` before the
-second entry of a pair of `Â`, at `26624`), and that the immediates that
+`1 ≤ k ≤ 4`, a `scratch` of at least 26 KiB, `η₁ = η₂ = 2`, that the
+buffers of decapsulation fit in its first 26 KiB, and that the immediates that
 depend on the parameters fit in 15 bits.
 -/
 
@@ -25,20 +24,20 @@ open VG VG.PPC64LE
 structure KemLay.WF (K : KemLay) : Prop where
   k1 : 1 ≤ K.k
   k4 : K.k ≤ 4
-  scr : 32768 ≤ K.scratch
+  scr : 26624 ≤ K.scratch
   η₁ : K.p.η₁ = 2
   η₂ : K.p.η₂ = 2
   du1 : 1 ≤ K.du
   du : K.du ≤ 11
   dv : K.dv ≤ 11
-  ct : K.oCt + K.ctLen ≤ oCin
-  cin : oCin + K.ctLen ≤ oA1
+  ct : K.oCt + K.ctLen ≤ K.oCin
+  cin : K.oCin + K.ctLen ≤ 26624
 
 /-- `KemLay.WF` as a computation. -/
 def KemLay.wf (K : KemLay) : Bool :=
-  decide (1 ≤ K.k) && (decide (K.k ≤ 4) && (decide (32768 ≤ K.scratch) && (decide (K.p.η₁ = 2) &&
+  decide (1 ≤ K.k) && (decide (K.k ≤ 4) && (decide (26624 ≤ K.scratch) && (decide (K.p.η₁ = 2) &&
   (decide (K.p.η₂ = 2) && (decide (1 ≤ K.du) && (decide (K.du ≤ 11) && (decide (K.dv ≤ 11) &&
-  (decide (K.oCt + K.ctLen ≤ oCin) && decide (oCin + K.ctLen ≤ oA1)))))))))
+  (decide (K.oCt + K.ctLen ≤ K.oCin) && decide (K.oCin + K.ctLen ≤ 26624)))))))))
 
 theorem KemLay.WF.of {K : KemLay} (h : K.wf = true) : K.WF := by
   simp only [KemLay.wf, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -53,8 +52,8 @@ open VG VG.PPC64LE VG.Impl.MlKem.PPC64LE
 
 theorem kl768_wf : kl768.WF := .of (by decide)
 
-/-- The parameter set with `k` changed, for the facts about offsets that the
-proofs decide for every `k ≤ 4`. -/
-def kOf (k : Nat) : KemLay := { kl768 with p := { kl768.p with k := k } }
+/-- The parameter set with `k` changed and the least `scratch`, for the facts
+about offsets that the proofs decide for every `k ≤ 4`. -/
+def kOf (k : Nat) : KemLay := { kl768 with p := { kl768.p with k := k }, scratch := 26624 }
 
 end VG.Proof.MlKem.PPC64LE

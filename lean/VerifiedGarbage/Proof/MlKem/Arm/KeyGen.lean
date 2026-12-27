@@ -179,7 +179,7 @@ theorem setup_ok {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
   have fc := hp.f_c
   have := hK.scr
   obtain ⟨w0, -, -, -⟩ := buf_wr hp
-  obtain wS : ∀ {o n : Nat}, o + n ≤ 32768 → InRegions s₀.wr ((lay s₀ K).A 0 o) n := fun h =>
+  obtain wS : ∀ {o n : Nat}, o + n ≤ 26624 → InRegions s₀.wr ((lay s₀ K).A 0 o) n := fun h =>
     Lay.covers w0 (by simp only [lay, Lay.size, List.getD_cons_zero]; omega_using [this, h]) _ _
       ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
   rw [KemLay.kgSetup, WP.block_append_iff]
@@ -740,8 +740,8 @@ theorem dk_split (K : KemLay) (m : Mem) (q : Addr) :
 /-- What a region of `KEnv` must be apart from, with the sizes `sz` of the buffers. -/
 abbrev okWz (sz : List Nat) (w : Nat × Nat × Nat) : Bool := sepB sz (0, 840, 36) w && sepB sz (2, 0, 64) w
 
-theorem okWz_scr {r : List Nat} {s : Nat} {W : List (Nat × Nat × Nat)} (h : W.all (okWz (32768 :: r)) = true)
-    (hs : 32768 ≤ s) : W.all (okWz (s :: r)) = true :=
+theorem okWz_scr {r : List Nat} {s : Nat} {W : List (Nat × Nat × Nat)} (h : W.all (okWz (26624 :: r)) = true)
+    (hs : 26624 ≤ s) : W.all (okWz (s :: r)) = true :=
   List.all_eq_true.mpr fun w hw => by
     have := List.all_eq_true.mp h w hw
     simp only [okWz, Bool.and_eq_true] at this ⊢

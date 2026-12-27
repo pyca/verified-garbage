@@ -11,7 +11,7 @@ The proofs of the top-level functions (`KeyGen.lean`, `Encaps.lean`,
 `KemLay.wf`: a computation on the literals of `K`, which each parameter set
 checks by `decide` (`kl768_wf` here, ML-KEM-1024's in `Proof/MlKem1024/Arm/`).
 The proofs use it as facts (`KemLay.WF`): `1 ≤ k ≤ 4`, a `scratch` of at
-least 32 KiB, `η₁ = η₂ = 2`, the
+least 26 KiB, `η₁ = η₂ = 2`, the
 shifts of `atU`, that the buffers of decapsulation fit in `scratch`, and that
 the immediates that depend on the parameters are encodable. Facts on the
 offsets in `scratch` that follow from `k ≤ 4` alone, the proofs decide by
@@ -28,7 +28,7 @@ open VG VG.Arm
 structure KemLay.WF (K : KemLay) : Prop where
   k1 : 1 ≤ K.k
   k4 : K.k ≤ 4
-  scr : 32768 ≤ K.scratch
+  scr : 26624 ≤ K.scratch
   η₁ : K.p.η₁ = 2
   η₂ : K.p.η₂ = 2
   du1 : 1 ≤ K.du
@@ -37,7 +37,7 @@ structure KemLay.WF (K : KemLay) : Prop where
   sh : K.uShifts.all (fun t => 1 ≤ t && t ≤ 31) = true
   shSum : (K.uShifts.map (2 ^ ·)).sum = K.uLen
   ct : K.oCt + K.ctLen ≤ oCin
-  cin : oCin + K.ctLen ≤ 32768
+  cin : oCin + K.ctLen ≤ 26624
   encDu : encodable (BitVec.ofNat 32 K.du) = true
   encDv : encodable (BitVec.ofNat 32 K.dv) = true
   encU : encodable (BitVec.ofNat 32 K.uLen) = true
@@ -51,10 +51,10 @@ structure KemLay.WF (K : KemLay) : Prop where
 
 /-- `KemLay.WF` as a computation. -/
 def KemLay.wf (K : KemLay) : Bool :=
-  decide (1 ≤ K.k) && (decide (K.k ≤ 4) && (decide (32768 ≤ K.scratch) && (decide (K.p.η₁ = 2) && (decide (K.p.η₂ = 2) &&
+  decide (1 ≤ K.k) && (decide (K.k ≤ 4) && (decide (26624 ≤ K.scratch) && (decide (K.p.η₁ = 2) && (decide (K.p.η₂ = 2) &&
   (decide (1 ≤ K.du) && (decide (K.du ≤ 11) && (decide (K.dv ≤ 11) && (K.uShifts.all (fun t => 1 ≤ t && t ≤ 31) &&
   (decide ((K.uShifts.map (2 ^ ·)).sum = K.uLen) && (decide (K.oCt + K.ctLen ≤ oCin) &&
-  (decide (oCin + K.ctLen ≤ 32768) && (encodable (BitVec.ofNat 32 K.du) && (encodable (BitVec.ofNat 32 K.dv) &&
+  (decide (oCin + K.ctLen ≤ 26624) && (encodable (BitVec.ofNat 32 K.du) && (encodable (BitVec.ofNat 32 K.dv) &&
   (encodable (BitVec.ofNat 32 K.uLen) && (encodable (BitVec.ofNat 32 K.vLen) &&
   (encodable (BitVec.ofNat 32 (K.uLen * K.k)) && (encodable (BitVec.ofNat 32 K.ctLen) &&
   (encodable (BitVec.ofNat 32 K.ekLen) && (encodable (BitVec.ofNat 32 (384 * K.k)) &&
@@ -73,10 +73,10 @@ open VG VG.Arm VG.Impl.MlKem.Arm
 
 theorem kl768_wf : kl768.WF := .of (by decide)
 
-/-- The parameter set of ML-KEM-768 with `k` changed: what a fact that depends
+/-- The parameter set of ML-KEM-768 with `k` changed and the least `scratch`: what a fact that depends
 on a parameter set only through `k` says of any of them is what it says of
 `kOf k`, which `decide` checks for every `k ≤ 4` at once (`KemLay.WF.k4`). -/
-def kOf (k : Nat) : KemLay := { kl768 with p := { kl768.p with k := k } }
+def kOf (k : Nat) : KemLay := { kl768 with p := { kl768.p with k := k }, scratch := 26624 }
 
 /-- The polynomials of `scratch` have encodable offsets. -/
 theorem enc_poly : ∀ j < 21, encodable (BitVec.ofNat 32 (oPoly j)) = true := by decide

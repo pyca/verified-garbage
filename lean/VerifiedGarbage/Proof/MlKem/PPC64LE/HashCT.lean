@@ -228,7 +228,7 @@ theorem absorbs_ct {L : Lay} {SZ : Nat} {idx : Reg → Nat} {rate : Nat} (hrate 
 /-! ## The whole hash -/
 
 /-- A state `hash` may run from. -/
-structure HashOk (L : Lay) (idx : Reg → Nat) (ins outs : List Piece) (s : State) (SZ : Nat := 32768) : Prop where
+structure HashOk (L : Lay) (idx : Reg → Nat) (ins outs : List Piece) (s : State) (SZ : Nat := 26624) : Prop where
   ctx : Ctx L s SZ
   ins : ∀ p ∈ ins, PieceOk L idx s false p
   outs : ∀ p ∈ outs, PieceOk L idx s true p

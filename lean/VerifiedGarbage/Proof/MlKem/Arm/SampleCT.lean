@@ -772,9 +772,9 @@ theorem Only.of_gpr {s : State} (g : Reg → BitVec 32) (h : ∀ r ∈ preserved
 /-! ## The setting of the parts -/
 
 /-- `s` runs a part of a top-level function: `scratch` (buffer 0, writable,
-of which the parts use the first 32768 bytes) in `r7`, and the 8 bytes
+of which the parts use the first 26624 bytes) in `r7`, and the 8 bytes
 below the stack pointer (buffer 1). -/
-structure Ctx (L : Lay) (s : State) (SZ : Nat := 32768) : Prop where
+structure Ctx (L : Lay) (s : State) (SZ : Nat := 26624) : Prop where
   sz : 1408 ≤ SZ
   ok : L.Ok
   sz0 : SZ ≤ L.size 0

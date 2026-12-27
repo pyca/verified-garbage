@@ -306,10 +306,10 @@ theorem decU_ct {x y : State} (hx : DD K s₁ x) (hy : DD K s₂ y) {j : Nat} (h
   refine relct_wp (RelCT.pointwise fun u w ⟨hu, hw⟩ => ?_) fun a b hab =>
     ⟨decU_step hp₁ hx hj hab.1, decU_step hp₂ hy hj hab.2⟩
   refine RelCT.seq (R := fun (a b : State) =>
-      (Only u a ∧ a.gpr .r3 = (lay s₁ K).A 0 (oCin + K.uLen * j) ∧
+      (Only u a ∧ a.gpr .r3 = (lay s₁ K).A 0 (K.oCin + K.uLen * j) ∧
         a.gpr .r4 = BitVec.ofNat 64 (32 * K.du) ∧ a.gpr .r5 = BitVec.ofNat 64 K.du ∧
         a.gpr .r6 = (lay s₁ K).A 0 (oPoly (K.k + j))) ∧
-      (Only w b ∧ b.gpr .r3 = (lay s₂ K).A 0 (oCin + K.uLen * j) ∧
+      (Only w b ∧ b.gpr .r3 = (lay s₂ K).A 0 (K.oCin + K.uLen * j) ∧
         b.gpr .r4 = BitVec.ofNat 64 (32 * K.du) ∧ b.gpr .r5 = BitVec.ofNat 64 K.du ∧
         b.gpr .r6 = (lay s₂ K).A 0 (oPoly (K.k + j))))
     (relct_wp (relct_noMem (by rw [List.all_append, List.all_append]; rfl)) fun a b hab =>
@@ -394,11 +394,11 @@ theorem decrypt_ct {x y : State} (hx : DD K s₁ x) (hy : DD K s₂ y) :
   -- `v'`
   refine RelCT.seq (R := fun (a b : State) =>
       (DV K s₁ (nttInv (VG.Proof.MlKem.KPke.dotK (sHat K s₁) (uHat K s₁) K.k)) a ∧
-        a.gpr .r3 = (lay s₁ K).A 0 (oCin + K.uLen * K.k) ∧
+        a.gpr .r3 = (lay s₁ K).A 0 (K.oCin + K.uLen * K.k) ∧
         a.gpr .r4 = BitVec.ofNat 64 (32 * K.dv) ∧ a.gpr .r5 = BitVec.ofNat 64 K.dv ∧
         a.gpr .r6 = (lay s₁ K).A 0 (oPoly (3 * K.k))) ∧
       (DV K s₂ (nttInv (VG.Proof.MlKem.KPke.dotK (sHat K s₂) (uHat K s₂) K.k)) b ∧
-        b.gpr .r3 = (lay s₂ K).A 0 (oCin + K.uLen * K.k) ∧
+        b.gpr .r3 = (lay s₂ K).A 0 (K.oCin + K.uLen * K.k) ∧
         b.gpr .r4 = BitVec.ofNat 64 (32 * K.dv) ∧ b.gpr .r5 = BitVec.ofNat 64 K.dv ∧
         b.gpr .r6 = (lay s₂ K).A 0 (oPoly (3 * K.k))))
     (relct_wp (relct_noMem (by rfl)) fun a b hab => ⟨dV1_ok hp₁ hab.1, dV1_ok hp₂ hab.2⟩) ?_
@@ -484,8 +484,8 @@ theorem all_ct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) K.decaps fun _ _ =
       fun a b hab => ⟨by rw [hab.1]; exact setup_ok hp₁, by rw [hab.2]; exact setup_ok hp₂⟩) ?_
   -- `c` copied
   refine RelCT.seq (R := fun (a b : State) =>
-      (DEnv K s₁ a ∧ a.gpr .r30 = pDk s₁ ∧ bytesAt a.mem ((lay s₁ K).A 0 oCin) K.ctLen = CT K s₁) ∧
-      (DEnv K s₂ b ∧ b.gpr .r30 = pDk s₂ ∧ bytesAt b.mem ((lay s₂ K).A 0 oCin) K.ctLen = CT K s₂))
+      (DEnv K s₁ a ∧ a.gpr .r30 = pDk s₁ ∧ bytesAt a.mem ((lay s₁ K).A 0 K.oCin) K.ctLen = CT K s₁) ∧
+      (DEnv K s₂ b ∧ b.gpr .r30 = pDk s₂ ∧ bytesAt b.mem ((lay s₂ K).A 0 K.oCin) K.ctLen = CT K s₂))
     (relct_wp (hp₁.calls.ctT.relct (fun a b hab => two.spE hab.1.1 hab.2.1)
       (fun a b hab r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -499,8 +499,8 @@ theorem all_ct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) K.decaps fun _ _ =
             ⟨e, by rw [g, hab.2.2.1], c⟩⟩) ?_
   refine RelCT.seq (R := fun (a b : State) => DD K s₁ a ∧ DD K s₂ b)
     (relct_wp (relct_noMem (by rfl)) fun a b hab =>
-      ⟨WP.mono ptr28_ok fun _ h => dd_of hp₁ hab.1.1 hab.1.2.1 hab.1.2.2 h,
-        WP.mono ptr28_ok fun _ h => dd_of hp₂ hab.2.1 hab.2.2.1 hab.2.2.2 h⟩) ?_
+      ⟨WP.mono (ptr28_ok hK) fun _ h => dd_of hp₁ hab.1.1 hab.1.2.1 hab.1.2.2 h,
+        WP.mono (ptr28_ok hK) fun _ h => dd_of hp₂ hab.2.1 hab.2.2.1 hab.2.2.2 h⟩) ?_
   -- K-PKE.Decrypt
   refine RelCT.seq (R := fun (a b : State) =>
       (DD K s₁ a ∧ bytesAt a.mem ((lay s₁ K).A 0 oMsg) 32 = MM K s₁) ∧
@@ -554,7 +554,7 @@ theorem all_ct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) K.decaps fun _ _ =
         bytesAt b.mem ((lay s₂ K).A 0 oKbar) 32 = KB K s₂))
     (relct_wp (hash_ct (L := lay s₁ K) (idx := didx) VG.Proof.MlKem.rate136 (by decide)
       (List.cons_ne_nil _ _) fun a b hab =>
-        two.hashOk (ins := [⟨.r30, 768 * K.k + 64, 32⟩, ⟨.r31, oCin, K.ctLen⟩])
+        two.hashOk (ins := [⟨.r30, 768 * K.k + 64, 32⟩, ⟨.r31, K.oCin, K.ctLen⟩])
           (outs := [⟨.r31, oKbar, 32⟩]) hab.1.1 hab.2.1
         (fun hp h p hp' => by
           have hK := hp.wf
@@ -563,7 +563,7 @@ theorem all_ct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) K.decaps fun _ _ =
           · exact pieceD hp h (.inl rfl) (by simp)
               (by show 768 * K.k + 64 < 32768; have := hK.k4; omega_using [this])
               (by show (32 : Nat) < 32768; decide) (by show 0 < 32; decide) (by ddecide)
-          · exact pieceD hp h (.inr rfl) (by simp) (by show oCin < 32768; decide)
+          · exact pieceD hp h (.inr rfl) (by simp) (by have := hK.k4; offs)
               (by show K.ctLen < 32768; have := ct_le hK; omega_using [this]) (ct_pos hK) (by ddecide))
         (fun hp h p hp' => by
           rw [List.mem_singleton] at hp'; subst hp'

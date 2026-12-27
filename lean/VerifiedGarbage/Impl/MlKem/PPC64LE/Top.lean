@@ -33,12 +33,12 @@ iterations. They save our caller's `r24`–`r31` and our return address in
   decapsulation; `1056`: the 128 bytes of a `PRF`; `1184`: the byte `k` of
   `G(d ‖ k)`; `1216`: `K̄`; `1248`: the seed `ρ ‖ j ‖ i` of `SampleNTT`;
   `1288`: whether the second of a pair of `SampleNTT`s finished;
-* `2048 + 1024 j` for `j < 3k + 5`: polynomials (`oPoly`), as on ARM, then
-  the working space of `vg_mlkem_sample_ntt` (2048 bytes), that of the NTTs
-  and `vg_mlkem_multiply_add_ntts` (1024 bytes), then the ciphertext `c'` of
-  decapsulation's re-encryption; `24576`: a copy of the ciphertext `c` of
-  decapsulation; `26624`: the second entry of a pair of `Â` (1024 bytes);
-  `27648`: the working space of `vg_mlkem_sample_ntt_x2` (4752 bytes).
+* `1328 + 1024 j` for `j < 3k + 5`: polynomials (`oPoly`), as on ARM, and
+  `j = 3k + 3` the second entry of a pair of `Â`; then the working space of
+  the callees, the most that of `vg_mlkem_sample_ntt_x2` (4752 bytes); then
+  the ciphertext `c'` of decapsulation's re-encryption, and a copy of the
+  ciphertext `c` of decapsulation (up to 1568 bytes each, so that all of it
+  is within 26624 bytes for `k ≤ 4`).
 
 Every address is a pointer plus a constant or a counter, every branch is on
 a counter, on whether a `SampleNTT` finished (a function of the public seed
@@ -68,11 +68,8 @@ abbrev oK : Nat := 1184
 abbrev oKbar : Nat := 1216
 abbrev oSeed : Nat := 1248
 /-- The polynomial `k`. -/
-abbrev oPoly (k : Nat) : Nat := 2048 + 1024 * k
-abbrev oCin : Nat := 24576
+abbrev oPoly (k : Nat) : Nat := 1328 + 1024 * k
 abbrev oFlag : Nat := 1288
-abbrev oA1 : Nat := 26624
-abbrev oPair : Nat := 27648
 
 /-! ## Building blocks -/
 
@@ -194,16 +191,21 @@ abbrev k : Nat := K.p.k
 abbrev du : Nat := K.p.du
 abbrev dv : Nat := K.p.dv
 
-/-- The sum of a row (polynomial `3k + 2`) and a sampled entry of `Â`
-(`3k + 4`). -/
+/-- The sum of a row (polynomial `3k + 2`), and the sampled entries of `Â`:
+the second of a pair (`3k + 3`), and the first or only one (`3k + 4`). -/
 abbrev oAcc : Nat := oPoly (3 * K.k + 2)
+abbrev oA1 : Nat := oPoly (3 * K.k + 3)
 abbrev oAhat : Nat := oPoly (3 * K.k + 4)
-/-- The working space of `vg_mlkem_sample_ntt` (2048 bytes), of the NTTs and
-`vg_mlkem_multiply_add_ntts` (1024 bytes), and the ciphertext `c'` of
-decapsulation's re-encryption. -/
+/-- The working space of the callees: `vg_mlkem_sample_ntt_x2`'s 4752 bytes,
+in which are those of `vg_mlkem_sample_ntt` (2048 bytes), and of the NTTs and
+`vg_mlkem_multiply_add_ntts` (1024 bytes). -/
+abbrev oPair : Nat := oPoly (3 * K.k + 5)
 abbrev oSample : Nat := oPoly (3 * K.k + 5)
 abbrev oNtt : Nat := oPoly (3 * K.k + 7)
-abbrev oCt : Nat := oPoly (3 * K.k + 8)
+/-- The ciphertext `c'` of decapsulation's re-encryption, and its copy of
+`c`, with room for ML-KEM-1024's 1568 bytes. -/
+abbrev oCt : Nat := oPoly (3 * K.k + 5) + 4752
+abbrev oCin : Nat := K.oCt + 1568
 
 /-- The bytes of `ek`, of `dk`, of `ByteEncode_{d_u}(Compress_{d_u}(u[i]))`, of
 `ByteEncode_{d_v}(Compress_{d_v}(v))`, and of the ciphertext. -/
@@ -250,16 +252,16 @@ def rowBody (transpose : Bool) : Prog isa :=
   .seq (.block [.logic .and .r24 .r24 .r3]) (K.useBody K.oAhat K.k)
 
 /-- Entries `j` and `j + 1` of row `i` sampled side by side
-(`vg_mlkem_sample_ntt_x2`), into polynomial `3k + 4` and at `26624`, and
+(`vg_mlkem_sample_ntt_x2`), into polynomials `3k + 4` and `3k + 3`, and
 their products added to the sum; `r0` zero once `j + 2` is the last even
 index. -/
 def pairBody (transpose : Bool) : Prog isa :=
   .seq (.block (pairIdx transpose ++
-    [.addi .r3 .r31 oSeed, .addi .r4 .r31 K.oAhat, .addi .r5 .r31 oA1, .addi .r6 .r31 oPair])) <|
+    [.addi .r3 .r31 oSeed, .addi .r4 .r31 K.oAhat, .addi .r5 .r31 K.oA1, .addi .r6 .r31 K.oPair])) <|
   .seq callPair <|
   .seq (.block [.logic .and .r24 .r24 .r3, .logic .and .r24 .r24 .r4, .store .d .r4 .r31 oFlag]) <|
   .seq (K.useBody K.oAhat K.k) <|
-  .seq (.block [.load .d .r3 .r31 oFlag]) (K.useBody oA1 (2 * (K.k / 2)))
+  .seq (.block [.load .d .r3 .r31 oFlag]) (K.useBody K.oA1 (2 * (K.k / 2)))
 
 /-- The pairs of entries of a row, if any. -/
 def pairs (transpose : Bool) : Prog isa :=
@@ -471,11 +473,11 @@ def compare : Prog isa :=
 
 def decaps : Prog isa :=
   .seq (.block decapsSetup) <|
-  .seq (copyD .r28 0 .r31 oCin K.ctLen) <|
-  .seq (.block [.addi .r28 .r31 oCin]) <|
+  .seq (copyD .r28 0 .r31 K.oCin K.ctLen) <|
+  .seq (.block [.addi .r28 .r31 K.oCin]) <|
   .seq K.decrypt <|
   .seq (hash 72 0x06 [⟨.r31, oMsg, 32⟩, ⟨.r30, 768 * K.k + 32, 32⟩] [⟨.r31, oG, 64⟩]) <|
-  .seq (hash 136 0x1f [⟨.r30, 768 * K.k + 64, 32⟩, ⟨.r31, oCin, K.ctLen⟩] [⟨.r31, oKbar, 32⟩]) <|
+  .seq (hash 136 0x1f [⟨.r30, 768 * K.k + 64, 32⟩, ⟨.r31, K.oCin, K.ctLen⟩] [⟨.r31, oKbar, 32⟩]) <|
   .seq (.block [.addi .r30 .r30 (384 * K.k), .addi .r29 .r31 oMsg, .addi .r27 .r31 K.oCt]) <|
   .seq K.encrypt <|
   .seq K.compare <|

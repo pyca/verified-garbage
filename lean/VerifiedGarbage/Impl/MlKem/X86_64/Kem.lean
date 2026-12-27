@@ -32,11 +32,10 @@ structure Kem where
   /-- The size of `scratch`, in bytes. -/
   scr : Nat
   /-- The polynomials of `Â` (from `pA`), of the working space of
-  `vg_mlkem_sample_ntt4` and of `prfs` (from `pW`), of the outputs of `PRF₂`
-  (from `pPR`), and of the ciphertext of the re-encryption (from `pCT`). -/
+  `vg_mlkem_sample_ntt4` and of `prfs` (from `pW`), and of the ciphertext of
+  the re-encryption (from `pCT`). -/
   pA : Nat
   pW : Nat
-  pPR : Nat
   pCT : Nat
   /-- The `k + 1` polynomials of `u` and `v` before the errors (from `pU`),
   and the working space of `vg_mlkem*_encrypt_mul` (4 polynomials, from
@@ -70,7 +69,7 @@ abbrev dkLen : Nat := L.p.dkLen
 abbrev ctLen : Nat := L.p.ctLen
 
 /-- The outputs of `PRF₂` (128 bytes each). -/
-def oPR : Nat := oP L.pPR
+def oPR (_ : Kem) : Nat := 1344
 /-- The working space of `prfs` (2368 bytes), as a lane (32 bytes). -/
 def lPW : Nat := oP L.pW / 32
 /-- The ciphertext of the re-encryption. -/
@@ -124,19 +123,18 @@ def samples (c : Callee4) : Prog isa := L.ents c 0 (L.k * L.k)
 
 end Kem
 
-/-- ML-KEM-768: `k = 3`, `d_u = 10`, `d_v = 4`; 28 polynomials in `scratch`:
-`Â` in polynomials 6–14, the working space from 17, the outputs of `PRF₂`
-in 20, and the ciphertext (1088 bytes) in 26 and 27; in encryption, `u` and
-`v` in 16–19 and the working space of `vg_mlkem768_encrypt_mul` in 21–24. -/
+/-- ML-KEM-768: `k = 3`, `d_u = 10`, `d_v = 4`; 23 polynomials in `scratch`:
+`Â` in polynomials 6–14 and the working space from 15; in encryption, the
+working space of `vg_mlkem768_encrypt_mul` in 15–18, `u` and `v` in 19–22, and
+the ciphertext (1088 bytes) in 6 and 7, once `Â` has been used. -/
 def kem768 : Kem where
   p := Spec.MlKem.mlKem768
   scr := 32768
   pA := 6
-  pW := 17
-  pPR := 20
-  pCT := 26
-  pU := 16
-  pZ := 21
+  pW := 15
+  pCT := 6
+  pU := 19
+  pZ := 15
   ceN := "vg_mlkem_compress_encode"
   ce := compressEncode
   ddN := "vg_mlkem_decode_decompress"

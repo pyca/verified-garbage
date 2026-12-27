@@ -149,7 +149,7 @@ structure DEnv (K : KemLay) (s₀ s : State) : Prop where
 
 They depend on the parameter set only through `k`, the size of `scratch`, and
 the length of `c`: each is decided for every `k ≤ 4` with a `scratch` of
-32 KiB (`kOf`) and the longest `c` that fits (2048 bytes from `oCin`), and
+26 KiB (`kOf`) and the longest `c` that fits (1568 bytes from `K.oCin`), and
 holds for a bigger `scratch` (`sepB_scr`) and a shorter `c` (`sepB_mono`). -/
 
 /-- What a phase may change, with the sizes `sz` of the buffers: apart from
@@ -161,17 +161,17 @@ abbrev okWm (K : KemLay) (sz : List Nat) (w : Nat × Nat × Nat) : Bool :=
 def okW (K : KemLay) (w : Nat × Nat × Nat) : Bool := okWm K (dSz K) w
 
 /-- A region decryption may change: also apart from the copy of `c`. -/
-def okD (K : KemLay) (w : Nat × Nat × Nat) : Bool := okW K w && sepB (dSz K) (0, oCin, K.ctLen) w
+def okD (K : KemLay) (w : Nat × Nat × Nat) : Bool := okW K w && sepB (dSz K) (0, K.oCin, K.ctLen) w
 
 /-- `okD`, with the sizes `sz` of the buffers and the longest `c`. -/
 abbrev okDm (K : KemLay) (sz : List Nat) (w : Nat × Nat × Nat) : Bool :=
-  okWm K sz w && sepB sz (0, oCin, 2048) w
+  okWm K sz w && sepB sz (0, K.oCin, 1568) w
 
 theorem inB_len {i o n l : Nat} (h : n ≤ l) : inB (i, o, n) (i, o, l) = true := by
   simp only [inB, beq_self_eq_true, Bool.true_and, Bool.and_eq_true, decide_eq_true_eq]; omega_using [h]
 
-theorem ct_le {K : KemLay} (hK : K.WF) : K.ctLen ≤ 2048 := by
-  have := hK.cin; simp only [oCin, oA1] at this; omega_using [this]
+theorem ct_le {K : KemLay} (hK : K.WF) : K.ctLen ≤ 1568 := by
+  have := hK.ct; simp only [KemLay.oCin] at this; omega_using [this]
 
 theorem ct_pos {K : KemLay} (hK : K.WF) : 0 < K.ctLen := by
   have h1 := hK.du1
@@ -204,17 +204,17 @@ section
 variable {K : KemLay} (hK : K.WF)
 include hK
 
-theorem oAcc_fit : K.oAcc + 1024 ≤ 32768 := by offs
-theorem oNtt_fit : K.oNtt + 1024 ≤ 32768 := by offs
-theorem oP3_fit : oPoly (3 * K.k) + 1024 ≤ 32768 := by offs
+theorem oAcc_fit : K.oAcc + 1024 ≤ 26624 := by offs
+theorem oNtt_fit : K.oNtt + 1024 ≤ 26624 := by offs
+theorem oP3_fit : oPoly (3 * K.k) + 1024 ≤ 26624 := by offs
 theorem oAcc_le_oNtt : K.oAcc + 1024 ≤ K.oNtt := by offs
 theorem oP3_le_oAcc : oPoly (3 * K.k) + 1024 ≤ K.oAcc := by offs
-theorem oP3_le_cin : oPoly (3 * K.k) + 1024 ≤ oCin := by offs
+theorem oP3_le_cin : oPoly (3 * K.k) + 1024 ≤ K.oCin := by offs
 theorem oMsg_le_oP3 : oMsg + 32 ≤ oPoly (3 * K.k) := by offs
 theorem oCt_lt : K.oCt < 32768 := by offs
 
-theorem vIn_fit : oCin + K.uLen * K.k + 32 * K.dv ≤ 32768 := by
-  have h := Nat.le_trans hK.cin (by decide : oA1 ≤ 32768)
+theorem vIn_fit : K.oCin + K.uLen * K.k + 32 * K.dv ≤ 26624 := by
+  have h := hK.cin
   rw [ctLen_split, ← Nat.add_assoc] at h
   exact h
 
@@ -234,7 +234,7 @@ tactic_template "ddecide" : tactic => `(tactic| first
                       (try have := (‹KemLay.WF _›).scr)
                       (try (have hcin := (‹KemLay.WF _›).cin
                             have hct := (‹KemLay.WF _›).ct
-                            simp only [oCin, oA1, KemLay.ctLen, KemLay.uLen, KemLay.vLen, KemLay.oCt, oPoly]
+                            simp only [KemLay.oCin, KemLay.oCt, oPoly, KemLay.ctLen, KemLay.uLen, KemLay.vLen]
                               at hcin hct))
                       kdecide))
 
@@ -280,7 +280,7 @@ theorem setup_ok {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
   have hK := hp.wf
   have scr := hK.scr
   obtain ⟨w0, -, -, -, -⟩ := buf_wr hp
-  have wS : ∀ {o n : Nat}, o + n ≤ 32768 → InRegions s₀.wr (pScr s₀ + BitVec.ofNat 64 o) n := fun h =>
+  have wS : ∀ {o n : Nat}, o + n ≤ 26624 → InRegions s₀.wr (pScr s₀ + BitVec.ofNat 64 o) n := fun h =>
     Lay.covers w0 (by simp only [lay, Lay.size, List.getD_cons_zero]; omega_using [scr, h]) _ _
       ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
   rw [decapsSetup, WP.block_append_iff]
@@ -340,23 +340,23 @@ theorem layA0 (K : KemLay) (s₀ : State) (o : Nat) : (layC s₀ K).A 0 o = (lay
 
 theorem copyC_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DEnv K s₀ s)
     (h28 : s.gpr .r28 = pC s₀) (hc : bytesAt s.mem ((layC s₀ K).A 2 0) K.ctLen = CT K s₀) :
-    WP isa (copyD .r28 0 .r31 oCin K.ctLen) s fun s' => DEnv K s₀ s' ∧ s'.gpr .r30 = s.gpr .r30 ∧
-      bytesAt s'.mem ((lay s₀ K).A 0 oCin) K.ctLen = CT K s₀ := by
+    WP isa (copyD .r28 0 .r31 K.oCin K.ctLen) s fun s' => DEnv K s₀ s' ∧ s'.gpr .r30 = s.gpr .r30 ∧
+      bytesAt s'.mem ((lay s₀ K).A 0 K.oCin) K.ctLen = CT K s₀ := by
   have hK := hp.wf
   obtain ⟨-, -, -, wC, wC0⟩ := buf_wr hp
   refine WP.mono (copyL (layC_ok hp) (i := 2) (j := 0) (by decide) (by decide) h28
-    (by rw [h.ctx.r31, lay_ptr0, layC_ptr0]) (by decide) (by decide) (by have := ct_le hK; omega_using [this])
+    (by rw [h.ctx.r31, lay_ptr0, layC_ptr0]) (by decide) (by offs) (by have := ct_le hK; omega_using [this])
     (ct_pos hK) (by rw [layC_sizes]; ddecide) (by rw [h.rd, h.wr]; exact wC)
     (by rw [h.wr]; exact wC0) (ctLen_mod8 K)) fun s' ⟨k, e⟩ => ⟨?_, k.cs .r30 (by decide), ?_⟩
-  · have k' : Kept ((lay s₀ K).RL [(0, oCin, K.ctLen)]) s s' := by
+  · have k' : Kept ((lay s₀ K).RL [(0, K.oCin, K.ctLen)]) s s' := by
       simpa only [Lay.RL, List.map_cons, List.map_nil, Lay.R, lay_ptr0, layC_ptr0] using k
     exact h.keep hp (k'.x []) (by simp) (by ddecide)
   · rw [← layA0, e, hc]
 
-theorem ptr28_ok {s : State} :
-    WP isa (.block [.addi .r28 .r31 oCin]) s fun s' =>
-      KeptX [.r28] [] s s' ∧ s'.gpr .r28 = s.gpr .r31 + BitVec.ofNat 64 oCin ∧ s'.mem = s.mem := by
-  have e1 : oCin < 32768 := by decide
+theorem ptr28_ok {K : KemLay} (hK : K.WF) {s : State} :
+    WP isa (.block [.addi .r28 .r31 K.oCin]) s fun s' =>
+      KeptX [.r28] [] s s' ∧ s'.gpr .r28 = s.gpr .r31 + BitVec.ofNat 64 K.oCin ∧ s'.mem = s.mem := by
+  have e1 : K.oCin < 32768 := by offs
   prun [e1]
   refine ⟨⟨fun r _ hx => ?_, rfl, rfl, rfl, Frame.refl _ _⟩, trivial⟩
   exact RegUpd.gpr_write_of_ne _ _ fun e => hx (by rw [e]; exact List.mem_singleton_self _)
@@ -365,8 +365,8 @@ theorem ptr28_ok {s : State} :
 structure DD (K : KemLay) (s₀ s : State) : Prop where
   env : DEnv K s₀ s
   r30 : s.gpr .r30 = pDk s₀
-  r28 : s.gpr .r28 = (lay s₀ K).A 0 oCin
-  c : bytesAt s.mem ((lay s₀ K).A 0 oCin) K.ctLen = CT K s₀
+  r28 : s.gpr .r28 = (lay s₀ K).A 0 K.oCin
+  c : bytesAt s.mem ((lay s₀ K).A 0 K.oCin) K.ctLen = CT K s₀
 
 theorem DD.keep {K : KemLay} {s₀ s s' : State} (hp : Pre K s₀) (h : DD K s₀ s) {xs : List Reg}
     {W : List (Nat × Nat × Nat)} (hk : KeptX xs ((lay s₀ K).RL W) s s')
@@ -375,7 +375,7 @@ theorem DD.keep {K : KemLay} {s₀ s s' : State} (hp : Pre K s₀) (h : DD K s�
   have hK := hp.wf
   have w1 : W.all (okW K) = true := List.all_eq_true.mpr fun w hw => by
     have := List.all_eq_true.mp hW w hw; simp only [okD, Bool.and_eq_true] at this; exact this.1
-  have w2 : sepAll (lay s₀ K).sizes (0, oCin, K.ctLen) W = true := List.all_eq_true.mpr fun w hw => by
+  have w2 : sepAll (lay s₀ K).sizes (0, K.oCin, K.ctLen) W = true := List.all_eq_true.mpr fun w hw => by
     have := List.all_eq_true.mp hW w hw; simp only [okD, Bool.and_eq_true] at this; exact this.2
   have nx : ∀ r, r = .r30 ∨ r = .r28 ∨ r = .r31 → r ∉ xs := fun r hr hm => by
     obtain ⟨-, a, b, c⟩ := hx r hm
@@ -432,11 +432,11 @@ theorem u_facts {K : KemLay} (hK : K.WF) {j : Nat} (hj : j < K.k) :
       (fun w => [(0, oPoly K.k, 1024 * K.k), (0, K.oNtt, 1024)].any (subB0 w)) = true ∧
     (∀ i < K.k, i ≠ j → [((0 : Nat), oPoly (K.k + j), (1024 : Nat)), (0, K.oNtt, 1024)].all
       (sep0 (oPoly (K.k + i)) 1024) = true) ∧
-    [((0 : Nat), oPoly K.k, 1024 * K.k), (0, K.oNtt, 1024)].all (sep0 oCin K.ctLen) = true := by
+    [((0 : Nat), oPoly K.k, 1024 * K.k), (0, K.oNtt, 1024)].all (sep0 K.oCin K.ctLen) = true := by
   have hcin := hK.cin
   have u : USlots K := (by decide : ∀ k < 5, USlots (kOf k)) K.k (by have := hK.k4; omega_using [this])
   exact ⟨(u j hj).1, (u j hj).2, by
-    simp only [oCin, oA1] at hcin
+    simp only [KemLay.oCin, KemLay.oCt, oPoly] at hcin
     kdecide⟩
 
 section
@@ -446,19 +446,19 @@ include hp h₁ hj h
 
 theorem u1_ok : WP isa (.block (atMul .r3 .r28 .r26 K.uLen ++
       ([.li .r4 K.uLen, .li .r5 K.du] : List Instr) ++ slotAt .r6 .r26 (oPoly K.k))) s fun s' =>
-      Only s s' ∧ s'.gpr .r3 = (lay s₀ K).A 0 (oCin + K.uLen * j) ∧
+      Only s s' ∧ s'.gpr .r3 = (lay s₀ K).A 0 (K.oCin + K.uLen * j) ∧
       s'.gpr .r4 = BitVec.ofNat 64 (32 * K.du) ∧ s'.gpr .r5 = BitVec.ofNat 64 K.du ∧
       s'.gpr .r6 = (lay s₀ K).A 0 (oPoly (K.k + j)) := by
   have hK := hp.wf
   have hc := h.kx.ctx (by decide) h₁.env.ctx
-  have g28 : s.gpr .r28 = (lay s₀ K).A 0 oCin := by
+  have g28 : s.gpr .r28 = (lay s₀ K).A 0 K.oCin := by
     rw [h.kx.cs .r28 (by decide) (by decide), h₁.r28]
   refine WP.mono (uArgs_ok hK hc.r31 g28 h.r26) fun s' ⟨o, a3, a4, a5, a6⟩ => ⟨o, ?_, a4, a5, ?_⟩
   · rw [a3]; exact ptr_add _ _ _
   · rw [a6, slot_eq _ (by offs), show oPoly K.k + 1024 * j = oPoly (K.k + j) by offs]
 
 theorem u2_ok {s' : State} (o : Only s s')
-    (a3 : s'.gpr .r3 = (lay s₀ K).A 0 (oCin + K.uLen * j))
+    (a3 : s'.gpr .r3 = (lay s₀ K).A 0 (K.oCin + K.uLen * j))
     (a4 : s'.gpr .r4 = BitVec.ofNat 64 (32 * K.du)) (a5 : s'.gpr .r5 = BitVec.ofNat 64 K.du)
     (a6 : s'.gpr .r6 = (lay s₀ K).A 0 (oPoly (K.k + j))) : WP isa K.callDU s' (UB K s₀ j s) := by
   have hL := lay_ok hp
@@ -467,14 +467,14 @@ theorem u2_ok {s' : State} (o : Only s s')
   obtain ⟨-, -, c3⟩ := u_facts hK hj
   have u1 := Enc.uSlot (K := K) hj
   have hcin := hK.cin
-  have hcb : bytesAt s'.mem ((lay s₀ K).A 0 (oCin + K.uLen * j)) (32 * K.du) =
+  have hcb : bytesAt s'.mem ((lay s₀ K).A 0 (K.oCin + K.uLen * j)) (32 * K.du) =
       (((CT K s₀).drop (K.uLen * j)).take K.uLen) := by
     rw [o.mem, ← h₁.c, ← Lay.bytes_keep hL h.kx.frame
-      (h₁.env.ctx.sepAll0 (by simp only [oCin, oA1] at hcin ⊢; omega_using [hcin]) c3)
-      (by simp only [oCin, oA1] at hcin; omega_using [hcin]), bytesAt_slice _ _ u1, ptr_add]
+      (h₁.env.ctx.sepAll0 (by simp only [KemLay.oCin, KemLay.oCt, oPoly] at hcin ⊢; omega_using [hcin]) c3)
+      (by simp only [KemLay.oCin, KemLay.oCt, oPoly] at hcin; omega_using [hcin]), bytesAt_slice _ _ u1, ptr_add]
   refine hp.calls.du hL a3 a4 a5 a6 (.inl rfl)
-    (hc.sep00 (by simp only [oCin, oA1, KemLay.uLen] at hcin u1 ⊢; omega_using [u1, hcin]) (by offs)
-      (by have := hK.ct; simp only [oCin, oA1, KemLay.uLen, KemLay.oCt, oPoly] at hcin u1 this ⊢; omega_using [hj, this]))
+    (hc.sep00 (by simp only [KemLay.oCin, KemLay.oCt, oPoly, KemLay.uLen] at hcin u1 ⊢; omega_using [u1, hcin]) (by offs)
+      (by have := hK.ct; simp only [KemLay.oCin, KemLay.oCt, oPoly, KemLay.uLen] at hcin u1 this ⊢; omega_using [hj, this]))
     (mem_rd_wr hc.cw) hc.cw fun s'' k p => ⟨(o.x _ _).trans (k.x _), ?_⟩
   rw [hcb] at p; exact p
 
@@ -531,14 +531,14 @@ end
 /-- The regions decryption changes, apart from what `DD` keeps. -/
 abbrev DecF (K : KemLay) (sz : List Nat) : Prop :=
   [((0 : Nat), oPoly K.k, 1024 * K.k), (0, K.oNtt, 1024)].all (okDm K sz) = true ∧
-  [((0 : Nat), (2048 : Nat), 1024 * K.k)].all (okDm K sz) = true ∧ (dotW K).all (okDm K sz) = true ∧
+  [((0 : Nat), (1328 : Nat), 1024 * K.k)].all (okDm K sz) = true ∧ (dotW K).all (okDm K sz) = true ∧
   [((0 : Nat), K.oAcc, (1024 : Nat)), (0, K.oNtt, 1024)].all (okDm K sz) = true ∧
   [((0 : Nat), oPoly (3 * K.k), (1024 : Nat))].all (okDm K sz) = true ∧
   [((0 : Nat), oMsg, 32 * 1)].all (okDm K sz) = true
 
 theorem dec_f {K : KemLay} (hK : K.WF) :
     [((0 : Nat), oPoly K.k, 1024 * K.k), (0, K.oNtt, 1024)].all (okD K) = true ∧
-    [((0 : Nat), (2048 : Nat), 1024 * K.k)].all (okD K) = true ∧ (dotW K).all (okD K) = true ∧
+    [((0 : Nat), (1328 : Nat), 1024 * K.k)].all (okD K) = true ∧ (dotW K).all (okD K) = true ∧
     [((0 : Nat), K.oAcc, (1024 : Nat)), (0, K.oNtt, 1024)].all (okD K) = true ∧
     [((0 : Nat), oPoly (3 * K.k), (1024 : Nat))].all (okD K) = true ∧
     [((0 : Nat), oMsg, 32 * 1)].all (okD K) = true := by
@@ -561,7 +561,7 @@ theorem dU_done {s₁ s : State} (h₁ : DD K s₀ s₁) (h : UInv K s₀ s₁ K
 
 theorem dT_pre {s : State} (h : DD K s₀ s) :
     Ctx (lay s₀ K) s ∧ s.gpr .r30 = (lay s₀ K).A 2 0 ∧
-      sepAll (lay s₀ K).sizes (2, 0, 384 * K.k) [(0, 2048, 1024 * K.k)] = true ∧
+      sepAll (lay s₀ K).sizes (2, 0, 384 * K.k) [(0, 1328, 1024 * K.k)] = true ∧
       (lay s₀ K).buf 2 ∈ s.rd ++ s.wr := by
   have hK := hp.wf
   obtain ⟨-, -, w2, -, -⟩ := buf_wr hp
@@ -643,7 +643,7 @@ theorem vDArgs_ok (hK : K.WF) {s : State} {P C : Addr} (h31 : s.gpr .r31 = P) (h
 theorem dV1_ok {s : State} {f : Poly} (h : DV K s₀ f s) :
     WP isa (.block [.addi .r3 .r28 (K.uLen * K.k), .li .r4 K.vLen, .li .r5 K.dv,
       .addi .r6 .r31 (oPoly (3 * K.k))]) s fun s' => DV K s₀ f s' ∧
-      s'.gpr .r3 = (lay s₀ K).A 0 (oCin + K.uLen * K.k) ∧
+      s'.gpr .r3 = (lay s₀ K).A 0 (K.oCin + K.uLen * K.k) ∧
       s'.gpr .r4 = BitVec.ofNat 64 (32 * K.dv) ∧ s'.gpr .r5 = BitVec.ofNat 64 K.dv ∧
       s'.gpr .r6 = (lay s₀ K).A 0 (oPoly (3 * K.k)) :=
   WP.mono (vDArgs_ok hp.wf h.1.env.ctx.r31 h.1.r28) fun _ ⟨o, a3, a4, a5, a6⟩ =>
@@ -651,7 +651,7 @@ theorem dV1_ok {s : State} {f : Poly} (h : DV K s₀ f s) :
       by rw [a3]; exact ptr_add _ _ _, a4, a5, a6⟩
 
 theorem dV2_ok {s : State} {f : Poly} (h : DV K s₀ f s)
-    (a3 : s.gpr .r3 = (lay s₀ K).A 0 (oCin + K.uLen * K.k))
+    (a3 : s.gpr .r3 = (lay s₀ K).A 0 (K.oCin + K.uLen * K.k))
     (a4 : s.gpr .r4 = BitVec.ofNat 64 (32 * K.dv)) (a5 : s.gpr .r5 = BitVec.ofNat 64 K.dv)
     (a6 : s.gpr .r6 = (lay s₀ K).A 0 (oPoly (3 * K.k))) :
     WP isa K.callDU s fun s' => DV K s₀ f s' ∧
@@ -660,7 +660,7 @@ theorem dV2_ok {s : State} {f : Poly} (h : DV K s₀ f s)
   have hc := h.1.env.ctx
   have hcin := hK.cin
   have ect : K.ctLen = K.uLen * K.k + 32 * K.dv := rfl
-  have hcb : bytesAt s.mem ((lay s₀ K).A 0 (oCin + K.uLen * K.k)) (32 * K.dv) =
+  have hcb : bytesAt s.mem ((lay s₀ K).A 0 (K.oCin + K.uLen * K.k)) (32 * K.dv) =
       ((CT K s₀).drop (K.uLen * K.k)).take (32 * K.dv) := by
     rw [← h.1.c, bytesAt_slice _ _ (Nat.le_of_eq (ctLen_split K).symm), ptr_add]
   refine hp.calls.du (lay_ok hp) a3 a4 a5 a6 (.inr rfl)
@@ -796,7 +796,7 @@ theorem dk_slice {K : KemLay} {s₀ s : State} (h : DD K s₀ s) {k : Nat} (hk :
 abbrev HashF (K : KemLay) (sz : List Nat) : Prop :=
   sepAll sz (0, oMsg, 32) kRegs = true ∧ sepAll sz (2, 768 * K.k + 32, 32) kRegs = true ∧
   sepAll sz (0, oG, 64) kRegs = true ∧ sepAll sz (2, 768 * K.k + 64, 32) kRegs = true ∧
-  sepAll sz (0, oCin, 2048) kRegs = true ∧ sepAll sz (0, oKbar, 32) kRegs = true ∧
+  sepAll sz (0, K.oCin, 1568) kRegs = true ∧ sepAll sz (0, oKbar, 32) kRegs = true ∧
   (kRegs ++ [((0 : Nat), oG, (64 : Nat))]).all (okDm K sz) = true ∧
   (kRegs ++ [((0 : Nat), oKbar, (32 : Nat))]).all (okDm K sz) = true ∧
   sepAll sz (0, oMsg, 32) (kRegs ++ [((0 : Nat), oKbar, (32 : Nat))]) = true ∧
@@ -809,7 +809,7 @@ abbrev HashF (K : KemLay) (sz : List Nat) : Prop :=
 theorem hash_f {K : KemLay} (hK : K.WF) :
     sepAll (dSz K) (0, oMsg, 32) kRegs = true ∧ sepAll (dSz K) (2, 768 * K.k + 32, 32) kRegs = true ∧
     sepAll (dSz K) (0, oG, 64) kRegs = true ∧ sepAll (dSz K) (2, 768 * K.k + 64, 32) kRegs = true ∧
-    sepAll (dSz K) (0, oCin, K.ctLen) kRegs = true ∧ sepAll (dSz K) (0, oKbar, 32) kRegs = true ∧
+    sepAll (dSz K) (0, K.oCin, K.ctLen) kRegs = true ∧ sepAll (dSz K) (0, oKbar, 32) kRegs = true ∧
     (kRegs ++ [((0 : Nat), oG, (64 : Nat))]).all (okD K) = true ∧
     (kRegs ++ [((0 : Nat), oKbar, (32 : Nat))]).all (okD K) = true ∧
     sepAll (dSz K) (0, oMsg, 32) (kRegs ++ [((0 : Nat), oKbar, (32 : Nat))]) = true ∧
@@ -869,30 +869,30 @@ theorem hashG_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DD K s₀ 
   rw [← ptr_add]; exact r2
 
 theorem hashJ_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DD K s₀ s) :
-    WP isa (hash 136 0x1f [⟨.r30, 768 * K.k + 64, 32⟩, ⟨.r31, oCin, K.ctLen⟩] [⟨.r31, oKbar, 32⟩]) s
+    WP isa (hash 136 0x1f [⟨.r30, 768 * K.k + 64, 32⟩, ⟨.r31, K.oCin, K.ctLen⟩] [⟨.r31, oKbar, 32⟩]) s
       fun s' => DD K s₀ s' ∧ Frame ((lay s₀ K).RL (kRegs ++ [(0, oKbar, 32)])) s.mem s'.mem ∧
       bytesAt s'.mem ((lay s₀ K).A 0 oKbar) 32 = KB K s₀ := by
   have hK := hp.wf
   have hk4 := hK.k4
   obtain ⟨-, -, -, p4, p5, p6, -, w8, -, -, -, -, -, -, -⟩ := hash_f hK
-  have hin : ∀ p ∈ [(⟨.r30, 768 * K.k + 64, 32⟩ : Piece), ⟨.r31, oCin, K.ctLen⟩],
+  have hin : ∀ p ∈ [(⟨.r30, 768 * K.k + 64, 32⟩ : Piece), ⟨.r31, K.oCin, K.ctLen⟩],
       PieceOk (lay s₀ K) didx s false p := by
     intro p hp'
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hp'
     rcases hp' with rfl | rfl
     · exact pieceD hp h (.inl rfl) (by simp) (by show 768 * K.k + 64 < 32768; omega_using [hk4])
         (by show (32 : Nat) < 32768; decide) (by show 0 < (32 : Nat); decide) p4
-    · exact pieceD hp h (.inr rfl) (by simp) (by show oCin < 32768; decide)
+    · exact pieceD hp h (.inr rfl) (by simp) (by offs)
         (by show K.ctLen < 32768; have := ct_le hK; omega_using [this]) (by show 0 < K.ctLen; exact ct_pos hK) p5
   have hout : ∀ p ∈ [(⟨.r31, oKbar, 32⟩ : Piece)], PieceOk (lay s₀ K) didx s true p := by
     intro p hp'; rw [List.mem_singleton] at hp'; subst hp'
     exact pieceD hp h (.inr rfl) (fun _ => rfl) (by show oKbar < 32768; decide)
       (by show (32 : Nat) < 32768; decide) (by show 0 < (32 : Nat); decide) p6
   have hin' : (List.map ((lay s₀ K).pb didx s.mem)
-      [⟨.r30, 768 * K.k + 64, 32⟩, ⟨.r31, oCin, K.ctLen⟩]).flatten = zZ K s₀ ++ CT K s₀ := by
+      [⟨.r30, 768 * K.k + 64, 32⟩, ⟨.r31, K.oCin, K.ctLen⟩]).flatten = zZ K s₀ ++ CT K s₀ := by
     simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil]
     show bytesAt s.mem ((lay s₀ K).A 2 (768 * K.k + 64)) 32 ++
-      bytesAt s.mem ((lay s₀ K).A 0 oCin) K.ctLen = _
+      bytesAt s.mem ((lay s₀ K).A 0 K.oCin) K.ctLen = _
     rw [dk_slice h (by simp only [KemLay.dkLen]; omega_using []), h.c]; rfl
   refine WP.mono (hash_ok (idx := didx) VG.Proof.MlKem.rate136 (by decide) h.env.ctx
     (List.cons_ne_nil _ _) hin hout (List.pairwise_singleton _ _)) fun s' ⟨k', o'⟩ =>
@@ -926,9 +926,9 @@ structure DP (K : KemLay) (s₀ s : State) : Prop where
   env : DEnv K s₀ s
   r30 : s.gpr .r30 = (lay s₀ K).A 2 (384 * K.k)
   r29 : s.gpr .r29 = (lay s₀ K).A 0 oMsg
-  r28 : s.gpr .r28 = (lay s₀ K).A 0 oCin
+  r28 : s.gpr .r28 = (lay s₀ K).A 0 K.oCin
   r27 : s.gpr .r27 = (lay s₀ K).A 0 K.oCt
-  c : bytesAt s.mem ((lay s₀ K).A 0 oCin) K.ctLen = CT K s₀
+  c : bytesAt s.mem ((lay s₀ K).A 0 K.oCin) K.ctLen = CT K s₀
   m : bytesAt s.mem ((lay s₀ K).A 0 oMsg) 32 = MM K s₀
   k1 : bytesAt s.mem ((lay s₀ K).A 0 oG) 32 = K1 K s₀
   r1 : bytesAt s.mem ((lay s₀ K).A 0 oSigma) 32 = R1 K s₀
@@ -952,24 +952,24 @@ abbrev db (K : KemLay) : EB := ⟨2, 384 * K.k, 0, oMsg, 0, K.oCt⟩
 
 /-- The facts on the buffers of the re-encryption, with the sizes `sz` and the longest `c'`. -/
 abbrev EncF (K : KemLay) (sz : List Nat) : Prop :=
-  (encW0 K ++ [((0 : Nat), K.oCt, oCin - K.oCt)]).all (okWm K sz) = true ∧
-  [((0 : Nat), oCin, (2048 : Nat)), (0, oG, 32), (0, oKbar, 32)].all
-    (fun w => sepAll sz w (encW0 K ++ [((0 : Nat), K.oCt, oCin - K.oCt)])) = true ∧
+  (encW0 K ++ [((0 : Nat), K.oCt, K.oCin - K.oCt)]).all (okWm K sz) = true ∧
+  [((0 : Nat), K.oCin, (1568 : Nat)), (0, oG, 32), (0, oKbar, 32)].all
+    (fun w => sepAll sz w (encW0 K ++ [((0 : Nat), K.oCt, K.oCin - K.oCt)])) = true ∧
   sepAll sz (2, 384 * K.k, K.ekLen) (encW0 K) = true ∧ sepAll sz (0, oMsg, 32) (encW0 K) = true ∧
-  sepAll sz (0, K.oCt, oCin - K.oCt) (encW0 K) = true
+  sepAll sz (0, K.oCt, K.oCin - K.oCt) (encW0 K) = true
 
 theorem enc_f {K : KemLay} (hK : K.WF) : (encW K (db K)).all (okW K) = true ∧
-    [((0 : Nat), oCin, (K.ctLen : Nat)), (0, oG, 32), (0, oKbar, 32)].all
+    [((0 : Nat), K.oCin, (K.ctLen : Nat)), (0, oG, 32), (0, oKbar, 32)].all
       (fun w => sepAll (dSz K) w (encW K (db K))) = true ∧
     sepAll (dSz K) (2, 384 * K.k, K.ekLen) (encW0 K) = true ∧
     sepAll (dSz K) (0, oMsg, 32) (encW0 K) = true ∧
     sepAll (dSz K) (0, K.oCt, K.ctLen) (encW0 K) = true := by
   have sc := hK.scr
-  have hct : K.ctLen ≤ oCin - K.oCt := Nat.le_sub_of_add_le' hK.ct
+  have hct : K.ctLen ≤ K.oCin - K.oCt := Nat.le_sub_of_add_le' hK.ct
   obtain ⟨e1, e2, e3, e4, e5⟩ :=
     (by decide : ∀ k < 5, EncF (kOf k) (dSz (kOf k))) K.k (by have := hK.k4; omega_using [this])
   have hW : (encW0 K ++ [((0 : Nat), K.oCt, K.ctLen)]).all
-      (fun x => (encW0 K ++ [((0 : Nat), K.oCt, oCin - K.oCt)]).any (inB x)) = true := by
+      (fun x => (encW0 K ++ [((0 : Nat), K.oCt, K.oCin - K.oCt)]).any (inB x)) = true := by
     rw [List.all_append, Bool.and_eq_true]
     refine ⟨List.all_eq_true.mpr fun x hx =>
       List.any_eq_true.mpr ⟨x, List.mem_append_left _ hx, inB_refl x⟩, ?_⟩
@@ -1009,9 +1009,9 @@ abbrev C2 (K : KemLay) (s₀ : State) : List Byte :=
 /-- After the re-encryption. -/
 structure DQ (K : KemLay) (s₀ s : State) : Prop where
   env : DEnv K s₀ s
-  r28 : s.gpr .r28 = (lay s₀ K).A 0 oCin
+  r28 : s.gpr .r28 = (lay s₀ K).A 0 K.oCin
   r24 : s.gpr .r24 = if okEnc K.k (ρD K s₀) K.k then 1 else 0
-  c : bytesAt s.mem ((lay s₀ K).A 0 oCin) K.ctLen = CT K s₀
+  c : bytesAt s.mem ((lay s₀ K).A 0 K.oCin) K.ctLen = CT K s₀
   c2 : bytesAt s.mem ((lay s₀ K).A 0 K.oCt) K.ctLen = C2 K s₀
   k1 : bytesAt s.mem ((lay s₀ K).A 0 oG) 32 = K1 K s₀
   kb : bytesAt s.mem ((lay s₀ K).A 0 oKbar) 32 = KB K s₀
@@ -1036,7 +1036,7 @@ theorem reenc_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DP K s₀ 
   have er : rB (lay s₀ K) s = R1 K s₀ := h.r1
   obtain ⟨c1, c2, -, -, -⟩ := enc_f hK
   have sep : ∀ {o l : Nat},
-      ((0 : Nat), o, l) ∈ [((0 : Nat), oCin, (K.ctLen : Nat)), (0, oG, 32), (0, oKbar, 32)] →
+      ((0 : Nat), o, l) ∈ [((0 : Nat), K.oCin, (K.ctLen : Nat)), (0, oG, 32), (0, oKbar, 32)] →
       sepAll (lay s₀ K).sizes (0, o, l) (encW K (db K)) = true := fun hm =>
     List.all_eq_true.mp c2 _ hm
   refine WP.mono (encrypt_ok (encPre hp h)) fun s' ⟨kp, r24, ct⟩ =>
@@ -1053,8 +1053,8 @@ theorem reenc_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DP K s₀ 
 
 /-! ## The comparison and the selection -/
 
-theorem covers2 {L : Lay} {s : State} (hc : Ctx L s) {o o' l l' : Nat} (h : o + l ≤ 32768)
-    (h' : o' + l' ≤ 32768) : Covers [L.R 0 o l, L.R 0 o' l'] (s.rd ++ s.wr) :=
+theorem covers2 {L : Lay} {s : State} (hc : Ctx L s) {o o' l l' : Nat} (h : o + l ≤ 26624)
+    (h' : o' + l' ≤ 26624) : Covers [L.R 0 o l, L.R 0 o' l'] (s.rd ++ s.wr) :=
   fun a n ⟨r, hr, hcn⟩ => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -1075,8 +1075,8 @@ theorem cmp_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DQ K s₀ s)
     WP isa K.compare s (DR K s₀) := by
   have hc := h.env.ctx
   have hK := hp.wf
-  have hct : K.oCt + K.ctLen ≤ 32768 := Nat.le_trans hK.ct (by decide)
-  have hcin : oCin + K.ctLen ≤ 32768 := Nat.le_trans hK.cin (by decide)
+  have hct : K.oCt + K.ctLen ≤ 26624 := Nat.le_trans hK.ct (by offs)
+  have hcin : K.oCin + K.ctLen ≤ 26624 := hK.cin
   refine WP.mono (compare_ok hK (P := (lay s₀ K).ptr 0) hc.r31 h.r28
     (covers2 hc hcin hct)) fun s' ⟨cs, m, rd, wr, sp, eq⟩ => ?_
   have k : KeptX [.r26] ((lay s₀ K).RL []) s s' :=
@@ -1085,7 +1085,7 @@ theorem cmp_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DQ K s₀ s)
     by rw [cs .r24 (by decide) (by decide), h.r24], by rw [m]; exact h.c, by rw [m]; exact h.c2,
     by rw [m]; exact h.k1, by rw [m]; exact h.kb⟩, ?_⟩
   rw [eq]
-  show bytesAt s.mem ((lay s₀ K).A 0 oCin) K.ctLen = bytesAt s.mem ((lay s₀ K).A 0 K.oCt) K.ctLen ↔ _
+  show bytesAt s.mem ((lay s₀ K).A 0 K.oCin) K.ctLen = bytesAt s.mem ((lay s₀ K).A 0 K.oCt) K.ctLen ↔ _
   rw [h.c, h.c2]
 
 /-- After the mask. -/
@@ -1152,8 +1152,8 @@ theorem end_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DEnv K s₀ 
 
 theorem dd_of {K : KemLay} {s₀ s₂ s₃ : State} (hp : Pre K s₀) (h₂ : DEnv K s₀ s₂)
     (g30 : s₂.gpr .r30 = pDk s₀)
-    (c₂ : bytesAt s₂.mem ((lay s₀ K).A 0 oCin) K.ctLen = CT K s₀)
-    (h₃ : KeptX [.r28] [] s₂ s₃ ∧ s₃.gpr .r28 = s₂.gpr .r31 + BitVec.ofNat 64 oCin ∧
+    (c₂ : bytesAt s₂.mem ((lay s₀ K).A 0 K.oCin) K.ctLen = CT K s₀)
+    (h₃ : KeptX [.r28] [] s₂ s₃ ∧ s₃.gpr .r28 = s₂.gpr .r31 + BitVec.ofNat 64 K.oCin ∧
       s₃.mem = s₂.mem) : DD K s₀ s₃ :=
   ⟨h₂.keep hp (W := []) h₃.1 (by decide) rfl,
     by rw [h₃.1.cs .r30 (by decide) (by decide), g30], by rw [h₃.2.1, h₂.ctx.r31],
@@ -1168,7 +1168,7 @@ theorem correct {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
   obtain ⟨-, -, -, -, -, -, -, -, m1, m2, k2, r2, -, -, -⟩ := hash_f hK
   refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨h₁, g30, g28, c₁⟩ => ?_)
   refine WP.seq (WP.mono (copyC_ok hp h₁ g28 c₁) fun s₂ ⟨h₂, g30₂, c₂⟩ => ?_)
-  refine WP.seq (WP.mono ptr28_ok fun s₃ h₃ => ?_)
+  refine WP.seq (WP.mono (ptr28_ok hK) fun s₃ h₃ => ?_)
   have d₃ := dd_of hp h₂ (by rw [g30₂, g30]) c₂ h₃
   refine WP.seq (WP.mono (decrypt_ok hp d₃) fun s₄ ⟨d₄, m₄⟩ => ?_)
   refine WP.seq (WP.mono (hashG_ok hp d₄ m₄) fun s₅ ⟨d₅, f₅, k₅, r₅⟩ => ?_)

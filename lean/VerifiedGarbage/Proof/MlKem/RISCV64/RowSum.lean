@@ -476,9 +476,9 @@ abbrev RowWVec (K : KemLay) : Prop := ∀ j < K.k, (rowW K).all (sep0 (oPoly (K.
 /-- The facts on the offsets of `scratch` that a row's steps use. -/
 abbrev RowLF (K : KemLay) : Prop :=
   (rowW K).all (sep0 oSeed 32) = true ∧ [((0 : Nat), (1280 : Nat), (2 : Nat))].all (fun w => (rowW K).any (subB0 w)) = true ∧
-  K.oAcc + 1024 ≤ 32768 ∧ [((0 : Nat), (1280 : Nat), (2 : Nat))].all (sep0 K.oAcc 1024) = true ∧
-  K.oAhat + 1024 ≤ 32768 ∧ (oSeed + 34 ≤ K.oAhat ∨ K.oAhat + 1024 ≤ oSeed) ∧
-  K.oSample + 2048 ≤ 32768 ∧ (oSeed + 34 ≤ K.oSample ∨ K.oSample + 2048 ≤ oSeed) ∧
+  K.oAcc + 1024 ≤ 26624 ∧ [((0 : Nat), (1280 : Nat), (2 : Nat))].all (sep0 K.oAcc 1024) = true ∧
+  K.oAhat + 1024 ≤ 26624 ∧ (oSeed + 34 ≤ K.oAhat ∨ K.oAhat + 1024 ≤ oSeed) ∧
+  K.oSample + 2048 ≤ 26624 ∧ (oSeed + 34 ≤ K.oSample ∨ K.oSample + 2048 ≤ oSeed) ∧
   (K.oAhat + 1024 ≤ K.oSample ∨ K.oSample + 2048 ≤ K.oAhat) ∧
   [((0 : Nat), K.oAhat, (1024 : Nat)), (0, K.oSample, 2048), (1, 0, 1168)].all (fun w => (rowW K).any (subB0 w)) = true ∧
   [((0 : Nat), K.oAhat, (1024 : Nat)), (0, K.oSample, 2048), (1, 0, 1168)].all (sep0 K.oAcc 1024) = true ∧
@@ -688,7 +688,7 @@ theorem rowE_ok (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {s : State} (h :
     by rw [o'.cs .s4 (by decide), h.s4], by rw [m4, h.a1], by rw [o'.mem]; exact h.sel⟩, m3, m5, m6⟩
 
 theorem sel_sep (hK : K.WF) (c : Bool) {j : Nat} (hj : j < K.k) :
-    oSel K c j + 1024 ≤ 32768 ∧ (K.oAcc + 1024 ≤ oSel K c j ∨ oSel K c j + 1024 ≤ K.oAcc) ∧
+    oSel K c j + 1024 ≤ 26624 ∧ (K.oAcc + 1024 ≤ oSel K c j ∨ oSel K c j + 1024 ≤ K.oAcc) ∧
       (oSel K c j + 1024 ≤ K.oNtt ∨ K.oNtt + 1024 ≤ oSel K c j) := by
   cases c <;> simp only [oSel, Bool.false_eq_true, ite_false, ite_true] <;> offs
 

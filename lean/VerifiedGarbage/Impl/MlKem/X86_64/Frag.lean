@@ -29,10 +29,12 @@ the sponge functions' working space at 200 (640 bytes); the caller's
 callee-saved registers at 840 (48 bytes); a byte (`NB`, an index) at 896
 and the seed of `SampleNTT` (`SB`, 34 bytes) at 904; the output of `G` at
 1024 (64 bytes), of `H` at 1088 (32 bytes), the message of decapsulation
-at 1248 (32 bytes), and its key `K̄` at 1280 (32 bytes); the working space
-of the primitives at 2048 (2048 bytes); and polynomials of 1024 bytes from
-4096 (`P k`), where each parameter set places the matrix, the outputs of
-`PRF₂` and the working space of their computation (`Kem`).
+at 1248 (32 bytes), and its key `K̄` at 1280 (32 bytes); the outputs of
+`PRF₂` at 1344 (at most 1152 bytes); and polynomials of 1024 bytes from 2560
+(`P k`), where each parameter set places the matrix and the working space of
+its computation (`Kem`). While `Â` is sampled, before any of those outputs or
+of the first two polynomials is written, the working space of `SampleNTT` is
+at 2048 (2048 bytes).
 -/
 
 @[expose] public section
@@ -55,7 +57,7 @@ def oM : Nat := 1248
 def oKB : Nat := 1280
 def oSS : Nat := 2048
 /-- Polynomial `k`. -/
-def oP (k : Nat) : Nat := 4096 + 1024 * k
+def oP (k : Nat) : Nat := 2560 + 1024 * k
 
 /-- `scratch + off`. -/
 abbrev sc (off : Nat) : Ptr := (.rbx, off)

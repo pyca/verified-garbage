@@ -211,7 +211,7 @@ theorem setup_ok {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
   have hK := hp.wf
   have scr := hK.scr
   obtain ⟨w0, -, -, -⟩ := buf_wr hp
-  obtain wS : ∀ {o n : Nat}, o + n ≤ 32768 → InRegions s₀.wr (pScr s₀ + BitVec.ofNat 64 o) n := fun h =>
+  obtain wS : ∀ {o n : Nat}, o + n ≤ 26624 → InRegions s₀.wr (pScr s₀ + BitVec.ofNat 64 o) n := fun h =>
     Lay.covers w0 (by simp only [lay, Lay.size, List.getD_cons_zero]; omega_using [scr, h]) _ _
       ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
   rw [KemLay.kgSetup, WP.block_append_iff]
@@ -435,7 +435,7 @@ structure KRow (K : KemLay) (s₀ : State) (i : Nat) (s : State) : Prop where
 
 /-- What a row changes. -/
 abbrev rowK (K : KemLay) (i : Nat) : List (Nat × Nat × Nat) :=
-  [(0, 1280, 16), (0, K.oAcc, 3072), (0, K.oSample, 3072), (0, oA1, 5776), (1, 0, 48), (0, K.oAcc, 1024),
+  [(0, 1280, 16), (0, K.oAcc, 3072), (0, K.oSample, 4752), (1, 0, 48), (0, K.oAcc, 1024),
     (3, 384 * i, 384)]
 
 /-- `rowK_ok` with the sizes `sz` of the buffers. -/
@@ -732,8 +732,8 @@ theorem dk_split (K : KemLay) (m : Mem) (q : Addr) :
 /-- What a region of `KEnv` must be apart from, with the sizes `sz` of the buffers. -/
 abbrev okWz (sz : List Nat) (w : Nat × Nat × Nat) : Bool := sepB sz (0, 840, 72) w && sepB sz (2, 0, 64) w
 
-theorem okWz_scr {K : KemLay} {W : List (Nat × Nat × Nat)} (h : W.all (okWz (32768 :: (kSz K).tail)) = true)
-    (hs : 32768 ≤ K.scratch) : W.all (okW K) = true :=
+theorem okWz_scr {K : KemLay} {W : List (Nat × Nat × Nat)} (h : W.all (okWz (26624 :: (kSz K).tail)) = true)
+    (hs : 26624 ≤ K.scratch) : W.all (okW K) = true :=
   List.all_eq_true.mpr fun w hw => by
     have := List.all_eq_true.mp h w hw
     simp only [okWz, okW, Bool.and_eq_true] at this ⊢
