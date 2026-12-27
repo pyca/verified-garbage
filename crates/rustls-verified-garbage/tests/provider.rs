@@ -23,9 +23,9 @@ fn providers() {
     };
     let groups = [
         kx_group::X25519MLKEM768,
+        kx_group::SECP384R1,
         kx_group::X25519,
         kx_group::SECP256R1,
-        kx_group::SECP384R1,
     ];
     assert_eq!(names(&p.kx_groups), names(&groups));
     assert!(DEFAULT_TLS13_PROVIDER.tls12_cipher_suites.is_empty());

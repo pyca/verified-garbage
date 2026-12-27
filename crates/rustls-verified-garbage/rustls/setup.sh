@@ -4,7 +4,8 @@
 # (default: the workspace's target/rustls), and applies each patch here to
 # it: `tests.patch` gives rustls's API test suite a
 # `tests_with_verified_garbage` module, which runs it with this provider,
-# and `bench.patch` gives rustls-bench a `verified-garbage` provider.
+# `bench.patch` gives rustls-bench a `verified-garbage` provider, and
+# `kx-order.patch` backports the order of rustls's default groups.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 dir=${1:-$here/../../target/rustls}

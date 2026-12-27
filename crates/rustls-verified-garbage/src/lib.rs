@@ -155,8 +155,8 @@ pub mod cipher_suite {
 /// The key exchange groups this provider supports.
 ///
 /// The default providers offer [`X25519MLKEM768`](kx_group::X25519MLKEM768),
-/// [`X25519`](kx_group::X25519), [`SECP256R1`](kx_group::SECP256R1) and
-/// [`SECP384R1`](kx_group::SECP384R1), in that order of preference.
+/// [`SECP384R1`](kx_group::SECP384R1), [`X25519`](kx_group::X25519) and
+/// [`SECP256R1`](kx_group::SECP256R1), in that order of preference.
 pub mod kx_group {
     pub use super::kx::{
         ALL_KX_GROUPS, MLKEM768, MLKEM1024, SECP256R1, SECP256R1MLKEM768, SECP384R1, X25519,

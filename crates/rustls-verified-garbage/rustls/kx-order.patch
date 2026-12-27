@@ -1,0 +1,149 @@
+Backport of rustls 02d17331b6e9aedfb4862b7f32ea5dae81fcbc6c, "Prefer P-384 for
+classical key exchange", which this provider's defaults follow. It is in
+0.24.0-dev.4: delete this patch when moving to that release.
+
+diff --git a/rustls-aws-lc-rs/src/kx.rs b/rustls-aws-lc-rs/src/kx.rs
+index b5f34483..8a44259e 100644
+--- a/rustls-aws-lc-rs/src/kx.rs
++++ b/rustls-aws-lc-rs/src/kx.rs
+@@ -18,19 +18,19 @@ use rustls::error::{Error, PeerMisbehaved};
+ /// in hybrid with X25519.
+ pub static DEFAULT_KX_GROUPS: &[&dyn SupportedKxGroup] = &[
+     X25519MLKEM768,
++    SECP384R1,
+     #[cfg(not(feature = "fips"))]
+     X25519,
+     SECP256R1,
+-    SECP384R1,
+ ];
+ 
+ /// A list of all the key exchange groups supported by this provider.
+ pub static ALL_KX_GROUPS: &[&dyn SupportedKxGroup] = &[
+     X25519MLKEM768,
+     SECP256R1MLKEM768,
++    SECP384R1,
+     X25519,
+     SECP256R1,
+-    SECP384R1,
+     MLKEM768,
+     MLKEM1024,
+ ];
+diff --git a/rustls-ring/src/kx.rs b/rustls-ring/src/kx.rs
+index 026eab59..46fc6ae0 100644
+--- a/rustls-ring/src/kx.rs
++++ b/rustls-ring/src/kx.rs
+@@ -14,7 +14,7 @@ use rustls::error::{Error, PeerMisbehaved};
+ pub static DEFAULT_KX_GROUPS: &[&dyn SupportedKxGroup] = ALL_KX_GROUPS;
+ 
+ /// A list of all the key exchange groups supported by this provider.
+-pub static ALL_KX_GROUPS: &[&dyn SupportedKxGroup] = &[X25519, SECP256R1, SECP384R1];
++pub static ALL_KX_GROUPS: &[&dyn SupportedKxGroup] = &[SECP384R1, X25519, SECP256R1];
+ 
+ /// A key-exchange group supported by *ring*.
+ struct KxGroup {
+diff --git a/rustls-test/tests/api/api.rs b/rustls-test/tests/api/api.rs
+index 78996925..b4ecaf69 100644
+--- a/rustls-test/tests/api/api.rs
++++ b/rustls-test/tests/api/api.rs
+@@ -39,7 +39,7 @@ use rustls_test::{
+     server_name, transfer, transfer_altered, unsafe_plaintext_crypto_provider,
+ };
+ 
+-use super::{provider, provider_is_aws_lc_rs, provider_is_fips, provider_is_ring};
++use super::{provider, provider_is_fips, provider_is_ring};
+ 
+ #[test]
+ fn alpn() {
+@@ -1328,10 +1328,9 @@ fn negotiated_ciphersuite_server_ignoring_client_preference() {
+ }
+ 
+ fn expected_kx_for_version(version: ProtocolVersion) -> NamedGroup {
+-    match (version, provider_is_aws_lc_rs(), provider_is_fips()) {
+-        (ProtocolVersion::TLSv1_3, true, _) => NamedGroup::X25519MLKEM768,
+-        (_, _, true) => NamedGroup::secp256r1,
+-        (_, _, _) => NamedGroup::X25519,
++    match (version, super::provider_is_aws_lc_rs()) {
++        (ProtocolVersion::TLSv1_3, true) => NamedGroup::X25519MLKEM768,
++        _ => NamedGroup::secp384r1,
+     }
+ }
+ 
+@@ -1909,15 +1908,18 @@ fn tls13_packed_handshake() {
+     // regression test for https://github.com/rustls/rustls/issues/2040
+     // (did not affect the buffered api)
+     let client_config = Arc::new(
+-        ClientConfig::builder(unsafe_plaintext_crypto_provider(provider::DEFAULT_PROVIDER))
+-            .dangerous()
+-            // the recorded server flight staples an OCSP response
+-            .with_custom_certificate_verifier(Arc::new(
+-                MockServerVerifier::rejects_certificate(CertificateError::UnknownIssuer.into())
+-                    .requesting_ocsp_response(),
+-            ))
+-            .with_no_client_auth()
+-            .unwrap(),
++        ClientConfig::builder(unsafe_plaintext_crypto_provider(CryptoProvider {
++            kx_groups: Cow::Owned(vec![provider::kx_group::X25519]),
++            ..provider::DEFAULT_PROVIDER
++        }))
++        .dangerous()
++        // the recorded server flight staples an OCSP response
++        .with_custom_certificate_verifier(Arc::new(
++            MockServerVerifier::rejects_certificate(CertificateError::UnknownIssuer.into())
++                .requesting_ocsp_response(),
++        ))
++        .with_no_client_auth()
++        .unwrap(),
+     );
+ 
+     let mut client_output = Vec::new();
+diff --git a/rustls-test/tests/api/kx.rs b/rustls-test/tests/api/kx.rs
+index d1317476..11e561a8 100644
+--- a/rustls-test/tests/api/kx.rs
++++ b/rustls-test/tests/api/kx.rs
+@@ -629,7 +629,7 @@ fn hybrid_kx_component_share_offered_but_server_chooses_something_else() {
+     let kt = KeyType::default();
+     let client_config = ClientConfig::builder(
+         CryptoProvider {
+-            kx_groups: Cow::Owned(vec![&FakeHybrid, provider::kx_group::SECP384R1]),
++            kx_groups: Cow::Owned(vec![&FakeHybrid, provider::kx_group::SECP256R1]),
+             ..provider::DEFAULT_PROVIDER
+         }
+         .into(),
+diff --git a/rustls-test/tests/api/resume.rs b/rustls-test/tests/api/resume.rs
+index ad30c570..ba154392 100644
+--- a/rustls-test/tests/api/resume.rs
++++ b/rustls-test/tests/api/resume.rs
+@@ -207,14 +207,9 @@ fn resumption_combinations() {
+ }
+ 
+ fn expected_kx_for_version(version: ProtocolVersion) -> NamedGroup {
+-    match (
+-        version,
+-        super::provider_is_aws_lc_rs(),
+-        super::provider_is_fips(),
+-    ) {
+-        (ProtocolVersion::TLSv1_3, true, _) => NamedGroup::X25519MLKEM768,
+-        (_, _, true) => NamedGroup::secp256r1,
+-        (_, _, _) => NamedGroup::X25519,
++    match (version, super::provider_is_aws_lc_rs()) {
++        (ProtocolVersion::TLSv1_3, true) => NamedGroup::X25519MLKEM768,
++        _ => NamedGroup::secp384r1,
+     }
+ }
+ 
+diff --git a/rustls/src/manual/defaults.rs b/rustls/src/manual/defaults.rs
+index ae126e0a..c0b3c6d9 100644
+--- a/rustls/src/manual/defaults.rs
++++ b/rustls/src/manual/defaults.rs
+@@ -11,11 +11,6 @@ However, if you know your application will run on a platform without that, you s
+ _definitely_ change the default order to prefer chacha20-poly1305: both the performance and
+ the implementation security will be improved.  We think this is an uncommon case.
+ 
+-### Why is x25519 preferred for key exchange over nistp256?
+-
+-Both provide roughly the same classical security level, but x25519 has better performance and
+-it's _much_ more likely that both peers will have good quality implementations.
+-
+ ### About the post-quantum-secure key exchange `X25519MLKEM768`
+ 
+ [X25519MLKEM768][RFC10024] -- a hybrid[^1], post-quantum-secure[^2] key exchange
