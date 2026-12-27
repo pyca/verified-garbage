@@ -418,7 +418,7 @@ theorem slotsI : SlotsOk parI 8 32 23 [(5888, 32)] := ⟨by decide, by decide, b
 def UI : List (Option (List Nat)) := List.replicate 23 none
 
 /-- The checks of the comb step's items, by the kernel. -/
-theorem combOkI : (combChkI = true ∧ slotItems.2 = (23, 21)) ∧ decide (IOk parI 8 23 [(5888, 32)] UI itemsC) = true := by
+theorem combOkI : (combChkI = true ∧ slotItems.2 = (23, 10)) ∧ decide (IOk parI 8 23 [(5888, 32)] UI itemsC) = true := by
   lit_decide
 
 theorem prodsI : Prods parI p 8 8 [(5888, 32)] (carI ++ sqrI) (car2I ++ mulI) := fldI.prods
@@ -490,7 +490,7 @@ theorem run_full (E₀ : Nat → Nat → Fin m) : ∀ l : List CSt, wfL l = true
 
 /-- After the items, their result slot holds the comb's sum of the inputs `E₀`, whatever the slots held before. -/
 theorem comb_valI (E₀ : Nat → Nat → Fin m) (x : Nat → Nat → Fin m) :
-    ∀ k < 3, iVals E₀ x itemsC 21 k = (CV.fin E₀).getD k 0 := by
+    ∀ k < 3, iVals E₀ x itemsC 10 k = (CV.fin E₀).getD k 0 := by
   obtain ⟨hchk, hsp⟩ := combOkI.1
   simp only [combChkI, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, decide_eq_true_eq] at hchk
   obtain ⟨⟨⟨hp, hl⟩, hin⟩, hw⟩ := hchk
@@ -507,12 +507,12 @@ theorem comb_valI (E₀ : Nat → Nat → Fin m) (x : Nat → Nat → Fin m) :
   have hsv : ∀ v < 32, ∀ k < 4, E₀ v k = run E₀ prog.1 v k := fun v hv k _ =>
     (run_in E₀ hv prog.1 (fun st h => (wfL_mem _ hw st h).2) k).symm
   have hI := items_run hsv _ _ hp hst h0
-  have hl' : (iLabAfter (List.replicate slotItems.2.1 none) orderP itemsC).getD 21 none = some prog.2 := by
-    rw [show (21 : Nat) = slotItems.2.2 by rw [hsp]]; exact hl
+  have hl' : (iLabAfter (List.replicate slotItems.2.1 none) orderP itemsC).getD 10 none = some prog.2 := by
+    rw [show (10 : Nat) = slotItems.2.2 by rw [hsp]]; exact hl
   have hwp := (comb_wp E₀).2.2
   have hpr : prog = ((comb.run {}).2.body, (comb.run {}).1) := by unfold prog; rfl
   intro k hk
-  rw [hI 21 prog.2 hl' k (by omega), hpr]
+  rw [hI 10 prog.2 hl' k (by omega), hpr]
   generalize comb.run {} = c at hwp ⊢
   exact hwp k hk
 

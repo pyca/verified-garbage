@@ -3,19 +3,21 @@ module
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Tree
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Comb
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384HComb
-public import VerifiedGarbage.Impl.P384.HComb68Table
+public import VerifiedGarbage.Impl.P384.HComb64Table
+public import VerifiedGarbage.Impl.Weierstrass.TCombWords
 
 /-!
-# P-384 on x86-64 with AVX512_IFMA: `[k]G` by the comb of eight tables
+# P-384 on x86-64 with AVX512_IFMA: `[k]G` by the comb of four lanes
 
 `[k]G` for a secret `k`, by crypto-notes' comb (note 2, `P384Tree.lean`): four lanes, each the sum of 16 entries of
-the eight tables of `hcomb68` (`VG_P384_COMB8`, by columns of 48-bit limbs, then the selection's constants,
-`CombSel.consts`), for `B = k + (2^384 - 1 - n) / 2`, joined by three quad-add steps.
+Hamburg's signed comb's tables (`VG_P384_HCOMB64`, by columns of words, which the other implementations of `[k]G` read
+too), eight combs in two rounds, for `B = k + (2^384 - 1 - n) / 2`; lanes `k` and `k + 2` joined by a chord, and the two
+sums by one quad-add step.
 
-The working space: `B` at `BOFF`, the products' constants at `KI` (`r10`), and the program of items (`slotItems`),
-each input selected just before its first use, in the 23 slots of 256 bytes from `WIN` on, where `rdi` points
-while they run. Its result, slot 21, goes to `zmm0`–`zmm7`, and `toR` converts it, with the constants written
-again at `Comb.KC`, where it reads them (`toR`).
+The working space: `B` at `BOFF`, the products' constants at `KI` (`r10`), the selection's at `KS8`
+(`CombSel.consts`), and the program of items (`slotItems`), each input selected just before its first use, in the 23
+slots of 256 bytes from `WIN` on, where `rdi` points while they run. Its result, slot `slotItems.2.2`, goes to
+`zmm0`–`zmm7`, and `toR` converts it, with the constants written again at `Comb.KC`, where it reads them (`toR`).
 
 No instruction writes `zmm10`.
 -/
@@ -28,32 +30,23 @@ open VG VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64 VG.Impl.Weierstrass VG.Impl.W
 open VG.Impl.Fe48.X86_64.SlotProg (ldV)
 open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
 
-/-- Where `B` is (seven words), the products' constants (30 words), and the slots. -/
+/-- Where `B` is (seven words), the products' constants (30 words), the selection's (17 words), and the slots. -/
 def BOFF : Nat := 1696
 def KI : Nat := 1760
+def KS8 : Nat := 2000
 def WIN : Nat := 2240
 
-/-- The result's slot, from `WIN`. -/
-def RES : Nat := 256 * 21
+/-- The result's slot, from `WIN`: slot 10, `slotItems.2.2`, as the proof checks. -/
+def RES : Nat := 256 * 10
 
-/-- Limb `j` of `z`, in 48 bits. -/
-def limb (z j : Nat) : Nat := z / 2 ^ (48 * j) % 2 ^ 48
+/-- `VG_P384_HCOMB64`: the tables by columns of words. -/
+def words : List (BitVec 64) := tcombWordsCols 6 Impl.P384.hcomb64
 
-/-- The tables by columns: table `c`, then column `l` (`x`'s limbs, then `y`'s), then entry `e`. -/
-def cols (tbl : List (List (Nat × Nat))) : List Nat :=
-  (List.range 8).flatMap fun c => (List.range 16).flatMap fun l => (List.range 32).map fun e =>
-    let pt := (tbl.getD c []).getD e (0, 0)
-    limb (if l < 8 then pt.1 else pt.2) (l % 8)
-
-/-- `VG_P384_COMB8`: the tables, then the selection's constants. -/
-def words : List (BitVec 64) :=
-  (cols Impl.P384.hcomb68 ++ CombSel.consts Spec.P384.p).map (BitVec.ofNat 64)
-
-/-- `B` from `k`, the constants for the products and their pointer `r10`, the tables' `r9`, `B`'s `r11`, and `rdi` at
-the slots. -/
+/-- `B` from `k`, the constants for the products and their pointer `r10`, the selection's, the tables' `r9`, `B`'s
+`r11`, and `rdi` at the slots. -/
 def init : List Instr :=
-  WinCfg.addConst 6 Comb.KS BOFF HComb.c0 ++ setConst 30 KI knum ++
-    [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KI)), .leaSym .r9 "VG_P384_COMB8",
+  WinCfg.addConst 6 Comb.KS BOFF HComb.c0 ++ setConst 30 KI knum ++ setConst 17 KS8 (CombSel.constsNum Spec.P384.p) ++
+    [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KI)), .leaSym .r9 "VG_P384_HCOMB64",
       .mov .r11 (.reg .rdi), .alu .add .r11 (.imm (BitVec.ofNat 32 BOFF)), .alu .add .rdi (.imm (BitVec.ofNat 32 WIN))]
 
 /-- The result to `zmm0`–`zmm7`, `rdi` back, and the constants where `toR` reads them. -/

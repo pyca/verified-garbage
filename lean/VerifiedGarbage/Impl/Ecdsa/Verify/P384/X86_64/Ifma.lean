@@ -27,11 +27,11 @@ open VG.Impl.Fe48.X86_64 (Vec)
 def p384vxi : Cfg := { p384vx with invIfma := true }
 
 /-- `p384vxi` with the tables of constants of its points' functions, ECDH's comb (`VG_P384_ECDH_IFMA`) and
-`vg_p384_mul_base_ifma`'s (`VG_P384_COMB8`), rather than the joint method's. -/
+`vg_p384_mul_base_ifma`'s (`VG_P384_HCOMB64`), rather than the joint method's. -/
 def p384vxc : Cfg :=
   { p384vxi with
     gtab := none
-    xtabs := [("VG_P384_COMB8", Impl.Fe48.X86_64.P384.Comb8.words),
+    xtabs := [("VG_P384_HCOMB64", Impl.Fe48.X86_64.P384.Comb8.words),
       (Impl.Fe48.X86_64.P384EcdhWin.constsName, Impl.Fe48.X86_64.P384EcdhWin.constsWords)] }
 
 section CombPoints

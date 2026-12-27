@@ -15,7 +15,9 @@ import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
-import VerifiedGarbage.Proof.P384.HComb68
+public import VerifiedGarbage.Proof.P384.HComb64
+import VerifiedGarbage.Proof.Weierstrass.TCombCols
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.P384.HComb
 import VerifiedGarbage.Proof.Framework.PowLit
 import VerifiedGarbage.Proof.P384.Order
@@ -67,9 +69,9 @@ theorem words_of {m : Mem} {o n x : Nat} (h : wordsVal m base o n = x) {i : Nat}
   rw [← wordsVal_word (o := o) hi, h, BitVec.toNat_ofNat, Nat.mod_mod]
 
 theorem ptr8_ok (s : State) : WP isa (.block [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KI)),
-    .leaSym .r9 "VG_P384_COMB8", .mov .r11 (.reg .rdi), .alu .add .r11 (.imm (BitVec.ofNat 32 BOFF)),
+    .leaSym .r9 "VG_P384_HCOMB64", .mov .r11 (.reg .rdi), .alu .add .r11 (.imm (BitVec.ofNat 32 BOFF)),
     .alu .add .rdi (.imm (BitVec.ofNat 32 WIN))]) s fun t =>
-    (t.gpr .r10 = s.gpr .rdi + BitVec.ofNat 64 1760 ∧ t.gpr .r9 = s.syms "VG_P384_COMB8" ∧
+    (t.gpr .r10 = s.gpr .rdi + BitVec.ofNat 64 1760 ∧ t.gpr .r9 = s.syms "VG_P384_HCOMB64" ∧
       t.gpr .r11 = s.gpr .rdi + BitVec.ofNat 64 1696 ∧ t.gpr .rdi = s.gpr .rdi + BitVec.ofNat 64 2240 ∧ t.mem = s.mem) ∧
       KeepRegs [.r10, .r9, .r11, .rdi] s t := by
   refine wpk _ ?_ rfl
@@ -80,13 +82,13 @@ theorem ptr8_ok (s : State) : WP isa (.block [.mov .r10 (.reg .rdi), .alu .add .
   all_goals rfl
 
 /-- What the set-up writes. -/
-def initW : List (Nat × Nat) := [(1696, 56), (1760, 240)]
+def initW : List (Nat × Nat) := [(1696, 56), (1760, 240), (2000, 136)]
 
 theorem init8_ok {s : State} (hs : Scr s base 8192) :
     WP isa (.block init) s fun t =>
       wordsVal t.mem base BOFF 7 = wordsVal s.mem base 1552 6 + P384.HComb.c0 ∧ wordsVal t.mem base KI 30 = P384.knum ∧
-      t.gpr .rdi = base + BitVec.ofNat 64 2240 ∧ t.gpr .r10 = base + BitVec.ofNat 64 1760 ∧
-      t.gpr .r9 = s.syms "VG_P384_COMB8" ∧ t.gpr .r11 = base + BitVec.ofNat 64 1696 ∧ t.syms = s.syms ∧
+      wordsVal t.mem base KS8 17 = P384.CombSel.constsNum Spec.P384.p ∧ t.gpr .rdi = base + BitVec.ofNat 64 2240 ∧ t.gpr .r10 = base + BitVec.ofNat 64 1760 ∧
+      t.gpr .r9 = s.syms "VG_P384_HCOMB64" ∧ t.gpr .r11 = base + BitVec.ofNat 64 1696 ∧ t.syms = s.syms ∧
       KeepRegs [.rax, .r8, .r10, .r9, .r11, .rdi] s t ∧ Unch base initW s.mem t.mem := by
   have hn := hs.nowrap
   unfold init
@@ -99,93 +101,73 @@ theorem init8_ok {s : State} (hs : Scr s base 8192) :
   refine WP.mono_syms (setConst_ok ha (n := 30) (o := KI) (x := P384.knum) (by decide) (by decide +kernel))
     fun b ⟨bv, kb, Ob⟩ sb => ?_
   have hb := ha.of_keepRegs kb (by decide)
-  refine WP.mono_syms (ptr8_ok b) fun t ⟨⟨t10, t9, t11, tdi, tm⟩, kt⟩ sy => ?_
-  refine ⟨?_, by rw [tm]; exact bv, by rw [tdi, hb.rdi], by rw [t10, hb.rdi], by rw [t9, sb, sa], by rw [t11, hb.rdi],
-    by rw [sy, sb, sa], ((ka.mono (by decide)).trans (kb.mono (by decide))).trans (kt.mono (by decide)),
-    by rw [tm]; exact (Oa.unch.trans Ob.unch).cover (by decide)⟩
-  rw [tm, Ob.unch.wordsVal (by decide) (by unfold BOFF; omega)]
-  exact av
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (setConst_ok hb (n := 17) (o := KS8) (x := P384.CombSel.constsNum Spec.P384.p) (by decide)
+    (by decide +kernel)) fun c ⟨cv, kc, Oc⟩ sc => ?_
+  have hc := hb.of_keepRegs kc (by decide)
+  refine WP.mono_syms (ptr8_ok c) fun t ⟨⟨t10, t9, t11, tdi, tm⟩, kt⟩ sy => ?_
+  refine ⟨?_, ?_, by rw [tm]; exact cv, by rw [tdi, hc.rdi], by rw [t10, hc.rdi], by rw [t9, sc, sb, sa],
+    by rw [t11, hc.rdi], by rw [sy, sc, sb, sa],
+    (((ka.mono (by decide)).trans (kb.mono (by decide))).trans (kc.mono (by decide))).trans (kt.mono (by decide)),
+    by rw [tm]; exact ((Oa.unch.trans Ob.unch).trans Oc.unch).cover (by decide)⟩
+  · rw [tm, Oc.unch.wordsVal (by decide) (by unfold BOFF; omega), Ob.unch.wordsVal (by decide) (by unfold BOFF; omega)]
+    exact av
+  · rw [tm, Oc.unch.wordsVal (by decide) (by unfold KI; omega)]
+    exact bv
 
 /-! ## The tables -/
 
-theorem flatMap_len {α : Type} (f : Nat → List α) (m : Nat) (hf : ∀ i, (f i).length = m) :
-    ∀ n, ((List.range n).flatMap f).length = m * n
-  | 0 => rfl
-  | n + 1 => by
-    rw [List.range_succ, List.flatMap_append, List.length_append, flatMap_len f m hf n, List.flatMap_singleton, hf,
-      Nat.mul_succ]
+theorem words_len : words.length = 6144 := by decide +kernel
 
-theorem flatMap_getD {α : Type} (f : Nat → List α) (m : Nat) (hf : ∀ i, (f i).length = m) (d : α) :
-    ∀ n i j, i < n → j < m → ((List.range n).flatMap f).getD (m * i + j) d = (f i).getD j d
-  | 0, _, _, h, _ => absurd h (Nat.not_lt_zero _)
-  | n + 1, i, j, hi, hj => by
-    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
-    have hl := flatMap_len f m hf n
-    by_cases e : i < n
-    · have hlt : m * i + j < m * n := Nat.lt_of_lt_of_le (Nat.add_lt_add_left hj _)
-        (by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ e)
-      rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [hl]; exact hlt), ← List.getD_eq_getElem?_getD]
-      exact flatMap_getD f m hf d n i j e hj
-    · obtain rfl : i = n := by omega
-      rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by rw [hl]; exact Nat.le_add_right _ _), hl,
-        Nat.add_sub_cancel_left, ← List.getD_eq_getElem?_getD]
+theorem wordOf_wd (v w : Nat) : Impl.Weierstrass.wordOf v w = P384.CombSel.wd v w := by
+  apply BitVec.eq_of_toNat_eq
+  rw [Impl.Weierstrass.wordOf, P384.CombSel.wd, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, Nat.mod_mod]
 
-/-- The tables' words by columns: table `c`, column `l`, entry `e`. -/
-theorem cols_getD (tbl : List (List (Nat × Nat))) {c l e : Nat} (hc : c < 8) (hl : l < 16) (he : e < 32) :
-    (cols tbl).getD (512 * c + (32 * l + e)) 0 =
-      limb (if l < 8 then (combAt tbl c e).1 else (combAt tbl c e).2) (l % 8) := by
-  unfold cols
-  rw [flatMap_getD _ 512 (fun _ => by rw [flatMap_len _ 32 (fun _ => by simp) 16]) 0 8 c _ hc (by omega),
-    flatMap_getD _ 32 (fun _ => by simp) 0 16 l e hl he, List.getD_eq_getElem?_getD, List.getElem?_map,
-    List.getElem?_range he]
-  rfl
-
-theorem cols_len : (cols Impl.P384.hcomb68).length = 4096 :=
-  flatMap_len _ 512 (fun _ => by rw [flatMap_len _ 32 (fun _ => by simp) 16]) 8
-
-theorem words_len : words.length = 4096 + 112 := by
-  unfold words; rw [List.length_map, List.length_append, cols_len]; rfl
-
-theorem words_cols {i : Nat} (hi : i < 4096) : words.getD i 0 = BitVec.ofNat 64 ((cols Impl.P384.hcomb68).getD i 0) := by
-  have hl : (cols Impl.P384.hcomb68).length = 4096 :=
-    flatMap_len _ 512 (fun _ => by rw [flatMap_len _ 32 (fun _ => by simp) 16]) 8
-  unfold words
-  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_append_left (by rw [hl]; exact hi),
-    List.getD_eq_getElem?_getD]
-  cases (cols Impl.P384.hcomb68)[i]? <;> rfl
-
-theorem words_consts {i : Nat} (hi : i < 112) :
-    words.getD (4096 + i) 0 = BitVec.ofNat 64 ((P384.CombSel.consts Spec.P384.p).getD i 0) := by
-  have hl : (cols Impl.P384.hcomb68).length = 4096 :=
-    flatMap_len _ 512 (fun _ => by rw [flatMap_len _ 32 (fun _ => by simp) 16]) 8
-  unfold words
-  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_append_right (by rw [hl]; omega), hl,
-    Nat.add_sub_cancel_left, List.getD_eq_getElem?_getD]
-  cases (P384.CombSel.consts Spec.P384.p)[i]? <;> rfl
-
-/-- `VG_P384_COMB8` in memory, readable and apart from the working space. -/
+/-- `VG_P384_HCOMB64` in memory, readable and apart from the working space. -/
 structure Tab8 (base T : Addr) (s : State) : Prop where
-  sym : s.syms "VG_P384_COMB8" = T
+  sym : s.syms "VG_P384_HCOMB64" = T
   mem : TblMem s T words
   far : ∀ i < words.length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
 
-theorem tab_ok {m : Mem} {T : Addr} (h : ∀ i < words.length, m.readW (T + BitVec.ofNat 64 (8 * i)) 64 = words.getD i 0) :
-    CombStep.TabOk m T Impl.P384.hcomb68 := by
-  intro c hc e he j hj
-  have hw (i : Nat) (hi : i < 4096) : m.readW (T + BitVec.ofNat 64 (8 * i)) 64 =
-      BitVec.ofNat 64 ((cols Impl.P384.hcomb68).getD i 0) := by
-    rw [h i (by rw [words_len]; omega), words_cols hi]
+theorem tab_ok (hL : Law Spec.P384.curve) {m : Mem} {T : Addr}
+    (h : ∀ i < words.length, m.readW (T + BitVec.ofNat 64 (8 * i)) 64 = words.getD i 0) :
+    P384.CombSel.TabOk m T (combAt Impl.P384.hcomb64) := by
+  have hok := VG.Proof.P384.hcomb64Ok hL
+  have hw : ∀ c < 16, ∀ e < 32, ∀ k < 12, m.readW (T + BitVec.ofNat 64 (3072 * c + (256 * k + 8 * e))) 64 =
+      Impl.Weierstrass.wordOf (if k < 6 then (combAt Impl.P384.hcomb64 c e).1 else (combAt Impl.P384.hcomb64 c e).2) (k % 6) :=
+    fun c hc e he k hk => by
+      have := h (c * (2 * 6 * 32) + (k * 32 + e)) (by rw [words_len]; omega)
+      rw [show words = Impl.Weierstrass.tcombWordsCols 6 Impl.P384.hcomb64 from rfl,
+        tcombWordsCols_getD (n := 6) (H := 32) hok.len (fun c hc => hok.lenH c hc) hc (by omega) he] at this
+      rw [← this]
+      exact congrArg (fun x => m.readW (T + BitVec.ofNat 64 x) 64) (by omega)
+  intro c hc e he i hi
   constructor
-  · rw [show 4096 * c + (256 * j + 8 * e) = 8 * (512 * c + (32 * j + e)) by omega, hw _ (by omega),
-      cols_getD _ hc (by omega) he, Nat.mod_eq_of_lt hj]
-    simp only [hj, ↓reduceIte]; rfl
-  · rw [show 4096 * c + (256 * (8 + j) + 8 * e) = 8 * (512 * c + (32 * (8 + j) + e)) by omega, hw _ (by omega),
-      cols_getD _ hc (by omega) he, show (8 + j) % 8 = j by omega]
-    simp only [show ¬ 8 + j < 8 by omega, ↓reduceIte]; rfl
+  · have := hw c hc e he i (by omega)
+    rw [wordOf_wd, Nat.mod_eq_of_lt hi] at this
+    simp only [hi, ↓reduceIte] at this
+    rw [show 3072 * c + (256 * i + 8 * e) = 3072 * c + (256 * i + 8 * e) from rfl, this]
+  · have := hw c hc e he (6 + i) (by omega)
+    rw [wordOf_wd, show (6 + i) % 6 = i by omega] at this
+    simp only [show ¬ 6 + i < 6 by omega, ↓reduceIte] at this
+    exact this
 
-theorem tab_lt : ∀ c < 8, ∀ e < 32, (combAt Impl.P384.hcomb68 c e).1 < p ∧
-    (combAt Impl.P384.hcomb68 c e).2 < p := by
-  decide +kernel
+theorem tab_lt (hL : Law Spec.P384.curve) : ∀ c < 16, ∀ e < 32, (combAt Impl.P384.hcomb64 c e).1 < p ∧
+    (combAt Impl.P384.hcomb64 c e).2 < p := fun c hc e he => by
+  have hok := VG.Proof.P384.hcomb64Ok hL
+  have := hok.lt c hc e (show e < 32 from he)
+  rw [show Spec.P384.curve.p = p by unfold Spec.P384.curve; rfl] at this
+  exact this
+
+theorem consts_words_eq : (List.range 17).map (fun i => P384.CombSel.constsNum Spec.P384.p / 2 ^ (64 * i) % 2 ^ 64) =
+    (List.range 17).map (fun i => (P384.CombSel.consts Spec.P384.p).getD i 0) := by
+  kernel_rfl
+
+theorem consts_words (i : Nat) (hi : i < 17) : P384.CombSel.constsNum Spec.P384.p / 2 ^ (64 * i) % 2 ^ 64 =
+    (P384.CombSel.consts Spec.P384.p).getD i 0 := by
+  have := congrArg (fun l => l[i]?) consts_words_eq
+  simp only [List.getElem?_map, List.getElem?_range hi, Option.map_some, Option.some.injEq] at this
+  exact this
 
 /-! ## The items, with only their working space writable -/
 
@@ -265,12 +247,14 @@ theorem items8_ok {t : State} {T : Addr} (hn : base.toNat + 8192 ≤ 2 ^ 64) (hw
     (h9 : t.gpr .r9 = T) (h11 : t.gpr .r11 = base + BitVec.ofNat 64 1696)
     (hk : ∀ i < 30, t.mem.readW (base + BitVec.ofNat 64 1760 + BitVec.ofNat 64 (8 * i)) 64 =
       BitVec.ofNat 64 (VG.Proof.Fe48.X86_64.P384.kwLit.getD i 0))
-    (hTM : TblMem t T words)
+    (hks : ∀ i < 17, t.mem.readW (base + BitVec.ofNat 64 1696 + BitVec.ofNat 64 304 + BitVec.ofNat 64 (8 * i)) 64 =
+      BitVec.ofNat 64 ((P384.CombSel.consts Spec.P384.p).getD i 0))
+    (hTM : TblMem t T words) (hL : Law Spec.P384.curve)
     (hfar : ∀ i < words.length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     WP isa (P384Tree.itemsCode 0 32 (carI ++ sqrI) (car2I ++ mulI) (car2Z ++ mulZ) P384Tree.slotItems.1) t fun u =>
       u.rd = t.rd ∧ u.wr = t.wr ∧ Unch base [(2240, 5920)] t.mem u.mem ∧ (∀ r, r ∉ pClob → u.gpr r = t.gpr r) ∧
       SHolds 0 8 u 32 (iSlots UI itemsC)
-        (iVals (xS t.mem (base + BitVec.ofNat 64 1696) Impl.P384.hcomb68) (fun _ _ => (0 : Fin p)) itemsC) := by
+        (iVals (xS t.mem (base + BitVec.ofNat 64 1696) Impl.P384.hcomb64) (fun _ _ => (0 : Fin p)) itemsC) := by
   have hin : InRegions t.wr (base + BitVec.ofNat 64 2240) 5920 :=
     ⟨_, hwr, Offset.contains_base base (by omega) (by omega)⟩
   have hTr : ∀ off l, off + l ≤ 8 * words.length →
@@ -285,14 +269,11 @@ theorem items8_ok {t : State} {T : Addr} (hn : base.toNat + 8192 ≤ 2 ^ 64) (hw
     simp only [UI, List.getElem?_replicate] at hi
     split at hi <;> cases hi
   refine regionModel.wp_narrow (r := t.rd ++ t.wr) (w := [winR base])
-    (CombStep.items_code (s₀ := s₀) (A := base + BitVec.ofNat 64 1696) (T := T) (tbl := Impl.P384.hcomb68)
+    (CombStep.items_code (s₀ := s₀) (A := base + BitVec.ofNat 64 1696) (T := T) (tbl := Impl.P384.hcomb64)
       (by rw [State.withRegions_wr, State.withRegions_gpr, hdi]; rfl) h11 h9
       ⟨_, List.mem_append_left _ (List.mem_append_right _ hwr), Offset.contains_base base (by omega) (by omega)⟩
-      (hTr 32768 896 (by simp [words_len]))
-      (fun i hi => by
-        rw [Offset.add_add, show P384.CombSel.tablesSize + 8 * i = 8 * (4096 + i) by unfold P384.CombSel.tablesSize; omega]
-        exact (hTM.val _ (by rw [words_len]; omega)).trans (words_consts hi))
-      (by have := hTr 0 32768 (by simp [words_len]); rwa [show T + BitVec.ofNat 64 0 = T by simp] at this)
+      hks
+      (by have := hTr 0 49152 (by simp [words_len]); rwa [show T + BitVec.ofNat 64 0 = T by simp] at this)
       (fun i hi => by
         have := hfar (i / 8) (by rw [words_len]; omega) (i % 8) (Nat.mod_lt _ (by decide))
         rw [Offset.add_add, Nat.div_add_mod] at this
@@ -305,7 +286,7 @@ theorem items8_ok {t : State} {T : Addr} (hn : base.toNat + 8192 ≤ 2 ^ 64) (hw
         rw [State.withRegions_gpr, hdi, ofs_shift _ _ (by decide), Offset.add_add, ofs_off _ (by omega)]
         show 5920 ≤ _
         omega)
-      (tab_ok hTM.val) tab_lt
+      (tab_ok hL hTM.val) (tab_lt hL)
       (fun o ho i hi => by
         rw [hcl] at hi
         show Mem.Sep (t.gpr .r10 + _) 8 (t.gpr .rdi + BitVec.ofNat 64 (poff 0 (32 + 8 * o))) (32 * 8)
@@ -323,9 +304,9 @@ theorem items8_ok {t : State} {T : Addr} (hn : base.toNat + 8192 ≤ 2 ^ 64) (hw
 /-! ## The result into registers -/
 
 theorem res_ok (s : State) : WP isa (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm (BitVec.ofNat 32 RES))]) s fun t =>
-    (t.gpr .rdx = s.gpr .rdi + BitVec.ofNat 64 5376 ∧ t.mem = s.mem) ∧ KeepRegs [.rdx] s t := by
+    (t.gpr .rdx = s.gpr .rdi + BitVec.ofNat 64 2560 ∧ t.mem = s.mem) ∧ KeepRegs [.rdx] s t := by
   refine wpk _ ?_ rfl
-  have i1 : (BitVec.ofNat 32 RES).signExtend 64 = BitVec.ofNat 64 5376 := by decide
+  have i1 : (BitVec.ofNat 32 RES).signExtend 64 = BitVec.ofNat 64 2560 := by decide
   xrun [i1]
 
 theorem back_ok (s : State) : WP isa (.block [.alu .sub .rdi (.imm (BitVec.ofNat 32 WIN))]) s fun t =>
@@ -336,8 +317,8 @@ theorem back_ok (s : State) : WP isa (.block [.alu .sub .rdi (.imm (BitVec.ofNat
 
 theorem fin8_ok {u : State} {X : Nat → Nat → Fin p} {US : List (Option (List Nat))} {us : List Nat}
     (hn : base.toNat + 8192 ≤ 2 ^ 64) (hwr : (⟨base, 8192⟩ : Region) ∈ u.wr) (hdi : u.gpr .rdi = base + BitVec.ofNat 64 2240)
-    (hS : SHolds 0 8 u 32 US X) (h21 : US[21]? = some (some us)) :
-    WP isa (.block fin) u fun v => P384.Comb.CR base v ∧ (∀ k < 4, Hd 0 8 v ⟨0, k, us.getD k 0⟩ (X 21 k)) ∧
+    (hS : SHolds 0 8 u 32 US X) (h21 : US[10]? = some (some us)) :
+    WP isa (.block fin) u fun v => P384.Comb.CR base v ∧ (∀ k < 4, Hd 0 8 v ⟨0, k, us.getD k 0⟩ (X 10 k)) ∧
       KeepRegs [.rdx, .rdi, .rax, .r10] u v ∧ Unch base [(3296, 240)] u.mem v.mem := by
   unfold fin
   simp only [List.append_assoc]
@@ -348,8 +329,8 @@ theorem fin8_ok {u : State} {X : Nat → Nat → Fin p} {US : List (Option (List
     rw [adx, hdi, Offset.add_add, Offset.add_add, ka.rd, ka.wr]
     exact ⟨_, List.mem_append_right _ hwr, Offset.contains_base _ (by omega) (by omega)⟩
   refine WP.mono (VG.Proof.Fe48.X86_64.ldV_ok 8 (by decide) hin) fun b hb => ?_
-  have hd : ∀ k < 4, Hd 0 8 b ⟨0, k, us.getD k 0⟩ (X 21 k) := by
-    refine VG.Proof.Fe48.X86_64.ldV_hd (pS := 32) (n := 8) (i := 21) (by decide) ?_ h21 (by decide) ?_ hb
+  have hd : ∀ k < 4, Hd 0 8 b ⟨0, k, us.getD k 0⟩ (X 10 k) := by
+    refine VG.Proof.Fe48.X86_64.ldV_hd (pS := 32) (n := 8) (i := 10) (by decide) ?_ h21 (by decide) ?_ hb
     · rw [adx, ka.gpr .rdi (by decide)]; rfl
     · exact SHolds.congr (s := u) (t := a) (fun _ _ _ _ _ _ _ => by
         rw [pl_slotA _ _ (by omega), pl_slotA _ _ (by omega), am, ka.gpr _ (by decide)]) hS
@@ -490,16 +471,16 @@ open VG.Proof.Fe48.X86_64.P384.Comb (MP CR tm)
 open Spec.Weierstrass
 
 /-- What the comb writes. -/
-def fW8 : List (Nat × Nat) := [(736, 192), (1696, 304), (2240, 5920)]
+def fW8 : List (Nat × Nat) := [(736, 192), (1696, 440), (2240, 5920)]
 
 
 theorem c0_eq : P384.HComb.c0 = (2 ^ 384 - 1 - Spec.P384.curve.n) / 2 := by unfold P384.HComb.c0; rfl
 
-theorem half8 (hL : Law Spec.P384.curve) : Weierstrass.Terms.Half Spec.P384.curve (ptN Spec.P384.curve VG.Proof.P384.hcombP) :=
-  ⟨hL, (VG.Proof.P384.hcomb68Ok hL).onP, (VG.Proof.P384.hcomb68Ok hL).dbl, VG.Proof.P384.mul_n_of hL, by decide,
+theorem half8 (hL : Law Spec.P384.curve) : Weierstrass.Terms.Half Spec.P384.curve (ptN Spec.P384.curve VG.Proof.P384.hcomb64P) :=
+  ⟨hL, (VG.Proof.P384.hcomb64Ok hL).onP, (VG.Proof.P384.hcomb64Ok hL).dbl, VG.Proof.P384.mul_n_of hL, by decide,
     VG.Proof.P384.n_cop, by decide +kernel⟩
 
-theorem res21 : (iSlots UI itemsC)[21]? = some (some [1, 1, 1, 1]) := by decide +kernel
+theorem res10 : (iSlots UI itemsC)[10]? = some (some [1, 1, 1, 1]) := by decide +kernel
 
 theorem regs8 : ∀ r : Reg, r ∉ VG.Proof.Weierstrass.X86_64.powClob 6 → r ≠ .rdi →
     r ∉ [.rdx, .rdi, .rax, .r10] ∧ r ∉ pClob ∧ r ∉ [.rax, .r8, .r10, .r9, .r11, .rdi] := by
@@ -519,7 +500,7 @@ theorem comb8_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 819
       P384Tree.slotItems.1).inline _) = _
     rw [itemsP_inline]; rfl
   rw [e0]
-  refine WP.seq (WP.mono (init8_ok hs) fun a ⟨av, kv, adi, a10, a9, a11, asy, ka, Ua⟩ => ?_)
+  refine WP.seq (WP.mono (init8_ok hs) fun a ⟨av, kv, ksv, adi, a10, a9, a11, asy, ka, Ua⟩ => ?_)
   have hwa : (⟨base, 8192⟩ : Region) ∈ a.wr := by rw [ka.wr]; exact hs.wr
   have hTa : TblMem a T words := hT.mem.of_unch (by rw [ka.rd, ka.wr]) Ua (by decide) hT.far
   have hka : ∀ i < 30, a.mem.readW (base + BitVec.ofNat 64 1760 + BitVec.ofNat 64 (8 * i)) 64 =
@@ -528,13 +509,18 @@ theorem comb8_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 819
     show Mont.word a.mem base (KI + 8 * i) = _
     rw [words_of kv hi]
     exact congrArg _ ((by decide +kernel : ∀ i < 30, P384.knum / 2 ^ (64 * i) % 2 ^ 64 = VG.Proof.Fe48.X86_64.P384.kwLit.getD i 0) i hi)
-  refine WP.seq (WP.mono (items8_ok hn hwa adi a10 (by rw [a9, hT.sym]) a11 hka hTa hT.far)
+  have hks : ∀ i < 17, a.mem.readW (base + BitVec.ofNat 64 1696 + BitVec.ofNat 64 304 + BitVec.ofNat 64 (8 * i)) 64 =
+      BitVec.ofNat 64 ((P384.CombSel.consts Spec.P384.p).getD i 0) := fun i hi => by
+    rw [Offset.add_add, Offset.add_add, show 1696 + (304 + 8 * i) = KS8 + 8 * i by unfold KS8; omega]
+    show Mont.word a.mem base (KS8 + 8 * i) = _
+    rw [words_of ksv hi, consts_words i hi]
+  refine WP.seq (WP.mono (items8_ok hn hwa adi a10 (by rw [a9, hT.sym]) a11 hka hks hTa hL hT.far)
     fun u ⟨rdu, wru, Uu, gu, hSu⟩ => ?_)
   have hwu : (⟨base, 8192⟩ : Region) ∈ u.wr := by rw [wru]; exact hwa
   have udi : u.gpr .rdi = base + BitVec.ofNat 64 2240 := by rw [gu _ (by decide), adi]
-  refine WP.seq (WP.mono (fin8_ok hn hwu udi hSu res21) fun v ⟨hcv, hdv, kv', Uv⟩ => ?_)
+  refine WP.seq (WP.mono (fin8_ok hn hwu udi hSu res10) fun v ⟨hcv, hdv, kv', Uv⟩ => ?_)
   have hH : Holds 0 8 v [⟨0, 0, 1⟩, ⟨0, 1, 1⟩, ⟨0, 2, 1⟩, ⟨0, 3, 1⟩]
-      (iVals (xS a.mem (base + BitVec.ofNat 64 1696) Impl.P384.hcomb68) (fun _ _ => (0 : Fin p)) itemsC 21) := by
+      (iVals (xS a.mem (base + BitVec.ofNat 64 1696) Impl.P384.hcomb64) (fun _ _ => (0 : Fin p)) itemsC 10) := by
     intro i hi
     obtain rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by simp only [List.length_cons, List.length_nil] at hi; omega
     all_goals exact hdv _ (by decide)
@@ -552,7 +538,7 @@ theorem comb8_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 819
       rw [kv'.gpr r n1, gu r n3, ka.gpr r n5]
   · have hS : CombStep.ScalarOk a.mem (base + BitVec.ofNat 64 1696) (k + (2 ^ 384 - 1 - Spec.P384.curve.n) / 2) :=
       CombStep.scalarOk_of_words (by rw [show (1696 : Nat) = BOFF from rfl, av, hk, c0_eq])
-    have hO := VG.Proof.P384.hcomb68Ok hL
+    have hO := VG.Proof.P384.hcomb64Ok hL
     obtain ⟨hv, W, hW, hfin, hmk⟩ := CombStep.items_val (half8 hL) hO.ord (by decide +kernel) (by decide +kernel)
       (by decide +kernel) P384Digits.combOk_p384 hO h0 h1 hS (fun _ _ => (0 : Fin p))
     have hz : tm base t.mem 832 = W := ez.trans ((hv 2 (by decide)).trans ((congrArg (fun l => List.getD l 2 0) hfin).trans rfl))

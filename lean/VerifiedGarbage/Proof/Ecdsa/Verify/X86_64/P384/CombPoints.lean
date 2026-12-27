@@ -279,8 +279,8 @@ theorem combMid_eq : combMid = copy 6 1024 736 ++ copy 6 1072 784 ++ copy 6 1120
 theorem stageB_ok (hc : BaseCfgOk p384vxc) (hcS : BaseCfgOk p384xs) (hL : Weierstrass.Law Spec.P384.curve)
     {s t : State} {base : Addr} {g : Reg → BitVec 64}
     (hTb : ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch base [(0, size)] s.mem w.mem →
-      TblMem w (w.syms "VG_P384_COMB8") p384x8W ∧ ∀ i < p384x8W.length, ∀ b < 8,
-        size ≤ ofs base (w.syms "VG_P384_COMB8" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+      TblMem w (w.syms "VG_P384_HCOMB64") p384x8W ∧ ∀ i < p384x8W.length, ∀ b < 8,
+        size ≤ ofs base (w.syms "VG_P384_HCOMB64" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
     (hs : Scr t base size) (hrd : t.rd = s.rd) (hsy : t.syms = s.syms) (F : Fixed p384vxc base g t.mem)
     (U : Unch base combAW s.mem t.mem) :
     WP isa (.seq (.block combMid) mulBaseP384Ifma.inline) t fun w =>
@@ -635,8 +635,8 @@ theorem pointsC_ok (hcI : CfgOk p384xi) (hc : BaseCfgOk p384vxc) (hcS : BaseCfgO
     (hK : Weierstrass.KilledByN Spec.P384.curve) (ha : Weierstrass.AM3 p384vxc.C)
     {s₀ s : State} {g : Reg → BitVec 64} (h : Mid p384vxc s₀ (s₀.gpr .rcx) g s) (hG : ConstsG (s₀.gpr .rcx) s)
     (hTb : ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch (s₀.gpr .rcx) [(0, size)] s.mem w.mem →
-      TblMem w (w.syms "VG_P384_COMB8") p384x8W ∧ ∀ i < p384x8W.length, ∀ b < 8,
-        size ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P384_COMB8" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+      TblMem w (w.syms "VG_P384_HCOMB64") p384x8W ∧ ∀ i < p384x8W.length, ∀ b < 8,
+        size ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P384_HCOMB64" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
     {Q : Point p384vxc.C} (hQ : onCurve p384vxc.C Q = true)
     (hq : Rep p384vxc.C (tmv p384vxc.C p384vxc.n (s₀.gpr .rcx) s (p384vxc.sl PX))
       (tmv p384vxc.C p384vxc.n (s₀.gpr .rcx) s (p384vxc.sl PY))

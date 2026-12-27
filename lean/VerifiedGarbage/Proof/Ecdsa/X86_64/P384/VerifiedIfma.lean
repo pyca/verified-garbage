@@ -136,20 +136,20 @@ open VG.Proof.Fe48.X86_64.P384.Comb8 (Tab8 fW8 comb8_ok)
 theorem p384xs_C : p384xs.C = p384.C := rfl
 theorem p384xs_n : p384xs.n = p384.n := rfl
 
-/-- The words of the comb's tables (`VG_P384_COMB8`). -/
+/-- The words of the comb's tables (`VG_P384_HCOMB64`). -/
 abbrev p384x8W : List (BitVec 64) := Impl.Fe48.X86_64.P384.Comb8.words
 
-theorem p384xs_combConsts : p384xs.combConsts = [("VG_P384_COMB8", p384x8W)] := rfl
+theorem p384xs_combConsts : p384xs.combConsts = [("VG_P384_HCOMB64", p384x8W)] := rfl
 
-theorem p384x8W_length : p384x8W.length = 4208 := VG.Proof.Fe48.X86_64.P384.Comb8.words_len
+theorem p384x8W_length : p384x8W.length = 6144 := VG.Proof.Fe48.X86_64.P384.Comb8.words_len
 
-/-- The comb's tables at the static `VG_P384_COMB8`, held, not wrapping around, and apart from the regions `wr`. -/
+/-- The comb's tables at the static `VG_P384_HCOMB64`, held, not wrapping around, and apart from the regions `wr`. -/
 def TblHeld8 (s : State) (wr : List Region) : Prop :=
-  (∀ i < p384x8W.length, s.mem.readW (s.syms "VG_P384_COMB8" + BitVec.ofNat 64 (8 * i)) 64 = p384x8W.getD i 0) ∧
-  (s.syms "VG_P384_COMB8").toNat + 8 * p384x8W.length ≤ 2 ^ 64 ∧
-  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P384_COMB8", 8 * p384x8W.length⟩ r
+  (∀ i < p384x8W.length, s.mem.readW (s.syms "VG_P384_HCOMB64" + BitVec.ofNat 64 (8 * i)) 64 = p384x8W.getD i 0) ∧
+  (s.syms "VG_P384_HCOMB64").toNat + 8 * p384x8W.length ≤ 2 ^ 64 ∧
+  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P384_HCOMB64", 8 * p384x8W.length⟩ r
 
-/-- `signX86_64` with the four-lane comb's tables at the static `VG_P384_COMB8`: the contract of
+/-- `signX86_64` with the four-lane comb's tables at the static `VG_P384_HCOMB64`: the contract of
 `vg_ecdsa_p384_sign_k_ifma` (`p384xs`). -/
 def signX86_64S8 : Contract X86_64.isa where
   pre s :=
@@ -159,7 +159,7 @@ def signX86_64S8 : Contract X86_64.isa where
     let k : Region := ⟨s.gpr .rcx, 48⟩
     let scratch : Region := ⟨s.gpr .r8, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [d, digest, k, ⟨s.syms "VG_P384_COMB8", 8 * p384x8W.length⟩] ∧ s.wr = [out, scratch] ∧
+    s.rd = [d, digest, k, ⟨s.syms "VG_P384_HCOMB64", 8 * p384x8W.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
       d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
@@ -167,7 +167,7 @@ def signX86_64S8 : Contract X86_64.isa where
   post := signX86_64.post
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
     s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧
-    s₁.syms "VG_P384_COMB8" = s₂.syms "VG_P384_COMB8"
+    s₁.syms "VG_P384_HCOMB64" = s₂.syms "VG_P384_HCOMB64"
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`. -/
 @[irreducible] def satMem8 : Mem := constMem 0x100000 p384x8W
@@ -236,13 +236,13 @@ theorem saved_atS : ∀ q ∈ p384xs.mulBaseSaved, 1456 ≤ q.2 ∧ q.2 + 8 ≤ 
 
 theorem n6S : p384xs.n = 6 := rfl
 
-/-- `vg_p384_mul_base_ifma` from any state with the constants, its table at `VG_P384_COMB8` and the scalar at `K`:
+/-- `vg_p384_mul_base_ifma` from any state with the constants, its table at `VG_P384_HCOMB64` and the scalar at `K`:
 `[k]G` at `R`, below `p`, writing only `mbW8`. -/
 theorem mulBaseIfma_ok (hc : BaseCfgOk p384xs) (hL : Law Spec.P384.curve) {base : Addr} {s : State}
     {g : Reg → BitVec 64} (hs : Scr s base size) (hF : Fixed p384xs base g s.mem)
-    (hTM : TblMem s (s.syms "VG_P384_COMB8") p384x8W)
+    (hTM : TblMem s (s.syms "VG_P384_HCOMB64") p384x8W)
     (hout : ∀ i < p384x8W.length, ∀ b < 8,
-      size ≤ ofs base (s.syms "VG_P384_COMB8" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+      size ≤ ofs base (s.syms "VG_P384_HCOMB64" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
     {k : Nat} (hkv : wordsVal s.mem base 1552 6 = k) :
     WP isa mulBaseP384Ifma.inline s fun s' => KeepRegs (powClob p384xs.n) s s' ∧ Unch base mbW8 s.mem s'.mem ∧
       ModOkW p384xs.MP' size p384xs.C.p s'.mem base ∧
@@ -296,7 +296,7 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P384
     GMul p384xs true mulBaseP384Ifma.inline mbW8 := by
   have hc := (p384xs_ok hI hII).toBaseCfgOk
   refine ⟨fixed_mbW8, by decide, fun {hs s₀} hp {s} hS => ?_⟩
-  obtain ⟨hTM, hout⟩ := tbl_of_held_mem (c := p384xs) (sym := "VG_P384_COMB8") (ws := p384x8W)
+  obtain ⟨hTM, hout⟩ := tbl_of_held_mem (c := p384xs) (sym := "VG_P384_HCOMB64") (ws := p384x8W)
     (by rw [p384xs_combConsts]; exact List.mem_singleton_self _) hp.tbls (by rw [hp.wr]; simp)
     (fun r hr => by rw [hS.rd, hp.rd]; simp [hr]) hS.unch
   rw [← hS.syms] at hTM hout
@@ -350,7 +350,7 @@ theorem sign_x86_ifma (hL : Law Spec.P384.curve) (_hO : PrimeOrder Spec.P384.cur
       · exact hrs) (by decide)
 
 theorem sign_ct_ifma : ConstantTime isa signX86_64S8.pre signX86_64S8.pub signP384Ifma := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P384_COMB8"])
+  refine VG.Taint.constantTime (A := taintSym ["VG_P384_HCOMB64"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ (by taint_decide)
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

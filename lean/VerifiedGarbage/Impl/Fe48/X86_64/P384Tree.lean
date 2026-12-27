@@ -8,10 +8,11 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P384CombSel
 # The P-384 comb's step as a program of vectors
 
 The comb of crypto-notes' note 2 (`comb384`), on four lanes: each lane sums 16 entries of the tables by a tree of
-chords over common denominators (`level`, `chord`, `alone`), the lanes' sums are brought to one scale (`others`), and
-three quad-add steps join them, `R ← -(4 R + T)` (`quad`). Written as statements on vectors of four field elements
-(`CSt`): linear combinations of at most three variables' lanes, and products and squares of variables, which are
-what the program of slots runs (`Proof/Fe48/X86_64/LinLoop.lean`). The statements are listed latest first.
+chords over common denominators (`level`, `chord`, `alone`), the lanes' sums are brought to one scale (`others`), lanes
+`k` and `k + 2` are joined by a chord, and one quad-add step joins lanes 1 and 0, `−(4 R + T)` (`quad`). Written as
+statements on vectors of four field elements (`CSt`): linear combinations of at most three variables' lanes, and
+products and squares of variables, which are what the program of slots runs (`Proof/Fe48/X86_64/LinLoop.lean`). The
+statements are listed latest first.
 
 Nothing here is trusted: what the statements compute is proved from `run` (`Proof/`), and the code made from them is
 checked against them.
@@ -209,7 +210,7 @@ def quad (R : QR) (x n zwSel : Sc) (last : Bool) (c cube : Sc) (unit : Bool) : B
   let zw := if last then R.C else R.z
   let _ := zwSel
   let (r4, _) ← round [(s, s), (g, zw), (h, ssc 2 H), (ssc 2 M ++ U, I)]
-  let w := if unit then g else r4[1]!; let v := r4[2]!
+  let w := if unit && !last then g else r4[1]!; let v := r4[2]!
   let E := r4[0]! ++ ssc (-1) r4[3]!
   let (r5, _) ← round [(E, s), (E, E), (E, gq), (v, I)]
   let sE := r5[0]!; let F := r5[1]!; let gqE := r5[2]!; let Iv := r5[3]!
@@ -239,11 +240,22 @@ def comb : B Nat := do
   let scale ← mul (xApart last[0]! last[1]!) (V sc2)
   let (l, half) ← others scale
   let Bp ← alone last[0]! last[1]! l
-  let c ← sqr (sc 2 (V half))
-  let cube ← mul (V c) (V half)
-  let mut R : QR := ⟨S Bp.x 3, S Bp.n 3, [], [], S c 0⟩
-  for (lv, i) in [(2, 0), (1, 1), (0, 2)] do
-    R ← quad R (S Bp.x lv) (S Bp.n lv) [] (lv == 0) (S c 0) (S cube 0) (i == 0)
+  -- Lanes `k` and `k + 2` joined at the scale every lane shares: `M = −(B + B')` for `B'` with its lanes swapped, each
+  -- lane's chord times the other's difference `l2`, so that lanes 0 and 1 share the new scale.
+  let bx ← lin [(.perm (.var Bp.x) 2 3 0 1, 1)]
+  let bn ← lin [(.perm (.var Bp.n) 2 3 0 1, 1)]
+  let d ← lin (xApart Bp ⟨bx, bn⟩)
+  let l2 ← lin [(.perm (.var d) 1 0 3 2, 1)]
+  let q ← mul (V d) (V l2)
+  let q2 ← sqr (sc 2 (V q))
+  let q3 ← mul (V q2) (V q)
+  let M ← chord Bp ⟨bx, bn⟩ (some l2) q2 q3
+  let half2 ← mul (V half) (sc 2 (V q))
+  let h2 ← lin (sc 2 (V half2))
+  let c ← mul (V h2) (V h2)
+  let cube ← mul (V c) (V half2)
+  -- −(4 M₁ + M₀), the first join and the last
+  let R ← quad ⟨S M.x 1, S M.n 1, [], [], S c 0⟩ (S M.x 0) (S M.n 0) [] true (S c 0) (S cube 0) true
   -- (4C·X, N·z, 4C·z)
   let (_, fin) ← round [(R.X, ssc 4 R.C), (R.N, R.z), (R.z, ssc 4 R.C)]
   return fin

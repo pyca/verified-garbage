@@ -938,7 +938,7 @@ def quadV (X N z e C x n c cube : Fin m) (last unit : Bool) : Fin m × Fin m × 
   let I := icf 4 (h * h)
   let zw := if last then C else z
   let v := h * icf 2 H
-  let w := if unit then g else g * zw
+  let w := if unit && !last then g else g * zw
   let E := s * s + icf (-1) ((icf 2 M + U) * I)
   let sE := E * s
   let F := E * E
@@ -997,10 +997,13 @@ theorem quad_wp {E₀ : Nat → Nat → Fin m} {s : BS} (R : QR) (x n zwSel c cu
   refine Wp.bind (round4_wp hs hs (h11.mono (e₂.trans e₃)) hzw (hh.mono e₃) (hH.ssc 2) (((hM.ssc 2).append h23).mono e₃) hI)
     fun ⟨r4, _⟩ s₄ e₄ ⟨h40, h41, h42, h43⟩ => ?_
   dsimp only
-  have hw : ScVal E₀ s₄ (if unit then r1[1]! else r4[1]!) (if unit then N * N else N * N * (if last then C else z)) := by
-    cases unit
+  have hw : ScVal E₀ s₄ (if unit && !last then r1[1]! else r4[1]!)
+      (if unit && !last then N * N else N * N * (if last then C else z)) := by
+    cases unit <;> cases last
+    · exact h41
     · exact h41
     · exact h11.mono (e₂.trans (e₃.trans e₄))
+    · exact h41
   have hE := h40.append (h43.ssc (-1))
   refine Wp.bind (round4_wp hE (hs.mono e₄) hE hE hE (h22.mono (e₃.trans e₄)) h42 (hI.mono e₄))
     fun ⟨r5, _⟩ s₅ e₅ ⟨h50, h51, h52, h53⟩ => ?_
@@ -1151,17 +1154,24 @@ def QB (k : Nat) : Fin m := ((LL E₀ 1 k).1 - (LL E₀ 0 k).1) * lo E₀ k
 def Bp (k : Nat) : Fin m × Fin m :=
   VG.Proof.Weierstrass.chordF (LL E₀ 0 k).1 (LL E₀ 0 k).2 (LL E₀ 1 k).1 (LL E₀ 1 k).2 (lo E₀ k)
     ((QB E₀ k + QB E₀ k) * (QB E₀ k + QB E₀ k)) ((QB E₀ k + QB E₀ k) * (QB E₀ k + QB E₀ k) * QB E₀ k)
-def c (k : Nat) : Fin m := (half E₀ k + half E₀ k) * (half E₀ k + half E₀ k)
-def cube (k : Nat) : Fin m := c E₀ k * half E₀ k
-/-- The joins: `R ← −(4 R + T)` for the lanes 2, 1, 0 of `Bp`. -/
-def R1 := quadV (Bp E₀ 3).1 (Bp E₀ 3).2 0 0 (c E₀ 0) (Bp E₀ 2).1 (Bp E₀ 2).2 (c E₀ 0) (cube E₀ 0) false true
-def R2 := quadV (R1 E₀).1 (R1 E₀).2.1 (R1 E₀).2.2.1 (R1 E₀).2.2.2.1 (R1 E₀).2.2.2.2 (Bp E₀ 1).1 (Bp E₀ 1).2 (c E₀ 0)
-  (cube E₀ 0) false false
-def R3 := quadV (R2 E₀).1 (R2 E₀).2.1 (R2 E₀).2.2.1 (R2 E₀).2.2.2.1 (R2 E₀).2.2.2.2 (Bp E₀ 0).1 (Bp E₀ 0).2 (c E₀ 0)
-  (cube E₀ 0) true false
+/-- Lanes `k` and `k + 2` joined: `B` with its lanes swapped, the differences of `x`, and the other lane's. -/
+def sw (k : Nat) : Nat := [2, 3, 0, 1].getD k 0
+def ot (k : Nat) : Nat := [1, 0, 3, 2].getD k 0
+def dd (k : Nat) : Fin m := (Bp E₀ (sw k)).1 - (Bp E₀ k).1
+def l2 (k : Nat) : Fin m := dd E₀ (ot k)
+def qq (k : Nat) : Fin m := dd E₀ k * l2 E₀ k
+def q2 (k : Nat) : Fin m := (qq E₀ k + qq E₀ k) * (qq E₀ k + qq E₀ k)
+def M (k : Nat) : Fin m × Fin m :=
+  VG.Proof.Weierstrass.chordF (Bp E₀ k).1 (Bp E₀ k).2 (Bp E₀ (sw k)).1 (Bp E₀ (sw k)).2 (l2 E₀ k) (q2 E₀ k)
+    (q2 E₀ k * qq E₀ k)
+def half2 (k : Nat) : Fin m := half E₀ k * (qq E₀ k + qq E₀ k)
+def c (k : Nat) : Fin m := (half2 E₀ k + half2 E₀ k) * (half2 E₀ k + half2 E₀ k)
+def cube (k : Nat) : Fin m := c E₀ k * half2 E₀ k
+/-- The join: `−(4 M₁ + M₀)`. -/
+def R := quadV (M E₀ 1).1 (M E₀ 1).2 0 0 (c E₀ 0) (M E₀ 0).1 (M E₀ 0).2 (c E₀ 0) (cube E₀ 0) true true
 /-- The comb's result: `(4 C X, N z, 4 C z)`. -/
 def fin : List (Fin m) :=
-  [(R3 E₀).1 * icf 4 (R3 E₀).2.2.2.2, (R3 E₀).2.1 * (R3 E₀).2.2.1, (R3 E₀).2.2.1 * icf 4 (R3 E₀).2.2.2.2]
+  [(R E₀).1 * icf 4 (R E₀).2.2.2.2, (R E₀).2.1 * (R E₀).2.2.1, (R E₀).2.2.1 * icf 4 (R E₀).2.2.2.2]
 
 end CV
 
@@ -1236,28 +1246,49 @@ theorem comb_wp (E₀ : Nat → Nat → Fin m) :
   have e10_14 := e10_12.trans (e₁₃.trans e₁₄)
   refine Wp.bind (alone_wp ((hr10 0 (by decide)).1.mono e10_14) ((hr10 0 (by decide)).2.mono e10_14)
     ((hr10 1 (by decide)).1.mono e10_14) ((hr10 1 (by decide)).2.mono e10_14) hlo) fun Bp s₁₅ e₁₅ hBp => ?_
-  refine Wp.bind (sqr_wp (hhalf.mono e₁₅).lin2x) fun c s₁₆ e₁₆ hc => ?_
-  refine Wp.bind (mul_wp hc.lin (hhalf.mono (e₁₅.trans e₁₆)).lin) fun cube s₁₇ e₁₇ hcube => ?_
-  simp only [List.forIn_cons, List.forIn_nil, bind_assoc, pure_bind]
+  have hBx : Val E₀ s₁₅ Bp.x (fun k => (CV.Bp E₀ k).1) := hBp.1
+  have hBn : Val E₀ s₁₅ Bp.n (fun k => (CV.Bp E₀ k).2) := hBp.2
+  refine Wp.bind (lin_wp (hBx.perm 2 3 0 1 (by decide))) fun bx s₁₆ e₁₆ hbx => ?_
+  replace hbx : Val E₀ s₁₆ bx (fun k => (CV.Bp E₀ (CV.sw k)).1) := hbx
+  refine Wp.bind (lin_wp ((hBn.mono e₁₆).perm 2 3 0 1 (by decide))) fun bn s₁₇ e₁₇ hbn => ?_
+  replace hbn : Val E₀ s₁₇ bn (fun k => (CV.Bp E₀ (CV.sw k)).2) := hbn
   have e15_17 := e₁₆.trans e₁₇
-  have hB : ∀ j < 4, ScVal E₀ s₁₇ (S Bp.x j) (CV.Bp E₀ j).1 ∧ ScVal E₀ s₁₇ (S Bp.n j) (CV.Bp E₀ j).2 :=
-    fun j hj => ⟨(hBp.1.mono e15_17).sc hj, (hBp.2.mono e15_17).sc hj⟩
-  have hc0 : ScVal E₀ s₁₇ (S c 0) (CV.c E₀ 0) := (hc.mono e₁₇).sc (by decide)
-  have hcu0 : ScVal E₀ s₁₇ (S cube 0) (CV.cube E₀ 0) := hcube.sc (by decide)
-  have q1 := quad_wp { X := S Bp.x 3, N := S Bp.n 3, z := [], e := [], C := S c 0 } (S Bp.x 2) (S Bp.n 2) [] (S c 0)
-    (S cube 0) false true (hB 3 (by decide)).1 (hB 3 (by decide)).2 (ScVal.nil _ _) (ScVal.nil _ _)
-    hc0 (hB 2 (by decide)).1 (hB 2 (by decide)).2 hc0 hcu0
-  refine Wp.bind q1 fun R1 s₁₈ e₁₈ h1 => ?_
-  have q2 := quad_wp R1 (S Bp.x 1) (S Bp.n 1) [] (S c 0) (S cube 0) false false h1.1 h1.2.1 h1.2.2.1 h1.2.2.2.1
-    h1.2.2.2.2 ((hB 1 (by decide)).1.mono e₁₈) ((hB 1 (by decide)).2.mono e₁₈) (hc0.mono e₁₈) (hcu0.mono e₁₈)
-  refine Wp.bind q2 fun R2 s₁₉ e₁₉ h2 => ?_
-  have e17_19 := e₁₈.trans e₁₉
-  have q3 := quad_wp R2 (S Bp.x 0) (S Bp.n 0) [] (S c 0) (S cube 0) true false h2.1 h2.2.1 h2.2.2.1 h2.2.2.2.1
-    h2.2.2.2.2 ((hB 0 (by decide)).1.mono e17_19) ((hB 0 (by decide)).2.mono e17_19) (hc0.mono e17_19)
-    (hcu0.mono e17_19)
-  refine Wp.bind q3 fun R3 s₂₀ e₂₀ h3 => ?_
-  refine Wp.bind (round3_wp h3.1 (h3.2.2.2.2.ssc 4) h3.2.1 h3.2.2.1 h3.2.2.1 (h3.2.2.2.2.ssc 4))
-    fun r s₂₁ e₂₁ hr => ?_
+  refine Wp.bind (lin_wp (xApart_val (a := Bp) (b := ⟨bx, bn⟩) (hBx.mono e15_17) (hbx.mono e₁₇)))
+    fun d s₁₈ e₁₈ hd => ?_
+  replace hd : Val E₀ s₁₈ d (CV.dd E₀) := hd
+  refine Wp.bind (lin_wp (hd.perm 1 0 3 2 (by decide))) fun l2 s₁₉ e₁₉ hl2 => ?_
+  replace hl2 : Val E₀ s₁₉ l2 (CV.l2 E₀) := hl2
+  refine Wp.bind (mul_wp (hd.mono e₁₉).lin hl2.lin) fun q s₂₀ e₂₀ hq => ?_
+  replace hq : Val E₀ s₂₀ q (CV.qq E₀) := hq
+  refine Wp.bind (sqr_wp hq.lin2x) fun q2 s₂₁ e₂₁ hq2 => ?_
+  replace hq2 : Val E₀ s₂₁ q2 (CV.q2 E₀) := hq2
+  refine Wp.bind (mul_wp hq2.lin (hq.mono e₂₁).lin) fun q3 s₂₂ e₂₂ hq3 => ?_
+  have e17_22 := e₁₈.trans (e₁₉.trans (e₂₀.trans (e₂₁.trans e₂₂)))
+  have e15_22 := e15_17.trans e17_22
+  refine Wp.bind (chord_wp (a := Bp) (b := ⟨bx, bn⟩) (l := some l2) (hBx.mono e15_22) (hBn.mono e15_22)
+    ((hbx.mono e₁₇).mono e17_22) (hbn.mono e17_22) (hl2.mono (e₂₀.trans (e₂₁.trans e₂₂))) (hq2.mono e₂₂) hq3)
+    fun M s₂₃ e₂₃ hM => ?_
+  have e20_23 := e₂₁.trans (e₂₂.trans e₂₃)
+  have hhalf' : Val E₀ s₁₄ half (CV.half E₀) := hhalf
+  refine Wp.bind (mul_wp (hhalf'.mono ((e₁₅.trans e15_22).trans e₂₃)).lin (hq.mono e20_23).lin2x)
+    fun half2 s₂₄ e₂₄ hh2 => ?_
+  replace hh2 : Val E₀ s₂₄ half2 (CV.half2 E₀) := hh2
+  refine Wp.bind (lin_wp hh2.lin2x) fun h2 s₂₅ e₂₅ hh2' => ?_
+  refine Wp.bind (mul_wp hh2'.lin hh2'.lin) fun c s₂₆ e₂₆ hc => ?_
+  replace hc : Val E₀ s₂₆ c (CV.c E₀) := hc
+  refine Wp.bind (mul_wp hc.lin (hh2.mono (e₂₅.trans e₂₆)).lin) fun cube s₂₇ e₂₇ hcube => ?_
+  replace hcube : Val E₀ s₂₇ cube (CV.cube E₀) := hcube
+  have e23_27 := e₂₄.trans (e₂₅.trans (e₂₆.trans e₂₇))
+  have hMx : Val E₀ s₂₇ M.x (fun k => (CV.M E₀ k).1) := hM.1.mono e23_27
+  have hMn : Val E₀ s₂₇ M.n (fun k => (CV.M E₀ k).2) := hM.2.mono e23_27
+  have hc0 : ScVal E₀ s₂₇ (S c 0) (CV.c E₀ 0) := (hc.mono e₂₇).sc (by decide)
+  have hcu0 : ScVal E₀ s₂₇ (S cube 0) (CV.cube E₀ 0) := hcube.sc (by decide)
+  have q1 := quad_wp { X := S M.x 1, N := S M.n 1, z := [], e := [], C := S c 0 } (S M.x 0) (S M.n 0) [] (S c 0)
+    (S cube 0) true true (hMx.sc (j := 1) (by decide)) (hMn.sc (j := 1) (by decide)) (ScVal.nil _ _) (ScVal.nil _ _)
+    hc0 (hMx.sc (j := 0) (by decide)) (hMn.sc (j := 0) (by decide)) hc0 hcu0
+  refine Wp.bind q1 fun R s₂₈ e₂₈ h1 => ?_
+  refine Wp.bind (round3_wp h1.1 (h1.2.2.2.2.ssc 4) h1.2.1 h1.2.2.1 h1.2.2.1 (h1.2.2.2.2.ssc 4))
+    fun r s₂₉ e₂₉ hr => ?_
   exact Wp.pure hr
 
 /-! ## The joins as quad-adds -/
@@ -1269,7 +1300,7 @@ theorem icf_4 (x : Fin m) : icf 4 x = x + x + x + x := by
 /-- The middle joins compute `quadF`. -/
 theorem quadV_ff (X N z e C x n c cube : Fin m) :
     (quadV X N z e C x n c cube false false) = (VG.Proof.Weierstrass.quadF X N z e C x n c) := by
-  simp only [quadV, VG.Proof.Weierstrass.quadF, icf_m1, icf_2, icf_3, icf_4, Bool.false_eq_true, ↓reduceIte]
+  simp only [quadV, VG.Proof.Weierstrass.quadF, icf_m1, icf_2, icf_3, icf_4, Bool.false_eq_true, ↓reduceIte, Bool.false_and]
   generalize hm1 : (X - C) * (X + C) = m1
   rw [show (X + -C) * (X + C) = m1 by rw [← hm1]; grind]
   generalize N * N = g
@@ -1311,7 +1342,12 @@ theorem quadV_ff (X N z e C x n c cube : Fin m) :
 /-- The first join, from `z = e = 1`. -/
 theorem quadV_unit (X N z e C x n c cube : Fin m) :
     quadV X N z e C x n c cube false true = quadV X N 1 1 C x n c cube false false := by
-  simp only [quadV, Fin.mul_one, ↓reduceIte, Bool.false_eq_true]
+  simp only [quadV, Fin.mul_one, ↓reduceIte, Bool.false_eq_true, Bool.not_false, Bool.and_true]
+
+/-- The only join, the first and the last, from `z = e = 1`. -/
+theorem quadV_unit_last (X N z e C x n c cube : Fin m) :
+    quadV X N z e C x n c cube true true = quadV X N 1 1 C x n c cube true false := by
+  simp only [quadV, Fin.mul_one, ↓reduceIte, Bool.false_eq_true, Bool.not_true, Bool.and_false]
 
 /-- The last join: `z` takes the factor `c`, and `C` is `e` times `cube`. -/
 theorem quadV_last (X N z e x n c cube : Fin m) :
@@ -1320,7 +1356,7 @@ theorem quadV_last (X N z e x n c cube : Fin m) :
         c * (quadV X N z e (c * z) x n c cube false false).2.2.1, (quadV X N z e (c * z) x n c cube false false).2.2.2.1,
         (quadV X N z e (c * z) x n c cube false false).2.2.2.1 * cube) := by
   have key : ∀ g F : Fin m, g * (c * z) * F = c * (g * z * F) := by intro g F; grind
-  simp only [quadV, ↓reduceIte, Bool.false_eq_true, Prod.mk.injEq]
+  simp only [quadV, ↓reduceIte, Bool.false_eq_true, Prod.mk.injEq, Bool.false_and]
   exact ⟨trivial, trivial, key _ _, trivial⟩
 
 
@@ -1657,61 +1693,72 @@ theorem join_step (hC : Law C) (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 :
 
 namespace CVP
 variable (E₀ : Nat → Nat → Fe C)
-def J1 : Point C := joinPt (Bp E₀ 3) (Bp E₀ 2)
-def J2 : Point C := joinPt (J1 E₀) (Bp E₀ 1)
-def J3 : Point C := joinPt (J2 E₀) (Bp E₀ 0)
+/-- Lanes `k` and `k + 2` joined. -/
+def M (k : Nat) : Point C := negPt (Spec.Weierstrass.add (Bp E₀ k) (Bp E₀ (k + 2)))
+/-- The join, `−(4 M₁ + M₀)`. -/
+def J : Point C := joinPt (M E₀ 1) (M E₀ 0)
 end CVP
 
-/-- The comb's result: the point `J3` in projective coordinates, unless a chord or a join meets an exceptional
+/-- The comb's result: the point `J` in projective coordinates, unless a chord or the join meets an exceptional
 case. -/
 theorem comb_pts (hC : Law C) (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 : Fe C) ≠ 0)
-    (E₀ : Nat → Nat → Fe C) (hL : ∀ k < 4, LaneOk E₀ k) (h1 : JoinOk (CVP.Bp E₀ 3) (CVP.Bp E₀ 2))
-    (h2' : JoinOk (CVP.J1 E₀) (CVP.Bp E₀ 1)) (h3 : JoinOk (CVP.J2 E₀) (CVP.Bp E₀ 0)) :
-    ∃ W : Fe C, W ≠ 0 ∧ CV.fin E₀ = [afx (CVP.J3 E₀) * W, afy (CVP.J3 E₀) * W, W] ∧
-      CVP.J3 E₀ = .affine (afx (CVP.J3 E₀)) (afy (CVP.J3 E₀)) := by
+    (E₀ : Nat → Nat → Fe C) (hL : ∀ k < 4, LaneOk E₀ k)
+    (hx : ∀ k < 2, afx (CVP.Bp E₀ k) ≠ afx (CVP.Bp E₀ (k + 2))) (hJ : JoinOk (CVP.M E₀ 1) (CVP.M E₀ 0)) :
+    ∃ W : Fe C, W ≠ 0 ∧ CV.fin E₀ = [afx (CVP.J E₀) * W, afy (CVP.J E₀) * W, W] ∧
+      CVP.J E₀ = .affine (afx (CVP.J E₀)) (afy (CVP.J E₀)) := by
   obtain ⟨hh, hB⟩ := lanes_B hC h2 hL
   generalize hF : CV.half E₀ 0 + CV.half E₀ 0 = F at hB
   have hF0 : F ≠ 0 := hF ▸ two_ne hC h2 hh
-  have hc : CV.c E₀ 0 = F * F := by rw [← hF]; rfl
-  -- join 1
-  have e1 : CV.R1 E₀ = quadF (CV.Bp E₀ 3).1 (CV.Bp E₀ 3).2 1 1 (CV.c E₀ 0) (CV.Bp E₀ 2).1 (CV.Bp E₀ 2).2 (CV.c E₀ 0) := by
-    rw [CV.R1, quadV_unit, quadV_ff]
-  obtain ⟨Z1, hZ1, hR1, hz1, he1, hC1⟩ := join_step (z := 1) (e := 1) (C' := CV.c E₀ 0) hC ha h2 hC.one_ne_zero
-    (by rw [Fin.mul_one]; exact hB 3 (by decide)) (by grind) (by grind) (by rw [hc]; grind) hc (hB 2 (by decide)) h1
-  rw [← e1] at hR1 hz1 he1 hC1
-  -- join 2
-  have e2 : CV.R2 E₀ = quadF (CV.R1 E₀).1 (CV.R1 E₀).2.1 (CV.R1 E₀).2.2.1 (CV.R1 E₀).2.2.2.1 (CV.R1 E₀).2.2.2.2
-      (CV.Bp E₀ 1).1 (CV.Bp E₀ 1).2 (CV.c E₀ 0) := by
-    rw [CV.R2, quadV_ff]
-  obtain ⟨Z2, hZ2, hR2, hz2, he2, hC2⟩ := join_step (C' := (CV.R1 E₀).2.2.2.2) hC ha h2 hZ1 hR1 hz1 he1 (by rw [hC1, hz1]) hc
-    (hB 1 (by decide)) h2'
-  rw [← e2] at hR2 hz2 he2 hC2
-  -- join 3, the last
-  have hC2' : (CV.R2 E₀).2.2.2.2 = CV.c E₀ 0 * (CV.R2 E₀).2.2.1 := by rw [hC2, hz2, hc]
-  have e3 : CV.R3 E₀ = ((CV.R2 E₀).2.2.2.2 |> fun _ =>
-      let q := quadF (CV.R2 E₀).1 (CV.R2 E₀).2.1 (CV.R2 E₀).2.2.1 (CV.R2 E₀).2.2.2.1 (CV.R2 E₀).2.2.2.2
-        (CV.Bp E₀ 0).1 (CV.Bp E₀ 0).2 (CV.c E₀ 0)
-      (q.1, q.2.1, CV.c E₀ 0 * q.2.2.1, q.2.2.2.1, q.2.2.2.1 * CV.cube E₀ 0)) := by
-    rw [CV.R3, hC2', quadV_last, quadV_ff]
-  obtain ⟨Z3, hZ3, hR3, hz3, he3, -⟩ := join_step (C' := (CV.R2 E₀).2.2.2.2) hC ha h2 hZ2 hR2 hz2 he2 (by rw [hC2, hz2]) hc
-    (hB 0 (by decide)) h3
-  generalize quadF (CV.R2 E₀).1 (CV.R2 E₀).2.1 (CV.R2 E₀).2.2.1 (CV.R2 E₀).2.2.2.1 (CV.R2 E₀).2.2.2.2
-    (CV.Bp E₀ 0).1 (CV.Bp E₀ 0).2 (CV.c E₀ 0) = q at hR3 hz3 he3 e3
-  obtain ⟨eJ, hx3, hn3⟩ := scl_affine hR3
-  have hcube : CV.cube E₀ 0 = F * F * CV.half E₀ 0 := by rw [CV.cube, hc]
+  -- the chords of lanes `k` and `k + 2`
+  have hd1 : CV.dd E₀ 1 ≠ 0 := scl_sub_ne hC (hB 1 (by decide)) (hB 3 (by decide)) (hx 1 (by decide))
+  have hd0 : CV.dd E₀ 0 ≠ 0 := scl_sub_ne hC (hB 0 (by decide)) (hB 2 (by decide)) (hx 0 (by decide))
+  obtain ⟨hq0, hM0⟩ := alone_pts hC h2 (L := CV.l2 E₀ 0) hd1 (hB 0 (by decide)) (hB 2 (by decide)) (hx 0 (by decide))
+  obtain ⟨-, hM1⟩ := alone_pts hC h2 (L := CV.l2 E₀ 1) hd0 (hB 1 (by decide)) (hB 3 (by decide)) (hx 1 (by decide))
+  have eq0 : (CV.Bp E₀ 2).1 - (CV.Bp E₀ 0).1 = CV.dd E₀ 0 := rfl
+  have eq1 : (CV.Bp E₀ 3).1 - (CV.Bp E₀ 1).1 = CV.dd E₀ 1 := rfl
+  rw [eq0] at hq0 hM0
+  rw [eq1] at hM1
+  have hs : CV.dd E₀ 1 * CV.l2 E₀ 1 = CV.dd E₀ 0 * CV.l2 E₀ 0 := by
+    show CV.dd E₀ 1 * CV.dd E₀ 0 = CV.dd E₀ 0 * CV.dd E₀ 1; grind
+  rw [hs] at hM1
+  generalize hQ : CV.dd E₀ 0 * CV.l2 E₀ 0 = Q at hq0 hM0 hM1
+  have hM0' : Scl C (CV.M E₀ 0).1 (CV.M E₀ 0).2 ((Q + Q) * F) (CVP.M E₀ 0) := by
+    have e : CV.qq E₀ 0 = Q := hQ
+    simp only [CV.M, CV.q2, e, CV.sw]; exact hM0
+  have hM1' : Scl C (CV.M E₀ 1).1 (CV.M E₀ 1).2 ((Q + Q) * F) (CVP.M E₀ 1) := by
+    have e : CV.qq E₀ 1 = Q := by rw [← hQ, ← hs]; rfl
+    simp only [CV.M, CV.q2, e, CV.sw]; exact hM1
+  generalize hF' : (Q + Q) * F = F' at hM0' hM1'
+  have hF'0 : F' ≠ 0 := hF' ▸ hC.mul_ne_zero (two_ne hC h2 hq0) hF0
+  have hh2 : CV.half2 E₀ 0 + CV.half2 E₀ 0 = F' := by
+    rw [← hF', ← hF, CV.half2, show CV.qq E₀ 0 = Q from hQ]; grind
+  have hc : CV.c E₀ 0 = F' * F' := by rw [CV.c, hh2]
+  -- the join, the first and the last
+  have e1 : CV.R E₀ = (fun q : Fe C × Fe C × Fe C × Fe C × Fe C =>
+      (q.1, q.2.1, CV.c E₀ 0 * q.2.2.1, q.2.2.2.1, q.2.2.2.1 * CV.cube E₀ 0))
+      (quadF (CV.M E₀ 1).1 (CV.M E₀ 1).2 1 1 (CV.c E₀ 0) (CV.M E₀ 0).1 (CV.M E₀ 0).2 (CV.c E₀ 0)) := by
+    have h := quadV_last (CV.M E₀ 1).1 (CV.M E₀ 1).2 1 1 (CV.M E₀ 0).1 (CV.M E₀ 0).2 (CV.c E₀ 0) (CV.cube E₀ 0)
+    rw [Fin.mul_one] at h
+    rw [CV.R, quadV_unit_last, h, quadV_ff]
+  obtain ⟨Z, hZ, hR, hz, he, -⟩ := join_step (Z := 1) (z := 1) (e := 1) (C' := CV.c E₀ 0) hC ha h2
+    hC.one_ne_zero (by rw [Fin.mul_one]; exact hM1') (by grind) (by grind) (by rw [hc]; grind) hc hM0' hJ
+  generalize quadF (CV.M E₀ 1).1 (CV.M E₀ 1).2 1 1 (CV.c E₀ 0) (CV.M E₀ 0).1 (CV.M E₀ 0).2 (CV.c E₀ 0) = q
+    at hR hz he e1
+  obtain ⟨eJ, hx3, hn3⟩ := scl_affine hR
+  have hcube : CV.cube E₀ 0 = F' * F' * CV.half2 E₀ 0 := by rw [CV.cube, hc]
+  have hh2' : CV.half2 E₀ 0 ≠ 0 := fun e0 => hF'0 (by rw [← hh2, e0]; grind)
   have h4 : (4 : Fe C) ≠ 0 := by rw [show (4 : Fe C) = 2 * 2 by grind]; exact hC.mul_ne_zero h2 h2
   refine ⟨CV.c E₀ 0 * q.2.2.1 * icf 4 (q.2.2.2.1 * CV.cube E₀ 0), ?_, ?_, eJ⟩
-  · rw [hz3, he3, hcube, hc, icf_4,
+  · rw [hz, he, hcube, hc, icf_4,
       show ∀ y : Fe C, y + y + y + y = 4 * y from fun y => by grind]
-    have hFZ := hC.mul_ne_zero hF0 hZ3
-    exact hC.mul_ne_zero (hC.mul_ne_zero (hC.mul_ne_zero hF0 hF0) (hC.mul_ne_zero hZ3 hZ3))
-      (hC.mul_ne_zero h4 (hC.mul_ne_zero (hC.mul_ne_zero (hC.mul_ne_zero hZ3 hZ3) hZ3)
-        (hC.mul_ne_zero (hC.mul_ne_zero hF0 hF0) hh)))
-  · rw [CV.fin, e3]
+    exact hC.mul_ne_zero (hC.mul_ne_zero (hC.mul_ne_zero hF'0 hF'0) (hC.mul_ne_zero hZ hZ))
+      (hC.mul_ne_zero h4 (hC.mul_ne_zero (hC.mul_ne_zero (hC.mul_ne_zero hZ hZ) hZ)
+        (hC.mul_ne_zero (hC.mul_ne_zero hF'0 hF'0) hh2')))
+  · rw [CV.fin, e1]
     simp only [List.cons.injEq, and_true]
-    rw [hz3, he3, hcube, hc, icf_4, hx3, hn3, ← hF]
-    unfold CVP.J3 CVP.J2 CVP.J1
-    generalize afx _ = x; generalize afy _ = y; generalize CV.half E₀ 0 = h
+    rw [hz, he, hcube, hc, icf_4, hx3, hn3, ← hh2]
+    unfold CVP.J
+    generalize afx _ = x; generalize afy _ = y; generalize CV.half2 E₀ 0 = h
     exact ⟨by grind, by grind⟩
 
 end Points
