@@ -116,7 +116,7 @@ def tableV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) : List
       [B.nttFrom, B.invNtt, (primsWith B true K).dot ℓ, B.rej8,
         ((primsWith B true K).orAhead ℓ (Impl.MlDsa.X86_64.Sign.maskName ℓ) ((primsWith B true K).mask ℓ)).2,
         B.highPack, B.lowBits, B.normLt, B.hintT0, B.addWin, B.bitUnpack, B.bitPack,
-        absorbWith K, padWith K, squeezeWith K, ((primsWith B true K).ballFn ℓ).2, B.smallTable (if ℓ = 5 then 4 else 2), B.windows])
+        absorbWith K, padWith K, squeezeWith K, ((primsWith B true K).ballFn ℓ).2, B.smallTable (if ℓ = 5 then 4 else 2), B.windows, B.zero.code])
 
 /-- `tableV`, by the names the body over the stub calls its functions by. -/
 def sigmaV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) (f : String) : Option (String × Prog isa) :=
@@ -159,6 +159,7 @@ theorem sigmaV_side (v : ArithImpl) (V : Variant) {ℓ : Nat} (hℓ : ℓ = 4 �
     Proof.MlDsa.X86_64.Sign.ballFn_cases v.code true V.callee ℓ (m := fun _ c => calleeSide c V.callee.vec.level 24 = true)
       (FnScrub.ballOfState_side V) (FnScrub.ball_side V)
   have hw := v.sides.windows
+  have hz := v.sides.zero
   have hf := v.sides.nttFrom
   have hl : v.level.level ≤ (vlevel v V).level := level_join_left _ _
   have hr : V.callee.vec.level ≤ (vlevel v V).level := level_join_right _ _
@@ -167,7 +168,7 @@ theorem sigmaV_side (v : ArithImpl) (V : Variant) {ℓ : Nat} (hℓ : ℓ = 4 �
   refine ⟨hg, ?_⟩
   clear hm hg h
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals first
     | exact calleeSide_mono hr (Nat.le_refl _) (by with_reducible assumption)
     | exact calleeSide_mono hl (Nat.le_refl _) (by with_reducible assumption)
@@ -298,6 +299,10 @@ theorem setArgs_ins {k : Nat} (as : List Impl.MlDsa.X86_64.Message.Arg) :
   rw [Code.allInstrs_eq, List.all_eq_true] at this
   exact this i (by simpa [instrs] using hi)
 
+theorem zeroize_inames : UpperLock.inames (Impl.Zeroize.X86_64.zeroize : Prog isa) = [] := by decide
+
+theorem zeroize_depth : (Impl.Zeroize.X86_64.zeroize : Prog isa).x86_64Depth ≤ 24 := by decide
+
 theorem signMessage_ins {S : Impl.MlDsa.X86_64.Message.Sponge} {k : Nat} (hS : SpongeSide S k) {n : String} {c : Prog isa} {p : Spec.MlDsa.Params}
     (key : KeyForm) (hc : c.allInstrs (Ins k) = true) :
     (Impl.MlDsa.X86_64.Message.signMessage S n c p key).allInstrs (Ins k) = true := by
@@ -311,6 +316,7 @@ theorem signMessage_ins {S : Impl.MlDsa.X86_64.Message.Sponge} {k : Nat} (hS : S
   simp only [Impl.MlDsa.X86_64.Message.signMessage, Impl.MlDsa.X86_64.Message.top,
     Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt, Impl.MlDsa.X86_64.Message.kabs,
     Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz, Impl.MlDsa.X86_64.Message.callA, Impl.MlDsa.X86_64.Message.callK,
+    Impl.MlDsa.X86_64.Message.wipeE,
     Code.allInstrs] at hsa hmv ⊢
   simp only [callFlag_ins key hc, ha, hp', hs, hsa, hmv, Bool.and_true, Bool.true_and]
   cases key <;> rfl
@@ -320,16 +326,19 @@ theorem signMessage_inames {S : Impl.MlDsa.X86_64.Message.Sponge} {k : Nat} (hS 
   simp only [Impl.MlDsa.X86_64.Message.signMessage, Impl.MlDsa.X86_64.Message.top,
     Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt, Impl.MlDsa.X86_64.Message.kabs,
     Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz, Impl.MlDsa.X86_64.Message.callA, Impl.MlDsa.X86_64.Message.callK,
-    UpperLock.inames, callFlag_inames, (side_parts hS.1).2.1, (side_parts hS.2.1).2.1, (side_parts hS.2.2).2.1, List.nil_append, List.append_nil]
+    Impl.MlDsa.X86_64.Message.wipeE,
+    UpperLock.inames, callFlag_inames, zeroize_inames, (side_parts hS.1).2.1, (side_parts hS.2.1).2.1, (side_parts hS.2.2).2.1, List.nil_append, List.append_nil]
 
 theorem signMessage_depth {S : Impl.MlDsa.X86_64.Message.Sponge} {k : Nat} (hS : SpongeSide S k) {n : String} {c : Prog isa} {p : Spec.MlDsa.Params} {key : KeyForm}
     (hc : c.x86_64Depth ≤ 192) : (Impl.MlDsa.X86_64.Message.signMessage S n c p key).x86_64Depth ≤ 272 := by
   simp only [Impl.MlDsa.X86_64.Message.signMessage, Impl.MlDsa.X86_64.Message.top,
     Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt, Impl.MlDsa.X86_64.Message.kabs,
     Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz, Impl.MlDsa.X86_64.Message.callA, Impl.MlDsa.X86_64.Message.callK,
+    Impl.MlDsa.X86_64.Message.wipeE,
     Impl.MlDsa.X86_64.Message.signRegs, Code.x86_64Depth, callFlag_depth, Instr.frameBytes,
     List.length_cons, List.length_nil, Nat.zero_max, Nat.max_zero]
   have := (side_parts hS.1).2.2; have := (side_parts hS.2.1).2.2; have := (side_parts hS.2.2).2.2
+  have := zeroize_depth
   refine Nat.le_trans (Nat.add_le_add_right (m := 200) ?_ _) (by decide)
   simp only [Nat.max_le]
   omega

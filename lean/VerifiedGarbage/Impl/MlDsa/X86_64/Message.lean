@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Frag
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Verify.Frag
 public import VerifiedGarbage.Spec.MlDsa.Contract
+public import VerifiedGarbage.Impl.Zeroize.X86_64
 
 /-!
 # ML-DSA on x86-64: `vg_mldsa{44,65,87}_sign_message` and `_verify_message_cached`
@@ -24,7 +25,8 @@ at `rsp`, the two bytes `0 ‖ ctx_len` of the formatted message (the push of
 a zero, then a byte store); the frame is popped into `r11`, which keeps the
 result in `rax`. The 1 KiB after the working space of the function on `μ`
 (at `oE W`, from `scratch`, for a working space of `W` words) holds the Keccak state (200 bytes), the sponge
-functions' working space (640 bytes) and `μ` (64 bytes).
+functions' working space (640 bytes) and `μ` (64 bytes); signing zeroes it
+before it returns (`wipeE`).
 
 * Signing computes `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, with `tr` the 64
   bytes of `sk` at 64, and calls `vg_mldsa*_sign_with_cache(sk, μ, rnd, sig, scratch, flag)`, with the
@@ -170,6 +172,12 @@ def kpad (pos : Arg) (cl : Verify.Caller := direct) : Prog isa :=
 def ksqz (cl : Verify.Caller := direct) : Prog isa :=
   callA ("vg_keccak_squeeze_scratch" ++ S.sfx) S.squeeze [aSt W, .imm 136, .imm 0, aMu W, .imm 64, aKs W] (cl 11)
 
+/-- The 1 KiB after the working space zeroed by `vg_zeroize_core`, with the
+result kept meanwhile in `r10`, which it does not write. -/
+def wipeE : Prog isa :=
+  .seq (.block [.mov .r10 (.reg .rax)])
+    (.seq (callA "vg_zeroize_core" Impl.Zeroize.X86_64.zeroize [aSt W, .imm 1024]) (.block [.mov .rax (.reg .r10)]))
+
 /-- `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, for the 64 bytes `tr` at `tr`. -/
 def muHash (tr : Arg) (cl : Verify.Caller := direct) : Prog isa :=
   .seq (zeroSt W) (.seq (kabs S W tr (.imm 64) (.imm 0) cl) (.seq (kabs S W .sp (.imm 2) (.imm 64) cl)
@@ -196,8 +204,8 @@ sponge functions `S`. -/
 def signMessage (S : Sponge) (n : String) (c : Prog isa) (p : Params) (key : KeyForm) : Prog isa :=
   top [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)] signRegs
     (.seq (muHash S (signWords p key) (.slotOff fKey 64))
-      (callK n c [.slot fKey, aMu (signWords p key), .slot fRnd, .slot fSig, .slot fScr] .r9 p.skLen key
-        (callFlag .r9 key)))
+      (.seq (callK n c [.slot fKey, aMu (signWords p key), .slot fRnd, .slot fSig, .slot fScr] .r9 p.skLen key
+        (callFlag .r9 key)) (wipeE (signWords p key))))
 
 /-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared_matrix` (by the form of the
 key, `key`) for the parameter set `p`, calling the

@@ -21,6 +21,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.BlockTr
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Lit
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseKCT
+import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Wipe
 import VerifiedGarbage.Proof.MlKem.Encode
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.X86_64.Contracts
@@ -45,6 +46,7 @@ meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.BlockTr
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseCCT
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseDCT
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseKCT
+import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Wipe
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseOCT
 meta import VerifiedGarbage.Proof.MlKem.Compress
 meta import VerifiedGarbage.Proof.MlKem.Encode
@@ -243,6 +245,82 @@ theorem rr_rs {I E : State → State → Prop} {x y : State} (h : RR p D SL I E 
   obtain ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, _⟩ := h
   exact ⟨σ₁, σ₂, p₁, p₂, hpub, trivial, i₁, i₂⟩
 
+/-- Two runs without the flag are in related layouts of `scratch` with room for `Â`. -/
+theorem rs_lrelF {E I : State → State → Prop} (hI : ∀ σ s, I σ s → FS p D SL σ s ∧ σ.gpr .r9 = 0) {x y : State}
+    (h : RS p D SL E I x y) : LRel D SL (sgR p) (sgF p) x y := by
+  have R := h.lrel fun σ s h => (hI σ s h).1.st
+  obtain ⟨σ₁, σ₂, _, _, _, _, i₁, i₂⟩ := h
+  exact R.lays ((hI _ _ i₁).1.st.layF (hI _ _ i₁).2) ((hI _ _ i₂).1.st.layF (hI _ _ i₂).2) (regsF p)
+
+theorem wipeA_tr {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) {E : State → State → Prop} :
+    RelCT isa (RS p D SL E fun σ s => FS p D SL σ s ∧ σ.gpr .r9 = 0) (wipeA P p) fun _ _ => True := by
+  have hw := wipeChk_ok h3
+  simp only [wipeChk, Bool.and_eq_true, decide_eq_true_eq] at hw
+  obtain ⟨⟨⟨⟨⟨-, -⟩, -⟩, iA⟩, rA⟩, -, hl, -, hn⟩ := hw
+  exact RelCT.mono (wipe_tr hP hl hn iA rA) (fun x y h => rs_lrelF (fun _ _ h => h) h) fun _ _ h => h
+
+/-- Whether the matrix is the key's is public, so the two runs take the same branch. -/
+theorem wipeTail_tr {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) {E : State → State → Prop} :
+    RelCT isa (RS p D SL E (FS p D SL)) (wipeTail P p) (RS p D SL E (FS p D SL)) := by
+  refine liftR (fun σ s _ h => wipeTail_ok hP h3 h) ?_
+  obtain ⟨hin, h0, -⟩ := pkChk_spec (pkChk_ok h3)
+  have hw := wipeChk_ok h3
+  simp only [wipeChk, Bool.and_eq_true, decide_eq_true_eq] at hw
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨k0, -⟩, -⟩, iT⟩, rT⟩, -⟩, -⟩, -⟩, -⟩, hl, -, hn, -⟩ := hw
+  unfold wipeTail
+  refine RelCT.seq (liftR (J := fun σ s => FS p D SL σ s ∧ s.zf = some (σ.gpr .r9 == 0))
+    (fun σ s _ h => WP.mono (testFlag_ok (D := D) h.st.top (h.st.lay.iR hin)) fun s1 ⟨hP1, hcs, _, hz⟩ =>
+      ⟨h.stepW h.st.lay hP1 h0 k0 (hcs _ (by decide)), hz⟩)
+    (block_tr (rs := [.rbx]) rfl fun x y h => lrel_rbx (h.lrel fun _ _ h => h.st))) ?_
+  refine RelCT.ite (fun x y h => ?_) (RelCT.mono (wipe_tr hP hl hn iT rT) (fun x y ⟨h, hz⟩ => ?_) fun _ _ h => h)
+    (RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial)
+  · obtain ⟨σ₁, σ₂, _, _, hpub, _, ⟨_, z₁⟩, ⟨_, z₂⟩⟩ := h
+    show x.zf = y.zf
+    rw [z₁, z₂, hpub.1.2.2.2.2.2.2.2]
+  · have R := h.lrel fun _ _ h => h.1.st
+    obtain ⟨σ₁, σ₂, _, _, hpub, _, ⟨f₁, z₁⟩, ⟨f₂, z₂⟩⟩ := h
+    have hz' : x.zf = some true := hz
+    have e₁ : σ₁.gpr .r9 = 0 := by rw [z₁] at hz'; simpa using hz'
+    have e₂ : σ₂.gpr .r9 = 0 := by
+      have e := hpub.1.2.2.2.2.2.2.2
+      rw [e₁] at e; simpa using e.symm
+    exact R.lays (f₁.st.layF e₁) (f₂.st.layF e₂) (regsF p)
+
+theorem wipeWs_tr {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) {E : State → State → Prop} :
+    RelCT isa (RS p D SL E (FS p D SL)) (wipeWs P p) (RS p D SL E fun σ s => ∃ s₄, WS p D SL σ s₄ s) := by
+  have hc := epiChk_ok h3
+  simp only [epiChk, Bool.and_eq_true] at hc
+  have c1 := hc.1.1.1.1
+  have c2 := hc.1.1.1.2
+  have tr : ∀ {o n : Nat}, wkChk p o n = true → RelCT isa (LRel D SL (sgR p) (sgW p)) (wipe P o n) fun _ _ => True :=
+    fun hc => by
+      simp only [wkChk, Bool.and_eq_true, decide_eq_true_eq] at hc
+      exact wipe_tr hP hc.2.1 hc.2.2 hc.1.1.1.2 hc.1.1.2
+  unfold wipeWs
+  refine RelCT.seq (liftR (I := FS p D SL) (J := fun σ s => ∃ s₄, WS p D SL σ s₄ s)
+    (fun σ s _ h => WP.mono ((WS.of h).wipe hP c1) fun _ h' => ⟨_, h'⟩)
+    (RelCT.mono (tr c1) (fun x y h => h.lrel fun _ _ h => h.st) fun _ _ h => h))
+    (liftR (I := fun σ s => ∃ s₄, WS p D SL σ s₄ s) (J := fun σ s => ∃ s₄, WS p D SL σ s₄ s)
+      (fun σ s _ ⟨_, h⟩ => WP.mono (h.wipe hP c2) fun _ h' => ⟨_, h'⟩)
+      (RelCT.mono (tr c2) (fun x y h => by
+        obtain ⟨σ₁, σ₂, _, _, hpub, _, ⟨_, W₁⟩, ⟨_, W₂⟩⟩ := h
+        exact W₁.lrel hpub W₂) fun _ _ h => h))
+
+theorem epiWipe_tr {E : State → State → Prop} :
+    RelCT isa (RS p D SL E fun σ s => ∃ s₄, WS p D SL σ s₄ s) (.block epiWipe) fun _ _ => True :=
+  VG.Proof.MlKem.X86_64.taintRel [.rbx] (fun x y ⟨σ₁, σ₂, _, _, hpub, _, ⟨_, W₁⟩, ⟨_, W₂⟩⟩ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    rw [W₁.regs (.rbx, .r8) (by decide), W₂.regs (.rbx, .r8) (by decide), hpub.1.2.2.2.2.1]) (by taint_decide)
+
+/-- After a failed sampling of `Â`, each run is at the end with `r15 = 0`. -/
+theorem else_fs (st0 : stChk p [] = true) {σ x₀ x : State} (h₂ : MX p D SL σ x₀) (hP : PPostB D x₀ x [])
+    (hcs : ∀ r ∈ calleeSaved, x.gpr r = x₀.gpr r) (he : (x₀.gpr .r15).setWidth 32 = 0) :
+    FS p D SL σ x ∧ σ.gpr .r9 = 0 := by
+  have h0 := r15_zero h₂.r01 he
+  have e15 : x.gpr .r15 = 0 := by rw [hcs _ (by decide), h0]
+  exact ⟨⟨h₂.st.step hP st0, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),
+    fun _ => signMu_min_A (h₂.bad h0)⟩, h₂.f0 h0⟩
+
 theorem sign_ct {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) (hdot : DotSl P p SL) :
     ConstantTime isa (signKS p D SL).pre (signKS p D SL).pub (Impl.MlDsa.X86_64.Sign.sign P p) := by
   have hc := allChk_ok h3
@@ -269,16 +347,17 @@ theorem sign_ct {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) (hdot : DotSl P p
         ⟨by rw [i₁.1.regs (.rbx, .r8) (by decide), i₂.1.regs (.rbx, .r8) (by decide), hpub.1.2.2.2.2.1],
           by rw [i₁.2.2.2.1, i₂.2.2.2.1, hpub.1.2.2.1]⟩)) ?_
   refine RelCT.seq (matrix_tr hP ha (pkChk_ok h3)) ?_
-  refine RelCT.seq (Q := fun _ _ => True) (R := fun (x y : State) => ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) ?_
-    (VG.Proof.MlKem.X86_64.taintRel [.rbx] (fun x y h => h) (by taint_decide))
-  unfold ifOk
-  refine ifOkElse_tr (D := D) (P := RR p D SL (fun σ s => MX p D SL σ s) fun x y => x.gpr .r15 = y.gpr .r15) (fun x y h => by rw [h.2]) (RelCT.mono (rest_tr hP h3 hdot)
-    (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, h15⟩, ⟨hPx, _, _⟩, ⟨hPy, _, _⟩, hne⟩ => ?_)
-    fun x y h => lrel_rbx (h.lrel fun _ _ h => h.st))
-    (RelCT.mono nil_tr (fun _ _ h => h) fun x y h =>
-      ifOk_rbx (I := fun σ s => MX p D SL σ s) (fun _ _ h => h.st) (E := fun _ _ => True)
-        (C := fun x₀ => (x₀.gpr .r15).setWidth 32 = 0)
-        (by obtain ⟨x₀, y₀, R, hx, hy, h0⟩ := h; exact ⟨x₀, y₀, rr_rs R, hx, hy, h0⟩))
+  refine RelCT.seq (Q := fun _ _ => True) (R := RS p D SL (fun _ _ => True) (FS p D SL)) ?_
+    (RelCT.seq (wipeWs_tr hP h3) epiWipe_tr)
+  refine ifOkElse_tr (D := D) (P := RR p D SL (fun σ s => MX p D SL σ s) fun x y => x.gpr .r15 = y.gpr .r15) (fun x y h => by rw [h.2])
+    (RelCT.mono (RelCT.seq (rest_tr hP h3 hdot) (wipeTail_tr hP h3))
+      (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, h15⟩, ⟨hPx, _, _⟩, ⟨hPy, _, _⟩, hne⟩ => ?_)
+      fun _ _ ⟨σ₁, σ₂, p₁, p₂, hpub, _, i₁, i₂⟩ => ⟨σ₁, σ₂, p₁, p₂, hpub, trivial, i₁, i₂⟩)
+    (RelCT.mono (liftR (I := fun σ s => FS p D SL σ s ∧ σ.gpr .r9 = 0) (J := FS p D SL)
+        (fun σ s _ h => wipeA_ok hP h3 h.1 h.2) (wipeA_tr hP h3))
+      (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, h15⟩, ⟨hPx, hcx, _⟩, ⟨hPy, hcy, _⟩, he⟩ =>
+        ⟨σ₁, σ₂, p₁, p₂, hpub, trivial, else_fs st0 i₁ hPx hcx he, else_fs st0 i₂ hPy hcy (h15 ▸ he)⟩)
+      fun _ _ h => h)
   have e₁ := r15_one i₁.r01 hne
   have e₂ : y₀.gpr .r15 = 1 := h15 ▸ e₁
   have M₁ := i₁.ok e₁
@@ -332,7 +411,8 @@ theorem sign_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 
     (h21 : mc (Impl.Sha3.X86_64.Stream.absorbWith K) = true) (h22 : mc (Impl.Sha3.X86_64.Stream.padWith K) = true)
     (h23 : mc (Impl.Sha3.X86_64.Stream.squeezeWith K) = true)
     (h25 : mc (Impl.MlDsa.X86_64.Sample.sampleInBall K) = true) (h28 : mc (Impl.MlDsa.X86_64.Sample.ballOfState K) = true) (p : Params)
-    (h24 : ∀ ℓ c, B.ahead ℓ = some c → mc c = true) (h26 : mc (B.smallTable p.η) = true) (h27 : mc B.windows = true) :
+    (h24 : ∀ ℓ c, B.ahead ℓ = some c → mc c = true) (h26 : mc (B.smallTable p.η) = true) (h27 : mc B.windows = true)
+    (h29 : mc B.zero.code = true) :
     Same m (Impl.MlDsa.X86_64.Sign.sign (primsWith B true K) p) (Impl.MlDsa.X86_64.Sign.sign (primsE true) p) := by
   have hd : mc ((primsWith B true K).dot p.ℓ) = true := by
     unfold Prims.dot; split
@@ -384,6 +464,12 @@ theorem sign0_sp {p : Params} (h3 : Ok3 p) :
   · exact (by lit_decide : sign65V.allInstrs (fun i => !isa.writesSp i) = true)
   · exact (by lit_decide : sign87V.allInstrs (fun i => !isa.writesSp i) = true)
 
+theorem zero_ctl (f : Impl.Zeroize.X86_64.Form) : ctlOk f.code = true := by
+  cases f <;> decide +kernel
+
+theorem zero_sp (f : Impl.Zeroize.X86_64.Form) : f.code.all (fun i => !isa.writesSp i) = true := by
+  cases f <;> decide +kernel
+
 variable (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (h3 : Ok3 p)
 include h3
 
@@ -393,7 +479,7 @@ theorem sign_ctl : ctlOk (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.c
     (v.ok.dot 7 (.inr (.inr rfl))).ctl v.ok.addWin.ctl v.ok.bitPack.ctl v.ok.bitUnpack.ctl v.ok.expandMask8.ctl
     (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).1)
     (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.1)
-    (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.2) (Proof.MlDsa.X86_64.Sample.sampleInBall_ctl Q) (Proof.MlDsa.X86_64.Sample.ballOfState_ctl Q) p (fun ℓ _ h => (v.ok.ahead ℓ _ h).ctl) (v.ok.smallTable _ h3.eta).ctl v.ok.windows.ctl) (sign0_ctlC h3))
+    (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.2) (Proof.MlDsa.X86_64.Sample.sampleInBall_ctl Q) (Proof.MlDsa.X86_64.Sample.ballOfState_ctl Q) p (fun ℓ _ h => (v.ok.ahead ℓ _ h).ctl) (v.ok.smallTable _ h3.eta).ctl v.ok.windows.ctl (zero_ctl v.code.zero)) (sign0_ctlC h3))
 
 theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs (Same.ok (sign_same (Comp.all _) (Code.allInstrs_of_all v.ok.nttFrom.sp)
@@ -409,6 +495,7 @@ theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.call
     (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).1)
     (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).2.1)
     (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).2.2)
-    (Proof.MlDsa.X86_64.Sample.sampleInBall_spSafe Q) (Proof.MlDsa.X86_64.Sample.ballOfState_spSafe Q) p (fun ℓ _ h => Code.allInstrs_of_all (v.ok.ahead ℓ _ h).sp) (Code.allInstrs_of_all (v.ok.smallTable _ h3.eta).sp) (Code.allInstrs_of_all v.ok.windows.sp)) (sign0_sp h3))
+    (Proof.MlDsa.X86_64.Sample.sampleInBall_spSafe Q) (Proof.MlDsa.X86_64.Sample.ballOfState_spSafe Q) p (fun ℓ _ h => Code.allInstrs_of_all (v.ok.ahead ℓ _ h).sp) (Code.allInstrs_of_all (v.ok.smallTable _ h3.eta).sp) (Code.allInstrs_of_all v.ok.windows.sp)
+    (Code.allInstrs_of_all (zero_sp v.code.zero))) (sign0_sp h3))
 
 end VG.Proof.MlDsa.X86_64.Sign

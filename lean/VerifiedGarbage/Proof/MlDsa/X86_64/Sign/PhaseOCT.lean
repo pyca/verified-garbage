@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.MlKem.Mem
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
+import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Wipe
 
 /-! ### `MlDsa.X86_64.Sign.PhaseL`, which only this module used -/
 
@@ -1015,6 +1016,114 @@ theorem rest_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 : O
     exact WP.block_nil ⟨(h2.k.step hP3 ik).d.im.st, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),
       fun _ => signMu_min_L hA (h2.fail h15)⟩
 
+/-! ## Wiping `scratch` -/
+
+theorem FS.stepW {p : Params} {D : Nat} {σ s s' : State} (h : FS p D SL σ s) {W : List (Reg × Nat)}
+    (L : Lay D SL (sgR p) W s) {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hc : stChkW p W ws = true)
+    (hk : keepB (sgR p ++ W) ws (.r14, 0) p.sigLen = true) (h15 : s'.gpr .r15 = s.gpr .r15) : FS p D SL σ s' := by
+  refine ⟨h.st.stepW L hP hc, by rw [h15]; exact h.r01, fun h1 => ?_, fun h0 => h.bad (by rw [← h15]; exact h0)⟩
+  rw [L.keepBytes hP hk]; exact h.ok (by rw [← h15]; exact h1)
+
+/-- What the wipes need of the layout. -/
+def wipeChk (p : Params) : Bool :=
+  keepB (sgB p) [] (.r14, 0) p.sigLen &&
+  stChkF p [((.rbx, oTail p), 1024 * p.ℓ)] && keepB (sgBF p) [((.rbx, oTail p), 1024 * p.ℓ)] (.r14, 0) p.sigLen &&
+  inB (sgF p) (.rbx, oTail p) (1024 * p.ℓ) && inB (sgBF p) (.rbx, oTail p) (1024 * p.ℓ) &&
+  stChkF p [((.rbx, oA p), 1024 * (p.k * p.ℓ + p.ℓ))] &&
+  keepB (sgBF p) [((.rbx, oA p), 1024 * (p.k * p.ℓ + p.ℓ))] (.r14, 0) p.sigLen &&
+  inB (sgF p) (.rbx, oA p) (1024 * (p.k * p.ℓ + p.ℓ)) && inB (sgBF p) (.rbx, oA p) (1024 * (p.k * p.ℓ + p.ℓ)) &&
+  decide (oTail p < 2 ^ 31 ∧ oA p < 2 ^ 31 ∧ 1024 * p.ℓ < 2 ^ 32 ∧ 1024 * (p.k * p.ℓ + p.ℓ) < 2 ^ 32)
+
+theorem wipeChk_ok {p : Params} (h : Ok3 p) : wipeChk p = true := by
+  rcases h with rfl | rfl | rfl <;> decide +kernel
+
+theorem wipeTail_ok {D : Nat} {P : Prims} (hP : PrimsOk P D SL) {p : Params} (h3 : Ok3 p) {σ s : State}
+    (h : FS p D SL σ s) : WP isa (wipeTail P p) s (FS p D SL σ) := by
+  obtain ⟨hin, h0, -⟩ := pkChk_spec (pkChk_ok h3)
+  have hw := wipeChk_ok h3
+  simp only [wipeChk, Bool.and_eq_true, decide_eq_true_eq] at hw
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨k0, cT⟩, kT⟩, iT⟩, rT⟩, -⟩, -⟩, -⟩, -⟩, hl, -, hn, -⟩ := hw
+  unfold wipeTail
+  refine WP.seq (WP.mono (testFlag_ok (D := D) h.st.top (h.st.lay.iR hin)) fun s1 ⟨hP1, hcs, _, hz⟩ => ?_)
+  have F1 : FS p D SL σ s1 := h.stepW h.st.lay hP1 h0 k0 (hcs _ (by decide))
+  refine WP.ite (M := isa) (σ.gpr .r9 == 0) hz (fun hb => ?_) fun _ => WP.block_nil F1
+  have h9 : σ.gpr .r9 = 0 := by simpa using hb
+  exact WP.mono (wipe_ok hP (F1.st.layF h9) hl hn iT rT) fun s2 ⟨hP2, k2, _⟩ =>
+    F1.stepW (F1.st.layF h9) hP2 cT kT (k2 _ (by decide))
+
+theorem wipeA_ok {D : Nat} {P : Prims} (hP : PrimsOk P D SL) {p : Params} (h3 : Ok3 p) {σ s : State}
+    (h : FS p D SL σ s) (h9 : σ.gpr .r9 = 0) : WP isa (wipeA P p) s (FS p D SL σ) := by
+  have hw := wipeChk_ok h3
+  simp only [wipeChk, Bool.and_eq_true, decide_eq_true_eq] at hw
+  obtain ⟨⟨⟨⟨⟨-, cA⟩, kA⟩, iA⟩, rA⟩, -, hl, -, hn⟩ := hw
+  exact WP.mono (wipe_ok hP (h.st.layF h9) hl hn iA rA) fun s2 ⟨hP2, k2, _⟩ =>
+    h.stepW (h.st.layF h9) hP2 cA kA (k2 _ (by decide))
+
+/-- What a wipe of the working space must keep: the saved registers and the signature, within the layout. -/
+def wkChk (p : Params) (o n : Nat) : Bool :=
+  (List.range 6).all (fun k => keepB (sgB p) [((.rbx, o), n)] (sc (oSV + 8 * k)) 8) &&
+  inB (sgW p) (.rbx, o) n && inB (sgB p) (.rbx, o) n && keepB (sgB p) [((.rbx, o), n)] (.r14, 0) p.sigLen &&
+  decide (o < 2 ^ 31 ∧ n < 2 ^ 32)
+
+/-- What the epilogue needs of the layout. -/
+def epiChk (p : Params) : Bool :=
+  wkChk p 0 oSV && wkChk p (oSV + 56) (oA p - (oSV + 56)) &&
+  (List.range 7).all (fun k => inB (sgW p) (sc (oSV + 8 * k)) 8 && inB (sgB p) (sc (oSV + 8 * k)) 8) &&
+  inB (sgB p) (sc oSV) 56 && sepB (sgB p) (sc oSV) 56 (.r14, 0) p.sigLen
+
+theorem epiChk_ok {p : Params} (h : Ok3 p) : epiChk p = true := by
+  rcases h with rfl | rfl | rfl <;> decide +kernel
+
+/-- What holds while the working space is wiped, after the signature is final in `s₄`. -/
+structure WS (p : Params) (D : Nat) (SL : List String) (σ s₄ s : State) : Prop where
+  lay : Lay D SL (sgR p) (sgW p) s
+  rd : s.rd = σ.rd
+  wr : s.wr = σ.wr
+  rsp : s.gpr .rsp = σ.gpr .rsp
+  regs : ∀ m ∈ sgM, s.gpr m.1 = σ.gpr m.2
+  saved : ∀ k < 6, s.mem.readW (pa s (sc (oSV + 8 * k))) 64 = σ.gpr (savedReg k)
+  bp : s.gpr .rbp = σ.gpr .rbp
+  ret : s.mem.readW (σ.gpr .rsp) 64 = σ.mem.readW (σ.gpr .rsp) 64
+  r15 : s.gpr .r15 = s₄.gpr .r15
+  sig : bytesAt s.mem (pa s (.r14, 0)) p.sigLen = bytesAt s₄.mem (pa s₄ (.r14, 0)) p.sigLen
+  syms : s.syms = σ.syms
+
+theorem WS.of {D : Nat} {p : Params} {σ s : State} (h : FS p D SL σ s) : WS p D SL σ s s :=
+  ⟨h.st.lay, h.st.top.rd, h.st.top.wr, h.st.top.rsp, h.st.top.regs, h.st.top.saved, h.st.top.bp, h.st.top.ret,
+    rfl, rfl, h.st.syms⟩
+
+theorem WS.wipe {D : Nat} {P : Prims} (hP : PrimsOk P D SL) {p : Params} {σ s₄ s : State} (h : WS p D SL σ s₄ s)
+    {o n : Nat} (hc : wkChk p o n = true) : WP isa (wipe P o n) s (WS p D SL σ s₄) := by
+  simp only [wkChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨hk, hw⟩, hr⟩, hs⟩, ho, hn⟩ := hc
+  refine WP.mono (wipe_ok hP h.lay ho hn hw hr) fun s' ⟨hP', hcs, _⟩ => ?_
+  have hret := h.lay.keepRet hP' (by simp only [List.mem_singleton, forall_eq]; exact hr)
+  rw [h.rsp] at hret
+  exact ⟨h.lay.post hP' (sgB_bases p), hP'.rd.trans h.rd, hP'.wr.trans h.wr, hP'.rsp.trans h.rsp,
+    fun m hm => (hP'.bs _ (sgM_bases m hm)).trans (h.regs m hm),
+    fun k hk' => by rw [h.lay.keepW hP' (hk k hk')]; exact h.saved k hk', (hP'.bs _ (by decide)).trans h.bp,
+    by rw [hret, h.ret], (hcs _ (by decide)).trans h.r15, by rw [h.lay.keepBytes hP' hs]; exact h.sig,
+    hP'.syms.trans h.syms⟩
+
+/-- Two runs while the working space is wiped are in related layouts. -/
+theorem WS.lrel {D : Nat} {p : Params} {σ₁ σ₂ a b x y : State} (hpub : (signKS p D SL).pub σ₁ σ₂)
+    (W₁ : WS p D SL σ₁ a x) (W₂ : WS p D SL σ₂ b y) : LRel D SL (sgR p) (sgW p) x y := by
+  obtain ⟨h1, h2, -, h4, h5, h6, _⟩ := hpub.1
+  refine ⟨W₁.lay, W₂.lay, fun b hb => ?_, by rw [W₁.rsp, W₂.rsp, h6],
+    fun n hn => by rw [W₁.syms, W₂.syms]; exact hpub.2 n hn⟩
+  simp only [sgR, sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
+  rcases hb with rfl | rfl | rfl | rfl
+  · rw [W₁.regs (.r13, .rdi) (by decide), W₂.regs (.r13, .rdi) (by decide), h1]
+  · rw [W₁.regs (.r12, .rsi) (by decide), W₂.regs (.r12, .rsi) (by decide), h2]
+  · rw [W₁.regs (.rbx, .r8) (by decide), W₂.regs (.rbx, .r8) (by decide), h5]
+  · rw [W₁.regs (.r14, .rcx) (by decide), W₂.regs (.r14, .rcx) (by decide), h4]
+
+theorem wipeWs_ok {D : Nat} {P : Prims} (hP : PrimsOk P D SL) {p : Params} (h3 : Ok3 p) {σ s : State} (h : FS p D SL σ s) :
+    WP isa (wipeWs P p) s (WS p D SL σ s) := by
+  have hc := epiChk_ok h3
+  simp only [epiChk, Bool.and_eq_true] at hc
+  exact WP.seq (WP.mono ((WS.of h).wipe hP hc.1.1.1.1) fun _ h' => h'.wipe hP hc.1.1.1.2)
+
 /-! ## The function -/
 
 theorem entry_bytes {σ s : State} {r : Reg} {len : Nat} {R : Region} (hf : Frame [R] σ.mem s.mem)
@@ -1110,24 +1219,53 @@ theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h
   have hf' := hf
   simp only [fChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hf'
   obtain ⟨⟨⟨⟨⟨⟨⟨st0, fa0⟩, -⟩, -⟩, -⟩, -⟩, hsv⟩, hsz⟩ := hf'
-  have main : WP isa (Impl.MlDsa.X86_64.Sign.sign P p) σ fun s₅ => gprPreserved σ s₅ ∧
-      ∃ s₄, FS p D SL σ s₄ ∧ (s₅.gpr .rax).setWidth 32 = (s₄.gpr .r15).setWidth 32 ∧ s₅.mem = s₄.mem := by
+  obtain ⟨-, hwr, -, -, -, -, -, -, dsig, -, -, -, -, dret, -, -, -, -, -, -, -, -, -, -, -, -⟩ := hpre.1
+  have main : WP isa (Impl.MlDsa.X86_64.Sign.sign P p) σ fun s₆ => gprPreserved σ s₆ ∧
+      ∃ s₄, FS p D SL σ s₄ ∧ (s₆.gpr .rax).setWidth 32 = (s₄.gpr .r15).setWidth 32 ∧
+        bytesAt s₆.mem (σ.gpr .rcx) p.sigLen = bytesAt s₄.mem (σ.gpr .rcx) p.sigLen := by
     unfold Impl.MlDsa.X86_64.Sign.sign
     refine WP.seq (WP.mono_syms (pro_ok hpre hsz.1) fun s₁ ⟨h₁, _, hf₁, h15, hdx⟩ hy₁ => ?_)
     refine WP.seq (WP.mono (rndCopy_ok hP h3 hpre h₁ hf₁ hdx hy₁) fun s₁' ⟨h₁', hf₁', hy₁', hr₁, e15⟩ => ?_)
     have S1 := entry_st hP h3 hpre h₁' hf₁' hy₁' hr₁
     refine WP.seq (WP.mono (matrix_ok hP ha (pkChk_ok h3) hpre S1 (e15.trans h15)) fun s₂ h₂ => ?_)
-    refine WP.seq (WP.mono (show WP isa (ifOk (rest P p)) s₂ (FS p D SL σ) from ?_) fun s₄ h₄ => ?_)
-    · unfold ifOk
-      refine ifOkElse_ok (D := D) (fun s₃ hP₃ hcs₃ hm₃ hne => ?_) fun s₃ hP₃ hcs₃ hm₃ he => ?_
+    refine WP.seq (WP.mono (show WP isa (ifOkElse (.seq (rest P p) (wipeTail P p)) (wipeA P p)) s₂ (FS p D SL σ) from ?_)
+      fun s₄ h₄ => ?_)
+    · refine ifOkElse_ok (D := D) (fun s₃ hP₃ hcs₃ hm₃ hne => ?_) fun s₃ hP₃ hcs₃ hm₃ he => ?_
       · have h1 := r15_one h₂.r01 hne
-        exact rest_ok hP h3 hdot hpre ((h₂.ok h1).step hP₃ fa0)
+        exact WP.seq (WP.mono (rest_ok hP h3 hdot hpre ((h₂.ok h1).step hP₃ fa0)) fun s h => wipeTail_ok hP h3 h)
       · have h0 := r15_zero h₂.r01 he
         have e15 : s₃.gpr .r15 = 0 := by rw [hcs₃ _ (by decide), h0]
-        exact WP.block_nil ⟨h₂.st.step hP₃ st0, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),
-          fun _ => signMu_min_A (h₂.bad h0)⟩
-    · exact WP.mono (topEpi_ok h₄.st.top fun k hk => h₄.st.lay.iR (hsv k hk)) fun s₅ ⟨hr, hg, hm⟩ =>
-        ⟨hg, s₄, h₄, hr, hm⟩
+        exact wipeA_ok hP h3 ⟨h₂.st.step hP₃ st0, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),
+          fun _ => signMu_min_A (h₂.bad h0)⟩ (h₂.f0 h0)
+    · refine WP.seq (WP.mono (wipeWs_ok hP h3 h₄) fun s₆ W => ?_)
+      have hc := epiChk_ok h3
+      simp only [epiChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
+      obtain ⟨⟨⟨-, hiw⟩, hin⟩, hsep⟩ := hc
+      refine WP.mono (epiWipe_ok W.saved W.bp W.rsp (fun k hk => W.lay.iR (hiw k (by omega_using [hk])).2) fun k hk => W.lay.iW (hiw k hk).1)
+        fun s₇ ⟨hr, hg, hz, _, _⟩ => ?_
+      have hbx : s₆.gpr .rbx = σ.gpr .r8 := W.regs (.rbx, .r8) (by decide)
+      have hf := hz.frame (Nat.le_refl _)
+      obtain ⟨n, hn, hsubR⟩ := W.lay.sub hin
+      simp only [List.mem_append, List.mem_cons, Prod.mk.injEq, List.mem_nil_iff, or_false] at hn
+      have hn' : n = wsLen p := by
+        rcases hn with (⟨h, -⟩ | ⟨h, -⟩) | (⟨-, h⟩ | ⟨h, -⟩) <;> first | exact h | exact absurd h (by decide)
+      subst hn'
+      have hsub : Region.Sub ⟨pa s₆ (sc oSV), 56⟩ ⟨σ.gpr .r8, scL p σ⟩ := by
+        have h2 : Region.Sub ⟨σ.gpr .r8, wsLen p⟩ ⟨σ.gpr .r8, scL p σ⟩ :=
+          sub_of_contains (contains_prefix (wsLen_le_scL p σ)) (by have := wsLen_le p; omega_using [this, hsz.1])
+        rw [hbx] at hsubR
+        exact fun a ha => h2 a (hsubR a ha)
+      refine ⟨⟨hg, ?_⟩, s₄, h₄, by rw [hr, W.r15], ?_⟩
+      · rw [Frame.readW hf (r := retR σ) (contains_prefix (Nat.le_refl 8))
+          (fun r' hr' => by rw [List.mem_singleton] at hr'; subst hr'; exact Region.Disjoint.sub_right dret hsub) (by decide)]
+        exact W.ret
+      · have e6 : pa s₆ (.r14, 0) = σ.gpr .rcx := by
+          rw [pa, W.regs (.r14, .rcx) (by decide), VG.Proof.MlKem.X86_64.add_ofNat_zero]
+        have e4 : pa s₄ (.r14, 0) = σ.gpr .rcx := by
+          rw [pa, h₄.st.top.regs (.r14, .rcx) (by decide), VG.Proof.MlKem.X86_64.add_ofNat_zero]
+        rw [VG.Proof.MlKem.bytesAt_frame hf (fun r' hr' => by
+          rw [List.mem_singleton] at hr'; subst hr'; exact Region.Disjoint.sub_right dsig hsub)
+          (by omega_using [hsz.2.2]), ← e6, W.sig, e4, e6]
   obtain ⟨t, s', he, hF⟩ := main
   obtain ⟨hg, s₄, h₄, hr, hm⟩ := hF
   refine ⟨t, s', he, abiPreserved_of_ctl hmx he hg, ?_⟩

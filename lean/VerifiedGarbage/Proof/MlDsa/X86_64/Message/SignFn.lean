@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Verified
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseOCT
 import VerifiedGarbage.Proof.Sha3.X86_64.Instances
 import VerifiedGarbage.Proof.MlKem.X86_64.KCall
+import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Wipe
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Inv
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Entry
@@ -92,7 +93,8 @@ theorem sign_noSp_depth (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p �
       (noSpB_of (v.ok.dot 7 (.inr (.inr rfl))).nosp) (noSpB_of v.ok.addWin.nosp)
       (noSpB_of v.ok.bitPack.nosp) (noSpB_of v.ok.bitUnpack.nosp) (noSpB_of v.ok.expandMask8.nosp)
       (noSpB_of (Proof.MlKem.X86_64.absorbWith_nosp Q)) (noSpB_of (Proof.Sha3.X86_64.Instances.pad_nosp Q))
-      (noSpB_of (Proof.Sha3.X86_64.Instances.squeeze_nosp Q)) (noSpB_of (Proof.MlDsa.X86_64.Sample.sampleInBall_nosp Q)) (noSpB_of (Proof.MlDsa.X86_64.Sample.ballOfState_nosp Q)) p (fun ℓ _ h => noSpB_of (v.ok.ahead ℓ _ h).nosp) (noSpB_of (v.ok.smallTable _ h3.eta).nosp) (noSpB_of v.ok.windows.nosp)) (sign0_noSp h3)),
+      (noSpB_of (Proof.Sha3.X86_64.Instances.squeeze_nosp Q)) (noSpB_of (Proof.MlDsa.X86_64.Sample.sampleInBall_nosp Q)) (noSpB_of (Proof.MlDsa.X86_64.Sample.ballOfState_nosp Q)) p (fun ℓ _ h => noSpB_of (v.ok.ahead ℓ _ h).nosp) (noSpB_of (v.ok.smallTable _ h3.eta).nosp) (noSpB_of v.ok.windows.nosp)
+      (noSpB_of (Proof.MlDsa.X86_64.Sign.zeroCallee v.code.zero).nosp)) (sign0_noSp h3)),
     of_decide_eq_true (Same.ok (sign_same (depthCompN 3) (dep2 v.ok.nttFrom.depth) (dep2 v.ok.invNtt.depth)
       (dep v.ok.rej8.depth) (dep v.ok.expandMask4.depth) (dep2 v.ok.highPack.depth) (dep2 v.ok.lowBits.depth)
       (dep2 v.ok.normLt.depth) (dep2 v.ok.hintT0.depth) (dep2 (v.ok.dot 4 (.inl rfl)).depth)
@@ -102,7 +104,8 @@ theorem sign_noSp_depth (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p �
       (decide_eq_true (by rw [Proof.Sha3.X86_64.Instances.pad_depth Q]; decide))
       (decide_eq_true (by rw [Proof.Sha3.X86_64.Instances.squeeze_depth Q]; decide))
       (decide_eq_true (by rw [Proof.MlDsa.X86_64.Sample.sampleInBall_depth Q]; decide))
-      (decide_eq_true (by rw [Proof.MlDsa.X86_64.Sample.ballOfState_depth Q]; decide)) p (fun ℓ _ h => dep2 (v.ok.ahead ℓ _ h).depth) (dep2 (v.ok.smallTable _ h3.eta).depth) (dep2 v.ok.windows.depth))
+      (decide_eq_true (by rw [Proof.MlDsa.X86_64.Sample.ballOfState_depth Q]; decide)) p (fun ℓ _ h => dep2 (v.ok.ahead ℓ _ h).depth) (dep2 (v.ok.smallTable _ h3.eta).depth) (dep2 v.ok.windows.depth)
+      (decide_eq_true (by cases v.code.zero <;> decide)))
       (sign0_depth h3))⟩
 
 /-! ## `vg_mldsa*_sign` of a variant, calling one body shared by every variant -/
@@ -147,7 +150,7 @@ theorem signViaFn (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ par
     rw [← hdot.2.1]; rfl
   obtain ⟨nosp, depth⟩ := sign_noSp_depth v Q hp
   have hns : viaNames v Q p ≠ [] := List.cons_ne_nil _ _
-  have hlen : (viaNames v Q p).length = 18 := rfl
+  have hlen : (viaNames v Q p).length = 19 := rfl
   have hB : Impl.MlDsa.X86_64.Sign.viaBytes (viaNames v Q p) < 4096 := by
     unfold Impl.MlDsa.X86_64.Sign.viaBytes; omega_using [hlen]
   have hv := fun σ h => sign_correct (Proof.MlDsa.X86_64.Sign.prims_okWithV v Q p.ℓ) h3 hdot
@@ -202,10 +205,11 @@ theorem signMessage_spSafe {S : Sponge} (hK : SpOk S) {p : Params} {n : String} 
   have hmv : ∀ a, (Arg.mov .rdi a).all q = true := fun a => hq ▸ arg_wsp .rdi (by decide) a
   have hcf : ∀ n, (Impl.MlDsa.X86_64.callFlag .r9 key n c).all q = true :=
     fun n => callFlag_all (by subst hq; rfl) (by subst hq; rfl) hc key
-  simp only [Impl.MlDsa.X86_64.Message.signMessage, Impl.MlDsa.X86_64.Message.top,
+  have hz : Impl.Zeroize.X86_64.zeroize.all q = true := hq ▸ zeroize_wsp
+  simp only [Impl.MlDsa.X86_64.Message.signMessage, Impl.MlDsa.X86_64.Message.top, Impl.MlDsa.X86_64.Message.wipeE,
     Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt, Impl.MlDsa.X86_64.Message.kabs,
     Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz, Impl.MlDsa.X86_64.Message.callA, Impl.MlDsa.X86_64.Message.callK, Code.all,
-    hcf, ha, hp', hs, hsa, hmv, hfl, Bool.and_true, Bool.true_and]
+    hcf, ha, hp', hs, hsa, hmv, hfl, hz, Bool.and_true, Bool.true_and]
   subst hq
   decide
 

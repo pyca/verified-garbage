@@ -114,6 +114,12 @@ vg_mldsa44_sign_message_core:
 	mov r8, QWORD PTR [rsp+8]
 	mov r9d, 0
 	call {vg_mldsa44_sign_with_cache}
+	mov r10, rax
+	mov rdi, QWORD PTR [rsp+8]
+	add rdi, 59392
+	mov esi, 1024
+	call {vg_zeroize_core}
+	mov rax, r10
 	pop r11
 	pop r11
 	pop r11

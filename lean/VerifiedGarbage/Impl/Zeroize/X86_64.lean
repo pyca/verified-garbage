@@ -50,4 +50,21 @@ def zeroizeAvx : Prog isa :=
     (.seq (.block [.mov .rdx (.reg .rsi), .shift .shr .rdx 3, .alu .and .rdx (.imm 7)])
     (.seq (loop true) (.seq (.block [.mov .rdx (.reg .rsi), .alu .and .rdx (.imm 7)])
     (.seq (loop false) (.block [.vop .vzeroupper]))))))
+
+/-- Which of the two a caller calls, as an internal function: `zeroize`
+(`vg_zeroize_core`, on any x86-64) or `zeroizeAvx` (`vg_zeroize_avx_core`, on
+CPUs with AVX). -/
+inductive Form
+  | scalar
+  | avx
+  deriving DecidableEq
+
+def Form.code : Form → Prog isa
+  | .scalar => zeroize
+  | .avx => zeroizeAvx
+
+def Form.name : Form → String
+  | .scalar => "vg_zeroize_core"
+  | .avx => "vg_zeroize_avx_core"
+
 end VG.Impl.Zeroize.X86_64
