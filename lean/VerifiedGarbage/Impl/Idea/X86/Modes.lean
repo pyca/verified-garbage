@@ -50,12 +50,12 @@ def modeSetup : List Instr :=
   [.mov .esi (.reg .edi), .mov .eax (.reg .edi), .alu .add .eax (.imm (BitVec.ofNat 32 (4 * bufSlot))),
    .store (at_ .esi dataSlot) .eax]
 
-/-- `ebx, edi, ecx, ebp` (`Y₁ … Y₄`) to the buffer, through `esi`, as `store`
+/-- `ebx, edi, ecx` and `x4Slot` (`Y₁ … Y₄`) to the buffer, through `esi`, as `store`
 does through `eax`; then `edi` the scratch buffer's address again. -/
 def modeStore : List Instr :=
-  [.shift .ror .ebx 16, .alu .or .ebx (.reg .edi), .bswap .ebx, .store (at_ .esi (4 * bufSlot)) .ebx,
-   .shift .ror .ecx 16, .alu .or .ecx (.reg .ebp), .bswap .ecx, .store (at_ .esi (4 * bufSlot + 4)) .ecx,
-   .mov .edi (.reg .esi)]
+  [.shift .ror .ebx 16, .alu .or .ebx (.reg .edi), .bswap .ebx,
+   .shift .ror .ecx 16, .alu .or .ecx (.mem (at_ .esi x4Slot)), .bswap .ecx,
+   .store (at_ .esi (4 * bufSlot)) .ebx, .store (at_ .esi (4 * bufSlot + 4)) .ecx, .mov .edi (.reg .esi)]
 
 /-- The buffer's block, encrypted under the subkeys in the scratch buffer. -/
 def modeCrypt : List Instr :=

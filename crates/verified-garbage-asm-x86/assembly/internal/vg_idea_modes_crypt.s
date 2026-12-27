@@ -8,8 +8,8 @@ vg_idea_modes_crypt:
 	mov esi, edi
 	mov eax, edi
 	add eax, 132
-	mov DWORD PTR [esi+108], eax
-	mov eax, DWORD PTR [esi+108]
+	mov DWORD PTR [esi+112], eax
+	mov eax, DWORD PTR [esi+112]
 	mov ebx, DWORD PTR [eax]
 	bswap ebx
 	mov ecx, ebx
@@ -17,9 +17,34 @@ vg_idea_modes_crypt:
 	and ecx, 65535
 	mov edi, DWORD PTR [eax+4]
 	bswap edi
-	mov ebp, edi
+	mov edx, edi
 	shr edi, 16
-	and ebp, 65535
+	and edx, 65535
+	mov eax, edx
+	sub eax, 1
+	and eax, 65535
+	add eax, 1
+	mov edx, DWORD PTR [esi+6]
+	sub edx, 1
+	and edx, 65535
+	add edx, 1
+	mul edx
+	sub eax, 1
+	mov edx, eax
+	and edx, 65535
+	add edx, 1
+	shr eax, 16
+	sub edx, eax
+	mov eax, edx
+	shr eax, 31
+	add edx, eax
+	and edx, 65535
+	add ecx, DWORD PTR [esi+2]
+	and ecx, 65535
+	add edi, DWORD PTR [esi+4]
+	and edi, 65535
+	mov DWORD PTR [esi+108], edx
+	xor ecx, edx
 	mov eax, ebx
 	sub eax, 1
 	and eax, 65535
@@ -40,30 +65,6 @@ vg_idea_modes_crypt:
 	add edx, eax
 	and edx, 65535
 	mov ebx, edx
-	mov eax, ebp
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, DWORD PTR [esi+6]
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ebp, edx
-	add ecx, DWORD PTR [esi+2]
-	and ecx, 65535
-	add edi, DWORD PTR [esi+4]
-	and edi, 65535
 	mov eax, ebx
 	xor eax, edi
 	sub eax, 1
@@ -86,7 +87,6 @@ vg_idea_modes_crypt:
 	and edx, 65535
 	mov DWORD PTR [esi+104], edx
 	mov eax, ecx
-	xor eax, ebp
 	add eax, edx
 	sub eax, 1
 	and eax, 65535
@@ -111,8 +111,34 @@ vg_idea_modes_crypt:
 	and eax, 65535
 	xor ebx, edx
 	xor edi, edx
-	xor ecx, eax
-	xor ebp, eax
+	mov edx, DWORD PTR [esi+108]
+	xor edx, eax
+	xor ecx, edx
+	mov eax, edx
+	sub eax, 1
+	and eax, 65535
+	add eax, 1
+	mov edx, DWORD PTR [esi+18]
+	sub edx, 1
+	and edx, 65535
+	add edx, 1
+	mul edx
+	sub eax, 1
+	mov edx, eax
+	and edx, 65535
+	add edx, 1
+	shr eax, 16
+	sub edx, eax
+	mov eax, edx
+	shr eax, 31
+	add edx, eax
+	and edx, 65535
+	add edi, DWORD PTR [esi+14]
+	and edi, 65535
+	add ecx, DWORD PTR [esi+16]
+	and ecx, 65535
+	mov DWORD PTR [esi+108], edx
+	xor edi, edx
 	mov eax, ebx
 	sub eax, 1
 	and eax, 65535
@@ -133,30 +159,6 @@ vg_idea_modes_crypt:
 	add edx, eax
 	and edx, 65535
 	mov ebx, edx
-	mov eax, ebp
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, DWORD PTR [esi+18]
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ebp, edx
-	add edi, DWORD PTR [esi+14]
-	and edi, 65535
-	add ecx, DWORD PTR [esi+16]
-	and ecx, 65535
 	mov eax, ebx
 	xor eax, ecx
 	sub eax, 1
@@ -179,7 +181,6 @@ vg_idea_modes_crypt:
 	and edx, 65535
 	mov DWORD PTR [esi+104], edx
 	mov eax, edi
-	xor eax, ebp
 	add eax, edx
 	sub eax, 1
 	and eax, 65535
@@ -204,8 +205,34 @@ vg_idea_modes_crypt:
 	and eax, 65535
 	xor ebx, edx
 	xor ecx, edx
-	xor edi, eax
-	xor ebp, eax
+	mov edx, DWORD PTR [esi+108]
+	xor edx, eax
+	xor edi, edx
+	mov eax, edx
+	sub eax, 1
+	and eax, 65535
+	add eax, 1
+	mov edx, DWORD PTR [esi+30]
+	sub edx, 1
+	and edx, 65535
+	add edx, 1
+	mul edx
+	sub eax, 1
+	mov edx, eax
+	and edx, 65535
+	add edx, 1
+	shr eax, 16
+	sub edx, eax
+	mov eax, edx
+	shr eax, 31
+	add edx, eax
+	and edx, 65535
+	add ecx, DWORD PTR [esi+26]
+	and ecx, 65535
+	add edi, DWORD PTR [esi+28]
+	and edi, 65535
+	mov DWORD PTR [esi+108], edx
+	xor ecx, edx
 	mov eax, ebx
 	sub eax, 1
 	and eax, 65535
@@ -226,30 +253,6 @@ vg_idea_modes_crypt:
 	add edx, eax
 	and edx, 65535
 	mov ebx, edx
-	mov eax, ebp
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, DWORD PTR [esi+30]
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ebp, edx
-	add ecx, DWORD PTR [esi+26]
-	and ecx, 65535
-	add edi, DWORD PTR [esi+28]
-	and edi, 65535
 	mov eax, ebx
 	xor eax, edi
 	sub eax, 1
@@ -272,7 +275,6 @@ vg_idea_modes_crypt:
 	and edx, 65535
 	mov DWORD PTR [esi+104], edx
 	mov eax, ecx
-	xor eax, ebp
 	add eax, edx
 	sub eax, 1
 	and eax, 65535
@@ -297,8 +299,34 @@ vg_idea_modes_crypt:
 	and eax, 65535
 	xor ebx, edx
 	xor edi, edx
-	xor ecx, eax
-	xor ebp, eax
+	mov edx, DWORD PTR [esi+108]
+	xor edx, eax
+	xor ecx, edx
+	mov eax, edx
+	sub eax, 1
+	and eax, 65535
+	add eax, 1
+	mov edx, DWORD PTR [esi+42]
+	sub edx, 1
+	and edx, 65535
+	add edx, 1
+	mul edx
+	sub eax, 1
+	mov edx, eax
+	and edx, 65535
+	add edx, 1
+	shr eax, 16
+	sub edx, eax
+	mov eax, edx
+	shr eax, 31
+	add edx, eax
+	and edx, 65535
+	add edi, DWORD PTR [esi+38]
+	and edi, 65535
+	add ecx, DWORD PTR [esi+40]
+	and ecx, 65535
+	mov DWORD PTR [esi+108], edx
+	xor edi, edx
 	mov eax, ebx
 	sub eax, 1
 	and eax, 65535
@@ -319,30 +347,6 @@ vg_idea_modes_crypt:
 	add edx, eax
 	and edx, 65535
 	mov ebx, edx
-	mov eax, ebp
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, DWORD PTR [esi+42]
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ebp, edx
-	add edi, DWORD PTR [esi+38]
-	and edi, 65535
-	add ecx, DWORD PTR [esi+40]
-	and ecx, 65535
 	mov eax, ebx
 	xor eax, ecx
 	sub eax, 1
@@ -365,7 +369,6 @@ vg_idea_modes_crypt:
 	and edx, 65535
 	mov DWORD PTR [esi+104], edx
 	mov eax, edi
-	xor eax, ebp
 	add eax, edx
 	sub eax, 1
 	and eax, 65535
@@ -390,8 +393,34 @@ vg_idea_modes_crypt:
 	and eax, 65535
 	xor ebx, edx
 	xor ecx, edx
-	xor edi, eax
-	xor ebp, eax
+	mov edx, DWORD PTR [esi+108]
+	xor edx, eax
+	xor edi, edx
+	mov eax, edx
+	sub eax, 1
+	and eax, 65535
+	add eax, 1
+	mov edx, DWORD PTR [esi+54]
+	sub edx, 1
+	and edx, 65535
+	add edx, 1
+	mul edx
+	sub eax, 1
+	mov edx, eax
+	and edx, 65535
+	add edx, 1
+	shr eax, 16
+	sub edx, eax
+	mov eax, edx
+	shr eax, 31
+	add edx, eax
+	and edx, 65535
+	add ecx, DWORD PTR [esi+50]
+	and ecx, 65535
+	add edi, DWORD PTR [esi+52]
+	and edi, 65535
+	mov DWORD PTR [esi+108], edx
+	xor ecx, edx
 	mov eax, ebx
 	sub eax, 1
 	and eax, 65535
@@ -412,30 +441,6 @@ vg_idea_modes_crypt:
 	add edx, eax
 	and edx, 65535
 	mov ebx, edx
-	mov eax, ebp
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, DWORD PTR [esi+54]
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ebp, edx
-	add ecx, DWORD PTR [esi+50]
-	and ecx, 65535
-	add edi, DWORD PTR [esi+52]
-	and edi, 65535
 	mov eax, ebx
 	xor eax, edi
 	sub eax, 1
@@ -458,7 +463,6 @@ vg_idea_modes_crypt:
 	and edx, 65535
 	mov DWORD PTR [esi+104], edx
 	mov eax, ecx
-	xor eax, ebp
 	add eax, edx
 	sub eax, 1
 	and eax, 65535
@@ -483,8 +487,34 @@ vg_idea_modes_crypt:
 	and eax, 65535
 	xor ebx, edx
 	xor edi, edx
-	xor ecx, eax
-	xor ebp, eax
+	mov edx, DWORD PTR [esi+108]
+	xor edx, eax
+	xor ecx, edx
+	mov eax, edx
+	sub eax, 1
+	and eax, 65535
+	add eax, 1
+	mov edx, DWORD PTR [esi+66]
+	sub edx, 1
+	and edx, 65535
+	add edx, 1
+	mul edx
+	sub eax, 1
+	mov edx, eax
+	and edx, 65535
+	add edx, 1
+	shr eax, 16
+	sub edx, eax
+	mov eax, edx
+	shr eax, 31
+	add edx, eax
+	and edx, 65535
+	add edi, DWORD PTR [esi+62]
+	and edi, 65535
+	add ecx, DWORD PTR [esi+64]
+	and ecx, 65535
+	mov DWORD PTR [esi+108], edx
+	xor edi, edx
 	mov eax, ebx
 	sub eax, 1
 	and eax, 65535
@@ -505,30 +535,6 @@ vg_idea_modes_crypt:
 	add edx, eax
 	and edx, 65535
 	mov ebx, edx
-	mov eax, ebp
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, DWORD PTR [esi+66]
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ebp, edx
-	add edi, DWORD PTR [esi+62]
-	and edi, 65535
-	add ecx, DWORD PTR [esi+64]
-	and ecx, 65535
 	mov eax, ebx
 	xor eax, ecx
 	sub eax, 1
@@ -551,7 +557,6 @@ vg_idea_modes_crypt:
 	and edx, 65535
 	mov DWORD PTR [esi+104], edx
 	mov eax, edi
-	xor eax, ebp
 	add eax, edx
 	sub eax, 1
 	and eax, 65535
@@ -576,8 +581,34 @@ vg_idea_modes_crypt:
 	and eax, 65535
 	xor ebx, edx
 	xor ecx, edx
-	xor edi, eax
-	xor ebp, eax
+	mov edx, DWORD PTR [esi+108]
+	xor edx, eax
+	xor edi, edx
+	mov eax, edx
+	sub eax, 1
+	and eax, 65535
+	add eax, 1
+	mov edx, DWORD PTR [esi+78]
+	sub edx, 1
+	and edx, 65535
+	add edx, 1
+	mul edx
+	sub eax, 1
+	mov edx, eax
+	and edx, 65535
+	add edx, 1
+	shr eax, 16
+	sub edx, eax
+	mov eax, edx
+	shr eax, 31
+	add edx, eax
+	and edx, 65535
+	add ecx, DWORD PTR [esi+74]
+	and ecx, 65535
+	add edi, DWORD PTR [esi+76]
+	and edi, 65535
+	mov DWORD PTR [esi+108], edx
+	xor ecx, edx
 	mov eax, ebx
 	sub eax, 1
 	and eax, 65535
@@ -598,30 +629,6 @@ vg_idea_modes_crypt:
 	add edx, eax
 	and edx, 65535
 	mov ebx, edx
-	mov eax, ebp
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, DWORD PTR [esi+78]
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ebp, edx
-	add ecx, DWORD PTR [esi+74]
-	and ecx, 65535
-	add edi, DWORD PTR [esi+76]
-	and edi, 65535
 	mov eax, ebx
 	xor eax, edi
 	sub eax, 1
@@ -644,7 +651,6 @@ vg_idea_modes_crypt:
 	and edx, 65535
 	mov DWORD PTR [esi+104], edx
 	mov eax, ecx
-	xor eax, ebp
 	add eax, edx
 	sub eax, 1
 	and eax, 65535
@@ -669,8 +675,34 @@ vg_idea_modes_crypt:
 	and eax, 65535
 	xor ebx, edx
 	xor edi, edx
-	xor ecx, eax
-	xor ebp, eax
+	mov edx, DWORD PTR [esi+108]
+	xor edx, eax
+	xor ecx, edx
+	mov eax, edx
+	sub eax, 1
+	and eax, 65535
+	add eax, 1
+	mov edx, DWORD PTR [esi+90]
+	sub edx, 1
+	and edx, 65535
+	add edx, 1
+	mul edx
+	sub eax, 1
+	mov edx, eax
+	and edx, 65535
+	add edx, 1
+	shr eax, 16
+	sub edx, eax
+	mov eax, edx
+	shr eax, 31
+	add edx, eax
+	and edx, 65535
+	add edi, DWORD PTR [esi+86]
+	and edi, 65535
+	add ecx, DWORD PTR [esi+88]
+	and ecx, 65535
+	mov DWORD PTR [esi+108], edx
+	xor edi, edx
 	mov eax, ebx
 	sub eax, 1
 	and eax, 65535
@@ -691,30 +723,6 @@ vg_idea_modes_crypt:
 	add edx, eax
 	and edx, 65535
 	mov ebx, edx
-	mov eax, ebp
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, DWORD PTR [esi+90]
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ebp, edx
-	add edi, DWORD PTR [esi+86]
-	and edi, 65535
-	add ecx, DWORD PTR [esi+88]
-	and ecx, 65535
 	mov eax, ebx
 	xor eax, ecx
 	sub eax, 1
@@ -737,7 +745,6 @@ vg_idea_modes_crypt:
 	and edx, 65535
 	mov DWORD PTR [esi+104], edx
 	mov eax, edi
-	xor eax, ebp
 	add eax, edx
 	sub eax, 1
 	and eax, 65535
@@ -762,8 +769,29 @@ vg_idea_modes_crypt:
 	and eax, 65535
 	xor ebx, edx
 	xor ecx, edx
-	xor edi, eax
-	xor ebp, eax
+	mov edx, DWORD PTR [esi+108]
+	xor edx, eax
+	xor edi, edx
+	mov eax, edx
+	sub eax, 1
+	and eax, 65535
+	add eax, 1
+	mov edx, DWORD PTR [esi+102]
+	sub edx, 1
+	and edx, 65535
+	add edx, 1
+	mul edx
+	sub eax, 1
+	mov edx, eax
+	and edx, 65535
+	add edx, 1
+	shr eax, 16
+	sub edx, eax
+	mov eax, edx
+	shr eax, 31
+	add edx, eax
+	and edx, 65535
+	mov DWORD PTR [esi+108], edx
 	mov eax, ebx
 	sub eax, 1
 	and eax, 65535
@@ -784,26 +812,6 @@ vg_idea_modes_crypt:
 	add edx, eax
 	and edx, 65535
 	mov ebx, edx
-	mov eax, ebp
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, DWORD PTR [esi+102]
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ebp, edx
 	add edi, DWORD PTR [esi+98]
 	and edi, 65535
 	add ecx, DWORD PTR [esi+100]
@@ -811,10 +819,10 @@ vg_idea_modes_crypt:
 	ror ebx, 16
 	or ebx, edi
 	bswap ebx
-	mov DWORD PTR [esi+132], ebx
 	ror ecx, 16
-	or ecx, ebp
+	or ecx, DWORD PTR [esi+108]
 	bswap ecx
+	mov DWORD PTR [esi+132], ebx
 	mov DWORD PTR [esi+136], ecx
 	mov edi, esi
 	ret

@@ -29,11 +29,12 @@ schedule word (at `ecx`). Only `eax`, `ecx` and `edx` are written.
 
 ## `vg_idea_invert_key` (`schedule`, `inverse`, scratch)
 
-`ebx`, `esi`, `edi` and `ebp` are saved in the scratch buffer (four words)
-and restored. Each decryption subkey is a copy, the negation or the
+`ebx`, `esi` and `edi` are saved in the scratch buffer (its first three of
+four words) and restored; `ebp` is never written. Each decryption subkey is a copy, the negation or the
 ⊙-inverse of an encryption subkey (at `esi`; `Impl.Idea.invOp`), the inverse
 `a ^ (2¹⁶ - 1)` by fifteen iterations of `t := (t ⊙ t) ⊙ a`, a loop with a
-public count (`a = ebx`, `t = ecx`, the count in `ebp`). Each is computed
+public count (`a = ebx`, `t = ecx`, the count in `edi`, which `outPtr`
+then recomputes from the arguments and `esi`). Each is computed
 into `ecx` and stored a byte at a time (at `edi`). Rounds 1–7, whose six
 words take the same operations at the same offsets from a round's subkeys,
 are a loop that moves `esi` down 12 bytes and `edi` up 12 a round, and ends
@@ -43,17 +44,18 @@ when `esi` is back at the schedule (a public test).
 
 The scratch buffer (`slot`) holds a copy of the subkeys (bytes 0–103), a
 round's `t₀` (`t0Slot`), the data pointer and the blocks left
-(`dataSlot`, `leftSlot`) and the saved `ebx`, `esi`, `edi`, `ebp`
-(`savedSlot`); its address is in `esi`, so one register addresses both the
+(`dataSlot`, `leftSlot`), the saved `ebx`, `esi`, `edi` (`savedSlot`) and
+`X₄ ⊙ Z₄` during a round, and `Y₄` after the output transformation
+(`x4Slot`); its address is in `esi`, so one register addresses both the
 subkeys and the spilled words. The subkeys are read with 32-bit loads at
 their own offsets, of which the code uses the low 16 bits (the last reads
 into `t₀`'s slot, which follows them).
 
 `cryptBlockWith` replaces the block at the address in `dataSlot` by its
 encryption under the subkeys at `esi`, writing only `eax`, `ebx`, `ecx`,
-`edx`, `edi`, `ebp` and `t₀`'s slot, and runs given code just before the
+`edx`, `edi`, `t₀`'s slot and `X₄`'s, and runs given code just before the
 stores, which ECB uses to read the count. The block is loaded into `ebx`, `ecx`,
-`edi`, `ebp` (one 16-bit word each, two 32-bit loads and `bswap`), run
+`edi` and `edx` (one 16-bit word each, two 32-bit loads and `bswap`), run
 through the eight rounds (unrolled) and the output transformation, and
 stored by two 32-bit stores. Round `j` keeps `X₂` and `X₃` in `ecx` and
 `edi` when `j` is even and in `edi` and `ecx` when it is odd, so the
@@ -113,15 +115,14 @@ def expandKey : Prog isa :=
 
 /-! ## Saving registers -/
 
-/-- The callee-saved registers, at their offsets from `off` in a buffer at `b`. -/
+/-- The callee-saved registers the code writes (`ebp` it never writes), at
+their offsets from `off` in a buffer at `b`. -/
 def saveAt (b : Reg) (off : Nat) : List Instr :=
-  [.store (at_ b off) .ebx, .store (at_ b (off + 4)) .esi, .store (at_ b (off + 8)) .edi,
-   .store (at_ b (off + 12)) .ebp]
+  [.store (at_ b off) .ebx, .store (at_ b (off + 4)) .esi, .store (at_ b (off + 8)) .edi]
 
 /-- Restoring them, `b` last (if it is one of them). -/
 def restoreAt (b : Reg) (off : Nat) : List Instr :=
-  [.mov .ebx (.mem (at_ b off)), .mov .edi (.mem (at_ b (off + 8))),
-   .mov .ebp (.mem (at_ b (off + 12))), .mov .esi (.mem (at_ b (off + 4)))]
+  [.mov .ebx (.mem (at_ b off)), .mov .edi (.mem (at_ b (off + 8))), .mov .esi (.mem (at_ b (off + 4)))]
 
 /-! ## Inversion -/
 
@@ -130,20 +131,28 @@ offset (for the last, at 100, shifted). -/
 def loadKey (r : Reg) (k : Nat) : List Instr :=
   if k = 51 then [.mov r (.mem (at_ .esi 100)), .shift .shr r 16] else [.mov r (.mem (at_ .esi (2 * k)))]
 
-/-- `t := (t ⊙ t) ⊙ a` with `t = ecx`, `a = ebx`, and the count in `ebp`. -/
+/-- `t := (t ⊙ t) ⊙ a` with `t = ecx`, `a = ebx`, and the count in `edi`. -/
 def invStep : List Instr :=
   ([.mov .eax (.reg .ecx)] : List Instr) ++ mulCode (.reg .ecx) ++
   ([.mov .eax (.reg .edx)] : List Instr) ++ mulCode (.reg .ebx) ++
-  ([.mov .ecx (.reg .edx), .alu .sub .ebp (.imm 1)] : List Instr)
+  ([.mov .ecx (.reg .edx), .alu .sub .edi (.imm 1)] : List Instr)
+
+/-- `edi` back at the output, from the arguments and `esi`: `edi + esi` is
+the schedule's and the output's addresses plus `c` wherever the inverse is
+computed. -/
+def outPtr (c : Nat) : List Instr :=
+  [.mov .edi (.mem (argOp 1)), .alu .add .edi (.mem (argOp 0)), .alu .sub .edi (.reg .esi),
+   .alu .add .edi (.imm (BitVec.ofNat 32 c))]
 
 /-- The decryption subkey that `op` computes from the encryption subkey at
-`esi + 2k`, into `ecx`, zero-extended. -/
-def invCode : Op × Nat → Prog isa
+`esi + 2k`, into `ecx`, zero-extended; `c` is `edi + esi` less the
+schedule's and the output's addresses (`outPtr`). -/
+def invCode (c : Nat) : Op × Nat → Prog isa
   | (.copy, k) => .block (loadKey .ecx k ++ ([.alu .and .ecx (.imm 0xffff)] : List Instr))
   | (.neg, k) => .block (loadKey .edx k ++
       ([.mov .ecx (.imm 0), .alu .sub .ecx (.reg .edx), .alu .and .ecx (.imm 0xffff)] : List Instr))
-  | (.inv, k) => .seq (.block (loadKey .ebx k ++ ([.mov .ecx (.reg .ebx), .mov .ebp (.imm 15)] : List Instr)))
-      (.loop (.block invStep) .ne)
+  | (.inv, k) => .seq (.block (loadKey .ebx k ++ ([.mov .ecx (.reg .ebx), .mov .edi (.imm 15)] : List Instr)))
+      (.seq (.loop (.block invStep) .ne) (.block (outPtr c)))
 
 /-- A decryption subkey, in `ecx`, stored as word `j` at `edi` (a byte at a time). -/
 def invStore (j : Nat) : List Instr :=
@@ -151,8 +160,8 @@ def invStore (j : Nat) : List Instr :=
 
 /-- The words `i ∈ [q, q + n)`: word `i` computed by `(f i).1` and stored as
 word `(f i).2` at `edi`. -/
-def words (f : Nat → (Op × Nat) × Nat) (q n : Nat) : Prog isa :=
-  (List.range' q n).foldr (fun i rest => .seq (invCode (f i).1) (.seq (.block (invStore (f i).2)) rest))
+def words (c : Nat) (f : Nat → (Op × Nat) × Nat) (q n : Nat) : Prog isa :=
+  (List.range' q n).foldr (fun i rest => .seq (invCode c (f i).1) (.seq (.block (invStore (f i).2)) rest))
     (.block [])
 
 /-- Round `r`'s six words (`1 ≤ r ≤ 7`), with `esi` at subkey `6(7 - r)` of the
@@ -168,29 +177,32 @@ up one of the output, the six words, and the test of `esi` against the
 schedule's address (argument 0), which ends the loop after round 7. -/
 def roundBody : Prog isa :=
   .seq (.block [.alu .sub .esi (.imm 12), .alu .add .edi (.imm 12)])
-    (.seq (words (fun j => (roundOp j, j)) 0 6) (.block [.alu .cmp .esi (.mem (argOp 0))]))
+    (.seq (words 84 (fun j => (roundOp j, j)) 0 6) (.block [.alu .cmp .esi (.mem (argOp 0))]))
 
 /-- Words 0–5 (round 0, which reads subkey 51 at 100), rounds 1–7 as a loop,
 and words 48–51 (with `esi` back at the schedule and `edi` at word 42). -/
 def invertKey : Prog isa :=
   .seq (.block ([.mov .eax (.mem (argOp 2))] ++ saveAt .eax 0 ++
       [.mov .esi (.mem (argOp 0)), .mov .edi (.mem (argOp 1))]))
-    (.seq (words (fun i => (invOp i, i)) 0 6)
+    (.seq (words 0 (fun i => (invOp i, i)) 0 6)
       (.seq (.block [.alu .add .esi (.imm 84)])
         (.seq (.loop roundBody .ne)
-          (.seq (words (fun i => (invOp i, i - 42)) 48 4)
+          (.seq (words 84 (fun i => (invOp i, i - 42)) 48 4)
             (.block ([.mov .eax (.mem (argOp 2))] ++ restoreAt .eax 0))))))
 
 /-! ## ECB: the scratch buffer -/
 
 /-- A round's `t₀`. -/
 def t0Slot : Nat := 104
+/-- `X₄ ⊙ Z₄` during a round and `Y₄` after the output transformation, after
+`t₀`'s slot: a round writes those 8 bytes. -/
+def x4Slot : Nat := 108
 /-- The address of the next block. -/
-def dataSlot : Nat := 108
+def dataSlot : Nat := 112
 /-- The blocks left. -/
-def leftSlot : Nat := 112
-/-- The saved `ebx`, `esi`, `edi`, `ebp`. -/
-def savedSlot : Nat := 116
+def leftSlot : Nat := 116
+/-- The saved `ebx`, `esi`, `edi`. -/
+def savedSlot : Nat := 120
 /-- The scratch buffer's size, in 32-bit words. -/
 def slots : Nat := 33
 
@@ -208,44 +220,51 @@ def addKey (r : Reg) (k : Nat) : List Instr :=
 /-- `edx := a ⊙ Zₖ`, `a` in `eax`. -/
 def mulKey (k : Nat) : List Instr := mulCode (.mem (at_ .esi (2 * k)))
 
-/-- Round `j` (0–7), with `X₁ … X₄` in `ebx`, `b`, `c`, `ebp`; after it, the
-new `X₂` is in `c` and the new `X₃` in `b`. -/
+/-- Round `j` (0–7), with `X₁ … X₄` in `ebx`, `b`, `c`, `edx`; after it, the
+new `X₂` is in `c`, the new `X₃` in `b` and the new `X₄` in `edx`. `X₄ ⊙ Z₄`
+waits in `x4Slot` while `edx` serves the products, and `b` holds
+`(X₂ ⊞ Z₂) ⊕ (X₄ ⊙ Z₄)`, the input of the second product, from which the
+new `X₃` is the new `X₄` XORed in. -/
 def roundWith (j : Nat) (b c : Reg) : List Instr :=
   let o := 6 * j
-  ([.mov .eax (.reg .ebx)] : List Instr) ++ mulKey o ++ ([.mov .ebx (.reg .edx)] : List Instr) ++
-  ([.mov .eax (.reg .ebp)] : List Instr) ++ mulKey (o + 3) ++ ([.mov .ebp (.reg .edx)] : List Instr) ++
+  ([.mov .eax (.reg .edx)] : List Instr) ++ mulKey (o + 3) ++
   addKey b (o + 1) ++ addKey c (o + 2) ++
+  ([.store (at_ .esi x4Slot) .edx, .alu .xor b (.reg .edx)] : List Instr) ++
+  ([.mov .eax (.reg .ebx)] : List Instr) ++ mulKey o ++ ([.mov .ebx (.reg .edx)] : List Instr) ++
   ([.mov .eax (.reg .ebx), .alu .xor .eax (.reg c)] : List Instr) ++ mulKey (o + 4) ++
-  ([.store (at_ .esi t0Slot) .edx, .mov .eax (.reg b), .alu .xor .eax (.reg .ebp),
-    .alu .add .eax (.reg .edx)] : List Instr) ++ mulKey (o + 5) ++
+  ([.store (at_ .esi t0Slot) .edx, .mov .eax (.reg b), .alu .add .eax (.reg .edx)] : List Instr) ++
+  mulKey (o + 5) ++
   ([.mov .eax (.mem (at_ .esi t0Slot)), .alu .add .eax (.reg .edx), .alu .and .eax (.imm 0xffff),
     .alu .xor .ebx (.reg .edx), .alu .xor c (.reg .edx),
-    .alu .xor b (.reg .eax), .alu .xor .ebp (.reg .eax)] : List Instr)
+    .mov .edx (.mem (at_ .esi x4Slot)), .alu .xor .edx (.reg .eax), .alu .xor b (.reg .edx)] : List Instr)
 
 def round (j : Nat) : List Instr := roundWith j (regB j) (regC j)
 
-/-- The block at the address in `dataSlot` into `ebx`, `ecx`, `edi`, `ebp`,
-one big-endian word each (through `eax`). -/
+/-- The block at the address in `dataSlot` into `ebx`, `ecx`, `edi` and
+`edx`, one big-endian word each (through `eax`). -/
 def load : List Instr :=
   [.mov .eax (.mem (at_ .esi dataSlot)),
    .mov .ebx (.mem (at_ .eax 0)), .bswap .ebx, .mov .ecx (.reg .ebx), .shift .shr .ebx 16,
    .alu .and .ecx (.imm 0xffff),
-   .mov .edi (.mem (at_ .eax 4)), .bswap .edi, .mov .ebp (.reg .edi), .shift .shr .edi 16,
-   .alu .and .ebp (.imm 0xffff)]
+   .mov .edi (.mem (at_ .eax 4)), .bswap .edi, .mov .edx (.reg .edi), .shift .shr .edi 16,
+   .alu .and .edx (.imm 0xffff)]
 
 /-- The output transformation (subkeys 48–51), after the eighth round (`X₂`
 in `ecx`, `X₃` in `edi`), with the middle words exchanged back: `edi` gets
 `Y₂ = X₃ ⊞ Z₅₀`, `ecx` gets `Y₃ = X₂ ⊞ Z₅₁`. -/
 def output : List Instr :=
+  ([.mov .eax (.reg .edx)] : List Instr) ++ mulKey 51 ++
+  ([.store (at_ .esi x4Slot) .edx] : List Instr) ++
   ([.mov .eax (.reg .ebx)] : List Instr) ++ mulKey 48 ++ ([.mov .ebx (.reg .edx)] : List Instr) ++
-  ([.mov .eax (.reg .ebp)] : List Instr) ++ mulKey 51 ++ ([.mov .ebp (.reg .edx)] : List Instr) ++
   addKey .edi 49 ++ addKey .ecx 50
 
-/-- `ebx, edi, ecx, ebp` (`Y₁ … Y₄`) to the block at `eax`, two words at a
-time (`Y₁ · 2¹⁶ + Y₂`, byte-swapped). -/
+/-- `ebx, edi, ecx` and `x4Slot` (`Y₁ … Y₄`) to the block at `eax`, two words
+at a time (`Y₁ · 2¹⁶ + Y₂`, byte-swapped); both words are formed before either
+store, since the block may overlap the scratch buffer. -/
 def store : List Instr :=
-  [.shift .ror .ebx 16, .alu .or .ebx (.reg .edi), .bswap .ebx, .store (at_ .eax 0) .ebx,
-   .shift .ror .ecx 16, .alu .or .ecx (.reg .ebp), .bswap .ecx, .store (at_ .eax 4) .ecx]
+  [.shift .ror .ebx 16, .alu .or .ebx (.reg .edi), .bswap .ebx,
+   .shift .ror .ecx 16, .alu .or .ecx (.mem (at_ .esi x4Slot)), .bswap .ecx,
+   .store (at_ .eax 0) .ebx, .store (at_ .eax 4) .ecx]
 
 /-- The block at the address in `dataSlot`, under the subkeys at `esi`, with
 `pre` run just before the stores (whose address is in `eax`). -/

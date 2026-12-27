@@ -167,11 +167,11 @@ end
 # IDEA on x86 (32-bit): a round
 
 `round_run`: round `j` of the code (`roundWith j b c`) maps the state words
-in `ebx`, `b`, `c`, `ebp` (`Holds`) to `Spec.Idea.round` of them under
+in `ebx`, `b`, `c` and `edx` (`Holds`) to `Spec.Idea.round` of them under
 subkeys `6j … 6j + 5`, read from the copy of the schedule at `esi`
 (`KeyOk`) when they are used, and leaves the new middle words in `c` and
-`b`. It writes `eax`, `edx` and `t₀`'s slot, which follows the subkeys
-(`KeepT`).
+`b`. It writes `eax`, `edx`, `t₀`'s slot, which follows the subkeys, and `X₄`'s,
+which follows `t₀`'s (`KeepT`).
 -/
 
 @[expose] public section
@@ -268,20 +268,23 @@ theorem addKey_run (z : Spec.Idea.Schedule) (r : Reg) (k : Nat) (hk : k < 52) (s
 
 /-! ## A round -/
 
-/-- The state words are in `ebx`, `b`, `c`, `ebp`, zero-extended. -/
+/-- The state words: `X₁ … X₄` in `ebx`, `b`, `c`, `edx`, zero-extended. -/
 structure Holds (x : Spec.Idea.State) (b c : Reg) (s : State) : Prop where
   ebx : s.gpr .ebx = (x.getD 0 0).setWidth 32
   b : s.gpr b = (x.getD 1 0).setWidth 32
   c : s.gpr c = (x.getD 2 0).setWidth 32
-  ebp : s.gpr .ebp = (x.getD 3 0).setWidth 32
+  edx : s.gpr .edx = (x.getD 3 0).setWidth 32
+
+/-- The 8 bytes a round writes: `t₀`'s slot and `X₄`'s. -/
+abbrev roundR (s : State) : Region := ⟨addr (s.gpr .esi) t0Slot, 8⟩
 
 /-- What a round keeps: every register but `written` (never `esi`), the
-regions, and the memory outside `t₀`'s slot. -/
+regions, and the memory outside `t₀`'s and `X₄`'s slots. -/
 structure KeepT (written : List Reg) (s s' : State) : Prop where
   reg : ∀ r, r ∉ written → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
-  frame : Frame [⟨addr (s.gpr .esi) t0Slot, 4⟩] s.mem s'.mem
+  frame : Frame [roundR s] s.mem s'.mem
 
 theorem Keep.toT {rs : List Reg} {s s' : State} (h : Keep rs s s') : KeepT rs s s' :=
   ⟨h.reg, h.rd, h.wr, by rw [h.mem]; exact Frame.refl _ _⟩
@@ -289,7 +292,7 @@ theorem Keep.toT {rs : List Reg} {s s' : State} (h : Keep rs s s') : KeepT rs s 
 theorem KeepT.trans {rs : List Reg} {s s' s'' : State} (hesi : .esi ∉ rs)
     (h : KeepT rs s s') (h' : KeepT rs s' s'') : KeepT rs s s'' :=
   ⟨fun r hr => (h'.reg r hr).trans (h.reg r hr), h'.rd.trans h.rd, h'.wr.trans h.wr,
-    h.frame.trans (by rw [← h.reg .esi hesi]; exact h'.frame)⟩
+    h.frame.trans (by rw [roundR, ← h.reg .esi hesi]; exact h'.frame)⟩
 
 theorem KeepT.mono {rs rs' : List Reg} {s s' : State} (h : KeepT rs s s')
     (hs : ∀ r ∈ rs, r ∈ rs') : KeepT rs' s s' :=
@@ -302,22 +305,66 @@ theorem KeyOk.keepT {z : Spec.Idea.Schedule} {rs : List Reg} {s s' : State} (h :
   rw [e, ← h.sched]
   refine scheduleAt_congr (frame_bytes hk.frame ?_ (by decide))
   intro r hr; simp only [List.mem_singleton] at hr; subst hr
-  rw [addr_eq (by have := h.fit; simp only [t0Slot, slots] at *; omega_using [this])]
+  rw [roundR, addr_eq (by have := h.fit; simp only [t0Slot, slots] at *; omega_using [this])]
   exact Offset.base_disjoint _ (by decide) (by have := h.fit; simp only [t0Slot, slots] at *; omega_using [])
 
 /-- The six subkeys of round `j`. -/
 abbrev rk (z : Spec.Idea.Schedule) (j i : Nat) : Spec.Idea.Word := z.getD (6 * j + i) 0
 
 /-- The written registers of a round. -/
-abbrev roundWrites : List Reg := [.eax, .ebx, .ecx, .edx, .edi, .ebp]
+abbrev roundWrites : List Reg := [.eax, .ebx, .ecx, .edx, .edi]
+
+/-- A store of `r` to the scratch buffer's slot at `d`. -/
+theorem store_slot_run (z : Spec.Idea.Schedule) {d : Nat} (hd : d + 4 ≤ 4 * slots) (r : Reg) (s : State)
+    (h : KeyOk z s) :
+    ∃ s', runBlock isa [.store (at_ .esi d) r] s = some s' ∧
+      s'.mem = s.mem.writeW (addr (s.gpr .esi) d) (s.gpr r) ∧ s'.gpr = s.gpr ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr := by
+  obtain hin : InRegions s.wr (s.ea (at_ .esi d)) 4 := h.slot hd
+  simp only [runBlock_cons, isa, exec, State.store32, hin, ite_true, runStep_some, runBlock_nil]
+  exact ⟨_, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem store_t0_run (z : Spec.Idea.Schedule) (s : State) (h : KeyOk z s) :
     ∃ s', runBlock isa [.store (at_ .esi t0Slot) .edx] s = some s' ∧
       s'.mem = s.mem.writeW (addr (s.gpr .esi) t0Slot) (s.gpr .edx) ∧ s'.gpr = s.gpr ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain hin : InRegions s.wr (s.ea (at_ .esi t0Slot)) 4 := h.slot (d := t0Slot) (by decide)
-  simp only [runBlock_cons, isa, exec, State.store32, hin, ite_true, runStep_some, runBlock_nil]
-  exact ⟨_, rfl, rfl, rfl, rfl, rfl⟩
+      s'.rd = s.rd ∧ s'.wr = s.wr :=
+  store_slot_run z (by decide) .edx s h
+
+/-- A load from the scratch buffer's slot at `d`. -/
+theorem slot_read {z : Spec.Idea.Schedule} {s : State} (h : KeyOk z s) {d : Nat} (hd : d + 4 ≤ 4 * slots) :
+    readSrc s (.mem (at_ .esi d)) = some (s.mem.readW (addr (s.gpr .esi) d) 32) := by
+  obtain hin := h.slot hd
+  simp only [readSrc, State.load32]
+  exact ite_eq_left ⟨_, List.mem_append_right _ hin.choose_spec.1, hin.choose_spec.2⟩
+
+/-- A store to one slot leaves another. -/
+theorem slot_sep {z : Spec.Idea.Schedule} {s : State} (h : KeyOk z s) {d e : Nat} (hd : d + 4 ≤ 4 * slots)
+    (he : e + 4 ≤ 4 * slots) (hde : d + 4 ≤ e ∨ e + 4 ≤ d) (m : Mem) (v : BitVec 32) :
+    (m.writeW (addr (s.gpr .esi) e) v).readW (addr (s.gpr .esi) d) 32 = m.readW (addr (s.gpr .esi) d) 32 := by
+  obtain hf := h.fit
+  simp only [slots] at hd he hf
+  rw [addr_eq (by omega_using [hd, he, hf]), addr_eq (by omega_using [hd, he, hf])]
+  exact Mem.readW_writeW_sep (Offset.sep _ hde (by omega_using [hd]) (by omega_using [he])) (by decide)
+
+/-- A store to `t₀`'s or `X₄`'s slot keeps `KeepT`. -/
+theorem KeepT.store {z : Spec.Idea.Schedule} {s s' : State} (h : KeyOk z s) {d : Nat}
+    (hd : d = t0Slot ∨ d = x4Slot) (r : Reg)
+    (hm : s'.mem = s.mem.writeW (addr (s.gpr .esi) d) (s.gpr r)) (hg : s'.gpr = s.gpr)
+    (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : KeepT [] s s' := by
+  refine ⟨fun q _ => by rw [hg], hrd, hwr, ?_⟩
+  rw [hm]
+  refine (Frame.refl _ _).writeW (List.mem_singleton_self _) _ ?_
+  obtain hf := h.fit
+  simp only [slots] at hf
+  rcases hd with rfl | rfl
+  · rw [roundR, addr_eq (by simp only [t0Slot]; omega_using [hf])]
+    exact Offset.contains _ (by decide) (by decide) (by simp only [t0Slot]; omega_using [hf])
+  · rw [roundR, addr_eq (by simp only [t0Slot]; omega_using [hf]), addr_eq (by simp only [x4Slot]; omega_using [hf])]
+    exact Offset.contains _ (by decide) (by decide) (by simp only [t0Slot]; omega_using [hf])
+
+/-- The new `X₃`, from `(X₂ ⊞ Z₂) ⊕ (X₄ ⊙ Z₄)` and the new `X₄`. -/
+theorem xor_xor_cancel {w : Nat} (a b c : BitVec w) : (a ^^^ b) ^^^ (b ^^^ c) = a ^^^ c := by
+  rw [BitVec.xor_assoc, ← BitVec.xor_assoc b, BitVec.xor_self, BitVec.zero_xor]
 
 theorem round_run (j : Nat) (hj : j < 8) (b c : Reg)
     (hb : (b == .ecx && c == .edi || b == .edi && c == .ecx) = true)
@@ -326,12 +373,12 @@ theorem round_run (j : Nat) (hj : j < 8) (b c : Reg)
       Holds (Spec.Idea.round (rk z j 0) (rk z j 1) (rk z j 2) (rk z j 3) (rk z j 4) (rk z j 5) x)
         c b s' ∧
       KeepT roundWrites s s' := by
-  obtain nb : ∀ r ∈ [Reg.eax, .ebx, .edx, .ebp, .esi], b ≠ r ∧ c ≠ r := by
+  obtain nb : ∀ r ∈ [Reg.eax, .ebx, .edx, .esi], b ≠ r ∧ c ≠ r := by
     intro r hr
     rcases Bool.or_eq_true _ _ |>.mp hb with h | h <;>
       simp only [Bool.and_eq_true, beq_iff_eq] at h <;> obtain ⟨rfl, rfl⟩ := h <;>
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr <;>
-      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+      rcases hr with rfl | rfl | rfl | rfl <;> decide
   obtain hbc : b ≠ c := by
     rcases Bool.or_eq_true _ _ |>.mp hb with h | h <;>
       simp only [Bool.and_eq_true, beq_iff_eq] at h <;> obtain ⟨rfl, rfl⟩ := h <;> decide
@@ -341,110 +388,125 @@ theorem round_run (j : Nat) (hj : j < 8) (b c : Reg)
   obtain ⟨ba, ca⟩ := nb .eax (by simp)
   obtain ⟨bb, cb⟩ := nb .ebx (by simp)
   obtain ⟨bd, cd⟩ := nb .edx (by simp)
-  obtain ⟨bp, cp⟩ := nb .ebp (by simp)
   obtain ⟨bs, cs⟩ := nb .esi (by simp)
   obtain hB : ∀ r ∈ [b], r ∈ roundWrites := fun r hr => hsub r (by simp at hr; simp [hr])
   obtain hC : ∀ r ∈ [c], r ∈ roundWrites := fun r hr => hsub r (by simp at hr; simp [hr])
-  -- X₁ ⊙ Z₁
-  obtain ⟨s₁, h₁, v₁, e₁⟩ := mov_run .eax (.reg .ebx) _ s rfl
-  obtain ⟨s₂, h₂, v₂, e₂⟩ := mulKey_run z (6 * j) (by omega_using [hj]) s₁ (hk.keep e₁ (by decide))
-  obtain ⟨s₃, h₃, v₃, e₃⟩ := mov_run .ebx (.reg .edx) _ s₂ rfl
   -- X₄ ⊙ Z₄
-  obtain e₀₃ : Keep [.eax, .ebx, .edx] s s₃ :=
-    ((e₁.weaken (by decide)).trans (e₂.weaken (by decide))).trans (e₃.weaken (by decide))
-  obtain ⟨s₄, h₄, v₄, e₄⟩ := mov_run .eax (.reg .ebp) _ s₃ rfl
-  obtain ⟨s₅, h₅, v₅, e₅⟩ := mulKey_run z (6 * j + 3) (by omega_using [hj]) s₄
-    ((hk.keep e₀₃ (by decide)).keep e₄ (by decide))
-  obtain ⟨s₆, h₆, v₆, e₆⟩ := mov_run .ebp (.reg .edx) _ s₅ rfl
-  obtain e₀₆ : Keep [.eax, .ebx, .edx, .ebp] s s₆ :=
-    (((e₀₃.weaken (by decide)).trans (e₄.weaken (by decide))).trans (e₅.weaken (by decide))).trans
-      (e₆.weaken (by decide))
-  obtain k₆ := hk.keep e₀₆ (by decide)
+  obtain ⟨s₁, h₁, v₁, e₁⟩ := mov_run .eax (.reg .edx) _ s rfl
+  obtain ⟨s₂, h₂, v₂, e₂⟩ := mulKey_run z (6 * j + 3) (by omega_using [hj]) s₁ (hk.keep e₁ (by decide))
+  obtain e₀₂ : Keep [.eax, .edx] s s₂ := (e₁.weaken (by decide)).trans e₂
+  obtain k₂ := hk.keep e₀₂ (by decide)
   -- X₂ ⊞ Z₂, X₃ ⊞ Z₃
-  obtain ⟨s₇, h₇, v₇, e₇⟩ := addKey_run z b (6 * j + 1) (by omega_using [hj]) s₆ k₆
-  obtain ⟨s₈, h₈, v₈, e₈⟩ := addKey_run z c (6 * j + 2) (by omega_using [hj]) s₇ (k₆.keep e₇ (by simpa using bs.symm))
-  obtain e₆₈ : Keep [b, c] s₆ s₈ := (e₇.mono (by simp)).trans (e₈.mono (by simp))
-  obtain k₈ := k₆.keep e₆₈ (by simp [bs.symm, cs.symm])
+  obtain ⟨s₃, h₃, v₃, e₃⟩ := addKey_run z b (6 * j + 1) (by omega_using [hj]) s₂ k₂
+  obtain ⟨s₄, h₄, v₄, e₄⟩ := addKey_run z c (6 * j + 2) (by omega_using [hj]) s₃ (k₂.keep e₃ (by simpa using bs.symm))
+  obtain e₂₄ : Keep [b, c] s₂ s₄ := (e₃.mono (by simp)).trans (e₄.mono (by simp))
+  obtain k₄ := k₂.keep e₂₄ (by simp [bs.symm, cs.symm])
+  -- X₄ ⊙ Z₄ to its slot, and XORed into `b`
+  obtain ⟨s₅, h₅, m₅, g₅, rd₅, wr₅⟩ := store_slot_run z (d := x4Slot) (by decide) .edx s₄ k₄
+  obtain e₄₅ : KeepT [] s₄ s₅ := KeepT.store k₄ (.inr rfl) .edx m₅ g₅ rd₅ wr₅
+  obtain k₅ := k₄.keepT e₄₅ (by simp)
+  obtain ⟨s₆, h₆, v₆, e₆⟩ := alu_run .xor (by simp) b (.reg .edx) _ s₅ rfl
+  obtain k₆ := k₅.keep e₆ (by simpa using bs.symm)
+  -- X₁ ⊙ Z₁
+  obtain ⟨s₇, h₇, v₇, e₇⟩ := mov_run .eax (.reg .ebx) _ s₆ rfl
+  obtain ⟨s₈, h₈, v₈, e₈⟩ := mulKey_run z (6 * j) (by omega_using [hj]) s₇ (k₆.keep e₇ (by decide))
+  obtain ⟨s₉, h₉, v₉, e₉⟩ := mov_run .ebx (.reg .edx) _ s₈ rfl
+  obtain e₆₉ : Keep [.eax, .ebx, .edx] s₆ s₉ :=
+    ((e₇.weaken (by decide)).trans (e₈.weaken (by decide))).trans (e₉.weaken (by decide))
+  obtain k₉ := k₆.keep e₆₉ (by decide)
   -- t₀
-  obtain ⟨s₉, h₉, v₉, e₉⟩ := mov_run .eax (.reg .ebx) _ s₈ rfl
-  obtain ⟨s₁₀, h₁₀, v₁₀, e₁₀⟩ := alu_run .xor (by simp) .eax (.reg c) _ s₉ rfl
-  obtain ⟨s₁₁, h₁₁, v₁₁, e₁₁⟩ := mulKey_run z (6 * j + 4) (by omega_using [hj]) s₁₀
-    ((k₈.keep e₉ (by decide)).keep e₁₀ (by decide))
-  obtain e₈₁₁ : Keep [.eax, .edx] s₈ s₁₁ :=
-    ((e₉.weaken (by decide)).trans (e₁₀.weaken (by decide))).trans e₁₁
-  obtain k₁₁ := k₈.keep e₈₁₁ (by decide)
-  obtain ⟨s₁₂, h₁₂, m₁₂, g₁₂, rd₁₂, wr₁₂⟩ := store_t0_run z s₁₁ k₁₁
-  obtain e₁₂ : KeepT [] s₁₁ s₁₂ := ⟨fun r _ => by rw [g₁₂], rd₁₂, wr₁₂, by
-    rw [m₁₂]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)⟩
-  obtain k₁₂ := k₁₁.keepT e₁₂ (by simp)
+  obtain ⟨s₁₀, h₁₀, v₁₀, e₁₀⟩ := mov_run .eax (.reg .ebx) _ s₉ rfl
+  obtain ⟨s₁₁, h₁₁, v₁₁, e₁₁⟩ := alu_run .xor (by simp) .eax (.reg c) _ s₁₀ rfl
+  obtain ⟨s₁₂, h₁₂, v₁₂, e₁₂⟩ := mulKey_run z (6 * j + 4) (by omega_using [hj]) s₁₁
+    ((k₉.keep e₁₀ (by decide)).keep e₁₁ (by decide))
+  obtain e₉₁₂ : Keep [.eax, .edx] s₉ s₁₂ :=
+    ((e₁₀.weaken (by decide)).trans (e₁₁.weaken (by decide))).trans e₁₂
+  obtain k₁₂ := k₉.keep e₉₁₂ (by decide)
+  obtain ⟨s₁₃, h₁₃, m₁₃, g₁₃, rd₁₃, wr₁₃⟩ := store_t0_run z s₁₂ k₁₂
+  obtain e₁₃ : KeepT [] s₁₂ s₁₃ := KeepT.store k₁₂ (.inl rfl) .edx m₁₃ g₁₃ rd₁₃ wr₁₃
+  obtain k₁₃ := k₁₂.keepT e₁₃ (by simp)
   -- t₁
-  obtain ⟨s₁₃, h₁₃, v₁₃, e₁₃⟩ := mov_run .eax (.reg b) _ s₁₂ rfl
-  obtain ⟨s₁₄, h₁₄, v₁₄, e₁₄⟩ := alu_run .xor (by simp) .eax (.reg .ebp) _ s₁₃ rfl
+  obtain ⟨s₁₄, h₁₄, v₁₄, e₁₄⟩ := mov_run .eax (.reg b) _ s₁₃ rfl
   obtain ⟨s₁₅, h₁₅, v₁₅, e₁₅⟩ := alu_run .add (by simp) .eax (.reg .edx) _ s₁₄ rfl
-  obtain e₁₂₁₅ : Keep [.eax] s₁₂ s₁₅ := (e₁₃.trans e₁₄).trans e₁₅
-  obtain ⟨s₁₆, h₁₆, v₁₆, e₁₆⟩ := mulKey_run z (6 * j + 5) (by omega_using [hj]) s₁₅ (k₁₂.keep e₁₂₁₅ (by decide))
+  obtain e₁₃₁₅ : Keep [.eax] s₁₃ s₁₅ := e₁₄.trans e₁₅
+  obtain ⟨s₁₆, h₁₆, v₁₆, e₁₆⟩ := mulKey_run z (6 * j + 5) (by omega_using [hj]) s₁₅ (k₁₃.keep e₁₃₁₅ (by decide))
   -- The outputs.
-  obtain ht0 : readSrc s₁₆ (.mem (at_ .esi t0Slot)) = some (s₁₁.gpr .edx) := by
-    obtain hin := k₁₁.slot (d := t0Slot) (by decide)
-    obtain esi₁₆ : s₁₆.gpr .esi = s₁₁.gpr .esi := by
-      rw [e₁₆.reg .esi (by decide), e₁₂₁₅.reg .esi (by decide), g₁₂]
-    obtain mem₁₆ : s₁₆.mem = s₁₂.mem := by rw [e₁₆.mem, e₁₂₁₅.mem]
-    simp only [readSrc, State.ea, State.load32, at_, esi₁₆, mem₁₆, e₁₆.rd, e₁₆.wr, e₁₂₁₅.rd, e₁₂₁₅.wr,
-      rd₁₂, wr₁₂, m₁₂]
-    rw [← addr, Mem.readW_writeW_self32]
-    exact ite_eq_left ⟨_, List.mem_append_right _ hin.choose_spec.1, hin.choose_spec.2⟩
+  obtain esi₁₂ : s₁₂.gpr .esi = s₅.gpr .esi := by
+    rw [e₉₁₂.reg .esi (by decide), e₆₉.reg .esi (by decide), e₆.reg .esi (by simpa using bs.symm)]
+  obtain mem₁₂ : s₁₂.mem = s₅.mem := by rw [e₉₁₂.mem, e₆₉.mem, e₆.mem]
+  obtain esi₁₆ : s₁₆.gpr .esi = s₁₂.gpr .esi := by
+    rw [e₁₆.reg .esi (by decide), e₁₃₁₅.reg .esi (by decide), g₁₃]
+  obtain mem₁₆ : s₁₆.mem = s₁₃.mem := by rw [e₁₆.mem, e₁₃₁₅.mem]
+  obtain ht0 : readSrc s₁₆ (.mem (at_ .esi t0Slot)) = some (s₁₂.gpr .edx) := by
+    rw [slot_read (k₁₃.keep ((e₁₃₁₅.weaken (rs' := [.eax, .edx]) (by decide)).trans e₁₆) (by decide))
+      (d := t0Slot) (by decide), mem₁₆, esi₁₆, m₁₃, Mem.readW_writeW_self32]
   obtain ⟨s₁₇, h₁₇, v₁₇, e₁₇⟩ := mov_run .eax _ _ s₁₆ ht0
   obtain ⟨s₁₈, h₁₈, v₁₈, e₁₈⟩ := alu_run .add (by simp) .eax (.reg .edx) _ s₁₇ rfl
   obtain ⟨s₁₉, h₁₉, v₁₉, e₁₉⟩ := alu_run .and (by simp) .eax (.imm 0xffff) 0xffff s₁₈ rfl
   obtain ⟨s₂₀, h₂₀, v₂₀, e₂₀⟩ := alu_run .xor (by simp) .ebx (.reg .edx) _ s₁₉ rfl
   obtain ⟨s₂₁, h₂₁, v₂₁, e₂₁⟩ := alu_run .xor (by simp) c (.reg .edx) _ s₂₀ rfl
-  obtain ⟨s₂₂, h₂₂, v₂₂, e₂₂⟩ := alu_run .xor (by simp) b (.reg .eax) _ s₂₁ rfl
-  obtain ⟨s₂₃, h₂₃, v₂₃, e₂₃⟩ := alu_run .xor (by simp) .ebp (.reg .eax) _ s₂₂ rfl
-  simp only [aluF] at v₁₀ v₁₄ v₁₅ v₁₈ v₁₉ v₂₀ v₂₁ v₂₂ v₂₃
-  obtain k1219 : Keep [.eax, .edx] s₁₂ s₁₉ :=
-    (((e₁₂₁₅.weaken (by decide)).trans e₁₆).trans (e₁₇.weaken (by decide))).trans
+  obtain k1319 : Keep [.eax, .edx] s₁₃ s₁₉ :=
+    (((e₁₃₁₅.weaken (by decide)).trans e₁₆).trans (e₁₇.weaken (by decide))).trans
       ((e₁₈.weaken (by decide)).trans (e₁₉.weaken (by decide)))
-  refine ⟨s₂₃, ?_, ?_, ?_⟩
+  obtain e₁₉₂₁ : Keep [c, .ebx] s₁₉ s₂₁ := (e₂₀.mono (by simp)).trans (e₂₁.mono (by simp))
+  obtain k₂₁ := k₁₃.keep ((k1319.weaken (rs' := [.eax, .edx, c, .ebx]) (by simp)).trans
+    (e₁₉₂₁.weaken (by simp))) (by simp [cs.symm])
+  obtain mem₂₁ : s₂₁.mem = s₁₃.mem := by rw [e₁₉₂₁.mem, k1319.mem]
+  obtain esi₂₁ : s₂₁.gpr .esi = s₁₃.gpr .esi := by
+    rw [e₁₉₂₁.reg .esi (by simp [cs.symm]), k1319.reg .esi (by decide)]
+  -- X₄ ⊙ Z₄, through `t₀`'s store
+  obtain x4₂₁ : s₂₁.mem.readW (addr (s₂₁.gpr .esi) x4Slot) 32 = s₂.gpr .edx := by
+    rw [mem₂₁, esi₂₁, m₁₃, g₁₃, slot_sep k₁₂ (d := x4Slot) (e := t0Slot) (by decide) (by decide) (by decide),
+      mem₁₂, esi₁₂, m₅, g₅, e₂₄.reg .edx (by simp [bd.symm, cd.symm]), Mem.readW_writeW_self32]
+  obtain ⟨s₂₂, h₂₂, v₂₂, e₂₂⟩ := mov_run .edx _ _ s₂₁ (slot_read k₂₁ (d := x4Slot) (by decide))
+  obtain ⟨s₂₃, h₂₃, v₂₃, e₂₃⟩ := alu_run .xor (by simp) .edx (.reg .eax) _ s₂₂ rfl
+  obtain ⟨s₂₄, h₂₄, v₂₄, e₂₄'⟩ := alu_run .xor (by simp) b (.reg .edx) _ s₂₃ rfl
+  simp only [aluF] at v₆ v₁₁ v₁₅ v₁₈ v₁₉ v₂₀ v₂₁ v₂₃ v₂₄
+  refine ⟨s₂₄, ?_, ?_, ?_⟩
   · simp only [roundWith, mulKey, addKey]
-    obtain m₁ : runBlock isa ([.mov .eax (.reg .ebx), .alu .xor .eax (.reg c)] : List Instr) s₈ = some s₁₀ :=
-      run_append h₉ h₁₀
-    obtain m₂ : runBlock isa ([.store (at_ .esi t0Slot) .edx, .mov .eax (.reg b), .alu .xor .eax (.reg .ebp),
-        .alu .add .eax (.reg .edx)] : List Instr) s₁₁ = some s₁₅ :=
-      run_append h₁₂ (run_append h₁₃ (run_append h₁₄ h₁₅))
+    obtain m₀ : runBlock isa ([.store (at_ .esi x4Slot) .edx, .alu .xor b (.reg .edx)] : List Instr) s₄ =
+        some s₆ := run_append h₅ h₆
+    obtain m₁ : runBlock isa ([.mov .eax (.reg .ebx), .alu .xor .eax (.reg c)] : List Instr) s₉ = some s₁₁ :=
+      run_append h₁₀ h₁₁
+    obtain m₂ : runBlock isa ([.store (at_ .esi t0Slot) .edx, .mov .eax (.reg b),
+        .alu .add .eax (.reg .edx)] : List Instr) s₁₂ = some s₁₅ :=
+      run_append h₁₃ (run_append h₁₄ h₁₅)
     obtain m₃ : runBlock isa ([.mov .eax (.mem (at_ .esi t0Slot)), .alu .add .eax (.reg .edx),
         .alu .and .eax (.imm 0xffff), .alu .xor .ebx (.reg .edx), .alu .xor c (.reg .edx),
-        .alu .xor b (.reg .eax), .alu .xor .ebp (.reg .eax)] : List Instr) s₁₆ = some s₂₃ :=
+        .mov .edx (.mem (at_ .esi x4Slot)), .alu .xor .edx (.reg .eax), .alu .xor b (.reg .edx)] :
+        List Instr) s₁₆ = some s₂₄ :=
       run_append h₁₇ (run_append h₁₈ (run_append h₁₉ (run_append h₂₀ (run_append h₂₁
-        (run_append h₂₂ h₂₃)))))
-    exact run_append (run_append (run_append (run_append (run_append (run_append
-      (run_append (run_append (run_append (run_append (run_append (run_append h₁ h₂) h₃) h₄) h₅) h₆)
-      h₇) h₈) m₁) h₁₁) m₂) h₁₆) m₃
+        (run_append h₂₂ (run_append h₂₃ h₂₄))))))
+    exact run_append (run_append (run_append (run_append (run_append (run_append (run_append
+      (run_append (run_append (run_append (run_append (run_append h₁ h₂) h₃) h₄) m₀) h₇) h₈) h₉) m₁) h₁₂)
+      m₂) h₁₆) m₃
   · -- The values, from the last write back.
-    obtain a : s₈.gpr .ebx = (Spec.Idea.mul (x.getD 0 0) (rk z j 0)).setWidth 32 := by
-      rw [e₆₈.reg .ebx (by simp [bb.symm, cb.symm]), e₆.reg .ebx (by decide), e₅.reg .ebx (by decide),
-        e₄.reg .ebx (by decide), v₃, v₂, v₁, hx.ebx, setWidth_setWidth16_32]
+    obtain d : s₂.gpr .edx = (Spec.Idea.mul (x.getD 3 0) (rk z j 3)).setWidth 32 := by
+      rw [v₂, v₁, hx.edx, setWidth_setWidth16_32]
+    obtain bv : s₄.gpr b = (x.getD 1 0 + rk z j 1).setWidth 32 := by
+      rw [e₄.reg b (by simpa using hbc), v₃, e₀₂.reg b (by simp [ba, bd]), hx.b, setWidth_setWidth16_32]
+    obtain cv : s₄.gpr c = (x.getD 2 0 + rk z j 2).setWidth 32 := by
+      rw [v₄, e₃.reg c (by simpa using Ne.symm hbc), e₀₂.reg c (by simp [ca, cd]), hx.c, setWidth_setWidth16_32]
+    obtain sv : s₆.gpr b = ((x.getD 1 0 + rk z j 1) ^^^ Spec.Idea.mul (x.getD 3 0) (rk z j 3)).setWidth 32 := by
+      rw [v₆, g₅, bv, e₂₄.reg .edx (by simp [bd.symm, cd.symm]), d, xor_setWidth32]
+    obtain a : s₉.gpr .ebx = (Spec.Idea.mul (x.getD 0 0) (rk z j 0)).setWidth 32 := by
+      rw [v₉, v₈, v₇, e₆.reg .ebx (by simpa using bb.symm), g₅, e₂₄.reg .ebx (by simp [bb.symm, cb.symm]),
+        e₀₂.reg .ebx (by decide), hx.ebx, setWidth_setWidth16_32]
       rfl
-    obtain d : s₈.gpr .ebp = (Spec.Idea.mul (x.getD 3 0) (rk z j 3)).setWidth 32 := by
-      rw [e₆₈.reg .ebp (by simp [bp.symm, cp.symm]), v₆, v₅, v₄, e₀₃.reg .ebp (by decide), hx.ebp,
-        setWidth_setWidth16_32]
-    obtain bv : s₈.gpr b = (x.getD 1 0 + rk z j 1).setWidth 32 := by
-      rw [e₈.reg b (by simpa using hbc), v₇, e₀₆.reg b (by simp [ba, bb, bd, bp]), hx.b,
-        setWidth_setWidth16_32]
-    obtain cv : s₈.gpr c = (x.getD 2 0 + rk z j 2).setWidth 32 := by
-      rw [v₈, e₇.reg c (by simpa using Ne.symm hbc), e₀₆.reg c (by simp [ca, cb, cd, cp]), hx.c,
-        setWidth_setWidth16_32]
-    obtain t₀ : s₁₁.gpr .edx = (Spec.Idea.mul (Spec.Idea.mul (x.getD 0 0) (rk z j 0) ^^^
+    obtain cv₉ : s₉.gpr c = (x.getD 2 0 + rk z j 2).setWidth 32 := by
+      rw [e₆₉.reg c (by simp [ca, cb, cd]), e₆.reg c (by simpa using Ne.symm hbc), g₅, cv]
+    obtain t₀ : s₁₂.gpr .edx = (Spec.Idea.mul (Spec.Idea.mul (x.getD 0 0) (rk z j 0) ^^^
         (x.getD 2 0 + rk z j 2)) (rk z j 4)).setWidth 32 := by
-      rw [v₁₁, v₁₀, v₉, e₉.reg c (by simpa using ca), a, cv, xor_setWidth32, setWidth_setWidth16_32]
-    obtain hconst : ∀ r, r ∉ [Reg.eax, .edx] → s₁₉.gpr r = s₈.gpr r := fun r h =>
-      (k1219.reg r h).trans ((congrFun g₁₂ r).trans (e₈₁₁.reg r h))
+      rw [v₁₂, v₁₁, v₁₀, e₁₀.reg c (by simpa using ca), a, cv₉, xor_setWidth32, setWidth_setWidth16_32]
+    obtain hconst : ∀ r, r ∉ [Reg.eax, .edx] → s₁₉.gpr r = s₉.gpr r := fun r h =>
+      (k1319.reg r h).trans ((congrFun g₁₃ r).trans (e₉₁₂.reg r h))
+    obtain sv₁₂ : s₁₂.gpr b = s₆.gpr b := by
+      rw [e₉₁₂.reg b (by simp [ba, bd]), e₆₉.reg b (by simp [ba, bb, bd])]
     obtain t₁ : s₁₆.gpr .edx = (Spec.Idea.mul (((x.getD 1 0 + rk z j 1) ^^^
         Spec.Idea.mul (x.getD 3 0) (rk z j 3)) +
         Spec.Idea.mul (Spec.Idea.mul (x.getD 0 0) (rk z j 0) ^^^ (x.getD 2 0 + rk z j 2)) (rk z j 4))
         (rk z j 5)).setWidth 32 := by
-      rw [v₁₆, v₁₅, v₁₄, v₁₃, e₁₄.reg .edx (by decide), e₁₃.reg .edx (by decide),
-        e₁₃.reg .ebp (by decide), g₁₂, e₈₁₁.reg b (by simp [ba, bd]), e₈₁₁.reg .ebp (by decide), bv, d, t₀,
-        xor_setWidth32, add_setWidth32]
+      rw [v₁₆, v₁₅, v₁₄, e₁₄.reg .edx (by decide), g₁₃, sv₁₂, sv, t₀, add_setWidth32]
     obtain t₂ : s₁₉.gpr .eax = (Spec.Idea.mul (Spec.Idea.mul (x.getD 0 0) (rk z j 0) ^^^
         (x.getD 2 0 + rk z j 2)) (rk z j 4) + Spec.Idea.mul (((x.getD 1 0 + rk z j 1) ^^^
         Spec.Idea.mul (x.getD 3 0) (rk z j 3)) +
@@ -453,32 +515,49 @@ theorem round_run (j : Nat) (hj : j < 8) (b c : Reg)
       rw [v₁₉, v₁₈, v₁₇, e₁₇.reg .edx (by decide), t₀, t₁, add_mask32, setWidth_setWidth16_32]
     obtain edx₁₉ : s₁₉.gpr .edx = s₁₆.gpr .edx := by
       rw [e₁₉.reg .edx (by decide), e₁₈.reg .edx (by decide), e₁₇.reg .edx (by decide)]
+    obtain x4v : s₂₃.gpr .edx = (Spec.Idea.mul (x.getD 3 0) (rk z j 3) ^^^
+        (Spec.Idea.mul (Spec.Idea.mul (x.getD 0 0) (rk z j 0) ^^^
+        (x.getD 2 0 + rk z j 2)) (rk z j 4) + Spec.Idea.mul (((x.getD 1 0 + rk z j 1) ^^^
+        Spec.Idea.mul (x.getD 3 0) (rk z j 3)) +
+        Spec.Idea.mul (Spec.Idea.mul (x.getD 0 0) (rk z j 0) ^^^ (x.getD 2 0 + rk z j 2)) (rk z j 4))
+        (rk z j 5))).setWidth 32 := by
+      rw [v₂₃, v₂₂, e₂₂.reg .eax (by decide), e₂₁.reg .eax (by simpa using ca.symm),
+        e₂₀.reg .eax (by decide), x4₂₁, d, t₂, xor_setWidth32]
     refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [e₂₃.reg .ebx (by decide), e₂₂.reg .ebx (by simpa using bb.symm), e₂₁.reg .ebx (by simpa using cb.symm),
-        v₂₀, hconst .ebx (by decide), a, edx₁₉, t₁, xor_setWidth32]
+    · rw [e₂₄'.reg .ebx (by simpa using bb.symm), e₂₃.reg .ebx (by decide), e₂₂.reg .ebx (by decide),
+        e₂₁.reg .ebx (by simpa using cb.symm), v₂₀, hconst .ebx (by decide), a, edx₁₉, t₁, xor_setWidth32]
       rfl
-    · rw [e₂₃.reg c (by simpa using cp), e₂₂.reg c (by simpa using Ne.symm hbc), v₂₁,
-        e₂₀.reg c (by simpa using cb), e₂₀.reg .edx (by decide), hconst c (by simp [ca, cd]), cv, edx₁₉, t₁,
-        xor_setWidth32]
+    · rw [e₂₄'.reg c (by simpa using Ne.symm hbc), e₂₃.reg c (by simpa using cd), e₂₂.reg c (by simpa using cd),
+        v₂₁, e₂₀.reg c (by simpa using cb), e₂₀.reg .edx (by decide), hconst c (by simp [ca, cd]), cv₉, edx₁₉,
+        t₁, xor_setWidth32]
       rfl
-    · rw [e₂₃.reg b (by simpa using bp), v₂₂, e₂₁.reg b (by simpa using hbc), e₂₀.reg b (by simpa using bb),
-        e₂₁.reg .eax (by simpa using ca.symm), e₂₀.reg .eax (by decide), hconst b (by simp [ba, bd]), bv, t₂,
-        xor_setWidth32]
+    · rw [v₂₄, e₂₃.reg b (by simpa using bd), e₂₂.reg b (by simpa using bd), e₂₁.reg b (by simpa using hbc),
+        e₂₀.reg b (by simpa using bb), hconst b (by simp [ba, bd]), e₆₉.reg b (by simp [ba, bb, bd]), sv, x4v,
+        xor_setWidth32, xor_xor_cancel]
       rfl
-    · rw [v₂₃, e₂₂.reg .ebp (by simpa using bp.symm), e₂₁.reg .ebp (by simpa using cp.symm),
-        e₂₀.reg .ebp (by decide), e₂₂.reg .eax (by simpa using ba.symm), e₂₁.reg .eax (by simpa using ca.symm),
-        e₂₀.reg .eax (by decide), hconst .ebp (by decide), d, t₂, xor_setWidth32]
+    · rw [e₂₄'.reg .edx (by simpa using bd.symm), x4v]
       rfl
-  · refine KeepT.trans (by decide) ((e₀₆.weaken (by decide)).toT.trans (by decide) ((e₆₈.mono fun r hr => ?_).toT)) ?_
+  · refine KeepT.trans (by decide) ((e₀₂.weaken (by decide)).toT) ?_
+    refine KeepT.trans (by decide) ((e₂₄.mono fun r hr => ?_).toT) ?_
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact hB _ (by simp)
       · exact hC _ (by simp)
-    refine KeepT.trans (by decide) (e₈₁₁.weaken (by decide)).toT (KeepT.trans (by decide)
-      (e₁₂.mono (by simp)) ?_)
-    refine KeepT.trans (by decide) (k1219.weaken (by decide)).toT ?_
-    exact (((e₂₀.weaken (by decide)).trans (e₂₁.mono hC)).trans ((e₂₂.mono hB).trans
-      (e₂₃.weaken (by decide)))).toT
+    refine KeepT.trans (by decide) (e₄₅.mono (by simp)) ?_
+    refine KeepT.trans (by decide) ((e₆.mono fun r hr => ?_).toT) ?_
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      subst hr; exact hB _ (by simp)
+    refine KeepT.trans (by decide) (e₆₉.weaken (by decide)).toT ?_
+    refine KeepT.trans (by decide) (e₉₁₂.weaken (by decide)).toT (KeepT.trans (by decide)
+      (e₁₃.mono (by simp)) ?_)
+    refine KeepT.trans (by decide) (k1319.weaken (by decide)).toT ?_
+    refine KeepT.trans (by decide) ((e₁₉₂₁.mono fun r hr => ?_).toT) ?_
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact hC _ (by simp)
+      · decide
+    refine KeepT.trans (by decide) ((e₂₂.trans e₂₃).weaken (by decide)).toT ?_
+    exact (e₂₄'.mono fun r hr => by simp at hr; subst hr; exact hB _ (by simp)).toT
 
 end VG.Proof.Idea.X86
 

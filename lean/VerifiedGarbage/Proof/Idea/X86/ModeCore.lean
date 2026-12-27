@@ -125,10 +125,10 @@ theorem modeCrypt_run {k : Spec.Idea.Schedule} {B : BitVec 32} (s : State) (hB :
     (hk : Spec.Idea.scheduleAt s.mem (B.setWidth 64) = k) :
     ∃ s', runBlock isa modeCrypt s = some s' ∧
       Spec.Idea.blockAt s'.mem (bufA B) = Spec.Idea.cryptBlock k (Spec.Idea.blockAt s.mem (bufA B)) ∧
-      Frame [⟨addr B dataSlot, 4⟩, ⟨addr B t0Slot, 4⟩, ⟨bufA B, 8⟩] s.mem s'.mem ∧
+      Frame [⟨addr B dataSlot, 4⟩, ⟨addr B t0Slot, 8⟩, ⟨bufA B, 8⟩] s.mem s'.mem ∧
       s'.gpr .edi = B ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain hA := bufA_eq hfit
-  have hds : dataSlot = 108 := rfl
+  have hds : dataSlot = 112 := rfl
   obtain inB : ∀ d, d + 4 ≤ 184 → InRegions s.wr (B.setWidth 64 + BitVec.ofNat 64 d) 4 := fun d hd =>
     ⟨_, hwr, Offset.contains_base _ hd (by omega_using [hd])⟩
   -- The setup.
@@ -141,19 +141,19 @@ theorem modeCrypt_run {k : Spec.Idea.Schedule} {B : BitVec 32} (s : State) (hB :
   obtain eax₃ : s₃.gpr .eax = B + BitVec.ofNat 32 (4 * bufSlot) := by
     rw [v₃, v₂, e₁.reg .edi (by decide), hB]; rfl
   obtain ⟨s₄, h₄, m₄, g₄, rd₄, wr₄⟩ := store_run .esi .eax dataSlot s₃ (by
-    rw [esi₃, e₀₃.wr, addr_eq (by rw [show dataSlot = 108 from rfl]; omega_using [hfit])]; exact inB _ (by decide))
+    rw [esi₃, e₀₃.wr, addr_eq (by rw [show dataSlot = 112 from rfl]; omega_using [hfit])]; exact inB _ (by decide))
   rw [esi₃, eax₃, e₀₃.mem] at m₄
   obtain f₄ : Frame [⟨addr B dataSlot, 4⟩] s.mem s₄.mem := by
     rw [m₄]; exact (Frame.refl _ _).writeW List.mem_cons_self _ (Region.contains_self _ _)
   obtain sched₄ : Spec.Idea.scheduleAt s₄.mem (B.setWidth 64) = k := by
     rw [scheduleAt_frame f₄ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      rw [addr_eq (by rw [show dataSlot = 108 from rfl]; omega_using [hfit])]
+      rw [addr_eq (by rw [show dataSlot = 112 from rfl]; omega_using [hfit])]
       exact Offset.base_disjoint _ (by decide) (by omega_using [hds]), hk]
   obtain blk₄ : Spec.Idea.blockAt s₄.mem (bufA B) = Spec.Idea.blockAt s.mem (bufA B) :=
     blockAt_congr (frame_bytes f₄ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      rw [hA, addr_eq (by rw [show dataSlot = 108 from rfl]; omega_using [hfit])]
+      rw [hA, addr_eq (by rw [show dataSlot = 112 from rfl]; omega_using [hfit])]
       exact (Offset.disjoint _ (by decide) (by omega_using []) (by omega_using [hds]))) (by decide))
   obtain esi₄ : s₄.gpr .esi = B := by rw [g₄, esi₃]
   obtain hb : BlockAt k (B + BitVec.ofNat 32 (4 * bufSlot)) (bufA B) s₄ :=
@@ -170,45 +170,48 @@ theorem modeCrypt_run {k : Spec.Idea.Schedule} {B : BitVec 32} (s : State) (hB :
         exact let ⟨r, hr, hc⟩ := inB 136 (by decide); ⟨r, List.mem_append_right _ hr, hc⟩ }
   -- ECB's block, but its stores.
   obtain ⟨s₅, h₅, x₅, e₅⟩ := load_run s₄ hb
-  obtain ⟨s₆, h₆, x₆, e₆⟩ := rounds_run k _ 8 (by decide) s₅ x₅ (hb.key.keep e₅ (by decide))
-  obtain e₄₆ : KeepT roundWrites s₄ s₆ := ((e₅.weaken (by decide)).toT).trans (by decide) e₆
+  obtain ⟨s₆, h₆, x₆, e₆⟩ := rounds_run k _ 8 (by decide) s₅ x₅ (hb.key.keepT e₅ (by decide))
+  obtain e₄₆ : KeepT roundWrites s₄ s₆ := (e₅.mono (by decide)).trans (by decide) e₆
   obtain ⟨s₇, h₇, x₇, e₇⟩ := output_run k _ s₆ x₆ (hb.key.keepT e₄₆ (by decide))
-  obtain e₄₇ : KeepT roundWrites s₄ s₇ := e₄₆.trans (by decide) e₇.toT
+  obtain e₄₇ : KeepT roundWrites s₄ s₇ := e₄₆.trans (by decide) e₇
   obtain esi₇ : s₇.gpr .esi = B := (e₄₇.reg .esi (by decide)).trans esi₄
   -- The stores, through `esi`.
+  obtain k₇ : KeyOk k s₇ := hb.key.keepT e₄₇ (by decide)
   obtain ⟨s₈, h₈, v₈, e₈⟩ := join_run .ebx .edi (by decide) _ _ s₇ x₇.ebx x₇.edi
-  obtain ⟨s₉, h₉, m₉, g₉, rd₉, wr₉⟩ := store_run .esi .ebx (4 * bufSlot) s₈ (by
-    rw [e₈.reg .esi (by decide), esi₇, e₈.wr, e₄₇.wr, wr₄, e₀₃.wr]
+  obtain ⟨s₉, h₉, v₉, e₉⟩ := joinM_run k _ _ s₈ (k₇.keep e₈ (by decide)) (by rw [e₈.reg .ecx (by decide), x₇.ecx])
+    (by rw [e₈.mem, e₈.reg .esi (by decide), x₇.x4])
+  obtain e₇₉ : Keep [.ebx, .ecx] s₇ s₉ := (e₈.weaken (by decide)).trans (e₉.weaken (by decide))
+  obtain esi₉ : s₉.gpr .esi = B := (e₇₉.reg .esi (by decide)).trans esi₇
+  obtain ⟨s₁₀, h₁₀, m₁₀, g₁₀, rd₁₀, wr₁₀⟩ := store_run .esi .ebx (4 * bufSlot) s₉ (by
+    rw [esi₉, e₇₉.wr, e₄₇.wr, wr₄, e₀₃.wr]
     exact let ⟨r, hr, hc⟩ := inB 132 (by decide); ⟨r, hr, by rw [← hA] at hc; exact hc⟩)
-  obtain ⟨s₁₀, h₁₀, v₁₀, e₁₀⟩ := join_run .ecx .ebp (by decide) _ _ s₉
-    (by rw [g₉, e₈.reg .ecx (by decide), x₇.ecx]) (by rw [g₉, e₈.reg .ebp (by decide), x₇.ebp])
-  obtain esi₁₀ : s₁₀.gpr .esi = B := by rw [e₁₀.reg .esi (by decide), g₉, e₈.reg .esi (by decide), esi₇]
+  obtain esi₁₀ : s₁₀.gpr .esi = B := by rw [g₁₀, esi₉]
   obtain ⟨s₁₁, h₁₁, m₁₁, g₁₁, rd₁₁, wr₁₁⟩ := store_run .esi .ecx (4 * bufSlot + 4) s₁₀ (by
-    rw [esi₁₀, e₁₀.wr, wr₉, e₈.wr, e₄₇.wr, wr₄, e₀₃.wr, addr_eq (by simp only [bufSlot, slots]; omega_using [hfit])]
+    rw [esi₁₀, wr₁₀, e₇₉.wr, e₄₇.wr, wr₄, e₀₃.wr, addr_eq (by simp only [bufSlot, slots]; omega_using [hfit])]
     exact inB 136 (by decide))
   obtain ⟨s₁₂, h₁₂, v₁₂, e₁₂⟩ := mov_run .edi (.reg .esi) _ s₁₁ rfl
   obtain a4 : addr B (4 * bufSlot + 4) = bufA B + BitVec.ofNat 64 4 := by
     rw [hA, addr_eq (by simp only [bufSlot, slots]; omega_using [hfit]), Offset.add_add]; rfl
   obtain hm : s₁₂.mem = (s₇.mem.writeW (bufA B + BitVec.ofNat 64 0) (s₈.gpr .ebx)).writeW
-      (bufA B + BitVec.ofNat 64 4) (s₁₀.gpr .ecx) := by
-    rw [e₁₂.mem, m₁₁, esi₁₀, e₁₀.mem, m₉, e₈.reg .esi (by decide), esi₇, e₈.mem, a4, BitVec.add_zero]
+      (bufA B + BitVec.ofNat 64 4) (s₉.gpr .ecx) := by
+    rw [e₁₂.mem, m₁₁, esi₁₀, m₁₀, esi₉, e₇₉.mem, a4, BitVec.add_zero, g₁₀, e₉.reg .ebx (by decide)]
   refine ⟨s₁₂, ?_, ?_, ?_, by rw [v₁₂, g₁₁, esi₁₀], ?_, ?_, ?_⟩
   · simp only [modeCrypt, modeSetup, modeStore]
     exact run_append (a := [_, _, _, _]) (run_append h₁ (run_append h₂ (run_append h₃ h₄)))
-      (run_append (run_append (run_append h₅ h₆) h₇) (run_append (a := [_, _, _]) h₈ (run_append (a := [_]) h₉
-        (run_append (a := [_, _, _]) h₁₀ (run_append (a := [_]) h₁₁ h₁₂)))))
-  · rw [hm, v₁₀, v₈, store_block, Spec.Idea.cryptBlock, crypt_eq, blk₄]
-  · have f₄₇ : Frame [⟨addr B t0Slot, 4⟩] s₄.mem s₇.mem := by
-      have := e₄₇.frame; rw [esi₄] at this; exact this
+      (run_append (run_append (run_append h₅ h₆) h₇) (run_append (a := [_, _, _]) h₈ (run_append (a := [_, _, _]) h₉
+        (run_append (a := [_]) h₁₀ (run_append (a := [_]) h₁₁ h₁₂)))))
+  · rw [hm, v₉, v₈, store_block, Spec.Idea.cryptBlock, crypt_eq, blk₄]
+  · have f₄₇ : Frame [⟨addr B t0Slot, 8⟩] s₄.mem s₇.mem := by
+      have := e₄₇.frame; rw [roundR, esi₄] at this; exact this
     rw [hm]
     refine (((f₄.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩).trans
       (f₄₇.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩)).writeW
       (r := ⟨bufA B, 8⟩) (by simp) _ (Offset.contains_base _ (by decide) (by decide))).writeW
       (r := ⟨bufA B, 8⟩) (by simp) _ (Offset.contains_base _ (by decide) (by decide))
-  · rw [e₁₂.reg .esp (by decide), g₁₁, e₁₀.reg .esp (by decide), g₉, e₈.reg .esp (by decide),
+  · rw [e₁₂.reg .esp (by decide), g₁₁, g₁₀, e₇₉.reg .esp (by decide),
       e₄₇.reg .esp (by decide), g₄, e₀₃.reg .esp (by decide)]
-  · rw [e₁₂.rd, rd₁₁, e₁₀.rd, rd₉, e₈.rd, e₄₇.rd, rd₄, e₀₃.rd]
-  · rw [e₁₂.wr, wr₁₁, e₁₀.wr, wr₉, e₈.wr, e₄₇.wr, wr₄, e₀₃.wr]
+  · rw [e₁₂.rd, rd₁₁, rd₁₀, e₇₉.rd, e₄₇.rd, rd₄, e₀₃.rd]
+  · rw [e₁₂.wr, wr₁₁, wr₁₀, e₇₉.wr, e₄₇.wr, wr₄, e₀₃.wr]
 
 /-- The core's block code, from any state. -/
 theorem body_wp {s : State} {B : BitVec 32} {k : Spec.Idea.Schedule}
@@ -223,13 +226,13 @@ theorem body_wp {s : State} {B : BitVec 32} {k : Spec.Idea.Schedule}
   have hfit : B.toNat + 184 ≤ 2 ^ 32 := hs.fit
   obtain hA := bufA_eq hfit
   obtain ⟨s', e, hb, f, edi', esp', rd', wr'⟩ := modeCrypt_run s hB hs.wr hfit hr
-  obtain hsub : ∀ r ∈ [(⟨addr B dataSlot, 4⟩ : Region), ⟨addr B t0Slot, 4⟩, ⟨bufA B, 8⟩],
+  obtain hsub : ∀ r ∈ [(⟨addr B dataSlot, 4⟩ : Region), ⟨addr B t0Slot, 8⟩, ⟨bufA B, 8⟩],
       ∃ d n, r = ⟨B.setWidth 64 + BitVec.ofNat 64 d, n⟩ ∧ 104 ≤ d ∧ d + n ≤ 140 := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
-    · exact ⟨108, 4, by rw [show dataSlot = 108 from rfl, addr_eq (by omega_using [hfit])], by decide, by decide⟩
-    · exact ⟨104, 4, by rw [show t0Slot = 104 from rfl, addr_eq (by omega_using [hfit])], by decide, by decide⟩
+    · exact ⟨112, 4, by rw [show dataSlot = 112 from rfl, addr_eq (by omega_using [hfit])], by decide, by decide⟩
+    · exact ⟨104, 8, by rw [show t0Slot = 104 from rfl, addr_eq (by omega_using [hfit])], by decide, by decide⟩
     · exact ⟨132, 8, by rw [hA], by decide, by decide⟩
   refine WP.of_runBlock ⟨s', e, edi', esp', ?_, ?_, fun j hj => ?_, rd', wr'⟩
   · rw [scheduleAt_frame f fun r hr => by
