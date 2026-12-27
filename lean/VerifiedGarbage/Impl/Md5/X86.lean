@@ -24,9 +24,10 @@ each operation:
   and `F` and `H` start with `c ⊕ d`. On the path from one operation's `b`
   to the next's are two instructions of `F` and `I` and one of `G` and
   `H`, then the addition into `a`, the rotation and the addition of `b`.
-* `edi` holds the auxiliary function's terms, `esi` points to the current
-  block and `ebp` counts the blocks left; the state pointer is read from its
-  argument slot into `edi` when the MD buffer is loaded and updated.
+* `edi` holds the auxiliary function's terms and `esi` points to the current
+  block; the state pointer is read from its argument slot into `edi` when the
+  MD buffer is loaded and updated, and the end of the blocks is computed into
+  `edi` from the arguments after each block. `ebp` holds no data.
 * `ebx`, `esi`, `edi` and `ebp` are saved in `scratch[0..16)` and restored
   on exit, with the scratch pointer read from its argument slot into `eax`.
 * `esp` and the arguments (the pointers and the block count) are public; no
@@ -88,7 +89,7 @@ set ZF if there are no blocks. -/
 def prologue : List Instr :=
   ([.mov .eax (.mem (at_ .esp 16))] : List Instr) ++
   saved.map (fun (r, d) => .store (at_ .eax d) r) ++
-  ([.mov .esi (.mem (at_ .esp 8)), .mov .ebp (.mem (at_ .esp 12)), .alu .test .ebp (.reg .ebp)] : List Instr)
+  ([.mov .esi (.mem (at_ .esp 8)), .mov .eax (.mem (at_ .esp 12)), .alu .test .eax (.reg .eax)] : List Instr)
 
 /-- Restore the callee-saved registers. -/
 def epilogue : List Instr :=
@@ -105,8 +106,11 @@ def update : List Instr :=
   ((List.range 4).map (fun k => .alu .add (var 0 k) (.mem (at_ .edi (4 * k)))) ++
     (List.range 4).map (fun k => .store (at_ .edi (4 * k)) (var 0 k)))
 
-/-- Advance to the next block and decrement the count (setting ZF when it hits 0). -/
-def advance : List Instr := [.alu .add .esi (.imm 64), .alu .sub .ebp (.imm 1)]
+/-- Advance to the next block and compare it with the end of the blocks,
+`blocks + 64·count` from the arguments (setting ZF at the end). -/
+def advance : List Instr :=
+  [.alu .add .esi (.imm 64), .mov .edi (.mem (at_ .esp 12)), .shift .ror .edi 26,
+   .alu .add .edi (.mem (at_ .esp 8)), .alu .cmp .esi (.reg .edi)]
 
 /-- One block. -/
 def body : Prog isa := .seq (.block load) (.seq (steps 64) (.block (update ++ advance)))
