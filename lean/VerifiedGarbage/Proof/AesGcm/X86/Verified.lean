@@ -149,10 +149,10 @@ structure FinOut (N : Nat) (Ctx St W SP : BitVec 32) (R o : Nat) (al ah xl xh : 
     (xh ++ xl).toNat = c.length → bytesAt s.mem (w64 W + BitVec.ofNat 64 o) 16 = fullTag (ciphOf m₀ Ctx R) (Hk m₀ Ctx) iv a c
 
 theorem FinIn.keep {Ctx St W SP : BitVec 32} {R : Nat} {al ah xl xh : BitVec 32} {s s' : State}
-    (h : FinIn N Ctx St W SP R al ah xl xh s) (hbp : s'.gpr .ebp = s.gpr .ebp) (hsi : s'.gpr .esi = s.gpr .esi)
+    (h : FinIn N Ctx St W SP R al ah xl xh s) (hsi : s'.gpr .esi = s.gpr .esi)
     (hsp : s'.gpr .esp = s.gpr .esp) (hm : s'.mem = s.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
     FinIn N Ctx St W SP R al ah xl xh s' :=
-  ⟨h.env.keep hbp hsi hsp hrd hwr (by rw [hm]), by rw [hm]; exact h.al, by rw [hm]; exact h.ah, by rw [hm]; exact h.xl,
+  ⟨h.env.keep hsi hsp hrd hwr (by rw [hm]) (by rw [hm]), by rw [hm]; exact h.al, by rw [hm]; exact h.ah, by rw [hm]; exact h.xl,
     by rw [hm]; exact h.xh, by rw [hm]; exact h.rounds⟩
 
 section
@@ -165,26 +165,25 @@ theorem finTag_pc [WSize N vg.ctr.scr] {R o : Nat} (ho : o = 0 ∨ o = 112) {al 
   generalize hv : (if (xl ||| xh == 0) = true then al else xl) = v
   refine Pc.seq (Q := fun m₀ s => (FinIn N Ctx St W SP R al ah xl xh s ∧ s.mem = m₀) ∧ s.gpr .eax = xl ∧
       s.gpr .ecx = al ∧ s.zf = some (xl ||| xh == 0))
-    (Pc.taint [.ebp] (fun m₀ s ⟨h, hm⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.env.ebp, h₂.1.env.ebp]) (by taint_decide)) ?_
+    (Pc.taint [.esi] (fun m₀ s ⟨h, hm⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.env.esi, h₂.1.env.esi]) (by taint_decide)) ?_
   · have he := h.env
     obtain h1 := h.xl; have h2 := h.al; have h3 := h.xh
     rw [slotv_eq] at h1 h2 h3
-    refine WP.of_runBlock ⟨_, by xrun [he.ebp, L.aW, he.wIn', h1, h2, h3], ⟨h.keep (by regs []) (by regs [])
-      (by regs []) (by mems []) (by mems []) (by mems []), by mems []; exact hm⟩, by regs [], by regs [], by mems []⟩
+    refine WP.of_runBlock ⟨_, by xrun [he.esi, L.aW, he.wIn', h1, h2, h3], ⟨h.keep (by regs []) (by regs []) (by mems []) (by mems []) (by mems []), by mems []; exact hm⟩, by regs [], by regs [], by mems []⟩
   refine Pc.seq (Q := fun m₀ s => (FinIn N Ctx St W SP R al ah xl xh s ∧ s.mem = m₀) ∧ s.gpr .eax = v) ?_ ?_
   · refine Pc.ite (xl ||| xh == 0) (fun _ _ h => h.2.2.2) (fun ht => ?_) (fun hf => ?_)
     · refine Pc.taint [] (fun m₀ s ⟨⟨h, hm⟩, _, hc, _⟩ => WP.of_runBlock ⟨_, by xrun [], ⟨h.keep (by regs [])
-        (by regs []) (by regs []) (by mems []) (by mems []) (by mems []), by mems []; exact hm⟩, by
+        (by regs []) (by mems []) (by mems []) (by mems []), by mems []; exact hm⟩, by
           rw [← hv, ht]; regs [hc]; rfl⟩) (fun _ _ _ _ _ _ _ h => by simp at h) (by taint_decide)
     · exact Pc.mono Pc.nil (fun _ _ h => h) fun _ _ ⟨h, ha, _, _⟩ => ⟨h, by rw [← hv, hf]; exact ha⟩
   refine Pc.seq (Q := fun m₀ s => FinIn N Ctx St W SP R al ah xl xh s ∧
       slotv s.mem W bO = BitVec.ofNat 32 (v.toNat % 16) ∧ Frame [⟨w64 W + BitVec.ofNat 64 bO, 4⟩] m₀ s.mem)
-    (Pc.taint [.ebp] (fun m₀ s ⟨⟨h, hm⟩, ha⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.1.env.ebp, h₂.1.1.env.ebp]) (by taint_decide)) ?_
+    (Pc.taint [.esi] (fun m₀ s ⟨⟨h, hm⟩, ha⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.1.env.esi, h₂.1.1.env.esi]) (by taint_decide)) ?_
   · have he := h.env
     obtain hand := and15 v
-    refine WP.of_runBlock ⟨_, by xrun [he.ebp, L.aW, he.wIn, ha], ?_⟩
+    refine WP.of_runBlock ⟨_, by xrun [he.esi, L.aW, he.wIn, ha], ?_⟩
     obtain fb : Frame [⟨w64 W + BitVec.ofNat 64 bO, 4⟩] s.mem
         (s.mem.writeW (w64 W + BitVec.ofNat 64 bO) (v &&& BitVec.ofNat 32 15)) :=
       (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
@@ -192,7 +191,8 @@ theorem finTag_pc [WSize N vg.ctr.scr] {R o : Nat} (ho : o = 0 ∨ o = 112) {al 
         (v &&& BitVec.ofNat 32 15)) W q = slotv s.mem W q := fun h₁ h₂ =>
       slot_frame fb fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inl (by simp only [bO]; omega_using [h₂])) (by omega_using [h₂]) (by decide)
-    refine ⟨⟨he.keep (by regs []) (by regs []) (by regs []) (by mems []) (by mems []) (by
+    refine ⟨⟨he.keep (by regs []) (by regs []) (by mems []) (by mems []) (by
+        simp only [mem_setMem, mem_setReg, mem_arithFlags]; exact sK (by decide) (by decide)) (by
         simp only [mem_setMem, mem_setReg, mem_arithFlags]; exact sK (by decide) (by decide)),
       by simp only [mem_setMem, mem_setReg, mem_arithFlags]; rw [sK (by decide) (by decide)]; exact h.al,
       by simp only [mem_setMem, mem_setReg, mem_arithFlags]; rw [sK (by decide) (by decide)]; exact h.ah,
@@ -286,10 +286,9 @@ open VG VG.X86 VG.X86.RegUpd VG.Impl.AesGcm.X86 VG.WriteBytes
 open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (Block blockAt StreamRepr ctxH ctxCiph)
 
-abbrev finKeeps : List (Nat × Nat) := [(0, ctxO), (1, roundsO), (3, alO), (4, ahO), (5, xlO), (6, xhO)]
+abbrev finKeeps : List (Nat × Nat) := [(2, stP), (0, ctxO), (1, roundsO), (3, alO), (4, ahO), (5, xlO), (6, xhO)]
 
-theorem streamFinish_eq : (streamFinish vg.callees) = .seq (entry 8 (([.mov .esi (argOp 2)] : List Instr) ++
-    ((finKeeps ++ [(7, tpO)]).flatMap (fun (p : Nat × Nat) => keep p.1 p.2) ++ [])))
+theorem streamFinish_eq : (streamFinish vg.callees) = .seq (entry 8 (((finKeeps ++ [(7, tpO)]).flatMap (fun (p : Nat × Nat) => keep p.1 p.2) ++ [])))
     (.seq (finTag vg.callees 0) (.seq (tagOut 0) (.block restore))) := rfl
 
 /-- What the precondition of `finish` and `verify` (with `nA` arguments, `W`
@@ -413,10 +412,9 @@ theorem finEntry_pc (nA w : Nat) (hw : nA = w + 1) (h8 : 8 ≤ w) (ex : List (Na
     (hnd : ((finKeeps ++ ex).map (·.2)).Nodup) (Pre : State → Prop) (hPre : ∀ s, Pre s → FinPre N nA w s)
     (p : BitVec 32 × (Nat → BitVec 32)) {hh₀ hh : Taint.Hint VG.X86.taint.T}
     (ht₀ : (VG.X86.taint.check (τr [.esp]) (.block [.mov .eax (argOp w)]) hh₀).isSome = true)
-    (ht : (VG.X86.taint.check (τr [.eax, .esp]) (.block (saveAt ++ (([.mov .esi (argOp 2)] : List Instr) ++
-      ((finKeeps ++ ex).flatMap (fun p => keep p.1 p.2) ++ [])))) hh).isSome = true) (hN : 768 ≤ N := by wbig) :
+    (ht : (VG.X86.taint.check (τr [.eax, .esp]) (.block (saveAt ++ (((finKeeps ++ ex).flatMap (fun p => keep p.1 p.2) ++ [])))) hh).isSome = true) (hN : 768 ≤ N := by wbig) :
     Pc (fun (s₀ : State) s => Pre s₀ ∧ pubSw nA 7 s₀ = p ∧ s = s₀)
-      (entry w (([.mov .esi (argOp 2)] : List Instr) ++ ((finKeeps ++ ex).flatMap (fun p => keep p.1 p.2) ++ [])))
+      (entry w (((finKeeps ++ ex).flatMap (fun p => keep p.1 p.2) ++ [])))
       (fun s₀ s => FinEnt N nA w p s₀ s ∧ (∀ q ∈ ex, slotv s.mem (p.2 7) q.2 = arg s₀ q.1) ∧ Pre s₀) := by
   refine ⟨fun s₀ s ⟨hpre, hpub, hs⟩ => ?_, ?_⟩
   · subst s
@@ -427,10 +425,10 @@ theorem finEntry_pc (nA w : Nat) (hw : nA = w + 1) (h8 : 8 ≤ w) (ex : List (Na
     have esp := pubSw_esp hpub
     have rA : Covers [argsR (s₀.gpr .esp) nA] (s₀.rd ++ s₀.wr) := by rw [argsR_eq]; exact h.aR
     have aw : (argsR (s₀.gpr .esp) nA).Disjoint ⟨w64 (arg s₀ w), N⟩ := by rw [argsR_eq]; exact h.wa.symm
-    refine entry_ok (finKeeps ++ ex) [] (by omega_using [hw]) (by omega_using [hw, h8]) hex hnd rfl rfl h.wW rA aw h.fa h.fw fun s₂ e => ?_
+    refine entry_ok (finKeeps ++ ex) [] (by omega_using [hw]) hex hnd rfl h.wW rA aw h.fa h.fw fun s₂ e => ?_
     have he : Env N (arg s₀ 0) (arg s₀ 2) (arg s₀ w) (s₀.gpr .esp) s₂ :=
-      ⟨e.ebp, e.esi, e.esp, by rw [e.rd, e.wr]; exact h.cR, by rw [e.wr]; exact h.sW, by rw [e.wr]; exact h.wW,
-        e.slots (0, ctxO) (by simp)⟩
+      ⟨e.esi, e.esp, by rw [e.rd, e.wr]; exact h.cR, by rw [e.wr]; exact h.sW, by rw [e.wr]; exact h.wW,
+        e.slots (0, ctxO) (by simp), e.slots (2, stP) (by simp)⟩
     refine ⟨s₂, rfl, ⟨h, hpub, ?_, ?_, ?_, e.rd, e.wr⟩, fun q hq => by rw [← aW]; exact e.slots q (by simp [hq]),
       hpre⟩
     · rw [← a 0 (by omega_using []), ← a 1 (by omega_using []), ← a 2 (by omega_using []), ← a 3 (by omega_using []), ← a 4 (by omega_using []),
@@ -488,7 +486,7 @@ theorem fin_exit {nA w : Nat} {p : BitVec 32 × (Nat → BitVec 32)} {s₀ s₁ 
     fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact FL.r_w.sub_right (Lay.aboveSub (by decide))
   have hret : s.mem.readW (w64 (s₀.gpr .esp)) 32 = s₀.mem.readW (w64 (s₀.gpr .esp)) 32 := by
     rw [esp, ret_kept hf hR, ret_kept h₁.frame rE]
-  exact WP.mono (exit_ok he.ebp (by rw [he.esp, esp]) (covers_left he.wW) FL.L.fw hsv hret)
+  exact WP.mono (exit_ok he.esi (by rw [he.esp, esp]) (covers_left he.wW) FL.L.fw hsv hret)
     fun s' ⟨abi, m', ax, _, _⟩ => ⟨abi, m', ax⟩
 
 /-- The streaming state and the key context, as the pieces see them after the entry. -/
@@ -547,21 +545,24 @@ theorem streamFinish_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 3
   refine Pc.seq (Pc.of (I := fun s => WEnv N (p.2 7) s ∧ slotv s.mem (p.2 7) tpO = p.2 8 ∧
       Covers [⟨w64 (p.2 8), 16⟩] s.wr)
     (R := fun s s' => bytesAt s'.mem (w64 (p.2 8)) 16 = bytesAt s.mem (w64 (p.2 7) + BitVec.ofNat 64 0) 16 ∧
-      Frame [⟨w64 (p.2 8), 16⟩] s.mem s'.mem ∧ s'.gpr .ebp = s.gpr .ebp ∧ s'.gpr .esi = s.gpr .esi ∧
+      Frame [⟨w64 (p.2 8), 16⟩] s.mem s'.mem ∧ s'.gpr .esi = s.gpr .esi ∧ s'.gpr .ebp = s.gpr .ebp ∧
       s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr)
     (fun s hs => tagOut_ok hs.1 (by decide) hs.2.1 hs.2.2 fT) (tagOut_ct rfl fun s hs => ⟨hs.1, hs.2.1⟩) _
-    (fun s₀ s' ⟨s, ⟨h₁, hv, hpre⟩, fo, rd, wr⟩ => ⟨⟨fo.env.ebp, fo.env.wW, L.fw, L.big⟩, by
+    (fun s₀ s' ⟨s, ⟨h₁, hv, hpre⟩, fo, rd, wr⟩ => ⟨⟨fo.env.esi, fo.env.wW, L.fw, L.big⟩, by
       rw [slot_tagFrame L fo.frame (by decide) (by decide), hv (7, tpO) (by simp),
         pubSw_last h₁.pub (m := 8) (by decide) rfl], by
       rw [wr, h₁.wr, ← pubSw_last h₁.pub (m := 8) (by decide) rfl]; exact (finPre_tag hpre).1⟩)) ?_
   -- The exit.
-  refine Pc.taint [.ebp] (fun s₀ s'' ⟨s', ⟨s, ⟨h₁, _, _⟩, fo, _, _⟩, b, f, bp, si, sp, rd, wr⟩ => ?_)
+  refine Pc.taint [.esi] (fun s₀ s'' ⟨s', ⟨s, ⟨h₁, _, _⟩, fo, _, _⟩, b, f, bp, si, sp, rd, wr⟩ => ?_)
     (fun _ _ s₁ s₂ ⟨_, ⟨_, _, h₁, _⟩, _, _, e₁, _⟩ ⟨_, ⟨_, _, h₂, _⟩, _, _, e₂, _⟩ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [e₁, e₂, h₁.env.ebp, h₂.env.ebp]) (by taint_decide)
+      simp only [List.mem_singleton] at hr; subst hr; rw [e₁, e₂, h₁.env.esi, h₂.env.esi]) (by taint_decide)
   have tS : ∀ r ∈ [(⟨w64 (p.2 8), 16⟩ : Region)], (⟨w64 (p.2 7) + BitVec.ofNat 64 ctxO, 4⟩ : Region).Disjoint r :=
     fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact (tw.sub_right (Lay.wSub (by decide))).symm
-  have he : Env N (p.2 0) (p.2 2) (p.2 7) p.1 s'' := fo.env.keep bp si sp rd wr (slot_frame f tS)
+  have tS' : ∀ r ∈ [(⟨w64 (p.2 8), 16⟩ : Region)], (⟨w64 (p.2 7) + BitVec.ofNat 64 stP, 4⟩ : Region).Disjoint r :=
+    fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact (tw.sub_right (Lay.wSub (by decide))).symm
+  have he : Env N (p.2 0) (p.2 2) (p.2 7) p.1 s'' := fo.env.keep bp sp rd wr (slot_frame f tS) (slot_frame f tS')
   have hf : Frame (tagFrame N (p.2 2) (p.2 7) p.1 0 ++ [⟨w64 (p.2 8), 16⟩]) s.mem s''.mem :=
     (fo.frame.mono fun r hr => List.mem_append_left _ hr).trans (f.mono fun r hr => List.mem_append_right _ hr)
   refine WP.mono (fin_exit h₁ FL he hf (fun r hr => ?_) (fun r hr => ?_)) fun s₃ ⟨abi, m', _⟩ =>
@@ -621,8 +622,7 @@ open VG VG.X86 VG.X86.RegUpd VG.Impl.AesGcm.X86 VG.WriteBytes
 open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (Block blockAt StreamRepr ctxH ctxCiph fullTag zeros)
 
-theorem streamVerify_eq : (streamVerify vg.callees) = .seq (entry 9 (([.mov .esi (argOp 2)] : List Instr) ++
-    ((finKeeps ++ [(7, tpO), (8, tglO)]).flatMap (fun (p : Nat × Nat) => keep p.1 p.2) ++ [])))
+theorem streamVerify_eq : (streamVerify vg.callees) = .seq (entry 9 (((finKeeps ++ [(7, tpO), (8, tglO)]).flatMap (fun (p : Nat × Nat) => keep p.1 p.2) ++ [])))
     (.seq tagLenOk (.seq (.ite .e (.block [.mov .eax (imm 0)])
       (.seq recv (.seq (finTag vg.callees 0) (cmp 0)))) (.block restore))) := rfl
 
@@ -631,8 +631,8 @@ abbrev rR (W : BitVec 32) : Region := ⟨w64 W + BitVec.ofNat 64 rO, 16⟩
 
 /-- The kept values, after the received tag is copied. -/
 theorem FinIn.frameR {Ctx St W SP : BitVec 32} {R : Nat} {al ah xl xh : BitVec 32} {s s' : State}
-    (h : FinIn N Ctx St W SP R al ah xl xh s) (hf : Frame [rR W] s.mem s'.mem) (hbp : s'.gpr .ebp = s.gpr .ebp)
-    (hsi : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
+    (h : FinIn N Ctx St W SP R al ah xl xh s) (hf : Frame [rR W] s.mem s'.mem) (hbp : s'.gpr .esi = s.gpr .esi)
+    (hsp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
     FinIn N Ctx St W SP R al ah xl xh s' := by
   have sl : ∀ o, o + 4 ≤ rO → slotv s'.mem W o = slotv s.mem W o := fun o ho => by
     have ho' : o + 4 ≤ 196 := ho
@@ -641,7 +641,10 @@ theorem FinIn.frameR {Ctx St W SP : BitVec 32} {R : Nat} {al ah xl xh : BitVec 3
       simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inl ho') (by omega_using [ho']) (by decide)
   have hc := sl ctxO (by decide)
   rw [slotv_eq, slotv_eq] at hc
-  exact ⟨h.env.keep hbp hsi hsp hrd hwr hc, by rw [sl _ (by decide)]; exact h.al, by rw [sl _ (by decide)]; exact h.ah,
+  have hs : s'.mem.readW (w64 W + BitVec.ofNat 64 stP) 32 = s.mem.readW (w64 W + BitVec.ofNat 64 stP) 32 :=
+    slot_frame hf fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inr (by decide)) (by decide) (by decide)
+  exact ⟨h.env.keep hbp hsp hrd hwr hc hs, by rw [sl _ (by decide)]; exact h.al, by rw [sl _ (by decide)]; exact h.ah,
     by rw [sl _ (by decide)]; exact h.xl, by rw [sl _ (by decide)]; exact h.xh,
     ⟨by rw [sl _ (by decide)]; exact h.rounds.1, h.rounds.2⟩⟩
 
@@ -697,11 +700,10 @@ theorem streamVerify_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 3
   refine Pc.seq (finEntry_pc 10 9 rfl (by decide) [(7, tpO), (8, tglO)] (by decide) (by decide) (verifyPre N)
     (fun _ h => verifyPre_of h) p (by taint_decide) (by taint_decide)) ?_
   refine Pc.seq (Q := fun s₀ s => ∃ s₁, VT N p ok s₀ s₁ s) (Pc.mono (Pc.lift (tagLenOk_pc (W := p.2 7) ht32)
-    (fun _ s => s) fun s₀ s ⟨h, hv, _⟩ => ⟨rfl, h.fin.env.ebp, L.aW (by decide), h.fin.env.wIn' (by decide), by
+    (fun _ s => s) fun s₀ s ⟨h, hv, _⟩ => ⟨rfl, h.fin.env.esi, L.aW (by decide), h.fin.env.wIn' (by decide), by
       rw [hv (8, tglO) (by simp), a8 h.pub, ofNat_toNat32]⟩) (fun _ _ h => h)
     fun s₀ s ⟨s₁, ⟨h₁, hv, hpre⟩, ⟨tl, hz⟩, _, _⟩ => ⟨s₁, h₁, hpre, h₁.fin.keep
-      (by rw [tl.other _ (by decide) (by decide)]) (by rw [tl.other _ (by decide) (by decide)])
-      (by rw [tl.other _ (by decide) (by decide)]) tl.mem tl.rd tl.wr,
+      (by rw [tl.other _ (by decide) (by decide)]) (by rw [tl.other _ (by decide) (by decide)]) tl.mem tl.rd tl.wr,
       tl.mem, by rw [tl.rd, h₁.rd], by rw [tl.wr, h₁.wr], by rw [tl.mem, hv (8, tglO) (by simp), a8 h₁.pub, ofNat_toNat32],
       by rw [tl.mem, hv (7, tpO) (by simp), a7 h₁.pub], by rw [hz, hok]⟩) ?_
   refine Pc.seq (Q := VOut N p) (Pc.ite (!ok) (fun _ _ ⟨_, h⟩ => h.zf) (fun hb => ?_) (fun hb => ?_)) ?_
@@ -710,7 +712,7 @@ theorem streamVerify_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 3
     refine Pc.taint [] (fun s₀ s ⟨s₁, h⟩ => ?_) (fun _ _ _ _ _ _ _ h => by simp at h) (by taint_decide)
     have he := h.fin.env
     refine WP.of_runBlock ⟨_, by xrun [], ?_⟩
-    refine ⟨s₁, h.ent, he.keep (by regs []) (by regs []) (by regs []) (by mems []) (by mems []) (by mems []), ?_, ?_⟩
+    refine ⟨s₁, h.ent, he.keep (by regs []) (by regs []) (by mems []) (by mems []) (by mems []) (by mems []), ?_, ?_⟩
     · mems []; rw [h.mem]; exact Frame.refl _ _
     · simp only [streamVerifyX86, ret32_eq]
       intro iv a c _ _ _
@@ -730,25 +732,25 @@ theorem streamVerify_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 3
         slotv s.mem (p.2 7) tpO = p.2 9 ∧ Covers [⟨w64 (p.2 9), (p.2 8).toNat⟩] (s.rd ++ s.wr))
       (R := fun s s' => bytesAt s'.mem (w64 (p.2 7) + BitVec.ofNat 64 rO) 16 =
           bytesAt s.mem (w64 (p.2 9)) (p.2 8).toNat ++ zeros (16 - (p.2 8).toNat) ∧
-        Frame [⟨w64 (p.2 7) + BitVec.ofNat 64 rO, 16⟩] s.mem s'.mem ∧ s'.gpr .ebp = s.gpr .ebp ∧
-        s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr)
+        Frame [⟨w64 (p.2 7) + BitVec.ofNat 64 rO, 16⟩] s.mem s'.mem ∧ s'.gpr .esi = s.gpr .esi ∧
+        s'.gpr .ebp = s.gpr .ebp ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr)
       (fun s hs => recv_ok hs.1 hs.2.1 hs.2.2.1 hs.2.2.2 fT tw t1 t16)
       (recv_ct fun s hs => ⟨hs.1, hs.2.1, hs.2.2.1⟩) _
-      (fun s₀ s ⟨s₁, h⟩ => ⟨⟨h.fin.env.ebp, h.fin.env.wW, L.fw, L.big⟩, h.tgl, h.tp, by
+      (fun s₀ s ⟨s₁, h⟩ => ⟨⟨h.fin.env.esi, h.fin.env.wW, L.fw, L.big⟩, h.tgl, h.tp, by
         rw [h.rd, h.wr, ← a7 h.ent.pub, ← a8 h.ent.pub]; exact (verifyPre_tag h.vp).1⟩)) ?_
     -- The tag computed.
     refine Pc.seq (Pc.lift (finTag_pc L (R := (p.2 1).toNat) (o := 0) (.inl rfl) (al := p.2 3) (ah := p.2 4)
       (xl := p.2 5) (xh := p.2 6)) (fun _ s => s.mem)
-      fun s₀ s' ⟨s, ⟨s₁, h⟩, _, f, g1, g2, g3, rd, wr⟩ => ⟨h.fin.frameR f g1 g2 g3 rd wr, rfl⟩) ?_
+      fun s₀ s' ⟨s, ⟨s₁, h⟩, _, f, g1, g2, g3, rd, wr⟩ => ⟨h.fin.frameR f g1 g3 rd wr, rfl⟩) ?_
     -- Compared.
     refine Pc.mono (Pc.of (I := fun s => WEnv N (p.2 7) s ∧ slotv s.mem (p.2 7) tglO = BitVec.ofNat 32 (p.2 8).toNat)
       (R := fun s s' => s'.gpr .eax = BitVec.ofNat 32
           (if bytesAt s.mem (w64 (p.2 7) + BitVec.ofNat 64 0) (p.2 8).toNat ++ zeros (16 - (p.2 8).toNat) =
               bytesAt s.mem (w64 (p.2 7) + BitVec.ofNat 64 rO) 16 then 1 else 0) ∧
-        Frame [⟨w64 (p.2 7) + BitVec.ofNat 64 vO, 16⟩] s.mem s'.mem ∧ s'.gpr .ebp = s.gpr .ebp ∧
-        s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr)
+        Frame [⟨w64 (p.2 7) + BitVec.ofNat 64 vO, 16⟩] s.mem s'.mem ∧ s'.gpr .esi = s.gpr .esi ∧
+        s'.gpr .ebp = s.gpr .ebp ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr)
       (fun s hs => cmp_ok hs.1 hs.2 t1 t16 (by decide)) (cmp_ct (.inl rfl) fun s hs => hs) _
-      (fun s₀ s'' ⟨s', ⟨s, ⟨s₁, h⟩, _, f, _⟩, fo, _, _⟩ => ⟨⟨fo.env.ebp, fo.env.wW, L.fw, L.big⟩, by
+      (fun s₀ s'' ⟨s', ⟨s, ⟨s₁, h⟩, _, f, _⟩, fo, _, _⟩ => ⟨⟨fo.env.esi, fo.env.wW, L.fw, L.big⟩, by
         rw [slot_tagFrame L fo.frame (by decide) (by decide), slotv_eq,
           slot_frame f fun r hr => by
             simp only [List.mem_singleton] at hr; subst hr
@@ -757,10 +759,13 @@ theorem streamVerify_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 3
         exact h.tgl⟩)) (fun _ _ h => h) ?_
     intro s₀ s₃ ⟨s₂, ⟨s', ⟨s, ⟨s₁, h⟩, b, f, g1, g2, g3, rd, wr⟩, fo, rd₂, wr₂⟩, a₃, f₃, e1, e2, e3, rd₃, wr₃⟩
     have f₁ : Frame [rR (p.2 7)] s₁.mem s'.mem := by rw [← h.mem]; exact f
-    refine ⟨s₁, h.ent, fo.env.keep e1 e2 e3 rd₃ wr₃ ?_, ?_, ?_⟩
+    refine ⟨s₁, h.ent, fo.env.keep e1 e3 rd₃ wr₃ ?_ ?_, ?_, ?_⟩
     · exact slot_frame f₃ fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact Lay.w_w (a := 144) (n := 4) (d := 240) (k := 16) (.inl (by decide)) (by decide) (by decide)
+    · exact slot_frame f₃ fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact Lay.w_w (a := 216) (n := 4) (d := 240) (k := 16) (.inl (by decide)) (by decide) (by decide)
     · refine f₁.mono (fun r hr => by simp at hr; subst hr; simp) |>.trans
         (fo.frame.mono (fun r hr => List.mem_cons_of_mem _ hr) |>.trans
         (f₃.sub (fun r hr => ⟨wsR N (p.2 7), by simp, by
@@ -802,8 +807,8 @@ theorem streamVerify_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 3
       · simp only [hX, ↓reduceIte] at a₃ ⊢
         rw [a₃]; rfl
   -- The exit.
-  refine Pc.taint [.ebp] (fun s₀ s ⟨s₁, h₁, he, hf, hpost⟩ => ?_) (fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.ebp, h₂.ebp]) (by taint_decide)
+  refine Pc.taint [.esi] (fun s₀ s ⟨s₁, h₁, he, hf, hpost⟩ => ?_) (fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.esi, h₂.esi]) (by taint_decide)
   refine WP.mono (fin_exit h₁ FL he hf (fun r hr => ?_) (fun r hr => ?_)) fun s' ⟨abi, _, ax⟩ => ⟨abi, ?_⟩
   · rcases List.mem_cons.mp hr with rfl | hr
     · exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
@@ -861,7 +866,7 @@ open VG.Spec.Gcm (Block blockAt StreamRepr ctxH ctxCiph)
 variable {N : Nat}
 
 abbrev crKeeps : List (Nat × Nat) :=
-  [(0, ctxO), (1, roundsO), (3, alO), (4, ahO), (5, xlO), (6, xhO), (7, dataO), (8, lenO)]
+  [(2, stP), (0, ctxO), (1, roundsO), (3, alO), (4, ahO), (5, xlO), (6, xhO), (7, dataO), (8, lenO)]
 
 /-- The facts of the precondition about the public data `p` alone. -/
 structure CrPure (N : Nat) (p : BitVec 32 × (Nat → BitVec 32)) : Prop where
@@ -915,7 +920,7 @@ structure CEnt (N : Nat) (p : BitVec 32 × (Nat → BitVec 32)) (s₀ s : State)
 
 theorem crEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) (hN : 768 ≤ N := by wbig) :
     Pc (fun (s₀ : State) s => streamCryptPre N s₀ ∧ pubOf 10 s₀ = p ∧ s = s₀)
-      (entry 9 (([.mov .esi (argOp 2)] : List Instr) ++ (crKeeps.flatMap (fun p => keep p.1 p.2) ++ []))) (CEnt N p) := by
+      (entry 9 ((crKeeps.flatMap (fun p => keep p.1 p.2) ++ []))) (CEnt N p) := by
   refine ⟨fun s₀ s ⟨hpre, hpub, hs⟩ => ?_, ?_⟩
   · subst s
     have hp := hpre
@@ -933,12 +938,12 @@ theorem crEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) (hN : 768 ≤ N := by 
     have rA : Covers [argsR (s₀.gpr .esp) 10] (s₀.rd ++ s₀.wr) := by
       rw [argsR_eq, hrd, hwr]; exact covers_of_mem (by simp)
     have aw : (argsR (s₀.gpr .esp) 10).Disjoint ⟨w64 (arg s₀ 9), N⟩ := by rw [argsR_eq]; exact d_wa.symm
-    refine entry_ok crKeeps [] (by decide) (by decide) (by decide) (by decide) rfl rfl wW rA aw (by omega_using [fa]) fw
+    refine entry_ok crKeeps [] (by decide) (by decide) (by decide) rfl wW rA aw (by omega_using [fa]) fw
       fun s₂ e => ?_
     have he : Env N (arg s₀ 0) (arg s₀ 2) (arg s₀ 9) (s₀.gpr .esp) s₂ :=
-      ⟨e.ebp, e.esi, e.esp, by rw [e.rd, e.wr, hrd]; exact covers_of_mem (by simp),
+      ⟨e.esi, e.esp, by rw [e.rd, e.wr, hrd]; exact covers_of_mem (by simp),
         by rw [e.wr, hwr]; exact covers_of_mem (by simp), by rw [e.wr]; exact wW,
-        e.slots (0, ctxO) (by simp)⟩
+        e.slots (0, ctxO) (by simp), e.slots (2, stP) (by simp)⟩
     refine ⟨s₂, rfl, hpre, hpub, ?_, ?_, ?_, ?_, ?_, ?_, e.rd, e.wr⟩
     · rw [← a 0 (by decide), ← a 2 (by decide), ← a 9 (by decide), ← esp]; exact he
     · rw [← a 1 (by decide), ← a 9 (by decide)]
@@ -979,20 +984,19 @@ theorem setText_ok {Ctx St W SP : BitVec 32} {K : Nat} (L : Lay N Ctx St W SP K)
     {al xl xh : BitVec 32} {s : State} (he : Env N Ctx St W SP s) (hs : TaSl W D n al xl xh s.mem) :
     ∃ s', runBlock isa setText s = some s' ∧ slotv s'.mem W dO = D ∧ slotv s'.mem W nO = BitVec.ofNat 32 n ∧
       slotv s'.mem W bO = BitVec.ofNat 32 (xl.toNat % 16) ∧ Frame [pslotR W] s.mem s'.mem ∧
-      s'.gpr .ebp = s.gpr .ebp ∧ s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+      s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
       s'.wr = s.wr := by
   have h1 := hs.data; have h2 := hs.len; have h3 := hs.xl
   rw [slotv_eq] at h1 h2 h3
   simp only [dataO, lenO, xlO] at h1 h2 h3
   have hand := and15 xl
-  refine ⟨_, by xrun [setText, he.ebp, L.aW, he.wIn, he.wIn', h1, h2, h3], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by xrun [setText, he.esi, L.aW, he.wIn, he.wIn', h1, h2, h3], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · mems [slotv_eq]
   · mems [slotv_eq, h2]
   · mems [slotv_eq, h3]; rw [hand]
   · simp only [mem_setMem, mem_setReg, mem_arithFlags]
     exact pslot_write (pslot_write (pslot_write (Frame.refl _ _) (by decide) (by decide) _) (by decide)
       (by decide) _) (by decide) (by decide) _
-  · regs []
   · regs []
   · regs []
   all_goals rfl
@@ -1027,8 +1031,7 @@ open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (Block blockAt StreamRepr ctxH ctxCiph gctr inc32 j0)
 open VG.Proof.Gcm (Absorbed Ctr xorKs)
 
-theorem streamEncrypt_eq : (streamEncrypt vg.callees) = .seq (entry 9 (([.mov .esi (argOp 2)] : List Instr) ++
-    (crKeeps.flatMap (fun p => keep p.1 p.2) ++ [])))
+theorem streamEncrypt_eq : (streamEncrypt vg.callees) = .seq (entry 9 ((crKeeps.flatMap (fun p => keep p.1 p.2) ++ [])))
     (.seq (.block setText) (.seq (crypt vg.callees) (.seq (textAbsorb vg.callees) (.block restore)))) := rfl
 
 /-- After `setText`: the text ready for `crypt`. -/
@@ -1048,15 +1051,16 @@ theorem cr_dataW {p : BitVec 32 × (Nat → BitVec 32)} (hc : CrPure N p) {s₀ 
 
 theorem setText_pc (p : BitVec 32 × (Nat → BitVec 32)) (hN : 768 ≤ N := by wbig) :
     Pc (CEnt N p) (.block setText) (CSet N p) := by
-  refine Pc.taint [.ebp] (fun s₀ s h => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.ebp, h₂.env.ebp]) (by taint_decide)
+  refine Pc.taint [.esi] (fun s₀ s h => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.esi, h₂.env.esi]) (by taint_decide)
   have hc := crPure_of h.pre h.pub
   have L := hc.lay
-  obtain ⟨s', run, d, n, b, fr, bp, si, sp, rd, wr⟩ := setText_ok L h.env h.ta
+  obtain ⟨s', run, d, n, b, fr, bp, sp, rd, wr⟩ := setText_ok L h.env h.ta
   refine WP.of_runBlock ⟨s', run, ⟨s, h, fr, rd, wr⟩, ?_⟩
   have kP : ∀ r ∈ [pslotR (p.2 9)], (keptR (p.2 9)).Disjoint r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
-  refine ⟨h.env.keep bp si sp rd wr (slot_frame fr fun r hr => (kP r hr).sub_left (Offset.sub _ (by decide)
+  refine ⟨h.env.keep bp sp rd wr (slot_frame fr fun r hr => (kP r hr).sub_left (Offset.sub _ (by decide)
+    (by decide))) (slot_frame fr fun r hr => (kP r hr).sub_left (Offset.sub _ (by decide)
     (by decide))), d, n, by rw [b, append_toNat32]; congr 1; omega_using [], (p.2 8).isLt,
     cr_dataW hc h.pre h.pub (by rw [wr, h.wr]), rounds_frame fr kP h.rounds⟩
 
@@ -1139,7 +1143,7 @@ theorem cr_exit {p : BitVec 32 × (Nat → BitVec 32)} (hc : CrPure N p) {s₀ s
     fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hc.r_w.sub_right (Lay.aboveSub (by decide))
   have hret : s.mem.readW (w64 (s₀.gpr .esp)) 32 = s₀.mem.readW (w64 (s₀.gpr .esp)) 32 := by
     rw [esp, ret_kept hf rT, ret_kept h₁.frame rE]
-  exact WP.mono (exit_ok he.ebp (by rw [he.esp, esp]) (covers_left he.wW) L.fw hsv hret)
+  exact WP.mono (exit_ok he.esi (by rw [he.esp, esp]) (covers_left he.wW) L.fw hsv hret)
     fun s' ⟨abi, m', _, _, _⟩ => ⟨abi, m'⟩
 
 theorem streamEncrypt_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 32)) :
@@ -1162,9 +1166,9 @@ theorem streamEncrypt_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 
     refine ⟨(co default).env, (h₁.ta.frame fr fun r hr => ?_).frame (co default).frame
       (kept_crFrame L h.cr.data), (p.2 8).isLt, dw.ok⟩
     simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
-  refine Pc.taint [.ebp] (fun s₀ s₄ ⟨s₃, ⟨s₂, h₂, co, rd₃, wr₃⟩, ta, rd₄, wr₄⟩ => ?_)
+  refine Pc.taint [.esi] (fun s₀ s₄ ⟨s₃, ⟨s₂, h₂, co, rd₃, wr₃⟩, ta, rd₄, wr₄⟩ => ?_)
     (fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.ebp, h₂.env.ebp]) (by taint_decide)
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.esi, h₂.env.esi]) (by taint_decide)
   obtain ⟨s₁, h₁, fr, rd₁, wr₁⟩ := h₂.ent
   have hf : Frame (pslotR (p.2 9) :: crFrame N (p.2 2) (p.2 9) p.1 32 (p.2 7) (p.2 8).toNat ++
       taFrame N (p.2 2) (p.2 9) p.1 32) s₁.mem s₄.mem :=
@@ -1275,8 +1279,7 @@ open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (Block blockAt StreamRepr ctxH ctxCiph gctr inc32 j0)
 open VG.Proof.Gcm (Absorbed Ctr xorKs)
 
-theorem streamDecrypt_eq : (streamDecrypt vg.callees) = .seq (entry 9 (([.mov .esi (argOp 2)] : List Instr) ++
-    (crKeeps.flatMap (fun p => keep p.1 p.2) ++ [])))
+theorem streamDecrypt_eq : (streamDecrypt vg.callees) = .seq (entry 9 ((crKeeps.flatMap (fun p => keep p.1 p.2) ++ [])))
     (.seq (textAbsorb vg.callees) (.seq (.block setText) (.seq (crypt vg.callees) (.block restore)))) := rfl
 
 theorem streamDecrypt_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 32)) :
@@ -1299,23 +1302,24 @@ theorem streamDecrypt_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 
       s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr) ∧
       CrIn N (p.2 0) (p.2 2) (p.2 9) p.1 32 (p.2 1).toNat (p.2 7) (p.2 8).toNat (p.2 6 ++ p.2 5).toNat s₃ ∧
       Frame [pslotR (p.2 9)] s₂.mem s₃.mem ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr)
-    (Pc.taint [.ebp] (fun s₀ s₂ h => ?_) (fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.ebp, h₂.env.ebp]) (by taint_decide)) ?_
+    (Pc.taint [.esi] (fun s₀ s₂ h => ?_) (fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.esi, h₂.env.esi]) (by taint_decide)) ?_
   · obtain ⟨s₁, h₁, ta, rd₂, wr₂⟩ := h
     obtain sl := h₁.ta.frame ta.frame (kept_taFrame L)
-    obtain ⟨s₃, run, d, n, b, fr, bp, si, sp, rd, wr⟩ := setText_ok L ta.env sl
+    obtain ⟨s₃, run, d, n, b, fr, bp, sp, rd, wr⟩ := setText_ok L ta.env sl
     refine WP.of_runBlock ⟨s₃, run, s₂, ⟨s₁, h₁, ta, rd₂, wr₂⟩, ?_, fr, rd, wr⟩
     obtain kP : ∀ r ∈ [pslotR (p.2 9)], (keptR (p.2 9)).Disjoint r := fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
-    refine ⟨ta.env.keep bp si sp rd wr (slot_frame fr fun r hr => (kP r hr).sub_left (Offset.sub _ (by decide)
+    refine ⟨ta.env.keep bp sp rd wr (slot_frame fr fun r hr => (kP r hr).sub_left (Offset.sub _ (by decide)
+      (by decide))) (slot_frame fr fun r hr => (kP r hr).sub_left (Offset.sub _ (by decide)
       (by decide))), d, n, by rw [b, append_toNat32]; congr 1; omega_using [], (p.2 8).isLt,
       cr_dataW hc h₁.pre h₁.pub (by rw [wr, wr₂, h₁.wr]),
       rounds_frame fr kP (rounds_frame ta.frame (kept_taFrame L) h₁.rounds)⟩
   refine Pc.seq (Pc.lift (Pc.forall fun icb => crypt_pc L rfl (R := (p.2 1).toNat) (icb := icb) (D := p.2 7)
     (n := (p.2 8).toNat) (P := (p.2 6 ++ p.2 5).toNat)) (fun _ s => s.mem) fun s₀ s ⟨_, _, hin, _⟩ => ⟨hin, rfl⟩) ?_
-  refine Pc.taint [.ebp] (fun s₀ s₄ ⟨s₃, ⟨s₂, ⟨s₁, h₁, ta, rd₂, wr₂⟩, hin, fr, rd₃, wr₃⟩, co, rd₄, wr₄⟩ => ?_)
+  refine Pc.taint [.esi] (fun s₀ s₄ ⟨s₃, ⟨s₂, ⟨s₁, h₁, ta, rd₂, wr₂⟩, hin, fr, rd₃, wr₃⟩, co, rd₄, wr₄⟩ => ?_)
     (fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [(h₁ default).env.ebp, (h₂ default).env.ebp])
+      simp only [List.mem_singleton] at hr; subst hr; rw [(h₁ default).env.esi, (h₂ default).env.esi])
     (by taint_decide)
   obtain hf : Frame (pslotR (p.2 9) :: crFrame N (p.2 2) (p.2 9) p.1 32 (p.2 7) (p.2 8).toNat ++
       taFrame N (p.2 2) (p.2 9) p.1 32) s₁.mem s₄.mem :=
@@ -1435,11 +1439,10 @@ open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (Block blockAt StreamRepr ctxH)
 open VG.Proof.Gcm (Absorbed Ctr)
 
-abbrev siTail : List Instr := [.mov .eax (imm 0), .store (at_ .ebp zO) .eax]
-abbrev siKeeps : List (Nat × Nat) := [(0, ctxO), (1, dO), (2, nO), (2, nlO)]
+abbrev siTail : List Instr := [.mov .eax (imm 0), .store (at_ .esi zO) .eax]
+abbrev siKeeps : List (Nat × Nat) := [(3, stP), (0, ctxO), (1, dO), (2, nO), (2, nlO)]
 
-theorem streamInit_eq : (streamInit vg.callees) = .seq (entry 4 (([.mov .esi (argOp 3)] : List Instr) ++
-    (siKeeps.flatMap (fun p => keep p.1 p.2) ++ siTail))) (.seq (j0 vg.callees) (.block restore)) := rfl
+theorem streamInit_eq : (streamInit vg.callees) = .seq (entry 4 ((siKeeps.flatMap (fun p => keep p.1 p.2) ++ siTail))) (.seq (j0 vg.callees) (.block restore)) := rfl
 
 theorem streamInit_lay {s : State} (h : streamInitPre N s) (hN : 768 ≤ N := by wbig) :
     Lay N (arg s 0) (arg s 3) (arg s 4) (s.gpr .esp) 24 := by
@@ -1466,7 +1469,7 @@ structure SiIn (N : Nat) (p : BitVec 32 × (Nat → BitVec 32)) (s₀ s : State)
 
 theorem siEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) (hN : 768 ≤ N := by wbig) :
     Pc (fun (s₀ : State) s => streamInitPre N s₀ ∧ pubOf 5 s₀ = p ∧ s = s₀)
-      (entry 4 (([.mov .esi (argOp 3)] : List Instr) ++ (siKeeps.flatMap (fun p => keep p.1 p.2) ++ siTail)))
+      (entry 4 ((siKeeps.flatMap (fun p => keep p.1 p.2) ++ siTail)))
       (SiIn N p) := by
   refine ⟨fun s₀ s ⟨hpre, hpub, hs⟩ => ?_, ?_⟩
   · subst s
@@ -1487,13 +1490,13 @@ theorem siEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) (hN : 768 ≤ N := by 
     obtain rA : Covers [argsR (s₀.gpr .esp) 5] (s₀.rd ++ s₀.wr) := by
       rw [argsR_eq, hrd, hwr]; exact covers_of_mem (by simp)
     obtain aw : (argsR (s₀.gpr .esp) 5).Disjoint ⟨w64 (arg s₀ 4), N⟩ := by rw [argsR_eq]; exact d_wa.symm
-    refine entry_ok siKeeps siTail (by decide) (by decide) (by decide) (by decide) rfl rfl wW rA aw
+    refine entry_ok siKeeps siTail (by decide) (by decide) (by decide) rfl wW rA aw
       (by omega_using [fa]) fw fun s₂ e => ?_
     obtain he : Env N (arg s₀ 0) (arg s₀ 3) (arg s₀ 4) (s₀.gpr .esp) s₂ :=
-      ⟨e.ebp, e.esi, e.esp, by rw [e.rd, e.wr, hrd]; exact covers_of_mem (by simp),
+      ⟨e.esi, e.esp, by rw [e.rd, e.wr, hrd]; exact covers_of_mem (by simp),
         by rw [e.wr, hwr]; exact covers_of_mem (by simp), by rw [e.wr]; exact wW,
-        e.slots (0, ctxO) (by simp)⟩
-    refine ⟨_, by xrun [he.ebp, L.aW, he.wIn], ?_⟩
+        e.slots (0, ctxO) (by simp), e.slots (3, stP) (by simp)⟩
+    refine ⟨_, by xrun [he.esi, L.aW, he.wIn], ?_⟩
     obtain hf : Frame [⟨w64 (arg s₀ 4) + BitVec.ofNat 64 zO, 4⟩] s₂.mem
         (s₂.mem.writeW (w64 (arg s₀ 4) + BitVec.ofNat 64 zO) (BitVec.ofNat 32 0)) :=
       (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
@@ -1513,8 +1516,9 @@ theorem siEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) (hN : 768 ≤ N := by 
         simp only [List.mem_singleton] at hr; subst hr
         exact ⟨_, List.mem_singleton_self _, Lay.aboveIn (by decide) (by decide)⟩)
     rw [← a 0 (by decide), ← a 1 (by decide), ← a 2 (by decide), ← a 3 (by decide), ← a 4 (by decide), ← esp]
-    refine ⟨he.keep (by regs []) (by regs []) (by regs []) (by mems []) (by mems []) ?_, ?_, ?_, ?_, ?_,
+    refine ⟨he.keep (by regs []) (by regs []) (by mems []) (by mems []) ?_ ?_, ?_, ?_, ?_, ?_,
       ?_, ⟨?_, ?_, ?_, ?_, ?_⟩⟩
+    · simp only [mem_setMem, mem_setReg, mem_arithFlags]; exact sl (by decide) (by decide) (by decide)
     · simp only [mem_setMem, mem_setReg, mem_arithFlags]; exact sl (by decide) (by decide) (by decide)
     · simp only [mem_setMem, mem_setReg, mem_arithFlags]; rw [sl (by decide) (by decide) (by decide)]
       exact e.slots (1, dO) (by simp)
@@ -1580,8 +1584,8 @@ theorem streamInit_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 32)
   obtain ⟨r_s, r_w, sp⟩ := si_ret hz hzp
   rw [streamInit_eq]
   refine Pc.seq (siEntry_pc p) (Pc.seq (Pc.lift (j0_pc L) (fun _ s => s.mem) fun s₀ s h => ⟨h.j, rfl⟩) ?_)
-  refine Pc.taint [.ebp] (fun s₀ s ⟨s₁, h₁, ho, rd, wr⟩ => ?_) (fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.ebp, h₂.env.ebp]) (by taint_decide)
+  refine Pc.taint [.esi] (fun s₀ s ⟨s₁, h₁, ho, rd, wr⟩ => ?_) (fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.esi, h₂.env.esi]) (by taint_decide)
   have he := ho.env
   obtain esp := pubOf_esp h₁.pub
   obtain a : ∀ i, i < 5 → arg s₀ i = p.2 i := fun i hi => pubOf_arg h₁.pub hi
@@ -1599,7 +1603,7 @@ theorem streamInit_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 32)
     fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact r_w.sub_right (Lay.aboveSub (by decide))
   obtain hret : s.mem.readW (w64 (s₀.gpr .esp)) 32 = s₀.mem.readW (w64 (s₀.gpr .esp)) 32 := by
     rw [esp, ret_kept fJ rJ, ret_kept fE rE]
-  refine WP.mono (exit_ok he.ebp (by rw [he.esp, esp]) (covers_left he.wW) L.fw hsv hret)
+  refine WP.mono (exit_ok he.esi (by rw [he.esp, esp]) (covers_left he.wW) L.fw hsv hret)
     fun s' ⟨abi, m', _, _, _⟩ => ⟨abi, fun ciph => ?_⟩
   have hp := h₁.pre
   simp only [streamInitPre] at hp
@@ -1665,11 +1669,10 @@ open VG.Spec.Aes (bytesAt)
 open VG.Spec.Gcm (Block blockAt StreamRepr ctxH)
 open VG.Proof.Gcm (Absorbed Ctr)
 
-abbrev aadTail : List Instr := [.mov .eax (argOp 2), .alu .and .eax (imm 15), .store (at_ .ebp bO) .eax]
-abbrev aadKeeps : List (Nat × Nat) := [(0, ctxO), (4, dO), (5, nO)]
+abbrev aadTail : List Instr := [.mov .eax (argOp 2), .alu .and .eax (imm 15), .store (at_ .esi bO) .eax]
+abbrev aadKeeps : List (Nat × Nat) := [(1, stP), (0, ctxO), (4, dO), (5, nO)]
 
-theorem streamAad_eq : (streamAad vg.callees) = .seq (entry 6 (([.mov .esi (argOp 1)] : List Instr) ++
-    (aadKeeps.flatMap (fun p => keep p.1 p.2) ++ aadTail))) (.seq (absorb vg.callees 16) (.block restore)) := rfl
+theorem streamAad_eq : (streamAad vg.callees) = .seq (entry 6 ((aadKeeps.flatMap (fun p => keep p.1 p.2) ++ aadTail))) (.seq (absorb vg.callees 16) (.block restore)) := rfl
 
 theorem streamAad_lay {s : State} (h : streamAadPre N s) (hN : 768 ≤ N := by wbig) :
     Lay N (arg s 0) (arg s 1) (arg s 6) (s.gpr .esp) 24 := by
@@ -1696,7 +1699,7 @@ structure AadIn (N : Nat) (p : BitVec 32 × (Nat → BitVec 32)) (s₀ s : State
 
 theorem aadEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) (hN : 768 ≤ N := by wbig) :
     Pc (fun (s₀ : State) s => streamAadPre N s₀ ∧ pubOf 7 s₀ = p ∧ s = s₀)
-      (entry 6 (([.mov .esi (argOp 1)] : List Instr) ++ (aadKeeps.flatMap (fun p => keep p.1 p.2) ++ aadTail)))
+      (entry 6 ((aadKeeps.flatMap (fun p => keep p.1 p.2) ++ aadTail)))
       (AadIn N p) := by
   refine ⟨fun s₀ s ⟨hpre, hpub, hs⟩ => ?_, ?_⟩
   · subst s
@@ -1716,17 +1719,17 @@ theorem aadEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) (hN : 768 ≤ N := by
     obtain rA : Covers [argsR (s₀.gpr .esp) 7] (s₀.rd ++ s₀.wr) := by
       rw [argsR_eq, hrd, hwr]; exact covers_of_mem (by simp)
     obtain aw : (argsR (s₀.gpr .esp) 7).Disjoint ⟨w64 (arg s₀ 6), N⟩ := by rw [argsR_eq]; exact d_wa.symm
-    refine entry_ok aadKeeps aadTail (by decide) (by decide) (by decide) (by decide) rfl rfl wW rA aw
+    refine entry_ok aadKeeps aadTail (by decide) (by decide) (by decide) rfl wW rA aw
       (by omega_using [fa]) fw fun s₂ e => ?_
     obtain he : Env N (arg s₀ 0) (arg s₀ 1) (arg s₀ 6) (s₀.gpr .esp) s₂ :=
-      ⟨e.ebp, e.esi, e.esp, by rw [e.rd, e.wr, hrd]; exact covers_of_mem (by simp),
+      ⟨e.esi, e.esp, by rw [e.rd, e.wr, hrd]; exact covers_of_mem (by simp),
         by rw [e.wr, hwr]; exact covers_of_mem (by simp), by rw [e.wr]; exact wW,
-        e.slots (0, ctxO) (by simp)⟩
+        e.slots (0, ctxO) (by simp), e.slots (1, stP) (by simp)⟩
     obtain i₂ : InRegions (s₂.rd ++ s₂.wr) (argA (s₀.gpr .esp) 2) 4 := by
       rw [e.rd, e.wr]; exact argIn_of rA (by omega_using [fa]) (by decide)
     obtain v₂ := e.args 2 (by decide)
     obtain hand := and15 (arg s₀ 2)
-    refine ⟨_, by xrun [e.esp, i₂, v₂, he.ebp, L.aW, he.wIn], ?_⟩
+    refine ⟨_, by xrun [e.esp, i₂, v₂, he.esi, L.aW, he.wIn], ?_⟩
     obtain hf : Frame [⟨w64 (arg s₀ 6) + BitVec.ofNat 64 bO, 4⟩] s₂.mem
         (s₂.mem.writeW (w64 (arg s₀ 6) + BitVec.ofNat 64 bO) (arg s₀ 2 &&& BitVec.ofNat 32 15)) :=
       (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
@@ -1747,8 +1750,9 @@ theorem aadEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) (hN : 768 ≤ N := by
         exact ⟨_, List.mem_singleton_self _, Lay.aboveIn (by decide) (by decide)⟩)
     rw [← a 0 (by decide), ← a 1 (by decide), ← a 2 (by decide), ← a 4 (by decide), ← a 5 (by decide),
       ← a 6 (by decide), ← esp]
-    refine ⟨he.keep (by regs []) (by regs []) (by regs []) (by mems []) (by mems []) ?_, ?_, ?_, ?_,
+    refine ⟨he.keep (by regs []) (by regs []) (by mems []) (by mems []) ?_ ?_, ?_, ?_, ?_,
       Nat.mod_lt _ (by decide), (arg s₀ 5).isLt, ⟨?_, fd, d_sd.symm, d_dw, k_d⟩⟩
+    · simp only [mem_setMem, mem_setReg, mem_arithFlags]; exact sl (by decide) (by decide)
     · simp only [mem_setMem, mem_setReg, mem_arithFlags]; exact sl (by decide) (by decide)
     · simp only [mem_setMem, mem_setReg, mem_arithFlags]; rw [sl (by decide) (by decide)]
       exact e.slots (4, dO) (by simp)
@@ -1810,8 +1814,8 @@ theorem streamAad_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 32))
   rw [streamAad_eq]
   refine Pc.seq (aadEntry_pc p) (Pc.seq (Pc.lift (absorb_pc L (yo := 16) (.inr rfl) (Nat.mod_lt _ (by decide))
     (p.2 5).isLt) (fun _ s => s.mem) fun s₀ s h => ⟨h.abs, rfl⟩) ?_)
-  refine Pc.taint [.ebp] (fun s₀ s ⟨s₁, h₁, ho, rd, wr⟩ => ?_) (fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.ebp, h₂.env.ebp]) (by taint_decide)
+  refine Pc.taint [.esi] (fun s₀ s ⟨s₁, h₁, ho, rd, wr⟩ => ?_) (fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.esi, h₂.env.esi]) (by taint_decide)
   have he := ho.env
   obtain esp := pubOf_esp h₁.pub
   obtain a : ∀ i, i < 7 → arg s₀ i = p.2 i := fun i hi => pubOf_arg h₁.pub hi
@@ -1847,7 +1851,7 @@ theorem streamAad_pc [WSize N vg.ctr.scr] (p : BitVec 32 × (Nat → BitVec 32))
     fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact r_w.sub_right (Lay.aboveSub (by decide))
   obtain hret : s.mem.readW (w64 (s₀.gpr .esp)) 32 = s₀.mem.readW (w64 (s₀.gpr .esp)) 32 := by
     rw [esp, ret_kept fA rA, ret_kept fE rE]
-  refine WP.mono (exit_ok he.ebp (by rw [he.esp, esp]) (covers_left he.wW) L.fw hsv hret)
+  refine WP.mono (exit_ok he.esi (by rw [he.esp, esp]) (covers_left he.wW) L.fw hsv hret)
     fun s' ⟨abi, m', _, _, _⟩ => ⟨abi, fun ciph iv x hr hl => ?_⟩
   have hp := h₁.pre
   simp only [streamAadPre] at hp

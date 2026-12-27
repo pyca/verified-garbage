@@ -102,7 +102,7 @@ def finish : Prog isa :=
 
 /-- One group. -/
 def body (b : Blocks) (cbc : Bool) : Prog isa :=
-  .seq (fill cbc) (.seq (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩) finish)
+  .seq (fill cbc) (.seq (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .ebp) finish)
 
 /-- The whole function, with `buf` its seventh argument. -/
 def groups (b : Blocks) (cbc : Bool) : Prog isa :=

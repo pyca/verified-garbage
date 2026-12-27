@@ -57,15 +57,15 @@ theorem b0Flags_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K 
         .alu .add .eax (.reg .eax), .mov .ecx (imm 14), .alu .sub .ecx (slot nlenO), .alu .add .eax (.reg .ecx),
         .mov .ecx (slot alenO), .alu .test .ecx (.reg .ecx)] s = some s₁ ∧
       s₁.mem = s.mem ∧ s₁.gpr .eax = BitVec.ofNat 32 (4 * (tl - 2) + (14 - nl)) ∧
-      s₁.zf = some (decide (al = 0)) ∧ s₁.gpr .ebp = W ∧ s₁.gpr .esp = SP ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
-  refine ⟨_, by crun [E.ebp, L.aW, E.perm.wR, htl, hnlv, halv], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      s₁.zf = some (decide (al = 0)) ∧ s₁.gpr .esi = W ∧ s₁.gpr .esp = SP ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
+  refine ⟨_, by crun [E.esi, L.aW, E.perm.wR, htl, hnlv, halv], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rfl
   · cregs [htl, hnlv]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat]
     omega_arith
   · cmems [halv]; rw [and_self_beq32 hal]
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [E.esp]
   all_goals cmems []
 
@@ -80,10 +80,10 @@ theorem b0Pre_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K W 
         .alu .add .eax (.reg .eax), .mov .ecx (imm 14), .alu .sub .ecx (slot nlenO), .alu .add .eax (.reg .ecx),
         .mov .ecx (slot alenO), .alu .test .ecx (.reg .ecx)])
       (.seq (.ite .e (.block []) (.block [.alu .add .eax (imm 64)]))
-      (.block (([.mov .ecx (slot c0O), .store (at_ .ebp blkO) .ecx, .mov .ecx (slot (c0O + 4)),
-        .store (at_ .ebp (blkO + 4)) .ecx, .mov .ecx (slot (c0O + 8)), .store (at_ .ebp (blkO + 8)) .ecx,
-        .store8 (at_ .ebp blkO) .al, .mov .eax (slot lenO), .bswap .eax, .alu .or .eax (slot (c0O + 12)),
-        .store (at_ .ebp (blkO + 12)) .eax] : List Instr) ++ zero4 y)))) s fun s' =>
+      (.block (([.mov .ecx (slot c0O), .store (at_ .esi blkO) .ecx, .mov .ecx (slot (c0O + 4)),
+        .store (at_ .esi (blkO + 4)) .ecx, .mov .ecx (slot (c0O + 8)), .store (at_ .esi (blkO + 8)) .ecx,
+        .store8 (at_ .esi blkO) .al, .mov .eax (slot lenO), .bswap .eax, .alu .or .eax (slot (c0O + 12)),
+        .store (at_ .esi (blkO + 12)) .eax] : List Instr) ++ zero4 y)))) s fun s' =>
       Env K W SP s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Frame [⟨w64 W + BitVec.ofNat 64 32, 16⟩, ⟨w64 W + BitVec.ofNat 64 y, 16⟩] s.mem s'.mem ∧
       bytesAt s'.mem (w64 W + BitVec.ofNat 64 y) 16 = Spec.Cmac.zeros 16 ∧
@@ -94,7 +94,7 @@ theorem b0Pre_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K W 
   -- `64 [a > 0]`.
   obtain hite : WP isa (.ite .e (.block []) (.block [.alu .add .eax (imm 64)])) s₁ fun s₂ =>
       s₂.mem = s.mem ∧ s₂.gpr .eax = BitVec.ofNat 32 (4 * (tl - 2) + (14 - nl) + if al = 0 then 0 else 64) ∧
-      s₂.gpr .ebp = W ∧ s₂.gpr .esp = SP ∧ s₂.rd = s.rd ∧ s₂.wr = s.wr := by
+      s₂.gpr .esi = W ∧ s₂.gpr .esp = SP ∧ s₂.rd = s.rd ∧ s₂.wr = s.wr := by
     refine WP.ite (decide (al = 0)) (eval_e hzf₁) (fun ht => ?_) (fun hf => ?_)
     · have h0 : al = 0 := of_decide_eq_true ht
       exact WP.of_runBlock ⟨s₁, rfl, hm₁, by rw [hax₁, h0]; rfl, hbp₁, hsp₁, hrd₁, hwr₁⟩
@@ -119,16 +119,16 @@ theorem b0Pre_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K W 
     (w64 W + BitVec.ofNat 64 32) (Spec.Ccm.flags tl (15 - nl) al)).writeW (w64 W + BitVec.ofNat 64 44)
     (bswap (BitVec.ofNat 32 n) ||| s.mem.readW (w64 W + BitVec.ofNat 64 60) 32)) W y
   obtain ⟨s₃, run₃, hm₃, hbp₃, hsp₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa
-      (([.mov .ecx (slot c0O), .store (at_ .ebp blkO) .ecx, .mov .ecx (slot (c0O + 4)),
-        .store (at_ .ebp (blkO + 4)) .ecx, .mov .ecx (slot (c0O + 8)), .store (at_ .ebp (blkO + 8)) .ecx,
-        .store8 (at_ .ebp blkO) .al, .mov .eax (slot lenO), .bswap .eax, .alu .or .eax (slot (c0O + 12)),
-        .store (at_ .ebp (blkO + 12)) .eax] : List Instr) ++ zero4 y) s₂ = some s₃ ∧
+      (([.mov .ecx (slot c0O), .store (at_ .esi blkO) .ecx, .mov .ecx (slot (c0O + 4)),
+        .store (at_ .esi (blkO + 4)) .ecx, .mov .ecx (slot (c0O + 8)), .store (at_ .esi (blkO + 8)) .ecx,
+        .store8 (at_ .esi blkO) .al, .mov .eax (slot lenO), .bswap .eax, .alu .or .eax (slot (c0O + 12)),
+        .store (at_ .esi (blkO + 12)) .eax] : List Instr) ++ zero4 y) s₂ = some s₃ ∧
       s₃.mem = Cmac.zero4 (((((s.mem.writeW (w64 W + BitVec.ofNat 64 32) (s.mem.readW (w64 W + BitVec.ofNat 64 48) 32)).writeW
         (w64 W + BitVec.ofNat 64 36) (s.mem.readW (w64 W + BitVec.ofNat 64 52) 32)).writeW
         (w64 W + BitVec.ofNat 64 40) (s.mem.readW (w64 W + BitVec.ofNat 64 56) 32)).writeW
         (w64 W + BitVec.ofNat 64 32) (Spec.Ccm.flags tl (15 - nl) al)).writeW (w64 W + BitVec.ofNat 64 44)
         (bswap (BitVec.ofNat 32 n) ||| s.mem.readW (w64 W + BitVec.ofNat 64 60) 32)) (w64 W + BitVec.ofNat 64 y) ∧
-      s₃.gpr .ebp = W ∧ s₃.gpr .esp = SP ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
+      s₃.gpr .esi = W ∧ s₃.gpr .esp = SP ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
     refine ⟨_, by crun [zero4, hbp₂, L.aW, E.perm.wW, E.perm.wR, hrd₂, hwr₂, hm₂, hlen₂], ?_, ?_, ?_, ?_, ?_⟩
     · cmems [hm₂, hax₂, hf, hlen, ← hz]
     · cregs [hbp₂]
@@ -274,25 +274,25 @@ theorem tagArgs_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K 
     {nonce : List Byte} (h7 : 7 ≤ nonce.length) (h13 : nonce.length ≤ 13)
     (hc0 : bytesAt s.mem (w64 W + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock nonce 0) (y : Nat) :
     ∃ s₃, runBlock isa (([.mov .eax (imm 0)] : List Instr) ++ ctrAt ++ keyArgs c1O ++
-        ([.mov .ebx (.reg .ebp), .alu .add .ebx (imm y), .mov .edi (imm 1)] : List Instr)) s = some s₃ ∧
+        ([.mov .ebx (.reg .esi), .alu .add .ebx (imm y), .mov .edi (imm 1)] : List Instr)) s = some s₃ ∧
       Frame [⟨w64 W + BitVec.ofNat 64 64, 16⟩] s.mem s₃.mem ∧
       bytesAt s₃.mem (w64 W + BitVec.ofNat 64 64) 16 = Spec.Ccm.ctrBlock nonce 0 ∧
       s₃.gpr .eax = K ∧ s₃.gpr .ecx = BitVec.ofNat 32 R ∧ s₃.gpr .edx = W + BitVec.ofNat 32 64 ∧
-      s₃.gpr .ebx = W + BitVec.ofNat 32 y ∧ s₃.gpr .edi = BitVec.ofNat 32 1 ∧ s₃.gpr .ebp = W ∧ s₃.gpr .esp = SP ∧
+      s₃.gpr .ebx = W + BitVec.ofNat 32 y ∧ s₃.gpr .edi = BitVec.ofNat 32 1 ∧ s₃.gpr .esi = W ∧ s₃.gpr .esp = SP ∧
       s₃.rd = s.rd ∧ s₃.wr = s.wr := by
   obtain ⟨s₁, run₁, hm₁, hax₁, hbp₁, hsp₁, hrd₁, hwr₁⟩ : ∃ s₁, runBlock isa [.mov .eax (imm 0)] s = some s₁ ∧
-      s₁.mem = s.mem ∧ s₁.gpr .eax = BitVec.ofNat 32 0 ∧ s₁.gpr .ebp = W ∧ s₁.gpr .esp = SP ∧
+      s₁.mem = s.mem ∧ s₁.gpr .eax = BitVec.ofNat 32 0 ∧ s₁.gpr .esi = W ∧ s₁.gpr .esp = SP ∧
       s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by crun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rfl
     · cregs []
-    · cregs [E.ebp]
+    · cregs [E.esi]
     · cregs [E.esp]
     all_goals cmems []
-  obtain E₁ : Env K W SP s₁ := E.keep (by rw [hbp₁, E.ebp]) (by rw [hsp₁, E.esp]) hrd₁ hwr₁
+  obtain E₁ : Env K W SP s₁ := E.keep (by rw [hbp₁, E.esi]) (by rw [hsp₁, E.esp]) hrd₁ hwr₁
   obtain ⟨s₂, run₂, f₂, hc₂, hg₂, hrd₂, hwr₂⟩ :=
     ctrAt_ok L E₁ h7 h13 (by rw [hm₁]; exact hc0) (Nat.pow_pos (by decide)) (by decide) hax₁
-  obtain hbp₂ : s₂.gpr .ebp = W := by rw [hg₂ _ (by decide) (by decide), hbp₁]
+  obtain hbp₂ : s₂.gpr .esi = W := by rw [hg₂ _ (by decide) (by decide), hbp₁]
   obtain hsp₂ : s₂.gpr .esp = SP := by rw [hg₂ _ (by decide) (by decide), hsp₁]
   obtain k₂ : ∀ o, 112 ≤ o → o + 4 ≤ 240 → slotv s₂.mem W o = slotv s.mem W o := fun o h₁ h₂ => by
     rw [← hm₁]
@@ -303,9 +303,9 @@ theorem tagArgs_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K 
   obtain hR₂ : slotv s₂.mem W roundsO = BitVec.ofNat 32 R := by rw [k₂ _ (by decide) (by decide)]; exact hRo
   obtain E₂ : Env K W SP s₂ := E₁.keep (by rw [hbp₂, hbp₁]) (by rw [hsp₂, hsp₁]) hrd₂ hwr₂
   obtain ⟨s₃, run₃, hm₃, hax, hcx, hdx, hbx, hdi, hbp₃, hsp₃, hrd₃, hwr₃⟩ : ∃ s₃, runBlock isa
-      (keyArgs c1O ++ ([.mov .ebx (.reg .ebp), .alu .add .ebx (imm y), .mov .edi (imm 1)] : List Instr)) s₂ = some s₃ ∧
+      (keyArgs c1O ++ ([.mov .ebx (.reg .esi), .alu .add .ebx (imm y), .mov .edi (imm 1)] : List Instr)) s₂ = some s₃ ∧
       s₃.mem = s₂.mem ∧ s₃.gpr .eax = K ∧ s₃.gpr .ecx = BitVec.ofNat 32 R ∧ s₃.gpr .edx = W + BitVec.ofNat 32 64 ∧
-      s₃.gpr .ebx = W + BitVec.ofNat 32 y ∧ s₃.gpr .edi = BitVec.ofNat 32 1 ∧ s₃.gpr .ebp = W ∧ s₃.gpr .esp = SP ∧
+      s₃.gpr .ebx = W + BitVec.ofNat 32 y ∧ s₃.gpr .edi = BitVec.ofNat 32 1 ∧ s₃.gpr .esi = W ∧ s₃.gpr .esp = SP ∧
       s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
     refine ⟨_, by crun [keyArgs, hbp₂, L.aW, E₂.perm.wR, hK₂, hR₂], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rfl
@@ -350,7 +350,7 @@ theorem tag_ok (v : Ctr32Impl) {K W SP : BitVec 32} {s : State} (L : Lay K W SP)
   obtain ⟨s₃, run₃, f₃, hc₃, hax, hcx, hdx, hbx, hdi, hbp₃, hsp₃, hrd₃, hwr₃⟩ :=
     tagArgs_ok L E hK hRo h7 h13 hc0 y
   refine WP.seq (WP.of_runBlock ⟨s₃, run₃, ?_⟩)
-  obtain E₃ : Env K W SP s₃ := E.keep (by rw [hbp₃, E.ebp]) (by rw [hsp₃, E.esp]) hrd₃ hwr₃
+  obtain E₃ : Env K W SP s₃ := E.keep (by rw [hbp₃, E.esi]) (by rw [hsp₃, E.esp]) hrd₃ hwr₃
   obtain aY : w64 (W + BitVec.ofNat 32 y) = w64 W + BitVec.ofNat 64 y := L.aW (by omega_arith)
   obtain ⟨hq, hqw, hqc, hqk⟩ := tagCall_pre L E₃ hy
   refine WP.mono (ctrCall_ok v L E₃ hR (c := 64) (by decide) hq hqc hqk hqw hax hcx hdx hbx hdi)

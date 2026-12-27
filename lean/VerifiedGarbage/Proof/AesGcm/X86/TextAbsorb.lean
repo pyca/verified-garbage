@@ -173,10 +173,10 @@ theorem pslot_taFrame {m m' : Mem} (h : Frame [pslotR W] m m') (hN : 768 ≤ N :
 
 omit L in
 theorem ta_keep {D : BitVec 32} {n : Nat} {al xl xh : BitVec 32} {s s' : State}
-    (h : TaIn N Ctx St W SP K D n al xl xh s) (hbp : s'.gpr .ebp = s.gpr .ebp) (hsi : s'.gpr .esi = s.gpr .esi)
+    (h : TaIn N Ctx St W SP K D n al xl xh s) (hsi : s'.gpr .esi = s.gpr .esi)
     (hsp : s'.gpr .esp = s.gpr .esp) (hm : s'.mem = s.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
     TaIn N Ctx St W SP K D n al xl xh s' :=
-  ⟨h.env.keep hbp hsi hsp hrd hwr (by rw [hm]), by rw [hm]; exact h.sl, h.nlt, h.data.of_eq hrd hwr⟩
+  ⟨h.env.keep hsi hsp hrd hwr (by rw [hm]) (by rw [hm]), by rw [hm]; exact h.sl, h.nlt, h.data.of_eq hrd hwr⟩
 
 theorem textAbsorb_pc {D : BitVec 32} {n : Nat} {al ah xl xh : BitVec 32} :
     Pc (fun (m₀ : Mem) s => TaIn N Ctx St W SP K D n al xl xh s ∧ s.mem = m₀) (textAbsorb vg.callees)
@@ -185,11 +185,11 @@ theorem textAbsorb_pc {D : BitVec 32} {n : Nat} {al ah xl xh : BitVec 32} :
   swap
   · exact Pc.vacuous fun _ _ h => hnlt h.1.nlt
   refine Pc.seq (Q := fun m₀ s => (TaIn N Ctx St W SP K D n al xl xh s ∧ s.mem = m₀) ∧ s.zf = some (decide (n = 0)))
-    (Pc.taint [.ebp] (fun m₀ s ⟨h, hm⟩ => WP.mono (test_ok L h.env .eax lenO (by decide) h.sl.len h.nlt)
-        fun s' ⟨zf, _, g, m, rd, wr⟩ => ⟨⟨ta_keep h (g _ (by decide)) (g _ (by decide)) (g _ (by decide)) m rd wr,
+    (Pc.taint [.esi] (fun m₀ s ⟨h, hm⟩ => WP.mono (test_ok L h.env .eax lenO (by decide) h.sl.len h.nlt)
+        fun s' ⟨zf, _, g, m, rd, wr⟩ => ⟨⟨ta_keep h (g _ (by decide)) (g _ (by decide)) m rd wr,
           by rw [m, hm]⟩, zf⟩)
       (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.env.ebp, h₂.1.env.ebp]) (by taint_decide)) ?_
+        simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.env.esi, h₂.1.env.esi]) (by taint_decide)) ?_
   refine Pc.ite (decide (n = 0)) (fun _ _ h => h.2) (fun ht => ?_) (fun hf => ?_)
   · have h0 : n = 0 := by simpa using ht
     subst h0
@@ -200,31 +200,33 @@ theorem textAbsorb_pc {D : BitVec 32} {n : Nat} {al ah xl xh : BitVec 32} :
   -- Whether there is text so far.
   refine Pc.seq (Q := fun m₀ s => (TaIn N Ctx St W SP K D n al xl xh s ∧ s.mem = m₀) ∧
       s.zf = some (xl ||| xh == 0))
-    (Pc.taint [.ebp] (fun m₀ s ⟨⟨h, hm⟩, _⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.1.env.ebp, h₂.1.1.env.ebp]) (by taint_decide)) ?_
+    (Pc.taint [.esi] (fun m₀ s ⟨⟨h, hm⟩, _⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.1.env.esi, h₂.1.1.env.esi]) (by taint_decide)) ?_
   · have he := h.env
     obtain h1 := h.sl.xl; have h2 := h.sl.xh
     rw [slotv_eq] at h1 h2
-    exact WP.of_runBlock ⟨_, by xrun [he.ebp, L.aW, he.wIn', h1, h2], ⟨ta_keep h (by regs []) (by regs [])
-      (by regs []) (by mems []) (by mems []) (by mems []), by mems []; exact hm⟩, by mems []⟩
+    exact WP.of_runBlock ⟨_, by xrun [he.esi, L.aW, he.wIn', h1, h2], ⟨ta_keep h (by regs []) (by regs [])
+      (by mems []) (by mems []) (by mems []), by mems []; exact hm⟩, by mems []⟩
   -- The padding of the additional data, before the first text.
   refine Pc.seq (Q := TaMid N Ctx St W SP K D n al ah xl xh) ?_ ?_
   · refine Pc.ite (xl ||| xh == 0) (fun _ _ h => h.2) (fun ht => ?_) (fun hf => ?_)
     · refine Pc.seq (Q := fun m₀ s => TaIn N Ctx St W SP K D n al xl xh s ∧
           slotv s.mem W bO = BitVec.ofNat 32 (al.toNat % 16) ∧ Frame [⟨w64 W + BitVec.ofNat 64 bO, 4⟩] m₀ s.mem)
-        (Pc.taint [.ebp] (fun m₀ s ⟨⟨h, hm⟩, _⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-          simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.1.env.ebp, h₂.1.1.env.ebp]) (by taint_decide)) ?_
+        (Pc.taint [.esi] (fun m₀ s ⟨⟨h, hm⟩, _⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
+          simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.1.env.esi, h₂.1.1.env.esi]) (by taint_decide)) ?_
       · have he := h.env
         have h1 := h.sl.al
         rw [slotv_eq] at h1
         obtain hand := and15 al
-        refine WP.of_runBlock ⟨_, by xrun [he.ebp, L.aW, he.wIn, he.wIn', h1], ?_⟩
+        refine WP.of_runBlock ⟨_, by xrun [he.esi, L.aW, he.wIn, he.wIn', h1], ?_⟩
         obtain fb : Frame [⟨w64 W + BitVec.ofNat 64 bO, 4⟩] s.mem
             (s.mem.writeW (w64 W + BitVec.ofNat 64 bO) (al &&& BitVec.ofNat 32 15)) :=
           (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
         obtain dK : ∀ r ∈ [(⟨w64 W + BitVec.ofNat 64 bO, 4⟩ : Region)], (keptR W).Disjoint r := fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
-        refine ⟨⟨he.keep (by regs []) (by regs []) (by regs []) (by mems []) (by mems []) (by
+        refine ⟨⟨he.keep (by regs []) (by regs []) (by mems []) (by mems []) (by
+            simp only [mem_setMem, mem_setReg, mem_arithFlags]; exact slot_frame fb fun r hr =>
+              (dK r hr).sub_left (Offset.sub _ (by decide) (by decide))) (by
             simp only [mem_setMem, mem_setReg, mem_arithFlags]; exact slot_frame fb fun r hr =>
               (dK r hr).sub_left (Offset.sub _ (by decide) (by decide))),
           by simp only [mem_setMem, mem_setReg, mem_arithFlags]; exact h.sl.frame fb dK, h.nlt,
@@ -281,15 +283,15 @@ theorem textAbsorb_pc {D : BitVec 32} {n : Nat} {al ah xl xh : BitVec 32} :
   -- The text, as the piece `absorb` takes it.
   refine Pc.seq (Q := fun m₀ s => ∃ s₃, TaMid N Ctx St W SP K D n al ah xl xh m₀ s₃ ∧
       AbsIn N Ctx St W SP K D n (xl.toNat % 16) s ∧ Frame [pslotR W] s₃.mem s.mem ∧ s.rd = s₃.rd ∧ s.wr = s₃.wr)
-    (Pc.taint [.ebp] (fun m₀ s h => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.ta.env.ebp, h₂.ta.env.ebp]) (by taint_decide)) ?_
+    (Pc.taint [.esi] (fun m₀ s h => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.ta.env.esi, h₂.ta.env.esi]) (by taint_decide)) ?_
   · have he := h.ta.env
     obtain h1 := h.ta.sl.data; have h2 := h.ta.sl.len; have h3 := h.ta.sl.xl
     rw [slotv_eq] at h1 h2 h3
     simp only [dataO, lenO, xlO] at h1 h2 h3
     obtain hand := and15 xl
-    refine WP.of_runBlock ⟨_, by xrun [setText, he.ebp, L.aW, he.wIn, he.wIn', h1, h2, h3], s, h, ?_⟩
-    refine ⟨⟨he.keep (by regs []) (by regs []) (by regs []) (by mems []) (by mems []) (by mems []), ?_, ?_, ?_,
+    refine WP.of_runBlock ⟨_, by xrun [setText, he.esi, L.aW, he.wIn, he.wIn', h1, h2, h3], s, h, ?_⟩
+    refine ⟨⟨he.keep (by regs []) (by regs []) (by mems []) (by mems []) (by mems []) (by mems []), ?_, ?_, ?_,
         Nat.mod_lt _ (by decide), h.ta.nlt, h.ta.data.of_eq (by mems []) (by mems [])⟩, ?_, by mems [], by mems []⟩
     rotate_left 3
     · simp only [mem_setMem, mem_setReg, mem_arithFlags]

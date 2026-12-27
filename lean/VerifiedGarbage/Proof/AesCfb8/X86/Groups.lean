@@ -644,7 +644,7 @@ theorem fillLoop_wp {s₀ : State} (hp : GPre s₀) {k : Nat} (hk : k < gN s₀)
 /-- Before the call: `buf` is filled, and the block at `iv` the next group's
 input block. -/
 structure Mid (s₀ : State) (k : Nat) (s : State) : Prop where
-  bc : BCall s (gW s₀) (gB s₀) (gS s₀) (gR s₀) (gm s₀ k)
+  bc : BCall s (gW s₀) (gB s₀) (gS s₀) (gR s₀) (gm s₀ k) .ebp
   esi : s.gpr .esi = d32 s₀ k
   edi : s.gpr .edi = BitVec.ofNat 32 (gN s₀ - k)
   esp : s.gpr .esp = gE s₀
@@ -748,7 +748,7 @@ structure XInv (s₀ : State) (k i : Nat) (s : State) : Prop where
   buf : ∀ j < gm s₀ k, s.mem (bA s₀ j) = (ciph s₀ (inp s₀ (k + j))).headD 0
 
 theorem call_wp (v : BlocksImpl) {s₀ : State} (hp : GPre s₀) {k : Nat} {s : State} (h : Mid s₀ k s) :
-    WP isa (Impl.AesOcb.X86.blocksFrame ⟨v.enc.name, v.enc.code⟩) s (XInv s₀ k 0) := by
+    WP isa (Impl.AesOcb.X86.blocksFrame ⟨v.enc.name, v.enc.code⟩ .ebp) s (XInv s₀ k 0) := by
   refine WP.mono (AesOcb.X86.blk_call (fn := ⟨v.enc.name, v.enc.code⟩) v.encOk v.encNosp v.encStack h.bc)
     fun s' c => ?_
   have hm := gm_le s₀ k
@@ -1054,7 +1054,7 @@ theorem body_rel {k : Nat} (hk : k < gN s₀) :
       · rw [h.1.edi, h.2.edi, pub_N hq])
     (F₁ := Mid s₀ k) (F₂ := Mid s₀' k) fun _ _ h => ⟨fill_wp hp hk h.1, fill_wp hp' hk' h.2⟩
   have c := (RelCT.mono (AesOcb.X86.blk_ct (fn := ⟨v.enc.name, v.enc.code⟩) v.encOk v.encCt
-      (I := fun s => BCall s (gW s₀) (gB s₀) (gS s₀) (gR s₀) (gm s₀ k) ∧ s.gpr .esp = gE s₀)
+      (I := fun s => BCall s (gW s₀) (gB s₀) (gS s₀) (gR s₀) (gm s₀ k) .ebp ∧ s.gpr .esp = gE s₀)
       fun _ h => h)
       (P' := fun a b => Mid s₀ k a ∧ Mid s₀' k b)
       (fun _ _ h => ⟨⟨h.1.bc, h.1.esp⟩, by

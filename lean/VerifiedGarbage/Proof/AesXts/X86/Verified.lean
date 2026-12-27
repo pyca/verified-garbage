@@ -557,7 +557,7 @@ theorem pass_wp {ys : List (List Byte)} {s : State} (h : PInv s₀ ys s) : WP is
 theorem UPre.bcall {s : State} (eax : s.gpr .eax = W s₀) (ecx : s.gpr .ecx = arg s₀ 1)
     (edx : s.gpr .edx = Dp s₀) (ebx : s.gpr .ebx = arg s₀ 4) (ebp : s.gpr .ebp = S s₀)
     (esp : s.gpr .esp = E s₀) (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) :
-    Proof.AesOcb.X86.BCall s (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀) := by
+    Proof.AesOcb.X86.BCall s (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀) .ebp := by
   obtain hb : below (s.gpr .esp) 24 = stkR s₀ := by rw [esp]; exact hp.below_eq
   have hdf := hp.data_fit
   refine ⟨eax, by rw [ecx]; exact arg_ofNat s₀ 1, edx, by rw [ebx]; exact arg_ofNat s₀ 4, ebp, hp.rounds,
@@ -583,7 +583,7 @@ theorem callArgs_eq : callArgs = [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov
 /-- After a pass, the arguments of the block function. -/
 theorem callArgs_wp {ys : List (List Byte)} {s : State} (h : XI s₀ ys (N s₀) s) :
     WP isa (.block callArgs) s fun s' =>
-      Proof.AesOcb.X86.BCall s' (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀) ∧
+      Proof.AesOcb.X86.BCall s' (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀) .ebp ∧
       PInv s₀ (xored (iv0 s₀) ys (N s₀)) s' := by
   obtain hrw : s.rd ++ s.wr = s₀.rd ++ s₀.wr := by rw [h.rd, h.wr]
   obtain hargs := hp.args_of h.big
@@ -625,8 +625,8 @@ theorem call_wp (enc : Bool) {f : Nat → List Byte → Spec.Aes.State → Spec.
     (nosp : NoSp b.code) (stack : stackUse b.code = 0)
     (hf : ∀ R w m p, (f R w (Spec.Aes.stateAt m p)).toList = ciphOf enc R w (bytesAt m p 16))
     {ys : List (List Byte)} {s : State}
-    (hc : Proof.AesOcb.X86.BCall s (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀)) (h : PInv s₀ ys s) :
-    WP isa (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩) s
+    (hc : Proof.AesOcb.X86.BCall s (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀) .ebp) (h : PInv s₀ ys s) :
+    WP isa (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .ebp) s
       (PInv s₀ (ys.map (ciphOf enc (R s₀) (wK s₀)))) := by
   refine WP.mono (Proof.AesOcb.X86.blk_call (fn := ⟨b.name, b.code⟩) ok nosp stack hc) fun s' c => ?_
   obtain hb : below (s.gpr .esp) 24 = stkR s₀ := by rw [h.esp]; exact hp.below_eq
@@ -991,18 +991,18 @@ theorem batch_rel {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} 
   have c := taint_rel [] callArgs_taint
     (P := fun a b => XI s₀ (blks s₀) (N s₀) a ∧ XI s₀' (blks s₀') (N s₀') b)
     (fun _ _ h => Pt.agree hq hp hp' (h.1.pt hp) (h.2.pt hp') fun r hr => by simp at hr)
-    (F₁ := fun (s' : State) => Proof.AesOcb.X86.BCall s' (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀) ∧
+    (F₁ := fun (s' : State) => Proof.AesOcb.X86.BCall s' (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀) .ebp ∧
       PInv s₀ (xored (iv0 s₀) (blks s₀) (N s₀)) s')
-    (F₂ := fun (s' : State) => Proof.AesOcb.X86.BCall s' (W s₀') (Dp s₀') (S s₀') (R s₀') (N s₀') ∧
+    (F₂ := fun (s' : State) => Proof.AesOcb.X86.BCall s' (W s₀') (Dp s₀') (S s₀') (R s₀') (N s₀') .ebp ∧
       PInv s₀' (xored (iv0 s₀') (blks s₀') (N s₀')) s')
     fun _ _ h => ⟨callArgs_wp hp h.1, callArgs_wp hp' h.2⟩
   -- The call.
   have k := (RelCT.mono (Proof.AesOcb.X86.blk_ct (fn := ⟨b.name, b.code⟩) ok ct
-      (I := fun s => Proof.AesOcb.X86.BCall s (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀) ∧ s.gpr .esp = E s₀)
+      (I := fun s => Proof.AesOcb.X86.BCall s (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀) .ebp ∧ s.gpr .esp = E s₀)
       fun _ h => h) (P' := fun a b =>
-        (Proof.AesOcb.X86.BCall a (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀) ∧
+        (Proof.AesOcb.X86.BCall a (W s₀) (Dp s₀) (S s₀) (R s₀) (N s₀) .ebp ∧
           PInv s₀ (xored (iv0 s₀) (blks s₀) (N s₀)) a) ∧
-        (Proof.AesOcb.X86.BCall b (W s₀') (Dp s₀') (S s₀') (R s₀') (N s₀') ∧
+        (Proof.AesOcb.X86.BCall b (W s₀') (Dp s₀') (S s₀') (R s₀') (N s₀') .ebp ∧
           PInv s₀' (xored (iv0 s₀') (blks s₀') (N s₀')) b))
       (fun _ _ h => ⟨⟨h.1.1, h.1.2.esp⟩, by
         rw [pub_W hq, pub_Dp hq, pub_S hq, pub_R hq, pub_N hq, pub_E hq]; exact ⟨h.2.1, h.2.2.esp⟩⟩)

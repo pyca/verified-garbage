@@ -60,9 +60,9 @@ private theorem setup_ok {s : State} {W sp : BitVec 32} (h : KeepEnv N W sp 12 s
 
 theorem loopSetup_ok {s : State} {W sp : BitVec 32} (h : KeepEnv N W sp 12 s) :
     WP isa (.block loopSetup) s (SetupPost s W sp 9 10 rO tglO (w64 W+BitVec.ofNat 64 xlO)) :=
-  setup_ok h 9 10 rO tglO .ebp xlO _ (by decide) (by decide) (by decide) (by decide)
+  setup_ok h 9 10 rO tglO .esi xlO _ (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide)
-    (by rw [h.ebp]; exact addr_eq (by change W.toNat+160<2^32; omega_using [h.fw, h.big]))
+    (by rw [h.esi]; exact addr_eq (by change W.toNat+160<2^32; omega_using [h.fw, h.big]))
     (in_off h.wW (by wle) (by wlt))
     (Offset.sep _ (by decide) (by decide) (by decide)) (Offset.sep _ (by decide) (by decide) (by decide))
 

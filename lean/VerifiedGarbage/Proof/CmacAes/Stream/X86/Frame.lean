@@ -283,10 +283,10 @@ theorem finPre_wp {s₀ : State} (hp : HPre s₀) : WP isa finPre s₀ (HMid s�
     edx := by rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr]
     ebx := by
       rw [u₉.other _ (by decide), u₈.gpr, u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr]; rfl
-    esi := by
+    cnt := by
       rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide),
         u₅.other _ (by decide), u₄.other _ (by decide), esi₃]
-    edi := u₉.gpr
+    scr := u₉.gpr
     rounds := hp.rounds
     len := hh
     esp := by rw [esp₉]; exact e60
@@ -461,9 +461,9 @@ theorem finish_rel {s₀ s₀' : State} (h0 : finishX86.pre s₀) (h0' : finishX
     (c := finPre) (by taint_decide)).wp (F₁ := HMid s₀) (F₂ := HMid s₀')
     fun a b h => by obtain ⟨rfl, rfl⟩ := h; exact ⟨finPre_wp hp, finPre_wp hp'⟩).mono (fun _ _ h => h)
     fun _ _ h => h.2
-  obtain c := ((fin_rel v (E := hE s₀) (Q := fun a b => HMid s₀ a ∧ HMid s₀' b) fun a b h =>
+  obtain c := ((fin_rel v (w := .edi) (E := hE s₀) (Q := fun a b => HMid s₀ a ∧ HMid s₀' b) fun a b h =>
       ⟨h.1.args, by rw [e0, e1, eH, e4, e5]; exact h.2.args, h.1.esp, by rw [h.2.esp]; exact qE.symm⟩).wp
-      (F₁ := HAft s₀) (F₂ := HAft s₀') fun _ _ h => ⟨(fin_after v) hp h.1, (fin_after v) hp' h.2⟩).mono
+      (F₁ := HAft s₀) (F₂ := HAft s₀') fun _ _ h => ⟨by exact (fin_after v) hp h.1, by exact (fin_after v) hp' h.2⟩).mono
       (fun _ _ h => h) fun _ _ h => h.2
   obtain b := RelCT.taint (A := taint) (P := fun a b => HAft s₀ a ∧ HAft s₀' b) (argTaint [] (4 + 4 * 6))
     (fun _ _ h => ag ⟨h.1.esp, h.1.wr, fun _ hi => hp.keep h.1.frame hi⟩
@@ -1337,23 +1337,23 @@ theorem absorb_rel {s₀ s₀' : State} (h0 : absorbX86.pre s₀) (h0' : absorbX
     (c := absorbPre) (by taint_decide)).wp (F₁ := AMid₁ s₀) (F₂ := AMid₁ s₀')
     fun a b h => by obtain ⟨rfl, rfl⟩ := h; exact ⟨absorbPre_wp hp, absorbPre_wp hp'⟩).mono (fun _ _ h => h)
     fun _ _ h => h.2
-  have c₁ := ((upd_rel v (E := aE s₀) (P := fun a b => AMid₁ s₀ a ∧ AMid₁ s₀' b) fun a b h =>
+  have c₁ := ((upd_rel v (w := .edi) (E := aE s₀) (P := fun a b => AMid₁ s₀ a ∧ AMid₁ s₀' b) fun a b h =>
       ⟨h.1.args, by rw [eSt, eS, eR, eC, eL]; exact h.2.args, h.1.ctx.esp,
         by rw [h.2.ctx.esp]; exact qE.symm⟩).wp
       (F₁ := AAft s₀ (fOf (aC s₀) (aL s₀))) (F₂ := AAft s₀' (fOf (aC s₀') (aL s₀')))
-      fun _ _ h => ⟨(call1_after v) hp h.1, (call1_after v) hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
+      fun _ _ h => ⟨by exact (call1_after v) hp h.1, by exact (call1_after v) hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
   have m := ((RelCT.taint (A := taint) (P := fun a b => AAft s₀ (fOf (aC s₀) (aL s₀)) a ∧
       AAft s₀' (fOf (aC s₀') (aL s₀')) b) (argTaint [.ebp] (4 + 4 * 7))
     (fun _ _ h => ag h.1.ctx.pt h.2.ctx.pt (bp (by rw [eC, eL]) h.1 h.2))
     (c := chain2) (by taint_decide)).wp (F₁ := AMid₂ s₀) (F₂ := AMid₂ s₀')
     fun _ _ h => ⟨WP.mono (chain2_mid hp h.1) fun _ h => h.1, WP.mono (chain2_mid hp' h.2) fun _ h => h.1⟩).mono
     (fun _ _ h => h) fun _ _ h => h.2
-  have c₂ := ((upd_rel v (E := aE s₀) (P := fun a b => AMid₂ s₀ a ∧ AMid₂ s₀' b) fun a b h =>
+  have c₂ := ((upd_rel v (w := .edi) (E := aE s₀) (P := fun a b => AMid₂ s₀ a ∧ AMid₂ s₀' b) fun a b h =>
       ⟨h.1.args, by rw [eSt, eS, eR, eC, eL, e2]; exact h.2.args, h.1.aft.ctx.esp,
         by rw [h.2.aft.ctx.esp]; exact qE.symm⟩).wp
       (F₁ := AAft s₀ (fOf (aC s₀) (aL s₀) + 16 * nbOf (aC s₀) (aL s₀)))
       (F₂ := AAft s₀' (fOf (aC s₀') (aL s₀') + 16 * nbOf (aC s₀') (aL s₀')))
-      fun _ _ h => ⟨(call2_after v) hp h.1, (call2_after v) hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
+      fun _ _ h => ⟨by exact (call2_after v) hp h.1, by exact (call2_after v) hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
   have p := RelCT.taint (A := taint) (P := fun a b => AAft s₀ (fOf (aC s₀) (aL s₀) + 16 * nbOf (aC s₀) (aL s₀)) a ∧
       AAft s₀' (fOf (aC s₀') (aL s₀') + 16 * nbOf (aC s₀') (aL s₀')) b) (argTaint [.ebp] (4 + 4 * 7))
     (fun _ _ h => ag h.1.ctx.pt h.2.ctx.pt (bp (by rw [eC, eL]) h.1 h.2)) (c := absorbPost) (by taint_decide)

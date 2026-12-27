@@ -26,15 +26,15 @@ abbrev callerSlot (i : Nat) := privateFrameBytes / 4 + i
 
 def setup : List Instr :=
   [.mov .eax (.reg .esp), .alu .add .eax (imm 12)] ++ saveAt ++
-    [.mov .esi (.reg .ebp), .alu .add .esi (imm stO)] ++
+    stHere ++
     keep (callerSlot 0) ctxO ++ keep (callerSlot 1) roundsO ++ keep (callerSlot 2) dO ++
-    keep (callerSlot 3) nO ++ [.store (at_ .ebp nlO) .eax] ++ keep (callerSlot 4) aadO ++
+    keep (callerSlot 3) nO ++ [.store (at_ .esi nlO) .eax] ++ keep (callerSlot 4) aadO ++
     keep (callerSlot 5) alO ++ keep (callerSlot 6) dataO ++ keep (callerSlot 8) lenO ++
     keep (callerSlot 9) tpO ++ [.mov .eax (argOp (callerSlot 7)), .store (at_ .esp 0) .eax,
-      .mov .eax (imm 0), .store (at_ .ebp zO) .eax]
+      .mov .eax (imm 0), .store (at_ .esi zO) .eax]
 
 def body (c : Callees) : Prog isa :=
-  .seq (.block setup) (.seq (oneAad c) (.seq (Open.decTo c c.ctr true)
+  .seq (.block setup) (.seq (oneAad c) (.seq (Open.decTo c c.ctr (Open.wAt 12) true)
     (.seq (.block (keep (callerSlot 7) dataO)) (.seq (oneTag c 0) (.seq (tagOut 0) (.block restore))))))
 
 def sealContiguous (c : Callees) : Prog isa :=

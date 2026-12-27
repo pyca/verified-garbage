@@ -53,13 +53,14 @@ caller's `ebx`, `esi`, `edi` and `ebp` saved at `scratch + 2176`.
 
 ## Registers
 
-`ebp` holds `W` throughout; the functions called preserve it. Everything
-else is reloaded from `W`. Each call pushes its arguments in a frame of its
-own, popped into `eax`: `vg_cmac_aes_update`'s and `vg_cmac_aes_finalize`'s
-from `eax`, `ecx`, `edx`, `ebx`, `esi` and `edi` (streaming CMAC's `call6`),
-`vg_aes_ctr32_to`'s, in place, from `eax`, `ecx`, `edx`, `ebx`, `edi`, `ebp`
-and `ebx` again (AES-GCM's), with its working space, `W + 256`, in `ebp`,
-moved there before the frame and back after it.
+`esi` holds `W` throughout (but in `dbl`, which needs it, and restores it);
+the functions called preserve it. Everything else is reloaded from `W`. Each
+call pushes its arguments in a frame of its own, popped into `eax`:
+`vg_cmac_aes_update`'s and `vg_cmac_aes_finalize`'s from `eax`, `ecx`,
+`edx`, `ebx`, `edi` and `esi` (`call6`), `vg_aes_ctr32_to`'s, in place, from
+`eax`, `ecx`, `edx`, `ebx`, `edi`, `esi` and `ebx` again (AES-GCM's), with
+the callee's working space, `W + 256`, in `esi`, moved there before the
+frame and back after it.
 
 ## The pieces
 
@@ -168,27 +169,32 @@ abbrev dOff : Nat := 2560
 section
 variable (c : Impl.Aes.X86.Ctr32) (sfx : String)
 
-/-- `vg_cmac_aes_update(eax, ecx, edx, ebx, esi, edi)`, made with `c`. -/
-def updCall : Prog isa :=
-  Impl.CmacAes.Stream.X86.call6 ("vg_cmac_aes_update" ++ sfx) (Impl.CmacAes.X86.update c)
+/-- A function of six arguments, `eax`, `ecx`, `edx`, `ebx`, `edi` and
+`W + 256`: `esi` moved to the callee's working space, the arguments pushed
+in a frame of their own, and `esi` back. -/
+def call6 (name : String) (code : Prog isa) : Prog isa :=
+  .seq (.block [.alu .add .esi (imm csOff)])
+    (.seq (.frame (.push [.esi, .edi, .ebx, .edx, .ecx, .eax]) (.call name code) (.pop .eax 6))
+      (.block [.alu .sub .esi (imm csOff)]))
 
-/-- `vg_cmac_aes_finalize(eax, ecx, edx, ebx, esi, edi)`, made with `c`. -/
-def finCall : Prog isa :=
-  Impl.CmacAes.Stream.X86.call6 ("vg_cmac_aes_finalize" ++ sfx) (Impl.CmacAes.X86.finalize c)
+/-- `vg_cmac_aes_update(eax, ecx, edx, ebx, edi, W + 256)`, made with `c`. -/
+def updCall : Prog isa := call6 ("vg_cmac_aes_update" ++ sfx) (Impl.CmacAes.X86.update c)
+
+/-- `vg_cmac_aes_finalize(eax, ecx, edx, ebx, edi, W + 256)`, made with `c`. -/
+def finCall : Prog isa := call6 ("vg_cmac_aes_finalize" ++ sfx) (Impl.CmacAes.X86.finalize c)
 
 /-- `vg_aes_ctr32_to(eax, ecx, edx, ebx, edi, W + 256, ebx)`, in place:
-`ebp` moved to the callee's working space, the arguments pushed in a frame
-of their own, and `ebp` back. -/
+`esi` moved to the callee's working space, the arguments pushed in a frame
+of their own, and `esi` back. -/
 def ctrCall : Prog isa :=
-  .seq (.block [.alu .add .ebp (imm csOff)])
-    (.seq (.frame (.push [.ebx, .ebp, .edi, .ebx, .edx, .ecx, .eax]) (.call c.name c.code) (.pop .eax 7))
-      (.block [.alu .sub .ebp (imm csOff)]))
+  .seq (.block [.alu .add .esi (imm csOff)])
+    (.seq (.frame (.push [.ebx, .esi, .edi, .ebx, .edx, .ecx, .eax]) (.call c.name c.code) (.pop .eax 7))
+      (.block [.alu .sub .esi (imm csOff)]))
 
 /-- The key context and the rounds into `eax` and `ecx`, `W + st` into
-`edx`, the working space of the functions called into `edi`. -/
+`edx`. -/
 def macArgs (st : Nat) : List Instr :=
-  [.mov .eax (slot ctxO), .mov .ecx (slot roundsO), .mov .edx (.reg .ebp), .alu .add .edx (imm st),
-   .mov .edi (.reg .ebp), .alu .add .edi (imm csOff)]
+  [.mov .eax (slot ctxO), .mov .ecx (slot roundsO), .mov .edx (.reg .esi), .alu .add .edx (imm st)]
 
 /-! ## S2V's first state -/
 
@@ -196,7 +202,7 @@ def macArgs (st : Nat) : List Instr :=
 zero block from a zero state into `D`. -/
 def start : Prog isa :=
   .seq (.block (zero4 zOff ++ zero4 dOff ++ macArgs dOff ++
-      ([.mov .ebx (.reg .ebp), .alu .add .ebx (imm zOff), .mov .esi (imm 16)] : List Instr)))
+      ([.mov .ebx (.reg .esi), .alu .add .ebx (imm zOff), .mov .edi (imm 16)] : List Instr)))
     (finCall c sfx)
 
 /-! ## The CMAC of a string -/
@@ -208,12 +214,12 @@ def cmacPre (st : Nat) : Prog isa :=
   .seq (.block (zero4 st ++ ([.mov .ecx (imm 0), .mov .eax (slot slenO), .alu .test .eax (.reg .eax)] : List Instr)))
     (.seq (.ite .e (.block [])
         (.block [.mov .ecx (.reg .eax), .alu .sub .ecx (imm 1), .alu .and .ecx (imm 0xfffffff0)]))
-      (.block (([.store (at_ .ebp nbO) .ecx, .mov .esi (.reg .ecx), .shift .shr .esi 4, .mov .ebx (slot strO)] : List Instr) ++
+      (.block (([.store (at_ .esi nbO) .ecx, .mov .edi (.reg .ecx), .shift .shr .edi 4, .mov .ebx (slot strO)] : List Instr) ++
         macArgs st)))
 
 /-- `vg_cmac_aes_finalize` of the last `L − 16 nb` bytes. -/
 def cmacMid (st : Nat) : List Instr :=
-  ([.mov .ebx (slot strO), .alu .add .ebx (slot nbO), .mov .esi (slot slenO), .alu .sub .esi (slot nbO)] : List Instr) ++ macArgs st
+  ([.mov .ebx (slot strO), .alu .add .ebx (slot nbO), .mov .edi (slot slenO), .alu .sub .edi (slot nbO)] : List Instr) ++ macArgs st
 
 /-- `AES-CMAC(K1, S)` into the 16 bytes at `W + st`, for the string `S` at
 `W + strO`. -/
@@ -222,9 +228,11 @@ def cmacOf (st : Nat) : Prog isa :=
 
 /-! ## `dbl` -/
 
-/-- `dbl` of the block at `W + o` in place (AES-CMAC's, with `ebx` its base). -/
+/-- `dbl` of the block at `W + o` in place (AES-CMAC's, with `ebx` its base;
+it overwrites `esi`, which is `W` again after it). -/
 def dblAt (o : Nat) : List Instr :=
-  ([.mov .ebx (.reg .ebp), .alu .add .ebx (imm o)] : List Instr) ++ Impl.CmacAes.X86.dbl 0 0
+  ([.mov .ebx (.reg .esi), .alu .add .ebx (imm o)] : List Instr) ++ Impl.CmacAes.X86.dbl 0 0 ++
+    ([.mov .esi (.reg .ebx), .alu .sub .esi (imm o)] : List Instr)
 
 /-- The 16 bytes at `W + src` XORed into those at `edx + d`. -/
 def xorInto (src d : Nat) : List Instr :=
@@ -238,15 +246,15 @@ def xorInto (src d : Nat) : List Instr :=
 /-- The next component: its address and length at `W + strO` and
 `W + slenO`, from the descriptor `W + adsO` points to. -/
 def adNext : List Instr :=
-  [.mov .eax (slot adsO), .mov .ecx (.mem (at_ .eax 0)), .store (at_ .ebp strO) .ecx,
-   .mov .ecx (.mem (at_ .eax 4)), .store (at_ .ebp slenO) .ecx]
+  [.mov .eax (slot adsO), .mov .ecx (.mem (at_ .eax 0)), .store (at_ .esi strO) .ecx,
+   .mov .ecx (.mem (at_ .eax 4)), .store (at_ .esi slenO) .ecx]
 
 /-- `D = dbl(D) XOR` the CMAC state; then the next descriptor, and one fewer
 left (ZF set when none is). -/
 def adStep : List Instr :=
-  dblAt dOff ++ ([.mov .edx (.reg .ebp), .alu .add .edx (imm dOff)] : List Instr) ++ xorInto stOff 0 ++
-  ([.mov .eax (slot adsO), .alu .add .eax (imm 8), .store (at_ .ebp adsO) .eax,
-   .mov .eax (slot leftO), .alu .sub .eax (imm 1), .store (at_ .ebp leftO) .eax] : List Instr)
+  dblAt dOff ++ ([.mov .edx (.reg .esi), .alu .add .edx (imm dOff)] : List Instr) ++ xorInto stOff 0 ++
+  ([.mov .eax (slot adsO), .alu .add .eax (imm 8), .store (at_ .esi adsO) .eax,
+   .mov .eax (slot leftO), .alu .sub .eax (imm 1), .store (at_ .esi leftO) .eax] : List Instr)
 
 /-- S2V of the components of associated data, from `D`'s first state. -/
 def s2vAds : Prog isa :=
@@ -263,20 +271,20 @@ def copyN : Prog isa := .seq (.block [.alu .test .ecx (.reg .ecx)]) (.ite .e (.b
 at `W + 160`) is XORed into it. -/
 def shortTail : Prog isa :=
   .seq (.block (zero4 tailOff ++ zero4 (tailOff + 16) ++
-      ([.mov .edi (slot strO), .mov .edx (.reg .ebp), .alu .add .edx (imm tailOff), .mov .ecx (slot slenO)] : List Instr)))
+      ([.mov .edi (slot strO), .mov .edx (.reg .esi), .alu .add .edx (imm tailOff), .mov .ecx (slot slenO)] : List Instr)))
     (.seq copyN
-      (.block (([.mov .edx (.reg .ebp), .alu .add .edx (slot slenO), .mov .eax (imm 0x80),
+      (.block (([.mov .edx (.reg .esi), .alu .add .edx (slot slenO), .mov .eax (imm 0x80),
         .store8 (at_ .edx tailOff) .al,
-        .mov .eax (slot dOff), .store (at_ .ebp dbOff) .eax, .mov .eax (slot (dOff + 4)),
-        .store (at_ .ebp (dbOff + 4)) .eax, .mov .eax (slot (dOff + 8)), .store (at_ .ebp (dbOff + 8)) .eax,
-        .mov .eax (slot (dOff + 12)), .store (at_ .ebp (dbOff + 12)) .eax] : List Instr) ++ dblAt dbOff ++
-        ([.mov .edx (.reg .ebp)] : List Instr) ++ xorInto dbOff tailOff)))
+        .mov .eax (slot dOff), .store (at_ .esi dbOff) .eax, .mov .eax (slot (dOff + 4)),
+        .store (at_ .esi (dbOff + 4)) .eax, .mov .eax (slot (dOff + 8)), .store (at_ .esi (dbOff + 8)) .eax,
+        .mov .eax (slot (dOff + 12)), .store (at_ .esi (dbOff + 12)) .eax] : List Instr) ++ dblAt dbOff ++
+        ([.mov .edx (.reg .esi)] : List Instr) ++ xorInto dbOff tailOff)))
 
 /-- The short case's call: `vg_cmac_aes_finalize` of the tail, one complete
 block, from a zero state at `W + out`. -/
 def shortMac (out : Nat) : Prog isa :=
-  .seq (.block (zero4 out ++ macArgs out ++ ([.mov .ebx (.reg .ebp), .alu .add .ebx (imm tailOff),
-      .mov .esi (imm 16)] : List Instr)))
+  .seq (.block (zero4 out ++ macArgs out ++ ([.mov .ebx (.reg .esi), .alu .add .ebx (imm tailOff),
+      .mov .edi (imm 16)] : List Instr)))
     (finCall c sfx)
 
 /-- The long case, `L ≥ 16`: `16 k` at `W + nbO`; the last `L − 16 k` bytes
@@ -286,26 +294,26 @@ def longTail : Prog isa :=
     (.seq (.ite .b (.block [])
         (.block [.mov .eax (.reg .ecx), .alu .sub .eax (imm 1), .alu .and .eax (imm 0xfffffff0),
           .alu .sub .eax (imm 16)]))
-      (.seq (.block [.store (at_ .ebp nbO) .eax, .mov .edi (slot strO), .alu .add .edi (.reg .eax),
-          .alu .sub .ecx (.reg .eax), .mov .edx (.reg .ebp), .alu .add .edx (imm tailOff)])
+      (.seq (.block [.store (at_ .esi nbO) .eax, .mov .edi (slot strO), .alu .add .edi (.reg .eax),
+          .alu .sub .ecx (.reg .eax), .mov .edx (.reg .esi), .alu .add .edx (imm tailOff)])
         (.seq copyLoop
-          (.block (([.mov .edx (.reg .ebp), .alu .add .edx (slot slenO), .alu .sub .edx (slot nbO)] : List Instr) ++
+          (.block (([.mov .edx (.reg .esi), .alu .add .edx (slot slenO), .alu .sub .edx (slot nbO)] : List Instr) ++
             xorInto dOff (tailOff - 16))))))
 
 /-- The long case's calls: `vg_cmac_aes_update` over the `k` blocks of `P`,
 then over the first `j` blocks of the tail (`j` is 1 if `L > 16`, else 0),
 then `vg_cmac_aes_finalize` of the rest of the tail, into `W + out`. -/
 def longMac (out : Nat) : Prog isa :=
-  .seq (.block (zero4 out ++ ([.mov .esi (slot nbO), .shift .shr .esi 4, .mov .ebx (slot strO)] : List Instr) ++ macArgs out))
+  .seq (.block (zero4 out ++ ([.mov .edi (slot nbO), .shift .shr .edi 4, .mov .ebx (slot strO)] : List Instr) ++ macArgs out))
     (.seq (updCall c sfx)
-      (.seq (.block [.mov .esi (imm 0), .mov .ecx (slot slenO), .alu .cmp .ecx (imm 17)])
-        (.seq (.ite .b (.block []) (.block [.mov .esi (imm 1)]))
-          (.seq (.block (([.store (at_ .ebp jO) .esi, .mov .ebx (.reg .ebp), .alu .add .ebx (imm tailOff)] : List Instr) ++
+      (.seq (.block [.mov .edi (imm 0), .mov .ecx (slot slenO), .alu .cmp .ecx (imm 17)])
+        (.seq (.ite .b (.block []) (.block [.mov .edi (imm 1)]))
+          (.seq (.block (([.store (at_ .esi jO) .edi, .mov .ebx (.reg .esi), .alu .add .ebx (imm tailOff)] : List Instr) ++
               macArgs out))
             (.seq (updCall c sfx)
               (.seq (.block (([.mov .eax (slot jO), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
-                  .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .mov .esi (slot slenO),
-                  .alu .sub .esi (slot nbO), .alu .sub .esi (.reg .eax), .mov .ebx (.reg .ebp),
+                  .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .mov .edi (slot slenO),
+                  .alu .sub .edi (slot nbO), .alu .sub .edi (.reg .eax), .mov .ebx (.reg .esi),
                   .alu .add .ebx (imm tailOff), .alu .add .ebx (.reg .eax)] : List Instr) ++ macArgs out))
                 (finCall c sfx)))))))
 
@@ -320,15 +328,15 @@ def finish (out : Nat) : Prog isa :=
 /-- The counter block at `W + 96` set to `Q`: the IV at `W + src` with bit 7
 of its bytes 8 and 12 (of its third and fourth words) cleared. -/
 def counter (src : Nat) : List Instr :=
-  [.mov .eax (slot src), .store (at_ .ebp cbOff) .eax, .mov .eax (slot (src + 4)),
-   .store (at_ .ebp (cbOff + 4)) .eax, .mov .eax (slot (src + 8)), .alu .and .eax (imm 0xffffff7f),
-   .store (at_ .ebp (cbOff + 8)) .eax, .mov .eax (slot (src + 12)), .alu .and .eax (imm 0xffffff7f),
-   .store (at_ .ebp (cbOff + 12)) .eax]
+  [.mov .eax (slot src), .store (at_ .esi cbOff) .eax, .mov .eax (slot (src + 4)),
+   .store (at_ .esi (cbOff + 4)) .eax, .mov .eax (slot (src + 8)), .alu .and .eax (imm 0xffffff7f),
+   .store (at_ .esi (cbOff + 8)) .eax, .mov .eax (slot (src + 12)), .alu .and .eax (imm 0xffffff7f),
+   .store (at_ .esi (cbOff + 12)) .eax]
 
 /-- The arguments of `vg_aes_ctr32_to` but the data and the number of blocks:
 `K2`'s schedule, the rounds and the counter block at `W + 96`. -/
 def ctrArgs : List Instr :=
-  [.mov .eax (slot ctxO), .alu .add .eax (imm 272), .mov .ecx (slot roundsO), .mov .edx (.reg .ebp),
+  [.mov .eax (slot ctxO), .alu .add .eax (imm 272), .mov .ecx (slot roundsO), .mov .edx (.reg .esi),
    .alu .add .edx (imm cbOff)]
 
 /-- The whole blocks of the data, by `vg_aes_ctr32_to` from the counter block,
@@ -343,10 +351,10 @@ of the counter block, which `vg_aes_ctr32_to` computes on a zero block at
 def ctrTail : Prog isa :=
   .seq (.block [.mov .ecx (slot lenO), .alu .and .ecx (imm 15)])
     (.ite .e (.block [])
-      (.seq (.block (zero4 ksOff ++ ctrArgs ++ ([.mov .ebx (.reg .ebp), .alu .add .ebx (imm ksOff),
+      (.seq (.block (zero4 ksOff ++ ctrArgs ++ ([.mov .ebx (.reg .esi), .alu .add .ebx (imm ksOff),
           .mov .edi (imm 1)] : List Instr)))
         (.seq (ctrCall c)
-          (.seq (.block [.mov .ecx (slot lenO), .alu .and .ecx (imm 15), .mov .edx (.reg .ebp),
+          (.seq (.block [.mov .ecx (slot lenO), .alu .and .ecx (imm 15), .mov .edx (.reg .esi),
               .alu .add .edx (imm ksOff), .mov .edi (slot dataO), .alu .add .edi (slot lenO),
               .alu .sub .edi (.reg .ecx)])
             xorLoop))))
@@ -364,7 +372,7 @@ def compare : List Instr :=
   [.mov .eax (slot 0), .alu .xor .eax (slot tOff), .mov .ecx (slot 4), .alu .xor .ecx (slot (tOff + 4)),
    .alu .or .eax (.reg .ecx), .mov .ecx (slot 8), .alu .xor .ecx (slot (tOff + 8)), .alu .or .eax (.reg .ecx),
    .mov .ecx (slot 12), .alu .xor .ecx (slot (tOff + 12)), .alu .or .eax (.reg .ecx),
-   .alu .cmp .eax (imm 1), .mov .eax (imm 0), .alu .adc .eax (imm 0), .store (at_ .ebp okO) .eax]
+   .alu .cmp .eax (imm 1), .mov .eax (imm 0), .alu .adc .eax (imm 0), .store (at_ .esi okO) .eax]
 
 /-- Every byte of the data ANDed with `0 − ok`: 16 at a time, then four at
 a time (`maskWords`), then one at a time. -/
@@ -381,7 +389,7 @@ def mask : Prog isa :=
 /-! ## `vg_aes_siv_encrypt` and `vg_aes_siv_decrypt` -/
 
 /-- Our caller's registers saved in `work` (the eighth argument),
-`ebp :=` `work`, and the arguments kept (but `siv`, read from the stack
+`esi :=` `work`, and the arguments kept (but `siv`, read from the stack
 where it is needed). -/
 def sivEntry : Prog isa :=
   entry 7 (keep 0 ctxO ++ keep 1 roundsO ++ keep 2 adsO ++ keep 3 leftO ++ keep 4 dataO ++ keep 5 lenO)
@@ -398,8 +406,8 @@ def sivOut : Prog isa :=
 def sivIn : Prog isa :=
   .seq (.block [.mov .edi (argOp 6)])
     (.block [.mov .eax (.mem (at_ .edi 0)), .mov .ecx (.mem (at_ .edi 4)), .mov .edx (.mem (at_ .edi 8)),
-      .mov .ebx (.mem (at_ .edi 12)), .store (at_ .ebp 0) .eax, .store (at_ .ebp 4) .ecx,
-      .store (at_ .ebp 8) .edx, .store (at_ .ebp 12) .ebx])
+      .mov .ebx (.mem (at_ .edi 12)), .store (at_ .esi 0) .eax, .store (at_ .esi 4) .ecx,
+      .store (at_ .esi 8) .edx, .store (at_ .esi 12) .ebx])
 
 /-- The entry, S2V's first state and S2V of the associated data, and the
 data as the string S2V is on. -/
@@ -407,8 +415,8 @@ def encS2v : Prog isa :=
   .seq sivEntry
     (.seq (start c sfx)
       (.seq (s2vAds c sfx)
-        (.block [.mov .eax (slot dataO), .store (at_ .ebp strO) .eax, .mov .eax (slot lenO),
-          .store (at_ .ebp slenO) .eax])))
+        (.block [.mov .eax (slot dataO), .store (at_ .esi strO) .eax, .mov .eax (slot lenO),
+          .store (at_ .esi slenO) .eax])))
 
 def encrypt : Prog isa :=
   .seq (encS2v c sfx)
@@ -418,8 +426,8 @@ def decrypt : Prog isa :=
   .seq (encS2v c sfx)
     (.seq sivIn (.seq (.block (counter 0))
       (.seq (ctr c)
-        (.seq (.block [.mov .eax (slot dataO), .store (at_ .ebp strO) .eax, .mov .eax (slot lenO),
-            .store (at_ .ebp slenO) .eax])
+        (.seq (.block [.mov .eax (slot dataO), .store (at_ .esi strO) .eax, .mov .eax (slot lenO),
+            .store (at_ .esi slenO) .eax])
           (.seq (finish c sfx tOff)
             (.seq (.block compare) (.seq mask (.block (([.mov .eax (slot okO)] : List Instr) ++ restore)))))))))
 

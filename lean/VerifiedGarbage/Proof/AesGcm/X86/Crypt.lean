@@ -154,9 +154,10 @@ theorem ctxSlot_crFrame {s : State} {D : BitVec 32} {n : Nat} (hd : DataW N Ctx 
 
 theorem env_crFrame {s s' : State} {D : BitVec 32} {n : Nat} (hd : DataW N Ctx St W SP K s D n)
     (he : Env N Ctx St W SP s) (hf : Frame (crFrame N St W SP K D n) s.mem s'.mem)
-    (hbp : s'.gpr .ebp = s.gpr .ebp) (hsi : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp)
+    (hsi : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp)
     (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : Env N Ctx St W SP s' :=
-  he.keep hbp hsi hsp hrd hwr (slot_frame hf (ctxSlot_crFrame L hd))
+  he.keep hsi hsp hrd hwr (slot_frame hf (ctxSlot_crFrame L hd))
+    (slot_frame hf fun r hr => (kept_crFrame L hd r hr).sub_left (Offset.sub _ (by decide) (by decide)))
 
 theorem ciph_crFrame {s : State} {D : BitVec 32} {n : Nat} (hd : DataW N Ctx St W SP K s D n) {m m' : Mem}
     (hf : Frame (crFrame N St W SP K D n) m m') {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) :
@@ -183,7 +184,7 @@ theorem part_crFrame {D : BitVec 32} {n j k : Nat} (hk : j + k ≤ n) {m m' : Me
 /-- `CrAt` after code that writes only the slots. -/
 theorem CrAt.pslot {R : Nat} {icb : Block} {D : BitVec 32} {n P : Nat} {m₀ : Mem} {j : Nat} {s s' : State}
     (h : CrAt N Ctx St W SP K R icb D n P m₀ j s) (hf : Frame [pslotR W] s.mem s'.mem)
-    (hbp : s'.gpr .ebp = s.gpr .ebp) (hsi : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp)
+    (hsi : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp)
     (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : CrAt N Ctx St W SP K R icb D n P m₀ j s' := by
   have pS : ∀ {a k : Nat}, a + k ≤ 80 → ∀ r ∈ [pslotR W], (⟨w64 St + BitVec.ofNat 64 a, k⟩ : Region).Disjoint r :=
     fun hak r hr => by
@@ -193,7 +194,7 @@ theorem CrAt.pslot {R : Nat} {icb : Block} {D : BitVec 32} {n P : Nat} {m₀ : M
     fun hak r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact (h.data.ok.w.sub_left (Offset.sub_base _ hak)).sub_right (Lay.wSub (by decide))
-  refine ⟨env_crFrame L h.data h.env (pslot_crFrame hf) hbp hsi hsp hrd hwr, h.le, h.nlt, h.data.of_eq hrd hwr,
+  refine ⟨env_crFrame L h.data h.env (pslot_crFrame hf) hsi hsp hrd hwr, h.le, h.nlt, h.data.of_eq hrd hwr,
     rounds_frame hf (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact Lay.w_w (.inl (by decide)) (by decide) (by decide)) h.rounds,

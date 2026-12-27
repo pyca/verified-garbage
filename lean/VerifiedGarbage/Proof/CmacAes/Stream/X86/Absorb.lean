@@ -274,7 +274,7 @@ theorem APre.uargs {s₀ s : State} (hp : APre s₀) {Dd : BitVec 32} {n : Nat}
   obtain c272 : Region.Sub ⟨(aSt s₀ + BitVec.ofNat 32 272).setWidth 64, 16⟩ (astR s₀) := by
     rw [p272]; exact Offset.sub_base _ (by decide)
   exact
-  { eax := heax, ecx := hecx, edx := hedx, ebx := hebx, esi := hesi, edi := hedi, rounds := hp.rounds, hn := hn
+  { eax := heax, ecx := hecx, edx := hedx, ebx := hebx, cnt := hesi, scr := hedi, rounds := hp.rounds, hn := hn
     esp := by rw [hesp]; exact hp.esp60
     wc := by rw [p272]; exact Offset.base_disjoint _ (by decide) (by omega_arith)
     ws := (hp.st_s.sub_left (Region.sub_prefix (by decide))).sub_right (Region.sub_prefix (by decide))

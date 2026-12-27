@@ -46,7 +46,7 @@ theorem pieceCall (v : GcmImpl) [ws : WSize N v.ctr.scr] {C St W SP D T : BitVec
     (L : Lay N C St W SP 32) (st : St = W+16#32) (E : Env N C St W SP s)
     (P : PieceRegions N C W SP D T n) (A : PieceAccess s SP D T n) (r : RoundsAt s.mem W R)
     (ax : u.gpr .eax = C) (cx : u.gpr .ecx = BitVec.ofNat 32 R) (dx : u.gpr .edx = St+48#32)
-    (bx : u.gpr .ebx = D) (di : u.gpr .edi = BitVec.ofNat 32 (n/16)) (bp : u.gpr .ebp = W+512#32)
+    (bx : u.gpr .ebx = D) (di : u.gpr .edi = BitVec.ofNat 32 (n/16)) (bp : u.gpr .esi = W+512#32)
     (sp : u.gpr .esp = SP) (m : u.mem = s.mem) (rd : u.rd = s.rd) (wr : u.wr = s.wr) :
     CtrToCall v.ctr.scr u C (St+48#32) D (W+512#32) T R (n/16) := by
   have hk : 16 * (n/16) ≤ n := Nat.mul_div_le _ _
@@ -95,8 +95,7 @@ abbrev wholeFrame (N : Nat) (St W SP T : BitVec 32) (nb : Nat) : List Region :=
 
 structure WholePost (N : Nat) (s : State) (St W SP D T : BitVec 32) (ciph : Block → Block) (icb : Block)
     (off nb : Nat) (t : State) : Prop where
-  bp : t.gpr .ebp = W
-  si : t.gpr .esi = St
+  bp : t.gpr .esi = W
   sp : t.gpr .esp = SP
   rd : t.rd = s.rd
   wr : t.wr = s.wr
@@ -120,9 +119,8 @@ theorem wholeCall_ok (v : GcmImpl) [ws : WSize N v.ctr.scr] {C St W SP D T : Bit
   refine WP.seq (WP.of_runBlock ⟨u,run,?_⟩)
   refine WP.seq (WP.mono (ctrTo_call v call) ?_)
   intro t ht
-  have bp₂ := (ht.saved .ebp (by decide)).trans bp
+  have bp₂ := (ht.saved .esi (by decide)).trans bp
   have sp₂ := (ht.saved .esp (by decide)).trans sp
-  have si₂ := (ht.saved .esi (by decide)).trans ((g _ (by decide) (by decide) (by decide) (by decide)).trans E.esi)
   have out := ht.out
   have count := ht.ctr
   have cipher' : aesWith R (bytesAt u.mem (w64 C) (16*(R+1))) = ciph := by rw [m]; exact cipher
@@ -130,7 +128,7 @@ theorem wholeCall_ok (v : GcmImpl) [ws : WSize N v.ctr.scr] {C St W SP D T : Bit
   rw [m,L.aS (by decide)] at count
   obtain ⟨out',ctr'⟩ := OpenTo.ctr_whole_to ctr aligned out count
   refine WP.of_runBlock ⟨_,by xrun [unscr,bp₂],?_⟩
-  refine ⟨?_,si₂,sp₂,ht.rd.trans rd,ht.wr.trans wr,?_,out',ctr'⟩
+  refine ⟨?_,sp₂,ht.rd.trans rd,ht.wr.trans wr,?_,out',ctr'⟩
   · regs [bp₂]
     exact BitVec.add_sub_cancel _ _
   · have f := ht.frame; rw [m,sp] at f
@@ -151,22 +149,22 @@ theorem wholeTo_ok (v : GcmImpl) [WSize N v.ctr.scr] {C St W SP D T : BitVec 32}
     (aligned : n/16 ≠ 0 → off%16 = 0) (cipher : Spec.Gcm.ctxCiph s.mem (w64 C) R = ciph) (ctr : CtrS s.mem St ciph icb off) :
     WP isa (Open.wholeTo ⟨v.ctr.callee.name,v.ctr.callee.code⟩) s (WholePost N s St W SP D T ciph icb off (n/16)) := by
   have sh := shr4 hlt
-  refine WP.seq (WP.of_runBlock ⟨_,by xrun [E.ebp,L.aW,E.wIn',src,len],?_⟩)
+  refine WP.seq (WP.of_runBlock ⟨_,by xrun [E.esi,L.aW,E.wIn',src,len],?_⟩)
   refine WP.ite (decide (n/16=0)) (by simp only [sh];
                                          exact congrArg some (and_self_beq32 (by omega_using [hlt]))) (fun z => ?_) (fun nz => ?_)
   · have h0 : n/16=0 := by simpa using z
     refine WP.block_nil ?_
     rw [h0]
-    exact ⟨E.ebp,E.esi,E.esp,rfl,rfl,Frame.refl _ _,rfl,ctr⟩
+    exact ⟨E.esi,E.esp,rfl,rfl,Frame.refl _ _,rfl,ctr⟩
   · let m := BitVec.ofNat 32 n
     let q := m >>> 4
     let u := arithFlags ((((s.setReg .ebx D).setReg .edi m).setFlags (some (m.getLsbD 3)) none
       (some (q == 0)) (some q.msb)).setReg .edi q) (q &&& q) false false
-    have env : Env N C St W SP u := ⟨E.ebp,E.esi,E.esp,E.ctxR,E.stW,E.wW,E.ctx⟩
+    have env : Env N C St W SP u := ⟨E.esi,E.esp,E.ctxR,E.stW,E.wW,E.ctx,E.st⟩
     have acc : PieceAccess u SP D T n := ⟨A.dstArg,A.argR,A.rd,A.wr⟩
     refine WP.mono (wholeCall_ok v L st env P acc r rfl sh (aligned (by simpa using nz)) cipher ctr) ?_
     intro t h
-    exact ⟨h.bp,h.si,h.sp,h.rd,h.wr,h.frame,h.out,h.ctr⟩
+    exact ⟨h.bp,h.sp,h.rd,h.wr,h.frame,h.out,h.ctr⟩
 
 end VG.Proof.AesGcm.X86.DirectGather
 
@@ -229,27 +227,28 @@ theorem tailCursors_ok {C St W SP D T : BitVec 32} {s : State} {n : Nat}
     WP isa (.block Open.tailRegs) s fun t =>
       t.gpr .edx = St+64#32 ∧ t.gpr .edi = T+BitVec.ofNat 32 (16*(n/16)) ∧
       t.gpr .esi = D+BitVec.ofNat 32 (16*(n/16)) ∧ t.gpr .ecx = BitVec.ofNat 32 (n%16) ∧
-      t.gpr .ebp = W ∧ t.gpr .esp = SP ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+      t.gpr .esp = SP ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   obtain mask := and15 (BitVec.ofNat 32 n)
   rw [toNat_ofNat32 hlt] at mask
   have sub : BitVec.ofNat 32 n - BitVec.ofNat 32 (n%16) = BitVec.ofNat 32 (16*(n/16)) := by
     rw [ofNat_sub32 (Nat.mod_le _ _) hlt]; congr 1; omega_using []
-  refine WP.of_runBlock ⟨_,by xrun [Open.tailRegs,E.ebp,E.esp,E.esi,L.aW,E.wIn',len,src,ar,arg,add_zero32],?_⟩
-  refine ⟨rfl,?_,?_,?_,E.ebp,E.esp,rfl,rfl,rfl⟩ <;> regs [mask,sub]
+  refine WP.of_runBlock ⟨_,by xrun [Open.tailRegs,E.esi,E.esp,E.st,L.aW,E.wIn',len,src,ar,arg,add_zero32],?_⟩
+  refine ⟨rfl,?_,?_,?_,E.esp,rfl,rfl,rfl⟩ <;> regs [mask,sub]
+  rw [BitVec.add_comm]
 
 abbrev tailPtr (D : BitVec 32) (n : Nat) := D+BitVec.ofNat 32 (16*(n/16))
 
 theorem xorTail_ok {C St W SP D T : BitVec 32} {s : State} {n : Nat}
-    (L : Lay N C St W SP 32) (st : St = W+16#32) (E : Env N C St W SP s)
+    (L : Lay N C St W SP 32) (st : St = W+16#32) {k : Nat} (wsp : W = SP+BitVec.ofNat 32 k) (E : Env N C St W SP s)
     (P : PieceRegions N C W SP D T n) (A : PieceAccess s SP D T n)
     (src : slotv s.mem W dataO = D) (len : slotv s.mem W lenO = BitVec.ofNat 32 n)
     (hlt : n < 2^32) (nz : n%16 ≠ 0) (words : Bool := false) :
-    WP isa (.seq (.block Open.tailRegs) (.seq (xorTailCode words) (.block [.mov .esi (.reg .ebp),.alu .add .esi (imm stO)])))
+    WP isa (.seq (.block Open.tailRegs) (.seq (xorTailCode words) (.block (Open.wAt k))))
       s fun t => t.mem = WriteBytes.writeBytes s.mem (w64 (tailPtr T n))
           (xorBytes s.mem (w64 (tailPtr D n)) (w64 (St+64#32)) (n%16)) ∧
-        t.gpr .ebp = W ∧ t.gpr .esi = St ∧ t.gpr .esp = SP ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+        t.gpr .esi = W ∧ t.gpr .esp = SP ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   refine WP.seq (WP.mono (tailCursors_ok L E src len A.dstArg (by simpa using in_off A.argR (d:=0) (n:=4) (by decide) (by decide)) hlt) ?_)
-  rintro u ⟨dx,di,si,cx,bp,sp,m,rd,wr⟩
+  rintro u ⟨dx,di,si,cx,sp,m,rd,wr⟩
   have fd := P.fD
   have ft := P.fT
   have d : w64 (tailPtr D n) = w64 D+BitVec.ofNat 64 (16*(n/16)) := w64_add (by omega_using [fd,nz])
@@ -272,10 +271,9 @@ theorem xorTail_ok {C St W SP D T : BitVec 32} {s : State} {n : Nat}
       ((P.dstWork.sub_left ts).sub_right ks).symm,P.srcDst.imp (congrArg (fun p => tailPtr p n)) (fun hd => (hd.sub_left ds).sub_right ts)⟩
   refine WP.seq (WP.mono (xorTailCode_ok words hx) ?_)
   intro z hz
-  have bp' := (hz.other .ebp (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans bp
   have sp' := (hz.other .esp (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans sp
-  refine WP.of_runBlock ⟨_,by xrun [bp'],?_⟩
-  refine ⟨?_,bp',st.symm,sp',hz.rd.trans rd,hz.wr.trans wr⟩
+  refine WP.of_runBlock ⟨_,by xrun [Open.wAt,sp'],?_⟩
+  refine ⟨?_,by regs [sp']; exact wsp.symm,by regs [sp'],hz.rd.trans rd,hz.wr.trans wr⟩
   change z.mem = _
   rw [hz.mem,m]
 
@@ -350,7 +348,7 @@ theorem tailResult {s u z : State} {off : Nat} {ciph : Block → Block} {icb : B
     (A : PieceAccess s SP D T n) (h : WholePost N s St W SP D T ciph icb off (n/16) u)
     (v : State) (k : KeyStreamPost N C St W SP ciph icb (off+16*(n/16)) (n%16) u v)
     (m : z.mem = WriteBytes.writeBytes v.mem (w64 (tailPtr T n)) (xorBytes v.mem (w64 (tailPtr D n)) (w64 (St+64#32)) (n%16)))
-    (bp : z.gpr .ebp = W) (si : z.gpr .esi = St) (sp : z.gpr .esp = SP)
+    (bp : z.gpr .esi = W) (sp : z.gpr .esp = SP)
     (rd : z.rd = v.rd) (wr : z.wr = v.wr) (nz : n%16 ≠ 0) : PiecePost N s C St W SP D T ciph icb off n z := by
   have hn := P.fD
   have ht := P.fT
@@ -401,7 +399,7 @@ theorem tailResult {s u z : State} {off : Nat} {ciph : Block → Block} {icb : B
   have zrd := rd.trans (k.rd.trans h.rd)
   have zwr := wr.trans (k.wr.trans h.wr)
   refine ⟨env_crFrame L (dataW.of_eq (k.rd.trans h.rd) (k.wr.trans h.wr)) k.env wf
-    (bp.trans k.env.ebp.symm) (si.trans k.env.esi.symm) (sp.trans k.env.esp.symm) rd wr,zrd,zwr,before.trans wf,?_,?_⟩
+    (bp.trans k.env.esi.symm) (sp.trans k.env.esp.symm) rd wr,zrd,zwr,before.trans wf,?_,?_⟩
   · rwa [Nat.add_assoc,total] at endCtr
   · conv => lhs; rw [←total,bytesAt_add]
     conv => rhs; rw [←total,bytesAt_add]
@@ -413,21 +411,21 @@ theorem tailTest {u : State} (env : Env N C St W SP u) (len : slotv u.mem W lenO
     y.zf = some (decide (n%16=0)) ∧ Env N C St W SP y ∧ y.mem = u.mem ∧ y.rd = u.rd ∧ y.wr = u.wr := by
   have mask := and15 (BitVec.ofNat 32 n)
   rw [toNat_ofNat32 hlt] at mask
-  refine WP.of_runBlock ⟨_,by xrun [Open.tailLen,env.ebp,L.aW,env.wIn',len],?_⟩
-  refine ⟨?_,⟨env.ebp,env.esi,env.esp,env.ctxR,env.stW,env.wW,env.ctx⟩,rfl,rfl,rfl⟩
+  refine WP.of_runBlock ⟨_,by xrun [Open.tailLen,env.esi,L.aW,env.wIn',len],?_⟩
+  refine ⟨?_,⟨env.esi,env.esp,env.ctxR,env.stW,env.wW,env.ctx,env.st⟩,rfl,rfl,rfl⟩
   change some ((_ &&& _) == 0) = _
   rw [mask,and_self_beq32 (by omega_using [])]
 
 theorem decTo_ok (v : GcmImpl) [WSize N v.ctr.scr] {s : State} {off : Nat} {ciph : Block → Block} {icb : Block}
-    (E : Env N C St W SP s) (A : PieceAccess s SP D T n) (r : RoundsAt s.mem W R)
+    {k : Nat} (wsp : W = SP+BitVec.ofNat 32 k) (E : Env N C St W SP s) (A : PieceAccess s SP D T n) (r : RoundsAt s.mem W R)
     (src : slotv s.mem W dataO = D) (len : slotv s.mem W lenO = BitVec.ofNat 32 n) (hlt : n < 2^32)
     (aligned : n ≠ 0 → off%16 = 0) (cipher : ciphOf s.mem C R = ciph) (ctr : CtrS s.mem St ciph icb off) (words : Bool := false) :
-    WP isa (Open.decTo v.callees v.callees.ctr words) s (PiecePost N s C St W SP D T ciph icb off n) := by
+    WP isa (Open.decTo v.callees v.callees.ctr (Open.wAt k) words) s (PiecePost N s C St W SP D T ciph icb off n) := by
   have dataW := A.dataW L st P
   refine WP.seq (WP.mono (wholeTo_ok v L st E P A r src len hlt (fun h => aligned (by omega_using [h])) cipher ctr) ?_)
   intro u h
   have f := whole_crFrame L h.frame
-  have e := env_crFrame L dataW E f (h.bp.trans E.ebp.symm) (h.si.trans E.esi.symm) (h.sp.trans E.esp.symm) h.rd h.wr
+  have e := env_crFrame L dataW E f (h.bp.trans E.esi.symm) (h.sp.trans E.esp.symm) h.rd h.wr
   have ln := (keptSlot L st P A f (d:=lenO) (by decide) (by decide)).trans len
   refine WP.seq (WP.mono (tailTest L e ln hlt) ?_)
   rintro y ⟨zf,ey,m,rd,wr⟩
@@ -444,25 +442,25 @@ theorem decTo_ok (v : GcmImpl) [WSize N v.ctr.scr] {s : State} {off : Nat} {ciph
     refine WP.seq (WP.mono (keyStream_ok v L ey rounds cipher' ct (by have a := aligned (by omega_using [hk]); omega_using [a])
       (k:=n%16) (by omega_using []) hk) ?_)
     intro z k₁
-    have k : KeyStreamPost N C St W SP ciph icb (off+16*(n/16)) (n%16) u z :=
+    have kp : KeyStreamPost N C St W SP ciph icb (off+16*(n/16)) (n%16) u z :=
       ⟨k₁.env,k₁.rd.trans rd,k₁.wr.trans wr,by rw [←m]; exact k₁.frame,k₁.ctr,k₁.xor⟩
-    have sf := f.trans (ksFrame_crFrame L rfl k.frame (D:=T) (n:=n))
-    have access := afterAccess L st P A (k.rd.trans h.rd) (k.wr.trans h.wr) sf
-    refine WP.mono (xorTail_ok L st k.env P access ((keptSlot L st P A sf (by decide) (by decide)).trans src)
+    have sf := f.trans (ksFrame_crFrame L rfl kp.frame (D:=T) (n:=n))
+    have access := afterAccess L st P A (kp.rd.trans h.rd) (kp.wr.trans h.wr) sf
+    refine WP.mono (xorTail_ok L st wsp kp.env P access ((keptSlot L st P A sf (by decide) (by decide)).trans src)
         ((keptSlot L st P A sf (by decide) (by decide)).trans len) hlt hk words) ?_
-    rintro t ⟨mem,bp,si,sp,r',w'⟩
-    exact tailResult L st P A h z k mem bp si sp r' w' hk
+    rintro t ⟨mem,bp,sp,r',w'⟩
+    exact tailResult L st P A h z kp mem bp sp r' w' hk
 
 omit P st in
 /-- The empty remainder can contain a wrapped one-past-end input or output
 pointer on IA-32. Its value is never used as a memory address. -/
-theorem decTo_empty (v : GcmImpl) {s : State} (e : Env N C St W SP s) (len : slotv s.mem W lenO = 0) :
-    WP isa (Open.decTo v.callees v.callees.ctr) s fun t =>
-      t.mem = s.mem ∧ t.gpr .ebp = W ∧ t.gpr .esi = St ∧ t.gpr .esp = SP ∧ t.rd = s.rd ∧ t.wr = s.wr := by
-  refine WP.seq (WP.seq (WP.of_runBlock ⟨_,by xrun [e.ebp,L.aW,e.wIn',len],?_⟩))
+theorem decTo_empty (v : GcmImpl) {s : State} {wb : List Instr} (e : Env N C St W SP s) (len : slotv s.mem W lenO = 0) :
+    WP isa (Open.decTo v.callees v.callees.ctr wb) s fun t =>
+      t.mem = s.mem ∧ t.gpr .esi = W ∧ t.gpr .esp = SP ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  refine WP.seq (WP.seq (WP.of_runBlock ⟨_,by xrun [e.esi,L.aW,e.wIn',len],?_⟩))
   refine WP.ite true rfl (fun _ => WP.block_nil ?_) (fun h => nomatch h)
-  refine WP.seq (WP.of_runBlock ⟨_,by xrun [Open.tailLen,e.ebp,L.aW,e.wIn',len],?_⟩)
-  exact WP.ite true rfl (fun _ => WP.block_nil ⟨rfl,e.ebp,e.esi,e.esp,rfl,rfl⟩) (fun h => nomatch h)
+  refine WP.seq (WP.of_runBlock ⟨_,by xrun [Open.tailLen,e.esi,L.aW,e.wIn',len],?_⟩)
+  exact WP.ite true rfl (fun _ => WP.block_nil ⟨rfl,e.esi,e.esp,rfl,rfl⟩) (fun h => nomatch h)
 
 end
 end VG.Proof.AesGcm.X86.DirectGather

@@ -32,7 +32,7 @@ open VG.Spec.Aes (bytesAt)
 open VG.Spec.Ocb (Block blockAtMem lAt ntz)
 open VG.Proof.Ocb (offAt)
 open VG.Impl.AesGcm.X86 (at_ imm slot)
-open VG.Proof.AesGcm.X86 (w64 w64_add slotv slotv_eq runBlock_app_of in_off toNat_w64 add_ofNat_assoc32
+open VG.Proof.AesGcm.X86 (readW_writeW_off w64 w64_add slotv slotv_eq runBlock_app_of in_off toNat_w64 add_ofNat_assoc32
   toNat_ofNat32)
 
 /-- The XOR of the blocks at `P` and `Q`, stored at `D` as four words. -/
@@ -71,7 +71,8 @@ structure ABuf (p : Prm) (s : State) (A : BitVec 32) (k : Nat) : Prop where
 /-- The regions `hashFill` writes, for slot `i` of the buffer. -/
 abbrev fillR (p : Prm) (i : Nat) : List Region :=
   [⟨w64 p.W + BitVec.ofNat 64 lO, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 kO, 4⟩, ⟨w64 p.W + BitVec.ofNat 64 ohO, 16⟩,
-    ⟨w64 p.W + BitVec.ofNat 64 (bufO + 16 * i), 16⟩, ⟨w64 p.W + BitVec.ofNat 64 fpO, 4⟩]
+    ⟨w64 p.W + BitVec.ofNat 64 (bufO + 16 * i), 16⟩, ⟨w64 p.W + BitVec.ofNat 64 fpO, 4⟩,
+    ⟨w64 p.W + BitVec.ofNat 64 pO, 4⟩]
 
 /-- What one `hashFill` leaves. -/
 structure FillPost (p : Prm) (A : BitVec 32) (l : Block) (j i c : Nat) (t t' : State) : Prop where
@@ -80,17 +81,17 @@ structure FillPost (p : Prm) (A : BitVec 32) (l : Block) (j i c : Nat) (t t' : S
   buf : blockAtMem t'.mem (w64 p.W + BitVec.ofNat 64 (bufO + 16 * i)) =
     blockAtMem t.mem (w64 (A + BitVec.ofNat 32 (16 * (j + i)))) ^^^ offAt 0 l (j + i + 1)
   fp : slotv t'.mem p.W fpO = p.W + BitVec.ofNat 32 (bufO + 16 * (i + 1))
-  esi : t'.gpr .esi = A + BitVec.ofNat 32 (16 * (j + i + 1))
+  ptr : slotv t'.mem p.W pO = A + BitVec.ofNat 32 (16 * (j + i + 1))
   edi : t'.gpr .edi = BitVec.ofNat 32 (j + i + 2)
   ebx : t'.gpr .ebx = BitVec.ofNat 32 (c - (i + 1))
   zf : t'.zf = some (decide (i + 1 = c))
-  gpr : ∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edx → r ≠ .esi → r ≠ .edi → t'.gpr r = t.gpr r
+  gpr : ∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edx → r ≠ .edi → t'.gpr r = t.gpr r
   rd : t'.rd = t.rd
   wr : t'.wr = t.wr
 
 theorem hashFill_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {A : BitVec 32} {l : Block} {j i c : Nat}
     (hi : i < c) (hc : c ≤ 8) (hj : j + i + 2 < 2 ^ 32)
-    (hdi : t.gpr .edi = BitVec.ofNat 32 (j + i + 1)) (hsi : t.gpr .esi = A + BitVec.ofNat 32 (16 * (j + i)))
+    (hdi : t.gpr .edi = BitVec.ofNat 32 (j + i + 1)) (hsi : slotv t.mem p.W pO = A + BitVec.ofNat 32 (16 * (j + i)))
     (hbx : t.gpr .ebx = BitVec.ofNat 32 (c - i)) (hfp : slotv t.mem p.W fpO = p.W + BitVec.ofNat 32 (bufO + 16 * i))
     (hl0 : blockAtMem t.mem (w64 p.W + BitVec.ofNat 64 l0O) = lAt l 0)
     (hoh : blockAtMem t.mem (w64 p.W + BitVec.ofNat 64 ohO) = offAt 0 l (j + i))
@@ -100,7 +101,7 @@ theorem hashFill_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {A : BitVec 
   refine WP.seq (WP.mono (lNtz_ok L E (by omega_arith) (by omega_arith) hdi hl0) fun t₁ P₁ => ?_)
   obtain E₁ := P₁.env L E
   obtain ⟨t₂, run₂, m₂, g₂, rd₂, wr₂⟩ := xor16W_ok L E₁ (s := lO) (d := ohO) (by decide) (by decide) (.inl (by decide))
-  obtain E₂ : Env p t₂ := E₁.mut L (by rw [g₂ _ (by decide), E₁.ebp]) (by rw [g₂ _ (by decide), E₁.esp]) rd₂ wr₂
+  obtain E₂ : Env p t₂ := E₁.mut L (by rw [g₂ _ (by decide), E₁.esi]) (by rw [g₂ _ (by decide), E₁.esp]) rd₂ wr₂
     (frame_toMut (by rw [m₂]; exact xorMem16_frame _ _ _ _ _) fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inr (.inl ⟨by decide, by decide⟩)))
   obtain fa : Frame (fillR p i) t.mem t₁.mem := P₁.frame.mono fun r hr => by
@@ -130,8 +131,11 @@ theorem hashFill_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {A : BitVec 
       rcases hr with rfl | rfl | rfl <;> exact Lay.w_w (by decide) (by decide) (by decide)) (by decide)
   obtain g₂' : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t₂.gpr r = t.gpr r := fun r h₁ h₂ h₃ => by
     rw [g₂ r h₁, P₁.gpr r h₁ h₂ h₃]
-  obtain si₂ : t₂.gpr .esi = A + BitVec.ofNat 32 (16 * (j + i)) := by
-    rw [g₂' _ (by decide) (by decide) (by decide), hsi]
+  obtain si₂ : t₂.mem.readW (w64 p.W + BitVec.ofNat 64 pO) 32 = A + BitVec.ofNat 32 (16 * (j + i)) := by
+    rw [← hsi, slotv_eq]
+    exact f₂.readW (r := ⟨w64 p.W + BitVec.ofNat 64 pO, 4⟩) (Region.contains_self _ _) (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl <;> exact Lay.w_w (by decide) (by decide) (by decide)) (by decide)
   obtain di₂ : t₂.gpr .edi = BitVec.ofNat 32 (j + i + 1) := by rw [g₂' _ (by decide) (by decide) (by decide), hdi]
   obtain bx₂ : t₂.gpr .ebx = BitVec.ofNat 32 (c - i) := by rw [g₂' _ (by decide) (by decide) (by decide), hbx]
   obtain rd₂' : t₂.rd = t.rd := by rw [rd₂, P₁.rd]
@@ -149,21 +153,22 @@ theorem hashFill_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {A : BitVec 
     rw [add_ofNat_assoc32]; exact L.aW (by simp only [bufO]; omega_arith)
   obtain aQ0 : w64 (p.W + BitVec.ofNat 32 (bufO + 16 * i) + BitVec.ofNat 32 0) = w64 p.W + BitVec.ofNat 64 (bufO + 16 * i) := by
     rw [aQ (by decide)]; rfl
-  obtain ⟨t₃, run₃, m₃, si₃, di₃, bx₃, zf₃, g₃, rd₃, wr₃⟩ : ∃ t₃, runBlock isa ([.mov .edx (slot fpO)] ++
-      [0, 4, 8, 12].flatMap (fun k => [.mov .eax (.mem (at_ .esi k)), .alu .xor .eax (slot (ohO + k)),
+  obtain ⟨t₃, run₃, m₃, di₃, bx₃, zf₃, g₃, rd₃, wr₃⟩ : ∃ t₃, runBlock isa ([.mov .edx (slot fpO), .mov .ecx (slot pO)] ++
+      [0, 4, 8, 12].flatMap (fun k => [.mov .eax (.mem (at_ .ecx k)), .alu .xor .eax (slot (ohO + k)),
         .store (at_ .edx k) .eax]) ++
-      [.alu .add .edx (imm 16), .store (at_ .ebp fpO) .edx, .alu .add .esi (imm 16), .alu .add .edi (imm 1),
-       .alu .sub .ebx (imm 1)]) t₂ = some t₃ ∧
-      t₃.mem = (xor2Mem t₂.mem (w64 A') (w64 p.W + BitVec.ofNat 64 ohO)
+      [.alu .add .edx (imm 16), .store (at_ .esi fpO) .edx, .alu .add .ecx (imm 16), .store (at_ .esi pO) .ecx,
+       .alu .add .edi (imm 1), .alu .sub .ebx (imm 1)]) t₂ = some t₃ ∧
+      t₃.mem = ((xor2Mem t₂.mem (w64 A') (w64 p.W + BitVec.ofNat 64 ohO)
         (w64 p.W + BitVec.ofNat 64 (bufO + 16 * i))).writeW (w64 p.W + BitVec.ofNat 64 fpO)
-          (p.W + BitVec.ofNat 32 (bufO + 16 * i) + BitVec.ofNat 32 16) ∧
-      t₃.gpr .esi = A' + BitVec.ofNat 32 16 ∧ t₃.gpr .edi = BitVec.ofNat 32 (j + i + 1) + BitVec.ofNat 32 1 ∧
+          (p.W + BitVec.ofNat 32 (bufO + 16 * i) + BitVec.ofNat 32 16)).writeW (w64 p.W + BitVec.ofNat 64 pO)
+          (A' + BitVec.ofNat 32 16) ∧
+      t₃.gpr .edi = BitVec.ofNat 32 (j + i + 1) + BitVec.ofNat 32 1 ∧
       t₃.gpr .ebx = BitVec.ofNat 32 (c - i) - BitVec.ofNat 32 1 ∧
       t₃.zf = some (BitVec.ofNat 32 (c - i) - BitVec.ofNat 32 1 == 0) ∧
-      (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .edx → r ≠ .esi → r ≠ .edi → t₃.gpr r = t₂.gpr r) ∧
+      (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edx → r ≠ .edi → t₃.gpr r = t₂.gpr r) ∧
       t₃.rd = t₂.rd ∧ t₃.wr = t₂.wr := by
-    refine ⟨_, by grun [List.flatMap_cons, List.flatMap_nil, E₂.ebp, L.aW, E₂.perm.wR, E₂.perm.wW, hfp₂, si₂, di₂,
-      bx₂, aA, aA0, rA, rA0, aQ, aQ0, (readW_XW L hAk hA.w)], ?_, by gregs [si₂], by gregs [di₂], by gregs [bx₂],
+    refine ⟨_, by grun [List.flatMap_cons, List.flatMap_nil, E₂.esi, L.aW, E₂.perm.wR, E₂.perm.wW, hfp₂, si₂, di₂,
+      bx₂, aA, aA0, rA, rA0, aQ, aQ0, (readW_XW L hAk hA.w)], ?_, by gregs [di₂], by gregs [bx₂],
       by gmems [bx₂], fun r h₁ h₂ h₃ h₄ h₅ => by gregs [h₁, h₂, h₃, h₄, h₅], by gmems [], by gmems []⟩
     gmems [(readW_XW L hAk hA.w)]
     simp only [xor2Mem, Proof.Cmac.store4, add_ofNat_assoc, Nat.add_zero, Nat.reduceAdd,
@@ -175,31 +180,44 @@ theorem hashFill_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {A : BitVec 
   obtain fF : ∀ (M : Mem) (v : BitVec 32), Frame [⟨w64 p.W + BitVec.ofNat 64 fpO, 4⟩] M
       (M.writeW (w64 p.W + BitVec.ofNat 64 fpO) v) :=
     fun M v => (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  obtain fP : ∀ (M : Mem) (v : BitVec 32), Frame [⟨w64 p.W + BitVec.ofNat 64 pO, 4⟩] M
+      (M.writeW (w64 p.W + BitVec.ofNat 64 pO) v) :=
+    fun M v => (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  obtain dP : ∀ {d k : Nat}, d + k ≤ pO ∨ pO + 4 ≤ d → d + k ≤ 2560 →
+      (⟨w64 p.W + BitVec.ofNat 64 d, k⟩ : Region).Disjoint ⟨w64 p.W + BitVec.ofNat 64 pO, 4⟩ :=
+    fun h h' => Lay.w_w h h' (by decide)
   obtain dQ : ∀ {d k : Nat}, d + k ≤ bufO → (⟨w64 p.W + BitVec.ofNat 64 d, k⟩ : Region).Disjoint
       ⟨w64 p.W + BitVec.ofNat 64 (bufO + 16 * i), 16⟩ := fun h => by
     simp only [bufO] at h ⊢; exact Lay.w_w (.inl (by omega_arith)) (by omega_arith) (by omega_arith)
   obtain dF : ∀ {d k : Nat}, d + k ≤ fpO ∨ fpO + 4 ≤ d → d + k ≤ 2560 →
       (⟨w64 p.W + BitVec.ofNat 64 d, k⟩ : Region).Disjoint ⟨w64 p.W + BitVec.ofNat 64 fpO, 4⟩ :=
     fun h h' => Lay.w_w h h' (by decide)
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r h₁ h₂ h₃ h₄ h₅ h₆ => ?_, by rw [rd₃, rd₂'], by rw [wr₃, wr₂']⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r h₁ h₂ h₃ h₄ h₅ => ?_, by rw [rd₃, rd₂'], by rw [wr₃, wr₂']⟩
   · rw [m₃]
-    exact (fr₂.trans ((fQ _).mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp)).trans
-      ((fF _ _).mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp)
-  · rw [m₃, Proof.Ocb.blockAtMem_frame (fF _ _) (fun r hr => by
+    exact ((fr₂.trans ((fQ _).mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp)).trans
+      ((fF _ _).mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp)).trans
+      ((fP _ _).mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp)
+  · rw [m₃, Proof.Ocb.blockAtMem_frame (fP _ _) (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact dP (by decide) (by decide)),
+      Proof.Ocb.blockAtMem_frame (fF _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact dF (by decide) (by decide)),
       Proof.Ocb.blockAtMem_frame (fQ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact dQ (by decide)), oh₂]
-  · rw [m₃, Proof.Ocb.blockAtMem_frame (fF _ _) (fun r hr => by
+  · rw [m₃, Proof.Ocb.blockAtMem_frame (fP _ _) (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact dP (.inr (by simp only [pO, bufO]; omega_arith))
+        (by simp only [bufO]; omega_arith)),
+      Proof.Ocb.blockAtMem_frame (fF _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact dF (.inr (by simp only [fpO, bufO]; omega_arith)) (by simp only [bufO]; omega_arith)),
       xor2Mem_block, oh₂, Proof.Ocb.blockAtMem_frame f₂ (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl <;> exact hA.w.sub_right (Lay.wSub (by decide))), hA']
-  · rw [slotv_eq, m₃, Mem.readW_writeW_self32, add_ofNat_assoc32, show bufO + 16 * i + 16 = bufO + 16 * (i + 1) by omega_arith]
-  · rw [si₃, ← hA', add_ofNat_assoc32, show 16 * (j + i) + 16 = 16 * (j + i + 1) by omega_arith]
+  · rw [slotv_eq, m₃, readW_writeW_off _ _ _ (.inr (by decide)) (by decide) (by decide), Mem.readW_writeW_self32,
+      add_ofNat_assoc32, show bufO + 16 * i + 16 = bufO + 16 * (i + 1) by omega_arith]
+  · rw [slotv_eq, m₃, Mem.readW_writeW_self32, ← hA', add_ofNat_assoc32, show 16 * (j + i) + 16 = 16 * (j + i + 1) by omega_arith]
   · rw [di₃, ← BitVec.ofNat_add]
   · rw [bx₃, sub1_32 (by omega_arith) (by omega_arith), show c - i - 1 = c - (i + 1) by omega_arith]
   · rw [zf₃, sub1_32 (by omega_arith) (by omega_arith), beq_zero32 (by omega_arith)]; congr 2; exact propext ⟨fun h => by omega_arith,
       fun h => by omega_arith⟩
-  · rw [g₃ r h₁ h₂ h₄ h₅ h₆, g₂' r h₁ h₃ h₄]
+  · rw [g₃ r h₁ h₂ h₃ h₄ h₅, g₂' r h₁ h₃ h₄]
 
 end VG.Proof.AesOcb.X86

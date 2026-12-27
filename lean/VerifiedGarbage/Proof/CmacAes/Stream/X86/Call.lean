@@ -130,13 +130,29 @@ open VG.Proof.CmacAes.X86 (updateX86 subkeysX86 finalizeX86 update_wp subkeys_wp
 
 /-! ## The stack -/
 
-/-- The registers `call6` pushes. -/
-abbrev rs6 : List Reg := [.edi, .esi, .ebx, .edx, .ecx, .eax]
+/-- Which of `esi` and `edi` holds the working space, the last of the six
+arguments of `vg_cmac_aes_update` or `vg_cmac_aes_finalize`; the other holds
+the argument before it. `call6` has it in `edi`. -/
+inductive ScrReg | edi | esi
+
+/-- The register that holds the working space. -/
+abbrev ScrReg.reg : ScrReg → Reg
+  | .edi => .edi
+  | .esi => .esi
+
+/-- The register that holds the argument before the working space. -/
+abbrev ScrReg.other : ScrReg → Reg
+  | .edi => .esi
+  | .esi => .edi
+
+/-- The registers a call of six arguments pushes, with the working space in
+`w`'s register: `call6`'s for `.edi`. -/
+abbrev rs6 (w : ScrReg := .edi) : List Reg := [w.reg, w.other, .ebx, .edx, .ecx, .eax]
 
 /-- The registers `call4` pushes. -/
 abbrev rs4 : List Reg := [.ebx, .edx, .ecx, .eax]
 
-theorem hrs6 : Reg.esp ∉ rs6 := by decide
+theorem hrs6 (w : ScrReg := .edi) : Reg.esp ∉ rs6 w := by cases w <;> decide
 theorem hrs4 : Reg.esp ∉ rs4 := by decide
 
 /-- A callee's return address, `k + 4` bytes below `esp`. -/
@@ -189,14 +205,14 @@ theorem ek_stack : stackUse v.expand.code = 0 := v.expandStack
 
 /-- What a call of `vg_cmac_aes_update` needs: the key schedule `W`, the
 chaining value `C`, `n` blocks at `D`, the working space `S` and the rounds
-`R`, in `eax`, `ecx`, `edx`, `ebx`, `esi` and `edi`. -/
-structure UArgs (s : State) (W C D S : BitVec 32) (R n : Nat) : Prop where
+`R`, in `eax`, `ecx`, `edx`, `ebx`, `w.other` and `w.reg`. -/
+structure UArgsW (w : ScrReg) (s : State) (W C D S : BitVec 32) (R n : Nat) : Prop where
   eax : s.gpr .eax = W
   ecx : s.gpr .ecx = BitVec.ofNat 32 R
   edx : s.gpr .edx = C
   ebx : s.gpr .ebx = D
-  esi : s.gpr .esi = BitVec.ofNat 32 n
-  edi : s.gpr .edi = S
+  cnt : s.gpr w.other = BitVec.ofNat 32 n
+  scr : s.gpr w.reg = S
   rounds : R = 10 ∨ R = 12 ∨ R = 14
   esp : 60 ≤ (s.gpr .esp).toNat
   hn : 16 * n < 2 ^ 32
@@ -231,26 +247,29 @@ abbrev uRd (E W D : BitVec 32) (n : Nat) : List Region :=
   [⟨W.setWidth 64, 240⟩, ⟨D.setWidth 64, 16 * n⟩, ⟨(E - BitVec.ofNat 32 24).setWidth 64, 24⟩]
 abbrev uWr (C S : BitVec 32) : List Region := [⟨C.setWidth 64, 16⟩, ⟨S.setWidth 64, 2176⟩]
 
-namespace UArgs
-variable {s : State} {W C D S : BitVec 32} {R n : Nat} (h : UArgs s W C D S R n)
+/-- `UArgsW` with the working space in `edi`, as `call6` passes it. -/
+abbrev UArgs := UArgsW .edi
+
+namespace UArgsW
+variable {w : ScrReg} {s : State} {W C D S : BitVec 32} {R n : Nat} (h : UArgsW w s W C D S R n)
 include h
 
-theorem fit : 4 * rs6.length + 4 ≤ (s.gpr .esp).toNat := by have := h.esp; simp only [List.length_cons, List.length_nil]; omega_arith
+theorem fit : 4 * (rs6 w).length + 4 ≤ (s.gpr .esp).toNat := by have := h.esp; simp only [List.length_cons, List.length_nil]; omega_arith
 
-theorem args : arg (pushed rs6 s).callEntry 0 = W ∧ arg (pushed rs6 s).callEntry 1 = BitVec.ofNat 32 R ∧
-    arg (pushed rs6 s).callEntry 2 = C ∧ arg (pushed rs6 s).callEntry 3 = D ∧
-    arg (pushed rs6 s).callEntry 4 = BitVec.ofNat 32 n ∧ arg (pushed rs6 s).callEntry 5 = S := by
+theorem args : arg (pushed (rs6 w) s).callEntry 0 = W ∧ arg (pushed (rs6 w) s).callEntry 1 = BitVec.ofNat 32 R ∧
+    arg (pushed (rs6 w) s).callEntry 2 = C ∧ arg (pushed (rs6 w) s).callEntry 3 = D ∧
+    arg (pushed (rs6 w) s).callEntry 4 = BitVec.ofNat 32 n ∧ arg (pushed (rs6 w) s).callEntry 5 = S := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  rw [callEntry_arg h.fit hrs6 (by decide)] <;> simp [h.eax, h.ecx, h.edx, h.ebx, h.esi, h.edi]
+  rw [callEntry_arg h.fit (hrs6 w) (by simp)] <;> simp [h.eax, h.ecx, h.edx, h.ebx, h.cnt, h.scr]
 
-theorem callPre : CallPre updateX86 rs6 (uRd (s.gpr .esp) W D n) (uWr C S) s := by
+theorem callPre : CallPre updateX86 (rs6 w) (uRd (s.gpr .esp) W D n) (uWr C S) s := by
   obtain ⟨a0, a1, a2, a3, a4, a5⟩ := h.args
   have hR := toNat_rounds h.rounds
   have hN : (BitVec.ofNat 32 n).toNat = n := eq_ofNat rfl (by have := h.hn; omega_arith)
   have he := h.esp
-  have eA : argAddr (pushed rs6 s).callEntry 0 = (s.gpr .esp - BitVec.ofNat 32 24).setWidth 64 := by
+  have eA : argAddr (pushed (rs6 w) s).callEntry 0 = (s.gpr .esp - BitVec.ofNat 32 24).setWidth 64 := by
     rw [callEntry_argAddr0]; rfl
-  have eSp : (pushed rs6 s).callEntry.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (24 + 4) := by
+  have eSp : (pushed (rs6 w) s).callEntry.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (24 + 4) := by
     rw [callEntry_esp']; rfl
   have bA : Region.Sub (below (s.gpr .esp) 24) (below (s.gpr .esp) 60) := below_sub (by omega_arith) he
   have bR := sub_ret (E := s.gpr .esp) (k := 24) (b := 60) (by omega_arith) he
@@ -278,33 +297,33 @@ theorem callPre : CallPre updateX86 rs6 (uRd (s.gpr .esp) W D n) (uWr C S) s := 
     obtain ⟨r', hr', hc'⟩ := h.writes a k hi
     exact ⟨r', List.mem_cons_of_mem _ hr', hc'⟩
 
-end UArgs
+end UArgsW
 
-theorem upd_call {s : State} {W C D S : BitVec 32} {R n : Nat} (h : UArgs s W C D S R n) :
-    WP isa (call6 ("vg_cmac_aes_update" ++ v.suffix) (Impl.CmacAes.X86.update v.callee)) s (UPost s W C D S R n) := by
+theorem upd_call {w : ScrReg} {s : State} {W C D S : BitVec 32} {R n : Nat} (h : UArgsW w s W C D S R n) :
+    WP isa (.frame (.push (rs6 w)) (.call ("vg_cmac_aes_update" ++ v.suffix) (Impl.CmacAes.X86.update v.callee)) (.pop .eax 6)) s (UPost s W C D S R n) := by
   have hR := toNat_rounds h.rounds
   have hN : (BitVec.ofNat 32 n).toNat = n := eq_ofNat rfl (by have := h.hn; omega_arith)
   have hRb : 16 * (R + 1) ≤ 240 := by rcases h.rounds with h | h | h <;> omega_arith
   have he := h.esp
   have hst := upd_stack v
-  refine WP.callWith (rs := rs6) (k := updateX86) (fun _ hs => update_wp v hs) (upd_nosp v) (by simp) hrs6
+  refine WP.callWith (rs := rs6 w) (k := updateX86) (fun _ hs => update_wp v hs) (upd_nosp v) (by simp) (hrs6 w)
     (by simp only [List.length_cons, List.length_nil]; omega_using [hst, he]) h.callPre
     fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
   obtain ⟨a0, a1, a2, a3, a4, -⟩ := h.args
   obtain f' := Frame.below_mono (b := 60) f' (by simp only [List.length_cons, List.length_nil]; omega_using [hst]) he
   refine ⟨rd', wr', cs', f'.mono fun r hr => by simpa using hr, ?_⟩
   have keep : ∀ {p : BitVec 32} {k : Nat}, (below (s.gpr .esp) 60).Disjoint ⟨p.setWidth 64, k⟩ → k ≤ 2 ^ 64 →
-      Spec.Aes.bytesAt (pushed rs6 s).callEntry.mem (p.setWidth 64) k = Spec.Aes.bytesAt s.mem (p.setWidth 64) k :=
-    fun hd hk => entry_bytes h.fit hrs6 (by simp) he hd hk
+      Spec.Aes.bytesAt (pushed (rs6 w) s).callEntry.mem (p.setWidth 64) k = Spec.Aes.bytesAt s.mem (p.setWidth 64) k :=
+    fun hd hk => entry_bytes h.fit (hrs6 w) (by simp) he hd hk
   simp only [updateX86, arg_withRegions, State.withRegions_mem, a0, a1, a2, a3, a4, hR, hN] at post
-  rw [← back_bytes (rs := rs6) (by simp) he m₂ h.bC (by decide)] at post
+  rw [← back_bytes (rs := rs6 w) (by simp) he m₂ h.bC (by decide)] at post
   rw [post, Proof.Cmac.Stream.blocksAt_eq, Proof.Cmac.Stream.blocksAt_eq, Proof.CmacAes.X86.ciphAt,
     keep (h.bW.sub_right (Region.sub_prefix hRb)) (by omega_arith), keep h.bC (by decide),
     keep h.bD (by have := h.hn; omega_arith)]
 
-theorem upd_rel {W C D S E : BitVec 32} {R n : Nat} {P : State → State → Prop}
-    (h : ∀ s₁ s₂, P s₁ s₂ → UArgs s₁ W C D S R n ∧ UArgs s₂ W C D S R n ∧ s₁.gpr .esp = E ∧ s₂.gpr .esp = E) :
-    RelCT isa P (call6 ("vg_cmac_aes_update" ++ v.suffix) (Impl.CmacAes.X86.update v.callee)) fun _ _ => True := by
+theorem upd_rel {w : ScrReg} {W C D S E : BitVec 32} {R n : Nat} {P : State → State → Prop}
+    (h : ∀ s₁ s₂, P s₁ s₂ → UArgsW w s₁ W C D S R n ∧ UArgsW w s₂ W C D S R n ∧ s₁.gpr .esp = E ∧ s₂.gpr .esp = E) :
+    RelCT isa P (.frame (.push (rs6 w)) (.call ("vg_cmac_aes_update" ++ v.suffix) (Impl.CmacAes.X86.update v.callee)) (.pop .eax 6)) fun _ _ => True := by
   refine RelCT.callWith (fun _ hs => update_wp v hs) (update_ct v) (uRd E W D n) (uWr C S) fun s₁ s₂ hp => ?_
   obtain ⟨h₁, h₂, e₁, e₂⟩ := h s₁ s₂ hp
   have p₁ := h₁.callPre
@@ -328,14 +347,14 @@ theorem upd_rel {W C D S E : BitVec 32} {R n : Nat} {P : State → State → Pro
 
 /-- What a call of `vg_cmac_aes_finalize` needs: the key schedule and
 subkeys `K`, the state `St`, the `L` last bytes at `P`, the working space
-`S` and the rounds `R`, in `eax`, `ecx`, `edx`, `ebx`, `esi` and `edi`. -/
-structure FArgs (s : State) (K St P S : BitVec 32) (L R : Nat) : Prop where
+`S` and the rounds `R`, in `eax`, `ecx`, `edx`, `ebx`, `w.other` and `w.reg`. -/
+structure FArgsW (w : ScrReg) (s : State) (K St P S : BitVec 32) (L R : Nat) : Prop where
   eax : s.gpr .eax = K
   ecx : s.gpr .ecx = BitVec.ofNat 32 R
   edx : s.gpr .edx = St
   ebx : s.gpr .ebx = P
-  esi : s.gpr .esi = BitVec.ofNat 32 L
-  edi : s.gpr .edi = S
+  cnt : s.gpr w.other = BitVec.ofNat 32 L
+  scr : s.gpr w.reg = S
   rounds : R = 10 ∨ R = 12 ∨ R = 14
   len : L ≤ 16
   esp : 60 ≤ (s.gpr .esp).toNat
@@ -374,26 +393,29 @@ abbrev fRd (E K P : BitVec 32) (L : Nat) : List Region :=
   [⟨K.setWidth 64, 272⟩, ⟨P.setWidth 64, L⟩, ⟨(E - BitVec.ofNat 32 24).setWidth 64, 24⟩]
 abbrev fWr (St S : BitVec 32) : List Region := [⟨St.setWidth 64, 16⟩, ⟨S.setWidth 64, 2176⟩]
 
-namespace FArgs
-variable {s : State} {K St P S : BitVec 32} {L R : Nat} (h : FArgs s K St P S L R)
+/-- `FArgsW` with the working space in `edi`, as `call6` passes it. -/
+abbrev FArgs := FArgsW .edi
+
+namespace FArgsW
+variable {w : ScrReg} {s : State} {K St P S : BitVec 32} {L R : Nat} (h : FArgsW w s K St P S L R)
 include h
 
-theorem fit : 4 * rs6.length + 4 ≤ (s.gpr .esp).toNat := by have := h.esp; simp only [List.length_cons, List.length_nil]; omega_arith
+theorem fit : 4 * (rs6 w).length + 4 ≤ (s.gpr .esp).toNat := by have := h.esp; simp only [List.length_cons, List.length_nil]; omega_arith
 
-theorem args : arg (pushed rs6 s).callEntry 0 = K ∧ arg (pushed rs6 s).callEntry 1 = BitVec.ofNat 32 R ∧
-    arg (pushed rs6 s).callEntry 2 = St ∧ arg (pushed rs6 s).callEntry 3 = P ∧
-    arg (pushed rs6 s).callEntry 4 = BitVec.ofNat 32 L ∧ arg (pushed rs6 s).callEntry 5 = S := by
+theorem args : arg (pushed (rs6 w) s).callEntry 0 = K ∧ arg (pushed (rs6 w) s).callEntry 1 = BitVec.ofNat 32 R ∧
+    arg (pushed (rs6 w) s).callEntry 2 = St ∧ arg (pushed (rs6 w) s).callEntry 3 = P ∧
+    arg (pushed (rs6 w) s).callEntry 4 = BitVec.ofNat 32 L ∧ arg (pushed (rs6 w) s).callEntry 5 = S := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  rw [callEntry_arg h.fit hrs6 (by decide)] <;> simp [h.eax, h.ecx, h.edx, h.ebx, h.esi, h.edi]
+  rw [callEntry_arg h.fit (hrs6 w) (by simp)] <;> simp [h.eax, h.ecx, h.edx, h.ebx, h.cnt, h.scr]
 
-theorem callPre : CallPre finalizeX86 rs6 (fRd (s.gpr .esp) K P L) (fWr St S) s := by
+theorem callPre : CallPre finalizeX86 (rs6 w) (fRd (s.gpr .esp) K P L) (fWr St S) s := by
   obtain ⟨a0, a1, a2, a3, a4, a5⟩ := h.args
   have hR := toNat_rounds h.rounds
   have hL : (BitVec.ofNat 32 L).toNat = L := eq_ofNat rfl (by have := h.len; omega_arith)
   have he := h.esp
-  have eA : argAddr (pushed rs6 s).callEntry 0 = (s.gpr .esp - BitVec.ofNat 32 24).setWidth 64 := by
+  have eA : argAddr (pushed (rs6 w) s).callEntry 0 = (s.gpr .esp - BitVec.ofNat 32 24).setWidth 64 := by
     rw [callEntry_argAddr0]; rfl
-  have eSp : (pushed rs6 s).callEntry.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (24 + 4) := by
+  have eSp : (pushed (rs6 w) s).callEntry.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (24 + 4) := by
     rw [callEntry_esp']; rfl
   have bA : Region.Sub (below (s.gpr .esp) 24) (below (s.gpr .esp) 60) := below_sub (by omega_arith) he
   have bR := sub_ret (E := s.gpr .esp) (k := 24) (b := 60) (by omega_arith) he
@@ -421,25 +443,25 @@ theorem callPre : CallPre finalizeX86 rs6 (fRd (s.gpr .esp) K P L) (fWr St S) s 
     obtain ⟨r', hr', hc'⟩ := h.writes a k hi
     exact ⟨r', List.mem_cons_of_mem _ hr', hc'⟩
 
-end FArgs
+end FArgsW
 
-theorem fin_call {s : State} {K St P S : BitVec 32} {L R : Nat} (h : FArgs s K St P S L R) :
-    WP isa (call6 ("vg_cmac_aes_finalize" ++ v.suffix) (Impl.CmacAes.X86.finalize v.callee)) s (FPost s K St P S L R) := by
+theorem fin_call {w : ScrReg} {s : State} {K St P S : BitVec 32} {L R : Nat} (h : FArgsW w s K St P S L R) :
+    WP isa (.frame (.push (rs6 w)) (.call ("vg_cmac_aes_finalize" ++ v.suffix) (Impl.CmacAes.X86.finalize v.callee)) (.pop .eax 6)) s (FPost s K St P S L R) := by
   have hR := toNat_rounds h.rounds
   have hL : (BitVec.ofNat 32 L).toNat = L := eq_ofNat rfl (by have := h.len; omega_arith)
   have hRb : 16 * (R + 1) ≤ 272 := by rcases h.rounds with h | h | h <;> omega_arith
   have he := h.esp
-  refine WP.callWith (rs := rs6) (k := finalizeX86) (fun _ hs => finalize_wp v hs) (fin_nosp v) (by simp) hrs6
+  refine WP.callWith (rs := rs6 w) (k := finalizeX86) (fun _ hs => finalize_wp v hs) (fin_nosp v) (by simp) (hrs6 w)
     (by rw [(fin_stack v)]; simp only [List.length_cons, List.length_nil]; omega_arith) h.callPre
     fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
   obtain ⟨a0, a1, a2, a3, a4, -⟩ := h.args
   rw [(fin_stack v)] at f'
   refine ⟨rd', wr', cs', f'.mono fun r hr => by simpa using hr, ?_⟩
   have keep : ∀ {p : Addr} {k : Nat}, (below (s.gpr .esp) 60).Disjoint ⟨p, k⟩ → k ≤ 2 ^ 64 →
-      Spec.Aes.bytesAt (pushed rs6 s).callEntry.mem p k = Spec.Aes.bytesAt s.mem p k :=
-    fun hd hk => entry_bytes h.fit hrs6 (by simp) he hd hk
+      Spec.Aes.bytesAt (pushed (rs6 w) s).callEntry.mem p k = Spec.Aes.bytesAt s.mem p k :=
+    fun hd hk => entry_bytes h.fit (hrs6 w) (by simp) he hd hk
   simp only [finalizeX86, arg_withRegions, State.withRegions_mem, a0, a1, a2, a3, a4, hR, hL] at post
-  rw [← back_bytes (rs := rs6) (by simp) he m₂ h.bSt (by decide)] at post
+  rw [← back_bytes (rs := rs6 w) (by simp) he m₂ h.bSt (by decide)] at post
   intro _ _ hk msg hm hne hst
   have eK := keep (h.bK.sub_right (Region.sub_prefix hRb)) (by omega_arith)
   have eK2 := keep (p := K.setWidth 64 + 240) (k := 32)
@@ -449,9 +471,9 @@ theorem fin_call {s : State} {K St P S : BitVec 32} {L R : Nat} (h : FArgs s K S
   simp only [Proof.CmacAes.X86.ciphAt, eK, eK2, eSt, eP] at post
   exact post hk msg hm hne hst
 
-theorem fin_rel {K St P S E : BitVec 32} {L R : Nat} {Q : State → State → Prop}
-    (h : ∀ s₁ s₂, Q s₁ s₂ → FArgs s₁ K St P S L R ∧ FArgs s₂ K St P S L R ∧ s₁.gpr .esp = E ∧ s₂.gpr .esp = E) :
-    RelCT isa Q (call6 ("vg_cmac_aes_finalize" ++ v.suffix) (Impl.CmacAes.X86.finalize v.callee)) fun _ _ => True := by
+theorem fin_rel {w : ScrReg} {K St P S E : BitVec 32} {L R : Nat} {Q : State → State → Prop}
+    (h : ∀ s₁ s₂, Q s₁ s₂ → FArgsW w s₁ K St P S L R ∧ FArgsW w s₂ K St P S L R ∧ s₁.gpr .esp = E ∧ s₂.gpr .esp = E) :
+    RelCT isa Q (.frame (.push (rs6 w)) (.call ("vg_cmac_aes_finalize" ++ v.suffix) (Impl.CmacAes.X86.finalize v.callee)) (.pop .eax 6)) fun _ _ => True := by
   refine RelCT.callWith (fun _ hs => finalize_wp v hs) (finalize_ct v) (fRd E K P L) (fWr St S) fun s₁ s₂ hp => ?_
   obtain ⟨h₁, h₂, e₁, e₂⟩ := h s₁ s₂ hp
   have p₁ := h₁.callPre

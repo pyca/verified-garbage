@@ -55,13 +55,13 @@ abbrev okVal (m : Mem) (W : BitVec 32) : BitVec 32 :=
 
 theorem cmp_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
     ∃ t', runBlock isa cmp t = some t' ∧ t'.gpr .eax = okVal t.mem p.W ∧ t'.mem = t.mem ∧
-      t'.gpr .ebp = p.W ∧ t'.gpr .esp = p.SP ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
-  refine ⟨_, by grun [Impl.AesGcmSiv.X86.cmp, E.ebp, L.aW, E.perm.wR], ?_, ?_, ?_, ?_, ?_, ?_⟩
+      t'.gpr .esi = p.W ∧ t'.gpr .esp = p.SP ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
+  refine ⟨_, by grun [Impl.AesGcmSiv.X86.cmp, E.esi, L.aW, E.perm.wR], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · gregs []
     rw [cmpAdc]
     simp only [okVal, bytes16_eq, BitVec.add_zero, add_ofNat_assoc, Nat.reduceAdd]
   · gmems []
-  · gregs [E.ebp]
+  · gregs [E.esi]
   · gregs [E.esp]
   all_goals gmems []
 
@@ -127,17 +127,17 @@ theorem maskTest_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) :
       [.mov .ebx (imm 0), .alu .sub .ebx (.reg .eax), .mov .ecx (slot lenO), .alu .test .ecx (.reg .ecx)] s =
         some s₁ ∧ s₁.mem = s.mem ∧ s₁.gpr .ebx = 0 - s.gpr .eax ∧
       s₁.gpr .ecx = BitVec.ofNat 32 p.n ∧ s₁.zf = some (decide (p.n = 0)) ∧ s₁.gpr .eax = s.gpr .eax ∧
-      s₁.gpr .ebp = p.W ∧ s₁.gpr .esp = p.SP ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
-    refine ⟨_, by grun [E.ebp, L.aW, E.perm.wR, hlen], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      s₁.gpr .esi = p.W ∧ s₁.gpr .esp = p.SP ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
+    refine ⟨_, by grun [E.esi, L.aW, E.perm.wR, hlen], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rfl
     · gregs []; rfl
     · gregs [hlen]
     · gmems [hlen]; rw [and_self_beq32 hn32]
     · gregs []
-    · gregs [E.ebp]
+    · gregs [E.esi]
     · gregs [E.esp]
     all_goals gmems []
-  exact ⟨s₁, run₁, m₁, bx₁, cx₁, zf₁, ax₁, E.keep (by rw [bp₁, E.ebp]) (by rw [sp₁, E.esp]) rd₁ wr₁ m₁, rd₁, wr₁⟩
+  exact ⟨s₁, run₁, m₁, bx₁, cx₁, zf₁, ax₁, E.keep (by rw [bp₁, E.esi]) (by rw [sp₁, E.esp]) rd₁ wr₁ m₁, rd₁, wr₁⟩
 
 /-- The data's address in `edi`. -/
 theorem maskArgs_ok {p : Prm} (L : Lay p) {s₁ : State} (E₁ : Env p s₁) :
@@ -145,7 +145,7 @@ theorem maskArgs_ok {p : Prm} (L : Lay p) {s₁ : State} (E₁ : Env p s₁) :
       (∀ r, r ≠ .edi → s₂.gpr r = s₁.gpr r) ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
   have hd₁ := E₁.slots.data
   simp only [slotv_eq, dataO] at hd₁
-  exact ⟨_, by grun [E₁.ebp, L.aW, E₁.perm.wR, hd₁], by gmems [], by gregs [hd₁], fun r h => by gregs [h],
+  exact ⟨_, by grun [E₁.esi, L.aW, E₁.perm.wR, hd₁], by gmems [], by gregs [hd₁], fun r h => by gregs [h],
     by gmems [], by gmems []⟩
 
 /-- Every byte of the data ANDed with `0 − eax`, for `eax` 1 or 0. -/
@@ -165,7 +165,7 @@ theorem mask_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) {c : Bool}
   rw [m₁] at m₂
   rw [rd₁] at rd₂
   rw [wr₁] at wr₂
-  have bp₁ := E₁.ebp
+  have bp₁ := E₁.esi
   have sp₁ := E₁.esp
   refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
   have hfD := L.dw

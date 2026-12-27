@@ -54,13 +54,13 @@ theorem stageMask_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) {k v : Nat}
   · subst hk0
     have := bit_bottom32 hv 0
     rw [BitVec.ushiftRight_zero] at this
-    refine ⟨_, by grun [stageMask, E.ebp, L.aW, E.perm.wR, hb], ?_, fun r h₁ h₂ => by gregs [h₁, h₂], by gmems [],
+    refine ⟨_, by grun [stageMask, E.esi, L.aW, E.perm.wR, hb], ?_, fun r h₁ h₂ => by gregs [h₁, h₂], by gmems [],
       by gmems [], by gmems []⟩
     gregs [hb]
     rw [← this]; rfl
   · have := bit_bottom32 hv k
     obtain ck : 1 ≤ k ∧ k ≤ 31 := ⟨by omega_using [hk0], by omega_using [hk]⟩
-    refine ⟨_, by grun [stageMask, hk0, ck, E.ebp, L.aW, E.perm.wR, hb], ?_, fun r h₁ h₂ => by gregs [h₁, h₂],
+    refine ⟨_, by grun [stageMask, hk0, ck, E.esi, L.aW, E.perm.wR, hb], ?_, fun r h₁ h₂ => by gregs [h₁, h₂],
       by gmems [], by gmems [], by gmems []⟩
     gregs [hb]
     rw [← this]; rfl
@@ -77,7 +77,7 @@ theorem stageW_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {a j : Nat} {b
           (slotv t.mem p.W (240 + 4 * j + 4)))) ∧
       (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
   obtain c1 : 1 ≤ 32 - a ∧ 32 - a ≤ 31 := ⟨by omega_using [ha'], by omega_using [ha]⟩
-  refine ⟨_, by grun [stageW, shlEcx, selW, c1, E.ebp, L.aW, E.perm.wR, E.perm.wW], ?_,
+  refine ⟨_, by grun [stageW, shlEcx, selW, c1, E.esi, L.aW, E.perm.wR, E.perm.wW], ?_,
     fun r h₁ h₂ h₃ => by gregs [h₁, h₂, h₃], by gmems [], by gmems []⟩
   gmems [hbx, ror_mask32 _ ha ha', sel_mask32, slotv_eq]
 
@@ -89,7 +89,7 @@ theorem stageL_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {a : Nat} {b :
         (selW' b (slotv t.mem p.W 260) (slotv t.mem p.W 260 <<< a)) ∧
       (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
   obtain c1 : 1 ≤ 32 - a ∧ 32 - a ≤ 31 := ⟨by omega_using [ha'], by omega_using [ha]⟩
-  refine ⟨_, by grun [shlEcx, selW, c1, E.ebp, L.aW, E.perm.wR, E.perm.wW], ?_,
+  refine ⟨_, by grun [shlEcx, selW, c1, E.esi, L.aW, E.perm.wR, E.perm.wW], ?_,
     fun r h₁ h₂ h₃ => by gregs [h₁, h₂, h₃], by gmems [], by gmems []⟩
   gmems [hbx, ror_mask32 _ ha ha', sel_mask32, slotv_eq]
 
@@ -100,7 +100,7 @@ theorem stage32W_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {j : Nat} {b
       t'.mem = t.mem.writeW (w64 p.W + BitVec.ofNat 64 (240 + 4 * j))
         (selW' b (slotv t.mem p.W (240 + 4 * j)) (slotv t.mem p.W (240 + 4 * j + 4))) ∧
       (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
-  refine ⟨_, by grun [stage32W, selW, E.ebp, L.aW, E.perm.wR, E.perm.wW], ?_,
+  refine ⟨_, by grun [stage32W, selW, E.esi, L.aW, E.perm.wR, E.perm.wW], ?_,
     fun r h₁ h₂ h₃ => by gregs [h₁, h₂, h₃], by gmems [], by gmems []⟩
   gmems [hbx, sel_mask32, slotv_eq]
 
@@ -110,7 +110,7 @@ theorem stage32L_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {b : Bool}
     ∃ t', runBlock isa (([.mov .eax (slot (stO + 20)), .mov .ecx (imm 0)] : List Instr) ++ selW 5) t = some t' ∧
       t'.mem = t.mem.writeW (w64 p.W + BitVec.ofNat 64 260) (selW' b (slotv t.mem p.W 260) 0) ∧
       (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
-  refine ⟨_, by grun [selW, E.ebp, L.aW, E.perm.wR, E.perm.wW], ?_,
+  refine ⟨_, by grun [selW, E.esi, L.aW, E.perm.wR, E.perm.wW], ?_,
     fun r h₁ h₂ h₃ => by gregs [h₁, h₂, h₃], by gmems [], by gmems []⟩
   gmems [hbx, sel_mask32, slotv_eq]; rfl
 
@@ -164,7 +164,7 @@ theorem stage_words {p : Prm} (L : Lay p) {s : State} (E : Env p s) {b : Bool}
   obtain step : ∀ {t t' : State}, Env p t → (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t'.gpr r = t.gpr r) →
       t'.rd = t.rd → t'.wr = t.wr → (∃ d, 240 ≤ d ∧ d + 4 ≤ 264 ∧ ∃ v : BitVec 32,
         t'.mem = t.mem.writeW (w64 p.W + BitVec.ofNat 64 d) v) → Env p t' := fun Et g rd wr ⟨d, h₁, h₂, v, hm⟩ =>
-    Et.mut L (by rw [g _ (by decide) (by decide) (by decide), Et.ebp])
+    Et.mut L (by rw [g _ (by decide) (by decide) (by decide), Et.esi])
       (by rw [g _ (by decide) (by decide) (by decide), Et.esp]) rd wr
       (frame_toMut (rs := [⟨w64 p.W + BitVec.ofNat 64 stO, 24⟩]) (by rw [hm]; exact frame_st (Frame.refl _ _) h₁ h₂ v)
         fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inr (.inr (.inl ⟨by decide, by decide⟩))))
@@ -258,7 +258,7 @@ theorem tailW_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {j : Nat} (hj :
         ((slotv t.mem p.W (240 + 4 * j) <<< 8 ||| slotv t.mem p.W (240 + 4 * j + 4) >>> 24) ^^^
           slotv t.mem p.W (240 + 4 * j)) ∧
       (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
-  refine ⟨_, by grun [tailW, shlEcx, E.ebp, L.aW, E.perm.wR, E.perm.wW], ?_,
+  refine ⟨_, by grun [tailW, shlEcx, E.esi, L.aW, E.perm.wR, E.perm.wW], ?_,
     fun r h₁ h₂ h₃ => by gregs [h₁, h₂, h₃], by gmems [], by gmems []⟩
   gmems [ror_mask32 _ (show 0 < 8 by decide) (show 8 < 32 by decide), slotv_eq]
 
@@ -268,23 +268,23 @@ theorem stretch_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) :
       Frame [⟨w64 p.W + BitVec.ofNat 64 stO, 24⟩] s.mem s'.mem ∧
       (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨s₁, run₁, m₁, g₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa ([0, 1, 2, 3].flatMap (fun j =>
-      [.mov .eax (slot (tmpO + 4 * j)), .bswap .eax, .store (at_ .ebp (stO + 4 * j)) .eax])) s = some s₁ ∧
+      [.mov .eax (slot (tmpO + 4 * j)), .bswap .eax, .store (at_ .esi (stO + 4 * j)) .eax])) s = some s₁ ∧
       s₁.mem = (((s.mem.writeW (w64 p.W + BitVec.ofNat 64 240) (byteRev32 (slotv s.mem p.W 112))).writeW
         (w64 p.W + BitVec.ofNat 64 244) (byteRev32 (slotv s.mem p.W 116))).writeW
         (w64 p.W + BitVec.ofNat 64 248) (byteRev32 (slotv s.mem p.W 120))).writeW
         (w64 p.W + BitVec.ofNat 64 252) (byteRev32 (slotv s.mem p.W 124)) ∧
       (∀ r, r ≠ .eax → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
-    refine ⟨_, by grun [List.flatMap_cons, List.flatMap_nil, E.ebp, L.aW, E.perm.wR, E.perm.wW], ?_,
+    refine ⟨_, by grun [List.flatMap_cons, List.flatMap_nil, E.esi, L.aW, E.perm.wR, E.perm.wW], ?_,
       fun r h₁ => by gregs [h₁], by gmems [], by gmems []⟩
     gmems [bswap_eq, slotv_eq]
-  obtain E₁ : Env p s₁ := E.mut L (by rw [g₁ _ (by decide), E.ebp]) (by rw [g₁ _ (by decide), E.esp]) rd₁ wr₁
+  obtain E₁ : Env p s₁ := E.mut L (by rw [g₁ _ (by decide), E.esi]) (by rw [g₁ _ (by decide), E.esp]) rd₁ wr₁
     (frame_toMut (rs := [⟨w64 p.W + BitVec.ofNat 64 stO, 24⟩]) (by
       rw [m₁]
       exact frame_st (frame_st (frame_st (frame_st (Frame.refl _ _) (by decide) (by decide) _) (by decide) (by decide) _)
         (by decide) (by decide) _) (by decide) (by decide) _)
       fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inr (.inr (.inl ⟨by decide, by decide⟩))))
   obtain ⟨s₂, run₂, m₂, g₂, rd₂, wr₂⟩ := tailW_ok L E₁ (j := 0) (by decide)
-  obtain E₂ : Env p s₂ := E₁.mut L (by rw [g₂ _ (by decide) (by decide) (by decide), E₁.ebp])
+  obtain E₂ : Env p s₂ := E₁.mut L (by rw [g₂ _ (by decide) (by decide) (by decide), E₁.esi])
     (by rw [g₂ _ (by decide) (by decide) (by decide), E₁.esp]) rd₂ wr₂
     (frame_toMut (rs := [⟨w64 p.W + BitVec.ofNat 64 stO, 24⟩]) (by
       rw [m₂]; exact frame_st (Frame.refl _ _) (by decide) (by decide) _)
@@ -324,7 +324,7 @@ structure Off0Post (p : Prm) (o : Block) (s s' : State) : Prop where
 /-- A stage keeps the environment and `bottom`. -/
 theorem StagePost.env {p : Prm} (L : Lay p) {b : Bool} {f : BitVec 192 → BitVec 192} {s s' : State}
     (P : StagePost p b f s s') (E : Env p s) : Env p s' :=
-  E.mut L (by rw [P.gpr _ (by decide) (by decide) (by decide) (by decide), E.ebp])
+  E.mut L (by rw [P.gpr _ (by decide) (by decide) (by decide) (by decide), E.esi])
     (by rw [P.gpr _ (by decide) (by decide) (by decide) (by decide), E.esp]) P.rd P.wr
     (frame_toMut P.frame fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inr (.inr (.inl ⟨by decide, by decide⟩))))
@@ -340,7 +340,7 @@ theorem offset0_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) {v : Nat} (hv
     ∃ s', runBlock isa offset0 s = some s' ∧
       Off0Post p ((stretchV (blockAtMem s.mem (w64 p.W + BitVec.ofNat 64 tmpO))).extractLsb' (64 - v) 128) s s' := by
   obtain ⟨s₁, run₁, v₁, f₁, g₁, rd₁, wr₁⟩ := stretch_ok L E
-  obtain E₁ : Env p s₁ := E.mut L (by rw [g₁ _ (by decide) (by decide) (by decide), E.ebp])
+  obtain E₁ : Env p s₁ := E.mut L (by rw [g₁ _ (by decide) (by decide) (by decide), E.esi])
     (by rw [g₁ _ (by decide) (by decide) (by decide), E.esp]) rd₁ wr₁
     (frame_toMut f₁ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inr (.inr (.inl ⟨by decide, by decide⟩))))
@@ -368,8 +368,8 @@ theorem offset0_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) {v : Nat} (hv
       (stretchV (blockAtMem s.mem (w64 p.W + BitVec.ofNat 64 tmpO))).extractLsb' (64 - v) 128 := by
     rw [hw, Proof.Ocb.offset_shl _ (by omega_using [hv])]
   obtain ⟨s₈, run₈, m₈, g₈, rd₈, wr₈⟩ : ∃ s₈, runBlock isa ([0, 1, 2, 3].flatMap (fun j =>
-      [.mov .eax (slot (stO + 4 * j)), .bswap .eax, .store (at_ .ebp (ofsO + 4 * j)) .eax,
-        .store (at_ .ebp (o0O + 4 * j)) .eax])) s₇ = some s₈ ∧
+      [.mov .eax (slot (stO + 4 * j)), .bswap .eax, .store (at_ .esi (ofsO + 4 * j)) .eax,
+        .store (at_ .esi (o0O + 4 * j)) .eax])) s₇ = some s₈ ∧
       s₈.mem = (((((((s₇.mem.writeW (w64 p.W + BitVec.ofNat 64 16) (byteRev32 (slotv s₇.mem p.W 240))).writeW
         (w64 p.W + BitVec.ofNat 64 224) (byteRev32 (slotv s₇.mem p.W 240))).writeW
         (w64 p.W + BitVec.ofNat 64 20) (byteRev32 (slotv s₇.mem p.W 244))).writeW
@@ -379,7 +379,7 @@ theorem offset0_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) {v : Nat} (hv
         (w64 p.W + BitVec.ofNat 64 28) (byteRev32 (slotv s₇.mem p.W 252))).writeW
         (w64 p.W + BitVec.ofNat 64 236) (byteRev32 (slotv s₇.mem p.W 252)) ∧
       (∀ r, r ≠ .eax → s₈.gpr r = s₇.gpr r) ∧ s₈.rd = s₇.rd ∧ s₈.wr = s₇.wr := by
-    refine ⟨_, by grun [List.flatMap_cons, List.flatMap_nil, E₇.ebp, L.aW, E₇.perm.wR, E₇.perm.wW], ?_,
+    refine ⟨_, by grun [List.flatMap_cons, List.flatMap_nil, E₇.esi, L.aW, E₇.perm.wR, E₇.perm.wW], ?_,
       fun r h₁ => by gregs [h₁], by gmems [], by gmems []⟩
     gmems [bswap_eq, slotv_eq]
   obtain blk : ∀ d, d = 16 ∨ d = 224 → blockAtMem s₈.mem (w64 p.W + BitVec.ofNat 64 d) =
@@ -521,7 +521,7 @@ theorem nonce_ok (v : BlocksImpl) {p : Prm} (L : Lay p) {s : State} (E : Env p s
     rcases hr with rfl | rfl
     · exact inW_wR p (.inl (by decide))
     · exact inW_wR p (.inr (.inr (.inl ⟨by decide, by decide⟩)))
-  have E₁ : Env p s₁ := E.mut L (by rw [P₁.gpr _ (by decide) (by decide) (by decide) (by decide), E.ebp])
+  have E₁ : Env p s₁ := E.mut L (by rw [P₁.gpr _ (by decide) (by decide) (by decide) (by decide), E.esi])
     (by rw [P₁.gpr _ (by decide) (by decide) (by decide) (by decide), E.esp]) P₁.rd P₁.wr (wR_mut F₁)
   refine WP.seq (WP.mono (callBlocks_ok (f := Spec.Aes.cipher) v.encOk v.encNosp v.encStack L E₁
     (oneBlock_ok E₁ tmpO) (DReg.w L E₁ (d := tmpO) (n := 1) (by decide) (.inl (by decide)))) fun s₂ P₂ => ?_)
@@ -557,7 +557,7 @@ theorem nonce_ok (v : BlocksImpl) {p : Prm} (L : Lay p) {s : State} (E : Env p s
     · exact inW_wR p (.inl (by decide))
     · exact inW_wR p (.inr (.inr (.inl ⟨by decide, by decide⟩)))
     · exact inW_wR p (.inr (.inr (.inl ⟨by decide, by decide⟩)))
-  have E₃ : Env p s₃ := P₂.env.mut L (by rw [P₃.gpr _ (by decide) (by decide) (by decide) (by decide), P₂.env.ebp])
+  have E₃ : Env p s₃ := P₂.env.mut L (by rw [P₃.gpr _ (by decide) (by decide) (by decide) (by decide), P₂.env.esi])
     (by rw [P₃.gpr _ (by decide) (by decide) (by decide) (by decide), P₂.env.esp]) P₃.rd P₃.wr (wR_mut F₃)
   refine ⟨E₃, F₁.trans (F₂.trans F₃), ?_, ?_, fun {d} h₁ h₂ => ?_, fun r h₁ h₂ h₃ h₄ h₅ => ?_,
     by rw [P₃.rd, P₂.rd, P₁.rd], by rw [P₃.wr, P₂.wr, P₁.wr]⟩

@@ -110,14 +110,15 @@ structure Loaded (N : Nat) (a : Text) (s : State) (icb : Block) (i : Nat) (y : S
 theorem load_ok {icb : Block} {i : Nat} {u : State} (hi : i<a.count) (h : TextAt N a s icb i u) :
     WP isa (.block Impl.AesGcm.X86.DirectGather.nextPiece) u (Loaded N a s icb i) := by
   refine WP.mono (p.descStep hi h) ?_
-  rintro y ⟨m,di,zf,bp,si,sp,rd,wr⟩
+  rintro y ⟨m,di,zf,bp,sp,rd,wr⟩
   have od := p.off_le (Nat.le_of_lt hi)
   have flt := Nat.lt_of_le_of_lt od p.lenLt
   have f : Frame (setupFrame a.W a.SP) u.mem y.mem := by rw [m]; exact setupFrame_ok _ _ _ _ _ _ _ _
   have sl : SetupSlots y.mem a.W a.SP (a.desc i) (a.source s.mem i) a.O (a.off s.mem i) (a.size s.mem i) := by
     rw [m]; exact setupSlots _ _ _ _ _ _ flt p.argW
-  have env := h.env.keep (bp.trans h.env.ebp.symm) (si.trans h.env.esi.symm) (sp.trans h.env.esp.symm)
+  have env := h.env.keep (bp.trans h.env.esi.symm) (sp.trans h.env.esp.symm)
     rd wr (slot_frame f (p.setupSlot (by decide) (by decide) (by decide) (by decide) (by decide)))
+    (slot_frame f (p.setupSlot (by decide) (by decide) (by decide) (by decide) (by decide)))
   obtain p' : a.desc i + 8#32 = a.desc (i+1) := by
     unfold Text.desc atByte
     rw [BitVec.add_assoc,←BitVec.ofNat_add]; congr 2
@@ -141,8 +142,8 @@ structure Advanced (N : Nat) (a : Text) (s : State) (icb : Block) (i : Nat) (z :
   out : bytesAt z.mem (w64 a.O) (a.off s.mem (i+1)) = xorKs (ciphOf s.mem a.C a.rounds) icb 0 (a.buf s.mem (i+1))
 
 theorem advance_ok (v : GcmImpl) [WSize N v.ctr.scr] {icb : Block} {i : Nat} {y : State} (hi : i<a.count) (h : Loaded N a s icb i y) :
-    WP isa (.seq (.ite .e (.block []) Impl.AesGcm.X86.DirectGather.partialHead) (Open.decTo v.callees v.callees.ctr))
-      y (Advanced N a s icb i) := by
+    WP isa (.seq (.ite .e (.block []) Impl.AesGcm.X86.DirectGather.partialHead)
+      (Open.decTo v.callees v.callees.ctr (Open.wAt 52))) y (Advanced N a s icb i) := by
   have ord := p.off_le (Nat.le_of_lt hi)
   have span := p.span hi
   have fit := p.dstFit
@@ -166,7 +167,7 @@ theorem advance_ok (v : GcmImpl) [WSize N v.ctr.scr] {icb : Block} {i : Nat} {y 
     refine WP.mono (processPiece_ok v p.lay rfl pre acc h.args p.argCtx
       (by rw [h.wr]; exact p.spW _ _ ⟨_,List.mem_singleton_self _,Region.contains_self _ _⟩)
       (p.srcOutside i hi).sp (by have f:=p.lenLt; omega_using [f,span]) r
-      (ciph_frame h.frame (p.outsideCtx.frame p.lay (p.ctxDst.sub_right (Region.sub_prefix ord))) r.2) h.ctr) ?_
+      (ciph_frame h.frame (p.outsideCtx.frame p.lay (p.ctxDst.sub_right (Region.sub_prefix ord))) r.2) h.ctr p.wsp) ?_
     intro z done
     have keep {o : Nat} (lo : 128 ≤ o) (fit : o+4 ≤ 240) (sep : o+4 ≤ 168 ∨ 176 ≤ o) :=
       slot_frame done.frame (p.pieceSlot hi nz lo fit sep)
@@ -193,7 +194,7 @@ theorem advance_ok (v : GcmImpl) [WSize N v.ctr.scr] {icb : Block} {i : Nat} {y 
     rw [gl,bytesAt_add,pt,Proof.Gcm.xorKs_append,Proof.Gcm.length_gathered,Nat.zero_add,keepPrev,h.out,out]
 
 theorem countdown {icb : Block} {i : Nat} {z : State} (hi : i<a.count) (h : Advanced N a s icb i z) :
-    WP isa (.block [.mov .ecx (slot tglO),.alu .sub .ecx (imm 1),.store (at_ .ebp tglO) .ecx]) z fun t =>
+    WP isa (.block [.mov .ecx (slot tglO),.alu .sub .ecx (imm 1),.store (at_ .esi tglO) .ecx]) z fun t =>
       TextAt N a s icb (i+1) t ∧ t.zf=some (decide (i+1=a.count)) := by
   have fin := p.off_le (i:=i+1) (by omega_using [hi])
   refine WP.mono (decrement_ok p.lay h.env (by omega_using [hi]) (by have f:=p.countLt; omega_using [hi,f]) h.count) ?_
@@ -203,7 +204,7 @@ theorem countdown {icb : Block} {i : Nat} {z : State} (hi : i<a.count) (h : Adva
   have slot {o : Nat} (d : o+4 ≤ 180 ∨ 184 ≤ o) (lt : o < 2^32) :
       slotv t.mem a.W o = slotv z.mem a.W o := by
     rw [m]; exact readW_writeW_off _ _ _ (b:=180) d lt (by decide)
-  have e := h.env.keep (g .ebp (by decide)) (g .esi (by decide)) (g .esp (by decide)) rd wr (slot (by decide) (by decide))
+  have e := h.env.keep (g .esi (by decide)) (g .esp (by decide)) rd wr (slot (by decide) (by decide)) (slot (by decide) (by decide))
   have stApart (d : Nat) (hd : d+16 ≤ 80) : ∀ r ∈ [⟨w64 a.W+180#64,4⟩],
       (⟨w64 a.st+BitVec.ofNat 64 d,16⟩ : Region).Disjoint r := by
     intro r hr; simp only [List.mem_singleton] at hr; subst hr
@@ -225,11 +226,11 @@ theorem pieces_ok (v : GcmImpl) [WSize N v.ctr.scr] {icb : Block} (ptr : slotv s
     (count : slotv s.mem a.W tglO=BitVec.ofNat 32 a.count) (off : slotv s.mem a.W xlO=0)
     (ctr : CtrS s.mem a.st (ciphOf s.mem a.C a.rounds) icb 0) :
     WP isa (Impl.AesGcm.X86.DirectGather.pieces v.callees) s (TextAt N a s icb a.count) := by
-  refine WP.seq (WP.of_runBlock ⟨_,by xrun [p.env.ebp,p.lay.aW,p.env.wIn',count],?_⟩)
+  refine WP.seq (WP.of_runBlock ⟨_,by xrun [p.env.esi,p.lay.aW,p.env.wIn',count],?_⟩)
   let u := arithFlags (s.setReg .ecx (BitVec.ofNat 32 a.count))
     (BitVec.ofNat 32 a.count &&& BitVec.ofNat 32 a.count) false false
   have start : TextAt N a s icb 0 u :=
-    ⟨⟨p.env.ebp,p.env.esi,p.env.esp,p.env.ctxR,p.env.stW,p.env.wW,p.env.ctx⟩,rfl,rfl,
+    ⟨⟨p.env.esi,p.env.esp,p.env.ctxR,p.env.stW,p.env.wW,p.env.ctx,p.env.st⟩,rfl,rfl,
       by change slotv s.mem a.W rO=a.desc 0; simpa [Text.desc,atByte] using ptr,count,off,Frame.refl _ _,ctr,rfl⟩
   refine WP.ite (decide (a.count=0)) (congrArg some (and_self_beq32 p.countLt)) (fun z => ?_) (fun nz => ?_)
   · have zero : a.count=0 := by simpa using z

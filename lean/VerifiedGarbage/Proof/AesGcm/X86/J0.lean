@@ -124,13 +124,13 @@ theorem st_j0Frame {m m' : Mem} {d k : Nat} (h : Frame [⟨w64 St + BitVec.ofNat
 
 /-- `J₀` of a 12-byte nonce, after `edi := D`. -/
 theorem j012b_ok {D : BitVec 32} {s : State} (he : Env N Ctx St W SP s) (hd : DataOk N St W SP K s D 12)
-    (hdi : s.gpr .edi = D) :
+    (hdi : s.gpr .edi = D) (hbx : s.gpr .ebx = St) :
     ∃ s', runBlock isa [.mov .eax (.mem (at_ .edi 0)), .mov .ecx (.mem (at_ .edi 4)), .mov .edx (.mem (at_ .edi 8)),
-        .store (at_ .esi 0) .eax, .store (at_ .esi 4) .ecx, .store (at_ .esi 8) .edx,
-        .mov .eax (imm 0x01000000), .store (at_ .esi 12) .eax] s = some s' ∧
+        .store (at_ .ebx 0) .eax, .store (at_ .ebx 4) .ecx, .store (at_ .ebx 8) .edx,
+        .mov .eax (imm 0x01000000), .store (at_ .ebx 12) .eax] s = some s' ∧
       s'.mem = store4 s.mem (w64 St) (s.mem.readW (w64 D) 32) (s.mem.readW (w64 D + BitVec.ofNat 64 4) 32)
         (s.mem.readW (w64 D + BitVec.ofNat 64 8) 32) (BitVec.ofNat 32 0x01000000) ∧
-      s'.gpr .ebp = s.gpr .ebp ∧ s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+      s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
       s'.wr = s.wr := by
   have r₀ := in_off hd.rd (show 0 + 4 ≤ 12 by decide) (by decide)
   have r₁ := in_off hd.rd (show 4 + 4 ≤ 12 by decide) (by decide)
@@ -138,22 +138,21 @@ theorem j012b_ok {D : BitVec 32} {s : State} (he : Env N Ctx St W SP s) (hd : Da
   have e₀ : w64 (D + BitVec.ofNat 32 0) = w64 D + BitVec.ofNat 64 0 := hd.ptr (by decide)
   have e₁ : w64 (D + BitVec.ofNat 32 4) = w64 D + BitVec.ofNat 64 4 := hd.ptr (by decide)
   have e₂ : w64 (D + BitVec.ofNat 32 8) = w64 D + BitVec.ofNat 64 8 := hd.ptr (by decide)
-  refine ⟨_, by xrun [hdi, he.esi, e₀, e₁, e₂, r₀, r₁, r₂, L.aS, he.stIn], ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by xrun [hdi, hbx, e₀, e₁, e₂, r₀, r₁, r₂, L.aS, he.stIn], ?_, ?_, ?_, ?_, ?_⟩
   · simp only [mem_setMem, mem_setReg, store4, BitVec.ofNat_eq_ofNat, BitVec.add_zero]
-  · regs []
   · regs []
   · regs []
   all_goals rfl
 
 theorem j012_pc {D : BitVec 32} :
     Pc (fun (m₀ : Mem) s => J0In N Ctx St W SP K D 12 s ∧ s.mem = m₀) j012 (J0Mid N Ctx St W SP K D 12 ·) := by
-  refine Pc.seq (Q := fun m₀ s => (J0In N Ctx St W SP K D 12 s ∧ s.mem = m₀) ∧ s.gpr .edi = D)
-    (Pc.taint [.ebp] (fun m₀ s ⟨h, hm⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.env.ebp, h₂.1.env.ebp]) (by taint_decide)) ?_
+  refine Pc.seq (Q := fun m₀ s => (J0In N Ctx St W SP K D 12 s ∧ s.mem = m₀) ∧ s.gpr .edi = D ∧ s.gpr .ebx = St)
+    (Pc.taint [.esi] (fun m₀ s ⟨h, hm⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.env.esi, h₂.1.env.esi]) (by taint_decide)) ?_
   · have he := h.env
     have hd := h.dO
-    refine WP.of_runBlock ⟨_, by xrun [he.ebp, L.aW, he.wIn', hd], ⟨⟨?_, ?_, ?_, ?_, ?_, h.nlt, ?_⟩, ?_⟩, ?_⟩
-    · exact he.keep (by regs []) (by regs []) (by regs []) (by mems []) (by mems []) (by mems [])
+    refine WP.of_runBlock ⟨_, by xrun [he.esi, L.aW, he.wIn', hd, he.st], ⟨⟨?_, ?_, ?_, ?_, ?_, h.nlt, ?_⟩, ?_⟩, ?_, ?_⟩
+    · exact he.keep (by regs []) (by regs []) (by mems []) (by mems []) (by mems []) (by mems [])
     · mems []; exact h.dO
     · mems []; exact h.nO
     · mems []; exact h.nl
@@ -161,17 +160,20 @@ theorem j012_pc {D : BitVec 32} :
     · exact h.data.of_eq (by mems []) (by mems [])
     · mems []; exact hm
     · regs [hd]
-  refine Pc.taint [.edi, .esi] (fun m₀ s ⟨⟨h, hm⟩, hdi⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
+    · regs []
+  refine Pc.taint [.edi, .ebx] (fun m₀ s ⟨⟨h, hm⟩, hdi, hbx⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
-    · rw [h₁.2, h₂.2]
-    · rw [h₁.1.1.env.esi, h₂.1.1.env.esi]) (by taint_decide)
+    · rw [h₁.2.1, h₂.2.1]
+    · rw [h₁.2.2, h₂.2.2]) (by taint_decide)
   have he := h.env
-  obtain ⟨s', run, m', bp, si, sp, rd, wr⟩ := j012b_ok L he h.data hdi
+  obtain ⟨s', run, m', bp, sp, rd, wr⟩ := j012b_ok L he h.data hdi hbx
   refine WP.of_runBlock ⟨s', run, ?_⟩
   have f : Frame [⟨w64 St + BitVec.ofNat 64 0, 16⟩] s.mem s'.mem := by
     rw [m']; simpa using Cmac.frame_store4 (m := s.mem) (w64 St) _ _ _ _
-  refine ⟨he.keep bp si sp rd wr (slot_frame f fun r hr => by
+  refine ⟨he.keep bp sp rd wr (slot_frame f fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact (L.st_w (by decide) (.inr ⟨by decide, by decide⟩)).symm)
+    (slot_frame f fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact (L.st_w (by decide) (.inr ⟨by decide, by decide⟩)).symm),
     ?_, by rw [← hm]; exact st_j0Frame f (by decide)⟩
   · have hH : Hk s.mem Ctx = Hk m₀ Ctx := by rw [hm]
@@ -193,16 +195,15 @@ theorem initState_ok {D : BitVec 32} {n : Nat} {m₀ : Mem} {s : State} (h : J0M
   generalize hw1 : s.mem.readW (w64 St + BitVec.ofNat 64 4) 32 = w1
   generalize hw2 : s.mem.readW (w64 St + BitVec.ofNat 64 8) 32 = w2
   generalize hw3 : s.mem.readW (w64 St + BitVec.ofNat 64 12) 32 = w3
-  obtain ⟨s', run, m', bp, si, sp, rd, wr⟩ : ∃ s', runBlock isa initState s = some s' ∧
+  obtain ⟨s', run, m', bp, sp, rd, wr⟩ : ∃ s', runBlock isa initState s = some s' ∧
       s'.mem = store4 (store4 s.mem (w64 St + BitVec.ofNat 64 48) w0 w1 w2 (byteRev32 (byteRev32 w3 + 1)))
         (w64 St + BitVec.ofNat 64 16) 0 0 0 0 ∧
-      s'.gpr .ebp = s.gpr .ebp ∧ s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+      s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
       s'.wr = s.wr := by
-    refine ⟨_, by xrun [initState, he.esi, L.aS, e0, i0, i0', he.stIn, he.stIn', readW_writeW_off, hw0, hw1, hw2,
-      hw3], ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨_, by xrun [initState, he.esi, L.aW, he.wIn', he.st, L.aS, e0, i0, i0', he.stIn, he.stIn',
+      readW_writeW_off, hw0, hw1, hw2, hw3], ?_, ?_, ?_, ?_, ?_⟩
     · simp only [mem_setMem, mem_setReg, mem_arithFlags, store4, add_ofNat_assoc, Nat.reduceAdd, bswap_eq]
       rfl
-    · regs []
     · regs []
     · regs []
     all_goals rfl
@@ -220,7 +221,8 @@ theorem initState_ok {D : BitVec 32} {n : Nat} {m₀ : Mem} {s : State} (h : J0M
   have hJ : blockAt s'.mem (w64 St) = blockAt s.mem (w64 St) := by
     have := (blockAt_frame fz d16).trans (blockAt_frame f₄ d48)
     rwa [e0] at this
-  refine ⟨he.keep bp si sp rd wr (slot_frame ff fun r hr =>
+  refine ⟨he.keep bp sp rd wr (slot_frame ff fun r hr =>
+      (kept_j0Frame L r hr).sub_left (Offset.sub _ (by decide) (by decide))) (slot_frame ff fun r hr =>
       (kept_j0Frame L r hr).sub_left (Offset.sub _ (by decide) (by decide))), by rw [hJ, h.j0], ?_, ?_,
     h.frame.trans ff⟩
   · rw [blockAt, m', show store4 _ (w64 St + BitVec.ofNat 64 16) 0 0 0 0 =
@@ -271,8 +273,8 @@ structure J0H (N : Nat) (Ctx St W SP : BitVec 32) (K : Nat) (n : Nat) (x : List 
   frame : Frame (j0Frame N St W SP K) m₀ s.mem
 
 theorem j0z_ok {D : BitVec 32} {n : Nat} {m₀ : Mem} {s : State} (h : J0In N Ctx St W SP K D n s) (hm : s.mem = m₀) :
-    WP isa (.block [.mov .eax (imm 0), .store (at_ .esi 0) .eax, .store (at_ .esi 4) .eax, .store (at_ .esi 8) .eax,
-      .store (at_ .esi 12) .eax, .store (at_ .ebp bO) .eax]) s fun s' =>
+    WP isa (.block [.mov .ebx stS, .mov .eax (imm 0), .store (at_ .ebx 0) .eax, .store (at_ .ebx 4) .eax,
+      .store (at_ .ebx 8) .eax, .store (at_ .ebx 12) .eax, .store (at_ .esi bO) .eax]) s fun s' =>
       AbsIn N Ctx St W SP K D n 0 s' ∧ J0H N Ctx St W SP K n [] m₀ s' ∧ bytesAt s'.mem (w64 D) n = bytesAt m₀ (w64 D) n := by
   have he := h.env
   subst hm
@@ -280,7 +282,7 @@ theorem j0z_ok {D : BitVec 32} {n : Nat} {m₀ : Mem} {s : State} (h : J0In N Ct
       (BitVec.ofNat 32 0)).writeW (w64 St + BitVec.ofNat 64 4) (BitVec.ofNat 32 0)).writeW
       (w64 St + BitVec.ofNat 64 8) (BitVec.ofNat 32 0)).writeW (w64 St + BitVec.ofNat 64 12) (BitVec.ofNat 32 0) := by
     simp only [Cmac.zero4, store4, add_ofNat_assoc]; rfl
-  refine WP.of_runBlock ⟨_, by xrun [he.esi, he.ebp, L.aS, L.aW, he.stIn, he.wIn], ?_⟩
+  refine WP.of_runBlock ⟨_, by xrun [he.esi, he.st, L.aS, L.aW, he.stIn, he.wIn, he.wIn'], ?_⟩
   simp only [mem_setMem, mem_setReg, gpr_setMem, rd_setMem, wr_setMem, rd_setReg, wr_setReg, ← hz]
   generalize hZ : Cmac.zero4 s.mem (w64 St + BitVec.ofNat 64 0) = Z at *
   have fz : Frame [⟨w64 St + BitVec.ofNat 64 0, 16⟩] s.mem Z := by rw [← hZ]; exact Cmac.frame_store4 _ _ _ _ _
@@ -306,9 +308,11 @@ theorem j0z_ok {D : BitVec 32} {n : Nat} {m₀ : Mem} {s : State} (h : J0In N Ct
     · exact h.data.w.sub_right (Lay.wsSub)
     · exact h.data.stk.symm
   have hD := bytesAt_frame hf dZ (by have := h.data.fit; omega_using [this])
-  have he' : Env N Ctx St W SP (setMem ((s.setReg .eax (BitVec.ofNat 32 0)))
+  have he' : Env N Ctx St W SP (setMem ((s.setReg .ebx St).setReg .eax (BitVec.ofNat 32 0))
       (Z.writeW (w64 W + BitVec.ofNat 64 bO) (BitVec.ofNat 32 0))) :=
-    he.keep (by regs []) (by regs []) (by regs []) rfl rfl (by
+    he.keep (by regs []) (by regs []) rfl rfl (by
+      simp only [mem_setMem]; exact slot_frame hf fun r hr =>
+        (kept_j0Frame L r hr).sub_left (Offset.sub _ (by decide) (by decide))) (by
       simp only [mem_setMem]; exact slot_frame hf fun r hr =>
         (kept_j0Frame L r hr).sub_left (Offset.sub _ (by decide) (by decide)))
   refine ⟨⟨he', ?_, ?_, ?_, by decide, h.nlt, h.data.of_eq rfl rfl⟩, ⟨he', ⟨?_, ?_⟩, ?_, ?_, hf⟩, hD⟩
@@ -339,7 +343,7 @@ theorem j0a_pc {D : BitVec 32} {n : Nat} (hnlt : n < 2 ^ 32) :
 theorem J0H.wslot {n : Nat} {x : List Byte} {m₀ : Mem} {s s' : State} (h : J0H N Ctx St W SP K n x m₀ s) {o : Nat}
     (ho₁ : 240 ≤ o) (ho₂ : o + 4 ≤ 768) {v : BitVec 32}
     (hm : s'.mem = s.mem.writeW (w64 W + BitVec.ofNat 64 o) v)
-    (hbp : s'.gpr .ebp = s.gpr .ebp) (hsi : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp)
+    (hsi : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp)
     (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : J0H N Ctx St W SP K n x m₀ s' := by
   have fb : Frame [⟨w64 W + BitVec.ofNat 64 o, 4⟩] s.mem s'.mem := by
     rw [hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
@@ -354,24 +358,24 @@ theorem J0H.wslot {n : Nat} {x : List Byte} {m₀ : Mem} {s s' : State} (h : J0H
       simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inl (by omega_using [ho₁, h₂])) (by omega_using [h₂]) ho₂
   have hk : Hk s'.mem Ctx = Hk s.mem Ctx := blockAt_frame fb fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact L.ctx_w (by decide) (by omega_using [ho₂])
-  refine ⟨h.env.keep hbp hsi hsp hrd hwr (sK (by decide) (by decide)),
+  refine ⟨h.env.keep hsi hsp hrd hwr (sK (by decide) (by decide)) (sK (by decide) (by decide)),
     ⟨by rw [sK (by decide) (by decide)]; exact h.sl.1, by rw [sK (by decide) (by decide)]; exact h.sl.2⟩,
     h.abs.congr (blockAt_frame fb (dS (by decide))) (bytesAt_frame fb (dS (by omega_using [])) (by omega_using [])),
     by rw [hk, h.hk], h.frame.trans hf⟩
 
 theorem j0b_pc {n : Nat} (hnlt : n < 2 ^ 32) {x : Mem → List Byte} :
     Pc (fun (m₀ : Mem) s => J0H N Ctx St W SP K n (x m₀) m₀ s)
-      (.block [.mov .eax (slot nlO), .alu .and .eax (imm 15), .store (at_ .ebp bO) .eax])
+      (.block [.mov .eax (slot nlO), .alu .and .eax (imm 15), .store (at_ .esi bO) .eax])
       (fun m₀ s => J0H N Ctx St W SP K n (x m₀) m₀ s ∧ slotv s.mem W bO = BitVec.ofNat 32 (n % 16)) := by
-  refine Pc.taint [.ebp] (fun m₀ s h => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.ebp, h₂.env.ebp]) (by taint_decide)
+  refine Pc.taint [.esi] (fun m₀ s h => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.esi, h₂.env.esi]) (by taint_decide)
   have he := h.env
   have hn := h.sl.1
   have hand := and15 (BitVec.ofNat 32 n)
   rw [toNat_ofNat32 hnlt] at hand
-  refine WP.of_runBlock ⟨_, by xrun [he.ebp, L.aW, he.wIn, he.wIn', hn], ?_, ?_⟩
+  refine WP.of_runBlock ⟨_, by xrun [he.esi, L.aW, he.wIn, he.wIn', hn], ?_, ?_⟩
   · exact h.wslot L (o := bO) (v := BitVec.ofNat 32 n &&& BitVec.ofNat 32 15) (by decide) (by decide) (by mems [])
-      (by regs []) (by regs []) (by regs []) (by mems []) (by mems [])
+      (by regs []) (by regs []) (by mems []) (by mems [])
   · mems [slotv_eq, hand]
 
 theorem j0c_pc {D : BitVec 32} {n : Nat} :
@@ -409,23 +413,20 @@ theorem j0d_pc {D : BitVec 32} {n : Nat} (hnlt : n < 2 ^ 32) (hn : n ≠ 12) :
 
 theorem j0hash_pc {D : BitVec 32} {n : Nat} (hnlt : n < 2 ^ 32) (hn : n ≠ 12) :
     Pc (fun (m₀ : Mem) s => J0In N Ctx St W SP K D n s ∧ s.mem = m₀) (j0hash vg.callees) (J0Mid N Ctx St W SP K D n ·) := by
-  refine Pc.seq (Pc.taint [.ebp, .esi] (fun m₀ s ⟨h, hm⟩ => j0z_ok L h hm) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · rw [h₁.1.env.ebp, h₂.1.env.ebp]
-    · rw [h₁.1.env.esi, h₂.1.env.esi]) (by taint_decide)) ?_
+  refine Pc.seq (Pc.ldSt L [] (fun m₀ s ⟨h, hm⟩ => j0z_ok L h hm) (fun _ _ h => h.1.env)
+    (fun _ _ _ _ _ _ _ h => by simp at h) (by simp) (by decide) (by taint_decide) (by taint_decide)) ?_
   exact Pc.seq (j0a_pc L hnlt) (Pc.seq (j0b_pc L hnlt (x := fun m₀ => bytesAt m₀ (w64 D) n))
     (Pc.seq (j0c_pc L) (j0d_pc L hnlt hn)))
 
 theorem j0_pc {D : BitVec 32} {n : Nat} :
     Pc (fun (m₀ : Mem) s => J0In N Ctx St W SP K D n s ∧ s.mem = m₀) (j0 vg.callees) (J0Out N Ctx St W SP K D n ·) := by
   refine Pc.seq (Q := fun m₀ s => (J0In N Ctx St W SP K D n s ∧ s.mem = m₀) ∧ s.zf = some (decide (n = 12)))
-    (Pc.taint [.ebp] (fun m₀ s ⟨h, hm⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.env.ebp, h₂.1.env.ebp]) (by taint_decide)) ?_
+    (Pc.taint [.esi] (fun m₀ s ⟨h, hm⟩ => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.env.esi, h₂.1.env.esi]) (by taint_decide)) ?_
   · have he := h.env
     have hl := h.nl
-    refine WP.of_runBlock ⟨_, by xrun [he.ebp, L.aW, he.wIn', hl], ⟨⟨?_, ?_, ?_, ?_, ?_, h.nlt, ?_⟩, ?_⟩, ?_⟩
-    · exact he.keep (by regs []) (by regs []) (by regs []) (by mems []) (by mems []) (by mems [])
+    refine WP.of_runBlock ⟨_, by xrun [he.esi, L.aW, he.wIn', hl], ⟨⟨?_, ?_, ?_, ?_, ?_, h.nlt, ?_⟩, ?_⟩, ?_⟩
+    · exact he.keep (by regs []) (by regs []) (by mems []) (by mems []) (by mems []) (by mems [])
     · mems []; exact h.dO
     · mems []; exact h.nO
     · mems []; exact h.nl
@@ -434,8 +435,8 @@ theorem j0_pc {D : BitVec 32} {n : Nat} :
     · mems []; exact hm
     · mems []; rw [sub_beq32 h.nlt (by decide)]
   refine Pc.seq (Q := fun m₀ s => J0Mid N Ctx St W SP K D n m₀ s) ?_
-    (Pc.taint [.esi] (fun m₀ s h => initState_ok L h) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.env.esi, h₂.env.esi]) (by taint_decide))
+    (Pc.ldSt L [] (fun m₀ s h => initState_ok L h) (fun _ _ h => h.env) (fun _ _ _ _ _ _ _ h => by simp at h)
+      (by simp) (by decide) (by taint_decide) (by taint_decide))
   refine Pc.ite (decide (n = 12)) (fun _ _ h => h.2) (fun ht => ?_) (fun hf => ?_)
   · have h12 : n = 12 := by simpa using ht
     subst h12

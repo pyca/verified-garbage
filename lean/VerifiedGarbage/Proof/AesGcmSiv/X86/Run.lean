@@ -28,7 +28,7 @@ additional data (`al` bytes at `A`), the data (`n` bytes at `D`), the tag
 (16 bytes at `T`), the stack
 pointer and the number of rounds, all 32-bit; how their regions lie, apart
 from each other and from the 32 bytes below `SP` that the calls use
-(`Lay`); what a state may access (`Perm`); and `W` in `ebp`, the stack
+(`Lay`); what a state may access (`Perm`); and `W` in `esi`, the stack
 pointer, and the arguments the entry keeps in `W` (`Env`). The pieces
 write only the parts of `W` in `mutR` (and the data, and the stack below
 `SP`), so they keep the slots and our caller's registers saved in `W`.
@@ -141,10 +141,10 @@ structure Slots (p : Prm) (m : Mem) : Prop where
   len : slotv m p.W Impl.AesGcmSiv.X86.lenO = BitVec.ofNat 32 p.n
   tp : slotv m p.W Impl.AesGcmSiv.X86.tpO = p.T
 
-/-- `W` in `ebp`, the stack pointer, what the state may access, and the
+/-- `W` in `esi`, the stack pointer, what the state may access, and the
 slots. -/
 structure Env (p : Prm) (s : State) : Prop where
-  ebp : s.gpr .ebp = p.W
+  esi : s.gpr .esi = p.W
   esp : s.gpr .esp = p.SP
   perm : Perm p s
   slots : Slots p s.mem
@@ -222,9 +222,9 @@ end Perm
 /-! ## What the pieces write -/
 
 /-- The parts of `W` the pieces write: the blocks at `[0, 128)`, the
-variables at `[176, 184)`, the blocks at `[224, 256)`, and from `512` on. -/
+variables at `[176, 188)`, the blocks at `[224, 256)`, and from `512` on. -/
 abbrev wA (W : BitVec 32) : Region := ⟨w64 W, 128⟩
-abbrev wV (W : BitVec 32) : Region := ⟨w64 W + BitVec.ofNat 64 176, 8⟩
+abbrev wV (W : BitVec 32) : Region := ⟨w64 W + BitVec.ofNat 64 176, 12⟩
 abbrev wB (W : BitVec 32) : Region := ⟨w64 W + BitVec.ofNat 64 224, 32⟩
 abbrev wC (W : BitVec 32) : Region := ⟨w64 W + BitVec.ofNat 64 512, 2304⟩
 
@@ -240,7 +240,7 @@ theorem frame_toMut {p : Prm} {rs : List Region} {m m' : Mem} (hf : Frame rs m m
 
 /-- A part of `W` in `wA`, `wV`, `wB` or `wC`. -/
 theorem inMut_w (p : Prm) {d k : Nat}
-    (h : d + k ≤ 128 ∨ 176 ≤ d ∧ d + k ≤ 184 ∨ 224 ≤ d ∧ d + k ≤ 256 ∨ 512 ≤ d ∧ d + k ≤ 2816) :
+    (h : d + k ≤ 128 ∨ 176 ≤ d ∧ d + k ≤ 188 ∨ 224 ≤ d ∧ d + k ≤ 256 ∨ 512 ≤ d ∧ d + k ≤ 2816) :
     ∃ r' ∈ mutR p, Region.Sub ⟨w64 p.W + BitVec.ofNat 64 d, k⟩ r' := by
   rcases h with h | h | h | h
   · exact ⟨wA p.W, by simp, Offset.sub_base _ h⟩
@@ -280,18 +280,18 @@ theorem SavedAt.mut {p : Prm} (L : Lay p) {m m' : Mem} (hf : Frame (mutR p) m m'
     (h : Proof.AesGcm.X86.SavedAt m p.W s₀) : Proof.AesGcm.X86.SavedAt m' p.W s₀ :=
   h.frame hf (kept_mut L (by decide))
 
-/-- An environment, after code that keeps `ebp`, `esp` and the permissions,
+/-- An environment, after code that keeps `esi`, `esp` and the permissions,
 and changes only `mutR`. -/
-theorem Env.mut {p : Prm} (L : Lay p) {s s' : State} (h : Env p s) (hbp : s'.gpr .ebp = p.W)
+theorem Env.mut {p : Prm} (L : Lay p) {s s' : State} (h : Env p s) (hbp : s'.gpr .esi = p.W)
     (hsp : s'.gpr .esp = p.SP) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hf : Frame (mutR p) s.mem s'.mem) :
     Env p s' :=
   ⟨hbp, hsp, h.perm.of_eq hrd hwr, h.slots.mut L hf⟩
 
-/-- An environment, after code that keeps `ebp`, `esp`, the permissions and
+/-- An environment, after code that keeps `esi`, `esp`, the permissions and
 the memory. -/
-theorem Env.keep {p : Prm} {s s' : State} (h : Env p s) (hbp : s'.gpr .ebp = s.gpr .ebp)
+theorem Env.keep {p : Prm} {s s' : State} (h : Env p s) (hbp : s'.gpr .esi = s.gpr .esi)
     (hsp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hm : s'.mem = s.mem) : Env p s' :=
-  ⟨by rw [hbp, h.ebp], by rw [hsp, h.esp], h.perm.of_eq hrd hwr, by rw [hm]; exact h.slots⟩
+  ⟨by rw [hbp, h.esi], by rw [hsp, h.esp], h.perm.of_eq hrd hwr, by rw [hm]; exact h.slots⟩
 
 /-- The return address, after code that changes only `mutR`. -/
 theorem ret_mut {p : Prm} (L : Lay p) {m m' : Mem} (hf : Frame (mutR p) m m') :
@@ -451,9 +451,9 @@ theorem CT.block_seq {I : State → Prop} {is : List Instr} {c : Prog isa} {F : 
     CT I (.seq (.block is) c) :=
   CT.seq (CT.taint rs hr h) (fun s hs => let ⟨s', r, f⟩ := blk s hs; WP.of_runBlock ⟨s', r, s, hs, f⟩) h₂
 
-/-- `ebp` pinned. -/
-theorem pin_ebp {I : State → Prop} {W : BitVec 32} (h : ∀ s, I s → s.gpr .ebp = W) :
-    ∀ s₁ s₂, I s₁ → I s₂ → ∀ r ∈ [Reg.ebp], s₁.gpr r = s₂.gpr r := fun s₁ s₂ h₁ h₂ r hr => by
+/-- `esi` pinned. -/
+theorem pin_esi {I : State → Prop} {W : BitVec 32} (h : ∀ s, I s → s.gpr .esi = W) :
+    ∀ s₁ s₂, I s₁ → I s₂ → ∀ r ∈ [Reg.esi], s₁.gpr r = s₂.gpr r := fun s₁ s₂ h₁ h₂ r hr => by
   simp only [List.mem_singleton] at hr; subst hr; rw [h _ h₁, h _ h₂]
 
 /-- Two registers pinned. -/

@@ -116,7 +116,7 @@ def finish : Prog isa :=
   .seq (.block xorPre) (.seq (.loop (.block xorBody) .ne) (.block [.alu .sub .edi (.reg .ebx)]))
 
 /-- One group. -/
-def body (b : Blocks) : Prog isa := .seq fill (.seq (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩) finish)
+def body (b : Blocks) : Prog isa := .seq fill (.seq (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .ebp) finish)
 
 /-- The whole function, with `buf` its seventh argument. -/
 def groups (b : Blocks) : Prog isa :=

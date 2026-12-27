@@ -2,6 +2,7 @@ module
 public import VerifiedGarbage.Proof.AesGcm.X86.Env
 meta import VerifiedGarbage.Proof.AesGcm.X86.Env
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 meta import VerifiedGarbage.Impl.AesGcm.X86
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -138,7 +139,7 @@ theorem minLen1_ok {Ctx St W SP : BitVec 32} {K : Nat} (L : Lay N Ctx St W SP K)
       s'.cf = some (decide (n < 16 - b)) ∧ (∀ r, r ≠ .eax → r ≠ .ecx → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   have e16 := ofNat16_sub hb16
-  refine ⟨_, by xrun [he.ebp, L.aW, he.wIn', hn, hb], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by xrun [he.esi, L.aW, he.wIn', hn, hb], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [gpr_setMem, gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, e16]
   · simp only [gpr_setMem, gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq]
   · simp only [cf_setMem, gpr_setMem, cf_arithFlags, gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, e16,
@@ -172,11 +173,11 @@ theorem minLen_ok {Ctx St W SP : BitVec 32} {K : Nat} (L : Lay N Ctx St W SP K) 
     refine WP.block_nil ⟨by rw [cx]; congr 1; omega_using [hle], g₁, m₁, rd₁, wr₁⟩
 
 theorem minLen_ct {I : State → Prop} {W : BitVec 32} {n b : Nat}
-    (hp : ∀ s, I s → s.gpr .ebp = W ∧ ∃ Ctx St SP : BitVec 32, ∃ K, Lay N Ctx St W SP K ∧ Env N Ctx St W SP s ∧
+    (hp : ∀ s, I s → s.gpr .esi = W ∧ ∃ Ctx St SP : BitVec 32, ∃ K, Lay N Ctx St W SP K ∧ Env N Ctx St W SP s ∧
       slotv s.mem W nO = BitVec.ofNat 32 n ∧ slotv s.mem W bO = BitVec.ofNat 32 b ∧ b ≤ 16 ∧ n < 2 ^ 32) :
     CT I minLen := by
   refine CT.seq (J := fun s => s.cf = some (decide (n < 16 - b))) ?_ (fun s hs => ?_) ?_
-  · exact CT.taint [.ebp] (fun s₁ s₂ h₁ h₂ r hr => by
+  · exact CT.taint [.esi] (fun s₁ s₂ h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [(hp _ h₁).1, (hp _ h₂).1]) (by taint_decide)
   · obtain ⟨-, Ctx, St, SP, K, L, he, hn, hb, hb16, hnlt⟩ := hp s hs
     obtain ⟨s₁, run₁, -, -, cf, -⟩ := minLen1_ok L he hn hb hb16 hnlt
@@ -202,7 +203,7 @@ theorem splitWhole_ok {Ctx St W SP : BitVec 32} {K : Nat} (L : Lay N Ctx St W SP
   rw [toNat_ofNat32 hr] at hand
   have h16 : BitVec.ofNat 32 r - BitVec.ofNat 32 (r % 16) = BitVec.ofNat 32 (16 * (r / 16)) := by
     rw [ofNat_sub32 (Nat.mod_le _ _) hr]; congr 1; omega_using []
-  refine ⟨_, by xrun [splitWhole, he.ebp, L.aW, he.wIn, he.wIn', hd, hn], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by xrun [splitWhole, he.esi, L.aW, he.wIn, he.wIn', hd, hn], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [gpr_setMem, gpr_setReg, gpr_arithFlags, gpr_setFlags, ite_true, ite_false, reduceCtorEq]
   · simp only [gpr_setMem, gpr_setReg, gpr_arithFlags, gpr_setFlags, ite_true, ite_false, reduceCtorEq, hsh]
   · simp only [zf_setMem, gpr_setMem, zf_arithFlags, gpr_setReg, gpr_arithFlags, gpr_setFlags, ite_true, ite_false, reduceCtorEq, hsh]
@@ -225,10 +226,60 @@ theorem test_ok {Ctx St W SP : BitVec 32} {K : Nat} (L : Lay N Ctx St W SP K) {s
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   have a := L.aW (o := o) (by omega_using [ho])
   have i := he.wIn' (d := o) (n := 4) ho
-  refine WP.of_runBlock ⟨_, by xrun [he.ebp, a, i, hv], ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine WP.of_runBlock ⟨_, by xrun [he.esi, a, i, hv], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · mems []; rw [and_self_beq32 hvl]
   · regs []
   · intro q hq; regs []; exact gpr_setReg_of_ne _ _ hq
   all_goals rfl
+
+/-! ## Loading the streaming state's address -/
+
+/-- A block that loads the streaming state's address (kept at `W + stP`)
+into `r` first and then uses it, as an address say: constant time from `esi`
+and the registers `rs`, if the rest is from `r` too. The taint analysis
+alone does not know that the word loaded is the same in every run. -/
+theorem CT.ldSt {Ctx St W SP : BitVec 32} {K : Nat} (L : Lay N Ctx St W SP K) {I : State → Prop} {r : Reg}
+    {is : List Instr} (rs : List Reg) (hI : ∀ s, I s → Env N Ctx St W SP s)
+    (hr : ∀ s₁ s₂, I s₁ → I s₂ → ∀ x ∈ rs, s₁.gpr x = s₂.gpr x) (hrr : r ∉ rs) (hrsi : r ≠ .esi)
+    {hc₁ : Taint.Hint VG.X86.taint.T}
+    (h₁ : (VG.X86.taint.check (τr (.esi :: rs)) (.block [.mov r stS]) hc₁).isSome = true)
+    {hc : Taint.Hint VG.X86.taint.T}
+    (h : (VG.X86.taint.check (τr (r :: .esi :: rs)) (.block is) hc).isSome = true) :
+    CT I (.block (.mov r stS :: is)) := by
+  have e : (.mov r stS :: is : List Instr) = [.mov r stS] ++ is := rfl
+  rw [e]
+  have hI₀ : ∀ s₁ s₂, I s₁ → I s₂ → ∀ x ∈ Reg.esi :: rs, s₁.gpr x = s₂.gpr x := by
+    intro s₁ s₂ h₁ h₂ x hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · rw [(hI _ h₁).esi, (hI _ h₂).esi]
+    · exact hr _ _ h₁ h₂ x hx
+  refine RelCT.block_append (CT.seq (J := fun s => ∃ s₀, I s₀ ∧ s.gpr r = St ∧ ∀ x ∈ Reg.esi :: rs, s.gpr x = s₀.gpr x)
+    (CT.taint (.esi :: rs) hI₀ h₁) (fun s hs => ?_) (CT.taint (r :: .esi :: rs) ?_ h))
+  · have he := hI s hs
+    refine WP.of_runBlock ⟨_, by xrun [he.esi, L.aW, he.wIn'], s, hs, ?_, ?_⟩
+    · regs [he.st]
+    · intro x hx
+      have hxr : x ≠ r := by
+        rintro rfl
+        rcases List.mem_cons.mp hx with h | h
+        · exact hrsi h
+        · exact hrr h
+      exact gpr_setReg_of_ne _ _ hxr
+  · intro s₁ s₂ ⟨t₁, i₁, r₁, g₁⟩ ⟨t₂, i₂, r₂, g₂⟩ x hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · rw [r₁, r₂]
+    · rw [g₁ x hx, g₂ x hx]; exact hI₀ _ _ i₁ i₂ x hx
+
+/-- `CT.ldSt` for a piece. -/
+theorem Pc.ldSt {α : Sort _} {Ctx St W SP : BitVec 32} {K : Nat} (L : Lay N Ctx St W SP K)
+    {P Q : α → State → Prop} {r : Reg} {is : List Instr} (rs : List Reg)
+    (hw : ∀ a s, P a s → WP isa (.block (.mov r stS :: is)) s (Q a)) (hI : ∀ a s, P a s → Env N Ctx St W SP s)
+    (hr : ∀ a b s₁ s₂, P a s₁ → P b s₂ → ∀ x ∈ rs, s₁.gpr x = s₂.gpr x) (hrr : r ∉ rs) (hrsi : r ≠ .esi)
+    {hc₁ : Taint.Hint VG.X86.taint.T}
+    (h₁ : (VG.X86.taint.check (τr (.esi :: rs)) (.block [.mov r stS]) hc₁).isSome = true)
+    {hc : Taint.Hint VG.X86.taint.T}
+    (h : (VG.X86.taint.check (τr (r :: .esi :: rs)) (.block is) hc).isSome = true) :
+    Pc P (.block (.mov r stS :: is)) Q :=
+  ⟨hw, CT.ldSt L rs (fun s ⟨a, h⟩ => hI a s h) (fun _ _ ⟨a, h₁⟩ ⟨b, h₂⟩ => hr a b _ _ h₁ h₂) hrr hrsi h₁ h⟩
 
 end VG.Proof.AesGcm.X86

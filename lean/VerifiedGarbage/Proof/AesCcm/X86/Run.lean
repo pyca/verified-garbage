@@ -64,17 +64,17 @@ structure Perm (K W : BitVec 32) (s : State) : Prop where
 /-- The registers holding `W` and the stack pointer, and what the state may
 access. -/
 structure Env (K W SP : BitVec 32) (s : State) : Prop where
-  ebp : s.gpr .ebp = W
+  esi : s.gpr .esi = W
   esp : s.gpr .esp = SP
   perm : Perm K W s
 
 theorem Perm.of_eq {K W : BitVec 32} {s s' : State} (h : Perm K W s) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
     Perm K W s' := ⟨by rw [hrd, hwr]; exact h.k, by rw [hwr]; exact h.w⟩
 
-/-- An environment, after code that keeps `ebp`, `esp` and the permissions. -/
-theorem Env.keep {K W SP : BitVec 32} {s s' : State} (h : Env K W SP s) (hbp : s'.gpr .ebp = s.gpr .ebp)
+/-- An environment, after code that keeps `esi`, `esp` and the permissions. -/
+theorem Env.keep {K W SP : BitVec 32} {s s' : State} (h : Env K W SP s) (hbp : s'.gpr .esi = s.gpr .esi)
     (hsp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : Env K W SP s' :=
-  ⟨by rw [hbp, h.ebp], by rw [hsp, h.esp], h.perm.of_eq hrd hwr⟩
+  ⟨by rw [hbp, h.esi], by rw [hsp, h.esp], h.perm.of_eq hrd hwr⟩
 
 namespace Lay
 
@@ -335,9 +335,9 @@ theorem pin1 {I : State → Prop} {a : Reg} {x : BitVec 32} (h : ∀ s, I s → 
     ∀ s₁ s₂, I s₁ → I s₂ → ∀ r ∈ [a], s₁.gpr r = s₂.gpr r := fun s₁ s₂ h₁ h₂ r hr => by
   simp only [List.mem_singleton] at hr; subst hr; rw [h _ h₁, h _ h₂]
 
-/-- `ebp` pinned. -/
-theorem pin_ebp {I : State → Prop} {W : BitVec 32} (h : ∀ s, I s → s.gpr .ebp = W) :
-    ∀ s₁ s₂, I s₁ → I s₂ → ∀ r ∈ [Reg.ebp], s₁.gpr r = s₂.gpr r := fun s₁ s₂ h₁ h₂ r hr => by
+/-- `esi` pinned. -/
+theorem pin_esi {I : State → Prop} {W : BitVec 32} (h : ∀ s, I s → s.gpr .esi = W) :
+    ∀ s₁ s₂, I s₁ → I s₂ → ∀ r ∈ [Reg.esi], s₁.gpr r = s₂.gpr r := fun s₁ s₂ h₁ h₂ r hr => by
   simp only [List.mem_singleton] at hr; subst hr; rw [h _ h₁, h _ h₂]
 
 /-- Two registers pinned. -/

@@ -60,7 +60,7 @@ theorem callerAddress (sp : BitVec 32) (i : Nat) :
 
 /-- The tag pass reads the destination found in the caller's original slot. -/
 theorem readCaller {s : State} {sp w : BitVec 32} {i o : Nat}
-    (esp : s.gpr .esp = sp - (BitVec.ofNat 32 privateFrameBytes)) (ebp : s.gpr .ebp = w)
+    (esp : s.gpr .esp = sp - (BitVec.ofNat 32 privateFrameBytes)) (ebp : s.gpr .esi = w)
     (fw : w.toNat + workBytes ≤ 2^32) (hw : Covers [⟨w64 w,workBytes⟩] s.wr)
     (readable : InRegions (s.rd ++ s.wr) (argA sp i) 4) (fits : o + 4 ≤ 768) :
     ∃ z, runBlock isa (keep (callerSlot i) o) s = some z ∧
@@ -105,7 +105,7 @@ theorem ctrTagState {p} {T : BitVec 32} (G : OL workBytes p) (Q : OL workBytes (
   have e := h.o.env
   have env : OEnv workBytes p ref y := by
     refine h.o.frameG G (fun h₁ h₂ r hr => ?_) (fun r hr => ?_) (fun r hr => ?_) (fun r hr => ?_) f
-      (o.env.ebp.trans e.ebp.symm) (o.env.esi.trans e.esi.symm) (o.env.esp.trans e.esp.symm) o.rd o.wr
+      (o.env.esi.trans e.esi.symm) (o.env.esp.trans e.esp.symm) o.rd o.wr
     all_goals rcases List.mem_cons.mp hr with rfl|hr
     · exact (Q.d_w.sub_right (Lay.wSub (by simp only [auxO,rO] at h₂; omega_arith))).symm
     · exact slot_oF G h₁ h₂ r hr
@@ -126,7 +126,7 @@ abbrev dataSlot (W : BitVec 32) : Region := ⟨w64 W + BitVec.ofNat 64 dataO,4�
 
 theorem destinationTagState {p} {T : BitVec 32} (G : OL workBytes p) {ref y z : State}
     (h : OTIn workBytes p ref y) (write : Frame [dataSlot (p.2 8)] y.mem z.mem)
-    (bp : z.gpr .ebp=y.gpr .ebp) (si : z.gpr .esi=y.gpr .esi) (sp : z.gpr .esp=y.gpr .esp)
+    (bp : z.gpr .esi=y.gpr .esi) (sp : z.gpr .esp=y.gpr .esp)
     (rd : z.rd=y.rd) (wr : z.wr=y.wr) (data : slotv z.mem (p.2 8) dataO=T)
     (read : Covers [⟨w64 T,(p.2 7).toNat⟩] (z.rd++z.wr)) : OTIn workBytes (destParams p T) ref z := by
   have big := workBytes_big
@@ -143,7 +143,7 @@ theorem destinationTagState {p} {T : BitVec 32} (G : OL workBytes p) {ref y z : 
     exact Lay.w_w (.inl (by change 16+d+16≤168; omega_using [hd])) (by omega_using [hd]) (by decide)
   have o := h.o
   have en : OEnv workBytes (destParams p T) ref z := by
-    refine ⟨o.env.keep bp si sp rd wr (sl (i:=ctxO) (by decide) (by decide)),
+    refine ⟨o.env.keep bp sp rd wr (sl (i:=ctxO) (by decide) (by decide)) (sl (i:=stP) (by decide) (by decide)),
       ⟨(sl (by decide) (by decide)).trans o.rounds.1,o.rounds.2⟩,
       (sl (by decide) (by decide)).trans o.aadO,(sl (by decide) (by decide)).trans o.alO,data,
       (sl (by decide) (by decide)).trans o.lenO,(sl (by decide) (by decide)).trans o.zO,
@@ -181,15 +181,15 @@ structure PayloadPost (p : BitVec 32 × (Nat → BitVec 32)) (T : BitVec 32) (b 
   frame : Frame (textWrites p T) b.2.mem s.mem
 
 private theorem destinationSlotTaint :
-    ∃ h, (VG.X86.taint.check (τr [.esp,.ebp]) (.block (keep (callerSlot 7) dataO)) h).isSome = true := by
+    ∃ h, (VG.X86.taint.check (τr [.esp,.esi]) (.block (keep (callerSlot 7) dataO)) h).isSome = true := by
   cases size with | mk b => cases b <;> exact ⟨_, by taint_decide⟩
 
 theorem payload_pc (v : GcmImpl) [WSize workBytes v.ctr.scr] (p : BitVec 32 × (Nat → BitVec 32)) (caller T : BitVec 32)
     (sp : p.1=caller-(BitVec.ofNat 32 privateFrameBytes)) (G : OL workBytes p) (Q : OL workBytes (destParams p T)) (D : OLD (destParams p T))
-    (P : DirectGather.PieceRegions workBytes (p.2 0) (p.2 8) p.1 (p.2 6) T (p.2 7).toNat)
+    (P : DirectGather.PieceRegions workBytes (p.2 0) (p.2 8) p.1 (p.2 6) T (p.2 7).toNat) (wsp : p.2 8 = p.1+12#32)
     (apart : ∀ r∈cipherFrame p T, (⟨argA caller 7,4⟩ : Region).Disjoint r) :
     Pc (PayloadPre p caller T)
-      (.seq (Open.decTo v.callees v.callees.ctr true) (.block (keep (callerSlot 7) dataO))) (PayloadPost p T) := by
+      (.seq (Open.decTo v.callees v.callees.ctr (Open.wAt 12) true) (.block (keep (callerSlot 7) dataO))) (PayloadPost p T) := by
   have big := workBytes_big
   let done (b : State × State) (y : State) :=
     PayloadPre p caller T b b.2 ∧
@@ -198,31 +198,31 @@ theorem payload_pc (v : GcmImpl) [WSize workBytes v.ctr.scr] (p : BitVec 32 × (
   refine Pc.seq (Q:=done) ⟨?_,?_⟩ ?_
   · intro b s h
     have len := h.aad.o.lenO.trans (ofNat_toNat32 _).symm
-    have result := DirectGather.decTo_ok G.L rfl P v h.aad.o.env h.access h.aad.o.rounds h.aad.o.dataO
+    have result := DirectGather.decTo_ok G.L rfl P v wsp h.aad.o.env h.access h.aad.o.rounds h.aad.o.dataO
       len (p.2 7).isLt (fun _ => rfl) h.aad.o.ciph (Proof.Gcm.ctr_zero _ _ _ _ h.aad.cb) true
     refine result.mono fun y hy => ?_
     dsimp only [done]
     rw [←h.entry]
     exact ⟨h,hy⟩
-  · apply (DirectGather.decTo_ct v G.L rfl P (p.2 7).isLt (off:=0) (fun _ => rfl) true).mono
+  · apply (DirectGather.decTo_ct v G.L rfl P (p.2 7).isLt (off:=0) (fun _ => rfl) (by taint_decide) true).mono
     rintro s ⟨b,h⟩
     refine ⟨⟨h.aad.o.env,h.access,h.aad.o.rounds,h.aad.o.dataO,?_⟩,inc32 (jOf p b.1),?_⟩
     · rw [ofNat_toNat32]; exact h.aad.o.lenO
     · rw [h.aad.o.ciph]; exact Proof.Gcm.ctr_zero _ _ _ _ h.aad.cb
   obtain ⟨hint, valid⟩ := destinationSlotTaint (size:=size)
-  refine Pc.taint [.esp,.ebp] ?_ (fun _ _ s t ⟨_,hs⟩ ⟨_,ht⟩ r hr => by
+  refine Pc.taint [.esp,.esi] ?_ (fun _ _ s t ⟨_,hs⟩ ⟨_,ht⟩ r hr => by
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl|rfl
     · exact hs.env.esp.trans ht.env.esp.symm
-    · exact hs.env.ebp.trans ht.env.ebp.symm) valid
+    · exact hs.env.esi.trans ht.env.esi.symm) valid
   rintro b y ⟨h,hy⟩
   have ar : InRegions (y.rd++y.wr) (argA caller 7) 4 := by rw [hy.rd,hy.wr]; exact h.readable
   have ptr := (hy.frame.readW (r:=⟨argA caller 7,4⟩) (Region.contains_self _ _) apart (by decide)).trans h.ptr
-  obtain ⟨z,run,m,regs,rd,wr⟩ := readCaller (hy.env.esp.trans sp) hy.env.ebp G.L.fw hy.env.wW ar (by decide : dataO+4≤768)
+  obtain ⟨z,run,m,regs,rd,wr⟩ := readCaller (hy.env.esp.trans sp) hy.env.esi G.L.fw hy.env.wW ar (by decide : dataO+4≤768)
   rw [ptr] at m
   have fr : Frame [dataSlot (p.2 8)] y.mem z.mem := by rw [m]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
   have enc := ctrTagState G Q D h.aad hy
-  refine WP.of_runBlock ⟨z,run,⟨destinationTagState G enc fr (regs _ (by decide)) (regs _ (by decide)) (regs _ (by decide))
+  refine WP.of_runBlock ⟨z,run,⟨destinationTagState G enc fr (regs _ (by decide)) (regs _ (by decide))
     rd wr (by rw [slotv_eq,m,Mem.readW_writeW_self32]) ?_,?_,?_⟩⟩
   · rw [rd,wr,hy.rd,hy.wr]; exact covers_left h.access.wr
   · rw [bytesAt_frame fr (fun r hr => List.mem_singleton.mp hr ▸ P.dstWork.sub_right (Lay.wSub (by decide))) (by omega_using [P.fT])]
@@ -283,19 +283,19 @@ theorem finish_pc (v : GcmImpl) [WSize workBytes v.ctr.scr] (p : Params) (G : OL
   refine Pc.seq (Pc.lift (computeTag v p G) (fun b _ => b) (fun _ _ h => h.1)) ?_
   refine Pc.seq (Pc.of (I:=fun s => WEnv workBytes (p.2 8) s ∧ slotv s.mem (p.2 8) tpO=T ∧ Covers [⟨w64 T,16⟩] s.wr)
     (R:=fun s t => bytesAt t.mem (w64 T) 16=bytesAt s.mem (w64 (p.2 8)+BitVec.ofNat 64 0) 16 ∧
-      Frame [⟨w64 T,16⟩] s.mem t.mem ∧ t.gpr .ebp=s.gpr .ebp ∧ t.gpr .esi=s.gpr .esi ∧
+      Frame [⟨w64 T,16⟩] s.mem t.mem ∧ t.gpr .esi=s.gpr .esi ∧ t.gpr .ebp=s.gpr .ebp ∧
       t.gpr .esp=s.gpr .esp ∧ t.rd=s.rd ∧ t.wr=s.wr)
     (fun _ h => tagOut_ok h.1 (by decide) h.2.1 h.2.2 fits) (tagOut_ct rfl fun _ h => ⟨h.1,h.2.1⟩) _
-    (fun _ _ ⟨_,⟨_,ptr,cov⟩,h,_⟩ => ⟨⟨h.env.env.ebp,h.env.env.wW,G.L.fw,workBytes_big⟩,h.env.tp.trans ptr,h.env.wr ▸ cov⟩)) ?_
-  refine Pc.taint [.ebp] ?_ (fun _ _ _ _ ⟨_,⟨_,_,h₁,_⟩,_,_,bp₁,_⟩ ⟨_,⟨_,_,h₂,_⟩,_,_,bp₂,_⟩ r hr => by
+    (fun _ _ ⟨_,⟨_,ptr,cov⟩,h,_⟩ => ⟨⟨h.env.env.esi,h.env.env.wW,G.L.fw,workBytes_big⟩,h.env.tp.trans ptr,h.env.wr ▸ cov⟩)) ?_
+  refine Pc.taint [.esi] ?_ (fun _ _ _ _ ⟨_,⟨_,_,h₁,_⟩,_,_,bp₁,_⟩ ⟨_,⟨_,_,h₂,_⟩,_,_,bp₂,_⟩ r hr => by
     obtain rfl := List.mem_singleton.mp hr
-    rw [bp₁,bp₂,h₁.env.env.ebp,h₂.env.env.ebp]) (by taint_decide)
+    rw [bp₁,bp₂,h₁.env.env.esi,h₂.env.env.esi]) (by taint_decide)
   rintro ⟨ref,entry⟩ s ⟨y,⟨_,_,tag,_⟩,auth,f,bp,_,sp,rd,wr⟩
   have saved := tag.env.saved.frame f (fun r hr => List.mem_singleton.mp hr ▸ (tw.sub_right (Lay.wSub (by decide))).symm)
   have pos : (frameCaller p ref).gpr .esp=p.1 := gpr_setReg_self ..
   have ret : s.mem.readW (w64 p.1) 32=ref.mem.readW (w64 p.1) 32 := by
     rw [ret_kept f (fun r hr => List.mem_singleton.mp hr ▸ rt)]; exact tag.env.ret
-  refine (exit_ok (s₀:=frameCaller p ref) (bp.trans tag.env.env.ebp) ((sp.trans tag.env.env.esp).trans pos.symm)
+  refine (exit_ok (s₀:=frameCaller p ref) (bp.trans tag.env.env.esi) ((sp.trans tag.env.env.esp).trans pos.symm)
     (by rw [rd,wr]; exact covers_left tag.env.env.wW) G.L.fw (show SavedAt _ _ _ from saved)
     (by rw [pos]; exact ret)).mono ?_
   rintro z ⟨abi,mem,_,rd',wr'⟩
@@ -329,12 +329,12 @@ structure Sealed (p : Params) (dst tag : BitVec 32) (ref entry s : State) : Prop
   result : sealedInput p ref entry=(bytesAt s.mem (w64 dst) (p.2 7).toNat, bytesAt s.mem (w64 tag) 16)
   frame : Frame (sealWrites p dst tag) entry.mem s.mem
 
-abbrev sealTail (v : GcmImpl) : Prog isa := .seq (Open.decTo v.callees v.callees.ctr true)
+abbrev sealTail (v : GcmImpl) : Prog isa := .seq (Open.decTo v.callees v.callees.ctr (Open.wAt 12) true)
   (.seq (.block (keep (callerSlot 7) dataO)) (.seq (oneTag v.callees 0) (.seq (tagOut 0) (.block restore))))
 
 theorem sealTail_pc (v : GcmImpl) [WSize workBytes v.ctr.scr] (p : Params) (caller dst tag : BitVec 32)
     (sp : p.1=caller-(BitVec.ofNat 32 privateFrameBytes)) (G : OL workBytes p) (Q : OL workBytes (destParams p dst)) (D : OLD (destParams p dst))
-    (P : DirectGather.PieceRegions workBytes (p.2 0) (p.2 8) p.1 (p.2 6) dst (p.2 7).toNat)
+    (P : DirectGather.PieceRegions workBytes (p.2 0) (p.2 8) p.1 (p.2 6) dst (p.2 7).toNat) (wsp : p.2 8 = p.1+12#32)
     (apart : ∀ r∈cipherFrame p dst, (⟨argA caller 7,4⟩ : Region).Disjoint r)
     (fits : tag.toNat+16≤2^32) (tw : (⟨w64 tag,16⟩ : Region).Disjoint ⟨w64 (p.2 8),workBytes⟩)
     (dt : (⟨w64 dst,(p.2 7).toNat⟩ : Region).Disjoint ⟨w64 tag,16⟩)
@@ -343,7 +343,7 @@ theorem sealTail_pc (v : GcmImpl) [WSize workBytes v.ctr.scr] (p : Params) (call
       (sealTail v) (fun b s => Sealed p dst tag b.1 b.2 s) := by
   let start (b : State × State) (s : State) := PayloadPre p caller dst b s ∧ arg b.1 8=tag ∧ Covers [⟨w64 tag,16⟩] b.1.wr
   let mid (b : State × State) (s : State) := PayloadPost p dst b s ∧ arg b.1 8=tag ∧ Covers [⟨w64 tag,16⟩] b.1.wr
-  have crypt := payload_pc v p caller dst sp G Q D P apart
+  have crypt := payload_pc v p caller dst sp G Q D P wsp apart
   have a := (Pc.lift (P':=start) crypt (fun b _ => b) fun _ _ h => h.1).mono (fun _ _ h => h)
     (fun b s ⟨_,h,z,_⟩ => (show mid b s from ⟨z,h.2⟩))
   have f := finish_pc v (destParams p dst) Q tag fits tw dt rt
@@ -380,13 +380,14 @@ scoped macro "frame_decide" : tactic =>
   `(tactic| first | decide | exact Nat.le_trans (by decide) workBytes_big | omega_using [workBytes_big, workBytes_max, frameFacts] | (rcases casesBytes with h | h <;> simp only [scrubBytes, privateFrameBytes, h] <;> decide))
 
 abbrev startCode : List Instr :=
-  [.mov .eax (.reg .esp), .alu .add .eax (imm 12)] ++ saveAt ++ oPre
+  [.mov .eax (.reg .esp), .alu .add .eax (imm 12)] ++ saveAt ++ stHere
 
 theorem start_run (s : State) {W : BitVec 32} (work : s.gpr .esp + 12#32 = W)
     (ww : Covers [⟨w64 W, workBytes⟩] s.wr) (fits : W.toNat + workBytes ≤ 2^32) :
-    ∃ t, runBlock isa startCode s = some t ∧ t.gpr .ebp = W ∧ t.gpr .esi = stOf W ∧
+    ∃ t, runBlock isa startCode s = some t ∧ t.gpr .esi = W ∧ slotv t.mem W stP = stOf W ∧
       t.gpr .esp = s.gpr .esp ∧ SavedAt t.mem W s ∧
-      Frame [savedR W] s.mem t.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+      Frame [savedR W, ⟨w64 W + BitVec.ofNat 64 stP, 4⟩] s.mem t.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  have big := workBytes_big
   have ptr : ∃ u, runBlock isa [.mov .eax (.reg .esp), .alu .add .eax (imm 12)] s = some u ∧
       u.gpr .eax = W ∧ (∀ r, r ≠ .eax → u.gpr r = s.gpr r) ∧
       u.mem = s.mem ∧ u.rd = s.rd ∧ u.wr = s.wr := by
@@ -396,27 +397,37 @@ theorem start_run (s : State) {W : BitVec 32} (work : s.gpr .esp + 12#32 = W)
     all_goals rfl
   obtain ⟨u, ptr, eax, regs0, mem0, rd0, wr0⟩ := ptr
   obtain ⟨v, save, ebp, regs1, rd1, wr1, saved, frame⟩ := save_ok u eax (wr0 ▸ ww) fits workBytes_big
-  have statePtr : ∃ t, runBlock isa oPre v = some t ∧ t.gpr .esi = stOf W ∧
-      (∀ r, r ≠ .esi → t.gpr r = v.gpr r) ∧ t.mem = v.mem ∧ t.rd = v.rd ∧ t.wr = v.wr := by
-    refine ⟨_, by xrun [oPre], ?_, ?_, ?_, ?_, ?_⟩
-    · regs [stOf, ebp]
+  obtain aS : w64 (W + BitVec.ofNat 32 stP) = w64 W + BitVec.ofNat 64 stP := w64_add (by unfold stP; omega_using [fits, big])
+  obtain wS : InRegions v.wr (w64 W + BitVec.ofNat 64 stP) 4 :=
+    in_off (wr1.trans wr0 ▸ ww) (Nat.le_trans (by decide) big) (by omega_using [workBytes_max])
+  have statePtr : ∃ t, runBlock isa stHere v = some t ∧
+      (∀ r, r ≠ .eax → t.gpr r = v.gpr r) ∧ t.mem = v.mem.writeW (w64 W + BitVec.ofNat 64 stP) (stOf W) ∧
+      t.rd = v.rd ∧ t.wr = v.wr := by
+    refine ⟨_, by xrun [stHere, ebp, aS, wS], ?_, ?_, ?_, ?_⟩
     · intro r h; cases r <;> first | contradiction | rfl
     all_goals rfl
-  obtain ⟨t, finish, esi, regs2, mem2, rd2, wr2⟩ := statePtr
-  refine ⟨t, runBlock_app_of (runBlock_app_of ptr save) finish, (regs2 _ (by decide)).trans ebp, esi,
-    (regs2 _ (by decide)).trans ((regs1 _ (by decide)).trans (regs0 _ (by decide))), ?_,
-    mem0 ▸ mem2 ▸ frame, rd2.trans (rd1.trans rd0), wr2.trans (wr1.trans wr0)⟩
-  rw [mem2]
-  obtain ⟨b, i, d, p⟩ := saved
-  exact ⟨b.trans (regs0 _ (by decide)), i.trans (regs0 _ (by decide)),
-    d.trans (regs0 _ (by decide)), p.trans (regs0 _ (by decide))⟩
+  obtain ⟨t, finish, regs2, mem2, rd2, wr2⟩ := statePtr
+  have savedS : SavedAt v.mem W s := by
+    obtain ⟨b, i, d, p⟩ := saved
+    exact ⟨b.trans (regs0 _ (by decide)), i.trans (regs0 _ (by decide)),
+      d.trans (regs0 _ (by decide)), p.trans (regs0 _ (by decide))⟩
+  have fS : Frame [⟨w64 W + BitVec.ofNat 64 stP, 4⟩] v.mem t.mem := by
+    rw [mem2]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  have f0 : Frame [savedR W] s.mem v.mem := mem0 ▸ frame
+  refine ⟨t, runBlock_app_of (runBlock_app_of ptr save) finish, (regs2 _ (by decide)).trans ebp,
+    by rw [slotv_eq, mem2, Mem.readW_writeW_self32],
+    (regs2 _ (by decide)).trans ((regs1 _ (by decide)).trans (regs0 _ (by decide))),
+    savedS.frame fS (fun r hr => List.mem_singleton.mp hr ▸ Lay.w_w (.inl (by decide)) (by decide) (by decide)),
+    (f0.mono fun r hr => List.mem_singleton.mp hr ▸ List.mem_cons_self ..).trans
+      (fS.mono fun r hr => List.mem_singleton.mp hr ▸ List.mem_cons_of_mem _ (List.mem_singleton_self _)),
+    rd2.trans (rd1.trans rd0), wr2.trans (wr1.trans wr0)⟩
 
 /-- Read argument words directly above the allocated frame. The copies share
 the existing argument-slot proof with the unframed routines. -/
 theorem copyCallerSlots {s : State} {caller W : BitVec 32} (ps : List (Nat × Nat))
     (fields : ∀ p ∈ ps, p.1 < 10 ∧ p.2 + 4 ≤ 768 ∧ p.2 % 4 = 0)
     (distinct : (ps.map (·.2)).Nodup)
-    (esp : s.gpr .esp = caller - (BitVec.ofNat 32 privateFrameBytes)) (ebp : s.gpr .ebp = W)
+    (esp : s.gpr .esp = caller - (BitVec.ofNat 32 privateFrameBytes)) (ebp : s.gpr .esi = W)
     (wW : Covers [⟨w64 W, workBytes⟩] s.wr) (fw : W.toNat + workBytes ≤ 2^32)
     (args : Covers [argsR caller 10] (s.rd ++ s.wr))
     (apart : (argsR caller 10).Disjoint ⟨w64 W, workBytes⟩)
@@ -431,10 +442,10 @@ theorem copyCallerSlots {s : State} {caller W : BitVec 32} (ps : List (Nat × Na
 
 /-- The nonce length is read once and written into both slots used by GCM. -/
 theorem copyNonceLength {s : State} {W SP : BitVec 32}
-    (esp : s.gpr .esp = SP - (BitVec.ofNat 32 privateFrameBytes)) (ebp : s.gpr .ebp = W)
+    (esp : s.gpr .esp = SP - (BitVec.ofNat 32 privateFrameBytes)) (ebp : s.gpr .esi = W)
     (fw : W.toNat + workBytes ≤ 2^32) (hw : Covers [⟨w64 W,workBytes⟩] s.wr)
     (readable : InRegions (s.rd ++ s.wr) (argA SP 3) 4) :
-    ∃ t, runBlock isa (keep (callerSlot 3) nO ++ ([.store (at_ .ebp nlO) .eax] : List Instr)) s = some t ∧
+    ∃ t, runBlock isa (keep (callerSlot 3) nO ++ ([.store (at_ .esi nlO) .eax] : List Instr)) s = some t ∧
       t.mem = (s.mem.writeW (w64 W + BitVec.ofNat 64 nO) (s.mem.readW (argA SP 3) 32)).writeW
         (w64 W + BitVec.ofNat 64 nlO) (s.mem.readW (argA SP 3) 32) ∧
       (∀ r, r ≠ .eax → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
@@ -453,12 +464,12 @@ theorem copyNonceLength {s : State} {W SP : BitVec 32}
 /-- Record the ciphertext destination for the shared payload call, then zero
 the workspace word used as the length of the trailing piece. -/
 theorem finishSlots {s : State} {W SP : BitVec 32}
-    (esp : s.gpr .esp = SP - (BitVec.ofNat 32 privateFrameBytes)) (ebp : s.gpr .ebp = W)
+    (esp : s.gpr .esp = SP - (BitVec.ofNat 32 privateFrameBytes)) (ebp : s.gpr .esi = W)
     (fw : W.toNat + workBytes ≤ 2^32) (hw : Covers [⟨w64 W,workBytes⟩] s.wr)
     (readable : InRegions (s.rd ++ s.wr) (argA SP 7) 4)
     (slot : InRegions s.wr (w64 (SP - (BitVec.ofNat 32 privateFrameBytes))) 4) :
     ∃ t, runBlock isa [.mov .eax (argOp (callerSlot 7)), .store (at_ .esp 0) .eax,
-      .mov .eax (imm 0), .store (at_ .ebp zO) .eax] s = some t ∧
+      .mov .eax (imm 0), .store (at_ .esi zO) .eax] s = some t ∧
       t.mem = (s.mem.writeW (w64 (SP - (BitVec.ofNat 32 privateFrameBytes))) (s.mem.readW (argA SP 7) 32)).writeW
         (w64 W + BitVec.ofNat 64 zO) (0#32) ∧
       (∀ r, r ≠ .eax → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
@@ -764,7 +775,7 @@ theorem tailPc (v : GcmImpl) [WSize workBytes v.ctr.scr] {s : State} (l : Layout
   have tagMem : tagR s ∈ external s := by simp [external]
   have safe := (l.stack (tagR s) tagMem).symm
   exact sealTail_pc v _ _ _ _ rfl (oldLayout l (show srcR s ∈ external s by simp [external]))
-    (dstLayout l) (writeLayout l) (pieceRegions l) (physicalArgAway l)
+    (dstLayout l) (writeLayout l) (pieceRegions l) rfl (physicalArgAway l)
     (by simpa only [tagR,toNat_w64] using l.fits _ tagMem) (safe.sub_right (workSub l))
     l.tag (safe.sub_right (slotSub l)).symm
 
@@ -881,9 +892,9 @@ abbrev nonceArgs : List (Nat × Nat) := [(3,nO),(3,nlO)]
 abbrev otherArgs : List (Nat × Nat) := [(4,aadO),(5,alO),(6,dataO),(8,lenO),(9,tpO)]
 
 structure Bound (s : State) (ps : List (Nat × Nat)) (t : State) : Prop where
-  bp : t.gpr .ebp = work s
-  si : t.gpr .esi = stOf (work s)
+  bp : t.gpr .esi = work s
   st : t.gpr .esp = sp s
+  stv : slotv t.mem (work s) stP = stOf (work s)
   rd : t.rd = (allocated s).rd
   wr : t.wr = (allocated s).wr
   saved : SavedAt t.mem (work s) (allocated s)
@@ -924,10 +935,11 @@ theorem Bound.advance {s t u : State} {ps qs : List (Nat × Nat)} (b : Bound s p
     (small : ∀ r ∈ regions, r.Sub (stackR s))
     (saved : ∀ r ∈ regions, (savedR (work s)).Disjoint r)
     (apart : ∀ p ∈ ps, ∀ r ∈ regions, (cell s p.2).Disjoint r)
+    (stA : ∀ r ∈ regions, (cell s stP).Disjoint r)
     (slots : ∀ p ∈ qs, slotv u.mem (work s) p.2 = arg s p.1)
     (g : ∀ r, r ≠ .eax → u.gpr r = t.gpr r) (rd : u.rd=t.rd) (wr : u.wr=t.wr) :
     Bound s (qs ++ ps) u := by
-  refine ⟨(g _ (by decide)).trans b.bp,(g _ (by decide)).trans b.si,(g _ (by decide)).trans b.st,
+  refine ⟨(g _ (by decide)).trans b.bp,(g _ (by decide)).trans b.st,(slot_frame writes stA).trans b.stv,
     rd.trans b.rd,wr.trans b.wr,b.saved.frame writes saved,?_,
     b.frame.trans (writes.sub fun r hr => ⟨_,List.mem_singleton_self _,small r hr⟩)⟩
   intro p hp
@@ -938,16 +950,20 @@ theorem Bound.advance {s t u : State} {ps qs : List (Nat × Nat)} (b : Bound s p
 theorem startBound {s : State} (l : Layout s) :
     ∃ t, runBlock isa startCode (allocated s) = some t ∧ Bound s [] t := by
   have big := workBytes_big
-  obtain ⟨t,run,bp,si,st,saved,frame,rd,wr⟩ := start_run (allocated s)
+  obtain ⟨t,run,bp,stv,st,saved,frame,rd,wr⟩ := start_run (allocated s)
     (W:=work s) (by rw [allocFrame_esp]) (allocatedWork l) (workFit l)
-  refine ⟨t,run,bp,si,st.trans (allocFrame_esp ..),rd,wr,saved,by simp,?_⟩
-  exact frame.sub fun r hr => ⟨_,List.mem_singleton_self _, List.mem_singleton.mp hr ▸
-    (fun a hc => workSub l a (Lay.wSub (by decide : 128+16≤768) big a hc))⟩
+  refine ⟨t,run,bp,st.trans (allocFrame_esp ..),stv,rd,wr,saved,by simp,?_⟩
+  exact frame.sub fun r hr => ⟨_,List.mem_singleton_self _, by
+    rcases List.mem_cons.mp hr with rfl | hr
+    · exact fun a hc => workSub l a (Lay.wSub (by decide : 128+16≤768) big a hc)
+    · obtain rfl := List.mem_singleton.mp hr
+      exact fun a hc => workSub l a (Lay.wSub (by decide : stP+4≤768) big a hc)⟩
 
 theorem Bound.copy {s t : State} {ps} (b : Bound s ps t) (l : Layout s) (qs : List (Nat × Nat))
     (fields : ∀ p ∈ qs, p.1 < 10 ∧ 144 ≤ p.2 ∧ p.2 + 4 ≤ 768 ∧ p.2 % 4 = 0)
     (old : ∀ p ∈ ps, p.2+4 ≤ 768)
     (apart : ∀ p ∈ ps, ∀ q ∈ qs, p.2+4 ≤ q.2 ∨ q.2+4 ≤ p.2)
+    (stq : ∀ q ∈ qs, stP+4 ≤ q.2 ∨ q.2+4 ≤ stP)
     (unique : (qs.map (·.2)).Nodup) :
     ∃ u, runBlock isa (qs.flatMap fun p => keep (callerSlot p.1) p.2) t = some u ∧ Bound s (qs ++ ps) u := by
   have big := workBytes_big
@@ -955,18 +971,20 @@ theorem Bound.copy {s t : State} {ps} (b : Bound s ps t) (l : Layout s) (qs : Li
     unique b.st b.bp (b.wr ▸ allocatedWork l) (workFit l) (by rw [b.rd,b.wr]; exact allocatedArgs l)
     (((l.stack _ (by simp [external] : incoming s ∈ external s)).sub_left (workSub l)).symm)
     (by omega_using [l.up])
-  refine ⟨u,run,b.advance frame ?_ ?_ ?_ (fun p hp => (slots p hp).trans (b.args l (fields p hp).1)) g rd wr⟩
+  refine ⟨u,run,b.advance frame ?_ ?_ ?_ ?_ (fun p hp => (slots p hp).trans (b.args l (fields p hp).1)) g rd wr⟩
   · intro r hr; obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hr
     exact fun a hc => workSub l a (Lay.wSub (fields q hq).2.2.1 big a hc)
   · intro r hr; obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hr
     exact Lay.w_w (.inl (fields q hq).2.1) (by decide) (fields q hq).2.2.1
   · intro p hp r hr; obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hr
     exact Lay.w_w (apart _ hp _ hq) (old _ hp) (fields q hq).2.2.1
+  · intro r hr; obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hr
+    exact Lay.w_w (stq q hq) (by decide) (fields q hq).2.2.1
 
 theorem Bound.nonce {s t : State} {ps} (b : Bound s ps t) (l : Layout s)
     (old : ∀ p ∈ ps, p.2+4 ≤ 768)
     (apart : ∀ p ∈ ps, ∀ q ∈ nonceArgs, p.2+4 ≤ q.2 ∨ q.2+4 ≤ p.2) :
-    ∃ u, runBlock isa (keep (callerSlot 3) nO ++ ([.store (at_ .ebp nlO) .eax] : List Instr)) t = some u ∧
+    ∃ u, runBlock isa (keep (callerSlot 3) nO ++ ([.store (at_ .esi nlO) .eax] : List Instr)) t = some u ∧
       Bound s (nonceArgs ++ ps) u := by
   have big := workBytes_big
   have read := allocatedArgs l _ _ ⟨_,List.mem_singleton_self _,argA_contains (by decide : 3 < 10)
@@ -979,13 +997,16 @@ theorem Bound.nonce {s t : State} {ps} (b : Bound s ps t) (l : Layout s)
     apply Frame.writeW _ (by simp [regions,keepR]) _ (Region.contains_self _ _)
     exact (Frame.refl _ _).writeW (by simp [regions,keepR]) _ (Region.contains_self _ _)
   have fields : ∀ q ∈ nonceArgs, 144 ≤ q.2 ∧ q.2+4 ≤ 768 := by decide
-  refine ⟨u,run,b.advance fr ?_ ?_ ?_ ?_ g rd wr⟩
+  refine ⟨u,run,b.advance fr ?_ ?_ ?_ ?_ ?_ g rd wr⟩
   · intro r hr; obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hr
     exact fun a hc => workSub l a (Lay.wSub (fields _ hq).2 big a hc)
   · intro r hr; obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hr
     exact Lay.w_w (.inl (fields _ hq).1) (by decide) (fields _ hq).2
   · intro p hp r hr; obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hr
     exact Lay.w_w (apart p hp q hq) (old p hp) (fields _ hq).2
+  · have stq : ∀ q ∈ nonceArgs, stP+4 ≤ q.2 ∨ q.2+4 ≤ stP := by decide
+    intro r hr; obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hr
+    exact Lay.w_w (stq q hq) (by decide) (fields _ hq).2
   · intro p hp
     simp only [nonceArgs,List.mem_cons,List.not_mem_nil,or_false] at hp
     rcases hp with rfl | rfl
@@ -998,7 +1019,7 @@ abbrev allArgs := otherArgs ++ (nonceArgs ++ (firstArgs ++ []))
 
 abbrev endCode : List Instr :=
   [.mov .eax (argOp (callerSlot 7)), .store (at_ .esp 0) .eax,
-   .mov .eax (imm 0), .store (at_ .ebp zO) .eax]
+   .mov .eax (imm 0), .store (at_ .esi zO) .eax]
 
 theorem Bound.finish {s t : State} (b : Bound s allArgs t) (l : Layout s) :
     ∃ u, runBlock isa endCode t = some u ∧ Bound s allArgs u ∧
@@ -1015,7 +1036,7 @@ theorem Bound.finish {s t : State} (b : Bound s allArgs t) (l : Layout s) :
     apply Frame.writeW _ (by simp [regions,cell]) _ (Region.contains_self _ _)
     exact (Frame.refl _ _).writeW (by simp [regions,tempR,sp]) _ (Region.contains_self _ _)
   have sep := (slotWork l).sub_right (Lay.wSub (by decide : zO+4≤768))
-  refine ⟨u,run,b.advance (qs:=[]) fr ?_ ?_ ?_ (by simp) g rd wr,?_,?_⟩
+  refine ⟨u,run,b.advance (qs:=[]) fr ?_ ?_ ?_ ?_ (by simp) g rd wr,?_,?_⟩
   · intro r hr; rcases List.mem_cons.mp hr with rfl | hr
     · exact slotSub l
     · obtain rfl := List.mem_singleton.mp hr; exact fun a hc => workSub l a (Lay.wSub (by decide) big a hc)
@@ -1026,6 +1047,9 @@ theorem Bound.finish {s t : State} (b : Bound s allArgs t) (l : Layout s) :
     intro p hp r hr; rcases List.mem_cons.mp hr with rfl | hr
     · exact (slotWork l).symm.sub_left (Lay.wSub (bounds _ hp).1)
     · obtain rfl := List.mem_singleton.mp hr; exact Lay.w_w (bounds _ hp).2 (bounds _ hp).1 (by decide)
+  · intro r hr; rcases List.mem_cons.mp hr with rfl | hr
+    · exact (slotWork l).symm.sub_left (Lay.wSub (by decide))
+    · obtain rfl := List.mem_singleton.mp hr; exact Lay.w_w (.inr (by decide)) (by decide) (by decide)
   · rw [slotv_eq,mem,Mem.readW_writeW_self32]; rfl
   · rw [mem,Mem.readW_writeW_sep (sep.sep (Region.contains_self _ _) (Region.contains_self _ _)) (by decide),Mem.readW_writeW_self32]
     exact b.args l (by decide)
@@ -1034,15 +1058,15 @@ theorem setupSlots {s : State} (l : Layout s) :
     ∃ t, runBlock isa setup (allocated s) = some t ∧ Bound s allArgs t ∧
       slotv t.mem (work s) zO = 0 ∧ t.mem.readW (w64 (sp s)) 32 = arg s 7 := by
   obtain ⟨t0,a,h0⟩ := startBound l
-  obtain ⟨t1,b,h1⟩ := h0.copy l firstArgs (by decide) (by decide) (by decide) (by decide)
+  obtain ⟨t1,b,h1⟩ := h0.copy l firstArgs (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨t2,c,h2⟩ := h1.nonce l (by decide) (by decide)
-  obtain ⟨t3,d,h3⟩ := h2.copy l otherArgs (by decide) (by decide) (by decide) (by decide)
+  obtain ⟨t3,d,h3⟩ := h2.copy l otherArgs (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨t4,e,h4,z,dst⟩ := h3.finish l
   have run := runBlock_app_of (runBlock_app_of (runBlock_app_of (runBlock_app_of a b) c) d) e
   have code : setup = startCode ++ (firstArgs.flatMap fun p => keep (callerSlot p.1) p.2) ++
-      (keep (callerSlot 3) nO ++ ([.store (at_ .ebp nlO) .eax] : List Instr)) ++
+      (keep (callerSlot 3) nO ++ ([.store (at_ .esi nlO) .eax] : List Instr)) ++
       (otherArgs.flatMap fun p => keep (callerSlot p.1) p.2) ++ endCode := by
-    simp [setup,startCode,oPre,firstArgs,otherArgs,endCode,List.append_assoc]
+    simp [setup,startCode,firstArgs,otherArgs,endCode,List.append_assoc]
   exact ⟨t4,code ▸ run,h4,z,dst⟩
 
 end VG.Proof.AesGcm.X86.Contiguous
@@ -1101,7 +1125,7 @@ private theorem readyOfBindings {s t : State} (l : Layout s) (b : Bound s allArg
   have tag := referenceTag b l
   have sv := referenceSaved b
   have env : Env workBytes (arg s 0) (stOf (work s)) (work s) (sp s) t :=
-    ⟨b.bp,b.si,b.st,key,stmem,wk,b.slots (0,ctxO) (by decide)⟩
+    ⟨b.bp,b.st,key,stmem,wk,b.slots (0,ctxO) (by decide),b.stv⟩
   have rounds : RoundsAt t.mem (work s) (arg s 1).toNat :=
     ⟨(b.slots (1,roundsO) (by decide)).trans (ofNat_toNat32 _).symm,l.rounds⟩
   have o : OEnv workBytes (srcParams s) (reference s t) t :=

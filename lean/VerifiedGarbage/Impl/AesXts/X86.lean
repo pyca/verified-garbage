@@ -145,7 +145,7 @@ deciphered) by `b`, the tweaks XORed in again, and the tweak after the last
 block stored. -/
 def batch (b : Blocks) : Prog isa :=
   .seq pass (.seq (.block callArgs)
-    (.seq (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩) (.seq pass (.block storeT))))
+    (.seq (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .ebp) (.seq pass (.block storeT))))
 
 def crypt (b : Blocks) : Prog isa :=
   .seq (.block setup) (.seq (.ite .e (.block []) (batch b)) (.block (restore 5)))

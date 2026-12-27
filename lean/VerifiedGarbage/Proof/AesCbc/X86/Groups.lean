@@ -754,7 +754,7 @@ def dst (cbc : Bool) (s₀ : State) (k : Nat) : BitVec 32 := if cbc then d32 s�
 /-- Before the call: `buf` is filled, and the block at `iv` the group's last
 ciphertext block. -/
 structure Mid (P : Nat → List Byte) (w : Nat) (cbc : Bool) (s₀ : State) (k : Nat) (s : State) : Prop where
-  bc : BCall s (gW s₀) (dst cbc s₀ k) (gS s₀) (gR s₀) (gm s₀ k)
+  bc : BCall s (gW s₀) (dst cbc s₀ k) (gS s₀) (gR s₀) (gm s₀ k) .ebp
   esi : s.gpr .esi = d32 s₀ k
   edi : s.gpr .edi = BitVec.ofNat 32 (gN s₀ - k)
   esp : s.gpr .esp = gE s₀
@@ -896,23 +896,23 @@ theorem blks_call {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} 
     (wok : ∀ s, (Proof.Aes.blocksX86 f).pre s → ∀ t s', Exec isa b.code s t s' → ∀ i, w ≤ i → i < 2048 →
       s'.mem ((arg s 4).setWidth 64 + BitVec.ofNat 64 i) = s.mem ((arg s 4).setWidth 64 + BitVec.ofNat 64 i))
     (nosp : NoSp b.code) (stack : stackUse b.code = 0)
-    {s : State} {K D S : BitVec 32} {R n : Nat} (h : BCall s K D S R n) :
-    WP isa (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩) s fun s' => BPost f s K D S R n s' ∧
+    {s : State} {K D S : BitVec 32} {R n : Nat} (h : BCall s K D S R n .ebp) :
+    WP isa (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .ebp) s fun s' => BPost f s K D S R n s' ∧
       Frame [⟨D.setWidth 64, 16 * n⟩, ⟨S.setWidth 64, w⟩, below (s.gpr .esp) 24] s.mem s'.mem := by
   have ok' : ∀ s, (blocksTailX86 f w).pre s →
       ∃ t s', Exec isa b.code s t s' ∧ abiPreserved s s' ∧ (blocksTailX86 f w).post s s' := fun s hs =>
     let ⟨t, s', he, ha, hq⟩ := ok s hs
     ⟨t, s', he, ha, hq, wok s hs t s' he⟩
-  have hB : WP isa (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩) s fun s' =>
+  have hB : WP isa (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .ebp) s fun s' =>
       Frame [⟨D.setWidth 64, 16 * n⟩, ⟨S.setWidth 64, w⟩, below (s.gpr .esp) 24] s.mem s'.mem := by
     unfold Impl.AesOcb.X86.blocksFrame
-    refine WP.callWith (rs := AesOcb.X86.blkRegs) (k := blocksTailX86 f w) ok' nosp (by simp) AesOcb.X86.blkRegs_esp
+    refine WP.callWith (rs := AesOcb.X86.blkRegs .ebp) (k := blocksTailX86 f w) ok' nosp (by simp) (AesOcb.X86.blkRegs_esp (by decide))
       (by rw [stack]; have := h.esp; simp only [List.length_cons, List.length_nil]; omega_using [this])
-      (let hc := h.callPre f; ⟨hc.pre, hc.cov, hc.covw⟩) fun s' _ _ _ f' ⟨s₂, m₂, _, tail⟩ => ?_
-    obtain ⟨-, -, -, -, a4⟩ := h.args
+      (let hc := h.callPre f (by decide); ⟨hc.pre, hc.cov, hc.covw⟩) fun s' _ _ _ f' ⟨s₂, m₂, _, tail⟩ => ?_
+    obtain ⟨-, -, -, -, a4⟩ := h.args (by decide)
     rw [stack] at f'
-    have fE := callEntry_frame h.fit AesOcb.X86.blkRegs_esp
-    rw [show 4 * AesOcb.X86.blkRegs.length + 4 = 24 from rfl] at fE
+    have fE := callEntry_frame h.fit (AesOcb.X86.blkRegs_esp (by decide))
+    rw [show 4 * (AesOcb.X86.blkRegs .ebp).length + 4 = 24 from rfl] at fE
     simp only [arg_withRegions, State.withRegions_mem, a4] at tail
     intro x hx
     by_cases hc : (⟨S.setWidth 64, 2048⟩ : Region).Contains x 1
@@ -993,7 +993,7 @@ theorem call_wp {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} {b
     (nosp : NoSp b.code) (stack : stackUse b.code = 0)
     (hf : ∀ R k m p, (f R k (Spec.Aes.stateAt m p)).toList = F R k (bytesAt m p 16))
     (hw : w ≤ 2048) (hp : GPre s₀) {k : Nat} (hk : k < gN s₀) {s : State} (h : Mid (gP cbc F s₀) w cbc s₀ k s) :
-    WP isa (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩) s (XInv cbc F s₀ w k 0) := by
+    WP isa (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .ebp) s (XInv cbc F s₀ w k 0) := by
   refine WP.mono (blks_call ok wok nosp stack h.bc) fun s' ⟨c, fr⟩ => ?_
   have hm := gm_le s₀ k
   have hfit := gm_fit hk
@@ -1454,7 +1454,7 @@ theorem body_rel {k : Nat} (hk : k < gN s₀) :
     (F₁ := Mid (gP cbc F s₀) w cbc s₀ k) (F₂ := Mid (gP cbc F s₀') w cbc s₀' k)
     fun _ _ h => ⟨fill_wp hb.le' cbc hp hk h.1, fill_wp hb.le' cbc hp' hk' h.2⟩
   have c := (RelCT.mono (AesOcb.X86.blk_ct (fn := ⟨b.name, b.code⟩) hb.ok hb.ct
-      (I := fun s => BCall s (gW s₀) (dst cbc s₀ k) (gS s₀) (gR s₀) (gm s₀ k) ∧ s.gpr .esp = gE s₀)
+      (I := fun s => BCall s (gW s₀) (dst cbc s₀ k) (gS s₀) (gR s₀) (gm s₀ k) .ebp ∧ s.gpr .esp = gE s₀)
       fun _ h => h)
       (P' := fun a b => Mid (gP cbc F s₀) w cbc s₀ k a ∧ Mid (gP cbc F s₀') w cbc s₀' k b)
       (fun _ _ h => ⟨⟨h.1.bc, h.1.esp⟩, by

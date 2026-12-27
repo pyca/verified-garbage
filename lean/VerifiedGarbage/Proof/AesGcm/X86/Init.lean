@@ -12,6 +12,7 @@ meta import VerifiedGarbage.TCB.X86.State
 meta import VerifiedGarbage.TCB.X86.Target
 import VerifiedGarbage.Proof.AesGcm.X86.Loops
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.AesGcm.X86.Absorb
 meta import VerifiedGarbage.Proof.AesGcm.X86.Loops
 meta import VerifiedGarbage.Proof.Cmac.Block32
@@ -92,16 +93,18 @@ theorem InitPure.cw' {p : BitVec 32 × (Nat → BitVec 32)} (h : InitPure p) {a 
 
 abbrev initTail : List Instr :=
   [.mov .ecx (argOp 1), .mov .ebx (.reg .ecx), .shift .shr .ebx 2, .alu .add .ebx (imm 6), .mov .eax (argOp 0),
-    .mov .edx (.reg .esi), .alu .add .ebp (imm scrO)]
+    .mov .edx (slot ctxO), .alu .add .esi (imm scrO)]
 
-abbrev initMid : List Instr :=
-  unscr ++ ([.mov .eax (imm 0), .store (at_ .esi 240) .eax, .store (at_ .esi 244) .eax,
-      .store (at_ .esi 248) .eax, .store (at_ .esi 252) .eax] : List Instr) ++ zero4 tO ++
-      ([.mov .eax (.reg .esi), .mov .ecx (.reg .ebx), .mov .edx (.reg .ebp), .alu .add .edx (imm tO),
-        .mov .ebx (.reg .esi), .alu .add .ebx (imm 240), .mov .edi (imm 1), .alu .add .ebp (imm scrO)] : List Instr)
+abbrev initMid₁ : List Instr := unscr ++ [.mov .edx (slot ctxO)]
 
-theorem init_eq : init vg.callees = .seq (entry 3 (([.mov .esi (argOp 2)] : List Instr) ++
-    (([] : List (Nat × Nat)).flatMap (fun p => keep p.1 p.2) ++ initTail)))
+abbrev initMid₂ : List Instr := ([.mov .eax (imm 0), .store (at_ .edx 240) .eax,
+      .store (at_ .edx 244) .eax, .store (at_ .edx 248) .eax, .store (at_ .edx 252) .eax] : List Instr) ++ zero4 tO ++
+      ([.mov .eax (.reg .edx), .mov .ecx (.reg .ebx), .mov .edx (.reg .esi), .alu .add .edx (imm tO),
+        .mov .ebx (.reg .eax), .alu .add .ebx (imm 240), .mov .edi (imm 1), .alu .add .esi (imm scrO)] : List Instr)
+
+abbrev initMid : List Instr := initMid₁ ++ initMid₂
+
+theorem init_eq : init vg.callees = .seq (entry 3 ([(2, ctxO)].flatMap (fun p => keep p.1 p.2) ++ initTail))
     (.seq (keyCall vg.callees) (.seq (.block initMid) (.seq (ctrCall vg.callees) (.block (unscr ++ restore))))) := rfl
 
 /-- After the entry: the arguments of `vg_aes_expand_key_scratch`. -/
@@ -110,7 +113,7 @@ structure IEnt (p : BitVec 32 × (Nat → BitVec 32)) (s₀ s : State) : Prop wh
   pub : pubOf 4 s₀ = p
   call : KeyCall s (p.2 0) (p.2 2) (p.2 3 + BitVec.ofNat 32 512) (p.2 1).toNat
   ebx : s.gpr .ebx = BitVec.ofNat 32 ((p.2 1).toNat / 4 + 6)
-  esi : s.gpr .esi = p.2 2
+  ctx : s.mem.readW (w64 (p.2 3) + BitVec.ofNat 64 ctxO) 32 = p.2 2
   esp : s.gpr .esp = p.1
   saved : SavedAt s.mem (p.2 3) s₀
   frame : Frame [⟨w64 (p.2 3) + BitVec.ofNat 64 128, 2432⟩] s₀.mem s.mem
@@ -119,7 +122,7 @@ structure IEnt (p : BitVec 32 × (Nat → BitVec 32)) (s₀ s : State) : Prop wh
 
 theorem iEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) :
     Pc (fun (s₀ : State) s => initPre 2560 s₀ ∧ pubOf 4 s₀ = p ∧ s = s₀)
-      (entry 3 (([.mov .esi (argOp 2)] : List Instr) ++ (([] : List (Nat × Nat)).flatMap (fun p => keep p.1 p.2) ++ initTail)))
+      (entry 3 ([(2, ctxO)].flatMap (fun p => keep p.1 p.2) ++ initTail))
       (IEnt p) := by
   refine ⟨fun s₀ s ⟨hpre, hpub, hs⟩ => ?_, ?_⟩
   · subst s
@@ -138,7 +141,8 @@ theorem iEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) :
     obtain rA : Covers [argsR (s₀.gpr .esp) 4] (s₀.rd ++ s₀.wr) := by
       rw [argsR_eq, hrd, hwr]; exact covers_of_mem (by simp)
     obtain aw : (argsR (s₀.gpr .esp) 4).Disjoint ⟨w64 (arg s₀ 3), 2560⟩ := by rw [argsR_eq]; exact d_wa.symm
-    refine entry_ok [] initTail (by decide) (by decide) (by decide) (by decide) rfl rfl wW rA aw (by omega_arith)
+    refine entry_ok [(2, ctxO)] initTail (by decide) (fun q hq => by simp at hq; subst hq; decide) (by decide) rfl
+      wW rA aw (by omega_arith)
       (by rw [a 3 (by decide)]; exact hc.fw) fun s₂ e => ?_
     obtain i₁ : InRegions (s₂.rd ++ s₂.wr) (argA (s₀.gpr .esp) 1) 4 := by
       rw [e.rd, e.wr]; exact argIn_of rA (by omega_arith) (by decide)
@@ -149,7 +153,14 @@ theorem iEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) :
     obtain hL : (p.2 1).toNat < 2 ^ 32 := (p.2 1).isLt
     obtain hsh : arg s₀ 1 >>> 2 + BitVec.ofNat 32 6 = BitVec.ofNat 32 ((p.2 1).toNat / 4 + 6) := by
       rw [a 1 (by decide), ← ofNat_toNat32 (p.2 1), shr2 hL, ofNat_add_ofNat32, toNat_ofNat32 hL]
-    refine ⟨_, by xrun [e.esp, i₁, i₀, v₁, v₀, e.esi, e.ebp], ?_⟩
+    obtain sl : s₂.mem.readW (w64 (p.2 3) + BitVec.ofNat 64 ctxO) 32 = p.2 2 := by
+      have := e.slots (2, ctxO) (by simp); rw [slotv_eq, a 3 (by decide)] at this; rw [this]; exact a 2 (by decide)
+    obtain aW : w64 (p.2 3 + BitVec.ofNat 32 ctxO) = w64 (p.2 3) + BitVec.ofNat 64 ctxO :=
+      w64_add (by have := hc.fw; simp only [ctxO]; omega_arith)
+    obtain iW : InRegions (s₂.rd ++ s₂.wr) (w64 (p.2 3) + BitVec.ofNat 64 ctxO) 4 := by
+      rw [e.rd, e.wr]; exact in_left (in_off (by rw [← a 3 (by decide)]; exact wW) (by decide) (by decide))
+    obtain si : s₂.gpr .esi = p.2 3 := by rw [e.esi, a 3 (by decide)]
+    refine ⟨_, by xrun [e.esp, i₁, i₀, v₁, v₀, si, aW, iW, sl], ?_⟩
     obtain eS := w64_add (x := p.2 3) (k := 512) (by have := hc.fw; omega_arith)
     obtain bsub : Region.Sub (below p.1 20) (below p.1 32) := VG.X86.below_sub (by decide) hc.sp
     obtain hrd' : s₀.rd = [⟨w64 (p.2 0), (p.2 1).toNat⟩] := by rw [hrd, a 0 (by decide), a 1 (by decide)]
@@ -157,7 +168,7 @@ theorem iEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) :
       rw [hwr, a 2 (by decide), a 3 (by decide)]
     refine ⟨hpre, hpub, ⟨by regs [v₀]; exact a 0 (by decide),
       by regs [v₁]; rw [a 1 (by decide)]; exact (ofNat_toNat32 _).symm,
-      by regs [e.esi]; exact a 2 (by decide), by regs [e.ebp]; rw [a 3 (by decide)],
+      by regs [sl], by regs [si],
       hc.len, by regs [e.esp, esp]; have := hc.sp; omega_arith, hc.kc.sub_right (Region.sub_prefix (by decide)),
       by rw [eS]; exact hc.kw.sub_right (Lay.wSubN (by decide)),
       by rw [eS]; exact (hc.cw.sub_left (Region.sub_prefix (by decide))).sub_right (Lay.wSubN (by decide)),
@@ -165,7 +176,7 @@ theorem iEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) :
       by regs [e.esp, esp]; exact (hc.k_c.sub_left bsub).sub_right (Region.sub_prefix (by decide)),
       by regs [e.esp, esp]; rw [eS]; exact (hc.k_w.sub_left bsub).sub_right (Lay.wSubN (by decide)),
       hc.fk, by have := hc.fc; omega_arith, by rw [toNat_add32 (by have := hc.fw; omega_arith)]; have := hc.fw; omega_arith,
-      by mems [e.rd, e.wr, hrd']; exact covers_of_mem (by simp), ?_⟩, by regs [hsh], by regs [e.esi]; exact a 2 (by decide),
+      by mems [e.rd, e.wr, hrd']; exact covers_of_mem (by simp), ?_⟩, by regs [hsh], by mems []; exact sl,
       by regs [e.esp, esp], by mems []; rw [← a 3 (by decide)]; exact e.saved,
       by mems []; rw [← a 3 (by decide)]; exact e.frame, by mems [e.rd], by mems [e.wr]⟩
     rw [eS]
@@ -217,14 +228,47 @@ structure IMid (p : BitVec 32 × (Nat → BitVec 32)) (s₀ s : State) : Prop wh
 theorem rounds_of_len {L : Nat} (h : L = 16 ∨ L = 24 ∨ L = 32) : L / 4 + 6 = 10 ∨ L / 4 + 6 = 12 ∨ L / 4 + 6 = 14 := by
   rcases h with rfl | rfl | rfl <;> decide
 
+/-- After the key schedule: `esi` the callee's working space, and the
+context's address kept at `W + ctxO`. -/
+theorem iMid_regs {p : BitVec 32 × (Nat → BitVec 32)} (hc : InitPure p) {s₀ s₁ s : State} (h : IEnt p s₀ s₁)
+    (g : KeyPost s₁ (p.2 0) (p.2 2) (p.2 3 + BitVec.ofNat 32 512) (p.2 1).toNat s) :
+    s.gpr .esi = p.2 3 + BitVec.ofNat 32 512 ∧
+      s.mem.readW (w64 (p.2 3) + BitVec.ofNat 64 ctxO) 32 = p.2 2 ∧
+      InRegions (s.rd ++ s.wr) (w64 (p.2 3) + BitVec.ofNat 64 ctxO) 4 := by
+  refine ⟨by rw [g.saved .esi (by decide), h.call.esi], ?_, ?_⟩
+  · have gf := g.frame
+    rw [h.esp, w64_add (x := p.2 3) (k := 512) (by have := hc.fw; omega_arith)] at gf
+    rw [slot_frame gf fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · exact ((hc.cw.sub_left (Region.sub_prefix (by decide))).sub_right (Lay.wSubN (by decide))).symm
+      · exact Lay.w_wN (.inl (by decide)) (by decide) (by decide)
+      · exact ((hc.k_w.sub_left (VG.X86.below_sub (by decide) hc.sp)).sub_right (Lay.wSubN (by decide))).symm]
+    exact h.ctx
+  · have hp := h.pre
+    simp only [initPre] at hp
+    obtain wW : Covers [⟨w64 (p.2 3), 2560⟩] s.wr := by
+      rw [g.wr, h.wr, hp.2.1, pubOf_arg h.pub (i := 2) (by decide), pubOf_arg h.pub (i := 3) (by decide)]
+      exact covers_of_mem (by simp)
+    exact in_left (in_off wW (by decide) (by decide))
+
 theorem iMid_ok {p : BitVec 32 × (Nat → BitVec 32)} (hc : InitPure p) {s₀ s₁ s : State} (h : IEnt p s₀ s₁)
     (g : KeyPost s₁ (p.2 0) (p.2 2) (p.2 3 + BitVec.ofNat 32 512) (p.2 1).toNat s) :
     WP isa (.block initMid) s (IMid p s₀) := by
   obtain eS := w64_add (x := p.2 3) (k := 512) (by have := hc.fw; omega_arith)
   obtain eT := w64_add (x := p.2 3) (k := 96) (by have := hc.fw; omega_arith)
   obtain eH := w64_add (x := p.2 2) (k := 240) (by have := hc.fc; omega_arith)
-  obtain bp : s.gpr .ebp = p.2 3 + BitVec.ofNat 32 512 := by rw [g.saved .ebp (by decide), h.call.ebp]
-  obtain si : s.gpr .esi = p.2 2 := by rw [g.saved .esi (by decide), h.esi]
+  obtain bp : s.gpr .esi = p.2 3 + BitVec.ofNat 32 512 := by rw [g.saved .esi (by decide), h.call.esi]
+  obtain cx : s.mem.readW (w64 (p.2 3) + BitVec.ofNat 64 ctxO) 32 = p.2 2 := by
+    have gf := g.frame
+    rw [h.esp, w64_add (x := p.2 3) (k := 512) (by have := hc.fw; omega_arith)] at gf
+    rw [slot_frame gf fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · exact ((hc.cw.sub_left (Region.sub_prefix (by decide))).sub_right (Lay.wSubN (by decide))).symm
+      · exact Lay.w_wN (.inl (by decide)) (by decide) (by decide)
+      · exact ((hc.k_w.sub_left (VG.X86.below_sub (by decide) hc.sp)).sub_right (Lay.wSubN (by decide))).symm]
+    exact h.ctx
   obtain bx : s.gpr .ebx = BitVec.ofNat 32 ((p.2 1).toNat / 4 + 6) := by rw [g.saved .ebx (by decide), h.ebx]
   obtain sp : s.gpr .esp = p.1 := by rw [g.saved .esp (by decide), h.esp]
   obtain hwr : s.wr = s₀.wr := by rw [g.wr, h.wr]
@@ -253,7 +297,9 @@ theorem iMid_ok {p : BitVec 32 × (Nat → BitVec 32)} (hc : InitPure p) {s₀ s
       (BitVec.ofNat 32 0)).writeW (w64 (p.2 3) + BitVec.ofNat 64 104) (BitVec.ofNat 32 0)).writeW
       (w64 (p.2 3) + BitVec.ofNat 64 108) (BitVec.ofNat 32 0) := fun m => by
     simp only [Cmac.zero4, Cmac.store4, add_ofNat_assoc]; rfl
-  refine WP.of_runBlock ⟨_, by xrun [initMid, unscr, bp, si, bx, hb0, aC, aW, cIn, wIn, zero4, ← hzC, ← hzW], ?_⟩
+  obtain wIn' : ∀ {d}, d + 4 ≤ 2560 → InRegions (s.rd ++ s.wr) (w64 (p.2 3) + BitVec.ofNat 64 d) 4 :=
+    fun hd => in_left (wIn hd)
+  refine WP.of_runBlock ⟨_, by xrun [initMid, unscr, bp, cx, bx, hb0, aC, aW, cIn, wIn, wIn', zero4, ← hzC, ← hzW], ?_⟩
   generalize hZ₁ : Cmac.zero4 s.mem (w64 (p.2 2) + BitVec.ofNat 64 240) = Z₁
   generalize hZ₂ : Cmac.zero4 Z₁ (w64 (p.2 3) + BitVec.ofNat 64 96) = Z₂
   obtain f₁ : Frame [⟨w64 (p.2 2) + BitVec.ofNat 64 240, 16⟩] s.mem Z₁ := by
@@ -301,7 +347,7 @@ theorem iMid_ok {p : BitVec 32 × (Nat → BitVec 32)} (hc : InitPure p) {s₀ s
   obtain rC : Covers [⟨w64 (p.2 2), 240⟩] (s.rd ++ s.wr) := by
     have := covers_off (p := w64 (p.2 2)) (k := 256) (d := 0) (n := 240) (rs := s.wr) wC (by decide) (by decide)
     exact covers_left (by simpa using this)
-  refine ⟨⟨s₁, h, ?_⟩, ⟨by regs [si], by regs [bx], by regs [], by regs [si], by regs [], by regs [],
+  refine ⟨⟨s₁, h, ?_⟩, ⟨by regs [cx], by regs [bx], by regs [], by regs [cx], by regs [], by regs [],
     hR, by regs [sp]; omega_arith, by rw [eT]; exact kc, ?_, by rw [eS]; exact ks,
     by rw [eT, eH]; exact cd.symm, by rw [eT, eS]; exact Lay.w_wN (.inl (by decide)) (by decide) (by decide),
     by rw [eH, eS]; exact ds, by regs [sp]; exact hc.k_c.sub_right (Region.sub_prefix (by decide)),
@@ -352,23 +398,34 @@ theorem init_pc (p : BitVec 32 × (Nat → BitVec 32)) :
   refine Pc.seq (iEntry_pc p) ?_
   refine Pc.seq (Pc.of (I := fun s => KeyCall s (p.2 0) (p.2 2) (p.2 3 + BitVec.ofNat 32 512) (p.2 1).toNat ∧
     s.gpr .esp = p.1) (fun s h => (key_call vg) h.1) (key_ct vg fun s h => h) _ fun _ _ h => ⟨h.call, h.esp⟩) ?_
-  refine Pc.seq (Q := IMid p) (Pc.taint [.esi, .ebp] (fun s₀ s ⟨s₁, h, g⟩ => iMid_ok hc h g)
-    (fun _ _ s₁ s₂ ⟨t₁, h₁, g₁⟩ ⟨t₂, h₂, g₂⟩ r hr => by
+  -- The context's address, reloaded from `W + ctxO`, is then an address.
+  refine Pc.seq (Q := IMid p) ⟨fun s₀ s ⟨s₁, h, g⟩ => iMid_ok hc h g, RelCT.block_append (CT.seq
+    (J := fun s => s.gpr .esi = p.2 3 ∧ s.gpr .edx = p.2 2)
+    (CT.taint [.esi] (fun s₁ s₂ ⟨_, t₁, h₁, g₁⟩ ⟨_, t₂, h₂, g₂⟩ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      rw [g₁.saved .esi (by decide), g₂.saved .esi (by decide), h₁.call.esi, h₂.call.esi]) (by native_taint_decide))
+    (fun s ⟨_, s₁, h, g⟩ => by
+      obtain ⟨bp, cx, iW⟩ := iMid_regs hc h g
+      obtain hb0 : p.2 3 + BitVec.ofNat 32 512 - BitVec.ofNat 32 512 = p.2 3 := BitVec.add_sub_cancel _ _
+      obtain aW : w64 (p.2 3 + BitVec.ofNat 32 ctxO) = w64 (p.2 3) + BitVec.ofNat 64 ctxO :=
+        w64_add (by have := hc.fw; simp only [ctxO]; omega_arith)
+      exact WP.of_runBlock ⟨_, by xrun [initMid₁, unscr, bp, hb0, aW, iW, cx], by regs [bp, hb0], by regs [cx]⟩)
+    (CT.taint [.esi, .edx] (fun s₁ s₂ h₁ h₂ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
-      · rw [g₁.saved .esi (by decide), g₂.saved .esi (by decide), h₁.esi, h₂.esi]
-      · rw [g₁.saved .ebp (by decide), g₂.saved .ebp (by decide), h₁.call.ebp, h₂.call.ebp]) (by native_taint_decide)) ?_
+      · rw [h₁.1, h₂.1]
+      · rw [h₁.2, h₂.2]) (by native_taint_decide)))⟩ ?_
   refine Pc.seq (Pc.of (I := fun s => CtrCall 2048 s (p.2 2) (p.2 3 + BitVec.ofNat 32 96) (p.2 2 + BitVec.ofNat 32 240)
     (p.2 3 + BitVec.ofNat 32 512) ((p.2 1).toNat / 4 + 6) 1 ∧ s.gpr .esp = p.1) (fun s h => (ctr_call2048 vg) h.1)
     (ctr_ct2048 vg fun s h => h) _ fun _ _ h => ⟨h.call, h.esp⟩) ?_
-  refine Pc.taint [.ebp] (fun s₀ s' ⟨s, hm, g⟩ => ?_) (fun _ _ s₁ s₂ ⟨_, h₁, g₁⟩ ⟨_, h₂, g₂⟩ r hr => by
+  refine Pc.taint [.esi] (fun s₀ s' ⟨s, hm, g⟩ => ?_) (fun _ _ s₁ s₂ ⟨_, h₁, g₁⟩ ⟨_, h₂, g₂⟩ r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      rw [g₁.saved .ebp (by decide), g₂.saved .ebp (by decide), h₁.call.ebp, h₂.call.ebp]) (by native_taint_decide)
+      rw [g₁.saved .esi (by decide), g₂.saved .esi (by decide), h₁.call.esi, h₂.call.esi]) (by native_taint_decide)
   obtain ⟨s₁, h₁, fE⟩ := hm.ent
   obtain eS := w64_add (x := p.2 3) (k := 512) (by have := hc.fw; omega_arith)
   obtain eT := w64_add (x := p.2 3) (k := 96) (by have := hc.fw; omega_arith)
   obtain eH := w64_add (x := p.2 2) (k := 240) (by have := hc.fc; omega_arith)
-  obtain bp : s'.gpr .ebp = p.2 3 + BitVec.ofNat 32 512 := by rw [g.saved .ebp (by decide), hm.call.ebp]
+  obtain bp : s'.gpr .esi = p.2 3 + BitVec.ofNat 32 512 := by rw [g.saved .esi (by decide), hm.call.esi]
   obtain hb0 : p.2 3 + BitVec.ofNat 32 512 - BitVec.ofNat 32 512 = p.2 3 := BitVec.add_sub_cancel _ _
   have gf := g.frame
   rw [hm.esp, eT, eH, eS] at gf
