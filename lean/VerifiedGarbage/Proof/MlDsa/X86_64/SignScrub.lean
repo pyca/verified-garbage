@@ -116,7 +116,7 @@ def tableV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) : List
       [B.nttFrom, B.invNtt, (primsWith B true K).dot ℓ, B.rej8,
         ((primsWith B true K).orAhead ℓ (Impl.MlDsa.X86_64.Sign.maskName ℓ) ((primsWith B true K).mask ℓ)).2,
         B.highPack, B.lowBits, B.normLt, B.hintT0, B.addWin, B.bitUnpack, B.bitPack,
-        absorbWith K, padWith K, squeezeWith K, ((primsWith B true K).ballFn ℓ).2, B.smallTable (if ℓ = 5 then 4 else 2), B.windows])
+        absorbWith K, padWith K, squeezeWith K, ((primsWith B true K).ballFn ℓ).2, B.smallTable (if ℓ = 5 then 4 else 2), B.windows, B.zero.code])
 
 /-- `tableV`, by the names the body over the stub calls its functions by. -/
 def sigmaV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) (f : String) : Option (String × Prog isa) :=
@@ -159,6 +159,7 @@ theorem sigmaV_side (v : ArithImpl) (V : Variant) {ℓ : Nat} (hℓ : ℓ = 4 �
     Proof.MlDsa.X86_64.Sign.ballFn_cases v.code true V.callee ℓ (m := fun _ c => calleeSide c V.callee.vec.level 24 = true)
       (FnScrub.ballOfState_side V) (FnScrub.ball_side V)
   have hw := v.sides.windows
+  have hz := v.sides.zero
   have hf := v.sides.nttFrom
   have hl : v.level.level ≤ (vlevel v V).level := level_join_left _ _
   have hr : V.callee.vec.level ≤ (vlevel v V).level := level_join_right _ _
@@ -167,7 +168,7 @@ theorem sigmaV_side (v : ArithImpl) (V : Variant) {ℓ : Nat} (hℓ : ℓ = 4 �
   refine ⟨hg, ?_⟩
   clear hm hg h
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals first
     | exact calleeSide_mono hr (Nat.le_refl _) (by with_reducible assumption)
     | exact calleeSide_mono hl (Nat.le_refl _) (by with_reducible assumption)

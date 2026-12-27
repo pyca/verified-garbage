@@ -784,6 +784,7 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   smallTable4 : X86_64.Scrub.calleeSide (B.smallTable 4) k 24 = true
   windows : X86_64.Scrub.calleeSide B.windows k 24 = true
   nttFrom : X86_64.Scrub.calleeSide B.nttFrom k 24 = true
+  zero : X86_64.Scrub.calleeSide B.zero.code k 24 = true
 
 /-- An implementation of the polynomial arithmetic on x86-64. -/
 structure ArithImpl where
@@ -859,7 +860,7 @@ theorem sse2_checks :
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, (fun _ _ h => nomatch h), by decide +kernel, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, (fun _ _ h => nomatch h), by decide +kernel, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel⟩
 
 theorem sse2_from_ct : ConstantTime isa (Arith.fromK .canonical (Proof.MlDsa.Arith.Representation.hat false) Spec.MlDsa.ntt).pre
     (Arith.fromK .canonical (Proof.MlDsa.Arith.Representation.hat false) Spec.MlDsa.ntt).pub (fromCopy "vg_mldsa_ntt" Impl.MlDsa.X86_64.Arith.ntt) :=

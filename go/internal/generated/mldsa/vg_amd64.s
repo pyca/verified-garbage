@@ -28329,6 +28329,8 @@ TEXT vg_mldsa44_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 128(SP)
 	LEAQ vg_mldsa_windows_avx512<>(SB), AX
 	MOVQ AX, 136(SP)
+	LEAQ vg_zeroize_avx_core<>(SB), AX
+	MOVQ AX, 144(SP)
 	MOVL $1, R10
 	CALL vg_mldsa44_sign_with_cache_body<>(SB)
 	ADJSP $-152
@@ -28546,6 +28548,11 @@ L210:
 L22:
 	TESTL R15, R15
 	JNE L211
+	MOVQ BX, DI
+	ADDQ $38912, DI
+	MOVL $20480, SI
+	MOVQ 152(SP), R11
+	CALL R11
 	JMP L212
 L211:
 	MOVQ R13, DI
@@ -29549,13 +29556,43 @@ L257:
 	MOVL $84, R8
 	CALL vg_mldsa_hint_bit_pack<>(SB)
 L256:
+	MOVQ 952(BX), AX
+	TESTQ AX, AX
+	JEQ L258
+	JMP L259
+L258:
+	MOVQ BX, DI
+	ADDQ $55296, DI
+	MOVL $4096, SI
+	MOVQ 152(SP), R11
+	CALL R11
+L259:
 L212:
+	MOVQ BX, DI
+	ADDQ $0, DI
+	MOVL $840, SI
+	MOVQ 152(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $896, DI
+	MOVL $38016, SI
+	MOVQ 152(SP), R11
+	CALL R11
 	MOVL R15, AX
+	MOVQ BX, R9
 	MOVQ 880(BX), R15
 	MOVQ 872(BX), R14
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
+	XORL R10, R10
+	MOVQ R10, 840(R9)
+	MOVQ R10, 848(R9)
+	MOVQ R10, 856(R9)
+	MOVQ R10, 864(R9)
+	MOVQ R10, 872(R9)
+	MOVQ R10, 880(R9)
+	MOVQ R10, 888(R9)
 	RET
 
 TEXT vg_mldsa_small_table2_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -31604,6 +31641,44 @@ L22:
 	MOVQ R9, 40(DX)
 	RET
 
+TEXT vg_zeroize_avx_core<>(SB), NOSPLIT|NOFRAME, $0-0
+	VPXOR X0, X0, X0
+	MOVQ $0, AX
+	MOVQ SI, DX
+	SHRQ $6, DX
+	CMPQ DX, $0
+	JEQ L20
+L21:
+	VMOVDQU Y0, (DI)
+	VMOVDQU Y0, 32(DI)
+	ADDQ $64, DI
+	SUBQ $1, DX
+	JNE L21
+L20:
+	MOVQ SI, DX
+	SHRQ $3, DX
+	ANDQ $7, DX
+	CMPQ DX, $0
+	JEQ L22
+L23:
+	MOVQ AX, (DI)
+	ADDQ $8, DI
+	SUBQ $1, DX
+	JNE L23
+L22:
+	MOVQ SI, DX
+	ANDQ $7, DX
+	CMPQ DX, $0
+	JEQ L24
+L25:
+	MOVB AL, (DI)
+	ADDQ $1, DI
+	SUBQ $1, DX
+	JNE L25
+L24:
+	VZEROUPPER
+	RET
+
 TEXT vg_mldsa65_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $152
 	LEAQ vg_mldsa_ntt_from_avx512<>(SB), AX
@@ -31642,6 +31717,8 @@ TEXT vg_mldsa65_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 128(SP)
 	LEAQ vg_mldsa_windows_avx512<>(SB), AX
 	MOVQ AX, 136(SP)
+	LEAQ vg_zeroize_avx_core<>(SB), AX
+	MOVQ AX, 144(SP)
 	MOVL $1, R10
 	CALL vg_mldsa65_sign_with_cache_body<>(SB)
 	ADJSP $-152
@@ -31941,6 +32018,11 @@ L210:
 L22:
 	TESTL R15, R15
 	JNE L211
+	MOVQ BX, DI
+	ADDQ $47104, DI
+	MOVL $35840, SI
+	MOVQ 152(SP), R11
+	CALL R11
 	JMP L212
 L211:
 	MOVQ R13, DI
@@ -33287,13 +33369,43 @@ L274:
 	MOVL $61, R8
 	CALL vg_mldsa_hint_bit_pack<>(SB)
 L273:
+	MOVQ 952(BX), AX
+	TESTQ AX, AX
+	JEQ L275
+	JMP L276
+L275:
+	MOVQ BX, DI
+	ADDQ $77824, DI
+	MOVL $5120, SI
+	MOVQ 152(SP), R11
+	CALL R11
+L276:
 L212:
+	MOVQ BX, DI
+	ADDQ $0, DI
+	MOVL $840, SI
+	MOVQ 152(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $896, DI
+	MOVL $46208, SI
+	MOVQ 152(SP), R11
+	CALL R11
 	MOVL R15, AX
+	MOVQ BX, R9
 	MOVQ 880(BX), R15
 	MOVQ 872(BX), R14
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
+	XORL R10, R10
+	MOVQ R10, 840(R9)
+	MOVQ R10, 848(R9)
+	MOVQ R10, 856(R9)
+	MOVQ R10, 864(R9)
+	MOVQ R10, 872(R9)
+	MOVQ R10, 880(R9)
+	MOVQ R10, 888(R9)
 	RET
 
 TEXT vg_mldsa_small_table4_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -34406,6 +34518,8 @@ TEXT vg_mldsa87_sign_with_cache_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 128(SP)
 	LEAQ vg_mldsa_windows_avx512<>(SB), AX
 	MOVQ AX, 136(SP)
+	LEAQ vg_zeroize_avx_core<>(SB), AX
+	MOVQ AX, 144(SP)
 	MOVL $1, R10
 	CALL vg_mldsa87_sign_with_cache_body<>(SB)
 	ADJSP $-152
@@ -34828,6 +34942,11 @@ L210:
 L22:
 	TESTL R15, R15
 	JNE L211
+	MOVQ BX, DI
+	ADDQ $57344, DI
+	MOVL $64512, SI
+	MOVQ 152(SP), R11
+	CALL R11
 	JMP L212
 L211:
 	MOVQ R13, DI
@@ -36439,13 +36558,43 @@ L283:
 	MOVL $83, R8
 	CALL vg_mldsa_hint_bit_pack<>(SB)
 L282:
+	MOVQ 952(BX), AX
+	TESTQ AX, AX
+	JEQ L284
+	JMP L285
+L284:
+	MOVQ BX, DI
+	ADDQ $114688, DI
+	MOVL $7168, SI
+	MOVQ 152(SP), R11
+	CALL R11
+L285:
 L212:
+	MOVQ BX, DI
+	ADDQ $0, DI
+	MOVL $840, SI
+	MOVQ 152(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $896, DI
+	MOVL $56448, SI
+	MOVQ 152(SP), R11
+	CALL R11
 	MOVL R15, AX
+	MOVQ BX, R9
 	MOVQ 880(BX), R15
 	MOVQ 872(BX), R14
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
+	XORL R10, R10
+	MOVQ R10, 840(R9)
+	MOVQ R10, 848(R9)
+	MOVQ R10, 856(R9)
+	MOVQ R10, 864(R9)
+	MOVQ R10, 872(R9)
+	MOVQ R10, 880(R9)
+	MOVQ R10, 888(R9)
 	RET
 
 TEXT vg_mldsa_masks_ahead7_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -36517,6 +36666,8 @@ TEXT vg_mldsa44_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 128(SP)
 	LEAQ vg_mldsa_windows<>(SB), AX
 	MOVQ AX, 136(SP)
+	LEAQ vg_zeroize_avx_core<>(SB), AX
+	MOVQ AX, 144(SP)
 	MOVL $1, R10
 	CALL vg_mldsa44_sign_with_cache_body<>(SB)
 	ADJSP $-152
@@ -37922,6 +38073,8 @@ TEXT vg_mldsa65_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 128(SP)
 	LEAQ vg_mldsa_windows<>(SB), AX
 	MOVQ AX, 136(SP)
+	LEAQ vg_zeroize_avx_core<>(SB), AX
+	MOVQ AX, 144(SP)
 	MOVL $1, R10
 	CALL vg_mldsa65_sign_with_cache_body<>(SB)
 	ADJSP $-152
@@ -38082,6 +38235,8 @@ TEXT vg_mldsa87_sign_with_cache_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 128(SP)
 	LEAQ vg_mldsa_windows<>(SB), AX
 	MOVQ AX, 136(SP)
+	LEAQ vg_zeroize_avx_core<>(SB), AX
+	MOVQ AX, 144(SP)
 	MOVL $1, R10
 	CALL vg_mldsa87_sign_with_cache_body<>(SB)
 	ADJSP $-152
@@ -38212,6 +38367,8 @@ TEXT vg_mldsa44_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 128(SP)
 	LEAQ vg_mldsa_windows<>(SB), AX
 	MOVQ AX, 136(SP)
+	LEAQ vg_zeroize_core<>(SB), AX
+	MOVQ AX, 144(SP)
 	MOVL $0, R10
 	CALL vg_mldsa44_sign_with_cache_body<>(SB)
 	ADJSP $-152
@@ -39605,6 +39762,44 @@ L25:
 	ORQ DX, AX
 	RET
 
+TEXT vg_zeroize_core<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ $0, AX
+	MOVQ SI, DX
+	SHRQ $5, DX
+	CMPQ DX, $0
+	JEQ L20
+L21:
+	MOVQ AX, (DI)
+	MOVQ AX, 8(DI)
+	MOVQ AX, 16(DI)
+	MOVQ AX, 24(DI)
+	ADDQ $32, DI
+	SUBQ $1, DX
+	JNE L21
+L20:
+	MOVQ SI, DX
+	SHRQ $3, DX
+	ANDQ $3, DX
+	CMPQ DX, $0
+	JEQ L22
+L23:
+	MOVQ AX, (DI)
+	ADDQ $8, DI
+	SUBQ $1, DX
+	JNE L23
+L22:
+	MOVQ SI, DX
+	ANDQ $7, DX
+	CMPQ DX, $0
+	JEQ L24
+L25:
+	MOVB AL, (DI)
+	ADDQ $1, DI
+	SUBQ $1, DX
+	JNE L25
+L24:
+	RET
+
 TEXT vg_mldsa65_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $152
 	LEAQ vg_mldsa_ntt_from<>(SB), AX
@@ -39643,6 +39838,8 @@ TEXT vg_mldsa65_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 128(SP)
 	LEAQ vg_mldsa_windows<>(SB), AX
 	MOVQ AX, 136(SP)
+	LEAQ vg_zeroize_core<>(SB), AX
+	MOVQ AX, 144(SP)
 	MOVL $0, R10
 	CALL vg_mldsa65_sign_with_cache_body<>(SB)
 	ADJSP $-152
@@ -39719,6 +39916,8 @@ TEXT vg_mldsa87_sign_with_cache<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 128(SP)
 	LEAQ vg_mldsa_windows<>(SB), AX
 	MOVQ AX, 136(SP)
+	LEAQ vg_zeroize_core<>(SB), AX
+	MOVQ AX, 144(SP)
 	MOVL $0, R10
 	CALL vg_mldsa87_sign_with_cache_body<>(SB)
 	ADJSP $-152
