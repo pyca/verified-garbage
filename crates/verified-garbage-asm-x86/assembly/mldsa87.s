@@ -6382,7 +6382,7 @@ vg_mldsa87_verify_message_prepared_matrix:
 	cmp eax, 256
 	jae 20f
 	mov esi, DWORD PTR [esp+44]
-	add esi, 53248
+	add esi, 27648
 	mov eax, 0
 	mov BYTE PTR [esi+944], al
 	mov eax, DWORD PTR [esp+36]
@@ -6460,7 +6460,7 @@ vg_mldsa87_verify_message_prepared_matrix:
 	pop ecx
 	pop ecx
 	mov esi, DWORD PTR [esp+44]
-	add esi, 53248
+	add esi, 27648
 	mov edx, 64
 	mov eax, esi
 	add eax, 0
@@ -6484,7 +6484,7 @@ vg_mldsa87_verify_message_prepared_matrix:
 	pop ecx
 	pop ecx
 	mov esi, DWORD PTR [esp+44]
-	add esi, 53248
+	add esi, 27648
 	mov edx, 66
 	mov eax, esi
 	add eax, 0
@@ -6507,7 +6507,7 @@ vg_mldsa87_verify_message_prepared_matrix:
 	pop ecx
 	pop ecx
 	mov esi, DWORD PTR [esp+44]
-	add esi, 53248
+	add esi, 27648
 	mov edx, eax
 	mov eax, esi
 	add eax, 0
@@ -6530,7 +6530,7 @@ vg_mldsa87_verify_message_prepared_matrix:
 	pop ecx
 	pop ecx
 	mov esi, DWORD PTR [esp+44]
-	add esi, 53248
+	add esi, 27648
 	mov edx, eax
 	mov eax, esi
 	add eax, 0
@@ -6572,7 +6572,7 @@ vg_mldsa87_verify_message_prepared_matrix:
 	pop eax
 	pop eax
 	mov esi, DWORD PTR [esp+44]
-	add esi, 53248
+	add esi, 27648
 	mov eax, DWORD PTR [esp+20]
 	mov ecx, esi
 	add ecx, 840

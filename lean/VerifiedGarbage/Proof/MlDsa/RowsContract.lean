@@ -60,8 +60,7 @@ def verifyWithRowsSig (p : Params) (key : Impl.MlDsa.KeyForm) : Sig where
   ret := some .u32
 
 /-- 27 KiB fit in the working space of verification with a matrix key. -/
-theorem verifyWords_ge (p : Params) : 128 * 27 ≤ Impl.MlDsa.verifyWords p .matrix := by
-  simp only [Impl.MlDsa.verifyWords, verifyScratchWords]; omega
+theorem verifyWords_ge (p : Params) : 128 * 27 ≤ Impl.MlDsa.verifyWords p .matrix := Nat.le_refl _
 
 /-- `verifyContract`, with the rows of `pk`, or without: for a matrix key, with them. -/
 def verifyWithRowsContract {M : ISA} (p : Params) (A : Abi M) (stack : Nat := 0) (key : Impl.MlDsa.KeyForm := .encoded) :

@@ -3025,8 +3025,8 @@ vg_mldsa44_verify_message_prepared_matrix:
 	addi a0, zero, 2
 	j 21f
 20:
-	lui t2, 11
-	addi t2, t2, 1024
+	lui t2, 7
+	addi t2, t2, -1024
 	add t2, a6, t2
 	sd s9, 904(t2)
 	sd s1, 912(t2)

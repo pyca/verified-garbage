@@ -84,7 +84,7 @@ func mldsa44() dsa {
 			return mldsa.MLDSA44VerifyAuto((*[1312]byte)(pk), (*[64]byte)(mu), (*[2420]byte)(sig), &s)
 		},
 		verifyPrepared: func(ppk []uint64, mu, sig []byte) uint32 {
-			var s [5760]uint64
+			var s [3456]uint64
 			return mldsa.MLDSA44VerifyPreparedMatrixAuto((*[2728]uint64)(ppk), (*[64]byte)(mu), (*[2420]byte)(sig), &s)
 		},
 		verifyMessage: func(pk, msg, ctx, sig, tr []byte) uint32 {
@@ -92,7 +92,7 @@ func mldsa44() dsa {
 			return mldsa.MLDSA44VerifyMessageCachedAuto((*[1312]byte)(pk), msg, ctx, (*[2420]byte)(sig), &s, (*[64]byte)(tr))
 		},
 		verifyMessagePrepared: func(ppk []uint64, msg, ctx, sig, tr []byte) uint32 {
-			var s [5888]uint64
+			var s [3584]uint64
 			return mldsa.MLDSA44VerifyMessagePreparedMatrixAuto((*[2728]uint64)(ppk), msg, ctx, (*[2420]byte)(sig), &s, (*[64]byte)(tr))
 		},
 	}
@@ -138,7 +138,7 @@ func mldsa65() dsa {
 			return mldsa.MLDSA65VerifyAuto((*[1952]byte)(pk), (*[64]byte)(mu), (*[3309]byte)(sig), &s)
 		},
 		verifyPrepared: func(ppk []uint64, mu, sig []byte) uint32 {
-			var s [6144]uint64
+			var s [3456]uint64
 			return mldsa.MLDSA65VerifyPreparedMatrixAuto((*[4856]uint64)(ppk), (*[64]byte)(mu), (*[3309]byte)(sig), &s)
 		},
 		verifyMessage: func(pk, msg, ctx, sig, tr []byte) uint32 {
@@ -146,7 +146,7 @@ func mldsa65() dsa {
 			return mldsa.MLDSA65VerifyMessageCachedAuto((*[1952]byte)(pk), msg, ctx, (*[3309]byte)(sig), &s, (*[64]byte)(tr))
 		},
 		verifyMessagePrepared: func(ppk []uint64, msg, ctx, sig, tr []byte) uint32 {
-			var s [6272]uint64
+			var s [3584]uint64
 			return mldsa.MLDSA65VerifyMessagePreparedMatrixAuto((*[4856]uint64)(ppk), msg, ctx, (*[3309]byte)(sig), &s, (*[64]byte)(tr))
 		},
 	}
@@ -192,7 +192,7 @@ func mldsa87() dsa {
 			return mldsa.MLDSA87VerifyAuto((*[2592]byte)(pk), (*[64]byte)(mu), (*[4627]byte)(sig), &s)
 		},
 		verifyPrepared: func(ppk []uint64, mu, sig []byte) uint32 {
-			var s [6656]uint64
+			var s [3456]uint64
 			return mldsa.MLDSA87VerifyPreparedMatrixAuto((*[8520]uint64)(ppk), (*[64]byte)(mu), (*[4627]byte)(sig), &s)
 		},
 		verifyMessage: func(pk, msg, ctx, sig, tr []byte) uint32 {
@@ -200,7 +200,7 @@ func mldsa87() dsa {
 			return mldsa.MLDSA87VerifyMessageCachedAuto((*[2592]byte)(pk), msg, ctx, (*[4627]byte)(sig), &s, (*[64]byte)(tr))
 		},
 		verifyMessagePrepared: func(ppk []uint64, msg, ctx, sig, tr []byte) uint32 {
-			var s [6784]uint64
+			var s [3584]uint64
 			return mldsa.MLDSA87VerifyMessagePreparedMatrixAuto((*[8520]uint64)(ppk), msg, ctx, (*[4627]byte)(sig), &s, (*[64]byte)(tr))
 		},
 	}

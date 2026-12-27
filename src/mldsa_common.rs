@@ -101,6 +101,12 @@ macro_rules! ml_dsa {
         /// The working space of the assembly functions that verify messages.
         type VerifyMessageScratch = [u64; $verify_message_scratch];
 
+        /// The working space of the assembly functions that verify `μ` with a prepared key.
+        type MatrixVerifyScratch = [u64; 3456];
+
+        /// The working space of the assembly functions that verify messages with a prepared key.
+        type MatrixVerifyMessageScratch = [u64; 3584];
+
         /// The working space of the assembly functions that prepare keys.
         type PrepareScratch = [u64; 1664];
 
@@ -436,7 +442,7 @@ macro_rules! ml_dsa {
             pub fn verify_mu(&self, mu: &[u8; 64], sig: &[u8; $sig]) -> Result<(), InvalidSignature> {
                 let dit = $crate::dit::public($crate::dit::Why::Verify);
                 // The verified contracts accept arbitrary initial scratch bytes.
-                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<VerifyScratch>::uninit());
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<MatrixVerifyScratch>::uninit());
                 // SAFETY: `self.prepared.0`, `mu`, `sig` and `scratch` are valid
                 // for reads (and, for `scratch`, writes) of their sizes; they
                 // are distinct Rust objects, so they do not overlap each other
@@ -459,7 +465,7 @@ macro_rules! ml_dsa {
             pub fn verify(&self, msg: &[u8], ctx: &[u8], sig: &[u8; $sig]) -> Result<(), InvalidSignature> {
                 let dit = $crate::dit::public($crate::dit::Why::Verify);
                 // The verified contracts accept arbitrary initial scratch bytes.
-                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<VerifyMessageScratch>::uninit());
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<MatrixVerifyMessageScratch>::uninit());
                 let (m, m_len, c, c_len) = (msg.as_ptr(), msg.len(), ctx.as_ptr(), ctx.len());
                 // SAFETY: `self.prepared`, `sig`, `scratch` and
                 // `self.key.tr` are valid for reads (and, for `scratch`,

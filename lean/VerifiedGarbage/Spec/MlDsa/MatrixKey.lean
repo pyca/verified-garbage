@@ -177,6 +177,14 @@ public write the same flag. -/
 def prepareSecretKeyMatrixOut (p : Params) : PublicOut (prepareSecretKeyMatrixSig p) where
   out _ := fun _sk prepared _scratch _m m' _r => matrixKeyLeak p.skLen m' prepared
 
+/-- The size of the working space of verification with a matrix key, in `u64`s: 27 KiB, for every parameter
+set. -/
+def matrixVerifyScratchWords : Nat := 128 * 27
+
+/-- The size of the working space of the external verification functions with a matrix key, in `u64`s:
+`matrixVerifyScratchWords` and 1 KiB (`128` of them) more. -/
+def matrixVerifyMessageScratchWords : Nat := matrixVerifyScratchWords + 128
+
 /-! ## Signing and verifying with matrix keys -/
 
 /-- Signing an external 64-byte `μ` with a private matrix key, explicit
@@ -200,10 +208,10 @@ def matrixSignContract (p : Params) {M : ISA} (A : Abi M)
       matrixKeyLeak p.skLen m sk ++ signLeak p (bytesAt m sk p.skLen) (bytesAt m mu 64) (bytesAt m rnd 32))
 
 /-- Verifying an external 64-byte `μ` with a public matrix key and
-`verifyScratchWords p` words of working space. -/
+`matrixVerifyScratchWords` words of working space. -/
 def matrixVerifySig (p : Params) : Sig where
   params := [("pk", .array false .u64 (matrixPublicKeyWords p)), ("mu", .array false .u8 64),
-    ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (verifyScratchWords p))]
+    ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 matrixVerifyScratchWords)]
   ret := some .u32
 
 /-- `verifyContract` of the encoded key a public matrix key begins with. -/
@@ -250,13 +258,13 @@ def matrixSignMessageContract (p : Params) {M : ISA} (A : Abi M)
 
 /-- `vg_mldsa*_verify_message_prepared_matrix(pk: *const [u64; matrixPublicKeyWords],
 msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize,
-sig: *const [u8; sigLen], scratch: *mut [u64; verifyMessageScratchWords],
+sig: *const [u8; sigLen], scratch: *mut [u64; matrixVerifyMessageScratchWords],
 tr: *const [u8; 64]) -> u32`: `verifyMessageCachedSig` with a public matrix
 key. -/
 def matrixVerifyMessageSig (p : Params) : Sig where
   params := [("pk", .array false .u64 (matrixPublicKeyWords p)), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("sig", .array false .u8 p.sigLen),
-    ("scratch", .array true .u64 (verifyMessageScratchWords p)), ("tr", .array false .u8 64)]
+    ("scratch", .array true .u64 matrixVerifyMessageScratchWords), ("tr", .array false .u8 64)]
   ret := some .u32
 
 /-- With a public matrix key at `pk` and `tr = H(pk, 64)` of its encoded key

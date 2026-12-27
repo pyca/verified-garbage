@@ -6871,7 +6871,7 @@ vg_mldsa87_verify_message_prepared_matrix:
 	bne 20f
 	ldr r12, [sp, #8]
 	str r7, [r12, #0]
-	movw r7, #53248
+	movw r7, #27648
 	movt r7, #0
 	add r7, r12, r7
 	ldr r12, [r12, #0]

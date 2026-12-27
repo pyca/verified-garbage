@@ -4949,7 +4949,7 @@ vg_mldsa87_verify_message_prepared_matrix:
 	b 21f
 20:
 	lis %r12, 0
-	ori %r12, %r12, 53248
+	ori %r12, %r12, 27648
 	add %r12, %r9, %r12
 	mflr %r0
 	std %r22, 904(%r12)

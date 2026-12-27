@@ -723,13 +723,13 @@ call {vg_mldsa44_verify_core}
 /// * `pk` must be valid for reads of 21824 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 46080 bytes.
+/// * `scratch` must be valid for reads and writes of 27648 bytes.
 /// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 136 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_matrix(pk: *const [u64; 2728], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 5760]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_matrix(pk: *const [u64; 2728], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 3456]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "U1ZXVYt0JCCLRCQUi4AgBQAAhcA="
 jne 20f
@@ -813,7 +813,7 @@ jmp 21f
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 47104 bytes.
+/// * `scratch` must be valid for reads and writes of 28672 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
 /// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key_matrix`, and not changed since.
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
@@ -821,23 +821,23 @@ jmp 21f
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the arguments on the stack, overlap the return address on the stack or the 172 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_matrix(pk: *const [u64; 2728], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 5888], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_matrix(pk: *const [u64; 2728], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 3584], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "U1ZXVYtEJCQ9AAEAAA=="
 jae 20f
-.base64 "i3QkLIHGALQAALgAAAAAiIawAwAAi0QkJIiGsQMAALgAAAAAiQaJRgSJRgiJRgyJRhCJRhSJRhiJRhyJRiCJRiSJRiiJRiyJRjCJRjSJRjiJRjyJRkCJRkSJRkiJRkyJRlCJRlSJRliJRlyJRmCJRmSJRmiJRmyJRnCJRnSJRniJRnyJhoAAAACJhoQAAACJhogAAACJhowAAACJhpAAAACJhpQAAACJhpgAAACJhpwAAACJhqAAAACJhqQAAACJhqgAAACJhqwAAACJhrAAAACJhrQAAACJhrgAAACJhrwAAACJhsAAAACJhsQAAAC6AAAAAInwg8AAuYgAAACLXCQwifeBx8gAAAC+QAAAAFdWU1JRUA=="
+.base64 "i3QkLIHGAGwAALgAAAAAiIawAwAAi0QkJIiGsQMAALgAAAAAiQaJRgSJRgiJRgyJRhCJRhSJRhiJRhyJRiCJRiSJRiiJRiyJRjCJRjSJRjiJRjyJRkCJRkSJRkiJRkyJRlCJRlSJRliJRlyJRmCJRmSJRmiJRmyJRnCJRnSJRniJRnyJhoAAAACJhoQAAACJhogAAACJhowAAACJhpAAAACJhpQAAACJhpgAAACJhpwAAACJhqAAAACJhqQAAACJhqgAAACJhqwAAACJhrAAAACJhrQAAACJhrgAAACJhrwAAACJhsAAAACJhsQAAAC6AAAAAInwg8AAuYgAAACLXCQwifeBx8gAAAC+QAAAAFdWU1JRUA=="
 call {vg_keccak_absorb_scratch}
-.base64 "WVlZWVlZi3QkLIHGALQAALpAAAAAifCDwAC5iAAAAInzgcOwAwAAifeBx8gAAAC+AgAAAFdWU1JRUA=="
+.base64 "WVlZWVlZi3QkLIHGAGwAALpAAAAAifCDwAC5iAAAAInzgcOwAwAAifeBx8gAAAC+AgAAAFdWU1JRUA=="
 call {vg_keccak_absorb_scratch}
-.base64 "WVlZWVlZi3QkLIHGALQAALpCAAAAifCDwAC5iAAAAItcJCCJ94HHyAAAAIt0JCRXVlNSUVA="
+.base64 "WVlZWVlZi3QkLIHGAGwAALpCAAAAifCDwAC5iAAAAItcJCCJ94HHyAAAAIt0JCRXVlNSUVA="
 call {vg_keccak_absorb_scratch}
-.base64 "WVlZWVlZi3QkLIHGALQAAInCifCDwAC5iAAAAItcJBiJ94HHyAAAAIt0JBxXVlNSUVA="
+.base64 "WVlZWVlZi3QkLIHGAGwAAInCifCDwAC5iAAAAItcJBiJ94HHyAAAAIt0JBxXVlNSUVA="
 call {vg_keccak_absorb_scratch}
-.base64 "WVlZWVlZi3QkLIHGALQAAInCifCDwAC5iAAAALsfAAAAifeBx8gAAABXU1JRUA=="
+.base64 "WVlZWVlZi3QkLIHGAGwAAInCifCDwAC5iAAAALsfAAAAifeBx8gAAABXU1JRUA=="
 call {vg_keccak_pad_scratch}
 .base64 "WFhYWFiJ8IPAALmIAAAAugAAAACJ84HDSAMAAIn3gcfIAAAAvkAAAABXVlNSUVA="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYi3QkLIHGALQAAItEJBSJ8YHBSAMAAItUJCiLXCQsU1JRUA=="
+.base64 "WFhYWFhYi3QkLIHGAGwAAItEJBSJ8YHBSAMAAItUJCiLXCQsU1JRUA=="
 call {vg_mldsa44_verify_prepared_matrix_entry}
 .base64 "WVlZWQ=="
 jmp 21f

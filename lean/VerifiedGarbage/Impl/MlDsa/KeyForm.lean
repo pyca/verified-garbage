@@ -24,10 +24,11 @@ def signWords (p : Params) : KeyForm → Nat
   | .encoded => Spec.MlDsa.scratchWords p
   | .matrix => Spec.MlDsa.matrixScratchWords p
 
-/-- The words of working space of verification with a key of a form. -/
+/-- The words of working space of verification with a key of a form: with a matrix key, no room for the entries of `Â`
+that it would sample. -/
 def verifyWords (p : Params) : KeyForm → Nat
   | .encoded => Spec.MlDsa.verifyScratchWords p
-  | .matrix => Spec.MlDsa.verifyScratchWords p
+  | .matrix => Spec.MlDsa.matrixVerifyScratchWords
 
 /-- Which key is prepared: a verifying (public) key or a signing (private) key. -/
 inductive KeyKind
