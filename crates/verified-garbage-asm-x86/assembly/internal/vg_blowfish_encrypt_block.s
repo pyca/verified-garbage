@@ -7,14 +7,13 @@
 vg_blowfish_encrypt_block:
 	mov ebx, DWORD PTR [esp+8]
 	add ebx, 4096
-	mov DWORD PTR [ebp+28], ebx
+	mov DWORD PTR [eax+28], ebx
 20:
-	mov ebx, DWORD PTR [ebp+28]
+	mov ebx, DWORD PTR [eax+28]
 	mov ecx, DWORD PTR [ebx]
-	mov eax, DWORD PTR [ebp+16]
-	xor eax, ecx
-	mov DWORD PTR [ebp+16], eax
-	mov esi, DWORD PTR [ebp+16]
+	xor ecx, DWORD PTR [eax+16]
+	mov DWORD PTR [eax+16], ecx
+	mov esi, DWORD PTR [eax+16]
 	shr esi, 24
 	and esi, 255
 	mov edi, esi
@@ -106,11 +105,11 @@ vg_blowfish_encrypt_block:
 	pshufd xmm0, xmm4, 2
 	pslld xmm0, 16
 	por xmm4, xmm0
-	mov ecx, DWORD PTR [ebp+20]
+	mov ecx, DWORD PTR [eax+20]
 	movd xmm0, ecx
 	punpckldq xmm0, xmm4
-	movq QWORD PTR [ebp+20], xmm0
-	mov esi, DWORD PTR [ebp+16]
+	movq QWORD PTR [eax+20], xmm0
+	mov esi, DWORD PTR [eax+16]
 	shr esi, 16
 	and esi, 255
 	mov edi, esi
@@ -202,14 +201,14 @@ vg_blowfish_encrypt_block:
 	pshufd xmm0, xmm4, 2
 	pslld xmm0, 16
 	por xmm4, xmm0
-	mov ecx, DWORD PTR [ebp+24]
+	mov ecx, DWORD PTR [eax+24]
 	movd xmm0, ecx
 	paddd xmm4, xmm0
-	mov ecx, DWORD PTR [ebp+20]
+	mov ecx, DWORD PTR [eax+20]
 	movd xmm0, ecx
 	punpckldq xmm0, xmm4
-	movq QWORD PTR [ebp+20], xmm0
-	mov esi, DWORD PTR [ebp+16]
+	movq QWORD PTR [eax+20], xmm0
+	mov esi, DWORD PTR [eax+16]
 	shr esi, 8
 	and esi, 255
 	mov edi, esi
@@ -301,14 +300,14 @@ vg_blowfish_encrypt_block:
 	pshufd xmm0, xmm4, 2
 	pslld xmm0, 16
 	por xmm4, xmm0
-	mov ecx, DWORD PTR [ebp+24]
+	mov ecx, DWORD PTR [eax+24]
 	movd xmm0, ecx
 	pxor xmm4, xmm0
-	mov ecx, DWORD PTR [ebp+20]
+	mov ecx, DWORD PTR [eax+20]
 	movd xmm0, ecx
 	punpckldq xmm0, xmm4
-	movq QWORD PTR [ebp+20], xmm0
-	mov esi, DWORD PTR [ebp+16]
+	movq QWORD PTR [eax+20], xmm0
+	mov esi, DWORD PTR [eax+16]
 	and esi, 255
 	mov edi, esi
 	pxor xmm0, xmm0
@@ -399,31 +398,31 @@ vg_blowfish_encrypt_block:
 	pshufd xmm0, xmm4, 2
 	pslld xmm0, 16
 	por xmm4, xmm0
-	mov ecx, DWORD PTR [ebp+24]
+	mov ecx, DWORD PTR [eax+24]
 	movd xmm0, ecx
 	paddd xmm4, xmm0
-	mov ecx, DWORD PTR [ebp+20]
+	mov ecx, DWORD PTR [eax+20]
 	movd xmm0, ecx
 	punpckldq xmm0, xmm4
-	movq QWORD PTR [ebp+20], xmm0
-	mov eax, DWORD PTR [ebp+20]
-	xor eax, DWORD PTR [ebp+24]
-	mov ecx, DWORD PTR [ebp+16]
-	mov DWORD PTR [ebp+20], ecx
-	mov DWORD PTR [ebp+16], eax
-	mov ebx, DWORD PTR [ebp+28]
+	movq QWORD PTR [eax+20], xmm0
+	mov edx, DWORD PTR [eax+20]
+	xor edx, DWORD PTR [eax+24]
+	mov ecx, DWORD PTR [eax+16]
+	mov DWORD PTR [eax+20], ecx
+	mov DWORD PTR [eax+16], edx
+	mov ebx, DWORD PTR [eax+28]
 	add ebx, 4
-	mov DWORD PTR [ebp+28], ebx
+	mov DWORD PTR [eax+28], ebx
 	mov ecx, DWORD PTR [esp+8]
 	sub ecx, ebx
 	cmp ecx, -4160
 	jne 20b
-	mov ebx, DWORD PTR [ebp+28]
+	mov ebx, DWORD PTR [eax+28]
 	mov ecx, DWORD PTR [ebx]
-	xor ecx, DWORD PTR [ebp+16]
-	mov eax, DWORD PTR [ebx+4]
-	xor eax, DWORD PTR [ebp+20]
-	mov DWORD PTR [ebp+16], eax
-	mov DWORD PTR [ebp+20], ecx
+	xor ecx, DWORD PTR [eax+16]
+	mov edx, DWORD PTR [ebx+4]
+	xor edx, DWORD PTR [eax+20]
+	mov DWORD PTR [eax+16], edx
+	mov DWORD PTR [eax+20], ecx
 	ret
 	.p2align 6

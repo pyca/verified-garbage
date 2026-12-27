@@ -60,9 +60,9 @@ pub(crate) unsafe extern "C" fn vg_blowfish_ofb(schedule: *const [u8; 4168], iv:
         r#".base64 "jWQkkPYEJACLRCR0iUQkBItEJHiJRCQIi0QkfIlEJAyLhCSAAAAAiUQkEIngg8AYiUQkFItEJBSJWDCJcDSJeDiJaDyJx4t0JAiLBolHSItGBIlHTItEJAyJR0CLRCQQiUdEhcA="
 je 20f
 21:
-.base64 "i3dAi1dEi0dIiUcoi0dMiUcsif2J64PDKIldIItdIIsDD8iJRRCLQwQPyIlFFA=="
+.base64 "i3dAi1dEi0dIiUcoi0dMiUcsifiJw4PDKIlYIItYIIsLD8mJSBCLSwQPyYlIFA=="
 call {vg_blowfish_encrypt_block}
-.base64 "i0UQD8iJRSiLRRQPyIlFLInvi3dAi1dEi0coiUdIi0csiUdMiwYzRyiJBotGBDNHLIlGBIPGCIPqAYl3QIlXRA=="
+.base64 "i0gQD8mJSCiLSBQPyYlILInHi3dAi1dEi0coiUdIi0csiUdMiwYzRyiJBotGBDNHLIlGBIPGCIPqAYl3QIlXRA=="
 jne 21b
 20:
 .base64 "i3QkCItHSIkGi0dMiUYEi18wi3c0i288i384Zg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRYiUwkaIlMJGyNZCRwjWQkjPYEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI1kJHS4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
@@ -138,9 +138,9 @@ pub(crate) unsafe extern "C" fn vg_blowfish_ofb_final(schedule: *const [u8; 4168
         r#".base64 "jWQkkPYEJACLRCR0iUQkBItEJHiJRCQIi0QkfIlEJAyLhCSAAAAAiUQkEIngg8AYiUQkFItEJBSJWDCJcDSJeDiJaDyJx4t0JAiLBolHSItGBIlHTItEJAyJR0CLRCQQiUdEhcA="
 je 20f
 21:
-.base64 "i3dAi1dEi0dIiUcoi0dMiUcsif2J64PDKIldIItdIIsDD8iJRRCLQwQPyIlFFA=="
+.base64 "i3dAi1dEi0dIiUcoi0dMiUcsifiJw4PDKIlYIItYIIsLD8mJSBCLSwQPyYlIFA=="
 call {vg_blowfish_encrypt_block}
-.base64 "i0UQD8iJRSiLRRQPyIlFLInvi3dAi1dEg/oI"
+.base64 "i0gQD8mJSCiLSBQPyYlILInHi3dAi1dEg/oI"
 jb 22f
 .base64 "i0coiUdIi0csiUdMiwYzRyiJBotGBDNHLIlGBIPGCIPqCIl3QIlXRA=="
 jmp 23f

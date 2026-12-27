@@ -241,15 +241,15 @@ def ofbFinal : Prog isa := core.seqFinal (Mode.ofb 2)
 
 /-! ## Key expansion -/
 
-/-- Key expansion's block function: the halves at `ebp + 16` and `ebp + 20`
+/-- Key expansion's block function: the halves at `eax + 16` and `eax + 20`
 encrypted under the schedule whose address is at `esp + 12`, with the
-working space at `ebp`, of which key expansion itself uses the first 64
+working space at `eax`, of which key expansion itself uses the first 64
 bytes. -/
 def blkKey : Prog isa :=
-  .seq (.block [.mov .edx (.mem (at_ .ebp xlOff)), .mov .esi (.mem (at_ .esp 12)), .mov .edi (.reg .ebp),
-      .mov .ebp (.mem (at_ .ebp xrOff))])
+  .seq (.block [.mov .edx (.mem (at_ .eax xlOff)), .mov .esi (.mem (at_ .esp 12)), .mov .edi (.reg .eax),
+      .mov .ebp (.mem (at_ .eax xrOff))])
     (.seq (.call fnName encryptBlock)
-      (.block [.mov .ebp (.reg .edi), .store (at_ .ebp xlOff) .ecx, .store (at_ .ebp xrOff) .edx]))
+      (.block [.mov .eax (.reg .edi), .store (at_ .eax xlOff) .ecx, .store (at_ .eax xrOff) .edx]))
 
 /-- Key expansion. -/
 def expandKey : Prog isa := expandKeyWith blkKey
