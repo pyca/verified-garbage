@@ -36,8 +36,8 @@ The state (`state`, 128 bytes, see `VG.Spec.Poly1305.Buffered`):
 
 `edi` holds `state`. A block (at `esi`, or the buffer) is added to `h` in
 place; then each `dk = Σ hi · c(k, i)` (`c` being an `rj` or an `sj`) is
-summed into `ebx` (low word) and `ebp`, starting from the carry out of
-`d(k-1)`, one product `eax · ecx` at a time, and its low word stored.
+summed into `ebx` (low word) and `ecx`, starting from the carry out of
+`d(k-1)`, one product `eax · edx` at a time, and its low word stored.
 `d4 = h4 r0` (plus the carry) fits a word; its bits from 2 up are folded,
 times 5, into the bottom (`5 ⌊d4 / 4⌋`, which fits a word too). Between
 blocks, `h4 ≤ 4`.
@@ -113,10 +113,10 @@ def addBlock (b : Reg) (d : Nat) (pad : BitVec 32) : List Instr :=
   addWord b d 0 ++ addWord b d 1 ++ addWord b d 2 ++ addWord b d 3 ++
   ([.mov .eax (.mem (at_ .edi (hOff 4))), .alu .adc .eax (.imm pad), .store (at_ .edi (hOff 4)) .eax] : List Instr)
 
-/-- `ebx:ebp += hi · c`, the coefficient `c` at `[edi + off]`. -/
+/-- `ebx:ecx += hi · c`, the coefficient `c` at `[edi + off]`. -/
 def mac (i off : Nat) : List Instr :=
-  [.mov .eax (.mem (at_ .edi (hOff i))), .mov .ecx (.mem (at_ .edi off)), .mul .ecx,
-    .alu .add .ebx (.reg .eax), .alu .adc .ebp (.reg .edx)]
+  [.mov .eax (.mem (at_ .edi (hOff i))), .mov .edx (.mem (at_ .edi off)), .mul .edx,
+    .alu .add .ebx (.reg .eax), .alu .adc .ecx (.reg .edx)]
 
 /-- The offset of the coefficient of `hi` in `dk` (`k < 4`): `r(k-i)`, or
 `s(k+4-i)`. -/
@@ -125,15 +125,15 @@ def coef (k i : Nat) : Nat := if i ≤ k then rOff (k - i) else sOff (k + 4 - i)
 /-- The number of terms of `dk`: `h4 r0` is not folded into `d0`. -/
 def nterms (k : Nat) : Nat := if k = 0 then 4 else 5
 
-/-- `dk` (`k < 4`) added to `ebx:ebp`, its low word stored, and its high word
+/-- `dk` (`k < 4`) added to `ebx:ecx`, its low word stored, and its high word
 moved to `ebx` as the carry into `d(k+1)`. -/
 def dsum (k : Nat) : List Instr :=
   (List.range (nterms k)).flatMap (fun i => mac i (coef k i)) ++
-  ([.store (at_ .edi (tOff k)) .ebx, .mov .ebx (.reg .ebp), .mov .ebp (.imm 0)] : List Instr)
+  ([.store (at_ .edi (tOff k)) .ebx, .mov .ebx (.reg .ecx), .mov .ecx (.imm 0)] : List Instr)
 
 /-- `d0, …, d3`, then `d4 = h4 r0` plus the carry, in `ebx`. -/
 def products : List Instr :=
-  ([.mov .ebx (.imm 0), .mov .ebp (.imm 0)] : List Instr) ++ (List.range 4).flatMap dsum ++ mac 4 (rOff 0)
+  ([.mov .ebx (.imm 0), .mov .ecx (.imm 0)] : List Instr) ++ (List.range 4).flatMap dsum ++ mac 4 (rOff 0)
 
 /-- `h = t0 + 2³² t1 + 2⁶⁴ t2 + 2⁹⁶ t3 + 2¹²⁸ (d4 mod 4) + 5 ⌊d4 / 4⌋`. -/
 def carry : List Instr :=
@@ -155,22 +155,22 @@ def absorb (pad : BitVec 32) : List Instr := absorbAt .esi 0 pad
 /-! ## The final reduction -/
 
 /-- `g = h + 5`: its low words stored at `tOff`, its top word in `edx`, and
-the mask `-⌊g / 2¹³⁰⌋` in `ebp`. -/
+the mask `-⌊g / 2¹³⁰⌋` in `ebx`. -/
 def plus5 : List Instr :=
   ([.mov .eax (.mem (at_ .edi (hOff 0))), .alu .add .eax (.imm 5), .store (at_ .edi (tOff 0)) .eax] : List Instr) ++
   (List.range 3).flatMap (fun k => [.mov .eax (.mem (at_ .edi (hOff (k + 1)))), .alu .adc .eax (.imm 0),
     .store (at_ .edi (tOff (k + 1))) .eax]) ++
   ([.mov .eax (.mem (at_ .edi (hOff 4))), .alu .adc .eax (.imm 0), .mov .edx (.reg .eax),
-    .shift .shr .eax 2, .mov .ebp (.imm 0), .alu .sub .ebp (.reg .eax)] : List Instr)
+    .shift .shr .eax 2, .mov .ebx (.imm 0), .alu .sub .ebx (.reg .eax)] : List Instr)
 
 /-- Word `k < 4` of `h` replaced by that of `g` where the mask is set. -/
 def selectWord (k : Nat) : List Instr :=
   [.mov .eax (.mem (at_ .edi (hOff k))), .mov .ecx (.mem (at_ .edi (tOff k))), .alu .xor .ecx (.reg .eax),
-    .alu .and .ecx (.reg .ebp), .alu .xor .eax (.reg .ecx), .store (at_ .edi (hOff k)) .eax]
+    .alu .and .ecx (.reg .ebx), .alu .xor .eax (.reg .ecx), .store (at_ .edi (hOff k)) .eax]
 
 /-- The top word: that of `g` minus 4 (`g - 2¹³⁰`), or that of `h`. -/
 def selectTop : List Instr :=
-  [.mov .eax (.mem (at_ .edi (hOff 4))), .alu .xor .edx (.reg .eax), .alu .and .edx (.reg .ebp),
+  [.mov .eax (.mem (at_ .edi (hOff 4))), .alu .xor .edx (.reg .eax), .alu .and .edx (.reg .ebx),
     .alu .xor .eax (.reg .edx), .alu .and .eax (.imm 3), .store (at_ .edi (hOff 4)) .eax]
 
 /-- `h` reduced fully, in place. -/

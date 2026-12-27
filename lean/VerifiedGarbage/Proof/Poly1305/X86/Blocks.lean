@@ -460,8 +460,8 @@ theorem keep {s' : State} (he : s'.gpr .edi = s.gpr .edi) (hw : s'.wr = s.wr) : 
 
 end Ctx
 
-/-- The accumulator of a sum of products, `ebx + 2³² ebp`. -/
-abbrev acc (s : State) : Nat := v s .ebx + 2 ^ 32 * v s .ebp
+/-- The accumulator of a sum of products, `ebx + 2³² ecx`. -/
+abbrev acc (s : State) : Nat := v s .ebx + 2 ^ 32 * v s .ecx
 
 theorem ea_at (s : State) (b : Reg) (d : Nat) : s.ea (at_ b d) = addr (s.gpr b) d := rfl
 
@@ -486,7 +486,7 @@ theorem add_adc_toNat (a b c d : BitVec 32)
   by_cases h2 : 2 ^ 32 ≤ a.toNat + b.toNat <;> simp only [h2, decide_true, decide_false,
     Bool.toNat_true, Bool.toNat_false] <;> omega_using [h, h2]
 
-/-- `ebx:ebp += hi · c`, the coefficient `c` at `[edi + off]`. -/
+/-- `ebx:ecx += hi · c`, the coefficient `c` at `[edi + off]`. -/
 theorem mac_ok (s : State) (i off : Nat)
     (h1 : InRegions (s.rd ++ s.wr) (addr (s.gpr .edi) (hOff i)) 4)
     (h2 : InRegions (s.rd ++ s.wr) (addr (s.gpr .edi) off) 4) :
@@ -501,10 +501,10 @@ theorem mac_ok (s : State) (i off : Nat)
   refine ⟨fun hlt => ?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · have e := toNat_mul_lo (s.mem.readW (addr (s.gpr .edi) (hOff i)) 32)
       (s.mem.readW (addr (s.gpr .edi) off) 32)
-    rw [add_adc_toNat _ _ _ _ (by have := (s.gpr .ebp).isLt; omega_using [hlt, e])]
+    rw [add_adc_toNat _ _ _ _ (by have := (s.gpr .ecx).isLt; omega_using [hlt, e])]
     omega_using [e]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [hr.2.2.2.2, ↓reduceIte, hr.2.2.2.1, hr.2.2.1, hr.1, hr.2.1]
+    simp only [↓reduceIte, hr.2.2.2.1, hr.2.2.1, hr.1, hr.2.1]
 
 /-- A chain of `mac`s. -/
 theorem macs_ok (L : List (Nat × Nat)) (s : State)
@@ -985,10 +985,10 @@ def dv : Nat → Nat
 end
 
 theorem dsum_eq (k : Nat) : dsum k = (((List.range (nterms k)).map fun i => (i, coef k i)).flatMap
-    fun p => mac p.1 p.2) ++ ([.store (at_ .edi (tOff k)) .ebx, .mov .ebx (.reg .ebp), .mov .ebp (.imm 0)] : List Instr) := by
+    fun p => mac p.1 p.2) ++ ([.store (at_ .edi (tOff k)) .ebx, .mov .ebx (.reg .ecx), .mov .ecx (.imm 0)] : List Instr) := by
   rw [dsum, List.flatMap_map]
 
-/-- `dk`, from the accumulator `A` in `ebx:ebp`: its low word stored, and its
+/-- `dk`, from the accumulator `A` in `ebx:ecx`: its low word stored, and its
 high word as the new accumulator. -/
 theorem dsum_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {g : Nat → Nat} (hw : Words s.mem st g)
     {k : Nat} (hk : k < 4) (hb : acc s + dterm g k < 2 ^ 64) :
@@ -1020,7 +1020,7 @@ theorem dsum_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {g : Nat → Nat} (
   rw [hsum] at e₁
   obtain e₁ := e₁ hb
   obtain edi₁ : s₁.gpr .edi = st := by rw [k₁.gpr', hc.edi]
-  obtain hebp : v s₁ .ebp = (acc s + dterm g k) / 2 ^ 32 := by
+  obtain hecx : v s₁ .ecx = (acc s + dterm g k) / 2 ^ 32 := by
     have := (s₁.gpr .ebx).isLt; simp only [acc, v] at e₁ ⊢; omega_using [hsum, e₁]
   obtain hebx : v s₁ .ebx = (acc s + dterm g k) % 2 ^ 32 := by
     have := (s₁.gpr .ebx).isLt; simp only [acc, v] at e₁ ⊢; omega_using [hsum, e₁]
@@ -1033,13 +1033,13 @@ theorem dsum_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {g : Nat → Nat} (
   · rw [u₄.mem, u₃.mem, u₂.mem, k₁.2.1]
     exact frame_write (Frame.refl _ _) hfit (by simp only [tOff]; omega_using [hk]) _
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [u₄.other r hr.2.2.2.2, u₃.other r hr.2.2.2.1, u₂.gpr, k₁.1 r (by simp only [List.mem_cons, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, List.not_mem_nil, or_self, not_false_eq_true])]
+    rw [u₄.other r hr.2.1, u₃.other r hr.2.2.2.1, u₂.gpr, k₁.1 r (by simp only [List.mem_cons, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, List.not_mem_nil, or_self, not_false_eq_true])]
   · rw [u₄.rd, u₃.rd, u₂.rd, k₁.2.2.1]
   · rw [u₄.wr, u₃.wr, u₂.wr, k₁.2.2.2]
   · simp only [acc, v]
     rw [u₄.gpr, u₄.other _ (by decide), u₃.gpr, u₂.gpr]
     have : (0 : BitVec 32).toNat = 0 := rfl
-    rw [this, ← hebp]
+    rw [this, ← hecx]
     simp only [v]; omega_using []
 
 
@@ -1088,7 +1088,7 @@ theorem dsums_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {g : Nat → Nat} 
       · rw [ite_eq_left e', ite_eq_left ⟨e'.1, by omega_using [e']⟩]
       · rw [ite_eq_right e', ite_eq_right (by omega_using [e, e'])]
 
-theorem products_eq : products = .mov .ebx (.imm 0) :: .mov .ebp (.imm 0) ::
+theorem products_eq : products = .mov .ebx (.imm 0) :: .mov .ecx (.imm 0) ::
     ((List.range 4).flatMap dsum ++ mac 4 (rOff 0)) := by
   simp only [products, List.cons_append, List.nil_append]
 
@@ -1103,7 +1103,7 @@ theorem products_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {g : Nat → Na
   obtain A₂ : After st s s₂ g [.eax, .ecx, .edx, .ebx, .ebp] :=
     ⟨by rw [u₂.mem, u₁.mem]; exact hw, by rw [u₂.mem, u₁.mem]; exact Frame.refl _ _, fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      rw [u₂.other r hr.2.2.2.2, u₁.other r hr.2.2.2.1], by rw [u₂.rd, u₁.rd], by rw [u₂.wr, u₁.wr]⟩
+      rw [u₂.other r hr.2.1, u₁.other r hr.2.2.2.1], by rw [u₂.rd, u₁.rd], by rw [u₂.wr, u₁.wr]⟩
   obtain hacc : acc s₂ = 0 := by
     simp only [acc, v]; rw [u₂.gpr, u₂.other _ (by decide), u₁.gpr]; rfl
   refine WP.block_append (WP.mono (dsums_ok (A₂.ctx hc) A₂.words hacc hb 4 (Nat.le_refl _))
@@ -1432,7 +1432,7 @@ theorem plus5_eq : plus5 =
     (([.mov .eax (.mem (at_ .edi (hOff 2))), .alu .adc .eax (.imm 0), .store (at_ .edi (tOff 2)) .eax] : List Instr) ++
     (([.mov .eax (.mem (at_ .edi (hOff 3))), .alu .adc .eax (.imm 0), .store (at_ .edi (tOff 3)) .eax] : List Instr) ++
     ([.mov .eax (.mem (at_ .edi (hOff 4))), .alu .adc .eax (.imm 0), .mov .edx (.reg .eax),
-      .shift .shr .eax 2, .mov .ebp (.imm 0), .alu .sub .ebp (.reg .eax)] : List Instr)))) := rfl
+      .shift .shr .eax 2, .mov .ebx (.imm 0), .alu .sub .ebx (.reg .eax)] : List Instr)))) := rfl
 
 section
 variable (st : BitVec 32) (s : State) (f : Nat → Nat)
@@ -1471,14 +1471,14 @@ theorem plus5Step_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {f : Nat → N
     rfl
 
 /-- `g = h + 5`: its low words stored, its top word `g4` in `edx`, and the
-mask `-⌊g4 / 4⌋` in `ebp`. -/
+mask `-⌊g4 / 4⌋` in `ebx`. -/
 theorem plus5_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {f : Nat → Nat}
     (hw : Words s.mem st f) :
     WP isa (.block plus5) s fun s' =>
       After st s s' (fun k => if 25 ≤ k ∧ k < 29 then gsum f (k - 25) % 2 ^ 32 else f k)
-        [.eax, .edx, .ebp] ∧
+        [.eax, .edx, .ebx] ∧
       v s' .edx = (f 4 + gsum f 3 / 2 ^ 32) % 2 ^ 32 ∧
-      s'.gpr .ebp = 0 - (s'.gpr .edx >>> 2) := by
+      s'.gpr .ebx = 0 - (s'.gpr .edx >>> 2) := by
   have hlt := gsum_lt (f := f) (fun k hk => hw.lt (by omega_using [hk]))
   rw [plus5_eq]
   refine WP.block_append (WP.mono (los_ok hc hw (j := 0) (j' := 25) rfl rfl (by decide) (by decide)
@@ -1531,7 +1531,7 @@ theorem select_mask (x y : BitVec 32) (b : Bool) :
 
 /-- Word `k` of `h` replaced by that of `g` if `b`. -/
 theorem selectWord_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {f : Nat → Nat}
-    (hw : Words s.mem st f) {k : Nat} (hk : k < 4) {b : Bool} (hm : s.gpr .ebp = maskOf b) :
+    (hw : Words s.mem st f) {k : Nat} (hk : k < 4) {b : Bool} (hm : s.gpr .ebx = maskOf b) :
     WP isa (.block (selectWord k)) s fun s' =>
       After st s s' (upd f k (if b then f (25 + k) else f k)) [.eax, .ecx] := by
   have hfit := hc.fit
@@ -1554,8 +1554,8 @@ theorem selectWord_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {f : Nat → 
     simp only [upd]
     split
     · rw [u₅.gpr, u₄.other .eax (by decide), u₄.gpr, u₃.other .eax (by decide),
-        u₃.other .ebp (by decide), u₃.gpr, u₂.gpr, u₂.other .eax (by decide), u₂.other .ebp (by decide),
-        u₁.gpr, u₁.other .ebp (by decide), hm, u₁.mem, select_mask, hw.readW (k := k) (by omega_using [hk]),
+        u₃.other .ebx (by decide), u₃.gpr, u₂.gpr, u₂.other .eax (by decide), u₂.other .ebx (by decide),
+        u₁.gpr, u₁.other .ebx (by decide), hm, u₁.mem, select_mask, hw.readW (k := k) (by omega_using [hk]),
         hw.readW (k := 25 + k) (by omega_using [hk])]
     · rfl
   · rw [u₆.mem, mem₅]; exact frame_write (Frame.refl _ _) hfit (by omega_using [hk]) _
@@ -1570,7 +1570,7 @@ def selWords (f : Nat → Nat) (b : Bool) (n : Nat) : Nat → Nat :=
   fun k => if k < n then (if b then f (25 + k) else f k) else f k
 
 theorem selects_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {f : Nat → Nat}
-    (hw : Words s.mem st f) {b : Bool} (hm : s.gpr .ebp = maskOf b) :
+    (hw : Words s.mem st f) {b : Bool} (hm : s.gpr .ebx = maskOf b) :
     ∀ n ≤ 4, WP isa (.block ((List.range n).flatMap selectWord)) s fun s' =>
       After st s s' (selWords f b n) [.eax, .ecx] := by
   intro n hn
@@ -1593,7 +1593,7 @@ theorem selects_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {f : Nat → Nat
 
 /-- The top word: that of `g` (in `edx`) or of `h`, modulo 4. -/
 theorem selectTop_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {f : Nat → Nat}
-    (hw : Words s.mem st f) {b : Bool} (hm : s.gpr .ebp = maskOf b) :
+    (hw : Words s.mem st f) {b : Bool} (hm : s.gpr .ebx = maskOf b) :
     WP isa (.block selectTop) s fun s' =>
       After st s s' (upd f 4 ((if b then v s .edx else f 4) % 4)) [.eax, .edx] := by
   have hfit := hc.fit
@@ -1613,7 +1613,7 @@ theorem selectTop_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {f : Nat → N
     simp only [upd]
     split
     · rw [u₅.gpr, and3_toNat, u₄.gpr, u₃.other .eax (by decide), u₃.gpr, u₂.other .eax (by decide),
-        u₂.other .ebp (by decide), u₂.gpr, u₁.gpr, u₁.other .edx (by decide), u₁.other .ebp (by decide),
+        u₂.other .ebx (by decide), u₂.gpr, u₁.gpr, u₁.other .edx (by decide), u₁.other .ebx (by decide),
         hm, select_mask, hw.readW (k := 4) (by decide)]
     · rfl
   · rw [u₆.mem, mem₅]; exact frame_write (Frame.refl _ _) hfit (by decide) _
@@ -1637,7 +1637,7 @@ theorem mask_of {g4 : Nat} (hg : g4 ≤ 5) (x : BitVec 32) (hx : x.toNat = g4) :
 /-- `h` reduced fully, in place: its words are those of `h mod p`, the top one less than 4. -/
 theorem reduce_ok {st : BitVec 32} {s : State} (hc : Ctx st s) {f : Nat → Nat}
     (hw : Words s.mem st f) (h4 : f 4 ≤ 4) :
-    WP isa (.block reduce) s fun s' => ∃ g, After st s s' g [.eax, .ecx, .edx, .ebp] ∧
+    WP isa (.block reduce) s fun s' => ∃ g, After st s s' g [.eax, .ecx, .edx, .ebx] ∧
       (∀ k, 5 ≤ k → k < 25 → g k = f k) ∧ (∀ k, 29 ≤ k → g k = f k) ∧
       hw5 g = hw5 f % P ∧ g 4 < 4 := by
   obtain hf : ∀ k < 32, f k < 2 ^ 32 := fun k hk => hw.lt hk
@@ -2274,7 +2274,7 @@ theorem absorbFull_ok {st : BitVec 32} {s : State} (hc : Ctx st s) (hb : BlkIn s
     (fun k _ => hb (4 * k) (by omega_arith)) (fun k hk => .inl (hd k hk)) hpad hC
 
 /-- The registers `reduce` writes. -/
-abbrev rRegs : List Reg := [.eax, .ecx, .edx, .ebp]
+abbrev rRegs : List Reg := [.eax, .ecx, .edx, .ebx]
 
 theorem reduce_okList : okList false rRegs hS false reduce = true := by decide
 
