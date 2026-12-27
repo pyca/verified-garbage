@@ -239,4 +239,144 @@ theorem tail_wp {E₀ : Nat → Nat → Fin m} {s : BS} (h : ∀ v < 6, Val E₀
 
 end
 
+/-! ## As sums of points -/
+
+section Points
+open Spec.Weierstrass VG.Proof.Weierstrass
+variable {C : Curve}
+
+/-- A half's tree in lane `k`: the sum of the leaves, as `nxt` makes it, at the scale `G4`. -/
+theorem half_pts (hC : Law C) (h2 : (2 : Fe C) ≠ 0) (E₀ : Nat → Nat → Fe C) (k : Nat) (h : RoundOk (HV.o E₀) k) :
+    HV.G4 E₀ k ≠ 0 ∧ Scl C (HV.D E₀ 0 k).1 (HV.D E₀ 0 k).2 (HV.G4 E₀ k) (RP (HV.o E₀) k) := by
+  obtain ⟨_, hA, _⟩ := lvR_leaves hC h2 (HV.o E₀) (HV.o E₀) 11 0 k (by decide) h.c1 (fun _ hj => absurd hj (by simp))
+  obtain ⟨_, hB, _⟩ := lvR_pts hC h2 (HV.A E₀) (HV.A E₀) 6 0 k (HV.F1 E₀ k) (L1 (HV.o E₀) k)
+    (L1 (HV.o E₀) k) (by decide) hA (fun _ hj => absurd hj (by simp)) h.c2 (fun _ hj => absurd hj (by simp))
+  obtain ⟨_, hC', _⟩ := lvR_pts hC h2 (HV.Bp E₀) (HV.Bp E₀) 3 0 k ((HV.F2 E₀ k + HV.F2 E₀ k) * HV.F1 E₀ k)
+    (L2 (HV.o E₀) k) (L2 (HV.o E₀) k) (by decide) hB (fun _ hj => absurd hj (by simp)) h.c3
+    (fun _ hj => absurd hj (by simp))
+  obtain ⟨_, hD, _⟩ := lvR_pts hC h2 (HV.C E₀) (HV.C E₀) 2 0 k
+    ((HV.F3 E₀ k + HV.F3 E₀ k) * ((HV.F2 E₀ k + HV.F2 E₀ k) * HV.F1 E₀ k))
+    (L3 (HV.o E₀) k) (L3 (HV.o E₀) k) (by decide) hC' (fun _ hj => absurd hj (by simp)) h.c4
+    (fun _ hj => absurd hj (by simp))
+  have e : (HV.F4 E₀ k + HV.F4 E₀ k) * ((HV.F3 E₀ k + HV.F3 E₀ k) * ((HV.F2 E₀ k + HV.F2 E₀ k) * HV.F1 E₀ k)) =
+      HV.G4 E₀ k := by
+    simp only [HV.G4, HV.G3, HV.G2, icf_2]; grind
+  have hd : Scl C (HV.D E₀ 0 k).1 (HV.D E₀ 0 k).2
+      ((HV.F4 E₀ k + HV.F4 E₀ k) * ((HV.F3 E₀ k + HV.F3 E₀ k) * ((HV.F2 E₀ k + HV.F2 E₀ k) * HV.F1 E₀ k)))
+      (RP (HV.o E₀) k) := hD 0 (by decide)
+  rw [e] at hd
+  exact ⟨hd.1, hd⟩
+
+namespace TlP
+variable (T0 T1 : Nat → Point C)
+def PU (k : Nat) : Point C := if k < 2 then T0 ([0, 2].getD (k % 2) 0) else T1 ([0, 2].getD (k % 2) 0)
+def PV (k : Nat) : Point C := if k < 2 then T0 ([1, 3].getD (k % 2) 0) else T1 ([1, 3].getD (k % 2) 0)
+def PS (k : Nat) : Point C := negPt (Spec.Weierstrass.add (PU T0 T1 k) (PV T0 T1 k))
+def PU2 (k : Nat) : Point C := if k < 2 then PS T0 T1 ([0, 2].getD (k % 2) 0) else PS T0 T1 ([0, 2].getD (k % 2) 0)
+def PV2 (k : Nat) : Point C := if k < 2 then PS T0 T1 ([1, 3].getD (k % 2) 0) else PS T0 T1 ([1, 3].getD (k % 2) 0)
+/-- Lane 0: round 0's sum over all lanes; lane 1: round 1's. -/
+def PW (k : Nat) : Point C := negPt (Spec.Weierstrass.add (PU2 T0 T1 k) (PV2 T0 T1 k))
+/-- The comb's point, `2 A₁ + A₀`. -/
+def JP : Point C := Spec.Weierstrass.add (Spec.Weierstrass.add (PW T0 T1 1) (PW T0 T1 1)) (PW T0 T1 0)
+end TlP
+
+/-- The tail's result: the point `JP` in projective coordinates, from the rounds' sums `T0`, `T1` at the scales
+`E₀ 2`, `E₀ 5`, unless a chord or the doubling meets an exceptional case. -/
+theorem tail_pts (hC : Law C) (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 : Fe C) ≠ 0)
+    (E₀ : Nat → Nat → Fe C) (T0 T1 : Nat → Point C)
+    (h0 : ∀ k < 4, Scl C (E₀ 0 k) (E₀ 1 k) (E₀ 2 k) (T0 k)) (h1 : ∀ k < 4, Scl C (E₀ 3 k) (E₀ 4 k) (E₀ 5 k) (T1 k))
+    (hj1 : ∀ k < 4, afx (TlP.PU T0 T1 k) ≠ afx (TlP.PV T0 T1 k))
+    (hj2 : ∀ k < 2, afx (TlP.PU2 T0 T1 k) ≠ afx (TlP.PV2 T0 T1 k))
+    (hy : afy (TlP.PW T0 T1 1) ≠ 0)
+    (hx : afx (Spec.Weierstrass.add (TlP.PW T0 T1 1) (TlP.PW T0 T1 1)) ≠ afx (TlP.PW T0 T1 0)) :
+    ∃ W : Fe C, W ≠ 0 ∧ (∀ k < 3, Tl.fin E₀ k = [afx (TlP.JP T0 T1) * W, afy (TlP.JP T0 T1) * W, W].getD k 0) ∧
+      TlP.JP T0 T1 = .affine (afx (TlP.JP T0 T1)) (afy (TlP.JP T0 T1)) := by
+  have hPp : ∀ l < 4, Tl.Pp E₀ l ≠ 0 := fun l hl => hC.mul_ne_zero (h0 l hl).1 (h1 l hl).1
+  have hLo : ∀ k, Tl.Lo E₀ k ≠ 0 := othL_ne hC hPp
+  generalize hF : Tl.Pp E₀ 0 * Tl.Pp E₀ 1 * Tl.Pp E₀ 2 * Tl.Pp E₀ 3 = F
+  have hAll : ∀ k < 4, Tl.All E₀ k = F := fun k hk => (othL_mul _ k hk).trans hF
+  have hP0 : ∀ l < 4, Scl C (Tl.P0 E₀ l).1 (Tl.P0 E₀ l).2 F (T0 l) := fun l hl => by
+    have h := (h0 l hl).lift hC (hC.mul_ne_zero (hLo l) (h1 l hl).1)
+    rwa [show E₀ 2 l * (Tl.Lo E₀ l * E₀ 5 l) = F by rw [← hAll l hl]; simp only [Tl.All, Tl.Pp]; grind] at h
+  have hP1 : ∀ l < 4, Scl C (Tl.P1 E₀ l).1 (Tl.P1 E₀ l).2 F (T1 l) := fun l hl => by
+    have h := (h1 l hl).lift hC (hC.mul_ne_zero (hLo l) (h0 l hl).1)
+    rwa [show E₀ 5 l * (Tl.Lo E₀ l * E₀ 2 l) = F by rw [← hAll l hl]; simp only [Tl.All, Tl.Pp]; grind] at h
+  have hU : ∀ k, Scl C (Tl.U E₀ k).1 (Tl.U E₀ k).2 F (TlP.PU T0 T1 k) := gat_scl hP0 hP1 [0, 2] (by decide)
+  have hV : ∀ k, Scl C (Tl.Vv E₀ k).1 (Tl.Vv E₀ k).2 F (TlP.PV T0 T1 k) := gat_scl hP0 hP1 [1, 3] (by decide)
+  -- the first join
+  have hd1 : ∀ l < 4, Tl.d1 E₀ l ≠ 0 := fun l hl => scl_sub_ne hC (hU l) (hV l) (hj1 l hl)
+  have hS' := fun k (hk : k < 4) => alone_pts hC h2 (othL_ne hC hd1 k) (hU k) (hV k) (hj1 k hk)
+  generalize hH : Tl.d1 E₀ 0 * Tl.d1 E₀ 1 * Tl.d1 E₀ 2 * Tl.d1 E₀ 3 = H at *
+  have hH1 : ∀ k < 4, Tl.H1 E₀ k = H := fun k hk => (othL_mul _ k hk).trans hH
+  have hS : ∀ k < 4, Scl C (Tl.S E₀ k).1 (Tl.S E₀ k).2 ((H + H) * F) (TlP.PS T0 T1 k) := fun k hk => by
+    have h := (hS' k hk).2
+    have e : (Tl.Vv E₀ k).1 - (Tl.U E₀ k).1 = Tl.d1 E₀ k := rfl
+    rw [e, show Tl.d1 E₀ k * othL (Tl.d1 E₀) k = H from hH1 k hk] at h
+    have e2 : Tl.S E₀ k = chV (Tl.U E₀ k) (Tl.Vv E₀ k) (othL (Tl.d1 E₀) k) H := by rw [Tl.S, hH1 k hk]
+    rw [e2]; exact h
+  have hH0 : H ≠ 0 := by rw [← hH1 0 (by decide)]; exact (hS' 0 (by decide)).1
+  generalize hF1 : (H + H) * F = F1 at hS
+  have hU2 : ∀ k, Scl C (Tl.U2 E₀ k).1 (Tl.U2 E₀ k).2 F1 (TlP.PU2 T0 T1 k) := gat_scl hS hS [0, 2] (by decide)
+  have hV2 : ∀ k, Scl C (Tl.V2 E₀ k).1 (Tl.V2 E₀ k).2 F1 (TlP.PV2 T0 T1 k) := gat_scl hS hS [1, 3] (by decide)
+  -- the second join, lanes 0 and 1
+  have hd2 : ∀ l < 2, Tl.d2 E₀ l ≠ 0 := fun l hl => scl_sub_ne hC (hU2 l) (hV2 l) (hj2 l hl)
+  have hW' := fun k (hk : k < 2) => alone_pts hC h2 (L := Tl.d2 E₀ (pk k))
+    (hd2 _ (by match k, hk with | 0, _ => decide | 1, _ => decide)) (hU2 k) (hV2 k) (hj2 k hk)
+  generalize hH2v : Tl.d2 E₀ 0 * Tl.d2 E₀ 1 = H2 at *
+  have hH2 : ∀ k < 2, Tl.H2 E₀ k = H2 := fun k hk => by
+    match k, hk with
+    | 0, _ => exact hH2v
+    | 1, _ => rw [← hH2v]; show Tl.d2 E₀ 1 * Tl.d2 E₀ 0 = _; grind
+  have hW : ∀ k < 2, Scl C (Tl.W E₀ k).1 (Tl.W E₀ k).2 ((H2 + H2) * F1) (TlP.PW T0 T1 k) := fun k hk => by
+    have h := (hW' k hk).2
+    have e : (Tl.V2 E₀ k).1 - (Tl.U2 E₀ k).1 = Tl.d2 E₀ k := rfl
+    rw [e, show Tl.d2 E₀ k * Tl.d2 E₀ (pk k) = H2 from hH2 k hk] at h
+    have e2 : Tl.W E₀ k = chV (Tl.U2 E₀ k) (Tl.V2 E₀ k) (Tl.d2 E₀ (pk k)) H2 := by rw [Tl.W, hH2 k hk]
+    rw [e2]; exact h
+  have hH20 : H2 ≠ 0 := by rw [← hH2 0 (by decide)]; exact (hW' 0 (by decide)).1
+  generalize hF2 : (H2 + H2) * F1 = F2 at hW
+  have hF2e : Tl.Gg2 E₀ 0 = F2 := by
+    rw [← hF2, ← hF1, Tl.Gg2, hAll 0 (by decide), hH1 0 (by decide), hH2 0 (by decide)]; grind
+  have hF20 : F2 ≠ 0 := (hW 0 (by decide)).1
+  -- the doubling of lane 1's point, in lane 0
+  obtain ⟨eW1, hX1, hN1⟩ := scl_affine (hW 1 (by decide))
+  have hdd := dbl_scl hC ha h2 (Z := 1) (C' := Tl.Gg2 E₀ 0 * Tl.Gg2 E₀ 0) (X := Tl.Wx E₀ 0) (N := Tl.Wn E₀ 0)
+    (rx := afx (TlP.PW T0 T1 1)) (ry := afy (TlP.PW T0 T1 1)) hF20 hC.one_ne_zero hy
+    (by show (Tl.W E₀ 1).1 = _; rw [hX1]; grind) (by show (Tl.W E₀ 1).2 = _; rw [hN1]; grind) (by rw [hF2e]; grind)
+  rw [← eW1, Fin.mul_one] at hdd
+  have hDd : Scl C (Tl.Dd E₀ 0).1 (Tl.Dd E₀ 0).2 (F2 * Tl.Wn E₀ 0)
+      (Spec.Weierstrass.add (TlP.PW T0 T1 1) (TlP.PW T0 T1 1)) := by
+    simp only [Tl.Dd, dblV_eq]; exact hdd
+  have hN0 : Tl.Wn E₀ 0 ≠ 0 := by
+    intro e0
+    have := hDd.1
+    rw [e0] at this
+    exact this (by grind)
+  have hTt : Scl C (Tl.Tt E₀ 0).1 (Tl.Tt E₀ 0).2 (F2 * Tl.Wn E₀ 0) (TlP.PW T0 T1 0) :=
+    (hW 0 (by decide)).lift hC hN0
+  -- the last chord
+  obtain ⟨hq3, hR⟩ := alone_pts hC h2 hC.one_ne_zero hDd hTt hx
+  simp only [Fin.mul_one] at hq3 hR
+  have hRr : Scl C (Tl.Rr E₀ 0).1 (Tl.Rr E₀ 0).2 ((Tl.d3 E₀ 0 + Tl.d3 E₀ 0) * (F2 * Tl.Wn E₀ 0))
+      (negPt (TlP.JP T0 T1)) := hR
+  have hZ : Tl.Zg E₀ 0 = (Tl.d3 E₀ 0 + Tl.d3 E₀ 0) * (F2 * Tl.Wn E₀ 0) := by
+    rw [Tl.Zg, hF2e]; grind
+  rw [← hZ] at hRr
+  obtain ⟨eJ, hxJ, hnJ⟩ := scl_affine hRr
+  have hZ0 : Tl.Zg E₀ 0 ≠ 0 := hRr.1
+  have hJ : TlP.JP T0 T1 = .affine (afx (TlP.JP T0 T1)) (afy (TlP.JP T0 T1)) := by
+    revert eJ; cases TlP.JP T0 T1 with
+    | infinity => intro e; cases e
+    | affine a b => intro _; rfl
+  have hnx : afx (negPt (TlP.JP T0 T1)) = afx (TlP.JP T0 T1) := by rw [hJ]; rfl
+  have hny : afy (negPt (TlP.JP T0 T1)) = -afy (TlP.JP T0 T1) := by rw [hJ]; rfl
+  refine ⟨Tl.Zg E₀ 0 * Tl.Zg E₀ 0 * Tl.Zg E₀ 0 + Tl.Zg E₀ 0 * Tl.Zg E₀ 0 * Tl.Zg E₀ 0, ?_, fun k hk => ?_, hJ⟩
+  · exact two_ne hC h2 (hC.mul_ne_zero (hC.mul_ne_zero hZ0 hZ0) hZ0)
+  · match k, hk with
+    | 0, _ => simp only [Tl.fin, List.getD_cons_zero, icf_2, hxJ, hnx]; grind
+    | 1, _ => simp only [Tl.fin, List.getD_cons_succ, List.getD_cons_zero, icf_m1, hnJ, hny]; grind
+    | 2, _ => simp only [Tl.fin, List.getD_cons_succ, List.getD_cons_zero, icf_2]
+
+end Points
+
 end VG.Proof.Fe48.X86_64.P521Tree8
