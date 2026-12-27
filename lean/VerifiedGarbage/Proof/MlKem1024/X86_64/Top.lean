@@ -320,7 +320,7 @@ def keyGen1024Sat : State where
   of := none
   mem _ := 0
   rd := [⟨0x1000, 64⟩]
-  wr := [⟨0x2000, 1568⟩, ⟨0x3000, 3168⟩, ⟨0x10000, 49152⟩]
+  wr := [⟨0x2000, 1568⟩, ⟨0x3000, 3168⟩, ⟨0x10000, 36352⟩]
 
 def decaps1024Sat : State where
   gpr r := match r with
@@ -331,7 +331,7 @@ def decaps1024Sat : State where
   of := none
   mem _ := 0
   rd := [⟨0x1000, 3168⟩, ⟨0x2000, 1568⟩]
-  wr := [⟨0x3000, 32⟩, ⟨0x10000, 49152⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x10000, 36352⟩]
 
 /-! The control flow and the stack pointer of the functions with 16-bit
 polynomials, for any 16-bit sampler `c`: `Top` proves the functions, and
@@ -434,11 +434,11 @@ theorem encapsHImp1024 : (encapsK kem1024).Implies (Proof.MlKem.Scrubbed.encapsH
         obtain ⟨hsp, hb, hdi, hsi, hdx, hcx, h8, h9⟩ := h
         exact ⟨hdi, hsi, hdx, hcx, h8, h9, hsp, map_toNat_inj hb⟩
       sat := by
-        refine ⟨encapsHSat 1568 1568 49152, ?_⟩
+        refine ⟨encapsHSat 1568 1568 36352, ?_⟩
         sig_pre [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, encapsK, X86_64.abi, VG.X86_64.argRegs, kem1024, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem1024]
         sig_and_intros
         all_goals first
-          | exact encapsHSat_h (ekLen := 1568) (ctLen := 1568) (scr := 49152) (by decide)
+          | exact encapsHSat_h (ekLen := 1568) (ctLen := 1568) (scr := 36352) (by decide)
           | rfl
           | decide
           | exact Region.disjoint_of_sep (by decide) }
@@ -463,7 +463,7 @@ theorem encapsImp1024 : (encK kem1024).Implies (Proof.MlKem.Scrubbed.encaps1024B
         obtain ⟨hsp, hb, hdi, hsi, hdx, hcx, h8⟩ := h
         exact ⟨hdi, hsi, hdx, hcx, h8, hsp, map_toNat_inj hb⟩
       sat := by sig_implies_sat [Proof.MlKem.Scrubbed.encaps1024BodyContract, Spec.MlKem1024.encapsSig, encK, X86_64.abi, VG.X86_64.argRegs, kem1024, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem1024] [encapsSat]
-        using encapsSat 1568 1568 49152 }
+        using encapsSat 1568 1568 36352 }
 
 theorem encaps1024_verified (v : Sample4Impl) :
     Verified X86_64.target (encaps1024 v.callee) (Proof.MlKem.Scrubbed.encaps1024BodyContract X86_64.abi 32) :=

@@ -35,7 +35,7 @@ pub unsafe fn vg_mlkem768_check_ek_auto(_dit: verified_garbage_cpu::Dit<'_>, ek:
 /// * `m` must be valid for reads of 32 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
 /// * `ct` must be valid for reads and writes of 1088 bytes.
-/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `scratch` must be valid for reads and writes of 26624 bytes.
 /// * `ek` must have passed `vg_mlkem768_check_ek` (FIPS 203 §7.2).
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
@@ -43,9 +43,9 @@ pub unsafe fn vg_mlkem768_check_ek_auto(_dit: verified_garbage_cpu::Dit<'_>, ek:
 /// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mlkem768_encaps_auto(_dit: verified_garbage_cpu::Dit<'_>, ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32 {
+pub unsafe fn vg_mlkem768_encaps_auto(_dit: verified_garbage_cpu::Dit<'_>, ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 3328]) -> u32 {
     /// The type of the implementations.
-    type Impl = unsafe extern "C" fn(ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32;
+    type Impl = unsafe extern "C" fn(ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 3328]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
@@ -67,7 +67,7 @@ pub unsafe fn vg_mlkem768_encaps_auto(_dit: verified_garbage_cpu::Dit<'_>, ek: *
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "C" fn first(ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32 {
+    unsafe extern "C" fn first(ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 3328]) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
@@ -98,7 +98,7 @@ pub unsafe fn vg_mlkem768_encaps_auto(_dit: verified_garbage_cpu::Dit<'_>, ek: *
 /// * `m` must be valid for reads of 32 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
 /// * `ct` must be valid for reads and writes of 1088 bytes.
-/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `scratch` must be valid for reads and writes of 26624 bytes.
 /// * `ek` must have passed `vg_mlkem768_check_ek` (FIPS 203 §7.2).
 /// * `h` must hold `H(ek)`, the SHA3-256 hash of the bytes of `*ek` (FIPS 203 §4.1).
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
@@ -107,9 +107,9 @@ pub unsafe fn vg_mlkem768_encaps_auto(_dit: verified_garbage_cpu::Dit<'_>, ek: *
 /// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mlkem768_encaps_h_auto(_dit: verified_garbage_cpu::Dit<'_>, ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32 {
+pub unsafe fn vg_mlkem768_encaps_h_auto(_dit: verified_garbage_cpu::Dit<'_>, ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 3328]) -> u32 {
     /// The type of the implementations.
-    type Impl = unsafe extern "C" fn(ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32;
+    type Impl = unsafe extern "C" fn(ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 3328]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
@@ -131,7 +131,7 @@ pub unsafe fn vg_mlkem768_encaps_h_auto(_dit: verified_garbage_cpu::Dit<'_>, ek:
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "C" fn first(ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32 {
+    unsafe extern "C" fn first(ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 3328]) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
@@ -160,7 +160,7 @@ pub unsafe fn vg_mlkem768_encaps_h_auto(_dit: verified_garbage_cpu::Dit<'_>, ek:
 /// * `seed` must be valid for reads of 64 bytes.
 /// * `ek` must be valid for reads and writes of 1184 bytes.
 /// * `dk` must be valid for reads and writes of 7016 bytes.
-/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `scratch` must be valid for reads and writes of 26624 bytes.
 /// * `seed` must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed so generated before.
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
@@ -168,9 +168,9 @@ pub unsafe fn vg_mlkem768_encaps_h_auto(_dit: verified_garbage_cpu::Dit<'_>, ek:
 /// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mlkem768_keygen_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
+pub unsafe fn vg_mlkem768_keygen_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 3328]) -> u32 {
     /// The type of the implementations.
-    type Impl = unsafe extern "C" fn(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32;
+    type Impl = unsafe extern "C" fn(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 3328]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
@@ -192,7 +192,7 @@ pub unsafe fn vg_mlkem768_keygen_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "C" fn first(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
+    unsafe extern "C" fn first(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 3328]) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
@@ -221,16 +221,16 @@ pub unsafe fn vg_mlkem768_keygen_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>
 /// * `dk` must be valid for reads of 7016 bytes.
 /// * `ct` must be valid for reads of 1088 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
-/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `scratch` must be valid for reads and writes of 26624 bytes.
 /// * `dk` must have been written by `vg_mlkem768_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
 /// * None of `dk`, `ct`, `key` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mlkem768_decaps_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
+pub unsafe fn vg_mlkem768_decaps_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 3328]) -> u32 {
     /// The type of the implementations.
-    type Impl = unsafe extern "C" fn(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32;
+    type Impl = unsafe extern "C" fn(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 3328]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
@@ -252,7 +252,7 @@ pub unsafe fn vg_mlkem768_decaps_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "C" fn first(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
+    unsafe extern "C" fn first(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 3328]) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`

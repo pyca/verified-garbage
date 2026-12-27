@@ -264,7 +264,7 @@ theorem decapsMatrixMem_high (x : Addr) (hx : 0x6000 ≤ x.toNat) (_ : x.toNat <
   simp only [decapsMatrixMem, h0, h1, h2, h3, ↓reduceIte]
 
 theorem keyGenMatrix_sat : ∃ s, (Scrubbed.keyGenMatrixContract abi 120).pre s := by
-  refine ⟨satState KeyGen.satMem [⟨0, 64⟩] [⟨0x100, 1184⟩, ⟨0x1000, 7016⟩, ⟨0x10000, 32768⟩, ⟨0x5004, 16⟩], ?_⟩
+  refine ⟨satState KeyGen.satMem [⟨0, 64⟩] [⟨0x100, 1184⟩, ⟨0x1000, 7016⟩, ⟨0x10000, 26624⟩, ⟨0x5004, 16⟩], ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.keyGenMatrixContract, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, X86.abi,
@@ -276,7 +276,7 @@ theorem keyGenMatrix_sat : ∃ s, (Scrubbed.keyGenMatrixContract abi 120).pre s 
       | decide +kernel
 
 theorem keyGenMatrix1024_sat : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi 120).pre s := by
-  refine ⟨satState KeyGen.satMem [⟨0, 64⟩] [⟨0x100, 1568⟩, ⟨0x1000, 11368⟩, ⟨0x10000, 49152⟩, ⟨0x5004, 16⟩], ?_⟩
+  refine ⟨satState KeyGen.satMem [⟨0, 64⟩] [⟨0x100, 1568⟩, ⟨0x1000, 11368⟩, ⟨0x10000, 36352⟩, ⟨0x5004, 16⟩], ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.keyGenMatrix1024Contract, Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
@@ -288,7 +288,7 @@ theorem keyGenMatrix1024_sat : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi 120
       | decide +kernel
 
 theorem decapsMatrix_sat : ∃ s, (Scrubbed.decapsMatrixContract abi 120).pre s := by
-  refine ⟨satState decapsMatrixMem [⟨0x20000, 7016⟩, ⟨0x1000, 1088⟩] [⟨0x2000, 32⟩, ⟨0x10000, 32768⟩, ⟨0x5004, 16⟩],
+  refine ⟨satState decapsMatrixMem [⟨0x20000, 7016⟩, ⟨0x1000, 1088⟩] [⟨0x2000, 32⟩, ⟨0x10000, 26624⟩, ⟨0x5004, 16⟩],
     ?_⟩
   sig_apply_check
   · decide +kernel
@@ -301,7 +301,7 @@ theorem decapsMatrix_sat : ∃ s, (Scrubbed.decapsMatrixContract abi 120).pre s 
       | decide +kernel
 
 theorem decapsMatrix1024_sat : ∃ s, (Scrubbed.decapsMatrix1024Contract abi 120).pre s := by
-  refine ⟨satState decapsMatrixMem [⟨0x20000, 11368⟩, ⟨0x1000, 1568⟩] [⟨0x2000, 32⟩, ⟨0x10000, 49152⟩, ⟨0x5004, 16⟩],
+  refine ⟨satState decapsMatrixMem [⟨0x20000, 11368⟩, ⟨0x1000, 1568⟩] [⟨0x2000, 32⟩, ⟨0x10000, 36352⟩, ⟨0x5004, 16⟩],
     ?_⟩
   sig_apply_check
   · decide +kernel

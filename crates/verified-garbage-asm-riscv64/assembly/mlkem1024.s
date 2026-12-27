@@ -72,7 +72,8 @@ vg_mlkem1024_encaps:
 	addi t0, sp, 0
 	sd a0, 16(t0)
 	ld a0, 8(t0)
-	lui a1, 12
+	lui a1, 9
+	addi a1, a1, -512
 	call {vg_zeroize}
 	addi t0, sp, 0
 	ld a0, 16(t0)
@@ -140,7 +141,8 @@ vg_mlkem1024_encaps_h:
 	addi t0, sp, 0
 	sd a0, 16(t0)
 	ld a0, 8(t0)
-	lui a1, 12
+	lui a1, 9
+	addi a1, a1, -512
 	call {vg_zeroize}
 	addi t0, sp, 0
 	ld a0, 16(t0)
@@ -208,7 +210,8 @@ vg_mlkem1024_keygen_matrix:
 	addi t0, sp, 0
 	sd a0, 16(t0)
 	ld a0, 8(t0)
-	lui a1, 12
+	lui a1, 9
+	addi a1, a1, -512
 	call {vg_zeroize}
 	addi t0, sp, 0
 	ld a0, 16(t0)
@@ -276,7 +279,8 @@ vg_mlkem1024_decaps_matrix:
 	addi t0, sp, 0
 	sd a0, 16(t0)
 	ld a0, 8(t0)
-	lui a1, 12
+	lui a1, 9
+	addi a1, a1, -512
 	call {vg_zeroize}
 	addi t0, sp, 0
 	ld a0, 16(t0)

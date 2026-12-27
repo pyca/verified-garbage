@@ -105,7 +105,7 @@ def ddK (L : KemLay) (sc d : Nat) (b f : Buf) : Prog isa :=
 /-- ML-KEM-768. -/
 def L768 : KemLay where
   p := Spec.MlKem.mlKem768
-  scratch := 32768
+  scratch := 26624
   kgT := 6144
   kgA := 7168
   kgP := 8192

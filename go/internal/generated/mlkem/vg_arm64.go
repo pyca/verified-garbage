@@ -58,7 +58,7 @@ func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32)
 //   - m must be valid for reads of 32 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
 //   - ct must be valid for reads and writes of 1088 bytes.
-//   - scratch must be valid for reads and writes of 32768 bytes.
+//   - scratch must be valid for reads and writes of 26624 bytes.
 //   - ek must have passed vg_mlkem768_check_ek (FIPS 203 §7.2).
 //   - m must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 //   - scratch is working space: on return each of its bytes is unchanged or
@@ -71,7 +71,7 @@ func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32)
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLKEM768EncapsX2Sha3(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
+func vgMLKEM768EncapsX2Sha3(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[3328]uint64) (ret uint32)
 
 // vgMLKEM768EncapsHX2Sha3 implements ML-KEM-768 encapsulation with given
 // randomness and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203
@@ -98,7 +98,7 @@ func vgMLKEM768EncapsX2Sha3(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[108
 //   - m must be valid for reads of 32 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
 //   - ct must be valid for reads and writes of 1088 bytes.
-//   - scratch must be valid for reads and writes of 32768 bytes.
+//   - scratch must be valid for reads and writes of 26624 bytes.
 //   - ek must have passed vg_mlkem768_check_ek (FIPS 203 §7.2).
 //   - h must hold H(ek), the SHA3-256 hash of the bytes of *ek (FIPS 203 §4.1).
 //   - m must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
@@ -112,7 +112,7 @@ func vgMLKEM768EncapsX2Sha3(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[108
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLKEM768EncapsHX2Sha3(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
+func vgMLKEM768EncapsHX2Sha3(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[3328]uint64) (ret uint32)
 
 // vgMLKEM768KeygenMatrixX2Sha3 implements ML-KEM-768 key generation from a
 // seed, ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also
@@ -141,7 +141,7 @@ func vgMLKEM768EncapsHX2Sha3(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]
 //   - seed must be valid for reads of 64 bytes.
 //   - ek must be valid for reads and writes of 1184 bytes.
 //   - dk must be valid for reads and writes of 7016 bytes.
-//   - scratch must be valid for reads and writes of 32768 bytes.
+//   - scratch must be valid for reads and writes of 26624 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed
 //     so generated before.
 //   - The last 8 bytes of *dk (its flag) must be zero.
@@ -155,7 +155,7 @@ func vgMLKEM768EncapsHX2Sha3(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLKEM768KeygenMatrixX2Sha3(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
+func vgMLKEM768KeygenMatrixX2Sha3(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[3328]uint64) (ret uint32)
 
 // vgMLKEM768DecapsMatrixX2Sha3 implements ML-KEM-768 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -186,7 +186,7 @@ func vgMLKEM768KeygenMatrixX2Sha3(seed *[64]byte, ek *[1184]byte, dk *[7016]byte
 //   - dk must be valid for reads of 7016 bytes.
 //   - ct must be valid for reads of 1088 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
-//   - scratch must be valid for reads and writes of 32768 bytes.
+//   - scratch must be valid for reads and writes of 26624 bytes.
 //   - dk must have been written by vg_mlkem768_keygen_matrix (so that it passes
 //     the checks of FIPS 203 §7.3).
 //   - scratch is working space: on return each of its bytes is unchanged or
@@ -199,7 +199,7 @@ func vgMLKEM768KeygenMatrixX2Sha3(seed *[64]byte, ek *[1184]byte, dk *[7016]byte
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLKEM768DecapsMatrixX2Sha3(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
+func vgMLKEM768DecapsMatrixX2Sha3(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[3328]uint64) (ret uint32)
 
 // vgMLKEM1024EncapsX2Sha3 implements ML-KEM-1024 encapsulation with given
 // randomness, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the
@@ -224,7 +224,7 @@ func vgMLKEM768DecapsMatrixX2Sha3(dk *[7016]byte, ct *[1088]byte, key *[32]byte,
 //   - m must be valid for reads of 32 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
 //   - ct must be valid for reads and writes of 1568 bytes.
-//   - scratch must be valid for reads and writes of 49152 bytes.
+//   - scratch must be valid for reads and writes of 36352 bytes.
 //   - ek must have passed vg_mlkem1024_check_ek (FIPS 203 §7.2).
 //   - m must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 //   - scratch is working space: on return each of its bytes is unchanged or
@@ -237,7 +237,7 @@ func vgMLKEM768DecapsMatrixX2Sha3(dk *[7016]byte, ct *[1088]byte, key *[32]byte,
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLKEM1024EncapsX2Sha3(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
+func vgMLKEM1024EncapsX2Sha3(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[4544]uint64) (ret uint32)
 
 // vgMLKEM1024EncapsHX2Sha3 implements ML-KEM-1024 encapsulation with given
 // randomness and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203
@@ -264,7 +264,7 @@ func vgMLKEM1024EncapsX2Sha3(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[15
 //   - m must be valid for reads of 32 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
 //   - ct must be valid for reads and writes of 1568 bytes.
-//   - scratch must be valid for reads and writes of 49152 bytes.
+//   - scratch must be valid for reads and writes of 36352 bytes.
 //   - ek must have passed vg_mlkem1024_check_ek (FIPS 203 §7.2).
 //   - h must hold H(ek), the SHA3-256 hash of the bytes of *ek (FIPS 203 §4.1).
 //   - m must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
@@ -278,7 +278,7 @@ func vgMLKEM1024EncapsX2Sha3(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[15
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLKEM1024EncapsHX2Sha3(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
+func vgMLKEM1024EncapsHX2Sha3(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[4544]uint64) (ret uint32)
 
 // vgMLKEM1024KeygenMatrixX2Sha3 implements ML-KEM-1024 key generation from a
 // seed, ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also
@@ -307,7 +307,7 @@ func vgMLKEM1024EncapsHX2Sha3(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32
 //   - seed must be valid for reads of 64 bytes.
 //   - ek must be valid for reads and writes of 1568 bytes.
 //   - dk must be valid for reads and writes of 11368 bytes.
-//   - scratch must be valid for reads and writes of 49152 bytes.
+//   - scratch must be valid for reads and writes of 36352 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed
 //     so generated before.
 //   - The last 8 bytes of *dk (its flag) must be zero.
@@ -321,7 +321,7 @@ func vgMLKEM1024EncapsHX2Sha3(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLKEM1024KeygenMatrixX2Sha3(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
+func vgMLKEM1024KeygenMatrixX2Sha3(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[4544]uint64) (ret uint32)
 
 // vgMLKEM1024DecapsMatrixX2Sha3 implements ML-KEM-1024 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -352,7 +352,7 @@ func vgMLKEM1024KeygenMatrixX2Sha3(seed *[64]byte, ek *[1568]byte, dk *[11368]by
 //   - dk must be valid for reads of 11368 bytes.
 //   - ct must be valid for reads of 1568 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
-//   - scratch must be valid for reads and writes of 49152 bytes.
+//   - scratch must be valid for reads and writes of 36352 bytes.
 //   - dk must have been written by vg_mlkem1024_keygen_matrix (so that it
 //     passes the checks of FIPS 203 §7.3).
 //   - scratch is working space: on return each of its bytes is unchanged or
@@ -365,7 +365,7 @@ func vgMLKEM1024KeygenMatrixX2Sha3(seed *[64]byte, ek *[1568]byte, dk *[11368]by
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLKEM1024DecapsMatrixX2Sha3(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
+func vgMLKEM1024DecapsMatrixX2Sha3(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[4544]uint64) (ret uint32)
 
 // vgMLKEM768Encaps implements ML-KEM-768 encapsulation with given randomness,
 // ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the encapsulation
@@ -390,7 +390,7 @@ func vgMLKEM1024DecapsMatrixX2Sha3(dk *[11368]byte, ct *[1568]byte, key *[32]byt
 //   - m must be valid for reads of 32 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
 //   - ct must be valid for reads and writes of 1088 bytes.
-//   - scratch must be valid for reads and writes of 32768 bytes.
+//   - scratch must be valid for reads and writes of 26624 bytes.
 //   - ek must have passed vg_mlkem768_check_ek (FIPS 203 §7.2).
 //   - m must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 //   - scratch is working space: on return each of its bytes is unchanged or
@@ -402,7 +402,7 @@ func vgMLKEM1024DecapsMatrixX2Sha3(dk *[11368]byte, ct *[1568]byte, key *[32]byt
 //     Go object does).
 //
 //go:noescape
-func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
+func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[3328]uint64) (ret uint32)
 
 // vgMLKEM768EncapsH implements ML-KEM-768 encapsulation with given randomness
 // and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm
@@ -429,7 +429,7 @@ func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte
 //   - m must be valid for reads of 32 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
 //   - ct must be valid for reads and writes of 1088 bytes.
-//   - scratch must be valid for reads and writes of 32768 bytes.
+//   - scratch must be valid for reads and writes of 26624 bytes.
 //   - ek must have passed vg_mlkem768_check_ek (FIPS 203 §7.2).
 //   - h must hold H(ek), the SHA3-256 hash of the bytes of *ek (FIPS 203 §4.1).
 //   - m must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
@@ -442,7 +442,7 @@ func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte
 //     Go object does).
 //
 //go:noescape
-func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
+func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[3328]uint64) (ret uint32)
 
 // vgMLKEM768KeygenMatrix implements ML-KEM-768 key generation from a seed,
 // ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also keep the
@@ -471,7 +471,7 @@ func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, 
 //   - seed must be valid for reads of 64 bytes.
 //   - ek must be valid for reads and writes of 1184 bytes.
 //   - dk must be valid for reads and writes of 7016 bytes.
-//   - scratch must be valid for reads and writes of 32768 bytes.
+//   - scratch must be valid for reads and writes of 26624 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed
 //     so generated before.
 //   - The last 8 bytes of *dk (its flag) must be zero.
@@ -484,7 +484,7 @@ func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, 
 //     object does).
 //
 //go:noescape
-func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
+func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[3328]uint64) (ret uint32)
 
 // vgMLKEM768DecapsMatrix implements ML-KEM-768 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -515,7 +515,7 @@ func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scra
 //   - dk must be valid for reads of 7016 bytes.
 //   - ct must be valid for reads of 1088 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
-//   - scratch must be valid for reads and writes of 32768 bytes.
+//   - scratch must be valid for reads and writes of 26624 bytes.
 //   - dk must have been written by vg_mlkem768_keygen_matrix (so that it passes
 //     the checks of FIPS 203 §7.3).
 //   - scratch is working space: on return each of its bytes is unchanged or
@@ -527,7 +527,7 @@ func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scra
 //     object does).
 //
 //go:noescape
-func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
+func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[3328]uint64) (ret uint32)
 
 // vgMLKEM1024Encaps implements ML-KEM-1024 encapsulation with given randomness,
 // ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm 17): with the encapsulation
@@ -552,7 +552,7 @@ func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scrat
 //   - m must be valid for reads of 32 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
 //   - ct must be valid for reads and writes of 1568 bytes.
-//   - scratch must be valid for reads and writes of 49152 bytes.
+//   - scratch must be valid for reads and writes of 36352 bytes.
 //   - ek must have passed vg_mlkem1024_check_ek (FIPS 203 §7.2).
 //   - m must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 //   - scratch is working space: on return each of its bytes is unchanged or
@@ -564,7 +564,7 @@ func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scrat
 //     Go object does).
 //
 //go:noescape
-func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
+func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[4544]uint64) (ret uint32)
 
 // vgMLKEM1024EncapsH implements ML-KEM-1024 encapsulation with given randomness
 // and the hash of the key, ML-KEM.Encaps_internal(ek, m) (FIPS 203 Algorithm
@@ -591,7 +591,7 @@ func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byt
 //   - m must be valid for reads of 32 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
 //   - ct must be valid for reads and writes of 1568 bytes.
-//   - scratch must be valid for reads and writes of 49152 bytes.
+//   - scratch must be valid for reads and writes of 36352 bytes.
 //   - ek must have passed vg_mlkem1024_check_ek (FIPS 203 §7.2).
 //   - h must hold H(ek), the SHA3-256 hash of the bytes of *ek (FIPS 203 §4.1).
 //   - m must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
@@ -604,7 +604,7 @@ func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byt
 //     Go object does).
 //
 //go:noescape
-func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
+func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[4544]uint64) (ret uint32)
 
 // vgMLKEM1024KeygenMatrix implements ML-KEM-1024 key generation from a seed,
 // ML-KEM.KeyGen_internal(d, z) (FIPS 203 Algorithm 16), which may also keep the
@@ -633,7 +633,7 @@ func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte,
 //   - seed must be valid for reads of 64 bytes.
 //   - ek must be valid for reads and writes of 1568 bytes.
 //   - dk must be valid for reads and writes of 11368 bytes.
-//   - scratch must be valid for reads and writes of 49152 bytes.
+//   - scratch must be valid for reads and writes of 36352 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed
 //     so generated before.
 //   - The last 8 bytes of *dk (its flag) must be zero.
@@ -646,7 +646,7 @@ func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte,
 //     object does).
 //
 //go:noescape
-func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
+func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[4544]uint64) (ret uint32)
 
 // vgMLKEM1024DecapsMatrix implements ML-KEM-1024 decapsulation,
 // ML-KEM.Decaps_internal(dk, c) (FIPS 203 Algorithm 18), with the matrix Â of
@@ -677,7 +677,7 @@ func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, sc
 //   - dk must be valid for reads of 11368 bytes.
 //   - ct must be valid for reads of 1568 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
-//   - scratch must be valid for reads and writes of 49152 bytes.
+//   - scratch must be valid for reads and writes of 36352 bytes.
 //   - dk must have been written by vg_mlkem1024_keygen_matrix (so that it
 //     passes the checks of FIPS 203 §7.3).
 //   - scratch is working space: on return each of its bytes is unchanged or
@@ -689,7 +689,7 @@ func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, sc
 //     object does).
 //
 //go:noescape
-func vgMLKEM1024DecapsMatrix(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
+func vgMLKEM1024DecapsMatrix(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[4544]uint64) (ret uint32)
 
 // vgMLKEM1024CheckEk implements The ML-KEM-1024 encapsulation key check (FIPS
 // 203 §7.2): returns 1 if every 12-bit integer that the first 1536 bytes of *ek
@@ -760,7 +760,7 @@ func MLKEM768CheckEkAuto(ek *[1184]byte) uint32 {
 //   - m must be valid for reads of 32 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
 //   - ct must be valid for reads and writes of 1088 bytes.
-//   - scratch must be valid for reads and writes of 32768 bytes.
+//   - scratch must be valid for reads and writes of 26624 bytes.
 //   - ek must have passed vg_mlkem768_check_ek (FIPS 203 §7.2).
 //   - m must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 //   - scratch is working space: on return each of its bytes is unchanged or
@@ -770,7 +770,7 @@ func MLKEM768CheckEkAuto(ek *[1184]byte) uint32 {
 //   - None of ek, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLKEM768EncapsAuto(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) uint32 {
+func MLKEM768EncapsAuto(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[3328]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM768EncapsX2Sha3(ek, m, key, ct, scratch)
 	}
@@ -806,7 +806,7 @@ func MLKEM768EncapsAuto(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]by
 //   - m must be valid for reads of 32 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
 //   - ct must be valid for reads and writes of 1088 bytes.
-//   - scratch must be valid for reads and writes of 32768 bytes.
+//   - scratch must be valid for reads and writes of 26624 bytes.
 //   - ek must have passed vg_mlkem768_check_ek (FIPS 203 §7.2).
 //   - h must hold H(ek), the SHA3-256 hash of the bytes of *ek (FIPS 203 §4.1).
 //   - m must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
@@ -817,7 +817,7 @@ func MLKEM768EncapsAuto(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]by
 //   - None of ek, h, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLKEM768EncapsHAuto(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) uint32 {
+func MLKEM768EncapsHAuto(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[3328]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM768EncapsHX2Sha3(ek, h, m, key, ct, scratch)
 	}
@@ -855,7 +855,7 @@ func MLKEM768EncapsHAuto(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte
 //   - seed must be valid for reads of 64 bytes.
 //   - ek must be valid for reads and writes of 1184 bytes.
 //   - dk must be valid for reads and writes of 7016 bytes.
-//   - scratch must be valid for reads and writes of 32768 bytes.
+//   - scratch must be valid for reads and writes of 26624 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed
 //     so generated before.
 //   - The last 8 bytes of *dk (its flag) must be zero.
@@ -866,7 +866,7 @@ func MLKEM768EncapsHAuto(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte
 //   - None of seed, ek, dk and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLKEM768KeygenMatrixAuto(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) uint32 {
+func MLKEM768KeygenMatrixAuto(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[3328]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM768KeygenMatrixX2Sha3(seed, ek, dk, scratch)
 	}
@@ -906,7 +906,7 @@ func MLKEM768KeygenMatrixAuto(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, sc
 //   - dk must be valid for reads of 7016 bytes.
 //   - ct must be valid for reads of 1088 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
-//   - scratch must be valid for reads and writes of 32768 bytes.
+//   - scratch must be valid for reads and writes of 26624 bytes.
 //   - dk must have been written by vg_mlkem768_keygen_matrix (so that it passes
 //     the checks of FIPS 203 §7.3).
 //   - scratch is working space: on return each of its bytes is unchanged or
@@ -916,7 +916,7 @@ func MLKEM768KeygenMatrixAuto(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, sc
 //   - None of dk, ct, key and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLKEM768DecapsMatrixAuto(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) uint32 {
+func MLKEM768DecapsMatrixAuto(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[3328]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM768DecapsMatrixX2Sha3(dk, ct, key, scratch)
 	}
@@ -950,7 +950,7 @@ func MLKEM768DecapsMatrixAuto(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scr
 //   - m must be valid for reads of 32 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
 //   - ct must be valid for reads and writes of 1568 bytes.
-//   - scratch must be valid for reads and writes of 49152 bytes.
+//   - scratch must be valid for reads and writes of 36352 bytes.
 //   - ek must have passed vg_mlkem1024_check_ek (FIPS 203 §7.2).
 //   - m must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 //   - scratch is working space: on return each of its bytes is unchanged or
@@ -960,7 +960,7 @@ func MLKEM768DecapsMatrixAuto(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scr
 //   - None of ek, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLKEM1024EncapsAuto(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) uint32 {
+func MLKEM1024EncapsAuto(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[4544]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM1024EncapsX2Sha3(ek, m, key, ct, scratch)
 	}
@@ -996,7 +996,7 @@ func MLKEM1024EncapsAuto(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]b
 //   - m must be valid for reads of 32 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
 //   - ct must be valid for reads and writes of 1568 bytes.
-//   - scratch must be valid for reads and writes of 49152 bytes.
+//   - scratch must be valid for reads and writes of 36352 bytes.
 //   - ek must have passed vg_mlkem1024_check_ek (FIPS 203 §7.2).
 //   - h must hold H(ek), the SHA3-256 hash of the bytes of *ek (FIPS 203 §4.1).
 //   - m must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
@@ -1007,7 +1007,7 @@ func MLKEM1024EncapsAuto(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]b
 //   - None of ek, h, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLKEM1024EncapsHAuto(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) uint32 {
+func MLKEM1024EncapsHAuto(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[4544]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM1024EncapsHX2Sha3(ek, h, m, key, ct, scratch)
 	}
@@ -1045,7 +1045,7 @@ func MLKEM1024EncapsHAuto(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byt
 //   - seed must be valid for reads of 64 bytes.
 //   - ek must be valid for reads and writes of 1568 bytes.
 //   - dk must be valid for reads and writes of 11368 bytes.
-//   - scratch must be valid for reads and writes of 49152 bytes.
+//   - scratch must be valid for reads and writes of 36352 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed
 //     so generated before.
 //   - The last 8 bytes of *dk (its flag) must be zero.
@@ -1056,7 +1056,7 @@ func MLKEM1024EncapsHAuto(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byt
 //   - None of seed, ek, dk and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLKEM1024KeygenMatrixAuto(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) uint32 {
+func MLKEM1024KeygenMatrixAuto(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[4544]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM1024KeygenMatrixX2Sha3(seed, ek, dk, scratch)
 	}
@@ -1096,7 +1096,7 @@ func MLKEM1024KeygenMatrixAuto(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, 
 //   - dk must be valid for reads of 11368 bytes.
 //   - ct must be valid for reads of 1568 bytes.
 //   - key must be valid for reads and writes of 32 bytes.
-//   - scratch must be valid for reads and writes of 49152 bytes.
+//   - scratch must be valid for reads and writes of 36352 bytes.
 //   - dk must have been written by vg_mlkem1024_keygen_matrix (so that it
 //     passes the checks of FIPS 203 §7.3).
 //   - scratch is working space: on return each of its bytes is unchanged or
@@ -1106,7 +1106,7 @@ func MLKEM1024KeygenMatrixAuto(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, 
 //   - None of dk, ct, key and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLKEM1024DecapsMatrixAuto(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) uint32 {
+func MLKEM1024DecapsMatrixAuto(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[4544]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLKEM1024DecapsMatrixX2Sha3(dk, ct, key, scratch)
 	}

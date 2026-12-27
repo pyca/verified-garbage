@@ -40,8 +40,8 @@ def encapsHSigOf (ekLen ctLen scratchWords : Nat) : Sig where
     ("key", .array true .u8 32), ("ct", .array true .u8 ctLen), ("scratch", .array true .u64 scratchWords)]
   ret := some .u32
 
-/-- `vg_mlkem768_encaps_h(ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32`. -/
-def encapsHSig : Sig := encapsHSigOf 1184 1088 4096
+/-- `vg_mlkem768_encaps_h(ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 3328]) -> u32`. -/
+def encapsHSig : Sig := encapsHSigOf 1184 1088 3328
 
 /-- `encapsContract` with the 32 bytes at `h` given, which must be
 `H(ek)`: with the encapsulation key at `ek`, its hash at `h` and the 32
@@ -55,7 +55,7 @@ def encapsHContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (post := fun ek _h msg key ct scratch m m' r =>
       Outcome (fun iters => encapsInternal mlKem768 iters (bytesAt m ek 1184) (bytesAt m msg 32)) r
         (bytesAt m' key 32, bytesAt m' ct 1088) ∧
-      Zeroize.scrubbed m m' scratch 32768)
+      Zeroize.scrubbed m m' scratch 26624)
     (writeArgs := true)
     (stack := stack)
     (leak := some fun ek _h _msg _key _ct _scratch m => leakRho (ekRho mlKem768 (bytesAt m ek 1184)))
@@ -63,8 +63,8 @@ def encapsHContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
 /-- Two runs of `vg_mlkem768_encaps_h` that agree on what is public and on the bytes
 of `scratch` on entry leave the same bytes in it. -/
 def encapsHOut : PublicOut encapsHSig where
-  given _ := fun _ek _h _msg _key _ct scratch m => Zeroize.left m scratch 32768
-  out _ := fun _ek _h _msg _key _ct scratch _m m' _r => Zeroize.left m' scratch 32768
+  given _ := fun _ek _h _msg _key _ct scratch m => Zeroize.left m scratch 26624
+  out _ := fun _ek _h _msg _key _ct scratch _m m' _r => Zeroize.left m' scratch 26624
 
 /-- `vg_mlkem*_encaps_h` of the parameter set `p` on every target, with the
 signature `sig`, the contracts `contracts`, `encapsHContract` of the
@@ -102,8 +102,8 @@ namespace VG.Spec.MlKem1024
 open VG.Spec.MlKem
 open Sha3 (bytesAt)
 
-/-- `vg_mlkem1024_encaps_h(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32`. -/
-def encapsHSig : Sig := encapsHSigOf 1568 1568 6144
+/-- `vg_mlkem1024_encaps_h(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32`. -/
+def encapsHSig : Sig := encapsHSigOf 1568 1568 4544
 
 /-- `VG.Spec.MlKem.encapsHContract` for ML-KEM-1024: `encapsContract` with
 the 32 bytes at `h` given, which must be `H(ek)`. -/
@@ -113,7 +113,7 @@ def encapsHContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (post := fun ek _h msg key ct scratch m m' r =>
       Outcome (fun iters => encapsInternal mlKem1024 iters (bytesAt m ek 1568) (bytesAt m msg 32)) r
         (bytesAt m' key 32, bytesAt m' ct 1568) ∧
-      Zeroize.scrubbed m m' scratch 49152)
+      Zeroize.scrubbed m m' scratch 36352)
     (writeArgs := true)
     (stack := stack)
     (leak := some fun ek _h _msg _key _ct _scratch m => leakRho (ekRho mlKem1024 (bytesAt m ek 1568)))
@@ -121,8 +121,8 @@ def encapsHContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
 /-- Two runs of `vg_mlkem1024_encaps_h` that agree on what is public and on the bytes
 of `scratch` on entry leave the same bytes in it. -/
 def encapsHOut : PublicOut encapsHSig where
-  given _ := fun _ek _h _msg _key _ct scratch m => Zeroize.left m scratch 49152
-  out _ := fun _ek _h _msg _key _ct scratch _m m' _r => Zeroize.left m' scratch 49152
+  given _ := fun _ek _h _msg _key _ct scratch m => Zeroize.left m scratch 36352
+  out _ := fun _ek _h _msg _key _ct scratch _m m' _r => Zeroize.left m' scratch 36352
 
 /-- `vg_mlkem1024_encaps_h` on every target. -/
 def encapsHApi : Api :=

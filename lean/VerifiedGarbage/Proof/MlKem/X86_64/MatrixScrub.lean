@@ -447,7 +447,7 @@ theorem keyGenM_xd (v : Sample4Impl) : (Impl.MlKem.X86_64.keyGenM v.callee).x86_
 as it was. -/
 theorem keyGenM_keep (v : Sample4Impl) (hk : keyGenKeeps v.callee = true) {s : State}
     (hp : (keyGenKM kem768km.L).pre s) {t : List Leak} {s' : State}
-    (he : Exec isa (Impl.MlKem.X86_64.keyGenM v.callee) s t s') {i : Nat} (hi : scrKg768 ≤ i) (hil : i < 32768) :
+    (he : Exec isa (Impl.MlKem.X86_64.keyGenM v.callee) s t s') {i : Nat} (hi : scrKg768 ≤ i) (hil : i < 26624) :
     s'.mem (s.gpr .rcx + BitVec.ofNat 64 i) = s.mem (s.gpr .rcx + BitVec.ofNat 64 i) := by
   have hsp := keyGenM_spSafe v
   have hxd := keyGenM_xd v
@@ -660,7 +660,7 @@ theorem keyGen1024M_xd (v : Sample4Impl) : (Impl.MlKem.X86_64.keyGen1024M v.call
 as it was. -/
 theorem keyGen1024M_keep (v : Sample4Impl) (hk : keyGen1024Keeps v.callee = true) {s : State}
     (hp : (keyGenKM kem1024km.L).pre s) {t : List Leak} {s' : State}
-    (he : Exec isa (Impl.MlKem.X86_64.keyGen1024M v.callee) s t s') {i : Nat} (hi : scrKg1024 ≤ i) (hil : i < 49152) :
+    (he : Exec isa (Impl.MlKem.X86_64.keyGen1024M v.callee) s t s') {i : Nat} (hi : scrKg1024 ≤ i) (hil : i < 36352) :
     s'.mem (s.gpr .rcx + BitVec.ofNat 64 i) = s.mem (s.gpr .rcx + BitVec.ofNat 64 i) := by
   have hsp := keyGen1024M_spSafe v
   have hxd := keyGen1024M_xd v
@@ -824,7 +824,7 @@ theorem keyGenM_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : Stat
   · rw [ite_eq_right hk]
     simp [Sig.writtenWithin]
 
-theorem wipedKg768_le (c : Impl.MlKem.X86_64.Callee4) : Impl.MlKem.X86_64.wipedKg768 c ≤ 32768 := by
+theorem wipedKg768_le (c : Impl.MlKem.X86_64.Callee4) : Impl.MlKem.X86_64.wipedKg768 c ≤ 26624 := by
   unfold Impl.MlKem.X86_64.wipedKg768; split <;> decide
 
 /-- `vg_mlkem768_keygen_matrix`'s body, with the bytes of `scratch` from
@@ -832,7 +832,7 @@ theorem wipedKg768_le (c : Impl.MlKem.X86_64.Callee4) : Impl.MlKem.X86_64.wipedK
 theorem keyGenM_tail (v : Sample4Impl) (hsat : ∃ s, (KeyGenMat.bodyKG fun _ B => B).pre s) :
     Verified X86_64.target (Impl.MlKem.X86_64.keyGenM v.callee) (Spec.MlKem.keyGenMatrixSig.contract abi
       (pre := fun _seed _ek dk _scratch m => MatrixFlagZero mlKem768 (bytesAt m (dk + 2400) 4616))
-      (post := tail4 (Impl.MlKem.X86_64.wipedKg768 v.callee) 32768
+      (post := tail4 (Impl.MlKem.X86_64.wipedKg768 v.callee) 26624
         (Scrubbed.keyGenMatrixWritePost (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee)) abi.ptrBits))
       (writeArgs := true) (stack := 32)
       (leak := some fun seed _ek dk _scratch m =>
@@ -852,7 +852,7 @@ theorem keyGenMatrixWW (v : Sample4Impl) (z : ZeroizeImpl) :
       (Scrubbed.keyGenMatrixWriteContract X86_64.abi 56 (Impl.MlKem.X86_64.wipedKg768 v.callee)
         (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee))) :=
   Verified.callWipeTail' (ps₁ := Spec.MlKem.keyGenMatrixSig.params.dropLast) (ps₂ := []) (i := 3)
-    (keyGenM_tail v ⟨keyGenMatrixSat 1184 7016 32768, by
+    (keyGenM_tail v ⟨keyGenMatrixSat 1184 7016 26624, by
       sig_pre [Scrubbed.keyGenMatrixWriteBodyContract, Spec.MlKem.keyGenMatrixSig,
         Spec.MlKem.keyGenMatrixSigOf, Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen,
         Spec.MlKem.Params.dkLen, Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, X86_64.abi, VG.X86_64.argRegs]
@@ -914,7 +914,7 @@ theorem keyGenMatrixWW (v : Sample4Impl) (z : ZeroizeImpl) :
           ← bytesAt_agree0 hdk (by decide) (n := 2400) (by decide), ← e]
         exact h))
     (wipedTail4 _ _ _)
-    ⟨keyGenMatrixSat 1184 7016 32768, by
+    ⟨keyGenMatrixSat 1184 7016 26624, by
       sig_pre [Scrubbed.keyGenMatrixWriteContract, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, X86_64.abi, VG.X86_64.argRegs]
@@ -1002,7 +1002,7 @@ theorem decapsM_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : Stat
           fun vs m _ => (congrFun (Curry.apply_const (α := Mem → Prop) (fun _ => True) _ vs) m).mpr trivial
         obtain ⟨s₁, f, rfl, -⟩ := argRegions.run_narrowArg (ps₁ := []) (nm := "dk") (w := false) (e := .u8)
           (n := 2400) (n' := 7016)
-          (ps₂ := [("ct", .array false .u8 1088), ("key", .array true .u8 32), ("scratch", .array true .u64 4096)])
+          (ps₂ := [("ct", .array false .u8 1088), ("key", .array true .u8 32), ("scratch", .array true .u64 3328)])
           (ret := some .u32) (by decide) Scrubbed.allArrays_nil (decaps_verified v) hp hu e₂
         have hW := decaps_written v _ _ _ (argRegions.pre_narrowArg (ps₁ := []) (n := 2400) (n' := 7016)
           (by decide) Scrubbed.allArrays_nil hp hu) f
@@ -1019,7 +1019,7 @@ theorem decapsM_tail (v : Sample4Impl) (hsat : ∃ s, (DecapsMat.bodyK (MatrixGi
     Verified X86_64.target (Impl.MlKem.X86_64.decapsM v.callee) (Spec.MlKem.decapsMatrixSig.contract abi
       (pre := fun dk _ct _key _scratch m =>
         MatrixGiven mlKem768 (dkRho mlKem768 (bytesAt m dk 2400)) (bytesAt m (dk + 2400) 4616))
-      (post := tail4 (Impl.MlKem.X86_64.wipedEnc768 v.callee) 32768 (Scrubbed.decapsPost abi.ptrBits))
+      (post := tail4 (Impl.MlKem.X86_64.wipedEnc768 v.callee) 26624 (Scrubbed.decapsPost abi.ptrBits))
       (writeArgs := true) (stack := 32)
       (leak := some fun dk _ct _key _scratch m =>
         leakRho (dkRho mlKem768 (bytesAt m dk 2400)) ++ leakRho (bytesAt m (dk + 2400) 4616))) :=
@@ -1038,7 +1038,7 @@ theorem decapsMatrixW (v : Sample4Impl) (z : ZeroizeImpl) :
     Verified X86_64.target (Impl.MlKem.X86_64.decapsMW v.callee v.suffix z.name z.code)
       (Scrubbed.decapsMatrixContract X86_64.abi 56 (Impl.MlKem.X86_64.wipedEnc768 v.callee)) :=
   Verified.callWipeTail' (ps₁ := Spec.MlKem.decapsMatrixSig.params.dropLast) (ps₂ := []) (i := 3)
-    (decapsM_tail v ⟨decapsMatrixSat 7016 1088 32768, by
+    (decapsM_tail v ⟨decapsMatrixSat 7016 1088 26624, by
       sig_pre [Scrubbed.decapsMatrixBodyContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, X86_64.abi, VG.X86_64.argRegs]
@@ -1093,7 +1093,7 @@ theorem decapsMatrixW (v : Sample4Impl) (z : ZeroizeImpl) :
         rw [← bytesAt_agree0 (hb.2.2.1 (pw_disj hpw (i := 2) (j := 3) (by decide) (Nat.lt_succ_self _) rfl)) (by decide) (n := 32) (by decide)]
         exact h))
     (wipedTail4 _ _ _)
-    ⟨decapsMatrixSat 7016 1088 32768, by
+    ⟨decapsMatrixSat 7016 1088 26624, by
       sig_pre [Scrubbed.decapsMatrixContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, X86_64.abi, VG.X86_64.argRegs]
@@ -1157,7 +1157,7 @@ theorem keyGenMatrix_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
   exact goFramed_scrubKs (c := Impl.MlKem.X86_64.keyGenMW v.callee v.suffix z.name z.code) (n := 56) (keyGenMatrix_wiped.body v z)
     (keyGenMatrixWriteOut _ _ _) (keyGenMW_spSafe v z) hf.1 (Nat.le_refl _) hf.2
     (hsat := by
-      exact ⟨keyGenMatrixSat 1184 7016 32768, by
+      exact ⟨keyGenMatrixSat 1184 7016 26624, by
         sig_pre [Scrubbed.keyGenMatrixWriteContract, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
           Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
           Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, X86_64.abi, VG.X86_64.argRegs]
@@ -1207,7 +1207,7 @@ theorem decapsMatrix_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
   exact goFramed_scrubKs (c := Impl.MlKem.X86_64.decapsMW v.callee v.suffix z.name z.code) (n := 56) (decapsMatrix_wiped.body v z)
     (decapsMatrixOut _ _) (decapsMW_spSafe v z) hf.1 (Nat.le_refl _) hf.2
     (hsat := by
-      exact ⟨decapsMatrixSat 7016 1088 32768, by
+      exact ⟨decapsMatrixSat 7016 1088 26624, by
         sig_pre [Scrubbed.decapsMatrixContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
           Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
           Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem768, X86_64.abi, VG.X86_64.argRegs]
@@ -1250,7 +1250,7 @@ theorem keyGen1024M_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : 
   · rw [ite_eq_right hk]
     simp [Sig.writtenWithin]
 
-theorem wipedKg1024_le (c : Impl.MlKem.X86_64.Callee4) : Impl.MlKem.X86_64.wipedKg1024 c ≤ 49152 := by
+theorem wipedKg1024_le (c : Impl.MlKem.X86_64.Callee4) : Impl.MlKem.X86_64.wipedKg1024 c ≤ 36352 := by
   unfold Impl.MlKem.X86_64.wipedKg1024; split <;> decide
 
 /-- Decapsulation reading `Â` where `dk` holds it writes `scratch` within
@@ -1312,7 +1312,7 @@ theorem decaps1024M_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : 
           fun vs m _ => (congrFun (Curry.apply_const (α := Mem → Prop) (fun _ => True) _ vs) m).mpr trivial
         obtain ⟨s₁, f, rfl, -⟩ := argRegions.run_narrowArg (ps₁ := []) (nm := "dk") (w := false) (e := .u8)
           (n := 3168) (n' := 11368)
-          (ps₂ := [("ct", .array false .u8 1568), ("key", .array true .u8 32), ("scratch", .array true .u64 6144)])
+          (ps₂ := [("ct", .array false .u8 1568), ("key", .array true .u8 32), ("scratch", .array true .u64 4544)])
           (ret := some .u32) (by decide) Scrubbed.allArrays_nil (decaps1024_verified v) hp hu e₂
         have hW := decaps1024_written v _ _ _ (argRegions.pre_narrowArg (ps₁ := []) (n := 3168) (n' := 11368)
           (by decide) Scrubbed.allArrays_nil hp hu) f
@@ -1328,7 +1328,7 @@ theorem decaps1024M_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : 
 theorem keyGen1024M_tail (v : Sample4Impl) (hsat : ∃ s, (KeyGenMat.bodyKG1024 fun _ B => B).pre s) :
     Verified X86_64.target (Impl.MlKem.X86_64.keyGen1024M v.callee) (Spec.MlKem1024.keyGenMatrixSig.contract abi
       (pre := fun _seed _ek dk _scratch m => MatrixFlagZero mlKem1024 (bytesAt m (dk + 3168) 8200))
-      (post := tail4 (Impl.MlKem.X86_64.wipedKg1024 v.callee) 49152
+      (post := tail4 (Impl.MlKem.X86_64.wipedKg1024 v.callee) 36352
         (Scrubbed.keyGenMatrix1024WritePost (KeyGenMat.kgFsel 4 (Impl.MlKem.X86_64.keyGen1024Keeps v.callee)) abi.ptrBits))
       (writeArgs := true) (stack := 32)
       (leak := some fun seed _ek dk _scratch m =>
@@ -1346,7 +1346,7 @@ theorem decaps1024M_tail (v : Sample4Impl) (hsat : ∃ s, (DecapsMat.bodyK1024 (
     Verified X86_64.target (Impl.MlKem.X86_64.decaps1024M v.callee) (Spec.MlKem1024.decapsMatrixSig.contract abi
       (pre := fun dk _ct _key _scratch m =>
         MatrixGiven mlKem1024 (dkRho mlKem1024 (bytesAt m dk 3168)) (bytesAt m (dk + 3168) 8200))
-      (post := tail4 (Impl.MlKem.X86_64.wipedDec1024 v.callee) 49152 (Scrubbed.decaps1024Post abi.ptrBits))
+      (post := tail4 (Impl.MlKem.X86_64.wipedDec1024 v.callee) 36352 (Scrubbed.decaps1024Post abi.ptrBits))
       (writeArgs := true) (stack := 32)
       (leak := some fun dk _ct _key _scratch m =>
         leakRho (dkRho mlKem1024 (bytesAt m dk 3168)) ++ leakRho (bytesAt m (dk + 3168) 8200))) :=
@@ -1408,7 +1408,7 @@ theorem keyGenMatrix1024W (v : Sample4Impl) (z : ZeroizeImpl) :
       (Scrubbed.keyGenMatrix1024WriteContract X86_64.abi 56 (Impl.MlKem.X86_64.wipedKg1024 v.callee)
         (KeyGenMat.kgFsel 4 (Impl.MlKem.X86_64.keyGen1024Keeps v.callee))) :=
   Verified.callWipeTail' (ps₁ := Spec.MlKem1024.keyGenMatrixSig.params.dropLast) (ps₂ := []) (i := 3)
-    (keyGen1024M_tail v ⟨keyGenMatrixSat 1568 11368 49152, by
+    (keyGen1024M_tail v ⟨keyGenMatrixSat 1568 11368 36352, by
       sig_pre [Scrubbed.keyGenMatrix1024WriteBodyContract, Spec.MlKem1024.keyGenMatrixSig,
         Spec.MlKem.keyGenMatrixSigOf, Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen,
         Spec.MlKem.Params.dkLen, Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024, X86_64.abi, VG.X86_64.argRegs]
@@ -1470,7 +1470,7 @@ theorem keyGenMatrix1024W (v : Sample4Impl) (z : ZeroizeImpl) :
           ← bytesAt_agree0 hdk (by decide) (n := 3168) (by decide), ← e]
         exact h))
     (wipedTail4 _ _ _)
-    ⟨keyGenMatrixSat 1568 11368 49152, by
+    ⟨keyGenMatrixSat 1568 11368 36352, by
       sig_pre [Scrubbed.keyGenMatrix1024WriteContract, Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
         Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024, X86_64.abi, VG.X86_64.argRegs]
@@ -1507,7 +1507,7 @@ theorem decapsMatrix1024W (v : Sample4Impl) (z : ZeroizeImpl) :
     Verified X86_64.target (Impl.MlKem.X86_64.decaps1024MW v.callee v.suffix z.name z.code)
       (Scrubbed.decapsMatrix1024Contract X86_64.abi 56 (Impl.MlKem.X86_64.wipedDec1024 v.callee)) :=
   Verified.callWipeTail' (ps₁ := Spec.MlKem1024.decapsMatrixSig.params.dropLast) (ps₂ := []) (i := 3)
-    (decaps1024M_tail v ⟨decapsMatrixSat 11368 1568 49152, by
+    (decaps1024M_tail v ⟨decapsMatrixSat 11368 1568 36352, by
       sig_pre [Scrubbed.decapsMatrix1024BodyContract, Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024, X86_64.abi, VG.X86_64.argRegs]
@@ -1562,7 +1562,7 @@ theorem decapsMatrix1024W (v : Sample4Impl) (z : ZeroizeImpl) :
         rw [← bytesAt_agree0 (hb.2.2.1 (pw_disj hpw (i := 2) (j := 3) (by decide) (Nat.lt_succ_self _) rfl)) (by decide) (n := 32) (by decide)]
         exact h))
     (wipedTail4 _ _ _)
-    ⟨decapsMatrixSat 11368 1568 49152, by
+    ⟨decapsMatrixSat 11368 1568 36352, by
       sig_pre [Scrubbed.decapsMatrix1024Contract, Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
         Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
         Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024, X86_64.abi, VG.X86_64.argRegs]
@@ -1626,7 +1626,7 @@ theorem keyGenMatrix1024_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
   exact goFramed_scrubKs (c := Impl.MlKem.X86_64.keyGen1024MW v.callee v.suffix z.name z.code) (n := 56) (keyGenMatrix1024_wiped.body v z)
     (keyGenMatrix1024WriteOut _ _ _) (keyGen1024MW_spSafe v z) hf.1 (Nat.le_refl _) hf.2
     (hsat := by
-      exact ⟨keyGenMatrixSat 1568 11368 49152, by
+      exact ⟨keyGenMatrixSat 1568 11368 36352, by
         sig_pre [Scrubbed.keyGenMatrix1024WriteContract, Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
           Spec.MlKem.Params.ekLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
           Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024, X86_64.abi, VG.X86_64.argRegs]
@@ -1677,7 +1677,7 @@ theorem decapsMatrix1024_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
   exact goFramed_scrubKs (c := Impl.MlKem.X86_64.decaps1024MW v.callee v.suffix z.name z.code) (n := 56) (decapsMatrix1024_wiped.body v z)
     (decapsMatrix1024Out _ _) (decaps1024MW_spSafe v z) hf.1 (Nat.le_refl _) hf.2
     (hsat := by
-      exact ⟨decapsMatrixSat 11368 1568 49152, by
+      exact ⟨decapsMatrixSat 11368 1568 36352, by
         sig_pre [Scrubbed.decapsMatrix1024Contract, Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
           Spec.MlKem.Params.ctLen, Spec.MlKem.Params.dkMatrixLen, Spec.MlKem.Params.dkLen,
           Spec.MlKem.Params.matrixLen, Spec.MlKem.mlKem1024, X86_64.abi, VG.X86_64.argRegs]

@@ -21889,7 +21889,7 @@ TEXT ·vgMLKEM768CheckEk(SB), $0-12
 	MOVW R0, ret+8(FP)
 	RET
 
-// func vgMLKEM768EncapsX2Sha3(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
+// func vgMLKEM768EncapsX2Sha3(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[3328]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLKEM768EncapsX2Sha3(SB), $0-44
 	MOVD ek+0(FP), R0
@@ -21904,7 +21904,7 @@ TEXT ·vgMLKEM768EncapsX2Sha3(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLKEM768EncapsHX2Sha3(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
+// func vgMLKEM768EncapsHX2Sha3(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[3328]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLKEM768EncapsHX2Sha3(SB), $0-52
 	MOVD ek+0(FP), R0
@@ -21920,7 +21920,7 @@ TEXT ·vgMLKEM768EncapsHX2Sha3(SB), $0-52
 	MOVW R0, ret+48(FP)
 	RET
 
-// func vgMLKEM768KeygenMatrixX2Sha3(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
+// func vgMLKEM768KeygenMatrixX2Sha3(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[3328]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLKEM768KeygenMatrixX2Sha3(SB), $0-36
 	MOVD seed+0(FP), R0
@@ -21934,7 +21934,7 @@ TEXT ·vgMLKEM768KeygenMatrixX2Sha3(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLKEM768DecapsMatrixX2Sha3(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
+// func vgMLKEM768DecapsMatrixX2Sha3(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[3328]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLKEM768DecapsMatrixX2Sha3(SB), $0-36
 	MOVD dk+0(FP), R0
@@ -21948,7 +21948,7 @@ TEXT ·vgMLKEM768DecapsMatrixX2Sha3(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLKEM1024EncapsX2Sha3(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
+// func vgMLKEM1024EncapsX2Sha3(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[4544]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLKEM1024EncapsX2Sha3(SB), $0-44
 	MOVD ek+0(FP), R0
@@ -21963,7 +21963,7 @@ TEXT ·vgMLKEM1024EncapsX2Sha3(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLKEM1024EncapsHX2Sha3(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
+// func vgMLKEM1024EncapsHX2Sha3(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[4544]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLKEM1024EncapsHX2Sha3(SB), $0-52
 	MOVD ek+0(FP), R0
@@ -21979,7 +21979,7 @@ TEXT ·vgMLKEM1024EncapsHX2Sha3(SB), $0-52
 	MOVW R0, ret+48(FP)
 	RET
 
-// func vgMLKEM1024KeygenMatrixX2Sha3(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
+// func vgMLKEM1024KeygenMatrixX2Sha3(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[4544]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLKEM1024KeygenMatrixX2Sha3(SB), $0-36
 	MOVD seed+0(FP), R0
@@ -21993,7 +21993,7 @@ TEXT ·vgMLKEM1024KeygenMatrixX2Sha3(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLKEM1024DecapsMatrixX2Sha3(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
+// func vgMLKEM1024DecapsMatrixX2Sha3(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[4544]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLKEM1024DecapsMatrixX2Sha3(SB), $0-36
 	MOVD dk+0(FP), R0
@@ -22007,7 +22007,7 @@ TEXT ·vgMLKEM1024DecapsMatrixX2Sha3(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
+// func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[3328]uint64) (ret uint32)
 TEXT ·vgMLKEM768Encaps(SB), $0-44
 	MOVD ek+0(FP), R0
 	MOVD m+8(FP), R1
@@ -22021,7 +22021,7 @@ TEXT ·vgMLKEM768Encaps(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
+// func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[3328]uint64) (ret uint32)
 TEXT ·vgMLKEM768EncapsH(SB), $0-52
 	MOVD ek+0(FP), R0
 	MOVD h+8(FP), R1
@@ -22036,7 +22036,7 @@ TEXT ·vgMLKEM768EncapsH(SB), $0-52
 	MOVW R0, ret+48(FP)
 	RET
 
-// func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
+// func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[3328]uint64) (ret uint32)
 TEXT ·vgMLKEM768KeygenMatrix(SB), $0-36
 	MOVD seed+0(FP), R0
 	MOVD ek+8(FP), R1
@@ -22049,7 +22049,7 @@ TEXT ·vgMLKEM768KeygenMatrix(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
+// func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[3328]uint64) (ret uint32)
 TEXT ·vgMLKEM768DecapsMatrix(SB), $0-36
 	MOVD dk+0(FP), R0
 	MOVD ct+8(FP), R1
@@ -22062,7 +22062,7 @@ TEXT ·vgMLKEM768DecapsMatrix(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
+// func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[4544]uint64) (ret uint32)
 TEXT ·vgMLKEM1024Encaps(SB), $0-44
 	MOVD ek+0(FP), R0
 	MOVD m+8(FP), R1
@@ -22076,7 +22076,7 @@ TEXT ·vgMLKEM1024Encaps(SB), $0-44
 	MOVW R0, ret+40(FP)
 	RET
 
-// func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
+// func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[4544]uint64) (ret uint32)
 TEXT ·vgMLKEM1024EncapsH(SB), $0-52
 	MOVD ek+0(FP), R0
 	MOVD h+8(FP), R1
@@ -22091,7 +22091,7 @@ TEXT ·vgMLKEM1024EncapsH(SB), $0-52
 	MOVW R0, ret+48(FP)
 	RET
 
-// func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
+// func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[4544]uint64) (ret uint32)
 TEXT ·vgMLKEM1024KeygenMatrix(SB), $0-36
 	MOVD seed+0(FP), R0
 	MOVD ek+8(FP), R1
@@ -22104,7 +22104,7 @@ TEXT ·vgMLKEM1024KeygenMatrix(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLKEM1024DecapsMatrix(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
+// func vgMLKEM1024DecapsMatrix(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[4544]uint64) (ret uint32)
 TEXT ·vgMLKEM1024DecapsMatrix(SB), $0-36
 	MOVD dk+0(FP), R0
 	MOVD ct+8(FP), R1

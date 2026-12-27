@@ -27,37 +27,37 @@ open VG.X86_64 VG.Impl.CallWipe.X86_64 VG.Impl.MlKem1024.X86_64
 
 /-- The bytes of ML-KEM-1024's `scratch` that key generation and
 encapsulation with `H(ek)` given write with the implementation `c`. -/
-def wiped1024 (c : Callee4) : Nat := if c.s16.isSome then 32704 else 49152
+def wiped1024 (c : Callee4) : Nat := if c.s16.isSome then 32704 else 36352
 
 /-- The bytes of ML-KEM-1024's `scratch` that encapsulation hashing the key
 writes with the implementation `c`. -/
-def wipedEnc1024 (c : Callee4) : Nat := if c.s16.isSome && c.batchH16.isSome then 32704 else 49152
+def wipedEnc1024 (c : Callee4) : Nat := if c.s16.isSome && c.batchH16.isSome then 32704 else 36352
 
 /-- The bytes of ML-KEM-1024's `scratch` that decapsulation writes with the
 implementation `c`. -/
 def wipedDec1024 (c : Callee4) : Nat :=
-  if c.s16.isSome && c.batchH16.isSome then 25632 else 49152
+  if c.s16.isSome && c.batchH16.isSome then 25632 else 36352
 
 /-- The bytes of ML-KEM-768's `scratch` that encapsulation hashing the key
 and decapsulation write with the implementation `c`. -/
 def wipedEnc768 (c : Callee4) : Nat :=
-  if c.s16.isSome && c.batchH16.isSome then 20544 else 32768
+  if c.s16.isSome && c.batchH16.isSome then 20544 else 26624
 
 /-- The bytes of ML-KEM-768's `scratch` that key generation keeping `Â`
 writes with the implementation `c`. -/
-def wipedKg768 (c : Callee4) : Nat := if keyGenKeeps c then 21504 else 32768
+def wipedKg768 (c : Callee4) : Nat := if keyGenKeeps c then 21504 else 26624
 
 /-- The bytes of ML-KEM-1024's `scratch` that key generation keeping `Â`
 writes with the implementation `c`. -/
-def wipedKg1024 (c : Callee4) : Nat := if keyGen1024Keeps c then 24576 else 49152
+def wipedKg1024 (c : Callee4) : Nat := if keyGen1024Keeps c then 24576 else 36352
 
 /-- `vg_mlkem768_keygen`. -/
 def keyGenW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  callWipe .rcx 32768 ("vg_mlkem768_keygen_body" ++ sfx) (keyGen c) zname zcode
+  callWipe .rcx 26624 ("vg_mlkem768_keygen_body" ++ sfx) (keyGen c) zname zcode
 
 /-- `vg_mlkem768_encaps_h`. -/
 def encapsHW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  callWipe .r9 32768 ("vg_mlkem768_encaps_h_body" ++ sfx) (encapsH c) zname zcode
+  callWipe .r9 26624 ("vg_mlkem768_encaps_h_body" ++ sfx) (encapsH c) zname zcode
 
 /-- `vg_mlkem768_encaps`. -/
 def encapsW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=

@@ -40,20 +40,20 @@ bnez a1, 20b
 /// * `m` must be valid for reads of 32 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
 /// * `ct` must be valid for reads and writes of 1568 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes, and aligned for `u64`.
+/// * `scratch` must be valid for reads and writes of 36352 bytes, and aligned for `u64`.
 /// * `ek` must have passed `vg_mlkem1024_check_ek` (FIPS 203 §7.2).
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek` or `m` (distinct Rust objects never do).
 /// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 1216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
 .base64 "QREG5CLgAAgBEQMwAQCKgiOwEgAjtOIA"
 call {vg_mlkem1024_encaps_body}
-.base64 "ioIjuKIAA7WCALFl"
+.base64 "ioIjuKIAA7WCAKVlk4UF4A=="
 call {vg_zeroize}
 .base64 "ioIDtQIBg7ACAAVhgUITAQG1AzABAAqDyUM="
 20:
@@ -80,7 +80,7 @@ bnez t2, 20b
 /// * `m` must be valid for reads of 32 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
 /// * `ct` must be valid for reads and writes of 1568 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes, and aligned for `u64`.
+/// * `scratch` must be valid for reads and writes of 36352 bytes, and aligned for `u64`.
 /// * `ek` must have passed `vg_mlkem1024_check_ek` (FIPS 203 §7.2).
 /// * `h` must hold `H(ek)`, the SHA3-256 hash of the bytes of `*ek` (FIPS 203 §4.1).
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
@@ -88,13 +88,13 @@ bnez t2, 20b
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `h` or `m` (distinct Rust objects never do).
 /// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 1216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
 .base64 "QREG5CLgAAgBEQMwAQCKgiOwEgAjtPIA"
 call {vg_mlkem1024_encaps_h_body}
-.base64 "ioIjuKIAA7WCALFl"
+.base64 "ioIjuKIAA7WCAKVlk4UF4A=="
 call {vg_zeroize}
 .base64 "ioIDtQIBg7ACAAVhgUITAQG1AzABAAqDyUM="
 20:
@@ -119,20 +119,20 @@ bnez t2, 20b
 /// * `seed` must be valid for reads of 64 bytes.
 /// * `ek` must be valid for reads and writes of 1568 bytes.
 /// * `dk` must be valid for reads and writes of 11368 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes, and aligned for `u64`.
+/// * `scratch` must be valid for reads and writes of 36352 bytes, and aligned for `u64`.
 /// * `seed` must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed so generated before.
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
 /// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 1216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
 .base64 "QREG5CLgAAgBEQMwAQCKgiOwEgAjtNIA"
 call {vg_mlkem1024_keygen_body}
-.base64 "ioIjuKIAA7WCALFl"
+.base64 "ioIjuKIAA7WCAKVlk4UF4A=="
 call {vg_zeroize}
 .base64 "ioIDtQIBg7ACAAVhgUITAQG1AzABAAqDyUM="
 20:
@@ -157,19 +157,19 @@ bnez t2, 20b
 /// * `dk` must be valid for reads of 11368 bytes.
 /// * `ct` must be valid for reads of 1568 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes, and aligned for `u64`.
+/// * `scratch` must be valid for reads and writes of 36352 bytes, and aligned for `u64`.
 /// * `dk` must have been written by `vg_mlkem1024_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
 /// * None of `dk`, `ct`, `key` and `scratch` may overlap the 1216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
 .base64 "QREG5CLgAAgBEQMwAQCKgiOwEgAjtNIA"
 call {vg_mlkem1024_decaps_body}
-.base64 "ioIjuKIAA7WCALFl"
+.base64 "ioIjuKIAA7WCAKVlk4UF4A=="
 call {vg_zeroize}
 .base64 "ioIDtQIBg7ACAAVhgUITAQG1AzABAAqDyUM="
 20:

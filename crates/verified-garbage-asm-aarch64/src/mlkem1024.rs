@@ -18,7 +18,7 @@ pub const VG_MLKEM1024_ENCAPS_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garbage_cpu
 /// * `m` must be valid for reads of 32 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
 /// * `ct` must be valid for reads and writes of 1568 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `scratch` must be valid for reads and writes of 36352 bytes.
 /// * `ek` must have passed `vg_mlkem1024_check_ek` (FIPS 203 §7.2).
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
@@ -26,7 +26,7 @@ pub const VG_MLKEM1024_ENCAPS_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garbage_cpu
 /// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_x2_sha3_keccak_sha3(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_x2_sha3_keccak_sha3(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_mlkem1024_encaps_body_x2_sha3_keccak_sha3}
@@ -62,7 +62,7 @@ pub const VG_MLKEM1024_ENCAPS_H_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garbage_c
 /// * `m` must be valid for reads of 32 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
 /// * `ct` must be valid for reads and writes of 1568 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `scratch` must be valid for reads and writes of 36352 bytes.
 /// * `ek` must have passed `vg_mlkem1024_check_ek` (FIPS 203 §7.2).
 /// * `h` must hold `H(ek)`, the SHA3-256 hash of the bytes of `*ek` (FIPS 203 §4.1).
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
@@ -71,7 +71,7 @@ pub const VG_MLKEM1024_ENCAPS_H_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garbage_c
 /// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h_x2_sha3_keccak_sha3(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h_x2_sha3_keccak_sha3(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
 bl {vg_mlkem1024_encaps_h_body_x2_sha3_keccak_sha3}
@@ -105,7 +105,7 @@ pub const VG_MLKEM1024_KEYGEN_MATRIX_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garb
 /// * `seed` must be valid for reads of 64 bytes.
 /// * `ek` must be valid for reads and writes of 1568 bytes.
 /// * `dk` must be valid for reads and writes of 11368 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `scratch` must be valid for reads and writes of 36352 bytes.
 /// * `seed` must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed so generated before.
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
@@ -113,7 +113,7 @@ pub const VG_MLKEM1024_KEYGEN_MATRIX_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garb
 /// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix_x2_sha3_keccak_sha3(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix_x2_sha3_keccak_sha3(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_keygen_matrix_body_x2_sha3_keccak_sha3}
@@ -147,14 +147,14 @@ pub const VG_MLKEM1024_DECAPS_MATRIX_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garb
 /// * `dk` must be valid for reads of 11368 bytes.
 /// * `ct` must be valid for reads of 1568 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `scratch` must be valid for reads and writes of 36352 bytes.
 /// * `dk` must have been written by `vg_mlkem1024_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
 /// * None of `dk`, `ct`, `key` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix_x2_sha3_keccak_sha3(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix_x2_sha3_keccak_sha3(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_decaps_matrix_body_x2_sha3_keccak_sha3}
@@ -189,7 +189,7 @@ pub const VG_MLKEM1024_ENCAPS_X2_SHA3_FEATURES: verified_garbage_cpu::Features =
 /// * `m` must be valid for reads of 32 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
 /// * `ct` must be valid for reads and writes of 1568 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `scratch` must be valid for reads and writes of 36352 bytes.
 /// * `ek` must have passed `vg_mlkem1024_check_ek` (FIPS 203 §7.2).
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
@@ -197,7 +197,7 @@ pub const VG_MLKEM1024_ENCAPS_X2_SHA3_FEATURES: verified_garbage_cpu::Features =
 /// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_x2_sha3(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_x2_sha3(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_mlkem1024_encaps_body_x2_sha3}
@@ -233,7 +233,7 @@ pub const VG_MLKEM1024_ENCAPS_H_X2_SHA3_FEATURES: verified_garbage_cpu::Features
 /// * `m` must be valid for reads of 32 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
 /// * `ct` must be valid for reads and writes of 1568 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `scratch` must be valid for reads and writes of 36352 bytes.
 /// * `ek` must have passed `vg_mlkem1024_check_ek` (FIPS 203 §7.2).
 /// * `h` must hold `H(ek)`, the SHA3-256 hash of the bytes of `*ek` (FIPS 203 §4.1).
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
@@ -242,7 +242,7 @@ pub const VG_MLKEM1024_ENCAPS_H_X2_SHA3_FEATURES: verified_garbage_cpu::Features
 /// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h_x2_sha3(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h_x2_sha3(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
 bl {vg_mlkem1024_encaps_h_body_x2_sha3}
@@ -276,7 +276,7 @@ pub const VG_MLKEM1024_KEYGEN_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Fea
 /// * `seed` must be valid for reads of 64 bytes.
 /// * `ek` must be valid for reads and writes of 1568 bytes.
 /// * `dk` must be valid for reads and writes of 11368 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `scratch` must be valid for reads and writes of 36352 bytes.
 /// * `seed` must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed so generated before.
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
@@ -284,7 +284,7 @@ pub const VG_MLKEM1024_KEYGEN_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Fea
 /// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix_x2_sha3(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix_x2_sha3(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_keygen_matrix_body_x2_sha3}
@@ -318,14 +318,14 @@ pub const VG_MLKEM1024_DECAPS_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Fea
 /// * `dk` must be valid for reads of 11368 bytes.
 /// * `ct` must be valid for reads of 1568 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `scratch` must be valid for reads and writes of 36352 bytes.
 /// * `dk` must have been written by `vg_mlkem1024_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
 /// * None of `dk`, `ct`, `key` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix_x2_sha3(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix_x2_sha3(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_decaps_matrix_body_x2_sha3}
@@ -357,14 +357,14 @@ cbnz x10, 20b
 /// * `m` must be valid for reads of 32 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
 /// * `ct` must be valid for reads and writes of 1568 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `scratch` must be valid for reads and writes of 36352 bytes.
 /// * `ek` must have passed `vg_mlkem1024_check_ek` (FIPS 203 §7.2).
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek` or `m` (distinct Rust objects never do).
 /// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_mlkem1024_encaps_body}
@@ -397,7 +397,7 @@ cbnz x10, 20b
 /// * `m` must be valid for reads of 32 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
 /// * `ct` must be valid for reads and writes of 1568 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `scratch` must be valid for reads and writes of 36352 bytes.
 /// * `ek` must have passed `vg_mlkem1024_check_ek` (FIPS 203 §7.2).
 /// * `h` must hold `H(ek)`, the SHA3-256 hash of the bytes of `*ek` (FIPS 203 §4.1).
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
@@ -405,7 +405,7 @@ cbnz x10, 20b
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `h` or `m` (distinct Rust objects never do).
 /// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
 bl {vg_mlkem1024_encaps_h_body}
@@ -436,14 +436,14 @@ cbnz x10, 20b
 /// * `seed` must be valid for reads of 64 bytes.
 /// * `ek` must be valid for reads and writes of 1568 bytes.
 /// * `dk` must be valid for reads and writes of 11368 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `scratch` must be valid for reads and writes of 36352 bytes.
 /// * `seed` must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed so generated before.
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
 /// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_keygen_matrix_body}
@@ -474,13 +474,13 @@ cbnz x10, 20b
 /// * `dk` must be valid for reads of 11368 bytes.
 /// * `ct` must be valid for reads of 1568 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
-/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `scratch` must be valid for reads and writes of 36352 bytes.
 /// * `dk` must have been written by `vg_mlkem1024_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
 /// * None of `dk`, `ct`, `key` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem1024_decaps_matrix_body}

@@ -11,7 +11,7 @@ public import VerifiedGarbage.Impl.MlKem1024.Arm.Top
 
 Each function of ML-KEM-768 and ML-KEM-1024 taking `scratch` calls its code
 (`Impl.MlKem.Arm.keygen`, …) as the internal function named for it,
-then `vg_zeroize` on all of `scratch`: 32768 bytes for ML-KEM-768 and 49152
+then `vg_zeroize` on all of `scratch`: 26624 bytes for ML-KEM-768 and 36352
 for ML-KEM-1024, with no proven smaller bound on what the code writes there.
 Key generation and decapsulation get `scratch` in `r3` (`callWipe`);
 encapsulation gets it on the stack, as its one stack argument, and
@@ -39,27 +39,27 @@ def wipedStack (k off n : Nat) (fn : String) (body : Prog isa) : Prog isa :=
   callWipeStack k off n (fn ++ "_body") body "vg_zeroize_core" Impl.Zeroize.Arm.zeroize
 
 /-- `vg_mlkem768_keygen`. -/
-def keyGen : Prog isa := wiped .r3 32768 "vg_mlkem768_keygen" Impl.MlKem.Arm.keygen
+def keyGen : Prog isa := wiped .r3 26624 "vg_mlkem768_keygen" Impl.MlKem.Arm.keygen
 
 /-- `vg_mlkem768_encaps_h`. -/
-def encapsH : Prog isa := wipedStack 2 4 32768 "vg_mlkem768_encaps_h" Impl.MlKem.Arm.encapsH
+def encapsH : Prog isa := wipedStack 2 4 26624 "vg_mlkem768_encaps_h" Impl.MlKem.Arm.encapsH
 
 /-- `vg_mlkem768_encaps`. -/
-def encaps : Prog isa := wipedStack 1 0 32768 "vg_mlkem768_encaps" Impl.MlKem.Arm.encaps
+def encaps : Prog isa := wipedStack 1 0 26624 "vg_mlkem768_encaps" Impl.MlKem.Arm.encaps
 
 /-- `vg_mlkem768_decaps`. -/
-def decaps : Prog isa := wiped .r3 32768 "vg_mlkem768_decaps" Impl.MlKem.Arm.decaps
+def decaps : Prog isa := wiped .r3 26624 "vg_mlkem768_decaps" Impl.MlKem.Arm.decaps
 
 /-- `vg_mlkem1024_keygen`. -/
-def keyGen1024 : Prog isa := wiped .r3 49152 "vg_mlkem1024_keygen" Impl.MlKem1024.Arm.keygen1024
+def keyGen1024 : Prog isa := wiped .r3 36352 "vg_mlkem1024_keygen" Impl.MlKem1024.Arm.keygen1024
 
 /-- `vg_mlkem1024_encaps_h`. -/
-def encapsH1024 : Prog isa := wipedStack 2 4 49152 "vg_mlkem1024_encaps_h" Impl.MlKem1024.Arm.encapsH1024
+def encapsH1024 : Prog isa := wipedStack 2 4 36352 "vg_mlkem1024_encaps_h" Impl.MlKem1024.Arm.encapsH1024
 
 /-- `vg_mlkem1024_encaps`. -/
-def encaps1024 : Prog isa := wipedStack 1 0 49152 "vg_mlkem1024_encaps" Impl.MlKem1024.Arm.encaps1024
+def encaps1024 : Prog isa := wipedStack 1 0 36352 "vg_mlkem1024_encaps" Impl.MlKem1024.Arm.encaps1024
 
 /-- `vg_mlkem1024_decaps`. -/
-def decaps1024 : Prog isa := wiped .r3 49152 "vg_mlkem1024_decaps" Impl.MlKem1024.Arm.decaps1024
+def decaps1024 : Prog isa := wiped .r3 36352 "vg_mlkem1024_decaps" Impl.MlKem1024.Arm.decaps1024
 
 end VG.Impl.MlKem.Arm.Wipe
