@@ -611,7 +611,7 @@ lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJAg="
-lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+lea rax, [rip + {vg_mldsa_unpack_t1_avx512}]
 .base64 "SIlEJBA="
 call {vg_mldsa87_prepare_verifying_key_matrix_shared}
 .base64 "SIPEGA=="
@@ -622,7 +622,7 @@ call {vg_clear_vector_evex}
         vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
-        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_mldsa_unpack_t1_avx512 = sym super::mldsa44::vg_mldsa_unpack_t1_avx512::vg_mldsa_unpack_t1_avx512,
     )
 }
 
@@ -1476,7 +1476,7 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SImEJIgAAAA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SImEJJAAAAA="
-lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+lea rax, [rip + {vg_mldsa_unpack_t1_avx512}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
 .base64 "SImEJKAAAAA="
@@ -1501,7 +1501,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
-        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_mldsa_unpack_t1_avx512 = sym super::mldsa44::vg_mldsa_unpack_t1_avx512::vg_mldsa_unpack_t1_avx512,
         vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
         vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
         vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
@@ -1549,7 +1549,7 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SImEJIgAAAA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SImEJJAAAAA="
-lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+lea rax, [rip + {vg_mldsa_unpack_t1_avx512}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
 .base64 "SImEJKAAAAA="
@@ -1574,7 +1574,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
-        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_mldsa_unpack_t1_avx512 = sym super::mldsa44::vg_mldsa_unpack_t1_avx512::vg_mldsa_unpack_t1_avx512,
         vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
         vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
         vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
@@ -1621,7 +1621,7 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SImEJIgAAAA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SImEJJAAAAA="
-lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+lea rax, [rip + {vg_mldsa_unpack_t1_avx512}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
 .base64 "SImEJKAAAAA="
@@ -1646,7 +1646,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
-        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_mldsa_unpack_t1_avx512 = sym super::mldsa44::vg_mldsa_unpack_t1_avx512::vg_mldsa_unpack_t1_avx512,
         vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
@@ -1694,7 +1694,7 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SImEJIgAAAA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SImEJJAAAAA="
-lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+lea rax, [rip + {vg_mldsa_unpack_t1_avx512}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
 .base64 "SImEJKAAAAA="
@@ -1719,7 +1719,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
-        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_mldsa_unpack_t1_avx512 = sym super::mldsa44::vg_mldsa_unpack_t1_avx512::vg_mldsa_unpack_t1_avx512,
         vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
@@ -2051,7 +2051,7 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJEA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SIlEJEg="
-lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+lea rax, [rip + {vg_mldsa_unpack_t1_avx512}]
 .base64 "SIlEJFA="
 lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
 .base64 "SIlEJFg="
@@ -2076,7 +2076,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
-        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_mldsa_unpack_t1_avx512 = sym super::mldsa44::vg_mldsa_unpack_t1_avx512::vg_mldsa_unpack_t1_avx512,
         vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
         vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
         vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
@@ -2127,7 +2127,7 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJEA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SIlEJEg="
-lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+lea rax, [rip + {vg_mldsa_unpack_t1_avx512}]
 .base64 "SIlEJFA="
 lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
 .base64 "SIlEJFg="
@@ -2152,7 +2152,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
-        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_mldsa_unpack_t1_avx512 = sym super::mldsa44::vg_mldsa_unpack_t1_avx512::vg_mldsa_unpack_t1_avx512,
         vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
         vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
         vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
@@ -2202,7 +2202,7 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJEA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SIlEJEg="
-lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+lea rax, [rip + {vg_mldsa_unpack_t1_avx512}]
 .base64 "SIlEJFA="
 lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
 .base64 "SIlEJFg="
@@ -2227,7 +2227,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
-        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_mldsa_unpack_t1_avx512 = sym super::mldsa44::vg_mldsa_unpack_t1_avx512::vg_mldsa_unpack_t1_avx512,
         vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
@@ -2278,7 +2278,7 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJEA="
 lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SIlEJEg="
-lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
+lea rax, [rip + {vg_mldsa_unpack_t1_avx512}]
 .base64 "SIlEJFA="
 lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
 .base64 "SIlEJFg="
@@ -2303,7 +2303,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
-        vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
+        vg_mldsa_unpack_t1_avx512 = sym super::mldsa44::vg_mldsa_unpack_t1_avx512::vg_mldsa_unpack_t1_avx512,
         vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,

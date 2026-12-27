@@ -213,7 +213,7 @@ def slotNames : List String :=
   ["vg_mldsa_ntt" ++ P.nsfx, (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx,
     dotName (p.ℓ + 1) ++ P.nsfx,
     "vg_mldsa_sub" ++ P.nsfx, "vg_mldsa_use_hint_pack" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.nsfx,
-    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.nsfx, "vg_mldsa_unpack_t1" ++ P.asfx,
+    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.nsfx, "vg_mldsa_unpack_t1" ++ P.nsfx,
     "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx, "vg_keccak_squeeze_scratch" ++ P.ksfx,
     "vg_mldsa_sample_in_ball" ++ P.ksfx] ++
     (if p.ℓ ≠ 5 then [] else ["vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx])
@@ -248,7 +248,7 @@ def Prims.lea (P : Prims) : Prims :=
     rej8 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8
     rej7 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx) P.rej7
     bitUnpack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bit_unpack" ++ P.nsfx) P.bitUnpack
-    unpackT1 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_unpack_t1" ++ P.asfx) P.unpackT1
+    unpackT1 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_unpack_t1" ++ P.nsfx) P.unpackT1
     absorb := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb
     pad := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_pad_scratch" ++ P.ksfx) P.pad
     squeeze := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_squeeze_scratch" ++ P.ksfx) P.squeeze

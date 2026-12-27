@@ -65,7 +65,7 @@ def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog
   ("vg_mldsa_expand_mask_poly4", "vg_mldsa_expand_mask_poly4" ++ B.sfx, B.expandMask4),
   ("vg_mldsa_bounded_streams", "vg_mldsa_bounded_streams" ++ B.sfx, B.streams),
   ("vg_mldsa_bit_unpack", "vg_mldsa_bit_unpack" ++ B.nsfx, B.bitUnpack),
-  ("vg_mldsa_unpack_t1", "vg_mldsa_unpack_t1" ++ B.asfx, B.unpackT1),
+  ("vg_mldsa_unpack_t1", "vg_mldsa_unpack_t1" ++ B.nsfx, B.unpackT1),
   ("vg_mldsa_row_pack", "vg_mldsa_row_pack" ++ B.asfx, B.rowPack),
   ("vg_mldsa_bit_pack", "vg_mldsa_bit_pack" ++ B.asfx, B.bitPack),
   ("vg_mldsa_rej_bounded_poly", "vg_mldsa_rej_bounded_poly" ++ B.bsfx, B.rejBounded),

@@ -787,7 +787,7 @@ vg_mldsa65_prepare_verifying_key_matrix_avx512:
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
 	mov QWORD PTR [rsp+8], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+16], rax
 	call {vg_mldsa65_prepare_verifying_key_matrix_shared}
 	add rsp, 24
@@ -2175,7 +2175,7 @@ vg_mldsa65_verify_avx512_lines:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_bit_unpack_avx512}
 	mov QWORD PTR [rsp+144], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+152], rax
 	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
 	mov QWORD PTR [rsp+160], rax
@@ -2247,7 +2247,7 @@ vg_mldsa65_verify_prepared_matrix_avx512_lines:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_bit_unpack_avx512}
 	mov QWORD PTR [rsp+144], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+152], rax
 	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
 	mov QWORD PTR [rsp+160], rax
@@ -2319,7 +2319,7 @@ vg_mldsa65_verify_avx512:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_bit_unpack_avx512}
 	mov QWORD PTR [rsp+144], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+152], rax
 	lea rax, {vg_keccak_absorb_scratch_avx512}
 	mov QWORD PTR [rsp+160], rax
@@ -2387,7 +2387,7 @@ vg_mldsa65_verify_prepared_matrix_avx512:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_bit_unpack_avx512}
 	mov QWORD PTR [rsp+144], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+152], rax
 	lea rax, {vg_keccak_absorb_scratch_avx512}
 	mov QWORD PTR [rsp+160], rax
@@ -2741,7 +2741,7 @@ vg_mldsa65_verify_message_cached_avx512_lines:
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_bit_unpack_avx512}
 	mov QWORD PTR [rsp+72], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
 	mov QWORD PTR [rsp+88], rax
@@ -2822,7 +2822,7 @@ vg_mldsa65_verify_message_prepared_matrix_avx512_lines:
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_bit_unpack_avx512}
 	mov QWORD PTR [rsp+72], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
 	mov QWORD PTR [rsp+88], rax
@@ -2903,7 +2903,7 @@ vg_mldsa65_verify_message_cached_avx512:
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_bit_unpack_avx512}
 	mov QWORD PTR [rsp+72], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_keccak_absorb_scratch_avx512}
 	mov QWORD PTR [rsp+88], rax
@@ -2980,7 +2980,7 @@ vg_mldsa65_verify_message_prepared_matrix_avx512:
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_bit_unpack_avx512}
 	mov QWORD PTR [rsp+72], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_keccak_absorb_scratch_avx512}
 	mov QWORD PTR [rsp+88], rax

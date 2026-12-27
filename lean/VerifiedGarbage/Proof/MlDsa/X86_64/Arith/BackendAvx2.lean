@@ -397,6 +397,7 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     normLt := Impl.MlDsa.X86_64.Round.Avx512.normLtZ
     hintT0 := Impl.MlDsa.X86_64.Arith.T0.hintT0 .avx512
     bitUnpack := Impl.MlDsa.X86_64.Pack.Avx512.bitUnpackZ
+    unpackT1 := Impl.MlDsa.X86_64.Pack.Avx512.unpackT1Z
     addWin := Impl.MlDsa.X86_64.Arith.WindowsZ.addWindows
     smallTable := Impl.MlDsa.X86_64.Arith.Small.smallTableH
     tables := .half
@@ -443,6 +444,7 @@ def ArithImpl.avx512 : ArithImpl where
     normLt := FnOk.of Round.Avx512.normLt_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     hintT0 := FnOk.of (Arith.T0.verified .avx512) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     bitUnpack := FnOk.of UnpackZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    unpackT1 := FnOk.of UnpackZ.t1_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     addWin := FnOk.of Arith.WindowsZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     smallTable := fun η hη => FnOk.of (Arith.SmallF.smallTableH_verified hη) (by rcases hη with rfl | rfl <;> lit_decide)
       (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide)
