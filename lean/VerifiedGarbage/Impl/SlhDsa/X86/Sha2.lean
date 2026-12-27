@@ -37,12 +37,13 @@ buffers are in `scratch`, past everything the other functions use
 Each call of a streaming function passes its arguments in a frame of their
 own, as HMAC's code does: `init(state)` from `esi`; `update(state, count,
 data, len, scratch)` from `esi`, `edi` (the count's low word), `eax` (its
-high word, 0), `edx`, `ecx` and `ebp`; `finalize(state, count, out,
-scratch)` from `esi`, `eax` and `ecx` (the count), `edx` and `ebp`. With the
+high word, 0), `edx`, `ecx` and `ebx`; `finalize(state, count, out,
+scratch)` from `esi`, `eax` and `ecx` (the count), `edx` and `ebx`. With the
 return address and the 20 bytes `update` and `finalize` use, the calls use
-48 bytes of stack. `ebx` stays `scratch`; the count and the lengths are
-public, so every address and branch depends only on the pointers, `ctx_len`
-and `msg_len`.
+48 bytes of stack. `ebx` is `scratch` but for the calls, which take their
+working space in it (`scratch + oHw`, which they keep) and subtract `oHw`
+after (`unHw`); the count and the lengths are public, so every address and
+branch depends only on the pointers, `ctx_len` and `msg_len`.
 -/
 
 @[expose] public section
@@ -135,8 +136,16 @@ def sInit : Prog isa := .seq (.block (scr .esi oHs)) (f.hs.callInit .esi)
 
 /-- The six words `update`'s frame pushes, last to first: the state (`esi`),
 the count (`edi`, then 0 in `eax`), the data (`edx`), its length (`ecx`) and
-the working space (`ebp`). -/
-abbrev updRegs : List Reg := [.ebp, .ecx, .edx, .eax, .edi, .esi]
+the working space (`ebx`). -/
+abbrev updRegs : List Reg := [.ebx, .ecx, .edx, .eax, .edi, .esi]
+
+/-- The working space of `update` and `finalize`, in `ebx` for their call,
+in a block of its own after their argument blocks (whose immediates that
+depend on the parameters must come last, see `updBlk`). -/
+def toHw : List Instr := [.alu .add .ebx (.imm (BitVec.ofNat 32 oHw))]
+
+/-- `ebx` back to `scratch` after a call. -/
+def unHw : List Instr := [.alu .sub .ebx (.imm (BitVec.ofNat 32 oHw))]
 
 /-- The arguments of `update`: the state, the working space, the data set by
 `src` (in `edx`), its length by `len` (in `ecx`), the count's low word by
@@ -145,28 +154,30 @@ on the parameters come last, after every load and every `add` of an
 immediate to an address: so the taint analysis checks the block for any of
 them.) -/
 def updBlk (cnt src len : List Instr) : List Instr :=
-  scr .esi oHs +++ scr .ebp oHw +++ src +++ len +++ cnt +++ [.mov .eax (.imm 0)]
+  scr .esi oHs +++ src +++ len +++ cnt +++ [.mov .eax (.imm 0)]
 
 /-- `update` of the streaming state with the count's low word set by `cnt`
 (in `edi`), the data by `src` (in `edx`) and its length by `len` (in `ecx`). -/
 def sUpd (cnt src len : List Instr) : Prog isa :=
-  .seq (.block (updBlk cnt src len)) (.frame (.push updRegs) (.call f.hs.updN f.hs.updC) (.pop .eax 6))
+  .seq (.block (updBlk cnt src len))
+    (.seq (.block toHw) (.seq (.frame (.push updRegs) (.call f.hs.updN f.hs.updC) (.pop .eax 6)) (.block unHw)))
 
 /-- The five words `finalize`'s frame pushes, last to first: the state
 (`esi`), the count (`eax`, then 0 in `ecx`), the output (`edx`) and the
-working space (`ebp`). -/
-abbrev finRegs : List Reg := [.ebp, .edx, .ecx, .eax, .esi]
+working space (`ebx`). -/
+abbrev finRegs : List Reg := [.ebx, .edx, .ecx, .eax, .esi]
 
 /-- The arguments of `finalize`: the state, the working space, the output
 set by `dst` (in `edx`), the count's low word by `cnt` (in `eax`) and its
 high word 0. -/
 def finBlk (cnt dst : List Instr) : List Instr :=
-  scr .esi oHs +++ scr .ebp oHw +++ dst +++ cnt +++ [.mov .ecx (.imm 0)]
+  scr .esi oHs +++ dst +++ cnt +++ [.mov .ecx (.imm 0)]
 
 /-- `finalize` of the streaming state with the count's low word set by
 `cnt` (in `eax`), to the address set by `dst` (in `edx`). -/
 def sFin (cnt dst : List Instr) : Prog isa :=
-  .seq (.block (finBlk cnt dst)) (.frame (.push finRegs) (.call f.hs.finN f.hs.finC) (.pop .eax 5))
+  .seq (.block (finBlk cnt dst))
+    (.seq (.block toHw) (.seq (.frame (.push finRegs) (.call f.hs.finN f.hs.finC) (.pop .eax 5)) (.block unHw)))
 
 /-- `update` with the pieces `ps` (each an argument and its length), the
 first after `c` bytes, then `k`. -/

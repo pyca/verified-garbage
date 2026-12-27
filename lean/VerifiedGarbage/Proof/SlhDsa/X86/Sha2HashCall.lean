@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Proof.Framework.NativeTaint
 meta import VerifiedGarbage.Impl.SlhDsa.X86.Sha2
 import VerifiedGarbage.Proof.SlhDsa.X86.Copy
+import VerifiedGarbage.Proof.Framework.X86.RegUpd
 public import VerifiedGarbage.Proof.Framework.X86.SseTaint
 
 -- separate module: the environment and the streaming calls, generic over the frame, for the hashes of both
@@ -36,7 +37,9 @@ that sets its arguments, are pieces (`init_piece`, `upd_piece`,
 `K` that the calls' writes keep, to the state holding `P s₀` followed by the
 data (`update`), or the hash of `P s₀` in the output (`finalize`). The
 arguments' blocks are moves (`Mv`), whose values are functions of the entry
-state, public when `Pub` says so.
+state, public when `Pub` says so; then a block puts the working space in
+`ebx` (`toHw`), and between it and `unHw` after the call, `C` holds of the
+state with `ebx` back at `scratch`.
 -/
 
 @[expose] public section
@@ -46,7 +49,7 @@ namespace VG.Proof.SlhDsa.X86.Sha2Hash
 open VG VG.X86 VG.X86.Wp
 open VG.Proof.MlKem.X86 (Piece)
 open VG.Spec.Sha256 (bytesAt)
-open VG.Impl.SlhDsa.X86.Sha2 (oHs oHw updBlk finBlk updRegs finRegs)
+open VG.Impl.SlhDsa.X86.Sha2 (oHs oHw updBlk finBlk updRegs finRegs toHw unHw)
 open VG.Proof.Pbkdf2.Stream.X86 (HashOK UpdArgs FinArgs InitArgs After upd6 fin5 upd_frame fin_frame init_frame
   upd_rel fin_rel init_rel)
 
@@ -235,6 +238,52 @@ theorem mvs_ok : ∀ (ms : List (List Instr × Reg × (State → BitVec 32))), (
       · rw [hg d hnd.1, u₁.gpr]
       · exact hv m hm''
 
+/-! ## `ebx` as the calls' working space -/
+
+/-- `esp` of a state whose `ebx` set to anything gives a state of `C`. -/
+theorem espB {s₀ s : State} {v : BitVec 32} (h₀ : E.Pre s₀) (hc : E.C s₀ (s.setReg .ebx v)) :
+    s.gpr .esp = E.E s₀ := by
+  rw [← RegUpd.gpr_setReg_of_ne s v (show Reg.esp ≠ .ebx by decide)]; exact E.esp h₀ hc
+
+/-- `toHw` after a state of `C`: `ebx` at the working space, and `C` of the
+state with `ebx` back at `scratch`. -/
+theorem toHw_wp {s₀ t : State} (h₀ : E.Pre s₀) (hc : E.C s₀ t) {Q : State → Prop}
+    (k : ∀ t', t'.gpr .ebx = E.S s₀ + BitVec.ofNat 32 oHw → E.C s₀ (t'.setReg .ebx (E.S s₀)) → t'.mem = t.mem →
+      (∀ r, r ≠ .ebx → t'.gpr r = t.gpr r) → Q t') :
+    WP isa (.block toHw) t Q :=
+  wp_addi fun t' u => WP.block_nil <| k t' (by rw [u.gpr, E.ebx h₀ hc])
+    (E.keep (rs := []) h₀ hc (by rw [RegUpd.rd_setReg, u.rd]) (by rw [RegUpd.wr_setReg, u.wr])
+      (by rw [RegUpd.gpr_setReg_self, E.ebx h₀ hc])
+      (by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), u.other _ (by decide)])
+      (fun x _ => by rw [RegUpd.mem_setReg, u.mem]) (fun _ h => absurd h List.not_mem_nil))
+    u.mem fun r hr => u.other r hr
+
+/-- `toHw` as a piece. -/
+theorem toHw_piece {A B : State → State → Prop} (hA : ∀ s₀ s, E.Pre s₀ → A s₀ s → E.C s₀ s)
+    (hQ : ∀ s₀ s s', E.Pre s₀ → A s₀ s → s'.gpr .ebx = E.S s₀ + BitVec.ofNat 32 oHw →
+      E.C s₀ (s'.setReg .ebx (E.S s₀)) → s'.mem = s.mem → (∀ r, r ≠ .ebx → s'.gpr r = s.gpr r) → B s₀ s') :
+    Piece E.Pre E.Pub A B (.block toHw) :=
+  pieceSse [.ebx] (fun s₀ s h₀ ha => E.toHw_wp h₀ (hA s₀ s h₀ ha) fun t hb hc hm ho => hQ s₀ s t h₀ ha hb hc hm ho)
+    (fun s₀ s₀' s s' h₀ h₀' hq ha ha' r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      rw [E.ebx h₀ (hA s₀ s h₀ ha), E.ebx h₀' (hA s₀' s' h₀' ha'), (E.pub h₀ h₀' hq).1]) (hc := .block [] 1024) rfl
+
+/-- `ebx` back at `scratch` (`unHw`) after a call. -/
+theorem unHw_piece {A B : State → State → Prop}
+    (hA : ∀ s₀ s, E.Pre s₀ → A s₀ s → s.gpr .ebx = E.S s₀ + BitVec.ofNat 32 oHw ∧ E.C s₀ (s.setReg .ebx (E.S s₀)))
+    (hQ : ∀ s₀ s s', E.Pre s₀ → A s₀ s → E.C s₀ s' → s'.mem = s.mem → B s₀ s') :
+    Piece E.Pre E.Pub A B (.block unHw) :=
+  pieceSse [.ebx] (fun s₀ s h₀ ha => by
+      obtain ⟨hb, hc⟩ := hA s₀ s h₀ ha
+      refine wp_subi fun s₁ u _ _ => WP.block_nil ?_
+      refine hQ s₀ s s₁ h₀ ha (E.keep (rs := []) h₀ hc (by rw [RegUpd.rd_setReg, u.rd]) (by rw [RegUpd.wr_setReg, u.wr])
+        ?_ (by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), u.other _ (by decide)])
+        (fun x _ => by rw [RegUpd.mem_setReg, u.mem]) (fun _ h => absurd h List.not_mem_nil)) u.mem
+      rw [RegUpd.gpr_setReg_self, u.gpr, hb, BitVec.add_sub_cancel])
+    (fun s₀ s₀' s s' h₀ h₀' hq ha ha' r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      rw [(hA s₀ s h₀ ha).1, (hA s₀' s' h₀' ha').1, (E.pub h₀ h₀' hq).1]) (hc := .block [] 1024) rfl
+
 /-! ## The calls -/
 
 section
@@ -264,6 +313,18 @@ theorem ctx_after {s₀ s s' : State} (h₀ : E.Pre s₀) (hc : E.C s₀ s) {ws 
     show E.Free s₀ (below (s.gpr .esp) 48)
     rw [E.esp h₀ hc]; exact E.stkFree h₀
 
+/-- `ctx_after` for the states with `ebx` set to the same value. -/
+theorem ctx_afterB {s₀ s s' : State} {v : BitVec 32} (h₀ : E.Pre s₀) (hc : E.C s₀ (s.setReg .ebx v)) {ws : List Region}
+    (af : After s ws s') (hf : ∀ r ∈ ws, E.Free s₀ r) : E.C s₀ (s'.setReg .ebx v) := by
+  refine E.keep h₀ hc af.rd af.wr (by rw [RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_self])
+    (by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_setReg_of_ne _ _ (by decide)]
+        exact af.cs .esp (by decide)) af.frame fun r hr => ?_
+  rcases List.mem_append.mp hr with hr | hr
+  · exact hf r hr
+  · simp only [List.mem_singleton] at hr; subst hr
+    show E.Free s₀ (below (s.gpr .esp) 48)
+    rw [E.espB h₀ hc]; exact E.stkFree h₀
+
 /-- The state's and the working space's regions, as the calls see them. -/
 theorem stA_eq {s₀ : State} (h₀ : E.Pre s₀) : (E.S s₀ + BitVec.ofNat 32 oHs).setWidth 64 = E.sat s₀ oHs :=
   E.sat_eq h₀ (by decide)
@@ -272,19 +333,19 @@ theorem wkA_eq {s₀ : State} (h₀ : E.Pre s₀) : (E.S s₀ + BitVec.ofNat 32 
 
 include hS hWb in
 /-- `update`'s arguments, in the state after its block. -/
-theorem updArgs {s₀ s : State} (h₀ : E.Pre s₀) (hc : E.C s₀ s) {D c : BitVec 32} {l : Nat}
-    (esi : s.gpr .esi = E.S s₀ + BitVec.ofNat 32 oHs) (edi : s.gpr .edi = c) (eax : s.gpr .eax = 0)
-    (edx : s.gpr .edx = D) (ecx : s.gpr .ecx = BitVec.ofNat 32 l) (ebp : s.gpr .ebp = E.S s₀ + BitVec.ofNat 32 oHw)
+theorem updArgs {s₀ s : State} {v : BitVec 32} (h₀ : E.Pre s₀) (hc : E.C s₀ (s.setReg .ebx v)) {D c : BitVec 32}
+    {l : Nat} (esi : s.gpr .esi = E.S s₀ + BitVec.ofNat 32 oHs) (edi : s.gpr .edi = c) (eax : s.gpr .eax = 0)
+    (edx : s.gpr .edx = D) (ecx : s.gpr .ecx = BitVec.ofNat 32 l) (ebx : s.gpr .ebx = E.S s₀ + BitVec.ofNat 32 oHw)
     (hl : l < 2 ^ 32) (hnd : D.toNat + l ≤ 2 ^ 32) (hcov : Covers [⟨D.setWidth 64, l⟩] (s.rd ++ s.wr))
     (hst : Region.Disjoint ⟨D.setWidth 64, l⟩ (E.stR s₀)) (hwk : Region.Disjoint ⟨D.setWidth 64, l⟩ (E.wkR s₀))
     (hkb : (E.KB s₀).Disjoint ⟨D.setWidth 64, l⟩) :
-    UpdArgs hH s .edi .esi (E.S s₀ + BitVec.ofNat 32 oHs) D (E.S s₀ + BitVec.ofNat 32 oHw) c l := by
+    UpdArgs hH s .edi .esi (E.S s₀ + BitVec.ofNat 32 oHs) D (E.S s₀ + BitVec.ofNat 32 oHw) c l .ebx := by
   have o1 : oHs = 36864 := rfl
   have o2 : oHw = 36960 := rfl
   have hn := E.nS h₀
   have hk : Pbkdf2.Stream.X86.stk s = E.KB s₀ := by
-    show below (s.gpr .esp) 48 = _; rw [E.esp h₀ hc]
-  refine ⟨esi, edi, eax, ecx, edx, ebp, by decide, by decide, hl, by rw [E.esp h₀ hc]; exact E.sp h₀, hcov,
+    show below (s.gpr .esp) 48 = _; rw [E.espB h₀ hc]
+  refine ⟨esi, edi, eax, ecx, edx, ebx, by decide, by decide, hl, by rw [E.espB h₀ hc]; exact E.sp h₀, hcov,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hnd, ?_, by decide⟩
   · rw [E.stA_eq h₀, E.wkA_eq h₀, hS]
     exact Covers.pair (E.covScr h₀ hc (by omega_arith)) (E.covScr h₀ hc (by omega_arith))
@@ -318,52 +379,66 @@ theorem upd_piece {K : State → State → Prop} {O : State → Addr}
     (P V : State → List Byte) (hP : ∀ s₀, E.Pre s₀ → (P s₀).length = c s₀)
     (hV : ∀ s₀ s, E.Pre s₀ → E.C s₀ s → bytesAt s.mem ((D s₀).setWidth 64) (l s₀) = V s₀) :
     Piece E.Pre E.Pub (E.HA hH K P) (E.HA hH K (fun s₀ => P s₀ ++ V s₀))
-      (.seq (.block (updBlk cnt src len)) (.frame (.push updRegs) (.call H.updN H.updC) (.pop .eax 6))) := by
+      (.seq (.block (updBlk cnt src len))
+        (.seq (.block toHw) (.seq (.frame (.push updRegs) (.call H.updN H.updC) (.pop .eax 6)) (.block unHw)))) := by
   have o1 : oHs = 36864 := rfl
   have o2 : oHw = 36960 := rfl
-  let M : State → State → Prop := fun s₀ s => E.HA hH K P s₀ s ∧ s.gpr .esi = E.S s₀ + BitVec.ofNat 32 oHs ∧
+  let M : State → State → Prop := fun s₀ s => E.HA hH K P s₀ (s.setReg .ebx (E.S s₀)) ∧
+    s.gpr .esi = E.S s₀ + BitVec.ofNat 32 oHs ∧
     s.gpr .edi = BitVec.ofNat 32 (c s₀) ∧ s.gpr .eax = 0 ∧ s.gpr .edx = D s₀ ∧
-    s.gpr .ecx = BitVec.ofNat 32 (l s₀) ∧ s.gpr .ebp = E.S s₀ + BitVec.ofNat 32 oHw
+    s.gpr .ecx = BitVec.ofNat 32 (l s₀) ∧ s.gpr .ebx = E.S s₀ + BitVec.ofNat 32 oHw
   have hargs : ∀ s₀ s, E.Pre s₀ → M s₀ s → UpdArgs hH s .edi .esi (E.S s₀ + BitVec.ofNat 32 oHs) (D s₀)
-      (E.S s₀ + BitVec.ofNat 32 oHw) (BitVec.ofNat 32 (c s₀)) (l s₀) := by
-    intro s₀ s h₀ ⟨⟨hc, _, _⟩, esi, edi, eax, edx, ecx, ebp⟩
+      (E.S s₀ + BitVec.ofNat 32 oHw) (BitVec.ofNat 32 (c s₀)) (l s₀) .ebx := by
+    intro s₀ s h₀ ⟨⟨hc, _, _⟩, esi, edi, eax, edx, ecx, ebx⟩
     obtain ⟨_, hl, hnd, hst, hwk, hkb⟩ := hb s₀ h₀
-    exact E.updArgs hH hS hWb h₀ hc esi edi eax edx ecx ebp hl hnd (hcov s₀ s h₀ hc) hst hwk hkb
-  refine Piece.seq (B := M) (pieceSse [.esp, .ebx] (fun s₀ s h₀ ⟨hc, hk, hR⟩ => ?_)
-    (fun s₀ s₀' s s' h₀ h₀' hq ⟨hc, _⟩ ⟨hc', _⟩ => E.ebx_agree h₀ h₀' hq hc hc') tt) ⟨?_, ?_⟩
+    exact E.updArgs hH hS hWb h₀ hc esi edi eax edx ecx ebx hl hnd (hcov s₀ (s.setReg .ebx (E.S s₀)) h₀ hc) hst hwk hkb
+  let M0 : State → State → Prop := fun s₀ s => E.HA hH K P s₀ s ∧
+    s.gpr .esi = E.S s₀ + BitVec.ofNat 32 oHs ∧
+    s.gpr .edi = BitVec.ofNat 32 (c s₀) ∧ s.gpr .eax = 0 ∧ s.gpr .edx = D s₀ ∧
+    s.gpr .ecx = BitVec.ofNat 32 (l s₀)
+  refine Piece.seq (B := M0) (pieceSse [.esp, .ebx] (fun s₀ s h₀ ⟨hc, hk, hR⟩ => ?_)
+      (fun s₀ s₀' s s' h₀ h₀' hq ⟨hc, _⟩ ⟨hc', _⟩ => E.ebx_agree h₀ h₀' hq hc hc') tt)
+    (Piece.seq (B := M) (E.toHw_piece (fun _ _ _ h => h.1.1) fun s₀ s s' h₀ ⟨⟨_, hk, hR⟩, v1, v5, v6, v3, v4⟩ hb c₂ m₂ o₂ =>
+      ⟨⟨c₂, hK s₀ s _ h₀ hk c₂ (fun x _ => by rw [RegUpd.mem_setReg, m₂]), by rw [RegUpd.mem_setReg, m₂]; exact hR⟩,
+        by rw [o₂ _ (by decide)]; exact v1, by rw [o₂ _ (by decide)]; exact v5,
+        by rw [o₂ _ (by decide)]; exact v6, by rw [o₂ _ (by decide)]; exact v3,
+        by rw [o₂ _ (by decide)]; exact v4, hb⟩)
+    (Piece.seq (B := fun s₀ s => s.gpr .ebx = E.S s₀ + BitVec.ofNat 32 oHw ∧
+      E.HA hH K (fun s₀ => P s₀ ++ V s₀) s₀ (s.setReg .ebx (E.S s₀))) ⟨?_, ?_⟩
+    (E.unHw_piece (fun _ _ _ h => ⟨h.1, h.2.1⟩) fun s₀ s s' h₀ ⟨_, _, hk, hR⟩ c' hm =>
+      ⟨c', hK s₀ _ s' h₀ hk c' (fun x _ => by rw [hm]; rfl), by rw [hm]; exact hR⟩)))
   · -- the block
     have e : updBlk cnt src len = List.flatMap (·.1) [(Impl.SlhDsa.X86.scr .esi oHs, Reg.esi,
-        fun s₀ => E.S s₀ + BitVec.ofNat 32 oHs), (Impl.SlhDsa.X86.scr .ebp oHw, .ebp, fun s₀ => E.S s₀ + BitVec.ofNat 32 oHw),
+        fun s₀ => E.S s₀ + BitVec.ofNat 32 oHs),
         (src, .edx, D), (len, .ecx, fun s₀ => BitVec.ofNat 32 (l s₀)),
         (cnt, .edi, fun s₀ => BitVec.ofNat 32 (c s₀)), ([.mov .eax (.imm 0)], .eax, fun _ => 0)] := by
       simp only [updBlk, List.flatMap_cons, List.flatMap_nil, List.append_nil]
     rw [e]
     refine E.mvs_ok _ (fun m hm => ?_) (by simp only [List.map_cons, List.map_nil]; decide) h₀ hc fun t' c' hm' _ _ _ hv => ?_
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-      rcases hm with rfl | rfl | rfl | rfl | rfl | rfl
+      rcases hm with rfl | rfl | rfl | rfl | rfl
       · exact E.mv_scr (by decide) (by decide) oHs
-      · exact E.mv_scr (by decide) (by decide) oHw
       · exact h2
       · exact h3
       · exact h1
       · exact E.mv_imm (by decide) (by decide) 0
     · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hv
-      obtain ⟨v1, v2, v3, v4, v5, v6⟩ := hv
-      exact ⟨⟨c', hK s₀ s t' h₀ hk c' (fun x _ => by rw [hm']), by rw [hm']; exact hR⟩, v1, v5, v6, v3, v4, v2⟩
+      obtain ⟨v1, v3, v4, v5, v6⟩ := hv
+      exact ⟨⟨c', hK s₀ s t' h₀ hk c' (fun x _ => by rw [hm']), by rw [hm']; exact hR⟩, v1, v5, v6, v3, v4⟩
   · -- the call
     intro s₀ s h₀ hM
-    have ⟨⟨hc, hk, hR⟩, _⟩ := hM
+    have ⟨⟨hc, hk, hR⟩, _, _, _, _, _, hbx⟩ := hM
     obtain ⟨hcl, _, _, hst, hwk, hkb⟩ := hb s₀ h₀
     have hl5 : hashLen = 256 := rfl
     have ua := hargs s₀ s h₀ hM
     refine upd_frame hH ua fun s' af hpost => ?_
-    have hstk : Pbkdf2.Stream.X86.stk s = E.KB s₀ := by show below (s.gpr .esp) 48 = _; rw [E.esp h₀ hc]
-    have c' : E.C s₀ s' := E.ctx_after h₀ hc af fun r hr => by
+    have hstk : Pbkdf2.Stream.X86.stk s = E.KB s₀ := by show below (s.gpr .esp) 48 = _; rw [E.espB h₀ hc]
+    have c' : E.C s₀ (s'.setReg .ebx (E.S s₀)) := E.ctx_afterB h₀ hc af fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [E.stA_eq h₀, hS]; exact E.wFree h₀ (Nat.le_refl _) (by omega_arith)
       · rw [E.wkA_eq h₀]; exact E.wFree h₀ (by omega_arith) (by omega_arith)
-    refine ⟨c', hK s₀ s s' h₀ hk c' (af.frame.sub fun r hr => ?_), ?_⟩
+    refine ⟨by rw [af.cs .ebx (by decide)]; exact hbx, c', hK s₀ _ _ h₀ hk c' (af.frame.sub fun r hr => ?_), ?_⟩
     · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · rw [E.stA_eq h₀, hS]; exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
@@ -372,17 +447,19 @@ theorem upd_piece {K : State → State → Prop} {O : State → Addr}
       · rw [hstk]; exact ⟨_, by simp, fun _ h => h⟩
     · have := hpost (P s₀) (by rw [E.stA_eq h₀]; exact hR)
         (by rw [Pbkdf2.Stream.X86.zero_append_ofNat hcl, hP s₀ h₀])
-      rw [E.stA_eq h₀, hV s₀ s h₀ hc] at this
+      have hv := hV s₀ _ h₀ hc
+      rw [RegUpd.mem_setReg] at hv
+      rw [E.stA_eq h₀, hv] at this
       exact this
   · -- two runs of the call
     intro s₀ s₀' h₀ h₀' hq
     obtain ⟨eS, eE, _⟩ := E.pub h₀ h₀' hq
     obtain ⟨ec, eD, el⟩ := hpub s₀ s₀' h₀ h₀' hq
-    refine upd_rel hH (sp := E.E s₀) fun s s' ⟨hM, hM'⟩ => ⟨hargs s₀ s h₀ hM, ?_, E.esp h₀ hM.1.1, ?_⟩
+    refine upd_rel hH (sp := E.E s₀) fun s s' ⟨hM, hM'⟩ => ⟨hargs s₀ s h₀ hM, ?_, E.espB h₀ hM.1.1, ?_⟩
     · have := hargs s₀' s' h₀' hM'
       rw [← eS, ← ec, ← eD, ← el] at this
       exact this
-    · rw [E.esp h₀' hM'.1.1, eE]
+    · rw [E.espB h₀' hM'.1.1, eE]
 
 include hS in
 /-- `init` of the streaming state, as a piece. -/
@@ -446,23 +523,25 @@ theorem fin_piece {K : State → State → Prop} {O : State → Addr}
     (P : State → List Byte) (hP : ∀ s₀, E.Pre s₀ → (P s₀).length = c s₀) :
     Piece E.Pre E.Pub (E.HA hH K P)
       (fun s₀ s => E.C s₀ s ∧ K s₀ s ∧ bytesAt s.mem (O s₀) 32 = Spec.Sha256.hash (P s₀))
-      (.seq (.block (finBlk cnt dst)) (.frame (.push finRegs) (.call H.finN H.finC) (.pop .eax 5))) := by
+      (.seq (.block (finBlk cnt dst))
+        (.seq (.block toHw) (.seq (.frame (.push finRegs) (.call H.finN H.finC) (.pop .eax 5)) (.block unHw)))) := by
   have o1 : oHs = 36864 := rfl
   have o2 : oHw = 36960 := rfl
   have hl5 : hashLen = 256 := rfl
-  let M : State → State → Prop := fun s₀ s => E.HA hH K P s₀ s ∧ s.gpr .esi = E.S s₀ + BitVec.ofNat 32 oHs ∧
+  let M : State → State → Prop := fun s₀ s => E.HA hH K P s₀ (s.setReg .ebx (E.S s₀)) ∧
+    s.gpr .esi = E.S s₀ + BitVec.ofNat 32 oHs ∧
     s.gpr .eax = BitVec.ofNat 32 (c s₀) ∧ s.gpr .ecx = 0 ∧ s.gpr .edx = Op s₀ ∧
-    s.gpr .ebp = E.S s₀ + BitVec.ofNat 32 oHw
+    s.gpr .ebx = E.S s₀ + BitVec.ofNat 32 oHw
   have hargs : ∀ s₀ s, E.Pre s₀ → M s₀ s → FinArgs hH s .esi (E.S s₀ + BitVec.ofNat 32 oHs) (Op s₀)
-      (E.S s₀ + BitVec.ofNat 32 oHw) (BitVec.ofNat 32 (c s₀)) 0 := by
-    intro s₀ s h₀ ⟨⟨hc, _, _⟩, esi, eax, ecx, edx, ebp⟩
+      (E.S s₀ + BitVec.ofNat 32 oHw) (BitVec.ofNat 32 (c s₀)) 0 .ebx := by
+    intro s₀ s h₀ ⟨⟨hc, _, _⟩, esi, eax, ecx, edx, ebx⟩
     obtain ⟨_, hno, hst, hwk, hkb, _⟩ := hb s₀ h₀
-    have hk : Pbkdf2.Stream.X86.stk s = E.KB s₀ := by show below (s.gpr .esp) 48 = _; rw [E.esp h₀ hc]
+    have hk : Pbkdf2.Stream.X86.stk s = E.KB s₀ := by show below (s.gpr .esp) 48 = _; rw [E.espB h₀ hc]
     have hn := E.nS h₀
-    refine ⟨esi, eax, ecx, edx, ebp, by decide, by rw [E.esp h₀ hc]; exact E.sp h₀, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by
+    refine ⟨esi, eax, ecx, edx, ebx, by decide, by rw [E.espB h₀ hc]; exact E.sp h₀, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by
       rw [hF]; exact hno, ?_, by decide⟩
     · rw [E.stA_eq h₀, E.wkA_eq h₀, hS, hF, hO s₀ h₀]
-      exact Covers.cons (E.covScr h₀ hc (by omega_arith)) (Covers.pair (hcov s₀ s h₀ hc)
+      exact Covers.cons (E.covScr h₀ hc (by omega_arith)) (Covers.pair (hcov s₀ (s.setReg .ebx (E.S s₀)) h₀ hc)
         (E.covScr h₀ hc (by omega_arith)))
     · rw [E.stA_eq h₀, hS, hF, hO s₀ h₀]; exact hst.symm
     · rw [E.stA_eq h₀, E.wkA_eq h₀, hS]
@@ -474,39 +553,50 @@ theorem fin_piece {K : State → State → Prop} {O : State → Addr}
         (Offset.sub _ (Nat.le_refl _) (by omega_arith))
     · rw [E.sat_toNat h₀ (by decide), hS]; omega_arith
     · rw [E.sat_toNat h₀ (by decide)]; omega_arith
-  refine Piece.seq (B := M) (pieceSse [.esp, .ebx] (fun s₀ s h₀ ⟨hc, hk, hR⟩ => ?_)
-    (fun s₀ s₀' s s' h₀ h₀' hq ⟨hc, _⟩ ⟨hc', _⟩ => E.ebx_agree h₀ h₀' hq hc hc') tt) ⟨?_, ?_⟩
+  let M0 : State → State → Prop := fun s₀ s => E.HA hH K P s₀ s ∧
+    s.gpr .esi = E.S s₀ + BitVec.ofNat 32 oHs ∧
+    s.gpr .eax = BitVec.ofNat 32 (c s₀) ∧ s.gpr .ecx = 0 ∧ s.gpr .edx = Op s₀
+  refine Piece.seq (B := M0) (pieceSse [.esp, .ebx] (fun s₀ s h₀ ⟨hc, hk, hR⟩ => ?_)
+      (fun s₀ s₀' s s' h₀ h₀' hq ⟨hc, _⟩ ⟨hc', _⟩ => E.ebx_agree h₀ h₀' hq hc hc') tt)
+    (Piece.seq (B := M) (E.toHw_piece (fun _ _ _ h => h.1.1) fun s₀ s s' h₀ ⟨⟨_, hk, hR⟩, v1, v4, v5, v3⟩ hb c₂ m₂ o₂ =>
+      ⟨⟨c₂, hK s₀ s _ h₀ hk c₂ (fun x _ => by rw [RegUpd.mem_setReg, m₂]), by rw [RegUpd.mem_setReg, m₂]; exact hR⟩,
+        by rw [o₂ _ (by decide)]; exact v1, by rw [o₂ _ (by decide)]; exact v4,
+        by rw [o₂ _ (by decide)]; exact v5, by rw [o₂ _ (by decide)]; exact v3, hb⟩)
+    (Piece.seq (B := fun s₀ s => s.gpr .ebx = E.S s₀ + BitVec.ofNat 32 oHw ∧
+      E.C s₀ (s.setReg .ebx (E.S s₀)) ∧ K s₀ (s.setReg .ebx (E.S s₀)) ∧
+      bytesAt s.mem (O s₀) 32 = Spec.Sha256.hash (P s₀)) ⟨?_, ?_⟩
+    (E.unHw_piece (fun _ _ _ h => ⟨h.1, h.2.1⟩) fun s₀ s s' h₀ ⟨_, _, hk, hR⟩ c' hm =>
+      ⟨c', hK s₀ _ s' h₀ hk c' (fun x _ => by rw [hm]; rfl), by rw [hm]; exact hR⟩)))
   · -- the block
     have e : finBlk cnt dst = List.flatMap (·.1) [(Impl.SlhDsa.X86.scr .esi oHs, Reg.esi,
-        fun s₀ => E.S s₀ + BitVec.ofNat 32 oHs), (Impl.SlhDsa.X86.scr .ebp oHw, .ebp, fun s₀ => E.S s₀ + BitVec.ofNat 32 oHw),
+        fun s₀ => E.S s₀ + BitVec.ofNat 32 oHs),
         (dst, .edx, Op), (cnt, .eax, fun s₀ => BitVec.ofNat 32 (c s₀)), ([.mov .ecx (.imm 0)], .ecx, fun _ => 0)] := by
       simp only [finBlk, List.flatMap_cons, List.flatMap_nil, List.append_nil]
     rw [e]
     refine E.mvs_ok _ (fun m hm => ?_) (by simp only [List.map_cons, List.map_nil]; decide) h₀ hc
       fun t' c' hm' _ _ _ hv => ?_
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-      rcases hm with rfl | rfl | rfl | rfl | rfl
+      rcases hm with rfl | rfl | rfl | rfl
       · exact E.mv_scr (by decide) (by decide) oHs
-      · exact E.mv_scr (by decide) (by decide) oHw
       · exact h2
       · exact h1
       · exact E.mv_imm (by decide) (by decide) 0
     · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hv
-      obtain ⟨v1, v2, v3, v4, v5⟩ := hv
-      exact ⟨⟨c', hK s₀ s t' h₀ hk c' (fun x _ => by rw [hm']), by rw [hm']; exact hR⟩, v1, v4, v5, v3, v2⟩
+      obtain ⟨v1, v3, v4, v5⟩ := hv
+      exact ⟨⟨c', hK s₀ s t' h₀ hk c' (fun x _ => by rw [hm']), by rw [hm']; exact hR⟩, v1, v4, v5, v3⟩
   · -- the call
     intro s₀ s h₀ hM
-    have ⟨⟨hc, hk, hR⟩, _⟩ := hM
+    have ⟨⟨hc, hk, hR⟩, _, _, _, _, hbx⟩ := hM
     obtain ⟨hcl, _, _, _, _, hfo⟩ := hb s₀ h₀
     refine fin_frame hH (hargs s₀ s h₀ hM) fun s' af hpost => ?_
-    have hstk : Pbkdf2.Stream.X86.stk s = E.KB s₀ := by show below (s.gpr .esp) 48 = _; rw [E.esp h₀ hc]
-    have c' : E.C s₀ s' := E.ctx_after h₀ hc af fun r hr => by
+    have hstk : Pbkdf2.Stream.X86.stk s = E.KB s₀ := by show below (s.gpr .esp) 48 = _; rw [E.espB h₀ hc]
+    have c' : E.C s₀ (s'.setReg .ebx (E.S s₀)) := E.ctx_afterB h₀ hc af fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · rw [E.stA_eq h₀, hS]; exact E.wFree h₀ (Nat.le_refl _) (by omega_arith)
       · rw [hF, hO s₀ h₀]; exact hfo
       · rw [E.wkA_eq h₀]; exact E.wFree h₀ (by omega_arith) (by omega_arith)
-    refine ⟨c', hK s₀ s s' h₀ hk c' (af.frame.sub fun r hr => ?_), ?_⟩
+    refine ⟨by rw [af.cs .ebx (by decide)]; exact hbx, c', hK s₀ _ _ h₀ hk c' (af.frame.sub fun r hr => ?_), ?_⟩
     · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · rw [E.stA_eq h₀, hS]; exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
@@ -524,11 +614,11 @@ theorem fin_piece {K : State → State → Prop} {O : State → Addr}
     intro s₀ s₀' h₀ h₀' hq
     obtain ⟨eS, eE, _⟩ := E.pub h₀ h₀' hq
     obtain ⟨ec, eO⟩ := hpub s₀ s₀' h₀ h₀' hq
-    refine fin_rel hH (sp := E.E s₀) fun s s' ⟨hM, hM'⟩ => ⟨hargs s₀ s h₀ hM, ?_, E.esp h₀ hM.1.1, ?_⟩
+    refine fin_rel hH (sp := E.E s₀) fun s s' ⟨hM, hM'⟩ => ⟨hargs s₀ s h₀ hM, ?_, E.espB h₀ hM.1.1, ?_⟩
     · have := hargs s₀' s' h₀' hM'
       rw [← eS, ← ec, ← eO] at this
       exact this
-    · rw [E.esp h₀' hM'.1.1, eE]
+    · rw [E.espB h₀' hM'.1.1, eE]
 
 end
 

@@ -309,11 +309,11 @@ theorem sInit_nosp (hI : NoSp f.hs.initC) : NoSp (Impl.SlhDsa.X86.Sha2.sInit f) 
 
 theorem sUpd_nosp {cnt src len : List Instr} (hb : NoSp (.block (Impl.SlhDsa.X86.Sha2.updBlk cnt src len)))
     (hU : NoSp f.hs.updC) : NoSp (Impl.SlhDsa.X86.Sha2.sUpd f cnt src len) :=
-  NoSp.seq hb (frame_nosp hU)
+  NoSp.seq hb (NoSp.seq (nosp_list (by kernel_rfl)) (NoSp.seq (frame_nosp hU) (nosp_list (by kernel_rfl))))
 
 theorem sFin_nosp {cnt dst : List Instr} (hb : NoSp (.block (Impl.SlhDsa.X86.Sha2.finBlk cnt dst)))
     (hF : NoSp f.hs.finC) : NoSp (Impl.SlhDsa.X86.Sha2.sFin f cnt dst) :=
-  NoSp.seq hb (frame_nosp hF)
+  NoSp.seq hb (NoSp.seq (nosp_list (by kernel_rfl)) (NoSp.seq (frame_nosp hF) (nosp_list (by kernel_rfl))))
 
 /-- The digest writes `esp` only by frames and calls. -/
 theorem hashD_nosp (hI : NoSp f.hs.initC) (hU : NoSp f.hs.updC) (hF : NoSp f.hs.finC) :

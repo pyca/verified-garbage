@@ -93,13 +93,12 @@ vg_slhdsa_sha2_128s_verify_shared:
 	pop eax
 	mov esi, ebx
 	add esi, 36864
-	mov ebp, ebx
-	add ebp, 36960
 	mov edx, DWORD PTR [esp+40]
 	mov ecx, 16
 	mov edi, 0
 	mov eax, 0
-	push ebp
+	add ebx, 36960
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -113,16 +112,16 @@ vg_slhdsa_sha2_128s_verify_shared:
 	pop eax
 	pop eax
 	pop eax
+	sub ebx, 36960
 	mov esi, ebx
 	add esi, 36864
-	mov ebp, ebx
-	add ebp, 36960
 	mov edx, ebx
 	add edx, 3232
 	mov ecx, 16
 	mov edi, 16
 	mov eax, 0
-	push ebp
+	add ebx, 36960
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -136,16 +135,16 @@ vg_slhdsa_sha2_128s_verify_shared:
 	pop eax
 	pop eax
 	pop eax
+	sub ebx, 36960
 	mov esi, ebx
 	add esi, 36864
-	mov ebp, ebx
-	add ebp, 36960
 	mov edx, ebx
 	add edx, 3264
 	mov ecx, 16
 	mov edi, 32
 	mov eax, 0
-	push ebp
+	add ebx, 36960
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -159,16 +158,16 @@ vg_slhdsa_sha2_128s_verify_shared:
 	pop eax
 	pop eax
 	pop eax
+	sub ebx, 36960
 	mov esi, ebx
 	add esi, 36864
-	mov ebp, ebx
-	add ebp, 36960
 	mov edx, ebx
 	add edx, 2808
 	mov ecx, 2
 	mov edi, 48
 	mov eax, 0
-	push ebp
+	add ebx, 36960
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -182,15 +181,15 @@ vg_slhdsa_sha2_128s_verify_shared:
 	pop eax
 	pop eax
 	pop eax
+	sub ebx, 36960
 	mov esi, ebx
 	add esi, 36864
-	mov ebp, ebx
-	add ebp, 36960
 	mov edx, DWORD PTR [esp+32]
 	mov ecx, DWORD PTR [esp+36]
 	mov edi, 50
 	mov eax, 0
-	push ebp
+	add ebx, 36960
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -204,16 +203,16 @@ vg_slhdsa_sha2_128s_verify_shared:
 	pop eax
 	pop eax
 	pop eax
+	sub ebx, 36960
 	mov esi, ebx
 	add esi, 36864
-	mov ebp, ebx
-	add ebp, 36960
 	mov edx, DWORD PTR [esp+24]
 	mov ecx, DWORD PTR [esp+28]
 	mov edi, DWORD PTR [esp+36]
 	add edi, 50
 	mov eax, 0
-	push ebp
+	add ebx, 36960
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -227,17 +226,17 @@ vg_slhdsa_sha2_128s_verify_shared:
 	pop eax
 	pop eax
 	pop eax
+	sub ebx, 36960
 	mov esi, ebx
 	add esi, 36864
-	mov ebp, ebx
-	add ebp, 36960
 	mov edx, ebx
 	add edx, 37248
 	mov eax, DWORD PTR [esp+36]
 	add eax, DWORD PTR [esp+28]
 	add eax, 50
 	mov ecx, 0
-	push ebp
+	add ebx, 36960
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -249,6 +248,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	pop eax
 	pop eax
 	pop eax
+	sub ebx, 36960
 	mov esi, DWORD PTR [esp+40]
 	movdqu xmm1, XMMWORD PTR [esi]
 	movdqu XMMWORD PTR [ebx+37216], xmm1
@@ -263,14 +263,13 @@ vg_slhdsa_sha2_128s_verify_shared:
 	pop eax
 	mov esi, ebx
 	add esi, 36864
-	mov ebp, ebx
-	add ebp, 36960
 	mov edx, ebx
 	add edx, 37216
 	mov ecx, 68
 	mov edi, 0
 	mov eax, 0
-	push ebp
+	add ebx, 36960
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -284,15 +283,15 @@ vg_slhdsa_sha2_128s_verify_shared:
 	pop eax
 	pop eax
 	pop eax
+	sub ebx, 36960
 	mov esi, ebx
 	add esi, 36864
-	mov ebp, ebx
-	add ebp, 36960
 	mov edx, ebx
 	add edx, 30304
 	mov eax, 68
 	mov ecx, 0
-	push ebp
+	add ebx, 36960
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -304,6 +303,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	pop eax
 	pop eax
 	pop eax
+	sub ebx, 36960
 	mov eax, DWORD PTR [ebx+30325]
 	bswap eax
 	mov ecx, DWORD PTR [ebx+30329]
