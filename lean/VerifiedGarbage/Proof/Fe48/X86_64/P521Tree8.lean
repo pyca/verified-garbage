@@ -1,0 +1,242 @@
+module
+
+public import VerifiedGarbage.Impl.Fe48.X86_64.P521Tree8
+public import VerifiedGarbage.Proof.Fe48.X86_64.P521Tree
+
+/-!
+# What the P-521 comb of eight lanes' statements compute
+
+The statements of `Impl/Fe48/X86_64/P521Tree8.lean`, run (`P384Tree.run`), as values: a level of one round
+(`levelH_wp`), a half's tree (`half_wp`), and the tail (`tail_wp`), whose values after the scale merge are
+`P521Tree`'s from its `U` on, over other inputs (`Tl`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Fe48.X86_64.P521Tree8
+
+open VG.Impl.Fe48.X86_64.P521Tree8
+open VG.Impl.Fe48.X86_64.P521Tree (leaf carryOf levelR lift gather joinAll joinPair dbl pairOne)
+open VG.Impl.Fe48.X86_64.P384Tree (BS CSt V sc levelF level xApart chord others lin mul sqr lanes Sc B newSt)
+open VG.Proof.Fe48.X86_64.P384Tree
+open VG.Proof.Fe48.X86_64.P521Tree
+open VG.Impl.Fe48.X86_64.Lanes (VE)
+
+section
+variable {m : Nat} [NeZero m]
+
+theorem ptsV_nil (E₀ : Nat → Nat → Fin m) (s : BS) (o : Nat → Nat → Fin m × Fin m) : PtsV E₀ s [] o :=
+  fun _ hj => absurd hj (Nat.not_lt_zero _)
+
+/-- A level of one round: its pairs' chords at one scale, its point without a pair carried. -/
+theorem levelH_wp {E₀ : Nat → Nat → Fin m} {s : BS} (r : List Pt) (leaves : Bool) (o : Nat → Nat → Fin m × Fin m)
+    (n : Nat) (hl : r.length = n) (hn : 2 ≤ n) (hp : PtsV E₀ s r o) :
+    Wp E₀ (levelH r leaves) s (fun r' s' => r'.1.length = n / 2 + n % 2 ∧
+      PtsV E₀ s' r'.1 (lvR o o (n / 2) (n / 2) leaves 0 (n / 2) (o (n - 1))) ∧
+      Val E₀ s' r'.2 (lvQ o o (n / 2) (n / 2))) := by
+  unfold levelH
+  by_cases h4 : 4 ≤ r.length
+  · rw [ite_eq_left h4]
+    have hw := levelR_wp' r [] leaves o o n 0 hl rfl (by omega) hp (ptsV_nil E₀ s o)
+    simp only [Nat.zero_div, Nat.add_zero] at hw
+    refine Wp.bind hw fun ⟨a, b, c⟩ s₁ _ ⟨la, _, pa, _, hq⟩ => Wp.pure ⟨la, pa, hq⟩
+  · rw [ite_eq_right h4]
+    have hn2 : n / 2 = 1 := by omega
+    rw [hn2]
+    obtain ⟨hx0, hn0⟩ := hp 0 (by omega)
+    obtain ⟨hx1, hn1⟩ := hp 1 (by omega)
+    refine Wp.bind (lin_wp (xApart_val hx0 hx1)) fun q s₁ e₁ hq => ?_
+    let cq : Nat → Fin m := fun k => if leaves then (o 1 k).1 - (o 0 k).1 else (o 1 k).1 - (o 0 k).1 + ((o 1 k).1 - (o 0 k).1)
+    have hcq : LinVal E₀ s₁ (if leaves then V q else sc 2 (V q)) cq := by
+      cases leaves
+      · exact hq.lin2x
+      · exact hq.lin
+    refine Wp.bind (sqr_wp hcq) fun q2 s₂ e₂ hq2 => ?_
+    refine Wp.bind (mul_wp hq2.lin (hq.mono e₂).lin) fun q3 s₃ e₃ hq3 => ?_
+    have e13 := e₁.trans (e₂.trans e₃)
+    refine Wp.bind (chord_wp (l := none) (L := fun _ => 1) (hx0.mono e13) (hn0.mono e13) (hx1.mono e13) (hn1.mono e13)
+      (fun _ => rfl) (hq2.mono e₃) hq3) fun c s₄ e₄ hc => ?_
+    refine Wp.bind (carryOf_wp (hp.mono (e13.trans e₄)) ((hq2.mono e₃).mono e₄) (hq3.mono e₄)) fun cs s₅ e₅ hcs => ?_
+    have hrl : r.length % 2 = n % 2 := by rw [hl]
+    refine Wp.pure ⟨by rw [List.length_cons, hcs.1, hrl]; omega, fun j hj => ?_, ?_⟩
+    · have hval : ∀ k, cq k * cq k = lvC o o 1 1 leaves k * lvC o o 1 1 leaves k ∧
+          lvQ o o 1 1 k = (o 1 k).1 - (o 0 k).1 := by
+        intro k
+        simp only [cq, lvC, lvQ, levelQ, lvP, rp, Nat.zero_lt_one, ↓reduceIte]
+        constructor
+        · cases leaves <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> grind
+        · grind
+      rcases Nat.eq_zero_or_pos j with rfl | hj0
+      · obtain ⟨hx, hn'⟩ := hc
+        refine ⟨(hx.mono e₅).congr fun k _ => ?_, (hn'.mono e₅).congr fun k _ => ?_⟩
+        all_goals
+          simp only [lvR, Nat.zero_lt_one, ↓reduceIte, lvOut, levelOut, lvP, rp, Nat.add_zero, Nat.zero_add,
+            Nat.mul_zero, Nat.sub_self, cq]
+          cases leaves <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> grind
+      · rw [List.length_cons] at hj
+        have hj' : j - 1 < cs.length := by omega
+        obtain ⟨hx, hn'⟩ := hcs.2 (j - 1) hj'
+        rw [show j = (j - 1) + 1 by omega, List.getD_cons_succ]
+        refine ⟨hx.congr fun k _ => ?_, hn'.congr fun k _ => ?_⟩
+        all_goals
+          simp only [lvR, show ¬ (j - 1 + 1 < 1) by omega, ↓reduceIte, hl, (hval k).2]
+          rw [(hval k).1]
+    · refine (hq.mono (e₂.trans (e₃.trans (e₄.trans e₅)))).congr fun k _ => ?_
+      simp only [lvQ, levelQ, lvP, rp, Nat.zero_lt_one, ↓reduceIte]; grind
+
+/-! ## A half's tree -/
+
+namespace HV
+variable (E₀ : Nat → Nat → Fin m)
+
+/-- The leaves: leaf `j` is `(E₀ (2 j), E₀ (2 j + 1))`. -/
+def o (j k : Nat) : Fin m × Fin m := (E₀ (2 * j) k, E₀ (2 * j + 1) k)
+
+def A := lvR (o E₀) (o E₀) 5 5 true 0 5 (o E₀ 10)
+def F1 := lvQ (o E₀) (o E₀) 5 5
+def Bp := lvR (A E₀) (A E₀) 3 3 false 0 3 (A E₀ 5)
+def F2 := lvQ (A E₀) (A E₀) 3 3
+def C := lvR (Bp E₀) (Bp E₀) 1 1 false 0 1 (Bp E₀ 2)
+def F3 := lvQ (Bp E₀) (Bp E₀) 1 1
+def D := lvR (C E₀) (C E₀) 1 1 false 0 1 (C E₀ 1)
+def F4 := lvQ (C E₀) (C E₀) 1 1
+def G2 (k : Nat) : Fin m := F1 E₀ k * icf 2 (F2 E₀ k)
+def G3 (k : Nat) : Fin m := G2 E₀ k * icf 2 (F3 E₀ k)
+def G4 (k : Nat) : Fin m := G3 E₀ k * icf 2 (F4 E₀ k)
+
+end HV
+
+/-- A half's tree: the sum of a lane's eleven leaves, at the scale `G4`. -/
+theorem half_wp {E₀ : Nat → Nat → Fin m} {s : BS} (h : ∀ v < 22, Val E₀ s v (E₀ v)) :
+    Wp E₀ half s (fun r s' =>
+      Val E₀ s' r.1.x (fun k => (HV.D E₀ 0 k).1) ∧ Val E₀ s' r.1.n (fun k => (HV.D E₀ 0 k).2) ∧
+      Val E₀ s' r.2 (HV.G4 E₀)) := by
+  unfold half
+  have hp : PtsV E₀ s ((List.range 11).map leaf) (HV.o E₀) := by
+    intro j hj
+    simp only [List.length_map, List.length_range] at hj
+    rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hj]
+    simp only [Option.map_some, Option.getD_some, leaf, HV.o]
+    exact ⟨h _ (by omega), h _ (by omega)⟩
+  refine Wp.bind (levelH_wp _ true _ 11 (by simp) (by decide) hp) fun ⟨a, f1⟩ s₁ e₁ ⟨la, pa, hf1⟩ => ?_
+  refine Wp.bind (levelH_wp a false _ 6 la (by decide) pa) fun ⟨b, f2⟩ s₂ e₂ ⟨lb, pb, hf2⟩ => ?_
+  refine Wp.bind (levelH_wp b false _ 3 lb (by decide) pb) fun ⟨c, f3⟩ s₃ e₃ ⟨lc, pc, hf3⟩ => ?_
+  refine Wp.bind (levelH_wp c false _ 2 lc (by decide) pc) fun ⟨d, f4⟩ s₄ e₄ ⟨ld, pd, hf4⟩ => ?_
+  refine Wp.bind (mul_wp (hf1.mono (e₂.trans (e₃.trans e₄))).lin (Val.linC (hf2.mono (e₃.trans e₄)) 2))
+    fun g2 s₅ e₅ hg2 => ?_
+  refine Wp.bind (mul_wp hg2.lin (Val.linC (hf3.mono (e₄.trans e₅)) 2)) fun g3 s₆ e₆ hg3 => ?_
+  refine Wp.bind (mul_wp hg3.lin (Val.linC (hf4.mono (e₅.trans e₆)) 2)) fun g4 s₇ e₇ hg4 => ?_
+  have e57 := e₅.trans (e₆.trans e₇)
+  obtain ⟨hx, hn⟩ := pd 0 (by rw [ld]; decide)
+  exact Wp.pure ⟨hx.mono e57, hn.mono e57, hg4⟩
+
+/-! ## The tail -/
+
+namespace Tl
+variable (E₀ : Nat → Nat → Fin m)
+
+/-- The product of both rounds' scales, the product of the other lanes', and all of them. -/
+def Pp (k : Nat) : Fin m := E₀ 2 k * E₀ 5 k
+def Lo := othL (Pp E₀)
+def All (k : Nat) : Fin m := Pp E₀ k * Lo E₀ k
+/-- Each round's sum at the scale `All`. -/
+def P0 (k : Nat) : Fin m × Fin m := liftV (E₀ 0 k, E₀ 1 k) (Lo E₀ k * E₀ 5 k)
+def P1 (k : Nat) : Fin m × Fin m := liftV (E₀ 3 k, E₀ 4 k) (Lo E₀ k * E₀ 2 k)
+def U := gat (P0 E₀) (P1 E₀) [0, 2]
+def Vv := gat (P0 E₀) (P1 E₀) [1, 3]
+def d1 (k : Nat) : Fin m := (Vv E₀ k).1 - (U E₀ k).1
+def H1 (k : Nat) : Fin m := d1 E₀ k * othL (d1 E₀) k
+def S (k : Nat) : Fin m × Fin m := chV (U E₀ k) (Vv E₀ k) (othL (d1 E₀) k) (H1 E₀ k)
+def U2 := gat (S E₀) (S E₀) [0, 2]
+def V2 := gat (S E₀) (S E₀) [1, 3]
+def d2 (k : Nat) : Fin m := (V2 E₀ k).1 - (U2 E₀ k).1
+def H2 (k : Nat) : Fin m := d2 E₀ k * d2 E₀ (pk k)
+def W (k : Nat) : Fin m × Fin m := chV (U2 E₀ k) (V2 E₀ k) (d2 E₀ (pk k)) (H2 E₀ k)
+def Gg2 (k : Nat) : Fin m := All E₀ k * (H1 E₀ k + H1 E₀ k) * (H2 E₀ k + H2 E₀ k)
+def Wx (k : Nat) : Fin m := (W E₀ (pk k)).1
+def Wn (k : Nat) : Fin m := (W E₀ (pk k)).2
+def Dd (k : Nat) : Fin m × Fin m := dblV (Wx E₀ k) (Wn E₀ k) (Gg2 E₀ k * Gg2 E₀ k)
+def Tt (k : Nat) : Fin m × Fin m := liftV (W E₀ k) (Wn E₀ k)
+def d3 (k : Nat) : Fin m := (Tt E₀ k).1 - (Dd E₀ k).1
+def Rr (k : Nat) : Fin m × Fin m := chV (Dd E₀ k) (Tt E₀ k) 1 (d3 E₀ k)
+def Zg (k : Nat) : Fin m := Gg2 E₀ k * Wn E₀ k * (d3 E₀ k + d3 E₀ k)
+/-- The result, lanes 0 to 2: `(2 X Z, −N, 2 Z³)` of `r = Rr`, at the scale `Z = Zg`. -/
+def fin (k : Nat) : Fin m :=
+  [icf 2 ((Rr E₀ 0).1 * Zg E₀ 0), icf (-1) (Rr E₀ 0).2, icf 2 (Zg E₀ 0 * Zg E₀ 0 * Zg E₀ 0), 0].getD k 0
+
+end Tl
+
+/-- What the tail computes, from the rounds' sums and scales in the variables 0 to 5. -/
+theorem tail_wp {E₀ : Nat → Nat → Fin m} {s : BS} (h : ∀ v < 6, Val E₀ s v (E₀ v)) :
+    Wp E₀ tail s (fun r s' => Val E₀ s' r (Tl.fin E₀)) := by
+  unfold tail
+  refine Wp.bind (mul_wp (h 2 (by decide)).lin (h 5 (by decide)).lin) fun p s₀ e₀ hp => ?_
+  refine Wp.bind (others_wp hp) fun ⟨l, all⟩ s₁ e₁ ⟨hl, hall⟩ => ?_
+  dsimp only at hl hall ⊢
+  replace hl : Val E₀ s₁ l (Tl.Lo E₀) := hl
+  replace hall : Val E₀ s₁ all (Tl.All E₀) := hall
+  have e01 := e₀.trans e₁
+  refine Wp.bind (mul_wp hl.lin ((h 5 (by decide)).mono e01).lin) fun l0 s₁' e₁' hl0 => ?_
+  refine Wp.bind (mul_wp (hl.mono e₁').lin ((h 2 (by decide)).mono (e01.trans e₁')).lin) fun l1 s₁'' e₁'' hl1 => ?_
+  have eA := e01.trans (e₁'.trans e₁'')
+  refine Wp.bind (lift_wp (a := ⟨0, 1⟩) ((h 0 (by decide)).mono eA) ((h 1 (by decide)).mono eA) (hl0.mono e₁''))
+    fun p0 s₃ e₃ ⟨hp0x, hp0n⟩ => ?_
+  refine Wp.bind (lift_wp (a := ⟨3, 4⟩) ((h 3 (by decide)).mono (eA.trans e₃)) ((h 4 (by decide)).mono (eA.trans e₃))
+    (hl1.mono e₃)) fun p1 s₄ e₄ ⟨hp1x, hp1n⟩ => ?_
+  refine Wp.bind (gather_wp (o0 := Tl.P0 E₀) (o1 := Tl.P1 E₀) (hp0x.mono e₄) (hp0n.mono e₄) hp1x hp1n [0, 2] [1, 3]
+    (fun i hi => (pk_lt i hi).1) (fun i hi => (pk_lt i hi).2)) fun ⟨u, v⟩ s₅ e₅ ⟨hux, hun, hvx, hvn⟩ => ?_
+  dsimp only at hux hun hvx hvn ⊢
+  refine Wp.bind (joinAll_wp (oa := Tl.U E₀) (ob := Tl.Vv E₀) hux hun hvx hvn) fun ⟨sv, h1⟩ s₆ e₆ ⟨hsx, hsn, hh1⟩ => ?_
+  dsimp only at hsx hsn hh1 ⊢
+  refine Wp.bind (gather_wp (o0 := Tl.S E₀) (o1 := Tl.S E₀) hsx hsn hsx hsn [0, 2] [1, 3]
+    (fun i hi => (pk_lt i hi).1) (fun i hi => (pk_lt i hi).2)) fun ⟨u2, v2⟩ s₇ e₇ ⟨hux2, hun2, hvx2, hvn2⟩ => ?_
+  dsimp only at hux2 hun2 hvx2 hvn2 ⊢
+  refine Wp.bind (joinPair_wp (oa := Tl.U2 E₀) (ob := Tl.V2 E₀) hux2 hun2 hvx2 hvn2)
+    fun ⟨w, h2⟩ s₈ e₈ ⟨hwx, hwn, hh2⟩ => ?_
+  dsimp only at hwx hwn hh2 ⊢
+  replace hwx : Val E₀ s₈ w.x (fun k => (Tl.W E₀ k).1) := hwx
+  replace hwn : Val E₀ s₈ w.n (fun k => (Tl.W E₀ k).2) := hwn
+  have e38 := e₁'.trans (e₁''.trans (e₃.trans (e₄.trans (e₅.trans (e₆.trans (e₇.trans e₈))))))
+  refine Wp.bind (mul_wp (hall.mono e38).lin (hh1.mono (e₇.trans e₈)).lin2x) fun g1 s₉ e₉ hg1 => ?_
+  refine Wp.bind (mul_wp hg1.lin (hh2.mono e₉).lin2x) fun g2 s₁₀ e₁₀ hg2 => ?_
+  replace hg2 : Val E₀ s₁₀ g2 (Tl.Gg2 E₀) := hg2
+  refine Wp.bind (sqr_wp hg2.lin) fun c s₁₁ e₁₁ hc => ?_
+  have e8_11 := e₉.trans (e₁₀.trans e₁₁)
+  refine Wp.bind (lin_wp ((hwx.mono e8_11).perm 1 0 3 2 (by decide))) fun wx s₁₂ e₁₂ hwx' => ?_
+  replace hwx' : Val E₀ s₁₂ wx (Tl.Wx E₀) := hwx'
+  refine Wp.bind (lin_wp ((hwn.mono (e8_11.trans e₁₂)).perm 1 0 3 2 (by decide))) fun wn s₁₃ e₁₃ hwn' => ?_
+  replace hwn' : Val E₀ s₁₃ wn (Tl.Wn E₀) := hwn'
+  refine Wp.bind (dbl_wp (a := ⟨wx, wn⟩) (hwx'.mono e₁₃) hwn' (hc.mono (e₁₂.trans e₁₃))) fun d s₁₄ e₁₄ ⟨hdx, hdn⟩ => ?_
+  replace hdx : Val E₀ s₁₄ d.x (fun k => (Tl.Dd E₀ k).1) := hdx
+  replace hdn : Val E₀ s₁₄ d.n (fun k => (Tl.Dd E₀ k).2) := hdn
+  refine Wp.bind (mul_wp (hg2.mono (e₁₁.trans (e₁₂.trans (e₁₃.trans e₁₄)))).lin (hwn'.mono e₁₄).lin)
+    fun gn s₁₅ e₁₅ hgn => ?_
+  have e8_15 := e8_11.trans (e₁₂.trans (e₁₃.trans (e₁₄.trans e₁₅)))
+  refine Wp.bind (lift_wp (hwx.mono e8_15) (hwn.mono e8_15) (hwn'.mono (e₁₄.trans e₁₅))) fun t s₁₆ e₁₆ ⟨htx, htn⟩ => ?_
+  replace htx : Val E₀ s₁₆ t.x (fun k => (Tl.Tt E₀ k).1) := htx
+  replace htn : Val E₀ s₁₆ t.n (fun k => (Tl.Tt E₀ k).2) := htn
+  have e14_16 := e₁₅.trans e₁₆
+  refine Wp.bind (pairOne_wp (oa := Tl.Dd E₀) (ob := Tl.Tt E₀) (hdx.mono e14_16) (hdn.mono e14_16) htx htn)
+    fun ⟨r, h3⟩ s₁₇ e₁₇ ⟨hrx, hrn, hh3⟩ => ?_
+  dsimp only at hrx hrn hh3 ⊢
+  replace hrx : Val E₀ s₁₇ r.x (fun k => (Tl.Rr E₀ k).1) := hrx
+  replace hrn : Val E₀ s₁₇ r.n (fun k => (Tl.Rr E₀ k).2) := hrn
+  refine Wp.bind (mul_wp (hgn.mono (e₁₆.trans e₁₇)).lin hh3.lin2x) fun g3 s₁₈ e₁₈ hg3 => ?_
+  replace hg3 : Val E₀ s₁₈ g3 (Tl.Zg E₀) := hg3
+  refine Wp.bind (sqr_wp hg3.lin) fun g3b s₁₉ e₁₉ hg3b => ?_
+  refine Wp.bind (mul_wp hg3b.lin (hg3.mono e₁₉).lin) fun g3c s₂₀ e₂₀ hg3c => ?_
+  have e17_20 := e₁₈.trans (e₁₉.trans e₂₀)
+  refine Wp.bind (mul_wp (hrx.mono e17_20).lin (hg3.mono (e₁₉.trans e₂₀)).lin) fun xz s₂₁ e₂₁ hxz => ?_
+  refine (lanes_wp _ (Tl.fin E₀) ?_).mono fun r' s' hr => hr.congr fun k hk => ?_
+  · intro k hk
+    simp only [List.length_cons, List.length_nil] at hk
+    match k, hk with
+    | 0, _ => exact Val.scc hxz 2 (by decide)
+    | 1, _ => exact Val.scc (hrn.mono (e17_20.trans e₂₁)) (-1) (by decide)
+    | 2, _ => exact Val.scc (hg3c.mono e₂₁) 2 (by decide)
+    | 3, _ => exact ScVal.nil _ _
+  · simp only [List.length_cons, List.length_nil, show k < 4 from hk, ↓reduceIte]
+
+end
+
+end VG.Proof.Fe48.X86_64.P521Tree8
