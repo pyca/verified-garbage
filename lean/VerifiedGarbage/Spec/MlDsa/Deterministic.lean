@@ -58,6 +58,15 @@ def signMessageDeterministicContract (p : Params) {M : ISA} (A : Abi M) (stack :
       signMessageLeak p (bytesAt m sk p.skLen) (bytesAt m msg msgLen.toNat)
         (bytesAt m ctx ctxLen.toNat) deterministicRnd)
 
+/-- Two runs of `vg_mldsa*_sign_message_deterministic` that agree on what is
+public and on the bytes of `scratch` on entry leave the same bytes in it: what
+signing leaves there is public. -/
+def signMessageDeterministicScratchOut (p : Params) : PublicOut (signMessageDeterministicSig p) where
+  given _ := fun _sk _msg _msgLen _ctx _ctxLen _sig scratch m =>
+    Zeroize.left m scratch (8 * messageScratchWords p)
+  out _ := fun _sk _msg _msgLen _ctx _ctxLen _sig scratch _m m' _r =>
+    Zeroize.left m' scratch (8 * messageScratchWords p)
+
 /-! ## The functions -/
 
 /-- `vg_<module>_sign_message_deterministic` for the parameter set `p` named `name`. -/

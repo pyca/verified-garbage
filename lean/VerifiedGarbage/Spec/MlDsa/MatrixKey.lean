@@ -331,6 +331,15 @@ def matrixSignMessageDeterministicContract (p : Params) {M : ISA} (A : Abi M)
       matrixKeyLeak p.skLen m sk ++ signMessageLeak p (bytesAt m sk p.skLen) (bytesAt m msg msgLen.toNat)
         (bytesAt m ctx ctxLen.toNat) deterministicRnd)
 
+/-- Two runs of `vg_mldsa*_sign_message_deterministic_prepared_matrix` that
+agree on what is public and on the bytes of `scratch` on entry leave the same
+bytes in it: what signing leaves there is public. -/
+def matrixSignMessageDeterministicScratchOut (p : Params) : PublicOut (matrixSignMessageDeterministicSig p) where
+  given _ := fun _sk _msg _msgLen _ctx _ctxLen _sig scratch m =>
+    Zeroize.left m scratch (8 * matrixMessageScratchWords p)
+  out _ := fun _sk _msg _msgLen _ctx _ctxLen _sig scratch _m m' _r =>
+    Zeroize.left m' scratch (8 * matrixMessageScratchWords p)
+
 /-! ## The functions -/
 
 /-- What the documentation says of a matrix key whose encoded key has `len` bytes. -/
