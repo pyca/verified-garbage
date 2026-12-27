@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.MlKem1024.X86_64.Kem
 public import VerifiedGarbage.Impl.MlKem1024.X86_64.CheckEkAvx2
 public import VerifiedGarbage.Impl.MlKem.X86_64.Wipe
 public import VerifiedGarbage.Impl.Frame.X86_64
+public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 
 /-! # ML-KEM on x86-64: the functions as emitted
 
@@ -141,5 +142,66 @@ def decaps1024M.body (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : 
 `zcode` named `zname`, its cleanup at the level `v`. -/
 def decaps1024M (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
   goFramed (decaps1024M.body v c sfx zname zcode)
+
+/-! ## Code shared by permutations
+
+Implementations of `vg_mlkem_sample_ntt4` that differ only in the
+permutation of their hashes of one input at a time can share their callers'
+code: each function's entry stores the addresses of the permutation's sponge
+functions (`Stream.spongeNames`) in slots above its return address and calls
+the shared code, which calls them through the slots
+(`Stream.SpongeVia.slots`). -/
+
+/-- The bytes of an entry's frame: the slots of the three sponge functions. -/
+def slotBytes : Nat := 24
+
+/-- The functions of public address in the contract of a function as emitted
+for `e`: with slots, the sponge functions `fns`. -/
+def _root_.VG.Impl.MlKem.X86_64.Entry.fns : Impl.MlKem.X86_64.Entry → List String → List String
+  | .direct, _ => []
+  | .slots, fns => fns
+
+/-- The stack of a function as emitted for `e`: its own 56 bytes, an entry's
+frame and call, and the frame record. -/
+def _root_.VG.Impl.MlKem.X86_64.Entry.stack : Impl.MlKem.X86_64.Entry → Nat
+  | .direct => 56 + 16
+  | .slots => 56 + slotBytes + 8 + 16
+
+/-- The function `w c`, as emitted for `e`: with `e = .slots`, an entry that
+fills the slots and calls the code shared by the permutations, named `name`;
+its cleanup at the level `v`. -/
+def entry (e : Impl.MlKem.X86_64.Entry) (v : VecLevel) (c : Callee4) (name : String) (w : Callee4 → Prog isa) : Prog isa :=
+  match e with
+  | .direct => goFramed (scrubAll v 32 56 (w c))
+  | .slots => goFramed (scrubAll v 32 (56 + slotBytes + 8)
+      (VG.Impl.ForwardCall.X86_64.forwardAt slotBytes 0 (Impl.Sha3.X86_64.Stream.spongeNames c.keccak) name (w c.slots)))
+
+/-- `vg_mlkem768_encaps` as emitted for `e`. -/
+def encapsE (e : Impl.MlKem.X86_64.Entry) (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  entry e v c ("vg_mlkem768_encaps_shared" ++ sfx) fun c => Impl.MlKem.X86_64.encapsW c sfx zname zcode
+
+/-- `vg_mlkem768_keygen_matrix` as emitted for `e`. -/
+def keyGenME (e : Impl.MlKem.X86_64.Entry) (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  entry e v c ("vg_mlkem768_keygen_matrix_shared" ++ sfx) fun c => Impl.MlKem.X86_64.keyGenMW c sfx zname zcode
+
+/-- `vg_mlkem768_decaps_matrix` as emitted for `e`. -/
+def decapsME (e : Impl.MlKem.X86_64.Entry) (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  entry e v c ("vg_mlkem768_decaps_matrix_shared" ++ sfx) fun c => Impl.MlKem.X86_64.decapsMW c sfx zname zcode
+
+/-- `vg_mlkem1024_encaps_h` as emitted for `e`. -/
+def encapsH1024E (e : Impl.MlKem.X86_64.Entry) (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  entry e v c ("vg_mlkem1024_encaps_h_shared" ++ sfx) fun c => Impl.MlKem.X86_64.encapsH1024W c sfx zname zcode
+
+/-- `vg_mlkem1024_encaps` as emitted for `e`. -/
+def encaps1024E (e : Impl.MlKem.X86_64.Entry) (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  entry e v c ("vg_mlkem1024_encaps_shared" ++ sfx) fun c => Impl.MlKem.X86_64.encaps1024W c sfx zname zcode
+
+/-- `vg_mlkem1024_keygen_matrix` as emitted for `e`. -/
+def keyGen1024ME (e : Impl.MlKem.X86_64.Entry) (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  entry e v c ("vg_mlkem1024_keygen_matrix_shared" ++ sfx) fun c => Impl.MlKem.X86_64.keyGen1024MW c sfx zname zcode
+
+/-- `vg_mlkem1024_decaps_matrix` as emitted for `e`. -/
+def decaps1024ME (e : Impl.MlKem.X86_64.Entry) (v : VecLevel) (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
+  entry e v c ("vg_mlkem1024_decaps_matrix_shared" ++ sfx) fun c => Impl.MlKem.X86_64.decaps1024MW c sfx zname zcode
 
 end VG.Impl.MlKem.X86_64.Fn

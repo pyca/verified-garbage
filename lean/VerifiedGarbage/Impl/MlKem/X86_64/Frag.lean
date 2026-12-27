@@ -604,6 +604,28 @@ structure Callee4 where
   time call (`hashAtWith`): `G` and `H(ek)`. -/
   keccak : Impl.Sha3.X86_64.Stream.Callee
 
+/-- How the functions over an implementation reach its permutation's sponge
+functions (`Fn.entry`). -/
+inductive Entry
+  /-- By name: the functions' code is the implementation's own. -/
+  | direct
+  /-- Through slots that each function's entry fills: its code is shared with
+  every implementation that differs only in the permutation. -/
+  | slots
+  deriving DecidableEq
+
+/-- `c`, calling the sponge functions with their addresses in `r11`, as the
+calls through an entry's slots reach them: the code whose proof is that of the
+shared code. -/
+def Callee4.lea (c : Callee4) : Callee4 :=
+  { c with keccak := { c.keccak with via := .lea } }
+
+/-- `c`, calling the sponge functions through the slots of an entry
+(`Fn.entry`): they are 32 bytes above `rsp` in the bodies, which the functions
+with their working space call (`CallWipe.X86_64.callWipe`, 24 bytes). -/
+def Callee4.slots (c : Callee4) : Callee4 :=
+  { c with keccak := { c.keccak with via := .slots 32 } }
+
 /-- A distinct internal symbol for this implementation's matrix/hash fragment. -/
 def Callee4.hashName (c : Callee4) : String :=
   match c.s16 with

@@ -3879,15 +3879,15 @@ TEXT vg_mlkem768_encaps_h_vbmi2<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem768_encaps_vbmi2<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ R8, 8(SP)
-	CALL vg_mlkem768_encaps_body_vbmi2<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $20544, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem768_encaps_shared_vbmi2<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -3923,10 +3923,11 @@ TEXT vg_mlkem768_encaps_vbmi2<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -3940,15 +3941,15 @@ TEXT vg_mlkem768_encaps_vbmi2<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_vbmi2<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ CX, 8(SP)
-	CALL vg_mlkem768_keygen_matrix_body_vbmi2<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $21504, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem768_keygen_matrix_shared_vbmi2<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -3984,10 +3985,11 @@ TEXT vg_mlkem768_keygen_matrix_vbmi2<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -4001,15 +4003,15 @@ TEXT vg_mlkem768_keygen_matrix_vbmi2<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_vbmi2<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ CX, 8(SP)
-	CALL vg_mlkem768_decaps_matrix_body_vbmi2<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $20544, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem768_decaps_matrix_shared_vbmi2<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4045,10 +4047,11 @@ TEXT vg_mlkem768_decaps_matrix_vbmi2<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -4062,15 +4065,15 @@ TEXT vg_mlkem768_decaps_matrix_vbmi2<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem1024_encaps_h_vbmi2<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ R9, 8(SP)
-	CALL vg_mlkem1024_encaps_h_body_vbmi2<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $32704, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem1024_encaps_h_shared_vbmi2<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4106,10 +4109,11 @@ TEXT vg_mlkem1024_encaps_h_vbmi2<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -4123,15 +4127,15 @@ TEXT vg_mlkem1024_encaps_h_vbmi2<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem1024_encaps_vbmi2<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ R8, 8(SP)
-	CALL vg_mlkem1024_encaps_body_vbmi2<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $32704, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem1024_encaps_shared_vbmi2<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4167,10 +4171,11 @@ TEXT vg_mlkem1024_encaps_vbmi2<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -4184,15 +4189,15 @@ TEXT vg_mlkem1024_encaps_vbmi2<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_vbmi2<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ CX, 8(SP)
-	CALL vg_mlkem1024_keygen_matrix_body_vbmi2<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $24576, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem1024_keygen_matrix_shared_vbmi2<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4228,10 +4233,11 @@ TEXT vg_mlkem1024_keygen_matrix_vbmi2<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -4245,15 +4251,15 @@ TEXT vg_mlkem1024_keygen_matrix_vbmi2<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_vbmi2<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ CX, 8(SP)
-	CALL vg_mlkem1024_decaps_matrix_body_vbmi2<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $25632, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem1024_decaps_matrix_shared_vbmi2<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4289,10 +4295,11 @@ TEXT vg_mlkem1024_decaps_matrix_vbmi2<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -4367,15 +4374,15 @@ TEXT vg_mlkem768_encaps_h_avx512<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem768_encaps_avx512<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ R8, 8(SP)
-	CALL vg_mlkem768_encaps_body_avx512<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $20544, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem768_encaps_shared_avx512<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4411,10 +4418,11 @@ TEXT vg_mlkem768_encaps_avx512<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -4428,15 +4436,15 @@ TEXT vg_mlkem768_encaps_avx512<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_avx512<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ CX, 8(SP)
-	CALL vg_mlkem768_keygen_matrix_body_avx512<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $21504, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem768_keygen_matrix_shared_avx512<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4472,10 +4480,11 @@ TEXT vg_mlkem768_keygen_matrix_avx512<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -4489,15 +4498,15 @@ TEXT vg_mlkem768_keygen_matrix_avx512<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_avx512<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ CX, 8(SP)
-	CALL vg_mlkem768_decaps_matrix_body_avx512<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $20544, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem768_decaps_matrix_shared_avx512<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4533,10 +4542,11 @@ TEXT vg_mlkem768_decaps_matrix_avx512<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -4550,15 +4560,15 @@ TEXT vg_mlkem768_decaps_matrix_avx512<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem1024_encaps_h_avx512<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ R9, 8(SP)
-	CALL vg_mlkem1024_encaps_h_body_avx512<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $32704, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem1024_encaps_h_shared_avx512<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4594,10 +4604,11 @@ TEXT vg_mlkem1024_encaps_h_avx512<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -4611,15 +4622,15 @@ TEXT vg_mlkem1024_encaps_h_avx512<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem1024_encaps_avx512<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ R8, 8(SP)
-	CALL vg_mlkem1024_encaps_body_avx512<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $32704, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem1024_encaps_shared_avx512<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4655,10 +4666,11 @@ TEXT vg_mlkem1024_encaps_avx512<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -4672,15 +4684,15 @@ TEXT vg_mlkem1024_encaps_avx512<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_avx512<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ CX, 8(SP)
-	CALL vg_mlkem1024_keygen_matrix_body_avx512<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $24576, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem1024_keygen_matrix_shared_avx512<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4716,10 +4728,11 @@ TEXT vg_mlkem1024_keygen_matrix_avx512<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -4733,15 +4746,15 @@ TEXT vg_mlkem1024_keygen_matrix_avx512<>(SB), NOSPLIT, $8-0
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_avx512<>(SB), NOSPLIT, $8-0
-	ADJSP $16
-	MOVQ CX, 8(SP)
-	CALL vg_mlkem1024_decaps_matrix_body_avx512<>(SB)
+	ADJSP $24
+	LEAQ vg_keccak_absorb_scratch_avx512<>(SB), AX
 	MOVQ AX, (SP)
-	MOVQ 8(SP), DI
-	MOVL $25632, SI
-	CALL vg_zeroize_avx_core<>(SB)
-	MOVQ (SP), AX
-	ADJSP $-16
+	LEAQ vg_keccak_pad_scratch_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mlkem1024_decaps_matrix_shared_avx512<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4777,10 +4790,11 @@ TEXT vg_mlkem1024_decaps_matrix_avx512<>(SB), NOSPLIT, $8-0
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $48
+	ADJSP $80
+	VMOVDQU Y0, 48(SP)
 	VMOVDQU Y0, 16(SP)
 	MOVOU X0, (SP)
-	ADJSP $-48
+	ADJSP $-80
 	ADJSP $-8
 	MOVL AX, AX
 	XORL CX, CX
@@ -8984,6 +8998,18 @@ L24:
 	VZEROUPPER
 	RET
 
+TEXT vg_mlkem768_encaps_shared_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ R8, 8(SP)
+	CALL vg_mlkem768_encaps_body_vbmi2<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $20544, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
+	RET
+
 TEXT vg_mlkem768_encaps_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
@@ -9214,7 +9240,8 @@ L23:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -9224,7 +9251,8 @@ L23:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -9232,7 +9260,8 @@ L23:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -9242,7 +9271,8 @@ L23:
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	TESTL R15, R15
 	JNE L24
 	JMP L25
@@ -11121,6 +11151,18 @@ L20:
 	JNE L20
 	RET
 
+TEXT vg_mlkem768_keygen_matrix_shared_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ CX, 8(SP)
+	CALL vg_mlkem768_keygen_matrix_body_vbmi2<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $21504, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
+	RET
+
 TEXT vg_mlkem768_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
@@ -11170,7 +11212,8 @@ TEXT vg_mlkem768_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -11180,7 +11223,8 @@ TEXT vg_mlkem768_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $1, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -11188,7 +11232,8 @@ TEXT vg_mlkem768_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -11198,7 +11243,8 @@ TEXT vg_mlkem768_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $904, DI
 	MOVQ BX, SI
@@ -11503,7 +11549,8 @@ L211:
 	MOVL $776, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -11511,7 +11558,8 @@ L211:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -11521,7 +11569,8 @@ L211:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	VMOVDQU 32(R14), Y0
 	VMOVDQU Y0, 2368(R13)
 	MOVL $1, AX
@@ -12467,6 +12516,18 @@ L21:
 	VZEROUPPER
 	RET
 
+TEXT vg_mlkem768_decaps_matrix_shared_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ CX, 8(SP)
+	CALL vg_mlkem768_decaps_matrix_body_vbmi2<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $20544, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
+	RET
+
 TEXT vg_mlkem768_decaps_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ 7008(DI), AX
 	CMPQ AX, $1
@@ -12896,7 +12957,8 @@ L20:
 	MOVL $848, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -12904,7 +12966,8 @@ L20:
 	MOVL $31, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -12914,7 +12977,8 @@ L20:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $18432, DI
 	MOVQ BX, SI
@@ -14942,6 +15006,18 @@ L20:
 	MOVQ 552(SI), R15
 	RET
 
+TEXT vg_mlkem1024_encaps_h_shared_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ R9, 8(SP)
+	CALL vg_mlkem1024_encaps_h_body_vbmi2<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $32704, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
+	RET
+
 TEXT vg_mlkem1024_encaps_h_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(R9)
 	MOVQ BP, 848(R9)
@@ -15013,7 +15089,8 @@ L21:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -15023,7 +15100,8 @@ L21:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -15031,7 +15109,8 @@ L21:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -15041,7 +15120,8 @@ L21:
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	VMOVDQU 1536(R14), Y0
 	VMOVDQU Y0, 904(BX)
 	VMOVDQU 904(BX), Y0
@@ -16998,6 +17078,18 @@ L28:
 	VZEROUPPER
 	RET
 
+TEXT vg_mlkem1024_encaps_shared_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ R8, 8(SP)
+	CALL vg_mlkem1024_encaps_body_vbmi2<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $32704, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
+	RET
+
 TEXT vg_mlkem1024_encaps_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
@@ -17318,7 +17410,8 @@ L24:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -17328,7 +17421,8 @@ L24:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -17336,7 +17430,8 @@ L24:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -17346,7 +17441,8 @@ L24:
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	TESTL R15, R15
 	JNE L25
 	JMP L26
@@ -17661,6 +17757,18 @@ L20:
 	MOVQ AX, 192(R11)
 	RET
 
+TEXT vg_mlkem1024_keygen_matrix_shared_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ CX, 8(SP)
+	CALL vg_mlkem1024_keygen_matrix_body_vbmi2<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $24576, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
+	RET
+
 TEXT vg_mlkem1024_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
@@ -17710,7 +17818,8 @@ TEXT vg_mlkem1024_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -17720,7 +17829,8 @@ TEXT vg_mlkem1024_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $1, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -17728,7 +17838,8 @@ TEXT vg_mlkem1024_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -17738,7 +17849,8 @@ TEXT vg_mlkem1024_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $904, DI
 	MOVQ BX, SI
@@ -18174,7 +18286,8 @@ L215:
 	MOVL $480, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -18182,7 +18295,8 @@ L215:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -18192,7 +18306,8 @@ L215:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	VMOVDQU 32(R14), Y0
 	VMOVDQU Y0, 3136(R13)
 	MOVL $1, AX
@@ -19405,6 +19520,18 @@ L21:
 	CALL vg_mlkem16_sample_tail_vbmi2<>(SB)
 	RET
 
+TEXT vg_mlkem1024_decaps_matrix_shared_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ CX, 8(SP)
+	CALL vg_mlkem1024_decaps_matrix_body_vbmi2<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $25632, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
+	RET
+
 TEXT vg_mlkem1024_decaps_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ 11360(DI), AX
 	CMPQ AX, $1
@@ -19998,7 +20125,8 @@ L20:
 	MOVL $1192, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -20006,7 +20134,8 @@ L20:
 	MOVL $31, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -20016,7 +20145,8 @@ L20:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $23040, DI
 	MOVQ BX, SI
@@ -22996,6 +23126,18 @@ L20:
 	CALL vg_mlkem16_sample_tail_avx512<>(SB)
 	RET
 
+TEXT vg_mlkem768_encaps_shared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ R8, 8(SP)
+	CALL vg_mlkem768_encaps_body_avx512<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $20544, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
+	RET
+
 TEXT vg_mlkem768_encaps_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
@@ -23226,7 +23368,8 @@ L23:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -23236,7 +23379,8 @@ L23:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -23244,7 +23388,8 @@ L23:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -23254,7 +23399,8 @@ L23:
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	TESTL R15, R15
 	JNE L24
 	JMP L25
@@ -23694,6 +23840,18 @@ L20:
 	CALL vg_mlkem16_sample_tail_avx512<>(SB)
 	RET
 
+TEXT vg_mlkem768_keygen_matrix_shared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ CX, 8(SP)
+	CALL vg_mlkem768_keygen_matrix_body_avx512<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $21504, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
+	RET
+
 TEXT vg_mlkem768_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
@@ -23743,7 +23901,8 @@ TEXT vg_mlkem768_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -23753,7 +23912,8 @@ TEXT vg_mlkem768_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $1, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -23761,7 +23921,8 @@ TEXT vg_mlkem768_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -23771,7 +23932,8 @@ TEXT vg_mlkem768_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $904, DI
 	MOVQ BX, SI
@@ -24076,7 +24238,8 @@ L211:
 	MOVL $776, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -24084,7 +24247,8 @@ L211:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -24094,7 +24258,8 @@ L211:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	VMOVDQU 32(R14), Y0
 	VMOVDQU Y0, 2368(R13)
 	MOVL $1, AX
@@ -24106,6 +24271,18 @@ L28:
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
+	RET
+
+TEXT vg_mlkem768_decaps_matrix_shared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ CX, 8(SP)
+	CALL vg_mlkem768_decaps_matrix_body_avx512<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $20544, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -24537,7 +24714,8 @@ L20:
 	MOVL $848, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -24545,7 +24723,8 @@ L20:
 	MOVL $31, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -24555,7 +24734,8 @@ L20:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $18432, DI
 	MOVQ BX, SI
@@ -24646,6 +24826,18 @@ L210:
 	MOVQ 840(BX), BX
 	JMP L21
 
+TEXT vg_mlkem1024_encaps_h_shared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ R9, 8(SP)
+	CALL vg_mlkem1024_encaps_h_body_avx512<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $32704, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
+	RET
+
 TEXT vg_mlkem1024_encaps_h_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(R9)
 	MOVQ BP, 848(R9)
@@ -24717,7 +24909,8 @@ L21:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -24727,7 +24920,8 @@ L21:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -24735,7 +24929,8 @@ L21:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -24745,7 +24940,8 @@ L21:
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	VMOVDQU 1536(R14), Y0
 	VMOVDQU Y0, 904(BX)
 	VMOVDQU 904(BX), Y0
@@ -26983,6 +27179,18 @@ L2121:
 	MOVQ 4384(BX), BX
 	RET
 
+TEXT vg_mlkem1024_encaps_shared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ R8, 8(SP)
+	CALL vg_mlkem1024_encaps_body_avx512<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $32704, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
+	RET
+
 TEXT vg_mlkem1024_encaps_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(R8)
 	MOVQ BP, 848(R8)
@@ -27303,7 +27511,8 @@ L24:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -27313,7 +27522,8 @@ L24:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -27321,7 +27531,8 @@ L24:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -27331,7 +27542,8 @@ L24:
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	TESTL R15, R15
 	JNE L25
 	JMP L26
@@ -27480,6 +27692,18 @@ L26:
 	MOVQ 840(BX), BX
 	RET
 
+TEXT vg_mlkem1024_keygen_matrix_shared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ CX, 8(SP)
+	CALL vg_mlkem1024_keygen_matrix_body_avx512<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $24576, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
+	RET
+
 TEXT vg_mlkem1024_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(CX)
 	MOVQ BP, 848(CX)
@@ -27529,7 +27753,8 @@ TEXT vg_mlkem1024_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -27539,7 +27764,8 @@ TEXT vg_mlkem1024_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $1, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -27547,7 +27773,8 @@ TEXT vg_mlkem1024_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $72, SI
@@ -27557,7 +27784,8 @@ TEXT vg_mlkem1024_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $64, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $904, DI
 	MOVQ BX, SI
@@ -27993,7 +28221,8 @@ L215:
 	MOVL $480, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -28001,7 +28230,8 @@ L215:
 	MOVL $6, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -28011,7 +28241,8 @@ L215:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	VMOVDQU 32(R14), Y0
 	VMOVDQU Y0, 3136(R13)
 	MOVL $1, AX
@@ -28398,6 +28629,18 @@ L21:
 	VPERMQ $57, Y9, Y10
 	VMOVDQU64 Y10, 768(BX)
 	CALL vg_mlkem16_sample_tail_avx512<>(SB)
+	RET
+
+TEXT vg_mlkem1024_decaps_matrix_shared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $16
+	MOVQ CX, 8(SP)
+	CALL vg_mlkem1024_decaps_matrix_body_avx512<>(SB)
+	MOVQ AX, (SP)
+	MOVQ 8(SP), DI
+	MOVL $25632, SI
+	CALL vg_zeroize_avx_core<>(SB)
+	MOVQ (SP), AX
+	ADJSP $-16
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -28993,7 +29236,8 @@ L20:
 	MOVL $1192, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_absorb_scratch_avx512<>(SB)
+	MOVQ 32(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -29001,7 +29245,8 @@ L20:
 	MOVL $31, CX
 	MOVQ BX, R8
 	ADDQ $200, R8
-	CALL vg_keccak_pad_scratch_avx512<>(SB)
+	MOVQ 40(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $0, DI
 	MOVL $136, SI
@@ -29011,7 +29256,8 @@ L20:
 	MOVL $32, R8
 	MOVQ BX, R9
 	ADDQ $200, R9
-	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
+	MOVQ 48(SP), R11
+	CALL R11
 	MOVQ BX, DI
 	ADDQ $23040, DI
 	MOVQ BX, SI
