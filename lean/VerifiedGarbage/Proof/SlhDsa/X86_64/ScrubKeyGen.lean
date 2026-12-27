@@ -14,6 +14,7 @@ meta import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenLit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # SLH-DSA (SHAKE) on x86-64: what key generation's cleanup needs
@@ -45,7 +46,7 @@ theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
 /-- An instruction that does not clobber `rsp` does not write it. -/
 theorem writesSp_of_clobbers (i : Instr) (h : Taint.clobbers i .rsp = false) : isa.writesSp i = false := by
   rw [← Bool.not_eq_true', ← Taint.keepsSp_eq] at *
-  cases i <;> simp_all [Taint.clobbers, Taint.dstOf, Taint.keepsSp, Taint.ctorIdx_beq]
+  cases i <;> simp_all [reduceClobbers, reduceDstOf, Taint.keepsSp, Taint.ctorIdx_beq]
   exact ⟨fun e => h.1 e.symm, fun e => h.2 e.symm⟩
 
 theorem spSafe_of_nosp {c : Prog isa} (h : NoSp c) : c.all (fun i => !isa.writesSp i) = true := by
@@ -66,10 +67,10 @@ theorem keyGen_nosp {p : Params} (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n)
     (Levels.nosp_seq (fun i hi => ?_) (Levels.nosp_block ?_))
   · simp [Impl.SlhDsa.X86_64.Shake.kgSave, Impl.SlhDsa.X86_64.Shake.seedLanes, Impl.SlhDsa.X86_64.Shake.treeLanes,
       Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap,
-      List.all_map, Taint.clobbers, Taint.dstOf]
+      List.all_map, reduceClobbers, reduceDstOf]
   · exact XmssTree.xmss_nosp hz f.t4name f.wotsName f.levelsName T.nosp i hi
   · simp [Impl.SlhDsa.X86_64.Shake.writeKeys, Impl.SlhDsa.X86_64.Shake.kgRestore, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap,
-      List.all_map, Taint.clobbers, Taint.dstOf]
+      List.all_map, reduceClobbers, reduceDstOf]
     decide
 
 /-- The functions key generation over `T` calls, for the parameter set named `set`. -/

@@ -3,6 +3,7 @@ public import VerifiedGarbage.Impl.AesGcm.X86_64.AlignedWipe
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.GoScratch
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-! The aligned YMM stores cover the same stack region as the ordinary complete stack wipe.
 The replacement restores the same final state. Its access trace depends only on the initial stack pointer. -/
@@ -470,9 +471,9 @@ theorem goForwardFacts {sig : Sig} {pre : Curry (sig.words 64) (Mem → Prop)} {
       (goFramed (AlignedWipe.scrub f (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c)))
       (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak) 0 := by
   have hIF := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack sig) (name := name)
-    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf])
-    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers])
-    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]) hI
+    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, reduceClobbers, reduceDstOf])
+    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, reduceClobbers])
+    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, reduceClobbers]) hI
   obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level hkv hIF
   have hV := Verified.forwardGE (name := name) h hk hm hb hsp hdep hL hsat h64
   have hspC := forward_spSafeG (bytes := bytes) (g := 16) (m := nStack sig) (name := name) hsp

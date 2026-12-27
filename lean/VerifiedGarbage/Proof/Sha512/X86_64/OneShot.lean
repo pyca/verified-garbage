@@ -23,6 +23,7 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.MdStream.DigestScratch
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # The one-shot SHA-512 family digests on x86-64
@@ -82,7 +83,7 @@ theorem init_writes (iv : Spec.Sha512.HashValue) :
     ∀ r, r ≠ .rax → ∀ i ∈ instrs (init iv), Taint.clobbers i r = false := by
   intro r hr i hi
   simp only [init, instrs, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hi
-  obtain ⟨_, _, rfl | rfl⟩ := hi <;> simp [Taint.clobbers, Taint.dstOf, Ne.symm hr]
+  obtain ⟨_, _, rfl | rfl⟩ := hi <;> simp [reduceClobbers, reduceDstOf, Ne.symm hr]
 
 theorem init_check (iv : Spec.Sha512.HashValue) :
     ∃ hc, (taint.check (Taint.ofRegs [.rdi]) (init iv) hc).isSome = true :=

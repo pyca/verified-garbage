@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.Modes.X86_64.CfbDec
 public import VerifiedGarbage.Impl.Modes.X86_64.Ctr32
 public import VerifiedGarbage.Impl.Modes.X86_64.FbFinal
 public import VerifiedGarbage.Proof.Modes.X86_64.Core
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # The modes leave `rbp` alone
@@ -31,8 +32,8 @@ local macro "own_fp" hr:term "," hf:term "," ds:Lean.Parser.Tactic.simpLemma,* :
     simp only [noFp] at hp hc ⊢
     simp only [$ds,*, Code.all, hp, hc, Bool.and_true, Bool.true_and, Bool.and_eq_true]
     simp [$ds,*, Core.saveRegs, Core.restoreRegs, Core.savedRegs, Core.ctrEntry, Core.ctrArgs,
-      Core.advance, Core.xorArgs, List.all_flatMap, List.range_succ, copyW, xorW, st, movS, movR, Taint.clobbers,
-      Taint.dstOf, sb, hd, hl]))
+      Core.advance, Core.xorArgs, List.all_flatMap, List.range_succ, copyW, xorW, st, movS, movR, reduceClobbers,
+      reduceDstOf, sb, hd, hl]))
 
 theorem fb_noFp (hr : regsOk c = true) (hf : noFp c.prepare = true ∧ noFp c.crypt = true) (m : VG.Impl.Modes.FbMode)
     (r : CtrRegs) : noFp (c.fb m r) = true := by

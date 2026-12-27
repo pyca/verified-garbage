@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCT
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Sha3.Arith
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # SLH-DSA on x86-64: FORS's indices
@@ -339,11 +340,11 @@ theorem indices_ok {S : Addr} {a k : Nat} {u : State} (ha : a â‰¤ 14) (hk1 : 1 â
 
 /-- The prologue and the indices never write `rsp` itself. -/
 theorem front_nosp (a k : Nat) : NoSp (front a k) :=
-  Levels.nosp_seq (Levels.nosp_block (by simp [pro, Impl.SlhDsa.X86_64.saveRegs, Taint.clobbers, Taint.dstOf]))
-    (Levels.nosp_seq (Levels.nosp_block (by simp [Taint.clobbers, Taint.dstOf]))
+  Levels.nosp_seq (Levels.nosp_block (by simp [pro, Impl.SlhDsa.X86_64.saveRegs, reduceClobbers, reduceDstOf]))
+    (Levels.nosp_seq (Levels.nosp_block (by simp [reduceClobbers, reduceDstOf]))
       (Levels.nosp_seq (fun i hi => Levels.nosp_block (is := index a k)
-          (by simp [index, mdByte, fidxR, Taint.clobbers, Taint.dstOf]) i hi)
-        (Levels.nosp_block (by simp [var, Taint.clobbers, Taint.dstOf]))))
+          (by simp [index, mdByte, fidxR, reduceClobbers, reduceDstOf]) i hi)
+        (Levels.nosp_block (by simp [var, reduceClobbers, reduceDstOf]))))
 
 /-- The prologue and the indices call nothing. -/
 theorem front_depth (a k : Nat) : (front a k).depth = 0 := by
