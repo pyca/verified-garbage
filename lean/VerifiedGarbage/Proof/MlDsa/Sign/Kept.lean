@@ -6,6 +6,7 @@ public import VerifiedGarbage.Spec.Zeroize
 public import VerifiedGarbage.Proof.Framework.PublicOut
 public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.MatrixKey
+import VerifiedGarbage.Proof.Framework.Scratch
 
 /-!
 # ML-DSA signing: the matrix it may leave in `scratch`, for every target
@@ -205,6 +206,18 @@ theorem msgLeak_rho {p : Params} {sk sk' M M' c c' r r' : List Byte} (hl : 32 �
   · exact absurd h.symm (signLeak_ne hl')
   · exact absurd h (signLeak_ne hl)
   · exact congrArg some (signLeak_rho hl hl' h)
+
+/-- Bytes within a region on which two memories agree. -/
+theorem bytesAt_eqOn {m₁ m₂ : Mem} {p : Addr} {L n : Nat} (h : ∀ a, Region.Contains ⟨p, L⟩ a 1 → m₁ a = m₂ a)
+    (hn : n ≤ L) : Spec.Sha3.bytesAt m₂ p n = Spec.Sha3.bytesAt m₁ p n := by
+  simp only [Spec.Sha3.bytesAt]
+  exact List.map_congr_left fun i hi => (h _ (Region.contains_ofNat p (by have := List.mem_range.mp hi; omega))).symm
+
+theorem msgRho_congr {p : Params} {m₁ m₂ : Mem} {sk msg ctx : Addr} {ml cl Ls Lm Lc : Nat}
+    (hs : ∀ a, Region.Contains ⟨sk, Ls⟩ a 1 → m₁ a = m₂ a) (hm : ∀ a, Region.Contains ⟨msg, Lm⟩ a 1 → m₁ a = m₂ a)
+    (hc : ∀ a, Region.Contains ⟨ctx, Lc⟩ a 1 → m₁ a = m₂ a) (h1 : p.skLen ≤ Ls) (h2 : ml ≤ Lm) (h3 : cl ≤ Lc) :
+    msgRho p m₂ sk msg ml ctx cl = msgRho p m₁ sk msg ml ctx cl := by
+  simp only [msgRho, bytesAt_eqOn hs h1, bytesAt_eqOn hm h2, bytesAt_eqOn hc h3]
 
 /-- `F` at the arguments `vs`. -/
 theorem apply8 {α : Type} {pb : Nat} (F : Addr → Addr → BitVec pb → Addr → BitVec pb → Addr → Addr → Addr → α) :
