@@ -26,6 +26,7 @@ vg_mldsa44_verify_with_rows:
 	addi %r28, %r5, 0
 	addi %r31, %r6, 0
 	li %r24, 1
+	addi %r27, %r3, 0
 	lis %r3, 0
 	ori %r3, %r3, 2336
 	add %r3, %r28, %r3
@@ -399,47 +400,35 @@ vg_mldsa44_verify_with_rows:
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
 	bne %cr0, 215b
+	lis %r3, 0
+	ori %r3, %r3, 32
+	add %r3, %r30, %r3
+	lis %r4, 0
+	ori %r4, %r4, 28672
+	add %r4, %r31, %r4
+	bl {vg_mldsa_unpack_t1}
+	lis %r3, 0
+	ori %r3, %r3, 28672
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 4096
+	add %r4, %r31, %r4
+	bl {vg_mldsa_ntt}
+	lis %r30, 0
+	ori %r30, %r30, 28672
+	add %r30, %r31, %r30
 	b 27f
 26:
-	lis %r3, 0
-	ori %r3, %r3, 1024
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 29696
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 512
-216:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 216b
-	lis %r3, 0
-	ori %r3, %r3, 6144
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 37888
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 512
-217:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 217b
+	lis %r30, 0
+	ori %r30, %r30, 0
+	add %r30, %r14, %r30
 27:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 29696
-	add %r4, %r31, %r4
+	ori %r4, %r4, 1024
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 16384
 	add %r5, %r31, %r5
@@ -448,8 +437,8 @@ vg_mldsa44_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 30720
-	add %r4, %r31, %r4
+	ori %r4, %r4, 2048
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 17408
 	add %r5, %r31, %r5
@@ -458,8 +447,8 @@ vg_mldsa44_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 31744
-	add %r4, %r31, %r4
+	ori %r4, %r4, 3072
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 18432
 	add %r5, %r31, %r5
@@ -468,47 +457,12 @@ vg_mldsa44_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 32768
-	add %r4, %r31, %r4
+	ori %r4, %r4, 4096
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 19456
 	add %r5, %r31, %r5
 	bl {vg_mldsa_multiply_add_ntt}
-	cmpldi %cr0, %r15, 0
-	bne %cr0, 218f
-	lis %r3, 0
-	ori %r3, %r3, 32
-	add %r3, %r30, %r3
-	lis %r4, 0
-	ori %r4, %r4, 24576
-	add %r4, %r31, %r4
-	bl {vg_mldsa_unpack_t1}
-	lis %r3, 0
-	ori %r3, %r3, 24576
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 4096
-	add %r4, %r31, %r4
-	bl {vg_mldsa_ntt}
-	b 219f
-218:
-	lis %r3, 0
-	ori %r3, %r3, 0
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 24576
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 128
-220:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 220b
-219:
 	lis %r3, 0
 	ori %r3, %r3, 25600
 	add %r3, %r31, %r3
@@ -516,9 +470,10 @@ vg_mldsa44_verify_with_rows:
 	ori %r4, %r4, 23552
 	add %r4, %r31, %r4
 	lis %r5, 0
-	ori %r5, %r5, 24576
-	add %r5, %r31, %r5
+	ori %r5, %r5, 0
+	add %r5, %r30, %r5
 	bl {vg_mldsa_multiply_ntt}
+	addi %r30, %r27, 0
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
@@ -542,11 +497,11 @@ vg_mldsa44_verify_with_rows:
 	lis %r5, 1
 	ori %r5, %r5, 29696
 	lis %r6, 0
-	ori %r6, %r6, 27648
+	ori %r6, %r6, 24576
 	add %r6, %r31, %r6
 	bl {vg_mldsa_use_hint}
 	lis %r3, 0
-	ori %r3, %r3, 27648
+	ori %r3, %r3, 24576
 	add %r3, %r31, %r3
 	lis %r4, 0
 	ori %r4, %r4, 43
@@ -556,12 +511,37 @@ vg_mldsa44_verify_with_rows:
 	lis %r6, 0
 	ori %r6, %r6, 192
 	bl {vg_mldsa_simple_bit_pack}
+	cmpldi %cr0, %r15, 0
+	bne %cr0, 216f
+	lis %r3, 0
+	ori %r3, %r3, 352
+	add %r3, %r30, %r3
+	lis %r4, 0
+	ori %r4, %r4, 36864
+	add %r4, %r31, %r4
+	bl {vg_mldsa_unpack_t1}
+	lis %r3, 0
+	ori %r3, %r3, 36864
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 4096
+	add %r4, %r31, %r4
+	bl {vg_mldsa_ntt}
+	lis %r30, 0
+	ori %r30, %r30, 36864
+	add %r30, %r31, %r30
+	b 217f
+216:
+	lis %r30, 0
+	ori %r30, %r30, 5120
+	add %r30, %r14, %r30
+217:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 37888
-	add %r4, %r31, %r4
+	ori %r4, %r4, 1024
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 16384
 	add %r5, %r31, %r5
@@ -570,8 +550,8 @@ vg_mldsa44_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 38912
-	add %r4, %r31, %r4
+	ori %r4, %r4, 2048
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 17408
 	add %r5, %r31, %r5
@@ -580,8 +560,8 @@ vg_mldsa44_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 39936
-	add %r4, %r31, %r4
+	ori %r4, %r4, 3072
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 18432
 	add %r5, %r31, %r5
@@ -590,47 +570,12 @@ vg_mldsa44_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 40960
-	add %r4, %r31, %r4
+	ori %r4, %r4, 4096
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 19456
 	add %r5, %r31, %r5
 	bl {vg_mldsa_multiply_add_ntt}
-	cmpldi %cr0, %r15, 0
-	bne %cr0, 221f
-	lis %r3, 0
-	ori %r3, %r3, 352
-	add %r3, %r30, %r3
-	lis %r4, 0
-	ori %r4, %r4, 24576
-	add %r4, %r31, %r4
-	bl {vg_mldsa_unpack_t1}
-	lis %r3, 0
-	ori %r3, %r3, 24576
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 4096
-	add %r4, %r31, %r4
-	bl {vg_mldsa_ntt}
-	b 222f
-221:
-	lis %r3, 0
-	ori %r3, %r3, 5120
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 24576
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 128
-223:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 223b
-222:
 	lis %r3, 0
 	ori %r3, %r3, 25600
 	add %r3, %r31, %r3
@@ -638,9 +583,10 @@ vg_mldsa44_verify_with_rows:
 	ori %r4, %r4, 23552
 	add %r4, %r31, %r4
 	lis %r5, 0
-	ori %r5, %r5, 24576
-	add %r5, %r31, %r5
+	ori %r5, %r5, 0
+	add %r5, %r30, %r5
 	bl {vg_mldsa_multiply_ntt}
+	addi %r30, %r27, 0
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
@@ -664,11 +610,11 @@ vg_mldsa44_verify_with_rows:
 	lis %r5, 1
 	ori %r5, %r5, 29696
 	lis %r6, 0
-	ori %r6, %r6, 27648
+	ori %r6, %r6, 24576
 	add %r6, %r31, %r6
 	bl {vg_mldsa_use_hint}
 	lis %r3, 0
-	ori %r3, %r3, 27648
+	ori %r3, %r3, 24576
 	add %r3, %r31, %r3
 	lis %r4, 0
 	ori %r4, %r4, 43
@@ -679,7 +625,7 @@ vg_mldsa44_verify_with_rows:
 	ori %r6, %r6, 192
 	bl {vg_mldsa_simple_bit_pack}
 	cmpldi %cr0, %r15, 0
-	bne %cr0, 224f
+	bne %cr0, 218f
 	lis %r3, 0
 	ori %r3, %r3, 920
 	add %r3, %r31, %r3
@@ -705,28 +651,28 @@ vg_mldsa44_verify_with_rows:
 	ori %r4, %r4, 30720
 	add %r4, %r31, %r4
 	li %r5, 256
-226:
+220:
 	lwz %r6, 0(%r4)
 	and %r6, %r6, %r12
 	stw %r6, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 226b
+	bne %cr0, 220b
 	li %r12, 0
 	subf %r12, %r3, %r12
 	lis %r4, 0
 	ori %r4, %r4, 29696
 	add %r4, %r31, %r4
 	li %r5, 256
-227:
+221:
 	lwz %r6, 0(%r4)
 	and %r6, %r6, %r12
 	stw %r6, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 227b
+	bne %cr0, 221b
 	lis %r3, 0
 	ori %r3, %r3, 920
 	add %r3, %r31, %r3
@@ -752,28 +698,28 @@ vg_mldsa44_verify_with_rows:
 	ori %r4, %r4, 32768
 	add %r4, %r31, %r4
 	li %r5, 256
-228:
+222:
 	lwz %r6, 0(%r4)
 	and %r6, %r6, %r12
 	stw %r6, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 228b
+	bne %cr0, 222b
 	li %r12, 0
 	subf %r12, %r3, %r12
 	lis %r4, 0
 	ori %r4, %r4, 31744
 	add %r4, %r31, %r4
 	li %r5, 256
-229:
+223:
 	lwz %r6, 0(%r4)
 	and %r6, %r6, %r12
 	stw %r6, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 229b
+	bne %cr0, 223b
 	lis %r3, 0
 	ori %r3, %r3, 920
 	add %r3, %r31, %r3
@@ -799,28 +745,28 @@ vg_mldsa44_verify_with_rows:
 	ori %r4, %r4, 38912
 	add %r4, %r31, %r4
 	li %r5, 256
-230:
+224:
 	lwz %r6, 0(%r4)
 	and %r6, %r6, %r12
 	stw %r6, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 230b
+	bne %cr0, 224b
 	li %r12, 0
 	subf %r12, %r3, %r12
 	lis %r4, 0
 	ori %r4, %r4, 37888
 	add %r4, %r31, %r4
 	li %r5, 256
-231:
+225:
 	lwz %r6, 0(%r4)
 	and %r6, %r6, %r12
 	stw %r6, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 231b
+	bne %cr0, 225b
 	lis %r3, 0
 	ori %r3, %r3, 920
 	add %r3, %r31, %r3
@@ -846,69 +792,57 @@ vg_mldsa44_verify_with_rows:
 	ori %r4, %r4, 40960
 	add %r4, %r31, %r4
 	li %r5, 256
-232:
+226:
 	lwz %r6, 0(%r4)
 	and %r6, %r6, %r12
 	stw %r6, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 232b
+	bne %cr0, 226b
 	li %r12, 0
 	subf %r12, %r3, %r12
 	lis %r4, 0
 	ori %r4, %r4, 39936
 	add %r4, %r31, %r4
 	li %r5, 256
-233:
+227:
 	lwz %r6, 0(%r4)
 	and %r6, %r6, %r12
 	stw %r6, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 233b
-	b 225f
-224:
+	bne %cr0, 227b
 	lis %r3, 0
-	ori %r3, %r3, 11264
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 29696
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 512
-234:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 234b
+	ori %r3, %r3, 672
+	add %r3, %r30, %r3
+	lis %r4, 0
+	ori %r4, %r4, 28672
+	add %r4, %r31, %r4
+	bl {vg_mldsa_unpack_t1}
 	lis %r3, 0
-	ori %r3, %r3, 16384
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 37888
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 512
-235:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 235b
-225:
+	ori %r3, %r3, 28672
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 4096
+	add %r4, %r31, %r4
+	bl {vg_mldsa_ntt}
+	lis %r30, 0
+	ori %r30, %r30, 28672
+	add %r30, %r31, %r30
+	b 219f
+218:
+	lis %r30, 0
+	ori %r30, %r30, 10240
+	add %r30, %r14, %r30
+219:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 29696
-	add %r4, %r31, %r4
+	ori %r4, %r4, 1024
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 16384
 	add %r5, %r31, %r5
@@ -917,8 +851,8 @@ vg_mldsa44_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 30720
-	add %r4, %r31, %r4
+	ori %r4, %r4, 2048
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 17408
 	add %r5, %r31, %r5
@@ -927,8 +861,8 @@ vg_mldsa44_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 31744
-	add %r4, %r31, %r4
+	ori %r4, %r4, 3072
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 18432
 	add %r5, %r31, %r5
@@ -937,47 +871,12 @@ vg_mldsa44_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 32768
-	add %r4, %r31, %r4
+	ori %r4, %r4, 4096
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 19456
 	add %r5, %r31, %r5
 	bl {vg_mldsa_multiply_add_ntt}
-	cmpldi %cr0, %r15, 0
-	bne %cr0, 236f
-	lis %r3, 0
-	ori %r3, %r3, 672
-	add %r3, %r30, %r3
-	lis %r4, 0
-	ori %r4, %r4, 24576
-	add %r4, %r31, %r4
-	bl {vg_mldsa_unpack_t1}
-	lis %r3, 0
-	ori %r3, %r3, 24576
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 4096
-	add %r4, %r31, %r4
-	bl {vg_mldsa_ntt}
-	b 237f
-236:
-	lis %r3, 0
-	ori %r3, %r3, 10240
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 24576
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 128
-238:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 238b
-237:
 	lis %r3, 0
 	ori %r3, %r3, 25600
 	add %r3, %r31, %r3
@@ -985,9 +884,10 @@ vg_mldsa44_verify_with_rows:
 	ori %r4, %r4, 23552
 	add %r4, %r31, %r4
 	lis %r5, 0
-	ori %r5, %r5, 24576
-	add %r5, %r31, %r5
+	ori %r5, %r5, 0
+	add %r5, %r30, %r5
 	bl {vg_mldsa_multiply_ntt}
+	addi %r30, %r27, 0
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
@@ -1011,11 +911,11 @@ vg_mldsa44_verify_with_rows:
 	lis %r5, 1
 	ori %r5, %r5, 29696
 	lis %r6, 0
-	ori %r6, %r6, 27648
+	ori %r6, %r6, 24576
 	add %r6, %r31, %r6
 	bl {vg_mldsa_use_hint}
 	lis %r3, 0
-	ori %r3, %r3, 27648
+	ori %r3, %r3, 24576
 	add %r3, %r31, %r3
 	lis %r4, 0
 	ori %r4, %r4, 43
@@ -1025,12 +925,37 @@ vg_mldsa44_verify_with_rows:
 	lis %r6, 0
 	ori %r6, %r6, 192
 	bl {vg_mldsa_simple_bit_pack}
+	cmpldi %cr0, %r15, 0
+	bne %cr0, 228f
+	lis %r3, 0
+	ori %r3, %r3, 992
+	add %r3, %r30, %r3
+	lis %r4, 0
+	ori %r4, %r4, 36864
+	add %r4, %r31, %r4
+	bl {vg_mldsa_unpack_t1}
+	lis %r3, 0
+	ori %r3, %r3, 36864
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 4096
+	add %r4, %r31, %r4
+	bl {vg_mldsa_ntt}
+	lis %r30, 0
+	ori %r30, %r30, 36864
+	add %r30, %r31, %r30
+	b 229f
+228:
+	lis %r30, 0
+	ori %r30, %r30, 15360
+	add %r30, %r14, %r30
+229:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 37888
-	add %r4, %r31, %r4
+	ori %r4, %r4, 1024
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 16384
 	add %r5, %r31, %r5
@@ -1039,8 +964,8 @@ vg_mldsa44_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 38912
-	add %r4, %r31, %r4
+	ori %r4, %r4, 2048
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 17408
 	add %r5, %r31, %r5
@@ -1049,8 +974,8 @@ vg_mldsa44_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 39936
-	add %r4, %r31, %r4
+	ori %r4, %r4, 3072
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 18432
 	add %r5, %r31, %r5
@@ -1059,47 +984,12 @@ vg_mldsa44_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 40960
-	add %r4, %r31, %r4
+	ori %r4, %r4, 4096
+	add %r4, %r30, %r4
 	lis %r5, 0
 	ori %r5, %r5, 19456
 	add %r5, %r31, %r5
 	bl {vg_mldsa_multiply_add_ntt}
-	cmpldi %cr0, %r15, 0
-	bne %cr0, 239f
-	lis %r3, 0
-	ori %r3, %r3, 992
-	add %r3, %r30, %r3
-	lis %r4, 0
-	ori %r4, %r4, 24576
-	add %r4, %r31, %r4
-	bl {vg_mldsa_unpack_t1}
-	lis %r3, 0
-	ori %r3, %r3, 24576
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 4096
-	add %r4, %r31, %r4
-	bl {vg_mldsa_ntt}
-	b 240f
-239:
-	lis %r3, 0
-	ori %r3, %r3, 15360
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 24576
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 128
-241:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 241b
-240:
 	lis %r3, 0
 	ori %r3, %r3, 25600
 	add %r3, %r31, %r3
@@ -1107,9 +997,10 @@ vg_mldsa44_verify_with_rows:
 	ori %r4, %r4, 23552
 	add %r4, %r31, %r4
 	lis %r5, 0
-	ori %r5, %r5, 24576
-	add %r5, %r31, %r5
+	ori %r5, %r5, 0
+	add %r5, %r30, %r5
 	bl {vg_mldsa_multiply_ntt}
+	addi %r30, %r27, 0
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
@@ -1133,11 +1024,11 @@ vg_mldsa44_verify_with_rows:
 	lis %r5, 1
 	ori %r5, %r5, 29696
 	lis %r6, 0
-	ori %r6, %r6, 27648
+	ori %r6, %r6, 24576
 	add %r6, %r31, %r6
 	bl {vg_mldsa_use_hint}
 	lis %r3, 0
-	ori %r3, %r3, 27648
+	ori %r3, %r3, 24576
 	add %r3, %r31, %r3
 	lis %r4, 0
 	ori %r4, %r4, 43
@@ -1209,7 +1100,7 @@ vg_mldsa44_verify_with_rows:
 	lis %r26, 0
 	ori %r26, %r26, 32
 	li %r12, 0
-242:
+230:
 	lbz %r5, 0(%r3)
 	lbz %r6, 0(%r4)
 	xor %r5, %r5, %r6
@@ -1218,7 +1109,7 @@ vg_mldsa44_verify_with_rows:
 	addi %r4, %r4, 1
 	addi %r26, %r26, -1
 	cmpldi %cr0, %r26, 0
-	bne %cr0, 242b
+	bne %cr0, 230b
 	addi %r12, %r12, -1
 	rldicl %r12, %r12, 1, 63
 	and %r24, %r24, %r12

@@ -27,6 +27,7 @@ import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.PPC64LE.Sample
 import VerifiedGarbage.Proof.MlKem.PPC64LE.SampleCT
+meta import VerifiedGarbage.Impl.MlDsa.PPC64LE.Verify.Verify
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
@@ -206,13 +207,13 @@ macro_rules
                        have := ($hF).sig; have := ($hF).hint; have := ($hF).ct; have := ($hF).lz; have := ($hF).om
                        have := ($hF).w1; have := ($hF).w1l
                        try dsimp only [$ls,*]
-                       try dsimp only [sepB, sepAll, inB, tri, ix, sc, pS, pH, pZ, pC, pT, pT2, pW, pW1, pA, oP, oSS, oSB, oB, oCT]
+                       try dsimp only [sepB, sepAll, inB, tri, ix, sc, pS, pH, pZ, pC, pX, pT, pT2, pW, pW1, pA, pR, oP, oSS, oSB, oB, oCT]
                        set_option linter.unusedSimpArgs false in
                        simp (config := { decide := true }) only [sepB, sepAll, inB, vlay_sizes, List.getD_cons_zero,
                          List.getD_cons_succ, List.length_cons, List.length_nil, List.all_cons, List.all_nil, tri, ix,
                          Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, Bool.and_true, Bool.true_and,
-                         true_and, and_true, true_or, or_true, Nat.zero_add, oP, oSS, oSB, oB, oCT, sc, pS, pH, pZ, pC, pT, pT2,
-                         pW, pW1, pA, false_or, or_false, decide_eq_true_iff, $ls,*]
+                         true_and, and_true, true_or, or_true, Nat.zero_add, oP, oSS, oSB, oB, oCT, sc, pS, pH, pZ, pC, pX, pT, pT2,
+                         pW, pW1, pA, pR, false_or, or_false, decide_eq_true_iff, $ls,*]
                        focus (and_intros; all_omega_arith)))
 
 end VG.Proof.MlDsa.PPC64LE.Verify
@@ -254,7 +255,6 @@ namespace VG.Proof.MlDsa.PPC64LE.Verify
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
 open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece disjW disjW' reg)
 open VG.Impl.MlDsa.PPC64LE.Verify
-open VG.Impl.MlDsa.PPC64LE.KeyGen (pro)
 open VG.Spec.MlDsa (Params)
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.Sha3.PPC64LE.Stream (mov)
@@ -294,6 +294,8 @@ structure VRows (p : Params) (STK : Nat) (σ : State) : Prop where
   rd : reg (σ.gpr .r14) (σ.gpr .r15).toNat ∈ σ.rd
   d_c : (reg (σ.gpr .r14) (σ.gpr .r15).toNat).Disjoint (reg (vScr σ) (scrLen p))
   b : (reg (σ.gpr .r14) (σ.gpr .r15).toNat).Disjoint (below σ.sp STK)
+  l : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (σ.gpr .r14) (σ.gpr .r15).toNat)
+  f : (σ.gpr .r14).toNat + (σ.gpr .r15).toNat ≤ 2 ^ 64
 
 /-- The bytes of the rows, in the memory `m`. -/
 abbrev rowBytesOf (σ : State) (m : Mem) : List Byte := bytesAt m (σ.gpr .r14) (σ.gpr .r15).toNat
@@ -311,6 +313,7 @@ structure VC (p : Params) (STK : Nat) (σ s : State) : Prop where
   pk : bytesAt s.mem ((vlay p STK σ).A 2 0) p.pkLen = pkOf p σ
   mu : bytesAt s.mem ((vlay p STK σ).A 3 0) 64 = muOf σ
   sg : bytesAt s.mem ((vlay p STK σ).A 4 0) p.sigLen = sgOf p σ
+  r27 : s.gpr .r27 = vPk σ
   rows : VRows p STK σ → rowBytesOf σ s.mem = rowBytesOf σ σ.mem
 
 theorem inputs_eq (p : Params) (STK : Nat) (σ : State) :
@@ -355,7 +358,7 @@ theorem VC.keep {p : Params} {STK : Nat} {σ s s' : State} (h : VC p STK σ s) {
       exact disjW hL (List.all_eq_true.mp h0 w hw') (.inl (by decide))
   refine ⟨h.site.kept hk, hk.rd.trans h.rd, hk.wr.trans h.wr, hk.sp.trans h.sp,
     fun r hr hs => (hk.cs r hr).trans (h.pres r hr hs), h.sav.keep hk.frame (by rw [saveR_vlay p STK σ]; exact hd),
-    ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, (hk.cs .r27 (by decide)).trans h.r27, ?_⟩
   · rw [bytes_keepR hL hk.frame h2 hw (vfit hL 2 (by decide))]; exact h.pk
   · rw [bytes_keepR hL hk.frame h3 hw (by decide)]; exact h.mu
   · rw [bytes_keepR hL hk.frame h4 hw (vfit hL 4 (by decide))]; exact h.sg
@@ -385,17 +388,19 @@ theorem vpro_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 48 ≤ STK) {σ
   have wS : ∀ {o n : Nat}, o + n ≤ 32768 → InRegions σ.wr (vScr σ + BitVec.ofNat 64 o) n := fun {o n} h =>
     Lay.covers (L := vlay p STK σ) (o := o) (l := n) w0 (by rw [vlay_size0]; omega_arith) _ _
       ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
-  rw [pro, WP.block_append_iff]
+  rw [pro, VG.Impl.MlDsa.PPC64LE.KeyGen.pro, List.append_assoc, WP.block_append_iff]
   refine WP.mono (topSave_ok (.inl rfl) rfl fun o _ h₂ => wS (by omega_arith))
     fun s₁ ⟨sav, fr, g₁, lr₁, rd₁, wr₁, sp₁⟩ => ?_
   have g3 : s₁.gpr .r3 = vPk σ := g₁ _ (by decide)
   have g4 : s₁.gpr .r4 = vMu σ := g₁ _ (by decide)
   have g5 : s₁.gpr .r5 = vSg σ := g₁ _ (by decide)
   have g6 : s₁.gpr .r6 = vScr σ := g₁ _ (by decide)
-  have hmv : WP isa (.block [mov .r30 .r3, mov .r29 .r4, mov .r28 .r5, mov .r31 .r6, .li .r24 1]) s₁ fun s =>
+  have hmv : WP isa (.block ([mov .r30 .r3, mov .r29 .r4, mov .r28 .r5, mov .r31 .r6, .li .r24 1] ++
+      [mov .r27 .r3])) s₁ fun s =>
       s.gpr .r30 = vPk σ ∧ s.gpr .r29 = vMu σ ∧ s.gpr .r28 = vSg σ ∧ s.gpr .r31 = vScr σ ∧
-      s.gpr .r24 = 1 ∧ (∀ r ∈ preserved, r ∉ savedTop → s.gpr r = s₁.gpr r) ∧
+      s.gpr .r24 = 1 ∧ s.gpr .r27 = vPk σ ∧ (∀ r ∈ preserved, r ∉ savedTop → s.gpr r = s₁.gpr r) ∧
       s.mem = s₁.mem ∧ s.rd = s₁.rd ∧ s.wr = s₁.wr ∧ s.sp = s₁.sp := by
+    simp only [List.cons_append, List.nil_append]
     prun [g3, g4, g5, g6]
     and_intros
     all_goals first
@@ -404,7 +409,7 @@ theorem vpro_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 48 ≤ STK) {σ
       | (intro r hr hs
          simp only [savedTop, List.mem_cons, List.not_mem_nil, or_false, not_or] at hs
          obtain ⟨a24, a25, a26, a27, a28, a29, a30, a31⟩ := hs
-         simp only [RegUpd.gpr_write, a24, a28, a29, a30, a31, ite_false])
+         simp only [RegUpd.gpr_write, a24, a27, a28, a29, a30, a31, ite_false])
   have hin : ∀ {i l : Nat}, i = 2 ∨ i = 3 ∨ i = 4 → l = (vlay p STK σ).size i →
       bytesAt s₁.mem ((vlay p STK σ).A i 0) l = bytesAt σ.mem ((vlay p STK σ).A i 0) l := fun {i l} hi hl => by
     refine Proof.MlKem.bytesAt_frame fr (fun r hr => ?_) (by rw [hl]; exact vfit hL i (by omega_arith))
@@ -414,11 +419,11 @@ theorem vpro_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 48 ≤ STK) {σ
     subst hl
     rcases hi with rfl | rfl | rfl <;> vsep hF [vlay, Lay.size]
   obtain ⟨ep, em, es⟩ := inputs_eq p STK σ
-  refine WP.mono hmv fun s ⟨g30, g29, g28, g31, g24, cs, m, rd, wr, sp⟩ => ⟨⟨⟨hL, rfl, by decide, by decide,
+  refine WP.mono hmv fun s ⟨g30, g29, g28, g31, g24, g27, cs, m, rd, wr, sp⟩ => ⟨⟨⟨hL, rfl, by decide, by decide,
     by rw [vlay_size0]; omega_arith, rfl, by rw [sp, sp₁]; rfl, hSTK, by rw [sp, sp₁]; exact hp.stk, g31, g30, g29, g28,
     fun i hi hi1 => ?_, fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
     fun r hr hs => (cs r hr hs).trans (g₁ r (by rintro rfl; simp [preserved] at hr)), by rw [m]; exact sav,
-    ?_, ?_, ?_, ?_⟩, g24⟩
+    ?_, ?_, ?_, g27, ?_⟩, g24⟩
   · show _ ∈ s.wr
     rw [wr, wr₁, hp.wr]
     simp only [vWb, List.mem_cons, List.not_mem_nil, or_false] at hi
@@ -536,6 +541,7 @@ theorem VC.regs2 {p : Params} {STK : Nat} {σ s s' : State} (h : VC p STK σ s) 
         fun e => by subst e; simp [savedTop] at hs⟩
       rw [hr.gpr r this.1 this.2]; exact h.pres r hp hs,
     by rw [hr.mem]; exact h.sav, by rw [hr.mem]; exact h.pk, by rw [hr.mem]; exact h.mu, by rw [hr.mem]; exact h.sg,
+    (hr.gpr .r27 (by decide) (by decide)).trans h.r27,
     fun hc => by rw [hr.mem]; exact h.rows hc⟩
 
 /-! ## A branch on `r24` -/
@@ -1031,7 +1037,7 @@ include hF
 /-- The arguments of the call of the pair `(r₀, c₀)`, `(r₁, c₁)`. -/
 theorem r2V_m {σ : State} {r0 c0 r1 c1 : Nat} (hr0 : r0 < p.k) (hc0 : c0 < p.ℓ) (hr1 : r1 < p.k) (hc1 : c1 < p.ℓ)
     (h01 : 8 * (r0 % 2) + c0 < 8 * (r1 % 2) + c1) :
-    KeyGen.R2Ok (vlay p STK σ) vWb (sc oSB) (pA r0 c0) (pA r1 c1) pT c0 r0 c1 r1 := by
+    KeyGen.R2Ok (vlay p STK σ) vWb (sc oSB) (pA r0 c0) (pA r1 c1) pX c0 r0 c1 r1 := by
   obtain hk := hF.k; have hl := hF.l
   exact ⟨⟨vptr_ok rfl (by decide), by vsep hF⟩, ⟨vptr_ok rfl (by unfold oP; omega_arith), by vsep hF⟩,
     ⟨vptr_ok rfl (by unfold oP; omega_arith), by vsep hF⟩, ⟨vptr_ok rfl (by decide), by vsep hF⟩,
@@ -1041,7 +1047,7 @@ theorem r2V_m {σ : State} {r0 c0 r1 c1 : Nat} (hr0 : r0 < p.k) (hc0 : c0 < p.�
 
 /-- The code of a pair. -/
 abbrev pairC (r0 c0 r1 c1 : Nat) : Prog isa :=
-  .seq (Impl.MlDsa.PPC64LE.KeyGen.pairAt (sc oSB) (pA r0 c0) (pA r1 c1) pT c0 r0 c1 r1) (Impl.MlDsa.PPC64LE.KeyGen.sampled2 (pA r0 c0) (pA r1 c1))
+  .seq (Impl.MlDsa.PPC64LE.KeyGen.pairAt (sc oSB) (pA r0 c0) (pA r1 c1) pX c0 r0 c1 r1) (Impl.MlDsa.PPC64LE.KeyGen.sampled2 (pA r0 c0) (pA r1 c1))
 
 omit hF in
 /-- `and2` keeps two runs in the layout. -/
