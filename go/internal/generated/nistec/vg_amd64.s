@@ -44132,342 +44132,35 @@ L22:
 	MOVQ AX, 3832(DI)
 	MOVQ 3280(DI), AX
 	MOVQ AX, 3840(DI)
+	MOVL $7600, BX
+L23:
 	MOVL $880, SI
 	MOVL $7936, DX
-	MOVL $7600, CX
+	LEAQ (BX), CX
 	CALL vg_p384_mul_mod_p<>(SB)
 	MOVL $7936, SI
 	MOVL $7936, DX
-	MOVL $7792, CX
+	LEAQ 192(BX), CX
 	CALL vg_p384_mul_mod_p<>(SB)
 	MOVL $928, SI
 	MOVL $880, DX
 	MOVL $880, CX
 	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7696, SI
-	MOVL $7696, DX
+	LEAQ 96(BX), SI
+	LEAQ 96(BX), DX
 	MOVL $928, CX
 	CALL vg_p384_mul_mod_p<>(SB)
 	MOVL $976, SI
 	MOVL $928, DX
 	MOVL $880, CX
 	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7744, SI
-	MOVL $7744, DX
+	LEAQ 144(BX), SI
+	LEAQ 144(BX), DX
 	MOVL $976, CX
 	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $7360, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $7552, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7456, SI
-	MOVL $7456, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7504, SI
-	MOVL $7504, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $7120, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $7312, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7216, SI
-	MOVL $7216, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7264, SI
-	MOVL $7264, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $6880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $7072, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $6976, SI
-	MOVL $6976, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7024, SI
-	MOVL $7024, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $6640, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $6832, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $6736, SI
-	MOVL $6736, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $6784, SI
-	MOVL $6784, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $6400, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $6592, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $6496, SI
-	MOVL $6496, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $6544, SI
-	MOVL $6544, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $6160, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $6352, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $6256, SI
-	MOVL $6256, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $6304, SI
-	MOVL $6304, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $5920, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $6112, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $6016, SI
-	MOVL $6016, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $6064, SI
-	MOVL $6064, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $5680, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $5872, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $5776, SI
-	MOVL $5776, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $5824, SI
-	MOVL $5824, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $5440, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $5632, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $5536, SI
-	MOVL $5536, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $5584, SI
-	MOVL $5584, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $5200, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $5392, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $5296, SI
-	MOVL $5296, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $5344, SI
-	MOVL $5344, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $4960, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $5152, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $5056, SI
-	MOVL $5056, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $5104, SI
-	MOVL $5104, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $4720, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $4912, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $4816, SI
-	MOVL $4816, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $4864, SI
-	MOVL $4864, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $880, SI
-	MOVL $7936, DX
-	MOVL $4480, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $7936, SI
-	MOVL $7936, DX
-	MOVL $4672, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $928, SI
-	MOVL $880, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $4576, SI
-	MOVL $4576, DX
-	MOVL $928, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $976, SI
-	MOVL $928, DX
-	MOVL $880, CX
-	CALL vg_p384_mul_mod_p<>(SB)
-	MOVL $4624, SI
-	MOVL $4624, DX
-	MOVL $976, CX
-	CALL vg_p384_mul_mod_p<>(SB)
+	SUBQ $240, BX
+	CMPQ BX, $4240
+	JNE L23
 	MOVL $880, SI
 	MOVL $7936, DX
 	MOVL $4192, CX
@@ -44511,7 +44204,7 @@ L22:
 	MOVQ DI, DX
 	ADDQ $4096, DX
 	MOVL $16, CX
-L23:
+L24:
 	MOVQ $-4294967295, AX
 	MOVQ AX, 96(DX)
 	MOVL $-1, AX
@@ -44544,7 +44237,7 @@ L23:
 	MOVQ AX, 232(DX)
 	ADDQ $240, DX
 	SUBQ $1, CX
-	JNE L23
+	JNE L24
 	MOVQ 208(DI), AX
 	MOVQ AX, 736(DI)
 	MOVQ 216(DI), AX
@@ -44582,17 +44275,17 @@ L23:
 	MOVQ 248(DI), AX
 	MOVQ AX, 872(DI)
 	MOVL $78, BX
-L24:
+L25:
 	SUBQ $1, BX
 	CMPQ BX, $77
-	JEQ L25
+	JEQ L26
 	ADDQ $20480, BX
-L26:
+L27:
 	CALL vg_p384_double_in<>(SB)
 	SUBQ $4096, BX
 	CMPQ BX, $4096
-	JCC L26
-L25:
+	JCC L27
+L26:
 	MOVQ BX, AX
 	MOVL $5, CX
 	MULQ CX
@@ -45622,7 +45315,7 @@ L25:
 	XORQ DX, AX
 	MOVQ AX, 872(DI)
 	TESTQ BX, BX
-	JNE L24
+	JNE L25
 	MOVQ 832(DI), AX
 	ORQ 840(DI), AX
 	ORQ 848(DI), AX

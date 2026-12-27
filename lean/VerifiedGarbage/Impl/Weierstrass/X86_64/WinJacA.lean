@@ -18,7 +18,9 @@ prefix products of the entries' `Z`, `c_1 = Z_1` and `c_m = c_{m-1} Z_m`,
 reads) and `c_16` in `R.z`; then `inv` leaves `c_16^(p-2)` in `E.x`, from
 which, for `m = 16` down to `2`, `D.x = c_m^(p-2) c_{m-1} = Z_m^(p-2)`,
 `E.x = c_m^(p-2) Z_m = c_{m-1}^(p-2)`, and entry `m`'s `X`, `Y` are
-multiplied by `D.x²` and `D.x³`; entry `1`'s by `E.x`'s. Then every entry's `Z`, `Z²` and `Z³` is set to Montgomery's one
+multiplied by `D.x²` and `D.x³`; entry `1`'s by `E.x`'s. Where the products
+are calls, entries `16` down to `3` are a loop over `rbx` (`normB`), the
+offsets of the calls from it. Then every entry's `Z`, `Z²` and `Z³` is set to Montgomery's one
 (`ones`), so that the table still holds Jacobian triples with their powers.
 
 The iterations (`stepA`) are those of `WinJac.lean`, but selecting only the
@@ -56,11 +58,66 @@ def backOps (m : Nat) : List FOp :=
   [.mul K.D.x K.E.x (K.pre (m - 1)), .mul K.E.x K.E.x (K.ent m 2), .mul K.D.y K.D.x K.D.x,
     .mul (K.ent m 0) (K.ent m 0) K.D.y, .mul K.D.z K.D.y K.D.x, .mul (K.ent m 1) (K.ent m 1) K.D.z]
 
-/-- Entries `16` down to `2`, then entry `1` (by `E.x = c_1^(p-2) = Z_1^(p-2)`). -/
-def normOps : List FOp :=
-  (List.range 15).flatMap (fun i => K.backOps (16 - i)) ++
-    [.mul K.D.y K.E.x K.E.x, .mul (K.ent 1 0) (K.ent 1 0) K.D.y, .mul K.D.z K.D.y K.E.x,
-      .mul (K.ent 1 1) (K.ent 1 1) K.D.z]
+/-- Entry `1`, by `E.x = c_1^(p-2) = Z_1^(p-2)`: `X` by its square (in `D.y`)
+and `Y` by its cube (in `D.z`). -/
+def oneOps : List FOp :=
+  [.mul K.D.y K.E.x K.E.x, .mul (K.ent 1 0) (K.ent 1 0) K.D.y, .mul K.D.z K.D.y K.E.x,
+    .mul (K.ent 1 1) (K.ent 1 1) K.D.z]
+
+/-- Entries `16` down to `2`, then entry `1`. -/
+def normOps : List FOp := (List.range 15).flatMap (fun i => K.backOps (16 - i)) ++ K.oneOps
+
+/-- An offset of a product by a call: `.inl o`, the offset `o`, or `.inr d`,
+`rbx + d`. -/
+abbrev ArgR := Nat ⊕ Int
+
+/-- The offset `x` into `r`: `mov r32, o`, or `lea r64, [rbx + d]`. -/
+def argR (r : Reg) : ArgR → Instr
+  | .inl o => .mov32 r (.imm (BitVec.ofNat 32 o))
+  | .inr d => .lea r { base := .rbx, disp := d }
+
+/-- `Mont.mulCall`, with offsets that may be `rbx` plus a constant (`ArgR`). -/
+def mulCallR (f : String) (body : Prog isa) (o a b : ArgR) : Prog isa :=
+  .seq (.block [argR .rsi o, argR .rdx a, argR .rcx b]) (.call f body)
+
+/-- Whether the products of `backOps m` are calls of `vg_<curve>_mul_mod_p`
+(`Mont.lowArgs`). -/
+def backLow (m : Nat) : Bool :=
+  Mont.lowArgs K.M.n K.D.x K.E.x (K.pre (m - 1)) && Mont.lowArgs K.M.n K.E.x K.E.x (K.ent m 2) &&
+    Mont.lowArgs K.M.n K.D.y K.D.x K.D.x && Mont.lowArgs K.M.n (K.ent m 0) (K.ent m 0) K.D.y &&
+    Mont.lowArgs K.M.n K.D.z K.D.y K.D.x && Mont.lowArgs K.M.n (K.ent m 1) (K.ent m 1) K.D.z
+
+/-- The function of the products (`Mont.callOf`), if every product of
+`backOps m` for `3 ≤ m ≤ 16` is a call of it (`backLow`), `M` has no other
+(`Mod.fn`), and its elements are six words: P-384's function keeps `rbx`. -/
+def callR : Option (String × Prog isa) :=
+  match Mont.callOf K.M with
+  | some fb => if K.M.n == 6 && K.M.fn.isNone && (List.range 14).all (fun i => K.backLow (16 - i)) then some fb
+      else none
+  | none => none
+
+/-- `backOps m`, for `3 ≤ m ≤ 16`, by calls of `f` (`body`), with `c_{m-1}`
+and the slots of entry `m` (its `Z`, `X` and `Y`, `32 n`, `16 n` and `24 n`
+bytes past it) from `rbx` at `c_{m-1}`, entry `m - 1`'s `Z²`; then `rbx` at
+`c_{m-2}`, compared with entry `1`'s `Z²`. -/
+def backStepR (f : String) (body : Prog isa) : Prog isa :=
+  progs [mulCallR f body (.inl K.D.x) (.inl K.E.x) (.inr 0),
+    mulCallR f body (.inl K.E.x) (.inl K.E.x) (.inr ((32 * K.M.n : Nat) : Int)),
+    opProg K.M (.mul K.D.y K.D.x K.D.x),
+    mulCallR f body (.inr ((16 * K.M.n : Nat) : Int)) (.inr ((16 * K.M.n : Nat) : Int)) (.inl K.D.y),
+    opProg K.M (.mul K.D.z K.D.y K.D.x),
+    mulCallR f body (.inr ((24 * K.M.n : Nat) : Int)) (.inr ((24 * K.M.n : Nat) : Int)) (.inl K.D.z),
+    .block [.alu .sub .rbx (.imm (BitVec.ofNat 32 K.st)), .alu .cmp .rbx (.imm (BitVec.ofNat 32 (K.ent 1 3)))]]
+
+/-- The entries' `X` and `Y` from `c_16^(p-2)` in `E.x` (`normOps`): where
+the products are calls (`callR`), entries `16` down to `3` in a loop over
+`rbx` (`backStepR`), whose calls dominate its cost, then entries `2` and
+`1`; else `normOps` written out. -/
+def normB : Prog isa :=
+  match K.callR with
+  | some (f, body) => .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.ent 15 3)))])
+      (.seq (.loop (K.backStepR f body) .ne) (fprogB K.M (K.backOps 2 ++ K.oneOps)))
+  | none => fprogB K.M K.normOps
 
 /-- `[rdx + d] = x`, `n` words, through `rax`. -/
 def setConstAt (n d x : Nat) : List Instr :=
@@ -83,7 +140,7 @@ def ones : Prog isa :=
 `inv` (`E.x = R.z^(p-2)`), the entries' `X` and `Y`, and the powers of `Z`
 one. -/
 def normA (inv : Prog isa) : Prog isa :=
-  .seq (fprogB K.M K.prodOps) <| .seq inv <| .seq (fprogB K.M K.normOps) K.ones
+  .seq (fprogB K.M K.prodOps) <| .seq inv <| .seq K.normB K.ones
 
 /-- An iteration's selection: `select`, but of the entry's `X` and `Y` alone
 (`2n` words, the first `n` 16-byte pieces), and `T`'s `Z` set to one, which

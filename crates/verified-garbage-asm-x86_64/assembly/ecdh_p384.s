@@ -3066,342 +3066,35 @@ vg_ecdh_p384:
 	mov QWORD PTR [rdi+3832], rax
 	mov rax, QWORD PTR [rdi+3280]
 	mov QWORD PTR [rdi+3840], rax
+	mov ebx, 7600
+23:
 	mov esi, 880
 	mov edx, 7936
-	mov ecx, 7600
+	lea rcx, QWORD PTR [rbx]
 	call {vg_p384_mul_mod_p}
 	mov esi, 7936
 	mov edx, 7936
-	mov ecx, 7792
+	lea rcx, QWORD PTR [rbx+192]
 	call {vg_p384_mul_mod_p}
 	mov esi, 928
 	mov edx, 880
 	mov ecx, 880
 	call {vg_p384_mul_mod_p}
-	mov esi, 7696
-	mov edx, 7696
+	lea rsi, QWORD PTR [rbx+96]
+	lea rdx, QWORD PTR [rbx+96]
 	mov ecx, 928
 	call {vg_p384_mul_mod_p}
 	mov esi, 976
 	mov edx, 928
 	mov ecx, 880
 	call {vg_p384_mul_mod_p}
-	mov esi, 7744
-	mov edx, 7744
+	lea rsi, QWORD PTR [rbx+144]
+	lea rdx, QWORD PTR [rbx+144]
 	mov ecx, 976
 	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 7360
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 7552
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 7456
-	mov edx, 7456
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 7504
-	mov edx, 7504
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 7120
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 7312
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 7216
-	mov edx, 7216
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 7264
-	mov edx, 7264
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 6880
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 7072
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 6976
-	mov edx, 6976
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 7024
-	mov edx, 7024
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 6640
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 6832
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 6736
-	mov edx, 6736
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 6784
-	mov edx, 6784
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 6400
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 6592
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 6496
-	mov edx, 6496
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 6544
-	mov edx, 6544
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 6160
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 6352
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 6256
-	mov edx, 6256
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 6304
-	mov edx, 6304
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 5920
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 6112
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 6016
-	mov edx, 6016
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 6064
-	mov edx, 6064
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 5680
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 5872
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 5776
-	mov edx, 5776
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 5824
-	mov edx, 5824
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 5440
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 5632
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 5536
-	mov edx, 5536
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 5584
-	mov edx, 5584
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 5200
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 5392
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 5296
-	mov edx, 5296
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 5344
-	mov edx, 5344
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 4960
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 5152
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 5056
-	mov edx, 5056
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 5104
-	mov edx, 5104
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 4720
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 4912
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 4816
-	mov edx, 4816
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 4864
-	mov edx, 4864
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
-	mov esi, 880
-	mov edx, 7936
-	mov ecx, 4480
-	call {vg_p384_mul_mod_p}
-	mov esi, 7936
-	mov edx, 7936
-	mov ecx, 4672
-	call {vg_p384_mul_mod_p}
-	mov esi, 928
-	mov edx, 880
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 4576
-	mov edx, 4576
-	mov ecx, 928
-	call {vg_p384_mul_mod_p}
-	mov esi, 976
-	mov edx, 928
-	mov ecx, 880
-	call {vg_p384_mul_mod_p}
-	mov esi, 4624
-	mov edx, 4624
-	mov ecx, 976
-	call {vg_p384_mul_mod_p}
+	sub rbx, 240
+	cmp rbx, 4240
+	jne 23b
 	mov esi, 880
 	mov edx, 7936
 	mov ecx, 4192
@@ -3445,7 +3138,7 @@ vg_ecdh_p384:
 	mov rdx, rdi
 	add rdx, 4096
 	mov ecx, 16
-23:
+24:
 	movabs rax, -4294967295
 	mov QWORD PTR [rdx+96], rax
 	mov eax, -1
@@ -3478,7 +3171,7 @@ vg_ecdh_p384:
 	mov QWORD PTR [rdx+232], rax
 	add rdx, 240
 	sub rcx, 1
-	jne 23b
+	jne 24b
 	mov rax, QWORD PTR [rdi+208]
 	mov QWORD PTR [rdi+736], rax
 	mov rax, QWORD PTR [rdi+216]
@@ -3516,17 +3209,17 @@ vg_ecdh_p384:
 	mov rax, QWORD PTR [rdi+248]
 	mov QWORD PTR [rdi+872], rax
 	mov ebx, 78
-24:
+25:
 	sub rbx, 1
 	cmp rbx, 77
-	je 25f
+	je 26f
 	add rbx, 20480
-26:
+27:
 	call {vg_p384_double_in}
 	sub rbx, 4096
 	cmp rbx, 4096
-	jae 26b
-25:
+	jae 27b
+26:
 	mov rax, rbx
 	mov ecx, 5
 	mul rcx
@@ -4556,7 +4249,7 @@ vg_ecdh_p384:
 	xor rax, rdx
 	mov QWORD PTR [rdi+872], rax
 	test rbx, rbx
-	jne 24b
+	jne 25b
 	mov rax, QWORD PTR [rdi+832]
 	or rax, QWORD PTR [rdi+840]
 	or rax, QWORD PTR [rdi+848]

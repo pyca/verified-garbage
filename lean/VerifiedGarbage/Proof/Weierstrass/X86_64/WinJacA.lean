@@ -336,11 +336,12 @@ theorem DoneJ.congr {X Y Z : Nat → Fe C} {base : Addr} {t t' : State} {j : Nat
 def backW (K : JacWinCfg) : List Nat := [K.D.x, K.D.y, K.D.z, K.E.x]
 
 /-- After entries `16 … 17 - i`: `c_{16-i}^(p-2)` in `E.x`, those entries done,
-and the other slots but `D`'s and `E.x` as at `u₀`. -/
-structure BackInvJ (K : JacWinCfg) (C : Curve) (base : Addr) (size : Nat) (u₀ : State) (X Y Z : Nat → Fe C)
-    (i : Nat) (t : State) : Prop where
+the other slots but `D`'s and `E.x` as at `u₀`, and the registers but `rs`
+kept. -/
+structure BackInvJ (K : JacWinCfg) (C : Curve) (base : Addr) (size : Nat) (rs : List Reg) (u₀ : State)
+    (X Y Z : Nat → Fe C) (i : Nat) (t : State) : Prop where
   scr : Scr t base size
-  keep : KeepRegs (clob K.M.n) u₀ t
+  keep : KeepRegs rs u₀ t
   unch : Unch base (jwW K) u₀.mem t.mem
   mod : ModOkW K.M size C.p t.mem base
   ex_lt : wordsVal t.mem base K.E.x K.M.n < C.p
@@ -370,9 +371,10 @@ theorem keep6 {t t₁ t₂ t₃ t₄ t₅ t₆ : State} {base : Addr} {m : Nat}
 
 /-- Entry `m = 16 - i` (`2 ≤ m`). -/
 theorem backJ_step (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {base : Addr}
+    {rs : List Reg} (hrs : ∀ r ∈ clob K.M.n, r ∈ rs)
     {u₀ : State} {X Y Z : Nat → Fe C} (B : BackStartJ K C base u₀ X Y Z) {i : Nat} (hi : i < 15) {t : State}
-    (I : BackInvJ K C base size u₀ X Y Z i t) :
-    WP isa (fprogB K.M (K.backOps (16 - i))).inline t (BackInvJ K C base size u₀ X Y Z (i + 1)) := by
+    (I : BackInvJ K C base size rs u₀ X Y Z i t) :
+    WP isa (fprogB K.M (K.backOps (16 - i))).inline t (BackInvJ K C base size rs u₀ X Y Z (i + 1)) := by
   generalize hm : 16 - i = m
   obtain hm2 : 2 ≤ m := by omega_arith
   obtain hm16 : m ≤ 16 := by omega_arith
@@ -470,7 +472,7 @@ theorem backJ_step (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n)))
     rw [v₃, tmv_congr dx₂, vD]
   obtain vDz : tmv C K.M.n base t₅ K.D.z = Z m ^ (C.p - 2) * Z m ^ (C.p - 2) * Z m ^ (C.p - 2) := by
     rw [v₅, tmv_congr dy₄, vDy, tmv_congr dx₄, tmv_congr dx₂, vD]
-  refine ⟨s₆, I.keep.trans (k₁.trans (k₂.trans (k₃.trans (k₄.trans (k₅.trans k₆))))),
+  refine ⟨s₆, I.keep.trans ((k₁.trans (k₂.trans (k₃.trans (k₄.trans (k₅.trans k₆))))).mono hrs),
     (I.unch.trans (U₁.trans (U₂.trans (U₃.trans (U₄.trans (U₅.trans U₆)))))).mono fun w hw => ?_, M₆,
     by rw [ex₆]; exact l₂, by rw [hmi, tmv_congr ex₆, vE], fun j hj hj16 => ?_, fun x hx hb h3 => ?_⟩
   · simp only [List.mem_append] at hw
@@ -494,21 +496,21 @@ theorem backJ_step (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n)))
     rw [k6 hx hb hm'.1 hm'.2]
     exact I.same x hx hb fun j hj hj' => h3 j (by omega_using [hj]) hj'
 
-/-- The entries' `X` and `Y` by the square and the cube of their
-`Z^(p-2)`, from `c_16^(p-2)` in `E.x`. -/
-theorem backJ_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {base : Addr}
-    {u₀ : State} {X Y Z : Nat → Fe C} (B : BackStartJ K C base u₀ X Y Z) (hs : Scr u₀ base size)
+/-- The start of the back substitution: nothing done, `c_16^(p-2)` in `E.x`. -/
+theorem BackInvJ.start {rs : List Reg} {base : Addr} {u₀ : State} {X Y Z : Nat → Fe C} (hs : Scr u₀ base size)
     (hM : ModOkW K.M size C.p u₀.mem base) (hel : wordsVal u₀.mem base K.E.x K.M.n < C.p)
-    (hev : tmv C K.M.n base u₀ K.E.x = cprod Z 16 ^ (C.p - 2)) :
-    WP isa (fprogB K.M K.normOps).inline u₀ fun t => Scr t base size ∧
-      KeepRegs (clob K.M.n) u₀ t ∧ Unch base (jwW K) u₀.mem t.mem ∧ ModOkW K.M size C.p t.mem base ∧
+    (hev : tmv C K.M.n base u₀ K.E.x = cprod Z 16 ^ (C.p - 2)) : BackInvJ K C base size rs u₀ X Y Z 0 u₀ :=
+  ⟨hs, ⟨fun _ _ => rfl, rfl, rfl⟩, Unch.refl _ _ _, hM, hel, hev, fun j hj hj' => absurd hj' (by omega_arith),
+    fun _ _ _ _ => rfl⟩
+
+/-- Entry `1`, by `E.x = c_1^(p-2)`, once the others are done. -/
+theorem backJ_one (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {base : Addr}
+    {rs : List Reg} (hrs : ∀ r ∈ clob K.M.n, r ∈ rs)
+    {u₀ : State} {X Y Z : Nat → Fe C} (B : BackStartJ K C base u₀ X Y Z) {t : State}
+    (I : BackInvJ K C base size rs u₀ X Y Z 15 t) :
+    WP isa (fprogB K.M K.oneOps).inline t fun t => Scr t base size ∧
+      KeepRegs rs u₀ t ∧ Unch base (jwW K) u₀.mem t.mem ∧ ModOkW K.M size C.p t.mem base ∧
       ∀ j, 1 ≤ j → j ≤ 16 → DoneJ K C base X Y Z t j := by
-  rw [JacWinCfg.normOps, fprogB_append_iff]
-  obtain I₀ : BackInvJ K C base size u₀ X Y Z 0 u₀ :=
-    ⟨hs, ⟨fun _ _ => rfl, rfl, rfl⟩, Unch.refl _ _ _, hM, hel, hev, fun j hj hj' => absurd hj' (by omega_arith),
-      fun _ _ _ _ => rfl⟩
-  refine WP.mono (fprogB_range_ok (N := 15) (fun i hi t I => backJ_step hL hp hC B hi I) 15 (Nat.le_refl _) u₀ I₀)
-    fun t I => ?_
   obtain ⟨dxy, dxz, dyz, dxe, dye, dze⟩ := DEJ_ne hL
   obtain ⟨Dw, Dyw, Dzw, Ew⟩ := DE_ws hL
   obtain Ds := ws_mem Dw; have Dys := ws_mem Dyw; have Dzs := ws_mem Dzw; have Es := ws_mem Ew
@@ -526,7 +528,7 @@ theorem backJ_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (
       ⟨ent_ne hL (by omega_arith) (by omega_arith) (by decide) (by decide) (Or.inl (by omega_arith)),
         ent_ne hL (by omega_arith) (by omega_arith) (by decide) (by decide) (Or.inl (by omega_arith))⟩
   obtain hex : tmv C K.M.n base t K.E.x = Z 1 ^ (C.p - 2) := by rw [I.ex]; rfl
-  rw [fprogB_cons_iff]
+  rw [JacWinCfg.oneOps, fprogB_cons_iff]
   -- `D.y = E.x²`.
   refine WP.mono (slotMulJ_ok hL hp I.scr I.mod Dyw Es Es I.ex_lt I.ex_lt)
     fun t₁ ⟨s₁, k₁, U₁, M₁, l₁, v₁, e₁⟩ => ?_
@@ -555,7 +557,7 @@ theorem backJ_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (
       wordsVal t₄.mem base x K.M.n = wordsVal t.mem base x K.M.n := fun x hx hb h0 h1 => by
     simp only [backW, List.mem_cons, List.not_mem_nil, or_false, not_or] at hb
     rw [e₄ x hx h1, e₃ x hx hb.2.2.1, e₂ x hx h0, e₁ x hx hb.2.1]
-  refine ⟨s₄, I.keep.trans (k₁.trans (k₂.trans (k₃.trans k₄))),
+  refine ⟨s₄, I.keep.trans ((k₁.trans (k₂.trans (k₃.trans k₄))).mono hrs),
     (I.unch.trans (U₁.trans (U₂.trans (U₃.trans U₄)))).mono fun w hw => ?_, M₄, fun j hj hj16 => ?_⟩
   · simp only [List.mem_append] at hw; rcases hw with hw | hw | hw | hw | hw <;> exact hw
   · rcases Nat.lt_or_ge 1 j with hj' | hj'
@@ -578,6 +580,432 @@ theorem backJ_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (
           (B.x 1 (Nat.le_refl _) (by omega_arith)).2, v₁, hex]
       · rw [v₄, tmv_congr yy₃, tmv_congr ey1, (B.y 1 (Nat.le_refl _) (by omega_arith)).2, v₃, tmv_congr dy₂, v₁,
           tmv_congr ee₂, hex]
+
+/-- The entries' `X` and `Y` by the square and the cube of their
+`Z^(p-2)`, from `c_16^(p-2)` in `E.x`. -/
+theorem backJ_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {base : Addr}
+    {u₀ : State} {X Y Z : Nat → Fe C} (B : BackStartJ K C base u₀ X Y Z) (hs : Scr u₀ base size)
+    (hM : ModOkW K.M size C.p u₀.mem base) (hel : wordsVal u₀.mem base K.E.x K.M.n < C.p)
+    (hev : tmv C K.M.n base u₀ K.E.x = cprod Z 16 ^ (C.p - 2)) :
+    WP isa (fprogB K.M K.normOps).inline u₀ fun t => Scr t base size ∧
+      KeepRegs (clob K.M.n) u₀ t ∧ Unch base (jwW K) u₀.mem t.mem ∧ ModOkW K.M size C.p t.mem base ∧
+      ∀ j, 1 ≤ j → j ≤ 16 → DoneJ K C base X Y Z t j := by
+  rw [JacWinCfg.normOps, fprogB_append_iff]
+  exact WP.mono (fprogB_range_ok (N := 15) (fun i hi t I => backJ_step hL hp hC (fun _ h => h) B hi I) 15
+    (Nat.le_refl _) u₀ (BackInvJ.start hs hM hel hev)) fun t I => backJ_one hL hp (fun _ h => h) B I
+
+/-! ## The loop of `normB`
+
+Where the products are calls (`JacWinCfg.callR`), entries `16` down to `3`
+are a loop (`backStepR`), the offsets of entry `m`'s products from `rbx`,
+which points at `c_{m-1}` and which the calls keep. Each of its products runs
+as `opProg` of the offsets `rbx` gives (`slotMulR_ok`): its arguments' block
+leaves the state that of the offsets' immediates leaves (`argsR_iff`). -/
+
+/-- What an offset of a call (`JacWinCfg.ArgR`) is in `s`: `o`. -/
+def ArgRes (s : State) : JacWinCfg.ArgR → Nat → Prop
+  | .inl o', o => o' = o
+  | .inr d, o => s.gpr .rbx + BitVec.ofInt 64 d = BitVec.ofNat 64 o ∧ o < 2 ^ 32
+
+theorem ArgRes.setReg32 {s : State} {x : JacWinCfg.ArgR} {o : Nat} (h : ArgRes s x o) {r : Reg}
+    (hr : r ≠ .rbx) (v : BitVec 32) : ArgRes (s.setReg32 r v) x o := by
+  cases x with
+  | inl _ => exact h
+  | inr d =>
+    show (s.setReg r (v.setWidth 64)).gpr .rbx + BitVec.ofInt 64 d = BitVec.ofNat 64 o ∧ o < 2 ^ 32
+    rw [RegUpd.gpr_setReg_of_ne s _ (fun h => hr h.symm)]
+    exact h
+
+/-- `rbx + k`, for `rbx = B`. -/
+theorem argRes_inr {s : State} {B k o : Nat} {d : Int} (hb : s.gpr .rbx = BitVec.ofNat 64 B)
+    (hd : d = (k : Int)) (ho : o = B + k) (hlt : o < 2 ^ 32) : ArgRes s (.inr d) o := by
+  subst hd ho
+  refine ⟨?_, hlt⟩
+  rw [hb, BitVec.ofInt_natCast]
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
+  omega_arith
+
+theorem exec_mov32_immB (r : Reg) (v : BitVec 32) (s : State) :
+    isa.exec (.mov32 r (.imm v)) s = some (s.setReg32 r v) := rfl
+
+theorem argR_exec {r : Reg} {x : JacWinCfg.ArgR} {s : State} {o : Nat} (h : ArgRes s x o) :
+    isa.exec (JacWinCfg.argR r x) s = some (s.setReg32 r (BitVec.ofNat 32 o)) := by
+  cases x with
+  | inl o' => simp only [ArgRes] at h; subst h; rfl
+  | inr d =>
+    show some (s.setReg r (s.gpr .rbx + BitVec.ofInt 64 d)) = some (s.setReg r ((BitVec.ofNat 32 o).setWidth 64))
+    simp only [ArgRes] at h
+    rw [h.1]
+    congr 2
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+    omega_arith
+
+/-- A call's arguments from offsets that may be `rbx` plus a constant leave the
+state that their immediates leave. -/
+theorem argsR_iff {xo xa xb : JacWinCfg.ArgR} {o a b : Nat} {s : State}
+    (ho : ArgRes s xo o) (ha : ArgRes s xa a) (hb : ArgRes s xb b) {Q : State → Prop} :
+    WP isa (.block [JacWinCfg.argR .rsi xo, JacWinCfg.argR .rdx xa, JacWinCfg.argR .rcx xb]) s Q ↔
+      WP isa (.block [.mov32 .rsi (.imm (BitVec.ofNat 32 o)), .mov32 .rdx (.imm (BitVec.ofNat 32 a)),
+        .mov32 .rcx (.imm (BitVec.ofNat 32 b))]) s Q := by
+  rw [WP.block_cons_iff, WP.block_cons_iff, argR_exec ho, exec_mov32_immB]
+  simp only [Option.some.injEq, exists_eq_left']
+  rw [WP.block_cons_iff, WP.block_cons_iff,
+    argR_exec (ha.setReg32 (r := .rsi) (by decide) (BitVec.ofNat 32 o)), exec_mov32_immB]
+  simp only [Option.some.injEq, exists_eq_left']
+  rw [WP.block_cons_iff, WP.block_cons_iff,
+    argR_exec ((hb.setReg32 (r := .rsi) (by decide) (BitVec.ofNat 32 o)).setReg32 (r := .rdx) (by decide)
+      (BitVec.ofNat 32 a)), exec_mov32_immB]
+
+theorem mulCallR_iff {f : String} {body : Prog isa} {xo xa xb : JacWinCfg.ArgR} {o a b : Nat} {s : State}
+    (ho : ArgRes s xo o) (ha : ArgRes s xa a) (hb : ArgRes s xb b) {Q : State → Prop} :
+    WP isa (JacWinCfg.mulCallR f body xo xa xb).inline s Q ↔ WP isa (Mont.mulCall f body o a b).inline s Q := by
+  simp only [JacWinCfg.mulCallR, Mont.mulCall, Code.inline]
+  rw [WP.seq_iff, WP.seq_iff, argsR_iff ho ha hb]
+
+/-- What `callR` says of the products. -/
+theorem callR_some {f : String} {body : Prog isa} (h : K.callR = some (f, body)) :
+    Mont.callOf K.M = some (f, body) ∧ K.M.n = 6 ∧ K.M.fn = none ∧ ∀ i < 14, K.backLow (16 - i) = true := by
+  unfold JacWinCfg.callR at h
+  split at h
+  · rename_i fb hc
+    split at h
+    · rename_i hb
+      obtain rfl := Option.some.inj h
+      simp only [Bool.and_eq_true, beq_iff_eq, Option.isNone_iff_eq_none, List.all_eq_true,
+        List.mem_range] at hb
+      exact ⟨hc, hb.1.1, hb.1.2, fun i hi => hb.2 i hi⟩
+    · cases h
+  · cases h
+
+theorem opProg_mul_call {f : String} {body : Prog isa} {M : Mod} (hc : Mont.callOf M = some (f, body))
+    (hfn : M.fn = none) {o a b : Nat} (hl : Mont.lowArgs M.n o a b = true) :
+    opProg M (.mul o a b) = Mont.mulCall f body o a b := by
+  simp only [opProg, fnCall?, hfn, Option.bind_none, Option.getD_none, opCall?, hc, hl, ↓reduceIte,
+    Option.getD_some]
+
+/-- The offsets of the six-word products, below `2^31`. -/
+theorem lowArgs6_lt {o a b : Nat} (h : Mont.lowArgs 6 o a b = true) : o < 2 ^ 31 ∧ a < 2 ^ 31 ∧ b < 2 ^ 31 := by
+  simp only [Mont.lowArgs, show ¬ (6 = 9) by decide, ↓reduceIte, Bool.and_eq_true, Bool.or_eq_true,
+    decide_eq_true_eq] at h
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  simp only [Mont.fnTmp6] at h1 h2 h3
+  refine ⟨?_, ?_, ?_⟩
+  · rcases h1 with h | h <;> omega_using [h]
+  · rcases h2 with h | h <;> omega_using [h]
+  · rcases h3 with h | h <;> omega_using [h]
+
+/-- `slotMulJ_ok` for a product by a call whose offsets may be `rbx` plus a
+constant (`mulCallR`). -/
+theorem slotMulR_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) {f : String}
+    {body : Prog isa} (hR : K.callR = some (f, body)) {base : Addr}
+    {s : State} (hs : Scr s base size) (hM : ModOkW K.M size C.p s.mem base) {xo xa xb : JacWinCfg.ArgR}
+    {o a b : Nat} (ro : ArgRes s xo o) (ra : ArgRes s xa a) (rb : ArgRes s xb b)
+    (hl : Mont.lowArgs K.M.n o a b = true)
+    (ho : o ∈ jwWs K) (ha : a ∈ jwSlots K) (hb : b ∈ jwSlots K) (hla : wordsVal s.mem base a K.M.n < C.p)
+    (hlb : wordsVal s.mem base b K.M.n < C.p) :
+    WP isa (JacWinCfg.mulCallR f body xo xa xb).inline s fun s' => Scr s' base size ∧
+      KeepRegs (clob K.M.n) s s' ∧ Unch base (jwW K) s.mem s'.mem ∧
+      ModOkW K.M size C.p s'.mem base ∧ wordsVal s'.mem base o K.M.n < C.p ∧
+      tmv C K.M.n base s' o = tmv C K.M.n base s a * tmv C K.M.n base s b ∧
+      ∀ x ∈ jwSlots K, x ≠ o → wordsVal s'.mem base x K.M.n = wordsVal s.mem base x K.M.n := by
+  obtain ⟨hc, -, hfn, -⟩ := callR_some hR
+  rw [mulCallR_iff ro ra rb, ← opProg_mul_call hc hfn hl]
+  exact slotMulJ_ok hL hp hs hM ho ha hb hla hlb
+
+/-- Entry `m ≥ 2`'s coordinate `c`, `8 n (c + 2)` bytes past `c_{m-1}` (entry
+`m - 1`'s `Z²`). -/
+theorem ent_of_pre (K : JacWinCfg) {m : Nat} (h2 : 2 ≤ m) (c : Nat) :
+    K.ent m c = K.ent (m - 1) 3 + 8 * K.M.n * (c + 2) := by
+  unfold JacWinCfg.ent
+  rw [show 5 * (m - 1) + c = (5 * (m - 1 - 1) + 3) + (c + 2) by omega_arith, Nat.mul_add, Nat.add_assoc]
+
+theorem pre_eq3 (K : JacWinCfg) {m : Nat} (h2 : 2 ≤ m) (h15 : m ≤ 15) : K.pre m = K.ent m 3 := by
+  unfold JacWinCfg.pre
+  simp only [show ¬ m = 1 by omega_arith, show ¬ m = 16 by omega_arith, ↓reduceIte]
+
+/-- `BackInvJ` across code that keeps the memory and the registers but `rs`. -/
+theorem BackInvJ.of_mem {rs : List Reg} (hrdi : .rdi ∉ rs) {base : Addr} {u₀ t t' : State}
+    {X Y Z : Nat → Fe C} {i : Nat} (I : BackInvJ K C base size rs u₀ X Y Z i t) (hm : t'.mem = t.mem)
+    (hk : KeepRegs rs t t') : BackInvJ K C base size rs u₀ X Y Z i t' :=
+  ⟨I.scr.of_keepRegs hk hrdi, I.keep.trans hk, by rw [hm]; exact I.unch, by rw [hm]; exact I.mod,
+    by rw [hm]; exact I.ex_lt, (tmv_congr (x := K.E.x) (t := t') (s := t) (by rw [hm])).trans I.ex,
+    fun j h1 h2 => (I.done j h1 h2).congr (by rw [hm]) (by rw [hm]),
+    fun x hx hb h => by rw [hm]; exact I.same x hx hb h⟩
+
+/-- `sub rbx, d` then `cmp rbx, k`, for `rbx = x ≥ d`. -/
+theorem subCmpRbx_ok (s : State) {x d k : Nat} (hx : x < 2 ^ 31) (hd : d ≤ x) (hd' : d < 2 ^ 31)
+    (hk : k < 2 ^ 31) (hb : s.gpr .rbx = BitVec.ofNat 64 x) :
+    WP isa (.block [.alu .sub .rbx (.imm (BitVec.ofNat 32 d)), .alu .cmp .rbx (.imm (BitVec.ofNat 32 k))]) s
+      fun s' => s'.gpr .rbx = BitVec.ofNat 64 (x - d) ∧ s'.zf = some (decide (x - d = k)) ∧
+        s'.mem = s.mem ∧ KeepRegs [.rbx] s s' := by
+  rw [show ([.alu .sub .rbx (.imm (BitVec.ofNat 32 d)), .alu .cmp .rbx (.imm (BitVec.ofNat 32 k))] : List Instr) =
+    [.alu .sub .rbx (.imm (BitVec.ofNat 32 d))] ++ [.alu .cmp .rbx (.imm (BitVec.ofNat 32 k))] from rfl,
+    WP.block_append_iff]
+  have hsub : WP isa (.block [.alu .sub .rbx (.imm (BitVec.ofNat 32 d))]) s fun s' =>
+      s'.gpr .rbx = BitVec.ofNat 64 (x - d) ∧ Keeps [.rbx] s s' := by
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some,
+      RegUpd.gpr_setReg, ite_true, Option.some.injEq, exists_eq_left', hb]
+    refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
+    · have e : (BitVec.ofNat 32 d).signExtend 64 = BitVec.ofNat 64 d := by
+        apply BitVec.eq_of_toNat_eq
+        rw [BitVec.toNat_signExtend]
+        simp [BitVec.toNat_ofNat, BitVec.msb_eq_decide]
+        split <;> omega_arith
+      rw [e]
+      apply BitVec.eq_of_toNat_eq
+      rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+      omega_arith
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
+  refine WP.mono hsub fun t ⟨bt, kt⟩ => WP.mono (cmpRbxImm_ok t (by omega_arith) hk bt)
+    fun t' ⟨zt, kt'⟩ => ⟨by rw [kt'.1 _ (by simp)]; exact bt, zt, by rw [kt'.2.1, kt.2.1],
+      ⟨fun r hr => by rw [kt'.1 r (by simp), kt.1 r hr], by rw [kt'.2.2.1, kt.2.2.1], by rw [kt'.2.2.2, kt.2.2.2]⟩⟩
+
+/-- `mov ebx, v`. -/
+theorem movRbxB_ok (s : State) {v : Nat} (hv : v < 2 ^ 32) :
+    WP isa (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 v))]) s fun s' =>
+      s'.gpr .rbx = BitVec.ofNat 64 v ∧ s'.mem = s.mem ∧ KeepRegs [.rbx] s s' := by
+  rw [WP.block_cons_iff, exec_mov32_immB]
+  refine ⟨_, rfl, WP.block_nil ⟨?_, rfl, fun r hr => ?_, rfl, rfl⟩⟩
+  · show (BitVec.ofNat 32 v).setWidth 64 = BitVec.ofNat 64 v
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+    omega_arith
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    exact RegUpd.gpr_setReg_of_ne s _ hr
+
+/-- Entry `m = 16 - i` (`3 ≤ m`) by `backStepR`, from `rbx` at `c_{m-1}`; then
+`rbx` at `c_{m-2}`, and `ZF` of `m = 3`. -/
+theorem backR_step (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {base : Addr}
+    {f : String} {body : Prog isa} (hR : K.callR = some (f, body))
+    {u₀ : State} {X Y Z : Nat → Fe C} (B : BackStartJ K C base u₀ X Y Z) {i : Nat} (hi : i < 14) {t : State}
+    (I : BackInvJ K C base size (powClob K.M.n) u₀ X Y Z i t)
+    (hbx : t.gpr .rbx = BitVec.ofNat 64 (K.ent (15 - i) 3)) :
+    WP isa (K.backStepR f body).inline t fun t' => BackInvJ K C base size (powClob K.M.n) u₀ X Y Z (i + 1) t' ∧
+      t'.gpr .rbx = BitVec.ofNat 64 (K.ent (14 - i) 3) ∧ t'.zf = some (decide (14 - i = 1)) := by
+  obtain ⟨-, hn6, -, hlow⟩ := callR_some hR
+  obtain hlm := hlow i hi
+  obtain nrbx : Reg.rbx ∉ clob K.M.n := by rw [hn6]; decide
+  obtain hrs : ∀ r ∈ clob K.M.n, r ∈ powClob K.M.n := fun _ h => mem_powClob_of_clob h
+  generalize hm : 16 - i = m at hlm
+  obtain hm3 : 3 ≤ m := by omega_arith
+  obtain hm16 : m ≤ 16 := by omega_arith
+  obtain hmi : 16 - (i + 1) = m - 1 := by omega_arith
+  obtain hm1 : 1 ≤ m := by omega_arith
+  obtain hm1' : 1 ≤ m - 1 := by omega_arith
+  obtain hm15 : m - 1 ≤ 16 := by omega_arith
+  obtain hm15' : m - 1 ≤ 15 := by omega_arith
+  obtain h15 : 15 - i = m - 1 := by omega_arith
+  rw [h15] at hbx
+  simp only [JacWinCfg.backLow, Bool.and_eq_true] at hlm
+  obtain ⟨⟨⟨⟨⟨l1, l2⟩, -⟩, l4⟩, -⟩, l6⟩ := hlm
+  rw [hn6] at l1 l2 l4 l6
+  obtain hpre : K.pre (m - 1) = K.ent (m - 1) 3 := pre_eq3 K (by omega_arith) hm15'
+  obtain hlt : K.ent m 0 < 2 ^ 31 := (lowArgs6_lt l4).1
+  obtain hlt' : K.ent (m - 1) 3 < 2 ^ 31 := by rw [ent_of_pre K (by omega_arith) 0] at hlt; omega_arith
+  obtain ⟨dxy, dxz, dyz, dxe, dye, dze⟩ := DEJ_ne hL
+  obtain ⟨Dw, Dyw, Dzw, Ew⟩ := DE_ws hL
+  obtain Ds := ws_mem Dw; have Dys := ws_mem Dyw; have Dzs := ws_mem Dzw; have Es := ws_mem Ew
+  obtain xw := ent_ws (K := K) (m := m) (c := 0) hm1 hm16 (by decide)
+  obtain yw := ent_ws (K := K) (m := m) (c := 1) hm1 hm16 (by decide)
+  obtain zS := ent_slots (K := K) (m := m) (c := 2) hm1 hm16 (by decide)
+  obtain dm := fun c (hc : c < 5) => DE_ent hL (m := m) (c := c) hm1 hm16 hc
+  obtain nd : ∀ {x}, x ∈ jwSlots K → x ∉ backW K → (∀ j, m < j → j ≤ 16 →
+      x ≠ K.ent j 0 ∧ x ≠ K.ent j 1) → wordsVal t.mem base x K.M.n = wordsVal u₀.mem base x K.M.n :=
+    fun hx h1 h3 => I.same _ hx h1 fun j hj hj' => h3 j (by omega_using [hj, hm]) hj'
+  obtain pc := pre_ne_DE hL (m := m - 1) hm1' hm15
+  obtain cS := pre_slots (K := K) (m := m - 1) hm1' hm15
+  obtain ec : wordsVal t.mem base (K.pre (m - 1)) K.M.n = wordsVal u₀.mem base (K.pre (m - 1)) K.M.n :=
+    nd cS (not_backW pc.1 pc.2.1 pc.2.2.1 pc.2.2.2) fun j hj hj' =>
+      ⟨(pre_ne_ent hL hm1' hm15 (m' := j) (by omega_using [hj, hm1]) hj').1,
+        (pre_ne_ent hL hm1' hm15 (m' := j) (by omega_using [hj, hm1]) hj').2.1⟩
+  obtain notB : ∀ c < 5, K.ent m c ∉ backW K := fun c hc =>
+    not_backW (dm c hc).1.symm (dm c hc).2.1.symm (dm c hc).2.2.1.symm (dm c hc).2.2.2.symm
+  obtain enem : ∀ c < 5, ∀ j, m < j → j ≤ 16 → K.ent m c ≠ K.ent j 0 ∧ K.ent m c ≠ K.ent j 1 :=
+    fun c hc j hj _ => ⟨ent_ne hL hm1 (by omega_using [hj, hm1]) hc (by decide) (Or.inl (by omega_using [hj])),
+      ent_ne hL hm1 (by omega_using [hj, hm1]) hc (by decide) (Or.inl (by omega_using [hj]))⟩
+  obtain ez : wordsVal t.mem base (K.ent m 2) K.M.n = wordsVal u₀.mem base (K.ent m 2) K.M.n :=
+    nd zS (notB 2 (by decide)) (enem 2 (by decide))
+  obtain ex0 : wordsVal t.mem base (K.ent m 0) K.M.n = wordsVal u₀.mem base (K.ent m 0) K.M.n :=
+    nd (ws_mem xw) (notB 0 (by decide)) (enem 0 (by decide))
+  obtain ey0 : wordsVal t.mem base (K.ent m 1) K.M.n = wordsVal u₀.mem base (K.ent m 1) K.M.n :=
+    nd (ws_mem yw) (notB 1 (by decide)) (enem 1 (by decide))
+  obtain hcm := cprod_succ Z (show 2 ≤ m by omega_arith)
+  obtain nz := cprod_ne_zero16 hC B.nz (m - 1) hm1' hm15
+  obtain ⟨tr1, tr2⟩ := trick_step hC nz (B.nz m hm1 hm16)
+  rw [← hcm] at tr1 tr2
+  obtain eo := fun c => ent_of_pre K (m := m) (by omega_arith) c
+  simp only [JacWinCfg.backStepR, progs, Code.inline]
+  -- `D.x = E.x c_{m-1}`.
+  refine WP.seq (WP.mono (slotMulR_ok hL hp hR I.scr I.mod (rfl : ArgRes t (.inl K.D.x) K.D.x)
+    (rfl : ArgRes t (.inl K.E.x) K.E.x) (argRes_inr hbx (k := 0) rfl (by rw [hpre]; rfl) (by have := (lowArgs6_lt l1).2.2; omega_arith)) (hn6 ▸ l1)
+    Dw Es cS I.ex_lt (by rw [ec]; exact (B.c _ hm1' hm15').1))
+    fun t₁ ⟨s₁, k₁, U₁, M₁, l₁, v₁, e₁⟩ => ?_)
+  obtain b₁ : t₁.gpr .rbx = BitVec.ofNat 64 (K.ent (m - 1) 3) := by rw [k₁.gpr _ nrbx, hbx]
+  obtain ex₁ := e₁ _ Es dxe.symm
+  -- `E.x = E.x Z_m`.
+  refine WP.seq (WP.mono (slotMulR_ok hL hp hR s₁ M₁ (rfl : ArgRes t₁ (.inl K.E.x) K.E.x)
+    (rfl : ArgRes t₁ (.inl K.E.x) K.E.x) (argRes_inr b₁ rfl (by rw [eo 2]; omega_arith) (by have := (lowArgs6_lt l2).2.2; omega_arith)) (hn6 ▸ l2) Ew Es zS
+    (by rw [ex₁]; exact I.ex_lt)
+    (by rw [e₁ _ zS (dm 2 (by decide)).1.symm, ez]; exact (B.z m hm1 hm16).1))
+    fun t₂ ⟨s₂, k₂, U₂, M₂, l₂, v₂, e₂⟩ => ?_)
+  obtain b₂ : t₂.gpr .rbx = BitVec.ofNat 64 (K.ent (m - 1) 3) := by rw [k₂.gpr _ nrbx, b₁]
+  obtain dx₂ := e₂ _ Ds dxe
+  -- `D.y = D.x²`.
+  refine WP.seq (WP.mono (slotMulJ_ok hL hp s₂ M₂ Dyw Ds Ds (by rw [dx₂]; exact l₁) (by rw [dx₂]; exact l₁))
+    fun t₃ ⟨s₃, k₃, U₃, M₃, l₃, v₃, e₃⟩ => ?_)
+  obtain b₃ : t₃.gpr .rbx = BitVec.ofNat 64 (K.ent (m - 1) 3) := by rw [k₃.gpr _ nrbx, b₂]
+  obtain xx₃ : wordsVal t₃.mem base (K.ent m 0) K.M.n = wordsVal u₀.mem base (K.ent m 0) K.M.n := by
+    rw [e₃ _ (ws_mem xw) (dm 0 (by decide)).2.1.symm, e₂ _ (ws_mem xw) (dm 0 (by decide)).2.2.2.symm,
+      e₁ _ (ws_mem xw) (dm 0 (by decide)).1.symm, ex0]
+  -- `X_m = X_m D.y`.
+  refine WP.seq (WP.mono (slotMulR_ok hL hp hR s₃ M₃ (argRes_inr b₃ rfl (by rw [eo 0]; omega_arith) (by have := (lowArgs6_lt l4).1; omega_arith)) (argRes_inr b₃ rfl (by rw [eo 0]; omega_arith) (by have := (lowArgs6_lt l4).1; omega_arith))
+    (rfl : ArgRes t₃ (.inl K.D.y) K.D.y) (hn6 ▸ l4) xw (ws_mem xw) Dys
+    (by rw [xx₃]; exact (B.x m hm1 hm16).1) l₃)
+    fun t₄ ⟨s₄, k₄, U₄, M₄, l₄, v₄, e₄⟩ => ?_)
+  obtain b₄ : t₄.gpr .rbx = BitVec.ofNat 64 (K.ent (m - 1) 3) := by rw [k₄.gpr _ nrbx, b₃]
+  obtain dy₄ := e₄ _ Dys (dm 0 (by decide)).2.1
+  obtain dx₄ : wordsVal t₄.mem base K.D.x K.M.n = wordsVal t₂.mem base K.D.x K.M.n := by
+    rw [e₄ _ Ds (dm 0 (by decide)).1, e₃ _ Ds dxy]
+  -- `D.z = D.y D.x`.
+  refine WP.seq (WP.mono (slotMulJ_ok hL hp s₄ M₄ Dzw Dys Ds (by rw [dy₄]; exact l₃) (by rw [dx₄, dx₂]; exact l₁))
+    fun t₅ ⟨s₅, k₅, U₅, M₅, l₅, v₅, e₅⟩ => ?_)
+  obtain b₅ : t₅.gpr .rbx = BitVec.ofNat 64 (K.ent (m - 1) 3) := by rw [k₅.gpr _ nrbx, b₄]
+  obtain yy₅ : wordsVal t₅.mem base (K.ent m 1) K.M.n = wordsVal u₀.mem base (K.ent m 1) K.M.n := by
+    rw [e₅ _ (ws_mem yw) (dm 1 (by decide)).2.2.1.symm,
+      e₄ _ (ws_mem yw) (ent_ne hL hm1 hm1 (by decide) (by decide) (Or.inr (by decide))),
+      e₃ _ (ws_mem yw) (dm 1 (by decide)).2.1.symm, e₂ _ (ws_mem yw) (dm 1 (by decide)).2.2.2.symm,
+      e₁ _ (ws_mem yw) (dm 1 (by decide)).1.symm, ey0]
+  -- `Y_m = Y_m D.z`.
+  refine WP.seq (WP.mono (slotMulR_ok hL hp hR s₅ M₅ (argRes_inr b₅ rfl (by rw [eo 1]; omega_arith) (by have := (lowArgs6_lt l6).1; omega_arith)) (argRes_inr b₅ rfl (by rw [eo 1]; omega_arith) (by have := (lowArgs6_lt l6).1; omega_arith))
+    (rfl : ArgRes t₅ (.inl K.D.z) K.D.z) (hn6 ▸ l6) yw (ws_mem yw) Dzs
+    (by rw [yy₅]; exact (B.y m hm1 hm16).1) l₅)
+    fun t₆ ⟨s₆, k₆, U₆, M₆, l₆, v₆, e₆⟩ => ?_)
+  obtain b₆ : t₆.gpr .rbx = BitVec.ofNat 64 (K.ent (m - 1) 3) := by rw [k₆.gpr _ nrbx, b₅]
+  obtain k6 := fun {x} (hx : x ∈ jwSlots K) (hb : x ∉ backW K) (h0 : x ≠ K.ent m 0) (h1 : x ≠ K.ent m 1) =>
+    keep6 (t := t) (m := m) e₁ e₂ e₃ e₄ e₅ e₆ hx hb h0 h1
+  obtain vD : tmv C K.M.n base t₁ K.D.x = Z m ^ (C.p - 2) := by
+    rw [v₁, I.ex, hm, tmv_congr ec, (B.c _ hm1' hm15').2]; exact tr1
+  obtain vE : tmv C K.M.n base t₂ K.E.x = cprod Z (m - 1) ^ (C.p - 2) := by
+    rw [v₂, tmv_congr ex₁, I.ex, hm, tmv_congr (e₁ _ zS (dm 2 (by decide)).1.symm), tmv_congr ez,
+      (B.z m hm1 hm16).2]; exact tr2
+  obtain ex₆ : wordsVal t₆.mem base K.E.x K.M.n = wordsVal t₂.mem base K.E.x K.M.n := by
+    rw [e₆ _ Es (dm 1 (by decide)).2.2.2, e₅ _ Es dze.symm, e₄ _ Es (dm 0 (by decide)).2.2.2,
+      e₃ _ Es dye.symm]
+  obtain xx₆ : wordsVal t₆.mem base (K.ent m 0) K.M.n = wordsVal t₄.mem base (K.ent m 0) K.M.n := by
+    rw [e₆ _ (ws_mem xw) (ent_ne hL hm1 hm1 (by decide) (by decide) (Or.inr (by decide))),
+      e₅ _ (ws_mem xw) (dm 0 (by decide)).2.2.1.symm]
+  obtain vDy : tmv C K.M.n base t₃ K.D.y = Z m ^ (C.p - 2) * Z m ^ (C.p - 2) := by
+    rw [v₃, tmv_congr dx₂, vD]
+  obtain vDz : tmv C K.M.n base t₅ K.D.z = Z m ^ (C.p - 2) * Z m ^ (C.p - 2) * Z m ^ (C.p - 2) := by
+    rw [v₅, tmv_congr dy₄, vDy, tmv_congr dx₄, tmv_congr dx₂, vD]
+  obtain I₆ : BackInvJ K C base size (powClob K.M.n) u₀ X Y Z (i + 1) t₆ := by
+    refine ⟨s₆, I.keep.trans ((k₁.trans (k₂.trans (k₃.trans (k₄.trans (k₅.trans k₆))))).mono hrs),
+      (I.unch.trans (U₁.trans (U₂.trans (U₃.trans (U₄.trans (U₅.trans U₆)))))).mono fun w hw => ?_, M₆,
+      by rw [ex₆]; exact l₂, by rw [hmi, tmv_congr ex₆, vE], fun j hj hj16 => ?_, fun x hx hb h3 => ?_⟩
+    · simp only [List.mem_append] at hw
+      rcases hw with hw | hw | hw | hw | hw | hw | hw <;> exact hw
+    · rcases Nat.lt_or_ge m j with hj' | hj'
+      · have tj := fun c (hc : c < 5) => DE_ent hL (m := j) (c := c) (by omega_using [hj']) hj16 hc
+        obtain nb := fun c (hc : c < 5) =>
+          not_backW (tj c hc).1.symm (tj c hc).2.1.symm (tj c hc).2.2.1.symm (tj c hc).2.2.2.symm
+        exact (I.done j (by omega_using [hj', hm]) hj16).congr
+          (k6 (ent_slots (K := K) (by omega_using [hj', hm1]) hj16 (by decide)) (nb 0 (by decide))
+            (ent_ne hL (by omega_using [hj', hm1]) hm1 (by decide) (by decide) (Or.inl (by omega_using [hj'])))
+            (ent_ne hL (by omega_using [hj', hm1]) hm1 (by decide) (by decide) (Or.inl (by omega_using [hj']))))
+          (k6 (ent_slots (K := K) (by omega_using [hj', hm1]) hj16 (by decide)) (nb 1 (by decide))
+            (ent_ne hL (by omega_using [hj', hm1]) hm1 (by decide) (by decide) (Or.inl (by omega_using [hj'])))
+            (ent_ne hL (by omega_using [hj', hm1]) hm1 (by decide) (by decide) (Or.inl (by omega_using [hj']))))
+      · obtain rfl : j = m := by omega_using [hj', hj, hmi]
+        refine ⟨by rw [xx₆]; exact l₄, l₆, ?_, ?_⟩
+        · rw [tmv_congr xx₆, v₄, tmv_congr xx₃, (B.x j hm1 hj16).2, vDy]
+        · rw [v₆, tmv_congr yy₅, (B.y j hm1 hj16).2, vDz]
+    · have hm' := h3 m (by omega_using [hmi, hm3]) hm16
+      rw [k6 hx hb hm'.1 hm'.2]
+      exact I.same x hx hb fun j hj hj' => h3 j (by omega_using [hj]) hj'
+  -- `rbx` at `c_{m-2}`, compared with `c_1`'s slot.
+  obtain hst : K.ent (m - 1) 3 = K.ent (m - 2) 3 + K.st := by
+    rw [show m - 1 = (m - 2) + 1 by omega_arith]; unfold JacWinCfg.ent JacWinCfg.st
+    rw [show 5 * (m - 2 + 1 - 1) + 3 = (5 * (m - 2 - 1) + 3) + 5 by omega_arith, Nat.mul_add, Nat.add_assoc]
+    omega_arith
+  obtain hst31 : K.st < 2 ^ 31 := by unfold JacWinCfg.st; rw [hn6]; decide
+  obtain h13 : K.ent 1 3 < 2 ^ 31 := by
+    have : K.ent 1 3 ≤ K.ent (m - 1) 3 :=
+      Nat.add_le_add_left (Nat.mul_le_mul_left _ (by omega_arith)) _
+    omega_arith
+  refine WP.mono (subCmpRbx_ok t₆ hlt' (by omega_arith) hst31 h13 b₆) fun t₇ ⟨b₇, z₇, m₇, k₇⟩ => ?_
+  refine ⟨I₆.of_mem (fun h => rdi_not_invClob' _ (mem_invClob_of_powClob h)) m₇ (k₇.mono fun r h => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h; subst h; simp [powClob]), ?_, ?_⟩
+  · rw [b₇, hst, Nat.add_sub_cancel, show m - 2 = 14 - i by omega_arith]
+  · rw [z₇, hst, Nat.add_sub_cancel]
+    congr 1
+    rw [decide_eq_decide]
+    constructor
+    · intro he
+      by_contra hne
+      exact ent_ne hL (m := m - 2) (m' := 1) (by omega_arith) (Nat.le_refl _) (by decide) (by decide)
+        (Or.inl (by omega_arith)) he
+    · intro he; rw [show m - 2 = 1 by omega_arith]
+
+/-- Entries `16` down to `3` by the loop of `normB`. -/
+theorem backR_loop (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {base : Addr}
+    {f : String} {body : Prog isa} (hR : K.callR = some (f, body))
+    {u₀ : State} {X Y Z : Nat → Fe C} (B : BackStartJ K C base u₀ X Y Z) {t : State}
+    (I : BackInvJ K C base size (powClob K.M.n) u₀ X Y Z 0 t) :
+    WP isa (Code.inline (.seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.ent 15 3)))])
+      (.loop (K.backStepR f body) .ne) : Prog isa)) t (BackInvJ K C base size (powClob K.M.n) u₀ X Y Z 14) := by
+  obtain ⟨-, hn6, -, hlow⟩ := callR_some hR
+  obtain h31 : K.ent 15 3 < 2 ^ 31 := by
+    obtain hl := hlow 0 (by decide)
+    simp only [JacWinCfg.backLow, Bool.and_eq_true] at hl
+    obtain ⟨⟨⟨⟨⟨-, -⟩, -⟩, l4⟩, -⟩, -⟩ := hl
+    rw [hn6] at l4
+    have := (lowArgs6_lt l4).1
+    have e : K.ent (16 - 0) 0 = K.ent 15 3 + 8 * K.M.n * (0 + 2) := ent_of_pre K (m := 16) (by decide) 0
+    rw [e] at this
+    omega_arith
+  simp only [Code.inline]
+  refine WP.seq (WP.mono (movRbxB_ok t (by omega_arith)) fun t₀ ⟨b₀, m₀, k₀⟩ => ?_)
+  refine countLoop_ok (n := 14) (Inv := fun j u => BackInvJ K C base size (powClob K.M.n) u₀ X Y Z (14 - j) u ∧
+      u.gpr .rbx = BitVec.ofNat 64 (K.ent (j + 1) 3))
+    (fun j u hj1 hj ⟨Iu, bu⟩ => ?_) (fun u ⟨Iu, _⟩ => Iu) (by decide)
+    ⟨I.of_mem (fun h => rdi_not_invClob' _ (mem_invClob_of_powClob h)) m₀ (k₀.mono fun r h => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h; subst h; simp [powClob]), b₀⟩
+  refine WP.mono (backR_step hL hp hC hR B (i := 14 - j) (by omega_arith) Iu
+    (by rw [show 15 - (14 - j) = j + 1 by omega_arith]; exact bu)) fun u' ⟨Iu', bu', zu'⟩ => ?_
+  refine ⟨⟨by rw [show 14 - (j - 1) = 14 - j + 1 by omega_arith]; exact Iu',
+    by rw [show j - 1 + 1 = 14 - (14 - j) by omega_arith]; exact bu'⟩, ?_⟩
+  rw [zu']
+  congr 1
+  rw [decide_eq_decide]; omega_arith
+
+/-- `normB`: the entries' `X` and `Y` by the square and the cube of their
+`Z^(p-2)`, from `c_16^(p-2)` in `E.x`, by the loop where the products are
+calls, else written out (`backJ_ok`). -/
+theorem backB_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) (hC : Law C) {base : Addr}
+    {u₀ : State} {X Y Z : Nat → Fe C} (B : BackStartJ K C base u₀ X Y Z) (hs : Scr u₀ base size)
+    (hM : ModOkW K.M size C.p u₀.mem base) (hel : wordsVal u₀.mem base K.E.x K.M.n < C.p)
+    (hev : tmv C K.M.n base u₀ K.E.x = cprod Z 16 ^ (C.p - 2)) :
+    WP isa K.normB.inline u₀ fun t => Scr t base size ∧
+      KeepRegs (powClob K.M.n) u₀ t ∧ Unch base (jwW K) u₀.mem t.mem ∧ ModOkW K.M size C.p t.mem base ∧
+      ∀ j, 1 ≤ j → j ≤ 16 → DoneJ K C base X Y Z t j := by
+  obtain hrs : ∀ r ∈ clob K.M.n, r ∈ powClob K.M.n := fun _ h => mem_powClob_of_clob h
+  unfold JacWinCfg.normB
+  split
+  · rename_i f body hR
+    obtain hl := backR_loop hL hp hC hR B (BackInvJ.start hs hM hel hev)
+    simp only [Code.inline] at hl ⊢
+    rw [WP.seq_iff] at hl
+    rw [WP.seq_iff]
+    refine WP.mono hl fun u hu => ?_
+    rw [WP.seq_iff]
+    refine WP.mono hu fun t I => ?_
+    rw [fprogB_append_iff]
+    exact WP.mono (backJ_step hL hp hC hrs B (i := 14) (by decide) I) fun t' I' => backJ_one hL hp hrs B I'
+  · exact WP.mono (backJ_ok hL hp hC B hs hM hel hev) fun t ⟨st, kt, Ut, Mt, dt⟩ => ⟨st, kt.mono hrs, Ut, Mt, dt⟩
 
 /-! ## Every `Z` one -/
 
@@ -830,7 +1258,7 @@ theorem normXY_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) 
       ModOkW K.M size C.p v.mem base → (∀ m, 1 ≤ m → m ≤ 16 → wordsVal v.mem base (K.ent m 0) K.M.n < C.p ∧
         wordsVal v.mem base (K.ent m 1) K.M.n < C.p ∧
         InvJ C (tmv C K.M.n base v (K.ent m 0)) (tmv C K.M.n base v (K.ent m 1)) 1 (pt m)) → WP isa rest v Q) :
-    WP isa (.seq (fprogB K.M K.prodOps).inline (.seq inv.inline (.seq (fprogB K.M K.normOps).inline rest))) s Q := by
+    WP isa (.seq (fprogB K.M K.prodOps).inline (.seq inv.inline (.seq K.normB.inline rest))) s Q := by
   have hn := hs.nowrap
   have h1p : (1 : Fe C) ≠ 0 := hC.one_ne_zero
   refine WP.seq (WP.mono (prodJ_ok hL hp hs hM hT) fun t I => ?_)
@@ -872,9 +1300,9 @@ theorem normXY_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) 
     · exact (hT j h1 h16).z
   obtain hev : tmv C K.M.n base u₀ K.E.x = cprod (tzJ K C base s) 16 ^ (C.p - 2) := by
     rw [vu]; exact congrArg (· ^ (C.p - 2)) (I.val 16 (by decide) (Nat.le_refl _))
-  refine WP.seq (WP.mono (backJ_ok hL hp hC B hsu Mu lu hev) fun v ⟨sv, kv, Uv, Mv, dv⟩ => ?_)
+  refine WP.seq (WP.mono (backB_ok hL hp hC B hsu Mu lu hev) fun v ⟨sv, kv, Uv, Mv, dv⟩ => ?_)
   refine hr v sv ((I.keep.mono fun r h => mem_invClob_of_powClob (mem_powClob_of_clob h)).trans (Ku.trans (kv.mono fun r h =>
-      mem_invClob_of_powClob (mem_powClob_of_clob h)))) ((I.unch.trans (Uu.trans Uv)).mono fun x hx => by
+      mem_invClob_of_powClob h))) ((I.unch.trans (Uu.trans Uv)).mono fun x hx => by
       simp only [List.mem_append] at hx ⊢; rcases hx with hx | hx | hx <;> simp [hx]) Mv fun m h1 h16 => ?_
   obtain ⟨l0, l1, v0, v1⟩ := dv m h1 h16
   refine ⟨l0, l1, ?_⟩
