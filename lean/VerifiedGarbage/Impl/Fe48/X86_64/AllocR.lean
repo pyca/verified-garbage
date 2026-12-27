@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.P256.X86_64.Ifma.Vec
 
 `Ifma.alloc`'s allocation, but a slot of the working space whose value is dead
 is used again for the next value stored, and a multiplication takes a factor
-that has no register from its slot (`evMadd52Load`), so that long blocks need
+that has no register from its slot (`evMadd52Load`, on `ymm` registers only), so that long blocks need
 fewer slots, loads and spills.
 -/
 
@@ -111,8 +111,9 @@ def ASR.stepCore (c : Cfg) (a : ASR) (op : Op) (idx : Nat) (ann : Option Nat × 
   let srcs := op.srcs
   let nexts := srcs.zip ann.2
   let dying := (nexts.filter fun e => e.2.isNone).map (·.1) |>.eraseDups
-  -- with `reuse`, a multiplication's factor that has no register is taken from its slot
-  let msrc : Option Nat := match true, op with
+  -- a multiplication's factor that has no register is taken from its slot, but on `zmm` registers, whose
+  -- products take no factor from memory in the model, it is loaded first
+  let msrc : Option Nat := match !c.z, op with
     | true, .madd _ acc x y =>
       let inSlot := fun v => (a.regOf v).isNone && (find a.slot v).isSome && !(acc == some v)
       if inSlot y && !(x == y) then some y else if inSlot x then some x else none
