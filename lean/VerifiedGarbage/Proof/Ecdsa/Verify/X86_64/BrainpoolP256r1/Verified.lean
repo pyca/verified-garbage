@@ -283,10 +283,22 @@ open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Ecdsa.Verify.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.BrainpoolP256r1
 
 theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre brainpoolp256r1S s := by
-  obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw, heldT, fitT, hdwT⟩ := h
-  refine ⟨by rw [h1, bp_combConsts, show brainpoolp256r1S.C.len = 32 from rfl]; simp only [Abi.constRegions_cons,
+  obtain ⟨h1, h2, h3, h4, h5, -, h7, hT⟩ := h
+  -- the tables' words as variables: the kernel would evaluate their lengths
+  obtain ⟨W, WT, hc, h1, held, fit, hdw, heldT, fitT, hdwT⟩ : ∃ W WT : List (BitVec 64),
+      brainpoolp256r1S.combConsts = [("VG_BRAINPOOLP256R1_COMB", W), ("VG_BRAINPOOLP256R1_COMB_TOP", WT)] ∧
+      s.rd = [⟨s.gpr .rdi, 65⟩, ⟨s.gpr .rsi, 32⟩, ⟨s.gpr .rdx, 64⟩, ⟨s.syms "VG_BRAINPOOLP256R1_COMB", 8 * W.length⟩,
+        ⟨s.syms "VG_BRAINPOOLP256R1_COMB_TOP", 8 * WT.length⟩] ∧
+      (∀ i < W.length, s.mem.readW (s.syms "VG_BRAINPOOLP256R1_COMB" + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0) ∧
+      (s.syms "VG_BRAINPOOLP256R1_COMB").toNat + 8 * W.length ≤ 2 ^ 64 ∧
+      (∀ r ∈ ([⟨s.gpr .rcx, 8192⟩, ⟨s.gpr .rsp, 8⟩] : List Region), Region.Disjoint ⟨s.syms "VG_BRAINPOOLP256R1_COMB", 8 * W.length⟩ r) ∧
+      (∀ i < WT.length, s.mem.readW (s.syms "VG_BRAINPOOLP256R1_COMB_TOP" + BitVec.ofNat 64 (8 * i)) 64 = WT.getD i 0) ∧
+      (s.syms "VG_BRAINPOOLP256R1_COMB_TOP").toNat + 8 * WT.length ≤ 2 ^ 64 ∧
+      ∀ r ∈ ([⟨s.gpr .rcx, 8192⟩, ⟨s.gpr .rsp, 8⟩] : List Region), Region.Disjoint ⟨s.syms "VG_BRAINPOOLP256R1_COMB_TOP", 8 * WT.length⟩ r :=
+    ⟨bpW, bpTW, bp_combConsts, h1, hT⟩
+  refine ⟨by rw [h1, hc, show brainpoolp256r1S.C.len = 32 from rfl]; simp only [Abi.constRegions_cons,
     Abi.constRegions_nil, List.cons_append, List.nil_append], (by rw [h2]; simp), h3, h4, h5, h7, ?_⟩
-  rw [TblsHeld, bp_combConsts, Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil]
+  rw [TblsHeld, hc, Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil]
   refine ⟨fun c hc => ?_, fun t ht => ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
     rcases hc with rfl | rfl
@@ -434,7 +446,7 @@ theorem verifyHash_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (h
       (Spec.Ecdsa.BrainpoolP256r1.verifyHashApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.brainpoolp256r1S.combConsts) (112 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP256r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP256r1) (n := 112) (verifyHash_scrubbed.body hL hI)
     ((VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 112 Spec.Ecdsa.BrainpoolP256r1.inst Impl.Ecdsa.X86_64.brainpoolp256r1S.combConsts)) (verifyHash_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_two (by decide) bpW_length bpTW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.BrainpoolP256r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP256r1 112).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash

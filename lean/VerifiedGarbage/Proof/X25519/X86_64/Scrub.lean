@@ -180,7 +180,7 @@ theorem baseIfma_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
       (Spec.X25519.x25519BaseApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) (16 + 16)) 0 :=
   X86_64.Scrub.framed_scrubKs (c := Impl.X25519.X86_64.Base.x25519BaseIfmaC) (n := 16) baseIfma_scrubbed.body
     (baseOut Impl.Ed25519.X86_64.combConsts 16) baseIfma_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one VG.Proof.Ed25519.X86_64.combWords_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem baseIfma_spSafe : (Impl.X25519.X86_64.Base.Fn.x25519BaseIfma).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.X25519.X86_64.Base.Fn.x25519BaseIfma
@@ -208,7 +208,7 @@ theorem baseAdx_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
       (Spec.X25519.x25519BaseApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) (16 + 16)) 0 :=
   X86_64.Scrub.framed_scrubKs (c := Impl.X25519.X86_64.Base.x25519BaseAdxC) (n := 16) baseAdx_scrubbed.body
     (baseOut Impl.Ed25519.X86_64.combConsts 16) baseAdx_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one VG.Proof.Ed25519.X86_64.combWords_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem baseAdx_spSafe : (Impl.X25519.X86_64.Base.Fn.x25519BaseAdx).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.X25519.X86_64.Base.Fn.x25519BaseAdx
@@ -236,7 +236,7 @@ theorem base_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
       (Spec.X25519.x25519BaseApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) (16 + 16)) 0 :=
   X86_64.Scrub.framed_scrubKs (c := Impl.X25519.X86_64.Base.x25519BaseC Impl.X25519.X86_64.baseline) (n := 16) base_scrubbed.body
     (baseOut Impl.Ed25519.X86_64.combConsts 16) base_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one VG.Proof.Ed25519.X86_64.combWords_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem base_spSafe : (Impl.X25519.X86_64.Base.Fn.x25519Base).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.X25519.X86_64.Base.Fn.x25519Base

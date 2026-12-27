@@ -2534,7 +2534,7 @@ theorem allocatedVerifyHash_scrubbed (hL : Law Spec.P256.curve) (hO : PrimeOrder
   AArch64.framed_recorded (d := 1) (K := fun n => Spec.Ecdsa.P256.inst.verifyHashContract (AArch64.abi.withConsts P256Joint.p256v.combConsts) n)
     (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P256.inst _ _)
     (allocatedVerifyHash_scrubbed.body hL hO hI hN hT) (by lit_decide) (by decide)
-    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one p256v_combWords_length (by decide)) trivial)
 
 end VG.Proof.Ecdsa.Verify.AArch64
 

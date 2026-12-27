@@ -173,7 +173,7 @@ theorem verify_scrubbed [Proof.Ed25519.X86_64.EdArith fld] (c : Proof.Sha512.X86
       spSafe := hsp } (c.level.join lv) (verifyOut Impl.Ed25519.X86_64.baseOddConsts 184)
     (verify_fill hd) (level_join_right _ _) (Nat.le_refl _) (ha := hs so hso))
     (verifyOut Impl.Ed25519.X86_64.baseOddConsts 184) hsp hf.1 (Nat.le_refl _) hf.2
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one VG.Proof.Ed25519.X86_64.baseOddWords_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem verify_spSafe (c : Proof.Sha512.X86_64.Compress) (hq : Proof.Ed25519.X86_64.VerifyMessage.EqCode fld win)
     (lv : Impl.Scrub.X86_64.VecLevel) :
@@ -426,7 +426,7 @@ theorem keyPair_scrubbed [Proof.Ed25519.X86_64.EdBase bs] (c : Proof.Sha512.X86_
     (.frame _ _ (.seq (Fill.refl _) (.seq (.call _ _ (dg_fill hd)) (Fill.refl _))))
     (level_join_right _ _) (Nat.le_refl _) (ha := hs so hso))
     (keyPairOut Impl.Ed25519.X86_64.combConsts 1632) hsp hf.1 (Nat.le_refl _) hf.2
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one VG.Proof.Ed25519.X86_64.combWords_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem keyPair_spSafe [Proof.Ed25519.X86_64.EdBase bs] (c : Proof.Sha512.X86_64.Compress)
     (lv : Impl.Scrub.X86_64.VecLevel) :

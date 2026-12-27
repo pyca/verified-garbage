@@ -350,7 +350,7 @@ theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyBrainpoolP320r1 (Spec.EcKey.BrainpoolP320r1.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.brainpoolp320r1S.combConsts) (16 + 16)) 32 :=
   X86_64.Scrub.framed_scrubKs (c := publicKeyBrainpoolP320r1) (n := 16) (publicKey_scrubbed.body hL hI)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.BrainpoolP320r1.inst 16 Impl.Ecdsa.X86_64.brainpoolp320r1S.combConsts)) (publicKey_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_two (by decide) brainpoolp320r1W_length brainpoolp320r1TW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem publicKey_spSafe : Impl.EcKey.X86_64.Fn.publicKeyBrainpoolP320r1.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.EcKey.X86_64.Fn.publicKeyBrainpoolP320r1
