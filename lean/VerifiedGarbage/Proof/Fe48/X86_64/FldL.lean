@@ -312,12 +312,6 @@ def BlkL.Ok (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat
       ArgsS P.al n 8 (if s then Ys else Y) Yl zs (cOf s) (prodK1 s a K) ∧
       (o ≠ 0 → linChkS P n X (prodK2 s a K) (stOuts (o / 32 + 32) (prodK2 s a K)) (LanesK.stR.map (rbI (o : Int))) = some ())
 
-noncomputable instance (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) :
-    (b : BlkL) → Decidable (b.Ok P n Ys Y Yl X zs K)
-  | .lin o m6 m7 is => inferInstanceAs (Decidable (linChkSK P (kmL m6 m7) n X K o is = some ()))
-  | .loop .. => inferInstanceAs (Decidable (_ ∧ _))
-  | .prod .. => inferInstanceAs (Decidable (_ ∧ _ ∧ _))
-
 theorem ldA_safe : LanesK.ldA.all (safeI .r8) = true := by decide
 theorem ldB_safe : LanesK.ldB.all (safeI .r9) = true := by decide
 theorem stR_safe : LanesK.stR.all (safeI .rdx) = true := by decide
@@ -393,20 +387,150 @@ def SeqOkL (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)
   | [] => True
   | b :: l => b.Ok P n Ys Y Yl X zs K ∧ SeqOkL P n Ys Y Yl X zs (b.ents K) l
 
-noncomputable instance SeqOkL.dec (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)) :
-    (K : List EntS) → (l : List BlkL) → Decidable (SeqOkL P n Ys Y Yl X zs K l)
-  | _, [] => inferInstanceAs (Decidable True)
-  | K, b :: l => @instDecidableAnd _ _ _ (SeqOkL.dec P n Ys Y Yl X zs (b.ents K) l)
-
 /-- From the elements `K` the blocks can run, and give the elements `K'`. -/
 structure RunL (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) (l : List BlkL)
     (K' : List EntS) : Prop where
   ok : SeqOkL P n Ys Y Yl X zs K l
   le : LeKS (seqKL K l) K'
 
+/-! ### Deciding them, the elements known evaluated after every step -/
+
+/-- The copies of the elements `K`, which are elements `i`, `i + 1`, …, where they are. -/
+noncomputable def cpR {β : Type} (K : List EntS) : Nat → (List Out → β) → β :=
+  List.rec (motive := fun _ => Nat → (List Out → β) → β) (fun _ c => c [])
+    (fun e _ ih i c => natF i fun i => ih (Nat.succ i) fun o => c (⟨e.b, e.k, [⟨i, 1, false⟩]⟩ :: o)) K
+
+theorem cpR_eq {β : Type} : ∀ (K : List EntS) (i : Nat) (c : List Out → β),
+    cpR K i c = c ((List.range K.length).map fun j => ⟨(K.getD j .zero).b, (K.getD j .zero).k, [⟨i + j, 1, false⟩]⟩)
+  | [], _, _ => rfl
+  | e :: K, i, c => by
+    show natF i (fun i => cpR K (Nat.succ i) fun o => c (⟨e.b, e.k, [⟨i, 1, false⟩]⟩ :: o)) = _
+    rw [natF_eq, cpR_eq K, List.length_cons, List.range_succ_eq_map, List.map_cons, List.map_map]
+    refine congrArg (fun l => c (_ :: l)) (List.map_congr_left fun j _ => ?_)
+    show (⟨(K.getD j .zero).b, (K.getD j .zero).k, [⟨Nat.succ i + j, 1, false⟩]⟩ : Out) = ⟨(K.getD j .zero).b, (K.getD j .zero).k, [⟨i + (j + 1), 1, false⟩]⟩
+    rw [Nat.succ_add]; rfl
+
+/-- The first `c` elements to the places and lanes `g`, the others where they are. -/
+def mvOuts (g : Nat → Nat × Nat) (c : Nat) (K : List EntS) : List Out :=
+  cpOuts (fun i => if i < c then g i else ((K.getD i .zero).b, (K.getD i .zero).k)) (max c K.length)
+
+/-- `k` of `mvOuts g c K`, without counting to each element. -/
+noncomputable def mvF {β : Type} (g : Nat → Nat × Nat) (c : Nat) (K : List EntS) (k : List Out → β) : β :=
+  bif Nat.ble c K.length then cpR (K.drop c) c fun o => k (cpOuts g c ++ o) else k (mvOuts g c K)
+
+theorem mvF_eq {β : Type} {g : Nat → Nat × Nat} {c : Nat} {K : List EntS} {k : List Out → β} : mvF g c K k = k (mvOuts g c K) := by
+  unfold mvF
+  cases h : Nat.ble c K.length with
+  | false => rfl
+  | true =>
+    have h := Nat.ble_eq.mp h
+    rw [Bool.cond_true, cpR_eq]
+    refine congrArg k ?_
+    unfold mvOuts cpOuts
+    rw [Nat.max_eq_right h]
+    apply List.ext_getElem?
+    intro i
+    by_cases hi : i < c
+    · rw [List.getElem?_append_left (by rw [List.length_map, List.length_range]; exact hi), List.getElem?_map, List.getElem?_map, List.getElem?_range hi,
+        List.getElem?_range (Nat.lt_of_lt_of_le hi h), Option.map_some, Option.map_some]
+      simp only [hi, ite_true]
+    · have hi := Nat.le_of_not_lt hi
+      rw [List.getElem?_append_right (by rw [List.length_map, List.length_range]; exact hi), List.length_map, List.length_range, List.getElem?_map,
+        List.getElem?_map, List.length_drop]
+      by_cases hl : i < K.length
+      · rw [List.getElem?_range (by omega), List.getElem?_range hl, Option.map_some, Option.map_some]
+        simp only [Nat.not_lt.mpr hi, ite_false, List.getD_eq_getElem?_getD, List.getElem?_drop, Nat.add_sub_cancel' hi]
+      · rw [List.getElem?_eq_none (by rw [List.length_range]; omega), List.getElem?_eq_none (by rw [List.length_range]; omega)]; rfl
+
+/-- `k` of the elements `K` after `is`, which moves the first `c` to the places `g`, if its checks hold; of `K` if `z` is 0. -/
+noncomputable def mvK (P : Par) (n X z : Nat) (g : Nat → Nat × Nat) (c : Nat) (is : List Instr) (K : List EntS) (k : List EntS → Bool) : Bool :=
+  bif Nat.beq z 0 then k K else mvF g c K fun o => Option.rec false (fun _ => outF K o k) (linChkS P n X K o is)
+
+theorem mvK_iff {P : Par} {n X z : Nat} {g : Nat → Nat × Nat} {c : Nat} {is : List Instr} {K : List EntS} {k : List EntS → Bool} :
+    mvK P n X z g c is K k = true ↔
+      (z ≠ 0 → linChkS P n X K (mvOuts g c K) is = some ()) ∧ k (if z = 0 then K else outKS K (mvOuts g c K)) = true := by
+  unfold mvK
+  by_cases h : z = 0
+  · rw [Nat.beq_eq.mpr h, ite_eq_left h]
+    exact ⟨fun h' => ⟨fun h'' => absurd h h'', h'⟩, fun h => h.2⟩
+  · rw [show Nat.beq z 0 = false from Bool.eq_false_iff.mpr fun e => h (Nat.beq_eq.mp e), ite_eq_right h, Bool.cond_false, mvF_eq, outF_eq]
+    cases linChkS P n X K (mvOuts g c K) is with
+    | none => exact ⟨fun h => (nomatch h), fun h' => (nomatch h'.1 h)⟩
+    | some _ => exact ⟨fun h => ⟨fun _ => rfl, h⟩, fun h => h.2⟩
+
+/-- The checks of a product through slots, of the elements `K` (its factors `c`, the second from place `y`; `ok` the check of its
+arguments), and of what `k` checks of the elements it gives, the results `one` first. -/
+noncomputable def prodF (P : Par) (n X c y : Nat) (one : List EntS) (ok : List EntS → Bool) (a o : Nat) (ld st : List Instr) (K : List EntS)
+    (k : List EntS → Bool) : Bool :=
+  mvK P n X a (fun i => (if i < 4 then 0 else y, i % 4)) c ld K fun K₁ => bif ok K₁ then
+    forceK (one ++ K₁.drop c) fun K₂ => mvK P n X o (fun i => (Nat.add (Nat.div o 32) 32, i)) 4 st K₂ k else false
+
+theorem stOuts_eq {K one R : List EntS} (h : K = one ++ R) (h4 : one.length = 4) (o : Nat) :
+    mvOuts (fun i => (Nat.add (Nat.div o 32) 32, i)) 4 K = stOuts (o / 32 + 32) K := by
+  unfold mvOuts stOuts
+  rw [Nat.max_eq_right (by rw [h, List.length_append]; omega)]
+  rfl
+
+theorem prodF_iff {P : Par} {n X c y : Nat} {one : List EntS} {ok : List EntS → Bool} {a o : Nat} {ld st : List Instr} {K K₁ : List EntS}
+    {k : List EntS → Bool} (h4 : one.length = 4)
+    (hK₁ : K₁ = if a = 0 then K else outKS K (mvOuts (fun i => (if i < 4 then 0 else y, i % 4)) c K)) :
+    prodF P n X c y one ok a o ld st K k = true ↔
+      ((a ≠ 0 → linChkS P n X K (mvOuts (fun i => (if i < 4 then 0 else y, i % 4)) c K) ld = some ()) ∧ ok K₁ = true ∧
+        (o ≠ 0 → linChkS P n X (one ++ K₁.drop c) (stOuts (o / 32 + 32) (one ++ K₁.drop c)) st = some ())) ∧
+        k (if o = 0 then one ++ K₁.drop c else outKS (one ++ K₁.drop c) (stOuts (o / 32 + 32) (one ++ K₁.drop c))) = true := by
+  unfold prodF
+  rw [mvK_iff, ← hK₁]
+  cases ok K₁ with
+  | false => exact ⟨fun h => (nomatch h.2), fun h => (nomatch h.1.2.1)⟩
+  | true =>
+    rw [Bool.cond_true, forceK_eq, mvK_iff, stOuts_eq rfl h4]
+    exact ⟨fun h => ⟨⟨h.1, rfl, h.2.1⟩, h.2.2⟩, fun h => ⟨h.1.1, h.1.2.2, h.2⟩⟩
+
+/-- Whether the checks of a block of the elements `K` hold, and `k` of those after it. -/
+noncomputable def BlkL.okF (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) (b : BlkL)
+    (k : List EntS → Bool) : Bool :=
+  BlkL.rec (fun o m6 m7 is => Option.rec false (fun _ => outF K o k) (linChkSK P (kmL m6 m7) n X K o is))
+    (fun o m6 m7 body => bif body.all (safeI .r11) then
+      Option.rec false (fun _ => outF K o k) (linChkSK P (kmL m6 m7) n X K o (unroll body)) else false)
+    (fun s a b o => prodF P n X (cOf s) 8 one4S (fun K => decide (ArgsS P.al n 8 (if s then Ys else Y) Yl zs (cOf s) K)) a o (ldR s a b)
+      (LanesK.stR.map (rbI (o : Int))) K k) b
+
+theorem okF_lin {β : Type} {a : Option Unit} {b : β} {k : β → Bool} :
+    (Option.rec false (fun _ => k b) a : Bool) = true ↔ a = some () ∧ k b = true := by
+  cases a with
+  | none => exact ⟨fun h => (nomatch h), fun h => (nomatch h.1)⟩
+  | some _ => exact ⟨fun h => ⟨rfl, h⟩, fun h => h.2⟩
+
+theorem BlkL.okF_iff {P : Par} {n : Nat} {Ys Y Yl : Int} {X : Nat} {zs : List (Nat × Nat)} {K : List EntS} {k : List EntS → Bool} :
+    ∀ {b : BlkL}, b.okF P n Ys Y Yl X zs K k = true ↔ b.Ok P n Ys Y Yl X zs K ∧ k (b.ents K) = true
+  | .lin o m6 m7 is => by
+    show (Option.rec false (fun _ => outF K o k) (linChkSK P (kmL m6 m7) n X K o is) : Bool) = true ↔ _
+    rw [outF_eq]; exact okF_lin
+  | .loop o m6 m7 body => by
+    show (bif body.all (safeI .r11) then
+      (Option.rec false (fun _ => outF K o k) (linChkSK P (kmL m6 m7) n X K o (unroll body)) : Bool) else false) = true ↔ _
+    rw [outF_eq]
+    refine ⟨fun h => ?_, fun h => ?_⟩
+    · obtain ⟨h₁, h₂⟩ := bif_true h
+      exact ⟨⟨h₁, (okF_lin.1 h₂).1⟩, (okF_lin.1 h₂).2⟩
+    · rw [h.1.1]; exact okF_lin.2 ⟨h.1.2, h.2⟩
+  | .prod s a b o => (prodF_iff rfl rfl).trans (and_congr_left' (and_congr_right' (and_congr_left' decide_eq_true_iff)))
+
+/-- The checks of a program. The kernel would otherwise evaluate the elements after a block from all the blocks before it, whenever
+it looks at one. -/
+noncomputable def runB (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)) (K' : List EntS) (l : List BlkL) :
+    List EntS → Bool :=
+  List.rec (motive := fun _ => List EntS → Bool) (fun K => decide (LeKS K K')) (fun b _ ih K => b.okF P n Ys Y Yl X zs K ih) l
+
+theorem runB_iff {P : Par} {n : Nat} {Ys Y Yl : Int} {X : Nat} {zs : List (Nat × Nat)} {K' : List EntS} : ∀ {l : List BlkL} {K : List EntS},
+    runB P n Ys Y Yl X zs K' l K = true ↔ RunL P n Ys Y Yl X zs K l K'
+  | [], _ => ⟨fun h => ⟨trivial, of_decide_eq_true h⟩, fun h => decide_eq_true h.le⟩
+  | _ :: l, _ => (BlkL.okF_iff (k := runB P n Ys Y Yl X zs K' l)).trans
+    ⟨fun h => ⟨⟨h.1, (runB_iff.1 h.2).ok⟩, (runB_iff.1 h.2).le⟩, fun h => ⟨h.ok.1, runB_iff.2 ⟨h.ok.2, h.le⟩⟩⟩
+
 noncomputable instance (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) (l : List BlkL)
     (K' : List EntS) : Decidable (RunL P n Ys Y Yl X zs K l K') :=
-  decidable_of_iff (SeqOkL P n Ys Y Yl X zs K l ∧ LeKS (seqKL K l) K') ⟨fun ⟨a, b⟩ => ⟨a, b⟩, fun ⟨a, b⟩ => ⟨a, b⟩⟩
+  decidable_of_iff (runB P n Ys Y Yl X zs K' l K = true) runB_iff
 
 section
 variable {m : Nat} [NeZero m] {U : Nat} {P : Par} {n : Nat} {Ys Y Yl : Int} {X : Nat} {zs : List (Nat × Nat)}
