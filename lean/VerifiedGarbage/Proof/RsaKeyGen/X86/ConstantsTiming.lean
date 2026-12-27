@@ -189,7 +189,7 @@ theorem subtract_raw (w : Nat) :
       (VG.X86.Taint.Agree (roundTaint [.edi])) :=
   erased_relCT (VG.Impl.RsaKeyGen.X86.Constants.subtract w) (VG.Impl.Mont.X86.Dynamic.chainW .sbb 1 0 0 0)
     (.seq (roundTaint [.edi]) (.block [])
-      (.seq (roundTaint [.edi, .ebp]) (.block []) (.loop (roundTaint [.edi, .ebp]) (.block []))))
+      (.seq (roundTaint [.edi, .edx]) (.block []) (.loop (roundTaint [.edi, .edx]) (.block []))))
     (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by decide +kernel)
 
 theorem plainOne_pair {g : Geometry} (v : g.Valid) {capacity : Nat} {p : BitVec 32} :

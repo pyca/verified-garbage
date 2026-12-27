@@ -455,7 +455,7 @@ theorem halfStep_ok {t : State} {W : Addr} {L x : Nat} (S : Scr t W L) (bp : Ptr
   have pointer : t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * (x / 4)) := by
     rw [ptr_edi S bp (by omega_using [fit])]; congr 2; omega_using [aligned]
   unfold halfStep
-  refine WP.block_append (WP.mono (VG.Proof.RsaKeyGen.X86.HalfPass.step_ok (src := 0) (out := 0) S pointer
+  refine WP.block_append (WP.mono (VG.Proof.RsaKeyGen.X86.HalfPass.stepE_ok (src := 0) (out := 0) S pointer
     (by omega_using [fit]) (by omega_using [fit]) mask) fun a ⟨O, V, K⟩ => ?_)
   refine wp_addS rfl fun b B _ => wp_subZ rfl fun u U Z => WP.block_nil ?_
   rw [index] at O V

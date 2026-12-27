@@ -8,150 +8,134 @@ vg_dsa_shape_p_384:
 	mov esi, DWORD PTR [edi+8192]
 	mov ebx, esi
 	add ebx, 380
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 384
 20:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+448], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 20b
 	mov eax, 0
-	mov ebp, edi
-21:
-	mov DWORD PTR [ebp+6272], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+21:
+	mov DWORD PTR [edx+6656], eax
+	add edx, 4
+	cmp edx, edi
 	jne 21b
 	mov eax, -2147483648
 	mov DWORD PTR [edi+6396], eax
 	mov ecx, 0
-	mov ebp, edi
-22:
-	mov eax, DWORD PTR [ebp+64]
-	mov edx, 0
-	cmp edx, ecx
-	sbb eax, DWORD PTR [ebp+6272]
-	sbb ecx, ecx
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+22:
+	mov eax, DWORD PTR [edx+448]
+	add ecx, ecx
+	sbb eax, DWORD PTR [edx+6656]
+	sbb ecx, ecx
+	add edx, 4
+	cmp edx, edi
 	jne 22b
 	mov eax, ecx
 	xor eax, -1
 	mov ebx, eax
 	mov eax, 0
-	mov ebp, edi
-23:
-	mov DWORD PTR [ebp+6272], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+23:
+	mov DWORD PTR [edx+6656], eax
+	add edx, 4
+	cmp edx, edi
 	jne 23b
 	mov eax, 1
 	mov DWORD PTR [edi+6400], eax
 	mov ecx, 0
-	mov ebp, edi
-24:
-	mov eax, DWORD PTR [ebp+64]
-	mov edx, 0
-	cmp edx, ecx
-	sbb eax, DWORD PTR [ebp+6272]
-	sbb ecx, ecx
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+24:
+	mov eax, DWORD PTR [edx+448]
+	add ecx, ecx
+	sbb eax, DWORD PTR [edx+6656]
+	sbb ecx, ecx
+	add edx, 4
+	cmp edx, edi
 	jne 24b
 	mov eax, ecx
 	and eax, ebx
 	mov edx, eax
 	mov DWORD PTR [edi+32], edx
 	mov eax, 0
-	mov ebp, edi
-25:
-	mov DWORD PTR [ebp+6272], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+25:
+	mov DWORD PTR [edx+6656], eax
+	add edx, 4
+	cmp edx, edi
 	jne 25b
 	mov eax, -2147483648
 	mov DWORD PTR [edi+6524], eax
 	mov ecx, 0
-	mov ebp, edi
-26:
-	mov eax, DWORD PTR [ebp+64]
-	mov edx, 0
-	cmp edx, ecx
-	sbb eax, DWORD PTR [ebp+6272]
-	sbb ecx, ecx
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+26:
+	mov eax, DWORD PTR [edx+448]
+	add ecx, ecx
+	sbb eax, DWORD PTR [edx+6656]
+	sbb ecx, ecx
+	add edx, 4
+	cmp edx, edi
 	jne 26b
 	mov eax, ecx
 	xor eax, -1
 	mov ebx, eax
 	mov eax, 0
-	mov ebp, edi
-27:
-	mov DWORD PTR [ebp+6272], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+27:
+	mov DWORD PTR [edx+6656], eax
+	add edx, 4
+	cmp edx, edi
 	jne 27b
 	mov eax, 1
 	mov DWORD PTR [edi+6528], eax
 	mov ecx, 0
-	mov ebp, edi
-28:
-	mov eax, DWORD PTR [ebp+64]
-	mov edx, 0
-	cmp edx, ecx
-	sbb eax, DWORD PTR [ebp+6272]
-	sbb ecx, ecx
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+28:
+	mov eax, DWORD PTR [edx+448]
+	add ecx, ecx
+	sbb eax, DWORD PTR [edx+6656]
+	sbb ecx, ecx
+	add edx, 4
+	cmp edx, edi
 	jne 28b
 	mov eax, ecx
 	and eax, ebx
 	mov edx, eax
 	mov DWORD PTR [edi+36], edx
 	mov eax, 0
-	mov ebp, edi
-29:
-	mov DWORD PTR [ebp+6272], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+29:
+	mov DWORD PTR [edx+6656], eax
+	add edx, 4
+	cmp edx, edi
 	jne 29b
 	mov eax, -2147483648
 	mov DWORD PTR [edi+6652], eax
 	mov ecx, 0
-	mov ebp, edi
-210:
-	mov eax, DWORD PTR [ebp+64]
-	mov edx, 0
-	cmp edx, ecx
-	sbb eax, DWORD PTR [ebp+6272]
-	sbb ecx, ecx
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+210:
+	mov eax, DWORD PTR [edx+448]
+	add ecx, ecx
+	sbb eax, DWORD PTR [edx+6656]
+	sbb ecx, ecx
+	add edx, 4
+	cmp edx, edi
 	jne 210b
 	mov eax, ecx
 	xor eax, -1

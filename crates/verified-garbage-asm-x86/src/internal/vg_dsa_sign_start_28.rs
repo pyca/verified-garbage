@@ -11,37 +11,37 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_sign_start_28() {
     core::arch::naked_asm!(
-        r#".base64 "i7cEIAAAifODwxiJ/Q=="
+        r#".base64 "i7cEIAAAifODwxiJ+oPqHA=="
 20:
-.base64 "iwMPyIlFQIPrBIPFBIn6g8IcOdU="
+.base64 "iwMPyIlCXIPrBIPCBDn6"
 jne 20b
-.base64 "uAAAAACJR1y4AAAAAIn9"
+.base64 "uAAAAACJR1y4AAAAAIn6g+og"
 21:
-.base64 "iYU4AgAAg8UEifqDwiA51Q=="
+.base64 "iYJYAgAAg8IEOfo="
 jne 21b
-.base64 "uAIAAACJhzgCAAC5AAAAAIn9"
+.base64 "uAIAAACJhzgCAAC5AAAAAIn6g+og"
 22:
-.base64 "i0VAugAAAAA5yhuFOAIAAImF8AEAABnJg8UEifqDwiA51Q=="
+.base64 "i0JgAckbglgCAACJghACAAAZyYPCBDn6"
 jne 22b
-.base64 "if6BxkA6AAC5/////4nzg8MYif0="
+.base64 "if6BxkA6AAC5/////4nzg8MYifqD6hw="
 23:
-.base64 "i4XwAQAAIcgPyIkDg+sEg8UEifqDwhw51Q=="
+.base64 "i4IMAgAAIcgPyIkDg+sEg8IEOfo="
 jne 23b
-.base64 "i7cEIAAAifODwxiJ/Q=="
+.base64 "i7cEIAAAifODwxiJ+oPqHA=="
 24:
-.base64 "iwMPyIlFQIPrBIPFBIn6g8IcOdU="
+.base64 "iwMPyIlCXIPrBIPCBDn6"
 jne 24b
-.base64 "uAAAAACJR1yLtxggAACJ84PDGIn9"
+.base64 "uAAAAACJR1yLtxggAACJ84PDGIn6g+oc"
 25:
-.base64 "iwMPyImFqAEAAIPrBIPFBIn6g8IcOdU="
+.base64 "iwMPyImCxAEAAIPrBIPCBDn6"
 jne 25b
-.base64 "uAAAAACJh8QBAAC5AAAAAIn9"
+.base64 "uAAAAACJh8QBAAC5AAAAAIn6g+og"
 26:
-.base64 "i4WoAQAAugAAAAA5yhtFQBnJg8UEifqDwiA51Q=="
+.base64 "i4LIAQAAAckbQmAZyYPCBDn6"
 jne 26b
-.base64 "iciJw7kAAAAAif0="
+.base64 "iciJw7kAAAAAifqD6iA="
 27:
-.base64 "C42oAQAAg8UEifqDwiA51Q=="
+.base64 "C4rIAQAAg8IEOfo="
 jne 27b
 .base64 "icq5AAAAACnRGdIh2ouHNCAAACHQiYc0IAAAww=="
 .p2align 6"#,

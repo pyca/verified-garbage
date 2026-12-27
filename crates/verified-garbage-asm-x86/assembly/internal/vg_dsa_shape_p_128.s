@@ -8,40 +8,36 @@ vg_dsa_shape_p_128:
 	mov esi, DWORD PTR [edi+8192]
 	mov ebx, esi
 	add ebx, 124
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 128
 20:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+192], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 128
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 20b
 	mov eax, 0
-	mov ebp, edi
-21:
-	mov DWORD PTR [ebp+2176], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 128
-	cmp ebp, edx
+	sub edx, 128
+21:
+	mov DWORD PTR [edx+2304], eax
+	add edx, 4
+	cmp edx, edi
 	jne 21b
 	mov eax, -2147483648
 	mov DWORD PTR [edi+2300], eax
 	mov ecx, 0
-	mov ebp, edi
-22:
-	mov eax, DWORD PTR [ebp+64]
-	mov edx, 0
-	cmp edx, ecx
-	sbb eax, DWORD PTR [ebp+2176]
-	sbb ecx, ecx
-	add ebp, 4
 	mov edx, edi
-	add edx, 128
-	cmp ebp, edx
+	sub edx, 128
+22:
+	mov eax, DWORD PTR [edx+192]
+	add ecx, ecx
+	sbb eax, DWORD PTR [edx+2304]
+	sbb ecx, ecx
+	add edx, 4
+	cmp edx, edi
 	jne 22b
 	mov eax, ecx
 	xor eax, -1

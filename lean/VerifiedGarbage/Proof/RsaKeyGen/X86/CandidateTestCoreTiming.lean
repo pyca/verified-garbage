@@ -157,7 +157,7 @@ theorem less_trace (w src modulus : Nat) :
   erased_relCT (VG.Impl.Dsa.X86.lessThan w src modulus) (VG.Impl.Dsa.X86.lessThan 1 0 0)
     (.seq (roundTaint [.edi]) (.block [])
       (.seq (roundTaint [.edi])
-        (.seq (roundTaint [.edi, .ebp]) (.block []) (.loop (roundTaint [.edi, .ebp]) (.block []))) (.block [])))
+        (.seq (roundTaint [.edi, .edx]) (.block []) (.loop (roundTaint [.edi, .edx]) (.block []))) (.block [])))
     (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by decide +kernel)
 
 theorem code_trace (w src modulus : Nat) :

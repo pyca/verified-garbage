@@ -35,64 +35,101 @@ namespace VG.Proof.Mont.X86
 
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic VG.Proof.Mont
 
-/-- `u'` is `u` but for `ebp`, `edx` and the flags. -/
-def LoopRegs (u u' : State) : Prop :=
-  u'.mem = u.mem ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧ ∀ r, r ≠ .ebp → r ≠ .edx → u'.gpr r = u.gpr r
+/-- `u'` is `u` but for the loop's register `r` and the flags. -/
+def LoopRegs (r : Reg) (u u' : State) : Prop :=
+  u'.mem = u.mem ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧ ∀ q, q ≠ r → u'.gpr q = u.gpr q
 
 /-- An invariant the loop's own instructions keep. -/
-def LoopStable (P : Nat → State → Prop) : Prop :=
-  ∀ j u u', P j u → LoopRegs u u' → P j u'
+def LoopStable (r : Reg) (P : Nat → State → Prop) : Prop :=
+  ∀ j u u', P j u → LoopRegs r u u' → P j u'
 
-theorem LoopRegs.of_upd_ebp {u u' : State} {v : BitVec 32} (h : Upd u u' .ebp v) : LoopRegs u u' :=
+theorem LoopRegs.of_upd {r : Reg} {u u' : State} {v : BitVec 32} (h : Upd u u' r v) : LoopRegs r u u' :=
+  ⟨h.mem, h.rd, h.wr, fun q h₁ => h.other q h₁⟩
+
+theorem LoopRegs.of_fupd {r : Reg} {u u' : State} (h : Fupd u u') : LoopRegs r u u' :=
+  ⟨h.mem, h.rd, h.wr, fun q _ => by rw [h.gpr]⟩
+
+theorem LoopRegs.trans {r : Reg} {u₁ u₂ u₃ : State} (h₁ : LoopRegs r u₁ u₂) (h₂ : LoopRegs r u₂ u₃) :
+    LoopRegs r u₁ u₃ :=
+  ⟨h₂.1.trans h₁.1, h₂.2.1.trans h₁.2.1, h₂.2.2.1.trans h₁.2.2.1,
+    fun q a => (h₂.2.2.2 q a).trans (h₁.2.2.2 q a)⟩
+
+/-- `u'` is `u` but for `ebp`, `edx` and the flags: the loops of DSA's
+parameter generation (`Impl/Dsa/X86/Generation.lean`), which keep `ebp`. -/
+def LoopRegsE (u u' : State) : Prop :=
+  u'.mem = u.mem ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧ ∀ r, r ≠ .ebp → r ≠ .edx → u'.gpr r = u.gpr r
+
+/-- An invariant `LoopRegsE` keeps. -/
+def LoopStableE (P : Nat → State → Prop) : Prop :=
+  ∀ j u u', P j u → LoopRegsE u u' → P j u'
+
+theorem LoopRegsE.of_upd_ebp {u u' : State} {v : BitVec 32} (h : Upd u u' .ebp v) : LoopRegsE u u' :=
   ⟨h.mem, h.rd, h.wr, fun r h₁ _ => h.other r h₁⟩
 
-theorem LoopRegs.of_upd_edx {u u' : State} {v : BitVec 32} (h : Upd u u' .edx v) : LoopRegs u u' :=
+theorem LoopRegsE.of_upd_edx {u u' : State} {v : BitVec 32} (h : Upd u u' .edx v) : LoopRegsE u u' :=
   ⟨h.mem, h.rd, h.wr, fun r _ h₂ => h.other r h₂⟩
 
-theorem LoopRegs.of_fupd {u u' : State} (h : Fupd u u') : LoopRegs u u' :=
+theorem LoopRegsE.of_fupd {u u' : State} (h : Fupd u u') : LoopRegsE u u' :=
   ⟨h.mem, h.rd, h.wr, fun r _ _ => by rw [h.gpr]⟩
 
-theorem LoopRegs.trans {u₁ u₂ u₃ : State} (h₁ : LoopRegs u₁ u₂) (h₂ : LoopRegs u₂ u₃) : LoopRegs u₁ u₃ :=
+theorem LoopRegsE.trans {u₁ u₂ u₃ : State} (h₁ : LoopRegsE u₁ u₂) (h₂ : LoopRegsE u₂ u₃) : LoopRegsE u₁ u₃ :=
   ⟨h₂.1.trans h₁.1, h₂.2.1.trans h₁.2.1, h₂.2.2.1.trans h₁.2.2.1,
     fun r a b => (h₂.2.2.2 r a b).trans (h₁.2.2.2 r a b)⟩
 
-/-- The loop: `body` runs for `j = 0, …, k - 1` with `ebp = edi + 4 j`,
-taking the invariant from `P j` to `P (j + 1)` and keeping `ebp` and `edi`. -/
-theorem wordLoop_ok {s : State} {k : Nat} {body : List Instr} (P : Nat → State → Prop)
-    {Q : State → Prop} (hk : 0 < k) (hk32 : 4 * k < 2 ^ 32) (hst : LoopStable P) (h0 : P 0 s)
-    (hbody : ∀ j < k, ∀ t, P j t → t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * j) →
-      WP isa (.block body) t fun u => P (j + 1) u ∧ u.gpr .ebp = t.gpr .ebp ∧ u.gpr .edi = t.gpr .edi)
+/-- The loop's register at word `j` of `k`: `r = edi - 4 k + 4 j`. -/
+abbrev At (r : Reg) (k j : Nat) (t : State) : Prop :=
+  t.gpr r + BitVec.ofNat 32 (4 * k) = t.gpr .edi + BitVec.ofNat 32 (4 * j)
+
+theorem at_succ (r e : BitVec 32) {k j : Nat} (h : r + BitVec.ofNat 32 (4 * k) = e + BitVec.ofNat 32 (4 * j)) :
+    r + 4 + BitVec.ofNat 32 (4 * k) = e + BitVec.ofNat 32 (4 * (j + 1)) := by
+  rw [BitVec.add_assoc, BitVec.add_comm 4, ← BitVec.add_assoc, h, row_ebp]
+
+theorem at_zf (r e : BitVec 32) {k j : Nat} (hj : j < k) (hk : 4 * k < 2 ^ 32)
+    (h : r + BitVec.ofNat 32 (4 * k) = e + BitVec.ofNat 32 (4 * j)) :
+    (r + 4 - e == 0) = decide (j + 1 = k) := by
+  have : r = e + BitVec.ofNat 32 (4 * j) - BitVec.ofNat 32 (4 * k) := by rw [← h, BitVec.add_sub_cancel]
+  subst this
+  have := row_zf (e - BitVec.ofNat 32 (4 * k)) hj hk
+  rw [← this]
+  congr 1
+  rw [BitVec.sub_add_cancel]
+  simp only [BitVec.sub_eq_add_neg]
+  ac_rfl
+
+/-- The loop: `body` runs for `j = 0, …, k - 1` with `r = edi - 4 k + 4 j`,
+taking the invariant from `P j` to `P (j + 1)` and keeping `r` and `edi`. -/
+theorem wordLoop_ok {s : State} {k : Nat} {body : List Instr} {r : Reg} (P : Nat → State → Prop)
+    {Q : State → Prop} (hr : r ≠ .edi) (hk : 0 < k) (hk32 : 4 * k < 2 ^ 32) (hst : LoopStable r P) (h0 : P 0 s)
+    (hbody : ∀ j < k, ∀ t, P j t → At r k j t →
+      WP isa (.block body) t fun u => P (j + 1) u ∧ u.gpr r = t.gpr r ∧ u.gpr .edi = t.gpr .edi)
     (hQ : ∀ u, P k u → Q u) :
-    WP isa (wordLoop k body) s Q := by
+    WP isa (wordLoop k body r) s Q := by
   unfold wordLoop
-  refine WP.seq (wp_movS rfl fun s₁ u₁ _ => WP.block_nil ?_)
-  obtain p₁ : P 0 s₁ := hst _ _ _ h0 (.of_upd_ebp u₁)
-  obtain e₁ : s₁.gpr .ebp = s₁.gpr .edi + BitVec.ofNat 32 (4 * 0) := by
-    rw [u₁.gpr, u₁.other _ (by decide)]; exact (BitVec.add_zero _).symm
-  refine WP.loop (M := isa) (fun m t => ∃ j, m = k - j ∧ j < k ∧ P j t ∧
-      t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * j)) ?_ k s₁ ⟨0, rfl, hk, p₁, e₁⟩
+  refine WP.seq (wp_movS rfl fun s₁ u₁ _ => wp_subS rfl fun s₂ u₂ _ => WP.block_nil ?_)
+  obtain p₂ : P 0 s₂ := hst _ _ _ (hst _ _ _ h0 (.of_upd u₁)) (.of_upd u₂)
+  obtain e₂ : At r k 0 s₂ := by
+    show s₂.gpr r + _ = s₂.gpr .edi + _
+    rw [u₂.gpr, u₁.gpr, u₂.other _ hr.symm, u₁.other _ hr.symm, BitVec.sub_add_cancel]
+    exact (BitVec.add_zero _).symm
+  refine WP.loop (M := isa) (fun m t => ∃ j, m = k - j ∧ j < k ∧ P j t ∧ At r k j t) ?_ k s₂ ⟨0, rfl, hk, p₂, e₂⟩
   rintro m t ⟨j, rfl, hj, pj, ej⟩
   refine WP.block_append (WP.mono (hbody j hj t pj ej) fun u ⟨pu, eu, du⟩ => ?_)
   refine wp_addS rfl fun u₂ v₂ _ => ?_
-  refine wp_movS rfl fun u₃ v₃ _ => ?_
-  refine wp_addS rfl fun u₄ v₄ _ => ?_
-  refine wp_cmpS rfl fun u₅ f₅ z₅ => WP.block_nil ?_
-  obtain R : LoopRegs u u₅ :=
-    ((((LoopRegs.of_upd_ebp v₂).trans (.of_upd_edx v₃)).trans (.of_upd_edx v₄)).trans (.of_fupd f₅))
-  obtain p₅ : P (j + 1) u₅ := hst _ _ _ pu R
-  obtain edi₅ : u₅.gpr .edi = t.gpr .edi := by rw [R.2.2.2 _ (by decide) (by decide), du]
-  obtain ebp₄ : u₄.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * j) + 4 := by
-    rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr, eu, ej]
-  obtain edx₄ : u₄.gpr .edx = t.gpr .edi + BitVec.ofNat 32 (4 * k) := by
-    rw [v₄.gpr, v₃.gpr, v₂.other _ (by decide), du]
-  obtain ebp₅ : u₅.gpr .ebp = u₅.gpr .edi + BitVec.ofNat 32 (4 * (j + 1)) := by
-    rw [edi₅, f₅.gpr, ebp₄, row_ebp]
-  rw [ebp₄, edx₄, row_zf _ hj hk32] at z₅
+  refine wp_cmpS rfl fun u₃ f₃ z₃ => WP.block_nil ?_
+  obtain R : LoopRegs r u u₃ := (LoopRegs.of_upd v₂).trans (.of_fupd f₃)
+  obtain p₃ : P (j + 1) u₃ := hst _ _ _ pu R
+  obtain edi₃ : u₃.gpr .edi = t.gpr .edi := by rw [R.2.2.2 _ hr.symm, du]
+  obtain r₂ : u₂.gpr r + BitVec.ofNat 32 (4 * k) = t.gpr .edi + BitVec.ofNat 32 (4 * (j + 1)) := by
+    rw [v₂.gpr, eu]; exact at_succ _ _ ej
+  obtain e₃ : At r k (j + 1) u₃ := by
+    show u₃.gpr r + _ = u₃.gpr .edi + _
+    rw [edi₃, f₃.gpr]; exact r₂
+  rw [v₂.gpr, v₂.other _ hr.symm, eu, du, at_zf _ _ hj hk32 ej] at z₃
   by_cases hjk : j + 1 = k
-  · exact .inl ⟨by simp only [eval, z₅, hjk, decide_true, Option.map_some, Bool.not_true],
-      hQ _ (hjk ▸ p₅)⟩
-  · exact .inr ⟨by simp only [eval, z₅, hjk, decide_false, Option.map_some, Bool.not_false],
-      k - (j + 1), by omega_using [hj], j + 1, rfl, by omega_using [hj, hjk], p₅, ebp₅⟩
+  · exact .inl ⟨by simp only [eval, z₃, hjk, decide_true, Option.map_some, Bool.not_true],
+      hQ _ (hjk ▸ p₃)⟩
+  · exact .inr ⟨by simp only [eval, z₃, hjk, decide_false, Option.map_some, Bool.not_false],
+      k - (j + 1), by omega_using [hj], j + 1, rfl, by omega_using [hj, hjk], p₃, e₃⟩
 
 end VG.Proof.Mont.X86
 end
@@ -114,15 +151,14 @@ theorem Scr.size_lt {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr 
   simp only [StkOkD] at *
   omega_arith
 
-/-- `restore`: the carry flag from the mask in `ecx`. -/
+/-- `restore`: the carry flag from the mask in `ecx`, which it overwrites. -/
 theorem wp_restore {is : List Instr} {s : State} {Q : State → Prop} {c : Bool}
-    (hc : s.gpr .ecx = cmask c) (k : ∀ t, Upd s t .edx 0 → t.cf = some c → WP isa (.block is) t Q) :
+    (hc : s.gpr .ecx = cmask c) (k : ∀ t, Upd s t .ecx (s.gpr .ecx + s.gpr .ecx) → t.cf = some c →
+      WP isa (.block is) t Q) :
     WP isa (.block (restore ++ is)) s Q := by
-  refine wp_movS rfl fun s₁ u₁ _ => wp_cmp fun s₂ f₂ c₂ _ => k s₂ ?_ ?_
-  · exact ⟨by rw [f₂.gpr, u₁.gpr], fun r h => by rw [f₂.gpr, u₁.other r h], by rw [f₂.mem, u₁.mem],
-      by rw [f₂.rd, u₁.rd], by rw [f₂.wr, u₁.wr], by rw [f₂.syms, u₁.syms]⟩
-  · rw [c₂, u₁.gpr, u₁.other _ (by decide), hc]
-    cases c <;> rfl
+  refine wp_addS rfl fun s₁ u₁ c₁ => k s₁ u₁ ?_
+  rw [c₁, hc]
+  cases c <;> rfl
 
 /-- `[ebp + d]`, at word `j` of the loop. -/
 theorem Scr.ea_at' {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {j d : Nat}
@@ -134,6 +170,28 @@ theorem readSrc_at' {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr 
     (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * j)) (hd : d + 4 * j + 4 ≤ size) :
     readSrc s (.mem (at_ .ebp d)) = some (s.mem.readW (off base (d + 4 * j)) 32) := by
   rw [readSrc_at hs hp (by omega_arith), Nat.add_comm]
+
+/-- `[r + d + 4 k]`, at word `j` of the loop of `k` words over `r`. -/
+theorem Scr.ea_w {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {r : Reg} {k j d : Nat}
+    (hp : At r k j s) (hd : d + 4 * j < size) :
+    s.ea (wat k d r) = off base (d + 4 * j) := by
+  change ((s.gpr r + BitVec.ofNat 32 (d + 4 * k)).setWidth 64) = _
+  rw [Nat.add_comm d, ← BitVec.ofNat_add_ofNat, ← BitVec.add_assoc, hp, BitVec.add_assoc, BitVec.ofNat_add_ofNat,
+    Nat.add_comm (4 * j)]
+  exact hs.ea hd
+
+theorem readSrc_w {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {r : Reg} {k j d : Nat}
+    (hp : At r k j s) (hd : d + 4 * j + 4 ≤ size) :
+    readSrc s (.mem (wat k d r)) = some (s.mem.readW (off base (d + 4 * j)) 32) := by
+  show s.load32 (s.ea (wat k d r)) = _
+  rw [hs.ea_w hp (by omega_using [hd]), State.load32,
+    ite_eq_left_iff.mpr fun h => absurd (hs.read (d := d + 4 * j) (n := 4) hd) h]
+
+/-- `At` through a change of other registers. -/
+theorem At.keep {r : Reg} {k j : Nat} {t u : State} (h : At r k j t) (h₁ : u.gpr r = t.gpr r)
+    (h₂ : u.gpr .edi = t.gpr .edi) : At r k j u := by
+  show u.gpr r + _ = u.gpr .edi + _
+  rw [h₁, h₂]; exact h
 
 /-- A store of word `j` of `[o]` keeps its words below `j`, and its value
 is read back. -/
@@ -152,14 +210,15 @@ theorem zerosW_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s 
   unfold zerosW
   refine WP.seq (wp_movS rfl fun s₁ u₁ _ => WP.block_nil ?_)
   refine wordLoop_ok (fun j t => Keeps [.eax, .ebp, .edx] s t ∧ t.gpr .eax = 0 ∧
-      Outside base o (4 * k) s.mem t.mem ∧ val32 t.mem base o j = 0) hk (by have := hs.size_lt; omega_arith)
+      Outside base o (4 * k) s.mem t.mem ∧ val32 t.mem base o j = 0) (by decide) hk
+    (by have := hs.size_lt; omega_arith)
     (fun j u u' ⟨K, e, O, V⟩ ⟨hm, hr, hw, hg⟩ =>
-      ⟨⟨fun r h => (hg r (by simp_all) (by simp_all)).trans (K.1 r h), hr.trans K.2.1, hw.trans K.2.2⟩,
-        by rw [hg _ (by decide) (by decide), e], hm ▸ O, hm ▸ V⟩)
+      ⟨⟨fun r h => (hg r (by simp_all)).trans (K.1 r h), hr.trans K.2.1, hw.trans K.2.2⟩,
+        by rw [hg _ (by decide), e], hm ▸ O, hm ▸ V⟩)
     ⟨u₁.keeps.mono (by decide), u₁.gpr, u₁.mem ▸ VG.Proof.Mont.Outside.refl _ _ _ _, rfl⟩
     (fun j hj t ⟨K, e, O, V⟩ ej => ?_) (fun u ⟨K, _, O, V⟩ => ⟨O, V, K⟩)
   obtain ht := hs.of_keeps K (by decide)
-  refine wp_storeS (ht.ea_at' ej (d := o) (by omega_arith)) (ht.write (d := o + 4 * j) (n := 4) (by omega_arith))
+  refine wp_storeS (ht.ea_w ej (d := o) (by omega_arith)) (ht.write (d := o + 4 * j) (n := 4) (by omega_arith))
     fun u m => WP.block_nil ⟨⟨K.trans (m.keeps _), by rw [m.gpr, e], ?_, ?_⟩, by rw [m.gpr], by rw [m.gpr]⟩
   · rw [m.mem]
     exact O.trans ((writeW32_outside _ _ _ (by omega_arith)).mono (by omega_arith) (by omega_arith))
@@ -203,7 +262,15 @@ theorem chain_sub_step {V VA VB P A B W c c' : Nat} (h : V + VB = VA + P * c)
 
 /-- What a carry chain keeps, and its invariant's shape. -/
 theorem chain_stable {s : State} {o k : Nat} {base : Addr} (R : Nat → Mem → Nat → Prop) :
-    LoopStable fun j t => Keeps [.eax, .ecx, .edx, .ebp] s t ∧ Outside base o (4 * k) s.mem t.mem ∧
+    LoopStable .edx fun j t => Keeps [.eax, .ecx, .edx, .ebp] s t ∧ Outside base o (4 * k) s.mem t.mem ∧
+      ∃ c : Bool, t.gpr .ecx = cmask c ∧ R j t.mem c.toNat :=
+  fun j u u' ⟨K, O, c, e, V⟩ ⟨hm, hr, hw, hg⟩ =>
+    ⟨⟨fun r h => (hg r (by simp_all)).trans (K.1 r h), hr.trans K.2.1, hw.trans K.2.2⟩,
+      hm ▸ O, c, by rw [hg _ (by decide), e], hm ▸ V⟩
+
+/-- `chain_stable` for the loops that keep `ebp` (`LoopStableE`). -/
+theorem chain_stableE {s : State} {o k : Nat} {base : Addr} (R : Nat → Mem → Nat → Prop) :
+    LoopStableE fun j t => Keeps [.eax, .ecx, .edx, .ebp] s t ∧ Outside base o (4 * k) s.mem t.mem ∧
       ∃ c : Bool, t.gpr .ecx = cmask c ∧ R j t.mem c.toNat :=
   fun j u u' ⟨K, O, c, e, V⟩ ⟨hm, hr, hw, hg⟩ =>
     ⟨⟨fun r h => (hg r (by simp_all) (by simp_all)).trans (K.1 r h), hr.trans K.2.1, hw.trans K.2.2⟩,
@@ -212,6 +279,49 @@ theorem chain_stable {s : State} {o k : Nat} {base : Addr} (R : Nat → Mem → 
 /-- One word of a chain: `[o + 4j] = [a + 4j] op' [b + 4j]` with the carry
 `c` in, the carry `c'` out. -/
 theorem chainStep_ok {t : State} {base : Addr} {size : Nat} {dd : Nat} (ht : Scr t base size dd) {op' : AluOp}
+    (hop : op' = .adc ∨ op' = .sbb) {k o a b j : Nat} {c : Bool}
+    (hp : At .edx k j t) (hc : t.gpr .ecx = cmask c)
+    (ho : o + 4 * j + 4 ≤ size) (ha : a + 4 * j + 4 ≤ size) (hb : b + 4 * j + 4 ≤ size) :
+    WP isa (.block (([.mov .eax (.mem (wat k a))] : List Instr) ++ restore ++
+      ([.alu op' .eax (.mem (wat k b)), .store (wat k o) .eax, .alu .sbb .ecx (.reg .ecx)] :
+        List Instr))) t fun u =>
+      u.mem = t.mem.writeW (off base (o + 4 * j)) (if op' = .adc then
+        t.mem.readW (off base (a + 4 * j)) 32 + t.mem.readW (off base (b + 4 * j)) 32 + (BitVec.ofBool c).setWidth 32
+        else t.mem.readW (off base (a + 4 * j)) 32 - t.mem.readW (off base (b + 4 * j)) 32 -
+          (BitVec.ofBool c).setWidth 32) ∧
+      u.gpr .ecx = cmask (if op' = .adc then decide (2 ^ 32 ≤ w32 t.mem base (a + 4 * j) +
+          w32 t.mem base (b + 4 * j) + c.toNat)
+        else decide (w32 t.mem base (a + 4 * j) < w32 t.mem base (b + 4 * j) + c.toNat)) ∧
+      Keeps [.eax, .ecx] t u := by
+  have hn := ht.nowrap
+  simp only [List.singleton_append]
+  refine wp_movS (readSrc_w ht hp ha) fun s₁ u₁ _ => ?_
+  refine wp_restore (by rw [u₁.other _ (by decide), hc]) fun s₂ u₂ c₂ => ?_
+  obtain K₂ : Keeps [.eax, .ecx] t s₂ := (u₁.keeps.mono (by decide)).widen u₂.keeps
+  obtain hs₂ := ht.of_keeps K₂ (by decide)
+  obtain hp₂ : At .edx k j s₂ := hp.keep (K₂.1 _ (by decide)) (K₂.1 _ (by decide))
+  obtain m₂ : s₂.mem = t.mem := by rw [u₂.mem, u₁.mem]
+  obtain eax₂ : s₂.gpr .eax = t.mem.readW (off base (a + 4 * j)) 32 := by rw [u₂.other _ (by decide), u₁.gpr]
+  rcases hop with rfl | rfl
+  · refine wp_adcS (readSrc_w hs₂ hp₂ hb) c₂ fun s₃ u₃ c₃ => ?_
+    obtain hs₃ := hs₂.of_keeps u₃.keeps (by decide)
+    obtain hp₃ : At .edx k j s₃ := hp₂.keep (u₃.other _ (by decide)) (u₃.other _ (by decide))
+    refine wp_storeS (hs₃.ea_w hp₃ (d := o) (by omega_arith)) (hs₃.write (d := o + 4 * j) (n := 4) (by omega_arith))
+      fun s₄ m₄ => wp_sbb_self (by rw [m₄.cf]; exact c₃) fun s₅ u₅ => WP.block_nil ⟨?_, ?_, ?_⟩
+    · rw [u₅.mem, m₄.mem, u₃.mem, u₃.gpr, eax₂, m₂]; rfl
+    · rw [u₅.gpr, eax₂, m₂]; rfl
+    · exact ((K₂.widen u₃.keeps).widen (m₄.keeps [])).widen u₅.keeps
+  · refine wp_sbbS (readSrc_w hs₂ hp₂ hb) c₂ fun s₃ u₃ c₃ => ?_
+    obtain hs₃ := hs₂.of_keeps u₃.keeps (by decide)
+    obtain hp₃ : At .edx k j s₃ := hp₂.keep (u₃.other _ (by decide)) (u₃.other _ (by decide))
+    refine wp_storeS (hs₃.ea_w hp₃ (d := o) (by omega_arith)) (hs₃.write (d := o + 4 * j) (n := 4) (by omega_arith))
+      fun s₄ m₄ => wp_sbb_self (by rw [m₄.cf]; exact c₃) fun s₅ u₅ => WP.block_nil ⟨?_, ?_, ?_⟩
+    · rw [u₅.mem, m₄.mem, u₃.mem, u₃.gpr, eax₂, m₂]; rfl
+    · rw [u₅.gpr, eax₂, m₂]; rfl
+    · exact ((K₂.widen u₃.keeps).widen (m₄.keeps [])).widen u₅.keeps
+
+/-- `chainStep_ok` with the word at `ebp` (DSA's parameter generation). -/
+theorem chainStepE_ok {t : State} {base : Addr} {size : Nat} {dd : Nat} (ht : Scr t base size dd) {op' : AluOp}
     (hop : op' = .adc ∨ op' = .sbb) {o a b j : Nat} {c : Bool}
     (hp : t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * j)) (hc : t.gpr .ecx = cmask c)
     (ho : o + 4 * j + 4 ≤ size) (ha : a + 4 * j + 4 ≤ size) (hb : b + 4 * j + 4 ≤ size) :
@@ -225,12 +335,12 @@ theorem chainStep_ok {t : State} {base : Addr} {size : Nat} {dd : Nat} (ht : Scr
       u.gpr .ecx = cmask (if op' = .adc then decide (2 ^ 32 ≤ w32 t.mem base (a + 4 * j) +
           w32 t.mem base (b + 4 * j) + c.toNat)
         else decide (w32 t.mem base (a + 4 * j) < w32 t.mem base (b + 4 * j) + c.toNat)) ∧
-      Keeps [.eax, .ecx, .edx] t u := by
+      Keeps [.eax, .ecx] t u := by
   have hn := ht.nowrap
   simp only [List.singleton_append]
   refine wp_movS (readSrc_at' ht hp ha) fun s₁ u₁ _ => ?_
   refine wp_restore (by rw [u₁.other _ (by decide), hc]) fun s₂ u₂ c₂ => ?_
-  obtain K₂ : Keeps [.eax, .ecx, .edx] t s₂ := (u₁.keeps.mono (by decide)).widen u₂.keeps
+  obtain K₂ : Keeps [.eax, .ecx] t s₂ := (u₁.keeps.mono (by decide)).widen u₂.keeps
   obtain hs₂ := ht.of_keeps K₂ (by decide)
   obtain hp₂ : s₂.gpr .ebp = s₂.gpr .edi + BitVec.ofNat 32 (4 * j) := by
     rw [K₂.1 _ (by decide), K₂.1 _ (by decide)]; exact hp
@@ -268,7 +378,7 @@ theorem chainAddW_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr
   have hn := hs.nowrap
   unfold chainW
   refine WP.seq (wp_movS rfl fun s₁ u₁ _ => WP.block_nil ?_)
-  refine wordLoop_ok _ hk (by have := hs.size_lt; omega_arith) (chain_stable (s := s) (o := o) (k := k) (base := base)
+  refine wordLoop_ok _ (by decide) hk (by have := hs.size_lt; omega_arith) (chain_stable (s := s) (o := o) (k := k) (base := base)
       fun j mem c => val32 mem base o j + 2 ^ (32 * j) * c = val32 s.mem base a j + val32 s.mem base b j)
     ⟨u₁.keeps.mono (by decide), u₁.mem ▸ VG.Proof.Mont.Outside.refl _ _ _ _, false, u₁.gpr, rfl⟩
     (fun j hj t ⟨K, O, c, e, V⟩ ej => ?_) (fun u ⟨K, O, c, e, V⟩ => ⟨O, ⟨c, e, V⟩, K⟩)
@@ -300,7 +410,7 @@ theorem chainSubW_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr
   have hn := hs.nowrap
   unfold chainW
   refine WP.seq (wp_movS rfl fun s₁ u₁ _ => WP.block_nil ?_)
-  refine wordLoop_ok _ hk (by have := hs.size_lt; omega_arith) (chain_stable (s := s) (o := o) (k := k) (base := base)
+  refine wordLoop_ok _ (by decide) hk (by have := hs.size_lt; omega_arith) (chain_stable (s := s) (o := o) (k := k) (base := base)
       fun j mem c => val32 mem base o j + val32 s.mem base b j = val32 s.mem base a j + 2 ^ (32 * j) * c)
     ⟨u₁.keeps.mono (by decide), u₁.mem ▸ VG.Proof.Mont.Outside.refl _ _ _ _, false, u₁.gpr, rfl⟩
     (fun j hj t ⟨K, O, c, e, V⟩ ej => ?_) (fun u ⟨K, O, c, e, V⟩ => ⟨O, ⟨c, e, V⟩, K⟩)
@@ -335,42 +445,41 @@ theorem selectsW_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr 
   have hn := hs.nowrap
   unfold selectsW
   refine wordLoop_ok (fun j t => Keeps [.eax, .edx, .ebp] s t ∧ Outside base o (4 * j) s.mem t.mem ∧
-      val32 t.mem base o j = val32 s.mem base (if k then tmp else src) j) hn0
+      val32 t.mem base o j = val32 s.mem base (if k then tmp else src) j) (by decide) hn0
     (by have := hs.size_lt; omega_arith)
     (fun j u u' ⟨K, O, V⟩ ⟨hm', hr, hw, hg⟩ =>
-      ⟨⟨fun r h => (hg r (by simp_all) (by simp_all)).trans (K.1 r h), hr.trans K.2.1, hw.trans K.2.2⟩,
+      ⟨⟨fun r h => (hg r (by simp_all)).trans (K.1 r h), hr.trans K.2.1, hw.trans K.2.2⟩,
         hm' ▸ O, hm' ▸ V⟩)
     ⟨Keeps.refl _ _, VG.Proof.Mont.Outside.refl _ _ _ _, rfl⟩
     (fun j hj t ⟨K, O, V⟩ ej => ?_) (fun u ⟨K, O, V⟩ => ⟨O, V, K⟩)
   obtain ht := hs.of_keeps K (by decide)
-  refine wp_movS (readSrc_at' ht ej (d := src) (by omega_arith)) fun s₂ u₂ _ => ?_
+  refine wp_movS (readSrc_w ht ej (d := tmp) (by omega_arith)) fun s₂ u₂ _ => ?_
   obtain hs₂ := ht.of_keeps u₂.keeps (by decide)
-  obtain ej₂ : s₂.gpr .ebp = s₂.gpr .edi + BitVec.ofNat 32 (4 * j) := by
-    rw [u₂.other _ (by decide), u₂.other _ (by decide)]; exact ej
-  refine wp_movS (readSrc_at' hs₂ ej₂ (d := tmp) (by omega_arith)) fun s₃ u₃ _ => ?_
-  refine wp_logicS (.inr rfl) rfl fun s₄ u₄ => ?_
-  refine wp_logicS (.inl rfl) rfl fun s₅ u₅ => ?_
-  refine wp_logicS (.inr rfl) rfl fun s₆ u₆ => ?_
-  obtain k₆ : Keeps [.eax, .edx] t s₆ := (((u₂.keeps.mono (by decide)).widen u₃.keeps).widen u₄.keeps |>.widen
-    u₅.keeps).widen u₆.keeps
+  obtain ej₂ : At .edx n j s₂ := ej.keep (u₂.other _ (by decide)) (u₂.other _ (by decide))
+  refine wp_logicS (.inr rfl) (readSrc_w hs₂ ej₂ (d := src) (by omega_arith)) fun s₃ u₃ => ?_
+  refine wp_logicS (.inl rfl) rfl fun s₄ u₄ => ?_
+  obtain hs₄ := hs₂.of_keeps (u₃.keeps.widen u₄.keeps) (by decide)
+  obtain ej₄ : At .edx n j s₄ := ej₂.keep (by rw [u₄.other _ (by decide), u₃.other _ (by decide)])
+    (by rw [u₄.other _ (by decide), u₃.other _ (by decide)])
+  refine wp_logicS (.inr rfl) (readSrc_w hs₄ ej₄ (d := src) (by omega_arith)) fun s₆ u₆ => ?_
+  obtain k₆ : Keeps [.eax] t s₆ := (((u₂.keeps.mono (by decide)).widen u₃.keeps).widen u₄.keeps).widen u₆.keeps
   obtain hs₆ := ht.of_keeps k₆ (by decide)
-  obtain ej₆ : s₆.gpr .ebp = s₆.gpr .edi + BitVec.ofNat 32 (4 * j) := by
-    rw [k₆.1 _ (by decide), k₆.1 _ (by decide)]; exact ej
-  refine wp_storeS (hs₆.ea_at' ej₆ (d := o) (by omega_arith)) (hs₆.write (d := o + 4 * j) (n := 4) (by omega_arith))
+  obtain ej₆ : At .edx n j s₆ := ej.keep (k₆.1 _ (by decide)) (k₆.1 _ (by decide))
+  refine wp_storeS (hs₆.ea_w ej₆ (d := o) (by omega_arith)) (hs₆.write (d := o + 4 * j) (n := 4) (by omega_arith))
     fun s₇ m₇ => WP.block_nil ⟨⟨K.trans ((k₆.mono (by decide)).widen (m₇.keeps [])), ?_, ?_⟩,
       by rw [m₇.gpr, k₆.1 _ (by decide)], by rw [m₇.gpr, k₆.1 _ (by decide)]⟩
-  · have mem₆ : s₆.mem = t.mem := by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem]
+  · have mem₆ : s₆.mem = t.mem := by rw [u₆.mem, u₄.mem, u₃.mem, u₂.mem]
     rw [m₇.mem, mem₆]
     exact (O.mono (Nat.le_refl _) (by omega_arith)).trans ((writeW32_outside _ _ _ (by omega_arith)).mono (by omega_arith) (by omega_arith))
-  · have mem₆ : s₆.mem = t.mem := by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem]
-    obtain ecx₄ : s₄.gpr .ecx = s.gpr .ecx := by
-      rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), K.1 _ (by decide)]
+  · have mem₆ : s₆.mem = t.mem := by rw [u₆.mem, u₄.mem, u₃.mem, u₂.mem]
+    obtain ecx₃ : s₃.gpr .ecx = s.gpr .ecx := by
+      rw [u₃.other _ (by decide), u₂.other _ (by decide), K.1 _ (by decide)]
     obtain eax₆ : s₆.gpr .eax = t.mem.readW (off base (src + 4 * j)) 32 ^^^
         ((t.mem.readW (off base (tmp + 4 * j)) 32 ^^^ t.mem.readW (off base (src + 4 * j)) 32) &&&
           (if k then BitVec.allOnes 32 else 0)) := by
-      rw [u₆.gpr, u₅.other _ (by decide), u₅.gpr, u₄.other _ (by decide), u₄.gpr, ecx₄, hm,
-        u₃.other _ (by decide), u₃.gpr, u₂.gpr, u₂.mem]
-      rfl
+      rw [u₆.gpr, u₄.gpr, ecx₃, hm, u₃.gpr, u₂.gpr, u₄.mem, u₃.mem, u₂.mem]
+      simp only [reduceCtorEq, ite_true, ite_false]
+      exact BitVec.xor_comm _ _
     rw [select_val] at eax₆
     rw [m₇.mem, mem₆, val32_store hn (by omega_arith), V, eax₆, val32_succ]
     congr 1

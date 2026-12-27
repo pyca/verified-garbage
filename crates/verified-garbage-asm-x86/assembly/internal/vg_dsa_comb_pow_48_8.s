@@ -45,38 +45,34 @@ vg_dsa_comb_pow_48_8:
 	sub eax, ecx
 	mov DWORD PTR [edi], eax
 	mov eax, 0
-	mov ebp, edi
-20:
-	mov DWORD PTR [ebp+2392], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+20:
+	mov DWORD PTR [edx+2776], eax
+	add edx, 4
+	cmp edx, edi
 	jne 20b
 	mov eax, 1
 	mov DWORD PTR [edi+2392], eax
 	mov ecx, 0
-	mov ebp, edi
-21:
-	mov eax, DWORD PTR [ebp+17152]
-	mov edx, DWORD PTR [ebp+17152]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [ebp+4720], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+21:
+	mov eax, DWORD PTR [edx+17536]
+	xor eax, DWORD PTR [edx+17536]
+	and eax, ecx
+	xor eax, DWORD PTR [edx+17536]
+	mov DWORD PTR [edx+5104], eax
+	add edx, 4
+	cmp edx, edi
 	jne 21b
 	mov eax, 0
-	mov ebp, edi
-22:
-	mov DWORD PTR [ebp+6304], eax
-	add ebp, 4
 	mov edx, edi
+	sub edx, 4
+22:
+	mov DWORD PTR [edx+6308], eax
 	add edx, 4
-	cmp ebp, edx
+	cmp edx, edi
 	jne 22b
 	mov esi, 52
 23:
@@ -134,19 +130,18 @@ vg_dsa_comb_pow_48_8:
 	or ebx, eax
 	mov DWORD PTR [edi+4], ebx
 	mov ecx, 0
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 36
 24:
-	mov eax, DWORD PTR [ebp+6272]
+	mov eax, DWORD PTR [edx+6308]
 	mov ebx, eax
 	shr ebx, 31
 	add eax, eax
 	add eax, ecx
-	mov DWORD PTR [ebp+6272], eax
+	mov DWORD PTR [edx+6308], eax
 	mov ecx, ebx
-	add ebp, 4
-	mov edx, edi
-	add edx, 36
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 24b
 	mov eax, DWORD PTR [edi+4]
 	xor eax, 0
@@ -502,13 +497,12 @@ vg_dsa_comb_pow_48_8:
 	cmp esi, 0
 	jne 23b
 	mov eax, 0
-	mov ebp, edi
-26:
-	mov DWORD PTR [ebp+5496], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	sub edx, 384
+26:
+	mov DWORD PTR [edx+5880], eax
+	add edx, 4
+	cmp edx, edi
 	jne 26b
 	mov eax, 1
 	mov DWORD PTR [edi+5496], eax

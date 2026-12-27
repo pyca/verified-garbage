@@ -11,17 +11,17 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_shape_p_128() {
     core::arch::naked_asm!(
-        r#".base64 "i7cAIAAAifODw3yJ/Q=="
+        r#".base64 "i7cAIAAAifODw3yJ+oHqgAAAAA=="
 20:
-.base64 "iwMPyIlFQIPrBIPFBIn6gcKAAAAAOdU="
+.base64 "iwMPyImCwAAAAIPrBIPCBDn6"
 jne 20b
-.base64 "uAAAAACJ/Q=="
+.base64 "uAAAAACJ+oHqgAAAAA=="
 21:
-.base64 "iYWACAAAg8UEifqBwoAAAAA51Q=="
+.base64 "iYIACQAAg8IEOfo="
 jne 21b
-.base64 "uAAAAICJh/wIAAC5AAAAAIn9"
+.base64 "uAAAAICJh/wIAAC5AAAAAIn6geqAAAAA"
 22:
-.base64 "i0VAugAAAAA5yhuFgAgAABnJg8UEifqBwoAAAAA51Q=="
+.base64 "i4LAAAAAAckbggAJAAAZyYPCBDn6"
 jne 22b
 .base64 "iciD8P+Jw4naiVcgugAAAACJVyS6AAAAAIlXKItHQIlHOMM="
 .p2align 6"#,

@@ -59,7 +59,7 @@ def Stable (A : State → Prop) (base : Addr) (size : Nat) : Prop :=
 is `ebp = edi + 4 k`, and only `ebp`, `edx` and the flags change. -/
 def EndOk (b : List Instr) (k : Nat) (A : State → Prop) : Prop :=
   ∀ t (Q : State → Prop), A t →
-    (∀ u, LoopRegs t u → u.gpr .ebp = t.gpr .ebp + 4 →
+    (∀ u, LoopRegsE t u → u.gpr .ebp = t.gpr .ebp + 4 →
       u.zf = some (t.gpr .ebp + 4 - (t.gpr .edi + BitVec.ofNat 32 (4 * k)) == 0) → Q u) →
     WP isa (.block (.alu .add .ebp (.imm 4) :: b)) t Q
 
@@ -72,7 +72,7 @@ theorem endOk_imm {A : State → Prop} {i v k : Nat} (hv : v = 4 * k) : EndOk (l
   refine wp_movS rfl fun u₃ v₃ _ => ?_
   refine wp_addS rfl fun u₄ v₄ _ => ?_
   refine wp_cmpS rfl fun u₅ f₅ z₅ => WP.block_nil (hQ _ ?_ ?_ ?_)
-  · exact (((LoopRegs.of_upd_ebp v₂).trans (.of_upd_edx v₃)).trans (.of_upd_edx v₄)).trans (.of_fupd f₅)
+  · exact (((LoopRegsE.of_upd_ebp v₂).trans (.of_upd_edx v₃)).trans (.of_upd_edx v₄)).trans (.of_fupd f₅)
   · rw [f₅.gpr, v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr]
   · rw [z₅, v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr, v₄.gpr, v₃.gpr, v₂.other _ (by decide)]
 
@@ -90,13 +90,13 @@ theorem endOk_arg {A : State → Prop} {i v k : Nat}
       v₂.mem, v₂.rd, v₂.wr]
     rfl
   refine wp_cmpS r₂ fun u₅ f₅ z₅ => WP.block_nil (hQ _ ?_ ?_ ?_)
-  · exact (LoopRegs.of_upd_ebp v₂).trans (.of_fupd f₅)
+  · exact (LoopRegsE.of_upd_ebp v₂).trans (.of_fupd f₅)
   · rw [f₅.gpr, v₂.gpr]
   · rw [z₅, v₂.gpr]
 
 /-- `wordLoop_ok`, for `wordLoopS b`. -/
 theorem wordLoopS_ok {s : State} {k : Nat} {b body : List Instr} {A : State → Prop} (hE : EndOk b k A)
-    (P : Nat → State → Prop) {Q : State → Prop} (hk : 0 < k) (hk32 : 4 * k < 2 ^ 32) (hst : LoopStable P)
+    (P : Nat → State → Prop) {Q : State → Prop} (hk : 0 < k) (hk32 : 4 * k < 2 ^ 32) (hst : LoopStableE P)
     (hA : ∀ j t, P j t → A t) (h0 : P 0 s)
     (hbody : ∀ j < k, ∀ t, P j t → t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * j) →
       WP isa (.block body) t fun u => P (j + 1) u ∧ u.gpr .ebp = t.gpr .ebp ∧ u.gpr .edi = t.gpr .edi)
@@ -174,13 +174,13 @@ theorem chainAddWS_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Sc
   have hn := hs.nowrap
   unfold chainWS
   refine WP.seq (wp_movS rfl fun s₁ u₁ _ => WP.block_nil ?_)
-  refine wordLoopS_ok hE _ hk (by have := hs.size_lt; omega_arith) (chain_stable (s := s) (o := o) (k := k) (base := base)
+  refine wordLoopS_ok hE _ hk (by have := hs.size_lt; omega_arith) (chain_stableE (s := s) (o := o) (k := k) (base := base)
       fun j mem c => val32 mem base o j + 2 ^ (32 * j) * c = val32 s.mem base a j + val32 s.mem base c' j)
     (fun j t ⟨K, O, _⟩ => hA.of h0 K O ho)
     ⟨u₁.keeps.mono (by decide), u₁.mem ▸ VG.Proof.Mont.Outside.refl _ _ _ _, false, u₁.gpr, rfl⟩
     (fun j hj t ⟨K, O, c, e, V⟩ ej => ?_) (fun u ⟨K, O, c, e, V⟩ => ⟨O, ⟨c, e, V⟩, K⟩)
   obtain ht := hs.of_keeps K (by decide)
-  refine WP.mono (chainStep_ok ht (.inl rfl) ej e (o := o) (a := a) (b := c') (by omega_arith) (by omega_arith) (by omega_arith))
+  refine WP.mono (chainStepE_ok ht (.inl rfl) ej e (o := o) (a := a) (b := c') (by omega_arith) (by omega_arith) (by omega_arith))
     fun u ⟨mu, eu, Ku⟩ => ⟨⟨K.trans (Ku.mono (by decide)), ?_, _, eu, ?_⟩, Ku.1 _ (by decide), Ku.1 _ (by decide)⟩
   · rw [mu]
     exact O.trans ((writeW32_outside _ _ _ (by omega_arith)).mono (by omega_arith) (by omega_arith))
@@ -207,13 +207,13 @@ theorem chainSubWS_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Sc
   have hn := hs.nowrap
   unfold chainWS
   refine WP.seq (wp_movS rfl fun s₁ u₁ _ => WP.block_nil ?_)
-  refine wordLoopS_ok hE _ hk (by have := hs.size_lt; omega_arith) (chain_stable (s := s) (o := o) (k := k) (base := base)
+  refine wordLoopS_ok hE _ hk (by have := hs.size_lt; omega_arith) (chain_stableE (s := s) (o := o) (k := k) (base := base)
       fun j mem c => val32 mem base o j + val32 s.mem base c' j = val32 s.mem base a j + 2 ^ (32 * j) * c)
     (fun j t ⟨K, O, _⟩ => hA.of h0 K O ho)
     ⟨u₁.keeps.mono (by decide), u₁.mem ▸ VG.Proof.Mont.Outside.refl _ _ _ _, false, u₁.gpr, rfl⟩
     (fun j hj t ⟨K, O, c, e, V⟩ ej => ?_) (fun u ⟨K, O, c, e, V⟩ => ⟨O, ⟨c, e, V⟩, K⟩)
   obtain ht := hs.of_keeps K (by decide)
-  refine WP.mono (chainStep_ok ht (.inr rfl) ej e (o := o) (a := a) (b := c') (by omega_arith) (by omega_arith) (by omega_arith))
+  refine WP.mono (chainStepE_ok ht (.inr rfl) ej e (o := o) (a := a) (b := c') (by omega_arith) (by omega_arith) (by omega_arith))
     fun u ⟨mu, eu, Ku⟩ => ⟨⟨K.trans (Ku.mono (by decide)), ?_, _, eu, ?_⟩, Ku.1 _ (by decide), Ku.1 _ (by decide)⟩
   · rw [mu]
     exact O.trans ((writeW32_outside _ _ _ (by omega_arith)).mono (by omega_arith) (by omega_arith))

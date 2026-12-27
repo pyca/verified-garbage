@@ -124,14 +124,14 @@ theorem subStepR_ok {t : State} {W : Addr} {L : Nat} (hw : Ws t W L) {V : Nat �
       PtrAt u W .ebx (tmp + 4 * (j + 1)) ∧
       u.zf = some (decide (j + 1 = N)) ∧ Keeps clob7 t u := by
   have hn := hw.nowrap
-  simp only [subBodyR, List.cons_append, List.nil_append, restore_eq]
+  simp only [subBodyR, List.cons_append, List.nil_append]
   refine wp_subZ rfl fun s₀ u₀ _ => ?_
   obtain hw₀ := hw.of_keeps u₀.keeps
   obtain b₀ : PtrAt s₀ W .edi (S + 4 * (N - 1 - j)) := by
     rw [PtrAt, u₀.gpr, ptr_sub hedi _ (by rw [show (4 : BitVec 32).toNat = 4 from rfl]; omega_using [hj])]
     rw [show (4 : BitVec 32).toNat = 4 from rfl]; congr 2; omega_using [hj]
   refine wp_movS (readSrc_ptr hw₀ b₀ (d := offW) (by simp only [offW]; omega_using [hs, hj])) fun s₁ u₁ _ => ?_
-  refine wp_restore (by rw [u₁.other _ (by decide), u₀.other _ (by decide), hc]) fun s₂ u₂ c₂ => ?_
+  refine wp_restoreRt (by rw [u₁.other _ (by decide), u₀.other _ (by decide), hc]) fun s₂ u₂ c₂ => ?_
   obtain K₂ : Keeps [.eax, .edx, .edi] t s₂ := ((u₀.keeps.mono (by decide)).widen u₁.keeps).widen u₂.keeps
   obtain hw₂ := hw.of_keeps K₂
   obtain esi₂ : PtrAt s₂ W .esi (mo + 4 * j) := by rw [PtrAt, K₂.1 _ (by decide)]; exact hesi
@@ -234,11 +234,11 @@ theorem maskS_ok {p : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N S m
       u.mem = p.mem ∧ Keeps [.eax, .ecx, .edx] p u := by
   have hn := hw.nowrap
   have hs := Ly.s_le
-  simp only [mask, offC, List.cons_append, List.nil_append, restore_eq]
+  simp only [mask, offC, List.cons_append, List.nil_append]
   refine wp_movS (P.read pS (by decide)) fun s₁ u₁ _ => ?_
   obtain hw₁ := hw.of_keeps u₁.keeps
   refine wp_movS (readSrc_ptr hw₁ (ptr_of_param u₁.gpr PV.s) (d := 16) (by omega_using [hs])) fun s₂ u₂ _ => ?_
-  refine wp_restore (by rw [u₂.other _ (by decide), u₁.other _ (by decide), hc]) fun s₃ u₃ c₃ => ?_
+  refine wp_restoreRt (by rw [u₂.other _ (by decide), u₁.other _ (by decide), hc]) fun s₃ u₃ c₃ => ?_
   refine wp_sbbS rfl c₃ fun s₄ u₄ c₄ => ?_
   refine wp_sbbS rfl c₄ fun s₅ u₅ _ => ?_
   refine wp_logicS (.inr rfl) rfl fun s₆ u₆ => ?_

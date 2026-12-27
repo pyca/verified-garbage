@@ -260,17 +260,17 @@ theorem shiftOne_ok {s : State} {base : Addr} {size k o : Nat} (hs : Scr s base 
   refine wordLoop_ok (fun j t => Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t ∧
       Outside base o (4 * j) s.mem t.mem ∧
       val32 t.mem base o j = val32 s.mem base o j * 2 % 2 ^ (32 * j) ∧
-      (t.gpr .ecx).toNat = val32 s.mem base o j * 2 / 2 ^ (32 * j)) hk
+      (t.gpr .ecx).toNat = val32 s.mem base o j * 2 / 2 ^ (32 * j)) (by decide) hk
     (by have := hs.size_lt; omega_using [ho, this])
     (fun j u u' ⟨K, O, V, C⟩ ⟨hm, hr, hw, hg⟩ =>
-      ⟨⟨fun r h => (hg r (by simp_all) (by simp_all)).trans (K.1 r h), hr.trans K.2.1, hw.trans K.2.2⟩,
-        hm ▸ O, hm ▸ V, by rw [hg _ (by decide) (by decide)]; exact C⟩)
+      ⟨⟨fun r h => (hg r (by simp_all)).trans (K.1 r h), hr.trans K.2.1, hw.trans K.2.2⟩,
+        hm ▸ O, hm ▸ V, by rw [hg _ (by decide)]; exact C⟩)
     ⟨u₁.keeps.mono (by decide), u₁.mem ▸ VG.Proof.Mont.Outside.refl _ _ _ _,
       by simp only [val32, Nat.zero_mul, Nat.zero_mod],
       by rw [u₁.gpr]; simp only [val32, Nat.zero_mul, Nat.zero_div]; rfl⟩
     (fun j hj t ⟨K, O, V, C⟩ ej => ?_) (fun u ⟨K, O, V, _⟩ => ⟨O, V, K⟩)
   have ht := hs.of_keeps K (by decide)
-  refine wp_movS (readSrc_at' ht ej (d := o) (by omega_using [ho, hj])) fun s₂ u₂ _ => ?_
+  refine wp_movS (readSrc_w ht ej (d := o) (by omega_using [ho, hj])) fun s₂ u₂ _ => ?_
   refine wp_movS rfl fun s₃ u₃ _ => ?_
   refine wp_shr (by decide) fun s₄ u₄ _ => ?_
   refine wp_addS rfl fun s₈ u₈ _ => ?_
@@ -278,9 +278,8 @@ theorem shiftOne_ok {s : State} {base : Addr} {size k o : Nat} (hs : Scr s base 
   have k₉ : Keeps [.eax, .ebx] t s₉ := ((((u₂.keeps.mono (by decide)).widen u₃.keeps).widen
     u₄.keeps).widen u₈.keeps).widen u₉.keeps
   have hs₉ := ht.of_keeps k₉ (by decide)
-  have ej₉ : s₉.gpr .ebp = s₉.gpr .edi + BitVec.ofNat 32 (4 * j) := by
-    rw [k₉.1 _ (by decide), k₉.1 _ (by decide)]; exact ej
-  refine wp_storeS (hs₉.ea_at' ej₉ (d := o) (by omega_using [ho, hj])) (hs₉.write (d := o + 4 * j) (n := 4) (by omega_using [ho, hj]))
+  have ej₉ : At .edx _ j s₉ := ej.keep (k₉.1 _ (by decide)) (k₉.1 _ (by decide))
+  refine wp_storeS (hs₉.ea_w ej₉ (d := o) (by omega_using [ho, hj])) (hs₉.write (d := o + 4 * j) (n := 4) (by omega_using [ho, hj]))
     fun s₁₀ m₁₀ => ?_
   refine wp_movS rfl fun u u₁₁ _ => WP.block_nil ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · exact (K.trans ((k₉.mono (by decide)).trans (m₁₀.keeps _))).trans (u₁₁.keeps.mono (by decide))

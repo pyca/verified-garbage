@@ -29,9 +29,9 @@ theorem loadComponent_relCT (len n out : Nat) :
   unfold loadComponent
   refine RelCT.seq (cursor_relCT len) (RelCT.seq (R := VG.X86.Taint.Agree (workspaceTaint true)) ?_ ?_)
   · exact erased_relCT _ (VG.Impl.Mont.X86.Dynamic.wordLoop 1
-        [.mov .eax (.mem (at_ .ebx 0)), .bswap .eax, .store (at_ .ebp 0) .eax, .alu .sub .ebx (.imm 4)])
+        [.mov .eax (.mem (at_ .ebx 0)), .bswap .eax, .store (VG.Impl.Mont.X86.Dynamic.wat 1 0) .eax, .alu .sub .ebx (.imm 4)])
       (VG.Taint.hintOf taint cursorTaint (Code.erase (VG.Impl.Mont.X86.Dynamic.wordLoop 1
-        [.mov .eax (.mem (at_ .ebx 0)), .bswap .eax, .store (at_ .ebp 0) .eax, .alu .sub .ebx (.imm 4)])))
+        [.mov .eax (.mem (at_ .ebx 0)), .bswap .eax, .store (VG.Impl.Mont.X86.Dynamic.wat 1 0) .eax, .alu .sub .ebx (.imm 4)])))
       (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
   · unfold zeroPad
     split
@@ -48,10 +48,10 @@ theorem storeComponent_relCT (len input : Nat) :
       (VG.X86.Taint.Agree (workspaceTaint true)) := by
   unfold storeComponent
   refine RelCT.seq (cursor_relCT len) ?_
-  exact erased_relCT _ (VG.Impl.Mont.X86.Dynamic.wordLoop 1 [.mov .eax (.mem (at_ .ebp 0)),
+  exact erased_relCT _ (VG.Impl.Mont.X86.Dynamic.wordLoop 1 [.mov .eax (.mem (VG.Impl.Mont.X86.Dynamic.wat 1 0)),
       .alu .and .eax (.reg .ecx), .bswap .eax, .store (at_ .ebx 0) .eax, .alu .sub .ebx (.imm 4)])
     (VG.Taint.hintOf taint cursorTaint (Code.erase (VG.Impl.Mont.X86.Dynamic.wordLoop 1
-      [.mov .eax (.mem (at_ .ebp 0)), .alu .and .eax (.reg .ecx), .bswap .eax, .store (at_ .ebx 0) .eax,
+      [.mov .eax (.mem (VG.Impl.Mont.X86.Dynamic.wat 1 0)), .alu .and .eax (.reg .ecx), .bswap .eax, .store (at_ .ebx 0) .eax,
         .alu .sub .ebx (.imm 4)])))
     (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
 

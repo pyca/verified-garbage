@@ -99,53 +99,49 @@ vg_dsa_sign_prevalidated:
 	mov esi, DWORD PTR [edi+8192]
 	mov ebx, esi
 	add ebx, 252
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 256
 222:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+320], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 256
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 222b
 	mov esi, DWORD PTR [edi+8200]
 	mov ebx, esi
 	add ebx, 252
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 256
 223:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+2664], eax
+	mov DWORD PTR [edx+2920], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 256
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 223b
 	mov esi, DWORD PTR [edi+8216]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 224:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+4224], eax
+	mov DWORD PTR [edx+4244], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 224b
 	mov eax, 0
-	mov ebp, edi
-225:
-	mov DWORD PTR [ebp+4244], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 236
-	cmp ebp, edx
+	sub edx, 236
+225:
+	mov DWORD PTR [edx+4480], eax
+	add edx, 4
+	cmp edx, edi
 	jne 225b
 	mov eax, 20
 	push eax
@@ -158,31 +154,29 @@ vg_dsa_sign_prevalidated:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 252
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 256
 226:
-	mov eax, DWORD PTR [ebp+3184]
+	mov eax, DWORD PTR [edx+3440]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 256
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 226b
 	mov esi, DWORD PTR [edi+8196]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 227:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+84], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 227b
 	mov eax, 0
 	mov DWORD PTR [edi+84], eax
@@ -204,17 +198,16 @@ vg_dsa_sign_prevalidated:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 228:
-	mov eax, DWORD PTR [ebp+400]
+	mov eax, DWORD PTR [edx+420]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 228b
 	call {vg_dsa_sign_finish_20}
 	mov eax, DWORD PTR [edi+8244]
@@ -241,53 +234,49 @@ vg_dsa_sign_prevalidated:
 	mov esi, DWORD PTR [edi+8192]
 	mov ebx, esi
 	add ebx, 380
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 384
 232:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+448], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 232b
 	mov esi, DWORD PTR [edi+8200]
 	mov ebx, esi
 	add ebx, 380
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 384
 233:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+3944], eax
+	mov DWORD PTR [edx+4328], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 233b
 	mov esi, DWORD PTR [edi+8216]
 	mov ebx, esi
 	add ebx, 28
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 32
 234:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+6272], eax
+	mov DWORD PTR [edx+6304], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 32
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 234b
 	mov eax, 0
-	mov ebp, edi
-235:
-	mov DWORD PTR [ebp+6304], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 352
-	cmp ebp, edx
+	sub edx, 352
+235:
+	mov DWORD PTR [edx+6656], eax
+	add edx, 4
+	cmp edx, edi
 	jne 235b
 	mov eax, 32
 	push eax
@@ -300,31 +289,29 @@ vg_dsa_sign_prevalidated:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 380
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 384
 236:
-	mov eax, DWORD PTR [ebp+4720]
+	mov eax, DWORD PTR [edx+5104]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 384
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 236b
 	mov esi, DWORD PTR [edi+8196]
 	mov ebx, esi
 	add ebx, 28
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 32
 237:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+96], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 32
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 237b
 	mov esi, edi
 	add esi, 14944
@@ -344,17 +331,16 @@ vg_dsa_sign_prevalidated:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 28
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 32
 238:
-	mov eax, DWORD PTR [ebp+496]
+	mov eax, DWORD PTR [edx+528]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 32
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 238b
 	call {vg_dsa_sign_finish_32}
 	mov eax, DWORD PTR [edi+8244]
@@ -381,53 +367,49 @@ vg_dsa_sign_prevalidated:
 	mov esi, DWORD PTR [edi+8192]
 	mov ebx, esi
 	add ebx, 252
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 256
 242:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+320], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 256
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 242b
 	mov esi, DWORD PTR [edi+8200]
 	mov ebx, esi
 	add ebx, 252
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 256
 243:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+2664], eax
+	mov DWORD PTR [edx+2920], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 256
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 243b
 	mov esi, DWORD PTR [edi+8216]
 	mov ebx, esi
 	add ebx, 28
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 32
 244:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+4224], eax
+	mov DWORD PTR [edx+4256], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 32
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 244b
 	mov eax, 0
-	mov ebp, edi
-245:
-	mov DWORD PTR [ebp+4256], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 224
-	cmp ebp, edx
+	sub edx, 224
+245:
+	mov DWORD PTR [edx+4480], eax
+	add edx, 4
+	cmp edx, edi
 	jne 245b
 	mov eax, 32
 	push eax
@@ -440,31 +422,29 @@ vg_dsa_sign_prevalidated:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 252
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 256
 246:
-	mov eax, DWORD PTR [ebp+3184]
+	mov eax, DWORD PTR [edx+3440]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 256
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 246b
 	mov esi, DWORD PTR [edi+8196]
 	mov ebx, esi
 	add ebx, 28
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 32
 247:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+96], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 32
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 247b
 	mov esi, edi
 	add esi, 14944
@@ -484,17 +464,16 @@ vg_dsa_sign_prevalidated:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 28
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 32
 248:
-	mov eax, DWORD PTR [ebp+496]
+	mov eax, DWORD PTR [edx+528]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 32
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 248b
 	call {vg_dsa_sign_finish_32}
 	mov eax, DWORD PTR [edi+8244]
@@ -521,53 +500,49 @@ vg_dsa_sign_prevalidated:
 	mov esi, DWORD PTR [edi+8192]
 	mov ebx, esi
 	add ebx, 252
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 256
 252:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+320], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 256
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 252b
 	mov esi, DWORD PTR [edi+8200]
 	mov ebx, esi
 	add ebx, 252
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 256
 253:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+2664], eax
+	mov DWORD PTR [edx+2920], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 256
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 253b
 	mov esi, DWORD PTR [edi+8216]
 	mov ebx, esi
 	add ebx, 24
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 28
 254:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+4224], eax
+	mov DWORD PTR [edx+4252], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 28
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 254b
 	mov eax, 0
-	mov ebp, edi
-255:
-	mov DWORD PTR [ebp+4252], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 228
-	cmp ebp, edx
+	sub edx, 228
+255:
+	mov DWORD PTR [edx+4480], eax
+	add edx, 4
+	cmp edx, edi
 	jne 255b
 	mov eax, 28
 	push eax
@@ -580,31 +555,29 @@ vg_dsa_sign_prevalidated:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 252
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 256
 256:
-	mov eax, DWORD PTR [ebp+3184]
+	mov eax, DWORD PTR [edx+3440]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 256
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 256b
 	mov esi, DWORD PTR [edi+8196]
 	mov ebx, esi
 	add ebx, 24
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 28
 257:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+92], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 28
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 257b
 	mov eax, 0
 	mov DWORD PTR [edi+92], eax
@@ -626,17 +599,16 @@ vg_dsa_sign_prevalidated:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 24
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 28
 258:
-	mov eax, DWORD PTR [ebp+496]
+	mov eax, DWORD PTR [edx+524]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 28
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 258b
 	call {vg_dsa_sign_finish_28}
 	mov eax, DWORD PTR [edi+8244]
@@ -663,53 +635,49 @@ vg_dsa_sign_prevalidated:
 	mov esi, DWORD PTR [edi+8192]
 	mov ebx, esi
 	add ebx, 124
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 128
 262:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+192], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 128
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 262b
 	mov esi, DWORD PTR [edi+8200]
 	mov ebx, esi
 	add ebx, 124
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 128
 263:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+1384], eax
+	mov DWORD PTR [edx+1512], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 128
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 263b
 	mov esi, DWORD PTR [edi+8216]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 264:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+2176], eax
+	mov DWORD PTR [edx+2196], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 264b
 	mov eax, 0
-	mov ebp, edi
-265:
-	mov DWORD PTR [ebp+2196], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 108
-	cmp ebp, edx
+	sub edx, 108
+265:
+	mov DWORD PTR [edx+2304], eax
+	add edx, 4
+	cmp edx, edi
 	jne 265b
 	mov eax, 20
 	push eax
@@ -722,31 +690,29 @@ vg_dsa_sign_prevalidated:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 124
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 128
 266:
-	mov eax, DWORD PTR [ebp+1648]
+	mov eax, DWORD PTR [edx+1776]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 128
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 266b
 	mov esi, DWORD PTR [edi+8196]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 267:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+84], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 267b
 	mov eax, 0
 	mov DWORD PTR [edi+84], eax
@@ -768,17 +734,16 @@ vg_dsa_sign_prevalidated:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 268:
-	mov eax, DWORD PTR [ebp+400]
+	mov eax, DWORD PTR [edx+420]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 268b
 	call {vg_dsa_sign_finish_20}
 	mov eax, DWORD PTR [edi+8244]

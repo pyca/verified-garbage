@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 /-!
 # Taint checks for runtime-modulus Montgomery arithmetic on x86
 
-The loops over words address `edi`, `ebp` and `ecx` plus offsets, so the
+The loops over words address `edi`, `edx`, `ebp` and `ecx` plus offsets, so the
 analysis of a loop's code without its offsets and immediates
 (`Code.erase`) is the analysis of the code itself (`check_erase`). That
 code is the same for every modulus and layout: each check below rewrites
@@ -42,9 +42,13 @@ def zeroTaint (counter : Bool) : VG.X86.Taint.T :=
 def rowTaint (counter : Bool) : VG.X86.Taint.T :=
   { regs := .ofList ([.edi, .ebp, .edx] ++ if counter then [.esi] else []), flags := true }
 
-/-- After a zeroing loop, which also keeps its zero in `eax`. -/
-def zerosTaint (counter : Bool) : VG.X86.Taint.T :=
-  { regs := .ofList ([.edi, .ebp, .edx, .eax] ++ if counter then [.esi] else []), flags := true }
+/-- After a loop over words (`wordLoop`): its pointer and the flags of its comparison. -/
+def wordTaint (counter : Bool) : VG.X86.Taint.T :=
+  { regs := .ofList ([.edi, .edx] ++ if counter then [.esi] else []), flags := true }
+
+/-- After a zeroing loop over words, which also keeps its zero in `eax`. -/
+def wordZerosTaint (counter : Bool) : VG.X86.Taint.T :=
+  { regs := .ofList ([.edi, .edx, .eax] ++ if counter then [.esi] else []), flags := true }
 
 /-- A modulus whose code stands for every modulus's, once erased. -/
 def eraseMod : VG.Impl.Mont.Mod := { n := 1, mo := 0, tmp := 0, minv := 0 }
@@ -74,25 +78,25 @@ theorem mul_check (counter : Bool) (M : VG.Impl.Mont.Mod) (inv acc out a b : Nat
 
 theorem add_check (counter : Bool) (M : VG.Impl.Mont.Mod) (acc out a b : Nat) :
     VG.Taint.check taint (workspaceTaint counter) (Dynamic.addW M acc out a b) (addHint counter) =
-      some (rowTaint counter) := by
+      some (wordTaint counter) := by
   exact (check_of_erase_eq (Dynamic.addW M acc out a b) (Dynamic.addW eraseMod 0 0 0 0) (workspaceTaint counter) (addHint counter) rfl
     (by cases counter <;> rfl) (by cases counter <;> kernel_rfl)).trans (by cases counter <;> kernel_rfl)
 
 theorem zeros_check (counter : Bool) (o k : Nat) :
     VG.Taint.check taint (workspaceTaint counter) (Dynamic.zerosW o k) (zerosHint counter) =
-      some (zerosTaint counter) := by
+      some (wordZerosTaint counter) := by
   exact (check_of_erase_eq (Dynamic.zerosW o k) (Dynamic.zerosW 0 1) (workspaceTaint counter) (zerosHint counter) rfl
     (by cases counter <;> rfl) (by cases counter <;> kernel_rfl)).trans (by cases counter <;> kernel_rfl)
 
 theorem one_check (counter : Bool) (n out : Nat) :
     VG.Taint.check taint (workspaceTaint counter) (Dynamic.one n out) (oneHint counter) =
-      some (zerosTaint counter) := by
+      some (wordZerosTaint counter) := by
   exact (check_of_erase_eq (Dynamic.one n out) (Dynamic.one 1 0) (workspaceTaint counter) (oneHint counter) rfl
     (by cases counter <;> rfl) (by cases counter <;> kernel_rfl)).trans (by cases counter <;> kernel_rfl)
 
 theorem selectProduct_check (M : VG.Impl.Mont.Mod) (out product mask : Nat) :
     VG.Taint.check taint (workspaceTaint true) (Dynamic.selectProduct M out product mask) selectHint =
-      some (rowTaint true) := by
+      some (wordTaint true) := by
   exact (check_of_erase_eq (Dynamic.selectProduct M out product mask) (Dynamic.selectProduct eraseMod 0 0 0)
     (workspaceTaint true) selectHint rfl rfl (by kernel_rfl)).trans (by kernel_rfl)
 

@@ -619,7 +619,7 @@ def Pair (n size : Nat) (s t : State) : Prop :=
 
 theorem contextStart_check (n : Nat) :
     VG.Taint.check taint (workspaceTaint false) (contextStart n) (.seq (workspaceTaint false) (.block []) (oneHint false)) =
-      some (zerosTaint false) :=
+      some (wordZerosTaint false) :=
   exponent_check_seq taint (a := .block (setupInverse (slot n 0) 0)) (ha := .block [])
     (setupInverse_taint false (slot n 0) 0) (by rfl) (one_check false n (slot n 3))
 

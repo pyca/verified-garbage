@@ -1204,7 +1204,7 @@ def CoreIn2 (n : Nat) (base : Addr) (sp : BitVec 32) (size m : Nat) (u : State) 
 
 theorem contextStart_check (n : Nat) :
     VG.Taint.check taint (workspaceTaint false) (contextStart n)
-      (.seq (workspaceTaint false) (.block []) (oneHint false)) = some (zerosTaint false) :=
+      (.seq (workspaceTaint false) (.block []) (oneHint false)) = some (wordZerosTaint false) :=
   exponent_check_seq taint (setupInverse_taint false (slot n 0) 0) (by rfl) (one_check false n (slot n 3))
 
 /-- The context's seed: its branch is on the top word of the modulus, which

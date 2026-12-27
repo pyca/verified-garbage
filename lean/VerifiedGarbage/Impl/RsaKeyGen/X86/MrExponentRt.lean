@@ -45,7 +45,7 @@ def copyTops : Prog isa :=
 
 /-- One word of a pass: the word at `ebp` halved, with the next word's low
 bit, where the mask `ecx` is all ones. -/
-def halfStep : List Instr := HalfPass.step 0 0 ++ [.alu .add .ebp (.imm 4), .alu .sub .esi (.imm 1)]
+def halfStep : List Instr := HalfPass.stepE 0 0 ++ [.alu .add .ebp (.imm 4), .alu .sub .esi (.imm 1)]
 
 /-- Array 27 halved in place where the mask `ecx` is all ones; `ebp` ends on
 the word above it. -/

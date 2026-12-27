@@ -10,9 +10,9 @@ namespace VG.Impl.Mont.X86.Comb
 open VG VG.X86 VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic
 
 def shiftOne (ew o : Nat) : Prog isa := .seq (.block [.mov .ecx (imm 0)]) (wordLoop ew [
-    .mov .eax (.mem (at_ .ebp o)), .mov .ebx (.reg .eax), .shift .shr .ebx 31,
+    .mov .eax (.mem (wat ew o)), .mov .ebx (.reg .eax), .shift .shr .ebx 31,
     .alu .add .eax (.reg .eax), .alu .add .eax (.reg .ecx),
-    .store (at_ .ebp o) .eax, .mov .ecx (.reg .ebx)])
+    .store (wat ew o) .eax, .mov .ecx (.reg .ebx)])
 
 def toothRead (o bit : Nat) : List Instr :=
   [.mov .eax (.mem (sc (o+4*(bit/32))))] ++

@@ -22,8 +22,8 @@ theorem exponent_check_seq {M : ISA} (A : VG.Taint M) {τ mid u v : A.T}
 def shiftDownHint : VG.Taint.Hint VG.X86.Taint.T :=
   VG.Taint.hintOf taint (workspaceTaint true) (Code.erase (shiftDown 2 0))
 
-/-- After the shift: the loop's pointer, and the zero shifted into the top word. -/
-def shiftDownTaint : VG.X86.Taint.T := { regs := .ofList [.edi, .ebp, .eax, .esi], flags := false }
+/-- After the shift: the zero shifted into the top word. -/
+def shiftDownTaint : VG.X86.Taint.T := { regs := .ofList [.edi, .eax, .esi], flags := false }
 
 theorem shiftDown_check (k out : Nat) :
     VG.Taint.check taint (workspaceTaint true) (shiftDown k out) shiftDownHint = some shiftDownTaint :=

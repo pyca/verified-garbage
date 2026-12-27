@@ -23,13 +23,13 @@ def zeroPad (out k : Nat) : Prog isa :=
 def loadComponent (len n out : Nat) : Prog isa :=
   .seq (.block [.mov .ebx (.reg .esi), .alu .add .ebx (.imm (BitVec.ofNat 32 (len - 4)))]) <|
   .seq (wordLoop (len / 4) [.mov .eax (.mem (at_ .ebx 0)), .bswap .eax,
-    .store (at_ .ebp out) .eax, .alu .sub .ebx (.imm 4)])
+    .store (wat (len / 4) out) .eax, .alu .sub .ebx (.imm 4)])
     (zeroPad (out + 4 * (len / 4)) (2 * n - len / 4))
 
 /-- The big-endian `len` bytes at `esi` = `[input]` masked with `ecx`. -/
 def storeComponent (len input : Nat) : Prog isa :=
   .seq (.block [.mov .ebx (.reg .esi), .alu .add .ebx (.imm (BitVec.ofNat 32 (len - 4)))])
-    (wordLoop (len / 4) [.mov .eax (.mem (at_ .ebp input)), .alu .and .eax (.reg .ecx), .bswap .eax,
+    (wordLoop (len / 4) [.mov .eax (.mem (wat (len / 4) input)), .alu .and .eax (.reg .ecx), .bswap .eax,
       .store (at_ .ebx 0) .eax, .alu .sub .ebx (.imm 4)])
 
 end VG.Impl.Dsa.X86

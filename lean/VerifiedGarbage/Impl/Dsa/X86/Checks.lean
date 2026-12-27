@@ -11,15 +11,15 @@ open VG VG.X86 VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic
 /-- `edx` all ones if `[a]` (`2 n` words) is nonzero, else zero. -/
 def nonzero (n a : Nat) : Prog isa :=
   .seq (.block [.mov .ecx (.imm 0)]) <|
-  .seq (wordLoop (2 * n) [.alu .or .ecx (.mem (at_ .ebp a))])
+  .seq (wordLoop (2 * n) [.alu .or .ecx (.mem (wat (2 * n) a))])
     (.block [.mov .edx (.reg .ecx), .mov .ecx (.imm 0), .alu .sub .ecx (.reg .edx),
       .alu .sbb .edx (.reg .edx)])
 
 /-- `eax` all ones if `[a] < [m]` (`2 n` words), else zero. -/
 def lessThan (n a m : Nat) : Prog isa :=
   .seq (.block [.mov .ecx (.imm 0)]) <|
-  .seq (wordLoop (2 * n) ([.mov .eax (.mem (at_ .ebp a))] ++ restore ++
-    [.alu .sbb .eax (.mem (at_ .ebp m)), .alu .sbb .ecx (.reg .ecx)]))
+  .seq (wordLoop (2 * n) ([.mov .eax (.mem (wat (2 * n) a))] ++ restore ++
+    [.alu .sbb .eax (.mem (wat (2 * n) m)), .alu .sbb .ecx (.reg .ecx)]))
     (.block [.mov .eax (.reg .ecx)])
 
 /-- Equality from two unsigned comparisons, returning its mask in edx. -/

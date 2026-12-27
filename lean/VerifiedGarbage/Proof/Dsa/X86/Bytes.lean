@@ -125,10 +125,10 @@ theorem loadComponent_ok {s : State} {base : Addr} {size len n out : Nat}
   refine WP.seq (wordLoop_ok (fun j t => Keeps [.eax, .ebx, .edx, .ebp] s t ∧
       t.gpr .ebx + BitVec.ofNat 32 (4 * j) = s.gpr .esi + BitVec.ofNat 32 (len - 4) ∧
       Outside base out (4 * j) s.mem t.mem ∧ ∀ i < j, w32 t.mem base (out + 4 * i) = ldWord32 s.mem P len i)
-    (by omega_arith) (by omega_arith)
+    (by decide) (by omega_arith) (by omega_arith)
     (fun j u u' ⟨K, e, O, V⟩ ⟨hm, hr', hw, hg⟩ =>
-      ⟨⟨fun r h => (hg r (by simp_all) (by simp_all)).trans (K.1 r h), hr'.trans K.2.1, hw.trans K.2.2⟩,
-        by rw [hg _ (by decide) (by decide), e], hm ▸ O, fun i hi => hm ▸ V i hi⟩)
+      ⟨⟨fun r h => (hg r (by simp_all)).trans (K.1 r h), hr'.trans K.2.1, hw.trans K.2.2⟩,
+        by rw [hg _ (by decide), e], hm ▸ O, fun i hi => hm ▸ V i hi⟩)
     ⟨k₁.mono (by decide), (by rw [ebx₁, Nat.mul_zero, BitVec.add_zero]),
       (by rw [u₁.mem, u₀.mem]; exact VG.Proof.Mont.Outside.refl _ _ _ _), fun _ h => absurd h (Nat.not_lt_zero _)⟩
     (fun j hj t ⟨K, e, O, V⟩ ej => ?_) ?_)
@@ -146,9 +146,8 @@ theorem loadComponent_ok {s : State} {base : Addr} {size len n out : Nat}
     refine wp_bswap fun s₃ u₃ => ?_
     obtain k₃ : Keeps [.eax] t s₃ := u₂.keeps.trans u₃.keeps
     obtain hs₃ := ht.of_keeps k₃ (by decide)
-    obtain ej₃ : s₃.gpr .ebp = s₃.gpr .edi + BitVec.ofNat 32 (4 * j) := by
-      rw [k₃.1 _ (by decide), k₃.1 _ (by decide)]; exact ej
-    refine wp_storeS (hs₃.ea_at' ej₃ (d := out) (by omega_arith)) (hs₃.write (d := out + 4 * j) (n := 4) (by omega_arith))
+    obtain ej₃ : At .edx _ j s₃ := ej.keep (k₃.1 _ (by decide)) (k₃.1 _ (by decide))
+    refine wp_storeS (hs₃.ea_w ej₃ (d := out) (by omega_arith)) (hs₃.write (d := out + 4 * j) (n := 4) (by omega_arith))
       fun s₄ m₄ => wp_subS rfl fun s₅ u₅ _ => WP.block_nil ?_
     obtain O₂ : Outside base (out + 4 * j) 4 t.mem s₄.mem := by
       rw [m₄.mem, u₃.mem, u₂.mem]; exact writeW32_outside _ _ _ (by omega_arith)
@@ -201,10 +200,10 @@ theorem storeComponent_ok {s : State} {base : Addr} {size len n input : Nat}
       Outside P (len - 4 * j) (4 * j) s.mem t.mem ∧
       ∀ i < j, t.mem.readW (P + BitVec.ofNat 64 (len - 4 * (i + 1))) 32 =
         byteRev32 (s.mem.readW (off base (input + 4 * i)) 32 &&& mask))
-    (by omega_arith) (by omega_arith)
+    (by decide) (by omega_arith) (by omega_arith)
     (fun j u u' ⟨K, e, O, V⟩ ⟨hm, hr', hw', hg⟩ =>
-      ⟨⟨fun r h => (hg r (by simp_all) (by simp_all)).trans (K.1 r h), hr'.trans K.2.1, hw'.trans K.2.2⟩,
-        by rw [hg _ (by decide) (by decide), e], hm ▸ O, fun i hi => hm ▸ V i hi⟩)
+      ⟨⟨fun r h => (hg r (by simp_all)).trans (K.1 r h), hr'.trans K.2.1, hw'.trans K.2.2⟩,
+        by rw [hg _ (by decide), e], hm ▸ O, fun i hi => hm ▸ V i hi⟩)
     ⟨k₁.mono (by decide), (by rw [ebx₁, Nat.mul_zero, BitVec.add_zero]),
       (by rw [u₁.mem, u₀.mem]; exact VG.Proof.Mont.Outside.refl _ _ _ _), fun _ h => absurd h (Nat.not_lt_zero _)⟩
     (fun j hj t ⟨K, e, O, V⟩ ej => ?_) (fun u ⟨K, _, O, V⟩ => ⟨?_, K, ?_⟩)
@@ -215,7 +214,7 @@ theorem storeComponent_ok {s : State} {base : Addr} {size len n input : Nat}
       rw [← Offset.add_add]
       exact readW32_keep fun i hi => VG.Proof.Weierstrass.keep_of_disjoint' (O.mono (Nat.zero_le _) (by omega_arith)) hd
         (by omega_arith) (by omega_arith) (by omega_arith)
-    refine wp_movS (readSrc_at' ht ej (d := input) (by omega_arith)) fun s₂ u₂ _ => ?_
+    refine wp_movS (readSrc_w ht ej (d := input) (by omega_arith)) fun s₂ u₂ _ => ?_
     refine wp_logicS (.inl rfl) rfl fun s₃ u₃ => ?_
     refine wp_bswap fun s₄ u₄ => ?_
     obtain k₄ : Keeps [.eax] t s₄ := (u₂.keeps.trans u₃.keeps).trans u₄.keeps

@@ -326,17 +326,68 @@ theorem select_word (old shifted : BitVec 32) (choice : Bool) :
       ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
     rfl
 
-theorem step_ok {s : State} {base : Addr} {size src out index : Nat} (scratch : Scr s base size)
+theorem step_ok {s : State} {base : Addr} {size n src out index : Nat} (scratch : Scr s base size)
+    (pointer : At .ebx n index s)
+    (srcFit : src + 4 * index + 8 ≤ size) (outFit : out + 4 * index + 4 ≤ size)
+    {choice : Bool} (mask : s.gpr .ecx = cmask choice) :
+    WP isa (.block (step n src out)) s fun t =>
+      Outside base (out + 4 * index) 4 s.mem t.mem ∧
+      w32 t.mem base (out + 4 * index) =
+        (if choice then w32 s.mem base (src + 4 * index) / 2 +
+          2 ^ 31 * (w32 s.mem base (src + 4 * index + 4) % 2) else w32 s.mem base (src + 4 * index)) ∧
+      Keeps [.eax, .edx] s t := by
+  unfold step
+  refine wp_movS (readSrc_w scratch pointer (d := src + 4) (by omega_using [srcFit])) fun a A _ =>
+    wp_logicS (.inl rfl) rfl fun b B => wp_ror (by decide) fun c C => ?_
+  have Kc : Keeps [.eax, .edx] s c := ((A.keeps.mono (by decide)).widen B.keeps).widen C.keeps
+  have pc : At .ebx n index c := pointer.keep (Kc.1 .ebx (by decide)) (Kc.1 .edi (by decide))
+  refine wp_movS (readSrc_w (scratch.of_keeps Kc (by decide)) pc (d := src) (by omega_using [srcFit])) fun d D _ =>
+    wp_shr (by decide) fun e E _ => wp_addS rfl fun f F _ => ?_
+  have Kf : Keeps [.eax, .edx] s f := ((Kc.widen D.keeps).widen E.keeps).widen F.keeps
+  have pf : At .ebx n index f := pointer.keep (Kf.1 .ebx (by decide)) (Kf.1 .edi (by decide))
+  have Sf := scratch.of_keeps Kf (by decide)
+  refine wp_logicS (.inr rfl) (readSrc_w Sf pf (d := src) (by omega_using [srcFit])) fun g G =>
+    wp_and fun h H => ?_
+  have Kh : Keeps [.eax, .edx] s h := (Kf.widen G.keeps).widen H.keeps
+  have ph : At .ebx n index h := pointer.keep (Kh.1 .ebx (by decide)) (Kh.1 .edi (by decide))
+  have Sh := scratch.of_keeps Kh (by decide)
+  refine wp_logicS (.inr rfl) (readSrc_w Sh ph (d := src) (by omega_using [srcFit])) fun j J => ?_
+  have Kj : Keeps [.eax, .edx] s j := Kh.widen J.keeps
+  have pj : At .ebx n index j := pointer.keep (Kj.1 .ebx (by decide)) (Kj.1 .edi (by decide))
+  have Sj := scratch.of_keeps Kj (by decide)
+  refine wp_storeS (Sj.ea_w pj (d := out) (by omega_using [outFit])) (Sj.write outFit) fun t T => WP.block_nil ?_
+  have M : j.mem = s.mem := J.mem.trans (H.mem.trans (G.mem.trans
+    (F.mem.trans (E.mem.trans (D.mem.trans (C.mem.trans (B.mem.trans A.mem)))))))
+  have half : f.gpr .edx = (s.mem.readW (off base (src + 4 * index)) 32 >>> 1) +
+      (s.mem.readW (off base (src + 4 * index + 4)) 32 &&& 1).rotateRight 1 := by
+    rw [F.gpr, E.gpr, D.gpr, E.other .eax (by decide), D.other .eax (by decide), C.gpr, B.gpr, A.gpr,
+      C.mem, B.mem, A.mem]
+    rw [show src + 4 + 4 * index = src + 4 * index + 4 by omega_using []]
+    rfl
+  have mf : f.mem = s.mem := F.mem.trans (E.mem.trans (D.mem.trans (C.mem.trans (B.mem.trans A.mem))))
+  have selected : j.gpr .edx = if choice then f.gpr .edx else s.mem.readW (off base (src + 4 * index)) 32 := by
+    rw [J.gpr, H.gpr, G.gpr]
+    simp only [reduceCtorEq, ite_false]
+    rw [G.other .ecx (by decide), Kf.1 .ecx (by decide), mask, H.mem, G.mem, mf, BitVec.xor_comm, select_word]
+  refine ⟨?_, ?_, Kj.widen (T.keeps [])⟩
+  · rw [T.mem, M]
+    exact writeW32_outside _ _ _ (by have := scratch.nowrap; omega_using [outFit, this])
+  · rw [T.mem, w32_write_self, selected, half]
+    cases choice
+    · rfl
+    · exact VG.Proof.Mont.X86.Dynamic.shifted_word _ _
+
+theorem stepE_ok {s : State} {base : Addr} {size src out index : Nat} (scratch : Scr s base size)
     (pointer : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * index))
     (srcFit : src + 4 * index + 8 ≤ size) (outFit : out + 4 * index + 4 ≤ size)
     {choice : Bool} (mask : s.gpr .ecx = cmask choice) :
-    WP isa (.block (step src out)) s fun t =>
+    WP isa (.block (stepE src out)) s fun t =>
       Outside base (out + 4 * index) 4 s.mem t.mem ∧
       w32 t.mem base (out + 4 * index) =
         (if choice then w32 s.mem base (src + 4 * index) / 2 +
           2 ^ 31 * (w32 s.mem base (src + 4 * index + 4) % 2) else w32 s.mem base (src + 4 * index)) ∧
       Keeps [.eax, .ebx, .edx] s t := by
-  unfold step
+  unfold stepE
   refine wp_movS (readSrc_at' scratch pointer (by omega_using [srcFit])) fun a A _ =>
     wp_logicS (.inl rfl) rfl fun b B => wp_ror (by decide) fun c C => ?_
   have Kc : Keeps [.eax, .ebx, .edx] s c := ((A.keeps.mono (by decide)).widen B.keeps).widen C.keeps
@@ -694,9 +745,9 @@ theorem code_ok {s : State} {base : Addr} {size n src out : Nat} (scratch : Scr 
     ∀ i < j, w32 t.mem base (out + 4 * i) =
       if choice then w32 s.mem base (src + 4 * i) / 2 +
         2 ^ 31 * (w32 s.mem base (src + 4 * i + 4) % 2) else w32 s.mem base (src + 4 * i)
-  refine wordLoop_ok P positive (by have := scratch.size_lt; omega_using [srcFit, this])
+  refine wordLoop_ok P (by decide) positive (by have := scratch.size_lt; omega_using [srcFit, this])
     (fun j t u ⟨K, O, V⟩ ⟨M, rd, wr, regs⟩ =>
-      ⟨⟨fun r hr => (regs r (by simp_all) (by simp_all)).trans (K.1 r hr), rd.trans K.2.1, wr.trans K.2.2⟩,
+      ⟨⟨fun r hr => (regs r (by simp_all)).trans (K.1 r hr), rd.trans K.2.1, wr.trans K.2.2⟩,
         M ▸ O, M ▸ V⟩)
     ⟨Keeps.refl _ _, Outside.refl _ _ _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩ ?_ ?_
   · intro j hj t ⟨K, O, V⟩ pointer
@@ -708,7 +759,7 @@ theorem code_ok {s : State} {base : Addr} {size n src out : Nat} (scratch : Scr 
     have sameHi : w32 t.mem base (src + 4 * j + 4) = w32 s.mem base (src + 4 * j + 4) :=
       O.w32 (by rcases sep with h | h | h <;> omega_arith) (by have := scratch.nowrap; omega_using [srcFit, hj, this])
     refine ⟨⟨K.widen Ku, (O.mono (by omega_using []) (by omega_using [])).trans (Ou.mono (by omega_using []) (by omega_using [])), ?_⟩,
-      Ku.1 .ebp (by decide), Ku.1 .edi (by decide)⟩
+      Ku.1 .ebx (by decide), Ku.1 .edi (by decide)⟩
     intro i hi
     rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hi) with before | rfl
     · rw [Ou.w32 (by omega_using [before]) (by have := scratch.nowrap; omega_using [outFit, hj, hi, this])]

@@ -8,116 +8,106 @@ vg_dsa_verify_scalars_20:
 	mov esi, DWORD PTR [edi+8196]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 20:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+84], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 20b
 	mov eax, 0
 	mov DWORD PTR [edi+84], eax
 	mov eax, 0
-	mov ebp, edi
-21:
-	mov DWORD PTR [ebp+456], eax
-	add ebp, 4
 	mov edx, edi
-	add edx, 24
-	cmp ebp, edx
+	sub edx, 24
+21:
+	mov DWORD PTR [edx+480], eax
+	add edx, 4
+	cmp edx, edi
 	jne 21b
 	mov eax, 2
 	mov DWORD PTR [edi+456], eax
 	mov ecx, 0
-	mov ebp, edi
-22:
-	mov eax, DWORD PTR [ebp+64]
-	mov edx, 0
-	cmp edx, ecx
-	sbb eax, DWORD PTR [ebp+456]
-	mov DWORD PTR [ebp+400], eax
-	sbb ecx, ecx
-	add ebp, 4
 	mov edx, edi
-	add edx, 24
-	cmp ebp, edx
+	sub edx, 24
+22:
+	mov eax, DWORD PTR [edx+88]
+	add ecx, ecx
+	sbb eax, DWORD PTR [edx+480]
+	mov DWORD PTR [edx+424], eax
+	sbb ecx, ecx
+	add edx, 4
+	cmp edx, edi
 	jne 22b
 	mov esi, edi
 	add esi, 14912
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 23:
-	mov eax, DWORD PTR [ebp+400]
+	mov eax, DWORD PTR [edx+420]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 23b
 	mov esi, DWORD PTR [edi+8196]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 24:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+84], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 24b
 	mov eax, 0
 	mov DWORD PTR [edi+84], eax
 	mov esi, DWORD PTR [edi+8212]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 25:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+344], eax
+	mov DWORD PTR [edx+364], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 25b
 	mov eax, 0
 	mov DWORD PTR [edi+364], eax
 	mov ecx, 0
-	mov ebp, edi
-26:
-	mov eax, DWORD PTR [ebp+344]
-	mov edx, 0
-	cmp edx, ecx
-	sbb eax, DWORD PTR [ebp+64]
-	sbb ecx, ecx
-	add ebp, 4
 	mov edx, edi
-	add edx, 24
-	cmp ebp, edx
+	sub edx, 24
+26:
+	mov eax, DWORD PTR [edx+368]
+	add ecx, ecx
+	sbb eax, DWORD PTR [edx+88]
+	sbb ecx, ecx
+	add edx, 4
+	cmp edx, edi
 	jne 26b
 	mov eax, ecx
 	mov ebx, eax
 	mov ecx, 0
-	mov ebp, edi
-27:
-	or ecx, DWORD PTR [ebp+344]
-	add ebp, 4
 	mov edx, edi
-	add edx, 24
-	cmp ebp, edx
+	sub edx, 24
+27:
+	or ecx, DWORD PTR [edx+368]
+	add edx, 4
+	cmp edx, edi
 	jne 27b
 	mov edx, ecx
 	mov ecx, 0
@@ -130,16 +120,15 @@ vg_dsa_verify_scalars_20:
 	mov esi, DWORD PTR [edi+8196]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 28:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+84], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 28b
 	mov eax, 0
 	mov DWORD PTR [edi+84], eax
@@ -147,42 +136,38 @@ vg_dsa_verify_scalars_20:
 	add esi, DWORD PTR [edi+8232]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 29:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+344], eax
+	mov DWORD PTR [edx+364], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 29b
 	mov eax, 0
 	mov DWORD PTR [edi+364], eax
 	mov ecx, 0
-	mov ebp, edi
-210:
-	mov eax, DWORD PTR [ebp+344]
-	mov edx, 0
-	cmp edx, ecx
-	sbb eax, DWORD PTR [ebp+64]
-	sbb ecx, ecx
-	add ebp, 4
 	mov edx, edi
-	add edx, 24
-	cmp ebp, edx
+	sub edx, 24
+210:
+	mov eax, DWORD PTR [edx+368]
+	add ecx, ecx
+	sbb eax, DWORD PTR [edx+88]
+	sbb ecx, ecx
+	add edx, 4
+	cmp edx, edi
 	jne 210b
 	mov eax, ecx
 	mov ebx, eax
 	mov ecx, 0
-	mov ebp, edi
-211:
-	or ecx, DWORD PTR [ebp+344]
-	add ebp, 4
 	mov edx, edi
-	add edx, 24
-	cmp ebp, edx
+	sub edx, 24
+211:
+	or ecx, DWORD PTR [edx+368]
+	add edx, 4
+	cmp edx, edi
 	jne 211b
 	mov edx, ecx
 	mov ecx, 0
@@ -195,16 +180,15 @@ vg_dsa_verify_scalars_20:
 	mov esi, DWORD PTR [edi+8196]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 212:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+84], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 212b
 	mov eax, 0
 	mov DWORD PTR [edi+84], eax
@@ -212,16 +196,15 @@ vg_dsa_verify_scalars_20:
 	add esi, DWORD PTR [edi+8232]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 213:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+344], eax
+	mov DWORD PTR [edx+364], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 213b
 	mov eax, 0
 	mov DWORD PTR [edi+364], eax
@@ -229,16 +212,15 @@ vg_dsa_verify_scalars_20:
 	add esi, 14912
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 214:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+512], eax
+	mov DWORD PTR [edx+532], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 214b
 	mov eax, 0
 	mov DWORD PTR [edi+532], eax
@@ -253,31 +235,29 @@ vg_dsa_verify_scalars_20:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 215:
-	mov eax, DWORD PTR [ebp+400]
+	mov eax, DWORD PTR [edx+420]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 215b
 	mov esi, DWORD PTR [edi+8196]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 216:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+84], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 216b
 	mov eax, 0
 	mov DWORD PTR [edi+84], eax
@@ -298,31 +278,29 @@ vg_dsa_verify_scalars_20:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 217:
-	mov eax, DWORD PTR [ebp+400]
+	mov eax, DWORD PTR [edx+420]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 217b
 	mov esi, DWORD PTR [edi+8196]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 218:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+84], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 218b
 	mov eax, 0
 	mov DWORD PTR [edi+84], eax
@@ -330,16 +308,15 @@ vg_dsa_verify_scalars_20:
 	add esi, 14880
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 219:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+344], eax
+	mov DWORD PTR [edx+364], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 219b
 	mov eax, 0
 	mov DWORD PTR [edi+364], eax
@@ -347,16 +324,15 @@ vg_dsa_verify_scalars_20:
 	add esi, 14784
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 220:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+512], eax
+	mov DWORD PTR [edx+532], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 220b
 	mov eax, 0
 	mov DWORD PTR [edi+532], eax
@@ -371,47 +347,44 @@ vg_dsa_verify_scalars_20:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 221:
-	mov eax, DWORD PTR [ebp+400]
+	mov eax, DWORD PTR [edx+420]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 221b
 	mov esi, DWORD PTR [edi+8196]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 222:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+64], eax
+	mov DWORD PTR [edx+84], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 222b
 	mov eax, 0
 	mov DWORD PTR [edi+84], eax
 	mov esi, DWORD PTR [edi+8212]
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 223:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+344], eax
+	mov DWORD PTR [edx+364], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 223b
 	mov eax, 0
 	mov DWORD PTR [edi+364], eax
@@ -419,16 +392,15 @@ vg_dsa_verify_scalars_20:
 	add esi, 14784
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 224:
 	mov eax, DWORD PTR [ebx]
 	bswap eax
-	mov DWORD PTR [ebp+512], eax
+	mov DWORD PTR [edx+532], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 224b
 	mov eax, 0
 	mov DWORD PTR [edi+532], eax
@@ -443,17 +415,16 @@ vg_dsa_verify_scalars_20:
 	mov ecx, -1
 	mov ebx, esi
 	add ebx, 16
-	mov ebp, edi
+	mov edx, edi
+	sub edx, 20
 225:
-	mov eax, DWORD PTR [ebp+400]
+	mov eax, DWORD PTR [edx+420]
 	and eax, ecx
 	bswap eax
 	mov DWORD PTR [ebx], eax
 	sub ebx, 4
-	add ebp, 4
-	mov edx, edi
-	add edx, 20
-	cmp ebp, edx
+	add edx, 4
+	cmp edx, edi
 	jne 225b
 	ret
 	.p2align 6

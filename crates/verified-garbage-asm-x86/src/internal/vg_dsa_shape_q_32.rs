@@ -11,49 +11,49 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_shape_q_32() {
     core::arch::naked_asm!(
-        r#".base64 "i7cEIAAAifODwxyJ/Q=="
+        r#".base64 "i7cEIAAAifODwxyJ+oPqIA=="
 20:
-.base64 "iwMPyIlFQIPrBIPFBIn6g8IgOdU="
+.base64 "iwMPyIlCYIPrBIPCBDn6"
 jne 20b
-.base64 "uAAAAACJ/Q=="
+.base64 "uAAAAACJ+oPqIA=="
 21:
-.base64 "iYWAAgAAg8UEifqDwiA51Q=="
+.base64 "iYKgAgAAg8IEOfo="
 jne 21b
-.base64 "uAAAAICJh5ACAAC5AAAAAIn9"
+.base64 "uAAAAICJh5ACAAC5AAAAAIn6g+og"
 22:
-.base64 "i0VAugAAAAA5yhuFgAIAABnJg8UEifqDwiA51Q=="
+.base64 "i0JgAckbgqACAAAZyYPCBDn6"
 jne 22b
-.base64 "iciD8P+Jw7gAAAAAif0="
+.base64 "iciD8P+Jw7gAAAAAifqD6iA="
 23:
-.base64 "iYWAAgAAg8UEifqDwiA51Q=="
+.base64 "iYKgAgAAg8IEOfo="
 jne 23b
-.base64 "uAEAAACJh5QCAAC5AAAAAIn9"
+.base64 "uAEAAACJh5QCAAC5AAAAAIn6g+og"
 24:
-.base64 "i0VAugAAAAA5yhuFgAIAABnJg8UEifqDwiA51Q=="
+.base64 "i0JgAckbgqACAAAZyYPCBDn6"
 jne 24b
-.base64 "icgh2InCiVcsuAAAAACJ/Q=="
+.base64 "icgh2InCiVcsuAAAAACJ+oPqIA=="
 25:
-.base64 "iYWAAgAAg8UEifqDwiA51Q=="
+.base64 "iYKgAgAAg8IEOfo="
 jne 25b
-.base64 "uAAAAICJh5gCAAC5AAAAAIn9"
+.base64 "uAAAAICJh5gCAAC5AAAAAIn6g+og"
 26:
-.base64 "i0VAugAAAAA5yhuFgAIAABnJg8UEifqDwiA51Q=="
+.base64 "i0JgAckbgqACAAAZyYPCBDn6"
 jne 26b
-.base64 "iciD8P+Jw7gAAAAAif0="
+.base64 "iciD8P+Jw7gAAAAAifqD6iA="
 27:
-.base64 "iYWAAgAAg8UEifqDwiA51Q=="
+.base64 "iYKgAgAAg8IEOfo="
 jne 27b
-.base64 "uAEAAACJh5wCAAC5AAAAAIn9"
+.base64 "uAEAAACJh5wCAAC5AAAAAIn6g+og"
 28:
-.base64 "i0VAugAAAAA5yhuFgAIAABnJg8UEifqDwiA51Q=="
+.base64 "i0JgAckbgqACAAAZyYPCBDn6"
 jne 28b
-.base64 "icgh2InCiVcwuAAAAACJ/Q=="
+.base64 "icgh2InCiVcwuAAAAACJ+oPqIA=="
 29:
-.base64 "iYWAAgAAg8UEifqDwiA51Q=="
+.base64 "iYKgAgAAg8IEOfo="
 jne 29b
-.base64 "uAAAAICJh5wCAAC5AAAAAIn9"
+.base64 "uAAAAICJh5wCAAC5AAAAAIn6g+og"
 210:
-.base64 "i0VAugAAAAA5yhuFgAIAABnJg8UEifqDwiA51Q=="
+.base64 "i0JgAckbgqACAAAZyYPCBDn6"
 jne 210b
 .base64 "iciD8P+Jw4naiVc0i1dAI1c4g+IBuAAAAAAp0IlHOItHICNHLItfMAtfLAtfNCNfJAnYi18oI180CdgjRziJhzQgAACLRyyD4BSLVzCD4hwJwotHNIPgIAnCi4csIAAAOdAZ2zHQIdgxwomXMCAAAIuHNCAAAIP4AMM="
 .p2align 6"#,
