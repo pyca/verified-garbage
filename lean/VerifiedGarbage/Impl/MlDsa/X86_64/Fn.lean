@@ -48,7 +48,7 @@ def keyGen (n : String) (v : VecLevel) (B : Arith.Backend) (K : Impl.Sha3.X86_64
 /-- `vg_mldsa*_pk_tr` with the permutation `c` as emitted, at the level of
 `c`'s vector instructions. -/
 def pkTr.body (c : Impl.Sha3.X86_64.Stream.Callee) (p : Spec.MlDsa.Params) : Prog isa :=
-  scrubAll c.vec 0 32 (PkTr.pkTr c p)
+  scrubAllCall c.vec 0 32 (PkTr.pkTr c p)
 
 /-- `pkTr.body` in a frame record of Go's shape (`goFramed`). -/
 def pkTr (c : Impl.Sha3.X86_64.Stream.Callee) (p : Spec.MlDsa.Params) : Prog isa :=
