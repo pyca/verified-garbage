@@ -400,12 +400,12 @@ theorem key_body_correct (s : State) (hs : (keyContractS 4).pre s) :
   obtain sp₂ : s₂.gpr .esp = s.gpr .esp := (keep₂.reg .esp (by decide)).trans sp₁
   obtain rd₂ : s₂.rd = s.rd := keep₂.rd.trans (h₁.2.1.trans keep₀.rd)
   obtain wr₂ : s₂.wr = s.wr := keep₂.wr.trans (h₁.2.2.1.trans keep₀.wr)
-  obtain source₂ : Spec.Rc2.bytesAt s₂.mem (addr32 (s₂.gpr .ebp)) (arg s 1).toNat =
+  obtain source₂ : Spec.Rc2.bytesAt s₂.mem (addr32 (s₂.gpr .ebx)) (arg s 1).toNat =
       Spec.Rc2.bytesAt s.mem (addr32 (arg s 0)) (arg s 1).toNat := by
     rw [key₂]
     exact bytesAt_frame scratchFrame (by simpa using keyScratch) (by omega_using [])
   obtain read₂ : ∀ i < (arg s 1).toNat,
-      InRegions (s₂.rd ++ s₂.wr) (addr32 (s₂.gpr .ebp) + BitVec.ofNat 64 i) 1 := by
+      InRegions (s₂.rd ++ s₂.wr) (addr32 (s₂.gpr .ebx) + BitVec.ofNat 64 i) 1 := by
     intro i hi
     rw [rd₂, wr₂, key₂, hrd, hwr]
     exact ⟨⟨addr32 (arg s 0), (arg s 1).toNat⟩, by simp,

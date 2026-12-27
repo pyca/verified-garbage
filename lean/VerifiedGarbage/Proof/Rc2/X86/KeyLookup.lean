@@ -19,7 +19,8 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 nothing by a bit of `r` (`idxMask_ok`), so `pick` is a choice (`pick_val`):
 the row chosen is the one whose number is bits 5, 4 and 3 of `r`
 (`pickRows_ok`), and shifted by the others its low word is the schedule's
-(`slides_ok`). The word passes through the 8 bytes at `[ebp + 48]`.
+(`slides_ok`). The word passes through the 8 bytes at 48 in the working
+space, whose address is at `esp + 12`.
 -/
 
 @[expose] public section
@@ -348,24 +349,27 @@ theorem low32 (v : BitVec 128) : (v.extractLsb' 0 64).extractLsb' 0 32 = v.setWi
   simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, hi, decide_true, Bool.true_and, Nat.zero_add,
     show i < 64 by omega_using [hi]]
 
-theorem lookEnd_ok (s : State)
-    (hw : InRegions s.wr (addr (s.gpr .ebp) 48) 8) :
+theorem lookEnd_ok (s : State) {W : BitVec 32}
+    (ha : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 12) 4)
+    (hW : s.mem.readW (addr (s.gpr .esp) 12) 32 = W)
+    (hw : InRegions s.wr (addr W 48) 8) :
     WP isa (.block lookEnd) s fun t =>
       t.gpr .esi = (s.xmm .xmm0).setWidth 32 ∧ (∀ r, r ≠ .esi → t.gpr r = s.gpr r) ∧
-      t.mem = s.mem.writeW (addr (s.gpr .ebp) 48) ((s.xmm .xmm0).extractLsb' 0 64) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
-  have hr : InRegions (s.rd ++ s.wr) (addr (s.gpr .ebp) 48) 4 := by
+      t.mem = s.mem.writeW (addr W 48) ((s.xmm .xmm0).extractLsb' 0 64) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  have hr : InRegions (s.rd ++ s.wr) (addr W 48) 4 := by
     obtain ⟨r, hr, hc⟩ := CallLay.inRegions_sub (off := 0) (l := 4) hw (by decide) (by decide)
     refine ⟨r, List.mem_append_right _ hr, ?_⟩
     rwa [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] at hc
-  have e : (s.mem.writeW (addr (s.gpr .ebp) 48) ((s.xmm .xmm0).extractLsb' 0 64)).readW (addr (s.gpr .ebp) 48) 32 =
+  have e : (s.mem.writeW (addr W 48) ((s.xmm .xmm0).extractLsb' 0 64)).readW (addr W 48) 32 =
       (s.xmm .xmm0).setWidth 32 := by
-    have h := readW_writeW_inside s.mem (addr (s.gpr .ebp) 48) ((s.xmm .xmm0).extractLsb' 0 64) (k := 0) (n := 4)
+    have h := readW_writeW_inside s.mem (addr W 48) ((s.xmm .xmm0).extractLsb' 0 64) (k := 0) (n := 4)
       (by decide) (by decide)
     rw [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] at h
     exact h.trans (low32 _)
   unfold lookEnd
-  lrun [State.store64, hw, hr, e]
-  refine ⟨gpr_setReg_self _ _ _, fun r hr => gpr_setReg_of_ne _ _ hr, rfl, rfl, rfl⟩
+  lrun [State.store64, ha, hW, hw, hr, e]
+  refine ⟨gpr_setReg_self _ _ _, fun r hr => ?_, rfl, rfl, rfl⟩
+  simp only [gpr_setReg_of_ne _ _ hr]
 
 /-! ## The lookup -/
 
@@ -389,16 +393,19 @@ theorem srow_word (m : Mem) (p : BitVec 32) (c : Nat) {k : Nat} (hk : k < 8) :
     word (srow m p c) k = sword m p (8 * c + k) := by
   rw [srow, word_readW _ _ hk, Offset.add_add, sword, show 16 * c + 2 * k = 2 * (8 * c + k) by omega_using []]
 
-/-- Word `r & 63` of the schedule at EDI, through the 8 bytes at `[ebp + 48]`. -/
-theorem keyLookup_ok (s : State) (r : Reg)
+/-- Word `r & 63` of the schedule at EDI, through the 8 bytes at 48 in the
+working space, whose address `W` is at `esp + 12`. -/
+theorem keyLookup_ok (s : State) (r : Reg) {W : BitVec 32}
     (fit : (s.gpr .edi).toNat + 128 ≤ 2 ^ 32)
     (readable : InRegions (s.rd ++ s.wr) (addr32 (s.gpr .edi)) 128)
-    (writable : InRegions s.wr (addr (s.gpr .ebp) 48) 8) :
+    (argR : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 12) 4)
+    (hW : s.mem.readW (addr (s.gpr .esp) 12) 32 = W)
+    (writable : InRegions s.wr (addr W 48) 8) :
     WP isa (.block (keyLookup r)) s (fun s' =>
       (s'.gpr .esi).setWidth 16 = (Spec.Rc2.scheduleAt s.mem (addr32 (s.gpr .edi))).getD
         ((s.gpr r).setWidth 6).toNat 0 ∧
       (∀ q, q ≠ .esi → s'.gpr q = s.gpr q) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      Frame [⟨addr (s.gpr .ebp) 48, 8⟩] s.mem s'.mem) := by
+      Frame [⟨addr W 48, 8⟩] s.mem s'.mem) := by
   simp only [keyLookup, List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (idxWords_ok s r) fun a ⟨ha, ka⟩ => ?_
@@ -411,7 +418,9 @@ theorem keyLookup_ok (s : State) (r : Reg)
   have gpr : c.gpr = s.gpr := kc.gpr.trans (kb.gpr.trans ka.gpr)
   have mem : c.mem = s.mem := kc.mem.trans (kb.mem.trans ka.mem)
   have wr : c.wr = s.wr := kc.wr.trans (kb.wr.trans ka.wr)
-  refine WP.mono (lookEnd_ok c (by rw [wr, gpr]; exact writable))
+  have rd : c.rd = s.rd := kc.rd.trans (kb.rd.trans ka.rd)
+  refine WP.mono (lookEnd_ok c (W := W) (by rw [rd, wr, gpr]; exact argR) (by rw [mem, gpr]; exact hW)
+    (by rw [wr]; exact writable))
     fun d ⟨hd, gd, md, rd, wd⟩ => ⟨?_, fun q hq => ?_, ?_, ?_, ?_⟩
   · have hk : bitAdd (s.gpr r) 2 4 + bitAdd (s.gpr r) 1 2 + bitAdd (s.gpr r) 0 1 < 8 := by
       have h2 := bitAdd_le (s.gpr r) 2 4
@@ -423,7 +432,7 @@ theorem keyLookup_ok (s : State) (r : Reg)
   · rw [gd q hq, gpr]
   · rw [rd, kc.rd, kb.rd, ka.rd]
   · rw [wd, wr]
-  · rw [md, mem, gpr]
+  · rw [md, mem]
     exact (Frame.refl _ _).writeW List.mem_cons_self _ (Region.contains_self _ _)
 
 end VG.Proof.Rc2.X86

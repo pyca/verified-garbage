@@ -23,7 +23,6 @@ vg_rc2_cbc_encrypt_chained:
 	mov DWORD PTR [eax+268], ebx
 	mov DWORD PTR [eax+272], esi
 	mov DWORD PTR [eax+276], edi
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov esi, DWORD PTR [esp+12]
@@ -31,28 +30,27 @@ vg_rc2_cbc_encrypt_chained:
 	cmp edi, 0
 	je 20f
 21:
-	mov eax, DWORD PTR [esi]
+	mov edx, DWORD PTR [esi]
+	xor edx, DWORD PTR [ecx]
+	mov DWORD PTR [esi], edx
 	mov edx, DWORD PTR [esi+4]
-	xor eax, DWORD PTR [ecx]
 	xor edx, DWORD PTR [ecx+4]
-	mov DWORD PTR [esi], eax
 	mov DWORD PTR [esi+4], edx
-	push ebp
+	push eax
 	push esi
 	push ebx
 	call {vg_rc2_encrypt_block}
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esi]
+	pop edx
+	pop edx
+	pop edx
+	mov edx, DWORD PTR [esi]
+	mov DWORD PTR [ecx], edx
 	mov edx, DWORD PTR [esi+4]
-	mov DWORD PTR [ecx], eax
 	mov DWORD PTR [ecx+4], edx
 	add esi, 8
 	sub edi, 1
 	jne 21b
 20:
-	mov eax, ebp
 	mov ebp, DWORD PTR [eax+264]
 	mov ebx, DWORD PTR [eax+268]
 	mov esi, DWORD PTR [eax+272]
@@ -130,7 +128,6 @@ vg_rc2_cbc_decrypt_chained:
 	mov DWORD PTR [eax+268], ebx
 	mov DWORD PTR [eax+272], esi
 	mov DWORD PTR [eax+276], edi
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov esi, DWORD PTR [esp+12]
@@ -138,32 +135,31 @@ vg_rc2_cbc_decrypt_chained:
 	cmp edi, 0
 	je 20f
 21:
-	mov eax, DWORD PTR [esi]
+	mov edx, DWORD PTR [esi]
+	mov DWORD PTR [eax+256], edx
 	mov edx, DWORD PTR [esi+4]
-	mov DWORD PTR [ebp+256], eax
-	mov DWORD PTR [ebp+260], edx
-	push ebp
+	mov DWORD PTR [eax+260], edx
+	push eax
 	push esi
 	push ebx
 	call {vg_rc2_decrypt_block}
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esi]
+	pop edx
+	pop edx
+	pop edx
+	mov edx, DWORD PTR [esi]
+	xor edx, DWORD PTR [ecx]
+	mov DWORD PTR [esi], edx
 	mov edx, DWORD PTR [esi+4]
-	xor eax, DWORD PTR [ecx]
 	xor edx, DWORD PTR [ecx+4]
-	mov DWORD PTR [esi], eax
 	mov DWORD PTR [esi+4], edx
-	mov eax, DWORD PTR [ebp+256]
-	mov edx, DWORD PTR [ebp+260]
-	mov DWORD PTR [ecx], eax
+	mov edx, DWORD PTR [eax+256]
+	mov DWORD PTR [ecx], edx
+	mov edx, DWORD PTR [eax+260]
 	mov DWORD PTR [ecx+4], edx
 	add esi, 8
 	sub edi, 1
 	jne 21b
 20:
-	mov eax, ebp
 	mov ebp, DWORD PTR [eax+264]
 	mov ebx, DWORD PTR [eax+268]
 	mov esi, DWORD PTR [eax+272]

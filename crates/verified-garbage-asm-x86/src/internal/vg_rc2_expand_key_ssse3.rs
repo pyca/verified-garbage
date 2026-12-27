@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc2_expand_key_ssse3() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIkoiVgEiXAIiXgMi2wkBIt0JAiLfCQQuQAAAAA="
+        r#".base64 "i0QkFIkoiVgEiXAIiXgMi1wkBIt0JAiLfCQQuQAAAAA="
 20:
-.base64 "ieoByg+2Aon6AcqIAoPBATnx"
+.base64 "idoByg+2Aon6AcqIAoPBATnx"
 jne 20b
 call 2f
 2:
