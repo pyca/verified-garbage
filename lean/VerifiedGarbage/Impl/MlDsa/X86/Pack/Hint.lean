@@ -86,33 +86,32 @@ def hbuZeroInit : List Instr := [.mov .ecx (.mem (at_ .esp 32)), .mov .edx (.mem
 /-- Zero the word at `ecx`, and on to the next. -/
 def hbuZeroBody : List Instr := [.store (at_ .ecx 0) .eax, .alu .add .ecx (.imm 4), .alu .sub .edx (.imm 1)]
 
-/-- `ecx = h`, `edi = y`, `[esp + 24] ← k = len - ω`, `[esp + 36] ← y + ω`,
-`esi = 1`. -/
+/-- `ecx = h`, `edi = y`, `[esp + 24] ← k = len - ω`, `[esp + 36] ← y + ω`. -/
 def hbuSetup : List Instr :=
   [.mov .ecx (.mem (at_ .esp 32)), .mov .edi (.mem (at_ .esp 20)), .mov .edx (.mem (at_ .esp 24)),
     .alu .sub .edx (.mem (at_ .esp 28)), .mov .esi (.reg .edi), .alu .add .esi (.mem (at_ .esp 28)),
-    .store (at_ .esp 24) .edx, .store (at_ .esp 36) .esi, .mov .esi (.imm 1)]
+    .store (at_ .esp 24) .edx, .store (at_ .esp 36) .esi]
 
 /-- A failed check: the index becomes 256. -/
 def hbuFail : Prog isa := .block [.mov .eax (.imm 256)]
 
-/-- Set coefficient `y[index]` (in `ebp`) of the polynomial at `ecx`, and
-increment the index. -/
+/-- Set coefficient `y[index]` (in `esi`) of the polynomial at `ecx` to 1
+(through `edx`), and increment the index. -/
 def hbuSet : List Instr :=
-  [.alu .add .ebp (.reg .ebp), .alu .add .ebp (.reg .ebp), .alu .add .ebp (.reg .ecx), .store (at_ .ebp 0) .esi,
-    .alu .add .eax (.imm 1)]
+  [.alu .add .esi (.reg .esi), .alu .add .esi (.reg .esi), .alu .add .esi (.reg .ecx), .mov .edx (.imm 1),
+    .store (at_ .esi 0) .edx, .alu .add .eax (.imm 1)]
 
-/-- `ebp = y[index]` and `edx = y[index - 1]`, compared. -/
+/-- `esi = y[index]` and `edx = y[index - 1]`, compared. -/
 def hbuLoads : List Instr :=
-  [.mov .edx (.reg .edi), .alu .add .edx (.reg .eax), .movzx8 .ebp (at_ .edx 0), .alu .sub .edx (.imm 1),
-    .movzx8 .edx (at_ .edx 0), .alu .cmp .edx (.reg .ebp)]
+  [.mov .edx (.reg .edi), .alu .add .edx (.reg .eax), .movzx8 .esi (at_ .edx 0), .alu .sub .edx (.imm 1),
+    .movzx8 .edx (at_ .edx 0), .alu .cmp .edx (.reg .esi)]
 
 /-- A coefficient after the first: `y[index - 1] < y[index]`, or fail. -/
 def hbuNext : Prog isa :=
   .seq (.block hbuLoads) (.seq (.ite .b (.block hbuSet) hbuFail) (.block [.alu .cmp .eax (.reg .ebx)]))
 
-/-- The first coefficient: `ebp = y[index]`. -/
-def hbuFirst : List Instr := [.mov .edx (.reg .edi), .alu .add .edx (.reg .eax), .movzx8 .ebp (at_ .edx 0)]
+/-- The first coefficient: `esi = y[index]`. -/
+def hbuFirst : List Instr := [.mov .edx (.reg .edi), .alu .add .edx (.reg .eax), .movzx8 .esi (at_ .edx 0)]
 
 /-- The coefficients of the polynomial, while the index is less than the
 bound `ebx`: the first, then the others. -/

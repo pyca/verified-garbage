@@ -8,6 +8,8 @@ public import VerifiedGarbage.Proof.MlDsa.Sign.Setup
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Blocks
 import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
 import VerifiedGarbage.Proof.MlDsa.MatrixKey
+import VerifiedGarbage.Proof.Rc2.PairMem
+import VerifiedGarbage.Proof.Framework.Arm.Steps
 import VerifiedGarbage.Proof.MlDsa.Prepare
 public import VerifiedGarbage.Impl.MlDsa.Arm.Sign.Sign
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Top
@@ -419,57 +421,38 @@ def Ok3 (p : Params) : Prop := p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
 
 /-! ## Every state -/
 
-/-- If the kernel was given the rows of a matrix key (`cache ≠ 0`): they lie apart
-from `sig`, `scratch` and the stack, and are where they were. -/
-def CK (p : Params) (D : Nat) (σ s : State) : Prop :=
-  stackArg σ 1 ≠ 0 →
-    (cacheR p σ).Disjoint ⟨State.addr (σ.gpr .r3), p.sigLen⟩ ∧
-    (cacheR p σ).Disjoint ⟨State.addr (stackArg σ 0), scrLen p⟩ ∧ (belowA σ.sp D).Disjoint (cacheR p σ) ∧
-    rowB p ≤ 2 ^ 64 ∧
-    bytesAt s.mem (State.addr (stackArg σ 1)) (rowB p) = bytesAt σ.mem (State.addr (stackArg σ 1)) (rowB p)
-
 /-- What holds of every state of the function entered in `σ`. -/
 structure St (p : Params) (D : Nat) (σ s : State) : Prop where
   top : Top σ s
   lay : Lay D (sgR p) (sgW p) s
-  sk : bytesAt s.mem (pa s (.r4, 0)) p.skLen = skOf p σ
+  key : bytesAt s.mem (pa s (.r4, 0)) (keyLen p) = bytesAt σ.mem (State.addr (σ.gpr .r0)) (keyLen p)
   mu : bytesAt s.mem (pa s (.r5, 0)) 64 = muOf σ
   rnd : bytesAt s.mem (pa s (.r6, 0)) 32 = rndOf σ
-  ck : CK p D σ s
+
+theorem St.pa0 {p : Params} {D : Nat} {σ s : State} (h : St p D σ s) :
+    pa s (.r4, 0) = State.addr (σ.gpr .r0) := by
+  rw [pa, h.top.regs .r4 (by decide), BitVec.add_zero]; rfl
+
+/-- The key is where it was. -/
+theorem St.key' {p : Params} {D : Nat} {σ s : State} (h : St p D σ s) :
+    bytesAt s.mem (State.addr (σ.gpr .r0)) (keyLen p) = bytesAt σ.mem (State.addr (σ.gpr .r0)) (keyLen p) :=
+  h.pa0 ▸ h.key
+
+theorem St.sk {p : Params} {D : Nat} {σ s : State} (h : St p D σ s) :
+    bytesAt s.mem (pa s (.r4, 0)) p.skLen = skOf p σ := by
+  rw [h.pa0]; exact encoding_congr (k := .matrix) h.key'
 
 /-- A piece that writes `ws` keeps `St`. -/
 def stChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  topChk (sgB p) ws && keepB (sgB p) ws (.r4, 0) p.skLen && keepB (sgB p) ws (.r5, 0) 64 &&
-    keepB (sgB p) ws (.r6, 0) 32 && ws.all fun w => inB (sgW p) w.1 w.2
-
-/-- The rows lie apart from what the function writes. -/
-theorem cacheR_disj {p : Params} {σ s : State} (d1 : (cacheR p σ).Disjoint ⟨State.addr (σ.gpr .r3), p.sigLen⟩)
-    (d2 : (cacheR p σ).Disjoint ⟨State.addr (stackArg σ 0), scrLen p⟩) (ht : Top σ s) {q : Ptr} {l : Nat}
-    (hw : inB (sgW p) q l = true) : (cacheR p σ).Disjoint ⟨pa s q, l⟩ := by
-  obtain ⟨n, hn, hs⟩ := sub_of_inB (s := s) (rbs := []) (wbs := sgW p) (p := q) (l := l) (by simpa using hw)
-  simp only [sgW, List.nil_append, List.mem_cons, List.not_mem_nil, or_false, Prod.ext_iff] at hn
-  rcases hn with ⟨e1, rfl⟩ | ⟨e1, rfl⟩
-  · rw [e1, ht.regs .r7 (by decide)] at hs; exact d2.sub_right hs
-  · rw [e1, ht.regs .r8 (by decide)] at hs; exact d1.sub_right hs
-
-theorem CK.step {p : Params} {D : Nat} {σ s s' : State} (h : CK p D σ s) (ht : Top σ s) {ws : List (Ptr × Nat)}
-    (hP : PPostB D s s' ws) (hw : ∀ w ∈ ws, inB (sgW p) w.1 w.2 = true) : CK p D σ s' := by
-  intro hne
-  obtain ⟨d1, d2, d3, hl, hb⟩ := h hne
-  refine ⟨d1, d2, d3, hl, ?_⟩
-  rw [← hb]
-  refine VG.Proof.MlKem.bytesAt_frame hP.frame (fun R hR => ?_) hl
-  rcases List.mem_append.mp hR with hR | hR
-  · obtain ⟨w, hw', rfl⟩ := List.mem_map.mp hR
-    exact cacheR_disj d1 d2 ht (hw w hw')
-  · rw [List.mem_singleton] at hR; subst hR; rw [ht.sp]; exact d3.symm
+  topChk (sgB p) ws && keepB (sgB p) ws (.r4, 0) (keyLen p) && keepB (sgB p) ws (.r5, 0) 64 &&
+    keepB (sgB p) ws (.r6, 0) 32
 
 theorem St.step {p : Params} {D : Nat} {σ s s' : State} (h : St p D σ s) {ws : List (Ptr × Nat)}
     (hP : PPostB D s s' ws) (hc : stChk p ws = true) : St p D σ s' := by
-  simp only [stChk, Bool.and_eq_true, List.all_eq_true] at hc
-  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := hc
-  exact ⟨h.top.step h.lay hP h1, h.lay.post hP (sgB_bases p), (h.lay.keepBytes hP h2).trans h.sk,
-    (h.lay.keepBytes hP h3).trans h.mu, (h.lay.keepBytes hP h4).trans h.rnd, h.ck.step h.top hP h5⟩
+  simp only [stChk, Bool.and_eq_true] at hc
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hc
+  exact ⟨h.top.step h.lay hP h1, h.lay.post hP (sgB_bases p), (h.lay.keepBytes hP h2).trans h.key,
+    (h.lay.keepBytes hP h3).trans h.mu, (h.lay.keepBytes hP h4).trans h.rnd⟩
 
 /-! ## Polynomials in slots -/
 
@@ -837,12 +820,13 @@ end
 
 
 /-!
-# ML-DSA signing on ARMv7: `ExpandA`
+# ML-DSA signing on ARMv7: the matrix key
 
-`ρ` to `RS`, then entry `e = ℓi + j` of `Â` by `vg_mldsa_rej_ntt_poly` from
-the seed `ρ ‖ j ‖ i`, with `r11` the AND of the results (`IA`): if it is 1,
-every entry so far is `RejNTTPoly`'s within `maxBounds`; if it is 0, one
-entry's `RejNTTPoly` does not finish within `minBounds` (`expandA_ok`).
+`sk` is a matrix key: `r11` is its flag (`setFlag_ok`), and if it is 1 every
+entry of `Â` is `RejNTTPoly`'s within `maxBounds`, and the key's rows hold `t̂₀`
+and `Â` (`AEnd.im`); if it is 0, one entry's `RejNTTPoly` does not finish within
+`minBounds`. The key is not written, so its rows are there in every state
+(`IM.A`, `IM.t0`).
 -/
 
 @[expose] public section
@@ -857,387 +841,140 @@ open VG.Spec.Sha3 (bytesAt)
 section
 variable (p : Params)
 
-/-- The slot of `Â[0, 0]`; entry `e = ℓi + j` is in slot `aBase + e`. -/
-abbrev aBase : Nat := 5 + 4 * p.k + 3 * p.ℓ
-
 /-- `ρ`. -/
 abbrev rhoOf (σ : State) : List Byte := (skOf p σ).take 32
 
-/-- The seed of entry `e`. -/
+/-- The seed of entry `e = ℓi + j` of `Â`. -/
 abbrev seedE (σ : State) (e : Nat) : List Byte := aSeed (rhoOf p σ) (e / p.ℓ) (e % p.ℓ)
 
-/-- Entry `e` of `Â`, within `maxBounds`. -/
-abbrev aVal (σ : State) (e : Nat) : Poly := aF maxBounds.rejNTT (rhoOf p σ) (e / p.ℓ) (e % p.ℓ)
+/-- `Â[i, j]`, within `maxBounds`. -/
+abbrev Am (σ : State) (i j : Nat) : Poly := aF maxBounds.rejNTT (rhoOf p σ) i j
+
+/-- `t̂₀[i]` of the function entered in `σ`. -/
+abbrev T0v (σ : State) (i : Nat) : Poly := t0F p (skOf p σ) i
+
+/-- The flag of the key, in the state the function is entered in. -/
+abbrev flagOf (σ : State) : BitVec 64 := keyFlag p.skLen .matrix σ.mem (State.addr (σ.gpr .r0))
 
 end
-
-theorem aP_eq (p : Params) (e : Nat) : aP p (e / p.ℓ) (e % p.ℓ) = pS (aBase p + e) := by
-  show pS (5 + 4 * p.k + 3 * p.ℓ + p.ℓ * (e / p.ℓ) + e % p.ℓ) = pS (5 + 4 * p.k + 3 * p.ℓ + e)
-  rw [Nat.add_assoc _ (p.ℓ * _), Nat.div_add_mod]
 
 theorem Fam.snoc {s : State} {b m : Nat} {f : Nat → Poly} (h : Fam s b m f) (h' : Pl s (b + m) (f m)) :
     Fam s b (m + 1) f := fun j hj => by
   rcases (by omega_using [hj] : j < m ∨ j = m) with hj | rfl
   exacts [h j hj, h']
 
-/-- `ExpandA` after `e` entries. -/
-structure IA (p : Params) (D : Nat) (σ : State) (e : Nat) (s : State) : Prop where
-  st : St p D σ s
-  rs : bytesAt s.mem (pa s (sc oRS)) 32 = rhoOf p σ
-  r01 : s.gpr .r11 = 0 ∨ s.gpr .r11 = 1
-  ok : s.gpr .r11 = 1 → (∀ e' < e, (rejNTTPoly maxBounds.rejNTT (seedE p σ e')).isSome) ∧
-    Fam s (aBase p) e (aVal p σ)
-  bad : s.gpr .r11 = 0 → ∃ e' < e, rejNTTPoly minBounds.rejNTT (seedE p σ e') = none
-
-/-! ## The seed -/
-
-theorem integerToBytes_one {x : Nat} : integerToBytes x 1 = [BitVec.ofNat 8 x] := by
-  simp [integerToBytes]
-
-theorem seed34 {m : Mem} {a : Addr} {ρ : List Byte} (hρ : bytesAt m a 32 = ρ) {j i : Nat}
-    (hj : bytesAt m (a + BitVec.ofNat 64 32) 1 = [BitVec.ofNat 8 j])
-    (hi : bytesAt m (a + BitVec.ofNat 64 33) 1 = [BitVec.ofNat 8 i]) :
-    bytesAt m a 34 = aSeed ρ i j := by
-  rw [VG.Proof.MlKem.bytesAt_add m a 33 1, VG.Proof.MlKem.bytesAt_add m a 32 1, hρ, hj, hi, aSeed,
-    integerToBytes_one, integerToBytes_one]
-
 theorem pa_sc_add (s : State) (a b : Nat) : pa s (sc a) + BitVec.ofNat 64 b = pa s (sc (a + b)) :=
   (pa_add s .r7 a b).symm
 
-theorem bytes1_write (m : Mem) (a : Addr) (v : Byte) : bytesAt (m.writeW a v) a 1 = [v] := by
-  simp only [bytesAt, List.range_one, List.map_cons, List.map_nil, BitVec.add_zero,
-    VG.Proof.MlKem.writeW8_apply, ite_true]
+/-! ## The flag -/
 
-/-! ## An entry -/
+/-- `r11` is the flag. -/
+theorem setFlag_ok {p : Params} {D : Nat} {σ s : State} (hpre : (signK p D).pre σ) (h : St p D σ s) :
+    WP isa (.block (setFlag p)) s fun s' => PPostB D s s' [] ∧ s'.mem = s.mem ∧
+      s'.gpr .r11 = (flagOf p σ).setWidth 32 := by
+  have hz : p.skLen + 8 ≤ keyLen p := MatrixKey.len_le p p.skLen
+  have hf : (s.gpr .r4).toNat + keyLen p ≤ 2 ^ 32 := by
+    rw [h.top.regs .r4 (by decide)]; exact hpre.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hi : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r4) + BitVec.ofNat 64 p.skLen) 4 := by
+    rw [h.top.regs .r4 (by decide), h.top.rd, hpre.1]
+    exact ⟨_, List.mem_append_left _ (List.mem_cons_self ..), Offset.contains_base _
+      (show p.skLen + 4 ≤ keyLen p by omega_using [hz]) (by have := (σ.gpr .r0).isLt; omega_using [hf, hz])⟩
+  refine WP.block_append_iff.mpr (WP.mono (lea_ok .r11 (.r4, p.skLen) (show Reg.r4 ≠ .r11 by decide) s) fun s₂ ⟨g₂, k₂⟩ => ?_)
+  dsimp only at g₂
+  refine Steps.wp_ldr (a := State.addr (s.gpr .r4) + BitVec.ofNat 64 p.skLen) (by decide)
+    (by rw [g₂, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_zero]; exact addr_add (by omega_using [hf, hz]))
+    (by rw [k₂.rd, k₂.wr]; exact hi) fun s₃ u₃ => WP.block_nil ?_
+  have k : Keep [.r11] s s₃ := ⟨fun r hr => (u₃.other r (by simpa using hr)).trans (k₂.gpr r hr), u₃.mem.trans k₂.mem,
+    u₃.rd.trans k₂.rd, u₃.wr.trans k₂.wr, u₃.sp.trans k₂.sp⟩
+  refine ⟨(postB11 k _).1, k.mem, ?_⟩
+  have e : keyFlag p.skLen .matrix s.mem (pa s (.r4, 0)) = flagOf p σ := by
+    rw [h.pa0]; exact keyFlag_congr h.key'
+  rw [u₃.gpr, k₂.mem, ← e, ← VG.Proof.Rc2.Word32.readW64_lo]
+  simp only [pa, BitVec.add_zero, keyFlag, matrixKeyFlag]
+  exact (BitVec.setWidth_eq_extractLsb' (by decide)).symm
 
-/-- What entry `e` needs of the layout. -/
-def eChk (p : Params) (e : Nat) : Bool :=
-  let a := pS (aBase p + e)
-  let w1 : List (Ptr × Nat) := [(sc (oRS + 32), 1)]
-  let w2 : List (Ptr × Nat) := [(sc (oRS + 33), 1)]
-  let w3 : List (Ptr × Nat) := [(a, 1024), (sc oPS, 2048)]
-  stChk p w1 && stChk p w2 && stChk p w3 && stChk p [] && inB (sgW p) (sc (oRS + 32)) 1 &&
-    inB (sgW p) (sc (oRS + 33)) 1 && keepB (sgB p) w1 (sc oRS) 32 && keepB (sgB p) w2 (sc oRS) 32 &&
-    keepB (sgB p) w3 (sc oRS) 32 && keepB (sgB p) w2 (sc (oRS + 32)) 1 && famChk (sgB p) w1 (aBase p) e &&
-    famChk (sgB p) w2 (aBase p) e && famChk (sgB p) w3 (aBase p) e && rejChk (sgB p) (sgW p) a &&
-    decide (e % p.ℓ < 256) && decide (e / p.ℓ < 256)
-
-theorem eChk_spec {p : Params} {e : Nat} (h : eChk p e = true) :
-    stChk p [(sc (oRS + 32), 1)] = true ∧ stChk p [(sc (oRS + 33), 1)] = true ∧
-      stChk p [(pS (aBase p + e), 1024), (sc oPS, 2048)] = true ∧ stChk p [] = true ∧
-      inB (sgW p) (sc (oRS + 32)) 1 = true ∧ inB (sgW p) (sc (oRS + 33)) 1 = true ∧
-      keepB (sgB p) [(sc (oRS + 32), 1)] (sc oRS) 32 = true ∧ keepB (sgB p) [(sc (oRS + 33), 1)] (sc oRS) 32 = true ∧
-      keepB (sgB p) [(pS (aBase p + e), 1024), (sc oPS, 2048)] (sc oRS) 32 = true ∧
-      keepB (sgB p) [(sc (oRS + 33), 1)] (sc (oRS + 32)) 1 = true ∧
-      famChk (sgB p) [(sc (oRS + 32), 1)] (aBase p) e = true ∧ famChk (sgB p) [(sc (oRS + 33), 1)] (aBase p) e = true ∧
-      famChk (sgB p) [(pS (aBase p + e), 1024), (sc oPS, 2048)] (aBase p) e = true ∧
-      rejChk (sgB p) (sgW p) (pS (aBase p + e)) = true ∧ e % p.ℓ < 256 ∧ e / p.ℓ < 256 := by
-  simp only [eChk, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩, h13⟩, h14⟩, h15⟩, h16⟩ := h
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩
-
-/-- The result of `vg_mldsa_rej_ntt_poly`, if it succeeded within `maxBounds`. -/
-theorem rej_val {x : List Byte} {r : BitVec 32} {out : Poly}
-    (h : Outcome (fun b => rejNTTPoly b.rejNTT x) r out) (h1 : r = 1)
-    (hm : (rejNTTPoly maxBounds.rejNTT x).isSome) : out = (rejNTTPoly maxBounds.rejNTT x).getD zero := by
-  rcases h with ⟨_, b, hb⟩ | ⟨h0, _⟩
-  · obtain ⟨y, hy⟩ := Option.isSome_iff_exists.mp hm
-    have e1 := rejNTTPoly_mono (Nat.le_max_left b.rejNTT maxBounds.rejNTT) hb
-    have e2 := rejNTTPoly_mono (Nat.le_max_right b.rejNTT maxBounds.rejNTT) hy
-    rw [e1] at e2
-    rw [hy, Option.some.inj e2]; rfl
-  · rw [h1] at h0; cases h0
-
-theorem outcome01 {α : Type} {f : Bounds → Option α} {r : BitVec 32} {out : α} (h : Outcome f r out) :
-    r = 1 ∨ r = 0 := by
-  rcases h with ⟨h, _⟩ | ⟨h, _⟩
-  exacts [.inl h, .inr h]
-
-theorem Fam.of_eq {s s' : State} (hm : s'.mem = s.mem) (hb : s'.gpr .r7 = s.gpr .r7) {b m : Nat}
-    {f : Nat → Poly} (h : Fam s b m f) : Fam s' b m f := fun j hj => by
-  simp only [Pl, pa, hm, hb]; exact h j hj
-
-/-- The two bytes of the seed of entry `e`. -/
-abbrev blkE (p : Params) (e : Nat) : List Instr := setB (sc (oRS + 32)) (e % p.ℓ) ++ setB (sc (oRS + 33)) (e / p.ℓ)
-
-theorem blkE_ok {D : Nat} {p : Params} {σ : State} {e : Nat} (he : eChk p e = true) {s : State}
-    (h : IA p D σ e s) : WP isa (.block (blkE p e)) s fun s' =>
-      (IA p D σ e s' ∧ bytesAt s'.mem (pa s' (sc oRS)) 34 = seedE p σ e) ∧ s'.gpr .r11 = s.gpr .r11 := by
-  obtain ⟨c1, c2, _, _, w1, w2, k1, k2, _, k12, f1, f2, _, _, hj, hi⟩ := eChk_spec he
-  have L := h.st.lay
-  rw [WP.block_append_iff]
-  refine WP.mono (setB_okB L hj (by decide) (by decide) w1) fun s1 ⟨hP1, hcs1, hm1⟩ => ?_
-  have S1 := h.st.step hP1 c1
-  refine WP.mono (setB_okB S1.lay hi (by decide) (by decide) w2) fun s2 ⟨hP2, hcs2, hm2⟩ => ?_
-  have S2 := S1.step hP2 c2
-  have e15 : s2.gpr .r11 = s.gpr .r11 := by rw [hcs2 _ (by decide) (by decide), hcs1 _ (by decide) (by decide)]
-  have hrs : bytesAt s2.mem (pa s2 (sc oRS)) 32 = rhoOf p σ :=
-    (S1.lay.keepBytes hP2 k2).trans ((L.keepBytes hP1 k1).trans h.rs)
-  refine ⟨⟨⟨S2, hrs, e15 ▸ h.r01, fun h1 => ?_, fun h0 => h.bad (e15 ▸ h0)⟩, seed34 hrs ?_ ?_⟩, e15⟩
-  · obtain ⟨ok, fam⟩ := h.ok (e15 ▸ h1)
-    exact ⟨ok, Fam.keep S1.lay hP2 f2 (Fam.keep L hP1 f1 fam)⟩
-  · rw [pa_sc_add, S1.lay.keepBytes hP2 k12, hm1, hP1.pa (by decide)]; exact bytes1_write _ _ _
-  · rw [pa_sc_add, hm2, hP2.pa (by decide)]; exact bytes1_write _ _ _
-
-/-- What the call of entry `e` leaves. -/
-def CallE (D : Nat) (a : Ptr) (x : List Byte) (s s' : State) : Prop :=
-  PPostB D s s' [(a, 1024), (sc oPS, 2048)] ∧ CS s s' ∧
-    (s'.gpr .r0 = 1 → Reduced s'.mem (pa s a)) ∧
-    Outcome (fun b => rejNTTPoly b.rejNTT x) (s'.gpr .r0) (polyAt s'.mem (pa s a)) ∧
-    (s'.gpr .r0 = 1 → (rejNTTPoly maxBounds.rejNTT x).isSome)
-
-/-- Entry `e`'s call is done. -/
-def JE (p : Params) (D : Nat) (e : Nat) (σ s : State) : Prop :=
-  ∃ s₀, IA p D σ e s₀ ∧ CallE D (pS (aBase p + e)) (seedE p σ e) s₀ s
-
-theorem callE_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State} {e : Nat}
-    (he : eChk p e = true) {s : State} (h : IA p D σ e s) (hs : bytesAt s.mem (pa s (sc oRS)) 34 = seedE p σ e) :
-    WP isa (callR "vg_mldsa_rej_ntt_poly" P.rejNTT [.ptr (sc oRS), .ptr (pS (aBase p + e)), .ptr (sc oPS)]) s
-      (JE p D e σ) := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, hc, _, _⟩ := eChk_spec he
-  refine WP.mono (rejCall_ok hP h.st.lay hc) fun s' ⟨hP3, hcs3, hred, hout, hmax⟩ => ⟨s, h, hP3, hcs3, hred, ?_, ?_⟩
-  · rw [← hs]; exact hout
-  · rw [← hs]; exact hmax
-
-theorem andE_ok {D : Nat} {p : Params} {σ : State} {e : Nat} (he : eChk p e = true) {s : State}
-    (h : JE p D e σ s) : WP isa (.block [.dp .and .r11 .r11 (.reg .r0)]) s (IA p D σ (e + 1)) := by
-  obtain ⟨_, _, c3, c0, _, _, _, _, k3, _, _, _, f3, _, _, _⟩ := eChk_spec he
-  obtain ⟨s₀, h, hP3, hcs3, hred, hout, hmax⟩ := h
-  have S3 := h.st.step hP3 c3
-  refine WP.mono (and11_ok s) fun s4 ⟨h15, k4⟩ => ?_
-  have hP4 : PPostB D s s4 [] := (postB11 k4 _).1
-  rw [hcs3 _ (by decide) (by decide)] at h15
-  have hr := outcome01 hout
-  have hb4 : s4.gpr .r7 = s₀.gpr .r7 := by rw [hP4.bs _ (by decide), hP3.bs _ (by decide)]
-  refine ⟨S3.step hP4 c0, ?_, ?_, fun h1 => ?_, fun h0 => ?_⟩
-  · rw [k4.mem, hP4.pa (by decide), h.st.lay.keepBytes hP3 k3, h.rs]
-  · rw [h15]
-    rcases h.r01 with e0 | e0 <;> rcases hr with e1 | e1 <;> rw [e0, e1] <;> decide
-  · have hs : s₀.gpr .r11 = 1 ∧ s.gpr .r0 = 1 := by
-      rw [h15] at h1
-      rcases h.r01 with e0 | e0 <;> rcases hr with e1 | e1 <;> rw [e0, e1] at h1 <;>
-        first | exact ⟨e0, e1⟩ | exact absurd h1 (by decide)
-    obtain ⟨ok1, fam⟩ := h.ok hs.1
-    have hm := hmax hs.2
-    refine ⟨fun e' he' => ?_, Fam.snoc ?_ ?_⟩
-    · rcases (by omega_using [he'] : e' < e ∨ e' = e) with he' | rfl
-      exacts [ok1 e' he', hm]
-    · exact Fam.of_eq k4.mem (hP4.bs _ (by decide)) (Fam.keep h.st.lay hP3 f3 fam)
-    · show PolyIs s4.mem (pa s4 (pS (aBase p + e))) (aVal p σ e)
-      rw [k4.mem, show pa s4 (pS (aBase p + e)) = pa s₀ (pS (aBase p + e)) by simp only [pa, hb4]]
-      exact ⟨hred hs.2, rej_val hout hs.2 hm⟩
-  · rw [h15] at h0
-    rcases h.r01 with e0 | e0
-    · obtain ⟨e', he', hn⟩ := h.bad e0
-      exact ⟨e', by omega_using [he'], hn⟩
-    · rcases hr with e1 | e1
-      · rw [e0, e1] at h0; exact absurd h0 (by decide)
-      · rcases hout with ⟨h1, _⟩ | ⟨_, hn⟩
-        · rw [e1] at h1; cases h1
-        · exact ⟨e, by omega_using [], hn⟩
-
-theorem sampleE_eq (P : Prims) (p : Params) (e : Nat) : sampleE P p e = .seq (.block (blkE p e))
-    (.seq (callR "vg_mldsa_rej_ntt_poly" P.rejNTT [.ptr (sc oRS), .ptr (pS (aBase p + e)), .ptr (sc oPS)])
-      (.block [.dp .and .r11 .r11 (.reg .r0)])) := by
-  unfold sampleE rejAt; rw [aP_eq]
-
-theorem sampleE_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State} {e : Nat}
-    (he : eChk p e = true) {s : State} (h : IA p D σ e s) : WP isa (sampleE P p e) s (IA p D σ (e + 1)) := by
-  rw [sampleE_eq]
-  exact WP.seq (WP.mono (blkE_ok he h) fun s1 ⟨⟨h1, hs1⟩, _⟩ =>
-    WP.seq (WP.mono (callE_ok hP he h1 hs1) fun s2 h2 => andE_ok he h2))
-
-/-! ## The matrix -/
-
-/-- What `ExpandA` needs of the layout. -/
-def aChk (p : Params) : Bool :=
-  (List.range (p.k * p.ℓ)).all (eChk p) && copyChk (sgB p) (sgW p) (sc oRS) (.r4, 0) 32 &&
-    stChk p [(sc oRS, 32)] && decide (32 ≤ p.skLen)
-
-theorem aChk_ok {p : Params} (h : Ok3 p) : aChk p = true := by
-  rcases h with rfl | rfl | rfl <;> decide +kernel
-
-theorem expandA_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (hc : aChk p = true) {σ s : State}
-    (hs : St p D σ s) (h15 : s.gpr .r11 = 1) : WP isa (Impl.MlDsa.Arm.Sign.expandA P p) s (IA p D σ (p.k * p.ℓ)) := by
-  simp only [aChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨he, hcp⟩, hst⟩, hsk⟩ := hc
-  unfold Impl.MlDsa.Arm.Sign.expandA
-  refine WP.seq (WP.mono (copy_okB hs.lay hcp) fun s1 ⟨hP1, hcs1, hb⟩ => ?_)
-  have S1 := hs.step hP1 hst
-  have e15 : s1.gpr .r11 = 1 := by rw [hcs1 _ (by decide) (by decide), h15]
-  have I0 : IA p D σ 0 s1 := ⟨S1, by rw [hP1.pa (by decide), hb, rhoOf, ← hs.sk, VG.Proof.MlKem.bytesAt_take _ _ hsk],
-    .inr e15, fun _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩,
-    fun h0 => absurd (h0.symm.trans e15) (by decide)⟩
-  have := seqR_ok (f := sampleE P p) (I := IA p D σ) (p.k * p.ℓ) 0
-    (fun k _ hk s h => sampleE_ok hP (he k (by omega_using [hk])) h) s1 I0
-  rwa [Nat.zero_add] at this
-
-/-- `Â`, or `r11 = 0` and an entry of it whose `RejNTTPoly` does not finish. -/
-structure AEnd (p : Params) (D : Nat) (σ s : State) : Prop where
+/-- The matrix key, if its flag is 1. -/
+structure IM (p : Params) (D : Nat) (σ s : State) : Prop where
   st : St p D σ s
-  r01 : s.gpr .r11 = 0 ∨ s.gpr .r11 = 1
-  ok : s.gpr .r11 = 1 → (∀ e < p.k * p.ℓ, (rejNTTPoly maxBounds.rejNTT (seedE p σ e)).isSome) ∧
-    Fam s (aBase p) (p.k * p.ℓ) (aVal p σ)
-  bad : s.gpr .r11 = 0 → ∃ e < p.k * p.ℓ, rejNTTPoly minBounds.rejNTT (seedE p σ e) = none
+  holds : SecretHolds p .matrix σ.mem (State.addr (σ.gpr .r0))
+  flag : flagOf p σ ≠ 0
 
-theorem IA.aEnd {p : Params} {D : Nat} {σ s : State} (h : IA p D σ (p.k * p.ℓ) s) : AEnd p D σ s :=
-  ⟨h.st, h.r01, h.ok, h.bad⟩
-
-/-! ## The rows of a matrix key -/
-
-theorem cmp9_ok (s : State) (D : Nat) :
-    WP isa (.block [.cmp .r9 (.imm 0)]) s fun s₁ => PPostB D s s₁ [] ∧ CS s s₁ ∧ s₁.mem = s.mem ∧
-      s₁.z = (s.gpr .r9 == 0) := by
-  have h : WP isa (.block [.cmp .r9 (.imm 0)]) s fun s₁ => s₁.gpr = s.gpr ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧
-      s₁.wr = s.wr ∧ s₁.sp = s.sp ∧ s₁.z = (s.gpr .r9 == 0) := by
-    run_block []
-    simp
-  refine WP.mono h fun s₁ ⟨g, m, rd, wr, sp, z⟩ => ?_
-  have hcs : CS s s₁ := fun r _ _ => by rw [g]
-  exact ⟨PostB.of_cs hcs rd wr sp (by rw [m]; exact Frame.refl _ _), hcs, m, z⟩
-
-/-- The two sides of a branch on whether the key has rows. -/
-theorem ifRows_ok {p : Params} {D : Nat} {σ s : State} {t e : Prog isa} {Q : State → Prop} (h : St p D σ s)
-    (ht : ∀ s₁, PPostB D s s₁ [] → CS s s₁ → stackArg σ 1 ≠ 0 → WP isa t s₁ Q)
-    (he : ∀ s₁, PPostB D s s₁ [] → CS s s₁ → WP isa e s₁ Q) : WP isa (ifRows t e) s Q := by
-  unfold ifRows
-  refine WP.seq (WP.mono (cmp9_ok s D) fun s₁ ⟨hP₁, hcs, _, hz⟩ => ?_)
-  refine WP.ite (M := isa) (!(s.gpr .r9 == 0)) (show some (!s₁.z) = _ by rw [hz]) (fun hb => ht s₁ hP₁ hcs ?_)
-    fun _ => he s₁ hP₁ hcs
-  have e := h.top.regs .r9 (by decide)
-  simp only [ptrOf] at e
-  rw [← e]; simpa using hb
-
-theorem cacheR_rd {p : Params} {D : Nat} {σ : State} (hpre : (signK p D).pre σ) (hne : stackArg σ 1 ≠ 0) :
-    cacheR p σ ∈ σ.rd := by
-  rw [hpre.1]; simp only [cacheRd, hne, ite_false]; simp
-
-/-- What a copy of `n` bytes from the rows at `so` to `dst` needs. -/
-def rowChk (p : Params) (dst : Ptr) (so n : Nat) : Bool :=
-  inB (sgW p) dst n && inB (sgB p) dst n && decide (dst.1 ∈ bases) &&
-    decide (0 < n ∧ n < 2 ^ 32 ∧ n % 4 = 0 ∧ so + n ≤ rowB p)
-
-/-- A copy from the rows. -/
-theorem rowCopy_ok {D : Nat} {p : Params} {dst : Ptr} {so n : Nat} (hc : rowChk p dst so n = true) {σ s : State}
-    (hpre : (signK p D).pre σ) (hne : stackArg σ 1 ≠ 0) (h : St p D σ s) :
-    WP isa (copy dst (.r9, so) n) s fun s' => PPostB D s s' [(dst, n)] ∧ CS s s' ∧
-      bytesAt s'.mem (pa s' dst) n = bytesAt σ.mem (State.addr (stackArg σ 1) + BitVec.ofNat 64 so) n := by
-  simp only [rowChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨hin, iw⟩, b1⟩, hl0, hlen, h4, hso⟩ := hc
-  have L := h.lay
-  have ht := h.top
-  obtain ⟨d1, d2, -, -, hb⟩ := h.ck hne
-  have hpre' := hpre
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hcp⟩ := hpre'
-  obtain ⟨-, -, -, hfit, -⟩ := hcp hne
-  have e9 : s.gpr .r9 = stackArg σ 1 := ht.regs .r9 (by decide)
-  have hc0 : 0 < (stackArg σ 1).toNat := Nat.pos_of_ne_zero fun h => hne (BitVec.eq_of_toNat_eq h)
-  unfold copy
-  refine WP.seq (WP.mono (copySetup_ok (src := (.r9, so)) (dst := dst) (show Reg.r9 ∈ bases by decide) b1 s)
-    fun s1 ⟨g0, g1, g2, k⟩ => ?_)
-  have ad := L.pa32 iw hl0
-  have as : State.addr (s.gpr .r9 + BitVec.ofNat 32 so) = State.addr (stackArg σ 1) + BitVec.ofNat 64 so := by
-    rw [e9]; exact addr_add (by omega_using [hso, hl0, hfit])
-  have hsub : Region.Sub ⟨State.addr (stackArg σ 1) + BitVec.ofNat 64 so, n⟩ (cacheR p σ) := Offset.sub_base _ hso
-  refine WP.mono (copyW_loopB (by
-      rw [e9, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := so) (by omega_using [hso, hl0, hfit]),
-        Nat.mod_eq_of_lt (by omega_using [hso, hl0, hfit])]
-      omega_using [hso, hfit]) (L.fit iw hl0) hlen hl0 h4
-    (by rw [as, ad]; exact (cacheR_disj d1 d2 ht hin).sub_left hsub)
-    (by rw [as, k.rd, k.wr]
-        exact Covers.one ⟨_, List.mem_append_left _ (by rw [ht.rd]; exact cacheR_rd hpre hne),
-          Offset.contains_base _ hso (by omega_using [hso, hfit, hc0])⟩)
-    (by rw [ad, k.wr]; exact L.cW hin) g0 g1 g2) fun s' ⟨hcs, rd, wr, sp, hf, hbs⟩ => ?_
-  rw [ad, k.mem] at hf
-  rw [ad, as, k.mem] at hbs
-  have c : CS s s' := fun r hr hl => (hcs r hr).trans (k.cs r hr hl)
-  have hP : PPostB D s s' [(dst, n)] := PostB.of_cs c (rd.trans k.rd) (wr.trans k.wr) (sp.trans k.sp) hf
-  refine ⟨hP, c, ?_⟩
-  rw [hP.pa b1, hbs, ← VG.Proof.MlKem.bytesAt_slice _ _ hso, ← VG.Proof.MlKem.bytesAt_slice _ _ hso, hb]
-
-/-- What copying `Â` needs of the layout. -/
-def rowsChk (p : Params) : Bool :=
-  stChk p [] && (List.range p.k).all fun r =>
-    rowChk p (pS (aBase p + p.ℓ * r)) (1024 * ((p.ℓ + 1) * r + 1)) (1024 * p.ℓ) &&
-      stChk p [(pS (aBase p + p.ℓ * r), 1024 * p.ℓ)] &&
-      famChk (sgB p) [(pS (aBase p + p.ℓ * r), 1024 * p.ℓ)] (aBase p) (p.ℓ * r)
-
-theorem rowsChk_ok {p : Params} (h : Ok3 p) : rowsChk p = true := by
-  rcases h with rfl | rfl | rfl <;> decide +kernel
-
-theorem rowsChk_spec {p : Params} (h : rowsChk p = true) : stChk p [] = true ∧ ∀ r < p.k,
-    rowChk p (pS (aBase p + p.ℓ * r)) (1024 * ((p.ℓ + 1) * r + 1)) (1024 * p.ℓ) = true ∧
-      stChk p [(pS (aBase p + p.ℓ * r), 1024 * p.ℓ)] = true ∧
-      famChk (sgB p) [(pS (aBase p + p.ℓ * r), 1024 * p.ℓ)] (aBase p) (p.ℓ * r) = true := by
-  simp only [rowsChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at h
-  exact ⟨h.1, fun r hr => ⟨(h.2 r hr).1.1, (h.2 r hr).1.2, (h.2 r hr).2⟩⟩
+theorem IM.step {p : Params} {D : Nat} {σ s s' : State} (h : IM p D σ s) {ws : List (Ptr × Nat)}
+    (hP : PPostB D s s' ws) (hc : stChk p ws = true) : IM p D σ s' :=
+  ⟨h.st.step hP hc, h.holds, h.flag⟩
 
 theorem entry_ij {l r c : Nat} (hc : c < l) : (l * r + c) / l = r ∧ (l * r + c) % l = c := by
   constructor
   · rw [Nat.mul_add_div (by omega_using [hc]), Nat.div_eq_of_lt hc, Nat.add_zero]
   · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hc]
 
-/-- The entries of `Â` in the key's rows. -/
-theorem rows_val {D : Nat} {p : Params} {σ : State} (hpre : (signK p D).pre σ) (hne : stackArg σ 1 ≠ 0) {r c : Nat}
-    (hr : r < p.k) (hc : c < p.ℓ) : (rejNTTPoly maxBounds.rejNTT (seedE p σ (p.ℓ * r + c))).isSome ∧
-      PolyIs σ.mem (State.addr (stackArg σ 1) + BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r + 1 + c))) (aVal p σ (p.ℓ * r + c)) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hcp⟩ := hpre
-  obtain ⟨-, -, -, -, hrows⟩ := hcp hne
-  obtain ⟨A, hA, hM⟩ := VG.Proof.MlDsa.MatrixKey.rows_of hrows
-  obtain ⟨e1, e2⟩ := entry_ij (r := r) hc
-  have h : rejNTTPoly maxBounds.rejNTT (seedE p σ (p.ℓ * r + c)) = some (A r c) := by
-    have := hA r hr c hc
-    rw [VG.Proof.MlDsa.MatrixKey.rho_secret] at this
-    rw [seedE, e1, e2]
+/-- The rows of the key, wherever its bytes are those it had. -/
+theorem IM.rows {p : Params} {D : Nat} {σ s : State} (h : IM p D σ s) :
+    (∀ r < p.k, ∀ c < p.ℓ, rejNTTPoly maxBounds.rejNTT (aSeed (rhoOf p σ) r c) = some (Am p σ r c)) ∧
+      ∀ r < p.k, PolyIs s.mem (pa s (t0P p r)) (T0v p σ r) ∧
+        ∀ c < p.ℓ, PolyIs s.mem (pa s (aP p r c)) (Am p σ r c) := by
+  have hs := SecretHolds.congr (p := p) (k := .matrix) h.st.key' h.holds
+  rw [← h.st.pa0] at hs
+  have hf : keyFlag p.skLen .matrix s.mem (pa s (.r4, 0)) ≠ 0 := by
+    rw [show keyFlag p.skLen .matrix s.mem (pa s (.r4, 0)) = flagOf p σ from by
+      rw [h.st.pa0]; exact keyFlag_congr h.st.key']
+    exact h.flag
+  have hr := KeyHolds.rows hs hf
+  rw [h.st.sk, MatrixKey.rho_secret] at hr
+  obtain ⟨A, hA, hM⟩ := MatrixKey.rows_of hr
+  have ha : ∀ o, pa s (.r4, 0) + BitVec.ofNat 64 (matrixKeyRows p.skLen) + BitVec.ofNat 64 o =
+      pa s (.r4, matrixKeyRows p.skLen + o) := fun o => by
+    rw [← pa_add, ← pa_add, Nat.zero_add]
+  have e : ∀ r < p.k, ∀ c < p.ℓ, Am p σ r c = A r c := fun r hr c hc => by
+    show (rejNTTPoly maxBounds.rejNTT (aSeed (rhoOf p σ) r c)).getD zero = _
+    rw [show rejNTTPoly maxBounds.rejNTT (aSeed (rhoOf p σ) r c) = _ from hA r hr c hc]; rfl
+  refine ⟨fun r hr c hc => by rw [e r hr c hc]; exact hA r hr c hc, fun r hr => ⟨?_, fun c hc => ?_⟩⟩
+  · have := (hM r hr).1
+    dsimp only at this
+    rw [MatrixKey.secret_poly _ _ hr, ha] at this
     exact this
-  refine ⟨by rw [h]; rfl, ?_⟩
-  have e : aVal p σ (p.ℓ * r + c) = A r c := by
-    show (rejNTTPoly maxBounds.rejNTT (seedE p σ (p.ℓ * r + c))).getD zero = _
-    rw [h]; rfl
-  rw [e]
-  exact (hM r hr).2 c hc
+  · have := (hM r hr).2 c hc
+    rw [ha, Nat.add_assoc ((p.ℓ + 1) * r)] at this
+    rw [e r hr c hc]
+    exact this
 
-/-- After the first `r` rows of `Â` are copied. -/
-structure ARows (p : Params) (D : Nat) (σ : State) (r : Nat) (s : State) : Prop where
-  st : St p D σ s
-  r11 : s.gpr .r11 = 1
-  A : Fam s (aBase p) (p.ℓ * r) (aVal p σ)
+theorem IM.A {p : Params} {D : Nat} {σ s : State} (h : IM p D σ s) {i j : Nat} (hi : i < p.k) (hj : j < p.ℓ) :
+    PolyIs s.mem (pa s (aP p i j)) (Am p σ i j) := (h.rows.2 i hi).2 j hj
 
-theorem restoreA_ok {D : Nat} {p : Params} (hc : rowsChk p = true) {σ s : State} (hpre : (signK p D).pre σ)
-    (hne : stackArg σ 1 ≠ 0) {r : Nat} (hr : r < p.k) (h : ARows p D σ r s) :
-    WP isa (restoreA p r) s (ARows p D σ (r + 1)) := by
-  obtain ⟨c1, c2, c3⟩ := (rowsChk_spec hc).2 r hr
-  refine WP.mono (rowCopy_ok c1 hpre hne h.st) fun s' ⟨hP, hcs, hb⟩ =>
-    ⟨h.st.step hP c2, by rw [hcs _ (by decide) (by decide), h.r11], fun j hj => ?_⟩
-  by_cases hj' : j < p.ℓ * r
-  · exact Fam.keep h.st.lay hP c3 h.A j hj'
-  · obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_lt hj')
-    have hc' : c < p.ℓ := by rw [Nat.mul_add, Nat.mul_one] at hj; omega_using [hj]
-    have q := VG.Proof.MlDsa.Prepare.polyIs_copy hb (o := 1024 * c) (by omega_using [hc']) (f := aVal p σ (p.ℓ * r + c)) (by
-      have := (rows_val hpre hne hr hc').2
-      rwa [Nat.mul_add 1024 _ c, ← BitVec.ofNat_add_ofNat, ← BitVec.add_assoc] at this)
-    rw [← pa_add, show oP (aBase p + p.ℓ * r) + 1024 * c = oP (aBase p + (p.ℓ * r + c)) by
-      simp only [oP]; omega_using []] at q
-    exact q
+theorem IM.t0 {p : Params} {D : Nat} {σ s : State} (h : IM p D σ s) {i : Nat} (hi : i < p.k) :
+    PolyIs s.mem (pa s (t0P p i)) (T0v p σ i) := (h.rows.2 i hi).1
 
-theorem ARows.aEnd {D : Nat} {p : Params} {σ s : State} (h : ARows p D σ p.k s) (hpre : (signK p D).pre σ)
-    (hne : stackArg σ 1 ≠ 0) : AEnd p D σ s := by
-  refine ⟨h.st, .inr h.r11, fun _ => ⟨fun e he => ?_, by rw [Nat.mul_comm]; exact h.A⟩,
-    fun h0 => absurd (h0.symm.trans h.r11) (by decide)⟩
+/-- Every entry of `Â` is `RejNTTPoly`'s within `maxBounds`. -/
+theorem IM.ok {p : Params} {D : Nat} {σ s : State} (h : IM p D σ s) :
+    ∀ e < p.k * p.ℓ, (rejNTTPoly maxBounds.rejNTT (seedE p σ e)).isSome := fun e he => by
   have hl : 0 < p.ℓ := Nat.pos_of_ne_zero fun h => by rw [h] at he; exact absurd he (Nat.not_lt_zero _)
-  have := (rows_val hpre hne ((Nat.div_lt_iff_lt_mul hl).mpr he) (Nat.mod_lt e hl)).1
-  rwa [Nat.div_add_mod] at this
+  rw [seedE, h.rows.1 _ ((Nat.div_lt_iff_lt_mul hl).mpr he) _ (Nat.mod_lt e hl)]; rfl
 
-/-- `Â` is in its slots, or an entry of it does not finish. -/
-theorem matrix_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (hc : aChk p = true) (hr : rowsChk p = true)
-    {σ s : State} (hpre : (signK p D).pre σ) (hs : St p D σ s) (h15 : s.gpr .r11 = 1) :
-    WP isa (matrix P p) s (AEnd p D σ) := by
-  have c0 := (rowsChk_spec hr).1
-  refine ifRows_ok hs (fun s₁ hP₁ hcs hne => ?_) fun s₁ hP₁ hcs =>
-    WP.mono (expandA_ok hP hc (hs.step hP₁ c0) (by rw [hcs _ (by decide) (by decide), h15])) fun _ h => h.aEnd
-  refine WP.mono (seqR_ok (I := ARows p D σ) p.k 0 (fun r _ hr' s h => restoreA_ok hr hpre hne (by omega_using [hr']) h) s₁
-    ⟨hs.step hP₁ c0, by rw [hcs _ (by decide) (by decide), h15], fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun s₂ h => ?_
-  rw [Nat.zero_add] at h
-  exact h.aEnd hpre hne
+/-- `r11` is the key's flag. -/
+structure AEnd (p : Params) (D : Nat) (σ s : State) : Prop where
+  st : St p D σ s
+  holds : SecretHolds p .matrix σ.mem (State.addr (σ.gpr .r0))
+  r11 : s.gpr .r11 = (flagOf p σ).setWidth 32
+
+theorem AEnd.r01 {p : Params} {D : Nat} {σ s : State} (h : AEnd p D σ s) : s.gpr .r11 = 0 ∨ s.gpr .r11 = 1 := by
+  rw [h.r11]
+  rcases flag_01 h.holds with e | e <;> rw [show flagOf p σ = _ from e] <;> decide
+
+theorem AEnd.im {p : Params} {D : Nat} {σ s : State} (h : AEnd p D σ s) (h1 : s.gpr .r11 = 1) : IM p D σ s :=
+  ⟨h.st, h.holds, fun h0 => by rw [h.r11, h0] at h1; exact absurd h1 (by decide)⟩
+
+/-- With the flag 0, `ExpandA` does not finish within `minBounds`. -/
+theorem AEnd.bad {p : Params} {D : Nat} {σ s : State} (h : AEnd p D σ s) (h0 : s.gpr .r11 = 0) :
+    expandA p minBounds (rhoOf p σ) = none := by
+  rw [h.r11] at h0
+  have hh := h.holds
+  rcases (show MatrixKey _ _ _ _ _ _ from hh) with ⟨-, hn⟩ | ⟨h1, -⟩
+  · rwa [MatrixKey.rho_secret] at hn
+  · rw [show flagOf p σ = _ from h1] at h0; exact absurd h0 (by decide)
+
+theorem flag_ok {p : Params} {D : Nat} {σ s : State} (hpre : (signK p D).pre σ) (h : St p D σ s)
+    (hc : stChk p [] = true) : WP isa (.block (setFlag p)) s (AEnd p D σ) :=
+  WP.mono (setFlag_ok hpre h) fun _ ⟨hP, _, e⟩ =>
+    ⟨h.step hP hc, hpre.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2, e⟩
 
 end VG.Proof.MlDsa.Arm.Sign

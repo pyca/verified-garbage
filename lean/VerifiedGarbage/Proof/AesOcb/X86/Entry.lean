@@ -151,7 +151,7 @@ theorem entry_ok {s : State} (h : onePre s) : WP isa ocbEntry s (Entered s (prmO
   obtain ⟨s₃, run₃, sl₃, f₃, g₃, rd₃, wr₃⟩ := keeps_ok entryPs (fun p hp => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide) (by decide) ke
-  obtain bp₃ : s₃.gpr .ebp = arg s 10 := by rw [g₃ _ (by decide), bp₁]
+  obtain bp₃ : s₃.gpr .esi = arg s 10 := by rw [g₃ _ (by decide), bp₁]
   obtain sp₃ : s₃.gpr .esp = SP := by rw [g₃ _ (by decide), sp₁]
   refine WP.of_runBlock ⟨_, runBlock_app_of run₁ run₃, ?_⟩
   -- What the entry wrote.

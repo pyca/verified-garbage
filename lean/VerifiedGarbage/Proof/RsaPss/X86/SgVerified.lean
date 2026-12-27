@@ -470,7 +470,6 @@ end
 
 end
 
-
 /-!
 # RSASSA-PSS signing on x86: verified
 
@@ -742,12 +741,6 @@ theorem fnsSp (vs : List MVar) (gs : List TVar) :
 theorem hall_of (hok : OK vs gs) : ∀ i ∈ idxs, ∃ h : PssHash, sizes h.H = sizesOf i := fun i hi => by
   obtain ⟨w, hw, rfl⟩ := hok.2.2.2.1 i hi
   exact ⟨w.h, (hok.2.1 w hw).2⟩
-
-theorem code_noSp (hok : OK vs gs) (v : CrtImpl) : NoSp (signCode vs gs v) :=
-  noSp_frame rfl rfl (noSp_seq (noSp_frame rfl rfl (body_noSp (fnsSp vs gs) (hall_of hok) v)) restore_noSp)
-
-theorem code_sp (hok : OK vs gs) (v : CrtImpl) : (signCode vs gs v).all (fun i => !isa.writesSp i) = true :=
-  Proof.Rsa.X86.PrivChecked.noSp_allStack (code_noSp hok v)
 
 theorem spec_sp {s : State} (hs : (sspec vs gs).pre s) :
     stackBytes ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 4 ≤ 2 ^ 32 := by

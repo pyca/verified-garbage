@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.X448.Arm.Env
-import VerifiedGarbage.Proof.X448.Arm.Fill
+import VerifiedGarbage.Proof.Framework.Semantics
+import VerifiedGarbage.Proof.X448.Arm.Mem
 import VerifiedGarbage.Proof.X448.Arm.Carry
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Arm.ZeroLoop

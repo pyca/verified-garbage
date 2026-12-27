@@ -35,13 +35,13 @@ store the end of their output, `out + 1024`, in the argument slot of `γ₂`
 * `normLt(f, bound)` (`esi`; `bound` in `ebx`): `edi` stays all ones while
   every coefficient `a` so far has `a < bound` or `q - a < bound` (both
   comparisons borrow into masks); its low bit is the result.
-* `makeHint(z, r, gamma2, h)` (`esi`, `edi`, `ebp`): `r₁` of `r` (kept in
-  `ebx`) and of `r + z mod q`, xored, is nonzero (`(x + 63) >> 6`, as
+* `makeHint(z, r, gamma2, h)` (`esi`, `edi`, `ebx`): `r₁` of `r` (kept in
+  the output's word, which the result then overwrites) and of `r + z mod q`, xored, is nonzero (`(x + 63) >> 6`, as
   `x < 64`) exactly when the hint is 1; `ecx` counts the 1s.
-* `useHint(h, r, gamma2, out)` (`esi`, `edi`, `ebp`): `(f + m + δ) mod m`
+* `useHint(h, r, gamma2, out)` (`esi`, `edi`, `ebx`): `(f + m + δ) mod m`
   by two conditional subtractions of `m`, for `δ` 0 if the hint is 0 and
-  else 1 if `f · 2γ₂ < a` (`r₀ > 0`), -1 otherwise, as masks (`a` in `ebx`,
-  `f` in `ecx`).
+  else 1 if `f · 2γ₂ < a` (`r₀ > 0`), -1 otherwise, as masks (`a` read again
+  from `[edi]`, `f` in `ecx`).
 -/
 
 @[expose] public section
@@ -94,11 +94,11 @@ def g88 : Nat := 95232
 def cntLoop (body : List Instr) : Prog isa :=
   .seq (.block [.mov .ecx (.imm 256)]) (.loop (.block body) .ne)
 
-/-- Store `eax` to the output at `ebp`, advance the pointers, and compare
+/-- Store `eax` to the output at `ebx`, advance the pointers, and compare
 the output pointer with the end of the output (in the slot of `γ₂`). -/
 def endTail : List Instr :=
-  [.store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4), .alu .add .edi (.imm 4), .alu .add .ebp (.imm 4),
-    .alu .cmp .ebp (.mem (at_ .esp 28))]
+  [.store (at_ .ebx 0) .eax, .alu .add .esi (.imm 4), .alu .add .edi (.imm 4), .alu .add .ebx (.imm 4),
+    .alu .cmp .ebx (.mem (at_ .esp 28))]
 
 /-- Store `eax` to the output at `edi`, advance the pointers, count down. -/
 def cntTail : List Instr :=
@@ -112,7 +112,7 @@ def p2rBody : List Instr :=
   ([.store (at_ .ebx 0) .eax, .alu .add .esi (.imm 4), .alu .add .edi (.imm 4), .alu .add .ebx (.imm 4),
     .alu .sub .ecx (.imm 1)] : List Instr)
 
-/-- `esi = t`, `edi = t1`, `ebp = t0`. -/
+/-- `esi = t`, `edi = t1`, `ebx = t0`. -/
 def p2rInit : List Instr :=
   [.mov .esi (.mem (at_ .esp 20)), .mov .edi (.mem (at_ .esp 24)), .mov .ebx (.mem (at_ .esp 28))]
 
@@ -156,27 +156,28 @@ def normLt : Prog isa :=
 
 /-! ## `makeHint` and `useHint` -/
 
-/-- `esi`, `edi` and `ebp` at the first, second and fourth arguments, the end
+/-- `esi`, `edi` and `ebx` at the first, second and fourth arguments, the end
 of the output in the slot of `γ₂`, `ecx = 0`, and `γ₂` compared with
 `(q - 1)/32`. -/
 def hintInit : List Instr :=
   [.mov .edx (.mem (at_ .esp 28)), .mov .esi (.mem (at_ .esp 20)), .mov .edi (.mem (at_ .esp 24)),
-    .mov .ebp (.mem (at_ .esp 32)), .mov .eax (.reg .ebp), .alu .add .eax (.imm 1024), .store (at_ .esp 28) .eax,
+    .mov .ebx (.mem (at_ .esp 32)), .mov .eax (.reg .ebx), .alu .add .eax (.imm 1024), .store (at_ .esp 28) .eax,
     .mov .ecx (.imm 0), .alu .cmp .edx (.imm (BitVec.ofNat 32 g32))]
 
-/-- `eax ← MakeHint` of `[esi]` and `[edi]`, and `ecx` counts it. -/
+/-- `eax ← MakeHint` of `[esi]` and `[edi]`, and `ecx` counts it; the first
+`r₁` waits in the output's word at `ebx`, which `endTail` overwrites. -/
 def mhCore (g : Nat) : List Instr :=
   .mov .eax (.mem (at_ .edi 0)) :: hb g +++
-  ([.mov .ebx (.reg .eax), .mov .eax (.mem (at_ .edi 0)), .alu .add .eax (.mem (at_ .esi 0))] : List Instr) +++
+  ([.store (at_ .ebx 0) .eax, .mov .eax (.mem (at_ .edi 0)), .alu .add .eax (.mem (at_ .esi 0))] : List Instr) +++
   condAdd .eax (.imm qImm) .edx qImm +++ hb g +++
-  ([.alu .xor .eax (.reg .ebx), .alu .add .eax (.imm 63), .shift .shr .eax 6, .alu .add .ecx (.reg .eax)] : List Instr)
+  ([.alu .xor .eax (.mem (at_ .ebx 0)), .alu .add .eax (.imm 63), .shift .shr .eax 6, .alu .add .ecx (.reg .eax)] : List Instr)
 
 /-- `eax ← UseHint` of `[esi]` and `[edi]`. -/
 def uhCore (g : Nat) : List Instr :=
-  ([.mov .eax (.mem (at_ .edi 0)), .mov .ebx (.reg .eax)] : List Instr) +++ hbRaw g +++
-  ([.mov .ecx (.reg .eax), .mov .edx (.imm (BitVec.ofNat 32 (2 * g))), .mul .edx, .alu .sub .eax (.reg .ebx),
-    .alu .sbb .eax (.reg .eax), .alu .and .eax (.imm 2), .alu .sub .eax (.imm 1), .mov .ebx (.imm 0),
-    .alu .sub .ebx (.mem (at_ .esi 0)), .alu .sbb .ebx (.reg .ebx), .alu .and .eax (.reg .ebx),
+  .mov .eax (.mem (at_ .edi 0)) :: hbRaw g +++
+  ([.mov .ecx (.reg .eax), .mov .edx (.imm (BitVec.ofNat 32 (2 * g))), .mul .edx, .alu .sub .eax (.mem (at_ .edi 0)),
+    .alu .sbb .eax (.reg .eax), .alu .and .eax (.imm 2), .alu .sub .eax (.imm 1), .mov .edx (.imm 0),
+    .alu .sub .edx (.mem (at_ .esi 0)), .alu .sbb .edx (.reg .edx), .alu .and .eax (.reg .edx),
     .alu .add .eax (.reg .ecx), .alu .add .eax (.imm (BitVec.ofNat 32 (dMod g)))] : List Instr) +++
   condAdd .eax (.imm (BitVec.ofNat 32 (dMod g))) .edx (BitVec.ofNat 32 (dMod g)) +++
   condAdd .eax (.imm (BitVec.ofNat 32 (dMod g))) .edx (BitVec.ofNat 32 (dMod g))

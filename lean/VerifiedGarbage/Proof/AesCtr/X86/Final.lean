@@ -120,12 +120,12 @@ theorem UPre.sv : (Sv32 s₀).setWidth 64 = Sv s₀ := addr_eq (by have := hp.sc
 working space at the start of the scratch buffer. -/
 theorem UPre.blkPreSv {s : State}
     (eax : s.gpr .eax = W s₀) (ecx : s.gpr .ecx = arg s₀ 1) (ebx : s.gpr .ebx = Sv32 s₀)
-    (edi : s.gpr .edi = 1) (ebp : s.gpr .ebp = S s₀) (esp : s.gpr .esp = E s₀)
+    (edi : s.gpr .edi = 1) (edx : s.gpr .edx = S s₀) (esp : s.gpr .esp = E s₀)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) :
-    BlkPre s (W s₀) (Sv32 s₀) (S s₀) (R s₀) := by
+    BlkPre s (W s₀) (Sv32 s₀) (S s₀) (R s₀) .edx := by
   obtain hb : below (s.gpr .esp) 24 = stkR s₀ := by rw [esp]; exact hp.below_eq
   obtain hd := UPre.sv hp
-  refine ⟨eax, by rw [ecx]; exact arg_ofNat s₀ 1, ebx, edi, ebp, hp.rounds, by rw [esp]; exact hp.esp24,
+  refine ⟨eax, by rw [ecx]; exact arg_ofNat s₀ 1, ebx, edi, edx, hp.rounds, by rw [esp]; exact hp.esp24,
     ?_, hp.sch_scr.sub_right (Region.sub_prefix (by decide)), ?_, by rw [hb]; exact hp.b_sch, ?_,
     by rw [hb]; exact hp.b_scr.sub_right (Region.sub_prefix (by decide)), hp.sch_fit, ?_,
     by have := hp.scr_fit; omega_arith, ?_, ?_⟩
@@ -150,15 +150,15 @@ end
 
 /-- What the code before the call leaves. -/
 structure PreA (s₀ : State) (s : State) (s₁ : State) : Prop where
-  pre : BlkPre s₁ (W s₀) (Sv32 s₀) (S s₀) (R s₀)
+  pre : BlkPre s₁ (W s₀) (Sv32 s₀) (S s₀) (R s₀) .edx
   esi : s₁.gpr .esi = s.gpr .esi
   esp : s₁.gpr .esp = s.gpr .esp
   mem : s₁.mem = copy4Mem s.mem (Sv s₀) ((Iv s₀).setWidth 64)
   rd : s₁.rd = s.rd
   wr : s₁.wr = s.wr
 
-theorem pre_eq : pre = .mov .ebp (argOp 5) :: .mov .ebx (argOp 2) :: (zero4 .ebp cOff ++
-    (xor4 .ebp .ebx .ebp cOff 0 cOff ++ (.mov .eax (argOp 0) :: .mov .ecx (argOp 1) :: .mov .ebx (.reg .ebp) ::
+theorem pre_eq : pre = .mov .edx (argOp 5) :: .mov .ebx (argOp 2) :: (zero4 .edx cOff ++
+    (xor4 .edx .ebx .edx cOff 0 cOff ++ (.mov .eax (argOp 0) :: .mov .ecx (argOp 1) :: .mov .ebx (.reg .edx) ::
       .alu .add .ebx (.imm 2048) :: .mov .edi (.imm 1) :: []))) := rfl
 
 theorem pre_wp {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv AesCtr.ctrMode s₀ k s) :
@@ -173,12 +173,12 @@ theorem pre_wp {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv A
   refine wp_arg (s₀ := s₀) (by rw [u₁.other _ (by decide), h.esp])
     (by rw [u₁.rd, u₁.wr, hrw]; exact hp.arg_in (by decide)) (by rw [u₁.mem]; exact hargs 2 (by decide))
     fun s₂ u₂ => ?_
-  obtain p₂ : s₂.gpr .ebp = S s₀ := by rw [u₂.other _ (by decide), u₁.gpr]
+  obtain p₂ : s₂.gpr .edx = S s₀ := by rw [u₂.other _ (by decide), u₁.gpr]
   have b₂ : s₂.gpr .ebx = Iv s₀ := u₂.gpr
   obtain w₂ : s₂.wr = [ivR s₀, dataR s₀, scrR s₀] := by rw [u₂.wr, u₁.wr, h.wr, hp.wr]
   refine zero4_ok (by decide) (by rw [p₂]; unfold cOff; omega_arith) (by rw [p₂, w₂]; exact covSv (by simp))
     fun s₃ g₃ m₃ rd₃ wr₃ => ?_
-  obtain p₃ : s₃.gpr .ebp = S s₀ := by rw [g₃ _ (by decide), p₂]
+  obtain p₃ : s₃.gpr .edx = S s₀ := by rw [g₃ _ (by decide), p₂]
   obtain b₃ : s₃.gpr .ebx = Iv s₀ := by rw [g₃ _ (by decide), b₂]
   obtain rw₃ : s₃.rd ++ s₃.wr = [schR s₀, argsR s₀, ivR s₀, dataR s₀, scrR s₀] := by
     rw [rd₃, wr₃, u₂.rd, u₂.wr, u₁.rd, u₁.wr, h.rd, h.wr, hp.rd, hp.wr]; rfl
@@ -204,15 +204,15 @@ theorem pre_wp {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv A
   obtain keep : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebx → r ≠ .edi → s₉.gpr r = s₄.gpr r :=
     fun r ha hc hb hd => by
       rw [u₉.other _ hd, u₈.other _ hb, u₇.other _ hb, u₆.other _ hc, u₅.other _ ha]
-  obtain g₄' : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebx → r ≠ .ebp → s₄.gpr r = s.gpr r :=
+  obtain g₄' : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebx → r ≠ .edx → s₄.gpr r = s.gpr r :=
     fun r ha hc hb hp' => by
       rw [g₄.gpr _ ha hc, g₃ _ ha, u₂.other _ hb, u₁.other _ hp']
   obtain rd₉ : s₉.rd = s.rd := by rw [u₉.rd, u₈.rd, u₇.rd, u₆.rd, u₅.rd, g₄.rd, rd₃, u₂.rd, u₁.rd]
   obtain wr₉ : s₉.wr = s.wr := by rw [u₉.wr, u₈.wr, u₇.wr, u₆.wr, u₅.wr, g₄.wr, wr₃, u₂.wr, u₁.wr]
   obtain esp₉ : s₉.gpr .esp = E s₀ := by rw [keep _ (by decide) (by decide) (by decide) (by decide), esp₄]
-  obtain ebp₉ : s₉.gpr .ebp = S s₀ := by
+  obtain edx₉ : s₉.gpr .edx = S s₀ := by
     rw [keep _ (by decide) (by decide) (by decide) (by decide), g₄.gpr _ (by decide) (by decide), p₃]
-  refine ⟨UPre.blkPreSv hp ?_ ?_ ?_ u₉.gpr ebp₉ esp₉ (by rw [rd₉, h.rd]) (by rw [wr₉, h.wr]),
+  refine ⟨UPre.blkPreSv hp ?_ ?_ ?_ u₉.gpr edx₉ esp₉ (by rw [rd₉, h.rd]) (by rw [wr₉, h.wr]),
     by rw [keep _ (by decide) (by decide) (by decide) (by decide), g₄' _ (by decide) (by decide) (by decide)
       (by decide)],
     by rw [esp₉, h.esp],
@@ -225,7 +225,7 @@ theorem pre_wp {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv A
 
 /-! ## One block -/
 
-theorem post_eq : post = .mov .ebp (argOp 5) :: (xor4 .esi .ebp .esi 0 cOff 0 ++
+theorem post_eq : post = .mov .edx (argOp 5) :: (xor4 .esi .edx .esi 0 cOff 0 ++
     (.mov .ebx (argOp 2) :: (incr ++ advance))) := rfl
 
 theorem body_ok (v : BlocksImpl) : BodyOk AesCtr.ctrMode (body v.enc) := by
@@ -273,7 +273,7 @@ theorem body_ok (v : BlocksImpl) : BodyOk AesCtr.ctrMode (body v.enc) := by
   rw [post_eq]
   refine wp_arg (s₀ := s₀) esp₂ (by rw [rw₂]; exact hp.arg_in (by decide)) (hp.args_of big₂ 5 (by decide))
     fun s₃ u₃ => ?_
-  have p₃ : s₃.gpr .ebp = S s₀ := u₃.gpr
+  have p₃ : s₃.gpr .edx = S s₀ := u₃.gpr
   obtain i₃ : s₃.gpr .esi = D32 s₀ k := by rw [u₃.other _ (by decide), esi₂]
   refine xor4_ok (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by rw [i₃, qN]; omega_arith) (by rw [p₃]; unfold cOff; omega_arith) (by rw [i₃, qN]; omega_arith)
@@ -304,7 +304,7 @@ theorem body_ok (v : BlocksImpl) : BodyOk AesCtr.ctrMode (body v.enc) := by
     (fs₄.trans (by rw [u₅.mem]; exact Frame.refl _ _)).trans
       (f₆.sub fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact stepIn (.inr (.inl rfl)))
   have keep₆ (r : Reg) (h₁ : r ≠ .eax) (h₂ : r ≠ .ecx) (h₃ : r ≠ .edx) (h₄ : r ≠ .edi) (h₅ : r ≠ .ebx)
-      (h₆ : r ≠ .ebp) : s₆.gpr r = s₂.gpr r := by
+      (h₆ : r ≠ .edx) : s₆.gpr r = s₂.gpr r := by
     rw [g₆ r h₁ h₂ h₃ h₄, u₅.other _ h₅, g₄.gpr _ h₁ h₂, u₃.other _ h₆]
   refine WP.mono (advance_wp hp hk
     (by rw [keep₆ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), esi₂])
@@ -364,7 +364,7 @@ theorem body_ok (v : BlocksImpl) : BodyOk AesCtr.ctrMode (body v.enc) := by
 
 /-- What the code before the call leaves, as `Mid`. -/
 theorem Mid.ofSv {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s s₁ : State}
-    (h : LInv AesCtr.ctrMode s₀ k s) (a : PreA s₀ s s₁) : Mid s₀ k (Sv32 s₀) s₁ := by
+    (h : LInv AesCtr.ctrMode s₀ k s) (a : PreA s₀ s s₁) : Mid s₀ k (Sv32 s₀) s₁ .edx := by
   obtain big : Frame (Big s₀) s₀.mem s₁.mem := (UPre.big_of h.frame).trans (by
     rw [a.mem]
     exact (copy4Mem_frame _ _ _).sub fun r hr => by

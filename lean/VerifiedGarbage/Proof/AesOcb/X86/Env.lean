@@ -17,7 +17,7 @@ at `W`), the nonce (`nl` bytes at `N`), the associated data (`al` bytes at
 `A`), the data (`n` bytes at `D`), the tag (`tl` bytes at `T`), the stack
 pointer and the number of rounds, all 32-bit; how their regions lie, apart
 from each other and from the 24 bytes below `SP` that the calls use
-(`Lay`); what a state may access (`Perm`); and `W` in `ebp`, the stack
+(`Lay`); what a state may access (`Perm`); and `W` in `esi`, the stack
 pointer, and the arguments the entry keeps in `W` (`Env`). The pieces write
 only the parts of `W` in `mutR` (and the data, and the stack below `SP`), so
 they keep the slots and our caller's registers saved in `W`.
@@ -178,10 +178,10 @@ structure Slots (p : Prm) (m : Mem) : Prop where
   tg : slotv m p.W Impl.AesOcb.X86.tgO = p.T
   tlen : slotv m p.W Impl.AesOcb.X86.tlO = BitVec.ofNat 32 p.tl
 
-/-- `W` in `ebp`, the stack pointer, what the state may access, and the
+/-- `W` in `esi`, the stack pointer, what the state may access, and the
 slots. -/
 structure Env (p : Prm) (s : State) : Prop where
-  ebp : s.gpr .ebp = p.W
+  esi : s.gpr .esi = p.W
   esp : s.gpr .esp = p.SP
   perm : Perm p s
   slots : Slots p s.mem
@@ -319,9 +319,9 @@ theorem SavedAt.mut {p : Prm} (L : Lay p) {m m' : Mem} (hf : Frame (mutR p) m m'
     (h : Proof.AesGcm.X86.SavedAt m p.W s₀) : Proof.AesGcm.X86.SavedAt m' p.W s₀ :=
   h.frame hf (kept_mut L (.inl (by decide)))
 
-/-- An environment, after code that keeps `ebp`, `esp` and the permissions,
+/-- An environment, after code that keeps `esi`, `esp` and the permissions,
 and changes only `mutR`. -/
-theorem Env.mut {p : Prm} (L : Lay p) {s s' : State} (h : Env p s) (hbp : s'.gpr .ebp = p.W)
+theorem Env.mut {p : Prm} (L : Lay p) {s s' : State} (h : Env p s) (hbp : s'.gpr .esi = p.W)
     (hsp : s'.gpr .esp = p.SP) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hf : Frame (mutR p) s.mem s'.mem) :
     Env p s' :=
   ⟨hbp, hsp, h.perm.of_eq hrd hwr, h.slots.mut L hf⟩
@@ -337,11 +337,11 @@ theorem Slots.call {p : Prm} {m : Mem} (h : Slots p m) : Slots p.call m :=
 theorem Slots.uncall {p : Prm} {m : Mem} (h : Slots p.call m) : Slots p m :=
   ⟨h.ctx, h.rounds, h.nonce, h.nlen, h.aad, h.alen, h.data, h.len, h.tg, h.tlen⟩
 
-/-- An environment, after code that keeps `ebp`, `esp`, the permissions and
+/-- An environment, after code that keeps `esi`, `esp`, the permissions and
 the memory. -/
-theorem Env.keep {p : Prm} {s s' : State} (h : Env p s) (hbp : s'.gpr .ebp = s.gpr .ebp)
+theorem Env.keep {p : Prm} {s s' : State} (h : Env p s) (hbp : s'.gpr .esi = s.gpr .esi)
     (hsp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hm : s'.mem = s.mem) : Env p s' :=
-  ⟨by rw [hbp, h.ebp], by rw [hsp, h.esp], h.perm.of_eq hrd hwr, by rw [hm]; exact h.slots⟩
+  ⟨by rw [hbp, h.esi], by rw [hsp, h.esp], h.perm.of_eq hrd hwr, by rw [hm]; exact h.slots⟩
 
 /-- The return address, after code that changes only `mutR`. -/
 theorem ret_mut {p : Prm} (L : Lay p) {m m' : Mem} (hf : Frame (mutR p) m m') :

@@ -120,7 +120,7 @@ theorem fixedDigit_relCT {C : Curve} {base T : Addr} {G : Point C} {u j : Nat}
  (hD : DblSpec P521Joint.K C base 8192 P521Joint.double P521Joint.K.R P521Joint.K.R (dblVR P521Joint.K))
  (hct : FieldCT P521Joint.double)
  (h1 : E (p521.sl ONEP)=1) (hj : j<577)
- (checks : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R) :
+ (checks : JacMixedChecks P521Joint.K P521Joint.lin P521Joint.K.D P521Joint.K.E P521Joint.K.R) :
  RelCT isa (fun s t=>FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (loopLive P521Joint.K) E s t ∧
  FixedDigitInput C base T G u j s ∧ FixedDigitInput C base T G u j t)
  P521Joint.fixedDigit
@@ -168,7 +168,7 @@ theorem fixedDigit_relCT {C : Curve} {base T : Addr} {G : Point C} {u j : Nat}
    have entry := fixedEntry_relCT (base:=base) (T:=T) (G:=G) (V:=loopLive K) (E:=E) hL hC hm (by decide) h1 hj nz
    have sum (F : Nat → Fe C) : RelCT isa
      (FieldPair K.M base 8192 C.p (·∈winSlots K) (fixedCoords++loopLive K) F)
-     (.seq (.block (copyPt 9 K.D K.R)) (Jacobian.jacMixedAdd K P521Joint.double K.D K.E K.R))
+     (.seq (.block (copyPt 9 K.D K.R)) (Jacobian.jacMixedAdd K P521Joint.lin P521Joint.double K.D K.E K.R))
      (fun s t=>∃ E',FieldPair K.M base 8192 C.p (·∈winSlots K) (loopLive K) E' s t) := by
      obtain ⟨_,a2,_,_,_,_,_,_⟩ := rcbApart_naf hL.win
      refine RelCT.seq (copyPoint_relCT (base:=base) (E:=F) hL.win.lay hL.al.al (o:=K.D) (q:=K.R)

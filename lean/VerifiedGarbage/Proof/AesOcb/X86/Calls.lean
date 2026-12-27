@@ -79,25 +79,25 @@ structure CallPost (p : Prm) (f : Nat → List Byte → Spec.Aes.State → Spec.
 rounds, and the working space at `W + scrO`. -/
 theorem callArgs_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) {D : BitVec 32} {n : Nat}
     (hdx : s.gpr .edx = D) (hbx : s.gpr .ebx = BitVec.ofNat 32 n) (hD : DReg p s D n) :
-    ∃ s₁, runBlock isa [.mov .eax (slot ctxO), .mov .ecx (slot rndO), .alu .add .ebp (imm scrO)] s = some s₁ ∧
+    ∃ s₁, runBlock isa [.mov .eax (slot ctxO), .mov .ecx (slot rndO), .alu .add .esi (imm scrO)] s = some s₁ ∧
       BCall s₁ p.K D (p.W + BitVec.ofNat 32 scrO) p.R n ∧ s₁.gpr .esp = p.SP ∧
-      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebp → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧
+      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .esi → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧
       s₁.wr = s.wr := by
   have hc := E.slots.ctx
   have hr := E.slots.rounds
   simp only [slotv_eq] at hc hr
   obtain ⟨s₁, run₁, ax₁, cx₁, bp₁, g₁, m₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa [.mov .eax (slot ctxO),
-      .mov .ecx (slot rndO), .alu .add .ebp (imm scrO)] s = some s₁ ∧ s₁.gpr .eax = p.K ∧
-      s₁.gpr .ecx = BitVec.ofNat 32 p.R ∧ s₁.gpr .ebp = p.W + BitVec.ofNat 32 scrO ∧
-      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebp → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧
+      .mov .ecx (slot rndO), .alu .add .esi (imm scrO)] s = some s₁ ∧ s₁.gpr .eax = p.K ∧
+      s₁.gpr .ecx = BitVec.ofNat 32 p.R ∧ s₁.gpr .esi = p.W + BitVec.ofNat 32 scrO ∧
+      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .esi → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧
       s₁.wr = s.wr := by
-    refine ⟨_, by grun [E.ebp, L.aW, E.perm.wR, hc, hr], by gregs [hc], by gregs [hr], by gregs [E.ebp],
+    refine ⟨_, by grun [E.esi, L.aW, E.perm.wR, hc, hr], by gregs [hc], by gregs [hr], by gregs [E.esi],
       fun r h₁ h₂ h₃ => by gregs [h₁, h₂, h₃], by gmems [], by gmems [], by gmems []⟩
   have aS : w64 (p.W + BitVec.ofNat 32 scrO) = w64 p.W + BitVec.ofNat 64 scrO := L.aW (by decide)
   have hsp₁ : s₁.gpr .esp = p.SP := by rw [g₁ _ (by decide) (by decide) (by decide), E.esp]
   refine ⟨s₁, run₁, {
     eax := ax₁, ecx := cx₁, edx := by rw [g₁ _ (by decide) (by decide) (by decide), hdx],
-    ebx := by rw [g₁ _ (by decide) (by decide) (by decide), hbx], ebp := bp₁, rounds := L.rounds,
+    ebx := by rw [g₁ _ (by decide) (by decide) (by decide), hbx], esi := bp₁, rounds := L.rounds,
     esp := by rw [hsp₁]; exact L.sp, kd := hD.kd,
     ks := by rw [aS]; exact (L.k_w' (by decide)).sub_left (Region.sub_prefix (by decide)),
     ds := by rw [aS]; exact hD.ds, bk := by rw [hsp₁]; exact L.bk.sub_right (Region.sub_prefix (by decide)),
@@ -119,17 +119,17 @@ theorem blocksCall_ok {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.Sta
       ∃ t s', Exec isa fn.code s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksX86 f).post s s')
     (nosp : NoSp fn.code) (stack : stackUse fn.code = 0) {p : Prm} (L : Lay p) {s : State} (E : Env p s)
     {D : BitVec 32} {n : Nat} (hdx : s.gpr .edx = D) (hbx : s.gpr .ebx = BitVec.ofNat 32 n) (hD : DReg p s D n) :
-    WP isa (.seq (.block [.mov .eax (slot ctxO), .mov .ecx (slot rndO), .alu .add .ebp (imm scrO)])
-      (.seq (blocksFrame fn) (.block [.alu .sub .ebp (imm scrO)]))) s (CallPost p f D n s) := by
+    WP isa (.seq (.block [.mov .eax (slot ctxO), .mov .ecx (slot rndO), .alu .add .esi (imm scrO)])
+      (.seq (blocksFrame fn) (.block [.alu .sub .esi (imm scrO)]))) s (CallPost p f D n s) := by
   obtain ⟨s₁, run₁, bc, hsp₁, g₁, m₁, rd₁, wr₁⟩ := callArgs_ok L E hdx hbx hD
-  have bp₁ := bc.ebp
+  have bp₁ := bc.esi
   have aS : w64 (p.W + BitVec.ofNat 32 scrO) = w64 p.W + BitVec.ofNat 64 scrO := L.aW (by decide)
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   refine WP.seq (WP.mono (blk_call ok nosp stack bc) fun s₂ P₂ => ?_)
-  have bp₂ : s₂.gpr .ebp = p.W + BitVec.ofNat 32 scrO := by rw [P₂.saved _ (by decide), bp₁]
+  have bp₂ : s₂.gpr .esi = p.W + BitVec.ofNat 32 scrO := by rw [P₂.saved _ (by decide), bp₁]
   have sp₂ : s₂.gpr .esp = p.SP := by rw [P₂.saved _ (by decide), hsp₁]
-  obtain ⟨s₃, run₃, bp₃, g₃, m₃, rd₃, wr₃⟩ : ∃ s₃, runBlock isa [.alu .sub .ebp (imm scrO)] s₂ = some s₃ ∧
-      s₃.gpr .ebp = p.W ∧ (∀ r, r ≠ .ebp → s₃.gpr r = s₂.gpr r) ∧ s₃.mem = s₂.mem ∧ s₃.rd = s₂.rd ∧
+  obtain ⟨s₃, run₃, bp₃, g₃, m₃, rd₃, wr₃⟩ : ∃ s₃, runBlock isa [.alu .sub .esi (imm scrO)] s₂ = some s₃ ∧
+      s₃.gpr .esi = p.W ∧ (∀ r, r ≠ .esi → s₃.gpr r = s₂.gpr r) ∧ s₃.mem = s₂.mem ∧ s₃.rd = s₂.rd ∧
       s₃.wr = s₂.wr := by
     refine ⟨_, by grun [], by gregs [bp₂]; exact BitVec.add_sub_cancel _ _, fun r h => by gregs [h], by gmems [],
       by gmems [], by gmems []⟩
@@ -152,8 +152,8 @@ theorem blocksCall_ok {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.Sta
     · exact inMut_w p (.inr (.inr (.inr ⟨by decide, by decide⟩)))
     · exact inMut_stk p
   · rw [m₃, P₂.out, m₁]
-  · by_cases h₄ : r = .ebp
-    · subst h₄; rw [bp₃, E.ebp]
+  · by_cases h₄ : r = .esi
+    · subst h₄; rw [bp₃, E.esi]
     · rw [g₃ r h₄, P₂.saved r (by revert h₁ h₂ h₃ h₄; cases r <;> decide), g₁ r h₁ h₂ h₄]
 
 /-- `callBlocks`: `args`, which leaves the blocks' address in `edx` and their
@@ -188,7 +188,7 @@ theorem oneBlock_ok {p : Prm} {s : State} (E : Env p s) (d : Nat) :
       s₁.gpr .ebx = BitVec.ofNat 32 1 ∧
       (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edx → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧
       s₁.rd = s.rd ∧ s₁.wr = s.wr :=
-  ⟨_, by grun [oneBlock], by gregs [E.ebp], by gregs [], fun r _ h₂ _ h₄ => by gregs [h₂, h₄], by gmems [],
+  ⟨_, by grun [oneBlock], by gregs [E.esi], by gregs [], fun r _ h₂ _ h₄ => by gregs [h₂, h₄], by gmems [],
     by gmems [], by gmems []⟩
 
 /-- Block `i` after `vg_aes_encrypt_blocks`. -/

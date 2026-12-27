@@ -86,7 +86,7 @@ end
 Untrusted: everything here is checked by Lean. After `j` of the `m` whole
 blocks of the associated data `a`, `HInv` holds: the sum and the offset of
 `HASH` are `Sum_j` and `Offset_j` (`Proof.Ocb.hsum`, `Proof.Ocb.offAt`),
-`esi` points at block `j`, `edi` is `j + 1`, and `m − j` is kept in `W`.
+`W + pO` points at block `j`, `edi` is `j + 1`, and `m − j` is kept in `W`.
 `hashChunk` takes `c = min(8, m − j)` blocks: fills the buffer with each
 block XORed with its offset (`fill_ok`), enciphers the buffer, adds it to
 the sum (`hashSum_ok`), and leaves `HInv` at `j + c` (`hashChunk_ok`).
@@ -112,18 +112,18 @@ variables at `[264, 280)`, the buffer and the working space of the functions
 called, and the stack. -/
 abbrev hashR (p : Prm) : List Region :=
   [⟨w64 p.W + BitVec.ofNat 64 sumO, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 lO, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 ohO, 16⟩,
-    ⟨w64 p.W + BitVec.ofNat 64 kO, 4⟩, ⟨w64 p.W + BitVec.ofNat 64 hlO, 16⟩, wC p.W, stk p]
+    ⟨w64 p.W + BitVec.ofNat 64 pO, 8⟩, ⟨w64 p.W + BitVec.ofNat 64 hlO, 16⟩, wC p.W, stk p]
 
 /-- A part of `W` within `hashR`. -/
 theorem inHashR (p : Prm) {d k : Nat}
-    (h : 48 ≤ d ∧ d + k ≤ 64 ∨ 96 ≤ d ∧ d + k ≤ 112 ∨ 160 ≤ d ∧ d + k ≤ 176 ∨ 220 ≤ d ∧ d + k ≤ 224 ∨
+    (h : 48 ≤ d ∧ d + k ≤ 64 ∨ 96 ≤ d ∧ d + k ≤ 112 ∨ 160 ≤ d ∧ d + k ≤ 176 ∨ 216 ≤ d ∧ d + k ≤ 224 ∨
       264 ≤ d ∧ d + k ≤ 280 ∨ 384 ≤ d ∧ d + k ≤ 2560) :
     ∃ r' ∈ hashR p, Region.Sub ⟨w64 p.W + BitVec.ofNat 64 d, k⟩ r' := by
   rcases h with h | h | h | h | h | h
   · exact ⟨_, by simp, Offset.sub _ (e := 48) (k := 16) (by omega_arith) (by omega_arith)⟩
   · exact ⟨_, by simp, Offset.sub _ (e := 96) (k := 16) (by omega_arith) (by omega_arith)⟩
   · exact ⟨_, by simp, Offset.sub _ (e := 160) (k := 16) (by omega_arith) (by omega_arith)⟩
-  · exact ⟨_, by simp, Offset.sub _ (e := 220) (k := 4) (by omega_arith) (by omega_arith)⟩
+  · exact ⟨_, by simp, Offset.sub _ (e := 216) (k := 8) (by omega_arith) (by omega_arith)⟩
   · exact ⟨_, by simp, Offset.sub _ (e := 264) (k := 16) (by omega_arith) (by omega_arith)⟩
   · exact ⟨wC p.W, by simp, Offset.sub _ (by omega_arith) (by omega_arith)⟩
 
@@ -156,7 +156,7 @@ structure HInv (p : Prm) (ciph : Cipher) (l : Block) (a : List Byte) (s₀ s : S
   le : j ≤ p.al / 16
   sum : blockAtMem s.mem (w64 p.W + BitVec.ofNat 64 sumO) = hsum ciph l a j
   oh : blockAtMem s.mem (w64 p.W + BitVec.ofNat 64 ohO) = offAt 0 l j
-  esi : s.gpr .esi = p.A + BitVec.ofNat 32 (16 * j)
+  ptr : slotv s.mem p.W pO = p.A + BitVec.ofNat 32 (16 * j)
   edi : s.gpr .edi = BitVec.ofNat 32 (j + 1)
   hl : slotv s.mem p.W hlO = BitVec.ofNat 32 (p.al / 16 - j)
   rest : slotv s.mem p.W restO = BitVec.ofNat 32 (p.al % 16)
@@ -200,7 +200,7 @@ structure FillInv (p : Prm) (ciph : Cipher) (l : Block) (a : List Byte) (s₀ : 
   frame : Frame (hashR p) s₀.mem t.mem
   rd : t.rd = s₀.rd
   wr : t.wr = s₀.wr
-  esi : t.gpr .esi = p.A + BitVec.ofNat 32 (16 * (j + i))
+  ptr : slotv t.mem p.W pO = p.A + BitVec.ofNat 32 (16 * (j + i))
   edi : t.gpr .edi = BitVec.ofNat 32 (j + i + 1)
   ebx : t.gpr .ebx = BitVec.ofNat 32 (c - i)
   fp : slotv t.mem p.W fpO = p.W + BitVec.ofNat 32 (bufO + 16 * i)
@@ -219,63 +219,66 @@ theorem fill_step {p : Prm} {ciph : Cipher} {l : Block} {a : List Byte} {s₀ : 
     WP isa hashFill t fun t' => FillInv p ciph l a s₀ j c t' (i + 1) ∧ t'.zf = some (decide (i + 1 = c)) := by
   have L := C.lay
   have hal := L.al32
-  refine WP.mono (hashFill_ok L F.env hi hc (by omega_arith) F.edi F.esi F.ebx F.fp F.l0 F.oh
+  refine WP.mono (hashFill_ok L F.env hi hc (by omega_arith) F.edi F.ptr F.ebx F.fp F.l0 F.oh
     (C.abuf F.env (i := j + i) (by omega_arith))) fun t' P => ⟨?_, P.zf⟩
   obtain hfr : Frame (hashR p) t.mem t'.mem := P.frame.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
     · exact inHashR p (.inr (.inl ⟨by decide, by decide⟩))
     · exact inHashR p (.inr (.inr (.inr (.inl ⟨by decide, by decide⟩))))
     · exact inHashR p (.inr (.inr (.inl ⟨by decide, by decide⟩)))
     · exact inHashR p (.inr (.inr (.inr (.inr (.inr ⟨by simp only [bufO]; omega_arith, by simp only [bufO]; omega_arith⟩)))))
     · exact inHashR p (.inr (.inr (.inr (.inr (.inl ⟨by decide, by decide⟩)))))
+    · exact inHashR p (.inr (.inr (.inr (.inl ⟨by decide, by decide⟩))))
   obtain dis : ∀ {d k : Nat}, (d + k ≤ lO ∨ lO + 16 ≤ d) → (d + k ≤ kO ∨ kO + 4 ≤ d) → (d + k ≤ ohO ∨ ohO + 16 ≤ d) →
-      (d + k ≤ bufO + 16 * i ∨ bufO + 16 * i + 16 ≤ d) → (d + k ≤ fpO ∨ fpO + 4 ≤ d) → d + k ≤ 2560 →
-      ∀ r ∈ fillR p i, (⟨w64 p.W + BitVec.ofNat 64 d, k⟩ : Region).Disjoint r := by
-    intro d k h₁ h₂ h₃ h₄ h₅ h₆ r hr
+      (d + k ≤ bufO + 16 * i ∨ bufO + 16 * i + 16 ≤ d) → (d + k ≤ fpO ∨ fpO + 4 ≤ d) → (d + k ≤ pO ∨ pO + 4 ≤ d) →
+      d + k ≤ 2560 → ∀ r ∈ fillR p i, (⟨w64 p.W + BitVec.ofNat 64 d, k⟩ : Region).Disjoint r := by
+    intro d k h₁ h₂ h₃ h₄ h₅ h₇ h₆ r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
     · exact Lay.w_w h₁ h₆ (by decide)
     · exact Lay.w_w h₂ h₆ (by decide)
     · exact Lay.w_w h₃ h₆ (by decide)
     · exact Lay.w_w h₄ h₆ (by simp only [bufO]; omega_arith)
     · exact Lay.w_w h₅ h₆ (by decide)
+    · exact Lay.w_w h₇ h₆ (by decide)
   obtain keepB : ∀ {d : Nat}, (d + 16 ≤ lO ∨ lO + 16 ≤ d) → (d + 16 ≤ kO ∨ kO + 4 ≤ d) →
       (d + 16 ≤ ohO ∨ ohO + 16 ≤ d) → (d + 16 ≤ bufO + 16 * i ∨ bufO + 16 * i + 16 ≤ d) →
-      (d + 16 ≤ fpO ∨ fpO + 4 ≤ d) → d + 16 ≤ 2560 →
+      (d + 16 ≤ fpO ∨ fpO + 4 ≤ d) → (d + 16 ≤ pO ∨ pO + 4 ≤ d) → d + 16 ≤ 2560 →
       blockAtMem t'.mem (w64 p.W + BitVec.ofNat 64 d) = blockAtMem t.mem (w64 p.W + BitVec.ofNat 64 d) :=
-    fun h₁ h₂ h₃ h₄ h₅ h₆ => Proof.Ocb.blockAtMem_frame P.frame (dis h₁ h₂ h₃ h₄ h₅ h₆)
+    fun h₁ h₂ h₃ h₄ h₅ h₇ h₆ => Proof.Ocb.blockAtMem_frame P.frame (dis h₁ h₂ h₃ h₄ h₅ h₇ h₆)
   obtain keepW : ∀ {d : Nat}, (d + 4 ≤ lO ∨ lO + 16 ≤ d) → (d + 4 ≤ kO ∨ kO + 4 ≤ d) →
       (d + 4 ≤ ohO ∨ ohO + 16 ≤ d) → (d + 4 ≤ bufO + 16 * i ∨ bufO + 16 * i + 16 ≤ d) →
-      (d + 4 ≤ fpO ∨ fpO + 4 ≤ d) → d + 4 ≤ 2560 → slotv t'.mem p.W d = slotv t.mem p.W d :=
-    fun h₁ h₂ h₃ h₄ h₅ h₆ => P.frame.readW (r := ⟨w64 p.W + BitVec.ofNat 64 _, 4⟩) (Region.contains_self _ _)
-      (dis h₁ h₂ h₃ h₄ h₅ h₆) (by decide)
+      (d + 4 ≤ fpO ∨ fpO + 4 ≤ d) → (d + 4 ≤ pO ∨ pO + 4 ≤ d) → d + 4 ≤ 2560 → slotv t'.mem p.W d = slotv t.mem p.W d :=
+    fun h₁ h₂ h₃ h₄ h₅ h₇ h₆ => P.frame.readW (r := ⟨w64 p.W + BitVec.ofNat 64 _, 4⟩) (Region.contains_self _ _)
+      (dis h₁ h₂ h₃ h₄ h₅ h₇ h₆) (by decide)
   refine
-    { env := F.env.mut L (by rw [P.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-          F.env.ebp]) (by rw [P.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+    { env := F.env.mut L (by rw [P.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide),
+          F.env.esi]) (by rw [P.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide),
           F.env.esp]) P.rd P.wr (wR_mut (hashR_wR hfr))
       frame := F.frame.trans hfr
       rd := by rw [P.rd, F.rd]
       wr := by rw [P.wr, F.wr]
-      esi := by rw [P.esi, show j + i + 1 = j + (i + 1) by omega_arith]
+      ptr := by rw [P.ptr, show j + i + 1 = j + (i + 1) by omega_arith]
       edi := by rw [P.edi, show j + i + 2 = j + (i + 1) + 1 by omega_arith]
       ebx := P.ebx
       fp := P.fp
       cnt := by rw [keepW (by decide) (by decide) (by decide) (by simp only [cntO, bufO]; omega_arith) (by decide)
-        (by decide), F.cnt]
+        (by decide) (by decide), F.cnt]
       oh := by rw [P.oh, show j + i + 1 = j + (i + 1) by omega_arith]
       buf := fun k hk => ?_
       sum := by rw [keepB (by decide) (by decide) (by decide) (by simp only [sumO, bufO]; omega_arith) (by decide)
-        (by decide), F.sum]
+        (by decide) (by decide), F.sum]
       hl := by rw [keepW (by decide) (by decide) (by decide) (by simp only [hlO, bufO]; omega_arith) (by decide)
-        (by decide), F.hl]
+        (by decide) (by decide), F.hl]
       rest := by rw [keepW (by decide) (by decide) (by decide) (by simp only [restO, bufO]; omega_arith) (by decide)
-        (by decide), F.rest]
+        (by decide) (by decide), F.rest]
       l0 := by rw [keepB (by decide) (by decide) (by decide) (by simp only [l0O, bufO]; omega_arith) (by decide)
-        (by decide), F.l0] }
+        (by decide) (by decide), F.l0] }
   rcases Nat.lt_or_ge k i with hk' | hk'
   · rw [keepB (by simp only [lO, bufO]; omega_arith) (by simp only [kO, bufO]; omega_arith) (by simp only [ohO, bufO]; omega_arith)
-      (by omega_arith) (by simp only [fpO, bufO]; omega_arith) (by simp only [bufO]; omega_arith), F.buf k hk']
+      (by omega_arith) (by simp only [fpO, bufO]; omega_arith) (by simp only [pO, bufO]; omega_arith)
+      (by simp only [bufO]; omega_arith), F.buf k hk']
   · obtain rfl : k = i := by omega_arith
     rw [P.buf, C.blk (wR_mut (hashR_wR F.frame)) (by omega_arith)]
 
@@ -302,11 +305,11 @@ theorem hashSum_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {c : Nat} (hc
         sumOf (blockAtMem t.mem (w64 p.W + BitVec.ofNat 64 sumO)) g c ∧
       (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .edx → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
   simp only [slotv_eq] at hcnt
-  obtain ⟨t₁, run₁, bx₁, dx₁, g₁, m₁, rd₁, wr₁⟩ : ∃ t₁, runBlock isa [.mov .ebx (slot cntO), .mov .edx (.reg .ebp),
+  obtain ⟨t₁, run₁, bx₁, dx₁, g₁, m₁, rd₁, wr₁⟩ : ∃ t₁, runBlock isa [.mov .ebx (slot cntO), .mov .edx (.reg .esi),
       .alu .add .edx (imm bufO)] t = some t₁ ∧ t₁.gpr .ebx = BitVec.ofNat 32 (c - 0) ∧
       t₁.gpr .edx = p.W + BitVec.ofNat 32 (bufO + 16 * 0) ∧
       (∀ r, r ≠ .ebx → r ≠ .edx → t₁.gpr r = t.gpr r) ∧ t₁.mem = t.mem ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr :=
-    ⟨_, by grun [E.ebp, L.aW, E.perm.wR, hcnt], by gregs [hcnt, Nat.sub_zero], by gregs [E.ebp],
+    ⟨_, by grun [E.esi, L.aW, E.perm.wR, hcnt], by gregs [hcnt, Nat.sub_zero], by gregs [E.esi],
       fun r h₁ h₂ => by gregs [h₁, h₂], by gmems [], by gmems [], by gmems []⟩
   unfold hashSum
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
@@ -335,7 +338,7 @@ theorem hashSum_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {c : Nat} (hc
       rw [sub1_32 (by omega_arith) (by omega_arith), beq_zero32 (by omega_arith)]
       exact congrArg some (decide_eq_decide.mpr (by omega_arith))
   refine WP.of_runBlock ⟨u₂, runBlock_app_of run₁' run₂, ?_⟩
-  obtain Eu₂ : Env p u₂ := Eu.mut L (by rw [g₂ _ (by decide) (by decide), g₁' _ (by decide), Eu.ebp])
+  obtain Eu₂ : Env p u₂ := Eu.mut L (by rw [g₂ _ (by decide) (by decide), g₁' _ (by decide), Eu.esi])
     (by rw [g₂ _ (by decide) (by decide), g₁' _ (by decide), Eu.esp]) (by rw [rd₂, rd₁']) (by rw [wr₂, wr₁'])
     (frame_toMut (by rw [m₂, m₁']; exact xorMem16_frame _ _ _ _ _) fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inl (by decide)))
@@ -379,7 +382,7 @@ theorem HInv.of_keep {p : Prm} {ciph : Cipher} {l : Block} {a : List Byte} {s₀
     wr := by rw [hwr, H.wr]
     sum := by rw [hm, H.sum]
     oh := by rw [hm, H.oh]
-    esi := by rw [hg _ (by decide) (by decide) (by decide) (by decide), H.esi]
+    ptr := by rw [hm, H.ptr]
     edi := by rw [hg _ (by decide) (by decide) (by decide) (by decide), H.edi]
     hl := by rw [hm, H.hl]
     rest := by rw [hm, H.rest]
@@ -398,7 +401,7 @@ theorem chunkHead_ok {p : Prm} {ciph : Cipher} {l : Block} {a : List Byte} {s₀
   obtain ⟨t₁, run₁, bx₁, cf₁, g₁, m₁, rd₁, wr₁⟩ : ∃ t₁, runBlock isa [.mov .ebx (slot hlO), .alu .cmp .ebx (imm 8)] t =
       some t₁ ∧ t₁.gpr .ebx = BitVec.ofNat 32 (p.al / 16 - j) ∧ t₁.cf = some (decide (p.al / 16 - j < 8)) ∧
       (∀ r, r ≠ .ebx → t₁.gpr r = t.gpr r) ∧ t₁.mem = t.mem ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
-    refine ⟨_, by grun [H.env.ebp, L.aW, H.env.perm.wR, hl], by gregs [hl], ?_, fun r h => by gregs [h], by gmems [],
+    refine ⟨_, by grun [H.env.esi, L.aW, H.env.perm.wR, hl], by gregs [hl], ?_, fun r h => by gregs [h], by gmems [],
       by gmems [], by gmems []⟩
     gmems [hl, toNat_ofNat32 (show p.al / 16 - j < 2 ^ 32 by omega_arith), toNat_ofNat32 (show 8 < 2 ^ 32 by decide)]
   obtain H₁ := H.of_keep (fun r _ h₂ _ _ => g₁ r h₂) m₁ rd₁ wr₁
@@ -421,18 +424,18 @@ start kept in `W`. -/
 theorem chunkStart_ok {p : Prm} {ciph : Cipher} {l : Block} {a : List Byte} {s₀ : State}
     (C : HCtx p ciph l a s₀) {t : State} {j c : Nat} (H : HInv p ciph l a s₀ t j)
     (hbx : t.gpr .ebx = BitVec.ofNat 32 c) :
-    ∃ t₁, runBlock isa [.store (at_ .ebp cntO) .ebx, .mov .eax (.reg .ebp), .alu .add .eax (imm bufO),
-      .store (at_ .ebp fpO) .eax] t = some t₁ ∧ FillInv p ciph l a s₀ j c t₁ 0 := by
+    ∃ t₁, runBlock isa [.store (at_ .esi cntO) .ebx, .mov .eax (.reg .esi), .alu .add .eax (imm bufO),
+      .store (at_ .esi fpO) .eax] t = some t₁ ∧ FillInv p ciph l a s₀ j c t₁ 0 := by
   have L := C.lay
   have hal := L.al32
   have E := H.env
   -- the chunk's count and the buffer's start
-  obtain ⟨t₁, run₁, m₁, g₁, rd₁, wr₁⟩ : ∃ t₁, runBlock isa [.store (at_ .ebp cntO) .ebx, .mov .eax (.reg .ebp),
-      .alu .add .eax (imm bufO), .store (at_ .ebp fpO) .eax] t = some t₁ ∧
+  obtain ⟨t₁, run₁, m₁, g₁, rd₁, wr₁⟩ : ∃ t₁, runBlock isa [.store (at_ .esi cntO) .ebx, .mov .eax (.reg .esi),
+      .alu .add .eax (imm bufO), .store (at_ .esi fpO) .eax] t = some t₁ ∧
       t₁.mem = (t.mem.writeW (w64 p.W + BitVec.ofNat 64 cntO) (BitVec.ofNat 32 c)).writeW
         (w64 p.W + BitVec.ofNat 64 fpO) (p.W + BitVec.ofNat 32 bufO) ∧
       (∀ r, r ≠ .eax → t₁.gpr r = t.gpr r) ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr :=
-    ⟨_, by grun [E.ebp, L.aW, E.perm.wW, hbx], by gmems [E.ebp, hbx], fun r h => by gregs [h], by gmems [],
+    ⟨_, by grun [E.esi, L.aW, E.perm.wW, hbx], by gmems [E.esi, hbx], fun r h => by gregs [h], by gmems [],
       by gmems []⟩
   obtain fr₁ : Frame (hashR p) t.mem t₁.mem := by
     rw [m₁]
@@ -454,12 +457,12 @@ theorem chunkStart_ok {p : Prm} {ciph : Cipher} {l : Block} {a : List Byte} {s�
         (by decide) (by decide))) fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inl (by omega_arith)) (by omega_arith) (by decide)
   obtain F₀ : FillInv p ciph l a s₀ j c t₁ 0 :=
-    { env := E.mut L (by rw [g₁ _ (by decide), E.ebp]) (by rw [g₁ _ (by decide), E.esp]) rd₁ wr₁
+    { env := E.mut L (by rw [g₁ _ (by decide), E.esi]) (by rw [g₁ _ (by decide), E.esp]) rd₁ wr₁
         (wR_mut (hashR_wR fr₁))
       frame := H.frame.trans fr₁
       rd := by rw [rd₁, H.rd]
       wr := by rw [wr₁, H.wr]
-      esi := by rw [g₁ _ (by decide), H.esi, Nat.add_zero]
+      ptr := by rw [kW₁ (.inl (by decide)) (by decide), H.ptr, Nat.add_zero]
       edi := by rw [g₁ _ (by decide), H.edi]
       ebx := by rw [g₁ _ (by decide), hbx, Nat.sub_zero]
       fp := by rw [slotv_eq, m₁, Mem.readW_writeW_self32]
@@ -478,12 +481,12 @@ theorem chunkStart_ok {p : Prm} {ciph : Cipher} {l : Block} {a : List Byte} {s�
 theorem chunkRest_ok (v : BlocksImpl) {p : Prm} {ciph : Cipher} {l : Block} {a : List Byte} {s₀ : State}
     (C : HCtx p ciph l a s₀) {t : State} {j c : Nat} (H : HInv p ciph l a s₀ t j) (hc0 : 0 < c) (hc : c ≤ 8)
     (hjc : j + c ≤ p.al / 16) (hbx : t.gpr .ebx = BitVec.ofNat 32 c) :
-    WP isa (.seq (.block [.store (at_ .ebp cntO) .ebx, .mov .eax (.reg .ebp), .alu .add .eax (imm bufO),
-          .store (at_ .ebp fpO) .eax])
+    WP isa (.seq (.block [.store (at_ .esi cntO) .ebx, .mov .eax (.reg .esi), .alu .add .eax (imm bufO),
+          .store (at_ .esi fpO) .eax])
         (.seq (.loop hashFill .ne)
-          (.seq (callBlocks (callees v).enc [.mov .edx (.reg .ebp), .alu .add .edx (imm bufO), .mov .ebx (slot cntO)])
+          (.seq (callBlocks (callees v).enc [.mov .edx (.reg .esi), .alu .add .edx (imm bufO), .mov .ebx (slot cntO)])
             (.seq hashSum
-              (.block [.mov .eax (slot hlO), .alu .sub .eax (slot cntO), .store (at_ .ebp hlO) .eax]))))) t
+              (.block [.mov .eax (slot hlO), .alu .sub .eax (slot cntO), .store (at_ .esi hlO) .eax]))))) t
       fun t' => HInv p ciph l a s₀ t' (j + c) ∧ t'.zf = some (decide (p.al / 16 - (j + c) = 0)) := by
   have L := C.lay
   have hal := L.al32
@@ -493,11 +496,11 @@ theorem chunkRest_ok (v : BlocksImpl) {p : Prm} {ciph : Cipher} {l : Block} {a :
   -- the call
   have hcnt₂ := F.cnt
   simp only [slotv_eq] at hcnt₂
-  obtain hargs : ∃ s₁, runBlock isa [.mov .edx (.reg .ebp), .alu .add .edx (imm bufO), .mov .ebx (slot cntO)] t₂ =
+  obtain hargs : ∃ s₁, runBlock isa [.mov .edx (.reg .esi), .alu .add .edx (imm bufO), .mov .ebx (slot cntO)] t₂ =
       some s₁ ∧ s₁.gpr .edx = p.W + BitVec.ofNat 32 bufO ∧ s₁.gpr .ebx = BitVec.ofNat 32 c ∧
       (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edx → s₁.gpr r = t₂.gpr r) ∧ s₁.mem = t₂.mem ∧
       s₁.rd = t₂.rd ∧ s₁.wr = t₂.wr :=
-    ⟨_, by grun [F.env.ebp, L.aW, F.env.perm.wR, hcnt₂], by gregs [F.env.ebp], by gregs [hcnt₂],
+    ⟨_, by grun [F.env.esi, L.aW, F.env.perm.wR, hcnt₂], by gregs [F.env.esi], by gregs [hcnt₂],
       fun r _ h₂ _ h₄ => by gregs [h₂, h₄], by gmems [], by gmems [], by gmems []⟩
   refine WP.seq (WP.mono (callBlocks_ok (f := Spec.Aes.cipher) v.encOk v.encNosp v.encStack L F.env hargs
     (DReg.w L F.env (d := bufO) (n := c) (by simp only [bufO, scrO]; omega_arith) (.inr (.inr (.inr (by decide))))))
@@ -528,7 +531,7 @@ theorem chunkRest_ok (v : BlocksImpl) {p : Prm} {ciph : Cipher} {l : Block} {a :
     rw [this, F.buf k hk, C.ciph' (wR_mut (hashR_wR F.frame))]
   obtain hcnt₃ : slotv t₃.mem p.W cntO = BitVec.ofNat 32 c := by rw [kW₃ (by decide), F.cnt]
   refine WP.seq (WP.mono (hashSum_ok L P₃.env hc0 hc hcnt₃ hg) fun t₄ ⟨fr₄, sum₄, g₄, rd₄, wr₄⟩ => ?_)
-  obtain E₄ : Env p t₄ := P₃.env.mut L (by rw [g₄ _ (by decide) (by decide) (by decide), P₃.env.ebp])
+  obtain E₄ : Env p t₄ := P₃.env.mut L (by rw [g₄ _ (by decide) (by decide) (by decide), P₃.env.esi])
     (by rw [g₄ _ (by decide) (by decide) (by decide), P₃.env.esp]) rd₄ wr₄
     (frame_toMut fr₄ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inl (by decide)))
@@ -545,13 +548,13 @@ theorem chunkRest_ok (v : BlocksImpl) {p : Prm} {ciph : Cipher} {l : Block} {a :
   obtain cnt₄ : t₄.mem.readW (w64 p.W + BitVec.ofNat 64 cntO) 32 = BitVec.ofNat 32 c := by
     rw [← slotv_eq, kW₄ (by decide) (by decide), hcnt₃]
   obtain ⟨t₅, run₅, m₅, zf₅, g₅, rd₅, wr₅⟩ : ∃ t₅, runBlock isa [.mov .eax (slot hlO), .alu .sub .eax (slot cntO),
-      .store (at_ .ebp hlO) .eax] t₄ = some t₅ ∧
+      .store (at_ .esi hlO) .eax] t₄ = some t₅ ∧
       t₅.mem = t₄.mem.writeW (w64 p.W + BitVec.ofNat 64 hlO) (BitVec.ofNat 32 (p.al / 16 - (j + c))) ∧
       t₅.zf = some (decide (p.al / 16 - (j + c) = 0)) ∧
       (∀ r, r ≠ .eax → t₅.gpr r = t₄.gpr r) ∧ t₅.rd = t₄.rd ∧ t₅.wr = t₄.wr := by
     obtain e := sub32' (show c ≤ p.al / 16 - j by omega_arith) (by omega_arith)
     rw [show p.al / 16 - j - c = p.al / 16 - (j + c) by omega_arith] at e
-    refine ⟨_, by grun [E₄.ebp, L.aW, E₄.perm.wR, E₄.perm.wW, hl₄, cnt₄], by gmems [hl₄, cnt₄, e], ?_,
+    refine ⟨_, by grun [E₄.esi, L.aW, E₄.perm.wR, E₄.perm.wW, hl₄, cnt₄], by gmems [hl₄, cnt₄, e], ?_,
       fun r h => by gregs [h], by gmems [], by gmems []⟩
     gmems [hl₄, cnt₄, e]
     rw [beq_zero32 (by omega_arith)]
@@ -566,14 +569,14 @@ theorem chunkRest_ok (v : BlocksImpl) {p : Prm} {ciph : Cipher} {l : Block} {a :
     rw [m₅]
     exact (Frame.refl _ _).writeW (by simp) _ (Offset.contains _ (e := 264) (k := 16) (d := 264) (n := 4) (by decide)
       (by decide) (by decide))
-  refine ⟨⟨E₄.mut L (by rw [g₅ _ (by decide), E₄.ebp]) (by rw [g₅ _ (by decide), E₄.esp]) rd₅ wr₅
+  refine ⟨⟨E₄.mut L (by rw [g₅ _ (by decide), E₄.esi]) (by rw [g₅ _ (by decide), E₄.esp]) rd₅ wr₅
       (wR_mut (hashR_wR fr₅)), F.frame.trans (fr₃.trans ((fr₄.sub fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, by simp, fun _ h => h⟩).trans fr₅)),
       by rw [rd₅, rd₄, P₃.rd, F.rd], by rw [wr₅, wr₄, P₃.wr, F.wr], by omega_arith, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, zf₅⟩
   · rw [kB₅ (by decide), sum₄, kB₃ (by decide), F.sum, Proof.Ocb.hsum_add]
   · rw [kB₅ (by decide), kB₄ (.inr (by decide)) (by decide), kB₃ (by decide), F.oh]
-  · rw [g₅ _ (by decide), g₄ _ (by decide) (by decide) (by decide), P₃.gpr _ (by decide) (by decide) (by decide)
-      (by decide), F.esi]
+  · rw [slotv_eq, m₅, Mem.readW_writeW_sep (Offset.sep _ (by decide) (by decide) (by decide)) (by decide), ← slotv_eq,
+      kW₄ (by decide) (by decide), kW₃ (by decide), F.ptr]
   · rw [g₅ _ (by decide), g₄ _ (by decide) (by decide) (by decide), P₃.gpr _ (by decide) (by decide) (by decide)
       (by decide), F.edi]
   · rw [slotv_eq, m₅, Mem.readW_writeW_self32]
@@ -636,12 +639,12 @@ theorem hashRestHead_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
   simp only [slotv_eq] at hc
   obtain ⟨t₁, run₁, bx₁, g₁, m₁, rd₁, wr₁⟩ : ∃ t₁, runBlock isa [.mov .ebx (slot ctxO)] t = some t₁ ∧
       t₁.gpr .ebx = p.K ∧ (∀ r, r ≠ .ebx → t₁.gpr r = t.gpr r) ∧ t₁.mem = t.mem ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr :=
-    ⟨_, by grun [E.ebp, L.aW, E.perm.wR, hc], by gregs [hc], fun r h => by gregs [h], by gmems [], by gmems [],
+    ⟨_, by grun [E.esi, L.aW, E.perm.wR, hc], by gregs [hc], fun r h => by gregs [h], by gmems [], by gmems [],
       by gmems []⟩
   obtain E₁ : Env p t₁ := E.keep (by rw [g₁ _ (by decide)]) (by rw [g₁ _ (by decide)]) rd₁ wr₁ m₁
   obtain ⟨t₂, run₂, m₂, g₂, rd₂, wr₂⟩ := xor16R_ok L E₁ (b := .ebx) (by decide) bx₁ L.kw L.k_w
     E₁.perm.k (s := 240) (d := ohO) (by decide) (by decide)
-  refine ⟨t₂, runBlock_app_of run₁ run₂, E₁.mut L (by rw [g₂ _ (by decide), E₁.ebp])
+  refine ⟨t₂, runBlock_app_of run₁ run₂, E₁.mut L (by rw [g₂ _ (by decide), E₁.esi])
     (by rw [g₂ _ (by decide), E₁.esp]) rd₂ wr₂
     (frame_toMut (by rw [m₂]; exact xorMem16_frame _ _ _ _ _) fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inr (.inl ⟨by decide, by decide⟩))),
@@ -666,7 +669,11 @@ theorem hashRest_ok (v : BlocksImpl) {p : Prm} {ciph : Cipher} {l : Block} {a : 
   obtain oh₂ : blockAtMem t₂.mem (w64 p.W + BitVec.ofNat 64 ohO) = offAt 0 l m ^^^ l := by
     rw [m₂, xorMem16_block, H.oh, ← C.lstar, ← lstar_mut L (wR_mut (hashR_wR H.frame))]; rfl
   -- `pad(A_*)`
-  obtain si₂ : t₂.gpr .esi = p.A + BitVec.ofNat 32 (16 * m) := by rw [g₂ _ (by decide) (by decide), H.esi]
+  obtain si₂ : slotv t₂.mem p.W pO = p.A + BitVec.ofNat 32 (16 * m) := by
+    rw [← H.ptr]
+    exact fr₂.readW (r := ⟨w64 p.W + BitVec.ofNat 64 pO, 4⟩) (Region.contains_self _ _) (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inr (by decide)) (by decide) (by decide))
+      (by decide)
   obtain rest₂ : slotv t₂.mem p.W restO = BitVec.ofNat 32 (p.al % 16) := by
     rw [← H.rest]
     exact fr₂.readW (r := ⟨w64 p.W + BitVec.ofNat 64 restO, 4⟩) (Region.contains_self _ _) (fun r hr => by
@@ -696,9 +703,9 @@ theorem hashRest_ok (v : BlocksImpl) {p : Prm} {ciph : Cipher} {l : Block} {a : 
   unfold hashRest
   refine WP.seq (WP.of_runBlock ⟨t₂, run₂, ?_⟩)
   refine WP.seq (WP.mono (padTo_ok L E₂ (d := bufO) (cO := restO) hr (by omega_using []) (by decide) (by decide)
-    (.inl (by decide)) si₂ rest₂ hS) fun t₃ ⟨fr₃, pad₃, g₃, rd₃, wr₃⟩ => ?_)
+    (.inl (by decide)) (.inl (by decide)) si₂ rest₂ hS) fun t₃ ⟨fr₃, pad₃, g₃, rd₃, wr₃⟩ => ?_)
   rw [hrestb] at pad₃
-  obtain E₃ : Env p t₃ := E₂.mut L (by rw [g₃ _ (by decide) (by decide) (by decide) (by decide), E₂.ebp])
+  obtain E₃ : Env p t₃ := E₂.mut L (by rw [g₃ _ (by decide) (by decide) (by decide) (by decide), E₂.esi])
     (by rw [g₃ _ (by decide) (by decide) (by decide) (by decide), E₂.esp]) rd₃ wr₃
     (frame_toMut fr₃ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inr (.inr (.inr ⟨by decide, by decide⟩))))
@@ -708,7 +715,7 @@ theorem hashRest_ok (v : BlocksImpl) {p : Prm} {ciph : Cipher} {l : Block} {a : 
   -- XORed with the offset
   obtain ⟨t₄, run₄, m₄, g₄, rd₄, wr₄⟩ := xor16W_ok L E₃ (s := ohO) (d := bufO) (by decide) (by decide)
     (.inl (by decide))
-  obtain E₄ : Env p t₄ := E₃.mut L (by rw [g₄ _ (by decide), E₃.ebp]) (by rw [g₄ _ (by decide), E₃.esp]) rd₄ wr₄
+  obtain E₄ : Env p t₄ := E₃.mut L (by rw [g₄ _ (by decide), E₃.esi]) (by rw [g₄ _ (by decide), E₃.esp]) rd₄ wr₄
     (frame_toMut (by rw [m₄]; exact xorMem16_frame _ _ _ _ _) fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inr (.inr (.inr ⟨by decide, by decide⟩))))
   obtain buf₄ : blockAtMem t₄.mem (w64 p.W + BitVec.ofNat 64 bufO) =
@@ -757,7 +764,7 @@ theorem hashRest_ok (v : BlocksImpl) {p : Prm} {ciph : Cipher} {l : Block} {a : 
   -- added to the sum
   obtain ⟨t₆, run₆, m₆, g₆, rd₆, wr₆⟩ := xor16W_ok L P₅.env (s := bufO) (d := sumO) (by decide) (by decide)
     (.inr (by decide))
-  refine WP.of_runBlock ⟨t₆, run₆, P₅.env.mut L (by rw [g₆ _ (by decide), P₅.env.ebp])
+  refine WP.of_runBlock ⟨t₆, run₆, P₅.env.mut L (by rw [g₆ _ (by decide), P₅.env.esi])
     (by rw [g₆ _ (by decide), P₅.env.esp]) rd₆ wr₆ (frame_toMut (by rw [m₆]; exact xorMem16_frame _ _ _ _ _)
       fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inl (by decide))),
     fH₅.trans (by
@@ -783,7 +790,7 @@ theorem hashTail_ok (v : BlocksImpl) {p : Prm} {ciph : Cipher} {l : Block} {a : 
   obtain ⟨t₁, run₁, zf₁, g₁, m₁, rd₁, wr₁⟩ : ∃ t₁, runBlock isa [.mov .eax (slot restO), .alu .test .eax (.reg .eax)] t =
       some t₁ ∧ t₁.zf = some (decide (p.al % 16 = 0)) ∧
       (∀ r, r ≠ .eax → t₁.gpr r = t.gpr r) ∧ t₁.mem = t.mem ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
-    refine ⟨_, by grun [H.env.ebp, L.aW, H.env.perm.wR, rest], ?_, fun r h => by gregs [h], by gmems [], by gmems [],
+    refine ⟨_, by grun [H.env.esi, L.aW, H.env.perm.wR, rest], ?_, fun r h => by gregs [h], by gmems [], by gmems [],
       by gmems []⟩
     gmems [rest, BitVec.and_self, beq_zero32 (show p.al % 16 < 2 ^ 32 by omega_using [])]
   obtain H₁ := H.of_keep (fun r h₁ _ _ _ => g₁ r h₁) m₁ rd₁ wr₁
@@ -804,8 +811,9 @@ theorem shr4_32 {v : Nat} (hv : v < 2 ^ 32) : BitVec.ofNat 32 v >>> 4 = BitVec.o
 theorem hashHead_ok {p : Prm} {ciph : Cipher} {l : Block} {a : List Byte} {s₀ : State} (C : HCtx p ciph l a s₀)
     (E : Env p s₀) (hl0 : blockAtMem s₀.mem (w64 p.W + BitVec.ofNat 64 l0O) = lAt l 0) :
     WP isa (.block (zero4 sumO ++ zero4 ohO ++
-      ([.mov .esi (slot aadO), .mov .eax (slot alenO), .mov .ecx (.reg .eax), .alu .and .ecx (imm 15),
-       .store (at_ .ebp restO) .ecx, .shift .shr .eax 4, .store (at_ .ebp hlO) .eax, .mov .edi (imm 1),
+      ([.mov .eax (slot aadO), .store (at_ .esi pO) .eax, .mov .eax (slot alenO), .mov .ecx (.reg .eax),
+       .alu .and .ecx (imm 15),
+       .store (at_ .esi restO) .ecx, .shift .shr .eax 4, .store (at_ .esi hlO) .eax, .mov .edi (imm 1),
        .alu .test .eax (.reg .eax)] : List Instr))) s₀ fun s =>
       HInv p ciph l a s₀ s 0 ∧ s.zf = some (decide (p.al / 16 = 0)) := by
   have L := C.lay
@@ -828,51 +836,75 @@ theorem hashHead_ok {p : Prm} {ciph : Cipher} {l : Block} {a : List Byte} {s₀ 
   obtain hA' := (rz (d := aadO) (by decide) (by decide)).trans hA
   obtain hn' := (rz (d := alenO) (by decide) (by decide)).trans hn
   simp only [sumO, ohO, aadO, alenO, Nat.reduceAdd] at hA' hn'
-  obtain ⟨s₁, run₁, m₁, si₁, di₁, zf₁, g₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa (zero4 sumO ++ zero4 ohO ++
-      [.mov .esi (slot aadO), .mov .eax (slot alenO), .mov .ecx (.reg .eax), .alu .and .ecx (imm 15),
-       .store (at_ .ebp restO) .ecx, .shift .shr .eax 4, .store (at_ .ebp hlO) .eax, .mov .edi (imm 1),
+  obtain hn'' : ((Proof.Cmac.zero4 (Proof.Cmac.zero4 s₀.mem (w64 p.W + BitVec.ofNat 64 sumO))
+      (w64 p.W + BitVec.ofNat 64 ohO)).writeW (w64 p.W + BitVec.ofNat 64 pO) p.A).readW
+        (w64 p.W + BitVec.ofNat 64 alenO) 32 = BitVec.ofNat 32 p.al := by
+    rw [Mem.readW_writeW_sep (Offset.sep _ (by decide) (by decide) (by decide)) (by decide), rz (by decide) (by decide), hn]
+  simp only [sumO, ohO, pO, alenO, Nat.reduceAdd] at hn''
+  obtain ⟨s₁, run₁, m₁, di₁, zf₁, g₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa (zero4 sumO ++ zero4 ohO ++
+      [.mov .eax (slot aadO), .store (at_ .esi pO) .eax, .mov .eax (slot alenO), .mov .ecx (.reg .eax),
+       .alu .and .ecx (imm 15),
+       .store (at_ .esi restO) .ecx, .shift .shr .eax 4, .store (at_ .esi hlO) .eax, .mov .edi (imm 1),
        .alu .test .eax (.reg .eax)]) s₀ = some s₁ ∧
-      s₁.mem = ((Proof.Cmac.zero4 (Proof.Cmac.zero4 s₀.mem (w64 p.W + BitVec.ofNat 64 sumO))
-        (w64 p.W + BitVec.ofNat 64 ohO)).writeW (w64 p.W + BitVec.ofNat 64 restO)
+      s₁.mem = (((Proof.Cmac.zero4 (Proof.Cmac.zero4 s₀.mem (w64 p.W + BitVec.ofNat 64 sumO))
+        (w64 p.W + BitVec.ofNat 64 ohO)).writeW (w64 p.W + BitVec.ofNat 64 pO) p.A).writeW
+          (w64 p.W + BitVec.ofNat 64 restO)
           (BitVec.ofNat 32 (p.al % 16))).writeW (w64 p.W + BitVec.ofNat 64 hlO) (BitVec.ofNat 32 (p.al / 16)) ∧
-      s₁.gpr .esi = p.A ∧ s₁.gpr .edi = BitVec.ofNat 32 1 ∧ s₁.zf = some (decide (p.al / 16 = 0)) ∧
-      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .esi → r ≠ .edi → s₁.gpr r = s₀.gpr r) ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr := by
-    refine ⟨_, by grun [zero4, E.ebp, L.aW, E.perm.wR, E.perm.wW, hA, hn, z₁, z₂, hA', hn'], ?_, by gregs [hA, hA'], by gregs [],
-      ?_, fun r h₁ h₂ h₃ h₄ => by gregs [h₁, h₂, h₃, h₄], by gmems [], by gmems []⟩
-    · gmems [hA', hn', z₁, z₂, and15_32 hal, shr4_32 hal]
-    · gmems [hA', hn', z₁, z₂, shr4_32 hal, BitVec.and_self, beq_zero32 (show p.al / 16 < 2 ^ 32 by omega_using [hal])]
+      s₁.gpr .edi = BitVec.ofNat 32 1 ∧ s₁.zf = some (decide (p.al / 16 = 0)) ∧
+      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edi → s₁.gpr r = s₀.gpr r) ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr := by
+    refine ⟨_, by grun [zero4, E.esi, L.aW, E.perm.wR, E.perm.wW, hA, hn, z₁, z₂, hA', hn', hn''], ?_, by gregs [],
+      ?_, fun r h₁ h₂ h₃ => by gregs [h₁, h₂, h₃], by gmems [], by gmems []⟩
+    · gmems [hA', hn', hn'', z₁, z₂, and15_32 hal, shr4_32 hal]
+    · gmems [hA', hn', hn'', z₁, z₂, shr4_32 hal, BitVec.and_self, beq_zero32 (show p.al / 16 < 2 ^ 32 by omega_using [hal])]
   obtain F : Frame [⟨w64 p.W + BitVec.ofNat 64 sumO, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 ohO, 16⟩,
-      ⟨w64 p.W + BitVec.ofNat 64 hlO, 16⟩] s₀.mem s₁.mem := by
+      ⟨w64 p.W + BitVec.ofNat 64 hlO, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 pO, 4⟩] s₀.mem s₁.mem := by
     rw [m₁]
     obtain hm : (⟨w64 p.W + BitVec.ofNat 64 hlO, 16⟩ : Region) ∈ [⟨w64 p.W + BitVec.ofNat 64 sumO, 16⟩,
-        ⟨w64 p.W + BitVec.ofNat 64 ohO, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 hlO, 16⟩] := by simp
-    exact (((fz.mono (by simp)).writeW hm _ (Offset.contains _ (e := 264) (k := 16) (d := 276) (n := 4) (by decide)
+        ⟨w64 p.W + BitVec.ofNat 64 ohO, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 hlO, 16⟩,
+        (⟨w64 p.W + BitVec.ofNat 64 pO, 4⟩ : Region)] := by simp
+    obtain hp : (⟨w64 p.W + BitVec.ofNat 64 pO, 4⟩ : Region) ∈ [⟨w64 p.W + BitVec.ofNat 64 sumO, 16⟩,
+        ⟨w64 p.W + BitVec.ofNat 64 ohO, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 hlO, 16⟩,
+        (⟨w64 p.W + BitVec.ofNat 64 pO, 4⟩ : Region)] := by simp
+    exact ((((fz.mono (by simp)).writeW hp _ (Region.contains_self _ _)).writeW hm _ (Offset.contains _ (e := 264)
+      (k := 16) (d := 276) (n := 4) (by decide)
       (by decide) (by decide))).writeW hm _ (Offset.contains _ (e := 264) (k := 16) (d := 264) (n := 4) (by decide)
       (by decide) (by decide)))
   obtain fH : Frame (hashR p) s₀.mem s₁.mem := F.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact inHashR p (.inl ⟨by decide, by decide⟩)
     · exact inHashR p (.inr (.inr (.inl ⟨by decide, by decide⟩)))
     · exact inHashR p (.inr (.inr (.inr (.inr (.inl ⟨by decide, by decide⟩)))))
-  obtain kz : ∀ {d : Nat}, d + 16 ≤ 264 → blockAtMem s₁.mem (w64 p.W + BitVec.ofNat 64 d) =
+    · exact inHashR p (.inr (.inr (.inr (.inl ⟨by decide, by decide⟩))))
+  obtain kz : ∀ {d : Nat}, d + 16 ≤ pO → blockAtMem s₁.mem (w64 p.W + BitVec.ofNat 64 d) =
       blockAtMem (Proof.Cmac.zero4 (Proof.Cmac.zero4 s₀.mem (w64 p.W + BitVec.ofNat 64 sumO))
         (w64 p.W + BitVec.ofNat 64 ohO)) (w64 p.W + BitVec.ofNat 64 d) := fun h => by
     rw [m₁]
-    obtain hm := List.mem_singleton_self (⟨w64 p.W + BitVec.ofNat 64 hlO, 16⟩ : Region)
-    exact Proof.Ocb.blockAtMem_frame (((Frame.refl _ _).writeW hm _ (Offset.contains _ (e := 264) (k := 16) (d := 276)
+    obtain hm : (⟨w64 p.W + BitVec.ofNat 64 hlO, 16⟩ : Region) ∈ [⟨w64 p.W + BitVec.ofNat 64 hlO, 16⟩,
+        (⟨w64 p.W + BitVec.ofNat 64 pO, 4⟩ : Region)] := by simp
+    obtain hp : (⟨w64 p.W + BitVec.ofNat 64 pO, 4⟩ : Region) ∈ [⟨w64 p.W + BitVec.ofNat 64 hlO, 16⟩,
+        (⟨w64 p.W + BitVec.ofNat 64 pO, 4⟩ : Region)] := by simp
+    exact Proof.Ocb.blockAtMem_frame ((((Frame.refl _ _).writeW hp _ (Region.contains_self _ _)).writeW hm _
+      (Offset.contains _ (e := 264) (k := 16) (d := 276)
       (n := 4) (by decide) (by decide) (by decide))).writeW hm _ (Offset.contains _ (e := 264) (k := 16) (d := 264)
       (n := 4) (by decide) (by decide) (by decide))) fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inl h) (by omega_using [h]) (by decide)
-  refine WP.of_runBlock ⟨s₁, run₁, ⟨E.mut L (by rw [g₁ _ (by decide) (by decide) (by decide) (by decide), E.ebp])
-      (by rw [g₁ _ (by decide) (by decide) (by decide) (by decide), E.esp]) rd₁ wr₁ (wR_mut (hashR_wR fH)), fH,
-      rd₁, wr₁, Nat.zero_le _, ?_, ?_, by rw [si₁]; exact (BitVec.add_zero _).symm, di₁, ?_, ?_, ?_⟩, zf₁⟩
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact Lay.w_w (.inl (by simp only [pO, hlO] at h ⊢; omega_using [h])) (by simp only [pO] at h; omega_using [h])
+            (by decide)
+        · exact Lay.w_w (.inl h) (by simp only [pO] at h; omega_using [h]) (by decide)
+  refine WP.of_runBlock ⟨s₁, run₁, ⟨E.mut L (by rw [g₁ _ (by decide) (by decide) (by decide), E.esi])
+      (by rw [g₁ _ (by decide) (by decide) (by decide), E.esp]) rd₁ wr₁ (wR_mut (hashR_wR fH)), fH,
+      rd₁, wr₁, Nat.zero_le _, ?_, ?_, ?_, di₁, ?_, ?_, ?_⟩, zf₁⟩
   · have fz0 : ∀ (m : Mem) (c : Addr), Frame [⟨c, 16⟩] m (Proof.Cmac.zero4 m c) :=
       fun m c => Proof.Cmac.frame_store4 _ _ _ _ _
     rw [kz (by decide), Proof.Ocb.blockAtMem_frame (fz0 _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inl (by decide)) (by decide) (by decide)),
       blockAtMem_zero4]; rfl
   · rw [kz (by decide), blockAtMem_zero4]; rfl
+  · rw [slotv_eq, m₁, Mem.readW_writeW_sep (Offset.sep _ (by decide) (by decide) (by decide)) (by decide),
+      Mem.readW_writeW_sep (Offset.sep _ (by decide) (by decide) (by decide)) (by decide), Mem.readW_writeW_self32]
+    exact (BitVec.add_zero _).symm
   · rw [slotv_eq, m₁, Mem.readW_writeW_self32, Nat.sub_zero]
   · rw [slotv_eq, m₁, Mem.readW_writeW_sep (Offset.sep _ (by decide) (by decide) (by decide)) (by decide),
       Mem.readW_writeW_self32]

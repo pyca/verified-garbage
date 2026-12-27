@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Layout
 public import VerifiedGarbage.Proof.Framework.Arm.Frame
 import VerifiedGarbage.Proof.Framework.Arm.Call
+import VerifiedGarbage.Proof.Framework.Arm.Reduce
 
 /-! ### `Ed25519.Arm.Whole.Entry`, which only this module used -/
 
@@ -51,7 +52,7 @@ theorem saveWord_ok {s : State} {j : Nat} (hj : j < 6)
   by_cases h4 : j < 4
   · apply WP.of_runBlock
     simp only [saveWord, ite_true, List.nil_append, runBlock_cons, runStep_some, runBlock_nil,
-      exec, State.store32, Nat.reduceLT, hs, ite_true, RegUpd.gpr_setReg, RegUpd.wr_setReg,
+      reduceExec, State.store32, Nat.reduceLT, hs, ite_true, RegUpd.gpr_setReg, RegUpd.wr_setReg,
       RegUpd.mem_setReg, RegUpd.sp_setReg, argReg_ne12, ite_false, BitVec.add_assoc, ha,
       hw, Option.some.injEq, exists_eq_left', inputWord, h4, ite_true]
     refine ⟨⟨rfl, rfl, rfl, ?_, rfl⟩, True.intro⟩
@@ -61,7 +62,7 @@ theorem saveWord_ok {s : State} {j : Nat} (hj : j < 6)
     have hr' := hr (by omega_using [h4])
     apply WP.of_runBlock
     simp only [saveWord, ite_false, List.cons_append, List.nil_append,
-      runBlock_cons, runStep_some, runBlock_nil, exec, State.load32, State.store32,
+      runBlock_cons, runStep_some, runBlock_nil, reduceExec, State.load32, State.store32,
       Nat.reduceLT, reduceCtorEq, hs, hl, ite_true, hr', Option.map_some, RegUpd.gpr_setReg,
       RegUpd.wr_setReg, RegUpd.mem_setReg, RegUpd.sp_setReg, BitVec.add_assoc, ha,
       hw, Option.some.injEq, exists_eq_left', inputWord, h4, ite_false]

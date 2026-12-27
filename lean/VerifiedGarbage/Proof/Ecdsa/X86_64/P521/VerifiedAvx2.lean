@@ -20,7 +20,8 @@ public import VerifiedGarbage.Proof.Ecdsa.Contract
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.P521.X86_64.TaintSumsAdx
 import VerifiedGarbage.Proof.P521.X86_64.TaintSums
-import VerifiedGarbage.Proof.Ecdsa.X86_64.RspMxcsr
+import VerifiedGarbage.Proof.Framework.X86_64.Abi
+import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 import VerifiedGarbage.Proof.P521.Prime
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -30,7 +31,8 @@ meta import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.Verified
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
 meta import VerifiedGarbage.Proof.P521.X86_64.TaintSumsAdx
 meta import VerifiedGarbage.Proof.P521.X86_64.TaintSums
-meta import VerifiedGarbage.Proof.Ecdsa.X86_64.RspMxcsr
+meta import VerifiedGarbage.Proof.Framework.X86_64.Abi
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 meta import VerifiedGarbage.Proof.P521.Prime
 meta import VerifiedGarbage.Proof.P521.Point
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified

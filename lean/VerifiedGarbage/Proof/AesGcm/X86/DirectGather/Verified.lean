@@ -100,7 +100,7 @@ theorem tag_suffix (v : GcmImpl) [WSize N v.ctr.scr] {s t z : State} (h : Gather
   refine WP.seq (WP.mono ((oneTag_pc (vg := v) G (o := 0) (.inl rfl)).wp (t,z) z ⟨ti,rfl⟩) ?_)
   intro a fa
   obtain ⟨o,tag,frame⟩ := fa
-  have bp : WEnv N ((pub t).2 8) a := ⟨o.env.ebp,o.env.wW,G.L.fw,by wle⟩
+  have bp : WEnv N ((pub t).2 8) a := ⟨o.env.esi,o.env.wW,G.L.fw,by wle⟩
   refine WP.seq (WP.mono (tagOut_ok bp (o := 0) (by decide) (o.tp.trans tg) (o.wr ▸ tgW) h.ot) ?_)
   intro b fb
   obtain ⟨tag',one,bp',_,sp',rd',wr'⟩ := fb
@@ -111,7 +111,7 @@ theorem tag_suffix (v : GcmImpl) [WSize N v.ctr.scr] {s t z : State} (h : Gather
     obtain rfl := List.mem_singleton.mp hr; exact h.bt.sub_left (zones h).ret
   have ret := ret_kept one rsep
   have sp : t.gpr .esp=SP N s := ps.sp
-  refine WP.mono (exit_ok (s₀ := t) (bp'.trans bp.ebp) (sp'.trans o.env.esp)
+  refine WP.mono (exit_ok (s₀ := t) (bp'.trans bp.esi) (sp'.trans o.env.esp)
     (by rw [rd',wr']; exact covers_left o.env.wW) G.L.fw saved ?_) ?_
   · rw [sp,ret,← ps.sp]; exact o.ret
   intro u hu
@@ -176,14 +176,14 @@ theorem body_wp (v : GcmImpl) [WSize N v.ctr.scr] {s t : State} (h : Gather.Lay 
   intro e en
   refine WP.seq (WP.mono ((oneAad_pc (vg := v) G).wp (t,e) e ⟨en,rfl⟩) ?_)
   intro u au
-  have keep := setupEnv h p (p := P) rfl au.1.o.env.ebp au.1.o.env.esp au.1.o.rd au.1.o.wr
+  have keep := setupEnv h p (p := P) rfl au.1.o.env.esi au.1.o.env.esp au.1.o.rd au.1.o.wr
   refine WP.seq (WP.mono (loopSetup_ok keep) ?_)
   intro x ls
   have b := begun h p en au.1 au.2 ls
   refine WP.seq (WP.mono (b.input.pieces_ok v b.ptr b.count b.off b.ctr) ?_)
   intro y ay
   have ky : KeepEnv N (work N s) (SP N s) 12 y :=
-    keep.keep (ay.env.ebp.trans keep.ebp.symm) (ay.env.esp.trans keep.esp.symm)
+    keep.keep (ay.env.esi.trans keep.esi.symm) (ay.env.esp.trans keep.esp.symm)
       (ay.rd.trans ls.rd) (ay.wr.trans ls.wr)
   have perm : InRegions y.wr (w64 (SP N s)) 4 := by
     rw [ay.wr]; exact b.input.spW _ _ ⟨_,List.mem_singleton_self _,Region.contains_self _ _⟩

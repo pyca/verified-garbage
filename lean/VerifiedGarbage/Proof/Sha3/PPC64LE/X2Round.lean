@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.Sha3.PPC64LE.X2
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Sha3.PPC64LE.X2Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 
 /-!
 # Keccak-f[1600] on two states on PPC64LE: a round's code computes the round
@@ -272,7 +273,7 @@ theorem step_ok {env : Nat → Nat → BitVec 64} {c : Cfg} {e e' : File} {s : S
           have hto : (s.gpr b).toNat = o := by rw [hb, BitVec.toNat_ofNat]; omega
           refine ⟨s.writeX (.v d) (ws.getD (o / 8) 0 ++ ws.getD (o / 8 + 1) 0), ?_,
             hr.set (d := .v d) fun q hq => ?_, .writeX ..⟩
-          · simp only [exec, hto]
+          · simp only [reduceExec, hto]
             have hcond : a ≠ Reg.r0 ∧ s.gpr a = s.syms name ∧ o % 8 = 0 ∧ o / 8 + 2 ≤ ws.length :=
               ⟨ha.1, hc.1 _ ha.2, hc'.2.1, hc'.2.2.1⟩
             split

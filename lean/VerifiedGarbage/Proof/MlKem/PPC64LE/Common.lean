@@ -82,14 +82,6 @@ theorem ptr_ne (p : BitVec 64) {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     have : p + BitVec.ofNat 64 a - (p + BitVec.ofNat 64 b) ≠ 0 := fun e => hne (by bv_omega)
     rw [bne_iff_ne.mpr this]; simp [h]
 
-/-- `4 len >> 2`, the count of a block's butterflies. -/
-theorem lsr2 {len : Nat} (h : 4 * len < 2 ^ 64) :
-    BitVec.ofNat 64 (4 * len) >>> 2 = BitVec.ofNat 64 (len - 0) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow,
-    Nat.mod_eq_of_lt h, Nat.mod_eq_of_lt (by omega_using [h])]
-  omega_using []
-
 /-- One more coefficient of an invariant saying which are `out`. -/
 theorem coeff_one {m m₀ : Mem} {F : Addr} {out : Nat → BitVec 32} {a : Nat} (ha : a < 256)
     (h : ∀ j < 256, coeffAt m F j = if j < a then out j else coeffAt m₀ F j) {v : BitVec 32}
@@ -110,11 +102,6 @@ theorem coeff_one {m m₀ : Mem} {F : Addr} {out : Nat → BitVec 32} {a : Nat} 
 theorem toNat_setWidth64 (v : BitVec 32) : (v.setWidth 64).toNat = v.toNat := by
   rw [BitVec.toNat_setWidth]; exact Nat.mod_eq_of_lt (by have := v.isLt; omega_using [])
 
-/-- A word, zero-extended. -/
-theorem setWidth64_ofNat {v : Nat} (hv : v < 2 ^ 32) : (BitVec.ofNat 32 v).setWidth 64 = BitVec.ofNat 64 v := by
-  apply BitVec.eq_of_toNat_eq
-  rw [toNat_setWidth64, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hv, Nat.mod_eq_of_lt (by omega_using [hv])]
-
 /-- A doubleword below `2³²`, as `stw` stores it. -/
 theorem setWidth32_ofNat {x : BitVec 64} {v : Nat} (h : x.toNat = v) (hv : v < 2 ^ 32) :
     x.setWidth 32 = BitVec.ofNat 32 v := by
@@ -122,35 +109,6 @@ theorem setWidth32_ofNat {x : BitVec 64} {v : Nat} (h : x.toNat = v) (hv : v < 2
   rw [BitVec.toNat_setWidth, h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hv]
 
 /-! ## Reduction modulo `q` -/
-
-/-- What `fixup` leaves: `u + q` if `u` is negative, `u` otherwise. -/
-def fixq (u : BitVec 64) : BitVec 64 := u + (u >>> 63) * 3329
-
-theorem fixq_toNat {u : BitVec 64} (h : u.toNat < 3329 ∨ 2 ^ 64 - 3329 ≤ u.toNat) :
-    (fixq u).toNat = if u.toNat < 3329 then u.toNat else u.toNat + 3329 - 2 ^ 64 := by
-  unfold fixq
-  have hs : u >>> 63 = 0 ∨ u >>> 63 = 1 := by bv_omega
-  rcases hs with hs | hs <;> rw [hs] <;> split <;> bv_omega
-
-/-- `fixq (a + b - q)`: the sum of reduced values, reduced. -/
-theorem fixq_add {a b : BitVec 64} (ha : a.toNat < q) (hb : b.toNat < q) :
-    (fixq (a + b - 3329)).toNat = (a.toNat + b.toNat) % q := by
-  rw [q_eq] at *
-  rw [fixq_toNat (by bv_omega)]
-  split <;> bv_omega
-
-/-- `fixq (a - b)`: the difference of reduced values, reduced. -/
-theorem fixq_sub {a b : BitVec 64} (ha : a.toNat < q) (hb : b.toNat < q) :
-    (fixq (a - b)).toNat = (a.toNat + q - b.toNat) % q := by
-  rw [q_eq] at *
-  rw [fixq_toNat (by bv_omega)]
-  split <;> bv_omega
-
-/-- `fixq (x - q)` of `x < 2q`: `x` reduced. -/
-theorem fixq_subq {x : BitVec 64} (hx : x.toNat < 2 * q) : (fixq (x - 3329)).toNat = x.toNat % q := by
-  rw [q_eq] at *
-  rw [fixq_toNat (by bv_omega)]
-  split <;> bv_omega
 
 /-- A word is the element of `ℤ_q` it represents, once reduced. -/
 theorem ofNat_val_eq {v : BitVec 32} {x : Zq} (h : v.toNat = x.val) : v = BitVec.ofNat 32 x.val := by

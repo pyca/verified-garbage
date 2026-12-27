@@ -16,25 +16,25 @@ namespace VG.Impl.AesGcm.X86.DirectGather
 open VG.X86
 
 def descriptor : List Instr :=
-  [.mov .edx (slot rO), .mov .eax (.mem (at_ .edx 0)), .store (at_ .ebp dataO) .eax,
-   .mov .ecx (.mem (at_ .edx 4)), .store (at_ .ebp lenO) .ecx, .store (at_ .ebp nO) .ecx,
-   .alu .add .edx (imm 8), .store (at_ .ebp rO) .edx]
+  [.mov .edx (slot rO), .mov .eax (.mem (at_ .edx 0)), .store (at_ .esi dataO) .eax,
+   .mov .ecx (.mem (at_ .edx 4)), .store (at_ .esi lenO) .ecx, .store (at_ .esi nO) .ecx,
+   .alu .add .edx (imm 8), .store (at_ .esi rO) .edx]
 
 def setCursors : List Instr :=
   [.mov .eax (slot xlO), .mov .edi (.reg .eax), .alu .add .edi (argOp 6), .store (at_ .esp 0) .edi,
-   .alu .add .ecx (.reg .eax), .store (at_ .ebp xlO) .ecx,
-   .alu .and .eax (imm 15), .store (at_ .ebp bO) .eax]
+   .alu .add .ecx (.reg .eax), .store (at_ .esi xlO) .ecx,
+   .alu .and .eax (imm 15), .store (at_ .esi bO) .eax]
 
 def nextPiece : List Instr := descriptor ++ setCursors
 
 def headArgs : List Instr :=
-  [.mov .edx (.reg .esi), .alu .add .edx (imm 64), .alu .add .edx (slot bO),
-   .mov .esi (slot dataO), .mov .eax (slot lenO), .alu .sub .eax (.reg .ecx),
-   .store (at_ .ebp lenO) .eax]
+  [.mov .edx stS, .alu .add .edx (imm 64), .alu .add .edx (slot bO),
+   .mov .eax (slot lenO), .alu .sub .eax (.reg .ecx),
+   .store (at_ .esi lenO) .eax, .mov .esi (slot dataO)]
 
 def headDone : List Instr :=
-  [.store (at_ .ebp dataO) .esi, .store (at_ .esp 0) .edi,
-   .mov .esi (.reg .ebp), .alu .add .esi (imm stO)]
+  [.mov .eax (.reg .esi), .mov .esi (.reg .esp), .alu .add .esi (imm 52), .store (at_ .esi dataO) .eax,
+   .store (at_ .esp 0) .edi]
 
 /-- Consume up to the end of the saved keystream block. The two advanced
 pointers and the remaining length are then in the layout of Open.decTo. -/
@@ -45,8 +45,8 @@ def partialHead : Prog isa :=
 def pieces (c : Callees) : Prog isa :=
   .seq (.block [.mov .ecx (slot tglO), .alu .test .ecx (.reg .ecx)]) (.ite .e (.block [])
     (.loop (.seq (.block nextPiece) (.seq (.ite .e (.block []) partialHead)
-      (.seq (Open.decTo c c.ctr)
-        (.block [.mov .ecx (slot tglO), .alu .sub .ecx (imm 1), .store (at_ .ebp tglO) .ecx])))) .ne))
+      (.seq (Open.decTo c c.ctr (Open.wAt 52))
+        (.block [.mov .ecx (slot tglO), .alu .sub .ecx (imm 1), .store (at_ .esi tglO) .ecx])))) .ne))
 
 /-- Present the one-shot argument order to the AAD and tag helpers. The
 descriptor pointer and count follow the tag in private argument slots. -/
@@ -62,7 +62,7 @@ def frameArgs (f : Nat) : List Instr :=
     [.mov .eax (.reg .esp), .alu .add .eax (imm 52), .store (at_ .esp 48) .eax] ++ zeroRet
 
 def loopSetup : List Instr :=
-  keep 9 rO ++ keep 10 tglO ++ [.mov .eax (imm 0), .store (at_ .ebp xlO) .eax]
+  keep 9 rO ++ keep 10 tglO ++ [.mov .eax (imm 0), .store (at_ .esi xlO) .eax]
 
 def tagSetup : List Instr := keep 6 dataO ++ keep 7 lenO ++ zeroRet
 

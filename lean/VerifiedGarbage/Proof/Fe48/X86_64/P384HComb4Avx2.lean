@@ -75,9 +75,6 @@ def g4O : List Out := [⟨0, 0, [⟨9, 1, false⟩]⟩, ⟨0, 1, [⟨7, 1, false
 def g5O : List Out := [⟨110, 0, [⟨4, 1, false⟩]⟩, ⟨110, 1, [⟨5, 1, false⟩]⟩, ⟨110, 2, [⟨0, 1, false⟩, ⟨6, 1, true⟩]⟩, ⟨110, 3, [⟨7, 1, false⟩]⟩, ⟨118, 0, [⟨8, 1, false⟩]⟩, ⟨118, 1, [⟨1, 1, false⟩]⟩, ⟨118, 2, [⟨2, 1, true⟩, ⟨3, 1, false⟩]⟩, ⟨118, 3, [⟨9, 1, false⟩]⟩]
 
 def tailB : List Blk := [.lin g1O g1, .sqr, .lin g2O g2, .mul, .lin g3O g3, .mul, .lin g4O g4, .mul, .lin g5O g5]
-def stepB : List Blk := .lin g0O g0 :: .mul :: tailB
-
-theorem step_run : RunA parG 8 63 7 40 Avx2.zones stK stepB accK := by decide +kernel
 
 /-- The accumulators' values, `[Z², Z³, Y, X]` of each. -/
 def accV (A B : J3 p) (i : Nat) : Fin p :=
@@ -99,17 +96,6 @@ def stV (A B : J3 p) (xa ya xb yb : Fin p) (i : Nat) : Fin p :=
   | 2 => xb
   | 3 => yb
   | i + 4 => accV A B i
-
-/-- A step's values: the mixed additions of the entries to the accumulators. -/
-theorem stepX (A B : J3 p) (xa ya xb yb : Fin p) : ∀ i < 8, seqX (stV A B xa ya xb yb) stepB i =
-    accV (A.next (A.Z * A.Z * A.Z * ya - A.Y) (A.Z * A.Z * xa - A.X)) (B.next (B.Z * B.Z * B.Z * yb - B.Y) (B.Z * B.Z * xb - B.X)) i := by
-  intro i hi
-  obtain ⟨X, Y, Z⟩ := A
-  obtain ⟨X1, Y1, Z1⟩ := B
-  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals simp only [stepB, tailB, seqX, Blk.val, outX, g0O, g1O, g2O, g3O, g4O, g5O, evF, ml4, sq4, List.getD_cons_zero, List.getD_cons_succ, stV, accV,
-      J3.next, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul]
-  all_goals grind -lia
 
 /-! ## The doublings -/
 
@@ -205,8 +191,6 @@ def eK : List EntN := [⟨102, 0, 1, 0⟩, ⟨102, 1, 1, 1⟩, ⟨192, 0, 1, 0�
 
 theorem acc_chk : linChkA parG 8 40 eK (accO.map fun o => { o with b := 118 }) (acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SB) = some () := by
   decide +kernel
-theorem accA_chk : linChkA parG 8 40 eK (accO.map fun o => { o with b := 110 }) (acc Impl.Fe48.X86_64.P384.Avx2.HComb4.SA) = some () := by
-  decide +kernel
 
 /-- The first products of a step, `[U₂_A, S₂_A, U₂_B, S₂_B]`, and the accumulators. -/
 def tK : List EntN := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 1⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 1⟩] ++ accK
@@ -235,7 +219,7 @@ theorem tailX (A B : J3 p) (ua sa ub sb : Fin p) : ∀ i < 8, seqX (tV A B ua sa
 
 /-! ## The sum
 
-`P384HCombAvx2.lean`'s blocks, with `ρ = 1`: `Wide.lean`'s, with the second factors in their slots. -/
+The sum's blocks, with `ρ = 1`: `Wide.lean`'s, with the second factors in their slots. -/
 
 /-- The second factors at place `63`. -/
 def mo (l : List Out) : List Out := l.map fun o => if o.b = 8 then { o with b := 63 } else o
@@ -457,7 +441,6 @@ structure HEnt4 (base T : Addr) (xy : Nat → Nat → Fin p × Fin p) (X : Nat) 
   bits : ∀ q < 1536, s.mem (off base (6272 + q)) = if X.testBit q then 1 else 0
 
 theorem kw4 : K4.w = 6 := rfl
-theorem kb4 : K4.bits = 6272 := rfl
 
 theorem bm_sg (b : Bool) : bmask b = sg b := by cases b <;> rfl
 
@@ -996,9 +979,6 @@ theorem riOO_x (x : Nat → Fin p) {j : Nat} (hj : j < 9) : outX x riOO j = x j 
     exact one_term _ _
   · obtain rfl : j = 8 := by omega
     exact one_term _ _
-
-theorem sumA_eq : (Code.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb.sum0 8 SLOTS)) (.seq (.block Avx2N.mlN)
-    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb.sum1 8 SLOTS)) (.block Avx2N.mlN))) : Prog isa) = seqC Avx2N.sqN Avx2N.mlN uA' := rfl
 
 theorem sum_eq4 : Impl.Fe48.X86_64.P384.Avx2.HComb4.sum.inlineAll = .seq (seqCP Impl.Fe48.X86_64.P384.sqr4n.inlineAll Impl.Fe48.X86_64.P384.mul4n.inlineAll uA')
     (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.riO) (seqCP Impl.Fe48.X86_64.P384.sqr4n.inlineAll Impl.Fe48.X86_64.P384.mul4n.inlineAll uB')) := rfl

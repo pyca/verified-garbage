@@ -28,7 +28,8 @@ functions' working space (640 bytes) and `μ` (64 bytes).
 
 * Signing computes `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, with `tr` the 64
   bytes of `sk` at 64, and calls `vg_mldsa*_sign_with_cache(sk, μ, rnd, sig, scratch, flag)`, with the
-  key's flag (`flagAt`), which is 0 for an encoded key.
+  key's flag (`flagAt`), which is 0 for an encoded key; with a matrix key whose flag is 0, it returns 0 instead
+  (`callFlag`).
 * Verification computes `μ` likewise from the 64 bytes `tr = H(pk, 64)` at
   `tr`, which its caller keeps, and calls
   `vg_mldsa*_verify_with_cache(pk, μ, sig, scratch, flag)`, with the key's flag.
@@ -111,9 +112,10 @@ def callA (n : String) (c : Prog isa) (as : List Arg) (cl : String → Prog isa 
   .seq (.block (setArgs as)) (cl n c)
 
 /-- A call of `c`, named `n`, with the arguments `as`, the first of them a key of the form `key` whose
-encoding has `len` bytes, and with the key's flag in `d`. -/
-def callK (n : String) (c : Prog isa) (as : List Arg) (d : Reg) (len : Nat) (key : KeyForm) : Prog isa :=
-  .seq (.block (setArgs as)) (.seq (.block (flagAt d .rdi len key)) (.call n c))
+encoding has `len` bytes, and with the key's flag in `d`, made by `cl`. -/
+def callK (n : String) (c : Prog isa) (as : List Arg) (d : Reg) (len : Nat) (key : KeyForm)
+    (cl : String → Prog isa → Prog isa := .call) : Prog isa :=
+  .seq (.block (setArgs as)) (.seq (.block (flagAt d .rdi len key)) (cl n c))
 
 /-! ## The sponge -/
 
@@ -193,8 +195,9 @@ function on `μ` `c`, named `n`, with the flag in `r9`, and hashing with the
 sponge functions `S`. -/
 def signMessage (S : Sponge) (n : String) (c : Prog isa) (p : Params) (key : KeyForm) : Prog isa :=
   top [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)] signRegs
-    (.seq (muHash S (Spec.MlDsa.scratchWords p) (.slotOff fKey 64))
-      (callK n c [.slot fKey, aMu (Spec.MlDsa.scratchWords p), .slot fRnd, .slot fSig, .slot fScr] .r9 p.skLen key))
+    (.seq (muHash S (signWords p key) (.slotOff fKey 64))
+      (callK n c [.slot fKey, aMu (signWords p key), .slot fRnd, .slot fSig, .slot fScr] .r9 p.skLen key
+        (callFlag key)))
 
 /-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared_matrix` (by the form of the
 key, `key`) for the parameter set `p`, calling the

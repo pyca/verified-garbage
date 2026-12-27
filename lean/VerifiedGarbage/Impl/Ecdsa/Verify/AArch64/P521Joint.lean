@@ -50,8 +50,8 @@ def doubleBody : Prog isa := WinCfg.linProg (some lin) K.M (P521.doubleOps K.S K
 def double : Prog isa := P521.callDouble "vg_p521_window_double" doubleBody
 def fixedDigit : Prog isa := .seq (.block (Naf.digitRead KG)) <|
  .ite (.nonzero .x .x2)
-  (.seq fixedEntry <| .seq (.block (copyPt 9 K.D K.R)) (jacMixedAdd K double K.D K.E K.R)) (.block [])
-def digitsBody : Prog isa := .seq (PubNaf.digitR K double) fixedDigit
+  (.seq fixedEntry <| .seq (.block (copyPt 9 K.D K.R)) (jacMixedAdd K lin double K.D K.E K.R)) (.block [])
+def digitsBody : Prog isa := .seq (PubNaf.digitR K lin double) fixedDigit
 def digits : Prog isa := callDigits "vg_ecdsa_p521_verify_digits" digitsBody
 def step : Prog isa := .seq (.block [decCounter]) <|
  .seq double digits

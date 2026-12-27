@@ -45,10 +45,10 @@ public import VerifiedGarbage.Proof.TripleDes.AArch64.Key.Correct
 public meta import VerifiedGarbage.Proof.TripleDes.AArch64.Key.Correct
 public import VerifiedGarbage.Proof.TripleDes.AArch64.Key.Verified
 public meta import VerifiedGarbage.Proof.TripleDes.AArch64.Key.Verified
-public import VerifiedGarbage.Proof.TripleDes.AArch64.Permutation
-public meta import VerifiedGarbage.Proof.TripleDes.AArch64.Permutation
-public import VerifiedGarbage.Proof.TripleDes.AArch64.RoundBody
-public meta import VerifiedGarbage.Proof.TripleDes.AArch64.RoundBody
+public import VerifiedGarbage.Proof.TripleDes.AArch64.Lit
+public import VerifiedGarbage.Proof.Framework.AArch64.Linear
+public meta import VerifiedGarbage.Proof.TripleDes.AArch64.Lit
+public meta import VerifiedGarbage.Proof.Framework.AArch64.Linear
 public import VerifiedGarbage.Proof.TripleDes.AArch64.ShortCbc
 public meta import VerifiedGarbage.Proof.TripleDes.AArch64.ShortCbc
 public import VerifiedGarbage.Proof.TripleDes.AArch64.ShortCfb

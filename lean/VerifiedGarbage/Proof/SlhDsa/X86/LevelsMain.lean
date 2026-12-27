@@ -56,52 +56,76 @@ theorem P0_core {s₀ : State} : Core p stack s₀ (P0 s₀) :=
 /-- The number of nodes and the first height, from the arguments. -/
 theorem init_piece (hn : p.n = 16 ∨ p.n = 32) (hs : 16 ≤ stack) {H : Nat} :
     Piece (PreH p stack H) (Pub p stack) (fun s₀ s => s = P0 s₀) (HI p stack 0)
-      (.block [.mov .esi (.mem aCount), .mov .ebp (.mem aZ0)]) := by
-  refine pieceSse [.esp] (fun s₀ t ⟨hp, _⟩ ht => ?_) (fun s₀ s₀' t t' _ _ hpub a a' r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; subst a; subst a'
-    rw [Proof.MlKem.X86.P0_esp, Proof.MlKem.X86.P0_esp]; exact congrArg (· - 16) hpub.2.1) init_ct
+      (.block levelsInit) := by
+  refine pieceSse [.esp, .ebx] (fun s₀ t ⟨hp, _⟩ ht => ?_) (fun s₀ s₀' t t' _ _ hpub a a' r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst a; subst a'
+    rcases hr with rfl | rfl
+    · rw [Proof.MlKem.X86.P0_esp, Proof.MlKem.X86.P0_esp]; exact congrArg (· - 16) hpub.2.1
+    · rw [(P0_core (p := p) (stack := stack) (s₀ := s₀)).ebx, (P0_core (p := p) (stack := stack) (s₀ := s₀')).ebx,
+        pub_ebx hpub]) init_ct
   subst ht
   have hc : Core p stack s₀ (P0 s₀) := P0_core
   have hn32 : p.n ≤ 32 := by omega_using [hn]
+  have hfit := hp.scr_fit
   obtain ⟨hno, hno₁, hno₂⟩ := hp.no
-  simp only [aCount, aZ0, Impl.SlhDsa.X86.argAt]
+  simp only [levelsInit, var, aCount, aZ0, Impl.SlhDsa.X86.argAt]
   refine wp_ldm (b := .esp) (B := (P0 s₀).gpr .esp) (o := 20 + 4 * 1) rfl (hc.argIn hp (by decide)) fun t₁ u₁ => ?_
   refine wp_ldm (b := .esp) (B := (P0 s₀).gpr .esp) (o := 20 + 4 * 2) (u₁.other _ (by decide))
-    (by rw [u₁.rd, u₁.wr]; exact hc.argIn hp (by decide)) fun t₂ u₂ => WP.block_nil ?_
+    (by rw [u₁.rd, u₁.wr]; exact hc.argIn hp (by decide)) fun t₂ u₂ => ?_
+  refine wp_stm (b := .ebx) (B := s₀.gpr .ebx) (o := Layout.oVar 4 1)
+    (by rw [u₂.other _ (by decide), u₁.other _ (by decide), hc.ebx])
+    (by rw [u₂.wr, u₁.wr, scr_addr hfit (by decide)]; exact hc.scrInW hp (by rw [oVar4]; omega_using []))
+    fun t₃ u₃ => WP.block_nil ?_
   have hm : t₂.mem = (P0 s₀).mem := by rw [u₂.mem, u₁.mem]
-  have hreg : ∀ g, g ≠ .esi → g ≠ .ebp → t₂.gpr g = (P0 s₀).gpr g := fun g h₁ h₂ => by
-    rw [u₂.other _ h₂, u₁.other _ h₁]
-  have hvar : ∀ i < 16, vr s₀ t₂.mem i = VW s₀ i := fun i hi => by
-    show t₂.mem.readW (at' (SA s₀) (Layout.oVar 4 i)) 32 = _
-    rw [hm]
+  have f₃ : Frame [⟨at' (SA s₀) (Layout.oVar 4 1), 4⟩] (P0 s₀).mem t₃.mem := by
+    rw [u₃.mem, hm, scr_addr hfit (by decide)]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  have hreg : ∀ g, g ≠ .esi → g ≠ .eax → t₃.gpr g = (P0 s₀).gpr g := fun g h₁ h₂ => by
+    rw [u₃.gpr, u₂.other _ h₂, u₁.other _ h₁]
+  have hvar : ∀ i < 16, i ≠ 1 → vr s₀ t₃.mem i = VW s₀ i := fun i hi h1 => by
+    show t₃.mem.readW (at' (SA s₀) (Layout.oVar 4 i)) 32 = _
+    rw [readW_off f₃ (fun r hr => by
+      rw [List.mem_singleton.mp hr]
+      exact Offset.disjoint _ (by rw [oVar4, oVar4]; omega_using [h1]) (by rw [oVar4]; omega_using [hi])
+        (by rw [oVar4]; omega_using []))]
     exact Mem.readW_congr fun j hj => by
       simp only [Nat.reduceDiv] at hj
       rw [add_add]
       exact hp.P0_scr hs (by rw [oVar4, show Layout.oSigTmp = 32160 from rfl]; omega_using [hi, hj])
-  refine ⟨hc.next (by rw [hreg _ (by decide) (by decide)]) (by rw [hreg _ (by decide) (by decide)])
-      (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr]) (rs := []) (by rw [hm]; exact Frame.refl _ _)
-      (fun _ h => absurd h List.not_mem_nil),
-    ?_, ?_, ⟨?_, ?_, ?_, hvar 7 (by decide), hvar 8 (by decide)⟩, ?_, ?_⟩
-  · rw [u₂.other _ (by decide), u₁.gpr, hc.arg hp hn32 hs (i := 1) (by decide), cnt, Nat.sub_zero, ← hp.cnt]
-    simp only [Cn, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  · rw [u₂.gpr, u₁.mem, hc.arg hp hn32 hs (i := 2) (by decide), Nat.add_zero]
+  have v1 : vr s₀ t₃.mem 1 = BitVec.ofNat 32 (Z0 s₀ + 0) := by
+    show t₃.mem.readW (at' (SA s₀) (Layout.oVar 4 1)) 32 = _
+    rw [u₃.mem, ← scr_addr hfit (o := Layout.oVar 4 1) (by decide), Mem.readW_writeW_self32, u₂.gpr, u₁.mem,
+      hc.arg hp hn32 hs (i := 2) (by decide), Nat.add_zero]
     simp only [Z0, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  · rw [hvar 0 (by decide)]; simp only [Nat.pow_zero, Nat.div_one, V, varAt, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  · rw [hvar 5 (by decide)]; simp only [Nat.pow_zero, Nat.div_one, V, varAt, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  · rw [hvar 6 (by decide)]; simp only [Nat.pow_zero, Nat.div_one, V, varAt, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  · intro base _ i _ hi
+  refine ⟨hc.next (by rw [hreg _ (by decide) (by decide)]) (by rw [hreg _ (by decide) (by decide)])
+      (by rw [u₃.rd, u₂.rd, u₁.rd]) (by rw [u₃.wr, u₂.wr, u₁.wr]) f₃
+      (fun r hr => by
+        rw [List.mem_singleton.mp hr]; exact sub_f4 (by rw [oVar4]; omega_using []) (by rw [oVar4]; omega_using [])),
+    ?_, ⟨?_, ?_, ?_, hvar 7 (by decide) (by decide), hvar 8 (by decide) (by decide), v1⟩, ?_, ?_⟩
+  · rw [u₃.gpr, u₂.other _ (by decide), u₁.gpr, hc.arg hp hn32 hs (i := 1) (by decide), cnt, Nat.sub_zero, ← hp.cnt]
+    simp only [Cn, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  · rw [hvar 0 (by decide) (by decide)]; simp only [Nat.pow_zero, Nat.div_one, V, varAt, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  · rw [hvar 5 (by decide) (by decide)]; simp only [Nat.pow_zero, Nat.div_one, V, varAt, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  · rw [hvar 6 (by decide) (by decide)]; simp only [Nat.pow_zero, Nat.div_one, V, varAt, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  · refine NodesAt.frame (m := (P0 s₀).mem) hp ?_ (by simp only [cnt, Nat.sub_zero]; rw [hp.cnt]; omega_using [])
+      f₃ (fun r hr => by
+        rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (by rw [oVar4]; omega_using []) (by decide) (by decide))
+    intro base _ i _ hi
     have hi' : i < Cn s₀ := by simp only [cnt, Nat.sub_zero] at hi; rw [hp.cnt]; exact hi
     have hle : (i + 1) * p.n ≤ (Cn s₀ + 8) * p.n := Nat.mul_le_mul_right _ (by omega_using [hi'])
     rw [Nat.add_mul, Nat.one_mul] at hle
     rw [up, upNodes, nodesAt, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi',
-      Option.map_some, Option.getD_some, hm]
+      Option.map_some, Option.getD_some]
     refine bytesAt_congr fun j hj => ?_
     rw [hno, add_add, at'_add]
     exact hp.P0_scr hs (by rw [show Layout.oSigTmp = 32160 from rfl]; omega_using [hle, hno₂, hj])
-  · refine ⟨fun _ _ _ _ _ _ r hr => absurd hr (Nat.not_lt_zero _), fun r _ hr => ?_⟩
+  · refine AuthAt.frame (m := (P0 s₀).mem) hp (Nat.zero_le _) ?_ f₃ (fun r hr => by
+      rw [List.mem_singleton.mp hr]
+      exact (hp.scr_disj hs (by rw [oVar4, show Layout.oSigTmp = 32160 from rfl]; omega_using [])).1.symm)
+    refine ⟨fun _ _ _ _ _ _ r hr => absurd hr (Nat.not_lt_zero _), fun r _ hr => ?_⟩
     have hl : (r + 1) * p.n ≤ heightsOf s₀ * p.n := Nat.mul_le_mul_right _ hr
     rw [Nat.add_mul, Nat.one_mul] at hl
-    rw [orig, hm]
+    rw [orig]
     refine bytesAt_congr fun j hj => ?_
     rw [add_add]
     exact hp.P0_auth hs (by omega_using [hl, hj])
@@ -112,7 +136,7 @@ theorem body_piece {L : Layout} (hL : L.n = p.n) (hn : p.n = 16 ∨ p.n = 32) (h
     (hv : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4)) (hsp : NoSp t4) (hsu : stackUse t4 ≤ stk4) :
     Piece (Pre p stack) (Pub p stack) (fun s₀ s => s = P0 s₀)
       (fun s₀ s => LeafEnd s₀ (Wr p stack s₀) s ∧ HI p stack (heightsOf s₀) s₀ s)
-      (.seq (.block [.mov .esi (.mem aCount), .mov .ebp (.mem aZ0)]) (.loop (heightBody L t4name t4) .ne)) := by
+      (.seq (.block levelsInit) (.loop (heightBody L t4name t4) .ne)) := by
   have hs : 16 ≤ stack := by omega_using [hst]
   refine Piece.split heightsOf (fun s₀ s₀' _ _ hpub => pub_h hpub) fun H => ?_
   rcases Nat.eq_zero_or_pos H with rfl | hH
@@ -193,9 +217,9 @@ local macro "nosp_tac" : tactic => `(tactic| (
 
 /-- The body of the leaf writes `esp` only through frames and calls. -/
 theorem body_nosp (L : Layout) {t4name : String} {t4 : Prog isa} (hsp : NoSp t4) :
-    NoSp (.seq (.block [.mov .esi (.mem aCount), .mov .ebp (.mem aZ0)]) (.loop (heightBody L t4name t4) .ne)) := by
+    NoSp (.seq (.block levelsInit) (.loop (heightBody L t4name t4) .ne)) := by
   unfold heightBody levelBody
-  refine NoSp.seq (by nosp_tac) (NoSp.loop (NoSp.seq (by nosp_tac) (NoSp.seq (NoSp.loop (by nosp_tac))
+  refine NoSp.seq (by unfold levelsInit; nosp_tac) (NoSp.loop (NoSp.seq (by nosp_tac) (NoSp.seq (NoSp.loop (by nosp_tac))
     (NoSp.seq (by nosp_tac) (NoSp.seq (NoSp.loop (NoSp.seq (by nosp_tac)
       (NoSp.seq (thashCall_nosp _ _ _ hsp) (by nosp_tac)))) (by nosp_tac))))))
 

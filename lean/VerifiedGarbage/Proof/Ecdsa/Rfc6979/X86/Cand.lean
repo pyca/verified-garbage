@@ -162,14 +162,14 @@ theorem kArg_w (hL : L.Ok) : (kArg L).setWidth 64 = kAddr L := hL.addrF (by deci
 
 theorem coreArgs_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
     WP isa (.block (cfgOf P).coreArgs) t fun t' => Ctx L g m₀ t' ∧ t'.mem = t.mem ∧ t'.gpr .edi = L.a0 ∧
-      t'.gpr .esi = L.a1 ∧ t'.gpr .edx = dgArg P L ∧ t'.gpr .ecx = kArg L ∧ t'.gpr .ebp = L.sc := by
+      t'.gpr .esi = L.a1 ∧ t'.gpr .edx = dgArg P L ∧ t'.gpr .ecx = kArg L ∧ t'.gpr .ebx = L.sc := by
   rw [show (cfgOf P).coreArgs = [.mov .edi (argM 0)] ++ ([.mov .esi (argM 1)] ++
-      (Cfg.fr .edx (cfgOf P).fDg ++ (Cfg.fr .ecx fT ++ [.mov .ebp (argM 4)]))) from rfl]
+      (Cfg.fr .edx (cfgOf P).fDg ++ (Cfg.fr .ecx fT ++ [.mov .ebx (argM 4)]))) from rfl]
   refine WP.block_append (WP.mono (arg_ok hL hc (d := .edi) (by decide) (i := 0) (by omega_arith)) fun u₁ h₁ => ?_)
   refine WP.block_append (WP.mono (arg_ok hL h₁.ctx (d := .esi) (by decide) (i := 1) (by omega_arith)) fun u₂ h₂ => ?_)
   refine WP.block_append (WP.mono (fr_ok hL h₂.ctx (d := .edx) (by decide) _) fun u₃ h₃ => ?_)
   refine WP.block_append (WP.mono (fr_ok hL h₃.ctx (d := .ecx) (by decide) fT) fun u₄ h₄ => ?_)
-  refine WP.mono (arg_ok hL h₄.ctx (d := .ebp) (by decide) (i := 4) (by omega_arith)) fun u₅ h₅ => ?_
+  refine WP.mono (arg_ok hL h₄.ctx (d := .ebx) (by decide) (i := 4) (by omega_arith)) fun u₅ h₅ => ?_
   refine ⟨h₅.ctx, by rw [h₅.mem, h₄.mem, h₃.mem, h₂.mem, h₁.mem], ?_, ?_, ?_, ?_, h₅.val⟩
   · rw [h₅.keep _ (by decide), h₄.keep _ (by decide), h₃.keep _ (by decide), h₂.keep _ (by decide), h₁.val]; rfl
   · rw [h₅.keep _ (by decide), h₄.keep _ (by decide), h₃.keep _ (by decide), h₂.val]; rfl

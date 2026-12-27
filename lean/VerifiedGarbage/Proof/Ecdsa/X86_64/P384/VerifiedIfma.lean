@@ -16,14 +16,17 @@ import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
 import VerifiedGarbage.Proof.Weierstrass.X86_64.SpillUnch
-import VerifiedGarbage.Proof.P384.Comb7
+import VerifiedGarbage.Proof.Weierstrass.CombCheckFast
+import VerifiedGarbage.Impl.P384.CombTable7
+import VerifiedGarbage.Spec.P384
 import VerifiedGarbage.Proof.P384.Comb7Shape
 import VerifiedGarbage.Proof.P384.Point
 import VerifiedGarbage.Proof.P384.Order
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
 public import VerifiedGarbage.Proof.Ecdsa.Contract
 import VerifiedGarbage.Proof.Framework.KernelRfl
-import VerifiedGarbage.Proof.Ecdsa.X86_64.RspMxcsr
+import VerifiedGarbage.Proof.Framework.X86_64.Abi
+import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 import VerifiedGarbage.Proof.P384.Prime
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -31,7 +34,8 @@ import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.LitIfma
 import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.Verified
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
-meta import VerifiedGarbage.Proof.Ecdsa.X86_64.RspMxcsr
+meta import VerifiedGarbage.Proof.Framework.X86_64.Abi
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 meta import VerifiedGarbage.Proof.P384.Prime
 meta import VerifiedGarbage.Proof.P384.Point
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
@@ -312,11 +316,11 @@ theorem post_patchS8 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : sign
 /-- `InlineOk`, checked once for every theorem that needs it. -/
 theorem sign_inlineOk_ifma : signP384Ifma.InlineOkN 2 = true := by lit_decide
 
-theorem sign_inlineAll_ifma : (signP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = signP p384xs mulBaseP384Ifma.inline := by kernel_rfl
+theorem sign_inlineAll_ifma : (signP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = signP p384xs mulBaseP384Ifma.inline := by kernel_rfl
 
-private theorem sign_parkP_ifma : parkP (signP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+private theorem sign_parkP_ifma : parkP (signP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
-private theorem sign_tailXP_ifma : tailXP (signP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+private theorem sign_tailXP_ifma : tailXP (signP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
 theorem sign_x86_ifma (hL : Law Spec.P384.curve) (_hO : PrimeOrder Spec.P384.curve)
     (hI : InvSounds) (hII : InvSoundsI) (s : State)

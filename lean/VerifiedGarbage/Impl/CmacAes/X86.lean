@@ -22,16 +22,18 @@ callee preserves `ebx`, `esi`, `edi` and `ebp`; our caller's values of those
 are saved in the scratch buffer.
 
 The scratch buffer (2176 bytes): `[0, 2048)` is the working space of
-`vg_aes_ctr32_to`, `[2048, 2064)` the counter block, and `[2064, 2080)` our
-caller's `ebx`, `esi`, `edi` and `ebp`.
+`vg_aes_ctr32_to`, `[2048, 2064)` the counter block, `[2064, 2080)` our
+caller's `ebx`, `esi`, `edi` and `ebp`, and `[2080, 2084)` the pointer to
+the next block during `update`'s calls.
 
 * `subkeys` computes `L = CIPH_K(0)` into the first block of `subkeys`, and
   doubles it there (`K1`) and into the second block (`K2`): the block as a
   big-endian 128-bit integer in `eax:ecx:edx:esi`, shifted left by one bit
   (`add r, r`), and XORed with `0x87` masked by the bit shifted out.
-* `update` keeps only the pointer to the next block (`esi`) across the
-  calls, and reloads its other arguments from the stack; it stops when the
-  pointer reaches `data + 16 n`. Each block, the counter block is `C ⊕ Mᵢ`
+* `update` keeps only the pointer to the next block across the calls, in
+  the scratch buffer (the call's seven arguments take every other register),
+  and reloads its other arguments from the stack; it stops when the pointer
+  reaches `data + 16 n`. Each block, the counter block is `C ⊕ Mᵢ`
   and the state, zeroed, receives `CIPH_K(C ⊕ Mᵢ)`. Over an implementation
   of `vg_aes_ctr32_to` whose cipher it can run in place (`Chain.of`: AES-NI
   and SSSE3) it makes no call (`updateChain`): the keys are set up once, the
@@ -71,16 +73,16 @@ def save : List Instr := saved.map fun (r, d) => .store (at_ .eax d) r
 /-- Restore them, with the scratch buffer (the stack argument `i`) loaded into `eax`. -/
 def restore (i : Nat) : List Instr := .mov .eax (argOp i) :: saved.map fun (r, d) => .mov r (.mem (at_ .eax d))
 
-/-- The call of `vg_aes_ctr32_to(eax, ecx, edx, ebx, edi, ebp, ebx)`, in
+/-- The call of `vg_aes_ctr32_to(eax, ecx, edx, ebx, edi, w, ebx)`, in
 place, its arguments pushed last to first. -/
-def ctrCall (c : Impl.Aes.X86.Ctr32) : Prog isa :=
-  .frame (.push [.ebx, .ebp, .edi, .ebx, .edx, .ecx, .eax]) (.call c.name c.code) (.pop .eax 7)
+def ctrCall (c : Impl.Aes.X86.Ctr32) (w : Reg := .ebp) : Prog isa :=
+  .frame (.push [.ebx, w, .edi, .ebx, .edx, .ecx, .eax]) (.call c.name c.code) (.pop .eax 7)
 
 /-- The arguments of `vg_aes_ctr32_to` but the data block (`ebx`) and the
-working space (`ebp`): the schedule and the rounds (our stack arguments 0
+working space (`w`): the schedule and the rounds (our stack arguments 0
 and 1), the counter block in the scratch buffer and `n = 1`. -/
-def ctrArgs : List Instr :=
-  [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .edx (.reg .ebp), .alu .add .edx (.imm (BitVec.ofNat 32 cOff)),
+def ctrArgs (w : Reg := .ebp) : List Instr :=
+  [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .edx (.reg w), .alu .add .edx (.imm (BitVec.ofNat 32 cOff)),
    .mov .edi (.imm 1)]
 
 /-- The four words at `pb + pd` and `qb + qd` XORed into `cb + cd`, with
@@ -97,11 +99,11 @@ def zero4 (b : Reg) (d : Nat) : List Instr :=
 /-! ## `vg_cmac_aes_subkeys` -/
 
 /-- Saves the registers, keeps `subkeys` in `ebx` and the scratch buffer in
-`ebp`, zeroes the counter block and the first block of `subkeys`, and sets
+`esi`, zeroes the counter block and the first block of `subkeys`, and sets
 up the arguments of `vg_aes_ctr32_to`. -/
 def subkeysPre : List Instr :=
-  [.mov .eax (argOp 3)] ++ save ++ [.mov .ebp (.reg .eax), .mov .ebx (argOp 2)] ++ zero4 .ebp cOff ++
-    zero4 .ebx 0 ++ ctrArgs
+  [.mov .eax (argOp 3)] ++ save ++ [.mov .esi (.reg .eax), .mov .ebx (argOp 2)] ++ zero4 .esi cOff ++
+    zero4 .ebx 0 ++ ctrArgs .esi
 
 /-- The block at `ebx + src`, doubled (`VG.Spec.Cmac.dbl 16`), to `ebx + dst`:
 its four words, byte-reversed, shifted left one bit together through the
@@ -119,7 +121,7 @@ def dbl (src dst : Nat) : List Instr :=
 /-- `K1` over `L`, `K2` after it, and the saved registers restored. -/
 def subkeysPost : List Instr := dbl 0 0 ++ dbl 0 16 ++ restore 3
 
-def subkeys (c : Impl.Aes.X86.Ctr32) : Prog isa := .seq (.block subkeysPre) (.seq (ctrCall c) (.block subkeysPost))
+def subkeys (c : Impl.Aes.X86.Ctr32) : Prog isa := .seq (.block subkeysPre) (.seq (ctrCall c .esi) (.block subkeysPost))
 
 /-! ## `vg_cmac_aes_update` -/
 
@@ -128,18 +130,26 @@ set if there are no blocks. -/
 def setup : List Instr :=
   [.mov .eax (argOp 5)] ++ save ++ [.mov .esi (argOp 3), .mov .eax (argOp 4), .alu .test .eax (.reg .eax)]
 
+/-- Where `update` keeps the pointer to the next block across a call. -/
+def pOff : Nat := 2080
+
 /-- The counter block `C ⊕ Mᵢ` (the state at `ebx`, the block at `esi`), the
-state zeroed, and the arguments of `vg_aes_ctr32_to`. -/
+state zeroed, the pointer to the block saved, and the arguments of
+`vg_aes_ctr32_to`, the working space in `esi`. -/
 def chainIn : List Instr :=
-  [.mov .ebx (argOp 2), .mov .ebp (argOp 5)] ++ xor4 .ebx .esi .ebp 0 0 cOff ++ zero4 .ebx 0 ++ ctrArgs
+  [.mov .ebx (argOp 2), .mov .edi (argOp 5)] ++ xor4 .ebx .esi .edi 0 0 cOff ++ zero4 .ebx 0 ++
+    [.store (at_ .edi pOff) .esi, .mov .esi (.reg .edi)] ++ ctrArgs .esi
 
 /-- On to the next block; ZF is set once `esi` reaches `data + 16 n`. -/
 def advance : List Instr :=
   [.alu .add .esi (.imm 16), .mov .eax (argOp 4), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
    .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (argOp 3), .alu .cmp .esi (.reg .eax)]
 
+/-- The pointer to the block reloaded, and on to the next block. -/
+def reload : List Instr := [.mov .eax (argOp 5), .mov .esi (.mem (at_ .eax pOff))] ++ advance
+
 /-- One block. -/
-def body (c : Impl.Aes.X86.Ctr32) : Prog isa := .seq (.block chainIn) (.seq (ctrCall c) (.block advance))
+def body (c : Impl.Aes.X86.Ctr32) : Prog isa := .seq (.block chainIn) (.seq (ctrCall c .esi) (.block reload))
 
 /-- The chaining by calls of `c`, a block a call. -/
 def updateCalls (c : Impl.Aes.X86.Ctr32) : Prog isa :=
@@ -158,18 +168,18 @@ def update (c : Impl.Aes.X86.Ctr32) : Prog isa :=
 
 /-! ## `vg_cmac_aes_finalize` -/
 
-/-- Saves the registers, keeps the scratch buffer in `ebp`; ZF is set if
+/-- Saves the registers, keeps the scratch buffer in `esi`; ZF is set if
 `last_len` is 16. -/
 def finSave : List Instr :=
-  [.mov .eax (argOp 5)] ++ save ++ [.mov .ebp (.reg .eax), .mov .ecx (argOp 4), .alu .cmp .ecx (.imm 16)]
+  [.mov .eax (argOp 5)] ++ save ++ [.mov .esi (.reg .eax), .mov .ecx (argOp 4), .alu .cmp .ecx (.imm 16)]
 
 /-- `Mₙ = Mₙ* ⊕ K1` (`K1` at `key + 240`), for a complete last block. -/
-def full : List Instr := [.mov .ebx (argOp 3), .mov .edx (argOp 0)] ++ xor4 .ebx .edx .ebp 0 240 cOff
+def full : List Instr := [.mov .ebx (argOp 3), .mov .edx (argOp 0)] ++ xor4 .ebx .edx .esi 0 240 cOff
 
 /-- The counter block zeroed, `edi` pointing at it, `esi` at the last bytes
 and `ecx` their number; ZF is set if there are none. -/
 def zero : List Instr :=
-  zero4 .ebp cOff ++ [.mov .edi (.reg .ebp), .alu .add .edi (.imm (BitVec.ofNat 32 cOff)), .mov .esi (argOp 3),
+  zero4 .esi cOff ++ [.mov .edi (.reg .esi), .alu .add .edi (.imm (BitVec.ofNat 32 cOff)), .mov .esi (argOp 3),
     .mov .ecx (argOp 4), .alu .test .ecx (.reg .ecx)]
 
 /-- The `ecx` (nonzero) bytes at `esi` copied to `edi`, advancing both. -/
@@ -177,10 +187,11 @@ def copy : Prog isa :=
   .loop (.block [.movzx8 .eax (at_ .esi 0), .store8 (at_ .edi 0) .al, .alu .add .esi (.imm 1),
     .alu .add .edi (.imm 1), .alu .sub .ecx (.imm 1)]) .ne
 
-/-- `0x80` after the bytes (at `edi`), and the block XORed with `K2` (at
-`key + 256`). -/
+/-- `0x80` after the bytes (at `edi`), the scratch buffer back in `esi`, and
+the block XORed with `K2` (at `key + 256`). -/
 def padK2 : List Instr :=
-  [.mov .eax (.imm 0x80), .store8 (at_ .edi 0) .al, .mov .edx (argOp 0)] ++ xor4 .ebp .edx .ebp cOff 256 cOff
+  [.mov .eax (.imm 0x80), .store8 (at_ .edi 0) .al, .mov .edx (argOp 0), .mov .esi (argOp 5)] ++
+    xor4 .esi .edx .esi cOff 256 cOff
 
 /-- `Mₙ = K2 ⊕ (Mₙ* ‖ 10ʲ)`, for a partial last block (`last_len < 16`). -/
 def partialBlock : Prog isa :=
@@ -189,12 +200,12 @@ def partialBlock : Prog isa :=
 /-- The counter block `C ⊕ Mₙ` (the state at `ebx`), the state zeroed, and
 the arguments of `vg_aes_ctr32_to`. -/
 def finArgs : List Instr :=
-  [.mov .ebx (argOp 2)] ++ xor4 .ebp .ebx .ebp cOff 0 cOff ++ zero4 .ebx 0 ++ ctrArgs
+  [.mov .ebx (argOp 2)] ++ xor4 .esi .ebx .esi cOff 0 cOff ++ zero4 .ebx 0 ++ ctrArgs .esi
 
 /-- Everything before the call. -/
 def finPre : Prog isa :=
   .seq (.block finSave) (.seq (.ite .e (.block full) partialBlock) (.block finArgs))
 
-def finalize (c : Impl.Aes.X86.Ctr32) : Prog isa := .seq finPre (.seq (ctrCall c) (.block (restore 5)))
+def finalize (c : Impl.Aes.X86.Ctr32) : Prog isa := .seq finPre (.seq (ctrCall c .esi) (.block (restore 5)))
 
 end VG.Impl.CmacAes.X86

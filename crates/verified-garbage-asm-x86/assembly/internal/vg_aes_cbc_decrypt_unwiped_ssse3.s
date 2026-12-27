@@ -39,8 +39,8 @@ vg_aes_cbc_decrypt_unwiped_ssse3:
 22:
 	mov ebx, edi
 23:
-	mov ebp, DWORD PTR [esp+12]
-	movdqu xmm0, XMMWORD PTR [ebp]
+	mov eax, DWORD PTR [esp+12]
+	movdqu xmm0, XMMWORD PTR [eax]
 	mov eax, esi
 	mov edx, DWORD PTR [esp+28]
 	mov ecx, ebx
@@ -51,12 +51,13 @@ vg_aes_cbc_decrypt_unwiped_ssse3:
 	add edx, 16
 	sub ecx, 1
 	jne 24b
-	movdqu XMMWORD PTR [ebp], xmm0
+	mov eax, DWORD PTR [esp+12]
+	movdqu XMMWORD PTR [eax], xmm0
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, esi
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edi, DWORD PTR [esp+24]
+	push edi
 	push ebx
 	push edx
 	push ecx
@@ -78,7 +79,15 @@ vg_aes_cbc_decrypt_unwiped_ssse3:
 	add edx, 16
 	sub ecx, 1
 	jne 25b
-	sub edi, ebx
+	mov edi, DWORD PTR [esp+20]
+	add edi, edi
+	add edi, edi
+	add edi, edi
+	add edi, edi
+	add edi, DWORD PTR [esp+16]
+	sub edi, esi
+	shr edi, 4
+	test edi, edi
 	jne 21b
 20:
 	mov eax, DWORD PTR [esp+28]

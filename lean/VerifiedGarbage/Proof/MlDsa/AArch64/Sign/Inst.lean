@@ -28,7 +28,7 @@ import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.TacticTemplate
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
-import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Mul
+import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.AddSub
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Ntt
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.AddSubVerified

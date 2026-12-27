@@ -217,31 +217,6 @@ macro "sign_pre" " at " h:ident : tactic => `(tactic| (
   simp only [Option.map_some, Nat.reduceAdd, List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq,
     exists_eq_left'] at $h:ident))
 
-theorem preS_of {H : Spec.Mgf1.Hash} {tsH tsG : List FnTable} {s : State} (h : (signSpec tsH tsG).pre s)
-    (hH : Spec.MdHashTable.hashAt 64 s.mem (stackArg s 14) = some H) : PreS false H.len s := by
-  sign_pre at h
-  sig_split h
-  rename_i spal sp1 sp2 _ _ _ hrd hwr on oe op oq odp odq oqi odg osl os oth otg oa ns es ps qs dps dqs qis dgs
-    sls sth stg sa ko kn ke kp kq kdp kdq kqi kdg ksl ks kth ktg ka wo wn we wp wq wdp wdq wqi wdg wsl wsc wth
-    wtg k1 k2 ok e1 e2 p1 p2 q1 q2 h3 h7 h5 hs hl als al14
-  obtain hl := hl H hH
-  rw [hl] at hrd odg dgs kdg wdg
-  exact ⟨spal, sp1, sp2, hrd, hwr, on, oe, op, oq, odp, odq, oqi, odg, osl, os, oth, otg, oa, ns, es, ps, qs, dps,
-    dqs, qis, dgs, sls, sth, stg, sa, ko, kn, ke, kp, kq, kdp, kdq, kqi, kdg, ksl, ks, kth, ktg, ka, wo, wn, we, wp,
-    wq, wdp, wdq, wqi, wdg, wsl, wsc, wth, wtg, k1, k2, ok, e1, e2, p1, p2, q1, q2, h3, h7, h5, hs, als, al14, h,
-    nofun⟩
-
-/-- The tables, as the contract gives them: the hash function's one of `tsH`
-at the stack argument 14 and MGF1's one of `tsG` at 15, with the functions of
-distinct names at distinct addresses. -/
-theorem spec_tabS {tsH tsG : List FnTable} {s : State} (h : (signSpec tsH tsG).pre s) :
-    (∃ T ∈ tsH, Abi.tableHeld 64 s.mem (stackArg s 14) (FnTable.words isa s T)) ∧
-      (∃ T ∈ tsG, Abi.tableHeld 64 s.mem (stackArg s 15) (FnTable.words isa s T)) ∧
-      ((tsH.map (fun T : FnTable => T.fns)).flatten ++ (tsG.map (fun T : FnTable => T.fns)).flatten).Pairwise
-        (fun f g => f ≠ g → s.syms f ≠ s.syms g) := by
-  sign_pre at h
-  exact ⟨h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1⟩
-
 /-! ## The working space and the registers the code keeps -/
 
 /-- The working space. -/

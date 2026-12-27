@@ -61,8 +61,8 @@ def cOff : Nat := 2048
 
 /-- The call of `b(eax, ecx, ebx, edi, ebp)`, its arguments pushed last to
 first. -/
-def blkCall (b : Blocks) : Prog isa :=
-  .frame (.push [.ebp, .edi, .ebx, .ecx, .eax]) (.call b.name b.code) (.pop .eax 5)
+def blkCall (b : Blocks) (w : Reg := .ebp) : Prog isa :=
+  .frame (.push [w, .edi, .ebx, .ecx, .eax]) (.call b.name b.code) (.pop .eax 5)
 
 /-- The arguments of the block function: the schedule and the rounds (our
 stack arguments 0 and 1), the block at `esi`, `n = 1`, and the working space

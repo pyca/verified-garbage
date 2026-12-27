@@ -265,7 +265,7 @@ section
 
 As on PPC64LE (`Proof/Dsa/PPC64LE/Sign/S.lean`).
 
-* `qmont28_ok`: verification's `qmont_ok` for any of the 28 arrays, as
+* `qmont28C_ok`: a Montgomery product modulo `q` of any of the 28 arrays, as
   `sValue` multiplies by r in array 25;
 * `sValue_ok`: in the Q space, with q in array 0, w in array 4, `R² mod q` in
   array 24 and r in array 25, `w (z + x r) mod q` into array 6 (z the digest's
@@ -279,31 +279,6 @@ namespace VG.Proof.Dsa.RISCV64
 open VG VG.RISCV64 VG.RISCV64.RegUpd VG.Proof.Mont VG.Proof.Bignum.RISCV64
 open VG.Impl.Bignum VG.Impl.Bignum.RISCV64 VG.Impl.Dsa.RISCV64 VG.Impl.Dsa.RISCV64.Sign
 open VG.Proof.Bignum (slot)
-
-/-- `montOp o a b` in the Q space, for `o` among 5 and 6 and any arrays `a`
-and `b`, `[b] < q`. -/
-theorem qmont28_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (h : QS s L key sig) (hi : QInv s L)
-    {o a b : Nat} (ho : o = 5 ∨ o = 6) (ha : a < 28) (ha2 : a ≠ 2) (hb : b < 28) (hb2 : b ≠ 2)
-    (hB : arrQ s.mem L b < arrQ s.mem L 0) :
-    WP isa (PublicChecked.montOp o a b) s fun t =>
-      (QS t L key sig ∧ QInv t L ∧ arrQ t.mem L o < arrQ s.mem L 0 ∧
-        arrQ t.mem L o * 2 ^ (64 * L.wq) % arrQ s.mem L 0 = arrQ s.mem L a * arrQ s.mem L b % arrQ s.mem L 0 ∧
-        (∀ j < 28, j ≠ 2 → j ≠ 3 → j ≠ o → arrQ t.mem L j = arrQ s.mem L j) ∧ QArr L s.mem t.mem) ∧
-        Keep Pub.montRegs s t := by
-  have e := h.inq.env
-  have hwq := hL.wq_ge
-  have hqs := hL.qslot
-  obtain hn : L.Q.toNat + slot L.wq 28 ≤ 2 ^ 64 := by have := e.hs.nowrap; omega_using [hqs, this]
-  refine WP.mono (Pub.montOpN_ok e.hs (n := 28) (by decide) (by omega_using [ho]) ha hb (by omega_using [ho]) (by omega_using [ho]) ha2 hb2 e.w2
-    (by omega_using [hwq]) e.hZ e.a7 e.s5 e.t0 hi hB) fun t ⟨⟨lt, eq, ar⟩, k⟩ => ?_
-  obtain qa : QArr L s.mem t.mem := arrays_qarr ar (by
-    intro k hk; simp only [List.mem_cons, List.not_mem_nil, or_false] at hk; omega_using [ho, hk])
-  refine ⟨⟨h.step k (qa.body hL), ?_, lt, eq, fun j hj h2 h3 ho' => arrays_val ar hj (by
-    intro k hk; simp only [List.mem_cons, List.not_mem_nil, or_false] at hk; omega_using [h2, h3, ho', hk]) hn, qa⟩, k⟩
-  show ((word t.mem L.Q (slot L.wq 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0
-  rw [arrays_word0 ar (by intro k hk; simp only [List.mem_cons, List.not_mem_nil, or_false] at hk; omega_using [ho, hk]) hn,
-    k.gpr (by decide)]
-  exact hi
 
 /-! ## The arrays a step keeps -/
 
@@ -369,7 +344,7 @@ theorem QInv.keepW {s t : State} {L : Lay} (hi : QInv s L) (hw : word t.mem L.Q 
 
 /-! ## s -/
 
-/-- `qmont28_ok` by a call of `vg_bignum_mont_tail`, which writes `ra`. -/
+/-- A Montgomery product modulo `q` by a call of `vg_bignum_mont_tail`, which writes `ra`. -/
 theorem qmont28C_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (h : QS s L key sig) (hi : QInv s L)
     {o a b : Nat} (ho : o = 5 ∨ o = 6) (ha : a < 28) (ha2 : a ≠ 2) (hb : b < 28) (hb2 : b ≠ 2)
     (hB : arrQ s.mem L b < arrQ s.mem L 0) :

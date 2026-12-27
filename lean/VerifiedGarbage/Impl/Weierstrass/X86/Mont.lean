@@ -36,13 +36,12 @@ modulus is in the code (immediates), so it is not stored.
   `ecx` and `edx` (`chainP`), then a conditional subtraction (the sum) or
   addition of `m` under the mask of the borrow (the difference) into
   `[o]`. Only `eax`, `ecx`, `edx` and `ebx`, which holds `ws`, are
-  written; modulo P-256's `p`, whose code needs `ebx`, `ebp` holds `ws`
-  (`asBase`). What they write but `eax`, `ecx` and `edx` is saved in the own
-  working space.
+  written, and `ebx` is saved in the own working space.
 
 The conditional subtraction selects the number or its difference with `m`
 (`diffsI`, `maskTop`, `selectsP`), but modulo P-256's `p`, whose words are 0, 1
-and -1, subtracts `m` under the mask, from registers (`maskedOut`).
+and -1, subtracts `m` under the mask (`maskedOut`), its word 1 as the mask's
+low bit, which `maskBit` keeps in the temporary area.
 
 The functions never write `esi` or `edi` but to restore them before any
 store at an address that depends on an offset (`o`): every other store is at
@@ -219,19 +218,25 @@ def cmpI (m src N : Nat) (b : Reg := .ebp) : List Instr :=
   (List.range N).flatMap fun j =>
     [.mov .eax (.mem (bp (src + 4 * j) b)), .alu (if j = 0 then .sub else .sbb) .eax (.imm (mw m j))]
 
-/-- Word `j` of `m` (0, -1 or 1) under the mask `eax`, where `ebx` is its low
-bit. -/
-def maskSrc (m j : Nat) : Src :=
-  if mw m j = 0 then .imm 0 else if mw m j = -1 then .reg .eax else .reg .ebx
+/-- Where `maskBit` keeps the low bit of the mask: the first word of the
+temporary area, which the conditional subtraction modulo P-256's `p` does not
+use otherwise. -/
+def bitAt (k : Nat) : Nat := tmpAt k
 
-/-- `ebx`, the low bit of the mask `eax`. -/
-def maskBit : List Instr := [.mov .ebx (.reg .eax), .alu .and .ebx (.imm 1)]
+/-- Word `j` of `m` (0, -1 or 1) under the mask `eax`, where `[ebp + bitAt k]`
+is its low bit. -/
+def maskSrc (k m j : Nat) (b : Reg := .ebp) : Src :=
+  if mw m j = 0 then .imm 0 else if mw m j = -1 then .reg .eax else .mem (bp (bitAt k) b)
+
+/-- `[ebp + bitAt k]`, the low bit of the mask `eax`, through `edx`. -/
+def maskBit (k : Nat) (b : Reg := .ebp) : List Instr :=
+  [.mov .edx (.reg .eax), .alu .and .edx (.imm 1), .store (bp (bitAt k) b) .edx]
 
 /-- `[ecx] = [ebp + src]` plus or minus `m` under the mask `eax` (`maskBit`
 before), `N` words, through `edx`. -/
-def maskedOut (op op' : AluOp) (m src N : Nat) (b : Reg := .ebp) : List Instr :=
+def maskedOut (op op' : AluOp) (k m src N : Nat) (b : Reg := .ebp) : List Instr :=
   (List.range N).flatMap fun j =>
-    [.mov .edx (.mem (bp (src + 4 * j) b)), .alu (if j = 0 then op else op') .edx (maskSrc m j),
+    [.mov .edx (.mem (bp (src + 4 * j) b)), .alu (if j = 0 then op else op') .edx (maskSrc k m j b),
       .store (at_ .ecx (4 * j)) .edx]
 
 /-- P-256's field, whose modulus has words 0, 1 and -1 only. -/
@@ -247,7 +252,7 @@ def csubHead (k m src : Nat) (b : Reg := .ebp) : List Instr :=
 the difference `diffsI` left, selected, or, modulo P-256's `p`, its
 subtraction under the mask. -/
 def csubSel (k m src : Nat) (b : Reg := .ebp) : List Instr :=
-  if p256Field k m then maskBit ++ maskedOut .sub .sbb m src (2 * k) b else selectsP src (tmpAt k) (2 * k) b
+  if p256Field k m then maskBit k b ++ maskedOut .sub .sbb k m src (2 * k) b else selectsP src (tmpAt k) (2 * k) b
 
 /-- The number below `2m` at `[ebp + src]` reduced modulo `m` into `[ecx]`
 (`ecx = ws + o`, formed after the mask), with `rest` (restoring registers
@@ -566,10 +571,6 @@ def mulFn (k m : Nat) : Prog isa :=
   | some c => mulFnW c k m
   | none => mulFnI k m
 
-/-- The register that holds `ws` in `add` and `sub`: `ebx`, but modulo
-P-256's `p`, whose code uses `ebx` (`maskBit`), `ebp`. -/
-def asBase (k m : Nat) : Reg := if p256Field k m then .ebp else .ebx
-
 /-- The entry of `add` and `sub`: `b` saved, `b = ws`, `ecx = ws + a`,
 `edx = ws + b`. -/
 def asEntry (k : Nat) (b : Reg) : List Instr :=
@@ -584,20 +585,15 @@ def chainP (op op' : AluOp) (acc N : Nat) (b : Reg := .ebp) : List Instr :=
     [.mov .eax (.mem (at_ .ecx (4 * j))), .alu (if j = 0 then op else op') .eax (.mem (at_ .edx (4 * j))),
       .store (bp (acc + 4 * j) b) .eax]
 
-/-- `ebx` saved, for the code that uses it. -/
-def saveB (k m : Nat) : List Instr := if p256Field k m then [.store (bp (saveAt k)) .ebx] else []
-
-/-- What `add` and `sub` changed restored: the register that held `ws`, and
-`ebx` if it was saved. -/
-def restoreP (k m : Nat) : List Instr :=
-  if p256Field k m then restoreBP k else [.mov (asBase k m) (.mem (bp (saveAt k + 12) (asBase k m)))]
+/-- `ebx`, which held `ws` in `add` and `sub`, restored. -/
+def restoreP (k : Nat) : List Instr := [.mov .ebx (.mem (bp (saveAt k + 12) .ebx))]
 
 /-- `vg_<curve>_add_mod_<p|n>`: the sum and its carry word, then the
 conditional subtraction. -/
 def addFn (k m : Nat) : Prog isa :=
-  .block (asEntry k (asBase k m) ++ saveB k m ++ chainP .add .adc (own k) (2 * k) (asBase k m) ++
-    [.mov .eax (.imm 0), .alu .adc .eax (.imm 0), .store (bp (own k + 4 * (2 * k)) (asBase k m)) .eax] ++
-    csubOut k m (own k) [] (asBase k m) ++ restoreP k m)
+  .block (asEntry k .ebx ++ chainP .add .adc (own k) (2 * k) .ebx ++
+    [.mov .eax (.imm 0), .alu .adc .eax (.imm 0), .store (bp (own k + 4 * (2 * k)) .ebx) .eax] ++
+    csubOut k m (own k) [] .ebx ++ restoreP k)
 
 /-- `[ebp + tmp] = m` masked with `eax`, `N` words, through `edx`. -/
 def maskedI (m tmp N : Nat) (b : Reg := .ebp) : List Instr :=
@@ -612,14 +608,14 @@ def addOut (src tmp N : Nat) (b : Reg := .ebp) : List Instr :=
 
 /-- The difference at `[ebp + own]` plus `m` under the mask `eax`, into `[o]`. -/
 def caddOut (k m : Nat) (b : Reg := .ebp) : List Instr :=
-  if p256Field k m then outPtr b ++ maskBit ++ maskedOut .add .adc m (own k) (2 * k) b
+  if p256Field k m then outPtr b ++ maskBit k b ++ maskedOut .add .adc k m (own k) (2 * k) b
   else maskedI m (tmpAt k) (2 * k) b ++ outPtr b ++ addOut (own k) (tmpAt k) (2 * k) b
 
 /-- `vg_<curve>_sub_mod_<p|n>`: the difference, and `m` added under the mask
 of its borrow, into `[o]`. -/
 def subFn (k m : Nat) : Prog isa :=
-  .block (asEntry k (asBase k m) ++ saveB k m ++ chainP .sub .sbb (own k) (2 * k) (asBase k m) ++
-    [.alu .sbb .eax (.reg .eax)] ++ caddOut k m (asBase k m) ++ restoreP k m)
+  .block (asEntry k .ebx ++ chainP .sub .sbb (own k) (2 * k) .ebx ++
+    [.alu .sbb .eax (.reg .eax)] ++ caddOut k m .ebx ++ restoreP k)
 
 /-! ## Calls of the functions -/
 

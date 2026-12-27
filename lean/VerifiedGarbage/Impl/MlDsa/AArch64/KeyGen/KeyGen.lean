@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Frag
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentRejTwo
+public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.Impl.MlKem.AArch64.KeyGen
 
@@ -22,18 +23,19 @@ at 896 (`oKL`); `ξ` at 904 (`oXI`); `(ρ, ρ′, K)` at 1024 (`oHX`, 128 bytes)
 (`oSB`, 66 bytes); the seeds of a sampler of several polynomials at 1408 (`oSA4`, 34 or
 66 bytes each); the working space of the primitives at 2048 (2048 bytes), and of
 the sampler of `s₁ ‖ s₂` (`OptimizedSecrets.lean`);
-polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]` is polynomial
-`rℓ + s`, `s₁[j]` (then `ŝ₁[j]`) polynomial `kℓ + j`, `s₂[i]` polynomial
-`kℓ + ℓ + i`, and `t` the one after them; and those samplers' working
+polynomials of 1024 bytes from 4096 (`oP j`): `s₁[j]` (then `ŝ₁[j]`) is polynomial
+`j`, `s₂[i]` polynomial `ℓ + i`, `t` the one after them, and then at most 14
+entries of `Â`, from the first of the next row (`wP`); and those samplers' working
 space after that (`oR4`, 8 KiB).
 
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
 2. `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)` (`ExpandS`), `BitPack`ed to `sk`;
    `ρ` to `pk`, and `ρ` and `K` to `sk`; `ŝ₁ = NTT(s₁)`.
 3. `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` (`ExpandA`): the first entries three per
-   call of a sampler, then the others two at a time, by the plan of the
-   parameter set (`plan`), while the same call absorbs blocks of `pk` for
-   `tr = H(pk, 64)`. After each call, `x24 ← x24 ∧ result`. A failed
+   call of a sampler, then the others two at a time, while the same call absorbs
+   blocks of `pk` for `tr = H(pk, 64)`; between the calls, the rows (step 4) whose
+   entries are there, by the plan of the parameter set (`plan`), after which the
+   entries left move to the start (`shift`). After each call, `x24 ← x24 ∧ result`. A failed
    sampler of `Â`'s entries has its polynomials zeroed (`maskPub`, which
    branches on the sampler's public result), and that of `s₁ ‖ s₂` gives small
    polynomials whatever it returns, so that every polynomial is reduced, and small.
@@ -75,14 +77,15 @@ def oSS : Nat := 2048
 /-- Polynomial `j`. -/
 def oP (j : Nat) : Nat := 4096 + 1024 * j
 
-/-- `Â[r, s]`, entry `e = rℓ + s`. -/
-abbrev aP (e : Nat) : Ptr := sc (oP e)
+/-- Polynomial `j`, as a pointer. -/
+abbrev aP (j : Nat) : Ptr := sc (oP j)
 /-- `s₁ ‖ s₂`, entry `r`. -/
-abbrev sP (p : Params) (r : Nat) : Ptr := sc (oP (p.k * p.ℓ + r))
-abbrev tP (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k))
-
-/-- The eight KiB of scratch of the samplers of several polynomials follow the live polynomials. -/
-def oR4 (p : Params) : Nat := oP (p.k*p.ℓ+p.ℓ+p.k+1)
+abbrev sP (r : Nat) : Ptr := sc (oP r)
+abbrev tP (p : Params) : Ptr := sc (oP (p.ℓ + p.k))
+/-- `Â[r, s]`, entry `e = rℓ + s`, once `r₀` rows are done: entry `ℓr₀` is the first after `t`. -/
+def wP (p : Params) (r₀ e : Nat) : Ptr := sc (oP (p.ℓ + p.k + 1 + (e - p.ℓ * r₀)))
+/-- The eight KiB of scratch of the samplers of several polynomials, after 14 entries of `Â`. -/
+def oR4 (p : Params) : Nat := oP (p.ℓ + p.k + 15)
 
 /-- The state of the public key's hash while entries of `Â` are sampled: in the samplers' scratch, where
 `vg_mldsa_rej_ntt_poly2_absorb` keeps it. -/
@@ -103,26 +106,15 @@ def seedsWith (p : Params) : Prog isa :=
       (.block (copy32 .x26 oHX .x26 oSA ++ copy32 .x26 (oHX + 32) .x26 oSB ++
         copy32 .x26 (oHX + 64) .x26 (oSB + 32) ++ setB (sc (oSB + 65)) 0)))
 
-/-- `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`. -/
-def expA (P : Prims) (p : Params) (e : Nat) : Prog isa :=
-  .seq (.block (setB (sc (oSA + 32)) (e % p.ℓ) ++ setB (sc (oSA + 33)) (e / p.ℓ)))
-    (sampled (rejNttAt P (sc oSS) (sc oSA) (aP e)) (aP e))
-
 /-- Copy rho to one 34-byte seed, allowing the unaligned seed stride. -/
 def copySeed (j : Nat) : List Instr :=
   lea .x10 .x26 (oSA4+34*j) ++ Impl.MlKem.AArch64.copy32 .x26 oSA .x10 0
 
-/-- Entries `3g`, `3g + 1` and `3g + 2` of `Â`, with the sampler's working space at `r4`. -/
-def expA3 (P : Prims) (p : Params) (g : Nat) (r4 : Nat := oR4 p) : Prog isa :=
-  .seq (setIdx3 p.ℓ (3*g))
-    (.seq (rej3At P (sc r4) (sc oSA4) (aP (3*g)))
-      (.seq (.block and24) (mask3 (aP (3*g)))))
-
-/-- `Â`, three entries at a time (with their sampler's working space at `r4`), and the entries left
-one at a time. -/
-def expAll (P : Prims) (p : Params) (r4 : Nat := oR4 p) : Prog isa :=
-  .seq (.block ((List.range 3).flatMap copySeed)) (.seq (seqR (expA3 P p (r4 := r4)) 0 (p.k*p.ℓ/3))
-    (seqR (expA P p) (3*(p.k*p.ℓ/3)) (p.k*p.ℓ%3)))
+/-- Entries `e`, `e + 1` and `e + 2` of `Â`, once `r₀` rows are done. -/
+def expA3 (P : Prims) (p : Params) (r₀ e : Nat) : Prog isa :=
+  .seq (setIdx3 p.ℓ e)
+    (.seq (rej3At P (sc (oR4 p)) (sc oSA4) (wP p r₀ e))
+      (.seq (.block and24) (mask3 (wP p r₀ e))))
 
 /-- `ρ` to `pk` and `sk`, and `K` to `sk`. -/
 def copies : List Instr :=
@@ -130,33 +122,62 @@ def copies : List Instr :=
 
 /-! ## `Â` beside the hash of `pk` -/
 
-/-- Entries `e` and `e + 1` of `Â`, and blocks `d, …, d + n - 1` of `pk` absorbed. -/
-def expA2 (P : Prims) (p : Params) (e d n : Nat) : Prog isa :=
+/-- Entries `e` and `e + 1` of `Â`, once `r₀` rows are done, and blocks `d, …, d + n - 1` of `pk` absorbed. -/
+def expA2 (P : Prims) (p : Params) (r₀ e d n : Nat) : Prog isa :=
   .seq (setIdx3 p.ℓ e)
-    (.seq (rej2AbsorbAt P (sc (oR4 p)) (sc oSA4) (aP e) (.x25, 136*d) n)
-      (.seq (.block and24) (maskPub (aP e) 512)))
+    (.seq (rej2AbsorbAt P (sc (oR4 p)) (sc oSA4) (wP p r₀ e) (.x25, 136*d) n)
+      (.seq (.block and24) (maskPub (wP p r₀ e) 512)))
 
-/-- A step of the schedule: entries `e` and `e + 1` of `Â` beside `blocks` blocks of `pk`, then `rows` rows. -/
+/-- What a call of a sampler does. -/
+inductive Batch.Kind where
+  /-- Three entries. -/
+  | three
+  /-- Two entries, beside `m` blocks of `pk`. -/
+  | two (m : Nat)
+
+/-- The number of entries. -/
+def Batch.Kind.num : Batch.Kind → Nat
+  | .three => 3
+  | .two _ => 2
+
+/-- The number of blocks of `pk`. -/
+def Batch.Kind.blocks : Batch.Kind → Nat
+  | .three => 0
+  | .two m => m
+
+/-- A step of the schedule: a call of a sampler, for the entries that follow, and then `n` rows. -/
 structure Batch where
-  e : Nat
-  blocks : Nat
-  rows : Nat
+  kind : Batch.Kind
+  n : Nat
 
-/-- When the entries of `Â` are sampled: the first `3 triples`, three at a time; then, after the first
-`rows` rows, those of each batch. -/
+/-- When the entries of `Â` are sampled: in the batches `first`, before the hash of `pk` starts, and then in
+those of `hash`. -/
 structure Plan where
-  triples : Nat
-  rows : Nat
-  batches : List Batch
+  first : List Batch
+  hash : List Batch
 
-/-- The schedule of a parameter set. -/
+/-- `m` calls for three entries each, and then `n` rows. -/
+def threes (m n : Nat) : List Batch := List.replicate (m - 1) ⟨.three, 0⟩ ++ [⟨.three, n⟩]
+
+/-- The schedule of a parameter set, in which there are never more than 14 entries. -/
 def plan (p : Params) : Plan :=
-  if p.ℓ = 4 then ⟨4, 3, [⟨12, 5, 0⟩, ⟨14, 2, 1⟩]⟩
-  else if p.ℓ = 5 then ⟨8, 4, [⟨24, 5, 1⟩, ⟨26, 5, 0⟩, ⟨28, 2, 1⟩]⟩
-  else ⟨16, 6, [⟨48, 5, 1⟩, ⟨50, 5, 0⟩, ⟨52, 5, 0⟩, ⟨54, 1, 1⟩]⟩
+  if p.ℓ = 4 then ⟨threes 4 3, [⟨.two 5, 0⟩, ⟨.two 2, 1⟩]⟩
+  else if p.ℓ = 5 then ⟨threes 4 2 ++ threes 4 2, [⟨.two 5, 1⟩, ⟨.two 5, 0⟩, ⟨.two 2, 1⟩]⟩
+  else ⟨threes 3 1 ++ threes 4 2 ++ threes 3 1 ++ threes 4 2 ++ threes 2 0,
+    [⟨.two 5, 1⟩, ⟨.two 5, 0⟩, ⟨.two 5, 0⟩, ⟨.two 1, 1⟩]⟩
 
 /-- The blocks of `pk` that the batches absorb. -/
-def planBlocks (p : Params) : Nat := ((plan p).batches.map (·.blocks)).sum
+def planBlocks (p : Params) : Nat := ((plan p).hash.map (·.kind.blocks)).sum
+
+/-- The entries of `Â` of a batch, from entry `e`, once `r₀` rows are done and `d` blocks of `pk` absorbed. -/
+def expB (P : Prims) (p : Params) (r₀ e d : Nat) : Batch.Kind → Prog isa
+  | .three => expA3 P p r₀ e
+  | .two m => expA2 P p r₀ e d m
+
+/-- After rows `r, …, r + n - 1`: the entries from row `r + n` on, up to entry `e`, to where those of row `r` were. -/
+def shift (p : Params) (r n e : Nat) : Prog isa :=
+  if n = 0 ∨ e = p.ℓ * (r + n) then .block []
+  else PreparedKey.copy (wP p r (p.ℓ * r)) (wP p r (p.ℓ * (r + n))) (1024 * (e - p.ℓ * (r + n)))
 
 /-- No blocks of `pk` absorbed. -/
 def trStart (p : Params) : List Instr :=

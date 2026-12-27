@@ -11,8 +11,8 @@ vg_md5_compress:
 	mov DWORD PTR [eax+8], edi
 	mov DWORD PTR [eax+12], ebp
 	mov esi, DWORD PTR [esp+8]
-	mov ebp, DWORD PTR [esp+12]
-	test ebp, ebp
+	mov eax, DWORD PTR [esp+12]
+	test eax, eax
 	je 20f
 21:
 	mov edi, DWORD PTR [esp+4]
@@ -622,7 +622,10 @@ vg_md5_compress:
 	mov DWORD PTR [edi+8], ecx
 	mov DWORD PTR [edi+12], edx
 	add esi, 64
-	sub ebp, 1
+	mov edi, DWORD PTR [esp+12]
+	ror edi, 26
+	add edi, DWORD PTR [esp+8]
+	cmp esi, edi
 	jne 21b
 20:
 	mov eax, DWORD PTR [esp+16]

@@ -63,9 +63,9 @@ abbrev scrLen (p : Params) : Nat := scratchWords p * 8
 /-- The size of `scratch`, in bytes. -/
 abbrev kgLen (p : Params) : Nat := keyGenScratchWords p * 8
 
-theorem PFacts.scr {p : Params} (hF : PFacts p) : 1024 * (p.k * p.ℓ + p.ℓ + p.k + 3) + 15360 ≤ kgLen p ∧
+theorem PFacts.scr {p : Params} (hF : PFacts p) : 1024 * (p.k + p.ℓ + 27) ≤ kgLen p ∧
     kgLen p < 2 ^ 32 := by
-  have := hF.k; have := hF.l; have := hF.kl
+  have := hF.k; have := hF.l; have := hF.kl; have := Nat.mul_le_mul hF.k.1 hF.l.1
   simp only [kgLen, keyGenScratchWords]; omega_arith
 
 theorem PFacts.lens {p : Params} (hF : PFacts p) : p.pkLen < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧ oT0 p + 416 * p.k ≤ p.skLen := by
@@ -171,15 +171,15 @@ syntax "lsep " term:max (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic
 macro_rules
   | `(tactic| lsep $hF) => `(tactic| lsep $hF [])
   | `(tactic| lsep $hF [$ls,*]) => `(tactic| plain_simp_names (
-                       have := ($hF).k; have := ($hF).l; have := ($hF).kl; have := ($hF).scr; have := ($hF).lens
+                       have := ($hF).k; have := ($hF).l; have := ($hF).scr; have := ($hF).lens
                        have := ($hF).eta; have := ($hF).pk; have := ($hF).sk
                        try dsimp only [$ls,*]
-                       try dsimp only [sepB, sepAll, inB, tri, ix, aP, sP, tP, t1P, t0P, sc, oP, oSS, oKL, oHX, oSA, oSB, oT0]
+                       try dsimp only [sepB, sepAll, inB, tri, ix, wP, sP, tP, t1P, t0P, sc, oP, oSS, oKL, oHX, oSA, oSB, oT0]
                        set_option linter.unusedSimpArgs false in
                        simp (config := { decide := true }) only [sepB, sepAll, inB, lay_sizes, List.getD_cons_zero,
                          List.getD_cons_succ, List.length_cons, List.length_nil, List.all_cons, List.all_nil, tri, ix,
                          Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, Bool.and_true, Bool.true_and,
-                         true_and, and_true, true_or, or_true, Nat.zero_add, oP, oSS, oKL, oHX, oSA, oSB, oT0, aP, sP, tP, t1P, t0P,
+                         true_and, and_true, true_or, or_true, Nat.zero_add, oP, oSS, oKL, oHX, oSA, oSB, oT0, wP, sP, tP, t1P, t0P,
                          sc, false_or, or_false, decide_eq_true_iff, $ls,*]
                        and_intros <;> omega_arith))
 

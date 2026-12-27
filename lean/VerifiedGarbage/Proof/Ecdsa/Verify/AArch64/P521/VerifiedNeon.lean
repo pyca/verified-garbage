@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointVerified
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
+import VerifiedGarbage.Proof.Fe58.AArch64.Neon.Lit
+meta import VerifiedGarbage.Proof.Fe58.AArch64.Neon.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.LitNeon

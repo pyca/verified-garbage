@@ -22,8 +22,6 @@ vg_mlkem1024_compress_encode:
 	add eax, 261888
 	shr eax, 19
 	and eax, 2047
-	mov ebp, eax
-	shr ebp, 10
 	mov ebx, eax
 	and ebx, 1023
 	mov eax, DWORD PTR [esi+4]
@@ -75,7 +73,14 @@ vg_mlkem1024_compress_encode:
 	ror ebx, 21
 	add ebx, eax
 	ror ebx, 31
-	add ebx, ebp
+	mov eax, DWORD PTR [esi+8]
+	mov edx, 322542
+	mul edx
+	add eax, 261888
+	shr eax, 19
+	and eax, 2047
+	shr eax, 10
+	add ebx, eax
 	mov eax, ebx
 	mov BYTE PTR [edi+4], al
 	shr eax, 8
@@ -84,14 +89,6 @@ vg_mlkem1024_compress_encode:
 	mov BYTE PTR [edi+6], al
 	shr eax, 8
 	mov BYTE PTR [edi+7], al
-	mov eax, DWORD PTR [esi+20]
-	mov edx, 322542
-	mul edx
-	add eax, 261888
-	shr eax, 19
-	and eax, 2047
-	shr eax, 9
-	mov ebp, eax
 	mov eax, DWORD PTR [esi+28]
 	mov edx, 322542
 	mul edx
@@ -108,7 +105,14 @@ vg_mlkem1024_compress_encode:
 	ror ebx, 21
 	add ebx, eax
 	ror ebx, 30
-	add ebx, ebp
+	mov eax, DWORD PTR [esi+20]
+	mov edx, 322542
+	mul edx
+	add eax, 261888
+	shr eax, 19
+	and eax, 2047
+	shr eax, 9
+	add ebx, eax
 	mov eax, ebx
 	mov BYTE PTR [edi+8], al
 	shr eax, 8
@@ -123,14 +127,6 @@ vg_mlkem1024_compress_encode:
 20:
 	mov ecx, 32
 23:
-	mov eax, DWORD PTR [esi+28]
-	mov edx, 5040
-	mul edx
-	add eax, 261888
-	shr eax, 19
-	and eax, 31
-	mov ebp, eax
-	ror ebp, 29
 	mov eax, DWORD PTR [esi+24]
 	mov edx, 5040
 	mul edx
@@ -139,8 +135,6 @@ vg_mlkem1024_compress_encode:
 	and eax, 31
 	mov ebx, eax
 	and ebx, 3
-	shr eax, 2
-	add ebp, eax
 	mov eax, DWORD PTR [esi+20]
 	mov edx, 5040
 	mul edx
@@ -197,7 +191,22 @@ vg_mlkem1024_compress_encode:
 	mov BYTE PTR [edi+2], al
 	shr eax, 8
 	mov BYTE PTR [edi+3], al
-	mov eax, ebp
+	mov eax, DWORD PTR [esi+24]
+	mov edx, 5040
+	mul edx
+	add eax, 261888
+	shr eax, 19
+	and eax, 31
+	shr eax, 2
+	mov ebx, eax
+	mov eax, DWORD PTR [esi+28]
+	mov edx, 5040
+	mul edx
+	add eax, 261888
+	shr eax, 19
+	and eax, 31
+	ror eax, 29
+	add eax, ebx
 	mov BYTE PTR [edi+4], al
 	add esi, 32
 	add edi, 5

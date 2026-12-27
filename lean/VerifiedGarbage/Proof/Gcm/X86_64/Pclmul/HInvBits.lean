@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Sse
 import VerifiedGarbage.Proof.Framework.InstancePriority
 import VerifiedGarbage.Proof.Framework.GetElem
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # GHASH with PCLMULQDQ: the bits of `H · x⁻¹`
@@ -69,10 +70,10 @@ theorem mask_eq (h : BitVec 128) :
   rw [e0, e1, e2]
   simp only [dword_ofDwords_0, dword_ofDwords_1, dword_ofDwords_2, dword_ofDwords_3, msb_dword3]
   repeat' split
-  · simp only [XBinOp.eval, dword_ofDwords_0, dword_ofDwords_1, dword_ofDwords_2, dword_ofDwords_3,
+  · simp only [reduceXBinOpEval, dword_ofDwords_0, dword_ofDwords_1, dword_ofDwords_2, dword_ofDwords_3,
       show (1#32 : BitVec 32) + -1 = 0 by rfl, show ofDwords 0 0 0 0 = 0 by rfl]
     rfl
-  · simp only [XBinOp.eval, dword_ofDwords_0, dword_ofDwords_1, dword_ofDwords_2, dword_ofDwords_3,
+  · simp only [reduceXBinOpEval, dword_ofDwords_0, dword_ofDwords_1, dword_ofDwords_2, dword_ofDwords_3,
       show (0#32 : BitVec 32) + -1 = -1 by rfl,
       show ~~~ofDwords (-1) (-1) (-1) (-1) = 0 by rfl]
     rfl

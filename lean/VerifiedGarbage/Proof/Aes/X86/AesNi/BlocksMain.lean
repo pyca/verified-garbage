@@ -469,10 +469,6 @@ theorem keys_of {s₀ s : State} (hp : BPre s₀) (heax : s.gpr .eax = bSchP s�
     rw [ofInt_natCast] at h
     exact h
 
-/-- What encryption needs, from `s₀`. -/
-def KPe (s₀ : State) (s : State) : Prop :=
-  Keys (bRounds s₀) (sch s₀) s ∧ s.gpr .ecx = BitVec.ofNat 32 (bRounds s₀) ∧ s.gpr .eax = bSchP s₀
-
 /-- What decryption needs, from `s₀`. -/
 def KPd (s₀ : State) (s : State) : Prop :=
   DKeys (bRounds s₀) (sch s₀) s ∧ s.gpr .ecx = BitVec.ofNat 32 (bRounds s₀) ∧ s.gpr .eax = bSchP s₀ ∧
@@ -489,11 +485,6 @@ theorem keys_stable {nr : Nat} {w : List Byte} {s₀ s s' : State} (hp : BPre s�
     hf.readW (r := ⟨addr (bSchP s₀) (16 * j), 16⟩) (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact (hp.dSD.sub_left (part_sub_reg hp.fS (by omega_arith))).symm.symm) (by decide)]
-
-theorem kpe_stable {s₀ : State} (hp : BPre s₀) : Stable (KPe s₀) s₀ := fun s s' ⟨hK, hc, ha⟩ hg hrd hwr hf => by
-  obtain hnr : bRounds s₀ ≤ 14 := by rcases hp.rounds with h | h | h <;> omega_arith
-  exact ⟨keys_stable hp hK (by omega_arith) ha (hg _ (by decide) (by decide)) hrd hwr hf,
-    by rw [hg _ (by decide) (by decide), hc], by rw [hg _ (by decide) (by decide), ha]⟩
 
 theorem kpd_stable {s₀ : State} (hp : BPre s₀) : Stable (KPd s₀) s₀ :=
   fun s s' ⟨hK, hc, ha, hd⟩ hg hrd hwr hf => by
@@ -514,12 +505,6 @@ theorem kpd_stable {s₀ : State} (hp : BPre s₀) : Stable (KPd s₀) s₀ :=
     exact ⟨by rw [he, hrd, hwr]; exact hin, by rw [he, hm _ (by omega_arith) (by omega_arith)]; exact hst⟩
   · obtain ⟨hin, hb⟩ := hK.last
     exact ⟨by rw [he, hrd, hwr]; exact hin, by rw [he, hm _ (by omega_arith) (by omega_arith)]; exact hb⟩
-
-theorem aes_blkOk {s₀ : State} (hp : BPre s₀) :
-    BlkOk aes (Spec.Aes.cipher (bRounds s₀) (sch s₀)) (KPe s₀) :=
-  fun rs hrs s ⟨hK, hc, _⟩ => by
-    obtain ⟨hnd, h6⟩ := regs_nodup rs hrs
-    exact aes_ok rs hnd h6 hp.rounds s hK hc
 
 theorem aesDec_blkOk {s₀ : State} (hp : BPre s₀) :
     BlkOk aesDec (Spec.Aes.invCipher (bRounds s₀) (sch s₀)) (KPd s₀) :=
@@ -988,35 +973,6 @@ theorem decryptBlocks_ct : ConstantTime isa (Proof.Aes.blocksX86 Spec.Aes.invCip
     (Proof.Aes.blocksX86 Spec.Aes.invCipher).pub Impl.Aes.X86.AesNi.decryptBlocks :=
   VG.Taint.constantTime (A := sseTaint) blocksτ₀ (fun _ _ h₁ h₂ hp => blocks_agree₀ h₁ h₂ hp)
     (by taint_decide)
-
-theorem encryptBlocks_verified :
-    Verified X86.target Impl.Aes.X86.AesNi.encryptBlocks (Proof.Aes.encryptBlocksRoundsContract X86.abi) :=
-  Verified.of_correct encryptBlocks_correct encryptBlocks_ct
-    (by
-      obtain a0 : arg blocksSat 0 = 0x1000 := by decide
-      obtain a1 : arg blocksSat 1 = 10 := by decide
-      obtain a2 : arg blocksSat 2 = 0x3000 := by decide
-      obtain a3 : arg blocksSat 3 = 0 := by decide
-      obtain a4 : arg blocksSat 4 = 0x4000 := by decide
-      obtain e : argAddr blocksSat 0 = 0x8004 := by decide
-      have esp : blocksSat.gpr .esp = 0x8000 := rfl
-      sig_implies [Proof.Aes.encryptBlocksRoundsContract, Spec.Aes.blocksSig, X86.abi, X86.argSlots,
-        X86.argVal, X86.argBytes, Proof.Aes.blocksX86] [a0, a1, a2, a3, a4, e, esp] using blocksSat)
-
-theorem decryptBlocks_verified :
-    Verified X86.target Impl.Aes.X86.AesNi.decryptBlocks (Proof.Aes.decryptBlocksRoundsContract X86.abi) :=
-  Verified.of_correct decryptBlocks_correct decryptBlocks_ct
-    (by
-      obtain a0 : arg blocksSat 0 = 0x1000 := by decide
-      obtain a1 : arg blocksSat 1 = 10 := by decide
-      obtain a2 : arg blocksSat 2 = 0x3000 := by decide
-      obtain a3 : arg blocksSat 3 = 0 := by decide
-      obtain a4 : arg blocksSat 4 = 0x4000 := by decide
-      obtain e : argAddr blocksSat 0 = 0x8004 := by decide
-      have esp : blocksSat.gpr .esp = 0x8000 := rfl
-      sig_implies [Proof.Aes.decryptBlocksRoundsContract, Spec.Aes.blocksSig, X86.abi, X86.argSlots,
-        X86.argVal, X86.argBytes, Proof.Aes.blocksX86] [a0, a1, a2, a3, a4, e, esp] using blocksSat)
-
 
 /-- `vg_aes_encrypt_blocks_aesni` writes no byte of `scratch`. -/
 theorem encryptBlocks_unwritten (s : State) (hs : (Proof.Aes.blocksX86 Spec.Aes.cipher).pre s)

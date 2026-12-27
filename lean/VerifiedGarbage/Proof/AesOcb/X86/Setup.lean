@@ -65,24 +65,24 @@ theorem setup_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) :
       s₁.wr = s.wr := by
     have hc := E.slots.ctx
     simp only [slotv_eq] at hc
-    exact ⟨_, by grun [E.ebp, L.aW, E.perm.wR, hc], by gmems [], by gregs [hc], fun r h => by gregs [h],
+    exact ⟨_, by grun [E.esi, L.aW, E.perm.wR, hc], by gmems [], by gregs [hc], fun r h => by gregs [h],
       by gmems [], by gmems []⟩
   have E₁ : Env p s₁ := E.keep (by rw [g₁ _ (by decide)]) (by rw [g₁ _ (by decide)]) rd₁ wr₁ m₁
   obtain ⟨s₂, run₂, m₂, g₂, rd₂, wr₂⟩ := dblK_ok L E₁ b₁ (s := 240) (d := ldO) (by decide) (by decide)
-  have E₂ : Env p s₂ := E₁.mut L (by rw [g₂ _ (by decide) (by decide) (by decide), E₁.ebp])
+  have E₂ : Env p s₂ := E₁.mut L (by rw [g₂ _ (by decide) (by decide) (by decide), E₁.esi])
     (by rw [g₂ _ (by decide) (by decide) (by decide), E₁.esp]) rd₂ wr₂
     (frame_toMut (by rw [m₂]; exact dblMem_frame _ _ _ _ _) fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inl (by decide)))
   obtain ⟨s₃, run₃, m₃, g₃, rd₃, wr₃⟩ := dblW_ok L E₂ (s := ldO) (d := l0O) (by decide) (by decide)
     (.inr (.inl (by decide)))
-  have E₃ : Env p s₃ := E₂.mut L (by rw [g₃ _ (by decide) (by decide) (by decide), E₂.ebp])
+  have E₃ : Env p s₃ := E₂.mut L (by rw [g₃ _ (by decide) (by decide) (by decide), E₂.esi])
     (by rw [g₃ _ (by decide) (by decide) (by decide), E₂.esp]) rd₃ wr₃
     (frame_toMut (by rw [m₃]; exact dblMem_frame _ _ _ _ _) fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact inMut_w p (.inl (by decide)))
   obtain ⟨s₄, run₄, m₄, g₄, rd₄, wr₄⟩ : ∃ s₄, runBlock isa (zero4 ckO) s₃ = some s₄ ∧
       s₄.mem = Proof.Cmac.zero4 s₃.mem (w64 p.W + BitVec.ofNat 64 ckO) ∧
       (∀ r, r ≠ .eax → s₄.gpr r = s₃.gpr r) ∧ s₄.rd = s₃.rd ∧ s₄.wr = s₃.wr :=
-    ⟨_, by grun [zero4, E₃.ebp, L.aW, E₃.perm.wW], by gmems []; exact zero4_fold _ _ _, fun r h => by gregs [h],
+    ⟨_, by grun [zero4, E₃.esi, L.aW, E₃.perm.wW], by gmems []; exact zero4_fold _ _ _, fun r h => by gregs [h],
       by gmems [], by gmems []⟩
   refine ⟨s₄, runBlock_app_of (runBlock_app_of (runBlock_app_of run₁ run₂) run₃) run₄, ?_⟩
   have f₄ : Frame [wA p.W] s₃.mem s₄.mem := by rw [m₄]; exact frame_wA (by decide) (Proof.Cmac.frame_store4 _ _ _ _ _)

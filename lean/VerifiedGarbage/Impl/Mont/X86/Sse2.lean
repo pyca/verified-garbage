@@ -85,16 +85,16 @@ def turn (e o y : XReg) (d : Nat) : List Instr :=
   [.movdquLoad e (at_ .esi d), .movdquLoad y (at_ .edi d), .xop (.pshufd o e 0x31), .pmuludq e y,
     .xop (.shift .psrlq y 32), .pmuludq o y] ++ acc e ++ acc o
 
-/-- The pointers up `d` bytes and the count of bytes left, `ebp`, down `d`. -/
+/-- The pointers up `d` bytes and the count of bytes left, `edx`, down `d`. -/
 def adv (d : BitVec 32) : List Instr :=
-  [.alu .add .esi (.imm d), .alu .add .edi (.imm d), .alu .sub .ebp (.imm d)]
+  [.alu .add .esi (.imm d), .alu .add .edi (.imm d), .alu .sub .edx (.imm d)]
 
 /-- Eight products while eight words remain, in two turns whose products
 are left in different registers (`xmm2`, `xmm4`, then `xmm5`, `xmm7`), so
 that a turn's loads do not wait for the products of the turn before; CF
 clear if at least eight more words remain. -/
 def quadBody : List Instr :=
-  turn .xmm2 .xmm4 .xmm3 0 ++ turn .xmm5 .xmm7 .xmm3 16 ++ adv 32 ++ [.alu .cmp .ebp (.imm 32)]
+  turn .xmm2 .xmm4 .xmm3 0 ++ turn .xmm5 .xmm7 .xmm3 16 ++ adv 32 ++ [.alu .cmp .edx (.imm 32)]
 
 /-- Four products more. -/
 def quadLast : List Instr := turn .xmm2 .xmm4 .xmm3 0 ++ adv 16
@@ -113,18 +113,18 @@ def single : List Instr :=
   [.mov .eax (.mem (at_ .esi 0)), .xop (.movd .xmm7 .eax), .mov .eax (.mem (at_ .edi 0)), .xop (.movd .xmm3 .eax),
     .pmuludq .xmm7 .xmm3] ++ acc .xmm7
 
-/-- `Σ X_j Y_j` for `j` below `ebp / 4`, into the sums, for `esi` at `X` and
+/-- `Σ X_j Y_j` for `j` below `edx / 4`, into the sums, for `esi` at `X` and
 `edi` at `Y`: eight products at a time while eight words remain, then four,
 two and one. Only the count, not a pointer, controls the loops. Uses `eax`,
-`esi`, `edi` and `ebp`, and `xmm2` to `xmm5` and `xmm7`. -/
+`esi`, `edi` and `edx`, and `xmm2` to `xmm5` and `xmm7`. -/
 def dot : Prog isa := seqs [
-  .block [.alu .cmp .ebp (.imm 32)],
+  .block [.alu .cmp .edx (.imm 32)],
   .ite .ae (.loop (.block quadBody) .ae) (.block []),
-  .block [.alu .cmp .ebp (.imm 16)],
+  .block [.alu .cmp .edx (.imm 16)],
   .ite .b (.block []) (.block quadLast),
-  .block [.alu .cmp .ebp (.imm 8)],
+  .block [.alu .cmp .edx (.imm 8)],
   .ite .ae (.block pair) (.block []),
-  .block [.alu .cmp .ebp (.imm 4)],
+  .block [.alu .cmp .edx (.imm 4)],
   .ite .ae (.block single) (.block [])]
 
 /-- A parameter's value into `r`. -/
@@ -163,10 +163,10 @@ def diag : Prog isa := .seq
       .mov .eax (.mem (at_ .esi 0)), .xop (.movd .xmm2 .eax), .pmuludq .xmm2 .xmm2] ++ acc .xmm2))
     (.block []))
 
-/-- `ebp = 4 (2 N - 1 - k)`, the products from `k = N` on; `eax = 4 N`. -/
+/-- `edx = 4 (2 N - 1 - k)`, the products from `k = N` on; `eax = 4 N`. -/
 def lenHigh : List Instr :=
-  [.mov .eax (.mem (kp pN4)), .mov .ebp (.reg .eax), .alu .add .ebp (.reg .eax), .alu .sub .ebp (.imm 4),
-    .alu .sub .ebp (.reg .ecx)]
+  [.mov .eax (.mem (kp pN4)), .mov .edx (.reg .eax), .alu .add .edx (.reg .eax), .alu .sub .edx (.imm 4),
+    .alu .sub .edx (.reg .ecx)]
 
 /-- The products of `A` and `B` (`sq = false`) or a square's (`sq`: those
 with `i < k - i`, doubled, and the diagonal), while `k < N` (`hi = false`)
@@ -174,8 +174,8 @@ or from `k = N` on (`hi`). -/
 def input (sq hi : Bool) : Prog isa :=
   match sq, hi with
   | false, false => .seq
-    (.block ([.mov .ebp (.reg .ecx), .alu .add .ebp (.imm 4)] ++ ldW .esi 0 2 ++
-      [.alu .sub .esi (.reg .ebp)] ++ ld pB .edi))
+    (.block ([.mov .edx (.reg .ecx), .alu .add .edx (.imm 4)] ++ ldW .esi 0 2 ++
+      [.alu .sub .esi (.reg .edx)] ++ ld pB .edi))
     dot
   | false, true => .seq
     (.block (lenHigh ++ ldW .esi 0 1 ++ ld pB .edi ++
@@ -183,9 +183,9 @@ def input (sq hi : Bool) : Prog isa :=
     dot
   | true, hi => seqs [
     .block (endHalf ++ (if hi then
-        [.mov .eax (.mem (kp pN4)), .mov .ebp (.reg .ebx), .alu .add .ebp (.reg .eax), .alu .sub .ebp (.reg .ecx),
-          .alu .sub .ebp (.imm 4)]
-      else [.mov .ebp (.reg .ebx)]) ++
+        [.mov .eax (.mem (kp pN4)), .mov .edx (.reg .ebx), .alu .add .edx (.reg .eax), .alu .sub .edx (.reg .ecx),
+          .alu .sub .edx (.imm 4)]
+      else [.mov .edx (.reg .ebx)]) ++
       ldW .esi 0 2 ++ [.alu .sub .esi (.reg .ebx)] ++ ld pA .edi ++
       [.alu .add .edi (.reg .ecx), .alu .add .edi (.imm 4), .alu .sub .edi (.reg .ebx)]),
     dot,
@@ -208,8 +208,8 @@ def reduce (hi : Bool) : Prog isa :=
       [.alu .add .edi (.reg .ecx), .alu .add .edi (.imm 4), .alu .sub .edi (.reg .eax)]))
     dot
   else seqs [
-    .block [.mov .ebp (.reg .ecx), .alu .sub .ebp (.imm 8)],
-    .ite .ae (.block []) (.block [.mov .ebp (.imm 0)]),
+    .block [.mov .edx (.reg .ecx), .alu .sub .edx (.imm 8)],
+    .ite .ae (.block []) (.block [.mov .edx (.imm 0)]),
     .block (ldW .esi 8 1 ++ [.alu .sub .esi (.reg .ecx)] ++ ld pM .edi ++ [.alu .add .edi (.imm 12)]),
     dot,
     modWords,
@@ -290,19 +290,20 @@ def columns : Prog isa := seqs [
 /-- The frame's parameter `i` outside the MCDT frame. -/
 def op (i : Nat) : MemOp := prm 0 i
 
-/-- `ebp` at the end of `T`, the result's `N` words in reverse at `S + 24`,
-and `ebx` at `A'`, no longer needed. -/
+/-- `edi` at `S + 4 N`, 24 bytes below the end of `T`, the result's `N`
+words in reverse at `S + 24`, and `ebx` at `A'`, no longer needed, from `T`'s
+end. -/
 def ptrs : List Instr :=
-  [.mov .ebp (.mem (op pS)), .alu .add .ebp (.imm (BitVec.ofNat 32 offW)), .mov .eax (.mem (op pN4)),
-    .alu .add .ebp (.reg .eax), .mov .ebx (.reg .ebp)]
+  [.mov .edi (.mem (op pS)), .mov .eax (.mem (op pN4)), .alu .add .edi (.reg .eax), .mov .ebx (.reg .edi),
+    .alu .add .ebx (.imm (BitVec.ofNat 32 offW))]
 
 /-- `D = T - M` over `N` words into `A'`, the borrow a mask in `ecx`, with
-`edi` counting `4 N` bytes down and `ebp` down `T`'s words. -/
+`edi` down `T`'s words (24 bytes below them) until it is back at `S`. -/
 def subM : Prog isa := .seq
-  (.block (ptrs ++ [.mov .esi (.mem (op pM)), .mov .edi (.mem (op pN4)), .mov .ecx (.imm 0)]))
-  (.loop (.block ([.alu .sub .ebp (.imm 4), .mov .eax (.mem (at_ .ebp 0))] ++ Rt.restore ++
+  (.block (ptrs ++ [.mov .esi (.mem (op pM)), .mov .ecx (.imm 0)]))
+  (.loop (.block ([.alu .sub .edi (.imm 4), .mov .eax (.mem (at_ .edi offW))] ++ Rt.restore ++
     [.alu .sbb .eax (.mem (at_ .esi 0)), .store (at_ .ebx 0) .eax, .alu .sbb .ecx (.reg .ecx),
-      .alu .add .esi (.imm 4), .alu .add .ebx (.imm 4), .alu .sub .edi (.imm 4)])) .ne)
+      .alu .add .esi (.imm 4), .alu .add .ebx (.imm 4), .alu .cmp .edi (.mem (op pS))])) .ne)
 
 /-- The mask from `T`'s top word, the last carry's low word, and the borrow:
 all ones if `T ≥ M`. -/
@@ -312,29 +313,34 @@ def mask : List Instr :=
 
 /-- `O = D` where the mask is all ones, else `T`. -/
 def select : Prog isa := .seq
-  (.block (ptrs ++ [.mov .esi (.mem (op pO)), .mov .edi (.mem (op pN4))]))
-  (.loop (.block [.alu .sub .ebp (.imm 4), .mov .eax (.mem (at_ .ebp 0)), .mov .edx (.mem (at_ .ebx 0)),
+  (.block (ptrs ++ [.mov .esi (.mem (op pO))]))
+  (.loop (.block [.alu .sub .edi (.imm 4), .mov .eax (.mem (at_ .edi offW)), .mov .edx (.mem (at_ .ebx 0)),
     .alu .xor .edx (.reg .eax), .alu .and .edx (.reg .ecx), .alu .xor .eax (.reg .edx),
     .store (at_ .esi 0) .eax, .alu .add .ebx (.imm 4), .alu .add .esi (.imm 4),
-    .alu .sub .edi (.imm 4)]) .ne)
+    .alu .cmp .edi (.mem (op pS))]) .ne)
 
 /-- The kernel, in the frame of the parameters: the columns in an MCDT frame, then the reduction. -/
 def kernel : Prog isa := seqs [
   .frame (.mcdtEnter .eax) columns .mcdtLeave,
   subM, .block mask, select]
 
-/-- The parameters' frame around the kernel; the parameters are in `ebp`
-(`A`), `edi` (`B`), `esi` (`M`), `edx` (`O`), `ecx` (scratch), `ebx`
-(`-M⁻¹`'s address) and `eax` (`4 N`). -/
-def withParams : Prog isa := .frame (.push [.eax, .ebx, .ecx, .edx, .esi, .edi, .ebp]) kernel (.pop .eax 7)
+/-- The parameters' frame around the kernel: `edi` (`B`), `esi` (`M`),
+`edx` (`O`), `ecx` (scratch) and `ebx` (`-M⁻¹`'s address) pushed, and
+`eax` in both `A`'s word and `4 N`'s; the parameter `fix` of the two, which
+`fixCode` then computes into `eax`, is stored over it. -/
+def withParams (fix : Nat) (fixCode : List Instr) : Prog isa :=
+  .frame (.push [.eax, .ebx, .ecx, .edx, .esi, .edi, .eax])
+    (.seq (.block (fixCode ++ [.store (prm 0 fix) .eax])) kernel) (.pop .eax 7)
 
 /-- The callee-saved registers back from their frame, `ebx` by its pop. -/
 def restoreRegs : List Instr :=
   [.mov .ebp (.mem (at_ .esp 0)), .mov .edi (.mem (at_ .esp 4)), .mov .esi (.mem (at_ .esp 8))]
 
-/-- A function: the callee-saved registers saved, the parameters from `params`, the kernel. -/
-def body (params : List Instr) : Prog isa :=
-  .frame (.push [.ebx, .esi, .edi, .ebp]) (seqs [.block params, withParams, .block restoreRegs]) (.pop .ebx 4)
+/-- A function: the callee-saved registers saved, the parameters from
+`params`, then parameter `fix` from `fixCode`, the kernel. -/
+def body (params : List Instr) (fix : Nat) (fixCode : List Instr) : Prog isa :=
+  .frame (.push [.ebx, .esi, .edi, .ebp]) (seqs [.block params, withParams fix fixCode, .block restoreRegs])
+    (.pop .ebx 4)
 
 /-! ## The two functions' parameters -/
 
@@ -347,8 +353,13 @@ def atPtr (r : Reg) (i : Nat) : List Instr := [.mov r (.mem (atArg 0)), .alu .ad
 /-- `vg_rsa_mont_mul_at (ws, ws_len, n, m, inv, s, o, a, b)`: the numbers at
 the offsets, `4 N = 8 n`. -/
 def atParams : List Instr :=
-  atPtr .ebp 7 ++ atPtr .edi 8 ++ atPtr .esi 3 ++ atPtr .edx 6 ++ atPtr .ecx 5 ++ atPtr .ebx 4 ++
+  atPtr .edi 8 ++ atPtr .esi 3 ++ atPtr .edx 6 ++ atPtr .ecx 5 ++ atPtr .ebx 4 ++
     [.mov .eax (.mem (atArg 2)), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax)]
+
+/-- `vg_rsa_mont_mul_at`'s `A` into `eax`, in the parameters' frame (the
+arguments 28 bytes further up). -/
+def atA : List Instr :=
+  [.mov .eax (.mem (at_ .esp (28 + 20))), .alu .add .eax (.mem (at_ .esp (28 + 20 + 4 * 7)))]
 
 /-- The argument `i` of `vg_rsa_mont_mul`, past the saved registers. -/
 def prArg (i : Nat) : MemOp := at_ .esp (20 + 4 * i)
@@ -359,16 +370,21 @@ def prPtr (r : Reg) (i : Nat) (t : Reg) : List Instr :=
   [.mov r (.mem (prArg 0)), .mov t (.mem (prArg i)), .alu .add t (.reg t), .alu .add t (.reg t),
     .alu .add t (.reg t), .alu .add r (.reg t), .mov r (.mem (at_ r 64))]
 
-/-- `vg_rsa_mont_mul (ws, ws_len, o, a, b)`: the arrays `a`, `b` and `o`, the
-modulus (array 0), the scratch (array 2), `-m⁻¹` in header word 7 and `4 N =
-8 w` from header word 6. -/
+/-- `vg_rsa_mont_mul (ws, ws_len, o, a, b)`: the arrays `b` and `o`, the
+modulus (array 0), the scratch (array 2), `-m⁻¹` in header word 7, and `a`
+in `eax`, which also stands for `4 N` in the frame's push. -/
 def preparedParams : List Instr :=
-  prPtr .ebp 3 .eax ++ prPtr .edi 4 .eax ++ prPtr .edx 2 .eax ++
+  prPtr .edi 4 .eax ++ prPtr .edx 2 .eax ++
     [.mov .ebx (.mem (prArg 0)), .mov .esi (.mem (at_ .ebx 64)), .mov .ecx (.mem (at_ .ebx 80)),
-      .mov .eax (.mem (at_ .ebx 48)), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
-      .alu .add .eax (.reg .eax), .alu .add .ebx (.imm 56)]
+      .alu .add .ebx (.imm 56), .mov .eax (.mem (prArg 3)), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
+      .alu .add .eax (.reg .eax), .alu .add .eax (.mem (prArg 0)), .mov .eax (.mem (at_ .eax 64))]
 
-def atBody : Prog isa := body atParams
-def preparedBody : Prog isa := body preparedParams
+/-- `4 N = 8 w` from header word 6, 8 bytes below `ebx`, into `eax`. -/
+def preparedN4 : List Instr :=
+  [.mov .eax (.reg .ebx), .alu .sub .eax (.imm 8), .mov .eax (.mem (at_ .eax 0)), .alu .add .eax (.reg .eax),
+    .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax)]
+
+def atBody : Prog isa := body atParams pA atA
+def preparedBody : Prog isa := body preparedParams pN4 preparedN4
 
 end VG.Impl.Mont.X86.Sse2

@@ -455,7 +455,7 @@ theorem hR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State}
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨cm, ci⟩, cn⟩, cc⟩, ca⟩, cs⟩, ch⟩, g1⟩, g2⟩, g3⟩, g4⟩, g5⟩, g6⟩, g7⟩, g8⟩, f5a⟩, f5b⟩, o1⟩, o2⟩, o3⟩, o4⟩, o5⟩, o7⟩, t3⟩, t4⟩, u5⟩, v1⟩, i1⟩, i2⟩, hγ'⟩, hγ⟩, hi⟩, hk⟩ := hc
   obtain ⟨h, h15⟩ := h
   have L := h.b.l.st.lay
-  obtain ht0 := h.b.l.k.d.t0 i hi
+  obtain ht0 := h.b.l.k.d.im.t0 hi
   unfold hR
   -- `ĉ t̂₀[i]`
   refine WP.seq (WP.mono (mulAt_ok hP L cm h.b.c.1 ht0.1) fun s1 ⟨hP1, hcs1, hq1⟩ => ?_)
@@ -1003,9 +1003,9 @@ theorem hR_trL {t i : Nat} (hc : hChk2 p i = true) :
         (seqL (J := fun s => Reduced s.mem (pa s t4P) ∧ Reduced s.mem (pa s (wP p i))) ?_ ?_
           (seqL (J := fun _ => True) ?_ ?_ ?_))))))
   · exact RelCT.mono (mulAt_tr hP cm) (fun x y ⟨R, ⟨_, I₁⟩, ⟨_, I₂⟩⟩ =>
-      ⟨R, ⟨I₁.1.b.c.1, (I₁.1.b.l.k.d.t0 i hi).1⟩, ⟨I₂.1.b.c.1, (I₂.1.b.l.k.d.t0 i hi).1⟩⟩) fun _ _ h => h
+      ⟨R, ⟨I₁.1.b.c.1, (I₁.1.b.l.k.d.im.t0 hi).1⟩, ⟨I₂.1.b.c.1, (I₂.1.b.l.k.d.im.t0 hi).1⟩⟩) fun _ _ h => h
   · rintro x L ⟨σ, I⟩
-    exact WP.mono (mulAt_ok hP L cm I.1.b.c.1 (I.1.b.l.k.d.t0 i hi).1) fun x' ⟨hP', _, hq⟩ =>
+    exact WP.mono (mulAt_ok hP L cm I.1.b.c.1 (I.1.b.l.k.d.im.t0 hi).1) fun x' ⟨hP', _, hq⟩ =>
       ⟨⟨_, hP'⟩, ⟨σ, I.1.step hP' g1 o1⟩, by rw [hP'.pa (pS_bases 3)]; exact hq.1⟩
   · exact RelCT.mono (ipAt_tr (t := nttInv) hP.invNtt ci) (fun x y h => ⟨h.1, h.2.1.2, h.2.2.2⟩) fun _ _ h => h
   · rintro x L ⟨⟨σ, I⟩, r1⟩

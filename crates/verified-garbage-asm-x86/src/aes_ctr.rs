@@ -29,9 +29,9 @@ pub(crate) unsafe extern "C" fn vg_aes_ctr_aesni(schedule: *const [u8; 240], rou
         r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
 je 20f
 21:
-.base64 "i1QkDItKDA/Jg/H/i3wkFInwK0QkEMHoBCnHg+8BOfkZwDH5IcExz4PHAYtEJASLTCQIifOLbCQYU1VXU1JRUA=="
+.base64 "i1QkDItKDA/Jg/H/i3wkFInwK0QkEMHoBCnHg+8BOfkZwDH5IcExz4PHAYtEJASLTCQIifOLdCQYU1ZXU1JRUA=="
 call {vg_aes_ctr32_to_aesni}
-.base64 "WFhYWFhYWIn4AcABwAHAAcABxotUJAyLQgyFwA=="
+.base64 "WFhYWFhYWIneifgBwAHAAcABwAHGi1QkDItCDIXA"
 je 22f
 jmp 23f
 22:
@@ -72,9 +72,9 @@ pub(crate) unsafe extern "C" fn vg_aes_ctr_ssse3(schedule: *const [u8; 240], rou
         r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
 je 20f
 21:
-.base64 "i1QkDItKDA/Jg/H/i3wkFInwK0QkEMHoBCnHg+8BOfkZwDH5IcExz4PHAYtEJASLTCQIifOLbCQYU1VXU1JRUA=="
+.base64 "i1QkDItKDA/Jg/H/i3wkFInwK0QkEMHoBCnHg+8BOfkZwDH5IcExz4PHAYtEJASLTCQIifOLdCQYU1ZXU1JRUA=="
 call {vg_aes_ctr32_to_ssse3}
-.base64 "WFhYWFhYWIn4AcABwAHAAcABxotUJAyLQgyFwA=="
+.base64 "WFhYWFhYWIneifgBwAHAAcABwAHGi1QkDItCDIXA"
 je 22f
 jmp 23f
 22:
@@ -111,9 +111,9 @@ pub(crate) unsafe extern "C" fn vg_aes_ctr(schedule: *const [u8; 240], rounds: u
         r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
 je 20f
 21:
-.base64 "i1QkDItKDA/Jg/H/i3wkFInwK0QkEMHoBCnHg+8BOfkZwDH5IcExz4PHAYtEJASLTCQIifOLbCQYU1VXU1JRUA=="
+.base64 "i1QkDItKDA/Jg/H/i3wkFInwK0QkEMHoBCnHg+8BOfkZwDH5IcExz4PHAYtEJASLTCQIifOLdCQYU1ZXU1JRUA=="
 call {vg_aes_ctr32_to}
-.base64 "WFhYWFhYWIn4AcABwAHAAcABxotUJAyLQgyFwA=="
+.base64 "WFhYWFhYWIneifgBwAHAAcABwAHGi1QkDItCDIXA"
 je 22f
 jmp 23f
 22:

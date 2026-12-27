@@ -88,9 +88,9 @@ def comb521Jac : List FOp :=
 
 /-- `R = [u]G + [v]Q` (Jacobian), `r` back at `K`: `[v]Q` by ECDH's comb, `[u]G` by
 `vg_p521_mul_base_ifma`, both projective, then the complete addition (`rcb3`). -/
-def points521Comb : Prog isa :=
+def points521Comb (ci : Cfg := Impl.Ecdh.X86_64.p521xi) : Prog isa :=
   let c := p521vxc
-  .seq (.block comb521Pre) <| .seq Impl.Ecdh.X86_64.callComb521 <| .seq (.block comb521Mid) <|
+  .seq (.block comb521Pre) <| .seq (Impl.Ecdh.X86_64.callComb521 ci) <| .seq (.block comb521Mid) <|
   .seq callMulBaseP521Ifma <| .seq (.block comb521Zero) <|
   .seq (fprogB c.MP' (rcb3 comb521S comb521R comb521T comb521D)) <| .seq (fprogB c.MP' comb521Jac) <|
   .block (copy c.n (c.sl RZ) comb521D.z ++ copy c.n (c.sl K) rAt521)
@@ -99,7 +99,7 @@ end CombPoints
 
 /-- The verifier with AVX512_IFMA: `s⁻¹ mod n` by `vg_inv9_ifma` (`p521vxi`), its points by ECDH's comb and
 `vg_p521_mul_base_ifma` (`points521Comb`). -/
-def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521vxc points521Comb
+def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521vxc.divs (points521Comb Impl.Ecdh.X86_64.p521xi.divs)
 /-- `[u]G + [v]Q` for CPUs with AVX2 and BMI2 but not ADX, by the joint method's loop in vectors (`jwindow`): its
 scalar products those of the baseline's
 verifier (`p521v`, `publicJoint`), the parts that run them under names of their own (`partNoAdx`). -/

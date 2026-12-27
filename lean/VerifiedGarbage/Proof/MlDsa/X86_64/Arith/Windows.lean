@@ -66,8 +66,14 @@ abbrev T8 (b0 b1 b2 b3 b4 b5 b6 b7 : Bool) : BitVec 64 := BitVec.ofNat 64 (b0.to
 theorem T8_bit : ∀ b0 b1 b2 b3 b4 b5 b6 b7 : Bool, ∀ i < 64, (T8 b0 b1 b2 b3 b4 b5 b6 b7).getLsbD i =
     (decide (i % 8 = 0) && [b0, b1, b2, b3, b4, b5, b6, b7].getD (i / 8) false) := by decide +kernel
 
+/-- `T8_mul` for all the bits at once, which the kernel evaluates once for each byte. -/
+private theorem T8_mul_val : ∀ b0 b1 b2 b3 b4 b5 b6 b7 : Bool, (T8 b0 b1 b2 b3 b4 b5 b6 b7 * 0x0102040810204080) >>> 56 =
+    (BitVec.ofBoolListLE [b0, b1, b2, b3, b4, b5, b6, b7]).setWidth 64 := by decide +kernel
+
 theorem T8_mul : ∀ b0 b1 b2 b3 b4 b5 b6 b7 : Bool, ∀ i < 64, ((T8 b0 b1 b2 b3 b4 b5 b6 b7 * 0x0102040810204080) >>> 56).getLsbD i =
-    [b0, b1, b2, b3, b4, b5, b6, b7].getD i false := by decide +kernel
+    [b0, b1, b2, b3, b4, b5, b6, b7].getD i false := by
+  intro b0 b1 b2 b3 b4 b5 b6 b7 i hi
+  rw [T8_mul_val, BitVec.getLsbD_setWidth, BitVec.getLsbD_ofBoolListLE, decide_eq_true hi, Bool.true_and]
 
 theorem getD8 (g : Nat → Bool) {i : Nat} (hi : i < 8) : [g 0, g 1, g 2, g 3, g 4, g 5, g 6, g 7].getD i false = g i := by
   match i, hi with

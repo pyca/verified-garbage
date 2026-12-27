@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # SLH-DSA (SHAKE) on x86-64: `forsSign`, the public key and the whole function
@@ -546,7 +547,7 @@ variable (L : Impl.SlhDsa.X86_64.Layout) (a k : Nat) (name ln : String) {t4 : Pr
 include hT
 
 theorem tc_nosp {o st len : Nat} : NoSp (Impl.SlhDsa.X86_64.thashCall L name t4 o st len) :=
-  Levels.nosp_seq (Levels.nosp_block (by simp [Impl.SlhDsa.X86_64.thashArgs, Taint.clobbers, Taint.dstOf]))
+  Levels.nosp_seq (Levels.nosp_block (by simp [Impl.SlhDsa.X86_64.thashArgs, reduceClobbers, reduceDstOf]))
     fun i hi => hT i hi
 
 theorem leaf_nosp : NoSp (leafBody L a name t4) := by
@@ -554,9 +555,9 @@ theorem leaf_nosp : NoSp (leafBody L a name t4) := by
   refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (tc_nosp L name hT)
     (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (tc_nosp L name hT) (Levels.nosp_block ?_))))
   · simp [var, leafAdrs, Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, copyWords,
-      List.all_flatMap, Taint.clobbers, Taint.dstOf]
-  · simp [var, captureSk, Impl.SlhDsa.X86_64.setField, List.all_flatMap, Taint.clobbers, Taint.dstOf]
-  · rcases mulN_eq L.n with h | h <;> simp [h, var, copyWords, List.all_flatMap, Taint.clobbers, Taint.dstOf]
+      List.all_flatMap, reduceClobbers, reduceDstOf]
+  · simp [var, captureSk, Impl.SlhDsa.X86_64.setField, List.all_flatMap, reduceClobbers, reduceDstOf]
+  · rcases mulN_eq L.n with h | h <;> simp [h, var, copyWords, List.all_flatMap, reduceClobbers, reduceDstOf]
 
 include hL
 
@@ -565,10 +566,10 @@ theorem sub_nosp : NoSp (subtreeBody L a name ln t4) := by
   refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (nosp_loop (leaf_nosp L a name hT))
     (Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (fun i hi => hL i hi) (Levels.nosp_block ?_)))
       (Levels.nosp_block ?_)))
-  · simp [var, Taint.clobbers, Taint.dstOf]
-  · simp [var, Impl.SlhDsa.X86_64.Tree.setParams, Taint.clobbers, Taint.dstOf]
-  · rcases mulN_eq L.n with h | h <;> simp [h, var, copyWords, List.all_flatMap, Taint.clobbers, Taint.dstOf]
-  · simp [var, Taint.clobbers, Taint.dstOf]
+  · simp [var, reduceClobbers, reduceDstOf]
+  · simp [var, Impl.SlhDsa.X86_64.Tree.setParams, reduceClobbers, reduceDstOf]
+  · rcases mulN_eq L.n with h | h <;> simp [h, var, copyWords, List.all_flatMap, reduceClobbers, reduceDstOf]
+  · simp [var, reduceClobbers, reduceDstOf]
 
 omit hT in
 theorem top_nosp : NoSp (topHeights L a name ln t4) := by
@@ -576,17 +577,17 @@ theorem top_nosp : NoSp (topHeights L a name ln t4) := by
   refine Levels.nosp_seq ?_ (Levels.nosp_block ?_)
   · split
     · exact Levels.nosp_seq (Levels.nosp_block (by
-        simp [var, copyWords, Impl.SlhDsa.X86_64.Tree.setParams, List.all_flatMap, Taint.clobbers, Taint.dstOf]))
+        simp [var, copyWords, Impl.SlhDsa.X86_64.Tree.setParams, List.all_flatMap, reduceClobbers, reduceDstOf]))
         fun i hi => hL i hi
     · exact Levels.nosp_block rfl
-  · rcases mulN_eq L.n with h | h <;> simp [h, var, copyWords, List.all_flatMap, Taint.clobbers, Taint.dstOf]
+  · rcases mulN_eq L.n with h | h <;> simp [h, var, copyWords, List.all_flatMap, reduceClobbers, reduceDstOf]
 
 theorem tree_nosp : NoSp (treeBody L a k name ln t4) := by
   unfold treeBody
   refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (nosp_loop (sub_nosp L a name ln hT hL))
     (Levels.nosp_seq (top_nosp L a name ln hL) (Levels.nosp_block ?_)))
-  · simp [var, fidx, fidxR, Taint.clobbers, Taint.dstOf]
-  · simp [var, Taint.clobbers, Taint.dstOf]
+  · simp [var, fidx, fidxR, reduceClobbers, reduceDstOf]
+  · simp [var, reduceClobbers, reduceDstOf]
 
 /-- `forsSign` never writes `rsp` itself. -/
 theorem fors_nosp : NoSp (Impl.SlhDsa.X86_64.Fors.forsSign L a k name ln t4) := by
@@ -594,9 +595,9 @@ theorem fors_nosp : NoSp (Impl.SlhDsa.X86_64.Fors.forsSign L a k name ln t4) := 
   refine Levels.nosp_seq (front_nosp a k) (Levels.nosp_seq (nosp_loop (tree_nosp L a k name ln hT hL))
     (Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (tc_nosp L name hT) (Levels.nosp_block ?_)))
       (Levels.nosp_block ?_)))
-  · simp [Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, Taint.clobbers, Taint.dstOf]
-  · simp [copyWords, List.all_flatMap, Taint.clobbers, Taint.dstOf]
-  · simp [Impl.SlhDsa.X86_64.restoreRegs, Taint.clobbers, Taint.dstOf] <;> decide
+  · simp [Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, reduceClobbers, reduceDstOf]
+  · simp [copyWords, List.all_flatMap, reduceClobbers, reduceDstOf]
+  · simp [Impl.SlhDsa.X86_64.restoreRegs, reduceClobbers, reduceDstOf] <;> decide
 
 end Nosp
 

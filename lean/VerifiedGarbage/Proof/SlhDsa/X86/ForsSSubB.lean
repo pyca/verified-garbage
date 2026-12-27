@@ -53,6 +53,17 @@ structure SA (tt u : Nat) (s : State) : Prop extends RB s₀ s where
   sk : SkF p s₀ tt ((u + 1) * 2 ^ sA p) s.mem
   root : bytesAt s.mem (at' (Sa s₀) Layout.oN) p.n = nd p s₀ (tt * 2 ^ (p.a - sA p) + u) (sA p)
 
+/-- Right after a subtree's call of `levels`, with `u·2^s` in variable 1. -/
+structure SAm (tt u : Nat) (s : State) : Prop extends RB s₀ s where
+  esi : s.gpr .esi = BitVec.ofNat 32 tt
+  v1 : s.mem.readW (at' (Sa s₀) (Layout.oVar 2 1)) 32 = BitVec.ofNat 32 (u * 2 ^ sA p)
+  ks : KS p stack s₀ tt s.mem
+  auth : AuthF p s₀ tt (u + 1) s.mem
+  high : HighF p s₀ tt s.mem
+  subRoots : SubRootsF p s₀ tt u s.mem
+  sk : SkF p s₀ tt ((u + 1) * 2 ^ sA p) s.mem
+  root : bytesAt s.mem (at' (Sa s₀) Layout.oN) p.n = nd p s₀ (tt * 2 ^ (p.a - sA p) + u) (sA p)
+
 /-- After the subtree's root is with the others. -/
 structure SB (tt u : Nat) (s : State) : Prop extends RB s₀ s where
   esi : s.gpr .esi = BitVec.ofNat 32 tt
@@ -117,7 +128,7 @@ theorem lvP_ok {tt z0 h : Nat} (htt : tt < p.k) (hzh : z0 + h ≤ p.a) :
 theorem SA_of {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) {s s' : State}
     (H : SQ p stack s₀ tt u s)
     (L : LvPost p stack tt 0 (sA p) (tt * 2 ^ p.a + u * 2 ^ sA p) (u * 2 ^ sA p) (ixS p s₀ tt) s₀ s s') :
-    SA p stack s₀ tt u s' := by
+    SAm p stack s₀ tt u s' := by
   have hn32 : p.n ≤ 32 := by rcases hp.n with h | h <;> omega_using [h]
   have hs : sA p ≤ p.a := Nat.min_le_left _ _
   have hun : u * p.n + p.n ≤ 1024 := by
@@ -139,7 +150,9 @@ theorem SA_of {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) {s s' : 
       exact H.nodes j hj)
   rw [show FORS_TREE = 3 from rfl] at hU
   refine ⟨⟨by rw [cs _ (by decide), H.esp], by rw [cs _ (by decide), H.ebx], by rw [L.rd, H.rd], by rw [L.wr, H.wr]⟩,
-    by rw [cs _ (by decide), H.esi], by rw [cs _ (by decide), H.edi], ks, fun r hr => ?_, hi, sr,
+    by rw [cs _ (by decide), H.esi],
+    by rw [← H.v1]; exact keepRW h₀ fr hok (by rw [oVar_eq, oSigTmp_eq]; omega_using []) (by rw [oVar_eq]; lv_ap),
+    ks, fun r hr => ?_, hi, sr,
     SkF.keep h₀ htt H.sk fr hok (by lv_ap), ?_⟩
   · -- the path's node of height `r`
     obtain ⟨hlen, hget⟩ := hU r (Nat.le_of_lt hr)
@@ -157,6 +170,22 @@ theorem SA_of {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) {s s' : 
     rw [L.root, hget 0 (by rw [Nat.sub_self]; decide), Nat.zero_add, Proof.SlhDsa.div_two_pow_of_le hs,
       mul_pow_div (Nat.le_refl _), Nat.sub_self, Nat.pow_zero, Nat.mul_one, Nat.add_zero]
     rfl
+
+omit hp hst in
+/-- `edi` reloaded from variable 1. -/
+theorem reload_wp {tt u : Nat} {s : State} (h : SAm p stack s₀ tt u s) :
+    WP isa (.block [.mov .edi (.mem (Impl.SlhDsa.X86.Fors.var 1))]) s (SA p stack s₀ tt u) := by
+  have fit : (Sb s₀).toNat + 65536 ≤ 2 ^ 32 := h₀.R.scr_fit
+  have eV : addr (Sb s₀) (Layout.oVar 2 1) = at' (Sa s₀) (Layout.oVar 2 1) :=
+    addr_scr fit (by rw [oVar_eq]; omega_using [])
+  have hscr : (⟨(Sb s₀).setWidth 64, scratchLen⟩ : Region) ∈ s.wr := h.scr h₀
+  refine wp_ldm (b := .ebx) h.ebx (inR_app (in_scr (d := Layout.oVar 2 1) hscr fit (by rw [oVar_eq]; omega_using []) (by decide)))
+    fun v e => WP.block_nil ?_
+  have m : v.mem = s.mem := e.mem
+  have gs : ∀ r, r ≠ .edi → v.gpr r = s.gpr r := fun r hr => e.other _ hr
+  exact ⟨⟨by rw [gs _ (by decide), h.esp], by rw [gs _ (by decide), h.ebx], by rw [e.rd, h.rd], by rw [e.wr, h.wr]⟩,
+    by rw [gs _ (by decide), h.esi], by rw [e.gpr, eV, h.v1], by rw [m]; exact h.ks, by rw [m]; exact h.auth,
+    by rw [m]; exact h.high, by rw [m]; exact h.subRoots, by rw [m]; exact h.sk, by rw [m]; exact h.root⟩
 
 omit hst in
 /-- The subtree's root to the subtree roots. -/

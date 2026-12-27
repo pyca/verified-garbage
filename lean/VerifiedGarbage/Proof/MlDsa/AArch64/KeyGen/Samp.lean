@@ -532,28 +532,26 @@ theorem good_01 {p : Params} {σ : State} {e r : Nat} {A : Nat → Poly} {S : Na
   rcases h with ⟨h, _⟩ | ⟨h, _⟩
   exacts [.inr h, .inl h]
 
-/-- After the first `e` entries of `Â` and `r` of `s₁ ‖ s₂`, which are also in `sk`. -/
-structure KSamp (p : Params) (σ : State) (e r : Nat) (s : State) : Prop where
+/-- After the first `r` of `s₁ ‖ s₂`, which are also in `sk`. -/
+structure KSamp (p : Params) (σ : State) (r : Nat) (s : State) : Prop where
   k1 : K1 p σ s
-  ex : ∃ (A : Nat → Poly) (S : Nat → IPoly), (∀ e' < e, PolyIs s.mem (pa s (aP e')) (A e')) ∧
-    (∀ r' < r, PolyIs s.mem (pa s (sP p r')) (toRq (S r')) ∧ Small p.η (S r') ∧
-      bytesAt s.mem (pa s (.x27, 128 + lenS p * r')) (lenS p) = bitPack (S r') p.η p.η) ∧ Good p σ e r A S (s.gpr .x24)
+  ex : ∃ (A : Nat → Poly) (S : Nat → IPoly),
+    (∀ r' < r, PolyIs s.mem (pa s (sP r')) (toRq (S r')) ∧ Small p.η (S r') ∧
+      bytesAt s.mem (pa s (.x27, 128 + lenS p * r')) (lenS p) = bitPack (S r') p.η p.η) ∧ Good p σ 0 r A S (s.gpr .x24)
 
-theorem KSamp.keep {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : kgPre p S σ) {e r : Nat} {s s' : State}
-    (h : KSamp p σ e r s) {ws : List (Ptr × Nat)} (hP : PPostB S s s' ws) (hc : k1Chk p ws = true)
-    (ha : ∀ e' < e, keepB kgR (kgW p) ws (aP e') 1024 = true)
-    (hs : ∀ r' < r, (keepB kgR (kgW p) ws (sP p r') 1024 && keepB kgR (kgW p) ws (.x27, 128 + lenS p * r') (lenS p)) = true)
+theorem KSamp.keep {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : kgPre p S σ) {r : Nat} {s s' : State}
+    (h : KSamp p σ r s) {ws : List (Ptr × Nat)} (hP : PPostB S s s' ws) (hc : k1Chk p ws = true)
+    (hs : ∀ r' < r, (keepB kgR (kgW p) ws (sP r') 1024 && keepB kgR (kgW p) ws (.x27, 128 + lenS p * r') (lenS p)) = true)
     (h24 : s'.gpr .x24 = s.gpr .x24) :
-    KSamp p σ e r s' := by
+    KSamp p σ r s' := by
   have L := h.k1.kc.lay hF hp
-  obtain ⟨A, S', hA, hS, hG⟩ := h.ex
-  refine ⟨h.k1.step hF hp hP hc, A, S', fun e' he' => L.keepPoly hP (ha e' he') (hA e' he'),
-    fun r' hr' => ?_, by rw [h24]; exact hG⟩
+  obtain ⟨A, S', hS, hG⟩ := h.ex
+  refine ⟨h.k1.step hF hp hP hc, A, S', fun r' hr' => ?_, by rw [h24]; exact hG⟩
   have hk := Bool.and_eq_true_iff.mp (hs r' hr')
   exact ⟨L.keepPoly hP hk.1 (hS r' hr').1, (hS r' hr').2.1, (L.keepBytes hP hk.2).trans (hS r' hr').2.2⟩
 
-theorem KSamp.zero {p : Params} {σ s : State} (h : K1 p σ s) (h24 : s.gpr .x24 = 1) : KSamp p σ 0 0 s :=
-  ⟨h, fun _ => Vector.replicate 256 0, fun _ => Vector.replicate 256 0, fun _ h => absurd h (Nat.not_lt_zero _),
+theorem KSamp.zero {p : Params} {σ s : State} (h : K1 p σ s) (h24 : s.gpr .x24 = 1) : KSamp p σ 0 s :=
+  ⟨h, fun _ => Vector.replicate 256 0, fun _ => Vector.replicate 256 0,
     fun _ h => absurd h (Nat.not_lt_zero _),
     .inl ⟨h24, ⟨0, 0, 0, 0⟩, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩
 

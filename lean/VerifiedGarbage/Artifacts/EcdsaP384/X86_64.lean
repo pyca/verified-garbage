@@ -10,7 +10,8 @@ import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
-import VerifiedGarbage.Proof.P384.Comb7
+import VerifiedGarbage.Impl.P384.CombTable7
+import VerifiedGarbage.Spec.P384
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.Verified
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.Lit
 import VerifiedGarbage.Impl.Ecdsa.Verify.P384.X86_64

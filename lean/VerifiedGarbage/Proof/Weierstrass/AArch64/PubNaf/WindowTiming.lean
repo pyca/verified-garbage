@@ -149,7 +149,7 @@ theorem dblR_relCT {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hW : Win
 
 /-- The decrement and the doubling in place, before the digit operation. -/
 theorem doubleRRaw_relCT {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat}
-    (hL : NafLay K size) (hc : StepChecks K)
+    (hL : NafLay K size) {F : WinCfg.LinFns} (hc : StepChecks K F)
     {d : Prog isa} (hd : DblSpec K C base size d K.R K.R (dblVR K))
     (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) d)
     {P : Point C} {s₀ t₀ : State}
@@ -657,7 +657,7 @@ structure WindowChecks (K : WinCfg) (F : Option WinCfg.LinFns) (B : Nat := 64 * 
   infinity : FieldCT (.block (Jacobian.infinity K K.R))
   counter : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
     (.block [.movz .x .x19 (BitVec.ofNat 16 B) 0])
-  step : StepChecks K
+  step : ∀ G, F = some G → StepChecks K G
   finish : FieldCT (finish K)
 
 /-- The slots read only and the table survive the cache. -/

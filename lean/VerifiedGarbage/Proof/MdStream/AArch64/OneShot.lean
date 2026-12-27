@@ -109,7 +109,7 @@ theorem tail16_run {t : State} {r : Nat} (hr0 : 0 < r) (hr : r < 16) (h11 : t.gp
   refine wp_ldrq0 a₃ (by rw [rd₃, wr₃]; exact hin) ?_
   rw [m₃, hL]
   refine wp_vop rfl (wp_vop (d := .v1) (x := setLane 0 64 0 (t₃.gpr .x9))
-    (by simp [VOp.eval, v_setV_self, gpr_setV]) (WP.block_nil ?_))
+    (by simp [reduceVOpEval, v_setV_self, gpr_setV]) (WP.block_nil ?_))
   generalize hA : ((t₃.setV .v0 L).setV .v1 0).setV .v1 (setLane 0 64 0 (t₃.gpr .x9)) = tA
   refine WP.mono (Tbl.const128_ok tA .v2 idx16) fun tB ⟨b2, bv, bg, bm, brd, bwr, bsp⟩ => ?_
   obtain v0B : tB.v .v0 = L := by
@@ -128,7 +128,7 @@ theorem tail16_run {t : State} {r : Nat} (hr0 : 0 < r) (hr : r < 16) (h11 : t.gp
       if idx < 16 * 2 then tableByte (((tB.setV .v3 (ofVBytes fun _ => (tB.gpr .x11).setWidth 8)).setV .v2
         (VArr.map2 .b16 (fun _ x y => x - y) idx16 (ofVBytes fun _ => (tB.gpr .x11).setWidth 8)))).v .v0 idx
       else if false then 0 else 0)
-    (by simp [VOp.eval, v_setV_self, v_setV_of_ne, b2]) (wp_strq0 (a := t.gpr .x12) (by simp [gpr_setV, x12B])
+    (by simp [reduceVOpEval, v_setV_self, v_setV_of_ne, b2]) (wp_strq0 (a := t.gpr .x12) (by simp [gpr_setV, x12B])
       (by simp only [wr_setV]; rw [bwr, ← hA]; simpa [wr_setV, wr₃] using hout) fun t₅ m₅ => WP.block_nil ?_)))
   refine ⟨fun g h13 h9 h6 h7 => ?_, ?_, ?_, ?_, ?_⟩
   · simp only [m₅.gpr, gpr_setV]; rw [gB g h6 h7, g₃ g h13 h9]

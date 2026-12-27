@@ -82,7 +82,7 @@ theorem seal_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] (hti : TagInputEq) :
         .v18, .v19], []⟩
     (sealOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_gcm_siv_open` as emitted (`Impl.AesGcmSiv.PPC64LE.Fn.open`) meets its
 contract in constant time and returns without secret residue. -/
@@ -97,6 +97,6 @@ theorem open_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] (hti : TagInputEq) :
         .v18, .v19], []⟩
     (@openOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 end VG.Proof.AesGcmSiv.PPC64LE.Scrub

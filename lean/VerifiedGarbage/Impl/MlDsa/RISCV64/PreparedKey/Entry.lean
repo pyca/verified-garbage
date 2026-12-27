@@ -5,14 +5,13 @@ public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Spec.MlDsa
 
 /-!
-# ML-DSA on RISC-V: the entries of the kernels with rows
+# ML-DSA on RISC-V: the entries of verification's kernel
 
-Signing and verification of `μ` are one kernel each per parameter set
-(`vg_mldsa*_sign_with_rows`, `vg_mldsa*_verify_with_rows`, `Sign/Sign.lean`,
-`Verify/Verify.lean`), which take the rows of a matrix key after their
-arguments, a pointer in `cp` and their length in `cl`. The entries
-(`vg_mldsa*_sign`, `vg_mldsa*_verify` and, for a matrix key,
-`vg_mldsa*_sign_prepared_matrix`, `vg_mldsa*_verify_prepared_matrix`) call them
+Verification of `μ` is one kernel per parameter set
+(`vg_mldsa*_verify_with_rows`, `Verify/Verify.lean`), which takes the rows of
+a matrix key after its arguments, a pointer in `cp` and their length in `cl`.
+The entries (`vg_mldsa*_verify` and, for a matrix key,
+`vg_mldsa*_verify_prepared_matrix`) call it
 with their own arguments, and with no rows (`cp ← a0`, `cl ← 0`), or, for a
 matrix key in `a0` whose encoding has `len` bytes, with its rows, and their
 length times its flag. The flag is 0 or 1, so its first byte is its value,
@@ -44,12 +43,6 @@ def rowArgs (p : Spec.MlDsa.Params) (cp cl : Reg) (len : Nat) : KeyForm → List
 def entry (p : Spec.MlDsa.Params) (name : String) (kernel : Prog isa) (cp cl : Reg) (len : Nat) (kf : KeyForm) :
     Prog isa :=
   .frame (.push .ra) (.seq (.block (rowArgs p cp cl len kf)) (.call name kernel)) (.pop .ra)
-
-/-- `vg_mldsa*_sign` and `vg_mldsa*_sign_prepared_matrix`:
-`sign(sk = a0, mu = a1, rnd = a2, sig = a3, scratch = a4)` calls the kernel
-with the rows in `a5` and `a6`. -/
-def signEntry (p : Spec.MlDsa.Params) (name : String) (kernel : Prog isa) (kf : KeyForm) : Prog isa :=
-  entry p name kernel .a5 .a6 p.skLen kf
 
 /-- `vg_mldsa*_verify` and `vg_mldsa*_verify_prepared_matrix`:
 `verify(pk = a0, mu = a1, sig = a2, scratch = a3)` calls the kernel with the

@@ -390,7 +390,7 @@ end
 /-! The precomputed variant satisfies the same reviewed ABI contract, with 8 bytes of stack for
 its call of `vg_gf25519_r64_invert`: correct and constant time as its code with the inversion
 inlined (`Verified.of_inline`); callers get its correctness and constant time for states that
-keep their buffers off those 8 bytes (`scalarBase_precomputed_ok`, `scalarBaseLocal.clear`). -/
+keep their buffers off those 8 bytes (`scalarBaseLocal.clear`). -/
 
 @[expose] public section
 
@@ -405,28 +405,6 @@ theorem scalarBase_precomputed_okI [X25519.X86_64.DivstepInv] (s : State) (hs : 
   obtain ⟨t, s', he, h⟩ := scalarBase_correct_of_engine _ (scalarBasePrecomputedEngine_ok (fld := fld)) hs
   rw [← scalarBaseWith_inline] at he
   exact ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; fld_lit_decide) he h.1, h.2⟩
-
-omit [EdArith fld] in
-/-- The output is apart from the call's return address. -/
-theorem scalarBase_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : scalarBaseLocal.pre s)
-    (hcl : Clear (hole (s.gpr .rsp)) s) (hp : scalarBaseLocal.post s b) :
-    scalarBaseLocal.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, hw, -⟩ := hs
-  have hb := Clear.wr_bytes hcl (p := s.gpr .rdi) (n := 32) (by rw [hw]; simp) (by decide)
-  exact (bytes_patch hb).trans hp
-
-/-- The code's correctness, for callers. -/
-theorem scalarBase_precomputed_ok [X25519.X86_64.DivstepInv] :
-    ∀ s, scalarBaseLocal.clear.pre s → ∃ t s', Exec isa (scalarBase_precomputed fld) s t s' ∧
-      abiPreserved s s' ∧ scalarBaseLocal.post s s' :=
-  ok_of_inline (by fld_lit_decide) scalarBase_precomputed_okI scalarBase_patch
-
-/-- The code's constant time, for callers. -/
-theorem scalarBase_precomputed_ctC [X25519.X86_64.DivstepInv] :
-    ConstantTime isa scalarBaseLocal.clear.pre scalarBaseLocal.pub (scalarBase_precomputed fld) :=
-  ct_of_inline (by fld_lit_decide)
-    (fun s h => let ⟨t, s', e, _⟩ := scalarBase_precomputed_okI s h; ⟨t, s', e⟩) (fun _ _ h => h.1)
-    scalarBase_precomputed_ct
 
 theorem combConsts_eq : combConsts = [(combSym, combWords)] := rfl
 

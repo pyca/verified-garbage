@@ -26,6 +26,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 public import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.Lay
+public import VerifiedGarbage.Proof.MlDsa.KeyGen.Good
 public import VerifiedGarbage.Proof.MlDsa.KeyGen.Mono
 public import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.Call
 import VerifiedGarbage.Proof.Framework.Sig
@@ -282,10 +283,10 @@ end
 # ML-DSA key generation on x86 (32-bit): what holds between the pieces
 
 After the seeds, `scratch` holds `(ρ, ρ′, K)` and the seeds of the samplers
-(`KB`); after the first `e` entries of `Â` and `r` of `s₁ ‖ s₂`, the
-polynomials sampled, reduced (and small), and the AND of the samplers'
-results, which is 1 if they are those of the standard for some bounds, and 0
-if key generation fails within the least bounds (`Good`, `KSamp`). Each is
+(`KB`); after the first `r` entries of `s₁ ‖ s₂`, the polynomials sampled,
+reduced and small, and the AND of the samplers' results, which is 1 if they are
+those of the standard for some bounds, and 0 if key generation fails within the
+least bounds (`Good`, `KSamp`). Each is
 kept by a piece that writes only buffers apart from those it describes
 (`KB.keep`, `KSamp.keep`).
 -/
@@ -299,7 +300,7 @@ open VG.Proof.MlKem.X86 VG.Proof.MlKem.X86.Top
 open VG.Impl.MlDsa.X86.KeyGen
 open VG.Spec.MlDsa (Params Poly IPoly Bounds minBounds rejNTTPoly rejBoundedPoly keyGenInternal toRq)
 open VG.Proof.MlDsa (polyAt Reduced PolyIs)
-open VG.Proof.MlDsa.KeyGen (seedA seedS)
+open VG.Proof.MlDsa.KeyGen (seedA seedS Small Good)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## Bytes -/
@@ -364,41 +365,24 @@ theorem KB.keep {p : Params} {s₀ s s' : State} (h : KB p s₀ s) (hp : TPre (Y
 
 /-! ## The samplers -/
 
-/-- The coefficients of `x` are in `[-η, η]`. -/
-def Small (η : Nat) (x : IPoly) : Prop := ∀ c ∈ x.toList, -(η : Int) ≤ c ∧ c ≤ η
-
-/-- The AND `v` of the samplers' results after the first `e` entries of `Â` and
-`r` of `s₁ ‖ s₂`: 1 if they are those of the standard, `A` and `S`, for some
-bounds; 0 if key generation fails within the least bounds. -/
-def Good (p : Params) (s₀ : State) (e r : Nat) (A : Nat → Poly) (S : Nat → IPoly) (v : BitVec 32) : Prop :=
-  (v = 1 ∧ ∃ b : Bounds, (∀ e' < e, rejNTTPoly b.rejNTT (seedA (rhoOf p s₀) (e' / p.ℓ) (e' % p.ℓ)) = some (A e')) ∧
-      ∀ r' < r, rejBoundedPoly p.η b.rejBounded (seedS (rho'Of p s₀) r') = some (S r')) ∨
-    (v = 0 ∧ keyGenInternal p minBounds (xiOf s₀) = none)
-
-theorem good_01 {p : Params} {s₀ : State} {e r : Nat} {A : Nat → Poly} {S : Nat → IPoly} {v : BitVec 32}
-    (h : Good p s₀ e r A S v) : v = 0 ∨ v = 1 := by
-  rcases h with ⟨h, _⟩ | ⟨h, _⟩
-  exacts [.inr h, .inl h]
-
-/-- After the first `e` entries of `Â` and `r` of `s₁ ‖ s₂`. -/
-structure KSamp (p : Params) (e r : Nat) (s₀ s : State) : Prop where
+/-- After the first `r` entries of `s₁ ‖ s₂`. -/
+structure KSamp (p : Params) (r : Nat) (s₀ s : State) : Prop where
   kb : KB p s₀ s
-  ex : ∃ (A : Nat → Poly) (S : Nat → IPoly), (∀ e' < e, PolyIs s.mem (Buf.addr s₀ (aB e')) (A e')) ∧
-    (∀ r' < r, PolyIs s.mem (Buf.addr s₀ (sB p r')) (toRq (S r')) ∧ Small p.η (S r')) ∧
-    Good p s₀ e r A S (accV s₀ s)
+  ex : ∃ (A : Nat → Poly) (S : Nat → IPoly),
+    (∀ r' < r, PolyIs s.mem (Buf.addr s₀ (sB r')) (toRq (S r')) ∧ Small p.η (S r')) ∧
+    Good p (xiOf s₀) 0 r A S (accV s₀ s)
 
 /-- The buffers of `KSamp` are apart from `bs`. -/
-structure SafeS (p : Params) (e r : Nat) (bs : List Buf) : Prop where
+structure SafeS (p : Params) (r : Nat) (bs : List Buf) : Prop where
   kb : safeKB p bs = true
   acc : (YK p).apart (sb oACC 4) bs = true
-  a : ∀ e' < e, (YK p).apart (aB e') bs = true
-  s : ∀ r' < r, (YK p).apart (sB p r') bs = true
+  s : ∀ r' < r, (YK p).apart (sB r') bs = true
 
-theorem KSamp.keep {p : Params} {e r : Nat} {s₀ s s' : State} (h : KSamp p e r s₀ s) (hp : TPre (YK p) s₀)
-    {bs : List Buf} {N : Nat} (hN : N + 16 ≤ 96) (hs : SafeS p e r bs) (fr : Frame (FR s₀ bs N) s.mem s'.mem)
-    (h' : Ctx (YK p) s₀ s') : KSamp p e r s₀ s' := by
-  obtain ⟨A, S, hA, hS, hG⟩ := h.ex
-  refine ⟨h.kb.keep hp hN hs.kb fr h', A, S, fun e' he' => keepPolyD hp hN (hs.a e' he') fr (hA e' he'),
+theorem KSamp.keep {p : Params} {r : Nat} {s₀ s s' : State} (h : KSamp p r s₀ s) (hp : TPre (YK p) s₀)
+    {bs : List Buf} {N : Nat} (hN : N + 16 ≤ 96) (hs : SafeS p r bs) (fr : Frame (FR s₀ bs N) s.mem s'.mem)
+    (h' : Ctx (YK p) s₀ s') : KSamp p r s₀ s' := by
+  obtain ⟨A, S, hS, hG⟩ := h.ex
+  refine ⟨h.kb.keep hp hN hs.kb fr h', A, S,
     fun r' hr' => ⟨keepPolyD hp hN (hs.s r' hr') fr (hS r' hr').1, (hS r' hr').2⟩, ?_⟩
   rw [show accV s₀ s' = accV s₀ s from keepW hp hN hs.acc fr]
   exact hG

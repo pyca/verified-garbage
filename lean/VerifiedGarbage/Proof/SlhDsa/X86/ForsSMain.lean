@@ -117,7 +117,7 @@ theorem fors_body_nosp : NoSp (.seq (.block (Impl.SlhDsa.X86.Fors.indices p.a p.
       rcases hps with rfl | rfl | rfl | rfl <;> exact nosp_list (by kernel_rfl)
   have hsub : NoSp (Impl.SlhDsa.X86.Fors.subtreeBody (LL p) p.a nm lv t4) := by
     rw [subtreeBody_eq, subtreeHeights_eq]
-    refine NoSp.seq ?_ (NoSp.seq (NoSp.loop hleaf) (NoSp.seq (NoSp.seq ?_ (NoSp.seq (NoSp.callWith hspL) ?_)) ?_)) <;>
+    refine NoSp.seq (NoSp.loop hleaf) (NoSp.seq (NoSp.seq ?_ (NoSp.seq (NoSp.callWith hspL) (NoSp.seq ?_ ?_))) ?_) <;>
       rcases hps with rfl | rfl | rfl | rfl <;> exact nosp_list (by kernel_rfl)
   have htop : NoSp (Impl.SlhDsa.X86.Fors.topHeights (LL p) p.a nm lv t4) := by
     by_cases hlt : sA p < p.a
@@ -154,7 +154,7 @@ theorem fors_stackUse {p : Params} {nm lv : String} {t4 : Prog isa} {stk4 stkL :
     simp only [Impl.SlhDsa.X86.thashCall, Impl.MlKem.X86.callWith, stackUse, frameBytes, List.length_cons,
       List.length_nil]
     omega_using []
-  have hC : stackUse (Impl.MlKem.X86.callWith [.ebp, .edx, .ecx, .eax] lv (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4)) =
+  have hC : stackUse (Impl.MlKem.X86.callWith [.edi, .edx, .ecx, .eax] lv (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4)) =
       stackUse (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4) + 20 := by
     simp only [Impl.MlKem.X86.callWith, stackUse, frameBytes, List.length_cons, List.length_nil]
   have hL : stackUse (Impl.SlhDsa.X86.Fors.leafBody (LL p) p.a nm t4) ≤ stk4 + 20 := by

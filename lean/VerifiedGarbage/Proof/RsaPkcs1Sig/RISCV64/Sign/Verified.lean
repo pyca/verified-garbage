@@ -678,10 +678,6 @@ theorem codeG_correct (s : State) (h : SPre pc s) (X : pc = true → PreX s) :
   show Spec.Rsa.writtenOutcome w.mem _ _ ((w.gpr .a0).setWidth 32) _
   rw [wm, w0]; exact hp
 
-theorem code_correct (s : State) (hpre : (Spec.RsaPkcs1Sig.signContract RISCV64.abi stackBytes).pre s) :
-    ∃ tr t, Exec isa code s tr t ∧ abiPreserved s t ∧ fnPost s t :=
-  codeG_correct s (sPre_of hpre) nofun
-
 end VG.Proof.RsaPkcs1Sig.RISCV64.Sign
 
 end
@@ -754,28 +750,6 @@ structure PubS (pc : Bool) (a s : State) : Prop where
   e : Spec.Rsa.bytesAt s.mem (s.gpr .a4) (s.gpr .a5).toNat = Spec.Rsa.bytesAt a.mem (a.gpr .a4) (a.gpr .a5).toNat
   leak : pc = true → Spec.Rsa.privatePrecomputedLeak s.mem (stackArg s 13) (s.gpr .a3).toNat =
     Spec.Rsa.privatePrecomputedLeak a.mem (stackArg a 13) (a.gpr .a3).toNat
-
-theorem pubS_of {s₁ s₂ : State} (h : (Spec.RsaPkcs1Sig.signContract RISCV64.abi stackBytes).pub s₁ s₂) :
-    PubS false s₁ s₂ := by
-  have e : stackBytes = 4431 + 1 := rfl
-  rw [e] at h
-  sig_pub [Spec.RsaPkcs1Sig.signContract, Spec.RsaPkcs1Sig.signSig, RISCV64.abi, RISCV64.argRegs,
-    stackArgs_thirteen, List.append_eq] at h
-  simp only [List.getD_cons_succ, List.getD_cons_zero] at h
-  obtain ⟨hsp, hl, h3, h4, h5, h6, h7, h8, h9, h10, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12⟩ := h
-  rw [List.map_append, List.map_append] at hl
-  obtain ⟨hn, he⟩ := List.append_inj hl (by simp [bytesAt_length, h6])
-  refine ⟨hsp.symm, fun r hr => ?_, h9.symm, fun i hi => ?_,
-    ((List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 hn).symm,
-    ((List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 he).symm, nofun⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [h3.symm, h4.symm, h5.symm, h6.symm, h7.symm, h8.symm, h10.symm]
-  · simp only [nA, Bool.false_eq_true, ↓reduceIte] at hi
-    rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨
-      i = 10 ∨ i = 11 ∨ i = 12) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [a0.symm, a1.symm, a2.symm, a3.symm, a4.symm, a5.symm, a6.symm, a7.symm, a8.symm, a9.symm, a10.symm,
-      a11.symm, a12.symm]
 
 /-- An entry state with the anchor's public data, and with `pc` `pre`'s facts. -/
 structure E (pc : Bool) (a s : State) : Prop where
@@ -956,13 +930,6 @@ theorem codeG_rel : RelCT isa (Two (E pc)) (codeG pc) fun _ _ => True := by
 
 theorem PubS.refl (s : State) : PubS pc s s := ⟨rfl, fun _ _ => rfl, rfl, fun _ _ => rfl, rfl, rfl, fun _ => rfl⟩
 
-theorem code_constantTime :
-    ConstantTime isa (Spec.RsaPkcs1Sig.signContract RISCV64.abi stackBytes).pre
-      (Spec.RsaPkcs1Sig.signContract RISCV64.abi stackBytes).pub code :=
-  RelCT.constantTime ((codeG_rel (pc := false)).mono (fun s₁ _ ⟨h₁, h₂, hp⟩ =>
-    ⟨s₁, ⟨sPre_of h₁, PubS.refl _, nofun⟩, ⟨sPre_of h₂, pubS_of hp, nofun⟩⟩)
-    fun _ _ h => h)
-
 /-! ## A state meeting the precondition -/
 
 /-- A modulus of 64 bytes, `e`, the hash value, the primes, exponents and
@@ -1015,8 +982,5 @@ theorem sat : ∃ s, (Spec.RsaPkcs1Sig.signContract RISCV64.abi stackBytes).pre 
     by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
     by unfold Spec.Rsa.lenValid; decide,
     by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-
-theorem code_verified : Verified RISCV64.target code (Spec.RsaPkcs1Sig.signContract RISCV64.abi stackBytes) :=
-  ⟨code_correct, code_constantTime, sat⟩
 
 end VG.Proof.RsaPkcs1Sig.RISCV64.Sign

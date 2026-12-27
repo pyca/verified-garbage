@@ -128,7 +128,7 @@ vg_mlkem768_encaps_h_vbmi2:
 	call {vg_mlkem768_encaps_h_body_vbmi2}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 26624
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -412,7 +412,7 @@ vg_mlkem768_encaps_h_avx512:
 	call {vg_mlkem768_encaps_h_body_avx512}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 26624
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -696,7 +696,7 @@ vg_mlkem768_encaps_h_avx2:
 	call {vg_mlkem768_encaps_h_body_avx2}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 26624
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -912,7 +912,7 @@ vg_mlkem768_encaps_h_avx:
 	call {vg_mlkem768_encaps_h_body}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 26624
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -966,7 +966,7 @@ vg_mlkem768_encaps_avx:
 	call {vg_mlkem768_encaps_body}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 26624
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -1020,7 +1020,7 @@ vg_mlkem768_keygen_matrix_avx:
 	call {vg_mlkem768_keygen_body}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 26624
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -1074,7 +1074,7 @@ vg_mlkem768_decaps_matrix_avx:
 	call {vg_mlkem768_decaps_body}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 26624
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -1128,7 +1128,7 @@ vg_mlkem768_encaps_h:
 	call {vg_mlkem768_encaps_h_body}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 26624
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -1183,7 +1183,7 @@ vg_mlkem768_encaps:
 	call {vg_mlkem768_encaps_body}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 26624
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -1238,7 +1238,7 @@ vg_mlkem768_keygen_matrix:
 	call {vg_mlkem768_keygen_body}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 26624
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -1293,7 +1293,7 @@ vg_mlkem768_decaps_matrix:
 	call {vg_mlkem768_decaps_body}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 26624
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16

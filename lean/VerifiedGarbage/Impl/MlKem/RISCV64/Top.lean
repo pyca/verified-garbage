@@ -451,7 +451,7 @@ end KemLay
 
 /-- ML-KEM-768's parameters, which compress with `vg_mlkem_compress_encode`. -/
 def kl768 : KemLay :=
-  ⟨Spec.MlKem.mlKem768, 32768, "vg_mlkem_compress_encode", compressEncode, "vg_mlkem_decode_decompress",
+  ⟨Spec.MlKem.mlKem768, 26624, "vg_mlkem_compress_encode", compressEncode, "vg_mlkem_decode_decompress",
     decodeDecompress⟩
 
 abbrev keygen : Prog isa := kl768.keygen

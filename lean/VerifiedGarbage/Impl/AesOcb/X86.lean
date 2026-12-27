@@ -89,14 +89,15 @@ and the variables of the pieces; `[288, 384)`: the table, of `L_0` to
 
 ## Registers
 
-`ebp` holds `W` throughout; the functions called preserve it, and `ebx`,
-`esi` and `edi`. While on a string, its pointer is in `esi` and `i` in
-`edi`; counts are in `ebx` or in `W`. Everything else is reloaded from `W`
+`esi` holds `W` throughout; the functions called preserve it, and `ebx`
+and `edi`. While on a string, its pointer is at `W + pO` (loaded into `ecx`
+or `edx` for a block or a group) and `i` in `edi`; counts are in `ebx` or
+in `W`. Everything else is reloaded from `W`
 (the SSE registers hold nothing across a call).
 Each call pushes its arguments in a frame of its own: `vg_aes_*_blocks`
 five, `vg_aes_expand_key_scratch` four, with the return address 24 bytes of stack
 at most; 28 below `seal`'s and `open`'s stack pointer, from `start`, which they
-call. The callee's working space is passed in `ebp`, moved there before
+call. The callee's working space is passed in `esi`, moved there before
 the frame and back after it.
 
 Only the pointers, the lengths, `rounds` and `tag_len` (and for `open`,
@@ -142,6 +143,9 @@ abbrev lenO : Nat := 204
 abbrev tgO : Nat := 208
 abbrev tlO : Nat := 212
 abbrev botO : Nat := 216
+/-- The pointer into the string a piece is on, over `bottom`, which only
+`nonce` uses. -/
+abbrev pO : Nat := 216
 /-- `i`, shifted right while `L_{ntz(i)}` is computed. -/
 abbrev kO : Nat := 220
 abbrev o0O : Nat := 224
@@ -168,13 +172,13 @@ abbrev scrO : Nat := 512
 
 /-- `W + d ← W + s`. -/
 def copy16 (s d : Nat) : List Instr :=
-  [.mov .eax (slot s), .store (at_ .ebp d) .eax, .mov .eax (slot (s + 4)), .store (at_ .ebp (d + 4)) .eax,
-   .mov .eax (slot (s + 8)), .store (at_ .ebp (d + 8)) .eax, .mov .eax (slot (s + 12)),
-   .store (at_ .ebp (d + 12)) .eax]
+  [.mov .eax (slot s), .store (at_ .esi d) .eax, .mov .eax (slot (s + 4)), .store (at_ .esi (d + 4)) .eax,
+   .mov .eax (slot (s + 8)), .store (at_ .esi (d + 8)) .eax, .mov .eax (slot (s + 12)),
+   .store (at_ .esi (d + 12)) .eax]
 
 /-- Word `k` of `W + d ← W + d ⊕ (b + s)`. -/
 def xorW (b : Reg) (s d k : Nat) : List Instr :=
-  [.mov .eax (slot (d + k)), .alu .xor .eax (.mem (at_ b (s + k))), .store (at_ .ebp (d + k)) .eax]
+  [.mov .eax (slot (d + k)), .alu .xor .eax (.mem (at_ b (s + k))), .store (at_ .esi (d + k)) .eax]
 
 /-- `W + d ← W + d ⊕ (b + s)`. -/
 def xor16 (b : Reg) (s d : Nat) : List Instr := xorW b s d 0 ++ xorW b s d 4 ++ xorW b s d 8 ++ xorW b s d 12
@@ -184,7 +188,7 @@ the top bit of the next. -/
 def dblW (b : Reg) (s d j : Nat) : List Instr :=
   [.mov .eax (.mem (at_ b (s + 4 * j))), .bswap .eax, .alu .add .eax (.reg .eax),
    .mov .ecx (.mem (at_ b (s + 4 * j + 4))), .bswap .ecx, .shift .shr .ecx 31, .alu .or .eax (.reg .ecx),
-   .bswap .eax, .store (at_ .ebp (d + 4 * j)) .eax]
+   .bswap .eax, .store (at_ .esi (d + 4 * j)) .eax]
 
 /-- `W + d ← double(b + s)` (§2): the block is big-endian, so each word is
 byte-reversed, shifted left by one bit with the top bit of the next, and
@@ -196,14 +200,14 @@ def dbl (b : Reg) (s d : Nat) : List Instr :=
    .alu .and .edx (imm 0x87)] : List Instr) ++
   dblW b s d 0 ++ dblW b s d 1 ++ dblW b s d 2 ++
   ([.mov .eax (.mem (at_ b (s + 12))), .bswap .eax, .alu .add .eax (.reg .eax), .alu .xor .eax (.reg .edx),
-   .bswap .eax, .store (at_ .ebp (d + 12)) .eax] : List Instr)
+   .bswap .eax, .store (at_ .esi (d + 12)) .eax] : List Instr)
 
 /-- `W + lO ← L_{ntz(i)}` for `i ≥ 1` in `edi`: `L_0` doubled while the
 low bit of `i` (at `W + kO`, shifted right each time) is zero. -/
 def lNtz : Prog isa :=
-  .seq (.block (copy16 l0O lO ++ ([.mov .eax (.reg .edi), .store (at_ .ebp kO) .eax, .alu .test .eax (imm 1)] : List Instr)))
-    (.ite .e (.loop (.block (dbl .ebp lO lO ++ ([.mov .eax (slot kO), .shift .shr .eax 1,
-        .store (at_ .ebp kO) .eax, .alu .test .eax (imm 1)] : List Instr))) .e)
+  .seq (.block (copy16 l0O lO ++ ([.mov .eax (.reg .edi), .store (at_ .esi kO) .eax, .alu .test .eax (imm 1)] : List Instr)))
+    (.ite .e (.loop (.block (dbl .esi lO lO ++ ([.mov .eax (slot kO), .shift .shr .eax 1,
+        .store (at_ .esi kO) .eax, .alu .test .eax (imm 1)] : List Instr))) .e)
       (.block []))
 
 /-! ## Calls -/
@@ -211,31 +215,32 @@ def lNtz : Prog isa :=
 section
 variable (c : Callees)
 
-/-- `vg_aes_*_blocks(eax, ecx, edx, ebx, ebp)`. -/
-def blocksFrame (f : Fn) : Prog isa :=
-  .frame (.push [.ebp, .ebx, .edx, .ecx, .eax]) (.call f.name f.code) (.pop .eax 5)
+/-- `vg_aes_*_blocks(eax, ecx, edx, ebx, w)`: the working space in `w`
+(`esi`, or `ebp` for drivers that keep theirs there). -/
+def blocksFrame (f : Fn) (w : Reg := .esi) : Prog isa :=
+  .frame (.push [w, .ebx, .edx, .ecx, .eax]) (.call f.name f.code) (.pop .eax 5)
 
 /-- `ENCIPHER` (`c.enc`) or `DECIPHER` (`c.dec`) of the `ebx` blocks at `edx`
 (set up by `args`), with the key context's schedule and the working space
 at `W + scrO`. -/
 def callBlocks (f : Fn) (args : List Instr) : Prog isa :=
-  .seq (.block (args ++ ([.mov .eax (slot ctxO), .mov .ecx (slot rndO), .alu .add .ebp (imm scrO)] : List Instr)))
-    (.seq (blocksFrame f) (.block [.alu .sub .ebp (imm scrO)]))
+  .seq (.block (args ++ ([.mov .eax (slot ctxO), .mov .ecx (slot rndO), .alu .add .esi (imm scrO)] : List Instr)))
+    (.seq (blocksFrame f) (.block [.alu .sub .esi (imm scrO)]))
 
 end
 
 /-- One block of `W`, at `W + d`. -/
-def oneBlock (d : Nat) : List Instr := [.mov .edx (.reg .ebp), .alu .add .edx (imm d), .mov .ebx (imm 1)]
+def oneBlock (d : Nat) : List Instr := [.mov .edx (.reg .esi), .alu .add .edx (imm d), .mov .ebx (imm 1)]
 
 /-! ## `L_$`, `L_0` and `Offset_0` -/
 
 /-- `L_$` and `L_0` from `L_*` (bytes 240–255 of the key context). -/
-def lsetup : List Instr := ([.mov .ebx (slot ctxO)] : List Instr) ++ dbl .ebx 240 ldO ++ dbl .ebp ldO l0O
+def lsetup : List Instr := ([.mov .ebx (slot ctxO)] : List Instr) ++ dbl .ebx 240 ldO ++ dbl .esi ldO l0O
 
-/-- `W + d ← pad(S)` (§4.1), `S` the bytes at `esi`, as many as `W + cO`
-says (1 to 15): zeros, the bytes copied, and `0x80` after them. -/
+/-- `W + d ← pad(S)` (§4.1), `S` the bytes at `W + pO`'s address, as many as
+`W + cO` says (1 to 15): zeros, the bytes copied, and `0x80` after them. -/
 def padTo (d cO : Nat) : Prog isa :=
-  .seq (.block (zero4 d ++ ([.mov .edi (.reg .esi), .mov .edx (.reg .ebp), .alu .add .edx (imm d),
+  .seq (.block (zero4 d ++ ([.mov .edi (slot pO), .mov .edx (.reg .esi), .alu .add .edx (imm d),
       .mov .ecx (slot cO)] : List Instr)))
     (.seq copyLoop (.block [.mov .eax (imm 0x80), .store8 (at_ .edx 0) .al]))
 
@@ -244,16 +249,16 @@ def padTo (d cO : Nat) : Prog isa :=
 in the byte before them, and `TAGLEN`'s bits in the top of the first byte.
 Then `bottom` (its last 6 bits) to `W + botO`, and those bits cleared. -/
 def nonceBlock : Prog isa :=
-  .seq (.block (zero4 tmpO ++ ([.mov .edi (slot nO), .mov .ecx (slot nlO), .mov .edx (.reg .ebp),
+  .seq (.block (zero4 tmpO ++ ([.mov .edi (slot nO), .mov .ecx (slot nlO), .mov .edx (.reg .esi),
       .alu .add .edx (imm (tmpO + 16)), .alu .sub .edx (.reg .ecx)] : List Instr)))
     (.seq copyLoop
-      (.block [.mov .ecx (slot nlO), .mov .edx (.reg .ebp), .alu .add .edx (imm (tmpO + 15)),
+      (.block [.mov .ecx (slot nlO), .mov .edx (.reg .esi), .alu .add .edx (imm (tmpO + 15)),
         .alu .sub .edx (.reg .ecx), .mov .eax (imm 1), .store8 (at_ .edx 0) .al,
         .mov .eax (slot tlO), .alu .and .eax (imm 15), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
         .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
-        .movzx8 .ecx (at_ .ebp tmpO), .alu .or .ecx (.reg .eax), .store8 (at_ .ebp tmpO) .cl,
-        .movzx8 .eax (at_ .ebp (tmpO + 15)), .mov .ecx (.reg .eax), .alu .and .ecx (imm 63),
-        .store (at_ .ebp botO) .ecx, .alu .and .eax (imm 0xc0), .store8 (at_ .ebp (tmpO + 15)) .al]))
+        .movzx8 .ecx (at_ .esi tmpO), .alu .or .ecx (.reg .eax), .store8 (at_ .esi tmpO) .cl,
+        .movzx8 .eax (at_ .esi (tmpO + 15)), .mov .ecx (.reg .eax), .alu .and .ecx (imm 63),
+        .store (at_ .esi botO) .ecx, .alu .and .eax (imm 0xc0), .store8 (at_ .esi (tmpO + 15)) .al]))
 
 /-- `x << a` for `x` in `ecx` (from 1 to 31). -/
 def shlEcx (a : Nat) : List Instr :=
@@ -263,7 +268,7 @@ def shlEcx (a : Nat) : List Instr :=
 is all ones: `x ← x ⊕ ((x' ⊕ x) ∧ mask)`, `x` in `eax`. -/
 def selW (j : Nat) : List Instr :=
   [.alu .xor .ecx (.reg .eax), .alu .and .ecx (.reg .ebx), .alu .xor .eax (.reg .ecx),
-   .store (at_ .ebp (stO + 4 * j)) .eax]
+   .store (at_ .esi (stO + 4 * j)) .eax]
 
 /-- Word `j` (below 5) of the shift by `a` (from 1 to 31):
 `x' = (x << a) ∨ (next >> (32 − a))`. -/
@@ -295,12 +300,12 @@ words `j` and `j + 1` of `Ktop`. -/
 def tailW (j : Nat) : List Instr :=
   ([.mov .eax (slot (stO + 4 * j)), .mov .ecx (.reg .eax)] : List Instr) ++ shlEcx 8 ++
   ([.mov .edx (slot (stO + 4 * j + 4)), .shift .shr .edx 24, .alu .or .ecx (.reg .edx), .alu .xor .ecx (.reg .eax),
-   .store (at_ .ebp (stO + 16 + 4 * j)) .ecx] : List Instr)
+   .store (at_ .esi (stO + 16 + 4 * j)) .ecx] : List Instr)
 
 /-- `Stretch = Ktop ‖ (Ktop[1..64] ⊕ Ktop[9..72])` from `Ktop` at `W + tmpO`,
 to `W + stO`, as numbers. -/
 def stretch : List Instr :=
-  [0, 1, 2, 3].flatMap (fun j => [.mov .eax (slot (tmpO + 4 * j)), .bswap .eax, .store (at_ .ebp (stO + 4 * j)) .eax]) ++
+  [0, 1, 2, 3].flatMap (fun j => [.mov .eax (slot (tmpO + 4 * j)), .bswap .eax, .store (at_ .esi (stO + 4 * j)) .eax]) ++
   tailW 0 ++ tailW 1
 
 /-- `Offset_0`, the high 128 bits of `Stretch` shifted left by `bottom`, to
@@ -308,7 +313,7 @@ def stretch : List Instr :=
 def offset0 : List Instr :=
   stretch ++ stage 0 1 ++ stage 1 2 ++ stage 2 4 ++ stage 3 8 ++ stage 4 16 ++ stage32 ++
   [0, 1, 2, 3].flatMap (fun j => [.mov .eax (slot (stO + 4 * j)), .bswap .eax,
-    .store (at_ .ebp (ofsO + 4 * j)) .eax, .store (at_ .ebp (o0O + 4 * j)) .eax])
+    .store (at_ .esi (ofsO + 4 * j)) .eax, .store (at_ .esi (o0O + 4 * j)) .eax])
 
 section
 variable (c : Callees)
@@ -319,20 +324,20 @@ def nonce : Prog isa :=
 
 /-! ## `HASH` -/
 
-/-- One block of the associated data (at `esi`) XORed with its offset to
-`W + fpO`'s address, `i` in `edi`; on to the next (ZF set when the chunk's
-`ebx` blocks are done). -/
+/-- One block of the associated data (at `W + pO`'s address, through `ecx`)
+XORed with its offset to `W + fpO`'s address, `i` in `edi`; on to the next
+(ZF set when the chunk's `ebx` blocks are done). -/
 def hashFill : Prog isa :=
   .seq lNtz
-    (.block (xor16 .ebp lO ohO ++ ([.mov .edx (slot fpO)] : List Instr) ++
-      [0, 4, 8, 12].flatMap (fun k => [.mov .eax (.mem (at_ .esi k)), .alu .xor .eax (slot (ohO + k)),
+    (.block (xor16 .esi lO ohO ++ ([.mov .edx (slot fpO), .mov .ecx (slot pO)] : List Instr) ++
+      [0, 4, 8, 12].flatMap (fun k => [.mov .eax (.mem (at_ .ecx k)), .alu .xor .eax (slot (ohO + k)),
         .store (at_ .edx k) .eax]) ++
-      ([.alu .add .edx (imm 16), .store (at_ .ebp fpO) .edx, .alu .add .esi (imm 16), .alu .add .edi (imm 1),
-       .alu .sub .ebx (imm 1)] : List Instr)))
+      ([.alu .add .edx (imm 16), .store (at_ .esi fpO) .edx, .alu .add .ecx (imm 16), .store (at_ .esi pO) .ecx,
+       .alu .add .edi (imm 1), .alu .sub .ebx (imm 1)] : List Instr)))
 
 /-- Add the `W + cntO` blocks at `W + bufO` to the sum. -/
 def hashSum : Prog isa :=
-  .seq (.block [.mov .ebx (slot cntO), .mov .edx (.reg .ebp), .alu .add .edx (imm bufO)])
+  .seq (.block [.mov .ebx (slot cntO), .mov .edx (.reg .esi), .alu .add .edx (imm bufO)])
     (.loop (.block (xor16 .edx 0 sumO ++ ([.alu .add .edx (imm 16), .alu .sub .ebx (imm 1)] : List Instr))) .ne)
 
 /-- A chunk of up to 8 blocks: `min(8, blocks left)`, fill, encipher, add;
@@ -340,26 +345,27 @@ then on to the next (ZF set when none are left). -/
 def hashChunk : Prog isa :=
   .seq (.block [.mov .ebx (slot hlO), .alu .cmp .ebx (imm 8)])
     (.seq (.ite .b (.block []) (.block [.mov .ebx (imm 8)]))
-      (.seq (.block [.store (at_ .ebp cntO) .ebx, .mov .eax (.reg .ebp), .alu .add .eax (imm bufO),
-          .store (at_ .ebp fpO) .eax])
+      (.seq (.block [.store (at_ .esi cntO) .ebx, .mov .eax (.reg .esi), .alu .add .eax (imm bufO),
+          .store (at_ .esi fpO) .eax])
         (.seq (.loop hashFill .ne)
-          (.seq (callBlocks c.enc [.mov .edx (.reg .ebp), .alu .add .edx (imm bufO), .mov .ebx (slot cntO)])
+          (.seq (callBlocks c.enc [.mov .edx (.reg .esi), .alu .add .edx (imm bufO), .mov .ebx (slot cntO)])
             (.seq hashSum
-              (.block [.mov .eax (slot hlO), .alu .sub .eax (slot cntO), .store (at_ .ebp hlO) .eax]))))))
+              (.block [.mov .eax (slot hlO), .alu .sub .eax (slot cntO), .store (at_ .esi hlO) .eax]))))))
 
-/-- The rest of the associated data (`W + restO` bytes at `esi`), padded,
+/-- The rest of the associated data (`W + restO` bytes at `W + pO`'s address), padded,
 XORed with the offset `⊕ L_*`, enciphered and added to the sum. -/
 def hashRest : Prog isa :=
   .seq (.block (([.mov .ebx (slot ctxO)] : List Instr) ++ xor16 .ebx 240 ohO))
     (.seq (padTo bufO restO)
-      (.seq (.block (xor16 .ebp ohO bufO))
-        (.seq (callBlocks c.enc (oneBlock bufO)) (.block (xor16 .ebp bufO sumO)))))
+      (.seq (.block (xor16 .esi ohO bufO))
+        (.seq (callBlocks c.enc (oneBlock bufO)) (.block (xor16 .esi bufO sumO)))))
 
 /-- `HASH(K, A)` to `W + sumO`. -/
 def hash : Prog isa :=
   .seq (.block (zero4 sumO ++ zero4 ohO ++
-      ([.mov .esi (slot aadO), .mov .eax (slot alenO), .mov .ecx (.reg .eax), .alu .and .ecx (imm 15),
-       .store (at_ .ebp restO) .ecx, .shift .shr .eax 4, .store (at_ .ebp hlO) .eax, .mov .edi (imm 1),
+      ([.mov .eax (slot aadO), .store (at_ .esi pO) .eax, .mov .eax (slot alenO), .mov .ecx (.reg .eax),
+       .alu .and .ecx (imm 15),
+       .store (at_ .esi restO) .ecx, .shift .shr .eax 4, .store (at_ .esi hlO) .eax, .mov .edi (imm 1),
        .alu .test .eax (.reg .eax)] : List Instr)))
     (.seq (.ite .e (.block []) (.loop (hashChunk c) .ne))
       (.seq (.block [.mov .eax (slot restO), .alu .test .eax (.reg .eax)])
@@ -377,7 +383,7 @@ def ltableFrom (j : Nat) : Nat → Prog isa
   | k + 1 =>
     .seq (.block [.mov .eax (slot nbO), .alu .cmp .eax (imm (2 ^ (j + 1)))])
       (.ite .b (.block [])
-        (.seq (.block (dbl .ebp (tblO + 16 * j) (tblO + 16 * (j + 1)))) (ltableFrom (j + 1) k)))
+        (.seq (.block (dbl .esi (tblO + 16 * j) (tblO + 16 * (j + 1)))) (ltableFrom (j + 1) k)))
 
 /-- The table at `W + tblO`: `L_0`, copied, then `L_j` for `j` from 1 to 5
 with `2^j` at most the number of whole blocks. -/
@@ -391,10 +397,10 @@ each time `i` (in `eax`, shifted right each time) is even. -/
 def lAddr : Prog isa :=
   .seq (.block [.mov .eax (.reg .edi), .alu .test .eax (imm 63)])
     (.ite .e
-      (.seq (.block [.movdquStore (at_ .ebp ofsO) .xmm0, .movdquStore (at_ .ebp ckO) .xmm1])
-        (.seq lNtz (.block [.movdquLoad .xmm0 (at_ .ebp ofsO), .movdquLoad .xmm1 (at_ .ebp ckO),
-          .mov .edx (.reg .ebp), .alu .add .edx (imm lO)])))
-      (.seq (.block [.mov .edx (.reg .ebp), .alu .add .edx (imm tblO), .alu .test .eax (imm 1)])
+      (.seq (.block [.movdquStore (at_ .esi ofsO) .xmm0, .movdquStore (at_ .esi ckO) .xmm1])
+        (.seq lNtz (.block [.movdquLoad .xmm0 (at_ .esi ofsO), .movdquLoad .xmm1 (at_ .esi ckO),
+          .mov .edx (.reg .esi), .alu .add .edx (imm lO)])))
+      (.seq (.block [.mov .edx (.reg .esi), .alu .add .edx (imm tblO), .alu .test .eax (imm 1)])
         (.ite .ne (.block [])
           (.loop (.block [.alu .add .edx (imm 16), .shift .shr .eax 1, .alu .test .eax (imm 1)]) .e))))
 
@@ -408,47 +414,52 @@ def addCk : List Instr := [.xop (.bin .pxor .xmm1 .xmm3)]
 /-- The block in `xmm3` `⊕=` the offset in `xmm0`. -/
 def xorOfs : List Instr := [.xop (.bin .pxor .xmm3 .xmm0)]
 
-/-- The block at `esi` loaded to `xmm3`, through `body`, and stored back;
-then on to the next. -/
+/-- The block at `ecx` loaded to `xmm3`, through `body`, and stored back; then
+on to the next, in `ecx` and at `W + pO`. -/
 def blockOps (body : List Instr) : List Instr :=
-  ([.movdquLoad .xmm3 (at_ .esi 0)] : List Instr) ++ body ++
-  ([.movdquStore (at_ .esi 0) .xmm3, .alu .add .esi (imm 16), .alu .add .edi (imm 1)] : List Instr)
+  ([.movdquLoad .xmm3 (at_ .ecx 0)] : List Instr) ++ body ++
+  ([.movdquStore (at_ .ecx 0) .xmm3, .alu .add .ecx (imm 16), .store (at_ .esi pO) .ecx,
+    .alu .add .edi (imm 1)] : List Instr)
 
-/-- The `ebx` blocks at `esi` (`ebx > 0`), one at a time, `i` in `edi`:
-each through `body` after its offset. -/
+/-- The `ebx` blocks at `W + pO`'s address (`ebx > 0`), one at a time, `i`
+in `edi`: each through `body` after its offset, the address loaded into
+`ecx` at the start of its block. -/
 def single (body : List Instr) : Prog isa :=
-  .loop (.seq lAddr (.block (ofsDx ++ blockOps body ++ ([.alu .sub .ebx (imm 1)] : List Instr)))) .ne
+  .loop (.seq lAddr (.block (.mov .ecx (slot pO) :: ofsDx ++ blockOps body ++
+    ([.alu .sub .ebx (imm 1)] : List Instr)))) .ne
 
 /-- `Offset ← Offset ⊕ L_j`, the offset in `xmm0` and `L_j` in the table. -/
 def ofsAt (j : Nat) : List Instr :=
-  [.movdquLoad .xmm2 (at_ .ebp (tblO + 16 * j)), .xop (.bin .pxor .xmm0 .xmm2)]
+  [.movdquLoad .xmm2 (at_ .esi (tblO + 16 * j)), .xop (.bin .pxor .xmm0 .xmm2)]
 
 /-- A block whose `ntz(i)` is `j`: its offset, then the block through
 `body`. -/
 def stepAt (j : Nat) (body : List Instr) : List Instr := ofsAt j ++ blockOps body
 
-/-- The blocks at `esi`, four at a time while four are left (`ebx ≥ 4`),
+/-- The blocks at `W + pO`'s address, four at a time while four are left (`ebx ≥ 4`),
 from an `i` (in `edi`) that is 1 more than a multiple of 4: `ntz(i)` is 0,
 1 and 0 for the first three, and the fourth's `L_{ntz(i)}` is where `lAddr`
-finds it. -/
+finds it. The address is loaded into `ecx` at the start of each block of
+code, and carried in it through the first three. -/
 def quad (body : List Instr) : Prog isa :=
-  .loop (.seq (.block (stepAt 0 body ++ stepAt 1 body ++ stepAt 0 body))
-    (.seq lAddr (.block (ofsDx ++ blockOps body ++
+  .loop (.seq (.block (.mov .ecx (slot pO) :: stepAt 0 body ++ stepAt 1 body ++ stepAt 0 body))
+    (.seq lAddr (.block (.mov .ecx (slot pO) :: ofsDx ++ blockOps body ++
       ([.alu .sub .ebx (imm 4), .alu .cmp .ebx (imm 4)] : List Instr))))) .ae
 
-/-- A pass over the `ebx` whole blocks of the data at `esi` (`ebx > 0`),
+/-- A pass over the `ebx` whole blocks of the data at `W + pO`'s address (`ebx > 0`),
 with `i` from 1 in `edi`: the offset and the checksum in `xmm0` and `xmm1`,
 from `W` and back; four blocks at a time, then the last three or fewer one
 at a time. -/
 def pass (body : List Instr) : Prog isa :=
-  .seq (.block [.movdquLoad .xmm0 (at_ .ebp ofsO), .movdquLoad .xmm1 (at_ .ebp ckO), .alu .cmp .ebx (imm 4)])
+  .seq (.block [.movdquLoad .xmm0 (at_ .esi ofsO), .movdquLoad .xmm1 (at_ .esi ckO), .alu .cmp .ebx (imm 4)])
     (.seq (.ite .b (.block []) (quad body))
       (.seq (.block [.alu .test .ebx (.reg .ebx)])
         (.seq (.ite .e (.block []) (single body))
-          (.block [.movdquStore (at_ .ebp ofsO) .xmm0, .movdquStore (at_ .ebp ckO) .xmm1]))))
+          (.block [.movdquStore (at_ .esi ofsO) .xmm0, .movdquStore (at_ .esi ckO) .xmm1]))))
 
-/-- The start of a pass: `esi` the data, `ebx` its whole blocks, `i = 1`. -/
-def passStart : List Instr := [.mov .esi (slot dataO), .mov .ebx (slot nbO), .mov .edi (imm 1)]
+/-- The start of a pass: `W + pO` the data, `ebx` its whole blocks, `i = 1`. -/
+def passStart : List Instr :=
+  [.mov .eax (slot dataO), .store (at_ .esi pO) .eax, .mov .ebx (slot nbO), .mov .edi (imm 1)]
 
 /-! ## The whole blocks with AES-NI -/
 
@@ -468,19 +479,19 @@ def ofsNi : Nat → Nat → Prog isa
   | 0, _ => .block []
   | n + 1, j =>
     .seq lAddr (.seq (.block [.movdquLoad .xmm6 (at_ .edx 0), .xop (.bin .pxor .xmm0 .xmm6),
-      .movdquStore (at_ .ebp (ofO + 16 * j)) .xmm0, .alu .add .edi (imm 1)]) (ofsNi n (j + 1)))
+      .movdquStore (at_ .esi (ofO + 16 * j)) .xmm0, .alu .add .edi (imm 1)]) (ofsNi n (j + 1)))
 
-/-- Block `j` of a group loaded into `b` with its offset XORed in, through
-`xmm6`, and for `seal` (`enc`) added to the checksum. -/
+/-- Block `j` of a group (at `edx`) loaded into `b` with its offset XORed in,
+through `xmm6`, and for `seal` (`enc`) added to the checksum. -/
 def laneIn (enc : Bool) (b : XReg) (j : Nat) : List Instr :=
-  ([.movdquLoad b (at_ .esi (16 * j))] : List Instr) ++ (if enc then [.xop (.bin .pxor .xmm1 b)] else []) ++
-  ([.movdquLoad .xmm6 (at_ .ebp (ofO + 16 * j)), .xop (.bin .pxor b .xmm6)] : List Instr)
+  ([.movdquLoad b (at_ .edx (16 * j))] : List Instr) ++ (if enc then [.xop (.bin .pxor .xmm1 b)] else []) ++
+  ([.movdquLoad .xmm6 (at_ .esi (ofO + 16 * j)), .xop (.bin .pxor b .xmm6)] : List Instr)
 
 /-- Block `j` of a group, in `b`, XORed with its offset again, and for `open`
-added to the checksum, and stored. -/
+added to the checksum, and stored (at `edx`). -/
 def laneOut (enc : Bool) (b : XReg) (j : Nat) : List Instr :=
-  ([.movdquLoad .xmm6 (at_ .ebp (ofO + 16 * j)), .xop (.bin .pxor b .xmm6)] : List Instr) ++
-  (if enc then [] else [.xop (.bin .pxor .xmm1 b)]) ++ ([.movdquStore (at_ .esi (16 * j)) b] : List Instr)
+  ([.movdquLoad .xmm6 (at_ .esi (ofO + 16 * j)), .xop (.bin .pxor b .xmm6)] : List Instr) ++
+  (if enc then [] else [.xop (.bin .pxor .xmm1 b)]) ++ ([.movdquStore (at_ .edx (16 * j)) b] : List Instr)
 
 /-- `laneIn` for each register, from block `j` on. -/
 def inNi (enc : Bool) : List XReg → Nat → List Instr
@@ -494,21 +505,23 @@ def outNi (enc : Bool) : List XReg → Nat → List Instr
 
 /-- The key schedule, the rounds, and where the round keys through `aesimc` are. -/
 def keysNi : List Instr :=
-  [.mov .eax (slot ctxO), .mov .ecx (slot rndO), .mov .edx (.reg .ebp), .alu .add .edx (imm scrO)]
+  [.mov .eax (slot ctxO), .mov .ecx (slot rndO), .mov .edx (.reg .esi), .alu .add .edx (imm scrO)]
 
 /-- AES on the registers. -/
 def aesNi (enc : Bool) (rs : List XReg) : Prog isa :=
   if enc then Impl.Aes.X86.AesNi.aes rs else Impl.Aes.X86.AesNi.aesDec rs
 
-/-- The blocks at `esi`, as many as registers, through OCB; the offset of the
-last in `xmm0`, and on to the blocks after them. -/
+/-- The blocks at `W + pO`'s address (through `edx`), as many as registers,
+through OCB; the offset of the last in `xmm0`, and on to the blocks after
+them. -/
 def groupNi (enc : Bool) (rs : List XReg) (rest : List Instr) : Prog isa :=
   .seq (ofsNi rs.length 0)
-    (.seq (.block keysNi)
-      (.seq (.block (inNi enc rs 0))
+    (.seq (.block (.mov .edx (slot pO) :: inNi enc rs 0))
+      (.seq (.block keysNi)
         (.seq (aesNi enc rs)
-          (.block (outNi enc rs 0 ++ (.movdquLoad .xmm0 (at_ .ebp (ofO + 16 * (rs.length - 1))) ::
-            .alu .add .esi (imm (16 * rs.length)) :: .alu .sub .ebx (imm rs.length) :: rest))))))
+          (.block (.mov .edx (slot pO) :: outNi enc rs 0 ++ (.movdquLoad .xmm0 (at_ .esi (ofO + 16 * (rs.length - 1))) ::
+            .alu .add .edx (imm (16 * rs.length)) :: .store (at_ .esi pO) .edx :: .alu .sub .ebx (imm rs.length) ::
+            rest))))))
 
 /-- The blocks, six and then one at a time, after `cmp ebx, 6`. -/
 def blocksNi (enc : Bool) : Prog isa :=
@@ -524,10 +537,10 @@ the offset and the checksum from `W` and back. -/
 def wholeNi (enc : Bool) : Prog isa :=
   .seq ltable
     (.seq (imcNi enc)
-      (.seq (.block (passStart ++ [.movdquLoad .xmm0 (at_ .ebp ofsO), .movdquLoad .xmm1 (at_ .ebp ckO),
+      (.seq (.block (passStart ++ [.movdquLoad .xmm0 (at_ .esi ofsO), .movdquLoad .xmm1 (at_ .esi ckO),
           .alu .cmp .ebx (imm 6)]))
         (.seq (blocksNi enc)
-          (.block [.movdquStore (at_ .ebp ofsO) .xmm0, .movdquStore (at_ .ebp ckO) .xmm1]))))
+          (.block [.movdquStore (at_ .esi ofsO) .xmm0, .movdquStore (at_ .esi ckO) .xmm1]))))
 
 section
 variable (c : Callees)
@@ -551,16 +564,16 @@ def wholes (enc : Bool) : Prog isa :=
 
 /-! ## The rest of the data and the tag -/
 
-/-- `W + t2O ← pad(P_*)`, `P_*` the `W + restO` bytes at `esi` (1 to 15),
+/-- `W + t2O ← pad(P_*)`, `P_*` the `W + restO` bytes at `W + pO`'s address (1 to 15),
 and add it to the checksum. -/
-def padCk : Prog isa := .seq (padTo t2O restO) (.block (xor16 .ebp t2O ckO))
+def padCk : Prog isa := .seq (padTo t2O restO) (.block (xor16 .esi t2O ckO))
 
-/-- The `W + restO` bytes at `esi` XORed with `Pad` at `W + tmpO`. -/
+/-- The `W + restO` bytes at `W + pO`'s address XORed with `Pad` at `W + tmpO`. -/
 def xorPad : Prog isa :=
-  .seq (.block [.mov .edi (.reg .esi), .mov .edx (.reg .ebp), .alu .add .edx (imm tmpO), .mov .ecx (slot restO)])
+  .seq (.block [.mov .edi (slot pO), .mov .edx (.reg .esi), .alu .add .edx (imm tmpO), .mov .ecx (slot restO)])
     xorLoop
 
-/-- The rest of the data (`W + restO` bytes at `esi`, 1 to 15): `Offset_* =
+/-- The rest of the data (`W + restO` bytes at `W + pO`'s address, 1 to 15): `Offset_* =
 Offset ⊕ L_*`, `Pad = ENCIPHER(K, Offset_*)`; for `seal` (`enc`) the
 checksum of the plaintext, then the XOR; for `open`, the XOR, then the
 checksum. -/
@@ -571,14 +584,14 @@ def rest (enc : Bool) : Prog isa :=
 
 /-- The tag, `ENCIPHER(K, Checksum ⊕ Offset ⊕ L_$) ⊕ HASH(K, A)`, to `W + d`. -/
 def tag (d : Nat) : Prog isa :=
-  .seq (.block (copy16 ckO tmpO ++ xor16 .ebp ofsO tmpO ++ xor16 .ebp ldO tmpO))
+  .seq (.block (copy16 ckO tmpO ++ xor16 .esi ofsO tmpO ++ xor16 .esi ldO tmpO))
     (.seq (callBlocks c.enc (oneBlock tmpO))
-      (.block (copy16 tmpO d ++ xor16 .ebp sumO d)))
+      (.block (copy16 tmpO d ++ xor16 .esi sumO d)))
 
 /-! ## The functions -/
 
 /-- The entry of `seal` and `open`: our caller's registers saved in `work`
-(the eleventh argument), `ebp :=` `work`, the other arguments kept. -/
+(the eleventh argument), `esi :=` `work`, the other arguments kept. -/
 def ocbEntry : Prog isa :=
   entry 10 (keep 0 ctxO ++ keep 1 rndO ++ keep 2 nO ++ keep 3 nlO ++ keep 4 aadO ++ keep 5 alenO ++
     keep 6 dataO ++ keep 7 lenO ++ keep 8 tgO ++ keep 9 tlO)
@@ -588,11 +601,11 @@ def setup : List Instr := lsetup ++ zero4 ckO
 
 /-- The data: whole blocks, then the rest. -/
 def body (enc : Bool) : Prog isa :=
-  .seq (.block [.mov .ebx (slot lenO), .shift .shr .ebx 4, .store (at_ .ebp nbO) .ebx, .alu .test .ebx (.reg .ebx)])
+  .seq (.block [.mov .ebx (slot lenO), .shift .shr .ebx 4, .store (at_ .esi nbO) .ebx, .alu .test .ebx (.reg .ebx)])
     (.seq (.ite .e (.block []) (wholes c enc))
-      (.seq (.block [.mov .esi (slot dataO), .mov .eax (slot lenO), .mov .ecx (.reg .eax), .alu .and .ecx (imm 15),
-          .store (at_ .ebp restO) .ecx, .alu .sub .eax (.reg .ecx), .alu .add .esi (.reg .eax),
-          .alu .test .ecx (.reg .ecx)])
+      (.seq (.block [.mov .eax (slot lenO), .mov .ecx (.reg .eax), .alu .and .ecx (imm 15),
+          .store (at_ .esi restO) .ecx, .alu .sub .eax (.reg .ecx), .alu .add .eax (slot dataO),
+          .store (at_ .esi pO) .eax, .alu .test .ecx (.reg .ecx)])
         (.ite .e (.block []) (rest c enc))))
 
 /-- What `seal` and `open` share after the entry: the setup, `Offset_0` and
@@ -610,21 +623,21 @@ def front (enc : Bool) (d : Nat) : Prog isa :=
 
 /-- The first `tag_len` bytes of the tag at `W` copied to `tag`. -/
 def tagOut : Prog isa :=
-  .seq (.block [.mov .edi (.reg .ebp), .mov .edx (slot tgO), .mov .ecx (slot tlO)]) copyLoop
+  .seq (.block [.mov .edi (.reg .esi), .mov .edx (slot tgO), .mov .ecx (slot tlO)]) copyLoop
 
 def «seal» : Prog isa := .seq (front c true tagO) (.seq tagOut (.block restore))
 
 /-- The received tag, the `tag_len` bytes at `tag`, copied to `W`. -/
 def recv : Prog isa :=
-  .seq (.block [.mov .edi (slot tgO), .mov .edx (.reg .ebp), .mov .ecx (slot tlO)]) copyLoop
+  .seq (.block [.mov .edi (slot tgO), .mov .edx (.reg .esi), .mov .ecx (slot tlO)]) copyLoop
 
 /-- `open`'s comparison of the first `tag_len` bytes of the tags (at `W` and
 `W + t2O`), without a branch: `W + okO ← 1` if they are equal, else 0. -/
 def cmp : Prog isa :=
-  .seq (.block [.mov .edx (imm 0), .mov .edi (.reg .ebp), .mov .ecx (slot tlO)])
+  .seq (.block [.mov .edx (imm 0), .mov .edi (.reg .esi), .mov .ecx (slot tlO)])
     (.seq (.loop (.block [.movzx8 .eax (at_ .edi 0), .movzx8 .ebx (at_ .edi t2O), .alu .xor .eax (.reg .ebx),
         .alu .or .edx (.reg .eax), .alu .add .edi (imm 1), .alu .sub .ecx (imm 1)]) .ne)
-      (.block [.alu .sub .edx (imm 1), .shift .shr .edx 31, .store (at_ .ebp okO) .edx]))
+      (.block [.alu .sub .edx (imm 1), .shift .shr .edx 31, .store (at_ .esi okO) .edx]))
 
 /-- The data's `⌊len / 16⌋` whole blocks (counted down in `eax`) ANDed with
 `0 − ok` (in every word of `xmm0`), 16 bytes at a time. -/
@@ -652,9 +665,9 @@ def «open» : Prog isa :=
 
 /-! ## The key setup -/
 
-/-- `vg_aes_expand_key(eax, ecx, edx, ebp)`. -/
+/-- `vg_aes_expand_key(eax, ecx, edx, esi)`. -/
 def keyFrame : Prog isa :=
-  .frame (.push [.ebp, .edx, .ecx, .eax]) (.call c.key.name c.key.code) (.pop .eax 4)
+  .frame (.push [.esi, .edx, .ecx, .eax]) (.call c.key.name c.key.code) (.pop .eax 4)
 
 /-- `vg_aes_ocb_init(key, key_len, ctx, scratch)`: our caller's registers
 saved in `scratch`, the key expanded into the key context (with the working
@@ -662,13 +675,13 @@ space at `scratch + scrO`), then a zero block at byte 240 enciphered in
 place, for `L_*`. -/
 def init : Prog isa :=
   .seq (entry 3 (keep 0 nO ++ keep 1 nlO ++ keep 2 ctxO))
-    (.seq (.block [.mov .eax (slot nO), .mov .ecx (slot nlO), .mov .edx (slot ctxO), .alu .add .ebp (imm scrO)])
+    (.seq (.block [.mov .eax (slot nO), .mov .ecx (slot nlO), .mov .edx (slot ctxO), .alu .add .esi (imm scrO)])
       (.seq (keyFrame c)
-        (.seq (.block [.alu .sub .ebp (imm scrO), .mov .edx (slot ctxO), .mov .eax (imm 0),
+        (.seq (.block [.alu .sub .esi (imm scrO), .mov .edx (slot ctxO), .mov .eax (imm 0),
             .store (at_ .edx 240) .eax, .store (at_ .edx 244) .eax, .store (at_ .edx 248) .eax,
             .store (at_ .edx 252) .eax, .mov .eax (.reg .edx), .mov .ecx (slot nlO), .shift .shr .ecx 2,
-            .alu .add .ecx (imm 6), .alu .add .edx (imm 240), .mov .ebx (imm 1), .alu .add .ebp (imm scrO)])
-          (.seq (blocksFrame c.enc) (.block (([.alu .sub .ebp (imm scrO)] : List Instr) ++ restore))))))
+            .alu .add .ecx (imm 6), .alu .add .edx (imm 240), .mov .ebx (imm 1), .alu .add .esi (imm scrO)])
+          (.seq (blocksFrame c.enc) (.block (([.alu .sub .esi (imm scrO)] : List Instr) ++ restore))))))
 
 end
 

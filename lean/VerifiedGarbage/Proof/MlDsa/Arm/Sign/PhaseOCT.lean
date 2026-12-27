@@ -891,12 +891,6 @@ theorem expandA_max (hok : ∀ e < p.k * p.ℓ, (rejNTTPoly maxBounds.rejNTT (se
     expandA p maxBounds (rhoOf p σ) = some (amat p (Am p σ)) :=
   expandA_some fun i hi j hj => by rw [← seedE_ij hj]; exact hok _ (ij_lt hi hj)
 
-theorem signMu_min_A (h : ∃ e < p.k * p.ℓ, rejNTTPoly minBounds.rejNTT (seedE p σ e) = none) :
-    signMu p minBounds (skOf p σ) (muOf σ) (rndOf σ) = none := by
-  obtain ⟨e, he, hn⟩ := h
-  have hl : 0 < p.ℓ := Nat.pos_of_ne_zero fun h0 => by rw [h0, Nat.mul_zero] at he; omega_using [he]
-  exact signMu_none_A (expandA_none ⟨e / p.ℓ, (Nat.div_lt_iff_lt_mul hl).mpr he, e % p.ℓ, Nat.mod_lt _ hl, hn⟩)
-
 theorem signMu_min_L (hA : expandA p maxBounds (rhoOf p σ) = some (amat p (Am p σ)))
     (hL : loopF p σ minBounds minBounds.sign 0 = none) :
     signMu p minBounds (skOf p σ) (muOf σ) (rndOf σ) = none := by
@@ -929,20 +923,20 @@ structure FS (p : Params) (D : Nat) (σ s : State) : Prop where
 
 /-- What the function needs of the layout, besides its pieces. -/
 def fChk (p : Params) : Bool :=
-  stChk p [] && famChk (sgB p) [] (aBase p) (p.k * p.ℓ) && ikChk p [] && famChk (sgB p) [] (yBase p) p.ℓ &&
+  stChk p [] && ikChk p [] && famChk (sgB p) [] (yBase p) p.ℓ &&
     famChk (sgB p) [] 5 p.k && keepB (sgB p) [] (sc oCT) (cLen p) &&
     inB (sgB p) (sc oSV) 36 &&
-    decide (scrLen p < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 32)
+    decide (scrLen p < 2 ^ 32 ∧ keyLen p < 2 ^ 32 ∧ p.sigLen < 2 ^ 32)
 
 theorem fChk_ok {p : Params} (h : Ok3 p) : fChk p = true := by
   rcases h with rfl | rfl | rfl <;> decide +kernel
 
 /-- Every check of the layout. -/
 def allChk (p : Params) : Bool :=
-  aChk p && dChk p && cChk p && bChk p && ksChk p && lChk p && oChk p && fChk p
+  dChk p && cChk p && bChk p && ksChk p && lChk p && oChk p && fChk p
 
 theorem allChk_ok {p : Params} (h : Ok3 p) : allChk p = true := by
-  simp only [allChk, aChk_ok h, dChk_ok h, cChk_ok h, bChk_ok h, ksChk_ok h, lChk_ok h, oChk_ok h, fChk_ok h,
+  simp only [allChk, dChk_ok h, cChk_ok h, bChk_ok h, ksChk_ok h, lChk_ok h, oChk_ok h, fChk_ok h,
     Bool.and_self]
 
 theorem r11_one {s : State} (h : s.gpr .r11 = 0 ∨ s.gpr .r11 = 1) (hne : s.gpr .r11 ≠ 0) : s.gpr .r11 = 1 := by
@@ -951,18 +945,18 @@ theorem r11_one {s : State} (h : s.gpr .r11 = 0 ∨ s.gpr .r11 = 1) (hne : s.gpr
   · exact e
 
 theorem rest_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : Ok3 p) {σ s : State}
-    (hpre : (signK p D).pre σ) (h : IM p D σ s) :
+    (h : IM p D σ s) :
     WP isa (rest P p) s (FS p D σ) := by
   have hc := allChk_ok h3
   simp only [allChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨-, hd⟩, hc1⟩, hb⟩, hks⟩, hl⟩, ho⟩, hf⟩ := hc
+  obtain ⟨⟨⟨⟨⟨⟨hd, hc1⟩, hb⟩, hks⟩, hl⟩, ho⟩, hf⟩ := hc
   have hf' := hf
   simp only [fChk, Bool.and_eq_true] at hf'
-  obtain ⟨⟨⟨⟨⟨⟨⟨-, -⟩, ik⟩, fy⟩, f5⟩, kct⟩, -⟩, -⟩ := hf'
+  obtain ⟨⟨⟨⟨⟨⟨-, ik⟩, fy⟩, f5⟩, kct⟩, -⟩, -⟩ := hf'
   have hp := paramsOk h3
   have hA := expandA_max h.ok
   unfold rest
-  refine WP.seq (WP.mono (decode_ok hP hd (tChk_ok h3) hpre h) fun s1 h1 => ?_)
+  refine WP.seq (WP.mono (decode_ok hP hd h) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (signLoop_ok hP hp hc1 hb hks hl h1) fun s2 h2 => ?_)
   have L2 := h2.k.d.im.st.lay
   unfold ifOk
@@ -993,41 +987,35 @@ theorem entry_st {p : Params} {D : Nat} (h3 : Ok3 p) {σ s : State}
   simp only [fChk, Bool.and_eq_true, decide_eq_true_eq] at hc
   have hsz := hc.2
   have hpre' := hpre
-  obtain ⟨_, _, -, d2, -, d4, -, d6, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hcp⟩ := hpre'
-  have ck : CK p D σ s := fun hne => by
-    obtain ⟨c1, c2, c3, cf, -⟩ := hcp hne
-    exact ⟨c1, c2, c3, by omega_using [cf], VG.Proof.MlKem.bytesAt_frame hf (fun R hR => by
-      rw [List.mem_singleton] at hR; subst hR; exact c2) (by omega_using [cf])⟩
+  obtain ⟨_, _, -, d2, -, d4, -, d6, -⟩ := hpre'
   exact ⟨ht, sgLay hpre hsz ht,
-    entry_bytes hf d2 (by omega_using [hsz]) (ht.regs .r4 (by decide)),
+    entry_bytes (len := keyLen p) hf d2 (by omega_using [hsz]) (ht.regs .r4 (by decide)),
     entry_bytes hf d4 (by omega_using []) (ht.regs .r5 (by decide)),
-    entry_bytes hf d6 (by omega_using []) (ht.regs .r6 (by decide)), ck⟩
+    entry_bytes hf d6 (by omega_using []) (ht.regs .r6 (by decide))⟩
 
 theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : Ok3 p) (σ : State)
     (hpre : (signK p D).pre σ) :
-    ∃ t s', Exec isa (Impl.MlDsa.Arm.Sign.withCache P p) σ t s' ∧ abiPreserved σ s' ∧ (signK p D).post σ s' := by
+    ∃ t s', Exec isa (Impl.MlDsa.Arm.Sign.core P p) σ t s' ∧ abiPreserved σ s' ∧ (signK p D).post σ s' := by
   have hc := allChk_ok h3
   simp only [allChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨ha, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hf⟩ := hc
+  have hf := hc.2
   have hf' := hf
   simp only [fChk, Bool.and_eq_true, decide_eq_true_eq] at hf'
-  obtain ⟨⟨⟨⟨⟨⟨⟨st0, fa0⟩, -⟩, -⟩, -⟩, -⟩, hsv⟩, hsz⟩ := hf'
-  have main : WP isa (Impl.MlDsa.Arm.Sign.withCache P p) σ fun s₅ => (∀ r ∈ preserved, s₅.gpr r = σ.gpr r) ∧
+  obtain ⟨⟨⟨⟨⟨⟨st0, -⟩, -⟩, -⟩, -⟩, hsv⟩, hsz⟩ := hf'
+  have main : WP isa (Impl.MlDsa.Arm.Sign.core P p) σ fun s₅ => (∀ r ∈ preserved, s₅.gpr r = σ.gpr r) ∧
       s₅.sp = σ.sp ∧ ∃ s₄, FS p D σ s₄ ∧ s₅.gpr .r0 = s₄.gpr .r11 ∧ s₅.mem = s₄.mem := by
-    unfold Impl.MlDsa.Arm.Sign.withCache
-    refine WP.seq (WP.mono (pro_ok hpre) fun s₁ ⟨h₁, hf₁, h15⟩ => ?_)
-    have S1 := entry_st h3 hpre h₁ hf₁
-    refine WP.seq (WP.mono (matrix_ok hP ha (rowsChk_ok h3) hpre S1 h15) fun s₂ h₂ => ?_)
+    unfold Impl.MlDsa.Arm.Sign.core
+    refine WP.seq (WP.block_append_iff.mpr (WP.mono (pro_ok hpre) fun s₁ ⟨h₁, hf₁⟩ =>
+      WP.mono (flag_ok hpre (entry_st h3 hpre h₁ hf₁) st0) fun s₂ h₂ => ?_))
     refine WP.seq (WP.mono (show WP isa (ifOk (rest P p)) s₂ (FS p D σ) from ?_) fun s₄ h₄ => ?_)
     · unfold ifOk
       refine ifOkElse_ok (D := D) (fun s₃ hP₃ hcs₃ hm₃ hne => ?_) fun s₃ hP₃ hcs₃ hm₃ he => ?_
       · have h1 := r11_one h₂.r01 hne
-        obtain ⟨ok, fam⟩ := h₂.ok h1
-        exact rest_ok hP h3 hpre ⟨h₂.st.step hP₃ st0, ok, Fam.keep h₂.st.lay hP₃ fa0 fam⟩
+        exact rest_ok hP h3 ((h₂.im h1).step hP₃ st0)
       · have h0 := he
         have e15 : s₃.gpr .r11 = 0 := by rw [hcs₃ _ (by decide) (by decide), h0]
         exact WP.block_nil ⟨h₂.st.step hP₃ st0, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),
-          fun _ => signMu_min_A (h₂.bad h0)⟩
+          fun _ => signMu_none_A (h₂.bad h0)⟩
     · have hn := h₄.st.lay.nw (.r7, scrLen p) (by simp)
       have hge := scrLen_ge p
       exact WP.mono (topEnd_ok h₄.st.top (h₄.st.lay.iR hsv) (by simp only at hn; omega_using [hn, hge]))
@@ -1052,7 +1040,7 @@ end
 # ML-DSA signing on ARMv7: the signature leaks only the hint
 
 Writing the signature leaks its pointers and the hint (`output_tr`), on which
-two runs whose loops leaked the same agree (`OX`); so all but `Â` leaks what
+two runs whose loops leaked the same agree (`OX`); so all after the flag leaks what
 `signLeak` says (`rest_tr`).
 -/
 
@@ -1139,7 +1127,7 @@ theorem output_tr {P : Prims} (hP : PrimsOk P D) (hc : oChk p = true) {E : State
 theorem XS.io (hf : fChk p = true) {σ x₀ x : State} (h : XS p D σ x₀) (h15 : x₀.gpr .r11 = 1)
     (hP : PPostB D x₀ x []) (hcs : CS x₀ x) : IOi p D σ x := by
   simp only [fChk, Bool.and_eq_true] at hf
-  obtain ⟨⟨⟨⟨⟨⟨⟨-, -⟩, ik⟩, fy⟩, f5⟩, kct⟩, -⟩, -⟩ := hf
+  obtain ⟨⟨⟨⟨⟨⟨-, ik⟩, fy⟩, f5⟩, kct⟩, -⟩, -⟩ := hf
   have L := h.k.d.im.st.lay
   obtain ⟨t, _, _, _, hpass, hct, hz, hh⟩ := h.pass h15
   exact ⟨p.ℓ * t, h.k.step hP ik, by rw [L.keepBytes hP kct, hct], Fam.keep L hP fy hz, HFam.keep L hP f5 hh, hpass,
@@ -1147,16 +1135,16 @@ theorem XS.io (hf : fChk p = true) {σ x₀ x : State} (h : XS p D σ x₀) (h15
 
 theorem rest_tr {P : Prims} (hP : PrimsOk P D) (h3 : Ok3 p) :
     RelCT isa (RS p D (LeakEq p 0) (IM p D)) (rest P p) (RS p D (LeakEq p 0) (FS p D)) := by
-  refine liftR (fun σ s hpre h => rest_ok hP h3 hpre h) ?_
+  refine liftR (fun σ s _ h => rest_ok hP h3 h) ?_
   have hc := allChk_ok h3
   simp only [allChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨-, hd⟩, hc1⟩, hb⟩, hks⟩, hl⟩, ho⟩, hf⟩ := hc
+  obtain ⟨⟨⟨⟨⟨⟨hd, hc1⟩, hb⟩, hks⟩, hl⟩, ho⟩, hf⟩ := hc
   have hf' := hf
   simp only [fChk, Bool.and_eq_true] at hf'
-  obtain ⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, f5⟩, -⟩, -⟩, -⟩ := hf'
+  obtain ⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, f5⟩, -⟩, -⟩, -⟩ := hf'
   have hp := paramsOk h3
   unfold rest
-  refine RelCT.seq (decode_tr hP hd (tChk_ok h3)) (RelCT.seq (signLoop_tr hP hp hc1 hb hks hl) ?_)
+  refine RelCT.seq (decode_tr hP hd) (RelCT.seq (signLoop_tr hP hp hc1 hb hks hl) ?_)
   unfold ifOk
   refine ifOkElse_tr (D := D) (fun x y h => by rw [h.2.1]) (RelCT.mono (output_tr hP ho (E := fun _ _ => True))
     (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, _, s₁, s₂⟩, h15, hj⟩, ⟨hPx, hcx, _⟩, ⟨hPy, hcy, _⟩, hne⟩ => ?_)

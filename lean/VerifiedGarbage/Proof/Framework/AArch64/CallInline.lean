@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.Merge
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # Calls as inlined code (AArch64)
@@ -548,7 +549,7 @@ theorem vop_eval {D : Nat} {r s : State} (h : Sim D r s) {op : VOp} (hc : Clean 
   case tblN =>
     rw [vuses, Clean, show Nat.land D BAD = BAD &&& D from Nat.and_comm _ _, hx] at hc
     cases hc
-  all_goals simp only [vuses, v1, v2, v3, v4] at hc
+  all_goals unfold_step vuses v1 v2 v3 v4 at hc
   case movi0 | moviB => rfl
   case dup a d n => obtain ⟨_, hc⟩ := Clean.lor hc; cases a <;> simp only [VOp.eval, h.g hc]
   case ins a d _ n =>
@@ -558,7 +559,7 @@ theorem vop_eval {D : Nat} {r s : State} (h : Sim D r s) {op : VOp} (hc : Clean 
     all_goals simp only [VOp.eval, h.g hn, h.w hd]
   all_goals (
     repeat' (obtain ⟨_, hc⟩ := Clean.lor hc)
-    simp (disch := assumption) only [VOp.eval, h.w])
+    simp (disch := assumption) only [reduceVOpEval, h.w])
 
 /-- A step keeps the link register, if it is one of `m`, and the dirty vector registers. -/
 structure Kept (m D : Nat) (r r' : State) : Prop where
@@ -614,13 +615,13 @@ theorem vop_dst {op : VOp} {D : Nat} (hc : Clean D (vuses op)) {s : State} {d : 
   case tblN =>
     rw [vuses, Clean, show Nat.land D BAD = BAD &&& D from Nat.and_comm _ _, hx] at hc
     cases hc
-  all_goals simp only [vuses, v1, v2, v3, v4] at hc
+  all_goals unfold_step vuses v1 v2 v3 v4 at hc
   case ins a _ _ _ =>
     replace hc := (Clean.lor hc).1
     cases a
     case d2 => cases hop
     all_goals
-      simp only [VOp.eval] at he
+      unfold_step VOp.eval at he
       split at he <;> [skip; cases he]
       simp only [Option.some.injEq, Prod.mk.injEq] at he
       rw [← he.1]
@@ -628,11 +629,11 @@ theorem vop_dst {op : VOp} {D : Nat} (hc : Clean D (vuses op)) {s : State} {d : 
   case dup a _ _ => replace hc := (Clean.lor hc).1; cases a <;> (simp only [VOp.eval, Option.some.injEq, Prod.mk.injEq] at he; rw [← he.1]; exact hc)
   case movi0 d => cases he; exact hc
   case moviB d imm =>
-    simp only [VOp.eval] at he
+    unfold_step VOp.eval at he
     split at he <;> [skip; cases he]
     cases he; exact hc
   all_goals replace hc := (Clean.lor hc).1
-  all_goals simp only [VOp.eval] at he
+  all_goals simp only [reduceVOpEval] at he
   all_goals repeat' split at he
   all_goals first
     | (cases he; done)
@@ -644,7 +645,7 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
   have nope : ¬ Clean D BAD := fun hc => by
     rw [Clean, show Nat.land D BAD = BAD &&& D from Nat.and_comm _ _, hx] at hc; cases hc
   have dl : ∀ {a b}, Nat.land m (Nat.lor a b) = 0 → Nat.land m a = 0 ∧ Nat.land m b = 0 := Clean.lor
-  cases i <;> simp only [uses, defs, g1, g2, g3, v1] at hc hd ⊢
+  cases i <;> unfold_step uses defs g1 g2 g3 v1 at hc hd ⊢
   case blr | push | pop | pushPair | popPair | strLrPre | ldrLrPost | sturFp | ldurFp | alloc | free | allocDyn | freeDyn
     | ldrPost | ldpPost | ldpqPost | ld1Post | stpqPost | strPost | ldrdPost | ldrdR | strdR | strdZr | ld1 | ld1PostR | ld1x4 | ld1x4Post | ld1rPost | st1 | st1Post | st1PostR | st1x4 | st1x4Post => exact absurd hc nope
   case vop op =>
@@ -1113,8 +1114,9 @@ theorem defs_none (i : Instr) {k : Nat} (hg : ∀ r : Reg, (gb r).testBit k = fa
     (defs i).testBit k = false := by
   have hl : ∀ a b : Nat, a.testBit k = false → b.testBit k = false → (Nat.lor a b).testBit k = false := fun a b ha hb => by
     rw [show Nat.lor a b = a ||| b from rfl, Nat.testBit_or, ha, hb]; rfl
-  cases i <;> simp only [defs, g1, g2] <;> first
-    | exact hg _ | exact hf | exact hl _ _ hf (hg _) | exact hl _ _ (hg _) (hg _) | exact Nat.zero_testBit _
+  unfold defs
+  split <;> first
+    | exact hg _ | exact Nat.zero_testBit _ | exact hf | exact hl _ _ hf (hg _) | exact hl _ _ (hg _) (hg _)
 
 theorem defs_v (i : Instr) (k l : Nat) : (defs i).testBit (32 + 2 * k + l) = false :=
   defs_none i (fun r => by

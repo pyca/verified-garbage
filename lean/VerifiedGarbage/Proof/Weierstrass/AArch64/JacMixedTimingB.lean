@@ -21,11 +21,11 @@ theorem jacMixedAddB_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
     (hSl : ∀ x∈rcbW K.S o ++ rcbR K.S p q, Sl x)
     (hLow : Low K.M (rcbW K.S o ++ rcbR K.S p q))
     {V : List Nat} {E : Nat → Fin m} (hV : ∀ x∈rcbR K.S p q, x∈V)
-    (hOne : K.one<m) (hc : JacMixedChecks K p q o)
+    (hOne : K.one<m) {F : WinCfg.LinFns} (hc : JacMixedChecks K F p q o)
     {dbl : Prog isa} {L : List Nat} (hLV : ∀ x ∈ L, x ∈ [o.x,o.y,o.z]++V)
     (hd : ∀ E, RelCT isa (FieldPair K.M base size m Sl L E) dbl
       (fun s t => ∃ E', FieldPair K.M base size m Sl L E' s t)) :
-    RelCT isa (FieldPair K.M base size m Sl V E) (Jacobian.jacMixedAdd K dbl p q o)
+    RelCT isa (FieldPair K.M base size m Sl V E) (Jacobian.jacMixedAdd K F dbl p q o)
       (fun s t => ∃ E', FieldPair K.M base size m Sl L E' s t) := by
   have os : ∀ x∈[o.x,o.y,o.z], Sl x := by
     intro x hx; apply hSl x
@@ -51,11 +51,11 @@ theorem jacMixedAddB_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
       intro s hs
       exact WP.mono (jacMixedInit_ok hL hAl hSl hs hV) fun _ ⟨hk,it⟩ => ⟨it,hk.sp⟩
     apply RelCT.seq hi
-    have hh : RelCT isa (FieldPair K.M base size m Sl (K.S.t4::K.S.t2::V) (jacMixedInit K.S p E)) (fprogB K.M (jacMixedHead K.S p q))
+    have hh : RelCT isa (FieldPair K.M base size m Sl (K.S.t4::K.S.t2::V) (jacMixedInit K.S p E)) (WinCfg.linProg (some F) K.M (jacMixedHead K.S p q) .v28 0)
         (FieldPair K.M base size m Sl (validAfter (jacMixedHead K.S p q) (K.S.t4::K.S.t2::V)) (runOps (jacMixedHead K.S p q) (jacMixedInit K.S p E))) := by
       apply fieldWP_relCT hc.head
       intro s hi
-      exact WP.mono (jacMixedHeadB_ok hL hAl hm hA hSl hLow hi hV) fun _ ⟨hk,it,_,_⟩ => ⟨it,hk.sp⟩
+      exact WP.mono (jacMixedHeadB_ok hL hAl hm hA hSl hLow hi hV hc.lin.1) fun _ ⟨hk,it,_,_⟩ => ⟨it,hk.sp⟩
     apply RelCT.seq hh
     have oldV : ∀ x∈V, x∈validAfter (jacMixedHead K.S p q) (K.S.t4::K.S.t2::V) :=
       fun x hx => (mem_validAfter _ _).mpr (Or.inl (by simp [hx]))
@@ -78,12 +78,12 @@ theorem jacMixedAddB_relCT {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
     · intro _
       have ht : RelCT isa
           (FieldPair K.M base size m Sl (validAfter (jacMixedHead K.S p q) (K.S.t4::K.S.t2::V)) (runOps (jacMixedHead K.S p q) (jacMixedInit K.S p E)))
-          (fprogB K.M (jacMixedTail K.S p q o))
+          (WinCfg.linProg (some F) K.M (jacMixedTail K.S p q o) .v28 0)
           (FieldPair K.M base size m Sl ([o.x,o.y,o.z]++V)
             (runOps (jacMixedHead K.S p q ++ jacMixedTail K.S p q o) (jacMixedInit K.S p E))) := by
         apply fieldWP_relCT hc.tail
         intro s hi
-        exact WP.mono (jacMixedTailB_ok hL hAl hm hA hSl hLow hi hV) fun _ ⟨hk,it,_⟩ => ⟨it,hk.sp⟩
+        exact WP.mono (jacMixedTailB_ok hL hAl hm hA hSl hLow hi hV hc.lin.2) fun _ ⟨hk,it,_⟩ => ⟨it,hk.sp⟩
       exact ht.mono (fun _ _ h => h) (fun _ _ h => ⟨_,h.sub hLV⟩)
 
 end VG.Proof.Weierstrass.AArch64

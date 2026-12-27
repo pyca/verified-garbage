@@ -53,7 +53,7 @@ theorem scanBody_eq : scanBody L = scanA L ++ scanB L := by
   simp only [scanBody, scanA, scanB, List.append_assoc, List.cons_append, List.nil_append]
 
 /-- `halve` up to the path's node's address in `edx`. -/
-def halveA : List Instr := [.mov .edx (.reg .ebp), .alu .sub .edx (.mem aZ0)] +++ mulN L.n .edx +++ [.alu .add .edx (.mem aAuth)]
+def halveA : List Instr := [.mov .edx (.mem (var 1)), .alu .sub .edx (.mem aZ0)] +++ mulN L.n .edx +++ [.alu .add .edx (.mem aAuth)]
 
 /-- The rest of `halve`. -/
 def halveB : List Instr :=
@@ -86,7 +86,7 @@ theorem levelOut_eq : levelOut L = outA L ++ outB L := by
 
 /-! ## Constant time -/
 
-theorem init_ct : (VG.X86.sseTaint.check (τr [.esp]) (.block [.mov .esi (.mem aCount), .mov .ebp (.mem aZ0)])
+theorem init_ct : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block levelsInit)
     (.block [] 1024)).isSome = true := by taint_decide
 
 theorem next_ct : (VG.X86.sseTaint.check (τr [.ebx]) (.block nextHeight) (.block [] 1024)).isSome = true := by
@@ -119,12 +119,12 @@ theorem scanB_ct (hn : L.n = 16 ∨ L.n = 32) :
   · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (scanB ⟨32, 0⟩)) _).isSome = true)⟩
 
 theorem halveA_ct (hn : L.n = 16 ∨ L.n = 32) :
-    ∃ hc, (VG.X86.sseTaint.check (τr [.esp]) (.block (halveA L)) hc).isSome = true := by
+    ∃ hc, (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (halveA L)) hc).isSome = true := by
   obtain ⟨n, len⟩ := L
   simp only at hn
   rcases hn with rfl | rfl
-  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.esp]) (.block (halveA ⟨16, 0⟩)) _).isSome = true)⟩
-  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.esp]) (.block (halveA ⟨32, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (halveA ⟨16, 0⟩)) _).isSome = true)⟩
+  · exact ⟨_, (by taint_decide : (VG.X86.sseTaint.check (τr [.esp, .ebx]) (.block (halveA ⟨32, 0⟩)) _).isSome = true)⟩
 
 theorem halveB_ct (hn : L.n = 16 ∨ L.n = 32) :
     ∃ hc, (VG.X86.sseTaint.check (τr [.ebx, .edx]) (.block (halveB L)) hc).isSome = true := by

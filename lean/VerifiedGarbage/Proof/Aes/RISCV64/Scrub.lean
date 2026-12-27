@@ -27,6 +27,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.RISCV64.StackScratch
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.LitHidden
 meta import VerifiedGarbage.Impl.Aes.RISCV64.Fn
 meta import VerifiedGarbage.Proof.Aes.Scratch
 meta import VerifiedGarbage.Proof.Aes.ScrubLocal
@@ -311,6 +312,22 @@ theorem expandKey_scrubbed :
       verified := Proof.Aes.RISCV64.expandKey_framed }
     [] [] (expandKeyOut _) (by lit_decide) (hbp_nil _) residue.1
 
+/-- What `framedScrubbedAll` needs of the code of each function below. -/
+structure Sides : Prop where
+  ecbEncrypt : scrubSide Proof.AesEcb.RISCV64.encrypt 32 0 [] = true
+  ecbDecrypt : scrubSide Proof.AesEcb.RISCV64.decrypt 32 0 [] = true
+  cbcEncrypt : scrubSide Proof.AesCbc.RISCV64.Wiped.encrypt 32 0 [] = true
+  cbcDecrypt : scrubSide Proof.AesCbc.RISCV64.Wiped.decrypt 32 0 [] = true
+  ctr : scrubSide Impl.AesCtr.RISCV64.crypt 0 0 [] = true
+  cfbEncrypt : scrubSide Impl.AesCfb.RISCV64.encrypt 0 0 [] = true
+  cfbDecrypt : scrubSide Impl.AesCfb.RISCV64.decrypt 0 0 [] = true
+  cfb8Encrypt : scrubSide Impl.AesCfb8.RISCV64.encrypt 0 0 [] = true
+  cfb8Decrypt : scrubSide Impl.AesCfb8.RISCV64.decrypt 0 0 [] = true
+  ofb : scrubSide Impl.AesOfb.RISCV64.crypt 0 0 [] = true
+
+/-- `Sides`: one kernel evaluation (`lit_decide_all`), which walks the code that the functions share once. -/
+theorem sides : Sides := by lit_decide_all
+
 /-- `vg_aes_ecb_encrypt` as emitted (`Impl.Aes.RISCV64.Fn.ecbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ecbEncrypt_wipes :
@@ -318,8 +335,8 @@ theorem ecbEncrypt_wipes :
   framedScrubbedAll (W := 32) (api := Proof.AesEcb.wipedApi Proof.AesEcb.enc 2048)
     { code := Proof.AesEcb.RISCV64.encrypt
       verified := Proof.AesEcb.RISCV64.encrypt_verified }
-    (ecbOut _ _ _) (by lit_decide)
-    (hsat := by frame_sat)
+    (ecbOut _ _ _) sides.ecbEncrypt
+    (hsat := by frame_sat [0, 10])
 
 theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed target Impl.Aes.RISCV64.Fn.ecbEncrypt (Spec.AesEcb.encryptContract RISCV64.abi (32 + 16)) 0 :=
@@ -336,8 +353,8 @@ theorem ecbDecrypt_wipes :
   framedScrubbedAll (W := 32) (api := Proof.AesEcb.wipedApi Proof.AesEcb.dec 2048)
     { code := Proof.AesEcb.RISCV64.decrypt
       verified := Proof.AesEcb.RISCV64.decrypt_verified }
-    (ecbOut _ _ _) (by lit_decide)
-    (hsat := by frame_sat)
+    (ecbOut _ _ _) sides.ecbDecrypt
+    (hsat := by frame_sat [0, 10])
 
 theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed target Impl.Aes.RISCV64.Fn.ecbDecrypt (Spec.AesEcb.decryptContract RISCV64.abi (32 + 16)) 0 :=
@@ -354,8 +371,8 @@ theorem cbcEncrypt_wipes :
   framedScrubbedAll (W := 32) (api := Proof.AesCbc.Wipe.wipedApi Proof.AesCbc.Wipe.encPost (fun i => decide (i < 2176)))
     { code := Proof.AesCbc.RISCV64.Wiped.encrypt
       verified := Proof.AesCbc.RISCV64.Wiped.encrypt_verified }
-    (cbcEncryptOut _ _) (by lit_decide)
-    (hsat := by frame_sat)
+    (cbcEncryptOut _ _) sides.cbcEncrypt
+    (hsat := by frame_sat [0, 10])
 
 theorem cbcEncrypt_scrubbed :
     VerifiedScrubbed target Impl.Aes.RISCV64.Fn.cbcEncrypt (Spec.Cbc.aesEncryptContract RISCV64.abi (32 + 16)) 0 :=
@@ -372,8 +389,8 @@ theorem cbcDecrypt_wipes :
   framedScrubbedAll (W := 32) (api := Proof.AesCbc.Wipe.wipedApi Proof.AesCbc.Wipe.decPost (fun i => decide (i < 2176)))
     { code := Proof.AesCbc.RISCV64.Wiped.decrypt
       verified := Proof.AesCbc.RISCV64.Wiped.decrypt_verified }
-    (cbcDecryptOut _ _) (by lit_decide)
-    (hsat := by frame_sat)
+    (cbcDecryptOut _ _) sides.cbcDecrypt
+    (hsat := by frame_sat [0, 10])
 
 theorem cbcDecrypt_scrubbed :
     VerifiedScrubbed target Impl.Aes.RISCV64.Fn.cbcDecrypt (Spec.Cbc.aesDecryptContract RISCV64.abi (32 + 16)) 0 :=
@@ -390,8 +407,8 @@ theorem ctr_scrubbed :
   framedScrubbedAll (api := Spec.Ctr.aesApi)
     { code := Impl.AesCtr.RISCV64.crypt
       verified := Proof.AesCtr.keyed Proof.AesCtr.RISCV64.crypt_verified }
-    (ctrOut _) (by lit_decide)
-    (hsat := by frame_sat)
+    (ctrOut _) sides.ctr
+    (hsat := by frame_sat [0, 10])
 
 /-- `vg_aes_ctr_final` as emitted (`Impl.Aes.RISCV64.Fn.ctrFinal`) meets its contract in
 constant time and returns without secret residue. -/
@@ -401,7 +418,7 @@ theorem ctrFinal_scrubbed :
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 80 .a6 10 Impl.AesCtr.RISCV64.cryptFinal
       verified := Proof.AesCtr.final_keyed Proof.AesCtr.RISCV64.Final.cryptFinal_framed }
     [] [] (ctrFinalOut _) (by lit_decide) (hbp_nil _) residue.2.1
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 10])
 
 /-- `vg_aes_cfb128_encrypt` as emitted (`Impl.Aes.RISCV64.Fn.cfbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
@@ -410,8 +427,8 @@ theorem cfbEncrypt_scrubbed :
   framedScrubbedAll (api := Spec.Cfb.aesEncryptApi)
     { code := Impl.AesCfb.RISCV64.encrypt
       verified := Proof.AesCfb.encrypt_keyed Proof.AesCfb.RISCV64.encrypt_verified }
-    (cfbEncryptOut _) (by lit_decide)
-    (hsat := by frame_sat)
+    (cfbEncryptOut _) sides.cfbEncrypt
+    (hsat := by frame_sat [0, 10])
 
 /-- `vg_aes_cfb128_decrypt` as emitted (`Impl.Aes.RISCV64.Fn.cfbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
@@ -420,8 +437,8 @@ theorem cfbDecrypt_scrubbed :
   framedScrubbedAll (api := Spec.Cfb.aesDecryptApi)
     { code := Impl.AesCfb.RISCV64.decrypt
       verified := Proof.AesCfb.decrypt_keyed Proof.AesCfb.RISCV64.decrypt_verified }
-    (cfbDecryptOut _) (by lit_decide)
-    (hsat := by frame_sat)
+    (cfbDecryptOut _) sides.cfbDecrypt
+    (hsat := by frame_sat [0, 10])
 
 /-- `vg_aes_cfb128_encrypt_final` as emitted (`Impl.Aes.RISCV64.Fn.cfbEncryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
@@ -431,7 +448,7 @@ theorem cfbEncryptFinal_scrubbed :
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 64 .a6 8 Impl.AesCfb.RISCV64.encryptFinal
       verified := Proof.AesCfb.encryptFinal_keyed Proof.AesCfb.RISCV64.Final.encryptFinal_framed }
     [] [] (cfbEncryptFinalOut _) (by lit_decide) (hbp_nil _) residue.2.2.1
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 10])
 
 /-- `vg_aes_cfb128_decrypt_final` as emitted (`Impl.Aes.RISCV64.Fn.cfbDecryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
@@ -441,7 +458,7 @@ theorem cfbDecryptFinal_scrubbed :
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 64 .a6 8 Impl.AesCfb.RISCV64.decryptFinal
       verified := Proof.AesCfb.decryptFinal_keyed Proof.AesCfb.RISCV64.Final.decryptFinal_framed }
     [] [] (cfbDecryptFinalOut _) (by lit_decide) (hbp_nil _) residue.2.2.2.1
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 10])
 
 /-- `vg_aes_cfb8_encrypt` as emitted (`Impl.Aes.RISCV64.Fn.cfb8Encrypt`) meets its contract in
 constant time and returns without secret residue. -/
@@ -450,8 +467,8 @@ theorem cfb8Encrypt_scrubbed :
   framedScrubbedAll (api := Spec.Cfb8.aesEncryptApi)
     { code := Impl.AesCfb8.RISCV64.encrypt
       verified := Proof.AesCfb8.encrypt_keyed Proof.AesCfb8.RISCV64.encrypt_verified }
-    (cfb8EncryptOut _) (by lit_decide)
-    (hsat := by frame_sat)
+    (cfb8EncryptOut _) sides.cfb8Encrypt
+    (hsat := by frame_sat [0, 10])
 
 /-- `vg_aes_cfb8_decrypt` as emitted (`Impl.Aes.RISCV64.Fn.cfb8Decrypt`) meets its contract in
 constant time and returns without secret residue. -/
@@ -460,8 +477,8 @@ theorem cfb8Decrypt_scrubbed :
   framedScrubbedAll (api := Spec.Cfb8.aesDecryptApi)
     { code := Impl.AesCfb8.RISCV64.decrypt
       verified := Proof.AesCfb8.decrypt_keyed Proof.AesCfb8.RISCV64.decrypt_verified }
-    (cfb8DecryptOut _) (by lit_decide)
-    (hsat := by frame_sat)
+    (cfb8DecryptOut _) sides.cfb8Decrypt
+    (hsat := by frame_sat [0, 10])
 
 /-- `vg_aes_ofb` as emitted (`Impl.Aes.RISCV64.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
@@ -470,8 +487,8 @@ theorem ofb_scrubbed :
   framedScrubbedAll (api := Spec.Ofb.aesApi)
     { code := Impl.AesOfb.RISCV64.crypt
       verified := Proof.AesOfb.keyed Proof.AesOfb.RISCV64.crypt_verified }
-    (ofbOut _) (by lit_decide)
-    (hsat := by frame_sat)
+    (ofbOut _) sides.ofb
+    (hsat := by frame_sat [0, 10])
 
 /-- `vg_aes_ofb_final` as emitted (`Impl.Aes.RISCV64.Fn.ofbFinal`) meets its contract in
 constant time and returns without secret residue. -/
@@ -481,6 +498,6 @@ theorem ofbFinal_scrubbed :
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 64 .a6 8 Impl.AesOfb.RISCV64.cryptFinal
       verified := Proof.AesOfb.final_keyed Proof.AesOfb.RISCV64.cryptFinal_framed }
     [] [] (ofbFinalOut _) (by lit_decide) (hbp_nil _) residue.2.2.2.2
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 10])
 
 end VG.Proof.Aes.RISCV64.Scrub

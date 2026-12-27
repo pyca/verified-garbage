@@ -167,12 +167,6 @@ end In
 /-- The stack the function uses: the push, the inner frame and the call's. -/
 abbrev stackBytes : Nat := 56 + frameBytes + 3488
 
-/-- The shared contract, with MGF1's hash function one of the tables `ts` and
-that stack. -/
-abbrev spec (ts : List FnTable) : Contract isa :=
-  Spec.RsaOaep.decryptMdTablesContract
-    (abi.withTables Spec.RsaOaep.decryptMdTablesSig [("hash", ts), ("mgf1", ts)]) stackBytes
-
 /-- Unfolds the contract's precondition at `h`. -/
 macro "dec_pre" " at " h:ident : tactic => `(tactic| (
   sig_pre [Spec.RsaOaep.decryptMdTablesContract, Spec.RsaOaep.decryptMdTablesSig, Spec.RsaOaep.decryptSig,
@@ -220,104 +214,6 @@ def ep (s : State) (ai au af : BitVec 32) (T : State → Prop) (aiL auL afL : Bi
   TL := TL
 
 variable {ai au af : BitVec 32} {T : State → Prop} {aiL auL afL : BitVec 32} {TL : State → Prop}
-
-theorem ep_lay (s : State) :
-    (ep s ai au af T aiL auL afL TL).lay = layOf frameBytes 84 (ep s ai au af T aiL auL afL TL).argv
-      [(ep s ai au af T aiL auL afL TL).N, (ep s ai au af T aiL auL afL TL).E, (ep s ai au af T aiL auL afL TL).PP,
-        (ep s ai au af T aiL auL afL TL).QQ, (ep s ai au af T aiL auL afL TL).DP,
-        (ep s ai au af T aiL auL afL TL).DQ, (ep s ai au af T aiL auL afL TL).QI,
-        (ep s ai au af T aiL auL afL TL).LAB, (ep s ai au af T aiL auL afL TL).CT,
-        (ep s ai au af T aiL auL afL TL).TABL, (ep s ai au af T aiL auL afL TL).TAB]
-      [(ep s ai au af T aiL auL afL TL).OUT, (ep s ai au af T aiL auL afL TL).ML,
-        (ep s ai au af T aiL auL afL TL).SCR] s 3488 := rfl
-
-/-- The tables, as the contract gives them: each one of `ts`, the label's
-hash function's at the stack argument 19 and MGF1's at 20, with the
-functions of distinct names at distinct addresses. -/
-theorem spec_tab {ts : List FnTable} {s : State} (h : (spec ts).pre s) :
-    (∃ T ∈ ts, Abi.tableHeld 32 s.mem (State.addr (stackArg s 19)) (FnTable.words isa s T)) ∧
-      (∃ T ∈ ts, Abi.tableHeld 32 s.mem (State.addr (stackArg s 20)) (FnTable.words isa s T)) ∧
-      ((ts.map (fun T : FnTable => T.fns)).flatten ++ ((ts.map (fun T : FnTable => T.fns)).flatten ++ [])).Pairwise
-        (fun f g => f ≠ g → (s.syms f).setWidth 64 ≠ (s.syms g).setWidth 64) ∧
-      (stackArg s 19).toNat + 44 ≤ 2 ^ 32 ∧ (stackArg s 20).toNat + 44 ≤ 2 ^ 32 := by
-  dec_pre at h
-  sig_split h
-  rename_i hsp hsa hheld hheld2 hpw hrd hwr oM oN oE oP oQ oDP oDQ oQI oL oC oS oTL oT oA mN mE mP mQ mDP mDQ mQI mL
-    mC mS mTL mT mA nS eS pS qS dpS dqS qiS lS cS sTL sT sA kO kM kN kE kP kQ kDP kDQ kQI kL kC kS kTL kT kA fO fM fN
-    fE fP fQ fDP fDQ fQI fL fC fS fTL fT kv olk clk el1 elK pl1 plK ql1 qlK dpl qil dql
-  exact ⟨hheld, hheld2, hpw, fTL, fT⟩
-
-theorem in_of_pre {ts : List FnTable} {s : State} (h : (spec ts).pre s)
-    (hT : T (entered frameBytes s)) (hTL : TL (entered frameBytes s)) :
-    In (ep s ai au af T aiL auL afL TL) (entered frameBytes s) := by
-  dec_pre at h
-  sig_split h
-  rename_i hsp hsa hheld hheld2 hpw hrd hwr oM oN oE oP oQ oDP oDQ oQI oL oC oS oTL oT oA mN mE mP mQ mDP mDQ mQI mL
-    mC mS mTL mT mA nS eS pS qS dpS dqS qiS lS cS sTL sT sA kO kM kN kE kP kQ kDP kDQ kQI kL kC kS kTL kT kA fO fM fN
-    fE fP fQ fDP fDQ fQI fL fC fS fTL fT kv olk clk el1 elK pl1 plK ql1 qlK dpl qil dql
-  have slK := h
-  have h3624 : 3672 ≤ s.sp.toNat := hsp
-  have r1 : s.gpr .r1 = stackArg s 0 := BitVec.eq_of_toNat_eq olk
-  have a16 : stackArg s 16 = stackArg s 0 := BitVec.eq_of_toNat_eq clk
-  have a8 : stackArg s 8 = stackArg s 4 := BitVec.eq_of_toNat_eq dpl
-  have a12 : stackArg s 12 = stackArg s 4 := BitVec.eq_of_toNat_eq qil
-  have a10 : stackArg s 10 = stackArg s 6 := BitVec.eq_of_toNat_eq dql
-  rw [olk] at hwr oM oN oE oP oQ oDP oDQ oQI oL oC oS oTL oT oA kO fO
-  rw [clk] at oC mC cS kC fC hrd
-  rw [dpl] at oDP mDP dpS kDP fDP hrd
-  rw [qil] at oQI mQI qiS kQI fQI hrd
-  rw [dql] at oDQ mDQ dqS kDQ fDQ hrd
-  have hpush : Frame [FrameStack.belowA s.sp 56] s.mem (entered frameBytes s).mem :=
-    FrameStack.pushed_frameA (rs := Impl.RsaPkcs1Sig.Arm.pushRegs) (by show 56 ≤ s.sp.toNat; omega_arith)
-  have below : Region.Sub (FrameStack.belowA s.sp 56)
-      ⟨State.addr s.sp - BitVec.ofNat 64 stackBytes, stackBytes⟩ := by
-    show Region.Sub ⟨State.addr (s.sp - BitVec.ofNat 32 56), 56⟩ _
-    rw [FrameStack.addr_sub' (by omega_arith)]
-    exact Offset.sub_below _ (show 56 ≤ stackBytes by decide) (show stackBytes - 56 + 56 ≤ stackBytes by decide)
-  refine
-    { ok := ?_
-      kv := kv, el1 := el1, elK := elK, pl1 := pl1, plK := plK, ql1 := ql1, qlK := qlK, slK := slK
-      ll32 := (stackArg s 14).isLt
-      scl32 := (stackArg s 18).isLt
-      nB := bytesAt_frame hpush (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact (kN.sub_left below).symm)
-        (by show (stackArg s 0).toNat ≤ 2 ^ 64; omega_arith)
-      eB := bytesAt_frame hpush (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact (kE.sub_left below).symm)
-        (by show (stackArg s 2).toNat ≤ 2 ^ 64; omega_arith)
-      tabT := hT
-      tabTL := hTL
-      A84 := Nat.le_refl _
-      pxT := trivial }
-  rw [ep_lay]
-  refine ok_entered (by decide) (by decide) rfl hsp hsa hrd hwr ?_ ?_ ?_ ?_ ?_ ?_
-  · intro r hr
-    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [kN, kE, kP, kQ, kDP, kDQ, kQI, kL, kC, kTL, kT, kO, kM, kS, kA]
-  · intro w hw r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hw with rfl | rfl | rfl <;>
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [oN, oE, oP, oQ, oDP, oDQ, oQI, oL, oC, oTL, oT, oA, mN, mE, mP, mQ, mDP, mDQ, mQI, mL, mC, mTL, mT, mA,
-      nS.symm, eS.symm, pS.symm, qS.symm, dpS.symm, dqS.symm, qiS.symm, lS.symm, cS.symm, sTL, sT, sA]
-  · simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-      List.Pairwise.nil, and_true]
-    exact ⟨⟨oM, oS⟩, mS, fun _ h => h.elim⟩
-  · intro r hr
-    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [fN, fE, fP, fQ, fDP, fDQ, fQI, fL, fC, fTL, fT, fO, fM, fS]
-  · intro j hj
-    rcases (by omega_arith : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3) with rfl | rfl | rfl | rfl
-    · rfl
-    · simp [regArg, ep, r1]
-    · rfl
-    · simp [regArg, ep]
-  · intro i hi
-    refine VG.Proof.RsaPkcs1Sig.Arm.stackArgs_eq (stackArg s) 0 ?_ (show i < 21 from hi)
-    simp [ep, a8, a10, a12, a16, List.range, List.range.loop]
 
 end VG.Proof.RsaOaep.Arm.Dec
 
@@ -595,76 +491,6 @@ theorem call_geo {P : EP} {σ : State} (hi : In P σ) :
   · rw [emR, scrR, e1, e2]; exact Offset.disjoint _ (by unfold oEm oRsa; omega_using [hK]) (by unfold oEm; omega_using [hK])
       (by unfold oRsa; omega_using [hf])
 
-theorem call_pre {P : EP} {σ s : State} (hr : R1 P σ s) :
-    (Proof.Rsa.privateCheckedContract abi Proof.Rsa.Arm.stackBytes).pre
-      (s.callEntry.withRegions (privRd P.B P.n P.e P.ct P.p P.q P.dp P.dq P.qinv P.K P.el P.pl P.ql)
-        (privWr (P.scr + BitVec.ofNat 32 oEm) (P.scr + BitVec.ofNat 32 oRsa) P.K (P.scl - 1024))) := by
-  obtain ⟨hc, hi, pa⟩ := hr
-  have ok := hi.ok
-  obtain ⟨e1, e2, sI, sS', dIS, hf, hs1, hK⟩ := call_geo hi
-  have fit := ok.fit
-  have hB := ok.B56
-  obtain q0 : State.addr P.B = P.lay.fr 0 := by simp
-  refine priv_pre pa hc.st.sp hB (by simp only [frameBytes] at fit; omega_using [fit]) ?_ dIS ?_ ?_
-  · intro w hw r hr
-    simp only [privWr, List.mem_cons, List.not_mem_nil, or_false] at hw
-    simp only [privRd, List.mem_cons, List.not_mem_nil, or_false] at hr
-    obtain ro : ∀ R ∈ P.lay.ro, ∀ {w : Region}, Region.Sub w P.SCR → w.Disjoint R := fun R hR w hw =>
-      (ok.rw_ro (w := P.SCR) (r := R) (by simp) hR).sub_left hw
-    obtain fr : ∀ {w : Region}, Region.Sub w P.SCR → w.Disjoint ⟨State.addr P.B, 64⟩ := fun hw => by
-      rw [q0]; exact ((ok.stk_fr (R := P.SCR) (.inr (by simp)) (d := 0) (n := 64)
-        (by show 0 + 64 ≤ frameBytes + 56; decide)).symm).sub_left hw
-    rcases hw with rfl | rfl <;> rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact ro P.N (by simp) sI
-    · exact ro P.E (by simp) sI
-    · exact ro P.CT (by simp) sI
-    · exact ro P.PP (by simp) sI
-    · exact ro P.QQ (by simp) sI
-    · exact ro P.DP (by simp) sI
-    · exact ro P.DQ (by simp) sI
-    · exact ro P.QI (by simp) sI
-    · exact fr sI
-    · exact ro P.N (by simp) sS'
-    · exact ro P.E (by simp) sS'
-    · exact ro P.CT (by simp) sS'
-    · exact ro P.PP (by simp) sS'
-    · exact ro P.QQ (by simp) sS'
-    · exact ro P.DP (by simp) sS'
-    · exact ro P.DQ (by simp) sS'
-    · exact ro P.QI (by simp) sS'
-    · exact fr sS'
-  · intro r hr
-    have low : (⟨State.addr P.B - BitVec.ofNat 64 3488, 3488⟩ : Region) = P.lay.LOW := rfl
-    rw [low]
-    simp only [privRd, privWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact (ok.low_buf (R := P.SCR) (.inr (by simp))).sub_right sI
-    · exact (ok.low_buf (R := P.SCR) (.inr (by simp))).sub_right sS'
-    · exact ok.low_buf (R := P.N) (.inl (by simp))
-    · exact ok.low_buf (R := P.E) (.inl (by simp))
-    · exact ok.low_buf (R := P.CT) (.inl (by simp))
-    · exact ok.low_buf (R := P.PP) (.inl (by simp))
-    · exact ok.low_buf (R := P.QQ) (.inl (by simp))
-    · exact ok.low_buf (R := P.DP) (.inl (by simp))
-    · exact ok.low_buf (R := P.DQ) (.inl (by simp))
-    · exact ok.low_buf (R := P.QI) (.inl (by simp))
-    · rw [q0]; exact (Lay.fr_low (by decide)).symm
-  · intro r hr
-    simp only [privBufs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    obtain fs := fun {R : Region} (hR : R ∈ P.lay.ro ++ P.lay.rw) => ok.fits R hR
-    have hg := hi.geo
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · dsimp only; rw [Proof.X25519.Arm.addr_toNat, hg.scr_lt (by decide)]; unfold oEm; omega_using [hf, hs1, hK]
-    · exact fs (by simp)
-    · exact fs (by simp)
-    · exact fs (by simp)
-    · exact fs (by simp)
-    · exact fs (by simp)
-    · exact fs (by simp)
-    · exact fs (by simp)
-    · exact fs (by simp)
-    · dsimp only; rw [Proof.X25519.Arm.addr_toNat, hg.scr_lt (Nat.le_refl _)]; unfold oRsa; omega_using [hf, hs1]
-
 theorem nB_at {P : EP} {σ s : State} (hi : In P σ) (hs : P.lay.St σ s) :
     Spec.Rsa.bytesAt s.mem (State.addr P.n) P.K = P.nB := (hs.ro (R := P.N) (by simp)).trans hi.nB
 
@@ -695,64 +521,5 @@ theorem em_of {m : Mem} {a : Addr} {K : Nat} {r : BitVec 32} {o : Spec.Rsa.Outco
 /-- After the call. -/
 abbrev R2 (P : EP) (σ s : State) : Prop :=
   Ctx P.lay P.scr σ s ∧ In P σ ∧ (∀ i < P.K, s.mem (sa P.scr i) = V P σ i) ∧ s.gpr .r0 = rV P σ ∧ OcK P σ
-
-/-- `EM` and the result: the call. -/
-theorem call_vp (P : EP) (v : Proof.Rsa.Arm.CrtImpl) :
-    VP (R1 P) (.call (Proof.Rsa.Arm.privName v) (Proof.Rsa.Arm.privCode v)) (R2 P) := by
-  refine VP.callF (Proof.Rsa.Arm.code_verified v) (privCode_stack v)
-    (privRd P.B P.n P.e P.ct P.p P.q P.dp P.dq P.qinv P.K P.el P.pl P.ql)
-    (privWr (P.scr + BitVec.ofNat 32 oEm) (P.scr + BitVec.ofNat 32 oRsa) P.K (P.scl - 1024))
-    (fun _ _ hr => call_pre hr)
-    (fun σ s hr => ?_) (fun σ s hr => ?_) (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_) (fun σ s s' hr rd wr sp fr _ po => ?_)
-  · obtain ⟨hc, hi, -⟩ := hr
-    have ok := hi.ok
-    have hs := hc.st
-    obtain ⟨e1, e2, sI, sS', dIS, hf, hs1, hK⟩ := call_geo hi
-    obtain q0 : State.addr P.B = P.lay.fr 0 := by simp
-    obtain hro : ∀ R ∈ P.lay.ro, Covers [R] (s.rd ++ s.wr) := fun R hR =>
-      Covers.left (Covers.of_mem fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; rw [hs.rd, ok.rd]; exact List.mem_append_left _ hR)
-    obtain inS : ∀ {o n : Nat}, o + n ≤ P.scl * 8 → Covers [⟨State.addr P.scr + BitVec.ofNat 64 o, n⟩] s.wr :=
-      fun hon => Covers.one ⟨P.SCR, by rw [hs.wr, ok.wr]; simp, Offset.contains_base _ hon (by omega_using [hf, hon])⟩
-    obtain wr' : Covers (privWr (P.scr + BitVec.ofNat 32 oEm) (P.scr + BitVec.ofNat 32 oRsa) P.K (P.scl - 1024))
-        s.wr := by
-      rw [privWr, e1, e2]; exact (inS (by unfold oEm; omega_using [hs1, hK])).cons (inS (by unfold oRsa; omega_using [hs1]))
-    refine ⟨Covers.append_left ((hro P.N (by simp)).cons ((hro P.E (by simp)).cons ?_)) wr'.right, wr'⟩
-    refine (hro P.CT (by simp)).cons ((hro P.PP (by simp)).cons ((hro P.QQ (by simp)).cons ((hro P.DP (by simp)).cons
-      ((hro P.DQ (by simp)).cons ((hro P.QI (by simp)).cons (Covers.cons ?_ Covers.nil))))))
-    rw [q0]; exact (Covers.one (hs.inFr (by show 0 + 64 ≤ frameBytes; decide))).right
-  · rw [hr.1.st.sp]; exact hr.2.1.ok.B56
-  · exact priv_pub h₁.2.2 h₂.2.2 (by rw [h₁.1.st.sp, h₂.1.st.sp]) (by rw [nB_at h₁.2.1 h₁.1.st,
-      nB_at h₂.2.1 h₂.1.st]) (by rw [eB_at h₁.2.1 h₁.1.st, eB_at h₂.2.1 h₂.1.st]) _ _
-  · obtain ⟨hc, hi, pa⟩ := hr
-    have ok := hi.ok
-    have hs := hc.st
-    have hg := hi.geo
-    obtain ⟨e1, e2, sI, sS', dIS, hf, hs1, hK⟩ := call_geo hi
-    obtain low : FrameStack.belowA s.sp Proof.Rsa.Arm.stackBytes = P.lay.LOW := by rw [hs.sp]; exact ok.low_eq
-    rw [low] at fr
-    obtain hc' : Ctx P.lay P.scr σ s' := hc.write fr (fun r hr => by
-      simp only [privWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl
-      · exact ⟨P.SCR, by simp, sI⟩
-      · exact ⟨P.SCR, by simp, sS'⟩
-      · exact ⟨P.lay.LOW, by simp, fun _ h => h⟩) (fun r hr => by
-      simp only [privWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-      obtain sl : (slotR P.lay sS).Disjoint P.SCR :=
-        ok.stk_fr (R := P.SCR) (.inr (by simp)) (d := sS) (n := 4) (by show sS + 4 ≤ frameBytes + 56; decide)
-      rcases hr with rfl | rfl | rfl
-      · exact sl.sub_right sI
-      · exact sl.sub_right sS'
-      · exact Lay.fr_low (by decide)) rd wr sp
-    have := priv_post pa po
-    rw [nB_at hi hs, eB_at hi hs, hs.ro (R := P.CT) (by simp), hs.ro (R := P.PP) (by simp),
-      hs.ro (R := P.QQ) (by simp), hs.ro (R := P.DP) (by simp), hs.ro (R := P.DQ) (by simp),
-      hs.ro (R := P.QI) (by simp)] at this
-    obtain ⟨r0, hb, hl⟩ := em_of this
-    refine ⟨hc', hi, fun i hi' => ?_, r0, hl⟩
-    obtain e := hb i hi'
-    rw [e1] at e
-    refine Eq.trans ?_ e
-    simp only [sa, oEm, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.zero_add]
 
 end VG.Proof.RsaOaep.Arm.Dec

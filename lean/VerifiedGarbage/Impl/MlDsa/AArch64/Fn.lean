@@ -141,7 +141,7 @@ def signMessageEntry (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64
   let S := messageAddrs c (signName c module key)
   entryS S [] s!"vg_{module}_sign_message_core"
     (viaSAt S 0 (framed (Message.signMessage c (signName c module key)
-      (callee frames 144 (signEntry frames c p module key) false) p)))
+      (callee frames 144 (signEntry frames c p module key) false))))
 
 /-- `vg_<module>_sign_message`, or `vg_<module>_sign_message_prepared_matrix`:
 their code is the same for every implementation of the permutation, and for

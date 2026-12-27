@@ -17,16 +17,16 @@ vg_hkdf_key:
 	add esi, 192
 	mov edx, DWORD PTR [esp+3428]
 	mov ecx, DWORD PTR [esp+3432]
-	mov ebp, esp
-	add ebp, 16
-	mov ebx, DWORD PTR [esp+3440]
-	mov ebx, DWORD PTR [ebx]
-	push ebp
+	mov ebx, esp
+	add ebx, 16
+	push ebx
 	push ecx
 	push edx
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+3460]
+	mov eax, DWORD PTR [eax]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -84,16 +84,16 @@ vg_hkdf_extract:
 	add esi, 212
 	mov edx, DWORD PTR [esp+3816]
 	mov ecx, DWORD PTR [esp+3820]
-	mov ebp, esp
-	add ebp, 404
-	mov ebx, DWORD PTR [esp+3840]
-	mov ebx, DWORD PTR [ebx]
-	push ebp
+	mov ebx, esp
+	add ebx, 404
+	push ebx
 	push ecx
 	push edx
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+3860]
+	mov eax, DWORD PTR [eax]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -105,17 +105,17 @@ vg_hkdf_extract:
 	mov eax, 0
 	mov edx, DWORD PTR [esp+3824]
 	mov ecx, DWORD PTR [esp+3828]
-	mov ebp, esp
-	add ebp, 404
-	mov ebx, DWORD PTR [esp+3840]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, esp
+	add ebx, 404
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+3864]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -130,17 +130,17 @@ vg_hkdf_extract:
 	add eax, DWORD PTR [esp+3828]
 	mov ecx, 0
 	mov edi, DWORD PTR [esp+3832]
-	mov ebp, esp
-	add ebp, 404
-	mov ebx, DWORD PTR [esp+3840]
-	mov ebx, DWORD PTR [ebx+8]
-	push ebp
+	mov ebx, esp
+	add ebx, 404
+	push ebx
 	push edi
 	push ecx
 	push eax
 	push esi
 	push edx
-	call ebx
+	mov eax, DWORD PTR [esp+3864]
+	mov eax, DWORD PTR [eax+8]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -228,17 +228,17 @@ vg_hkdf_expand:
 	mov edx, esp
 	add edx, 232
 	mov ecx, DWORD PTR [esp+36]
-	mov ebp, esp
-	add ebp, 300
-	mov ebx, DWORD PTR [esp+2196]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, esp
+	add ebx, 300
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+2220]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -252,17 +252,17 @@ vg_hkdf_expand:
 	mov eax, 0
 	mov edx, DWORD PTR [esp+2180]
 	mov ecx, DWORD PTR [esp+2184]
-	mov ebp, esp
-	add ebp, 300
-	mov ebx, DWORD PTR [esp+2196]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, esp
+	add ebx, 300
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+2220]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -280,17 +280,17 @@ vg_hkdf_expand:
 	mov edx, esp
 	add edx, 296
 	mov ecx, 1
-	mov ebp, esp
-	add ebp, 300
-	mov ebx, DWORD PTR [esp+2196]
-	mov ebx, DWORD PTR [ebx+4]
-	push ebp
+	mov ebx, esp
+	add ebx, 300
+	push ebx
 	push ecx
 	push edx
 	push eax
 	push esi
 	push edi
-	call ebx
+	mov eax, DWORD PTR [esp+2220]
+	mov eax, DWORD PTR [eax+4]
+	call eax
 	pop eax
 	pop eax
 	pop eax
@@ -308,17 +308,17 @@ vg_hkdf_expand:
 	mov ecx, 0
 	mov edi, esp
 	add edi, 232
-	mov ebp, esp
-	add ebp, 300
-	mov ebx, DWORD PTR [esp+2196]
-	mov ebx, DWORD PTR [ebx+8]
-	push ebp
+	mov ebx, esp
+	add ebx, 300
+	push ebx
 	push edi
 	push ecx
 	push eax
 	push esi
 	push edx
-	call ebx
+	mov eax, DWORD PTR [esp+2220]
+	mov eax, DWORD PTR [eax+8]
+	call eax
 	pop eax
 	pop eax
 	pop eax

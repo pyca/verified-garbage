@@ -14,8 +14,8 @@ import VerifiedGarbage.Proof.Sha512.X86_64.ShaNi.Lit
 /-!
 # RSAES-PKCS1-v1_5 decryption on x86-64: correctness
 
-The frame's push, the first block (`setup_run`), the private-key operation
-(`priv_call`), what follows it (`rest_ok`) and the frame's pop: `dec_correct`,
+The frame's push, the first block (`setup_run`), the private-key operation,
+what follows it (`rest_ok`) and the frame's pop: `dec_correct`,
 for every implementation of SHA-256's compression function and of
 `vg_rsa_private_checked`.
 -/

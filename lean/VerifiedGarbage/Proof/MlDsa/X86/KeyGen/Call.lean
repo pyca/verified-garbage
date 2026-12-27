@@ -25,8 +25,9 @@ buffers as the caller left it, and the stack of the call below `E1` (`esp`
 in the body): the arguments, the return address, and the callee's own
 stack. `callP_piece` makes the call a `Piece` from the callee's precondition
 and public data on such an entry state, and gives its postcondition, with
-the memory changed only in the buffers it writes and the 80 bytes of stack
-below `E1`: at most 5 arguments, the return address and the callee's 56 bytes.
+the memory changed only in the buffers it writes and the `M + 24` bytes of stack
+below `E1`: at most 5 arguments, the return address and the callee's `M` bytes
+(56, unless said otherwise).
 -/
 
 @[expose] public section
@@ -39,12 +40,12 @@ open VG.Impl.MlDsa.X86.KeyGen (Arg argRegs setArgs argRs callP callPR)
 
 /-! ## The primitives -/
 
-/-- Code verified against `k (K + 1)`, for some stack `K + 1 ≤ 56` (every
-function uses some stack, if only for its return address), using at most 56
+/-- Code verified against `k (K + 1)`, for some stack `K + 1 ≤ M` (every
+function uses some stack, if only for its return address), using at most `M`
 bytes of stack, and that never writes `esp` but by frames and calls. -/
-structure Callee (c : Prog isa) (k : Nat → Contract isa) : Prop where
-  verified : ∃ K, K + 1 ≤ 56 ∧ Verified X86.target c (k (K + 1))
-  stack : stackUse c ≤ 56
+structure Callee (c : Prog isa) (k : Nat → Contract isa) (M : Nat := 56) : Prop where
+  verified : ∃ K, K + 1 ≤ M ∧ Verified X86.target c (k (K + 1))
+  stack : stackUse c ≤ M
   nosp : NoSp c
 
 
@@ -120,10 +121,10 @@ theorem esp_argRs (n : Nat) : Reg.esp ∉ argRs n := by
 theorem argRs_getD : ∀ n ≤ 6, ∀ i < n, (argRs n).getD ((argRs n).length - 1 - i) .esp = argRegs.getD i .esp := by
   decide
 
-theorem ctx_E' {s₀ s : State} (hp : TPre Y s₀) (h : Ctx Y s₀ s) (hN : 96 ≤ Y.stk) :
-    80 ≤ (s.gpr .esp).toNat := ctx_E hp h (N := 80) (by omega_arith)
+theorem ctx_E' {s₀ s : State} (hp : TPre Y s₀) (h : Ctx Y s₀ s) {M : Nat} (hN : M + 40 ≤ Y.stk) :
+    M + 24 ≤ (s.gpr .esp).toNat := ctx_E hp h (N := M + 24) (by omega_arith)
 
-theorem ent_of {s₀ s s₁ : State} (hp : TPre Y s₀) (hN : 96 ≤ Y.stk) (h₁ : Ctx Y s₀ s₁) (m₁ : s₁.mem = s.mem)
+theorem ent_of {s₀ s s₁ : State} (hp : TPre Y s₀) {M : Nat} (hN : M + 40 ≤ Y.stk) (h₁ : Ctx Y s₀ s₁) (m₁ : s₁.mem = s.mem)
     {as : List Arg} (hn : as.length ≤ 5)
     (v : ∀ i (h₁ : i < argRegs.length) (h₂ : i < as.length), s₁.gpr argRegs[i] = as[i].val s₀) :
     Ent Y s₀ s as (pushed (argRs as.length) s₁).callEntry := by
@@ -141,8 +142,8 @@ theorem ent_of {s₀ s s₁ : State} (hp : TPre Y s₀) (hN : 96 ≤ Y.stk) (h�
     exact ent_keep hp h₁ (esp_argRs _) (by rw [hl]; omega_arith) hb i hi
 
 /-- The regions of the callee's entry, apart from a buffer. -/
-theorem Ent.rgn {s₀ s e : State} {as : List Arg} (he : Ent Y s₀ s as e) (hp : TPre Y s₀) (hN : 96 ≤ Y.stk)
-    (hn : as.length ≤ 5) {b : Buf} (hb : Y.ok b = true) {K : Nat} (hK : K ≤ 56) :
+theorem Ent.rgn {s₀ s e : State} {as : List Arg} (he : Ent Y s₀ s as e) (hp : TPre Y s₀) {M : Nat} (hN : M + 40 ≤ Y.stk)
+    (hn : as.length ≤ 5) {b : Buf} (hb : Y.ok b = true) {K : Nat} (hK : K ≤ M) :
     (b.rgn s₀).Disjoint (below (E1 s₀) (4 * as.length)) ∧
       (⟨(e.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint (b.rgn s₀) ∧
       (⟨(e.gpr .esp).setWidth 64 - BitVec.ofNat 64 K, K⟩ : Region).Disjoint (b.rgn s₀) := by
@@ -151,8 +152,8 @@ theorem Ent.rgn {s₀ s e : State} {as : List Arg} (he : Ent Y s₀ s as e) (hp 
   exact entry_regions hE (Buf.stkD hp hb (N := 4 * as.length + 4 + K) (by omega_arith))
 
 /-- The callee's own regions, apart from each other. -/
-theorem Ent.self {s₀ s e : State} {as : List Arg} (he : Ent Y s₀ s as e) (hp : TPre Y s₀) (hN : 96 ≤ Y.stk)
-    (hn : as.length ≤ 5) {K : Nat} (hK : K ≤ 56) :
+theorem Ent.self {s₀ s e : State} {as : List Arg} (he : Ent Y s₀ s as e) (hp : TPre Y s₀) {M : Nat} (hN : M + 40 ≤ Y.stk)
+    (hn : as.length ≤ 5) {K : Nat} (hK : K ≤ M) :
     (⟨(e.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint (below (E1 s₀) (4 * as.length)) ∧
       (⟨(e.gpr .esp).setWidth 64 - BitVec.ofNat 64 K, K⟩ : Region).Disjoint (below (E1 s₀) (4 * as.length)) := by
   have hE : 4 * as.length + 4 + K ≤ (E1 s₀).toNat := by rw [E1_nat s₀ hp.E0_big]; have := hp.sp; omega_arith
@@ -160,9 +161,9 @@ theorem Ent.self {s₀ s e : State} {as : List Arg} (he : Ent Y s₀ s as e) (hp
   exact entry_self hE
 
 /-- The callee's stack pointer, as a number. -/
-theorem Ent.espNat {s₀ s e : State} {as : List Arg} (he : Ent Y s₀ s as e) (hp : TPre Y s₀) (hN : 96 ≤ Y.stk)
-    (hn : as.length ≤ 5) : (e.gpr .esp).toNat = (E1 s₀).toNat - (4 * as.length + 4) ∧ 80 ≤ (E1 s₀).toNat := by
-  have hE : 80 ≤ (E1 s₀).toNat := by rw [E1_nat s₀ hp.E0_big]; have := hp.sp; omega_arith
+theorem Ent.espNat {s₀ s e : State} {as : List Arg} (he : Ent Y s₀ s as e) (hp : TPre Y s₀) {M : Nat} (hN : M + 40 ≤ Y.stk)
+    (hn : as.length ≤ 5) : (e.gpr .esp).toNat = (E1 s₀).toNat - (4 * as.length + 4) ∧ M + 24 ≤ (E1 s₀).toNat := by
+  have hE : M + 24 ≤ (E1 s₀).toNat := by rw [E1_nat s₀ hp.E0_big]; have := hp.sp; omega_arith
   rw [he.esp, sub_toNat (by omega_arith)]
   exact ⟨rfl, hE⟩
 
@@ -188,7 +189,7 @@ theorem setup_call (hok : as.all (Arg.ok Y) = true)
     exact setArgs_ok hp argRegs as s h (by decide) (by decide) hok fun s' o c v =>
       WP.block_nil_iff.mpr ⟨c, o.mem, v⟩) hA tt
 
-theorem call_hd {s₀ s₁ : State} (hp : TPre Y s₀) (hN : 96 ≤ Y.stk) (h₁ : Ctx Y s₀ s₁) (hst : stackUse c ≤ 56)
+theorem call_hd {s₀ s₁ : State} (hp : TPre Y s₀) {M : Nat} (hN : M + 40 ≤ Y.stk) (h₁ : Ctx Y s₀ s₁) (hst : stackUse c ≤ M)
     (hn : as.length ≤ 5) : 4 * (argRs as.length).length + stackUse c + 4 ≤ (s₁.gpr .esp).toNat := by
   rw [argRs_len (by omega_arith)]; have := ctx_E' hp h₁ hN; omega_arith
 
@@ -208,10 +209,10 @@ theorem call_cov {s₀ s₁ : State} (hp : TPre Y s₀) (h₁ : Ctx Y s₀ s₁)
     · rw [List.mem_singleton] at h; subst h
       exact .inl (by rw [h₁.esp])
 
-theorem call_fr {s₀ s₁ : State} (hp : TPre Y s₀) (hN : 96 ≤ Y.stk) (h₁ : Ctx Y s₀ s₁) (hst : stackUse c ≤ 56)
+theorem call_fr {s₀ s₁ : State} (hp : TPre Y s₀) {M : Nat} (hN : M + 40 ≤ Y.stk) (h₁ : Ctx Y s₀ s₁) (hst : stackUse c ≤ M)
     (hn : as.length ≤ 5) {m m' : Mem}
     (fr : Frame (wrR s₀ wB as.length ++ [below (s₁.gpr .esp) (4 * (argRs as.length).length + stackUse c + 4)]) m m') :
-    Frame (FR s₀ wB 80) m m' := by
+    Frame (FR s₀ wB (M + 24)) m m' := by
   rw [h₁.esp, argRs_len (by omega_arith)] at fr
   refine fr.sub fun r hr => ?_
   simp only [List.mem_append, List.mem_singleton] at hr
@@ -220,8 +221,8 @@ theorem call_fr {s₀ s₁ : State} (hp : TPre Y s₀) (hN : 96 ≤ Y.stk) (h₁
   · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), stk_sub hp (by omega_arith) (by omega_arith)⟩
   · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), stk_sub hp (by omega_arith) (by omega_arith)⟩
 
-theorem call_W {s₀ : State} (hp : TPre Y s₀) (hN : 96 ≤ Y.stk) (hw : wB.all Y.okW = true) :
-    ∀ r ∈ FR s₀ wB 80, ∃ r' ∈ W Y s₀, Region.Sub r r' := wr_sub hp hw (by omega_arith)
+theorem call_W {s₀ : State} (hp : TPre Y s₀) {M : Nat} (hN : M + 40 ≤ Y.stk) (hw : wB.all Y.okW = true) :
+    ∀ r ∈ FR s₀ wB (M + 24), ∃ r' ∈ W Y s₀, Region.Sub r r' := wr_sub hp hw (by omega_arith)
 
 theorem call_pubs {s₀ s₀' s s' e e' : State} (hq : TPub Y lk s₀ s₀') (hok : as.all (Arg.ok Y) = true)
     (he : Ent Y s₀ s as e) (he' : Ent Y s₀' s' as e') :
@@ -233,13 +234,13 @@ theorem call_pubs {s₀ s₀' s s' e e' : State} (hq : TPub Y lk s₀ s₀') (ho
 /-- A buffer keeps its bytes while only the stack below `esp` changes: what
 a call's argument words leave below `esp` after it returns. -/
 theorem lostK {s₀ s' : State} {m m' : Mem} {as : List Arg} (hp : TPre Y s₀) (h' : Ctx Y s₀ s')
-    (hn : as.length ≤ 5) (hN : 96 ≤ Y.stk) (hl : Frame [below (s'.gpr .esp) (4 * as.length)] m m') {b : Buf}
+    (hn : as.length ≤ 5) {M : Nat} (hN : M + 40 ≤ Y.stk) (hl : Frame [below (s'.gpr .esp) (4 * as.length)] m m') {b : Buf}
     (hb : Y.ok b = true) : ∀ i < b.len, m' (b.addr s₀ + BitVec.ofNat 64 i) = m (b.addr s₀ + BitVec.ofNat 64 i) :=
   lost_keep hp h' (by omega_arith) hl hb
 
 /-- A call of a primitive: see the module documentation. -/
-theorem callP_piece (hv : Verified X86.target c k) (hsp : NoSp c) (hst : stackUse c ≤ 56)
-    (hn₀ : as.length ≠ 0) (hn : as.length ≤ 5) (hok : as.all (Arg.ok Y) = true) (hN : 96 ≤ Y.stk)
+theorem callP_piece {M : Nat} (hv : Verified X86.target c k) (hsp : NoSp c) (hst : stackUse c ≤ M)
+    (hn₀ : as.length ≠ 0) (hn : as.length ≤ 5) (hok : as.all (Arg.ok Y) = true) (hN : M + 40 ≤ Y.stk)
     (hr : rB.all Y.ok = true) (hw : wB.all Y.okW = true)
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp, .esi]) (.block (setArgs Y.sc argRegs as)) ht).isSome = true)
@@ -249,7 +250,7 @@ theorem callP_piece (hv : Verified X86.target c k) (hsp : NoSp c) (hst : stackUs
     (hpub : ∀ s₀ s₀' s s' e e', TPre Y s₀ → TPre Y s₀' → TPub Y lk s₀ s₀' → A s₀ s → A s₀' s' →
       Ent Y s₀ s as e → Ent Y s₀' s' as e' →
       k.pub (e.withRegions (rdR s₀ rB) (wrR s₀ wB as.length)) (e'.withRegions (rdR s₀ rB) (wrR s₀ wB as.length)))
-    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → Frame (FR s₀ wB 80) s.mem s'.mem →
+    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → Frame (FR s₀ wB (M + 24)) s.mem s'.mem →
       (∃ e s₂, Ent Y s₀ s as e ∧ Frame [below (s'.gpr .esp) (4 * as.length)] s₂.mem s'.mem ∧ k.post (e.withRegions (rdR s₀ rB) (wrR s₀ wB as.length)) s₂) →
       B s₀ s') :
     Piece (TPre Y) (TPub Y lk) A B (callP Y.sc nm c as) := by
@@ -278,8 +279,8 @@ theorem callP_piece (hv : Verified X86.target c k) (hsp : NoSp c) (hst : stackUs
     exact hQ s₀ s s' hp ha h' fr' ⟨_, s₂, ent_of hp hN h₁ m₁ hn v, m₂, post⟩
 
 /-- `callP_piece`, for a call that returns a value in `eax` (`callPR`). -/
-theorem callPR_piece (hv : Verified X86.target c k) (hsp : NoSp c) (hst : stackUse c ≤ 56)
-    (hn₀ : as.length ≠ 0) (hn : as.length ≤ 5) (hok : as.all (Arg.ok Y) = true) (hN : 96 ≤ Y.stk)
+theorem callPR_piece {M : Nat} (hv : Verified X86.target c k) (hsp : NoSp c) (hst : stackUse c ≤ M)
+    (hn₀ : as.length ≠ 0) (hn : as.length ≤ 5) (hok : as.all (Arg.ok Y) = true) (hN : M + 40 ≤ Y.stk)
     (hr : rB.all Y.ok = true) (hw : wB.all Y.okW = true)
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp, .esi]) (.block (setArgs Y.sc argRegs as)) ht).isSome = true)
@@ -289,7 +290,7 @@ theorem callPR_piece (hv : Verified X86.target c k) (hsp : NoSp c) (hst : stackU
     (hpub : ∀ s₀ s₀' s s' e e', TPre Y s₀ → TPre Y s₀' → TPub Y lk s₀ s₀' → A s₀ s → A s₀' s' →
       Ent Y s₀ s as e → Ent Y s₀' s' as e' →
       k.pub (e.withRegions (rdR s₀ rB) (wrR s₀ wB as.length)) (e'.withRegions (rdR s₀ rB) (wrR s₀ wB as.length)))
-    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → Frame (FR s₀ wB 80) s.mem s'.mem →
+    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → Frame (FR s₀ wB (M + 24)) s.mem s'.mem →
       (∃ e s₂, Ent Y s₀ s as e ∧ Frame [below (s'.gpr .esp) (4 * as.length)] s₂.mem s'.mem ∧ s₂.gpr .eax = s'.gpr .eax ∧
         k.post (e.withRegions (rdR s₀ rB) (wrR s₀ wB as.length)) s₂) → B s₀ s') :
     Piece (TPre Y) (TPub Y lk) A B (callPR Y.sc nm c as) := by
@@ -470,8 +471,8 @@ open VG.Impl.MlDsa.X86.KeyGen (Arg)
 variable {Y : Lay}
 
 /-- What a callee's precondition needs of a buffer it is passed. -/
-theorem Ent.buf {s₀ s e : State} {as : List Arg} (he : Ent Y s₀ s as e) (hp : TPre Y s₀) (hN : 96 ≤ Y.stk)
-    (hn : as.length ≤ 5) {b : Buf} (hb : Y.ok b = true) {K : Nat} (hK : K ≤ 56) :
+theorem Ent.buf {s₀ s e : State} {as : List Arg} (he : Ent Y s₀ s as e) (hp : TPre Y s₀) {M : Nat} (hN : M + 40 ≤ Y.stk)
+    (hn : as.length ≤ 5) {b : Buf} (hb : Y.ok b = true) {K : Nat} (hK : K ≤ M) :
     (b.rgn s₀).Disjoint (below (E1 s₀) (4 * as.length)) ∧
       (⟨(e.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint (b.rgn s₀) ∧
       (⟨(e.gpr .esp).setWidth 64 - BitVec.ofNat 64 K, K⟩ : Region).Disjoint (b.rgn s₀) ∧

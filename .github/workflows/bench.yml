@@ -81,6 +81,7 @@ jobs:
       base: ${{ steps.arches.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
         with:
           persist-credentials: false
           # Not the proofs, nor the verified functions' text (`assembly/`),
@@ -169,6 +170,7 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
         with:
           path: head
           persist-credentials: false
@@ -186,6 +188,7 @@ jobs:
             /crates/verified-garbage-asm-${{ matrix.asm }}/
             !/crates/verified-garbage-asm-*/assembly/
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
         if: ${{ needs.arches.outputs.base }}
         with:
           ref: ${{ needs.arches.outputs.base }}
@@ -352,6 +355,7 @@ jobs:
       - name: Check out Wycheproof for test comparison
         if: ${{ inputs.test_filter }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
         with:
           repository: C2SP/wycheproof
           ref: 3fa63dd0344abb611f1fb1d77e119938603ea230
@@ -446,6 +450,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false

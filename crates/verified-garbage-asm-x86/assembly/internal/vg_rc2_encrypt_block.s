@@ -11,7 +11,6 @@ vg_rc2_encrypt_block:
 	mov DWORD PTR [eax+8], esi
 	mov DWORD PTR [eax+12], edi
 	mov DWORD PTR [eax+16], ecx
-	mov ebp, eax
 	mov edi, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [esi]
@@ -305,8 +304,9 @@ vg_rc2_encrypt_block:
 	pxor xmm1, xmm0
 	pand xmm1, xmm6
 	pxor xmm0, xmm1
-	movq QWORD PTR [ebp+48], xmm0
-	mov esi, DWORD PTR [ebp+48]
+	mov esi, DWORD PTR [esp+12]
+	movq QWORD PTR [esi+48], xmm0
+	mov esi, DWORD PTR [esi+48]
 	add eax, esi
 	movd xmm7, eax
 	pshuflw xmm7, xmm7, 0
@@ -373,8 +373,9 @@ vg_rc2_encrypt_block:
 	pxor xmm1, xmm0
 	pand xmm1, xmm6
 	pxor xmm0, xmm1
-	movq QWORD PTR [ebp+48], xmm0
-	mov esi, DWORD PTR [ebp+48]
+	mov esi, DWORD PTR [esp+12]
+	movq QWORD PTR [esi+48], xmm0
+	mov esi, DWORD PTR [esi+48]
 	add ebx, esi
 	movd xmm7, ebx
 	pshuflw xmm7, xmm7, 0
@@ -441,8 +442,9 @@ vg_rc2_encrypt_block:
 	pxor xmm1, xmm0
 	pand xmm1, xmm6
 	pxor xmm0, xmm1
-	movq QWORD PTR [ebp+48], xmm0
-	mov esi, DWORD PTR [ebp+48]
+	mov esi, DWORD PTR [esp+12]
+	movq QWORD PTR [esi+48], xmm0
+	mov esi, DWORD PTR [esi+48]
 	add ecx, esi
 	movd xmm7, ecx
 	pshuflw xmm7, xmm7, 0
@@ -509,8 +511,9 @@ vg_rc2_encrypt_block:
 	pxor xmm1, xmm0
 	pand xmm1, xmm6
 	pxor xmm0, xmm1
-	movq QWORD PTR [ebp+48], xmm0
-	mov esi, DWORD PTR [ebp+48]
+	mov esi, DWORD PTR [esp+12]
+	movq QWORD PTR [esi+48], xmm0
+	mov esi, DWORD PTR [esi+48]
 	add edx, esi
 	add eax, DWORD PTR [edi+40]
 	mov esi, ecx
@@ -841,8 +844,9 @@ vg_rc2_encrypt_block:
 	pxor xmm1, xmm0
 	pand xmm1, xmm6
 	pxor xmm0, xmm1
-	movq QWORD PTR [ebp+48], xmm0
-	mov esi, DWORD PTR [ebp+48]
+	mov esi, DWORD PTR [esp+12]
+	movq QWORD PTR [esi+48], xmm0
+	mov esi, DWORD PTR [esi+48]
 	add eax, esi
 	movd xmm7, eax
 	pshuflw xmm7, xmm7, 0
@@ -909,8 +913,9 @@ vg_rc2_encrypt_block:
 	pxor xmm1, xmm0
 	pand xmm1, xmm6
 	pxor xmm0, xmm1
-	movq QWORD PTR [ebp+48], xmm0
-	mov esi, DWORD PTR [ebp+48]
+	mov esi, DWORD PTR [esp+12]
+	movq QWORD PTR [esi+48], xmm0
+	mov esi, DWORD PTR [esi+48]
 	add ebx, esi
 	movd xmm7, ebx
 	pshuflw xmm7, xmm7, 0
@@ -977,8 +982,9 @@ vg_rc2_encrypt_block:
 	pxor xmm1, xmm0
 	pand xmm1, xmm6
 	pxor xmm0, xmm1
-	movq QWORD PTR [ebp+48], xmm0
-	mov esi, DWORD PTR [ebp+48]
+	mov esi, DWORD PTR [esp+12]
+	movq QWORD PTR [esi+48], xmm0
+	mov esi, DWORD PTR [esi+48]
 	add ecx, esi
 	movd xmm7, ecx
 	pshuflw xmm7, xmm7, 0
@@ -1045,8 +1051,9 @@ vg_rc2_encrypt_block:
 	pxor xmm1, xmm0
 	pand xmm1, xmm6
 	pxor xmm0, xmm1
-	movq QWORD PTR [ebp+48], xmm0
-	mov esi, DWORD PTR [ebp+48]
+	mov esi, DWORD PTR [esp+12]
+	movq QWORD PTR [esi+48], xmm0
+	mov esi, DWORD PTR [esi+48]
 	add edx, esi
 	add eax, DWORD PTR [edi+88]
 	mov esi, ecx
@@ -1281,7 +1288,7 @@ vg_rc2_encrypt_block:
 	or ecx, edx
 	mov DWORD PTR [esi], eax
 	mov DWORD PTR [esi+4], ecx
-	mov eax, ebp
+	mov eax, DWORD PTR [esp+12]
 	mov ebp, DWORD PTR [eax]
 	mov ebx, DWORD PTR [eax+4]
 	mov esi, DWORD PTR [eax+8]

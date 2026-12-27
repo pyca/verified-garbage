@@ -15,35 +15,35 @@ vg_aes_ctr_single_ssse3:
 	test eax, eax
 	je 20f
 21:
-	mov ebp, DWORD PTR [esp+24]
+	mov edx, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [esp+12]
 	mov eax, 0
-	mov DWORD PTR [ebp+2048], eax
-	mov DWORD PTR [ebp+2052], eax
-	mov DWORD PTR [ebp+2056], eax
-	mov DWORD PTR [ebp+2060], eax
-	mov eax, DWORD PTR [ebp+2048]
+	mov DWORD PTR [edx+2048], eax
+	mov DWORD PTR [edx+2052], eax
+	mov DWORD PTR [edx+2056], eax
+	mov DWORD PTR [edx+2060], eax
+	mov eax, DWORD PTR [edx+2048]
 	mov ecx, DWORD PTR [ebx]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2048], eax
-	mov eax, DWORD PTR [ebp+2052]
+	mov DWORD PTR [edx+2048], eax
+	mov eax, DWORD PTR [edx+2052]
 	mov ecx, DWORD PTR [ebx+4]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2052], eax
-	mov eax, DWORD PTR [ebp+2056]
+	mov DWORD PTR [edx+2052], eax
+	mov eax, DWORD PTR [edx+2056]
 	mov ecx, DWORD PTR [ebx+8]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2056], eax
-	mov eax, DWORD PTR [ebp+2060]
+	mov DWORD PTR [edx+2056], eax
+	mov eax, DWORD PTR [edx+2060]
 	mov ecx, DWORD PTR [ebx+12]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2060], eax
+	mov DWORD PTR [edx+2060], eax
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
-	mov ebx, ebp
+	mov ebx, edx
 	add ebx, 2048
 	mov edi, 1
-	push ebp
+	push edx
 	push edi
 	push ebx
 	push ecx
@@ -54,21 +54,21 @@ vg_aes_ctr_single_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	mov ebp, DWORD PTR [esp+24]
+	mov edx, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [esi]
-	mov ecx, DWORD PTR [ebp+2048]
+	mov ecx, DWORD PTR [edx+2048]
 	xor eax, ecx
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [esi+4]
-	mov ecx, DWORD PTR [ebp+2052]
+	mov ecx, DWORD PTR [edx+2052]
 	xor eax, ecx
 	mov DWORD PTR [esi+4], eax
 	mov eax, DWORD PTR [esi+8]
-	mov ecx, DWORD PTR [ebp+2056]
+	mov ecx, DWORD PTR [edx+2056]
 	xor eax, ecx
 	mov DWORD PTR [esi+8], eax
 	mov eax, DWORD PTR [esi+12]
-	mov ecx, DWORD PTR [ebp+2060]
+	mov ecx, DWORD PTR [edx+2060]
 	xor eax, ecx
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [esp+12]

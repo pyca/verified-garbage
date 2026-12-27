@@ -2,12 +2,14 @@ module
 
 import VerifiedGarbage.Proof.Weierstrass.X86_64.P384Literals
 public import VerifiedGarbage.Impl.EcKey.P384.X86_64.Ifma
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.MulBaseIfmaLit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.P384Literals
 meta import VerifiedGarbage.Impl.EcKey.P384.X86_64.Ifma
+meta import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.MulBaseIfmaLit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub

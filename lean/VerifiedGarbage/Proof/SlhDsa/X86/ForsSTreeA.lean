@@ -105,7 +105,7 @@ theorem bR1_wp {tt : Nat} (htt : tt < p.k) {s : State} (h : TI p stack s₀ tt s
   refine ⟨⟨⟨by rw [gs _ (by decide), h.esp], by rw [gs _ (by decide), h.ebx], by rw [e₅.rd, e₄.rd, r₃, h.rd],
       by rw [e₅.wr, e₄.wr, w₃, h.wr]⟩, by rw [gs _ (by decide), h.esi],
     KT.frame h₀ hp hst h.kt (Frame.pts fr fun x hx => by
-      simp only [List.mem_singleton] at hx; subst hx; exact ⟨_, by simp [treeL], fun _ h => h⟩),
+      simp only [List.mem_singleton] at hx; subst hx; exact ⟨.s (Layout.oVar 2 0) 12, by simp [treeL], Pt.sub_s _ (Nat.le_refl _) (by omega_using [])⟩),
     fun t ht => ?_, fun t ht => ?_⟩, ?_⟩
   · have hD : tt * D p + D p ≤ p.forsSigLen := by rw [sigLen_eq, ← Nat.succ_mul]; exact Nat.mul_le_mul_right _ htt
     have h1 : t * D p + D p ≤ tt * D p := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ ht

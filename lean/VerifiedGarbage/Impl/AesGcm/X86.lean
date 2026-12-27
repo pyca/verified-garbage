@@ -29,35 +29,42 @@ of 768 bytes (`Fn.seal`, `Fn.open`, `Fn.sealGather`):
   compared, padded with zeros (the first is kept by the pieces, like the
   values before it);
 * `[212, 216)`: the pointer `tag`, copied from the arguments on entry;
+* `[216, 220)`: the address of the streaming state (`stP`): `W + 16` in
+  `seal` and `open`, else the argument `state`;
 * `[272, 288)`: the arguments of the piece running (`dO`, `nO`, `bO`);
 * `[512, 2560)`, or `[512, 768)`: the working space of the functions called.
 
 ## Registers
 
-`ebp` holds `W` and `esi` the streaming state throughout; the functions
-called preserve them. Everything else is reloaded from `W`: a piece takes
-its arguments from `W + 272` on (`dO`: a pointer, `nO`: a length, `bO`: an
-offset). Each call pushes its arguments (last to first) in a frame of its
-own, popped into `eax`: `vg_aes_ctr32_to` seven (in place, the data twice),
-`vg_ghash` five and `vg_aes_expand_key_scratch` four, with the return address
-32 bytes of stack at most. The working space of the callee, `W + 512`, is passed in `ebp`, which
-is moved there before the frame and back after it.
+`esi` holds `W` throughout, and the functions called preserve it; `ebp` is
+not written, but saved and restored. Everything else is reloaded from `W`:
+the streaming state's address from `W + stP`, and a piece's arguments from
+`W + 272` on (`dO`: a pointer, `nO`: a length, `bO`: an offset). Each call
+pushes its arguments (last to first) in a frame of its own, popped into
+`eax`: `vg_aes_ctr32_to` seven (in place, the data twice), `vg_ghash` five and
+`vg_aes_expand_key_scratch` four, with the return address 32 bytes of stack
+at most. The working space of the callee, `W + 512`, is passed in `esi`,
+which is moved there before the frame and back after it. Out of place, the
+last bytes are XORed from the data at `esi`, after which `esi` is `W` again,
+read from where the function keeps it.
 
 ## The pieces
 
-* `absorb yo`: GHASH, with the accumulator at `esi + yo` and the partial
-  block at `esi + 32` holding `bO` bytes, absorbs the `nO` bytes at `dO`:
+`S` is the streaming state's address (at `W + stP`).
+
+* `absorb yo`: GHASH, with the accumulator at `S + yo` and the partial
+  block at `S + 32` holding `bO` bytes, absorbs the `nO` bytes at `dO`:
   the partial block filled first (and absorbed if full), then whole blocks,
   then the last bytes buffered.
 * `flush yo`: the `bO` buffered bytes padded with zeros, and absorbed.
 * `lens yo a a' t t'`: the lengths block of the 64-bit lengths whose words
   are kept at `W + a`, `W + a'` (low, high) and `W + t`, `W + t'`, absorbed.
 * `crypt`: the `nO` bytes at `dO` XORed with the keystream, `bO` bytes into
-  the current keystream block: the rest of that block (at `esi + 64`), then
-  whole blocks with `vg_aes_ctr32_to` from the counter block at `esi + 48`,
+  the current keystream block: the rest of that block (at `S + 64`), then
+  whole blocks with `vg_aes_ctr32_to` from the counter block at `S + 48`,
   then a new keystream block for the last bytes.
 * `tag o …`: the lengths block absorbed, and `GHASH ⊕ CIPH_K(J₀)` written to
-  `W + o`, with `vg_aes_ctr32_to` on it with the counter block `J₀` (at `esi`).
+  `W + o`, with `vg_aes_ctr32_to` on it with the counter block `J₀` (at `S`).
 * `j0`: `J₀` for the `nO`-byte nonce at `dO` (GHASH'd with `absorb`,
   `flush` and `lens` unless it is 12 bytes), and the state's accumulator and
   first counter block `inc₃₂(J₀)` (`initState`).
@@ -81,7 +88,7 @@ def at_ (b : Reg) (d : Nat) : MemOp := { base := b, disp := d }
 def imm (n : Nat) : Src := .imm (BitVec.ofNat 32 n)
 
 /-- `W + o`. -/
-def slot (o : Nat) : Src := .mem (at_ .ebp o)
+def slot (o : Nat) : Src := .mem (at_ .esi o)
 
 /-- The stack argument `i` (from 0) on entry, `[esp + 4 + 4 i]`. -/
 def argOp (i : Nat) : Src := .mem (at_ .esp (4 + 4 * i))
@@ -110,24 +117,28 @@ abbrev tpO : Nat := 212
 abbrev dO : Nat := 272
 abbrev nO : Nat := 276
 abbrev bO : Nat := 280
+abbrev stP : Nat := 216
 abbrev scrO : Nat := 512
 
-/-- Our caller's registers, saved at `W + 128` (with `W` in `eax`), and `ebp := W`. -/
+/-- The streaming state, whose address is kept at `W + stP`. -/
+def stS : Src := slot stP
+
+/-- Our caller's registers, saved at `W + 128` (with `W` in `eax`), and `esi := W`. -/
 def saveAt : List Instr :=
   [.store (at_ .eax 128) .ebx, .store (at_ .eax 132) .esi, .store (at_ .eax 136) .edi,
-    .store (at_ .eax 140) .ebp, .mov .ebp (.reg .eax)]
+    .store (at_ .eax 140) .ebp, .mov .esi (.reg .eax)]
 
-/-- Restores them, `ebp` last. -/
+/-- Restores them, `esi` last. -/
 def restore : List Instr :=
-  [.mov .ebx (slot 128), .mov .esi (slot 132), .mov .edi (slot 136), .mov .ebp (slot 140)]
+  [.mov .ebx (slot 128), .mov .edi (slot 136), .mov .ebp (slot 140), .mov .esi (slot 132)]
 
 /-- The stack argument `i` kept at `W + o`. -/
-def keep (i o : Nat) : List Instr := [.mov .eax (argOp i), .store (at_ .ebp o) .eax]
+def keep (i o : Nat) : List Instr := [.mov .eax (argOp i), .store (at_ .esi o) .eax]
 
 /-- The block at `W + o` zeroed (and `eax := 0`). -/
 def zero4 (o : Nat) : List Instr :=
-  [.mov .eax (imm 0), .store (at_ .ebp o) .eax, .store (at_ .ebp (o + 4)) .eax,
-    .store (at_ .ebp (o + 8)) .eax, .store (at_ .ebp (o + 12)) .eax]
+  [.mov .eax (imm 0), .store (at_ .esi o) .eax, .store (at_ .esi (o + 4)) .eax,
+    .store (at_ .esi (o + 8)) .eax, .store (at_ .esi (o + 12)) .eax]
 
 /-! ## Calls -/
 
@@ -146,20 +157,20 @@ structure Callees where
 section
 variable (c : Callees)
 
-/-- `vg_aes_ctr32_to(eax, ecx, edx, ebx, edi, ebp, ebx)`: in place. -/
+/-- `vg_aes_ctr32_to(eax, ecx, edx, ebx, edi, esi, ebx)`: in place. -/
 def ctrCall : Prog isa :=
-  .frame (.push [.ebx, .ebp, .edi, .ebx, .edx, .ecx, .eax]) (.call c.ctr.name c.ctr.code) (.pop .eax 7)
+  .frame (.push [.ebx, .esi, .edi, .ebx, .edx, .ecx, .eax]) (.call c.ctr.name c.ctr.code) (.pop .eax 7)
 
-/-- `vg_ghash(eax, edx, ebx, edi, ebp)`. -/
+/-- `vg_ghash(eax, edx, ebx, edi, esi)`. -/
 def ghCall : Prog isa :=
-  .frame (.push [.ebp, .edi, .ebx, .edx, .eax]) (.call c.gh.name c.gh.code) (.pop .eax 5)
+  .frame (.push [.esi, .edi, .ebx, .edx, .eax]) (.call c.gh.name c.gh.code) (.pop .eax 5)
 
-/-- `vg_aes_expand_key_scratch(eax, ecx, edx, ebp)`. -/
+/-- `vg_aes_expand_key_scratch(eax, ecx, edx, esi)`. -/
 def keyCall : Prog isa :=
-  .frame (.push [.ebp, .edx, .ecx, .eax]) (.call c.key.name c.key.code) (.pop .eax 4)
+  .frame (.push [.esi, .edx, .ecx, .eax]) (.call c.key.name c.key.code) (.pop .eax 4)
 
-/-- `ebp` back to `W` after a call. -/
-def unscr : List Instr := [.alu .sub .ebp (imm scrO)]
+/-- `esi` back to `W` after a call. -/
+def unscr : List Instr := [.alu .sub .esi (imm scrO)]
 
 /-! ## Loops -/
 
@@ -231,32 +242,32 @@ def minLen : Prog isa :=
 there are no whole blocks. -/
 def splitWhole : List Instr :=
   [.mov .ebx (slot dO), .mov .edi (slot nO), .shift .shr .edi 4, .mov .eax (slot nO), .mov .edx (.reg .eax),
-    .alu .and .edx (imm 15), .store (at_ .ebp nO) .edx, .alu .sub .eax (.reg .edx), .alu .add .eax (.reg .ebx),
-    .store (at_ .ebp dO) .eax, .alu .test .edi (.reg .edi)]
+    .alu .and .edx (imm 15), .store (at_ .esi nO) .edx, .alu .sub .eax (.reg .edx), .alu .add .eax (.reg .ebx),
+    .store (at_ .esi dO) .eax, .alu .test .edi (.reg .edi)]
 
 /-! ## GHASH -/
 
 /-- The arguments of `vg_ghash` but the data and their number (`ebx`, `edi`):
-the hash subkey, the accumulator at `esi + yo` and the working space. -/
+the hash subkey, the accumulator at `S + yo` and the working space. -/
 def ghArgs (yo : Nat) : List Instr :=
-  [.mov .eax (slot ctxO), .alu .add .eax (imm 240), .mov .edx (.reg .esi), .alu .add .edx (imm yo),
-    .alu .add .ebp (imm scrO)]
+  [.mov .eax (slot ctxO), .alu .add .eax (imm 240), .mov .edx stS, .alu .add .edx (imm yo),
+    .alu .add .esi (imm scrO)]
 
-/-- `vg_ghash` of the block at `b + o` into the accumulator at `esi + yo`. -/
-def ghash1 (yo : Nat) (b : Reg) (o : Nat) : Prog isa :=
-  .seq (.block (([.mov .ebx (.reg b), .alu .add .ebx (imm o), .mov .edi (imm 1)] : List Instr) ++ ghArgs yo))
+/-- `vg_ghash` of the block at `b + o` (`b` a register or `W + stP`) into the accumulator at `S + yo`. -/
+def ghash1 (yo : Nat) (b : Src) (o : Nat) : Prog isa :=
+  .seq (.block (([.mov .ebx b, .alu .add .ebx (imm o), .mov .edi (imm 1)] : List Instr) ++ ghArgs yo))
     (.seq (ghCall c) (.block unscr))
 
 /-- The buffer filled from `dO`, and absorbed if full. -/
 def absorbHead (yo : Nat) : Prog isa :=
   .seq minLen
-  (.seq (.block [.mov .edi (slot dO), .mov .edx (.reg .esi), .alu .add .edx (imm 32), .alu .add .edx (slot bO),
-      .mov .eax (slot nO), .alu .sub .eax (.reg .ecx), .store (at_ .ebp nO) .eax,
-      .mov .eax (slot bO), .alu .add .eax (.reg .ecx), .store (at_ .ebp bO) .eax,
-      .mov .eax (.reg .edi), .alu .add .eax (.reg .ecx), .store (at_ .ebp dO) .eax])
+  (.seq (.block [.mov .edi (slot dO), .mov .edx stS, .alu .add .edx (imm 32), .alu .add .edx (slot bO),
+      .mov .eax (slot nO), .alu .sub .eax (.reg .ecx), .store (at_ .esi nO) .eax,
+      .mov .eax (slot bO), .alu .add .eax (.reg .ecx), .store (at_ .esi bO) .eax,
+      .mov .eax (.reg .edi), .alu .add .eax (.reg .ecx), .store (at_ .esi dO) .eax])
   (.seq copyLoop
   (.seq (.block [.mov .eax (slot bO), .alu .cmp .eax (imm 16)])
-    (.ite .e (ghash1 c yo .esi 32) (.block [])))))
+    (.ite .e (ghash1 c yo stS 32) (.block [])))))
 
 /-- The whole blocks at `dO` absorbed. -/
 def absorbWhole (yo : Nat) : Prog isa :=
@@ -266,7 +277,7 @@ def absorbWhole (yo : Nat) : Prog isa :=
 /-- The last `nO` bytes at `dO` buffered. -/
 def absorbTail : Prog isa :=
   .seq (.block [.mov .ecx (slot nO), .alu .test .ecx (.reg .ecx)])
-    (.ite .e (.block []) (.seq (.block [.mov .edi (slot dO), .mov .edx (.reg .esi), .alu .add .edx (imm 32)])
+    (.ite .e (.block []) (.seq (.block [.mov .edi (slot dO), .mov .edx stS, .alu .add .edx (imm 32)])
       copyLoop))
 
 def absorb (yo : Nat) : Prog isa :=
@@ -280,9 +291,9 @@ def absorb (yo : Nat) : Prog isa :=
 def flush (yo : Nat) : Prog isa :=
   .seq (.block [.mov .ecx (slot bO), .alu .test .ecx (.reg .ecx)])
     (.ite .e (.block [])
-      (.seq (.block (zero4 tO ++ ([.mov .edi (.reg .esi), .alu .add .edi (imm 32), .mov .edx (.reg .ebp),
+      (.seq (.block (zero4 tO ++ ([.mov .edi stS, .alu .add .edi (imm 32), .mov .edx (.reg .esi),
           .alu .add .edx (imm tO)] : List Instr)))
-      (.seq copyLoop (ghash1 c yo .ebp tO))))
+      (.seq copyLoop (ghash1 c yo (.reg .esi) tO))))
 
 /-- `8 x` (modulo 2⁶⁴) for the 64-bit `x` whose words are at `W + lo` and
 `W + hi`, big-endian, into `W + o`: each word doubled three times, and the
@@ -291,27 +302,27 @@ def be64w (lo hi o : Nat) : List Instr :=
   [.mov .eax (slot lo), .mov .ecx (slot hi), .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ecx),
     .alu .add .ecx (.reg .ecx), .mov .edx (.reg .eax), .shift .shr .edx 29, .alu .add .ecx (.reg .edx),
     .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .bswap .ecx,
-    .bswap .eax, .store (at_ .ebp o) .ecx, .store (at_ .ebp (o + 4)) .eax]
+    .bswap .eax, .store (at_ .esi o) .ecx, .store (at_ .esi (o + 4)) .eax]
 
 /-- The lengths block, absorbed. -/
 def lens (yo al ah tl th : Nat) : Prog isa :=
-  .seq (.block (be64w al ah tO ++ be64w tl th (tO + 8))) (ghash1 c yo .ebp tO)
+  .seq (.block (be64w al ah tO ++ be64w tl th (tO + 8))) (ghash1 c yo (.reg .esi) tO)
 
 /-! ## Counter mode -/
 
 /-- The arguments of `vg_aes_ctr32_to` but the data and their number (`ebx`,
-`edi`): the key schedule, the rounds, the counter block at `esi + 48` and the
+`edi`): the key schedule, the rounds, the counter block at `S + 48` and the
 working space. -/
 def ctrArgs : List Instr :=
-  [.mov .eax (slot ctxO), .mov .ecx (slot roundsO), .mov .edx (.reg .esi), .alu .add .edx (imm 48),
-    .alu .add .ebp (imm scrO)]
+  [.mov .eax (slot ctxO), .mov .ecx (slot roundsO), .mov .edx stS, .alu .add .edx (imm 48),
+    .alu .add .esi (imm scrO)]
 
 /-- The rest of the keystream block, from byte `bO`, into `dO`. -/
 def cryptHead : Prog isa :=
   .seq minLen
-  (.seq (.block [.mov .edi (slot dO), .mov .edx (.reg .esi), .alu .add .edx (imm 64), .alu .add .edx (slot bO),
-      .mov .eax (slot nO), .alu .sub .eax (.reg .ecx), .store (at_ .ebp nO) .eax,
-      .mov .eax (.reg .edi), .alu .add .eax (.reg .ecx), .store (at_ .ebp dO) .eax])
+  (.seq (.block [.mov .edi (slot dO), .mov .edx stS, .alu .add .edx (imm 64), .alu .add .edx (slot bO),
+      .mov .eax (slot nO), .alu .sub .eax (.reg .ecx), .store (at_ .esi nO) .eax,
+      .mov .eax (.reg .edi), .alu .add .eax (.reg .ecx), .store (at_ .esi dO) .eax])
     xorLoop)
 
 /-- Whole blocks at `dO`, by `vg_aes_ctr32_to`. -/
@@ -319,11 +330,11 @@ def cryptWhole : Prog isa :=
   .seq (.block splitWhole)
     (.ite .e (.block []) (.seq (.block ctrArgs) (.seq (ctrCall c) (.block unscr))))
 
-/-- The keystream block at `esi + 64` zeroed, and the arguments of
+/-- The keystream block at `S + 64` zeroed, and the arguments of
 `vg_aes_ctr32_to` to encrypt it in place from the counter block. -/
 def ksArgs : List Instr :=
-  ([.mov .eax (imm 0), .store (at_ .esi 64) .eax, .store (at_ .esi 68) .eax, .store (at_ .esi 72) .eax,
-    .store (at_ .esi 76) .eax, .mov .ebx (.reg .esi), .alu .add .ebx (imm 64), .mov .edi (imm 1)] : List Instr) ++
+  ([.mov .ebx stS, .mov .eax (imm 0), .store (at_ .ebx 64) .eax, .store (at_ .ebx 68) .eax, .store (at_ .ebx 72) .eax,
+    .store (at_ .ebx 76) .eax, .alu .add .ebx (imm 64), .mov .edi (imm 1)] : List Instr) ++
     ctrArgs
 
 /-- The last `nO` bytes at `dO`, with a new keystream block. -/
@@ -332,7 +343,7 @@ def cryptTail : Prog isa :=
     (.ite .e (.block [])
       (.seq (.block ksArgs)
       (.seq (.seq (ctrCall c) (.block unscr))
-      (.seq (.block [.mov .edi (slot dO), .mov .edx (.reg .esi), .alu .add .edx (imm 64), .mov .ecx (slot nO)])
+      (.seq (.block [.mov .edi (slot dO), .mov .edx stS, .alu .add .edx (imm 64), .mov .ecx (slot nO)])
         xorLoop))))
 
 def crypt : Prog isa :=
@@ -347,35 +358,35 @@ def crypt : Prog isa :=
 /-- The tag into `W + o`, for the lengths kept at `W + al`, … -/
 def tag (o al ah tl th : Nat) : Prog isa :=
   .seq (lens c 16 al ah tl th)
-  (.seq (.block [.mov .eax (.mem (at_ .esi 16)), .mov .ecx (.mem (at_ .esi 20)), .mov .edx (.mem (at_ .esi 24)),
-      .mov .ebx (.mem (at_ .esi 28)), .store (at_ .ebp o) .eax, .store (at_ .ebp (o + 4)) .ecx,
-      .store (at_ .ebp (o + 8)) .edx, .store (at_ .ebp (o + 12)) .ebx, .mov .ebx (.reg .ebp),
-      .alu .add .ebx (imm o), .mov .edi (imm 1), .mov .eax (slot ctxO), .mov .ecx (slot roundsO),
-      .mov .edx (.reg .esi), .alu .add .ebp (imm scrO)])
+  (.seq (.block [.mov .edi stS, .mov .eax (.mem (at_ .edi 16)), .mov .ecx (.mem (at_ .edi 20)),
+      .mov .edx (.mem (at_ .edi 24)), .mov .ebx (.mem (at_ .edi 28)), .store (at_ .esi o) .eax,
+      .store (at_ .esi (o + 4)) .ecx, .store (at_ .esi (o + 8)) .edx, .store (at_ .esi (o + 12)) .ebx,
+      .mov .edx (.reg .edi), .mov .ebx (.reg .esi), .alu .add .ebx (imm o), .mov .edi (imm 1),
+      .mov .eax (slot ctxO), .mov .ecx (slot roundsO), .alu .add .esi (imm scrO)])
     (.seq (ctrCall c) (.block unscr)))
 
 /-- `J₀` of a 12-byte nonce: its words and `0x00000001` (big-endian). -/
 def j012 : Prog isa :=
-  .seq (.block [.mov .edi (slot dO)])
+  .seq (.block [.mov .edi (slot dO), .mov .ebx stS])
     (.block [.mov .eax (.mem (at_ .edi 0)), .mov .ecx (.mem (at_ .edi 4)), .mov .edx (.mem (at_ .edi 8)),
-      .store (at_ .esi 0) .eax, .store (at_ .esi 4) .ecx, .store (at_ .esi 8) .edx,
-      .mov .eax (imm 0x01000000), .store (at_ .esi 12) .eax])
+      .store (at_ .ebx 0) .eax, .store (at_ .ebx 4) .ecx, .store (at_ .ebx 8) .edx,
+      .mov .eax (imm 0x01000000), .store (at_ .ebx 12) .eax])
 
 /-- `J₀` of any other nonce. -/
 def j0hash : Prog isa :=
-  .seq (.block [.mov .eax (imm 0), .store (at_ .esi 0) .eax, .store (at_ .esi 4) .eax, .store (at_ .esi 8) .eax,
-      .store (at_ .esi 12) .eax, .store (at_ .ebp bO) .eax])
+  .seq (.block [.mov .ebx stS, .mov .eax (imm 0), .store (at_ .ebx 0) .eax, .store (at_ .ebx 4) .eax,
+      .store (at_ .ebx 8) .eax, .store (at_ .ebx 12) .eax, .store (at_ .esi bO) .eax])
   (.seq (absorb c 0)
-  (.seq (.block [.mov .eax (slot nlO), .alu .and .eax (imm 15), .store (at_ .ebp bO) .eax])
+  (.seq (.block [.mov .eax (slot nlO), .alu .and .eax (imm 15), .store (at_ .esi bO) .eax])
   (.seq (flush c 0) (lens c 0 zO zO nlO zO))))
 
 /-- The first counter block `inc₃₂(J₀)`, word by word, and the accumulator zeroed. -/
 def initState : List Instr :=
-  [.mov .eax (.mem (at_ .esi 0)), .store (at_ .esi 48) .eax, .mov .eax (.mem (at_ .esi 4)),
-    .store (at_ .esi 52) .eax, .mov .eax (.mem (at_ .esi 8)), .store (at_ .esi 56) .eax,
-    .mov .eax (.mem (at_ .esi 12)), .bswap .eax, .alu .add .eax (imm 1), .bswap .eax,
-    .store (at_ .esi 60) .eax, .mov .eax (imm 0), .store (at_ .esi 16) .eax, .store (at_ .esi 20) .eax,
-    .store (at_ .esi 24) .eax, .store (at_ .esi 28) .eax]
+  [.mov .ebx stS, .mov .eax (.mem (at_ .ebx 0)), .store (at_ .ebx 48) .eax, .mov .eax (.mem (at_ .ebx 4)),
+    .store (at_ .ebx 52) .eax, .mov .eax (.mem (at_ .ebx 8)), .store (at_ .ebx 56) .eax,
+    .mov .eax (.mem (at_ .ebx 12)), .bswap .eax, .alu .add .eax (imm 1), .bswap .eax,
+    .store (at_ .ebx 60) .eax, .mov .eax (imm 0), .store (at_ .ebx 16) .eax, .store (at_ .ebx 20) .eax,
+    .store (at_ .ebx 24) .eax, .store (at_ .ebx 28) .eax]
 
 /-- The streaming state for the nonce at `dO`, of `nO` bytes (also kept at `W + nlO`). -/
 def j0 : Prog isa :=
@@ -386,7 +397,7 @@ def j0 : Prog isa :=
 
 /-- The `tag_len` bytes of the received tag (at `tag`, kept at `W + tpO`), padded with zeros at `W + rO`. -/
 def recv : Prog isa :=
-  .seq (.block (zero4 rO ++ ([.mov .edi (slot tpO), .mov .edx (.reg .ebp), .alu .add .edx (imm rO),
+  .seq (.block (zero4 rO ++ ([.mov .edi (slot tpO), .mov .edx (.reg .esi), .alu .add .edx (imm rO),
     .mov .ecx (slot tglO)] : List Instr)))
     copyLoop
 
@@ -400,7 +411,7 @@ def cmpTail : List Instr :=
 /-- The first `tag_len` bytes of the tag at `W + o`, padded with zeros at
 `W + vO`, compared with the received one: `eax = 1` if they are equal. -/
 def cmp (o : Nat) : Prog isa :=
-  .seq (.block (zero4 vO ++ ([.mov .edi (.reg .ebp), .alu .add .edi (imm o), .mov .edx (.reg .ebp),
+  .seq (.block (zero4 vO ++ ([.mov .edi (.reg .esi), .alu .add .edi (imm o), .mov .edx (.reg .esi),
     .alu .add .edx (imm vO), .mov .ecx (slot tglO)] : List Instr)))
   (.seq copyLoop (.block cmpTail))
 
@@ -414,48 +425,48 @@ def tagLenOk : Prog isa :=
 /-! ## The functions -/
 
 /-- The entry: `W` (the stack argument `w`) into `eax`, then our caller's
-registers saved, `ebp := W`, and `rest`. -/
+registers saved, `esi := W`, and `rest`. -/
 def entry (w : Nat) (rest : List Instr) : Prog isa :=
   .seq (.block [.mov .eax (argOp w)]) (.block (saveAt ++ rest))
 
 /-- `vg_aes_gcm_init(key, key_len, ctx, scratch)`. -/
 def init : Prog isa :=
-  .seq (entry 3 [.mov .esi (argOp 2), .mov .ecx (argOp 1), .mov .ebx (.reg .ecx), .shift .shr .ebx 2,
-      .alu .add .ebx (imm 6), .mov .eax (argOp 0), .mov .edx (.reg .esi), .alu .add .ebp (imm scrO)])
+  .seq (entry 3 (keep 2 ctxO ++ [.mov .ecx (argOp 1), .mov .ebx (.reg .ecx), .shift .shr .ebx 2,
+      .alu .add .ebx (imm 6), .mov .eax (argOp 0), .mov .edx (slot ctxO), .alu .add .esi (imm scrO)]))
   (.seq (keyCall c)
-  (.seq (.block (unscr ++ ([.mov .eax (imm 0), .store (at_ .esi 240) .eax, .store (at_ .esi 244) .eax,
-      .store (at_ .esi 248) .eax, .store (at_ .esi 252) .eax] : List Instr) ++ zero4 tO ++
-      ([.mov .eax (.reg .esi), .mov .ecx (.reg .ebx), .mov .edx (.reg .ebp), .alu .add .edx (imm tO),
-        .mov .ebx (.reg .esi), .alu .add .ebx (imm 240), .mov .edi (imm 1), .alu .add .ebp (imm scrO)] : List Instr)))
+  (.seq (.block (unscr ++ ([.mov .edx (slot ctxO), .mov .eax (imm 0), .store (at_ .edx 240) .eax,
+      .store (at_ .edx 244) .eax, .store (at_ .edx 248) .eax, .store (at_ .edx 252) .eax] : List Instr) ++ zero4 tO ++
+      ([.mov .eax (.reg .edx), .mov .ecx (.reg .ebx), .mov .edx (.reg .esi), .alu .add .edx (imm tO),
+        .mov .ebx (.reg .eax), .alu .add .ebx (imm 240), .mov .edi (imm 1), .alu .add .esi (imm scrO)] : List Instr)))
   (.seq (ctrCall c)
     (.block (unscr ++ restore)))))
 
 /-- `vg_aes_gcm_stream_init(ctx, nonce, nonce_len, state, scratch)`. -/
 def streamInit : Prog isa :=
-  .seq (entry 4 (([.mov .esi (argOp 3)] : List Instr) ++ keep 0 ctxO ++ keep 1 dO ++ keep 2 nO ++ keep 2 nlO ++
-      ([.mov .eax (imm 0), .store (at_ .ebp zO) .eax] : List Instr)))
+  .seq (entry 4 (keep 3 stP ++ keep 0 ctxO ++ keep 1 dO ++ keep 2 nO ++ keep 2 nlO ++
+      ([.mov .eax (imm 0), .store (at_ .esi zO) .eax] : List Instr)))
   (.seq (j0 c) (.block restore))
 
 /-- `vg_aes_gcm_stream_aad(ctx, state, aad_len (2 words), data, len, scratch)`. -/
 def streamAad : Prog isa :=
-  .seq (entry 6 (([.mov .esi (argOp 1)] : List Instr) ++ keep 0 ctxO ++ keep 4 dO ++ keep 5 nO ++
-      ([.mov .eax (argOp 2), .alu .and .eax (imm 15), .store (at_ .ebp bO) .eax] : List Instr)))
+  .seq (entry 6 (keep 1 stP ++ keep 0 ctxO ++ keep 4 dO ++ keep 5 nO ++
+      ([.mov .eax (argOp 2), .alu .and .eax (imm 15), .store (at_ .esi bO) .eax] : List Instr)))
   (.seq (absorb c 16) (.block restore))
 
 /-- The entry of `encrypt` and `decrypt`: `(ctx, rounds, state, aad_len (2 words),
 text_len (2 words), data, len, scratch)`. -/
 def cryptEntry : Prog isa :=
-  entry 9 (([.mov .esi (argOp 2)] : List Instr) ++ keep 0 ctxO ++ keep 1 roundsO ++ keep 3 alO ++ keep 4 ahO ++
+  entry 9 (keep 2 stP ++ keep 0 ctxO ++ keep 1 roundsO ++ keep 3 alO ++ keep 4 ahO ++
     keep 5 xlO ++ keep 6 xhO ++ keep 7 dataO ++ keep 8 lenO)
 
 /-- The text: `len` bytes at `data`, `text_len mod 16` into the keystream block. -/
 def setText : List Instr :=
-  [.mov .eax (slot dataO), .store (at_ .ebp dO) .eax, .mov .eax (slot lenO), .store (at_ .ebp nO) .eax,
-    .mov .eax (slot xlO), .alu .and .eax (imm 15), .store (at_ .ebp bO) .eax]
+  [.mov .eax (slot dataO), .store (at_ .esi dO) .eax, .mov .eax (slot lenO), .store (at_ .esi nO) .eax,
+    .mov .eax (slot xlO), .alu .and .eax (imm 15), .store (at_ .esi bO) .eax]
 
 /-- The additional data padded, before the first text. -/
 def firstFlush : Prog isa :=
-  .seq (.block [.mov .eax (slot alO), .alu .and .eax (imm 15), .store (at_ .ebp bO) .eax]) (flush c 16)
+  .seq (.block [.mov .eax (slot alO), .alu .and .eax (imm 15), .store (at_ .esi bO) .eax]) (flush c 16)
 
 /-- The text absorbed into GHASH. -/
 def textAbsorb : Prog isa :=
@@ -476,14 +487,14 @@ def streamDecrypt : Prog isa :=
 /-- The entry of `finish` and `verify`: `(ctx, rounds, state, aad_len (2 words),
 text_len (2 words), tag, …)`, with `W` the stack argument `w`, and `rest`. -/
 def finEntry (w : Nat) (rest : List Instr) : Prog isa :=
-  entry w (([.mov .esi (argOp 2)] : List Instr) ++ keep 0 ctxO ++ keep 1 roundsO ++ keep 3 alO ++ keep 4 ahO ++
+  entry w (keep 2 stP ++ keep 0 ctxO ++ keep 1 roundsO ++ keep 3 alO ++ keep 4 ahO ++
     keep 5 xlO ++ keep 6 xhO ++ rest)
 
 /-- The buffered bytes padded and absorbed, and the tag into `W + o`. -/
 def finTag (o : Nat) : Prog isa :=
   .seq (.block [.mov .eax (slot xlO), .mov .ecx (slot alO), .mov .edx (slot xlO), .alu .or .edx (slot xhO)])
   (.seq (.ite .e (.block [.mov .eax (.reg .ecx)]) (.block []))
-  (.seq (.block [.alu .and .eax (imm 15), .store (at_ .ebp bO) .eax])
+  (.seq (.block [.alu .and .eax (imm 15), .store (at_ .esi bO) .eax])
   (.seq (flush c 16) (tag c o alO ahO xlO xhO))))
 
 /-- The tag at `W + o` copied to `tag` (kept at `W + tpO`): its words into
@@ -505,33 +516,36 @@ def streamVerify : Prog isa :=
       (.seq recv (.seq (finTag c 0) (cmp 0))))
     (.block restore)))
 
+/-- `W + stO`, where `seal` and `open` keep the state, kept at `W + stP`. -/
+def stHere : List Instr := [.mov .eax (.reg .esi), .alu .add .eax (imm stO), .store (at_ .esi stP) .eax]
+
 /-- The entry of `seal` and `open`: `(ctx, rounds, nonce, nonce_len, aad,
 aad_len, data, len, tag, …)`, with `W` the stack argument `w`, and `rest`.
 The state is at `W + 16`. -/
 def oneEntry (w : Nat) (rest : List Instr) : Prog isa :=
-  entry w (([.mov .esi (.reg .ebp), .alu .add .esi (imm stO)] : List Instr) ++ keep 0 ctxO ++ keep 1 roundsO ++ keep 2 dO ++
+  entry w (keep 0 ctxO ++ keep 1 roundsO ++ keep 2 dO ++
     keep 3 nO ++ keep 3 nlO ++ keep 4 aadO ++ keep 5 alO ++ keep 6 dataO ++ keep 7 lenO ++ rest ++
-    ([.mov .eax (imm 0), .store (at_ .ebp zO) .eax] : List Instr))
+    (stHere ++ [.mov .eax (imm 0), .store (at_ .esi zO) .eax] : List Instr))
 
 /-- `J₀`, then the additional data absorbed and padded. -/
 def oneAad : Prog isa :=
   .seq (j0 c)
-  (.seq (.block [.mov .eax (slot aadO), .store (at_ .ebp dO) .eax, .mov .eax (slot alO),
-      .store (at_ .ebp nO) .eax, .mov .eax (imm 0), .store (at_ .ebp bO) .eax])
+  (.seq (.block [.mov .eax (slot aadO), .store (at_ .esi dO) .eax, .mov .eax (slot alO),
+      .store (at_ .esi nO) .eax, .mov .eax (imm 0), .store (at_ .esi bO) .eax])
   (.seq (absorb c 16)
-  (.seq (.block [.mov .eax (slot alO), .alu .and .eax (imm 15), .store (at_ .ebp bO) .eax])
+  (.seq (.block [.mov .eax (slot alO), .alu .and .eax (imm 15), .store (at_ .esi bO) .eax])
     (flush c 16))))
 
 /-- The data, from the start. -/
 def setData : List Instr :=
-  [.mov .eax (slot dataO), .store (at_ .ebp dO) .eax, .mov .eax (slot lenO), .store (at_ .ebp nO) .eax,
-    .mov .eax (imm 0), .store (at_ .ebp bO) .eax]
+  [.mov .eax (slot dataO), .store (at_ .esi dO) .eax, .mov .eax (slot lenO), .store (at_ .esi nO) .eax,
+    .mov .eax (imm 0), .store (at_ .esi bO) .eax]
 
 /-- The data (as ciphertext) absorbed and padded, and the tag into `W + o`. -/
 def oneTag (o : Nat) : Prog isa :=
   .seq (.block setData)
   (.seq (absorb c 16)
-  (.seq (.block [.mov .eax (slot lenO), .alu .and .eax (imm 15), .store (at_ .ebp bO) .eax])
+  (.seq (.block [.mov .eax (slot lenO), .alu .and .eax (imm 15), .store (at_ .esi bO) .eax])
   (.seq (flush c 16) (tag c o alO zO lenO zO))))
 
 /-- The data encrypted or decrypted, from the first counter block. -/
@@ -557,7 +571,7 @@ def openBody (bad fail dec : Prog isa) : Prog isa :=
       (.seq (oneTag c uO)
       (.seq recv
       (.seq (cmp uO)
-      (.seq (.block [.store (at_ .ebp auxO) .eax, .alu .test .eax (.reg .eax)])
+      (.seq (.block [.store (at_ .esi auxO) .eax, .alu .test .eax (.reg .eax)])
       (.seq (.ite .e fail dec)
         (.block [.mov .eax (slot auxO)]))))))))
     (.block restore)))
@@ -579,12 +593,12 @@ there (`decTo`). If the tag is wrong, `dst` is zeroed (`wipe`). -/
 
 namespace Open
 
-/-- `vg_aes_ctr32_to(eax, ecx, edx, ebx, edi, ebp, dst)`, `dst` the word at `esp`. -/
+/-- `vg_aes_ctr32_to(eax, ecx, edx, ebx, edi, esi, dst)`, `dst` the word at `esp`. -/
 def ctrToCall (f : Fn) : Prog isa :=
-  .frame (.push [.ebp, .edi, .ebx, .edx, .ecx, .eax]) (.call f.name f.code) (.pop .eax 6)
+  .frame (.push [.esi, .edi, .ebx, .edx, .ecx, .eax]) (.call f.name f.code) (.pop .eax 6)
 
 /-- The whole blocks of the `lenO` bytes at `dataO`, decrypted to `dst` by
-`vg_aes_ctr32_to` (`f`) from the counter block at `esi + 48`. -/
+`vg_aes_ctr32_to` (`f`) from the counter block at `S + 48`. -/
 def wholeTo (f : Fn) : Prog isa :=
   .seq (.block [.mov .ebx (slot dataO), .mov .edi (slot lenO), .shift .shr .edi 4, .alu .test .edi (.reg .edi)])
     (.ite .e (.block []) (.seq (.block ctrArgs) (.seq (ctrToCall f) (.block unscr))))
@@ -594,22 +608,27 @@ def tailLen : List Instr := [.mov .ecx (slot lenO), .alu .and .ecx (imm 15), .al
 
 /-- The last `lenO mod 16` bytes, after `16 k` whole ones: `edx` at the
 keystream block, `edi` at them in `dst` (the word at `esp`), `esi` at them in
-the data, and their number in `ecx`. -/
+the data (so no longer at `W`), and their number in `ecx`. -/
 def tailRegs : List Instr :=
   [.mov .eax (slot lenO), .mov .ecx (.reg .eax), .alu .and .ecx (imm 15), .alu .sub .eax (.reg .ecx),
-    .mov .edx (.reg .esi), .alu .add .edx (imm 64), .mov .edi (.mem (at_ .esp 0)), .alu .add .edi (.reg .eax),
-    .mov .esi (slot dataO), .alu .add .esi (.reg .eax)]
+    .mov .edx stS, .alu .add .edx (imm 64), .mov .edi (.mem (at_ .esp 0)), .alu .add .edi (.reg .eax),
+    .alu .add .eax (slot dataO), .mov .esi (.reg .eax)]
 
 variable (c : Callees)
 
 /-- The data decrypted to `dst` from the first counter block: the whole
 blocks by `vg_aes_ctr32_to`, and the last bytes, if any, XORed from the data
 into `dst` with a keystream block (`xorLoopG`, as `cryptTail` does in place);
-`esi` is then the state again. -/
-def decTo (f : Fn) (words : Bool := false) : Prog isa :=
+`esi` is then `W` again, from `wBack` (which reads it from where the caller
+keeps it). -/
+def decTo (f : Fn) (wBack : List Instr) (words : Bool := false) : Prog isa :=
   .seq (wholeTo f) (.seq (.block tailLen) (.ite .e (.block [])
     (.seq (.seq (.block ksArgs) (.seq (ctrCall c) (.block unscr))) (.seq (.block tailRegs)
-      (.seq (xorTailCode words) (.block [.mov .esi (.reg .ebp), .alu .add .esi (imm stO)]))))))
+      (.seq (xorTailCode words) (.block wBack))))))
+
+/-- `esi := esp + k`: `W`, for a caller whose working space is in its own
+frame, `k` bytes above `esp`. -/
+def wAt (k : Nat) : List Instr := [.mov .esi (.reg .esp), .alu .add .esi (imm k)]
 
 /-- `dst` (the word at `esp`) in `edx`, `len` in `ecx`, and zero in `eax`. -/
 def wipeArgs : List Instr := [.mov .edx (.mem (at_ .esp 0)), .mov .ecx (slot lenO), .mov .eax (imm 0)]
@@ -635,10 +654,16 @@ def frameArgs : List Instr :=
   frameArg 8 0 ++ ([0, 1, 2, 3, 4, 5, 6, 7].flatMap fun i => frameArg i (4 + 4 * i)) ++
     frameArg 10 36 ++ frameArg 11 40 ++ frameArg 12 44
 
+/-- `esi := W` again after the last `n` bytes are XORed into `dst`: `edx` is
+then `W + 80 + n`, `edi - dst` (the word at `esp`) is `16 k + n`, and `n < 16`. -/
+def wBackTo : List Instr :=
+  [.mov .eax (.reg .edi), .alu .sub .eax (.mem (at_ .esp 0)), .alu .and .eax (imm 15), .mov .esi (.reg .edx),
+    .alu .sub .esi (.reg .eax), .alu .sub .esi (imm 80)]
+
 /-- `vg_aes_gcm_open_to` with its working space as its last argument: `open`'s
 body in a frame of 48 bytes holding its arguments and `dst`. -/
 def openTo (f : Fn) : Prog isa :=
-  .frame (.alloc 48) (.seq (.block frameArgs) (openBody c wipe wipe (decTo c f))) (.free 48)
+  .frame (.alloc 48) (.seq (.block frameArgs) (openBody c wipe wipe (decTo c f wBackTo))) (.free 48)
 
 end Open
 

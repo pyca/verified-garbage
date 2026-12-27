@@ -126,9 +126,9 @@ theorem seq_assoc {a b c : Prog isa} {s : State} {Q : State → Prop} (h : WP is
     WP isa (.seq a (.seq b c)) s Q :=
   WP.seq (WP.mono (WP.seq_iff.mp (WP.seq_iff.mp h)) fun _ h => WP.seq h)
 
-/-- `ebp` pinned. -/
-theorem pin_ebp {I : State → Prop} {W : BitVec 32} (h : ∀ s, I s → s.gpr .ebp = W) :
-    ∀ s₁ s₂, I s₁ → I s₂ → ∀ r ∈ [Reg.ebp], s₁.gpr r = s₂.gpr r := fun s₁ s₂ h₁ h₂ r hr => by
+/-- `esi` pinned. -/
+theorem pin_esi {I : State → Prop} {W : BitVec 32} (h : ∀ s, I s → s.gpr .esi = W) :
+    ∀ s₁ s₂, I s₁ → I s₂ → ∀ r ∈ [Reg.esi], s₁.gpr r = s₂.gpr r := fun s₁ s₂ h₁ h₂ r hr => by
   simp only [List.mem_singleton] at hr; subst hr; rw [h _ h₁, h _ h₂]
 
 /-- Two registers pinned. -/

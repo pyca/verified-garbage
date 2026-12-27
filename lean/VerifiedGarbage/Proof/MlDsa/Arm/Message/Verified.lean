@@ -51,7 +51,7 @@ def signSat (p : Params) : State where
   v := false
   mem a := if a = 0x80005 then 0x32 else if a = 0x80009 then 0x40 else if a = 0x8000E then 1 else 0
   rd := [⟨0x1000, p.skLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, 32⟩, ⟨0x80000, 16⟩]
-  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
+  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p .encoded⟩]
 
 theorem signMessage_sat {p : Params} (hp : p ∈ params) : ∃ s, (signMessageContract p Arm.abi 56).pre s := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -194,7 +194,7 @@ def preparedSignSat (p : Params) (m : Mem) : State where
   v := false
   mem a := if 0x80000 ≤ a.toNat ∧ a.toNat < 0x80010 then satArgBytes a else m a
   rd := [⟨0x200000, matrixKeyBytes p p.skLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, 32⟩, ⟨0x80000, 16⟩]
-  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
+  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p .matrix⟩]
 
 /-- The bytes at `0x200000` of a memory but for the arguments on the stack. -/
 theorem key_bytes {m : Mem} {f : Addr → BitVec 8} {len : Nat} (hl : len < 0x100000) :
@@ -252,7 +252,7 @@ theorem preparedSignMessage_sat {p : Params} (hp : p ∈ params) :
 
 theorem preparedSignMessage_verified {p : Params} {n : String} {c : Prog isa} (hS : SignFn p .matrix c)
     (hp : p ∈ params) :
-    Verified Arm.target (signMessage n c p) (matrixSignMessageContract p Arm.abi 52) := by
+    Verified Arm.target (signMessage n c p .matrix) (matrixSignMessageContract p Arm.abi 52) := by
   refine ⟨fun s h => ?_, fun _ _ _ _ _ _ h₁ h₂ hp' e₁ e₂ =>
     signMessage_ct hS hp _ _ _ _ _ _ (sPre_of_matrix h₁) (sPre_of_matrix h₂) (sPub_of_matrix hp') e₁ e₂,
     Arm.Scrub.sat_stack_le (by decide) (preparedSignMessage_sat hp)⟩
@@ -367,7 +367,7 @@ theorem preparedVerifyMessage_verified {p : Params} {n : String} {c : Prog isa} 
 
 theorem signPreparedFn {p : Params} (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     SignFn p .matrix (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) :=
-  ⟨Sign.entry_correct h3 .matrix, Sign.entry_ct h3 .matrix, by rcases h3 with rfl | rfl | rfl <;> decide +kernel⟩
+  ⟨Sign.signPrepared_correct h3, Sign.signPrepared_ct h3, by rcases h3 with rfl | rfl | rfl <;> decide +kernel⟩
 
 theorem verifyPreparedFn {p : Params} (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     VerifyFn p .matrix (Impl.MlDsa.Arm.Verify.verifyPrepared Impl.MlDsa.Arm.Verify.prims p) :=
@@ -379,7 +379,8 @@ def externalSignSat (p : Params) (m : Mem) : State :=
   { Sign.signSat p with
     gpr := fun r => if r = .r0 then 0x200000 else (Sign.signSat p).gpr r
     mem := fun a => if 0x80000 ≤ a.toNat ∧ a.toNat < 0x80010 then (Sign.signSat p).mem a else m a
-    rd := [⟨0x200000, matrixKeyBytes p p.skLen⟩, ⟨0x3000, 64⟩, ⟨0x3100, 32⟩, ⟨0x80000, 4⟩] }
+    rd := [⟨0x200000, matrixKeyBytes p p.skLen⟩, ⟨0x3000, 64⟩, ⟨0x3100, 32⟩, ⟨0x80000, 4⟩]
+    wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, 8 * matrixScratchWords p⟩] }
 
 theorem externalSign_sat {p : Params} (hp : p ∈ params) :
     ∃ s, (matrixSignContract p Arm.abi 48).pre s := by
@@ -406,19 +407,19 @@ theorem externalSign_verified {p : Params} (hp : p ∈ params) :
       (matrixSignContract p Arm.abi 44) := by
   have h3 : Sign.Ok3 p := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
-  refine Verified.of_correct (Sign.entry_correct h3 .matrix) (Sign.entry_ct h3 .matrix) ?_
+  refine Verified.of_correct (Sign.signPrepared_correct h3) (Sign.signPrepared_ct h3) ?_
   refine { pre := ?_, post := ?_, pub := ?_, sat := Arm.Scrub.sat_stack_le (by decide) (externalSign_sat hp) }
   · intro s h
-    sig_pre [matrixSignContract, matrixSignSig, Sign.signE, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    sig_pre [matrixSignContract, matrixSignSig, Sign.signE, Sign.signC, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
     obtain ⟨hsp, hsp4, hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, k1, k2, k3, k4, k5, -, n1, n2, n3, n4, n5, hk⟩ := h
-    simp only [Nat.mul_comm (scratchWords p) 8] at hwr d2 d4 d6 d7 d9 k5 n5
+    simp only [Nat.mul_comm (matrixScratchWords p) 8] at hwr d2 d4 d6 d7 d9 k5 n5
     exact ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, k1, k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp, hsp4, hk⟩
   · intro s s' _ h
-    sig_post [matrixSignContract, matrixSignSig, Sign.signE, Sign.signK, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    sig_post [matrixSignContract, matrixSignSig, Sign.signE, Sign.signC, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
     rw [VG.Proof.MlKem.Arm.setWidth_append32]
     exact h
   · intro s₁ s₂ _ _ h
-    sig_pub [matrixSignContract, matrixSignSig, Sign.signE, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    sig_pub [matrixSignContract, matrixSignSig, Sign.signE, Sign.signC, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
     obtain ⟨hsp, hb, h0, h1, h2, h3, h4⟩ := h
     obtain ⟨hf, hb⟩ := matrixLeak_inj hb
     exact ⟨h0, h1, h2, h3, h4, hsp, hb, hf⟩

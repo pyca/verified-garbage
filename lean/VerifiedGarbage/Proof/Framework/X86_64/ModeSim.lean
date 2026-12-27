@@ -87,9 +87,9 @@ theorem exec_withMx {i : Instr} (hi : touchesMxcsr i = false) (s : State) (m : B
   case epub =>
     exact exec_epub_congr (State.withMx · m) (fun r i => vz_withMx s r i m) rfl
       (fun r _ _ _ _ => setVz_withMx s r _ _ _ _ m) _ _
-  case epubLoad =>
-    exact exec_epubLoad_congr (State.withMx · m) (fun r i => vz_withMx s r i m) rfl (fun _ _ _ => rfl)
-      (fun r _ _ _ _ => setVz_withMx s r _ _ _ _ m) _ _ rfl
+  case epubLoad op _ _ =>
+    exact exec_epubLoad_congr (State.withMx · m) (fun r i => vz_withMx s r i m) rfl (fun _ => by cases op <;> rfl)
+      (fun r _ _ _ _ => setVz_withMx s r _ _ _ _ m) _ rfl
   case ekop =>
     exact exec_ekop_congr (State.withMx · m) (fun r i => vz_withMx s r i m) rfl
       (fun r _ _ _ _ => setVz_withMx s r _ _ _ _ m) _ _ _ _

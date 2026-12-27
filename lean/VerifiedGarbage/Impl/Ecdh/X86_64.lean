@@ -80,7 +80,7 @@ def args : List Instr :=
 hash's slot in signature verification), and the table of `k`'s bits, unless
 `skip`. -/
 def prefix' (hs : Option Nat) (skip : Bool := false) : Prog isa :=
-  .seq (.block (c.setupWith hs)) (.seq (c.kBitsIf skip) (.block []))
+  .seq (c.setupWith hs) (.seq (c.kBitsIf skip) (.block []))
 
 /-- `prefix'`, its setup a call of the function that the curve's functions share. Inlined, it is `prefix'`. -/
 def prefixC (hs : Option Nat) (skip : Bool := false) : Prog isa :=

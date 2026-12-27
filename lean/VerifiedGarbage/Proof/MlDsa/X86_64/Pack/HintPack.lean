@@ -131,7 +131,7 @@ theorem memPub_of_step {τ τ' : T} {i : Instr} {d : Reg} {m : MemOp}
     (hi : i = .movzx8 d m ∨ i = .mov32 d (.mem m)) (hs : X86_64.Taint.step τ i = some τ') :
     memPub τ m = true := by
   cases hmp : memPub τ m
-  · rcases hi with rfl | rfl <;> simp [X86_64.Taint.step, X86_64.Taint.srcOk, hmp] at hs
+  · rcases hi with rfl | rfl <;> simp [X86_64.Taint.reduceStep, X86_64.Taint.srcOk, hmp] at hs
   · rfl
 
 theorem mstep_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha : MAgree τ s₁ s₂)
@@ -181,7 +181,7 @@ theorem mstep_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
       obtain ⟨hadd, ht⟩ := X86_64.Taint.step_sound ha.1 hs e₁ e₂
       have hm : memPub τ m = true := by
         cases hmp : memPub τ m
-        · simp [X86_64.Taint.step, X86_64.Taint.storeStep, hmp] at hs
+        · simp [X86_64.Taint.reduceStep, X86_64.Taint.storeStep, hmp] at hs
         · rfl
       have ea := ha.1.ea hm
       simp only [exec, State.store8] at e₁ e₂
@@ -196,7 +196,7 @@ theorem mstep_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
       obtain ⟨hadd, ht⟩ := X86_64.Taint.step_sound ha.1 hs e₁ e₂
       have hm : memPub τ m = true := by
         cases hmp : memPub τ m
-        · simp [X86_64.Taint.step, X86_64.Taint.storeStep, hmp] at hs
+        · simp [X86_64.Taint.reduceStep, X86_64.Taint.storeStep, hmp] at hs
         · rfl
       have ea := ha.1.ea hm
       simp only [exec, State.store32] at e₁ e₂

@@ -544,7 +544,7 @@ theorem dsteps_ok {s : State} {B : Addr} {Z w n p mi : Nat} (L : Lay B Z w n) {I
     ⟨fun r hr => by
       by_cases hrs : r = .rsi
       · subst hrs; exact rsit
-      · exact ((k₁.trans hk2).trans kt).1 r (by cases r <;> simp_all),
+      · exact ((k₁.trans hk2).trans kt).1 r (by clear * - hr hrs; revert hr hrs; cases r <;> decide),
       ((k₁.trans hk2).trans kt).2⟩⟩
   · rw [mt, ap _ _ _ _ (by unfold oD oR; omega_arith) (by unfold oR; omega_arith) (by unfold oD; omega_arith),
       ap _ _ _ _ (by unfold oD oQ; omega_arith) (by unfold oQ; omega_arith) (by unfold oD; omega_arith),

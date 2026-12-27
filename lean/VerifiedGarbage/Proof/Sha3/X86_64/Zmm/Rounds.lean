@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Avx512
 import VerifiedGarbage.Proof.Framework.X86_64.Steps
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # Keccak-f[1600] on x86-64 with AVX-512: each round of a block
@@ -598,14 +599,14 @@ theorem exec_ztbl {s : State} {d : XReg} {m : MemOp} {name : String} {ws : List 
     exec (.vmovdqu32Tbl d m name ws) s = some (s.setZ d (ws.getD (o + 1) 0 ++ ws.getD (o + 0) 0)
       (ws.getD (o + 3) 0 ++ ws.getD (o + 2) 0) (ws.getD (o + 5) 0 ++ ws.getD (o + 4) 0)
       (ws.getD (o + 7) 0 ++ ws.getD (o + 6) 0)) := by
-  simp only [exec, hb, ho, show 8 * o % 8 = 0 by omega_using [], show 8 * o / 8 = o by omega_using [], hl,
+  simp only [reduceExec, hb, ho, show 8 * o % 8 = 0 by omega_using [], show 8 * o / 8 = o by omega_using [], hl,
     and_self, ite_true]
 
 theorem exec_ytbl {s : State} {d : XReg} {m : MemOp} {name : String} {ws : List (BitVec 64)} {o : Nat}
     (hb : s.gpr m.base = s.syms name) (ho : (s.ea m - s.syms name).toNat = 8 * o) (hl : o + 4 ≤ ws.length) :
     exec (.vmovdquTbl d m name ws) s = some (s.setV .l256 d (ws.getD (o + 1) 0 ++ ws.getD (o + 0) 0)
       (ws.getD (o + 3) 0 ++ ws.getD (o + 2) 0)) := by
-  simp only [exec, hb, ho, show 8 * o % 8 = 0 by omega_using [], show 8 * o / 8 = o by omega_using [], hl,
+  simp only [reduceExec, hb, ho, show 8 * o % 8 = 0 by omega_using [], show 8 * o / 8 = o by omega_using [], hl,
     and_self, ite_true]
 
 theorem ea_ldc (s : State) (c : Nat) (h8 : s.gpr .r8 = s.syms tblName) (hc : 8 * cAt c < 2 ^ 63) :

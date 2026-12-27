@@ -288,35 +288,6 @@ theorem cmpI_ok (hb : Bx s base size bR) {m src : Nat} :
 /-- The words of `m` are 0, -1 or 1, as `maskSrc` needs. -/
 def MaskWords (m N : Nat) : Prop := ∀ j < N, mw m j = 0 ∨ mw m j = -1 ∨ mw m j = 1
 
-theorem maskBit_ok {L : List Instr} {Q : State → Prop} {b : Bool}
-    (hm : s.gpr .eax = if b then BitVec.allOnes 32 else 0)
-    (hk : ∀ u, Keeps [.ebx] s u → u.mem = s.mem → u.gpr .ebx = (if b then 1 else 0) → WP isa (.block L) u Q) :
-    WP isa (.block (maskBit ++ L)) s Q := by
-  simp only [maskBit, List.cons_append, List.nil_append]
-  refine wp_movS rfl fun s₁ u₁ _ => ?_
-  refine wp_logicS (.inl rfl) rfl fun s₂ u₂ => hk s₂ (u₁.keeps.trans u₂.keeps) (by rw [u₂.mem, u₁.mem]) ?_
-  rw [u₂.gpr, u₁.gpr, hm]
-  cases b <;> decide
-
-/-- `maskSrc`'s words: those of `m` if the mask `eax` is all ones, else zero. -/
-theorem maskSrc_ok {m N D : Nat} {b : Bool} (hw : MaskWords m N)
-    (hm : s.gpr .eax = if b then BitVec.allOnes 32 else 0) (hbit : s.gpr .ebx = if b then 1 else 0) :
-    SrcOk (maskSrc m) (fun j => if b then mw m j else 0) .edx base D N s := by
-  intro j hj t ht _ _ _
-  unfold maskSrc
-  have hneg : (-1 : BitVec 32) = BitVec.allOnes 32 := by decide
-  split
-  next h => dsimp only; rw [h]; cases b <;> rfl
-  next h0 =>
-    split
-    next h =>
-      dsimp only
-      rw [readSrc, ht _ (by bx_reg), hm, h, hneg]
-    next h1 =>
-      have h := ((hw j hj).resolve_left h0).resolve_left h1
-      dsimp only
-      rw [readSrc, ht _ (by bx_reg), hbit, h]
-
 theorem maskSrc_yVal (m : Nat) (b : Bool) : ∀ N,
     yVal (fun j => if b then mw m j else 0) N = if b then yVal (mw m) N else 0
   | 0 => by cases b <;> rfl
@@ -685,6 +656,45 @@ theorem bp_src {base : Addr} {size : Nat} (hb : Bx s base size bR) {r : Reg} {p 
 
 /-! ### The modulus masked in registers -/
 
+theorem maskBit_ok {base : Addr} {size : Nat} (hb : Bx s base size bR) {k : Nat} (hbit : bitAt k + 4 ≤ size) {L : List Instr}
+    {Q : State → Prop} {b : Bool} (hm : s.gpr .eax = if b then BitVec.allOnes 32 else 0)
+    (hk : ∀ u, Keeps [.edx] s u → Outside base (bitAt k) 4 s.mem u.mem →
+      u.mem.readW (off base (bitAt k)) 32 = (if b then 1 else 0) → WP isa (.block L) u Q) :
+    WP isa (.block (maskBit k bR ++ L)) s Q := by
+  have hn := hb.nowrap
+  simp only [maskBit, List.cons_append, List.nil_append]
+  refine wp_movS rfl fun s₁ u₁ _ => ?_
+  refine wp_logicS (.inl rfl) rfl fun s₂ u₂ => ?_
+  have K₂ : Keeps [.edx] s s₂ := u₁.keeps.trans u₂.keeps
+  have hb₂ := hb.of_keeps K₂ (by bx_reg)
+  refine wp_storeS (hb₂.ea (d := bitAt k) (by omega_using [hbit])) (hb₂.write hbit) fun s₃ m₃ =>
+    hk s₃ (K₂.trans (m₃.keeps _)) ?_ ?_
+  · rw [m₃.mem, u₂.mem, u₁.mem]; exact writeW32_outside _ _ _ (by omega_using [hbit, hn])
+  · refine BitVec.eq_of_toNat_eq ?_
+    rw [← w32, m₃.mem, w32_write_self, u₂.gpr, u₁.gpr, hm]
+    cases b <;> decide
+
+/-- `maskSrc`'s words: those of `m` if the mask `eax` is all ones, else zero. -/
+theorem maskSrc_ok {base : Addr} {size : Nat} (hb : Bx s base size bR) {k m N D : Nat} {b : Bool} (hw : MaskWords m N)
+    (hm : s.gpr .eax = if b then BitVec.allOnes 32 else 0)
+    (hbit : s.mem.readW (off base (bitAt k)) 32 = if b then 1 else 0) (hbs : bitAt k + 4 ≤ size)
+    (hD : D + 4 * N ≤ bitAt k) :
+    SrcOk (fun j => maskSrc k m j bR) (fun j => if b then mw m j else 0) .edx base D N s := by
+  intro j hj t ht hrd hwr O'
+  show readSrc t (maskSrc k m j bR) = some (if b then mw m j else 0)
+  have hneg : (-1 : BitVec 32) = BitVec.allOnes 32 := by decide
+  unfold maskSrc
+  by_cases h0 : mw m j = 0
+  · rw [ite_eq_left h0, h0]; cases b <;> rfl
+  · rw [ite_eq_right h0]
+    by_cases h1 : mw m j = -1
+    · rw [ite_eq_left h1, readSrc, ht _ (by decide), hm, h1, hneg]
+    · rw [ite_eq_right h1]
+      have h := ((hw j hj).resolve_left h0).resolve_left h1
+      have hbt := hb.of_other ht (by bx_reg) hwr
+      rw [readSrc_bp hbt hbs, Outside.readW32 O' (by omega_using [hD])
+        (by have := hb.nowrap; omega_using [hbs, this]), hbit, h]
+
 theorem p256Field_eq {k m : Nat} (h : p256Field k m = true) : k = 4 ∧ m = p256Prime := by
   simpa only [p256Field, Bool.and_eq_true, beq_iff_eq] using h
 
@@ -695,54 +705,56 @@ theorem p256_maskWords {k m : Nat} (h : p256Field k m = true) : MaskWords m (2 *
 
 /-- `maskBit` and `maskedOut`: `[ecx] = [src] - m` or `[src] + m` under the
 mask, `N` words, with the carry or borrow. -/
-theorem maskedSub_ok {base : Addr} {size : Nat} (hb : Bx s base size) {m src po N : Nat} (hw : MaskWords m N)
-    (hN : 0 < N) (hm : m < 2 ^ (32 * N)) (hpo : Ptr s .ecx po) {b : Bool}
+theorem maskedSub_ok {base : Addr} {size : Nat} (hb : Bx s base size bR) {k m src po N : Nat} (hw : MaskWords m N)
+    (hN : 0 < N) (hm : m < 2 ^ (32 * N)) (hpo : Ptr s .ecx po bR) {b : Bool}
     (hmk : s.gpr .eax = if b then BitVec.allOnes 32 else 0)
-    (hsrc : src + 4 * N ≤ size) (ho : po + 4 * N ≤ size) (hso : po + 4 * N ≤ src ∨ src + 4 * N ≤ po) :
-    WP isa (.block (maskBit ++ maskedOut .sub .sbb m src N)) s fun u =>
-      Outside base po (4 * N) s.mem u.mem ∧ Keeps [.edx, .ebx] s u ∧
+    (hsrc : src + 4 * N ≤ bitAt k) (ho : po + 4 * N ≤ bitAt k) (hbit : bitAt k + 4 ≤ size)
+    (hso : po + 4 * N ≤ src ∨ src + 4 * N ≤ po) :
+    WP isa (.block (maskBit k bR ++ maskedOut .sub .sbb k m src N bR)) s fun u =>
+      (∃ mem, Outside base (bitAt k) 4 s.mem mem ∧ Outside base po (4 * N) mem u.mem) ∧ Keeps [.edx] s u ∧
       ∃ c : Bool, val32 u.mem base po N + (if b then m else 0) = val32 s.mem base src N + 2 ^ (32 * N) * c.toNat := by
   have hn := hb.nowrap
-  refine maskBit_ok hmk fun s₁ K₁ M₁ B₁ => ?_
-  have hb₁ := hb.of_keeps K₁ (by decide)
-  have hp₁ : Ptr s₁ .ecx po := hpo.of_keeps K₁ (by decide) (by decide)
-  have C := chainKSub_ok (s := s₁) (r := .edx) (bp_src hb₁ (p := src) (D := po) (N := N) (by decide)
-    (by omega_using [hso]) hsrc) (maskSrc_ok hw (by rw [K₁.1 _ (by decide)]; exact hmk) B₁)
+  refine maskBit_ok hb hbit hmk fun s₁ K₁ O₁ B₁ => ?_
+  have hb₁ := hb.of_keeps K₁ (by bx_reg)
+  have hp₁ : Ptr s₁ .ecx po bR := hpo.of_keeps K₁ (by bx_reg) (by bx_reg)
+  have C := chainKSub_ok (s := s₁) (r := .edx) (bp_src hb₁ (p := src) (D := po) (N := N) (by bx_reg)
+    (by omega_using [hso]) (by omega_using [hsrc, hbit])) (maskSrc_ok hb₁ hw (by rw [K₁.1 _ (by decide)]; exact hmk) B₁ hbit ho)
     (fun j hj t ht hwr => by
-      have hbt := hb₁.of_other ht (by decide) hwr
-      have hpt : Ptr t .ecx po := by
-        change t.gpr .ecx = t.gpr .ebp + _; rw [ht _ (by decide), ht _ (by decide)]; exact hp₁
-      exact ⟨hbt.ea_ptr hpt (by omega_using [ho, hj]), hbt.write (by omega_using [ho, hj])⟩)
-    (by omega_using [hn, ho]) (N - 1) (by omega_using [hN])
+      have hbt := hb₁.of_other ht (by bx_reg) hwr
+      have hpt : Ptr t .ecx po bR := by
+        change t.gpr .ecx = t.gpr bR + _; rw [ht _ (by decide), ht _ (by bx_reg)]; exact hp₁
+      exact ⟨hbt.ea_ptr hpt (by omega_using [ho, hj, hbit]), hbt.write (by omega_using [ho, hj, hbit])⟩)
+    (by omega_using [hn, ho, hbit]) (N - 1) (by omega_using [hN])
   rw [show N - 1 + 1 = N by omega_using [hN]] at C
-  refine WP.mono C fun u ⟨O, ⟨c, _, V⟩, K⟩ => ⟨by rw [← M₁]; exact O,
-    (K₁.mono (by decide)).trans (K.mono (by decide)), c, ?_⟩
-  rw [maskSrc_yVal, yVal_mw, Nat.mod_eq_of_lt hm, yVal_val32, M₁] at V
+  refine WP.mono C fun u ⟨O, ⟨c, _, V⟩, K⟩ => ⟨⟨s₁.mem, O₁, O⟩, K₁.trans (K.mono (by decide)), c, ?_⟩
+  rw [maskSrc_yVal, yVal_mw, Nat.mod_eq_of_lt hm, yVal_val32,
+    O₁.val32 (by omega_using [hsrc]) (by omega_using [hn, hsrc, hbit])] at V
   exact V
 
-theorem maskedAdd_ok {base : Addr} {size : Nat} (hb : Bx s base size) {m src po N : Nat} (hw : MaskWords m N)
-    (hN : 0 < N) (hm : m < 2 ^ (32 * N)) (hpo : Ptr s .ecx po) {b : Bool}
+theorem maskedAdd_ok {base : Addr} {size : Nat} (hb : Bx s base size bR) {k m src po N : Nat} (hw : MaskWords m N)
+    (hN : 0 < N) (hm : m < 2 ^ (32 * N)) (hpo : Ptr s .ecx po bR) {b : Bool}
     (hmk : s.gpr .eax = if b then BitVec.allOnes 32 else 0)
-    (hsrc : src + 4 * N ≤ size) (ho : po + 4 * N ≤ size) (hso : po + 4 * N ≤ src ∨ src + 4 * N ≤ po) :
-    WP isa (.block (maskBit ++ maskedOut .add .adc m src N)) s fun u =>
-      Outside base po (4 * N) s.mem u.mem ∧ Keeps [.edx, .ebx] s u ∧
+    (hsrc : src + 4 * N ≤ bitAt k) (ho : po + 4 * N ≤ bitAt k) (hbit : bitAt k + 4 ≤ size)
+    (hso : po + 4 * N ≤ src ∨ src + 4 * N ≤ po) :
+    WP isa (.block (maskBit k bR ++ maskedOut .add .adc k m src N bR)) s fun u =>
+      (∃ mem, Outside base (bitAt k) 4 s.mem mem ∧ Outside base po (4 * N) mem u.mem) ∧ Keeps [.edx] s u ∧
       ∃ c : Bool, val32 u.mem base po N + 2 ^ (32 * N) * c.toNat = val32 s.mem base src N + (if b then m else 0) := by
   have hn := hb.nowrap
-  refine maskBit_ok hmk fun s₁ K₁ M₁ B₁ => ?_
-  have hb₁ := hb.of_keeps K₁ (by decide)
-  have hp₁ : Ptr s₁ .ecx po := hpo.of_keeps K₁ (by decide) (by decide)
-  have C := chainKAdd_ok (s := s₁) (r := .edx) (bp_src hb₁ (p := src) (D := po) (N := N) (by decide)
-    (by omega_using [hso]) hsrc) (maskSrc_ok hw (by rw [K₁.1 _ (by decide)]; exact hmk) B₁)
+  refine maskBit_ok hb hbit hmk fun s₁ K₁ O₁ B₁ => ?_
+  have hb₁ := hb.of_keeps K₁ (by bx_reg)
+  have hp₁ : Ptr s₁ .ecx po bR := hpo.of_keeps K₁ (by bx_reg) (by bx_reg)
+  have C := chainKAdd_ok (s := s₁) (r := .edx) (bp_src hb₁ (p := src) (D := po) (N := N) (by bx_reg)
+    (by omega_using [hso]) (by omega_using [hsrc, hbit])) (maskSrc_ok hb₁ hw (by rw [K₁.1 _ (by decide)]; exact hmk) B₁ hbit ho)
     (fun j hj t ht hwr => by
-      have hbt := hb₁.of_other ht (by decide) hwr
-      have hpt : Ptr t .ecx po := by
-        change t.gpr .ecx = t.gpr .ebp + _; rw [ht _ (by decide), ht _ (by decide)]; exact hp₁
-      exact ⟨hbt.ea_ptr hpt (by omega_using [ho, hj]), hbt.write (by omega_using [ho, hj])⟩)
-    (by omega_using [hn, ho]) (N - 1) (by omega_using [hN])
+      have hbt := hb₁.of_other ht (by bx_reg) hwr
+      have hpt : Ptr t .ecx po bR := by
+        change t.gpr .ecx = t.gpr bR + _; rw [ht _ (by decide), ht _ (by bx_reg)]; exact hp₁
+      exact ⟨hbt.ea_ptr hpt (by omega_using [ho, hj, hbit]), hbt.write (by omega_using [ho, hj, hbit])⟩)
+    (by omega_using [hn, ho, hbit]) (N - 1) (by omega_using [hN])
   rw [show N - 1 + 1 = N by omega_using [hN]] at C
-  refine WP.mono C fun u ⟨O, ⟨c, _, V⟩, K⟩ => ⟨by rw [← M₁]; exact O,
-    (K₁.mono (by decide)).trans (K.mono (by decide)), c, ?_⟩
-  rw [maskSrc_yVal, yVal_mw, Nat.mod_eq_of_lt hm, yVal_val32, M₁] at V
+  refine WP.mono C fun u ⟨O, ⟨c, _, V⟩, K⟩ => ⟨⟨s₁.mem, O₁, O⟩, K₁.trans (K.mono (by decide)), c, ?_⟩
+  rw [maskSrc_yVal, yVal_mw, Nat.mod_eq_of_lt hm, yVal_val32,
+    O₁.val32 (by omega_using [hsrc]) (by omega_using [hn, hsrc, hbit])] at V
   exact V
 
 /-- What the mask `b` of the conditional subtraction of `m` from the number
@@ -839,47 +851,31 @@ theorem csubSel_ok {base : Addr} {size : Nat} (hb : Bx s base size bR) {k m src 
     (hm : m < 2 ^ (32 * (2 * k))) (hpo : Ptr s .ecx po bR) {b : Bool}
     (hmk : s.gpr .eax = if b then BitVec.allOnes 32 else 0) (hS : Sel k m src base s.mem b)
     (hT : val32 s.mem base src (2 * k + 1) < 2 * m) (hsrc : src + 4 * (2 * k) + 4 ≤ tmpAt k)
-    (htmp : tmpAt k + 4 * (2 * k) ≤ size) (ho : po + 4 * (2 * k) ≤ src) (hB : p256Field k m = true → bR = .ebp := by intro _; rfl) :
+    (htmp : tmpAt k + 4 * (2 * k) ≤ size) (ho : po + 4 * (2 * k) ≤ src) :
     WP isa (.block (csubSel k m src bR)) s fun u =>
-      Outside base po (4 * (2 * k)) s.mem u.mem ∧
-      val32 u.mem base po (2 * k) = val32 s.mem base src (2 * k + 1) % m ∧
-      Keeps [.edx, .ebx] s u ∧ (¬ p256Field k m = true → u.gpr .ebx = s.gpr .ebx) := by
+      (∃ mem, Outside base (tmpAt k) (4 * (2 * k)) s.mem mem ∧ Outside base po (4 * (2 * k)) mem u.mem) ∧
+      val32 u.mem base po (2 * k) = val32 s.mem base src (2 * k + 1) % m ∧ Keeps [.edx] s u := by
   unfold csubSel
   by_cases hp : p256Field k m = true
-  · obtain rfl := hB hp
-    rw [ite_eq_left hp]
+  · rw [ite_eq_left hp]
     rw [Sel, ite_eq_left hp] at hS
-    refine WP.mono (maskedSub_ok hb (p256_maskWords hp) hN hm hpo hmk (by omega_using [hsrc, htmp])
-      (by omega_using [ho, hsrc, htmp]) (.inl ho)) fun u ⟨O, K, c, V⟩ => ⟨O, ?_, K, fun h => absurd hp h⟩
+    refine WP.mono (maskedSub_ok hb (p256_maskWords hp) hN hm hpo hmk (k := k) (by simp only [bitAt]; omega_using [hsrc])
+      (by simp only [bitAt]; omega_using [ho, hsrc]) (by simp only [bitAt]; omega_using [htmp, hN]) (.inl ho))
+      fun u ⟨⟨mem, O₁, O₂⟩, K, c, V⟩ => ⟨⟨mem, by simp only [bitAt] at O₁; exact O₁.mono (Nat.le_refl _) (by omega_using [hN]), O₂⟩, ?_, K⟩
     exact csel_arith (val32_succ s.mem base src (2 * k)).symm hT hm (val32_lt _ _ _ _) (val32_lt _ _ _ _) hS V
   · rw [ite_eq_right hp]
     rw [Sel, ite_eq_right hp] at hS
     rw [show selectsP src (tmpAt k) (2 * k) bR = selP src (tmpAt k) (2 * k) bR from rfl]
     refine WP.mono (selP_ok hb hpo b hmk (2 * k) (by omega_using [hsrc, htmp]) htmp (by omega_using [ho, hsrc, htmp])
-      (.inl ho) (by omega_using [ho, hsrc])) fun u ⟨O, V, K⟩ => ⟨O, V.trans hS, K.mono (by bx_reg), fun _ => K.1 _ (by bx_reg)⟩
+      (.inl ho) (by omega_using [ho, hsrc])) fun u ⟨O, V, K⟩ => ⟨⟨s.mem, Outside.refl _ _ _ _, O⟩, V.trans hS, K⟩
 
-/-- `restoreP`: the saved register that held `ws`, and `ebx` if it was saved. -/
-theorem restoreP_ok {base : Addr} {size : Nat} (hb : Bx s base size bR) {k m : Nat} (hA : asBase k m = bR)
-    (hsv : saveAt k + 16 ≤ size) :
-    WP isa (.block (restoreP k m)) s fun u => u.mem = s.mem ∧
-      (∀ r, r ≠ .ebp → r ≠ .ebx → u.gpr r = s.gpr r) ∧
-      u.gpr bR = s.mem.readW (off base (saveAt k + 12)) 32 ∧
-      (p256Field k m = true → u.gpr .ebx = s.mem.readW (off base (saveAt k)) 32) ∧
-      (p256Field k m = false → u.gpr .ebp = s.gpr .ebp) := by
+/-- `restoreP`: `ebx`, which held `ws`. -/
+theorem restoreP_ok {base : Addr} {size : Nat} (hb : Bx s base size .ebx) {k : Nat} (hsv : saveAt k + 16 ≤ size) :
+    WP isa (.block (restoreP k)) s fun u => u.mem = s.mem ∧ (∀ r, r ≠ .ebx → u.gpr r = s.gpr r) ∧
+      u.gpr .ebx = s.mem.readW (off base (saveAt k + 12)) 32 := by
   unfold restoreP
-  by_cases hp : p256Field k m = true
-  · obtain rfl : bR = .ebp := by rw [← hA, asBase, ite_eq_left hp]
-    rw [ite_eq_left hp]
-    simp only [restoreBP]
-    refine wp_movS (readSrc_bp hb (d := saveAt k) (by omega_using [hsv])) fun s₁ u₁ _ => ?_
-    have hb₁ := hb.of_keeps u₁.keeps (by decide)
-    refine wp_movS (readSrc_bp hb₁ (d := saveAt k + 12) (by omega_using [hsv])) fun s₂ u₂ _ => WP.block_nil
-      ⟨by rw [u₂.mem, u₁.mem], fun r h1 h2 => by rw [u₂.other _ h1, u₁.other _ h2], by rw [u₂.gpr, u₁.mem],
-        fun _ => by rw [u₂.other _ (by decide), u₁.gpr], fun h => by rw [h] at hp; exact absurd hp (by decide)⟩
-  · obtain rfl : bR = .ebx := by rw [← hA, asBase, ite_eq_right hp]
-    rw [ite_eq_right hp, hA]
-    exact wp_movS (readSrc_bp hb (d := saveAt k + 12) (by omega_using [hsv])) fun s₁ u₁ _ => WP.block_nil
-      ⟨u₁.mem, fun r _ h2 => u₁.other _ h2, u₁.gpr, fun h => absurd h hp, fun _ => u₁.other _ (by decide)⟩
+  exact wp_movS (readSrc_bp hb (d := saveAt k + 12) (by omega_using [hsv])) fun s₁ u₁ _ => WP.block_nil
+    ⟨u₁.mem, fun r h => u₁.other _ h, u₁.gpr⟩
 
 /-! ## The product -/
 
@@ -952,18 +948,20 @@ theorem mulFnI_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
   obtain mem₅ : s₅.mem = s₃.mem := by rw [u₅.mem, u₄.mem]
   refine WP.block_append (WP.mono (csubSel_ok bx₅ (by omega_using [hk0]) hm (po₃.of_keeps K₅ (by decide) (by decide))
     (by rw [K₅.1 _ (by decide)]; exact mk₃) (by rw [mem₅]; exact S₃) (by rw [mem₅, V₃]; exact T₂)
-    (by omega_using [htmp]) (by omega_using [hown, htmp]) (by omega_arith)) fun s₆ ⟨O₆, V₆, K₆, _⟩ => ?_)
+    (by omega_using [htmp]) (by omega_using [hown, htmp]) (by omega_arith)) fun s₆ ⟨⟨mem₆, O₆t, O₆⟩, V₆, K₆⟩ => ?_)
   obtain bx₆ := bx₅.of_keeps K₆ (by decide)
   obtain sv₆ : ∀ d, saveAt k ≤ d → d + 4 ≤ saveAt k + 16 →
       s₆.mem.readW (off (wsOf s) d) 32 = s₁.mem.readW (off (wsOf s) d) 32 := fun d h1 h2 => by
-    rw [Outside.readW32 O₆ (by omega_arith) (by omega_using [hown, hsv', h2]), mem₅, sv₃ d h1 h2]
+    rw [Outside.readW32 O₆ (by omega_arith) (by omega_using [hown, hsv', h2]),
+      Outside.readW32 O₆t (by omega_using [hsv', htmp, h1]) (by omega_using [hown, hsv', h2]), mem₅, sv₃ d h1 h2]
   simp only [restoreBP]
   refine wp_movS (readSrc_bp bx₆ (d := saveAt k) (by omega_using [hown, hsv'])) fun s₇ u₇ _ => ?_
   obtain bx₇ := bx₆.of_keeps u₇.keeps (by decide)
   refine wp_movS (readSrc_bp bx₇ (d := saveAt k + 12) (by omega_using [hown, hsv'])) fun s₈ u₈ _ => WP.block_nil ?_
   obtain mem₈ : s₈.mem = s₆.mem := by rw [u₈.mem, u₇.mem]
   obtain W₈ : Outs (wsOf s) (outs k s) s.mem s₈.mem := by
-    rw [mem₈]; exact (W₃.trans (by rw [← mem₅]; exact Outs.refl _ _ _)).trans
+    rw [mem₈]; exact ((W₃.trans (by rw [← mem₅]; exact Outs.refl _ _ _)).trans
+      (Outside.outs O₆t (own_mem k s) (by omega_using [htmp]) (by omega_using [hk0, htmp]))).trans
       (Outside.outs O₆ (o_mem k s) (by omega_using []) (by omega_using []))
   obtain rv : ∀ {d} {r : Reg}, w32 s₁.mem (wsOf s) d = (s.gpr r).toNat →
       s₁.mem.readW (off (wsOf s) d) 32 = s.gpr r := fun h => BitVec.eq_of_toNat_eq h
@@ -1046,31 +1044,14 @@ theorem asEntry_ok (hp : Pre k s) (hB : bR = .ebx ∨ bR = .ebp) :
     obtain ⟨h1, h2, h3, h4⟩ := hr
     rw [u₇.other _ h3, u₆.other _ h3, u₅.other _ h2, u₄.other _ h2, u₃.other _ h4, m₂.gpr, u₁.other _ h1]
 
-/-- `asEntry` and `saveB`. -/
-theorem asEntryB_ok (hp : Pre k s) (m : Nat) (hB : bR = .ebx ∨ bR = .ebp) (h256 : p256Field k m = true → bR = .ebp) :
-    WP isa (.block (asEntry k bR ++ saveB k m)) s fun u =>
-      Bx u (wsOf s) 8192 bR ∧ Ptr u .ecx (arg s 2).toNat bR ∧ Ptr u .edx (arg s 3).toNat bR ∧
-      Keeps [.eax, .ecx, .edx, bR] s u ∧ Outside (wsOf s) (saveAt k) 16 s.mem u.mem ∧
-      w32 u.mem (wsOf s) (saveAt k + 12) = (s.gpr bR).toNat ∧
-      (p256Field k m = true → w32 u.mem (wsOf s) (saveAt k) = (s.gpr .ebx).toNat) := by
-  have hn := hp.ws_fit
-  obtain ⟨hsv, -⟩ := saveAt_le hp.k0 hp.k9
-  refine WP.block_append (WP.mono (asEntry_ok hp hB) fun s₁ ⟨bx, pa, pb, K, O, v⟩ => ?_)
-  have O' : Outside (wsOf s) (saveAt k) 16 s.mem s₁.mem := O.mono (by omega_using []) (by omega_using [])
-  unfold saveB
-  split
-  next h =>
-    obtain rfl := h256 h
-    refine wp_storeS (bx.ea (d := saveAt k) (by omega_using [hsv])) (bx.write (by omega_using [hsv])) fun s₂ m₂ =>
-      WP.block_nil ?_
-    have O₂ : Outside (wsOf s) (saveAt k) 4 s₁.mem s₂.mem := by
-      rw [m₂.mem]; exact writeW32_outside _ _ _ (by omega_using [hsv])
-    have K₂ : Keeps [] s₁ s₂ := m₂.keeps _
-    refine ⟨bx.of_keeps K₂ (by bx_reg), pa.of_keeps K₂ (by bx_reg) (by bx_reg), pb.of_keeps K₂ (by bx_reg) (by bx_reg),
-      K.widen K₂ (by bx_reg), O'.trans (O₂.mono (Nat.le_refl _) (by omega_using [])), ?_, fun _ => ?_⟩
-    · rw [O₂.w32 (by omega_using []) (by omega_using [hsv]), v]
-    · rw [m₂.mem, w32_write_self, K.1 _ (by bx_reg)]
-  next h => exact WP.block_nil ⟨bx, pa, pb, K, O', v, fun h' => absurd h' h⟩
+/-- `asEntry` with `ws` in `ebx`. -/
+theorem asEntryB_ok (hp : Pre k s) :
+    WP isa (.block (asEntry k .ebx)) s fun u =>
+      Bx u (wsOf s) 8192 .ebx ∧ Ptr u .ecx (arg s 2).toNat .ebx ∧ Ptr u .edx (arg s 3).toNat .ebx ∧
+      Keeps [.eax, .ecx, .edx, .ebx] s u ∧ Outside (wsOf s) (saveAt k) 16 s.mem u.mem ∧
+      w32 u.mem (wsOf s) (saveAt k + 12) = (s.gpr .ebx).toNat :=
+  WP.mono (asEntry_ok hp (.inl rfl)) fun _ ⟨bx, pa, pb, K, O, v⟩ =>
+    ⟨bx, pa, pb, K, O.mono (by omega_using []) (by omega_using []), v⟩
 
 theorem chainP_eq (op op' : AluOp) (acc N : Nat) (bR : Reg) : chainP op op' acc N bR =
     chainK .eax (fun j => .mem (at_ .ecx (4 * j))) op op' (fun j => .mem (at_ .edx (4 * j)))
@@ -1099,11 +1080,7 @@ theorem addFn_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
   obtain hsv' : saveAt k = own k + 24 * k + 4 := by simp only [saveAt, tmpAt]; omega_arith
   obtain htmp : tmpAt k = own k + 16 * k + 4 := by simp only [tmpAt]; omega_arith
   simp only [addFn, csubOut, List.append_assoc, List.nil_append, chainP_eq]
-  generalize hBA : asBase k m = B
-  obtain hBr : B = .ebx ∨ B = .ebp := by rw [← hBA, asBase]; split <;> simp
-  obtain h256 : p256Field k m = true → B = .ebp := fun h => by rw [← hBA, asBase, ite_eq_left h]
-  rw [← List.append_assoc (asEntry k B)]
-  refine WP.block_append (WP.mono (asEntryB_ok hp m hBr h256) fun s₁ ⟨bx₁, pa₁, pb₁, K₁, O₁, v₁, vb₁⟩ => ?_)
+  refine WP.block_append (WP.mono (asEntryB_ok hp) fun s₁ ⟨bx₁, pa₁, pb₁, K₁, O₁, v₁⟩ => ?_)
   have hn := bx₁.nowrap
   obtain C := chainKAdd_ok (chainP_src bx₁ pa₁ (by bx_reg) (D := own k) (N := 2 * k)
     (by omega_arith) (by omega_using [hown])) (chainP_src bx₁ pb₁ (by bx_reg) (by omega_using [this]) (by omega_using [hown]))
@@ -1136,7 +1113,7 @@ theorem addFn_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
     ((Outside.outs O₁ (own_mem k s) (by omega_using [hsv']) (by omega_using [hsv, hown])).trans
       (Outside.outs O₂ (own_mem k s) (by omega_using []) (by omega_using []))).trans
       (Outside.outs O₅ (own_mem k s) (by omega_using []) (by omega_using [hk0]))
-  obtain K₁₅ : Keeps [.eax, .ecx, .edx, B] s s₅ := K₁.trans ((K₂.trans K₅).mono (by bx_reg))
+  obtain K₁₅ : Keeps [.eax, .ecx, .edx, .ebx] s s₅ := K₁.trans ((K₂.trans K₅).mono (by bx_reg))
   obtain hm : m < 2 ^ (32 * (2 * k)) := by rw [← Nat.mul_assoc]; exact hM.m_lt
   refine csubHead_ok bx₅ (k := k) (src := own k) (O := arg s 1)
     (by omega_using [hk0]) hm (by omega_using [htmp]) (by omega_using [hown, htmp]) (by rw [T₅]; exact hab) (fun t hsp hrd O' => hp.readArg' (i := 1)
@@ -1145,46 +1122,29 @@ theorem addFn_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
   intro s₆ K₆ O₆ po₆ b mk₆ S₆ V₆
   obtain bx₆ := bx₅.of_keeps K₆ (by bx_reg)
   refine WP.block_append (WP.mono (csubSel_ok bx₆ (by omega_using [hk0]) hm po₆ mk₆ S₆ (by rw [V₆, T₅]; exact hab)
-    (by omega_using [htmp]) (by omega_using [hown, htmp]) (by omega_arith) h256) fun s₇ ⟨O₇, V₇, K₇, B₇⟩ => ?_)
-  obtain bx₇ : Bx s₇ (wsOf s) 8192 B := by
-    by_cases h : p256Field k m = true
-    · obtain rfl := h256 h
-      exact bx₆.of_keeps K₇ (by decide)
-    · obtain rfl : B = .ebx := by rw [← hBA, asBase, ite_eq_right h]
-      exact ⟨by rw [B₇ h]; exact bx₆.ebp, K₇.2.2 ▸ bx₆.wr, bx₆.nowrap, bx₆.reg⟩
-  refine WP.mono (restoreP_ok bx₇ hBA (by omega_using [hsv])) fun s₈ ⟨M₈, R₈, E₈, B₈, P₈⟩ => ?_
+    (by omega_using [htmp]) (by omega_using [hown, htmp]) (by omega_arith)) fun s₇ ⟨⟨mem₇, O₇t, O₇⟩, V₇, K₇⟩ => ?_)
+  obtain bx₇ : Bx s₇ (wsOf s) 8192 .ebx := bx₆.of_keeps K₇ (by decide)
+  refine WP.mono (restoreP_ok bx₇ (by omega_using [hsv])) fun s₈ ⟨M₈, R₈, E₈⟩ => ?_
   obtain W₈ : Outs (wsOf s) (outs k s) s.mem s₈.mem := by
-    rw [M₈]; exact (W₅.trans (Outside.outs O₆ (own_mem k s) (by omega_using [htmp]) (by omega_using [hk0, htmp]))).trans
+    rw [M₈]; exact ((W₅.trans (Outside.outs O₆ (own_mem k s) (by omega_using [htmp]) (by omega_using [hk0, htmp]))).trans
+      (Outside.outs O₇t (own_mem k s) (by omega_using [htmp]) (by omega_using [hk0, htmp]))).trans
       (Outside.outs O₇ (o_mem k s) (by omega_using []) (by omega_using []))
   obtain sv : ∀ d, saveAt k ≤ d → d + 4 ≤ saveAt k + 16 →
       w32 s₇.mem (wsOf s) d = w32 s₁.mem (wsOf s) d := fun d h1 h2 => by
     rw [O₇.w32 (by omega_arith) (by omega_using [hown, hsv', h2]),
+      O₇t.w32 (by omega_using [hsv', htmp, h1]) (by omega_using [hown, hsv', h2]),
       O₆.w32 (by omega_using [hsv', htmp, h1]) (by omega_using [hown, hsv', h2]),
       O₅.w32 (by omega_using [hsv', h1]) (by omega_using [hown, hsv', h2]),
       O₂.w32 (by omega_using [hsv', h1]) (by omega_using [hown, hsv', h2])]
-  obtain svB : s₈.gpr B = s.gpr B := by
+  obtain svB : s₈.gpr .ebx = s.gpr .ebx := by
     rw [E₈]; exact BitVec.eq_of_toNat_eq ((sv _ (by omega_using []) (by omega_using [])).trans v₁)
   refine ⟨⟨fun r hr => ?_, ?_⟩, W₈, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    obtain K : ∀ r, r ≠ .ebp → r ≠ .ebx → r ≠ .eax → r ≠ .ecx → r ≠ .edx → s₈.gpr r = s.gpr r :=
-      fun r h1 h2 h3 h4 h5 => by
-        rw [R₈ _ h1 h2, K₇.1 _ (by simp [h5, h2]), K₆.1 _ (by simp [h3, h4]), K₁₅.1 _ (by rcases hBr with rfl | rfl <;> simp [h1, h2, h3, h4, h5])]
     rcases hr with rfl | rfl | rfl | rfl | rfl
-    · by_cases h : p256Field k m = true
-      · rw [B₈ h]
-        exact BitVec.eq_of_toNat_eq ((sv _ (Nat.le_refl _) (by omega_using [])).trans (vb₁ h))
-      · obtain rfl : B = .ebx := by rw [← hBA, asBase, ite_eq_right h]
-        exact svB
-    · exact K _ (by bx_reg) (by bx_reg) (by bx_reg) (by bx_reg) (by bx_reg)
-    · exact K _ (by bx_reg) (by bx_reg) (by bx_reg) (by bx_reg) (by bx_reg)
-    · by_cases h : p256Field k m = true
-      · obtain rfl := h256 h
-        exact svB
-      · obtain rfl : B = .ebx := by rw [← hBA, asBase, ite_eq_right h]
-        rw [P₈ ((Bool.not_eq_true _).mp h), K₇.1 _ (by decide), K₆.1 _ (by decide), K₁₅.1 _ (by decide)]
-    · exact K _ (by bx_reg) (by bx_reg) (by bx_reg) (by bx_reg) (by bx_reg)
+    · exact svB
+    all_goals rw [R₈ _ (by decide), K₇.1 _ (by decide), K₆.1 _ (by decide), K₁₅.1 _ (by decide)]
   · exact (Outs.frame W₈ hp.outs_le).readW (r := ⟨(s.gpr .esp).setWidth 64, 4⟩) (Region.contains_self _ 4)
-      (fun r hr => by rw [List.mem_singleton.mp hr]; exact hp.ret_ws) (by bx_reg)
+      (fun r hr => by rw [List.mem_singleton.mp hr]; exact hp.ret_ws) (by decide)
   · rw [M₈, V₇, V₆, T₅]
 
 theorem addOut_eq (src tmp N : Nat) (bR : Reg) : addOut src tmp N bR =
@@ -1208,10 +1168,10 @@ theorem caddOut_ok {base : Addr} (hb : Bx s base 8192 bR) {k m : Nat} {O : BitVe
     (hown : own k + 64 * k = 4096) (hm : m < 2 ^ (32 * (2 * k))) (ho : O.toNat + 8 * k ≤ own k) {b : Bool}
     (hmk : s.gpr .eax = if b then BitVec.allOnes 32 else 0)
     (hO : ∀ t : State, t.gpr .esp = s.gpr .esp → t.rd = s.rd → Outside base (tmpAt k) (4 * (2 * k)) s.mem t.mem →
-      readSrc t (.mem (at_ .esp 8)) = some O) (h256 : p256Field k m = true → bR = .ebp) :
+      readSrc t (.mem (at_ .esp 8)) = some O) :
     WP isa (.block (caddOut k m bR)) s fun u =>
       (∃ mem, Outside base (tmpAt k) (4 * (2 * k)) s.mem mem ∧ Outside base O.toNat (4 * (2 * k)) mem u.mem) ∧
-      Keeps [.ecx, .edx, .ebx] s u ∧ (¬ p256Field k m = true → u.gpr .ebx = s.gpr .ebx) ∧
+      Keeps [.ecx, .edx] s u ∧
       ∃ c : Bool, val32 u.mem base O.toNat (2 * k) + 2 ^ (32 * (2 * k)) * c.toNat =
         val32 s.mem base (own k) (2 * k) + (if b then m else 0) := by
   have hn := hb.nowrap
@@ -1222,17 +1182,16 @@ theorem caddOut_ok {base : Addr} (hb : Bx s base 8192 bR) {k m : Nat} {O : BitVe
     rw [u₂.gpr, u₂.other _ (by bx_reg), u₁.gpr, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm]
   unfold caddOut
   by_cases hp : p256Field k m = true
-  · obtain rfl := h256 hp
-    rw [ite_eq_left hp, List.append_assoc]
+  · rw [ite_eq_left hp, List.append_assoc]
     simp only [outPtr, List.cons_append, List.nil_append]
     refine wp_movS (hO s rfl rfl (Outside.refl _ _ _ _)) fun s₁ u₁ _ => wp_addS rfl fun s₂ u₂ _ => ?_
     have K₂ : Keeps [.ecx] s s₂ := u₁.keeps.trans u₂.keeps
     have mem₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
     refine WP.mono (maskedAdd_ok (hb.of_keeps K₂ (by bx_reg)) (p256_maskWords hp) (by omega_using [hk0]) hm (ptr u₁ u₂)
-      (b := b) (by rw [K₂.1 _ (by bx_reg)]; exact hmk) (src := own k) (by omega_using [hown])
-      (by omega_using [ho, hown]) (.inl (by omega_using [ho])))
-      fun u ⟨O', K', c, V⟩ => ⟨⟨s.mem, Outside.refl _ _ _ _, by rw [← mem₂]; exact O'⟩,
-        (K₂.mono (by bx_reg)).trans (K'.mono (by bx_reg)), fun h => absurd hp h, c, by rw [← mem₂]; exact V⟩
+      (b := b) (by rw [K₂.1 _ (by bx_reg)]; exact hmk) (k := k) (src := own k) (by simp only [bitAt]; omega_using [htmp])
+      (by simp only [bitAt]; omega_using [ho, htmp]) (by simp only [bitAt]; omega_using [htmp, hown]) (.inl (by omega_using [ho])))
+      fun u ⟨⟨mem, O₁, O'⟩, K', c, V⟩ => ⟨⟨mem, by simp only [bitAt] at O₁; rw [← mem₂]; exact O₁.mono (Nat.le_refl _) (by omega_using [hk0]), O'⟩,
+        (K₂.mono (by bx_reg)).trans (K'.mono (by bx_reg)), c, by rw [← mem₂]; exact V⟩
   · rw [ite_eq_right hp, List.append_assoc]
     rw [show maskedI m (tmpAt k) (2 * k) bR = maskIK m (tmpAt k) (2 * k) bR from rfl]
     refine WP.block_append (WP.mono (maskIK_ok hb m (tmpAt k) b hmk (2 * k) (by omega_using [hown, htmp]))
@@ -1256,8 +1215,7 @@ theorem caddOut_ok {base : Addr} (hb : Bx s base 8192 bR) {k m : Nat} {O : BitVe
       (by omega_using [hown, ho]) (2 * k - 1) (by omega_using [hk0])
     rw [show 2 * k - 1 + 1 = 2 * k by omega_using [hk0]] at C
     refine WP.mono C fun u ⟨O', ⟨c, _, V⟩, K'⟩ => ⟨⟨s₁.mem, O₁, by rw [← mem₃]; exact O'⟩,
-      ((K₁.mono (by bx_reg)).trans (K₃.mono (by bx_reg))).trans (K'.mono (by bx_reg)), fun _ => ?_, c, ?_⟩
-    · rw [K'.1 _ (by bx_reg), K₃.1 _ (by bx_reg), K₁.1 _ (by bx_reg)]
+      ((K₁.mono (by bx_reg)).trans (K₃.mono (by bx_reg))).trans (K'.mono (by bx_reg)), c, ?_⟩
     · rw [yVal_val32, yVal_val32, mem₃, V₁, O₁.val32 (by omega_using [htmp]) (by omega_using [hown, hn]), yVal_mw,
         Nat.mod_eq_of_lt hm] at V
       exact V
@@ -1274,11 +1232,7 @@ theorem subFn_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
   obtain hsv' : saveAt k = own k + 24 * k + 4 := by simp only [saveAt, tmpAt]; omega_arith
   obtain htmp : tmpAt k = own k + 16 * k + 4 := by simp only [tmpAt]; omega_arith
   simp only [subFn, List.append_assoc, chainP_eq]
-  generalize hBA : asBase k m = B
-  obtain hBr : B = .ebx ∨ B = .ebp := by rw [← hBA, asBase]; split <;> simp
-  obtain h256 : p256Field k m = true → B = .ebp := fun h => by rw [← hBA, asBase, ite_eq_left h]
-  rw [← List.append_assoc (asEntry k B)]
-  refine WP.block_append (WP.mono (asEntryB_ok hp m hBr h256) fun s₁ ⟨bx₁, pa₁, pb₁, K₁, O₁, v₁, vb₁⟩ => ?_)
+  refine WP.block_append (WP.mono (asEntryB_ok hp) fun s₁ ⟨bx₁, pa₁, pb₁, K₁, O₁, v₁⟩ => ?_)
   have hn := bx₁.nowrap
   obtain C := chainKSub_ok (chainP_src bx₁ pa₁ (by bx_reg) (D := own k) (N := 2 * k)
     (by omega_arith) (by omega_using [hown])) (chainP_src bx₁ pb₁ (by bx_reg) (by omega_using [this]) (by omega_using [hown]))
@@ -1295,19 +1249,14 @@ theorem subFn_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
   obtain W₃ : Outs (wsOf s) (outs k s) s.mem s₃.mem :=
     ((Outside.outs O₁ (own_mem k s) (by omega_using [hsv']) (by omega_using [hsv, hown])).trans
       (Outside.outs O₂ (own_mem k s) (by omega_using []) (by omega_using []))).trans (by rw [u₃.mem]; exact Outs.refl _ _ _)
-  obtain K₁₃ : Keeps [.eax, .ecx, .edx, B] s s₃ := K₁.trans ((K₂.trans u₃.keeps).mono (by bx_reg))
+  obtain K₁₃ : Keeps [.eax, .ecx, .edx, .ebx] s s₃ := K₁.trans ((K₂.trans u₃.keeps).mono (by bx_reg))
   obtain hm : m < 2 ^ (32 * (2 * k)) := by rw [← Nat.mul_assoc]; exact hM.m_lt
   refine WP.block_append (WP.mono (caddOut_ok bx₃ hk0 hown hm (O := arg s 1) (by omega_arith) mk₃
     (fun t hsp hrd O' => hp.readArg' (i := 1) (by rw [hsp, K₁₃.1 _ (by bx_reg)]) (by rw [hrd, K₁₃.2.1])
-      (W₃.trans (Outside.outs O' (own_mem k s) (by omega_using [htmp]) (by omega_using [hk0, htmp]))) (by bx_reg)) h256)
-    fun s₇ ⟨⟨mem₄, O₄, O₇⟩, K₇, B₇, c', V₇⟩ => ?_)
-  obtain bx₇ : Bx s₇ (wsOf s) 8192 B := by
-    by_cases h : p256Field k m = true
-    · obtain rfl := h256 h
-      exact bx₃.of_keeps K₇ (by decide)
-    · obtain rfl : B = .ebx := by rw [← hBA, asBase, ite_eq_right h]
-      exact ⟨by rw [B₇ h]; exact bx₃.ebp, K₇.2.2 ▸ bx₃.wr, bx₃.nowrap, bx₃.reg⟩
-  refine WP.mono (restoreP_ok bx₇ hBA (by omega_using [hsv])) fun s₈ ⟨M₈, R₈, E₈, B₈, P₈⟩ => ?_
+      (W₃.trans (Outside.outs O' (own_mem k s) (by omega_using [htmp]) (by omega_using [hk0, htmp]))) (by bx_reg)))
+    fun s₇ ⟨⟨mem₄, O₄, O₇⟩, K₇, c', V₇⟩ => ?_)
+  obtain bx₇ : Bx s₇ (wsOf s) 8192 .ebx := bx₃.of_keeps K₇ (by decide)
+  refine WP.mono (restoreP_ok bx₇ (by omega_using [hsv])) fun s₈ ⟨M₈, R₈, E₈⟩ => ?_
   obtain W₈ : Outs (wsOf s) (outs k s) s.mem s₈.mem := by
     rw [M₈]; exact (W₃.trans (Outside.outs O₄ (own_mem k s) (by omega_using [htmp]) (by omega_using [hk0, htmp]))).trans
       (Outside.outs O₇ (o_mem k s) (by omega_using []) (by omega_using []))
@@ -1316,29 +1265,15 @@ theorem subFn_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
     rw [O₇.w32 (by omega_arith) (by omega_using [hown, hsv', h2]),
       O₄.w32 (by omega_using [hsv', htmp, h1]) (by omega_using [hown, hsv', h2]), u₃.mem,
       O₂.w32 (by omega_using [hsv', h1]) (by omega_using [hown, hsv', h2])]
-  obtain svB : s₈.gpr B = s.gpr B := by
+  obtain svB : s₈.gpr .ebx = s.gpr .ebx := by
     rw [E₈]; exact BitVec.eq_of_toNat_eq ((sv _ (by omega_using []) (by omega_using [])).trans v₁)
   refine ⟨⟨fun r hr => ?_, ?_⟩, W₈, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    obtain K : ∀ r, r ≠ .ebp → r ≠ .ebx → r ≠ .eax → r ≠ .ecx → r ≠ .edx → s₈.gpr r = s.gpr r :=
-      fun r h1 h2 h3 h4 h5 => by
-        rw [R₈ _ h1 h2, K₇.1 _ (by simp [h4, h5, h2]), K₁₃.1 _ (by rcases hBr with rfl | rfl <;> simp [h1, h2, h3, h4, h5])]
     rcases hr with rfl | rfl | rfl | rfl | rfl
-    · by_cases h : p256Field k m = true
-      · rw [B₈ h]
-        exact BitVec.eq_of_toNat_eq ((sv _ (Nat.le_refl _) (by omega_using [])).trans (vb₁ h))
-      · obtain rfl : B = .ebx := by rw [← hBA, asBase, ite_eq_right h]
-        exact svB
-    · exact K _ (by bx_reg) (by bx_reg) (by bx_reg) (by bx_reg) (by bx_reg)
-    · exact K _ (by bx_reg) (by bx_reg) (by bx_reg) (by bx_reg) (by bx_reg)
-    · by_cases h : p256Field k m = true
-      · obtain rfl := h256 h
-        exact svB
-      · obtain rfl : B = .ebx := by rw [← hBA, asBase, ite_eq_right h]
-        rw [P₈ ((Bool.not_eq_true _).mp h), K₇.1 _ (by decide), K₁₃.1 _ (by decide)]
-    · exact K _ (by bx_reg) (by bx_reg) (by bx_reg) (by bx_reg) (by bx_reg)
+    · exact svB
+    all_goals rw [R₈ _ (by decide), K₇.1 _ (by decide), K₁₃.1 _ (by decide)]
   · exact (Outs.frame W₈ hp.outs_le).readW (r := ⟨(s.gpr .esp).setWidth 64, 4⟩) (Region.contains_self _ 4)
-      (fun r hr => by rw [List.mem_singleton.mp hr]; exact hp.ret_ws) (by bx_reg)
+      (fun r hr => by rw [List.mem_singleton.mp hr]; exact hp.ret_ws) (by decide)
   · have hA : val32 s₁.mem (wsOf s) (arg s 2).toNat (2 * k) = val32 s.mem (wsOf s) (arg s 2).toNat (2 * k) :=
       O₁.val32 (by omega_arith) (by omega_using [hown])
     obtain hB : val32 s₁.mem (wsOf s) (arg s 3).toNat (2 * k) = val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) :=

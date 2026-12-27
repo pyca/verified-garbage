@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Gather.PPC64LE.LoopCT
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 meta import VerifiedGarbage.Impl.Xdh.PPC64LE
 meta import VerifiedGarbage.Proof.Xdh.Common
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Call
@@ -80,7 +81,7 @@ variable {is : List Instr} {s : State} {Q : State → Prop}
 theorem wp_addSp {d : Reg} {imm : Nat} (h : imm < 2 ^ 15)
     (k : ∀ s', U s s' d (s.sp + BitVec.ofNat 64 imm) → WP isa (.block is) s' Q) :
     WP isa (.block (.addSp d imm :: is)) s Q :=
-  WP.cons (by simp [exec, show imm < 32768 from h]) (k _ (U.write _ _ _))
+  WP.cons (by simp [reduceExec, show imm < 32768 from h]) (k _ (U.write _ _ _))
 
 theorem wp_li {d : Reg} {imm : Nat} (h : imm < 2 ^ 15)
     (k : ∀ s', U s s' d (BitVec.ofNat 64 imm) → WP isa (.block is) s' Q) :

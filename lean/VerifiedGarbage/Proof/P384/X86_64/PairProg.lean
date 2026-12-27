@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 import VerifiedGarbage.Proof.Framework.X86_64.Inline
 import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 -- separate module: the formulas over the products, which build alongside the selection's proofs (`PairSel`)
 
@@ -278,7 +279,7 @@ theorem loads_reloc {rs : List (Reg × Nat)} {r : Reg} {a : Nat} (hr : (r, a) �
     ∀ (ts : List Reg) (d : Nat), (∀ t ∈ ts, ∀ p ∈ rs, t ≠ p.1) → Reloc rs (loads ts (a + d)) (loadsI r ts d)
   | [], _, _ => .nil
   | t :: ts, d, h => .cons (fun s hs => exec_movI (hs _ hr) d)
-      (fun p hp => by simp [Taint.clobbers, Taint.dstOf, h t (List.mem_cons_self ..) p hp])
+      (fun p hp => by simp [reduceClobbers, reduceDstOf, h t (List.mem_cons_self ..) p hp])
       (by rw [show a + d + 8 = a + (d + 8) by omega]
           exact loads_reloc hr ts (d + 8) fun u hu => h u (List.mem_cons_of_mem _ hu))
 
@@ -287,7 +288,7 @@ theorem chain_reloc {rs : List (Reg × Nat)} {r : Reg} {a : Nat} (hr : (r, a) �
       Reloc rs (chain op op' ts (a + d)) (chainI r op op' ts d)
   | _, _, [], _, _ => .nil
   | op, op', t :: ts, d, h => .cons (fun s hs => exec_aluI (hs _ hr) d)
-      (fun p hp => by simp [Taint.clobbers, Taint.dstOf, h t (List.mem_cons_self ..) p hp])
+      (fun p hp => by simp [reduceClobbers, reduceDstOf, h t (List.mem_cons_self ..) p hp])
       (by rw [show a + d + 8 = a + (d + 8) by omega]
           exact chain_reloc hr op' op' ts (d + 8) fun u hu => h u (List.mem_cons_of_mem _ hu))
 
@@ -346,9 +347,9 @@ theorem sub_reloc (o a b : Nat) :
   unfold VG.Impl.Mont.X86_64.sub384
   exact ((((loads_reloc (a := a) (by simp) (low 6) 0 low6_apart).append
     (chain_reloc (a := b) (by simp) .sub .sbb (low 6) 0 low6_apart)).append
-    (Reloc.refl _ (by simp [Taint.clobbers, Taint.dstOf]))).append
-    (Reloc.refl _ (by simp [p384MaskR, Taint.clobbers, Taint.dstOf]))).append
-    (Reloc.refl _ (by simp [p384AddR, low, acc, Taint.clobbers, Taint.dstOf])) |>.append
+    (Reloc.refl _ (by simp [reduceClobbers, reduceDstOf]))).append
+    (Reloc.refl _ (by simp [p384MaskR, reduceClobbers, reduceDstOf]))).append
+    (Reloc.refl _ (by simp [p384AddR, low, acc, reduceClobbers, reduceDstOf])) |>.append
     (stores_reloc (a := o) (by simp) (low 6) 0)
 
 /-- A sum or difference by its call (`vg_p384_add`, `vg_p384_sub`): the offsets into `rsi`, `rbx`, `r15`, then

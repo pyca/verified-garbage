@@ -129,21 +129,22 @@ theorem slot_tFrame (hyo : yo = 0 ∨ yo = 16) {o : Nat} (h₁ : 112 ≤ o) (h�
 
 theorem env_tFrame (hyo : yo = 0 ∨ yo = 16) {s s' : State} (he : Env N Ctx St W SP s)
     (hf : Frame (tFrame N St W SP K yo) s.mem s'.mem)
-    (hbp : s'.gpr .ebp = s.gpr .ebp) (hsi : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp)
+    (hsi : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp)
     (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : Env N Ctx St W SP s' :=
-  he.keep hbp hsi hsp hrd hwr (slot_frame hf (slot_tFrame L hyo (by decide) (by decide)))
+  he.keep hsi hsp hrd hwr (slot_frame hf (slot_tFrame L hyo (by decide) (by decide)))
+    (slot_frame hf (slot_tFrame L hyo (by decide) (by decide)))
 
 /-- `T` zeroed, and the pointers of the copy into it. -/
 theorem zeroT_ok {s : State} (he : Env N Ctx St W SP s) :
-    ∃ s', runBlock isa (zero4 tO ++ ([.mov .edi (.reg .esi), .alu .add .edi (imm 32), .mov .edx (.reg .ebp),
+    ∃ s', runBlock isa (zero4 tO ++ ([.mov .edi stS, .alu .add .edi (imm 32), .mov .edx (.reg .esi),
         .alu .add .edx (imm tO)] : List Instr)) s = some s' ∧
       s'.mem = Cmac.zero4 s.mem (w64 W + BitVec.ofNat 64 96) ∧ s'.gpr .edi = St + BitVec.ofNat 32 32 ∧
       s'.gpr .edx = W + BitVec.ofNat 32 96 ∧
       (∀ r, r ≠ .eax → r ≠ .edi → r ≠ .edx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  refine ⟨_, by xrun [zero4, he.ebp, he.esi, L.aW, he.wIn], ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by xrun [zero4, he.esi, L.aW, he.wIn, he.wIn'], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · mems []; simp only [Proof.Cmac.zero4, Proof.Cmac.store4, add_ofNat_assoc]; rfl
+  · mems [he.st]
   · regs [he.esi]
-  · regs [he.ebp]
   · intro r h₁ h₂ h₃
     simp only [gpr_setMem, gpr_arithFlags, gpr_setReg_of_ne _ _ h₁, gpr_setReg_of_ne _ _ h₂,
       gpr_setReg_of_ne _ _ h₃]
@@ -154,11 +155,11 @@ theorem flush_pc (hyo : yo = 0 ∨ yo = 16) {b : Nat} (hb : b < 16) :
       (FlOut N Ctx St W SP K yo b ·) := by
   refine Pc.seq (Q := fun m₀ s => ((Env N Ctx St W SP s ∧ slotv s.mem W bO = BitVec.ofNat 32 b) ∧ s.mem = m₀) ∧
       s.zf = some (decide (b = 0)) ∧ s.gpr .ecx = BitVec.ofNat 32 b)
-    (Pc.taint [.ebp] (fun m₀ s ⟨⟨he, hb'⟩, hm⟩ => WP.mono (test_ok L he .ecx bO (by decide) hb' (by omega_arith))
-        fun s' ⟨zf, cx, g, m, rd, wr⟩ => ⟨⟨⟨he.keep (g _ (by decide)) (g _ (by decide)) (g _ (by decide)) rd wr
-          (by rw [m]), by rw [m]; exact hb'⟩, by rw [m, hm]⟩, zf, cx⟩)
+    (Pc.taint [.esi] (fun m₀ s ⟨⟨he, hb'⟩, hm⟩ => WP.mono (test_ok L he .ecx bO (by decide) hb' (by omega_arith))
+        fun s' ⟨zf, cx, g, m, rd, wr⟩ => ⟨⟨⟨he.keep (g _ (by decide)) (g _ (by decide)) rd wr
+          (by rw [m]) (by rw [m]), by rw [m]; exact hb'⟩, by rw [m, hm]⟩, zf, cx⟩)
       (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.1.ebp, h₂.1.1.ebp]) (by taint_decide)) ?_
+        simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.1.esi, h₂.1.1.esi]) (by taint_decide)) ?_
   refine Pc.ite (decide (b = 0)) (fun _ _ h => h.2.1) (fun ht => ?_) (fun hf => ?_)
   · have h0 : b = 0 := by simpa using ht
     refine Pc.mono Pc.nil (fun _ _ h => h) fun m₀ s ⟨⟨⟨he, _⟩, hm⟩, _⟩ => ⟨he, fun x hx ha => ?_, by rw [hm]; exact Frame.refl _ _⟩
@@ -168,16 +169,14 @@ theorem flush_pc (hyo : yo = 0 ∨ yo = 16) {b : Nat} (hb : b < 16) :
     refine Pc.seq (Q := fun m₀ s => Env N Ctx St W SP s ∧ s.mem = Cmac.zero4 m₀ (w64 W + BitVec.ofNat 64 96) ∧
         s.gpr .edi = St + BitVec.ofNat 32 32 ∧ s.gpr .edx = W + BitVec.ofNat 32 96 ∧
         s.gpr .ecx = BitVec.ofNat 32 b)
-      (Pc.taint [.ebp, .esi] (fun m₀ s ⟨⟨⟨he, _⟩, hm⟩, _, cx⟩ => ?_)
+      (Pc.taint [.esi] (fun m₀ s ⟨⟨⟨he, _⟩, hm⟩, _, cx⟩ => ?_)
         (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl
-          · rw [h₁.1.1.1.ebp, h₂.1.1.1.ebp]
-          · rw [h₁.1.1.1.esi, h₂.1.1.1.esi]) (by taint_decide)) ?_
+          simp only [List.mem_singleton] at hr; subst hr
+          rw [h₁.1.1.1.esi, h₂.1.1.1.esi]) (by taint_decide)) ?_
     · obtain ⟨s', run, m, di, dx, g, rd, wr⟩ := zeroT_ok L he
       obtain fz : Frame [⟨w64 W + BitVec.ofNat 64 96, 16⟩] s.mem s'.mem := by rw [m]; exact Cmac.frame_store4 _ _ _ _ _
       refine WP.of_runBlock ⟨s', run, env_tFrame L hyo he (t_tFrame fz) (g _ (by decide) (by decide) (by decide))
-        (g _ (by decide) (by decide) (by decide)) (g _ (by decide) (by decide) (by decide)) rd wr, by rw [m, hm], di, dx,
+        (g _ (by decide) (by decide) (by decide)) rd wr, by rw [m, hm], di, dx,
         by rw [g _ (by decide) (by decide) (by decide), cx]⟩
     -- The copy.
     refine Pc.seq (Q := fun m₀ s => Env N Ctx St W SP s ∧
@@ -210,21 +209,21 @@ theorem flush_pc (hyo : yo = 0 ∨ yo = 16) {b : Nat} (hb : b < 16) :
           simp only [List.mem_singleton] at hr; subst hr
           exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega_arith)⟩))
         (c.other _ (by decide) (by decide) (by decide) (by decide)) (c.other _ (by decide) (by decide) (by decide)
-        (by decide)) (c.other _ (by decide) (by decide) (by decide) (by decide)) c.rd c.wr, ?_⟩
+        (by decide)) c.rd c.wr, ?_⟩
       rw [cm, hS, hm]
     -- The block absorbed.
-    obtain hP : ∀ s, Env N Ctx St W SP s → s.gpr .ebp + BitVec.ofNat 32 96 = W + BitVec.ofNat 32 96 ∧
+    obtain hP : ∀ s, Env N Ctx St W SP s →
         (W + BitVec.ofNat 32 96).toNat + 16 ≤ 2 ^ 32 ∧ Covers [⟨w64 (W + BitVec.ofNat 32 96), 16⟩] (s.rd ++ s.wr) ∧
         (⟨w64 St + BitVec.ofNat 64 yo, 16⟩ : Region).Disjoint ⟨w64 (W + BitVec.ofNat 32 96), 16⟩ ∧
         (⟨w64 (W + BitVec.ofNat 32 96), 16⟩ : Region).Disjoint ⟨w64 W + BitVec.ofNat 64 512, 256⟩ ∧
         (below SP K).Disjoint ⟨w64 (W + BitVec.ofNat 32 96), 16⟩ := fun s he => by
       rw [L.aW (by decide)]
-      exact ⟨by rw [he.ebp], by rw [L.nW (by decide)]; have := L.fw; have := L.big; omega_arith, covers_left (he.wC (by decide)),
+      exact ⟨by rw [L.nW (by decide)]; have := L.fw; have := L.big; omega_arith, covers_left (he.wC (by decide)),
         L.st_w (by omega_arith) (.inr ⟨by decide, by decide⟩), Lay.w_w (.inl (by decide)) (by decide) (by decide),
         L.stk_w (by decide)⟩
-    refine Pc.mono (Pc.of (I := Env N Ctx St W SP) (fun s he => ghash1_ok L hyo he .ebp 96 (.inr rfl)
-        (hP s he).1 (hP s he).2.1 (hP s he).2.2.1 (hP s he).2.2.2.1 (hP s he).2.2.2.2.1 (hP s he).2.2.2.2.2)
-      (ghash1_ct L hyo .ebp 96 (.inr ⟨rfl, rfl⟩) fun s he => ⟨he, hP s he⟩) _ fun _ _ h => h.1)
+    refine Pc.mono (Pc.of (I := Env N Ctx St W SP) (fun s he => ghash1_ok L hyo he (.reg .esi) 96 (.inr ⟨rfl, rfl⟩)
+        (hP s he).1 (hP s he).2.1 (hP s he).2.2.1 (hP s he).2.2.2.1 (hP s he).2.2.2.2)
+      (ghash1_ct L hyo (.reg .esi) 96 (.inr ⟨rfl, rfl, rfl⟩) fun s he => ⟨he, hP s he⟩) _ fun _ _ h => h.1)
       (fun _ _ h => h) fun m₀ s₂ ⟨s₁, ⟨_, hm⟩, g⟩ => ?_
     have go := g.out
     rw [L.aW (by decide)] at go
@@ -335,7 +334,7 @@ theorem be64w_ok {lo hi o : Nat} (hlo : lo + 4 ≤ 768) (hhi : hi + 4 ≤ 768) (
         (VG.X86.bswap (vhi + vhi + (vhi + vhi) + (vhi + vhi + (vhi + vhi)) + vlo >>> 29))).writeW
         (w64 W + BitVec.ofNat 64 o + BitVec.ofNat 64 4)
         (VG.X86.bswap (vlo + vlo + (vlo + vlo) + (vlo + vlo + (vlo + vlo)))) ∧
-      s'.gpr .ebp = s.gpr .ebp ∧ s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+      s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
       s'.wr = s.wr := by
   rw [slotv_eq] at h1 h2
   obtain a1 := L.aW (o := lo) (by omega_arith)
@@ -346,9 +345,8 @@ theorem be64w_ok {lo hi o : Nat} (hlo : lo + 4 ≤ 768) (hhi : hi + 4 ≤ 768) (
   obtain i2 := he.wIn' (d := hi) (n := 4) hhi
   obtain i3 := he.wIn (d := o) (n := 4) (by omega_arith)
   obtain i4 := he.wIn (d := o + 4) (n := 4) (by omega_arith)
-  refine ⟨_, by xrun [be64w, he.ebp, a1, a2, a3, a4, i1, i2, i3, i4, h1, h2], ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by xrun [be64w, he.esi, a1, a2, a3, a4, i1, i2, i3, i4, h1, h2], ?_, ?_, ?_, ?_, ?_⟩
   · mems [add_ofNat_assoc]
-  · regs []
   · regs []
   · regs []
   all_goals rfl
@@ -361,22 +359,24 @@ theorem lensT_ok {yo al ah tl th : Nat} (hc : LensAt yo al ah tl th) {alo ahi tl
         (VG.X86.bswap (alo + alo + (alo + alo) + (alo + alo + (alo + alo))))
         (VG.X86.bswap (thi + thi + (thi + thi) + (thi + thi + (thi + thi)) + tlo >>> 29))
         (VG.X86.bswap (tlo + tlo + (tlo + tlo) + (tlo + tlo + (tlo + tlo)))) ∧
-      s'.gpr .ebp = s.gpr .ebp ∧ s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
+      s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧
       s'.wr = s.wr := by
   obtain ⟨h1, h2, h3, h4⟩ := hs
   obtain hb : 144 ≤ al ∧ al + 4 ≤ 240 ∧ 144 ≤ ah ∧ ah + 4 ≤ 240 ∧ 144 ≤ tl ∧ tl + 4 ≤ 240 ∧ 144 ≤ th ∧
       th + 4 ≤ 240 := by
     rcases hc with ⟨_, rfl, rfl, rfl, rfl⟩ | ⟨_, rfl, rfl, rfl, rfl⟩ | ⟨_, rfl, rfl, rfl, rfl⟩ <;> decide
-  obtain ⟨s₁, run₁, m₁, bp₁, si₁, sp₁, rd₁, wr₁⟩ := be64w_ok L (o := 96) (by omega_arith) (by omega_arith) (by decide) he h1 h2
-  obtain he₁ : Env N Ctx St W SP s₁ := he.keep bp₁ si₁ sp₁ rd₁ wr₁ (by
+  obtain ⟨s₁, run₁, m₁, bp₁, sp₁, rd₁, wr₁⟩ := be64w_ok L (o := 96) (by omega_arith) (by omega_arith) (by decide) he h1 h2
+  obtain he₁ : Env N Ctx St W SP s₁ := he.keep bp₁ sp₁ rd₁ wr₁ (by
+    rw [m₁, add_ofNat_assoc, readW_writeW_off (b := 100) _ _ _ (by decide) (by decide) (by decide),
+      readW_writeW_off (b := 96) _ _ _ (by decide) (by decide) (by decide)]) (by
     rw [m₁, add_ofNat_assoc, readW_writeW_off (b := 100) _ _ _ (by decide) (by decide) (by decide),
       readW_writeW_off (b := 96) _ _ _ (by decide) (by decide) (by decide)])
   obtain k : ∀ {o}, 144 ≤ o → o + 4 ≤ 240 → slotv s₁.mem W o = slotv s.mem W o := fun h₁ h₂ => by
     rw [slotv_eq, slotv_eq, m₁, add_ofNat_assoc, readW_writeW_off (b := 100) _ _ _ (by omega_arith) (by omega_arith) (by omega_arith),
       readW_writeW_off (b := 96) _ _ _ (by omega_arith) (by omega_arith) (by omega_arith)]
-  obtain ⟨s₂, run₂, m₂, bp₂, si₂, sp₂, rd₂, wr₂⟩ := be64w_ok L (lo := tl) (hi := th) (o := 104) (by omega_arith) (by omega_arith) (by decide) he₁
+  obtain ⟨s₂, run₂, m₂, bp₂, sp₂, rd₂, wr₂⟩ := be64w_ok L (lo := tl) (hi := th) (o := 104) (by omega_arith) (by omega_arith) (by decide) he₁
     (k hb.2.2.2.2.1 hb.2.2.2.2.2.1) (k hb.2.2.2.2.2.2.1 hb.2.2.2.2.2.2.2)
-  refine ⟨s₂, runBlock_app_of run₁ run₂, ?_, by rw [bp₂, bp₁], by rw [si₂, si₁], by rw [sp₂, sp₁], by rw [rd₂, rd₁],
+  refine ⟨s₂, runBlock_app_of run₁ run₂, ?_, by rw [bp₂, bp₁], by rw [sp₂, sp₁], by rw [rd₂, rd₁],
     by rw [wr₂, wr₁]⟩
   rw [m₂, m₁]
   simp only [Proof.Cmac.store4, add_ofNat_assoc, Nat.reduceAdd, h3, h4]
@@ -384,19 +384,19 @@ theorem lensT_ok {yo al ah tl th : Nat} (hc : LensAt yo al ah tl th) {alo ahi tl
 
 /-- The block at `W + 96`, as a block `ghash1` absorbs. -/
 theorem t_gh {yo : Nat} (hyo : yo = 0 ∨ yo = 16) {s : State} (he : Env N Ctx St W SP s) :
-    Env N Ctx St W SP s ∧ s.gpr .ebp + BitVec.ofNat 32 96 = W + BitVec.ofNat 32 96 ∧
+    Env N Ctx St W SP s ∧
       (W + BitVec.ofNat 32 96).toNat + 16 ≤ 2 ^ 32 ∧ Covers [⟨w64 (W + BitVec.ofNat 32 96), 16⟩] (s.rd ++ s.wr) ∧
       (⟨w64 St + BitVec.ofNat 64 yo, 16⟩ : Region).Disjoint ⟨w64 (W + BitVec.ofNat 32 96), 16⟩ ∧
       (⟨w64 (W + BitVec.ofNat 32 96), 16⟩ : Region).Disjoint ⟨w64 W + BitVec.ofNat 64 512, 256⟩ ∧
       (below SP K).Disjoint ⟨w64 (W + BitVec.ofNat 32 96), 16⟩ := by
   rw [L.aW (by decide)]
-  exact ⟨he, by rw [he.ebp], by rw [L.nW (by decide)]; have := L.fw; have := L.big; omega_arith, covers_left (he.wC (by decide)),
+  exact ⟨he, by rw [L.nW (by decide)]; have := L.fw; have := L.big; omega_arith, covers_left (he.wC (by decide)),
     L.st_w (by omega_arith) (.inr ⟨by decide, by decide⟩), Lay.w_w (.inl (by decide)) (by decide) (by decide),
     L.stk_w (by decide)⟩
 
 theorem lens_pc_aux {yo al ah tl th : Nat} (hyo : yo = 0 ∨ yo = 16) (hc : LensAt yo al ah tl th)
     {alo ahi tlo thi : BitVec 32} {hh : Taint.Hint VG.X86.taint.T}
-    (ht : (VG.X86.taint.check (τr [.ebp]) (.block (be64w al ah tO ++ be64w tl th (tO + 8))) hh).isSome = true) :
+    (ht : (VG.X86.taint.check (τr [.esi]) (.block (be64w al ah tO ++ be64w tl th (tO + 8))) hh).isSome = true) :
     Pc (fun (m₀ : Mem) s => (Env N Ctx St W SP s ∧ LensSlots W al ah tl th alo ahi tlo thi s.mem) ∧ s.mem = m₀)
       (lens vg.callees yo al ah tl th) (LensOut N Ctx St W SP K yo (val64 alo ahi) (val64 tlo thi) ·) := by
   refine Pc.seq (Q := fun m₀ s => Env N Ctx St W SP s ∧ s.mem = Cmac.store4 m₀ (w64 W + BitVec.ofNat 64 96)
@@ -404,16 +404,16 @@ theorem lens_pc_aux {yo al ah tl th : Nat} (hyo : yo = 0 ∨ yo = 16) (hc : Lens
       (VG.X86.bswap (alo + alo + (alo + alo) + (alo + alo + (alo + alo))))
       (VG.X86.bswap (thi + thi + (thi + thi) + (thi + thi + (thi + thi)) + tlo >>> 29))
       (VG.X86.bswap (tlo + tlo + (tlo + tlo) + (tlo + tlo + (tlo + tlo)))))
-    (Pc.taint [.ebp] (fun m₀ s ⟨⟨he, hs⟩, hm⟩ => by
-        obtain ⟨s', run, m, bp, si, sp, rd, wr⟩ := lensT_ok L hc he hs
+    (Pc.taint [.esi] (fun m₀ s ⟨⟨he, hs⟩, hm⟩ => by
+        obtain ⟨s', run, m, bp, sp, rd, wr⟩ := lensT_ok L hc he hs
         obtain fT : Frame [⟨w64 W + BitVec.ofNat 64 96, 16⟩] s.mem s'.mem := by rw [m]; exact Cmac.frame_store4 _ _ _ _ _
-        exact WP.of_runBlock ⟨s', run, env_tFrame L hyo he (t_tFrame fT) bp si sp rd wr, by rw [m, hm]⟩)
+        exact WP.of_runBlock ⟨s', run, env_tFrame L hyo he (t_tFrame fT) bp sp rd wr, by rw [m, hm]⟩)
       (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.1.ebp, h₂.1.1.ebp]) ht) ?_
-  refine Pc.mono (Pc.of (I := Env N Ctx St W SP) (fun s he => ghash1_ok L hyo he .ebp 96 (.inr rfl)
+        simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.1.esi, h₂.1.1.esi]) ht) ?_
+  refine Pc.mono (Pc.of (I := Env N Ctx St W SP) (fun s he => ghash1_ok L hyo he (.reg .esi) 96 (.inr ⟨rfl, rfl⟩)
       (t_gh L hyo he).2.1 (t_gh L hyo he).2.2.1 (t_gh L hyo he).2.2.2.1 (t_gh L hyo he).2.2.2.2.1
-      (t_gh L hyo he).2.2.2.2.2.1 (t_gh L hyo he).2.2.2.2.2.2)
-    (ghash1_ct L hyo .ebp 96 (.inr ⟨rfl, rfl⟩) fun s he => t_gh L hyo he) _ fun _ _ h => h.1)
+      (t_gh L hyo he).2.2.2.2.2)
+    (ghash1_ct L hyo (.reg .esi) 96 (.inr ⟨rfl, rfl, rfl⟩) fun s he => t_gh L hyo he) _ fun _ _ h => h.1)
     (fun _ _ h => h) fun m₀ s₂ ⟨s₁, ⟨_, hm⟩, g⟩ => ?_
   have go := g.out
   rw [L.aW (by decide)] at go

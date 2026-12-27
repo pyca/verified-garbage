@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Inst
 public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.MlDsa.Arm.Pack.Unpack
 import VerifiedGarbage.Proof.Framework.Arm.Contract
+import VerifiedGarbage.Proof.Framework.Arm.Scrub
 meta import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.MlDsa.Arm.Sign.PhaseDCT
 import VerifiedGarbage.Proof.MlDsa.Arm.Sign.SignCT
@@ -588,6 +589,22 @@ omit hp in
 theorem entAt_ge (p : Params) (k : KeyKind) (e : Nat) : rows p k ≤ (entAt p k e).2 := by
   dsimp only [entAt]; exact Nat.le_add_right (rows p k) (1024 * ((p.ℓ + 1) * (e / p.ℓ) + (e % p.ℓ + 1)))
 
+omit hp in
+theorem byte_one (x : Nat) : integerToBytes x 1 = [BitVec.ofNat 8 x] := by
+  simp [integerToBytes]
+
+omit hp in
+theorem bytes1_write (m : Mem) (a : Addr) (v : Byte) : bytesAt (m.writeW a v) a 1 = [v] := by
+  simp only [bytesAt, List.range_one, List.map_cons, List.map_nil, BitVec.add_zero,
+    VG.Proof.MlKem.writeW8_apply, ite_true]
+
+omit hp in
+theorem seed34 {m : Mem} {a : Addr} {key : List Byte} (hρ : bytesAt m a 32 = vRho key) {j i : Nat}
+    (hj : bytesAt m (a + BitVec.ofNat 64 32) 1 = [BitVec.ofNat 8 j])
+    (hi : bytesAt m (a + BitVec.ofNat 64 33) 1 = [BitVec.ofNat 8 i]) :
+    bytesAt m a 34 = aSeed key i j := by
+  rw [VG.Proof.MlKem.bytesAt_add m a 33 1, VG.Proof.MlKem.bytesAt_add m a 32 1, hρ, hj, hi, aSeed, byte_one, byte_one]
+
 /-- With the seed of entry `e`. -/
 def SE (D : Nat) (p : Params) (k : KeyKind) (e t : Nat) (σ s : State) : Prop :=
   Inv D p k (entAt p k e).2 e t σ s ∧ bytesAt s.mem (pa s (sc oRS)) 34 = eSeed p (key p k σ) e
@@ -785,10 +802,8 @@ open VG.Spec.Sha3 (bytesAt)
 /-- The stack of the calls of the body. -/
 abbrev callStack : Nat := 28
 
-/-- The stack of the preparations: their frame (16 bytes) and that of the calls,
-44 bytes, to the next frame size of the model (which a function that returns
-without secret residue wipes: `Impl.Scrub.Arm.scrubAll`). -/
-abbrev prepStack : Nat := 48
+/-- The stack of the preparations: their frame (16 bytes) and that of the calls. -/
+abbrev prepStack : Nat := 44
 
 /-- The precondition of `publicContract` and `secretContract`. -/
 structure EntryPre (p : Params) (k : KeyKind) (s : State) : Prop where
@@ -1134,7 +1149,7 @@ end
 
 `vg_mldsa*_prepare_verifying_key_matrix` and `vg_mldsa*_prepare_signing_key_matrix`,
 with the ARM implementations of the primitives, are verified against
-`publicContract` and `secretContract` (`Proof/MlDsa/Prepare.lean`) with 48 bytes
+`publicContract` and `secretContract` (`Proof/MlDsa/Prepare.lean`) with 44 bytes
 of stack.
 -/
 
@@ -1156,7 +1171,8 @@ def prepOk : PrepOk prims callStack where
   unpackT1 := ⟨0, by decide, Pack.unpackT1_verified, by decide +kernel⟩
   rejVal := fun _ _ _ h e => rn_ret h e
 
-/-- A state satisfying the precondition of the preparations. -/
+/-- A state satisfying the precondition of the preparations, with 48 bytes of stack, the frame size
+of the model after their 44. -/
 def prepSat (p : Params) (k : KeyKind) : State where
   gpr r := match r with
     | .r0 => 0x1000 | .r1 => 0x200000 | .r2 => 0x10000 | _ => 0
@@ -1170,14 +1186,14 @@ def prepSat (p : Params) (k : KeyKind) : State where
   wr := [⟨0x200000, keyB p k⟩, ⟨0x10000, scrLen p⟩]
 
 theorem public_sat {p : Params} (hp : p ∈ params) :
-    (publicContract p Arm.abi prepStack).pre (prepSat p .verifying) := by
+    (publicContract p Arm.abi 48).pre (prepSat p .verifying) := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;>
   sig_sat_check [publicContract, preparePublicKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val, prepSat]
 
 theorem secret_sat {p : Params} (hp : p ∈ params) :
-    (secretContract p Arm.abi prepStack).pre (prepSat p .signing) := by
+    (secretContract p Arm.abi 48).pre (prepSat p .signing) := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;>
   sig_sat_check [secretContract, prepareSecretKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
@@ -1197,7 +1213,7 @@ theorem prepare_tr {p : Params} (hp : p ∈ params) (k : KeyKind) :
 
 theorem public_verified {p : Params} (hp : p ∈ params) :
     Verified Arm.target (prepare prims p .verifying) (publicContract p Arm.abi prepStack) := by
-  refine ⟨fun σ hσ => ?_, ?_, ⟨_, public_sat hp⟩⟩
+  refine ⟨fun σ hσ => ?_, ?_, Arm.Scrub.sat_stack_le (by decide) ⟨_, public_sat hp⟩⟩
   · obtain ⟨t, s', he, ha, hk⟩ := prepare_correct hp (public_pre hσ)
     refine ⟨t, s', he, ha, ?_⟩
     sig_post [publicContract, preparePublicKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
@@ -1209,7 +1225,7 @@ theorem public_verified {p : Params} (hp : p ∈ params) :
 
 theorem secret_verified {p : Params} (hp : p ∈ params) :
     Verified Arm.target (prepare prims p .signing) (secretContract p Arm.abi prepStack) := by
-  refine ⟨fun σ hσ => ?_, ?_, ⟨_, secret_sat hp⟩⟩
+  refine ⟨fun σ hσ => ?_, ?_, Arm.Scrub.sat_stack_le (by decide) ⟨_, secret_sat hp⟩⟩
   · obtain ⟨t, s', he, ha, hk⟩ := prepare_correct hp (secret_pre hσ)
     refine ⟨t, s', he, ha, ?_⟩
     sig_post [secretContract, prepareSecretKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]

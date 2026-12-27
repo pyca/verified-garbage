@@ -472,27 +472,27 @@ vg_cast5_expand_key:
 	mov ebx, 2
 21:
 	movzx ecx, BYTE PTR [esi+26]
-	movzx edx, BYTE PTR [esi+24]
-	movzx eax, BYTE PTR [esi+27]
-	movzx ebp, BYTE PTR [esi+25]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+24]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+27]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+25]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [esi+48], xmm1
 	movzx ecx, BYTE PTR [esi+30]
-	movzx edx, BYTE PTR [esi+28]
-	movzx eax, BYTE PTR [esi+31]
-	movzx ebp, BYTE PTR [esi+29]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+28]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+31]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+29]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -508,14 +508,14 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+32], eax
 	movzx ecx, BYTE PTR [esi+35]
-	movzx edx, BYTE PTR [esi+33]
-	movzx eax, BYTE PTR [esi+34]
-	movzx ebp, BYTE PTR [esi+32]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+33]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+34]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+32]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -531,14 +531,14 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+36], eax
 	movzx ecx, BYTE PTR [esi+36]
-	movzx edx, BYTE PTR [esi+37]
-	movzx eax, BYTE PTR [esi+38]
-	movzx ebp, BYTE PTR [esi+39]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+37]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+38]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+39]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -554,14 +554,14 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+40], eax
 	movzx ecx, BYTE PTR [esi+40]
-	movzx edx, BYTE PTR [esi+43]
-	movzx eax, BYTE PTR [esi+41]
-	movzx ebp, BYTE PTR [esi+42]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+43]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+41]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+42]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -577,27 +577,27 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+44], eax
 	movzx ecx, BYTE PTR [esi+44]
-	movzx edx, BYTE PTR [esi+41]
-	movzx eax, BYTE PTR [esi+38]
-	movzx ebp, BYTE PTR [esi+34]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+41]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+38]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+34]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [esi+48], xmm1
 	movzx ecx, BYTE PTR [esi+38]
-	movzx edx, BYTE PTR [esi+39]
-	movzx eax, BYTE PTR [esi+41]
-	movzx ebp, BYTE PTR [esi+40]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+39]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+41]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+40]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -609,14 +609,14 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+60]
 	mov DWORD PTR [edi], eax
 	movzx ecx, BYTE PTR [esi+36]
-	movzx edx, BYTE PTR [esi+37]
-	movzx eax, BYTE PTR [esi+43]
-	movzx ebp, BYTE PTR [esi+42]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+37]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+43]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+42]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -628,14 +628,14 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+56]
 	mov DWORD PTR [edi+4], eax
 	movzx ecx, BYTE PTR [esi+34]
-	movzx edx, BYTE PTR [esi+35]
-	movzx eax, BYTE PTR [esi+45]
-	movzx ebp, BYTE PTR [esi+44]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+35]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+45]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+44]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -647,14 +647,14 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+52]
 	mov DWORD PTR [edi+8], eax
 	movzx ecx, BYTE PTR [esi+32]
-	movzx edx, BYTE PTR [esi+33]
-	movzx eax, BYTE PTR [esi+47]
-	movzx ebp, BYTE PTR [esi+46]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+33]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+47]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+46]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -666,27 +666,27 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+48]
 	mov DWORD PTR [edi+12], eax
 	movzx ecx, BYTE PTR [esi+34]
-	movzx edx, BYTE PTR [esi+32]
-	movzx eax, BYTE PTR [esi+35]
-	movzx ebp, BYTE PTR [esi+33]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+32]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+35]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+33]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [esi+48], xmm1
 	movzx ecx, BYTE PTR [esi+38]
-	movzx edx, BYTE PTR [esi+36]
-	movzx eax, BYTE PTR [esi+39]
-	movzx ebp, BYTE PTR [esi+37]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+36]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+39]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+37]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -702,14 +702,14 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+16], eax
 	movzx ecx, BYTE PTR [esi+19]
-	movzx edx, BYTE PTR [esi+17]
-	movzx eax, BYTE PTR [esi+18]
-	movzx ebp, BYTE PTR [esi+16]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+17]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+18]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+16]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -725,14 +725,14 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+20], eax
 	movzx ecx, BYTE PTR [esi+20]
-	movzx edx, BYTE PTR [esi+21]
-	movzx eax, BYTE PTR [esi+22]
-	movzx ebp, BYTE PTR [esi+23]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+21]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+22]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+23]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -748,14 +748,14 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+24], eax
 	movzx ecx, BYTE PTR [esi+24]
-	movzx edx, BYTE PTR [esi+27]
-	movzx eax, BYTE PTR [esi+25]
-	movzx ebp, BYTE PTR [esi+26]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+27]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+25]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+26]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -771,27 +771,27 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+28], eax
 	movzx ecx, BYTE PTR [esi+23]
-	movzx edx, BYTE PTR [esi+19]
-	movzx eax, BYTE PTR [esi+29]
-	movzx ebp, BYTE PTR [esi+24]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+19]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+29]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+24]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [esi+48], xmm1
 	movzx ecx, BYTE PTR [esi+29]
-	movzx edx, BYTE PTR [esi+28]
-	movzx eax, BYTE PTR [esi+18]
-	movzx ebp, BYTE PTR [esi+19]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+28]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+18]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+19]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -803,14 +803,14 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+60]
 	mov DWORD PTR [edi+16], eax
 	movzx ecx, BYTE PTR [esi+31]
-	movzx edx, BYTE PTR [esi+30]
-	movzx eax, BYTE PTR [esi+16]
-	movzx ebp, BYTE PTR [esi+17]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+30]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+16]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+17]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -822,14 +822,14 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+56]
 	mov DWORD PTR [edi+20], eax
 	movzx ecx, BYTE PTR [esi+25]
-	movzx edx, BYTE PTR [esi+24]
-	movzx eax, BYTE PTR [esi+22]
-	movzx ebp, BYTE PTR [esi+23]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+24]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+22]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+23]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -841,14 +841,14 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+52]
 	mov DWORD PTR [edi+24], eax
 	movzx ecx, BYTE PTR [esi+27]
-	movzx edx, BYTE PTR [esi+26]
-	movzx eax, BYTE PTR [esi+20]
-	movzx ebp, BYTE PTR [esi+21]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+26]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+20]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+21]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -860,27 +860,27 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+48]
 	mov DWORD PTR [edi+28], eax
 	movzx ecx, BYTE PTR [esi+26]
-	movzx edx, BYTE PTR [esi+24]
-	movzx eax, BYTE PTR [esi+27]
-	movzx ebp, BYTE PTR [esi+25]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+24]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+27]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+25]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [esi+48], xmm1
 	movzx ecx, BYTE PTR [esi+30]
-	movzx edx, BYTE PTR [esi+28]
-	movzx eax, BYTE PTR [esi+31]
-	movzx ebp, BYTE PTR [esi+29]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+28]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+31]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+29]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -896,14 +896,14 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+32], eax
 	movzx ecx, BYTE PTR [esi+35]
-	movzx edx, BYTE PTR [esi+33]
-	movzx eax, BYTE PTR [esi+34]
-	movzx ebp, BYTE PTR [esi+32]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+33]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+34]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+32]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -919,14 +919,14 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+36], eax
 	movzx ecx, BYTE PTR [esi+36]
-	movzx edx, BYTE PTR [esi+37]
-	movzx eax, BYTE PTR [esi+38]
-	movzx ebp, BYTE PTR [esi+39]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+37]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+38]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+39]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -942,14 +942,14 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+40], eax
 	movzx ecx, BYTE PTR [esi+40]
-	movzx edx, BYTE PTR [esi+43]
-	movzx eax, BYTE PTR [esi+41]
-	movzx ebp, BYTE PTR [esi+42]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+43]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+41]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+42]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -965,27 +965,27 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+44], eax
 	movzx ecx, BYTE PTR [esi+38]
-	movzx edx, BYTE PTR [esi+34]
-	movzx eax, BYTE PTR [esi+44]
-	movzx ebp, BYTE PTR [esi+41]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+34]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+44]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+41]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [esi+48], xmm1
 	movzx ecx, BYTE PTR [esi+45]
-	movzx edx, BYTE PTR [esi+44]
-	movzx eax, BYTE PTR [esi+34]
-	movzx ebp, BYTE PTR [esi+35]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+44]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+34]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+35]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -997,14 +997,14 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+60]
 	mov DWORD PTR [edi+32], eax
 	movzx ecx, BYTE PTR [esi+47]
-	movzx edx, BYTE PTR [esi+46]
-	movzx eax, BYTE PTR [esi+32]
-	movzx ebp, BYTE PTR [esi+33]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+46]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+32]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+33]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -1016,14 +1016,14 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+56]
 	mov DWORD PTR [edi+36], eax
 	movzx ecx, BYTE PTR [esi+41]
-	movzx edx, BYTE PTR [esi+40]
-	movzx eax, BYTE PTR [esi+38]
-	movzx ebp, BYTE PTR [esi+39]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+40]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+38]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+39]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -1035,14 +1035,14 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+52]
 	mov DWORD PTR [edi+40], eax
 	movzx ecx, BYTE PTR [esi+43]
-	movzx edx, BYTE PTR [esi+42]
-	movzx eax, BYTE PTR [esi+36]
-	movzx ebp, BYTE PTR [esi+37]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+42]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+36]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+37]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -1054,27 +1054,27 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+48]
 	mov DWORD PTR [edi+44], eax
 	movzx ecx, BYTE PTR [esi+34]
-	movzx edx, BYTE PTR [esi+32]
-	movzx eax, BYTE PTR [esi+35]
-	movzx ebp, BYTE PTR [esi+33]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+32]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+35]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+33]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [esi+48], xmm1
 	movzx ecx, BYTE PTR [esi+38]
-	movzx edx, BYTE PTR [esi+36]
-	movzx eax, BYTE PTR [esi+39]
-	movzx ebp, BYTE PTR [esi+37]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+36]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+39]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+37]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -1090,14 +1090,14 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+16], eax
 	movzx ecx, BYTE PTR [esi+19]
-	movzx edx, BYTE PTR [esi+17]
-	movzx eax, BYTE PTR [esi+18]
-	movzx ebp, BYTE PTR [esi+16]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+17]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+18]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+16]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -1113,14 +1113,14 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+20], eax
 	movzx ecx, BYTE PTR [esi+20]
-	movzx edx, BYTE PTR [esi+21]
-	movzx eax, BYTE PTR [esi+22]
-	movzx ebp, BYTE PTR [esi+23]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+21]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+22]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+23]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -1136,14 +1136,14 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+24], eax
 	movzx ecx, BYTE PTR [esi+24]
-	movzx edx, BYTE PTR [esi+27]
-	movzx eax, BYTE PTR [esi+25]
-	movzx ebp, BYTE PTR [esi+26]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+27]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+25]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+26]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -1159,27 +1159,27 @@ vg_cast5_expand_key:
 	bswap eax
 	mov DWORD PTR [esi+28], eax
 	movzx ecx, BYTE PTR [esi+29]
-	movzx edx, BYTE PTR [esi+24]
-	movzx eax, BYTE PTR [esi+23]
-	movzx ebp, BYTE PTR [esi+19]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+24]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+23]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+19]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
 	movdqu XMMWORD PTR [esi+48], xmm1
 	movzx ecx, BYTE PTR [esi+22]
-	movzx edx, BYTE PTR [esi+23]
-	movzx eax, BYTE PTR [esi+25]
-	movzx ebp, BYTE PTR [esi+24]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+23]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+25]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+24]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -1191,14 +1191,14 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+60]
 	mov DWORD PTR [edi+48], eax
 	movzx ecx, BYTE PTR [esi+20]
-	movzx edx, BYTE PTR [esi+21]
-	movzx eax, BYTE PTR [esi+27]
-	movzx ebp, BYTE PTR [esi+26]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+21]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+27]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+26]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -1210,14 +1210,14 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+56]
 	mov DWORD PTR [edi+52], eax
 	movzx ecx, BYTE PTR [esi+18]
-	movzx edx, BYTE PTR [esi+19]
-	movzx eax, BYTE PTR [esi+29]
-	movzx ebp, BYTE PTR [esi+28]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+19]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+29]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+28]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -1229,14 +1229,14 @@ vg_cast5_expand_key:
 	xor eax, DWORD PTR [esi+52]
 	mov DWORD PTR [edi+56], eax
 	movzx ecx, BYTE PTR [esi+16]
-	movzx edx, BYTE PTR [esi+17]
-	movzx eax, BYTE PTR [esi+31]
-	movzx ebp, BYTE PTR [esi+30]
 	movd xmm0, ecx
-	movd xmm4, edx
+	movzx ecx, BYTE PTR [esi+17]
+	movd xmm4, ecx
 	punpckldq xmm0, xmm4
-	movd xmm4, eax
-	movd xmm5, ebp
+	movzx ecx, BYTE PTR [esi+31]
+	movd xmm4, ecx
+	movzx edx, BYTE PTR [esi+30]
+	movd xmm5, edx
 	punpckldq xmm4, xmm5
 	punpcklqdq xmm0, xmm4
 	call {vg_cast5_scan5678}
@@ -1363,7 +1363,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, DWORD PTR [esi+124]
 	mov DWORD PTR [edi+124], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	mov eax, 0
@@ -1371,6 +1371,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, 1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -1483,7 +1484,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, DWORD PTR [esi+60]
 	mov DWORD PTR [edi+60], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	mov eax, 0
@@ -1491,6 +1492,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, 1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -1555,7 +1557,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, DWORD PTR [esi+28]
 	mov DWORD PTR [edi+28], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	mov eax, 0
@@ -1563,6 +1565,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, 1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -1603,7 +1606,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, DWORD PTR [esi+12]
 	mov DWORD PTR [edi+12], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	mov eax, 0
@@ -1611,6 +1614,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, 1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -1639,7 +1643,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+4], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	mov eax, 0
@@ -1647,6 +1651,7 @@ vg_cast5_ecb_encrypt_ssse3:
 	mov eax, 1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -1768,10 +1773,11 @@ vg_cast5_ecb_encrypt:
 	je 20f
 21:
 	mov edx, DWORD PTR [esi+56]
-	mov ebx, DWORD PTR [edx]
+	mov ecx, DWORD PTR [edx]
+	bswap ecx
+	mov DWORD PTR [esi+72], ecx
+	mov ebx, DWORD PTR [edx+4]
 	bswap ebx
-	mov ebp, DWORD PTR [edx+4]
-	bswap ebp
 	mov edx, DWORD PTR [esi+48]
 	mov DWORD PTR [esi+64], edx
 	mov ecx, DWORD PTR [esi+52]
@@ -1783,7 +1789,7 @@ vg_cast5_ecb_encrypt:
 22:
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	add eax, ebp
+	add eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -1937,15 +1943,15 @@ vg_cast5_ecb_encrypt:
 	xor eax, DWORD PTR [esi+8]
 	sub eax, DWORD PTR [esi+4]
 	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	add edx, 4
 	mov DWORD PTR [esi+64], edx
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	xor eax, ebp
+	xor eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -2099,15 +2105,15 @@ vg_cast5_ecb_encrypt:
 	sub eax, DWORD PTR [esi+8]
 	add eax, DWORD PTR [esi+4]
 	xor eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	add edx, 4
 	mov DWORD PTR [esi+64], edx
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	sub eax, ebp
+	sub eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -2261,9 +2267,9 @@ vg_cast5_ecb_encrypt:
 	add eax, DWORD PTR [esi+8]
 	xor eax, DWORD PTR [esi+4]
 	sub eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	add edx, 4
 	mov DWORD PTR [esi+64], edx
@@ -2278,7 +2284,7 @@ vg_cast5_ecb_encrypt:
 26:
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	add eax, ebp
+	add eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -2432,9 +2438,9 @@ vg_cast5_ecb_encrypt:
 	xor eax, DWORD PTR [esi+8]
 	sub eax, DWORD PTR [esi+4]
 	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	add edx, 4
 	mov DWORD PTR [esi+64], edx
@@ -2443,8 +2449,9 @@ vg_cast5_ecb_encrypt:
 	mov eax, DWORD PTR [esi+48]
 	mov ecx, DWORD PTR [esi+52]
 	mov edi, DWORD PTR [esi+60]
-	bswap ebp
-	mov DWORD PTR [edx], ebp
+	bswap ebx
+	mov DWORD PTR [edx], ebx
+	mov ebx, DWORD PTR [esi+72]
 	bswap ebx
 	mov DWORD PTR [edx+4], ebx
 	mov DWORD PTR [esi+56], edx
@@ -2572,7 +2579,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, DWORD PTR [esi+124]
 	mov DWORD PTR [edi+124], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	sub eax, 1
@@ -2580,6 +2587,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, -1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -2692,7 +2700,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, DWORD PTR [esi+60]
 	mov DWORD PTR [edi+60], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	sub eax, 1
@@ -2700,6 +2708,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, -1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -2764,7 +2773,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, DWORD PTR [esi+28]
 	mov DWORD PTR [edi+28], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	sub eax, 1
@@ -2772,6 +2781,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, -1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -2812,7 +2822,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, DWORD PTR [esi+12]
 	mov DWORD PTR [edi+12], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	sub eax, 1
@@ -2820,6 +2830,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, -1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -2848,7 +2859,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+4], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	sub eax, 1
@@ -2856,6 +2867,7 @@ vg_cast5_ecb_decrypt_ssse3:
 	mov eax, -1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -2977,10 +2989,11 @@ vg_cast5_ecb_decrypt:
 	je 20f
 21:
 	mov edx, DWORD PTR [esi+56]
-	mov ebx, DWORD PTR [edx]
+	mov ecx, DWORD PTR [edx]
+	bswap ecx
+	mov DWORD PTR [esi+72], ecx
+	mov ebx, DWORD PTR [edx+4]
 	bswap ebx
-	mov ebp, DWORD PTR [edx+4]
-	bswap ebp
 	mov edx, DWORD PTR [esi+52]
 	add edx, edx
 	add edx, edx
@@ -2999,7 +3012,7 @@ vg_cast5_ecb_decrypt:
 22:
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	add eax, ebp
+	add eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -3153,9 +3166,9 @@ vg_cast5_ecb_decrypt:
 	xor eax, DWORD PTR [esi+8]
 	sub eax, DWORD PTR [esi+4]
 	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	sub edx, 4
 	mov DWORD PTR [esi+64], edx
@@ -3163,7 +3176,7 @@ vg_cast5_ecb_decrypt:
 25:
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	sub eax, ebp
+	sub eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -3317,15 +3330,15 @@ vg_cast5_ecb_decrypt:
 	add eax, DWORD PTR [esi+8]
 	xor eax, DWORD PTR [esi+4]
 	sub eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	sub edx, 4
 	mov DWORD PTR [esi+64], edx
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	xor eax, ebp
+	xor eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -3479,15 +3492,15 @@ vg_cast5_ecb_decrypt:
 	sub eax, DWORD PTR [esi+8]
 	add eax, DWORD PTR [esi+4]
 	xor eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	sub edx, 4
 	mov DWORD PTR [esi+64], edx
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	add eax, ebp
+	add eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -3641,9 +3654,9 @@ vg_cast5_ecb_decrypt:
 	xor eax, DWORD PTR [esi+8]
 	sub eax, DWORD PTR [esi+4]
 	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	sub edx, 4
 	mov DWORD PTR [esi+64], edx
@@ -3655,8 +3668,9 @@ vg_cast5_ecb_decrypt:
 	mov eax, DWORD PTR [esi+48]
 	mov ecx, DWORD PTR [esi+52]
 	mov edi, DWORD PTR [esi+60]
-	bswap ebp
-	mov DWORD PTR [edx], ebp
+	bswap ebx
+	mov DWORD PTR [edx], ebx
+	mov ebx, DWORD PTR [esi+72]
 	bswap ebx
 	mov DWORD PTR [edx+4], ebx
 	mov DWORD PTR [esi+56], edx

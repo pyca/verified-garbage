@@ -87,9 +87,9 @@ def BodyCt (M : Mode) (body : Prog isa) : Prop :=
 
 /-- What is known between the code before the call and the call, on the
 block at `D`, within the regions the function writes. -/
-structure Mid (s₀ : State) (k : Nat) (D : BitVec 32) (s : State) : Prop where
+structure Mid (s₀ : State) (k : Nat) (D : BitVec 32) (s : State) (w : Reg := .ebp) : Prop where
   lt : k < N s₀
-  pre : BlkPre s (W s₀) D (S s₀) (R s₀)
+  pre : BlkPre s (W s₀) D (S s₀) (R s₀) w
   dIn : ∃ r ∈ Big s₀, Region.Sub ⟨D.setWidth 64, 16⟩ r
   esi : s.gpr .esi = D32 s₀ k
   pt : Pt s₀ s
@@ -104,9 +104,10 @@ theorem call_after {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
     (ok : ∀ s, (Proof.Aes.blocksX86 f).pre s →
       ∃ t s', Exec isa b.code s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksX86 f).post s s')
     (nosp : NoSp b.code) (stack : stackUse b.code = 0)
-    {s₀ : State} (hp : UPre s₀) {k : Nat} {D : BitVec 32} {s : State} (h : Mid s₀ k D s) :
-    WP isa (blkCall b) s (After s₀ k) :=
-  WP.mono (blk_call ok nosp stack h.pre) fun s' hc => by
+    {s₀ : State} (hp : UPre s₀) {k : Nat} {D : BitVec 32} {s : State} {w : Reg} (h : Mid s₀ k D s w)
+    (hw : w ≠ .esp := by decide) :
+    WP isa (blkCall b w) s (After s₀ k) :=
+  WP.mono (blk_call ok nosp stack h.pre hw) fun s' hc => by
     have hk := h.lt
     have hb : below (s.gpr .esp) 24 = stkR s₀ := by rw [h.pt.esp]; exact hp.below_eq
     have fr := hc.frame
@@ -125,6 +126,7 @@ theorem call_after {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
 `D s₀ k` (public), and code after it (`post`), whose addresses and branches
 depend only on `esp`, the stack arguments and `esi`. -/
 theorem body_ct {M : Mode} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} {D : State → Nat → BitVec 32}
+    {w : Reg}
     (pubD : ∀ {s₀ s₀' : State}, (modeX86 M).pub s₀ s₀' → ∀ k, D s₀ k = D s₀' k)
     {b : Impl.Aes.X86.Blocks} {pre post : List Instr}
     (ok : ∀ s, (Proof.Aes.blocksX86 f).pre s →
@@ -134,10 +136,11 @@ theorem body_ct {M : Mode} {f : Nat → List Byte → Spec.Aes.State → Spec.Ae
     (hA : ∃ h, (taint.check (argTaint [.esi] (4 + 4 * 6)) (.block pre) h).isSome = true)
     (hB : ∃ h, (taint.check (argTaint [.esi] (4 + 4 * 6)) (.block post) h).isSome = true)
     (wpA : ∀ {s₀ : State}, UPre s₀ → ∀ {k : Nat}, k < N s₀ → ∀ {s : State}, LInv M s₀ k s →
-      WP isa (.block pre) s (Mid s₀ k (D s₀ k)))
-    {s₀ s₀' : State} (hp : UPre s₀) (hp' : UPre s₀') (hq : (modeX86 M).pub s₀ s₀') (k : Nat) :
+      WP isa (.block pre) s (Mid s₀ k (D s₀ k) · w))
+    {s₀ s₀' : State} (hp : UPre s₀) (hp' : UPre s₀') (hq : (modeX86 M).pub s₀ s₀') (k : Nat)
+    (hw : w ≠ .esp := by decide) :
     RelCT isa (fun s₁ s₂ => (k < N s₀ ∧ LInv M s₀ k s₁) ∧ (k < N s₀' ∧ LInv M s₀' k s₂))
-      (.seq (.block pre) (.seq (blkCall b) (.block post))) fun _ _ => True := by
+      (.seq (.block pre) (.seq (blkCall b w) (.block post))) fun _ _ => True := by
   obtain ⟨_, hA⟩ := hA
   obtain ⟨_, hB⟩ := hB
   have a := ((RelCT.taint (A := taint)
@@ -145,13 +148,13 @@ theorem body_ct {M : Mode} {f : Nat → List Byte → Spec.Aes.State → Spec.Ae
     (argTaint [.esi] (4 + 4 * 6))
     (fun _ _ h => Pt.agree hq hp hp' (h.1.2.pt hp) (h.2.2.pt hp') fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h.1.2.esi, h.2.2.esi, pub_Dp hq]) hA).wp
-    (F₁ := Mid s₀ k (D s₀ k)) (F₂ := Mid s₀' k (D s₀' k))
+    (F₁ := (Mid s₀ k (D s₀ k) · w)) (F₂ := (Mid s₀' k (D s₀' k) · w))
       fun _ _ h => ⟨wpA hp h.1.1 h.1.2, wpA hp' h.2.1 h.2.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
-  have c := ((blk_rel ok ct (E := E s₀) (P := fun s₁ s₂ => Mid s₀ k (D s₀ k) s₁ ∧ Mid s₀' k (D s₀' k) s₂)
-      fun s₁ s₂ h =>
+  have c := ((blk_rel ok ct (E := E s₀) (P := fun s₁ s₂ => Mid s₀ k (D s₀ k) s₁ w ∧ Mid s₀' k (D s₀' k) s₂ w)
+      (fun s₁ s₂ h =>
       ⟨h.1.pre, by rw [pub_W hq, pubD hq k, pub_S hq, pub_R hq]; exact h.2.pre, h.1.pt.esp,
-        h.2.pt.esp.trans (pub_E hq).symm⟩).wp (F₁ := After s₀ k) (F₂ := After s₀' k)
-      fun _ _ h => ⟨call_after ok nosp stack hp h.1, call_after ok nosp stack hp' h.2⟩).mono
+        h.2.pt.esp.trans (pub_E hq).symm⟩) hw).wp (F₁ := After s₀ k) (F₂ := After s₀' k)
+      fun _ _ h => ⟨call_after ok nosp stack hp h.1 hw, call_after ok nosp stack hp' h.2 hw⟩).mono
     (fun _ _ h => h) fun _ _ h => h.2
   have b := RelCT.taint (A := taint) (P := fun s₁ s₂ => After s₀ k s₁ ∧ After s₀' k s₂)
     (argTaint [.esi] (4 + 4 * 6))

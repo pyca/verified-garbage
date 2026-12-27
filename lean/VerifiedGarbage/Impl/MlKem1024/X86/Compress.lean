@@ -15,11 +15,12 @@ left.
   (`cOp`; `M_d` is `cmul1024 d`). Words are packed into `ebx` from their last
   coefficient down (`accS`: `ebx ← ebx · 2ᵈ + c`, with `ror` by `32 - d` as the
   left shift) and stored byte by byte (`st4`, `st3`). For `d` = 5, `ebx` holds
-  coefficients 0–5 and the low two bits of coefficient 6 (bytes 0–3), and `ebp`
-  the high three bits of coefficient 6 and coefficient 7 (byte 4). For `d` = 11,
-  three words: coefficients 0, 1 and the low ten bits of 2 (bytes 0–3); the
-  high bit of 2 (kept in `ebp`), 3, 4 and the low nine bits of 5 (bytes 4–7);
-  the high two bits of 5 (computed again), 6 and 7 (bytes 8–10).
+  coefficients 0–5 and the low two bits of coefficient 6 (bytes 0–3), then
+  the high three bits of coefficient 6 (computed again) and coefficient 7
+  (byte 4). For `d` = 11, three words: coefficients 0, 1 and the low ten bits
+  of 2 (bytes 0–3); the high bit of 2 (computed again), 3, 4 and the low nine
+  bits of 5 (bytes 4–7); the high two bits of 5 (computed again), 6 and 7
+  (bytes 8–10).
 * `decodeDecompress(b, len, d, f)`: `Decompress_d(y) = (q · y + 2ᵈ⁻¹) >> d`
   (`decompOp`). Up to four bytes of a group are combined into `ebx` (`ldW`),
   and a coefficient is a field of it (`fieldAt`: `(ebx >> s) mod 2ᵈ`), or a
@@ -76,21 +77,21 @@ def nextG (c b : Nat) : List Instr :=
 
 /-- Five bytes of eight coefficients of 5 bits. -/
 def pack5Body : List Instr :=
-  ldC 5 7 +++ ([.mov .ebp (.reg .eax), .shift .ror .ebp 29] : List Instr) +++
-  ldC 5 6 +++ ([.mov .ebx (.reg .eax), .alu .and .ebx (.imm 3), .shift .shr .eax 2,
-      .alu .add .ebp (.reg .eax)] : List Instr) +++
-  accSs 5 0 6 +++ st4 0 +++ ([.mov .eax (.reg .ebp), .store8 (at_ .edi 4) .al] : List Instr) +++ nextG 32 5
+  ldC 5 6 +++ ([.mov .ebx (.reg .eax), .alu .and .ebx (.imm 3)] : List Instr) +++ accSs 5 0 6 +++ st4 0 +++
+  ldC 5 6 +++ ([.shift .shr .eax 2, .mov .ebx (.reg .eax)] : List Instr) +++
+  ldC 5 7 +++ ([.shift .ror .eax 29, .alu .add .eax (.reg .ebx), .store8 (at_ .edi 4) .al] : List Instr) +++
+  nextG 32 5
 
 /-- Eleven bytes of eight coefficients of 11 bits. -/
 def pack11Body : List Instr :=
-  ldC 11 2 +++ ([.mov .ebp (.reg .eax), .shift .shr .ebp 10, .mov .ebx (.reg .eax),
-      .alu .and .ebx (.imm 1023)] : List Instr) +++
+  ldC 11 2 +++ ([.mov .ebx (.reg .eax), .alu .and .ebx (.imm 1023)] : List Instr) +++
   accSs 11 0 2 +++ st4 0 +++
   ldC 11 5 +++ ([.mov .ebx (.reg .eax), .alu .and .ebx (.imm 511)] : List Instr) +++ accSs 11 3 2 +++
-  ([.shift .ror .ebx 31, .alu .add .ebx (.reg .ebp)] : List Instr) +++ st4 4 +++
-  ldC 11 5 +++ ([.shift .shr .eax 9, .mov .ebp (.reg .eax)] : List Instr) +++
+  ([.shift .ror .ebx 31] : List Instr) +++ ldC 11 2 +++ ([.shift .shr .eax 10, .alu .add .ebx (.reg .eax)] : List Instr) +++
+  st4 4 +++
   ldC 11 7 +++ ([.mov .ebx (.reg .eax)] : List Instr) +++ accSs 11 6 1 +++
-  ([.shift .ror .ebx 30, .alu .add .ebx (.reg .ebp)] : List Instr) +++ st3 8 +++ nextG 32 11
+  ([.shift .ror .ebx 30] : List Instr) +++ ldC 11 5 +++ ([.shift .shr .eax 9, .alu .add .ebx (.reg .eax)] : List Instr) +++
+  st3 8 +++ nextG 32 11
 
 /-- `esi = f`, `edi = out`, `eax = d`, and compare it with 5. -/
 def ceInit5 : List Instr :=

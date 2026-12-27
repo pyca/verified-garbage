@@ -13,8 +13,8 @@ theorem jointLoop_relCT {C : Curve} {base T : Addr} {P G : Point C} {s₀ t₀ :
  (hM3 : AM3 C) (hone : P521Joint.K.one<C.p) (hP : onCurve C P=true) (hG : onCurve C G=true)
  (hF₁ : NafFixed P521Joint.K C base s₀ P v) (hF₂ : NafFixed P521Joint.K C base t₀ P v)
  (g₁ : GeneratorInput C base T G u s₀) (g₂ : GeneratorInput C base T G u t₀)
- (checks : StepChecks P521Joint.K)
- (mixed : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R) :
+ (checks : StepChecks P521Joint.K P521Joint.lin)
+ (mixed : JacMixedChecks P521Joint.K P521Joint.lin P521Joint.K.D P521Joint.K.E P521Joint.K.R) :
  RelCT isa (JointRelation C base P G u v 521 s₀ t₀)
   (.loop P521Joint.step (.nonzero .x .x19)) (JointRelation C base P G u v 0 s₀ t₀) := by
  let I := fun j s t=>1≤j ∧ j≤521 ∧ JointRelation C base P G u v j s₀ t₀ s t

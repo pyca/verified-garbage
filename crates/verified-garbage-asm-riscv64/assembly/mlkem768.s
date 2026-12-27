@@ -20,7 +20,8 @@ vg_mlkem768_encaps:
 	addi t0, sp, 0
 	sd a0, 16(t0)
 	ld a0, 8(t0)
-	lui a1, 8
+	lui a1, 7
+	addi a1, a1, -2048
 	call {vg_zeroize}
 	addi t0, sp, 0
 	ld a0, 16(t0)
@@ -88,7 +89,8 @@ vg_mlkem768_encaps_h:
 	addi t0, sp, 0
 	sd a0, 16(t0)
 	ld a0, 8(t0)
-	lui a1, 8
+	lui a1, 7
+	addi a1, a1, -2048
 	call {vg_zeroize}
 	addi t0, sp, 0
 	ld a0, 16(t0)
@@ -156,7 +158,8 @@ vg_mlkem768_keygen_matrix:
 	addi t0, sp, 0
 	sd a0, 16(t0)
 	ld a0, 8(t0)
-	lui a1, 8
+	lui a1, 7
+	addi a1, a1, -2048
 	call {vg_zeroize}
 	addi t0, sp, 0
 	ld a0, 16(t0)
@@ -224,7 +227,8 @@ vg_mlkem768_decaps_matrix:
 	addi t0, sp, 0
 	sd a0, 16(t0)
 	ld a0, 8(t0)
-	lui a1, 8
+	lui a1, 7
+	addi a1, a1, -2048
 	call {vg_zeroize}
 	addi t0, sp, 0
 	ld a0, 16(t0)

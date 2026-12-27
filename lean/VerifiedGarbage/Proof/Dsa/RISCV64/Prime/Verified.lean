@@ -208,18 +208,6 @@ theorem stk_sub (σ : State) (h : 512 ≤ σ.sp.toNat) : Region.Sub ⟨σ.sp - 1
   rw [show σ.sp - 16 - 496#64 = σ.sp - 512#64 by bv_omega] at hx
   omega
 
-theorem below_sub' (σ : State) (h : 512 ≤ σ.sp.toNat) {n : Nat} (hn : n ≤ 496) :
-    Region.Sub (below (σ.sp - 16) n) (wS σ) := by
-  intro x hx
-  simp only [Region.Contains] at hx ⊢
-  have e : x - (σ.sp - 512#64) = (x - (σ.sp - 16 - BitVec.ofNat 64 n)) + BitVec.ofNat 64 (496 - n) := by
-    have : BitVec.ofNat 64 (496 - n) = 496#64 - BitVec.ofNat 64 n := by
-      apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_ofNat, BitVec.toNat_sub]; omega
-    rw [this]; bv_omega
-  rw [e, BitVec.toNat_add]
-  simp only [BitVec.toNat_ofNat] at *
-  omega
-
 theorem covers_mem {rs rs' : List Region} (h : ∀ r ∈ rs, r ∈ rs') : Covers rs rs' :=
   fun _ _ ⟨r, hr, hc⟩ => ⟨r, h r hr, hc⟩
 

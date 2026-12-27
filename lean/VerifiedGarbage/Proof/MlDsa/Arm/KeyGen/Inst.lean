@@ -879,9 +879,11 @@ open VG.Spec.Sha3 (bytesAt)
 
 theorem row_piece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p) {STK : Nat}
     (hS : S + 8 ≤ STK) {i : Nat} (hi : i < p.k) :
-    KPiece p STK (KRx p STK (p.ℓ + p.k) p.ℓ i) (KRx p STK (p.ℓ + p.k) p.ℓ (i + 1)) (row P p i) := by
+    KPiece p STK (KRx p STK (p.ℓ + p.k) p.ℓ i) (KRx p STK (p.ℓ + p.k) p.ℓ (i + 1)) (rowA P p i) := by
   have hl := hF.l
-  unfold row
+  unfold rowA row
+  refine (Piece.mono (Piece.seqR (I := fun j => KRw p STK i j) p.ℓ 0 fun j _ hj => expA_piece hP hF hS hi (by omega_arith))
+    (fun _ _ _ h => h) (J' := KRw p STK i p.ℓ) fun _ _ _ h => by rwa [Nat.zero_add] at h).seq ?_
   refine (rowMul_piece hP hF hS hi).seq (Piece.seq ?_ ((rowInv_piece hP hF hS hi).seq ((rowAdd_piece hP hF hS hi).seq
     ((rowP2r_piece hP hF hS hi).seq ((rowSbp_piece hP hF hS hi).seq (rowBp_piece hP hF hS hi))))))
   refine Piece.mono (Piece.seqR (I := fun j => RowI p STK i (tIs p STK fun A S => dotK p A S i j)) (p.ℓ - 1) 1
@@ -900,14 +902,14 @@ theorem flatMap_congr_mem {α β : Type} {f g : α → List β} : ∀ {l : List 
 theorem t1Max_eq : Spec.MlDsa.t1Max = 1023 := by decide
 
 theorem pk_bytes {p : Params} (hF : PFacts p) {STK : Nat} {σ : State} {A : Nat → Poly} {S : Nat → IPoly}
-    {R : BitVec 32} {np nj : Nat} {s : State} (h : KR p STK σ A S R np nj p.k s) :
+    {R : BitVec 32} {np nj nw : Nat} {s : State} (h : KR p STK σ A S R np nj p.k nw s) :
     bytesAt s.mem ((lay p STK σ).A 3 0) p.pkLen = pkK p A S (rhoOf p σ) := by
   rw [hF.pk, Proof.MlKem.bytesAt_add, h.pk0, Lay.A, add_ofNat_add, Nat.zero_add,
     Proof.MlDsa.KeyGen.bytesAt_pieces s.mem _ 32 320 p.k, pkK, t1Max_eq]
   exact congrArg _ (flatMap_congr_mem fun i hi => (h.rows i (List.mem_range.mp hi)).1)
 
 theorem sk_bytes {p : Params} (hF : PFacts p) {STK : Nat} {σ : State} {A : Nat → Poly} {S : Nat → IPoly}
-    {R : BitVec 32} {nj : Nat} {s : State} (h : KR p STK σ A S R (p.ℓ + p.k) nj p.k s)
+    {R : BitVec 32} {nj nw : Nat} {s : State} (h : KR p STK σ A S R (p.ℓ + p.k) nj p.k nw s)
     (htr : bytesAt s.mem ((lay p STK σ).A 4 64) 64 = Spec.MlDsa.H (pkK p A S (rhoOf p σ)) 64) :
     bytesAt s.mem ((lay p STK σ).A 4 0) p.skLen = skK p A S (rhoOf p σ) (kOf p σ) := by
   have h0 := h.sk0
@@ -932,14 +934,14 @@ theorem sk_bytes {p : Params} (hF : PFacts p) {STK : Nat} {σ : State} {A : Nat 
 
 /-- At the end: the keys, but for the return. -/
 abbrev KFin (p : Params) (STK : Nat) (σ s : State) : Prop :=
-  ∃ A S R, KR p STK σ A S R (p.ℓ + p.k) p.ℓ p.k s ∧
+  ∃ A S R, KR p STK σ A S R (p.ℓ + p.k) p.ℓ p.k 0 s ∧
     bytesAt s.mem ((lay p STK σ).A 4 64) 64 = Spec.MlDsa.H (pkK p A S (rhoOf p σ)) 64
 
 theorem trPieces {p : Params} (hF : PFacts p) {STK : Nat} {σ s : State} (hs : Site (lay p STK σ) kWb STK s) :
     (∀ pc ∈ ([⟨.r5, 0, p.pkLen⟩] : List Impl.MlKem.Arm.Piece),
       PieceOk (hashLay (lay p STK σ) s fun _ => true) ix s false pc) ∧
     PieceOk (hashLay (lay p STK σ) s fun _ => true) ix s true (⟨.r6, 64, 64⟩ : Impl.MlKem.Arm.Piece) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k
+  have hl := hF.l; have hk := hF.k
   have hpk := hF.lens
   refine ⟨fun pc hpc => ?_, pieceS hs rfl (by decide) (by decide) (by decide) (by decide)
     (by rcases hF.eta with ⟨_, hlen⟩ | ⟨_, hlen⟩ <;> lsep hF [hashLay, Lay.size, hF.sk, hlen, ite_true]) (.inr rfl)
@@ -950,9 +952,9 @@ theorem trPieces {p : Params} (hF : PFacts p) {STK : Nat} {σ s : State} (hs : S
     (by lsep hF [hashLay, Lay.size, hF.pk, ite_true]) (.inr rfl) fun h => absurd h (by decide)
 
 theorem trHash_ok {p : Params} (hF : PFacts p) {STK : Nat} {σ : State} {A : Nat → Poly} {S : Nat → IPoly}
-    {R : BitVec 32} {s : State} (h : KR p STK σ A S R (p.ℓ + p.k) p.ℓ p.k s) :
+    {R : BitVec 32} {s : State} (h : KR p STK σ A S R (p.ℓ + p.k) p.ℓ p.k 0 s) :
     WP isa (trHash p) s (KFin p STK σ) := by
-  have hkl := hF.kl; have hl := hF.l; have hk := hF.k
+  have hl := hF.l; have hk := hF.k
   have hs := h.kc.site
   obtain ⟨hin, hq⟩ := trPieces hF hs
   unfold trHash
@@ -998,7 +1000,8 @@ theorem epi_ok {p : Params} (hF : PFacts p) {STK : Nat} {σ s : State} (h : KFin
   have e4 : BitVec.setWidth 64 (σ.gpr .r2) = (lay p STK σ).A 4 0 := by
     simp only [Lay.A, add_ofNat_zero]; rfl
   rw [setWidth_append32, r0, h.r11, m', e3, e4, pk_bytes hF h, sk_bytes hF h htr]
-  exact Proof.MlDsa.KeyGen.outcome_keyGen (by have := hF.l; omega_arith) h.good
+  exact Proof.MlDsa.KeyGen.outcome_keyGen (by have := hF.l; omega_arith)
+    (by have := h.good; rwa [Nat.add_zero, Nat.mul_comm] at this)
 
 theorem ktaint7 {p : Params} {STK : Nat} {c : Prog isa} {hc : VG.Taint.Hint VG.Arm.taint.T}
     (h : (VG.Arm.taint.check (Taint.ofRegs [.r7]) c hc).isSome = true) : RelCT isa (KTwo p STK) c fun _ _ => True :=
@@ -1018,7 +1021,7 @@ variable {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : PFacts p) {
 include hP hF hS
 
 theorem rest_piece :
-    KPiece p STK (fun σ s => KSamp p STK σ (p.k * p.ℓ) (p.ℓ + p.k) s) (KFin p STK) (rest P p) := by
+    KPiece p STK (fun σ s => KSamp p STK σ (p.ℓ + p.k) s) (KFin p STK) (rest P p) := by
   unfold rest
   refine (copies_piece hF).seq (Piece.seq (J := KRx p STK (p.ℓ + p.k) 0 0) ?_
     (Piece.seq (J := KRx p STK (p.ℓ + p.k) p.ℓ 0) ?_ (Piece.seq (J := KRx p STK (p.ℓ + p.k) p.ℓ p.k) ?_
@@ -1037,8 +1040,8 @@ theorem keyGen_piece :
     KPiece p STK (fun σ s => s = σ)
       (fun σ s => Arm.target.abiPreserved σ s ∧ (Spec.MlDsa.keyGenContract p Arm.abi STK).post σ s)
       (keyGen P p) :=
-  (pro_piece hF (by omega_arith)).seq ((seeds_piece hF).seq ((sampA_piece hP hF hS).seq ((sampS_piece hP hF hS).seq
-    ((rest_piece hP hF hS).seq (epi_piece hF)))))
+  (pro_piece hF (by omega_arith)).seq ((seeds_piece hF).seq ((sampS_piece hP hF hS).seq
+    ((rest_piece hP hF hS).seq (epi_piece hF))))
 
 end
 

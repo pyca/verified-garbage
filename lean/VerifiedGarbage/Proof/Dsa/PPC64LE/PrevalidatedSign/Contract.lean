@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Bignum.FrameOutside
 public import VerifiedGarbage.Impl.Dsa.PPC64LE.Common
 public import VerifiedGarbage.Proof.Bignum.PPC64LE.Run
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 
 /-! ### `Dsa.PPC64LE.Sign.Front`, which this module and modules that import it used -/
 
@@ -101,7 +102,7 @@ theorem sloadS_ok (s : State) (h : InRegions (s.rd ++ s.wr) (stackArgAddr s 1) 8
   refine WP.keep _ ?_ (by decide)
   simp only [stackArgAddr, Nat.reduceMul, Nat.reduceAdd] at h
   have ea : exec (.addSp .r11 104) s = some (s.write .r11 (s.sp + BitVec.ofNat 64 104)) := by
-    simp [exec]
+    simp [reduceExec]
   prun [ea, h, BitVec.add_zero]
   rfl
 
@@ -148,7 +149,7 @@ theorem stail_ok {s : State} {S : Addr} (h21 : s.gpr .r21 = S)
       subst h21
       exact exec_std (by decide) hst
     have ea : ∀ v : State, exec (.addSp .r10 96) v = some (v.write .r10 (v.sp + BitVec.ofNat 64 96)) := by
-      intro v; simp [exec]
+      intro v; simp [reduceExec]
     have hv : (s.mem.writeW (S + BitVec.ofNat 64 hOut) (s.gpr .r3)).readW (s.sp + BitVec.ofNat 64 96) 64 =
         s.mem.readW (s.sp + BitVec.ofNat 64 96) 64 := Mem.readW_writeW_sep hsep (by decide)
     prun [BitVec.add_zero, es, ea, hld, hv]

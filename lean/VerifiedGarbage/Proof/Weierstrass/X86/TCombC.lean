@@ -51,10 +51,10 @@ theorem zC_pt {C : Curve} {P : Point C} {nc t s : Nat} {tbl S : List (List (Nat 
   · rename_i h; subst h; exact hDig_topF hT hS ht (by omega_using [hc]) hi B
   · exact hDig_ptF hT ht hc B i
 
-/-- The row to `esi`, from `esi = c + 2²² i`. -/
+/-- The row to `eax`, from `esi = c + 2²² i`. -/
 theorem rowC_ok (s : State) {nc c i : Nat} (hc : c < 256) (hi : i < 1024) (hnc : nc ≤ 256)
     (g : s.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr c i)) :
-    WP isa (hrowC nc) s fun t => t.gpr .esi = BitVec.ofNat 32 (rowC nc c i) ∧ CKeeps [.eax, .esi] s t := by
+    WP isa (hrowC nc) s fun t => t.gpr .eax = BitVec.ofNat 32 (rowC nc c i) ∧ CKeeps [.eax, .ecx] s t := by
   unfold hrowC
   refine WP.seq (WP.mono (hcIs_ok s (v := nc - 1) hc (by omega_arith) g) fun u ⟨zu, ku⟩ => ?_)
   obtain gu : u.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [ku.1 _ (by decide), g]
@@ -65,7 +65,7 @@ theorem rowC_ok (s : State) {nc c i : Nat} (hc : c < 256) (hi : i < 1024) (hnc :
       by simp only [RegUpd.mem_setReg, RegUpd.mem_arithFlags, RegUpd.mem_setFlags, ku.2.1],
       by simp only [RegUpd.rd_setReg, RegUpd.rd_arithFlags, RegUpd.rd_setFlags, ku.2.2.1],
       by simp only [RegUpd.wr_setReg, RegUpd.wr_arithFlags, RegUpd.wr_setFlags, ku.2.2.2]⟩
-    · rw [hctr_and hc, hctr_shr hc hi, rowC, ite_eq_left ht, ← BitVec.ofNat_add, ht]
+    · rw [hctr_and hc, hctr_shr hc hi, rowC, ite_eq_left ht, ← BitVec.ofNat_add, ht, Nat.add_comm]
     · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
       simp only [RegUpd.gpr_arithFlags, RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hr.1, hr.2, ite_false]
       exact ku.1 r (by simp only [List.mem_singleton]; exact hr.1)
@@ -77,8 +77,56 @@ theorem rowC_ok (s : State) {nc c i : Nat} (hc : c < 256) (hi : i < 1024) (hnc :
       by simp only [RegUpd.wr_setReg, RegUpd.wr_arithFlags, ku.2.2.2]⟩
     · rw [hctr_and hc, rowC, ite_eq_right ht]
     · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      simp only [RegUpd.gpr_arithFlags, RegUpd.gpr_setReg, hr.2]
+      simp only [RegUpd.gpr_arithFlags, RegUpd.gpr_setReg, hr.1]
       exact ku.1 r (by simp only [List.mem_singleton]; exact hr.1)
+
+/-- `selSetupE`: `selSetup_ok`'s, from the row in `eax`. -/
+theorem selSetupE_ok (K : TCombCfg) {s : State} {base : Addr} {size v j : Nat} {T : BitVec 32}
+    {dd : Nat} (hs : Scr s base size dd) (hptr : K.ptr + 4 ≤ size)
+    (hb : s.gpr .eax = BitVec.ofNat 32 v) (hrow : v * K.tblBytes % 2 ^ 32 = j * K.tblBytes % 2 ^ 32)
+    (hT : s.mem.readW (off base K.ptr) 32 = T) (htb : K.tblBytes < 2 ^ 32) :
+    WP isa (.block K.selSetupE) s fun t => t.gpr .edx = T + BitVec.ofNat 32 (j * K.tblBytes) ∧
+      CKeeps [.eax, .ecx, .edx] s t := by
+  have hea : (s.gpr .edi + BitVec.ofNat 32 K.ptr).setWidth 64 = off base K.ptr :=
+    hs.ea (d := K.ptr) (by omega_using [hptr])
+  have hread := hs.read hptr
+  apply WP.of_runBlock
+  simp only [TCombCfg.selSetupE, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
+    execAlu, execMul, State.load32, State.ea, sc, at_, hb, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
+    RegUpd.gpr_setFlags, RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg,
+    RegUpd.rd_setFlags, RegUpd.wr_setFlags, RegUpd.mem_setFlags, hea, hread, hT,
+    Option.map_some, Option.bind_some, ite_true, ite_false, reduceCtorEq,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
+  · congr 1
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_ofNat]
+    rw [Nat.mod_eq_of_lt htb, Nat.mod_mul_mod]
+    exact hrow
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, hr.1, hr.2.1, hr.2.2,
+      ite_false]
+
+/-- `selectE`: `selectWith_ok` for `selSetupE`. -/
+theorem selectE_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
+    (hn : 1 ≤ K.M.n ∧ K.M.n ≤ 12) (hH : K.H < 2 ^ 31) (htb : K.tblBytes < 2 ^ 32)
+    (hptr : K.ptr + 4 ≤ size) (hexy : K.E.y = K.E.x + 8 * K.M.n)
+    (hy : K.E.y + 8 * K.M.n ≤ size) (hz : K.E.z + 8 * K.M.n ≤ size)
+    (hxz : K.E.x + 16 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.E.x)
+    (hzero : K.zero + 8 * K.M.n ≤ size)
+    (h0xy : K.zero + 8 * K.M.n ≤ K.E.x ∨ K.E.x + 16 * K.M.n ≤ K.zero)
+    (h0z : K.zero + 8 * K.M.n ≤ K.E.z ∨ K.E.z + 8 * K.M.n ≤ K.zero)
+    (hone : K.one < 2 ^ (64 * K.M.n)) (h0 : wordsVal s.mem base K.zero K.M.n = 0)
+    {v j a : Nat} {T : BitVec 32} (hb : s.gpr .eax = BitVec.ofNat 32 v)
+    (hrow : v * K.tblBytes % 2 ^ 32 = j * K.tblBytes % 2 ^ 32) (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (ha : a ≤ K.H)
+    (hT : s.mem.readW (off base K.ptr) 32 = T)
+    (hreg : InRegions (s.rd ++ s.wr) ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64) K.tblBytes)
+    (hX : ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64).toNat + K.tblBytes ≤ 2 ^ 32)
+    (hout : ∀ d < K.tblBytes, size ≤ ofs base ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64 + BitVec.ofNat 64 d)) :
+    WP isa (.block K.selectE) s
+      (SelPost K base s a ((T + BitVec.ofNat 32 (j * K.tblBytes)).setWidth 64)) :=
+  selectWith_ok K hs hn hH htb hexy hy hz hxz hzero h0xy h0z hone h0 (selSetupE_ok K hs hptr hb hrow hT htb)
+    h8 ha hreg hX hout
 
 /-! ## The entry -/
 
@@ -139,17 +187,14 @@ theorem hentryC_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
     fun s₁ ⟨m₁, k₁⟩ => ?_)
   have hs₁ := hs.of_keeps k₁.keeps (by decide)
   have hx₁ : s₁.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [k₁.1 _ (by decide), hx]
-  -- `ebp = esi`, then the row `j` to `esi`.
-  refine WP.seq (wp_movS rfl fun s₁a u₁a _ => WP.block_nil ?_)
-  obtain hx₁a : s₁a.gpr .esi = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [u₁a.other _ (by decide), hx₁]
-  refine WP.seq (WP.mono (rowC_ok (nc := nc) s₁a hc8 hi10 (by omega_arith) hx₁a) fun s₁b ⟨gb, kb⟩ => ?_)
+  -- The row `j` to `eax`.
+  refine WP.seq (WP.mono (rowC_ok (nc := nc) s₁ hc8 hi10 (by omega_arith) hx₁) fun s₁b ⟨gb, kb⟩ => ?_)
   obtain hrows : rowC nc c i < nc + (st - 1) := by unfold rowC; split <;> omega_arith
-  have hs₁b : Scr s₁b base size _ := (hs₁.of_keeps (u₁a.keeps) (by decide) (by decide)).of_keeps kb.keeps
-    (by decide) (by decide)
+  have hs₁b : Scr s₁b base size _ := hs₁.of_keeps kb.keeps (by decide) (by decide)
   have m₁b : s₁b.gpr .ebx = BitVec.ofNat 32 (hIdx B K.w st c i + 1) := by
-    rw [kb.1 _ (by decide), u₁a.other _ (by decide), m₁]
-  have mm : s₁b.mem = s₁.mem := by rw [kb.2.1, u₁a.mem]
-  have rr : s₁b.rd ++ s₁b.wr = s₁.rd ++ s₁.wr := by rw [kb.2.2.1, kb.2.2.2, u₁a.rd, u₁a.wr]
+    rw [kb.1 _ (by decide), m₁]
+  have mm : s₁b.mem = s₁.mem := kb.2.1
+  have rr : s₁b.rd ++ s₁b.wr = s₁.rd ++ s₁.wr := by rw [kb.2.2.1, kb.2.2.2]
   have hidx := hIdx_lt B K.w st c i
   have hmag : hIdx B K.w st c i + 1 ≤ K.H := hidx
   have hlen := tcombWords_length (n := K.M.n) (R := 2 ^ (64 * K.M.n)) (p := C.p) (lenF hV.hamb hS4).1 (lenF hV.hamb hS4).2
@@ -192,16 +237,14 @@ theorem hentryC_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
     (K.E.y, 8 * K.M.n) (by simp [combW, combWs, TCombCfg.toComb])
   have h0z := combW_ro hL.comb (x := K.zero) (by simp [combRo, TCombCfg.toComb])
     (K.E.z, 8 * K.M.n) (by simp [combW, combWs, TCombCfg.toComb])
-  refine WP.seq (WP.mono (select_ok K hs₁b hnn (by omega_using [hHle]) (by have := hL.tbl; omega_using [this]) hL.ptr_le hexy hEy hEz
+  refine WP.seq (WP.mono (selectE_ok K hs₁b hnn (by omega_using [hHle]) (by have := hL.tbl; omega_using [this]) hL.ptr_le hexy hEy hEz
     (by
       have := ap (x := K.E.x) (y := K.E.z) (by tcomb_mem) (by tcomb_mem) (by nd_ne hnd)
       have := ap (x := K.E.y) (y := K.E.z) (by tcomb_mem) (by tcomb_mem) (by nd_ne hnd); omega_arith) hzl (by dsimp only [TCombCfg.toComb] at h0x h0y; omega_using [hexy, h0x, h0y]) h0z (Nat.lt_trans hV.one_lt hpn)
     (by rw [mm, k₁.2.1]; exact hz) gb rfl m₁b hmag (T := s.mem.readW (off base K.ptr) 32)
     (by rw [mm, k₁.2.1]) (by rw [haddr]; exact hreg) (by rw [haddr, haddrNat]; exact hbound)
-    (by rw [haddr]; exact tbl_out_at hout hbytes hrows)) fun s₂₀ S₂₀ => ?_)
+    (by rw [haddr]; exact tbl_out_at hout hbytes hrows)) fun s₂ S₂₀ => ?_)
   rw [haddr] at S₂₀
-  -- `esi` back from `ebp`.
-  refine WP.seq (wp_movS rfl fun s₂ u₂ _ => WP.block_nil ?_)
   obtain ⟨ex₂, ey₂, ez₂, k₂, U₂⟩ : wordsVal s₂.mem base K.E.x K.M.n = (if 1 ≤ hIdx B K.w st c i + 1 then
         wordsVal s₁b.mem (T + BitVec.ofNat 64 (rowC nc c i * K.tblBytes)) (16 * K.M.n * (hIdx B K.w st c i + 1 - 1))
           K.M.n else 0) ∧
@@ -209,20 +252,18 @@ theorem hentryC_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
         wordsVal s₁b.mem (T + BitVec.ofNat 64 (rowC nc c i * K.tblBytes))
           (16 * K.M.n * (hIdx B K.w st c i + 1 - 1) + 8 * K.M.n) K.M.n else K.one) ∧
       wordsVal s₂.mem base K.E.z K.M.n = (if 1 ≤ hIdx B K.w st c i + 1 then K.one else 0) ∧
-      Keeps [.eax, .ecx, .edx, .ebp] s₁ s₂ ∧
+      Keeps [.eax, .ecx, .edx] s₁ s₂ ∧
       Unch base [(K.E.x, 8 * K.M.n), (K.E.y, 8 * K.M.n), (K.E.z, 8 * K.M.n)] s₁.mem s₂.mem := by
-    refine ⟨by rw [u₂.mem]; exact S₂₀.x, by rw [u₂.mem]; exact S₂₀.y, by rw [u₂.mem]; exact S₂₀.z,
-      ⟨fun r hr => ?_, by rw [u₂.rd, S₂₀.keep.2.1, kb.2.2.1, u₁a.rd], by rw [u₂.wr, S₂₀.keep.2.2, kb.2.2.2, u₁a.wr]⟩,
-      by rw [u₂.mem, ← mm]; exact S₂₀.unch⟩
+    refine ⟨S₂₀.x, S₂₀.y, S₂₀.z,
+      ⟨fun r hr => ?_, by rw [S₂₀.keep.2.1, kb.2.2.1], by rw [S₂₀.keep.2.2, kb.2.2.2]⟩,
+      by rw [← mm]; exact S₂₀.unch⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨ra, rc, rd, rb⟩ := hr
-    by_cases he : r = .esi
-    · subst he; rw [u₂.gpr, S₂₀.keep.1 _ (by decide), kb.1 _ (by decide), u₁a.gpr, hx₁]
-    · have h1 : r ∉ [Reg.eax, .ecx, .edx] := by
-        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨ra, rc, rd⟩
-      have h2 : r ∉ [Reg.eax, .esi] := by
-        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨ra, he⟩
-      rw [u₂.other _ he, S₂₀.keep.1 _ h1, kb.1 _ h2, u₁a.other _ rb]
+    obtain ⟨ra, rc, rd⟩ := hr
+    have h1 : r ∉ [Reg.eax, .ecx, .edx] := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨ra, rc, rd⟩
+    have h2 : r ∉ [Reg.eax, .ecx] := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨ra, rc⟩
+    rw [S₂₀.keep.1 _ h1, kb.1 _ h2]
   rw [mm, k₁.2.1] at ex₂ ey₂
   rw [k₁.2.1] at U₂
   have h1 : 1 ≤ hIdx B K.w st c i + 1 := Nat.le_add_left 1 _
@@ -336,7 +377,7 @@ theorem hentryC_ok {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {size 
   refine ⟨⟨hs₄.of_keeps k₅ (by decide), ?_, ?_, ?_, ?_⟩, ?_⟩
   · exact (((((CKeeps.regs k₁).mono fun r hr => hcl r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h | h <;> simp [h])).trans (k₂.mono fun r hr => hcl r (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h | h <;> simp [h]))).trans
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h <;> simp [h]))).trans
       ⟨k₃.gpr, k₃.rd, k₃.wr⟩).trans ((CKeeps.regs k₄).mono fun r hr => hcl r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h <;> simp [h]))).trans
       (k₅.mono fun r hr => hcl r (by

@@ -24,7 +24,7 @@ expanded by `vg_mlkem1024_keygen_matrix`, so there is no decapsulation key check
 Their documentation is that of `Contract.lean` (`Params.encapsApi`, …), for
 `mlKem1024`.
 
-The working space `scratch` is 48 KiB, for the 16 entries of `Â` (the
+The working space `scratch` is 35.5 KiB, for the 16 entries of `Â` (the
 matrix is 4 × 4) besides what ML-KEM-768 needs, and on return each of its
 bytes is unchanged or zero; which of them it zeroes reveals nothing
 (`Zeroize.left`; `encapsOut`, …).
@@ -50,12 +50,12 @@ def checkEkContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (post := fun ek m _m' r => r = if ekCheck mlKem1024 (bytesAt m ek 1568) then 1 else 0)
     (stack := stack)
 
-/-- `vg_mlkem1024_encaps(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32`.
+/-- `vg_mlkem1024_encaps(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32`.
 `m` is the randomness; `scratch` is working space. -/
 def encapsSig : Sig where
   params := [("ek", .array false .u8 1568), ("m", .array false .u8 32),
     ("key", .array true .u8 32), ("ct", .array true .u8 1568),
-    ("scratch", .array true .u64 6144)]
+    ("scratch", .array true .u64 4544)]
   ret := some .u32
 
 /-- With the encapsulation key at `ek` and the 32 bytes of randomness at
@@ -70,7 +70,7 @@ def encapsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (post := fun ek msg key ct scratch m m' r =>
       Outcome (fun iters => encapsInternal mlKem1024 iters (bytesAt m ek 1568) (bytesAt m msg 32))
         r (bytesAt m' key 32, bytesAt m' ct 1568) ∧
-      Zeroize.scrubbed m m' scratch 49152)
+      Zeroize.scrubbed m m' scratch 36352)
     (writeArgs := true)
     (stack := stack)
     (leak := some fun ek _msg _key _ct _scratch m => leakRho (ekRho mlKem1024 (bytesAt m ek 1568)))
@@ -78,8 +78,8 @@ def encapsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
 /-- Two runs of `vg_mlkem1024_encaps` that agree on what is public and on the bytes
 of `scratch` on entry leave the same bytes in it. -/
 def encapsOut : PublicOut encapsSig where
-  given _ := fun _ek _msg _key _ct scratch m => Zeroize.left m scratch 49152
-  out _ := fun _ek _msg _key _ct scratch _m m' _r => Zeroize.left m' scratch 49152
+  given _ := fun _ek _msg _key _ct scratch m => Zeroize.left m scratch 36352
+  out _ := fun _ek _msg _key _ct scratch _m m' _r => Zeroize.left m' scratch 36352
 
 /-! ## The functions on every target -/
 

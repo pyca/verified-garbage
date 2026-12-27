@@ -134,6 +134,7 @@ structure VC (p : Params) (STK : Nat) (σ s : State) : Prop where
   sg : bytesAt s.mem ((vlay p STK σ).A 4 0) p.sigLen = sgOf p σ
   pre : VPre p STK σ
   s3 : s.gpr .s3 = vSel σ
+  s5 : s.gpr .s5 = vPk σ
   rows : bytesAt s.mem (vRows σ) (vRLen σ) = bytesAt σ.mem (vRows σ) (vRLen σ)
 
 theorem inputs_eq (p : Params) (STK : Nat) (σ : State) :
@@ -178,7 +179,8 @@ theorem VC.keep {p : Params} {STK : Nat} {σ s s' : State} (h : VC p STK σ s) {
       exact disjW hL (List.all_eq_true.mp h0 w hw') (.inl (by decide))
   refine ⟨h.site.kept hk, hk.rd.trans h.rd, hk.wr.trans h.wr, hk.sp.trans h.sp,
     fun r hr hs => (hk.cs r hr).trans (h.pres r hr hs), h.sav.keep hk.frame (by rw [saveR_vlay p STK σ]; exact hd),
-    ?_, ?_, ?_, h.pre, by rw [hk.cs .s3 (by decide)]; exact h.s3, ?_⟩
+    ?_, ?_, ?_, h.pre, by rw [hk.cs .s3 (by decide)]; exact h.s3,
+    by rw [hk.cs .s5 (by decide)]; exact h.s5, ?_⟩
   · rw [bytes_keepR hL hk.frame h2 hw (vfit hL 2 (by decide))]; exact h.pk
   · rw [bytes_keepR hL hk.frame h3 hw (by decide)]; exact h.mu
   · rw [bytes_keepR hL hk.frame h4 hw (vfit hL 4 (by decide))]; exact h.sg
@@ -217,18 +219,18 @@ theorem vpro_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 1168 ≤ STK) {
   have g7 : s₁.gpr .a4 = vRows σ := by rw [g₁]
   have g8 : s₁.gpr .a5 = σ.gpr .a5 := by rw [g₁]
   have hmv : WP isa (.block ([mov .s10 .a0, mov .s9 .a1, mov .s8 .a2, mov .s11 .a3, .li .s4 1] ++
-      [.li .t2 0, .sltu .t0 .t2 .a5, .sub .t0 .t2 .t0, .logic .and .s3 .a4 .t0])) s₁ fun s =>
+      [mov .s5 .a0, .li .t2 0, .sltu .t0 .t2 .a5, .sub .t0 .t2 .t0, .logic .and .s3 .a4 .t0])) s₁ fun s =>
       s.gpr .s10 = vPk σ ∧ s.gpr .s9 = vMu σ ∧ s.gpr .s8 = vSg σ ∧ s.gpr .s11 = vScr σ ∧
-      s.gpr .s4 = 1 ∧ s.gpr .s3 = vSel σ ∧ (∀ r ∈ preserved, r ∉ savedTop → s.gpr r = s₁.gpr r) ∧
+      s.gpr .s4 = 1 ∧ s.gpr .s3 = vSel σ ∧ s.gpr .s5 = vPk σ ∧ (∀ r ∈ preserved, r ∉ savedTop → s.gpr r = s₁.gpr r) ∧
       s.mem = s₁.mem ∧ s.rd = s₁.rd ∧ s.wr = s₁.wr ∧ s.sp = s₁.sp := by
     simp only [List.cons_append, List.nil_append]
     mrun [mov, g3, g4, g5, g6, g7, g8]
     refine ⟨rfl, CacheCopy.sel_eq _ _, fun r hr hs => ?_⟩
     simp only [savedTop, List.mem_cons, List.not_mem_nil, or_false, not_or] at hs
-    obtain ⟨a3, a4, -, -, -, a8, a9, a10, a11⟩ := hs
+    obtain ⟨a3, a4, a5, -, -, a8, a9, a10, a11⟩ := hs
     have t0 : r ≠ .t0 := fun e => by subst e; revert hr; decide
     have t2 : r ≠ .t2 := fun e => by subst e; revert hr; decide
-    simp only [a3, a4, a8, a9, a10, a11, t0, t2, ite_false]
+    simp only [a3, a4, a5, a8, a9, a10, a11, t0, t2, ite_false]
   have hin : ∀ {i l : Nat}, i = 2 ∨ i = 3 ∨ i = 4 → l = (vlay p STK σ).size i →
       bytesAt s₁.mem ((vlay p STK σ).A i 0) l = bytesAt σ.mem ((vlay p STK σ).A i 0) l := fun {i l} hi hl => by
     refine Proof.MlKem.bytesAt_frame fr (fun r hr => ?_) (by rw [hl]; exact vfit hL i (by omega_arith))
@@ -238,12 +240,12 @@ theorem vpro_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 1168 ≤ STK) {
     subst hl
     rcases hi with rfl | rfl | rfl <;> vsep hF [vlay, Lay.size]
   obtain ⟨ep, em, es⟩ := inputs_eq p STK σ
-  refine WP.mono hmv fun s ⟨g30, g29, g28, g31, g24, g19, cs, m, rd, wr, sp⟩ => ⟨⟨⟨hL, rfl, by decide, by decide,
+  refine WP.mono hmv fun s ⟨g30, g29, g28, g31, g24, g19, g5', cs, m, rd, wr, sp⟩ => ⟨⟨⟨hL, rfl, by decide, by decide,
     by rw [vlay_size0]; omega_arith, rfl, by rw [sp, sp₁]; rfl, hSTK, by rw [sp, sp₁]; exact hp.stk,
     by rw [sp, sp₁]; exact hp.al, hp.al_c, g31, g30, g29, g28,
     fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
     fun r hr hs => (cs r hr hs).trans (by rw [g₁]), by rw [m]; exact sav,
-    ?_, ?_, ?_, hp, g19, ?_⟩, g24⟩
+    ?_, ?_, ?_, hp, g19, g5', ?_⟩, g24⟩
   · show _ ∈ s.wr
     rw [wr, wr₁, hp.wr]
     simp only [vWb, List.mem_cons, List.not_mem_nil, or_false] at hi
@@ -357,7 +359,8 @@ theorem VC.regs2 {p : Params} {STK : Nat} {σ s s' : State} (h : VC p STK σ s) 
         fun e => by subst e; simp [savedTop] at hs⟩
       rw [hr.gpr r this.1 this.2]; exact h.pres r hp hs,
     by rw [hr.mem]; exact h.sav, by rw [hr.mem]; exact h.pk, by rw [hr.mem]; exact h.mu, by rw [hr.mem]; exact h.sg,
-    h.pre, by rw [hr.gpr .s3 (by decide) (by decide)]; exact h.s3, by rw [hr.mem]; exact h.rows⟩
+    h.pre, by rw [hr.gpr .s3 (by decide) (by decide)]; exact h.s3,
+    by rw [hr.gpr .s5 (by decide) (by decide)]; exact h.s5, by rw [hr.mem]; exact h.rows⟩
 
 /-! ## A branch on `s4` -/
 
@@ -1248,63 +1251,6 @@ theorem aOne_piece {r c : Nat} (hr : r < p.k) (hc : c < p.ℓ) :
       bytesAt x.mem ((vlay p STK σ).A 0 oSB) 32 = bytesAt y.mem ((vlay p STK σ).A 0 oSB) 32)
       (RelCT.exists_ fun σ => aOne_two hP hF hS hr hc σ) fun σ₁ _ _ _ _ _ pub ⟨_, _, _, _, h₁⟩ ⟨_, _, _, _, h₂⟩ =>
         ⟨σ₁, vc_twoL pub h₁.vc h₂.vc, by rw [h₁.rho, vlay_pub pub, h₂.rho, pub.2.2.2.2.2.1]⟩⟩
-
-omit hP hS in
-theorem restoreA_ok {r : Nat} (hr : r < p.k) {σ s : State} (h : KX p STK p.ℓ true r σ s) (h3 : s.gpr .s3 ≠ 0) :
-    WP isa (restoreA p r) s (KA p STK p.ℓ true r p.ℓ σ) := by
-  obtain ⟨A', cc, hh, R, h⟩ := h
-  have hk := hF.k; have hl := hF.l
-  have hv := h.vc
-  have hs := hv.site
-  have hp := hv.pre
-  have hsz := rows_size hF
-  obtain ⟨hsel, hlen, hrows⟩ := vsel_rows hv h3
-  have hoff := Proof.MlDsa.row_le (p := p) hr (i := 1) (n := p.ℓ) (by omega_using [])
-  unfold restoreA
-  refine WP.mono (CacheCopy.rowCopy_ok hs (c := vRows σ) (N := 1024 * (p.k * (p.ℓ + 1)))
-    (off := 1024 * ((p.ℓ + 1) * r + 1)) (o := oP 20) (len := 1024 * p.ℓ)
-    hsel (by rw [hv.rd, hp.rd, ← hlen]; simp) (by rw [← hlen]; exact hp.d_cx)
-    hoff (by omega_using [hoff, hsz])
-    (by rw [vlay_size0]; have := hF.scr; simp only [oP]; omega_using [this, hl])
-    (by simp only [oP]; omega_using [hl]) (by omega_using [hl])) fun s' ⟨k', hb⟩ => ?_
-  have h' := h.keep hF k' (by k5chks hF (Nat.le_of_lt hr) (Nat.zero_le _))
-  refine ⟨setR A' (Proof.MlDsa.Sign.aF VG.Spec.MlDsa.maxBounds.rejNTT ((pkOf p σ).take 32)) r, cc, hh, R,
-    h'.toKM.entries (nb := p.ℓ) (fun r' hr' s' => setR_ne (Nat.ne_of_lt hr')) (fun j hj => ?_), h'.s4, ?_⟩
-  · rw [setR_eq]
-    have hq := Proof.MlDsa.poly_of_copy (m := σ.mem) (src := vRows σ + BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r + 1))) (j := j)
-      (hb.trans (Proof.MlDsa.bytes_part (hlen ▸ hv.rows) hoff)) (by omega_using [hj])
-      (by rw [BitVec.add_assoc, ← BitVec.ofNat_add, ← Nat.mul_add]; exact hrows.mat r hr j hj)
-    have ea : aA p STK σ j = (vlay p STK σ).A 0 (oP 20) + BitVec.ofNat 64 (1024 * j) := by
-      simp only [Lay.A, BitVec.add_assoc, ← BitVec.ofNat_add, oP]
-      exact congrArg (fun x => (vlay p STK σ).ptr 0 + BitVec.ofNat 64 x)
-        (by show 8192 + 1024 * (20 + j) = _; omega_using [])
-    rw [ea]; exact hq
-  · obtain ⟨q, hq, hok, hbad⟩ := h.gd
-    refine ⟨q, hq, fun hq' => ⟨fun r' s' hs' hd => ?_, (hok hq').2⟩, fun hq' => (hbad hq').imp_left
-      fun ⟨r', s', hs', hd, hn⟩ => ⟨r', s', hs', by omega, hn⟩⟩
-    rcases (by omega : r' < r ∨ r' = r) with hd | rfl
-    · rw [setR_ne (Nat.ne_of_lt hd)]; exact (hok hq').1 r' s' hs' (.inl hd)
-    · rw [setR_eq]; exact ⟨_, hrows.some r' hr s' hs'⟩
-
-omit hP hS in
-theorem restoreA_piece {r : Nat} (hr : r < p.k) :
-    VPiece p STK (fun σ s => KX p STK p.ℓ true r σ s ∧ s.gpr .s3 ≠ 0) (KA p STK p.ℓ true r p.ℓ) (restoreA p r) := by
-  have hl := hF.l; have hsz := rows_size hF
-  have hoff := Proof.MlDsa.row_le (p := p) hr (i := 1) (n := p.ℓ) (by omega_using [])
-  exact ⟨fun σ s _ h => restoreA_ok hF hr h.1 h.2,
-    rel_of (CacheCopy.rowCopy_tr (by omega_using [hoff, hsz]) (by simp only [oP]; omega_using [hl])
-      (P := fun x y => x.sp = y.sp ∧ x.gpr .s3 = y.gpr .s3 ∧ x.gpr .s11 = y.gpr .s11) fun _ _ h => h)
-      fun σ₁ σ₂ x y _ _ pub ⟨⟨_, _, _, _, h₁⟩, _⟩ ⟨⟨_, _, _, _, h₂⟩, _⟩ => ⟨by rw [h₁.vc.sp, h₂.vc.sp, pub.1],
-        by rw [h₁.vc.s3, h₂.vc.s3, vSel_pub pub],
-        by rw [h₁.vc.site.s11, h₂.vc.site.s11, vlay_pub pub]⟩⟩
-
-theorem aRow_piece {r : Nat} (hr : r < p.k) :
-    VPiece p STK (KX p STK p.ℓ true r) (KA p STK p.ℓ true r p.ℓ) (aRow P p r) := by
-  refine CacheCopy.pieceIte (fun _ _ _ _ _ _ pub ⟨_, _, _, _, h₁⟩ ⟨_, _, _, _, h₂⟩ => by
-      rw [h₁.vc.s3, h₂.vc.s3, vSel_pub pub]) (restoreA_piece hF hr)
-    (Piece.mono (Piece.seqR (I := fun c => KA p STK p.ℓ true r c) p.ℓ 0
-      fun c _ hc => aOne_piece hP hF hS hr (by omega_using [hc])) (fun _ _ _ h => h.1) fun _ _ _ h => ?_)
-  rwa [Nat.zero_add] at h
 
 end
 

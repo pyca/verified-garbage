@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.Sha3.Contract
+public import VerifiedGarbage.TCB.Artifact
 import VerifiedGarbage.Proof.Sha3.Arm.Stream.Absorb
 import VerifiedGarbage.Proof.Sha3.Arm.Stream.Pad
 public import VerifiedGarbage.Spec.Sha3.Contract

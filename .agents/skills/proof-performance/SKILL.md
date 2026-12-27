@@ -251,9 +251,20 @@ Avoid these patterns (each has cost tens of seconds in one proof):
   Boolean or one conjunction, evaluated in one declaration, and take each
   function's from it (`stream_sides`, `Proof/Variants/MdHash/X86_64/`;
   `sd_all`, `Proof/MlDsa/AArch64/Scrub.lean`: the module's kernel time from
-  68 s to 10 s). Of literals it gains nothing, nor where the checks
+  68 s to 10 s), or as a structure with a field for each function, by
+  `lit_decide_all` (`LitHidden.lean`; `Sides`,
+  `Proof/MlDsa/RISCV64/Scrub.lean`: 42 functions, the module from 137 s to
+  20 s). Of literals it gains nothing, nor where the checks
   share code but not the term asked of each instruction (a mask that
   differs), and `taint_decide` of different taints does not share.
+* **A contract that can be met (`hsat`), on RISC-V and PowerPC:** give
+  `frame_sat` (`ppc_frame_sat`) the integer arguments that the precondition
+  fixes (`frame_sat [0, 10]`: a number of rounds in `a1`), which it
+  otherwise searches for, up to a tenth of a second for each it tries
+  (three quarters of the time of PBKDF2's module on RISC-V), and for a
+  large table of constants the proof of its length (`frame_sat tables
+  (tablesOk_one combWords_length (by decide))`), which the kernel otherwise
+  counts.
 * **Residue analyses of functions that run the same code:** a cipher's modes,
   or a hash's functions, reach the code they share in the same taint, its
   literal or not, so their analyses in one declaration are little more than
@@ -744,9 +755,15 @@ Avoid these patterns (each has cost tens of seconds in one proof):
   and `simp` spent up to half a second realizing them. Unfold a model's
   function on an instruction given by its constructor with its `dsimproc`
   (`reduceExec`, `reduceVOpEval`, `reduceInstrDst`, …,
-  `Proof/Framework/<ISA>/Reduce.lean`, built on `unfoldStep?` in
+  `Proof/Framework/<ISA>/Reduce.lean`; `reduceClobbers`, `reduceDstOf` and
+  `reduceVecLevel` for `Taint.clobbers`, `Taint.dstOf` and
+  `Instr.vecLevel` on x86-64, where `cases i <;> simp
+  [Taint.clobbers]` took 16 s, `X86_64/ReduceClobbers.lean`; all built on `unfoldStep?` in
   `Proof/Framework/UnfoldStep.lean`), which unfolds by definitional
   reduction and realizes nothing; for a function without one, add it there.
+  A frame's `push` or `pop` is `none` but for a few instructions: `cases
+  isPush h` (`isPop h`, `Proof/Framework/<ISA>/Reduce.lean`), of `h : isa.push i s = some s₁`, leaves
+  those, where `cases i` leaves every instruction to rule out (0.5 s).
   A module finds the equations that a module it imports (or that one passes
   on) has generated: `realize_eqns exec` in `Framework/<ISA>/Exec.lean`
   (`Contract.lean` defines the command, and generates those of `Sig.bufs`
@@ -758,3 +775,10 @@ Avoid these patterns (each has cost tens of seconds in one proof):
   the outer `match`, as an equation lemma does, but needs its argument to be
   a constructor: where a proof relies on `simp` unfolding a `match` it
   cannot reduce, keep the definition.
+  A proof about every instruction (`cases i <;> …`) in the framework, where
+  the function may be defined in the same file, unfolds it with `unfold_step
+  f at h ⊢`, and one about the state after `exec` is an `Ends R (exec i s)`,
+  which the tactic `ends` takes to `R` of the state each path ends in
+  without splitting hypotheses (`Proof/Framework/EveryInstr.lean`). Prove
+  one fact about all that an instruction keeps, and get the others from it
+  (`AArch64.exec_kept`, which four proofs by cases became).

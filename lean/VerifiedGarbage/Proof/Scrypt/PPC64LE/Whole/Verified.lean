@@ -47,6 +47,7 @@ meta import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Spec.Scrypt.Contract
 public import VerifiedGarbage.TCB.PPC64LE.Target
 public import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 meta import VerifiedGarbage.Spec.Scrypt.Contract
 meta import VerifiedGarbage.TCB.PPC64LE.Target
 meta import VerifiedGarbage.Proof.Framework.Contract
@@ -811,7 +812,7 @@ theorem arg_slot (s : State) (i : Nat) (hi : i < 5) :
   bv_omega
 
 theorem exec_addSp0 {s : State} {d : Reg} : exec (.addSp d 0) s = some (s.write d s.sp) := by
-  simp [exec]
+  simp [reduceExec]
 
 theorem add_ofNat_zero (x : BitVec 64) : x + BitVec.ofNat 64 0 = x := BitVec.add_zero x
 

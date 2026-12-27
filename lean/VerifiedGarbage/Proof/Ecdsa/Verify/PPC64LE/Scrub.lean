@@ -63,6 +63,17 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.P521.Lit
 import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.Secp256k1.Lit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
+import VerifiedGarbage.Proof.BrainpoolP224r1.PPC64LE.Comb
+import VerifiedGarbage.Proof.BrainpoolP256r1.PPC64LE.Comb
+import VerifiedGarbage.Proof.BrainpoolP320r1.PPC64LE.Comb
+import VerifiedGarbage.Proof.BrainpoolP384r1.PPC64LE.Comb
+import VerifiedGarbage.Proof.BrainpoolP512r1.PPC64LE.Comb
+import VerifiedGarbage.Proof.P224.PPC64LE.Comb
+import VerifiedGarbage.Proof.P256.PPC64LE.Comb
+import VerifiedGarbage.Proof.P384.PPC64LE.Comb
+import VerifiedGarbage.Proof.P521.PPC64LE.Comb
+import VerifiedGarbage.Proof.Secp256k1.PPC64LE.Comb
+import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Setup
 
 /-!
 # ECDSA verification on PPC64LE, without secret residue
@@ -114,7 +125,8 @@ theorem p224Verify_scrubbed (hL : Law Spec.P224.curve) (hI : Weierstrass.PPC64LE
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.P224.vK Spec.Ecdsa.P224.inst)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.P224.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.p224) (by decide)))
 
 /-- `Spec.Ecdsa.P256.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.p256Verify`) meets its contract in constant
@@ -130,7 +142,8 @@ theorem p256Verify_scrubbed (hL : Law Spec.P256.curve) (hI : Weierstrass.PPC64LE
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.vK Spec.Ecdsa.P256.inst)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.P256.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.p256) (by decide)))
 
 /-- `Spec.Ecdsa.P384.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.p384Verify`) meets its contract in constant
@@ -146,7 +159,8 @@ theorem p384Verify_scrubbed (hL : Law Spec.P384.curve) (hI : Weierstrass.PPC64LE
       [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.P384.vK Spec.Ecdsa.P384.inst)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.P384.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.p384) (by decide)))
 
 /-- `Spec.Ecdsa.P521.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.p521Verify`) meets its contract in constant
@@ -164,7 +178,8 @@ theorem p521Verify_scrubbed (hL : Law Spec.P521.curve) (hI : Weierstrass.PPC64LE
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.P521.vK Spec.Ecdsa.P521.inst
       Spec.Ecdsa.P521.scratchWords)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.P521.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.p521) (by decide)))
 
 /-- `Spec.Ecdsa.Secp256k1.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.secp256k1Verify`) meets its contract in
@@ -180,7 +195,8 @@ theorem secp256k1Verify_scrubbed (hL : Law Spec.Secp256k1.curve) (hI : Weierstra
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.Secp256k1.vK Spec.Ecdsa.Secp256k1.inst)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.Secp256k1.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.secp256k1) (by decide)))
 
 /-- `Spec.Ecdsa.BrainpoolP224r1.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp224r1Verify`) meets its contract in
@@ -196,7 +212,8 @@ theorem brainpoolp224r1Verify_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) (hI
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP224r1.vK Spec.Ecdsa.BrainpoolP224r1.inst)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.BrainpoolP224r1.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.brainpoolp224r1) (by decide)))
 
 /-- `Spec.Ecdsa.BrainpoolP256r1.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp256r1Verify`) meets its contract in
@@ -212,7 +229,8 @@ theorem brainpoolp256r1Verify_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) (hI
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP256r1.vK Spec.Ecdsa.BrainpoolP256r1.inst)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.BrainpoolP256r1.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.brainpoolp256r1) (by decide)))
 
 /-- `Spec.Ecdsa.BrainpoolP320r1.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp320r1Verify`) meets its contract in
@@ -228,7 +246,8 @@ theorem brainpoolp320r1Verify_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) (hI
       [.v0, .v1, .v2, .v3, .v4, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP320r1.vK Spec.Ecdsa.BrainpoolP320r1.inst)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.BrainpoolP320r1.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.brainpoolp320r1) (by decide)))
 
 /-- `Spec.Ecdsa.BrainpoolP384r1.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp384r1Verify`) meets its contract in
@@ -244,7 +263,8 @@ theorem brainpoolp384r1Verify_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hI
       [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP384r1.vK Spec.Ecdsa.BrainpoolP384r1.inst)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.BrainpoolP384r1.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.brainpoolp384r1) (by decide)))
 
 /-- `Spec.Ecdsa.BrainpoolP512r1.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp512r1Verify`) meets its contract in
@@ -260,6 +280,7 @@ theorem brainpoolp512r1Verify_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (hI
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP512r1.vK Spec.Ecdsa.BrainpoolP512r1.inst)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
+      Proof.BrainpoolP512r1.PPC64LE.comb_words_length (Proof.Ecdsa.PPC64LE.constTbl_length Impl.Ecdsa.PPC64LE.brainpoolp512r1) (by decide)))
 
 end VG.Proof.Ecdsa.Verify.PPC64LE.Scrub

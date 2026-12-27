@@ -27,15 +27,15 @@ theorem cmp16_ok {C W SP : BitVec 32} (L : Lay C W SP) {s : State} (E : Env C W 
     ∃ s', runBlock isa [.mov .ecx (slot slenO), .alu .cmp .ecx (imm 16)] s = some s' ∧
       s'.cf = some (decide (k < 16)) ∧ (∀ r, r ≠ .ecx → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
       s'.wr = s.wr := by
-  refine ⟨_, by crun [E.ebp, L.aW, E.perm.wR, hk], ?_, fun r h₁ => ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by crun [E.esi, L.aW, E.perm.wR, hk], ?_, fun r h₁ => ?_, ?_, ?_, ?_⟩
   · cmems [hk, toNat_ofNat32 hk32]; rfl
   · cregs []
   all_goals cmems []
 
 theorem CmacPre.of_eq {C W SP : BitVec 32} {R : Nat} {P : BitVec 32} {k : Nat} {s s' : State}
-    (h : CmacPre C W SP R P k s) (hbp : s'.gpr .ebp = s.gpr .ebp) (hsp : s'.gpr .esp = s.gpr .esp)
+    (h : CmacPre C W SP R P k s) (hbp : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp)
     (hm : s'.mem = s.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : CmacPre C W SP R P k s' :=
-  ⟨⟨by rw [hbp]; exact h.env.ebp, by rw [hsp]; exact h.env.esp, h.env.perm.of_eq hrd hwr⟩,
+  ⟨⟨by rw [hbp]; exact h.env.esi, by rw [hsp]; exact h.env.esp, h.env.perm.of_eq hrd hwr⟩,
     by rw [hm]; exact h.ctx, by rw [hm]; exact h.rounds, by rw [hm]; exact h.str, by rw [hm]; exact h.slen, h.k32,
     h.buf.of_eq hrd hwr⟩
 

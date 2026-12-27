@@ -174,25 +174,25 @@ vg_blowfish_cfb64_encrypt:
 	mov DWORD PTR [edi+40], eax
 	mov eax, DWORD PTR [edi+76]
 	mov DWORD PTR [edi+44], eax
-	mov ebp, edi
-	mov ebx, ebp
+	mov eax, edi
+	mov ebx, eax
 	add ebx, 40
-	mov DWORD PTR [ebp+32], ebx
-	mov ebx, DWORD PTR [ebp+32]
-	mov eax, DWORD PTR [ebx]
-	bswap eax
-	mov DWORD PTR [ebp+16], eax
-	mov eax, DWORD PTR [ebx+4]
-	bswap eax
-	mov DWORD PTR [ebp+20], eax
+	mov DWORD PTR [eax+32], ebx
+	mov ebx, DWORD PTR [eax+32]
+	mov ecx, DWORD PTR [ebx]
+	bswap ecx
+	mov DWORD PTR [eax+16], ecx
+	mov ecx, DWORD PTR [ebx+4]
+	bswap ecx
+	mov DWORD PTR [eax+20], ecx
 	call {vg_blowfish_encrypt_block}
-	mov eax, DWORD PTR [ebp+16]
-	bswap eax
-	mov DWORD PTR [ebp+40], eax
-	mov eax, DWORD PTR [ebp+20]
-	bswap eax
-	mov DWORD PTR [ebp+44], eax
-	mov edi, ebp
+	mov ecx, DWORD PTR [eax+16]
+	bswap ecx
+	mov DWORD PTR [eax+40], ecx
+	mov ecx, DWORD PTR [eax+20]
+	bswap ecx
+	mov DWORD PTR [eax+44], ecx
+	mov edi, eax
 	mov esi, DWORD PTR [edi+64]
 	mov edx, DWORD PTR [edi+68]
 	mov eax, DWORD PTR [esi]
@@ -946,25 +946,25 @@ vg_blowfish_cfb64_decrypt:
 	mov DWORD PTR [edi+40], eax
 	mov eax, DWORD PTR [edi+76]
 	mov DWORD PTR [edi+44], eax
-	mov ebp, edi
-	mov ebx, ebp
+	mov eax, edi
+	mov ebx, eax
 	add ebx, 40
-	mov DWORD PTR [ebp+32], ebx
-	mov ebx, DWORD PTR [ebp+32]
-	mov eax, DWORD PTR [ebx]
-	bswap eax
-	mov DWORD PTR [ebp+16], eax
-	mov eax, DWORD PTR [ebx+4]
-	bswap eax
-	mov DWORD PTR [ebp+20], eax
+	mov DWORD PTR [eax+32], ebx
+	mov ebx, DWORD PTR [eax+32]
+	mov ecx, DWORD PTR [ebx]
+	bswap ecx
+	mov DWORD PTR [eax+16], ecx
+	mov ecx, DWORD PTR [ebx+4]
+	bswap ecx
+	mov DWORD PTR [eax+20], ecx
 	call {vg_blowfish_encrypt_block}
-	mov eax, DWORD PTR [ebp+16]
-	bswap eax
-	mov DWORD PTR [ebp+40], eax
-	mov eax, DWORD PTR [ebp+20]
-	bswap eax
-	mov DWORD PTR [ebp+44], eax
-	mov edi, ebp
+	mov ecx, DWORD PTR [eax+16]
+	bswap ecx
+	mov DWORD PTR [eax+40], ecx
+	mov ecx, DWORD PTR [eax+20]
+	bswap ecx
+	mov DWORD PTR [eax+44], ecx
+	mov edi, eax
 	mov esi, DWORD PTR [edi+64]
 	mov edx, DWORD PTR [edi+68]
 	mov eax, DWORD PTR [esi]
@@ -1219,25 +1219,25 @@ vg_blowfish_cfb64_encrypt_final:
 	mov DWORD PTR [edi+40], eax
 	mov eax, DWORD PTR [edi+76]
 	mov DWORD PTR [edi+44], eax
-	mov ebp, edi
-	mov ebx, ebp
+	mov eax, edi
+	mov ebx, eax
 	add ebx, 40
-	mov DWORD PTR [ebp+32], ebx
-	mov ebx, DWORD PTR [ebp+32]
-	mov eax, DWORD PTR [ebx]
-	bswap eax
-	mov DWORD PTR [ebp+16], eax
-	mov eax, DWORD PTR [ebx+4]
-	bswap eax
-	mov DWORD PTR [ebp+20], eax
+	mov DWORD PTR [eax+32], ebx
+	mov ebx, DWORD PTR [eax+32]
+	mov ecx, DWORD PTR [ebx]
+	bswap ecx
+	mov DWORD PTR [eax+16], ecx
+	mov ecx, DWORD PTR [ebx+4]
+	bswap ecx
+	mov DWORD PTR [eax+20], ecx
 	call {vg_blowfish_encrypt_block}
-	mov eax, DWORD PTR [ebp+16]
-	bswap eax
-	mov DWORD PTR [ebp+40], eax
-	mov eax, DWORD PTR [ebp+20]
-	bswap eax
-	mov DWORD PTR [ebp+44], eax
-	mov edi, ebp
+	mov ecx, DWORD PTR [eax+16]
+	bswap ecx
+	mov DWORD PTR [eax+40], ecx
+	mov ecx, DWORD PTR [eax+20]
+	bswap ecx
+	mov DWORD PTR [eax+44], ecx
+	mov edi, eax
 	mov esi, DWORD PTR [edi+64]
 	mov edx, DWORD PTR [edi+68]
 	cmp edx, 8
@@ -1514,25 +1514,25 @@ vg_blowfish_cfb64_decrypt_final:
 	mov DWORD PTR [edi+40], eax
 	mov eax, DWORD PTR [edi+76]
 	mov DWORD PTR [edi+44], eax
-	mov ebp, edi
-	mov ebx, ebp
+	mov eax, edi
+	mov ebx, eax
 	add ebx, 40
-	mov DWORD PTR [ebp+32], ebx
-	mov ebx, DWORD PTR [ebp+32]
-	mov eax, DWORD PTR [ebx]
-	bswap eax
-	mov DWORD PTR [ebp+16], eax
-	mov eax, DWORD PTR [ebx+4]
-	bswap eax
-	mov DWORD PTR [ebp+20], eax
+	mov DWORD PTR [eax+32], ebx
+	mov ebx, DWORD PTR [eax+32]
+	mov ecx, DWORD PTR [ebx]
+	bswap ecx
+	mov DWORD PTR [eax+16], ecx
+	mov ecx, DWORD PTR [ebx+4]
+	bswap ecx
+	mov DWORD PTR [eax+20], ecx
 	call {vg_blowfish_encrypt_block}
-	mov eax, DWORD PTR [ebp+16]
-	bswap eax
-	mov DWORD PTR [ebp+40], eax
-	mov eax, DWORD PTR [ebp+20]
-	bswap eax
-	mov DWORD PTR [ebp+44], eax
-	mov edi, ebp
+	mov ecx, DWORD PTR [eax+16]
+	bswap ecx
+	mov DWORD PTR [eax+40], ecx
+	mov ecx, DWORD PTR [eax+20]
+	bswap ecx
+	mov DWORD PTR [eax+44], ecx
+	mov edi, eax
 	mov esi, DWORD PTR [edi+64]
 	mov edx, DWORD PTR [edi+68]
 	cmp edx, 8

@@ -58,13 +58,16 @@ theorem Words.update {s s' : State} {v : Spec.Rc2.State} (h : Words s v) {i : Na
 /-! ## MIX's arithmetic, and its inverse -/
 
 /-- What the rounds need of a state: the schedule at EDI, and the 8 bytes of
-scratch `keyLookup` writes, at EBP + 48. -/
+scratch `keyLookup` writes, at 48 in the working space, whose address is the
+third stack argument. -/
 structure RoundEnv (s : State) : Prop where
-  scratchFit : (s.gpr .ebp).toNat + 256 ≤ 2 ^ 32
+  scratchFit : (arg s 2).toNat + 256 ≤ 2 ^ 32
   keyFit : (s.gpr .edi).toNat + 128 ≤ 2 ^ 32
   keyAll : InRegions (s.rd ++ s.wr) (addr32 (s.gpr .edi)) 128
-  laneWrite : InRegions s.wr (addr (s.gpr .ebp) 48) 8
-  keySep : (Region.mk (addr32 (s.gpr .edi)) 128).Disjoint ⟨addr (s.gpr .ebp) 48, 8⟩
+  laneWrite : InRegions s.wr (addr (arg s 2) 48) 8
+  keySep : (Region.mk (addr32 (s.gpr .edi)) 128).Disjoint ⟨addr (arg s 2) 48, 8⟩
+  argRead : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 12) 4
+  argSep : (Region.mk (addr (s.gpr .esp) 12) 4).Disjoint ⟨addr (arg s 2) 48, 8⟩
 
 /-- The schedule at EDI. -/
 def schedule (s : State) : Spec.Rc2.Schedule := Spec.Rc2.scheduleAt s.mem (addr32 (s.gpr .edi))
@@ -73,28 +76,39 @@ structure RoundFrame (s₀ s : State) : Prop where
   reg : ∀ r, r ∉ roundWrites → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  mem : Frame [⟨addr (s₀.gpr .ebp) 48, 8⟩] s₀.mem s.mem
+  mem : Frame [⟨addr (arg s₀ 2) 48, 8⟩] s₀.mem s.mem
+  scratch : arg s 2 = arg s₀ 2
 
 theorem RoundFrame.refl (s : State) : RoundFrame s s :=
-  ⟨fun _ _ => rfl, rfl, rfl, Frame.refl _ _⟩
+  ⟨fun _ _ => rfl, rfl, rfl, Frame.refl _ _, rfl⟩
 
 theorem RoundFrame.trans {s₀ s₁ s₂ : State} (h₁ : RoundFrame s₀ s₁) (h₂ : RoundFrame s₁ s₂) :
     RoundFrame s₀ s₂ := by
   refine ⟨fun r hr => (h₂.reg r hr).trans (h₁.reg r hr), h₂.rd.trans h₁.rd,
-    h₂.wr.trans h₁.wr, ?_⟩
+    h₂.wr.trans h₁.wr, ?_, h₂.scratch.trans h₁.scratch⟩
   have frame := h₂.mem
-  rw [h₁.reg .ebp (by decide)] at frame
+  rw [h₁.scratch] at frame
   exact h₁.mem.trans frame
 
 theorem RoundFrame.env {s s' : State} (h : RoundFrame s s') (env : RoundEnv s) : RoundEnv s' := by
-  have hb := h.reg .ebp (by decide)
+  have hb := h.scratch
   have hd := h.reg .edi (by decide)
+  have hs := h.reg .esp (by decide)
   constructor
   · rw [hb]; exact env.scratchFit
   · rw [hd]; exact env.keyFit
   · rw [h.rd, h.wr, hd]; exact env.keyAll
   · rw [h.wr, hb]; exact env.laneWrite
   · rw [hd, hb]; exact env.keySep
+  · rw [h.rd, h.wr, hs]; exact env.argRead
+  · rw [hs, hb]; exact env.argSep
+
+/-- The working space's address is kept by a change of only its bytes 48–55. -/
+theorem scratch_of_frame {s s' : State} (env : RoundEnv s) (f : Frame [⟨addr (arg s 2) 48, 8⟩] s.mem s'.mem)
+    (sp : s'.gpr .esp = s.gpr .esp) : arg s' 2 = arg s 2 := by
+  change s'.mem.readW (addr (s'.gpr .esp) 12) 32 = s.mem.readW (addr (s.gpr .esp) 12) 32
+  rw [sp]
+  exact f.readW (Region.contains_self _ _) (by simpa using env.argSep) (by decide)
 
 theorem RoundFrame.schedule {s s' : State} (h : RoundFrame s s') (env : RoundEnv s) :
     schedule s' = schedule s := by
@@ -104,8 +118,10 @@ theorem RoundFrame.schedule {s s' : State} (h : RoundFrame s s') (env : RoundEnv
 
 theorem RoundFrame.of_keep {s s' : State} {rs : List Reg} (h : Keep rs s s') (hs : ∀ r ∈ rs, r ∈ roundWrites) :
     RoundFrame s s' := by
-  refine ⟨(h.weaken hs).reg, h.rd, h.wr, ?_⟩
-  rw [h.mem]; exact Frame.refl _ _
+  refine ⟨(h.weaken hs).reg, h.rd, h.wr, ?_, ?_⟩
+  · rw [h.mem]; exact Frame.refl _ _
+  · change s'.mem.readW (addr (s'.gpr .esp) 12) 32 = s.mem.readW (addr (s.gpr .esp) 12) 32
+    rw [h.mem, (h.weaken hs).reg .esp (by decide)]
 
 theorem mixRegs_round (i : Nat) : ∀ r ∈ [wordReg i, Reg.esi], r ∈ roundWrites := by
   intro r hr
@@ -307,9 +323,10 @@ theorem mash_ok (d : Spec.Rc2.Direction) (s : State) (v : Spec.Rc2.State)
     (hv : Words s v) (env : RoundEnv s) (i : Nat) (hi : i < 4) :
     WP isa (.block (mash d i)) s (fun s' => Words s' (mashSpec d (schedule s) i v) ∧ RoundFrame s s') := by
   rw [mash, WP.block_append_iff]
-  apply WP.mono (keyLookup_ok s (wordReg (i + 3)) env.keyFit env.keyAll env.laneWrite)
+  apply WP.mono (keyLookup_ok s (wordReg (i + 3)) env.keyFit env.keyAll env.argRead rfl env.laneWrite)
   intro s₁ ⟨h₁, g₁, rd₁, wr₁, m₁⟩
-  have f₁ : RoundFrame s s₁ := ⟨fun r hr => g₁ r (by rintro rfl; exact hr (by decide)), rd₁, wr₁, m₁⟩
+  have f₁ : RoundFrame s s₁ := ⟨fun r hr => g₁ r (by rintro rfl; exact hr (by decide)), rd₁, wr₁, m₁,
+    scratch_of_frame env m₁ (g₁ .esp (by decide))⟩
   obtain ⟨s₂, run₂, out₂, keep₂⟩ := adjust_ok (d == .decrypt) s₁ (wordReg i)
   refine WP.of_runBlock ⟨s₂, run₂, ?_, f₁.trans (RoundFrame.of_keep keep₂ (by
     intro r hr; rw [List.mem_singleton] at hr; subst hr; exact wordReg_round i))⟩
@@ -462,7 +479,7 @@ theorem blockLoad_ok (s : State) (fit : (s.gpr .esi).toNat + 8 ≤ 2 ^ 32)
     · rw [read32_hi, Offset.add_add]
     · exact read32_lo _ _
     · rw [read32_hi, Offset.add_add]
-  · refine ⟨fun r hr => ?_, rfl, rfl, Frame.refl _ _⟩
+  · refine ⟨fun r hr => ?_, rfl, rfl, Frame.refl _ _, rfl⟩
     simp only [roundWrites, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [gpr_setReg, gpr_setFlags, hr, ite_false]
 
@@ -550,29 +567,22 @@ theorem arguments_frame (count : Nat) {s s' : State} {rs : List Region}
 
 theorem pinBlock_ok (s : State)
     (key : InRegions (s.rd ++ s.wr) (argAddr s 0) 4) (data : InRegions (s.rd ++ s.wr) (argAddr s 1) 4) :
-    ∃ s', runBlock isa [rr .ebp .eax, .mov .edi (.mem (memOp .esp 4)), .mov .esi (.mem (memOp .esp 8))] s = some s' ∧
-      s'.gpr .ebp = s.gpr .eax ∧ s'.gpr .edi = arg s 0 ∧ s'.gpr .esi = arg s 1 ∧ Keep [.ebp, .edi, .esi] s s' := by
+    ∃ s', runBlock isa [.mov .edi (.mem (memOp .esp 4)), .mov .esi (.mem (memOp .esp 8))] s = some s' ∧
+      s'.gpr .edi = arg s 0 ∧ s'.gpr .esi = arg s 1 ∧ Keep [.edi, .esi] s s' := by
   simp only [argAddr, Nat.reduceMul, Nat.reduceAdd, Nat.mul_zero, Nat.add_zero] at key data
   refine ⟨_, by
-    simp only [reduceCtorEq, ↓reduceIte, rr, memOp, State.ea, runBlock_cons,
+    simp only [reduceCtorEq, ↓reduceIte, memOp, State.ea, runBlock_cons,
       runStep_some, runBlock_nil, exec, readSrc, State.load32, Option.map_some,
       gpr_setReg, mem_setReg, rd_setReg, wr_setReg, key, data]
     rfl, ?_⟩
-  refine ⟨?_, ?_, rfl, ?_⟩
-  · simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]
+  refine ⟨?_, rfl, ?_⟩
   · simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]; rfl
   · constructor
     · intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      simp only [gpr_setReg, hr.1, hr.2.1, hr.2.2, ite_false]
+      simp only [gpr_setReg, hr.1, hr.2, ite_false]
     · rfl
     · rfl
     · rfl
-
-theorem blockScratchBase_ok (s : State) :
-    ∃ s', runBlock isa [rr .eax .ebp] s = some s' ∧
-      s'.gpr .eax = s.gpr .ebp ∧ Keep [.eax] s s' := by
-  refine ⟨s.setReg .eax (s.gpr .ebp), rfl, rfl, ?_⟩
-  exact ⟨fun r hr => gpr_setReg_of_ne _ _ (by simpa using hr), rfl, rfl, rfl⟩
 
 end VG.Proof.Rc2.X86

@@ -943,7 +943,7 @@ def satState : State where
   sp := 0x8000
   mem _ := 0
   rd := [⟨0x1000, 1184⟩, ⟨0x2000, 32⟩]
-  wr := [⟨0x3000, 32⟩, ⟨0x4000, 1088⟩, ⟨0x10000, 32768⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x4000, 1088⟩, ⟨0x10000, 26624⟩]
 
 theorem verified :
     Verified PPC64LE.target Impl.MlKem.PPC64LE.encaps (Proof.MlKem.Scrubbed.encapsBodyContract PPC64LE.abi 48) := by
@@ -1112,7 +1112,7 @@ theorem verifiedH :
       unfold leakRho at hl
       exact (List.map_inj_right (fun x y (e : x.toNat = y.toNat) => BitVec.eq_of_toNat_eq e)).mp hl
     exact (all_ctH ⟨hq₁, hq₂, hsp, g3, g4, g5, g6, g7, g8, hr⟩ s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
-  · refine ⟨satStateH 1184 1088 32768, ?_⟩
+  · refine ⟨satStateH 1184 1088 26624, ?_⟩
     sig_apply_check
     · decide +kernel
     · sig_reduce [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, PPC64LE.abi,

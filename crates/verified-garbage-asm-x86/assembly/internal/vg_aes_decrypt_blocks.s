@@ -250,24 +250,24 @@ vg_aes_decrypt_blocks:
 21:
 	jne 20b
 	mov ebx, DWORD PTR [esp+12]
-	mov ebp, DWORD PTR [esp+16]
-	test ebp, ebp
+	mov edx, DWORD PTR [esp+16]
+	test edx, edx
 	je 22f
 23:
 	mov esi, ebx
-	mov edx, edi
-	cmp ebp, 8
+	mov eax, edi
+	cmp edx, 8
 	jae 24f
-	mov ecx, ebp
+	mov ecx, edx
 	jmp 25f
 24:
 	mov ecx, 8
 25:
 26:
 	movdqu xmm0, XMMWORD PTR [esi]
-	movdqu XMMWORD PTR [edx], xmm0
+	movdqu XMMWORD PTR [eax], xmm0
 	add esi, 16
-	add edx, 16
+	add eax, 16
 	sub ecx, 1
 	jne 26b
 	mov eax, edi
@@ -1620,23 +1620,23 @@ vg_aes_decrypt_blocks:
 	movdqu XMMWORD PTR [edi+80], xmm1
 	movdqu XMMWORD PTR [edi+96], xmm2
 	movdqu XMMWORD PTR [edi+112], xmm3
-	mov edx, edi
-	cmp ebp, 8
+	mov eax, edi
+	cmp edx, 8
 	jae 29f
-	mov ecx, ebp
+	mov ecx, edx
 	jmp 210f
 29:
 	mov ecx, 8
 210:
-	sub ebp, ecx
+	sub edx, ecx
 211:
-	movdqu xmm0, XMMWORD PTR [edx]
+	movdqu xmm0, XMMWORD PTR [eax]
 	movdqu XMMWORD PTR [ebx], xmm0
-	add edx, 16
+	add eax, 16
 	add ebx, 16
 	sub ecx, 1
 	jne 211b
-	test ebp, ebp
+	test edx, edx
 	jne 23b
 22:
 	mov ebx, DWORD PTR [edi+304]

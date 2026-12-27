@@ -674,7 +674,6 @@ end
 
 end
 
-
 /-!
 # RSASSA-PSS on AArch64 with the tables of `vs`: the contracts are satisfiable
 
@@ -799,109 +798,7 @@ theorem withTabs_heldG (s : State) (vs : List MdHash) (w : MdHash) :
 
 /-! ## Signing -/
 
-/-- A state meeting signing's precondition but for the tables: a 512-bit
-modulus, one-byte `e`, primes, exponents and `qInv`, a digest of `dl` bytes,
-an empty salt, a working space of 2080 words, the stack arguments at
-`0x10000`, and the tables' addresses `0x300000` and `0x300100`. -/
-def signSatBase (dl : Nat) : State where
-  gpr r := match r with
-    | .x0 => 0x1000 | .x1 => 64 | .x2 => 0x2000 | .x3 => 64 | .x4 => 0x3000 | .x5 => 1 | .x6 => 0x4100
-    | .x7 => 1 | _ => 0
-  sp := 0x10000
-  mem a := bif Nat.beq a.toNat 0x10001 then 0x42 else bif Nat.beq a.toNat 0x10008 then 1
-    else bif Nat.beq a.toNat 0x10011 then 0x43 else bif Nat.beq a.toNat 0x10018 then 1
-    else bif Nat.beq a.toNat 0x10021 then 0x44 else bif Nat.beq a.toNat 0x10028 then 1
-    else bif Nat.beq a.toNat 0x10031 then 0x45 else bif Nat.beq a.toNat 0x10038 then 1
-    else bif Nat.beq a.toNat 0x10041 then 0x46 else bif Nat.beq a.toNat 0x10048 then BitVec.ofNat 8 dl
-    else bif Nat.beq a.toNat 0x10051 then 0x47 else bif Nat.beq a.toNat 0x10062 then 0x02
-    else bif Nat.beq a.toNat 0x10068 then 0x20 else bif Nat.beq a.toNat 0x10069 then 0x08
-    else bif Nat.beq a.toNat 0x10072 then 0x30 else bif Nat.beq a.toNat 0x10079 then 0x01
-    else bif Nat.beq a.toNat 0x1007A then 0x30 else 0
-  rd := [⟨0x2000, 64⟩, ⟨0x3000, 1⟩, ⟨0x4100, 1⟩, ⟨0x4200, 1⟩, ⟨0x4300, 1⟩, ⟨0x4400, 1⟩, ⟨0x4500, 1⟩,
-    ⟨0x4600, dl⟩, ⟨0x4700, 0⟩, ⟨0x300000, 88⟩, ⟨0x300100, 88⟩, ⟨0x10000, 128⟩]
-  wr := [⟨0x1000, 64⟩, ⟨0x20000, 2080 * 8⟩]
-
 variable {vs : List MdHash}
-
-theorem signSat_args (dl : Nat) : ∀ j < 16, (stackArgAddr (signSatBase dl) j).toNat + 8 ≤ 0x300000 := fun j hj => by
-  have c0 : (65536 : Addr).toNat = 65536 := rfl
-  simp only [stackArgAddr, signSatBase, BitVec.toNat_add, BitVec.toNat_ofNat]
-  omega
-
-/-- The stack arguments of `signSatBase dl`. -/
-def signArgs (dl : Nat) : Nat → BitVec 64
-  | 0 => 0x4200 | 1 => 1 | 2 => 0x4300 | 3 => 1 | 4 => 0x4400 | 5 => 1 | 6 => 0x4500 | 7 => 1
-  | 8 => 0x4600 | 9 => BitVec.ofNat 64 dl | 10 => 0x4700 | 11 => 0 | 12 => 0x20000 | 13 => 2080
-  | 14 => 0x300000 | _ => 0x300100
-
-/-- Signing's precondition, from the facts of a state. -/
-theorem sign_pre_of {tsH tsG : List FnTable} {dl : Nat} (hdl : dl ≤ 64) {s : State}
-    (hg : s.gpr = (signSatBase dl).gpr) (hsp : s.sp = 0x10000) (ha : ∀ j < 16, stackArg s j = signArgs dl j)
-    (hrd : s.rd = (signSatBase dl).rd) (hwr : s.wr = (signSatBase dl).wr)
-    (hH : ∃ T ∈ tsH, Abi.tableHeld 64 s.mem 0x300000 (FnTable.words isa s T))
-    (hG : ∃ T ∈ tsG, Abi.tableHeld 64 s.mem 0x300100 (FnTable.words isa s T))
-    (hsy : ((tsH.map (·.fns)).flatten ++ (tsG.map (·.fns)).flatten).Pairwise fun f g => f ≠ g → s.syms f ≠ s.syms g)
-    (hd : Spec.RsaPss.digestLenOk 64 s.mem 0x300000 (BitVec.ofNat 64 dl)) :
-    (Spec.RsaPss.signMdTableContract (Sgn.signAbi tsH tsG) (Sgn.stk 3248)).pre s := by
-  rw [show Sgn.stk 3248 = 3583 + 1 from rfl]
-  sig_pre [Spec.RsaPss.signMdTableContract, Spec.RsaPss.signMdTableSig, Spec.MdHashTable.param,
-    Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords,
-    Abi.withTables, Sig.wordIndex, abi, argRegs, List.append_eq, _root_.List.range, _root_.List.range.loop]
-  have hdl' : (BitVec.ofNat 64 dl).toNat = dl := by rw [BitVec.toNat_ofNat]; omega_using [hdl]
-  have hA : ∀ j, stackArgAddr s j = 0x10000 + BitVec.ofNat 64 (8 * j) := fun j => by
-    simp only [stackArgAddr, hsp]
-  simp only [ha 0 (by decide), ha 1 (by decide), ha 2 (by decide), ha 3 (by decide), ha 4 (by decide),
-    ha 5 (by decide), ha 6 (by decide), ha 7 (by decide), ha 8 (by decide), ha 9 (by decide), ha 10 (by decide),
-    ha 11 (by decide), ha 12 (by decide), ha 13 (by decide), ha 14 (by decide), ha 15 (by decide), hg, hsp, hrd,
-    hwr, hA, signArgs]
-  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ,
-    List.getD_cons_zero, Option.some.injEq, exists_eq_left']
-  sig_pre [Spec.RsaPss.signMdTableContract, Spec.RsaPss.signMdTableSig, Spec.MdHashTable.param,
-    Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords,
-    Abi.withTables, Sig.wordIndex, abi, argRegs, List.append_eq, _root_.List.range, _root_.List.range.loop]
-  sig_and_intros
-  all_goals first
-    | with_reducible assumption
-    | exact Region.disjoint_of_sep (by decide)
-    | decide
-    | (simp only [Spec.Rsa.lenValid]; decide)
-    | (rw [hdl']; apply Region.disjoint_of_sep; simp [Region.sep]; omega_using [hdl])
-    | (rw [hdl']; rfl)
-    | (rw [hdl']; simp; omega_using [hdl])
-    | (simp; omega)
-
-theorem sign_sat_of {w : MdHash} (hw : w ∈ vs) (hl : (allNames vs).length < 2 ^ 32) {dl : Nat} (hdl : dl ≤ 64)
-    (hlen : w.mgf.G.len = dl) (hb : ∀ j < 16, stackArg (signSatBase dl) j = signArgs dl j) :
-    (Sgn.signCK vs 3248).pre (withTabs (signSatBase dl) vs w) :=
-  sign_pre_of hdl rfl rfl (fun j hj => (withTabs_arg _ vs w (signSat_args dl j hj)).trans (hb j hj)) rfl rfl
-    ⟨_, List.mem_map_of_mem hw, withTabs_heldH _ vs w⟩ ⟨_, List.mem_map_of_mem hw, withTabs_heldG _ vs w⟩
-    (symsOf_distinct hl) fun H hH => by
-      have hA := MdHashTable.AArch64.hashAt_tableOf
-        (MdHashTable.AArch64.held_tableOf (withTabs_heldH (signSatBase dl) vs w)).2.2.2.1
-      cases hH.symm.trans hA
-      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hdl]), hlen]
-
-theorem signSat_b16 : ∀ j < 16, stackArg (signSatBase 16) j = signArgs 16 j := by decide
-theorem signSat_b20 : ∀ j < 16, stackArg (signSatBase 20) j = signArgs 20 j := by decide
-theorem signSat_b28 : ∀ j < 16, stackArg (signSatBase 28) j = signArgs 28 j := by decide
-theorem signSat_b32 : ∀ j < 16, stackArg (signSatBase 32) j = signArgs 32 j := by decide
-theorem signSat_b48 : ∀ j < 16, stackArg (signSatBase 48) j = signArgs 48 j := by decide
-theorem signSat_b64 : ∀ j < 16, stackArg (signSatBase 64) j = signArgs 64 j := by decide
-
-theorem sign_sat (hok : OK vs) : ∃ s, (Sgn.signCK vs 3248).pre s := by
-  obtain ⟨w, hw, -⟩ := hok.2.2.2.1 0 (by decide)
-  have hl := hok.2.2.2.2.1
-  have hm := w.mgf.mem
-  simp only [Pbkdf2.Md.AArch64.mdHashes, List.mem_cons, List.not_mem_nil, or_false] at hm
-  rcases hm with e | e | e | e | e | e | e | e
-  · exact ⟨_, sign_sat_of hw hl (by decide) (by rw [e]; rfl) signSat_b16⟩
-  · exact ⟨_, sign_sat_of hw hl (by decide) (by rw [e]; rfl) signSat_b20⟩
-  · exact ⟨_, sign_sat_of hw hl (by decide) (by rw [e]; rfl) signSat_b28⟩
-  · exact ⟨_, sign_sat_of hw hl (by decide) (by rw [e]; rfl) signSat_b32⟩
-  · exact ⟨_, sign_sat_of hw hl (by decide) (by rw [e]; rfl) signSat_b48⟩
-  · exact ⟨_, sign_sat_of hw hl (by decide) (by rw [e]; rfl) signSat_b64⟩
-  · exact ⟨_, sign_sat_of hw hl (by decide) (by rw [e]; rfl) signSat_b28⟩
-  · exact ⟨_, sign_sat_of hw hl (by decide) (by rw [e]; rfl) signSat_b32⟩
 
 /-! ## Verification with a precomputed key -/
 
@@ -1143,17 +1040,6 @@ theorem signP_sat (hok : OK vs) : ∃ s, (Sgn.signPCK vs 3472).pre s := by
   · exact ⟨_, signP_sat_of hw hl (by decide) (by rw [e]; rfl) signPSat_b32⟩
 
 /-! ## The instance -/
-
-/-- `vg_rsa_pss_sign`, with the tables of `vs`, calling the private-key
-operation checked against the public exponent of the implementation `c`. -/
-theorem sign_ok (hok : OK vs) (c : Proof.Rsa.AArch64.CrtImpl) :
-    Verified AArch64.target
-      (signC (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs) (RsaPkcs1Sig.AArch64.privOf c).name
-        (RsaPkcs1Sig.AArch64.privOf c).code)
-      (Sgn.signCK vs (RsaPkcs1Sig.AArch64.privOf c).stack) :=
-  have h : 656 ≤ (RsaPkcs1Sig.AArch64.privOf c).stack := by
-    show 656 ≤ Proof.Rsa.AArch64.stackBytes; decide
-  ⟨Sgn.sign_correct hok _ h (Nat.le_refl _), Sgn.sign_constantTime hok _ h (Nat.le_refl _), sign_sat hok⟩
 
 /-- `vg_rsa_pss_sign_precomputed`, with the tables of `vs`, calling
 `vg_rsa_private_checked_precomputed` of the implementation `c`. -/

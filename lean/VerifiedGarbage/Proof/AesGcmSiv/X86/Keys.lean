@@ -52,7 +52,7 @@ structure ExpPost (p : Prm) (t t' : State) : Prop where
   env : Env p t'
   rd : t'.rd = t.rd
   wr : t'.wr = t.wr
-  esi : t'.gpr .esi = t.gpr .esi
+  ebp : t'.gpr .ebp = t.gpr .ebp
   frame : Frame [⟨w64 p.W + BitVec.ofNat 64 512, 240⟩, ⟨w64 p.W + BitVec.ofNat 64 768, 512⟩, stk p] t.mem t'.mem
   ciph : Spec.GcmSiv.ctxCiph t'.mem (w64 p.W + BitVec.ofNat 64 512) p.R =
     Spec.GcmSiv.aes (bytesAt t.mem (w64 p.W + BitVec.ofNat 64 32) (Spec.GcmSiv.keyLen p.R))
@@ -61,27 +61,27 @@ structure ExpPost (p : Prm) (t t' : State) : Prop where
 theorem expArgs_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
     ∃ t₁, runBlock isa expandArgs t = some t₁ ∧
       t₁.gpr .eax = p.W + BitVec.ofNat 32 32 ∧ t₁.gpr .ecx = BitVec.ofNat 32 (Spec.GcmSiv.keyLen p.R) ∧
-      t₁.gpr .edx = p.W + BitVec.ofNat 32 512 ∧ t₁.gpr .ebp = p.W ∧ t₁.gpr .esp = p.SP ∧
-      t₁.gpr .esi = t.gpr .esi ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr ∧ t₁.mem = t.mem := by
+      t₁.gpr .edx = p.W + BitVec.ofNat 32 512 ∧ t₁.gpr .esi = p.W ∧ t₁.gpr .esp = p.SP ∧
+      t₁.gpr .ebp = t.gpr .ebp ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr ∧ t₁.mem = t.mem := by
   have hR := L.rounds
   have hRs := E.slots.rounds
   simp only [slotv_eq, roundsO] at hRs
-  refine ⟨_, by simp only [expandArgs]; grun [E.ebp, L.aW, E.perm.wR, hRs], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · gregs [E.ebp]
+  refine ⟨_, by simp only [expandArgs]; grun [E.esi, L.aW, E.perm.wR, hRs], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · gregs [E.esi]
   · gregs [hRs, keyLen_eq hR]
-  · gregs [E.ebp]
-  · gregs [E.ebp]
+  · gregs [E.esi]
+  · gregs [E.esi]
   · gregs [E.esp]
   · gregs []
   all_goals gmems []
 
 theorem expand_ok (v : GcmImpl) {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
     WP isa (expand v.callees) t (ExpPost p t) := by
-  obtain ⟨t₁, run₁, eax, ecx, edx, ebp₁, esp₁, esi₁, rd₁, wr₁, hm₁⟩ := expArgs_ok L E
-  have E₁ : Env p t₁ := E.keep (by rw [ebp₁, E.ebp]) (by rw [esp₁, E.esp]) rd₁ wr₁ hm₁
+  obtain ⟨t₁, run₁, eax, ecx, edx, esi₁, esp₁, ebp₁, rd₁, wr₁, hm₁⟩ := expArgs_ok L E
+  have E₁ : Env p t₁ := E.keep (by rw [esi₁, E.esi]) (by rw [esp₁, E.esp]) rd₁ wr₁ hm₁
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
   refine WP.mono (callKey_ok v L E₁ eax ecx edx)
-    fun t₂ P => ⟨P.env, by rw [P.rd, rd₁], by rw [P.wr, wr₁], by rw [P.saved _ (by decide), esi₁], ?_, ?_⟩
+    fun t₂ P => ⟨P.env, by rw [P.rd, rd₁], by rw [P.wr, wr₁], by rw [P.saved _ (by decide), ebp₁], ?_, ?_⟩
   · rw [← hm₁]; exact P.frame
   · have out := P.out
     have hr : Spec.Aes.rounds (Spec.GcmSiv.keyLen p.R / 4) = p.R := by
@@ -138,7 +138,7 @@ theorem hkeyMem_acc (m : Mem) (W : Addr) : Spec.Gcm.blockAt (hkeyMem m W) (W + B
 /-- `hkey`: GHASH's key at `W + 64` and its accumulator zeroed at `W + 80`. -/
 theorem hkey_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
     ∃ t' : State, runBlock isa hkey t = some t' ∧ t'.mem = hkeyMem t.mem (w64 p.W) ∧
-      t'.gpr .ebp = p.W ∧ t'.gpr .esp = p.SP ∧ t'.gpr .esi = t.gpr .esi ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
+      t'.gpr .esi = p.W ∧ t'.gpr .esp = p.SP ∧ t'.gpr .ebp = t.gpr .ebp ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
   have hz := zero4_fold ((((t.mem.writeW (w64 p.W + BitVec.ofNat 64 76)
       (bswap (hkW (t.mem.readW (w64 p.W + BitVec.ofNat 64 16) 32) (t.mem.readW (w64 p.W + BitVec.ofNat 64 20) 32)))).writeW
       (w64 p.W + BitVec.ofNat 64 72)
@@ -149,9 +149,9 @@ theorem hkey_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
       (bswap (hk3 (t.mem.readW (w64 p.W + BitVec.ofNat 64 16) 32) (t.mem.readW (w64 p.W + BitVec.ofNat 64 28) 32))))
     p.W 80
   simp only [Nat.reduceAdd] at hz
-  refine ⟨_, by simp only [hkey, hkeyW, zero4]; grun [E.ebp, L.aW, E.perm.wW, E.perm.wR], ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by simp only [hkey, hkeyW, zero4]; grun [E.esi, L.aW, E.perm.wW, E.perm.wR], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · gmems [hkeyMem, hz]
-  · gregs [E.ebp]
+  · gregs [E.esi]
   · gregs [E.esp]
   · gregs []
   all_goals rfl
@@ -162,7 +162,7 @@ theorem hkey_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
 the calls use and the index, the encryption key's schedule, the working
 spaces and the stack below `SP`. -/
 abbrev keyR (p : Prm) : List Region :=
-  [⟨w64 p.W + BitVec.ofNat 64 16, 112⟩, ⟨w64 p.W + BitVec.ofNat 64 176, 8⟩, ⟨w64 p.W + BitVec.ofNat 64 224, 16⟩,
+  [⟨w64 p.W + BitVec.ofNat 64 16, 112⟩, ⟨w64 p.W + BitVec.ofNat 64 176, 12⟩, ⟨w64 p.W + BitVec.ofNat 64 224, 16⟩,
     ⟨w64 p.W + BitVec.ofNat 64 512, 2304⟩, stk p]
 
 theorem inMut_keyR (p : Prm) : InMut p (keyR p) := by
@@ -180,7 +180,7 @@ structure KeysPost (p : Prm) (σ t : State) : Prop where
   env : Env p t
   rd : t.rd = σ.rd
   wr : t.wr = σ.wr
-  esi : t.gpr .esi = σ.gpr .esi
+  ebp : t.gpr .ebp = σ.gpr .ebp
   frame : Frame (keyR p) σ.mem t.mem
   auth : (Spec.GcmSiv.deriveKeys (Spec.GcmSiv.ctxCiph σ.mem (w64 p.K) p.R) (Spec.GcmSiv.keyLen p.R)
     (bytesAt σ.mem (w64 p.N) 12)).1 = bytesAt t.mem (w64 p.W + BitVec.ofNat 64 16) 16
@@ -196,7 +196,7 @@ theorem keys_ok (v : GcmImpl) {p : Prm} (L : Lay p) {σ : State} (E : Env p σ) 
   have hR := L.rounds
   refine WP.seq (WP.mono (derive_ok v L E) fun t₂ I => ?_)
   have k0 : (⟨w64 p.W + BitVec.ofNat 64 16, 112⟩ : Region) ∈ keyR p := List.mem_cons_self
-  have k1 : (⟨w64 p.W + BitVec.ofNat 64 176, 8⟩ : Region) ∈ keyR p := by simp
+  have k1 : (⟨w64 p.W + BitVec.ofNat 64 176, 12⟩ : Region) ∈ keyR p := by simp
   have k2 : (⟨w64 p.W + BitVec.ofNat 64 224, 16⟩ : Region) ∈ keyR p := by simp
   have k3 : (⟨w64 p.W + BitVec.ofNat 64 512, 2304⟩ : Region) ∈ keyR p := by simp
   have k4 : stk p ∈ keyR p := by simp
@@ -210,7 +210,7 @@ theorem keys_ok (v : GcmImpl) {p : Prm} (L : Lay p) {σ : State} (E : Env p σ) 
     · exact ⟨_, k3, Offset.sub _ (by decide) (by decide)⟩
     · exact ⟨_, k4, fun _ h => h⟩
   refine WP.seq (WP.mono (expand_ok v L I.env) fun t₃ X => ?_)
-  obtain ⟨t₄, run₄, hm₄, ebp₄, esp₄, esi₄, rd₄, wr₄⟩ := hkey_ok L X.env
+  obtain ⟨t₄, run₄, hm₄, esi₄, esp₄, ebp₄, rd₄, wr₄⟩ := hkey_ok L X.env
   have dK : ∀ {d k : Nat}, d + k ≤ 64 → 16 ≤ d → ∀ r ∈ [(⟨w64 p.W + BitVec.ofNat 64 512, 240⟩ : Region),
       ⟨w64 p.W + BitVec.ofNat 64 768, 512⟩, stk p],
       (⟨w64 p.W + BitVec.ofNat 64 d, k⟩ : Region).Disjoint r := fun h₁ h₂ r hr => by
@@ -240,9 +240,9 @@ theorem keys_ok (v : GcmImpl) {p : Prm} (L : Lay p) {σ : State} (E : Env p σ) 
     Proof.AesGcm.X86.bytesAt_frame X.frame (dK (by decide) (by decide)) (by decide)
   have a₄ : bytesAt t₄.mem (w64 p.W + BitVec.ofNat 64 16) 16 = bytesAt t₃.mem (w64 p.W + BitVec.ofNat 64 16) 16 :=
     Proof.AesGcm.X86.bytesAt_frame f₄' (dH (by decide)) (by decide)
-  have E₄ : Env p t₄ := X.env.mut L ebp₄ esp₄ rd₄ wr₄ (frame_toMut f₄ (inMut_keyR p))
+  have E₄ : Env p t₄ := X.env.mut L esi₄ esp₄ rd₄ wr₄ (frame_toMut f₄ (inMut_keyR p))
   refine WP.of_runBlock ⟨t₄, run₄, E₄, by rw [rd₄, X.rd, I.rd], by rw [wr₄, X.wr, I.wr],
-    by rw [esi₄, X.esi, I.esi], (f₂.trans f₃).trans f₄, ?_, ?_, ?_, ?_⟩
+    by rw [ebp₄, X.ebp, I.ebp], (f₂.trans f₃).trans f₄, ?_, ?_, ?_, ?_⟩
   · rw [keys, a₄, a₃]
   · have hk := keys
     rw [Prod.ext_iff] at hk

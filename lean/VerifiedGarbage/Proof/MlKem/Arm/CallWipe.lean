@@ -438,7 +438,7 @@ def satState : State where
   v := false
   mem _ := 0
   rd := [⟨0x1000, 2400⟩, ⟨0x2000, 1088⟩]
-  wr := [⟨0x3000, 32⟩, ⟨0x10000, 32768⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x10000, 26624⟩]
 
 theorem verified : Verified Arm.target Impl.MlKem.Arm.decaps (Proof.MlKem.Scrubbed.decapsBodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
@@ -728,7 +728,7 @@ def satState : State where
   v := false
   mem _ := 0
   rd := [⟨0x1000, 64⟩]
-  wr := [⟨0x2000, 1184⟩, ⟨0x3000, 2400⟩, ⟨0x10000, 32768⟩]
+  wr := [⟨0x2000, 1184⟩, ⟨0x3000, 2400⟩, ⟨0x10000, 26624⟩]
 
 theorem verified : Verified Arm.target Impl.MlKem.Arm.keygen (Proof.MlKem.Scrubbed.keyGenBodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
@@ -1014,7 +1014,7 @@ def satState : State where
   v := false
   mem a := if a = 0x8000 then 0 else if a = 0x8001 then 0 else if a = 0x8002 then 1 else 0
   rd := [⟨0x1000, 1184⟩, ⟨0x2000, 32⟩, ⟨0x8000, 4⟩]
-  wr := [⟨0x3000, 32⟩, ⟨0x4000, 1088⟩, ⟨0x10000, 32768⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x4000, 1088⟩, ⟨0x10000, 26624⟩]
 
 theorem verified : Verified Arm.target Impl.MlKem.Arm.encaps (Proof.MlKem.Scrubbed.encapsBodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
@@ -1202,15 +1202,15 @@ theorem verifiedH : Verified Arm.target Impl.MlKem.Arm.encapsH (Proof.MlKem.Scru
       exact (List.map_inj_right (fun x y (e : x.toNat = y.toNat) => BitVec.eq_of_toNat_eq e)).mp hl
     exact (entryH_ct ⟨pre_ofH h₁, pre_ofH h₂, hsp, g0, g1, g2, g3, gc, gs, hr⟩ s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩
       e₁ e₂).1
-  · refine ⟨satStateH 1184 1088 32768, ?_⟩
+  · refine ⟨satStateH 1184 1088 26624, ?_⟩
     sig_apply_check
     · decide +kernel
     · sig_reduce [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, Arm.abi,
         Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
       sig_and_intros
       all_goals first
-        | (show bytesAt (satStateH 1184 1088 32768).mem (0x2000 : BitVec 64) 32 =
-              VG.Spec.MlKem.H (bytesAt (satStateH 1184 1088 32768).mem (0x1000 : BitVec 64) 1184)
+        | (show bytesAt (satStateH 1184 1088 26624).mem (0x2000 : BitVec 64) 32 =
+              VG.Spec.MlKem.H (bytesAt (satStateH 1184 1088 26624).mem (0x1000 : BitVec 64) 1184)
            exact VG.Proof.MlKem.hMem_h_of (by decide) satStateH_mem)
         | (fail_if_success show bytesAt _ _ _ = _
            decide +kernel)
@@ -1274,7 +1274,7 @@ def satState : State where
   v := false
   mem _ := 0
   rd := [⟨0x1000, 64⟩]
-  wr := [⟨0x2000, 1568⟩, ⟨0x3000, 3168⟩, ⟨0x10000, 49152⟩]
+  wr := [⟨0x2000, 1568⟩, ⟨0x3000, 3168⟩, ⟨0x10000, 36352⟩]
 
 theorem verified :
     Verified Arm.target Impl.MlKem1024.Arm.keygen1024 (Proof.MlKem.Scrubbed.keyGen1024BodyContract Arm.abi 8) := by
@@ -1357,7 +1357,7 @@ def satState : State where
   v := false
   mem a := if a = 0x8000 then 0 else if a = 0x8001 then 0 else if a = 0x8002 then 1 else 0
   rd := [⟨0x1000, 1568⟩, ⟨0x2000, 32⟩, ⟨0x8000, 4⟩]
-  wr := [⟨0x3000, 32⟩, ⟨0x4000, 1568⟩, ⟨0x10000, 49152⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x4000, 1568⟩, ⟨0x10000, 36352⟩]
 
 theorem verified :
     Verified Arm.target Impl.MlKem1024.Arm.encaps1024 (Proof.MlKem.Scrubbed.encaps1024BodyContract Arm.abi 8) := by
@@ -1430,15 +1430,15 @@ theorem verifiedH : Verified Arm.target Impl.MlKem1024.Arm.encapsH1024 (Proof.Ml
       exact (List.map_inj_right (fun x y (e : x.toNat = y.toNat) => BitVec.eq_of_toNat_eq e)).mp hl
     exact (entryH_ct ⟨pre_ofH h₁, pre_ofH h₂, hsp, g0, g1, g2, g3, gc, gs, hr⟩ s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩
       e₁ e₂).1
-  · refine ⟨VG.Proof.MlKem.Arm.Encaps.satStateH 1568 1568 49152, ?_⟩
+  · refine ⟨VG.Proof.MlKem.Arm.Encaps.satStateH 1568 1568 36352, ?_⟩
     sig_apply_check
     · decide +kernel
     · sig_reduce [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, Arm.abi,
         Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
       sig_and_intros
       all_goals first
-        | (show bytesAt (VG.Proof.MlKem.Arm.Encaps.satStateH 1568 1568 49152).mem (0x2000 : BitVec 64) 32 =
-              VG.Spec.MlKem.H (bytesAt (VG.Proof.MlKem.Arm.Encaps.satStateH 1568 1568 49152).mem (0x1000 : BitVec 64) 1568)
+        | (show bytesAt (VG.Proof.MlKem.Arm.Encaps.satStateH 1568 1568 36352).mem (0x2000 : BitVec 64) 32 =
+              VG.Spec.MlKem.H (bytesAt (VG.Proof.MlKem.Arm.Encaps.satStateH 1568 1568 36352).mem (0x1000 : BitVec 64) 1568)
            exact VG.Proof.MlKem.hMem_h_of (by decide) VG.Proof.MlKem.Arm.Encaps.satStateH_mem)
         | (fail_if_success show bytesAt _ _ _ = _
            decide +kernel)
@@ -1501,7 +1501,7 @@ def satState : State where
   v := false
   mem _ := 0
   rd := [⟨0x1000, 3168⟩, ⟨0x2000, 1568⟩]
-  wr := [⟨0x3000, 32⟩, ⟨0x10000, 49152⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x10000, 36352⟩]
 
 theorem verified :
     Verified Arm.target Impl.MlKem1024.Arm.decaps1024 (Proof.MlKem.Scrubbed.decaps1024BodyContract Arm.abi 8) := by
@@ -1593,7 +1593,7 @@ theorem keyGen_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.keyGenBodyContract abi 8))
     (hd : armStack body ≤ 8)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenBodyContract abi 24).pre s) :
-    Verified target (Impl.MlKem.Arm.Wipe.wiped .r3 32768 "vg_mlkem768_keygen" body) (Scrubbed.keyGenContract abi 24) :=
+    Verified target (Impl.MlKem.Arm.Wipe.wiped .r3 26624 "vg_mlkem768_keygen" body) (Scrubbed.keyGenContract abi 24) :=
   Verified.callWipe' (ps₁ := Proof.MlKem.keyGenSig.params.dropLast) (ps₂ := []) (i := 3) (stack := 8) h Proof.Zeroize.Arm.verified
     (by decide) (by decide) (by decide) rfl rfl (by decide) (by decide) (by decide) hd zeroize_stack (Nat.zero_le _)
     (by
@@ -1640,7 +1640,7 @@ theorem encapsH_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.encapsHBodyContract abi 8))
     (hd : armStack body ≤ 8)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract abi 32).pre s) :
-    Verified target (Impl.MlKem.Arm.Wipe.wipedStack 2 4 32768 "vg_mlkem768_encaps_h" body) (Scrubbed.encapsHContract abi 32) :=
+    Verified target (Impl.MlKem.Arm.Wipe.wipedStack 2 4 26624 "vg_mlkem768_encaps_h" body) (Scrubbed.encapsHContract abi 32) :=
   Verified.callWipeStack' (ps₁ := Spec.MlKem.encapsHSig.params.dropLast) (ps₂ := []) (i := 5) (k := 2) (off := 4) (stack := 8) h
     Proof.Zeroize.Arm.verified (by decide) (by decide) (by decide) (by decide) rfl rfl (by decide) (by decide)
     (by decide) hd zeroize_stack (Nat.zero_le _)
@@ -1695,7 +1695,7 @@ theorem encaps_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.encapsBodyContract abi 8))
     (hd : armStack body ≤ 8)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsBodyContract abi 32).pre s) :
-    Verified target (Impl.MlKem.Arm.Wipe.wipedStack 1 0 32768 "vg_mlkem768_encaps" body) (Scrubbed.encapsContract abi 32) :=
+    Verified target (Impl.MlKem.Arm.Wipe.wipedStack 1 0 26624 "vg_mlkem768_encaps" body) (Scrubbed.encapsContract abi 32) :=
   Verified.callWipeStack' (ps₁ := Spec.MlKem.encapsSig.params.dropLast) (ps₂ := []) (i := 4) (k := 1) (off := 0) (stack := 8) h
     Proof.Zeroize.Arm.verified (by decide) (by decide) (by decide) (by decide) rfl rfl (by decide) (by decide)
     (by decide) hd zeroize_stack (Nat.zero_le _)
@@ -1742,7 +1742,7 @@ theorem decaps_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.decapsBodyContract abi 8))
     (hd : armStack body ≤ 8)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.decapsBodyContract abi 24).pre s) :
-    Verified target (Impl.MlKem.Arm.Wipe.wiped .r3 32768 "vg_mlkem768_decaps" body) (Scrubbed.decapsContract abi 24) :=
+    Verified target (Impl.MlKem.Arm.Wipe.wiped .r3 26624 "vg_mlkem768_decaps" body) (Scrubbed.decapsContract abi 24) :=
   Verified.callWipe' (ps₁ := Proof.MlKem.decapsSig.params.dropLast) (ps₂ := []) (i := 3) (stack := 8) h Proof.Zeroize.Arm.verified
     (by decide) (by decide) (by decide) rfl rfl (by decide) (by decide) (by decide) hd zeroize_stack (Nat.zero_le _)
     (by
@@ -1786,7 +1786,7 @@ theorem keyGen1024_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi 8))
     (hd : armStack body ≤ 8)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi 24).pre s) :
-    Verified target (Impl.MlKem.Arm.Wipe.wiped .r3 49152 "vg_mlkem1024_keygen" body) (Scrubbed.keyGen1024Contract abi 24) :=
+    Verified target (Impl.MlKem.Arm.Wipe.wiped .r3 36352 "vg_mlkem1024_keygen" body) (Scrubbed.keyGen1024Contract abi 24) :=
   Verified.callWipe' (ps₁ := Proof.MlKem1024.keyGenSig.params.dropLast) (ps₂ := []) (i := 3) (stack := 8) h Proof.Zeroize.Arm.verified
     (by decide) (by decide) (by decide) rfl rfl (by decide) (by decide) (by decide) hd zeroize_stack (Nat.zero_le _)
     (by
@@ -1833,7 +1833,7 @@ theorem encapsH1024_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi 8))
     (hd : armStack body ≤ 8)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi 32).pre s) :
-    Verified target (Impl.MlKem.Arm.Wipe.wipedStack 2 4 49152 "vg_mlkem1024_encaps_h" body) (Scrubbed.encapsH1024Contract abi 32) :=
+    Verified target (Impl.MlKem.Arm.Wipe.wipedStack 2 4 36352 "vg_mlkem1024_encaps_h" body) (Scrubbed.encapsH1024Contract abi 32) :=
   Verified.callWipeStack' (ps₁ := Spec.MlKem1024.encapsHSig.params.dropLast) (ps₂ := []) (i := 5) (k := 2) (off := 4) (stack := 8) h
     Proof.Zeroize.Arm.verified (by decide) (by decide) (by decide) (by decide) rfl rfl (by decide) (by decide)
     (by decide) hd zeroize_stack (Nat.zero_le _)
@@ -1888,7 +1888,7 @@ theorem encaps1024_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.encaps1024BodyContract abi 8))
     (hd : armStack body ≤ 8)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract abi 32).pre s) :
-    Verified target (Impl.MlKem.Arm.Wipe.wipedStack 1 0 49152 "vg_mlkem1024_encaps" body) (Scrubbed.encaps1024Contract abi 32) :=
+    Verified target (Impl.MlKem.Arm.Wipe.wipedStack 1 0 36352 "vg_mlkem1024_encaps" body) (Scrubbed.encaps1024Contract abi 32) :=
   Verified.callWipeStack' (ps₁ := Spec.MlKem1024.encapsSig.params.dropLast) (ps₂ := []) (i := 4) (k := 1) (off := 0) (stack := 8) h
     Proof.Zeroize.Arm.verified (by decide) (by decide) (by decide) (by decide) rfl rfl (by decide) (by decide)
     (by decide) hd zeroize_stack (Nat.zero_le _)
@@ -1935,7 +1935,7 @@ theorem decaps1024_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.decaps1024BodyContract abi 8))
     (hd : armStack body ≤ 8)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.decaps1024BodyContract abi 24).pre s) :
-    Verified target (Impl.MlKem.Arm.Wipe.wiped .r3 49152 "vg_mlkem1024_decaps" body) (Scrubbed.decaps1024Contract abi 24) :=
+    Verified target (Impl.MlKem.Arm.Wipe.wiped .r3 36352 "vg_mlkem1024_decaps" body) (Scrubbed.decaps1024Contract abi 24) :=
   Verified.callWipe' (ps₁ := Proof.MlKem1024.decapsSig.params.dropLast) (ps₂ := []) (i := 3) (stack := 8) h Proof.Zeroize.Arm.verified
     (by decide) (by decide) (by decide) rfl rfl (by decide) (by decide) (by decide) hd zeroize_stack (Nat.zero_le _)
     (by
@@ -2012,8 +2012,8 @@ macro "wipe_satH " w:term:max n:num " [" ls:Lean.Parser.Tactic.simpLemma,* "]" :
           decide +kernel)))
 
 theorem encapsH_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract abi 32).pre s := by
-  refine ⟨Proof.MlKem.Arm.Encaps.satStateH 1184 1088 32768, ?_⟩
-  wipe_satH (Proof.MlKem.Arm.Encaps.satStateH 1184 1088 32768) 1184 [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, Arm.abi,
+  refine ⟨Proof.MlKem.Arm.Encaps.satStateH 1184 1088 26624, ?_⟩
+  wipe_satH (Proof.MlKem.Arm.Encaps.satStateH 1184 1088 26624) 1184 [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, Arm.abi,
     Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
 
 theorem decaps_sat : ∃ s, (Proof.MlKem.Scrubbed.decapsBodyContract abi 24).pre s := by
@@ -2032,8 +2032,8 @@ theorem encaps1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract abi
     Arm.reduceClassify, Arm.Loc.val]
 
 theorem encapsH1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi 32).pre s := by
-  refine ⟨Proof.MlKem.Arm.Encaps.satStateH 1568 1568 49152, ?_⟩
-  wipe_satH (Proof.MlKem.Arm.Encaps.satStateH 1568 1568 49152) 1568 [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, Arm.abi,
+  refine ⟨Proof.MlKem.Arm.Encaps.satStateH 1568 1568 36352, ?_⟩
+  wipe_satH (Proof.MlKem.Arm.Encaps.satStateH 1568 1568 36352) 1568 [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, Arm.abi,
     Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
 
 theorem decaps1024_sat : ∃ s, (Proof.MlKem.Scrubbed.decaps1024BodyContract abi 24).pre s := by

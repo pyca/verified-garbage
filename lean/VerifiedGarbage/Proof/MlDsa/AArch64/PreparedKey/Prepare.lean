@@ -423,14 +423,6 @@ theorem poly4_pa (s : State) (r : Reg) (o j : Nat) : poly4 (pa s (r, o)) j = pa 
   simp only [poly4, pa]
   rw [BitVec.add_assoc, ← BitVec.ofNat_add]
 
-/-- `copy` between the layout's buffers is constant time. -/
-theorem copyT {r₁ r₂ : Reg} (h₁ : r₁ ∈ bases) (h₂ : r₂ ∈ bases) (o₁ o₂ N : Nat) :
-    (taint.check (AArch64.Taint.ofRegs bases) (copy (r₁, o₁) (r₂, o₂) N) (copyHint N)).isSome = true := by
-  simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at h₁ h₂
-  rcases h₁ with rfl | rfl | rfl <;> rcases h₂ with rfl | rfl | rfl <;>
-  · dsimp only [copy, copyHint, Impl.MlDsa.AArch64.Call.lea, Impl.MlDsa.AArch64.Call.movV]
-    (repeat' split) <;> rfl
-
 /-! ## `Â` -/
 
 /-- How many polynomials of the rows of a matrix key are before entry `e` of `Â`. -/

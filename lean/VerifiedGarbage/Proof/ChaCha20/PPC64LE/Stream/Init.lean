@@ -18,6 +18,7 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.Call
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 public import VerifiedGarbage.Spec.ChaCha20.Contract
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 
 /-!
@@ -116,7 +117,7 @@ theorem setNonce_exec {s : State} {st np : Addr} (hp : NPre s st np) :
   have i0 := hp.r_n 0 4 (by decide); have i4 := hp.r_n 4 4 (by decide)
   have i8 := hp.r_n 8 4 (by decide); have i12 := hp.r_n 12 4 (by decide)
   apply WP.of_runBlock
-  simp only [setNonceInstrs, word, runBlock_cons, runStep_some, runBlock_nil, exec, addr,
+  simp only [setNonceInstrs, word, runBlock_cons, runStep_some, runBlock_nil, reduceExec, addr,
     Size.bytes, State.load, State.store, State.write, BitVec.setWidth_eq, Option.bind_some,
     Option.map_some, hp.r3, hp.r4, o0, o4, o8, o12, o48, o52, o56, o60, o128, i0, i4, i8, i12,
     Option.some.injEq, exists_eq_left', List.cons_append, List.nil_append, write32_eq, write64_eq,
@@ -245,7 +246,7 @@ theorem key_exec {s : State} {st kp : Addr} (hr3 : s.gpr .r3 = st) (hr4 : s.gpr 
   have i16 := hr 16 (by decide); have i24 := hr 24 (by decide)
   apply WP.of_runBlock
   simp only [keyInstrs, Impl.ChaCha20.PPC64LE.Xor.mov, runBlock_cons, runStep_some, runBlock_nil,
-    exec, addr, Size.bytes, State.load, State.store, State.write, BitVec.setWidth_eq,
+    reduceExec, addr, Size.bytes, State.load, State.store, State.write, BitVec.setWidth_eq,
     Option.bind_some, Option.map_some, hr3, hr4, o16, o24, o32, o40, i0, i8, i16, i24,
     Option.some.injEq, exists_eq_left', write64_eq, read64_eq, Nat.reduceMul, Nat.reduceMod,
     Nat.reducePow, Nat.reduceLT, reduceCtorEq, ↓reduceIte, ne_eq, not_false_eq_true, and_self,

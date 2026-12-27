@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.X86_64.Inline
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # Calls (x86-64)
@@ -126,7 +127,7 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
   | @frame i _ _ _ _ _ _ _ hp =>
     -- A frame's push writes `rsp`.
     have hi := hc i (List.mem_cons_self ..)
-    cases i <;> simp only [isa, push, reduceCtorEq] at hp
+    cases isPush hp <;> simp only [isa, push] at hp
     all_goals simp [Taint.clobbers] at hi
   | @call _ b s₀ s₁ s₂ s₃ _ hc₁ hb hr ih =>
     simp only [Code.depth] at hd ⊢

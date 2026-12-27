@@ -214,7 +214,7 @@ theorem verify_a64 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Prim
     ∃ t s', Exec isa verifyP521 s t s' ∧ abiPreserved s s' ∧ verifyAArch64.post s s' := by
   have hv : verifyP521.allInstrs keepsV = true := by lit_decide
   exact verify_a64_with hL hO hI hT (fun H _ => VG.Proof.Fe58.AArch64.dbl1_dok H) VG.Proof.Fe58.AArch64.Joint.dbl1_ct
-    (fun H _ => VG.Proof.Fe58.AArch64.Joint.maddF_mok H) VG.Proof.Fe58.AArch64.Joint.maddF_ct
+    (fun H _ => VG.Proof.Fe58.AArch64.maddF_mok H) VG.Proof.Fe58.AArch64.Joint.maddF_ct
     (fun he => Exec.preservedV he hv) s hs
 
 /-- The contract's public inputs: the pointers, the table, and the key, digest and signature. -/

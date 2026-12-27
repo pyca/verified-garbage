@@ -161,7 +161,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | umovH _ _ _ | umovB _ _ _ | subsShift _ _ _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h; rfl
-  | allocDyn _ _ _ | freeDyn _ => simp only [exec, reduceCtorEq] at h
+  | allocDyn _ _ _ | freeDyn _ => simp only [reduceExec, reduceCtorEq] at h
   | _ => obtain rfl := Option.some.inj h; rfl
 
 theorem execBlock_vec {is : List Instr} {r : VReg} {s s' : State} {t : List Leak}
@@ -186,13 +186,13 @@ theorem call_vec {s s' : State} (h : isa.call s = some s') : s'.v = s.v := by
   subst h; rfl
 
 theorem push_vec {i : Instr} {s s' : State} (h : isa.push i s = some s') : s'.v = s.v := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  cases isPush h <;> simp only [isa, push] at h
   all_goals split at h <;> cases h
   all_goals rfl
 
 theorem pop_vec {i : Instr} {s₁ s₂ s' : State} (h : isa.pop i s₁ s₂ = some s') :
     s'.v = s₂.v := by
-  cases i <;> simp only [isa, pop, reduceCtorEq] at h
+  cases isPop h <;> simp only [isa, pop] at h
   all_goals (repeat' split at h) <;> cases h
   all_goals rfl
 

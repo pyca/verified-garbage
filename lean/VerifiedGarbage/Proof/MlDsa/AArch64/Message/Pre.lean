@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Message
+public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Layout
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Contract
@@ -24,15 +25,13 @@ namespace VG.Proof.MlDsa.AArch64.Message
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm signWords)
 
 /-- The parameter sets. -/
 def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
 
 /-- The size of `scratch` in bytes. -/
-abbrev mScrLen (p : Params) : Nat := messageScratchWords p * 8
-
-theorem mScr_eq (p : Params) : mScrLen p = oE (scratchWords p) + 1024 := by
-  simp only [mScrLen, messageScratchWords, oE]; omega_arith
+abbrev mScrLen (p : Params) (key : KeyForm) : Nat := (signWords p key + 128) * 8
 
 /-- The size of `scratch` in bytes, in verification. -/
 abbrev vScrLen (p : Params) : Nat := verifyMessageScratchWords p * 8
@@ -44,9 +43,9 @@ theorem oEV_lt {p : Params} (hp : p ∈ params) : oE (verifyScratchWords p) + 10
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;> decide
 
-theorem oE_lt {p : Params} (hp : p ∈ params) : oE (scratchWords p) + 1024 < 2 ^ 31 := by
+theorem mScr_lt {p : Params} (hp : p ∈ params) (key : KeyForm) : mScrLen p key < 2 ^ 31 := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl <;> decide
+  rcases hp with rfl | rfl | rfl <;> cases key <;> decide
 
 section
 variable (p : Params) (s : State)
@@ -72,12 +71,12 @@ def slay (p : Params) (s : State) : Lay where
   rnd := s.gpr .x5
   sig := s.gpr .x6
   scr := s.gpr .x7
-  E := oE (scratchWords p)
+  E := 0
   rd := s.rd
   wr := s.wr
 
-theorem slay_X (p : Params) (s : State) : Within (slay p s).XS ⟨s.gpr .x7, mScrLen p⟩ :=
-  ⟨oE (scratchWords p), rfl, by show oE (scratchWords p) + 1024 ≤ mScrLen p; rw [mScr_eq]⟩
+theorem slay_X (p : Params) (key : KeyForm) (s : State) : Within (slay p s).XS ⟨s.gpr .x7, mScrLen p key⟩ :=
+  ⟨0, rfl, by show 0 + 1024 ≤ mScrLen p key; simp only [mScrLen]; omega_arith⟩
 
 theorem toNat_X {scr : Addr} {e n : Nat} (h : scr.toNat + n ≤ 2 ^ 64) (he : e + 1024 ≤ n) :
     (scr + BitVec.ofNat 64 e).toNat + 1024 ≤ 2 ^ 64 := by

@@ -37,7 +37,7 @@ it; the rest of a round, the look-ups among it, is there once.
 The function's convention is its own: the working space at `esi`, with the
 sixteen blocks at its first 128 bytes, the round to start with (its number
 less one), the step and the number of rounds at the bytes 256 to 267; the
-subkeys' address in `ebp`. It writes the working space's bytes 0 to 847,
+subkeys' address in `edi`. It writes the working space's bytes 0 to 847,
 keeps `esi`, `edi`, `ebp` and `esp`, and uses eight bytes of stack.
 
 `core16 up`: the function as a core of the modes for sixteen blocks, in
@@ -114,7 +114,7 @@ def roundType : List Instr :=
    .alu .add .ecx (.reg .ecx), .alu .add .eax (.reg .ecx), .shift .shr .eax 5, .mov .ecx (.reg .eax),
    .alu .add .eax (.reg .eax), .alu .add .eax (.reg .ecx), .alu .sub .ebx (.reg .eax),
    .mov .eax (.mem (at_ .esi rnOff)), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
-   .alu .add .eax (.reg .ebp), .mov .ecx (.mem (at_ .eax 64)), .mov .eax (.mem (at_ .eax 0)),
+   .alu .add .eax (.reg .edi), .mov .ecx (.mem (at_ .eax 64)), .mov .eax (.mem (at_ .eax 0)),
    .alu .cmp .ebx (imm 1)]
 
 /-- `Km` in every doubleword of `xmm7`. -/
@@ -230,7 +230,7 @@ def round : Prog isa :=
   .seq (.block roundType) (.seq (byType mix) (.seq (.block lookups) (.seq (byType comb) (.block next))))
 
 /-- `vg_cast5_crypt_blocks16_ssse3`: the sixteen blocks at the working space
-at `esi`, under the subkeys at `ebp`, by the rounds the working space
+at `esi`, under the subkeys at `edi`, by the rounds the working space
 states. -/
 def cryptBlocks : Prog isa :=
   .seq (.frame (.symPush .eax tableName) (.block []) (.pop .ecx 1))
@@ -241,7 +241,7 @@ def cryptBlocks : Prog isa :=
 
 /-- The rounds in order: from the first up, or from the last down. -/
 def setup (up : Bool) : List Instr :=
-  ([.mov .esi (.reg sb), .mov .ebp (.mem (argOp 0)), .mov .eax (.mem (argOp 1)), .store (at_ .esi cnOff) .eax] :
+  ([.mov .esi (.reg sb), .mov .edi (.mem (argOp 0)), .mov .eax (.mem (argOp 1)), .store (at_ .esi cnOff) .eax] :
     List Instr) ++
     (if up then [.mov .eax (imm 0), .store (at_ .esi rnOff) .eax, .mov .eax (imm 1), .store (at_ .esi stOff) .eax]
      else [.alu .sub .eax (imm 1), .store (at_ .esi rnOff) .eax, .mov .eax (imm 0xFFFFFFFF),
@@ -249,7 +249,8 @@ def setup (up : Bool) : List Instr :=
 
 /-- The sixteen blocks of the core's buffer, encrypted (`up`) or decrypted in
 place. -/
-def crypt (up : Bool) : Prog isa := .seq (.block (setup up)) (.call fnName cryptBlocks)
+def crypt (up : Bool) : Prog isa :=
+  .seq (.block (setup up)) (.seq (.call fnName cryptBlocks) (.block [.mov sb (.reg .esi)]))
 
 /-- The modes' core: sixteen blocks at a time, in either direction. Its
 slots are the function's working space, the buffer at its start. -/

@@ -10,7 +10,8 @@ vg_slhdsa_shake_levels_n16:
 	push edi
 	push ebp
 	mov esi, DWORD PTR [esp+24]
-	mov ebp, DWORD PTR [esp+28]
+	mov eax, DWORD PTR [esp+28]
+	mov DWORD PTR [ebx+2920], eax
 20:
 	mov eax, DWORD PTR [ebx+2912]
 	xor eax, 1
@@ -51,7 +52,7 @@ vg_slhdsa_shake_levels_n16:
 	add edi, 1
 	cmp edi, esi
 	jne 21b
-	mov edx, ebp
+	mov edx, DWORD PTR [ebx+2920]
 	sub edx, DWORD PTR [esp+28]
 	imul edx, edx, 16
 	add edx, DWORD PTR [esp+32]
@@ -79,7 +80,7 @@ vg_slhdsa_shake_levels_n16:
 	mov eax, DWORD PTR [ebx+2976]
 	bswap eax
 	mov DWORD PTR [ebx+3332], eax
-	mov ecx, ebp
+	mov ecx, DWORD PTR [ebx+2920]
 	add ecx, 1
 	mov eax, ecx
 	bswap eax
@@ -100,7 +101,7 @@ vg_slhdsa_shake_levels_n16:
 	mov eax, DWORD PTR [ebx+2976]
 	bswap eax
 	mov DWORD PTR [ebx+3460], eax
-	mov ecx, ebp
+	mov ecx, DWORD PTR [ebx+2920]
 	add ecx, 1
 	mov eax, ecx
 	bswap eax
@@ -121,7 +122,7 @@ vg_slhdsa_shake_levels_n16:
 	mov eax, DWORD PTR [ebx+2976]
 	bswap eax
 	mov DWORD PTR [ebx+3588], eax
-	mov ecx, ebp
+	mov ecx, DWORD PTR [ebx+2920]
 	add ecx, 1
 	mov eax, ecx
 	bswap eax
@@ -142,7 +143,7 @@ vg_slhdsa_shake_levels_n16:
 	mov eax, DWORD PTR [ebx+2976]
 	bswap eax
 	mov DWORD PTR [ebx+3716], eax
-	mov ecx, ebp
+	mov ecx, DWORD PTR [ebx+2920]
 	add ecx, 1
 	mov eax, ecx
 	bswap eax
@@ -195,7 +196,9 @@ vg_slhdsa_shake_levels_n16:
 	mov eax, DWORD PTR [ebx+2960]
 	shr eax, 1
 	mov DWORD PTR [ebx+2960], eax
-	add ebp, 1
+	mov eax, DWORD PTR [ebx+2920]
+	add eax, 1
+	mov DWORD PTR [ebx+2920], eax
 	cmp esi, 1
 	jne 20b
 	mov esi, DWORD PTR [esp+8]

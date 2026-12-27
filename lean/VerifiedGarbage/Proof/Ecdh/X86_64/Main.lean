@@ -320,7 +320,7 @@ theorem exchange_eq_of_range {C : Curve} (hC : Law C) {d : Nat} {bs : List Byte}
 
 /-- The exchange inlined: only `mq` and the inversion call functions. -/
 theorem exchangeWith_inline (c : Cfg) (mq : Prog isa) (flat : Bool) : (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline =
-    .seq (.block Impl.Ecdh.X86_64.Cfg.args) (.seq (.seq (.block (c.setupWith none))
+    .seq (.block Impl.Ecdh.X86_64.Cfg.args) (.seq (.seq (c.setupWith none)
       (.seq (c.kBitsIf false) (.block [])))
     (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c)) (.seq (Impl.Ecdh.X86_64.Cfg.check c flat).inline
     (.seq mq.inline (.seq c.pPow.inline (Impl.Ecdh.X86_64.Cfg.middle c).inline))))) := by

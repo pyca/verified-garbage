@@ -12,8 +12,8 @@ vg_mldsa_make_hint:
 	mov edx, DWORD PTR [esp+28]
 	mov esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+24]
-	mov ebp, DWORD PTR [esp+32]
-	mov eax, ebp
+	mov ebx, DWORD PTR [esp+32]
+	mov eax, ebx
 	add eax, 1024
 	mov DWORD PTR [esp+28], eax
 	mov ecx, 0
@@ -31,7 +31,7 @@ vg_mldsa_make_hint:
 	sbb edx, edx
 	and edx, 44
 	add eax, edx
-	mov ebx, eax
+	mov DWORD PTR [ebx], eax
 	mov eax, DWORD PTR [edi]
 	add eax, DWORD PTR [esi]
 	sub eax, 8380417
@@ -48,15 +48,15 @@ vg_mldsa_make_hint:
 	sbb edx, edx
 	and edx, 44
 	add eax, edx
-	xor eax, ebx
+	xor eax, DWORD PTR [ebx]
 	add eax, 63
 	shr eax, 6
 	add ecx, eax
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ebx], eax
 	add esi, 4
 	add edi, 4
-	add ebp, 4
-	cmp ebp, DWORD PTR [esp+28]
+	add ebx, 4
+	cmp ebx, DWORD PTR [esp+28]
 	jne 22b
 	jmp 21f
 20:
@@ -72,7 +72,7 @@ vg_mldsa_make_hint:
 	sbb edx, edx
 	and edx, 16
 	add eax, edx
-	mov ebx, eax
+	mov DWORD PTR [ebx], eax
 	mov eax, DWORD PTR [edi]
 	add eax, DWORD PTR [esi]
 	sub eax, 8380417
@@ -89,15 +89,15 @@ vg_mldsa_make_hint:
 	sbb edx, edx
 	and edx, 16
 	add eax, edx
-	xor eax, ebx
+	xor eax, DWORD PTR [ebx]
 	add eax, 63
 	shr eax, 6
 	add ecx, eax
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ebx], eax
 	add esi, 4
 	add edi, 4
-	add ebp, 4
-	cmp ebp, DWORD PTR [esp+28]
+	add ebx, 4
+	cmp ebx, DWORD PTR [esp+28]
 	jne 23b
 21:
 	mov eax, ecx

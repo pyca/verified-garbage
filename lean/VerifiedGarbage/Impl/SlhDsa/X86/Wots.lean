@@ -72,25 +72,30 @@ def prfLanes : List Instr := (List.range 4).flatMap (prfLane L)
 def hashType : List Instr :=
   (List.range 4).flatMap (fun k => setField .ebx (Layout.laneA k + L.adrsOff + 16) 0) +++ [.mov .edi (.imm 0)]
 
-/-- Lane `k`'s value XORed into chain `i` of the signature (at `ebp`) under
-the mask, all ones if `kp + k = idx` and `j` is digit `i` (`edx` holds
-`j ⊕ digits[i]`), and zero otherwise: `x = ((kp + k) ⊕ idx) ∨ edx` is zero
-exactly then, and below `2³¹`, so `-((x - 1) ≫ 31)` is the mask (in
-`ecx`). -/
+/-- `edx ← j ⊕ digits[i]`, through `eax` and `ecx`. -/
+def capDigit : List Instr :=
+  [.mov .ecx (.reg .ebx), .alu .add .ecx (.reg .esi), .movzx8 .eax (at_ .ecx Layout.oDigits),
+    .mov .edx (.reg .edi), .alu .xor .edx (.reg .eax)]
+
+/-- `edx ← sig + i·n`, chain `i` of the signature. -/
+def capPtr : List Instr := [.mov .edx (.reg .esi)] +++ mulN L.n .edx +++ [.alu .add .edx (.mem aSig)]
+
+/-- Lane `k`'s value XORed into chain `i` of the signature under the mask,
+all ones if `kp + k = idx` and `j` is digit `i`, and zero otherwise: with
+`edx = j ⊕ digits[i]` (`capDigit`), `x = ((kp + k) ⊕ idx) ∨ edx` is zero
+exactly then, and below `2³¹`, so `-((x - 1) ≫ 31)` is the mask (in `ecx`);
+then the chain's address to `edx` (`capPtr`). -/
 def captureLane (k : Nat) : List Instr :=
+  capDigit +++
   [.mov .eax (.mem aKp), .alu .add .eax (.imm (BitVec.ofNat 32 k)), .alu .xor .eax (.mem aIdx),
     .alu .or .eax (.reg .edx), .alu .sub .eax (.imm 1), .shift .shr .eax 31, .mov .ecx (.imm 0),
-    .alu .sub .ecx (.reg .eax)] +++
+    .alu .sub .ecx (.reg .eax)] +++ capPtr L +++
   (List.range (L.n / 4)).flatMap fun w =>
-    [.mov .eax (.mem (at_ .ebx (Layout.laneA k + L.msgOff + 4 * w))), .alu .xor .eax (.mem (at_ .ebp (4 * w))),
-      .alu .and .eax (.reg .ecx), .alu .xor .eax (.mem (at_ .ebp (4 * w))), .store (at_ .ebp (4 * w)) .eax]
+    [.mov .eax (.mem (at_ .ebx (Layout.laneA k + L.msgOff + 4 * w))), .alu .xor .eax (.mem (at_ .edx (4 * w))),
+      .alu .and .eax (.reg .ecx), .alu .xor .eax (.mem (at_ .edx (4 * w))), .store (at_ .edx (4 * w)) .eax]
 
-/-- The capture at step `j` of chain `i`: `edx ← j ⊕ digits[i]`,
-`ebp ← sig + i·n`, and the four lanes. -/
-def capture : List Instr :=
-  [.mov .ecx (.reg .ebx), .alu .add .ecx (.reg .esi), .movzx8 .eax (at_ .ecx Layout.oDigits),
-    .mov .edx (.reg .edi), .alu .xor .edx (.reg .eax), .mov .ebp (.reg .esi)] +++
-    mulN L.n .ebp +++ [.alu .add .ebp (.mem aSig)] +++ (List.range 4).flatMap (captureLane L)
+/-- The capture at step `j` of chain `i`: the four lanes. -/
+def capture : List Instr := (List.range 4).flatMap (captureLane L)
 
 /-- Each lane's hash address `j`. -/
 def hashAdrs : List Instr := (List.range 4).flatMap fun k => setFieldR .ebx (Layout.laneA k + L.adrsOff + 28) .edi

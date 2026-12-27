@@ -125,6 +125,7 @@ structure VC (p : Params) (STK : Nat) (σ s : State) : Prop where
   mu : bytesAt s.mem ((vlay p STK σ).A 3 0) 64 = muOf σ
   sg : bytesAt s.mem ((vlay p STK σ).A 4 0) p.sigLen = sgOf p σ
   r8 : s.gpr .r8 = stackArg σ 0
+  r10 : s.gpr .r10 = vPk σ
   ck : CKV p STK σ s
 
 theorem inputs_eq (p : Params) (STK : Nat) (σ : State) :
@@ -166,7 +167,7 @@ theorem VC.keep {p : Params} {STK : Nat} {σ s s' : State} (h : VC p STK σ s) {
       obtain ⟨w, hw', rfl⟩ := List.mem_map.mp hr
       exact disjW hL (List.all_eq_true.mp h0 w hw') (.inl (by decide))
   refine ⟨h.site.kept hk, hk.rd.trans h.rd, hk.wr.trans h.wr, hk.sp.trans h.sp, fun i hi => ?_, ?_, ?_, ?_, ?_,
-    (hk.cs .r8 (by decide) (by decide)).trans h.r8, fun hne => ?_⟩
+    (hk.cs .r8 (by decide) (by decide)).trans h.r8, (hk.cs .r10 (by decide) (by decide)).trans h.r10, fun hne => ?_⟩
   · rw [hk.frame.readW (r := (vlay p STK σ).R 0 840 36) (by simp only [Region.Contains]; bv_omega_arith) hd (by decide)]
     exact h.sav i hi
   · rw [hk.frame.readW (r := (vlay p STK σ).R 0 840 36) (by simp only [Region.Contains]; bv_omega_arith) hd (by decide)]
@@ -267,9 +268,9 @@ theorem vpro_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 8 ≤ STK) {σ 
     show Frame _ σ.mem (s₁.mem.writeW _ _)
     rw [e872]; exact fr
 
-/-- The prologue and the load of `cache` into `r8`. -/
+/-- The prologue, the load of `cache` into `r8`, and `pk` in `r10` too. -/
 theorem vproC_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 8 ≤ STK) {σ : State} (hp : VPre p STK σ) :
-    WP isa (.block (pro ++ ([.ldrSp .r8 0] : List Instr))) σ fun s => VC p STK σ s ∧ s.gpr .r11 = 1 := by
+    WP isa (.block (pro ++ ([.ldrSp .r8 0, .mov .r10 (.reg .r4)] : List Instr))) σ fun s => VC p STK σ s ∧ s.gpr .r11 = 1 := by
   rw [WP.block_append_iff]
   refine WP.mono (vpro_ok hF hSTK hp) fun s₁ ⟨h0, h11, fr⟩ => ?_
   have hL := vlay_ok hp
@@ -277,11 +278,12 @@ theorem vproC_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 8 ≤ STK) {σ
     ⟨⟨stackArgAddr σ 0, 4⟩, List.mem_append_left _ (by rw [h0.rd, hp.rd]; simp), by
       rw [h0.sp]; exact Region.contains_self _ _⟩
   have h0' : (0 : Nat) < 4096 := by decide
-  have hl : WP isa (.block [.ldrSp .r8 0]) s₁ fun s => s.gpr .r8 = s₁.mem.readW (State.addr (s₁.sp + BitVec.ofNat 32 0)) 32 ∧
-      (∀ r, r ≠ .r8 → s.gpr r = s₁.gpr r) ∧ s.mem = s₁.mem ∧ s.rd = s₁.rd ∧ s.wr = s₁.wr ∧ s.sp = s₁.sp := by
+  have hl : WP isa (.block [.ldrSp .r8 0, .mov .r10 (.reg .r4)]) s₁ fun s =>
+      s.gpr .r8 = s₁.mem.readW (State.addr (s₁.sp + BitVec.ofNat 32 0)) 32 ∧ s.gpr .r10 = s₁.gpr .r4 ∧
+      (∀ r, r ≠ .r8 → r ≠ .r10 → s.gpr r = s₁.gpr r) ∧ s.mem = s₁.mem ∧ s.rd = s₁.rd ∧ s.wr = s₁.wr ∧ s.sp = s₁.sp := by
     run_block [hA, h0']
-    exact ⟨trivial, fun r hr => by simp [hr], trivial⟩
-  refine WP.mono hl fun s ⟨g8, g, hm, hrd, hwr, hsp⟩ => ?_
+    exact ⟨trivial, trivial, fun r hr hr' => by simp [hr, hr'], trivial⟩
+  refine WP.mono hl fun s ⟨g8, g10, g, hm, hrd, hwr, hsp⟩ => ?_
   have hsc : Region.Sub ((vlay p STK σ).R 0 840 36) (regA (vScr σ) (scrLen p)) :=
     Lay.R_sub (L := vlay p STK σ) (i := 0) (by have := hF.scr; simp only [vlay, Lay.size, List.getD_cons_zero]; omega_arith)
   have e8 : s.gpr .r8 = stackArg σ 0 := by
@@ -291,12 +293,12 @@ theorem vproC_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 8 ≤ STK) {σ
   have es : (⟨State.addr (σ.sp - BitVec.ofNat 32 STK), STK⟩ : Region) = below σ STK := by
     rw [addr_sub hp.stk]
   refine ⟨⟨⟨h0.site.ok, h0.site.len, h0.site.w0, h0.site.w1, h0.site.sz0, h0.site.sz1, by rw [hsp]; exact h0.site.p1,
-    h0.site.s8, by rw [hsp]; exact h0.site.spk, by rw [g _ (by decide)]; exact h0.site.r7,
-    by rw [g _ (by decide)]; exact h0.site.r4, by rw [g _ (by decide)]; exact h0.site.r5,
-    by rw [g _ (by decide)]; exact h0.site.r6, by rw [hwr]; exact h0.site.cw, by rw [hwr, hrd]; exact h0.site.cr⟩,
+    h0.site.s8, by rw [hsp]; exact h0.site.spk, by rw [g _ (by decide) (by decide)]; exact h0.site.r7,
+    by rw [g _ (by decide) (by decide)]; exact h0.site.r4, by rw [g _ (by decide) (by decide)]; exact h0.site.r5,
+    by rw [g _ (by decide) (by decide)]; exact h0.site.r6, by rw [hwr]; exact h0.site.cw, by rw [hwr, hrd]; exact h0.site.cr⟩,
     hrd.trans h0.rd, hwr.trans h0.wr, hsp.trans h0.sp, by rw [hm]; exact h0.sav, by rw [hm]; exact h0.lr,
-    by rw [hm]; exact h0.pk, by rw [hm]; exact h0.mu, by rw [hm]; exact h0.sg, e8, fun hne => ?_⟩,
-    by rw [g _ (by decide)]; exact h11⟩
+    by rw [hm]; exact h0.pk, by rw [hm]; exact h0.mu, by rw [hm]; exact h0.sg, e8, g10.trans h0.site.r4, fun hne => ?_⟩,
+    by rw [g _ (by decide) (by decide)]; exact h11⟩
   obtain ⟨c0, c1, cf, -⟩ := hp.cache hne
   refine ⟨c0, ?_, by omega_using [cf], ?_⟩
   · show (cacheRV p σ).Disjoint ⟨State.addr (σ.sp - BitVec.ofNat 32 STK), STK⟩
@@ -305,19 +307,19 @@ theorem vproC_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 8 ≤ STK) {σ
     exact Proof.MlKem.bytesAt_frame fr (fun r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact c0.sub_right hsc) (by omega_using [cf])
 
-/-- A load from the stack leaks only its address. -/
-theorem ldrSp_trace {r : Reg} {off : Nat} {s u : State} {a : List Leak}
-    (h : execBlock isa [.ldrSp r off] s = some (u, a)) :
+/-- A load from the stack, and a move after it, leak only its address. -/
+theorem ldrSp_trace {r d b : Reg} {off : Nat} {s u : State} {a : List Leak}
+    (h : execBlock isa [.ldrSp r off, .mov d (.reg b)] s = some (u, a)) :
     a = [Leak.addr (State.addr (s.sp + BitVec.ofNat 32 off))] := by
-  simp only [execBlock] at h
+  simp only [execBlock, isa, exec, Op2.eval, Option.map_some] at h
   split at h
   · cases h
-  · simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq, List.append_nil] at h
+  · simp only [Option.some.injEq, Prod.mk.injEq] at h
     exact h.2.symm
 
 theorem vpro_piece {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 8 ≤ STK) :
     VPiece p STK (fun σ s => s = σ) (fun σ s => VC p STK σ s ∧ s.gpr .r11 = 1)
-      (.block (pro ++ ([.ldrSp .r8 0] : List Instr))) := by
+      (.block (pro ++ ([.ldrSp .r8 0, .mov .r10 (.reg .r4)] : List Instr))) := by
   refine ⟨fun σ s hp hs => by subst hs; exact vproC_ok hF hSTK hp, ?_⟩
   intro s₁ s₂ t₁ t₂ s₁' s₂' hr e₁ e₂
   have hpro := Sample.taint_block (P := Rel2 (VPre p STK) (vPub p) fun σ s => s = σ) (is := pro)

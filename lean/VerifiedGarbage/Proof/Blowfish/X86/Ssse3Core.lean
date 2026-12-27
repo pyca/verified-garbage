@@ -889,9 +889,9 @@ theorem blkOk_blkKey {K B : BitVec 32} {s₀ : State} (X : KeyX K B s₀) :
   obtain aB : ∀ d, d + 4 ≤ 40 → addr B d = slot B d := fun d h => addr_of_fit (by omega)
   obtain rin : ∀ {a : Addr} {n : Nat}, InRegions u.wr a n → InRegions (u.rd ++ u.wr) a n := fun ⟨r, hr, hc⟩ =>
     ⟨r, List.mem_append_right _ hr, hc⟩
-  show WP isa (.seq (.block [.mov .edx (.mem ⟨.ebp, 16⟩), .mov .esi (.mem ⟨.esp, 12⟩), .mov .edi (.reg .ebp),
-    .mov .ebp (.mem ⟨.ebp, 20⟩)]) (.seq (.call fnName encryptBlock)
-    (.block [.mov .ebp (.reg .edi), .store ⟨.ebp, 16⟩ .ecx, .store ⟨.ebp, 20⟩ .edx]))) u _
+  show WP isa (.seq (.block [.mov .edx (.mem ⟨.eax, 16⟩), .mov .esi (.mem ⟨.esp, 12⟩), .mov .edi (.reg .eax),
+    .mov .ebp (.mem ⟨.eax, 20⟩)]) (.seq (.call fnName encryptBlock)
+    (.block [.mov .eax (.reg .edi), .store ⟨.eax, 16⟩ .ecx, .store ⟨.eax, 20⟩ .edx]))) u _
   apply WP.seq
   refine wp_ldm (B := B) E.bp (by rw [aB 16 (by decide)]; exact rin (E.slotW (by decide))) fun s₁ u₁ =>
     wp_ldm (B := u.gpr .esp) (u₁.other _ (by decide)) (by rw [u₁.rd, u₁.wr]; exact E.schRd) fun s₂ u₂ =>
@@ -931,7 +931,7 @@ theorem blkOk_blkKey {K B : BitVec 32} {s₀ : State} (X : KeyX K B s₀) :
     exact hres
   · rw [w₃.gpr, w₂.gpr]
     cases r <;> first | exact absurd (by decide) hr | skip
-    case ebp => rw [w₁.gpr, hedi]; exact E.bp.symm
+    case eax => rw [w₁.gpr, hedi]; exact E.bp.symm
     case esp => rw [w₁.other _ (by decide), hesp', esp₄, hesp]
   · rw [w₃.rd, w₂.rd, w₁.rd, hrd', RD]
   · rw [w₃.wr, w₂.wr, w₁.wr, hwr', WR]

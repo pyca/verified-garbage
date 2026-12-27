@@ -32,6 +32,13 @@ def flagAt (d key : Reg) (len : Nat) : KeyForm → List Instr
   | .encoded => [.mov32 d (.imm 0)]
   | .matrix => [.mov d (.mem (VG.Impl.MlKem.X86_64.at_ key len))]
 
+/-- The call of the signing function `c` on `μ`, named `n`, with the flag of a key of the form `key` in `r9`: with
+a matrix key without rows, whose matrix can't be sampled, 0 instead, as `scratch` has no room for `Â`. -/
+def callFlag (key : KeyForm) (n : String) (c : Prog isa) : Prog isa :=
+  match key with
+  | .encoded => .call n c
+  | .matrix => .seq (.block [.alu .test .r9 (.reg .r9)]) (.ite .ne (.call n c) (.block [.mov32 .rax (.imm 0)]))
+
 end VG.Impl.MlDsa.X86_64
 
 namespace VG.Impl.MlDsa.X86_64.Sign

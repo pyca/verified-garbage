@@ -205,10 +205,20 @@ structure SI (tt u : Nat) (s : State) : Prop extends RB s₀ s where
   kl : KL p stack s₀ tt u s.mem
   sk : SkF p s₀ tt (u * 2 ^ sA p) s.mem
 
+/-- After the subtree's leaves, with `u·2^s` back in `edi` and in variable 1
+of frame 2. -/
+structure LE (tt u : Nat) (s : State) : Prop extends RB s₀ s where
+  esi : s.gpr .esi = BitVec.ofNat 32 tt
+  edi : s.gpr .edi = BitVec.ofNat 32 (u * 2 ^ sA p)
+  v1 : s.mem.readW (at' (Sa s₀) (Layout.oVar 2 1)) 32 = BitVec.ofNat 32 (u * 2 ^ sA p)
+  kl : KL p stack s₀ tt u s.mem
+  sk : SkF p s₀ tt (u * 2 ^ sA p + 4 * (2 ^ sA p / 4)) s.mem
+  nodes : NodesF p s₀ tt (u * 2 ^ sA p) (4 * (2 ^ sA p / 4)) s.mem
+
 /-- After the subtree's leaves, with frame 4's variables set for `levels`. -/
 structure SP (tt u : Nat) (s : State) : Prop extends RB s₀ s where
   esi : s.gpr .esi = BitVec.ofNat 32 tt
-  edi : s.gpr .edi = BitVec.ofNat 32 (u * 2 ^ sA p)
+  v1 : s.mem.readW (at' (Sa s₀) (Layout.oVar 2 1)) 32 = BitVec.ofNat 32 (u * 2 ^ sA p)
   kl : KL p stack s₀ tt u s.mem
   sk : SkF p s₀ tt ((u + 1) * 2 ^ sA p) s.mem
   nodes : NodesF p s₀ tt (u * 2 ^ sA p) (2 ^ sA p) s.mem
@@ -223,7 +233,7 @@ structure SQ (tt u : Nat) (s : State) : Prop extends SP p stack s₀ tt u s wher
   eax : s.gpr .eax = Sb s₀ + BitVec.ofNat 32 Layout.oN
   ecx : s.gpr .ecx = BitVec.ofNat 32 (2 ^ sA p)
   edx : s.gpr .edx = BitVec.ofNat 32 0
-  ebp : s.gpr .ebp = Gb s₀ + BitVec.ofNat 32 (tt * D p + p.n + 0 * p.n)
+  edi : s.gpr .edi = Gb s₀ + BitVec.ofNat 32 (tt * D p + p.n + 0 * p.n)
 
 end
 
@@ -232,7 +242,7 @@ variable {p stack} {s₀ : State}
 
 theorem SQ.lvc {tt u : Nat} {s : State} (h : SQ p stack s₀ tt u s) :
     LvC p stack tt 0 (sA p) (tt * 2 ^ p.a + u * 2 ^ sA p) (u * 2 ^ sA p) (ixS p s₀ tt) s₀ s :=
-  ⟨h.toRB, h.kl.gf, h.eax, h.ecx, h.edx, h.ebp, by rw [h.v0, Nat.pow_zero, Nat.div_one],
+  ⟨h.toRB, h.kl.gf, h.eax, h.ecx, h.edx, h.edi, by rw [h.v0, Nat.pow_zero, Nat.div_one],
     by rw [h.v5, Nat.pow_zero, Nat.div_one], by rw [h.v6, Nat.zero_add, Nat.pow_one], h.v7, h.v8⟩
 
 theorem ixS_lt (t : Nat) : ixS p s₀ t < 2 ^ p.a := base2b_getD_lt _ _ _ _
@@ -240,9 +250,48 @@ theorem ixS_lt (t : Nat) : ixS p s₀ t < 2 ^ p.a := base2b_getD_lt _ _ _ _
 variable (hp : PF p) (hst : 36 ≤ stack) (h₀ : FP p stack s₀)
 include hp hst h₀
 
+/-- `edi` back to the subtree's first leaf, and to variable 1. -/
+theorem bH0_wp {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) {s : State}
+    (h : LI p stack s₀ tt u (2 ^ sA p / 4) s) : WP isa (.block (bH0 p)) s (LE p stack s₀ tt u) := by
+  have hn32 : p.n ≤ 32 := by rcases hp.n with h | h <;> omega_using [h]
+  have fit : (Sb s₀).toNat + 65536 ≤ 2 ^ 32 := h₀.R.scr_fit
+  have hs6 : 6 ≤ sA p := by have := hp.a6; simp only [sA, Impl.SlhDsa.X86.Fors.s]; omega_using [this]
+  have h4s : 4 * (2 ^ sA p / 4) = 2 ^ sA p := by
+    have : 2 ^ sA p = 2 ^ (sA p - 2) * 4 := by
+      rw [show (4 : Nat) = 2 ^ 2 from rfl, ← Nat.pow_add, Nat.sub_add_cancel (by omega_using [hs6])]
+    rw [this, Nat.mul_div_cancel _ (by decide)]; exact Nat.mul_comm _ _
+  have hscr : (⟨(Sb s₀).setWidth 64, scratchLen⟩ : Region) ∈ s.wr := h.scr h₀
+  have eV : addr (Sb s₀) (Layout.oVar 2 1) = at' (Sa s₀) (Layout.oVar 2 1) :=
+    addr_scr fit (by rw [oVar_eq]; omega_using [])
+  simp only [bH0]
+  refine wp_subi fun u₁ e₁ _ _ => wp_stm (b := .ebx) (by rw [e₁.other _ (by decide), h.ebx])
+    (by rw [e₁.wr]; exact in_scr hscr fit (by rw [oVar_eq]; omega_using []) (by decide)) fun u₂ e₂ => WP.block_nil ?_
+  have hdi : u₁.gpr .edi = BitVec.ofNat 32 (u * 2 ^ sA p) := by
+    rw [e₁.gpr, h.edi, h4s, ← BitVec.ofNat_add_ofNat, BitVec.add_sub_cancel]
+  have fr : Frame ([Pt.s (Layout.oVar 2 1) 4].map (Pt.reg (lay p stack s₀))) s.mem u₂.mem := by
+    rw [e₂.mem, e₁.mem, eV]; exact wframe _ _ _
+  have hok : ∀ x ∈ [Pt.s (Layout.oVar 2 1) 4], x.Ok (lay p stack s₀) := fun x hx => by
+    simp only [List.mem_singleton] at hx; subst hx; simp only [Pt.Ok, oVar_eq, oSigTmp_eq]; omega_using []
+  have gs : ∀ r, r ≠ .edi → u₂.gpr r = s.gpr r := fun r hr => by rw [e₂.gpr, e₁.other _ hr]
+  obtain ⟨ks, hi, sr⟩ := KL.frameS h₀ hp hst htt (Nat.le_of_lt hu) h.kl.toKS h.kl.high h.kl.subRoots fr
+    (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; exact ⟨_, by simp [subL], fun _ h => h⟩) hok
+    (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; trivial)
+    (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; simp only [Pt.apS, oVar_eq, oRoots_eq]; omega_using [])
+  refine ⟨⟨by rw [gs _ (by decide), h.esp], by rw [gs _ (by decide), h.ebx], by rw [e₂.rd, e₁.rd, h.rd],
+      by rw [e₂.wr, e₁.wr, h.wr]⟩, by rw [gs _ (by decide), h.esi], by rw [e₂.gpr, hdi], ?_,
+    ⟨ks, AuthF.keep h₀ htt h.kl.auth fr hok (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; trivial),
+      hi, sr⟩,
+    SkF.keep h₀ htt h.sk fr hok (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; trivial),
+    NodesF.keep h₀ fr hok (fun x hx => by
+      simp only [List.mem_singleton] at hx; subst hx; simp only [Pt.apS, oVar_eq, oN_eq]; omega_using []) hn32
+      (by have : sA p ≤ 9 := Nat.min_le_right _ _
+          have := Nat.pow_le_pow_right (show 0 < 2 by decide) this; omega_using [this, h4s]) h.nodes⟩
+  show u₂.mem.readW (at' (Sa s₀) (Layout.oVar 2 1)) 32 = _
+  rw [e₂.mem, eV, Mem.readW_writeW_self32, hdi]
+
 /-- Frame 4's variables for the subtree's `levels`. -/
 theorem bH1_wp {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) {s : State}
-    (h : LI p stack s₀ tt u (2 ^ sA p / 4) s) : WP isa (.block (bH1 p)) s (SP p stack s₀ tt u) := by
+    (h : LE p stack s₀ tt u s) : WP isa (.block (bH1 p)) s (SP p stack s₀ tt u) := by
   have hn32 : p.n ≤ 32 := by rcases hp.n with h | h <;> omega_using [h]
   have fit : (Sb s₀).toNat + 65536 ≤ 2 ^ 32 := h₀.R.scr_fit
   have hk2 : p.k * 2 ^ p.a ≤ 2 ^ 19 := hp.k2a
@@ -300,7 +349,8 @@ theorem bH1_wp {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) {s : St
       (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; simp only [Pt.apS, oFrame_eq, oRoots_eq]; omega_using [])
     refine ⟨⟨by rw [gs _ (by decide) (by decide), h.esp], by rw [gs _ (by decide) (by decide), h.ebx],
         by rw [r, r₄, h.rd], by rw [wr, w₄, h.wr]⟩, by rw [gs _ (by decide) (by decide), h.esi],
-      by rw [gs _ (by decide) (by decide), h.edi],
+      by rw [← h.v1]; exact keepRW h₀ fr hok (by rw [oVar_eq, oSigTmp_eq]; omega_using []) (fun x hx => by
+        simp only [List.mem_singleton] at hx; subst hx; simp only [Pt.apS, oVar_eq, oFrame_eq]; omega_using []),
       ⟨ks, AuthF.keep h₀ htt h.kl.auth fr hok (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; trivial),
         hi, sr⟩,
       ?_, ?_, by rw [x0, toNat_ofNat32 (by omega_using [hix, ha])], by rw [x5, toNat_ofNat32 (by omega_using [h1, ha])],
@@ -320,15 +370,14 @@ theorem bH2_wp {tt u : Nat} {s : State} (h : SP p stack s₀ tt u s)
   simp only [bH2, Impl.SlhDsa.X86.scr, List.cons_append, List.nil_append]
   refine wp_mov fun u₁ e₁ => wp_addi fun u₂ e₂ => wp_mov fun u₃ e₃ => wp_addi fun u₄ e₄ => wp_movi fun u₅ e₅ =>
     wp_movi fun u₆ e₆ => WP.block_nil ?_
-  have gs : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .ebp → u₆.gpr r = s.gpr r := fun r h₁ h₂ h₃ h₄ => by
+  have gs : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .edi → u₆.gpr r = s.gpr r := fun r h₁ h₂ h₃ h₄ => by
     rw [e₆.other _ h₃, e₅.other _ h₂, e₄.other _ h₁, e₃.other _ h₁, e₂.other _ h₄, e₁.other _ h₄]
   have m₆ : u₆.mem = s.mem := by rw [e₆.mem, e₅.mem, e₄.mem, e₃.mem, e₂.mem, e₁.mem]
   refine ⟨⟨⟨by rw [gs _ (by decide) (by decide) (by decide) (by decide), h.esp],
       by rw [gs _ (by decide) (by decide) (by decide) (by decide), h.ebx],
       by rw [e₆.rd, e₅.rd, e₄.rd, e₃.rd, e₂.rd, e₁.rd, h.rd], by rw [e₆.wr, e₅.wr, e₄.wr, e₃.wr, e₂.wr, e₁.wr, h.wr]⟩,
     by rw [gs _ (by decide) (by decide) (by decide) (by decide), h.esi],
-    by rw [gs _ (by decide) (by decide) (by decide) (by decide), h.edi],
-    by rw [m₆]; exact h.kl, by rw [m₆]; exact h.sk, by rw [m₆]; exact h.nodes, by rw [m₆]; exact h.v0,
+    by rw [m₆]; exact h.v1, by rw [m₆]; exact h.kl, by rw [m₆]; exact h.sk, by rw [m₆]; exact h.nodes, by rw [m₆]; exact h.v0,
     by rw [m₆]; exact h.v5, by rw [m₆]; exact h.v6, by rw [m₆]; exact h.v7, by rw [m₆]; exact h.v8⟩, ?_, ?_, ?_, ?_⟩
   · rw [e₆.other _ (by decide), e₅.other _ (by decide), e₄.gpr, e₃.gpr, e₂.other _ (by decide), e₁.other _ (by decide),
       h.ebx]

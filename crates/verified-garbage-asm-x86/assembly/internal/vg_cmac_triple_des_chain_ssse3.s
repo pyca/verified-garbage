@@ -23,1876 +23,1876 @@ vg_cmac_triple_des_chain_ssse3:
 	mov DWORD PTR [edi], eax
 	mov eax, ebp
 	mov esi, edi
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+4]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+4]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+4]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+4]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+48], ebx
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+4]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+4]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+52], ebx
-	mov ebp, DWORD PTR [eax+248]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+248]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+248]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+252]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+252]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+248]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+248]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+248]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+252]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+252]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+176], ebx
-	mov ebp, DWORD PTR [eax+248]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+248]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+248]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+252]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+248]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+248]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+248]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+252]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+180], ebx
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+260]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+260]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+260]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+260]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+304], ebx
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+256]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+260]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+256]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+260]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+308], ebx
-	mov ebp, DWORD PTR [eax+8]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+8]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+8]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+12]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+12]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+8]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+8]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+8]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+12]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+12]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+56], ebx
-	mov ebp, DWORD PTR [eax+8]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+8]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+8]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+12]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+8]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+8]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+8]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+12]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+60], ebx
-	mov ebp, DWORD PTR [eax+240]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+240]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+240]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+244]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+244]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+240]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+240]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+240]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+244]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+244]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+184], ebx
-	mov ebp, DWORD PTR [eax+240]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+240]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+240]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+244]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+240]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+240]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+240]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+244]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+188], ebx
-	mov ebp, DWORD PTR [eax+264]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+264]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+264]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+268]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+268]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+264]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+264]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+264]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+268]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+268]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+312], ebx
-	mov ebp, DWORD PTR [eax+264]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+264]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+264]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+268]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+264]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+264]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+264]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+268]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+316], ebx
-	mov ebp, DWORD PTR [eax+16]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+16]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+16]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+20]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+20]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+16]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+16]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+16]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+20]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+20]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+64], ebx
-	mov ebp, DWORD PTR [eax+16]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+16]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+16]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+20]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+16]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+16]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+16]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+20]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+68], ebx
-	mov ebp, DWORD PTR [eax+232]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+232]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+232]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+236]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+236]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+232]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+232]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+232]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+236]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+236]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+192], ebx
-	mov ebp, DWORD PTR [eax+232]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+232]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+232]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+236]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+232]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+232]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+232]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+236]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+196], ebx
-	mov ebp, DWORD PTR [eax+272]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+272]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+272]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+276]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+276]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+272]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+272]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+272]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+276]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+276]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+320], ebx
-	mov ebp, DWORD PTR [eax+272]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+272]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+272]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+276]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+272]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+272]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+272]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+276]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+324], ebx
-	mov ebp, DWORD PTR [eax+24]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+24]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+24]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+28]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+28]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+24]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+24]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+24]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+28]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+28]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+72], ebx
-	mov ebp, DWORD PTR [eax+24]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+24]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+24]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+28]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+24]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+24]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+24]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+28]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+76], ebx
-	mov ebp, DWORD PTR [eax+224]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+224]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+224]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+228]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+228]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+224]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+224]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+224]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+228]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+228]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+200], ebx
-	mov ebp, DWORD PTR [eax+224]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+224]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+224]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+228]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+224]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+224]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+224]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+228]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+204], ebx
-	mov ebp, DWORD PTR [eax+280]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+280]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+280]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+284]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+284]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+280]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+280]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+280]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+284]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+284]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+328], ebx
-	mov ebp, DWORD PTR [eax+280]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+280]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+280]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+284]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+280]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+280]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+280]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+284]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+332], ebx
-	mov ebp, DWORD PTR [eax+32]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+32]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+32]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+36]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+36]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+32]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+32]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+32]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+36]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+36]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+80], ebx
-	mov ebp, DWORD PTR [eax+32]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+32]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+32]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+36]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+32]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+32]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+32]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+36]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+84], ebx
-	mov ebp, DWORD PTR [eax+216]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+216]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+216]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+220]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+220]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+216]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+216]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+216]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+220]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+220]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+208], ebx
-	mov ebp, DWORD PTR [eax+216]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+216]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+216]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+220]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+216]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+216]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+216]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+220]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+212], ebx
-	mov ebp, DWORD PTR [eax+288]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+288]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+288]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+292]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+292]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+288]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+288]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+288]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+292]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+292]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+336], ebx
-	mov ebp, DWORD PTR [eax+288]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+288]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+288]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+292]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+288]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+288]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+288]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+292]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+340], ebx
-	mov ebp, DWORD PTR [eax+40]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+40]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+40]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+44]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+44]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+40]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+40]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+40]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+44]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+44]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+88], ebx
-	mov ebp, DWORD PTR [eax+40]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+40]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+40]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+44]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+40]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+40]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+40]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+44]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+92], ebx
-	mov ebp, DWORD PTR [eax+208]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+208]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+208]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+212]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+212]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+208]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+208]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+208]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+212]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+212]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+216], ebx
-	mov ebp, DWORD PTR [eax+208]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+208]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+208]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+212]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+208]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+208]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+208]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+212]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+220], ebx
-	mov ebp, DWORD PTR [eax+296]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+296]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+296]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+300]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+300]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+296]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+296]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+296]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+300]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+300]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+344], ebx
-	mov ebp, DWORD PTR [eax+296]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+296]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+296]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+300]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+296]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+296]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+296]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+300]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+348], ebx
-	mov ebp, DWORD PTR [eax+48]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+48]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+48]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+52]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+52]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+48]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+48]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+48]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+52]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+52]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+96], ebx
-	mov ebp, DWORD PTR [eax+48]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+48]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+48]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+52]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+48]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+48]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+48]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+52]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+100], ebx
-	mov ebp, DWORD PTR [eax+200]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+200]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+200]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+204]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+204]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+200]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+200]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+200]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+204]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+204]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+224], ebx
-	mov ebp, DWORD PTR [eax+200]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+200]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+200]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+204]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+200]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+200]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+200]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+204]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+228], ebx
-	mov ebp, DWORD PTR [eax+304]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+304]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+304]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+308]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+308]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+304]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+304]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+304]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+308]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+308]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+352], ebx
-	mov ebp, DWORD PTR [eax+304]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+304]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+304]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+308]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+304]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+304]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+304]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+308]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+356], ebx
-	mov ebp, DWORD PTR [eax+56]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+56]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+56]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+60]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+60]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+56]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+56]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+56]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+60]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+60]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+104], ebx
-	mov ebp, DWORD PTR [eax+56]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+56]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+56]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+60]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+56]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+56]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+56]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+60]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+108], ebx
-	mov ebp, DWORD PTR [eax+192]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+192]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+192]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+196]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+196]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+192]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+192]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+192]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+196]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+196]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+232], ebx
-	mov ebp, DWORD PTR [eax+192]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+192]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+192]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+196]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+192]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+192]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+192]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+196]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+236], ebx
-	mov ebp, DWORD PTR [eax+312]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+312]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+312]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+316]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+316]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+312]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+312]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+312]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+316]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+316]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+360], ebx
-	mov ebp, DWORD PTR [eax+312]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+312]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+312]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+316]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+312]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+312]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+312]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+316]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+364], ebx
-	mov ebp, DWORD PTR [eax+64]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+64]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+64]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+68]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+68]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+64]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+64]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+64]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+68]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+68]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+112], ebx
-	mov ebp, DWORD PTR [eax+64]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+64]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+64]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+68]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+64]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+64]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+64]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+68]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+116], ebx
-	mov ebp, DWORD PTR [eax+184]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+184]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+184]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+188]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+188]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+184]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+184]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+184]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+188]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+188]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+240], ebx
-	mov ebp, DWORD PTR [eax+184]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+184]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+184]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+188]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+184]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+184]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+184]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+188]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+244], ebx
-	mov ebp, DWORD PTR [eax+320]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+320]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+320]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+324]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+324]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+320]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+320]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+320]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+324]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+324]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+368], ebx
-	mov ebp, DWORD PTR [eax+320]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+320]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+320]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+324]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+320]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+320]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+320]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+324]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+372], ebx
-	mov ebp, DWORD PTR [eax+72]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+72]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+72]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+76]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+76]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+72]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+72]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+72]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+76]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+76]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+120], ebx
-	mov ebp, DWORD PTR [eax+72]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+72]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+72]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+76]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+72]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+72]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+72]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+76]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+124], ebx
-	mov ebp, DWORD PTR [eax+176]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+176]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+176]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+180]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+180]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+176]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+176]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+176]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+180]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+180]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+248], ebx
-	mov ebp, DWORD PTR [eax+176]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+176]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+176]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+180]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+176]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+176]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+176]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+180]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+252], ebx
-	mov ebp, DWORD PTR [eax+328]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+328]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+328]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+332]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+332]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+328]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+328]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+328]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+332]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+332]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+376], ebx
-	mov ebp, DWORD PTR [eax+328]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+328]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+328]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+332]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+328]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+328]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+328]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+332]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+380], ebx
-	mov ebp, DWORD PTR [eax+80]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+80]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+80]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+84]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+84]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+80]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+80]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+80]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+84]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+84]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+128], ebx
-	mov ebp, DWORD PTR [eax+80]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+80]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+80]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+84]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+80]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+80]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+80]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+84]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+132], ebx
-	mov ebp, DWORD PTR [eax+168]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+168]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+168]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+172]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+172]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+168]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+168]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+168]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+172]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+172]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+256], ebx
-	mov ebp, DWORD PTR [eax+168]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+168]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+168]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+172]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+168]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+168]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+168]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+172]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+260], ebx
-	mov ebp, DWORD PTR [eax+336]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+336]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+336]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+340]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+340]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+336]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+336]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+336]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+340]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+340]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+384], ebx
-	mov ebp, DWORD PTR [eax+336]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+336]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+336]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+340]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+336]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+336]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+336]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+340]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+388], ebx
-	mov ebp, DWORD PTR [eax+88]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+88]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+88]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+92]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+92]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+88]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+88]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+88]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+92]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+92]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+136], ebx
-	mov ebp, DWORD PTR [eax+88]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+88]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+88]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+92]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+88]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+88]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+88]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+92]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+140], ebx
-	mov ebp, DWORD PTR [eax+160]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+160]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+160]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+164]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+164]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+160]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+160]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+160]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+164]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+164]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+264], ebx
-	mov ebp, DWORD PTR [eax+160]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+160]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+160]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+164]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+160]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+160]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+160]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+164]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+268], ebx
-	mov ebp, DWORD PTR [eax+344]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+344]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+344]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+348]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+348]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+344]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+344]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+344]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+348]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+348]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+392], ebx
-	mov ebp, DWORD PTR [eax+344]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+344]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+344]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+348]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+344]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+344]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+344]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+348]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+396], ebx
-	mov ebp, DWORD PTR [eax+96]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+96]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+96]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+100]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+100]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+96]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+96]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+96]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+100]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+100]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+144], ebx
-	mov ebp, DWORD PTR [eax+96]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+96]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+96]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+100]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+96]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+96]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+96]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+100]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+148], ebx
-	mov ebp, DWORD PTR [eax+152]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+152]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+152]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+156]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+156]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+152]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+152]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+152]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+156]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+156]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+272], ebx
-	mov ebp, DWORD PTR [eax+152]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+152]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+152]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+156]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+152]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+152]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+152]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+156]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+276], ebx
-	mov ebp, DWORD PTR [eax+352]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+352]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+352]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+356]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+356]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+352]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+352]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+352]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+356]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+356]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+400], ebx
-	mov ebp, DWORD PTR [eax+352]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+352]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+352]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+356]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+352]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+352]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+352]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+356]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+404], ebx
-	mov ebp, DWORD PTR [eax+104]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+104]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+104]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+108]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+108]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+104]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+104]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+104]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+108]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+108]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+152], ebx
-	mov ebp, DWORD PTR [eax+104]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+104]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+104]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+108]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+104]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+104]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+104]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+108]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+156], ebx
-	mov ebp, DWORD PTR [eax+144]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+144]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+144]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+148]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+148]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+144]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+144]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+144]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+148]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+148]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+280], ebx
-	mov ebp, DWORD PTR [eax+144]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+144]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+144]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+148]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+144]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+144]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+144]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+148]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+284], ebx
-	mov ebp, DWORD PTR [eax+360]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+360]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+360]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+364]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+364]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+360]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+360]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+360]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+364]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+364]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+408], ebx
-	mov ebp, DWORD PTR [eax+360]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+360]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+360]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+364]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+360]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+360]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+360]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+364]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+412], ebx
-	mov ebp, DWORD PTR [eax+112]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+112]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+112]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+116]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+116]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+112]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+112]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+112]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+116]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+116]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+160], ebx
-	mov ebp, DWORD PTR [eax+112]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+112]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+112]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+116]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+112]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+112]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+112]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+116]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+164], ebx
-	mov ebp, DWORD PTR [eax+136]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+136]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+136]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+140]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+140]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+136]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+136]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+136]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+140]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+140]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+288], ebx
-	mov ebp, DWORD PTR [eax+136]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+136]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+136]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+140]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+136]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+136]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+136]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+140]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+292], ebx
-	mov ebp, DWORD PTR [eax+368]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+368]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+368]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+372]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+372]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+368]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+368]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+368]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+372]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+372]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+416], ebx
-	mov ebp, DWORD PTR [eax+368]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+368]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+368]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+372]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+368]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+368]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+368]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+372]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+420], ebx
-	mov ebp, DWORD PTR [eax+120]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+120]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+120]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+124]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+124]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+120]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+120]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+120]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+124]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+124]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+168], ebx
-	mov ebp, DWORD PTR [eax+120]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+120]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+120]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+124]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+120]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+120]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+120]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+124]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+172], ebx
-	mov ebp, DWORD PTR [eax+128]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+128]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+128]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+132]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+132]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+128]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+128]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+128]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+132]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+132]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+296], ebx
-	mov ebp, DWORD PTR [eax+128]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+128]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+128]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+132]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+128]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+128]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+128]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+132]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+300], ebx
-	mov ebp, DWORD PTR [eax+376]
-	shr ebp, 6
-	and ebp, 63
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+376]
-	shr ebp, 10
-	and ebp, 16128
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+376]
-	shr ebp, 14
-	and ebp, 196608
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+380]
-	ror ebp, 14
-	and ebp, 3932160
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+380]
-	ror ebp, 18
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+376]
+	shr ecx, 6
+	and ecx, 63
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+376]
+	shr ecx, 10
+	and ecx, 16128
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+376]
+	shr ecx, 14
+	and ecx, 196608
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+380]
+	ror ecx, 14
+	and ecx, 3932160
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+380]
+	ror ecx, 18
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+424], ebx
-	mov ebp, DWORD PTR [eax+376]
-	shr ebp, 4
-	and ebp, 16128
-	mov ebx, ebp
-	mov ebp, DWORD PTR [eax+376]
-	and ebp, 63
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+376]
-	shr ebp, 8
-	and ebp, 4128768
-	or ebx, ebp
-	mov ebp, DWORD PTR [eax+380]
-	ror ebp, 12
-	and ebp, 1056964608
-	or ebx, ebp
+	mov ecx, DWORD PTR [eax+376]
+	shr ecx, 4
+	and ecx, 16128
+	mov ebx, ecx
+	mov ecx, DWORD PTR [eax+376]
+	and ecx, 63
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+376]
+	shr ecx, 8
+	and ecx, 4128768
+	or ebx, ecx
+	mov ecx, DWORD PTR [eax+380]
+	ror ecx, 12
+	and ecx, 1056964608
+	or ebx, ecx
 	or ebx, 1077952576
 	mov DWORD PTR [esi+428], ebx
 21:
@@ -1949,8 +1949,8 @@ vg_cmac_triple_des_chain_ssse3:
 	movd xmm0, esi
 	movdqu XMMWORD PTR [edi+32], xmm0
 	movd xmm7, ecx
-	mov ebp, edi
-	add ebp, 48
+	mov esi, edi
+	add esi, 48
 	mov edx, 3
 22:
 	mov ecx, 8
@@ -1962,7 +1962,7 @@ vg_cmac_triple_des_chain_ssse3:
 	punpckldq xmm7, xmm0
 	movdqu xmm6, XMMWORD PTR [ebx]
 	pand xmm7, xmm6
-	movq xmm6, QWORD PTR [ebp]
+	movq xmm6, QWORD PTR [esi]
 	pxor xmm7, xmm6
 	movdqu xmm6, XMMWORD PTR [ebx+16]
 	movdqu xmm2, XMMWORD PTR [ebx+80]
@@ -2062,7 +2062,7 @@ vg_cmac_triple_des_chain_ssse3:
 	punpckldq xmm7, xmm0
 	movdqu xmm6, XMMWORD PTR [ebx]
 	pand xmm7, xmm6
-	movq xmm6, QWORD PTR [ebp+8]
+	movq xmm6, QWORD PTR [esi+8]
 	pxor xmm7, xmm6
 	movdqu xmm6, XMMWORD PTR [ebx+16]
 	movdqu xmm2, XMMWORD PTR [ebx+80]
@@ -2155,7 +2155,7 @@ vg_cmac_triple_des_chain_ssse3:
 	movdqu xmm7, XMMWORD PTR [edi+16]
 	pxor xmm7, xmm1
 	pxor xmm7, xmm5
-	add ebp, 16
+	add esi, 16
 	sub ecx, 1
 	jne 23b
 	movdqu xmm0, XMMWORD PTR [edi+32]

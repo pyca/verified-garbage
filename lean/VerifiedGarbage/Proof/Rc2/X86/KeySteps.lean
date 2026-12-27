@@ -94,13 +94,13 @@ theorem eval_nonzero (s : State) :
     eval .ne s = (zeroFlag s).map (!·) := rfl
 
 theorem copyKey_ok (s : State)
-    (readable : InRegions (s.rd ++ s.wr) (addr32 (s.gpr .ebp + s.gpr .ecx)) 1)
+    (readable : InRegions (s.rd ++ s.wr) (addr32 (s.gpr .ebx + s.gpr .ecx)) 1)
     (writable : InRegions s.wr (addr32 (s.gpr .edi + s.gpr .ecx)) 1) :
     ∃ s', runBlock isa copyKey s = some s' ∧
       s'.gpr .ecx = s.gpr .ecx + 1 ∧
       zeroFlag s' = some ((s.gpr .ecx + 1 - s.gpr .esi) == 0) ∧
-      Keep keyTemps
-        {s with mem := s.mem.writeW (addr32 (s.gpr .edi + s.gpr .ecx)) (s.mem (addr32 (s.gpr .ebp + s.gpr .ecx)))} s' := by
+      Keep [.eax, .ecx, .edx]
+        {s with mem := s.mem.writeW (addr32 (s.gpr .edi + s.gpr .ecx)) (s.mem (addr32 (s.gpr .ebx + s.gpr .ecx)))} s' := by
   simp only [addr32] at *
   refine ⟨_, by
     simp only [reduceCtorEq, ↓reduceIte, Nat.reducePow, copyKey, runBlock_cons, runStep_some,

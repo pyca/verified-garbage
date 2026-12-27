@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.AesGcm.X86_64.Env
 import VerifiedGarbage.Impl.AesGcmSiv.X86_64
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+public import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # AES-GCM-SIV on x86-64: the contracts, where everything is and running blocks
@@ -361,7 +362,7 @@ theorem readW_writeW_W {m : Mem} {W : Addr} {d e w w' : Nat} (v : BitVec w') (h 
 
 /-- Runs a block of the instructions the AES-GCM-SIV code uses. -/
 tactic_template "srun" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
-                   simp (disch := first | decide | omega) only [imm_eq, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
+                   simp (disch := first | decide | omega) only [imm_eq, runBlock_cons, runStep_some, runBlock_nil, reduceExec, readSrc,
                      readSrc32, execAlu, ↓execAlu32_xor_self, execAlu32, execShift, State.load64, State.store64, State.load32, State.store32,
                      State.load8, State.store8, State.ea, State.setReg32, offset_nat, at_, imm, ptr, tagO, akO, ekO, hO, yO, cmO,
                      ccO, bO, okO, roundsO, nonceO, aadO, alenO, dataO, lenO, skO, revO, ghO, scrO, List.cons_append,
@@ -428,12 +429,12 @@ theorem readW128_app (m : Mem) (a : Addr) :
 /-- `punpcklqdq` of two registers `movq` wrote. -/
 theorem punpck_movq (a b : BitVec 64) :
     XBinOp.eval .punpcklqdq ((0 : BitVec 64) ++ a) ((0 : BitVec 64) ++ b) = b ++ a := by
-  simp only [XBinOp.eval, qword, Nat.mul_zero]
+  simp only [reduceXBinOpEval, qword, Nat.mul_zero]
   congr 1 <;> (ext i hi; simp only [BitVec.getElem_extractLsb', Nat.zero_add, BitVec.getLsbD_append, hi,
     ↓reduceIte, BitVec.getLsbD_eq_getElem hi])
 
 theorem pxor_self (a : BitVec 128) : XBinOp.eval .pxor a a = 0#64 ++ 0#64 := by
-  simp only [XBinOp.eval, BitVec.xor_self]; rfl
+  simp only [reduceXBinOpEval, BitVec.xor_self]; rfl
 
 /-- The low quadword of two. -/
 theorem qword0_app (hi lo : BitVec 64) : qword (hi ++ lo) 0 = lo := by

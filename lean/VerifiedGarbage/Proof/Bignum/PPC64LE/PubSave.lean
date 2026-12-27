@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 
 /-!
 # The RSA public-key operation on PPC64LE: saving and restoring
@@ -168,7 +169,7 @@ theorem loadS_ok (s : State) (h : InRegions (s.rd ++ s.wr) (stackArgAddr s 0) 8)
   unfold loadS
   simp only [stackArgAddr, Nat.reduceMul, Nat.reduceAdd] at h
   have ea : exec (.addSp .r11 96) s = some (s.write .r11 (s.sp + BitVec.ofNat 64 96)) := by
-    simp [exec]
+    simp [reduceExec]
   prun [ea, h, BitVec.add_zero]
   rfl
 

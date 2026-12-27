@@ -11,7 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_k_avx2_noadx() {
     core::arch::naked_asm!(
-        r#"call {vg_p521_setup_e}
+        r#"call {vg_p521_setup}
+.base64 "SIuHiAkAAEjB6AdIi5eQCQAASIPif0jBygdICdBIiYeICQAASIuHkAkAAEjB6AdIi5eYCQAASIPif0jBygdICdBIiYeQCQAASIuHmAkAAEjB6AdIi5egCQAASIPif0jBygdICdBIiYeYCQAASIuHoAkAAEjB6AdIi5eoCQAASIPif0jBygdICdBIiYegCQAASIuHqAkAAEjB6AdIi5ewCQAASIPif0jBygdICdBIiYeoCQAASIuHsAkAAEjB6AdIi5e4CQAASIPif0jBygdICdBIiYewCQAASIuHuAkAAEjB6AdIi5fACQAASIPif0jBygdICdBIiYe4CQAASIuHwAkAAEjB6AdIi5fICQAASIPif0jBygdICdBIiYfACQAASIuHyAkAAEjB6AdIiYfICQAA"
 call {vg_p521_mul_base_avx2_noadx}
 .base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAAMcBIiYfACAAAuAAAgABIiYfICAAAMcBIiYfQCAAAMcBIiYfYCAAAMcBIiYfgCAAAMcBIiYfoCAAAMcBIiYfwCAAA"
 call {vg_inv9}
@@ -23,7 +24,7 @@ call {vg_ecdsa_p521_sign_r}
 call {vg_ecdsa_p521_sign_scalar}
 .base64 "ww=="
 .p2align 6"#,
-        vg_p521_setup_e = sym crate::ecdsa_p521::vg_p521_setup_e::vg_p521_setup_e,
+        vg_p521_setup = sym crate::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_mul_base_avx2_noadx = sym crate::ec_p521::vg_p521_mul_base_avx2_noadx::vg_p521_mul_base_avx2_noadx,
         vg_inv9 = sym crate::ec_p521::vg_inv9::vg_inv9,
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,

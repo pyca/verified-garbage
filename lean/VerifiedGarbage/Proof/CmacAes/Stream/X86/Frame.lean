@@ -283,10 +283,10 @@ theorem finPre_wp {s₀ : State} (hp : HPre s₀) : WP isa finPre s₀ (HMid s�
     edx := by rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr]
     ebx := by
       rw [u₉.other _ (by decide), u₈.gpr, u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr]; rfl
-    esi := by
+    cnt := by
       rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide),
         u₅.other _ (by decide), u₄.other _ (by decide), esi₃]
-    edi := u₉.gpr
+    scr := u₉.gpr
     rounds := hp.rounds
     len := hh
     esp := by rw [esp₉]; exact e60
@@ -461,9 +461,9 @@ theorem finish_rel {s₀ s₀' : State} (h0 : finishX86.pre s₀) (h0' : finishX
     (c := finPre) (by taint_decide)).wp (F₁ := HMid s₀) (F₂ := HMid s₀')
     fun a b h => by obtain ⟨rfl, rfl⟩ := h; exact ⟨finPre_wp hp, finPre_wp hp'⟩).mono (fun _ _ h => h)
     fun _ _ h => h.2
-  obtain c := ((fin_rel v (E := hE s₀) (Q := fun a b => HMid s₀ a ∧ HMid s₀' b) fun a b h =>
+  obtain c := ((fin_rel v (w := .edi) (E := hE s₀) (Q := fun a b => HMid s₀ a ∧ HMid s₀' b) fun a b h =>
       ⟨h.1.args, by rw [e0, e1, eH, e4, e5]; exact h.2.args, h.1.esp, by rw [h.2.esp]; exact qE.symm⟩).wp
-      (F₁ := HAft s₀) (F₂ := HAft s₀') fun _ _ h => ⟨(fin_after v) hp h.1, (fin_after v) hp' h.2⟩).mono
+      (F₁ := HAft s₀) (F₂ := HAft s₀') fun _ _ h => ⟨by exact (fin_after v) hp h.1, by exact (fin_after v) hp' h.2⟩).mono
       (fun _ _ h => h) fun _ _ h => h.2
   obtain b := RelCT.taint (A := taint) (P := fun a b => HAft s₀ a ∧ HAft s₀' b) (argTaint [] (4 + 4 * 6))
     (fun _ _ h => ag ⟨h.1.esp, h.1.wr, fun _ hi => hp.keep h.1.frame hi⟩
@@ -533,12 +533,12 @@ theorem absorb_wp {s₀ : State} (h0 : absorbX86.pre s₀) :
   unfold absorb
   refine WP.seq (WP.mono (absorbPre_wp hp) fun s₅ h₅ => ?_)
   refine WP.seq (WP.mono ((upd_call v) h₅.args) fun s₆ h₆ => ?_)
-  obtain a₆ := upd_aft hp (h₅.mem ▸ m4_big hp) h₅.ctx h₅.ebp h₆
+  obtain a₆ := upd_aft hp (h₅.mem ▸ m4_big hp) h₅.ctx h₅.args.cnt h₆
   refine WP.seq (WP.mono (chain2_mid hp a₆) fun s₇ ⟨h₇, m₇⟩ => ?_)
   refine WP.seq (WP.mono ((upd_call v) h₇.args) fun s₈ h₈ => ?_)
-  obtain a₈ := upd_aft hp h₇.aft.frame h₇.aft.ctx h₇.aft.ebp h₈
+  obtain a₈ := upd_aft hp h₇.aft.frame h₇.aft.ctx h₇.aft.esi h₈
   unfold absorbPost
-  refine WP.seq (WP.mono (rest_wp hp a₈.ctx a₈.ebp) fun s₉ h₉ => ?_)
+  refine WP.seq (WP.mono (rest_wp hp a₈.ctx a₈.esi) fun s₉ h₉ => ?_)
   -- The last copy.
   obtain hsrc : 0 < restOf (aC s₀) (aL s₀) →
       (aD s₀ + BitVec.ofNat 32 (fOf (aC s₀) (aL s₀) + 16 * nbOf (aC s₀) (aL s₀))).setWidth 64 =
@@ -1300,8 +1300,8 @@ section
 
 Two runs from states that agree on the public arguments are related piece by
 piece (`RelCT`): the taint analysis covers the code between the calls, from
-`esp`, the stack arguments and `ebp`, which the correctness proof pins to a
-value of the public arguments (`AAft`), and each call of `vg_cmac_aes_update`,
+`esp`, the stack arguments and, after the second call, `esi`, which the
+correctness proof pins to a value of the public arguments (`AAft`), and each call of `vg_cmac_aes_update`,
 in its frame, is constant time by its own proof (`upd_rel`), its arguments
 pinned by `AMid₁` and `AMid₂`.
 -/
@@ -1328,34 +1328,33 @@ theorem absorb_rel {s₀ s₀' : State} (h0 : absorbX86.pre s₀) (h0' : absorbX
   have ag : ∀ {rs : List Reg} {a b : State}, Pt 7 s₀ a → Pt 7 s₀' b → (∀ r ∈ rs, a.gpr r = b.gpr r) →
       VG.X86.Taint.Agree (argTaint rs (4 + 4 * 7)) a b :=
     fun h₁ h₂ hr => Pt.agree qE qa hp.argsOut hp'.argsOut h₁ h₂ hr
-  have bp : ∀ {v v' : Nat} {a b : State}, v = v' → AAft s₀ v a → AAft s₀' v' b → ∀ r ∈ [Reg.ebp], a.gpr r = b.gpr r :=
+  have bp : ∀ {v v' : Nat} {a b : State}, v = v' → AAft s₀ v a → AAft s₀' v' b → ∀ r ∈ [Reg.esi], a.gpr r = b.gpr r :=
     fun e h₁ h₂ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.ebp, h₂.ebp, e]
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.esi, h₂.esi, e]
   have a := ((RelCT.taint (A := taint) (P := fun a b => a = s₀ ∧ b = s₀') (argTaint [] (4 + 4 * 7))
     (fun a b h => by
       obtain ⟨rfl, rfl⟩ := h; exact ag (Pt.refl _ _) (Pt.refl _ _) fun r hr => by simp at hr)
     (c := absorbPre) (by taint_decide)).wp (F₁ := AMid₁ s₀) (F₂ := AMid₁ s₀')
     fun a b h => by obtain ⟨rfl, rfl⟩ := h; exact ⟨absorbPre_wp hp, absorbPre_wp hp'⟩).mono (fun _ _ h => h)
     fun _ _ h => h.2
-  have c₁ := ((upd_rel v (E := aE s₀) (P := fun a b => AMid₁ s₀ a ∧ AMid₁ s₀' b) fun a b h =>
+  have c₁ := ((upd_rel v (w := .edi) (E := aE s₀) (P := fun a b => AMid₁ s₀ a ∧ AMid₁ s₀' b) fun a b h =>
       ⟨h.1.args, by rw [eSt, eS, eR, eC, eL]; exact h.2.args, h.1.ctx.esp,
         by rw [h.2.ctx.esp]; exact qE.symm⟩).wp
-      (F₁ := AAft s₀ (fOf (aC s₀) (aL s₀))) (F₂ := AAft s₀' (fOf (aC s₀') (aL s₀')))
-      fun _ _ h => ⟨(call1_after v) hp h.1, (call1_after v) hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
-  have m := ((RelCT.taint (A := taint) (P := fun a b => AAft s₀ (fOf (aC s₀) (aL s₀)) a ∧
-      AAft s₀' (fOf (aC s₀') (aL s₀')) b) (argTaint [.ebp] (4 + 4 * 7))
-    (fun _ _ h => ag h.1.ctx.pt h.2.ctx.pt (bp (by rw [eC, eL]) h.1 h.2))
+      (F₁ := AAft s₀ (b1Of (aC s₀) (aL s₀))) (F₂ := AAft s₀' (b1Of (aC s₀') (aL s₀')))
+      fun _ _ h => ⟨by exact (call1_after v) hp h.1, by exact (call1_after v) hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
+  have m := ((RelCT.taint (A := taint) (P := fun a b => AAft s₀ (b1Of (aC s₀) (aL s₀)) a ∧
+      AAft s₀' (b1Of (aC s₀') (aL s₀')) b) (argTaint [] (4 + 4 * 7))
+    (fun _ _ h => ag h.1.ctx.pt h.2.ctx.pt fun r hr => by simp at hr)
     (c := chain2) (by taint_decide)).wp (F₁ := AMid₂ s₀) (F₂ := AMid₂ s₀')
     fun _ _ h => ⟨WP.mono (chain2_mid hp h.1) fun _ h => h.1, WP.mono (chain2_mid hp' h.2) fun _ h => h.1⟩).mono
     (fun _ _ h => h) fun _ _ h => h.2
-  have c₂ := ((upd_rel v (E := aE s₀) (P := fun a b => AMid₂ s₀ a ∧ AMid₂ s₀' b) fun a b h =>
+  have c₂ := ((upd_rel v (w := .edi) (E := aE s₀) (P := fun a b => AMid₂ s₀ a ∧ AMid₂ s₀' b) fun a b h =>
       ⟨h.1.args, by rw [eSt, eS, eR, eC, eL, e2]; exact h.2.args, h.1.aft.ctx.esp,
         by rw [h.2.aft.ctx.esp]; exact qE.symm⟩).wp
-      (F₁ := AAft s₀ (fOf (aC s₀) (aL s₀) + 16 * nbOf (aC s₀) (aL s₀)))
-      (F₂ := AAft s₀' (fOf (aC s₀') (aL s₀') + 16 * nbOf (aC s₀') (aL s₀')))
-      fun _ _ h => ⟨(call2_after v) hp h.1, (call2_after v) hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
-  have p := RelCT.taint (A := taint) (P := fun a b => AAft s₀ (fOf (aC s₀) (aL s₀) + 16 * nbOf (aC s₀) (aL s₀)) a ∧
-      AAft s₀' (fOf (aC s₀') (aL s₀') + 16 * nbOf (aC s₀') (aL s₀')) b) (argTaint [.ebp] (4 + 4 * 7))
+      (F₁ := AAft s₀ (nbOf (aC s₀) (aL s₀))) (F₂ := AAft s₀' (nbOf (aC s₀') (aL s₀')))
+      fun _ _ h => ⟨by exact (call2_after v) hp h.1, by exact (call2_after v) hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
+  have p := RelCT.taint (A := taint) (P := fun a b => AAft s₀ (nbOf (aC s₀) (aL s₀)) a ∧
+      AAft s₀' (nbOf (aC s₀') (aL s₀')) b) (argTaint [.esi] (4 + 4 * 7))
     (fun _ _ h => ag h.1.ctx.pt h.2.ctx.pt (bp (by rw [eC, eL]) h.1 h.2)) (c := absorbPost) (by taint_decide)
   exact a.seq (c₁.seq (m.seq (c₂.seq p)))
 
@@ -1390,7 +1389,7 @@ theorem init_spSafe :
 theorem absorb_spSafe :
     (absorb v.callee v.suffix).all (fun i => !X86.isa.writesSp i) = true := by
   simp only [absorb, absorbPre, absorbPost, call6, countHeld, held, fill, copy,
-    chain1, chain2, Code.all, Proof.CmacAes.X86.update_spSafe v]
+    chain1, chain2, fOnly, rest, Code.all, Proof.CmacAes.X86.update_spSafe v]
   decide +kernel
 
 theorem finish_spSafe :
@@ -1515,7 +1514,7 @@ theorem init_noEsp : (init v.expand v.callee v.suffix).allInstrs (fun i => !Tain
   decide +kernel
 
 theorem absorb_noEsp : (absorb v.callee v.suffix).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
-  simp only [absorb, absorbPre, absorbPost, call6, countHeld, held, fill, copy, chain1, chain2,
+  simp only [absorb, absorbPre, absorbPost, call6, countHeld, held, fill, copy, chain1, chain2, fOnly, rest,
     Code.allInstrs, noEsp_of (Proof.CmacAes.X86.update_nosp v)]
   decide +kernel
 
@@ -1530,7 +1529,7 @@ theorem init_stackUse : stackUse (init v.expand v.callee v.suffix) ≤ 52 := by
 
 theorem absorb_stackUse : stackUse (absorb v.callee v.suffix) ≤ 60 := by
   have h := Proof.CmacAes.X86.update_stack v
-  simp only [absorb, absorbPre, absorbPost, call6, countHeld, held, fill, copy, chain1, chain2,
+  simp only [absorb, absorbPre, absorbPost, call6, countHeld, held, fill, copy, chain1, chain2, fOnly, rest,
     stackUse]
   generalize stackUse (Impl.CmacAes.X86.update v.callee) = x at h ⊢
   revert x

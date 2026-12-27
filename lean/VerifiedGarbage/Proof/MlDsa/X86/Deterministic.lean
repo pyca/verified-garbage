@@ -148,24 +148,25 @@ theorem det_all (k : KeyArr) (L W : Nat) (u : State) :
         (⟨av u 3, (av u 4).toNat * Elem.size .u8⟩, false), (⟨av u 5, L * Elem.size .u8⟩, true),
         (⟨av u 6, W * Elem.size .u64⟩, true), (⟨argAddr u 0, 4 * 7⟩, true)] := rfl
 
+theorem hed_bufs (k : KeyArr) (L W : Nat) (u : State) :
+    Sig.bufs (hedSig k L W).params (stackArgs (hedSig k L W) u) =
+      [(⟨av u 0, k.n * k.elem.size⟩, false), (⟨av u 1, (av u 2).toNat * Elem.size .u8⟩, false),
+        (⟨av u 3, (av u 4).toNat * Elem.size .u8⟩, false), (⟨av u 5, 32 * Elem.size .u8⟩, false),
+        (⟨av u 6, L * Elem.size .u8⟩, true), (⟨av u 7, W * Elem.size .u64⟩, true)] := rfl
+
 theorem hed_all (k : KeyArr) (L W : Nat) (u : State) :
     allRegions (hedSig k L W) true u =
       [(⟨av u 0, k.n * k.elem.size⟩, false), (⟨av u 1, (av u 2).toNat * Elem.size .u8⟩, false),
         (⟨av u 3, (av u 4).toNat * Elem.size .u8⟩, false), (⟨av u 5, 32 * Elem.size .u8⟩, false),
         (⟨av u 6, L * Elem.size .u8⟩, true), (⟨av u 7, W * Elem.size .u64⟩, true),
-        (⟨argAddr u 0, 4 * 8⟩, true)] := rfl
+        (⟨argAddr u 0, 4 * 8⟩, true)] := by
+  rw [allRegions, hed_bufs]; rfl
 
 theorem det_bufs (k : KeyArr) (L W : Nat) (u : State) :
     Sig.bufs (detSig k L W).params (stackArgs (detSig k L W) u) =
       [(⟨av u 0, k.n * k.elem.size⟩, false), (⟨av u 1, (av u 2).toNat * Elem.size .u8⟩, false),
         (⟨av u 3, (av u 4).toNat * Elem.size .u8⟩, false), (⟨av u 5, L * Elem.size .u8⟩, true),
         (⟨av u 6, W * Elem.size .u64⟩, true)] := rfl
-
-theorem hed_bufs (k : KeyArr) (L W : Nat) (u : State) :
-    Sig.bufs (hedSig k L W).params (stackArgs (hedSig k L W) u) =
-      [(⟨av u 0, k.n * k.elem.size⟩, false), (⟨av u 1, (av u 2).toNat * Elem.size .u8⟩, false),
-        (⟨av u 3, (av u 4).toNat * Elem.size .u8⟩, false), (⟨av u 5, 32 * Elem.size .u8⟩, false),
-        (⟨av u 6, L * Elem.size .u8⟩, true), (⟨av u 7, W * Elem.size .u64⟩, true)] := rfl
 
 /-! ## The wrapper's contract -/
 
@@ -205,10 +206,10 @@ theorem det_pre {s : State} (hs : (detC k L W pre post st leak).pre s) :
       ConstsOk K0 st s := by
   obtain ⟨hs0, hk⟩ := pre_consts.mp hs
   obtain ⟨⟨hst, hfit⟩, hrd, hwr, hpw, hres, hnw, hp⟩ := (pre_stack (det_hl k L W)).mp hs0
-  refine ⟨hst, hfit, ?_, by rw [stripConsts_wr] at hwr; rw [hwr]; rfl, hpw, hres, hnw, hp, hk⟩
+  refine ⟨hst, hfit, ?_, by rw [stripConsts_wr] at hwr; rw [hwr, det_all]; rfl, hpw, hres, hnw, hp, hk⟩
   rw [← List.take_append_drop (s.rd.length - K0.length) s.rd, hk.1]
   have h1 : s.rd.take (s.rd.length - K0.length) = (stripConsts K0 s).rd := rfl
-  rw [h1, hrd]; rfl
+  rw [h1, hrd, det_all]; rfl
 
 /-- The 32 zero bytes, in the wrapper's memory. -/
 theorem zero_held {s : State} (hk : ConstsOk K0 st s) : ∀ i < 32, s.mem (zA s + BitVec.ofNat 64 i) = 0 :=
@@ -606,7 +607,9 @@ theorem narrowD_pre {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Pr
   have hN := entry_espN hs
   have e1 : allRegions (hedSig k L W) true (narrowD k L W s) = allRegions (hedSig k L W) true (entrySt s) := rfl
   have e2 : (narrowD k L W s).gpr .esp = (entrySt s).gpr .esp := rfl
-  refine (pre_stack (hed_hl k L W)).mpr ⟨⟨?_, ?_⟩, rfl, rfl, ?_, ?_, ?_, ?_⟩
+  refine (pre_stack (hed_hl k L W)).mpr ⟨⟨?_, ?_⟩,
+    (congrArg (fun l => (l.filter (!·.2)).map (·.1)) e1).symm, (congrArg (fun l => (l.filter (·.2)).map (·.1)) e1).symm,
+    ?_, ?_, ?_, ?_⟩
   · rw [e2]; omega_using [hN, hst]
   · rw [e2, hed_slots]; omega_using [hN, hst, hfit]
   · rw [e1]; exact entry_pairwise hs
@@ -853,9 +856,11 @@ theorem wrap_ct {name : String} {c : Prog isa}
       rcases i with _ | _ | _ | _ | _ | _ | _ | i
       all_goals first | rfl | omega_using [hi]
     rw [hw, det_args, det_args] at this
-    match i, hi with
-    | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ =>
-      simp only [List.getD_cons_zero, List.getD_cons_succ, av_setWidth] at this; exact this
+    clear hw
+    rcases i with _ | _ | _ | _ | _ | _ | _ | i
+    all_goals first
+      | (simp only [List.getD_cons_zero, List.getD_cons_succ, av_setWidth] at this; exact this)
+      | omega_using [hi]
   have hdet : stackArgs (detSig k L W) σ₁ = stackArgs (detSig k L W) σ₂ := by
     rw [det_args, det_args]
     simp only [av, hA 0 (by decide), hA 1 (by decide), hA 2 (by decide), hA 3 (by decide), hA 4 (by decide),

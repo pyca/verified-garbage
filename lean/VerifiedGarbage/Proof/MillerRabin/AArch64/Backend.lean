@@ -2,7 +2,10 @@ module
 
 public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.MillerRabin.AArch64.Kernel
-import VerifiedGarbage.Proof.MillerRabin.AArch64.Verified
+import VerifiedGarbage.Impl.MillerRabin.AArch64.Round
+import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.MillerRabin.Contract
 public import VerifiedGarbage.Proof.Framework.AArch64.ModeSim
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubSide
 

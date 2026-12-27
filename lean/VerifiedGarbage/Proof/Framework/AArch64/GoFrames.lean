@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.AArch64.Go
+public import VerifiedGarbage.Proof.Framework.AArch64.GoFn
 public import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
@@ -1194,15 +1195,7 @@ theorem SimB.icallNext {R : Region} {d : Bool} {i : Instr} {n n₂ : String} {b 
 
 /-! ## The whole of the code -/
 
-/-- What `toGo` makes of a function called. -/
-def goFn : Prog isa → Prog isa
-  | .frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) (.frame (.pushPair .x29 .x30 16)
-      (.seq (.block [.addSp .x29 0]) b) (.popPair .x29 .x30 16))) (.popPair .x29 .x30 16) => goData (dataOf b) (toGo (dataOf b) b)
-  | .frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) b) (.popPair .x29 .x30 16) => goFrame 16 (toGo 0 b)
-  | .frame (.alloc m) (.block is) (.free _) => goLeaf m is
-  | b => if writesLr b then .frame (.strLrPre 16) (toGo 16 b) (.ldrLrPost 16) else toGo 0 b
-
-/-- And what `goOk` asks of it. -/
+/-- What `goOk` asks of a function called. -/
 def goFnOk : Prog isa → Bool
   | .frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) (.frame (.pushPair .x29 .x30 16)
       (.seq (.block [.addSp .x29 0]) b) (.popPair .x29 .x30 16))) (.popPair .x29 .x30 16) =>
@@ -1238,23 +1231,6 @@ theorem goFnShape {b : Prog isa} (h : goFnOk b = true) : GoFn b (goFn b) := by
     rw [goFn]
     · exact .plain h.1.1 h.1.2 h.2
     all_goals assumption
-
-theorem toGo_call (k : Nat) (n : String) (b : Prog isa) : toGo k (.call n b) = .call n (goFn b) := by
-  unfold goFn
-  split
-  · rw [toGo]
-  · rw [toGo]; with_reducible assumption
-  · rw [toGo]
-  · rw [toGo] <;> with_reducible assumption
-
-theorem toGo_icall (k : Nat) (i : Instr) (n : String) (b nx : Prog isa) :
-    toGo k (.icall i n b nx) = .icall i n (goFn b) (toGo k nx) := by
-  unfold goFn
-  split
-  · rw [toGo]
-  · rw [toGo]; with_reducible assumption
-  · rw [toGo]
-  · rw [toGo] <;> with_reducible assumption
 
 theorem goOk_call (k : Nat) (n : String) (b : Prog isa) : goOk k (.call n b) = (k == 0 && goFnOk b) := by
   unfold goFnOk

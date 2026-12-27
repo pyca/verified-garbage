@@ -22,7 +22,6 @@ import VerifiedGarbage.Proof.Weierstrass.RISCV64.P256Field.Lit
 import VerifiedGarbage.Proof.Weierstrass.RISCV64.P256Field.Verified
 import VerifiedGarbage.Proof.Weierstrass.Words
 
-
 /-!
 # P-256 on RISC-V: the facts the proofs share
 
@@ -59,9 +58,6 @@ theorem unit : UnitMod W.p (2 ^ (64 * 4)) := unitMod_pow_two p_odd _
 
 /-- The number at slot `i`. -/
 abbrev sv (base : Addr) (s : State) (i : Nat) : Nat := wordsVal s.mem base (p256.sl i) 4
-
-theorem mul_zero_pt (P : Point W) : Spec.Weierstrass.mul 0 P = .infinity := by
-  rw [Spec.Weierstrass.mul]; simp
 
 end VG.Proof.Ecdsa.RISCV64.P256
 
@@ -218,67 +214,6 @@ quadword `q` of its 64 entries aligned and readable. -/
 structure RowOk (s : State) (q : Nat) : Prop where
   a7 : s.gpr .a7 = s.gpr .a0 + BitVec.ofNat 64 2048
   ent : ∀ e < 64, (entAddr (s.gpr .a0) q e).toNat % 8 = 0 ∧ InRegions (s.rd ++ s.wr) (entAddr (s.gpr .a0) q e) 8
-
-/-- Quadword `q` of entry `t % 64` of the row at `a0`, by the masks of
-`t`'s bits, to `D`'s word `q`. -/
-theorem scanWord_ok {s : State} {base : Addr} (hw : WsReg s base) {q t : Nat} (hq : q < 8)
-    (hm : ∀ c < 6, s.gpr (maskReg c) = maskOf (t.testBit c)) (hr : RowOk s q) :
-    WP isa (.block (Impl.Ecdsa.RISCV64.Comb.Cfg.scanWord Impl.Ecdsa.RISCV64.p256 q)) s fun s' =>
-      s'.mem = s.mem.writeW (off base (Impl.Ecdsa.RISCV64.p256.sl DX + 8 * q))
-        (s.mem.readW (entAddr (s.gpr .a0) q (t % 64)) 64) ∧
-      Keep treeRegs s s' := by
-  have heb : Impl.Ecdsa.RISCV64.Comb.Cfg.eb Impl.Ecdsa.RISCV64.p256 = 64 := rfl
-  unfold Impl.Ecdsa.RISCV64.Comb.Cfg.scanWord
-  simp only [show Impl.Ecdsa.RISCV64.p256.n = 4 from rfl, ↓reduceIte]
-  rw [heb, List.append_assoc, List.append_assoc]
-  obtain hne : ∀ (b : Reg), b = .a0 ∨ b = .a7 → ∀ r ∈ treeRegs, r ≠ b ∧ ∀ c < 5, r ≠ maskReg c := by
-    intro b hb r hr
-    simp only [treeRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    refine ⟨?_, fun c hc => ?_⟩
-    · rcases hb with rfl | rfl <;> rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    · have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 := by omega_using [hc]
-      rcases this with rfl | rfl | rfl | rfl | rfl <;>
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  -- The low half.
-  refine WP.block_append (WP.mono (tree_ok .a0 64 t 5 (8 * q) .t0 [.t1, .t2, .t3, .t4, .t5, .t6] s (by decide)
-    (by decide) (hne .a0 (.inl rfl)) (fun c hc => hm c (by omega_using [hc])) (by omega_using [hq])
-    (fun e he => by
-      have := hr.ent e (by omega_using [he])
-      exact this)) fun s₁ ⟨v₁, k₁, m₁⟩ => ?_)
-  obtain e0 : s₁.gpr .a0 = s.gpr .a0 := k₁.gpr (by decide)
-  obtain e7 : s₁.gpr .a7 = s.gpr .a0 + BitVec.ofNat 64 2048 := by rw [k₁.gpr (by decide), hr.a7]
-  obtain hhi : ∀ e, s₁.gpr .a7 + BitVec.ofNat 64 (8 * q + 64 * e) = entAddr (s.gpr .a0) q (32 + e) := by
-    intro e
-    rw [e7, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-    congr 2
-    omega_using []
-  obtain hmk : ∀ c < 5, s₁.gpr (maskReg c) = s.gpr (maskReg c) := fun c hc => k₁.gpr (by
-    have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 := by omega_using [hc]
-    rcases this with rfl | rfl | rfl | rfl | rfl <;> decide)
-  -- The high half.
-  refine WP.block_append (WP.mono (tree_ok .a7 64 t 5 (8 * q) .t1 [.t2, .t3, .t4, .t5, .t6] s₁ (by decide)
-    (by decide) (fun r hr => hne .a7 (.inr rfl) r (by simp only [treeRegs]; exact List.mem_cons_of_mem _ hr))
-    (fun c hc => by rw [hmk c hc]; exact hm c (by omega_using [hc])) (by omega_using [hq])
-    (fun e he => by
-      rw [hhi, k₁.2.1, k₁.2.2]
-      exact hr.ent (32 + e) (by omega_using [he]))) fun s₂ ⟨v₂, k₂, m₂⟩ => ?_)
-  obtain a6 : s₂.gpr .a6 = maskOf (t.testBit 5) := by
-    rw [k₂.gpr (by decide), k₁.gpr (by decide)]; exact hm 5 (by decide)
-  obtain t0₂ : s₂.gpr .t0 = s₁.gpr .t0 := k₂.gpr (by decide)
-  refine WP.block_append (wp_pick (by decide) (by decide) a6 fun s₃ v₃ k₃ m₃ => WP.block_nil ?_)
-  obtain hw₃ : WsReg s₃ base := ⟨by rw [k₃.gpr (by decide), k₂.gpr (by decide), k₁.gpr (by decide), hw.s0],
-    by rw [k₃.2.2, k₂.2.2, k₁.2.2]; exact hw.wr, hw.nowrap, hw.al⟩
-  have hDX : Impl.Ecdsa.RISCV64.p256.sl DX = 608 := rfl
-  refine sd_ws hw₃ (by omega_using [hq, hDX]) (by omega_using [hDX]) fun s₄ u₄ => WP.block_nil ⟨?_, ?_⟩
-  · rw [u₄.mem, m₃, m₂, m₁, v₃, v₂, t0₂, v₁, m₁, mod_two_pow_succ' t 5]
-    split
-    · rw [hhi]
-    · rw [Nat.zero_add]
-  · exact ⟨fun r hr => by
-      rw [u₄.gpr, k₃.gpr (fun h => hr (by simp only [List.mem_cons] at h ⊢; simp only [treeRegs]; rcases h with
-        rfl | rfl | h <;> simp_all)), k₂.gpr (fun h => hr (by simp only [treeRegs]; exact List.mem_cons_of_mem _ h)),
-        k₁.gpr (by simpa only [treeRegs] using hr)],
-      by rw [u₄.rd, k₃.2.1, k₂.2.1, k₁.2.1], by rw [u₄.wr, k₃.2.2, k₂.2.2, k₁.2.2]⟩
 
 end
 

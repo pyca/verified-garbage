@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-!
 # Calls and frames (AArch64)
@@ -307,7 +308,7 @@ theorem pop_mem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = so
     ∃ r, s₁.wr.head? = some r ∧
       (Frame [⟨s₁.sp, (r.base - s₁.sp).toNat + r.len⟩] s₂.mem s'.mem ∨
         r = ⟨s₁.sp, 0⟩ ∧ Frame [⟨s₁.sp - 8, 8⟩] s₂.mem s'.mem) := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  cases isPop h <;> simp only [isa, pop] at h
   case freeDyn =>
     split at h
     · rename_i b v hd
@@ -442,7 +443,7 @@ theorem Exec.frameSp {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa
     have := ih hd
     rwa [w₁, p₁, m₁] at this
   | @frame i _ b s₀ s₁ s₂ s₃ _ hp _ hq ih =>
-    cases i <;> try { simp only [isa, push, reduceCtorEq] at hp }
+    cases isPush hp
     case push r =>
       simp only [Code.aarch64Depth, Instr.frameUnits] at hd ⊢
       rw [show 16 * (b.aarch64Depth + 1) = 16 * b.aarch64Depth + 16 by omega_using []] at hd ⊢

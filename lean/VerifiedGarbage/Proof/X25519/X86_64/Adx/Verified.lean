@@ -41,22 +41,10 @@ namespace VG.Proof.X25519.X86_64
 
 open VG VG.X86_64
 
-theorem x25519Adx_inlineOk : Impl.X25519.X86_64.x25519Adx.InlineOk = true := by lit_decide
-
 theorem x25519Adx_ok [DivstepInv] (s : State) (hs : Proof.X25519.x25519X86_64.pre s) :
     ∃ t s', Exec isa Impl.X25519.X86_64.x25519Adx.inline s t s' ∧ abiPreserved s s' ∧
       Proof.X25519.x25519X86_64.post s s' := by
   obtain ⟨t, s', he, h⟩ := correct adx_ok (Pre.of s hs)
   exact ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; lit_decide) he h.1, h.2⟩
-
-theorem x25519Adx_ct : ConstantTime isa Proof.X25519.x25519X86_64.pre
-    Proof.X25519.x25519X86_64.pub Impl.X25519.X86_64.x25519Adx :=
-  VG.Taint.constantTime (A := taintP) ⟨τX, []⟩
-    (fun _ _ h₁ h₂ hp => (x25519_agree h₁ h₂ hp).toP) (by taint_decide)
-
-theorem x25519Adx_verified [DivstepInv] :
-    Verified X86_64.target Impl.X25519.X86_64.x25519Adx (Proof.X25519.x25519Contract X86_64.abi 8) :=
-  Verified.of_inline_ct x25519Adx_inlineOk x25519Adx_ok x25519Adx_ct x25519_implies8
-    (fun _ h => Sig.clear_of_pre h) x25519_patch
 
 end VG.Proof.X25519.X86_64

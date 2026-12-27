@@ -9,7 +9,6 @@ public import VerifiedGarbage.TCB.PPC64LE.Target
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.RsaOaep.PPC64LE.Entry
 
-
 /-!
 # RSASSA-PSS signing on PPC64LE: the precondition
 
@@ -38,7 +37,6 @@ theorem stackArgs_sixteen (s : State) :
 operation's (`privBytes`) and that function's own. -/
 def stackBytes (pc : Bool) : Nat := frameBytes + privBytes pc + Impl.Rsa.PPC64LE.Priv.frameBytes
 
-theorem stackBytes_eq : stackBytes false = 3776 := rfl
 theorem stackBytes_true : stackBytes true = 3792 := rfl
 
 theorem stackBytes_ge (pc : Bool) : 3776 ≤ stackBytes pc ∧ stackBytes pc ≤ 3792 := by cases pc <;> decide
@@ -182,32 +180,6 @@ macro "sign_pre" " at " h:ident : tactic => `(tactic| (
     Sig.wordIndex, abi, argRegs, stackArgs_sixteen, List.append_eq, List.range, List.range.loop] at $h:ident
   simp only [Option.map_some, Nat.reduceAdd, List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq,
     exists_eq_left'] at $h:ident))
-
-theorem preS_of {H : Spec.Mgf1.Hash} {hs gs : List FnTable} {s : State} (h : (signSpec hs gs).pre s)
-    (hH : Spec.MdHashTable.hashAt 64 s.mem (stackArg s 14) = some H) : PreS false H.len s := by
-  sign_pre at h
-  sig_split h
-  rename_i sp1 sp2 _ _ _ hrd hwr on oe op oq odp odq oqi odg osl os oth otg oa ns es ps qs dps dqs qis dgs sls
-    sth stg sa ko kn ke kp kq kdp kdq kqi kdg ksl ks kth ktg ka _ _ _ _ _ _ _ _ _ _ _ _ _ _ wo wn we wp wq wdp wdq wqi wdg wsl wsc wth wtg
-    h_k1_k2 ok e1 e2 p1 p2 q1 q2 h3 h7 h5 hs
-  have hl := h
-  obtain ⟨k1, k2⟩ := h_k1_k2
-  have hl := hl H hH
-  rw [hl] at hrd odg dgs kdg wdg
-  exact ⟨sp1, by omega_using [sp2], hrd, hwr, on, oe, op, oq, odp, odq, oqi, odg, osl, os, oth, otg, oa, ns, es, ps, qs, dps,
-    dqs, qis, dgs, sls, sth, stg, sa, ko, kn, ke, kp, kq, kdp, kdq, kqi, kdg, ksl, ks, kth, ktg, ka, wo, wn, we, wp,
-    wq, wdp, wdq, wqi, wdg, wsl, wsc, wth, wtg, k1, k2, ok, e1, e2, p1, p2, q1, q2, h3, h7, h5, hs⟩
-
-/-- The tables, as the contract gives them: the hash function's one of `hs`
-at the stack argument 14 and MGF1's one of `gs` at 15, with the functions of
-distinct names at distinct addresses. -/
-theorem spec_tabS {hs gs : List FnTable} {s : State} (h : (signSpec hs gs).pre s) :
-    (∃ T ∈ hs, Abi.tableHeld 64 s.mem (stackArg s 14) (FnTable.words isa s T)) ∧
-      (∃ T ∈ gs, Abi.tableHeld 64 s.mem (stackArg s 15) (FnTable.words isa s T)) ∧
-      ((hs.map (fun T : FnTable => T.fns)).flatten ++ (gs.map (fun T : FnTable => T.fns)).flatten).Pairwise
-        (fun f g => f ≠ g → s.syms f ≠ s.syms g) := by
-  sign_pre at h
-  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
 
 /-! ## The working space and the registers the code keeps -/
 

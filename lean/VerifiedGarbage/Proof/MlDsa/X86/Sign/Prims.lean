@@ -625,9 +625,9 @@ end
 What the proofs need of the implementations of the primitives (`PrimsOk`):
 each is verified against its shared contract (`Proof/MlDsa/Contract.lean`), with 16
 bytes of stack (56 for the samplers, which call the sponge functions), and
-never writes `esp` (`COk`); and, of the two samplers whose result signing
-branches on, that the result is a function of their public data (`rejF`,
-`ballF`) that is 1 only when the algorithm finishes within `maxBounds`.
+never writes `esp` (`COk`); and, of `SampleInBall`, whose result signing
+branches on, that the result is a function of its public data (`ballF`) that
+is 1 only when the algorithm finishes within `maxBounds`.
 
 Each call (`…_piece`) is made from `Ctx`, with its buffers named as `Buf`s;
 what it leaves unchanged is stated with the frame `FR s₀ bs 80` (its
@@ -657,10 +657,6 @@ theorem verified_withRet {c : Prog isa} {k : Contract isa} {F : State → BitVec
     obtain ⟨t, s', e, a, po⟩ := hv.1 s hs
     exact ⟨t, s', e, a, po, hr s hs t s' e⟩, hv.2.1, hv.2.2⟩
 
-/-- What `vg_mldsa_rej_ntt_poly` returns, from its seed. -/
-abbrev rejK (F : List Byte → Bool) : Contract isa :=
-  withRet (rejNTTContract X86.abi 56) fun s => if F (bytesAt s.mem ((arg s 0).setWidth 64) 34) then 1 else 0
-
 /-- What `vg_mldsa_sample_in_ball` returns, from `τ` and its seed. -/
 abbrev ballK (F : Nat → List Byte → Bool) : Contract isa :=
   withRet (sampleInBallContract X86.abi 56) fun s =>
@@ -683,15 +679,11 @@ structure PrimsOk (P : Prims) where
   bitPack : Verified X86.target P.bitPack (bitPackContract X86.abi 16)
   bitUnpack : Verified X86.target P.bitUnpack (bitUnpackContract X86.abi 16)
   hintBitPack : Verified X86.target P.hintBitPack (hintBitPackContract X86.abi 16)
-  /-- Whether `vg_mldsa_rej_ntt_poly` succeeds on a seed. -/
-  rejF : List Byte → Bool
-  rejNTT : Verified X86.target P.rejNTT (rejK rejF)
-  rejMax : ∀ B, rejF B = true → (rejNTTPoly maxBounds.rejNTT B).isSome
   /-- Whether `vg_mldsa_sample_in_ball` succeeds on `τ` and a seed. -/
   ballF : Nat → List Byte → Bool
   ball : Verified X86.target P.ball (ballK ballF)
   ballMax : BallF ballF
-  ok : ∀ c ∈ [P.ntt, P.invNtt, P.mul, P.mulAdd, P.add, P.sub, P.rejNTT, P.expandMask, P.ball, P.highBits,
+  ok : ∀ c ∈ [P.ntt, P.invNtt, P.mul, P.mulAdd, P.add, P.sub, P.expandMask, P.ball, P.highBits,
     P.lowBits, P.normLt, P.makeHint, P.simpleBitPack, P.bitPack, P.bitUnpack, P.hintBitPack], COk c
 
 /-- The returned `u32` is the low word, `eax`, of the returned pair. -/

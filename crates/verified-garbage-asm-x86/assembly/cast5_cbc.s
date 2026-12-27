@@ -55,10 +55,11 @@ vg_cast5_cbc_encrypt_chained_ssse3:
 	add eax, 256
 	mov DWORD PTR [esi+56], eax
 	mov edx, DWORD PTR [esi+56]
-	mov ebx, DWORD PTR [edx]
+	mov ecx, DWORD PTR [edx]
+	bswap ecx
+	mov DWORD PTR [esi+72], ecx
+	mov ebx, DWORD PTR [edx+4]
 	bswap ebx
-	mov ebp, DWORD PTR [edx+4]
-	bswap ebp
 	mov edx, DWORD PTR [esi+48]
 	mov DWORD PTR [esi+64], edx
 	mov ecx, DWORD PTR [esi+52]
@@ -70,7 +71,7 @@ vg_cast5_cbc_encrypt_chained_ssse3:
 22:
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	add eax, ebp
+	add eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -138,15 +139,15 @@ vg_cast5_cbc_encrypt_chained_ssse3:
 	xor eax, DWORD PTR [esi+8]
 	sub eax, DWORD PTR [esi+4]
 	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	add edx, 4
 	mov DWORD PTR [esi+64], edx
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	xor eax, ebp
+	xor eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -214,15 +215,15 @@ vg_cast5_cbc_encrypt_chained_ssse3:
 	sub eax, DWORD PTR [esi+8]
 	add eax, DWORD PTR [esi+4]
 	xor eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	add edx, 4
 	mov DWORD PTR [esi+64], edx
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	sub eax, ebp
+	sub eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -290,9 +291,9 @@ vg_cast5_cbc_encrypt_chained_ssse3:
 	add eax, DWORD PTR [esi+8]
 	xor eax, DWORD PTR [esi+4]
 	sub eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	add edx, 4
 	mov DWORD PTR [esi+64], edx
@@ -307,7 +308,7 @@ vg_cast5_cbc_encrypt_chained_ssse3:
 23:
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	add eax, ebp
+	add eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -375,9 +376,9 @@ vg_cast5_cbc_encrypt_chained_ssse3:
 	xor eax, DWORD PTR [esi+8]
 	sub eax, DWORD PTR [esi+4]
 	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	add edx, 4
 	mov DWORD PTR [esi+64], edx
@@ -385,8 +386,9 @@ vg_cast5_cbc_encrypt_chained_ssse3:
 	mov edx, DWORD PTR [esi+56]
 	mov eax, DWORD PTR [esi+608]
 	mov ecx, DWORD PTR [esi+612]
-	bswap ebp
-	mov DWORD PTR [edx], ebp
+	bswap ebx
+	mov DWORD PTR [edx], ebx
+	mov ebx, DWORD PTR [esi+72]
 	bswap ebx
 	mov DWORD PTR [edx+4], ebx
 	mov DWORD PTR [esi+608], eax
@@ -715,7 +717,7 @@ vg_cast5_cbc_decrypt_chained_ssse3:
 	mov eax, DWORD PTR [esi+124]
 	mov DWORD PTR [edi+124], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	sub eax, 1
@@ -723,6 +725,7 @@ vg_cast5_cbc_decrypt_chained_ssse3:
 	mov eax, -1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -995,7 +998,7 @@ vg_cast5_cbc_decrypt_chained_ssse3:
 	mov eax, DWORD PTR [esi+60]
 	mov DWORD PTR [edi+60], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	sub eax, 1
@@ -1003,6 +1006,7 @@ vg_cast5_cbc_decrypt_chained_ssse3:
 	mov eax, -1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -1147,7 +1151,7 @@ vg_cast5_cbc_decrypt_chained_ssse3:
 	mov eax, DWORD PTR [esi+28]
 	mov DWORD PTR [edi+28], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	sub eax, 1
@@ -1155,6 +1159,7 @@ vg_cast5_cbc_decrypt_chained_ssse3:
 	mov eax, -1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -1235,7 +1240,7 @@ vg_cast5_cbc_decrypt_chained_ssse3:
 	mov eax, DWORD PTR [esi+12]
 	mov DWORD PTR [edi+12], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	sub eax, 1
@@ -1243,6 +1248,7 @@ vg_cast5_cbc_decrypt_chained_ssse3:
 	mov eax, -1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]
@@ -1291,7 +1297,7 @@ vg_cast5_cbc_decrypt_chained_ssse3:
 	mov eax, DWORD PTR [esi+4]
 	mov DWORD PTR [edi+4], eax
 	mov esi, edi
-	mov ebp, DWORD PTR [esp+4]
+	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+264], eax
 	sub eax, 1
@@ -1299,6 +1305,7 @@ vg_cast5_cbc_decrypt_chained_ssse3:
 	mov eax, -1
 	mov DWORD PTR [esi+260], eax
 	call {vg_cast5_crypt_blocks16_ssse3}
+	mov edi, esi
 	mov esi, DWORD PTR [edi+864]
 	mov edx, DWORD PTR [edi+868]
 	mov eax, DWORD PTR [edi]

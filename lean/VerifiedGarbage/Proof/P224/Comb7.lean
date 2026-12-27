@@ -11,8 +11,8 @@ public import VerifiedGarbage.Spec.P224
 `combChecksW` (`Proof/Weierstrass/CombCheckFast.lean`) checks every entry of
 `p224Comb7` against the specification's group law, without inverses, and the
 start `p224Comb7Start` through the partial sums below; the kernel evaluates
-it once (`combChecks7_p224`, by walking the lists: `combChecksF`), which gives
-the facts the comb's proof needs (`combOk7`).
+it once (by walking the lists: `combChecksF`), which gives
+the facts the comb's proof needs.
 -/
 
 @[expose] public section
@@ -60,26 +60,6 @@ def p224Comb7Sums : List (Nat × Nat) := [
   (24256924944072424633286626289957632735212344903010767946751895123819, 7153836398918209456854363070659836461515705516601863115035563915861),
   (20243039717948190543708616218688645203648092989358054262328528877372, 17730688754461869803747987379911798822340627816625601145392198610423),
   (1146641064187976752175123690702145061411734018235105715351304168564, 15231166864901539307895160942849485516260814252430074339236202076709)]
-
-theorem combChecks7_p224 : combChecksW Spec.P224.curve.p Spec.P224.curve.a
-    (Spec.P224.curve.gx, Spec.P224.curve.gy) (2 ^ (7 - 1)) 37 Impl.P224.p224Comb7 p224Comb7Sums
-    Impl.P224.p224Comb7Start = true :=
-  -- By walking the tables (`combChecksF`) rather than indexing them.
-  combChecksW_of_fast (by decide +kernel)
-
-theorem combOk7 (hL : Law Spec.P224.curve) :
-    CombOkW Spec.P224.curve 7 37 Impl.P224.p224Comb7 Impl.P224.p224Comb7Start :=
-  combOkW_of_check hL onCurve_G (by decide) combChecks7_p224
-
-theorem combChecks7x32_p224 : combChecksW Spec.P224.curve.p Spec.P224.curve.a
-    (Spec.P224.curve.gx, Spec.P224.curve.gy) (2 ^ (7 - 1)) 32 Impl.P224.p224Comb7x32
-    (p224Comb7Sums.take 32) Impl.P224.p224Comb7Start32 = true :=
-  combChecksW_of_fast (by decide +kernel)
-
-/-- The first 32 tables, which 32-bit ARM's comb reads, from `[64 Σ_{j < 32} 2^(7j)]G`. -/
-theorem combOk7x32 (hL : Law Spec.P224.curve) :
-    CombOkW Spec.P224.curve 7 32 Impl.P224.p224Comb7x32 Impl.P224.p224Comb7Start32 :=
-  combOkW_of_check hL onCurve_G (by decide) combChecks7x32_p224
 
 /-- The first table alone, `[m]G` for `m = 1 … 64`, which x86-64's verification reads
 (`VG_P224_GTAB`), its start `[64]G` its last entry. -/

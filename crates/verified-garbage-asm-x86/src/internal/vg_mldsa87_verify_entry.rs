@@ -11,44 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_verify_entry() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCCLRCQUg8AgifGBwQCwAABRUA=="
-call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAsAAAifGDwQBRUA=="
-call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBWABAACJ8YHBALQAAFFQ"
-call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAtAAAifGDwQBRUA=="
-call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBaACAACJ8YHBALgAAFFQ"
-call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAuAAAifGDwQBRUA=="
-call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBeADAACJ8YHBALwAAFFQ"
-call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAvAAAifGDwQBRUA=="
-call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBSAFAACJ8YHBAMAAAFFQ"
-call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAwAAAifGDwQBRUA=="
-call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBWAGAACJ8YHBAMQAAFFQ"
-call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAxAAAifGDwQBRUA=="
-call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBaAHAACJ8YHBAMgAAFFQ"
-call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAyAAAifGDwQBRUA=="
-call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBeAIAACJ8YHBAMwAAFFQ"
-call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAzAAAifGDwQBRUA=="
-call {vg_mldsa_ntt}
-.base64 "WFi4AAAAAImGQAQAAItEJBSDwACLTCQYg8EAi1QkHIPCAInzg8MAifeBxwCwAABXU1JRUA=="
+        r#".base64 "U1ZXVYt0JCC4AAAAAImGQAQAAItEJBSDwACLTCQYg8EAi1QkHIPCAInzg8MAU1JRUA=="
 call {vg_mldsa87_verify_core}
-.base64 "WVlZWVmLdCQIi3wkBIssJFtbW1vD"
+.base64 "WVlZWYt0JAiLfCQEiywkW1tbW8M="
 .p2align 6"#,
-        vg_mldsa_unpack_t1 = sym crate::mldsa44::vg_mldsa_unpack_t1::vg_mldsa_unpack_t1,
-        vg_mldsa_ntt = sym crate::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa87_verify_core = sym crate::mldsa87::vg_mldsa87_verify_core::vg_mldsa87_verify_core,
     )
 }

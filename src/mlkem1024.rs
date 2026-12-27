@@ -31,5 +31,5 @@ crate::mlkem_common::ml_kem! {
     dk: 3168,
     dk_matrix: 11368,
     ct: 1568,
-    scratch: 6144,
+    scratch: 4544,
 }

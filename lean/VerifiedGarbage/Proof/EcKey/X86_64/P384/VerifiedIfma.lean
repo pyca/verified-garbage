@@ -192,11 +192,11 @@ materialize_shared publicKeyP384IfmaErased
 needs it. -/
 theorem pk_inlineOk_ifma : publicKeyP384Ifma.InlineOkN 2 = true := by lit_decide
 
-theorem pk_inlineAll_ifma : (publicKeyP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = publicKeyP p384xs mulBaseP384Ifma.inline := by kernel_rfl
+theorem pk_inlineAll_ifma : (publicKeyP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = publicKeyP p384xs mulBaseP384Ifma.inline := by kernel_rfl
 
-private theorem pk_parkP_ifma : pkParkP (publicKeyP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+private theorem pk_parkP_ifma : pkParkP (publicKeyP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
-private theorem pk_tailXP_ifma : pkTailXP (publicKeyP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+private theorem pk_tailXP_ifma : pkTailXP (publicKeyP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
 theorem pre_of_xs {s : State} (h : pkX86_64S8.pre s) : PkPre p384xs s := by
   obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, held, fit, hdw⟩ := h

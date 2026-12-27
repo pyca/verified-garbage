@@ -20,6 +20,7 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 public import VerifiedGarbage.Spec.Ffdh.Contract
 public import VerifiedGarbage.Spec.Rsa.Contract
 import Batteries.Logic
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Bignum.X86_64.CTMain
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTExp
@@ -1143,7 +1144,7 @@ private def satState (words : List (BitVec 64)) : State where
   wr := [⟨0x4000, 8448⟩]
   syms _ := 0x100000
 
-private theorem satPre (words : List (BitVec 64)) {n : Nat} (hn : n = 8 ∨ n = 16) :
+private theorem satPre (words : List (BitVec 64)) {n : Nat} (hn : n = 8 ∨ n = 32) :
     (Spec.Ffdh.checkDomainContract abi n).pre (stripConsts [(tableSym, words)] (satState words)) := by
   rcases hn with rfl | rfl
   all_goals
@@ -1169,11 +1170,11 @@ private theorem fixedGeometry :
     (⟨0x100000, 17744⟩ : Region).Disjoint ⟨0x4000, 8448⟩ ∧
     (⟨0x100000, 17744⟩ : Region).Disjoint ⟨0x8000, 8⟩ ∧
     (⟨0x100000, 17744⟩ : Region).Disjoint ⟨(0x8000 : Addr) - BitVec.ofNat 64 8, 8⟩ ∧
-    (⟨0x100000, 17744⟩ : Region).Disjoint ⟨(0x8000 : Addr) - BitVec.ofNat 64 16, 16⟩ := by
+    (⟨0x100000, 17744⟩ : Region).Disjoint ⟨(0x8000 : Addr) - BitVec.ofNat 64 32, 32⟩ := by
   refine ⟨by decide, ?_, ?_, ?_, ?_⟩
   all_goals exact Region.disjoint_of_sep (by decide)
 
-private theorem satRegions (words : List (BitVec 64)) (size : words.length = 2218) {n : Nat} (hn : n = 8 ∨ n = 16) :
+private theorem satRegions (words : List (BitVec 64)) (size : words.length = 2218) {n : Nat} (hn : n = 8 ∨ n = 32) :
     ∀ r ∈ constRegs [(tableSym, words)] (satState words),
       r.base.toNat + r.len ≤ 2 ^ abi.ptrBits ∧
       (∀ q ∈ (satState words).wr, r.Disjoint q) ∧
@@ -1194,29 +1195,31 @@ private theorem satRegions (words : List (BitVec 64)) (size : words.length = 221
       · exact fixedGeometry.2.2.1
       · obtain rfl := List.mem_singleton.mp hq
         exact fixedGeometry.2.2.2.1
-    · change q ∈ ([⟨0x8000, 8⟩, ⟨(0x8000 : Addr) - BitVec.ofNat 64 16, 16⟩] : List Region) at hq
+    · change q ∈ ([⟨0x8000, 8⟩, ⟨(0x8000 : Addr) - BitVec.ofNat 64 32, 32⟩] : List Region) at hq
       rcases List.mem_cons.mp hq with rfl | hq
       · exact fixedGeometry.2.2.1
       · obtain rfl := List.mem_singleton.mp hq
         exact fixedGeometry.2.2.2.2
 
-private theorem satConsts (words : List (BitVec 64)) (size : words.length = 2218) {n : Nat} (hn : n = 8 ∨ n = 16) :
+private theorem satConsts (words : List (BitVec 64)) (size : words.length = 2218) {n : Nat} (hn : n = 8 ∨ n = 32) :
     ConstsOk [(tableSym, words)] n (satState words) :=
   ⟨satLayout words size, satHeld words size, satRegions words size hn, fun r hr => by
     simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
     obtain ⟨c, rfl, rfl⟩ := hr
     exact (by decide : (0x100000 : BitVec 64).toNat % 64 = 0)⟩
 
-private theorem satAux (words : List (BitVec 64)) (size : words.length = 2218) {n : Nat} (hn : n = 8 ∨ n = 16) :
+private theorem satAux (words : List (BitVec 64)) (size : words.length = 2218) {n : Nat} (hn : n = 8 ∨ n = 32) :
     ∃ s, (Spec.Ffdh.checkDomainContract (abi.withConsts [(tableSym, words)]) n).pre s :=
   ⟨satState words, pre_consts.mpr ⟨satPre words hn, satConsts words size hn⟩⟩
 
 theorem sat : ∃ s, contract.pre s :=
   satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length (.inl rfl)
 
-/-- With 16 bytes of stack. -/
-theorem sat16 : ∃ s, (Spec.Ffdh.checkDomainContract (abi.withConsts tableConsts) 16).pre s :=
-  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length (.inr rfl)
+/-- With at most 32 bytes of stack. -/
+theorem sat_le {n : Nat} (hn : n ≤ 32) : ∃ s, (Spec.Ffdh.checkDomainContract (abi.withConsts tableConsts) n).pre s :=
+  (satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length (.inr rfl)).imp fun _ h =>
+    Sig.pre_consts_mono (sig := Spec.Ffdh.checkDomainSig) (n' := 32) (post := fun _ _ _ _ _ _ _ _ => True)
+      (by decide) (by decide) hn (by decide) h
 
 end VG.Proof.Ffdh.X86_64.VettedValidation
 

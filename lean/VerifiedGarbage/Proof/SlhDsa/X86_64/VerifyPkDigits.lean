@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Sha3.Arith
 public import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # SLH-DSA on x86-64: the digits of a message
@@ -37,7 +38,7 @@ theorem wp_shri {d : Reg} {n : Nat} (h₁ : 1 ≤ n) (h₂ : n ≤ 63)
   have e : exec (.shift .shr d n) s = some ((s.setFlags (some ((s.gpr d).getLsbD (n - 1)))
       (if n = 1 then some (s.gpr d).msb else none) (some (s.gpr d >>> n == 0))
       (some (s.gpr d >>> n).msb)).setReg d (s.gpr d >>> n)) := by
-    simp only [exec, execShift, h₁, h₂, and_self, ite_true]
+    simp only [reduceExec, execShift, h₁, h₂, and_self, ite_true]
   refine WP.cons e (k _ ⟨by simp [State.setReg], fun r h => by simp [State.setReg, State.setFlags, h],
     rfl, rfl, rfl, rfl⟩)
 

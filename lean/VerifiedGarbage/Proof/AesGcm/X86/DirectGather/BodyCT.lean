@@ -78,16 +78,16 @@ theorem tagSuffix_rel (v : GcmImpl) [WSize N v.ctr.scr] {p : BitVec 32 × (Nat �
     (tag.wp (e,x) x ⟨a,rfl⟩) (tag.wp (f,y) y ⟨b,rfl⟩) ?_
   intro u w hu hw
   let P := fun s => WEnv N (p.2 8) s ∧ slotv s.mem (p.2 8) tpO = T
-  have ux : P u := ⟨⟨hu.1.env.ebp,hu.1.env.wW,G.L.fw,G.L.big⟩,hu.1.tp.trans tx⟩
-  have uy : P w := ⟨⟨hw.1.env.ebp,hw.1.env.wW,G.L.fw,G.L.big⟩,hw.1.tp.trans ty⟩
+  have ux : P u := ⟨⟨hu.1.env.esi,hu.1.env.wW,G.L.fw,G.L.big⟩,hu.1.tp.trans tx⟩
+  have uy : P w := ⟨⟨hw.1.env.esi,hw.1.env.wW,G.L.fw,G.L.big⟩,hw.1.tp.trans ty⟩
   refine rel_seq (fixedCT (tagOut_ct (I := P) rfl (fun _ h => h)) ux uy)
     (tagOut_ok ux.1 (by decide) ux.2 (hu.1.wr ▸ wx) fx)
     (tagOut_ok uy.1 (by decide) uy.2 (hw.1.wr ▸ wy) fx) ?_
   intro u' w' hu' hw'
-  apply rel_taint [.ebp] _ ⟨_,by taint_decide⟩
+  apply rel_taint [.esi] _ ⟨_,by taint_decide⟩
   intro r hr
   obtain rfl := List.mem_singleton.mp hr
-  rw [hu'.2.2.1,hw'.2.2.1,ux.1.ebp,uy.1.ebp]
+  rw [hu'.2.2.1,hw'.2.2.1,ux.1.esi,uy.1.esi]
 
 theorem entry_pc {p : BitVec 32 × (Nat → BitVec 32)} (G : OL N p) :
     Pc (fun (e : State) s => OP N 12 11 e ∧ pubSw 12 8 e=p ∧ s=e)
@@ -97,7 +97,7 @@ theorem entry_pc {p : BitVec 32 × (Nat → BitVec 32)} (G : OL N p) :
   simpa using pc.mono (fun _ _ h => h) (fun _ _ h => h.1)
 
 theorem setupEnv {s e u : State} {p : BitVec 32 × (Nat → BitVec 32)} (l : Gather.Lay N s)
-    (hp : Prepared N s e) (eq : pubSw 12 8 e=p) (bp : u.gpr .ebp=p.2 8)
+    (hp : Prepared N s e) (eq : pubSw 12 8 e=p) (bp : u.gpr .esi=p.2 8)
     (sp : u.gpr .esp=p.1) (rd : u.rd=e.rd) (wr : u.wr=e.wr) : KeepEnv N (work N s) (SP N s) 12 u := by
   have op := hp.op l
   have w : arg e 11 = work N s := hp.scratch
@@ -122,11 +122,11 @@ private theorem setup_rel {c : List Instr} {x y : State} {W S : BitVec 32}
     (h : KeepEnv N W S 12 x) (k : KeepEnv N W S 12 y)
     (code : c=Impl.AesGcm.X86.DirectGather.loopSetup ∨ c=Impl.AesGcm.X86.DirectGather.tagSetup) :
     RelCT isa (Eq2 x y) (.block c) TT := by
-  have regs : ∀ r ∈ [Reg.ebp,.esp], x.gpr r=y.gpr r := by
+  have regs : ∀ r ∈ [Reg.esi,.esp], x.gpr r=y.gpr r := by
     intro r hr
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl | rfl
-    · exact h.ebp.trans k.ebp.symm
+    · exact h.esi.trans k.esi.symm
     · exact h.esp.trans k.esp.symm
   rcases code with rfl | rfl <;> exact rel_taint _ regs ⟨_,by taint_decide⟩
 
@@ -141,7 +141,7 @@ private theorem descriptors {s u : State} (l : Gather.Lay N s) (fr : Frame [Gath
 private theorem finishKeep {s u y : State} {icb : Spec.Gcm.Block}
     (k : KeepEnv N (work N s) (SP N s) 12 u) (a : TextAt N (text N s) u icb (text N s).count y) :
     KeepEnv N (work N s) (SP N s) 12 y :=
-  k.keep (a.env.ebp.trans k.ebp.symm) (a.env.esp.trans k.esp.symm) a.rd a.wr
+  k.keep (a.env.esi.trans k.esi.symm) (a.env.esp.trans k.esp.symm) a.rd a.wr
 
 private theorem tagWritable {s e : State} (l : Gather.Lay N s) (p : Prepared N s e) :
     Covers [Gather.tgR s] e.wr := by
@@ -166,8 +166,8 @@ theorem body_rel (v : GcmImpl) [WSize N v.ctr.scr]
   refine rel_seq (fixedCT au.ct ⟨(e,c),hc,rfl⟩ ⟨(f,d),hd,rfl⟩)
     (au.wp (e,c) c ⟨hc,rfl⟩) (au.wp (f,d) d ⟨hd,rfl⟩) ?_
   intro a b ha hb
-  have ka := setupEnv l h (p:=P) rfl ha.1.o.env.ebp ha.1.o.env.esp ha.1.o.rd ha.1.o.wr
-  have kb := setupEnv m k ef hb.1.o.env.ebp hb.1.o.env.esp hb.1.o.rd hb.1.o.wr
+  have ka := setupEnv l h (p:=P) rfl ha.1.o.env.esi ha.1.o.env.esp ha.1.o.rd ha.1.o.wr
+  have kb := setupEnv m k ef hb.1.o.env.esi hb.1.o.env.esp hb.1.o.rd hb.1.o.wr
   refine rel_seq (setup_rel ka (w ▸ sp ▸ kb) (.inl rfl)) (loopSetup_ok ka) (loopSetup_ok kb) ?_
   intro u z hu hz
   have ux : BeforeText N P s e c a u := ⟨l,h,rfl,hc,ha.1,ha.2,hu⟩

@@ -45,7 +45,7 @@ working space `scratch` is unchanged or zero (`Zeroize.scrubbed`), so that
 none of the intermediate values the function computed is left there (§3.3),
 and which of its bytes are zeroed depends on nothing secret: two runs that
 agree on what is public and find the same bytes in `scratch` leave the same
-bytes there (`Zeroize.left`; `encapsOut`, …). It is 32 KiB: room for 28
+bytes there (`Zeroize.left`; `encapsOut`, …). It is 26 KiB: room for 23
 polynomials of 32-bit coefficients (1 KiB each), the state of a Keccak
 computation and its working space.
 
@@ -91,12 +91,12 @@ def checkEkContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (post := fun ek m _m' r => r = if ekCheck mlKem768 (bytesAt m ek 1184) then 1 else 0)
     (stack := stack)
 
-/-- `vg_mlkem768_encaps(ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32`.
+/-- `vg_mlkem768_encaps(ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 3328]) -> u32`.
 `m` is the randomness; `scratch` is working space. -/
 def encapsSig : Sig where
   params := [("ek", .array false .u8 1184), ("m", .array false .u8 32),
     ("key", .array true .u8 32), ("ct", .array true .u8 1088),
-    ("scratch", .array true .u64 4096)]
+    ("scratch", .array true .u64 3328)]
   ret := some .u32
 
 /-- With the encapsulation key at `ek` and the 32 bytes of randomness at
@@ -111,7 +111,7 @@ def encapsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (post := fun ek msg key ct scratch m m' r =>
       Outcome (fun iters => encapsInternal mlKem768 iters (bytesAt m ek 1184) (bytesAt m msg 32)) r
         (bytesAt m' key 32, bytesAt m' ct 1088) ∧
-      Zeroize.scrubbed m m' scratch 32768)
+      Zeroize.scrubbed m m' scratch 26624)
     (writeArgs := true)
     (stack := stack)
     (leak := some fun ek _msg _key _ct _scratch m => leakRho (ekRho mlKem768 (bytesAt m ek 1184)))
@@ -119,8 +119,8 @@ def encapsContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
 /-- Two runs of `vg_mlkem768_encaps` that agree on what is public and on the bytes
 of `scratch` on entry leave the same bytes in it. -/
 def encapsOut : PublicOut encapsSig where
-  given _ := fun _ek _msg _key _ct scratch m => Zeroize.left m scratch 32768
-  out _ := fun _ek _msg _key _ct scratch _m m' _r => Zeroize.left m' scratch 32768
+  given _ := fun _ek _msg _key _ct scratch m => Zeroize.left m scratch 26624
+  out _ := fun _ek _msg _key _ct scratch _m m' _r => Zeroize.left m' scratch 26624
 
 /-! ## The functions on every target, for any parameter set -/
 

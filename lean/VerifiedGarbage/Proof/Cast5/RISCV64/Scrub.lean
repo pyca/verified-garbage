@@ -1426,7 +1426,7 @@ theorem cbcEncryptChained_scrubbed :
     { code := Impl.Cast5.RISCV64.cbcEncryptChained
       verified := Proof.Cast5.cbcEncryptChained_keyed Proof.Cast5.RISCV64.Modes.cbcEncryptChained_verified }
     (cbcEncryptOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 16])
 
 /-- `Spec.Cast5.cbcDecryptChainedApi` as emitted (`Impl.Cast5.RISCV64.Fn.cbcDecryptChained`) meets its contract
 in constant time and returns without secret residue. -/
@@ -1437,7 +1437,7 @@ theorem cbcDecryptChained_scrubbed :
     { code := Impl.Cast5.RISCV64.cbcDecryptChained
       verified := Proof.Cast5.cbcDecryptChained_keyed Proof.Cast5.RISCV64.Modes.cbcDecryptChained_verified }
     (cbcDecryptOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 16])
 
 /-- `Spec.Cast5.cfbEncryptApi` as emitted (`Impl.Cast5.RISCV64.Fn.cfbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/
@@ -1448,7 +1448,7 @@ theorem cfbEncrypt_scrubbed :
     { code := Impl.Cast5.RISCV64.cfbEncrypt
       verified := Proof.Cast5.cfbEncrypt_keyed Proof.Cast5.RISCV64.Modes.cfbEncrypt_verified }
     (cfbEncryptOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 16])
 
 /-- `Spec.Cast5.cfbDecryptApi` as emitted (`Impl.Cast5.RISCV64.Fn.cfbDecrypt`) meets its contract
 in constant time and returns without secret residue. -/
@@ -1459,7 +1459,7 @@ theorem cfbDecrypt_scrubbed :
     { code := Impl.Cast5.RISCV64.cfbDecrypt
       verified := Proof.Cast5.cfbDecrypt_keyed Proof.Cast5.RISCV64.Modes.cfbDecrypt_verified }
     (cfbDecryptOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 16])
 
 /-- `Spec.Cast5.cfbEncryptFinalApi` as emitted (`Impl.Cast5.RISCV64.Fn.cfbEncryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
@@ -1470,7 +1470,7 @@ theorem cfbEncryptFinal_scrubbed :
     { code := Impl.Cast5.RISCV64.cfbEncryptFinal
       verified := Proof.Cast5.cfbEncryptFinal_keyed Proof.Cast5.RISCV64.Modes.cfbEncryptFinal_verified }
     (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 16])
 
 /-- `Spec.Cast5.cfbDecryptFinalApi` as emitted (`Impl.Cast5.RISCV64.Fn.cfbDecryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
@@ -1481,7 +1481,7 @@ theorem cfbDecryptFinal_scrubbed :
     { code := Impl.Cast5.RISCV64.cfbDecryptFinal
       verified := Proof.Cast5.cfbDecryptFinal_keyed Proof.Cast5.RISCV64.Modes.cfbDecryptFinal_verified }
     (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 16])
 
 /-- `Spec.Cast5.ofbApi` as emitted (`Impl.Cast5.RISCV64.Fn.ofb`) meets its contract
 in constant time and returns without secret residue. -/
@@ -1492,7 +1492,7 @@ theorem ofb_scrubbed :
     { code := Impl.Cast5.RISCV64.ofb
       verified := Proof.Cast5.ofb_keyed Proof.Cast5.RISCV64.Modes.ofb_verified }
     (ofbOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 16])
 
 /-- `Spec.Cast5.ofbFinalApi` as emitted (`Impl.Cast5.RISCV64.Fn.ofbFinal`) meets its contract
 in constant time and returns without secret residue. -/
@@ -1503,6 +1503,6 @@ theorem ofbFinal_scrubbed :
     { code := Impl.Cast5.RISCV64.ofbFinal
       verified := Proof.Cast5.ofbFinal_keyed Proof.Cast5.RISCV64.Modes.ofbFinal_verified }
     (ofbFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 16])
 
 end VG.Proof.Cast5.RISCV64.Scrub

@@ -726,7 +726,10 @@ theorem sumCall_ok {m : Nat} [NeZero m] {P : Par} {pS S : Nat} {zs : List (Nat �
   have hL : LoopOk (iterPar P c.pi) (t1.setReg32 .rax (BitVec.ofNat 32 8)) c.pi .r8 c.r W ois oo c.spec c.is := by
     refine ⟨hchk, rfl, rfl, fun b hb => ?_, hctx.cb, ⟨hcbS, hcb8, hcbA⟩, (List.nodup_append.1 hnd).1, ⟨hr8, by decide⟩, hax,
       fun d hd => ?_, fun mm hm i hi => ?_, fun i hi j hj => ?_, fun j hj => ?_, ?_, fun i hi => ?_, fun i hi => ?_⟩
-    · simp only [iterPar] at hb ⊢; split at hb <;> simp_all
+    · simp only [iterPar] at hb ⊢
+      by_cases h : b ∈ c.pi
+      · exact ⟨h, Nat.le_of_eq (ite_eq_left h)⟩
+      · exact absurd (ite_eq_right h) hb
     · simp only [iterPar] at hd ⊢; rw [rd2, wr2, gK _ hcbS hcb8 hcbA]; exact hctx.crd d hd
     · simp only [iterPar] at hi ⊢; rw [gK _ hcbS hcb8 hcbA]
       refine cst_unch hctx (oo := oo) (by have := hofs _ hout; omega) (fun i hi => ?_) (m2 ▸ hW ▸ hm) i hi

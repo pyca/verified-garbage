@@ -4,8 +4,8 @@ public import VerifiedGarbage.Impl.Rc2.X86.Lookup
 
 /-! # RC2 key expansion on baseline x86
 
-EBP holds the original key, ESI its length (then the reduction length),
-EDI the output, and ECX the public index. The effective-bit count and scratch
+EBX holds the original key while it is copied, ESI its length (then the
+reduction length), EDI the output, and ECX the public index. The effective-bit count and scratch
 pointer are read from their original stack arguments. PITABLE uses only
 EAX, EBX and EDX, so no secret-dependent address or branch is needed.
 -/
@@ -25,7 +25,7 @@ def restore : List Instr :=
   saved.zipIdx |>.map fun (r, i) => .mov r (.mem (memOp .eax (4 * i)))
 
 def copyKey : List Instr :=
-  [rr .edx .ebp, .alu .add .edx (.reg .ecx), .movzx8 .eax (memOp .edx 0),
+  [rr .edx .ebx, .alu .add .edx (.reg .ecx), .movzx8 .eax (memOp .edx 0),
    rr .edx .edi, .alu .add .edx (.reg .ecx), .store8 (memOp .edx 0) .al,
    .alu .add .ecx (.imm 1), .alu .cmp .ecx (.reg .esi)]
 
@@ -95,7 +95,7 @@ def expandReduce : Prog isa := expandReduceWith piLookup
 def expandKey : Prog isa :=
   .seq (.block [.mov .eax (.mem (memOp .esp 20))])
     (.seq (.block (save ++
-        ([.mov .ebp (.mem (memOp .esp 4)), .mov .esi (.mem (memOp .esp 8)),
+        ([.mov .ebx (.mem (memOp .esp 4)), .mov .esi (.mem (memOp .esp 8)),
           .mov .edi (.mem (memOp .esp 16)), imm .ecx 0] : List Instr)))
       (.seq expandCopyFill (.seq expandReduce
         (.block (([.mov .eax (.mem (memOp .esp 20))] : List Instr) ++ restore)))))

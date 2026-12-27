@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-!
 # Code that calls functions by addresses in its caller's frame
@@ -171,7 +172,7 @@ theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (h
       (∃ k ≤ pushBytes i, s₁.wr =
         ⟨s.sp - BitVec.ofNat 64 (pushBytes i) + BitVec.ofNat 64 k, pushBytes i - k⟩ :: s.wr) ∧ s₁.rd = s.rd ∧
       s₁.syms = s.syms ∧ MemOff [⟨s.sp - BitVec.ofNat 64 (pushBytes i), pushBytes i⟩] s.mem s₁.mem := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  cases isPush h <;> simp only [isa, push] at h
   case allocDyn | strLrPre | sturFp => simp only [fixedFrame, Bool.false_eq_true] at hi
   case alloc b =>
     split at h <;> cases h
@@ -203,7 +204,7 @@ theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (h
 
 theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (hi : fixedFrame i = true) :
     pushBytes i = 16 * i.frameUnits := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  cases isPush h <;> simp only [isa, push] at h
   case allocDyn | strLrPre | sturFp => simp only [fixedFrame, Bool.false_eq_true] at hi
   case alloc b =>
     split at h <;> cases h
@@ -229,7 +230,7 @@ theorem push_off {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
       (s.mem.write (s.sp - BitVec.ofNat 64 n) 8 v) x = s.mem x := fun hn hs x hx => by
     simp only [Mem.write]
     exact ite_eq_right (by have := s.sp.isLt; bv_omega)
-  cases i <;> simp only [isa, push, reduceCtorEq] at h <;> (split at h <;> cases h; rename_i hc)
+  cases isPush h <;> simp only [isa, push] at h <;> (split at h <;> cases h; rename_i hc)
   case allocDyn r tmp max =>
     exact ⟨(s.gpr r).toNat + 16, 16, (s.gpr r).toNat, by omega_using [], hc.2.2.2.1, rfl, rfl,
       hwr (by omega_using []) hc.2.2.2.1, fun e => absurd (congrArg Region.len e) (Nat.ne_of_gt hc.1)⟩

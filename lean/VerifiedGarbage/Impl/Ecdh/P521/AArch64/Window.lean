@@ -33,7 +33,7 @@ def tableF (c : Cfg) : Prog isa :=
     .seq (.block [.vop (.dup .d2 .v25 .x30)]) <| .seq (table c 16 666) (.block [.umov .x .x30 .v25 0])
 
 /-- `[k]P` up to its sign, by the doubling `D` and the mixed addition `A`: its affine `x` is `RX / RZ`. -/
-def multiply (c : Cfg) (D : Prog isa := Fe58.AArch64.dbl1) (A : Prog isa := Fe58.AArch64.madd1) : Prog isa :=
+def multiply (c : Cfg) (D : Prog isa := Fe58.AArch64.dbl1) (A : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
   .seq (tableF c) <|
   .seq (.block (copy 9 (at_ 18) (c.sl K) ++ copy 9 (at_ 19) (c.sl MN))) <|
   .seq (near (.seq (Fe58.AArch64.tbackL 16) (Fe58.AArch64.mult D A)) 666) <|
@@ -48,6 +48,12 @@ def part (name : String) (c : Prog isa) : Prog isa :=
     .seq c (.block [.vop (.dup .d2 .v25 .x30), .umov .x .x30 .v21 0])) <|
   .block [.umov .x .x30 .v25 0]
 
-def code : Prog isa := Cfg.exchangeWith p521 (multiply p521)
+/-- ECDH, its doublings `D` and its mixed additions `A`; what comes before and after the multiplication are functions that
+both variants call. -/
+def exchange (D : Prog isa := Fe58.AArch64.dbl1) (A : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
+  .seq (part "vg_p521_ecdh_start" (Cfg.exchangeFront p521)) <| .seq (multiply p521 D A)
+    (part "vg_p521_ecdh_finish" (.seq p521.pPow (Cfg.middle p521)))
+
+def code : Prog isa := exchange
 
 end VG.Impl.Ecdh.AArch64.P521Window

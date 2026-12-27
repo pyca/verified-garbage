@@ -9,9 +9,6 @@ vg_aes_ctr32_to_aesni:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
-	mov ebp, eax
-	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+12]
 	mov esi, DWORD PTR [esp+16]
@@ -21,12 +18,13 @@ vg_aes_ctr32_to_aesni:
 	movdqu xmm7, XMMWORD PTR [edx]
 	pslldq xmm7, 4
 	psrldq xmm7, 4
-	movdqu XMMWORD PTR [ebp+16], xmm7
+	movdqu XMMWORD PTR [eax+16], xmm7
 	cmp edi, 6
 	mov edx, DWORD PTR [esp+28]
 	jb 20f
 21:
-	movdqu xmm7, XMMWORD PTR [ebp+16]
+	mov eax, DWORD PTR [esp+24]
+	movdqu xmm7, XMMWORD PTR [eax+16]
 	mov eax, ebx
 	bswap eax
 	movd xmm0, eax
@@ -220,7 +218,8 @@ vg_aes_ctr32_to_aesni:
 	test edi, edi
 	je 26f
 27:
-	movdqu xmm7, XMMWORD PTR [ebp+16]
+	mov eax, DWORD PTR [esp+24]
+	movdqu xmm7, XMMWORD PTR [eax+16]
 	mov eax, ebx
 	bswap eax
 	movd xmm0, eax
@@ -281,12 +280,12 @@ vg_aes_ctr32_to_aesni:
 	jne 27b
 26:
 	mov edx, DWORD PTR [esp+12]
-	mov eax, ebx
-	bswap eax
-	mov DWORD PTR [edx+12], eax
-	mov ebx, DWORD PTR [ebp]
-	mov esi, DWORD PTR [ebp+4]
-	mov edi, DWORD PTR [ebp+8]
-	mov ebp, DWORD PTR [ebp+12]
+	mov eax, DWORD PTR [esp+24]
+	mov ecx, ebx
+	bswap ecx
+	mov DWORD PTR [edx+12], ecx
+	mov ebx, DWORD PTR [eax]
+	mov esi, DWORD PTR [eax+4]
+	mov edi, DWORD PTR [eax+8]
 	ret
 	.p2align 6

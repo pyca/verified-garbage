@@ -19,7 +19,7 @@ import VerifiedGarbage.Proof.Mont.PPC64LE.Row
 # `vg_<curve>_mul_g` by the comb of one accumulator and a narrower top comb, on PPC64LE
 
 `Cfg.hGenSG` (`Impl/Ecdsa/PPC64LE/MulGS.lean`) meets `GeneratorPost`
-(`hGenSG_ok`), as `hGenAG_ok` does: `k mod n` (`k < 2n`) plus `c₀` to the
+(`hGenSG_ok`): `k mod n` (`k < 2n`) plus `c₀` to the
 comb's bits, then `combS_ok` on the state after the saves, and
 `hamb_final_mod` from the comb's sum (`gTotal`). `Cfg.hGenSWGFrom` meets it
 too (`hGenSWGFrom_ok`): `k` to `DX`, then in the call `k mod n` (`hRedT_ok`)

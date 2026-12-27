@@ -467,21 +467,17 @@ of their own. -/
 def setupFn : Option String :=
   c.inverse.map fun C => s!"vg_{C.curve}_setup"
 
-/-- `setupFn`, for a setup that shifts the slot `hs` holding a hash: none
-where that shift has code, which the function's other callers do not run. -/
-def setupFor : Option Nat → Option String
-  | none => c.setupFn
-  | some _ => if c.sh = 0 then c.setupFn else none
-
 /-- `setupWith`, its constants as `setupFn` stores them, without a call. -/
 def setupHere (hs : Option Nat) : List Instr := setupHead ++ c.setupTail hs c.constCode
 
 /-- `setupWith`: its constants by a call of `setupFn`, if any, after which the
-saved `x30` is read back. -/
+link register is the one the head saved and the slot `hs` holding a hash is
+shifted, so that every setup of a curve calls one function. -/
 def setupP (hs : Option Nat) : Prog isa :=
-  match c.setupFor hs with
+  match c.setupFn with
   | none => .block (c.setupWith hs)
-  | some f => .seq (.block setupHead) (.seq (.call f (.block (c.setupTail hs c.constCode))) (.block [ld .x30 56]))
+  | some f => .seq (.block setupHead) (.seq (.call f (.block (c.setupTail none c.constCode)))
+      (.block (ld .x30 56 :: c.shiftCode hs)))
 
 /-- The mask `x2` of `[a] ≠ 0` (all ones if it is not zero), through `x1`,
 `x7` and `x16`. -/

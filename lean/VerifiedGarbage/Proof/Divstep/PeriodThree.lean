@@ -168,16 +168,6 @@ theorem run_add (r : Rule) (s : State) (m n : Nat) :
   | zero => rfl
   | succ n ih => show step _ (run r s (m + n)) = _; rw [ih]; rfl
 
-/-- A step commutes with `(f, g) ↦ (-f, -g)`. -/
-theorem step_neg (k : Kind) (y f g : Int) (hf : f % 2 = 1) :
-    step k ⟨y, -f, -g⟩ = ⟨(step k ⟨y, f, g⟩).y, -(step k ⟨y, f, g⟩).f, -(step k ⟨y, f, g⟩).g⟩ := by
-  have a := step_cases k ⟨y, f, g⟩ hf
-  have b := step_cases k ⟨y, -f, -g⟩ (by show -f % 2 = 1; omega)
-  generalize step k ⟨y, -f, -g⟩ = u at b
-  generalize step k ⟨y, f, g⟩ = v at a
-  cases u; simp only [State.mk.injEq, mul_neg] at *
-  omega
-
 /-!
 ## Transition matrices of divsteps with public parameters
 
@@ -222,14 +212,6 @@ def stepMat (k : Kind) (s : State) : Mat :=
 def mat (r : Rule) (s : State) : Nat → Mat
   | 0 => .one
   | n + 1 => (stepMat (r n) (run r s n)).mul (mat r s n)
-
-/-- State and matrix after `n` steps in one pass (the efficient form of `run` and `mat`). -/
-def runMat (r : Rule) (s : State) : Nat → State × Mat
-  | 0 => (s, .one)
-  | n + 1 => let p := runMat r s n; (step (r n) p.1, (stepMat (r n) p.1).mul p.2)
-
-/-- The state with both numbers cut to their low `n` bits. -/
-def State.low (n : Nat) (s : State) : State := ⟨s.y, s.f % 2 ^ n, s.g % 2 ^ n⟩
 
 theorem run_succ (r : Rule) (s : State) (n : Nat) : run r s (n + 1) = step (r n) (run r s n) := rfl
 @[simp] theorem run_zero (r : Rule) (s : State) : run r s 0 = s := rfl
@@ -336,20 +318,6 @@ theorem mat_abs_qr_lt (r : Rule) (s : State) (n : Nat) :
     have : 2 * |a| = 1 := mul_right_cancel₀ hp.ne' (by simpa using hd)
     omega
 
-/-- No entry is `-2^n`: all four lie in `(-2^n, 2^n]`, so those of the negated matrix lie in
-`[-2^n, 2^n)`, which is the range of a signed number of `n + 1` bits. -/
-theorem mat_entries_gt (r : Rule) (s : State) (n : Nat) :
-    -2 ^ n < (mat r s n).u ∧ -2 ^ n < (mat r s n).v ∧ -2 ^ n < (mat r s n).q ∧
-    -2 ^ n < (mat r s n).r := by
-  induction n with
-  | zero => simp [Mat.one]
-  | succ n ih =>
-    have h := mat_abs_qr_lt r s n
-    rw [abs_lt, abs_lt] at h
-    refine ⟨?_, ?_, h.1.1, h.2.1⟩ <;> rw [mat_succ, pow_succ] <;>
-    rcases stepMat_shape (r n) (run r s n) with e | e | e | e | e <;>
-      simp only [e, Mat.mul] <;> omega
-
 /-- From `g = 0` every step is a halving. -/
 theorem mat_of_g_zero (r : Rule) (s : State) (h : s.g = 0) (n : Nat) :
     mat r s n = ⟨2 ^ n, 0, 0, 1⟩ := by
@@ -359,25 +327,8 @@ theorem mat_of_g_zero (r : Rule) (s : State) (h : s.g = 0) (n : Nat) :
     have := (run_of_g_zero r s (Nat.zero_le n) h).1
     rw [mat_succ, ih]; simp [stepMat, this, Mat.mul, pow_succ']
 
-theorem Mat.mul_assoc (A B D : Mat) : (A.mul B).mul D = A.mul (B.mul D) := by
-  simp only [Mat.mul, Mat.mk.injEq]; refine ⟨?_, ?_, ?_, ?_⟩ <;> ring
-
 @[simp] theorem Mat.one_mul (A : Mat) : Mat.one.mul A = A := by simp [Mat.mul, Mat.one]
 @[simp] theorem Mat.mul_one (A : Mat) : A.mul Mat.one = A := by simp [Mat.mul, Mat.one]
-
-/-- The matrix of `m + n` steps is the product of the matrices of the two groups. -/
-theorem mat_add (r : Rule) (s : State) (m n : Nat) :
-    mat r s (m + n) = (mat (r.drop m) (run r s m) n).mul (mat r s m) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [← Nat.add_assoc, mat_succ, ih, mat_succ, run_add, Mat.mul_assoc]; rfl
-
-/-- The one-pass form computes the state and the matrix. -/
-theorem runMat_eq (r : Rule) (s : State) (n : Nat) : runMat r s n = (run r s n, mat r s n) := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [runMat, ih]; rfl
 
 /-- Two states with the same counter whose numbers agree modulo `2^k`. -/
 def State.Cong (k : Nat) (s t : State) : Prop :=
@@ -427,34 +378,6 @@ theorem run_cong (r : Rule) (n k : Nat) {s t : State} (h : State.Cong (n + k) s 
   | succ n ih =>
     obtain ⟨h1, h2⟩ := ih (k + 1) (by rwa [show n + (k + 1) = n + 1 + k by ring])
     exact ⟨(h1.step _ (run_odd r s ho n)).1, by rw [mat_succ, mat_succ, h2, h1.stepMat]⟩
-
-/-- After at least one step, `f` is right to one more bit than `g`. -/
-theorem run_cong_f (r : Rule) (n k : Nat) {s t : State} (h : State.Cong (n + 1 + k) s t)
-    (ho : s.f % 2 = 1) : (2 : Int) ^ (k + 1) ∣ (run r s (n + 1)).f - (run r t (n + 1)).f :=
-  (((run_cong r n (k + 1) (by rwa [show n + (k + 1) = n + 1 + k by ring]) ho).1).step _
-    (run_odd r s ho n)).2
-
-theorem State.cong_low (n : Nat) (s : State) : State.Cong n s (s.low n) :=
-  ⟨rfl, by simp [State.low, Int.dvd_self_sub_emod], by simp [State.low, Int.dvd_self_sub_emod]⟩
-
-/-- The matrix and the counter after `n` steps can be computed from the low `n` bits. -/
-theorem mat_low (r : Rule) (s : State) (ho : s.f % 2 = 1) (n : Nat) :
-    mat r (s.low n) n = mat r s n ∧ (run r (s.low n) n).y = (run r s n).y := by
-  obtain ⟨h1, h2⟩ := run_cong r n 0 (s.cong_low n) ho
-  exact ⟨h2.symm, h1.1.symm⟩
-
-/-- Negating both numbers negates the whole run and keeps counters and matrices. -/
-theorem run_mat_neg (r : Rule) (s : State) (ho : s.f % 2 = 1) (n : Nat) :
-    run r ⟨s.y, -s.f, -s.g⟩ n = ⟨(run r s n).y, -(run r s n).f, -(run r s n).g⟩ ∧
-    mat r ⟨s.y, -s.f, -s.g⟩ n = mat r s n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    refine ⟨by rw [run_succ, ih.1, step_neg _ _ _ _ (run_odd r s ho n)]; rfl, ?_⟩
-    rw [mat_succ, mat_succ, ih.1, ih.2]
-    congr 1
-    unfold stepMat
-    rw [show -(run r s n).g % 2 = (run r s n).g % 2 by omega]
 
 -- A small instance: six half-delta steps from `(f, g) = (11, 7)`.
 
@@ -611,10 +534,6 @@ def excludes (p : Phase) (u v d : Nat) : Bool :=
   C.tailExcludes p.gp p.fp v u d (C.firstBelow (p.gp * d) (v * C.T) 11 0) &&
   C.tailExcludes p.fm p.gm u v d (C.firstBelow (p.fm * d) (u * C.T) 11 0) &&
   (List.range (2 * C.D + 1)).all fun i => (p.polys.getD i []).excludes u v d
-
-/-- After `n` steps from a start of size `M`, no state has `|f| ≥ q` and `|g| ≥ q'`. -/
-def final (n M q q' : Nat) : Bool :=
-  C.excludes (C.phase n) (q * C.A ^ n) (q' * C.A ^ n) (C.B ^ n * M)
 
 end Cert
 
@@ -1034,22 +953,6 @@ theorem not_large (hC : C.Valid) {r : Rule} (hr : C.Describes r) (s : State) (hf
   refine excludes_sound (checkNumbers_sound hC.numbers) hx _ (invariant hC hr s hf t h0 n)
     (hu.trans ?_) (hv.trans ?_) <;> rw [abs_mul, abs_of_nonneg hs] <;> gcongr
 
-/-- if the checker accepts a certificate for the rule, the start `(lo, hi, d)` and the end
-`(n, M, q, q')`, then for every odd `f` with `0 ≤ f ≤ M` and `lo f ≤ d g ≤ hi f`, after `n` steps
-`|f| < q` or `|g| < q'`. -/
-theorem final_sound (hC : C.Valid) {r : Rule} (hr : C.Describes r) {lo hi : Int} {d : Nat}
-    (hs : C.checkStart lo hi d d = true) (hd : 0 < d) {n M q q' : Nat} (hM : 0 < M)
-    (hx : C.final n M q q' = true) {f g : Int} (hf : f % 2 = 1) (h0 : 0 ≤ f) (hfM : f ≤ M)
-    (h1 : lo * f ≤ d * g) (h2 : d * g ≤ hi * f) :
-    |(run r (start f g) n).f| < q ∨ |(run r (start f g) n).g| < q' := by
-  have hB : (0 : ℚ) < C.B := by exact_mod_cast (checkNumbers_sound hC.numbers).B
-  have hM' : (0 : ℚ) < M := by exact_mod_cast hM
-  have hf' : (M : ℚ)⁻¹ * f ≤ 1 := by
-    rw [inv_mul_le_iff₀ hM', mul_one]; exact_mod_cast hfM
-  refine not_large hC hr _ hf (t := (M : ℚ)⁻¹) (by positivity)
-    (start_mem hs hd (by positivity) h0 (mul_le_of_le_one_right (by positivity) hf') h1 h2) hx ?_ ?_ <;>
-    (apply le_of_eq; push_cast; rw [div_pow]; field_simp)
-
 /-- From `L^Y ≥ 2^X` and `(u / d)^X L^Z ≤ L^W` to the scale condition for all sizes. -/
 theorem scale_of_linear {A B X Y Z W u d : Nat} (hB : 0 < B) (hAB : B ≤ A) (hX : 0 < X)
     (h1 : 2 ^ X * B ^ Y ≤ A ^ Y) (h2 : u ^ X * A ^ Z * B ^ W ≤ d ^ X * B ^ Z * A ^ W)
@@ -1125,9 +1028,6 @@ structure Input (b : Nat) (f g : Int) : Prop where
   g_nonneg : 0 ≤ g
   g_le : 65536 * g ≤ 65537 * f
 
-theorem Input.of_le {b : Nat} {f g : Int} (hf : f % 2 = 1) (h0 : 0 ≤ g) (hg : g ≤ f) (hM : f ≤ 2 ^ b) :
-    Input b f g := ⟨hf, hM, h0, by omega⟩
-
 theorem Input.f_nonneg {b : Nat} {f g : Int} (h : Input b f g) : 0 ≤ f := by
   have := h.g_nonneg; have := h.g_le; omega
 
@@ -1139,27 +1039,8 @@ theorem Cert.input_bound {C : Cert} (hC : C.Valid) {r : Rule} (hr : C.Describes 
     |(run r (start f g) n).f| < q ∨ |(run r (start f g) n).g| < q' :=
   Cert.linear_sound hC hr hs hl h hi.odd hi.f_nonneg hi.f_le (by have := hi.g_nonneg; omega) hi.g_le
 
-/-- `final_sound` for the standard inputs. -/
-theorem Cert.input_final {C : Cert} (hC : C.Valid) {r : Rule} (hr : C.Describes r)
-    (hs : C.checkStart 0 65537 65536 65536 = true) {n b q q' : Nat}
-    (hx : C.final n (2 ^ b) q q' = true) {f g : Int} (hi : Input b f g) :
-    |(run r (start f g) n).f| < q ∨ |(run r (start f g) n).g| < q' :=
-  Cert.final_sound hC hr hs (by decide) (by positivity) hx hi.odd hi.f_nonneg
-    (by exact_mod_cast hi.f_le) (by have := hi.g_nonneg; omega) hi.g_le
-
 theorem or_zero {a g : Int} {q : Nat} (h : |a| < q ∨ |g| < (1 : ℕ)) : |a| < q ∨ g = 0 :=
   h.imp_right fun h => by simpa using h
-
-/-- An odd number is not zero. -/
-theorem g_lt_of_lt_one {r : Rule} {s : State} (hf : s.f % 2 = 1) {n q : Nat}
-    (h : |(run r s n).f| < (1 : ℕ) ∨ |(run r s n).g| < q) : |(run r s n).g| < q := by
-  refine h.resolve_left fun h => ?_
-  have := run_odd r s hf n
-  rw [abs_lt] at h; omega
-
-theorem g_zero_of_lt_one {r : Rule} {s : State} (hf : s.f % 2 = 1) {n : Nat}
-    (h : |(run r s n).f| < (1 : ℕ) ∨ |(run r s n).g| < (1 : ℕ)) : (run r s n).g = 0 := by
-  simpa using g_lt_of_lt_one hf h
 
 /-- For coprime inputs "`|f| < 3` or `g = 0`" means `f = ±1`. -/
 theorem unit_of_lt_three {r : Rule} {s : State} (hf : s.f % 2 = 1) (hc : Int.gcd s.f s.g = 1) {n : Nat}
@@ -1175,7 +1056,7 @@ theorem unit_of_lt_three {r : Rule} {s : State} (hf : s.f % 2 = 1) (hc : Int.gcd
 
 A certificate for `periodThree`: 57 polygons of 667 slabs in three phases, invariant at the
 rate `L = 1.299237` (the checker above), so that for odd `f ≤ 2^b` and `0 ≤ g ≤ f (1 + 2^-16)`, `g = 0` after
-`n` steps when `188 b + 1 ≤ 71 n` (`periodThree_zero`), and `f = ±1` for coprime inputs when
+`n` steps when `188 b + 1 ≤ 71 n`, and `f = ±1` for coprime inputs when
 `188 b ≤ 71 n + 196` (`periodThree_unit`).
 
 The polygons were found by a floating-point search, which is not trusted, and are copied from
@@ -1489,14 +1370,6 @@ theorem Three.describes : Three.cert.Describes periodThree := fun k => by
   rcases h with h | h | h <;> rw [h] <;> rfl
 
 theorem Three.start_ok : Three.cert.checkStart 0 65537 65536 65536 = true := by decide +kernel
-
-/-- rule of period three, odd `f ≤ 2^b` and `0 ≤ g ≤ f (1 + 2^-16)`: `g = 0` after `n` steps whenever
-`188 b + 1 ≤ 71 n`. -/
-theorem periodThree_zero {b n : Nat} (h : 188 * b + 1 ≤ 71 * n) {f g : Int} (hi : Input b f g) :
-    (run periodThree (start f g) n).g = 0 :=
-  g_zero_of_lt_one hi.odd <|
-    Cert.input_bound Three.valid Three.describes Three.start_ok (X := 71) (Y := 188) (Z := 0) (W := 1)
-      (u := 1001) (d := 1000) (by decide +kernel) (by omega) hi
 
 /-- rule of period three, coprime inputs of `b` bits: `f = ±1` whenever `188 b ≤ 71 n + 196`. -/
 theorem periodThree_unit {b n : Nat} (h : 188 * b ≤ 71 * n + 196) {f g : Int} (hi : Input b f g)

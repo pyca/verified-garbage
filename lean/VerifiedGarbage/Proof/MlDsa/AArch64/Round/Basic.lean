@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.MlDsa.Round.Mem
 public import VerifiedGarbage.Proof.MlKem.AArch64.Wp
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.ReduceDstOf
 
 /-!
 # ML-DSA on AArch64: what the rounding proofs share
@@ -120,7 +121,7 @@ theorem onGamma_ok {gr t : Reg} (ht : t ≠ gr) {arm : Nat → Prog isa} {s : St
   refine WP.mono (movW_ok t _ s) fun s₁ ⟨⟨h1, hm₁⟩, k₁⟩ => ?_
   have hgr : s₁.gpr gr = s.gpr gr := k₁.get gr (by simpa using ht.symm)
   refine WP.mono (VG.Proof.MlDsa.AArch64.Arith.WP.keep [t] (Q := fun s' => s'.gpr t = s₁.gpr gr - s₁.gpr t ∧ s'.mem = s₁.mem)
-    (by arun) (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList]) (hv := rfl)) fun s₂ ⟨⟨h2, hm₂⟩, k₂⟩ => ?_
+    (by arun) (by simp [writesOnly, Code.allInstrs, dsts, reduceDstOf, Option.toList]) (hv := rfl)) fun s₂ ⟨⟨h2, hm₂⟩, k₂⟩ => ?_
   have k := k₁.trans k₂
   have hk : Keep [t] s s₂ := k.mono (by simp)
   have hm : s₂.mem = s.mem := by rw [hm₂, hm₁]

@@ -55,42 +55,6 @@ structure PubS (pc : Bool) (a s : State) : Prop where
   leak : pc = true → Spec.Rsa.privatePrecomputedLeak s.mem (stackArg s 16) (s.gpr .a3).toNat =
     Spec.Rsa.privatePrecomputedLeak a.mem (stackArg a 16) (a.gpr .a3).toNat
 
-/-- The contract's public data: `PubS`, the tables' functions at the same
-addresses, and the same tables held. -/
-theorem pubS_of {tsH tsG : List FnTable} {s₁ s₂ : State} (h : (signSpec tsH tsG).pub s₁ s₂) :
-    PubS false s₁ s₂ ∧
-      (∀ f ∈ (tsH.map (fun T : FnTable => T.fns)).flatten ++ (tsG.map (fun T : FnTable => T.fns)).flatten,
-        s₁.syms f = s₂.syms f) ∧
-      (∀ T ∈ tsH, (Abi.tableHeld 64 s₁.mem (stackArg s₁ 14) (FnTable.words isa s₁ T) ↔
-        Abi.tableHeld 64 s₂.mem (stackArg s₂ 14) (FnTable.words isa s₂ T))) ∧
-      ∀ T ∈ tsG, (Abi.tableHeld 64 s₁.mem (stackArg s₁ 15) (FnTable.words isa s₁ T) ↔
-        Abi.tableHeld 64 s₂.mem (stackArg s₂ 15) (FnTable.words isa s₂ T)) := by
-  have e : stackBytes false = 3471 + 1 := rfl
-  unfold signSpec at h
-  rw [e] at h
-  sig_pub [Spec.RsaPss.signMdTableContract, Spec.RsaPss.signMdTableSig, Spec.MdHashTable.param,
-    Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Spec.MdHashTable.param,
-    Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi, argRegs, stackArgs_sixteen,
-    List.append_eq, List.range, List.range.loop] at h
-  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ,
-    List.getD_cons_zero, Option.some.injEq] at h
-  obtain ⟨hsp, hsy, htabH, htabG, hl, g0, g1, g2, g3, g4, g5, g6, g7, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10,
-    a11, a12, a13, a14, a15⟩ := h
-  rw [List.map_append, List.map_append] at hl
-  obtain ⟨hn, he⟩ := List.append_inj hl (by simp [bytesAt_length, g3])
-  have inj := fun {x y : List Byte} (h : x.map (·.toNat) = y.map (·.toNat)) =>
-    (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 h
-  refine ⟨⟨hsp.symm, fun r hr => ?_, fun i hi => ?_, (inj hn).symm, (inj he).symm, nofun, nofun⟩, hsy,
-    fun T hT => htabH _ _ rfl rfl T hT, fun T hT => htabG _ _ rfl rfl T hT⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [g0.symm, g1.symm, g2.symm, g3.symm, g4.symm, g5.symm, g6.symm, g7.symm]
-  · rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨
-      i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15) with
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [a0.symm, a1.symm, a2.symm, a3.symm, a4.symm, a5.symm, a6.symm, a7.symm, a8.symm, a9.symm, a10.symm,
-      a11.symm, a12.symm, a13.symm, a14.symm, a15.symm]
-
 theorem pubS_refl (pc : Bool) (s : State) : PubS pc s s :=
   ⟨rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, rfl, fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩
 

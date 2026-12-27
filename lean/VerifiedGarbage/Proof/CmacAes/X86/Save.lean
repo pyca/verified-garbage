@@ -306,16 +306,16 @@ theorem toNat_rounds {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) : (BitVec.ofN
 
 /-- The registers the call pushes, as `vg_aes_ctr32_to`'s arguments (in
 place: the destination is the data). -/
-abbrev ctrRegs : List Reg := [.ebx, .ebp, .edi, .ebx, .edx, .ecx, .eax]
+abbrev ctrRegs (w : Reg := .ebp) : List Reg := [.ebx, w, .edi, .ebx, .edx, .ecx, .eax]
 
 /-- What a call of `vg_aes_ctr32_to` in place on one block needs. -/
-structure CtrPre (s : State) (W C D S : BitVec 32) (R : Nat) : Prop where
+structure CtrPre (s : State) (W C D S : BitVec 32) (R : Nat) (w : Reg := .ebp) : Prop where
   eax : s.gpr .eax = W
   ecx : s.gpr .ecx = BitVec.ofNat 32 R
   edx : s.gpr .edx = C
   ebx : s.gpr .ebx = D
   edi : s.gpr .edi = 1
-  ebp : s.gpr .ebp = S
+  ebp : s.gpr w = S
   rounds : R = 10 ∨ R = 12 ∨ R = 14
   esp : 32 ≤ (s.gpr .esp).toNat
   wc : (⟨W.setWidth 64, 240⟩ : Region).Disjoint ⟨C.setWidth 64, 16⟩
@@ -352,21 +352,22 @@ abbrev ctrRd (E W : BitVec 32) : List Region := [⟨W.setWidth 64, 240⟩, ⟨(E
 abbrev ctrWr (C D S : BitVec 32) : List Region :=
   [⟨C.setWidth 64, 16⟩, ⟨D.setWidth 64, 16⟩, ⟨S.setWidth 64, 2048⟩]
 
-theorem hrs : Reg.esp ∉ ctrRegs := by decide
+theorem hrs {w : Reg} (hw : w ≠ .esp) : Reg.esp ∉ ctrRegs w := by simp [Ne.symm hw]
 
 namespace CtrPre
-variable {s : State} {W C D S : BitVec 32} {R : Nat} (h : CtrPre s W C D S R)
+variable {s : State} {W C D S : BitVec 32} {R : Nat} {w : Reg} (h : CtrPre s W C D S R w)
 include h
 
-theorem fit : 4 * ctrRegs.length + 4 ≤ (s.gpr .esp).toNat := by
+theorem fit : 4 * (ctrRegs w).length + 4 ≤ (s.gpr .esp).toNat := by
   have := h.esp; simp only [List.length_cons, List.length_nil]; omega_using [this]
 
-theorem args : arg (pushed ctrRegs s).callEntry 0 = W ∧ arg (pushed ctrRegs s).callEntry 1 = BitVec.ofNat 32 R ∧
-    arg (pushed ctrRegs s).callEntry 2 = C ∧ arg (pushed ctrRegs s).callEntry 3 = D ∧
-    arg (pushed ctrRegs s).callEntry 4 = 1 ∧ arg (pushed ctrRegs s).callEntry 5 = S ∧
-    arg (pushed ctrRegs s).callEntry 6 = D := by
+theorem args (hw : w ≠ .esp) :
+    arg (pushed (ctrRegs w) s).callEntry 0 = W ∧ arg (pushed (ctrRegs w) s).callEntry 1 = BitVec.ofNat 32 R ∧
+    arg (pushed (ctrRegs w) s).callEntry 2 = C ∧ arg (pushed (ctrRegs w) s).callEntry 3 = D ∧
+    arg (pushed (ctrRegs w) s).callEntry 4 = 1 ∧ arg (pushed (ctrRegs w) s).callEntry 5 = S ∧
+    arg (pushed (ctrRegs w) s).callEntry 6 = D := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  rw [callEntry_arg h.fit hrs (by decide)] <;> simp [h.eax, h.ecx, h.edx, h.ebx, h.edi, h.ebp]
+  rw [callEntry_arg h.fit (hrs hw) (by simp)] <;> simp [h.eax, h.ecx, h.edx, h.ebx, h.edi, h.ebp]
 
 theorem sub28 : Region.Sub (below (s.gpr .esp) 28) (below (s.gpr .esp) 32) := below_sub (by omega_using []) h.esp
 
@@ -376,12 +377,13 @@ theorem sub4 : Region.Sub ⟨(s.gpr .esp - BitVec.ofNat 32 32).setWidth 64, 4⟩
     rw [← VG.Offset.sub_add_eq]; rfl]
   exact this
 
-theorem callPre : CallPre Proof.Aes.ctr32X86 ctrRegs (ctrRd (s.gpr .esp) W) (ctrWr C D S) s := by
-  obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := h.args
+theorem callPre (hw : w ≠ .esp) :
+    CallPre Proof.Aes.ctr32X86 (ctrRegs w) (ctrRd (s.gpr .esp) W) (ctrWr C D S) s := by
+  obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := h.args hw
   have hR := toNat_rounds h.rounds
-  have eA : argAddr (pushed ctrRegs s).callEntry 0 = (s.gpr .esp - BitVec.ofNat 32 28).setWidth 64 := by
+  have eA : argAddr (pushed (ctrRegs w) s).callEntry 0 = (s.gpr .esp - BitVec.ofNat 32 28).setWidth 64 := by
     rw [callEntry_argAddr0]; rfl
-  have eSp : (pushed ctrRegs s).callEntry.gpr .esp = s.gpr .esp - BitVec.ofNat 32 32 := by
+  have eSp : (pushed (ctrRegs w) s).callEntry.gpr .esp = s.gpr .esp - BitVec.ofNat 32 32 := by
     rw [callEntry_esp']; rfl
   refine ⟨?_, ?_, ?_⟩
   · simp only [Proof.Aes.ctr32X86, Proof.Aes.ctr32X86N, State.withRegions_rd, State.withRegions_wr, State.withRegions_gpr,
@@ -406,21 +408,21 @@ theorem callPre : CallPre Proof.Aes.ctr32X86 ctrRegs (ctrRd (s.gpr .esp) W) (ctr
 
 end CtrPre
 
-theorem ctr_call {s : State} {W C D S : BitVec 32} {R : Nat} (h : CtrPre s W C D S R) :
-    WP isa (ctrCall v.callee) s (CtrPost s W C D S R) := by
+theorem ctr_call {s : State} {W C D S : BitVec 32} {R : Nat} {w : Reg} (h : CtrPre s W C D S R w)
+    (hw : w ≠ .esp := by decide) : WP isa (ctrCall v.callee w) s (CtrPost s W C D S R) := by
   have hR := toNat_rounds h.rounds
   have hR' : 16 * (R + 1) ≤ 240 := by rcases h.rounds with h' | h' | h' <;> omega_using [h']
   unfold ctrCall
-  refine WP.callWith (rs := ctrRegs) (k := Proof.Aes.ctr32X86) v.ok v.nosp (by decide) hrs
-    (by rw [v.stack]; have := h.esp; simp only [List.length_cons, List.length_nil]; omega_using [this]) h.callPre
+  refine WP.callWith (rs := ctrRegs w) (k := Proof.Aes.ctr32X86) v.ok v.nosp (by simp) (hrs hw)
+    (by rw [v.stack]; have := h.esp; simp only [List.length_cons, List.length_nil]; omega_using [this]) (h.callPre hw)
     fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
-  obtain ⟨a0, a1, a2, a3, a4, a5, -⟩ := h.args
+  obtain ⟨a0, a1, a2, a3, a4, a5, -⟩ := h.args hw
   rw [v.stack] at f'
-  have fE := callEntry_frame h.fit hrs
-  rw [show 4 * ctrRegs.length + 4 = 32 from rfl] at fE
+  have fE := callEntry_frame h.fit (hrs hw)
+  rw [show 4 * (ctrRegs w).length + 4 = 32 from rfl] at fE
   have keep : ∀ {p : BitVec 32} {n k : Nat}, (below (s.gpr .esp) 32).Disjoint ⟨p.setWidth 64, n⟩ → k ≤ n →
       n ≤ 240 →
-      Spec.Aes.bytesAt (pushed ctrRegs s).callEntry.mem (p.setWidth 64) k = Spec.Aes.bytesAt s.mem (p.setWidth 64) k :=
+      Spec.Aes.bytesAt (pushed (ctrRegs w) s).callEntry.mem (p.setWidth 64) k = Spec.Aes.bytesAt s.mem (p.setWidth 64) k :=
     fun hd hk hn => Proof.Cmac.bytesAt_frame fE (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact (hd.sub_right (Region.sub_prefix hk)).symm) (by omega_using [hk, hn])
@@ -428,14 +430,14 @@ theorem ctr_call {s : State} {W C D S : BitVec 32} {R : Nat} (h : CtrPre s W C D
   simp only [arg_withRegions, State.withRegions_mem, a0, a1, a2, a3, a4, hR,
     show (1 : BitVec 32).toNat = 1 from rfl] at hdata
   -- The pop loses the arguments' frame, below `esp`, apart from the block.
-  have fL : Frame [below (s.gpr .esp) 32] s₂.mem s'.mem := Frame.below_mono (wr := []) m₂ (by decide) h.esp
+  have fL : Frame [below (s.gpr .esp) 32] s₂.mem s'.mem := Frame.below_mono (wr := []) m₂ (by simp) h.esp
   have lD : Spec.Gcm.blockAt s'.mem (D.setWidth 64) = Spec.Gcm.blockAt s₂.mem (D.setWidth 64) := by
     rw [Spec.Gcm.blockAt, Spec.Gcm.blockAt, Proof.Cmac.bytesAt_frame fL (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact h.bd.symm) (by decide)]
   have one : ∀ m : Mem, Spec.Gcm.blocksAt m (D.setWidth 64) 1 = [Spec.Gcm.blockAt m (D.setWidth 64)] :=
     fun m => by simp [Spec.Gcm.blocksAt]
-  have bD : Spec.Gcm.blockAt (pushed ctrRegs s).callEntry.mem (D.setWidth 64) = 0 := by
+  have bD : Spec.Gcm.blockAt (pushed (ctrRegs w) s).callEntry.mem (D.setWidth 64) = 0 := by
     rw [Spec.Gcm.blockAt, keep h.bd (Nat.le_refl _) (by decide), h.zero, ofBytes_zeros]
   rw [one, one, bD, Proof.Cmac.ctr32_one, List.cons.injEq] at hdata
   refine ⟨rd', wr', cs', ?_, ?_⟩
@@ -445,19 +447,19 @@ theorem ctr_call {s : State} {W C D S : BitVec 32} {R : Nat} (h : CtrPre s W C D
 
 /-- Calls of `vg_aes_ctr32_to` in place on one block, with the same arguments and stack
 pointer in both runs, are constant time. -/
-theorem ctr_rel {W C D S E : BitVec 32} {R : Nat} {P : State → State → Prop}
-    (h : ∀ s₁ s₂, P s₁ s₂ → CtrPre s₁ W C D S R ∧ CtrPre s₂ W C D S R ∧ s₁.gpr .esp = E ∧ s₂.gpr .esp = E) :
-    RelCT isa P (ctrCall v.callee) fun _ _ => True := by
+theorem ctr_rel {W C D S E : BitVec 32} {R : Nat} {w : Reg} {P : State → State → Prop}
+    (h : ∀ s₁ s₂, P s₁ s₂ → CtrPre s₁ W C D S R w ∧ CtrPre s₂ W C D S R w ∧ s₁.gpr .esp = E ∧ s₂.gpr .esp = E)
+    (hw : w ≠ .esp := by decide) : RelCT isa P (ctrCall v.callee w) fun _ _ => True := by
   refine RelCT.callWith v.ok v.ct (ctrRd E W) (ctrWr C D S)
     fun s₁ s₂ hp => ?_
   obtain ⟨h₁, h₂, e₁, e₂⟩ := h s₁ s₂ hp
-  have p₁ := h₁.callPre
-  have p₂ := h₂.callPre
+  have p₁ := h₁.callPre hw
+  have p₂ := h₂.callPre hw
   rw [e₁] at p₁
   rw [e₂] at p₂
   refine ⟨p₁, p₂, e₁.trans e₂.symm, ?_⟩
-  obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := h₁.args
-  obtain ⟨b0, b1, b2, b3, b4, b5, b6⟩ := h₂.args
+  obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := h₁.args hw
+  obtain ⟨b0, b1, b2, b3, b4, b5, b6⟩ := h₂.args hw
   refine ⟨by simp only [State.withRegions_gpr, callEntry_esp', e₁, e₂], fun i hi => ?_⟩
   simp only [arg_withRegions]
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6) with

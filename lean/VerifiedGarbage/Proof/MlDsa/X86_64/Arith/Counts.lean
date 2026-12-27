@@ -93,7 +93,9 @@ theorem negs_byte (c : Nat → Nat) {j : Nat} (hj : j < 256) :
   generalize sumB (fun i => sg (c i)) 256 = a
   generalize sumB (fun i => ng (c i)) 256 = b
   generalize sumB (fun i => sg (c i)) (j + 1) = d
-  bv_omega
+  calc a - b - b - (d - b) = -d + (a + -b) + (-b + b) := by
+        simp only [BitVec.sub_eq_add_neg, BitVec.neg_add, BitVec.neg_neg]; ac_rfl
+    _ = -d + (a - b) := by rw [BitVec.add_left_neg, BitVec.add_zero, ← BitVec.sub_eq_add_neg]
 
 /-- The sum of all, and how many ones there are. -/
 theorem ones_byte (c : Nat → Nat) {t : Nat} (ht : t = (winOffs c 256).length) (h60 : t ≤ 60) {x : BitVec 64}
@@ -418,6 +420,14 @@ theorem cntSum_ok (hp : wnK.pre σ) {s : State} (h : Cb σ 0 s ∧ s.gpr .r10 = 
 
 /-! ## The values -/
 
+private theorem toInt_sub_small {p q : BitVec 32} (hp : p.toNat ≤ 1000) (hq : q.toNat ≤ 1000) :
+    (p - q).toInt = (p.toNat : Int) - q.toNat := by
+  rw [BitVec.toInt_sub, BitVec.toInt_eq_toNat_of_lt (by omega_using [hp]), BitVec.toInt_eq_toNat_of_lt (by omega_using [hq])]
+  exact Int.bmod_eq_of_le (by omega_using [hq]) (by omega_using [hp])
+
+private theorem setWidth_sub_32 (x y : BitVec 64) : (x - y).setWidth 32 = x.setWidth 32 - y.setWidth 32 := by
+  rw [BitVec.sub_eq_add_neg, BitVec.setWidth_add _ _ (by decide), BitVec.setWidth_neg_of_le (by decide), ← BitVec.sub_eq_add_neg]
+
 /-- The sums of `cntPut`. -/
 theorem cnt_val {x : BitVec 32} {K B T : BitVec 64} {f : Nat} (hx : x.toNat ≤ 60) (hf : T.toNat = x.toNat + f) (hT : T.toNat ≤ 60) (hK : K.toNat ≤ 7) (hB : B.toNat ≤ 1000) :
     (x * K.setWidth 32 - B.setWidth 32).toInt = (K.toNat * x.toNat : Nat) - (B.toNat : Int) ∧
@@ -435,13 +445,22 @@ theorem cnt_val {x : BitVec 32} {K B T : BitVec 64} {f : Nat} (hx : x.toNat ≤ 
   generalize T * K = v at e2 ⊢
   generalize K.toNat * x.toNat = a at *
   generalize K.toNat * f = b at *
+  have eB : (B.setWidth 32).toNat = B.toNat := by
+    rw [BitVec.toNat_setWidth]; exact Nat.mod_eq_of_lt (by omega_using [hB])
+  have ev : v.setWidth 32 = u + BitVec.ofNat 32 b := by
+    refine BitVec.eq_of_toNat_eq ?_
+    rw [BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_ofNat, e1, e2, Nat.add_mod_mod]
+  have eb : (BitVec.ofNat 32 b).toNat = b := by
+    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_using [p2])
   constructor
-  · rw [BitVec.toInt_eq_toNat_bmod, BitVec.toNat_sub, BitVec.toNat_setWidth, e1]
-    simp only [Int.bmod]
-    omega_using [p1, hB]
-  · rw [BitVec.toInt_eq_toNat_bmod, BitVec.toNat_sub, BitVec.toNat_setWidth, BitVec.toNat_sub, BitVec.toNat_sub, BitVec.toNat_sub, BitVec.toNat_setWidth, e1, e2]
-    simp only [Int.bmod]
-    omega_using [p1, p2, hB]
+  · rw [toInt_sub_small (by omega_using [e1, p1]) (by omega_using [eB, hB]), e1, eB]
+  · rw [setWidth_sub_32, setWidth_sub_32, ev]
+    generalize B.setWidth 32 = B' at eB ⊢
+    rw [show u + BitVec.ofNat 32 b - B' - B' - (u - B') = BitVec.ofNat 32 b - B' from
+      calc _ = BitVec.ofNat 32 b + -B' + ((-u + u) + (-B' + B')) := by
+            simp only [BitVec.sub_eq_add_neg, BitVec.neg_add, BitVec.neg_neg]; ac_rfl
+        _ = _ := by rw [BitVec.add_left_neg, BitVec.add_left_neg, BitVec.add_zero, BitVec.add_zero, ← BitVec.sub_eq_add_neg],
+      toInt_sub_small (by omega_using [eb, p2]) (by omega_using [eB, hB]), eb, eB]
 
 /-! ## Before the counts are written -/
 

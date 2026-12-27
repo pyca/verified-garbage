@@ -270,7 +270,7 @@ end GcmImpl
 
 /-! ## `vg_ghash` -/
 
-abbrev ghRegs : List Reg := [.ebp, .edi, .ebx, .edx, .eax]
+abbrev ghRegs : List Reg := [.esi, .edi, .ebx, .edx, .eax]
 
 theorem ghRegs_esp : Reg.esp ∉ ghRegs := by decide
 
@@ -281,7 +281,7 @@ structure GhCall (s : State) (H Y D S : BitVec 32) (n : Nat) : Prop where
   edx : s.gpr .edx = Y
   ebx : s.gpr .ebx = D
   edi : s.gpr .edi = BitVec.ofNat 32 n
-  ebp : s.gpr .ebp = S
+  esi : s.gpr .esi = S
   esp : 24 ≤ (s.gpr .esp).toNat
   hy : (⟨w64 H, 16⟩ : Region).Disjoint ⟨w64 Y, 16⟩
   hs : (⟨w64 H, 16⟩ : Region).Disjoint ⟨w64 S, 256⟩
@@ -326,7 +326,7 @@ theorem args : arg (pushed ghRegs s).callEntry 0 = H ∧ arg (pushed ghRegs s).c
     arg (pushed ghRegs s).callEntry 2 = D ∧ arg (pushed ghRegs s).callEntry 3 = BitVec.ofNat 32 n ∧
     arg (pushed ghRegs s).callEntry 4 = S := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-  rw [callEntry_arg h.fit ghRegs_esp (by decide)] <;> simp [h.eax, h.edx, h.ebx, h.edi, h.ebp]
+  rw [callEntry_arg h.fit ghRegs_esp (by decide)] <;> simp [h.eax, h.edx, h.ebx, h.edi, h.esi]
 
 theorem sub20 : Region.Sub (below (s.gpr .esp) 20) (below (s.gpr .esp) 24) := below_sub (by omega_using []) h.esp
 
@@ -411,9 +411,14 @@ theorem gh_ct (v : GcmImpl) {I : State → Prop} {H Y D S E : BitVec 32} {n : Na
 
 /-! ## `vg_aes_ctr32_to`, in place -/
 
-abbrev ctrRegs : List Reg := [.ebx, .ebp, .edi, .ebx, .edx, .ecx, .eax]
+/-- The registers pushed as the arguments of `vg_aes_ctr32_to`, last to
+first: the working space is in `w` (`esi`, or `ebp` for drivers that keep
+theirs there). -/
+abbrev ctrRegs (w : Reg := .esi) : List Reg := [.ebx, w, .edi, .ebx, .edx, .ecx, .eax]
 
-theorem ctrRegs_esp : Reg.esp ∉ ctrRegs := by decide
+theorem ctrRegs_esp {w : Reg} (hw : w ≠ .esp) : Reg.esp ∉ ctrRegs w := by
+  simp only [ctrRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+  exact ⟨by decide, fun h => hw h.symm, by decide, by decide, by decide, by decide, by decide⟩
 
 theorem toNat_rounds {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) : (BitVec.ofNat 32 R).toNat = R :=
   toNat_ofNat32 (by omega_using [hR])
@@ -421,13 +426,13 @@ theorem toNat_rounds {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) : (BitVec.ofN
 /-- What a call of `vg_aes_ctr32_to` in place needs: the key schedule at `K` for `R`
 rounds, the counter block at `C`, `n` blocks at `D` and working space at `S`,
 of the `B` bytes the implementation uses (`Ctr32Impl.scr`). -/
-structure CtrCall (B : Nat) (s : State) (K C D S : BitVec 32) (R n : Nat) : Prop where
+structure CtrCall (B : Nat) (s : State) (K C D S : BitVec 32) (R n : Nat) (w : Reg := .esi) : Prop where
   eax : s.gpr .eax = K
   ecx : s.gpr .ecx = BitVec.ofNat 32 R
   edx : s.gpr .edx = C
   ebx : s.gpr .ebx = D
   edi : s.gpr .edi = BitVec.ofNat 32 n
-  ebp : s.gpr .ebp = S
+  esi : s.gpr w = S
   rounds : R = 10 ∨ R = 12 ∨ R = 14
   esp : 32 ≤ (s.gpr .esp).toNat
   kc : (⟨w64 K, 240⟩ : Region).Disjoint ⟨w64 C, 16⟩
@@ -462,20 +467,21 @@ abbrev ctrWr (B : Nat) (C D S : BitVec 32) (n : Nat) : List Region :=
   [⟨w64 C, 16⟩, ⟨w64 D, 16 * n⟩, ⟨w64 S, B⟩]
 
 namespace CtrCall
-variable {B : Nat} {s : State} {K C D S : BitVec 32} {R n : Nat} (h : CtrCall B s K C D S R n)
+variable {B : Nat} {s : State} {K C D S : BitVec 32} {R n : Nat} {w : Reg} (h : CtrCall B s K C D S R n w)
 include h
 
-theorem fit : 4 * ctrRegs.length + 4 ≤ (s.gpr .esp).toNat := by
+theorem fit : 4 * (ctrRegs w).length + 4 ≤ (s.gpr .esp).toNat := by
   have := h.esp; simp only [List.length_cons, List.length_nil]; omega_using [this]
 
 theorem n_lt : n < 2 ^ 32 := by have := h.fD; omega_using [this]
 
-theorem args : arg (pushed ctrRegs s).callEntry 0 = K ∧ arg (pushed ctrRegs s).callEntry 1 = BitVec.ofNat 32 R ∧
-    arg (pushed ctrRegs s).callEntry 2 = C ∧ arg (pushed ctrRegs s).callEntry 3 = D ∧
-    arg (pushed ctrRegs s).callEntry 4 = BitVec.ofNat 32 n ∧ arg (pushed ctrRegs s).callEntry 5 = S ∧
-    arg (pushed ctrRegs s).callEntry 6 = D := by
+theorem args (hw : w ≠ .esp) : arg (pushed (ctrRegs w) s).callEntry 0 = K ∧
+    arg (pushed (ctrRegs w) s).callEntry 1 = BitVec.ofNat 32 R ∧
+    arg (pushed (ctrRegs w) s).callEntry 2 = C ∧ arg (pushed (ctrRegs w) s).callEntry 3 = D ∧
+    arg (pushed (ctrRegs w) s).callEntry 4 = BitVec.ofNat 32 n ∧ arg (pushed (ctrRegs w) s).callEntry 5 = S ∧
+    arg (pushed (ctrRegs w) s).callEntry 6 = D := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  rw [callEntry_arg h.fit ctrRegs_esp (by decide)] <;> simp [h.eax, h.ecx, h.edx, h.ebx, h.edi, h.ebp]
+  rw [callEntry_arg h.fit (ctrRegs_esp hw) (by simp)] <;> simp [h.eax, h.ecx, h.edx, h.ebx, h.edi, h.esi]
 
 theorem sub28 : Region.Sub (below (s.gpr .esp) 28) (below (s.gpr .esp) 32) := below_sub (by omega_using []) h.esp
 
@@ -485,13 +491,14 @@ theorem sub4 : Region.Sub ⟨(s.gpr .esp - BitVec.ofNat 32 32).setWidth 64, 4⟩
     rw [← VG.Offset.sub_add_eq]; rfl]
   exact this
 
-theorem callPre : CallPre (Proof.Aes.ctr32X86N B) ctrRegs (ctrRd (s.gpr .esp) K) (ctrWr B C D S n) s := by
-  obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := h.args
+theorem callPre (hw : w ≠ .esp) :
+    CallPre (Proof.Aes.ctr32X86N B) (ctrRegs w) (ctrRd (s.gpr .esp) K) (ctrWr B C D S n) s := by
+  obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := h.args hw
   have hR := toNat_rounds h.rounds
   have hn := toNat_ofNat32 h.n_lt
-  have eA : argAddr (pushed ctrRegs s).callEntry 0 = (s.gpr .esp - BitVec.ofNat 32 28).setWidth 64 := by
+  have eA : argAddr (pushed (ctrRegs w) s).callEntry 0 = (s.gpr .esp - BitVec.ofNat 32 28).setWidth 64 := by
     rw [callEntry_argAddr0]; rfl
-  have eSp : (pushed ctrRegs s).callEntry.gpr .esp = s.gpr .esp - BitVec.ofNat 32 32 := by
+  have eSp : (pushed (ctrRegs w) s).callEntry.gpr .esp = s.gpr .esp - BitVec.ofNat 32 32 := by
     rw [callEntry_esp']; rfl
   refine ⟨?_, ?_, ?_⟩
   · simp only [Proof.Aes.ctr32X86N, State.withRegions_rd, State.withRegions_wr, State.withRegions_gpr,
@@ -516,23 +523,24 @@ theorem callPre : CallPre (Proof.Aes.ctr32X86N B) ctrRegs (ctrRd (s.gpr .esp) K)
 end CtrCall
 
 /-- A call of `vg_aes_ctr32_to` in place, beside any other callees. -/
-theorem ctrOnly_call (c : Proof.Aes.X86.Ctr32Impl) {s : State} {K C D S : BitVec 32} {R n : Nat} (h : CtrCall c.scr s K C D S R n) :
-    WP isa (.frame (.push [.ebx, .ebp, .edi, .ebx, .edx, .ecx, .eax]) (.call c.callee.name c.callee.code)
+theorem ctrOnly_call (c : Proof.Aes.X86.Ctr32Impl) {s : State} {K C D S : BitVec 32} {R n : Nat} {w : Reg}
+    (h : CtrCall c.scr s K C D S R n w) (hw : w ≠ .esp := by decide) :
+    WP isa (.frame (.push [.ebx, w, .edi, .ebx, .edx, .ecx, .eax]) (.call c.callee.name c.callee.code)
       (.pop .eax 7)) s (CtrPost c.scr s K C D S R n) := by
   have hR := toNat_rounds h.rounds
   have hn := toNat_ofNat32 h.n_lt
   have hR' : 16 * (R + 1) ≤ 240 := by rcases h.rounds with h' | h' | h' <;> omega_using [h']
-  refine WP.callWith (rs := ctrRegs) (k := Proof.Aes.ctr32X86N c.scr) c.small.ok c.nosp (by simp)
-    ctrRegs_esp (by rw [c.stack]; have := h.esp; simp only [List.length_cons, List.length_nil]; omega_using [this])
-    h.callPre fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
-  obtain ⟨a0, a1, a2, a3, a4, -, -⟩ := h.args
+  refine WP.callWith (rs := ctrRegs w) (k := Proof.Aes.ctr32X86N c.scr) c.small.ok c.nosp (by simp)
+    (ctrRegs_esp hw) (by rw [c.stack]; have := h.esp; simp only [List.length_cons, List.length_nil]; omega_using [this])
+    (h.callPre hw) fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
+  obtain ⟨a0, a1, a2, a3, a4, -, -⟩ := h.args hw
   rw [c.stack] at f'
-  have fE := callEntry_frame h.fit ctrRegs_esp
-  rw [show 4 * ctrRegs.length + 4 = 32 from rfl] at fE
+  have fE := callEntry_frame h.fit (ctrRegs_esp hw)
+  rw [show 4 * (ctrRegs w).length + 4 = 32 from rfl] at fE
   obtain ⟨hdata, hctr⟩ := post
   simp only [arg_withRegions, State.withRegions_mem, a0, a1, a2, a3, a4, hR, hn] at hdata hctr
   -- The pop loses the arguments' frame, below `esp`, apart from the buffers.
-  have fL : Frame [below (s.gpr .esp) 32] s₂.mem s'.mem := Frame.below_mono (wr := []) m₂ (by decide) h.esp
+  have fL : Frame [below (s.gpr .esp) 32] s₂.mem s'.mem := Frame.below_mono (wr := []) m₂ (by simp) h.esp
   rw [← blocksAt_frame fL (one_disj h.bd) (by have := h.fD; omega_using [hn])] at hdata
   rw [← blockAt_frame fL (one_disj h.bc)] at hctr
   have eK := bytesAt_frame fE (p := w64 K) (n := 16 * (R + 1))
@@ -547,20 +555,21 @@ theorem ctrOnly_call (c : Proof.Aes.X86.Ctr32Impl) {s : State} {K C D S : BitVec
 
 /-- Calls of `vg_aes_ctr32_to` in place with the same arguments and stack pointer in
 both runs are constant time. -/
-theorem ctrOnly_ct (c : Proof.Aes.X86.Ctr32Impl) {I : State → Prop} {K C D S E : BitVec 32} {R n : Nat}
-    (h : ∀ s, I s → CtrCall c.scr s K C D S R n ∧ s.gpr .esp = E) : CT I (.frame (.push [.ebx, .ebp, .edi, .ebx, .edx, .ecx, .eax]) (.call c.callee.name c.callee.code)
+theorem ctrOnly_ct (c : Proof.Aes.X86.Ctr32Impl) {I : State → Prop} {K C D S E : BitVec 32} {R n : Nat} {w : Reg}
+    (h : ∀ s, I s → CtrCall c.scr s K C D S R n w ∧ s.gpr .esp = E) (hw : w ≠ .esp := by decide) :
+    CT I (.frame (.push [.ebx, w, .edi, .ebx, .edx, .ecx, .eax]) (.call c.callee.name c.callee.code)
       (.pop .eax 7)) := by
   refine CT.callWith c.small.ok c.small.ct (ctrRd E K) (ctrWr c.scr C D S n)
     fun s₁ s₂ i₁ i₂ => ?_
   obtain ⟨h₁, e₁⟩ := h s₁ i₁
   obtain ⟨h₂, e₂⟩ := h s₂ i₂
-  have p₁ := h₁.callPre
-  have p₂ := h₂.callPre
+  have p₁ := h₁.callPre hw
+  have p₂ := h₂.callPre hw
   rw [e₁] at p₁
   rw [e₂] at p₂
   refine ⟨p₁, p₂, e₁.trans e₂.symm, ?_⟩
-  obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := h₁.args
-  obtain ⟨b0, b1, b2, b3, b4, b5, b6⟩ := h₂.args
+  obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := h₁.args hw
+  obtain ⟨b0, b1, b2, b3, b4, b5, b6⟩ := h₂.args hw
   refine ⟨by simp only [State.withRegions_gpr, callEntry_esp', e₁, e₂], fun i hi => ?_⟩
   simp only [arg_withRegions]
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6) with
@@ -582,10 +591,10 @@ theorem ctr_ct (v : GcmImpl) {I : State → Prop} {K C D S E : BitVec 32} {R n :
   ctrOnly_ct v.ctr h
 
 /-- A call with 2048 bytes of working space is one with the `B` first of them. -/
-theorem CtrCall.small {s : State} {K C D S : BitVec 32} {R n : Nat} (h : CtrCall 2048 s K C D S R n) {B : Nat}
-    (hB : B ≤ 2048) : CtrCall B s K C D S R n :=
+theorem CtrCall.small {s : State} {K C D S : BitVec 32} {R n : Nat} {w : Reg} (h : CtrCall 2048 s K C D S R n w)
+    {B : Nat} (hB : B ≤ 2048) : CtrCall B s K C D S R n w :=
   have hs : Region.Sub ⟨w64 S, B⟩ ⟨w64 S, 2048⟩ := Region.sub_prefix hB
-  { eax := h.eax, ecx := h.ecx, edx := h.edx, ebx := h.ebx, edi := h.edi, ebp := h.ebp, rounds := h.rounds,
+  { eax := h.eax, ecx := h.ecx, edx := h.edx, ebx := h.ebx, edi := h.edi, esi := h.esi, rounds := h.rounds,
     esp := h.esp, kc := h.kc, kd := h.kd, ks := h.ks.sub_right hs, cd := h.cd, cs := h.cs.sub_right hs,
     ds := h.ds.sub_right hs, bk := h.bk, bc := h.bc, bd := h.bd, bs := h.bs.sub_right hs, fK := h.fK, fC := h.fC,
     fD := h.fD, fS := by have := h.fS; omega_using [this, hB], reads := h.reads,
@@ -611,17 +620,17 @@ theorem CtrPost.big {B : Nat} {s s' : State} {K C D S : BitVec 32} {R n : Nat} (
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))),
           fun _ h => h⟩ }
 
-theorem ctrOnly_call2048 (c : Proof.Aes.X86.Ctr32Impl) {s : State} {K C D S : BitVec 32} {R n : Nat}
-    (h : CtrCall 2048 s K C D S R n) :
-    WP isa (.frame (.push [.ebx, .ebp, .edi, .ebx, .edx, .ecx, .eax]) (.call c.callee.name c.callee.code)
+theorem ctrOnly_call2048 (c : Proof.Aes.X86.Ctr32Impl) {s : State} {K C D S : BitVec 32} {R n : Nat} {w : Reg}
+    (h : CtrCall 2048 s K C D S R n w) (hw : w ≠ .esp := by decide) :
+    WP isa (.frame (.push [.ebx, w, .edi, .ebx, .edx, .ecx, .eax]) (.call c.callee.name c.callee.code)
       (.pop .eax 7)) s (CtrPost 2048 s K C D S R n) :=
-  WP.mono (ctrOnly_call c (h.small c.scr_le)) fun _ g => g.big c.scr_le
+  WP.mono (ctrOnly_call c (h.small c.scr_le) hw) fun _ g => g.big c.scr_le
 
 theorem ctrOnly_ct2048 (c : Proof.Aes.X86.Ctr32Impl) {I : State → Prop} {K C D S E : BitVec 32} {R n : Nat}
-    (h : ∀ s, I s → CtrCall 2048 s K C D S R n ∧ s.gpr .esp = E) :
-    CT I (.frame (.push [.ebx, .ebp, .edi, .ebx, .edx, .ecx, .eax]) (.call c.callee.name c.callee.code)
+    {w : Reg} (h : ∀ s, I s → CtrCall 2048 s K C D S R n w ∧ s.gpr .esp = E) (hw : w ≠ .esp := by decide) :
+    CT I (.frame (.push [.ebx, w, .edi, .ebx, .edx, .ecx, .eax]) (.call c.callee.name c.callee.code)
       (.pop .eax 7)) :=
-  ctrOnly_ct c fun s hs => ⟨(h s hs).1.small c.scr_le, (h s hs).2⟩
+  ctrOnly_ct c (fun s hs => ⟨(h s hs).1.small c.scr_le, (h s hs).2⟩) hw
 
 theorem ctr_call2048 (v : GcmImpl) {s : State} {K C D S : BitVec 32} {R n : Nat} (h : CtrCall 2048 s K C D S R n) :
     WP isa (ctrCall v.callees) s (CtrPost 2048 s K C D S R n) :=
@@ -633,7 +642,7 @@ theorem ctr_ct2048 (v : GcmImpl) {I : State → Prop} {K C D S E : BitVec 32} {R
 
 /-! ## `vg_aes_expand_key_scratch` -/
 
-abbrev keyRegs : List Reg := [.ebp, .edx, .ecx, .eax]
+abbrev keyRegs : List Reg := [.esi, .edx, .ecx, .eax]
 
 theorem keyRegs_esp : Reg.esp ∉ keyRegs := by decide
 
@@ -643,7 +652,7 @@ structure KeyCall (s : State) (K C S : BitVec 32) (L : Nat) : Prop where
   eax : s.gpr .eax = K
   ecx : s.gpr .ecx = BitVec.ofNat 32 L
   edx : s.gpr .edx = C
-  ebp : s.gpr .ebp = S
+  esi : s.gpr .esi = S
   len : L = 16 ∨ L = 24 ∨ L = 32
   esp : 20 ≤ (s.gpr .esp).toNat
   kc : (⟨w64 K, L⟩ : Region).Disjoint ⟨w64 C, 240⟩
@@ -681,7 +690,7 @@ theorem L_lt : L < 2 ^ 32 := by rcases h.len with h' | h' | h' <;> omega_using [
 theorem args : arg (pushed keyRegs s).callEntry 0 = K ∧ arg (pushed keyRegs s).callEntry 1 = BitVec.ofNat 32 L ∧
     arg (pushed keyRegs s).callEntry 2 = C ∧ arg (pushed keyRegs s).callEntry 3 = S := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
-  rw [callEntry_arg h.fit keyRegs_esp (by decide)] <;> simp [h.eax, h.ecx, h.edx, h.ebp]
+  rw [callEntry_arg h.fit keyRegs_esp (by decide)] <;> simp [h.eax, h.ecx, h.edx, h.esi]
 
 theorem sub16 : Region.Sub (below (s.gpr .esp) 16) (below (s.gpr .esp) 20) := below_sub (by omega_using []) h.esp
 

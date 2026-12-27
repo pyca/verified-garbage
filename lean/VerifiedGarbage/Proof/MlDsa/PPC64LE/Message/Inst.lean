@@ -101,7 +101,7 @@ its contract with `S` bytes of stack. -/
 theorem signMessage_verified {p : Params} {q : KeyForm} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {S : Nat}
     (h48 : 48 ≤ S) {f : Prog isa} (hf : Callee f (fun stk => signK p q PPC64LE.abi stk) S) (n : String)
     (hsat : ∃ s, (msgSK p q PPC64LE.abi S).pre s) :
-    Verified PPC64LE.target (signMessage n f p) (msgSK p q PPC64LE.abi S) := by
+    Verified PPC64LE.target (signMessage n f p q) (msgSK p q PPC64LE.abi S) := by
   have hF := mfacts hp3
   obtain ⟨k, rfl⟩ : ∃ k, S = k + 1 := ⟨S - 1, by omega_using [h48]⟩
   refine ⟨fun s hs => signMessage_wp hF h48 hf (Nat.le_refl _) (mspre_of hs),
@@ -221,7 +221,7 @@ noncomputable def pmsSat (p : Params) : State where
   sp := 0x100000
   mem := Proof.MlDsa.secretMem p (fun _ => 0) 0x200000
   rd := [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x8000, 0⟩, ⟨0x9000, 0⟩, ⟨0xA000, 32⟩]
-  wr := [⟨0xB000, p.sigLen⟩, ⟨0x20000, messageScratchWords p * 8⟩]
+  wr := [⟨0xB000, p.sigLen⟩, ⟨0x20000, matrixMessageScratchWords p * 8⟩]
 
 theorem matrixSignMessage_pre : (msgSK p .matrix PPC64LE.abi 240).pre (pmsSat p) := by
   simp only [msgSK]

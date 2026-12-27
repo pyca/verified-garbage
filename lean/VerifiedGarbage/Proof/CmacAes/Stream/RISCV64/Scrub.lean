@@ -2061,7 +2061,7 @@ theorem init_scrubbed :
   framedScrubbedAll (api := Spec.Cmac.aesInitApi) (W := 2304)
     { code := _, verified := Proof.CmacAes.Stream.RISCV64.init_framed } (initOut _)
     (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 0, 16])
 
 /-- `vg_cmac_aes_absorb` as emitted (`Impl.CmacAes.Stream.RISCV64.Fn.absorb`) meets its
 contract in constant time and returns without secret residue. -/
@@ -2071,7 +2071,7 @@ theorem absorb_scrubbed :
   framedScrubbedAll (api := Spec.Cmac.aesAbsorbApi) (W := 2304)
     { code := _, verified := Proof.CmacAes.Stream.RISCV64.absorb_framed } (absorbOut _)
     (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 10])
 
 /-- `vg_cmac_aes_finish` as emitted (`Impl.CmacAes.Stream.RISCV64.Fn.finish`) meets its
 contract in constant time and returns without secret residue. -/
@@ -2081,6 +2081,6 @@ theorem finish_scrubbed :
   framedScrubbedAll (api := Spec.Cmac.aesFinishApi) (W := 2304)
     { code := _, verified := Proof.CmacAes.Stream.RISCV64.finish_framed } (finishOut _)
     (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat [0, 10])
 
 end VG.Proof.CmacAes.Stream.RISCV64.Scrub

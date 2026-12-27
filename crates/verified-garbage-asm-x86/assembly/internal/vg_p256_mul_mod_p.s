@@ -1102,8 +1102,9 @@ vg_p256_mul_mod_p:
 	add ecx, ebp
 	mov esi, DWORD PTR [ebp+3944]
 	mov edi, DWORD PTR [ebp+3948]
-	mov ebx, eax
-	and ebx, 1
+	mov edx, eax
+	and edx, 1
+	mov DWORD PTR [ebp+3908], edx
 	mov edx, DWORD PTR [ebp+3872]
 	sub edx, eax
 	mov DWORD PTR [ecx], edx
@@ -1123,7 +1124,7 @@ vg_p256_mul_mod_p:
 	sbb edx, 0
 	mov DWORD PTR [ecx+20], edx
 	mov edx, DWORD PTR [ebp+3896]
-	sbb edx, ebx
+	sbb edx, DWORD PTR [ebp+3908]
 	mov DWORD PTR [ecx+24], edx
 	mov edx, DWORD PTR [ebp+3900]
 	sbb edx, eax

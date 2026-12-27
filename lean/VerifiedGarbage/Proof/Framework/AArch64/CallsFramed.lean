@@ -9,6 +9,7 @@ public import VerifiedGarbage.Impl.Scrub.AArch64.WritesL
 public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Impl.Sha3.AArch64.ViaD8
 public import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.GoFn
 public import VerifiedGarbage.Proof.Framework.Registration
 public meta import VerifiedGarbage.TCB.AArch64.Isa
 public meta import VerifiedGarbage.TCB.Registration
@@ -244,34 +245,36 @@ theorem goData {m : Nat} (h : P true c) : P f (goData m c) := goFrame (seq h blo
 
 theorem goLeaf {m : Nat} {is : List Instr} : P f (goLeaf m is) := frame (seq block block)
 
-theorem toGo {c : Prog isa} {k : Nat} : ∀ {f : Bool}, P f c → P f (toGo k c) := by
-  fun_induction Impl.Frame.AArch64.toGo k c with
-  | case1 => exact fun _ => rfl
-  | case2 _ _ _ ih₁ ih₂ | case3 _ _ _ _ ih₁ ih₂ => exact fun h => seq (ih₁ (of_seq h).1) (ih₂ (of_seq h).2)
-  | case4 _ _ _ ih => exact fun h => ih h
-  | case5 _ _ _ _ ih =>
-    intro f h
-    rw [P, Code.callsFramed, show isa.savesFp (.alloc _) = false from rfl, Bool.or_false] at h
-    exact ih h
-  | case6 => exact fun h => h
-  | case7 _ _ _ ih => exact fun h => mk_call (of_call h).1 (goData (ih (of_framed (of_framed (of_call h).2))))
-  | case8 _ _ _ _ ih => exact fun h => mk_call (of_call h).1 (goFrame (ih (of_framed (of_call h).2)))
-  | case9 => exact fun h => mk_call (of_call h).1 goLeaf
-  | case10 _ _ _ _ _ _ ih₁ ih₂ =>
-    refine fun h => mk_call (of_call h).1 ?_
-    split
-    · exact ih₁ (of_call h).2
-    · exact ih₂ (of_call h).2
-  | case11 _ _ _ _ _ ih₁ ih₂ =>
-    exact fun h => mk_icall (of_icall h).1.1 (goData (ih₁ (of_framed (of_framed (of_icall h).1.2)))) (ih₂ (of_icall h).2)
-  | case12 _ _ _ _ _ _ ih₁ ih₂ =>
-    exact fun h => mk_icall (of_icall h).1.1 (goFrame (ih₁ (of_framed (of_icall h).1.2))) (ih₂ (of_icall h).2)
-  | case13 _ _ _ _ _ _ _ ih => exact fun h => mk_icall (of_icall h).1.1 goLeaf (ih (of_icall h).2)
-  | case14 _ _ _ _ _ _ _ _ ih₁ ih₂ ih₃ =>
-    refine fun h => mk_icall (of_icall h).1.1 ?_ (ih₃ (of_icall h).2)
-    split
-    · exact ih₁ (of_icall h).1.2
-    · exact ih₂ (of_icall h).1.2
+private theorem goFnFramed (ih : ∀ {c : Prog isa} {k : Nat}, sizeOf c ≤ sizeOf b → P false c → P false (Impl.Frame.AArch64.toGo k c))
+    (iht : ∀ {c : Prog isa} {k : Nat}, sizeOf c ≤ sizeOf b → P true c → P true (Impl.Frame.AArch64.toGo k c))
+    (h : P false b) : P false (AArch64.goFn b) := by
+  unfold AArch64.goFn
+  split
+  · exact goData (iht (by simp only [Code.frame.sizeOf_spec, Code.seq.sizeOf_spec]; omega) (of_framed (of_framed h)))
+  · exact goFrame (iht (by simp only [Code.frame.sizeOf_spec, Code.seq.sizeOf_spec]; omega) (of_framed h))
+  · exact goLeaf
+  · split
+    · exact ih (Nat.le_refl _) h
+    · exact ih (Nat.le_refl _) h
+
+theorem toGo : ∀ {c : Prog isa} {k : Nat} {f : Bool}, P f c → P f (toGo k c)
+  | .block _, _, _, _ => rfl
+  | .seq _ _, _, _, h | .ite _ _ _, _, _, h => seq (toGo (of_seq h).1) (toGo (of_seq h).2)
+  | .loop b _, _, _, h => toGo (c := b) h
+  | .frame i b j, k, f, h => by
+    cases i
+    case alloc n =>
+      rw [P, Code.callsFramed, show isa.savesFp (.alloc _) = false from rfl, Bool.or_false] at h
+      exact toGo (c := b) (k := k - n) h
+    all_goals exact h
+  | .call n b, k, f, h => by
+    rw [toGo_call]
+    exact mk_call (of_call h).1 (goFnFramed (fun hs => toGo) (fun hs => toGo) (of_call h).2)
+  | .icall i n b nx, k, f, h => by
+    rw [toGo_icall]
+    exact mk_icall (of_icall h).1.1 (goFnFramed (fun hs => toGo) (fun hs => toGo) (of_icall h).1.2) (toGo (of_icall h).2)
+termination_by c => sizeOf c
+decreasing_by all_goals (simp only [Code.seq.sizeOf_spec, Code.ite.sizeOf_spec, Code.loop.sizeOf_spec, Code.frame.sizeOf_spec, Code.call.sizeOf_spec, Code.icall.sizeOf_spec]; omega)
 
 instance {L : List String} {d : Nat} {g : Nat → String → String} : Of (Impl.Sha3.AArch64.viaSAt L d c g) c := ⟨fun _ => viaSAt⟩
 

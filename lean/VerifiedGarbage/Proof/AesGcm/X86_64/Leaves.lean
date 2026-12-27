@@ -78,72 +78,9 @@ section
 open VG.Impl.StackScratch.X86_64 (withStackArgScratch)
 open VG.X86_64.Scrub VG.Impl.Scrub.X86_64
 
-/-! ## The postconditions of the streaming functions on a prepared key context -/
-
-section
-open VG.X86_64.Scrub
-open VG.Impl.StackScratch.X86_64 (withStackArgScratch)
-open Gcm.X86_64.Stitch (CtxMode)
-
-/-- `vg_aes_gcm_stream_encrypt_prepared`'s postcondition reads the memory on
-return only within the buffers: the state and the data. -/
-theorem streamEncryptPreparedOut (stack : Nat) :
-    PostOut (Spec.Gcm.streamEncryptPreparedContract X86_64.abi stack) (Spec.Gcm.streamCryptPreparedSig.retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [ctx, rounds, st, al, tl, data, len], _ =>
-      simp only [Spec.Gcm.streamCryptPreparedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size] at hb
-      intro key hk
-      dsimp only
-      intro iv a p hr hA hT
-      obtain ⟨h1, h2⟩ := h key hk iv a p hr hA hT
-      refine ⟨Proof.AesGcm.streamRepr_congr (Proof.AesGcm.agree_of hb.2.1) h1, ?_⟩
-      show Spec.Aes.bytesAt m₂ data len.toNat = _
-      rw [Scrub.bytesAt_of0 hb.2.2 (by omega_arith)]
-      exact h2
-
-/-- `streamEncryptPreparedOut` for `vg_aes_gcm_stream_decrypt_prepared`. -/
-theorem streamDecryptPreparedOut (stack : Nat) :
-    PostOut (Spec.Gcm.streamDecryptPreparedContract X86_64.abi stack) (Spec.Gcm.streamCryptPreparedSig.retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [ctx, rounds, st, al, tl, data, len], _ =>
-      simp only [Spec.Gcm.streamCryptPreparedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size] at hb
-      intro key hk
-      dsimp only
-      intro iv a c hr hA hT
-      obtain ⟨h1, h2⟩ := h key hk iv a c hr hA hT
-      refine ⟨Proof.AesGcm.streamRepr_congr (Proof.AesGcm.agree_of hb.2.1) h1, ?_⟩
-      show Spec.Aes.bytesAt m₂ data len.toNat = _
-      rw [Scrub.bytesAt_of0 hb.2.2 (by omega_arith)]
-      exact h2
-
-end
-
 /-! ## `vg_aes_gcm_open_prepared` -/
 
 open Gcm.X86_64.Stitch (CtxMode)
-
-open VG.X86_64.Scrub in
-/-- `vg_aes_gcm_open_prepared`'s postcondition reads the memory on return
-only within the buffers: the data. -/
-theorem openPreparedOut (stack : Nat) :
-    PostOut (Spec.Gcm.openPreparedContract X86_64.abi stack) (Spec.Gcm.openPreparedSig.retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [ctx, rounds, nonce, nl, aad, al, data, len, tag, tl], _ =>
-      simp only [Spec.Gcm.openPreparedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size] at hb
-      intro key hk
-      show (match Spec.Gcm.openResult (Spec.Gcm.aes key) (Spec.Gcm.aes key 0) tl.toNat
-          (Spec.Aes.bytesAt m nonce nl.toNat) (Spec.Aes.bytesAt m data len.toNat)
-          (Spec.Aes.bytesAt m aad al.toNat) (Spec.Aes.bytesAt m tag tl.toNat) with
-        | some pt => r = 1 ∧ Spec.Aes.bytesAt m₂ data len.toNat = pt
-        | none => r = 0 ∧ Spec.Aes.bytesAt m₂ data len.toNat = Spec.Aes.bytesAt m data len.toNat)
-      rw [Scrub.bytesAt_of0 hb.2.2.2.1 (by omega_arith)]
-      exact h key hk
 
 /-- `vg_aes_gcm_open_prepared` of a variant whose loops read only the key
 context. -/
@@ -162,26 +99,6 @@ pointer on entry being 8 off 16), which asks no proof of what the code
 leaves: the wipe, 32 bytes a store at every level but SSE's, costs the same
 whatever the length of the input. -/
 
-/-- `vg_aes_gcm_open_to_prepared`'s postcondition reads the memory on return
-only within the buffers: the output, as long as the input by the
-precondition. -/
-theorem openToPreparedOut (stack : Nat) :
-    PostOut (Spec.Gcm.openToPreparedContract X86_64.abi stack) (Spec.Gcm.openToPreparedSig.retBits 64) :=
-  postOut_of_local_pre ScrubAbi.plain fun vs m m₁ m₂ r hlen hpre hb h => by
-    match vs, hlen with
-    | [ctx, rounds, nonce, nl, aad, al, src, len, dst, dl, tag, tl], _ =>
-      simp only [Spec.Gcm.openToPreparedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size] at hb
-      have hdl : dl.toNat = len.toNat := hpre.2.1
-      intro key hk
-      show (match Spec.Gcm.openResult (Spec.Gcm.aes key) (Spec.Gcm.aes key 0) tl.toNat
-          (Spec.Aes.bytesAt m nonce nl.toNat) (Spec.Aes.bytesAt m src len.toNat)
-          (Spec.Aes.bytesAt m aad al.toNat) (Spec.Aes.bytesAt m tag tl.toNat) with
-        | some pt => r = 1 ∧ Spec.Aes.bytesAt m₂ dst len.toNat = pt
-        | none => r = 0 ∧ Spec.Aes.bytesAt m₂ dst len.toNat = List.replicate len.toNat 0)
-      rw [Scrub.bytesAt_of0 hb.2.2.2.2.1 (by omega_arith)]
-      exact h key hk
-
 /-- `vg_aes_gcm_open_to_prepared` of a variant whose loops read only the key
 context. -/
 def openToWPlain (v : GcmVariant) : Unscrubbed Spec.Gcm.openToPreparedApi X86_64.target where
@@ -189,21 +106,6 @@ def openToWPlain (v : GcmVariant) : Unscrubbed Spec.Gcm.openToPreparedApi X86_64
   code := openToCode v
   verified := VG.Proof.AesGcm.Flag.openTo_keyed (openToCode_keyed v)
   spSafe := openToCode_spAll v
-
-/-- `vg_aes_gcm_seal_gather_prepared`'s postcondition reads the memory on
-return only within the buffers: the output and the tag. -/
-theorem sealGatherPreparedOut (stack : Nat) :
-    PostOut (Spec.Gcm.sealGatherPreparedContract X86_64.abi stack)
-      (Spec.Gcm.sealGatherPreparedSig.retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [ctx, rounds, nonce, nl, aad, al, src, sc, dst, len, tag], _ =>
-      simp only [Spec.Gcm.sealGatherPreparedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size] at hb
-      intro key hk hg
-      show _ = (Spec.Aes.bytesAt m₂ dst len.toNat, Spec.Aes.bytesAt m₂ tag 16)
-      rw [Scrub.bytesAt_of0 hb.2.2.2.1 (by omega_arith), Scrub.bytesAt_of0 hb.2.2.2.2 (by decide)]
-      exact h key hk hg
 
 /-! ## The one-shot functions over the prepared powers, wiped whole
 
@@ -386,7 +288,6 @@ theorem blkR16_sides (v : GcmVariant) :
     · exact blkM_none_sides _ _ _ _
     · exact blkM_prep_sides _ .aesniAvx _ _ _ ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ (by lit_decide)
         (by lit_decide)
-
 
 /-! ## Cleanup of the shared whole-block seal kernels -/
 
@@ -1274,12 +1175,6 @@ theorem streamEncryptRO16_spSafeFn {name : String} (v : GcmVariant) :
   | none => exact VG.X86_64.goFramed_spSafe (VG.X86_64.scrubAllC_spSafe (VG.X86_64.forward_spSafeG (streamEncryptCodeF16_spAll v)))
   | some T => exact VG.X86_64.goFramed_spSafe (VG.X86_64.scrubAllC_spSafe (VG.X86_64.forward_spSafeG (streamEncryptCodeS16_spAll v T)))
 
-/-- `streamEncryptPreparedApi`'s function over `v`: its code writes the stack pointer only in its
-frames and calls (the registration's `spSafe`). -/
-theorem streamEncryptR_spSafeFn {name : String} (v : GcmVariant) :
-    (Impl.AesGcm.X86_64.Fn.streamEncryptP v.lv 48 (v.impl.withBlk (blkR v)) v.impl.callees name).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.goFramed_spSafe (VG.X86_64.scrubAllC_spSafe (VG.X86_64.forward_spSafeG (streamEncryptCodeF_spAll v)))
-
 /-- `streamDecryptPreparedApi`'s function over `v`: its code writes the stack pointer only in its
 frames and calls (the registration's `spSafe`). -/
 theorem streamDecryptR_spSafeFn {name : String} (v : GcmVariant) :
@@ -1300,12 +1195,6 @@ theorem openToR16_spSafeFn {name : String} (v : GcmVariant) (r : R16 v) :
     (Impl.AesGcm.X86_64.Fn.openToP v.lvT 16 v.stitchToDecR16.isSome v.impl.copyW (openFnF16 v r).fn
             (openSplitFnF16 v).fn (openSplitFnB v v.ctrTo).fn name).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   VG.X86_64.goFramed_spSafe (VG.X86_64.scrubAllC_spSafe (VG.X86_64.forward_spSafeG (openToCodeR16_onFlag_spAll v r)))
-
-/-- `streamEncryptPreparedApi`'s function over `v`, on 16 prepared powers: its code writes the stack
-pointer only in its frames and calls (the registration's `spSafe`). -/
-theorem streamEncryptR16_spSafeFn {name : String} (v : GcmVariant) :
-    (Impl.AesGcm.X86_64.Fn.streamEncryptP v.lv 16 (v.impl.withBlk (blkR16 v)) v.impl.callees name).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  VG.X86_64.goFramed_spSafe (VG.X86_64.scrubAllC_spSafe (VG.X86_64.forward_spSafeG (streamEncryptCodeF16_spAll v)))
 
 /-- `streamDecryptPreparedApi`'s function over `v`, on 16 prepared powers: its code writes the stack
 pointer only in its frames and calls (the registration's `spSafe`). -/
@@ -1927,7 +1816,6 @@ theorem ready48Proof (v : GcmVariant) {leaf} (selected : leaf∈sealLeafR v) (le
     RecordProof CtxMode.prepared (body v.impl.callees true true true (fused leaf.fn)) :=
   preparedProof v true leaf (fun _ => Short.powOk_powersP) (calleeSide_mono (DirectGather.lvG_le_T v) (Nat.le_refl _)
     (selectSealLeaf_side v _ _ _ _ _ selected)) level
-
 
 open VG.Spec.Gcm
 open VG.X86_64.Scrub

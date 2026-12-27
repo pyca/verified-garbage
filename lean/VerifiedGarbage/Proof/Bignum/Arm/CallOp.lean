@@ -106,7 +106,7 @@ def MontBackend.callOp (b : MontBackend) : CallOp where
 
 /-! ## Encoding and reduction by any Montgomery product -/
 
-/-- `montEncode_ok`, by the product of `K`. -/
+/-- Encoding a residue in Montgomery form, by the product of `K`. -/
 theorem montEncodeWith_ok {base : BitVec 32} {len w o a M : Nat} {P : State → Prop} {regions : List Region}
     (K : TwoExp.Montgomery base len w P regions) (s : State)
     (h : ArithmeticReady base len w s) (hp : P s) (ho : Operand o) (ha : Operand a) (ho0 : o ≠ 0)
@@ -130,7 +130,7 @@ theorem montEncodeWith_ok {base : BitVec 32} {len w o a M : Nat} {P : State → 
   rw [Nat.mod_eq_of_lt bound] at encoded
   exact ⟨ready, modT, encoded, keeps, pt, frame, rest⟩
 
-/-- `reduceOperand_ok`, by the product of `K`. -/
+/-- Reducing an operand modulo the modulus, by the product of `K`. -/
 theorem reduceOperandWith_ok {base : BitVec 32} {len w o M : Nat} {P : State → Prop} {regions : List Region}
     (K : TwoExp.Montgomery base len w P regions) (s : State)
     (h : ArithmeticReady base len w s) (hp : P s) (ho : Operand o) (ho0 : o ≠ 0) (ho7 : o ≠ 7)

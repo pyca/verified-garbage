@@ -144,11 +144,12 @@ theorem foldV_lt {c : Nat} (hc : c < 2 ^ 32) (k : Nat) : (BitVec.ofNat 32 (foldV
   · exact hc
   · decide
 
-/-- The carry `c` of 448 bits folded into the element at `ebp`. -/
+/-- The carry `c` of 448 bits folded into the element at `r`. -/
 theorem foldChain_ok {op : AluOp} (hop : op = .adc ∨ op = .sbb) {s : State} {base : Addr} (hs : Scr s base)
-    {o c : Nat} (ho : Slot o) (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 o) (hcf : s.cf = some false)
-    (hc : s.gpr .ecx = BitVec.ofNat 32 c) (hlt : c < 2 ^ 32) :
-    WP isa (.block (foldChain op)) s fun t =>
+    {o c : Nat} {r : Reg} (ho : Slot o) (hp : s.gpr r = s.gpr .edi + BitVec.ofNat 32 o) (hcf : s.cf = some false)
+    (hc : s.gpr .ecx = BitVec.ofNat 32 c) (hlt : c < 2 ^ 32) (hra : r ≠ .eax := by decide)
+    (hrc : r ≠ .ecx := by decide) :
+    WP isa (.block (foldChain op r)) s fun t =>
       Folded op (fe s.mem base o) c (fe t.mem base o) ∧ Outside base o 56 s.mem t.mem ∧ Keeps [.eax, .ecx] s t := by
   have ho' : o + 56 ≤ 3584 := ho
   unfold foldChain
@@ -156,18 +157,18 @@ theorem foldChain_ok {op : AluOp} (hop : op = .adc ∨ op = .sbb) {s : State} {b
   refine WP.mono (chain_ok hop hs (yo := o) (xo := o) (v := fun k => BitVec.ofNat 32 (foldV c k)) hcf 14 (by omega_arith)
     (by omega_arith) (.inl rfl) (fun k hk t tk => ?_) (fun k _ t tk _ => foldSrc_read hc tk k))
     fun t₁ ⟨k₁, m₁, c₂, f₁, r₁⟩ => ?_
-  · have := ptr_ea hs (k := k) hp tk (by decide) (by decide) (by omega_arith)
+  · have := ptr_ea hs (k := k) hp tk (by simp [hra]) (by decide) (by omega_arith)
     exact ⟨this, this⟩
   rw [WP.block_append_iff]
   refine WP.mono (carry1_ok f₁) fun t₂ ⟨f₂, e₂, m₂, k₂⟩ => ?_
   have k₁₂ : Keeps [.eax, .ecx] s t₂ := (k₁.mono (by decide)).trans (k₂.mono (by decide))
   have hs₂ := hs.of_keeps k₁₂ (by decide)
-  have hp₂ : t₂.gpr .ebp = t₂.gpr .edi + BitVec.ofNat 32 o := by
-    rw [k₁₂.1 _ (by decide), k₁₂.1 _ (by decide)]; exact hp
+  have hp₂ : t₂.gpr r = t₂.gpr .edi + BitVec.ofNat 32 o := by
+    rw [k₁₂.1 _ (by simp [hra, hrc]), k₁₂.1 _ (by decide)]; exact hp
   refine WP.mono (chain_ok hop hs₂ (yo := o) (xo := o) (v := fun k => BitVec.ofNat 32 (foldV c₂.toNat k)) f₂ 8
     (by omega_arith) (by omega_arith) (.inl rfl) (fun k hk t tk => ?_) (fun k _ t tk _ => foldSrc_read e₂ tk k))
     fun t₃ ⟨k₃, m₃, c₃, _, r₃⟩ => ?_
-  · have := ptr_ea hs₂ (k := k) hp₂ tk (by decide) (by decide) (by omega_arith)
+  · have := ptr_ea hs₂ (k := k) hp₂ tk (by simp [hra]) (by decide) (by omega_arith)
     exact ⟨this, this⟩
   have b : ∀ d : Bool, d.toNat ≤ 1 := by decide
   have hi : num (fun i => limbs t₃.mem base o (8 + i)) 6 = num (fun i => limbs t₁.mem base o (8 + i)) 6 :=
@@ -191,7 +192,7 @@ theorem foldChain_ok {op : AluOp} (hop : op = .adc ∨ op = .sbb) {s : State} {b
 
 /-- The pointers of the binary operations. -/
 structure Ptrs (s : State) (o a b : Nat) : Prop where
-  o : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 o
+  o : s.gpr .edx = s.gpr .edi + BitVec.ofNat 32 o
   a : s.gpr .esi = s.gpr .edi + BitVec.ofNat 32 a
   b : s.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 b
 
@@ -245,7 +246,7 @@ abbrev FnPost (base : Addr) (o : Nat) (s t : State) : Prop :=
 /-- The pointers of the binary operations, from the arguments. -/
 theorem ptrs_ok {s : State} {base : Addr} {o a b : Nat} (hc : FnCtx s base 4 o a)
     (hvb : arg s 3 = BitVec.ofNat 32 b) :
-    WP isa (.block argPtrs) s fun t => Ptrs t o a b ∧ t.mem = s.mem ∧ Keeps [.esi, .ebx, .ebp] s t := by
+    WP isa (.block argPtrs) s fun t => Ptrs t o a b ∧ t.mem = s.mem ∧ Keeps [.esi, .ebx, .edx] s t := by
   have same : ∀ {u v : State}, v.mem = u.mem → Outside base 0 8192 u.mem v.mem := fun h => by
     rw [h]; exact Outside.refl _ _ _ _
   unfold argPtrs

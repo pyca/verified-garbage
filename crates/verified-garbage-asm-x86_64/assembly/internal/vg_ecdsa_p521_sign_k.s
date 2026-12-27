@@ -5,7 +5,66 @@
 // gives.
 
 vg_ecdsa_p521_sign_k:
-	call {vg_p521_setup_e}
+	call {vg_p521_setup}
+	mov rax, QWORD PTR [rdi+2440]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2448]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2440], rax
+	mov rax, QWORD PTR [rdi+2448]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2456]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2448], rax
+	mov rax, QWORD PTR [rdi+2456]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2464]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2456], rax
+	mov rax, QWORD PTR [rdi+2464]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2472]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2464], rax
+	mov rax, QWORD PTR [rdi+2472]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2480]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2472], rax
+	mov rax, QWORD PTR [rdi+2480]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2488]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2480], rax
+	mov rax, QWORD PTR [rdi+2488]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2496]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2488], rax
+	mov rax, QWORD PTR [rdi+2496]
+	shr rax, 7
+	mov rdx, QWORD PTR [rdi+2504]
+	and rdx, 127
+	ror rdx, 7
+	or rax, rdx
+	mov QWORD PTR [rdi+2496], rax
+	mov rax, QWORD PTR [rdi+2504]
+	shr rax, 7
+	mov QWORD PTR [rdi+2504], rax
 	call {vg_p521_mul_base}
 	mov rax, QWORD PTR [rdi+64]
 	mov QWORD PTR [rdi+1288], rax

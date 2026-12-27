@@ -23,6 +23,20 @@ functions it calls (as `materialize_code` writes one): the kernel compares
 the code with it once, by evaluation, and the analysis walks a literal. A
 check of such code is proven by `taint_decide_lit`, not `taint_decide`, and by
 `lit_decide_lit`, not `lit_decide`.
+
+# Checks of several functions' code, together
+
+The kernel forgets what it evaluated at the end of a declaration, so that
+functions that call the same code, each checked in a declaration of its own,
+have it walked once for each. `lit_decide_all` proves the checks in one
+declaration, a structure with a field for each function, from which each takes
+its own:
+
+    structure Sides : Prop where
+      sign44 : scrubSide Sign.sign44 1184 32 [] = true
+      verify44 : scrubSide Verify.verify44 1184 32 [] = true
+
+    theorem sides : Sides := by lit_decide_all
 -/
 
 @[expose] public section
@@ -157,6 +171,37 @@ see (the functions of a variant), which it states of the code's literal, as
 is `lit_decide`. -/
 elab "lit_decide_lit" : tactic => withMainContext do
   rwCodeLits (← hiddenCodes (← instantiateMVars (← getMainTarget)))
+  evalTactic (← `(tactic| lit_decide))
+
+/-- The goals of `g`, a conjunction or a structure of propositions (or of
+such): what each says. -/
+meta partial def splitProps (g : MVarId) : MetaM (List MVarId) := g.withContext do
+  let ty ← whnfR (← g.getType)
+  let env ← getEnv
+  let .const S ls := ty.getAppFn | return [g]
+  unless S == ``And || (isStructure env S && !isClass env S) do return [g]
+  let gs ← g.apply (mkAppN (mkConst (getStructureCtor env S).name ls) ty.getAppArgs)
+  return (← gs.mapM splitProps).flatten
+
+/-- `lit_decide_all`: `lit_decide` of every proposition of a conjunction, or
+of a structure of them, in one kernel evaluation, which evaluates once what
+they share. -/
+elab "lit_decide_all" : tactic => do
+  let gs ← splitProps (← getMainGoal)
+  let tys ← gs.mapM fun g => do instantiateMVars (← g.getType)
+  let some last := tys.getLast? | return
+  let m ← mkFreshExprSyntheticOpaqueMVar (tys.dropLast.foldr mkAnd last)
+  let mut p : Expr := m
+  let mut rest := tys
+  for g in gs do
+    match rest with
+    | a :: b :: bs =>
+      let r := (b :: bs).dropLast.foldr mkAnd last
+      g.assign (mkApp3 (mkConst ``And.left) a r p)
+      p := mkApp3 (mkConst ``And.right) a r p
+      rest := b :: bs
+    | _ => g.assign p
+  replaceMainGoal [m.mvarId!]
   evalTactic (← `(tactic| lit_decide))
 
 /-- `taint_decide_lit`: `taint_decide` for a check of

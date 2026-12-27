@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.JacAdd
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
 import VerifiedGarbage.Proof.Weierstrass.JacMul
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 
@@ -39,14 +40,15 @@ theorem ofN_partialB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     (hLow : Low M (rcbW S o ++ rcbR S p q))
     {V : List Nat} {E : Nat → Fin m} {s : State}
     (hI : Inv M base size m Sl V E s)
-    (hR : readsOk (ofN N S p q o) V = true) :
-    WP isa (fprogB M (ofN N S p q o)) s fun s' =>
+    (hR : readsOk (ofN N S p q o) V = true)
+    {F : WinCfg.LinFns} (hf : LinKeeps F M (ofN N S p q o)) :
+    WP isa (WinCfg.linProg (some F) M (ofN N S p q o) .v28 0) s fun s' =>
       ProgKeep M base (rcbW S o) s s' ∧
       Inv M base size m Sl (validAfter (ofN N S p q o) V)
         (runOps (ofN N S p q o) E) s' ∧
       ∀ i, runOps (ofN N S p q o) E (rcbσ S p q o i) =
         runOps N (fun j => E (rcbσ S p q o j)) i := by
-  refine WP.mono (fprogB_ok hL hAl hm _ hI
+  refine WP.mono (linProg_ok hL hAl hm _ (fun _ h => Option.some.inj h ▸ hf) hI
     (fun op hop x hx => hSl x (ofN_slots op hop x hx))
     (fun op hop => hLow.mono (ofN_slots op hop)) hR) fun s' ⟨hk, hi⟩ => ⟨hk.mono ?_, hi, ?_⟩
   · intro w hw

@@ -46,7 +46,7 @@ open VG.Proof.Sha3.PPC64LE.Pieces (HashOk hashRegs hash_ct)
 open VG.Proof.MlKem.PPC64LE.Sample (relct_wp)
 open VG.Proof.X25519.PPC64LE (Upd WP.cons)
 open VG.Proof.MlDsa.PPC64LE.KeyGen (Callee)
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
@@ -62,8 +62,8 @@ theorem ct_prog {P : State → State → Prop} {c : Prog isa} (rs : List Reg)
 abbrev mArgs : List Reg := [.r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10]
 
 /-- The setup, from the arguments, for any parameter set: the taint analysis reads no immediate. -/
-theorem enter_taint (p : Params) : (VG.PPC64LE.taint.check (Taint.ofRegs mArgs)
-    (.block (enter .r10 (scratchWords p) signRegs signMs))
+theorem enter_taint (p : Params) (q : KeyForm) : (VG.PPC64LE.taint.check (Taint.ofRegs mArgs)
+    (.block (enter .r10 (signWords p q) signRegs signMs))
     (VG.Taint.hintOf VG.PPC64LE.taint (Taint.ofRegs mArgs) (.block (enter .r10 (scratchWords mlDsa44) signRegs signMs)))).isSome =
     true := rfl
 
@@ -74,22 +74,22 @@ def MSPub (p : Params) (q : KeyForm) (s₁ s₂ : State) : Prop :=
       signMessageLeak p (skB p s₂) (msgB s₂) (ctxB s₂) (rndB s₂) ∧
     ∀ r ∈ mArgs, s₁.gpr r = s₂.gpr r
 
-theorem signV_eq {p : Params} {s₁ s₂ : State} (h : ∀ r ∈ mArgs, s₁.gpr r = s₂.gpr r) :
-    ∀ r ∈ signRegs, signV p s₁ r = signV p s₂ r := by
+theorem signV_eq {p : Params} {q : KeyForm} {s₁ s₂ : State} (h : ∀ r ∈ mArgs, s₁.gpr r = s₂.gpr r) :
+    ∀ r ∈ signRegs, signV p q s₁ r = signV p q s₂ r := by
   intro r hr
   simp only [signRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   iterate 8 exact h _ (by decide)
-  show eAt (scratchWords p) (s₁.gpr .r10) = eAt (scratchWords p) (s₂.gpr .r10)
+  show eAt (signWords p q) (s₁.gpr .r10) = eAt (signWords p q) (s₂.gpr .r10)
   rw [h .r10 (by decide)]
 
-theorem sinv_regs {p : Params} {STK : Nat} {s₁ s₂ a b : State} (h : ∀ r ∈ mArgs, s₁.gpr r = s₂.gpr r)
-    (ha : SInv p STK s₁ a) (hb : SInv p STK s₂ b) : ∀ r ∈ signRegs, a.gpr r = b.gpr r := fun r hr =>
+theorem sinv_regs {p : Params} {q : KeyForm} {STK : Nat} {s₁ s₂ a b : State} (h : ∀ r ∈ mArgs, s₁.gpr r = s₂.gpr r)
+    (ha : SInv p q STK s₁ a) (hb : SInv p q STK s₂ b) : ∀ r ∈ signRegs, a.gpr r = b.gpr r := fun r hr =>
   (ha.regs r hr).trans ((signV_eq h r hr).trans (hb.regs r hr).symm)
 
 /-- The hash of `μ` may run. -/
 theorem ms1_hashOk {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p q STK s) (h48 : 48 ≤ STK)
-    (h : MS1 p STK s t) :
+    (h : MS1 p q STK s t) :
     HashOk 840 64 .r30 .r30 oMU ((⟨.r22, 64, .imm 64⟩ : Piece) :: fmtPieces) t := by
   have hi := h.inv
   obtain ⟨ke, hin⟩ := signHash_env hF hp h48 hi
@@ -100,7 +100,7 @@ theorem ms1_hashOk {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MF
 
 theorem signMessage_ct {p : Params} {q : KeyForm} {STK S : Nat} (hF : MFacts p) (h48 : 48 ≤ STK) {f : Prog isa}
     (hf : Callee f (fun stk => signK p q PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String} :
-    ConstantTime isa (MSPre p q STK) (MSPub p q) (signMessage n f p) := by
+    ConstantTime isa (MSPre p q STK) (MSPub p q) (signMessage n f p q) := by
   obtain ⟨stk, hstk, hver⟩ := hf.verified
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
   refine RelCT.mono (P := fun a b => ∃ x : State × State, a = x.1 ∧ b = x.2 ∧ MSPre p q STK x.1 ∧ MSPre p q STK x.2 ∧
@@ -130,37 +130,37 @@ theorem signMessage_ct {p : Params} {q : KeyForm} {STK S : Nat} (hF : MFacts p) 
     have hu₁ := Upd.write s₁ .r11 (s₁.gpr .r7 >>> 8)
     have hu₂ := Upd.write s₂ .r11 (s₂.gpr .r7 >>> 8)
     -- The setup.
-    refine RelCT.seq (R := fun a b => MS1 p STK s₁ a ∧ MS1 p STK s₂ b)
+    refine RelCT.seq (R := fun a b => MS1 p q STK s₁ a ∧ MS1 p q STK s₂ b)
       (RelCT.mono (relct_wp (ct_prog mArgs (fun a b hab => by
           rw [hab.1.1, hab.1.2, hu₁.sp, hu₂.sp, psp]) (fun a b hab r hr => by
           rw [hab.1.1, hab.1.2, hu₁.other _ (by revert r; decide), hu₂.other _ (by revert r; decide)]
-          exact preg r hr) (enter_taint p)) fun a b hab => by
+          exact preg r hr) (enter_taint p q)) fun a b hab => by
           rw [hab.1.1, hab.1.2]
           exact ⟨signSetup_ok hF hp₁ hu₁.other hu₁.rd hu₁.wr hu₁.sp rfl hu₁.mem,
             signSetup_ok hF hp₂ hu₂.other hu₂.rd hu₂.wr hu₂.sp rfl hu₂.mem⟩) (fun _ _ h => h) fun _ _ h => h) ?_
     -- `μ`.
-    refine RelCT.seq (R := fun a b => MS2 p STK s₁ a ∧ MS2 p STK s₂ b)
+    refine RelCT.seq (R := fun a b => MS2 p q STK s₁ a ∧ MS2 p q STK s₂ b)
       (relct_wp (hash_ct (by taint_decide) fun a b h => ⟨ms1_hashOk hF hp₁ h48 h.1, ms1_hashOk hF hp₂ h48 h.2,
           h.1.inv.sp.trans (psp.trans h.2.inv.sp.symm), fun r hr => sinv_regs preg h.1.inv h.2.inv r
             (by revert r hr; decide)⟩)
         fun a b hab => ⟨signHash_ok hF hp₁ h48 hab.1, signHash_ok hF hp₂ h48 hab.2⟩) ?_
     -- The call.
-    refine RelCT.seq (R := fun a b => SInv p STK s₁ a ∧ SInv p STK s₂ b)
+    refine RelCT.seq (R := fun a b => SInv p q STK s₁ a ∧ SInv p q STK s₂ b)
       (relct_wp ?_ fun a b hab => ⟨WP.mono (signCall_ok hF hp₁ hf hS hab.1) fun _ h => h.1,
         WP.mono (signCall_ok hF hp₂ hf hS hab.2) fun _ h => h.1⟩)
       (ct_prog [.r30] (fun a b hab => hab.1.sp.trans (psp.trans hab.2.sp.symm))
         (fun a b hab r hr => by rw [List.mem_singleton.mp hr]; exact sinv_regs preg hab.1 hab.2 _ (by decide))
         (by taint_decide))
-    refine RelCT.seq (R := fun a b => SA p STK s₁ a ∧ SA p STK s₂ b)
+    refine RelCT.seq (R := fun a b => SA p q STK s₁ a ∧ SA p q STK s₂ b)
       (relct_wp (ct_prog [.r22, .r27, .r28, .r29, .r30] (fun a b hab => hab.1.inv.sp.trans (psp.trans hab.2.inv.sp.symm))
         (fun a b hab r hr => sinv_regs preg hab.1.inv hab.2.inv r (by revert r hr; decide)) (by taint_decide))
         fun a b hab => ⟨signArgs_ok hab.1, signArgs_ok hab.2⟩) ?_
-    refine RelCT.call hver.1 hver.2.1 (sRd p q s₁) (sWr p s₁) fun a b hab => ?_
+    refine RelCT.call hver.1 hver.2.1 (sRd p q s₁) (sWr p q s₁) fun a b hab => ?_
     have hpre₁ := signCall_pre hF hp₁ (Nat.le_trans hstk hS) hab.1
     have hpre₂ := signCall_pre hF hp₂ (Nat.le_trans hstk hS) hab.2
     have eRd : sRd p q s₂ = sRd p q s₁ := by simp only [sRd, skR, rndR, preg _ (by decide : Reg.r3 ∈ mArgs),
       preg _ (by decide : Reg.r8 ∈ mArgs), preg _ (by decide : Reg.r10 ∈ mArgs)]
-    have eWr : sWr p s₂ = sWr p s₁ := by simp only [sWr, sigR, preg _ (by decide : Reg.r9 ∈ mArgs),
+    have eWr : sWr p q s₂ = sWr p q s₁ := by simp only [sWr, sigR, preg _ (by decide : Reg.r9 ∈ mArgs),
       preg _ (by decide : Reg.r10 ∈ mArgs)]
     rw [eRd, eWr] at hpre₂
     refine ⟨hpre₁.1, hpre₂.1, ?_, hpre₁.2.1, hpre₁.2.2, hpre₂.2.1, hpre₂.2.2⟩

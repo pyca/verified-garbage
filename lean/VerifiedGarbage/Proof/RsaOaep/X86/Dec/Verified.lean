@@ -459,7 +459,6 @@ end
 
 end
 
-
 /-!
 # RSAES-OAEP decryption on x86: the output
 
@@ -821,7 +820,6 @@ end
 
 end
 
-
 /-!
 # RSAES-OAEP decryption on x86: `*msg_len` and the result
 
@@ -1012,7 +1010,6 @@ end VG.Proof.RsaOaep.X86.Dec
 end
 
 end
-
 
 /-!
 # RSAES-OAEP decryption on x86: verified
@@ -1332,13 +1329,6 @@ theorem code_ct (hc : Coh vs) (v : Proof.Rsa.X86.PrivChecked.CrtImpl) :
   rw [ha, hb, hx, hy]
   exact ⟨_, _, entered_state hc h₁ hw hw₁ hh₁ hhL₁ (s' := s₁) (fun _ _ => rfl),
     by rw [hep]; exact entered_state hc h₂ hw hw₁ hh₂ hhL₂ (s' := s₁) hsy'⟩
-
-theorem code_noSp (v : Proof.Rsa.X86.PrivChecked.CrtImpl) : NoSp (decCode vs v) :=
-  have n := fnsOf_noSp vs
-  noSp_frame rfl rfl (noSp_seq (noSp_frame rfl rfl (body_noSp n.1 n.2.1 n.2.2 v)) restore_noSp)
-
-theorem code_sp (v : Proof.Rsa.X86.PrivChecked.CrtImpl) : (decCode vs v).all (fun i => !isa.writesSp i) = true :=
-  Proof.Rsa.X86.PrivChecked.noSp_allStack (code_noSp v)
 
 /-- `vg_rsa_oaep_decrypt`, calling `vg_rsa_private_checked` over `v`, with
 both hash functions any of the tables of `vs`, meets the shared contract

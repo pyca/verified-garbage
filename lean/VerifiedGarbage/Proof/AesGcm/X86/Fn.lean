@@ -67,10 +67,10 @@ theorem SavedAt.frameK {m m' : Mem} {W : BitVec 32} {s₀ : State} (h : SavedAt 
     (hf : Frame rs m m') (hd : ∀ r ∈ rs, (keptR W).Disjoint r) : SavedAt m' W s₀ :=
   h.frame hf fun r hr => (hd r hr).sub_left (Offset.sub _ (by decide) (by decide))
 
-/-- The registers saved, and `ebp := W`. -/
+/-- The registers saved, and `esi := W`. -/
 theorem save_ok (s : State) {W : BitVec 32} (ha : s.gpr .eax = W) (hw : Covers [⟨w64 W, N⟩] s.wr)
     (fw : W.toNat + N ≤ 2 ^ 32) (hN : 768 ≤ N := by wbig) :
-    ∃ s', runBlock isa saveAt s = some s' ∧ s'.gpr .ebp = W ∧ (∀ r, r ≠ .ebp → s'.gpr r = s.gpr r) ∧
+    ∃ s', runBlock isa saveAt s = some s' ∧ s'.gpr .esi = W ∧ (∀ r, r ≠ .esi → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ SavedAt s'.mem W s ∧
       Frame [⟨w64 W + BitVec.ofNat 64 128, 16⟩] s.mem s'.mem := by
   have aW : ∀ {o}, o < 768 → w64 (W + BitVec.ofNat 32 o) = w64 W + BitVec.ofNat 64 o :=
@@ -94,7 +94,7 @@ theorem save_ok (s : State) {W : BitVec 32} (ha : s.gpr .eax = W) (hw : Covers [
 
 /-- What the copies of stack arguments into `W` need. -/
 structure KeepEnv (N : Nat) (W SP : BitVec 32) (n : Nat) (s : State) : Prop where
-  ebp : s.gpr .ebp = W
+  esi : s.gpr .esi = W
   esp : s.gpr .esp = SP
   wW : Covers [⟨w64 W, N⟩] s.wr
   rA : Covers [argsR SP n] (s.rd ++ s.wr)
@@ -107,9 +107,9 @@ macro_rules | `(tactic| wbig) => `(tactic| exact KeepEnv.big (by assumption))
 macro_rules | `(tactic| wlt) => `(tactic| exact lt_of_fw (KeepEnv.fw (by assumption)))
 
 theorem KeepEnv.keep {W SP : BitVec 32} {n : Nat} {s s' : State} (h : KeepEnv N W SP n s)
-    (hbp : s'.gpr .ebp = s.gpr .ebp) (hsp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
+    (hbp : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
     KeepEnv N W SP n s' :=
-  ⟨by rw [hbp, h.ebp], by rw [hsp, h.esp], by rw [hwr]; exact h.wW, by rw [hrd, hwr]; exact h.rA, h.aw, h.fa, h.fw, h.big⟩
+  ⟨by rw [hbp, h.esi], by rw [hsp, h.esp], by rw [hwr]; exact h.wW, by rw [hrd, hwr]; exact h.rA, h.aw, h.fa, h.fw, h.big⟩
 
 theorem KeepEnv.argIn {W SP : BitVec 32} {n : Nat} {s : State} (h : KeepEnv N W SP n s) {i : Nat} (hi : i < n) :
     InRegions (s.rd ++ s.wr) (argA SP i) 4 :=
@@ -117,7 +117,7 @@ theorem KeepEnv.argIn {W SP : BitVec 32} {n : Nat} {s : State} (h : KeepEnv N W 
 
 /-- Read a single ABI word into a workspace slot. The input may be above a private frame. -/
 theorem keep_readable {W SP : BitVec 32} {s : State} {i o : Nat}
-    (esp : s.gpr .esp = SP) (ebp : s.gpr .ebp = W) (fw : W.toNat + N ≤ 2^32)
+    (esp : s.gpr .esp = SP) (ebp : s.gpr .esi = W) (fw : W.toNat + N ≤ 2^32)
     (hw : Covers [⟨w64 W,N⟩] s.wr) (rIn : InRegions (s.rd ++ s.wr) (argA SP i) 4)
     (ho : o + 4 ≤ N) :
     ∃ s', runBlock isa (keep i o) s = some s' ∧
@@ -136,7 +136,7 @@ abbrev keepR (W : BitVec 32) (p : Nat × Nat) : Region := ⟨w64 W + BitVec.ofNa
 /-- The copies of the arguments `ps` (argument, offset): each slot holds its argument. -/
 theorem keeps_at {W SP : BitVec 32} (index : Nat → Nat) {n : Nat} (ps : List (Nat × Nat))
     (hps : ∀ p ∈ ps, p.1 < n ∧ p.2 + 4 ≤ 768 ∧ p.2 % 4 = 0) (hnd : (ps.map (·.2)).Nodup)
-    {s : State} (esp : s.gpr .esp = SP) (ebp : s.gpr .ebp = W)
+    {s : State} (esp : s.gpr .esp = SP) (ebp : s.gpr .esi = W)
     (wW : Covers [⟨w64 W, N⟩] s.wr) (fw : W.toNat + N ≤ 2^32)
     (big : 768 ≤ N) (readable : ∀ i < n, InRegions (s.rd ++ s.wr) (argA SP (index i)) 4)
     (separate : ∀ i < n, (⟨argA SP (index i), 4⟩ : Region).Disjoint ⟨w64 W, N⟩) :
@@ -180,11 +180,11 @@ theorem keeps_ok {W SP : BitVec 32} {n : Nat} (ps : List (Nat × Nat))
       (∀ p ∈ ps, slotv s'.mem W p.2 = s.mem.readW (argA SP p.1) 32) ∧
       Frame (ps.map (keepR W)) s.mem s'.mem ∧
       (∀ r, r ≠ .eax → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr :=
-  keeps_at id ps hps hnd h.esp h.ebp h.wW h.fw h.big (fun _ hi => h.argIn hi)
+  keeps_at id ps hps hnd h.esp h.esi h.wW h.fw h.big (fun _ hi => h.argIn hi)
     (fun _ hi => h.aw.sub_left (argA_sub hi h.fa))
 
 /-- The end of every function: our caller's registers restored. -/
-theorem exit_ok {s s₀ : State} {W : BitVec 32} (hbp : s.gpr .ebp = W) (hsp : s.gpr .esp = s₀.gpr .esp)
+theorem exit_ok {s s₀ : State} {W : BitVec 32} (hbp : s.gpr .esi = W) (hsp : s.gpr .esp = s₀.gpr .esp)
     (hr : Covers [⟨w64 W, N⟩] (s.rd ++ s.wr)) (fw : W.toNat + N ≤ 2 ^ 32) (hs : SavedAt s.mem W s₀)
     (hret : s.mem.readW (w64 (s₀.gpr .esp)) 32 = s₀.mem.readW (w64 (s₀.gpr .esp)) 32)
     (hN : 768 ≤ N := by wbig) :
@@ -211,9 +211,8 @@ theorem exit_ok {s s₀ : State} {W : BitVec 32} (hbp : s.gpr .ebp = W) (hsp : s
   · mems []
 
 /-- After the entry's copies: what the rest of the entry block starts from. -/
-structure Entered (N : Nat) (s : State) (W St : BitVec 32) (nA : Nat) (ps : List (Nat × Nat)) (s₂ : State) : Prop where
-  ebp : s₂.gpr .ebp = W
-  esi : s₂.gpr .esi = St
+structure Entered (N : Nat) (s : State) (W : BitVec 32) (nA : Nat) (ps : List (Nat × Nat)) (s₂ : State) : Prop where
+  esi : s₂.gpr .esi = W
   esp : s₂.gpr .esp = s.gpr .esp
   ebx : s₂.gpr .ebx = s.gpr .ebx
   edi : s₂.gpr .edi = s.gpr .edi
@@ -225,21 +224,18 @@ structure Entered (N : Nat) (s : State) (W St : BitVec 32) (nA : Nat) (ps : List
   frame : Frame [⟨w64 W + BitVec.ofNat 64 128, N - 128⟩] s.mem s₂.mem
 
 /-- The entry: `W` from the stack argument `w`, the registers saved, the
-state pointer into `esi` (by `pre`), the arguments `ps` copied, then `tail`. -/
-theorem entry_gen {s : State} {w nA : Nat} (pre : List Instr) (ps : List (Nat × Nat)) (tail : List Instr)
-    {W St : BitVec 32} (hw : w < nA)
+arguments `ps` copied (the streaming state's address among them, to
+`stP`), then `tail`. -/
+theorem entry_ok {s : State} {w nA : Nat} (ps : List (Nat × Nat)) (tail : List Instr)
+    {W : BitVec 32} (hw : w < nA)
     (hps : ∀ p ∈ ps, p.1 < nA ∧ 144 ≤ p.2 ∧ p.2 + 4 ≤ 768 ∧ p.2 % 4 = 0) (hnd : (ps.map (·.2)).Nodup)
     (hW : arg s w = W) (wW : Covers [⟨w64 W, N⟩] s.wr)
     (rA : Covers [argsR (s.gpr .esp) nA] (s.rd ++ s.wr)) (aw : (argsR (s.gpr .esp) nA).Disjoint ⟨w64 W, N⟩)
     (fa : (s.gpr .esp).toNat + 4 + 4 * nA ≤ 2 ^ 32) (fw : W.toNat + N ≤ 2 ^ 32)
-    (hpre : ∀ s₁ : State, s₁.gpr .ebp = W → s₁.gpr .esp = s.gpr .esp → s₁.rd = s.rd → s₁.wr = s.wr →
-      (∀ i < nA, s₁.mem.readW (argA (s.gpr .esp) i) 32 = arg s i) →
-      ∃ s₂, runBlock isa pre s₁ = some s₂ ∧ s₂.gpr .esi = St ∧ (∀ r, r ≠ .esi → s₂.gpr r = s₁.gpr r) ∧
-        s₂.mem = s₁.mem ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr)
-    {Q : State → Prop} (ht : ∀ s₂, Entered N s W St nA ps s₂ → ∃ s₃, runBlock isa tail s₂ = some s₃ ∧ Q s₃)
+    {Q : State → Prop} (ht : ∀ s₂, Entered N s W nA ps s₂ → ∃ s₃, runBlock isa tail s₂ = some s₃ ∧ Q s₃)
     (hN : 768 ≤ N := by wbig) :
-    WP isa (entry w (pre ++ (ps.flatMap (fun p => keep p.1 p.2) ++ tail))) s Q := by
-  generalize hSP : s.gpr .esp = SP at rA aw fa hpre
+    WP isa (entry w (ps.flatMap (fun p => keep p.1 p.2) ++ tail)) s Q := by
+  generalize hSP : s.gpr .esp = SP at rA aw fa
   have argIn : ∀ {t : State}, t.rd = s.rd → t.wr = s.wr → ∀ {i}, i < nA → InRegions (t.rd ++ t.wr) (argA SP i) 4 :=
     fun hrd hwr _ hi => by rw [hrd, hwr]; exact rA _ _ ⟨_, List.mem_singleton_self _, argA_contains hi fa⟩
   have i₀ := argIn rfl rfl hw
@@ -258,9 +254,7 @@ theorem entry_gen {s : State} {w nA : Nat} (pre : List Instr) (ps : List (Nat ×
       simp only [List.mem_singleton] at hr; subst hr
       exact (aW.sub_left (argA_sub hi fa)).sub_right (Lay.wSub (by decide))) (by decide)]
     rw [arg, argAddr, hSP]
-  obtain ⟨s₂, run₂, si₂, g₂, m₂, rd₂, wr₂⟩ := hpre s₁ bp₁ sp₁ rd₁ wr₁ hA₁
-  have ke : KeepEnv N W SP nA s₂ := ⟨by rw [g₂ _ (by decide), bp₁], by rw [g₂ _ (by decide), sp₁],
-    by rw [wr₂, wr₁]; exact wW, by rw [rd₂, wr₂, rd₁, wr₁]; exact rA, aW, fa, fw, hN⟩
+  have ke : KeepEnv N W SP nA s₁ := ⟨bp₁, sp₁, by rw [wr₁]; exact wW, by rw [rd₁, wr₁]; exact rA, aW, fa, fw, hN⟩
   obtain ⟨s₃, run₃, sl₃, f₃, g₃, rd₃, wr₃⟩ := keeps_ok ps (fun p hp => ⟨(hps p hp).1, (hps p hp).2.2⟩) hnd ke
   -- The arguments are apart from `W`, so the stores keep them.
   have argW : ∀ {i}, i < nA → ∀ r ∈ [(⟨w64 W + BitVec.ofNat 64 128, N - 128⟩ : Region)],
@@ -268,7 +262,7 @@ theorem entry_gen {s : State} {w nA : Nat} (pre : List Instr) (ps : List (Nat ×
     simp only [List.mem_singleton] at hr; subst hr
     exact (aW.sub_left (argA_sub hi fa)).sub_right Lay.loSub
   have f₃' : Frame [⟨w64 W + BitVec.ofNat 64 128, N - 128⟩] s.mem s₃.mem := by
-    refine (f₁'.sub fun r hr => ?_).trans ((m₂ ▸ f₃).sub fun r hr => ?_)
+    refine (f₁'.sub fun r hr => ?_).trans (f₃.sub fun r hr => ?_)
     · simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_singleton_self _, Lay.loIn (by decide) (by decide)⟩
     · simp only [List.mem_map] at hr
@@ -279,7 +273,7 @@ theorem entry_gen {s : State} {w nA : Nat} (pre : List Instr) (ps : List (Nat ×
     (f₃'.readW (r := ⟨argA SP i, 4⟩) (Region.contains_self _ _) (argW hi) (by decide)).trans (by
       rw [arg, argAddr, hSP])
   have hsv : SavedAt s₃.mem W s := by
-    have := sv₁.frame (m₂ ▸ f₃) fun r hr => by
+    have := sv₁.frame f₃ fun r hr => by
       simp only [List.mem_map] at hr
       obtain ⟨p, hp, rfl⟩ := hr
       have := hps p hp
@@ -288,31 +282,12 @@ theorem entry_gen {s : State} {w nA : Nat} (pre : List Instr) (ps : List (Nat ×
     refine ⟨a.trans ?_, b.trans ?_, c.trans ?_, d.trans ?_⟩ <;>
       simp only [hs₀, gpr_setReg_of_ne _ _ (by decide : Reg.ebx ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.esi ≠ .eax),
         gpr_setReg_of_ne _ _ (by decide : Reg.edi ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.ebp ≠ .eax)]
-  obtain ⟨s₄, run₄, q⟩ := ht s₃ ⟨by rw [g₃ _ (by decide), g₂ _ (by decide), bp₁],
-    by rw [g₃ _ (by decide), si₂],
-    by rw [g₃ _ (by decide), g₂ _ (by decide), sp₁, hSP],
-    by rw [g₃ _ (by decide), g₂ _ (by decide), g₁ _ (by decide), hs₀, gpr_setReg_of_ne _ _ (by decide)],
-    by rw [g₃ _ (by decide), g₂ _ (by decide), g₁ _ (by decide), hs₀, gpr_setReg_of_ne _ _ (by decide)],
-    by rw [rd₃, rd₂, rd₁]; rfl, by rw [wr₃, wr₂, wr₁]; rfl, hsv,
-    fun p hp => by rw [sl₃ p hp, m₂]; exact hA₁ p.1 (hps p hp).1, by rw [hSP]; exact hargs, f₃'⟩
-  exact WP.of_runBlock ⟨s₄, runBlock_app_of run₁ (runBlock_app_of run₂ (runBlock_app_of run₃ run₄)), q⟩
-
-/-- The entry with the state pointer the stack argument `k`. -/
-theorem entry_ok {s : State} {w k nA : Nat} (ps : List (Nat × Nat)) (tail : List Instr) {W St : BitVec 32}
-    (hw : w < nA) (hk : k < nA)
-    (hps : ∀ p ∈ ps, p.1 < nA ∧ 144 ≤ p.2 ∧ p.2 + 4 ≤ 768 ∧ p.2 % 4 = 0) (hnd : (ps.map (·.2)).Nodup)
-    (hW : arg s w = W) (hSt : arg s k = St) (wW : Covers [⟨w64 W, N⟩] s.wr)
-    (rA : Covers [argsR (s.gpr .esp) nA] (s.rd ++ s.wr)) (aw : (argsR (s.gpr .esp) nA).Disjoint ⟨w64 W, N⟩)
-    (fa : (s.gpr .esp).toNat + 4 + 4 * nA ≤ 2 ^ 32) (fw : W.toNat + N ≤ 2 ^ 32) {Q : State → Prop}
-    (ht : ∀ s₂, Entered N s W St nA ps s₂ → ∃ s₃, runBlock isa tail s₂ = some s₃ ∧ Q s₃) (hN : 768 ≤ N := by wbig) :
-    WP isa (entry w (([.mov .esi (argOp k)] : List Instr) ++ (ps.flatMap (fun p => keep p.1 p.2) ++ tail))) s Q := by
-  refine entry_gen _ ps tail hw hps hnd hW wW rA aw fa fw (fun s₁ bp sp rd wr ha => ?_) ht
-  have i₁ : InRegions (s₁.rd ++ s₁.wr) (argA (s.gpr .esp) k) 4 := by
-    rw [rd, wr]; exact rA _ _ ⟨_, List.mem_singleton_self _, argA_contains hk fa⟩
-  have v := ha k hk
-  refine ⟨_, by xrun [sp, i₁, v], ?_, ?_, ?_, ?_, ?_⟩
-  · regs [hSt]
-  · intro r hr; simp only [gpr_setReg_of_ne _ _ hr]
-  all_goals rfl
+  obtain ⟨s₄, run₄, q⟩ := ht s₃ ⟨by rw [g₃ _ (by decide), bp₁],
+    by rw [g₃ _ (by decide), sp₁, hSP],
+    by rw [g₃ _ (by decide), g₁ _ (by decide), hs₀, gpr_setReg_of_ne _ _ (by decide)],
+    by rw [g₃ _ (by decide), g₁ _ (by decide), hs₀, gpr_setReg_of_ne _ _ (by decide)],
+    by rw [rd₃, rd₁]; rfl, by rw [wr₃, wr₁]; rfl, hsv,
+    fun p hp => by rw [sl₃ p hp]; exact hA₁ p.1 (hps p hp).1, by rw [hSP]; exact hargs, f₃'⟩
+  exact WP.of_runBlock ⟨s₄, runBlock_app_of run₁ (runBlock_app_of run₃ run₄), q⟩
 
 end VG.Proof.AesGcm.X86

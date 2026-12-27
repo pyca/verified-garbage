@@ -223,8 +223,10 @@ structure Cfg where
   where the call stores them (`invArgs`, `invConsts`), rather than of the curve's own. -/
   invShared : Bool := false
   /-- With `invShared`: whether the shared inversion runs the first 14
-  divsteps of each chunk as a call of `vg_divsteps14` (`InvCfg.invD`), as the
-  code is emitted, rather than in place (`InvCfg.inv`), as its proofs run it. -/
+  divsteps of each chunk as a call of `vg_divsteps14` (`InvCfg.invD`), and with
+  `invIfma` part of each pass as one of `vg_inv_ifma_pass` (`Inv52.codeC`), as the
+  code is emitted, rather than in place (`InvCfg.inv`, `Inv52.code`), as its
+  proofs run it. -/
   divCalls : Bool := false
   /-- With `invShared`, for six or nine words: whether the inversions are calls of
   `vg_inv6_ifma` or `vg_inv9_ifma` (`Inv52.code`), whose updates run in AVX512_IFMA
@@ -700,7 +702,8 @@ words, whose inversion multiplies without BMI2 and ADX (`MPI`), so that both
 configurations call the one function. -/
 def pSuffix : String := if c.n = 9 then "" else c.fnSuffix
 
-/-- `c` as its code is emitted: the shared inversion's divsteps called (`divCalls`). -/
+/-- `c` as its code is emitted: the shared inversion's divsteps, or a part of the IFMA inversion's passes
+(`Inv52.codeC`), called (`divCalls`). -/
 def divs : Cfg := { c with divCalls := true }
 
 /-- The name of the inversion that curves of as many words share (`invShared`). -/
@@ -726,7 +729,9 @@ def inv52Name : String := if c.n = 9 then "vg_inv9_ifma" else "vg_inv6_ifma"
 def invCallS (M : Mod) (m base : Nat) : Prog isa :=
   if c.invIfma then
     .seq (.block (c.invArgs M base ++ c.invConsts M (VG.Impl.Weierstrass.X86_64.Inv52.seed c.inv52Cfg m)))
-      (.call c.inv52Name (VG.Impl.Weierstrass.X86_64.Inv52.code c.inv52Cfg))
+      (.call c.inv52Name
+        (if c.divCalls then VG.Impl.Weierstrass.X86_64.Inv52.codeC c.inv52Cfg
+         else VG.Impl.Weierstrass.X86_64.Inv52.code c.inv52Cfg))
   else
   .seq (.block (c.invArgs M base ++ c.invConsts M ((c.invCfgS M m).seedOf m)))
     (.call c.invSharedName (invFnX (if c.divCalls then InvCfg.invD (c.invCfgS M m) else InvCfg.inv (c.invCfgS M m))))
@@ -759,24 +764,26 @@ def shiftCode (hs : Option Nat) : List Instr :=
   | none => []
 
 /-- Saves them, with the working space in `r8`, which then goes to `rdi`
-(`out` going to `r14` meanwhile); reads `k`, `d` and the hash, and shifts
-the number in slot `hs`, if any, right by `sh`, the bits of a hash that are
-not `e`'s; stores the constants; sets `R = (0 : 1 : 0)` and the flag to all
+(`out` going to `r14` meanwhile); reads `k`, `d` and the hash; stores the
+constants; sets `R = (0 : 1 : 0)` and the flag to all
 ones; and keeps `out` in `xmm10`, which nothing after it writes: every
 general register is some field product's or inversion's, and the vector
 registers that the curves' functions write are `xmm0`–`xmm5` and
 `xmm11`–`xmm15`, but P-384's and P-521's, which keep `xmm10` meanwhile. -/
-def setupWith (hs : Option Nat) : List Instr :=
+def setup : List Instr :=
   saved.map (fun (r, d) => .store { base := .r8, disp := (d : Int) } r) ++
   ([.mov .r14 (.reg .rdi), .mov .rdi (.reg .r8)] : List Instr) ++
   loadBytes c.C.len c.n (c.sl K) .rcx ++ loadBytes c.C.len c.n (c.sl D) .rsi ++
   loadBytes c.C.len c.n (c.sl E) .rdx ++
-  c.shiftCode hs ++
   c.consts.flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
   setConst 1 (c.sl FLAG) (2 ^ 64 - 1) ++ ([.xop (.movq .xmm10 .r14)] : List Instr)
 
-/-- The signature's setup: the hash, `e`, in slot `E`. -/
-def setup : List Instr := c.setupWith (some E)
+/-- `setup`, then the number in slot `hs`, if any, shifted right by `sh`, the
+bits of a hash that are not `e`'s. -/
+def setupWith (hs : Option Nat) : Prog isa :=
+  match hs with
+  | none => .block c.setup
+  | some _ => .seq (.block c.setup) (.block (c.shiftCode hs))
 
 /-- The name of the function of a part, `vg_<curve>_<part>`, that the curve's
 functions share whatever their products modulo `p` and `n` (the curve named by
@@ -786,14 +793,12 @@ def partName (part : String) : String :=
   | some C => s!"vg_{C.curve}_{part}"
   | none => s!"vg_ec_{part}"
 
-/-- The function of `setupWith hs`: one for each slot it shifts, where it shifts. -/
-def setupName (hs : Option Nat) : String :=
-  c.partName (if c.sh = 0 then "setup" else match hs with
-    | none => "setup"
-    | some i => if i = E then "setup_e" else "setup_d")
-
-/-- `setupWith hs`, as a call of its function. -/
-def setupC (hs : Option Nat) : Prog isa := .call (c.setupName hs) (.block (c.setupWith hs))
+/-- `setupWith hs`, its setup a call of the function that all of the curve's
+functions share, which shifts nothing. Inlined, it is `setupWith hs`. -/
+def setupC (hs : Option Nat) : Prog isa :=
+  match hs with
+  | none => .call (c.partName "setup") (.block c.setup)
+  | some _ => .seq (.call (c.partName "setup") (.block c.setup)) (.block (c.shiftCode hs))
 
 /-- The mask `rdx` of `[a] ≠ 0` (all ones if it is not zero). -/
 def nonzero (a : Nat) : List Instr :=

@@ -27,12 +27,11 @@ structure Setup (B : Nat) (s₀ s : State) : Prop where
   frame : Frame [scrR s₀ B] s₀.mem s.mem
 
 structure Start (B : Nat) (s₀ s : State) : Prop extends Setup B s₀ s where
-  eax : s.gpr .eax = schP s₀
   ecx : s.gpr .ecx = arg s₀ 1
   edx : s.gpr .edx = ctrP s₀
   esi : s.gpr .esi = datP s₀
   edi : s.gpr .edi = BitVec.ofNat 32 (nBlk s₀)
-  ebp : s.gpr .ebp = scrP s₀
+  ebp : s.gpr .ebp = s₀.gpr .ebp
   ebx : s.gpr .ebx = (Spec.Gcm.blockAt s₀.mem ((ctrP s₀).setWidth 64)).extractLsb' 0 32
   saved : Saved s₀ s.mem
   scratchPrefix : s.mem.readW (addr (scrP s₀) 16) 128 =

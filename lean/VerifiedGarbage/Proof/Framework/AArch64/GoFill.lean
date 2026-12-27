@@ -445,6 +445,71 @@ theorem goOk_recordFrom : ∀ (d j : Nat), d + j ≤ 1022 → ∀ c, recOk d c =
       rw [h, plain_of_recOk h', hj']
       exact ⟨_, rfl, goOk_recordFrom d (j + 1) (by omega_using [hj]) b h'⟩
 
+/-- Code without frames calls no block with a frame of its own, which `lf` lets `plain` allow. -/
+private theorem plain_lf {c : Prog isa} (h : c.noFrames = true) : plain c = plain c .rust true := by
+  induction c with
+  | block => rfl
+  | seq a b iha ihb | ite _ a b iha ihb =>
+    rw [Code.noFrames, Bool.and_eq_true] at h
+    rw [plain, plain, iha h.1, ihb h.2]
+  | loop b _ ih => rw [plain, plain, ih h]
+  | frame => cases h
+  | call n b ih =>
+    cases b with
+    | frame => cases h
+    | _ => exact ih h
+  | icall i n b nx ihb ihn =>
+    rw [Code.noFrames, Bool.and_eq_true] at h
+    cases b with
+    | frame => cases h.1
+    | _ =>
+      exact (congrArg (fun x => plainT i && x && plain nx) (ihb h.1)).trans (congrArg (fun y => plainT i && _ && y) (ihn h.2))
+
+private theorem recordWith_lf {f g : Nat → Prog isa → Prog isa} (hf : ∀ j c, c.noFrames = true → f j c = g j c) {j : Nat} {c : Prog isa}
+    (h : c.noFrames = true) : recordWith f [] .rust false j c = recordWith g [] .rust true j c := by
+  induction c with
+  | block => rfl
+  | seq a b iha ihb | ite _ a b iha ihb =>
+    rw [Code.noFrames, Bool.and_eq_true] at h
+    rw [recordWith, recordWith, iha h.1, ihb h.2]
+  | loop b _ ih => rw [recordWith, recordWith, ih h]
+  | frame => cases h
+  | call n b ih => rw [recordWith, recordWith, ih h, hf (j + 1) b h, plain_lf (c := b) h]
+  | icall i n b nx ihb ihn =>
+    rw [Code.noFrames, Bool.and_eq_true] at h
+    rw [recordWith, recordWith, ihb h.1, ihn h.2, hf (j + 1) b h.1, plain_lf h.1]
+
+private theorem recordFrom_lf : ∀ (d j : Nat) (c : Prog isa), c.noFrames = true →
+    recordFrom [] .rust false d j c = recordFrom [] .rust true d j c
+  | 0, 0, _, _ | 0, _ + 1, _, _ => rfl
+  | d + 1, _, _, h => recordWith_lf (recordFrom_lf d) h
+
+/-- Whether `goEntry` knows the frames of `recordCalls d c`: asked of `c`, a literal the kernel reads, which may keep data in
+a frame of its own, but not of the code with the records, which the kernel would make first. -/
+def goCallsOk (d : Nat) : Prog isa → Bool
+  | .frame (.alloc n) (.seq (.block is) c) (.free m) =>
+    n == m && n % 16 == 0 && decide (n ≤ 208) && is.all slotI && c.noFrames && recOk d c
+  | c => c.noFrames && recOk d c
+
+theorem goable_recordCalls {d : Nat} {c : Prog isa} (hd : d ≤ 1022) (h : goCallsOk d c = true) :
+    goable (recordCalls d c) = true := by
+  have hr {c : Prog isa} (hf : c.noFrames = true) (h : recOk d c = true) := recordFrom_lf d 0 c hf ▸ goOk_recordFrom d 0 hd c h
+  unfold goCallsOk at h
+  split at h
+  · next n is c m =>
+    simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+    obtain ⟨⟨⟨⟨⟨rfl, h16⟩, hn⟩, hs⟩, hf⟩, hc⟩ := h
+    obtain ⟨h₁, h₂⟩ := hr hf hc
+    have e : recordCalls d (.frame (.alloc n) (.seq (.block is) c) (.free n)) =
+        .frame (.alloc n) (.seq (.block is) (recordFrom [] .rust false d 0 c)) (.free n) := by cases d <;> rfl
+    have hD : dataOf (.frame (.alloc n) (.seq (.block is) (recordFrom [] .rust false d 0 c)) (.free n) : Prog isa) = n := by
+      rw [dataOf, dataOf, h₁]; rfl
+    rw [goable, e, hD, goOk, goOk, goOk, h₁, Nat.sub_self, h₂, hs, h16, decide_eq_true hn, decide_eq_true (Nat.le_refl n), beq_self_eq_true n]
+    rfl
+  · rw [Bool.and_eq_true] at h
+    obtain ⟨h₁, h₂⟩ := hr h.1 h.2
+    rw [goable, recordCalls, h₁, h₂]; rfl
+
 theorem recOk_call_of {d : Nat} {n : String} {b : Prog isa} (h₁ : calls b = false ∨ 0 < d) (h₂ : recOk (d - 1) b = true) :
     recOk d (.call n b) = true := by
   unfold recOk

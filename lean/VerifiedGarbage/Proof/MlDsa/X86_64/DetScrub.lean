@@ -53,7 +53,7 @@ theorem det_apply {k : KeyArr} {L W : Nat} {α : Type} (f : Curry ((detSig k L W
 
 /-- A state satisfying the deterministic contract's precondition: the table
 of zero bytes at `0x90000`. -/
-def detSat (p : Params) : State where
+def detSat (p : Params) (key : Impl.MlDsa.KeyForm := .encoded) : State where
   gpr r := match r with
     | .rdi => 0x1000 | .rsi => 0x3000 | .rcx => 0x3100 | .r9 => 0x4000 | .rsp => 0x80000
     | _ => 0
@@ -63,7 +63,7 @@ def detSat (p : Params) : State where
   of := none
   mem a := if a = 0x8000A then 0x01 else 0
   rd := [⟨0x1000, p.skLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x80008, 8⟩, ⟨0x90000, 8 * 4⟩]
-  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
+  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p key⟩]
   syms _ := 0x90000
 
 /-- What the table of zero bytes adds to a precondition, in a state that
@@ -159,66 +159,6 @@ theorem det_sat {p : Params} (hp : p ∈ params) {st : Nat} (hst : st = 304 ∨ 
     all_goals simp only [X86_64.abi, detSat, stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr
     all_goals rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
-/-! ## The calling convention with the table of zero bytes -/
-
-/-- The calling convention with the table of zero bytes and the functions
-`x :: xs` of public address is one the cleanup takes, as `scrubAbi_fns`. -/
-theorem scrubAbi_fnsC (x : String) (xs : List String) :
-    ScrubAbi ((abi.withConsts K0).withFns (x :: xs)) :=
-  let h := ScrubAbi.consts K0
-  ⟨h.ptrBits, h.reserved, h.wr, h.wf, fun _ _ hp => h.pub _ _ hp.1, h.mem, h.ret, h.rdSub, h.argsLen, h.args,
-    h.argRo, h.argArea, h.wfAbi⟩
-
-section
-variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
-  {wa : Bool} {stack : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
-  {x : String} {xs : List String}
-
-/-- `verifiedScrubbedAllFns`, under the calling convention with the table of zero bytes. -/
-theorem verifiedScrubbedAllFnsC {lm : Nat} {c : Prog isa} (v : VecLevel) {rb : Nat}
-    (h : Verified target c (sig.contract ((abi.withConsts K0).withFns (x :: xs)) pre post wa stack leak))
-    (hpost : PostOut (sig.contract ((abi.withConsts K0).withFns (x :: xs)) pre post wa stack leak) rb)
-    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
-    (hlv : c.allInstrs (fun i => decide (i.vecLevelR ≤ v.level)) = true) (hmx : MxSame c)
-    (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs) (hfp : noFp c = true)
-    (hb : sig.retBits 64 = rb := by rfl) (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb stack c (lm := lm)) (sig.contract ((abi.withConsts K0).withFns (x :: xs)) pre post wa stack leak)
-      rb := by
-  subst hb
-  have hl' := hl
-  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
-  simp only [litSide, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at hl
-  obtain ⟨⟨⟨hst, hcs⟩, hcv⟩, hrb⟩ := hl
-  have hcv' : ∀ b ∈ chunksA stack, 0 < b ∧ b < 4096 ∧ b % 8 = 0 :=
-    fun b hb => of_decide_eq_true (List.all_eq_true.mp hcv b hb)
-  have hlv' : ∀ i ∈ instrs c, i.vecLevelR ≤ v.level := fun i hi => by
-    simpa using List.all_eq_true.mp ((Code.allInstrs_eq _ c).symm.trans hlv) i hi
-  let ks := wipeKs (chunksA stack)
-  have hres : ResOk c (sig.contract ((abi.withConsts K0).withFns (x :: xs)) pre post wa stack leak) stack ks (chunksA stack) := by
-    show ResOk c _ stack (wipeKs (chunksA stack)) (chunksA stack)
-    rw [wipeKs_eq]
-    exact RScrub.resOk_allC _ _ (fun b hb => (of_decide_eq_true (List.all_eq_true.mp hl'.1.2 b hb)).2.2)
-      hl'.1.1.2
-  have ht : TailOk (sig.retBits 64) xregs (psOf ks) (gsAll ks) ks :=
-    { x0 := fun _ => mem_xregs _
-      r11 := fun hk => by simp [psOf, hk]
-      psOk := fun q hq => by unfold psOf at hq; split at hq <;> simp_all [scratchRegs]
-      gsOk := fun q hq => by
-        unfold gsAll at hq; split at hq
-        · exact hq
-        · exact List.mem_of_mem_erase hq
-      gne := by unfold gsAll; split <;> simp [scratchRegs] }
-  have hgk : ∀ q ∈ scratchRegs, q ∉ gsAll ks → q ∉ psOf ks → ∀ i ∈ instrs c,
-      Taint.clobbers i q = false := fun q hq hg hp =>
-    ((gsAll_cover ks q hq).elim (fun h => absurd h hg) (fun h => absurd h hp))
-  have key := Verified.scrubM (f := .avx) (lm := lm) (scrubAbi_fnsC x xs) h (SpSafe.of_all hsp) hd
-    hcs hst hcv' hlv' (fun _ => hmx) hrb hpost hres ht (.inl mem_xregs)
-    (fun _ => mem_xregs) (fun _ _ e => absurd e (by decide)) hgk
-  exact VerifiedScrubbed.kSeq key.1 (key.2 fun s₁ s₂ hp n hn => (contract_pub hp).2 n (hin n hn))
-    (fun ty _ h => by cases ty <;> cases h) hpost (scrubWith_fp _ _ _ _ _ _ _ ht.psOk ht.gsOk hfp)
-
-end
-
 /-! ## Verified -/
 
 /-- The deterministic `sign_message`, calling a signing function on `μ` that
@@ -288,8 +228,8 @@ theorem detMatrix_sat {p : Params} (hp : p ∈ params) {st : Nat} (hst : st = 30
     have hf : (0x100000 : Addr).toNat + matrixKeyBytes p p.skLen ≤ 2 ^ 64 := by
       have : matrixKeyBytes p p.skLen < 0x100000 := hsz
       simp only [BitVec.reduceToNat]; omega_using [this]
-    let st : State := { detSat p with
-      mem := secretMem p (detSat p).mem 0x100000
+    let st : State := { detSat p .matrix with
+      mem := secretMem p (detSat p .matrix).mem 0x100000
       gpr := fun r => match r with
         | .rdi => 0x100000 | .rsi => 0x3000 | .rcx => 0x3100 | .r9 => 0x4000 | .rsp => 0x80000
         | _ => 0
@@ -303,7 +243,7 @@ theorem detMatrix_sat {p : Params} (hp : p ∈ params) {st : Nat} (hst : st = 30
       have hi32 : i < 32 := hi
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]; omega_using [hi32]
     · intro r hr
-      change r ∈ ([⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩] : List Region) at hr
+      change r ∈ ([⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p .matrix⟩] : List Region) at hr
       simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp hr
       rcases hp with rfl | rfl | rfl
       all_goals rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
@@ -338,7 +278,7 @@ theorem signMessageDetMatrix_verifiedF {S : Impl.MlDsa.X86_64.Message.Sponge} (h
     Verified X86_64.target (Impl.MlDsa.X86_64.Deterministic.wrap d (signMessage S n c p .matrix))
       (matrixSignMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs)) 304) := by
   have hl : p.skLen ≤ matrixSecretKeyBytes p := len_le_size p p.skLen .matrix
-  refine Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := messageScratchWords p) (stack := 272)
+  refine Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := matrixMessageScratchWords p) (stack := 272)
     (signMessageMatrix_verifiedF hK hS hp) (SpSafe.of_all hsp) hd (by decide) ?_ ?_ ?_ ?_
   · intro vs z m m' hl' hb _ hq
     match vs, hl' with
@@ -391,38 +331,6 @@ theorem signMessageDetMatrix_verifiedF {S : Impl.MlDsa.X86_64.Message.Sponge} (h
     exact ⟨s, hs⟩
 
 /-! ## The cleanup -/
-
-theorem detOut (p : Params) (stack : Nat) {x : String} {xs : List String} :
-    PostOut (signMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs)) stack) 32 :=
-  postOut_of_local (scrubAbi_fnsC x xs) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [sk, msg, ml, ctx, cl, sig, sc], _ =>
-      simp only [signMessageDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-      have e := Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1
-      show match formatMessage (Spec.Sha3.bytesAt m ctx ((ArgWord.int X86_64.abi.ptrBits).ofRaw cl).toNat)
-          (Spec.Sha3.bytesAt m msg ((ArgWord.int X86_64.abi.ptrBits).ofRaw ml).toNat) with
-        | none => r = 2 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-        | some M' => Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m sk p.skLen) M'
-            deterministicRnd) r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
-      rw [e]
-      exact h
-
-theorem detMatrixOut (p : Params) (stack : Nat) {x : String} {xs : List String} :
-    PostOut (matrixSignMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs)) stack) 32 :=
-  postOut_of_local (scrubAbi_fnsC x xs) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [sk, msg, ml, ctx, cl, sig, sc], _ =>
-      simp only [matrixSignMessageDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-      have e := Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1
-      show match formatMessage (Spec.Sha3.bytesAt m ctx ((ArgWord.int X86_64.abi.ptrBits).ofRaw cl).toNat)
-          (Spec.Sha3.bytesAt m msg ((ArgWord.int X86_64.abi.ptrBits).ofRaw ml).toNat) with
-        | none => r = 2 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-        | some M' => Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m sk p.skLen) M'
-            deterministicRnd) r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
-      rw [e]
-      exact h
 
 theorem wrap_ins {k : Nat} {d : String} {c : Prog isa} (hc : c.allInstrs (Ins k) = true) :
     (Impl.MlDsa.X86_64.Deterministic.wrap d c).allInstrs (Ins k) = true := by

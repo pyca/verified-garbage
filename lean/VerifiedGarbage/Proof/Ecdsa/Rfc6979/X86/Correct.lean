@@ -391,7 +391,7 @@ theorem WP.callWithR {rs : List Reg} {r : Reg} {n : String} {c : Prog isa} {k : 
         exact below_inner (by omega_arith) hd
 
 /-- The five words of `core`'s frame, last to first. -/
-abbrev core5 : List Reg := [.ebp, .ecx, .edx, .esi, .edi]
+abbrev core5 : List Reg := [.ebx, .ecx, .edx, .esi, .edi]
 
 /-- The signature `core` computes, or none. -/
 abbrev coreSig (P : RfcHash) {dn : Nat} (L : Lay dn) (m : Mem) : Option (Nat × Nat) :=
@@ -435,7 +435,7 @@ structure CoreRegs (P : RfcHash) {dn : Nat} (L : Lay dn) (t : State) : Prop wher
   esi : t.gpr .esi = L.a1
   edx : t.gpr .edx = dgArg P L
   ecx : t.gpr .ecx = kArg L
-  ebp : t.gpr .ebp = L.sc
+  ebp : t.gpr .ebx = L.sc
 
 theorem core_fit (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) : 4 * core5.length + 4 ≤ (t.gpr .esp).toNat := by
   rw [hc.esp, hL.FN]; have := hL.e588; simp only [List.length_cons, List.length_nil]; omega_arith
@@ -622,7 +622,7 @@ theorem ce_bytesAt (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) {p : Addr} {n :
 
 /-- `core(out, d, digest, k, scratch)`, in a frame of its arguments. -/
 theorem core_ok (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t) (hr : CoreRegs P L t) :
-    WP isa (.frame (.push [.ebp, .ecx, .edx, .esi, .edi]) (.call (cfgOf P).coreN (cfgOf P).coreC) (.pop .ecx 5)) t
+    WP isa (.frame (.push [.ebx, .ecx, .edx, .esi, .edi]) (.call (cfgOf P).coreN (cfgOf P).coreC) (.pop .ecx 5)) t
       fun t' => Ctx L g m₀ t' ∧ Frame [L.OUT, L.SCR, ⟨L.B, 76⟩] t.mem t'.mem ∧
       match coreSig P L t.mem with
       | some rs => t'.gpr .eax = 1 ∧ Spec.Sha256.bytesAt t'.mem L.out (2 * P.Q) = Spec.Ecdsa.encode P.R.E.C rs

@@ -1428,6 +1428,6 @@ theorem keyPair_scrubbed :
       (Scrub.sideAll_scrubAll (Impl.Scrub.AArch64.Clear.of_wf _) (Proof.Pbkdf2.Md.AArch64.mdDigest_side _ _ _ (by kernel_rfl) v.side))
       (by kernel_rfl))
     (Or.inl rfl) (by decide)
-    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one VG.Proof.Ed25519.AArch64.combWords_length (by decide)) trivial)
 
 end VG.Proof.Ed25519.AArch64.KeyPair

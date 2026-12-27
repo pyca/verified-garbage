@@ -179,7 +179,7 @@ theorem input_of {s t u : State} (h : Gather.Lay N s) (p : Prepared N s t)
     (arg s 7).isLt,(arg s 9).isLt,h.ods,h.od,cov (Gather.dsR s) (h.rd ▸ by simp),?_,?_,dstW,z.outside h.bds,
     fun i hi => z.outside (h.bls _ (src i hi)),z.outside h.bd,z.argOutside,h.dds.symm,
     fun i hi => (h.dls _ (src i hi)).symm,h.bd.sub_left z.arg,h.kd,(h.bk.sub_left z.ret).symm,
-    ?_,by change (SP N s).toNat+4 ≤ _; omega_using [spFit h],retW,?_,dst⟩
+    ?_,by change (SP N s).toNat+4 ≤ _; omega_using [spFit h],retW,?_,dst,rfl⟩
   · intro i hi; exact cov _ (h.rd ▸ List.mem_append_right _ (src i hi))
   · intro i hi; exact h.ol _ (src i hi)
   · have hh := op.r_w
@@ -310,9 +310,10 @@ theorem begun {s t e u x : State} (h : Gather.Lay N s) (p : Prepared N s t)
       (d₁ : n+4≤rO ∨ rO+4≤n) (d₂ : n+4≤tglO ∨ tglO+4≤n) (d₃ : n+4≤xlO ∨ xlO+4≤n) (fit : n+4≤768) :
       slotv x.mem W n=slotv u.mem W n := slot_frame f (setup_disjoint d₁ d₂ d₃ fit)
   have ex : Env N (text N s).C (text N s).st (text N s).W (text N s).SP x :=
-    ⟨(hs.regs _ (by decide)).trans eu.ebp,(hs.regs _ (by decide)).trans eu.esi,
+    ⟨(hs.regs _ (by decide)).trans eu.esi,
      (hs.regs _ (by decide)).trans eu.esp,by rw [hs.rd,hs.wr]; exact eu.ctxR,
-     hs.wr ▸ eu.stW,hs.wr ▸ eu.wW,(perm hs.frame (n := ctxO) (by decide) (by decide) (by decide) (by decide)).trans eu.ctx⟩
+     hs.wr ▸ eu.stW,hs.wr ▸ eu.wW,(perm hs.frame (n := ctxO) (by decide) (by decide) (by decide) (by decide)).trans eu.ctx,
+     (perm hs.frame (n := stP) (by decide) (by decide) (by decide) (by decide)).trans eu.st⟩
   have rx : RoundsAt x.mem (work N s) (arg s 1).toNat :=
     ⟨(perm hs.frame (n := roundsO) (by decide) (by decide) (by decide) (by decide)).trans rr.1,rr.2⟩
   have input := input_of h p ex rx (hs.rd.trans o.rd) (hs.wr.trans o.wr) (start_frame h p fx)

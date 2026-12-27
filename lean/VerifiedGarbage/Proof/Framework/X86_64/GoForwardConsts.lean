@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Call
 import VerifiedGarbage.Proof.Framework.X86_64.Frame
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelFramed
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # A forwarding call in Go's frame record, for a function that reads tables of constants (x86-64)
@@ -754,9 +755,9 @@ theorem goVerifiedScrubbedForwardConstsFillGE {lm : Nat} {c a : Prog isa} {ks k 
       rw [h'] at ht
       simp [tableFns] at ht
   have hIF := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack sig) (name := name)
-    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf])
-    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers])
-    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]) (hf.side (side_mono hks hs))
+    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers, reduceDstOf])
+    (by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers])
+    (by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers]) (hf.side (side_mono hks hs))
   obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level hkv hIF
   exact goVerifiedScrubbedForwardConstsFacts v h hk hm hb hsp (Nat.le_trans hf.depth_le hd) hlv
     (mxSame_of_noLoad hmx) (by rw [forwardG_inames]; exact hin) hfp hL hsat hrb hl h64

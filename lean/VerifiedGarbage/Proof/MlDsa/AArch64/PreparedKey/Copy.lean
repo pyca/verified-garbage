@@ -138,4 +138,12 @@ abbrev copyHint (bytes : Nat) : VG.Taint.Hint AArch64.Taint.T :=
     .seq (AArch64.Taint.ofRegs [.x0, .x1, .x2]) (.block [])
       (.loop (AArch64.Taint.ofRegs [.x0, .x1, .x2]) (.block []))
 
+/-- `copy` between the layout's buffers is constant time. -/
+theorem copyT {r₁ r₂ : Reg} (h₁ : r₁ ∈ [Reg.x25, .x26, .x27]) (h₂ : r₂ ∈ [Reg.x25, .x26, .x27]) (o₁ o₂ N : Nat) :
+    (taint.check (AArch64.Taint.ofRegs [.x25, .x26, .x27]) (Impl.MlDsa.AArch64.PreparedKey.copy (r₁, o₁) (r₂, o₂) N) (copyHint N)).isSome = true := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h₁ h₂
+  rcases h₁ with rfl | rfl | rfl <;> rcases h₂ with rfl | rfl | rfl <;>
+  · dsimp only [Impl.MlDsa.AArch64.PreparedKey.copy, copyHint, Impl.MlDsa.AArch64.Call.lea, Impl.MlDsa.AArch64.Call.movV]
+    (repeat' split) <;> rfl
+
 end VG.Proof.MlDsa.AArch64.PreparedKey

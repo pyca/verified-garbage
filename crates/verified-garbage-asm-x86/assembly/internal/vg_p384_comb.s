@@ -413,20 +413,20 @@ vg_p384_comb:
 	xor eax, edx
 	add eax, 1
 	mov ebx, eax
-	mov ebp, esi
 	mov eax, esi
 	and eax, 255
 	cmp eax, 13
 	je 26f
-	and esi, 255
+	mov eax, esi
+	and eax, 255
 	jmp 27f
 26:
 	mov eax, esi
 	shr eax, 22
-	and esi, 255
-	add esi, eax
+	mov ecx, esi
+	and ecx, 255
+	add eax, ecx
 27:
-	mov eax, esi
 	mov ecx, 6144
 	mul ecx
 	mov edx, DWORD PTR [edi+60]
@@ -2150,7 +2150,6 @@ vg_p384_comb:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+1164], eax
-	mov esi, ebp
 	mov eax, 1072
 	mov ecx, 208
 	mov edx, 1504

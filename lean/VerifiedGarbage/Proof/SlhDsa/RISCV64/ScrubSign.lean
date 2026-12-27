@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.SigEval
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.LitHidden
 import VerifiedGarbage.Proof.SlhDsa.RISCV64.Thash4Lit
 import VerifiedGarbage.Proof.Sha3.RISCV64.Stream.Lit
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
@@ -220,6 +221,21 @@ theorem sdepth_le {c : Prog isa} {W : Nat} (h : VG.RISCV64.Scrub.scrubSide c W 3
   rw [sdepth_eq]; exact (VG.RISCV64.Scrub.of_scrubSide h).1
 
 open VG.RISCV64.Scrub in
+/-- What `framedScrubbedAll` needs of the code of signing with the functions `F`, of `sign`, which calls it, and
+of `sign_deterministic` (`SignDet.lean`), which does too. -/
+structure Sides (p : Params) (F : Shake.Fns) : Prop where
+  core : scrubSide (Shake.sign p F) 1168 32 [] = true
+  sign : scrubSide (Impl.CallRa.RISCV64.callRa F.signName (Shake.sign p F)) 1184 32 [] = true
+  signDet : scrubSide (Impl.SlhDsa.RISCV64.Fn.signDetBody p F.signName (Shake.sign p F)) 1184 32 [] = true
+
+/-- `Sides` of each parameter set: one kernel evaluation (`lit_decide_all`), which walks the code that they
+share once. -/
+theorem sides :
+    Sides shake_128s (Fn.shakeFns shake_128s "128s") ∧ Sides shake_128f (Fn.shakeFns shake_128f "128f") ∧
+      Sides shake_256s (Fn.shakeFns shake_256s "256s") := by
+  lit_decide_all
+
+open VG.RISCV64.Scrub in
 theorem sign128s_scrubbed :
     VerifiedScrubbed target (Impl.SlhDsa.RISCV64.Fn.sign shake_128s (Fn.shakeFns shake_128s "128s"))
       (signShake_128sApi.contract RISCV64.abi (1184 + 16)) 32 :=
@@ -227,10 +243,9 @@ theorem sign128s_scrubbed :
     { code := Impl.CallRa.RISCV64.callRa (Fn.shakeFns shake_128s "128s").signName (Shake.sign shake_128s (Fn.shakeFns shake_128s "128s"))
       contract := signShake_128sApi.contract RISCV64.abi 1184
       verified := signCall_verified (signShake_verified (.inl rfl) _)
-        (sdepth_le (show scrubSide (Shake.sign shake_128s (Fn.shakeFns shake_128s "128s")) 1168 32 [] = true by lit_decide))
+        (sdepth_le sides.1.core)
         (by frame_sat) _ }
-    (signOut _ 1184) (show scrubSide (Impl.CallRa.RISCV64.callRa (Fn.shakeFns shake_128s "128s").signName
-        (Shake.sign shake_128s (Fn.shakeFns shake_128s "128s"))) 1184 32 [] = true by lit_decide)
+    (signOut _ 1184) sides.1.sign
     (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
@@ -241,10 +256,9 @@ theorem sign128f_scrubbed :
     { code := Impl.CallRa.RISCV64.callRa (Fn.shakeFns shake_128f "128f").signName (Shake.sign shake_128f (Fn.shakeFns shake_128f "128f"))
       contract := signShake_128fApi.contract RISCV64.abi 1184
       verified := signCall_verified (signShake_verified (.inr (.inl rfl)) _)
-        (sdepth_le (show scrubSide (Shake.sign shake_128f (Fn.shakeFns shake_128f "128f")) 1168 32 [] = true by lit_decide))
+        (sdepth_le sides.2.1.core)
         (by frame_sat) _ }
-    (signOut _ 1184) (show scrubSide (Impl.CallRa.RISCV64.callRa (Fn.shakeFns shake_128f "128f").signName
-        (Shake.sign shake_128f (Fn.shakeFns shake_128f "128f"))) 1184 32 [] = true by lit_decide)
+    (signOut _ 1184) sides.2.1.sign
     (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
@@ -255,10 +269,9 @@ theorem sign256s_scrubbed :
     { code := Impl.CallRa.RISCV64.callRa (Fn.shakeFns shake_256s "256s").signName (Shake.sign shake_256s (Fn.shakeFns shake_256s "256s"))
       contract := signShake_256sApi.contract RISCV64.abi 1184
       verified := signCall_verified (signShake_verified (.inr (.inr rfl)) _)
-        (sdepth_le (show scrubSide (Shake.sign shake_256s (Fn.shakeFns shake_256s "256s")) 1168 32 [] = true by lit_decide))
+        (sdepth_le sides.2.2.core)
         (by frame_sat) _ }
-    (signOut _ 1184) (show scrubSide (Impl.CallRa.RISCV64.callRa (Fn.shakeFns shake_256s "256s").signName
-        (Shake.sign shake_256s (Fn.shakeFns shake_256s "256s"))) 1184 32 [] = true by lit_decide)
+    (signOut _ 1184) sides.2.2.sign
     (hsat := by frame_sat)
 
 end VG.Proof.SlhDsa.RISCV64.Sign

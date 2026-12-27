@@ -268,7 +268,7 @@ theorem verified : Verified X86.target Impl.MlKem.X86.keyGen (Proof.MlKem.Scrubb
       show Buf.addr s₀ ⟨2, 0, L768.p.dkLen⟩ = (arg s₀ 2).setWidth 64 from addr0 s₀ 2] at r
     exact r
   · let st := satState satMem [⟨0, 64⟩]
-      [⟨0x100, 1184⟩, ⟨0x1000, 2400⟩, ⟨0x10000, 32768⟩, ⟨0x5004, 16⟩]
+      [⟨0x100, 1184⟩, ⟨0x1000, 2400⟩, ⟨0x10000, 26624⟩, ⟨0x5004, 16⟩]
     refine ⟨st, ?_⟩
     sig_sat_check [Proof.MlKem.Scrubbed.keyGenBodyContract, keyGenSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
@@ -389,7 +389,7 @@ theorem verified : Verified X86.target Impl.MlKem.X86.encaps (Proof.MlKem.Scrubb
     rw [ek_eq, msg_eq, addr0, addr0, addr0, addr0] at r
     exact r
   · let st := satState satMem [⟨0, 1184⟩, ⟨0x800, 32⟩]
-      [⟨0x1000, 32⟩, ⟨0x2000, 1088⟩, ⟨0x10000, 32768⟩, ⟨0x5004, 20⟩]
+      [⟨0x1000, 32⟩, ⟨0x2000, 1088⟩, ⟨0x10000, 26624⟩, ⟨0x5004, 20⟩]
     refine ⟨st, ?_⟩
     sig_sat_check [Proof.MlKem.Scrubbed.encapsBodyContract, encapsSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
@@ -477,7 +477,7 @@ theorem pub_ofH {s₀ s₀' : State} (h : (Proof.MlKem.Scrubbed.encapsHBodyContr
 
 /-- A state satisfying `encapsH`'s precondition. -/
 def satStH : State := satState (satMemH 1184) [⟨0x1000, 1184⟩, ⟨0x2000, 32⟩, ⟨0x3000, 32⟩]
-  [⟨0x4000, 32⟩, ⟨0x6000, 1088⟩, ⟨0x10000, 32768⟩, ⟨0x5004, 24⟩]
+  [⟨0x4000, 32⟩, ⟨0x6000, 1088⟩, ⟨0x10000, 26624⟩, ⟨0x5004, 24⟩]
 
 theorem satStH_ek : BitVec.setWidth 64 (arg satStH 0) = 0x1000 := by decide +kernel
 theorem satStH_h : BitVec.setWidth 64 (arg satStH 1) = 0x2000 := by decide +kernel
@@ -629,7 +629,7 @@ theorem verified : Verified X86.target Impl.MlKem.X86.decaps (Proof.MlKem.Scrubb
     rw [dk_eq, ct_eq, addr0, addr0, addr0] at r
     exact r
   · let st := satState satMem [⟨0, 2400⟩, ⟨0x1000, 1088⟩]
-      [⟨0x2000, 32⟩, ⟨0x10000, 32768⟩, ⟨0x5004, 16⟩]
+      [⟨0x2000, 32⟩, ⟨0x10000, 26624⟩, ⟨0x5004, 16⟩]
     refine ⟨st, ?_⟩
     sig_sat_check [Proof.MlKem.Scrubbed.decapsBodyContract, decapsSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
@@ -771,7 +771,7 @@ theorem verified : Verified X86.target Impl.MlKem1024.X86.keyGen (Proof.MlKem.Sc
       show Buf.addr s₀ ⟨2, 0, L1024.p.dkLen⟩ = (arg s₀ 2).setWidth 64 from addr0 s₀ 2] at r
     exact r
   · let st := satState satMem [⟨0, 64⟩]
-      [⟨0x100, 1568⟩, ⟨0x1000, 3168⟩, ⟨0x10000, 49152⟩, ⟨0x5004, 16⟩]
+      [⟨0x100, 1568⟩, ⟨0x1000, 3168⟩, ⟨0x10000, 36352⟩, ⟨0x5004, 16⟩]
     refine ⟨st, ?_⟩
     sig_sat_check [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, X86.abi, X86.argSlots, X86.argVal,
       X86.argBytes]
@@ -895,7 +895,7 @@ theorem verified : Verified X86.target Impl.MlKem1024.X86.encaps (Proof.MlKem.Sc
     rw [ek_eq, msg_eq, addr0, addr0, addr0, addr0] at r
     exact r
   · let st := satState satMem [⟨0, 1568⟩, ⟨0x800, 32⟩]
-      [⟨0x1000, 32⟩, ⟨0x2000, 1568⟩, ⟨0x10000, 49152⟩, ⟨0x5004, 20⟩]
+      [⟨0x1000, 32⟩, ⟨0x2000, 1568⟩, ⟨0x10000, 36352⟩, ⟨0x5004, 20⟩]
     refine ⟨st, ?_⟩
     sig_sat_check [Proof.MlKem.Scrubbed.encaps1024BodyContract, Spec.MlKem1024.encapsSig, X86.abi, X86.argSlots, X86.argVal,
       X86.argBytes]
@@ -984,7 +984,7 @@ theorem pub_ofH {s₀ s₀' : State} (h : (Proof.MlKem.Scrubbed.encapsH1024BodyC
 
 /-- A state satisfying `encapsH`'s precondition. -/
 def satStH1024 : State := satState (satMemH 1568) [⟨0x1000, 1568⟩, ⟨0x2000, 32⟩, ⟨0x3000, 32⟩]
-  [⟨0x4000, 32⟩, ⟨0x6000, 1568⟩, ⟨0x10000, 49152⟩, ⟨0x5004, 24⟩]
+  [⟨0x4000, 32⟩, ⟨0x6000, 1568⟩, ⟨0x10000, 36352⟩, ⟨0x5004, 24⟩]
 
 theorem satStH1024_ek : BitVec.setWidth 64 (arg satStH1024 0) = 0x1000 := by decide +kernel
 theorem satStH1024_h : BitVec.setWidth 64 (arg satStH1024 1) = 0x2000 := by decide +kernel
@@ -1137,7 +1137,7 @@ theorem verified : Verified X86.target Impl.MlKem1024.X86.decaps (Proof.MlKem.Sc
     rw [dk_eq, ct_eq, addr0, addr0, addr0] at r
     exact r
   · let st := satState satMem [⟨0, 3168⟩, ⟨0x1000, 1568⟩]
-      [⟨0x2000, 32⟩, ⟨0x10000, 49152⟩, ⟨0x5004, 16⟩]
+      [⟨0x2000, 32⟩, ⟨0x10000, 36352⟩, ⟨0x5004, 16⟩]
     refine ⟨st, ?_⟩
     sig_sat_check [Proof.MlKem.Scrubbed.decaps1024BodyContract, Proof.MlKem1024.decapsSig, X86.abi, X86.argSlots, X86.argVal,
       X86.argBytes]
@@ -1215,11 +1215,11 @@ theorem keyGen_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.keyGenBodyContract abi 88))
     (hsp : NoSp body) (hd : stackUse body ≤ 88)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenBodyContract abi 120).pre s) :
-    Verified target (Impl.MlKem.X86.Wipe.wiped 4 32768 "vg_mlkem768_keygen" body)
+    Verified target (Impl.MlKem.X86.Wipe.wiped 4 26624 "vg_mlkem768_keygen" body)
       (Scrubbed.keyGenContract abi 120) := by
   have e : slots Proof.MlKem.keyGenSig = 4 := by decide
   have h' := Verified.callWipe' (sig := Proof.MlKem.keyGenSig) (ps₁ := Proof.MlKem.keyGenSig.params.dropLast) (ps₂ := [])
-    (i := 3) (j := 3) (n := 32768) (name := "vg_mlkem768_keygen_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
+    (i := 3) (j := 3) (n := 26624) (name := "vg_mlkem768_keygen_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
     (by decide) rfl rfl (by decide) (by decide) (by decide) (by decide) hsp hd zeroize_noSp zeroize_stack
     (Nat.zero_le _)
     (by
@@ -1268,11 +1268,11 @@ theorem encapsH_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.encapsHBodyContract abi 88))
     (hsp : NoSp body) (hd : stackUse body ≤ 88)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract abi 136).pre s) :
-    Verified target (Impl.MlKem.X86.Wipe.wiped 6 32768 "vg_mlkem768_encaps_h" body)
+    Verified target (Impl.MlKem.X86.Wipe.wiped 6 26624 "vg_mlkem768_encaps_h" body)
       (Scrubbed.encapsHContract abi 136) := by
   have e : slots Spec.MlKem.encapsHSig = 6 := by decide
   have h' := Verified.callWipe' (sig := Spec.MlKem.encapsHSig) (ps₁ := Spec.MlKem.encapsHSig.params.dropLast) (ps₂ := [])
-    (i := 5) (j := 5) (n := 32768) (name := "vg_mlkem768_encaps_h_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
+    (i := 5) (j := 5) (n := 26624) (name := "vg_mlkem768_encaps_h_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
     (by decide) rfl rfl (by decide) (by decide) (by decide) (by decide) hsp hd zeroize_noSp zeroize_stack
     (Nat.zero_le _)
     (by
@@ -1328,11 +1328,11 @@ theorem encaps_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.encapsBodyContract abi 88))
     (hsp : NoSp body) (hd : stackUse body ≤ 88)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsBodyContract abi 120).pre s) :
-    Verified target (Impl.MlKem.X86.Wipe.wiped 5 32768 "vg_mlkem768_encaps" body)
+    Verified target (Impl.MlKem.X86.Wipe.wiped 5 26624 "vg_mlkem768_encaps" body)
       (Scrubbed.encapsContract abi 120) := by
   have e : slots Spec.MlKem.encapsSig = 5 := by decide
   have h' := Verified.callWipe' (sig := Spec.MlKem.encapsSig) (ps₁ := Spec.MlKem.encapsSig.params.dropLast) (ps₂ := [])
-    (i := 4) (j := 4) (n := 32768) (name := "vg_mlkem768_encaps_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
+    (i := 4) (j := 4) (n := 26624) (name := "vg_mlkem768_encaps_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
     (by decide) rfl rfl (by decide) (by decide) (by decide) (by decide) hsp hd zeroize_noSp zeroize_stack
     (Nat.zero_le _)
     (by
@@ -1380,11 +1380,11 @@ theorem decaps_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.decapsBodyContract abi 88))
     (hsp : NoSp body) (hd : stackUse body ≤ 88)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.decapsBodyContract abi 120).pre s) :
-    Verified target (Impl.MlKem.X86.Wipe.wiped 4 32768 "vg_mlkem768_decaps" body)
+    Verified target (Impl.MlKem.X86.Wipe.wiped 4 26624 "vg_mlkem768_decaps" body)
       (Scrubbed.decapsContract abi 120) := by
   have e : slots Proof.MlKem.decapsSig = 4 := by decide
   have h' := Verified.callWipe' (sig := Proof.MlKem.decapsSig) (ps₁ := Proof.MlKem.decapsSig.params.dropLast) (ps₂ := [])
-    (i := 3) (j := 3) (n := 32768) (name := "vg_mlkem768_decaps_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
+    (i := 3) (j := 3) (n := 26624) (name := "vg_mlkem768_decaps_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
     (by decide) rfl rfl (by decide) (by decide) (by decide) (by decide) hsp hd zeroize_noSp zeroize_stack
     (Nat.zero_le _)
     (by
@@ -1430,11 +1430,11 @@ theorem keyGen1024_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi 88))
     (hsp : NoSp body) (hd : stackUse body ≤ 88)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi 120).pre s) :
-    Verified target (Impl.MlKem.X86.Wipe.wiped 4 49152 "vg_mlkem1024_keygen" body)
+    Verified target (Impl.MlKem.X86.Wipe.wiped 4 36352 "vg_mlkem1024_keygen" body)
       (Scrubbed.keyGen1024Contract abi 120) := by
   have e : slots Proof.MlKem1024.keyGenSig = 4 := by decide
   have h' := Verified.callWipe' (sig := Proof.MlKem1024.keyGenSig) (ps₁ := Proof.MlKem1024.keyGenSig.params.dropLast) (ps₂ := [])
-    (i := 3) (j := 3) (n := 49152) (name := "vg_mlkem1024_keygen_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
+    (i := 3) (j := 3) (n := 36352) (name := "vg_mlkem1024_keygen_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
     (by decide) rfl rfl (by decide) (by decide) (by decide) (by decide) hsp hd zeroize_noSp zeroize_stack
     (Nat.zero_le _)
     (by
@@ -1483,11 +1483,11 @@ theorem encapsH1024_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi 88))
     (hsp : NoSp body) (hd : stackUse body ≤ 88)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi 136).pre s) :
-    Verified target (Impl.MlKem.X86.Wipe.wiped 6 49152 "vg_mlkem1024_encaps_h" body)
+    Verified target (Impl.MlKem.X86.Wipe.wiped 6 36352 "vg_mlkem1024_encaps_h" body)
       (Scrubbed.encapsH1024Contract abi 136) := by
   have e : slots Spec.MlKem1024.encapsHSig = 6 := by decide
   have h' := Verified.callWipe' (sig := Spec.MlKem1024.encapsHSig) (ps₁ := Spec.MlKem1024.encapsHSig.params.dropLast) (ps₂ := [])
-    (i := 5) (j := 5) (n := 49152) (name := "vg_mlkem1024_encaps_h_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
+    (i := 5) (j := 5) (n := 36352) (name := "vg_mlkem1024_encaps_h_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
     (by decide) rfl rfl (by decide) (by decide) (by decide) (by decide) hsp hd zeroize_noSp zeroize_stack
     (Nat.zero_le _)
     (by
@@ -1543,11 +1543,11 @@ theorem encaps1024_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.encaps1024BodyContract abi 88))
     (hsp : NoSp body) (hd : stackUse body ≤ 88)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract abi 120).pre s) :
-    Verified target (Impl.MlKem.X86.Wipe.wiped 5 49152 "vg_mlkem1024_encaps" body)
+    Verified target (Impl.MlKem.X86.Wipe.wiped 5 36352 "vg_mlkem1024_encaps" body)
       (Scrubbed.encaps1024Contract abi 120) := by
   have e : slots Spec.MlKem1024.encapsSig = 5 := by decide
   have h' := Verified.callWipe' (sig := Spec.MlKem1024.encapsSig) (ps₁ := Spec.MlKem1024.encapsSig.params.dropLast) (ps₂ := [])
-    (i := 4) (j := 4) (n := 49152) (name := "vg_mlkem1024_encaps_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
+    (i := 4) (j := 4) (n := 36352) (name := "vg_mlkem1024_encaps_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
     (by decide) rfl rfl (by decide) (by decide) (by decide) (by decide) hsp hd zeroize_noSp zeroize_stack
     (Nat.zero_le _)
     (by
@@ -1595,11 +1595,11 @@ theorem decaps1024_wipe {body : Prog isa}
     (h : Verified target body (Proof.MlKem.Scrubbed.decaps1024BodyContract abi 88))
     (hsp : NoSp body) (hd : stackUse body ≤ 88)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.decaps1024BodyContract abi 120).pre s) :
-    Verified target (Impl.MlKem.X86.Wipe.wiped 4 49152 "vg_mlkem1024_decaps" body)
+    Verified target (Impl.MlKem.X86.Wipe.wiped 4 36352 "vg_mlkem1024_decaps" body)
       (Scrubbed.decaps1024Contract abi 120) := by
   have e : slots Proof.MlKem1024.decapsSig = 4 := by decide
   have h' := Verified.callWipe' (sig := Proof.MlKem1024.decapsSig) (ps₁ := Proof.MlKem1024.decapsSig.params.dropLast) (ps₂ := [])
-    (i := 3) (j := 3) (n := 49152) (name := "vg_mlkem1024_decaps_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
+    (i := 3) (j := 3) (n := 36352) (name := "vg_mlkem1024_decaps_body") (zname := "vg_zeroize_core") h Proof.Zeroize.X86.verified
     (by decide) rfl rfl (by decide) (by decide) (by decide) (by decide) hsp hd zeroize_noSp zeroize_stack
     (Nat.zero_le _)
     (by
@@ -1655,7 +1655,7 @@ theorem decaps1024_stack : stackUse Impl.MlKem1024.X86.decaps ≤ 88 := by lit_d
 
 theorem keyGen_sat : ∃ s, (Proof.MlKem.Scrubbed.keyGenBodyContract abi 120).pre s := by
   refine ⟨satState KeyGen.satMem [⟨0, 64⟩]
-      [⟨0x100, 1184⟩, ⟨0x1000, 2400⟩, ⟨0x10000, 32768⟩, ⟨0x5004, 16⟩], ?_⟩
+      [⟨0x100, 1184⟩, ⟨0x1000, 2400⟩, ⟨0x10000, 26624⟩, ⟨0x5004, 16⟩], ?_⟩
   sig_sat_check [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
 theorem encapsH_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract abi 136).pre s := by
@@ -1673,17 +1673,17 @@ theorem encapsH_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract abi 136).
 
 theorem encaps_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsBodyContract abi 120).pre s := by
   refine ⟨satState Encaps.satMem [⟨0, 1184⟩, ⟨0x800, 32⟩]
-      [⟨0x1000, 32⟩, ⟨0x2000, 1088⟩, ⟨0x10000, 32768⟩, ⟨0x5004, 20⟩], ?_⟩
+      [⟨0x1000, 32⟩, ⟨0x2000, 1088⟩, ⟨0x10000, 26624⟩, ⟨0x5004, 20⟩], ?_⟩
   sig_sat_check [Proof.MlKem.Scrubbed.encapsBodyContract, Spec.MlKem.encapsSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
 theorem decaps_sat : ∃ s, (Proof.MlKem.Scrubbed.decapsBodyContract abi 120).pre s := by
   refine ⟨satState Decaps.satMem [⟨0, 2400⟩, ⟨0x1000, 1088⟩]
-      [⟨0x2000, 32⟩, ⟨0x10000, 32768⟩, ⟨0x5004, 16⟩], ?_⟩
+      [⟨0x2000, 32⟩, ⟨0x10000, 26624⟩, ⟨0x5004, 16⟩], ?_⟩
   sig_sat_check [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
 theorem keyGen1024_sat : ∃ s, (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi 120).pre s := by
   refine ⟨satState Proof.MlKem1024.X86.KeyGen.satMem [⟨0, 64⟩]
-      [⟨0x100, 1568⟩, ⟨0x1000, 3168⟩, ⟨0x10000, 49152⟩, ⟨0x5004, 16⟩], ?_⟩
+      [⟨0x100, 1568⟩, ⟨0x1000, 3168⟩, ⟨0x10000, 36352⟩, ⟨0x5004, 16⟩], ?_⟩
   sig_sat_check [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
 theorem encapsH1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi 136).pre s := by
@@ -1701,12 +1701,12 @@ theorem encapsH1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract a
 
 theorem encaps1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract abi 120).pre s := by
   refine ⟨satState Proof.MlKem1024.X86.Encaps.satMem [⟨0, 1568⟩, ⟨0x800, 32⟩]
-      [⟨0x1000, 32⟩, ⟨0x2000, 1568⟩, ⟨0x10000, 49152⟩, ⟨0x5004, 20⟩], ?_⟩
+      [⟨0x1000, 32⟩, ⟨0x2000, 1568⟩, ⟨0x10000, 36352⟩, ⟨0x5004, 20⟩], ?_⟩
   sig_sat_check [Proof.MlKem.Scrubbed.encaps1024BodyContract, Spec.MlKem1024.encapsSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
 theorem decaps1024_sat : ∃ s, (Proof.MlKem.Scrubbed.decaps1024BodyContract abi 120).pre s := by
   refine ⟨satState Proof.MlKem1024.X86.Decaps.satMem [⟨0, 3168⟩, ⟨0x1000, 1568⟩]
-      [⟨0x2000, 32⟩, ⟨0x10000, 49152⟩, ⟨0x5004, 16⟩], ?_⟩
+      [⟨0x2000, 32⟩, ⟨0x10000, 36352⟩, ⟨0x5004, 16⟩], ?_⟩
   sig_sat_check [Proof.MlKem.Scrubbed.decaps1024BodyContract, Proof.MlKem1024.decapsSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
 /-! ## The functions -/

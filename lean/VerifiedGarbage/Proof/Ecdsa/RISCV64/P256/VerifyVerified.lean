@@ -252,6 +252,6 @@ theorem verifyHash_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
         Impl.Ecdsa.RISCV64.VerifyComb.verifyP256 true
       verified := verifyHash_verified hL }
     (EcKey.RISCV64.Scrub.verifyHashOut _ Impl.Ecdsa.RISCV64.Comb.p256CombConsts _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat tables (RISCV64.Scrub.tablesOk_one Comb.combWords_length (by decide)))
 
 end VG.Proof.Ecdsa.RISCV64.P256
