@@ -24,6 +24,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksRegs
 public import VerifiedGarbage.Proof.Variants.Keccak.X86_64.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Avx512
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.W1Z
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Sha3.X86_64.Round
@@ -393,9 +394,11 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     dot7 := Avx512.dot 7
     dot8 := Avx512.dot 8
     sub := Impl.MlDsa.X86_64.Round.Avx512.subZ
+    highPack := Impl.MlDsa.X86_64.Round.W1.highPackZ
     lowBits := Impl.MlDsa.X86_64.Round.Avx512.lowBitsZ
     normLt := Impl.MlDsa.X86_64.Round.Avx512.normLtZ
     hintT0 := Impl.MlDsa.X86_64.Arith.T0.hintT0 .avx512
+    useHintPack := Impl.MlDsa.X86_64.Round.W1.useHintPackZ
     bitUnpack := Impl.MlDsa.X86_64.Pack.Avx512.bitUnpackZ
     unpackT1 := Impl.MlDsa.X86_64.Pack.Avx512.unpackT1Z
     addWin := Impl.MlDsa.X86_64.Arith.WindowsZ.addWindows
@@ -440,9 +443,11 @@ def ArithImpl.avx512 : ArithImpl where
       · exact FnOk.of Arith.ZDot.sum_verified6 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
       · exact FnOk.of Arith.ZDot.sum_verified8 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     sub := FnOk.of Round.Avx512.sub_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    highPack := FnOk.of Round.W1.highZ_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     lowBits := FnOk.of Round.Avx512.lowBits_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     normLt := FnOk.of Round.Avx512.normLt_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     hintT0 := FnOk.of (Arith.T0.verified .avx512) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    useHintPack := FnOk.of Round.W1.hintZ_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     bitUnpack := FnOk.of UnpackZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     unpackT1 := FnOk.of UnpackZ.t1_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     addWin := FnOk.of Arith.WindowsZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)

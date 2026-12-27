@@ -22,7 +22,7 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_masks_ahead7_avx512}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_high_pack_avx2}]
+lea rax, [rip + {vg_mldsa_high_pack_avx512}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_low_bits_avx512}]
 .base64 "SIlEJDA="
@@ -57,7 +57,7 @@ call {vg_mldsa87_sign_with_cache_body}
         vg_mldsa_dot7_avx512 = sym crate::mldsa87::vg_mldsa_dot7_avx512::vg_mldsa_dot7_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_masks_ahead7_avx512 = sym crate::mldsa87::vg_mldsa_masks_ahead7_avx512::vg_mldsa_masks_ahead7_avx512,
-        vg_mldsa_high_pack_avx2 = sym crate::mldsa44::vg_mldsa_high_pack_avx2::vg_mldsa_high_pack_avx2,
+        vg_mldsa_high_pack_avx512 = sym crate::mldsa44::vg_mldsa_high_pack_avx512::vg_mldsa_high_pack_avx512,
         vg_mldsa_low_bits_avx512 = sym crate::mldsa44::vg_mldsa_low_bits_avx512::vg_mldsa_low_bits_avx512,
         vg_mldsa_norm_lt_avx512 = sym crate::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_hint_t0_avx512 = sym crate::mldsa44::vg_mldsa_hint_t0_avx512::vg_mldsa_hint_t0_avx512,

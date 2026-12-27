@@ -2193,7 +2193,7 @@ vg_mldsa87_verify_avx512_lines:
 	mov QWORD PTR [rsp+104], rax
 	lea rax, {vg_mldsa_sub_avx512}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_mldsa_use_hint_pack_avx2}
+	lea rax, {vg_mldsa_use_hint_pack_avx512}
 	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_mldsa_norm_lt_avx512}
 	mov QWORD PTR [rsp+128], rax
@@ -2263,7 +2263,7 @@ vg_mldsa87_verify_prepared_matrix_avx512_lines:
 	mov QWORD PTR [rsp+104], rax
 	lea rax, {vg_mldsa_sub_avx512}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_mldsa_use_hint_pack_avx2}
+	lea rax, {vg_mldsa_use_hint_pack_avx512}
 	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_mldsa_norm_lt_avx512}
 	mov QWORD PTR [rsp+128], rax
@@ -2333,7 +2333,7 @@ vg_mldsa87_verify_avx512:
 	mov QWORD PTR [rsp+104], rax
 	lea rax, {vg_mldsa_sub_avx512}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_mldsa_use_hint_pack_avx2}
+	lea rax, {vg_mldsa_use_hint_pack_avx512}
 	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_mldsa_norm_lt_avx512}
 	mov QWORD PTR [rsp+128], rax
@@ -2399,7 +2399,7 @@ vg_mldsa87_verify_prepared_matrix_avx512:
 	mov QWORD PTR [rsp+104], rax
 	lea rax, {vg_mldsa_sub_avx512}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_mldsa_use_hint_pack_avx2}
+	lea rax, {vg_mldsa_use_hint_pack_avx512}
 	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_mldsa_norm_lt_avx512}
 	mov QWORD PTR [rsp+128], rax
@@ -2743,7 +2743,7 @@ vg_mldsa87_verify_message_cached_avx512_lines:
 	mov QWORD PTR [rsp+32], rax
 	lea rax, {vg_mldsa_sub_avx512}
 	mov QWORD PTR [rsp+40], rax
-	lea rax, {vg_mldsa_use_hint_pack_avx2}
+	lea rax, {vg_mldsa_use_hint_pack_avx512}
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_norm_lt_avx512}
 	mov QWORD PTR [rsp+56], rax
@@ -2822,7 +2822,7 @@ vg_mldsa87_verify_message_prepared_matrix_avx512_lines:
 	mov QWORD PTR [rsp+32], rax
 	lea rax, {vg_mldsa_sub_avx512}
 	mov QWORD PTR [rsp+40], rax
-	lea rax, {vg_mldsa_use_hint_pack_avx2}
+	lea rax, {vg_mldsa_use_hint_pack_avx512}
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_norm_lt_avx512}
 	mov QWORD PTR [rsp+56], rax
@@ -2901,7 +2901,7 @@ vg_mldsa87_verify_message_cached_avx512:
 	mov QWORD PTR [rsp+32], rax
 	lea rax, {vg_mldsa_sub_avx512}
 	mov QWORD PTR [rsp+40], rax
-	lea rax, {vg_mldsa_use_hint_pack_avx2}
+	lea rax, {vg_mldsa_use_hint_pack_avx512}
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_norm_lt_avx512}
 	mov QWORD PTR [rsp+56], rax
@@ -2976,7 +2976,7 @@ vg_mldsa87_verify_message_prepared_matrix_avx512:
 	mov QWORD PTR [rsp+32], rax
 	lea rax, {vg_mldsa_sub_avx512}
 	mov QWORD PTR [rsp+40], rax
-	lea rax, {vg_mldsa_use_hint_pack_avx2}
+	lea rax, {vg_mldsa_use_hint_pack_avx512}
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_mldsa_norm_lt_avx512}
 	mov QWORD PTR [rsp+56], rax

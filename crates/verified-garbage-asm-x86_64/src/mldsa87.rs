@@ -1468,7 +1468,7 @@ lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJGg="
 lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
+lea rax, [rip + {vg_mldsa_use_hint_pack_avx512}]
 .base64 "SIlEJHg="
 lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SImEJIAAAAA="
@@ -1497,7 +1497,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
         vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
-        vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
+        vg_mldsa_use_hint_pack_avx512 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx512::vg_mldsa_use_hint_pack_avx512,
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
@@ -1541,7 +1541,7 @@ lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJGg="
 lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
+lea rax, [rip + {vg_mldsa_use_hint_pack_avx512}]
 .base64 "SIlEJHg="
 lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SImEJIAAAAA="
@@ -1570,7 +1570,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
         vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
-        vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
+        vg_mldsa_use_hint_pack_avx512 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx512::vg_mldsa_use_hint_pack_avx512,
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
@@ -1613,7 +1613,7 @@ lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJGg="
 lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
+lea rax, [rip + {vg_mldsa_use_hint_pack_avx512}]
 .base64 "SIlEJHg="
 lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SImEJIAAAAA="
@@ -1642,7 +1642,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
         vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
-        vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
+        vg_mldsa_use_hint_pack_avx512 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx512::vg_mldsa_use_hint_pack_avx512,
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
@@ -1686,7 +1686,7 @@ lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJGg="
 lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
+lea rax, [rip + {vg_mldsa_use_hint_pack_avx512}]
 .base64 "SIlEJHg="
 lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SImEJIAAAAA="
@@ -1715,7 +1715,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
         vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
-        vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
+        vg_mldsa_use_hint_pack_avx512 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx512::vg_mldsa_use_hint_pack_avx512,
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
@@ -2043,7 +2043,7 @@ lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJCA="
 lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJCg="
-lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
+lea rax, [rip + {vg_mldsa_use_hint_pack_avx512}]
 .base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SIlEJDg="
@@ -2072,7 +2072,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
         vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
-        vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
+        vg_mldsa_use_hint_pack_avx512 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx512::vg_mldsa_use_hint_pack_avx512,
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
@@ -2119,7 +2119,7 @@ lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJCA="
 lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJCg="
-lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
+lea rax, [rip + {vg_mldsa_use_hint_pack_avx512}]
 .base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SIlEJDg="
@@ -2148,7 +2148,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
         vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
-        vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
+        vg_mldsa_use_hint_pack_avx512 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx512::vg_mldsa_use_hint_pack_avx512,
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
@@ -2194,7 +2194,7 @@ lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJCA="
 lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJCg="
-lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
+lea rax, [rip + {vg_mldsa_use_hint_pack_avx512}]
 .base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SIlEJDg="
@@ -2223,7 +2223,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
         vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
-        vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
+        vg_mldsa_use_hint_pack_avx512 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx512::vg_mldsa_use_hint_pack_avx512,
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
@@ -2270,7 +2270,7 @@ lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJCA="
 lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJCg="
-lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
+lea rax, [rip + {vg_mldsa_use_hint_pack_avx512}]
 .base64 "SIlEJDA="
 lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SIlEJDg="
@@ -2299,7 +2299,7 @@ call {vg_clear_vector_evex}
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
         vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
-        vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
+        vg_mldsa_use_hint_pack_avx512 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx512::vg_mldsa_use_hint_pack_avx512,
         vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
