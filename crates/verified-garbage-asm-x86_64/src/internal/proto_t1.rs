@@ -97,14 +97,26 @@ vpermb zmm0, zmm1, zmm0
 vpsrlvd zmm0, zmm0, zmm2
 vpandd zmm0, zmm0, zmm3
 vpslld zmm31, zmm0, 13
-push rsi
-mov rdi, rsi
-call {TAIL}
-pop rax
-mov r10, 0x5A5A5A5A5A5A5A5A
+vmovdqa64 zmmword ptr [rsi + 0], zmm16
+vmovdqa64 zmmword ptr [rsi + 64], zmm17
+vmovdqa64 zmmword ptr [rsi + 128], zmm18
+vmovdqa64 zmmword ptr [rsi + 192], zmm19
+vmovdqa64 zmmword ptr [rsi + 256], zmm20
+vmovdqa64 zmmword ptr [rsi + 320], zmm21
+vmovdqa64 zmmword ptr [rsi + 384], zmm22
+vmovdqa64 zmmword ptr [rsi + 448], zmm23
+vmovdqa64 zmmword ptr [rsi + 512], zmm24
+vmovdqa64 zmmword ptr [rsi + 576], zmm25
+vmovdqa64 zmmword ptr [rsi + 640], zmm26
+vmovdqa64 zmmword ptr [rsi + 704], zmm27
+vmovdqa64 zmmword ptr [rsi + 768], zmm28
+vmovdqa64 zmmword ptr [rsi + 832], zmm29
+vmovdqa64 zmmword ptr [rsi + 896], zmm30
+vmovdqa64 zmmword ptr [rsi + 960], zmm31
+vzeroupper
 ret
 .p2align 6"#,
-        IDX = sym IDX, SH = sym SH64, TAIL = sym proto_tail,
+        IDX = sym IDX, SH = sym SH64,
     )
 }
 #[unsafe(naked)]
