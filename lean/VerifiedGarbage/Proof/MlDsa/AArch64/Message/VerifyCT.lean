@@ -632,8 +632,8 @@ theorem movz2_taint :
 theorem leave_taint : (taint.check (AArch64.Taint.ofRegs [.x26]) (.block leave) (.block [])).isSome = true := by
   rfl
 
-theorem enterS_taint (p : Params) :
-    (taint.check (AArch64.Taint.ofRegs [.x7]) (.block (enter .x7 (scratchWords p) signSaves)) (.block [])).isSome = true := by
+theorem enterS_taint :
+    (taint.check (AArch64.Taint.ofRegs [.x7]) (.block (enter .x7 0 signSaves)) (.block [])).isSome = true := by
   unfold enter Impl.MlKem.AArch64.movImm Impl.MlKem.AArch64.movkNz
   (repeat' split) <;> rfl
 

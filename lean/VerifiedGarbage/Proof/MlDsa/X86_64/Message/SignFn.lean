@@ -36,7 +36,7 @@ open VG.Proof.MlDsa.X86_64.Sign (primsWith primsE sign_correct sign_ct sign_ctl 
 open VG.Proof.Sha3.X86_64 (Permutation)
 open VG.Spec.MlDsa
 open VG.Impl.MlDsa (KeyForm)
-open VG.Impl.MlDsa.X86_64 (flagAt)
+open VG.Impl.MlDsa.X86_64 (flagAt callFlag)
 
 /-- Calls nesting at most `n + 1` deep, from functions whose calls nest at most `n` deep. -/
 theorem depthCompN (n : Nat) : Comp (fun c => decide (c.depth ≤ n + 1)) (fun c => decide (c.depth ≤ n)) := by
@@ -186,6 +186,11 @@ theorem flagAt_wsp {d : Reg} (hd : d ≠ .rsp) (len : Nat) (key : KeyForm) :
     (flagAt d .rdi len key).all (fun i => !isa.writesSp i) = true := by
   cases key <;> cases d <;> first | rfl | exact absurd rfl hd
 
+theorem callFlag_all {q : Instr → Bool} (hq : q (.alu .test .r9 (.reg .r9)) = true) (hq' : q (.mov32 .rax (.imm 0)) = true)
+    {n : String} {c : Prog isa} (hc : c.all q = true) (key : KeyForm) :
+    (Impl.MlDsa.X86_64.callFlag key n c).all q = true := by
+  cases key <;> simp only [Impl.MlDsa.X86_64.callFlag, Code.all, List.all_cons, List.all_nil, hc, hq, hq', Bool.and_true]
+
 theorem signMessage_spSafe {S : Sponge} (hK : SpOk S) {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
     (key : KeyForm) : (Impl.MlDsa.X86_64.Message.signMessage S n c p key).all (fun i => !isa.writesSp i) = true := by
   generalize hq : (fun i => !isa.writesSp i) = q at hc ⊢
@@ -195,10 +200,12 @@ theorem signMessage_spSafe {S : Sponge} (hK : SpOk S) {p : Params} {n : String} 
   have hsa : ∀ as, (setArgs as).all q = true := fun as => hq ▸ setArgs_wsp as
   have hfl : ∀ len, (flagAt .r9 .rdi len key).all q = true := fun len => hq ▸ flagAt_wsp (by decide) len key
   have hmv : ∀ a, (Arg.mov .rdi a).all q = true := fun a => hq ▸ arg_wsp .rdi (by decide) a
+  have hcf : ∀ n, (Impl.MlDsa.X86_64.callFlag key n c).all q = true :=
+    fun n => callFlag_all (by subst hq; rfl) (by subst hq; rfl) hc key
   simp only [Impl.MlDsa.X86_64.Message.signMessage, Impl.MlDsa.X86_64.Message.top,
     Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt, Impl.MlDsa.X86_64.Message.kabs,
     Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz, Impl.MlDsa.X86_64.Message.callA, Impl.MlDsa.X86_64.Message.callK, Code.all,
-    hc, ha, hp', hs, hsa, hmv, hfl, Bool.and_true, Bool.true_and]
+    hcf, ha, hp', hs, hsa, hmv, hfl, Bool.and_true, Bool.true_and]
   subst hq
   decide
 
@@ -236,7 +243,7 @@ theorem signMatrixEntryV_verified (v : ArithImpl) (Q : Permutation) {p : Params}
 
 theorem signEntry_spSafe {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
     (key : KeyForm) : (Impl.MlDsa.X86_64.Sign.entry n c key p).all (fun i => !isa.writesSp i) = true := by
-  simp only [Impl.MlDsa.X86_64.Sign.entry, Code.all, hc, Bool.and_true]
+  simp only [Impl.MlDsa.X86_64.Sign.entry, Code.all, callFlag_all rfl rfl hc key, Bool.and_true]
   cases key <;> rfl
 
 end VG.Proof.MlDsa.X86_64.Message

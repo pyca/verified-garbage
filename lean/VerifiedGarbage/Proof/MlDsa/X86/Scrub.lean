@@ -420,7 +420,7 @@ theorem signPrepared_sat224 (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) 
     ∃ s, (matrixSignMessageContract p X86.abi 224).pre s := by
   have hk := Message.satMemSM_holds hp3
   refine ⟨Proof.MlKem.X86.satState (Message.satMemSM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
-    ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 32⟩], ?_⟩
+    ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p .matrix⟩, ⟨0x5004, 32⟩], ?_⟩
   have a0 : ∀ τ : State, τ.mem = Message.satMemSM p → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0 ∧ arg τ 3 = 0x2000 ∧ arg τ 4 = 0 ∧ arg τ 5 = 0x3000 ∧
         arg τ 6 = 0x6000 ∧ arg τ 7 = 0x10000 := by
@@ -431,9 +431,9 @@ theorem signPrepared_sat224 (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) 
     all_goals first | kernel_rfl | (revert hj; revert j; decide)
   obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7⟩ := a0 (Proof.MlKem.X86.satState (Message.satMemSM p)
     [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x3000, 32⟩]
-    [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 32⟩]) rfl rfl
+    [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p .matrix⟩, ⟨0x5004, 32⟩]) rfl rfl
   have ag : argAddr (Proof.MlKem.X86.satState (Message.satMemSM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
-    ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 32⟩]) 0 = 0x5004 := rfl
+    ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p .matrix⟩, ⟨0x5004, 32⟩]) 0 = 0x5004 := rfl
   sig_pre [matrixSignMessageContract, matrixSignMessageSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   simp only [b0, b1, b2, b3, b4, b5, b6, b7, ag]
   rcases hp3 with rfl | rfl | rfl
@@ -623,7 +623,7 @@ theorem signMessage_verified :
 theorem preparedSignMessage_verified :
     Verified X86.target
       (Impl.MlDsa.X86.Message.signMessage (Impl.MlDsa.X86.Sign.preparedEntryName module)
-        (Impl.MlDsa.X86.Sign.signPreparedOf p module) p)
+        (Impl.MlDsa.X86.Sign.signPreparedOf p module) p .matrix)
       (matrixSignMessageContract p X86.abi 176) := by
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   exacts [Message.signMessagePrepared44_verified, Message.signMessagePrepared65_verified,
@@ -717,10 +717,10 @@ theorem verifyPrepared_side : scrubFSide (Impl.MlDsa.X86.Verify.verifyPreparedOf
   core_side (verifyPrepared_callee h)
 
 omit h in
-private theorem signMessage_of_callee (params : Params) (n : String) (f : Prog isa)
+private theorem signMessage_of_callee (params : Params) (kf : Impl.MlDsa.KeyForm) (n : String) (f : Prog isa)
     (hf : calleeSide f 136 = true) :
-    scrubFSide (Impl.MlDsa.X86.Message.signMessage n f params) [] 176 = true := by
-  apply scrubFSide_of_fillB (a := Impl.MlDsa.X86.Message.signMessage "" (holeStub 136) params)
+    scrubFSide (Impl.MlDsa.X86.Message.signMessage n f params kf) [] 176 = true := by
+  apply scrubFSide_of_fillB (a := Impl.MlDsa.X86.Message.signMessage "" (holeStub 136) params kf)
   · fillB_calls
   · kernel_rfl
 
@@ -735,12 +735,12 @@ private theorem verifyMessageCached_of_callee (params : Params) (n : String) (f 
 theorem signMessage_side :
     scrubFSide (Impl.MlDsa.X86.Message.signMessage (Impl.MlDsa.X86.Sign.entryName module)
       (Impl.MlDsa.X86.Sign.signOf p module) p) [] 176 = true :=
-  signMessage_of_callee p _ _ (sign_callee h)
+  signMessage_of_callee p _ _ _ (sign_callee h)
 
 theorem preparedSignMessage_side :
     scrubFSide (Impl.MlDsa.X86.Message.signMessage (Impl.MlDsa.X86.Sign.preparedEntryName module)
-      (Impl.MlDsa.X86.Sign.signPreparedOf p module) p) [] 176 = true :=
-  signMessage_of_callee p _ _ (signPrepared_callee h)
+      (Impl.MlDsa.X86.Sign.signPreparedOf p module) p .matrix) [] 176 = true :=
+  signMessage_of_callee p _ _ _ (signPrepared_callee h)
 
 theorem verifyMessageCached_side :
     scrubFSide (Impl.MlDsa.X86.Message.verifyMessageCached (Impl.MlDsa.X86.Verify.entryName module)
@@ -916,7 +916,7 @@ theorem preparedSignMessage_scrubbed (name : String) :
   verifiedScrubbedAll (api := matrixSignMessageApi p module name)
     { code := Impl.CallFwd.X86.callFwd 8 (Impl.MlDsa.X86.Fn.preparedMessageCoreName module)
         (Impl.MlDsa.X86.Message.signMessage (Impl.MlDsa.X86.Sign.preparedEntryName module)
-          (Impl.MlDsa.X86.Sign.signPreparedOf p module) p)
+          (Impl.MlDsa.X86.Sign.signPreparedOf p module) p .matrix)
       verified := msgFwdPrepared_verified h.params (preparedSignMessage_verified h)
         (Message.signMessage_nosp p (signPreparedFn h).nosp) (of_scrubFSide (preparedSignMessage_side h)).1 _
       spSafe := NoSp.spSafe (callFwd_noSp (Message.signMessage_nosp p (signPreparedFn h).nosp)) }

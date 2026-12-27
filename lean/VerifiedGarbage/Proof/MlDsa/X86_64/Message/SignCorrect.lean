@@ -146,7 +146,8 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86_64 (Keep WP.keep)
 open VG.Spec.MlDsa
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa.X86_64 (callFlag)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The branch on `ctx_len` -/
@@ -273,7 +274,7 @@ theorem signMessage_wp {S : Sponge} (hK : SpOk S) {p : Params} {key : KeyForm} {
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
             rcases hr with rfl | rfl | rfl
             · exact h.retSig
-            · exact h.retScr.sub_right (scrMu_sub p s)
+            · exact h.retScr.sub_right (scrMu_sub p key s)
             · exact dS.sub_right (Region.sub_prefix (Nat.le_add_right_of_le (by decide)))) (by decide),
           hc₁.frame.readW (r := rRet s) (Region.contains_self _ _) (fun r hr => by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

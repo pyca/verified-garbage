@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_entry() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCSLRCQUg8AAifGBwQCsAACJ8oPCAFJRUA=="
+        r#".base64 "U1ZXVYt0JCSLRCQUg8AAifGBwQCYAACJ8oPCAFJRUA=="
 call {vg_mldsa65_prepare_signing_key_matrix_core}
-.base64 "WVlZifAFAKwAAItMJBiDwQCLVCQcg8IAi1wkIIPDAIn3g8cAV1NSUVA="
+.base64 "WVlZifAFAJgAAItMJBiDwQCLVCQcg8IAi1wkIIPDAIn3g8cAV1NSUVA="
 call {vg_mldsa65_sign_core}
 .base64 "WVlZWVmLdCQIi3wkBIssJFtbW1vD"
 .p2align 6"#,

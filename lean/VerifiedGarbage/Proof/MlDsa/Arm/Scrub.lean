@@ -255,8 +255,8 @@ end
 
 /-- `sign_message`'s frames are those of its sponge and its callee's below a
 frame of 8 bytes, and it makes no indirect call if its callee makes none. -/
-theorem signMessage_code {n : String} {c : Prog isa} (p : Params) (hc : CodeOk c 44) :
-    CodeOk (signMessage n c p) 56 := by
+theorem signMessage_code {n : String} {c : Prog isa} {kf : Impl.MlDsa.KeyForm} (p : Params) (hc : CodeOk c 44) :
+    CodeOk (signMessage n c p kf) 56 := by
   obtain hm : armStack (muHash (.slotOff Impl.MlDsa.Arm.Message.fKey 64)) ≤ 56 ∧
       noIcall (muHash (.slotOff Impl.MlDsa.Arm.Message.fKey 64)) = true := by lit_decide
   simp only [CodeOk, signMessage, Impl.MlDsa.Arm.Message.top, armStack, noIcall, hm.2, hc.2, Bool.and_self,
@@ -316,7 +316,7 @@ theorem signMessage_verified (n : String) :
     (Message.signMessage_sat (mem_params h3))
 
 theorem preparedSignMessage_verified (n : String) :
-    Verified Arm.target (signMessage n (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) p)
+    Verified Arm.target (signMessage n (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) p .matrix)
       (matrixSignMessageContract p Arm.abi 56) :=
   Verified.stack_le (by decide) (Message.preparedSignMessage_verified (Message.signPreparedFn h3) (mem_params h3))
     (Message.preparedSignMessage_sat (mem_params h3))
@@ -534,7 +534,7 @@ theorem signMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.signMessage
 theorem preparedSignMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.preparedSignMessage p module) (matrixSignMessageContract p Arm.abi 88) 32 :=
   verifiedScrubbedAll (api := matrixSignMessageApi p module name)
     { code := Impl.CallFwd.Arm.callFwd 4 (Impl.MlDsa.Arm.Fn.preparedMessageCoreName module)
-        (Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signPreparedEntryName module) (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) p)
+        (Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signPreparedEntryName module) (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) p .matrix)
       verified := msgFwdPrepared_verified h3 (preparedSignMessage_verified h3 _) (signMessage_code p (signPreparedEntry_code h3)).1 _ }
     (preparedSignMessageOut p _) (scrubSideF_of (fwd_code (signMessage_code p (signPreparedEntry_code h3))) (by decide) _)
 

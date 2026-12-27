@@ -67,6 +67,8 @@ def fSig : Nat := 968
 def fScr : Nat := 976
 /-- The two bytes of the formatted message. -/
 def oHdr : Nat := 984
+/-- The working space of the signing function on `μ`, after the 1 KiB: its size depends on the form of the key. -/
+def oFn : Nat := 1024
 
 /-! ## Entry and exit -/
 
@@ -156,9 +158,9 @@ def signSaves : List (Reg × Nat) :=
 
 /-- `vg_mldsa*_sign_message` for the parameter set `p`, with the Keccak
 permutation `c`, calling the signing function on `μ` `f`, named `n`. -/
-def signMessage (c : Impl.Sha3.AArch64.Callee) (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top (enter .x7 (Spec.MlDsa.scratchWords p) signSaves)
+def signMessage (c : Impl.Sha3.AArch64.Callee) (n : String) (f : Prog isa) : Prog isa :=
+  top (enter .x7 0 signSaves)
     (.seq (muHash c (.slotOff fKey 64))
-      (callA n f [(.x0, .slot fKey), (.x1, .off oMU), (.x2, .slot fRnd), (.x3, .slot fSig), (.x4, .slot fScr)]))
+      (callA n f [(.x0, .slot fKey), (.x1, .off oMU), (.x2, .slot fRnd), (.x3, .slot fSig), (.x4, .off oFn)]))
 
 end VG.Impl.MlDsa.AArch64.Message

@@ -10,7 +10,7 @@ vg_mldsa44_sign_entry:
 	str r2, [r12, #4]
 	str r3, [r12, #8]
 	str lr, [r12, #12]
-	movw r1, #34816
+	movw r1, #30720
 	movt r1, #0
 	add r1, r12, r1
 	movw r2, #16
@@ -22,7 +22,7 @@ vg_mldsa44_sign_entry:
 	ldr r2, [r12, #4]
 	ldr r3, [r12, #8]
 	ldr lr, [r12, #12]
-	movw r0, #34816
+	movw r0, #30720
 	movt r0, #0
 	add r0, r12, r0
 	push {r4, lr}

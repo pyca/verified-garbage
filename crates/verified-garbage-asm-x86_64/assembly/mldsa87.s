@@ -1132,7 +1132,13 @@ vg_mldsa87_sign_prepared_matrix_avx512:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov r9, QWORD PTR [rdi+4896]
+	test r9, r9
+	jne 20f
+	mov eax, 0
+	jmp 21f
+20:
 	call {vg_mldsa87_sign_with_cache_avx512}
+21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1249,7 +1255,13 @@ vg_mldsa87_sign_prepared_matrix_avx2:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov r9, QWORD PTR [rdi+4896]
+	test r9, r9
+	jne 20f
+	mov eax, 0
+	jmp 21f
+20:
 	call {vg_mldsa87_sign_with_cache_avx2}
+21:
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1355,7 +1367,13 @@ vg_mldsa87_sign_prepared_matrix:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov r9, QWORD PTR [rdi+4896]
+	test r9, r9
+	jne 20f
+	mov eax, 0
+	jmp 21f
+20:
 	call {vg_mldsa87_sign_with_cache}
+21:
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2

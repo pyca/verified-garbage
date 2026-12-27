@@ -5635,7 +5635,7 @@ vg_mldsa87_sign:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 0
 	mov ecx, esi
-	add ecx, 56320
+	add ecx, 49152
 	mov edx, esi
 	add edx, 0
 	push edx
@@ -5646,7 +5646,7 @@ vg_mldsa87_sign:
 	pop ecx
 	pop ecx
 	mov eax, esi
-	add eax, 56320
+	add eax, 49152
 	mov ecx, DWORD PTR [esp+24]
 	add ecx, 0
 	mov edx, DWORD PTR [esp+28]

@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
+import VerifiedGarbage.Proof.MlDsa.RowsContract
 import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 import VerifiedGarbage.Proof.MlKem.Mem
@@ -20,7 +21,8 @@ import VerifiedGarbage.Proof.MlKem.Mem
 
 `vg_mldsa*_sign` and `vg_mldsa*_sign_prepared_matrix` are `entry n c key p` for
 the two forms of a key: `r9` is the flag of the key, then a call of the signing
-function `c` (`vg_mldsa*_sign_with_cache`), which uses the key's rows if `r9 ≠ 0`.
+function `c` (`vg_mldsa*_sign_with_cache`), which uses the key's rows if `r9 ≠ 0`
+(`callFlag`: a matrix key without rows can't sign, and there is no call).
 Their contract is `signKE`, `signK` with a key of that form and without the
 flag, with 8 more bytes of stack, for the return address of the call.
 -/
@@ -30,8 +32,8 @@ flag, with 8 more bytes of stack, for the return address of the call.
 namespace VG.Proof.MlDsa.X86_64.Sign
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Sign
-open VG.Impl.MlDsa (KeyForm)
-open VG.Impl.MlDsa.X86_64 (flagAt)
+open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa.X86_64 (flagAt callFlag)
 open VG.Proof.MlDsa.X86_64
 open VG.Proof.MlKem.X86_64 (Keep WP.keep Rel2 relStart relInv)
 open VG.Proof.MlDsa.Sign
@@ -43,20 +45,20 @@ open VG.Spec.Sha3 (bytesAt)
 def signKE (p : Params) (k : KeyForm) (D : Nat) : Contract isa where
   pre s :=
     s.rd = [⟨s.gpr .rdi, keySize p p.skLen k⟩, ⟨s.gpr .rsi, 64⟩, ⟨s.gpr .rdx, 32⟩] ∧
-    s.wr = [⟨s.gpr .rcx, p.sigLen⟩, ⟨s.gpr .r8, scrLen p⟩] ∧
+    s.wr = [⟨s.gpr .rcx, p.sigLen⟩, ⟨s.gpr .r8, 8 * signWords p k⟩] ∧
     Region.Disjoint ⟨s.gpr .rdi, keySize p p.skLen k⟩ ⟨s.gpr .rcx, p.sigLen⟩ ∧
-    Region.Disjoint ⟨s.gpr .rdi, keySize p p.skLen k⟩ ⟨s.gpr .r8, scrLen p⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsi, 64⟩ ⟨s.gpr .rcx, p.sigLen⟩ ∧ Region.Disjoint ⟨s.gpr .rsi, 64⟩ ⟨s.gpr .r8, scrLen p⟩ ∧
-    Region.Disjoint ⟨s.gpr .rdx, 32⟩ ⟨s.gpr .rcx, p.sigLen⟩ ∧ Region.Disjoint ⟨s.gpr .rdx, 32⟩ ⟨s.gpr .r8, scrLen p⟩ ∧
-    Region.Disjoint ⟨s.gpr .rcx, p.sigLen⟩ ⟨s.gpr .r8, scrLen p⟩ ∧
+    Region.Disjoint ⟨s.gpr .rdi, keySize p p.skLen k⟩ ⟨s.gpr .r8, 8 * signWords p k⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsi, 64⟩ ⟨s.gpr .rcx, p.sigLen⟩ ∧ Region.Disjoint ⟨s.gpr .rsi, 64⟩ ⟨s.gpr .r8, 8 * signWords p k⟩ ∧
+    Region.Disjoint ⟨s.gpr .rdx, 32⟩ ⟨s.gpr .rcx, p.sigLen⟩ ∧ Region.Disjoint ⟨s.gpr .rdx, 32⟩ ⟨s.gpr .r8, 8 * signWords p k⟩ ∧
+    Region.Disjoint ⟨s.gpr .rcx, p.sigLen⟩ ⟨s.gpr .r8, 8 * signWords p k⟩ ∧
     (retR s).Disjoint ⟨s.gpr .rdi, keySize p p.skLen k⟩ ∧ (retR s).Disjoint ⟨s.gpr .rsi, 64⟩ ∧
     (retR s).Disjoint ⟨s.gpr .rdx, 32⟩ ∧ (retR s).Disjoint ⟨s.gpr .rcx, p.sigLen⟩ ∧
-    (retR s).Disjoint ⟨s.gpr .r8, scrLen p⟩ ∧
+    (retR s).Disjoint ⟨s.gpr .r8, 8 * signWords p k⟩ ∧
     (below (s.gpr .rsp) D).Disjoint ⟨s.gpr .rdi, keySize p p.skLen k⟩ ∧ (below (s.gpr .rsp) D).Disjoint ⟨s.gpr .rsi, 64⟩ ∧
     (below (s.gpr .rsp) D).Disjoint ⟨s.gpr .rdx, 32⟩ ∧ (below (s.gpr .rsp) D).Disjoint ⟨s.gpr .rcx, p.sigLen⟩ ∧
-    (below (s.gpr .rsp) D).Disjoint ⟨s.gpr .r8, scrLen p⟩ ∧
+    (below (s.gpr .rsp) D).Disjoint ⟨s.gpr .r8, 8 * signWords p k⟩ ∧
     (s.gpr .rdi).toNat + keySize p p.skLen k ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + 64 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 32 ≤ 2 ^ 64 ∧
-    (s.gpr .rcx).toNat + p.sigLen ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + scrLen p ≤ 2 ^ 64 ∧
+    (s.gpr .rcx).toNat + p.sigLen ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 8 * signWords p k ≤ 2 ^ 64 ∧
     D ≤ (s.gpr .rsp).toNat ∧ SecretHolds p k s.mem (s.gpr .rdi)
   post s s' :=
     Outcome (fun b => signMu p b (bytesAt s.mem (s.gpr .rdi) p.skLen) (bytesAt s.mem (s.gpr .rsi) 64)
@@ -169,7 +171,17 @@ theorem matrixSignKE_implies {p : Params} (h3 : Ok3 p) :
 
 section
 variable {p : Params} {k : KeyForm} {S : Nat} {σ s : State} (hp : (signKE p k (S + 8)).pre σ)
-  (hs : Moved .r9 (keyFlag p.skLen k σ.mem (σ.gpr .rdi)) σ s)
+  (hs : Moved .r9 (keyFlag p.skLen k σ.mem (σ.gpr .rdi)) σ s) (hz : k = .matrix → s.gpr .r9 ≠ 0)
+
+omit hp hs in
+include hz in
+/-- What the function uses of `scratch` is what its caller gives. -/
+theorem scL_le_words : scL p s ≤ 8 * signWords p k := by
+  cases k
+  · exact scL_le p s
+  · rw [scL, ite_eq_right (hz rfl)]
+    simp only [wsLen, signWords, scratchWords]; omega_using []
+
 include hp hs
 
 /-- What the call may read: of the key, what its flag says the function uses. -/
@@ -206,6 +218,7 @@ omit hp in
 theorem ce_skL_le : skL p s ≤ keySize p p.skLen k := by
   rw [ce_skL hs]; exact keyUse_le p p.skLen k _ _
 
+include hz in
 theorem kpre (hS : S < 2 ^ 32) : (signK p S).pre (s.callEntry.withRegions (callRd p s) (callWr p s)) := by
   have hp' := hp
   obtain ⟨-, hwr, d1, d2, d3, d4, d5, d6, d7, r1, r2, r3, r4, r5, k1, k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp, hk⟩ := hp'
@@ -215,7 +228,7 @@ theorem kpre (hS : S < 2 ^ 32) : (signK p S).pre (s.callEntry.withRegions (callR
     simp only [skL, State.withRegions_gpr, State.callEntry_gpr s (show Reg.r9 ≠ .rsp by decide)]
   have hN : ∀ rd wr, scL p (s.callEntry.withRegions rd wr) = scL p s := fun rd wr => by
     simp only [scL, State.withRegions_gpr, State.callEntry_gpr s (show Reg.r9 ≠ .rsp by decide)]
-  have hsubN : Region.Sub ⟨σ.gpr .r8, scL p s⟩ ⟨σ.gpr .r8, scrLen p⟩ := Region.sub_prefix (scL_le p s)
+  have hsubN : Region.Sub ⟨σ.gpr .r8, scL p s⟩ ⟨σ.gpr .r8, 8 * signWords p k⟩ := Region.sub_prefix (scL_le_words hz)
   have h9 : s.callEntry.gpr .r9 = keyFlag p.skLen k σ.mem (σ.gpr .rdi) := by
     rw [State.callEntry_gpr _ (by decide), hs.val]
   have e1 := ce_gpr hs (r := .rdi) (by decide) (by decide)
@@ -261,7 +274,7 @@ theorem kpre (hS : S < 2 ^ 32) : (signK p S).pre (s.callEntry.withRegions (callR
   · exact n2
   · exact n3
   · exact n4
-  · have := scL_le p s; omega_using [this, n5]
+  · have := scL_le_words (p := p) hz; omega_using [this, n5]
   · intro h
     have hb := ce_bytes hs hS k1 (by omega_using [n1])
     have hk' : SecretHolds p k s.callEntry.mem (σ.gpr .rdi) := SecretHolds.congr hb hk
@@ -283,17 +296,19 @@ theorem kpost (hS : S < 2 ^ 32) {s' s₂ : State} (hm : s₂.mem = s'.mem) (hax 
     ce_bytes hs hS k2 (by omega_using []), ce_bytes hs hS k3 (by omega_using []), hm, hax] at h'
   exact h'
 
+include hz in
 theorem kcovW : Covers (callWr p s) s.wr := by
   refine Covers.of_sub fun r hr => ?_
   rw [hs.wr, hp.2.1]
   simp only [callWr, hs.gpr .rcx (by decide), hs.gpr .r8 (by decide), List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
   · exact ⟨⟨σ.gpr .rcx, p.sigLen⟩, by simp, 0, by simp, by simp⟩
-  · exact ⟨⟨σ.gpr .r8, 8 * scratchWords p⟩, by simp, 0, by simp, by simpa using scL_le p s⟩
+  · exact ⟨⟨σ.gpr .r8, 8 * signWords p k⟩, by simp, 0, by simp, by simpa using scL_le_words (p := p) hz⟩
 
+include hz in
 theorem kcov : Covers (callRd p s ++ callWr p s) (s.rd ++ s.wr) := by
   have hle := ce_skL_le hs
-  refine Covers.append (Covers.of_sub fun r hr => ?_) (kcovW hp hs)
+  refine Covers.append (Covers.of_sub fun r hr => ?_) (kcovW hp hs hz)
   rw [hs.rd, hp.1]
   simp only [callRd, hs.gpr .rdi (by decide), hs.gpr .rsi (by decide), hs.gpr .rdx (by decide), List.mem_cons,
     List.not_mem_nil, or_false] at hr
@@ -325,14 +340,27 @@ theorem entry_correct {p : Params} {k : KeyForm} {S : Nat} {N : List String} {n 
     (hK : KernelFn p S N c) (σ : State) (hpre : (signKEN p k (S + 8) N).pre σ) :
     ∃ t s', Exec isa (entry n c k p) σ t s' ∧ abiPreserved σ s' ∧ (signKEN p k (S + 8) N).post σ s' := by
   have hp' := hpre
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, r4, r5, _, _, _, _, _, _, _, _, _, _, hsp, _⟩ := hp'
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, r4, r5, _, _, _, _, _, _, _, _, _, _, hsp, hkey⟩ := hp'
   have hdep := hK.depth
   have hS := hK.hS
   have main : WP isa (entry n c k p) σ fun s' => abiPreserved σ s' ∧ (signKE p k (S + 8)).post σ s' := by
     unfold entry
     refine WP.seq (WP.mono (flagAt_ok .r9 k σ (flag_in hpre)) fun s hs => ?_)
-    refine WP.callF hK.ok hK.sp (by omega_using [hdep, hS]) (kpre hpre hs hS)
-      (kcov hpre hs) (kcovW hpre hs) fun s' _ _ hcs hf hpost hmx => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
+    refine callFlag_ok (fun s₁ hs₁ hz => ?_) fun hk h9 s' hs' => ?_
+    swap
+    · refine ⟨⟨fun r hr => ?_, by rw [hs'.mem, hs.mem], by rw [hs'.mx, hs.mx]⟩, .inr ⟨by rw [hs'.val]; rfl, ?_⟩⟩
+      · have : r ≠ .rax ∧ r ≠ .r9 := by
+          simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+        rw [hs'.gpr r this.1, hs.gpr r this.2]
+      · subst hk
+        exact signMu_none_flag hkey (hs.val.symm.trans h9)
+    rw [← hs₁.val] at hz
+    replace hs := hs.trans hs₁
+    clear hs₁
+    generalize s₁ = s at hs hz ⊢
+    refine WP.callF hK.ok hK.sp (by omega_using [hdep, hS]) (kpre hpre hs hz hS)
+      (kcov hpre hs hz) (kcovW hpre hs hz) fun s' _ _ hcs hf hpost hmx => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
     · rw [hcs r hr, hs.gpr r (by
         simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)]
@@ -341,7 +369,7 @@ theorem entry_correct {p : Params} {k : KeyForm} {S : Nat} {N : List String} {n 
       rcases List.mem_append.mp hr with hr | hr
       · simp only [callWr, hs.gpr .rcx (by decide), hs.gpr .r8 (by decide), List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
-        exacts [r4, r5.sub_right (Region.sub_prefix (scL_le p s))]
+        exacts [r4, r5.sub_right (Region.sub_prefix (scL_le_words hz))]
       · rw [List.mem_singleton] at hr; subst hr
         exact Offset.base_disjoint_below _ (by omega_using [hdep, hS])
     · rw [hmx, hs.mx]
@@ -360,9 +388,15 @@ theorem entry_ct {p : Params} {k : KeyForm} {S : Nat} {N : List String} {n : Str
     (fun σ s hp (hs : s = σ) => by rw [hs]; exact flagAt_ok .r9 k σ (flag_in hp))
     (flagAt_tr (by decide) fun x y ⟨σ₁, σ₂, _, _, hpub, h₁, h₂⟩ => by
       rw [show x = σ₁ from h₁, show y = σ₂ from h₂]; exact hpub.1.1)) ?_
-  refine RelCT.callEx (k := signKN p S N) hK.ok hK.ct fun x y ⟨σ₁, σ₂, p₁, p₂, ⟨hpub, hN⟩, h₁, h₂⟩ => ?_
-  refine ⟨callRd p x, callWr p x, callRd p y, callWr p y, kpre p₁ h₁ hS, kpre p₂ h₂ hS, ⟨?_, fun f hf => ?_⟩, kcov p₁ h₁,
-    kcovW p₁ h₁, kcov p₂ h₂, kcovW p₂ h₂, by rw [h₁.gpr .rsp (by decide), h₂.gpr .rsp (by decide),
+  refine callFlag_tr (fun x y ⟨σ₁, σ₂, _, _, hpub, h₁, h₂⟩ => by
+    rw [h₁.val, h₂.val]; exact hpub.1.2.2.2.2.2.2.2) ?_
+  refine RelCT.callEx (k := signKN p S N) hK.ok hK.ct fun x y ⟨a, b, ⟨σ₁, σ₂, p₁, p₂, ⟨hpub, hN⟩, h₁, h₂⟩, x₁, y₁, hz⟩ => ?_
+  have z₁ : k = .matrix → x.gpr .r9 ≠ 0 := fun hk => by rw [x₁.val]; exact (hz hk).1
+  have z₂ : k = .matrix → y.gpr .r9 ≠ 0 := fun hk => by rw [y₁.val]; exact (hz hk).2
+  replace h₁ := h₁.trans x₁
+  replace h₂ := h₂.trans y₁
+  refine ⟨callRd p x, callWr p x, callRd p y, callWr p y, kpre p₁ h₁ z₁ hS, kpre p₂ h₂ z₂ hS, ⟨?_, fun f hf => ?_⟩,
+    kcov p₁ h₁ z₁, kcovW p₁ h₁ z₁, kcov p₂ h₂ z₂, kcovW p₂ h₂ z₂, by rw [h₁.gpr .rsp (by decide), h₂.gpr .rsp (by decide),
       hpub.2.2.2.2.2.1]⟩
   · obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8⟩ := hpub
     have q₁ := p₁; have q₂ := p₂

@@ -377,7 +377,7 @@ theorem sides :
      scrubSide (Impl.MlDsa.PPC64LE.Sign.sign44) 48 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix)) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44)) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-     scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core") (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix) Spec.MlDsa.mlDsa44)) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
+     scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core") (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix) Spec.MlDsa.mlDsa44 .matrix)) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Verify.verify44) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Verify.verify44E .matrix) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Message.verifyMessageCached (Spec.MlDsa.verify44Api.name ++ "_core") Impl.MlDsa.PPC64LE.Verify.verify44 Spec.MlDsa.mlDsa44) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
@@ -389,7 +389,7 @@ theorem sides :
      scrubSide (Impl.MlDsa.PPC64LE.Sign.sign65) 48 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix)) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65)) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-     scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core") (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix) Spec.MlDsa.mlDsa65)) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
+     scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core") (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix) Spec.MlDsa.mlDsa65 .matrix)) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Verify.verify65) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Verify.verify65E .matrix) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Message.verifyMessageCached (Spec.MlDsa.verify65Api.name ++ "_core") Impl.MlDsa.PPC64LE.Verify.verify65 Spec.MlDsa.mlDsa65) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
@@ -401,7 +401,7 @@ theorem sides :
      scrubSide (Impl.MlDsa.PPC64LE.Sign.sign87) 48 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix)) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87)) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-     scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core") (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix) Spec.MlDsa.mlDsa87)) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
+     scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core") (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix) Spec.MlDsa.mlDsa87 .matrix)) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Verify.verify87) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Verify.verify87E .matrix) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Message.verifyMessageCached (Spec.MlDsa.verify87Api.name ++ "_core") Impl.MlDsa.PPC64LE.Verify.verify87 Spec.MlDsa.mlDsa87) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
@@ -547,7 +547,7 @@ theorem preparedSignMessage44_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.matrixSignMessage44Api) {
       code := Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_prepared_matrix_core"
         (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core")
-          (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix) Spec.MlDsa.mlDsa44)
+          (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix) Spec.MlDsa.mlDsa44 .matrix)
       verified := msgCall_verified (.inl rfl) (Message.signMessage_verified (.inl rfl) (by decide) Message.signPrepared44Fn _
         (Message.matrixSignMessage_sat (.inl rfl))) (by lit_decide) _ }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -765,7 +765,7 @@ theorem preparedSignMessage65_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.matrixSignMessage65Api) {
       code := Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_prepared_matrix_core"
         (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core")
-          (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix) Spec.MlDsa.mlDsa65)
+          (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix) Spec.MlDsa.mlDsa65 .matrix)
       verified := msgCall_verified (.inr (.inl rfl)) (Message.signMessage_verified (.inr (.inl rfl)) (by decide) Message.signPrepared65Fn _
         (Message.matrixSignMessage_sat (.inr (.inl rfl)))) (by lit_decide) _ }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -983,7 +983,7 @@ theorem preparedSignMessage87_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.matrixSignMessage87Api) {
       code := Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_prepared_matrix_core"
         (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core")
-          (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix) Spec.MlDsa.mlDsa87)
+          (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix) Spec.MlDsa.mlDsa87 .matrix)
       verified := msgCall_verified (.inr (.inr rfl)) (Message.signMessage_verified (.inr (.inr rfl)) (by decide) Message.signPrepared87Fn _
         (Message.matrixSignMessage_sat (.inr (.inr rfl)))) (by lit_decide) _ }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -1203,19 +1203,19 @@ theorem detSides :
     scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44))) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core") (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix) Spec.MlDsa.mlDsa44))) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core") (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix) Spec.MlDsa.mlDsa44 .matrix))) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
     scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65))) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core") (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix) Spec.MlDsa.mlDsa65))) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core") (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix) Spec.MlDsa.mlDsa65 .matrix))) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
     scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87))) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core") (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix) Spec.MlDsa.mlDsa87))) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core") (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix) Spec.MlDsa.mlDsa87 .matrix))) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true := by
   lit_decide
@@ -1246,7 +1246,7 @@ theorem preparedSignMessageDeterministic44_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.matrixSignMessageDeterministic44Api) {
       code := .seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup)
         (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core")
-          (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix) Spec.MlDsa.mlDsa44))
+          (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix) Spec.MlDsa.mlDsa44 .matrix))
       verified := detVerified (q := .matrix) (msgCall_verified (.inl rfl) (Message.signMessage_verified (.inl rfl) (by decide)
         Message.signPrepared44Fn _ (Message.matrixSignMessage_sat (.inl rfl))) (by lit_decide) _) (detPreparedSat (.inl rfl)) }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -1282,7 +1282,7 @@ theorem preparedSignMessageDeterministic65_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.matrixSignMessageDeterministic65Api) {
       code := .seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup)
         (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core")
-          (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix) Spec.MlDsa.mlDsa65))
+          (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix) Spec.MlDsa.mlDsa65 .matrix))
       verified := detVerified (q := .matrix) (msgCall_verified (.inr (.inl rfl)) (Message.signMessage_verified (.inr (.inl rfl)) (by decide)
         Message.signPrepared65Fn _ (Message.matrixSignMessage_sat (.inr (.inl rfl)))) (by lit_decide) _) (detPreparedSat (.inr (.inl rfl))) }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -1318,7 +1318,7 @@ theorem preparedSignMessageDeterministic87_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.matrixSignMessageDeterministic87Api) {
       code := .seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup)
         (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core")
-          (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix) Spec.MlDsa.mlDsa87))
+          (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix) Spec.MlDsa.mlDsa87 .matrix))
       verified := detVerified (q := .matrix) (msgCall_verified (.inr (.inr rfl)) (Message.signMessage_verified (.inr (.inr rfl)) (by decide)
         Message.signPrepared87Fn _ (Message.matrixSignMessage_sat (.inr (.inr rfl)))) (by lit_decide) _) (detPreparedSat (.inr (.inr rfl))) }
     96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,

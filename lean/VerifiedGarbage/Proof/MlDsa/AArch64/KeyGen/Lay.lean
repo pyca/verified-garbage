@@ -30,7 +30,7 @@ into them, for any parameter set, which `lay` proves from the offsets by
 namespace VG.Proof.MlDsa.AArch64.KeyGen
 
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
-open VG.Spec.MlDsa (Params scratchWords keyGenScratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params keyGenScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The parameter sets -/
@@ -48,12 +48,6 @@ structure PFacts (p : Params) : Prop where
 theorem pfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : PFacts p := by
   rcases hp with rfl | rfl | rfl <;>
     exact ⟨by simp, by decide, by decide, by decide, by decide, by decide, by decide⟩
-
-/-- The size of signing's and verification's `scratch`, in bytes. -/
-abbrev scrLen (p : Params) : Nat := scratchWords p * 8
-
-theorem scr_eq (p : Params) : scrLen p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 18) := by
-  simp only [scrLen, scratchWords]; omega_using []
 
 /-- The size of `scratch`, in bytes. -/
 abbrev kgLen (p : Params) : Nat := keyGenScratchWords p * 8

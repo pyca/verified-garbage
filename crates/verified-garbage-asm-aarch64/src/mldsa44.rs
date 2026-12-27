@@ -609,7 +609,12 @@ pub const VG_MLDSA44_SIGN_PREPARED_MATRIX_SHA3_FEATURES: verified_garbage_cpu::F
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix_sha3(sk: *const [u64; 2888], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd28a0005,0xf9450006,0x9b057cc6,0x91290005
+cbnz x6, 20f
+.inst 0xd2800000
+b 21f
+20:
 bl {vg_mldsa44_sign_with_cache_sha3}
+21:
 .inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
 .inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
@@ -692,7 +697,12 @@ pub const VG_MLDSA44_SIGN_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix_x2_sha3(sk: *const [u64; 2888], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd28a0005,0xf9450006,0x9b057cc6,0x91290005
+cbnz x6, 20f
+.inst 0xd2800000
+b 21f
+20:
 bl {vg_mldsa44_sign_with_cache_x2_sha3}
+21:
 .inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
 .inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
@@ -767,7 +777,12 @@ bl {vg_mldsa44_sign_with_cache}
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix(sk: *const [u64; 2888], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd28a0005,0xf9450006,0x9b057cc6,0x91290005
+cbnz x6, 20f
+.inst 0xd2800000
+b 21f
+20:
 bl {vg_mldsa44_sign_with_cache}
+21:
 .inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
 .inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405

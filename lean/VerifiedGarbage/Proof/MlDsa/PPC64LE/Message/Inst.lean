@@ -101,7 +101,7 @@ its contract with `S` bytes of stack. -/
 theorem signMessage_verified {p : Params} {q : KeyForm} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {S : Nat}
     (h48 : 48 ≤ S) {f : Prog isa} (hf : Callee f (fun stk => signK p q PPC64LE.abi stk) S) (n : String)
     (hsat : ∃ s, (msgSK p q PPC64LE.abi S).pre s) :
-    Verified PPC64LE.target (signMessage n f p) (msgSK p q PPC64LE.abi S) := by
+    Verified PPC64LE.target (signMessage n f p q) (msgSK p q PPC64LE.abi S) := by
   have hF := mfacts hp3
   obtain ⟨k, rfl⟩ : ∃ k, S = k + 1 := ⟨S - 1, by omega_using [h48]⟩
   refine ⟨fun s hs => signMessage_wp hF h48 hf (Nat.le_refl _) (mspre_of hs),

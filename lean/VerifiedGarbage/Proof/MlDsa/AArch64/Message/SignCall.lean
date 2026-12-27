@@ -257,8 +257,8 @@ end
 /-!
 # ML-DSA on AArch64, `sign_message`: the call of the signing function on `μ`
 
-Untrusted: everything here is checked by Lean. The first `scratchWords p`
-words of `scratch` it is given (`sScr`), the arguments of the call on the
+Untrusted: everything here is checked by Lean. The working space of
+`scratch` it is given (`rFn`), the arguments of the call on the
 key, `μ` at `X + 840`, `rnd` and `sig` (`signArgs`), and where `μ` lies
 in `scratch` (`mu_sScr`, `mu_within`, `mu_nowrap`).
 -/
@@ -273,15 +273,20 @@ open VG.Proof.MlKem.AArch64 (Only)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
+open VG.Impl.MlDsa (KeyForm signWords)
+
 /-- The size of the working space of the signing function on `μ`. -/
-abbrev sScr (p : Params) : Nat := scratchWords p * 8
+abbrev sScr (p : Params) (key : KeyForm) : Nat := signWords p key * 8
 
 /-- The size of the working space of the verification function on `μ`. -/
 abbrev vScr (p : Params) : Nat := verifyScratchWords p * 8
 
 /-- The arguments of the call of the signing function on `μ`. -/
 abbrev signArgs : List (Reg × Arg) := [(.x0, .slot fKey), (.x1, .off oMU), (.x2, .slot fRnd), (.x3, .slot fSig),
-  (.x4, .slot fScr)]
+  (.x4, .off oFn)]
+
+/-- The working space of the signing function on `μ`: after the 1 KiB. -/
+abbrev rFn (p : Params) (key : KeyForm) (s : State) : Region := ⟨(slay p s).X + BitVec.ofNat 64 1024, sScr p key⟩
 
 section
 variable {p : Params} {s : State}
@@ -290,28 +295,24 @@ theorem gpr_ce (t : State) {r : Reg} {rd wr : List Region} (h : r ∉ linkRegs :
     (t.callEntry.withRegions rd wr).gpr r = t.gpr r := by
   rw [State.withRegions_gpr, State.callEntry_gpr _ h]
 
-/-- The working space of the signing function on `μ`: the start of `scratch`. -/
-theorem sScr_sub (p : Params) (s : State) :
-    Region.Sub ⟨s.gpr .x7, sScr p⟩ ⟨s.gpr .x7, mScrLen p⟩ :=
-  Region.sub_prefix (by rw [mScr_eq]; simp only [sScr, oE]; omega_arith)
+theorem rFn_within (p : Params) (key : KeyForm) (s : State) : Within (rFn p key s) ⟨s.gpr .x7, mScrLen p key⟩ :=
+  ⟨1024, by show s.gpr .x7 + BitVec.ofNat 64 0 + _ = _; rw [add_add],
+    by simp only [sScr, mScrLen]; omega_arith⟩
 
 /-- The saves are apart from it. -/
-theorem sv_sScr {p : Params} (hp : p ∈ params) (s : State) {d n : Nat} (hd : d + n ≤ 88) :
-    Region.Disjoint ⟨(slay p s).X + BitVec.ofNat 64 904 + BitVec.ofNat 64 d, n⟩ ⟨s.gpr .x7, sScr p⟩ := by
-  show Region.Disjoint ⟨s.gpr .x7 + BitVec.ofNat 64 (oE (scratchWords p)) + BitVec.ofNat 64 904 + BitVec.ofNat 64 d, n⟩ _
-  rw [add_add, add_add]
-  have := oE_lt hp
-  exact Offset.disjoint_base _ (by simp only [sScr, oE]; omega_arith) (by omega_arith)
-
-theorem mu_sScr {p : Params} (hp : p ∈ params) (s : State) :
-    Region.Disjoint ⟨(slay p s).MU, 64⟩ ⟨s.gpr .x7, sScr p⟩ := by
-  show Region.Disjoint ⟨s.gpr .x7 + BitVec.ofNat 64 (oE (scratchWords p)) + BitVec.ofNat 64 840, 64⟩ _
+theorem sv_sScr {p : Params} (hp : p ∈ params) (key : KeyForm) (s : State) {d n : Nat} (hd : d + n ≤ 88) :
+    Region.Disjoint ⟨(slay p s).X + BitVec.ofNat 64 904 + BitVec.ofNat 64 d, n⟩ (rFn p key s) := by
   rw [add_add]
-  have := oE_lt hp
-  exact Offset.disjoint_base _ (by simp only [sScr, oE]; omega_arith) (by omega_arith)
+  have := mScr_lt hp key
+  exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by simp only [sScr, mScrLen] at this ⊢; omega_arith)
 
-theorem mu_within (p : Params) (s : State) : Within ⟨(slay p s).MU, 64⟩ ⟨s.gpr .x7, mScrLen p⟩ :=
-  (within_off (slay p s).X (d := 840) (n := 64) (k := 1024) (by omega_arith)).trans (slay_X p s)
+theorem mu_sScr {p : Params} (hp : p ∈ params) (key : KeyForm) (s : State) :
+    Region.Disjoint ⟨(slay p s).MU, 64⟩ (rFn p key s) := by
+  have := mScr_lt hp key
+  exact Offset.disjoint _ (.inl (by decide)) (by decide) (by simp only [sScr, mScrLen] at this ⊢; omega_arith)
+
+theorem mu_within (p : Params) (key : KeyForm) (s : State) : Within ⟨(slay p s).MU, 64⟩ ⟨s.gpr .x7, mScrLen p key⟩ :=
+  (within_off (slay p s).X (d := 840) (n := 64) (k := 1024) (by omega_arith)).trans (slay_X p key s)
 
 theorem mu_nowrap {L : Lay} (hL : L.Ok) : L.MU.toNat + 64 ≤ 2 ^ 64 := by
   have := hL.nX

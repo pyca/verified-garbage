@@ -3661,8 +3661,8 @@ vg_mldsa65_sign:
 	sd ra, 8(sp)
 	sd s0, 0(sp)
 	addi s0, sp, 16
-	lui t2, 11
-	addi t2, t2, -1024
+	lui t2, 10
+	addi t2, t2, -2048
 	add t2, a4, t2
 	sd s5, 0(t2)
 	sd s6, 8(t2)

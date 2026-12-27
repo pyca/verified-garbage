@@ -556,7 +556,7 @@ namespace VG.Proof.MlDsa.Arm.Sign
 open VG VG.Arm VG.Impl.MlDsa.Arm.Sign
 open VG.Proof.MlKem.Arm (Saved SaveInv RestoreInv saveRegs_ok restoreRegs_ok)
 open VG.Proof.MlDsa.Sign
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
@@ -604,7 +604,7 @@ def signC (p : Params) (kf : KeyForm) (W D : Nat) : Contract isa where
 abbrev signK (p : Params) (D : Nat) : Contract isa := signC p .matrix (kWords p) D
 
 /-- The contract of `vg_mldsa*_sign` and `vg_mldsa*_sign_prepared_matrix`. -/
-abbrev signE (p : Params) (kf : KeyForm) (D : Nat) : Contract isa := signC p kf (scratchWords p) D
+abbrev signE (p : Params) (kf : KeyForm) (D : Nat) : Contract isa := signC p kf (signWords p kf) D
 
 /-- The stack an entry uses: its frames (16 bytes), and the core's (28, `signStack`), or that
 of the preparation of the key (44). -/

@@ -113,7 +113,13 @@ vg_mldsa87_sign_message_prepared_matrix_core:
 	mov rcx, QWORD PTR [rsp+24]
 	mov r8, QWORD PTR [rsp+8]
 	mov r9, QWORD PTR [rdi+4896]
+	test r9, r9
+	jne 22f
+	mov eax, 0
+	jmp 23f
+22:
 	call {vg_mldsa87_sign_with_cache}
+23:
 	pop r11
 	pop r11
 	pop r11

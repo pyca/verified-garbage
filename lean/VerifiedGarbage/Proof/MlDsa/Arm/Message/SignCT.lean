@@ -34,7 +34,7 @@ open VG VG.Arm VG.Impl.MlDsa.Arm.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.Arm (push2_frame push2_arg view_gpr below push_eq)
 open VG.Spec.MlDsa
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Spec.Sha3 (bytesAt)
 
 section
@@ -96,12 +96,12 @@ theorem SOk.keyOk {L : Lay} {m : Mem} (h : SOk p kf L m) (hL : L.Ok) {g : Reg �
 /-- The regions the signing function on `μ` is given, as functions of the layout. -/
 abbrev sRd (L : Lay) : List Region :=
   [⟨State.addr L.key, L.keyLen⟩, ⟨L.MU, 64⟩, ⟨State.addr L.rnd, 32⟩, ⟨State.addr L.SP - BitVec.ofNat 64 8, 4⟩]
-abbrev sWr (p : Params) (L : Lay) : List Region := [⟨State.addr L.sig, p.sigLen⟩, ⟨State.addr L.scr, sScr p⟩]
+abbrev sWr (p : Params) (kf : KeyForm) (L : Lay) : List Region := [⟨State.addr L.sig, p.sigLen⟩, ⟨State.addr L.scr, sScr p kf⟩]
 
 /-- The entry state of the signing function on `μ`, from either run. -/
 theorem sView {σ : State} (hp : p ∈ params) (hσ : SPre p kf σ) (h8 : (stackArg σ 0).toNat < 256) {g : Reg → BitVec 32}
     {m₀ : Mem} {t t1 E : State} (hc : Ctx (slay p kf σ) g m₀ t) (f : Moved signArgs t t1)
-    (hE : (pushed [.r12, .lr] t1).callEntry.withRegions (sRd (slay p kf σ)) (sWr p (slay p kf σ)) = E) :
+    (hE : (pushed [.r12, .lr] t1).callEntry.withRegions (sRd (slay p kf σ)) (sWr p kf (slay p kf σ)) = E) :
     E.sp = σ.sp - BitVec.ofNat 32 8 ∧ E.gpr .r0 = σ.gpr .r0 ∧
       E.gpr .r1 = (slay p kf σ).X32 + BitVec.ofNat 32 840 ∧ E.gpr .r2 = stackArg σ 1 ∧ E.gpr .r3 = stackArg σ 2 ∧
       stackArg E 0 = stackArg σ 3 ∧
@@ -145,7 +145,7 @@ theorem signCall_tr {n : String} {c : Prog isa} (hS : SignFn p kf c) (hp : p ∈
   refine RelCT.mono (P := fun a b => ∃ L : Lay, ∃ x y a1 b1, (∃ g₁ g₂ m₁ m₂, L.Ok ∧ signI p kf L m₁ m₂ ∧
       Ctx L g₁ m₁ x ∧ Ctx L g₂ m₂ y ∧ (SOk p kf L m₁ ∧ MuOk L m₁ x) ∧ (SOk p kf L m₂ ∧ MuOk L m₂ y)) ∧
       Moved signArgs x a1 ∧ Moved signArgs y b1 ∧ a = pushed [.r12, .lr] a1 ∧ b = pushed [.r12, .lr] b1)
-    (RelCT.exists_ fun L => RelCT.call hS.ok hS.ct (sRd L) (sWr p L) fun a b h => ?_)
+    (RelCT.exists_ fun L => RelCT.call hS.ok hS.ct (sRd L) (sWr p kf L) fun a b h => ?_)
     (fun a b ⟨a1, b1, ⟨x, y, ⟨L, hp'⟩, f₁, f₂⟩, ea, eb⟩ => ⟨L, x, y, a1, b1, hp', f₁, f₂, push_eq ea, push_eq eb⟩)
     fun _ _ h => h
   obtain ⟨x, y, a1, b1, ⟨g₁, g₂, m₁, m₂, hL, hi, c₁, c₂, ⟨φ₁, μ₁⟩, ⟨φ₂, μ₂⟩⟩, f₁, f₂, rfl, rfl⟩ := h
@@ -163,11 +163,11 @@ theorem signCall_tr {n : String} {c : Prog isa} (hS : SignFn p kf c) (hp : p ∈
   rw [eR b1 hsy] at pre₂
   have hL' := slay_ok hp hσ h8
   have cv : ∀ {t t1 : State} {g m₀}, Ctx (slay p kf σ) g m₀ t → Moved signArgs t t1 →
-      Covers (sRd (slay p kf σ) ++ sWr p (slay p kf σ)) ((pushed [.r12, .lr] t1).rd ++ (pushed [.r12, .lr] t1).wr) ∧
-        Covers (sWr p (slay p kf σ)) (pushed [.r12, .lr] t1).wr := fun {t t1 _ _} hc f => by
+      Covers (sRd (slay p kf σ) ++ sWr p kf (slay p kf σ)) ((pushed [.r12, .lr] t1).rd ++ (pushed [.r12, .lr] t1).wr) ∧
+        Covers (sWr p kf (slay p kf σ)) (pushed [.r12, .lr] t1).wr := fun {t t1 _ _} hc f => by
     have ht : t1.sp = σ.sp := f.2.sp.trans hc.sp
     have h8' : 8 ≤ t1.sp.toNat := by rw [ht]; have := hσ.sp; omega_using [this]
-    have := cov_pushed h8' (rd := signRd p kf σ) (wr := signWr p σ) (fun r hr => by
+    have := cov_pushed h8' (rd := signRd p kf σ) (wr := signWr p kf σ) (fun r hr => by
         rw [f.2.rd, f.2.wr, hc.rd, hc.wr]
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl
@@ -182,8 +182,8 @@ theorem signCall_tr {n : String} {c : Prog isa} (hS : SignFn p kf c) (hp : p ∈
         · exact ⟨_, hL'.inSC, within_base _ (by simp only [slay]; rw [mScr_eq]; simp only [sScr, oE]; omega_using [])⟩)
     rwa [eR t1 ht] at this
   refine ⟨pre₁, pre₂, ?_, (cv c₁ f₁).1, (cv c₁ f₁).2, (cv c₂ f₂).1, (cv c₂ f₂).2⟩
-  generalize hE₁ : (pushed [.r12, .lr] a1).callEntry.withRegions (sRd (slay p kf σ)) (sWr p (slay p kf σ)) = E₁
-  generalize hE₂ : (pushed [.r12, .lr] b1).callEntry.withRegions (sRd (slay p kf σ)) (sWr p (slay p kf σ)) = E₂
+  generalize hE₁ : (pushed [.r12, .lr] a1).callEntry.withRegions (sRd (slay p kf σ)) (sWr p kf (slay p kf σ)) = E₁
+  generalize hE₂ : (pushed [.r12, .lr] b1).callEntry.withRegions (sRd (slay p kf σ)) (sWr p kf (slay p kf σ)) = E₂
   obtain ⟨s₁, x0, x1, x2, x3, x4, kb₁, u₁, r₁, v₁⟩ := sView hp hσ h8 c₁ f₁ hE₁
   obtain ⟨s₂, y0, y1, y2, y3, y4, kb₂, u₂, r₂, v₂⟩ := sView hp hσ h8 c₂ f₂ hE₂
   simp only [Sign.signE, Sign.signC]
@@ -335,12 +335,12 @@ theorem mov2_taint : (VG.Arm.taint.check (Taint.ofRegs []) (.block [.mov .r0 (.i
 theorem leave_taint : (VG.Arm.taint.check (Taint.ofRegs [.r7]) (.block leave) (.block [])).isSome = true := by
   rfl
 
-theorem enterS_taint (p : Params) :
-    (VG.Arm.taint.check (argTaint [] 16) (.block (enter 12 (scratchWords p) signLoads)) (.block [])).isSome = true := by
+theorem enterS_taint (p : Params) (kf : KeyForm) :
+    (VG.Arm.taint.check (argTaint [] 16) (.block (enter 12 (signWords p kf) signLoads)) (.block [])).isSome = true := by
   rfl
 
 theorem signMessage_ct {n : String} {c : Prog isa} (hS : SignFn p kf c) (hp : p ∈ params) :
-    ConstantTime isa (SPre p kf) (SPub p kf) (signMessage n c p) := by
+    ConstantTime isa (SPre p kf) (SPub p kf) (signMessage n c p kf) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
   have e0 : (fun s₁ s₂ => SPre p kf s₁ ∧ SPre p kf s₂ ∧ SPub p kf s₁ s₂) =
       Ghost (SP2 p kf) (fun x a => a = x) := by
@@ -365,13 +365,13 @@ theorem signMessage_ct {n : String} {c : Prog isa} (hS : SignFn p kf c) (hp : p 
     let A : State → State → Prop := fun x a => AChk x a ∧ isa.eval .ne a = some false
     let B : State → State → Prop := fun x t => (stackArg x 0).toNat < 256 ∧
       ∃ a : State, a.mem = x.mem ∧ Ctx (slay p kf x) a.gpr a.mem t
-    have hent := ghost_step (P := SP2 p kf) (A := A) (B := B) (c := .block (enter 12 (scratchWords p) signLoads))
+    have hent := ghost_step (P := SP2 p kf) (A := A) (B := B) (c := .block (enter 12 (signWords p kf) signLoads))
       (argRel [] 16 (fun a b ⟨x, y, hxy, f₁, f₂⟩ =>
         sAgree hxy.1 hxy.2.1 hxy.2.2 ⟨f₁.1.1.sp, f₁.1.1.wr, f₁.1.1.mem⟩
-          ⟨f₂.1.1.sp, f₂.1.1.wr, f₂.1.1.mem⟩ (Nat.le_refl _)) (enterS_taint p))
+          ⟨f₂.1.1.sp, f₂.1.1.wr, f₂.1.1.mem⟩ (Nat.le_refl _)) (enterS_taint p kf))
       fun x y a b hxy fa fb => by
         have en : ∀ (x' a' : State), SPre p kf x' → A x' a' →
-            WP isa (.block (enter 12 (scratchWords p) signLoads)) a' (B x') := fun x' a' hx ⟨⟨o, e⟩, ef⟩ => by
+            WP isa (.block (enter 12 (signWords p kf) signLoads)) a' (B x') := fun x' a' hx ⟨⟨o, e⟩, ef⟩ => by
           have h8 : (stackArg x' 0).toNat < 256 := by
             rw [e] at ef; simpa using ef
           have h := hx

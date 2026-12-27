@@ -19,6 +19,11 @@ inductive KeyForm
   | matrix
   deriving DecidableEq
 
+/-- The words of working space of signing with a key of a form. -/
+def signWords (p : Params) : KeyForm → Nat
+  | .encoded => Spec.MlDsa.scratchWords p
+  | .matrix => Spec.MlDsa.scratchWords p
+
 /-- Which key is prepared: a verifying (public) key or a signing (private) key. -/
 inductive KeyKind
   | verifying

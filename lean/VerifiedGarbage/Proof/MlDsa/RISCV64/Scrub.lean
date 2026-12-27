@@ -707,7 +707,7 @@ theorem verifyPrepared44Fn :
 theorem signMessagePrepared44_verified :
     Verified RISCV64.target
       (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core")
-        (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44)
+        (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44 .matrix)
       (matrixSignMessageContract mlDsa44 RISCV64.abi 1168) :=
   signMessage_verified (.inl rfl) (q := .matrix) (by decide) signPrepared44Fn _
     ⟨mspSat _ _, mspSat_pre (.inl rfl) (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩
@@ -731,7 +731,7 @@ theorem verifyPrepared65Fn :
 theorem signMessagePrepared65_verified :
     Verified RISCV64.target
       (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core")
-        (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65)
+        (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65 .matrix)
       (matrixSignMessageContract mlDsa65 RISCV64.abi 1168) :=
   signMessage_verified (.inr (.inl rfl)) (q := .matrix) (by decide) signPrepared65Fn _
     ⟨mspSat _ _, mspSat_pre (.inr (.inl rfl)) (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩
@@ -755,7 +755,7 @@ theorem verifyPrepared87Fn :
 theorem signMessagePrepared87_verified :
     Verified RISCV64.target
       (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core")
-        (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87)
+        (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87 .matrix)
       (matrixSignMessageContract mlDsa87 RISCV64.abi 1168) :=
   signMessage_verified (.inr (.inr rfl)) (q := .matrix) (by decide) signPrepared87Fn _
     ⟨mspSat _ _, mspSat_pre (.inr (.inr rfl)) (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩
@@ -1327,7 +1327,7 @@ theorem preparedSignMessage44_scrubbed :
   framedScrubbedAll (api := (matrixSignMessageApi mlDsa44 "mldsa44" "ML-DSA-44")) (W := 1184)
     { code := Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_message_prepared_matrix_core"
         (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core")
-          (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44)
+          (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44 .matrix)
       verified := msgCallPrepared_verified Proof.MlDsa.RISCV64.Message.signMessagePrepared44_verified
         (by lit_decide) ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1184 (.inl rfl)
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _ }
@@ -1410,7 +1410,7 @@ theorem preparedSignMessage65_scrubbed :
   framedScrubbedAll (api := (matrixSignMessageApi mlDsa65 "mldsa65" "ML-DSA-65")) (W := 1184)
     { code := Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_message_prepared_matrix_core"
         (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core")
-          (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65)
+          (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65 .matrix)
       verified := msgCallPrepared_verified Proof.MlDsa.RISCV64.Message.signMessagePrepared65_verified
         (by lit_decide) ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1184 (.inr (.inl rfl))
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _ }
@@ -1493,7 +1493,7 @@ theorem preparedSignMessage87_scrubbed :
   framedScrubbedAll (api := (matrixSignMessageApi mlDsa87 "mldsa87" "ML-DSA-87")) (W := 1184)
     { code := Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_message_prepared_matrix_core"
         (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core")
-          (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87)
+          (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87 .matrix)
       verified := msgCallPrepared_verified Proof.MlDsa.RISCV64.Message.signMessagePrepared87_verified
         (by lit_decide) ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1184 (.inr (.inr rfl))
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _ }
@@ -1683,7 +1683,7 @@ theorem preparedSignMessageDeterministic44_scrubbed :
     { code := .seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
         (Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_message_prepared_matrix_core"
           (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core")
-            (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44))
+            (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44 .matrix))
       verified := detPreparedVerified (msgCallPrepared_verified Proof.MlDsa.RISCV64.Message.signMessagePrepared44_verified (by lit_decide)
           ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1184 (.inl rfl) (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _)
         (detPreparedSat (.inl rfl)) }
@@ -1710,7 +1710,7 @@ theorem preparedSignMessageDeterministic65_scrubbed :
     { code := .seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
         (Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_message_prepared_matrix_core"
           (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core")
-            (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65))
+            (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65 .matrix))
       verified := detPreparedVerified (msgCallPrepared_verified Proof.MlDsa.RISCV64.Message.signMessagePrepared65_verified (by lit_decide)
           ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1184 (.inr (.inl rfl))
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _)
@@ -1738,7 +1738,7 @@ theorem preparedSignMessageDeterministic87_scrubbed :
     { code := .seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
         (Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_message_prepared_matrix_core"
           (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core")
-            (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87))
+            (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87 .matrix))
       verified := detPreparedVerified (msgCallPrepared_verified Proof.MlDsa.RISCV64.Message.signMessagePrepared87_verified (by lit_decide)
           ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1184 (.inr (.inr rfl))
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _)

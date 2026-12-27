@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlKem.X86.Basic
 public import VerifiedGarbage.Impl.Sha3.X86.Stream
+public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Spec.MlDsa.Contract
 
 /-!
@@ -43,6 +44,7 @@ namespace VG.Impl.MlDsa.X86.Message
 open VG.X86
 open VG.Impl.MlKem.X86 (at_ leaf callWith callRet)
 open VG.Spec.MlDsa (Params)
+open VG.Impl.MlDsa (KeyForm signWords)
 
 /-- Where the 1 KiB starts in `scratch`: after the working space of the
 functions on `μ`, of `W` words. -/
@@ -135,11 +137,11 @@ def top (ent rest : Prog isa) : Prog isa :=
   leaf (.seq (.block [.mov .eax (.mem (argAt 4)), .alu .cmp .eax (.imm 256)])
     (.ite .ae (.block [.mov .eax (.imm 2)]) (.seq ent rest)))
 
-/-- `vg_mldsa*_sign_message` for the parameter set `p`, calling the signing
-function on `μ` `f`, named `n`. -/
-def signMessage (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top (enter 7 (Spec.MlDsa.scratchWords p))
-    (.seq (muHash 7 (Spec.MlDsa.scratchWords p) (.argOff 0 64))
+/-- `vg_mldsa*_sign_message` for the parameter set `p`, with a key of the form
+`key`, calling the signing function on `μ` `f`, named `n`. -/
+def signMessage (n : String) (f : Prog isa) (p : Params) (key : KeyForm := .encoded) : Prog isa :=
+  top (enter 7 (signWords p key))
+    (.seq (muHash 7 (signWords p key) (.argOff 0 64))
       (.seq (.block (setArgs [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6), (.edi, .arg 7)]))
         (callRet rs5 n f)))
 

@@ -53,7 +53,7 @@ theorem det_apply {k : KeyArr} {L W : Nat} {α : Type} (f : Curry ((detSig k L W
 
 /-- A state satisfying the deterministic contract's precondition: the table
 of zero bytes at `0x90000`. -/
-def detSat (p : Params) : State where
+def detSat (p : Params) (key : Impl.MlDsa.KeyForm := .encoded) : State where
   gpr r := match r with
     | .rdi => 0x1000 | .rsi => 0x3000 | .rcx => 0x3100 | .r9 => 0x4000 | .rsp => 0x80000
     | _ => 0
@@ -63,7 +63,7 @@ def detSat (p : Params) : State where
   of := none
   mem a := if a = 0x8000A then 0x01 else 0
   rd := [⟨0x1000, p.skLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x80008, 8⟩, ⟨0x90000, 8 * 4⟩]
-  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
+  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p key⟩]
   syms _ := 0x90000
 
 /-- What the table of zero bytes adds to a precondition, in a state that
@@ -288,8 +288,8 @@ theorem detMatrix_sat {p : Params} (hp : p ∈ params) {st : Nat} (hst : st = 30
     have hf : (0x100000 : Addr).toNat + matrixKeyBytes p p.skLen ≤ 2 ^ 64 := by
       have : matrixKeyBytes p p.skLen < 0x100000 := hsz
       simp only [BitVec.reduceToNat]; omega_using [this]
-    let st : State := { detSat p with
-      mem := secretMem p (detSat p).mem 0x100000
+    let st : State := { detSat p .matrix with
+      mem := secretMem p (detSat p .matrix).mem 0x100000
       gpr := fun r => match r with
         | .rdi => 0x100000 | .rsi => 0x3000 | .rcx => 0x3100 | .r9 => 0x4000 | .rsp => 0x80000
         | _ => 0
@@ -303,7 +303,7 @@ theorem detMatrix_sat {p : Params} (hp : p ∈ params) {st : Nat} (hst : st = 30
       have hi32 : i < 32 := hi
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]; omega_using [hi32]
     · intro r hr
-      change r ∈ ([⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩] : List Region) at hr
+      change r ∈ ([⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p .matrix⟩] : List Region) at hr
       simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp hr
       rcases hp with rfl | rfl | rfl
       all_goals rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)

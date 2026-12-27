@@ -152,11 +152,11 @@ def detMemS : Mem := fun a =>
 /-- A state satisfying the deterministic contract: the table at `0x4000`. -/
 def detSatSt (p : Params) : State :=
   { Proof.MlKem.X86.satState detMemS [⟨0, p.skLen⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x4000, 8 * 4⟩]
-    [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 28⟩] with syms := fun _ => 0x4000 }
+    [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p .encoded⟩, ⟨0x5004, 28⟩] with syms := fun _ => 0x4000 }
 
 theorem detSat_strip (p : Params) : stripConsts K0 (detSatSt p) =
     { Proof.MlKem.X86.satState detMemS [⟨0, p.skLen⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩]
-      [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 28⟩] with syms := fun _ => 0x4000 } := rfl
+      [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p .encoded⟩, ⟨0x5004, 28⟩] with syms := fun _ => 0x4000 } := rfl
 
 theorem detMemS_zero (i : Nat) (hi : i < 32) : detMemS (0x4000 + BitVec.ofNat 64 i) = 0 := by
   have e : ∀ c : Addr, 0x4020 ≤ c.toNat → ¬ ((0x4000 : Addr) + BitVec.ofNat 64 i = c) := fun c hc h => by
@@ -195,7 +195,7 @@ theorem detPreparedSat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = m
     secretMem_holds (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_left (by decide)) (Message.keys_fit hp3).1)
   let S : State := { Proof.MlKem.X86.satState (detMemSM p)
     [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x4000, 8 * 4⟩]
-    [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 28⟩] with syms := fun _ => 0x4000 }
+    [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p .matrix⟩, ⟨0x5004, 28⟩] with syms := fun _ => 0x4000 }
   have hz : ∀ i < 32, S.mem (0x4000 + BitVec.ofNat 64 i) = 0 := fun i hi => by
     have hne : ¬ ((0x4000 : Addr) + BitVec.ofNat 64 i = 0x5006) := fun e => by
       have := congrArg BitVec.toNat e
@@ -374,7 +374,7 @@ theorem preparedSignMessageDeterministic_scrubbed (name : String) :
   verifiedScrubbedAll (api := matrixSignMessageDeterministicApi p module name)
     { code := Impl.MlDsa.X86.Deterministic.wrap (Impl.MlDsa.X86.Fn.preparedMessageCoreName module)
         (Impl.MlDsa.X86.Message.signMessage (Impl.MlDsa.X86.Sign.preparedEntryName module)
-          (Impl.MlDsa.X86.Sign.signPreparedOf p module) p)
+          (Impl.MlDsa.X86.Sign.signPreparedOf p module) p .matrix)
       verified := detPreparedVerified h.params (preparedSignMessage_verified h)
         (Message.signMessage_nosp p (signPreparedFn h).nosp) (of_scrubFSide (preparedSignMessage_side h)).1 _
       spSafe := NoSp.spSafe (Det.wrap_noSp (Message.signMessage_nosp p (signPreparedFn h).nosp)) }

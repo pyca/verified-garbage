@@ -78,13 +78,13 @@ open VG.Proof.Sha3.RISCV64.Pieces (Kept PieceOk KEnv kW hash_ok)
 open VG.Proof.MlDsa.RISCV64.KeyGen (Callee)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 
 /-! ## The parameter sets -/
 
 /-- What the proofs need of the parameter set. -/
 structure MFacts (p : Params) : Prop where
-  e : oE (scratchWords p) + 1024 < 2 ^ 31 - 2048
+  e : ∀ q, oE (signWords p q) + 1024 < 2 ^ 31 - 2048
   ev : oE (verifyScratchWords p) + 1024 < 2 ^ 31 - 2048
   sk : 128 ≤ p.skLen
   pk1 : 1024 ≤ p.pkLen
@@ -95,7 +95,7 @@ structure MFacts (p : Params) : Prop where
   ppk : matrixKeyBytes p p.pkLen < 2 ^ 31
 
 theorem mfacts {p : Params} (h : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : MFacts p := by
-  rcases h with rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide,
+  rcases h with rfl | rfl | rfl <;> exact ⟨fun q => by cases q <;> decide, by decide, by decide, by decide, by decide, by decide, by decide,
     by decide, by decide⟩
 
 /-- The key's length, in either form. -/
@@ -131,8 +131,8 @@ theorem pkE_sub {p : Params} (hF : MFacts p) (q : KeyForm) (x : State) :
     (by have := (pkL hF q).1; omega_using [this])
   rwa [BitVec.add_zero] at e
 
-theorem msw (p : Params) : messageScratchWords p * 8 = oE (scratchWords p) + 1024 := by
-  simp only [messageScratchWords, oE]; omega_arith
+theorem msw (p : Params) (q : KeyForm) : (signWords p q + 128) * 8 = oE (signWords p q) + 1024 := by
+  simp only [oE]; omega_arith
 
 theorem vsw (p : Params) : verifyMessageScratchWords p * 8 = oE (verifyScratchWords p) + 1024 := by
   simp only [verifyMessageScratchWords, oE]; omega_arith
@@ -197,75 +197,75 @@ end
 /-! ## The invariant -/
 
 /-- What the registers hold: the arguments, and `E`. -/
-def signV (p : Params) (s : State) : Reg → BitVec 64
+def signV (p : Params) (q : KeyForm) (s : State) : Reg → BitVec 64
   | .s9 => s.gpr .a0 | .s1 => s.gpr .a1 | .s2 => s.gpr .a2 | .s3 => s.gpr .a3 | .s4 => s.gpr .a4
-  | .s5 => s.gpr .a5 | .s6 => s.gpr .a6 | .s7 => s.gpr .a7 | .s8 => eAt (scratchWords p) (s.gpr .a7) | _ => 0
+  | .s5 => s.gpr .a5 | .s6 => s.gpr .a6 | .s7 => s.gpr .a7 | .s8 => eAt (signWords p q) (s.gpr .a7) | _ => 0
 
 /-- What the body may write. -/
-abbrev sW (p : Params) (STK : Nat) (s : State) : List Region := [scrR p s, sigR p s, below s.sp STK]
+abbrev sW (p : Params) (q : KeyForm) (STK : Nat) (s : State) : List Region := [scrR p s q, sigR p s, below s.sp STK]
 
-abbrev SInv (p : Params) (STK : Nat) (s : State) : State → Prop :=
-  Inv s (eAt (scratchWords p) (s.gpr .a7)) oSV signRegs (signV p s) (sW p STK s)
+abbrev SInv (p : Params) (q : KeyForm) (STK : Nat) (s : State) : State → Prop :=
+  Inv s (eAt (signWords p q) (s.gpr .a7)) oSV signRegs (signV p q s) (sW p q STK s)
 
 theorem signRegs_pres : ∀ r ∈ signRegs, r ∈ preserved := by decide
 
 section
 variable {p : Params} {q : KeyForm} {STK : Nat} {s : State} (hF : MFacts p) (hp : MSPre p q STK s) (h48 : 1168 ≤ STK)
 
-theorem s_e {t : State} (h : SInv p STK s t) : t.gpr .s8 = eAt (scratchWords p) (s.gpr .a7) := h.regs _ (by decide)
+theorem s_e {t : State} (h : SInv p q STK s t) : t.gpr .s8 = eAt (signWords p q) (s.gpr .a7) := h.regs _ (by decide)
 
 /-- The slots, in `scratch` and apart from what the body writes there. -/
-theorem slot_sub : Region.Sub (slotArea (eAt (scratchWords p) (s.gpr .a7)) oSV signRegs) (scrR p s) := e_sub (by decide)
+theorem slot_sub : Region.Sub (slotArea (eAt (signWords p q) (s.gpr .a7)) oSV signRegs) (scrR p s q) := e_sub (by decide)
 
 theorem slot_e {d n : Nat} (h : d + n ≤ oSV ∨ oSV + 80 ≤ d) (h₁ : d + n ≤ 1024) :
-    (slotArea (eAt (scratchWords p) (s.gpr .a7)) oSV signRegs).Disjoint ⟨eAt (scratchWords p) (s.gpr .a7) + BitVec.ofNat 64 d, n⟩ :=
+    (slotArea (eAt (signWords p q) (s.gpr .a7)) oSV signRegs).Disjoint ⟨eAt (signWords p q) (s.gpr .a7) + BitVec.ofNat 64 d, n⟩ :=
   e_e (h.symm.imp id id) (by decide) h₁
 
 include hF in
-theorem slot_w : (slotArea (eAt (scratchWords p) (s.gpr .a7)) oSV signRegs).Disjoint ⟨s.gpr .a7, scratchWords p * 8⟩ :=
-  (e_w hF.e (by decide)).symm
+theorem slot_w : (slotArea (eAt (signWords p q) (s.gpr .a7)) oSV signRegs).Disjoint ⟨s.gpr .a7, signWords p q * 8⟩ :=
+  (e_w (hF.e q) (by decide)).symm
 
 include hp in
-theorem slot_g : (slotArea (eAt (scratchWords p) (s.gpr .a7)) oSV signRegs).Disjoint (sigR p s) :=
+theorem slot_g : (slotArea (eAt (signWords p q) (s.gpr .a7)) oSV signRegs).Disjoint (sigR p s) :=
   hp.gc.symm.sub_left slot_sub
 
 include hp h48 in
 theorem below48 : Region.Sub (below s.sp 1168) (below s.sp STK) := below_sub h48 (by have := hp.stk; omega_arith)
 
 include hp h48 in
-theorem slot_b : (slotArea (eAt (scratchWords p) (s.gpr .a7)) oSV signRegs).Disjoint (below s.sp 1168) :=
+theorem slot_b : (slotArea (eAt (signWords p q) (s.gpr .a7)) oSV signRegs).Disjoint (below s.sp 1168) :=
   (hp.bx.symm.sub_left slot_sub).sub_right (below48 hp h48)
 
 include hF hp in
 theorem e_in {t : State} (hw : t.wr = s.wr) {d n : Nat} (h : d + n ≤ 1024) :
-    InRegions t.wr (eAt (scratchWords p) (s.gpr .a7) + BitVec.ofNat 64 d) n := by
+    InRegions t.wr (eAt (signWords p q) (s.gpr .a7) + BitVec.ofNat 64 d) n := by
   rw [hw, hp.wr, e_add]
   exact in_base (List.mem_cons_of_mem _ List.mem_cons_self) (by rw [msw]; omega_arith)
-    (by have := hF.e; omega_arith)
+    (by have := (hF.e q); omega_arith)
 
 include hp in
 /-- A region of the 1 KiB, writable. -/
 theorem e_cov {t : State} (hw : t.wr = s.wr) {d n : Nat} (h : d + n ≤ 1024) :
-    RISCV64.Covers [⟨eAt (scratchWords p) (s.gpr .a7) + BitVec.ofNat 64 d, n⟩] t.wr := by
+    RISCV64.Covers [⟨eAt (signWords p q) (s.gpr .a7) + BitVec.ofNat 64 d, n⟩] t.wr := by
   rw [hw, hp.wr]
   refine Covers.of_sub fun r hr => ?_
   rw [List.mem_singleton.mp hr]
-  exact ⟨scrR p s, List.mem_cons_of_mem _ List.mem_cons_self, oE (scratchWords p) + d, e_add _ _ _, by
+  exact ⟨scrR p s q, List.mem_cons_of_mem _ List.mem_cons_self, oE (signWords p q) + d, e_add _ _ _, by
     simp only [msw]; omega_arith⟩
 
 include hp in
 theorem e_cov0 {t : State} (hw : t.wr = s.wr) {n : Nat} (h : n ≤ 1024) :
-    RISCV64.Covers [⟨eAt (scratchWords p) (s.gpr .a7), n⟩] t.wr := by
+    RISCV64.Covers [⟨eAt (signWords p q) (s.gpr .a7), n⟩] t.wr := by
   have := e_cov hp hw (d := 0) (n := n) (by omega_arith)
   rwa [BitVec.add_zero] at this
 
 theorem slot_e0 {n : Nat} (h : n ≤ oSV) :
-    (slotArea (eAt (scratchWords p) (s.gpr .a7)) oSV signRegs).Disjoint ⟨eAt (scratchWords p) (s.gpr .a7), n⟩ :=
+    (slotArea (eAt (signWords p q) (s.gpr .a7)) oSV signRegs).Disjoint ⟨eAt (signWords p q) (s.gpr .a7), n⟩ :=
   (e_e0 h (by decide)).symm
 
 /-- The inputs, while the body runs: none of them is in `sW`. -/
-theorem s_keep {t : State} (h : SInv p STK s t) {R : Region} (hn : R.len < 2 ^ 64)
-    (hg : R.Disjoint (sigR p s)) (hc : R.Disjoint (scrR p s)) (hb : (below s.sp STK).Disjoint R) :
+theorem s_keep {t : State} (h : SInv p q STK s t) {R : Region} (hn : R.len < 2 ^ 64)
+    (hg : R.Disjoint (sigR p s)) (hc : R.Disjoint (scrR p s q)) (hb : (below s.sp STK).Disjoint R) :
     bytesAt t.mem R.base R.len = bytesAt s.mem R.base R.len := by
   refine Proof.Sha3.RISCV64.Pieces.bytes_keep h.frame hn fun r hr => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -279,9 +279,9 @@ end
 /-! ## The setup -/
 
 /-- After the setup: the invariant, and `0 ‖ ctx_len` at `oHdr(E)`. -/
-structure MS1 (p : Params) (STK : Nat) (s t : State) : Prop where
-  inv : SInv p STK s t
-  hdr : bytesAt t.mem (eAt (scratchWords p) (s.gpr .a7) + BitVec.ofNat 64 oHdr) 2 = [0, BitVec.ofNat 8 (s.gpr .a4).toNat]
+structure MS1 (p : Params) (q : KeyForm) (STK : Nat) (s t : State) : Prop where
+  inv : SInv p q STK s t
+  hdr : bytesAt t.mem (eAt (signWords p q) (s.gpr .a7) + BitVec.ofNat 64 oHdr) 2 = [0, BitVec.ofNat 8 (s.gpr .a4).toNat]
 
 /-- `E` into `t2`, from `scratch` in `sr`. -/
 theorem base_ok {W : Nat} (hW : oE W + 1024 < 2 ^ 31 - 2048) {sr : Reg} (hsr : sr ≠ .t2) (u : State) :
@@ -296,31 +296,31 @@ theorem base_ok {W : Nat} (hW : oE W + 1024 < 2 ^ 31 - 2048) {sr : Reg} (hsr : s
 theorem signSetup_ok {p : Params} {q : KeyForm} {STK : Nat} {s u : State} (hF : MFacts p) (hp : MSPre p q STK s)
     (hu : ∀ r, r ≠ .t1 → u.gpr r = s.gpr r) (hrd : u.rd = s.rd) (hwr : u.wr = s.wr) (hsp : u.sp = s.sp)
     (hlr : u.gpr .ra = s.gpr .ra) (hm : u.mem = s.mem) :
-    WP isa (.block (enter .a7 (scratchWords p) signRegs signMs)) u (MS1 p STK s) := by
+    WP isa (.block (enter .a7 (signWords p q) signRegs signMs)) u (MS1 p q STK s) := by
   unfold enter
-  refine WP.block_append_iff.mpr (WP.mono (base_ok hF.e (by decide) u) fun u₁ ⟨h₁, l₁⟩ => ?_)
+  refine WP.block_append_iff.mpr (WP.mono (base_ok (hF.e q) (by decide) u) fun u₁ ⟨h₁, l₁⟩ => ?_)
   obtain g10 : u.gpr .a7 = s.gpr .a7 := hu _ (by decide)
   rw [g10] at h₁
   obtain hw₁ : u₁.wr = s.wr := h₁.wr.trans hwr
-  refine setup_ok (v := signV p s) (W := sW p STK s) (by rw [h₁.gpr]; exact e_al hp.alx hp.fx) (by decide) (by decide)
+  refine setup_ok (v := signV p q s) (W := sW p q STK s) (by rw [h₁.gpr]; exact e_al hp.alx hp.fx) (by decide) (by decide)
     (fun q hq => by rw [h₁.gpr]; exact e_in hF hp hw₁ (by revert q; decide))
-    ⟨scrR p s, by simp, by rw [h₁.gpr]; exact slot_sub⟩ rfl (by decide) (by decide) (fun q hq => by
+    ⟨scrR p s q, by simp, by rw [h₁.gpr]; exact slot_sub⟩ rfl (by decide) (by decide) (fun q hq => by
       simp only [signMs, List.mem_cons, List.not_mem_nil, or_false] at hq
       rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
       iterate 8 exact ((h₁.other _ (by decide)).trans (hu _ (by decide))).symm
       exact h₁.gpr.symm)
     fun t₁ i₁ _ => ?_
   rw [h₁.gpr] at i₁
-  obtain i₁ : SInv p STK s t₁ := inv_rebase i₁ signRegs_pres (h₁.rd.trans hrd) hw₁ (h₁.sp.trans hsp) (l₁.trans hlr)
+  obtain i₁ : SInv p q STK s t₁ := inv_rebase i₁ signRegs_pres (h₁.rd.trans hrd) hw₁ (h₁.sp.trans hsp) (l₁.trans hlr)
     (fun r hr => (h₁.other r fun e => by revert hr; rw [e]; decide).trans (hu r fun e => by revert hr; rw [e]; decide))
     (h₁.mem.trans hm)
-  obtain g30 : t₁.gpr .s8 = eAt (scratchWords p) (s.gpr .a7) := i₁.regs _ (by decide)
+  obtain g30 : t₁.gpr .s8 = eAt (signWords p q) (s.gpr .a7) := i₁.regs _ (by decide)
   obtain g26 : t₁.gpr .s4 = s.gpr .a4 := i₁.regs _ (by decide)
   refine hdr_ok (o := oHdr) (by decide) (by decide) (by decide) (by rw [g30]; exact e_in hF hp i₁.wr (by decide))
     (by rw [g30]; exact e_in hF hp i₁.wr (by decide)) fun t ht hrd' hwr' hsp' hg => WP.block_nil ⟨?_, ?_⟩
   · refine i₁.step signRegs_pres hrd' hwr' hsp' (fun r hr => hg r fun e => by revert hr; rw [e]; decide)
       (ht ▸ hdrMem_frame _ _ _) (fun r hr => ?_) fun r hr => ?_
-    · rw [List.mem_singleton.mp hr, g30]; exact ⟨scrR p s, by simp, e_sub (by decide)⟩
+    · rw [List.mem_singleton.mp hr, g30]; exact ⟨scrR p s q, by simp, e_sub (by decide)⟩
     · rw [List.mem_singleton.mp hr, g30]; exact slot_e (.inr (by decide)) (by decide)
   · rw [ht, g30, g26, show s.gpr .a4 = BitVec.ofNat 64 (s.gpr .a4).toNat by simp, hdrMem_bytes]
     simp
@@ -342,14 +342,14 @@ abbrev fmtB : List Byte := [0, BitVec.ofNat 8 (s.gpr .a4).toNat] ++ ctxB s ++ ms
 end
 
 /-- After `μ`: the invariant, and `μ` at `oMU(E)`. -/
-structure MS2 (p : Params) (STK : Nat) (s t : State) : Prop where
-  inv : SInv p STK s t
-  mu : bytesAt t.mem (eAt (scratchWords p) (s.gpr .a7) + BitVec.ofNat 64 oMU) 64 = messageRep (skTr (skB p s)) (fmtB s)
+structure MS2 (p : Params) (q : KeyForm) (STK : Nat) (s t : State) : Prop where
+  inv : SInv p q STK s t
+  mu : bytesAt t.mem (eAt (signWords p q) (s.gpr .a7) + BitVec.ofNat 64 oMU) 64 = messageRep (skTr (skB p s)) (fmtB s)
 
 /-- Where the hash of `μ` may run, from the invariant. -/
 theorem signHash_env {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p q STK s) (h48 : 1168 ≤ STK)
-    (hi : SInv p STK s t) : KEnv 840 (eAt (scratchWords p) (s.gpr .a7)) t ∧
-      ∀ q ∈ (⟨.s9, 64, .imm 64⟩ : Piece) :: fmtPieces, PieceOk 840 (eAt (scratchWords p) (s.gpr .a7)) t q := by
+    (hi : SInv p q STK s t) : KEnv 840 (eAt (signWords p q) (s.gpr .a7)) t ∧
+      ∀ c ∈ (⟨.s9, 64, .imm 64⟩ : Piece) :: fmtPieces, PieceOk 840 (eAt (signWords p q) (s.gpr .a7)) t c := by
   obtain g22 : t.gpr .s9 = s.gpr .a0 := hi.regs _ (by decide)
   obtain g23 : t.gpr .s1 = s.gpr .a1 := hi.regs _ (by decide)
   obtain g24 : t.gpr .s2 = s.gpr .a2 := hi.regs _ (by decide)
@@ -361,21 +361,21 @@ theorem signHash_env {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : 
   obtain b48 := below48 hp h48
   have hsp : t.sp = s.sp := hi.sp
   obtain trS : Region.Sub ⟨s.gpr .a0 + BitVec.ofNat 64 64, 64⟩ (skR p s q) := Offset.sub_base _ (by omega_arith)
-  obtain eS := e_sub0 (W := scratchWords p) (x := s.gpr .a7) (n := 840) (by decide)
+  obtain eS := e_sub0 (W := signWords p q) (x := s.gpr .a7) (n := 840) (by decide)
   obtain cr : ∀ R ∈ [skR p s q, msgR s, ctxR s, rndR s], RISCV64.Covers [R] (t.rd ++ t.wr) := fun R hR => by
     rw [hi.rd, hp.rd]; exact cov_rd fun a n ⟨r, hr, hc⟩ => ⟨r, by rw [List.mem_singleton.mp hr]; exact hR, hc⟩
-  obtain ke : KEnv 840 (eAt (scratchWords p) (s.gpr .a7)) t :=
+  obtain ke : KEnv 840 (eAt (signWords p q) (s.gpr .a7)) t :=
     ⟨by decide, e_cov0 hp hi.wr (by decide), e_al hp.alx hp.fx, by rw [hsp]; exact hp.al,
       by rw [hsp]; have := hp.stk; omega_arith, by rw [hsp]; exact (hp.bx.sub_left b48).sub_right eS⟩
-  obtain hin : ∀ q ∈ (⟨.s9, 64, .imm 64⟩ : Piece) :: fmtPieces, PieceOk 840 (eAt (scratchWords p) (s.gpr .a7)) t q := by
-    intro q hq
-    simp only [fmtPieces, List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
+  obtain hin : ∀ c ∈ (⟨.s9, 64, .imm 64⟩ : Piece) :: fmtPieces, PieceOk 840 (eAt (signWords p q) (s.gpr .a7)) t c := by
+    intro c hc
+    simp only [fmtPieces, List.mem_cons, List.not_mem_nil, or_false] at hc
+    rcases hc with rfl | rfl | rfl | rfl
     · exact pieceOk_of (R := ⟨s.gpr .a0 + BitVec.ofNat 64 64, 64⟩)
         (by simp only [Piece.R, Piece.addr, Len.val, g22]) (by decide) (by decide) (show 64 < 2048 by decide)
         (cov_rd (cov_in (k := PreparedKey.skBytes p q) (by rw [hi.rd, hp.rd]; simp) (by omega_arith)))
         ((hp.kc.sub_left trS).sub_right eS) (by rw [hsp]; exact (hp.bk.sub_left b48).sub_right trS)
-    · exact pieceOk_of (R := ⟨eAt (scratchWords p) (s.gpr .a7) + BitVec.ofNat 64 oHdr, 2⟩)
+    · exact pieceOk_of (R := ⟨eAt (signWords p q) (s.gpr .a7) + BitVec.ofNat 64 oHdr, 2⟩)
         (by simp only [Piece.R, Piece.addr, Len.val, g30]) (by decide) (by decide) (show 2 < 2048 by decide)
         (Proof.Sha3.RISCV64.Pieces.cov_right (e_cov hp hi.wr (by decide))) (e_e0 (by decide) (by decide)).symm
         (by rw [hsp]; exact (hp.bx.sub_left b48).sub_right (e_sub (by decide)))
@@ -388,7 +388,7 @@ theorem signHash_env {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : 
   exact ⟨ke, hin⟩
 
 theorem signHash_ok {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p q STK s) (h48 : 1168 ≤ STK)
-    (h : MS1 p STK s t) : WP isa (muHash ⟨.s9, 64, .imm 64⟩) t (MS2 p STK s) := by
+    (h : MS1 p q STK s t) : WP isa (muHash ⟨.s9, 64, .imm 64⟩) t (MS2 p q STK s) := by
   have hi := h.inv
   obtain ⟨ke, hin⟩ := signHash_env hF hp h48 hi
   obtain g22 : t.gpr .s9 = s.gpr .a0 := hi.regs _ (by decide)
@@ -402,16 +402,16 @@ theorem signHash_ok {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : M
   obtain b48 := below48 hp h48
   have hsp : t.sp = s.sp := hi.sp
   obtain trS : Region.Sub ⟨s.gpr .a0 + BitVec.ofNat 64 64, 64⟩ (skR p s q) := Offset.sub_base _ (by omega_arith)
-  obtain eS := e_sub0 (W := scratchWords p) (x := s.gpr .a7) (n := 840) (by decide)
+  obtain eS := e_sub0 (W := signWords p q) (x := s.gpr .a7) (n := 840) (by decide)
   unfold muHash
-  refine WP.mono (hash_ok (N := 840) (n := 64) (o := oMU) (out := eAt (scratchWords p) (s.gpr .a7) + BitVec.ofNat 64 oMU) (by decide) (by decide) (by decide) (by decide) g30
+  refine WP.mono (hash_ok (N := 840) (n := 64) (o := oMU) (out := eAt (signWords p q) (s.gpr .a7) + BitVec.ofNat 64 oMU) (by decide) (by decide) (by decide) (by decide) g30
     (by rw [g30]) ke (by simp) hin (e_cov hp hi.wr (by decide)) (e_e0 (by decide) (by decide)).symm
     (by rw [hsp]; exact (hp.bx.sub_left b48).sub_right (e_sub (by decide)))) fun t' ⟨k', d'⟩ => ⟨?_, ?_⟩
   · refine inv_kept hi signRegs_pres k' (fun r hr => ?_) fun r hr => ?_
     · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
-      · exact ⟨scrR p s, by simp, e_sub (by decide)⟩
-      · exact ⟨scrR p s, by simp, eS⟩
+      · exact ⟨scrR p s q, by simp, e_sub (by decide)⟩
+      · exact ⟨scrR p s q, by simp, eS⟩
       · exact ⟨below s.sp STK, by simp, by rw [hsp]; exact b48⟩
     · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
@@ -442,16 +442,16 @@ theorem ce_gpr (u : State) (rd wr : List Region) {r : Reg} (h : r ∉ linkRegs) 
 abbrev signArgs : List Instr := [mov .a0 .s9, .addi .a1 .s8 oMU, mov .a2 .s5, mov .a3 .s6, mov .a4 .s7]
 
 /-- After the arguments of the call: `μ`, and the arguments in `a0`–`a4`. -/
-structure SA (p : Params) (STK : Nat) (s u : State) : Prop where
-  ms : MS2 p STK s u
+structure SA (p : Params) (q : KeyForm) (STK : Nat) (s u : State) : Prop where
+  ms : MS2 p q STK s u
   a0 : u.gpr .a0 = s.gpr .a0
-  a1 : u.gpr .a1 = eAt (scratchWords p) (s.gpr .a7) + BitVec.ofNat 64 oMU
+  a1 : u.gpr .a1 = eAt (signWords p q) (s.gpr .a7) + BitVec.ofNat 64 oMU
   a2 : u.gpr .a2 = s.gpr .a5
   a3 : u.gpr .a3 = s.gpr .a6
   a4 : u.gpr .a4 = s.gpr .a7
 
-theorem signArgs_ok {p : Params} {STK : Nat} {s t : State} (h : MS2 p STK s t) :
-    WP isa (.block signArgs) t (SA p STK s) := by
+theorem signArgs_ok {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (h : MS2 p q STK s t) :
+    WP isa (.block signArgs) t (SA p q STK s) := by
   have hi := h.inv
   obtain g22 : t.gpr .s9 = s.gpr .a0 := hi.regs _ (by decide)
   obtain g27 : t.gpr .s5 = s.gpr .a5 := hi.regs _ (by decide)
@@ -472,34 +472,34 @@ theorem signArgs_ok {p : Params} {STK : Nat} {s t : State} (h : MS2 p STK s t) :
 
 /-- What the signing function on `μ` reads and writes. -/
 abbrev sRd (p : Params) (q : KeyForm) (s : State) : List Region :=
-  [skR p s q, ⟨eAt (scratchWords p) (s.gpr .a7) + BitVec.ofNat 64 oMU, 64⟩, rndR s]
-abbrev sWr (p : Params) (s : State) : List Region := [sigR p s, ⟨s.gpr .a7, scratchWords p * 8⟩]
+  [skR p s q, ⟨eAt (signWords p q) (s.gpr .a7) + BitVec.ofNat 64 oMU, 64⟩, rndR s]
+abbrev sWr (p : Params) (q : KeyForm) (s : State) : List Region := [sigR p s, ⟨s.gpr .a7, signWords p q * 8⟩]
 
 /-- The call's precondition, and its regions. -/
 theorem signCall_pre {p : Params} {q : KeyForm} {STK stk : Nat} {s u : State} (hF : MFacts p) (hp : MSPre p q STK s)
-    (hstk : stk ≤ STK) (h : SA p STK s u) :
-    (PreparedKey.signEK p q stk).pre (u.callEntry.withRegions (sRd p q s) (sWr p s)) ∧
-      RISCV64.Covers (sRd p q s ++ sWr p s) (u.rd ++ u.wr) ∧ RISCV64.Covers (sWr p s) u.wr := by
+    (hstk : stk ≤ STK) (h : SA p q STK s u) :
+    (PreparedKey.signEK p q stk).pre (u.callEntry.withRegions (sRd p q s) (sWr p q s)) ∧
+      RISCV64.Covers (sRd p q s ++ sWr p q s) (u.rd ++ u.wr) ∧ RISCV64.Covers (sWr p q s) u.wr := by
   have iu := h.ms.inv
   have hstkS : STK ≤ s.sp.toNat := hp.stk
-  have hE := hF.e
+  have hE := (hF.e q)
   have fx := hp.fx
   rw [msw] at fx
   have usp : u.sp = s.sp := iu.sp
   have urd : u.rd = s.rd := iu.rd
   have uwr : u.wr = s.wr := iu.wr
   obtain bs : Region.Sub (below s.sp stk) (below s.sp STK) := below_sub (by omega_arith) (by omega_arith)
-  obtain muS : Region.Sub ⟨eAt (scratchWords p) (s.gpr .a7) + BitVec.ofNat 64 oMU, 64⟩ (scrR p s) := e_sub (by decide)
-  obtain muW : Region.Disjoint ⟨s.gpr .a7, scratchWords p * 8⟩ ⟨eAt (scratchWords p) (s.gpr .a7) + BitVec.ofNat 64 oMU, 64⟩ :=
-    e_w hF.e (by decide)
-  obtain muF : (eAt (scratchWords p) (s.gpr .a7) + BitVec.ofNat 64 oMU).toNat + 64 ≤ 2 ^ 64 := e_fit hp.fx (by decide) (by decide)
+  obtain muS : Region.Sub ⟨eAt (signWords p q) (s.gpr .a7) + BitVec.ofNat 64 oMU, 64⟩ (scrR p s q) := e_sub (by decide)
+  obtain muW : Region.Disjoint ⟨s.gpr .a7, signWords p q * 8⟩ ⟨eAt (signWords p q) (s.gpr .a7) + BitVec.ofNat 64 oMU, 64⟩ :=
+    e_w (hF.e q) (by decide)
+  obtain muF : (eAt (signWords p q) (s.gpr .a7) + BitVec.ofNat 64 oMU).toNat + 64 ≤ 2 ^ 64 := e_fit hp.fx (by decide) (by decide)
   refine ⟨?_, ?_, ?_⟩
   · refine sign_pre ((ce_gpr _ _ _ (by decide)).trans h.a0) ((ce_gpr _ _ _ (by decide)).trans h.a1)
       ((ce_gpr _ _ _ (by decide)).trans h.a2) ((ce_gpr _ _ _ (by decide)).trans h.a3)
       ((ce_gpr _ _ _ (by decide)).trans h.a4) rfl rfl (by simp only [State.withRegions_sp, State.callEntry_sp, usp]; omega_arith)
       (by simp only [State.withRegions_sp, State.callEntry_sp, usp]; exact hp.al) hp.alk hp.alx
       hp.kg (hp.kc.sub_right w_sub) (hp.gc.symm.sub_left muS) muW.symm hp.rg (hp.rc.sub_right w_sub)
-      (hp.gc.sub_right w_sub) ?_ ?_ ?_ ?_ ?_ hp.fk muF hp.fr hp.fg (by have : scratchWords p * 8 ≤ oE (scratchWords p) := (by simp only [oE]; omega_arith); omega_arith) ?_
+      (hp.gc.sub_right w_sub) ?_ ?_ ?_ ?_ ?_ hp.fk muF hp.fr hp.fg (by have : signWords p q * 8 ≤ oE (signWords p q) := (by simp only [oE]; omega_arith); omega_arith) ?_
     case' refine_6 => exact SecretHolds.congr (s_keep iu (sk64 hF q s) hp.kg hp.kc hp.bk) hp.kp
     all_goals simp only [State.withRegions_sp, State.callEntry_sp, usp]
     · exact hp.bk.sub_left bs
@@ -512,21 +512,21 @@ theorem signCall_pre {p : Params} {q : KeyForm} {STK stk : Nat} {s u : State} (h
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact ⟨skR p s q, by simp, 0, by simp, by simp⟩
-    · exact ⟨scrR p s, by simp, oE (scratchWords p) + oMU, e_add _ _ _, e_len (scratchWords p) (d := oMU) (n := 64) (by decide)⟩
+    · exact ⟨scrR p s q, by simp, oE (signWords p q) + oMU, e_add _ _ _, e_len (signWords p q) (d := oMU) (n := 64) (by decide)⟩
     · exact ⟨rndR s, by simp, 0, by simp, by simp⟩
     · exact ⟨sigR p s, by simp, 0, by simp, by simp⟩
-    · exact ⟨scrR p s, by simp, 0, by simp, by simp only [messageScratchWords]; omega_arith⟩
+    · exact ⟨scrR p s q, by simp, 0, by simp, by simp only; omega_arith⟩
   · rw [uwr, hp.wr]
     refine Covers.of_sub fun r hr => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact ⟨sigR p s, by simp, 0, by simp, by simp⟩
-    · exact ⟨scrR p s, by simp, 0, by simp, by simp only [messageScratchWords]; omega_arith⟩
+    · exact ⟨scrR p s q, by simp, 0, by simp, by simp only; omega_arith⟩
 
 theorem signCall_ok {p : Params} {q : KeyForm} {STK S : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p q STK s)
     {f : Prog isa} (hf : Callee f (fun stk => PreparedKey.signEK p q stk) S) (hS : S ≤ STK) {n : String}
-    (h : MS2 p STK s t) :
-    WP isa (.seq (.block signArgs) (.call n f)) t fun t' => SInv p STK s t' ∧
+    (h : MS2 p q STK s t) :
+    WP isa (.seq (.block signArgs) (.call n f)) t fun t' => SInv p q STK s t' ∧
       Outcome (fun b => signMu p b (skB p s) (messageRep (skTr (skB p s)) (fmtB s)) (rndB s))
         ((t'.gpr .a0).setWidth 32) (bytesAt t'.mem (s.gpr .a6) p.sigLen) := by
   obtain ⟨stk, hstk, hver⟩ := hf.verified
@@ -541,7 +541,7 @@ theorem signCall_ok {p : Params} {q : KeyForm} {STK S : Nat} {s t : State} (hF :
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact ⟨sigR p s, by simp, fun _ h => h⟩
-    · exact ⟨scrR p s, by simp, w_sub⟩
+    · exact ⟨scrR p s q, by simp, w_sub⟩
     · exact ⟨below s.sp STK, by simp, by rw [usp]; exact below_sub (by have := hf.stack; omega_arith) (by omega_arith)⟩
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -567,7 +567,7 @@ signature of the formatted message. -/
 theorem signMessage_wp {p : Params} {q : KeyForm} {STK S : Nat} (hF : MFacts p) (h48 : 1168 ≤ STK) {f : Prog isa}
     (hf : Callee f (fun stk => PreparedKey.signEK p q stk) S) (hS : S ≤ STK) {n : String} {s : State}
     (hp : MSPre p q STK s) :
-    WP isa (signMessage n f p) s fun t => abiPreserved s t ∧ (signMessageEK p q STK).post s t := by
+    WP isa (signMessage n f p q) s fun t => abiPreserved s t ∧ (signMessageEK p q STK).post s t := by
   unfold signMessage top
   refine WP.seq (Steps.WP.cons (exec_shift_d (by decide)) (WP.block_nil ?_))
   obtain hu := Steps.Upd.write s .t1 (s.gpr .a4 >>> 8)
@@ -577,14 +577,14 @@ theorem signMessage_wp {p : Params} {q : KeyForm} {STK S : Nat} (hF : MFacts p) 
     refine WP.seq (WP.mono (signSetup_ok hF hp hu.other hu.rd hu.wr hu.sp rfl hu.mem) fun t₁ h₁ => ?_)
     refine WP.seq (WP.mono (signHash_ok hF hp h48 h₁) fun t₂ h₂ => ?_)
     refine WP.seq (WP.mono (signCall_ok hF hp hf hS h₂) fun t₃ ⟨h₃, r₃⟩ => ?_)
-    obtain hrl : ∀ q ∈ restoreList oSV signRegs, q.2 + 8 ≤ 1024 := by decide
+    obtain hrl : ∀ c ∈ restoreList oSV signRegs, c.2 + 8 ≤ 1024 := by decide
     refine restore_ok h₃ (e_al hp.alx hp.fx) (s_e h₃) (by decide) (by decide) (by decide) (by decide)
-      (fun q hq => by
-        have := hrl q hq
-        have : _ ≤ messageScratchWords p * 8 := e_len (scratchWords p) (d := q.2) (n := 8) (by omega_arith)
-        have := hF.e
+      (fun c hc => by
+        have := hrl c hc
+        have : _ ≤ (signWords p q + 128) * 8 := e_len (signWords p q) (d := c.2) (n := 8) (by omega_arith)
+        have := (hF.e q)
         rw [h₃.rd, h₃.wr, hp.rd, hp.wr, e_add]
-        exact ⟨scrR p s, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩)
+        exact ⟨scrR p s q, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩)
       fun t₄ g₄ sp₄ lr₄ m₄ o₄ => ⟨⟨g₄, sp₄, lr₄⟩, ?_⟩
     · cases q
       all_goals simp only [signMessageEK]
@@ -917,7 +917,7 @@ open VG.RISCV64.Steps (Upd)
 open VG.Proof.MlDsa.RISCV64.KeyGen (Callee)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 
 /-- Code the taint analysis checks from the registers `rs`, on which the runs agree. -/
 theorem ct_prog {P : State → State → Prop} {c : Prog isa} (rs : List Reg)
@@ -931,8 +931,8 @@ theorem ct_prog {P : State → State → Prop} {c : Prog isa} (rs : List Reg)
 abbrev mArgs : List Reg := [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7]
 
 /-- The setup, from the arguments, for any parameter set: the taint analysis reads no immediate. -/
-theorem enter_taint (p : Params) : (VG.RISCV64.taint.check (Taint.ofRegs mArgs)
-    (.block (enter .a7 (scratchWords p) signRegs signMs))
+theorem enter_taint (p : Params) (q : KeyForm) : (VG.RISCV64.taint.check (Taint.ofRegs mArgs)
+    (.block (enter .a7 (signWords p q) signRegs signMs))
     (VG.Taint.hintOf VG.RISCV64.taint (Taint.ofRegs mArgs) (.block (enter .a7 (scratchWords mlDsa44) signRegs signMs)))).isSome =
     true := rfl
 
@@ -943,22 +943,22 @@ def MSPub (p : Params) (q : KeyForm) (s₁ s₂ : State) : Prop :=
       signMessageLeak p (skB p s₂) (msgB s₂) (ctxB s₂) (rndB s₂) ∧
     ∀ r ∈ mArgs, s₁.gpr r = s₂.gpr r
 
-theorem signV_eq {p : Params} {s₁ s₂ : State} (h : ∀ r ∈ mArgs, s₁.gpr r = s₂.gpr r) :
-    ∀ r ∈ signRegs, signV p s₁ r = signV p s₂ r := by
+theorem signV_eq {p : Params} {q : KeyForm} {s₁ s₂ : State} (h : ∀ r ∈ mArgs, s₁.gpr r = s₂.gpr r) :
+    ∀ r ∈ signRegs, signV p q s₁ r = signV p q s₂ r := by
   intro r hr
   simp only [signRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   iterate 8 exact h _ (by decide)
-  show eAt (scratchWords p) (s₁.gpr .a7) = eAt (scratchWords p) (s₂.gpr .a7)
+  show eAt (signWords p q) (s₁.gpr .a7) = eAt (signWords p q) (s₂.gpr .a7)
   rw [h .a7 (by decide)]
 
-theorem sinv_regs {p : Params} {STK : Nat} {s₁ s₂ a b : State} (h : ∀ r ∈ mArgs, s₁.gpr r = s₂.gpr r)
-    (ha : SInv p STK s₁ a) (hb : SInv p STK s₂ b) : ∀ r ∈ signRegs, a.gpr r = b.gpr r := fun r hr =>
+theorem sinv_regs {p : Params} {q : KeyForm} {STK : Nat} {s₁ s₂ a b : State} (h : ∀ r ∈ mArgs, s₁.gpr r = s₂.gpr r)
+    (ha : SInv p q STK s₁ a) (hb : SInv p q STK s₂ b) : ∀ r ∈ signRegs, a.gpr r = b.gpr r := fun r hr =>
   (ha.regs r hr).trans ((signV_eq h r hr).trans (hb.regs r hr).symm)
 
 /-- The hash of `μ` may run. -/
 theorem ms1_hashOk {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p q STK s) (h48 : 1168 ≤ STK)
-    (h : MS1 p STK s t) :
+    (h : MS1 p q STK s t) :
     HashOk 840 64 .s8 .s8 oMU ((⟨.s9, 64, .imm 64⟩ : Piece) :: fmtPieces) t := by
   have hi := h.inv
   obtain ⟨ke, hin⟩ := signHash_env hF hp h48 hi
@@ -969,7 +969,7 @@ theorem ms1_hashOk {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MF
 
 theorem signMessage_ct {p : Params} {q : KeyForm} {STK S : Nat} (hF : MFacts p) (h48 : 1168 ≤ STK) {f : Prog isa}
     (hf : Callee f (fun stk => PreparedKey.signEK p q stk) S) (hS : S ≤ STK) {n : String} :
-    ConstantTime isa (MSPre p q STK) (MSPub p q) (signMessage n f p) := by
+    ConstantTime isa (MSPre p q STK) (MSPub p q) (signMessage n f p q) := by
   obtain ⟨stk, hstk, hver⟩ := hf.verified
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
   refine RelCT.mono (P := fun a b => ∃ x : State × State, a = x.1 ∧ b = x.2 ∧ MSPre p q STK x.1 ∧ MSPre p q STK x.2 ∧
@@ -999,37 +999,37 @@ theorem signMessage_ct {p : Params} {q : KeyForm} {STK S : Nat} (hF : MFacts p) 
     have hu₁ := Upd.write s₁ .t1 (s₁.gpr .a4 >>> 8)
     have hu₂ := Upd.write s₂ .t1 (s₂.gpr .a4 >>> 8)
     -- The setup.
-    refine RelCT.seq (R := fun a b => MS1 p STK s₁ a ∧ MS1 p STK s₂ b)
+    refine RelCT.seq (R := fun a b => MS1 p q STK s₁ a ∧ MS1 p q STK s₂ b)
       (RelCT.mono (relct_wp (ct_prog mArgs (fun a b hab => by
           rw [hab.1.1, hab.1.2, hu₁.sp, hu₂.sp, psp]) (fun a b hab r hr => by
           rw [hab.1.1, hab.1.2, hu₁.other _ (by revert r; decide), hu₂.other _ (by revert r; decide)]
-          exact pr r hr) (enter_taint p)) fun a b hab => by
+          exact pr r hr) (enter_taint p q)) fun a b hab => by
           rw [hab.1.1, hab.1.2]
           exact ⟨signSetup_ok hF hp₁ hu₁.other hu₁.rd hu₁.wr hu₁.sp rfl hu₁.mem,
             signSetup_ok hF hp₂ hu₂.other hu₂.rd hu₂.wr hu₂.sp rfl hu₂.mem⟩) (fun _ _ h => h) fun _ _ h => h) ?_
     -- `μ`.
-    refine RelCT.seq (R := fun a b => MS2 p STK s₁ a ∧ MS2 p STK s₂ b)
+    refine RelCT.seq (R := fun a b => MS2 p q STK s₁ a ∧ MS2 p q STK s₂ b)
       (relct_wp (hash_ct (by taint_decide) fun a b h => ⟨ms1_hashOk hF hp₁ h48 h.1, ms1_hashOk hF hp₂ h48 h.2,
           h.1.inv.sp.trans (psp.trans h.2.inv.sp.symm), fun r hr => sinv_regs pr h.1.inv h.2.inv r
             (by revert r hr; decide)⟩)
         fun a b hab => ⟨signHash_ok hF hp₁ h48 hab.1, signHash_ok hF hp₂ h48 hab.2⟩) ?_
     -- The call.
-    refine RelCT.seq (R := fun a b => SInv p STK s₁ a ∧ SInv p STK s₂ b)
+    refine RelCT.seq (R := fun a b => SInv p q STK s₁ a ∧ SInv p q STK s₂ b)
       (relct_wp ?_ fun a b hab => ⟨WP.mono (signCall_ok hF hp₁ hf hS hab.1) fun _ h => h.1,
         WP.mono (signCall_ok hF hp₂ hf hS hab.2) fun _ h => h.1⟩)
       (ct_prog [.s8] (fun a b hab => hab.1.sp.trans (psp.trans hab.2.sp.symm))
         (fun a b hab r hr => by rw [List.mem_singleton.mp hr]; exact sinv_regs pr hab.1 hab.2 _ (by decide))
         (by taint_decide))
-    refine RelCT.seq (R := fun a b => SA p STK s₁ a ∧ SA p STK s₂ b)
+    refine RelCT.seq (R := fun a b => SA p q STK s₁ a ∧ SA p q STK s₂ b)
       (relct_wp (ct_prog [.s9, .s5, .s6, .s7, .s8] (fun a b hab => hab.1.inv.sp.trans (psp.trans hab.2.inv.sp.symm))
         (fun a b hab r hr => sinv_regs pr hab.1.inv hab.2.inv r (by revert r hr; decide)) (by taint_decide))
         fun a b hab => ⟨signArgs_ok hab.1, signArgs_ok hab.2⟩) ?_
-    refine RelCT.call hver.1 hver.2.1 (sRd p q s₁) (sWr p s₁) fun a b hab => ?_
+    refine RelCT.call hver.1 hver.2.1 (sRd p q s₁) (sWr p q s₁) fun a b hab => ?_
     have hpre₁ := signCall_pre hF hp₁ (Nat.le_trans hstk hS) hab.1
     have hpre₂ := signCall_pre hF hp₂ (Nat.le_trans hstk hS) hab.2
     have eRd : sRd p q s₂ = sRd p q s₁ := by simp only [sRd, skR, rndR, pr _ (by decide : Reg.a0 ∈ mArgs),
       pr _ (by decide : Reg.a5 ∈ mArgs), pr _ (by decide : Reg.a7 ∈ mArgs)]
-    have eWr : sWr p s₂ = sWr p s₁ := by simp only [sWr, sigR, pr _ (by decide : Reg.a6 ∈ mArgs),
+    have eWr : sWr p q s₂ = sWr p q s₁ := by simp only [sWr, sigR, pr _ (by decide : Reg.a6 ∈ mArgs),
       pr _ (by decide : Reg.a7 ∈ mArgs)]
     rw [eRd, eWr] at hpre₂
     refine ⟨hpre₁.1, hpre₂.1, ?_, hpre₁.2.1, hpre₁.2.2, hpre₂.2.1, hpre₂.2.2⟩
@@ -1100,7 +1100,7 @@ open VG.Proof.Sha3.RISCV64.Pieces (Kept PieceOk KEnv kW hash_ok)
 open VG.Proof.MlDsa.RISCV64.KeyGen (Callee)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 
 /-! ## The invariant -/
 
@@ -1614,7 +1614,7 @@ open VG.RISCV64.Steps (Upd)
 open VG.Proof.MlDsa.RISCV64.KeyGen (Callee)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 
 /-- The argument registers of `verify_message_cached` but `tr` (`a7`). -/
 abbrev vArgs : List Reg := [.a0, .a1, .a2, .a3, .a4, .a5, .a6]
@@ -1807,7 +1807,7 @@ open VG.Impl.MlDsa.RISCV64.Message
 open VG.Proof.MlDsa.RISCV64.KeyGen (Callee)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 
 /-- A state that satisfies `signMessageContract`'s precondition. -/
 def msSat (p : Params) : State where
@@ -1866,7 +1866,7 @@ stack. -/
 theorem signMessage_verified {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {q : KeyForm} {S : Nat}
     (h48 : 1168 ≤ S) {f : Prog isa} (hf : Callee f (fun stk => PreparedKey.signEK p q stk) S) (n : String)
     (hsat : ∃ s, (signMessageEK p q S).pre s) :
-    Verified RISCV64.target (signMessage n f p) (signMessageEK p q S) := by
+    Verified RISCV64.target (signMessage n f p q) (signMessageEK p q S) := by
   have hF := mfacts hp3
   obtain ⟨k, rfl⟩ : ∃ k, S = k + 1 := ⟨S - 1, by omega_using [h48]⟩
   refine ⟨fun s hs => signMessage_wp hF h48 hf (Nat.le_refl _) (mspre_of hs),

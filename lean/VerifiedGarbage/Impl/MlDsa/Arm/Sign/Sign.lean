@@ -77,8 +77,9 @@ abbrev sigH : Nat := cLen p + zLen p * p.ℓ
 
 /-! ## The polynomials of the working space
 
-`ĉ` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `ŷ` (`ℓ`),
-`w` (`k`), `ŝ₁` (`ℓ`) and `ŝ₂` (`k`). `t̂₀` and `Â` are in the matrix key. -/
+`ĉ` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `w` (`k`),
+`ŝ₁` (`ℓ`) and `ŝ₂` (`k`). `ŷ` (`ℓ`, and `ℓ ≤ k`) is where `h` is: `w` is
+made of it before `h` is. `t̂₀` and `Â` are in the matrix key. -/
 
 abbrev pS (i : Nat) : Ptr := sc (oP i)
 abbrev cP : Ptr := pS 0
@@ -88,15 +89,15 @@ abbrev t3P : Ptr := pS 3
 abbrev t4P : Ptr := pS 4
 abbrev hP (i : Nat) : Ptr := pS (5 + i)
 abbrev yP (r : Nat) : Ptr := pS (5 + p.k + r)
-abbrev yhP (r : Nat) : Ptr := pS (5 + p.k + p.ℓ + r)
-abbrev wP (i : Nat) : Ptr := pS (5 + p.k + 2 * p.ℓ + i)
-abbrev s1P (r : Nat) : Ptr := pS (5 + 2 * p.k + 2 * p.ℓ + r)
-abbrev s2P (i : Nat) : Ptr := pS (5 + 2 * p.k + 3 * p.ℓ + i)
+abbrev yhP (_ : Params) (r : Nat) : Ptr := pS (5 + r)
+abbrev wP (i : Nat) : Ptr := pS (5 + p.k + p.ℓ + i)
+abbrev s1P (r : Nat) : Ptr := pS (5 + 2 * p.k + p.ℓ + r)
+abbrev s2P (i : Nat) : Ptr := pS (5 + 2 * p.k + 2 * p.ℓ + i)
 abbrev t0P (i : Nat) : Ptr := (.r4, rowOff p i 0)
 abbrev aP (i j : Nat) : Ptr := (.r4, rowOff p i (1 + j))
 
 /-- The core's working space, in 64-bit words. -/
-def kWords : Nat := 128 * (10 + 3 * p.k + 3 * p.ℓ)
+def kWords : Nat := 128 * (10 + 3 * p.k + 2 * p.ℓ)
 
 end
 

@@ -86,11 +86,12 @@ abbrev aP (i j : Nat) : Buf := bSk (matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) 
 
 /-! ## The polynomials of the working space
 
-`ĉ` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `ŷ` (`ℓ`),
-`w` (`k`), `ŝ₁` (`ℓ`) and `ŝ₂` (`k`). -/
+`ĉ` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `w` (`k`),
+`ŝ₁` (`ℓ`) and `ŝ₂` (`k`). `ŷ` (`ℓ`, and `ℓ ≤ k`) is where `h` is: `w` is
+made of it before `h` is. -/
 
 /-- The working space, in 8-byte words. -/
-def kWords : Nat := 128 * (10 + 3 * p.k + 3 * p.ℓ)
+def kWords : Nat := 128 * (10 + 3 * p.k + 2 * p.ℓ)
 
 abbrev cP : Buf := pS 0
 abbrev t1P : Buf := pS 1
@@ -99,10 +100,10 @@ abbrev t3P : Buf := pS 3
 abbrev t4P : Buf := pS 4
 abbrev hP (i : Nat) : Buf := pS (5 + i)
 abbrev yP (r : Nat) : Buf := pS (5 + p.k + r)
-abbrev yhP (r : Nat) : Buf := pS (5 + p.k + p.ℓ + r)
-abbrev wP (i : Nat) : Buf := pS (5 + p.k + 2 * p.ℓ + i)
-abbrev s1P (r : Nat) : Buf := pS (5 + 2 * p.k + 2 * p.ℓ + r)
-abbrev s2P (i : Nat) : Buf := pS (5 + 2 * p.k + 3 * p.ℓ + i)
+abbrev yhP (_ : Params) (r : Nat) : Buf := pS (5 + r)
+abbrev wP (i : Nat) : Buf := pS (5 + p.k + p.ℓ + i)
+abbrev s1P (r : Nat) : Buf := pS (5 + 2 * p.k + p.ℓ + r)
+abbrev s2P (i : Nat) : Buf := pS (5 + 2 * p.k + 2 * p.ℓ + i)
 
 end
 

@@ -115,9 +115,9 @@ theorem prep_ok : PreparedKey.PrepOk Impl.MlDsa.X86.Verify.prims where
 /-! ## Matrix keys as `KeyArg`s -/
 
 /-- A private matrix key. -/
-abbrev secretKey (p : Params) : KeyArg := ⟨.u64, matrixSecretKeyWords p, MatrixSecretKey p, matrixKeyLeak p.skLen⟩
+abbrev secretKey (p : Params) : KeyArg := ⟨.matrix, .u64, matrixSecretKeyWords p, MatrixSecretKey p, matrixKeyLeak p.skLen⟩
 /-- A public matrix key. -/
-abbrev publicKey (p : Params) : KeyArg := ⟨.u64, matrixPublicKeyWords p, MatrixPublicKey p, matrixKeyLeak p.pkLen⟩
+abbrev publicKey (p : Params) : KeyArg := ⟨.matrix, .u64, matrixPublicKeyWords p, MatrixPublicKey p, matrixKeyLeak p.pkLen⟩
 
 theorem secretKey_ok {p : Params} (hp : p ∈ params) : (secretKey p).Ok p.skLen := by
   refine ⟨(skLen_ge hp).1, VG.Proof.MlDsa.len_le_size p p.skLen .matrix, ?_,
@@ -171,7 +171,7 @@ theorem signPrepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p =
     ∃ s, (signMessageKContract p (secretKey p) X86.abi 176).pre s := by
   have hk := satMemSM_holds hp3
   refine ⟨Proof.MlKem.X86.satState (satMemSM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
-    ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩, ⟨0x5004, 32⟩], ?_⟩
+    ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, mScrLen p .matrix⟩, ⟨0x5004, 32⟩], ?_⟩
   have a0 : ∀ τ : State, τ.mem = (satMemSM p) → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0 ∧ arg τ 3 = 0x2000 ∧ arg τ 4 = 0 ∧ arg τ 5 = 0x3000 ∧
         arg τ 6 = 0x6000 ∧ arg τ 7 = 0x10000 := by
@@ -182,9 +182,9 @@ theorem signPrepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p =
     all_goals first | kernel_rfl | (revert hj; revert j; decide)
   obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7⟩ := a0 (Proof.MlKem.X86.satState (satMemSM p)
     [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x3000, 32⟩]
-    [⟨0x6000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩, ⟨0x5004, 32⟩]) rfl rfl
+    [⟨0x6000, p.sigLen⟩, ⟨0x10000, mScrLen p .matrix⟩, ⟨0x5004, 32⟩]) rfl rfl
   have ag : argAddr (Proof.MlKem.X86.satState (satMemSM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
-    ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩, ⟨0x5004, 32⟩]) 0 = 0x5004 := rfl
+    ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, mScrLen p .matrix⟩, ⟨0x5004, 32⟩]) 0 = 0x5004 := rfl
   sig_pre [signMessageKContract, signMessageKSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   simp only [b0, b1, b2, b3, b4, b5, b6, b7, ag]
   rcases hp3 with rfl | rfl | rfl
@@ -307,7 +307,7 @@ theorem signMessage44_verified :
   exact signMessage_verified (plainKey_ok (skLen_ge (List.mem_cons_self ..))) sign44Fn (by native_taint_decide) (signMessage_sat (List.mem_cons_self ..))
 
 theorem signMessagePrepared44_verified :
-    Verified X86.target (signMessage (Impl.MlDsa.X86.Sign.preparedEntryName "mldsa44") (signPrepared mlDsa44 (Impl.MlDsa.X86.Sign.coreName "mldsa44") (Impl.MlDsa.X86.Sign.sign Impl.MlDsa.X86.Sign.prims mlDsa44)) mlDsa44)
+    Verified X86.target (signMessage (Impl.MlDsa.X86.Sign.preparedEntryName "mldsa44") (signPrepared mlDsa44 (Impl.MlDsa.X86.Sign.coreName "mldsa44") (Impl.MlDsa.X86.Sign.sign Impl.MlDsa.X86.Sign.prims mlDsa44)) mlDsa44 .matrix)
       (matrixSignMessageContract mlDsa44 X86.abi 176) := by
   rw [matrixSignMessageContract_eq]
   exact signMessage_verified (secretKey_ok (List.mem_cons_self ..)) signPrepared44Fn (by native_taint_decide) (signPrepared_sat (.inl rfl))
@@ -366,7 +366,7 @@ theorem signMessage65_verified :
   exact signMessage_verified (plainKey_ok (skLen_ge (List.mem_cons_of_mem _ (List.mem_cons_self ..)))) sign65Fn (by native_taint_decide) (signMessage_sat (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
 
 theorem signMessagePrepared65_verified :
-    Verified X86.target (signMessage (Impl.MlDsa.X86.Sign.preparedEntryName "mldsa65") (signPrepared mlDsa65 (Impl.MlDsa.X86.Sign.coreName "mldsa65") (Impl.MlDsa.X86.Sign.sign Impl.MlDsa.X86.Sign.prims mlDsa65)) mlDsa65)
+    Verified X86.target (signMessage (Impl.MlDsa.X86.Sign.preparedEntryName "mldsa65") (signPrepared mlDsa65 (Impl.MlDsa.X86.Sign.coreName "mldsa65") (Impl.MlDsa.X86.Sign.sign Impl.MlDsa.X86.Sign.prims mlDsa65)) mlDsa65 .matrix)
       (matrixSignMessageContract mlDsa65 X86.abi 176) := by
   rw [matrixSignMessageContract_eq]
   exact signMessage_verified (secretKey_ok (List.mem_cons_of_mem _ (List.mem_cons_self ..))) signPrepared65Fn (by native_taint_decide) (signPrepared_sat (.inr (.inl rfl)))
@@ -425,7 +425,7 @@ theorem signMessage87_verified :
   exact signMessage_verified (plainKey_ok (skLen_ge (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))) sign87Fn (by native_taint_decide) (signMessage_sat (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))
 
 theorem signMessagePrepared87_verified :
-    Verified X86.target (signMessage (Impl.MlDsa.X86.Sign.preparedEntryName "mldsa87") (signPrepared mlDsa87 (Impl.MlDsa.X86.Sign.coreName "mldsa87") (Impl.MlDsa.X86.Sign.sign Impl.MlDsa.X86.Sign.prims mlDsa87)) mlDsa87)
+    Verified X86.target (signMessage (Impl.MlDsa.X86.Sign.preparedEntryName "mldsa87") (signPrepared mlDsa87 (Impl.MlDsa.X86.Sign.coreName "mldsa87") (Impl.MlDsa.X86.Sign.sign Impl.MlDsa.X86.Sign.prims mlDsa87)) mlDsa87 .matrix)
       (matrixSignMessageContract mlDsa87 X86.abi 176) := by
   rw [matrixSignMessageContract_eq]
   exact signMessage_verified (secretKey_ok (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))) signPrepared87Fn (by native_taint_decide) (signPrepared_sat (.inr (.inr rfl)))

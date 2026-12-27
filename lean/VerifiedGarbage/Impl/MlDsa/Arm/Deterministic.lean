@@ -49,6 +49,6 @@ def signMessage (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
 /-- `vg_<module>_sign_message_prepared_deterministic_matrix`, as emitted. -/
 def preparedSignMessage (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
   scrubAll 32 88 (wrap (Fn.preparedMessageCoreName module)
-    (Message.signMessage (Fn.signPreparedEntryName module) (Sign.signPrepared Sign.prims p) p))
+    (Message.signMessage (Fn.signPreparedEntryName module) (Sign.signPrepared Sign.prims p) p .matrix))
 
 end VG.Impl.MlDsa.Arm.Deterministic

@@ -76,7 +76,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #47104, lsl #0
+	movz x1, #43008, lsl #0
 	add x1, x26, x1
 	movz x2, #34816, lsl #0
 	add x2, x26, x2
@@ -88,7 +88,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #50176, lsl #0
+	movz x1, #46080, lsl #0
 	add x1, x26, x1
 	movz x2, #34816, lsl #0
 	add x2, x26, x2
@@ -100,7 +100,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #53248, lsl #0
+	movz x1, #49152, lsl #0
 	add x1, x26, x1
 	movz x2, #34816, lsl #0
 	add x2, x26, x2
@@ -112,7 +112,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #56320, lsl #0
+	movz x1, #52224, lsl #0
 	add x1, x26, x1
 	movz x2, #34816, lsl #0
 	add x2, x26, x2
@@ -124,7 +124,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #59392, lsl #0
+	movz x1, #55296, lsl #0
 	add x1, x26, x1
 	movz x2, #34816, lsl #0
 	add x2, x26, x2
@@ -135,7 +135,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	movz x9, #3, lsl #0
 	strb w9, [x26, #953]
 	add x0, x26, #920
-	movz x1, #62464, lsl #0
+	movz x1, #58368, lsl #0
 	add x1, x26, x1
 	add x2, x26, #3072
 	bl {vg_mldsa_rej_ntt_poly}
@@ -459,7 +459,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	cbnz x22, 24f
 	movz x0, #22528, lsl #0
 	add x0, x26, x0
-	movz x1, #47104, lsl #0
+	movz x1, #43008, lsl #0
 	add x1, x26, x1
 	movz x2, #18432, lsl #0
 	add x2, x26, x2
@@ -478,7 +478,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	cbnz x22, 26f
 	movz x0, #23552, lsl #0
 	add x0, x26, x0
-	movz x1, #51200, lsl #0
+	movz x1, #47104, lsl #0
 	add x1, x26, x1
 	movz x2, #18432, lsl #0
 	add x2, x26, x2
@@ -498,7 +498,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	cbnz x22, 28f
 	movz x0, #24576, lsl #0
 	add x0, x26, x0
-	movz x1, #55296, lsl #0
+	movz x1, #51200, lsl #0
 	add x1, x26, x1
 	movz x2, #18432, lsl #0
 	add x2, x26, x2
@@ -518,7 +518,7 @@ vg_mldsa44_sign_with_cache_x2_sha3:
 	cbnz x22, 210f
 	movz x0, #25600, lsl #0
 	add x0, x26, x0
-	movz x1, #59392, lsl #0
+	movz x1, #55296, lsl #0
 	add x1, x26, x1
 	movz x2, #18432, lsl #0
 	add x2, x26, x2

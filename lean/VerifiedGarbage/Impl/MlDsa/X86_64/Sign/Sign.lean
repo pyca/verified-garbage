@@ -363,9 +363,9 @@ def sign (P : Prims) (p : Params) : Prog isa :=
   .seq (.block pro) (.seq rndCopy (.seq (matrix P p) (.seq (ifOk (rest P p)) (.block topEpi))))
 
 /-- An entry of the signing function `c` on `μ`, named `n`: `r9` is the flag of
-the key at `rdi`, then a call of `c` with the arguments as they are. -/
+the key at `rdi`, then a call of `c` with the arguments as they are (`callFlag`). -/
 def entry (n : String) (c : Prog isa) (key : KeyForm) (p : Params) : Prog isa :=
-  .seq (.block (flagAt .r9 .rdi p.skLen key)) (.call n c)
+  .seq (.block (flagAt .r9 .rdi p.skLen key)) (callFlag key n c)
 
 /-- The addresses of the functions `ns`, each to the next word from `rsp + o`. -/
 def fillSlots : Nat → List String → List Instr

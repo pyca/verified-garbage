@@ -88,7 +88,7 @@ def signMessage (p : Params) (module : String) : Prog isa :=
 `signPreparedEntryName module`. -/
 def preparedSignMessage (p : Params) (module : String) : Prog isa :=
   scrubAll 32 88 (callFwd 4 (preparedMessageCoreName module)
-    (Message.signMessage (signPreparedEntryName module) (Sign.signPrepared Sign.prims p) p))
+    (Message.signMessage (signPreparedEntryName module) (Sign.signPrepared Sign.prims p) p .matrix))
 
 /-- `vg_<module>_verify_message_cached`, calling `verify` as
 `verifyEntryName module`. -/

@@ -871,7 +871,7 @@ bl {vg_mldsa87_prepare_signing_key_matrix_core}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4AACAPQDcjGEUYod9pgIIfAAALPsIAEz7EABs+xgAjPsgAKz7KADM+zAADPgAACM7AABEOwAAZTsAAIY7AACnOwAAzDsAAHk4AASeOAAAvTg="
+        r#".base64 "pgIIfBAAAfjh/yH4AACAPQDAjGEUYod9pgIIfAAALPsIAEz7EABs+xgAjPsgAKz7KADM+zAADPgAACM7AABEOwAAZTsAAIY7AACnOwAAzDsAAHk4AASeOAAAvTg="
 bl {vg_mldsa87_prepare_signing_key_matrix_core}
 .base64 "AAR+OAAAmjgAALs4AADcOAAA/Tg="
 bl {vg_mldsa87_sign_prepared_matrix_core}

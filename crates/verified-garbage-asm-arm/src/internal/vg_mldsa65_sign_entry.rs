@@ -16,7 +16,7 @@ str r1, [r12, #0]
 str r2, [r12, #4]
 str r3, [r12, #8]
 str lr, [r12, #12]
-movw r1, #44032
+movw r1, #38912
 movt r1, #0
 add r1, r12, r1
 movw r2, #16
@@ -28,7 +28,7 @@ ldr r1, [r12, #0]
 ldr r2, [r12, #4]
 ldr r3, [r12, #8]
 ldr lr, [r12, #12]
-movw r0, #44032
+movw r0, #38912
 movt r0, #0
 add r0, r12, r0
 push {{r4, lr}}

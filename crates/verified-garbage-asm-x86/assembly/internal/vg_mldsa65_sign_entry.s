@@ -13,7 +13,7 @@ vg_mldsa65_sign_entry:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 0
 	mov ecx, esi
-	add ecx, 44032
+	add ecx, 38912
 	mov edx, esi
 	add edx, 0
 	push edx
@@ -24,7 +24,7 @@ vg_mldsa65_sign_entry:
 	pop ecx
 	pop ecx
 	mov eax, esi
-	add eax, 44032
+	add eax, 38912
 	mov ecx, DWORD PTR [esp+24]
 	add ecx, 0
 	mov edx, DWORD PTR [esp+28]

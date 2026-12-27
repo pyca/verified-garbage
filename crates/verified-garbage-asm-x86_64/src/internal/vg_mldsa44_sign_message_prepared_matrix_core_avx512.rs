@@ -28,8 +28,13 @@ call {vg_keccak_absorb_scratch_avx512}
 call {vg_keccak_pad_scratch_avx512}
 .base64 "SIt8JAhIgccA+AAAvogAAAC6AAAAAEiLTCQISIHBSPsAAEG4QAAAAEyLTCQISYHByPgAAA=="
 call {vg_keccak_squeeze_scratch_avx512}
-.base64 "SIt8JEBIi3QkCEiBxkj7AABIi1QkEEiLTCQYTItEJAhMi48ACgAA"
+.base64 "SIt8JEBIi3QkCEiBxkj7AABIi1QkEEiLTCQYTItEJAhMi48ACgAATYXJ"
+jne 22f
+.base64 "uAAAAAA="
+jmp 23f
+22:
 call {vg_mldsa44_sign_with_cache_avx512}
+23:
 .base64 "QVtBW0FbQVtBW0FbQVtBW0Fb"
 21:
 .base64 "ww=="

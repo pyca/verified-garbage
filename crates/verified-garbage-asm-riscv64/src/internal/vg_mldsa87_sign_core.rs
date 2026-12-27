@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_sign_core() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "uWOTgwPAupMjsFMBI7RjASO4cwEjvIMBI7CTAyO0owMjuBMCqooui7KLNoy6jB6NVoWTBQ1AZoY="
+.base64 "sWOeg7qTI7BTASO0YwEjuHMBI7yDASOwkwMjtKMDI7gTAqqKLouyizaMuowejVaFkwUNQGaG"
 call {vg_mldsa87_prepare_signing_key_matrix_core}
 .base64 "EwUNQNqFXobihmaH"
 call {vg_mldsa87_sign_prepared_matrix_core}

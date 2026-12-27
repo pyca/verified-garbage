@@ -113,8 +113,9 @@ meta import VerifiedGarbage.TCB.AArch64.Isa
 /-! ## Ordinary and prepared operation entry points -/
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlKem.AArch64
@@ -383,24 +384,24 @@ def rawSignK (p : Params) (key : KeyForm) (A : Abi isa) (W : Nat := 144) : Contr
 structure SignRaw (p : Params) (key : KeyForm) (σ : State) : Prop where
   sp : 144 ≤ σ.sp.toNat
   rd : σ.rd = [⟨σ.gpr .x0, keySize p p.skLen key⟩, ⟨σ.gpr .x1, 64⟩, ⟨σ.gpr .x2, 32⟩]
-  wr : σ.wr = [⟨σ.gpr .x3, p.sigLen⟩, ⟨σ.gpr .x4, scratchWords p * 8⟩]
+  wr : σ.wr = [⟨σ.gpr .x3, p.sigLen⟩, ⟨σ.gpr .x4, signWords p key * 8⟩]
   d1 : Region.Disjoint ⟨σ.gpr .x0, keySize p p.skLen key⟩ ⟨σ.gpr .x3, p.sigLen⟩
-  d2 : Region.Disjoint ⟨σ.gpr .x0, keySize p p.skLen key⟩ ⟨σ.gpr .x4, scratchWords p * 8⟩
+  d2 : Region.Disjoint ⟨σ.gpr .x0, keySize p p.skLen key⟩ ⟨σ.gpr .x4, signWords p key * 8⟩
   d3 : Region.Disjoint ⟨σ.gpr .x1, 64⟩ ⟨σ.gpr .x3, p.sigLen⟩
-  d4 : Region.Disjoint ⟨σ.gpr .x1, 64⟩ ⟨σ.gpr .x4, scratchWords p * 8⟩
+  d4 : Region.Disjoint ⟨σ.gpr .x1, 64⟩ ⟨σ.gpr .x4, signWords p key * 8⟩
   d5 : Region.Disjoint ⟨σ.gpr .x2, 32⟩ ⟨σ.gpr .x3, p.sigLen⟩
-  d6 : Region.Disjoint ⟨σ.gpr .x2, 32⟩ ⟨σ.gpr .x4, scratchWords p * 8⟩
-  d7 : Region.Disjoint ⟨σ.gpr .x3, p.sigLen⟩ ⟨σ.gpr .x4, scratchWords p * 8⟩
+  d6 : Region.Disjoint ⟨σ.gpr .x2, 32⟩ ⟨σ.gpr .x4, signWords p key * 8⟩
+  d7 : Region.Disjoint ⟨σ.gpr .x3, p.sigLen⟩ ⟨σ.gpr .x4, signWords p key * 8⟩
   k1 : (below σ.sp 144).Disjoint ⟨σ.gpr .x0, keySize p p.skLen key⟩
   k2 : (below σ.sp 144).Disjoint ⟨σ.gpr .x1, 64⟩
   k3 : (below σ.sp 144).Disjoint ⟨σ.gpr .x2, 32⟩
   k4 : (below σ.sp 144).Disjoint ⟨σ.gpr .x3, p.sigLen⟩
-  k5 : (below σ.sp 144).Disjoint ⟨σ.gpr .x4, scratchWords p * 8⟩
+  k5 : (below σ.sp 144).Disjoint ⟨σ.gpr .x4, signWords p key * 8⟩
   n1 : (σ.gpr .x0).toNat + keySize p p.skLen key ≤ 2 ^ 64
   n2 : (σ.gpr .x1).toNat + 64 ≤ 2 ^ 64
   n3 : (σ.gpr .x2).toNat + 32 ≤ 2 ^ 64
   n4 : (σ.gpr .x3).toNat + p.sigLen ≤ 2 ^ 64
-  n5 : (σ.gpr .x4).toNat + scratchWords p * 8 ≤ 2 ^ 64
+  n5 : (σ.gpr .x4).toNat + signWords p key * 8 ≤ 2 ^ 64
   key : SecretHolds p key σ.mem (σ.gpr .x0)
 
 theorem sign_raw {p : Params} {key : KeyForm} {σ : State} (pre : (rawSignK p key abi).pre σ) : SignRaw p key σ := by
@@ -422,8 +423,8 @@ theorem sign_entry_pre {p : Params} (hp : Sign.Ok3 p) {key : KeyForm} {σ s : St
     (pre : (rawSignK p key abi).pre σ)
     (o : Only [.x5, .x6] σ s)
     (h5 : s.gpr .x5 = σ.gpr .x0 + BitVec.ofNat 64 (rowsAt p.skLen key))
-    (h6 : s.gpr .x6 = rowsSize p p.skLen key σ.mem (σ.gpr .x0)) :
-    (signWithRowsContract p abi 144).pre
+    (h6 : s.gpr .x6 = rowsSize p p.skLen key σ.mem (σ.gpr .x0)) (hz : key = .matrix → s.gpr .x6 ≠ 0) :
+    (signWithRowsContract p abi 144 key).pre
       (s.callEntry.withRegions (signEntryRd p s) σ.wr) := by
   have r := sign_raw pre
   have e0 : s.gpr .x0 = σ.gpr .x0 := o.get .x0 (by decide)
@@ -441,21 +442,25 @@ theorem sign_entry_pre {p : Params} (hp : Sign.Ok3 p) {key : KeyForm} {σ s : St
     have := len_le_size p p.skLen key
     have := r.n1
     omega
-  rcases rowsSize_cases hp r.key with hz | ⟨rfl, hz, rows⟩
-  · sig_pre [signWithRowsContract, signWithRowsSig, signSig, abi, VG.AArch64.argRegs]
-    simp only [signEntryRd, h6, hz, e0, e1, e2, e3, e4, show (0 : BitVec 64).toNat = 0 from rfl, Nat.add_zero]
+  rcases rowsSize_cases hp r.key with h0 | ⟨rfl, h0, rows⟩
+  · obtain rfl : key = .encoded := by
+      cases key
+      · rfl
+      · exact absurd (h6.trans h0) (hz rfl)
+    sig_pre [signWithRowsContract, signWithRowsSig, abi, VG.AArch64.argRegs]
+    simp only [signEntryRd, h6, h0, e0, e1, e2, e3, e4, show (0 : BitVec 64).toNat = 0 from rfl, Nat.add_zero]
     exact ⟨sn, True.intro, r.wr, r.d1.sub_left kp, r.d2.sub_left kp, r.d3, r.d4, r.d5, r.d6, r.d7,
       (empty_disjoint _ _).symm, (empty_disjoint _ _).symm,
       (r.k1.sub_left ks).sub_right kp, r.k2.sub_left ks, r.k3.sub_left ks, r.k4.sub_left ks, r.k5.sub_left ks,
       (empty_disjoint _ _).symm, nk, r.n2, r.n3, r.n4, r.n5,
-      by have := (s.gpr .x5).isLt; omega_using [this], Or.inl rfl⟩
+      by have := (s.gpr .x5).isLt; omega_using [this], Or.inl rfl, nofun⟩
   · have sub := rows_sub (σ.gpr .x0) p p.skLen
-    sig_pre [signWithRowsContract, signWithRowsSig, signSig, abi, VG.AArch64.argRegs]
-    simp only [signEntryRd, h5, h6, hz, e0, e1, e2, e3, e4, rowsAt]
+    sig_pre [signWithRowsContract, signWithRowsSig, abi, VG.AArch64.argRegs]
+    simp only [signEntryRd, h5, h6, h0, e0, e1, e2, e3, e4, rowsAt]
     refine ⟨sn, True.intro, r.wr, r.d1.sub_left kp, r.d2.sub_left kp, r.d3, r.d4, r.d5, r.d6, r.d7,
       (r.d1.sub_left sub).symm, (r.d2.sub_left sub).symm,
       (r.k1.sub_left ks).sub_right kp, r.k2.sub_left ks, r.k3.sub_left ks, r.k4.sub_left ks, r.k5.sub_left ks,
-      (r.k1.sub_left ks).sub_right sub, nk, r.n2, r.n3, r.n4, r.n5, rows_fit r.n1, Or.inr ⟨hz, ?_⟩⟩
+      (r.k1.sub_left ks).sub_right sub, nk, r.n2, r.n3, r.n4, r.n5, rows_fit r.n1, Or.inr ⟨h0, ?_⟩, fun h => hz rfl (h6.trans h)⟩
     rw [o.mem]
     exact rows
 
@@ -591,21 +596,22 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 /-! ## Restoring constant-table preconditions at shared calls -/
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Optimized
 open VG.Proof.MlDsa.AArch64.Sign
 
-theorem sign_cache_pre_extend {p : Params} {s : State}
-    (h : (signWithRowsContract p abi 144).pre (s.withRegions (signEntryRd p s) s.wr))
+theorem sign_cache_pre_extend {p : Params} {key : KeyForm} {s : State}
+    (h : (signWithRowsContract p abi 144 key).pre (s.withRegions (signEntryRd p s) s.wr))
     (hr : StaticRoots 144 s)
     (hd : s.rd = signEntryRd p s ++
       [⟨s.syms "VG_MLDSA_NTT_EXPANDED",3904⟩,⟨s.syms "VG_MLDSA_INV_FOLDED",3904⟩]) :
-    (signWithRowsContract p (abi.withConsts signRootConsts) 144).pre s := by
-  sig_pre [signWithRowsContract, signWithRowsSig, signSig, abi, VG.AArch64.argRegs] at h
-  sig_pre [signWithRowsContract, signWithRowsSig, signSig, abi, VG.AArch64.argRegs,
+    (signWithRowsContract p (abi.withConsts signRootConsts) 144 key).pre s := by
+  sig_pre [signWithRowsContract, signWithRowsSig, abi, VG.AArch64.argRegs] at h
+  sig_pre [signWithRowsContract, signWithRowsSig, abi, VG.AArch64.argRegs,
     Abi.withConsts, signRootConsts_eq, Abi.constRegions, Abi.constsHeld,
     TableConstants.staticNttWords_length, InverseTable.expandedWords_length, stackBelow]
   obtain ⟨sp, _rd, wr, d1, d2, d3, d4, d5, d6, d7, dc1, dc2,
@@ -633,8 +639,9 @@ theorem verify_cache_pre_extend {p : Params} {s : State}
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
@@ -663,8 +670,9 @@ theorem operation_table_reborrow {S : Nat} {nm : String} {ws : List (BitVec 64)}
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
@@ -705,8 +713,9 @@ theorem raw_verify_constants {p : Params} {key : KeyForm} {σ : State}
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
@@ -763,8 +772,9 @@ theorem verify_entry_constants_pre {p : Params} (hp : Ok3 p) {key : KeyForm} {σ
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
@@ -839,8 +849,9 @@ theorem verify_entry_constants_correct {p : Params} (hp : Sign.Ok3 p) {name : St
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
@@ -892,8 +903,9 @@ theorem verify_entry_constants_pub {p : Params} {key : KeyForm} {σ τ x y : Sta
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
@@ -978,8 +990,9 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 /-! ## Prepared verification entries have satisfiable layouts -/
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
@@ -1105,8 +1118,9 @@ theorem constants_verify_entry_verified {p : Params} (hp : Ok3 p) {name : String
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 
@@ -1126,8 +1140,9 @@ theorem verify_entry_verified (v : Proof.Sha3.AArch64.Permutation) (fr : Frames)
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
@@ -1183,12 +1198,12 @@ theorem sign_entry_constants_pre {p : Params} (hp : Ok3 p) {key : KeyForm} {σ s
     (pre : (rawSignK p key (abi.withConsts signRootConsts)).pre σ)
     (o : Only [.x5, .x6] σ s) (hy : s.syms = σ.syms)
     (h5 : s.gpr .x5 = σ.gpr .x0 + BitVec.ofNat 64 (rowsAt p.skLen key))
-    (h6 : s.gpr .x6 = rowsSize p p.skLen key σ.mem (σ.gpr .x0)) :
-    (signWithRowsContract p (abi.withConsts signRootConsts) 144).pre
+    (h6 : s.gpr .x6 = rowsSize p p.skLen key σ.mem (σ.gpr .x0)) (hz : key = .matrix → s.gpr .x6 ≠ 0) :
+    (signWithRowsContract p (abi.withConsts signRootConsts) 144 key).pre
       (s.callEntry.withRegions (signEntryRd p s ++ signRootRd s) σ.wr) := by
   obtain resources := raw_sign_constants pre
   obtain ob := operation_reset_rd o (rawSignRd p key σ)
-  obtain base := sign_entry_pre hp resources.1 ob h5 h6
+  obtain base := sign_entry_pre hp resources.1 ob h5 h6 hz
   obtain roots := operation_static_roots resources.2.1 o hy
   obtain hw : Covers σ.wr s.wr := by rw [o.wr]; exact Covers.refl _
   obtain borrowed : StaticRoots 144
@@ -1205,8 +1220,9 @@ theorem sign_entry_constants_pre {p : Params} (hp : Ok3 p) {key : KeyForm} {σ s
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
@@ -1286,28 +1302,61 @@ theorem sign_entry_constants_covers {p : Params} (hp : Ok3 p) {key : KeyForm} {�
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 
+theorem rowBytes_ne {p : Params} (hp : Ok3 p) : (1 : BitVec 64) * BitVec.ofNat 64 (rowBytes p) ≠ 0 := by
+  rcases hp with rfl | rfl | rfl <;> decide
+
+/-- `callRows` calls, but with a matrix key without rows. -/
+theorem callRows_ok {name : String} {code : Prog isa} {key : KeyForm} {s : State} {Q : State → Prop}
+    (h : (key = .matrix → s.gpr .x6 ≠ 0) → WP isa (.call name code) s Q)
+    (h0 : key = .matrix → s.gpr .x6 = 0 → WP isa (.block [.movz .x .x0 0 0]) s Q) : WP isa (callRows name code key) s Q := by
+  cases key
+  · exact h nofun
+  · by_cases hz : s.gpr .x6 = 0
+    · exact VG.Proof.MlDsa.AArch64.Message.wp_ite_f ((VG.Proof.MlKem.AArch64.eval_nonzero _ _).trans (by simp [hz])) (h0 rfl hz)
+    · exact VG.Proof.MlDsa.AArch64.Message.wp_ite_t ((VG.Proof.MlKem.AArch64.eval_nonzero _ _).trans (by simpa using hz)) (h fun _ => hz)
+
 theorem sign_entry_correct {p : Params} (hp : Ok3 p) {name : String}
-    {code : Prog isa} (hv : ∀ σ, (signWithRowsContract p (abi.withConsts signRootConsts) 144).pre σ →
+    {code : Prog isa} {key : KeyForm}
+    (hv : ∀ σ, (signWithRowsContract p (abi.withConsts signRootConsts) 144 key).pre σ →
       ∃ tr t, Exec isa code σ tr t ∧ abiPreserved σ t ∧
-        (signWithRowsContract p (abi.withConsts signRootConsts) 144).post σ t)
-    (hd : Message.DLe 9 code) (key : KeyForm) (σ : State)
+        (signWithRowsContract p (abi.withConsts signRootConsts) 144 key).post σ t)
+    (hd : Message.DLe 9 code) (σ : State)
     (pre : (rawSignK p key (abi.withConsts signRootConsts)).pre σ) :
     ∃ tr t, Exec isa (Impl.MlDsa.AArch64.PreparedKey.Sign.entry name code p key) σ tr t ∧
       abiPreservedLr σ t ∧ (rawSignK p key (abi.withConsts signRootConsts)).post σ t := by
   obtain main : WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.entry name code p key) σ
       fun t => abiPreservedLr σ t ∧ (rawSignK p key (abi.withConsts signRootConsts)).post σ t := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Sign.entry
-    change WP isa (.seq (.block (keyArgs .x5 .x6 p p.skLen key)) (.call name code)) σ _
+    change WP isa (.seq (.block (keyArgs .x5 .x6 p p.skLen key)) (callRows name code key)) σ _
     refine WP.seq (WP.mono_syms (sign_args_ok hp key σ (sign_raw_flag pre)) fun s hs sy => ?_)
     have o := hs.1
+    refine callRows_ok (fun hz => ?_) fun hk h0 => ?_
+    rotate_left
+    · subst hk
+      refine VG.Proof.MlKem.AArch64.wp_movz (fun t ht h1 => VG.Proof.MlKem.AArch64.wp_nil ⟨⟨fun r hR _ => ?_, ht.sp.trans o.sp,
+        fun r hR => (ht.vcs r hR).trans (o.vcs r hR)⟩, ?_⟩)
+      · exact (ht.get r (by revert hR; cases r <;> decide)).trans (o.get r (by revert hR; cases r <;> decide))
+      · have hkey := (sign_raw (raw_sign_constants pre).1).key
+        have hf : matrixKeyFlag p.skLen σ.mem (σ.gpr .x0) = 0 := by
+          rcases hkey with ⟨h, -⟩ | ⟨h, -⟩
+          · exact h
+          · have e := hs.2.2.symm.trans h0
+            change matrixKeyFlag p.skLen σ.mem (σ.gpr .x0) * BitVec.ofNat 64 (rowBytes p) = 0 at e
+            rw [show matrixKeyFlag p.skLen σ.mem (σ.gpr .x0) = 1 from h] at e
+            exact absurd e (rowBytes_ne hp)
+        simp only [rawSignK]
+        sig_post [matrixSignContract, matrixSignSig, abi, VG.AArch64.argRegs, Abi.withConsts]
+        rw [h1]
+        exact .inr ⟨rfl, Sign.signMu_none_flag hkey hf⟩
     obtain hc := sign_entry_constants_covers hp pre o sy hs.2.1 hs.2.2
-    obtain hcpre := sign_entry_constants_pre hp pre o sy hs.2.1 hs.2.2
+    obtain hcpre := sign_entry_constants_pre hp pre o sy hs.2.1 hs.2.2 hz
     obtain hw : Covers σ.wr s.wr := by rw [o.wr]; exact Covers.refl _
     refine WP.callFV hv hcpre hc hw (fun t hr ht hsp hf hcs hvs post => ?_) (operation_call_bounds hd)
     refine ⟨⟨fun r hR h30 => ?_, hsp.trans o.sp, fun r hR => (hvs r hR).trans (o.vcs r hR)⟩, ?_⟩
@@ -1317,7 +1366,7 @@ theorem sign_entry_correct {p : Params} (hp : Ok3 p) {name : String}
       have mu : Spec.Sha3.bytesAt s.mem (s.gpr .x1) 64 = Spec.Sha3.bytesAt σ.mem (σ.gpr .x1) 64 := snaps.2.1
       have rnd : Spec.Sha3.bytesAt s.mem (s.gpr .x2) 32 = Spec.Sha3.bytesAt σ.mem (σ.gpr .x2) 32 := snaps.2.2
       obtain e3 : s.gpr .x3 = σ.gpr .x3 := o.get .x3 (by decide)
-      sig_post [signWithRowsContract, signWithRowsSig, signSig, abi, VG.AArch64.argRegs, Abi.withConsts] at post
+      sig_post [signWithRowsContract, signWithRowsSig, abi, VG.AArch64.argRegs, Abi.withConsts] at post
       rw [sk, mu, rnd, e3] at post
       cases key
       all_goals
@@ -1331,8 +1380,9 @@ theorem sign_entry_correct {p : Params} (hp : Ok3 p) {name : String}
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
@@ -1348,7 +1398,7 @@ theorem sign_entry_base_pub {p : Params} {key : KeyForm} {σ τ x y : State}
     (y5 : y.gpr .x5 = τ.gpr .x0 + BitVec.ofNat 64 (rowsAt p.skLen key))
     (y6 : y.gpr .x6 = rowsSize p p.skLen key τ.mem (τ.gpr .x0))
     (dx : x.dit = σ.dit) (dy : y.dit = τ.dit) :
-    (signWithRowsContract p abi 144).pub
+    (signWithRowsContract p abi 144 key).pub
       (x.callEntry.withRegions (signEntryRd p x) σ.wr)
       (y.callEntry.withRegions (signEntryRd p y) τ.wr) := by
   obtain hd : σ.dit = τ.dit := by
@@ -1376,7 +1426,7 @@ theorem sign_entry_base_pub {p : Params} {key : KeyForm} {σ τ x y : State}
       obtain ⟨a1, a2, a3, a4, a5, a6, a7⟩ := pub
       obtain ⟨hf, a2⟩ := matrixLeak_inj a2
       exact ⟨a1, a2, a3, a4, a5, a6, a7, congrArg (· * BitVec.ofNat 64 (rowBytes p)) hf⟩
-  sig_pub [signWithRowsContract, signWithRowsSig, signSig, abi, VG.AArch64.argRegs]
+  sig_pub [signWithRowsContract, signWithRowsSig, abi, VG.AArch64.argRegs]
   refine ⟨?_, dx.trans (hd.trans dy.symm), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [ox.sp, oy.sp]
     exact base.1
@@ -1420,14 +1470,14 @@ theorem sign_entry_pub {p : Params} {key : KeyForm} {σ τ x y : State}
     (y5 : y.gpr .x5 = τ.gpr .x0 + BitVec.ofNat 64 (rowsAt p.skLen key))
     (y6 : y.gpr .x6 = rowsSize p p.skLen key τ.mem (τ.gpr .x0))
     (dx : x.dit = σ.dit) (dy : y.dit = τ.dit) :
-    (signWithRowsContract p (abi.withConsts signRootConsts) 144).pub
+    (signWithRowsContract p (abi.withConsts signRootConsts) 144 key).pub
       (x.callEntry.withRegions (signEntryRd p x ++ signRootRd x) σ.wr)
       (y.callEntry.withRegions (signEntryRd p y ++ signRootRd y) τ.wr) := by
   obtain pub0 := raw_sign_constants_pub pub
   obtain base := sign_entry_base_pub (raw_sign_constants px).1 (raw_sign_constants py).1
     pub0.1 (operation_reset_rd ox _) (operation_reset_rd oy _) x5 x6 y5 y6 dx dy
-  sig_pub_keep [signWithRowsContract, signWithRowsSig, signSig, abi, VG.AArch64.argRegs] at base
-  sig_pub [signWithRowsContract, signWithRowsSig, signSig, abi, VG.AArch64.argRegs,
+  sig_pub_keep [signWithRowsContract, signWithRowsSig, abi, VG.AArch64.argRegs] at base
+  sig_pub [signWithRowsContract, signWithRowsSig, abi, VG.AArch64.argRegs,
     Abi.withConsts, signRootConsts_eq]
   obtain ⟨sp, hd, leak, h0, h1, h2, h3, h4, h5, h6⟩ := base
   exact ⟨sp, hd, by simpa only [sx, sy] using pub0.2.1,
@@ -1437,8 +1487,9 @@ theorem sign_entry_pub {p : Params} {key : KeyForm} {σ τ x y : State}
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
@@ -1457,6 +1508,27 @@ def RawSignEntryRel (p : Params) (key : KeyForm) (x y : State) : Prop :=
   (rawSignK p key (abi.withConsts signRootConsts)).pre x ∧
   (rawSignK p key (abi.withConsts signRootConsts)).pre y ∧
   (rawSignK p key (abi.withConsts signRootConsts)).pub x y
+
+/-- Two runs' keys have rows of the same size. -/
+theorem sign_entry_rows {p : Params} {key : KeyForm} {σ τ : State} (h : RawSignEntryRel p key σ τ) :
+    rowsSize p p.skLen key σ.mem (σ.gpr .x0) = rowsSize p p.skLen key τ.mem (τ.gpr .x0) := by
+  have pub := (raw_sign_constants_pub h.2.2).1
+  cases key
+  · unfold rowsSize keyFlag; rfl
+  · sig_pub [rawSignK, matrixSignContract, matrixSignSig, abi, VG.AArch64.argRegs] at pub
+    exact congrArg (· * BitVec.ofNat 64 (rowBytes p)) (matrixLeak_inj pub.2.1).1
+
+/-- Two runs of `callRows` that agree on the size of the rows. -/
+theorem callRows_tr {name : String} {code : Prog isa} {key : KeyForm} {P : State → State → Prop}
+    (hs : ∀ x y, P x y → x.sp = y.sp) (h6 : ∀ x y, P x y → x.gpr .x6 = y.gpr .x6)
+    (h : RelCT isa (fun x y => P x y ∧ (key = .matrix → x.gpr .x6 ≠ 0) ∧ (key = .matrix → y.gpr .x6 ≠ 0))
+      (.call name code) fun _ _ => True) : RelCT isa P (callRows name code key) fun _ _ => True := by
+  cases key
+  · exact RelCT.mono h (fun _ _ hp => ⟨hp, nofun, nofun⟩) fun _ _ h => h
+  · refine RelCT.ite (fun x y hp => by rw [VG.Proof.MlKem.AArch64.eval_nonzero, VG.Proof.MlKem.AArch64.eval_nonzero, h6 x y hp]) (RelCT.mono h (fun x y ⟨hp, hx⟩ => ?_) fun _ _ h => h) ?_
+    · have hx' : x.gpr .x6 ≠ 0 := by rw [VG.Proof.MlKem.AArch64.eval_nonzero] at hx; simpa using hx
+      exact ⟨hp, fun _ => hx', fun _ => h6 x y hp ▸ hx'⟩
+    · exact AArch64.taintRel [] (fun _ _ ⟨hp, _⟩ => ⟨hs _ _ hp, by simp⟩) (by taint_decide)
 
 def SignEntryCallRel (p : Params) (key : KeyForm) (x y : State) : Prop :=
   ∃ σ τ, RawSignEntryRel p key σ τ ∧
@@ -1477,12 +1549,12 @@ theorem sign_entry_setup_syms_ok {p : Params} (hp : Ok3 p) (key : KeyForm) (s : 
     WP isa (.block (keyArgs .x5 .x6 p p.skLen key)) s (SignEntrySetupOut p key s) := by
   exact WP.mono_syms (sign_args_ok hp key s hin) (fun _ h hy => ⟨h, hy⟩)
 
-theorem sign_entry_ct {p : Params} (hp : Ok3 p) {name : String} {code : Prog isa}
-    (hv : ∀ σ, (signWithRowsContract p (abi.withConsts signRootConsts) 144).pre σ →
+theorem sign_entry_ct {p : Params} (hp : Ok3 p) {name : String} {code : Prog isa} {key : KeyForm}
+    (hv : ∀ σ, (signWithRowsContract p (abi.withConsts signRootConsts) 144 key).pre σ →
       ∃ tr t, Exec isa code σ tr t ∧ abiPreserved σ t ∧
-        (signWithRowsContract p (abi.withConsts signRootConsts) 144).post σ t)
-    (hct : ConstantTime isa (signWithRowsContract p (abi.withConsts signRootConsts) 144).pre
-      (signWithRowsContract p (abi.withConsts signRootConsts) 144).pub code) (key : KeyForm) :
+        (signWithRowsContract p (abi.withConsts signRootConsts) 144 key).post σ t)
+    (hct : ConstantTime isa (signWithRowsContract p (abi.withConsts signRootConsts) 144 key).pre
+      (signWithRowsContract p (abi.withConsts signRootConsts) 144 key).pub code) :
     ConstantTime isa (rawSignK p key (abi.withConsts signRootConsts)).pre
       (rawSignK p key (abi.withConsts signRootConsts)).pub
       (Impl.MlDsa.AArch64.PreparedKey.Sign.entry name code p key) := by
@@ -1492,7 +1564,7 @@ theorem sign_entry_ct {p : Params} (hp : Ok3 p) {name : String} {code : Prog isa
       (Impl.MlDsa.AArch64.PreparedKey.Sign.entry name code p key) (fun _ _ => True) := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Sign.entry
     change RelCT isa (RawSignEntryRel p key)
-      (.seq (.block (keyArgs .x5 .x6 p p.skLen key)) (.call name code)) (fun _ _ => True)
+      (.seq (.block (keyArgs .x5 .x6 p p.skLen key)) (callRows name code key)) (fun _ _ => True)
     refine RelCT.seq (R := SignEntryCallRel p key) (RelCT.postDep
       (RelCT.mono ((keyArgs_tr hp key).2) (fun x y h => ?_) (fun _ _ _ => trivial))
       (fun x y h => ⟨WP.dit (keyArgs_noWriteDit (by decide) (by decide) _ _ _) (sign_entry_setup_syms_ok hp key x (sign_raw_flag h.1)),
@@ -1502,14 +1574,15 @@ theorem sign_entry_ct {p : Params} (hp : Ok3 p) {name : String} {code : Prog isa
       exact ⟨fun r hr => b.1 r hr, b.2⟩
     · exact ⟨x, y, h, hx.1.1.1, hy.1.1.1, hx.1.1.2.1, hx.1.1.2.2, hy.1.1.2.1, hy.1.1.2.2,
         hx.1.2, hy.1.2, hx.2, hy.2⟩
-    · apply RelCT.callEx hv hct
-      rintro x y ⟨σ, τ, h, ox, oy, x5, x6, y5, y6, sx, sy, dx, dy⟩
+    · refine callRows_tr (fun x y ⟨σ, τ, h, ox, oy, _⟩ => ox.sp.trans ((hs σ τ h).trans oy.sp.symm)) (fun x y ⟨σ, τ, h, _, _, _, x6, _, y6, _⟩ => x6.trans ((sign_entry_rows h).trans y6.symm)) ?_
+      apply RelCT.callEx hv hct
+      rintro x y ⟨⟨σ, τ, h, ox, oy, x5, x6, y5, y6, sx, sy, dx, dy⟩, hz, hz'⟩
       refine ⟨signEntryRd p x ++ signRootRd x, σ.wr,
         signEntryRd p y ++ signRootRd y, τ.wr, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · have px := sign_entry_constants_pre hp h.1 ox sx x5 x6
+      · have px := sign_entry_constants_pre hp h.1 ox sx x5 x6 hz
         simpa only [State.callEntry_withRegions, State.withRegions_withRegions,
           signEntryRd, signRootRd, State.withRegions_gpr, operation_region_syms] using px
-      · have py := sign_entry_constants_pre hp h.2.1 oy sy y5 y6
+      · have py := sign_entry_constants_pre hp h.2.1 oy sy y5 y6 hz'
         simpa only [State.callEntry_withRegions, State.withRegions_withRegions,
           signEntryRd, signRootRd, State.withRegions_gpr, operation_region_syms] using py
       · have pub := sign_entry_pub h.1 h.2.1 h.2.2 ox oy sx sy x5 x6 y5 y6 dx dy
@@ -1529,8 +1602,9 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 /-! ## Prepared signing entries have satisfiable layouts -/
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.AArch64.PreparedKey (keyArgs rowBytes)
+open VG.Impl.MlDsa.AArch64.PreparedKey.Sign (callRows)
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
@@ -1542,7 +1616,7 @@ def rawSignSat (p : Params) (key : KeyForm) (m : Mem) : State where
   sp := 0x1000000
   mem := m
   rd := [⟨0x200000, keySize p p.skLen key⟩, ⟨0x20000,64⟩, ⟨0x30000,32⟩]
-  wr := [⟨0x40000,p.sigLen⟩,⟨0x400000,scratchWords p * 8⟩]
+  wr := [⟨0x40000,p.sigLen⟩,⟨0x400000,signWords p key * 8⟩]
 
 theorem raw_sign_sat_pre {p : Params} (hp : Ok3 p) {m : Mem}
     (key : KeyForm) (cached : MatrixSecretKey p m 0x200000) :
@@ -1600,7 +1674,7 @@ theorem rawSignConstSat_roots (p : Params) (hp : Ok3 p) (key : KeyForm) (m : Mem
       by apply Region.disjoint_of_sep; dsimp [rawSignConstSat,rawSignSat]; decide,
       by rw [show (rawSignConstSat p key m).syms "VG_MLDSA_NTT_EXPANDED" = 1048576 from rfl]; decide⟩
     · exact Covers.one ⟨⟨1048576,3904⟩, by simp [rawSignConstSat], Region.contains_self _ _⟩
-    · rcases hp with rfl | rfl | rfl
+    · rcases hp with rfl | rfl | rfl <;> cases key
       all_goals
         simp only [rawSignConstSat,rawSignSat,List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
         exact ⟨Region.disjoint_of_sep (by decide),Region.disjoint_of_sep (by decide)⟩
@@ -1610,7 +1684,7 @@ theorem rawSignConstSat_roots (p : Params) (hp : Ok3 p) (key : KeyForm) (m : Mem
       by apply Region.disjoint_of_sep; dsimp [rawSignConstSat,rawSignSat]; decide,
       by rw [show (rawSignConstSat p key m).syms "VG_MLDSA_INV_FOLDED" = 1052480 from rfl]; decide⟩
     · exact Covers.one ⟨⟨1052480,3904⟩, by simp [rawSignConstSat], Region.contains_self _ _⟩
-    · rcases hp with rfl | rfl | rfl
+    · rcases hp with rfl | rfl | rfl <;> cases key
       all_goals
         simp only [rawSignConstSat,rawSignSat,List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
         exact ⟨Region.disjoint_of_sep (by decide),Region.disjoint_of_sep (by decide)⟩
@@ -1655,7 +1729,7 @@ theorem sign_entry_verified (v : Proof.Sha3.AArch64.Permutation) (fr : Frames) {
       (Impl.MlDsa.AArch64.PreparedKey.Sign.entry name
         (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache fr v.callee (primsWith v.callee) p) p key)
       (rawSignK p key (abi.withConsts signRootConsts)) :=
-  ⟨sign_entry_correct hp (withCache_verified v fr p hp).1 (sign_withCache_dle v fr hp) key,
-    sign_entry_ct hp (withCache_verified v fr p hp).1 (withCache_verified v fr p hp).2.1 key,
+  ⟨sign_entry_correct hp (withCache_sound v fr p hp key).1 (sign_withCache_dle v fr hp),
+    sign_entry_ct hp (withCache_sound v fr p hp key).1 (withCache_sound v fr p hp key).2,
     raw_sign_sat hp key (by decide)⟩
 end VG.Proof.MlDsa.AArch64.PreparedKey

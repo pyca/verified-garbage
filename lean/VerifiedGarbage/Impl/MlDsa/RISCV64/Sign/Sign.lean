@@ -100,8 +100,8 @@ def oPS : Nat := 3072
 def oP (i : Nat) : Nat := 5120 + 1024 * i
 
 /-- The working space, in words: the 5 KiB, 5 polynomials for intermediate
-results, and `3k + 3ℓ` more. -/
-def kWords (p : Params) : Nat := 128 * (10 + 3 * p.k + 3 * p.ℓ)
+results, and `3k + 2ℓ` more. -/
+def kWords (p : Params) : Nat := 128 * (10 + 3 * p.k + 2 * p.ℓ)
 
 /-- `scratch + off`. -/
 abbrev sc (off : Nat) : Ptr := (.s11, off)
@@ -132,8 +132,9 @@ abbrev sigH : Nat := cLen p + zLen p * p.ℓ
 
 /-! ## The polynomials of the working space
 
-`ĉ` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `ŷ` (`ℓ`),
-`w` (`k`), `ŝ₁` (`ℓ`) and `ŝ₂` (`k`). `t̂₀` and `Â` are in the rows of the key. -/
+`ĉ` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `w` (`k`),
+`ŝ₁` (`ℓ`) and `ŝ₂` (`k`). `ŷ` (`ℓ`, and `ℓ ≤ k`) is where `h` is: `w` is
+made of it before `h` is. `t̂₀` and `Â` are in the rows of the key. -/
 
 abbrev pS (i : Nat) : Ptr := sc (oP i)
 abbrev cP : Ptr := pS 0
@@ -143,10 +144,10 @@ abbrev t3P : Ptr := pS 3
 abbrev t4P : Ptr := pS 4
 abbrev hP (i : Nat) : Ptr := pS (5 + i)
 abbrev yP (r : Nat) : Ptr := pS (5 + p.k + r)
-abbrev yhP (r : Nat) : Ptr := pS (5 + p.k + p.ℓ + r)
-abbrev wP (i : Nat) : Ptr := pS (5 + p.k + 2 * p.ℓ + i)
-abbrev s1P (r : Nat) : Ptr := pS (5 + 2 * p.k + 2 * p.ℓ + r)
-abbrev s2P (i : Nat) : Ptr := pS (5 + 2 * p.k + 3 * p.ℓ + i)
+abbrev yhP (_ : Params) (r : Nat) : Ptr := pS (5 + r)
+abbrev wP (i : Nat) : Ptr := pS (5 + p.k + p.ℓ + i)
+abbrev s1P (r : Nat) : Ptr := pS (5 + 2 * p.k + p.ℓ + r)
+abbrev s2P (i : Nat) : Ptr := pS (5 + 2 * p.k + 2 * p.ℓ + i)
 /-- Polynomial `j` of the rows of the key. -/
 abbrev kP (j : Nat) : Ptr := (.s10, matrixKeyRows p.skLen + 1024 * j)
 abbrev t0P (i : Nat) : Ptr := kP p ((p.ℓ + 1) * i)
@@ -269,7 +270,7 @@ def setKappa (r : Nat) : List Instr :=
 /-- `y[r]` and `ŷ[r] = NTT(y[r])`. -/
 def maskR (r : Nat) : Prog isa :=
   .seq (.block (setKappa r)) (.seq (maskAt P p.γ₁ (yP p r))
-    (.seq (CacheCopy.copyD .s11 (oP (5 + p.k + r)) .s11 (oP (5 + p.k + p.ℓ + r)) 128) (nttAt P (yhP p r))))
+    (.seq (CacheCopy.copyD .s11 (oP (5 + p.k + r)) .s11 (oP (5 + r)) 128) (nttAt P (yhP p r))))
 
 /-- `w[i] = NTT⁻¹(∑_j Â[i, j] ŷ[j])`. -/
 def rowW (i : Nat) : Prog isa :=

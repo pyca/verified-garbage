@@ -6,7 +6,7 @@
 
 vg_mldsa65_sign_core:
 	lis %r12, 0
-	ori %r12, %r12, 44032
+	ori %r12, %r12, 38912
 	add %r12, %r7, %r12
 	mflr %r0
 	std %r25, 0(%r12)

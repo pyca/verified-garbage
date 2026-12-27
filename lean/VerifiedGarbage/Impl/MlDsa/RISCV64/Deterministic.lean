@@ -41,7 +41,7 @@ def signMessage44 : Prog isa :=
 /-- `vg_mldsa44_sign_message_prepared_deterministic_matrix`. -/
 def preparedSignMessage44 : Prog isa :=
   framed (scrubAll 32 1184 (.seq (.block setup) (callRa "vg_mldsa44_sign_message_prepared_matrix_core"
-    (Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core") (Sign.sign44E .matrix) Spec.MlDsa.mlDsa44))))
+    (Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core") (Sign.sign44E .matrix) Spec.MlDsa.mlDsa44 .matrix))))
 
 /-- `vg_mldsa65_sign_message_deterministic`. -/
 def signMessage65 : Prog isa :=
@@ -51,7 +51,7 @@ def signMessage65 : Prog isa :=
 /-- `vg_mldsa65_sign_message_prepared_deterministic_matrix`. -/
 def preparedSignMessage65 : Prog isa :=
   framed (scrubAll 32 1184 (.seq (.block setup) (callRa "vg_mldsa65_sign_message_prepared_matrix_core"
-    (Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core") (Sign.sign65E .matrix) Spec.MlDsa.mlDsa65))))
+    (Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core") (Sign.sign65E .matrix) Spec.MlDsa.mlDsa65 .matrix))))
 
 /-- `vg_mldsa87_sign_message_deterministic`. -/
 def signMessage87 : Prog isa :=
@@ -61,6 +61,6 @@ def signMessage87 : Prog isa :=
 /-- `vg_mldsa87_sign_message_prepared_deterministic_matrix`. -/
 def preparedSignMessage87 : Prog isa :=
   framed (scrubAll 32 1184 (.seq (.block setup) (callRa "vg_mldsa87_sign_message_prepared_matrix_core"
-    (Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core") (Sign.sign87E .matrix) Spec.MlDsa.mlDsa87))))
+    (Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core") (Sign.sign87E .matrix) Spec.MlDsa.mlDsa87 .matrix))))
 
 end VG.Impl.MlDsa.RISCV64.Deterministic

@@ -47,7 +47,7 @@ open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The number of slots of polynomials. -/
-abbrev nS (p : Params) : Nat := 5 + 3 * p.k + 3 * p.ℓ
+abbrev nS (p : Params) : Nat := 5 + 3 * p.k + 2 * p.ℓ
 
 variable {p : Params}
 
@@ -95,12 +95,12 @@ def Out (p : Params) (lo hi : Nat) (c : Buf) : Prop :=
 
 /-- The slots of `y`, `ŷ` and `w`. -/
 abbrev yB (p : Params) : Nat := 5 + p.k
-abbrev yhB (p : Params) : Nat := 5 + p.k + p.ℓ
-abbrev wB (p : Params) : Nat := 5 + p.k + 2 * p.ℓ
+abbrev yhB (_ : Params) : Nat := 5
+abbrev wB (p : Params) : Nat := 5 + p.k + p.ℓ
 
 /-- The slots of `ŝ₁` and `ŝ₂`. -/
-abbrev s1B (p : Params) : Nat := 5 + 2 * p.k + 2 * p.ℓ
-abbrev s2B (p : Params) : Nat := 5 + 2 * p.k + 3 * p.ℓ
+abbrev s1B (p : Params) : Nat := 5 + 2 * p.k + p.ℓ
+abbrev s2B (p : Params) : Nat := 5 + 2 * p.k + 2 * p.ℓ
 
 /-- A write apart from the first `n1` and `n2` polynomials of `ŝ₁` and `ŝ₂`. -/
 def OutK (p : Params) (n1 n2 : Nat) (c : Buf) : Prop :=

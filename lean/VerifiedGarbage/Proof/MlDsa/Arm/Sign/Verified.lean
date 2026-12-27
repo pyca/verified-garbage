@@ -499,10 +499,13 @@ theorem mem_params {p : Params} (h3 : Ok3 p) : p ∈ PreparedKey.params := by
 
 /-! ## With a matrix key -/
 
+theorem kWords_matrix {p : Params} (h3 : Ok3 p) : 8 * kWords p ≤ 8 * scratchWords p := by
+  rcases h3 with rfl | rfl | rfl <;> decide
+
 theorem prep_pre {p : Params} (h3 : Ok3 p) {σ : State} (h : (signE p .matrix entryStack).pre σ) :
     (signK p entryStack).pre (σ.withRegions (rdC p σ) (wrC p σ)) := by
   obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, k1, k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp, hsp4, hq⟩ := h
-  have hle : 8 * kWords p ≤ 8 * scratchWords p := by have := key_fits h3; omega_using [this]
+  have hle : 8 * kWords p ≤ 8 * scratchWords p := kWords_matrix h3
   have sS : Region.Sub ⟨State.addr (stackArg σ 0), 8 * kWords p⟩ ⟨State.addr (stackArg σ 0), 8 * scratchWords p⟩ :=
     Region.sub_prefix hle
   exact ⟨rfl, rfl, d1, d2.sub_right sS, d3, d4.sub_right sS, d5, d6.sub_right sS, d7.sub_right sS, d8, d9.sub_left sS,
@@ -511,7 +514,7 @@ theorem prep_pre {p : Params} (h3 : Ok3 p) {σ : State} (h : (signE p .matrix en
 theorem prep_covers {p : Params} (h3 : Ok3 p) {σ : State} (h : (signE p .matrix entryStack).pre σ) :
     Covers (rdC p σ ++ wrC p σ) (σ.rd ++ σ.wr) ∧ Covers (wrC p σ) σ.wr := by
   obtain ⟨hrd, hwr, -⟩ := h
-  have hle : 8 * kWords p ≤ 8 * scratchWords p := by have := key_fits h3; omega_using [this]
+  have hle : 8 * kWords p ≤ 8 * scratchWords p := kWords_matrix h3
   have w : Covers (wrC p σ) σ.wr := by
     rw [hwr]
     refine VG.Proof.MlDsa.Arm.Message.covers_of_within fun r hr => ?_
@@ -707,7 +710,7 @@ theorem prepE_covers {s : State} (h : PreS p σ s) :
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), within_off _ hf.1⟩
-    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), within_off _ (by omega_using [hf])⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), within_off _ (by show _ ≤ 8 * scratchWords p; omega_using [hf])⟩
   refine ⟨Covers.append_left ?_ (Covers.right w), w⟩
   rw [h.rd, hrd]
   exact fun a n ⟨R, hR, hc⟩ => ⟨R, List.mem_append_left _ (by
@@ -780,7 +783,7 @@ theorem prepCall_of {n : String} {c : Prog isa} (hv : ∀ s, (prepC p).pre s →
     have g1 : (s.callEntry.withRegions (rdP p σ) (wrP p σ)).gpr .r1 = sA σ + BitVec.ofNat 32 (keyOff p) := by
       rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), h.r1]
     rw [g0, g1, VG.Proof.MlKem.bytesAt_frame hF (fun R hR => by
-      rw [List.mem_singleton.mp hR]; exact d2.sub_right (Region.sub_prefix (by omega_using [hf]))) (by
+      rw [List.mem_singleton.mp hR]; exact d2.sub_right (Region.sub_prefix (by show 16 ≤ 8 * scratchWords p; omega_using [hf]))) (by
       have := len_le_size p p.skLen .encoded; omega_using [n1, this])] at q
     exact q
 
@@ -944,6 +947,7 @@ theorem made_covers {s : State} (h : Made p σ s) :
   have ka := s_addr hpre (o := keyOff p) (by have := keyB_pos p; omega_using [hf, this])
   have e4 : stackArgAddr s 0 = stackArgAddr σ 0 := by simp only [stackArgAddr, h.sp]
   obtain ⟨hrd, hwr, -⟩ := id hpre
+  have hwr : σ.wr = [⟨State.addr (σ.gpr .r3), p.sigLen⟩, ⟨State.addr (sA σ), 8 * scratchWords p⟩] := hwr
   rw [h.rd, h.wr, hrd, hwr]
   simp only [rdC, wrC, ea, e4, h.r0, h.r1, h.r2, h.r3, ka]
   constructor <;> refine VG.Proof.MlDsa.Arm.Message.covers_of_within fun r hr => ?_ <;>
@@ -1035,7 +1039,7 @@ theorem makeKey_tr {p : Params} (h3 : Ok3 p) {σ₁ σ₂ : State} (H : Two p σ
       have hf := key_fits h3
       obtain ⟨-, -, -, d2, -, -, -, -, -, -, -, -, -, -, -, -, n1, -⟩ := id hpre
       exact VG.Proof.MlKem.bytesAt_frame (h.frame h3 hpre) (fun R hR => by
-        rw [List.mem_singleton.mp hR]; exact d2.sub_right (Region.sub_prefix (by omega_using [hf]))) (by
+        rw [List.mem_singleton.mp hR]; exact d2.sub_right (Region.sub_prefix (by show 16 ≤ 8 * scratchWords p; omega_using [hf]))) (by
         have := len_le_size p p.skLen .encoded; omega_using [n1, this])
     have g0 : ∀ {σ s : State}, PreS p σ s → s.gpr .r0 = σ.gpr .r0 := fun h => h.gpr .r0 (by decide) (by decide) (by decide)
     refine ⟨?_, ?_, ?_, ?_, ?_⟩

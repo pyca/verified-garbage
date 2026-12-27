@@ -195,7 +195,7 @@ def preparedSignMessage44 : Prog isa :=
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (callLr "vg_mldsa44_sign_message_prepared_matrix_core"
       (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core")
-        (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix) Spec.MlDsa.mlDsa44)))
+        (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix) Spec.MlDsa.mlDsa44 .matrix)))
 
 /-- `vg_mldsa44_verify_message_prepared_matrix`, as emitted. -/
 def preparedVerifyMessage44 : Prog isa :=
@@ -212,7 +212,7 @@ def preparedSignMessage65 : Prog isa :=
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (callLr "vg_mldsa65_sign_message_prepared_matrix_core"
       (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core")
-        (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix) Spec.MlDsa.mlDsa65)))
+        (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix) Spec.MlDsa.mlDsa65 .matrix)))
 
 /-- `vg_mldsa65_verify_message_prepared_matrix`, as emitted. -/
 def preparedVerifyMessage65 : Prog isa :=
@@ -229,7 +229,7 @@ def preparedSignMessage87 : Prog isa :=
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (callLr "vg_mldsa87_sign_message_prepared_matrix_core"
       (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core")
-        (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix) Spec.MlDsa.mlDsa87)))
+        (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix) Spec.MlDsa.mlDsa87 .matrix)))
 
 /-- `vg_mldsa87_verify_message_prepared_matrix`, as emitted. -/
 def preparedVerifyMessage87 : Prog isa :=

@@ -28,8 +28,13 @@ call {vg_keccak_absorb_scratch_bmi2}
 call {vg_keccak_pad_scratch_bmi2}
 .base64 "SIt8JAhIgccA/AEAvogAAAC6AAAAAEiLTCQISIHBSP8BAEG4QAAAAEyLTCQISYHByPwBAA=="
 call {vg_keccak_squeeze_scratch_bmi2}
-.base64 "SIt8JEBIi3QkCEiBxkj/AQBIi1QkEEiLTCQYTItEJAhMi48gEwAA"
+.base64 "SIt8JEBIi3QkCEiBxkj/AQBIi1QkEEiLTCQYTItEJAhMi48gEwAATYXJ"
+jne 22f
+.base64 "uAAAAAA="
+jmp 23f
+22:
 call {vg_mldsa87_sign_with_cache_avx2}
+23:
 .base64 "QVtBW0FbQVtBW0FbQVtBW0Fb"
 21:
 .base64 "ww=="

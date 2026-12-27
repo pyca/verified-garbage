@@ -346,7 +346,8 @@ open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86_64 (Keep RelCT.postDep)
 open VG.Proof.MlDsa.X86_64.Sign (signK scrLen)
 open VG.Spec.MlDsa
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa.X86_64 (callFlag)
 open VG.Spec.Sha3 (bytesAt)
 
 section
@@ -387,25 +388,25 @@ theorem leak_eq {L : Lay} (hk : 128 ≤ p.skLen) (hL : L.Ok) (m : Mem) :
 /-- What a layout of `sign_message` says of `rnd`, `sig` and `scratch`. -/
 structure SFacts (p : Params) (key : KeyForm) (L : Lay) : Prop where
   len : L.keyLen = keyLen p key
-  key : p.skLen ≤ L.keyLen
+  keyGe : p.skLen ≤ L.keyLen
   sk : 128 ≤ p.skLen
-  e : oE (scratchWords p) = L.E
+  e : oE (signWords p key) = L.E
   xRnd : L.XS.Disjoint ⟨L.rnd, 32⟩
   kRnd : L.STK.Disjoint ⟨L.rnd, 32⟩
   inRnd : (⟨L.rnd, 32⟩ : Region) ∈ L.rd
   inSig : (⟨L.sig, p.sigLen⟩ : Region) ∈ L.wr
-  inScr : ∃ R ∈ L.wr, Within ⟨L.scr, scrLen p⟩ R
+  inScr : ∃ R ∈ L.wr, Within ⟨L.scr, 8 * signWords p key⟩ R
   inMu : ∃ R ∈ L.wr, Within ⟨L.MU, 64⟩ R
 
 theorem SOk.facts (hp : p ∈ params) {L : Lay} {m : Mem} (h : SOk p key L m) : SFacts p key L := by
   obtain ⟨σ, ys, hσ, _, rfl, -⟩ := h
   exact ⟨rfl, (keyLen_ge hp key).2.2, (skLen_ge hp).1, rfl, hσ.rndScr.symm.sub_left (slay_X p key σ ys).sub, hσ.kRnd ys,
     by simp [slay, hσ.rd], by simp [slay, hσ.wr],
-    ⟨rScr p σ, by simp [slay, hσ.wr], within_base _ (by rw [mScr_eq]; simp [scrLen, oE])⟩,
-    ⟨rScr p σ, by simp [slay, hσ.wr], mu_within p key σ ys⟩⟩
+    ⟨rScr p key σ, by simp [slay, hσ.wr], within_base _ (by rw [mScr_eq p key]; simp [oE])⟩,
+    ⟨rScr p key σ, by simp [slay, hσ.wr], mu_within p key σ ys⟩⟩
 
 /-- The registers after the moves of the arguments of the signing function on `μ`. -/
-theorem signRegsL {L : Lay} (hE : oE (scratchWords p) = L.E) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t t1 : State}
+theorem signRegsL {L : Lay} (hE : oE (signWords p key) = L.E) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t t1 : State}
     (hc : Ctx L g mx m₀ t) (hm : SMoved p key L.key m₀ t t1) :
     t1.gpr .rdi = L.key ∧ t1.gpr .rsi = L.MU ∧ t1.gpr .rdx = L.rnd ∧ t1.gpr .rcx = L.sig ∧
       t1.gpr .r8 = L.scr ∧ t1.gpr .r9 = keyFlag p.skLen key m₀ L.key := by
@@ -420,16 +421,16 @@ theorem signRegsL {L : Lay} (hE : oE (scratchWords p) = L.E) {g : Reg → BitVec
 /-- Two runs of the call of the signing function on `μ`. -/
 theorem signCall_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
     RelCT isa (Two (signI p key) fun L m t => SOk p key L m ∧ MuOk L m t ∧ SyOk N L t)
-      (callK n c (signArgs p) .r9 p.skLen key) fun _ _ => True := by
-  refine callK_tr (k := Sign.signKN p 192 N) (signArgs_ok hp) (by decide) (by decide) (signArgs_flag p)
-    (fun _ _ _ ⟨⟨_, _, _, _, h, _⟩, _⟩ => by rw [← h]; rfl) hS.ok hS.ct
+      (callK n c (signArgs p key) .r9 p.skLen key (callFlag key)) fun _ _ => True := by
+  refine callK_tr (flagCall_flag key) (Z := fun f => key = .matrix → f ≠ 0) (k := Sign.signKN p 192 N) (signArgs_ok hp key) (by decide) (by decide) (signArgs_flag p key)
+    (fun _ _ _ ⟨⟨_, _, _, _, h, _⟩, _⟩ => by rw [← h]; rfl) (fun _ _ _ h => h.2) hS.ok hS.ct
     (fun L m => [⟨L.key, keyUse p p.skLen (keyFlag p.skLen key m L.key)⟩, ⟨L.MU, 64⟩, ⟨L.rnd, 32⟩]) 
     (fun L m => [⟨L.sig, p.sigLen⟩, ⟨L.scr, scrUse p (keyFlag p.skLen key m L.key)⟩])
-    (fun L g mx m₀ t t1 hL hc hφ hm => ?_) (fun L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ ya yb => ?_)
+    (fun L g mx m₀ t t1 hL hc hφ hm hz => ?_) (fun L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ ya yb => ?_)
     (fun L g mx m₀ t hL hc hφ => ?_)
   · obtain ⟨⟨σ, ys, hσ, h8, rfl, hm₀⟩, -⟩ := hφ
     subst hm₀
-    exact signK_pre hp hσ h8 hc rfl hm
+    exact signK_pre hp hσ h8 hc rfl hm hz
   refine ⟨?_, fun f hf => ?_⟩
   swap
   · have e := List.map_inj_left.mp (φ₁.2.2.symm.trans φ₂.2.2) f hf
@@ -445,7 +446,7 @@ theorem signCall_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
     refine ⟨x4.trans y4.symm, x5.trans y5.symm, ?_, by
       rw [gpr_ce _ _ _ (by decide : Reg.r9 ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.r9 ≠ .rsp), x6, y6]; exact hi.2⟩
     have hk := hL.hKey
-    have hkk := F.key
+    have hkk := F.keyGe
     have kK : L.STK.Disjoint ⟨L.key, p.skLen⟩ := hL.kKey.sub_right (Region.sub_prefix hkk)
     have xK : L.XS.Disjoint ⟨L.key, p.skLen⟩ := hL.xKey.sub_right (Region.sub_prefix hkk)
     have ek : ∀ {g mx m₀} {a a1 : State}, Ctx L g mx m₀ a → SMoved p key L.key m₀ a a1 →
@@ -466,7 +467,7 @@ theorem signCall_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
       ← leak_eq F.sk hL, ← leak_eq F.sk hL]
     exact hi.1
   · have F := hφ.1.facts hp
-    refine ⟨fun r hr => ?_, fun r hr => ?_⟩
+    refine ⟨fun r hr => ?_, fun hz r hr => ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · refine ⟨_, List.mem_append_left _ hL.inKey, within_base _ ?_⟩
@@ -477,7 +478,7 @@ theorem signCall_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
       rcases hr with rfl | rfl
       · exact ⟨_, F.inSig, within_self _⟩
       · obtain ⟨R, hR, hw⟩ := F.inScr
-        exact ⟨R, hR, Within.trans (within_base _ (scrUse_le p _)) hw⟩
+        exact ⟨R, hR, Within.trans (within_base _ (scrUse_le p hz)) hw⟩
 
 /-- The public data of the contract, spelled out. -/
 structure SPub (p : Params) (key : KeyForm) (s₁ s₂ : State) : Prop where
@@ -522,8 +523,8 @@ theorem slay_eq {s₁ s₂ : State} (h₁ : SPre p key s₁) (h₂ : SPre p key 
 /-- The body of the frame. -/
 theorem signBody_tr (hK : SpOk S) {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
     RelCT isa (Two (signI p key) fun L m t => SOk p key L m ∧ SyOk N L t)
-      (.seq (muHash S (scratchWords p) (.slotOff fKey 64)) (callK n c (signArgs p) .r9 p.skLen key)) fun _ _ => True := by
-  have hE := oE_lt hp
+      (.seq (muHash S (signWords p key) (.slotOff fKey 64)) (callK n c (signArgs p key) .r9 p.skLen key (callFlag key))) fun _ _ => True := by
+  have hE := oE_lt hp key
   have mh := muHash_tr hK (I := signI p key) (Φ := fun L m t => SOk p key L m ∧ SyOk N L t) hE
     (fun _ _ _ h => (h.1.facts hp).e)
     (tr := .slotOff fKey 64) (by decide) (fun L => L.key + BitVec.ofNat 64 64)

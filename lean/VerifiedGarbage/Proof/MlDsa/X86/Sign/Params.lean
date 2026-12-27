@@ -30,6 +30,7 @@ def Ok3 (p : Params) : Prop := p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
 structure PS (p : Params) : Prop where
   hk : 4 ≤ p.k ∧ p.k ≤ 8
   hl : 4 ≤ p.ℓ ∧ p.ℓ ≤ 7
+  hlk : p.ℓ ≤ p.k
   hsLen : sLen p = 96 ∨ sLen p = 128
   hskLen : p.skLen = 128 + sLen p * (p.ℓ + p.k) + 416 * p.k
   hcLen : cLen p = 32 ∨ cLen p = 48 ∨ cLen p = 64
@@ -48,7 +49,7 @@ structure PS (p : Params) : Prop where
   hw1Max : w1Max p ∈ simpleBitPackBounds ∧ w1Len p = 32 * bitlen (w1Max p)
   hok : ParamsOk p
   hβ : 1 ≤ p.β ∧ p.β < p.γ₂ ∧ p.γ₁ < 2 ^ 20 ∧ p.γ₂ < 2 ^ 20
-  hscr : scrLen p = 1024 * (3 * p.k + 3 * p.ℓ + 10)
+  hscr : scrLen p = 1024 * (3 * p.k + 2 * p.ℓ + 10)
   hmk : p.skLen + 8 ≤ matrixKeyBytes p p.skLen
   /-- Which parameter set: a check about one can be decided for each (`ofsd`). -/
   mem : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
@@ -56,7 +57,7 @@ structure PS (p : Params) : Prop where
 theorem PS.of {p : Params} (h : Ok3 p) : PS p := by
   have hm : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87 := h
   rcases h with rfl | rfl | rfl <;>
-    exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+    exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
       by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
       ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩, by decide +kernel, rfl, by decide +kernel, hm⟩
 

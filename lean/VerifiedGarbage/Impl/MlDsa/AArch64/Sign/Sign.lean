@@ -76,7 +76,7 @@ abbrev sigH : Nat := cLen p + zLen p * p.ℓ
 /-! ## The polynomials of the working space
 
 `c` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `ŷ` (`ℓ`),
-`w` (`k`), the tables of `s₁` (`ℓ`) and `s₂` (`k`), `k + 8` of working space (`oR4`) and `Â`
+`w` (`k`), the tables of `s₁` (`ℓ`) and `s₂` (`k`), 8 of working space (`oR4`) and `Â`
 (`kℓ`, row by row), last, as a matrix key has it already. -/
 
 abbrev pS (i : Nat) : Ptr := sc (oP i)
@@ -89,7 +89,7 @@ abbrev yhP (r : Nat) : Ptr := pS (5 + p.k + p.ℓ + r)
 abbrev wP (i : Nat) : Ptr := pS (5 + p.k + 2 * p.ℓ + i)
 abbrev s1P (r : Nat) : Ptr := pS (5 + 2 * p.k + 2 * p.ℓ + r)
 abbrev s2P (i : Nat) : Ptr := pS (5 + 2 * p.k + 3 * p.ℓ + i)
-abbrev aP (i j : Nat) : Ptr := pS (13 + 4 * p.k + 3 * p.ℓ + p.ℓ * i + j)
+abbrev aP (i j : Nat) : Ptr := pS (13 + 3 * p.k + 3 * p.ℓ + p.ℓ * i + j)
 
 end
 
@@ -115,7 +115,7 @@ def rhoSlots : Prog isa := .block ((List.range 3).flatMap seedRho)
 def sample3 (e : Nat) : Prog isa :=
   .seq (setIdx3 p.ℓ e)
     (.seq (callAt ("vg_mldsa_rej_ntt_poly3"++P.pairSuffix) P.rej3
-      [(.x0,.ptr (sc oRS4)),(.x1,.ptr (pS (13+4*p.k+3*p.ℓ+e))),(.x2,.ptr (sc (oR4 p)))]) (.block and24))
+      [(.x0,.ptr (sc oRS4)),(.x1,.ptr (pS (13+3*p.k+3*p.ℓ+e))),(.x2,.ptr (sc (oR4 p)))]) (.block and24))
 
 /-- The entries that the batches of three leave: two of them take one more batch, which samples the entry before them
 again (three states at once cost no more than two one after the other). -/

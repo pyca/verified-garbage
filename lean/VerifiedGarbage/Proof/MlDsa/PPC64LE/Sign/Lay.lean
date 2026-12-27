@@ -52,7 +52,7 @@ theorem kLen_eq (p : Params) : kLen p = matrixKeyRows p.skLen + 1024 * (p.k * p.
 /-- What the proof uses of a parameter set. -/
 structure SFacts (p : Params) : Prop where
   k : 4 ≤ p.k ∧ p.k ≤ 8
-  l : 4 ≤ p.ℓ ∧ p.ℓ ≤ 7
+  l : 4 ≤ p.ℓ ∧ p.ℓ ≤ 7 ∧ p.ℓ ≤ p.k
   kl : p.k * p.ℓ ≤ 56
   eta : (p.η = 2 ∧ sLen p = 96) ∨ (p.η = 4 ∧ sLen p = 128)
   sk : p.skLen = 128 + sLen p * (p.ℓ + p.k) + 416 * p.k
@@ -80,7 +80,7 @@ theorem sfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
       by decide⟩
 
 theorem SFacts.scr {p : Params} (hF : SFacts p) :
-    5120 + 1024 * (5 + 3 * p.k + 3 * p.ℓ) ≤ scrLen p ∧ 32768 ≤ scrLen p ∧ scrLen p < 2 ^ 31 := by
+    5120 + 1024 * (5 + 3 * p.k + 2 * p.ℓ) ≤ scrLen p ∧ 30720 ≤ scrLen p ∧ scrLen p < 2 ^ 31 := by
   have := hF.k; have := hF.l
   simp only [scrLen, kWords]; omega_arith
 
@@ -96,7 +96,7 @@ theorem SFacts.lens {p : Params} (hF : SFacts p) : p.skLen < 32768 ∧ p.sigLen 
   · rw [hF.sig, sigH]; rcases hF.ct with e | e | e <;> rcases hF.lz with e' | e' <;> rw [e, e'] <;> omega_arith
 
 /-- The end of the polynomials of `scratch`. -/
-abbrev aBase (p : Params) : Nat := 5 + 3 * p.k + 3 * p.ℓ
+abbrev aBase (p : Params) : Nat := 5 + 3 * p.k + 2 * p.ℓ
 
 /-- The offset of polynomial `j` of the rows of the key. -/
 abbrev oK (p : Params) (j : Nat) : Nat := matrixKeyRows p.skLen + 1024 * j

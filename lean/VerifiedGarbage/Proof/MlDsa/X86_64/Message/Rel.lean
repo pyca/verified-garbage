@@ -32,7 +32,7 @@ open VG.Proof.MlDsa.Message
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlKem.X86_64 (Keep RelCT.postDep)
 open VG.Impl.MlDsa (KeyForm)
-open VG.Impl.MlDsa.X86_64 (flagAt)
+open VG.Impl.MlDsa.X86_64 (flagAt callFlag)
 open VG.Spec.MlDsa (Params)
 
 /-! ## Blocks addressed from `rsp` -/
@@ -226,21 +226,46 @@ theorem setKey_ok (hok : (.slot fKey :: as : List Arg).all Arg.ok = true) (hd : 
       h1.mx.trans hx, ⟨fun r hr => (h1.gpr r fun e => hr (e ▸ hd)).trans (k.gpr hr), h1.rd.trans k.2.1,
         h1.wr.trans k.2.2⟩⟩, h1.sy.trans hy⟩
 
+/-- What `callK`'s call `cl` needs: from a relation `P` that equates the flag, `cl n c` runs `.call n c` from
+the same states but for the status flags, where `Z` of the flag holds, or leaks the same without it. -/
+abbrev FlagCall (d : Reg) (cl : String → Prog isa → Prog isa) (Z : BitVec 64 → Prop) : Prop :=
+  ∀ {n : String} {c : Prog isa} {P : State → State → Prop}, (∀ x y, P x y → x.gpr d = y.gpr d) →
+    RelCT isa (fun x y => ∃ a b, P a b ∧ VG.Proof.MlDsa.X86_64.Moved d (a.gpr d) a x ∧ VG.Proof.MlDsa.X86_64.Moved d (b.gpr d) b y ∧
+      Z (a.gpr d) ∧ Z (b.gpr d)) (.call n c) (fun _ _ => True) → RelCT isa P (cl n c) fun _ _ => True
+
+theorem flagCall_call (d : Reg) : FlagCall d .call fun _ => True := fun _ h =>
+  RelCT.mono h (fun x y hp => ⟨x, y, hp, ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
+    ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, trivial, trivial⟩) fun _ _ h => h
+
+theorem flagCall_flag (key : KeyForm) : FlagCall .r9 (callFlag key) fun f => key = .matrix → f ≠ 0 := fun h9 h =>
+  callFlag_tr h9 (RelCT.mono h (fun _ _ ⟨a, b, hp, mx, my, hz⟩ => ⟨a, b, hp, mx, my, fun hk => (hz hk).1, fun hk => (hz hk).2⟩)
+    fun _ _ h => h)
+
+theorem MovedK.flags {as : List Arg} {d : Reg} {v : BitVec 64} {t t1 t2 : State} (h : MovedK as d v t t1)
+    (h' : VG.Proof.MlDsa.X86_64.Moved d (t1.gpr d) t1 t2) : MovedK as d v t t2 := by
+  have e : ∀ r, t2.gpr r = t1.gpr r := fun r => by
+    by_cases hr : r = d
+    · subst hr; exact h'.val
+    · exact h'.gpr r hr
+  exact ⟨fun da hda => (e _).trans (h.args da hda), (e d).trans h.val, h'.mem.trans h.mem, h'.mx.trans h.mx,
+    ⟨fun r hr => (e r).trans (h.keep.gpr hr), h'.rd.trans h.keep.2.1, h'.wr.trans h.keep.2.2⟩⟩
+
 /-- `call_tr`, for a call with a key of the form `key`: of the key it reads what its flag says. -/
-theorem callK_tr {Φ : Lay → Mem → State → Prop} (hok : (.slot fKey :: as : List Arg).all Arg.ok = true)
+theorem callK_tr {cl : String → Prog isa → Prog isa} {Z : BitVec 64 → Prop} (hcl : FlagCall d cl Z) {Φ : Lay → Mem → State → Prop} (hok : (.slot fKey :: as : List Arg).all Arg.ok = true)
     (hd : d ∈ argRegs) (hdi : d ≠ .rdi) (hda : ∀ da ∈ argRegs6.zip (.slot fKey :: as), da.1 ≠ d) {n : String}
     {c : Prog isa} {k : Contract isa} (hk : ∀ L m t, Φ L m t → L.keyLen = keySize p len key)
+    (hfl : ∀ L m₁ m₂, I L m₁ m₂ → keyFlag len key m₁ L.key = keyFlag len key m₂ L.key)
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (hct : ConstantTime isa k.pre k.pub c) (rd wr : Lay → Mem → List Region)
     (hpre : ∀ (L : Lay) g mx m₀ (t t1 : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
-      MovedK (.slot fKey :: as) d (keyFlag len key m₀ L.key) t t1 → k.pre (t1.callEntry.withRegions (rd L m₀) (wr L m₀)))
+      MovedK (.slot fKey :: as) d (keyFlag len key m₀ L.key) t t1 → Z (keyFlag len key m₀ L.key) → k.pre (t1.callEntry.withRegions (rd L m₀) (wr L m₀)))
     (hpub : ∀ (L : Lay) g₁ g₂ mx₁ mx₂ m₁ m₂ (a b a1 b1 : State), L.Ok → I L m₁ m₂ → Ctx L g₁ mx₁ m₁ a →
       Ctx L g₂ mx₂ m₂ b → Φ L m₁ a → Φ L m₂ b → MovedK (.slot fKey :: as) d (keyFlag len key m₁ L.key) a a1 →
       MovedK (.slot fKey :: as) d (keyFlag len key m₂ L.key) b b1 → a1.syms = a.syms → b1.syms = b.syms →
       k.pub (a1.callEntry.withRegions (rd L m₁) (wr L m₁)) (b1.callEntry.withRegions (rd L m₂) (wr L m₂)))
     (hcov : ∀ (L : Lay) g mx m₀ (t : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
-      (∀ r ∈ rd L m₀, ∃ R ∈ L.rd ++ L.FR :: L.wr, Within r R) ∧ (∀ r ∈ wr L m₀, ∃ R ∈ L.wr, Within r R)) :
-    RelCT isa (Two I Φ) (callK n c (.slot fKey :: as) d len key) fun _ _ => True := by
+      (∀ r ∈ rd L m₀, ∃ R ∈ L.rd ++ L.FR :: L.wr, Within r R) ∧ (Z (keyFlag len key m₀ L.key) → ∀ r ∈ wr L m₀, ∃ R ∈ L.wr, Within r R)) :
+    RelCT isa (Two I Φ) (callK n c (.slot fKey :: as) d len key cl) fun _ _ => True := by
   let as' : List Arg := .slot fKey :: as
   let A : Lay → Mem → State → State → Prop := fun L m a a0 =>
     (Moved as' a a0 ∧ a0.syms = a.syms) ∧ WP isa (.block (flagAt d .rdi len key)) a0 fun a1 =>
@@ -269,11 +294,20 @@ theorem callK_tr {Φ : Lay → Mem → State → Prop} (hok : (.slot fKey :: as 
     obtain ⟨-, rfl⟩ := Exec.det e₁ x₁
     obtain ⟨-, rfl⟩ := Exec.det e₂ x₂
     exact ⟨ht, L, g₁, g₂, mx₁, mx₂, m₁, m₂, a, b, h, y₁, y₂⟩
-  refine RelCT.seq h1 (RelCT.seq h2 (RelCT.callEx hv hct fun a1 b1 hp => ?_))
-  obtain ⟨L, g₁, g₂, mx₁, mx₂, m₁, m₂, a, b, ⟨hL, hi, c₁, c₂, φ₁, φ₂⟩, ⟨f₁, y₁⟩, ⟨f₂, y₂⟩⟩ := hp
-  have cov : ∀ {t t1 : State} {g mx m₀ v}, Ctx L g mx m₀ t → Φ L m₀ t → MovedK as' d v t t1 →
-      Covers (rd L m₀ ++ wr L m₀) (t1.rd ++ t1.wr) ∧ Covers (wr L m₀) t1.wr := fun hc φ f => by
+  refine RelCT.seq h1 (RelCT.seq h2 (hcl (fun a1 b1 ⟨L, _, _, _, _, m₁, m₂, _, _, h, f₁, f₂⟩ => by
+    rw [f₁.1.val, f₂.1.val]; exact hfl L m₁ m₂ h.2.1) (RelCT.callEx hv hct fun a1 b1 hp => ?_)))
+  obtain ⟨a2, b2, ⟨L, g₁, g₂, mx₁, mx₂, m₁, m₂, a, b, ⟨hL, hi, c₁, c₂, φ₁, φ₂⟩, ⟨f₁, y₁⟩, ⟨f₂, y₂⟩⟩, x₁, x₂, z₁, z₂⟩ := hp
+  rw [f₁.val] at z₁
+  rw [f₂.val] at z₂
+  replace f₁ := f₁.flags x₁
+  replace f₂ := f₂.flags x₂
+  replace y₁ := x₁.sy.trans y₁
+  replace y₂ := x₂.sy.trans y₂
+  have cov : ∀ {t t1 : State} {g mx m₀}, Ctx L g mx m₀ t → Φ L m₀ t → Z (keyFlag len key m₀ L.key) →
+      MovedK as' d (keyFlag len key m₀ L.key) t t1 →
+      Covers (rd L m₀ ++ wr L m₀) (t1.rd ++ t1.wr) ∧ Covers (wr L m₀) t1.wr := fun hc φ hz f => by
     obtain ⟨hr, hw⟩ := hcov L _ _ _ _ hL hc φ
+    replace hw := hw hz
     rw [f.keep.2.1, f.keep.2.2, hc.rd, hc.wr]
     refine ⟨covers_of_within fun r hr' => ?_, covers_of_within fun r hr' => ?_⟩
     · rcases List.mem_append.mp hr' with h' | h'
@@ -282,9 +316,9 @@ theorem callK_tr {Φ : Lay → Mem → State → Prop} (hok : (.slot fKey :: as 
         exact ⟨R, by simp [hR], hW⟩
     · obtain ⟨R, hR, hW⟩ := hw r hr'
       exact ⟨R, List.mem_cons_of_mem _ hR, hW⟩
-  exact ⟨rd L m₁, wr L m₁, rd L m₂, wr L m₂, hpre L g₁ mx₁ m₁ a a1 hL c₁ φ₁ f₁, hpre L g₂ mx₂ m₂ b b1 hL c₂ φ₂ f₂,
-    hpub L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ y₁ y₂, (cov c₁ φ₁ f₁).1, (cov c₁ φ₁ f₁).2,
-    (cov c₂ φ₂ f₂).1, (cov c₂ φ₂ f₂).2,
+  exact ⟨rd L m₁, wr L m₁, rd L m₂, wr L m₂, hpre L g₁ mx₁ m₁ a a1 hL c₁ φ₁ f₁ z₁, hpre L g₂ mx₂ m₂ b b1 hL c₂ φ₂ f₂ z₂,
+    hpub L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ y₁ y₂, (cov c₁ φ₁ z₁ f₁).1, (cov c₁ φ₁ z₁ f₁).2,
+    (cov c₂ φ₂ z₂ f₂).1, (cov c₂ φ₂ z₂ f₂).2,
     by rw [f₁.keep.gpr (by decide), f₂.keep.gpr (by decide), c₁.rsp, c₂.rsp]⟩
 
 end

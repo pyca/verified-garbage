@@ -2363,7 +2363,7 @@ vg_mldsa44_sign:
 	sd ra, 8(sp)
 	sd s0, 0(sp)
 	addi s0, sp, 16
-	lui t2, 9
+	lui t2, 8
 	addi t2, t2, -2048
 	add t2, a4, t2
 	sd s5, 0(t2)

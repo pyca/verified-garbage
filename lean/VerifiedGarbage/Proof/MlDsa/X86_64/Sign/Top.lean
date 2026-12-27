@@ -263,7 +263,7 @@ open VG.Spec.Sha3 (bytesAt)
 abbrev scrLen (p : Params) : Nat := 8 * scratchWords p
 
 /-- What signing uses of `scratch` besides the matrix `Â`, which comes after it. -/
-abbrev wsLen (p : Params) : Nat := 1024 * (4 * p.k + 3 * p.ℓ + 18)
+abbrev wsLen (p : Params) : Nat := 1024 * (3 * p.k + 3 * p.ℓ + 18)
 
 theorem wsLen_le (p : Params) : wsLen p ≤ scrLen p := by
   unfold wsLen scrLen scratchWords; omega_using []

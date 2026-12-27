@@ -233,18 +233,32 @@ theorem shared_inames {a : Nat} {ns : List String} {b : String} {c : Prog isa} :
     UpperLock.inames (Impl.MlDsa.X86_64.Sign.signVia a ns b c) = UpperLock.inames c := by
   simp only [Impl.MlDsa.X86_64.Sign.signVia, UpperLock.inames, List.nil_append]
 
+theorem callFlag_ins {k : Nat} {n : String} {c : Prog isa} (key : KeyForm) (hc : c.allInstrs (Ins k) = true) :
+    (Impl.MlDsa.X86_64.callFlag key n c).allInstrs (Ins k) = true := by
+  cases key
+  · exact hc
+  · simp only [Impl.MlDsa.X86_64.callFlag, Code.allInstrs, hc, Bool.true_and]; rfl
+
+theorem callFlag_inames {n : String} {c : Prog isa} (key : KeyForm) :
+    UpperLock.inames (Impl.MlDsa.X86_64.callFlag key n c) = UpperLock.inames c := by
+  cases key <;> simp only [Impl.MlDsa.X86_64.callFlag, UpperLock.inames, List.nil_append, List.append_nil]
+
+theorem callFlag_depth {n : String} {c : Prog isa} (key : KeyForm) :
+    (Impl.MlDsa.X86_64.callFlag key n c).x86_64Depth = c.x86_64Depth + 8 := by
+  cases key <;> simp only [Impl.MlDsa.X86_64.callFlag, Code.x86_64Depth, Nat.zero_max, Nat.max_zero]
+
 theorem entry_ins {k : Nat} {n : String} {c : Prog isa} {key : KeyForm} {p : Spec.MlDsa.Params} (hc : c.allInstrs (Ins k) = true) :
     (Impl.MlDsa.X86_64.Sign.entry n c key p).allInstrs (Ins k) = true := by
-  simp only [Impl.MlDsa.X86_64.Sign.entry, Code.allInstrs, hc, Bool.and_true]
+  simp only [Impl.MlDsa.X86_64.Sign.entry, Code.allInstrs, callFlag_ins key hc, Bool.and_true]
   cases key <;> rfl
 
 theorem entry_inames {n : String} {c : Prog isa} {key : KeyForm} {p : Spec.MlDsa.Params} :
     UpperLock.inames (Impl.MlDsa.X86_64.Sign.entry n c key p) = UpperLock.inames c := by
-  simp only [Impl.MlDsa.X86_64.Sign.entry, UpperLock.inames, List.nil_append]
+  simp only [Impl.MlDsa.X86_64.Sign.entry, UpperLock.inames, callFlag_inames, List.nil_append]
 
 theorem entry_depth {n : String} {c : Prog isa} {key : KeyForm} {p : Spec.MlDsa.Params} :
     (Impl.MlDsa.X86_64.Sign.entry n c key p).x86_64Depth = c.x86_64Depth + 8 := by
-  simp only [Impl.MlDsa.X86_64.Sign.entry, Code.x86_64Depth, Nat.zero_max]
+  simp only [Impl.MlDsa.X86_64.Sign.entry, Code.x86_64Depth, callFlag_depth, Nat.zero_max]
 
 /-- What the cleanup needs of the sponge functions `S`, at the level `k`. -/
 def SpongeSide (S : Impl.MlDsa.X86_64.Message.Sponge) (k : Nat) : Prop :=
@@ -298,7 +312,7 @@ theorem signMessage_ins {S : Impl.MlDsa.X86_64.Message.Sponge} {k : Nat} (hS : S
     Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt, Impl.MlDsa.X86_64.Message.kabs,
     Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz, Impl.MlDsa.X86_64.Message.callA, Impl.MlDsa.X86_64.Message.callK,
     Code.allInstrs] at hsa hmv ⊢
-  simp only [hc, ha, hp', hs, hsa, hmv, Bool.and_true, Bool.true_and]
+  simp only [callFlag_ins key hc, ha, hp', hs, hsa, hmv, Bool.and_true, Bool.true_and]
   cases key <;> rfl
 
 theorem signMessage_inames {S : Impl.MlDsa.X86_64.Message.Sponge} {k : Nat} (hS : SpongeSide S k) {n : String} {c : Prog isa} {p : Spec.MlDsa.Params} {key : KeyForm} :
@@ -306,14 +320,14 @@ theorem signMessage_inames {S : Impl.MlDsa.X86_64.Message.Sponge} {k : Nat} (hS 
   simp only [Impl.MlDsa.X86_64.Message.signMessage, Impl.MlDsa.X86_64.Message.top,
     Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt, Impl.MlDsa.X86_64.Message.kabs,
     Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz, Impl.MlDsa.X86_64.Message.callA, Impl.MlDsa.X86_64.Message.callK,
-    UpperLock.inames, (side_parts hS.1).2.1, (side_parts hS.2.1).2.1, (side_parts hS.2.2).2.1, List.nil_append, List.append_nil]
+    UpperLock.inames, callFlag_inames, (side_parts hS.1).2.1, (side_parts hS.2.1).2.1, (side_parts hS.2.2).2.1, List.nil_append, List.append_nil]
 
 theorem signMessage_depth {S : Impl.MlDsa.X86_64.Message.Sponge} {k : Nat} (hS : SpongeSide S k) {n : String} {c : Prog isa} {p : Spec.MlDsa.Params} {key : KeyForm}
     (hc : c.x86_64Depth ≤ 192) : (Impl.MlDsa.X86_64.Message.signMessage S n c p key).x86_64Depth ≤ 272 := by
   simp only [Impl.MlDsa.X86_64.Message.signMessage, Impl.MlDsa.X86_64.Message.top,
     Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt, Impl.MlDsa.X86_64.Message.kabs,
     Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz, Impl.MlDsa.X86_64.Message.callA, Impl.MlDsa.X86_64.Message.callK,
-    Impl.MlDsa.X86_64.Message.signRegs, Code.x86_64Depth, Instr.frameBytes,
+    Impl.MlDsa.X86_64.Message.signRegs, Code.x86_64Depth, callFlag_depth, Instr.frameBytes,
     List.length_cons, List.length_nil, Nat.zero_max, Nat.max_zero]
   have := (side_parts hS.1).2.2; have := (side_parts hS.2.1).2.2; have := (side_parts hS.2.2).2.2
   refine Nat.le_trans (Nat.add_le_add_right (m := 200) ?_ _) (by decide)

@@ -114,12 +114,12 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a2, a2, 4
 	lui a3, 0
 	addi a3, a3, 4
-	lui a4, 8
-	addi a4, a4, 0
+	lui a4, 7
+	addi a4, a4, -1024
 	add a4, s11, a4
 	call {vg_mldsa_bit_unpack}
-	lui a0, 8
-	addi a0, a0, 0
+	lui a0, 7
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -134,12 +134,12 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a2, a2, 4
 	lui a3, 0
 	addi a3, a3, 4
-	lui a4, 8
-	addi a4, a4, 1024
+	lui a4, 7
+	addi a4, a4, 0
 	add a4, s11, a4
 	call {vg_mldsa_bit_unpack}
-	lui a0, 8
-	addi a0, a0, 1024
+	lui a0, 7
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -154,12 +154,12 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a2, a2, 4
 	lui a3, 0
 	addi a3, a3, 4
-	lui a4, 9
-	addi a4, a4, -2048
+	lui a4, 7
+	addi a4, a4, 1024
 	add a4, s11, a4
 	call {vg_mldsa_bit_unpack}
-	lui a0, 9
-	addi a0, a0, -2048
+	lui a0, 7
+	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -174,12 +174,12 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a2, a2, 4
 	lui a3, 0
 	addi a3, a3, 4
-	lui a4, 9
-	addi a4, a4, -1024
+	lui a4, 8
+	addi a4, a4, -2048
 	add a4, s11, a4
 	call {vg_mldsa_bit_unpack}
-	lui a0, 9
-	addi a0, a0, -1024
+	lui a0, 8
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -194,12 +194,12 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a2, a2, 4
 	lui a3, 0
 	addi a3, a3, 4
-	lui a4, 9
-	addi a4, a4, 0
+	lui a4, 8
+	addi a4, a4, -1024
 	add a4, s11, a4
 	call {vg_mldsa_bit_unpack}
-	lui a0, 9
-	addi a0, a0, 0
+	lui a0, 8
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -214,12 +214,12 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a2, a2, 4
 	lui a3, 0
 	addi a3, a3, 4
-	lui a4, 9
-	addi a4, a4, 1024
+	lui a4, 8
+	addi a4, a4, 0
 	add a4, s11, a4
 	call {vg_mldsa_bit_unpack}
-	lui a0, 9
-	addi a0, a0, 1024
+	lui a0, 8
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -234,12 +234,12 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a2, a2, 4
 	lui a3, 0
 	addi a3, a3, 4
-	lui a4, 10
-	addi a4, a4, -2048
+	lui a4, 8
+	addi a4, a4, 1024
 	add a4, s11, a4
 	call {vg_mldsa_bit_unpack}
-	lui a0, 10
-	addi a0, a0, -2048
+	lui a0, 8
+	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -254,12 +254,12 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a2, a2, 4
 	lui a3, 0
 	addi a3, a3, 4
-	lui a4, 10
-	addi a4, a4, -1024
+	lui a4, 9
+	addi a4, a4, -2048
 	add a4, s11, a4
 	call {vg_mldsa_bit_unpack}
-	lui a0, 10
-	addi a0, a0, -1024
+	lui a0, 9
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -274,12 +274,12 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a2, a2, 4
 	lui a3, 0
 	addi a3, a3, 4
-	lui a4, 10
-	addi a4, a4, 0
+	lui a4, 9
+	addi a4, a4, -1024
 	add a4, s11, a4
 	call {vg_mldsa_bit_unpack}
-	lui a0, 10
-	addi a0, a0, 0
+	lui a0, 9
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -294,12 +294,12 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a2, a2, 4
 	lui a3, 0
 	addi a3, a3, 4
-	lui a4, 10
-	addi a4, a4, 1024
+	lui a4, 9
+	addi a4, a4, 0
 	add a4, s11, a4
 	call {vg_mldsa_bit_unpack}
-	lui a0, 10
-	addi a0, a0, 1024
+	lui a0, 9
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -314,12 +314,12 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a2, a2, 4
 	lui a3, 0
 	addi a3, a3, 4
-	lui a4, 11
-	addi a4, a4, -2048
+	lui a4, 9
+	addi a4, a4, 1024
 	add a4, s11, a4
 	call {vg_mldsa_bit_unpack}
-	lui a0, 11
-	addi a0, a0, -2048
+	lui a0, 9
+	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -347,8 +347,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a0, 4
 	addi a0, a0, 0
 	add a0, s11, a0
-	lui a1, 5
-	addi a1, a1, 1024
+	lui a1, 3
+	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 128
 25:
@@ -358,8 +358,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 25b
-	lui a0, 5
-	addi a0, a0, 1024
+	lui a0, 3
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -384,8 +384,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a0, 4
 	addi a0, a0, 1024
 	add a0, s11, a0
-	lui a1, 6
-	addi a1, a1, -2048
+	lui a1, 3
+	addi a1, a1, -1024
 	add a1, s11, a1
 	addi a2, zero, 128
 26:
@@ -395,8 +395,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 26b
-	lui a0, 6
-	addi a0, a0, -2048
+	lui a0, 3
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -421,8 +421,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a0, 5
 	addi a0, a0, -2048
 	add a0, s11, a0
-	lui a1, 6
-	addi a1, a1, -1024
+	lui a1, 3
+	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 128
 27:
@@ -432,8 +432,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 27b
-	lui a0, 6
-	addi a0, a0, -1024
+	lui a0, 3
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -458,8 +458,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a0, 5
 	addi a0, a0, -1024
 	add a0, s11, a0
-	lui a1, 6
-	addi a1, a1, 0
+	lui a1, 3
+	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 128
 28:
@@ -469,8 +469,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 28b
-	lui a0, 6
-	addi a0, a0, 0
+	lui a0, 3
+	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
@@ -495,8 +495,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a0, 5
 	addi a0, a0, 0
 	add a0, s11, a0
-	lui a1, 6
-	addi a1, a1, 1024
+	lui a1, 4
+	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 128
 29:
@@ -506,357 +506,357 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, 8
 	addi a2, a2, -1
 	bnez a2, 29b
+	lui a0, 4
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s11, a1
+	call {vg_mldsa_ntt}
+	lui a0, 5
+	addi a0, a0, 1024
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 5
+	addi a0, a0, 1024
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 5
+	addi a0, a0, 1024
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 5
+	addi a0, a0, 1024
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 5
+	addi a0, a0, 1024
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 5
+	addi a0, a0, 1024
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s11, a1
+	call {vg_mldsa_inv_ntt}
+	lui a0, 6
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 3
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 6
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 3
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 3
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 4
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 4
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s11, a1
+	call {vg_mldsa_inv_ntt}
+	lui a0, 6
+	addi a0, a0, -1024
+	add a0, s11, a0
+	lui a1, 4
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 6
+	addi a0, a0, -1024
+	add a0, s11, a0
+	lui a1, 5
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, -1024
+	add a0, s11, a0
+	lui a1, 5
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, -1024
+	add a0, s11, a0
+	lui a1, 5
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, -1024
+	add a0, s11, a0
+	lui a1, 5
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, -1024
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s11, a1
+	call {vg_mldsa_inv_ntt}
+	lui a0, 6
+	addi a0, a0, 0
+	add a0, s11, a0
+	lui a1, 6
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 6
+	addi a0, a0, 0
+	add a0, s11, a0
+	lui a1, 6
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, 0
+	add a0, s11, a0
+	lui a1, 6
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, 0
+	add a0, s11, a0
+	lui a1, 7
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, 0
+	add a0, s11, a0
+	lui a1, 7
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, 0
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s11, a1
+	call {vg_mldsa_inv_ntt}
+	lui a0, 6
+	addi a0, a0, 1024
+	add a0, s11, a0
+	lui a1, 7
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 6
+	addi a0, a0, 1024
+	add a0, s11, a0
+	lui a1, 8
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, 1024
+	add a0, s11, a0
+	lui a1, 8
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, 1024
+	add a0, s11, a0
+	lui a1, 8
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 3
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 6
+	addi a0, a0, 1024
+	add a0, s11, a0
+	lui a1, 8
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
 	lui a0, 6
 	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
 	add a1, s11, a1
-	call {vg_mldsa_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 1
-	addi a1, a1, 1024
-	add a1, s10, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 2
-	addi a1, a1, -2048
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 2
-	addi a1, a1, -1024
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 2
-	addi a1, a1, 0
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 2
-	addi a1, a1, 1024
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 1
-	addi a1, a1, -1024
-	add a1, s11, a1
 	call {vg_mldsa_inv_ntt}
 	lui a0, 7
-	addi a0, a0, -1024
-	add a0, s11, a0
-	lui a1, 3
-	addi a1, a1, -1024
-	add a1, s10, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 7
-	addi a0, a0, -1024
-	add a0, s11, a0
-	lui a1, 3
-	addi a1, a1, 0
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -1024
-	add a0, s11, a0
-	lui a1, 3
-	addi a1, a1, 1024
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -1024
-	add a0, s11, a0
-	lui a1, 4
-	addi a1, a1, -2048
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -1024
-	add a0, s11, a0
-	lui a1, 4
-	addi a1, a1, -1024
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -1024
-	add a0, s11, a0
-	lui a1, 1
-	addi a1, a1, -1024
-	add a1, s11, a1
-	call {vg_mldsa_inv_ntt}
-	lui a0, 7
-	addi a0, a0, 0
-	add a0, s11, a0
-	lui a1, 4
-	addi a1, a1, 1024
-	add a1, s10, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 7
-	addi a0, a0, 0
-	add a0, s11, a0
-	lui a1, 5
-	addi a1, a1, -2048
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, 0
-	add a0, s11, a0
-	lui a1, 5
-	addi a1, a1, -1024
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, 0
-	add a0, s11, a0
-	lui a1, 5
-	addi a1, a1, 0
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, 0
-	add a0, s11, a0
-	lui a1, 5
-	addi a1, a1, 1024
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, 0
-	add a0, s11, a0
-	lui a1, 1
-	addi a1, a1, -1024
-	add a1, s11, a1
-	call {vg_mldsa_inv_ntt}
-	lui a0, 7
-	addi a0, a0, 1024
-	add a0, s11, a0
-	lui a1, 6
-	addi a1, a1, -1024
-	add a1, s10, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 7
-	addi a0, a0, 1024
-	add a0, s11, a0
-	lui a1, 6
-	addi a1, a1, 0
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, 1024
-	add a0, s11, a0
-	lui a1, 6
-	addi a1, a1, 1024
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, 1024
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, -2048
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, 1024
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, -1024
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, 1024
-	add a0, s11, a0
-	lui a1, 1
-	addi a1, a1, -1024
-	add a1, s11, a1
-	call {vg_mldsa_inv_ntt}
-	lui a0, 8
 	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 1024
-	add a1, s10, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 8
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -2048
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 8
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -1024
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 8
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 0
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 8
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 1024
-	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 8
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 1
-	addi a1, a1, -1024
-	add a1, s11, a1
-	call {vg_mldsa_inv_ntt}
-	lui a0, 8
-	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 9
 	addi a1, a1, -1024
 	add a1, s10, a1
-	lui a2, 5
-	addi a2, a2, 1024
+	lui a2, 3
+	addi a2, a2, -2048
 	add a2, s11, a2
 	call {vg_mldsa_multiply_ntt}
-	lui a0, 8
-	addi a0, a0, -1024
+	lui a0, 7
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 9
 	addi a1, a1, 0
 	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, -2048
+	lui a2, 3
+	addi a2, a2, -1024
 	add a2, s11, a2
 	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 8
-	addi a0, a0, -1024
+	lui a0, 7
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 9
 	addi a1, a1, 1024
 	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, -1024
+	lui a2, 3
+	addi a2, a2, 0
 	add a2, s11, a2
 	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 8
-	addi a0, a0, -1024
+	lui a0, 7
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 10
 	addi a1, a1, -2048
 	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, 0
+	lui a2, 3
+	addi a2, a2, 1024
 	add a2, s11, a2
 	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 8
-	addi a0, a0, -1024
+	lui a0, 7
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 10
 	addi a1, a1, -1024
 	add a1, s10, a1
-	lui a2, 6
-	addi a2, a2, 1024
+	lui a2, 4
+	addi a2, a2, -2048
 	add a2, s11, a2
 	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 8
-	addi a0, a0, -1024
+	lui a0, 7
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_inv_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
+	lui a0, 5
+	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 64
 	addi a1, a1, -256
@@ -875,8 +875,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a3, 0
 	addi a3, a3, 128
 	call {vg_mldsa_simple_bit_pack}
-	lui a0, 7
-	addi a0, a0, -1024
+	lui a0, 6
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 64
 	addi a1, a1, -256
@@ -895,8 +895,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a3, 0
 	addi a3, a3, 128
 	call {vg_mldsa_simple_bit_pack}
-	lui a0, 7
-	addi a0, a0, 0
+	lui a0, 6
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 64
 	addi a1, a1, -256
@@ -915,8 +915,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a3, 0
 	addi a3, a3, 128
 	call {vg_mldsa_simple_bit_pack}
-	lui a0, 7
-	addi a0, a0, 1024
+	lui a0, 6
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 64
 	addi a1, a1, -256
@@ -935,8 +935,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a3, 0
 	addi a3, a3, 128
 	call {vg_mldsa_simple_bit_pack}
-	lui a0, 8
-	addi a0, a0, -2048
+	lui a0, 6
+	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 64
 	addi a1, a1, -256
@@ -955,8 +955,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a3, 0
 	addi a3, a3, 128
 	call {vg_mldsa_simple_bit_pack}
-	lui a0, 8
-	addi a0, a0, -1024
+	lui a0, 7
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 64
 	addi a1, a1, -256
@@ -1062,8 +1062,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a1, 1
 	addi a1, a1, 1024
 	add a1, s11, a1
-	lui a2, 8
-	addi a2, a2, 0
+	lui a2, 7
+	addi a2, a2, -1024
 	add a2, s11, a2
 	call {vg_mldsa_multiply_ntt}
 	lui a0, 2
@@ -1098,8 +1098,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a1, 1
 	addi a1, a1, 1024
 	add a1, s11, a1
-	lui a2, 8
-	addi a2, a2, 1024
+	lui a2, 7
+	addi a2, a2, 0
 	add a2, s11, a2
 	call {vg_mldsa_multiply_ntt}
 	lui a0, 2
@@ -1134,8 +1134,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a1, 1
 	addi a1, a1, 1024
 	add a1, s11, a1
-	lui a2, 9
-	addi a2, a2, -2048
+	lui a2, 7
+	addi a2, a2, 1024
 	add a2, s11, a2
 	call {vg_mldsa_multiply_ntt}
 	lui a0, 2
@@ -1170,8 +1170,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a1, 1
 	addi a1, a1, 1024
 	add a1, s11, a1
-	lui a2, 9
-	addi a2, a2, -1024
+	lui a2, 8
+	addi a2, a2, -2048
 	add a2, s11, a2
 	call {vg_mldsa_multiply_ntt}
 	lui a0, 2
@@ -1206,8 +1206,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a1, 1
 	addi a1, a1, 1024
 	add a1, s11, a1
-	lui a2, 9
-	addi a2, a2, 0
+	lui a2, 8
+	addi a2, a2, -1024
 	add a2, s11, a2
 	call {vg_mldsa_multiply_ntt}
 	lui a0, 2
@@ -1248,8 +1248,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a1, 1
 	addi a1, a1, 1024
 	add a1, s11, a1
-	lui a2, 9
-	addi a2, a2, 1024
+	lui a2, 8
+	addi a2, a2, 0
 	add a2, s11, a2
 	call {vg_mldsa_multiply_ntt}
 	lui a0, 2
@@ -1259,15 +1259,15 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_inv_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
+	lui a0, 5
+	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 2
 	addi a1, a1, -2048
 	add a1, s11, a1
 	call {vg_mldsa_sub}
-	lui a0, 7
-	addi a0, a0, -2048
+	lui a0, 5
+	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 64
 	addi a1, a1, -256
@@ -1293,8 +1293,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a1, 1
 	addi a1, a1, 1024
 	add a1, s11, a1
-	lui a2, 10
-	addi a2, a2, -2048
+	lui a2, 8
+	addi a2, a2, 1024
 	add a2, s11, a2
 	call {vg_mldsa_multiply_ntt}
 	lui a0, 2
@@ -1304,15 +1304,15 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_inv_ntt}
-	lui a0, 7
-	addi a0, a0, -1024
+	lui a0, 6
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 2
 	addi a1, a1, -2048
 	add a1, s11, a1
 	call {vg_mldsa_sub}
-	lui a0, 7
-	addi a0, a0, -1024
+	lui a0, 6
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 64
 	addi a1, a1, -256
@@ -1338,8 +1338,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a1, 1
 	addi a1, a1, 1024
 	add a1, s11, a1
-	lui a2, 10
-	addi a2, a2, -1024
+	lui a2, 9
+	addi a2, a2, -2048
 	add a2, s11, a2
 	call {vg_mldsa_multiply_ntt}
 	lui a0, 2
@@ -1349,15 +1349,15 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_inv_ntt}
-	lui a0, 7
-	addi a0, a0, 0
+	lui a0, 6
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 2
 	addi a1, a1, -2048
 	add a1, s11, a1
 	call {vg_mldsa_sub}
-	lui a0, 7
-	addi a0, a0, 0
+	lui a0, 6
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 64
 	addi a1, a1, -256
@@ -1383,8 +1383,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a1, 1
 	addi a1, a1, 1024
 	add a1, s11, a1
-	lui a2, 10
-	addi a2, a2, 0
+	lui a2, 9
+	addi a2, a2, -1024
 	add a2, s11, a2
 	call {vg_mldsa_multiply_ntt}
 	lui a0, 2
@@ -1394,15 +1394,15 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_inv_ntt}
-	lui a0, 7
-	addi a0, a0, 1024
+	lui a0, 6
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 2
 	addi a1, a1, -2048
 	add a1, s11, a1
 	call {vg_mldsa_sub}
-	lui a0, 7
-	addi a0, a0, 1024
+	lui a0, 6
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 64
 	addi a1, a1, -256
@@ -1428,8 +1428,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a1, 1
 	addi a1, a1, 1024
 	add a1, s11, a1
-	lui a2, 10
-	addi a2, a2, 1024
+	lui a2, 9
+	addi a2, a2, 0
 	add a2, s11, a2
 	call {vg_mldsa_multiply_ntt}
 	lui a0, 2
@@ -1439,15 +1439,15 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_inv_ntt}
-	lui a0, 8
-	addi a0, a0, -2048
+	lui a0, 6
+	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 2
 	addi a1, a1, -2048
 	add a1, s11, a1
 	call {vg_mldsa_sub}
-	lui a0, 8
-	addi a0, a0, -2048
+	lui a0, 6
+	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 64
 	addi a1, a1, -256
@@ -1473,8 +1473,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a1, 1
 	addi a1, a1, 1024
 	add a1, s11, a1
-	lui a2, 11
-	addi a2, a2, -2048
+	lui a2, 9
+	addi a2, a2, 1024
 	add a2, s11, a2
 	call {vg_mldsa_multiply_ntt}
 	lui a0, 2
@@ -1484,15 +1484,15 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_inv_ntt}
-	lui a0, 8
-	addi a0, a0, -1024
+	lui a0, 7
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 2
 	addi a1, a1, -2048
 	add a1, s11, a1
 	call {vg_mldsa_sub}
-	lui a0, 8
-	addi a0, a0, -1024
+	lui a0, 7
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 64
 	addi a1, a1, -256
@@ -1573,8 +1573,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_sub}
-	lui a0, 7
-	addi a0, a0, -2048
+	lui a0, 5
+	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 2
 	addi a1, a1, 0
@@ -1583,8 +1583,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, -2048
+	lui a1, 5
+	addi a1, a1, 1024
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
@@ -1649,8 +1649,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_sub}
-	lui a0, 7
-	addi a0, a0, -1024
+	lui a0, 6
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 2
 	addi a1, a1, 0
@@ -1659,8 +1659,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, -1024
+	lui a1, 6
+	addi a1, a1, -2048
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
@@ -1725,8 +1725,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_sub}
-	lui a0, 7
-	addi a0, a0, 0
+	lui a0, 6
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 2
 	addi a1, a1, 0
@@ -1735,8 +1735,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 0
+	lui a1, 6
+	addi a1, a1, -1024
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
@@ -1801,8 +1801,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_sub}
-	lui a0, 7
-	addi a0, a0, 1024
+	lui a0, 6
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 2
 	addi a1, a1, 0
@@ -1811,8 +1811,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 1024
+	lui a1, 6
+	addi a1, a1, 0
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
@@ -1877,8 +1877,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_sub}
-	lui a0, 8
-	addi a0, a0, -2048
+	lui a0, 6
+	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 2
 	addi a1, a1, 0
@@ -1887,8 +1887,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -2048
+	lui a1, 6
+	addi a1, a1, 1024
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
@@ -1953,8 +1953,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_sub}
-	lui a0, 8
-	addi a0, a0, -1024
+	lui a0, 7
+	addi a0, a0, -2048
 	add a0, s11, a0
 	lui a1, 2
 	addi a1, a1, 0
@@ -1963,8 +1963,8 @@ vg_mldsa65_sign_prepared_matrix_core:
 	lui a0, 2
 	addi a0, a0, 1024
 	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -1024
+	lui a1, 7
+	addi a1, a1, -2048
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256

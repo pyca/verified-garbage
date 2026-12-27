@@ -13,7 +13,7 @@ vg_mldsa44_sign_entry:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 0
 	mov ecx, esi
-	add ecx, 34816
+	add ecx, 30720
 	mov edx, esi
 	add edx, 0
 	push edx
@@ -24,7 +24,7 @@ vg_mldsa44_sign_entry:
 	pop ecx
 	pop ecx
 	mov eax, esi
-	add eax, 34816
+	add eax, 30720
 	mov ecx, DWORD PTR [esp+24]
 	add ecx, 0
 	mov edx, DWORD PTR [esp+28]

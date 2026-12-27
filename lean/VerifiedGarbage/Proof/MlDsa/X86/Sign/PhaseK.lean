@@ -480,14 +480,14 @@ structure CW (p : Params) (t i : Nat) (s₀ s : State) : Prop where
 
 theorem CW.keep {t i : Nat} {s₀ s s' : State} (hp : TPre (Y p) s₀) (ps : PS p) (h : CW p t i s₀ s) (hi : i ≤ p.k)
     (c' : Ctx (Y p) s₀ s') {bs : List Buf} {N : Nat} (hN : N ≤ 80) (fr : Frame (FR s₀ bs N) s.mem s'.mem)
-    (hb : ∀ c ∈ bs, OutI p c ∧ Out p (oP (yB p)) (oP (wB p + i)) c) : CW p t i s₀ s' :=
+    (hb : ∀ c ∈ bs, OutI p c ∧ Out p (oP (yhB p)) (oP (wB p + i)) c) : CW p t i s₀ s' :=
   ⟨⟨h.cm.it.keep hp ps c' hN fr fun c hc => (hb c hc).1,
     h.cm.fy.keep hp ps hN fr (by simp only [nS, yB]; omega_arith) fun c hc => ⟨(hb c hc).2.1, fun e => by
-      have := (hb c hc).2.2 e; simp only [oP, yB, wB] at this ⊢; omega_arith⟩,
+      have := (hb c hc).2.2 e; simp only [oP, yB, yhB, wB] at this ⊢; have := ps.hlk; omega_arith⟩,
     h.cm.fyh.keep hp ps hN fr (by simp only [nS, yhB]; omega_arith) fun c hc => ⟨(hb c hc).2.1, fun e => by
-      have := (hb c hc).2.2 e; simp only [oP, yB, yhB, wB] at this ⊢; omega_arith⟩⟩,
+      have := (hb c hc).2.2 e; simp only [oP, yhB, wB] at this ⊢; have := ps.hlk; omega_arith⟩⟩,
     h.fw.keep hp ps hN fr (by simp only [nS, wB]; omega_arith) fun c hc => ⟨(hb c hc).2.1, fun e => by
-      have := (hb c hc).2.2 e; simp only [oP, yB, wB] at this ⊢; omega_arith⟩⟩
+      have := (hb c hc).2.2 e; simp only [oP, yhB, wB] at this ⊢; have := ps.hlk; omega_arith⟩⟩
 
 theorem fam_at {s₀ : State} {m : Mem} {b n : Nat} {f : Nat → Poly} (h : Fam s₀ m b n f) {j : Nat} (hj : j < n) :
     PolyIs m (Buf.addr s₀ (pS (b + j))) (f j) := h j hj
@@ -1043,7 +1043,7 @@ structure IB (p : Params) (F : PrimsOk P) (t : Nat) (s₀ s : State) : Prop wher
 
 theorem CC.keep {t : Nat} {s₀ s s' : State} (hp : TPre (Y p) s₀) (ps : PS p) (h : CC p t s₀ s)
     (c' : Ctx (Y p) s₀ s') {bs : List Buf} {N : Nat} (hN : N ≤ 80) (fr : Frame (FR s₀ bs N) s.mem s'.mem)
-    (hb : ∀ c ∈ bs, (OutI p c ∧ Out p (oP (yB p)) (oP (wB p + p.k)) c) ∧ Out p oCT (oCT + 64) c) : CC p t s₀ s' := by
+    (hb : ∀ c ∈ bs, (OutI p c ∧ Out p (oP (yhB p)) (oP (wB p + p.k)) c) ∧ Out p oCT (oCT + 64) c) : CC p t s₀ s' := by
   have := ps.hcLen
   exact ⟨h.cw.keep hp ps (Nat.le_refl _) c' hN fr fun c hc => (hb c hc).1, by
     rw [keepB hp hN fr (by ofsd) fun c hc => ⟨(hb c hc).2.1, fun e => by

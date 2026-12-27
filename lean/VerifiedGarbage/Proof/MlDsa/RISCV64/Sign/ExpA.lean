@@ -265,7 +265,7 @@ theorem spro_ok {p : Params} (hF : SFacts p) {STK : Nat} (hSTK : 1168 ≤ STK) {
   have w0 : (slay1 p STK σ).buf 0 ∈ σ.wr := by
     rw [show (slay1 p STK σ).buf 0 = reg (sScr σ) (scrLen p) from rfl, hp.wr]
     exact List.mem_cons_of_mem _ (List.mem_singleton_self _)
-  have wS : ∀ {o n : Nat}, o + n ≤ 32768 → InRegions σ.wr (sScr σ + BitVec.ofNat 64 o) n := fun {o n} h =>
+  have wS : ∀ {o n : Nat}, o + n ≤ 30720 → InRegions σ.wr (sScr σ + BitVec.ofNat 64 o) n := fun {o n} h =>
     Lay.covers (L := slay1 p STK σ) (o := o) (l := n) w0 (by rw [slay1_size0]; omega_arith) _ _
       ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
   rw [pro, List.append_assoc, WP.block_append_iff]

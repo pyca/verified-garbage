@@ -51,7 +51,7 @@ def signSat (p : Params) : State where
   v := false
   mem a := if a = 0x80005 then 0x32 else if a = 0x80009 then 0x40 else if a = 0x8000E then 1 else 0
   rd := [⟨0x1000, p.skLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, 32⟩, ⟨0x80000, 16⟩]
-  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
+  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p .encoded⟩]
 
 theorem signMessage_sat {p : Params} (hp : p ∈ params) : ∃ s, (signMessageContract p Arm.abi 56).pre s := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -194,7 +194,7 @@ def preparedSignSat (p : Params) (m : Mem) : State where
   v := false
   mem a := if 0x80000 ≤ a.toNat ∧ a.toNat < 0x80010 then satArgBytes a else m a
   rd := [⟨0x200000, matrixKeyBytes p p.skLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, 32⟩, ⟨0x80000, 16⟩]
-  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
+  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p .matrix⟩]
 
 /-- The bytes at `0x200000` of a memory but for the arguments on the stack. -/
 theorem key_bytes {m : Mem} {f : Addr → BitVec 8} {len : Nat} (hl : len < 0x100000) :
@@ -252,7 +252,7 @@ theorem preparedSignMessage_sat {p : Params} (hp : p ∈ params) :
 
 theorem preparedSignMessage_verified {p : Params} {n : String} {c : Prog isa} (hS : SignFn p .matrix c)
     (hp : p ∈ params) :
-    Verified Arm.target (signMessage n c p) (matrixSignMessageContract p Arm.abi 52) := by
+    Verified Arm.target (signMessage n c p .matrix) (matrixSignMessageContract p Arm.abi 52) := by
   refine ⟨fun s h => ?_, fun _ _ _ _ _ _ h₁ h₂ hp' e₁ e₂ =>
     signMessage_ct hS hp _ _ _ _ _ _ (sPre_of_matrix h₁) (sPre_of_matrix h₂) (sPub_of_matrix hp') e₁ e₂,
     Arm.Scrub.sat_stack_le (by decide) (preparedSignMessage_sat hp)⟩
@@ -379,7 +379,8 @@ def externalSignSat (p : Params) (m : Mem) : State :=
   { Sign.signSat p with
     gpr := fun r => if r = .r0 then 0x200000 else (Sign.signSat p).gpr r
     mem := fun a => if 0x80000 ≤ a.toNat ∧ a.toNat < 0x80010 then (Sign.signSat p).mem a else m a
-    rd := [⟨0x200000, matrixKeyBytes p p.skLen⟩, ⟨0x3000, 64⟩, ⟨0x3100, 32⟩, ⟨0x80000, 4⟩] }
+    rd := [⟨0x200000, matrixKeyBytes p p.skLen⟩, ⟨0x3000, 64⟩, ⟨0x3100, 32⟩, ⟨0x80000, 4⟩]
+    wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, 8 * scratchWords p⟩] }
 
 theorem externalSign_sat {p : Params} (hp : p ∈ params) :
     ∃ s, (matrixSignContract p Arm.abi 48).pre s := by

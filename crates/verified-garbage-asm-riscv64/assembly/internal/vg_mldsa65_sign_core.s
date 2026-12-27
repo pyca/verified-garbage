@@ -7,8 +7,8 @@
 vg_mldsa65_sign_core:
 	.option push
 	.option arch, +m, +c
-	lui t2, 11
-	addi t2, t2, -1024
+	lui t2, 10
+	addi t2, t2, -2048
 	add t2, a4, t2
 	sd s5, 0(t2)
 	sd s6, 8(t2)

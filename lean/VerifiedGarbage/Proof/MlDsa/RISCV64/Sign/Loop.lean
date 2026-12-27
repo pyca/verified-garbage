@@ -97,8 +97,8 @@ variable (p : Params)
 
 /-- The slots of `h`, `y`, `ŷ` and `w`. -/
 abbrev yBase : Nat := 5 + p.k
-abbrev yhBase : Nat := 5 + p.k + p.ℓ
-abbrev wBase : Nat := 5 + p.k + 2 * p.ℓ
+abbrev yhBase (_ : Params) : Nat := 5
+abbrev wBase : Nat := 5 + p.k + p.ℓ
 
 /-- The number of slots from `ŝ₁` to the end of `Â`. -/
 abbrev nSec : Nat := p.ℓ + p.k
@@ -368,11 +368,11 @@ theorem mask_piece {t r : Nat} (hr : r < p.ℓ) :
 omit hP hS in
 theorem copyY_piece {t r : Nat} (hr : r < p.ℓ) :
     SPiece p STK (fun σ s => IC p STK σ t (r + 1) r 0 0 s) (M3 p STK t r)
-      (Impl.MlDsa.RISCV64.CacheCopy.copyD .s11 (oP (5 + p.k + r)) .s11 (oP (5 + p.k + p.ℓ + r)) 128) := by
+      (Impl.MlDsa.RISCV64.CacheCopy.copyD .s11 (oP (5 + p.k + r)) .s11 (oP (5 + r)) 128) := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   refine ⟨fun σ s _ h => ?_, srel2 (fun σ s h => h.l.k.sc) (copyD_taint _ _ _ (by unfold oP; omega_using []) (by unfold oP; omega_using []))⟩
   refine WP.mono (copyDS h.l.k.sc.site (so := oP (5 + p.k + r))
-    (dO := oP (5 + p.k + p.ℓ + r)) (n := 128) (len := 1024) rfl ⟨sptr_ok rfl (by slt hF), by ssep hF⟩
+    (dO := oP (5 + r)) (n := 128) (len := 1024) rfl ⟨sptr_ok rfl (by slt hF), by ssep hF⟩
     ⟨sptr_ok rfl (by slt hF), by ssep hF⟩ (by decide) (by slt hF) (by slt hF) (by decide) (by decide)
     (by unfold oP; omega_using []) (by unfold oP; omega_using []) (by ssep hF))
     fun s' ⟨k', b'⟩ => ⟨h.keep k' (by ssep hF [icChk, ikChk, sc2Chk, yBase, yhBase, wBase, s1Base, nSec])
