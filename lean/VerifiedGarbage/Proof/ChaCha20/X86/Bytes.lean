@@ -14,7 +14,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 
 `xorBytes` XORs the `ecx` bytes at `edx` into those at `esi`, one at a time,
 advancing both (`xorLoop` reads the keystream a word at a time and uses its
-low byte). `xorBytesTo` XORs the `ecx` bytes at `ebp` with those at `esi`
+low byte). `xorBytesTo` XORs the `ecx` bytes at `ebx` with those at `esi`
 into those at `edx`, the destination being the source itself or apart from
 it, and `xorWide` does the same 16 bytes at a time first: each byte (or 16
 bytes) of the source is read before the destination's is written, so in
@@ -274,7 +274,7 @@ matters if there are bytes (`c ≠ 0`). -/
 structure TPre (s : State) (S D K : BitVec 32) (c : Nat) : Prop where
   esi : s.gpr .esi = S
   edx : s.gpr .edx = D
-  ebp : s.gpr .ebp = K
+  ebx : s.gpr .ebx = K
   ecx : s.gpr .ecx = BitVec.ofNat 32 c
   s_fit : S.toNat + c ≤ 2 ^ 32
   d_fit : D.toNat + c ≤ 2 ^ 32
@@ -286,12 +286,12 @@ structure TPre (s : State) (S D K : BitVec 32) (c : Nat) : Prop where
   alias : c ≠ 0 → S = D ∨ (⟨S.setWidth 64, c⟩ : Region).Disjoint ⟨D.setWidth 64, c⟩
 
 /-- What they leave: the source XORed with the keystream in the destination,
-and `esi`, `edx` past them; only `eax`, `ecx`, `edx`, `esi` and `ebp` are
+and `esi`, `edx` past them; only `eax`, `ecx`, `edx`, `esi` and `ebx` are
 written. -/
 structure TPost (s : State) (S D K : BitVec 32) (c : Nat) (s' : State) : Prop where
   esi : s'.gpr .esi = S + BitVec.ofNat 32 c
   edx : s'.gpr .edx = D + BitVec.ofNat 32 c
-  keep : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → r ≠ .ebp → s'.gpr r = s.gpr r
+  keep : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → r ≠ .ebx → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   data : ∀ k < c, s'.mem (D.setWidth 64 + BitVec.ofNat 64 k) =
@@ -302,9 +302,9 @@ structure TPost (s : State) (S D K : BitVec 32) (c : Nat) (s' : State) : Prop wh
 structure TInv (s : State) (S D K : BitVec 32) (c i : Nat) (s' : State) : Prop where
   esi : s'.gpr .esi = S + BitVec.ofNat 32 i
   edx : s'.gpr .edx = D + BitVec.ofNat 32 i
-  ebp : s'.gpr .ebp = K + BitVec.ofNat 32 i
+  ebx : s'.gpr .ebx = K + BitVec.ofNat 32 i
   ecx : s'.gpr .ecx = BitVec.ofNat 32 (c - i)
-  keep : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → r ≠ .ebp → s'.gpr r = s.gpr r
+  keep : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → r ≠ .ebx → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   data : ∀ k < c, s'.mem (D.setWidth 64 + BitVec.ofNat 64 k) =
@@ -336,7 +336,7 @@ theorem sbyte {i : Nat} {s' : State} (h : TInv s S D K c i s') {k : Nat} (hk : k
       exact hd _ (Offset.contains_base _ (by omega_arith) (by lit_omega)) hc
 
 theorem zero : TInv s S D K c 0 s :=
-  ⟨by rw [hp.esi]; simp, by rw [hp.edx]; simp, by rw [hp.ebp]; simp, by rw [hp.ecx, Nat.sub_zero],
+  ⟨by rw [hp.esi]; simp, by rw [hp.edx]; simp, by rw [hp.ebx]; simp, by rw [hp.ecx, Nat.sub_zero],
     fun _ _ _ _ _ _ => rfl, rfl, rfl, fun k _ => by simp, Frame.refl _ _⟩
 
 end TPre
@@ -369,7 +369,7 @@ theorem byteTo_step {s : State} {S D K : BitVec 32} {c i : Nat} (hp : TPre s S D
   apply WP.of_runBlock
   simp (config := {decide := true}) only [xorToBody, at_, runBlock_cons, runStep_some,
     runBlock_nil, exec, State.ea, readSrc, execAlu, arithFlags, State.load8, State.load32,
-    State.store8, State.setReg, State.setFlags, Reg8.reg, h.esi, h.edx, h.ebp, ea₀, ea₁, ea₂, i₀, i₂, o₁,
+    State.store8, State.setReg, State.setFlags, Reg8.reg, h.esi, h.edx, h.ebx, ea₀, ea₁, ea₂, i₀, i₂, o₁,
     ite_true, ite_false, Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
   obtain hk' : s₁.mem (K.setWidth 64 + BitVec.ofNat 64 i) = s.mem (K.setWidth 64 + BitVec.ofNat 64 i) :=
     hp.kbyte (by omega_arith) h.frame (by omega_arith)
@@ -384,8 +384,8 @@ theorem byteTo_step {s : State} {S D K : BitVec 32} {c i : Nat} (hp : TPre s S D
     rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def, toNat_ofNat_lt32 (by omega_arith)]; simp; omega_arith),
       toNat_ofNat_lt32 (by omega_arith), toNat_ofNat_lt32 (by omega_arith)]
     simp; omega_arith
-  refine ⟨⟨?esi, ?edx, ?ebp, ?ecx, fun r h₁ h₂ h₃ h₄ h₅ => ?_, h.rd, h.wr, fun k hk' => ?_, h.frame.trans hfd⟩, ?_⟩
-  case esi | edx | ebp | ecx =>
+  refine ⟨⟨?esi, ?edx, ?ebx, ?ecx, fun r h₁ h₂ h₃ h₄ h₅ => ?_, h.rd, h.wr, fun k hk' => ?_, h.frame.trans hfd⟩, ?_⟩
+  case esi | edx | ebx | ecx =>
     simp (config := {decide := true}) only [ite_true, ite_false, h.ecx, hsub, add_ofNat_one]
   · simp only [h₁, h₂, h₃, h₄, h₅, ite_false]; exact h.keep r h₁ h₂ h₃ h₄ h₅
   · dsimp only; rw [writeW8_apply]
@@ -417,7 +417,7 @@ theorem loopTo_ok {s : State} {S D K : BitVec 32} {c : Nat} (hp : TPre s S D K c
 
 theorem TPre.of {s s' : State} {S D K : BitVec 32} {c : Nat} (hp : TPre s S D K c) (hg : s'.gpr = s.gpr)
     (hr : s'.rd = s.rd) (hw : s'.wr = s.wr) : TPre s' S D K c :=
-  ⟨by rw [hg, hp.esi], by rw [hg, hp.edx], by rw [hg, hp.ebp], by rw [hg, hp.ecx], hp.s_fit, hp.d_fit, hp.k_fit,
+  ⟨by rw [hg, hp.esi], by rw [hg, hp.edx], by rw [hg, hp.ebx], by rw [hg, hp.ecx], hp.s_fit, hp.d_fit, hp.k_fit,
     fun hc o n h => by rw [hr, hw]; exact hp.rS hc o n h, fun hc o n h => by rw [hw]; exact hp.wD hc o n h,
     fun hc o n h => by rw [hr, hw]; exact hp.rK hc o n h, hp.sep, hp.alias⟩
 
@@ -466,18 +466,18 @@ theorem chunk_step {s : State} {S D K : BitVec 32} {c i : Nat} (hp : TPre s S D 
   obtain ea₁ : s₁.ea (at_ .edx 0) = D.setWidth 64 + BitVec.ofNat 64 (16 * i) := by
     show (s₁.gpr .edx + BitVec.ofNat 32 0).setWidth 64 = _
     rw [h.edx]; exact ptr_add _ (by omega_arith)
-  obtain ea₂ : s₁.ea (at_ .ebp 0) = K.setWidth 64 + BitVec.ofNat 64 (16 * i) := by
-    show (s₁.gpr .ebp + BitVec.ofNat 32 0).setWidth 64 = _
-    rw [h.ebp]; exact ptr_add _ (by omega_arith)
+  obtain ea₂ : s₁.ea (at_ .ebx 0) = K.setWidth 64 + BitVec.ofNat 64 (16 * i) := by
+    show (s₁.gpr .ebx + BitVec.ofNat 32 0).setWidth 64 = _
+    rw [h.ebx]; exact ptr_add _ (by omega_arith)
   obtain o₁ : InRegions s₁.wr (D.setWidth 64 + BitVec.ofNat 64 (16 * i)) 16 := by
     rw [h.wr]; exact hp.wD (by omega_arith) _ _ (by omega_arith)
   obtain i₀ : InRegions (s₁.rd ++ s₁.wr) (S.setWidth 64 + BitVec.ofNat 64 (16 * i)) 16 := by
     rw [h.rd, h.wr]; exact hp.rS (by omega_arith) _ _ (by omega_arith)
   obtain i₂ : InRegions (s₁.rd ++ s₁.wr) (K.setWidth 64 + BitVec.ofNat 64 (16 * i)) 16 := by
     rw [h.rd, h.wr]; exact hp.rK (by omega_arith) _ _ (by omega_arith)
-  rw [show chunkBody = [.movdquLoad .xmm4 (at_ .esi 0), .movdquLoad .xmm5 (at_ .ebp 0), xb .pxor .xmm4 .xmm5,
+  rw [show chunkBody = [.movdquLoad .xmm4 (at_ .esi 0), .movdquLoad .xmm5 (at_ .ebx 0), xb .pxor .xmm4 .xmm5,
       .movdquStore (at_ .edx 0) .xmm4] ++ [.alu .add .esi (.imm 16), .alu .add .edx (.imm 16),
-      .alu .add .ebp (.imm 16), .alu .sub .ecx (.imm 16), .alu .cmp .ecx (.imm 16)] from rfl, WP.block_append_iff]
+      .alu .add .ebx (.imm 16), .alu .sub .ecx (.imm 16), .alu .cmp .ecx (.imm 16)] from rfl, WP.block_append_iff]
   refine WP.mono (Q := fun s₂ : State => s₂.gpr = s₁.gpr ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr ∧
       s₂.mem = s₁.mem.writeW (D.setWidth 64 + BitVec.ofNat 64 (16 * i))
         (s₁.mem.readW (S.setWidth 64 + BitVec.ofNat 64 (16 * i)) 128 ^^^
@@ -500,7 +500,7 @@ theorem chunk_step {s : State} {S D K : BitVec 32} {c i : Nat} (hp : TPre s S D 
       show (16 : BitVec 32) = BitVec.ofNat 32 16 from rfl, add_ofNat32]; rfl
   · rw [u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), g₂, h.edx,
       show (16 : BitVec 32) = BitVec.ofNat 32 16 from rfl, add_ofNat32]; rfl
-  · rw [u₇.gpr, u₆.other _ (by decide), u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), g₂, h.ebp,
+  · rw [u₇.gpr, u₆.other _ (by decide), u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), g₂, h.ebx,
       show (16 : BitVec 32) = BitVec.ofNat 32 16 from rfl, add_ofNat32]; rfl
   · rw [u₇.gpr, u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), g₂, h.ecx,
       show (16 : BitVec 32) = BitVec.ofNat 32 16 from rfl, sub_ofNat32 (by omega_arith) (by omega_arith)]
@@ -546,7 +546,7 @@ theorem xorWide_eq : xorWide = .seq (.block [.alu .cmp .ecx (.imm 16)])
 
 theorem TInv.of {s s₁ s' : State} {S D K : BitVec 32} {c i : Nat} (h : TInv s S D K c i s₁) (hg : s'.gpr = s₁.gpr)
     (hm : s'.mem = s₁.mem) (hr : s'.rd = s₁.rd) (hw : s'.wr = s₁.wr) : TInv s S D K c i s' :=
-  ⟨by rw [hg, h.esi], by rw [hg, h.edx], by rw [hg, h.ebp], by rw [hg, h.ecx],
+  ⟨by rw [hg, h.esi], by rw [hg, h.edx], by rw [hg, h.ebx], by rw [hg, h.ecx],
     fun r a b d e f => by rw [hg, h.keep r a b d e f], by rw [hr, h.rd], by rw [hw, h.wr],
     fun k hk => by rw [hm, h.data k hk], hm ▸ h.frame⟩
 
@@ -588,7 +588,7 @@ theorem xorWide_ok {s : State} {S D K : BitVec 32} {c : Nat} (hp : TPre s S D K 
       (X + BitVec.ofNat 32 q).setWidth 64 = X.setWidth 64 + BitVec.ofNat 64 q :=
     fun X hX => setWidth_add _ (by omega_arith)
   obtain hb : TPre s₃ (S + BitVec.ofNat 32 q) (D + BitVec.ofNat 32 q) (K + BitVec.ofNat 32 q) (c - q) := by
-    refine ⟨h₃.esi, h₃.edx, h₃.ebp, h₃.ecx, by rw [ofNat32_add_toNat _ (by omega_arith)]; omega_arith,
+    refine ⟨h₃.esi, h₃.edx, h₃.ebx, h₃.ecx, by rw [ofNat32_add_toNat _ (by omega_arith)]; omega_arith,
       by rw [ofNat32_add_toNat _ (by omega_arith)]; omega_arith,
       by rw [ofNat32_add_toNat _ (by omega_arith)]; omega_arith,
       fun _ o n hn => ?_, fun _ o n hn => ?_, fun _ o n hn => ?_, fun _ => ?_, fun _ => ?_⟩

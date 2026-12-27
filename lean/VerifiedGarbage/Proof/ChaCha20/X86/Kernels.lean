@@ -1196,10 +1196,10 @@ variable {a b buf : Addr} {B : Nat → CState} {W n : Nat} (hn : n < 2 ^ 32) (hW
   {s₁ : State} (hd : DCtx a b W s₁) (hbe : s₁.ea (at_ .edi 0) = buf + BitVec.ofNat 64 0)
   (hwb : bufR buf ∈ s₁.wr) (hdb : (dW b W).Disjoint (stashR buf))
   (hal : a = b ∨ (dW a W).Disjoint (dW b W)) (hsb : (dW a W).Disjoint (stashR buf))
-  (hebp : s₁.gpr .ebp = BitVec.ofNat 32 n)
-include hn hW hd hbe hwb hdb hal hsb hebp
+  (hecx : s₁.gpr .ecx = BitVec.ofNat 32 n)
+include hn hW hd hbe hwb hdb hal hsb hecx
 
-omit hn hW hd hbe hwb hal hsb hebp in
+omit hn hW hd hbe hwb hal hsb hecx in
 /-- The bytes of `buf[0, 16)` are outside the destination. -/
 theorem stash_out {i : Nat} (hi : i < 16) : ∀ r ∈ [dW b W], ¬ r.Contains (buf + BitVec.ofNat 64 i) 1 := by
   intro r hr hc
@@ -1209,15 +1209,15 @@ theorem stash_out {i : Nat} (hi : i < 16) : ∀ r ∈ [dW b W], ¬ r.Contains (b
 theorem chunk_ok {r l : Nat} (hr : r < 4) (hl : l < 4) {s : State} (h : XO a b buf B W r l s₁ s) :
     WP isa (chunk (outReg l) (chunkOff r l)) s (XO a b buf B W r (l + 1) s₁) := by
   obtain hW256 : W ≤ 256 := by omega_arith
-  obtain hgb : s.gpr .ebp = BitVec.ofNat 32 n := by rw [h.gpr, hebp]
+  obtain hgb : s.gpr .ecx = BitVec.ofNat 32 n := by rw [h.gpr, hecx]
   obtain ho : chunkOff r l + 16 ≤ 256 := by simp only [chunkOff]; omega_arith
   obtain hreg := h.regs l hl
   unfold chunk
-  refine WP.seq (WP.mono (cmpi_ok s .ebp _) fun s₂ ⟨g₂, m₂, x₂, r₂, w₂, c₂⟩ => ?_)
+  refine WP.seq (WP.mono (cmpi_ok s .ecx _) fun s₂ ⟨g₂, m₂, x₂, r₂, w₂, c₂⟩ => ?_)
   rw [hgb, toNat_ofNat32 hn, toNat_ofNat32 (by omega_arith)] at c₂
   refine WP.ite (decide (n < chunkOff r l + 16)) (by simp only [eval, c₂]) (fun hlt => ?_) (fun hge => ?_)
   · simp only [decide_eq_true_eq] at hlt
-    refine WP.seq (WP.mono (cmpi_ok s₂ .ebp _) fun s₃ ⟨g₃, m₃, x₃, r₃, w₃, c₃⟩ => ?_)
+    refine WP.seq (WP.mono (cmpi_ok s₂ .ecx _) fun s₃ ⟨g₃, m₃, x₃, r₃, w₃, c₃⟩ => ?_)
     rw [g₂, hgb, toNat_ofNat32 hn, toNat_ofNat32 (by omega_arith)] at c₃
     refine WP.ite (decide (n < chunkOff r l + 1)) (by simp only [eval, c₃]) (fun hle => ?_) (fun hgt => ?_)
     · -- Past the end of the data: nothing.
@@ -1329,10 +1329,10 @@ theorem FI.zero (a b buf : Addr) (B : Nat → CState) (W : Nat) (s₀ : State) :
 section
 variable {st buf a b : Addr} {vs : Nat → CState} {C : CState} {W n : Nat} {s₀ : State}
   (hc : Ctx st buf s₀) (hd : DCtx a b W s₀) (hn : n < 2 ^ 32) (hW : W = min n 256)
-  (hebp : s₀.gpr .ebp = BitVec.ofNat 32 n) (db : (dW b W).Disjoint (bufR buf))
+  (hecx : s₀.gpr .ecx = BitVec.ofNat 32 n) (db : (dW b W).Disjoint (bufR buf))
   (ds : (dW b W).Disjoint (stR st)) (hal : a = b ∨ (dW a W).Disjoint (dW b W))
   (sb : (dW a W).Disjoint (bufR buf))
-include hc hd hn hW hebp db ds hal sb
+include hc hd hn hW hecx db ds hal sb
 
 omit ds in
 theorem finishRow_ok {r : Nat} (hr : r < 4) {s : State} (h : FI a b buf (blk vs C) W r s₀ s)
@@ -1360,7 +1360,7 @@ theorem finishRow_ok {r : Nat} (hr : r < 4) {s : State} (h : FI a b buf (blk vs 
   obtain hrd : s₃.rd = s₀.rd := by rw [hrd₃, h₂.rd, hrd₁, h.rd]
   obtain hd₃ : DCtx a b W s₃ := hd.of hg hrd hw
   obtain hbe : s₃.ea (at_ .edi 0) = buf + BitVec.ofNat 64 0 := (ea_gpr hg _).trans (hc.eaB 0 (by decide))
-  obtain hebp₃ : s₃.gpr .ebp = BitVec.ofNat 32 n := by rw [hg, hebp]
+  obtain hecx₃ : s₃.gpr .ecx = BitVec.ofNat 32 n := by rw [hg, hecx]
   obtain hwb₃ : bufR buf ∈ s₃.wr := hw ▸ hc.wb
   obtain xo₀ : XO a b buf (blk vs C) W r 0 s₃ s₃ :=
     ⟨fun k _ => by rw [ite_eq_right (by omega_arith)],
@@ -1368,7 +1368,7 @@ theorem finishRow_ok {r : Nat} (hr : r < 4) {s : State} (h : FI a b buf (blk vs 
       fun l' hl' j hj hr' => by rw [ht l' hl' j hj, h₂.regs j hj hr' l' hl', ite_eq_left hj, Vector.getElem_zipWith],
       Frame.refl _ _, rfl, rfl, rfl⟩
   obtain step := fun l (hl : l < 4) {s : State} (hs : XO a b buf (blk vs C) W r l s₃ s) =>
-    chunk_ok hn hW hd₃ hbe hwb₃ hdb hal hsb hebp₃ hr hl hs
+    chunk_ok hn hW hd₃ hbe hwb₃ hdb hal hsb hecx₃ hr hl hs
   refine WP.seq (WP.mono (step 0 (by decide) xo₀) fun s₄ h₄ => ?_)
   refine WP.seq (WP.mono (step 1 (by decide) h₄) fun s₅ h₅ => ?_)
   refine WP.seq (WP.mono (step 2 (by decide) h₅) fun s₆ h₆ => ?_)
@@ -1390,7 +1390,7 @@ theorem finishRow_ok {r : Nat} (hr : r < 4) {s : State} (h : FI a b buf (blk vs 
   · rw [h₇.rd, hrd]
   · rw [h₇.wr, hw]
 
-omit hd hn hW hebp hal sb in
+omit hd hn hW hecx hal sb in
 /-- Rows `r ≥ 1` still find their words, the counters and the state, which
 the output has not written. -/
 theorem rowPre {r : Nat} (hr : r < 4) (hr1 : 1 ≤ r) (hh : Holds4 buf vs s₀.mem) (hct : Ctrs buf C 4 s₀.mem)
@@ -1420,7 +1420,7 @@ theorem finish4_ok (hh : Holds4 buf vs s₀.mem) (hct : Ctrs buf C 4 s₀.mem) (
     WP isa finish4 s₀ (FI a b buf (blk vs C) W 4 s₀) := by
   obtain row := fun r (hr : r < 4) {s : State} (h : FI a b buf (blk vs C) W r s₀ s)
       (p : RowHolds buf vs r s.mem ∧ Ctrs buf C 4 s.mem ∧ stateAt s.mem st = C) =>
-    finishRow_ok hc hd hn hW hebp db hal sb hr h p.1 p.2.1 p.2.2
+    finishRow_ok hc hd hn hW hecx db hal sb hr h p.1 p.2.1 p.2.2
   obtain pre := fun r (hr : r < 4) (hr1 : 1 ≤ r) {s : State} (h : FI a b buf (blk vs C) W r s₀ s) =>
     rowPre hc db ds hr hr1 hh hct hC h
   unfold finish4

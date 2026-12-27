@@ -14,8 +14,8 @@ vg_chacha20_xor:
 	mov edi, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
-	mov ebp, DWORD PTR [esp+12]
-	cmp ebp, 65
+	mov ecx, DWORD PTR [esp+12]
+	cmp ecx, 65
 	jb 20f
 21:
 	movdqu xmm4, XMMWORD PTR [ebx]
@@ -324,50 +324,50 @@ vg_chacha20_xor:
 	movdqa xmm3, xmm0
 	punpcklqdq xmm3, xmm2
 	punpckhqdq xmm0, xmm2
-	cmp ebp, 16
+	cmp ecx, 16
 	jb 23f
 	movdqu xmm6, XMMWORD PTR [esi]
 	pxor xmm6, xmm1
 	movdqu XMMWORD PTR [edx], xmm6
 	jmp 24f
 23:
-	cmp ebp, 1
+	cmp ecx, 1
 	jb 25f
 	movdqu XMMWORD PTR [edi], xmm1
 25:
 24:
-	cmp ebp, 80
+	cmp ecx, 80
 	jb 26f
 	movdqu xmm6, XMMWORD PTR [esi+64]
 	pxor xmm6, xmm4
 	movdqu XMMWORD PTR [edx+64], xmm6
 	jmp 27f
 26:
-	cmp ebp, 65
+	cmp ecx, 65
 	jb 28f
 	movdqu XMMWORD PTR [edi], xmm4
 28:
 27:
-	cmp ebp, 144
+	cmp ecx, 144
 	jb 29f
 	movdqu xmm6, XMMWORD PTR [esi+128]
 	pxor xmm6, xmm3
 	movdqu XMMWORD PTR [edx+128], xmm6
 	jmp 210f
 29:
-	cmp ebp, 129
+	cmp ecx, 129
 	jb 211f
 	movdqu XMMWORD PTR [edi], xmm3
 211:
 210:
-	cmp ebp, 208
+	cmp ecx, 208
 	jb 212f
 	movdqu xmm6, XMMWORD PTR [esi+192]
 	pxor xmm6, xmm0
 	movdqu XMMWORD PTR [edx+192], xmm6
 	jmp 213f
 212:
-	cmp ebp, 193
+	cmp ecx, 193
 	jb 214f
 	movdqu XMMWORD PTR [edi], xmm0
 214:
@@ -397,50 +397,50 @@ vg_chacha20_xor:
 	movdqa xmm3, xmm0
 	punpcklqdq xmm3, xmm2
 	punpckhqdq xmm0, xmm2
-	cmp ebp, 32
+	cmp ecx, 32
 	jb 215f
 	movdqu xmm6, XMMWORD PTR [esi+16]
 	pxor xmm6, xmm1
 	movdqu XMMWORD PTR [edx+16], xmm6
 	jmp 216f
 215:
-	cmp ebp, 17
+	cmp ecx, 17
 	jb 217f
 	movdqu XMMWORD PTR [edi], xmm1
 217:
 216:
-	cmp ebp, 96
+	cmp ecx, 96
 	jb 218f
 	movdqu xmm6, XMMWORD PTR [esi+80]
 	pxor xmm6, xmm4
 	movdqu XMMWORD PTR [edx+80], xmm6
 	jmp 219f
 218:
-	cmp ebp, 81
+	cmp ecx, 81
 	jb 220f
 	movdqu XMMWORD PTR [edi], xmm4
 220:
 219:
-	cmp ebp, 160
+	cmp ecx, 160
 	jb 221f
 	movdqu xmm6, XMMWORD PTR [esi+144]
 	pxor xmm6, xmm3
 	movdqu XMMWORD PTR [edx+144], xmm6
 	jmp 222f
 221:
-	cmp ebp, 145
+	cmp ecx, 145
 	jb 223f
 	movdqu XMMWORD PTR [edi], xmm3
 223:
 222:
-	cmp ebp, 224
+	cmp ecx, 224
 	jb 224f
 	movdqu xmm6, XMMWORD PTR [esi+208]
 	pxor xmm6, xmm0
 	movdqu XMMWORD PTR [edx+208], xmm6
 	jmp 225f
 224:
-	cmp ebp, 209
+	cmp ecx, 209
 	jb 226f
 	movdqu XMMWORD PTR [edi], xmm0
 226:
@@ -470,50 +470,50 @@ vg_chacha20_xor:
 	movdqa xmm3, xmm0
 	punpcklqdq xmm3, xmm2
 	punpckhqdq xmm0, xmm2
-	cmp ebp, 48
+	cmp ecx, 48
 	jb 227f
 	movdqu xmm6, XMMWORD PTR [esi+32]
 	pxor xmm6, xmm1
 	movdqu XMMWORD PTR [edx+32], xmm6
 	jmp 228f
 227:
-	cmp ebp, 33
+	cmp ecx, 33
 	jb 229f
 	movdqu XMMWORD PTR [edi], xmm1
 229:
 228:
-	cmp ebp, 112
+	cmp ecx, 112
 	jb 230f
 	movdqu xmm6, XMMWORD PTR [esi+96]
 	pxor xmm6, xmm4
 	movdqu XMMWORD PTR [edx+96], xmm6
 	jmp 231f
 230:
-	cmp ebp, 97
+	cmp ecx, 97
 	jb 232f
 	movdqu XMMWORD PTR [edi], xmm4
 232:
 231:
-	cmp ebp, 176
+	cmp ecx, 176
 	jb 233f
 	movdqu xmm6, XMMWORD PTR [esi+160]
 	pxor xmm6, xmm3
 	movdqu XMMWORD PTR [edx+160], xmm6
 	jmp 234f
 233:
-	cmp ebp, 161
+	cmp ecx, 161
 	jb 235f
 	movdqu XMMWORD PTR [edi], xmm3
 235:
 234:
-	cmp ebp, 240
+	cmp ecx, 240
 	jb 236f
 	movdqu xmm6, XMMWORD PTR [esi+224]
 	pxor xmm6, xmm0
 	movdqu XMMWORD PTR [edx+224], xmm6
 	jmp 237f
 236:
-	cmp ebp, 225
+	cmp ecx, 225
 	jb 238f
 	movdqu XMMWORD PTR [edi], xmm0
 238:
@@ -543,89 +543,91 @@ vg_chacha20_xor:
 	movdqa xmm3, xmm0
 	punpcklqdq xmm3, xmm2
 	punpckhqdq xmm0, xmm2
-	cmp ebp, 64
+	cmp ecx, 64
 	jb 239f
 	movdqu xmm6, XMMWORD PTR [esi+48]
 	pxor xmm6, xmm1
 	movdqu XMMWORD PTR [edx+48], xmm6
 	jmp 240f
 239:
-	cmp ebp, 49
+	cmp ecx, 49
 	jb 241f
 	movdqu XMMWORD PTR [edi], xmm1
 241:
 240:
-	cmp ebp, 128
+	cmp ecx, 128
 	jb 242f
 	movdqu xmm6, XMMWORD PTR [esi+112]
 	pxor xmm6, xmm4
 	movdqu XMMWORD PTR [edx+112], xmm6
 	jmp 243f
 242:
-	cmp ebp, 113
+	cmp ecx, 113
 	jb 244f
 	movdqu XMMWORD PTR [edi], xmm4
 244:
 243:
-	cmp ebp, 192
+	cmp ecx, 192
 	jb 245f
 	movdqu xmm6, XMMWORD PTR [esi+176]
 	pxor xmm6, xmm3
 	movdqu XMMWORD PTR [edx+176], xmm6
 	jmp 246f
 245:
-	cmp ebp, 177
+	cmp ecx, 177
 	jb 247f
 	movdqu XMMWORD PTR [edi], xmm3
 247:
 246:
-	cmp ebp, 256
+	cmp ecx, 256
 	jb 248f
 	movdqu xmm6, XMMWORD PTR [esi+240]
 	pxor xmm6, xmm0
 	movdqu XMMWORD PTR [edx+240], xmm6
 	jmp 249f
 248:
-	cmp ebp, 241
+	cmp ecx, 241
 	jb 250f
 	movdqu XMMWORD PTR [edi], xmm0
 250:
 249:
-	cmp ebp, 257
+	cmp ecx, 257
 	jb 251f
 	mov eax, DWORD PTR [ebx+48]
 	add eax, 4
 	mov DWORD PTR [ebx+48], eax
 	add esi, 256
 	add edx, 256
-	sub ebp, 256
-	jmp 252f
+	sub ecx, 256
+	cmp ecx, 65
 251:
-	mov ecx, ebp
+	jae 21b
+	cmp ecx, 65
+20:
+	jb 252f
+	mov eax, ecx
 	and ecx, 15
-	and ebp, -16
-	add esi, ebp
-	add edx, ebp
-	mov ebp, edi
+	and eax, -16
+	add esi, eax
+	add edx, eax
+	mov ebx, edi
 	test ecx, ecx
-	je 253f
-254:
+	je 254f
+255:
 	movzx eax, BYTE PTR [esi]
-	xor eax, DWORD PTR [ebp]
+	xor eax, DWORD PTR [ebx]
 	mov BYTE PTR [edx], al
 	add esi, 1
 	add edx, 1
-	add ebp, 1
+	add ebx, 1
 	sub ecx, 1
-	jne 254b
-253:
-	mov ebp, 0
+	jne 255b
+254:
+	jmp 253f
 252:
-	cmp ebp, 65
-	jae 21b
-20:
-	test ebp, ebp
-	je 255f
+	test ecx, ecx
+	je 256f
+	mov DWORD PTR [edi+272], ecx
 	mov eax, ebx
 	mov ebx, edx
 	push edi
@@ -633,36 +635,37 @@ vg_chacha20_xor:
 	call {vg_chacha20_block}
 	pop eax
 	pop eax
-	mov ecx, ebp
-	mov ebp, edi
+	mov ecx, DWORD PTR [edi+272]
 	mov edx, ebx
+	mov ebx, edi
 	cmp ecx, 16
-	jb 256f
-257:
+	jb 257f
+258:
 	movdqu xmm4, XMMWORD PTR [esi]
-	movdqu xmm5, XMMWORD PTR [ebp]
+	movdqu xmm5, XMMWORD PTR [ebx]
 	pxor xmm4, xmm5
 	movdqu XMMWORD PTR [edx], xmm4
 	add esi, 16
 	add edx, 16
-	add ebp, 16
+	add ebx, 16
 	sub ecx, 16
 	cmp ecx, 16
-	jae 257b
-256:
+	jae 258b
+257:
 	test ecx, ecx
-	je 258f
-259:
+	je 259f
+260:
 	movzx eax, BYTE PTR [esi]
-	xor eax, DWORD PTR [ebp]
+	xor eax, DWORD PTR [ebx]
 	mov BYTE PTR [edx], al
 	add esi, 1
 	add edx, 1
-	add ebp, 1
+	add ebx, 1
 	sub ecx, 1
-	jne 259b
-258:
-255:
+	jne 260b
+259:
+256:
+253:
 	mov eax, edi
 	mov ebx, DWORD PTR [eax+256]
 	mov esi, DWORD PTR [eax+260]

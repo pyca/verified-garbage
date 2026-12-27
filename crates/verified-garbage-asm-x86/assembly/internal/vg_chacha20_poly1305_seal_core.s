@@ -214,18 +214,18 @@ vg_chacha20_poly1305_seal_core:
 	mov esi, DWORD PTR [esp+20]
 	mov edx, DWORD PTR [esp+32]
 	mov ecx, DWORD PTR [esp+24]
-	mov ebp, edi
-	add ebp, 640
+	mov ebx, edi
+	add ebx, 640
 	cmp ecx, 16
 	jb 26f
 27:
 	movdqu xmm4, XMMWORD PTR [esi]
-	movdqu xmm5, XMMWORD PTR [ebp]
+	movdqu xmm5, XMMWORD PTR [ebx]
 	pxor xmm4, xmm5
 	movdqu XMMWORD PTR [edx], xmm4
 	add esi, 16
 	add edx, 16
-	add ebp, 16
+	add ebx, 16
 	sub ecx, 16
 	cmp ecx, 16
 	jae 27b
@@ -234,11 +234,11 @@ vg_chacha20_poly1305_seal_core:
 	je 28f
 29:
 	movzx eax, BYTE PTR [esi]
-	xor eax, DWORD PTR [ebp]
+	xor eax, DWORD PTR [ebx]
 	mov BYTE PTR [edx], al
 	add esi, 1
 	add edx, 1
-	add ebp, 1
+	add ebx, 1
 	sub ecx, 1
 	jne 29b
 28:

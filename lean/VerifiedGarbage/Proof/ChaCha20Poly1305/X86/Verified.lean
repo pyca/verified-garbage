@@ -1219,13 +1219,13 @@ theorem cryptAny_rel (v : XorImpl) :
     refine RelCT.seq (R := fun x y => ScA a x ∧ ScA b y)
       (RelCT.post (taintRel [.edi, .esp] (fun x y h => hq.inv h.1.1.1 h.1.2.1) (by native_taint_decide))
         fun x y h => ⟨WP.mono (scA_ok ha h.1.1.1) fun _ h => h.1, WP.mono (scA_ok hb h.1.2.1) fun _ h => h.1⟩) ?_
-    exact sseRel [.esi, .edx, .ecx, .ebp] (fun x y ⟨hx, hy⟩ r hr => by
+    exact sseRel [.esi, .edx, .ecx, .ebx] (fun x y ⟨hx, hy⟩ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · rw [hx.esi, hy.esi]; exact hq.dp.symm
       · rw [hx.edx, hy.edx]; exact hq.op.symm
       · rw [hx.ecx, hy.ecx]; exact hq.ln.symm
-      · rw [hx.ebp, hy.ebp, hq.c32]) (by native_taint_decide)
+      · rw [hx.ebx, hy.ebx, hq.c32]) (by native_taint_decide)
   · exact RelCT.mono (crypt_rel ha hb hq v) (fun x y h => ⟨h.1.1.1, h.1.2.1⟩) fun _ _ h => h
 
 theorem finalizeWith_rel {out : List Instr} {O : State → BitVec 32} (hoa : OutOk a (O a))

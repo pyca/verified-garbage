@@ -198,11 +198,11 @@ def crypt (v : Impl.ChaCha20.X86.Callee) : Prog isa :=
     (callWith [.ebx, .edx, .ecx, .eax] v.name v.code)
 
 /-- The data (1 to 192 bytes, at `esi`) XORed with the keystream that
-`shortKey` left at `ctx + 640` (block 1 on; at `ebp`) into the destination
+`shortKey` left at `ctx + 640` (block 1 on; at `ebx`) into the destination
 (`edx`), by `vg_chacha20_xor`'s loop. -/
 def shortCrypt : Prog isa :=
   .seq (.block (([.mov .esi (.mem (at_ .esp 20)), .mov .edx (.mem (at_ .esp 32)),
-    .mov .ecx (.mem (at_ .esp 24))] : List Instr) ++ ptr .ebp .edi 640))
+    .mov .ecx (.mem (at_ .esp 24))] : List Instr) ++ ptr .ebx .edi 640))
     Impl.ChaCha20.X86.Xor.xorWide
 
 /-- The data encrypted or decrypted to the destination: with `shortKey`'s

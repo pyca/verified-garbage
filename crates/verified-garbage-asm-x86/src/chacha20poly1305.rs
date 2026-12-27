@@ -61,16 +61,16 @@ call {vg_chacha20_xor_ssse3}
 .base64 "WFhYWA=="
 jmp 25f
 24:
-.base64 "i3QkFItUJCCLTCQYif2BxYACAACD+RA="
+.base64 "i3QkFItUJCCLTCQYifuBw4ACAACD+RA="
 jb 26f
 27:
-.base64 "8w9vJvMPb20AZg/v5fMPfyKDxhCDwhCDxRCD6RCD+RA="
+.base64 "8w9vJvMPbytmD+/l8w9/IoPGEIPCEIPDEIPpEIP5EA=="
 jae 27b
 26:
 .base64 "hck="
 je 28f
 29:
-.base64 "D7YGM0UAiAKDxgGDwgGDxQGD6QE="
+.base64 "D7YGMwOIAoPGAYPCAYPDAYPpAQ=="
 jne 29b
 28:
 25:
@@ -176,16 +176,16 @@ call {vg_chacha20_xor_ssse3}
 .base64 "WFhYWA=="
 jmp 27f
 26:
-.base64 "i3QkFItUJCCLTCQYif2BxYACAACD+RA="
+.base64 "i3QkFItUJCCLTCQYifuBw4ACAACD+RA="
 jb 28f
 29:
-.base64 "8w9vJvMPb20AZg/v5fMPfyKDxhCDwhCDxRCD6RCD+RA="
+.base64 "8w9vJvMPbytmD+/l8w9/IoPGEIPCEIPDEIPpEIP5EA=="
 jae 29b
 28:
 .base64 "hck="
 je 210f
 211:
-.base64 "D7YGM0UAiAKDxgGDwgGDxQGD6QE="
+.base64 "D7YGMwOIAoPGAYPCAYPDAYPpAQ=="
 jne 211b
 210:
 27:
@@ -291,16 +291,16 @@ call {vg_chacha20_xor_ssse3}
 .base64 "WFhYWA=="
 jmp 27f
 26:
-.base64 "i3QkFItUJCCLTCQYif2BxYACAACD+RA="
+.base64 "i3QkFItUJCCLTCQYifuBw4ACAACD+RA="
 jb 28f
 29:
-.base64 "8w9vJvMPb20AZg/v5fMPfyKDxhCDwhCDxRCD6RCD+RA="
+.base64 "8w9vJvMPbytmD+/l8w9/IoPGEIPCEIPDEIPpEIP5EA=="
 jae 29b
 28:
 .base64 "hck="
 je 210f
 211:
-.base64 "D7YGM0UAiAKDxgGDwgGDxQGD6QE="
+.base64 "D7YGMwOIAoPGAYPCAYPDAYPpAQ=="
 jne 211b
 210:
 27:
@@ -447,16 +447,16 @@ call {vg_chacha20_xor}
 .base64 "WFhYWA=="
 jmp 25f
 24:
-.base64 "i3QkFItUJCCLTCQYif2BxYACAACD+RA="
+.base64 "i3QkFItUJCCLTCQYifuBw4ACAACD+RA="
 jb 26f
 27:
-.base64 "8w9vJvMPb20AZg/v5fMPfyKDxhCDwhCDxRCD6RCD+RA="
+.base64 "8w9vJvMPbytmD+/l8w9/IoPGEIPCEIPDEIPpEIP5EA=="
 jae 27b
 26:
 .base64 "hck="
 je 28f
 29:
-.base64 "D7YGM0UAiAKDxgGDwgGDxQGD6QE="
+.base64 "D7YGMwOIAoPGAYPCAYPDAYPpAQ=="
 jne 29b
 28:
 25:
@@ -558,16 +558,16 @@ call {vg_chacha20_xor}
 .base64 "WFhYWA=="
 jmp 27f
 26:
-.base64 "i3QkFItUJCCLTCQYif2BxYACAACD+RA="
+.base64 "i3QkFItUJCCLTCQYifuBw4ACAACD+RA="
 jb 28f
 29:
-.base64 "8w9vJvMPb20AZg/v5fMPfyKDxhCDwhCDxRCD6RCD+RA="
+.base64 "8w9vJvMPbytmD+/l8w9/IoPGEIPCEIPDEIPpEIP5EA=="
 jae 29b
 28:
 .base64 "hck="
 je 210f
 211:
-.base64 "D7YGM0UAiAKDxgGDwgGDxQGD6QE="
+.base64 "D7YGMwOIAoPGAYPCAYPDAYPpAQ=="
 jne 211b
 210:
 27:
@@ -669,16 +669,16 @@ call {vg_chacha20_xor}
 .base64 "WFhYWA=="
 jmp 27f
 26:
-.base64 "i3QkFItUJCCLTCQYif2BxYACAACD+RA="
+.base64 "i3QkFItUJCCLTCQYifuBw4ACAACD+RA="
 jb 28f
 29:
-.base64 "8w9vJvMPb20AZg/v5fMPfyKDxhCDwhCDxRCD6RCD+RA="
+.base64 "8w9vJvMPbytmD+/l8w9/IoPGEIPCEIPDEIPpEIP5EA=="
 jae 29b
 28:
 .base64 "hck="
 je 210f
 211:
-.base64 "D7YGM0UAiAKDxgGDwgGDxQGD6QE="
+.base64 "D7YGMwOIAoPGAYPCAYPDAYPpAQ=="
 jne 211b
 210:
 27:

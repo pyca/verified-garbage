@@ -2624,7 +2624,7 @@ theorem KsAt.byte {s₀ : State} {m : Mem} (h : KsAt s₀ m) {n k : Nat} (hk : k
 
 theorem shortCrypt_eq : shortCrypt =
     .seq (.block (([.mov .esi (.mem (at_ .esp 20)), .mov .edx (.mem (at_ .esp 32)),
-      .mov .ecx (.mem (at_ .esp 24))] : List Instr) ++ ptr .ebp .edi 640))
+      .mov .ecx (.mem (at_ .esp 24))] : List Instr) ++ ptr .ebx .edi 640))
       Impl.ChaCha20.X86.Xor.xorWide := rfl
 
 /-- Ready for `xorWide`. -/
@@ -2633,16 +2633,16 @@ structure ScA (s₀ s : State) : Prop where
   esi : s.gpr .esi = DP s₀
   edx : s.gpr .edx = OP s₀
   ecx : s.gpr .ecx = LN s₀
-  ebp : s.gpr .ebp = C32 s₀ 640
+  ebx : s.gpr .ebx = C32 s₀ 640
 
 theorem scA_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : Inv s₀ s) :
     WP isa (.block (([.mov .esi (.mem (at_ .esp 20)), .mov .edx (.mem (at_ .esp 32)),
-      .mov .ecx (.mem (at_ .esp 24))] : List Instr) ++ ptr .ebp .edi 640)) s fun s' =>
+      .mov .ecx (.mem (at_ .esp 24))] : List Instr) ++ ptr .ebx .edi 640)) s fun s' =>
       ScA s₀ s' ∧ s'.mem = s.mem := by
   rw [show ([.mov .esi (.mem (at_ .esp 20)), .mov .edx (.mem (at_ .esp 32)),
-      .mov .ecx (.mem (at_ .esp 24))] ++ ptr .ebp .edi 640 : List Instr) =
+      .mov .ecx (.mem (at_ .esp 24))] ++ ptr .ebx .edi 640 : List Instr) =
     .mov .esi (.mem (at_ .esp 20)) :: .mov .edx (.mem (at_ .esp 32)) :: .mov .ecx (.mem (at_ .esp 24)) ::
-      ptr .ebp .edi 640 from rfl]
+      ptr .ebx .edi 640 from rfl]
   obtain in₀ : ∀ i, i < 8 → InRegions (s.rd ++ s.wr) (argAddr s₀ i) 4 := fun i hi => by
     rw [h.rd, h.wr]; exact hp.in_arg hi
   refine wp_movm (a := argAddr s₀ 4) (by rw [ea_at, h.esp]; rfl) (in₀ 4 (by lit_omega)) fun s₁ u₁ _ => ?_
@@ -2650,7 +2650,7 @@ theorem scA_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : Inv s₀ s) :
     (by rw [u₁.rd, u₁.wr]; exact in₀ 7 (by lit_omega)) fun s₂ u₂ _ => ?_
   refine wp_movm (a := argAddr s₀ 5) (by rw [ea_at, u₂.other _ (by decide), u₁.other _ (by decide), h.esp]; rfl)
     (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact in₀ 5 (by lit_omega)) fun s₃ u₃ _ => ?_
-  refine WP.mono (ptr_ok .ebp .edi 640 s₃) fun s₄ ⟨e₄, g₄, rd₄, wr₄, m₄⟩ => ?_
+  refine WP.mono (ptr_ok .ebx .edi 640 s₃) fun s₄ ⟨e₄, g₄, rd₄, wr₄, m₄⟩ => ?_
   obtain mm : s₄.mem = s.mem := by rw [m₄, u₃.mem, u₂.mem, u₁.mem]
   obtain edi₃ : s₃.gpr .edi = CX s₀ := by
     rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.edi]
@@ -2673,7 +2673,7 @@ theorem shortCrypt_ok {s₀ : State} (hp : APre e s₀) (hs : Short s₀) {s : S
   obtain tp : VG.Proof.ChaCha20.X86.Bytes.TPre s₁ (DP s₀) (OP s₀) (C32 s₀ 640) (L s₀) := by
     have hf := hp.fit_c
     have hl := hs.2
-    refine ⟨h₁.esi, h₁.edx, h₁.ebp, by rw [h₁.ecx]; simp, hp.fit_d, hp.fit_o,
+    refine ⟨h₁.esi, h₁.edx, h₁.ebx, by rw [h₁.ecx]; simp, hp.fit_d, hp.fit_o,
       by rw [hp.cNat (by lit_omega)]; omega_arith, fun _ off n hn => ?_, fun _ off n hn => ?_,
       fun _ off n hn => ?_, fun _ => ?_, fun _ => ?_⟩
     · rw [h₁.inv.rd, h₁.inv.wr]

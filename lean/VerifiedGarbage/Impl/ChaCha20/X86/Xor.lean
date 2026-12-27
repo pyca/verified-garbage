@@ -51,21 +51,29 @@ XORed with the source into the destination (`tail`), 16 at a time through
 `xmm4` and `xmm5`, then one at a time.
 
 `ebx` holds `state`, `esi` the source not yet processed, `edx` the
-destination, `edi` `buf` and `ebp` the number of bytes left. Our caller's
-`ebx, esi, edi, ebp` are saved in `buf[256, 272)`, which is not passed to
-the block function. The block function preserves `ebx, esi, edi, ebp` (it is
-cdecl) but not `edx`, so before calling it `tail` moves the destination to
-`ebx` and `state` to `eax`. The call pushes its two arguments (`buf`, then
+destination, `edi` `buf` and `ecx` the number of bytes left; `ebp` is not
+written (but restored). Our caller's `ebx, esi, edi, ebp` are saved in
+`buf[256, 272)`, which is not passed to the block function. The block
+function preserves `ebx, esi, edi, ebp` (it is cdecl) but not `ecx` or
+`edx`, so before calling it `tail` stores the length in `buf[272, 276)`
+(the counters' words, no longer needed), and moves the destination to `ebx`
+and `state` to `eax`. The call pushes its two arguments (`buf`, then
 `state`) in a frame of its own, popped (into `eax`) when it returns: with
 the return address the call stores, it uses the 12 bytes below `esp`. The
 destination is never loaded from memory, which the constant-time analysis
-would not know to be public once secrets are stored into it.
+would not know to be public once secrets are stored into it; the length is,
+from `buf`, after the last such store.
+
+The four-block loop runs while more than 64 bytes remain. If at most 256
+were left for it, it stops before XORing the 16 bytes that run past the end,
+which `last` then does with `ebx` as its keystream pointer; nothing but the
+epilogue follows it, so `state` is not needed again.
 
 The source and the destination advance together. Each byte, or 16 bytes,
 of the source is loaded before the destination's is stored, so in place the
-source not yet consumed is intact. In the byte loop, `ebp` points at the
+source not yet consumed is intact. In the byte loop, `ebx` points at the
 next byte of keystream and `ecx` counts the bytes left; the source byte is
-XORed with the (little-endian) word at `ebp`, whose low byte is that
+XORed with the (little-endian) word at `ebx`, whose low byte is that
 keystream byte (the word lies within `buf`).
 
 The branches are on the length only, and every address is `esp`, a pointer
@@ -93,7 +101,7 @@ def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .eax d))
 load the other arguments. -/
 def prologue : List Instr :=
   save ++ ([.mov .edx (.reg .esi), .mov .edi (.reg .eax), .mov .ebx (.mem (at_ .esp 4)),
-    .mov .esi (.mem (at_ .esp 8)), .mov .ebp (.mem (at_ .esp 12))] : List Instr)
+    .mov .esi (.mem (at_ .esp 8)), .mov .ecx (.mem (at_ .esp 12))] : List Instr)
 
 /-- `vg_chacha20_block(state, buf)`, with `state` in `eax`: the keystream
 block into `buf`. -/
@@ -116,40 +124,41 @@ def xorBytes : Prog isa :=
   .seq (.block [.alu .test .ecx (.reg .ecx)]) (.ite .e (.block []) xorLoop)
 
 /-- One byte: the source byte at `esi`, XORed with the keystream byte at
-`ebp`, to the destination at `edx`. -/
+`ebx`, to the destination at `edx`. -/
 def xorToBody : List Instr :=
-  [.movzx8 .eax (at_ .esi 0), .alu .xor .eax (.mem (at_ .ebp 0)), .store8 (at_ .edx 0) .al,
-   .alu .add .esi (.imm 1), .alu .add .edx (.imm 1), .alu .add .ebp (.imm 1), .alu .sub .ecx (.imm 1)]
+  [.movzx8 .eax (at_ .esi 0), .alu .xor .eax (.mem (at_ .ebx 0)), .store8 (at_ .edx 0) .al,
+   .alu .add .esi (.imm 1), .alu .add .edx (.imm 1), .alu .add .ebx (.imm 1), .alu .sub .ecx (.imm 1)]
 
 /-- XORs the first `ecx` bytes of the keystream with the source into the
 destination (`ecx > 0`). -/
 def xorToLoop : Prog isa := .loop (.block xorToBody) .ne
 
-/-- XORs the `ecx` bytes at `ebp` with those at `esi` into those at `edx`,
+/-- XORs the `ecx` bytes at `ebx` with those at `esi` into those at `edx`,
 advancing all three. -/
 def xorBytesTo : Prog isa :=
   .seq (.block [.alu .test .ecx (.reg .ecx)]) (.ite .e (.block []) xorToLoop)
 
-/-- 16 bytes: the source at `esi`, XORed with the keystream at `ebp`, to the
+/-- 16 bytes: the source at `esi`, XORed with the keystream at `ebx`, to the
 destination at `edx`, through `xmm4` and `xmm5`; then `CF` is clear if at
 least 16 bytes remain. -/
 def chunkBody : List Instr :=
-  [.movdquLoad .xmm4 (at_ .esi 0), .movdquLoad .xmm5 (at_ .ebp 0), xb .pxor .xmm4 .xmm5,
+  [.movdquLoad .xmm4 (at_ .esi 0), .movdquLoad .xmm5 (at_ .ebx 0), xb .pxor .xmm4 .xmm5,
    .movdquStore (at_ .edx 0) .xmm4, .alu .add .esi (.imm 16), .alu .add .edx (.imm 16),
-   .alu .add .ebp (.imm 16), .alu .sub .ecx (.imm 16), .alu .cmp .ecx (.imm 16)]
+   .alu .add .ebx (.imm 16), .alu .sub .ecx (.imm 16), .alu .cmp .ecx (.imm 16)]
 
-/-- XORs the `ecx` bytes at `ebp` with those at `esi` into those at `edx`,
+/-- XORs the `ecx` bytes at `ebx` with those at `esi` into those at `edx`,
 16 at a time and then one at a time, advancing all three. -/
 def xorWide : Prog isa :=
   .seq (.block [.alu .cmp .ecx (.imm 16)])
   (.seq (.ite .b (.block []) (.loop (.block chunkBody) .ae)) xorBytesTo)
 
-/-- The last bytes (`0 < ebp ≤ 64`): the block of keystream into `buf` (the
-destination kept in `ebx` across the call), and its first `ebp` bytes XORed
-with the source into the destination. -/
+/-- The last bytes (`0 < ecx ≤ 64`): the block of keystream into `buf` (the
+destination kept in `ebx` and the length in `buf[272, 276)` across the call),
+and its first `ecx` bytes XORed with the source into the destination. -/
 def tail : Prog isa :=
-  .seq (.block [.mov .eax (.reg .ebx), .mov .ebx (.reg .edx)])
-  (.seq callBlock (.seq (.block [.mov .ecx (.reg .ebp), .mov .ebp (.reg .edi), .mov .edx (.reg .ebx)]) xorWide))
+  .seq (.block [.store (at_ .edi 272) .ecx, .mov .eax (.reg .ebx), .mov .ebx (.reg .edx)])
+  (.seq callBlock (.seq (.block [.mov .ecx (.mem (at_ .edi 272)), .mov .edx (.reg .ebx),
+    .mov .ebx (.reg .edi)]) xorWide))
 
 /-! ## Four blocks at once, with SSE2 -/
 
@@ -322,7 +331,7 @@ def loadRow (r : Nat) : List Instr :=
 /-- Word `4 r + i` of the input states added to `xr i`, through `xmm5`:
 row `r` of the state is in `xmm4`, and the counters at `ctrOff`. -/
 def addWord4 (r i : Nat) : List Instr :=
-  (if r = 3 ∧ i = 0 then .movdquLoad .xmm5 (at_ .edi ctrOff) else bcast .xmm5 .xmm4 i) ::
+  (if r = 3 ∧ i = 0 then .movdquLoad .xmm5 (at_ .edi 272) else bcast .xmm5 .xmm4 i) ::
     [xb .paddd (xr i) .xmm5]
 
 /-- Transpose the doublewords of `xmm0, …, xmm3` (doubleword `l` of `xr i`
@@ -345,12 +354,12 @@ def xor16 (x : XReg) (off : Nat) : List Instr :=
 
 /-- The 16 bytes of keystream in `x`, for the data at offset `off`: XORed
 with the source into the destination if the data has at least `off + 16`
-bytes (`ebp`), stored in
+bytes (`ecx`), stored in
 `buf[0, 16)` if it has more than `off`, and dropped otherwise. -/
 def chunk (x : XReg) (off : Nat) : Prog isa :=
-  .seq (.block [.alu .cmp .ebp (.imm (BitVec.ofNat 32 (off + 16)))])
+  .seq (.block [.alu .cmp .ecx (.imm (BitVec.ofNat 32 (off + 16)))])
     (.ite .b
-      (.seq (.block [.alu .cmp .ebp (.imm (BitVec.ofNat 32 (off + 1)))])
+      (.seq (.block [.alu .cmp .ecx (.imm (BitVec.ofNat 32 (off + 1)))])
         (.ite .b (.block []) (.block [.movdquStore (at_ .edi 0) x])))
       (.block (xor16 x off)))
 
@@ -367,34 +376,35 @@ def finishRow (r : Nat) : Prog isa :=
 def finish4 : Prog isa :=
   .seq (finishRow 0) (.seq (finishRow 1) (.seq (finishRow 2) (finishRow 3)))
 
-/-- At most 256 bytes were left (`ebp`): the first `ebp % 16` bytes of
-`buf[0, 16)` XORed with the source that follows the multiple of 16 into the
-destination, and no bytes left. -/
+/-- More than 64 and at most 256 bytes were left (`ecx`), with their
+keystream in `buf`: the first `ecx % 16` bytes of `buf[0, 16)` XORed with the
+source that follows the multiple of 16 into the destination (through `ebx`,
+so `state` is lost: nothing follows but the epilogue). -/
 def last : Prog isa :=
-  .seq (.block [.mov .ecx (.reg .ebp), .alu .and .ecx (.imm 15), .alu .and .ebp (.imm 0xfffffff0),
-    .alu .add .esi (.reg .ebp), .alu .add .edx (.reg .ebp), .mov .ebp (.reg .edi)])
-  (.seq xorBytesTo (.block [.mov .ebp (.imm 0)]))
+  .seq (.block [.mov .eax (.reg .ecx), .alu .and .ecx (.imm 15), .alu .and .eax (.imm 0xfffffff0),
+    .alu .add .esi (.reg .eax), .alu .add .edx (.reg .eax), .mov .ebx (.reg .edi)]) xorBytesTo
 
 /-- More than 256 bytes were left: advance the counter by 4, and the source
 and the destination by 256 bytes. -/
 def next4 : List Instr :=
   [.mov .eax (.mem (at_ .ebx 48)), .alu .add .eax (.imm 4), .store (at_ .ebx 48) .eax,
-   .alu .add .esi (.imm 256), .alu .add .edx (.imm 256), .alu .sub .ebp (.imm 256)]
+   .alu .add .esi (.imm 256), .alu .add .edx (.imm 256), .alu .sub .ecx (.imm 256)]
 
 /-- Four blocks of keystream, XORed with the next 256 bytes of the source
-into the destination, or all that is left if fewer; then `CF` is clear if more than 64 bytes remain. -/
+into the destination, or the multiples of 16 of all that is left if fewer
+(then `CF` is set, and `last` XORs the rest); if not, `CF` is clear if more
+than 64 bytes remain. -/
 def body4 (k : Kernel) : Prog isa :=
   .seq (.block setup4) (.seq (rounds10 k) (.seq finish4
-  (.seq (.block [.alu .cmp .ebp (.imm 257)]) (.seq (.ite .b last (.block next4))
-    (.block [.alu .cmp .ebp (.imm 65)])))))
+  (.seq (.block [.alu .cmp .ecx (.imm 257)])
+    (.ite .b (.block []) (.block (next4 ++ [.alu .cmp .ecx (.imm 65)]))))))
 
 def xorWith (k : Kernel) : Prog isa :=
   .seq (.block [.mov .eax (.mem (at_ .esp 16))])
-  (.seq (.block prologue) (.seq (.block k.init) (.seq (.block [.alu .cmp .ebp (.imm 65)])
-  (.seq (.ite .b (.block []) (.loop (body4 k) .ae))
-  (.seq (.block [.alu .test .ebp (.reg .ebp)])
-  (.seq (.ite .e (.block []) tail)
-    (.block (.mov .eax (.reg .edi) :: restore))))))))
+  (.seq (.block prologue) (.seq (.block k.init) (.seq (.block [.alu .cmp .ecx (.imm 65)])
+  (.seq (.ite .b (.block []) (.seq (.loop (body4 k) .ae) (.block [.alu .cmp .ecx (.imm 65)])))
+  (.seq (.ite .b (.seq (.block [.alu .test .ecx (.reg .ecx)]) (.ite .e (.block []) tail)) last)
+    (.block (.mov .eax (.reg .edi) :: restore)))))))
 
 /-- `vg_chacha20_xor`. -/
 def xor : Prog isa := xorWith sse2
