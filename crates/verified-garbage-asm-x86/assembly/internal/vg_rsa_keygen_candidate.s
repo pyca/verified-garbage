@@ -474,515 +474,483 @@ vg_rsa_keygen_candidate:
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	add esi, esi
 	adc ecx, ecx
 	adc ebx, ebx
-	sbb ebp, ebp
+	sbb edx, edx
 	mov eax, ecx
-	mov edx, ebx
 	sub eax, DWORD PTR [edi+128]
-	sbb edx, DWORD PTR [edi+132]
-	adc ebp, 0
-	sub ebp, 1
-	xor eax, ecx
-	and eax, ebp
-	xor ecx, eax
-	xor edx, ebx
-	and edx, ebp
-	xor ebx, edx
+	mov eax, ebx
+	sbb eax, DWORD PTR [edi+132]
+	adc edx, 0
+	sub edx, 1
+	mov eax, DWORD PTR [edi+132]
+	and eax, edx
+	and edx, DWORD PTR [edi+128]
+	sub ecx, edx
+	sbb ebx, eax
 	mov eax, DWORD PTR [esp]
 	sub eax, 4
 	mov DWORD PTR [esp], eax

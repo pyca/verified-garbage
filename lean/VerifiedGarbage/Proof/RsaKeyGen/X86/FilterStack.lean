@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.RsaKeyGen.X86.Mod64Shift
 public import VerifiedGarbage.Proof.Mont.X86.Words
 import VerifiedGarbage.Proof.RsaKeyGen.X86.Mod64Subtract
 import VerifiedGarbage.Proof.Mont.X86.Instr
+import VerifiedGarbage.Proof.Mont.X86.WordOps
 import VerifiedGarbage.Impl.RsaKeyGen.X86.Mod64
 import VerifiedGarbage.Proof.Framework.Semantics
 import VerifiedGarbage.Proof.Mont.X86.Csub
@@ -30,24 +31,57 @@ section
 namespace VG.Proof.RsaKeyGen.X86.Mod64
 open VG VG.X86 VG.X86.Wp VG.Proof.Mont.X86 VG.Impl.RsaKeyGen.X86.Mod64
 
-theorem select_ok (s : State) (choose : Bool)
-    (mask : s.gpr .ebp = if choose then BitVec.allOnes 32 else 0) :
-    WP isa (.block select) s fun t =>
-      t.gpr .ecx = (if choose then s.gpr .eax else s.gpr .ecx) ∧
-      t.gpr .ebx = (if choose then s.gpr .edx else s.gpr .ebx) ∧
+theorem masked (choose : Bool) (x : BitVec 32) :
+    ((if choose then BitVec.allOnes 32 else 0) &&& x).toNat = if choose then x.toNat else 0 := by
+  cases choose
+  · exact congrArg BitVec.toNat (BitVec.zero_and (x := x))
+  · exact congrArg BitVec.toNat (BitVec.allOnes_and (x := x))
+
+theorem select_ok {s : State} {base : Addr} {size exponent : Nat}
+    (scratch : Scr s base size) (fit : exponent + 8 ≤ size) (choose : Bool)
+    (mask : s.gpr .edx = if choose then BitVec.allOnes 32 else 0) :
+    WP isa (.block (select exponent)) s fun t =>
+      (∃ wrap : Bool, pair (t.gpr .ecx) (t.gpr .ebx) +
+        (if choose then pair (s.mem.readW (VG.Proof.Mont.off base exponent) 32) (s.mem.readW (VG.Proof.Mont.off base (exponent + 4)) 32) else 0) =
+        pair (s.gpr .ecx) (s.gpr .ebx) + 2 ^ 64 * wrap.toNat) ∧
       t.mem = s.mem ∧ Keeps [.eax, .ecx, .edx, .ebx] s t := by
   unfold select
-  refine wp_xor fun a A => wp_and fun b B => wp_xor fun c C =>
-    wp_xor fun d D => wp_and fun e E => wp_xor fun t T => WP.block_nil ?_
-  have Kc : Keeps [.eax, .ecx] s c := ((A.keeps.mono (by decide)).widen B.keeps).widen C.keeps
-  refine ⟨?_, ?_, ?_, (((Kc.mono (by decide)).widen D.keeps).widen E.keeps).widen T.keeps⟩
-  · rw [T.other .ecx (by decide), E.other .ecx (by decide), D.other .ecx (by decide), C.gpr,
-      B.other .ecx (by decide), A.other .ecx (by decide), B.gpr, A.gpr,
-      A.other .ebp (by decide), mask, select_val]
-  · rw [T.gpr, E.other .ebx (by decide), D.other .ebx (by decide), Kc.1 .ebx (by decide),
-      E.gpr, D.gpr, Kc.1 .edx (by decide), Kc.1 .ebx (by decide),
-      D.other .ebp (by decide), Kc.1 .ebp (by decide), mask, select_val]
-  · rw [T.mem, E.mem, D.mem, C.mem, B.mem, A.mem]
+  refine wp_movS (readSrc_sc scratch (d := exponent + 4) (by omega_using [fit])) fun a A _ =>
+    wp_and fun b B => ?_
+  have Kb : Keeps [.eax] s b := (A.keeps.mono (by decide)).widen B.keeps
+  have readLo := readSrc_sc (scratch.of_keeps Kb (by decide)) (d := exponent) (by omega_using [fit])
+  rw [B.mem, A.mem] at readLo
+  refine wp_logicS (.inl rfl) readLo fun c C => wp_subS rfl fun d D cfD => wp_sbbS rfl cfD fun t T _ =>
+    WP.block_nil ?_
+  have hiMask : (b.gpr .eax).toNat = if choose then (s.mem.readW (VG.Proof.Mont.off base (exponent + 4)) 32).toNat else 0 := by
+    rw [B.gpr, A.gpr, A.other .edx (by decide), mask, BitVec.and_comm, masked]
+  have loMask : (c.gpr .edx).toNat = if choose then (s.mem.readW (VG.Proof.Mont.off base exponent) 32).toNat else 0 := by
+    rw [C.gpr]
+    simp only [↓reduceIte]
+    rw [B.other .edx (by decide), A.other .edx (by decide), mask, masked]
+  have ecxC : c.gpr .ecx = s.gpr .ecx := by
+    rw [C.other .ecx (by decide), B.other .ecx (by decide), A.other .ecx (by decide)]
+  have eaxD : d.gpr .eax = b.gpr .eax := by rw [D.other .eax (by decide), C.other .eax (by decide)]
+  have ebxD : d.gpr .ebx = s.gpr .ebx := by
+    rw [D.other .ebx (by decide), C.other .ebx (by decide), B.other .ebx (by decide), A.other .ebx (by decide)]
+  let lowBorrow := decide ((c.gpr .ecx).toNat < (c.gpr .edx).toNat)
+  let highBorrow := decide ((d.gpr .ebx).toNat < (d.gpr .eax).toNat + lowBorrow.toNat)
+  have lo : (d.gpr .ecx).toNat + (c.gpr .edx).toNat = (c.gpr .ecx).toNat + 2 ^ 32 * lowBorrow.toNat := by
+    rw [D.gpr]
+    exact sub_rel ..
+  have hi : (t.gpr .ebx).toNat + (d.gpr .eax).toNat + lowBorrow.toNat =
+      (d.gpr .ebx).toNat + 2 ^ 32 * highBorrow.toNat := by
+    rw [T.gpr]
+    exact sbb_rel ..
+  have ecxT : t.gpr .ecx = d.gpr .ecx := T.other .ecx (by decide)
+  rw [eaxD, hiMask, ebxD] at hi
+  rw [loMask, ecxC] at lo
+  refine ⟨⟨highBorrow, ?_⟩, T.mem.trans (D.mem.trans (C.mem.trans (B.mem.trans A.mem))),
+    (((Kb.mono (by decide)).widen C.keeps).widen D.keeps).widen T.keeps⟩
+  unfold pair
+  rw [ecxT]
+  cases choose <;> simp only [Bool.false_eq_true, ↓reduceIte] at lo hi ⊢ <;> omega_using [lo, hi]
+
 
 end VG.Proof.RsaKeyGen.X86.Mod64
 end
@@ -63,12 +97,6 @@ section
 namespace VG.Proof.RsaKeyGen.X86.Mod64
 
 def choose (carry borrow : Bool) : Bool := decide (borrow.toNat ≤ carry.toNat)
-
-theorem pair_lt (low high : BitVec 32) : pair low high < 2 ^ 64 := by
-  unfold pair
-  have := low.isLt
-  have := high.isLt
-  omega
 
 theorem carry_le_borrow {low difference exponent : Nat} {carry borrow : Bool}
     (exponentBound : exponent < 2 ^ 64)
@@ -123,30 +151,33 @@ theorem bit_ok {s : State} {base : Addr} {size exponent : Nat}
   rw [List.append_assoc]
   refine WP.block_append (WP.mono (shift_ok s) fun u ⟨shiftedWord, ⟨carry, mask, sum⟩, Mu, Ku⟩ => ?_)
   refine WP.block_append (WP.mono (subtract_ok (scratch.of_keeps Ku (by decide)) fit)
-    fun v ⟨⟨borrow, choiceMask, sub⟩, Mv, Kv⟩ => ?_)
+    fun v ⟨⟨borrow, choiceMask, difference, differenceLt, sub⟩, Mv, Kv⟩ => ?_)
   rw [Mu] at sub
   have exponentBound : exponentValue s.mem base exponent < 2 ^ 64 := pair_lt ..
   have sumBound : pair (u.gpr .ecx) (u.gpr .ebx) + 2 ^ 64 * carry.toNat < 2 * exponentValue s.mem base exponent := by
     have := Bool.toNat_le (incoming (s.gpr .esi))
     omega_using [remainder, sum, this]
   have cb : carry.toNat ≤ borrow.toNat := carry_le_borrow exponentBound sumBound sub
-  have chosen : v.gpr .ebp = if choose carry borrow then BitVec.allOnes 32 else 0 := by
+  have chosen : v.gpr .edx = if choose carry borrow then BitVec.allOnes 32 else 0 := by
     rw [choiceMask, mask]
     exact mask_value carry borrow cb
-  refine WP.mono (select_ok v (choose carry borrow) chosen) fun t ⟨low, high, Mt, Kt⟩ => ?_
+  refine WP.mono (select_ok (scratch.of_keeps (show Keeps [.eax, .ebx, .ecx, .edx, .esi] s v from
+    (Ku.mono (by decide)).trans (Kv.mono (by decide))) (by decide)) fit (choose carry borrow)
+    chosen) fun t ⟨⟨wrap, eq⟩, Mt, Kt⟩ => ?_
   have original : pair (v.gpr .ecx) (v.gpr .ebx) = pair (u.gpr .ecx) (u.gpr .ebx) := by
     rw [Kv.1 .ecx (by decide), Kv.1 .ebx (by decide)]
+  rw [Mv, Mu, original] at eq
+  have tLt := pair_lt (t.gpr .ecx) (t.gpr .ebx)
+  have uLt := pair_lt (u.gpr .ecx) (u.gpr .ebx)
   have selected : pair (t.gpr .ecx) (t.gpr .ebx) =
-      if choose carry borrow then pair (v.gpr .eax) (v.gpr .edx) else pair (u.gpr .ecx) (u.gpr .ebx) := by
-    cases C : choose carry borrow <;> rw [C] at low high <;>
-      simp only [Bool.false_eq_true, ↓reduceIte] at low high ⊢
-    · rw [low, high, original]
-    · rw [low, high]
-  have value := selected.trans (selected_value exponentBound (pair_lt ..) (pair_lt ..) sumBound sub)
+      if choose carry borrow then difference else pair (u.gpr .ecx) (u.gpr .ebx) := by
+    cases C : choose carry borrow <;> rw [C] at eq <;> simp only [Bool.false_eq_true, ↓reduceIte] at eq ⊢ <;>
+      cases wrap <;> cases borrow <;> simp only [Bool.toNat_false, Bool.toNat_true] at eq sub <;> omega
+  have value := selected.trans (selected_value exponentBound differenceLt (pair_lt ..) sumBound sub)
   rw [sum] at value
   have positive : 0 < exponentValue s.mem base exponent := by omega_using [remainder]
   have K : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s t :=
-    ((Ku.mono (by decide)).widen Kv).widen Kt
+    (Ku.mono (by decide)).trans ((Kv.mono (by decide)).trans (Kt.mono (by decide)))
   refine ⟨value, ?_, ?_, Mt.trans (Mv.trans Mu), K⟩
   · rw [value]
     exact Nat.mod_lt _ positive

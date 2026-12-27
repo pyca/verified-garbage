@@ -15,13 +15,19 @@ open VG VG.X86 VG.X86.Wp VG.Proof.Mont.X86 VG.Impl.RsaKeyGen.X86.Mod64
 def incoming (x : BitVec 32) : Bool := decide (2 ^ 32 ≤ x.toNat + x.toNat)
 def pair (low high : BitVec 32) : Nat := low.toNat + 2 ^ 32 * high.toNat
 
+theorem pair_lt (low high : BitVec 32) : pair low high < 2 ^ 64 := by
+  unfold pair
+  have := low.isLt
+  have := high.isLt
+  omega
+
 theorem shift_ok (s : State) :
     WP isa (.block shift) s fun t =>
       t.gpr .esi = s.gpr .esi + s.gpr .esi ∧
-      (∃ carry : Bool, t.gpr .ebp = (if carry then BitVec.allOnes 32 else 0) ∧
+      (∃ carry : Bool, t.gpr .edx = (if carry then BitVec.allOnes 32 else 0) ∧
         pair (t.gpr .ecx) (t.gpr .ebx) + 2 ^ 64 * carry.toNat =
           2 * pair (s.gpr .ecx) (s.gpr .ebx) + (incoming (s.gpr .esi)).toNat) ∧
-      t.mem = s.mem ∧ Keeps [.esi, .ecx, .ebx, .ebp] s t := by
+      t.mem = s.mem ∧ Keeps [.esi, .ecx, .ebx, .edx] s t := by
   unfold shift
   refine wp_addS rfl fun a A cfA => wp_adcS rfl cfA fun b B cfB => wp_adcS rfl cfB fun c C cfC => ?_
   refine wp_sbb_self cfC fun t T => WP.block_nil ?_
