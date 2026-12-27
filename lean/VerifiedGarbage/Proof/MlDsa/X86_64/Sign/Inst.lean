@@ -252,6 +252,8 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
   rej8Max := fun s t s' h e h1 k hk => by
     rw [v.ok.rej8.ret _ _ _ h e] at h1
     exact Proof.MlDsa.X86_64.Rej8.rej8Res_max h1 hk (by decide)
+  rej8Ex := fun s t s' h e => by
+    rw [v.ok.rej8.ret _ _ _ h e]; exact Proof.MlDsa.X86_64.Rej8.rej8Res_iff _ _
   ballRet := fun ℓ => ballFn_cases v.code vs Q.callee ℓ (m := fun b c => RetPub (Sample.ballContract b 16) c)
     (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
       ⟨(Sample.ballOfState_verified Q).2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,

@@ -13,6 +13,9 @@ public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Wipe
+public import VerifiedGarbage.Proof.MlDsa.PolyBytes
+public import VerifiedGarbage.Proof.MlDsa.Pack.HintMem
+import VerifiedGarbage.Proof.Framework.Offset
 
 /-! ### `MlDsa.X86_64.Sign.PhaseL`, which only this module used -/
 
@@ -990,7 +993,7 @@ theorem r15_zero {s : State} (h : s.gpr .r15 = 0 ∨ s.gpr .r15 = 1) (he : (s.gp
 
 theorem rest_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 : Ok3 p) (hdot : DotSl P p SL) {σ s : State}
     (hpre : (signKS p D SL).pre σ) (h : IM p D SL σ s) :
-    WP isa (rest P p) s (FS p D SL σ) := by
+    WP isa (rest P p) s fun s' => FS p D SL σ s' ∧ (σ.gpr .r9 = 0 → Fam s' (aBase p) (p.k * p.ℓ) (aVal p σ)) := by
   have hc := allChk_ok h3
   simp only [allChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨-, hd⟩, hc1⟩, hb⟩, hks⟩, hl⟩, ho⟩, hf⟩ := hc
@@ -1009,12 +1012,12 @@ theorem rest_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 : O
     obtain ⟨t, ht, hr, hs, hpass, hct, hz, hh⟩ := h2.pass h15
     refine WP.mono (output_ok hP ho (h2.k.step hP3 ik) (by rw [L2.keepBytes hP3 kct, hct])
       (Fam.keep L2 hP3 fy hz) (HFam.keep L2 hP3 f5 hh) hpass (by rw [hcs3 _ (by decide), h15]))
-      fun s4 ⟨k4, hb4, h154⟩ => ⟨k4.d.im.st, .inr h154, fun _ => by rw [hb4]; exact signMu_max hp hA ht hr hs hpass,
-        fun h0 => absurd (h0.symm.trans h154) (by decide)⟩
+      fun s4 ⟨k4, hb4, h154⟩ => ⟨⟨k4.d.im.st, .inr h154, fun _ => by rw [hb4]; exact signMu_max hp hA ht hr hs hpass,
+        fun h0 => absurd (h0.symm.trans h154) (by decide)⟩, k4.d.im.A⟩
   · have h15 := r15_zero h2.r01 he
     have e15 : s3.gpr .r15 = 0 := by rw [hcs3 _ (by decide), h15]
-    exact WP.block_nil ⟨(h2.k.step hP3 ik).d.im.st, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),
-      fun _ => signMu_min_L hA (h2.fail h15)⟩
+    exact WP.block_nil ⟨⟨(h2.k.step hP3 ik).d.im.st, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),
+      fun _ => signMu_min_L hA (h2.fail h15)⟩, (h2.k.step hP3 ik).d.im.A⟩
 
 /-! ## Wiping `scratch` -/
 
@@ -1124,6 +1127,154 @@ theorem wipeWs_ok {D : Nat} {P : Prims} (hP : PrimsOk P D SL) {p : Params} (h3 :
   simp only [epiChk, Bool.and_eq_true] at hc
   exact WP.seq (WP.mono ((WS.of h).wipe hP hc.1.1.1.1) fun _ h' => h'.wipe hP hc.1.1.1.2)
 
+/-! ## What signing leaves in `scratch`
+
+All of `scratch` before `Â` is zeroed, and without the flag `Â` is left if it
+was sampled, zeroed if not, and the `ℓ` polynomials after it zeroed: a
+function of `ρ` (`keptS`), since sampling succeeds exactly when each entry
+has 256 coefficients within the bytes the sampler squeezes (`AOk`). -/
+
+/-- What signing leaves from `Â` on, without the flag: `Â`, if it sampled it,
+and the `ℓ` polynomials after it zeroed. -/
+abbrev aTail (p : Params) (σ : State) : List Byte := aBytes 1008 p (rhoOf p σ) ++ Spec.Zeroize.zeros (1024 * p.ℓ)
+
+/-- What signing leaves in `scratch`. -/
+abbrev keptS (p : Params) (σ : State) : List Byte := keptSc p (rhoOf p σ) (σ.gpr .r9)
+
+theorem zb_eq (m : Mem) (a : Addr) (n : Nat) : Spec.Zeroize.bytesAt m a n = bytesAt m a n := rfl
+
+/-- What the wipes need of the layout to keep `Â` and the zeros. -/
+def keptChk (p : Params) : Bool :=
+  keepB (sgBF p) [] (.rbx, oA p) (1024 * (p.k * p.ℓ)) &&
+  keepB (sgBF p) [((.rbx, oTail p), 1024 * p.ℓ)] (.rbx, oA p) (1024 * (p.k * p.ℓ)) &&
+  keepB (sgBF p) [((.rbx, 0), oSV)] (.rbx, oA p) (1024 * (p.k * p.ℓ + p.ℓ)) &&
+  keepB (sgBF p) [((.rbx, oSV + 56), oA p - (oSV + 56))] (.rbx, oA p) (1024 * (p.k * p.ℓ + p.ℓ)) &&
+  keepB (sgB p) [((.rbx, oSV + 56), oA p - (oSV + 56))] (.rbx, 0) oSV &&
+  decide (oSV + 56 ≤ oA p ∧ oA p + 1024 * (p.k * p.ℓ + p.ℓ) < 2 ^ 31 ∧ oTail p = oA p + 1024 * (p.k * p.ℓ) ∧
+    scrLen p = oA p + 1024 * (p.k * p.ℓ + p.ℓ) ∧ wsLen p = oA p)
+
+theorem keptChk_ok {p : Params} (h : Ok3 p) : keptChk p = true := by
+  rcases h with rfl | rfl | rfl <;> decide +kernel
+
+/-- `Â`, stored in its slots, as bytes. -/
+theorem famA_bytes {p : Params} {σ s : State} (h : Fam s (aBase p) (p.k * p.ℓ) (aVal p σ)) :
+    bytesAt s.mem (pa s (.rbx, oA p)) (1024 * (p.k * p.ℓ)) = VG.Proof.MlDsa.polysBytes (aVal p σ) (p.k * p.ℓ) :=
+  VG.Proof.MlDsa.polysIs_bytes _ fun j hj => by
+    have e : pa s (.rbx, oA p) + BitVec.ofNat 64 (1024 * j) = pa s (pS (aBase p + j)) := by
+      rw [show ((.rbx, oA p) : Ptr) = sc (oA p) from rfl, pa_sc_add]
+      show pa s (sc (oA p + 1024 * j)) = pa s (sc (oP (aBase p + j)))
+      rw [show oA p + 1024 * j = oP (aBase p + j) by simp only [oA, oP, aBase]; omega_using []]
+    rw [e]; exact h j hj
+
+/-- Before the wipe of the working space: `FS`, and without the flag what is left from `Â` on. -/
+def FT (p : Params) (D : Nat) (SL : List String) (σ s : State) : Prop :=
+  FS p D SL σ s ∧ (σ.gpr .r9 = 0 → bytesAt s.mem (pa s (.rbx, oA p)) (1024 * (p.k * p.ℓ + p.ℓ)) = aTail p σ)
+
+theorem wipeTail_kept {D : Nat} {P : Prims} (hP : PrimsOk P D SL) {p : Params} (h3 : Ok3 p) {σ s : State}
+    (h : FS p D SL σ s) (hA : σ.gpr .r9 = 0 → Fam s (aBase p) (p.k * p.ℓ) (aVal p σ))
+    (hok : σ.gpr .r9 = 0 → AOk p σ) : WP isa (wipeTail P p) s (FT p D SL σ) := by
+  obtain ⟨hin, h0, -⟩ := pkChk_spec (pkChk_ok h3)
+  have hw := wipeChk_ok h3
+  simp only [wipeChk, Bool.and_eq_true, decide_eq_true_eq] at hw
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨k0, cT⟩, kT⟩, iT⟩, rT⟩, -⟩, -⟩, -⟩, -⟩, hl, -, hn, -⟩ := hw
+  have hk := keptChk_ok h3
+  simp only [keptChk, Bool.and_eq_true, decide_eq_true_eq] at hk
+  obtain ⟨⟨⟨⟨⟨q0, qT⟩, -⟩, -⟩, -⟩, -, -, eT, -⟩ := hk
+  unfold wipeTail
+  refine WP.seq (WP.mono (testFlag_ok (D := D) h.st.top (h.st.lay.iR hin)) fun s1 ⟨hP1, hcs, _, hz⟩ => ?_)
+  have F1 : FS p D SL σ s1 := h.stepW h.st.lay hP1 h0 k0 (hcs _ (by decide))
+  refine WP.ite (M := isa) (σ.gpr .r9 == 0) hz (fun hb => ?_) fun hb =>
+    WP.block_nil ⟨F1, fun h9 => absurd h9 (by simpa using hb)⟩
+  have h9 : σ.gpr .r9 = 0 := by simpa using hb
+  have A1 : bytesAt s1.mem (pa s1 (.rbx, oA p)) (1024 * (p.k * p.ℓ)) =
+      VG.Proof.MlDsa.polysBytes (aVal p σ) (p.k * p.ℓ) := by
+    rw [(h.st.layF h9).keepBytes hP1 q0]; exact famA_bytes (hA h9)
+  refine WP.mono (wipe_ok hP (F1.st.layF h9) hl hn iT rT) fun s2 ⟨hP2, k2, hz2⟩ =>
+    ⟨F1.stepW (F1.st.layF h9) hP2 cT kT (k2 _ (by decide)), fun _ => ?_⟩
+  rw [Nat.mul_add, VG.Proof.MlKem.bytesAt_add, (F1.st.layF h9).keepBytes hP2 qT, A1, aTail, aBytes, ite_eq_left (show AOkB 1008 p (rhoOf p σ) from hok h9)]
+  refine congrArg (_ ++ ·) ?_
+  rw [hP2.pa (show Reg.rbx ∈ bases by decide), show ((.rbx, oA p) : Ptr) = sc (oA p) from rfl, pa_sc_add, ← eT]
+  exact hz2
+
+theorem wipeA_kept {D : Nat} {P : Prims} (hP : PrimsOk P D SL) {p : Params} (h3 : Ok3 p) {σ s : State}
+    (h : FS p D SL σ s) (h9 : σ.gpr .r9 = 0) (hno : ¬ AOk p σ) : WP isa (wipeA P p) s (FT p D SL σ) := by
+  have hw := wipeChk_ok h3
+  simp only [wipeChk, Bool.and_eq_true, decide_eq_true_eq] at hw
+  obtain ⟨⟨⟨⟨⟨-, cA⟩, kA⟩, iA⟩, rA⟩, -, hl, -, hn⟩ := hw
+  refine WP.mono (wipe_ok hP (h.st.layF h9) hl hn iA rA) fun s2 ⟨hP2, k2, hz⟩ =>
+    ⟨h.stepW (h.st.layF h9) hP2 cA kA (k2 _ (by decide)), fun _ => ?_⟩
+  rw [hP2.pa (show Reg.rbx ∈ bases by decide), ← zb_eq, hz, aTail, aBytes, ite_eq_right (show ¬ AOkB 1008 p (rhoOf p σ) from hno)]
+  simp only [Spec.Zeroize.zeros, List.replicate_append_replicate, Nat.mul_add]
+
+/-- What the wipe of the working space before `Â` leaves. -/
+structure WK (p : Params) (σ s : State) : Prop where
+  z1 : bytesAt s.mem (pa s (.rbx, 0)) oSV = Spec.Zeroize.zeros oSV
+  z2 : bytesAt s.mem (pa s (.rbx, oSV + 56)) (oA p - (oSV + 56)) = Spec.Zeroize.zeros (oA p - (oSV + 56))
+  a : σ.gpr .r9 = 0 → bytesAt s.mem (pa s (.rbx, oA p)) (1024 * (p.k * p.ℓ + p.ℓ)) = aTail p σ
+
+theorem wipeWs_kept {D : Nat} {P : Prims} (hP : PrimsOk P D SL) {p : Params} (h3 : Ok3 p) {σ s : State}
+    (h : FT p D SL σ s) : WP isa (wipeWs P p) s (WK p σ) := by
+  have hc := epiChk_ok h3
+  simp only [epiChk, Bool.and_eq_true] at hc
+  have c1 := hc.1.1.1.1
+  have c2 := hc.1.1.1.2
+  simp only [wkChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at c1 c2
+  obtain ⟨⟨⟨⟨-, w1⟩, r1⟩, -⟩, o1, n1⟩ := c1
+  obtain ⟨⟨⟨⟨-, w2⟩, r2⟩, -⟩, o2, n2⟩ := c2
+  have hk := keptChk_ok h3
+  simp only [keptChk, Bool.and_eq_true, decide_eq_true_eq] at hk
+  obtain ⟨⟨⟨⟨⟨-, -⟩, qa1⟩, qa2⟩, qz⟩, -⟩ := hk
+  unfold wipeWs
+  refine WP.seq (WP.mono (wipe_ok hP h.1.st.lay o1 n1 w1 r1) fun s1 ⟨hP1, _, hz1⟩ => ?_)
+  have L1 := h.1.st.lay.post hP1 (sgB_bases p)
+  refine WP.mono (wipe_ok hP L1 o2 n2 w2 r2) fun s2 ⟨hP2, _, hz2⟩ => ⟨?_, ?_, fun h9 => ?_⟩
+  · rw [L1.keepBytes hP2 qz, hP1.pa (show Reg.rbx ∈ bases by decide)]; exact hz1
+  · rw [hP2.pa (show Reg.rbx ∈ bases by decide)]; exact hz2
+  · rw [((h.1.st.layF h9).post hP1 (sgBF_bases p)).keepBytes hP2 qa2, (h.1.st.layF h9).keepBytes hP1 qa1]
+    exact h.2 h9
+
+/-- After the epilogue, `scratch` holds `keptS`. -/
+theorem final_kept {D : Nat} {p : Params} (h3 : Ok3 p) {σ s₄ s₆ s₇ : State} (W : WS p D SL σ s₄ s₆) (K : WK p σ s₆)
+    (hz : VG.Proof.MlDsa.Pack.ZeroFill (pa s₆ (sc oSV)) 56 s₆.mem s₇.mem) :
+    bytesAt s₇.mem (σ.gpr .r8) (scL p σ) = keptS p σ := by
+  have hk := keptChk_ok h3
+  simp only [keptChk, Bool.and_eq_true, decide_eq_true_eq] at hk
+  obtain ⟨-, hle, hlt, -, eF, eW⟩ := hk
+  have hbx : s₆.gpr .rbx = σ.gpr .r8 := W.regs (.rbx, .r8) (by decide)
+  have hf := hz.frame (Nat.le_refl _)
+  have epa : ∀ o, pa s₆ (.rbx, o) = σ.gpr .r8 + BitVec.ofNat 64 o := fun o => by rw [pa, hbx]
+  rw [epa] at hf
+  have keep : ∀ {o n : Nat}, o + n ≤ oSV ∨ oSV + 56 ≤ o → o + n < 2 ^ 31 →
+      bytesAt s₇.mem (σ.gpr .r8 + BitVec.ofNat 64 o) n = bytesAt s₆.mem (σ.gpr .r8 + BitVec.ofNat 64 o) n :=
+    fun ho hn => VG.Proof.MlKem.bytesAt_frame hf (fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr
+      exact VG.Offset.disjoint _ ho (by omega_using [hn]) (by simp only [oSV]; omega_using [])) (by omega_using [hn])
+  have b0 : bytesAt s₇.mem (σ.gpr .r8) oSV = Spec.Zeroize.zeros oSV := by
+    have z0 := keep (o := 0) (n := oSV) (.inl (by omega_using [])) (by simp only [oSV]; omega_using [])
+    have z1 := K.z1
+    rw [epa] at z1
+    rw [VG.Proof.MlKem.X86_64.add_ofNat_zero] at z0 z1
+    rw [z0]; exact z1
+  have b1 : bytesAt s₇.mem (σ.gpr .r8 + BitVec.ofNat 64 oSV) 56 = Spec.Zeroize.zeros 56 := by
+    have z := Proof.MlDsa.X86_64.Sign.zeroFill_bytes hz (by decide)
+    rw [show sc oSV = ((.rbx, oSV) : Ptr) from rfl, epa] at z
+    exact z
+  have b2 : bytesAt s₇.mem (σ.gpr .r8 + BitVec.ofNat 64 (oSV + 56)) (oA p - (oSV + 56)) =
+      Spec.Zeroize.zeros (oA p - (oSV + 56)) := by
+    rw [keep (.inr (Nat.le_refl _)) (by omega_using [hle, hlt]), ← epa]; exact K.z2
+  have pre : bytesAt s₇.mem (σ.gpr .r8) (oA p) = Spec.Zeroize.zeros (oA p) := by
+    obtain e : oA p = oSV + (56 + (oA p - (oSV + 56))) := by omega_using [hle]
+    have r := congrArg (bytesAt s₇.mem (σ.gpr .r8)) e
+    rw [VG.Proof.MlKem.bytesAt_add, VG.Proof.MlKem.bytesAt_add, VG.Proof.MlKem.X86_64.off_add, b0, b1, b2] at r
+    rw [r]
+    simp only [Spec.Zeroize.zeros, List.replicate_append_replicate]
+    exact congrArg (List.replicate · 0) e.symm
+  unfold scL keptS keptSc
+  by_cases h9 : σ.gpr .r9 = 0
+  · rw [ite_eq_left h9, ite_eq_left h9, eF, VG.Proof.MlKem.bytesAt_add, pre, keep (.inr hle) (by omega_using [hlt]), ← epa,
+      K.a h9]
+  · rw [ite_eq_right h9, ite_eq_right h9, eW, pre, List.append_nil]
+
 /-! ## The function -/
 
 theorem entry_bytes {σ s : State} {r : Reg} {len : Nat} {R : Region} (hf : Frame [R] σ.mem s.mem)
@@ -1222,22 +1373,28 @@ theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h
   obtain ⟨-, hwr, -, -, -, -, -, -, dsig, -, -, -, -, dret, -, -, -, -, -, -, -, -, -, -, -, -⟩ := hpre.1
   have main : WP isa (Impl.MlDsa.X86_64.Sign.sign P p) σ fun s₆ => gprPreserved σ s₆ ∧
       ∃ s₄, FS p D SL σ s₄ ∧ (s₆.gpr .rax).setWidth 32 = (s₄.gpr .r15).setWidth 32 ∧
-        bytesAt s₆.mem (σ.gpr .rcx) p.sigLen = bytesAt s₄.mem (σ.gpr .rcx) p.sigLen := by
+        bytesAt s₆.mem (σ.gpr .rcx) p.sigLen = bytesAt s₄.mem (σ.gpr .rcx) p.sigLen ∧
+        bytesAt s₆.mem (σ.gpr .r8) (scL p σ) = keptS p σ := by
     unfold Impl.MlDsa.X86_64.Sign.sign
     refine WP.seq (WP.mono_syms (pro_ok hpre hsz.1) fun s₁ ⟨h₁, _, hf₁, h15, hdx⟩ hy₁ => ?_)
     refine WP.seq (WP.mono (rndCopy_ok hP h3 hpre h₁ hf₁ hdx hy₁) fun s₁' ⟨h₁', hf₁', hy₁', hr₁, e15⟩ => ?_)
     have S1 := entry_st hP h3 hpre h₁' hf₁' hy₁' hr₁
     refine WP.seq (WP.mono (matrix_ok hP ha (pkChk_ok h3) hpre S1 (e15.trans h15)) fun s₂ h₂ => ?_)
-    refine WP.seq (WP.mono (show WP isa (ifOkElse (.seq (rest P p) (wipeTail P p)) (wipeA P p)) s₂ (FS p D SL σ) from ?_)
-      fun s₄ h₄ => ?_)
+    refine WP.seq (WP.mono (show WP isa (ifOkElse (.seq (rest P p) (wipeTail P p)) (wipeA P p)) s₂ (FT p D SL σ) from ?_)
+      fun s₄ hT₄ => ?_)
     · refine ifOkElse_ok (D := D) (fun s₃ hP₃ hcs₃ hm₃ hne => ?_) fun s₃ hP₃ hcs₃ hm₃ he => ?_
       · have h1 := r15_one h₂.r01 hne
-        exact WP.seq (WP.mono (rest_ok hP h3 hdot hpre ((h₂.ok h1).step hP₃ fa0)) fun s h => wipeTail_ok hP h3 h)
+        exact WP.seq (WP.mono (rest_ok hP h3 hdot hpre ((h₂.ok h1).step hP₃ fa0)) fun s h =>
+          wipeTail_kept hP h3 h.1 h.2 (h₂.ex.mp h1))
       · have h0 := r15_zero h₂.r01 he
         have e15 : s₃.gpr .r15 = 0 := by rw [hcs₃ _ (by decide), h0]
-        exact wipeA_ok hP h3 ⟨h₂.st.step hP₃ st0, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),
-          fun _ => signMu_min_A (h₂.bad h0)⟩ (h₂.f0 h0)
-    · refine WP.seq (WP.mono (wipeWs_ok hP h3 h₄) fun s₆ W => ?_)
+        refine wipeA_kept hP h3 ⟨h₂.st.step hP₃ st0, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),
+          fun _ => signMu_min_A (h₂.bad h0)⟩ (h₂.f0 h0) fun ha => ?_
+        have h1 := h₂.ex.mpr fun _ => ha
+        rw [h0] at h1
+        exact absurd h1 (by decide)
+    · have h₄ := hT₄.1
+      refine WP.seq (WP.mono (WP.conj (wipeWs_ok hP h3 h₄) (wipeWs_kept hP h3 hT₄)) fun s₆ ⟨W, K⟩ => ?_)
       have hc := epiChk_ok h3
       simp only [epiChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
       obtain ⟨⟨⟨-, hiw⟩, hin⟩, hsep⟩ := hc
@@ -1255,7 +1412,7 @@ theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h
           sub_of_contains (contains_prefix (wsLen_le_scL p σ)) (by have := wsLen_le p; omega_using [this, hsz.1])
         rw [hbx] at hsubR
         exact fun a ha => h2 a (hsubR a ha)
-      refine ⟨⟨hg, ?_⟩, s₄, h₄, by rw [hr, W.r15], ?_⟩
+      refine ⟨⟨hg, ?_⟩, s₄, h₄, by rw [hr, W.r15], ?_, final_kept h3 W K hz⟩
       · rw [Frame.readW hf (r := retR σ) (contains_prefix (Nat.le_refl 8))
           (fun r' hr' => by rw [List.mem_singleton] at hr'; subst hr'; exact Region.Disjoint.sub_right dret hsub) (by decide)]
         exact W.ret
@@ -1267,8 +1424,8 @@ theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h
           rw [List.mem_singleton] at hr'; subst hr'; exact Region.Disjoint.sub_right dsig hsub)
           (by omega_using [hsz.2.2]), ← e6, W.sig, e4, e6]
   obtain ⟨t, s', he, hF⟩ := main
-  obtain ⟨hg, s₄, h₄, hr, hm⟩ := hF
-  refine ⟨t, s', he, abiPreserved_of_ctl hmx he hg, ?_⟩
+  obtain ⟨hg, s₄, h₄, hr, hm, hk⟩ := hF
+  refine ⟨t, s', he, abiPreserved_of_ctl hmx he hg, ?_, hk⟩
   have e14 : pa s₄ (.r14, 0) = σ.gpr .rcx := by
     rw [pa, h₄.st.top.regs (.r14, .rcx) (by decide), VG.Proof.MlKem.X86_64.add_ofNat_zero]
   show Outcome _ _ _
@@ -1383,7 +1540,7 @@ theorem XS.io (hf : fChk p = true) {σ x₀ x : State} (h : XS p D SL σ x₀) (
 
 theorem rest_tr {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) (hdot : DotSl P p SL) :
     RelCT isa (RS p D SL (LeakEq p 0) (IM p D SL)) (rest P p) (RS p D SL (LeakEq p 0) (FS p D SL)) := by
-  refine liftR (fun σ s hpre h => rest_ok hP h3 hdot hpre h) ?_
+  refine liftR (fun σ s hpre h => WP.mono (rest_ok hP h3 hdot hpre h) fun _ h => h.1) ?_
   have hc := allChk_ok h3
   simp only [allChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨-, hd⟩, hc1⟩, hb⟩, hks⟩, hl⟩, ho⟩, hf⟩ := hc

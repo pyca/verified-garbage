@@ -445,14 +445,21 @@ theorem signVia_ok {a : Nat} (ha : a = if aheadSL ns then 1 else 0) (hns : ns �
     have tg : ∀ r, r ≠ .rsp → r ∉ ([.rax, .r10] : List Reg) → (s1.callEntry.withRegions (viaRd p ns σ) σ.wr).gpr r = σ.gpr r :=
       fun r h1 h2 => by rw [State.withRegions_gpr, State.callEntry_gpr _ h1, eg r h1 h2]
     have hsk := skLen_le_skL p σ
-    show Outcome _ _ _
-    have h' : Outcome _ _ _ := hq
+    obtain ⟨h', hk⟩ := hq
     rw [tg .rdi (by decide) (by decide), tg .rsi (by decide) (by decide), tg .rdx (by decide) (by decide),
       tg .rcx (by decide) (by decide), hby (k1'.sub_right (Region.sub_prefix hsk)) (by omega_using [n1, hsk]),
       hby k2 (by omega_using []), hby k3 (by omega_using []), hm₂, hg₂ .rax (by decide)] at h'
+    have hL : scL p (s1.callEntry.withRegions (viaRd p ns σ) σ.wr) = scL p σ := by
+      simp only [scL, tg .r9 (by decide) (by decide)]
+    rw [hL, tg .r8 (by decide) (by decide), tg .rdi (by decide) (by decide), tg .r9 (by decide) (by decide),
+      hby (k1'.sub_right (Region.sub_prefix hsk)) (by omega_using [n1, hsk]), hm₂] at hk
     have hsig : bytesAt m (σ.gpr .rcx) p.sigLen = bytesAt s'.mem (σ.gpr .rcx) p.sigLen :=
       VG.Proof.MlKem.bytesAt_frame hm (fun r hr => by
         rw [List.mem_singleton] at hr; subst hr; exact (k4.sub_left hfrm).symm) (by omega_using [n4])
+    have hscr : bytesAt m (σ.gpr .r8) (scL p σ) = bytesAt s'.mem (σ.gpr .r8) (scL p σ) :=
+      VG.Proof.MlKem.bytesAt_frame hm (fun r hr => by
+        rw [List.mem_singleton] at hr; subst hr; exact (k5.sub_left hfrm).symm) (by omega_using [n5])
+    refine ⟨?_, by rw [← hk]; exact hscr⟩
     show Outcome _ (((freeState (viaBytes ns) s').gpr .rax).setWidth 32) (bytesAt m (σ.gpr .rcx) p.sigLen)
     rw [fg .rax (by decide), hsig]
     exact h'
@@ -758,4 +765,4 @@ theorem signCall_ok {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
         (by omega_using [])) (by omega_using []),
       hc1.ce_bytesAt (p := s.gpr .r9) (hL.stk_r (h.kRnd []) (by omega_using [])) (by omega_using []), hm,
       hg₂ _ (by decide)] at hq
-    exact hq
+    exact hq.1

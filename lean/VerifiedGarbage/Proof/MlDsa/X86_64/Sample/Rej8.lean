@@ -1207,6 +1207,26 @@ theorem rej8Res_max {m : Mem} {a : Addr} (h : rej8Res m a = 1) {k : Nat} (hk : k
     rw [Proof.MlDsa.KeyGen.rejNTTPoly_mono hB (rejNTT_some hs)]; rfl
   · rw [ite_eq_right hall] at h; exact absurd h (by decide)
 
+/-- It succeeds exactly when each seed's `RejNTTPoly` finishes within the bound it samples to. -/
+theorem rej8Res_iff (m : Mem) (a : Addr) :
+    rej8Res m a = 1 ↔ ∀ k < 8, (Spec.MlDsa.rejNTTPoly 1008 (seed4 m a k)).isSome := by
+  unfold rej8Res
+  by_cases hall : ((List.range 8).all fun k => (rnFold [] (G (seed4 m a k) 1008)).length == 256) = true
+  · rw [ite_eq_left hall]
+    refine iff_of_true rfl fun k hk => ?_
+    have hs : (rnFold [] (G (seed4 m a k) 1008)).length = 256 := by
+      simpa using List.all_eq_true.mp hall k (List.mem_range.mpr hk)
+    rw [rejNTT_some hs]; rfl
+  · rw [ite_eq_right hall]
+    refine iff_of_false (by decide) fun H => hall ?_
+    refine List.all_eq_true.mpr fun k hk => ?_
+    have hk' := List.mem_range.mp hk
+    by_contra hn
+    have hn' : (rnFold [] (G (seed4 m a k) 1008)).length ≠ 256 := by simpa using hn
+    have := H k hk'
+    rw [rejNTT_none (B := 1008) (by decide) (by decide) hn'] at this
+    exact absurd this (by decide)
+
 theorem r8_post {s s' : State} (h : r8K.post s s') :
     let r := (s'.gpr .rax).setWidth 32
     (r = 1 → ∀ k < 8, Proof.MlDsa.Reduced s'.mem (poly4 (s.gpr .rsi) k)) ∧

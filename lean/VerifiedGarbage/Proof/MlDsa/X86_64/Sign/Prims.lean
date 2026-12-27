@@ -211,6 +211,10 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   /-- `vg_mldsa_rej_ntt_poly8` succeeds only if `RejNTTPoly` finishes within `maxBounds` on each seed. -/
   rej8Max : ∀ s t s', (rejNTT8Contract X86_64.abi rej8.S).pre s → Exec isa P.rej8 s t s' →
     (s'.gpr .rax).setWidth 32 = 1 → ∀ k < 8, (rejNTTPoly maxBounds.rejNTT (seed4 s.mem (s.gpr .rdi) k)).isSome
+  /-- … and exactly when it finishes within 1008 bytes on each, so that what sampling `Â` leaves is a
+  function of `ρ`. -/
+  rej8Ex : ∀ s t s', (rejNTT8Contract X86_64.abi rej8.S).pre s → Exec isa P.rej8 s t s' →
+    ((s'.gpr .rax).setWidth 32 = 1 ↔ ∀ k < 8, (rejNTTPoly 1008 (seed4 s.mem (s.gpr .rdi) k)).isSome)
   /-- The result of the challenge's sampler depends only on its public data (`c̃`). -/
   ballRet : ∀ ℓ, RetPub (Sample.ballContract (P.ballOf ℓ).isSome (ball ℓ).S) (P.ballFn ℓ).2
   /-- The challenge's sampler succeeds only if `SampleInBall` finishes within `maxBounds`. -/
