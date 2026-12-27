@@ -197,7 +197,7 @@ def signMessage (S : Sponge) (n : String) (c : Prog isa) (p : Params) (key : Key
   top [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)] signRegs
     (.seq (muHash S (signWords p key) (.slotOff fKey 64))
       (callK n c [.slot fKey, aMu (signWords p key), .slot fRnd, .slot fSig, .slot fScr] .r9 p.skLen key
-        (callFlag key)))
+        (callFlag .r9 key)))
 
 /-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared_matrix` (by the form of the
 key, `key`) for the parameter set `p`, calling the
@@ -206,7 +206,8 @@ functions `S`, called by `cl`. -/
 def verifyMessageCached (S : Sponge) (n : String) (c : Prog isa) (p : Params) (key : KeyForm)
     (cl : Verify.Caller := direct) : Prog isa :=
   top [.mov .r11 (.mem (stk 8)), .mov .r10 (.mem (stk 16)), .mov32 .rax (.imm 0)] verifyRegs
-    (.seq (muHash S (Spec.MlDsa.verifyScratchWords p) (.slot fRnd) cl)
-      (callK n c [.slot fKey, aMu (Spec.MlDsa.verifyScratchWords p), .slot fSig, .slot fScr] .r8 p.pkLen key))
+    (.seq (muHash S (verifyWords p key) (.slot fRnd) cl)
+      (callK n c [.slot fKey, aMu (verifyWords p key), .slot fSig, .slot fScr] .r8 p.pkLen key
+        (callFlag .r8 key)))
 
 end VG.Impl.MlDsa.X86_64.Message

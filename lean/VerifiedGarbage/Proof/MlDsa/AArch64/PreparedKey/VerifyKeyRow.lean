@@ -107,7 +107,7 @@ structure SC (p : Params) (S : Nat) (u : VCur) (σ : State) (h : List (Vector Bo
   gd : Gd p u.e σ A' c0 q
   base : u.b≤r
   room : u.e≤p.ℓ*(u.b+3)
-  a : σ.gpr .x22=0→∀r'<p.k,r≤r'→∀c<p.ℓ,p.ℓ*r'+c<u.e→PolyIs s.mem (pa s (aP (p.ℓ*(r'-u.b)+c))) (A' r' c)
+  a : σ.gpr .x22=0→∀r'<p.k,r≤r'→∀c<p.ℓ,p.ℓ*r'+c<u.e→PolyIs s.mem (pa s (gP p (p.ℓ*(r'-u.b)+c))) (A' r' c)
   key : σ.gpr .x22≠0→∀r'<p.k,∀c<p.ℓ,A' r' c=Sign.aF maxBounds.rejNTT (vRho (vPk p σ)) r' c
   z : ∀i<p.ℓ,Stored (decide (i<j)) s.mem (pa s (zP p i))
     (if i<j then zHat p (vSig p σ) i else toRq (zOf p σ i))
@@ -150,31 +150,52 @@ theorem pos3 {p : Params} {b e r c : Nat} (he : e≤p.ℓ*(b+3)) (h : p.ℓ*r+c<
 
 theorem SC.keep₀ {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ : State} (hp : vPre p S σ)
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {i j r : Nat} {cn : Bool}
-    {s t : State} (hs : SC p S u σ h A' c0 q j cn r s) {ws : List (Ptr×Nat)}
-    (hi : r=u.b+i) (hP : PPostB S s t ws) (hc : SCChk₀ p i r ws)
-    (hn : cn=true→keepB (vR p) (vW p) ws (nP p) 1024=true) (hy : t.syms=s.syms)
-    (hw : ∀w∈ws,inB (vW p) w.1 w.2=true) (h24 : t.gpr .x24=s.gpr .x24)
-    (hz : u.blocks=none∨keepB (vR p) (vW p) ws (VG.Impl.MlDsa.AArch64.Call.sc 0) 200=true) :
+    {s t : State} (hs : SC p S u σ h A' c0 q j cn r s) {ws : List (Ptr×Nat)} {N : Nat} (hN : N≤scL p σ)
+    (hi : r=u.b+i) (hP : PPostB S s t ws) (hc : SCChk₀ p N i r ws)
+    (hcp : cn=false→keepB (vR p) (vN N) ws (cP p) 1024=true)
+    (hn : cn=true→keepB (vR p) (vN N) ws (nP p) 1024=true) (hy : t.syms=s.syms)
+    (hw : ∀w∈ws,inB (vN N) w.1 w.2=true) (h24 : t.gpr .x24=s.gpr .x24)
+    (hz : u.blocks=none∨keepB (vR p) (vN N) ws (VG.Impl.MlDsa.AArch64.Call.sc 0) 200=true) :
     SC p S u σ h A' c0 q j cn r t := by
-  have L := hs.vc.lay hF hp
-  exact ⟨hs.vc.step hF hp hP hc.vc,hs.roots.step_layout L hP hy hw,hs.hh,
+  have L := hs.vc.layN hF hp hN
+  exact ⟨hs.vc.stepN hF hp hN hP hc.vc,hs.roots.step_layout L hP hy hw,hs.hh,
     L.keepHint hP hc.hint hs.hint,hs.nok,hs.gd,hs.base,hs.room,
-    fun h0 r' hr' hl c hcc he=>L.keepPoly hP (hc.a (r'-u.b) (pos3 hs.room he) (by omega_using [hl,hi]) c hcc)
+    fun h0 r' hr' hl c hcc he=>(hs.vc.layF hF hp h0).keepPoly hP (hc.a (r'-u.b) (pos3 hs.room he) (by omega_using [hl,hi]) c hcc)
       (hs.a h0 r' hr' hl c hcc he),hs.key,
-    fun i hi=>stored_keep L hP (hc.z i hi) (hs.z i hi),fun h=>L.keepPoly hP hc.c (hs.c h),
+    fun i hi=>stored_keep L hP (hc.z i hi) (hs.z i hi),fun h=>L.keepPoly hP (hcp h) (hs.c h),
     fun h=>Sign.keepLazyPoly L hP (hn h) (hs.nc h),
     fun r' hr'=>by rw [L.keepBytes hP (hc.rows r' hr')];exact hs.rows r' hr',
     by rw [h24];exact hs.x24,fun d hd=>hashed_keep L hP hc.pre
       (hz.resolve_left fun h=>by rw [h] at hd;cases hd) (hs.hash d hd)⟩
 
+theorem SC.keepG {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ : State} (hp : vPre p S σ)
+    {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {i j r : Nat}
+    {s t : State} (hs : SC p S u σ h A' c0 q j true r s) {ws : List (Ptr×Nat)} {N : Nat} (hN : N≤scL p σ)
+    (hi : r=u.b+i) (hP : PPostB S s t ws) (hc : SCChk p N i r ws) (hy : t.syms=s.syms)
+    (hw : ∀w∈ws,inB (vN N) w.1 w.2=true) (h24 : t.gpr .x24=s.gpr .x24)
+    (hz : u.blocks=none∨keepB (vR p) (vN N) ws (VG.Impl.MlDsa.AArch64.Call.sc 0) 200=true) :
+    SC p S u σ h A' c0 q j true r t :=
+  hs.keep₀ hF hp hN hi hP hc.toSCChk₀ (fun h=>nomatch h) (fun _=>hc.nc) hy hw h24 hz
+
+/-- `SC.keepG` of a piece that writes apart from the part for the sampled entries. -/
 theorem SC.keep {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ : State} (hp : vPre p S σ)
-    {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {i j r : Nat} {cn : Bool}
-    {s t : State} (hs : SC p S u σ h A' c0 q j cn r s) {ws : List (Ptr×Nat)}
-    (hi : r=u.b+i) (hP : PPostB S s t ws) (hc : SCChk p i r ws) (hy : t.syms=s.syms)
+    {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {i j r : Nat}
+    {s t : State} (hs : SC p S u σ h A' c0 q j true r s) {ws : List (Ptr×Nat)}
+    (hi : r=u.b+i) (hP : PPostB S s t ws) (hc : SCChk p (scrLen p) i r ws) (hy : t.syms=s.syms)
     (hw : ∀w∈ws,inB (vW p) w.1 w.2=true) (h24 : t.gpr .x24=s.gpr .x24)
     (hz : u.blocks=none∨keepB (vR p) (vW p) ws (VG.Impl.MlDsa.AArch64.Call.sc 0) 200=true) :
-    SC p S u σ h A' c0 q j cn r t :=
-  hs.keep₀ hF hp hi hP hc.toSCChk₀ (fun _=>hc.nc) hy hw h24 hz
+    SC p S u σ h A' c0 q j true r t :=
+  hs.keepG hF hp (scrLen_scL p σ) hi hP hc hy hw h24 hz
+
+/-- `SC.keepG` of a piece that runs only without a matrix key. -/
+theorem SC.keepF {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ : State} (hp : vPre p S σ)
+    {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {i j r : Nat}
+    {s t : State} (h0 : σ.gpr .x22=0) (hs : SC p S u σ h A' c0 q j true r s) {ws : List (Ptr×Nat)}
+    (hi : r=u.b+i) (hP : PPostB S s t ws) (hc : SCChk p (fullLen p) i r ws) (hy : t.syms=s.syms)
+    (hw : ∀w∈ws,inB (vF p) w.1 w.2=true) (h24 : t.gpr .x24=s.gpr .x24)
+    (hz : u.blocks=none∨keepB (vR p) (vF p) ws (VG.Impl.MlDsa.AArch64.Call.sc 0) 200=true) :
+    SC p S u σ h A' c0 q j true r t :=
+  hs.keepG hF hp (Nat.le_of_eq (scL_zero h0).symm) hi hP hc hy hw h24 hz
 
 end VG.Proof.MlDsa.AArch64.Verify.Optimized
 
@@ -280,14 +301,14 @@ theorem pos_le {p : Params} {i : Nat} (hi : i<3) : p.ℓ*i+p.ℓ≤3*p.ℓ := by
 theorem unpack_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
     {u : VCur} {σ s : State} (hp : vPre p S σ) {h : List (Vector Bool n)} {A' : Nat→Nat→Poly}
     {c0 : Poly} {q : Bool} {i r : Nat} (hr : r<p.k) (hi : i<3) (hri : r=u.b+i)
-    (hs : SC p S u σ h A' c0 q p.ℓ true r s) :
+    (h0 : σ.gpr .x22=0) (hs : SC p S u σ h A' c0 q p.ℓ true r s) :
     WP isa (unpackT1At P (.x25,32+320*r) (tP p i)) s fun t=>
       SC p S u σ h A' c0 q p.ℓ true r t ∧ PolyIs t.mem (pa t (tP p i)) (rU p σ r) := by
-  have L:=hs.vc.lay hF hp
-  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr;have hpk:=hF.pk;have hrow:=pos_le hi (p:=p)
-  have hc : rwChk (vR p) (vW p) (.x25,32+320*r) 320 (tP p i) 1024=true := by unfold rwChk;vlay
+  have L:=hs.vc.layF hF hp h0
+  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=full_eq p;have hpk:=hF.pk;have hrow:=pos_le hi (p:=p)
+  have hc : rwChk (vR p) (vF p) (.x25,32+320*r) 320 (tP p i) 1024=true := by unfold rwChk;vlay
   refine WP.mono_syms (t1At_ok hP.s64 hP.unpackT1 L hc) fun t ⟨hb,h24,hv⟩ hy=>?_
-  refine ⟨hs.keep hF hp hri hb (by scchks hF (Nat.le_of_lt hr)) hy
+  refine ⟨hs.keepF hF hp h0 hri hb (by scchks hF (Nat.le_of_lt hr)) hy
     (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;vlay) h24 (.inr (by vlayd)),?_⟩
   rw [hs.vc.pkSlice (by rw [hF.pk];omega_using [hr])] at hv
   rw [hb.pa (show Reg.x26∈keptRegs by decide)]
@@ -295,19 +316,19 @@ theorem unpack_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VF
 
 theorem nttT_ok {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ s : State} (hp : vPre p S σ)
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {i r : Nat} (hr : r<p.k) (hi : i<3) (hri : r=u.b+i)
-    (hs : SC p S u σ h A' c0 q p.ℓ true r s)
+    (h0 : σ.gpr .x22=0) (hs : SC p S u σ h A' c0 q p.ℓ true r s)
     (ht : PolyIs s.mem (pa s (tP p i)) (rU p σ r)) :
     WP isa (Impl.MlDsa.AArch64.Verify.Optimized.forward (tP p i)) s fun t=>
       SC p S u σ h A' c0 q p.ℓ true r t ∧
       LazyPolyIs t.mem (pa t (tP p i)) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r) := by
-  have L:=hs.vc.lay hF hp
-  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr;have hrow:=pos_le hi (p:=p)
-  have rd : inB (vR p++vW p) (tP p i) 1024=true := by vlayd
-  have wr : inB (vW p) (tP p i) 1024=true := by vlayd
+  have L:=hs.vc.layF hF hp h0
+  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=full_eq p;have hrow:=pos_le hi (p:=p)
+  have rd : inB (vR p++vF p) (tP p i) 1024=true := by vlayd
+  have wr : inB (vF p) (tP p i) 1024=true := by vlayd
   refine WP.mono_syms (Sign.lazyNttAt_layout L rd wr
     ⟨hs.roots.nttTableAt (L.inW wr),hs.roots.forward.readable⟩ ht.1)
     fun t ⟨hb,h24,hv⟩ hy=>?_
-  refine ⟨hs.keep hF hp hri hb (by scchks hF (Nat.le_of_lt hr)) hy
+  refine ⟨hs.keepF hF hp h0 hri hb (by scchks hF (Nat.le_of_lt hr)) hy
     (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;exact wr) h24 (.inr (by vlayd)),?_⟩
   rw [hb.pa (show Reg.x26∈keptRegs by decide)]
   rw [ht.2] at hv
@@ -448,8 +469,8 @@ private theorem poly_addr (s : State) (b j : Nat) :
   simp only [pa,oP,Nat.mul_add,BitVec.ofNat_add,BitVec.add_assoc]
 
 private theorem poly_addr' (s : State) (r : Nat) {p : Params} (j : Nat) :
-    pa s (tP p r)+BitVec.ofNat 64 (1024*(j+1))=pa s (aP (p.ℓ*r+j)) := by
-  have he : 4096+1024*(p.ℓ*r+j)=3072+1024*(p.ℓ*r)+1024*(j+1) := by omega_using []
+    pa s (tP p r)+BitVec.ofNat 64 (1024*(j+1))=pa s (gP p (p.ℓ*r+j)) := by
+  have he : 4096+1024*(4+p.k+p.ℓ+(p.ℓ*r+j))=4096+1024*(3+p.k+p.ℓ)+1024*(p.ℓ*r)+1024*(j+1) := by omega_using []
   simp only [pa,oP,he,BitVec.ofNat_add,BitVec.add_assoc]
 
 /-- At `a`, what the row's product takes: `t̂`, then the row's entries of `Â`. -/
@@ -496,8 +517,8 @@ theorem dot_terms {p : Params} {S : Nat} {u : VCur} {σ s : State}
     have hj : j<p.ℓ := by omega_using [hj]
     have hv:=hs.z j hj
     simp only [Stored,decide_eq_true_eq.mpr hj,↓reduceIte,ite_eq_left hj] at hv
-    have he : 3*p.ℓ+(2+p.k+j)=(3*p.ℓ+(1+p.k))+(j+1) := by omega_using []
-    change LazyPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (3*p.ℓ+(2+p.k+j))))) _ at hv
+    have he : 2+p.k+j=(1+p.k)+(j+1) := by omega_using []
+    change LazyPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (2+p.k+j)))) _ at hv
     rwa [he,poly_addr] at hv
 
 theorem dot_count {p : Params} (hF : VFacts p) : p.ℓ+1=4∨p.ℓ+1=5∨p.ℓ+1=6∨p.ℓ+1=7∨p.ℓ+1=8 := by
@@ -511,11 +532,11 @@ structure RowMem (p : Params) (a : Ptr) (s : State) : Prop where
   readable : Covers [MontDot.family (pa s a) (p.ℓ+1)] (s.rd++s.wr)
 
 theorem rowMem_sampled {p : Params} (hF : VFacts p) {S i : Nat} {s : State} (hi : i<3)
-    (L : Lay S (vR p) (vW p) s) : RowMem p (tP p i) s := by
-  have ra : inB (vR p++vW p) (tP p i) (1024*(p.ℓ+1))=true := by
-    have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr;vlayd
+    (L : Lay S (vR p) (vF p) s) : RowMem p (tP p i) s := by
+  have ra : inB (vR p++vF p) (tP p i) (1024*(p.ℓ+1))=true := by
+    have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=full_eq p;vlayd
   exact ⟨show Reg.x26∈keptRegs by decide,L.nwp ra,L.disj (by
-    have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr;vlayd),L.cR ra⟩
+    have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=full_eq p;vlayd),L.cR ra⟩
 
 theorem dot_ready {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ s : State} (hp : vPre p S σ)
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} {a : Ptr}
@@ -925,9 +946,9 @@ theorem keyRow_optimized
     exact Verify.Optimized.dotAt_ok hF hp hr hs (rowMem_key hF hr (hs.vc.lay hF hp) hc)
       (rowAt_key hr hs (by rwa [← hx]) hc)
   · have hn : σ.gpr .x22 = 0 := by rw [← hx]; simpa using hn
-    refine WP.seq (WP.mono (Verify.Optimized.unpack_ok hP hF hp hr hi hri hs) fun t ⟨ht, hv⟩ => ?_)
-    refine WP.seq (WP.mono (Verify.Optimized.nttT_ok hF hp hr hi hri ht hv) fun t ⟨ht, hv⟩ => ?_)
-    exact Verify.Optimized.dotAt_ok hF hp hr ht (Verify.Optimized.rowMem_sampled hF hi (ht.vc.lay hF hp))
+    refine WP.seq (WP.mono (Verify.Optimized.unpack_ok hP hF hp hr hi hri hn hs) fun t ⟨ht, hv⟩ => ?_)
+    refine WP.seq (WP.mono (Verify.Optimized.nttT_ok hF hp hr hi hri hn ht hv) fun t ⟨ht, hv⟩ => ?_)
+    exact Verify.Optimized.dotAt_ok hF hp hr ht (Verify.Optimized.rowMem_sampled hF hi (ht.vc.layF hF hp hn))
       (ht.rowAt hr hri hn (he hn) hv)
 
 theorem row_optimized

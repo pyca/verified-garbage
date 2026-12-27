@@ -7,6 +7,14 @@
 vg_mldsa65_verify_prepared_matrix_core:
 	.option push
 	.option arch, +m, +c
+	lui a4, 0
+	addi a4, a4, 1952
+	add a4, a0, a4
+	lbu a5, 0(a4)
+	bnez a5, 20f
+	addi a0, zero, 0
+	j 21f
+20:
 	addi sp, sp, -16
 	sd ra, 8(sp)
 	lui a4, 0
@@ -20,6 +28,7 @@ vg_mldsa65_verify_prepared_matrix_core:
 	call {vg_mldsa65_verify_with_rows}
 	ld ra, 8(sp)
 	addi sp, sp, 16
+21:
 	ret
 	.p2align 6
 	.option pop

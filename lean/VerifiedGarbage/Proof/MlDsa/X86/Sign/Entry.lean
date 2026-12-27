@@ -171,7 +171,7 @@ theorem core_piece {n : String} {f : Prog isa} (hv : Verified X86.target f (core
   obtain r3 := (Lay.okW_iff.mp w3).1
   obtain r4 := (Lay.okW_iff.mp w4).1
   refine callPR_pieceK (lk := lkE p kf) (K := 96) (CA p K) [K, ⟨1, 0, 64⟩, ⟨2, 0, 32⟩]
-    [⟨3, 0, p.sigLen⟩, ⟨4, 0, 8 * kWords p⟩] (fun _ _ h => h.1) hv hsp hst (by simp [CA])
+    [⟨3, 0, p.sigLen⟩, ⟨4, 0, 8 * kWords p⟩] (fun _ _ h => h.1) ⟨hv.1, hv.2.1⟩ hsp hst (by simp [CA])
     (by simp [CA]) (by simp [CA, VG.Impl.MlDsa.X86.KeyGen.Arg.ok, oK, o1, o2, r3, r4]) (by simp [YE]) (by simp [YE])
     (by simp [oK, o1, o2]) (by simp [w3, w4]) tt (fun s₀ s hp h => h.ctx)
     (fun s₀ s e hp ha he => ?_) (fun s₀ s₀' s s' e e' hp hp' hq ha ha' he he' => ?_)
@@ -304,7 +304,7 @@ theorem prep_piece {n : String} {f : Prog isa} (hv : Verified X86.target f (Prep
   obtain w1 : (YE p p.skLen .encoded).okW (keyBuf p) = true := Lay.okW_iff.mpr ⟨r1, rfl⟩
   obtain w2 : (YE p p.skLen .encoded).okW (sc 0 (8 * prepareScratchWords)) = true := Lay.okW_iff.mpr ⟨r2, rfl⟩
   refine callPR_pieceK (lk := lkE p .encoded) (K := 96) (prepArgs p) [⟨0, 0, p.skLen⟩]
-    [keyBuf p, sc 0 (8 * prepareScratchWords)] (fun _ _ h => h.1) hv hsp hst (by simp [prepArgs])
+    [keyBuf p, sc 0 (8 * prepareScratchWords)] (fun _ _ h => h.1) ⟨hv.1, hv.2.1⟩ hsp hst (by simp [prepArgs])
     (by simp [prepArgs]) (by simp [prepArgs, VG.Impl.MlDsa.X86.KeyGen.Arg.ok, o0, r1, r2]) (by simp [YE]) (by simp [YE])
     (by simp [o0]) (by simp [w1, w2]) tt (fun s₀ s hp h => h)
     (fun s₀ s e hp ha he => ?_) (fun s₀ s₀' s s' e e' hp hp' hq ha ha' he he' => ?_)

@@ -238,7 +238,7 @@ theorem verifyPrepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [pkTr, H_length]; omega_using [hi]), Option.getD_some]
     rfl
   refine ⟨Proof.MlKem.X86.satState (satMemVM p) [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩,
-    ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩] [⟨0x10000, vScrLen p⟩, ⟨0x5004, 32⟩], ?_⟩
+    ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩] [⟨0x10000, vScrLen p .matrix⟩, ⟨0x5004, 32⟩], ?_⟩
   have a0 : ∀ τ : State, τ.mem = satMemVM p → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0 ∧ arg τ 3 = 0x2000 ∧ arg τ 4 = 0 ∧ arg τ 5 = 0x3000 ∧
         arg τ 6 = 0x10000 ∧ arg τ 7 = 0x8000 := by
@@ -249,9 +249,9 @@ theorem verifyPrepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p
     all_goals first | kernel_rfl | (revert hj; revert j; decide)
   obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7⟩ := a0 (Proof.MlKem.X86.satState (satMemVM p)
     [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩]
-    [⟨0x10000, vScrLen p⟩, ⟨0x5004, 32⟩]) rfl rfl
+    [⟨0x10000, vScrLen p .matrix⟩, ⟨0x5004, 32⟩]) rfl rfl
   have ag : argAddr (Proof.MlKem.X86.satState (satMemVM p) [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x2000, 0⟩,
-    ⟨0x2000, 0⟩, ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩] [⟨0x10000, vScrLen p⟩, ⟨0x5004, 32⟩]) 0 = 0x5004 := rfl
+    ⟨0x2000, 0⟩, ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩] [⟨0x10000, vScrLen p .matrix⟩, ⟨0x5004, 32⟩]) 0 = 0x5004 := rfl
   sig_pre [verifyMessageKContract, verifyMessageKSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   simp only [b0, b1, b2, b3, b4, b5, b6, b7, ag, show BitVec.setWidth 64 (0x200000 : BitVec 32) = 0x200000 from rfl,
     show BitVec.setWidth 64 (0x8000 : BitVec 32) = 0x8000 from rfl]
@@ -282,12 +282,12 @@ theorem signPrepared44_verified :
     (by native_taint_decide)
 
 theorem verify44_verified : Verified X86.target Impl.MlDsa.X86.Verify.verify44 (verifyContract mlDsa44 X86.abi 136) :=
-  VerifyEntry.entry_verified (.inl rfl) Verify.verifyCore44_verified (Verify.verify_nosp (by decide))
+  VerifyEntry.entry_verified (.inl rfl) Verify.verifyCore44_ok (Verify.verify_nosp (by decide))
     (by lit_decide) (by native_taint_decide)
 
 theorem verifyPrepared44_verified :
     Verified X86.target (verifyPreparedOf mlDsa44 "mldsa44") (matrixVerifyContract mlDsa44 X86.abi 136) :=
-  VerifyEntry.prepared_verified (.inl rfl) Verify.verifyCore44_verified (Verify.verify_nosp (by decide))
+  VerifyEntry.prepared_verified (.inl rfl) Verify.verifyCore44_ok (Verify.verify_nosp (by decide))
     (by lit_decide) (by native_taint_decide)
 
 theorem sign44Fn : SignFn mlDsa44 (plainKey mlDsa44.skLen) (signEntry mlDsa44 (Impl.MlDsa.X86.Sign.prepareName "mldsa44") (prep mlDsa44)
@@ -320,7 +320,7 @@ theorem verifyMessageCached44_verified :
     (by native_taint_decide) (verifyMessageCached_sat (List.mem_cons_self ..))
 
 theorem verifyMessagePrepared44_verified :
-    Verified X86.target (verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName "mldsa44") (verifyPreparedOf mlDsa44 "mldsa44") mlDsa44)
+    Verified X86.target (verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName "mldsa44") (verifyPreparedOf mlDsa44 "mldsa44") mlDsa44 .matrix)
       (matrixVerifyMessageContract mlDsa44 X86.abi 172) := by
   rw [matrixVerifyMessageContract_eq]
   exact verifyMessageCached_verified (publicKey_ok (List.mem_cons_self ..)) (fun h => h) verifyPrepared44Fn
@@ -341,12 +341,12 @@ theorem signPrepared65_verified :
     (by native_taint_decide)
 
 theorem verify65_verified : Verified X86.target Impl.MlDsa.X86.Verify.verify65 (verifyContract mlDsa65 X86.abi 136) :=
-  VerifyEntry.entry_verified (.inr (.inl rfl)) Verify.verifyCore65_verified (Verify.verify_nosp (by decide))
+  VerifyEntry.entry_verified (.inr (.inl rfl)) Verify.verifyCore65_ok (Verify.verify_nosp (by decide))
     (by lit_decide) (by native_taint_decide)
 
 theorem verifyPrepared65_verified :
     Verified X86.target (verifyPreparedOf mlDsa65 "mldsa65") (matrixVerifyContract mlDsa65 X86.abi 136) :=
-  VerifyEntry.prepared_verified (.inr (.inl rfl)) Verify.verifyCore65_verified (Verify.verify_nosp (by decide))
+  VerifyEntry.prepared_verified (.inr (.inl rfl)) Verify.verifyCore65_ok (Verify.verify_nosp (by decide))
     (by lit_decide) (by native_taint_decide)
 
 theorem sign65Fn : SignFn mlDsa65 (plainKey mlDsa65.skLen) (signEntry mlDsa65 (Impl.MlDsa.X86.Sign.prepareName "mldsa65") (prep mlDsa65)
@@ -379,7 +379,7 @@ theorem verifyMessageCached65_verified :
     (by native_taint_decide) (verifyMessageCached_sat (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
 
 theorem verifyMessagePrepared65_verified :
-    Verified X86.target (verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName "mldsa65") (verifyPreparedOf mlDsa65 "mldsa65") mlDsa65)
+    Verified X86.target (verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName "mldsa65") (verifyPreparedOf mlDsa65 "mldsa65") mlDsa65 .matrix)
       (matrixVerifyMessageContract mlDsa65 X86.abi 172) := by
   rw [matrixVerifyMessageContract_eq]
   exact verifyMessageCached_verified (publicKey_ok (List.mem_cons_of_mem _ (List.mem_cons_self ..))) (fun h => h) verifyPrepared65Fn
@@ -400,12 +400,12 @@ theorem signPrepared87_verified :
     (by native_taint_decide)
 
 theorem verify87_verified : Verified X86.target Impl.MlDsa.X86.Verify.verify87 (verifyContract mlDsa87 X86.abi 136) :=
-  VerifyEntry.entry_verified (.inr (.inr rfl)) Verify.verifyCore87_verified (Verify.verify_nosp (by decide))
+  VerifyEntry.entry_verified (.inr (.inr rfl)) Verify.verifyCore87_ok (Verify.verify_nosp (by decide))
     (by lit_decide) (by native_taint_decide)
 
 theorem verifyPrepared87_verified :
     Verified X86.target (verifyPreparedOf mlDsa87 "mldsa87") (matrixVerifyContract mlDsa87 X86.abi 136) :=
-  VerifyEntry.prepared_verified (.inr (.inr rfl)) Verify.verifyCore87_verified (Verify.verify_nosp (by decide))
+  VerifyEntry.prepared_verified (.inr (.inr rfl)) Verify.verifyCore87_ok (Verify.verify_nosp (by decide))
     (by lit_decide) (by native_taint_decide)
 
 theorem sign87Fn : SignFn mlDsa87 (plainKey mlDsa87.skLen) (signEntry mlDsa87 (Impl.MlDsa.X86.Sign.prepareName "mldsa87") (prep mlDsa87)
@@ -438,7 +438,7 @@ theorem verifyMessageCached87_verified :
     (by native_taint_decide) (verifyMessageCached_sat (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))
 
 theorem verifyMessagePrepared87_verified :
-    Verified X86.target (verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName "mldsa87") (verifyPreparedOf mlDsa87 "mldsa87") mlDsa87)
+    Verified X86.target (verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName "mldsa87") (verifyPreparedOf mlDsa87 "mldsa87") mlDsa87 .matrix)
       (matrixVerifyMessageContract mlDsa87 X86.abi 172) := by
   rw [matrixVerifyMessageContract_eq]
   exact verifyMessageCached_verified (publicKey_ok (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))) (fun h => h) verifyPrepared87Fn

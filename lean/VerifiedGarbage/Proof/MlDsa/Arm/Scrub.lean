@@ -270,8 +270,8 @@ theorem fwd_code {n : String} {c : Prog isa} (hc : CodeOk c 56) : CodeOk (Impl.C
 
 /-- `verify_message_cached`'s frames are those of its sponge and its callee's,
 and it makes no indirect call if its callee makes none. -/
-theorem verifyMessageCached_code {n : String} {c : Prog isa} (p : Params) (hc : CodeOk c 52) :
-    CodeOk (verifyMessageCached n c p) 56 := by
+theorem verifyMessageCached_code {n : String} {c : Prog isa} {kf : Impl.MlDsa.KeyForm} (p : Params) (hc : CodeOk c 52) :
+    CodeOk (verifyMessageCached n c p kf) 56 := by
   obtain hm : armStack (muHash (.slot Impl.MlDsa.Arm.Message.fRnd)) ≤ 56 ∧
       noIcall (muHash (.slot Impl.MlDsa.Arm.Message.fRnd)) = true := by lit_decide
   simp only [CodeOk, verifyMessageCached, Impl.MlDsa.Arm.Message.top, armStack, noIcall, hm.2, hc.2, Bool.and_self,
@@ -431,7 +431,7 @@ theorem verifyMessageCached_verified (n : String) :
     (Message.verifyMessageCached_sat (mem_params h3))
 
 theorem preparedVerifyMessage_verified (n : String) :
-    Verified Arm.target (verifyMessageCached n (Impl.MlDsa.Arm.Verify.verifyPrepared Impl.MlDsa.Arm.Verify.prims p) p)
+    Verified Arm.target (verifyMessageCached n (Impl.MlDsa.Arm.Verify.verifyPrepared Impl.MlDsa.Arm.Verify.prims p) p .matrix)
       (matrixVerifyMessageContract p Arm.abi 56) :=
   Verified.stack_le (by decide) (Message.preparedVerifyMessage_verified (Message.verifyPreparedFn h3) (mem_params h3))
     (Message.preparedVerifyMessage_sat (mem_params h3))
@@ -548,7 +548,7 @@ theorem verifyMessageCached : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.ver
 /-- `vg_<module>_verify_message_prepared_matrix`. -/
 theorem preparedVerifyMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.preparedVerifyMessage p module) (matrixVerifyMessageContract p Arm.abi 56) 32 :=
   verifiedScrubbedAll (api := matrixVerifyMessageApi p module name)
-    { code := Impl.MlDsa.Arm.Message.verifyMessageCached (Impl.MlDsa.Arm.Fn.verifyPreparedEntryName module) (Impl.MlDsa.Arm.Verify.verifyPrepared Impl.MlDsa.Arm.Verify.prims p) p
+    { code := Impl.MlDsa.Arm.Message.verifyMessageCached (Impl.MlDsa.Arm.Fn.verifyPreparedEntryName module) (Impl.MlDsa.Arm.Verify.verifyPrepared Impl.MlDsa.Arm.Verify.prims p) p .matrix
       verified := preparedVerifyMessage_verified h3 _ }
     (preparedVerifyMessageOut p _) (scrubSideF_of (verifyMessageCached_code p (verifyEntry_code h3 .matrix)) frameOk_56 _)
 

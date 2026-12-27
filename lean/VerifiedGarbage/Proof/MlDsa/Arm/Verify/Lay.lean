@@ -28,16 +28,19 @@ namespace VG.Proof.MlDsa.Arm.Verify
 open VG VG.Arm VG.Proof.MlKem.Arm
 open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn)
 open VG.Impl.MlDsa.Arm.Verify
-open VG.Spec.MlDsa (Params verifyScratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Impl.MlDsa (KeyForm verifyWords)
+open VG.Spec.MlDsa (Params mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
+
+variable {kf : KeyForm}
 
 /-! ## The parameter sets -/
 
-/-- The size of `scratch`, in bytes. -/
-abbrev scrLen (p : Params) : Nat := verifyScratchWords p * 8
+/-- The size of `scratch`, in bytes, for a key of the form `kf`. -/
+abbrev scrLen (p : Params) (kf : KeyForm) : Nat := verifyWords p kf * 8
 
 /-- What the proof uses of a parameter set. -/
-structure VFacts (p : Params) : Prop where
+structure VFacts (p : Params) (kf : KeyForm) : Prop where
   k : 4 ≤ p.k ∧ p.k ≤ 8
   l : 4 ≤ p.ℓ ∧ p.ℓ ≤ 7
   kl : p.k * p.ℓ ≤ 56
@@ -49,7 +52,8 @@ structure VFacts (p : Params) : Prop where
   om : 55 ≤ p.ω ∧ p.ω ≤ 80
   w1 : p.k * w1Len p ≤ 1024 ∧ 0 < p.k * w1Len p ∧ encodable (BitVec.ofNat 32 (p.k * w1Len p)) = true
   w1l : w1Len p = 128 ∨ (w1Len p = 192 ∧ p.k ≤ 5)
-  scr : 8192 + 1024 * (20 + p.ℓ) ≤ scrLen p ∧ scrLen p < 2 ^ 32
+  scr : 8192 + 1024 * 19 ≤ scrLen p kf ∧ scrLen p kf < 2 ^ 32
+  scrE : kf = .encoded → 8192 + 1024 * (20 + p.ℓ) ≤ scrLen p kf
   hp : (p.ω, p.k) ∈ Proof.MlDsa.hintParams
   bu : (p.γ₁ - 1, p.γ₁) ∈ Proof.MlDsa.bitPackParams ∧ lenZ p = 32 * Spec.MlDsa.bitlen (p.γ₁ - 1 + p.γ₁) ∧
     p.γ₁ < 2 ^ 32
@@ -59,10 +63,10 @@ structure VFacts (p : Params) : Prop where
   nb : p.γ₁ - p.β < 2 ^ 32 ∧ 0 < p.γ₁ - p.β
   g1 : p.γ₁ ∈ Proof.MlDsa.Verify.gamma1s
 
-theorem vfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : VFacts p := by
-  rcases hp with rfl | rfl | rfl <;>
+theorem vfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : VFacts p kf := by
+  rcases hp with rfl | rfl | rfl <;> cases kf <;>
     exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
-      by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+      by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
 /-! ## The precondition -/
 
@@ -87,44 +91,46 @@ def cacheRdV (p : Params) (σ : State) : List Region := if stackArg σ 0 = 0 the
 
 /-- The precondition of `vg_mldsa*_verify_with_cache(pk = r0, mu = r1, sig = r2,
 scratch = r3, cache = [sp])` with `STK` bytes of stack: `verifyContract`'s, and
-`cache` 0 or the rows of a matrix key of `pk`, apart from `scratch` and the stack. -/
-structure VPre (p : Params) (STK : Nat) (σ : State) : Prop where
+`cache` 0, for an encoded key alone, or the rows of a matrix key of `pk`, apart from
+`scratch` and the stack. -/
+structure VPre (p : Params) (kf : KeyForm) (STK : Nat) (σ : State) : Prop where
   stk : STK ≤ σ.sp.toNat
   rd : σ.rd = [regA (vPk σ) p.pkLen, regA (vMu σ) 64, regA (vSg σ) p.sigLen, ⟨stackArgAddr σ 0, 4⟩] ++
     cacheRdV p σ
-  wr : σ.wr = [regA (vScr σ) (scrLen p)]
-  d_pc : (regA (vPk σ) p.pkLen).Disjoint (regA (vScr σ) (scrLen p))
-  d_mc : (regA (vMu σ) 64).Disjoint (regA (vScr σ) (scrLen p))
-  d_sc : (regA (vSg σ) p.sigLen).Disjoint (regA (vScr σ) (scrLen p))
+  wr : σ.wr = [regA (vScr σ) (scrLen p kf)]
+  d_pc : (regA (vPk σ) p.pkLen).Disjoint (regA (vScr σ) (scrLen p kf))
+  d_mc : (regA (vMu σ) 64).Disjoint (regA (vScr σ) (scrLen p kf))
+  d_sc : (regA (vSg σ) p.sigLen).Disjoint (regA (vScr σ) (scrLen p kf))
   b_p : (below σ STK).Disjoint (regA (vPk σ) p.pkLen)
   b_m : (below σ STK).Disjoint (regA (vMu σ) 64)
   b_s : (below σ STK).Disjoint (regA (vSg σ) p.sigLen)
-  b_c : (below σ STK).Disjoint (regA (vScr σ) (scrLen p))
+  b_c : (below σ STK).Disjoint (regA (vScr σ) (scrLen p kf))
   f_p : (vPk σ).toNat + p.pkLen ≤ 2 ^ 32
   f_m : (vMu σ).toNat + 64 ≤ 2 ^ 32
   f_s : (vSg σ).toNat + p.sigLen ≤ 2 ^ 32
-  f_c : (vScr σ).toNat + scrLen p ≤ 2 ^ 32
+  f_c : (vScr σ).toNat + scrLen p kf ≤ 2 ^ 32
   spA : σ.sp.toNat + 4 ≤ 2 ^ 32
-  d_ac : (⟨stackArgAddr σ 0, 4⟩ : Region).Disjoint (regA (vScr σ) (scrLen p))
-  cache : stackArg σ 0 ≠ 0 → (cacheRV p σ).Disjoint (regA (vScr σ) (scrLen p)) ∧
+  d_ac : (⟨stackArgAddr σ 0, 4⟩ : Region).Disjoint (regA (vScr σ) (scrLen p kf))
+  cache : stackArg σ 0 ≠ 0 → (cacheRV p σ).Disjoint (regA (vScr σ) (scrLen p kf)) ∧
     (below σ STK).Disjoint (cacheRV p σ) ∧ (stackArg σ 0).toNat + rowB p ≤ 2 ^ 32 ∧
     Spec.MlDsa.MatrixRows p (Spec.MlDsa.pkDecode p (bytesAt σ.mem (State.addr (vPk σ)) p.pkLen)).1
       (Spec.MlDsa.preparedPublicPolys p (bytesAt σ.mem (State.addr (vPk σ)) p.pkLen)) σ.mem (State.addr (stackArg σ 0))
+  enc : stackArg σ 0 = 0 → kf = .encoded
 
 /-! ## The buffers -/
 
 /-- `scratch` (0), the stack (1), `pk` (2), `mu` (3) and `sig` (4). -/
-def vlay (p : Params) (STK : Nat) (σ : State) : Lay :=
+def vlay (p : Params) (kf : KeyForm) (STK : Nat) (σ : State) : Lay :=
   ⟨fun i => [vScr σ, σ.sp - BitVec.ofNat 32 STK, vPk σ, vMu σ, vSg σ].getD i 0,
-    [scrLen p, STK, p.pkLen, 64, p.sigLen]⟩
+    [scrLen p kf, STK, p.pkLen, 64, p.sigLen]⟩
 
-theorem vlay_sizes (p : Params) (STK : Nat) (σ : State) :
-    (vlay p STK σ).sizes = [scrLen p, STK, p.pkLen, 64, p.sigLen] := rfl
+theorem vlay_sizes (p : Params) (kf : KeyForm) (STK : Nat) (σ : State) :
+    (vlay p kf STK σ).sizes = [scrLen p kf, STK, p.pkLen, 64, p.sigLen] := rfl
 
 /-- The buffers written: `scratch` and the stack. -/
 abbrev vWb : List Nat := [0, 1]
 
-theorem vlay_ok {p : Params} {STK : Nat} {σ : State} (hp : VPre p STK σ) : OkW (vlay p STK σ) vWb := by
+theorem vlay_ok {p : Params} {STK : Nat} {σ : State} (hp : VPre p kf STK σ) : OkW (vlay p kf STK σ) vWb := by
   have es : (⟨State.addr (σ.sp - BitVec.ofNat 32 STK), STK⟩ : Region) = below σ STK := by
     rw [addr_sub hp.stk]
   refine ⟨fun i hi => ?_, fun i hi j hj hij hw => ?_⟩
@@ -166,6 +172,7 @@ macro_rules
                        have := ($hF).k; have := ($hF).l; have := ($hF).kl; have := ($hF).scr; have := ($hF).pk
                        have := ($hF).sig; have := ($hF).hint; have := ($hF).ct; have := ($hF).lz; have := ($hF).om
                        have := ($hF).w1; have := ($hF).w1l
+                       try have := ($hF).scrE (by with_reducible assumption)
                        try dsimp only [$ls,*]
                        try dsimp only [sepB, sepAll, VG.Proof.MlDsa.Arm.KeyGen.inB, tri, ix, sc, pS, pH, pZ, pC, pT, pT2, pW, pW1, pA, pR, oP, oSS, oSB, oB, oCT]
                        set_option linter.unusedSimpArgs false in

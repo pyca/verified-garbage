@@ -421,7 +421,7 @@ theorem signRegsL {L : Lay} (hE : oE (signWords p key) = L.E) {g : Reg → BitVe
 /-- Two runs of the call of the signing function on `μ`. -/
 theorem signCall_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
     RelCT isa (Two (signI p key) fun L m t => SOk p key L m ∧ MuOk L m t ∧ SyOk N L t)
-      (callK n c (signArgs p key) .r9 p.skLen key (callFlag key)) fun _ _ => True := by
+      (callK n c (signArgs p key) .r9 p.skLen key (callFlag .r9 key)) fun _ _ => True := by
   refine callK_tr (flagCall_flag key) (Z := fun f => key = .matrix → f ≠ 0) (k := Sign.signKN p 192 N) (signArgs_ok hp key) (by decide) (by decide) (signArgs_flag p key)
     (fun _ _ _ ⟨⟨_, _, _, _, h, _⟩, _⟩ => by rw [← h]; rfl) (fun _ _ _ h => h.2) hS.ok hS.ct
     (fun L m => [⟨L.key, keyUse p p.skLen (keyFlag p.skLen key m L.key)⟩, ⟨L.MU, 64⟩, ⟨L.rnd, 32⟩]) 
@@ -523,7 +523,7 @@ theorem slay_eq {s₁ s₂ : State} (h₁ : SPre p key s₁) (h₂ : SPre p key 
 /-- The body of the frame. -/
 theorem signBody_tr (hK : SpOk S) {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
     RelCT isa (Two (signI p key) fun L m t => SOk p key L m ∧ SyOk N L t)
-      (.seq (muHash S (signWords p key) (.slotOff fKey 64)) (callK n c (signArgs p key) .r9 p.skLen key (callFlag key))) fun _ _ => True := by
+      (.seq (muHash S (signWords p key) (.slotOff fKey 64)) (callK n c (signArgs p key) .r9 p.skLen key (callFlag .r9 key))) fun _ _ => True := by
   have hE := oE_lt hp key
   have mh := muHash_tr hK (I := signI p key) (Φ := fun L m t => SOk p key L m ∧ SyOk N L t) hE
     (fun _ _ _ h => (h.1.facts hp).e)

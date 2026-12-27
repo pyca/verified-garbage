@@ -67,7 +67,7 @@ def fSig : Nat := 968
 def fScr : Nat := 976
 /-- The two bytes of the formatted message. -/
 def oHdr : Nat := 984
-/-- The working space of the signing function on `μ`, after the 1 KiB: its size depends on the form of the key. -/
+/-- The working space of the function on `μ`, after the 1 KiB: its size depends on the form of the key. -/
 def oFn : Nat := 1024
 
 /-! ## Entry and exit -/

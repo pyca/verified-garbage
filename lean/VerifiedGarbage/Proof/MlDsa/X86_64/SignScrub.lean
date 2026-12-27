@@ -234,17 +234,17 @@ theorem shared_inames {a : Nat} {ns : List String} {b : String} {c : Prog isa} :
   simp only [Impl.MlDsa.X86_64.Sign.signVia, UpperLock.inames, List.nil_append]
 
 theorem callFlag_ins {k : Nat} {n : String} {c : Prog isa} (key : KeyForm) (hc : c.allInstrs (Ins k) = true) :
-    (Impl.MlDsa.X86_64.callFlag key n c).allInstrs (Ins k) = true := by
+    (Impl.MlDsa.X86_64.callFlag .r9 key n c).allInstrs (Ins k) = true := by
   cases key
   · exact hc
   · simp only [Impl.MlDsa.X86_64.callFlag, Code.allInstrs, hc, Bool.true_and]; rfl
 
 theorem callFlag_inames {n : String} {c : Prog isa} (key : KeyForm) :
-    UpperLock.inames (Impl.MlDsa.X86_64.callFlag key n c) = UpperLock.inames c := by
+    UpperLock.inames (Impl.MlDsa.X86_64.callFlag .r9 key n c) = UpperLock.inames c := by
   cases key <;> simp only [Impl.MlDsa.X86_64.callFlag, UpperLock.inames, List.nil_append, List.append_nil]
 
 theorem callFlag_depth {n : String} {c : Prog isa} (key : KeyForm) :
-    (Impl.MlDsa.X86_64.callFlag key n c).x86_64Depth = c.x86_64Depth + 8 := by
+    (Impl.MlDsa.X86_64.callFlag .r9 key n c).x86_64Depth = c.x86_64Depth + 8 := by
   cases key <;> simp only [Impl.MlDsa.X86_64.callFlag, Code.x86_64Depth, Nat.zero_max, Nat.max_zero]
 
 theorem entry_ins {k : Nat} {n : String} {c : Prog isa} {key : KeyForm} {p : Spec.MlDsa.Params} (hc : c.allInstrs (Ins k) = true) :

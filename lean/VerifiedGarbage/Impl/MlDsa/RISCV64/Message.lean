@@ -46,7 +46,7 @@ namespace VG.Impl.MlDsa.RISCV64.Message
 
 open VG.RISCV64
 open VG.Spec.MlDsa (Params)
-open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa (KeyForm signWords verifyWords)
 open VG.Impl.Sha3.RISCV64.Pieces (Piece hash)
 open VG.Impl.Sha3.RISCV64.Stream (mov)
 open VG.Impl.Ed25519.RISCV64.Whole (saveRegs restoreRegs)
@@ -113,10 +113,10 @@ def cachedMs : List (Reg × Reg) :=
   [(.s9, .a0), (.s1, .a1), (.s2, .a2), (.s3, .a3), (.s4, .a4), (.s5, .a5), (.s6, .a7), (.s7, .a6),
     (.s8, .t2)]
 
-/-- `vg_mldsa*_verify_message_cached` for the parameter set `p`, calling the
-verification function on `μ` `f`, named `n`. -/
-def verifyMessageCached (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top <| .seq (.block (enter .a6 (Spec.MlDsa.verifyScratchWords p) signRegs cachedMs)) <| .seq (muHash ⟨.s6, 0, .imm 64⟩) <|
+/-- `vg_mldsa*_verify_message_cached` for the parameter set `p`, with a key of the form
+`key`, calling the verification function on `μ` `f`, named `n`. -/
+def verifyMessageCached (n : String) (f : Prog isa) (p : Params) (key : KeyForm := .encoded) : Prog isa :=
+  top <| .seq (.block (enter .a6 (verifyWords p key) signRegs cachedMs)) <| .seq (muHash ⟨.s6, 0, .imm 64⟩) <|
   .seq (.seq (.block [mov .a0 .s9, .addi .a1 .s8 oMU, mov .a2 .s5, mov .a3 .s7]) (.call n f))
     (.block (restoreRegs .s8 oSV signRegs))
 

@@ -1,8 +1,10 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Flag
 public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.MatrixKey
+import VerifiedGarbage.Proof.MlDsa.RowsContract
 import VerifiedGarbage.Proof.MlKem.X86_64.Bytes
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.Contract
@@ -15,7 +17,7 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Round
 
 The precondition of the shared contract `verifyContract p X86_64.abi 32`,
 spelled out (`VPre`); the layout of the function's buffers (`pk`, `mu`, `sig`
-read in `r14`, `r12`, `r13`; `scratch` written, in `rbx`: `vR p`, `vW p`);
+read in `r14`, `r12`, `r13`; `scratch` written, in `rbx`: `vR p`, `vW p mk`);
 what holds throughout (`T`: the permissions and stack pointer of entry, the
 pointers, the caller's callee-saved registers saved in `scratch`, the return
 address and the inputs); the prologue and the epilogue.
@@ -31,11 +33,34 @@ open VG.Proof.MlKem.X86_64
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
+variable {mk : Bool}
+
 /-- The parameter sets. -/
 def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
 
 /-- The size of `scratch` in bytes. -/
 abbrev scrLen (p : Params) : Nat := verifyScratchWords p * 8
+
+/-- What verification uses of `scratch` besides the entries of `Â` that it samples, which come after it,
+with their samplers' working space. -/
+abbrev wsLen : Nat := 1024 * 27
+
+/-- What verification uses of `scratch`, with (`mk`) or without the rows of a matrix key. -/
+abbrev scL (p : Params) (mk : Bool) : Nat := if mk then wsLen else scrLen p
+
+/-- The bytes of `scratch` that the caller of an entry for a key of the form `k` gives. -/
+abbrev scrE (p : Params) (k : Impl.MlDsa.KeyForm) : Nat := VG.Impl.MlDsa.verifyWords p k * 8
+
+/-- What the function uses of `scratch`, with the flag `f`, is what its caller gives. -/
+theorem scL_le {p : Params} {k : Impl.MlDsa.KeyForm} {f : BitVec 64} (hz : k = .matrix → f ≠ 0) :
+    scL p (f != 0) ≤ scrE p k := by
+  cases k
+  · show (if (f != 0) = true then wsLen else scrLen p) ≤ scrLen p
+    split
+    · simp only [wsLen, scrLen, verifyScratchWords]; omega_using []
+    · exact Nat.le_refl _
+  · rw [scL, ite_eq_left (by simpa using hz rfl)]
+    simp only [wsLen, scrE]; omega_using [verifyWords_ge p]
 
 /-- The length of the key at `rdi`: the encoded key, or, if the flag `r8` is
 set, a matrix key (`MatrixPublicKey`), which begins with it. -/
@@ -46,26 +71,28 @@ theorem pkLen_le_pkL (p : Params) (σ : State) : p.pkLen ≤ pkL p σ := by
 
 /-- The precondition of `vg_mldsa*_verify_with_cache(pk = rdi, mu = rsi, sig = rdx,
 scratch = rcx, matrix = r8)`: that of `verifyContract p X86_64.abi 32`, with a
-matrix key at `pk`, which has its rows, if `matrix ≠ 0`. -/
-structure VPre (p : Params) (σ : State) : Prop where
+matrix key at `pk`, which has its rows, if `matrix ≠ 0` (`mk`); `scratch` then need not have room for the
+entries of `Â` (`scL`). -/
+structure VPre (p : Params) (mk : Bool) (σ : State) : Prop where
+  fl : σ.gpr .r8 = 0 ↔ mk = false
   sp : 32 ≤ (σ.gpr .rsp).toNat
   rd : σ.rd = [⟨σ.gpr .rdi, pkL p σ⟩, ⟨σ.gpr .rsi, 64⟩, ⟨σ.gpr .rdx, p.sigLen⟩]
-  wr : σ.wr = [⟨σ.gpr .rcx, scrLen p⟩]
-  d1 : Region.Disjoint ⟨σ.gpr .rdi, pkL p σ⟩ ⟨σ.gpr .rcx, scrLen p⟩
-  d2 : Region.Disjoint ⟨σ.gpr .rsi, 64⟩ ⟨σ.gpr .rcx, scrLen p⟩
-  d3 : Region.Disjoint ⟨σ.gpr .rdx, p.sigLen⟩ ⟨σ.gpr .rcx, scrLen p⟩
+  wr : σ.wr = [⟨σ.gpr .rcx, scL p mk⟩]
+  d1 : Region.Disjoint ⟨σ.gpr .rdi, pkL p σ⟩ ⟨σ.gpr .rcx, scL p mk⟩
+  d2 : Region.Disjoint ⟨σ.gpr .rsi, 64⟩ ⟨σ.gpr .rcx, scL p mk⟩
+  d3 : Region.Disjoint ⟨σ.gpr .rdx, p.sigLen⟩ ⟨σ.gpr .rcx, scL p mk⟩
   r1 : Region.Disjoint ⟨σ.gpr .rsp, 8⟩ ⟨σ.gpr .rdi, pkL p σ⟩
   r2 : Region.Disjoint ⟨σ.gpr .rsp, 8⟩ ⟨σ.gpr .rsi, 64⟩
   r3 : Region.Disjoint ⟨σ.gpr .rsp, 8⟩ ⟨σ.gpr .rdx, p.sigLen⟩
-  r4 : Region.Disjoint ⟨σ.gpr .rsp, 8⟩ ⟨σ.gpr .rcx, scrLen p⟩
+  r4 : Region.Disjoint ⟨σ.gpr .rsp, 8⟩ ⟨σ.gpr .rcx, scL p mk⟩
   k1 : (below (σ.gpr .rsp) 32).Disjoint ⟨σ.gpr .rdi, pkL p σ⟩
   k2 : (below (σ.gpr .rsp) 32).Disjoint ⟨σ.gpr .rsi, 64⟩
   k3 : (below (σ.gpr .rsp) 32).Disjoint ⟨σ.gpr .rdx, p.sigLen⟩
-  k4 : (below (σ.gpr .rsp) 32).Disjoint ⟨σ.gpr .rcx, scrLen p⟩
+  k4 : (below (σ.gpr .rsp) 32).Disjoint ⟨σ.gpr .rcx, scL p mk⟩
   n1 : (σ.gpr .rdi).toNat + pkL p σ ≤ 2 ^ 64
   n2 : (σ.gpr .rsi).toNat + 64 ≤ 2 ^ 64
   n3 : (σ.gpr .rdx).toNat + p.sigLen ≤ 2 ^ 64
-  n4 : (σ.gpr .rcx).toNat + scrLen p ≤ 2 ^ 64
+  n4 : (σ.gpr .rcx).toNat + scL p mk ≤ 2 ^ 64
   rows : σ.gpr .r8 ≠ 0 → MatrixRows p (pkDecode p (bytesAt σ.mem (σ.gpr .rdi) p.pkLen)).1
     (preparedPublicPolys p (bytesAt σ.mem (σ.gpr .rdi) p.pkLen)) σ.mem
     (σ.gpr .rdi + BitVec.ofNat 64 (matrixKeyRows p.pkLen))
@@ -77,20 +104,22 @@ abbrev vSig (p : Params) (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdx
 
 /-- The contract the proof is written against. -/
 def verifyK (p : Params) : Contract isa where
-  pre := VPre p
+  pre σ := VPre p (σ.gpr .r8 != 0) σ
   post σ s := let v := fun b => verifyMu p b (vPk p σ) (vMu σ) (vSig p σ)
     (res s = 1 ∧ ∃ b, v b = some true) ∨ (res s = 0 ∧ v minBounds ≠ some true)
   pub σ₁ σ₂ := σ₁.gpr .rdi = σ₂.gpr .rdi ∧ σ₁.gpr .rsi = σ₂.gpr .rsi ∧ σ₁.gpr .rdx = σ₂.gpr .rdx ∧
     σ₁.gpr .rcx = σ₂.gpr .rcx ∧ σ₁.gpr .rsp = σ₂.gpr .rsp ∧ vPk p σ₁ = vPk p σ₂ ∧ vMu σ₁ = vMu σ₂ ∧
     vSig p σ₁ = vSig p σ₂ ∧ σ₁.gpr .r8 = σ₂.gpr .r8
 
+theorem VPre.mk0 {p : Params} {σ : State} (h : VPre p mk σ) (h8 : σ.gpr .r8 = 0) : mk = false := h.fl.mp h8
+
 /-! ## The layout -/
 
 /-- `pk`, `mu` and `sig`. -/
 abbrev vR (p : Params) : List (Reg × Nat) := [(.r14, p.pkLen), (.r12, 64), (.r13, p.sigLen)]
 /-- `scratch`. -/
-abbrev vW (p : Params) : List (Reg × Nat) := [(.rbx, scrLen p)]
-abbrev vB (p : Params) : List (Reg × Nat) := vR p ++ vW p
+abbrev vW (p : Params) (mk : Bool) : List (Reg × Nat) := [(.rbx, scL p mk)]
+abbrev vB (p : Params) (mk : Bool) : List (Reg × Nat) := vR p ++ vW p mk
 
 /-- The register saved at `scratch + 840 + 8k`. -/
 abbrev savedReg (k : Nat) : Reg := savedRegs.getD k .rbx
@@ -116,13 +145,13 @@ structure T (p : Params) (σ s : State) : Prop where
   /-- Memory changed only where the function may write: `scratch` and its stack. -/
   fr : Frame (σ.wr ++ [below (σ.gpr .rsp) 32]) σ.mem s.mem
 
-theorem vB_small {p : Params} (hp : p ∈ params) : ∀ b ∈ vB p, b.2 < 2 ^ 31 := by
-  revert p; decide
+theorem vB_small {p : Params} (hp : p ∈ params) : ∀ b ∈ vB p mk, b.2 < 2 ^ 31 := by
+  revert p mk; decide
 
 /-- The layout with the first `L` bytes of the key at `r14`. -/
 theorem T.layL {p : Params} {L : Nat} {σ s : State} (hL : L ≤ pkL p σ)
-    (hsm : ∀ b ∈ [(Reg.r14, L), (.r12, 64), (.r13, p.sigLen)] ++ vW p, b.2 < 2 ^ 31) (hv : VPre p σ) (h : T p σ s) :
-    Lay [(.r14, L), (.r12, 64), (.r13, p.sigLen)] (vW p) s := by
+    (hsm : ∀ b ∈ [(Reg.r14, L), (.r12, 64), (.r13, p.sigLen)] ++ vW p mk, b.2 < 2 ^ 31) (hv : VPre p mk σ) (h : T p σ s) :
+    Lay [(.r14, L), (.r12, 64), (.r13, p.sigLen)] (vW p mk) s := by
   have hsub : Region.Sub ⟨σ.gpr .rdi, L⟩ ⟨σ.gpr .rdi, pkL p σ⟩ := Region.sub_prefix hL
   have hd1 := hv.d1.sub_left hsub
   have hk1 := hv.k1.sub_right hsub
@@ -152,7 +181,7 @@ theorem T.layL {p : Params} {L : Nat} {σ s : State} (hL : L ≤ pkL p σ)
         simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]; exact hL⟩
     · exact mem ⟨σ.gpr .rsi, 64⟩ (by rw [hv.rd]; simp)
     · exact mem ⟨σ.gpr .rdx, p.sigLen⟩ (by rw [hv.rd]; simp)
-    · exact mem ⟨σ.gpr .rcx, scrLen p⟩ (by rw [hv.wr]; simp)
+    · exact mem ⟨σ.gpr .rcx, scL p mk⟩ (by rw [hv.wr]; simp)
   · intro b hb
     simp only [vW, List.mem_singleton] at hb
     subst hb
@@ -165,20 +194,20 @@ theorem T.layL {p : Params} {L : Nat} {σ s : State} (hL : L ≤ pkL p σ)
     simp only [vW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
     rcases hb with rfl | rfl | rfl | rfl <;> simp only [bases, List.mem_cons, true_or, or_true]
 
-theorem T.lay {p : Params} (hp : p ∈ params) {σ s : State} (hv : VPre p σ) (h : T p σ s) : Lay (vR p) (vW p) s :=
+theorem T.lay {p : Params} (hp : p ∈ params) {σ s : State} (hv : VPre p mk σ) (h : T p σ s) : Lay (vR p) (vW p mk) s :=
   T.layL (pkLen_le_pkL p σ) (vB_small hp) hv h
 
 /-- A piece that writes `ws` keeps `T`: the saved registers, the inputs, and
 the regions written within the layout. -/
-def tChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  (List.range 6).all (fun k => keepB (vB p) ws (sc (oSV + 8 * k)) 8) && ws.all (fun w => inB (vB p) w.1 w.2) &&
-    keepB (vB p) ws (.r14, 0) p.pkLen && keepB (vB p) ws (.r12, 0) 64 && keepB (vB p) ws (.r13, 0) p.sigLen &&
-    keepB (vB p) ws (sc oFL) 8 && ws.all (fun w => inB (vW p) w.1 w.2)
+def tChk (p : Params) (mk : Bool) (ws : List (Ptr × Nat)) : Bool :=
+  (List.range 6).all (fun k => keepB (vB p mk) ws (sc (oSV + 8 * k)) 8) && ws.all (fun w => inB (vB p mk) w.1 w.2) &&
+    keepB (vB p mk) ws (.r14, 0) p.pkLen && keepB (vB p mk) ws (.r12, 0) 64 && keepB (vB p mk) ws (.r13, 0) p.sigLen &&
+    keepB (vB p mk) ws (sc oFL) 8 && ws.all (fun w => inB (vW p mk) w.1 w.2)
 
-theorem tChk_nil : ∀ p ∈ params, tChk p [] = true := by decide
+theorem tChk_nil : ∀ p ∈ params, ∀ mk : Bool, tChk p mk [] = true := by decide
 
-theorem T.step {p : Params} (hp : p ∈ params) {σ s s' : State} (hv : VPre p σ) (h : T p σ s)
-    {ws : List (Ptr × Nat)} (hP : PPostB s s' ws) (hc : tChk p ws = true) : T p σ s' := by
+theorem T.step {p : Params} (hp : p ∈ params) {σ s s' : State} (hv : VPre p mk σ) (h : T p σ s)
+    {ws : List (Ptr × Nat)} (hP : PPostB s s' ws) (hc : tChk p mk ws = true) : T p σ s' := by
   have L := h.lay hp hv
   simp only [tChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
   obtain ⟨⟨⟨⟨⟨⟨hsv, hin⟩, hpk⟩, hmu⟩, hsig⟩, hfl⟩, hww⟩ := hc
@@ -232,16 +261,16 @@ theorem pro_eq : proF = [.store (at_ .rcx 840) .rbx, .store (at_ .rcx 848) .r14,
     .mov .r14 (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx), .mov32 .r15 (.imm 1),
     .store (at_ .rcx 888) .r8] := rfl
 
-theorem scr_big {p : Params} (hp : p ∈ params) : 896 ≤ scrLen p := by revert p; decide
+theorem scr_big {p : Params} (hp : p ∈ params) : 896 ≤ scL p mk := by revert p mk; decide
 
-theorem pro_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) :
+theorem pro_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p mk σ) :
     WP isa (.block proF) σ fun s => T p σ s ∧ s.gpr .r15 = flag True := by
-  have hb := scr_big hp
-  have hS : ⟨σ.gpr .rcx, scrLen p⟩ ∈ σ.wr := by rw [hv.wr]; simp
-  have hsl : scrLen p < 2 ^ 64 := by have := vB_small hp (.rbx, scrLen p) (by simp); simp only at this; omega_using [this]
-  have c : ∀ o, o + 8 ≤ scrLen p → (⟨σ.gpr .rcx, scrLen p⟩ : Region).Contains (σ.gpr .rcx + BitVec.ofNat 64 o) 8 :=
+  have hb := scr_big (mk := mk) hp
+  have hS : ⟨σ.gpr .rcx, scL p mk⟩ ∈ σ.wr := by rw [hv.wr]; simp
+  have hsl : scL p mk < 2 ^ 64 := by exact Nat.lt_trans (vB_small (mk := mk) hp (.rbx, scL p mk) (by simp)) (by decide)
+  have c : ∀ o, o + 8 ≤ scL p mk → (⟨σ.gpr .rcx, scL p mk⟩ : Region).Contains (σ.gpr .rcx + BitVec.ofNat 64 o) 8 :=
     fun o ho => contains_offset' ho hsl
-  have w : ∀ o, o + 8 ≤ scrLen p → InRegions σ.wr (σ.gpr .rcx + BitVec.ofNat 64 o) 8 := fun o ho => ⟨_, hS, c o ho⟩
+  have w : ∀ o, o + 8 ≤ scL p mk → InRegions σ.wr (σ.gpr .rcx + BitVec.ofNat 64 o) 8 := fun o ho => ⟨_, hS, c o ho⟩
   have w0 := w 840 (by omega_using [hb]); have w1 := w 848 (by omega_using [hb]); have w2 := w 856 (by omega_using [hb])
   have w3 := w 864 (by omega_using [hb]); have w4 := w 872 (by omega_using [hb]); have w5 := w 880 (by omega_using [hb])
   have w6 := w 888 (by omega_using [hb])
@@ -254,7 +283,7 @@ theorem pro_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) :
     s.gpr .rbx = σ.gpr .rcx ∧ s.gpr .r14 = σ.gpr .rdi ∧ s.gpr .r12 = σ.gpr .rsi ∧ s.gpr .r13 = σ.gpr .rdx ∧
     s.gpr .r15 = 1)
     (by xrun [w0, w1, w2, w3, w4, w5, w6]) (by decide)) fun s ⟨⟨hm, hbx, h14, h12, h13, h15⟩, k⟩ => ⟨?_, h15⟩
-  have hf : Frame [⟨σ.gpr .rcx, scrLen p⟩] σ.mem s.mem := by
+  have hf : Frame [⟨σ.gpr .rcx, scL p mk⟩] σ.mem s.mem := by
     rw [hm]
     exact ((((((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 840 (by omega_using [hb]))).writeW
       (List.mem_singleton_self _) _ (c 848 (by omega_using [hb]))).writeW (List.mem_singleton_self _) _ (c 856 (by omega_using [hb]))).writeW
@@ -285,14 +314,14 @@ theorem epi_eq : epi = [.mov32 .rax (.reg .r15), .mov .r15 (.mem (at_ .rbx 880))
     .mov .r13 (.mem (at_ .rbx 864)), .mov .r12 (.mem (at_ .rbx 856)), .mov .r14 (.mem (at_ .rbx 848)),
     .mov .rbx (.mem (at_ .rbx 840))] := rfl
 
-theorem saved_in {p : Params} (hp : p ∈ params) : ∀ k < 6, inB (vB p) (sc (oSV + 8 * k)) 8 = true := by
-  revert p; decide
+theorem saved_in {p : Params} (hp : p ∈ params) : ∀ k < 6, inB (vB p mk) (sc (oSV + 8 * k)) 8 = true := by
+  revert p mk; decide
 
-theorem epi_ok {p : Params} (hp : p ∈ params) {σ s : State} (hv : VPre p σ) (h : T p σ s) :
+theorem epi_ok {p : Params} (hp : p ∈ params) {σ s : State} (hv : VPre p mk σ) (h : T p σ s) :
     WP isa (.block epi) s fun s' => res s' = (s.gpr .r15).setWidth 32 ∧ gprPreserved σ s' := by
   have L := h.lay hp hv
   have hin : ∀ k < 6, InRegions (s.rd ++ s.wr) (pa s (sc (oSV + 8 * k))) 8 := by
-    have hk : ∀ k < 6, inB (vB p) (sc (oSV + 8 * k)) 8 = true := saved_in hp
+    have hk : ∀ k < 6, inB (vB p mk) (sc (oSV + 8 * k)) 8 = true := saved_in hp
     exact fun k hkk => L.inR (hk k hkk)
   have e : ∀ k < 6, s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 (840 + 8 * k)) 64 = σ.gpr (savedReg k) :=
     fun k hk => h.saved k hk

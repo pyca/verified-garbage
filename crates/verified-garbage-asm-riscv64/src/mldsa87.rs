@@ -1540,12 +1540,19 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_verify_prepared_matrix(pk: *const [u6
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QREG5CLgAAhBEQbkBWcTBweiKpeDRwcAEwcHAsFiloKzh1cC"
-call {vg_mldsa87_verify_with_rows}
-.base64 "omBBAYFCEwEBtgMwAQAKg8lD"
+.base64 "QREG5CLgAAgFZxMHB6Iql4NHBwA="
+bnez a5, 20f
+.base64 "AUU="
+j 21f
 20:
+.base64 "QREG5AVnEwcHoiqXg0cHABMHBwLBYpaCs4dXAg=="
+call {vg_mldsa87_verify_with_rows}
+.base64 "omBBAQ=="
+21:
+.base64 "gUITAQG2AzABAAqDyUM="
+22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
-bnez t2, 20b
+bnez t2, 22b
 .base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,

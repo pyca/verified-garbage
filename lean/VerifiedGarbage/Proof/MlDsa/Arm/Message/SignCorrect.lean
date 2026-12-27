@@ -45,7 +45,7 @@ namespace VG.Proof.MlDsa.Arm.Message
 open VG VG.Arm VG.Impl.MlDsa.Arm.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
-open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa (KeyForm signWords verifyWords)
 
 /-- The parameter sets. -/
 def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
@@ -57,10 +57,10 @@ theorem mScr_eq (p : Params) (kf : KeyForm) : mScrLen p kf = oE (signWords p kf)
   simp only [mScrLen, oE]; omega_using []
 
 /-- The size of `scratch` in bytes, in verification. -/
-abbrev vScrLen (p : Params) : Nat := verifyMessageScratchWords p * 8
+abbrev vScrLen (p : Params) (kf : KeyForm) : Nat := (verifyWords p kf + 128) * 8
 
-theorem vScr_eq (p : Params) : vScrLen p = oE (verifyScratchWords p) + 1024 := by
-  simp only [vScrLen, verifyMessageScratchWords, oE]; omega_using []
+theorem vScr_eq (p : Params) (kf : KeyForm) : vScrLen p kf = oE (verifyWords p kf) + 1024 := by
+  simp only [vScrLen, oE]; omega_using []
 
 theorem skLen_ge {p : Params} (hp : p ∈ params) : 128 ≤ p.skLen ∧ p.skLen < 2 ^ 16 := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -188,25 +188,25 @@ structure CPre (p : Params) (kf : KeyForm) (s : State) : Prop where
   sp : 52 ≤ s.sp.toNat
   spA : s.sp.toNat + 16 ≤ 2 ^ 32
   rd : s.rd = [rKey s (keySize p p.pkLen kf), rMsg s, rCtx s, ⟨sArg s 1, p.sigLen⟩, ⟨sArg s 3, 64⟩, rArgs s 16]
-  wr : s.wr = [⟨sArg s 2, vScrLen p⟩]
-  pkScr : (rKey s (keySize p p.pkLen kf)).Disjoint ⟨sArg s 2, vScrLen p⟩
-  msgScr : (rMsg s).Disjoint ⟨sArg s 2, vScrLen p⟩
-  ctxScr : (rCtx s).Disjoint ⟨sArg s 2, vScrLen p⟩
-  sigScr : Region.Disjoint ⟨sArg s 1, p.sigLen⟩ ⟨sArg s 2, vScrLen p⟩
-  scrTr : Region.Disjoint ⟨sArg s 2, vScrLen p⟩ ⟨sArg s 3, 64⟩
-  scrArgs : Region.Disjoint ⟨sArg s 2, vScrLen p⟩ (rArgs s 16)
+  wr : s.wr = [⟨sArg s 2, vScrLen p kf⟩]
+  pkScr : (rKey s (keySize p p.pkLen kf)).Disjoint ⟨sArg s 2, vScrLen p kf⟩
+  msgScr : (rMsg s).Disjoint ⟨sArg s 2, vScrLen p kf⟩
+  ctxScr : (rCtx s).Disjoint ⟨sArg s 2, vScrLen p kf⟩
+  sigScr : Region.Disjoint ⟨sArg s 1, p.sigLen⟩ ⟨sArg s 2, vScrLen p kf⟩
+  scrTr : Region.Disjoint ⟨sArg s 2, vScrLen p kf⟩ ⟨sArg s 3, 64⟩
+  scrArgs : Region.Disjoint ⟨sArg s 2, vScrLen p kf⟩ (rArgs s 16)
   stkPk : (rStk s).Disjoint (rKey s (keySize p p.pkLen kf))
   stkMsg : (rStk s).Disjoint (rMsg s)
   stkCtx : (rStk s).Disjoint (rCtx s)
   stkSig : (rStk s).Disjoint ⟨sArg s 1, p.sigLen⟩
-  stkScr : (rStk s).Disjoint ⟨sArg s 2, vScrLen p⟩
+  stkScr : (rStk s).Disjoint ⟨sArg s 2, vScrLen p kf⟩
   stkTr : (rStk s).Disjoint ⟨sArg s 3, 64⟩
   stkArgs : (rStk s).Disjoint (rArgs s 16)
   nPk : (s.gpr .r0).toNat + keySize p p.pkLen kf ≤ 2 ^ 32
   nMsg : (s.gpr .r1).toNat + (s.gpr .r2).toNat ≤ 2 ^ 32
   nCtx : (s.gpr .r3).toNat + (stackArg s 0).toNat ≤ 2 ^ 32
   nSig : (stackArg s 1).toNat + p.sigLen ≤ 2 ^ 32
-  nScr : (stackArg s 2).toNat + vScrLen p ≤ 2 ^ 32
+  nScr : (stackArg s 2).toNat + vScrLen p kf ≤ 2 ^ 32
   nTr : (stackArg s 3).toNat + 64 ≤ 2 ^ 32
   tr : Spec.Sha3.bytesAt s.mem (sArg s 3) 64 = pkTr (Spec.Sha3.bytesAt s.mem (State.addr (s.gpr .r0)) p.pkLen)
   key : PublicHolds p kf s.mem (State.addr (s.gpr .r0))
@@ -247,14 +247,14 @@ def clay (p : Params) (kf : KeyForm) (s : State) : Lay where
   rnd := stackArg s 3
   sig := stackArg s 1
   scr := stackArg s 2
-  scrLen := vScrLen p
-  E := oE (verifyScratchWords p)
+  scrLen := vScrLen p kf
+  E := oE (verifyWords p kf)
   rd := s.rd
   wr := s.wr
 
 theorem clay_ok {p : Params} {kf : KeyForm} (hp : p ∈ params) {s : State} (h : CPre p kf s)
     (h8 : (stackArg s 0).toNat < 256) : (clay p kf s).Ok :=
-  ⟨h8, by show oE (verifyScratchWords p) + 1024 ≤ vScrLen p; rw [vScr_eq], publicKeyLen_bounds hp kf, h.sp, h.nScr, by simp [clay, h.wr], by simp [clay, h.rd],
+  ⟨h8, by show oE (verifyWords p kf) + 1024 ≤ vScrLen p kf; rw [vScr_eq], publicKeyLen_bounds hp kf, h.sp, h.nScr, by simp [clay, h.wr], by simp [clay, h.rd],
     by simp [clay, h.rd], by simp [clay, h.rd], h.pkScr.symm, h.msgScr.symm, h.ctxScr.symm, h.stkScr,
     h.stkPk, h.stkMsg, h.stkCtx, h.nPk, h.nMsg, h.nCtx⟩
 
@@ -611,7 +611,7 @@ open VG VG.Arm VG.Impl.MlDsa.Arm.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.Arm (push2_frame push2_arg addr_sub view_gpr below)
 open VG.Spec.MlDsa
-open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa (KeyForm signWords verifyWords)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- A signing function on `μ` that `sign_message` can call. -/
@@ -625,7 +625,7 @@ structure SignFn (p : Params) (kf : KeyForm) (c : Prog isa) : Prop where
 abbrev sScr (p : Params) (kf : KeyForm) : Nat := signWords p kf * 8
 
 /-- The size of the working space of the verification function on `μ`. -/
-abbrev sScrV (p : Params) : Nat := verifyScratchWords p * 8
+abbrev sScrV (p : Params) (kf : KeyForm) : Nat := verifyWords p kf * 8
 
 /-- The argument on the stack of a call in a frame: the word at the stack
 pointer of the callee. -/
@@ -781,12 +781,12 @@ theorem x_sScr {L : Lay} (hL : L.Ok) (hE : L.E = oE (signWords p kf)) {d n : Nat
   exact Offset.disjoint_base _ (by simp only [sScr, oE]; omega_arith) (by omega_arith)
 
 /-- The working space of the verification function on `μ`: the start of `scratch`. -/
-theorem sScrV_sub (p : Params) (b : Addr) : Region.Sub ⟨b, sScrV p⟩ ⟨b, vScrLen p⟩ :=
+theorem sScrV_sub (p : Params) (kf : KeyForm) (b : Addr) : Region.Sub ⟨b, sScrV p kf⟩ ⟨b, vScrLen p kf⟩ :=
   Region.sub_prefix (by rw [vScr_eq]; simp only [sScrV, oE]; omega_arith)
 
 /-- What lies in the 1 KiB is apart from it. -/
-theorem x_sScrV {L : Lay} (hL : L.Ok) (hE : L.E = oE (verifyScratchWords p)) {d n : Nat} (hd : d + n ≤ 1024) :
-    Region.Disjoint ⟨L.X + BitVec.ofNat 64 d, n⟩ ⟨State.addr L.scr, sScrV p⟩ := by
+theorem x_sScrV {kf : KeyForm} {L : Lay} (hL : L.Ok) (hE : L.E = oE (verifyWords p kf)) {d n : Nat} (hd : d + n ≤ 1024) :
+    Region.Disjoint ⟨L.X + BitVec.ofNat 64 d, n⟩ ⟨State.addr L.scr, sScrV p kf⟩ := by
   rw [hL.x_eq, add_add, hE]
   have := hL.hE; have := hL.nScr
   exact Offset.disjoint_base _ (by simp only [sScrV, oE]; omega_arith) (by omega_arith)
@@ -980,7 +980,7 @@ namespace VG.Proof.MlDsa.Arm.Message
 open VG VG.Arm VG.Impl.MlDsa.Arm.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
-open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa (KeyForm signWords verifyWords)
 open VG.Spec.Sha3 (bytesAt)
 
 theorem wp_ite_t {c : isa.Cond} {th el : Prog isa} {s : State} {Q : State → Prop}

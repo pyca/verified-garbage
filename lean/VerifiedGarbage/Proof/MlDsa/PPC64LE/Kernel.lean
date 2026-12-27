@@ -424,9 +424,11 @@ structure EFacts (p : Params) (len : Nat) : Prop where
   l : len < 2 ^ 15 ∧ len % 4 = 0
   rows : matrixKeyRows len < 2 ^ 15
   bytes : rowBytes p < 2 ^ 31
+  pos : 0 < rowBytes p
 
 theorem efacts {p : Params} (h : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : EFacts p p.skLen ∧ EFacts p p.pkLen := by
-  rcases h with rfl | rfl | rfl <;> exact ⟨⟨by decide, by decide, by decide⟩, ⟨by decide, by decide, by decide⟩⟩
+  rcases h with rfl | rfl | rfl <;> 
+    exact ⟨⟨by decide, by decide, by decide, by decide⟩, ⟨by decide, by decide, by decide, by decide⟩⟩
 
 /-- What the proofs use of the registers of the rows' arguments. -/
 structure ArgRegs (cp cl : Reg) : Prop where
@@ -538,6 +540,14 @@ theorem rowsLen_nat (h : KeyHolds p len ρ ts kf s.mem (s.gpr .r3)) :
       refine .inr ⟨rfl, by rw [h1]; decide, ?_⟩
       rw [h1, rowsLen, show (1 : BitVec 64) * BitVec.ofNat 64 (rowBytes p) = BitVec.ofNat 64 (rowBytes p) from
         BitVec.one_mul _, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [this])]
+
+include hE in
+/-- A key with a flag has rows. -/
+theorem rowsLen_ne (h : KeyHolds p len ρ ts kf s.mem (s.gpr .r3)) (hz : flagOf len kf s ≠ 0) :
+    rowsLen p (flagOf len kf s) ≠ 0 := fun h0 => by
+  rcases rowsLen_nat hE h with ⟨e, -⟩ | ⟨-, -, e⟩
+  · exact hz e
+  · rw [h0] at e; exact absurd e (Nat.ne_of_lt hE.pos)
 
 include hE in
 /-- The rows are within the key. -/

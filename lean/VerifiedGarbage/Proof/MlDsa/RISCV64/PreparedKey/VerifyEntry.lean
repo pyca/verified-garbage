@@ -68,9 +68,10 @@ abbrev flagOf (len : Nat) (q : KeyForm) (s : State) : BitVec 64 := keyFlag len q
 structure EFacts (p : Params) (len : Nat) : Prop where
   l : len < 2 ^ 31 - 2048
   c : rowBytes p < 2 ^ 31 - 2048
+  pos : 0 < rowBytes p
 
 theorem efacts {p : Params} (h : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : EFacts p p.skLen ∧ EFacts p p.pkLen := by
-  rcases h with rfl | rfl | rfl <;> exact ⟨⟨by decide, by decide⟩, ⟨by decide, by decide⟩⟩
+  rcases h with rfl | rfl | rfl <;> exact ⟨⟨by decide, by decide, by decide⟩, ⟨by decide, by decide, by decide⟩⟩
 
 theorem size_eq (p : Params) (len : Nat) : keySize p len .matrix = matrixKeyRows len + rowBytes p := by
   exact MatrixKey.bytes_eq p len
@@ -165,6 +166,15 @@ theorem trace_load {wd : Width} {t n : Reg} {off : Nat} {B : List Instr} (hB : B
         rw [Pack.addrs_noMem hm.1 s]; rfl
       · rw [Pack.addrs_noMem hm.1 s]; exact g₂
 
+/-- A pointer to the flag. -/
+theorem ptr_ok {p : Params} {cp : Reg} (hcp : cp ≠ .a0) {len : Nat} (hF : EFacts p len) (x : State) :
+    WP isa (.block (Arg.instrs cp (.ptr (.a0, len)))) x fun u => u.gpr cp = x.gpr .a0 + BitVec.ofNat 64 len := by
+  rw [Arg.instrs, WP.block_append_iff]
+  refine WP.mono (KeyGen.loadImm_ok cp hF.l x) fun s₁ e₁ => ?_
+  subst e₁
+  refine Steps.wp_add fun u₁ v₁ => WP.block_nil ?_
+  rw [v₁.gpr, gpr_write_self, gpr_write_of_ne _ _ (Ne.symm hcp), BitVec.add_comm]
+
 /-- What the rows' arguments leak depends on `a0` alone. -/
 theorem rowArgs_trace {p : Params} {cp cl : Reg} (hcp : cp ≠ .a0) {len : Nat} (hF : EFacts p len) (q : KeyForm)
     {x₁ x₂ y₁ y₂ : State} {t₁ t₂ : List Leak} (h : x₁.gpr .a0 = x₂.gpr .a0)
@@ -173,18 +183,11 @@ theorem rowArgs_trace {p : Params} {cp cl : Reg} (hcp : cp ≠ .a0) {len : Nat} 
   cases q with
   | encoded => exact (Pack.relct_noMem (P := fun _ _ => True) rfl x₁ x₂ t₁ t₂ y₁ y₂ trivial f₁ f₂).1
   | matrix =>
-    have ptr : ∀ x : State, WP isa (.block (Arg.instrs cp (.ptr (.a0, len)))) x fun u =>
-        u.gpr cp = x.gpr .a0 + BitVec.ofNat 64 len := fun x => by
-      rw [Arg.instrs, WP.block_append_iff]
-      refine WP.mono (KeyGen.loadImm_ok cp hF.l x) fun s₁ e₁ => ?_
-      subst e₁
-      refine Steps.wp_add fun u₁ v₁ => WP.block_nil ?_
-      rw [v₁.gpr, gpr_write_self, gpr_write_of_ne _ _ (Ne.symm hcp), BitVec.add_comm]
     have key : ∀ {x y : State} {t : List Leak}, Exec isa (.block (rowArgs p cp cl len .matrix)) x t y →
         t = [.addr (x.gpr .a0 + BitVec.ofNat 64 len + BitVec.ofNat 64 0)] := fun {x y t} f => by
       rw [Exec.block_iff, rowArgs] at f
       obtain ⟨s₁, g₁, g₂⟩ := trace_load (by rfl) (by rfl) f
-      obtain ⟨_, u, g, a⟩ := ptr x
+      obtain ⟨_, u, g, a⟩ := ptr_ok hcp hF x
       obtain ⟨-, rfl⟩ := Exec.det (Exec.block_iff.mpr g₁) g
       rw [g₂]
       show [Leak.addr (s₁.gpr cp + BitVec.ofNat 64 0)] = _
@@ -380,7 +383,8 @@ namespace VG.Proof.MlDsa.RISCV64.PreparedKey
 
 open VG VG.RISCV64 VG.RISCV64.RegUpd VG.Spec.MlDsa
 open VG.Impl.MlDsa.RISCV64.PreparedKey
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm verifyWords)
+open VG.Impl.MlDsa.RISCV64.KeyGen (Arg)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- `verifyEK`'s precondition, by register. -/
@@ -388,18 +392,18 @@ structure VEPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop where
   al : s.sp.toNat % 16 = 0
   stk : STK ≤ s.sp.toNat
   rd : s.rd = [⟨s.gpr .a0, pkBytes p q⟩, ⟨s.gpr .a1, 64⟩, ⟨s.gpr .a2, p.sigLen⟩]
-  wr : s.wr = [⟨s.gpr .a3, verifyScratchWords p * 8⟩]
-  d_pc : Region.Disjoint ⟨s.gpr .a0, pkBytes p q⟩ ⟨s.gpr .a3, verifyScratchWords p * 8⟩
-  d_mc : Region.Disjoint ⟨s.gpr .a1, 64⟩ ⟨s.gpr .a3, verifyScratchWords p * 8⟩
-  d_sc : Region.Disjoint ⟨s.gpr .a2, p.sigLen⟩ ⟨s.gpr .a3, verifyScratchWords p * 8⟩
+  wr : s.wr = [⟨s.gpr .a3, verifyWords p q * 8⟩]
+  d_pc : Region.Disjoint ⟨s.gpr .a0, pkBytes p q⟩ ⟨s.gpr .a3, verifyWords p q * 8⟩
+  d_mc : Region.Disjoint ⟨s.gpr .a1, 64⟩ ⟨s.gpr .a3, verifyWords p q * 8⟩
+  d_sc : Region.Disjoint ⟨s.gpr .a2, p.sigLen⟩ ⟨s.gpr .a3, verifyWords p q * 8⟩
   b_p : (below s.sp STK).Disjoint ⟨s.gpr .a0, pkBytes p q⟩
   b_m : (below s.sp STK).Disjoint ⟨s.gpr .a1, 64⟩
   b_s : (below s.sp STK).Disjoint ⟨s.gpr .a2, p.sigLen⟩
-  b_c : (below s.sp STK).Disjoint ⟨s.gpr .a3, verifyScratchWords p * 8⟩
+  b_c : (below s.sp STK).Disjoint ⟨s.gpr .a3, verifyWords p q * 8⟩
   f_p : (s.gpr .a0).toNat + pkBytes p q ≤ 2 ^ 64
   f_m : (s.gpr .a1).toNat + 64 ≤ 2 ^ 64
   f_s : (s.gpr .a2).toNat + p.sigLen ≤ 2 ^ 64
-  f_c : (s.gpr .a3).toNat + verifyScratchWords p * 8 ≤ 2 ^ 64
+  f_c : (s.gpr .a3).toNat + verifyWords p q * 8 ≤ 2 ^ 64
   kp : PublicHolds p q s.mem (s.gpr .a0)
   al_k : q = .matrix → (s.gpr .a0).toNat % 8 = 0
   al_c : (s.gpr .a3).toNat % 8 = 0
@@ -417,24 +421,24 @@ theorem vepre_of {p : Params} {q : KeyForm} {n : Nat} {s : State} (h : (verifyEK
     exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, fun _ => h16.1, h16.2⟩
 
 /-- The kernel's precondition, from the facts about its arguments. -/
-theorem vwc_pre {p : Params} {stk : Nat} {x : State} {k m g c cp : Addr} {cl : BitVec 64}
+theorem vwc_pre {p : Params} {q : KeyForm} {stk : Nat} {x : State} {k m g c cp : Addr} {cl : BitVec 64}
     (g0 : x.gpr .a0 = k) (g1 : x.gpr .a1 = m) (g2 : x.gpr .a2 = g) (g3 : x.gpr .a3 = c)
     (g4 : x.gpr .a4 = cp) (g5 : x.gpr .a5 = cl)
     (hrd : x.rd = [⟨k, p.pkLen⟩, ⟨m, 64⟩, ⟨g, p.sigLen⟩, ⟨cp, cl.toNat⟩])
-    (hwr : x.wr = [⟨c, verifyScratchWords p * 8⟩])
+    (hwr : x.wr = [⟨c, verifyWords p q * 8⟩])
     (hsp : stk ≤ x.sp.toNat) (hal : x.sp.toNat % 16 = 0) (alc : c.toNat % 8 = 0)
-    (d1 : Region.Disjoint ⟨k, p.pkLen⟩ ⟨c, verifyScratchWords p * 8⟩) (d2 : Region.Disjoint ⟨m, 64⟩ ⟨c, verifyScratchWords p * 8⟩)
-    (d3 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, verifyScratchWords p * 8⟩)
-    (d4 : Region.Disjoint ⟨c, verifyScratchWords p * 8⟩ ⟨cp, cl.toNat⟩)
+    (d1 : Region.Disjoint ⟨k, p.pkLen⟩ ⟨c, verifyWords p q * 8⟩) (d2 : Region.Disjoint ⟨m, 64⟩ ⟨c, verifyWords p q * 8⟩)
+    (d3 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, verifyWords p q * 8⟩)
+    (d4 : Region.Disjoint ⟨c, verifyWords p q * 8⟩ ⟨cp, cl.toNat⟩)
     (b1 : (below x.sp stk).Disjoint ⟨k, p.pkLen⟩) (b2 : (below x.sp stk).Disjoint ⟨m, 64⟩)
-    (b3 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩) (b4 : (below x.sp stk).Disjoint ⟨c, verifyScratchWords p * 8⟩)
+    (b3 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩) (b4 : (below x.sp stk).Disjoint ⟨c, verifyWords p q * 8⟩)
     (b5 : (below x.sp stk).Disjoint ⟨cp, cl.toNat⟩)
     (f1 : k.toNat + p.pkLen ≤ 2 ^ 64) (f2 : m.toNat + 64 ≤ 2 ^ 64) (f3 : g.toNat + p.sigLen ≤ 2 ^ 64)
-    (f4 : c.toNat + verifyScratchWords p * 8 ≤ 2 ^ 64) (f5 : cp.toNat + cl.toNat ≤ 2 ^ 64)
+    (f4 : c.toNat + verifyWords p q * 8 ≤ 2 ^ 64) (f5 : cp.toNat + cl.toNat ≤ 2 ^ 64)
     (hc : RowsHeld p (pkDecode p (bytesAt x.mem k p.pkLen)).1 (preparedPublicPolys p (bytesAt x.mem k p.pkLen)) x.mem
-      cp cl) (alx : cl = 0 ∨ cp.toNat % 8 = 0) :
-    (Verify.rowsContract p stk).pre x := by
-  refine ⟨?_, by rw [g4, g5]; exact alx⟩
+      cp cl) (alx : cl = 0 ∨ cp.toNat % 8 = 0) (hcl : q = .matrix → cl ≠ 0) (hcp : q = .matrix → cp ≠ 0) :
+    (Verify.rowsContract p stk q).pre x := by
+  refine ⟨?_, by rw [g4, g5]; exact alx, by rw [g4]; exact hcp⟩
   sig_pre [verifyWithRowsContract, verifyWithRowsSig, verifySig, RISCV64.abi, RISCV64.argRegs]
   simp only [g0, g1, g2, g3, g4, g5]
   and_intros
@@ -454,7 +458,7 @@ abbrev vkRd (p : Params) (q : KeyForm) (s : State) : List Region :=
 
 section
 variable {p : Params} (hF : EFacts p p.pkLen) {q : KeyForm} {S : Nat} {K : Prog isa}
-  (hk : Verified RISCV64.target K (Verify.rowsContract p S)) (hd : sdepth K ≤ S)
+  (hk : Verify.KernelOk K (Verify.rowsContract p S q)) (hd : sdepth K ≤ S)
 include hF hk hd
 
 omit hk hd in
@@ -480,10 +484,29 @@ theorem rows_al {s : State} (h : VEPre p q (S + 16) s) :
     omega_using [h8]
 
 omit hk hd in
+/-- A key with a flag has rows, and not at address 0. -/
+theorem rows_ne {s : State} (h : VEPre p q (S + 16) s) (hz : q = .matrix → flagOf p.pkLen q s ≠ 0) :
+    (q = .matrix → clVal p (flagOf p.pkLen q s) ≠ 0) ∧ (q = .matrix → cpVal s p.pkLen q ≠ 0) := by
+  refine ⟨fun e h0 => ?_, fun e h0 => ?_⟩
+  · have := clVal_nat hF (hz e)
+    rw [h0] at this; exact absurd this (Nat.ne_of_lt hF.pos)
+  · subst e
+    have hf := h.f_p
+    have hs := size_eq p p.pkLen
+    have hc := hF.pos
+    have hl := (rows_sub p.pkLen).2
+    have h1 := congrArg BitVec.toNat h0
+    have h2 : 0 < matrixKeyRows p.pkLen := by unfold matrixKeyRows; omega_using []
+    simp only [cpVal, BitVec.toNat_add, BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl] at h1
+    simp only [pkBytes, hs] at hf
+    omega_using [hf, h1, h2, hc]
+
+omit hk hd in
 /-- At the kernel's entry: its precondition, and the regions it is given. -/
 theorem vkernel_call {s u : State} (h : VEPre p q (S + 16) s)
+    (hz : q = .matrix → flagOf p.pkLen q s ≠ 0)
     (hu : ArgsSet .a4 .a5 (cpVal s p.pkLen q) (clVal p (flagOf p.pkLen q s)) (pushed .ra s) u) :
-    (Verify.rowsContract p S).pre (u.callEntry.withRegions (vkRd p q s) s.wr) ∧
+    (Verify.rowsContract p S q).pre (u.callEntry.withRegions (vkRd p q s) s.wr) ∧
       Covers (vkRd p q s ++ s.wr) (u.rd ++ u.wr) ∧ Covers s.wr u.wr := by
   have hstk := h.stk
   have hspl := s.sp.isLt
@@ -500,7 +523,7 @@ theorem vkernel_call {s u : State} (h : VEPre p q (S + 16) s)
   have gx : ∀ r ∈ [Reg.a0, .a1, .a2, .a3, .a4, .a5],
       (u.callEntry.withRegions (vkRd p q s) s.wr).gpr r = u.gpr r := fun r hr => by
     rw [State.withRegions_gpr, State.callEntry_gpr _ (by revert r; decide)]
-  have hpre : (Verify.rowsContract p S).pre (u.callEntry.withRegions (vkRd p q s) s.wr) := by
+  have hpre : (Verify.rowsContract p S q).pre (u.callEntry.withRegions (vkRd p q s) s.wr) := by
     refine vwc_pre (k := s.gpr .a0) (m := s.gpr .a1) (g := s.gpr .a2) (c := s.gpr .a3)
       (cp := cpVal s p.pkLen q) (cl := clVal p (flagOf p.pkLen q s))
       (by rw [gx _ (by simp), gu _ (by decide) (by decide) (by decide)]) (by rw [gx _ (by simp), gu _ (by decide) (by decide) (by decide)])
@@ -510,7 +533,7 @@ theorem vkernel_call {s u : State} (h : VEPre p q (S + 16) s)
       (by simp only [State.withRegions_sp, State.callEntry_sp, usp, spm]; have := h.al; omega_using [this]) h.al_c
       (h.d_pc.sub_left ksub) h.d_mc h.d_sc (disj_of_sub csub h.d_pc).symm ?_ ?_ ?_ ?_ ?_
       (Nat.le_trans (Nat.add_le_add_left (len_le_size p p.pkLen q) _) h.f_p) h.f_m h.f_s h.f_c (cache_fit hF q s h.f_p) ?_
-      (rows_al h)
+      (rows_al h) (rows_ne hF h hz).1 (rows_ne hF h hz).2
     all_goals try simp only [State.withRegions_sp, State.callEntry_sp, usp]
     · exact (h.b_p.sub_left bsub).sub_right ksub
     · exact h.b_m.sub_left bsub
@@ -533,15 +556,16 @@ theorem vkernel_call {s u : State} (h : VEPre p q (S + 16) s)
     · exact ⟨⟨s.gpr .a2, p.sigLen⟩, by simp, 0, by simp, by simp⟩
     · obtain ⟨off, e, hl⟩ := cache_off hF q s
       exact ⟨⟨s.gpr .a0, pkBytes p q⟩, by simp, off, e, hl⟩
-    · exact ⟨⟨s.gpr .a3, verifyScratchWords p * 8⟩, by simp, 0, by simp, by simp⟩
+    · exact ⟨⟨s.gpr .a3, verifyWords p q * 8⟩, by simp, 0, by simp, by simp⟩
   have hcw : Covers s.wr u.wr := by
     rw [hu.wr]
     refine cov_of fun r hr => ⟨r, List.mem_cons_of_mem _ hr, 0, by simp, by simp⟩
   exact ⟨hpre, hcov, hcw⟩
 
 /-- The entry: the kernel's result, in a frame. -/
-theorem verifyEntry_wp (name : String) {s : State} (h : VEPre p q (S + 16) s) :
-    WP isa (verifyEntry p name K q) s fun s' => RISCV64.abiPreserved s s' ∧
+theorem entryV_wp (name : String) {s : State} (h : VEPre p q (S + 16) s)
+    (hz : q = .matrix → flagOf p.pkLen q s ≠ 0) :
+    WP isa (entry p name K .a4 .a5 p.pkLen q) s fun s' => RISCV64.abiPreserved s s' ∧
       let v := fun b => verifyMu p b (bytesAt s.mem (s.gpr .a0) p.pkLen) (bytesAt s.mem (s.gpr .a1) 64)
         (bytesAt s.mem (s.gpr .a2) p.sigLen)
       ((s'.gpr .a0).setWidth 32 = 1 ∧ ∃ b, v b = some true) ∨
@@ -549,10 +573,10 @@ theorem verifyEntry_wp (name : String) {s : State} (h : VEPre p q (S + 16) s) :
   have hstk := h.stk
   have hspl := s.sp.isLt
   have hpk := hF.l
-  unfold verifyEntry entry
+  unfold entry
   refine WP.frame (by omega_using [hstk]) ?_
   refine WP.seq (WP.mono (veargs_ok hF h) fun u hu => ?_)
-  obtain ⟨hpre, hcov, hcw⟩ := vkernel_call hF h hu
+  obtain ⟨hpre, hcov, hcw⟩ := vkernel_call hF h hz hu
   have gu : ∀ r, r ≠ .a4 → r ≠ .a5 → r ≠ .t0 → u.gpr r = s.gpr r := hu.other
   have usp : u.sp = s.sp - 16 := hu.sp
   have ksub := key_sub p p.pkLen q s
@@ -601,26 +625,28 @@ def VEPub (p : Params) (q : KeyForm) (s₁ s₂ : State) : Prop :=
         bytesAt s₂.mem (s₂.gpr .a2) p.sigLen) ∧
     s₁.gpr .a0 = s₂.gpr .a0 ∧ s₁.gpr .a1 = s₂.gpr .a1 ∧ s₁.gpr .a2 = s₂.gpr .a2 ∧ s₁.gpr .a3 = s₂.gpr .a3
 
+/-- Two runs of an entry that call the kernel, and agree on what is public. -/
+abbrev VERel (p : Params) (q : KeyForm) (S : Nat) (a b : State) : Prop :=
+  VEPre p q (S + 16) a ∧ VEPre p q (S + 16) b ∧ (q = .matrix → flagOf p.pkLen q a ≠ 0) ∧ VEPub p q a b
+
+/-- The state at the kernel's call, from an entry's `s`. -/
+abbrev VEArgs (p : Params) (q : KeyForm) (s u : State) : Prop :=
+  ArgsSet .a4 .a5 (cpVal s p.pkLen q) (clVal p (flagOf p.pkLen q s)) (pushed .ra s) u
+
 omit hd in
-/-- Two runs of the entry whose arguments agree leak the same. -/
-theorem verifyEntry_ct (name : String) :
-    ConstantTime isa (VEPre p q (S + 16)) (VEPub p q) (verifyEntry p name K q) := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂
-  refine (RelCT.frame (P := fun a b => VEPre p q (S + 16) a ∧ VEPre p q (S + 16) b ∧ VEPub p q a b)
-    (R := fun _ _ => True) (fun _ _ h => h.2.2.1) (RelCT.seq (Q := fun _ _ => True) (args_tr (A := fun s u => ArgsSet .a4 .a5 (cpVal s p.pkLen q) (clVal p (flagOf p.pkLen q s)) (pushed .ra s) u)
-      (by decide) hF fun _ _ h => ⟨h.2.2.2.2.2.1, veargs_ok hF h.1, veargs_ok hF h.2.1⟩) ?_)
-    s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hpub⟩ e₁ e₂).1
+/-- The kernel's call leaks the same in two such runs. -/
+theorem entryCall_tr (name : String) :
+    RelCT isa (fun a b => ∃ s₁ s₂, VERel p q S s₁ s₂ ∧ VEArgs p q s₁ a ∧ VEArgs p q s₂ b) (.call name K)
+      fun _ _ => True := by
   refine RelCT.mono (RelCT.exists_ (P := fun (σ : State) a b => ∃ σ₂,
-      (VEPre p q (S + 16) σ ∧ VEPre p q (S + 16) σ₂ ∧ VEPub p q σ σ₂) ∧
-      ArgsSet .a4 .a5 (cpVal σ p.pkLen q) (clVal p (flagOf p.pkLen q σ)) (pushed .ra σ) a ∧
-      ArgsSet .a4 .a5 (cpVal σ₂ p.pkLen q) (clVal p (flagOf p.pkLen q σ₂)) (pushed .ra σ₂) b)
-      fun σ => RelCT.call hk.1 hk.2.1 (vkRd p q σ) σ.wr fun a b ⟨σ₂, ⟨p₁, p₂, pub⟩, a₁, a₂⟩ => ?_)
+      VERel p q S σ σ₂ ∧ VEArgs p q σ a ∧ VEArgs p q σ₂ b)
+      fun σ => RelCT.call hk.1 hk.2 (vkRd p q σ) σ.wr fun a b ⟨σ₂, ⟨p₁, p₂, z₁, pub⟩, a₁, a₂⟩ => ?_)
     (fun a b ⟨σ₁, σ₂, hp, a₁, a₂⟩ => ⟨σ₁, σ₂, hp, a₁, a₂⟩) fun _ _ h => h
   obtain ⟨psp, pf, pl, q0, q1, q2, q3⟩ := pub
   have eRd : vkRd p q σ₂ = vkRd p q σ := by simp only [vkRd, cpVal, pf, q0, q1, q2]
   have eWr : σ₂.wr = σ.wr := by rw [p₁.wr, p₂.wr, q3]
-  obtain ⟨k₁, c₁, w₁⟩ := vkernel_call hF p₁ a₁
-  obtain ⟨k₂, c₂, w₂⟩ := vkernel_call hF p₂ a₂
+  obtain ⟨k₁, c₁, w₁⟩ := vkernel_call hF p₁ z₁ a₁
+  obtain ⟨k₂, c₂, w₂⟩ := vkernel_call hF p₂ (pf ▸ z₁) a₂
   rw [eRd, eWr] at k₂ c₂
   rw [eWr] at w₂
   refine ⟨k₁, k₂, ?_, c₁, w₁, c₂, w₂⟩
@@ -657,6 +683,133 @@ theorem verifyEntry_ct (name : String) :
   all_goals rw [gu a₁ _ (by simp), gu a₂ _ (by simp)]
   all_goals simp only [reduceCtorEq, ↓reduceIte, cpVal, pf, q0, q1, q2, q3]
 
+omit hd in
+/-- Two runs of the entry whose arguments agree leak the same. -/
+theorem entryV_tr (name : String) :
+    RelCT isa (VERel p q S) (entry p name K .a4 .a5 p.pkLen q) fun _ _ => True :=
+  RelCT.mono (RelCT.frame (P := VERel p q S) (R := fun _ _ => True) (fun _ _ h => h.2.2.2.1)
+    (RelCT.seq (args_tr (A := VEArgs p q) (by decide) hF fun _ _ h =>
+      ⟨h.2.2.2.2.2.2.1, veargs_ok hF h.1, veargs_ok hF h.2.1⟩) (entryCall_tr hF hk name)))
+    (fun _ _ h => h) fun _ _ _ => trivial
+
+end
+
+/-! ## A matrix key without rows -/
+
+/-- What loading the flag of the key keeps, with `v` in `a5`. -/
+structure FlagSet (v : BitVec 64) (s u : State) : Prop where
+  flag : u.gpr .a5 = v
+  other : ∀ r, r ≠ .a4 → r ≠ .a5 → u.gpr r = s.gpr r
+  mem : u.mem = s.mem
+  rd : u.rd = s.rd
+  wr : u.wr = s.wr
+  sp : u.sp = s.sp
+
+section
+variable {p : Params} {v : BitVec 64} {s u : State}
+
+theorem VEPre.flagSet {q : KeyForm} {N : Nat} (h : VEPre p q N s) (hu : FlagSet v s u) : VEPre p q N u := by
+  have e0 := hu.other .a0 (by decide) (by decide)
+  have e1 := hu.other .a1 (by decide) (by decide)
+  have e2 := hu.other .a2 (by decide) (by decide)
+  have e3 := hu.other .a3 (by decide) (by decide)
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := h
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp only [e0, e1, e2, e3, hu.mem, hu.rd, hu.wr, hu.sp] <;> with_reducible assumption
+
+theorem FlagSet.flagOf (hu : FlagSet v s u) (len : Nat) (q : KeyForm) : flagOf len q u = PreparedKey.flagOf len q s := by
+  simp only [PreparedKey.flagOf, hu.mem, hu.other .a0 (by decide) (by decide)]
+
+theorem flagLoad_ok (hF : EFacts p p.pkLen) {N : Nat} (h : VEPre p .matrix N s) :
+    WP isa (.block (flagLoad p.pkLen)) s (FlagSet (PreparedKey.flagOf p.pkLen .matrix s) s) := by
+  rw [flagLoad, WP.block_append_iff, Arg.instrs, WP.block_append_iff]
+  refine WP.mono (KeyGen.loadImm_ok .a4 hF.l s) fun s₁ e₁ => ?_
+  subst e₁
+  refine Steps.wp_add fun u₁ v₁ => WP.block_nil ?_
+  have g₁ : u₁.gpr .a4 = s.gpr .a0 + BitVec.ofNat 64 p.pkLen := by
+    rw [v₁.gpr, gpr_write_self, gpr_write_of_ne _ _ (show Reg.a0 ≠ .a4 by decide), BitVec.add_comm]
+  have hm : u₁.mem = s.mem := v₁.mem
+  refine Steps.wp_lbu (a := s.gpr .a0 + BitVec.ofNat 64 p.pkLen) (by decide) (by rw [g₁]; exact BitVec.add_zero _)
+    (by rw [v₁.rd, v₁.wr]
+        exact flag_in (s := s) (p := p) .matrix (List.mem_append_left _ (by
+          show _ ∈ s.rd; rw [h.rd]; exact List.mem_cons_self ..)) h.f_p rfl)
+    fun u₂ v₂ => WP.block_nil ⟨?_, fun r h4 h5 => ?_, v₂.mem.trans v₁.mem, v₂.rd.trans v₁.rd, v₂.wr.trans v₁.wr,
+      v₂.sp.trans v₁.sp⟩
+  · rw [v₂.gpr, hm]; exact flag_byte (flag_01 .matrix h.kp)
+  · rw [v₂.other _ h5, v₁.other _ h4, gpr_write_of_ne _ _ h4]
+
+/-- Loading the flag leaks its address. -/
+theorem flagLoad_tr (hF : EFacts p p.pkLen) {P : State → State → Prop} (hP : ∀ x y, P x y → x.gpr .a0 = y.gpr .a0) :
+    RelCT isa P (.block (flagLoad p.pkLen)) fun _ _ => True := by
+  have key : ∀ {x y : State} {t : List Leak}, Exec isa (.block (flagLoad p.pkLen)) x t y →
+      t = [.addr (x.gpr .a0 + BitVec.ofNat 64 p.pkLen + BitVec.ofNat 64 0)] := fun {x y t} f => by
+    rw [Exec.block_iff, flagLoad] at f
+    obtain ⟨s₁, g₁, g₂⟩ := trace_load (by rfl) (by rfl) f
+    obtain ⟨_, u, g, a⟩ := ptr_ok (cp := .a4) (by decide) hF x
+    obtain ⟨-, rfl⟩ := Exec.det (Exec.block_iff.mpr g₁) g
+    rw [g₂]
+    show [Leak.addr (s₁.gpr .a4 + BitVec.ofNat 64 0)] = _
+    rw [a]
+  exact fun x y _ _ _ _ h f₁ f₂ => ⟨by rw [key f₁, key f₂, hP x y h], trivial⟩
+
+end
+
+section
+variable {p : Params} (hF : EFacts p p.pkLen) {S : Nat} {K : Prog isa}
+include hF
+
+/-- The entry: the kernel's result, or 0 for a matrix key without rows. -/
+theorem verifyEntry_wp {q : KeyForm} (hk : Verify.KernelOk K (Verify.rowsContract p S q)) (hd : sdepth K ≤ S)
+    (name : String) {s : State} (h : VEPre p q (S + 16) s) :
+    WP isa (verifyEntry p name K q) s fun s' => RISCV64.abiPreserved s s' ∧
+      let v := fun b => verifyMu p b (bytesAt s.mem (s.gpr .a0) p.pkLen) (bytesAt s.mem (s.gpr .a1) 64)
+        (bytesAt s.mem (s.gpr .a2) p.sigLen)
+      ((s'.gpr .a0).setWidth 32 = 1 ∧ ∃ b, v b = some true) ∨
+        ((s'.gpr .a0).setWidth 32 = 0 ∧ v minBounds ≠ some true) := by
+  cases q with
+  | encoded => exact entryV_wp hF hk hd name h nofun
+  | matrix =>
+    have pr (r : Reg) (hr : r ∈ preserved) : r ≠ .a4 ∧ r ≠ .a5 ∧ r ≠ .a0 := by
+      refine ⟨?_, ?_, ?_⟩ <;> exact fun e => by subst e; revert hr; decide
+    refine WP.seq (WP.mono (flagLoad_ok hF h) fun u hu => ?_)
+    refine WP.ite _ (Steps.eval_nonzero u .a5) (fun hz => ?_) fun hz => ?_
+    · have hz : u.gpr .a5 ≠ 0 := by simpa using hz
+      refine WP.mono (entryV_wp hF hk hd name (h.flagSet hu) fun _ => by rw [hu.flagOf, ← hu.flag]; exact hz)
+        fun s' ⟨ha, hq⟩ => ⟨⟨fun r hr => (ha.1 r hr).trans (hu.other r (pr r hr).1 (pr r hr).2.1), ha.2.1.trans hu.sp,
+          ha.2.2.trans (hu.other .ra (by decide) (by decide))⟩, ?_⟩
+      simp only [hu.mem, hu.other .a0 (by decide) (by decide), hu.other .a1 (by decide) (by decide),
+        hu.other .a2 (by decide) (by decide)] at hq
+      exact hq
+    · have hz : u.gpr .a5 = 0 := by simpa using hz
+      refine Steps.wp_li (imm := 0) (by decide) fun u₂ v₂ => WP.block_nil
+        ⟨⟨fun r hr => (v₂.other r (pr r hr).2.2).trans (hu.other r (pr r hr).1 (pr r hr).2.1), v₂.sp.trans hu.sp,
+          (v₂.other .ra (by decide)).trans (hu.other .ra (by decide) (by decide))⟩,
+          .inr ⟨by rw [v₂.gpr]; rfl, Proof.MlDsa.Verify.verifyMu_ne_flag h.kp (hu.flag.symm.trans hz)⟩⟩
+
+/-- Two runs of the entry whose arguments agree leak the same. -/
+theorem verifyEntry_ct {q : KeyForm} (hk : Verify.KernelOk K (Verify.rowsContract p S q)) (name : String) :
+    ConstantTime isa (VEPre p q (S + 16)) (VEPub p q) (verifyEntry p name K q) := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂
+  cases q with
+  | encoded => exact (entryV_tr hF hk name _ _ _ _ _ _ ⟨h₁, h₂, nofun, hpub⟩ e₁ e₂).1
+  | matrix =>
+    refine (RelCT.seq (P := fun x y => VEPre p .matrix (S + 16) x ∧ VEPre p .matrix (S + 16) y ∧ VEPub p .matrix x y)
+      (RelCT.wpDep (F := fun x x' : State => FlagSet (PreparedKey.flagOf p.pkLen .matrix x) x x')
+        (flagLoad_tr hF fun x y ⟨_, _, c⟩ => c.2.2.2.1) fun x y ⟨a, b, _⟩ => ⟨flagLoad_ok hF a, flagLoad_ok hF b⟩)
+      (RelCT.ite (fun x' y' ⟨_, x, y, ⟨_, _, c⟩, ex, ey⟩ => by
+          rw [Steps.eval_nonzero, Steps.eval_nonzero, ex.flag, ey.flag, c.2.1])
+        (RelCT.mono (entryV_tr hF hk name) (fun x' y' ⟨⟨_, x, y, ⟨a, b, c⟩, ex, ey⟩, hz⟩ => ?_) fun _ _ h => h)
+        (Pack.relct_noMem rfl)) s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hpub⟩ e₁ e₂).1
+    rw [Steps.eval_nonzero] at hz
+    have hz : x'.gpr .a5 ≠ 0 := by simpa using hz
+    obtain ⟨c1, c2, c3, c4, c5, c6, c7⟩ := c
+    refine ⟨a.flagSet ex, b.flagSet ey, fun _ => by rw [ex.flagOf, ← ex.flag]; exact hz, ?_⟩
+    refine ⟨by rw [ex.sp, ey.sp, c1], by rw [ex.flagOf, ey.flagOf, c2], ?_, ?_, ?_, ?_, ?_⟩ <;>
+      simp only [ex.mem, ey.mem, ex.other .a0 (by decide) (by decide), ex.other .a1 (by decide) (by decide),
+        ex.other .a2 (by decide) (by decide), ex.other .a3 (by decide) (by decide),
+        ey.other .a0 (by decide) (by decide), ey.other .a1 (by decide) (by decide),
+        ey.other .a2 (by decide) (by decide), ey.other .a3 (by decide) (by decide)] <;> with_reducible assumption
+
 end
 
 theorem vepub_of {p : Params} {q : KeyForm} {stk : Nat} {s₁ s₂ : State} (h : (verifyEK p q stk).pub s₁ s₂) :
@@ -674,8 +827,8 @@ theorem vepub_of {p : Params} {q : KeyForm} {stk : Nat} {s₁ s₂ : State} (h :
 /-- `vg_mldsa*_verify` and `vg_mldsa*_verify_prepared_matrix`, calling the kernel
 `K` verified with `S` bytes of stack, meet their contracts with `S + 16`. -/
 theorem verifyEntry_verified {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {S : Nat} {K : Prog isa}
-    (hk : Verified RISCV64.target K (Verify.rowsContract p S)) (hd : sdepth K ≤ S) (name : String)
-    (q : KeyForm) (hsat : ∃ s, (verifyEK p q (S + 16)).pre s) :
+    (q : KeyForm) (hk : Verify.KernelOk K (Verify.rowsContract p S q)) (hd : sdepth K ≤ S) (name : String)
+    (hsat : ∃ s, (verifyEK p q (S + 16)).pre s) :
     Verified RISCV64.target (verifyEntry p name K q) (verifyEK p q (S + 16)) := by
   have hF := (efacts hp3).2
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ =>

@@ -1341,12 +1341,12 @@ private theorem call_ok {S : List String} {d : Nat} {is : List Instr} {n : Strin
     rfl
 
 /-- `is`, then a call of `f`, with a matrix key only if it has rows. -/
-private theorem callRows_ok {S : List String} {d : Nat} {is : List Instr} {n : String} {f : Prog isa} {fr : Frames}
-    (hi : is.all (fun i => !i.writesDit && Impl.Frame.AArch64.slotI i) = true)
+private theorem callRows_ok {S : List String} {d : Nat} {r : Reg} {is : List Instr} {n : String} {f : Prog isa} {fr : Frames}
+    (hr : r = .x5 ∨ r = .x6) (hi : is.all (fun i => !i.writesDit && Impl.Frame.AArch64.slotI i) = true)
     (h : CodeOk S d f ∧ (fr = .go → goFnOk f = true)) (key : KeyForm) :
-    CodeOk S d (.seq (.block is) (Impl.MlDsa.AArch64.PreparedKey.Sign.callRows n f key)) ∧
-      dataOf (.seq (.block is) (Impl.MlDsa.AArch64.PreparedKey.Sign.callRows n f key) : Prog isa) = 0 ∧
-      (fr = .go → goOk 0 (.seq (.block is) (Impl.MlDsa.AArch64.PreparedKey.Sign.callRows n f key)) = true) := by
+    CodeOk S d (.seq (.block is) (Impl.MlDsa.AArch64.PreparedKey.callRows r n f key)) ∧
+      dataOf (.seq (.block is) (Impl.MlDsa.AArch64.PreparedKey.callRows r n f key) : Prog isa) = 0 ∧
+      (fr = .go → goOk 0 (.seq (.block is) (Impl.MlDsa.AArch64.PreparedKey.callRows r n f key)) = true) := by
   cases key
   · exact call_ok hi h
   have h₁ : is.all (fun i => !i.writesDit) = true := by
@@ -1355,22 +1355,24 @@ private theorem callRows_ok {S : List String} {d : Nat} {is : List Instr} {n : S
     rw [List.all_eq_true] at hi ⊢; exact fun i hm => ((Bool.and_eq_true _ _).mp (hi i hm)).2
   refine ⟨⟨?_, ?_, ?_, ?_⟩, rfl, fun hg => ?_⟩
   · have h₀ : recAll (fun i => !i.writesDit) (.block is : Prog isa) = true := recAll_of_all h₁
-    simp only [Impl.MlDsa.AArch64.PreparedKey.Sign.callRows, recAll, h.1.noDit, Bool.true_and] at h₀ ⊢
+    simp only [Impl.MlDsa.AArch64.PreparedKey.callRows, recAll, h.1.noDit, Bool.true_and] at h₀ ⊢
     rw [h₀]; rfl
-  · simp only [Impl.MlDsa.AArch64.PreparedKey.Sign.callRows, Proof.Sha3.AArch64.Code.okI, h.1.okI, Bool.and_self]
-  · simpa only [Impl.MlDsa.AArch64.PreparedKey.Sign.callRows, inames, List.nil_append, List.append_nil] using h.1.names
-  · simp only [Impl.MlDsa.AArch64.PreparedKey.Sign.callRows, Code.aarch64Depth, Nat.zero_max, Nat.max_zero]
+  · simp only [Impl.MlDsa.AArch64.PreparedKey.callRows, Proof.Sha3.AArch64.Code.okI, h.1.okI, Bool.and_self]
+  · simpa only [Impl.MlDsa.AArch64.PreparedKey.callRows, inames, List.nil_append, List.append_nil] using h.1.names
+  · simp only [Impl.MlDsa.AArch64.PreparedKey.callRows, Code.aarch64Depth, Nat.zero_max, Nat.max_zero]
     exact h.1.depth
-  · show (is.all Impl.Frame.AArch64.slotI && (goOk 0 (.call n f) && goOk 0 (.block [.movz .x .x0 0 0])) && (_ || _)) = true
-    rw [h₂, goOk_call, h.2 hg]
-    rfl
+  · rcases hr with rfl | rfl
+    all_goals
+      show (is.all Impl.Frame.AArch64.slotI && (goOk 0 (.call n f) && goOk 0 (.block [.movz .x .x0 0 0])) && (_ || _)) = true
+      rw [h₂, goOk_call, h.2 hg]
+      rfl
 
 private theorem signEntry_ok {c : Impl.Sha3.AArch64.Callee} (hc : CallsOk c) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (fr : Frames) (module : String) (key : KeyForm) :
     CodeOk [] (if fr = .go then 9 else 8) (Impl.MlDsa.AArch64.Fn.signEntry fr c p module key) ∧
       dataOf (Impl.MlDsa.AArch64.Fn.signEntry fr c p module key) = 0 ∧
       (fr = .go → goOk 0 (Impl.MlDsa.AArch64.Fn.signEntry fr c p module key) = true) :=
-  callRows_ok (by rcases hp with rfl | rfl | rfl <;> cases key <;> decide) (withCache_ok (signWC_ok hc hp) fr) key
+  callRows_ok (by decide) (by rcases hp with rfl | rfl | rfl <;> cases key <;> decide) (withCache_ok (signWC_ok hc hp) fr) key
 
 private theorem verifyBody_ok {c : Impl.Sha3.AArch64.Callee} (hc : CallsOk c) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (fr : Frames) (name : String) (key : KeyForm) :
@@ -1380,7 +1382,7 @@ private theorem verifyBody_ok {c : Impl.Sha3.AArch64.Callee} (hc : CallsOk c) {p
         (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache fr c (Impl.MlDsa.AArch64.KeyGen.primsWith c) p) p key) = 0 ∧
       (fr = .go → goOk 0 (Impl.MlDsa.AArch64.PreparedKey.Verify.entry name
         (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache fr c (Impl.MlDsa.AArch64.KeyGen.primsWith c) p) p key) = true) :=
-  call_ok (by rcases hp with rfl | rfl | rfl <;> cases key <;> decide) (withCache_ok (verifyWC_ok hc hp) fr)
+  callRows_ok (by decide) (by rcases hp with rfl | rfl | rfl <;> cases key <;> decide) (withCache_ok (verifyWC_ok hc hp) fr) key
 
 /-- The functions that take a message: they hash it (`m`), then call `f`. -/
 private theorem top_ok {S : List String} {d : Nat} {ent : List Instr} {as : List (Reg × Impl.MlDsa.AArch64.Message.Arg)}
@@ -1442,11 +1444,11 @@ private theorem verifyMessage_ok {c : Impl.Sha3.AArch64.Callee} (hc : CallsOk c)
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (fr : Frames) (n : String) {S : List String} {f : Prog isa}
     (h : CodeOk S (if fr = .go then 14 else 13) f) (hg : fr = .go → goable f = true) :
     CodeOk S (if fr = .go then 16 else 14) (Impl.MlDsa.AArch64.Optimized.verifyMessageCached c n
-        (Impl.MlDsa.AArch64.Fn.callee fr 224 f true) p) ∧
+        (Impl.MlDsa.AArch64.Fn.callee fr 224 f true)) ∧
       dataOf (Impl.MlDsa.AArch64.Optimized.verifyMessageCached c n
-        (Impl.MlDsa.AArch64.Fn.callee fr 224 f true) p) = 0 ∧
+        (Impl.MlDsa.AArch64.Fn.callee fr 224 f true)) = 0 ∧
       (fr = .go → goOk 0 (Impl.MlDsa.AArch64.Optimized.verifyMessageCached c n
-        (Impl.MlDsa.AArch64.Fn.callee fr 224 f true) p) = true) := by
+        (Impl.MlDsa.AArch64.Fn.callee fr 224 f true)) = true) := by
   refine top_ok (muHash_ok hc (.inr rfl)) (by cases fr <;> decide)
     ⟨(h.callee fr true (W := 224) (by decide) (by intro h; subst h; decide)).mono (fun _ h => h) (by cases fr <;> decide),
       fun hg' => ?_⟩ (by decide) (by rcases hp with rfl | rfl | rfl <;> kernel_rfl)
@@ -1659,7 +1661,11 @@ private theorem verify_fn {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p =
     callee_nd (entryS_all (fun _ h => by rw [h]; rfl) (via_all (fun _ => rfl) rfl (Proof.Sha3.AArch64.via_viaSAt _ _ _) ?_))
       fr true (by decide) (by decide)⟩
   rw [Proof.Sha3.AArch64.noDit_framed]
-  refine (Bool.and_eq_true _ _).mpr ⟨?_, (Proof.MlDsa.AArch64.PreparedKey.verify_withCache_dle v fr p).nd⟩
+  have hn := (Proof.MlDsa.AArch64.PreparedKey.verify_withCache_dle v fr p).nd
+  refine (Bool.and_eq_true _ _).mpr ⟨?_, by
+    cases key
+    · exact hn
+    · exact (Bool.and_eq_true _ _).mpr ⟨hn, rfl⟩⟩
   rcases hp with rfl | rfl | rfl <;> cases key <;> decide
 
 /-- `vg_<module>_verify_message_cached` (or `_verify_message_prepared`) over

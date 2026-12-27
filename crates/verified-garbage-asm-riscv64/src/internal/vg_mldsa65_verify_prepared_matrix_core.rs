@@ -13,9 +13,16 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_matrix_core() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
+.base64 "NwcAABMHB3oql4NHBwA="
+bnez a5, 20f
+.base64 "AUU="
+j 21f
+20:
 .base64 "QREG5DcHAAATBwd6KpeDRwcAEwcHAqViloKzh1cC"
 call {vg_mldsa65_verify_with_rows}
-.base64 "omBBAYKA"
+.base64 "omBBAQ=="
+21:
+.base64 "goA="
 .p2align 6
 .option pop"#,
         vg_mldsa65_verify_with_rows = sym crate::mldsa65::vg_mldsa65_verify_with_rows::vg_mldsa65_verify_with_rows,

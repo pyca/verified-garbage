@@ -9,7 +9,7 @@ vg_mldsa87_verify_message_core:
 	add x29, sp, #0
 	lsr x9, x4, #8
 	cbnz x9, 20f
-	movz x9, #53248, lsl #0
+	movz x9, #0, lsl #0
 	add x9, x6, x9
 	str x26, [x9, #904]
 	str x30, [x9, #912]
@@ -90,7 +90,7 @@ vg_mldsa87_verify_message_core:
 	ldr x0, [x26, #920]
 	add x1, x26, #840
 	ldr x2, [x26, #968]
-	ldr x3, [x26, #976]
+	add x3, x26, #1024
 	ldr x16, [sp, #40]
 	blr x16
 	ldr x30, [x26, #912]

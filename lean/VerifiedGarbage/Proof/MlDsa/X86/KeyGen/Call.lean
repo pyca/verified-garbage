@@ -318,10 +318,21 @@ theorem callPR_piece {M : Nat} (hv : Verified X86.target c k) (hsp : NoSp c) (hs
     rw [m₁] at fr'
     exact hQ s₀ s s' hp ha h' fr' ⟨_, s₂, ent_of hp hN h₁ m₁ hn v, m₂, g₂, post⟩
 
+/-- `Verified`, but for a state that satisfies the precondition: a caller, which is verified, needs none of its
+callee's. -/
+def KernelOk (c : Prog isa) (k : Contract isa) : Prop :=
+  (∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ X86.target.abiPreserved s s' ∧ k.post s s') ∧
+    ConstantTime isa k.pre k.pub c
+
+theorem KernelOk.of_piece {c : Prog isa} {k : Contract isa}
+    (h : Piece k.pre k.pub (fun s₀ s => s = s₀) (fun s₀ s' => abiPreserved s₀ s' ∧ k.post s₀ s') c) : KernelOk c k :=
+  ⟨fun s hs => h.wp s s hs rfl,
+    fun s₁ s₂ _ _ _ _ h₁ h₂ hp e₁ e₂ => (h.ct s₁ s₂ h₁ h₂ hp _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1⟩
+
 /-- `callPR_piece`, for a callee whose calls and frames use up to `K` bytes of
 stack, in a layout with `K + 40` bytes of stack: the call's memory changes
 are within the buffers it writes and the `K + 24` bytes of stack below `E1`. -/
-theorem callPR_pieceK {K : Nat} {Pub : State → State → Prop} (hT : ∀ s₀ s₀', Pub s₀ s₀' → TPub Y lk s₀ s₀') (hv : Verified X86.target c k) (hsp : NoSp c) (hst : stackUse c ≤ K)
+theorem callPR_pieceK {K : Nat} {Pub : State → State → Prop} (hT : ∀ s₀ s₀', Pub s₀ s₀' → TPub Y lk s₀ s₀') (hv : KernelOk c k) (hsp : NoSp c) (hst : stackUse c ≤ K)
     (hn₀ : as.length ≠ 0) (hn : as.length ≤ 5) (hok : as.all (Arg.ok Y) = true) (hN : 96 ≤ Y.stk)
     (hK : K + 40 ≤ Y.stk) (hr : rB.all Y.ok = true) (hw : wB.all Y.okW = true)
     {ht : Taint.Hint VG.X86.Taint.T}
@@ -337,7 +348,7 @@ theorem callPR_pieceK {K : Nat} {Pub : State → State → Prop} (hT : ∀ s₀ 
         k.post (e.withRegions (rdR s₀ rB) (wrR s₀ wB as.length)) s₂) → B s₀ s') :
     Piece (TPre Y) Pub A B (callPR Y.sc nm c as) := by
   refine Piece.seq ((setup_call (lk := lk) as hok tt hA).pre_mono (fun _ h => h) fun _ _ _ _ h => hT _ _ h) ?_
-  refine Piece.callRet hv.1 hv.2.1 hsp (argRs_ne hn₀ (by omega_arith)) (esp_argRs _)
+  refine Piece.callRet hv.1 hv.2 hsp (argRs_ne hn₀ (by omega_arith)) (esp_argRs _)
     (fun s₀ => rdR s₀ rB) (fun s₀ => wrR s₀ wB as.length)
     (fun s₀ s₁ hp ⟨_, _, h₁, _⟩ => by
       rw [argRs_len (by omega_arith)]; have := ctx_E hp h₁ (N := K + 24) (by omega_arith); omega_arith)

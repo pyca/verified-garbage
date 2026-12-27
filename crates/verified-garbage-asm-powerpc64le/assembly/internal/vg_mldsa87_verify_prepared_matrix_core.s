@@ -5,6 +5,12 @@
 // gives.
 
 vg_mldsa87_verify_prepared_matrix_core:
+	ld %r8, 2592(%r3)
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 20f
+	li %r3, 0
+	b 21f
+20:
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -17,4 +23,5 @@ vg_mldsa87_verify_prepared_matrix_core:
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
+21:
 	blr

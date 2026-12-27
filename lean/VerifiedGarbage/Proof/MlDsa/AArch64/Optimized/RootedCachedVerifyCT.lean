@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.VerifyCT
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.CachedVerify
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.RootedCachedVerifyPre
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.StaticRootsExecution
 import VerifiedGarbage.Proof.MlDsa.AArch64.Message.SignCorrect
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
@@ -148,8 +147,8 @@ open VG.Proof.MlDsa.AArch64.Sign (StaticRoots signRootConsts)
 open Message.Optimized (rootRegions rootsAt rootsAt_syms)
 variable {p : Params}
 
-theorem enterV_taint (p : Params) :
-    (taint.check (AArch64.Taint.ofRegs [.x6]) (.block (enter .x6 (verifyScratchWords p) cachedVerifySaves)) (.block [])).isSome=true := by
+theorem enterV_taint :
+    (taint.check (AArch64.Taint.ofRegs [.x6]) (.block (enter .x6 0 cachedVerifySaves)) (.block [])).isSome=true := by
   unfold enter Impl.MlKem.AArch64.movImm Impl.MlKem.AArch64.movkNz
   (repeat' split) <;> rfl
 

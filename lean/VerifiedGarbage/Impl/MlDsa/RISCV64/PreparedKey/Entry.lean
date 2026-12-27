@@ -15,8 +15,11 @@ The entries (`vg_mldsa*_verify` and, for a matrix key,
 with their own arguments, and with no rows (`cp ← a0`, `cl ← 0`), or, for a
 matrix key in `a0` whose encoding has `len` bytes, with its rows, and their
 length times its flag. The flag is 0 or 1, so its first byte is its value,
-and that is what is loaded, since the key need not be aligned. The call
-overwrites our return address, so a frame of 16 bytes keeps it.
+and that is what is loaded, since the key need not be aligned. A matrix key
+without rows verifies no signature (its matrix can't be sampled), so its entry
+then returns 0 without the call: the kernel needs working space for the matrix
+only for a key of the other form. The call overwrites our return address, so a
+frame of 16 bytes keeps it.
 -/
 
 @[expose] public section
@@ -44,10 +47,15 @@ def entry (p : Spec.MlDsa.Params) (name : String) (kernel : Prog isa) (cp cl : R
     Prog isa :=
   .frame (.push .ra) (.seq (.block (rowArgs p cp cl len kf)) (.call name kernel)) (.pop .ra)
 
+/-- The flag of a matrix key whose encoding has `len` bytes, into `a5`. -/
+def flagLoad (len : Nat) : List Instr := Arg.instrs .a4 (.ptr (.a0, len)) ++ [.load .b .a5 .a4 0]
+
 /-- `vg_mldsa*_verify` and `vg_mldsa*_verify_prepared_matrix`:
 `verify(pk = a0, mu = a1, sig = a2, scratch = a3)` calls the kernel with the
-rows in `a4` and `a5`. -/
-def verifyEntry (p : Spec.MlDsa.Params) (name : String) (kernel : Prog isa) (kf : KeyForm) : Prog isa :=
-  entry p name kernel .a4 .a5 p.pkLen kf
+rows in `a4` and `a5`, or returns 0 for a matrix key without rows. -/
+def verifyEntry (p : Spec.MlDsa.Params) (name : String) (kernel : Prog isa) : KeyForm → Prog isa
+  | .encoded => entry p name kernel .a4 .a5 p.pkLen .encoded
+  | .matrix => .seq (.block (flagLoad p.pkLen))
+      (.ite (.nonzero .a5) (entry p name kernel .a4 .a5 p.pkLen .matrix) (.block [.li .a0 0]))
 
 end VG.Impl.MlDsa.RISCV64.PreparedKey

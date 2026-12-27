@@ -810,9 +810,16 @@ bl {vg_mldsa65_verify_with_rows}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_matrix(pk: *const [u64; 4856], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4oAcD6cAH4zgAAEA9AJBKYdJRCH0="
+        r#".base64 "pgIIfBAAAfjh/yH4oAcD6QAAKCg="
+bne %cr0, 20f
+.base64 "AABgOA=="
+b 21f
+20:
+.base64 "pgIIfNH/IfggAAH4oAcD6cAH4zgAAEA9AJBKYdJRCH0="
 bl {vg_mldsa65_verify_with_rows}
-.base64 "IAAB6DAAITimAwh8AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
+.base64 "IAAB6DAAITimAwh8"
+21:
+.base64 "AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
         vg_mldsa65_verify_with_rows = sym super::mldsa65::vg_mldsa65_verify_with_rows::vg_mldsa65_verify_with_rows,
     )
 }

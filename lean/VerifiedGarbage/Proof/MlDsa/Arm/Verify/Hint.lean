@@ -677,9 +677,12 @@ open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
 open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee HbuOk hbu_okS
   hbu_tr)
 open VG.Impl.MlDsa.Arm.Verify
+open VG.Impl.MlDsa (KeyForm verifyWords)
 open VG.Spec.MlDsa (Params hintBitUnpack)
 open VG.Proof.MlDsa (HintIs)
 open VG.Spec.Sha3 (bytesAt)
+
+variable {kf : KeyForm}
 
 /-! ## The primitives -/
 
@@ -710,15 +713,15 @@ abbrev hintOf (p : Params) (σ : State) : Option (List (Vector Bool Spec.MlDsa.n
   Proof.MlDsa.Verify.vHint p (sgOf p σ)
 
 /-- Bytes of the signature, from its bytes in memory. -/
-theorem sig_slice {p : Params} {STK : Nat} {σ s : State} (h : VC p STK σ s) {o l : Nat} (hl : o + l ≤ p.sigLen) :
-    bytesAt s.mem ((vlay p STK σ).A 4 o) l = ((sgOf p σ).drop o).take l := by
+theorem sig_slice {p : Params} {STK : Nat} {σ s : State} (h : VC p kf STK σ s) {o l : Nat} (hl : o + l ≤ p.sigLen) :
+    bytesAt s.mem ((vlay p kf STK σ).A 4 o) l = ((sgOf p σ).drop o).take l := by
   have e := h.sg
   simp only [Lay.A, add_ofNat_zero] at e ⊢
   rw [← e, Proof.MlKem.bytesAt_slice _ _ hl]
 
 /-- Bytes of the public key, from its bytes in memory. -/
-theorem pk_slice {p : Params} {STK : Nat} {σ s : State} (h : VC p STK σ s) {o l : Nat} (hl : o + l ≤ p.pkLen) :
-    bytesAt s.mem ((vlay p STK σ).A 2 o) l = ((pkOf p σ).drop o).take l := by
+theorem pk_slice {p : Params} {STK : Nat} {σ s : State} (h : VC p kf STK σ s) {o l : Nat} (hl : o + l ≤ p.pkLen) :
+    bytesAt s.mem ((vlay p kf STK σ).A 2 o) l = ((pkOf p σ).drop o).take l := by
   have e := h.pk
   simp only [Lay.A, add_ofNat_zero] at e ⊢
   rw [← e, Proof.MlKem.bytesAt_slice _ _ hl]
@@ -726,35 +729,35 @@ theorem pk_slice {p : Params} {STK : Nat} {σ s : State} (h : VC p STK σ s) {o 
 /-! ## The hint -/
 
 /-- After the hint. -/
-structure V1 (p : Params) (STK : Nat) (σ s : State) : Prop where
-  vc : VC p STK σ s
+structure V1 (p : Params) (kf : KeyForm) (STK : Nat) (σ s : State) : Prop where
+  vc : VC p kf STK σ s
   r11 : s.gpr .r11 = flag (hintOf p σ).isSome
-  hint : ∀ h, hintOf p σ = some h → HintIs s.mem ((vlay p STK σ).A 0 (oP 0)) p.k h
+  hint : ∀ h, hintOf p σ = some h → HintIs s.mem ((vlay p kf STK σ).A 0 (oP 0)) p.k h
 
 section
-variable {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p) {STK : Nat} (hS : S + 8 ≤ STK)
+variable {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p kf) {STK : Nat} (hS : S + 8 ≤ STK)
 include hP hF hS
 
 omit hP hS in
 theorem hint_m {σ : State} :
-    HbuOk (vlay p STK σ) vWb (.r6, oHint p) (p.ω + p.k) p.ω (pH 0) (256 * p.k) := by
+    HbuOk (vlay p kf STK σ) vWb (.r6, oHint p) (p.ω + p.k) p.ω (pH 0) (256 * p.k) := by
   have hk := hF.k; have hom := hF.om
   exact ⟨⟨rfl, by vsep hF⟩, ⟨rfl, by vsep hF⟩, show ix Reg.r7 ∈ vWb by decide, by vsep hF,
     by rw [Nat.add_sub_cancel_left]; exact hF.hp, by omega_using [], by rw [Nat.add_sub_cancel_left], by omega_using [hk, hom]⟩
 
 /-- After the call of `HintBitUnpack`: its result in `r0`. -/
-structure H1 (p : Params) (STK : Nat) (σ s : State) : Prop where
-  vc : VC p STK σ s
+structure H1 (p : Params) (kf : KeyForm) (STK : Nat) (σ s : State) : Prop where
+  vc : VC p kf STK σ s
   r0 : s.gpr .r0 = flag (hintOf p σ).isSome
-  hint : ∀ h, hintOf p σ = some h → HintIs s.mem ((vlay p STK σ).A 0 (oP 0)) p.k h
+  hint : ∀ h, hintOf p σ = some h → HintIs s.mem ((vlay p kf STK σ).A 0 (oP 0)) p.k h
 
-theorem hbu_ok' {σ s : State} (h : VC p STK σ s) :
-    WP isa (hintUnpackAt P (.r6, oHint p) (p.ω + p.k) p.ω (pH 0) (256 * p.k)) s (H1 p STK σ) := by
+theorem hbu_ok' {σ s : State} (h : VC p kf STK σ s) :
+    WP isa (hintUnpackAt P (.r6, oHint p) (p.ω + p.k) p.ω (pH 0) (256 * p.k)) s (H1 p kf STK σ) := by
   have hs := h.site
   unfold hintUnpackAt
   refine hbu_okS hP.hintUnpack hs (by omega_using [hS]) (hint_m hF) fun s' k' hm => ?_
   have h' := h.keep k' (by vsep hF [vcChk])
-  have eb : bytesAt s.mem (lpa (vlay p STK σ) (.r6, oHint p)) (p.ω + p.k) =
+  have eb : bytesAt s.mem (lpa (vlay p kf STK σ) (.r6, oHint p)) (p.ω + p.k) =
       ((sgOf p σ).drop (oHint p)).take (p.ω + p.k) := sig_slice h (by rw [hF.sig])
   rw [eb, Nat.add_sub_cancel_left] at hm
   refine ⟨h', ?_, fun hh e => ?_⟩
@@ -768,22 +771,22 @@ theorem hbu_ok' {σ s : State} (h : VC p STK σ s) :
     exact hm.2
 
 theorem hbu_piece :
-    VPiece p STK (fun σ s => VC p STK σ s ∧ s.gpr .r11 = 1) (H1 p STK)
+    VPiece p kf STK (fun σ s => VC p kf STK σ s ∧ s.gpr .r11 = 1) (H1 p kf STK)
       (hintUnpackAt P (.r6, oHint p) (p.ω + p.k) p.ω (pH 0) (256 * p.k)) := by
   refine ⟨fun σ s _ h => hbu_ok' hP hF hS h.1, ?_⟩
   unfold hintUnpackAt
-  refine rel_of (Q := fun x y => ∃ σ, Two (vlay p STK σ) vWb STK x y ∧
-    bytesAt x.mem (lpa (vlay p STK σ) (.r6, oHint p)) (p.ω + p.k) =
-      bytesAt y.mem (lpa (vlay p STK σ) (.r6, oHint p)) (p.ω + p.k))
+  refine rel_of (Q := fun x y => ∃ σ, Two (vlay p kf STK σ) vWb STK x y ∧
+    bytesAt x.mem (lpa (vlay p kf STK σ) (.r6, oHint p)) (p.ω + p.k) =
+      bytesAt y.mem (lpa (vlay p kf STK σ) (.r6, oHint p)) (p.ω + p.k))
     (RelCT.exists_ fun σ => hbu_tr hP.hintUnpack (by omega_using [hS]) (hint_m hF)
       fun x y ⟨T, e⟩ => ⟨T.1, T.2.1, T.2.2, e⟩) ?_
   intro σ₁ _ _ _ _ _ pub h₁ h₂
   refine ⟨σ₁, vc_twoL pub h₁.1 h₂.1, ?_⟩
-  show bytesAt _ ((vlay p STK σ₁).A 4 (oHint p)) _ = bytesAt _ ((vlay p STK σ₁).A 4 (oHint p)) _
+  show bytesAt _ ((vlay p kf STK σ₁).A 4 (oHint p)) _ = bytesAt _ ((vlay p kf STK σ₁).A 4 (oHint p)) _
   rw [sig_slice h₁.1 (by rw [hF.sig]), pub.2.2.2.2.2.2.2.1, vlay_pub pub, sig_slice h₂.1 (by rw [hF.sig])]
 
 omit hP hF hS in
-theorem mov11_piece : VPiece p STK (H1 p STK) (V1 p STK) (.block [.mov .r11 (.reg .r0)]) := by
+theorem mov11_piece : VPiece p kf STK (H1 p kf STK) (V1 p kf STK) (.block [.mov .r11 (.reg .r0)]) := by
   refine ⟨fun σ s _ h => ?_, vrel7 (fun _ _ h => h.vc) (by native_taint_decide)⟩
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, Option.map_some, Option.some.injEq,
@@ -791,7 +794,7 @@ theorem mov11_piece : VPiece p STK (H1 p STK) (V1 p STK) (.block [.mov .r11 (.re
   exact ⟨h.vc.r11 _, by rw [gpr_setReg_self]; exact h.r0, h.hint⟩
 
 theorem hint_piece :
-    VPiece p STK (fun σ s => VC p STK σ s ∧ s.gpr .r11 = 1) (V1 p STK) (hint P p) :=
+    VPiece p kf STK (fun σ s => VC p kf STK σ s ∧ s.gpr .r11 = 1) (V1 p kf STK) (hint P p) :=
   (hbu_piece hP hF hS).seq mov11_piece
 
 end

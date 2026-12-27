@@ -686,7 +686,7 @@ theorem signK_pre (hp : p ∈ params) (h : SPre p key s) (h8 : (s.gpr .r8).toNat
 theorem signCall_ok {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) (h : SPre p key s)
     (h8 : (s.gpr .r8).toNat < 256) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t : State}
     (hc : Ctx (slay p key s) g mx m₀ t) (hm₀ : s.mem = m₀) :
-    WP isa (callK n c (signArgs p key) .r9 p.skLen key (callFlag key)) t fun s' =>
+    WP isa (callK n c (signArgs p key) .r9 p.skLen key (callFlag .r9 key)) t fun s' =>
       s'.rd = t.rd ∧ s'.wr = t.wr ∧ s'.gpr .rsp = t.gpr .rsp ∧ (∀ r ∈ calleeSaved, s'.gpr r = t.gpr r) ∧
       s'.mxcsr.extractLsb' 6 10 = t.mxcsr.extractLsb' 6 10 ∧
       Frame [rSig p s, rScrMu p key s, ⟨(slay p key s).B - BitVec.ofNat 64 32, 200⟩] t.mem s'.mem ∧

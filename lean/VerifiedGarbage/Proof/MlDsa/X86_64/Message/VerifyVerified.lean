@@ -40,7 +40,8 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86_64 (Keep WP.keep)
 open VG.Spec.MlDsa
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm verifyWords)
+open VG.Impl.MlDsa.X86_64 (callFlag)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- `scratch` to `r11`, `tr` to `r10`, 0 to `rax`. -/
@@ -136,7 +137,7 @@ theorem verifyMessage_wp {S : Sponge} (hS : SpOk S) {p : Params} {key : KeyForm}
           hf'.readW (r := rRet s) (Region.contains_self _ _) (fun r hr => by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
             rcases hr with rfl | rfl
-            · exact h.retScr.sub_right (scrV_sub p _)
+            · exact h.retScr.sub_right (scrV_sub p key _)
             · exact dB 168 (by decide)) (by decide),
           hc₂.frame.readW (r := rRet s) (Region.contains_self _ _) (fun r hr => by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -214,7 +215,8 @@ open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86_64 (Keep RelCT.postDep)
 open VG.Proof.MlDsa.X86_64.Verify (verifyK)
 open VG.Spec.MlDsa
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm verifyWords)
+open VG.Impl.MlDsa.X86_64 (callFlag)
 open VG.Spec.Sha3 (bytesAt)
 
 section
@@ -247,17 +249,17 @@ def VMuOk (p : Params) (L : Lay) (m : Mem) (t : State) : Prop :=
 
 /-- Two runs of the call of the verification function on `μ`. -/
 theorem verifyCall_tr {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
-    RelCT isa (Two (verifyI p key) fun L m t => VOk p key L m ∧ VMuOk p L m t) (callK n c (verifyArgs p) .r8 p.pkLen key)
+    RelCT isa (Two (verifyI p key) fun L m t => VOk p key L m ∧ VMuOk p L m t) (callK n c (verifyArgs p key) .r8 p.pkLen key (callFlag .r8 key))
       fun _ _ => True := by
-  refine callK_tr (flagCall_call .r8) (Z := fun _ => True) (verifyArgs_ok hp) (by decide) (by decide) (verifyArgs_flag p) (fun _ _ _ h => h.1.facts.key)
+  refine callK_tr (flagCall_flag key) (Z := fun f => key = .matrix → f ≠ 0) (verifyArgs_ok hp key) (by decide) (by decide) (verifyArgs_flag p key) (fun _ _ _ h => h.1.facts.len)
     (fun _ _ _ h => h.2) hV.ok hV.ct
-    (verifyRd p key) (fun L _ => verifyWr p L) (fun L g mx m₀ t t1 hL hc hφ hm _ => verifyK_pre hp hL hφ.1.facts hc hφ.1.holds hm)
+    (verifyRd p key) (verifyWr p key) (fun L g mx m₀ t t1 hL hc hφ hm hz => verifyK_pre hp hL hφ.1.facts hc hφ.1.holds hm hz)
     (fun L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ _ _ => ?_)
     (fun L g mx m₀ t hL hc hφ => ?_)
   · have F := φ₁.1.facts
     obtain ⟨x1, x2, x3, x4, x5⟩ := verifyRegsL F.e c₁ f₁
     obtain ⟨y1, y2, y3, y4, y5⟩ := verifyRegsL F.e c₂ f₂
-    have hkl : p.pkLen ≤ L.keyLen := by rw [F.key]; exact (keyLenV_ge hp key).2.2
+    have hkl : p.pkLen ≤ L.keyLen := by rw [F.len]; exact (keyLenV_ge hp key).2.2
     have kK : L.STK.Disjoint ⟨L.key, p.pkLen⟩ := hL.kKey.sub_right (Region.sub_prefix hkl)
     have xK : L.XS.Disjoint ⟨L.key, p.pkLen⟩ := hL.xKey.sub_right (Region.sub_prefix hkl)
     simp only [verifyK, Verify.vPk, Verify.vMu, Verify.vSig, State.withRegions_mem, State.withRegions_gpr,
@@ -275,7 +277,7 @@ theorem verifyCall_tr {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p �
     have dμ := hL.stk_x (d := 160) (n := 8) (e := 840) (k := 64) (by decide) (by decide)
     have ds := hL.stk_r F.kSig (d := 160) (n := 8) (by decide)
     have hsx : L.XS.Disjoint ⟨L.sig, p.sigLen⟩ := by
-      have hX : Within L.XS ⟨L.scr, vScrLen p⟩ := ⟨L.E, rfl, by rw [vScr_eq, F.e]⟩
+      have hX : Within L.XS ⟨L.scr, vScrLen p key⟩ := ⟨L.E, rfl, by rw [vScr_eq, F.e]⟩
       exact F.sigScr.symm.sub_left hX.sub
     have ns := F.nSig
     obtain ⟨ek, -, ec, es⟩ := verifyI_eq hi
@@ -287,16 +289,17 @@ theorem verifyCall_tr {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p �
     · rw [ce c₁ f₁ ds (by omega_using [ns]), ce c₂ f₂ ds (by omega_using [ns]), c₁.bytesAt_eq hsx F.kSig (by omega_using [ns]),
         c₂.bytesAt_eq hsx F.kSig (by omega_using [ns]), es]
   · have F := hφ.1.facts
-    refine ⟨fun r hr => ?_, fun _ r hr => ?_⟩
+    refine ⟨fun r hr => ?_, fun hz r hr => ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · exact ⟨_, List.mem_append_left _ hL.inKey, within_base _ (by
-          rw [F.key]; exact keyUse_le p p.pkLen key m₀ L.key)⟩
+          rw [F.len]; exact keyUse_le p p.pkLen key m₀ L.key)⟩
       · obtain ⟨R, hR, hw⟩ := F.inMu; exact ⟨R, by simp [hR], hw⟩
       · exact ⟨_, List.mem_append_left _ F.inSig, within_self _⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       subst hr
-      exact F.inScr
+      obtain ⟨R, hR, hw⟩ := F.inScr
+      exact ⟨R, hR, (within_base _ (scrUseV_le p hz)).trans hw⟩
 
 /-- The public data of the contract, spelled out. -/
 structure VPub (p : Params) (key : KeyForm) (s₁ s₂ : State) : Prop where
@@ -343,8 +346,8 @@ theorem vlay_eq {s₁ s₂ : State} (h₁ : VPre p key s₁) (h₂ : VPre p key 
 /-- The body of the frame. -/
 theorem verifyBody_tr {S : Sponge} (hS : SpOk S) {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
     RelCT isa (Two (verifyI p key) fun L m _ => VOk p key L m)
-      (.seq (muHash S (verifyScratchWords p) (.slot fRnd)) (callK n c (verifyArgs p) .r8 p.pkLen key)) fun _ _ => True := by
-  have hE := oEV_lt hp
+      (.seq (muHash S (verifyWords p key) (.slot fRnd)) (callK n c (verifyArgs p key) .r8 p.pkLen key (callFlag .r8 key))) fun _ _ => True := by
+  have hE := oEV_lt hp key
   have mh := muHash_tr_of hS (I := verifyI p key) (Φ := fun L m _ => VOk p key L m) (G := VFacts p key) hE
     (fun _ _ _ h => ⟨h.facts.e, h.facts⟩) (tr := .slot fRnd) (by decide) (fun L => L.rnd)
     (fun L g mx m t hc _ => by rw [hc.slot, fRnd, hc.pRnd]) fun L hL F => trFacts hL F
@@ -479,7 +482,8 @@ namespace VG.Proof.MlDsa.X86_64.Message
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm verifyWords)
+open VG.Impl.MlDsa.X86_64 (callFlag)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The memory of a state satisfying the precondition: `pk` (zeros) at
@@ -543,7 +547,7 @@ def verifySat (p : Params) : State where
   of := none
   mem := satMem p
   rd := [⟨0x1000, p.pkLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, p.sigLen⟩, ⟨0x8000, 64⟩, ⟨0x80008, 16⟩]
-  wr := [⟨0x10000, vScrLen p⟩]
+  wr := [⟨0x10000, vScrLen p .encoded⟩]
 
 theorem verifyMessage_sat {p : Params} (hp : p ∈ params) :
     ∃ s, (verifyMessageCachedContract p X86_64.abi 400).pre s := by
@@ -585,7 +589,8 @@ noncomputable def matrixVerifySat (p : Params) : State :=
       | .rdi => 0x100000 | .rsi => 0x3000 | .rcx => 0x3100 | .r9 => 0x3200 | .rsp => 0x80000
       | _ => 0
     rd := [⟨0x100000, matrixPublicKeyBytes p⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, p.sigLen⟩, ⟨0x8000, 64⟩,
-      ⟨0x80008, 16⟩] }
+      ⟨0x80008, 16⟩]
+    wr := [⟨0x10000, vScrLen p .matrix⟩] }
 
 theorem verifyMessageMatrix_sat {p : Params} (hp : p ∈ params) :
     ∃ s, (matrixVerifyMessageContract p X86_64.abi 400).pre s := by

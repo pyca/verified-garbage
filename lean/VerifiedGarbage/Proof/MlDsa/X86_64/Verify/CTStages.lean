@@ -43,9 +43,11 @@ open VG.Proof.MlKem.X86_64
 open VG.Impl.MlKem.X86_64 (at_)
 open VG.Spec.MlDsa
 
-/-- Two runs from states satisfying `VPre p` with the same public data, each
+variable {mk : Bool}
+
+/-- Two runs from states satisfying `VPre p mk` with the same public data, each
 satisfying `I` from its own initial state. -/
-abbrev RV (p : Params) (I : State → State → Prop) : State → State → Prop := Rel2 (VPre p) (verifyK p).pub I
+abbrev RV (p : Params) (mk : Bool) (I : State → State → Prop) : State → State → Prop := Rel2 (VPre p mk) (verifyK p).pub I
 
 theorem T.sameB {p : Params} {σ₁ σ₂ x y : State} (pub : (verifyK p).pub σ₁ σ₂) (h₁ : T p σ₁ x) (h₂ : T p σ₂ y) :
     SameB x y := by
@@ -58,7 +60,7 @@ theorem T.sameB {p : Params} {σ₁ σ₂ x y : State} (pub : (verifyK p).pub σ
   · rw [h₁.r13, h₂.r13, pub.2.2.1]
 
 theorem RV.lrel {p : Params} (hp : p ∈ params) {I : State → State → Prop} (hI : ∀ σ s, I σ s → T p σ s)
-    {x y : State} (h : RV p I x y) : LRel (vR p) (vW p) x y := by
+    {x y : State} (h : RV p mk I x y) : LRel (vR p) (vW p mk) x y := by
   obtain ⟨σ₁, σ₂, v₁, v₂, pub, i₁, i₂⟩ := h
   exact ⟨(hI _ _ i₁).lay hp v₁, (hI _ _ i₂).lay hp v₂, T.sameB pub (hI _ _ i₁) (hI _ _ i₂)⟩
 
@@ -125,14 +127,14 @@ theorem cmpAnd_tr {a b : Ptr} {n : Nat}
 theorem and15_tr {P : State → State → Prop} : RelCT isa P (.block and15) fun _ _ => True :=
   block_nomem_tr fun i hi s => by simp only [and15, List.mem_singleton] at hi; subst hi; rfl
 
-theorem pro_tr {p : Params} : RelCT isa (RV p fun σ s => s = σ) (.block proF) fun _ _ => True :=
+theorem pro_tr {p : Params} : RelCT isa (RV p mk fun σ s => s = σ) (.block proF) fun _ _ => True :=
   taintRel [.rcx, .rdi, .rsi, .rdx] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ r hr => by
     subst h₁ h₂
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
     exacts [pub.2.2.2.1, pub.1, pub.2.1, pub.2.2.1]) (by taint_decide)
 
-theorem epi_tr {p : Params} : RelCT isa (RV p (T p)) (.block epi) fun _ _ => True :=
+theorem epi_tr {p : Params} : RelCT isa (RV p mk (T p)) (.block epi) fun _ _ => True :=
   taintRel [.rbx] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     rw [h₁.rbx, h₂.rbx, pub.2.2.2.1]) (by taint_decide)
@@ -163,12 +165,14 @@ open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.Verify (vHint vZ vCt)
 
-theorem layOk : ∀ p ∈ params, LayOk (vB p) := by unfold LayOk; decide
+variable {mk : Bool}
+
+theorem layOk : ∀ p ∈ params, ∀ mk : Bool, LayOk (vB p mk) := by unfold LayOk; decide
 
 /-- Two runs after a piece `F` from states satisfying `I` keep the layout. -/
 theorem RV.lrelStep {p : Params} (hp : p ∈ params) {I : State → State → Prop} (hI : ∀ σ s, I σ s → T p σ s)
     {F : State → State → Prop} (hF : ∀ s₀ s, F s₀ s → ∃ W, PostB s₀ s W) {x y : State}
-    (h : RV p (fun σ s => ∃ s₀, I σ s₀ ∧ F s₀ s) x y) : LRel (vR p) (vW p) x y := by
+    (h : RV p mk (fun σ s => ∃ s₀, I σ s₀ ∧ F s₀ s) x y) : LRel (vR p) (vW p mk) x y := by
   obtain ⟨σ₁, σ₂, v₁, v₂, pub, ⟨x₀, i₁, f₁⟩, ⟨y₀, i₂, f₂⟩⟩ := h
   obtain ⟨_, hx⟩ := hF _ _ f₁
   obtain ⟨_, hy⟩ := hF _ _ f₂
@@ -224,15 +228,15 @@ theorem flag_ne {P : Prop} [Decidable P] (h : (flag P).setWidth 32 ≠ 0) : P :=
 
 theorem ifOk_rel {p : Params} (hp : p ∈ params) {I It : State → State → Prop} {c : Prog isa}
     (hT : ∀ σ s, I σ s → T p σ s)
-    (he : ∀ x y, RV p I x y → (x.gpr .r15).setWidth 32 = (y.gpr .r15).setWidth 32)
-    (hk : ∀ σ s₀ s, VPre p σ → I σ s₀ → PPostB s₀ s [] → s.gpr .r15 = s₀.gpr .r15 →
+    (he : ∀ x y, RV p mk I x y → (x.gpr .r15).setWidth 32 = (y.gpr .r15).setWidth 32)
+    (hk : ∀ σ s₀ s, VPre p mk σ → I σ s₀ → PPostB s₀ s [] → s.gpr .r15 = s₀.gpr .r15 →
       (s₀.gpr .r15).setWidth 32 ≠ 0 → It σ s)
-    (ht : RelCT isa (RV p It) c (RV p (T p))) : RelCT isa (RV p I) (ifOk c) (RV p (T p)) := by
+    (ht : RelCT isa (RV p mk It) c (RV p mk (T p))) : RelCT isa (RV p mk I) (ifOk c) (RV p mk (T p)) := by
   refine ifOk_tr he (RelCT.mono ht (fun x y ⟨x₀, y₀, ⟨σ₁, σ₂, v₁, v₂, pub, i₁, i₂⟩, hPx, hPy, ex, ey, hne⟩ =>
     ⟨σ₁, σ₂, v₁, v₂, pub, hk σ₁ x₀ x v₁ i₁ hPx ex hne, hk σ₂ y₀ y v₂ i₂ hPy ey
       (by rw [← he x₀ y₀ ⟨σ₁, σ₂, v₁, v₂, pub, i₁, i₂⟩]; exact hne)⟩) fun _ _ h => h) ?_
   rintro x y ⟨x₀, y₀, ⟨σ₁, σ₂, v₁, v₂, pub, i₁, i₂⟩, hPx, hPy, _, _, _⟩
-  exact ⟨σ₁, σ₂, v₁, v₂, pub, (hT _ _ i₁).step hp v₁ hPx (tChk_nil p hp), (hT _ _ i₂).step hp v₂ hPy (tChk_nil p hp)⟩
+  exact ⟨σ₁, σ₂, v₁, v₂, pub, (hT _ _ i₁).step hp v₁ hPx (tChk_nil p hp mk), (hT _ _ i₂).step hp v₂ hPy (tChk_nil p hp mk)⟩
 
 /-! ## The hint -/
 
@@ -245,13 +249,13 @@ theorem S1.r15 {p : Params} {σ s : State} (h : S1 p σ s) :
   · rename_i hh; rw [hm, hh]; exact flag_congr (by simp)
 
 theorem hint_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
-    RelCT isa (RV p fun σ s => T p σ s ∧ s.gpr .r15 = flag True) (hint P p) (RV p (S1 p)) := by
-  have hc := hintChk_all p hp
+    RelCT isa (RV p mk fun σ s => T p σ s ∧ s.gpr .r15 = flag True) (hint P p) (RV p mk (S1 p)) := by
+  have hc := hintChk_all p hp mk
   simp only [hintChk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨c1, _⟩, c3⟩, c4⟩ := hc
   refine relInv (fun σ s hv hs => hint_ok C hp hv hs.1) ?_
   unfold hint
-  refine RelCT.seq (hintUnpackAt_tr C.hintUnpack (layOk p hp) c3 c1 fun x y h => ?_)
+  refine RelCT.seq (hintUnpackAt_tr C.hintUnpack (layOk p hp mk) c3 c1 fun x y h => ?_)
     (block_nomem_tr fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl)
   have L := RV.lrel hp (fun _ _ h => h.1) h
   obtain ⟨σ₁, σ₂, _, _, pub, i₁, i₂⟩ := h
@@ -266,8 +270,8 @@ theorem Iz.t {p : Params} {i : Nat} {σ s : State} (h : Iz p i σ s) : T p σ s 
   let ⟨_, _, hs⟩ := h; hs.t
 
 theorem zOne_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {i : Nat} (hi : i < p.ℓ) :
-    RelCT isa (RV p (Iz p i)) (zOne P p i) (RV p (Iz p (i + 1))) := by
-  have hc := zChk_all p hp i hi
+    RelCT isa (RV p mk (Iz p i)) (zOne P p i) (RV p mk (Iz p (i + 1))) := by
+  have hc := zChk_all p hp mk i hi
   simp only [zChk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨c1, c2⟩, c3⟩, _⟩, _⟩, _⟩, _⟩, c8⟩, c9⟩ := hc
   refine relInv (fun σ s hv ⟨h, hh, hs⟩ => WP.mono (zOne_ok C hp hv hi hs) fun _ h' => ⟨h, hh, h'⟩) ?_
@@ -276,15 +280,15 @@ theorem zOne_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {i 
       (PPostB s₀ s [(pZ i, 1024)] ∧ ∃ f, PolyIs s.mem (pa s₀ (pZ i)) f))
     (fun σ s hv hs => WP.mono (bitUnpackAt_ok C.bitUnpack (hs.t.lay hp hv) c2 c3 c1) fun _ ⟨hP, _, hq⟩ =>
       ⟨s, hs, hP, _, hq⟩)
-    (bitUnpackAt_tr C.bitUnpack (layOk p hp) c2 c3 c1 fun x y h => RV.lrel hp (fun _ _ h => h.t) h)) ?_
-  refine RelCT.seq (normLtAt_tr C.normLt (layOk p hp) c9 c8 fun x y h => ?_) and15_tr
+    (bitUnpackAt_tr C.bitUnpack (layOk p hp mk) c2 c3 c1 fun x y h => RV.lrel hp (fun _ _ h => h.t) h)) ?_
+  refine RelCT.seq (normLtAt_tr C.normLt (layOk p hp mk) c9 c8 fun x y h => ?_) and15_tr
   have L := RV.lrelStep hp (fun _ _ h => Iz.t h) (fun _ _ f => ⟨_, f.1⟩) h
   obtain ⟨_, _, _, _, _, ⟨x₀, _, fx, _, hx⟩, ⟨y₀, _, fy, _, hy⟩⟩ := h
   exact ⟨L.1, L.2.1, by rw [pa_rbx fx]; exact hx.1, by rw [pa_rbx fy]; exact hy.1, L.2.2⟩
 
 theorem zs_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
-    RelCT isa (RV p (Iz p 0)) (seqR (zOne P p) 0 p.ℓ) (RV p (Iz p p.ℓ)) := by
-  have := seqR_tr (R := fun i => RV p (Iz p i)) p.ℓ 0 fun i _ hi => zOne_tr C hp (by omega_using [hi])
+    RelCT isa (RV p mk (Iz p 0)) (seqR (zOne P p) 0 p.ℓ) (RV p mk (Iz p p.ℓ)) := by
+  have := seqR_tr (R := fun i => RV p mk (Iz p i)) p.ℓ 0 fun i _ hi => zOne_tr C hp (by omega_using [hi])
   rwa [Nat.zero_add] at this
 
 end VG.Proof.MlDsa.X86_64.Verify

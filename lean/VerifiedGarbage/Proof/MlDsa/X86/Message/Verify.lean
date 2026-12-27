@@ -48,6 +48,7 @@ open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86 (Only Piece P0 E0 frameR retR LeafEnd)
 open VG.Proof.MlKem.X86.Top (entry_regions entry_self covers_of)
 open VG.Spec.Sha3 (bytesAt)
+open VG.Impl.MlDsa (KeyForm verifyWords)
 open VG.Spec.MlDsa
 
 /-- A verification function on `μ`, as `verify_message_cached` calls it. -/
@@ -57,7 +58,7 @@ structure VerifyFn (p : Params) (K : KeyArg) (c : Prog isa) : Prop where
   su : stackUse c ≤ 136
 
 /-- The size of the working space of the functions on `μ`. -/
-abbrev vScr (p : Params) : Nat := verifyScratchWords p * 8
+abbrev vScr (p : Params) (key : KeyForm) : Nat := verifyWords p key * 8
 
 /-- The arguments of the call of the verification function on `μ`, and their registers. -/
 abbrev verifyArgs : List (Reg × Arg) := [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6)]
@@ -76,7 +77,7 @@ abbrev vMu : List Byte :=
 abbrev vRd : List Region :=
   [⟨(arg s₀ 0).setWidth 64, K.len⟩, ⟨((vlay p K na s₀).X32 + BitVec.ofNat 32 840).setWidth 64, 64⟩,
     ⟨(arg s₀ 5).setWidth 64, p.sigLen⟩]
-abbrev vWr : List Region := [⟨(arg s₀ 6).setWidth 64, vScr p⟩, below (vlay p K na s₀).E1 16]
+abbrev vWr : List Region := [⟨(arg s₀ 6).setWidth 64, vScr p K.form⟩, below (vlay p K na s₀).E1 16]
 
 /-- What `verify_message_cached` changes: `scratch` and the stack. -/
 abbrev vW : List Region := [(vlay p K na s₀).SC, (vlay p K na s₀).STK]
@@ -114,14 +115,14 @@ theorem verifyArgs_val {s₀ s s₁ : State} (h₀ : VPre p K na T s₀) (hc : C
 /-- The facts about regions the call needs. -/
 structure VRegs (p : Params) (K : KeyArg) (na : Nat) (s₀ : State) : Prop where
   hE : 156 ≤ (vlay p K na s₀).E1.toNat
-  scrSub : Region.Sub ⟨(arg s₀ 6).setWidth 64, vScr p⟩ (vlay p K na s₀).SC
+  scrSub : Region.Sub ⟨(arg s₀ 6).setWidth 64, vScr p K.form⟩ (vlay p K na s₀).SC
   argsSub : Region.Sub (below (vlay p K na s₀).E1 16) (vlay p K na s₀).STK
   muSub : Region.Sub ⟨((vlay p K na s₀).X32 + BitVec.ofNat 32 840).setWidth 64, 64⟩ (vlay p K na s₀).SC
   kPk : (vlay p K na s₀).STK.Disjoint ⟨(arg s₀ 0).setWidth 64, K.len⟩
   kMu : (vlay p K na s₀).STK.Disjoint ⟨((vlay p K na s₀).X32 + BitVec.ofNat 32 840).setWidth 64, 64⟩
   kSig : (vlay p K na s₀).STK.Disjoint ⟨(arg s₀ 5).setWidth 64, p.sigLen⟩
-  kScr : (vlay p K na s₀).STK.Disjoint ⟨(arg s₀ 6).setWidth 64, vScr p⟩
-  muScr : Region.Disjoint ⟨((vlay p K na s₀).X32 + BitVec.ofNat 32 840).setWidth 64, 64⟩ ⟨(arg s₀ 6).setWidth 64, vScr p⟩
+  kScr : (vlay p K na s₀).STK.Disjoint ⟨(arg s₀ 6).setWidth 64, vScr p K.form⟩
+  muScr : Region.Disjoint ⟨((vlay p K na s₀).X32 + BitVec.ofNat 32 840).setWidth 64, 64⟩ ⟨(arg s₀ 6).setWidth 64, vScr p K.form⟩
 
 theorem vregs {s₀ : State} (h₀ : VPre p K na T s₀) (hL : (vlay p K na s₀).Ok) : VRegs p K na s₀ := by
   have hsp := h₀.sp
@@ -130,20 +131,20 @@ theorem vregs {s₀ : State} (h₀ : VPre p K na T s₀) (hL : (vlay p K na s₀
     rw [sub_toNat (by omega_arith)]; omega_arith
   have hk : ∀ {R : Region}, (sStk s₀ 172).Disjoint R → (vlay p K na s₀).STK.Disjoint R := fun h =>
     (stk_eq hsp ▸ h).sub_left hL.stk_sub
-  have scrSub : Region.Sub ⟨(arg s₀ 6).setWidth 64, vScr p⟩ (vlay p K na s₀).SC :=
-    (within_base _ (by show vScr p ≤ vScrLen p; simp only [vScr, vScrLen, verifyMessageScratchWords]; omega_arith)).sub
+  have scrSub : Region.Sub ⟨(arg s₀ 6).setWidth 64, vScr p K.form⟩ (vlay p K na s₀).SC :=
+    (within_base _ (by show vScr p K.form ≤ vScrLen p K.form; simp only [vScr, vScrLen]; omega_arith)).sub
   have muSub : Region.Sub ⟨((vlay p K na s₀).X32 + BitVec.ofNat 32 840).setWidth 64, 64⟩ (vlay p K na s₀).SC := by
     rw [mu_eq hL]; exact hL.sub_sc (e := 840) (k := 64) (by omega_arith)
   refine ⟨hE, scrSub, below_sub (by show 16 ≤ 172 - 16; decide) (by show 172 - 16 ≤ _; omega_arith), muSub, hk h₀.kPk,
     by rw [mu_eq hL]; exact k_mu hL, hk h₀.kSig, hL.kSC.sub_right scrSub, ?_⟩
   have hx := hL.x_eq
   have := h₀.nScr
-  have := vScr_eq p
+  have := vScr_eq p K.form
   have e : ((vlay p K na s₀).X32 + BitVec.ofNat 32 840).setWidth 64 =
-      (arg s₀ 6).setWidth 64 + BitVec.ofNat 64 (oE (verifyScratchWords p) + 840) := by
+      (arg s₀ 6).setWidth 64 + BitVec.ofNat 64 (oE (verifyWords p K.form) + 840) := by
     rw [mu_eq hL, Lay.MU, hx, add_add]; rfl
   rw [e]
-  have d := Offset.disjoint ((arg s₀ 6).setWidth 64) (d := oE (verifyScratchWords p) + 840) (n := 64) (e := 0) (k := vScr p)
+  have d := Offset.disjoint ((arg s₀ 6).setWidth 64) (d := oE (verifyWords p K.form) + 840) (n := 64) (e := 0) (k := vScr p K.form)
     (.inr (by simp only [oE, vScr]; omega_arith)) (by omega_arith) (by simp only [oE, vScr] at *; omega_arith)
   rwa [BitVec.add_zero] at d
 
@@ -210,7 +211,7 @@ theorem verify_callPre {s₀ s s₁ : State} (hK : K.Ok p.pkLen) (h₀ : VPre p 
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact .inr (withinW hc1 ⟨_, hL.inSC, within_base _
-        (by show vScr p ≤ vScrLen p; simp only [vScr, vScrLen, verifyMessageScratchWords]; omega_arith)⟩)
+        (by show vScr p K.form ≤ vScrLen p K.form; simp only [vScr, vScrLen]; omega_arith)⟩)
     · exact .inl (by rw [hsp1])
   refine ⟨?_, cv.1, cv.2⟩
   obtain ⟨rPk₁, rPk₂, rPk₃⟩ := entry_regions (E := (vlay p K na s₀).E1) (k := 4) (K := 136) (by omega_arith) R.kPk
@@ -227,7 +228,7 @@ theorem verify_callPre {s₀ s s₁ : State} (hK : K.Ok p.pkLen) (h₀ : VPre p 
     trivial, trivial, h₀.pkScr.sub_right R.scrSub, rPk₁, R.muScr, rMu₁, h₀.sigScr.sub_right R.scrSub, rSig₁, rScr₁,
     rPk₂, rMu₂, rSig₂, rScr₂, rA₂, rPk₃, rMu₃, rSig₃, rScr₃, rA₃, h₀.nPk,
     by rw [hL.x32_toNat (by omega_arith)]; omega_arith, h₀.nSig,
-    by have := h₀.nScr; simp only [vScrLen, verifyMessageScratchWords] at this ⊢; omega_arith,
+    by have := h₀.nScr; simp only [vScrLen] at this ⊢; omega_arith,
     hK.congr (verify_bPk hK h₀ hc hs (Nat.le_refl _)) h₀.kp⟩
 
 
@@ -370,6 +371,7 @@ open VG VG.X86 VG.Impl.MlDsa.X86.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86 (Piece P0 E0 frameR retR LeafEnd LeafPost)
 open VG.Spec.Sha3 (bytesAt)
+open VG.Impl.MlDsa (KeyForm verifyWords)
 open VG.Spec.MlDsa
 
 section
@@ -393,13 +395,13 @@ theorem verify_hW {na : Nat} {T : State → List Region} :
 /-- `μ` from the cached `tr`, then the call of the verification function on it. -/
 theorem cachedRest_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa} (hf : VerifyFn p K f)
     {hx : Taint.Hint VG.X86.Taint.T}
-    (ttx : (VG.X86.taint.check (τr [.esp]) (.block (setX 6 (verifyScratchWords p))) hx).isSome = true) :
+    (ttx : (VG.X86.taint.check (τr [.esp]) (.block (setX 6 (verifyWords p K.form))) hx).isSome = true) :
     Piece (CPre p K) (VPub p K 8) (CtxO (vlay p K 8)) (fun s₀ s => LeafEnd s₀ (vW p K 8 s₀) s ∧ VB p K 8 s₀ s)
-      (.seq (muHash 6 (verifyScratchWords p) (.arg 7)) (.seq (.block (setArgs verifyArgs))
+      (.seq (muHash 6 (verifyWords p K.form) (.arg 7)) (.seq (.block (setArgs verifyArgs))
         (Impl.MlKem.X86.callRet rs4 n f))) := by
   have hk : ∀ {s₀ : State} {R : Region}, CPre p K s₀ → (vlay p K 8 s₀).Ok → (sStk s₀ 172).Disjoint R →
       (vlay p K 8 s₀).STK.Disjoint R := fun h₀ hL h => (stk_eq h₀.sp ▸ h).sub_left hL.stk_sub
-  refine Piece.seq ((muHash_piece (lay := vlay p K 8) 6 (verifyScratchWords p) (.arg 7) (fun s₀ => arg s₀ 7)
+  refine Piece.seq ((muHash_piece (lay := vlay p K 8) 6 (verifyWords p K.form) (.arg 7) (fun s₀ => arg s₀ 7)
     (fun s₀ => H (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.pkLen) 64) (by native_taint_decide) ttx
     (fun s₀ h₀ hL => (vShape hK).setX s₀ h₀.toVPre hL)
     (fun s₀ s₀' h₀ h₀' hq => (vShape hK).pubL s₀ s₀' h₀.toVPre h₀'.toVPre hq) (fun _ _ _ h => h)
@@ -435,17 +437,17 @@ theorem cachedRest_nosp (W : Nat) {n : String} {f : Prog isa} (hf : NoSp f) :
 
 /-- `verify_message_cached` never writes `esp`, if the verification function it
 calls does not. -/
-theorem verifyMessageCached_nosp (p : Params) {n : String} {f : Prog isa} (hf : NoSp f) :
-    NoSp (verifyMessageCached n f p) :=
+theorem verifyMessageCached_nosp (p : Params) {n : String} {f : Prog isa} (hf : NoSp f)
+    (key : KeyForm := .encoded) : NoSp (verifyMessageCached n f p key) :=
   KeyGen.NoSp.leaf (topBody_nosp 6 _ (cachedRest_nosp _ hf))
 
 /-- `verify_message_cached`, in its leaf. -/
 theorem verifyMessageCached_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa} (hf : VerifyFn p K f)
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (argAt 6)),
-      .alu .add .esi (.imm (BitVec.ofNat 32 (oE (verifyScratchWords p))))]) ht).isSome = true) :
+      .alu .add .esi (.imm (BitVec.ofNat 32 (oE (verifyWords p K.form))))]) ht).isSome = true) :
     Piece (CPre p K) (VPub p K 8) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
-      s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ VB p K 8 s₀ s) s₀ s') (verifyMessageCached n f p) :=
+      s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ VB p K 8 s₀ s) s₀ s') (verifyMessageCached n f p K.form) :=
   top_piece ((vShape hK).pre_mono fun _ h => h.toVPre) tt (vW p K 8) (fun s₀ h₀ => verify_hW s₀ h₀.toVPre)
     (topBody_nosp 6 _ (cachedRest_nosp _ hf.nosp)) (cachedRest_piece hK hf tt)
 
@@ -479,7 +481,7 @@ theorem satMemC_digest {p : Params} (hp : p.pkLen < 0x8000) :
 /-- A state satisfying the precondition of `verify_message_cached`. -/
 def cachedSat (p : Params) : State :=
   Proof.MlKem.X86.satState (satMemC p) [⟨0, p.pkLen⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩]
-    [⟨0x10000, vScrLen p⟩, ⟨0x5004, 32⟩]
+    [⟨0x10000, vScrLen p .encoded⟩, ⟨0x5004, 32⟩]
 
 /-- Its arguments, as `satMemC0` holds them. -/
 theorem cachedSat_arg {p : Params} (i : Nat) (hi : i < 8) :
@@ -496,9 +498,9 @@ theorem verifyMessageCached_verified (hK : K.Ok p.pkLen) {VP : Mem → Addr → 
     {n : String} {f : Prog isa} (hf : VerifyFn p K f)
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (argAt 6)),
-      .alu .add .esi (.imm (BitVec.ofNat 32 (oE (verifyScratchWords p))))]) ht).isSome = true)
+      .alu .add .esi (.imm (BitVec.ofNat 32 (oE (verifyWords p K.form))))]) ht).isSome = true)
     (hsat : ∃ s, (verifyMessageKContract p K VP X86.abi 172).pre s) :
-    Verified X86.target (verifyMessageCached n f p) (verifyMessageKContract p K VP X86.abi 172) := by
+    Verified X86.target (verifyMessageCached n f p K.form) (verifyMessageKContract p K VP X86.abi 172) := by
   refine Piece.verified (((verifyMessageCached_piece hK hf tt).pre_mono (fun _ h => cPre_of hV h)
     fun _ _ _ _ h => cpub_of hK h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) hsat
   obtain ⟨habi, -, -, s, hB, -, hax⟩ := hq

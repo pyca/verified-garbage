@@ -1251,9 +1251,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_verify_prepared_matrix(pk: *const [u6
     core::arch::naked_asm!(
         r#".base64 "U1ZXVYt0JCCLRCQUi4AgCgAAhcA="
 jne 20f
-.base64 "uAAAAACJhkAEAACLRCQUg8AAi0wkGIPBAItUJByDwgCJ84PDAFNSUVA="
-call {vg_mldsa87_verify_core}
-.base64 "WVlZWQ=="
+.base64 "uAAAAAA="
 jmp 21f
 20:
 .base64 "uAEAAACJhkAEAACLRCQUg8AAi0wkGIPBAItUJByDwgCJ84PDAFNSUVA="

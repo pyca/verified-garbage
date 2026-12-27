@@ -641,7 +641,7 @@ theorem verifyMessageCached_verified :
 theorem preparedVerifyMessage_verified :
     Verified X86.target
       (Impl.MlDsa.X86.Message.verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName module)
-        (Impl.MlDsa.X86.Verify.verifyPreparedOf p module) p)
+        (Impl.MlDsa.X86.Verify.verifyPreparedOf p module) p .matrix)
       (matrixVerifyMessageContract p X86.abi 172) := by
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   exacts [Message.verifyMessagePrepared44_verified, Message.verifyMessagePrepared65_verified,
@@ -725,10 +725,10 @@ private theorem signMessage_of_callee (params : Params) (kf : Impl.MlDsa.KeyForm
   · kernel_rfl
 
 omit h in
-private theorem verifyMessageCached_of_callee (params : Params) (n : String) (f : Prog isa)
+private theorem verifyMessageCached_of_callee (params : Params) (kf : Impl.MlDsa.KeyForm) (n : String) (f : Prog isa)
     (hf : calleeSide f 136 = true) :
-    scrubFSide (Impl.MlDsa.X86.Message.verifyMessageCached n f params) [] 172 = true := by
-  apply scrubFSide_of_fillB (a := Impl.MlDsa.X86.Message.verifyMessageCached "" (holeStub 136) params)
+    scrubFSide (Impl.MlDsa.X86.Message.verifyMessageCached n f params kf) [] 172 = true := by
+  apply scrubFSide_of_fillB (a := Impl.MlDsa.X86.Message.verifyMessageCached "" (holeStub 136) params kf)
   · fillB_calls
   · kernel_rfl
 
@@ -745,12 +745,12 @@ theorem preparedSignMessage_side :
 theorem verifyMessageCached_side :
     scrubFSide (Impl.MlDsa.X86.Message.verifyMessageCached (Impl.MlDsa.X86.Verify.entryName module)
       (Impl.MlDsa.X86.Verify.verifyOf p module) p) [] 172 = true :=
-  verifyMessageCached_of_callee p _ _ (verify_callee h)
+  verifyMessageCached_of_callee p _ _ _ (verify_callee h)
 
 theorem preparedVerifyMessage_side :
     scrubFSide (Impl.MlDsa.X86.Message.verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName module)
-      (Impl.MlDsa.X86.Verify.verifyPreparedOf p module) p) [] 172 = true :=
-  verifyMessageCached_of_callee p _ _ (verifyPrepared_callee h)
+      (Impl.MlDsa.X86.Verify.verifyPreparedOf p module) p .matrix) [] 172 = true :=
+  verifyMessageCached_of_callee p _ _ _ (verifyPrepared_callee h)
 
 end
 
@@ -939,9 +939,9 @@ theorem preparedVerifyMessage_scrubbed (name : String) :
       (matrixVerifyMessageContract p X86.abi 172) 32 :=
   verifiedScrubbedAll (api := matrixVerifyMessageApi p module name)
     { code := Impl.MlDsa.X86.Message.verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName module)
-        (Impl.MlDsa.X86.Verify.verifyPreparedOf p module) p
+        (Impl.MlDsa.X86.Verify.verifyPreparedOf p module) p .matrix
       verified := preparedVerifyMessage_verified h
-      spSafe := NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyPreparedFn h).nosp) }
+      spSafe := NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyPreparedFn h).nosp .matrix) }
     (by exact preparedVerifyMessageOut p _) (preparedVerifyMessage_side h)
 
 /-! ### That the code writes `esp` only in its frames and calls -/
@@ -971,7 +971,7 @@ theorem verifyMessageCached_spSafe :
 
 theorem preparedVerifyMessage_spSafe :
     (Impl.MlDsa.X86.Fn.preparedVerifyMessage p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyPreparedFn h).nosp))
+  scrubAll_spSafe (NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyPreparedFn h).nosp .matrix))
 
 end
 

@@ -8,6 +8,7 @@ public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 public import VerifiedGarbage.Proof.Framework.WidenArg
 import VerifiedGarbage.Proof.MlDsa.MatrixKey
 import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
+import VerifiedGarbage.Proof.MlDsa.Verify.Final
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.Omega
 
@@ -53,15 +54,22 @@ def signWithRowsContract {M : ISA} (p : Params) (A : Abi M) (stack : Nat := 0) (
     (leak := some fun sk mu rnd _sig _scratch _rows _rowsLen m =>
       signLeak p (bytesAt m sk p.skLen) (bytesAt m mu 64) (bytesAt m rnd 32))
 
-def verifyWithRowsSig (p : Params) : Sig :=
-  { verifySig p with params := (verifySig p).params ++ [("rows", .slice false .u8 "rows_len")] }
+def verifyWithRowsSig (p : Params) (key : Impl.MlDsa.KeyForm) : Sig where
+  params := [("pk", .array false .u8 p.pkLen), ("mu", .array false .u8 64), ("sig", .array false .u8 p.sigLen),
+    ("scratch", .array true .u64 (Impl.MlDsa.verifyWords p key)), ("rows", .slice false .u8 "rows_len")]
+  ret := some .u32
 
-/-- `verifyContract`, with the rows of `pk`, or without. -/
-def verifyWithRowsContract {M : ISA} (p : Params) (A : Abi M) (stack : Nat := 0) : Contract M :=
-  (verifyWithRowsSig p).contract A
+/-- 27 KiB fit in the working space of verification with a matrix key. -/
+theorem verifyWords_ge (p : Params) : 128 * 27 ≤ Impl.MlDsa.verifyWords p .matrix := by
+  simp only [Impl.MlDsa.verifyWords, verifyScratchWords]; omega
+
+/-- `verifyContract`, with the rows of `pk`, or without: for a matrix key, with them. -/
+def verifyWithRowsContract {M : ISA} (p : Params) (A : Abi M) (stack : Nat := 0) (key : Impl.MlDsa.KeyForm := .encoded) :
+    Contract M :=
+  (verifyWithRowsSig p key).contract A
     (pre := fun pk _mu _sig _scratch rows rowsLen m =>
       let k := bytesAt m pk p.pkLen
-      RowsHeld p (pkDecode p k).1 (preparedPublicPolys p k) m rows rowsLen)
+      RowsHeld p (pkDecode p k).1 (preparedPublicPolys p k) m rows rowsLen ∧ (key = .matrix → rowsLen ≠ 0))
     (post := fun pk mu sig _scratch _rows _rowsLen m _m' r =>
       let v := fun b => verifyMu p b (bytesAt m pk p.pkLen) (bytesAt m mu 64) (bytesAt m sig p.sigLen)
       (r = 1 ∧ ∃ b, v b = some true) ∨ (r = 0 ∧ v minBounds ≠ some true))
@@ -159,6 +167,21 @@ theorem Sign.signMu_none_flag {p : Params} {μ rnd : List Byte} {m : Mem} {key :
     signMu p minBounds (bytesAt m key p.skLen) μ rnd = none := by
   rcases h with h | ⟨h, -⟩
   · exact signMu_none_A h.2
+  · rw [h] at h0; exact absurd h0 (by decide)
+
+/-- A matrix key without rows verifies no signature: its matrix can't be sampled within `minBounds`. -/
+theorem Verify.verifyMu_ne_flag {p : Params} {μ σ : List Byte} {m : Mem} {key : Addr}
+    (h : MatrixPublicKey p m key) (h0 : matrixKeyFlag p.pkLen m key = 0) :
+    verifyMu p minBounds (bytesAt m key p.pkLen) μ σ ≠ some true := by
+  rcases h with h | ⟨h, -⟩
+  · cases hh : vHint p σ with
+    | none => rw [verifyMu_hint_none _ _ _ hh]; nofun
+    | some _ =>
+      obtain ⟨_, e⟩ := verifyMu_eq minBounds (bytesAt m key p.pkLen) μ hh
+      have hA := h.2
+      rw [MatrixKey.rho_public] at hA
+      rw [e, show expandA p minBounds (vRho (bytesAt m key p.pkLen)) = none from hA]
+      nofun
   · rw [h] at h0; exact absurd h0 (by decide)
 
 /-! ## Copies of the rows -/

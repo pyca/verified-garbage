@@ -99,6 +99,6 @@ def verifyMessageCached (p : Params) (module : String) : Prog isa :=
 `verifyPreparedEntryName module`. -/
 def preparedVerifyMessage (p : Params) (module : String) : Prog isa :=
   scrubAll 32 56 (Message.verifyMessageCached (verifyPreparedEntryName module)
-    (Verify.verifyPrepared Verify.prims p) p)
+    (Verify.verifyPrepared Verify.prims p) p .matrix)
 
 end VG.Impl.MlDsa.Arm.Fn

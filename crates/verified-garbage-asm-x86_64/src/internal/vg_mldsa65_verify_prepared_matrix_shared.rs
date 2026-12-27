@@ -11,8 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa65_verify_prepared_matrix_shared() {
     core::arch::naked_asm!(
-        r#".base64 "TIuHoAcAAA=="
+        r#".base64 "TIuHoAcAAE2FwA=="
+jne 20f
+.base64 "uAAAAAA="
+jmp 21f
+20:
 call {vg_mldsa65_verify_with_cache_shared}
+21:
 .base64 "ww=="
 .p2align 6"#,
         vg_mldsa65_verify_with_cache_shared = sym crate::mldsa65::vg_mldsa65_verify_with_cache_shared::vg_mldsa65_verify_with_cache_shared,

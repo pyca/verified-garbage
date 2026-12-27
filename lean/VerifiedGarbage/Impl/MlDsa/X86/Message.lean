@@ -44,7 +44,7 @@ namespace VG.Impl.MlDsa.X86.Message
 open VG.X86
 open VG.Impl.MlKem.X86 (at_ leaf callWith callRet)
 open VG.Spec.MlDsa (Params)
-open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa (KeyForm signWords verifyWords)
 
 /-- Where the 1 KiB starts in `scratch`: after the working space of the
 functions on `μ`, of `W` words. -/
@@ -145,12 +145,12 @@ def signMessage (n : String) (f : Prog isa) (p : Params) (key : KeyForm := .enco
       (.seq (.block (setArgs [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6), (.edi, .arg 7)]))
         (callRet rs5 n f)))
 
-/-- `vg_mldsa*_verify_message_cached` for the parameter set `p`, calling the
-verification function on `μ` `f`, named `n`, with `μ` from the cached `tr`
+/-- `vg_mldsa*_verify_message_cached` for the parameter set `p`, with a key of the
+form `key`, calling the verification function on `μ` `f`, named `n`, with `μ` from the cached `tr`
 (argument 7). -/
-def verifyMessageCached (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top (enter 6 (Spec.MlDsa.verifyScratchWords p))
-    (.seq (muHash 6 (Spec.MlDsa.verifyScratchWords p) (.arg 7))
+def verifyMessageCached (n : String) (f : Prog isa) (p : Params) (key : KeyForm := .encoded) : Prog isa :=
+  top (enter 6 (verifyWords p key))
+    (.seq (muHash 6 (verifyWords p key) (.arg 7))
       (.seq (.block (setArgs [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6)]))
         (callRet [.ebx, .edx, .ecx, .eax] n f)))
 

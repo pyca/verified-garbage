@@ -15,8 +15,11 @@ The entries (`vg_mldsa*_verify` and, for a matrix key,
 `vg_mldsa*_verify_prepared_matrix`) call it
 with their own arguments, and with no rows (`cp ← r3`, `cl ← 0`), or, for a
 matrix key in `r3` whose encoding has `len` bytes, with its rows, and their
-length times its flag. The call overwrites the link register, so an entry
-saves it (in `r0`) in a frame.
+length times its flag. A matrix key without rows verifies no signature (its
+matrix can't be sampled), so its entry then returns 0 without the call: the
+kernel needs working space for the matrix only for a key of the other form.
+The call overwrites the link register, so an entry saves it (in `r0`) in a
+frame.
 -/
 
 @[expose] public section
@@ -47,8 +50,10 @@ def entry (p : Spec.MlDsa.Params) (name : String) (kernel : Prog isa) (cp cl : R
 
 /-- `vg_mldsa*_verify` and `vg_mldsa*_verify_prepared_matrix`:
 `verify(pk = r3, mu = r4, sig = r5, scratch = r6)` calls the kernel with the
-rows in `r7` and `r8`. -/
-def verifyEntry (p : Spec.MlDsa.Params) (name : String) (kernel : Prog isa) (kf : KeyForm) : Prog isa :=
-  entry p name kernel .r7 .r8 p.pkLen kf
+rows in `r7` and `r8`, or returns 0 for a matrix key without rows. -/
+def verifyEntry (p : Spec.MlDsa.Params) (name : String) (kernel : Prog isa) : KeyForm → Prog isa
+  | .encoded => entry p name kernel .r7 .r8 p.pkLen .encoded
+  | .matrix => .seq (.block [.load .d .r8 .r3 p.pkLen])
+      (.ite (.nonzero .d .r8) (entry p name kernel .r7 .r8 p.pkLen .matrix) (.block [.li .r3 0]))
 
 end VG.Impl.MlDsa.PPC64LE.PreparedKey

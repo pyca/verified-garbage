@@ -35,12 +35,12 @@ abbrev Beside (p : Params) : Prop := p.k * p.ℓ % 3 = 2
 
 /-- Entries `e`, `e + 1` and `e + 2` of `Â`, where entries `x`, `x + 1` and `x + 2` go. -/
 def triple (P : Prims) (p : Params) (x e : Nat) : Prog isa :=
-  .seq (setIdx3 p.ℓ e) (.seq (rej3At P (sc (oRV p)) (sc oSA4) (aP x)) (.seq (.block and24) (mask3 (aP x))))
+  .seq (setIdx3 p.ℓ e) (.seq (rej3At P (sc (oRV p)) (sc oSA4) (gP p x)) (.seq (.block and24) (mask3 (gP p x))))
 
 /-- Entry `e` of `Â`, where entry `x` goes. -/
 def single (P : Prims) (p : Params) (x e : Nat) : Prog isa :=
   .seq (.block (setB (sc (oSA + 32)) (e % p.ℓ) ++ setB (sc (oSA + 33)) (e / p.ℓ)))
-    (sampled (rejNttAt P (sc oSS) (sc oSA) (aP x)) (aP x))
+    (sampled (rejNttAt P (sc oSS) (sc oSA) (gP p x)) (gP p x))
 
 /-- `ρ` to the seeds, and the `3n` entries of `Â` from `e` on. -/
 def triples (P : Prims) (p : Params) (e n : Nat) : Prog isa :=
@@ -81,15 +81,14 @@ def hashFive (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
 def early (p : Params) : Nat := p.k * p.ℓ - 2
 
 /-- Where the last two entries go. -/
-def lastP (p : Params) : Ptr := aP (2 * p.ℓ - 2)
+def lastP (p : Params) : Ptr := gP p (2 * p.ℓ - 2)
 
 /-- The seeds of the last two entries of `Â`, and the state of the hash to their sampler's working space. -/
 def lastSeeds (p : Params) : Prog isa :=
   .seq (.block (copy32 .x25 0 .x26 oSA)) (.seq (.block ((List.range 2).flatMap copySeed))
     (.seq (setIdx3 p.ℓ (early p)) (.block (copyState 0 (oSt p)))))
 
-/-- The last two entries of `Â`, beside the next five blocks of the hash. The sampler's working space is over `c`,
-whose transform the rows use. -/
+/-- The last two entries of `Â`, beside the next five blocks of the hash. -/
 def lastTwo (P : Prims) (p : Params) : Prog isa :=
   .seq (lastSeeds p) (.seq (.seq (rej2AbsorbAt P (sc (oRV p)) (sc oSA4) (lastP p) (sc ((bP p).2 + 72)) 5)
     (.seq (.block and24) (maskPub (lastP p) 512))) (.block (copyState (oSt p) 0)))
@@ -128,8 +127,8 @@ on the stack (`framedData`). -/
 def withCache (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   Impl.Frame.AArch64.framedData frames (withCacheMain c P p)
 
-/-- A call of `code`, but for its frame record, with a key of the form `key`. -/
+/-- A call of `code`, but for its frame record, with a key of the form `key` (`callRows`). -/
 def entry (name : String) (code : Prog isa) (p : Params) (key : KeyForm) : Prog isa :=
-  .seq (.block (keyArgs .x4 .x5 p p.pkLen key)) (.call name code)
+  .seq (.block (keyArgs .x4 .x5 p p.pkLen key)) (callRows .x5 name code key)
 
 end VG.Impl.MlDsa.AArch64.PreparedKey.Verify

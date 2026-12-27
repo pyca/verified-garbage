@@ -234,11 +234,7 @@ abbrev FlagCall (d : Reg) (cl : String → Prog isa → Prog isa) (Z : BitVec 64
     RelCT isa (fun x y => ∃ a b, P a b ∧ VG.Proof.MlDsa.X86_64.Moved d (a.gpr d) a x ∧ VG.Proof.MlDsa.X86_64.Moved d (b.gpr d) b y ∧
       Z (a.gpr d) ∧ Z (b.gpr d)) (.call n c) (fun _ _ => True) → RelCT isa P (cl n c) fun _ _ => True
 
-theorem flagCall_call (d : Reg) : FlagCall d .call fun _ => True := fun _ h =>
-  RelCT.mono h (fun x y hp => ⟨x, y, hp, ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
-    ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, trivial, trivial⟩) fun _ _ h => h
-
-theorem flagCall_flag (key : KeyForm) : FlagCall .r9 (callFlag key) fun f => key = .matrix → f ≠ 0 := fun h9 h =>
+theorem flagCall_flag (key : KeyForm) : FlagCall d (callFlag d key) fun f => key = .matrix → f ≠ 0 := fun h9 h =>
   callFlag_tr h9 (RelCT.mono h (fun _ _ ⟨a, b, hp, mx, my, hz⟩ => ⟨a, b, hp, mx, my, fun hk => (hz hk).1, fun hk => (hz hk).2⟩)
     fun _ _ h => h)
 

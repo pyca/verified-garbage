@@ -11,9 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_matrix_core() {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfNH/IfggAAH4oAcD6cAH4zgAAEA9AJBKYdJRCH0="
+        r#".base64 "oAcD6QAAKCg="
+bne %cr0, 20f
+.base64 "AABgOA=="
+b 21f
+20:
+.base64 "pgIIfNH/IfggAAH4oAcD6cAH4zgAAEA9AJBKYdJRCH0="
 bl {vg_mldsa65_verify_with_rows}
-.base64 "IAAB6DAAITimAwh8IACATg==""#,
+.base64 "IAAB6DAAITimAwh8"
+21:
+.base64 "IACATg==""#,
         vg_mldsa65_verify_with_rows = sym crate::mldsa65::vg_mldsa65_verify_with_rows::vg_mldsa65_verify_with_rows,
     )
 }

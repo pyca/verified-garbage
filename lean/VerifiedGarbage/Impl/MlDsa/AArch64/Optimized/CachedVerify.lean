@@ -17,10 +17,10 @@ def cachedVerifySaves : List (Reg × Nat) :=
 frame's otherwise unused randomness slot. Its contract requires the digest
 to equal SHAKE256 of the public key; raw verification remains separate. -/
 def verifyMessageCached (c : Impl.Sha3.AArch64.Callee) (name : String)
-    (verify : Prog isa) (p : Spec.MlDsa.Params) : Prog isa :=
-  top (enter .x6 (Spec.MlDsa.verifyScratchWords p) cachedVerifySaves)
+    (verify : Prog isa) : Prog isa :=
+  top (enter .x6 0 cachedVerifySaves)
     (.seq (muHash c (.slot fRnd))
       (callA name verify [(.x0, .slot fKey), (.x1, .off oMU),
-        (.x2, .slot fSig), (.x3, .slot fScr)]))
+        (.x2, .slot fSig), (.x3, .off oFn)]))
 
 end VG.Impl.MlDsa.AArch64.Optimized

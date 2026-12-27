@@ -158,8 +158,8 @@ theorem VC.pkSlice {p : Params} {σ s : State} (h : VC p σ s) {o len : Nat} (hl
     bytesAt s.mem (pa s (.x25, o)) len = ((vPk p σ).drop o).take len := by
   rw [← h.pk, vpa0, Proof.MlKem.bytesAt_slice _ _ hl]
 
-theorem sc_ge {p : Params} (hF : VFacts p) : 4096 + 1024 * (p.k + p.ℓ + 6) ≤ scrLen p := by
-  rw [scr_eq]; have := hF.k; have := hF.l; omega_arith
+theorem sc_ge (p : Params) : 4096 + 1024 * (p.k + p.ℓ + 4) ≤ scrLen p := by
+  rw [scr_eq]; omega_using []
 
 /-- The block `and24`: only `x24`, and memory kept. -/
 theorem and24_post {S : Nat} (s : State) :
@@ -180,21 +180,20 @@ theorem pro_vpiece {p : Params} (hF : VFacts p) {S : Nat} :
     (by taint_decide)⟩
   · subst hs
     have hp' := hp
-    have hread := hp'.2
-    have hp' := hp'.1
-    sig_pre [Spec.MlDsa.verifyContract, Spec.MlDsa.verifySig, AArch64.abi, VG.AArch64.argRegs,vInputs] at hp'
-    obtain ⟨_, hwr, d03, d13, d23, _, _, _, _, _⟩ := hp'
-    have hsc : 4096 + 1024 * (p.k + p.ℓ + 6) ≤ Spec.MlDsa.verifyScratchWords p * 8 := sc_ge hF
+    obtain ⟨N, hN, hp'⟩ := hp'
+    have hread := hp'.reads
+    have hwr := hp'.wr; have d03 := hp'.d0; have d13 := hp'.d1; have d23 := hp'.d2
+    have hsc : 4096 + 1024 * (p.k + p.ℓ + 4) ≤ N := Nat.le_trans (sc_ge p) (Nat.le_trans (scrLen_scL p s) hN)
     have hsm := hF.small
-    have hsv : SV + 120 ≤ Spec.MlDsa.verifyScratchWords p * 8 := Nat.le_trans (by decide) (Nat.le_trans (Nat.le_add_right 4096 _) hsc)
+    have hsv : SV + 120 ≤ N := Nat.le_trans (by decide) (Nat.le_trans (Nat.le_add_right 4096 _) hsc)
     have hmu : ⟨s.gpr .x1, 64⟩ ∈ s.rd := hread _ (by simp [vInputs])
     have sub120 : ∀ {o n : Nat}, SV ≤ o → o + n ≤ SV + 120 →
         Region.Sub ⟨s.gpr .x3 + BitVec.ofNat 64 o, n⟩ ⟨s.gpr .x3 + BitVec.ofNat 64 SV, 120⟩ :=
       fun h₁ h₂ => Offset.sub _ h₁ h₂
-    have hall : Region.Sub ⟨s.gpr .x3 + BitVec.ofNat 64 SV, 120⟩ ⟨s.gpr .x3, Spec.MlDsa.verifyScratchWords p * 8⟩ :=
+    have hall : Region.Sub ⟨s.gpr .x3 + BitVec.ofNat 64 SV, 120⟩ ⟨s.gpr .x3, N⟩ :=
       Offset.sub_base _ hsv
     have cw : ∀ o, SV ≤ o → o + 32 ≤ SV + 120 → Covers [⟨s.gpr .x3 + BitVec.ofNat 64 o, 32⟩] s.wr := fun o h₁ h₂ =>
-      Covers.of_sub fun r hr => ⟨⟨s.gpr .x3, Spec.MlDsa.verifyScratchWords p * 8⟩, by rw [hwr]; simp, o,
+      Covers.of_sub fun r hr => ⟨⟨s.gpr .x3, N⟩, by rw [hwr]; simp, o,
         by rw [List.mem_singleton.mp hr], by rw [List.mem_singleton.mp hr]; simp only [SV] at h₂ hsv ⊢; omega_arith⟩
     have cr : ∀ o, o + 32 ≤ 64 → Covers [⟨s.gpr .x1 + BitVec.ofNat 64 o, 32⟩] (s.rd ++ s.wr) := fun o ho =>
       Covers.of_sub fun r hr => ⟨⟨s.gpr .x1, 64⟩, List.mem_append_left _ hmu, o, by rw [List.mem_singleton.mp hr],
@@ -214,7 +213,7 @@ theorem pro_vpiece {p : Params} (hF : VFacts p) {S : Nat} :
       fun s₂ ⟨k₂, f₂, b₂⟩ => ?_
     have g₂ : ∀ r, r ≠ .x9 → s₂.gpr r = s.gpr r := fun r hr => (k₂.gpr r (by simpa using hr)).trans (g₁ r hr)
     have hin : ∀ k < 5, InRegions s₂.wr (s₂.gpr .x3 + BitVec.ofNat 64 (SV + 8 * k)) 8 := fun k hk =>
-      ⟨⟨s.gpr .x3, Spec.MlDsa.verifyScratchWords p * 8⟩, by rw [k₂.wr, k₁.wr, hwr]; simp,
+      ⟨⟨s.gpr .x3, N⟩, by rw [k₂.wr, k₁.wr, hwr]; simp,
         by rw [g₂ _ (by decide)]; exact Offset.contains_base _ (by simp only [SV]; omega_arith) (by simp only [SV]; omega_arith)⟩
     refine WP.mono (pro_ok hin) fun s' ⟨ht₂, h24, hf⟩ => ?_
     have x3₂ : s₂.gpr .x3 = s.gpr .x3 := g₂ _ (by decide)
@@ -318,7 +317,7 @@ structure VZ (p : Params) (σ : State) (j : Nat) (s : State) : Prop where
 
 /-- A piece that writes `ws` keeps `VZ`. -/
 structure VZChk (p : Params) (j : Nat) (ws : List (Ptr × Nat)) : Prop where
-  vc : vcChk p ws = true
+  vc : vcChk p (scrLen p) ws = true
   hint : keepB (vR p) (vW p) ws (hP p 0) (1024 * p.k) = true
   z : ∀ i < j, keepB (vR p) (vW p) ws (zP p i) 1024 = true
 
@@ -329,7 +328,7 @@ theorem VZ.keep {p : Params} (hF : VFacts p) {S : Nat} {σ : State} (hp : vPre p
   exact ⟨h.vc.step hF hp hP hc.vc, ⟨hh, e, L.keepHint hP hc.hint hH⟩,
     fun i hi => L.keepPoly hP (hc.z i hi) (h.z i hi)⟩
 
-theorem VFacts.scr {p : Params} (_ : VFacts p) : scrLen p = 1024 * (p.k + p.ℓ + 37) :=
+theorem VFacts.scr {p : Params} (_ : VFacts p) : scrLen p = 1024 * (p.k + p.ℓ + 8) :=
   scr_eq p
 
 /-- Proves a `VZChk`: each check decided for each parameter set if it can be (`vlayd`). -/

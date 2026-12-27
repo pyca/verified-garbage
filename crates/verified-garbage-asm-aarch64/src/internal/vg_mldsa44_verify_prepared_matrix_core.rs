@@ -12,7 +12,12 @@
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_matrix_core() {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd28a0004,0xf9429005,0x9b047ca5,0x91150004
+cbnz x5, 20f
+.inst 0xd2800000
+b 21f
+20:
 bl {vg_mldsa44_verify_with_cache}
+21:
 .inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_with_cache = sym crate::mldsa44::vg_mldsa44_verify_with_cache::vg_mldsa44_verify_with_cache,

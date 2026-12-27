@@ -44,6 +44,8 @@ open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.Verify
 
+variable {mk : Bool}
+
 /-- `verifyMu` of the inputs of a run from `σ`, with the bounds `b`. -/
 abbrev vv (p : Params) (σ : State) (b : Bounds) : Option Bool := verifyMu p b (vPk p σ) (vMu σ) (vSig p σ)
 
@@ -60,18 +62,18 @@ theorem false_ne {p : Params} {σ : State} {b : Bounds} (h : vv p σ b = some fa
     cases e₂
 
 /-- The facts about the parameters the proof needs. -/
-theorem parChk : ∀ p ∈ params, p.γ₁ ∈ gamma1s ∧ 0 < p.γ₁ - p.β ∧ keepB (vB p) [] (pH 0) (1024 * p.k) = true ∧
-    ∀ i < p.ℓ, keepB (vB p) [] (pZ i) 1024 = true := by decide
+theorem parChk : ∀ p ∈ params, ∀ mk : Bool, p.γ₁ ∈ gamma1s ∧ 0 < p.γ₁ - p.β ∧ keepB (vB p mk) [] (pH 0) (1024 * p.k) = true ∧
+    ∀ i < p.ℓ, keepB (vB p mk) [] (pZ i) 1024 = true := by decide
 
-theorem S2.flag {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) {h : List (Vector Bool n)} {j : Nat}
+theorem S2.flag {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p mk σ) {h : List (Vector Bool n)} {j : Nat}
     (hj : j ≤ p.ℓ) {s s' : State} (hs : S2 p h j σ s) (hP : PPostB s s' []) (e : s'.gpr .r15 = s.gpr .r15) :
     S2 p h j σ s' := by
   have L := hs.t.lay hp hv
-  obtain ⟨_, _, kh, kz⟩ := parChk p hp
-  exact ⟨hs.t.step hp hv hP (tChk_nil p hp), L.keepHint hP kh hs.hint,
+  obtain ⟨_, _, kh, kz⟩ := parChk p hp mk
+  exact ⟨hs.t.step hp hv hP (tChk_nil p hp mk), L.keepHint hP kh hs.hint,
     fun i hi => L.keepPoly hP (kz i (by omega_using [hj, hi])) (hs.z i hi), by rw [e]; exact hs.r15⟩
 
-theorem S4.toSC {mont : Bool} {p : Params} {h : List (Vector Bool n)} {σ s : State} (hv : VPre p σ)
+theorem S4.toSC {mont : Bool} {p : Params} {h : List (Vector Bool n)} {σ s : State} (hv : VPre p mk σ)
     (hs : S4 p h σ s) {q : Bool} (h15 : s.gpr .r15 = flag (q = true)) :
     SC mont p h (keyA p σ) (q = true) 0 (polyAt s.mem (pa s pC)) 0 0 0 σ s :=
   ⟨hs.t, hs.hint, Nat.le_refl _, Nat.zero_le _, fun _ _ _ _ _ _ hd => absurd hd (Nat.not_lt_zero _),
@@ -80,7 +82,7 @@ theorem S4.toSC {mont : Bool} {p : Params} {h : List (Vector Bool n)} {σ s : St
     fun _ h => absurd h (Nat.not_lt_zero _), h15⟩
 
 /-- After the norms: the samplers, the rows, the hash and the comparison. -/
-theorem cs_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
+theorem cs_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p mk σ)
     {h : List (Vector Bool n)} (hh : vHint p (vSig p σ) = some h)
     (hn : ∀ i < p.ℓ, normRq [toRq (vZ p (vSig p σ) i)] < p.γ₁ - p.β) {s : State}
     (hs : S4 p h σ s) : WP isa (compute P p) s (Fin p σ) := by
@@ -108,7 +110,7 @@ theorem cs_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ :
     obtain ⟨cc, hcc, hcc'⟩ := Option.map_eq_some_iff.mp hbB
     have hl : h.length = p.k := hs.hint.1
     have e := verifyMu_rows p ⟨0, 0, nA, bB.ball⟩ (vPk p σ) (vMu σ) (vSig p σ) hh hl hnA hcc
-    obtain ⟨hg, hβ, _, _⟩ := parChk p hp
+    obtain ⟨hg, hβ, _, _⟩ := parChk p hp mk
     rw [decide_eq_true ((normR_vZ_iff hβ p hg _).mpr hn), hcc', Bool.true_and] at e
     by_cases hE : H (vMu σ ++ w1Enc p σ h A' (polyAt s.mem (pa s pC)))
         p.ctildeLen = vCt p (vSig p σ)
@@ -117,7 +119,7 @@ theorem cs_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ :
     · exact .inr ⟨by rw [h15']; exact flag_congr (by simp [hE]),
         false_ne (e.trans (congrArg some (beq_eq_false_iff_ne.mpr (Ne.symm hE))))⟩
 
-theorem body_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
+theorem body_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p mk σ)
     {s : State} (ht : T p σ s) : WP isa (body P p) s (Fin p σ) := by
   unfold body
   refine WP.seq (WP.mono (hint_ok C hp hv ht) fun s₁ ⟨t₁, hm⟩ => ?_)
@@ -125,8 +127,8 @@ theorem body_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ
   · rename_i h hh
     obtain ⟨h15₁, hH⟩ := hm
     refine ifOk_ok (p := True) h15₁ (fun s₂ hP₂ e₂ _ => ?_) fun _ _ _ h => absurd trivial h
-    obtain ⟨_, _, kh, _⟩ := parChk p hp
-    have S : S2 p h 0 σ s₂ := ⟨t₁.step hp hv hP₂ (tChk_nil p hp), (t₁.lay hp hv).keepHint hP₂ kh hH,
+    obtain ⟨_, _, kh, _⟩ := parChk p hp mk
+    have S : S2 p h 0 σ s₂ := ⟨t₁.step hp hv hP₂ (tChk_nil p hp mk), (t₁.lay hp hv).keepHint hP₂ kh hH,
       fun _ h => absurd h (Nat.not_lt_zero _), by rw [e₂, h15₁]; exact flag_congr (by simp)⟩
     refine WP.seq (WP.mono (seqR_ok (I := fun i => S2 p h i σ) p.ℓ 0
       (fun i _ hi st hst => zOne_ok C hp hv (by omega_using [hi]) hst) s₂ S) fun s₃ hs₃ => ?_)
@@ -134,17 +136,17 @@ theorem body_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ
     refine ifOk_ok hs₃.r15 (fun s₄ hP₄ e₄ hn => ?_) fun s₄ hP₄ e₄ hn => ?_
     · refine WP.seq (WP.mono (samples_ok C hp hv (hs₃.flag hp hv (Nat.le_refl _) hP₄ e₄)
         (by rw [e₄, hs₃.r15]; exact flag_congr (iff_true_intro hn))) fun s₅ hs₅ => cs_ok C hp hv hh hn hs₅)
-    · obtain ⟨hg, hβ, _, _⟩ := parChk p hp
-      exact ⟨hs₃.t.step hp hv hP₄ (tChk_nil p hp), .inr ⟨by rw [e₄, hs₃.r15]; exact flag_congr (iff_false_intro hn),
+    · obtain ⟨hg, hβ, _, _⟩ := parChk p hp mk
+      exact ⟨hs₃.t.step hp hv hP₄ (tChk_nil p hp mk), .inr ⟨by rw [e₄, hs₃.r15]; exact flag_congr (iff_false_intro hn),
         verifyMu_norm minBounds _ _ hh (by rw [normR_vZ_iff hβ p hg]; exact hn)⟩⟩
   · rename_i hh
     refine ifOk_ok (p := False) hm (fun _ _ _ h => h.elim) fun s₂ hP₂ e₂ _ =>
-      ⟨t₁.step hp hv hP₂ (tChk_nil p hp), .inr ⟨by rw [e₂]; exact hm, ?_⟩⟩
+      ⟨t₁.step hp hv hP₂ (tChk_nil p hp mk), .inr ⟨by rw [e₂]; exact hm, ?_⟩⟩
     show verifyMu p minBounds _ _ _ ≠ some true
     rw [verifyMu_hint_none minBounds _ _ hh]
     nofun
 
-theorem verify_correct {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) (σ : State) (hv : VPre p σ) :
+theorem verify_correct {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) (σ : State) (hv : VPre p mk σ) :
     ∃ t s', Exec isa (verify P p) σ t s' ∧ abiPreserved σ s' ∧ (verifyK p).post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok hp hv) fun s₁ ⟨h₁, _⟩ =>
     WP.seq (WP.mono (body_ok C hp hv h₁) fun s₂ ⟨h₂, hr⟩ =>
@@ -177,8 +179,10 @@ open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.Verify (vHint vZ vCt)
 
+variable {mk : Bool}
+
 theorem body_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
-    RelCT isa (RV p fun σ s => T p σ s ∧ s.gpr .r15 = flag True) (body P p) (RV p (T p)) := by
+    RelCT isa (RV p mk fun σ s => T p σ s ∧ s.gpr .r15 = flag True) (body P p) (RV p mk (T p)) := by
   unfold body
   refine RelCT.seq (hint_tr C hp) (ifOk_rel hp (fun _ _ h => h.1) ?_ ?_ (RelCT.seq (zs_tr C hp)
     (ifOk_rel hp (fun _ _ h => Iz.t h) ?_ ?_ (RelCT.seq (samples_tr C hp)
@@ -192,8 +196,8 @@ theorem body_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
     split at hm
     · rename_i h hh
       obtain ⟨h15, hH⟩ := hm
-      obtain ⟨_, _, kh, _⟩ := parChk p hp
-      exact ⟨h, hh, t₀.step hp hv hP (tChk_nil p hp), (t₀.lay hp hv).keepHint hP kh hH,
+      obtain ⟨_, _, kh, _⟩ := parChk p hp mk
+      exact ⟨h, hh, t₀.step hp hv hP (tChk_nil p hp mk), (t₀.lay hp hv).keepHint hP kh hH,
         fun _ h => absurd h (Nat.not_lt_zero _), by rw [e, h15]; exact flag_congr (by simp)⟩
     · exact absurd (by rw [hm]; rfl) hne
   · rintro x y ⟨σ₁, σ₂, _, _, pub, ⟨_, _, hx⟩, ⟨_, _, hy⟩⟩
@@ -208,6 +212,10 @@ theorem body_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
 
 theorem verify_ct {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
     ConstantTime isa (verifyK p).pre (verifyK p).pub (verify P p) := by
+  suffices h : ∀ mk, ConstantTime isa (VPre p mk) (verifyK p).pub (verify P p) from
+    fun σ₁ σ₂ t₁ t₂ s₁ s₂ h₁ h₂ pub => h _ σ₁ σ₂ t₁ t₂ s₁ s₂ h₁
+      (by have h₂ : VPre p _ σ₂ := h₂; rwa [← pub.2.2.2.2.2.2.2.2] at h₂) pub
+  intro mk
   unfold verify
   exact relStart (RelCT.seq (relInv (I' := fun σ s => T p σ s ∧ s.gpr .r15 = flag True)
     (fun σ s hv hs => by subst hs; exact pro_ok hp hv) pro_tr) (RelCT.seq (body_tr C hp) epi_tr))

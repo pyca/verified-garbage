@@ -255,8 +255,8 @@ def Prims.lea (P : Prims) : Prims :=
     ball := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_sample_in_ball" ++ P.ksfx) P.ball }
 
 /-- An entry of the verification function `c` on `μ`, named `n`: `r8` is the
-flag of the key at `rdi`, then a call of `c` with the arguments as they are. -/
+flag of the key at `rdi`, then a call of `c` with the arguments as they are (`callFlag`). -/
 def entry (n : String) (c : Prog isa) (key : KeyForm) (p : Params) : Prog isa :=
-  .seq (.block (flagAt .r8 .rdi p.pkLen key)) (.call n c)
+  .seq (.block (flagAt .r8 .rdi p.pkLen key)) (callFlag .r8 key n c)
 
 end VG.Impl.MlDsa.X86_64.Verify

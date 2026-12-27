@@ -57,11 +57,14 @@ open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
 open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv hashLay hashLay_ptr
   hashS hashS_tr pieceS ix_ne1 shake31)
 open VG.Impl.MlDsa.Arm.Verify
+open VG.Impl.MlDsa (KeyForm verifyWords)
 open VG.Impl.MlKem.Arm (hash)
 open VG.Spec.MlDsa (Params toRq ntt simpleBitPack)
 open VG.Proof.MlDsa (HintIs PolyIs polyAt Reduced)
 open VG.Proof.MlDsa.Verify (vZ zHat w1Row)
 open VG.Spec.Sha3 (bytesAt)
+
+variable {kf : KeyForm}
 
 /-- The buffers of the sponge: `mu` and `scratch`. -/
 abbrev Kmu : Nat → Bool := fun i => i == 3
@@ -83,14 +86,14 @@ theorem flatMap_congr_mem' {α β : Type} {f g : α → List β} : ∀ {l : List
       flatMap_congr_mem' fun y hy => h y (List.mem_cons_of_mem _ hy)]
 
 /-- After the hash. -/
-abbrev KF (p : Params) (STK : Nat) (σ s : State) : Prop :=
-  ∃ A' cc h R, KC5 p STK σ A' cc h R p.ℓ true p.k 0 s ∧
-    bytesAt s.mem ((vlay p STK σ).A 0 oCT) p.ctildeLen = Spec.MlDsa.H (muOf σ ++ w1Enc p σ A' cc h) p.ctildeLen
+abbrev KF (p : Params) (kf : KeyForm) (STK : Nat) (σ s : State) : Prop :=
+  ∃ A' cc h R, KC5 p kf STK σ A' cc h R p.ℓ true p.k 0 s ∧
+    bytesAt s.mem ((vlay p kf STK σ).A 0 oCT) p.ctildeLen = Spec.MlDsa.H (muOf σ ++ w1Enc p σ A' cc h) p.ctildeLen
 
-theorem vhPieces {p : Params} (hF : VFacts p) {STK : Nat} {σ s : State} (hs : Site (vlay p STK σ) vWb STK s) :
+theorem vhPieces {p : Params} (hF : VFacts p kf) {STK : Nat} {σ s : State} (hs : Site (vlay p kf STK σ) vWb STK s) :
     (∀ pc ∈ ([⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] : List Impl.MlKem.Arm.Piece),
-      PieceOk (hashLay (vlay p STK σ) s Kmu) ix s false pc) ∧
-    PieceOk (hashLay (vlay p STK σ) s Kmu) ix s true (⟨.r7, oCT, p.ctildeLen⟩ : Impl.MlKem.Arm.Piece) := by
+      PieceOk (hashLay (vlay p kf STK σ) s Kmu) ix s false pc) ∧
+    PieceOk (hashLay (vlay p kf STK σ) s Kmu) ix s true (⟨.r7, oCT, p.ctildeLen⟩ : Impl.MlKem.Arm.Piece) := by
   have hk := hF.k
   obtain ⟨w1a, w1b, w1c⟩ := hF.w1
   refine ⟨fun pc hpc => ?_, pieceS hs rfl (show encodable (BitVec.ofNat 32 oCT) = true by decide)
@@ -108,14 +111,14 @@ theorem vhPieces {p : Params} (hF : VFacts p) {STK : Nat} {σ s : State} (hs : S
       (by rcases hF.w1l with e | ⟨e, _⟩ <;> vsep hF [hashLay, Lay.size, e]) (.inl rfl) fun h => absurd h (by decide)
 
 theorem B_bytes {p : Params} {STK : Nat} {σ : State} {A' cc h R nz nc} {s : State}
-    (hk5 : KC5 p STK σ A' cc h R nz nc p.k 0 s) :
-    bytesAt s.mem ((vlay p STK σ).A 0 oB) (p.k * w1Len p) = w1Enc p σ A' cc h := by
+    (hk5 : KC5 p kf STK σ A' cc h R nz nc p.k 0 s) :
+    bytesAt s.mem ((vlay p kf STK σ).A 0 oB) (p.k * w1Len p) = w1Enc p σ A' cc h := by
   rw [Nat.mul_comm, Lay.A, Proof.MlDsa.KeyGen.bytesAt_pieces s.mem _ oB (w1Len p) p.k]
   exact flatMap_congr_mem' fun r hr => hk5.rows r (List.mem_range.mp hr)
 
-theorem vhash_ok {p : Params} (hF : VFacts p) {STK : Nat} {σ : State} {A' cc h R} {s : State}
-    (hk5 : KC5 p STK σ A' cc h R p.ℓ true p.k 0 s) :
-    WP isa (hash 136 0x1f [⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] [⟨.r7, oCT, p.ctildeLen⟩] false) s (KF p STK σ) := by
+theorem vhash_ok {p : Params} (hF : VFacts p kf) {STK : Nat} {σ : State} {A' cc h R} {s : State}
+    (hk5 : KC5 p kf STK σ A' cc h R p.ℓ true p.k 0 s) :
+    WP isa (hash 136 0x1f [⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] [⟨.r7, oCT, p.ctildeLen⟩] false) s (KF p kf STK σ) := by
   have hk := hF.k
   have hs := hk5.vc.site
   obtain ⟨hin, hq⟩ := vhPieces hF hs
@@ -123,19 +126,19 @@ theorem vhash_ok {p : Params} (hF : VFacts p) {STK : Nat} {σ : State} {A' cc h 
     (by simp) hin hq) fun s' ⟨k', o'⟩ => ⟨A', cc, h, R, hk5.keep hF k' ?_, ?_⟩
   · have : p.ctildeLen ≤ 64 := by rcases hF.ct with e | e | e <;> omega_using [e]
     k5chks hF (Nat.le_refl _) (Nat.zero_le _)
-  · have o₃ : bytesAt s'.mem ((vlay p STK σ).A 0 oCT) p.ctildeLen = _ := o'
+  · have o₃ : bytesAt s'.mem ((vlay p kf STK σ).A 0 oCT) p.ctildeLen = _ := o'
     rw [o₃]
     simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, Lay.pb,
       hashLay_ptr _ _ _ (ix_ne1 _)]
-    have e1 : bytesAt s.mem (State.addr ((vlay p STK σ).ptr (ix Reg.r5)) + BitVec.ofNat 64 0) 64 = muOf σ :=
+    have e1 : bytesAt s.mem (State.addr ((vlay p kf STK σ).ptr (ix Reg.r5)) + BitVec.ofNat 64 0) 64 = muOf σ :=
       hk5.vc.mu
-    have e2 : bytesAt s.mem (State.addr ((vlay p STK σ).ptr (ix Reg.r7)) + BitVec.ofNat 64 oB) (p.k * w1Len p) =
+    have e2 : bytesAt s.mem (State.addr ((vlay p kf STK σ).ptr (ix Reg.r7)) + BitVec.ofNat 64 oB) (p.k * w1Len p) =
         w1Enc p σ A' cc h := B_bytes hk5
     rw [e1, e2, shake31]
     exact (Proof.MlKem.shake256_eq _ _).symm
 
-theorem vhash_piece {p : Params} (hF : VFacts p) {STK : Nat} :
-    VPiece p STK (KX p STK p.ℓ true p.k) (KF p STK)
+theorem vhash_piece {p : Params} (hF : VFacts p kf) {STK : Nat} :
+    VPiece p kf STK (KX p kf STK p.ℓ true p.k) (KF p kf STK)
       (hash 136 0x1f [⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] [⟨.r7, oCT, p.ctildeLen⟩] false) :=
   ⟨fun _ _ _ ⟨_, _, _, _, h⟩ => vhash_ok hF h,
     rel_of (RelCT.exists_ fun σ => hashS_tr kmu (rate := 136) (sfx := 0x1f) (by decide) (by decide) (by decide)
@@ -161,10 +164,13 @@ namespace VG.Proof.MlDsa.Arm.Verify
 open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
 open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv argOk base_pres ldc_eq)
 open VG.Impl.MlDsa.Arm.Verify
+open VG.Impl.MlDsa (KeyForm verifyWords)
 open VG.Impl.MlDsa.Arm.KeyGen (Ptr Arg ldc)
 open VG.Impl.MlKem.Arm (cmpBody)
 open VG.Spec.MlDsa (Params)
 open VG.Spec.Sha3 (bytesAt)
+
+variable {kf : KeyForm}
 
 /-! ## The comparison -/
 
@@ -262,35 +268,35 @@ theorem cmpAnd_okS {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site 
 
 /-- At the end of `compute`: `r11` is the samplers' result `R` and whether
 `c̃′ = c̃`. -/
-abbrev KE (p : Params) (STK : Nat) (σ s : State) : Prop :=
-  ∃ A' cc h R, VC p STK σ s ∧ hintOf p σ = some h ∧ h.length = p.k ∧ Gd p σ p.k 0 A' cc R ∧
+abbrev KE (p : Params) (kf : KeyForm) (STK : Nat) (σ s : State) : Prop :=
+  ∃ A' cc h R, VC p kf STK σ s ∧ hintOf p σ = some h ∧ h.length = p.k ∧ Gd p σ p.k 0 A' cc R ∧
     s.gpr .r11 = R &&& flag (decide (Spec.MlDsa.H (muOf σ ++ w1Enc p σ A' cc h) p.ctildeLen =
       Proof.MlDsa.Verify.vCt p (sgOf p σ)))
 
-theorem cmp_ok {p : Params} (hF : VFacts p) {STK : Nat} {σ s : State} (h : KF p STK σ s) :
-    WP isa (cmpAnd (sc oCT) (.r6, 0) p.ctildeLen) s (KE p STK σ) := by
+theorem cmp_ok {p : Params} (hF : VFacts p kf) {STK : Nat} {σ s : State} (h : KF p kf STK σ s) :
+    WP isa (cmpAnd (sc oCT) (.r6, 0) p.ctildeLen) s (KE p kf STK σ) := by
   obtain ⟨A', cc, hh, R, hk5, hb⟩ := h
   have hk := hF.k
   have hct := hF.ct
-  have pa : PtrIn (vlay p STK σ) (sc oCT) p.ctildeLen := by
+  have pa : PtrIn (vlay p kf STK σ) (sc oCT) p.ctildeLen := by
     refine ⟨rfl, ?_⟩; rcases hct with e | e | e <;> vsep hF [e]
-  have pb : PtrIn (vlay p STK σ) (.r6, 0) p.ctildeLen := by
+  have pb : PtrIn (vlay p kf STK σ) (.r6, 0) p.ctildeLen := by
     refine ⟨rfl, ?_⟩; have := hF.sig; have := hF.hint; vsep hF
   refine WP.mono (cmpAnd_okS hk5.vc.site pa pb (by omega_using [hct]) (by omega_using [hct]))
     fun s' ⟨r11, rs, m, rd, wr, sp⟩ => ⟨A', cc, hh, R, hk5.vc.congr rs m sp rd wr, hk5.hh, hk5.hint.1, hk5.gd, ?_⟩
-  have e4 : bytesAt s.mem (lpa (vlay p STK σ) (.r6, 0)) p.ctildeLen = Proof.MlDsa.Verify.vCt p (sgOf p σ) := by
+  have e4 : bytesAt s.mem (lpa (vlay p kf STK σ) (.r6, 0)) p.ctildeLen = Proof.MlDsa.Verify.vCt p (sgOf p σ) := by
     have := sig_slice hk5.vc (o := 0) (l := p.ctildeLen) (by have := hF.sig; have := hF.hint; omega_arith)
     rw [List.drop_zero] at this
     exact this
-  have e0 : bytesAt s.mem (lpa (vlay p STK σ) (sc oCT)) p.ctildeLen = _ := hb
+  have e0 : bytesAt s.mem (lpa (vlay p kf STK σ) (sc oCT)) p.ctildeLen = _ := hb
   rw [r11, e0, e4, hk5.r11]
 
 theorem cmp_taint {n : Nat} (hn : n = 32 ∨ n = 48 ∨ n = 64) : ∃ hc, (VG.Arm.taint.check
     (Taint.ofRegs [.r4, .r5, .r6, .r7]) (cmpAnd (sc oCT) (.r6, 0) n) hc).isSome = true := by
   rcases hn with rfl | rfl | rfl <;> exact ⟨_, by native_taint_decide⟩
 
-theorem cmp_piece {p : Params} (hF : VFacts p) {STK : Nat} :
-    VPiece p STK (KF p STK) (KE p STK) (cmpAnd (sc oCT) (.r6, 0) p.ctildeLen) :=
+theorem cmp_piece {p : Params} (hF : VFacts p kf) {STK : Nat} :
+    VPiece p kf STK (KF p kf STK) (KE p kf STK) (cmpAnd (sc oCT) (.r6, 0) p.ctildeLen) :=
   ⟨fun _ _ _ h => cmp_ok hF h, rel_of (vtaint4 (cmp_taint hF.ct).choose_spec)
     fun σ₁ _ _ _ _ _ pub ⟨_, _, _, _, h₁, _⟩ ⟨_, _, _, _, h₂, _⟩ => ⟨σ₁, vc_twoL pub h₁.vc h₂.vc⟩⟩
 
@@ -317,6 +323,7 @@ open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
 open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee BallOk ball_okS
   ball_tr polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD andMask_ok masked_poly taint7)
 open VG.Impl.MlDsa.Arm.Verify
+open VG.Impl.MlDsa (KeyForm verifyWords)
 open VG.Impl.MlDsa.Arm.KeyGen (and11 mask setB seqR sampled)
 open VG.Impl.MlKem.Arm (copy)
 open VG.Spec.MlDsa (Params toRq normRq rejNTTPoly minBounds Outcome sampleInBall)
@@ -324,26 +331,28 @@ open VG.Proof.MlDsa (HintIs PolyIs polyAt Reduced)
 open VG.Proof.MlDsa.Verify (vZ vRho aSeed vCt)
 open VG.Spec.Sha3 (bytesAt)
 
+variable {kf : KeyForm}
+
 section
-variable {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p) {STK : Nat} (hS : S + 8 ≤ STK)
+variable {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p kf) {STK : Nat} (hS : S + 8 ≤ STK)
 include hP hF hS
 
 omit hP hS in
 theorem ball_m {σ : State} :
-    BallOk (vlay p STK σ) vWb (.r6, 0) p.ctildeLen p.τ pC (sc oSS) := by
+    BallOk (vlay p kf STK σ) vWb (.r6, 0) p.ctildeLen p.τ pC (sc oSS) := by
   have hk := hF.k
   exact ⟨⟨rfl, by vsep hF⟩, ⟨rfl, by vsep hF⟩, ⟨rfl, by vsep hF⟩, show ix Reg.r7 ∈ vWb by decide,
     show ix Reg.r7 ∈ vWb by decide, by vsep hF, by vsep hF, by vsep hF, hF.ball.1,
     ⟨by rcases hF.ct with e | e | e <;> omega_using [e], by rcases hF.ct with e | e | e <;> omega_using [e], hF.ball.2⟩⟩
 
-theorem ball_ok {σ s : State} (h : VS p STK σ s) :
-    WP isa (sampled (ballAt P (.r6, 0) p.ctildeLen p.τ pC) pC) s (KX p STK 0 false 0 σ) := by
+theorem ball_ok {σ s : State} (h : VS p kf STK σ s) :
+    WP isa (sampled (ballAt P (.r6, 0) p.ctildeLen p.τ pC) pC) s (KX p kf STK 0 false 0 σ) := by
   have hk := hF.k; have hl := hF.l
   have hs := h.vb.vc.site
   have hL := hs.ok
   unfold sampled ballAt
   refine WP.seq (ball_okS hP.ball hs (by omega_using [hS]) (ball_m hF) fun s₃ k₃ hred hout => ?_)
-  have eb : bytesAt s.mem (lpa (vlay p STK σ) (.r6, 0)) p.ctildeLen = vCt p (sgOf p σ) := by
+  have eb : bytesAt s.mem (lpa (vlay p kf STK σ) (.r6, 0)) p.ctildeLen = vCt p (sgOf p σ) := by
     have := sig_slice h.vb.vc (o := 0) (l := p.ctildeLen) (by have := hF.sig; have := hF.hint; omega_arith)
     rw [List.drop_zero] at this
     exact this
@@ -356,11 +365,11 @@ theorem ball_ok {σ s : State} (h : VS p STK σ s) :
   obtain ⟨pi, p1, _⟩ := masked_poly hred co
   have kv₄ := (kv₃.r11 (s₃.gpr .r11 &&& s₃.gpr .r0)).keep hF k₄ (by vsep hF [vcChk]) (by vsep hF)
     (fun i hi => by vsep hF)
-  have rho₄ : bytesAt s₄.mem ((vlay p STK σ).A 0 oSB) 32 = vRho (pkOf p σ) :=
+  have rho₄ : bytesAt s₄.mem ((vlay p kf STK σ).A 0 oSB) 32 = vRho (pkOf p σ) :=
     (bytes_keepW hL k₄.frame (i := 0) (o := oSB) (l := 32) (by vsep hF) (by decide) (by decide)).trans rho₃
   obtain ⟨hh, e, hi⟩ := kv₄.hint
-  refine ⟨fun _ _ => Spec.MlDsa.zero, polyAt s₄.mem (lpa (vlay p STK σ) pC), hh, s₄.gpr .r11,
-    ⟨kv₄.vc, e, hi, rho₄, fun _ h => absurd h (Nat.not_lt_zero _),
+  refine ⟨fun _ _ => Spec.MlDsa.zero, polyAt s₄.mem (lpa (vlay p kf STK σ) pC), hh, s₄.gpr .r11,
+    ⟨kv₄.vc, e, hi, rho₄, fun _ _ h => absurd h (Nat.not_lt_zero _),
       fun i hi => by rw [Proof.MlDsa.KeyGen.ifn (Nat.not_lt_zero i)]; exact kv₄.z i hi, pi,
       fun _ h => absurd h (Nat.not_lt_zero _)⟩,
     rfl, decide (s₃.gpr .r0 = 1), ?_, fun hq => ⟨fun _ _ _ hd => absurd hd (by omega_arith), ?_⟩,
@@ -379,21 +388,21 @@ theorem ballTail_taint : (VG.Arm.taint.check (Taint.ofRegs [.r7]) (.seq (.block 
     (VG.Taint.hintOf VG.Arm.taint (Taint.ofRegs [.r7]) (.seq (.block and11) (mask (sc 0))))).isSome = true :=
   vAndMask_taint 15 (by decide)
 
-theorem ball_piece : VPiece p STK (VS p STK) (KX p STK 0 false 0) (sampled (ballAt P (.r6, 0) p.ctildeLen p.τ pC) pC) := by
+theorem ball_piece : VPiece p kf STK (VS p kf STK) (KX p kf STK 0 false 0) (sampled (ballAt P (.r6, 0) p.ctildeLen p.τ pC) pC) := by
   have hk := hF.k
   refine ⟨fun _ _ _ h => ball_ok hP hF hS h, ?_⟩
   unfold sampled ballAt
-  refine RelCT.seq (R := VTwo p STK) ?_ (vtaint7 ballTail_taint)
-  refine RelCT.mono (M := isa) (P := fun (x y : State) => ∃ σ, Two (vlay p STK σ) vWb STK x y ∧
-    bytesAt x.mem (lpa (vlay p STK σ) (.r6, 0)) p.ctildeLen = bytesAt y.mem (lpa (vlay p STK σ) (.r6, 0)) p.ctildeLen)
+  refine RelCT.seq (R := VTwo p kf STK) ?_ (vtaint7 ballTail_taint)
+  refine RelCT.mono (M := isa) (P := fun (x y : State) => ∃ σ, Two (vlay p kf STK σ) vWb STK x y ∧
+    bytesAt x.mem (lpa (vlay p kf STK σ) (.r6, 0)) p.ctildeLen = bytesAt y.mem (lpa (vlay p kf STK σ) (.r6, 0)) p.ctildeLen)
     (RelCT.exists_ fun σ => ?_) (fun _ _ ⟨σ₁, _, _, _, pub, h₁, h₂⟩ => ?_) fun _ _ h => h
-  · have ok := fun x (hs : Site (vlay p STK σ) vWb STK x) => ball_okS hP.ball hs (by omega_using [hS])
+  · have ok := fun x (hs : Site (vlay p kf STK σ) vWb STK x) => ball_okS hP.ball hs (by omega_using [hS])
       (name := "vg_mldsa_sample_in_ball") (ball_m hF (σ := σ)) (Q := fun x' => ∃ rs, Kept rs x x') fun _ k _ _ => ⟨_, k⟩
     exact (VG.Proof.MlDsa.Arm.KeyGen.RelCT.two (fun _ _ h => h.1)
       (ball_tr hP.ball (by omega_using [hS]) (ball_m hF) fun x y h => ⟨h.1.1, h.1.2.1, h.1.2.2, h.2⟩)
       fun x hs => ok x hs).mono (fun _ _ h => h) fun x y h => ⟨σ, h⟩
   · refine ⟨σ₁, vc_twoL pub h₁.vb.vc h₂.vb.vc, ?_⟩
-    show bytesAt _ ((vlay p STK σ₁).A 4 0) _ = bytesAt _ ((vlay p STK σ₁).A 4 0) _
+    show bytesAt _ ((vlay p kf STK σ₁).A 4 0) _ = bytesAt _ ((vlay p kf STK σ₁).A 4 0) _
     rw [sig_slice h₁.vb.vc (by have := hF.sig; have := hF.hint; omega_arith), pub.2.2.2.2.2.2.2.1, vlay_pub pub,
       sig_slice h₂.vb.vc (by have := hF.sig; have := hF.hint; omega_arith)]
 
@@ -401,7 +410,7 @@ theorem ball_piece : VPiece p STK (VS p STK) (KX p STK 0 false 0) (sampled (ball
 
 omit hP hS in
 theorem rho_piece :
-    VPiece p STK (fun σ s => V2 p STK p.ℓ σ s ∧ flag (zOk p σ p.ℓ) ≠ 0) (VS p STK) (copy .r4 0 .r7 oSB 32) := by
+    VPiece p kf STK (fun σ s => V2 p kf STK p.ℓ σ s ∧ flag (zOk p σ p.ℓ) ≠ 0) (VS p kf STK) (copy .r4 0 .r7 oSB 32) := by
   refine ⟨fun σ s _ ⟨h, hn⟩ => ?_, rel_of (vtaint4 (by native_taint_decide)) fun σ₁ _ _ _ _ _ pub h₁ h₂ =>
     ⟨σ₁, vc_twoL pub h₁.1.vc h₂.1.vc⟩⟩
   have hz : zOk p σ p.ℓ = true := by
@@ -411,7 +420,7 @@ theorem rho_piece :
   exact rho_ok hF ⟨h.vc, h.hint, h.z, hz⟩ (by rw [h.r11, hz]; rfl)
 
 theorem samples_piece :
-    VPiece p STK (fun σ s => V2 p STK p.ℓ σ s ∧ flag (zOk p σ p.ℓ) ≠ 0) (KX p STK 0 false 0) (samples P p) :=
+    VPiece p kf STK (fun σ s => V2 p kf STK p.ℓ σ s ∧ flag (zOk p σ p.ℓ) ≠ 0) (KX p kf STK 0 false 0) (samples P p) :=
   (rho_piece hF).seq (ball_piece hP hF hS)
 
 end
@@ -442,6 +451,7 @@ open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
 open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv relStart hashLay hashLay_ptr)
 open VG.Impl.MlKem.Arm (topEnd)
 open VG.Impl.MlDsa.Arm.Verify
+open VG.Impl.MlDsa (KeyForm verifyWords)
 open VG.Impl.MlDsa.Arm.KeyGen (seqR)
 open VG.Spec.MlDsa (Params Bounds verifyMu minBounds toRq rejNTTPoly sampleInBall)
 open VG.Proof.MlDsa (polyAt)
@@ -449,6 +459,8 @@ open VG.Proof.MlDsa.Verify (vZ vCt vHint aSeed common_bound verifyMu_rows verify
   verifyMu_rej_none verifyMu_ball_none verifyMu_mono bmax_left bmax_right normR_vZ_iff)
 open VG.Proof.MlDsa.KeyGen (ifn)
 open VG.Spec.Sha3 (bytesAt)
+
+variable {kf : KeyForm}
 
 /-- A piece keeps a fact about the entry state. -/
 theorem pieceFrame {Pre : State → Prop} {Pub : State → State → Prop} {I J : State → State → Prop} {c : Prog isa}
@@ -459,32 +471,32 @@ theorem pieceFrame {Pre : State → Prop} {Pub : State → State → Prop} {I J 
 
 /-! ## The flags -/
 
-theorem VC.flags {p : Params} {STK : Nat} {σ s : State} (h : VC p STK σ s) (a b : BitVec 32) :
-    VC p STK σ (subFlags s a b) :=
+theorem VC.flags {p : Params} {STK : Nat} {σ s : State} (h : VC p kf STK σ s) (a b : BitVec 32) :
+    VC p kf STK σ (subFlags s a b) :=
   h.congr (fun _ _ => rfl) rfl rfl rfl rfl
 
-theorem V1.flags {p : Params} {STK : Nat} {σ s : State} (h : V1 p STK σ s) {a b : BitVec 32} :
-    V1 p STK σ (subFlags s a b) :=
+theorem V1.flags {p : Params} {STK : Nat} {σ s : State} (h : V1 p kf STK σ s) {a b : BitVec 32} :
+    V1 p kf STK σ (subFlags s a b) :=
   ⟨h.vc.flags a b, h.r11, h.hint⟩
 
-theorem V2.flags {p : Params} {STK j : Nat} {σ s : State} (h : V2 p STK j σ s) {a b : BitVec 32} :
-    V2 p STK j σ (subFlags s a b) :=
+theorem V2.flags {p : Params} {STK j : Nat} {σ s : State} (h : V2 p kf STK j σ s) {a b : BitVec 32} :
+    V2 p kf STK j σ (subFlags s a b) :=
   ⟨h.vc.flags a b, h.hint, h.z, h.r11⟩
 
 /-! ## The rest -/
 
 section
-variable {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p) {STK : Nat} (hS : S + 8 ≤ STK)
+variable {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p kf) {STK : Nat} (hS : S + 8 ≤ STK)
 include hP hF hS
 
-theorem compute_piece : VPiece p STK (KX p STK 0 false 0) (KE p STK) (compute P p) := by
+theorem compute_piece : VPiece p kf STK (KX p kf STK 0 false 0) (KE p kf STK) (compute P p) := by
   unfold compute
-  refine Piece.seq (J := KX p STK p.ℓ false 0) ?_ ((nttC_piece hP hF hS).seq
-    (Piece.seq (J := KX p STK p.ℓ true p.k) ?_ ((vhash_piece hF).seq (cmp_piece hF))))
-  · refine Piece.mono (Piece.seqR (I := fun j => KX p STK j false 0) p.ℓ 0
+  refine Piece.seq (J := KX p kf STK p.ℓ false 0) ?_ ((nttC_piece hP hF hS).seq
+    (Piece.seq (J := KX p kf STK p.ℓ true p.k) ?_ ((vhash_piece hF).seq (cmp_piece hF))))
+  · refine Piece.mono (Piece.seqR (I := fun j => KX p kf STK j false 0) p.ℓ 0
       fun j _ hj => nttZ_piece hP hF hS (by omega_using [hj])) (fun _ _ _ h => h) fun _ _ _ h => ?_
     simpa using h
-  · refine Piece.mono (Piece.seqR (I := fun r => KX p STK p.ℓ true r) p.k 0
+  · refine Piece.mono (Piece.seqR (I := fun r => KX p kf STK p.ℓ true r) p.k 0
       fun r _ hr => row_piece hP hF hS (by omega_using [hr])) (fun _ _ _ h => h) fun _ _ _ h => ?_
     simpa using h
 
@@ -500,7 +512,7 @@ abbrev VOut (p : Params) (σ : State) (r : BitVec 32) : Prop :=
   (r = 1 ∧ ∃ b, vv p σ b = some true) ∨ (r = 0 ∧ vv p σ minBounds ≠ some true)
 
 /-- At the end, before the epilogue: the result in `r11`. -/
-abbrev VFin (p : Params) (STK : Nat) (σ s : State) : Prop := VC p STK σ s ∧ VOut p σ (s.gpr .r11)
+abbrev VFin (p : Params) (kf : KeyForm) (STK : Nat) (σ s : State) : Prop := VC p kf STK σ s ∧ VOut p σ (s.gpr .r11)
 
 theorem false_ne {p : Params} {σ : State} {b : Bounds} (h : vv p σ b = some false) : vv p σ minBounds ≠ some true :=
   fun hm => by
@@ -509,8 +521,8 @@ theorem false_ne {p : Params} {σ : State} {b : Bounds} (h : vv p σ b = some fa
     rw [e₁] at e₂
     cases e₂
 
-theorem ke_out {p : Params} (hF : VFacts p) {STK : Nat} {σ s : State} (h : KE p STK σ s)
-    (hz : zOk p σ p.ℓ = true) : VFin p STK σ s := by
+theorem ke_out {p : Params} (hF : VFacts p kf) {STK : Nat} {σ s : State} (h : KE p kf STK σ s)
+    (hz : zOk p σ p.ℓ = true) : VFin p kf STK σ s := by
   obtain ⟨A', cc, hh, R, vc, e, hl, ⟨q, hR, hok, hbad⟩, r11⟩ := h
   refine ⟨vc, ?_⟩
   rw [r11, hR, flag_and]
@@ -553,12 +565,12 @@ theorem flag_eq {b : Bool} (h : flag b = 0) : b = false := by
 /-! ## The body -/
 
 section
-variable {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p) {STK : Nat} (hS : S + 8 ≤ STK)
+variable {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p kf) {STK : Nat} (hS : S + 8 ≤ STK)
 include hP hF hS
 
 /-- The samplers and the rest, once `z` is small enough. -/
 theorem inner_piece :
-    VPiece p STK (V2 p STK p.ℓ) (VFin p STK) (ifOk (.seq (samples P p) (compute P p))) := by
+    VPiece p kf STK (V2 p kf STK p.ℓ) (VFin p kf STK) (ifOk (.seq (samples P p) (compute P p))) := by
   refine ifOk_piece (v := fun σ => flag (zOk p σ p.ℓ)) (fun _ _ _ h => h.r11) (fun σ₁ σ₂ _ _ pub => ?_)
     (fun _ _ _ _ h => h.flags) ?_ fun σ s _ h hv => ⟨h.vc, .inr ⟨h.r11.trans hv, ?_⟩⟩
   · have e : sgOf p σ₁ = sgOf p σ₂ := pub.2.2.2.2.2.2.2.1
@@ -573,7 +585,7 @@ theorem inner_piece :
     exact this ((normR_vZ_iff hF.nb.2 p hF.g1 _).mp hn)
 
 omit hP hF hS in
-theorem v1_v2 {σ s : State} (h : V1 p STK σ s) (hv : flag (hintOf p σ).isSome ≠ 0) : V2 p STK 0 σ s := by
+theorem v1_v2 {σ s : State} (h : V1 p kf STK σ s) (hv : flag (hintOf p σ).isSome ≠ 0) : V2 p kf STK 0 σ s := by
   cases e : hintOf p σ with
   | none => rw [e] at hv; exact absurd rfl hv
   | some hh =>
@@ -582,14 +594,14 @@ theorem v1_v2 {σ s : State} (h : V1 p STK σ s) (hv : flag (hintOf p σ).isSome
     rfl
 
 omit hP hF hS in
-theorem v1_out {σ s : State} (h : V1 p STK σ s) (hv : flag (hintOf p σ).isSome = 0) : VFin p STK σ s := by
+theorem v1_out {σ s : State} (h : V1 p kf STK σ s) (hv : flag (hintOf p σ).isSome = 0) : VFin p kf STK σ s := by
   refine ⟨h.vc, .inr ⟨h.r11.trans hv, ?_⟩⟩
   have e : hintOf p σ = none := Option.not_isSome_iff_eq_none.mp (by rw [flag_eq hv]; nofun)
   show verifyMu p minBounds _ _ _ ≠ some true
   rw [verifyMu_hint_none minBounds _ _ e]
   nofun
 
-theorem body_piece : VPiece p STK (fun σ s => VC p STK σ s ∧ s.gpr .r11 = 1) (VFin p STK) (body P p) := by
+theorem body_piece : VPiece p kf STK (fun σ s => VC p kf STK σ s ∧ s.gpr .r11 = 1) (VFin p kf STK) (body P p) := by
   have hl := hF.l
   unfold body
   refine (hint_piece hP hF hS).seq (ifOk_piece (v := fun σ => flag (hintOf p σ).isSome) (fun _ _ _ h => h.r11)
@@ -597,7 +609,7 @@ theorem body_piece : VPiece p STK (fun σ s => VC p STK σ s ∧ s.gpr .r11 = 1)
   · have e : sgOf p σ₁ = sgOf p σ₂ := pub.2.2.2.2.2.2.2.1
     dsimp only [hintOf]
     rw [e]
-  · refine Piece.seq (Piece.mono (Piece.seqR (I := fun j => V2 p STK j) p.ℓ 0
+  · refine Piece.seq (Piece.mono (Piece.seqR (I := fun j => V2 p kf STK j) p.ℓ 0
       fun j _ hj => zOne_piece hP hF hS (by omega_using [hj])) (fun _ _ _ h => v1_v2 h.1 h.2) fun _ _ _ h => ?_)
       (inner_piece hP hF hS)
     rwa [Nat.zero_add] at h
@@ -606,11 +618,11 @@ end
 
 /-! ## The return -/
 
-theorem vepi_ok {p : Params} {STK : Nat} {σ s : State} (h : VFin p STK σ s) :
+theorem vepi_ok {p : Params} {STK : Nat} {σ s : State} (h : VFin p kf STK σ s) :
     WP isa (.block topEnd) s fun s' => Arm.target.abiPreserved σ s' ∧ VOut p σ (s'.gpr .r0) := by
   obtain ⟨vc, hr⟩ := h
   have hs := vc.site
-  have e0 : ∀ o, (hashLay (vlay p STK σ) s Kmu).A 0 o = (vlay p STK σ).A 0 o := fun o => by
+  have e0 : ∀ o, (hashLay (vlay p kf STK σ) s Kmu).A 0 o = (vlay p kf STK σ).A 0 o := fun o => by
     simp only [Lay.A, hashLay_ptr _ _ _ (show (0 : Nat) ≠ 1 by decide)]
   refine WP.mono (topEnd_ok (hs.ctx kmu) (by rw [e0]; exact vc.sav) (by rw [e0]; exact vc.lr))
     fun s' ⟨pr, r0, m', sp'⟩ => ⟨⟨pr, sp'.trans vc.sp⟩, ?_⟩
@@ -618,32 +630,32 @@ theorem vepi_ok {p : Params} {STK : Nat} {σ s : State} (h : VFin p STK σ s) :
   exact hr
 
 theorem vepi_piece {p : Params} {STK : Nat} :
-    VPiece p STK (VFin p STK) (fun σ s => Arm.target.abiPreserved σ s ∧ VOut p σ (s.gpr .r0)) (.block topEnd) :=
+    VPiece p kf STK (VFin p kf STK) (fun σ s => Arm.target.abiPreserved σ s ∧ VOut p σ (s.gpr .r0)) (.block topEnd) :=
   ⟨fun _ _ _ h => vepi_ok h, vrel7 (fun _ _ h => h.1) (by native_taint_decide)⟩
 
 /-! ## The kernel -/
 
 /-- The contract of `vg_mldsa*_verify_with_cache` with `STK` bytes of stack:
 `VPre`, the result `verifyContract` states (`VOut`), and the public data `vPub`. -/
-def verifyK (p : Params) (STK : Nat) : Contract isa where
-  pre := VPre p STK
+def verifyK (p : Params) (kf : KeyForm) (STK : Nat) : Contract isa where
+  pre := VPre p kf STK
   post σ s := VOut p σ (s.gpr .r0)
   pub := vPub p
 
-theorem withCache_piece {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p) {STK : Nat}
+theorem withCache_piece {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p kf) {STK : Nat}
     (hS : S + 8 ≤ STK) :
-    VPiece p STK (fun σ s => s = σ) (fun σ s => Arm.target.abiPreserved σ s ∧ VOut p σ (s.gpr .r0))
+    VPiece p kf STK (fun σ s => s = σ) (fun σ s => Arm.target.abiPreserved σ s ∧ VOut p σ (s.gpr .r0))
       (withCache P p) :=
   (vpro_piece hF (by omega_using [hS])).seq ((body_piece hP hF hS).seq vepi_piece)
 
-theorem withCache_correct {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p) {STK : Nat}
-    (hS : S + 8 ≤ STK) (σ : State) (hp : (verifyK p STK).pre σ) :
-    ∃ t s', Exec isa (withCache P p) σ t s' ∧ abiPreserved σ s' ∧ (verifyK p STK).post σ s' := by
+theorem withCache_correct {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p kf) {STK : Nat}
+    (hS : S + 8 ≤ STK) (σ : State) (hp : (verifyK p kf STK).pre σ) :
+    ∃ t s', Exec isa (withCache P p) σ t s' ∧ abiPreserved σ s' ∧ (verifyK p kf STK).post σ s' := by
   obtain ⟨t, s', e, a, q⟩ := (withCache_piece hP hF hS).ok σ σ hp rfl
   exact ⟨t, s', e, a, q⟩
 
-theorem withCache_ct {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p) {STK : Nat}
-    (hS : S + 8 ≤ STK) : ConstantTime isa (verifyK p STK).pre (verifyK p STK).pub (withCache P p) :=
+theorem withCache_ct {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p kf) {STK : Nat}
+    (hS : S + 8 ≤ STK) : ConstantTime isa (verifyK p kf STK).pre (verifyK p kf STK).pub (withCache P p) :=
   relStart (withCache_piece hP hF hS).tr
 
 end VG.Proof.MlDsa.Arm.Verify

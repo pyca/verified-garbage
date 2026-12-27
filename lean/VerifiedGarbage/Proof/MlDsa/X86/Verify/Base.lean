@@ -683,9 +683,16 @@ theorem keyLen_ge (p : Params) (g : Nat) : p.pkLen ≤ keyLen p g := by
 structure GFacts (p : Params) (g : Nat) : Prop extends VFacts p where
   key : g < 2
 
+/-- The size of `scratch`: with a matrix key (`g = 1`), whose rows are read in place, without the polynomials of a row. -/
+def scLen (p : Params) (g : Nat) : Nat := 8192 + 1024 * (if g = 0 then 20 + p.ℓ else 19)
+
+theorem scLen_ge {p : Params} {g l : Nat} (h : l ≤ 8192 + 1024 * 19 ∨ g = 0 ∧ l ≤ 8192 + 1024 * (20 + p.ℓ)) :
+    l ≤ scLen p g := by
+  unfold scLen; split <;> omega
+
 /-- `pk`, `mu` and `sig` (read), `scratch` (written); 96 bytes of stack. -/
 def YV (p : Params) (g : Nat) : Lay :=
-  ⟨[(keyLen p g, false), (64, false), (p.sigLen, false), (coreLen p, true)], 3, 96⟩
+  ⟨[(keyLen p g, false), (64, false), (p.sigLen, false), (scLen p g, true)], 3, 96⟩
 
 theorem YV_sc (p : Params) (g : Nat) : (YV p g).sc = vS := rfl
 theorem YV_stk (p : Params) (g : Nat) : (YV p g).stk = 96 := rfl
@@ -694,7 +701,7 @@ theorem YV_n (p : Params) (g : Nat) : (YV p g).n = 4 := rfl
 theorem YV_alen0 (p : Params) (g : Nat) : (YV p g).alen 0 = keyLen p g := rfl
 theorem YV_alen1 (p : Params) (g : Nat) : (YV p g).alen 1 = 64 := rfl
 theorem YV_alen2 (p : Params) (g : Nat) : (YV p g).alen 2 = p.sigLen := rfl
-theorem YV_alen3 (p : Params) (g : Nat) : (YV p g).alen 3 = coreLen p := rfl
+theorem YV_alen3 (p : Params) (g : Nat) : (YV p g).alen 3 = scLen p g := rfl
 theorem YV_awr0 (p : Params) (g : Nat) : (YV p g).awr 0 = false := rfl
 theorem YV_awr1 (p : Params) (g : Nat) : (YV p g).awr 1 = false := rfl
 theorem YV_awr2 (p : Params) (g : Nat) : (YV p g).awr 2 = false := rfl
@@ -705,10 +712,10 @@ theorem YV_awr3 (p : Params) (g : Nat) : (YV p g).awr 3 = true := rfl
 /-- The result, a word of `scratch`. -/
 abbrev accB (Y : Lay) : Buf := ⟨Y.sc, oACC, 4⟩
 
-theorem okS {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ 8192 + 1024 * (20 + p.ℓ)) :
-    (YV p g).ok ⟨3, o, l⟩ = true := Lay.ok_iff.mpr ⟨show 3 < 4 by decide, h₁, h₂⟩
+theorem okS {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ 8192 + 1024 * 19 ∨ g = 0 ∧ o + l ≤ 8192 + 1024 * (20 + p.ℓ)) :
+    (YV p g).ok ⟨3, o, l⟩ = true := Lay.ok_iff.mpr ⟨show 3 < 4 by decide, h₁, scLen_ge h₂⟩
 
-theorem okWS {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ 8192 + 1024 * (20 + p.ℓ)) :
+theorem okWS {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ 8192 + 1024 * 19 ∨ g = 0 ∧ o + l ≤ 8192 + 1024 * (20 + p.ℓ)) :
     (YV p g).okW ⟨3, o, l⟩ = true := Lay.okW_iff.mpr ⟨okS h₁ h₂, rfl⟩
 
 theorem okPk {p : Params} {g : Nat} {o l : Nat} (h₁ : 0 < l) (h₂ : o + l ≤ p.pkLen) : (YV p g).ok ⟨0, o, l⟩ = true :=
@@ -851,25 +858,28 @@ theorem inputs_pub {p : Params} {g : Nat} {s₀ s₀' : State} (hq : TPub (YV p 
 
 Not trusted: the contract of the internal function that `vg_mldsa*_verify`
 and `vg_mldsa*_verify_prepared` share. It is `verifyContract`, with a shorter
-`scratch`, and for `g = 1`, with the size of a matrix key for `pk`, which has
-the rows of `t̂₁` and `Â` if the word `KEYS` of `scratch` is not 0 (`AIn`);
-whether it is may leak too. -/
+`scratch`, shorter still for `g = 1`, which is with a matrix key for `pk`, that
+has the rows of `t̂₁` and `Â`: the word `KEYS` of `scratch` says so (`AIn`). -/
 
-/-- If the word `KEYS` of `scratch` is not 0, `pk` is a matrix key with the rows of `t̂₁` and `Â`. -/
+/-- The word `KEYS` of `scratch` is 0, or, for `g = 1`, it is not and `pk` is a matrix key with the rows of `t̂₁` and `Â`. -/
 def AIn (p : Params) (g : Nat) (m : Mem) (scratch key : Addr) (pk : List Byte) : Prop :=
-  m.readW (scratch + BitVec.ofNat 64 oKEYS) 32 = 0 ∨ g = 1 ∧ ∃ A : Nat → Nat → Spec.MlDsa.Poly, ∀ r < p.k,
+  g = 0 ∧ m.readW (scratch + BitVec.ofNat 64 oKEYS) 32 = 0 ∨
+  g = 1 ∧ m.readW (scratch + BitVec.ofNat 64 oKEYS) 32 ≠ 0 ∧ ∃ A : Nat → Nat → Spec.MlDsa.Poly, ∀ r < p.k,
     PolyIs m (key + BitVec.ofNat 64 (matrixKeyRows p.pkLen) + BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r)))
       (Proof.MlDsa.Verify.t1Hat pk r) ∧ ∀ s < p.ℓ,
     Spec.MlDsa.rejNTTPoly Spec.MlDsa.maxBounds.rejNTT (Proof.MlDsa.Verify.aSeed pk r s) = some (A r s) ∧
       PolyIs m (key + BitVec.ofNat 64 (matrixKeyRows p.pkLen) + BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r + 1 + s))) (A r s)
 
+theorem scWords (p : Params) (g : Nat) : 128 * (if g = 0 then 28 + p.ℓ else 27) * 8 = scLen p g := by
+  unfold scLen; split <;> omega
+
 /-- `vg_mldsa*_verify_core(pk, mu, sig, scratch) -> u32`. -/
 def verifyCoreSig (p : Params) (g : Nat) : Sig where
   params := [("pk", .array false .u8 (keyLen p g)), ("mu", .array false .u8 64),
-    ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (128 * (28 + p.ℓ)))]
+    ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (128 * (if g = 0 then 28 + p.ℓ else 27)))]
   ret := some .u32
 
-/-- `verifyContract`, with for `g = 1` maybe `t̂₁` and `Â` in `pk`. -/
+/-- `verifyContract`, with for `g = 1` `t̂₁` and `Â` in `pk`. -/
 def verifyCoreContract (p : Params) (g : Nat) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   (verifyCoreSig p g).contract A
     (pre := fun pk _mu _sig scratch m => AIn p g m scratch pk (bytesAt m pk p.pkLen))
@@ -891,7 +901,7 @@ theorem pre_of {p : Params} {g : Nat} {s₀ : State} (h : (verifyCoreContract p 
   rw [hs] at s0 s1 s2 s3 sg
   have c4 : ∀ i, i < (YV p g).n → i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := fun i hi => by
     rw [YV_n] at hi; omega_using [hi]
-  have e3 : 128 * (28 + p.ℓ) * 8 = coreLen p := by simp only [coreLen]; omega_using []
+  have e3 := scWords p g
   rw [e3] at h4 d0s d1s d2s dsg r3 s3 f3
   refine ⟨⟨h1, by rw [YV_stk]; omega_using [], by rw [YV_n]; omega, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, sg, ?_, by rw [YV_sc, YV_n]; decide⟩, kp⟩

@@ -40,10 +40,28 @@ open VG.Spec.Sha3 (bytesAt)
 /-! ## The parameter sets -/
 
 /-- The size of `scratch` in bytes. -/
-abbrev scrLen (p : Params) : Nat := Spec.MlDsa.verifyScratchWords p * 8
+def fullLen (p : Params) : Nat := Spec.MlDsa.verifyScratchWords p * 8
 
-theorem scr_eq (p : Params) : scrLen p = 1024 * (p.k + p.ℓ + 37) := by
-  simp only [scrLen, Spec.MlDsa.verifyScratchWords]; omega_using []
+theorem full_eq (p : Params) : fullLen p = 1024 * (p.k + p.ℓ + 37) := by
+  simp only [fullLen, Spec.MlDsa.verifyScratchWords]; omega_using []
+
+/-- The size of the part of it before the sampled entries of `Â`, all that verification uses with a matrix key. -/
+def scrLen (p : Params) : Nat := 1024 * (p.k + p.ℓ + 8)
+
+theorem scr_eq (p : Params) : scrLen p = 1024 * (p.k + p.ℓ + 8) := rfl
+
+theorem scrLen_le (p : Params) : scrLen p ≤ fullLen p := by
+  rw [scr_eq, full_eq]; omega_using []
+
+/-- The size of the part of `scratch` that verification uses from `σ`: `x22` is 0 without a matrix key. -/
+def scL (p : Params) (σ : State) : Nat := if σ.gpr .x22 = 0 then fullLen p else scrLen p
+
+theorem scL_zero {p : Params} {σ : State} (h : σ.gpr .x22 = 0) : scL p σ = fullLen p := by rw [scL, ite_eq_left h]
+
+theorem scrLen_scL (p : Params) (σ : State) : scrLen p ≤ scL p σ := by
+  unfold scL; split
+  · exact scrLen_le p
+  · exact Nat.le_refl _
 
 /-- What the proof uses of a parameter set. -/
 structure VFacts (p : Params) : Prop where
@@ -69,19 +87,34 @@ theorem vfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
       ⟨by decide, by decide, by decide⟩, by decide, ⟨by decide, by decide, by decide, by decide⟩, by decide,
       by decide, by decide, by decide⟩
 
-theorem VFacts.small {p : Params} (hF : VFacts p) : scrLen p < 2 ^ 32 ∧ p.pkLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 32 := by
+theorem VFacts.small {p : Params} (hF : VFacts p) : fullLen p < 2 ^ 32 ∧ p.pkLen < 2 ^ 32 ∧ p.sigLen < 2 ^ 32 := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have := hF.zl; have := hF.ct; have := hF.om
-  exact ⟨by rw [scr_eq]; omega_using [hk, hl, hkl], by rw [hF.pk]; omega_using [hk], by rw [hF.sig]; omega⟩
+  exact ⟨by rw [full_eq]; omega_using [hk, hl, hkl], by rw [hF.pk]; omega_using [hk], by rw [hF.sig]; omega⟩
 
 /-! ## The contract -/
 
-/-- The precondition of the shared contract. -/
+/-- What verification reads. -/
 def vInputs (p : Params) (σ : State) : List Region :=
   [⟨σ.gpr .x0,p.pkLen⟩,⟨σ.gpr .x1,64⟩,⟨σ.gpr .x2,p.sigLen⟩]
 
-def vPre (p : Params) (S : Nat) (σ : State) : Prop :=
-  (Spec.MlDsa.verifyContract p AArch64.abi S).pre {σ with rd:=vInputs p σ} ∧
-  ∀r∈vInputs p σ,r∈σ.rd
+/-- The precondition of verification from `σ`, with `N` bytes of `scratch`. -/
+structure VPre (p : Params) (S N : Nat) (σ : State) : Prop where
+  sp : S ≤ σ.sp.toNat
+  reads : ∀ r ∈ vInputs p σ, r ∈ σ.rd
+  wr : σ.wr = [⟨σ.gpr .x3, N⟩]
+  d0 : Region.Disjoint ⟨σ.gpr .x0, p.pkLen⟩ ⟨σ.gpr .x3, N⟩
+  d1 : Region.Disjoint ⟨σ.gpr .x1, 64⟩ ⟨σ.gpr .x3, N⟩
+  d2 : Region.Disjoint ⟨σ.gpr .x2, p.sigLen⟩ ⟨σ.gpr .x3, N⟩
+  k0 : (below σ.sp S).Disjoint ⟨σ.gpr .x0, p.pkLen⟩
+  k1 : (below σ.sp S).Disjoint ⟨σ.gpr .x1, 64⟩
+  k2 : (below σ.sp S).Disjoint ⟨σ.gpr .x2, p.sigLen⟩
+  k3 : (below σ.sp S).Disjoint ⟨σ.gpr .x3, N⟩
+  n0 : (σ.gpr .x0).toNat + p.pkLen ≤ 2 ^ 64
+  n1 : (σ.gpr .x1).toNat + 64 ≤ 2 ^ 64
+  n2 : (σ.gpr .x2).toNat + p.sigLen ≤ 2 ^ 64
+  n3 : (σ.gpr .x3).toNat + N ≤ 2 ^ 64
+
+def vPre (p : Params) (S : Nat) (σ : State) : Prop := ∃ N, scL p σ ≤ N ∧ VPre p S N σ
 
 /-- Its public data. -/
 abbrev vPub (p : Params) (S : Nat) (σ₁ σ₂ : State) : Prop := (Spec.MlDsa.verifyContract p AArch64.abi S).pub σ₁ σ₂
@@ -113,26 +146,34 @@ theorem vPub_dit {p : Params} {S : Nat} {σ₁ σ₂ : State} (h : vPub p S σ�
 
 /-- `pk` and `sig`. -/
 abbrev vR (p : Params) : List (Reg × Nat) := [(.x25, p.pkLen), (.x27, p.sigLen)]
-/-- `scratch`. -/
-abbrev vW (p : Params) : List (Reg × Nat) := [(.x26, scrLen p)]
+/-- `n` bytes of `scratch`. -/
+abbrev vN (n : Nat) : List (Reg × Nat) := [(.x26, n)]
+/-- `scratch`, without the part for the sampled entries of `Â`. -/
+abbrev vW (p : Params) : List (Reg × Nat) := vN (scrLen p)
+/-- All of `scratch`. -/
+abbrev vF (p : Params) : List (Reg × Nat) := vN (fullLen p)
 
-theorem vLay {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ) (h : Top σ s) :
-    Lay S (vR p) (vW p) s := by
-  obtain ⟨hp, hread⟩ := hp
-  sig_pre [Spec.MlDsa.verifyContract, Spec.MlDsa.verifySig, AArch64.abi, VG.AArch64.argRegs,vInputs] at hp
-  obtain ⟨hwf, hwr, d03, -, d23, hres, n0, -, n2, n3⟩ := hp
-  obtain ⟨k0, -, k2, k3⟩ := below_of_resv hres
-  have hS : S ≤ σ.sp.toNat := le_of_wfP hwf
+theorem vLayN {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ) (h : Top σ s) {n : Nat}
+    (hn : n ≤ scL p σ) : Lay S (vR p) (vN n) s := by
+  obtain ⟨N, hN, hp⟩ := hp
+  have hsub : Region.Sub ⟨σ.gpr .x3, n⟩ ⟨σ.gpr .x3, N⟩ := Region.sub_prefix (Nat.le_trans hn hN)
+  have hle : n ≤ fullLen p := Nat.le_trans hn (by unfold scL; split; exacts [Nat.le_refl _, scrLen_le p])
+  have d03 := hp.d0.sub_right hsub
+  have d23 := hp.d2.sub_right hsub
+  have k3 := hp.k3.sub_right hsub
+  have n3 : (σ.gpr .x3).toNat + n ≤ 2 ^ 64 := Nat.le_trans (Nat.add_le_add_left (Nat.le_trans hn hN) _) hp.n3
+  have w3 : InRegions σ.wr (σ.gpr .x3) n :=
+    ⟨⟨σ.gpr .x3, N⟩, by rw [hp.wr]; simp, Nat.le_trans (Nat.add_le_add_left (Nat.le_trans hn hN) _) (Region.contains_self _ _)⟩
   have hsm := hF.small
   have e25 := h.x25; have e26 := h.x26; have e27 := h.x27
   have mrd : ∀ r ∈ σ.rd ++ σ.wr, InRegions (s.rd ++ s.wr) r.base r.len := fun r hr => by
     rw [h.rd, h.wr]; exact inR_self hr
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, by rw [h.sp]; exact hS⟩
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, by rw [h.sp]; exact hp.sp⟩
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
     rintro b (rfl | rfl | rfl)
-    exacts [hsm.2.1, hsm.2.2, hsm.1]
+    exacts [hsm.2.1, hsm.2.2, Nat.lt_of_le_of_lt hle hsm.1]
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-    have w : ∀ r, isW (vW p) r = (r == .x26) := fun r => by cases r <;> rfl
+    have w : ∀ r, isW (vN n) r = (r == .x26) := fun r => by cases r <;> rfl
     rintro b (rfl | rfl | rfl) b' (rfl | rfl | rfl) hne hw <;>
       simp only [w, e25, e26, e27] at hne hw ⊢ <;> revert hne hw
     all_goals first
@@ -142,43 +183,49 @@ theorem vLay {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p 
       | exact fun _ _ => d23.symm
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
     rintro b (rfl | rfl | rfl) <;> simp only [e25, e26, e27, h.sp]
-    exacts [k0, k2, k3]
+    exacts [hp.k0, hp.k2, k3]
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
     rintro b (rfl | rfl | rfl) <;> simp only [e25, e26, e27]
-    exacts [n0, n2, n3]
+    exacts [hp.n0, hp.n2, n3]
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
     rintro b (rfl | rfl | rfl) <;> simp only [e25, e26, e27]
-    · exact mrd ⟨σ.gpr .x0, p.pkLen⟩ (List.mem_append_left _ (hread _ (by simp [vInputs])))
-    · exact mrd ⟨σ.gpr .x2, p.sigLen⟩ (List.mem_append_left _ (hread _ (by simp [vInputs])))
-    · exact mrd ⟨σ.gpr .x3, scrLen p⟩ (by rw [hwr]; simp)
+    · exact mrd ⟨σ.gpr .x0, p.pkLen⟩ (List.mem_append_left _ (hp.reads _ (by simp [vInputs])))
+    · exact mrd ⟨σ.gpr .x2, p.sigLen⟩ (List.mem_append_left _ (hp.reads _ (by simp [vInputs])))
+    · rw [h.rd, h.wr]; exact VG.Proof.MlKem.AArch64.in_rd_wr w3
   · simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro b rfl
     simp only [e26, h.wr]
-    exact inR_self (r := ⟨σ.gpr .x3, scrLen p⟩) (by rw [hwr]; simp)
+    exact w3
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
     rintro b (rfl | rfl | rfl) <;> simp
 
-theorem vOk (p : Params) : LayOk (vR p ++ vW p) := by
+theorem vLay {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ) (h : Top σ s) :
+    Lay S (vR p) (vW p) s := vLayN hF hp h (scrLen_scL p σ)
+
+theorem vLayF {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ) (h : Top σ s)
+    (h0 : σ.gpr .x22 = 0) : Lay S (vR p) (vF p) s := vLayN hF hp h (Nat.le_of_eq (scL_zero h0).symm)
+
+theorem vOk (p : Params) {n : Nat} : LayOk (vR p ++ vN n) := by
   intro b hb
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
   rcases hb with rfl | rfl | rfl <;> simp
 
 /-! ## Checks of pointers, by `omega` -/
 
-theorem vinB_x25 (p : Params) (o l : Nat) :
-    inB ((Reg.x25, p.pkLen) :: (Reg.x27, p.sigLen) :: vW p) (.x25, o) l = decide (o + l ≤ p.pkLen) :=
+theorem vinB_x25 (p : Params) {n : Nat} (o l : Nat) :
+    inB ((Reg.x25, p.pkLen) :: (Reg.x27, p.sigLen) :: vN n) (.x25, o) l = decide (o + l ≤ p.pkLen) :=
   rfl
-theorem vinB_x27 (p : Params) (o l : Nat) :
-    inB ((Reg.x25, p.pkLen) :: (Reg.x27, p.sigLen) :: vW p) (.x27, o) l = decide (o + l ≤ p.sigLen) :=
+theorem vinB_x27 (p : Params) {n : Nat} (o l : Nat) :
+    inB ((Reg.x25, p.pkLen) :: (Reg.x27, p.sigLen) :: vN n) (.x27, o) l = decide (o + l ≤ p.sigLen) :=
   rfl
-theorem vinB_x26 (p : Params) (o l : Nat) :
-    inB ((Reg.x25, p.pkLen) :: (Reg.x27, p.sigLen) :: vW p) (.x26, o) l = decide (o + l ≤ scrLen p) :=
+theorem vinB_x26 (p : Params) {n : Nat} (o l : Nat) :
+    inB ((Reg.x25, p.pkLen) :: (Reg.x27, p.sigLen) :: vN n) (.x26, o) l = decide (o + l ≤ n) :=
   rfl
-theorem vinB_x26W (p : Params) (o l : Nat) : inB (vW p) (.x26, o) l = decide (o + l ≤ scrLen p) := rfl
+theorem vinB_x26W {n : Nat} (o l : Nat) : inB (vN n) (.x26, o) l = decide (o + l ≤ n) := rfl
 
-theorem sepB_v {p : Params} {r r' : Reg} (h : r ≠ r') (hw : r = .x26 ∨ r' = .x26) (o l o' l' : Nat) :
-    sepB (vR p) (vW p) (r, o) l (r', o') l' =
-      (inB (vR p ++ vW p) (r, o) l && inB (vR p ++ vW p) (r', o') l') := by
+theorem sepB_v {p : Params} {n : Nat} {r r' : Reg} (h : r ≠ r') (hw : r = .x26 ∨ r' = .x26) (o l o' l' : Nat) :
+    sepB (vR p) (vN n) (r, o) l (r', o') l' =
+      (inB (vR p ++ vN n) (r, o) l && inB (vR p ++ vN n) (r', o') l') := by
   refine sepB_ne h ?_ o l o' l'
   rcases hw with rfl | rfl <;> simp [isW, List.lookup]
 
@@ -217,10 +264,10 @@ structure VC (p : Params) (σ s : State) : Prop where
   mu : bytesAt s.mem (pa s (sc oMV)) 64 = vMu σ
   sig : bytesAt s.mem (pa s (.x27, 0)) p.sigLen = vSig p σ
 
-/-- A piece that writes `ws` keeps `VC`. -/
-def vcChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  keepB (vR p) (vW p) ws svP 48 && keepB (vR p) (vW p) ws (.x25, 0) p.pkLen &&
-    keepB (vR p) (vW p) ws (sc oMV) 64 && keepB (vR p) (vW p) ws (.x27, 0) p.sigLen
+/-- A piece that writes `ws`, in the first `n` bytes of `scratch`, keeps `VC`. -/
+def vcChk (p : Params) (n : Nat) (ws : List (Ptr × Nat)) : Bool :=
+  keepB (vR p) (vN n) ws svP 48 && keepB (vR p) (vN n) ws (.x25, 0) p.pkLen &&
+    keepB (vR p) (vN n) ws (sc oMV) 64 && keepB (vR p) (vN n) ws (.x27, 0) p.sigLen
 
 section
 variable {p : Params} (hF : VFacts p) {S : Nat} {σ : State} (hp : vPre p S σ)
@@ -228,38 +275,60 @@ include hF hp
 
 theorem VC.lay {s : State} (h : VC p σ s) : Lay S (vR p) (vW p) s := vLay hF hp h.top
 
-theorem VC.step {s s' : State} (h : VC p σ s) {ws : List (Ptr × Nat)} (hP : PPostB S s s' ws)
-    (hc : vcChk p ws = true) : VC p σ s' := by
+theorem VC.layN {s : State} (h : VC p σ s) {n : Nat} (hn : n ≤ scL p σ) : Lay S (vR p) (vN n) s := vLayN hF hp h.top hn
+
+theorem VC.layF {s : State} (h : VC p σ s) (h0 : σ.gpr .x22 = 0) : Lay S (vR p) (vF p) s := vLayF hF hp h.top h0
+
+theorem VC.stepN {s s' : State} (h : VC p σ s) {n : Nat} (hn : n ≤ scL p σ) {ws : List (Ptr × Nat)}
+    (hP : PPostB S s s' ws) (hc : vcChk p n ws = true) : VC p σ s' := by
   simp only [vcChk, Bool.and_eq_true] at hc
-  have L := h.lay hF hp
+  have L := h.layN hF hp hn
   exact ⟨h.top.step L hP hc.1.1.1, by rw [L.keepBytes hP hc.1.1.2]; exact h.pk,
     by rw [L.keepBytes hP hc.1.2]; exact h.mu, by rw [L.keepBytes hP hc.2]; exact h.sig⟩
+
+theorem VC.step {s s' : State} (h : VC p σ s) {ws : List (Ptr × Nat)} (hP : PPostB S s s' ws)
+    (hc : vcChk p (scrLen p) ws = true) : VC p σ s' := h.stepN hF hp (scrLen_scL p σ) hP hc
 
 end
 
 /-! ## Two runs -/
 
-/-- Two runs in the layout, with the same pointers and stack pointer. -/
-structure VTwo (p : Params) (S : Nat) (x y : State) : Prop where
-  lx : Lay S (vR p) (vW p) x
-  ly : Lay S (vR p) (vW p) y
+/-- Two runs in the layout with `n` bytes of `scratch`, with the same pointers and stack pointer. -/
+structure VTwoN (p : Params) (S n : Nat) (x y : State) : Prop where
+  lx : Lay S (vR p) (vN n) x
+  ly : Lay S (vR p) (vN n) y
   same : SameB x y
 
-theorem vc_two {p : Params} (hF : VFacts p) {S : Nat} {σ₁ σ₂ x y : State} (p₁ : vPre p S σ₁) (p₂ : vPre p S σ₂)
-    (pub : vPub p S σ₁ σ₂) (h₁ : VC p σ₁ x) (h₂ : VC p σ₂ y) : VTwo p S x y := by
+/-- Without the part for the sampled entries of `Â`. -/
+abbrev VTwo (p : Params) (S : Nat) : State → State → Prop := VTwoN p S (scrLen p)
+/-- With all of it. -/
+abbrev VTwoF (p : Params) (S : Nat) : State → State → Prop := VTwoN p S (fullLen p)
+
+theorem vc_twoN {p : Params} (hF : VFacts p) {S : Nat} {σ₁ σ₂ x y : State} (p₁ : vPre p S σ₁) (p₂ : vPre p S σ₂)
+    (pub : vPub p S σ₁ σ₂) (h₁ : VC p σ₁ x) (h₂ : VC p σ₂ y) {n : Nat} (n₁ : n ≤ scL p σ₁) (n₂ : n ≤ scL p σ₂) :
+    VTwoN p S n x y := by
   obtain ⟨esp, _, _, _, e0, e1, e2, e3⟩ := vPub_eq pub
-  refine ⟨h₁.lay hF p₁, h₂.lay hF p₂, fun r hr => ?_, by rw [h₁.top.sp, h₂.top.sp, esp]⟩
+  refine ⟨h₁.layN hF p₁ n₁, h₂.layN hF p₂ n₂, fun r hr => ?_, by rw [h₁.top.sp, h₂.top.sp, esp]⟩
   simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
   · rw [h₁.top.x25, h₂.top.x25, e0]
   · rw [h₁.top.x26, h₂.top.x26, e3]
   · rw [h₁.top.x27, h₂.top.x27, e2]
 
-theorem VTwo.x26 {p : Params} {S : Nat} {x y : State} (h : VTwo p S x y) :
+theorem vc_two {p : Params} (hF : VFacts p) {S : Nat} {σ₁ σ₂ x y : State} (p₁ : vPre p S σ₁) (p₂ : vPre p S σ₂)
+    (pub : vPub p S σ₁ σ₂) (h₁ : VC p σ₁ x) (h₂ : VC p σ₂ y) : VTwo p S x y :=
+  vc_twoN hF p₁ p₂ pub h₁ h₂ (scrLen_scL p σ₁) (scrLen_scL p σ₂)
+
+theorem vc_twoF {p : Params} (hF : VFacts p) {S : Nat} {σ₁ σ₂ x y : State} (p₁ : vPre p S σ₁) (p₂ : vPre p S σ₂)
+    (pub : vPub p S σ₁ σ₂) (h₁ : VC p σ₁ x) (h₂ : VC p σ₂ y) (z₁ : σ₁.gpr .x22 = 0) (z₂ : σ₂.gpr .x22 = 0) :
+    VTwoF p S x y :=
+  vc_twoN hF p₁ p₂ pub h₁ h₂ (Nat.le_of_eq (scL_zero z₁).symm) (Nat.le_of_eq (scL_zero z₂).symm)
+
+theorem VTwoN.x26 {p : Params} {S n : Nat} {x y : State} (h : VTwoN p S n x y) :
     x.sp = y.sp ∧ ∀ r ∈ [Reg.x26], x.gpr r = y.gpr r := ⟨h.same.2, fun r hr => by
   simp only [List.mem_singleton] at hr; subst hr; exact h.same.1 .x26 (by decide)⟩
 
-theorem VTwo.bases {p : Params} {S : Nat} {x y : State} (h : VTwo p S x y) :
+theorem VTwoN.bases {p : Params} {S n : Nat} {x y : State} (h : VTwoN p S n x y) :
     x.sp = y.sp ∧ ∀ r ∈ bases, x.gpr r = y.gpr r := ⟨h.same.2, h.same.1⟩
 
 /-! ## Pieces -/

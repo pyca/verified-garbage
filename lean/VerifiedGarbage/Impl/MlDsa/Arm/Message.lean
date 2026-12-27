@@ -44,7 +44,7 @@ namespace VG.Impl.MlDsa.Arm.Message
 
 open VG.Arm
 open VG.Spec.MlDsa (Params)
-open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa (KeyForm signWords verifyWords)
 
 /-- Where the 1 KiB starts in `scratch`: after the working space of the
 functions on `μ`, of `W` words. -/
@@ -171,10 +171,10 @@ def signMessage (n : String) (f : Prog isa) (p : Params) (key : KeyForm := .enco
           (.r12, .slot fScr)]))
         (.frame (.push [.r12, .lr]) (.call n f) (.pop .r12 8))))
 
-/-- `vg_mldsa*_verify_message_cached` for the parameter set `p`, calling the
-verification function on `μ` `f`, named `n`. -/
-def verifyMessageCached (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top (enter 8 (Spec.MlDsa.verifyScratchWords p) cachedLoads)
+/-- `vg_mldsa*_verify_message_cached` for the parameter set `p`, with a key of the form
+`key`, calling the verification function on `μ` `f`, named `n`. -/
+def verifyMessageCached (n : String) (f : Prog isa) (p : Params) (key : KeyForm := .encoded) : Prog isa :=
+  top (enter 8 (verifyWords p key) cachedLoads)
     (.seq (muHash (.slot fRnd))
       (.seq (.block (setArgs [(.r0, .slot fKey), (.r1, .off oMU), (.r2, .slot fSig), (.r3, .slot fScr)]))
         (.call n f)))

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Top
 public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Inst
 public import VerifiedGarbage.Proof.Framework.Arm.CallF
 public import VerifiedGarbage.Proof.Argon2.Arm.Push
+import VerifiedGarbage.Proof.MlDsa.RowsContract
 import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.MlDsa.Arm.Message.Layout
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Blocks
@@ -40,7 +41,7 @@ open VG.Proof.MlKem.Arm (regA below)
 open VG.Proof.MlDsa.Arm.KeyGen (ldc_eq)
 open VG.Proof.MlDsa.Message (Within within_off within_base within_self)
 open VG.Proof.MlDsa.Arm.Sign (block_nomem_tr rowsV rowsTo_ok rowsTo_leak flag_01)
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm verifyWords)
 open VG.Impl.MlDsa.Arm.Sign (rowsTo)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
@@ -62,25 +63,25 @@ abbrev cacheV (p : Params) (kf : KeyForm) (s : State) : BitVec 32 := rowsV p.pkL
 structure VE (p : Params) (kf : KeyForm) (D : Nat) (s : State) : Prop where
   stk : D ≤ s.sp.toNat
   rd : s.rd = [regA (s.gpr .r0) (keySize p p.pkLen kf), regA (s.gpr .r1) 64, regA (s.gpr .r2) p.sigLen]
-  wr : s.wr = [regA (s.gpr .r3) (scrLen p)]
-  d_pc : (regA (s.gpr .r0) (keySize p p.pkLen kf)).Disjoint (regA (s.gpr .r3) (scrLen p))
-  d_mc : (regA (s.gpr .r1) 64).Disjoint (regA (s.gpr .r3) (scrLen p))
-  d_sc : (regA (s.gpr .r2) p.sigLen).Disjoint (regA (s.gpr .r3) (scrLen p))
+  wr : s.wr = [regA (s.gpr .r3) (scrLen p kf)]
+  d_pc : (regA (s.gpr .r0) (keySize p p.pkLen kf)).Disjoint (regA (s.gpr .r3) (scrLen p kf))
+  d_mc : (regA (s.gpr .r1) 64).Disjoint (regA (s.gpr .r3) (scrLen p kf))
+  d_sc : (regA (s.gpr .r2) p.sigLen).Disjoint (regA (s.gpr .r3) (scrLen p kf))
   b_p : (below s D).Disjoint (regA (s.gpr .r0) (keySize p p.pkLen kf))
   b_m : (below s D).Disjoint (regA (s.gpr .r1) 64)
   b_s : (below s D).Disjoint (regA (s.gpr .r2) p.sigLen)
-  b_c : (below s D).Disjoint (regA (s.gpr .r3) (scrLen p))
+  b_c : (below s D).Disjoint (regA (s.gpr .r3) (scrLen p kf))
   f_p : (s.gpr .r0).toNat + keySize p p.pkLen kf ≤ 2 ^ 32
   f_m : (s.gpr .r1).toNat + 64 ≤ 2 ^ 32
   f_s : (s.gpr .r2).toNat + p.sigLen ≤ 2 ^ 32
-  f_c : (s.gpr .r3).toNat + scrLen p ≤ 2 ^ 32
+  f_c : (s.gpr .r3).toNat + scrLen p kf ≤ 2 ^ 32
   key : PublicHolds p kf s.mem (State.addr (s.gpr .r0))
 
 /-- `vg_mldsa*_verify` or `vg_mldsa*_verify_prepared_matrix` with `D` bytes of stack:
 `VE`, `verifyContract`'s result, and its public data. -/
 def verifyE (p : Params) (kf : KeyForm) (D : Nat) : Contract isa where
   pre := VE p kf D
-  post := (verifyK p kernStack).post
+  post := (verifyK p kf kernStack).post
   pub s₁ s₂ := s₁.sp = s₂.sp ∧ s₁.gpr .r0 = s₂.gpr .r0 ∧ s₁.gpr .r1 = s₂.gpr .r1 ∧ s₁.gpr .r2 = s₂.gpr .r2 ∧
     s₁.gpr .r3 = s₂.gpr .r3 ∧ pkOf p s₁ = pkOf p s₂ ∧ muOf s₁ = muOf s₂ ∧ sgOf p s₁ = sgOf p s₂ ∧
     keyFlag p.pkLen kf s₁.mem (State.addr (s₁.gpr .r0)) = keyFlag p.pkLen kf s₂.mem (State.addr (s₂.gpr .r0))
@@ -267,7 +268,7 @@ theorem rows_in (hc : 0 < p.k) (hf : keyFlag p.pkLen kf σ.mem (State.addr (σ.g
     omega_using [hl]
 
 /-- The kernel's precondition, on entry to it. -/
-theorem kE_pre (hc : 0 < p.k) : VPre p kernStack (kE p kf σ s) := by
+theorem kE_pre (hc : 0 < p.k) (hz : cacheV p kf σ = 0 → kf = .encoded) : VPre p kf kernStack (kE p kf σ s) := by
   have e0 := kE_gpr hm (r := .r0) (by decide) (by decide) (by decide)
   have e1 := kE_gpr hm (r := .r1) (by decide) (by decide) (by decide)
   have e2 := kE_gpr hm (r := .r2) (by decide) (by decide) (by decide)
@@ -286,7 +287,7 @@ theorem kE_pre (hc : 0 < p.k) : VPre p kernStack (kE p kf σ s) := by
     have : 16 ≤ σ.sp.toNat := by simp only [entryStack] at hσ; omega_arith
     rw [FrameStack.sub_toNat' (by rw [FrameStack.sub_toNat' (by omega_using [this])]; omega_using [this]), FrameStack.sub_toNat' (by omega_using [this])]
     omega_using []
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals try simp only [vPk, vMu, vSg, vScr, e0, e1, e2, e3, esp]
   · rw [espN]; simp only [entryStack, kernStack] at hσ ⊢; omega_arith
   · rw [State.withRegions_rd]
@@ -315,6 +316,7 @@ theorem kE_pre (hc : 0 < p.k) : VPre p kernStack (kE p kf σ s) := by
     have hP : PublicHolds p kf (kE p kf σ s).mem (State.addr (σ.gpr .r0)) :=
       PublicHolds.congr (kE_bytes hpre hm hpre.b_p (by have := hpre.f_p; omega_using [this])) hpre.key
     exact KeyHolds.rows hP (by rw [pushed_flag hpre (kE_mem hpre hm)]; exact hf)
+  · rw [ea0]; exact hz
 
 /-- The regions the kernel is given are the entry's, and its argument. -/
 theorem kE_covers (hc : 0 < p.k) : Covers (kRd p kf σ ++ σ.wr) ((pushed [.r12, .lr] s).rd ++ (pushed [.r12, .lr] s).wr) ∧
@@ -388,6 +390,79 @@ theorem r4_kept {p : Params} {kf : KeyForm} {σ s s₃ : State} (hpre : VE p kf 
         ⟨State.addr (σ.sp - BitVec.ofNat 32 8) - BitVec.ofNat 64 44, 44⟩
       exact Offset.base_disjoint_below (State.addr (σ.sp - BitVec.ofNat 32 8)) (n := 44) (k := 4) (by omega_using [])
 
+/-- A matrix key without a pointer to its rows has none. -/
+theorem flag_of_cache {p : Params} {σ : State} (hc : 0 < p.k) (hpre : VE p .matrix entryStack σ)
+    (h0 : cacheV p .matrix σ = 0) : matrixKeyFlag p.pkLen σ.mem (State.addr (σ.gpr .r0)) = 0 := by
+  by_cases hf : keyFlag p.pkLen .matrix σ.mem (State.addr (σ.gpr .r0)) = 0
+  · exact hf
+  · have hl := hpre.f_p
+    have hk : 0 < rowB p := by unfold rowB; exact Nat.mul_pos (by decide) (Nat.mul_pos hc (Nat.succ_pos _))
+    have hr : 0 < matrixKeyRows p.pkLen := by unfold matrixKeyRows; omega_using []
+    rw [matrix_size] at hl
+    have h1 := congrArg BitVec.toNat ((ite_eq_right hf).symm.trans h0)
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := matrixKeyRows p.pkLen) (by omega_using [hk, hl]),
+      Nat.mod_eq_of_lt (by omega_using [hk, hl]), show (0 : BitVec 32).toNat = 0 from rfl] at h1
+    omega_using [h1, hr]
+
+/-- The call of the kernel, for an encoded key or a key with rows. -/
+theorem callCache_ok {p : Params} (h3 : Ok3 p) {kf : KeyForm} {σ s : State} (hpre : VE p kf entryStack σ)
+    (hm : Mid p kf σ s) (hz : cacheV p kf σ = 0 → kf = .encoded) :
+    WP isa (callCache prims p) s fun s₂ => Argon2.Arm.After 44 s σ.wr s₂ ∧ VOut p σ (s₂.gpr .r0) := by
+  have hσ := hpre.stk
+  have h16 : 16 ≤ σ.sp.toNat := by simp only [entryStack] at hσ; omega_arith
+  have hF := vfacts (kf := kf) h3
+  have hc : 0 < p.k := by have := hF.k; omega_using [this]
+  have cov := kE_covers hpre hm hc
+  refine Argon2.Arm.frameCall_ok (rs := [.r12, .lr]) (t := .r12) (by decide) (by decide) (by decide)
+    (withCache_correct prims_ok hF (STK := kernStack) (by decide)) (K := 44) (by
+      have := withCache_stack h3; simp only [List.length_cons, List.length_nil, kernStack] at this ⊢; omega_using [this])
+    (by rw [hm.sp, FrameStack.sub_toNat' (by omega_using [h16])]; simp only [entryStack] at hσ; omega_arith)
+    (kE_pre hpre hm hc hz) cov.1 cov.2 fun s₂ _ _ _ hA hpost => ⟨hA, ?_⟩
+  obtain ⟨b0, b1, b2⟩ := kE_pub hpre hm
+  have hpost' : VOut p (kE p kf σ s) ((s₂.withRegions (kRd p kf σ) σ.wr).gpr .r0) := hpost
+  show VOut p σ ((popped .r12 (4 * [Reg.r12, .lr].length) s₂).gpr .r0)
+  rw [popped_gpr (by decide)]
+  rw [State.withRegions_gpr] at hpost'
+  unfold VOut vv at hpost' ⊢
+  rw [b0, b1, b2] at hpost'
+  exact hpost'
+
+/-- The comparison of `cache` with 0. -/
+theorem cmp12_ok {p : Params} {kf : KeyForm} {σ s : State} (hm : Mid p kf σ s) :
+    WP isa (.block [.cmp .r12 (.imm 0)]) s fun s₁ => s₁ = subFlags s (s.gpr .r12) 0 ∧ Mid p kf σ s₁ ∧
+      isa.eval .ne s₁ = some (decide (cacheV p kf σ ≠ 0)) := by
+  have he : encodable 0 = true := by decide
+  refine WP.mono (Q := (· = subFlags s (s.gpr .r12) 0)) (WP.of_runBlock (by
+    simp only [runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, he, ↓reduceIte,
+      Option.map_some, Option.some.injEq, exists_eq_left'])) fun s₁ e => ⟨e, ?_⟩
+  subst e
+  refine ⟨⟨hm.gpr, hm.r4, hm.r12, hm.sp, hm.mem, hm.rd, hm.wr⟩, ?_⟩
+  rw [← hm.r12]
+  show some (!(s.gpr .r12 - 0 == 0)) = _
+  rw [show s.gpr .r12 - 0 = s.gpr .r12 from by simp]
+  by_cases h : s.gpr .r12 = 0
+  · simp [h]
+  · rw [beq_eq_false_iff_ne.mpr h]; simp only [Bool.not_false, Option.some.injEq]; exact (decide_eq_true h).symm
+
+theorem callRows_ok {p : Params} (h3 : Ok3 p) {kf : KeyForm} {σ s : State} (hpre : VE p kf entryStack σ)
+    (hm : Mid p kf σ s) :
+    WP isa (callRows prims p kf) s fun s₂ => Argon2.Arm.After 44 s σ.wr s₂ ∧ VOut p σ (s₂.gpr .r0) := by
+  cases kf with
+  | encoded => exact callCache_ok h3 hpre hm fun _ => rfl
+  | matrix =>
+    have hc : 0 < p.k := by have := (vfacts (kf := .matrix) h3).k; omega_using [this]
+    refine WP.seq (WP.mono (cmp12_ok hm) fun s₁ ⟨e, hm₁, hv⟩ => WP.ite _ hv (fun hb => ?_) fun hb => ?_)
+    · refine WP.mono (callCache_ok h3 hpre hm₁ fun h => absurd h (of_decide_eq_true hb)) fun s₂ ⟨hA, ho⟩ => ⟨?_, ho⟩
+      subst e
+      exact ⟨hA.rd, hA.wr, hA.sp, hA.cs, hA.frame⟩
+    · refine Steps.wp_movi (by decide) fun s₂ u₂ => WP.block_nil ⟨?_, ?_⟩
+      · subst e
+        exact ⟨u₂.rd, u₂.wr, u₂.sp, fun r hr _ => u₂.other r (fun h => by subst h; revert hr; decide),
+          by rw [u₂.mem]; exact Frame.refl _ _⟩
+      · rw [u₂.gpr]
+        exact .inr ⟨rfl, Proof.MlDsa.Verify.verifyMu_ne_flag hpre.key
+          (flag_of_cache hc hpre (Decidable.not_not.mp (of_decide_eq_false hb)))⟩
+
 theorem entry_correct {p : Params} (h3 : Ok3 p) (kf : KeyForm) (σ : State)
     (hpre : (verifyE p kf entryStack).pre σ) :
     ∃ t s', Exec isa (verifyEntry prims p kf) σ t s' ∧ abiPreserved σ s' ∧
@@ -395,19 +470,12 @@ theorem entry_correct {p : Params} (h3 : Ok3 p) (kf : KeyForm) (σ : State)
   have hpre' : VE p kf entryStack σ := hpre
   have hσ := hpre'.stk
   have h16 : 16 ≤ σ.sp.toNat := by simp only [entryStack] at hσ; omega_arith
-  have hF := vfacts h3
-  have hc : 0 < p.k := by have := hF.k; omega_using [this]
   unfold verifyEntry
   refine (WP.frame (rs := [.r4, .lr]) (r := .r4) (by decide)
     (by simp only [List.length_cons, List.length_nil]; omega_using [h16]) (by decide) ?_).elim
     fun t ⟨s', he, hq⟩ => ⟨t, s', he, hq⟩
   refine WP.seq (WP.mono (blockA_ok hpre') fun s₁ hm => ?_)
-  have cov := kE_covers hpre' hm hc
-  refine WP.seq (Argon2.Arm.frameCall_ok (rs := [.r12, .lr]) (t := .r12) (by decide) (by decide) (by decide)
-    (withCache_correct prims_ok hF (STK := kernStack) (by decide)) (K := 44) (by
-      have := withCache_stack h3; simp only [List.length_cons, List.length_nil, kernStack] at this ⊢; omega_using [this])
-    (by rw [hm.sp, FrameStack.sub_toNat' (by omega_using [h16])]; simp only [entryStack] at hσ; omega_arith)
-    (kE_pre hpre' hm hc) cov.1 cov.2 fun s₂ _ _ _ hA hpost => ?_)
+  refine WP.seq (WP.mono (callRows_ok h3 hpre' hm) fun s₂ ⟨hA, ho⟩ => ?_)
   refine VG.Proof.MdStream.Arm.wp_mov (VG.Proof.MdStream.Arm.op2_reg _ _) fun σ₄ u₄ => WP.block_nil ?_
   intro _ _ _
   dsimp only
@@ -426,16 +494,9 @@ theorem entry_correct {p : Params} (h3 : Ok3 p) (kf : KeyForm) (σ : State)
       · have h12 : r ≠ .r12 := by rintro rfl; revert hr; decide
         rw [u₄.other r hl, hA.cs r hr hl, hm.gpr r h4 h12 hl]
   · rw [popped_sp, sp4]; exact BitVec.sub_add_cancel _ _
-  · obtain ⟨b0, b1, b2⟩ := kE_pub hpre' hm
-    have hpost' : VOut p (kE p kf σ s₁) ((s₂.withRegions (kRd p kf σ) σ.wr).gpr .r0) := hpost
-    have g0 : (popped .r4 (4 * [Reg.r4, .lr].length) σ₄).gpr .r0 = s₂.gpr .r0 := by
-      rw [popped_gpr (by decide), u₄.other _ (by decide), popped_gpr (by decide)]
-    show VOut p σ _
-    rw [g0]
-    rw [State.withRegions_gpr] at hpost'
-    unfold VOut vv at hpost' ⊢
-    rw [b0, b1, b2] at hpost'
-    exact hpost'
+  · show VOut p σ ((popped .r4 (4 * [Reg.r4, .lr].length) σ₄).gpr .r0)
+    rw [popped_gpr (by decide), u₄.other _ (by decide)]
+    exact ho
 
 /-! ## Constant time -/
 
@@ -456,33 +517,28 @@ theorem blockA_tr {p : Params} {kf : KeyForm} {P : State → State → Prop} (hP
   cases kf <;> dsimp only
   rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_setReg_of_ne _ _ (by decide), hP _ _ hp]
 
-theorem entry_ct {p : Params} (h3 : Ok3 p) (kf : KeyForm) :
-    ConstantTime isa (verifyE p kf entryStack).pre (verifyE p kf entryStack).pub
-      (verifyEntry prims p kf) := by
-  have hF := vfacts h3
+/-- Two runs at the call, from entries that agree on what is public. -/
+abbrev Mids (p : Params) (kf : KeyForm) (σ₁ σ₂ x y : State) : Prop :=
+  ((verifyE p kf entryStack).pre σ₁ ∧ (verifyE p kf entryStack).pre σ₂ ∧ (verifyE p kf entryStack).pub σ₁ σ₂) ∧
+    Mid p kf σ₁ x ∧ Mid p kf σ₂ y
+
+theorem cacheV_pub {p : Params} {kf : KeyForm} {σ₁ σ₂ : State} (h : (verifyE p kf entryStack).pub σ₁ σ₂) :
+    cacheV p kf σ₁ = cacheV p kf σ₂ := by
+  obtain ⟨_, p0, _, _, _, _, _, _, pf⟩ := h
+  unfold cacheV rowsV; rw [pf, p0]
+
+theorem callCache_tr {p : Params} (h3 : Ok3 p) {kf : KeyForm} {σ₁ σ₂ : State} (hz : cacheV p kf σ₁ = 0 → kf = .encoded) :
+    RelCT isa (Mids p kf σ₁ σ₂) (callCache prims p) fun _ _ => True := by
+  have hF := vfacts (kf := kf) h3
   have hc : 0 < p.k := by have := hF.k; omega_using [this]
-  unfold verifyEntry
-  refine RelCT.constantTime (RelCT.frame (fun s₁ s₂ h => h.2.2.1) ?_)
-  refine RelCT.mono (P := fun a b => ∃ q : State × State, ((verifyE p kf entryStack).pre q.1 ∧
-      (verifyE p kf entryStack).pre q.2 ∧ (verifyE p kf entryStack).pub q.1 q.2) ∧
-      a = pushed [.r4, .lr] q.1 ∧ b = pushed [.r4, .lr] q.2) ?_
-    (fun a b ⟨s₁, s₂, hp, pa, pb⟩ => ⟨(s₁, s₂), hp, Argon2.Arm.push_eq (by decide) pa,
-      Argon2.Arm.push_eq (by decide) pb⟩) (fun _ _ h => h)
-  refine RelCT.exists_ fun ⟨σ₁, σ₂⟩ => ?_
-  refine RelCT.seq (RelCT.wp (F₁ := fun s => ((verifyE p kf entryStack).pre σ₁ ∧
-      (verifyE p kf entryStack).pre σ₂ ∧ (verifyE p kf entryStack).pub σ₁ σ₂) ∧ Mid p kf σ₁ s)
-    (F₂ := Mid p kf σ₂) (blockA_tr fun a b ⟨h, ha, hb⟩ => by
-      rw [ha, hb, pushed_gpr, pushed_gpr]; exact h.2.2.2.1)
-    fun a b ⟨h, ha, hb⟩ => ⟨ha ▸ WP.mono (blockA_ok h.1) fun _ e => ⟨h, e⟩, hb ▸ blockA_ok h.2.1⟩) ?_
-  refine RelCT.seq (Argon2.Arm.frameCall_rel (rs := [.r12, .lr]) (t := .r12) (by decide)
+  refine Argon2.Arm.frameCall_rel (rs := [.r12, .lr]) (t := .r12) (by decide)
     (withCache_correct prims_ok hF (STK := kernStack) (by decide)) (withCache_ct prims_ok hF (by decide))
-    (kRd p kf σ₁) σ₁.wr fun x y ⟨_, ⟨⟨h₁, h₂, hp⟩, m₁⟩, m₂⟩ => ?_)
-    (block_nomem_tr fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl)
+    (kRd p kf σ₁) σ₁.wr fun x y ⟨⟨h₁, h₂, hp⟩, m₁, m₂⟩ => ?_
   have hp0 := hp
-  obtain ⟨psp, p0, p1, p2, p3, -, -, -, pf⟩ := hp0
+  obtain ⟨psp, p0, p1, p2, p3, -, -, -, -⟩ := hp0
   have h₁' : VE p kf entryStack σ₁ := h₁
   have h₂' : VE p kf entryStack σ₂ := h₂
-  have ecv : cacheV p kf σ₁ = cacheV p kf σ₂ := by unfold cacheV rowsV; rw [pf, p0]
+  have ecv := cacheV_pub hp
   have erd : kRd p kf σ₂ = kRd p kf σ₁ := by simp only [kRd, ← ecv, p0, p1, p2, psp]
   have ewr : σ₂.wr = σ₁.wr := by rw [h₁'.wr, h₂'.wr, p3]
   have hEq : (pushed [.r12, .lr] y).callEntry.withRegions (kRd p kf σ₁) σ₁.wr = kE p kf σ₂ y := by
@@ -490,7 +546,7 @@ theorem entry_ct {p : Params} (h3 : Ok3 p) (kf : KeyForm) :
   have cov₂ := kE_covers h₂' m₂ hc
   rw [erd, ewr] at cov₂
   rw [hEq]
-  refine ⟨by rw [m₁.sp, m₂.sp, psp], kE_pre h₁' m₁ hc, kE_pre h₂' m₂ hc, ?_, (kE_covers h₁' m₁ hc).1,
+  refine ⟨by rw [m₁.sp, m₂.sp, psp], kE_pre h₁' m₁ hc hz, kE_pre h₂' m₂ hc (ecv ▸ hz), ?_, (kE_covers h₁' m₁ hc).1,
     (kE_covers h₁' m₁ hc).2, cov₂.1, cov₂.2⟩
   have g₁ : ∀ r, r ∉ linkRegs → r ≠ .r4 → r ≠ .r12 → (kE p kf σ₁ x).gpr r = σ₁.gpr r :=
     fun r a b c => kE_gpr m₁ a b c
@@ -505,5 +561,46 @@ theorem entry_ct {p : Params} (h3 : Ok3 p) (kf : KeyForm) :
   all_goals simp only [vPk, vMu, vSg, vScr]
   all_goals rw [g₁ _ (by decide) (by decide) (by decide), g₂ _ (by decide) (by decide) (by decide)]
   exacts [p0, p1, p2, p3]
+
+theorem callRows_tr {p : Params} (h3 : Ok3 p) {kf : KeyForm} {σ₁ σ₂ : State} :
+    RelCT isa (Mids p kf σ₁ σ₂) (callRows prims p kf) fun _ _ => True := by
+  cases kf with
+  | encoded => exact callCache_tr h3 fun _ => rfl
+  | matrix =>
+    refine RelCT.seq (R := fun a b => Mids p .matrix σ₁ σ₂ a b ∧
+        isa.eval .ne a = some (decide (cacheV p .matrix σ₁ ≠ 0)) ∧
+        isa.eval .ne b = some (decide (cacheV p .matrix σ₂ ≠ 0))) ?_
+      (RelCT.ite (fun a b ⟨h, e₁, e₂⟩ => by rw [e₁, e₂, cacheV_pub h.1.2.2]) ?_ (block_nomem_tr fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl))
+    · refine RelCT.mono (RelCT.wp
+        (F₁ := fun s => ((verifyE p .matrix entryStack).pre σ₁ ∧ (verifyE p .matrix entryStack).pre σ₂ ∧
+          (verifyE p .matrix entryStack).pub σ₁ σ₂) ∧ Mid p .matrix σ₁ s ∧
+          isa.eval .ne s = some (decide (cacheV p .matrix σ₁ ≠ 0)))
+        (F₂ := fun s => Mid p .matrix σ₂ s ∧ isa.eval .ne s = some (decide (cacheV p .matrix σ₂ ≠ 0)))
+        (P := Mids p .matrix σ₁ σ₂) (block_nomem_tr fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl) fun a b ⟨h, m₁, m₂⟩ =>
+          ⟨WP.mono (cmp12_ok m₁) fun _ e => ⟨h, e.2⟩, WP.mono (cmp12_ok m₂) fun _ e => e.2⟩)
+        (fun _ _ h => h) fun a b ⟨_, ⟨h, m₁, e₁⟩, m₂, e₂⟩ => ⟨⟨h, m₁, m₂⟩, e₁, e₂⟩
+    · by_cases hz : cacheV p .matrix σ₁ = 0
+      · intro _ _ _ _ _ _ ⟨⟨_, e, _⟩, h⟩
+        rw [e, hz] at h; exact absurd h (by decide)
+      · exact RelCT.mono (callCache_tr h3 fun h => absurd h hz) (fun _ _ h => h.1.1) fun _ _ h => h
+
+theorem entry_ct {p : Params} (h3 : Ok3 p) (kf : KeyForm) :
+    ConstantTime isa (verifyE p kf entryStack).pre (verifyE p kf entryStack).pub
+      (verifyEntry prims p kf) := by
+  unfold verifyEntry
+  refine RelCT.constantTime (RelCT.frame (fun s₁ s₂ h => h.2.2.1) ?_)
+  refine RelCT.mono (P := fun a b => ∃ q : State × State, ((verifyE p kf entryStack).pre q.1 ∧
+      (verifyE p kf entryStack).pre q.2 ∧ (verifyE p kf entryStack).pub q.1 q.2) ∧
+      a = pushed [.r4, .lr] q.1 ∧ b = pushed [.r4, .lr] q.2) ?_
+    (fun a b ⟨s₁, s₂, hp, pa, pb⟩ => ⟨(s₁, s₂), hp, Argon2.Arm.push_eq (by decide) pa,
+      Argon2.Arm.push_eq (by decide) pb⟩) (fun _ _ h => h)
+  refine RelCT.exists_ fun ⟨σ₁, σ₂⟩ => ?_
+  refine RelCT.seq (RelCT.wp (F₁ := fun s => ((verifyE p kf entryStack).pre σ₁ ∧
+      (verifyE p kf entryStack).pre σ₂ ∧ (verifyE p kf entryStack).pub σ₁ σ₂) ∧ Mid p kf σ₁ s)
+    (F₂ := Mid p kf σ₂) (blockA_tr fun a b ⟨h, ha, hb⟩ => by
+      rw [ha, hb, pushed_gpr, pushed_gpr]; exact h.2.2.2.1)
+    fun a b ⟨h, ha, hb⟩ => ⟨ha ▸ WP.mono (blockA_ok h.1) fun _ e => ⟨h, e⟩, hb ▸ blockA_ok h.2.1⟩) ?_
+  exact RelCT.seq (RelCT.mono (callRows_tr h3) (fun x y ⟨_, ⟨h, m₁⟩, m₂⟩ => ⟨h, m₁, m₂⟩) fun _ _ h => h)
+    (block_nomem_tr fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl)
 
 end VG.Proof.MlDsa.Arm.Verify

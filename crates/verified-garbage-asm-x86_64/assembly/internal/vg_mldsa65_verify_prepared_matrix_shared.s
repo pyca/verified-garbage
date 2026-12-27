@@ -6,6 +6,12 @@
 
 vg_mldsa65_verify_prepared_matrix_shared:
 	mov r8, QWORD PTR [rdi+1952]
+	test r8, r8
+	jne 20f
+	mov eax, 0
+	jmp 21f
+20:
 	call {vg_mldsa65_verify_with_cache_shared}
+21:
 	ret
 	.p2align 6

@@ -249,7 +249,7 @@ parts (`sign_pub`, `verify_pub`).
 namespace VG.Proof.MlDsa.PPC64LE.Message
 
 open VG VG.PPC64LE
-open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa (KeyForm signWords verifyWords)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
@@ -362,7 +362,7 @@ variable (p : Params) (q : KeyForm) (s : State)
 /-- `pk`, `sig` and `scratch` (`msg` and `ctx` as signing's). -/
 abbrev pkR : Region := ⟨s.gpr .r3, kLV p q⟩
 abbrev vsigR : Region := ⟨s.gpr .r8, p.sigLen⟩
-abbrev vscrR : Region := ⟨s.gpr .r9, verifyMessageScratchWords p * 8⟩
+abbrev vscrR : Region := ⟨s.gpr .r9, (verifyWords p q + 128) * 8⟩
 
 end
 
@@ -370,26 +370,26 @@ end
 structure MVPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop where
   stk : STK ≤ s.sp.toNat
   rd : ∀ R ∈ [pkR p q s, msgR s, ctxR s, vsigR p s], R ∈ s.rd
-  wr : s.wr = [vscrR p s]
-  kc : (pkR p q s).Disjoint (vscrR p s)
-  mc : (msgR s).Disjoint (vscrR p s)
-  cc : (ctxR s).Disjoint (vscrR p s)
-  gc : (vsigR p s).Disjoint (vscrR p s)
+  wr : s.wr = [vscrR p q s]
+  kc : (pkR p q s).Disjoint (vscrR p q s)
+  mc : (msgR s).Disjoint (vscrR p q s)
+  cc : (ctxR s).Disjoint (vscrR p q s)
+  gc : (vsigR p s).Disjoint (vscrR p q s)
   bk : (below s.sp STK).Disjoint (pkR p q s)
   bm : (below s.sp STK).Disjoint (msgR s)
   bc : (below s.sp STK).Disjoint (ctxR s)
   bg : (below s.sp STK).Disjoint (vsigR p s)
-  bx : (below s.sp STK).Disjoint (vscrR p s)
+  bx : (below s.sp STK).Disjoint (vscrR p q s)
   lk : (⟨s.sp + 16, 8⟩ : Region).Disjoint (pkR p q s)
   lm : (⟨s.sp + 16, 8⟩ : Region).Disjoint (msgR s)
   lc : (⟨s.sp + 16, 8⟩ : Region).Disjoint (ctxR s)
   lg : (⟨s.sp + 16, 8⟩ : Region).Disjoint (vsigR p s)
-  lx : (⟨s.sp + 16, 8⟩ : Region).Disjoint (vscrR p s)
+  lx : (⟨s.sp + 16, 8⟩ : Region).Disjoint (vscrR p q s)
   fk : (s.gpr .r3).toNat + kLV p q ≤ 2 ^ 64
   fm : (s.gpr .r4).toNat + (s.gpr .r5).toNat ≤ 2 ^ 64
   fc : (s.gpr .r6).toNat + (s.gpr .r7).toNat ≤ 2 ^ 64
   fg : (s.gpr .r8).toNat + p.sigLen ≤ 2 ^ 64
-  fx : (s.gpr .r9).toNat + verifyMessageScratchWords p * 8 ≤ 2 ^ 64
+  fx : (s.gpr .r9).toNat + (verifyWords p q + 128) * 8 ≤ 2 ^ 64
 
 /-- The cached `tr`. -/
 abbrev trR (s : State) : Region := ⟨s.gpr .r10, 64⟩
@@ -397,7 +397,7 @@ abbrev trR (s : State) : Region := ⟨s.gpr .r10, 64⟩
 /-- `msgVK`'s precondition, by register: `MVPre`, and `tr`. -/
 structure MCPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop extends MVPre p q STK s where
   rdt : trR s ∈ s.rd
-  ct : (vscrR p s).Disjoint (trR s)
+  ct : (vscrR p q s).Disjoint (trR s)
   bt : (below s.sp STK).Disjoint (trR s)
   ft : (s.gpr .r10).toNat + 64 ≤ 2 ^ 64
   tr : bytesAt s.mem (s.gpr .r10) 64 = pkTr (bytesAt s.mem (s.gpr .r3) p.pkLen)
@@ -517,18 +517,18 @@ theorem sign_pub {q : KeyForm} (hsp : x.sp = y.sp) (h3 : x.gpr .r3 = y.gpr .r3) 
 
 theorem verify_pre {q : KeyForm} {k m g c : Addr} (g3 : x.gpr .r3 = k) (g4 : x.gpr .r4 = m) (g5 : x.gpr .r5 = g)
     (g6 : x.gpr .r6 = c)
-    (hrd : x.rd = [⟨k, kLV p q⟩, ⟨m, 64⟩, ⟨g, p.sigLen⟩]) (hwr : x.wr = [⟨c, verifyScratchWords p * 8⟩])
+    (hrd : x.rd = [⟨k, kLV p q⟩, ⟨m, 64⟩, ⟨g, p.sigLen⟩]) (hwr : x.wr = [⟨c, verifyWords p q * 8⟩])
     (hsp : stk ≤ x.sp.toNat)
-    (d1 : Region.Disjoint ⟨k, kLV p q⟩ ⟨c, verifyScratchWords p * 8⟩)
-    (d2 : Region.Disjoint ⟨m, 64⟩ ⟨c, verifyScratchWords p * 8⟩)
-    (d3 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, verifyScratchWords p * 8⟩)
+    (d1 : Region.Disjoint ⟨k, kLV p q⟩ ⟨c, verifyWords p q * 8⟩)
+    (d2 : Region.Disjoint ⟨m, 64⟩ ⟨c, verifyWords p q * 8⟩)
+    (d3 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, verifyWords p q * 8⟩)
     (b1 : (below x.sp stk).Disjoint ⟨k, kLV p q⟩) (b2 : (below x.sp stk).Disjoint ⟨m, 64⟩)
-    (b3 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩) (b4 : (below x.sp stk).Disjoint ⟨c, verifyScratchWords p * 8⟩)
+    (b3 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩) (b4 : (below x.sp stk).Disjoint ⟨c, verifyWords p q * 8⟩)
     (l1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨k, kLV p q⟩) (l2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨m, 64⟩)
     (l3 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨g, p.sigLen⟩)
-    (l4 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨c, verifyScratchWords p * 8⟩)
+    (l4 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨c, verifyWords p q * 8⟩)
     (f1 : k.toNat + kLV p q ≤ 2 ^ 64) (f2 : m.toNat + 64 ≤ 2 ^ 64) (f3 : g.toNat + p.sigLen ≤ 2 ^ 64)
-    (f4 : c.toNat + verifyScratchWords p * 8 ≤ 2 ^ 64) (hx : PublicHolds p q x.mem k) :
+    (f4 : c.toNat + verifyWords p q * 8 ≤ 2 ^ 64) (hx : PublicHolds p q x.mem k) :
     (verifyK p q PPC64LE.abi stk).pre x := by
   cases q
   · simp only [verifyK, kLV, keySize] at *
@@ -617,7 +617,7 @@ open VG.Proof.Ed25519.PPC64LE.Whole (Inv slotArea restore_ok restoreList)
 open VG.Impl.Sha3.PPC64LE.Pieces (Piece Len hash)
 open VG.Proof.Sha3.PPC64LE.Pieces (Kept PieceOk KEnv kW hash_ok)
 open VG.Proof.MlDsa.PPC64LE.KeyGen (Callee)
-open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa (KeyForm signWords verifyWords)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
@@ -626,7 +626,7 @@ open VG.Spec.Sha3 (bytesAt)
 /-- What the proofs need of the parameter set. -/
 structure MFacts (p : Params) : Prop where
   e : ∀ q, oE (signWords p q) + 1024 < 2 ^ 31
-  ev : oE (verifyScratchWords p) + 1024 < 2 ^ 31
+  ev : ∀ q, oE (verifyWords p q) + 1024 < 2 ^ 31
   sk : 128 ≤ p.skLen
   pk : p.pkLen < 2 ^ 15
   skl : p.skLen < 2 ^ 15
@@ -636,7 +636,7 @@ structure MFacts (p : Params) : Prop where
 
 theorem mfacts {p : Params} (h : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : MFacts p := by
   rcases h with rfl | rfl | rfl <;>
-    exact ⟨fun q => by cases q <;> decide, by decide, by decide, by decide, by decide, by decide, by decide +kernel, by decide +kernel⟩
+    exact ⟨fun q => by cases q <;> decide, fun q => by cases q <;> decide, by decide, by decide, by decide, by decide, by decide +kernel, by decide +kernel⟩
 
 theorem MFacts.kls {p : Params} (hF : MFacts p) (q : KeyForm) : 128 ≤ kLS p q ∧ kLS p q < 2 ^ 64 := by
   have h1 := hF.sk; have h2 := hF.skl; have h3 := hF.psk
@@ -650,8 +650,8 @@ theorem MFacts.klv {p : Params} (hF : MFacts p) (q : KeyForm) : kLV p q < 2 ^ 64
 theorem msw (p : Params) (q : KeyForm) : (signWords p q + 128) * 8 = oE (signWords p q) + 1024 := by
   simp only [oE]; omega_arith
 
-theorem vsw (p : Params) : verifyMessageScratchWords p * 8 = oE (verifyScratchWords p) + 1024 := by
-  simp only [verifyMessageScratchWords, oE]; omega_arith
+theorem vsw (p : Params) (q : KeyForm) : (verifyWords p q + 128) * 8 = oE (verifyWords p q) + 1024 := by
+  simp only [oE]; omega_arith
 
 theorem e_len (W : Nat) {d n : Nat} (h : d + n ≤ 1024) : oE W + d + n ≤ (W + 128) * 8 := by
   simp only [oE]; omega_arith

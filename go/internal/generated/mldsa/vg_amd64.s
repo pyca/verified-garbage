@@ -45415,17 +45415,35 @@ L20:
 
 TEXT vg_mldsa44_verify_prepared_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ 1312(DI), R8
+	TESTQ R8, R8
+	JNE L20
+	MOVL $0, AX
+	JMP L21
+L20:
 	CALL vg_mldsa44_verify_with_cache_shared<>(SB)
+L21:
 	RET
 
 TEXT vg_mldsa65_verify_prepared_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ 1952(DI), R8
+	TESTQ R8, R8
+	JNE L20
+	MOVL $0, AX
+	JMP L21
+L20:
 	CALL vg_mldsa65_verify_with_cache_shared<>(SB)
+L21:
 	RET
 
 TEXT vg_mldsa87_verify_prepared_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ 2592(DI), R8
+	TESTQ R8, R8
+	JNE L20
+	MOVL $0, AX
+	JMP L21
+L20:
 	CALL vg_mldsa87_verify_with_cache_shared<>(SB)
+L21:
 	RET
 
 TEXT vg_mldsa_sub_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -46663,7 +46681,13 @@ L20:
 	MOVQ 24(SP), DX
 	MOVQ 8(SP), CX
 	MOVQ 1312(DI), R8
+	TESTQ R8, R8
+	JNE L22
+	MOVL $0, AX
+	JMP L23
+L22:
 	CALL vg_mldsa44_verify_with_cache_shared<>(SB)
+L23:
 	POPQ R11
 	POPQ R11
 	POPQ R11
@@ -46789,7 +46813,13 @@ L20:
 	MOVQ 24(SP), DX
 	MOVQ 8(SP), CX
 	MOVQ 1952(DI), R8
+	TESTQ R8, R8
+	JNE L22
+	MOVL $0, AX
+	JMP L23
+L22:
 	CALL vg_mldsa65_verify_with_cache_shared<>(SB)
+L23:
 	POPQ R11
 	POPQ R11
 	POPQ R11
@@ -46915,7 +46945,13 @@ L20:
 	MOVQ 24(SP), DX
 	MOVQ 8(SP), CX
 	MOVQ 2592(DI), R8
+	TESTQ R8, R8
+	JNE L22
+	MOVL $0, AX
+	JMP L23
+L22:
 	CALL vg_mldsa87_verify_with_cache_shared<>(SB)
+L23:
 	POPQ R11
 	POPQ R11
 	POPQ R11

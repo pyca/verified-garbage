@@ -200,7 +200,7 @@ def verifyMessageEntry (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch
   let S := verifyMessageAddrs c (verifyName c module key) p
   entryS S [] s!"vg_{module}_verify_message_core"
     (viaSAt S 0 (framed (Optimized.verifyMessageCached c (verifyName c module key)
-      (callee frames 224 (verifyEntry frames c p module key) true) p)))
+      (callee frames 224 (verifyEntry frames c p module key) true))))
 
 /-- `vg_<module>_verify_message_cached`, or
 `vg_<module>_verify_message_prepared_matrix`: as `signMessage`. -/

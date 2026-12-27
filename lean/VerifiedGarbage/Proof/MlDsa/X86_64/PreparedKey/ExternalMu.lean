@@ -166,7 +166,7 @@ theorem verifyFnOf {P : Impl.MlDsa.X86_64.Verify.Prims} (C : PrimsOk P) {p : Par
     VerifyFn p (Impl.MlDsa.X86_64.Verify.verify P p) := by
   have h3 := ok3_of hp
   have hp' : p ∈ Verify.params := hp
-  exact ⟨verify_correct C hp', verify_ct C hp',
+  exact ⟨fun s => verify_correct C hp' s, verify_ct C hp',
     noSp_of (Same.ok (verify_same (Comp.all _) (primsM_of C fun h _ => noSpB_of h) p) (verify0_noSp h3)),
     of_decide_eq_true (Same.ok (verify_same (depthCompN 3) (primsM_of C fun _ h => decide_eq_true h) p)
       (verify0_depth h3))⟩
@@ -186,10 +186,12 @@ theorem verifyMessage_spSafe {S : Sponge} (hK : SpOk S) {p : Params} {n : String
   have hsa : ∀ as, (setArgs as).all q = true := fun as => hq ▸ setArgs_wsp as
   have hfl : ∀ len, (flagAt .r8 .rdi len key).all q = true := fun len => hq ▸ flagAt_wsp (by decide) len key
   have hmv : ∀ a, (Arg.mov .rdi a).all q = true := fun a => hq ▸ arg_wsp .rdi (by decide) a
+  have hcf : ∀ n, (Impl.MlDsa.X86_64.callFlag .r8 key n c).all q = true :=
+    fun n => callFlag_all (by subst hq; rfl) (by subst hq; rfl) hc key
   simp only [Impl.MlDsa.X86_64.Message.verifyMessageCached, Impl.MlDsa.X86_64.Message.top,
     Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt,
     Impl.MlDsa.X86_64.Message.kabs, Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz,
-    Impl.MlDsa.X86_64.Message.callA, Impl.MlDsa.X86_64.Message.callK, Code.all, hc, ha, hp', hs, hsa,
+    Impl.MlDsa.X86_64.Message.callA, Impl.MlDsa.X86_64.Message.callK, Code.all, hcf, ha, hp', hs, hsa,
     hmv, hfl, Bool.and_true, Bool.true_and]
   subst hq
   decide
@@ -217,7 +219,7 @@ theorem verifyMatrixEntry_verifiedOf {P : Impl.MlDsa.X86_64.Verify.Prims} (C : P
 
 theorem verifyEntry_spSafe {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
     (key : KeyForm) : (Impl.MlDsa.X86_64.Verify.entry n c key p).all (fun i => !isa.writesSp i) = true := by
-  simp only [Impl.MlDsa.X86_64.Verify.entry, Code.all, hc, Bool.and_true]
+  simp only [Impl.MlDsa.X86_64.Verify.entry, Code.all, callFlag_all (d := .r8) rfl rfl hc key, Bool.and_true]
   cases key <;> rfl
 
 end VG.Proof.MlDsa.X86_64.Message

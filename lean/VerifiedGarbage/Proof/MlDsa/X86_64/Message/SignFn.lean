@@ -186,9 +186,9 @@ theorem flagAt_wsp {d : Reg} (hd : d ≠ .rsp) (len : Nat) (key : KeyForm) :
     (flagAt d .rdi len key).all (fun i => !isa.writesSp i) = true := by
   cases key <;> cases d <;> first | rfl | exact absurd rfl hd
 
-theorem callFlag_all {q : Instr → Bool} (hq : q (.alu .test .r9 (.reg .r9)) = true) (hq' : q (.mov32 .rax (.imm 0)) = true)
+theorem callFlag_all {d : Reg} {q : Instr → Bool} (hq : q (.alu .test d (.reg d)) = true) (hq' : q (.mov32 .rax (.imm 0)) = true)
     {n : String} {c : Prog isa} (hc : c.all q = true) (key : KeyForm) :
-    (Impl.MlDsa.X86_64.callFlag key n c).all q = true := by
+    (Impl.MlDsa.X86_64.callFlag d key n c).all q = true := by
   cases key <;> simp only [Impl.MlDsa.X86_64.callFlag, Code.all, List.all_cons, List.all_nil, hc, hq, hq', Bool.and_true]
 
 theorem signMessage_spSafe {S : Sponge} (hK : SpOk S) {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
@@ -200,7 +200,7 @@ theorem signMessage_spSafe {S : Sponge} (hK : SpOk S) {p : Params} {n : String} 
   have hsa : ∀ as, (setArgs as).all q = true := fun as => hq ▸ setArgs_wsp as
   have hfl : ∀ len, (flagAt .r9 .rdi len key).all q = true := fun len => hq ▸ flagAt_wsp (by decide) len key
   have hmv : ∀ a, (Arg.mov .rdi a).all q = true := fun a => hq ▸ arg_wsp .rdi (by decide) a
-  have hcf : ∀ n, (Impl.MlDsa.X86_64.callFlag key n c).all q = true :=
+  have hcf : ∀ n, (Impl.MlDsa.X86_64.callFlag .r9 key n c).all q = true :=
     fun n => callFlag_all (by subst hq; rfl) (by subst hq; rfl) hc key
   simp only [Impl.MlDsa.X86_64.Message.signMessage, Impl.MlDsa.X86_64.Message.top,
     Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt, Impl.MlDsa.X86_64.Message.kabs,
@@ -243,7 +243,7 @@ theorem signMatrixEntryV_verified (v : ArithImpl) (Q : Permutation) {p : Params}
 
 theorem signEntry_spSafe {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
     (key : KeyForm) : (Impl.MlDsa.X86_64.Sign.entry n c key p).all (fun i => !isa.writesSp i) = true := by
-  simp only [Impl.MlDsa.X86_64.Sign.entry, Code.all, callFlag_all rfl rfl hc key, Bool.and_true]
+  simp only [Impl.MlDsa.X86_64.Sign.entry, Code.all, callFlag_all (d := .r9) rfl rfl hc key, Bool.and_true]
   cases key <;> rfl
 
 end VG.Proof.MlDsa.X86_64.Message

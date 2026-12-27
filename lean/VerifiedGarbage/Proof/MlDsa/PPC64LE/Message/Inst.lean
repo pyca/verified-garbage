@@ -125,7 +125,7 @@ the parameter set `p`, calling the verification function on `μ` `f`, named
 theorem verifyMessageCached_verified {p : Params} {q : KeyForm} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87)
     {S : Nat} (h48 : 48 ≤ S) {f : Prog isa} (hf : Callee f (fun stk => verifyK p q PPC64LE.abi stk) S) (n : String)
     (hsat : ∃ s, (msgVK p q PPC64LE.abi S).pre s) :
-    Verified PPC64LE.target (verifyMessageCached n f p) (msgVK p q PPC64LE.abi S) := by
+    Verified PPC64LE.target (verifyMessageCached n f p q) (msgVK p q PPC64LE.abi S) := by
   have hF := mfacts hp3
   obtain ⟨k, rfl⟩ : ∃ k, S = k + 1 := ⟨S - 1, by omega_using [h48]⟩
   refine ⟨fun s hs => verifyMessageCached_wp hF h48 hf (Nat.le_refl _) (mcpre_of hs),
@@ -274,7 +274,7 @@ def pmcSat (p : Params) (m : Mem) : State where
   sp := 0x100000
   mem := m
   rd := [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x8000, 0⟩, ⟨0x9000, 0⟩, ⟨0xA000, p.sigLen⟩, ⟨0xC000, 64⟩]
-  wr := [⟨0x20000, verifyMessageScratchWords p * 8⟩]
+  wr := [⟨0x20000, (Impl.MlDsa.verifyWords p .matrix + 128) * 8⟩]
 
 theorem matrixVerifyMessage_sat : ∃ s, (msgVK p .matrix PPC64LE.abi 240).pre s := by
   obtain ⟨hk, ht⟩ := pmcMem_holds hp3

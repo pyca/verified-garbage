@@ -25,7 +25,7 @@ namespace VG.Proof.MlDsa.AArch64.Message
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
-open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa (KeyForm signWords verifyWords)
 
 /-- The parameter sets. -/
 def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
@@ -34,14 +34,11 @@ def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
 abbrev mScrLen (p : Params) (key : KeyForm) : Nat := (signWords p key + 128) * 8
 
 /-- The size of `scratch` in bytes, in verification. -/
-abbrev vScrLen (p : Params) : Nat := verifyMessageScratchWords p * 8
+abbrev vScrLen (p : Params) (key : KeyForm) : Nat := (verifyWords p key + 128) * 8
 
-theorem vScr_eq (p : Params) : vScrLen p = oE (verifyScratchWords p) + 1024 := by
-  simp only [vScrLen, verifyMessageScratchWords, oE]; omega_arith
-
-theorem oEV_lt {p : Params} (hp : p ∈ params) : oE (verifyScratchWords p) + 1024 < 2 ^ 31 := by
+theorem vScr_lt {p : Params} (hp : p ∈ params) (key : KeyForm) : vScrLen p key < 2 ^ 31 := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl <;> decide
+  rcases hp with rfl | rfl | rfl <;> cases key <;> decide
 
 theorem mScr_lt {p : Params} (hp : p ∈ params) (key : KeyForm) : mScrLen p key < 2 ^ 31 := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp

@@ -256,16 +256,24 @@ def modName (p : Params) : String :=
 /-- The name of the kernel. -/
 def withCacheName (p : Params) : String := s!"vg_{modName p}_verify_with_cache"
 
+/-- A call of the kernel with `cache`, in `r12`, pushed as its argument on the stack. -/
+def callCache (P : Prims) (p : Params) : Prog isa :=
+  .frame (.push [.r12, .lr]) (.call (withCacheName p) (withCache P p)) (.pop .r12 8)
+
+/-- `callCache`, or 0 for a matrix key without rows: it verifies no signature (its matrix can't
+be sampled), and the kernel needs working space for the matrix only for a key of the other form. -/
+def callRows (P : Prims) (p : Params) : KeyForm → Prog isa
+  | .encoded => callCache P p
+  | .matrix => .seq (.block [.cmp .r12 (.imm 0)]) (.ite .ne (callCache P p) (.block [.mov .r0 (.imm 0)]))
 
 /-- `vg_mldsa{44,65,87}_verify` or, with a matrix key at `pk`,
 `vg_mldsa{44,65,87}_verify_prepared_matrix`, `(pk = r0, mu = r1,
 sig = r2, scratch = r3) -> r0`: a call of the kernel, in a frame saving `r4`
-(and `lr`, which it keeps in `r4` across the call), with `cache` pushed as its
-argument on the stack. -/
+(and `lr`, which it keeps in `r4` across the call). -/
 def verifyEntry (P : Prims) (p : Params) (key : KeyForm) : Prog isa :=
   .frame (.push [.r4, .lr])
     (.seq (.block (([.mov .r4 (.reg .lr)] : List Instr) ++ rowsTo .r12 .lr p.pkLen key))
-      (.seq (.frame (.push [.r12, .lr]) (.call (withCacheName p) (withCache P p)) (.pop .r12 8))
+      (.seq (callRows P p key)
         (.block [.mov .lr (.reg .r4)])))
     (.pop .r4 8)
 

@@ -3229,6 +3229,12 @@ vg_mldsa65_verify_prepared_matrix:
 	mflr %r0
 	std %r0, 16(%r1)
 	stdu %r1, -32(%r1)
+	ld %r8, 1952(%r3)
+	cmpldi %cr0, %r8, 0
+	bne %cr0, 20f
+	li %r3, 0
+	b 21f
+20:
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -3241,6 +3247,7 @@ vg_mldsa65_verify_prepared_matrix:
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
+21:
 	li %r0, 0
 	stdu %r1, -192(%r1)
 	addi %r12, %r1, 32

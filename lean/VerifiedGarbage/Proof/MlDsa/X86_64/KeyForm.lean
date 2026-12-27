@@ -67,44 +67,44 @@ theorem Moved.trans {d : Reg} {v : BitVec 64} {σ s t : State} (h : Moved d v σ
   ⟨fun r hr => (h'.gpr r hr).trans (h.gpr r hr), h'.val.trans h.val, h'.mem.trans h.mem, h'.rd.trans h.rd,
     h'.wr.trans h.wr, h'.mx.trans h.mx, h'.sy.trans h.sy⟩
 
-theorem testFlag_ok (s : State) :
-    WP isa (.block [.alu .test .r9 (.reg .r9)]) s fun t => Moved .r9 (s.gpr .r9) s t ∧ t.zf = some (s.gpr .r9 == 0) :=
-  WP.mono_syms (VG.Proof.MlKem.X86_64.WP.keep [.r9] (Q := fun t => t.gpr .r9 = s.gpr .r9 ∧ t.mem = s.mem ∧ t.mxcsr = s.mxcsr ∧
-      t.zf = some ((s.gpr .r9 &&& s.gpr .r9) == 0)) (by xrun; rfl) (by decide))
+theorem testFlag_ok (d : Reg) (s : State) :
+    WP isa (.block [.alu .test d (.reg d)]) s fun t => Moved d (s.gpr d) s t ∧ t.zf = some (s.gpr d == 0) :=
+  WP.mono_syms (VG.Proof.MlKem.X86_64.WP.keep [d] (Q := fun t => t.gpr d = s.gpr d ∧ t.mem = s.mem ∧ t.mxcsr = s.mxcsr ∧
+      t.zf = some ((s.gpr d &&& s.gpr d) == 0)) (by xrun; rfl) (by cases d <;> rfl))
     fun t ⟨⟨h9, hm, hx, hz⟩, k⟩ hy => ⟨⟨fun r hr => k.gpr (by simpa using hr), h9, hm, k.2.1, k.2.2, hx, hy⟩,
       by rw [hz, BitVec.and_self]⟩
 
 /-- `callFlag` runs the call from the same state but for the status flags, unless the key is a matrix key with the
 flag 0: then it only writes 0 to `rax`. -/
-theorem callFlag_ok {k : KeyForm} {n : String} {c : Prog isa} {s : State} {Q : State → Prop}
-    (h : ∀ t, Moved .r9 (s.gpr .r9) s t → (k = .matrix → s.gpr .r9 ≠ 0) → WP isa (.call n c) t Q)
-    (h0 : k = .matrix → s.gpr .r9 = 0 → ∀ t, Moved .rax 0 s t → Q t) : WP isa (callFlag k n c) s Q := by
+theorem callFlag_ok {d : Reg} {k : KeyForm} {n : String} {c : Prog isa} {s : State} {Q : State → Prop}
+    (h : ∀ t, Moved d (s.gpr d) s t → (k = .matrix → s.gpr d ≠ 0) → WP isa (.call n c) t Q)
+    (h0 : k = .matrix → s.gpr d = 0 → ∀ t, Moved .rax 0 s t → Q t) : WP isa (callFlag d k n c) s Q := by
   cases k
   · exact h s ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ nofun
-  · refine WP.seq (WP.mono (testFlag_ok s) fun t ⟨hm, hz⟩ => ?_)
-    refine WP.ite (M := isa) (!(s.gpr .r9 == 0)) (show t.zf.map (!·) = _ by rw [hz]; rfl) (fun hb => ?_) fun hb => ?_
+  · refine WP.seq (WP.mono (testFlag_ok d s) fun t ⟨hm, hz⟩ => ?_)
+    refine WP.ite (M := isa) (!(s.gpr d == 0)) (show t.zf.map (!·) = _ by rw [hz]; rfl) (fun hb => ?_) fun hb => ?_
     · exact h t hm fun _ => by simpa using hb
     · refine WP.mono_syms (VG.Proof.MlKem.X86_64.WP.keep [.rax] (Q := fun u => u.gpr .rax = 0 ∧ u.mem = t.mem ∧
         u.mxcsr = t.mxcsr) (by xrun <;> rfl) rfl) fun u ⟨⟨ha, hu, hx⟩, k⟩ hy => ?_
       refine h0 rfl (by simpa using hb) u ⟨fun r hr => (k.gpr (by simpa using hr)).trans ?_, ha, hu.trans hm.mem,
         k.2.1.trans hm.rd, k.2.2.trans hm.wr, hx.trans hm.mx, hy.trans hm.sy⟩
-      by_cases h9 : r = .r9
+      by_cases h9 : r = d
       · subst h9; exact hm.val
       · exact hm.gpr r h9
 
 /-- `callFlag` is constant time if the call is: the flag is public. -/
-theorem callFlag_tr {k : KeyForm} {n : String} {c : Prog isa} {P : State → State → Prop}
-    (h9 : ∀ x y, P x y → x.gpr .r9 = y.gpr .r9)
-    (h : RelCT isa (fun x y => ∃ a b, P a b ∧ Moved .r9 (a.gpr .r9) a x ∧ Moved .r9 (b.gpr .r9) b y ∧
-      (k = .matrix → a.gpr .r9 ≠ 0 ∧ b.gpr .r9 ≠ 0)) (.call n c) fun _ _ => True) :
-    RelCT isa P (callFlag k n c) fun _ _ => True := by
+theorem callFlag_tr {d : Reg} {k : KeyForm} {n : String} {c : Prog isa} {P : State → State → Prop}
+    (h9 : ∀ x y, P x y → x.gpr d = y.gpr d)
+    (h : RelCT isa (fun x y => ∃ a b, P a b ∧ Moved d (a.gpr d) a x ∧ Moved d (b.gpr d) b y ∧
+      (k = .matrix → a.gpr d ≠ 0 ∧ b.gpr d ≠ 0)) (.call n c) fun _ _ => True) :
+    RelCT isa P (callFlag d k n c) fun _ _ => True := by
   cases k
   · exact RelCT.mono h (fun x y hp => ⟨x, y, hp, ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
       ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, nofun⟩) fun _ _ h => h
   · refine RelCT.seq (VG.Proof.MlKem.X86_64.RelCT.postDep
       (Sign.block_tr (rs := []) rfl fun _ _ _ r hr => absurd hr List.not_mem_nil)
-      (fun x y _ => ⟨testFlag_ok x, testFlag_ok y⟩) (Q := fun x y => ∃ a b, P a b ∧
-        (Moved .r9 (a.gpr .r9) a x ∧ x.zf = some (a.gpr .r9 == 0)) ∧ (Moved .r9 (b.gpr .r9) b y ∧ y.zf = some (b.gpr .r9 == 0)))
+      (fun x y _ => ⟨testFlag_ok d x, testFlag_ok d y⟩) (Q := fun x y => ∃ a b, P a b ∧
+        (Moved d (a.gpr d) a x ∧ x.zf = some (a.gpr d == 0)) ∧ (Moved d (b.gpr d) b y ∧ y.zf = some (b.gpr d == 0)))
       fun a b x y hp hx hy => ⟨a, b, hp, hx, hy⟩) (RelCT.ite ?_ ?_ ?_)
     · rintro x y ⟨a, b, hp, ⟨-, hx⟩, ⟨-, hy⟩⟩
       show x.zf.map (!·) = y.zf.map (!·)
@@ -112,7 +112,7 @@ theorem callFlag_tr {k : KeyForm} {n : String} {c : Prog isa} {P : State → Sta
     · refine RelCT.mono h (fun x y ⟨⟨a, b, hp, ⟨mx, hx⟩, ⟨my, hy⟩⟩, hc⟩ => ⟨a, b, hp, mx, my, fun _ => ?_⟩) fun _ _ h => h
       have hc' : x.zf.map (!·) = some true := hc
       rw [hx] at hc'
-      have ha : a.gpr .r9 ≠ 0 := by simpa using hc'
+      have ha : a.gpr d ≠ 0 := by simpa using hc'
       exact ⟨ha, by rw [← h9 _ _ hp]; exact ha⟩
     · exact Sign.block_tr (rs := []) rfl fun _ _ _ r hr => absurd hr List.not_mem_nil
 

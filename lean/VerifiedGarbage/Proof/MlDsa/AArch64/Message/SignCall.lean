@@ -273,13 +273,13 @@ open VG.Proof.MlKem.AArch64 (Only)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
-open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa (KeyForm signWords verifyWords)
 
 /-- The size of the working space of the signing function on `μ`. -/
 abbrev sScr (p : Params) (key : KeyForm) : Nat := signWords p key * 8
 
 /-- The size of the working space of the verification function on `μ`. -/
-abbrev vScr (p : Params) : Nat := verifyScratchWords p * 8
+abbrev vScr (p : Params) (key : KeyForm) : Nat := verifyWords p key * 8
 
 /-- The arguments of the call of the signing function on `μ`. -/
 abbrev signArgs : List (Reg × Arg) := [(.x0, .slot fKey), (.x1, .off oMU), (.x2, .slot fRnd), (.x3, .slot fSig),

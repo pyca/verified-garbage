@@ -4087,6 +4087,14 @@ vg_mldsa65_verify_prepared_matrix:
 	sd ra, 8(sp)
 	sd s0, 0(sp)
 	addi s0, sp, 16
+	lui a4, 0
+	addi a4, a4, 1952
+	add a4, a0, a4
+	lbu a5, 0(a4)
+	bnez a5, 20f
+	addi a0, zero, 0
+	j 21f
+20:
 	addi sp, sp, -16
 	sd ra, 8(sp)
 	lui a4, 0
@@ -4100,12 +4108,13 @@ vg_mldsa65_verify_prepared_matrix:
 	call {vg_mldsa65_verify_with_rows}
 	ld ra, 8(sp)
 	addi sp, sp, 16
+21:
 	addi t0, zero, 0
 	addi sp, sp, -1184
 	ld zero, 0(sp)
 	addi t1, sp, 0
 	addi t2, zero, 18
-20:
+22:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -4116,7 +4125,7 @@ vg_mldsa65_verify_prepared_matrix:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 20b
+	bnez t2, 22b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)

@@ -13,9 +13,15 @@ vg_mldsa44_verify_prepared_matrix_entry:
 	ldr lr, [r12, #0]
 	add r12, r12, #32
 	mul r12, r12, lr
+	cmp r12, #0
+	bne 20f
+	mov r0, #0
+	b 21f
+20:
 	push {r12, lr}
 	bl {vg_mldsa44_verify_with_cache}
 	ldr r12, [sp], #8
+21:
 	mov lr, r4
 	ldr r4, [sp], #8
 	bx lr

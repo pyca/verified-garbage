@@ -35,7 +35,7 @@ namespace VG.Proof.MlDsa.Arm.Message
 open VG VG.Arm VG.Impl.MlDsa.Arm.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm verifyWords)
 open VG.Spec.Sha3 (bytesAt)
 
 section
@@ -73,7 +73,7 @@ theorem verifyCall_tr {n : String} {c : Prog isa} (hV : VerifyFn p kf c) {Φ : L
   refine RelCT.mono (P := fun a1 b1 => ∃ L : Lay, ∃ x y, (∃ g₁ g₂ m₁ m₂, L.Ok ∧ verifyI p kf L m₁ m₂ ∧
       Ctx L g₁ m₁ x ∧ Ctx L g₂ m₂ y ∧ Φ L m₁ x ∧ Φ L m₂ y) ∧
       Moved verifyArgs x a1 ∧ Moved verifyArgs y b1)
-    (RelCT.exists_ fun L => RelCT.call hV.ok hV.ct (verifyRd p kf L) (verifyWr p L) fun a1 b1 h => ?_)
+    (RelCT.exists_ fun L => RelCT.call hV.ok hV.ct (verifyRd p kf L) (verifyWr p kf L) fun a1 b1 h => ?_)
     (fun a1 b1 ⟨x, y, ⟨L, hp'⟩, f₁, f₂⟩ => ⟨L, x, y, hp', f₁, f₂⟩) fun _ _ h => h
   obtain ⟨x, y, ⟨g₁, g₂, m₁, m₂, hL, hi, c₁, c₂, φ₁, φ₂⟩, f₁, f₂⟩ := h
   obtain ⟨F, μ₁, k₁⟩ := hΦ _ _ _ φ₁
@@ -89,10 +89,10 @@ theorem verifyCall_tr {n : String} {c : Prog isa} (hV : VerifyFn p kf c) {Φ : L
   have pre₂ := verifyK_pre hL F c₂ f₂.1 (f₂.2.sp.trans c₂.sp) (PublicHolds.congr (kb c₂ f₂) k₂)
   obtain ⟨RS, hRS, wS⟩ := F.wScr hL
   have cv : ∀ {t t1 : State} {g m₀}, Ctx L g m₀ t → Moved verifyArgs t t1 →
-      Covers (verifyRd p kf L ++ verifyWr p L) (t1.rd ++ t1.wr) ∧ Covers (verifyWr p L) t1.wr :=
+      Covers (verifyRd p kf L ++ verifyWr p kf L) (t1.rd ++ t1.wr) ∧ Covers (verifyWr p kf L) t1.wr :=
     fun hc f => by
       rw [f.2.rd, f.2.wr, hc.rd, hc.wr]
-      have hw : ∀ r ∈ verifyWr p L, ∃ R ∈ L.wr, Within r R := fun r hr => by
+      have hw : ∀ r ∈ verifyWr p kf L, ∃ R ∈ L.wr, Within r R := fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr
         exact ⟨RS, hRS, wS⟩
       refine ⟨covers_of_within fun r hr => ?_, covers_of_within hw⟩
@@ -123,7 +123,7 @@ theorem verifyCall_tr {n : String} {c : Prog isa} (hV : VerifyFn p kf c) {Φ : L
   obtain ⟨ik, im, ic, is⟩ := verifyI_eq hi
   have sw : ∀ a : BitVec 32, BitVec.setWidth 64 a = State.addr a := fun _ => rfl
   have g : ∀ {a1 : State} {r : Reg}, r ∉ linkRegs →
-      (a1.callEntry.withRegions (verifyRd p kf L) (verifyWr p L)).gpr r = a1.gpr r := fun hr => by
+      (a1.callEntry.withRegions (verifyRd p kf L) (verifyWr p kf L)).gpr r = a1.gpr r := fun hr => by
     rw [State.withRegions_gpr, State.callEntry_gpr _ hr]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [State.withRegions_sp, State.callEntry_sp]; rw [f₁.2.sp, f₂.2.sp, c₁.sp, c₂.sp]
@@ -268,12 +268,12 @@ theorem cAgree {x y a b : State} (hx : CPre p kf x) (hy : CPre p kf y) (hpub : C
 abbrev CP2 (p : Params) (kf : KeyForm) (x y : State) : Prop :=
   CPre p kf x ∧ CPre p kf y ∧ CPub p kf x y
 
-theorem enterC_taint (p : Params) :
-    (VG.Arm.taint.check (argTaint [] 16) (.block (enter 8 (verifyScratchWords p) cachedLoads)) (.block [])).isSome = true := by
+theorem enterC_taint (p : Params) (kf : KeyForm) :
+    (VG.Arm.taint.check (argTaint [] 16) (.block (enter 8 (verifyWords p kf) cachedLoads)) (.block [])).isSome = true := by
   rfl
 
 theorem verifyMessageCached_ct {n : String} {c : Prog isa} (hV : VerifyFn p kf c) (hp : p ∈ params) :
-    ConstantTime isa (CPre p kf) (CPub p kf) (verifyMessageCached n c p) := by
+    ConstantTime isa (CPre p kf) (CPub p kf) (verifyMessageCached n c p kf) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
   have e0 : (fun s₁ s₂ => CPre p kf s₁ ∧ CPre p kf s₂ ∧ CPub p kf s₁ s₂) =
       Ghost (CP2 p kf) (fun x a => a = x) := by
@@ -295,13 +295,13 @@ theorem verifyMessageCached_ct {n : String} {c : Prog isa} (hV : VerifyFn p kf c
   · let A : State → State → Prop := fun x a => AChk x a ∧ isa.eval .ne a = some false
     let B : State → State → Prop := fun x t => (stackArg x 0).toNat < 256 ∧
       ∃ a : State, a.mem = x.mem ∧ Ctx (clay p kf x) a.gpr a.mem t
-    have hent := ghost_step (P := CP2 p kf) (A := A) (B := B) (c := .block (enter 8 (verifyScratchWords p) cachedLoads))
+    have hent := ghost_step (P := CP2 p kf) (A := A) (B := B) (c := .block (enter 8 (verifyWords p kf) cachedLoads))
       (argRel [] 16 (fun a b ⟨x, y, hxy, f₁, f₂⟩ =>
         cAgree hxy.1 hxy.2.1 hxy.2.2 ⟨f₁.1.1.sp, f₁.1.1.wr, f₁.1.1.mem⟩
-          ⟨f₂.1.1.sp, f₂.1.1.wr, f₂.1.1.mem⟩ (Nat.le_refl _)) (enterC_taint p))
+          ⟨f₂.1.1.sp, f₂.1.1.wr, f₂.1.1.mem⟩ (Nat.le_refl _)) (enterC_taint p kf))
       fun x y a b hxy fa fb => by
         have en : ∀ (x' a' : State), CPre p kf x' → A x' a' →
-            WP isa (.block (enter 8 (verifyScratchWords p) cachedLoads)) a' (B x') := fun x' a' hx ⟨⟨o, e⟩, ef⟩ => by
+            WP isa (.block (enter 8 (verifyWords p kf) cachedLoads)) a' (B x') := fun x' a' hx ⟨⟨o, e⟩, ef⟩ => by
           have h8 : (stackArg x' 0).toNat < 256 := by
             rw [e] at ef; simpa using ef
           exact WP.mono (enterC_ok hp hx h8 o) fun t hc => ⟨h8, a', o.mem, hc⟩

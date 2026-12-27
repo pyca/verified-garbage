@@ -35,7 +35,7 @@ namespace VG.Proof.MlDsa.Arm.Message
 
 open VG VG.Arm VG.Impl.MlDsa.Arm.Message
 open VG.Spec.MlDsa
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm verifyWords)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- A state satisfying the precondition of signing: `ctx_len = 0`, `rnd`,
@@ -115,7 +115,7 @@ def cachedSat (p : Params) : State where
   v := false
   mem := cachedSatMem p
   rd := [⟨0x1000, p.pkLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, p.sigLen⟩, ⟨0x8000, 64⟩, ⟨0x80000, 16⟩]
-  wr := [⟨0x10000, vScrLen p⟩]
+  wr := [⟨0x10000, vScrLen p .encoded⟩]
 
 theorem cachedSat_tr {p : Params} (hp : p.pkLen < 0x7000)
     (h3 : BitVec.setWidth 64 (stackArg (cachedSat p) 3) = 0x8000) :
@@ -286,7 +286,7 @@ def preparedCachedSat (p : Params) (m : Mem) : State where
   mem := preparedCachedMem p m
   rd := [⟨0x200000, matrixKeyBytes p p.pkLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, p.sigLen⟩, ⟨0x8000, 64⟩,
     ⟨0x80000, 16⟩]
-  wr := [⟨0x10000, vScrLen p⟩]
+  wr := [⟨0x10000, vScrLen p .matrix⟩]
 
 theorem preparedCachedMem_key {p : Params} {m : Mem} {len : Nat} (hl : len < 0x100000) :
     bytesAt (preparedCachedMem p m) 0x200000 len = bytesAt m 0x200000 len := by
@@ -351,7 +351,7 @@ theorem preparedVerifyMessage_sat {p : Params} (hp : p ∈ params) :
 
 theorem preparedVerifyMessage_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p .matrix c)
     (hp : p ∈ params) :
-    Verified Arm.target (verifyMessageCached n c p) (matrixVerifyMessageContract p Arm.abi 52) := by
+    Verified Arm.target (verifyMessageCached n c p .matrix) (matrixVerifyMessageContract p Arm.abi 52) := by
   refine ⟨fun s h => ?_, fun _ _ _ _ _ _ h₁ h₂ hp' e₁ e₂ =>
     verifyMessageCached_ct hV hp _ _ _ _ _ _ (cPre_of_matrix h₁) (cPre_of_matrix h₂) (cPub_of_matrix hp') e₁ e₂,
     Arm.Scrub.sat_stack_le (by decide) (preparedVerifyMessage_sat hp)⟩
@@ -428,7 +428,8 @@ def externalVerifySat (p : Params) (m : Mem) : State :=
   { Verify.verifySat p with
     gpr := fun r => if r = .r0 then 0x200000 else (Verify.verifySat p).gpr r
     mem := m
-    rd := [⟨0x200000, matrixKeyBytes p p.pkLen⟩, ⟨0x2000, 64⟩, ⟨0x3000, p.sigLen⟩] }
+    rd := [⟨0x200000, matrixKeyBytes p p.pkLen⟩, ⟨0x2000, 64⟩, ⟨0x3000, p.sigLen⟩]
+    wr := [⟨0x10000, Verify.scrLen p .matrix⟩] }
 
 theorem externalVerify_sat {p : Params} (hp : p ∈ params) :
     ∃ s, (matrixVerifyContract p Arm.abi 56).pre s := by

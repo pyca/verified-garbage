@@ -18,9 +18,11 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
 `verifyEntry p name code kf` (`Impl/MlDsa/PPC64LE/PreparedKey/Entry.lean`)
 calls the kernel `code`, `vg_mldsa*_verify_with_rows`
 (`verifyWithRowsContract`): with no rows (`vg_mldsa*_verify`, against
-`verifyContract`, `verify_entry_verified`), or with those of a matrix key, if
-its flag says that it has them (`vg_mldsa*_verify_prepared_matrix`, against
-`matrixVerifyContract`, `matrix_entry_verified`). Both have a key of a form
+`verifyContract`, `verify_entry_verified`), or with those of a matrix key
+(`vg_mldsa*_verify_prepared_matrix`, against `matrixVerifyContract`,
+`matrix_entry_verified`), which returns 0 without the call if the key's flag
+says that it has none: such a key verifies nothing
+(`Verify.verifyMu_ne_flag`). Both have a key of a form
 `kf` at `r3` and are otherwise the same (`EPre`); the kernel's precondition
 holds of its entry state (`cs_kpre`), the bytes of the inputs are those our
 caller gave (the entry's frame is on the stack), and the result is the
@@ -46,18 +48,18 @@ open VG.Spec.Sha3 (bytesAt)
 structure EPre (p : Params) (kf : KeyForm) (K : Nat) (σ : State) : Prop where
   stk : K ≤ σ.sp.toNat
   rd : σ.rd = [reg (vPk σ) (keySize p p.pkLen kf), reg (vMu σ) 64, reg (vSg σ) p.sigLen]
-  wr : σ.wr = [reg (vScr σ) (scrLen p)]
-  d_pc : (reg (vPk σ) (keySize p p.pkLen kf)).Disjoint (reg (vScr σ) (scrLen p))
-  d_mc : (reg (vMu σ) 64).Disjoint (reg (vScr σ) (scrLen p))
-  d_sc : (reg (vSg σ) p.sigLen).Disjoint (reg (vScr σ) (scrLen p))
+  wr : σ.wr = [reg (vScr σ) (scrLen p kf)]
+  d_pc : (reg (vPk σ) (keySize p p.pkLen kf)).Disjoint (reg (vScr σ) (scrLen p kf))
+  d_mc : (reg (vMu σ) 64).Disjoint (reg (vScr σ) (scrLen p kf))
+  d_sc : (reg (vSg σ) p.sigLen).Disjoint (reg (vScr σ) (scrLen p kf))
   b_p : (below σ.sp K).Disjoint (reg (vPk σ) (keySize p p.pkLen kf))
   b_m : (below σ.sp K).Disjoint (reg (vMu σ) 64)
   b_s : (below σ.sp K).Disjoint (reg (vSg σ) p.sigLen)
-  b_c : (below σ.sp K).Disjoint (reg (vScr σ) (scrLen p))
+  b_c : (below σ.sp K).Disjoint (reg (vScr σ) (scrLen p kf))
   f_p : (vPk σ).toNat + keySize p p.pkLen kf ≤ 2 ^ 64
   f_m : (vMu σ).toNat + 64 ≤ 2 ^ 64
   f_s : (vSg σ).toNat + p.sigLen ≤ 2 ^ 64
-  f_c : (vScr σ).toNat + scrLen p ≤ 2 ^ 64
+  f_c : (vScr σ).toNat + scrLen p kf ≤ 2 ^ 64
   key : PublicHolds p kf σ.mem (vPk σ)
 
 theorem epre_verify {p : Params} {k : Nat} {σ : State} (h : (verifyContract p PPC64LE.abi (k + 1)).pre σ) :
@@ -72,12 +74,12 @@ theorem epre_matrix {p : Params} {k : Nat} {σ : State} (h : (matrixVerifyContra
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, -, -, h10, h11, h12, h13, h14⟩ := h
   exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩
 
-theorem kpre_to {p : Params} {k : Nat} {σ : State} (h : KPre p (k + 1) σ) :
-    (Proof.MlDsa.verifyWithRowsContract p PPC64LE.abi (k + 1)).pre σ := by
+theorem kpre_to {p : Params} {kf : KeyForm} {k : Nat} {σ : State} (h : KPre p kf (k + 1) σ) :
+    (Proof.MlDsa.verifyWithRowsContract p PPC64LE.abi (k + 1) kf).pre σ := by
   sig_pre [Proof.MlDsa.verifyWithRowsContract, Proof.MlDsa.verifyWithRowsSig, Spec.MlDsa.verifySig, PPC64LE.abi,
     PPC64LE.argRegs]
   exact ⟨h.stk, h.rd, h.wr, h.d_pc, h.d_mc, h.d_sc, h.d_cx, h.b_p, h.b_m, h.b_s, h.b_c, h.b_x, h.l_p, h.l_m, h.l_s,
-    h.l_c, h.l_x, h.f_p, h.f_m, h.f_s, h.f_c, h.f_x, h.rows⟩
+    h.l_c, h.l_x, h.f_p, h.f_m, h.f_s, h.f_c, h.f_x, h.rows, h.key⟩
 
 /-! ## The call -/
 
@@ -93,10 +95,10 @@ abbrev eLen (σ : State) : BitVec 64 := rowsLen p (flagOf p.pkLen kf σ)
 /-- The regions the kernel is given. -/
 abbrev rdC (σ : State) : List Region :=
   [reg (vPk σ) p.pkLen, reg (vMu σ) 64, reg (vSg σ) p.sigLen, reg (eRows p kf σ) (eLen p kf σ).toNat]
-abbrev wrC (σ : State) : List Region := [reg (vScr σ) (scrLen p)]
+abbrev wrC (σ : State) : List Region := [reg (vScr σ) (scrLen p kf)]
 
 /-- The state the kernel starts in. -/
-abbrev cs (σ : State) : State := (eF p .r7 .r8 p.pkLen kf (eSt σ)).callEntry.withRegions (rdC p kf σ) (wrC p σ)
+abbrev cs (σ : State) : State := (eF p .r7 .r8 p.pkLen kf (eSt σ)).callEntry.withRegions (rdC p kf σ) (wrC p kf σ)
 
 end
 
@@ -169,7 +171,7 @@ theorem EPre.inputs : pkOf p (cs p kf σ) = pkOf p σ ∧ muOf (cs p kf σ) = mu
 
 include hE in
 /-- The kernel's precondition holds of the state it starts in. -/
-theorem cs_kpre : KPre p (K + 1) (cs p kf σ) := by
+theorem cs_kpre (hz : kf = .matrix → flagOf p.pkLen kf σ ≠ 0) : KPre p kf (K + 1) (cs p kf σ) := by
   have e3 := cs_gpr (p := p) (kf := kf) σ (r := .r3) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide)
   have e4 := cs_gpr (p := p) (kf := kf) σ (r := .r4) (by decide) (by decide) (by decide) (by decide)
@@ -200,7 +202,7 @@ theorem cs_kpre : KPre p (K + 1) (cs p kf σ) := by
     exact rows_held hE h.f_p h.d48 h.key
   obtain lS : Region.Sub (⟨σ.sp - 48 + 16, 8⟩ : Region) (below σ.sp (K + 1 + 48)) :=
     slot_sub_below σ.sp (b := 48) (by decide) (by omega_using [])
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [vPk, vMu, vSg, vScr, e3, e4, e5, e6, e7, e8, cs_sp] at *
   · have := h.stk; have := h.fit; bv_omega
   · rfl
@@ -225,6 +227,7 @@ theorem cs_kpre : KPre p (K + 1) (cs p kf σ) := by
   · exact h.f_c
   · exact fx
   · exact hrows
+  · exact fun e => rowsLen_ne hE h.key (hz e)
 
 end
 
@@ -232,7 +235,7 @@ end
 
 section
 variable {p : Params} {kf : KeyForm} {K : Nat} {name : String} {code : Prog isa}
-  (hv : Verified PPC64LE.target code (Proof.MlDsa.verifyWithRowsContract p PPC64LE.abi (K + 1)))
+  (hv : KernelOk code (Proof.MlDsa.verifyWithRowsContract p PPC64LE.abi (K + 1) kf))
   (hd : sdepth code ≤ K + 1) (hK : K + 1 + 48 < 2 ^ 64) (hE : EFacts p p.pkLen)
 include hv hd hK hE
 
@@ -251,7 +254,7 @@ theorem EPre.hd96 {σ : State} (h : EPre p kf (K + 1 + 48) σ) :
 
 omit hv hd hK in
 theorem EPre.covers {σ : State} (h : EPre p kf (K + 1 + 48) σ) :
-    Covers (rdC p kf σ ++ wrC p σ) (σ.rd ++ σ.wr) ∧ Covers (wrC p σ) σ.wr := by
+    Covers (rdC p kf σ ++ wrC p kf σ) (σ.rd ++ σ.wr) ∧ Covers (wrC p kf σ) σ.wr := by
   rw [h.rd, h.wr]
   refine ⟨Covers.of_sub fun r hr => ?_, Covers.of_sub fun r hr => ?_⟩
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -260,13 +263,13 @@ theorem EPre.covers {σ : State} (h : EPre p kf (K + 1 + 48) σ) :
     · exact ⟨reg (vMu σ) 64, by simp, 0, by simp, by simp⟩
     · exact ⟨reg (vSg σ) p.sigLen, by simp, 0, by simp, by simp⟩
     · exact ⟨reg (vPk σ) (keySize p p.pkLen kf), by simp, rowsOff p.pkLen kf, rfl, rows_in hE h.key⟩
-    · exact ⟨reg (vScr σ) (scrLen p), by simp, 0, by simp, by simp⟩
+    · exact ⟨reg (vScr σ) (scrLen p kf), by simp, 0, by simp, by simp⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl
-    exact ⟨reg (vScr σ) (scrLen p), by simp, 0, by simp, by simp⟩
+    exact ⟨reg (vScr σ) (scrLen p kf), by simp, 0, by simp, by simp⟩
 
 /-- An entry: the kernel's result, from the inputs our caller gave. -/
-theorem entryV_wp {σ : State} (h : EPre p kf (K + 1 + 48) σ) :
+theorem entryV_wp {σ : State} (h : EPre p kf (K + 1 + 48) σ) (hz : kf = .matrix → flagOf p.pkLen kf σ ≠ 0) :
     WP isa (entryCode (rowArgs p .r7 .r8 p.pkLen kf) name code) σ fun s' => PPC64LE.target.abiPreserved σ s' ∧
       (((s'.gpr .r3).setWidth 32 = 1 ∧ ∃ b, vv p σ b = some true) ∨
         ((s'.gpr .r3).setWidth 32 = 0 ∧ vv p σ minBounds ≠ some true)) := by
@@ -274,7 +277,7 @@ theorem entryV_wp {σ : State} (h : EPre p kf (K + 1 + 48) σ) :
   refine entry_wp (name := name) (F := eF p .r7 .r8 p.pkLen kf) (R := fun _ r => (r.setWidth 32 = 1 ∧ ∃ b, vv p σ b = some true) ∨
       (r.setWidth 32 = 0 ∧ vv p σ minBounds ≠ some true)) hv.1 (by omega_using [hd, hK]) (eF_ok regs78 kf)
     (rowArgs_ok regs78 hE kf _ (flag_in (p := p) (by rw [eSt_rd, h.rd]; simp) h.f_p)) (by have := h.stk; omega_using [this]) h.hd96
-    (kpre_to (cs_kpre h hE)) cv cw (fun s' hq => ?_)
+    (kpre_to (cs_kpre h hE hz)) cv cw (fun s' hq => ?_)
     fun _ _ _ _ h => h
   have q := hq
   generalize hτ : cs p kf σ = τ at q
@@ -289,26 +292,30 @@ theorem entryV_wp {σ : State} (h : EPre p kf (K + 1 + 48) σ) :
 /-- Two runs of an entry leak the same if their entry states agree on the
 inputs' leakage, the pointers and the stack pointer. -/
 theorem entryV_tr {P : State → State → Prop}
-    (hP : ∀ x y, P x y → EPre p kf (K + 1 + 48) x ∧ EPre p kf (K + 1 + 48) y ∧ x.sp = y.sp ∧
+    (hP : ∀ x y, P x y → EPre p kf (K + 1 + 48) x ∧ EPre p kf (K + 1 + 48) y ∧
+      (kf = .matrix → flagOf p.pkLen kf x ≠ 0) ∧ x.sp = y.sp ∧
       (∀ r ∈ [Reg.r3, .r4, .r5, .r6], x.gpr r = y.gpr r) ∧
       flagOf p.pkLen kf x = flagOf p.pkLen kf y ∧
       leakBytes (pkOf p x ++ muOf x ++ sgOf p x) =
         leakBytes (pkOf p y ++ muOf y ++ sgOf p y)) :
     RelCT isa P (entryCode (rowArgs p .r7 .r8 p.pkLen kf) name code) fun _ _ => True := by
-  have hside : ∀ x : State, (∃ y, P x y ∨ P y x) → EPre p kf (K + 1 + 48) x := fun x ⟨y, h⟩ => by
+  have hside : ∀ x : State, (∃ y, P x y ∨ P y x) → EPre p kf (K + 1 + 48) x ∧
+      (kf = .matrix → flagOf p.pkLen kf x ≠ 0) := fun x ⟨y, h⟩ => by
     rcases h with h | h
-    exacts [(hP x y h).1, (hP y x h).2.1]
-  refine entry_tr (name := name) (F := eF p .r7 .r8 p.pkLen kf) (rd := rdC p kf) (wr := wrC p) hv.1
-    (by omega_using [hd, hK]) (eF_ok regs78 kf) hv.2.1
-    (fun x h => rowArgs_ok regs78 hE kf _ (flag_in (p := p) (by rw [eSt_rd, (hside x h).rd]; simp) (hside x h).f_p))
+    · exact ⟨(hP x y h).1, (hP x y h).2.2.1⟩
+    · obtain ⟨-, a, hz, -, -, e, -⟩ := hP y x h
+      exact ⟨a, e ▸ hz⟩
+  refine entry_tr (name := name) (F := eF p .r7 .r8 p.pkLen kf) (rd := rdC p kf) (wr := wrC p kf) hv.1
+    (by omega_using [hd, hK]) (eF_ok regs78 kf) hv.2
+    (fun x h => rowArgs_ok regs78 hE kf _ (flag_in (p := p) (by rw [eSt_rd, (hside x h).1.rd]; simp) (hside x h).1.f_p))
     (rowArgs_tr kf fun u v ⟨x, y, h, eu, ev⟩ => by
-      subst eu ev; rw [eSt_gpr _ (by decide), eSt_gpr _ (by decide)]; exact (hP x y h).2.2.2.1 _ (by simp))
-    (fun x y h => (hP x y h).2.2.1) (fun x hx => ?_) (fun x y hxy => ?_)
-  · have hx := hside x hx
+      subst eu ev; rw [eSt_gpr _ (by decide), eSt_gpr _ (by decide)]; exact (hP x y h).2.2.2.2.1 _ (by simp))
+    (fun x y h => (hP x y h).2.2.2.1) (fun x hx => ?_) (fun x y hxy => ?_)
+  · obtain ⟨hx, hz⟩ := hside x hx
     obtain ⟨cv, cw⟩ := hx.covers hE
     exact ⟨by have := hx.stk; omega_using [this], hx.hd96,
-      kpre_to (cs_kpre hx hE), cv, cw⟩
-  · obtain ⟨hx, hy, hsp, hreg, hfl, hlk⟩ := hP x y hxy
+      kpre_to (cs_kpre hx hE hz), cv, cw⟩
+  · obtain ⟨hx, hy, -, hsp, hreg, hfl, hlk⟩ := hP x y hxy
     have g : ∀ {r : Reg}, r ∈ [Reg.r3, .r4, .r5, .r6] →
         (cs p kf x).gpr r = (cs p kf y).gpr r := fun {r} hr => by
       have : r ≠ .r0 ∧ r ≠ .r7 ∧ r ≠ .r8 ∧ r ≠ .r10 ∧ r ≠ .r11 ∧ r ≠ .r12 := by
@@ -330,7 +337,7 @@ theorem entryV_tr {P : State → State → Prop}
     have g4 := g (r := .r4) (by simp)
     have g5 := g (r := .r5) (by simp)
     have g6 := g (r := .r6) (by simp)
-    show (Proof.MlDsa.verifyWithRowsContract p PPC64LE.abi (K + 1)).pub (cs p kf x) (cs p kf y)
+    show (Proof.MlDsa.verifyWithRowsContract p PPC64LE.abi (K + 1) kf).pub (cs p kf x) (cs p kf y)
     simp only [pkOf, muOf, sgOf, vPk, vMu, vSg] at elk
     generalize cs p kf x = X' at *
     generalize cs p kf y = Y' at *
@@ -350,21 +357,20 @@ def verifySat (p : Params) : State where
   sp := 0x80000
   mem _ := 0
   rd := [⟨0x1000, p.pkLen⟩, ⟨0x2000, 64⟩, ⟨0x3000, p.sigLen⟩]
-  wr := [⟨0x10000, scrLen p⟩]
+  wr := [⟨0x10000, scrLen p .encoded⟩]
 
 section
 variable {p : Params} {K : Nat} {name : String} {code : Prog isa}
-  (hv : Verified PPC64LE.target code (Proof.MlDsa.verifyWithRowsContract p PPC64LE.abi (K + 1)))
-  (hd : sdepth code ≤ K + 1) (hK : K + 1 + 48 < 2 ^ 64) (hE : EFacts p p.pkLen)
-include hv hd hK hE
 
 /-- `vg_mldsa*_verify`: the kernel with no rows. -/
-theorem verify_entry_verified (hsat : ∃ s, (verifyContract p PPC64LE.abi (K + 1 + 48)).pre s) :
+theorem verify_entry_verified (hv : KernelOk code (Proof.MlDsa.verifyWithRowsContract p PPC64LE.abi (K + 1)))
+    (hd : sdepth code ≤ K + 1) (hK : K + 1 + 48 < 2 ^ 64) (hE : EFacts p p.pkLen)
+    (hsat : ∃ s, (verifyContract p PPC64LE.abi (K + 1 + 48)).pre s) :
     Verified PPC64LE.target (PreparedKey.verifyEntry p name code .encoded) (verifyContract p PPC64LE.abi (K + 1 + 48)) := by
   have hE' (σ : State) (h : (verifyContract p PPC64LE.abi (K + 1 + 48)).pre σ) : EPre p .encoded (K + 1 + 48) σ :=
     epre_verify (k := K + 48) h
   refine ⟨fun σ hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, hsat⟩
-  · refine WP.mono (entryV_wp (name := name) hv hd hK hE (hE' σ hs)) fun s' ⟨ha, hq⟩ => ⟨ha, ?_⟩
+  · refine WP.mono (entryV_wp (name := name) hv hd hK hE (hE' σ hs) nofun) fun s' ⟨ha, hq⟩ => ⟨ha, ?_⟩
     sig_post [verifyContract, verifySig, PPC64LE.abi, PPC64LE.argRegs]
     exact hq
   · refine (entryV_tr (name := name) (kf := .encoded) hv hd hK hE
@@ -373,30 +379,74 @@ theorem verify_entry_verified (hsat : ∃ s, (verifyContract p PPC64LE.abi (K + 
       (fun x y ⟨a, b, c⟩ => ?_) s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hpub⟩ e₁ e₂).1
     sig_pub [verifyContract, verifySig, PPC64LE.abi, PPC64LE.argRegs] at c
     obtain ⟨hsp, hl, h3, h4, h5, h6⟩ := c
-    refine ⟨hE' x a, hE' y b, hsp, fun r hr => ?_, rfl, hl⟩
+    refine ⟨hE' x a, hE' y b, nofun, hsp, fun r hr => ?_, rfl, hl⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
     exacts [h3, h4, h5, h6]
 
-/-- `vg_mldsa*_verify_prepared_matrix`: the kernel with the rows of a public matrix key. -/
-theorem matrix_entry_verified (hsat : ∃ s, (matrixVerifyContract p PPC64LE.abi (K + 1 + 48)).pre s) :
+/-- The state once a matrix key's flag is in `r8`. -/
+abbrev flagSt (p : Params) (σ : State) : State := σ.write .r8 (flagOf p.pkLen .matrix σ)
+
+/-- The precondition does not mention `r8`. -/
+theorem EPre.flag {σ : State} (h : EPre p .matrix K σ) : EPre p .matrix K (flagSt p σ) :=
+  ⟨h.stk, h.rd, h.wr, h.d_pc, h.d_mc, h.d_sc, h.b_p, h.b_m, h.b_s, h.b_c, h.f_p, h.f_m, h.f_s, h.f_c, h.key⟩
+
+theorem flag_ok (hE : EFacts p p.pkLen) {σ : State} (h : EPre p .matrix K σ) :
+    WP isa (.block [.load .d .r8 .r3 p.pkLen]) σ (· = flagSt p σ) :=
+  WP.cons (exec_load_d (by decide) hE.l
+    ⟨reg (vPk σ) (keySize p p.pkLen .matrix), by rw [h.rd]; simp, flag_contains (p := p) h.f_p⟩) (WP.block_nil rfl)
+
+/-- `vg_mldsa*_verify_prepared_matrix`: the kernel with the rows of a public matrix key, if it has them. -/
+theorem matrix_entry_verified
+    (hv : KernelOk code (Proof.MlDsa.verifyWithRowsContract p PPC64LE.abi (K + 1) .matrix))
+    (hd : sdepth code ≤ K + 1) (hK : K + 1 + 48 < 2 ^ 64) (hE : EFacts p p.pkLen)
+    (hsat : ∃ s, (matrixVerifyContract p PPC64LE.abi (K + 1 + 48)).pre s) :
     Verified PPC64LE.target (PreparedKey.verifyEntry p name code .matrix) (matrixVerifyContract p PPC64LE.abi (K + 1 + 48)) := by
   have hE' (σ : State) (h : (matrixVerifyContract p PPC64LE.abi (K + 1 + 48)).pre σ) : EPre p .matrix (K + 1 + 48) σ :=
     epre_matrix (k := K + 48) h
+  have hb (σ : State) : isa.eval (.nonzero .d .r8) (flagSt p σ) = some (flagOf p.pkLen .matrix σ != 0) := by
+    rw [eval_nonzero, RegUpd.gpr_write_self]
   refine ⟨fun σ hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, hsat⟩
-  · refine WP.mono (entryV_wp (name := name) hv hd hK hE (hE' σ hs)) fun s' ⟨ha, hq⟩ => ⟨ha, ?_⟩
-    sig_post [matrixVerifyContract, matrixVerifySig, PPC64LE.abi, PPC64LE.argRegs]
-    exact hq
-  · refine (entryV_tr (name := name) (kf := .matrix) hv hd hK hE
-      (P := fun x y => (matrixVerifyContract p PPC64LE.abi (K + 1 + 48)).pre x ∧
-        (matrixVerifyContract p PPC64LE.abi (K + 1 + 48)).pre y ∧ (matrixVerifyContract p PPC64LE.abi (K + 1 + 48)).pub x y)
-      (fun x y ⟨a, b, c⟩ => ?_) s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hpub⟩ e₁ e₂).1
-    sig_pub [matrixVerifyContract, matrixVerifySig, PPC64LE.abi, PPC64LE.argRegs] at c
-    obtain ⟨hsp, hl, h3, h4, h5, h6⟩ := c
-    refine ⟨hE' x a, hE' y b, hsp, fun r hr => ?_, (matrixLeak_inj hl).1, (matrixLeak_inj hl).2⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
-    exacts [h3, h4, h5, h6]
+  · have h := hE' σ hs
+    refine WP.seq (WP.mono (flag_ok hE h) fun s₁ e => ?_)
+    subst e
+    refine WP.ite _ (hb σ) (fun hz => ?_) fun hz => ?_
+    · have hz : flagOf p.pkLen .matrix σ ≠ 0 := by simpa using hz
+      refine WP.mono (entryV_wp (name := name) hv hd hK hE h.flag fun _ => hz) fun s' ⟨ha, hq⟩ =>
+        ⟨⟨fun r hr => (ha.1 r hr).trans (RegUpd.gpr_write_of_ne _ _ fun e => by subst e; simp [preserved] at hr), ha.2⟩, ?_⟩
+      sig_post [matrixVerifyContract, matrixVerifySig, PPC64LE.abi, PPC64LE.argRegs]
+      exact hq
+    · have hz : flagOf p.pkLen .matrix σ = 0 := by simpa using hz
+      refine WP.cons (exec_li (by decide)) (WP.block_nil ⟨⟨fun r hr => ?_, rfl, rfl⟩, ?_⟩)
+      · rw [RegUpd.gpr_write_of_ne _ _ (fun e => by subst e; simp [preserved] at hr),
+          RegUpd.gpr_write_of_ne _ _ (fun e => by subst e; simp [preserved] at hr)]
+      · sig_post [matrixVerifyContract, matrixVerifySig, PPC64LE.abi, PPC64LE.argRegs]
+        exact .inr ⟨rfl, Proof.MlDsa.Verify.verifyMu_ne_flag h.key hz⟩
+  · have hP (x y : State) (h : (matrixVerifyContract p PPC64LE.abi (K + 1 + 48)).pub x y) : x.sp = y.sp ∧
+        (∀ r ∈ [Reg.r3, .r4, .r5, .r6], x.gpr r = y.gpr r) ∧ flagOf p.pkLen .matrix x = flagOf p.pkLen .matrix y ∧
+        leakBytes (pkOf p x ++ muOf x ++ sgOf p x) = leakBytes (pkOf p y ++ muOf y ++ sgOf p y) := by
+      sig_pub [matrixVerifyContract, matrixVerifySig, PPC64LE.abi, PPC64LE.argRegs] at h
+      obtain ⟨hsp, hl, h3, h4, h5, h6⟩ := h
+      refine ⟨hsp, fun r hr => ?_, (matrixLeak_inj hl).1, (matrixLeak_inj hl).2⟩
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl
+      exacts [h3, h4, h5, h6]
+    refine (RelCT.seq (P := fun x y => EPre p .matrix (K + 1 + 48) x ∧ EPre p .matrix (K + 1 + 48) y ∧
+        (matrixVerifyContract p PPC64LE.abi (K + 1 + 48)).pub x y)
+      (RelCT.wpDep (F := fun x x' : State => x' = flagSt p x)
+        (relct_load (by rfl) fun x y ⟨_, _, c⟩ => (hP x y c).2.1 _ (by simp))
+        fun x y ⟨a, b, _⟩ => ⟨flag_ok hE a, flag_ok hE b⟩)
+      (RelCT.ite (fun x' y' ⟨_, x, y, ⟨_, _, c⟩, ex, ey⟩ => by
+          subst ex ey; rw [hb, hb, (hP x y c).2.2.1])
+        (entryV_tr (name := name) (kf := .matrix) hv hd hK hE fun x' y' ⟨⟨_, x, y, ⟨a, b, c⟩, ex, ey⟩, hz⟩ => by
+          subst ex ey
+          rw [hb] at hz
+          have hz : flagOf p.pkLen .matrix x ≠ 0 := by simpa using hz
+          obtain ⟨hsp, hr, hf, hl⟩ := hP x y c
+          refine ⟨a.flag, b.flag, fun _ => hz, hsp, fun r h => ?_, hf, hl⟩
+          have h8 : r ≠ .r8 := fun e => by subst e; simp at h
+          rw [RegUpd.gpr_write_of_ne _ _ h8, RegUpd.gpr_write_of_ne _ _ h8]; exact hr r h)
+        (VG.Proof.Sha3.PPC64LE.Pieces.relct_noMem rfl)) s₁ s₂ t₁ t₂ s₁' s₂' ⟨hE' _ h₁, hE' _ h₂, hpub⟩ e₁ e₂).1
 
 end
 

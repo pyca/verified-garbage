@@ -6060,24 +6060,6 @@ vg_mldsa87_verify_prepared_matrix:
 	test eax, eax
 	jne 20f
 	mov eax, 0
-	mov DWORD PTR [esi+1088], eax
-	mov eax, DWORD PTR [esp+20]
-	add eax, 0
-	mov ecx, DWORD PTR [esp+24]
-	add ecx, 0
-	mov edx, DWORD PTR [esp+28]
-	add edx, 0
-	mov ebx, esi
-	add ebx, 0
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa87_verify_core}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
 	jmp 21f
 20:
 	mov eax, 1

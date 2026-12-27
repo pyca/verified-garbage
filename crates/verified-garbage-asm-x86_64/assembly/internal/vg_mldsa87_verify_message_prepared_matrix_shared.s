@@ -117,7 +117,13 @@ vg_mldsa87_verify_message_prepared_matrix_shared:
 	mov rdx, QWORD PTR [rsp+24]
 	mov rcx, QWORD PTR [rsp+8]
 	mov r8, QWORD PTR [rdi+2592]
+	test r8, r8
+	jne 22f
+	mov eax, 0
+	jmp 23f
+22:
 	call {vg_mldsa87_verify_with_cache_shared}
+23:
 	pop r11
 	pop r11
 	pop r11

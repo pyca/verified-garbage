@@ -61,7 +61,8 @@ def coreWith (n : String) (f : Prog isa) (v : Nat) : Prog isa :=
 /-- The body, with a key of the form `k`. -/
 def entryBody (n : String) (f : Prog isa) : KeyForm → Prog isa
   | .encoded => .seq (.block [.mov .esi (.mem (at_ .esp (20 + 4 * vS)))]) (coreWith p n f 0)
-  | .matrix => .seq (.block [.mov .esi (.mem (at_ .esp (20 + 4 * vS)))]) (ifFlag p.pkLen (coreWith p n f 1) (coreWith p n f 0))
+  | .matrix => .seq (.block [.mov .esi (.mem (at_ .esp (20 + 4 * vS)))]) 
+      (ifFlag p.pkLen (coreWith p n f 1) (.block [.mov .eax (.imm 0)]))
 
 /-- `vg_mldsa{44,65,87}_verify`, calling the core `f`, named `n`. -/
 def verifyEntry (n : String) (f : Prog isa) : Prog isa := leaf (entryBody p n f .encoded)

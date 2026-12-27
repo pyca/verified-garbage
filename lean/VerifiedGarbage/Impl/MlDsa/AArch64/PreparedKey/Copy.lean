@@ -35,6 +35,11 @@ def keyArgs (rows size : Reg) (p : Params) (len : Nat) : KeyForm → List Instr
   | .matrix => movV rows (rowBytes p) ++ ([.ldr .x size .x0 len, .mul .x size size rows] : List Instr) ++
       lea rows .x0 (matrixKeyRows len)
 
+/-- A call of `code`, unless the key is a matrix key without rows (`size` is 0), which can't sign or verify: 0 then. -/
+def callRows (size : Reg) (name : String) (code : Prog isa) : KeyForm → Prog isa
+  | .encoded => .call name code
+  | .matrix => .ite (.nonzero .x size) (.call name code) (.block [.movz .x .x0 0 0])
+
 /-- Polynomial `i` of row `r` of a matrix key, whose rows are at `x21`: the key's
 polynomial `r` in NTT form, then `Â[r, 0], …, Â[r, ℓ - 1]`. -/
 abbrev rowP (p : Params) (r i : Nat) : Ptr := (.x21, 1024 * ((p.ℓ + 1) * r + i))

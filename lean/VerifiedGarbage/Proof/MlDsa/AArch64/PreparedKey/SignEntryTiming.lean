@@ -86,8 +86,6 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttCall
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.NttOutVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.RootedCachedVerifyCT
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.RootedCachedVerifyPre
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.RootedCachedVerifySat
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableWords
 import VerifiedGarbage.Proof.Framework.EntryLocal
 import VerifiedGarbage.Proof.Sha3.AArch64.Link
@@ -117,111 +115,6 @@ meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.Frag
 meta import VerifiedGarbage.TCB.Code
 meta import VerifiedGarbage.TCB.AArch64.Isa
 
-/-! ### `MlDsa.AArch64.Message.OptimizedVerifyRoots`, which this module and modules that import it used -/
-
-section
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Message.OptimizedVerify
-open VG.Impl.Frame.AArch64 (Frames)
-open VG.Impl.MlDsa (KeyForm signWords)
-open VG VG.AArch64 VG.Spec.MlDsa
-open VG.Proof.MlDsa.AArch64.Sign (StaticRoots signRootConsts)
-open VG.Proof.MlDsa.AArch64.Optimized
-open VG.Impl.MlDsa.AArch64.Message
-open Message.Optimized (rootRegions)
-
-theorem verify_pre_extend {p : Params} {s : State}
-    (h : (verifyContract p abi 80).pre (s.withRegions
-      [⟨s.gpr .x0,p.pkLen⟩,⟨s.gpr .x1,64⟩,⟨s.gpr .x2,p.sigLen⟩] s.wr))
-    (hr : StaticRoots 80 s)
-    (hd : s.rd=[⟨s.gpr .x0,p.pkLen⟩,⟨s.gpr .x1,64⟩,⟨s.gpr .x2,p.sigLen⟩]++rootRegions s) :
-    (verifyContract p (abi.withConsts signRootConsts) 80).pre s := by
-  sig_pre [verifyContract,verifySig,abi,argRegs,List.range,List.range.loop] at h
-  sig_pre [verifyContract,verifySig,abi,argRegs,Abi.withConsts,
-    VG.Proof.MlDsa.AArch64.Sign.signRootConsts_eq,Abi.constRegions,Abi.constsHeld,
-    TableConstants.staticNttWords_length,InverseTable.expandedWords_length,stackBelow,
-    List.range,List.range.loop]
-  obtain ⟨sp,wr,d1,d2,d3,k1,k2,k3,k4,n1,n2,n3,n4⟩ := h
-  exact ⟨sp,by rw [hd]; rfl,hr.forward.held,hr.inverse.held,hr.forward.fit,hr.forward.writable,
-    hr.forward.stack,hr.inverse.fit,hr.inverse.writable,hr.inverse.stack,hr.forward.aligned,hr.inverse.aligned,by rw [hd]; rfl,
-    wr,d1,d2,d3,k1,k2,k3,k4,n1,n2,n3,n4⟩
-
-end VG.Proof.MlDsa.AArch64.Message.OptimizedVerify
-
-end
-
-end
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
-open VG.Impl.Frame.AArch64 (Frames)
-open VG.Impl.MlDsa (KeyForm signWords)
-open VG VG.AArch64 VG.Spec.MlDsa
-open VG.Proof.MlDsa.AArch64.Sign (Ok3 StaticRoots signRootConsts)
-open VG.Proof.MlDsa.AArch64.Optimized
-
-def baseSat (p : Params) : State where
-  gpr r := match r with
-    | .x0 => 0x1000 | .x1 => 0x3000 | .x2 => 0x3200 | .x3 => 0x10000
-    | _ => 0
-  sp := 0x80000
-  mem _ := 0
-  rd := [⟨0x1000,p.pkLen⟩,⟨0x3000,64⟩,⟨0x3200,p.sigLen⟩]
-  wr := [⟨0x10000,Verify.scrLen p⟩]
-
-def verifySatWith (p : Params) (m : Mem) : State :=
-  { baseSat p with
-    mem := m
-    syms := fun name=>if name="VG_MLDSA_NTT_EXPANDED" then 1048576 else 1052480
-    rd := (baseSat p).rd++[⟨1048576,3904⟩,⟨1052480,3904⟩] }
-
-theorem verifySatWith_roots (p : Params) (hp : Ok3 p) (m : Mem)
-    (hf : ∀j<488,m.readW (1048576+BitVec.ofNat 64 (8*j)) 64=
-      Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD j 0)
-    (hi : ∀j<488,m.readW (1052480+BitVec.ofNat 64 (8*j)) 64=
-      Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD j 0) :
-    StaticRoots 80 (verifySatWith p m) := by
-  -- The tables' addresses as numerals first: in a term that holds `p` and `m` the kernel adds
-  -- 3904 to an address, and takes its remainder by 64, in unary.
-  have ef : (verifySatWith p m).syms "VG_MLDSA_NTT_EXPANDED" = 1048576 := rfl
-  have ei : (verifySatWith p m).syms "VG_MLDSA_INV_FOLDED" = 1052480 := rfl
-  refine ⟨⟨hf,by rw [ef]; decide,?_,?_,?_,by rw [ef]; decide⟩,
-    ⟨hi,by rw [ei]; decide,?_,?_,?_,by rw [ei]; decide⟩⟩
-  · apply Covers.one
-    exact ⟨⟨1048576,3904⟩,by simp [verifySatWith],Region.contains_self _ _⟩
-  · rcases hp with rfl|rfl|rfl
-    all_goals dsimp [verifySatWith,baseSat]
-    all_goals simp only [List.mem_cons,List.not_mem_nil,or_false,forall_eq]
-    all_goals exact Region.disjoint_of_sep (by decide +kernel)
-  · exact Region.disjoint_of_sep (by dsimp [verifySatWith,baseSat]; decide)
-  · apply Covers.one
-    exact ⟨⟨1052480,3904⟩,by simp [verifySatWith],Region.contains_self _ _⟩
-  · rcases hp with rfl|rfl|rfl
-    all_goals dsimp [verifySatWith,baseSat]
-    all_goals simp only [List.mem_cons,List.not_mem_nil,or_false,forall_eq]
-    all_goals exact Region.disjoint_of_sep (by decide +kernel)
-  · exact Region.disjoint_of_sep (by dsimp [verifySatWith,baseSat]; decide)
-
-theorem verifySatWith_pre (p : Params) (hp : Ok3 p) (m : Mem)
-    (hf : ∀j<488,m.readW (1048576+BitVec.ofNat 64 (8*j)) 64=
-      Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD j 0)
-    (hi : ∀j<488,m.readW (1052480+BitVec.ofNat 64 (8*j)) 64=
-      Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD j 0) :
-    (verifyContract p (abi.withConsts signRootConsts) 80).pre (verifySatWith p m) := by
-  apply Message.OptimizedVerify.verify_pre_extend ?_ (verifySatWith_roots p hp m hf hi) rfl
-  have hb : (verifyContract p abi 80).pre (baseSat p) := by
-    rcases hp with rfl|rfl|rfl
-    all_goals sig_sat_check [verifyContract,verifySig,abi,argRegs,baseSat,List.range,List.range.loop]
-  sig_pre [verifyContract,verifySig,abi,argRegs,List.range,List.range.loop] at hb ⊢
-  exact hb
-
-end VG.Proof.MlDsa.AArch64.Verify.Optimized
-
-end
-
 /-! ## The entries of the matrix, sampled between rows, and ML-DSA-87's last two beside the commitment's hash -/
 
 @[expose] public section
@@ -246,24 +139,24 @@ theorem beside_eq {p : Params} (hF : VFacts p) (hb : Beside p) : p=mlDsa87 := by
   · exact absurd hb (by decide)
   · rfl
 
-/-- A piece that writes `ws` keeps what `SC` says after the transform of `-c`, with `e` entries of `Â`, whose rows from `b`
+/-- A piece that writes `ws`, in the first `N` bytes of `scratch`, keeps what `SC` says after the transform of `-c`, with `e` entries of `Â`, whose rows from `b`
 on are there. -/
-structure SCChkE (p : Params) (b e r : Nat) (ws : List (Ptr×Nat)) : Prop where
-  vc : vcChk p ws=true
-  hint : keepB (vR p) (vW p) ws (hP p 0) (1024*p.k)=true
-  a : ∀r'<p.k,r≤r'→∀c<p.ℓ,p.ℓ*r'+c<e→keepB (vR p) (vW p) ws (aP (p.ℓ*(r'-b)+c)) 1024=true
-  z : ∀i<p.ℓ,keepB (vR p) (vW p) ws (zP p i) 1024=true
-  nc : keepB (vR p) (vW p) ws (nP p) 1024=true
-  pre : keepB (vR p) (vW p) ws (bP p) (w1Len p*r)=true
-  rows : ∀r'<r,keepB (vR p) (vW p) ws (rowP p r') (w1Len p)=true
-  wr : ∀w∈ws,inB (vW p) w.1 w.2=true
+structure SCChkE (p : Params) (N b e r : Nat) (ws : List (Ptr×Nat)) : Prop where
+  vc : vcChk p N ws=true
+  hint : keepB (vR p) (vN N) ws (hP p 0) (1024*p.k)=true
+  a : ∀r'<p.k,r≤r'→∀c<p.ℓ,p.ℓ*r'+c<e→keepB (vR p) (vF p) ws (gP p (p.ℓ*(r'-b)+c)) 1024=true
+  z : ∀i<p.ℓ,keepB (vR p) (vN N) ws (zP p i) 1024=true
+  nc : keepB (vR p) (vN N) ws (nP p) 1024=true
+  pre : keepB (vR p) (vN N) ws (bP p) (w1Len p*r)=true
+  rows : ∀r'<r,keepB (vR p) (vN N) ws (rowP p r') (w1Len p)=true
+  wr : ∀w∈ws,inB (vN N) w.1 w.2=true
 
-theorem SCChk.toE {p : Params} {b e r : Nat} {ws : List (Ptr×Nat)} (H : SCChk p 0 r ws) (he : e≤p.ℓ*(b+3))
-    (hw : ∀w∈ws,inB (vW p) w.1 w.2=true) : SCChkE p b e r ws :=
+theorem SCChk.toE {p : Params} {N b e r : Nat} {ws : List (Ptr×Nat)} (H : SCChk p N 0 r ws) (he : e≤p.ℓ*(b+3))
+    (hw : ∀w∈ws,inB (vN N) w.1 w.2=true) : SCChkE p N b e r ws :=
   ⟨H.vc,H.hint,fun r' _ _ c hc hl=>H.a (r'-b) (pos3 he hl) (Nat.zero_le _) c hc,H.z,H.nc,H.pre,H.rows,hw⟩
 
-theorem SCChkE.append {p : Params} {b e r : Nat} {ws₁ ws₂ : List (Ptr×Nat)} (h₁ : SCChkE p b e r ws₁)
-    (h₂ : SCChkE p b e r ws₂) : SCChkE p b e r (ws₁++ws₂) :=
+theorem SCChkE.append {p : Params} {N b e r : Nat} {ws₁ ws₂ : List (Ptr×Nat)} (h₁ : SCChkE p N b e r ws₁)
+    (h₂ : SCChkE p N b e r ws₂) : SCChkE p N b e r (ws₁++ws₂) :=
   ⟨vcChk_append h₁.vc h₂.vc,keepB_append h₁.hint h₂.hint,
     fun r' hr' hl c hc he=>keepB_append (h₁.a r' hr' hl c hc he) (h₂.a r' hr' hl c hc he),
     fun i hi=>keepB_append (h₁.z i hi) (h₂.z i hi),keepB_append h₁.nc h₂.nc,keepB_append h₁.pre h₂.pre,
@@ -275,19 +168,22 @@ theorem at_pos {l b r c e g : Nat} (hb : b≤r) (hg : e=l*b+g) (h : l*r+c<e) : l
 
 /-- A write to `scratch` after the entries before `e`, of which the last is at `g - 1`, and apart from the hint, `-c`,
 `z` and the rows of `w′₁`. -/
-theorem SCChkE.x26 {p : Params} (hF : VFacts p) {b e r g o n : Nat} (hr : r≤p.k) (hbr : b≤r) (hg : e=p.ℓ*b+g)
-    (h1 : SV+120≤o) (h2 : o+n≤oP 0 ∨ oP g≤o) (h3 : o+n≤oP (3*p.ℓ) ∨ oP (3*p.ℓ+(2+p.k+p.ℓ))≤o)
-    (h5 : o+n≤scrLen p) (h6 : g≤3*p.ℓ) : SCChkE p b e r [((.x26,o),n)] := by
+theorem SCChkE.x26 {p : Params} (hF : VFacts p) {N b e r g o n : Nat} (hN : Sz p N) (hr : r≤p.k) (hbr : b≤r) (hg : e=p.ℓ*b+g)
+    (h1 : SV+120≤o) (h2 : o+n≤oP (4+p.k+p.ℓ) ∨ oP (4+p.k+p.ℓ+g)≤o)
+    (h3 : o+n≤oP 0 ∨ oP (2+p.k+p.ℓ)≤o)
+    (h5 : o+n≤N) (h6 : g≤3*p.ℓ) : SCChkE p N b e r [((.x26,o),n)] := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hs := scr_eq p
-  have hi : inB (vR p++vW p) (.x26,o) n=true := (vinB_x26 p o n).trans (decide_eq_true h5)
+  have hf := full_eq p
+  have hN' := hN.le
+  have hi : inB (vR p++vN N) (.x26,o) n=true := (vinB_x26 p o n).trans (decide_eq_true h5)
   have bx : ∀{o' l : Nat},o'+l≤scrLen p→(o'+l≤o ∨ o+n≤o')→
-      keepB (vR p) (vW p) [((.x26,o),n)] (.x26,o') l=true := fun h=>vkeepB_one_same h h5
+      keepB (vR p) (vN N) [((.x26,o),n)] (.x26,o') l=true := fun h=>vkeepB_one_same (Nat.le_trans h hN'.1) h5
   have hw : w1Len p*r≤1024 := by
     have := Nat.mul_le_mul_left (w1Len p) hr; rw [Nat.mul_comm (w1Len p) p.k] at this; have := hF.w1; omega_arith
   simp only [SV,oP] at h1 h2 h3
-  refine ⟨?_,bx ?_ ?_,fun r' hr' hl' c hc he=>bx ?_ ?_,fun j hj=>bx ?_ ?_,bx ?_ ?_,bx ?_ ?_,fun r' hr'=>bx ?_ ?_,
-    fun w hw=>by obtain rfl := List.mem_singleton.mp hw;exact (vinB_x26W p o n).trans (decide_eq_true h5)⟩
+  refine ⟨?_,bx ?_ ?_,fun r' hr' hl' c hc he=>vkeepB_one_same ?_ (Nat.le_trans h5 hN'.2) ?_,fun j hj=>bx ?_ ?_,bx ?_ ?_,bx ?_ ?_,fun r' hr'=>bx ?_ ?_,
+    fun w hw=>by obtain rfl := List.mem_singleton.mp hw;exact (vinB_x26W o n).trans (decide_eq_true h5)⟩
   · simp only [vcChk,Bool.and_eq_true]
     exact ⟨⟨⟨bx (by rw [hs];simp only [SV];omega_arith) (by simp only [SV];omega_arith),
       vkeepB_one_diff (by decide) ((vinB_x25 p 0 _).trans (decide_eq_true (Nat.le_of_eq (Nat.zero_add _)))) hi⟩,
@@ -296,7 +192,7 @@ theorem SCChkE.x26 {p : Params} (hF : VFacts p) {b e r g o n : Nat} (hr : r≤p.
   all_goals simp only [oP]
   · rw [hs];omega_arith
   · omega_arith
-  · have := at_pos (Nat.le_trans hbr hl') hg he;rw [hs];omega_arith
+  · have := at_pos (Nat.le_trans hbr hl') hg he;rw [hf];omega_arith
   · have := at_pos (Nat.le_trans hbr hl') hg he;omega_arith
   · rw [hs];omega_arith
   · omega_arith
@@ -307,21 +203,29 @@ theorem SCChkE.x26 {p : Params} (hF : VFacts p) {b e r g o n : Nat} (hr : r≤p.
   · have := Nat.mul_le_mul_left (w1Len p) (show r'+1≤r from hr');rw [Nat.mul_succ] at this;rw [hs];omega_arith
   · have := Nat.mul_le_mul_left (w1Len p) (show r'+1≤r from hr');rw [Nat.mul_succ] at this;omega_arith
 
-theorem SC.keepE {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ : State} (hp : vPre p S σ)
+theorem SC.keepEN {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ : State} (hp : vPre p S σ)
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {j r : Nat}
-    {s t : State} (hs : SC p S u σ h A' c0 q j true r s) {ws : List (Ptr×Nat)}
-    (hP : PPostB S s t ws) (hc : SCChkE p u.b u.e r ws) (hy : t.syms=s.syms) (h24 : t.gpr .x24=s.gpr .x24)
-    (hz : u.blocks=none∨keepB (vR p) (vW p) ws (sc 0) 200=true) :
+    {s t : State} (hs : SC p S u σ h A' c0 q j true r s) {ws : List (Ptr×Nat)} {N : Nat} (hN : N≤scL p σ)
+    (hP : PPostB S s t ws) (hc : SCChkE p N u.b u.e r ws) (hy : t.syms=s.syms) (h24 : t.gpr .x24=s.gpr .x24)
+    (hz : u.blocks=none∨keepB (vR p) (vN N) ws (sc 0) 200=true) :
     SC p S u σ h A' c0 q j true r t := by
-  have L := hs.vc.lay hF hp
-  exact ⟨hs.vc.step hF hp hP hc.vc,hs.roots.step_layout L hP hy hc.wr,hs.hh,
+  have L := hs.vc.layN hF hp hN
+  exact ⟨hs.vc.stepN hF hp hN hP hc.vc,hs.roots.step_layout L hP hy hc.wr,hs.hh,
     L.keepHint hP hc.hint hs.hint,hs.nok,hs.gd,hs.base,hs.room,
-    fun h0 r' hr' hl c hcc he=>L.keepPoly hP (hc.a r' hr' hl c hcc he) (hs.a h0 r' hr' hl c hcc he),hs.key,
+    fun h0 r' hr' hl c hcc he=>(hs.vc.layF hF hp h0).keepPoly hP (hc.a r' hr' hl c hcc he) (hs.a h0 r' hr' hl c hcc he),hs.key,
     fun i hi=>stored_keep L hP (hc.z i hi) (hs.z i hi),(fun h=>nomatch h),
     fun h=>Sign.keepLazyPoly L hP hc.nc (hs.nc h),
     fun r' hr'=>by rw [L.keepBytes hP (hc.rows r' hr')];exact hs.rows r' hr',
     by rw [h24];exact hs.x24,fun d hd=>hashed_keep L hP hc.pre
       (hz.resolve_left fun h=>by rw [h] at hd;cases hd) (hs.hash d hd)⟩
+
+theorem SC.keepE {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ : State} (hp : vPre p S σ)
+    {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {j r : Nat}
+    {s t : State} (hs : SC p S u σ h A' c0 q j true r s) {ws : List (Ptr×Nat)}
+    (hP : PPostB S s t ws) (hc : SCChkE p (scrLen p) u.b u.e r ws) (hy : t.syms=s.syms) (h24 : t.gpr .x24=s.gpr .x24)
+    (hz : u.blocks=none∨keepB (vR p) (vW p) ws (sc 0) 200=true) :
+    SC p S u σ h A' c0 q j true r t :=
+  hs.keepEN hF hp (scrLen_scL p σ) hP hc hy h24 hz
 
 section
 variable {p : Params} {S : Nat} {u : VCur} {σ s : State} {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly}
@@ -354,7 +258,7 @@ end
 /-! ## The hash's blocks -/
 
 theorem hash_ws {p : Params} (hF : VFacts p) {b e r : Nat} (hr : r≤p.k) (he : e≤p.ℓ*(b+3)) :
-    SCChkE p b e r [(sc 0,200),(sc 200,640)] := by
+    SCChkE p (scrLen p) b e r [(sc 0,200),(sc 200,640)] := by
   refine SCChk.toE (by scchks hF hr) he ?_
   intro w hw
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
@@ -459,6 +363,13 @@ theorem samp_two {p : Params} (hF : VFacts p) {S r : Nat} {u : VCur} {f : State�
   obtain ⟨_,_,_,_,h₂,_⟩ := h₂
   exact vc_two hF p₁ p₂ pub h₁.vc h₂.vc
 
+theorem samp_twoF {p : Params} (hF : VFacts p) {S r : Nat} {u : VCur} {f : State→State→Prop} {σ₁ σ₂ x y : State}
+    (p₁ : vPre p S σ₁) (p₂ : vPre p S σ₂) (pub : vPub p S σ₁ σ₂) (h₁ : SampI p S u r f σ₁ x) (h₂ : SampI p S u r f σ₂ y) :
+    VTwoF p S x y := by
+  obtain ⟨_,_,_,_,h₁,z₁,_⟩ := h₁
+  obtain ⟨_,_,_,_,h₂,z₂,_⟩ := h₂
+  exact vc_twoF hF p₁ p₂ pub h₁.vc h₂.vc z₁ z₂
+
 /-- A copy of the hash's state. -/
 theorem copyState_ok {S : Nat} {rbs wbs : List (Reg×Nat)} {s : State} (L : Lay S rbs wbs s) {a b : Nat}
     (ha : inB (rbs++wbs) (sc a) 200=true) (hb : inB wbs (sc b) 200=true) (hd : sepB rbs wbs (sc a) 200 (sc b) 200=true) :
@@ -491,7 +402,7 @@ theorem rho_vpiece : VPiece p S (SampI p S u r fun _ _=>True) (SampI p S u r (La
   refine ⟨fun σ s hp ⟨h,A,c,q,hs,h0,_⟩=>?_,vrel_of (Q:=VTwo p S) ?_ fun _ _ _ _=>samp_two hF⟩
   · have L := hs.vc.lay hF hp
     refine WP.mono_syms (copyP_ok L (dst:=sc oSA) (src:=(.x25,0)) (by vlayd)) fun t ⟨hP,hk,hv⟩ hy=>?_
-    have hc : SCChkE p u.b u.e r [(sc oSA,32)] := SCChk.toE (by simp only [oSA];scchks hF hr) hs.room fun w hw=>by
+    have hc : SCChkE p (scrLen p) u.b u.e r [(sc oSA,32)] := SCChk.toE (by simp only [oSA];scchks hF hr) hs.room fun w hw=>by
       obtain rfl := List.mem_singleton.mp hw;vlayd
     refine ⟨h,A,c,q,hs.keepE hF hp hP hc hy (hk.get .x24) (.inr (by vlayd)),h0,?_,fun _ h=>absurd h (Nat.not_lt_zero _)⟩
     rw [sc_pa hP,hv,hs.vc.pkSlice (by rw [hF.pk];omega_using []),List.drop_zero]
@@ -506,7 +417,7 @@ theorem copy_vpiece {m : Nat} (hm : m=2∨m=3) : VPiece p S (SampI p S u r (Last
     have hj3 : j<3 := by omega_using [hj,hm]
     have L := hs.vc.lay hF hp
     refine WP.mono_syms (copySeed_generic L (by vlayd) (by clear hj hm;vlayd) (by clear hj hm;vlayd)) fun t ⟨hP,hk,hv⟩ hy=>?_
-    have hc : SCChkE p u.b u.e r [(sc (oSA4+34*j),32)] := SCChk.toE (by
+    have hc : SCChkE p (scrLen p) u.b u.e r [(sc (oSA4+34*j),32)] := SCChk.toE (by
         simp only [oSA4];scchks hF hr) hs.room fun w hw=>by
       obtain rfl := List.mem_singleton.mp hw;clear hj hm;vlayd
     refine ⟨h,A,c,q,hs.keepE hF hp hP hc hy (hk.get .x24) (.inr (by clear hj hm;vlayd)),h0,?_,fun k hk=>?_⟩
@@ -525,7 +436,7 @@ theorem idx_vpiece {e m : Nat} (hm : m≤3) (he : e<56) : VPiece p S (SampI p S 
     (taintRel [.x26] (fun _ _ h=>h.x26) (slots_taint p.ℓ e)) fun _ _ _ _=>samp_two hF⟩
   have L := hs.vc.lay hF hp
   refine WP.mono_syms (setIdx3_ok L (by vlayd) p.ℓ e) fun t ⟨hP,hk,hi⟩ hy=>?_
-  have hc : SCChkE p u.b u.e r idxWs := SCChk.toE (by
+  have hc : SCChkE p (scrLen p) u.b u.e r idxWs := SCChk.toE (by
       simp only [idxWs,List.range,List.range.loop,List.flatMap_cons,List.flatMap_nil,List.cons_append,List.nil_append,
         oIdx,Nat.mul_zero];scchks hF hr) hs.room (by vlayd)
   have rho : ∀k<m,bytesAt t.mem (pa t (sc (oSA4+34*k))) 32=(vPk p σ).take 32 := fun k hk=>by
@@ -548,11 +459,11 @@ include hF hb
 theorem lastMove_vpiece : VPiece p S (LastI p S ⟨lastB p,early p,some 1⟩ (SeedsAt p (early p) 2))
     (LastI p S ⟨lastB p,early p,none⟩ fun σ s=>SeedsAt p (early p) 2 σ s ∧ HashAt p (oSt p) 1 σ s) (.block (VG.Impl.MlDsa.AArch64.PreparedKey.Verify.copyState 0 (oSt p))) := by
   refine ⟨fun σ s hp ⟨h,A,c,q,hs,h0,hd⟩=>?_,vrel_of (Q:=VTwo p S) ?_ fun _ _ _ _=>samp_two hF⟩
-  · have L := hs.vc.lay hF hp
+  · have L := hs.vc.layF hF hp h0
     refine WP.mono_syms (copyState_ok L (a:=0) (b:=oSt p) (by vlayd) (by vlayd) (by vlayd)) fun t ⟨hP,h24,hv⟩ hy=>?_
-    have hc : SCChkE p (lastB p) (early p) (p.k-1) [(sc (oSt p),200)] := by chke hF hb
+    have hc : SCChkE p (fullLen p) (lastB p) (early p) (p.k-1) [(sc (oSt p),200)] := by chke hF hb
     obtain ⟨H1,H2,H3⟩ := hs.hash 1 rfl
-    refine ⟨h,A,c,q,hs.drop.keepE hF hp hP hc hy h24 (.inl rfl),h0,fun k hk=>?_,H1,H2,?_⟩
+    refine ⟨h,A,c,q,hs.drop.keepEN hF hp (Nat.le_of_eq (scL_zero h0).symm) hP hc hy h24 (.inl rfl),h0,fun k hk=>?_,H1,H2,?_⟩
     · rw [L.keepBytes hP (by vlayd)];exact hd k hk
     · have hl : 136*1-64≤w1Len p*(p.k-1) := by omega_using [H1]
       rw [sc_pa hP,hv,H3,← Proof.MlKem.bytesAt_take _ _ hl,← L.keepBytes hP hc.pre,Proof.MlKem.bytesAt_take _ _ hl]
@@ -562,10 +473,10 @@ theorem lastMove_vpiece : VPiece p S (LastI p S ⟨lastB p,early p,some 1⟩ (Se
 theorem lastBack_vpiece {d : Nat} : VPiece p S (LastI p S ⟨lastB p,p.k*p.ℓ,none⟩ (HashAt p (oSt p) d))
     (SCx p S ⟨lastB p,p.k*p.ℓ,some d⟩ p.ℓ true (p.k-1)) (.block (VG.Impl.MlDsa.AArch64.PreparedKey.Verify.copyState (oSt p) 0)) := by
   refine ⟨fun σ s hp ⟨h,A,c,q,hs,h0,H1,H2,H3⟩=>?_,vrel_of (Q:=VTwo p S) ?_ fun _ _ _ _=>samp_two hF⟩
-  · have L := hs.vc.lay hF hp
+  · have L := hs.vc.layF hF hp h0
     refine WP.mono_syms (copyState_ok L (a:=oSt p) (b:=0) (by vlayd) (by vlayd) (by vlayd)) fun t ⟨hP,h24,hv⟩ hy=>?_
-    have hc : SCChkE p (lastB p) (p.k*p.ℓ) (p.k-1) [(sc 0,200)] := by chke hF hb
-    refine ⟨h,A,c,q,(hs.keepE hF hp hP hc hy h24 (.inl rfl)).withHash (some d) ?_⟩
+    have hc : SCChkE p (fullLen p) (lastB p) (p.k*p.ℓ) (p.k-1) [(sc 0,200)] := by chke hF hb
+    refine ⟨h,A,c,q,(hs.keepEN hF hp (Nat.le_of_eq (scL_zero h0).symm) hP hc hy h24 (.inl rfl)).withHash (some d) ?_⟩
     rintro _ ⟨⟩
     have hl : 136*d-64≤w1Len p*(p.k-1) := by omega_using [H1]
     refine ⟨H1,H2,?_⟩
@@ -593,29 +504,29 @@ theorem SC.advance {p : Params} (hF : VFacts p) {S : Nat} {o : Option Nat} {b g 
     (hr : p.ℓ*r≤e) (hs : SC p S ⟨b,e,o⟩ σ h A c0 q j true r s)
     {seed : Nat→List Byte}
     (sd : ∀k<n,seed k=seedOf p σ (e+k)) {ws : List (Ptr×Nat)} (hP : PPostB S s t ws)
-    (hc : SCChkE p b e r ws) (hy : t.syms=s.syms) {m : Mem} {x : BitVec 64} (hx : x.setWidth 32=0 ∨ x.setWidth 32=1)
+    (hc : SCChkE p (fullLen p) b e r ws) (hy : t.syms=s.syms) {m : Mem} {x : BitVec 64} (hx : x.setWidth 32=0 ∨ x.setWidth 32=1)
     (h24 : t.gpr .x24=((s.gpr .x24).setWidth 32 &&& x.setWidth 32).setWidth 64)
-    (hco : ∀k<n,∀i<256,coeffAt t.mem (poly4 (pa s (aP g)) k) i=
-      if x.setWidth 32=1 then coeffAt m (poly4 (pa s (aP g)) k) i else 0)
-    (hred : x.setWidth 32=1→∀k<n,Reduced m (poly4 (pa s (aP g)) k))
+    (hco : ∀k<n,∀i<256,coeffAt t.mem (poly4 (pa s (gP p g)) k) i=
+      if x.setWidth 32=1 then coeffAt m (poly4 (pa s (gP p g)) k) i else 0)
+    (hred : x.setWidth 32=1→∀k<n,Reduced m (poly4 (pa s (gP p g)) k))
     (hout : (x.setWidth 32=1 ∧ ∀k<n,∃b : Bounds,rejNTTPoly b.rejNTT (seed k)=
-        some (polyAt m (poly4 (pa s (aP g)) k))) ∨
+        some (polyAt m (poly4 (pa s (gP p g)) k))) ∨
       (x.setWidth 32=0 ∧ ∃k<n,rejNTTPoly minBounds.rejNTT (seed k)=none)) :
     ∃A' q',SC p S ⟨b,e+n,none⟩ σ h A' c0 q' j true r t := by
-  have L := hs.vc.lay hF hp
+  have L := hs.vc.layF hF hp h0
   have hl := hF.l
-  have e3 : ∀k,pa t (aP (g+k))=poly4 (pa s (aP g)) k := fun k=>by rw [pa_poly4,sc_pa hP]
-  obtain ⟨A',eA⟩ : ∃A' : Nat→Nat→Poly,A'=fun r c=>if p.ℓ*r+c<e then A r c else polyAt t.mem (pa t (aP (p.ℓ*(r-b)+c))) :=
+  have e3 : ∀k,pa t (gP p (g+k))=poly4 (pa s (gP p g)) k := fun k=>by rw [pa_poly4,Nat.add_assoc,sc_pa hP]
+  obtain ⟨A',eA⟩ : ∃A' : Nat→Nat→Poly,A'=fun r c=>if p.ℓ*r+c<e then A r c else polyAt t.mem (pa t (gP p (p.ℓ*(r-b)+c))) :=
     ⟨_,rfl⟩
   have old : ∀{r' c},p.ℓ*r'+c<e→A' r' c=A r' c := fun hx=>by rw [eA];exact ifp hx _ _
-  have new : ∀{r' c k},p.ℓ*r'+c=e+k→p.ℓ*(r'-b)+c=g+k→A' r' c=polyAt t.mem (poly4 (pa s (aP g)) k) := fun {r' c k} hk hk'=>by
+  have new : ∀{r' c k},p.ℓ*r'+c=e+k→p.ℓ*(r'-b)+c=g+k→A' r' c=polyAt t.mem (poly4 (pa s (gP p g)) k) := fun {r' c k} hk hk'=>by
     rw [eA];simp only [hk,hk',ifn (Nat.not_lt.mpr (Nat.le_add_right e k)),e3]
   have split : ∀{r' c},c<p.ℓ→¬p.ℓ*r'+c<e→p.ℓ*r'+c<e+n→∃k<n,p.ℓ*r'+c=e+k ∧ p.ℓ*(r'-b)+c=g+k := fun {r' c} hc' hlt hlt'=>by
     have h1 : p.ℓ*r<p.ℓ*(r'+1) := by rw [Nat.mul_succ];omega_using [hr,hc',hlt]
     have h2 : b≤r' := Nat.le_trans hs.base (Nat.le_of_lt_succ (Nat.lt_of_mul_lt_mul_left h1))
     have h3 : p.ℓ*r'=p.ℓ*b+p.ℓ*(r'-b) := by rw [← Nat.mul_add,Nat.add_sub_cancel' h2]
     exact ⟨p.ℓ*r'+c-e,by omega_using [hlt',hlt],by omega_using [hlt],by omega_using [hlt,h3,hg]⟩
-  refine ⟨A',q && (x.setWidth 32==1),hs.vc.step hF hp hP hc.vc,hs.roots.step_layout L hP hy hc.wr,hs.hh,
+  refine ⟨A',q && (x.setWidth 32==1),hs.vc.stepN hF hp (Nat.le_of_eq (scL_zero h0).symm) hP hc.vc,hs.roots.step_layout L hP hy hc.wr,hs.hh,
     L.keepHint hP hc.hint hs.hint,hs.nok,⟨fun hq=>?_,fun hq=>?_⟩,hs.base,hrm,fun _ r' hr' hl' c hc' hlt'=>?_,fun h=>absurd h0 h,
     fun i hi=>stored_keep L hP (hc.z i hi) (hs.z i hi),(fun h=>nomatch h),
     fun h=>Sign.keepLazyPoly L hP hc.nc (hs.nc h),fun r' hr'=>?_,?_,fun _ h=>nomatch h⟩
@@ -658,9 +569,9 @@ theorem SC.advance {p : Params} (hF : VFacts p) {S : Nat} {o : Option Nat} {b g 
 
 /-- What sampling `n` entries at `g` writes. -/
 theorem samp_ws {p : Params} (hF : VFacts p) {b e r g n : Nat} (hr : r≤p.k) (hbr : b≤r) (hg : e=p.ℓ*b+g)
-    (hn : g+n≤3*p.ℓ) (hn3 : n≤3) : SCChkE p b e r [(aP g,1024*n)] := by
-  have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hs := scr_eq p
-  refine SCChkE.x26 hF hr hbr hg ?_ ?_ ?_ ?_ (by omega_using [hn]) <;> simp only [oP,SV]
+    (hn : g+n≤3*p.ℓ) (hn3 : n≤3) : SCChkE p (fullLen p) b e r [(gP p g,1024*n)] := by
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hs := full_eq p
+  refine SCChkE.x26 hF .full hr hbr hg ?_ ?_ ?_ ?_ (by omega_using [hn]) <;> simp only [oP,SV]
   · omega_arith
   · omega_arith
   · omega_arith
@@ -673,19 +584,19 @@ include hP hF hr hg hre
 
 theorem triple_vpiece (hn : g+3≤3*p.ℓ) (hke : e+3≤p.k*p.ℓ) :
     VPiece p S (SampI p S ⟨b,e,none⟩ r (LastRho p 3)) (SampI p S ⟨b,e+3,none⟩ r (LastRho p 3)) (triple P p g e) := by
-  have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := scr_eq p
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := full_eq p
   have hg21 : g≤18 := by omega_using [hn,hl]
-  have hc : rej3Chk (vR p) (vW p) (sc oSA4) (aP g) (sc (oRV p))=true := by unfold rej3Chk;vlay
+  have hc : rej3Chk (vR p) (vF p) (sc oSA4) (gP p g) (sc (oRV p))=true := by unfold rej3Chk;vlay
   have he : e<56 := by omega_using [hke,hkl]
   have sd : ∀{σ s : State},SeedsAt p e 3 σ s→∀k<3,seed4 s.mem (pa s (sc oSA4)) k=seedOf p σ (e+k) := fun {σ s} h k hk=>by
     unfold seed4
     rw [show pa s (sc oSA4)+BitVec.ofNat 64 (34*k)=pa s (sc (oSA4+34*k)) from sc_add _ _ _]
     exact h k hk
   unfold triple
-  refine (idx_vpiece hF hr (Nat.le_refl 3) he).seq ⟨fun σ s hp ⟨h,A,c,q,hs,h0,hrho,hd⟩=>?_,vrel_of (Q:=fun x y=>VTwo p S x y ∧
+  refine (idx_vpiece hF hr (Nat.le_refl 3) he).seq ⟨fun σ s hp ⟨h,A,c,q,hs,h0,hrho,hd⟩=>?_,vrel_of (Q:=fun x y=>VTwoF p S x y ∧
       bytesAt x.mem (pa x (sc oSA4)) 102=bytesAt y.mem (pa y (sc oSA4)) 102) ?_
-      (fun σ₁ σ₂ x y p₁ p₂ pub h₁ h₂=>⟨samp_two hF p₁ p₂ pub h₁ h₂,?_⟩)⟩
-  · have L := hs.vc.lay hF hp
+      (fun σ₁ σ₂ x y p₁ p₂ pub h₁ h₂=>⟨samp_twoF hF p₁ p₂ pub h₁ h₂,?_⟩)⟩
+  · have L := hs.vc.layF hF hp h0
     refine WP.of_syms (WP.seq (WP.mono (rej3At_ok hP.s64 hP.rej3 L hc) fun s2 ⟨hP2,h24,hred,hout⟩=>?_))
     have L2 := L.post hP2
     have hr01 : (s2.gpr .x0).setWidth 32=0 ∨ (s2.gpr .x0).setWidth 32=1 := by
@@ -695,18 +606,18 @@ theorem triple_vpiece (hn : g+3≤3*p.ℓ) (hke : e+3≤p.k*p.ℓ) :
     have hP20 : PPostB S s2 s20 [] := postB_of_keep h20.keep (by decide) (by rw [h20.mem];exact Frame.refl _ _)
     have L20 := L2.post hP20
     have hr20 : (s20.gpr .x0).setWidth 32=0 ∨ (s20.gpr .x0).setWidth 32=1 := by rw [h20.get .x0];exact hr01
-    refine WP.mono (mask3_ok L20 (a:=aP g) (by vlay) (by vlay) hr20) fun s3 ⟨hP3,k3,hco⟩ hy=>?_
+    refine WP.mono (mask3_ok L20 (a:=gP p g) (by vlay) (by vlay) hr20) fun s3 ⟨hP3,k3,hco⟩ hy=>?_
     have hP13 := PPostB.app hP2 (PPostB.app hP20 hP3 (sc_bases _ (by simp))) (sc_bases _ (by simp))
-    have e2 : pa s2 (aP g)=pa s (aP g) := sc_pa hP2 _
-    have e20 : pa s20 (aP g)=pa s2 (aP g) := sc_pa hP20 _
+    have e2 : pa s2 (gP p g)=pa s (gP p g) := sc_pa hP2 _
+    have e20 : pa s20 (gP p g)=pa s2 (gP p g) := sc_pa hP20 _
     rw [h20.get .x0,e20,e2,h20.mem] at hco
-    have hco3 : ∀k<3,∀i<256,coeffAt s3.mem (poly4 (pa s (aP g)) k) i=
-        if (s2.gpr .x0).setWidth 32=1 then coeffAt s2.mem (poly4 (pa s (aP g)) k) i else 0 :=
+    have hco3 : ∀k<3,∀i<256,coeffAt s3.mem (poly4 (pa s (gP p g)) k) i=
+        if (s2.gpr .x0).setWidth 32=1 then coeffAt s2.mem (poly4 (pa s (gP p g)) k) i else 0 :=
       fun k hk i hi=>by rw [coeffAt_poly4,coeffAt_poly4];exact hco _ (by omega_using [hk,hi])
-    have hW : SCChkE p b e r ([(aP g,3072),(sc (oRV p),8192)]++([]++[(aP g,3072)])) := by
+    have hW : SCChkE p (fullLen p) b e r ([(gP p g,3072),(sc (oRV p),8192)]++([]++[(gP p g,3072)])) := by
       have h1 := samp_ws hF hr hs.base hg hn (Nat.le_refl 3)
       refine (SCChkE.append (ws₁:=[_]) h1 ?_).append h1
-      refine SCChkE.x26 hF hr hs.base hg ?_ ?_ ?_ ?_ (by omega_using [hn]) <;> simp only [oP,SV,oRV]
+      refine SCChkE.x26 hF .full hr hs.base hg ?_ ?_ ?_ ?_ (by omega_using [hn]) <;> simp only [oP,SV,oRV]
       · omega_arith
       · omega_arith
       · omega_arith
@@ -716,14 +627,14 @@ theorem triple_vpiece (hn : g+3≤3*p.ℓ) (hke : e+3≤p.k*p.ℓ) :
     refine ⟨h,A',c,q',h',h0,?_,fun k hk=>?_⟩
     · rw [L.keepBytes hP13 (by vlay)];exact hrho.1
     · rw [L.keepBytes hP13 (by vlay)];exact hrho.2 k hk
-  · have ok := fun x (L : Lay S (vR p) (vW p) x)=>WP.mono (rej3At_ok hP.s64 hP.rej3 L hc)
+  · have ok := fun x (L : Lay S (vR p) (vF p) x)=>WP.mono (rej3At_ok hP.s64 hP.rej3 L hc)
       fun _ h=>(⟨_,h.1⟩ : ∃W,PostB S x _ W)
     exact RelCT.seq (postDepQ (F:=fun x x'=>∃W,PostB S x x' W)
       (rej3At_tr hP.rej3 hP.rej3Ret (vOk p) hc (fun _ _ h=>⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
       (fun x y h=>⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ hr=>⟨⟨by rw [hx.sp,hy.sp];exact h.1.x26.1,fun r hr=>by
         simp only [List.mem_singleton] at hr;subst hr
         rw [hx.bs .x26 (by decide),hy.bs .x26 (by decide)];exact h.1.x26.2 _ (List.mem_singleton_self _)⟩,hr⟩)
-      (mask3_tr (by omega_using [hg21]))
+      (mask3_tr (by omega_using [hg21,hk,hl]))
   · have three : ∀{σ s : State},SeedsAt p e 3 σ s→bytesAt s.mem (pa s (sc oSA4)) 102=
         seedOf p σ (e+0)++seedOf p σ (e+1)++seedOf p σ (e+2) := fun {σ s} h=>by
       have b : ∀k<3,bytesAt s.mem (pa s (sc oSA4)+BitVec.ofNat 64 (34*k)) 34=seedOf p σ (e+k) := fun k hk=>sd h k hk
@@ -737,42 +648,42 @@ theorem triple_vpiece (hn : g+3≤3*p.ℓ) (hke : e+3≤p.k*p.ℓ) :
 
 theorem single_vpiece (hn : g+1≤3*p.ℓ) (hke : e+1≤p.k*p.ℓ) :
     VPiece p S (SampI p S ⟨b,e,none⟩ r (LastRho p 3)) (SampI p S ⟨b,e+1,none⟩ r fun _ _=>True) (single P p g e) := by
-  have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := scr_eq p
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := full_eq p
   have hg21 : g≤20 := by omega_using [hn,hl]
   have hq : e/p.ℓ<p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm];exact hke)
   have hm : e%p.ℓ<p.ℓ := Nat.mod_lt _ (by omega_using [hl])
-  have hc : rejNttChk (vR p) (vW p) (sc oSA) (aP g) (sc oSS)=true := by unfold rejNttChk;vlay
+  have hc : rejNttChk (vR p) (vF p) (sc oSA) (gP p g) (sc oSS)=true := by unfold rejNttChk;vlay
   unfold single sampled
   refine (VPiece.seq (J:=SampI p S ⟨b,e,none⟩ r fun σ s=>bytesAt s.mem (pa s (sc oSA)) 34=seedOf p σ e)
-    ⟨fun σ s hp ⟨h,A,c,q,hs,h0,hrho,_⟩=>?_,vrel_of (Q:=VTwo p S) (taintRel [.x26] (fun _ _ h=>h.x26)
-      (setIJ_taint _ (by omega_using [hl,hm]) _ (by omega_using [hk,hq]))) fun _ _ _ _=>samp_two hF⟩
-    ⟨fun σ s hp ⟨h,A,c,q,hs,h0,hd⟩=>?_,vrel_of (Q:=fun x y=>VTwo p S x y ∧
+    ⟨fun σ s hp ⟨h,A,c,q,hs,h0,hrho,_⟩=>?_,vrel_of (Q:=VTwoF p S) (taintRel [.x26] (fun _ _ h=>h.x26)
+      (setIJ_taint _ (by omega_using [hl,hm]) _ (by omega_using [hk,hq]))) fun _ _ _ _=>samp_twoF hF⟩
+    ⟨fun σ s hp ⟨h,A,c,q,hs,h0,hd⟩=>?_,vrel_of (Q:=fun x y=>VTwoF p S x y ∧
       bytesAt x.mem (pa x (sc oSA)) 34=bytesAt y.mem (pa y (sc oSA)) 34) ?_
-      (fun σ₁ σ₂ x y p₁ p₂ pub h₁ h₂=>⟨samp_two hF p₁ p₂ pub h₁ h₂,?_⟩)⟩)
-  · have L := hs.vc.lay hF hp
+      (fun σ₁ σ₂ x y p₁ p₂ pub h₁ h₂=>⟨samp_twoF hF p₁ p₂ pub h₁ h₂,?_⟩)⟩)
+  · have L := hs.vc.layF hF hp h0
     refine WP.mono_syms (vsetTwo_ok L (o:=oSA+32) (a:=e%p.ℓ) (b:=e/p.ℓ) (by decide) (by vlayd) (by vlayd))
       fun t ⟨hP,hk,hv⟩ hy=>?_
-    have hc : SCChkE p b e r [(sc (oSA+32),1),(sc (oSA+32+1),1)] := SCChk.toE (by
+    have hc : SCChkE p (scrLen p) b e r [(sc (oSA+32),1),(sc (oSA+32+1),1)] := SCChk.toE (by
         simp only [oSA];scchks hF hr) hs.room (by vlayd)
     refine ⟨h,A,c,q,hs.keepE hF hp hP hc hy (hk.get .x24) (.inl rfl),h0,?_⟩
     show bytesAt t.mem (pa t (sc oSA)) 34=seedOf p σ e
     rw [bytes34,L.keepBytes hP (by vlayd),hrho,sc_add,sc_pa hP,hv,seedOf,aSeed,integerToBytes_one,integerToBytes_one,
       List.append_assoc]
     rfl
-  · have L := hs.vc.lay hF hp
+  · have L := hs.vc.layF hF hp h0
     refine WP.of_syms (WP.seq (WP.mono (rejNttCall_ok (name:="vg_mldsa_rej_ntt_poly"++P.suffix) hP.s64 hP.rejNtt L hc)
       fun s2 ⟨hP2,h24,hred,hout⟩=>?_))
     have L2 := L.post hP2
-    refine WP.mono (tail_ok L2 (a:=aP g) (by vlay) (by vlay) (Proof.MlDsa.KeyGen.outcome_01 hout)) fun s3 ⟨hP3,e24,hco⟩ hy=>?_
+    refine WP.mono (tail_ok L2 (a:=gP p g) (by vlay) (by vlay) (Proof.MlDsa.KeyGen.outcome_01 hout)) fun s3 ⟨hP3,e24,hco⟩ hy=>?_
     have hP13 := PPostB.app hP2 hP3 (sc_bases _ (by simp))
-    have e0 : ∀k<1,poly4 (pa s (aP g)) k=pa s (aP g) := fun k hk=>by
+    have e0 : ∀k<1,poly4 (pa s (gP p g)) k=pa s (gP p g) := fun k hk=>by
       rw [Nat.lt_one_iff.mp hk,poly4,Nat.mul_zero,VG.Proof.MlKem.AArch64.ptr_zero]
     rw [sc_pa hP2] at hco
     rw [h24] at e24
-    have hW : SCChkE p b e r ([(aP g,1024),(sc oSS,2048)]++[(aP g,1024)]) := by
+    have hW : SCChkE p (fullLen p) b e r ([(gP p g,1024),(sc oSS,2048)]++[(gP p g,1024)]) := by
       have h1 := samp_ws hF hr hs.base hg hn (by decide : 1≤3)
       refine (SCChkE.append (ws₁:=[_]) h1 ?_).append h1
-      refine SCChkE.x26 hF hr hs.base hg ?_ ?_ ?_ ?_ (by omega_using [hn]) <;> simp only [oP,SV,oSS]
+      refine SCChkE.x26 hF .full hr hs.base hg ?_ ?_ ?_ ?_ (by omega_using [hn]) <;> simp only [oP,SV,oSS]
       · omega_arith
       · omega_arith
       · omega_arith
@@ -783,14 +694,14 @@ theorem single_vpiece (hn : g+1≤3*p.ℓ) (hke : e+1≤p.k*p.ℓ) :
       (fun h1 k hk=>by rw [e0 k hk];exact hred h1)
       (hout.imp (fun ⟨h1,b,hb⟩=>⟨h1,fun k hk=>⟨b,by rw [e0 k hk];exact hb⟩⟩) fun ⟨h1,hn⟩=>⟨h1,0,by decide,hn⟩)
     exact ⟨h,A',c,q',h',h0,trivial⟩
-  · have ok := fun x (L : Lay S (vR p) (vW p) x)=>WP.mono (rejNttCall_ok (name:="vg_mldsa_rej_ntt_poly"++P.suffix)
+  · have ok := fun x (L : Lay S (vR p) (vF p) x)=>WP.mono (rejNttCall_ok (name:="vg_mldsa_rej_ntt_poly"++P.suffix)
       hP.s64 hP.rejNtt L hc) fun _ h=>(⟨_,h.1⟩ : ∃W,PostB S x _ W)
     exact RelCT.seq (postDepQ (F:=fun x x'=>∃W,PostB S x x' W)
       (rejNttCall_tr hP.rejNtt (vOk p) hc fun x y h=>⟨h.1.lx,h.1.ly,h.2,h.1.same⟩)
       (fun x y h=>⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ _=>⟨by rw [hx.sp,hy.sp];exact h.1.x26.1,fun r hr=>by
         simp only [List.mem_singleton] at hr;subst hr
         rw [hx.bs .x26 (by decide),hy.bs .x26 (by decide)];exact h.1.x26.2 _ (List.mem_singleton_self _)⟩)
-      (taintRel [.x26] (fun _ _ h=>h) (vtail_taint g (by omega_using [hg21])))
+      (taintRel [.x26] (fun _ _ h=>h) (vtail_taint _ (by omega_using [hg21,hk,hl])))
   · obtain ⟨_,_,_,_,_,_,d₁⟩ := h₁
     obtain ⟨_,_,_,_,_,_,d₂⟩ := h₂
     rw [d₁,d₂,seedOf,seedOf,(vPub_eq pub).2.1]
@@ -819,16 +730,16 @@ theorem lastSample_vpiece : VPiece p S
     (LastI p S ⟨lastB p,p.k*p.ℓ,none⟩ (HashAt p (oSt p) 6))
     (.seq (rej2AbsorbAt P (sc (oRV p)) (sc oSA4) (lastP p) (sc ((bP p).2+72)) 5)
       (.seq (.block and24) (maskPub (lastP p) 512))) := by
-  have hc : rej2Chk (vR p) (vW p) (sc oSA4) (lastP p) (sc (oRV p)) (sc ((bP p).2+72)) 5=true := by
+  have hc : rej2Chk (vR p) (vF p) (sc oSA4) (lastP p) (sc (oRV p)) (sc ((bP p).2+72)) 5=true := by
     obtain rfl := beside_eq hF hb;decide +kernel
   have sd : ∀{σ s : State},SeedsAt p (early p) 2 σ s→∀k<2,seed4 s.mem (pa s (sc oSA4)) k=seedOf p σ (early p+k) := fun {σ s} h k hk=>by
     unfold seed4
     rw [show pa s (sc oSA4)+BitVec.ofNat 64 (34*k)=pa s (sc (oSA4+34*k)) from sc_add _ _ _]
     exact h k hk
-  refine ⟨fun σ s hp ⟨h,A,c,q,hs,h0,hd,H⟩=>?_,vrel_of (Q:=fun x y=>VTwo p S x y ∧
+  refine ⟨fun σ s hp ⟨h,A,c,q,hs,h0,hd,H⟩=>?_,vrel_of (Q:=fun x y=>VTwoF p S x y ∧
       bytesAt x.mem (pa x (sc oSA4)) 68=bytesAt y.mem (pa y (sc oSA4)) 68) ?_
-      (fun σ₁ σ₂ x y p₁ p₂ pub h₁ h₂=>⟨samp_two hF p₁ p₂ pub h₁ h₂,?_⟩)⟩
-  · have L := hs.vc.lay hF hp
+      (fun σ₁ σ₂ x y p₁ p₂ pub h₁ h₂=>⟨samp_twoF hF p₁ p₂ pub h₁ h₂,?_⟩)⟩
+  · have L := hs.vc.layF hF hp h0
     refine WP.of_syms (WP.seq (WP.mono (rej2AbsorbAt_ok hP.s64 hP.rej2 L hc (by decide) (by decide))
       fun u ⟨hP2,h24,⟨hred,hout⟩,hst⟩=>?_))
     have L2 := L.post hP2
@@ -841,7 +752,7 @@ theorem lastSample_vpiece : VPiece p S
     rw [show pa u (lastP p)=pa s (lastP p) from sc_pa hP2 _] at hco
     rw [h24] at e24
     have hP13 := PPostB.app hP2 hP3 (sc_bases _ (by simp [lastP]))
-    have hW : SCChkE p (lastB p) (early p) (p.k-1) ([(lastP p,2048),(sc (oRV p),8192)]++[(lastP p,64*(16*2))]) := by
+    have hW : SCChkE p (fullLen p) (lastB p) (early p) (p.k-1) ([(lastP p,2048),(sc (oRV p),8192)]++[(lastP p,64*(16*2))]) := by
       chke hF hb
     obtain ⟨A',q',h'⟩ := SC.advance hF hp h0 (n:=2) (by obtain rfl := beside_eq hF hb;decide)
       (by obtain rfl := beside_eq hF hb;decide) (g:=2*p.ℓ-2) (by obtain rfl := beside_eq hF hb;decide)
@@ -849,14 +760,14 @@ theorem lastSample_vpiece : VPiece p S
     rw [show early p+2=p.k*p.ℓ by obtain rfl := beside_eq hF hb;decide] at h'
     refine ⟨h,A',c,q',h',h0,hashed_more (d:=1) (m:=5) (Nat.le_refl _) (by obtain rfl := beside_eq hF hb;decide)
       (L.keepBytes hP13 hW.pre) ?_⟩
-    have hz : keepB (vR p) (vW p) [(lastP p,64*(16*2))] (sc (oSt p)) 200=true := by
+    have hz : keepB (vR p) (vF p) [(lastP p,64*(16*2))] (sc (oSt p)) 200=true := by
       obtain rfl := beside_eq hF hb;decide +kernel
     have e1 : stateAt t.mem (pa t (sc (oSt p)))=stateAt u.mem (pa u (sc (oSt p))) := by
       rw [hP3.pa (L2.keepBs hz)]
       exact Proof.Sha3.AArch64.Instances.stateAt_frame hP3.frame (L2.fdisj hz)
     rw [show pa s (sc (oRV p))+4016=pa s (sc (oSt p)) from sc_add _ _ _] at hst
     rw [e1,sc_pa hP2,hst _ H.len H.2.2,show pa s (bP p)+BitVec.ofNat 64 (136*1-64)=pa s (sc ((bP p).2+72)) from sc_add _ _ _]
-  · have ok := fun x (L : Lay S (vR p) (vW p) x)=>WP.mono (rej2AbsorbAt_ok hP.s64 hP.rej2 L hc (by decide) (by decide))
+  · have ok := fun x (L : Lay S (vR p) (vF p) x)=>WP.mono (rej2AbsorbAt_ok hP.s64 hP.rej2 L hc (by decide) (by decide))
       fun _ h=>(⟨_,h.1⟩ : ∃W,PostB S x _ W)
     exact RelCT.seq (postDepQ (F:=fun x x'=>∃W,PostB S x x' W)
       (rej2AbsorbAt_tr hP.rej2 hP.rej2Ret (vOk p) hc (by decide) (by decide) (fun _ _ h=>⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
@@ -893,8 +804,8 @@ abbrev SCH (p : Params) (S : Nat) (σ s : State) : Prop :=
 
 theorem rows_bytes {S : Nat} {p : Params} {u : VCur} {σ : State} {h : List (Vector Bool Spec.MlDsa.n)} {A' : Nat→Nat→Poly}
     {c0 : Poly} {q : Bool} {s : State} (hs : SC p S u σ h A' c0 q p.ℓ true p.k s) :
-    pbytes s ⟨.x26,oP (3*p.ℓ+0),p.k*w1Len p⟩=w1Enc p σ h A' c0 := by
-  show bytesAt s.mem (s.gpr .x26+BitVec.ofNat 64 (oP (3*p.ℓ+0))) (p.k*w1Len p)=_
+    pbytes s ⟨.x26,oP 0,p.k*w1Len p⟩=w1Enc p σ h A' c0 := by
+  show bytesAt s.mem (s.gpr .x26+BitVec.ofNat 64 (oP 0)) (p.k*w1Len p)=_
   rw [show p.k*w1Len p=w1Len p*p.k from Nat.mul_comm _ _,Proof.MlDsa.KeyGen.bytesAt_pieces]
   exact flatMap_congr' fun r hr=>hs.rows r (List.mem_range.mp hr)
 
@@ -907,7 +818,7 @@ theorem hashRest_vpiece {S : Nat} (hstk : 64≤S) (hS : S<2^64) {p : Params} (hF
     unfold hashRest
     refine WP.mono_syms (shakeFrom_ok hstk hS L (st:=0) (wk:=200) (by decide) (by decide) (by simp)
       (by obtain rfl := beside_eq hF hb;decide) H.2.2 H.len) fun t ⟨hP,h24,hv⟩ hy=>?_
-    have hc : SCChkE p (lastB p) (p.k*p.ℓ) p.k [(sc 0,200),(sc 200,640),pieceP ⟨.x26,oCT,p.ctildeLen⟩] := by chke hF hb
+    have hc : SCChkE p (scrLen p) (lastB p) (p.k*p.ℓ) p.k [(sc 0,200),(sc 200,640),pieceP ⟨.x26,oCT,p.ctildeLen⟩] := by chke hF hb
     refine ⟨h,A,c,q,hs.drop.keepE hF hp hP hc hy h24 (.inl rfl),?_⟩
     have hb' := rows_bytes hs
     have hw : 752≤p.k*w1Len p := by obtain rfl := beside_eq hF hb;decide
@@ -917,9 +828,9 @@ theorem hashRest_vpiece {S : Nat} (hstk : 64≤S) (hS : S<2^64) {p : Params} (hF
     refine congrArg (Spec.MlDsa.H · p.ctildeLen) (congrArg (vMu σ ++ ·) ?_)
     simp only [List.map_cons,List.map_nil,List.flatten_cons,List.flatten_nil,List.append_nil,pbytes]
     rw [hm,Nat.add_sub_cancel_left,Proof.MlKem.bytesAt_add]
-    refine congrArg (bytesAt s.mem (s.gpr .x26+BitVec.ofNat 64 (oP (3*p.ℓ+0))) 752 ++ ·) ?_
+    refine congrArg (bytesAt s.mem (s.gpr .x26+BitVec.ofNat 64 (oP 0)) 752 ++ ·) ?_
     rw [show s.gpr .x26+BitVec.ofNat 64 ((bP p).2+752)=
-      s.gpr .x26+BitVec.ofNat 64 (oP (3*p.ℓ+0))+BitVec.ofNat 64 752 from (sc_add s _ _).symm]
+      s.gpr .x26+BitVec.ofNat 64 (oP 0)+BitVec.ofNat 64 752 from (sc_add s _ _).symm]
   · obtain rfl := beside_eq hF hb
     obtain ⟨hint,hh⟩ := keccak.mldsaVerifyRestTaint
     exact VectorTaint.relRegs bases (fun x y h=>h.bases) hh
@@ -997,7 +908,8 @@ theorem nttZ_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre
   refine ⟨hs.vc.step hF hp hP (by unfold vcChk;vlay),
     hs.roots.step_layout L hP hy (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;exact hw),
     hs.hh,L.keepHint hP (by vlayd) hs.hint,hs.nok,hs.gd,hs.base,hs.room,
-    fun h0 r' hr' hl' c hc' he=>L.keepPoly hP (by have := ar3 (pos3 hs.room he) hc';vlay) (hs.a h0 r' hr' hl' c hc' he),hs.key,
+    fun h0 r' hr' hl' c hc' he=>(hs.vc.layF hF hp h0).keepPoly hP (by have := ar3 (pos3 hs.room he) hc';have := full_eq p;vlay)
+      (hs.a h0 r' hr' hl' c hc' he),hs.key,
     fun i' hi'=>?_,fun h=>L.keepPoly hP (by vlayd) (hs.c h),fun h=>absurd h Bool.false_ne_true,
     fun _ h=>absurd h (Nat.not_lt_zero _),x'.trans hs.x24,fun d hd=>?_⟩
   rotate_left
@@ -1021,9 +933,10 @@ variable {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ
 include hF hp hs
 
 /-- A write to `NTT(-c)` before it is needed. -/
-theorem SC.keepN {t : State} (hP : PPostB S s t [(nP p,1024)]) (hy : t.syms=s.syms)
+theorem SC.keepNeg {t : State} (hP : PPostB S s t [(nP p,1024)]) (hy : t.syms=s.syms)
     (h24 : t.gpr .x24=s.gpr .x24) : SC p S u σ h A' c0 q p.ℓ false 0 t :=
-  hs.keep₀ hF hp (i:=0) (Nat.le_zero.mp hs.base).symm hP (SCChk₀.n hF) (fun h=>absurd h Bool.false_ne_true) hy
+  hs.keep₀ hF hp (scrLen_scL p σ) (i:=0) (Nat.le_zero.mp hs.base).symm hP (SCChk₀.n hF)
+    (fun _=>by vlayd) (fun h=>absurd h Bool.false_ne_true) hy
     (fun w hm=>by
       have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
       obtain rfl:=List.mem_singleton.mp hm;vlayd) h24
@@ -1037,7 +950,7 @@ theorem zeroN_ok : WP isa (zeroN p) s fun t=>
   have hw : inB (vW p) (nP p) 1024=true := by vlayd
   refine WP.mono_syms (Q:=fun t=>PPostB S s t [(nP p,1024)] ∧ t.gpr .x24=s.gpr .x24 ∧
       PolyIs t.mem (pa s (nP p)) zero) ?_ fun t ⟨hP,h24,hz⟩ hy=>
-    ⟨hs.keepN hF hp hP hy h24,by rw [hP.pa (show Reg.x26∈keptRegs by decide)];exact hz⟩
+    ⟨hs.keepNeg hF hp hP hy h24,by rw [hP.pa (show Reg.x26∈keptRegs by decide)];exact hz⟩
   unfold zeroN
   refine WP.seq (Proof.MlKem.AArch64.wp_movz fun u o e=>Proof.MlKem.AArch64.wp_nil ?_)
   have P₁ : PPostB S s u [] := postB_of_keep o.keep (by decide) (by rw [o.mem];exact Frame.refl _ _)
@@ -1058,7 +971,7 @@ theorem subtract_ok (hz : PolyIs s.mem (pa s (nP p)) zero) :
   have C : CalleeOk S (Impl.MlDsa.AArch64.Optimized.AddSub.code true) (subContract abi S) :=
     CalleeOk.of_verified L.s64 AddSub.sub_verified (Nat.zero_le _) (Nat.zero_le _) (by lit_decide)
   refine WP.mono_syms (accAt_ok (op:=sub) L.s64 C L hc hz.1 (hs.c rfl).1) fun t ⟨hP,h24,hv⟩ hy=>
-    ⟨hs.keepN hF hp hP hy h24,?_⟩
+    ⟨hs.keepNeg hF hp hP hy h24,?_⟩
   rw [hP.pa (show Reg.x26∈keptRegs by decide),←(hs.c rfl).2,←hz.2]
   exact hv
 
@@ -1071,7 +984,7 @@ theorem nttN_ok (hz : PolyIs s.mem (pa s (nP p)) (sub zero c0)) :
   refine WP.mono_syms (Sign.lazyNttAt_layout L hr hw
     ⟨hs.roots.nttTableAt (L.inW hw),hs.roots.forward.readable⟩ hz.1)
     fun t ⟨hP,h24,hv⟩ hy=>?_
-  have H := hs.keepN hF hp hP hy h24
+  have H := hs.keepNeg hF hp hP hy h24
   refine ⟨H.vc,H.roots,H.hh,H.hint,H.nok,H.gd,H.base,H.room,H.a,H.key,H.z,(fun h=>nomatch h),fun _=>?_,H.rows,H.x24,H.hash⟩
   rw [hz.2,Arith.Montgomery.ntt_neg] at hv
   rw [hP.pa (show Reg.x26∈keptRegs by decide)]
@@ -1260,6 +1173,14 @@ theorem forward_ready {p : Params} (hF : VFacts p) {S : Nat} {σ s : State}
   exact ⟨L.nwp hr,roots.nttTableAt (L.inW hw),red,
     Covers.cons roots.forward.readable (L.cR hr),L.cW hw⟩
 
+theorem forward_readyF {p : Params} (hF : VFacts p) {S : Nat} {σ s : State}
+    (hp : vPre p S σ) {a : Ptr} (hc : VC p σ s) (h0 : σ.gpr .x22=0) (roots : Sign.StaticRoots S s)
+    (hr : inB (vR p++vF p) a 1024=true) (hw : inB (vF p) a 1024=true)
+    (red : Reduced s.mem (pa s a)) : NttCallReady a s := by
+  obtain L := hc.layF hF hp h0
+  exact ⟨L.nwp hr,roots.nttTableAt (L.inW hw),red,
+    Covers.cons roots.forward.readable (L.cR hr),L.cW hw⟩
+
 theorem nttZ_tr {p : Params} (hF : VFacts p) {S i : Nat} (hi : i<p.ℓ) :
     RelCT isa (RootPair p S (SCx p S u i false 0)) (forward (zP p i))
       (RootPair p S (SCx p S u (i+1) false 0)) := by
@@ -1300,7 +1221,7 @@ theorem negC_tr {p : Params} (hF : VFacts p) {S : Nat} (hS : S<2^64) :
     (RelCT.seq (R:=RootPair p S (NegI p S u fun c=>sub zero c)) ?_ ?_)
   · refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs⟩=>
       WP.mono (zeroN_ok hF hp hs) fun _ ht=>⟨h,A,c,q,ht⟩) ?_
-    refine taintRel [.x26] (fun x y hh=>?_) (zeroN_taint (3*p.ℓ+(1+p.k)) (by omega_using [hk,hl,hkl]))
+    refine taintRel [.x26] (fun x y hh=>?_) (zeroN_taint (1+p.k) (by omega_using [hk,hl,hkl]))
     obtain ⟨⟨σ,τ,hσ,hτ,pub,⟨h,A,c,q,hx⟩,⟨h',A',c',q',hy⟩⟩,_⟩ := hh
     exact (vc_two hF hσ hτ pub hx.vc hy.vc).x26
   · refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs,hz⟩=>
@@ -1566,7 +1487,7 @@ theorem dot_tr {p : Params} (hF : VFacts p) {S i r : Nat} (hr : r<p.k) (hi : i<3
     RelCT isa (RootPair p S (RowI p S u i r 1)) (Impl.MlDsa.AArch64.Verify.Optimized.dot p i) fun _ _=>True := by
   refine dotAt_tr (u:=u) (S:=S) (r:=r) hF fun x y hh=>?_
   obtain ⟨⟨σ,τ,hσ,hτ,pub,⟨h,A,c,q,hx,tx⟩,⟨h',A',c',q',hy,ty⟩⟩,_⟩ := hh
-  have H:=vc_two hF hσ hτ pub hx.vc hy.vc
+  have H:=vc_twoF hF hσ hτ pub hx.vc hy.vc tx.2 ty.2
   exact ⟨H.same.pa (show Reg.x26∈bases from by decide),σ,τ,hσ,hτ,pub,
     ⟨h,A,c,q,hx,rowMem_sampled hF hi H.lx,hx.rowAt hr hri tx.2 he tx.1⟩,
     ⟨h',A',c',q',hy,rowMem_sampled hF hi H.ly,hy.rowAt hr hri ty.2 he ty.1⟩⟩
@@ -1593,32 +1514,32 @@ theorem unpack_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VF
     RelCT isa (RootPair p S (fun σ s=>SCx p S u p.ℓ true r σ s∧σ.gpr .x22=0)) (unpackT1At P (.x25,32+320*r) (tP p i))
       (RootPair p S (RowI p S u i r 0)) := by
   refine rootPair_progress (fun σ s hp ⟨⟨h,A,c,q,hs⟩,h0⟩=>
-    WP.mono (unpack_ok hP hF hp hr hi hri hs) fun _ ht=>⟨h,A,c,q,ht.1,ht.2,h0⟩) ?_
-  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr;have hpk:=hF.pk
-  obtain hc : rwChk (vR p) (vW p) (.x25,32+320*r) 320 (tP p i) 1024=true := by
+    WP.mono (unpack_ok hP hF hp hr hi hri h0 hs) fun _ ht=>⟨h,A,c,q,ht.1,ht.2,h0⟩) ?_
+  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=full_eq p;have hpk:=hF.pk
+  obtain hc : rwChk (vR p) (vF p) (.x25,32+320*r) 320 (tP p i) 1024=true := by
     have hrow:=pos_le hi (p:=p);unfold rwChk;vlay
   apply t1At_tr hP.unpackT1 (vOk p) hc
   intro x y hh
-  obtain ⟨⟨σ,τ,hσ,hτ,pub,⟨⟨h,A,c,q,hx⟩,_⟩,⟨⟨h',A',c',q',hy⟩,_⟩⟩,_⟩:=hh
-  have H:=vc_two hF hσ hτ pub hx.vc hy.vc
+  obtain ⟨⟨σ,τ,hσ,hτ,pub,⟨⟨h,A,c,q,hx⟩,zx⟩,⟨⟨h',A',c',q',hy⟩,zy⟩⟩,_⟩:=hh
+  have H:=vc_twoF hF hσ hτ pub hx.vc hy.vc zx zy
   exact ⟨H.lx,H.ly,H.same⟩
 
 theorem nttT_tr {p : Params} (hF : VFacts p) {S i r : Nat} (hr : r<p.k) (hi : i<3) (hri : r=u.b+i) :
     RelCT isa (RootPair p S (RowI p S u i r 0)) (Impl.MlDsa.AArch64.Verify.Optimized.forward (tP p i))
       (RootPair p S (RowI p S u i r 1)) := by
   refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs,ht⟩=>
-    WP.mono (nttT_ok hF hp hr hi hri hs ht.1) fun _ hv=>⟨h,A,c,q,hv.1,hv.2,ht.2⟩) ?_
+    WP.mono (nttT_ok hF hp hr hi hri ht.2 hs ht.1) fun _ hv=>⟨h,A,c,q,hv.1,hv.2,ht.2⟩) ?_
   unfold Impl.MlDsa.AArch64.Verify.Optimized.forward
   apply lazyNttAt_tr (S:=S) (ptr_ok (show Reg.x26∈keptRegs from by decide))
   intro x y hh
   obtain ⟨⟨σ,τ,hσ,hτ,pub,⟨h,A,c,q,hx,tx⟩,⟨h',A',c',q',hy,ty⟩⟩,et⟩:=hh
   have H:=vc_two hF hσ hτ pub hx.vc hy.vc
-  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
+  have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=full_eq p
   have hrow:=pos_le hi (p:=p)
-  obtain rd : inB (vR p++vW p) (tP p i) 1024=true := by vlayd
-  obtain wr : inB (vW p) (tP p i) 1024=true := by vlayd
-  exact ⟨forward_ready hF hσ hx.vc hx.roots rd wr tx.1.1,
-    forward_ready hF hτ hy.vc hy.roots rd wr ty.1.1,
+  obtain rd : inB (vR p++vF p) (tP p i) 1024=true := by vlayd
+  obtain wr : inB (vF p) (tP p i) 1024=true := by vlayd
+  exact ⟨forward_readyF hF hσ hx.vc tx.2 hx.roots rd wr tx.1.1,
+    forward_readyF hF hτ hy.vc ty.2 hy.roots rd wr ty.1.1,
     H.same.pa (show Reg.x26∈bases from by decide),H.same.2,et.1⟩
 end VG.Proof.MlDsa.AArch64.Verify.Optimized
 end
@@ -1977,7 +1898,7 @@ theorem lastTwo_dle {P : Prims} (hP : PrimsOk P 80) (p : Params) :
   · exact .call _ .idx
   · exact .seq (.block _ (VG.Proof.MlDsa.AArch64.glue_noDit _)) (.call _ hr)
   · unfold maskPub
-    generalize aP _ = a
+    generalize gP _ _ = a
     dle_tac
 
 theorem triple_dle {P : Prims} (hP : PrimsOk P 80) (p : Params) (x e : Nat) :
@@ -3138,9 +3059,9 @@ theorem signWithRows_local (p : Params) (key : KeyForm) (A : Abi isa) :
   entry_local [signWithRowsSig]
   all_goals bounds
 
-theorem verifyWithRows_local (p : Params) (A : Abi isa) :
-    LocalContract A (verifyWithRowsSig p) fun n => verifyWithRowsContract p A n := by
-  entry_local [verifyWithRowsSig, verifySig]
+theorem verifyWithRows_local (p : Params) (key : KeyForm) (A : Abi isa) :
+    LocalContract A (verifyWithRowsSig p key) fun n => verifyWithRowsContract p A n key := by
+  entry_local [verifyWithRowsSig]
   all_goals bounds
 
 def PushRel (r : Reg) (P : State → State → Prop) (a b : State) : Prop :=
@@ -3310,7 +3231,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
 open VG.Impl.Frame.AArch64 (Frames)
-open VG.Impl.MlDsa (KeyForm signWords)
+open VG.Impl.MlDsa (KeyForm verifyWords)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Verify
 
@@ -3337,23 +3258,29 @@ theorem publicCache_metadata {p : Params} {S : Nat} {s : State} (hp : Sign.Ok3 p
     have hpoly := (rowF_ext (fun r hr => MatrixKey.public_poly p (vPk p s) hr) hi) ▸ hv i hi
     simpa [verifyingMetadata, State.write, pa, n, Verify.vRho] using hpoly
 
-theorem shared_verify_optimized_input {p : Params} (hp : Sign.Ok3 p) {s : State}
-    (h : (verifyWithRowsContract p (abi.withConsts Sign.signRootConsts) 112).pre s) :
-    vPre p 112 s ∧ Sign.StaticRoots 112 s ∧
+theorem shared_verify_optimized_input {p : Params} {key : KeyForm} (hp : Sign.Ok3 p) {s : State}
+    (h : (verifyWithRowsContract p (abi.withConsts Sign.signRootConsts) 112 key).pre s) :
+    ((if s.gpr .x5 = 0 then fullLen p else scrLen p) ≤ verifyWords p key * 8 ∧ VPre p 112 (verifyWords p key * 8) s) ∧
+      Sign.StaticRoots 112 s ∧
       (s.gpr .x5 ≠ 0 → PublicCache p 112 s (verifyingMetadata s)) := by
   sig_pre [verifyWithRowsContract, verifyWithRowsSig, verifySig, abi, VG.AArch64.argRegs,
     Abi.withConsts, Sign.signRootConsts_eq, Abi.constRegions, Abi.constsHeld,
     VG.Proof.MlDsa.AArch64.Optimized.TableConstants.staticNttWords_length,
     VG.Proof.MlDsa.AArch64.Optimized.InverseTable.expandedWords_length, stackBelow] at h
   obtain ⟨hsp, hd, hf, hi, hff, hfw, hfs, hif, hiw, his, hfa, hia, ht, hwr,
-    d1, d2, d3, dc, k1, k2, k3, k4, kc, n1, n2, n3, n4, nc, hcache⟩ := h
+    d1, d2, d3, dc, k1, k2, k3, k4, kc, n1, n2, n3, n4, nc, hcache, hz⟩ := h
   obtain hrd : s.rd = [⟨s.gpr .x0, p.pkLen⟩, ⟨s.gpr .x1, 64⟩, ⟨s.gpr .x2, p.sigLen⟩,
       ⟨s.gpr .x4, (s.gpr .x5).toNat⟩] ++
       [⟨s.syms "VG_MLDSA_NTT_EXPANDED", 3904⟩, ⟨s.syms "VG_MLDSA_INV_FOLDED", 3904⟩] := by
     rw [← List.take_append_drop (s.rd.length - 2) s.rd, ht, hd]
-  refine ⟨⟨?_, ?_⟩, ⟨⟨hf, hff, ?_, hfw, hfs, hfa⟩, ⟨hi, hif, ?_, hiw, his, hia⟩⟩, ?_⟩
-  · sig_pre [verifyContract, verifySig, abi, VG.AArch64.argRegs]
-    exact ⟨hsp, rfl, hwr, d1, d2, d3, k1, k2, k3, k4, n1, n2, n3, n4⟩
+  refine ⟨⟨?_, ⟨hsp, ?_, hwr, d1, d2, d3, k1, k2, k3, k4, n1, n2, n3, n4⟩⟩,
+    ⟨⟨hf, hff, ?_, hfw, hfs, hfa⟩, ⟨hi, hif, ?_, hiw, his, hia⟩⟩, ?_⟩
+  · cases key
+    · split
+      exacts [Nat.le_refl _, scrLen_le p]
+    · rw [ite_eq_right (hz rfl), scr_eq]
+      have hkl : p.k + p.ℓ ≤ 15 := by rcases hp with rfl | rfl | rfl <;> decide
+      omega_using [verifyWords_ge p, hkl]
   · intro R hR
     rw [hrd]
     simp only [vInputs, List.mem_cons, List.not_mem_nil, or_false] at hR
@@ -3377,9 +3304,10 @@ theorem shared_verify_optimized_input {p : Params} (hp : Sign.Ok3 p) {s : State}
       obtain rfl := List.mem_singleton.mp hR
       exact dc.symm
 
-theorem shared_verify_input {p : Params} (hp : Sign.Ok3 p)
-    {s : State} (h : (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112).pre s) :
-    vPre p 112 s ∧ Sign.StaticRoots 112 s ∧
+theorem shared_verify_input {p : Params} {key : KeyForm} (hp : Sign.Ok3 p)
+    {s : State} (h : (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112 key).pre s) :
+    ((if s.gpr .x5 = 0 then fullLen p else scrLen p) ≤ verifyWords p key * 8 ∧ VPre p 112 (verifyWords p key * 8) s) ∧
+      Sign.StaticRoots 112 s ∧
       (s.gpr .x5 ≠ 0 → PublicCache p 112 s (verifyingMetadata s)) :=
   shared_verify_optimized_input hp h
 
@@ -3392,8 +3320,8 @@ theorem verify_metadata_setup (s : State) :
   exact ⟨(hu.trans ht).mono (by simp), by rw [ht.get .x21, h21, BitVec.add_zero],
     by rw [h22, BitVec.add_zero, hu.get .x5]⟩
 
-theorem setup_verify_inputs {p : Params} (hp : Sign.Ok3 p)
-    {σ s : State} (hpre : (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112).pre σ)
+theorem setup_verify_inputs {p : Params} {key : KeyForm} (hp : Sign.Ok3 p)
+    {σ s : State} (hpre : (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112 key).pre σ)
     (hs : VG.Proof.MlKem.AArch64.Only [.x21, .x22] (signInner σ) s)
     (h21 : s.gpr .x21 = σ.gpr .x4) (h22 : s.gpr .x22 = σ.gpr .x5) (hy : s.syms = σ.syms) :
     (verifyCoreK p).pre s ∧ vPk p s = vPk p σ ∧
@@ -3411,9 +3339,7 @@ theorem setup_verify_inputs {p : Params} (hp : Sign.Ok3 p)
   obtain hstack : Region.Sub (below s.sp 80) (below σ.sp 112) := by
     rw [esp]
     exact below_below σ.sp 32 80
-  have p0 := pre.1
-  sig_pre [verifyContract, verifySig, abi, VG.AArch64.argRegs] at p0
-  obtain ⟨hsp, _, hwr, d1, d2, d3, k1, k2, k3, k4, n1, n2, n3, n4⟩ := p0
+  obtain ⟨hsz, hsp, hin, hwr, d1, d2, d3, k1, k2, k3, k4, n1, n2, n3, n4⟩ := pre
   obtain hpk : vPk p s = vPk p σ := by
     rw [vPk, vPk, e0]
     exact MlKem.bytesAt_frame hframe (fun R hR => by
@@ -3429,18 +3355,18 @@ theorem setup_verify_inputs {p : Params} (hp : Sign.Ok3 p)
     exact MlKem.bytesAt_frame hframe (fun R hR => by
       obtain rfl := List.mem_singleton.mp hR
       exact (k3.sub_left hsmall).symm) (by rcases hp with rfl | rfl | rfl <;> decide)
-  refine ⟨⟨⟨?_, ?_⟩, ?_, ?_⟩, hpk, hmu, hsig⟩
-  · sig_pre [verifyContract, verifySig, abi, VG.AArch64.argRegs]
-    rw [ew, e0, e1, e2, e3]
-    refine ⟨?_, (by simp only [vInputs, e0, e1, e2]), hwr, d1, d2, d3, k1.sub_left hstack, k2.sub_left hstack,
-      k3.sub_left hstack, k4.sub_left hstack, n1, n2, n3, n4⟩
-    rw [esp]
+  refine ⟨⟨⟨_, ?_, ⟨?_, ?_, ew.trans (hwr.trans (by rw [e3])), by rw [e0, e3]; exact d1, by rw [e1, e3]; exact d2,
+    by rw [e2, e3]; exact d3, by rw [e0]; exact k1.sub_left hstack, by rw [e1]; exact k2.sub_left hstack,
+    by rw [e2]; exact k3.sub_left hstack, by rw [e3]; exact k4.sub_left hstack, by rw [e0]; exact n1,
+    by rw [e1]; exact n2, by rw [e2]; exact n3, by rw [e3]; exact n4⟩⟩, ?_, ?_⟩, hpk, hmu, hsig⟩
+  · rw [scL, h22]; exact hsz
+  · rw [esp]
     change 80 ≤ (σ.sp - BitVec.ofNat 64 32).toNat
     rw [toNat_sub_ofNat' (by omega_using [hsp])]
     omega_using [hsp]
   · intro R hR
     rw [er]
-    apply pre.2 R
+    apply hin R
     simpa only [vInputs, e0, e1, e2] using hR
   · have hr := roots
     exact ⟨staticTable_reframe hr.forward hframe (fun R hR => by
@@ -3458,13 +3384,13 @@ theorem setup_verify_inputs {p : Params} (hp : Sign.Ok3 p)
       exact hc.stack.sub_right hsmall) e21 er ew hstack
     simpa only [PublicCache, hpk] using hc'
 
-theorem verify_frame_guards {p : Params} {σ s : State} (pre : vPre p 112 σ)
+theorem verify_frame_guards {p : Params} {N : Nat} {σ s : State} (pre : VPre p 112 N σ)
     {offset : Nat} (ho : offset ≤ 32) (hw : s.wr = σ.wr)
     (hsp : s.sp = σ.sp - BitVec.ofNat 64 offset) :
     16 ≤ s.sp.toNat ∧ ∀ R ∈ s.wr, Region.Disjoint ⟨s.sp - 16, 16⟩ R := by
-  have hp := pre.1
-  sig_pre [verifyContract, verifySig, abi, VG.AArch64.argRegs] at hp
-  obtain ⟨hstack, _, hwr, _, _, _, _, _, _, k4, _, _, _, _⟩ := hp
+  have hstack := pre.sp
+  have hwr := pre.wr
+  have k4 := pre.k3
   obtain hsub : Region.Sub (⟨s.sp - 16, 16⟩ : Region) (below σ.sp 112) := by
     obtain h1 := below_below σ.sp offset 16
     obtain h2 := below_sub (sp := σ.sp) (a := 16 + offset) (b := 112) (by omega_using [ho]) (by decide)
@@ -3478,18 +3404,18 @@ theorem verify_frame_guards {p : Params} {σ s : State} (pre : vPre p 112 σ)
     obtain rfl := List.mem_singleton.mp hR
     exact k4.sub_left hsub
 
-theorem verify_withCacheMain_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Sign.Ok3 p)
-    (σ : State) (hpre : (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112).pre σ) :
+theorem verify_withCacheMain_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} {key : KeyForm} (hp : Sign.Ok3 p)
+    (σ : State) (hpre : (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112 key).pre σ) :
     ∃ tr t, Exec isa (Impl.MlDsa.AArch64.PreparedKey.Verify.withCacheMain v.callee
       (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) σ tr t ∧ abiPreserved σ t ∧
-      (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112).post σ t := by
-  obtain pre := (shared_verify_input hp hpre).1
+      (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112 key).post σ t := by
+  obtain pre := (shared_verify_input hp hpre).1.2
   obtain hd := common_frame_bounds (verify_core_dle v p).le
   obtain g0 := verify_frame_guards (s := σ) pre (offset := 0) (by decide) rfl (by simp)
   obtain g1 := verify_frame_guards (s := pushState .x21 σ) pre (offset := 16) (by decide) rfl rfl
   obtain main : WP isa (Impl.MlDsa.AArch64.PreparedKey.Verify.withCacheMain v.callee
       (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) σ
-      fun t => abiPreserved σ t ∧ (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112).post σ t := by
+      fun t => abiPreserved σ t ∧ (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112 key).post σ t := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Verify.withCacheMain
     refine WP.saving g0.1 g0.2 ?_ (by
       simpa only [Impl.StackScratch.AArch64.saving, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero] using hd.1)
@@ -3520,8 +3446,8 @@ theorem verify_withCacheMain_correct (v : VG.Proof.Sha3.AArch64.Permutation) {p 
   obtain ⟨tr, t, he, habi, hpost⟩ := main
   exact ⟨tr, t, he, habi, hpost⟩
 
-theorem shared_verify_pub {p : Params} {x y : State}
-    (h : (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112).pub x y) :
+theorem shared_verify_pub {p : Params} {key : KeyForm} {x y : State}
+    (h : (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112 key).pub x y) :
     vPub p 112 x y ∧ (x.gpr .x4 = y.gpr .x4 ∧ x.gpr .x5 = y.gpr .x5) ∧ Sign.RootSymbolsEq x y := by
   have hab : Verify.OptimizedSelected.selectedAbi = abi.withConsts Sign.signRootConsts := rfl
   rw [hab] at h
@@ -3532,13 +3458,13 @@ theorem shared_verify_pub {p : Params} {x y : State}
   sig_pub [vPub, verifyContract, verifySig, abi, VG.AArch64.argRegs]
   exact ⟨hsp, hd, hb, h0, h1, h2, h3⟩
 
-def SharedVerifyRel (p : Params) (x y : State) : Prop :=
-  (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112).pre x ∧
-  (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112).pre y ∧
-  (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112).pub x y
+def SharedVerifyRel (p : Params) (key : KeyForm) (x y : State) : Prop :=
+  (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112 key).pre x ∧
+  (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112 key).pre y ∧
+  (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112 key).pub x y
 
-theorem setup_verify_pub {p : Params} (hp : Sign.Ok3 p)
-    {σ τ x y : State} (h : SharedVerifyRel p σ τ)
+theorem setup_verify_pub {p : Params} {key : KeyForm} (hp : Sign.Ok3 p)
+    {σ τ x y : State} (h : SharedVerifyRel p key σ τ)
     (hx : VG.Proof.MlKem.AArch64.Only [.x21, .x22] (signPushed σ) x)
     (hy : VG.Proof.MlKem.AArch64.Only [.x21, .x22] (signPushed τ) y)
     (x21 : x.gpr .x21 = σ.gpr .x4) (x22 : x.gpr .x22 = σ.gpr .x5)
@@ -3575,14 +3501,14 @@ theorem setup_verify_pub {p : Params} (hp : Sign.Ok3 p)
     · exact x21.trans (h4.trans y21.symm)
     · exact x22.trans (h5.trans y22.symm)
 
-theorem verify_withCacheMain_ct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (hp : Sign.Ok3 p) :
-    ConstantTime isa (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112).pre
-      (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112).pub
+theorem verify_withCacheMain_ct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} {key : KeyForm} (hp : Sign.Ok3 p) :
+    ConstantTime isa (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112 key).pre
+      (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112 key).pub
       (Impl.MlDsa.AArch64.PreparedKey.Verify.withCacheMain v.callee (Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) := by
-  obtain hs : ∀ x y, SharedVerifyRel p x y → x.sp = y.sp := by
+  obtain hs : ∀ x y, SharedVerifyRel p key x y → x.sp = y.sp := by
     intro x y h
     exact (vPub_eq (shared_verify_pub h.2.2).1).1
-  obtain trace : RelCT isa (SharedVerifyRel p)
+  obtain trace : RelCT isa (SharedVerifyRel p key)
       (Impl.MlDsa.AArch64.PreparedKey.Verify.withCacheMain v.callee (Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p)
       (fun _ _ => True) := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Verify.withCacheMain
@@ -3641,68 +3567,24 @@ theorem verify_withCacheMain_ct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Par
   intro x y tx ty x' y' hx hy hpub ex ey
   exact (trace _ _ _ _ _ _ ⟨hx, hy, hpub⟩ ex ey).1
 
-def sharedVerifySatWith (p : Params) (m : Mem) : State :=
-  { Verify.Optimized.verifySatWith p m with
-    rd := (Verify.Optimized.baseSat p).rd ++ [⟨0, 0⟩] ++ (Verify.Optimized.verifySatWith p m).rd.drop 3 }
-
-theorem sharedVerifySatWith_pre (p : Params) (hp : Sign.Ok3 p) (m : Mem)
-    {W : Nat} (hW : W = 112 ∨ W = 144)
-    (hf : ∀ j < 488, m.readW (1048576 + BitVec.ofNat 64 (8 * j)) 64 =
-      Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD j 0)
-    (hi : ∀ j < 488, m.readW (1052480 + BitVec.ofNat 64 (8 * j)) 64 =
-      Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD j 0) :
-    (verifyWithRowsContract p (abi.withConsts Sign.signRootConsts) W).pre (sharedVerifySatWith p m) := by
-  obtain old := Verify.Optimized.verifySatWith_pre p hp m hf hi
-  have held : Abi.constsHeld m (fun name =>
-      if name = "VG_MLDSA_NTT_EXPANDED" then 1048576 else 1052480) Sign.signRootConsts := old.1.2.2.1
-  obtain regions : Abi.constRegions (fun name =>
-      if name = "VG_MLDSA_NTT_EXPANDED" then 1048576 else 1052480) Sign.signRootConsts =
-      [⟨1048576, 3904⟩, ⟨1052480, 3904⟩] := by
-    rw [Sign.signRootConsts_eq]
-    simp only [Abi.constRegions, List.map_cons, List.map_nil,
-      VG.Proof.MlDsa.AArch64.Optimized.TableConstants.staticNttWords_length, VG.Proof.MlDsa.AArch64.Optimized.InverseTable.expandedWords_length]
-    rfl
-  rcases hp with rfl | rfl | rfl <;> rcases hW with rfl | rfl
-  all_goals
-    apply Sig.contract_pre_of_check (sig := verifyWithRowsSig _)
-      (A := abi.withConsts Sign.signRootConsts) (writeArgs := true) (stack := _)
-    · simp only [Sig.check, sharedVerifySatWith, Verify.Optimized.verifySatWith, Verify.Optimized.baseSat,
-        Sign.signRootConsts_eq, Abi.withConsts, abi, verifyWithRowsSig, verifySig]
-      simp only [Sig.words, Param.words, ArgWord.bits, IntTy.bits,
-        List.flatMap_cons, List.flatMap_nil, List.cons_append, List.nil_append,
-        List.map_cons, List.map_nil, List.length_cons, List.length_nil]
-      simp only [VG.AArch64.argRegs, List.length_cons, List.length_nil,
-        Nat.reduceAdd, show (6 : Nat) ≤ 8 by decide, ↓reduceIte]
-      simp only [List.take_succ_cons, List.take_zero, List.map_cons, List.map_nil]
-      dsimp only [Sig.bufs, Sig.lists, Sig.alignedBufs, Elem.size]
-      rfl
-    · change (_ ≤ (524288#64).toNat ∧ _ ∧ _ ∧ _ ∧ _) ∧ _
-      refine ⟨⟨by decide, ?_, held, ?_, ?_⟩, Or.inl rfl⟩
-      all_goals
-        simp only [sharedVerifySatWith, Verify.Optimized.verifySatWith, Verify.Optimized.baseSat,
-          abi, regions, stackBelow, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-        sig_and_intros
-        all_goals first | rfl | exact Region.disjoint_of_sep (by decide) | decide +kernel
-
-theorem shared_verify_sat {p : Params} (hp : Sign.Ok3 p) {W : Nat} (hW : W = 112 ∨ W = 144) :
-    ∃ s, (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) W).pre s := by
-  have hab : Verify.OptimizedSelected.selectedAbi = abi.withConsts Sign.signRootConsts := rfl
-  rw [hab]
-  obtain roots := (Sign.staticRoots_entry (by decide) rfl (Sign.optimizedSign_sat hp)).2
-  exact ⟨sharedVerifySatWith p (Sign.optimizedSignSat p).mem,
-    sharedVerifySatWith_pre p hp _ hW roots.forward.held roots.inverse.held⟩
-
-theorem verify_withCacheMain_verified (v : VG.Proof.Sha3.AArch64.Permutation) (p : Params) (hp : Sign.Ok3 p) :
-    Verified AArch64.target (Impl.MlDsa.AArch64.PreparedKey.Verify.withCacheMain v.callee
-      (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p)
-      (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 112) :=
-  ⟨verify_withCacheMain_correct v hp, verify_withCacheMain_ct v hp, shared_verify_sat hp (.inl rfl)⟩
-
-theorem verify_withCache_verified (v : VG.Proof.Sha3.AArch64.Permutation) (fr : Frames) (p : Params) (hp : Sign.Ok3 p) :
-    Verified AArch64.target (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache fr v.callee
-      (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p)
-      (verifyWithRowsContract p (Verify.OptimizedSelected.selectedAbi) 144) :=
-  Proof.Sha3.AArch64.Verified.framedDataL (FrameAbi.abi.withConsts _) (verifyWithRows_local p _) (Nat.le_of_ble_eq_true rfl) fr
-    (verify_withCacheMain_verified v p hp) (shared_verify_sat hp (.inr rfl))
+/-- The kernel, with a key of the form `key`, is correct and constant-time. (That a matrix key meets the contract would
+need a key with its rows.) -/
+theorem verify_withCache_sound (v : VG.Proof.Sha3.AArch64.Permutation) (fr : Frames) (p : Params) (hp : Sign.Ok3 p)
+    (key : KeyForm) :
+    (∀ σ, (verifyWithRowsContract p (abi.withConsts Sign.signRootConsts) 144 key).pre σ → ∃ tr t,
+      Exec isa (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache fr v.callee
+        (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) σ tr t ∧
+        abiPreserved σ t ∧ (verifyWithRowsContract p (abi.withConsts Sign.signRootConsts) 144 key).post σ t) ∧
+    ConstantTime isa (verifyWithRowsContract p (abi.withConsts Sign.signRootConsts) 144 key).pre
+      (verifyWithRowsContract p (abi.withConsts Sign.signRootConsts) 144 key).pub
+      (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache fr v.callee
+        (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) := by
+  by_cases hsat : ∃ s, (verifyWithRowsContract p (abi.withConsts Sign.signRootConsts) 144 key).pre s
+  · have h := Proof.Sha3.AArch64.Verified.framedDataL (FrameAbi.abi.withConsts _) (verifyWithRows_local p key _)
+      (Nat.le_of_ble_eq_true rfl) fr ⟨verify_withCacheMain_correct v hp, verify_withCacheMain_ct v hp,
+        (FrameAbi.abi.withConsts _).stackMono (sig := verifyWithRowsSig p key) (n := 112) (N := 144)
+          (Nat.le_of_ble_eq_true rfl) (by decide) hsat⟩ hsat
+    exact ⟨h.1, h.2.1⟩
+  · exact ⟨fun σ h => absurd ⟨σ, h⟩ hsat, fun σ _ _ _ _ _ h => absurd ⟨σ, h⟩ hsat⟩
 
 end VG.Proof.MlDsa.AArch64.PreparedKey

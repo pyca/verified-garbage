@@ -20,31 +20,36 @@ open VG.Proof.MlDsa.Message
 open VG.Proof.MlDsa.AArch64.Message
 open VG.Proof.MlKem.AArch64 (Only)
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
 
 section
 variable {p : Params} {s : State}
 
-theorem sScrV_sub (p : Params) (s : State) :
-    Region.Sub ⟨s.gpr .x6, vScr p⟩ ⟨s.gpr .x6, vScrLen p⟩ :=
-  Region.sub_prefix (by rw [vScr_eq]; simp only [vScr, oE]; omega_using [])
+/-- The working space of the verification function on `μ`: after the 1 KiB. -/
+abbrev rFnV (p : Params) (key : KeyForm) (s : State) : Region :=
+  ⟨(cachedLay p s).X + BitVec.ofNat 64 1024, vScr p key⟩
 
-theorem sv_sScrV {p : Params} (hp : p ∈ params) (s : State) {d n : Nat} (hd : d + n ≤ 88) :
-    Region.Disjoint ⟨(cachedLay p s).X + BitVec.ofNat 64 904 + BitVec.ofNat 64 d, n⟩ ⟨s.gpr .x6, vScr p⟩ := by
-  show Region.Disjoint ⟨s.gpr .x6 + BitVec.ofNat 64 (oE (verifyScratchWords p)) + BitVec.ofNat 64 904 + BitVec.ofNat 64 d, n⟩ _
-  rw [add_add, add_add]
-  have := oEV_lt hp
-  exact Offset.disjoint_base _ (by simp only [vScr, oE]; omega_using []) (by omega_using [hd, this])
+theorem rFnV_within (p : Params) (key : KeyForm) (s : State) : Within (rFnV p key s) ⟨s.gpr .x6, vScrLen p key⟩ :=
+  ⟨1024, by show s.gpr .x6 + BitVec.ofNat 64 0 + _ = _; rw [add_add],
+    by simp only [vScr, vScrLen]; omega_using []⟩
 
-theorem mu_sScrV {p : Params} (hp : p ∈ params) (s : State) :
-    Region.Disjoint ⟨(cachedLay p s).MU, 64⟩ ⟨s.gpr .x6, vScr p⟩ := by
-  show Region.Disjoint ⟨s.gpr .x6 + BitVec.ofNat 64 (oE (verifyScratchWords p)) + BitVec.ofNat 64 840, 64⟩ _
+/-- The saves are apart from it. -/
+theorem sv_sScrV {p : Params} (hp : p ∈ params) (key : KeyForm) (s : State) {d n : Nat} (hd : d + n ≤ 88) :
+    Region.Disjoint ⟨(cachedLay p s).X + BitVec.ofNat 64 904 + BitVec.ofNat 64 d, n⟩ (rFnV p key s) := by
   rw [add_add]
-  have := oEV_lt hp
-  exact Offset.disjoint_base _ (by simp only [vScr, oE]; omega_using []) (by omega_using [this])
+  have := vScr_lt hp key
+  exact Offset.disjoint _ (.inl (by omega_using [hd])) (by omega_using [hd])
+    (by simp only [vScr, vScrLen] at this ⊢; omega_using [this])
 
-theorem mu_withinV (p : Params) (s : State) : Within ⟨(cachedLay p s).MU, 64⟩ ⟨s.gpr .x6, vScrLen p⟩ :=
-  (within_off (cachedLay p s).X (d := 840) (n := 64) (k := 1024) (by omega_using [])).trans (cachedLay_X p s)
+theorem mu_sScrV {p : Params} (hp : p ∈ params) (key : KeyForm) (s : State) :
+    Region.Disjoint ⟨(cachedLay p s).MU, 64⟩ (rFnV p key s) := by
+  have := vScr_lt hp key
+  exact Offset.disjoint _ (.inl (by decide)) (by decide) (by simp only [vScr, vScrLen] at this ⊢; omega_using [this])
+
+theorem mu_withinV (p : Params) (key : KeyForm) (s : State) :
+    Within ⟨(cachedLay p s).MU, 64⟩ ⟨s.gpr .x6, vScrLen p key⟩ :=
+  (within_off (cachedLay p s).X (d := 840) (n := 64) (k := 1024) (by omega_using [])).trans (cachedLay_X p key s)
 
 end
 
