@@ -249,11 +249,11 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_pad_scratch}
 .base64 "WFhYWFiJ8IPAALmIAAAAugAAAACJ84HDAAwAAIn3gcfIAAAAviAAAABXVlNSUVA="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYi3QkIIn3gccADAAAi2wkHIPFALkgAAAAugAAAAA="
+.base64 "WFhYWFhYi3QkIIn3gccADAAAi3QkHIPGALkgAAAAugAAAAA="
 231:
-.base64 "D7YHD7ZdADHYCcKDxwGDxQGD6QE="
+.base64 "D7YHD7YeMdgJwoPHAYPGAYPpAQ=="
 jne 231b
-.base64 "g+oBGcCLjoQDAAAhwYmOhAMAAA=="
+.base64 "i3QkIIPqARnAi46EAwAAIcGJjoQDAAA="
 23:
 21:
 .base64 "i4aEAwAAi3QkCIt8JASLLCRbW1tbww=="

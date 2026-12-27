@@ -2970,19 +2970,20 @@ vg_mldsa87_verify_core:
 	mov esi, DWORD PTR [esp+32]
 	mov edi, esi
 	add edi, 3072
-	mov ebp, DWORD PTR [esp+28]
-	add ebp, 0
+	mov esi, DWORD PTR [esp+28]
+	add esi, 0
 	mov ecx, 64
 	mov edx, 0
 279:
 	movzx eax, BYTE PTR [edi]
-	movzx ebx, BYTE PTR [ebp]
+	movzx ebx, BYTE PTR [esi]
 	xor eax, ebx
 	or edx, eax
 	add edi, 1
-	add ebp, 1
+	add esi, 1
 	sub ecx, 1
 	jne 279b
+	mov esi, DWORD PTR [esp+32]
 	sub edx, 1
 	sbb eax, eax
 	mov ecx, DWORD PTR [esi+900]

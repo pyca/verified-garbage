@@ -273,10 +273,10 @@ theorem accB_zero {c c' : List Byte} {n : Nat} (h₁ : c.length = n) (h₂ : c'.
 
 /-- The comparison, from the setup. -/
 structure CL (s₀ : State) (a b : Buf) (m : Mem) (k : Nat) (u : State) : Prop where
-  ctx : Ctx Y s₀ u
+  ctx : CtxN Y s₀ u
   mem : u.mem = m
   edi : u.gpr .edi = a.ptr s₀ + BitVec.ofNat 32 k
-  ebp : u.gpr .ebp = b.ptr s₀ + BitVec.ofNat 32 k
+  esi : u.gpr .esi = b.ptr s₀ + BitVec.ofNat 32 k
   ecx : u.gpr .ecx = BitVec.ofNat 32 (a.len - k)
   edx : u.gpr .edx = (Decaps.accB (bytesAt m (Buf.addr s₀ a) a.len) (bytesAt m (Buf.addr s₀ b) a.len) k).setWidth 32
 
@@ -289,19 +289,19 @@ theorem cmp_step {s₀ : State} (hp : TPre Y s₀) {a b : Buf} (ha : Y.ok a = tr
   have fb := Buf.fit hp hb
   have e₁ : u.ea (at_ .edi 0) = Buf.addr s₀ a + BitVec.ofNat 64 k := by
     simp only [State.ea, at_, h.edi]; rw [ea_add (by omega_arith)]; rfl
-  have e₂ : u.ea (at_ .ebp 0) = Buf.addr s₀ b + BitVec.ofNat 64 k := by
-    simp only [State.ea, at_, h.ebp]; rw [ea_add (by omega_arith)]; rfl
+  have e₂ : u.ea (at_ .esi 0) = Buf.addr s₀ b + BitVec.ofNat 64 k := by
+    simp only [State.ea, at_, h.esi]; rw [ea_add (by omega_arith)]; rfl
   have i₁ := Buf.inRegR (o := k) (n := 1) hp ha h.ctx.rd h.ctx.wr (show k + 1 ≤ a.len by omega_arith)
   refine Decaps.wp_movzx' (by rw [e₁]; exact i₁) fun u₁ o₁ v₁ => ?_
-  have c₁ := h.ctx.only o₁ (by decide) (by decide)
-  have e₂' : u₁.ea (at_ .ebp 0) = Buf.addr s₀ b + BitVec.ofNat 64 k := by
-    rw [← e₂]; simp only [State.ea, at_, o₁.gpr .ebp (by decide)]
+  have c₁ := h.ctx.only o₁ (by decide)
+  have e₂' : u₁.ea (at_ .esi 0) = Buf.addr s₀ b + BitVec.ofNat 64 k := by
+    rw [← e₂]; simp only [State.ea, at_, o₁.gpr .esi (by decide)]
   have i₂ := Buf.inRegR (o := k) (n := 1) hp hb c₁.rd c₁.wr (show k + 1 ≤ b.len by omega_arith)
   refine Decaps.wp_movzx' (by rw [e₂']; exact i₂) fun u₂ o₂ v₂ => ?_
   refine Decaps.wp_xorr fun u₃ o₃ v₃ => Decaps.wp_orr fun u₄ o₄ v₄ => wp_addi fun u₅ o₅ v₅ =>
     wp_addi fun u₆ o₆ v₆ => wp_subi_last fun u₇ o₇ v₇ z₇ => ?_
-  have c₇ := (((((c₁.only o₂ (by decide) (by decide)).only o₃ (by decide) (by decide)).only o₄ (by decide)
-    (by decide)).only o₅ (by decide) (by decide)).only o₆ (by decide) (by decide)).only o₇ (by decide) (by decide)
+  have c₇ := (((((c₁.only o₂ (by decide)).only o₃ (by decide)).only o₄ (by decide)).only o₅ (by decide)).only o₆
+    (by decide)).only o₇ (by decide)
   have m₁ : u₁.mem = m := o₁.mem.trans h.mem
   have x₁ : u.mem (Buf.addr s₀ a + BitVec.ofNat 64 k) = (bytesAt m (Buf.addr s₀ a) a.len).getD k 0 := by
     rw [h.mem, bytesAt_getD _ _ hk]
@@ -315,8 +315,8 @@ theorem cmp_step {s₀ : State} (hp : TPre Y s₀) {a b : Buf} (ha : Y.ok a = tr
   · rw [o₇.gpr .edi (by decide), o₆.gpr .edi (by decide), v₅, o₄.gpr .edi (by decide), o₃.gpr .edi (by decide),
       o₂.gpr .edi (by decide), o₁.gpr .edi (by decide), h.edi,
       show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, add_ofNat_add]
-  · rw [o₇.gpr .ebp (by decide), v₆, o₅.gpr .ebp (by decide), o₄.gpr .ebp (by decide), o₃.gpr .ebp (by decide),
-      o₂.gpr .ebp (by decide), o₁.gpr .ebp (by decide), h.ebp,
+  · rw [o₇.gpr .esi (by decide), v₆, o₅.gpr .esi (by decide), o₄.gpr .esi (by decide), o₃.gpr .esi (by decide),
+      o₂.gpr .esi (by decide), o₁.gpr .esi (by decide), h.esi,
       show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, add_ofNat_add]
   · rw [o₇.gpr .edx (by decide), o₆.gpr .edx (by decide), o₅.gpr .edx (by decide), v₄, v₃, o₃.gpr .edx (by decide),
       o₂.gpr .edx (by decide), o₂.gpr .eax (by decide), v₂, o₁.gpr .edx (by decide), v₁, h.edx, e₁, e₂', x₁, x₂,
@@ -324,13 +324,47 @@ theorem cmp_step {s₀ : State} (hp : TPre Y s₀) {a b : Buf} (ha : Y.ok a = tr
   · show u₇.zf.map (!·) = _
     rw [z₇, ex]; exact cnt_ne hk hn
 
+/-- `ldscN_piece`, which also keeps every register but `esi`. -/
+theorem ldscN_pieceO (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → CtxN Y s₀ s)
+    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → s'.mem = s.mem → Only [.esi] s s' → B s₀ s') :
+    Piece (TPre Y) (TPub Y lk) A B (.block (ldsc Y.sc)) where
+  wp s₀ s hp ha := by
+    have h := hA s₀ s hp ha
+    obtain ea : s.ea (at_ .esp (20 + 4 * Y.sc)) = argAddr s₀ Y.sc := h.argEa
+    refine wp_movm' (by rw [ea]; exact h.argIn hp hp.sc_lt) fun s₁ o₁ v₁ => WP.block_nil_iff.mpr ?_
+    exact hQ s₀ s s₁ hp ha ((h.only o₁ (by decide)).withEsi (by rw [v₁, ea, h.argw hp hp.sc_lt])) o₁.mem o₁
+  ct s₀ s₀' hp hp' hq := by
+    intro s s' t t' u u' ⟨ha, ha'⟩ e₁ e₂
+    have h := hA s₀ s hp ha
+    have h' := hA s₀' s' hp' ha'
+    obtain ea : s.ea (at_ .esp (20 + 4 * Y.sc)) = argAddr s₀ Y.sc := h.argEa
+    obtain ea' : s'.ea (at_ .esp (20 + 4 * Y.sc)) = argAddr s₀' Y.sc := h'.argEa
+    obtain e : argAddr s₀ Y.sc = argAddr s₀' Y.sc := by
+      rw [← P0_argAddr s₀, ← P0_argAddr s₀', P0_esp, P0_esp, hq.1]
+    obtain x : exec (.mov .esi (.mem (at_ .esp (20 + 4 * Y.sc)))) s =
+        some (s.setReg .esi (s.mem.readW (s.ea (at_ .esp (20 + 4 * Y.sc))) 32)) := by
+      simp [exec, readSrc, State.load32, ea, h.argIn hp hp.sc_lt]
+    obtain x' : exec (.mov .esi (.mem (at_ .esp (20 + 4 * Y.sc)))) s' =
+        some (s'.setReg .esi (s'.mem.readW (s'.ea (at_ .esp (20 + 4 * Y.sc))) 32)) := by
+      simp [exec, readSrc, State.load32, ea', h'.argIn hp' hp'.sc_lt]
+    rw [Exec.block_iff] at e₁ e₂
+    simp only [ldsc, execBlock] at e₁ e₂
+    rw [x] at e₁
+    rw [x'] at e₂
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq, List.append_nil] at e₁ e₂
+    obtain ⟨-, rfl⟩ := e₁
+    obtain ⟨-, rfl⟩ := e₂
+    refine ⟨?_, trivial⟩
+    show (addrs _ s).map Leak.addr = (addrs _ s').map Leak.addr
+    simp only [addrs, srcAddrs, ea, ea', e]
+
 /-- The result ANDed with all ones if the bytes of `a` and `b` are equal, and zero otherwise. -/
 theorem cmpAnd_piece (hsc : Y.sc = vS) {a b : Buf} (hc : Y.okW (accB Y) = true) (ha : Y.ok a = true)
     (hb : Y.ok b = true) (hl : a.len = b.len) (hn : a.len < 2 ^ 32)
     {h₁ h₂ h₃ : Taint.Hint VG.X86.Taint.T}
-    (t₁ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .edi a ++ ptrTo Y.sc .ebp b ++
+    (t₁ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .edi a ++ ptrTo Y.sc .esi b ++
       ([.mov .ecx (.imm (BitVec.ofNat 32 a.len)), .mov .edx (.imm 0)] : List Instr))) h₁).isSome = true)
-    (t₂ : (VG.X86.taint.check (τr [.edi, .ebp, .ecx]) (.loop (.block Impl.MlDsa.X86.Verify.cmpBody) .ne) h₂).isSome = true)
+    (t₂ : (VG.X86.taint.check (τr [.edi, .esi, .ecx]) (.loop (.block Impl.MlDsa.X86.Verify.cmpBody) .ne) h₂).isSome = true)
     (t₃ : (VG.X86.taint.check (τr [.esi])
       (.block (([.alu .sub .edx (.imm 1), .alu .sbb .eax (.reg .eax)] : List Instr) ++ accAnd)) h₃).isSome = true)
     (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
@@ -340,20 +374,20 @@ theorem cmpAnd_piece (hsc : Y.sc = vS) {a b : Buf} (hc : Y.okW (accB Y) = true) 
     Piece (TPre Y) (TPub Y lk) A B (cmpAnd a b a.len) := by
   unfold cmpAnd
   rw [← hsc]
-  refine Piece.seq (setup_piece (fun s₀ s₁ => s₁.gpr .edi = a.ptr s₀ ∧ s₁.gpr .ebp = b.ptr s₀ ∧
+  refine Piece.seq (setupN_piece (fun s₀ s₁ => s₁.gpr .edi = a.ptr s₀ ∧ s₁.gpr .esi = b.ptr s₀ ∧
       s₁.gpr .ecx = BitVec.ofNat 32 a.len ∧ s₁.gpr .edx = 0) (fun s₀ s hp h => ?_) hA t₁) ?_
   · simp only [List.append_assoc]
     refine ptrTo_ok hp h ha fun s₁ o₁ v₁ => ?_
     have c₁ := h.only o₁ (by decide) (by decide)
     refine ptrTo_ok hp c₁ hb fun s₂ o₂ v₂ => ?_
-    have c₂ := c₁.only o₂ (by decide) (by decide)
+    have c₂ := c₁.toN.only o₂ (by decide)
     refine wp_movi fun s₃ o₃ v₃ => wp_movi fun s₄ o₄ v₄ => WP.block_nil_iff.mpr ?_
-    have c₄ := (c₂.only o₃ (by decide) (by decide)).only o₄ (by decide) (by decide)
+    have c₄ := (c₂.only o₃ (by decide)).only o₄ (by decide)
     exact ⟨c₄, o₄.mem.trans (o₃.mem.trans (o₂.mem.trans o₁.mem)),
       by rw [o₄.gpr _ (by decide), o₃.gpr _ (by decide), o₂.gpr _ (by decide), v₁],
       by rw [o₄.gpr _ (by decide), o₃.gpr _ (by decide), v₂], by rw [o₄.gpr _ (by decide), v₃], v₄⟩
   refine Piece.seq (B := fun s₀ u => ∃ s, A s₀ s ∧ CL (Y := Y) s₀ a b s.mem a.len u)
-    (Piece.taint [.edi, .ebp, .ecx] (fun s₀ s₁ hp ⟨s, hs, c₁, m₁, e₁, e₂, e₃, e₄⟩ => ?_)
+    (Piece.taint [.edi, .esi, .ecx] (fun s₀ s₁ hp ⟨s, hs, c₁, m₁, e₁, e₂, e₃, e₄⟩ => ?_)
       (fun s₀ s₀' s s' hp hp' hq ⟨_, _, _, _, e₁, e₂, e₃, _⟩ ⟨_, _, _, _, e₁', e₂', e₃', _⟩ r hr => ?_) t₂) ?_
   · by_cases h0 : a.len = 0
     · exact absurd (Lay.ok_iff.mp ha).2.1 (by omega_arith)
@@ -365,13 +399,19 @@ theorem cmpAnd_piece (hsc : Y.sc = vS) {a b : Buf} (hc : Y.okW (accB Y) = true) 
     · rw [e₁, e₁', hq.ptr ha]
     · rw [e₂, e₂', hq.ptr hb]
     · rw [e₃, e₃']
-  refine Piece.taint [.esi] (fun s₀ u hp ⟨s, hs, h⟩ => ?_) (fun s₀ s₀' u u' hp _ hq ⟨s, hs, h⟩ ⟨s', hs', h'⟩ r hr => ?_)
+  refine Piece.seq (B := fun s₀ u => ∃ s, A s₀ s ∧ Ctx Y s₀ u ∧ u.mem = s.mem ∧
+      u.gpr .edx = (Decaps.accB (bytesAt s.mem (Buf.addr s₀ a) a.len) (bytesAt s.mem (Buf.addr s₀ b) a.len)
+        a.len).setWidth 32)
+    (ldscN_pieceO (fun s₀ u hp ⟨s, hs, h⟩ => h.ctx) fun s₀ u u' hp ⟨s, hs, h⟩ c' m' o' => ⟨s, hs, c', m'.trans h.mem,
+      by rw [o'.gpr .edx (by decide), h.edx]⟩) ?_
+  refine Piece.taint [.esi] (fun s₀ u hp ⟨s, hs, cx, mx, dx⟩ => ?_)
+    (fun s₀ s₀' u u' hp _ hq ⟨s, hs, cx, _⟩ ⟨s', hs', cx', _⟩ r hr => ?_)
     t₃
   · refine Decaps.wp_subi fun u₁ o₁ v₁ f₁ => Decaps.wp_sbbself f₁ fun u₂ o₂ v₂ => ?_
-    have c₂ := (h.ctx.only o₁ (by decide) (by decide)).only o₂ (by decide) (by decide)
+    have c₂ := (cx.only o₁ (by decide) (by decide)).only o₂ (by decide) (by decide)
     refine accAnd_wp hp hc c₂ fun s' c' m' => hQ s₀ s s' hp hs c' ?_
-    have mu : u₂.mem = s.mem := by rw [o₂.mem, o₁.mem, h.mem]
-    rw [m', mu, v₂, CheckEk.sbb_mask, h.edx, Decaps.mask]
+    have mu : u₂.mem = s.mem := by rw [o₂.mem, o₁.mem, mx]
+    rw [m', mu, v₂, CheckEk.sbb_mask, dx, Decaps.mask]
     congr 2
     have hl₁ : (bytesAt s.mem (Buf.addr s₀ a) a.len).length = a.len := bytesAt_length _ _ _
     have hl₂ : (bytesAt s.mem (Buf.addr s₀ b) a.len).length = a.len := bytesAt_length _ _ _
@@ -391,6 +431,6 @@ theorem cmpAnd_piece (hsc : Y.sc = vS) {a b : Buf} (hc : Y.okW (accB Y) = true) 
       rfl
   · simp only [List.mem_singleton] at hr
     subst hr
-    rw [h.ctx.esi, h'.ctx.esi, hq.sc hp]
+    rw [cx.esi, cx'.esi, hq.sc hp]
 
 end VG.Proof.MlDsa.X86.Verify

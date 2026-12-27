@@ -54,7 +54,7 @@ given, and not on the results of the samplers.
 namespace VG.Impl.MlDsa.X86.Verify
 
 open VG.X86
-open VG.Impl.MlKem.X86 (Buf ptrTo st8 copyW maskA hash2 leaf at_)
+open VG.Impl.MlKem.X86 (Buf ptrTo st8 copyW maskA hash2 leaf at_ ldsc)
 open VG.Impl.MlDsa.X86.KeyGen (Arg callP callPR seqR)
 open VG.Spec.MlDsa (Params bitlen q matrixKeyRows)
 
@@ -170,18 +170,21 @@ def ifOk (c : Prog isa) : Prog isa :=
 def ifNoKeys (c d : Prog isa) : Prog isa :=
   .seq (.block [.mov .eax (.mem (at_ .esi oKEYS)), .alu .test .eax (.reg .eax)]) (.ite .e c d)
 
-/-- The OR of the XORs of the bytes at `edi` and `ebp`, to `edx`. -/
+/-- The OR of the XORs of the bytes at `edi` and `esi`, to `edx`. -/
 def cmpBody : List Instr :=
-  [.movzx8 .eax (at_ .edi 0), .movzx8 .ebx (at_ .ebp 0), .alu .xor .eax (.reg .ebx), .alu .or .edx (.reg .eax),
-    .alu .add .edi (.imm 1), .alu .add .ebp (.imm 1), .alu .sub .ecx (.imm 1)]
+  [.movzx8 .eax (at_ .edi 0), .movzx8 .ebx (at_ .esi 0), .alu .xor .eax (.reg .ebx), .alu .or .edx (.reg .eax),
+    .alu .add .edi (.imm 1), .alu .add .esi (.imm 1), .alu .sub .ecx (.imm 1)]
 
 /-- The result ANDed with the equality of the `n` bytes at `a` and `b`, without a
 branch: `edx` is the OR of the XORs of their bytes, so 0 exactly when they
-are equal (`sub edx, 1` borrows then), and `eax` the mask `-borrow`. -/
+are equal (`sub edx, 1` borrows then), and `eax` the mask `-borrow`. The
+pointer into `b` is in `esi`, and `scratch` is loaded into it again after
+the loop. -/
 def cmpAnd (a b : Buf) (n : Nat) : Prog isa :=
-  .seq (.block (ptrTo vS .edi a ++ ptrTo vS .ebp b ++
+  .seq (.block (ptrTo vS .edi a ++ ptrTo vS .esi b ++
       ([.mov .ecx (.imm (BitVec.ofNat 32 n)), .mov .edx (.imm 0)] : List Instr)))
-    (.seq (.loop (.block cmpBody) .ne) (.block (([.alu .sub .edx (.imm 1), .alu .sbb .eax (.reg .eax)] : List Instr) ++ accAnd)))
+    (.seq (.loop (.block cmpBody) .ne) (.seq (.block (ldsc vS))
+      (.block (([.alu .sub .edx (.imm 1), .alu .sbb .eax (.reg .eax)] : List Instr) ++ accAnd))))
 
 /-! ## The pieces -/
 
