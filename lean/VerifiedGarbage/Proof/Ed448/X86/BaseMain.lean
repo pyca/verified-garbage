@@ -63,16 +63,16 @@ theorem num_digits (v : Nat) : ∀ n, num (fun k => v / 2 ^ (32 * k) % 2 ^ 32) n
 /-- The 704 words of the slots zeroed. -/
 theorem zeroSlots_ok {s : State} {base : Addr} (hs : Scr s base) :
     WP isa zeroSlots s fun t => (∀ j < 704, word t.mem base (64 + 4 * j) = 0) ∧
-      Outside base 64 2816 s.mem t.mem ∧ Keeps [.eax, .ebx, .ebp] s t := by
+      Outside base 64 2816 s.mem t.mem ∧ Keeps [.eax, .ebx, .edx] s t := by
   -- After `n` words.
   let inv : Nat → State → Prop := fun n t => Scr t base ∧
-    t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * (16 + n)) ∧ t.gpr .ebx = 0 ∧
+    t.gpr .edx = t.gpr .edi + BitVec.ofNat 32 (4 * (16 + n)) ∧ t.gpr .ebx = 0 ∧
     t.gpr .eax = BitVec.ofNat 32 (704 - n) ∧ (∀ j < n, word t.mem base (64 + 4 * j) = 0) ∧
-    Outside base 64 2816 s.mem t.mem ∧ Keeps [.eax, .ebx, .ebp] s t
+    Outside base 64 2816 s.mem t.mem ∧ Keeps [.eax, .ebx, .edx] s t
   unfold zeroSlots
   refine WP.seq (wp_mov rfl fun u₁ hu₁ => wp_alu (Or.inl rfl) rfl fun u₂ hu₂ _ => wp_mov rfl fun u₃ hu₃ =>
     wp_mov rfl fun u hu => WP.block_nil ?_)
-  have ku : Keeps [.eax, .ebx, .ebp] s u :=
+  have ku : Keeps [.eax, .ebx, .edx] s u :=
     (hu₁.rest (by decide)).trans ((hu₂.rest (by decide)).trans ((hu₃.rest (by decide)).trans (hu.rest (by decide))))
   have i₀ : inv 0 u := by
     refine ⟨hs.of_keeps ku (by decide), ?_, by rw [hu.other _ (by decide), hu₃.gpr], hu.gpr,
@@ -87,7 +87,7 @@ theorem zeroSlots_ok {s : State} {base : Addr} (hs : Scr s base) :
   refine wp_store (a := off base (64 + 4 * n)) (by rw [rowEa ts tp (by omega_arith)]; congr 1; omega_arith)
     (ts.write (by omega_arith)) fun v hv => ?_
   refine wp_alu (Or.inl rfl) rfl fun w hw _ => wp_alu (Or.inr (Or.inl rfl)) rfl fun x hx hz => WP.block_nil ?_
-  have kx : Keeps [.eax, .ebx, .ebp] t x :=
+  have kx : Keeps [.eax, .ebx, .edx] t x :=
     (hv.rest _).trans ((hw.rest (by decide)).trans (hx.rest (by decide)))
   have mx : x.mem = t.mem.writeW (off base (64 + 4 * n)) (0 : BitVec 32) := by
     rw [hx.mem, hw.mem, hv.mem, tb]
@@ -129,7 +129,7 @@ theorem zeroSlots_ok {s : State} {base : Addr} (hs : Scr s base) :
     simpa using h0
 
 theorem initStep_ok {s : State} {base : Addr} (hs : Scr s base)
-    (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * 16)) (v : Nat) {i k : Nat} (hi : i < 22) (hk : k < 14)
+    (hp : s.gpr .edx = s.gpr .edi + BitVec.ofNat 32 (4 * 16)) (v : Nat) {i k : Nat} (hi : i < 22) (hk : k < 14)
     (hz : limbs s.mem base (slot i) k = 0) :
     WP isa (.block (initStep v i k)) s fun t =>
       limbs t.mem base (slot i) k = initLimb v k ∧ Outside base (slot i + 4 * k) 4 s.mem t.mem ∧
@@ -142,7 +142,7 @@ theorem initStep_ok {s : State} {base : Addr} (hs : Scr s base)
   · refine wp_mov rfl fun u hu => ?_
     have hsu := hs.of_upd hu (by decide)
     refine wp_store (a := off base (slot i + 4 * k))
-      (by rw [rowEa hsu (by rw [hu.other .ebp (by decide), hu.other .edi (by decide)]; exact hp) (by omega_arith)]
+      (by rw [rowEa hsu (by rw [hu.other .edx (by decide), hu.other .edi (by decide)]; exact hp) (by omega_arith)]
           congr 1; simp only [slot]; omega_arith)
       (hsu.write (by omega_arith)) fun t ht => WP.block_nil ⟨?_, ?_, (hu.rest (by decide)).trans (ht.rest _)⟩
     · change (Proof.X448.X86.word t.mem base (slot i + 4 * k)).toNat = _
@@ -151,7 +151,7 @@ theorem initStep_ok {s : State} {base : Addr} (hs : Scr s base)
     · rw [ht.mem, hu.mem]; exact writeW_outside _ _ _ (by omega_arith)
 
 theorem initSlot_ok {s : State} {base : Addr} (hs : Scr s base)
-    (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * 16)) (v : Nat) {i : Nat}
+    (hp : s.gpr .edx = s.gpr .edi + BitVec.ofNat 32 (4 * 16)) (v : Nat) {i : Nat}
     (hi : i < 22) (hz : ∀ k < 14, limbs s.mem base (slot i) k = 0) :
     WP isa (.block (initSlot v i)) s fun t =>
       (∀ k < 14, limbs t.mem base (slot i) k = initLimb v k) ∧
@@ -179,18 +179,18 @@ theorem initSlot_ok {s : State} {base : Addr} (hs : Scr s base)
 theorem initSlots_ok {s : State} {base : Addr} (hs : Scr s base) (v : Nat → Nat) :
     WP isa (initSlots v) s fun t =>
       (∀ i < 22, ∀ k < 14, limbs t.mem base (slot i) k = initLimb (v i) k) ∧
-        Outside base 64 2816 s.mem t.mem ∧ Keeps [.eax, .ebx, .ebp] s t := by
+        Outside base 64 2816 s.mem t.mem ∧ Keeps [.eax, .ebx, .edx] s t := by
   unfold initSlots
   refine WP.seq (WP.mono (zeroSlots_ok hs) fun s₀ ⟨z₀, o₀, k₀⟩ => ?_)
   have hs₀ := hs.of_keeps k₀ (by decide)
   simp only [List.cons_append, List.nil_append]
   refine wp_mov rfl fun u₁ hu₁ => wp_alu (Or.inl rfl) rfl fun u hu _ => ?_
   have hsu := (hs₀.of_upd hu₁ (by decide)).of_upd hu (by decide)
-  have ku : Keeps [.eax, .ebx, .ebp] s u :=
+  have ku : Keeps [.eax, .ebx, .edx] s u :=
     k₀.trans ((hu₁.rest (by decide)).trans (hu.rest (by decide)))
-  have hpu : u.gpr .ebp = u.gpr .edi + BitVec.ofNat 32 (4 * 16) := by
+  have hpu : u.gpr .edx = u.gpr .edi + BitVec.ofNat 32 (4 * 16) := by
     rw [hu.gpr, hu.other .edi (by decide), hu₁.other .edi (by decide)]
-    change u₁.gpr .ebp + BitVec.ofNat 32 64 = _
+    change u₁.gpr .edx + BitVec.ofNat 32 64 = _
     rw [hu₁.gpr]
   have mu : u.mem = s₀.mem := by rw [hu.mem, hu₁.mem]
   let inv := fun n (t : State) => (∀ i < n, ∀ k < 14, limbs t.mem base (slot i) k = initLimb (v i) k) ∧
@@ -230,11 +230,11 @@ theorem baseBytes_ok {s : State} {base k : Addr} (hs : Scr s base)
     (hk : (s.gpr .esi).setWidth 64 = k) (hfit : (s.gpr .esi).toNat + 57 ≤ 2 ^ 32)
     (hr : ∀ i < 57, InRegions (s.rd ++ s.wr) (off k i) 1)
     (hd : ∀ i < 57, 8192 ≤ ofs base (off k i)) :
-    WP isa (bitsLoop BITS 57) s fun t =>
-      Keeps bitRegs s t ∧ Outside base BITS 456 s.mem t.mem ∧
+    WP isa (bitsLoop BITS 57 .ebx) s fun t =>
+      Keeps bitRegsB s t ∧ Outside base BITS 456 s.mem t.mem ∧
       ∀ j < 456, t.mem (off base (BITS + j)) =
         BitVec.ofNat 8 ((decodeLE (bytesAt s.mem k 57) >>> j) &&& 1) :=
-  WP.mono (bitsLoop_ok hs (by decide) (by decide) (by decide) hk hfit hr hd) fun t ⟨tk, tm, tb, _⟩ =>
+  WP.mono (bitsLoop_okB hs (by decide) (by decide) (by decide) hk hfit hr hd) fun t ⟨tk, tm, tb, _⟩ =>
     ⟨tk, tm, fun j hj => by rw [tb j hj, Proof.Ed448.scalar_bit _ _ hj]⟩
 
 end VG.Proof.Ed448.X86

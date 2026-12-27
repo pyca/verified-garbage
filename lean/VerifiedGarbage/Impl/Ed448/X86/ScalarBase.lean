@@ -20,7 +20,7 @@ functions `vg_gf448_r32_*` (their arguments in the 20 bytes of stack below
 the return address), the constant-time swap, the inversion, the full
 reduction of slot 1 and its output. Points are the
 specification's projective coordinates `(X : Y : Z)`. As in X448, `edi`
-holds the working space and `esi` the loop counter; the callee-saved
+holds the working space; the callee-saved
 registers are saved in the working space's first 16 bytes
 (`Impl/Ed448/X86/Scalar.lean`'s `save`).
 
@@ -99,32 +99,32 @@ def combVal (i : Nat) : Nat :=
 /-- Word `k` of the value `v`. -/
 def initLimb (v k : Nat) : Nat := v / 2 ^ (32 * k) % 2 ^ 32
 
-/-- Word `k` of slot `i`, whose value is `v`, through `ebp = edi + 64`, the address of slot 0,
+/-- Word `k` of slot `i`, whose value is `v`, through `edx = edi + 64`, the address of slot 0,
 if it is not zero (the slots are zeroed first). -/
 def initStep (v i k : Nat) : List Instr :=
   if initLimb v k = 0 then []
-  else [.mov .eax (.imm (BitVec.ofNat 32 (initLimb v k))), .store (at_ .ebp (128 * i + 4 * k)) .eax]
+  else [.mov .eax (.imm (BitVec.ofNat 32 (initLimb v k))), .store (at_ .edx (128 * i + 4 * k)) .eax]
 
 def initSlot (v i : Nat) : List Instr := (List.range 14).flatMap (initStep v i)
 
-/-- The 704 words of the slots zeroed, through `ebp` from `edi + 64` (`eax`
+/-- The 704 words of the slots zeroed, through `edx` from `edi + 64` (`eax`
 counts them down). -/
 def zeroSlots : Prog isa :=
-  .seq (.block [.mov .ebp (.reg .edi), .alu .add .ebp (.imm 64), .mov .ebx (.imm 0), .mov .eax (.imm 704)])
-    (.loop (.block [.store (at_ .ebp 0) .ebx, .alu .add .ebp (.imm 4), .alu .sub .eax (.imm 1)]) .ne)
+  .seq (.block [.mov .edx (.reg .edi), .alu .add .edx (.imm 64), .mov .ebx (.imm 0), .mov .eax (.imm 704)])
+    (.loop (.block [.store (at_ .edx 0) .ebx, .alu .add .edx (.imm 4), .alu .sub .eax (.imm 1)]) .ne)
 
-/-- Every slot `i` set to its initial value `v i`. The stores are through `ebp`, not
+/-- Every slot `i` set to its initial value `v i`. The stores are through `edx`, not
 `edi`: the taint analysis records public words it stores at known offsets of
 the working space, and the constants (the base point and `d`) would stay in
 that record through the whole ladder, slowing every check of a store. -/
 def initSlots (v : Nat → Nat) : Prog isa :=
-  .seq zeroSlots (.block ([.mov .ebp (.reg .edi), .alu .add .ebp (.imm 64)] ++
+  .seq zeroSlots (.block ([.mov .edx (.reg .edi), .alu .add .edx (.imm 64)] ++
     (List.range 22).flatMap fun i => initSlot (v i) i))
 
 /-! ## The scalar's bits -/
 
 /-- All 456 bits of the scalar (the argument at `[esp + 8]`), by `bitsLoop`. -/
-def baseBits : Prog isa := .seq (.block [.mov .esi (.mem (at_ .esp 8))]) (bitsLoop BITS 57)
+def baseBits : Prog isa := .seq (.block [.mov .esi (.mem (at_ .esp 8))]) (bitsLoop BITS 57 .ebx)
 
 /-- The bytes of bits `a` to 464 at `BITS`, zeroed: the comb reads 465. -/
 def zeroBits (a : Nat) : List Instr :=
@@ -183,16 +183,16 @@ def combConsts : List (String × List (BitVec 64)) := [(combSym, combWords)]
 def tblSetup : Prog isa :=
   .seq (.frame (.symPush .eax combSym) (.block []) (.pop .ecx 1)) (.block [st .eax TPTR])
 
-/-- The index of the entry, from the bits at `ebp` (comb `c`'s teeth, 31 bytes apart), into `ecx`:
+/-- The index of the entry, from the bits at `esi` (comb `c`'s teeth, 31 bytes apart), into `ecx`:
 bit `m` of it is 1 exactly when tooth `m < 4`'s bit is the top tooth's, whose bit is in `ebx`. -/
 def digitT : List Instr :=
-  [.movzx8 .ebx (at_ .ebp 124), .mov .ecx (.imm 0)] ++
+  [.movzx8 .ebx (at_ .esi 124), .mov .ecx (.imm 0)] ++
   [3, 2, 1, 0].flatMap fun m =>
-    [.alu .add .ecx (.reg .ecx), .movzx8 .eax (at_ .ebp (31 * m)), .alu .xor .eax (.reg .ebx),
+    [.alu .add .ecx (.reg .ecx), .movzx8 .eax (at_ .esi (31 * m)), .alu .xor .eax (.reg .ebx),
       .alu .xor .eax (.imm 1), .alu .add .ecx (.reg .eax)]
 
 /-- The index from the bits at `[BP]`. -/
-def digit : List Instr := ld .ebp BP :: digitT
+def digit : List Instr := ld .esi BP :: digitT
 
 /-- The accumulator of chunk `i` of a coordinate (words `4 i … 4 i + 3`): `xmm0`–`xmm3`. -/
 def accX : Nat → XReg
@@ -204,46 +204,46 @@ def accX : Nat → XReg
 /-- The accumulators zeroed. -/
 def accZero : List Instr := (List.range 4).map fun i => .xop (.bin .pxor (accX i) (accX i))
 
-/-- Chunk `i` of the coordinate at `ebp + c`, under the mask in `xmm7`, ORed into its accumulator:
+/-- Chunk `i` of the coordinate at `esi + c`, under the mask in `xmm7`, ORed into its accumulator:
 16 bytes, or the last 8 (`i = 3`). -/
 def selChunk (c i : Nat) : List Instr :=
-  [if i < 3 then .movdquLoad .xmm4 (at_ .ebp (c + 16 * i)) else .movqLoad .xmm4 (at_ .ebp (c + 48)),
+  [if i < 3 then .movdquLoad .xmm4 (at_ .esi (c + 16 * i)) else .movqLoad .xmm4 (at_ .esi (c + 48)),
     .xop (.bin .pand .xmm4 .xmm7), .xop (.bin .por (accX i) .xmm4)]
 
-/-- The index plus one in `ecx`, 16 in `edx` and the last entry's address in `ebp`, the accumulators
+/-- The index plus one in `ecx`, 16 in `edx` and the last entry's address in `esi`, the accumulators
 zeroed. -/
 def scanInit : List Instr :=
-  accZero ++ [.alu .add .ecx (.imm 1), .mov .edx (.imm 16), .alu .add .ebp (.imm (15 * 56))]
+  accZero ++ [.alu .add .ecx (.imm 1), .mov .edx (.imm 16), .alu .add .esi (.imm (15 * 56))]
 
-/-- Coordinate `c` (0 for `x`, 896 for `y`) of entry `edx - 1`, at `ebp`, ORed into the accumulators
-if it is the index's entry (the mask in `xmm7`); `ebp` and `edx` moved to the entry before it. ZF
+/-- Coordinate `c` (0 for `x`, 896 for `y`) of entry `edx - 1`, at `esi`, ORed into the accumulators
+if it is the index's entry (the mask in `xmm7`); `esi` and `edx` moved to the entry before it. ZF
 is set after entry 0. -/
 def scanStep (c : Nat) : List Instr :=
   selMask ++ [.xop (.movd .xmm7 .ebx), .xop (.pshufd .xmm7 .xmm7 0)] ++ (List.range 4).flatMap (selChunk c) ++
-    [.alu .sub .ebp (.imm 56), .alu .sub .edx (.imm 1)]
+    [.alu .sub .esi (.imm 56), .alu .sub .edx (.imm 1)]
 
 /-- The accumulators into the slot at `o`. -/
 def accStore (o : Nat) : List Instr :=
   [.movdquStore (sc o) .xmm0, .movdquStore (sc (o + 16)) .xmm1, .movdquStore (sc (o + 32)) .xmm2,
     .movqStore (sc (o + 48)) .xmm3]
 
-/-- `x` into slot 8, the accumulators zeroed, and `edx` and `ebp` back at entry 15. -/
+/-- `x` into slot 8, the accumulators zeroed, and `edx` and `esi` back at entry 15. -/
 def scanMid : List Instr :=
-  accStore (slot 8) ++ accZero ++ [.mov .edx (.imm 16), .alu .add .ebp (.imm (16 * 56))]
+  accStore (slot 8) ++ accZero ++ [.mov .edx (.imm 16), .alu .add .esi (.imm (16 * 56))]
 
-/-- The entry of index `ecx` of the table at `ebp` into slots 8 and 9, every entry read, from entry
+/-- The entry of index `ecx` of the table at `esi` into slots 8 and 9, every entry read, from entry
 15 down to 0: its `x` in a loop over the entries, then its `y`, each in SSE2 accumulators. -/
 def scan : Prog isa :=
   .seq (.block scanInit) <| .seq (.loop (.block (scanStep 0)) .ne) <| .seq (.block scanMid) <|
     .seq (.loop (.block (scanStep 896)) .ne) (.block (accStore (slot 9)))
 
-/-- The entry's `x` negated if the top tooth's bit (at `ebp + 124`) is 0 (`ebx` = the bit less 1), by
+/-- The entry's `x` negated if the top tooth's bit (at `esi + 124`) is 0 (`ebx` = the bit less 1), by
 swapping slots 8 and 12, which holds `-x` (slot 21 is zero). -/
 def negateT : List Instr :=
-  [.movzx8 .ebx (at_ .ebp 124), .alu .sub .ebx (.imm 1)] ++ Impl.X448.X86.cswap (slot 8) (slot 12)
+  [.movzx8 .ebx (at_ .esi 124), .alu .sub .ebx (.imm 1)] ++ Impl.X448.X86.cswap (slot 8) (slot 12)
 
 /-- The negation, from the bits at `[BP]`. -/
-def negate : List Instr := [ld .ebp BP] ++ negateT
+def negate : List Instr := [ld .esi BP] ++ negateT
 
 /-- `(X : Y : Z) + (x, y)` (RFC 8032 §5.2.4, for `Z₂ = 1` and `d = -39081`) into slots `x`, `y` and
 `z`, for `(X : Y : Z)` there and `(x, y)` in slots 8 and 9, with the temporaries 12–18. -/
@@ -258,22 +258,23 @@ def addAff (x y z : Nat) : List Op := [
 /-- The signed entry of the comb at `[BP]` and `[TP]` added to the accumulator (slots 0–2): `select`,
 the negation and the addition, the pointers' loads blocks of their own. -/
 def combAdd : Prog isa :=
-  .seq (.block [ld .ebp BP]) <| .seq (.block digitT) <| .seq (.block [ld .ebp TP]) <| .seq scan <|
-  .seq (ops [.sub (slot 12) (slot 21) (slot 8)]) <| .seq (.block [ld .ebp BP]) <| .seq (.block negateT) <|
+  .seq (.block [ld .esi BP]) <| .seq (.block digitT) <| .seq (.block [ld .esi TP]) <| .seq scan <|
+  .seq (ops [.sub (slot 12) (slot 21) (slot 8)]) <| .seq (.block [ld .esi BP]) <| .seq (.block negateT) <|
     ops (addAff 0 1 2)
 
-/-- Comb `c = esi - 1`'s signed entry of the column added to the accumulator (slots 0–2), and `BP`,
-`TP` and `esi` moved to comb `c - 1`. ZF is clear while another comb follows. -/
+/-- Comb `c`'s signed entry of the column added to the accumulator (slots 0–2), and `BP` and `TP`
+moved to comb `c - 1`. ZF is clear while another comb follows: it is set by `[TP] - [TPTR] + 1792`,
+which is `1792 c`. -/
 def combStep : Prog isa :=
   .seq combAdd
     (.block [ld .eax BP, .alu .sub .eax (.imm 155), st .eax BP, ld .eax TP, .alu .sub .eax (.imm 1792),
-      st .eax TP, .alu .sub .esi (.imm 1)])
+      st .eax TP, .alu .sub .eax (.mem (sc TPTR)), .alu .add .eax (.imm 1792)])
 
 /-- A column: the 3 combs' signed entries, from comb 2 down to 0, from the bits at `[JB]` and the
 tables at `[TPTR]`. -/
 def combColumn : Prog isa :=
   .seq (.block [ld .eax JB, .alu .add .eax (.imm 310), st .eax BP, ld .eax TPTR, .alu .add .eax (.imm 3584),
-    st .eax TP, .mov .esi (.imm 3)]) (.loop combStep .ne)
+    st .eax TP]) (.loop combStep .ne)
 
 /-- The 31 columns, from 30 down to 0, a doubling between two. -/
 def combRounds : Prog isa :=

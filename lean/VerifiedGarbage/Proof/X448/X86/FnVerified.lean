@@ -77,10 +77,10 @@ abbrev Slot16 (o : Nat) : Prop := o + 112 ≤ ACC
 
 abbrev accw (m : Mem) (base : Addr) (k : Nat) : Nat := limbs m base ACC k
 
-theorem rowEa {s : State} {base : Addr} (hs : Scr s base) {i d : Nat}
-    (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hd : 4 * i + d < 8192) :
-    s.ea (at_ .ebp d) = off base (4 * i + d) := by
-  change ((s.gpr .ebp + BitVec.ofNat 32 d).setWidth 64) = _
+theorem rowEa {s : State} {base : Addr} (hs : Scr s base) {i d : Nat} {r : Reg}
+    (hp : s.gpr r = s.gpr .edi + BitVec.ofNat 32 (4 * i)) (hd : 4 * i + d < 8192) :
+    s.ea (at_ r d) = off base (4 * i + d) := by
+  change ((s.gpr r + BitVec.ofNat 32 d).setWidth 64) = _
   rw [hp, Offset.add_add]
   exact hs.ea hd
 
