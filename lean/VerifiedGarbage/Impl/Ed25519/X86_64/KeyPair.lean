@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ed25519.X86_64.PublicKey
-public import VerifiedGarbage.Impl.Frame.X86_64
+public import VerifiedGarbage.Impl.X25519.X86_64.Record
 
 /-!
 # Ed25519 key-pair derivation on x86-64
@@ -51,8 +51,9 @@ open VG.Impl.Scrub.X86_64 (scrubAll)
 /-- `vg_ed25519_key_pair`, calling the digest `dg` and the public key `pk`, its vector registers cleared at the level `lv`, as emitted: its code, then its cleanup. -/
 def keyPair.body (lv : VG.Impl.Scrub.X86_64.VecLevel) (dn : String) (dg : Prog isa) (pn : String) (pk : Prog isa) : Prog isa := scrubAll lv 0 1632 (_root_.VG.Impl.Ed25519.X86_64.KeyPair.keyPair dn dg pn pk)
 
-/-- `keyPair.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+/-- `keyPair.body` in a frame with a record (`Impl.Frame.X86_64.framed`), the functions
+X25519 calls too saving theirs (`Impl.X25519.X86_64.record`). -/
 def keyPair (lv : VG.Impl.Scrub.X86_64.VecLevel) (dn : String) (dg : Prog isa) (pn : String) (pk : Prog isa) : Prog isa :=
-  Impl.Frame.X86_64.framed (keyPair.body lv dn dg pn pk)
+  Impl.Frame.X86_64.framed (Impl.X25519.X86_64.record 2 (keyPair.body lv dn dg pn pk))
 
 end VG.Impl.Ed25519.X86_64.KeyPair.Fn
