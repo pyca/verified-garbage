@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.X448.AArch64.Fast.Lit
+meta import VerifiedGarbage.Proof.X448.AArch64.Fast.Lit
 import VerifiedGarbage.Proof.Ed448.AArch64.Point56.Call
 public import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
 import VerifiedGarbage.Proof.Framework.KernelRfl

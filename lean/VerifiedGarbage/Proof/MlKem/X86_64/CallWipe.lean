@@ -596,11 +596,11 @@ theorem wipedTail6 (w len : Nat) (P : Post6) : ∀ vs m m' x, vs.length = 6 →
   obtain ⟨a, b, c, d, e, f, rfl⟩ := vs6 hl
   exact ⟨h.1, .of_prefix hz h.2⟩
 
-theorem wiped1024_le (c : Callee4) : wiped1024 c ≤ 49152 := by unfold wiped1024; split <;> decide
+theorem wiped1024_le (c : Callee4) : wiped1024 c ≤ 36352 := by unfold wiped1024; split <;> decide
 
-theorem wipedDec1024_le (c : Callee4) : wipedDec1024 c ≤ 49152 := by unfold wipedDec1024; split <;> decide
+theorem wipedDec1024_le (c : Callee4) : wipedDec1024 c ≤ 36352 := by unfold wipedDec1024; split <;> decide
 
-theorem wipedEnc1024_le (c : Callee4) : wipedEnc1024 c ≤ 49152 := by unfold wipedEnc1024; split <;> decide
+theorem wipedEnc1024_le (c : Callee4) : wipedEnc1024 c ≤ 36352 := by unfold wipedEnc1024; split <;> decide
 
 /-! ### ML-KEM-768: what it writes of `scratch` -/
 
@@ -676,11 +676,11 @@ theorem decaps_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State
       (xdLe_spec (by ek16_xd v c b hS hB kpke768)) (decapsImp768.pre s hs) he h1
       (by simp only [Elem.size] at h2; exact h2)
 
-theorem wipedEnc768_le (c : Callee4) : wipedEnc768 c ≤ 32768 := by unfold wipedEnc768; split <;> decide
+theorem wipedEnc768_le (c : Callee4) : wipedEnc768 c ≤ 26624 := by unfold wipedEnc768; split <;> decide
 
 theorem encaps_tail (v : Sample4Impl) :
     Verified X86_64.target (encaps v.callee) (Spec.MlKem.encapsSig.contract abi
-      (post := tail5 (wipedEnc768 v.callee) 32768 (Scrubbed.encapsPost abi.ptrBits)) (writeArgs := true)
+      (post := tail5 (wipedEnc768 v.callee) 26624 (Scrubbed.encapsPost abi.ptrBits)) (writeArgs := true)
       (stack := 32) (leak := some fun ek _msg _key _ct _scratch m =>
         Spec.MlKem.leakRho (Spec.MlKem.ekRho Spec.MlKem.mlKem768 (Spec.Sha3.bytesAt m ek 1184)))) :=
   Verified.tail_of_written (encaps_verified v) (by decide)
@@ -695,7 +695,7 @@ theorem encaps_tail (v : Sample4Impl) :
 
 theorem keyGen1024_tail (v : Sample4Impl) :
     Verified X86_64.target (keyGen1024 v.callee) (Proof.MlKem1024.keyGenSig.contract abi
-      (post := tail4 (wiped1024 v.callee) 49152 (Scrubbed.keyGen1024Post abi.ptrBits)) (writeArgs := true)
+      (post := tail4 (wiped1024 v.callee) 36352 (Scrubbed.keyGen1024Post abi.ptrBits)) (writeArgs := true)
       (stack := 32) (leak := some fun seed _ek _dk _scratch m =>
         Spec.MlKem.leakRho (Spec.MlKem.keyGenRho Spec.MlKem.mlKem1024 (Spec.Sha3.bytesAt m seed 32)))) :=
   Verified.tail_of_written (Proof.MlKem1024.X86_64.keyGen1024_verified v) (by decide)
@@ -709,7 +709,7 @@ theorem encapsH1024_tail (v : Sample4Impl) :
     Verified X86_64.target (encapsH1024 v.callee) (Spec.MlKem1024.encapsHSig.contract abi
       (pre := fun ek h _msg _key _ct _scratch m =>
         Spec.Sha3.bytesAt m h 32 = Spec.MlKem.H (Spec.Sha3.bytesAt m ek 1568))
-      (post := tail6 (wiped1024 v.callee) 49152 (Scrubbed.encapsH1024Post abi.ptrBits)) (writeArgs := true)
+      (post := tail6 (wiped1024 v.callee) 36352 (Scrubbed.encapsH1024Post abi.ptrBits)) (writeArgs := true)
       (stack := 32) (leak := some fun ek _h _msg _key _ct _scratch m =>
         Spec.MlKem.leakRho (Spec.MlKem.ekRho Spec.MlKem.mlKem1024 (Spec.Sha3.bytesAt m ek 1568)))) :=
   Verified.tail_of_written (Proof.MlKem1024.X86_64.encapsH1024_verified v) (by decide)
@@ -722,7 +722,7 @@ theorem encapsH1024_tail (v : Sample4Impl) :
 
 theorem encaps1024_tail (v : Sample4Impl) :
     Verified X86_64.target (encaps1024 v.callee) (Spec.MlKem1024.encapsSig.contract abi
-      (post := tail5 (wipedEnc1024 v.callee) 49152 (Scrubbed.encaps1024Post abi.ptrBits)) (writeArgs := true)
+      (post := tail5 (wipedEnc1024 v.callee) 36352 (Scrubbed.encaps1024Post abi.ptrBits)) (writeArgs := true)
       (stack := 32) (leak := some fun ek _msg _key _ct _scratch m =>
         Spec.MlKem.leakRho (Spec.MlKem.ekRho Spec.MlKem.mlKem1024 (Spec.Sha3.bytesAt m ek 1568)))) :=
   Verified.tail_of_written (Proof.MlKem1024.X86_64.encaps1024_verified v) (by decide)
@@ -735,7 +735,7 @@ theorem encaps1024_tail (v : Sample4Impl) :
 
 theorem decaps1024_tail (v : Sample4Impl) :
     Verified X86_64.target (decaps1024 v.callee) (Proof.MlKem1024.decapsSig.contract abi
-      (post := tail4 (wipedDec1024 v.callee) 49152 (Scrubbed.decaps1024Post abi.ptrBits)) (writeArgs := true)
+      (post := tail4 (wipedDec1024 v.callee) 36352 (Scrubbed.decaps1024Post abi.ptrBits)) (writeArgs := true)
       (stack := 32) (leak := some fun dk _ct _key _scratch m =>
         Spec.MlKem.leakRho (Spec.MlKem.dkRho Spec.MlKem.mlKem1024 (Spec.Sha3.bytesAt m dk 3168)))) :=
   Verified.tail_of_written (Proof.MlKem1024.X86_64.decaps1024_verified v) (by decide)
@@ -788,10 +788,10 @@ theorem encapsHW_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImp
         ← bytesAt_agree0 (hb.2.2.2.2.1 (pw_disj hpw (i := 4) (j := 5) (by decide) (Nat.lt_succ_self _) rfl)) (by decide) (n := 1088) (by decide)]
       exact h)
     (Scrubbed.encapsH_wiped _)
-    ⟨encapsHSat 1184 1088 32768, by
+    ⟨encapsHSat 1184 1088 26624, by
       sig_pre [Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, X86_64.abi, VG.X86_64.argRegs]
       sig_and_intros
-      all_goals first | exact encapsHSat_h (ekLen := 1184) (ctLen := 1088) (scr := 32768) (by decide) | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
+      all_goals first | exact encapsHSat_h (ekLen := 1184) (ctLen := 1088) (scr := 26624) (by decide) | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, e, f, rfl⟩ := vs6 hlen
@@ -836,7 +836,7 @@ theorem encapsW_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl
           ← bytesAt_agree0 (hb.2.2.2.1 (pw_disj hpw (i := 3) (j := 4) (by decide) (Nat.lt_succ_self _) rfl)) (by decide) (n := 1088) (by decide)]
         exact h))
     (wipedTail5 _ _ _)
-    ⟨encapsSat 1184 1088 32768, by
+    ⟨encapsSat 1184 1088 26624, by
       sig_pre [Spec.MlKem.encapsSig, X86_64.abi, VG.X86_64.argRegs]
       sig_and_intros
       all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
@@ -941,10 +941,10 @@ theorem encapsH1024W_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.Zeroiz
           ← bytesAt_agree0 (hb.2.2.2.2.1 (pw_disj hpw (i := 4) (j := 5) (by decide) (Nat.lt_succ_self _) rfl)) (by decide) (n := 1568) (by decide)]
         exact h))
     (wipedTail6 _ _ _)
-    ⟨encapsHSat 1568 1568 49152, by
+    ⟨encapsHSat 1568 1568 36352, by
       sig_pre [Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, X86_64.abi, VG.X86_64.argRegs]
       sig_and_intros
-      all_goals first | exact encapsHSat_h (ekLen := 1568) (ctLen := 1568) (scr := 49152) (by decide) | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
+      all_goals first | exact encapsHSat_h (ekLen := 1568) (ctLen := 1568) (scr := 36352) (by decide) | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩
     (by
       intro vs m₁ m₂ hlen hb
       obtain ⟨a, b, c, d, e, f, rfl⟩ := vs6 hlen
@@ -989,7 +989,7 @@ theorem encaps1024W_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.Zeroize
           ← bytesAt_agree0 (hb.2.2.2.1 (pw_disj hpw (i := 3) (j := 4) (by decide) (Nat.lt_succ_self _) rfl)) (by decide) (n := 1568) (by decide)]
         exact h))
     (wipedTail5 _ _ _)
-    ⟨encapsSat 1568 1568 49152, by
+    ⟨encapsSat 1568 1568 36352, by
       sig_pre [Spec.MlKem1024.encapsSig, X86_64.abi, VG.X86_64.argRegs]
       sig_and_intros
       all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide)⟩

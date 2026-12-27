@@ -1688,7 +1688,7 @@ def satState : State where
   sp := 0x8000
   mem _ := 0
   rd := [⟨0x1000, 2400⟩, ⟨0x2000, 1088⟩]
-  wr := [⟨0x3000, 32⟩, ⟨0x10000, 32768⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x10000, 26624⟩]
 
 theorem verified :
     Verified RISCV64.target Impl.MlKem.RISCV64.decaps (Proof.MlKem.Scrubbed.decapsBodyContract RISCV64.abi 1168) := by

@@ -1432,7 +1432,7 @@ def satState : State where
   sp := 0x8000
   mem _ := 0
   rd := [⟨0x1000, 64⟩]
-  wr := [⟨0x2000, 1184⟩, ⟨0x3000, 2400⟩, ⟨0x10000, 32768⟩]
+  wr := [⟨0x2000, 1184⟩, ⟨0x3000, 2400⟩, ⟨0x10000, 26624⟩]
 
 theorem verified :
     Verified RISCV64.target Impl.MlKem.RISCV64.keygen (Proof.MlKem.Scrubbed.keyGenBodyContract RISCV64.abi 1168) := by
@@ -1507,7 +1507,7 @@ def satState : State where
   sp := 0x8000
   mem _ := 0
   rd := [⟨0x1000, 64⟩]
-  wr := [⟨0x2000, 1568⟩, ⟨0x3000, 3168⟩, ⟨0x10000, 49152⟩]
+  wr := [⟨0x2000, 1568⟩, ⟨0x3000, 3168⟩, ⟨0x10000, 36352⟩]
 
 theorem verified :
     Verified RISCV64.target Impl.MlKem1024.RISCV64.keygen1024 (Proof.MlKem.Scrubbed.keyGen1024BodyContract RISCV64.abi 1168) := by
@@ -1589,7 +1589,7 @@ def satState : State where
   sp := 0x8000
   mem _ := 0
   rd := [⟨0x1000, 1568⟩, ⟨0x2000, 32⟩]
-  wr := [⟨0x3000, 32⟩, ⟨0x4000, 1568⟩, ⟨0x10000, 49152⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x4000, 1568⟩, ⟨0x10000, 36352⟩]
 
 theorem verified :
     Verified RISCV64.target Impl.MlKem1024.RISCV64.encaps1024 (Proof.MlKem.Scrubbed.encaps1024BodyContract RISCV64.abi 1168) := by
@@ -1662,7 +1662,7 @@ theorem verifiedH :
       unfold leakRho at hl
       exact (List.map_inj_right (fun x y (e : x.toNat = y.toNat) => BitVec.eq_of_toNat_eq e)).mp hl
     exact (all_ctH ⟨hq₁, hq₂, hsp, g3, g4, g5, g6, g7, g8, hr⟩ s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
-  · refine ⟨VG.Proof.MlKem.RISCV64.Encaps.satStateH 1568 1568 49152, ?_⟩
+  · refine ⟨VG.Proof.MlKem.RISCV64.Encaps.satStateH 1568 1568 36352, ?_⟩
     sig_apply_check
     · decide +kernel
     · sig_reduce [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, RISCV64.abi,
@@ -1729,7 +1729,7 @@ def satState : State where
   sp := 0x8000
   mem _ := 0
   rd := [⟨0x1000, 3168⟩, ⟨0x2000, 1568⟩]
-  wr := [⟨0x3000, 32⟩, ⟨0x10000, 49152⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x10000, 36352⟩]
 
 theorem verified :
     Verified RISCV64.target Impl.MlKem1024.RISCV64.decaps1024 (Proof.MlKem.Scrubbed.decaps1024BodyContract RISCV64.abi 1168) := by
@@ -1822,7 +1822,7 @@ theorem pw_disj {l : List (Region × Bool)} (h : l.Pairwise (fun a b => (a.2 || 
 theorem keyGen_wipe {body : Prog isa} {st : Nat}
     (h : Verified target body (Proof.MlKem.Scrubbed.keyGenBodyContract abi st)) (hd : sdepth body ≤ st)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenBodyContract abi (st + 32)).pre s) :
-    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a3 32768 "vg_mlkem768_keygen" body) (Scrubbed.keyGenContract abi (st + 32)) :=
+    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a3 26624 "vg_mlkem768_keygen" body) (Scrubbed.keyGenContract abi (st + 32)) :=
   Verified.callWipe' (ps₁ := Proof.MlKem.keyGenSig.params.dropLast) (ps₂ := []) (i := 3) h Proof.Zeroize.RISCV64.verified (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide) hd zeroize_sdepth (Nat.zero_le _)
     (by
@@ -1868,7 +1868,7 @@ theorem keyGen_wipe {body : Prog isa} {st : Nat}
 theorem encapsH_wipe {body : Prog isa} {st : Nat}
     (h : Verified target body (Proof.MlKem.Scrubbed.encapsHBodyContract abi st)) (hd : sdepth body ≤ st)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract abi (st + 32)).pre s) :
-    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a5 32768 "vg_mlkem768_encaps_h" body) (Scrubbed.encapsHContract abi (st + 32)) :=
+    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a5 26624 "vg_mlkem768_encaps_h" body) (Scrubbed.encapsHContract abi (st + 32)) :=
   Verified.callWipe' (ps₁ := Spec.MlKem.encapsHSig.params.dropLast) (ps₂ := []) (i := 5) h Proof.Zeroize.RISCV64.verified (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide) hd zeroize_sdepth (Nat.zero_le _)
     (by
@@ -1921,7 +1921,7 @@ theorem encapsH_wipe {body : Prog isa} {st : Nat}
 theorem encaps_wipe {body : Prog isa} {st : Nat}
     (h : Verified target body (Proof.MlKem.Scrubbed.encapsBodyContract abi st)) (hd : sdepth body ≤ st)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsBodyContract abi (st + 32)).pre s) :
-    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a4 32768 "vg_mlkem768_encaps" body) (Scrubbed.encapsContract abi (st + 32)) :=
+    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a4 26624 "vg_mlkem768_encaps" body) (Scrubbed.encapsContract abi (st + 32)) :=
   Verified.callWipe' (ps₁ := Spec.MlKem.encapsSig.params.dropLast) (ps₂ := []) (i := 4) h Proof.Zeroize.RISCV64.verified (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide) hd zeroize_sdepth (Nat.zero_le _)
     (by
@@ -1966,7 +1966,7 @@ theorem encaps_wipe {body : Prog isa} {st : Nat}
 theorem decaps_wipe {body : Prog isa} {st : Nat}
     (h : Verified target body (Proof.MlKem.Scrubbed.decapsBodyContract abi st)) (hd : sdepth body ≤ st)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.decapsBodyContract abi (st + 32)).pre s) :
-    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a3 32768 "vg_mlkem768_decaps" body) (Scrubbed.decapsContract abi (st + 32)) :=
+    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a3 26624 "vg_mlkem768_decaps" body) (Scrubbed.decapsContract abi (st + 32)) :=
   Verified.callWipe' (ps₁ := Proof.MlKem.decapsSig.params.dropLast) (ps₂ := []) (i := 3) h Proof.Zeroize.RISCV64.verified (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide) hd zeroize_sdepth (Nat.zero_le _)
     (by
@@ -2009,7 +2009,7 @@ theorem decaps_wipe {body : Prog isa} {st : Nat}
 theorem keyGen1024_wipe {body : Prog isa} {st : Nat}
     (h : Verified target body (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi st)) (hd : sdepth body ≤ st)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi (st + 32)).pre s) :
-    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a3 49152 "vg_mlkem1024_keygen" body) (Scrubbed.keyGen1024Contract abi (st + 32)) :=
+    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a3 36352 "vg_mlkem1024_keygen" body) (Scrubbed.keyGen1024Contract abi (st + 32)) :=
   Verified.callWipe' (ps₁ := Proof.MlKem1024.keyGenSig.params.dropLast) (ps₂ := []) (i := 3) h Proof.Zeroize.RISCV64.verified (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide) hd zeroize_sdepth (Nat.zero_le _)
     (by
@@ -2055,7 +2055,7 @@ theorem keyGen1024_wipe {body : Prog isa} {st : Nat}
 theorem encapsH1024_wipe {body : Prog isa} {st : Nat}
     (h : Verified target body (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi st)) (hd : sdepth body ≤ st)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi (st + 32)).pre s) :
-    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a5 49152 "vg_mlkem1024_encaps_h" body) (Scrubbed.encapsH1024Contract abi (st + 32)) :=
+    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a5 36352 "vg_mlkem1024_encaps_h" body) (Scrubbed.encapsH1024Contract abi (st + 32)) :=
   Verified.callWipe' (ps₁ := Spec.MlKem1024.encapsHSig.params.dropLast) (ps₂ := []) (i := 5) h Proof.Zeroize.RISCV64.verified (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide) hd zeroize_sdepth (Nat.zero_le _)
     (by
@@ -2108,7 +2108,7 @@ theorem encapsH1024_wipe {body : Prog isa} {st : Nat}
 theorem encaps1024_wipe {body : Prog isa} {st : Nat}
     (h : Verified target body (Proof.MlKem.Scrubbed.encaps1024BodyContract abi st)) (hd : sdepth body ≤ st)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract abi (st + 32)).pre s) :
-    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a4 49152 "vg_mlkem1024_encaps" body) (Scrubbed.encaps1024Contract abi (st + 32)) :=
+    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a4 36352 "vg_mlkem1024_encaps" body) (Scrubbed.encaps1024Contract abi (st + 32)) :=
   Verified.callWipe' (ps₁ := Spec.MlKem1024.encapsSig.params.dropLast) (ps₂ := []) (i := 4) h Proof.Zeroize.RISCV64.verified (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide) hd zeroize_sdepth (Nat.zero_le _)
     (by
@@ -2153,7 +2153,7 @@ theorem encaps1024_wipe {body : Prog isa} {st : Nat}
 theorem decaps1024_wipe {body : Prog isa} {st : Nat}
     (h : Verified target body (Proof.MlKem.Scrubbed.decaps1024BodyContract abi st)) (hd : sdepth body ≤ st)
     (hsat : ∃ s, (Proof.MlKem.Scrubbed.decaps1024BodyContract abi (st + 32)).pre s) :
-    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a3 49152 "vg_mlkem1024_decaps" body) (Scrubbed.decaps1024Contract abi (st + 32)) :=
+    Verified target (Impl.MlKem.RISCV64.Wipe.wiped .a3 36352 "vg_mlkem1024_decaps" body) (Scrubbed.decaps1024Contract abi (st + 32)) :=
   Verified.callWipe' (ps₁ := Proof.MlKem1024.decapsSig.params.dropLast) (ps₂ := []) (i := 3) h Proof.Zeroize.RISCV64.verified (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide) hd zeroize_sdepth (Nat.zero_le _)
     (by
@@ -2226,7 +2226,7 @@ theorem encaps_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsBodyContract abi 1200).p
   wipe_sat [Proof.MlKem.Scrubbed.encapsBodyContract, Spec.MlKem.encapsSig, RISCV64.abi, RISCV64.argRegs]
 
 theorem encapsH_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract abi 1200).pre s := by
-  refine ⟨Proof.MlKem.RISCV64.Encaps.satStateH 1184 1088 32768, ?_⟩
+  refine ⟨Proof.MlKem.RISCV64.Encaps.satStateH 1184 1088 26624, ?_⟩
   wipe_sat [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, RISCV64.abi,
     RISCV64.argRegs]
 
@@ -2243,7 +2243,7 @@ theorem encaps1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract abi
   wipe_sat [Proof.MlKem.Scrubbed.encaps1024BodyContract, Spec.MlKem1024.encapsSig, RISCV64.abi, RISCV64.argRegs]
 
 theorem encapsH1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi 1200).pre s := by
-  refine ⟨Proof.MlKem.RISCV64.Encaps.satStateH 1568 1568 49152, ?_⟩
+  refine ⟨Proof.MlKem.RISCV64.Encaps.satStateH 1568 1568 36352, ?_⟩
   wipe_sat [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, RISCV64.abi,
     RISCV64.argRegs]
 

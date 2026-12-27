@@ -94,39 +94,11 @@ def halfKind : Kind := ⟨false, true, true, false⟩
 /-- All steps are half-delta divsteps. -/
 def halfDelta : Rule := fun _ => halfKind
 
-/-- The same map with `δ` starting at `1` (Bernstein and Yang), with `y = δ - 1`. -/
-def oneKind : Kind := ⟨false, true, true, true⟩
-
-/-- All steps are the original divsteps. -/
-def oneDelta : Rule := fun _ => oneKind
-
-/-- A step whose sign is public: `g` odd always becomes `(g ± f)/2` with the given sign, exchange or not. -/
-def publicKind (add inc : Bool) : Kind := ⟨add, add, inc, false⟩
-
-/-- The rule of period three with public signs `-, -, +` and increments `0, 1, 1`.  It needs about 15%
-more steps than the half-delta rule, but a step has fewer instructions and a shorter dependency chain. -/
-def periodThree : Rule := fun k =>
-  match k % 3 with
-  | 0 => publicKind false false
-  | 1 => publicKind false true
-  | _ => publicKind true true
-
-/-- A rule of period 50 for passes of 50 steps: sixteen periods of `periodThree`, then `(-, 0)` and `(+, 1)`. -/
-def periodFifty : Rule := fun k =>
-  if k % 50 = 49 then publicKind true true else periodThree (k % 50)
-
-/-- Always subtract, always increment: the cheapest step, and a slow rule. -/
-def alwaysSubtract : Rule := fun _ => publicKind false true
-
 /-! ## The textbook forms, for comparison with the literature -/
 
 /-- The divstep of Bernstein and Yang on `(δ, f, g)` with an integer `δ`. -/
 def divstep (δ f g : Int) : Int × Int × Int :=
   if 0 < δ ∧ g % 2 = 1 then (1 - δ, g, (g - f) / 2) else (1 + δ, f, (g + g % 2 * f) / 2)
-
-/-- The same map on `(2δ, f, g)`, which also covers half-integer `δ`. -/
-def divstepDoubled (d f g : Int) : Int × Int × Int :=
-  if 0 < d ∧ g % 2 = 1 then (2 - d, g, (g - f) / 2) else (2 + d, f, (g + g % 2 * f) / 2)
 
 end VG.Proof.Divstep52
 
@@ -171,71 +143,13 @@ theorem run_odd (r : Rule) (s : State) (hf : s.f % 2 = 1) (n : Nat) : (run r s n
   | zero => exact hf
   | succ n ih => exact step_odd _ _ ih
 
-private theorem gcd_half (f g : Int) (hf : f % 2 = 1) : Int.gcd f (2 * g) = Int.gcd f g := by
-  have h2 : Int.gcd f 2 = 1 := by
-    have : f = 1 + 2 * (f / 2) := by omega
-    rw [this, Int.gcd_comm, Int.gcd_add_mul_left_right]; rfl
-  have h2' : Nat.Coprime 2 f.natAbs := by
-    rw [Nat.coprime_comm]; exact h2
-  unfold Int.gcd
-  rw [Int.natAbs_mul]
-  exact Nat.Coprime.gcd_mul_left_cancel_right _ h2'
-
-theorem step_gcd (k : Kind) (s : State) (hf : s.f % 2 = 1) :
-    Int.gcd (step k s).f (step k s).g = Int.gcd s.f s.g := by
-  rw [← gcd_half _ _ (step_odd k s hf)]
-  rcases step_cases k s hf with ⟨_, _, h1, h2⟩ | ⟨_, _, _, h1, h2⟩ | ⟨_, _, _, h1, h2⟩ <;> rw [h1, h2]
-  · rw [Int.gcd_comm s.f]
-    rcases sign_cases k.swapAdd with h | h <;> rw [h]
-    · simp
-    · rw [show s.g + -1 * s.f = s.g - s.f by ring]; simp
-  · simp
-
-/-- STATUS: under every rule the greatest common divisor of `f` and `g` is kept. -/
-theorem run_gcd (r : Rule) (s : State) (hf : s.f % 2 = 1) (n : Nat) :
-    Int.gcd (run r s n).f (run r s n).g = Int.gcd s.f s.g := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [← ih]; exact step_gcd _ _ (run_odd r s hf n)
-
 theorem run_add (r : Rule) (s : State) (m n : Nat) :
     run r s (m + n) = run (r.drop m) (run r s m) n := by
   induction n with
   | zero => rfl
   | succ n ih => show step _ (run r s (m + n)) = _; rw [ih]; rfl
 
-theorem run_congr {r r' : Rule} (s : State) (n : Nat) (h : ∀ k < n, r k = r' k) :
-    run r s n = run r' s n := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    show step _ _ = step _ _
-    rw [ih fun k hk => h k (by omega), h n (by omega)]
-
-theorem run_append (r r' : Rule) (s : State) (m n : Nat) :
-    run (r.append m r') s (m + n) = run r' (run r s m) n := by
-  rw [run_add, run_congr (r := r.append m r') (r' := r) s m (fun k hk => by simp [Rule.append, hk])]
-  exact run_congr _ _ fun k _ => by simp [Rule.append, Rule.drop]
-
 theorem halfDelta_drop (m : Nat) : halfDelta.drop m = halfDelta := rfl
-
-theorem step_of_g_zero (k : Kind) (s : State) (hg : s.g = 0) :
-    (step k s).g = 0 ∧ (step k s).f = s.f := by
-  simp [step, hg]
-
-/-- STATUS: once `g = 0`, further steps leave `f` and `g` unchanged. -/
-theorem run_of_g_zero (r : Rule) (s : State) {m n : Nat} (hmn : m ≤ n) (hg : (run r s m).g = 0) :
-    (run r s n).g = 0 ∧ (run r s n).f = (run r s m).f := by
-  induction n, hmn using Nat.le_induction with
-  | base => exact ⟨hg, rfl⟩
-  | succ n _ ih =>
-    have := step_of_g_zero (r n) (run r s n) ih.1
-    exact ⟨this.1, this.2.trans ih.2⟩
-
-/-- When `g = 0`, `|f|` is the greatest common divisor of the inputs. -/
-theorem natAbs_f_of_g_zero (r : Rule) (s : State) (hf : s.f % 2 = 1) (n : Nat)
-    (hg : (run r s n).g = 0) : (run r s n).f.natAbs = Int.gcd s.f s.g := by
-  rw [← run_gcd r s hf n, hg, Int.gcd_zero_right]
 
 theorem step_abs_le (k : Kind) (s : State) (hf : s.f % 2 = 1) {B : Int} (h1 : |s.f| ≤ B)
     (h2 : |s.g| ≤ B) : |(step k s).f| ≤ B ∧ |(step k s).g| ≤ B := by
@@ -278,24 +192,6 @@ theorem step_neg (k : Kind) (y f g : Int) (hf : f % 2 = 1) :
   cases u; simp only [State.mk.injEq, mul_neg] at *
   omega
 
-/-- STATUS: the half-delta kind is the divstep of the literature with `δ = y + 1/2`, written on `2δ`. -/
-theorem halfKind_eq (y f g : Int) :
-    divstepDoubled (2 * y + 1) f g =
-      (2 * (step halfKind ⟨y, f, g⟩).y + 1, (step halfKind ⟨y, f, g⟩).f, (step halfKind ⟨y, f, g⟩).g) := by
-  unfold divstepDoubled step halfKind
-  rcases Int.emod_two_eq_zero_or_one g with h | h <;> by_cases hy : 0 ≤ y <;>
-    simp [h, hy, sign, bit, show (0 < 2 * y + 1) = (0 ≤ y) from propext (by omega), sub_eq_add_neg] <;>
-    ring
-
-/-- STATUS: the kind `oneKind` is the divstep of Bernstein and Yang with `δ = y + 1`. -/
-theorem oneKind_eq (y f g : Int) :
-    divstep (y + 1) f g =
-      ((step oneKind ⟨y, f, g⟩).y + 1, (step oneKind ⟨y, f, g⟩).f, (step oneKind ⟨y, f, g⟩).g) := by
-  unfold divstep step oneKind
-  rcases Int.emod_two_eq_zero_or_one g with h | h <;> by_cases hy : 0 ≤ y <;>
-    simp [h, hy, sign, bit, show (0 < y + 1) = (0 ≤ y) from propext (by omega), sub_eq_add_neg] <;>
-    ring
-
 end VG.Proof.Divstep52
 
 /-! ## From crypto-notes' `MatrixDefs.lean` -/
@@ -324,9 +220,6 @@ def Mat.one : Mat := ⟨1, 0, 0, 1⟩
 /-- The product `B * A` (first `A`, then `B`). -/
 def Mat.mul (B A : Mat) : Mat :=
   ⟨B.u * A.u + B.v * A.q, B.u * A.v + B.v * A.r, B.q * A.u + B.r * A.q, B.q * A.v + B.r * A.r⟩
-
-/-- The determinant. -/
-def Mat.det (T : Mat) : Int := T.u * T.r - T.v * T.q
 
 /-- The negative. -/
 def Mat.neg (T : Mat) : Mat := ⟨-T.u, -T.v, -T.q, -T.r⟩
@@ -430,70 +323,6 @@ theorem mat_rowsLe (r : Rule) (s : State) (n : Nat) : (mat r s n).RowsLe (2 ^ n)
   | zero => simp [Mat.RowsLe, Mat.one]
   | succ n ih => rw [pow_succ']; exact stepMat_rowsLe_mul _ _ ih
 
-theorem Mat.det_mul (B A : Mat) : (B.mul A).det = B.det * A.det := by
-  simp only [Mat.det, Mat.mul]; ring
-
-theorem stepMat_abs_det (k : Kind) (s : State) : |(stepMat k s).det| = 2 := by
-  rcases stepMat_shape k s with e | e | e | e | e <;> simp [e, Mat.det]
-
-/-- The determinant of the matrix of `n` steps is `±2^n`. -/
-theorem mat_abs_det (r : Rule) (s : State) (n : Nat) : |(mat r s n).det| = 2 ^ n := by
-  induction n with
-  | zero => simp [Mat.det, Mat.one]
-  | succ n ih => rw [mat_succ, Mat.det_mul, abs_mul, ih, stepMat_abs_det, pow_succ']
-
-/-- After at least one step the first row is even. -/
-theorem mat_row_even (r : Rule) (s : State) (n : Nat) :
-    2 ∣ (mat r s (n + 1)).u ∧ 2 ∣ (mat r s (n + 1)).v := by
-  rw [mat_succ]
-  rcases stepMat_shape (r n) (run r s n) with e | e | e | e | e <;> simp [e, Mat.mul]
-
-/-- After at least one step the entries of the second row are *strictly* below `2^n` in size
-(packed words need this: the field that holds `r` has no room for both `2^n` and `-2^n`). -/
-theorem mat_abs_qr_lt (r : Rule) (s : State) (n : Nat) :
-    |(mat r s (n + 1)).q| < 2 ^ (n + 1) ∧ |(mat r s (n + 1)).r| < 2 ^ (n + 1) := by
-  obtain ⟨-, h⟩ := mat_rowsLe r s (n + 1)
-  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := mat_row_even r s n
-  have hd := mat_abs_det r s (n + 1)
-  have hp : (0 : Int) < 2 ^ (n + 1) := by positivity
-  set T := mat r s (n + 1)
-  set P : Int := 2 ^ (n + 1)
-  have hq := abs_nonneg T.q; have hr := abs_nonneg T.r
-  constructor <;> by_contra hc
-  · have h0 : T.r = 0 := abs_eq_zero.1 (by omega)
-    have h1 : |T.q| = P := by omega
-    rw [Mat.det, h0, hb, mul_zero, zero_sub, abs_neg, abs_mul, abs_mul, h1] at hd
-    have : 2 * |b| = 1 := mul_right_cancel₀ hp.ne' (by simpa using hd)
-    omega
-  · have h0 : T.q = 0 := abs_eq_zero.1 (by omega)
-    have h1 : |T.r| = P := by omega
-    rw [Mat.det, h0, ha, mul_zero, sub_zero, abs_mul, abs_mul, h1] at hd
-    have : 2 * |a| = 1 := mul_right_cancel₀ hp.ne' (by simpa using hd)
-    omega
-
-/-- No entry is `-2^n`: all four lie in `(-2^n, 2^n]`, so those of the negated matrix lie in
-`[-2^n, 2^n)`, which is the range of a signed number of `n + 1` bits. -/
-theorem mat_entries_gt (r : Rule) (s : State) (n : Nat) :
-    -2 ^ n < (mat r s n).u ∧ -2 ^ n < (mat r s n).v ∧ -2 ^ n < (mat r s n).q ∧
-    -2 ^ n < (mat r s n).r := by
-  induction n with
-  | zero => simp [Mat.one]
-  | succ n ih =>
-    have h := mat_abs_qr_lt r s n
-    rw [abs_lt, abs_lt] at h
-    refine ⟨?_, ?_, h.1.1, h.2.1⟩ <;> rw [mat_succ, pow_succ] <;>
-    rcases stepMat_shape (r n) (run r s n) with e | e | e | e | e <;>
-      simp only [e, Mat.mul] <;> omega
-
-/-- From `g = 0` every step is a halving. -/
-theorem mat_of_g_zero (r : Rule) (s : State) (h : s.g = 0) (n : Nat) :
-    mat r s n = ⟨2 ^ n, 0, 0, 1⟩ := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    have := (run_of_g_zero r s (Nat.zero_le n) h).1
-    rw [mat_succ, ih]; simp [stepMat, this, Mat.mul, pow_succ']
-
 theorem Mat.mul_assoc (A B D : Mat) : (A.mul B).mul D = A.mul (B.mul D) := by
   simp only [Mat.mul, Mat.mk.injEq]; refine ⟨?_, ?_, ?_, ?_⟩ <;> ring
 
@@ -507,12 +336,6 @@ theorem mat_add (r : Rule) (s : State) (m n : Nat) :
   | zero => simp
   | succ n ih =>
     rw [← Nat.add_assoc, mat_succ, ih, mat_succ, run_add, Mat.mul_assoc]; rfl
-
-/-- The one-pass form computes the state and the matrix. -/
-theorem runMat_eq (r : Rule) (s : State) (n : Nat) : runMat r s n = (run r s n, mat r s n) := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [runMat, ih]; rfl
 
 /-- Two states with the same counter whose numbers agree modulo `2^k`. -/
 def State.Cong (k : Nat) (s t : State) : Prop :=
@@ -562,12 +385,6 @@ theorem run_cong (r : Rule) (n k : Nat) {s t : State} (h : State.Cong (n + k) s 
   | succ n ih =>
     obtain ⟨h1, h2⟩ := ih (k + 1) (by rwa [show n + (k + 1) = n + 1 + k by ring])
     exact ⟨(h1.step _ (run_odd r s ho n)).1, by rw [mat_succ, mat_succ, h2, h1.stepMat]⟩
-
-/-- After at least one step, `f` is right to one more bit than `g`. -/
-theorem run_cong_f (r : Rule) (n k : Nat) {s t : State} (h : State.Cong (n + 1 + k) s t)
-    (ho : s.f % 2 = 1) : (2 : Int) ^ (k + 1) ∣ (run r s (n + 1)).f - (run r t (n + 1)).f :=
-  (((run_cong r n (k + 1) (by rwa [show n + (k + 1) = n + 1 + k by ring]) ho).1).step _
-    (run_odd r s ho n)).2
 
 theorem State.cong_low (n : Nat) (s : State) : State.Cong n s (s.low n) :=
   ⟨rfl, by simp [State.low, Int.dvd_self_sub_emod], by simp [State.low, Int.dvd_self_sub_emod]⟩
@@ -667,96 +484,12 @@ theorem run_low_abs_lt (r : Rule) (s : State) (ho : s.f % 2 = 1) {N : Nat} (hN :
         rw [abs_le]; simp only [State.low]; omega) i
   omega
 
-theorem State.low_odd (s : State) (ho : s.f % 2 = 1) {N : Nat} (hN : 0 < N) :
-    (s.low N).f % 2 = 1 := by
-  rw [← ho]; exact (State.Cong.parity ((s.cong_low N).mono (by omega : 0 + 1 ≤ _))).1.symm
-
 /-- The upper field of a packed number: add half the field's unit and shift. -/
 theorem field_high {x v P h : Int} (h1 : 0 ≤ x + h) (h2 : x + h < P) :
     (x + P * v + h) / P = v := by
   have hP : 0 < P := by omega
   rw [show x + P * v + h = (x + h) + P * v by ring, Int.add_mul_ediv_left _ _ hP.ne',
     Int.ediv_eq_zero_of_lt h1 h2, zero_add]
-
-/-- The lower field of a packed number: sign extension of the low `k` bits. -/
-theorem field_low {x v : Int} {k : Nat} (h1 : -2 ^ k ≤ 2 * x) (h2 : 2 * x < 2 ^ k) :
-    Int.bmod (x + 2 ^ k * v) (2 ^ k) = x := by
-  have : Int.bmod (x + 2 ^ k * v) (2 ^ k) = Int.bmod x (2 ^ k) := by
-    have := Int.add_mul_bmod_self_left x (2 ^ k) v
-    simpa using this
-  rw [this]; apply Int.bmod_eq_of_le_mul_two <;> push_cast <;> omega
-
-/-- A number is determined by its residue and its size. -/
-theorem bmod_eq_of_dvd {x z : Int} {k : Nat} (h : (2 : Int) ^ k ∣ z - x) (h1 : -2 ^ k ≤ 2 * x)
-    (h2 : 2 * x < 2 ^ k) : Int.bmod z (2 ^ k) = x := by
-  obtain ⟨v, hv⟩ := h
-  rw [show z = x + 2 ^ k * v by linear_combination hv]; exact field_low h1 h2
-
-/-- The first column modulo `2^k` from the second column, the results and `w = -1/f` modulo `2^k`. -/
-theorem first_column_dvd (r : Rule) (s : State) (ho : s.f % 2 = 1) (N k : Nat) {w : Int}
-    (hw : (2 : Int) ^ k ∣ w * s.f + 1) :
-    (2 : Int) ^ k ∣ w * ((mat r s N).v * s.g - 2 ^ N * (run r s N).f) - (mat r s N).u ∧
-    (2 : Int) ^ k ∣ w * ((mat r s N).r * s.g - 2 ^ N * (run r s N).g) - (mat r s N).q := by
-  obtain ⟨a1, a2⟩ := mat_spec r s ho N
-  constructor
-  · rw [show w * ((mat r s N).v * s.g - 2 ^ N * (run r s N).f) - (mat r s N).u =
-      -(mat r s N).u * (w * s.f + 1) by linear_combination (-w) * a1]
-    exact hw.mul_left _
-  · rw [show w * ((mat r s N).r * s.g - 2 ^ N * (run r s N).g) - (mat r s N).q =
-      -(mat r s N).q * (w * s.f + 1) by linear_combination (-w) * a2]
-    exact hw.mul_left _
-
-/-- STATUS: Recovery of the first column: for odd `f0`, with `w f0 = -1` modulo `2^k` and `k ≥ N + 2`, `u` is
-the signed residue of `w (v g0 - 2^N f')` modulo `2^k`, and `q` that of `w (r g0 - 2^N g')`. -/
-theorem first_column (r : Rule) (s : State) (ho : s.f % 2 = 1) {N k : Nat} (hk : N + 2 ≤ k)
-    {w : Int} (hw : (2 : Int) ^ k ∣ w * s.f + 1) :
-    Int.bmod (w * ((mat r s N).v * s.g - 2 ^ N * (run r s N).f)) (2 ^ k) = (mat r s N).u ∧
-    Int.bmod (w * ((mat r s N).r * s.g - 2 ^ N * (run r s N).g)) (2 ^ k) = (mat r s N).q := by
-  obtain ⟨d1, d2⟩ := first_column_dvd r s ho N k hw
-  obtain ⟨n1, n2⟩ := mat_rowsLe r s N
-  have hp : (2 : Int) ^ (N + 2) ≤ 2 ^ k := pow_le_pow_right₀ (by norm_num) hk
-  have hq : (0 : Int) < 2 ^ N := by positivity
-  rw [pow_add] at hp
-  have := abs_nonneg (mat r s N).v; have := abs_nonneg (mat r s N).r
-  have := abs_le.1 (le_refl |(mat r s N).u|); have := abs_le.1 (le_refl |(mat r s N).q|)
-  exact ⟨bmod_eq_of_dvd d1 (by omega) (by omega), bmod_eq_of_dvd d2 (by omega) (by omega)⟩
-
-/-- STATUS: The hand-over of two inner batches: if `f0` is odd, `f = f0 + 2^N F`, `g = g0 + 2^N G`, `w f0 = -1` and
-`γ = G + w g0 F` modulo `2^j` for some `j ≤ N`, then the long numbers after the inner batch are
-`f' + v γ` and `g' + r γ` modulo `2^j`; the first column is not needed. -/
-theorem joint (r : Rule) (s : State) (ho : s.f % 2 = 1) {N j : Nat} (hj : j ≤ N) (F G : Int)
-    {w γ : Int} (hw : (2 : Int) ^ j ∣ w * s.f + 1) (hγ : (2 : Int) ^ j ∣ γ - (G + w * s.g * F)) :
-    State.Cong j (run r ⟨s.y, s.f + F * 2 ^ N, s.g + G * 2 ^ N⟩ N)
-      ⟨(run r s N).y, (run r s N).f + (mat r s N).v * γ, (run r s N).g + (mat r s N).r * γ⟩ := by
-  rw [run_split r s ho]
-  obtain ⟨d1, d2⟩ := first_column_dvd r s ho N j hw
-  have hN : (2 : Int) ^ j ∣ 2 ^ N := pow_dvd_pow 2 hj
-  refine ⟨rfl, ?_, ?_⟩
-  · have := ((d1.mul_left (-F)).sub (hN.mul_left (w * F * (run r s N).f))).sub
-      (hγ.mul_left (mat r s N).v)
-    convert this using 1; ring
-  · have := ((d2.mul_left (-F)).sub (hN.mul_left (w * F * (run r s N).g))).sub
-      (hγ.mul_left (mat r s N).r)
-    convert this using 1; ring
-
-/-! ## `-1/f` modulo a power of two -/
-
-/-- One Newton step `w ↦ w (f w + 2)` doubles the number of correct bits of `-1/f`. -/
-theorem newton_neg_inv {f w : Int} {k : Nat} (h : (2 : Int) ^ k ∣ w * f + 1) :
-    (2 : Int) ^ (2 * k) ∣ w * (f * w + 2) * f + 1 := by
-  rw [show w * (f * w + 2) * f + 1 = (w * f + 1) * (w * f + 1) by ring, two_mul, pow_add]
-  exact mul_dvd_mul h h
-
-/-- The form with two independent multiplications a round: keep `e = 1 + f w`, then `w ↦ w + w e` and
-`e ↦ e^2`. -/
-theorem newton_neg_inv_error {f w e : Int} (h : e = 1 + f * w) : e ^ 2 = 1 + f * (w + w * e) := by
-  subst h; ring
-
-/-- `-f` is `-1/f` modulo 8. -/
-theorem neg_inv_start_three {f : Int} (ho : f % 2 = 1) : (2 : Int) ^ 3 ∣ -f * f + 1 := by
-  obtain ⟨a, rfl⟩ : ∃ a, f = 2 * a + 1 := ⟨f / 2, by omega⟩
-  obtain ⟨b, hb⟩ := Int.even_mul_succ_self a
-  exact ⟨-b, by linear_combination (-4) * hb⟩
 
 end VG.Proof.Divstep52
 
@@ -802,31 +535,6 @@ def blocks (r : Rule) (M w : Int) (N k : Nat) (s : Long) : Nat → Long
   | 0 => s
   | b + 1 => block (r.drop (N * b)) M w N k (blocks r M w N k s b)
 
-/-- The inverse of `x` modulo `M` by `b` blocks of `N` steps, dividing the cofactors by `2^(N+j)` in
-each block.  The surplus `2^(j b)` is put into `e` at the start. -/
-def inverse (r : Rule) (M w : Int) (N j b : Nat) (x : Int) : Int :=
-  let s := blocks r M w N (N + j) ⟨0, M, x, 0, 2 ^ (j * b) % M⟩ b
-  (if s.f < 0 then -s.d else s.d) % M
-
-/-- The update that keeps `d, e` in `(-2M, M)` (libsecp256k1): `M` is added to a negative input, and
-a multiple of `M` is subtracted that makes the division exact; `w = 1/M` modulo `2^N`. -/
-def signedUpdate (M w : Int) (N : Nat) (u v d e : Int) : Int :=
-  let m := (if d < 0 then u else 0) + (if e < 0 then v else 0)
-  let a := u * d + v * e
-  (a + (m - (w * a + m) % 2 ^ N) * M) / 2 ^ N
-
-/-- The end of that form: from `(-2M, M)` to `[0, M)` with the sign of `f`. -/
-def signedFinish (M f d : Int) : Int :=
-  let d := if d < 0 then d + M else d
-  let d := if f < 0 then -d else d
-  if d < 0 then d + M else d
-
-/-- The end for `M = 2^n - δ`: add `c M`, fold the bits from `n` on, subtract `M` once if needed. -/
-def foldFinish (n : Nat) (δ c d : Int) : Int :=
-  let a := d + c * (2 ^ n - δ)
-  let b := a % 2 ^ n + a / 2 ^ n * δ
-  if b < 2 ^ n - δ then b else b - (2 ^ n - δ)
-
 end VG.Proof.Divstep52
 
 /-! ## From crypto-notes' `Inverse.lean` -/
@@ -866,33 +574,7 @@ theorem Tracks.update {M x c f g d e u v a c' f' d' : Int} {N k : Nat} (hM : M %
   convert this using 1
   linear_combination (-a * c) * hf
 
-/-- At the end `f = ±1` and `c = 1`, so `f d` is the inverse. -/
-theorem Tracks.final {M x c f d : Int} (h : Tracks M x c f d) (hc : M ∣ c - 1)
-    (hf : f = 1 ∨ f = -1) : M ∣ f * d * x - 1 := by
-  have := (h.mul_left f).add (hc.mul_left (f * f))
-  rcases hf with rfl | rfl <;> (convert this using 1; ring)
-
 /-! ## Montgomery division -/
-
-theorem montDiv_exact {M w : Int} {k : Nat} (hw : (2 : Int) ^ k ∣ w * M + 1) (a : Int) :
-    2 ^ k * montDiv M w k a = a + a * w % 2 ^ k * M := by
-  apply Int.mul_ediv_cancel'
-  have h1 : (2 : Int) ^ k ∣ a * w - a * w % 2 ^ k := Int.dvd_self_sub_emod
-  have := (hw.mul_left a).sub (h1.mul_left M)
-  convert this using 1; ring
-
-theorem montDiv_dvd {M w : Int} {k : Nat} (hw : (2 : Int) ^ k ∣ w * M + 1) (a : Int) :
-    M ∣ 2 ^ k * montDiv M w k a - a := by
-  rw [montDiv_exact hw]; simp
-
-/-- The quotient lies between `a / 2^k` and `a / 2^k + M`. -/
-theorem montDiv_bounds {M w : Int} {k : Nat} (hM : 0 < M) (hw : (2 : Int) ^ k ∣ w * M + 1)
-    (a : Int) : a ≤ 2 ^ k * montDiv M w k a ∧ 2 ^ k * montDiv M w k a < a + 2 ^ k * M := by
-  have hp : (0 : Int) < 2 ^ k := by positivity
-  have h0 := Int.emod_nonneg (a * w) hp.ne'
-  have h1 := Int.emod_lt_of_pos (a * w) hp
-  rw [montDiv_exact hw]
-  constructor <;> nlinarith
 
 theorem abs_row_le {u v d e P B : Int} (h : |u| + |v| ≤ P) (hd : |d| ≤ B) (he : |e| ≤ B) :
     |u * d + v * e| ≤ P * B := by
@@ -916,218 +598,5 @@ theorem update_size {M u v d e t d' B : Int} {N j : Nat} (hM : 0 ≤ M) (h : |u|
   have hp : (0 : Int) < 2 ^ N := by positivity
   apply le_of_mul_le_mul_left _ hp
   rw [pow_add] at h3; linarith
-
-theorem montDiv_size {M w u v d e B : Int} {N j : Nat} (hM : 0 ≤ M)
-    (hw : (2 : Int) ^ (N + j) ∣ w * M + 1) (h : |u| + |v| ≤ 2 ^ N) (hd : |d| ≤ B) (he : |e| ≤ B) :
-    2 ^ j * |montDiv M w (N + j) (u * d + v * e)| ≤ B + 2 ^ j * M := by
-  have hp : (0 : Int) < 2 ^ (N + j) := by positivity
-  refine update_size hM h hd he ?_ (montDiv_exact hw _)
-  rw [abs_of_nonneg (Int.emod_nonneg _ hp.ne')]; exact (Int.emod_lt_of_pos _ hp).le
-
-/-- For `M = 2^n - 1` and `k ≤ n` the Montgomery division needs no product: the low `k` bits are
-moved to the top. -/
-theorem montDiv_mersenne {n k : Nat} (hk : k ≤ n) (a : Int) :
-    montDiv (2 ^ n - 1) 1 k a = a / 2 ^ k + a % 2 ^ k * 2 ^ (n - k) := by
-  have hp : (2 : Int) ^ k ≠ 0 := by positivity
-  have e : (2 : Int) ^ n = 2 ^ k * 2 ^ (n - k) := by rw [← pow_add]; congr 1; omega
-  apply mul_left_cancel₀ hp
-  rw [montDiv_exact (by simpa using pow_dvd_pow 2 hk), mul_one, e]
-  linear_combination -Int.mul_ediv_add_emod a (2 ^ k)
-
-/-! ## Blocks -/
-
-theorem block_state (r : Rule) (M w : Int) (N k : Nat) (s : Long) (ho : s.f % 2 = 1) :
-    (block r M w N k s).state = run r s.state N := by
-  obtain ⟨h1, h2⟩ := mat_low r s.state ho N
-  obtain ⟨a1, a2⟩ := mat_spec r s.state ho N
-  have hp : (2 : Int) ^ N ≠ 0 := by positivity
-  simp only [block, runMat_eq, h1, h2, Long.state] at *
-  rw [← a1, ← a2, Int.mul_ediv_cancel_left _ hp, Int.mul_ediv_cancel_left _ hp]
-
-theorem block_de (r : Rule) (M w : Int) (N k : Nat) (s : Long) (ho : s.f % 2 = 1) :
-    (block r M w N k s).d =
-      montDiv M w k ((mat r s.state N).u * s.d + (mat r s.state N).v * s.e) ∧
-    (block r M w N k s).e =
-      montDiv M w k ((mat r s.state N).q * s.d + (mat r s.state N).r * s.e) := by
-  simp only [block, runMat_eq, (mat_low r s.state ho N).1, and_self]
-
-/-- `b` blocks of `N` steps are `N b` steps. -/
-theorem blocks_state (r : Rule) (M w : Int) (N k : Nat) (s : Long) (ho : s.f % 2 = 1) (b : Nat) :
-    (blocks r M w N k s b).state = run r s.state (N * b) := by
-  induction b with
-  | zero => rfl
-  | succ b ih =>
-    have : (blocks r M w N k s b).f % 2 = 1 := by
-      have := run_odd r s.state ho (N * b); rwa [← ih] at this
-    rw [blocks, block_state _ _ _ _ _ _ this, ih, Nat.mul_succ, run_add]
-
-theorem blocks_odd (r : Rule) (M w : Int) (N k : Nat) (s : Long) (ho : s.f % 2 = 1) (b : Nat) :
-    (blocks r M w N k s b).f % 2 = 1 := by
-  have := run_odd r s.state ho (N * b); rwa [← blocks_state r M w N k s ho] at this
-
-theorem blocks_tracks (r : Rule) {M w x : Int} (N j : Nat) (hM : M % 2 = 1)
-    (hw : (2 : Int) ^ (N + j) ∣ w * M + 1) (s : Long) (ho : s.f % 2 = 1) (b i : Nat)
-    (hd : Tracks M x (2 ^ (j * (b + i))) s.f s.d) (he : Tracks M x (2 ^ (j * (b + i))) s.g s.e) :
-    Tracks M x (2 ^ (j * i)) (blocks r M w N (N + j) s b).f (blocks r M w N (N + j) s b).d ∧
-    Tracks M x (2 ^ (j * i)) (blocks r M w N (N + j) s b).g (blocks r M w N (N + j) s b).e := by
-  induction b generalizing i with
-  | zero => rw [Nat.zero_add] at hd he; exact ⟨hd, he⟩
-  | succ b ih =>
-    rw [show b + 1 + i = b + (i + 1) by ring] at hd he
-    obtain ⟨h1, h2⟩ := ih (i + 1) hd he
-    have ho' := blocks_odd r M w N (N + j) s ho b
-    set t := blocks r M w N (N + j) s b
-    obtain ⟨a1, a2⟩ := mat_spec (r.drop (N * b)) t.state ho' N
-    obtain ⟨e1, e2⟩ := block_de (r.drop (N * b)) M w N (N + j) t ho'
-    rw [← block_state _ M w N (N + j) t ho'] at a1 a2
-    have hc : M ∣ 2 ^ (N + j) * 2 ^ (j * i) - 1 * 2 ^ N * 2 ^ (j * (i + 1)) := by
-      rw [show (2 : Int) ^ (N + j) * 2 ^ (j * i) - 1 * 2 ^ N * 2 ^ (j * (i + 1)) = 0 by ring]; simp
-    exact ⟨h1.update hM h2 a1 (by rw [one_mul]; exact e1 ▸ montDiv_dvd hw _) hc,
-      h1.update hM h2 a2 (by rw [one_mul]; exact e2 ▸ montDiv_dvd hw _) hc⟩
-
-theorem blocks_zero (r : Rule) (M w : Int) (N k : Nat) (s : Long) (ho : s.f % 2 = 1)
-    (hg : s.g = 0) (hd : s.d = 0) (b : Nat) : (blocks r M w N k s b).d = 0 := by
-  induction b with
-  | zero => exact hd
-  | succ b ih =>
-    have h0 : (blocks r M w N k s b).state.g = 0 := by
-      rw [blocks_state _ _ _ _ _ _ ho]; exact (run_of_g_zero r s.state (Nat.zero_le _) hg).1
-    rw [blocks, (block_de _ _ _ _ _ _ (blocks_odd r M w N k s ho b)).1, mat_of_g_zero _ _ h0, ih]
-    simp [montDiv]
-
-/-- With division by exactly `2^N`, `|d|` and `|e|` grow by at most `M` in each block. -/
-theorem blocks_size (r : Rule) {M w B : Int} (N : Nat) (hM : 0 ≤ M)
-    (hw : (2 : Int) ^ N ∣ w * M + 1) (s : Long) (ho : s.f % 2 = 1) (hd : |s.d| ≤ B)
-    (he : |s.e| ≤ B) (b : Nat) :
-    |(blocks r M w N N s b).d| ≤ B + b * M ∧ |(blocks r M w N N s b).e| ≤ B + b * M := by
-  induction b with
-  | zero => simpa [blocks] using ⟨hd, he⟩
-  | succ b ih =>
-    obtain ⟨e1, e2⟩ := block_de (r.drop (N * b)) M w N N _ (blocks_odd r M w N N s ho b)
-    obtain ⟨n1, n2⟩ := mat_rowsLe (r.drop (N * b)) (blocks r M w N N s b).state N
-    have a1 := montDiv_size (j := 0) hM hw n1 ih.1 ih.2
-    have a2 := montDiv_size (j := 0) hM hw n2 ih.1 ih.2
-    simp only [pow_zero, one_mul, add_zero] at a1 a2
-    rw [blocks, e1, e2]; push_cast; constructor <;> linarith
-
-/-- With division by `2^(N+j)`, a bound `B` with `B + 2^j M ≤ 2^j B` is kept. -/
-theorem blocks_size_kept (r : Rule) {M w B : Int} (N j : Nat) (hM : 0 ≤ M)
-    (hw : (2 : Int) ^ (N + j) ∣ w * M + 1) (hB : B + 2 ^ j * M ≤ 2 ^ j * B) (s : Long)
-    (ho : s.f % 2 = 1) (hd : |s.d| ≤ B) (he : |s.e| ≤ B) (b : Nat) :
-    |(blocks r M w N (N + j) s b).d| ≤ B ∧ |(blocks r M w N (N + j) s b).e| ≤ B := by
-  induction b with
-  | zero => exact ⟨hd, he⟩
-  | succ b ih =>
-    obtain ⟨e1, e2⟩ := block_de (r.drop (N * b)) M w N (N + j) _ (blocks_odd r M w N _ s ho b)
-    obtain ⟨n1, n2⟩ := mat_rowsLe (r.drop (N * b)) (blocks r M w N (N + j) s b).state N
-    have a1 := montDiv_size hM hw n1 ih.1 ih.2
-    have a2 := montDiv_size hM hw n2 ih.1 ih.2
-    have hp : (0 : Int) < 2 ^ j := by positivity
-    rw [blocks, e1, e2]
-    exact ⟨le_of_mul_le_mul_left (a1.trans hB) hp, le_of_mul_le_mul_left (a2.trans hB) hp⟩
-
-/-- STATUS: The block algorithm, for every rule, odd `M > 0`, block length `N` and divisor `2^(N+j)`,
-with `w = -1/M` modulo `2^(N+j)`: if `N b` steps from `(M, x)` end with `f = ±1`, the result lies in
-`[0, M)` and its product with `x` is 1 modulo `M`. -/
-theorem inverse_mul (r : Rule) {M w x : Int} (N j b : Nat) (hM : M % 2 = 1) (h0 : 0 < M)
-    (hw : (2 : Int) ^ (N + j) ∣ w * M + 1)
-    (hf : (run r (start M x) (N * b)).f = 1 ∨ (run r (start M x) (N * b)).f = -1) :
-    0 ≤ inverse r M w N j b x ∧ inverse r M w N j b x < M ∧ M ∣ inverse r M w N j b x * x - 1 := by
-  refine ⟨Int.emod_nonneg _ h0.ne', Int.emod_lt_of_pos _ h0, ?_⟩
-  set s : Long := ⟨0, M, x, 0, 2 ^ (j * b) % M⟩ with hs
-  have h1 := (blocks_tracks r (x := x) N j hM hw s hM b 0 (by simp [Tracks, hs]) (by
-    have : M ∣ 2 ^ (j * b) - 2 ^ (j * b) % M := Int.dvd_self_sub_emod
-    unfold Tracks; convert this.mul_left (-x) using 1; simp only [hs, add_zero]; ring)).1
-  have h2 : (blocks r M w N (N + j) s b).f = (run r (start M x) (N * b)).f :=
-    congrArg State.f (blocks_state r M w N (N + j) s hM b)
-  have h3 := h1.final (by simp) (h2 ▸ hf)
-  have h4 : M ∣ _ - _ % M := Int.dvd_self_sub_emod
-    (x := (blocks r M w N (N + j) s b).f * (blocks r M w N (N + j) s b).d)
-  have h5 : inverse r M w N j b x =
-      (blocks r M w N (N + j) s b).f * (blocks r M w N (N + j) s b).d % M := by
-    simp only [inverse, ← hs, h2]; rcases hf with hf | hf <;> simp [hf]
-  convert h3.sub (h4.mul_left x) using 1
-  rw [h5]; ring
-
-/-- STATUS: The block algorithm returns 0 for `x = 0` and odd `M`. -/
-theorem inverse_zero (r : Rule) {M : Int} (w : Int) (N j b : Nat) (hM : M % 2 = 1) :
-    inverse r M w N j b 0 = 0 := by
-  simp [inverse, blocks_zero r M w N (N + j) ⟨0, M, 0, 0, _⟩ hM rfl rfl b]
-
-/-! ## Other forms of the update and of the end -/
-
-/-- STATUS: For `|u| + |v| ≤ 2^N` and `w = 1/M` modulo `2^N`, the update with sign corrections keeps
-`d, e` in `(-2M, M)` and is `(u d + v e) / 2^N` modulo `M`. -/
-theorem signedUpdate_spec {M w u v d e : Int} {N : Nat} (hw : (2 : Int) ^ N ∣ w * M - 1)
-    (h : |u| + |v| ≤ 2 ^ N) (hd : -2 * M < d ∧ d < M) (he : -2 * M < e ∧ e < M) :
-    M ∣ 2 ^ N * signedUpdate M w N u v d e - (u * d + v * e) ∧
-    -2 * M < signedUpdate M w N u v d e ∧ signedUpdate M w N u v d e < M := by
-  have hp : (0 : Int) < 2 ^ N := by positivity
-  have hM : 0 < M := by omega
-  set m := (if d < 0 then u else 0) + (if e < 0 then v else 0) with hm
-  set t := (w * (u * d + v * e) + m) % 2 ^ N with ht
-  have t0 : 0 ≤ t := Int.emod_nonneg _ hp.ne'
-  have t1 : t < 2 ^ N := Int.emod_lt_of_pos _ hp
-  have ex : 2 ^ N * signedUpdate M w N u v d e = u * d + v * e + (m - t) * M := by
-    apply Int.mul_ediv_cancel'
-    have h1 : (2 : Int) ^ N ∣ w * (u * d + v * e) + m - t := Int.dvd_self_sub_emod
-    convert (h1.mul_left M).sub (hw.mul_left (u * d + v * e)) using 1; ring
-  have hb : |u * d + v * e + m * M| ≤ 2 ^ N * (M - 1) := by
-    have := abs_row_le (d := if d < 0 then d + M else d) (e := if e < 0 then e + M else e)
-      (B := M - 1) h (by rw [abs_le]; split_ifs <;> omega) (by rw [abs_le]; split_ifs <;> omega)
-    convert this using 2
-    rw [hm]; split_ifs <;> ring
-  rw [abs_le] at hb
-  refine ⟨by rw [ex]; simp, ?_, ?_⟩ <;> apply lt_of_mul_lt_mul_left _ hp.le <;> rw [ex] <;>
-    nlinarith
-
-/-- The end of the form with sign corrections. -/
-theorem signedFinish_spec {M f d : Int} (hd : -2 * M < d ∧ d < M) (hf : f = 1 ∨ f = -1) :
-    signedFinish M f d = f * d % M := by
-  have hM : 0 < M := by omega
-  have key : ∀ a c : Int, 0 ≤ a → a < M → a = f * d + c * M → a = f * d % M := by
-    intro a c h0 h1 h; rw [← Int.add_mul_emod_self_right _ c, ← h, Int.emod_eq_of_lt h0 h1]
-  unfold signedFinish
-  rcases hf with rfl | rfl <;> simp only [] <;> split_ifs <;>
-    first
-      | omega
-      | exact key _ 0 (by omega) (by omega) (by omega)
-      | exact key _ 1 (by omega) (by omega) (by omega)
-      | exact key _ (-1) (by omega) (by omega) (by omega)
-      | exact key _ 2 (by omega) (by omega) (by omega)
-
-/-- STATUS: The end for `M = 2^n - δ`, `δ > 0`: if `c ≥ 0`, `|d| ≤ c M` and `(2 c + 1) δ < 2^n`, adding
-`c M`, one fold and one conditional subtraction give `d mod M`. -/
-theorem foldFinish_spec {n : Nat} {δ c d : Int} (hδ : 0 < δ) (hc : (2 * c + 1) * δ < 2 ^ n)
-    (hd : |d| ≤ c * (2 ^ n - δ)) (h0 : 0 ≤ c) : foldFinish n δ c d = d % (2 ^ n - δ) := by
-  have hp : (0 : Int) < 2 ^ n := by positivity
-  rw [abs_le] at hd
-  set P : Int := 2 ^ n
-  set a := d + c * (P - δ) with ha
-  have hM : 0 < P - δ := by nlinarith
-  have a0 : 0 ≤ a := by omega
-  have l0 := Int.emod_nonneg a hp.ne'
-  have l1 := Int.emod_lt_of_pos a hp
-  have q0 : 0 ≤ a / P := Int.ediv_nonneg a0 hp.le
-  have e := Int.mul_ediv_add_emod a P
-  have q1 : a / P * δ ≤ (2 * c - 1) * δ ∨ a / P = 0 := by
-    rcases eq_or_lt_of_le h0 with rfl | hc0
-    · right; have : a = 0 := by omega
-      simp [this]
-    · left
-      have : a / P < 2 * c := by
-        rw [Int.ediv_lt_iff_lt_mul hp]; nlinarith
-      exact mul_le_mul_of_nonneg_right (by omega) hδ.le
-  have key : ∀ b k : Int, 0 ≤ b → b < P - δ → b = d + k * (P - δ) → b = d % (P - δ) := by
-    intro b k h0 h1 h; rw [← Int.add_mul_emod_self_right _ k, ← h, Int.emod_eq_of_lt h0 h1]
-  have b0 : 0 ≤ a / P * δ := by positivity
-  show (if a % P + a / P * δ < P - δ then a % P + a / P * δ
-    else a % P + a / P * δ - (P - δ)) = _
-  split_ifs with h
-  · exact key _ (c - a / P) (by omega) h (by linear_combination e + ha)
-  · refine key _ (c - a / P - 1) (by omega) ?_ (by linear_combination e + ha)
-    rcases q1 with q1 | q1
-    · nlinarith
-    · rw [q1]; nlinarith
 
 end VG.Proof.Divstep52

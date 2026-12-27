@@ -270,6 +270,26 @@ theorem dword_words (s : State) (r : XReg) {j : Nat} (hj : j < 8) :
     show 16 * (2 * j + 1) = 32 * j + 16 by omega_using [], Nat.pow_add, ← Nat.div_div_eq_div_mul]
   omega_using []
 
+theorem bit_d256 (f : Nat → BitVec 32) {i : Nat} (hi : i < 256) :
+    (f 7 ++ f 6 ++ f 5 ++ f 4 ++ f 3 ++ f 2 ++ f 1 ++ f 0).getLsbD i = (f (i / 32)).getLsbD (i % 32) := by
+  obtain ⟨j, t, hj, ht, rfl⟩ : ∃ j t, j < 8 ∧ t < 32 ∧ i = 32 * j + t :=
+    ⟨i / 32, i % 32, by omega_using [hi], by omega_using [], by omega_using []⟩
+  rw [show (32 * j + t) / 32 = j by omega_using [ht], show (32 * j + t) % 32 = t by omega_using [ht]]
+  have low : ∀ {w : Nat} (x : BitVec w) (y : BitVec 32), (x ++ y).getLsbD (32 * 0 + t) = y.getLsbD t := fun x y => by
+    rw [BitVec.getLsbD_append, ite_eq_left (by omega_using [ht]), Nat.mul_zero, Nat.zero_add]
+  have up : ∀ {w : Nat} (x : BitVec w) (y : BitVec 32) (j : Nat), (x ++ y).getLsbD (32 * (j + 1) + t) = x.getLsbD (32 * j + t) :=
+    fun x y j => by
+      rw [BitVec.getLsbD_append, ite_eq_right (by omega_using []), show 32 * (j + 1) + t - 32 = 32 * j + t by omega_using []]
+  match j, hj with
+  | 0, _ => exact low _ _
+  | 1, _ => exact (up _ _ 0).trans (low _ _)
+  | 2, _ => exact (up _ _ 1).trans ((up _ _ 0).trans (low _ _))
+  | 3, _ => rw [up _ _ 2, up _ _ 1, up _ _ 0, low]
+  | 4, _ => rw [up _ _ 3, up _ _ 2, up _ _ 1, up _ _ 0, low]
+  | 5, _ => rw [up _ _ 4, up _ _ 3, up _ _ 2, up _ _ 1, up _ _ 0, low]
+  | 6, _ => rw [up _ _ 5, up _ _ 4, up _ _ 3, up _ _ 2, up _ _ 1, up _ _ 0, low]
+  | 7, _ => rw [up _ _ 6, up _ _ 5, up _ _ 4, up _ _ 3, up _ _ 2, up _ _ 1, up _ _ 0, Nat.mul_zero, Nat.zero_add]
+
 theorem upd_permd {f : Nat → Nat} (s : State) (d i a : XReg) (hf : ∀ j < 8, f j < 8 ∧ wd s i (2 * j) = BitVec.ofNat 16 (f j)) :
     WUpd s ((VOp.vpermd d i a).exec s) d fun e => wd s a (2 * f (e / 2) + e % 2) := by
   refine (WUpd.setV s d fun l => (permDwords (s.ymm i) (s.ymm a)).extractLsb' (128 * l) 128).congr fun e he => ?_
@@ -280,14 +300,10 @@ theorem upd_permd {f : Nat → Nat} (s : State) (d i a : XReg) (hf : ∀ j < 8, 
     simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, BitVec.toNat_ofNat] at h ⊢
     omega_using [h, hj']
   have key : ∀ j < 8, ∀ t < 32, (permDwords (s.ymm i) (s.ymm a)).getLsbD (32 * j + t) = (s.ymm a).getLsbD (32 * f j + t) := fun j hj t ht => by
-    simp only [permDwords, BitVec.getLsbD_append, BitVec.getLsbD_extractLsb', hq _ (by decide : 0 < 8), hq _ (by decide : 1 < 8),
-      hq _ (by decide : 2 < 8), hq _ (by decide : 3 < 8), hq _ (by decide : 4 < 8), hq _ (by decide : 5 < 8), hq _ (by decide : 6 < 8), hq _ (by decide : 7 < 8)]
-    match j, hj with
-    | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ | 7, _ =>
-      repeat' split
-      all_goals first
-        | (exfalso; omega_arith)
-        | (rw [decide_eq_true (by omega_using [ht]), Bool.true_and]; exact congrArg _ (by omega_using []))
+    refine (bit_d256 (fun k => (s.ymm a).extractLsb' (32 * ((s.ymm i).extractLsb' (32 * k) 3).toNat) 32)
+      (by omega_using [hj, ht])).trans ?_
+    rw [show (32 * j + t) / 32 = j by omega_using [ht], show (32 * j + t) % 32 = t by omega_using [ht], hq j hj,
+      BitVec.getLsbD_extractLsb', decide_eq_true ht, Bool.true_and]
   rw [← ymm_word s a (by have := (hf (e / 2) (by omega_using [he])).1; omega_using [this])]
   apply BitVec.eq_of_getLsbD_eq; intro t ht
   simp only [word, BitVec.getLsbD_extractLsb', ht, decide_true, Bool.true_and, decide_eq_true (show 16 * (e % 8) + t < 128 by omega_using [ht])]

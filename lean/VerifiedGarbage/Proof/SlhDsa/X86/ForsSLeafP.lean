@@ -71,23 +71,22 @@ include hps hst hv hsp hsu in
 /-- An iteration of the leaves' loop. -/
 theorem leaf_piece {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (hj : 4 * j + 4 ≤ 2 ^ sA p) :
     Piece (FP p stack) (PubF p stack) (fun s₀ s => LI p stack s₀ tt u j s)
-      (fun s₀ s => LI p stack s₀ tt u (j + 1) s ∧ isa.eval .b s = some (decide (j + 1 < 2 ^ sA p / 4)))
+      (fun s₀ s => LI p stack s₀ tt u (j + 1) s ∧ isa.eval .ne s = some (decide (j + 1 < 2 ^ sA p / 4)))
       (Impl.SlhDsa.X86.Fors.leafBody (LL p) p.a nm t4) := by
   have hp := hps.pf
   have hst' : 36 ≤ stack := by omega_using [hst]
   rw [leafBody_eq]
   refine Piece.seq (B := fun s₀ s => P1 p stack s₀ tt u j s) ?_ (Piece.seq (B := fun s₀ s => P2 p stack s₀ tt u j s) ?_
     (Piece.seq (B := fun s₀ s => P4 p stack s₀ tt u j s) ?_ (Piece.seq (B := fun s₀ s => P5 p stack s₀ tt u j s) ?_ ?_)))
-  · refine pieceSse [.esp, .ebx, .esi, .edi, .ebp] (fun s₀ s h₀ h => bL1_wp hp hst' h₀ htt hu hj h)
+  · refine pieceSse [.esp, .ebx, .esi, .edi] (fun s₀ s h₀ h => bL1_wp hp hst' h₀ htt hu hj h)
       (fun s₀ s₀' s s' _ _ hpub h h' r hr => ?_) (t_bL1 hps)
     obtain ⟨e₁, e₂, -⟩ := pub_eq hpub
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · rw [h.esp, h'.esp, e₂]
     · rw [h.ebx, h'.ebx, e₁]
     · rw [h.esi, h'.esi]
     · rw [h.edi, h'.edi]
-    · rw [h.ebp, h'.ebp]
   · exact (thA_piece hps hst hv hsp hsu (A := fun s₀ s => P1 p stack s₀ tt u j s)
       (fun _ _ _ h => ⟨h.toRB, h.kl.gf⟩)).mono (fun _ _ _ h => h)
       (fun s₀ s' h₀ ⟨s, h₁, tp⟩ => P2_of hp hst h₀ htt hu hj h₁ tp)
@@ -96,7 +95,7 @@ theorem leaf_piece {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (
     · refine pieceSse [.esp, .ebx, .esi] (fun s₀ s h₀ h => (treeSig_wp hp hst' h₀ h.toRB h.esi h.kl.gf).mono
         fun s' ⟨g, m, r, w, d⟩ => ⟨?_, d⟩) (fun s₀ s₀' s s' _ _ hpub h h' r hr => ?_) t_treeSig
       · exact ⟨⟨⟨by rw [g _ (by decide), h.esp], by rw [g _ (by decide), h.ebx], by rw [r, h.rd], by rw [w, h.wr]⟩,
-          by rw [g _ (by decide), h.esi], by rw [g _ (by decide), h.edi], by rw [g _ (by decide), h.ebp]⟩,
+          by rw [g _ (by decide), h.esi], by rw [g _ (by decide), h.edi]⟩,
           by rw [m]; exact h.kl, by rw [m]; exact h.sk, by rw [m]; exact h.nodes, by rw [m]; exact h.field,
           by rw [m]; exact h.msg⟩
       · obtain ⟨e₁, e₂, -⟩ := pub_eq hpub
@@ -116,21 +115,21 @@ theorem leaf_piece {tt u j : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) (
   · exact (thA_piece hps hst hv hsp hsu (A := fun s₀ s => P4 p stack s₀ tt u j s)
       (fun _ _ _ h => ⟨h.toRB, h.kl.gf⟩)).mono (fun _ _ _ h => h)
       (fun s₀ s' h₀ ⟨s, h₁, tp⟩ => P5_of hp hst h₀ htt hu hj h₁ tp)
-  · refine pieceSse [.esp, .ebx, .ebp] (fun s₀ s h₀ h => bL5_wp hp hst' h₀ htt hu hj h)
+  · refine pieceSse [.esp, .ebx, .edi] (fun s₀ s h₀ h => bL5_wp hp hst' h₀ htt hu hj h)
       (fun s₀ s₀' s s' _ _ hpub h h' r hr => ?_) (t_bL5 hps)
     obtain ⟨e₁, e₂, -⟩ := pub_eq hpub
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · rw [h.esp, h'.esp, e₂]
     · rw [h.ebx, h'.ebx, e₁]
-    · rw [h.ebp, h'.ebp]
+    · rw [h.edi, h'.edi]
 
 include hps hst hv hsp hsu in
 /-- The leaves' loop of subtree `u` of tree `tt`. -/
 theorem leaves_piece {tt u : Nat} (htt : tt < p.k) (hu : u < 2 ^ (p.a - sA p)) :
     Piece (FP p stack) (PubF p stack) (fun s₀ s => LI p stack s₀ tt u 0 s)
       (fun s₀ s => LI p stack s₀ tt u (2 ^ sA p / 4) s)
-      (.loop (Impl.SlhDsa.X86.Fors.leafBody (LL p) p.a nm t4) .b) := by
+      (.loop (Impl.SlhDsa.X86.Fors.leafBody (LL p) p.a nm t4) .ne) := by
   have hs6 : 6 ≤ sA p := by have := hps.pf.a6; simp only [sA, Impl.SlhDsa.X86.Fors.s]; omega_using [this]
   have h64 : 64 ≤ 2 ^ sA p := by
     have := Nat.pow_le_pow_right (show 0 < 2 by decide) hs6; omega_using [this]

@@ -86,5 +86,5 @@ runs:
         git init -q .lake/packages/mathlib
         cd .lake/packages/mathlib
         git remote add origin https://github.com/leanprover-community/mathlib4
-        git fetch -q --depth 1 origin "$rev"
+        timeout 300 git fetch -q --depth 1 origin "$rev"
         git checkout -q FETCH_HEAD

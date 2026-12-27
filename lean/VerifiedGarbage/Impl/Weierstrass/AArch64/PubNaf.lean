@@ -158,24 +158,25 @@ def signedEntry (K : WinCfg) : Prog isa :=
       .ite (.nonzero .x .x3) (.block (Mont.AArch64.sub K.M K.E.y K.zero K.E.y)) (.block [])
 
 /-- `o = p + q`, as `jacAdd`, with `q`'s `Z²` and `Z³` in `o.y` and `o.z`; `o = 2p` by `p` copied
-to `o`, and `dbl`, which doubles `o` in place. -/
-def addC (K : WinCfg) (dbl : Prog isa) (p q o : Pt) : Prog isa :=
+to `o`, and `dbl`, which doubles `o` in place. Its sums and differences are calls of `F`'s functions
+(`WinCfg.linProg`), the link in lane 0 of `v28`. -/
+def addC (K : WinCfg) (F : WinCfg.LinFns) (dbl : Prog isa) (p q o : Pt) : Prog isa :=
   .seq (.block (zeroMask K.M.n p.z)) <|
   .ite (.nonzero .x .x2) (.block (copyPt K.M.n o q)) <|
   .seq (.block (zeroMask K.M.n q.z)) <|
   .ite (.nonzero .x .x2) (.block (copyPt K.M.n o p)) <|
-  .seq (fprogB K.M (CachedJac.headAt K.S p q o.y o.z)) <|
+  .seq (WinCfg.linProg (some F) K.M (CachedJac.headAt K.S p q o.y o.z) .v28 0) <|
   .seq (.block (zeroMask K.M.n K.S.t3)) <|
   .ite (.nonzero .x .x2)
     (.seq (.block (zeroMask K.M.n K.S.t5)) <|
       .ite (.nonzero .x .x2) (.seq (.block (copyPt K.M.n o p)) dbl) (.block (infinity K o)))
-    (fprogB K.M (jacTail K.S p q o))
+    (WinCfg.linProg (some F) K.M (jacTail K.S p q o) .v28 0)
 
-/-- `R = R + [d]P` for the digit `d` at `x19`, through `D`; `dbl` is `R = 2R`. -/
-def digitR (K : WinCfg) (dbl : Prog isa) : Prog isa :=
+/-- `R = R + [d]P` for the digit `d` at `x19`, through `D`; `dbl` is `R = 2R`, and `F` has the sums' functions. -/
+def digitR (K : WinCfg) (F : WinCfg.LinFns) (dbl : Prog isa) : Prog isa :=
   .seq (.block (Naf.digitRead K)) <|
     .ite (.nonzero .x .x2)
-      (.seq (.block (copyPt K.M.n K.D K.R)) (.seq (signedEntry K) (addC K dbl K.D K.E K.R)))
+      (.seq (.block (copyPt K.M.n K.D K.R)) (.seq (signedEntry K) (addC K F dbl K.D K.E K.R)))
       (.block [])
 
 /-- `R` to projective coordinates, through `E`: `(XZ : Y : Z³)`, and

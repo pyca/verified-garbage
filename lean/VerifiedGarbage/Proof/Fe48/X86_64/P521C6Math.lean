@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainMath
+import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
 # P-521's six-base comb: the chain's multiples, and why no step is exceptional
@@ -109,6 +110,12 @@ theorem acc_odd (he : SgnOk e) : ∀ i, 1 ≤ i → i ≤ 87 → acc e i % 2 = 1
     simp only [acc]
     omega
 
+private theorem even_pm {a c s : Int} (ha : a % 2 = 1) (hc : c = 1 ∨ c = -1) (hs : s = 1 ∨ s = -1) :
+    ∃ r, a + s * c = 2 * r := by
+  rcases hs with rfl | rfl
+  · exact ⟨(a + c) / 2, by omega_using [ha, hc]⟩
+  · exact ⟨(a - c) / 2, by omega_using [ha, hc]⟩
+
 /-- After the start, `R ± T` is not zero modulo `2^65`, and even. -/
 theorem pm_ne (he : SgnOk e) {i : Nat} (h1 : 1 ≤ i) (hi : i ≤ 86) (s : Int) (hs : s = 1 ∨ s = -1) :
     acc e i + s * col e (86 - i) ≠ 0 ∧ (acc e i + s * col e (86 - i)) % 2 = 0 := by
@@ -120,27 +127,25 @@ theorem pm_ne (he : SgnOk e) {i : Nat} (h1 : 1 ≤ i) (hi : i ≤ 86) (s : Int) 
   have o3 := av_odd he (v := 3) (by decide) i h1 (by omega)
   have o4 := av_odd he (v := 4) (by decide) i h1 (by omega)
   have o5 := av_odd he (v := 5) (by decide) i h1 (by omega)
-  have g0 := he 0 (by decide) (86 - i) (by omega); have g1 := he 1 (by decide) (86 - i) (by omega)
-  have g2 := he 2 (by decide) (86 - i) (by omega); have g3 := he 3 (by decide) (86 - i) (by omega)
-  have g4 := he 4 (by decide) (86 - i) (by omega); have g5 := he 5 (by decide) (86 - i) (by omega)
+  have g := fun v (hv : v < 6) => he v hv (86 - i) (by omega)
   have hp := pow_le86 hi
   simp only [col]
   generalize (2 : Int) ^ i = X at *
-  generalize av e 0 i = a0 at *
-  generalize av e 1 i = a1 at *
-  generalize av e 2 i = a2 at *
-  generalize av e 3 i = a3 at *
-  generalize av e 4 i = a4 at *
-  generalize av e 5 i = a5 at *
-  generalize e 0 (86 - i) = c0 at *
-  generalize e 1 (86 - i) = c1 at *
-  generalize e 2 (86 - i) = c2 at *
-  generalize e 3 (86 - i) = c3 at *
-  generalize e 4 (86 - i) = c4 at *
-  generalize e 5 (86 - i) = c5 at *
-  rcases hs with rfl | rfl <;>
-  · simp only [V1, V2, V3, V4, V5]
-    omega
+  obtain ⟨r0, h0⟩ := even_pm o0 (g 0 (by decide)) hs
+  obtain ⟨r1, h1⟩ := even_pm o1 (g 1 (by decide)) hs
+  obtain ⟨r2, h2⟩ := even_pm o2 (g 2 (by decide)) hs
+  obtain ⟨r3, h3⟩ := even_pm o3 (g 3 (by decide)) hs
+  obtain ⟨r4, h4⟩ := even_pm o4 (g 4 (by decide)) hs
+  obtain ⟨r5, h5⟩ := even_pm o5 (g 5 (by decide)) hs
+  have hb : 0 < 2 * X + 2 * r0 ∧ 2 * X + 2 * r0 < 2 * 154742504910672534362390528 := by
+    have g0 := g 0 (by decide)
+    rcases hs with rfl | rfl <;> omega_using [h0, b0, g0, hp]
+  -- All the other columns are multiples of twice `V1`.
+  obtain ⟨q, hq⟩ : ∃ q, q = r1 + (154742504910672534362390528 * r2 + 23945242826029513411849172299223580994042798784118784 * r3 + 3705346855594118253554271520278013051304639509300498049262642688253220148477952 * r4 + 573374653997517877902705223825521735199141247292070280934397209846730719022121202017504638277531421638656 * r5) := ⟨_, rfl⟩
+  have e : ∀ A : Int, A = 2 * X + 2 * r0 + 309485009821345068724781056 * q → A ≠ 0 ∧ A % 2 = 0 := fun A hA => by omega_using [hA, hb]
+  refine e _ ?_
+  simp only [V1, V2, V3, V4, V5]
+  rcases hs with rfl | rfl <;> omega_using [h0, h1, h2, h3, h4, h5, hq]
 
 /-- An even number between `-2n` and `2n`, not zero, is no multiple of an odd `n`. -/
 theorem not_dvd_even {n : Nat} (hn : n % 2 = 1) {x : Int} (hx : x % 2 = 0) (h0 : x ≠ 0) (hl : -(2 * (n : Int)) < x)

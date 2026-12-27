@@ -1,6 +1,7 @@
 module
 
-public import VerifiedGarbage.Proof.Sha3.Contract
+public import VerifiedGarbage.Spec.Sha3.Contract
+public import VerifiedGarbage.TCB.Artifact
 public import VerifiedGarbage.Proof.Sha3.PPC64LE.Contract
 public import VerifiedGarbage.Impl.Sha3.PPC64LE.Stream
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
@@ -43,7 +44,8 @@ meta import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Sha3.PPC64LE.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 import VerifiedGarbage.Proof.Framework.Range
-meta import VerifiedGarbage.Proof.Sha3.Contract
+meta import VerifiedGarbage.Spec.Sha3.Contract
+meta import VerifiedGarbage.TCB.Artifact
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Spill
 meta import VerifiedGarbage.TCB.PPC64LE.Target
 meta import VerifiedGarbage.Proof.Sha3.PPC64LE.Lit

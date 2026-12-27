@@ -23,18 +23,19 @@ the address of the caller's layer and tree in the lanes `A`, with the type
 
 The variables hold, at height `z`: 0 `⌊idx / 2^z⌋`, 5 `⌊capBase / 2^z⌋`, 6
 `⌊adrsBase / 2^(z+1)⌋` (the caller stores them for `z = z₀`, and each height
-halves them), 7 `type` and 8 `kp`; 3 is the sibling's index, and 10 to 17
-the node the scan selects (`sel`), which is then XORed into the path's node.
-They are only read into the data of the masks and of the addresses, so
-`idx` and the others affect no branch and no address. Everything that does,
-the pointers, the height, the number of nodes and the node's index, is kept
-in the callee-saved registers, which `thash4` keeps, or read from the
-arguments. The nodes are computed four at a time, a last group computing
+halves them), 7 `type` and 8 `kp`; 1 is the height `z`, 3 the sibling's
+index, and 10 to 17 the node the scan selects (`sel`), which is then XORed
+into the path's node. They are only read into the data of the masks and of
+the addresses, so `idx` and the others affect no branch; the height affects
+an address, the path's node, which correctness determines from public data.
+Everything else that does, the pointers, the number of nodes and the node's
+index, is kept in the callee-saved registers, which `thash4` keeps, or read
+from the arguments. The nodes are computed four at a time, a last group computing
 lanes past the height's nodes, which nothing reads (the caller leaves room
 for 8 nodes past them).
 
-Registers: `ebx` = `scratch`, `ebp` = the height `z`, `esi` = the number of
-nodes at height `z` (then `z + 1`), `edi` = the node or group.
+Registers: `ebx` = `scratch`, `esi` = the number of nodes at height `z`
+(then `z + 1`), `edi` = the node or group.
 -/
 
 @[expose] public section
@@ -79,7 +80,7 @@ def scanBody : List Instr :=
 
 /-- The selected node XORed into the path's node at `auth + (z - z₀)·n`. -/
 def toPath : List Instr :=
-  [.mov .edx (.reg .ebp), .alu .sub .edx (.mem aZ0)] +++ mulN L.n .edx +++ [.alu .add .edx (.mem aAuth)] +++
+  [.mov .edx (.mem (var 1)), .alu .sub .edx (.mem aZ0)] +++ mulN L.n .edx +++ [.alu .add .edx (.mem aAuth)] +++
   (List.range (L.n / 4)).flatMap fun w =>
     [.mov .eax (.mem (at_ .ebx (oSel + 4 * w))), .alu .xor .eax (.mem (at_ .edx (4 * w))), .store (at_ .edx (4 * w)) .eax]
 
@@ -88,7 +89,7 @@ nodes `2(j + k)` and `2(j + k) + 1` (from `edx`). -/
 def nodeLane (k : Nat) : List Instr :=
   setFieldM .ebx (Layout.laneA k + L.adrsOff + 16) .ebx (Layout.oVar 4 7) +++
     setFieldM .ebx (Layout.laneA k + L.adrsOff + 20) .ebx (Layout.oVar 4 8) +++
-    [.mov .ecx (.reg .ebp), .alu .add .ecx (.imm 1)] +++ setFieldR .ebx (Layout.laneA k + L.adrsOff + 24) .ecx +++
+    [.mov .ecx (.mem (var 1)), .alu .add .ecx (.imm 1)] +++ setFieldR .ebx (Layout.laneA k + L.adrsOff + 24) .ecx +++
     [.mov .ecx (.mem (var 6)), .alu .add .ecx (.reg .edi), .alu .add .ecx (.imm (BitVec.ofNat 32 k))] +++
     setFieldR .ebx (Layout.laneA k + L.adrsOff + 28) .ecx +++
     copyWords .ebx (Layout.laneA k + L.msgOff) .edx (2 * L.n * k) (2 * L.n / 4)
@@ -119,7 +120,8 @@ def halveVar (i : Nat) : List Instr := [.mov .eax (.mem (var i)), .shift .shr .e
 /-- After the level: the variables of height `z + 1` and `z + 1`; ZF set
 once a single node is left. -/
 def nextHeight : List Instr :=
-  halveVar 0 +++ halveVar 5 +++ halveVar 6 +++ [.alu .add .ebp (.imm 1), .alu .cmp .esi (.imm 1)]
+  halveVar 0 +++ halveVar 5 +++ halveVar 6 +++
+    [.mov .eax (.mem (var 1)), .alu .add .eax (.imm 1), .store (var 1) .eax, .alu .cmp .esi (.imm 1)]
 
 /-- Height `z`: the scan, then the nodes of height `z + 1`. -/
 def heightBody : Prog isa :=
@@ -127,9 +129,12 @@ def heightBody : Prog isa :=
     (.seq (.loop (.block (scanBody L)) .ne)
       (.seq (.block (halve L)) (.seq (.loop (levelBody L t4name t4) .b) (.block nextHeight))))
 
+/-- The number of nodes, and the height `z₀` into variable 1. -/
+def levelsInit : List Instr := [.mov .esi (.mem aCount), .mov .eax (.mem aZ0), .store (var 1) .eax]
+
 /-- `levels`, calling the `thash4` named `t4name`, whose code is `t4`. -/
 def levels : Prog isa :=
-  leaf (.seq (.block [.mov .esi (.mem aCount), .mov .ebp (.mem aZ0)]) (.loop (heightBody L t4name t4) .ne))
+  leaf (.seq (.block levelsInit) (.loop (heightBody L t4name t4) .ne))
 
 /-- The caller's setting of the variables of `levels` in frame 4: `idx`,
 `capBase`, `adrsBase` and `type` and `kp` from `src`s (each a register, an

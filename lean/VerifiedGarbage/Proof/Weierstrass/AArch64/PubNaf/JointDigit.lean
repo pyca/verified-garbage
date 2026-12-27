@@ -1,6 +1,7 @@
 module
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.P256Bounds
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Cache
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
 import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Digit
 import VerifiedGarbage.Proof.Weierstrass.AArch64.NafDigit
 import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.AddC
@@ -32,8 +33,9 @@ theorem jointNonzero_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (h
     (Dlu : ∀ x ∈ [K.D.x, K.D.y, K.D.z], wordsVal u.mem base x K.M.n < C.p)
     (DJu : InvJ C (tmv C K.M.n base u K.D.x) (tmv C K.M.n base u K.D.y) (tmv C K.M.n base u K.D.z) A)
     {d : Prog isa} (hd : ∀ t, JointDigitPost K C base size P s₀ t j A →
-      WP isa d t fun t => JointDigitPost K C base size P s₀ t j (Spec.Weierstrass.add A A)) :
-    WP isa (.seq (signedEntry K) (addC K d K.D K.E K.R)) u fun t =>
+      WP isa d t fun t => JointDigitPost K C base size P s₀ t j (Spec.Weierstrass.add A A))
+    {F : WinCfg.LinFns} (hf : LinKeeps F K.M (CachedJac.headAt K.S K.D K.E K.R.y K.R.z) ∧ LinKeeps F K.M (jacTail K.S K.D K.E K.R)) :
+    WP isa (.seq (signedEntry K) (addC K F d K.D K.E K.R)) u fun t =>
       JointDigitPost K C base size P s₀ t j (Spec.Weierstrass.add A (Naf5.point C P k j)) := by
   have hW := hL.win
   have hn := Su.scr.nowrap
@@ -96,7 +98,7 @@ theorem jointNonzero_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (h
   refine addCB_ok hW.lay hL.al.al hp hC hM3 a2 sl.1 (hL.al.low sl.2.2)
     (inv_of Sv.scr Sv.mod hVs hVl) hRV (by simp [V]) (by simp [V]) Ev.zz Ev.zzz hone
     hA (Naf5.onCurve_point hC hP k j) DJv EJ
-    (Post := fun B t => JointDigitPost K C base size P s₀ t j B) (fun B t ht => ?_) hd
+    (Post := fun B t => JointDigitPost K C base size P s₀ t j B) (fun B t ht => ?_) hd hf
   obtain ⟨sct, kt, Ut, Mt, rlt, rJ, -, -⟩ := jacPost_frame hW Sv.scr Sv.mod (Or.inl rfl) ht
   exact ⟨Sv.next hW sct (kt.mono clob_nafClob) Ut, (kt.gpr _ (x19_not_clob _)).trans v19, rlt, rJ,
     CacheOk.unch hW hL.cache Ev.cache Ut hn⟩
@@ -108,8 +110,9 @@ theorem jointDigitR_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL
     (hF : NafFixed K C base s₀ P k) {j : Nat} (hj : j < 64 * K.M.n + 1)
     (h : JointDigitPost K C base size P s₀ s j A)
     {d : Prog isa} (hd : ∀ t, JointDigitPost K C base size P s₀ t j A →
-      WP isa d t fun t => JointDigitPost K C base size P s₀ t j (Spec.Weierstrass.add A A)) :
-    WP isa (PubNaf.digitR K d) s fun t =>
+      WP isa d t fun t => JointDigitPost K C base size P s₀ t j (Spec.Weierstrass.add A A))
+    {F : WinCfg.LinFns} (hf : LinKeeps F K.M (CachedJac.headAt K.S K.D K.E K.R.y K.R.z) ∧ LinKeeps F K.M (jacTail K.S K.D K.E K.R)) :
+    WP isa (PubNaf.digitR K F d) s fun t =>
       JointDigitPost K C base size P s₀ t j (Spec.Weierstrass.add A (Naf5.point C P k j)) := by
   have hW := hL.win
   have hn := h.st.scr.nowrap
@@ -139,7 +142,7 @@ theorem jointDigitR_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL
     have Sv := Su.next hW sv (kv.mono fun r hr => nafClob_mem (by
       simp only [List.mem_singleton] at hr; subst hr; simp)) Uv'
     refine jointNonzero_ok hL hp hC hM3 hone hP hA Sv hF (CacheOk.unch hW hL.cache cu Uv' hn) hj
-      ((kv.gpr _ (by decide)).trans u19) ((kv.gpr _ (by decide)).trans u2) (of_decide_eq_true hnz) ?_ ?_ hd
+      ((kv.gpr _ (by decide)).trans u19) ((kv.gpr _ (by decide)).trans u2) (of_decide_eq_true hnz) ?_ ?_ hd hf
     · intro x hx
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl

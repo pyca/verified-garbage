@@ -30,7 +30,7 @@ into them, for any parameter set, which `lay` proves from the offsets by
 namespace VG.Proof.MlDsa.AArch64.KeyGen
 
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
-open VG.Spec.MlDsa (Params scratchWords keyGenScratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params keyGenScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The parameter sets -/
@@ -40,7 +40,7 @@ structure PFacts (p : Params) : Prop where
   mem : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
   k : 1 ≤ p.k ∧ p.k ≤ 8
   l : 1 ≤ p.ℓ ∧ p.ℓ ≤ 7
-  kl : p.k * p.ℓ ≤ 56
+  kl : 16 ≤ p.k * p.ℓ ∧ p.k * p.ℓ ≤ 56
   eta : (p.η = 2 ∧ lenS p = 96) ∨ (p.η = 4 ∧ lenS p = 128)
   pk : p.pkLen = 32 + 320 * p.k
   sk : p.skLen = oT0 p + 416 * p.k
@@ -49,19 +49,13 @@ theorem pfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
   rcases hp with rfl | rfl | rfl <;>
     exact ⟨by simp, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
-/-- The size of signing's and verification's `scratch`, in bytes. -/
-abbrev scrLen (p : Params) : Nat := scratchWords p * 8
-
-theorem scr_eq (p : Params) : scrLen p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 18) := by
-  simp only [scrLen, scratchWords]; omega_using []
-
 /-- The size of `scratch`, in bytes. -/
 abbrev kgLen (p : Params) : Nat := keyGenScratchWords p * 8
 
-theorem kg_eq (p : Params) : kgLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) := by
+theorem kg_eq (p : Params) : kgLen p = 1024 * (p.k + p.ℓ + 27) := by
   simp only [kgLen, keyGenScratchWords]; omega_using []
 
-theorem PFacts.scr {p : Params} (_ : PFacts p) : kgLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) :=
+theorem PFacts.scr {p : Params} (_ : PFacts p) : kgLen p = 1024 * (p.k + p.ℓ + 27) :=
   kg_eq p
 
 theorem PFacts.small {p : Params} (hF : PFacts p) : kgLen p < 2 ^ 32 ∧ p.pkLen < 2 ^ 32 ∧ p.skLen < 2 ^ 32 := by

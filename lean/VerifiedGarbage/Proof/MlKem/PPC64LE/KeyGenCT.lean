@@ -1218,7 +1218,7 @@ def satState : State where
   sp := 0x8000
   mem _ := 0
   rd := [⟨0x1000, 64⟩]
-  wr := [⟨0x2000, 1184⟩, ⟨0x3000, 2400⟩, ⟨0x10000, 32768⟩]
+  wr := [⟨0x2000, 1184⟩, ⟨0x3000, 2400⟩, ⟨0x10000, 26624⟩]
 
 theorem verified :
     Verified PPC64LE.target Impl.MlKem.PPC64LE.keygen (Proof.MlKem.Scrubbed.keyGenBodyContract PPC64LE.abi 48) := by

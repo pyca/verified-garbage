@@ -18,7 +18,8 @@ public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
 public import VerifiedGarbage.Proof.Ecdsa.Contract
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.P521.X86_64.TaintSumsAdx
-import VerifiedGarbage.Proof.Ecdsa.X86_64.RspMxcsr
+import VerifiedGarbage.Proof.Framework.X86_64.Abi
+import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 import VerifiedGarbage.Proof.P521.Prime
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -27,7 +28,8 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.Verified
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
 meta import VerifiedGarbage.Proof.P521.X86_64.TaintSumsAdx
-meta import VerifiedGarbage.Proof.Ecdsa.X86_64.RspMxcsr
+meta import VerifiedGarbage.Proof.Framework.X86_64.Abi
+meta import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 meta import VerifiedGarbage.Proof.P521.Prime
 meta import VerifiedGarbage.Proof.P521.Point
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
@@ -289,11 +291,11 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521
 /-- `InlineOk`, checked once for every theorem that needs it. -/
 theorem sign_inlineOk_ifma : signP521Ifma.InlineOkN 3 = true := by lit_decide
 
-theorem sign_inlineAll_ifma : (signP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = signP p521xs mulBaseP521Ifma.inline := by kernel_rfl
+theorem sign_inlineAll_ifma : (signP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = signP p521xs mulBaseP521Ifma.inline := by kernel_rfl
 
-private theorem sign_parkP_ifma : parkP (signP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+private theorem sign_parkP_ifma : parkP (signP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
-private theorem sign_tailXP_ifma : tailXP (signP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+private theorem sign_tailXP_ifma : tailXP (signP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
 theorem sign_x86_ifma (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     (hI : InvSounds) (hII : InvSoundsI) (s : State)

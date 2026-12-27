@@ -419,20 +419,20 @@ vg_p521_comb:
 	xor eax, edx
 	add eax, 1
 	mov ebx, eax
-	mov ebp, esi
 	mov eax, esi
 	and eax, 255
 	cmp eax, 18
 	je 25f
-	and esi, 255
+	mov eax, esi
+	and eax, 255
 	jmp 26f
 25:
 	mov eax, esi
 	shr eax, 22
-	and esi, 255
-	add esi, eax
+	mov ecx, esi
+	and ecx, 255
+	add eax, ecx
 26:
-	mov eax, esi
 	mov ecx, 9216
 	mul ecx
 	mov edx, DWORD PTR [edi+60]
@@ -3206,7 +3206,6 @@ vg_p521_comb:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+1716], eax
-	mov esi, ebp
 	mov eax, 1576
 	mov ecx, 280
 	mov edx, 2224

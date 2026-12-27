@@ -3,6 +3,7 @@ module
 import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Add
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.PubNaf
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.JacAdd
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
 
 /-!
 # Jacobian addition with the second point's cached `Z²` and `Z³`
@@ -82,8 +83,9 @@ theorem jacHeadCB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     (hLow : Low M (rcbW S o ++ rcbR S p q))
     {V : List Nat} {E : Nat → Fin m} {s : State}
     (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ rcbR S p q, x ∈ V) (hy : o.y ∈ V) (hz : o.z ∈ V)
-    (h2 : E o.y = E q.z * E q.z) (h3 : E o.z = E q.z * (E q.z * E q.z)) :
-    WP isa (fprogB M (CachedJac.headAt S p q o.y o.z)) s fun s' =>
+    (h2 : E o.y = E q.z * E q.z) (h3 : E o.z = E q.z * (E q.z * E q.z))
+    {F : WinCfg.LinFns} (hf : LinKeeps F M (CachedJac.headAt S p q o.y o.z)) :
+    WP isa (WinCfg.linProg (some F) M (CachedJac.headAt S p q o.y o.z) .v28 0) s fun s' =>
       ProgKeep M base (rcbW S o) s s' ∧
       Inv M base size m Sl (validAfter (CachedJac.headAt S p q o.y o.z) V)
         (runOps (CachedJac.headAt S p q o.y o.z) E) s' ∧
@@ -91,10 +93,10 @@ theorem jacHeadCB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
         E q.x * (E p.z * E p.z) - E p.x * (E q.z * E q.z) ∧
       runOps (CachedJac.headAt S p q o.y o.z) E S.t5 = E q.y * E p.z * (E p.z * E p.z) -
         E p.y * E q.z * (E q.z * E q.z) := by
-  rw [jacHeadC_eq S p q o]
+  rw [jacHeadC_eq S p q o] at hf ⊢
   have hr : readsOk (ofN jacHeadCN S p q o) V = true :=
     readsOk_mono (readsOk_rename (rcbσ S p q o) jacHeadCN_reads) (readsC_sub hV hy hz)
-  refine WP.mono (ofN_partialB_ok hL hAl hm jacHeadCN_out hA hSl hLow hI hr)
+  refine WP.mono (ofN_partialB_ok hL hAl hm jacHeadCN_out hA hSl hLow hI hr hf)
     fun s' ⟨hk, hi, he⟩ => ⟨hk, hi, ?_, ?_⟩
   · exact (he 3).trans (jacHeadCN_run (fun j => E (rcbσ S p q o j)) h2 h3).1
   · exact (he 5).trans (jacHeadCN_run (fun j => E (rcbσ S p q o j)) h2 h3).2
@@ -108,8 +110,9 @@ theorem jacTailCB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     (hI : Inv M base size m Sl (validAfter (CachedJac.headAt S p q o.y o.z) V)
       (runOps (CachedJac.headAt S p q o.y o.z) E) s) (hV : ∀ x ∈ rcbR S p q, x ∈ V)
     (hy : o.y ∈ V) (hz : o.z ∈ V)
-    (h2 : E o.y = E q.z * E q.z) (h3 : E o.z = E q.z * (E q.z * E q.z)) :
-    WP isa (fprogB M (jacTail S p q o)) s fun s' =>
+    (h2 : E o.y = E q.z * E q.z) (h3 : E o.z = E q.z * (E q.z * E q.z))
+    {F : WinCfg.LinFns} (hf : LinKeeps F M (jacTail S p q o)) :
+    WP isa (WinCfg.linProg (some F) M (jacTail S p q o) .v28 0) s fun s' =>
       ProgKeep M base (rcbW S o) s s' ∧
       Inv M base size m Sl ([o.x,o.y,o.z] ++ V)
         (runOps (CachedJac.headAt S p q o.y o.z ++ jacTail S p q o) E) s' ∧
@@ -133,7 +136,7 @@ theorem jacTailCB_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     simp only [jacTail, List.map_cons, List.map_nil, FOp.out, List.mem_cons, List.not_mem_nil, or_false]
     intro x hx
     rcases hx with rfl | rfl | rfl <;> simp
-  refine WP.mono (fprogB_ok hL hAl hm _ hI
+  refine WP.mono (linProg_ok hL hAl hm _ (fun _ h => Option.some.inj h ▸ hf) hI
     (fun op hop x hx => hSl x (ofN_slots op (he ▸ List.mem_append_right _ hop) x hx))
     (fun op hop => hLow.mono (ofN_slots op (he ▸ List.mem_append_right _ hop))) hr.2)
     fun s' ⟨hk, hi⟩ => ⟨hk.mono ?_, ?_, ?_⟩
@@ -167,8 +170,9 @@ theorem addCB_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
     (hOne : K.one < C.p) {P Q : Point C} (hP : onCurve C P = true) (hQ : onCurve C Q = true)
     (hJP : InvJ C (E p.x) (E p.y) (E p.z) P) (hJQ : InvJ C (E q.x) (E q.y) (E q.z) Q) {dbl : Prog isa}
     {Post : Point C → State → Prop} (post : ∀ A t, JacPost K.M K.S base size C Sl V o A s t → Post A t)
-    (hd : ∀ t, Post P t → WP isa dbl t (Post (Spec.Weierstrass.add P P))) :
-    WP isa (PubNaf.addC K dbl p q o) s (Post (Spec.Weierstrass.add P Q)) := by
+    (hd : ∀ t, Post P t → WP isa dbl t (Post (Spec.Weierstrass.add P P)))
+    {F : WinCfg.LinFns} (hf : LinKeeps F K.M (CachedJac.headAt K.S p q o.y o.z) ∧ LinKeeps F K.M (jacTail K.S p q o)) :
+    WP isa (PubNaf.addC K F dbl p q o) s (Post (Spec.Weierstrass.add P Q)) := by
   rw [PubNaf.addC]
   apply fieldBranch_ok hL hAl hm hI (hV p.z (by simp [rcbR]))
   · intro a ia ka hz'
@@ -191,7 +195,7 @@ theorem addCB_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
         (fun t ht => post _ _ ((ht.prefix (kb.mono (by simp))).prefix (ka.mono (by simp))))
     · intro b ib kb hqz
       apply WP.seq
-      refine WP.mono (jacHeadCB_ok hL hAl hm hA hSl hLow ib hV hy hz h2 h3)
+      refine WP.mono (jacHeadCB_ok hL hAl hm hA hSl hLow ib hV hy hz h2 h3 hf.1)
         fun c ⟨kc, ic, eh, er⟩ => ?_
       let EH := runOps (CachedJac.headAt K.S p q o.y o.z) E
       have hkeep := (ka.mono (W' := rcbW K.S o) (by simp)).trans
@@ -235,7 +239,7 @@ theorem addCB_ok {K : WinCfg} {base : Addr} {size : Nat} {C : Curve}
             (hkeep.trans ((kd.mono (by simp)).trans (ke.mono (by simp))))
       · intro d id kd hz'
         have hh : E q.x*(E p.z*E p.z)-E p.x*(E q.z*E q.z)≠0 := fun he => hz' (eh.trans he)
-        refine WP.mono (jacTailCB_ok hL hAl hm hA hSl hLow id hV hy hz h2 h3) fun t ⟨kt, it, ht⟩ => ?_
+        refine WP.mono (jacTailCB_ok hL hAl hm hA hSl hLow id hV hy hz h2 h3 hf.2) fun t ⟨kt, it, ht⟩ => ?_
         have jt := hJP.add_ne hC ha hP hQ hJQ hpz hqz hh
         dsimp only at jt
         rw [← ht] at jt

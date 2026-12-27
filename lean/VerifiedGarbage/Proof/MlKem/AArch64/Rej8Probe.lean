@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Impl.MlKem.AArch64.Rej8
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-! ### `MlKem.AArch64.Rej8Parse`, which this module and modules that import it used -/
 
@@ -182,17 +183,17 @@ open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Proof.MlKem.AArch64.Ntt16
 theorem wp_ubfx {d n : Reg} {lsb w : Nat} (h : 1≤w ∧ lsb+w≤64) {is : List Instr} {s : State} {Q : State → Prop}
     (k : ∀ s', Only [d] s s' → s'.gpr d=((s.gpr n).extractLsb' lsb w).setWidth 64 → WP isa (.block is) s' Q) :
     WP isa (.block (.ubfx d n lsb w :: is)) s Q :=
-  wp_x (by simp [exec, h, State.read]) k
+  wp_x (by simp [reduceExec, h, State.read]) k
 
 theorem wp_addLsl {d n m : Reg} {sh : Nat} (h : sh<64) {is : List Instr} {s : State} {Q : State → Prop}
     (k : ∀ s', Only [d] s s' → s'.gpr d=s.gpr n+s.gpr m <<< sh → WP isa (.block is) s' Q) :
     WP isa (.block (.addShift .lsl .x d n m sh :: is)) s Q :=
-  wp_x (by simp [exec, h, State.read, RegShift.eval]) k
+  wp_x (by simp [reduceExec, h, State.read, RegShift.eval]) k
 
 theorem wp_asr {d n : Reg} {sh : Nat} (h : sh<64) {is : List Instr} {s : State} {Q : State → Prop}
     (k : ∀ s', Only [d] s s' → s'.gpr d=(s.gpr n).sshiftRight sh → WP isa (.block is) s' Q) :
     WP isa (.block (.asr .x d n sh :: is)) s Q :=
-  wp_x (by simp [exec, h, State.read]) k
+  wp_x (by simp [reduceExec, h, State.read]) k
 
 def indexCode : List Instr :=
  [.umov .w .x6 .v1 0,.ubfx .x7 .x6 0 8,.addShift .lsl .x .x7 .x16 .x7 4]

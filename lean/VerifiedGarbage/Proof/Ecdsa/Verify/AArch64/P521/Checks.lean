@@ -163,7 +163,12 @@ macro "reg_ct" rs:term : tactic => `(tactic|
 /-- The window method's slots, which the public NAF uses. -/
 abbrev Kq := packedQ p521
 
-theorem add_checks : AddCChecks Kq Kq.D Kq.E Kq.R := {
+/-- The sums' and differences' functions of an addition of a digit's multiple keep the lane of `v28` with the link. -/
+theorem add_lin : LinKeeps P521Joint.lin Kq.M (VG.Impl.Weierstrass.CachedJac.headAt Kq.S Kq.D Kq.E Kq.R.y Kq.R.z) ∧
+    LinKeeps P521Joint.lin Kq.M (VG.Impl.Weierstrass.jacTail Kq.S Kq.D Kq.E Kq.R) := by
+  constructor <;> (unfold LinKeeps; decide +kernel)
+
+theorem add_checks : AddCChecks Kq P521Joint.lin Kq.D Kq.E Kq.R := {
     zero := by
       intro a ha
       simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
@@ -172,7 +177,8 @@ theorem add_checks : AddCChecks Kq Kq.D Kq.E Kq.R := {
     copyQ := by reg_ct [.x0]
     head := by reg_ct [.x0]
     tail := by reg_ct [.x0]
-    infinity := by reg_ct [.x0] }
+    infinity := by reg_ct [.x0]
+    lin := add_lin }
 
 theorem table_lin : PubNaf.TableLin Kq (some P521Joint.lin) where
   dblu := fun G h => by obtain rfl := Option.some.inj h; decide +kernel
@@ -217,7 +223,9 @@ theorem window_checks : PubNaf.WindowChecks Kq (some P521Joint.lin) 521 where
   cache := by reg_ct [.x0]
   infinity := by reg_ct [.x0]
   counter := by reg_ct [.x0]
-  step := {
+  step := fun G h => by
+    obtain rfl := Option.some.inj h
+    exact {
     dec := by reg_ct [.x0, .x19]
     digit := {
       read := by reg_ct [.x0, .x19]

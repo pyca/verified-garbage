@@ -602,7 +602,7 @@ theorem convert_mem (wide : Bool) (hp : CPre len s) : WP isa (convert len wide) 
 /-- No instruction of `convert` writes `rsp`. -/
 theorem convert_spSafe (wide : Bool) : (convert len wide).all (fun i => !isa.writesSp i) = true := by
   cases wide <;>
-    simp [convert, short, zeros, zeroLoop, copyLong, copyLoop, shiftBytes, shiftLoop, Code.all, isa, Instr.dst]
+    simp [convert, short, zeros, zeroLoop, copyLong, copyLoop, shiftBytes, shiftLoop, Code.all, isa, reduceInstrDst]
 
 /-- No instruction of `convert` loads MXCSR. -/
 theorem convert_mx (wide : Bool) : (convert len wide).allInstrs (fun i => !loadsMxcsr i) = true := by

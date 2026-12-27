@@ -56,9 +56,6 @@ def entQ : List Instr :=
 def entG : List Instr :=
   [.movz .x T0 144 0, .mul .x T1 T1 T0, .adrSym T0 "VG_P521_GTAB", .add .x T1 T1 T0] ++ ld9 A T1 0 ++ limbsA ++ sto 13 ++ ld9 A T1 72 ++ limbsA ++ sto 14
 
-/-- The mixed addition, as a function. -/
-def maddF : Prog isa := stepsFn "vg_p521_madd58" (maddS 13 14)
-
 /-- The point in slots 13 and 14 added to the accumulator by `A`, or the accumulator set to it if it is the first. -/
 def addE (A : Prog isa := maddF) : Prog isa :=
   .ite (.nonzero .x (B 1)) A <|

@@ -1317,7 +1317,6 @@ theorem kgWf768 : KeyGen.KgWf kem768 := by kem_wf kemWf768
 theorem ecWf768 : Encaps.EcWf kem768 := by kem_wf kemWf768
 theorem dcWf768 : Decaps.DcWf kem768 := by kem_wf kemWf768
 theorem kpke768 {M : KMul} : KpkeOk kem768w.L M := KpkeOk.k768
-theorem kg16Wf768 : KeyGen16.Kg16Wf kem768w := by kem_wf kemWf768
 theorem ec16Wf768 : Encaps16.Ec16Wf kem768w := by kem_wf kemWf768
 theorem ecP16Wf768 : EncP16.EcP16Wf kem768w := by kem_wf ec16Wf768
 theorem dc16Wf768 : Decaps16.Dc16Wf kem768w := by kem_wf kemWf768
@@ -1363,7 +1362,7 @@ def keyGenSat : State where
   of := none
   mem _ := 0
   rd := [⟨0x1000, 64⟩]
-  wr := [⟨0x2000, 1184⟩, ⟨0x3000, 2400⟩, ⟨0x10000, 32768⟩]
+  wr := [⟨0x2000, 1184⟩, ⟨0x3000, 2400⟩, ⟨0x10000, 26624⟩]
 
 def decapsSat : State where
   gpr r := match r with
@@ -1374,7 +1373,7 @@ def decapsSat : State where
   of := none
   mem _ := 0
   rd := [⟨0x1000, 2400⟩, ⟨0x2000, 1088⟩]
-  wr := [⟨0x3000, 32⟩, ⟨0x10000, 32768⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x10000, 26624⟩]
 
 /-- The shared contract of `keyGen`, from the contract its proofs are written against. -/
 theorem keyGenImp768 : (keyGenK kem768).Implies (Proof.MlKem.Scrubbed.keyGenBodyContract X86_64.abi 32) :=
@@ -1393,11 +1392,6 @@ theorem kgRows768 {M : KMul} : KgRowsOk Z.kgRep kem768w.L M where
   ntt := calleeOk_of (kgNtt768_correct M) (kgNtt768_ct M) (by cases M <;> lit_decide)
   row := calleeOk_of (kgRow768_correct M) (kgRow768_ct M) (by cases M <;> lit_decide)
 
-theorem keyGen_verified (v : Sample4Impl) :
-    Verified X86_64.target (Impl.MlKem.X86_64.keyGen v.callee) (Proof.MlKem.Scrubbed.keyGenBodyContract X86_64.abi 32) :=
-  keyGenSel_verified (n := kem768w.L.scr) (Nat.le_refl _) v kpke768 kg16Wf768 kgWf768 keyGenImp768
-    (fun _ c S => by s16_ctl v c S kpke768) (by s4_ctl v)
-
 /-- The shared contract of `encapsH`, from the contract its proofs are written against. -/
 theorem encapsHImp768 : (encapsK kem768).Implies (Proof.MlKem.Scrubbed.encapsHBodyContract X86_64.abi 32) :=
     { pre := by sig_implies_pre [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, encapsK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768]
@@ -1408,11 +1402,11 @@ theorem encapsHImp768 : (encapsK kem768).Implies (Proof.MlKem.Scrubbed.encapsHBo
         obtain ⟨hsp, hb, hdi, hsi, hdx, hcx, h8, h9⟩ := h
         exact ⟨hdi, hsi, hdx, hcx, h8, h9, hsp, map_toNat_inj hb⟩
       sat := by
-        refine ⟨encapsHSat 1184 1088 32768, ?_⟩
+        refine ⟨encapsHSat 1184 1088 26624, ?_⟩
         sig_pre [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, encapsK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768]
         sig_and_intros
         all_goals first
-          | exact encapsHSat_h (ekLen := 1184) (ctLen := 1088) (scr := 32768) (by decide)
+          | exact encapsHSat_h (ekLen := 1184) (ctLen := 1088) (scr := 26624) (by decide)
           | rfl
           | decide
           | exact Region.disjoint_of_sep (by decide) }
@@ -1435,7 +1429,7 @@ theorem encapsImp768 : (encK kem768).Implies (Proof.MlKem.Scrubbed.encapsBodyCon
         obtain ⟨hsp, hb, hdi, hsi, hdx, hcx, h8⟩ := h
         exact ⟨hdi, hsi, hdx, hcx, h8, hsp, map_toNat_inj hb⟩
       sat := by sig_implies_sat [Proof.MlKem.Scrubbed.encapsBodyContract, Spec.MlKem.encapsSig, encK, X86_64.abi, VG.X86_64.argRegs, kem768, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem768] [encapsSat]
-        using encapsSat 1184 1088 32768 }
+        using encapsSat 1184 1088 26624 }
 
 theorem encaps_verified (v : Sample4Impl) :
     Verified X86_64.target (Impl.MlKem.X86_64.encaps v.callee) (Proof.MlKem.Scrubbed.encapsBodyContract X86_64.abi 32) :=

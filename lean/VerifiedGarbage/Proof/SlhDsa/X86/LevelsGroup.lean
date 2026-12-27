@@ -292,7 +292,6 @@ theorem out_piece {L : Layout} (hL : L.n = p.n) (hn : p.n = 16 ∨ p.n = 32) (hf
         rw [List.mem_singleton.mp hr, hno]
         exact Offset.sub _ (by omega_using []) (by omega_using [hdst])⟩),
     by rw [hreg₆ _ (by decide) (by decide) (by decide), hesi],
-    by rw [hreg₆ _ (by decide) (by decide) (by decide), tp.cs .ebp (by decide), ga.ebp],
     by rw [u₆.gpr, hedi₆],
     vars₁.frame hfr fun i hi => dslot _ _ (.inl (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; rw [oVar4]; omega_using [hi, hno₁])) (by

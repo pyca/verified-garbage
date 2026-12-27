@@ -5,7 +5,7 @@ public import VerifiedGarbage.Proof.Aes.AArch64.Aese.Rounds
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contract
 public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.FinishSpec
 public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.FragmentStep
-public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.Guard
+public import VerifiedGarbage.Proof.AesGcm.AArch64.Env
 public import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.Setup
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Gather.Fn
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Gather.Loop

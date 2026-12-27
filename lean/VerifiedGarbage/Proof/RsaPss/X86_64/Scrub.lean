@@ -24,7 +24,6 @@ import VerifiedGarbage.Proof.Rsa.PreWords
 import VerifiedGarbage.Proof.Rsa.X86_64.PrivImpl
 import VerifiedGarbage.Proof.RsaPss.Local
 
-
 /-!
 # RSASSA-PSS on x86-64 with the tables of `vs`: the contracts are satisfiable
 
@@ -314,7 +313,6 @@ theorem verify_sat_ofF {w : MdHash} (hw : w ∈ vs) (hl : (allNames vs).length <
         (MdHashTable.X86_64.held_tableOf (withTabs_heldH (verifySatBase dl) vs w)).2.2.2.1
       cases hH.symm.trans hA
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hdl]), hlen]
-
 
 theorem verify_satF (hok : OK vs) :
     ∃ s, (verifyCF (MdHashTable.X86_64.tables vs) (MdHashTable.X86_64.tables vs)).pre s := by
@@ -798,79 +796,6 @@ theorem signPrecomputed_ok (hok : OK vs) (c : CrtImpl) :
       (ckH Impl.Md5.X86_64.Stream.params 16))
     (psign_implies (preSat hok))
 
-/-! ## Without secret residue -/
-
-/-- `vg_rsa_pss_sign_precomputed`'s postcondition reads the memory on return
-only in `out`. -/
-theorem signPrecomputed_postOut (tsH tsG : List FnTable) :
-    VG.X86_64.Scrub.PostOut (pspec tsH tsG) (Spec.RsaPss.signPrecomputedMdTableSig.retBits 64) :=
-  VG.X86_64.Scrub.postOut_of_local_pre (leak := some _) (VG.X86_64.Scrub.ScrubAbi.plain.tables _ _)
-    fun vs m m₁ m₂ r hlen hpre hb h => by
-    obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 25) hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨outLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨n, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨nLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨e, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨eLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨p, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨pLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨q, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨qLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨dp, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨dpLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨dq, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨dqLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨qinv, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨qinvLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨digest, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨digestLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨salt, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨saltLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨scratch, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨scratchLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨hash, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨mgf1, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨pre, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨preLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain rfl := List.eq_nil_of_length_eq_zero hlen
-    simp only [Spec.RsaPss.signPrecomputedMdTableSig, Sig.bufs, List.mem_cons, forall_eq_or_imp] at hb
-    have hol : outLen.toNat = nLen.toNat := hpre.2.1
-    have hby : Spec.Rsa.bytesAt m₂ out nLen.toNat = Spec.Rsa.bytesAt m₁ out nLen.toNat :=
-      VG.Proof.Rsa.X86_64.bytesAt_agree (by simp only [Elem.size]; omega_using [hol])
-        (by have := outLen.isLt; simp only [Elem.size]; omega_using []) hb.1
-    obtain ⟨H, G, hH, hG, h'⟩ := h
-    refine ⟨H, G, hH, hG, ?_⟩
-    show Spec.Rsa.writtenOutcome m₂ out nLen.toNat r _
-    revert h'
-    generalize Spec.RsaPss.sign _ _ _ _ _ _ _ _ _ _ _ = o
-    cases o <;> simp only [Spec.Rsa.writtenOutcome, hby] <;> exact id
-
 end VG.Proof.RsaPss.X86_64
 
 end
@@ -938,13 +863,6 @@ theorem sign_spSafe' (h : OK vs) (c : CrtImpl) :
     (Impl.RsaPss.X86_64.signCP F G (privNameP c) (privCodeP c)).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs (signCP_spAll (fun i hi => (enc_safe h i hi).1) (fun i hi => (enc_safe h i hi).2)
     (X86_64.SpSafe.of_all (privCodeP_spSafe c)))
-
-/-- Signing over `c`, before its cleanup. -/
-def signPlain (h : OK vs) (c : CrtImpl) : Unscrubbed Spec.RsaPss.signPrecomputedMdTableApi target where
-  tables := ts
-  code := Impl.RsaPss.X86_64.signCP F G (privNameP c) (privCodeP c)
-  verified := signPrecomputed_ok h c
-  spSafe := sign_spSafe' h c
 
 theorem tableOf_words (w : Proof.Pbkdf2.Md.X86_64.MdHash) :
     (Proof.MdHashTable.X86_64.tableOf w).fns.length + (Proof.MdHashTable.X86_64.tableOf w).data.length = 11 := by
@@ -1027,13 +945,6 @@ theorem verify_spSafe' (h : OK vs) (c : PublicImpl) :
     (Impl.RsaPss.X86_64.verifyC F G c.name c.code).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs (Proof.RsaPss.X86_64.Pc.codeC_spAll (fun i hi => (chk_safe h i hi).1)
     (fun i hi => (chk_safe h i hi).2) c)
-
-/-- Verification over `c`, before its cleanup. -/
-def verifyPlain (h : OK vs) (c : PublicImpl) : Unscrubbed Spec.RsaPss.verifyPrecomputedMdTableApi target where
-  tables := ts
-  code := Impl.RsaPss.X86_64.verifyC F G c.name c.code
-  verified := verify_ok h c
-  spSafe := verify_spSafe' h c
 
 /-- `Spec.RsaPss.verifyPrecomputedMdTableApi`'s function as emitted over `c`
 meets its contract in constant time and returns without secret residue. -/

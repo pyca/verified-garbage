@@ -14,13 +14,13 @@
 /// * `seed` must be valid for reads of 32 bytes.
 /// * `pk` must be valid for reads and writes of 1312 bytes.
 /// * `sk` must be valid for reads and writes of 2560 bytes.
-/// * `scratch` must be valid for reads and writes of 43008 bytes.
+/// * `scratch` must be valid for reads and writes of 35840 bytes.
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
 /// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 40 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_keygen(seed: *const [u8; 32], pk: *mut [u8; 1312], sk: *mut [u8; 2560], scratch: *mut [u64; 5376]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_keygen(seed: *const [u8; 32], pk: *mut [u8; 1312], sk: *mut [u8; 2560], scratch: *mut [u64; 4480]) -> u32 {
     core::arch::naked_asm!(
         r"str r4, [r3, #840]
 str r5, [r3, #844]
@@ -149,19 +149,19 @@ bne 21b
 movw r12, #0
 strb r12, [r7, #1281]
 movw r12, #0
-strb r12, [r7, #1184]
-movw r12, #0
-strb r12, [r7, #1185]
-movw r0, #1152
+strb r12, [r7, #1280]
+movw r0, #1216
 movt r0, #0
 add r0, r7, r0
-movw r1, #4096
+movw r1, #2
 movt r1, #0
-add r1, r7, r1
-movw r2, #2048
+movw r2, #4096
 movt r2, #0
 add r2, r7, r2
-bl {vg_mldsa_rej_ntt_poly}
+movw r3, #2048
+movt r3, #0
+add r3, r7, r3
+bl {vg_mldsa_rej_bounded_poly}
 and r11, r11, r0
 mov r12, #0
 sub r12, r12, r0
@@ -177,19 +177,19 @@ add r1, r1, #4
 subs r2, r2, #1
 bne 22b
 movw r12, #1
-strb r12, [r7, #1184]
-movw r12, #0
-strb r12, [r7, #1185]
-movw r0, #1152
+strb r12, [r7, #1280]
+movw r0, #1216
 movt r0, #0
 add r0, r7, r0
-movw r1, #5120
+movw r1, #2
 movt r1, #0
-add r1, r7, r1
-movw r2, #2048
+movw r2, #5120
 movt r2, #0
 add r2, r7, r2
-bl {vg_mldsa_rej_ntt_poly}
+movw r3, #2048
+movt r3, #0
+add r3, r7, r3
+bl {vg_mldsa_rej_bounded_poly}
 and r11, r11, r0
 mov r12, #0
 sub r12, r12, r0
@@ -205,19 +205,19 @@ add r1, r1, #4
 subs r2, r2, #1
 bne 23b
 movw r12, #2
-strb r12, [r7, #1184]
-movw r12, #0
-strb r12, [r7, #1185]
-movw r0, #1152
+strb r12, [r7, #1280]
+movw r0, #1216
 movt r0, #0
 add r0, r7, r0
-movw r1, #6144
+movw r1, #2
 movt r1, #0
-add r1, r7, r1
-movw r2, #2048
+movw r2, #6144
 movt r2, #0
 add r2, r7, r2
-bl {vg_mldsa_rej_ntt_poly}
+movw r3, #2048
+movt r3, #0
+add r3, r7, r3
+bl {vg_mldsa_rej_bounded_poly}
 and r11, r11, r0
 mov r12, #0
 sub r12, r12, r0
@@ -233,19 +233,19 @@ add r1, r1, #4
 subs r2, r2, #1
 bne 24b
 movw r12, #3
-strb r12, [r7, #1184]
-movw r12, #0
-strb r12, [r7, #1185]
-movw r0, #1152
+strb r12, [r7, #1280]
+movw r0, #1216
 movt r0, #0
 add r0, r7, r0
-movw r1, #7168
+movw r1, #2
 movt r1, #0
-add r1, r7, r1
-movw r2, #2048
+movw r2, #7168
 movt r2, #0
 add r2, r7, r2
-bl {vg_mldsa_rej_ntt_poly}
+movw r3, #2048
+movt r3, #0
+add r3, r7, r3
+bl {vg_mldsa_rej_bounded_poly}
 and r11, r11, r0
 mov r12, #0
 sub r12, r12, r0
@@ -260,20 +260,20 @@ str r3, [r1, #0]
 add r1, r1, #4
 subs r2, r2, #1
 bne 25b
-movw r12, #0
-strb r12, [r7, #1184]
-movw r12, #1
-strb r12, [r7, #1185]
-movw r0, #1152
+movw r12, #4
+strb r12, [r7, #1280]
+movw r0, #1216
 movt r0, #0
 add r0, r7, r0
-movw r1, #8192
+movw r1, #2
 movt r1, #0
-add r1, r7, r1
-movw r2, #2048
+movw r2, #8192
 movt r2, #0
 add r2, r7, r2
-bl {vg_mldsa_rej_ntt_poly}
+movw r3, #2048
+movt r3, #0
+add r3, r7, r3
+bl {vg_mldsa_rej_bounded_poly}
 and r11, r11, r0
 mov r12, #0
 sub r12, r12, r0
@@ -288,20 +288,20 @@ str r3, [r1, #0]
 add r1, r1, #4
 subs r2, r2, #1
 bne 26b
-movw r12, #1
-strb r12, [r7, #1184]
-movw r12, #1
-strb r12, [r7, #1185]
-movw r0, #1152
+movw r12, #5
+strb r12, [r7, #1280]
+movw r0, #1216
 movt r0, #0
 add r0, r7, r0
-movw r1, #9216
+movw r1, #2
 movt r1, #0
-add r1, r7, r1
-movw r2, #2048
+movw r2, #9216
 movt r2, #0
 add r2, r7, r2
-bl {vg_mldsa_rej_ntt_poly}
+movw r3, #2048
+movt r3, #0
+add r3, r7, r3
+bl {vg_mldsa_rej_bounded_poly}
 and r11, r11, r0
 mov r12, #0
 sub r12, r12, r0
@@ -316,20 +316,20 @@ str r3, [r1, #0]
 add r1, r1, #4
 subs r2, r2, #1
 bne 27b
-movw r12, #2
-strb r12, [r7, #1184]
-movw r12, #1
-strb r12, [r7, #1185]
-movw r0, #1152
+movw r12, #6
+strb r12, [r7, #1280]
+movw r0, #1216
 movt r0, #0
 add r0, r7, r0
-movw r1, #10240
+movw r1, #2
 movt r1, #0
-add r1, r7, r1
-movw r2, #2048
+movw r2, #10240
 movt r2, #0
 add r2, r7, r2
-bl {vg_mldsa_rej_ntt_poly}
+movw r3, #2048
+movt r3, #0
+add r3, r7, r3
+bl {vg_mldsa_rej_bounded_poly}
 and r11, r11, r0
 mov r12, #0
 sub r12, r12, r0
@@ -344,20 +344,20 @@ str r3, [r1, #0]
 add r1, r1, #4
 subs r2, r2, #1
 bne 28b
-movw r12, #3
-strb r12, [r7, #1184]
-movw r12, #1
-strb r12, [r7, #1185]
-movw r0, #1152
+movw r12, #7
+strb r12, [r7, #1280]
+movw r0, #1216
 movt r0, #0
 add r0, r7, r0
-movw r1, #11264
+movw r1, #2
 movt r1, #0
-add r1, r7, r1
-movw r2, #2048
+movw r2, #11264
 movt r2, #0
 add r2, r7, r2
-bl {vg_mldsa_rej_ntt_poly}
+movw r3, #2048
+movt r3, #0
+add r3, r7, r3
+bl {vg_mldsa_rej_bounded_poly}
 and r11, r11, r0
 mov r12, #0
 sub r12, r12, r0
@@ -372,93 +372,187 @@ str r3, [r1, #0]
 add r1, r1, #4
 subs r2, r2, #1
 bne 29b
-movw r12, #0
-strb r12, [r7, #1184]
-movw r12, #2
-strb r12, [r7, #1185]
-movw r0, #1152
-movt r0, #0
-add r0, r7, r0
-movw r1, #12288
-movt r1, #0
-add r1, r7, r1
-movw r2, #2048
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_rej_ntt_poly}
-and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #12288
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
+add r0, r7, #1024
+add r1, r5, #0
+mov r2, #32
 210:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
+ldrb r3, [r0, #0]
+strb r3, [r1, #0]
+add r0, r0, #1
+add r1, r1, #1
 subs r2, r2, #1
 bne 210b
-movw r12, #1
-strb r12, [r7, #1184]
-movw r12, #2
-strb r12, [r7, #1185]
-movw r0, #1152
-movt r0, #0
-add r0, r7, r0
-movw r1, #13312
-movt r1, #0
-add r1, r7, r1
-movw r2, #2048
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_rej_ntt_poly}
-and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #13312
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
+add r0, r7, #1024
+add r1, r6, #0
+mov r2, #32
 211:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
+ldrb r3, [r0, #0]
+strb r3, [r1, #0]
+add r0, r0, #1
+add r1, r1, #1
 subs r2, r2, #1
 bne 211b
-movw r12, #2
-strb r12, [r7, #1184]
-movw r12, #2
-strb r12, [r7, #1185]
-movw r0, #1152
-movt r0, #0
-add r0, r7, r0
-movw r1, #14336
-movt r1, #0
-add r1, r7, r1
-movw r2, #2048
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_rej_ntt_poly}
-and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #14336
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
+add r0, r7, #1120
+add r1, r6, #32
+mov r2, #32
 212:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
+ldrb r3, [r0, #0]
+strb r3, [r1, #0]
+add r0, r0, #1
+add r1, r1, #1
 subs r2, r2, #1
 bne 212b
-movw r12, #3
+movw r0, #4096
+movt r0, #0
+add r0, r7, r0
+movw r1, #2
+movt r1, #0
+movw r2, #2
+movt r2, #0
+movw r3, #128
+movt r3, #0
+add r3, r6, r3
+movw r12, #96
+movt r12, #0
+push {{r12}}
+bl {vg_mldsa_bit_pack}
+ldr r12, [sp], #4
+movw r0, #5120
+movt r0, #0
+add r0, r7, r0
+movw r1, #2
+movt r1, #0
+movw r2, #2
+movt r2, #0
+movw r3, #224
+movt r3, #0
+add r3, r6, r3
+movw r12, #96
+movt r12, #0
+push {{r12}}
+bl {vg_mldsa_bit_pack}
+ldr r12, [sp], #4
+movw r0, #6144
+movt r0, #0
+add r0, r7, r0
+movw r1, #2
+movt r1, #0
+movw r2, #2
+movt r2, #0
+movw r3, #320
+movt r3, #0
+add r3, r6, r3
+movw r12, #96
+movt r12, #0
+push {{r12}}
+bl {vg_mldsa_bit_pack}
+ldr r12, [sp], #4
+movw r0, #7168
+movt r0, #0
+add r0, r7, r0
+movw r1, #2
+movt r1, #0
+movw r2, #2
+movt r2, #0
+movw r3, #416
+movt r3, #0
+add r3, r6, r3
+movw r12, #96
+movt r12, #0
+push {{r12}}
+bl {vg_mldsa_bit_pack}
+ldr r12, [sp], #4
+movw r0, #8192
+movt r0, #0
+add r0, r7, r0
+movw r1, #2
+movt r1, #0
+movw r2, #2
+movt r2, #0
+movw r3, #512
+movt r3, #0
+add r3, r6, r3
+movw r12, #96
+movt r12, #0
+push {{r12}}
+bl {vg_mldsa_bit_pack}
+ldr r12, [sp], #4
+movw r0, #9216
+movt r0, #0
+add r0, r7, r0
+movw r1, #2
+movt r1, #0
+movw r2, #2
+movt r2, #0
+movw r3, #608
+movt r3, #0
+add r3, r6, r3
+movw r12, #96
+movt r12, #0
+push {{r12}}
+bl {vg_mldsa_bit_pack}
+ldr r12, [sp], #4
+movw r0, #10240
+movt r0, #0
+add r0, r7, r0
+movw r1, #2
+movt r1, #0
+movw r2, #2
+movt r2, #0
+movw r3, #704
+movt r3, #0
+add r3, r6, r3
+movw r12, #96
+movt r12, #0
+push {{r12}}
+bl {vg_mldsa_bit_pack}
+ldr r12, [sp], #4
+movw r0, #11264
+movt r0, #0
+add r0, r7, r0
+movw r1, #2
+movt r1, #0
+movw r2, #2
+movt r2, #0
+movw r3, #800
+movt r3, #0
+add r3, r6, r3
+movw r12, #96
+movt r12, #0
+push {{r12}}
+bl {vg_mldsa_bit_pack}
+ldr r12, [sp], #4
+movw r0, #4096
+movt r0, #0
+add r0, r7, r0
+movw r1, #2048
+movt r1, #0
+add r1, r7, r1
+bl {vg_mldsa_ntt}
+movw r0, #5120
+movt r0, #0
+add r0, r7, r0
+movw r1, #2048
+movt r1, #0
+add r1, r7, r1
+bl {vg_mldsa_ntt}
+movw r0, #6144
+movt r0, #0
+add r0, r7, r0
+movw r1, #2048
+movt r1, #0
+add r1, r7, r1
+bl {vg_mldsa_ntt}
+movw r0, #7168
+movt r0, #0
+add r0, r7, r0
+movw r1, #2048
+movt r1, #0
+add r1, r7, r1
+bl {vg_mldsa_ntt}
+movw r12, #0
 strb r12, [r7, #1184]
-movw r12, #2
+movw r12, #0
 strb r12, [r7, #1185]
 movw r0, #1152
 movt r0, #0
@@ -484,9 +578,9 @@ str r3, [r1, #0]
 add r1, r1, #4
 subs r2, r2, #1
 bne 213b
-movw r12, #0
+movw r12, #1
 strb r12, [r7, #1184]
-movw r12, #3
+movw r12, #0
 strb r12, [r7, #1185]
 movw r0, #1152
 movt r0, #0
@@ -512,9 +606,9 @@ str r3, [r1, #0]
 add r1, r1, #4
 subs r2, r2, #1
 bne 214b
-movw r12, #1
+movw r12, #2
 strb r12, [r7, #1184]
-movw r12, #3
+movw r12, #0
 strb r12, [r7, #1185]
 movw r0, #1152
 movt r0, #0
@@ -540,9 +634,9 @@ str r3, [r1, #0]
 add r1, r1, #4
 subs r2, r2, #1
 bne 215b
-movw r12, #2
-strb r12, [r7, #1184]
 movw r12, #3
+strb r12, [r7, #1184]
+movw r12, #0
 strb r12, [r7, #1185]
 movw r0, #1152
 movt r0, #0
@@ -568,501 +662,71 @@ str r3, [r1, #0]
 add r1, r1, #4
 subs r2, r2, #1
 bne 216b
-movw r12, #3
-strb r12, [r7, #1184]
-movw r12, #3
-strb r12, [r7, #1185]
-movw r0, #1152
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #19456
+movw r1, #15360
 movt r1, #0
 add r1, r7, r1
-movw r2, #2048
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_rej_ntt_poly}
-and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #19456
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-217:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 217b
-movw r12, #0
-strb r12, [r7, #1280]
-movw r0, #1216
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #20480
-movt r2, #0
-add r2, r7, r2
-movw r3, #2048
-movt r3, #0
-add r3, r7, r3
-bl {vg_mldsa_rej_bounded_poly}
-and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #20480
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-218:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 218b
-movw r12, #1
-strb r12, [r7, #1280]
-movw r0, #1216
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #21504
-movt r2, #0
-add r2, r7, r2
-movw r3, #2048
-movt r3, #0
-add r3, r7, r3
-bl {vg_mldsa_rej_bounded_poly}
-and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #21504
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-219:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 219b
-movw r12, #2
-strb r12, [r7, #1280]
-movw r0, #1216
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #22528
-movt r2, #0
-add r2, r7, r2
-movw r3, #2048
-movt r3, #0
-add r3, r7, r3
-bl {vg_mldsa_rej_bounded_poly}
-and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #22528
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-220:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 220b
-movw r12, #3
-strb r12, [r7, #1280]
-movw r0, #1216
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #23552
-movt r2, #0
-add r2, r7, r2
-movw r3, #2048
-movt r3, #0
-add r3, r7, r3
-bl {vg_mldsa_rej_bounded_poly}
-and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #23552
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-221:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 221b
-movw r12, #4
-strb r12, [r7, #1280]
-movw r0, #1216
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #24576
-movt r2, #0
-add r2, r7, r2
-movw r3, #2048
-movt r3, #0
-add r3, r7, r3
-bl {vg_mldsa_rej_bounded_poly}
-and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #24576
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-222:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 222b
-movw r12, #5
-strb r12, [r7, #1280]
-movw r0, #1216
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #25600
-movt r2, #0
-add r2, r7, r2
-movw r3, #2048
-movt r3, #0
-add r3, r7, r3
-bl {vg_mldsa_rej_bounded_poly}
-and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #25600
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-223:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 223b
-movw r12, #6
-strb r12, [r7, #1280]
-movw r0, #1216
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #26624
-movt r2, #0
-add r2, r7, r2
-movw r3, #2048
-movt r3, #0
-add r3, r7, r3
-bl {vg_mldsa_rej_bounded_poly}
-and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #26624
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-224:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 224b
-movw r12, #7
-strb r12, [r7, #1280]
-movw r0, #1216
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #27648
-movt r2, #0
-add r2, r7, r2
-movw r3, #2048
-movt r3, #0
-add r3, r7, r3
-bl {vg_mldsa_rej_bounded_poly}
-and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #27648
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-225:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 225b
-add r0, r7, #1024
-add r1, r5, #0
-mov r2, #32
-226:
-ldrb r3, [r0, #0]
-strb r3, [r1, #0]
-add r0, r0, #1
-add r1, r1, #1
-subs r2, r2, #1
-bne 226b
-add r0, r7, #1024
-add r1, r6, #0
-mov r2, #32
-227:
-ldrb r3, [r0, #0]
-strb r3, [r1, #0]
-add r0, r0, #1
-add r1, r1, #1
-subs r2, r2, #1
-bne 227b
-add r0, r7, #1120
-add r1, r6, #32
-mov r2, #32
-228:
-ldrb r3, [r0, #0]
-strb r3, [r1, #0]
-add r0, r0, #1
-add r1, r1, #1
-subs r2, r2, #1
-bne 228b
-movw r0, #20480
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #2
-movt r2, #0
-movw r3, #128
-movt r3, #0
-add r3, r6, r3
-movw r12, #96
-movt r12, #0
-push {{r12}}
-bl {vg_mldsa_bit_pack}
-ldr r12, [sp], #4
-movw r0, #21504
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #2
-movt r2, #0
-movw r3, #224
-movt r3, #0
-add r3, r6, r3
-movw r12, #96
-movt r12, #0
-push {{r12}}
-bl {vg_mldsa_bit_pack}
-ldr r12, [sp], #4
-movw r0, #22528
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #2
-movt r2, #0
-movw r3, #320
-movt r3, #0
-add r3, r6, r3
-movw r12, #96
-movt r12, #0
-push {{r12}}
-bl {vg_mldsa_bit_pack}
-ldr r12, [sp], #4
-movw r0, #23552
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #2
-movt r2, #0
-movw r3, #416
-movt r3, #0
-add r3, r6, r3
-movw r12, #96
-movt r12, #0
-push {{r12}}
-bl {vg_mldsa_bit_pack}
-ldr r12, [sp], #4
-movw r0, #24576
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #2
-movt r2, #0
-movw r3, #512
-movt r3, #0
-add r3, r6, r3
-movw r12, #96
-movt r12, #0
-push {{r12}}
-bl {vg_mldsa_bit_pack}
-ldr r12, [sp], #4
-movw r0, #25600
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #2
-movt r2, #0
-movw r3, #608
-movt r3, #0
-add r3, r6, r3
-movw r12, #96
-movt r12, #0
-push {{r12}}
-bl {vg_mldsa_bit_pack}
-ldr r12, [sp], #4
-movw r0, #26624
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #2
-movt r2, #0
-movw r3, #704
-movt r3, #0
-add r3, r6, r3
-movw r12, #96
-movt r12, #0
-push {{r12}}
-bl {vg_mldsa_bit_pack}
-ldr r12, [sp], #4
-movw r0, #27648
-movt r0, #0
-add r0, r7, r0
-movw r1, #2
-movt r1, #0
-movw r2, #2
-movt r2, #0
-movw r3, #800
-movt r3, #0
-add r3, r6, r3
-movw r12, #96
-movt r12, #0
-push {{r12}}
-bl {vg_mldsa_bit_pack}
-ldr r12, [sp], #4
-movw r0, #20480
-movt r0, #0
-add r0, r7, r0
-movw r1, #2048
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_ntt}
-movw r0, #21504
-movt r0, #0
-add r0, r7, r0
-movw r1, #2048
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_ntt}
-movw r0, #22528
-movt r0, #0
-add r0, r7, r0
-movw r1, #2048
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_ntt}
-movw r0, #23552
-movt r0, #0
-add r0, r7, r0
-movw r1, #2048
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_ntt}
-movw r0, #28672
-movt r0, #0
-add r0, r7, r0
-movw r1, #4096
-movt r1, #0
-add r1, r7, r1
-movw r2, #20480
+movw r2, #4096
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_ntt}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #5120
+movw r1, #16384
 movt r1, #0
 add r1, r7, r1
-movw r2, #21504
+movw r2, #5120
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_add_ntt}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #6144
+movw r1, #17408
 movt r1, #0
 add r1, r7, r1
-movw r2, #22528
+movw r2, #6144
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_add_ntt}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #7168
+movw r1, #18432
 movt r1, #0
 add r1, r7, r1
-movw r2, #23552
+movw r2, #7168
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_add_ntt}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
 movw r1, #2048
 movt r1, #0
 add r1, r7, r1
 bl {vg_mldsa_inv_ntt}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #24576
+movw r1, #8192
 movt r1, #0
 add r1, r7, r1
 bl {vg_mldsa_add}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #29696
+movw r1, #13312
 movt r1, #0
 add r1, r7, r1
-movw r2, #30720
+movw r2, #14336
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_power2round}
-movw r0, #29696
+movw r0, #13312
 movt r0, #0
 add r0, r7, r0
 movw r1, #1023
@@ -1073,7 +737,7 @@ add r2, r5, r2
 movw r3, #320
 movt r3, #0
 bl {vg_mldsa_simple_bit_pack}
-movw r0, #30720
+movw r0, #14336
 movt r0, #0
 add r0, r7, r0
 movw r1, #4095
@@ -1088,71 +752,183 @@ movt r12, #0
 push {{r12}}
 bl {vg_mldsa_bit_pack}
 ldr r12, [sp], #4
-movw r0, #28672
+movw r12, #0
+strb r12, [r7, #1184]
+movw r12, #1
+strb r12, [r7, #1185]
+movw r0, #1152
 movt r0, #0
 add r0, r7, r0
-movw r1, #8192
+movw r1, #15360
 movt r1, #0
 add r1, r7, r1
-movw r2, #20480
+movw r2, #2048
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_rej_ntt_poly}
+and r11, r11, r0
+mov r12, #0
+sub r12, r12, r0
+movw r1, #15360
+movt r1, #0
+add r1, r7, r1
+mov r2, #256
+217:
+ldr r3, [r1, #0]
+and r3, r3, r12
+str r3, [r1, #0]
+add r1, r1, #4
+subs r2, r2, #1
+bne 217b
+movw r12, #1
+strb r12, [r7, #1184]
+movw r12, #1
+strb r12, [r7, #1185]
+movw r0, #1152
+movt r0, #0
+add r0, r7, r0
+movw r1, #16384
+movt r1, #0
+add r1, r7, r1
+movw r2, #2048
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_rej_ntt_poly}
+and r11, r11, r0
+mov r12, #0
+sub r12, r12, r0
+movw r1, #16384
+movt r1, #0
+add r1, r7, r1
+mov r2, #256
+218:
+ldr r3, [r1, #0]
+and r3, r3, r12
+str r3, [r1, #0]
+add r1, r1, #4
+subs r2, r2, #1
+bne 218b
+movw r12, #2
+strb r12, [r7, #1184]
+movw r12, #1
+strb r12, [r7, #1185]
+movw r0, #1152
+movt r0, #0
+add r0, r7, r0
+movw r1, #17408
+movt r1, #0
+add r1, r7, r1
+movw r2, #2048
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_rej_ntt_poly}
+and r11, r11, r0
+mov r12, #0
+sub r12, r12, r0
+movw r1, #17408
+movt r1, #0
+add r1, r7, r1
+mov r2, #256
+219:
+ldr r3, [r1, #0]
+and r3, r3, r12
+str r3, [r1, #0]
+add r1, r1, #4
+subs r2, r2, #1
+bne 219b
+movw r12, #3
+strb r12, [r7, #1184]
+movw r12, #1
+strb r12, [r7, #1185]
+movw r0, #1152
+movt r0, #0
+add r0, r7, r0
+movw r1, #18432
+movt r1, #0
+add r1, r7, r1
+movw r2, #2048
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_rej_ntt_poly}
+and r11, r11, r0
+mov r12, #0
+sub r12, r12, r0
+movw r1, #18432
+movt r1, #0
+add r1, r7, r1
+mov r2, #256
+220:
+ldr r3, [r1, #0]
+and r3, r3, r12
+str r3, [r1, #0]
+add r1, r1, #4
+subs r2, r2, #1
+bne 220b
+movw r0, #12288
+movt r0, #0
+add r0, r7, r0
+movw r1, #15360
+movt r1, #0
+add r1, r7, r1
+movw r2, #4096
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_ntt}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #9216
+movw r1, #16384
 movt r1, #0
 add r1, r7, r1
-movw r2, #21504
+movw r2, #5120
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_add_ntt}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #10240
+movw r1, #17408
 movt r1, #0
 add r1, r7, r1
-movw r2, #22528
+movw r2, #6144
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_add_ntt}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #11264
+movw r1, #18432
 movt r1, #0
 add r1, r7, r1
-movw r2, #23552
+movw r2, #7168
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_add_ntt}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
 movw r1, #2048
 movt r1, #0
 add r1, r7, r1
 bl {vg_mldsa_inv_ntt}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #25600
+movw r1, #9216
 movt r1, #0
 add r1, r7, r1
 bl {vg_mldsa_add}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #29696
+movw r1, #13312
 movt r1, #0
 add r1, r7, r1
-movw r2, #30720
+movw r2, #14336
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_power2round}
-movw r0, #29696
+movw r0, #13312
 movt r0, #0
 add r0, r7, r0
 movw r1, #1023
@@ -1163,7 +939,7 @@ add r2, r5, r2
 movw r3, #320
 movt r3, #0
 bl {vg_mldsa_simple_bit_pack}
-movw r0, #30720
+movw r0, #14336
 movt r0, #0
 add r0, r7, r0
 movw r1, #4095
@@ -1178,71 +954,183 @@ movt r12, #0
 push {{r12}}
 bl {vg_mldsa_bit_pack}
 ldr r12, [sp], #4
-movw r0, #28672
-movt r0, #0
-add r0, r7, r0
-movw r1, #12288
-movt r1, #0
-add r1, r7, r1
-movw r2, #20480
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_multiply_ntt}
-movw r0, #28672
-movt r0, #0
-add r0, r7, r0
-movw r1, #13312
-movt r1, #0
-add r1, r7, r1
-movw r2, #21504
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_multiply_add_ntt}
-movw r0, #28672
-movt r0, #0
-add r0, r7, r0
-movw r1, #14336
-movt r1, #0
-add r1, r7, r1
-movw r2, #22528
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_multiply_add_ntt}
-movw r0, #28672
+movw r12, #0
+strb r12, [r7, #1184]
+movw r12, #2
+strb r12, [r7, #1185]
+movw r0, #1152
 movt r0, #0
 add r0, r7, r0
 movw r1, #15360
 movt r1, #0
 add r1, r7, r1
-movw r2, #23552
+movw r2, #2048
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_rej_ntt_poly}
+and r11, r11, r0
+mov r12, #0
+sub r12, r12, r0
+movw r1, #15360
+movt r1, #0
+add r1, r7, r1
+mov r2, #256
+221:
+ldr r3, [r1, #0]
+and r3, r3, r12
+str r3, [r1, #0]
+add r1, r1, #4
+subs r2, r2, #1
+bne 221b
+movw r12, #1
+strb r12, [r7, #1184]
+movw r12, #2
+strb r12, [r7, #1185]
+movw r0, #1152
+movt r0, #0
+add r0, r7, r0
+movw r1, #16384
+movt r1, #0
+add r1, r7, r1
+movw r2, #2048
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_rej_ntt_poly}
+and r11, r11, r0
+mov r12, #0
+sub r12, r12, r0
+movw r1, #16384
+movt r1, #0
+add r1, r7, r1
+mov r2, #256
+222:
+ldr r3, [r1, #0]
+and r3, r3, r12
+str r3, [r1, #0]
+add r1, r1, #4
+subs r2, r2, #1
+bne 222b
+movw r12, #2
+strb r12, [r7, #1184]
+movw r12, #2
+strb r12, [r7, #1185]
+movw r0, #1152
+movt r0, #0
+add r0, r7, r0
+movw r1, #17408
+movt r1, #0
+add r1, r7, r1
+movw r2, #2048
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_rej_ntt_poly}
+and r11, r11, r0
+mov r12, #0
+sub r12, r12, r0
+movw r1, #17408
+movt r1, #0
+add r1, r7, r1
+mov r2, #256
+223:
+ldr r3, [r1, #0]
+and r3, r3, r12
+str r3, [r1, #0]
+add r1, r1, #4
+subs r2, r2, #1
+bne 223b
+movw r12, #3
+strb r12, [r7, #1184]
+movw r12, #2
+strb r12, [r7, #1185]
+movw r0, #1152
+movt r0, #0
+add r0, r7, r0
+movw r1, #18432
+movt r1, #0
+add r1, r7, r1
+movw r2, #2048
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_rej_ntt_poly}
+and r11, r11, r0
+mov r12, #0
+sub r12, r12, r0
+movw r1, #18432
+movt r1, #0
+add r1, r7, r1
+mov r2, #256
+224:
+ldr r3, [r1, #0]
+and r3, r3, r12
+str r3, [r1, #0]
+add r1, r1, #4
+subs r2, r2, #1
+bne 224b
+movw r0, #12288
+movt r0, #0
+add r0, r7, r0
+movw r1, #15360
+movt r1, #0
+add r1, r7, r1
+movw r2, #4096
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_multiply_ntt}
+movw r0, #12288
+movt r0, #0
+add r0, r7, r0
+movw r1, #16384
+movt r1, #0
+add r1, r7, r1
+movw r2, #5120
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_add_ntt}
-movw r0, #28672
+movw r0, #12288
+movt r0, #0
+add r0, r7, r0
+movw r1, #17408
+movt r1, #0
+add r1, r7, r1
+movw r2, #6144
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_multiply_add_ntt}
+movw r0, #12288
+movt r0, #0
+add r0, r7, r0
+movw r1, #18432
+movt r1, #0
+add r1, r7, r1
+movw r2, #7168
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_multiply_add_ntt}
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
 movw r1, #2048
 movt r1, #0
 add r1, r7, r1
 bl {vg_mldsa_inv_ntt}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #26624
+movw r1, #10240
 movt r1, #0
 add r1, r7, r1
 bl {vg_mldsa_add}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #29696
+movw r1, #13312
 movt r1, #0
 add r1, r7, r1
-movw r2, #30720
+movw r2, #14336
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_power2round}
-movw r0, #29696
+movw r0, #13312
 movt r0, #0
 add r0, r7, r0
 movw r1, #1023
@@ -1253,7 +1141,7 @@ add r2, r5, r2
 movw r3, #320
 movt r3, #0
 bl {vg_mldsa_simple_bit_pack}
-movw r0, #30720
+movw r0, #14336
 movt r0, #0
 add r0, r7, r0
 movw r1, #4095
@@ -1268,71 +1156,183 @@ movt r12, #0
 push {{r12}}
 bl {vg_mldsa_bit_pack}
 ldr r12, [sp], #4
-movw r0, #28672
+movw r12, #0
+strb r12, [r7, #1184]
+movw r12, #3
+strb r12, [r7, #1185]
+movw r0, #1152
+movt r0, #0
+add r0, r7, r0
+movw r1, #15360
+movt r1, #0
+add r1, r7, r1
+movw r2, #2048
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_rej_ntt_poly}
+and r11, r11, r0
+mov r12, #0
+sub r12, r12, r0
+movw r1, #15360
+movt r1, #0
+add r1, r7, r1
+mov r2, #256
+225:
+ldr r3, [r1, #0]
+and r3, r3, r12
+str r3, [r1, #0]
+add r1, r1, #4
+subs r2, r2, #1
+bne 225b
+movw r12, #1
+strb r12, [r7, #1184]
+movw r12, #3
+strb r12, [r7, #1185]
+movw r0, #1152
 movt r0, #0
 add r0, r7, r0
 movw r1, #16384
 movt r1, #0
 add r1, r7, r1
-movw r2, #20480
+movw r2, #2048
 movt r2, #0
 add r2, r7, r2
-bl {vg_mldsa_multiply_ntt}
-movw r0, #28672
+bl {vg_mldsa_rej_ntt_poly}
+and r11, r11, r0
+mov r12, #0
+sub r12, r12, r0
+movw r1, #16384
+movt r1, #0
+add r1, r7, r1
+mov r2, #256
+226:
+ldr r3, [r1, #0]
+and r3, r3, r12
+str r3, [r1, #0]
+add r1, r1, #4
+subs r2, r2, #1
+bne 226b
+movw r12, #2
+strb r12, [r7, #1184]
+movw r12, #3
+strb r12, [r7, #1185]
+movw r0, #1152
 movt r0, #0
 add r0, r7, r0
 movw r1, #17408
 movt r1, #0
 add r1, r7, r1
-movw r2, #21504
+movw r2, #2048
 movt r2, #0
 add r2, r7, r2
-bl {vg_mldsa_multiply_add_ntt}
-movw r0, #28672
+bl {vg_mldsa_rej_ntt_poly}
+and r11, r11, r0
+mov r12, #0
+sub r12, r12, r0
+movw r1, #17408
+movt r1, #0
+add r1, r7, r1
+mov r2, #256
+227:
+ldr r3, [r1, #0]
+and r3, r3, r12
+str r3, [r1, #0]
+add r1, r1, #4
+subs r2, r2, #1
+bne 227b
+movw r12, #3
+strb r12, [r7, #1184]
+movw r12, #3
+strb r12, [r7, #1185]
+movw r0, #1152
 movt r0, #0
 add r0, r7, r0
 movw r1, #18432
 movt r1, #0
 add r1, r7, r1
-movw r2, #22528
+movw r2, #2048
 movt r2, #0
 add r2, r7, r2
-bl {vg_mldsa_multiply_add_ntt}
-movw r0, #28672
-movt r0, #0
-add r0, r7, r0
-movw r1, #19456
+bl {vg_mldsa_rej_ntt_poly}
+and r11, r11, r0
+mov r12, #0
+sub r12, r12, r0
+movw r1, #18432
 movt r1, #0
 add r1, r7, r1
-movw r2, #23552
+mov r2, #256
+228:
+ldr r3, [r1, #0]
+and r3, r3, r12
+str r3, [r1, #0]
+add r1, r1, #4
+subs r2, r2, #1
+bne 228b
+movw r0, #12288
+movt r0, #0
+add r0, r7, r0
+movw r1, #15360
+movt r1, #0
+add r1, r7, r1
+movw r2, #4096
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_multiply_ntt}
+movw r0, #12288
+movt r0, #0
+add r0, r7, r0
+movw r1, #16384
+movt r1, #0
+add r1, r7, r1
+movw r2, #5120
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_add_ntt}
-movw r0, #28672
+movw r0, #12288
+movt r0, #0
+add r0, r7, r0
+movw r1, #17408
+movt r1, #0
+add r1, r7, r1
+movw r2, #6144
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_multiply_add_ntt}
+movw r0, #12288
+movt r0, #0
+add r0, r7, r0
+movw r1, #18432
+movt r1, #0
+add r1, r7, r1
+movw r2, #7168
+movt r2, #0
+add r2, r7, r2
+bl {vg_mldsa_multiply_add_ntt}
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
 movw r1, #2048
 movt r1, #0
 add r1, r7, r1
 bl {vg_mldsa_inv_ntt}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #27648
+movw r1, #11264
 movt r1, #0
 add r1, r7, r1
 bl {vg_mldsa_add}
-movw r0, #28672
+movw r0, #12288
 movt r0, #0
 add r0, r7, r0
-movw r1, #29696
+movw r1, #13312
 movt r1, #0
 add r1, r7, r1
-movw r2, #30720
+movw r2, #14336
 movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_power2round}
-movw r0, #29696
+movw r0, #13312
 movt r0, #0
 add r0, r7, r0
 movw r1, #1023
@@ -1343,7 +1343,7 @@ add r2, r5, r2
 movw r3, #320
 movt r3, #0
 bl {vg_mldsa_simple_bit_pack}
-movw r0, #30720
+movw r0, #14336
 movt r0, #0
 add r0, r7, r0
 movw r1, #4095
@@ -1472,10 +1472,10 @@ bx lr
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
         vg_mldsa_rej_bounded_poly = sym super::mldsa44::vg_mldsa_rej_bounded_poly::vg_mldsa_rej_bounded_poly,
         vg_mldsa_bit_pack = sym super::mldsa44::vg_mldsa_bit_pack::vg_mldsa_bit_pack,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
         vg_mldsa_multiply_ntt = sym super::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
         vg_mldsa_multiply_add_ntt = sym super::mldsa44::vg_mldsa_multiply_add_ntt::vg_mldsa_multiply_add_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
@@ -2610,22 +2610,40 @@ bx lr
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 63488 bytes.
+/// * `scratch` must be valid for reads and writes of 59392 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign(sk: *const [u8; 2560], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign(sk: *const [u8; 2560], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7424]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, lr}}
+        r"ldr r12, [sp, #0]
+str r1, [r12, #0]
+str r2, [r12, #4]
+str r3, [r12, #8]
+str lr, [r12, #12]
+movw r1, #30720
+movt r1, #0
+add r1, r12, r1
+movw r2, #16
+movt r2, #0
+add r2, r12, r2
+bl {vg_mldsa44_prepare_signing_key_matrix_core}
+ldr r12, [sp, #0]
+ldr r1, [r12, #0]
+ldr r2, [r12, #4]
+ldr r3, [r12, #8]
+ldr lr, [r12, #12]
+movw r0, #30720
+movt r0, #0
+add r0, r12, r0
+push {{r4, lr}}
 mov r4, lr
-movw lr, #0
-movt lr, #0
 ldr r12, [sp, #8]
 push {{r12, lr}}
-bl {vg_mldsa44_sign_with_cache}
+bl {vg_mldsa44_sign_core}
 ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
@@ -2654,7 +2672,8 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_mldsa44_sign_with_cache = sym super::mldsa44::vg_mldsa44_sign_with_cache::vg_mldsa44_sign_with_cache,
+        vg_mldsa44_prepare_signing_key_matrix_core = sym super::mldsa44::vg_mldsa44_prepare_signing_key_matrix_core::vg_mldsa44_prepare_signing_key_matrix_core,
+        vg_mldsa44_sign_core = sym super::mldsa44::vg_mldsa44_sign_core::vg_mldsa44_sign_core,
     )
 }
 
@@ -2670,7 +2689,7 @@ bx lr
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 63488 bytes.
+/// * `scratch` must be valid for reads and writes of 43008 bytes.
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
@@ -2678,19 +2697,13 @@ bx lr
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix(sk: *const [u64; 2888], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix(sk: *const [u64; 2888], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 5376]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, lr}}
 mov r4, lr
-movw lr, #2560
-movt lr, #0
-add lr, r0, lr
-ldr r12, [lr, #0]
-add lr, lr, #64
-mul lr, lr, r12
 ldr r12, [sp, #8]
 push {{r12, lr}}
-bl {vg_mldsa44_sign_with_cache}
+bl {vg_mldsa44_sign_core}
 ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
@@ -2719,7 +2732,7 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_mldsa44_sign_with_cache = sym super::mldsa44::vg_mldsa44_sign_with_cache::vg_mldsa44_sign_with_cache,
+        vg_mldsa44_sign_core = sym super::mldsa44::vg_mldsa44_sign_core::vg_mldsa44_sign_core,
     )
 }
 
@@ -2736,14 +2749,14 @@ bx lr
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 64512 bytes.
+/// * `scratch` must be valid for reads and writes of 60416 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #16
@@ -2812,7 +2825,7 @@ bx lr
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 64512 bytes.
+/// * `scratch` must be valid for reads and writes of 44032 bytes.
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
@@ -2820,7 +2833,7 @@ bx lr
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_matrix(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_matrix(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 5504]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #16
@@ -2888,13 +2901,13 @@ bx lr
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 64512 bytes.
+/// * `scratch` must be valid for reads and writes of 60416 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #16
@@ -2966,14 +2979,14 @@ bx lr
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 64512 bytes.
+/// * `scratch` must be valid for reads and writes of 44032 bytes.
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_matrix(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_matrix(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 5504]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #16
@@ -3580,6 +3593,14 @@ bx lr
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa44_prepare_signing_key_matrix_core.rs"]
+pub(crate) mod vg_mldsa44_prepare_signing_key_matrix_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_core.rs"]
+pub(crate) mod vg_mldsa44_sign_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_entry.rs"]
 pub(crate) mod vg_mldsa44_sign_entry;
 
@@ -3594,10 +3615,6 @@ pub(crate) mod vg_mldsa44_sign_message_prepared_matrix_core;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_prepared_matrix_entry.rs"]
 pub(crate) mod vg_mldsa44_sign_prepared_matrix_entry;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa44_sign_with_cache.rs"]
-pub(crate) mod vg_mldsa44_sign_with_cache;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_verify_entry.rs"]

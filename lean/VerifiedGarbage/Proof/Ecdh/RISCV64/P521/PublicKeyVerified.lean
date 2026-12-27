@@ -306,6 +306,6 @@ theorem publicKey_scrubbed (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk 
   RISCV64.Scrub.framedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi) (W := 0)
     { code := publicKeyP521, verified := pk_verified hL hD }
     (EcKey.RISCV64.Scrub.publicKeyOut _ _ Impl.Ecdsa.RISCV64.CombU.p521CombConsts) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat tables (RISCV64.Scrub.tablesOk_one Proof.Ecdsa.RISCV64.P521.Comb.combWords_length (by decide)))
 
 end VG.Proof.Ecdh.RISCV64.P521

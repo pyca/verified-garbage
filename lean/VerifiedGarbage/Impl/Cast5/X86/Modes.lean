@@ -55,8 +55,8 @@ slots 4 and 5 after a core's `cs`) read before and written again after, and
 def storeAt (cs : Nat) : List Instr :=
   [.mov .edx (.mem (at_ .esi dataOff)), .mov .eax (.mem (at_ .esi (4 * (cs + 4)))),
    .mov .ecx (.mem (at_ .esi (4 * (cs + 5)))),
-   .bswap .ebp, .store (at_ .edx 0) .ebp, .bswap .ebx, .store (at_ .edx 4) .ebx,
-   .store (at_ .esi (4 * (cs + 4))) .eax, .store (at_ .esi (4 * (cs + 5))) .ecx, .mov .edi (.reg .esi)]
+   .bswap .ebx, .store (at_ .edx 0) .ebx, .mov .ebx (.mem (at_ .esi leftOff)), .bswap .ebx,
+   .store (at_ .edx 4) .ebx, .store (at_ .esi (4 * (cs + 4))) .eax, .store (at_ .esi (4 * (cs + 5))) .ecx, .mov .edi (.reg .esi)]
 
 def store : List Instr := storeAt coreSlots
 

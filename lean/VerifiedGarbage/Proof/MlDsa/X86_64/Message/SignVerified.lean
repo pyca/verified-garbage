@@ -43,7 +43,7 @@ def signSat (p : Params) : State where
   of := none
   mem a := if a = 0x80009 then 0x40 else if a = 0x80012 then 0x01 else 0
   rd := [⟨0x1000, p.skLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, 32⟩, ⟨0x80008, 16⟩]
-  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
+  wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p .encoded⟩]
 
 theorem signMessage_sat {p : Params} (hp : p ∈ params) : ∃ s, (signMessageContract p X86_64.abi 272).pre s := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -66,7 +66,8 @@ noncomputable def matrixSignMessageSat (p : Params) : State :=
     gpr := fun r => match r with
       | .rdi => 0x100000 | .rsi => 0x3000 | .rcx => 0x3100 | .r9 => 0x3200 | .rsp => 0x80000
       | _ => 0
-    rd := [⟨0x100000, matrixSecretKeyBytes p⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, 32⟩, ⟨0x80008, 16⟩] }
+    rd := [⟨0x100000, matrixSecretKeyBytes p⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, 32⟩, ⟨0x80008, 16⟩]
+    wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p .matrix⟩] }
 
 /-- With 304 bytes of stack, for `sign_message` and the calls of it. -/
 theorem signMessageMatrix_sat {p : Params} (hp : p ∈ params) :

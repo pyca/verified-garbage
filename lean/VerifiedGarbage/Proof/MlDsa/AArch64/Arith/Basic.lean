@@ -13,6 +13,7 @@ public import VerifiedGarbage.Proof.MlDsa.Arith.Zq
 public import VerifiedGarbage.Proof.MlDsa.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.MlDsa.Round.Mem
+import VerifiedGarbage.Proof.Framework.AArch64.ReduceDstOf
 
 /-!
 # ML-DSA on AArch64: symbolic execution
@@ -152,7 +153,7 @@ theorem imm16 {k : Nat} (h : k < 65536) : (BitVec.ofNat 16 k).setWidth 64 = BitV
 /-- `movW d v`: `d ← v`. -/
 theorem movW_ok (d : Reg) (v : BitVec 32) (s : State) :
     WP isa (.block (movW d v)) s fun s' => (s'.gpr d = v.setWidth 64 ∧ s'.mem = s.mem) ∧ Keep [d] s s' := by
-  refine WP.keep _ ?_ (by simp [writesOnly, Code.allInstrs, movW, dsts, dstOf, Option.toList]) (hv := by rfl)
+  refine WP.keep _ ?_ (by simp [writesOnly, Code.allInstrs, movW, dsts, reduceDstOf, Option.toList]) (hv := by rfl)
   unfold movW
   arun
   exact congrArg (BitVec.setWidth 64) (movz_movk v)

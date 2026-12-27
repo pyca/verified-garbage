@@ -165,7 +165,7 @@ abbrev jointVerifyP521CombF : Prog isa :=
 which calls the products and the plane doubling, which call the carries). -/
 structure CombCode (core : Prog isa) : Prop where
   ok : core.InlineOkN 4 = true
-  all : (core.joinCallsTo "vg_divsteps14").inlineAll = jointVerifyP521CombF.inline
+  all : (core.joinCallsTo "vg_inv_ifma_pass").inlineAll = jointVerifyP521CombF.inline
   rsp : core.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true
 
 theorem combCode_ifma : CombCode jointVerifyP521Ifma where

@@ -20,7 +20,7 @@ arguments (`(gpr_setV _ _ _).trans <| …`), not yet converted. Same rule.
 DECIDE_SIMP_ALLOWED = {
     "VerifiedGarbage/Proof/Aes/AArch64/ExpandKey.lean": 18,
     "VerifiedGarbage/Proof/Aes/X86/AesNi/Sbox.lean": 1,
-    "VerifiedGarbage/Proof/Aes/X86/AesNi/Prologue.lean": 9,
+    "VerifiedGarbage/Proof/Aes/X86/AesNi/Prologue.lean": 8,
     "VerifiedGarbage/Proof/Aes/X86_64/AesNi/ExpandKey.lean": 2,
     "VerifiedGarbage/Proof/Aes/X86_64/AesNi/Rounds.lean": 1,
     "VerifiedGarbage/Proof/AesSiv/AArch64/CmacOf.lean": 2,

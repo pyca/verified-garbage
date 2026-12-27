@@ -123,12 +123,12 @@ theorem tagBridge_ok : TagBridge N := by
     rw [h.arg_eq 4 (by decide),h.arg_eq 5 (by decide)]
     exact ((zones l).outside l.ba).frame input.lay l.ad
   have htag : OEnv N (pub e) e z := by
-    refine ⟨o.env.keep ?_ ?_ ?_ rd wr ?_,⟨?_,o.rounds.2⟩,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_ ,
+    refine ⟨o.env.keep ?_ ?_ rd wr ?_ ?_,⟨?_,o.rounds.2⟩,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_ ,
       rd.trans o.rd,wr.trans o.wr,?_,?_,?_⟩
-    · rw [regs (by decide),hy.env.ebp,o.env.ebp,par.w]; rfl
     · rw [regs (by decide),hy.env.esi,o.env.esi,par.w]; rfl
     · rw [regs (by decide),hy.env.esp,o.env.esp,par.sp]; rfl
     · exact sl (k:=ctxO) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    · exact sl (k:=stP) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     · exact (sl (k:=roundsO) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans o.rounds.1
     · exact (sl (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans o.aadO
     · exact (sl (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans o.alO

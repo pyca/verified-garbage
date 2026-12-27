@@ -340,7 +340,7 @@ theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P224.curve)
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP224 (Spec.EcKey.P224.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p224.combConsts) (16 + 16)) 32 :=
   X86_64.Scrub.framed_scrubKs (c := publicKeyP224) (n := 16) (publicKey_scrubbed.body hL hI)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P224.inst 16 Impl.Ecdsa.X86_64.p224.combConsts)) (publicKey_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_two (by decide) p224W_length p224TW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem publicKey_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP224.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.EcKey.X86_64.Fn.publicKeyP224

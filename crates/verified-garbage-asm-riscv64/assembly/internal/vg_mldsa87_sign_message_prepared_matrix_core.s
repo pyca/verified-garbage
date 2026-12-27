@@ -12,7 +12,7 @@ vg_mldsa87_sign_message_prepared_matrix_core:
 	addi a0, zero, 2
 	j 21f
 20:
-	lui t2, 32
+	lui t2, 16
 	addi t2, t2, -1024
 	add t2, a7, t2
 	sd s9, 904(t2)

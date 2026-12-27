@@ -76,17 +76,19 @@ abbrev cbcX86 (enc : Bool) : Contract isa := modeX86 (cbcMode enc)
 /-! ## A call of a block function -/
 
 /-- The registers the call pushes, as the block function's arguments. -/
-abbrev blkRegs : List Reg := [.ebp, .edi, .ebx, .ecx, .eax]
+abbrev blkRegs (w : Reg := .ebp) : List Reg := [w, .edi, .ebx, .ecx, .eax]
 
-theorem hrs : Reg.esp ∉ blkRegs := by decide
+theorem hrs {w : Reg} (hw : w ≠ .esp) : Reg.esp ∉ blkRegs w := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+  exact ⟨fun h => hw h.symm, by decide, by decide, by decide, by decide⟩
 
 /-- What a call of a block function on one block needs. -/
-structure BlkPre (s : State) (W D S : BitVec 32) (R : Nat) : Prop where
+structure BlkPre (s : State) (W D S : BitVec 32) (R : Nat) (w : Reg := .ebp) : Prop where
   eax : s.gpr .eax = W
   ecx : s.gpr .ecx = BitVec.ofNat 32 R
   ebx : s.gpr .ebx = D
   edi : s.gpr .edi = 1
-  ebp : s.gpr .ebp = S
+  ebp : s.gpr w = S
   rounds : R = 10 ∨ R = 12 ∨ R = 14
   esp : 24 ≤ (s.gpr .esp).toNat
   wd : (⟨W.setWidth 64, 240⟩ : Region).Disjoint ⟨D.setWidth 64, 16⟩
@@ -119,17 +121,18 @@ theorem toNat_rounds {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) : (BitVec.ofN
   rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_using [hR])
 
 namespace BlkPre
-variable {s : State} {W D S : BitVec 32} {R : Nat} (h : BlkPre s W D S R)
+variable {s : State} {W D S : BitVec 32} {R : Nat} {w : Reg} (h : BlkPre s W D S R w)
 include h
 
-theorem fit : 4 * blkRegs.length + 4 ≤ (s.gpr .esp).toNat := by
+theorem fit : 4 * (blkRegs w).length + 4 ≤ (s.gpr .esp).toNat := by
   have := h.esp; simp only [List.length_cons, List.length_nil]; omega_using [this]
 
-theorem args : arg (pushed blkRegs s).callEntry 0 = W ∧ arg (pushed blkRegs s).callEntry 1 = BitVec.ofNat 32 R ∧
-    arg (pushed blkRegs s).callEntry 2 = D ∧ arg (pushed blkRegs s).callEntry 3 = 1 ∧
-    arg (pushed blkRegs s).callEntry 4 = S := by
+theorem args (hw : w ≠ .esp) : arg (pushed (blkRegs w) s).callEntry 0 = W ∧
+    arg (pushed (blkRegs w) s).callEntry 1 = BitVec.ofNat 32 R ∧
+    arg (pushed (blkRegs w) s).callEntry 2 = D ∧ arg (pushed (blkRegs w) s).callEntry 3 = 1 ∧
+    arg (pushed (blkRegs w) s).callEntry 4 = S := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-  rw [callEntry_arg h.fit hrs (by decide)] <;> simp [h.eax, h.ecx, h.ebx, h.edi, h.ebp]
+  rw [callEntry_arg h.fit (hrs hw) (by simp)] <;> simp [h.eax, h.ecx, h.ebx, h.edi, h.ebp]
 
 theorem sub20 : Region.Sub (below (s.gpr .esp) 20) (below (s.gpr .esp) 24) := below_sub (by omega_using []) h.esp
 
@@ -139,13 +142,13 @@ theorem sub4 : Region.Sub ⟨(s.gpr .esp - BitVec.ofNat 32 24).setWidth 64, 4⟩
     rw [← VG.Offset.sub_add_eq]; rfl]
   exact this
 
-theorem callPre {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} :
-    CallPre (Proof.Aes.blocksX86 f) blkRegs (blkRd (s.gpr .esp) W) (blkWr D S) s := by
-  obtain ⟨a0, a1, a2, a3, a4⟩ := h.args
+theorem callPre {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} (hw : w ≠ .esp) :
+    CallPre (Proof.Aes.blocksX86 f) (blkRegs w) (blkRd (s.gpr .esp) W) (blkWr D S) s := by
+  obtain ⟨a0, a1, a2, a3, a4⟩ := h.args hw
   have hR := toNat_rounds h.rounds
-  have eA : argAddr (pushed blkRegs s).callEntry 0 = (s.gpr .esp - BitVec.ofNat 32 20).setWidth 64 := by
+  have eA : argAddr (pushed (blkRegs w) s).callEntry 0 = (s.gpr .esp - BitVec.ofNat 32 20).setWidth 64 := by
     rw [callEntry_argAddr0]; rfl
-  have eSp : (pushed blkRegs s).callEntry.gpr .esp = s.gpr .esp - BitVec.ofNat 32 24 := by
+  have eSp : (pushed (blkRegs w) s).callEntry.gpr .esp = s.gpr .esp - BitVec.ofNat 32 24 := by
     rw [callEntry_esp']; rfl
   refine ⟨?_, ?_, ?_⟩
   · simp only [Proof.Aes.blocksX86, State.withRegions_rd, State.withRegions_wr, State.withRegions_gpr,
@@ -173,20 +176,20 @@ theorem blk_call {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} {
     (ok : ∀ s, (Proof.Aes.blocksX86 f).pre s →
       ∃ t s', Exec isa b.code s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksX86 f).post s s')
     (nosp : NoSp b.code) (stack : stackUse b.code = 0)
-    {s : State} {W D S : BitVec 32} {R : Nat} (h : BlkPre s W D S R) :
-    WP isa (Impl.AesCbc.X86.blkCall b) s (BlkPost f s W D S R) := by
+    {s : State} {W D S : BitVec 32} {R : Nat} {w : Reg} (h : BlkPre s W D S R w) (hw : w ≠ .esp := by decide) :
+    WP isa (Impl.AesCbc.X86.blkCall b w) s (BlkPost f s W D S R) := by
   have hR := toNat_rounds h.rounds
   have hR' : 16 * (R + 1) ≤ 240 := by rcases h.rounds with h' | h' | h' <;> omega_using [h']
   unfold Impl.AesCbc.X86.blkCall
-  refine WP.callWith (rs := blkRegs) (k := Proof.Aes.blocksX86 f) ok nosp (by decide) hrs
-    (by rw [stack]; have := h.esp; simp only [List.length_cons, List.length_nil]; omega_using [this]) h.callPre
+  refine WP.callWith (rs := blkRegs w) (k := Proof.Aes.blocksX86 f) ok nosp (by simp) (hrs hw)
+    (by rw [stack]; have := h.esp; simp only [List.length_cons, List.length_nil]; omega_using [this]) (h.callPre hw)
     fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
-  obtain ⟨a0, a1, a2, a3, a4⟩ := h.args
+  obtain ⟨a0, a1, a2, a3, a4⟩ := h.args hw
   rw [stack] at f'
-  have fE := callEntry_frame h.fit hrs
-  rw [show 4 * blkRegs.length + 4 = 24 from rfl] at fE
+  have fE := callEntry_frame h.fit (hrs hw)
+  rw [show 4 * (blkRegs w).length + 4 = 24 from rfl] at fE
   have keep : ∀ {p : BitVec 32} {n k : Nat}, (below (s.gpr .esp) 24).Disjoint ⟨p.setWidth 64, n⟩ → k ≤ n →
-      n ≤ 240 → bytesAt (pushed blkRegs s).callEntry.mem (p.setWidth 64) k = bytesAt s.mem (p.setWidth 64) k :=
+      n ≤ 240 → bytesAt (pushed (blkRegs w) s).callEntry.mem (p.setWidth 64) k = bytesAt s.mem (p.setWidth 64) k :=
     fun hd hk hn => Proof.Cmac.bytesAt_frame fE (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact (hd.sub_right (Region.sub_prefix hk)).symm) (by omega_using [hk, hn])
@@ -195,7 +198,7 @@ theorem blk_call {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} {
       n ≤ 240 → bytesAt s'.mem (p.setWidth 64) k = bytesAt s₂.mem (p.setWidth 64) k :=
     fun hd hk hn => Proof.Cmac.bytesAt_frame m₂ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      exact ((hd.sub_left (below_sub (by decide) h.esp)).sub_right (Region.sub_prefix hk)).symm)
+      exact ((hd.sub_left (below_sub (by simp) h.esp)).sub_right (Region.sub_prefix hk)).symm)
       (by omega_using [hk, hn])
   simp only [Proof.Aes.blocksX86, arg_withRegions, State.withRegions_mem, a0, a1, a2, a3, hR,
     show (1 : BitVec 32).toNat = 1 from rfl] at post
@@ -220,8 +223,8 @@ theorem blk_call_tail {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.Sta
     (wok : ∀ s, (Proof.Aes.blocksX86 f).pre s → ∀ t s', Exec isa b.code s t s' → ∀ i, w ≤ i → i < 2048 →
       s'.mem ((arg s 4).setWidth 64 + BitVec.ofNat 64 i) = s.mem ((arg s 4).setWidth 64 + BitVec.ofNat 64 i))
     (nosp : NoSp b.code) (stack : stackUse b.code = 0)
-    {s : State} {W D S : BitVec 32} {R : Nat} (h : BlkPre s W D S R) :
-    WP isa (Impl.AesCbc.X86.blkCall b) s fun s' => BlkPost f s W D S R s' ∧
+    {s : State} {W D S : BitVec 32} {R : Nat} {v : Reg} (h : BlkPre s W D S R v) (hv : v ≠ .esp := by decide) :
+    WP isa (Impl.AesCbc.X86.blkCall b v) s fun s' => BlkPost f s W D S R s' ∧
       Frame [⟨D.setWidth 64, 16⟩, ⟨S.setWidth 64, w⟩, below (s.gpr .esp) 24] s.mem s'.mem := by
   have hR := toNat_rounds h.rounds
   have hR' : 16 * (R + 1) ≤ 240 := by rcases h.rounds with h' | h' | h' <;> omega_using [h']
@@ -230,15 +233,15 @@ theorem blk_call_tail {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.Sta
     let ⟨t, s', he, ha, hq⟩ := ok s hs
     ⟨t, s', he, ha, hq, wok s hs t s' he⟩
   unfold Impl.AesCbc.X86.blkCall
-  refine WP.callWith (rs := blkRegs) (k := blocksTailX86 f w) ok' nosp (by decide) hrs
+  refine WP.callWith (rs := blkRegs v) (k := blocksTailX86 f w) ok' nosp (by simp) (hrs hv)
     (by rw [stack]; have := h.esp; simp only [List.length_cons, List.length_nil]; omega_using [this])
-    (let hc := h.callPre (f := f); ⟨hc.pre, hc.cov, hc.covw⟩) fun s' rd' wr' cs' f' ⟨s₂, m₂, post, tail⟩ => ?_
-  obtain ⟨a0, a1, a2, a3, a4⟩ := h.args
+    (let hc := h.callPre (f := f) hv; ⟨hc.pre, hc.cov, hc.covw⟩) fun s' rd' wr' cs' f' ⟨s₂, m₂, post, tail⟩ => ?_
+  obtain ⟨a0, a1, a2, a3, a4⟩ := h.args hv
   rw [stack] at f'
-  have fE := callEntry_frame h.fit hrs
-  rw [show 4 * blkRegs.length + 4 = 24 from rfl] at fE
+  have fE := callEntry_frame h.fit (hrs hv)
+  rw [show 4 * (blkRegs v).length + 4 = 24 from rfl] at fE
   have keep : ∀ {p : BitVec 32} {n k : Nat}, (below (s.gpr .esp) 24).Disjoint ⟨p.setWidth 64, n⟩ → k ≤ n →
-      n ≤ 240 → bytesAt (pushed blkRegs s).callEntry.mem (p.setWidth 64) k = bytesAt s.mem (p.setWidth 64) k :=
+      n ≤ 240 → bytesAt (pushed (blkRegs v) s).callEntry.mem (p.setWidth 64) k = bytesAt s.mem (p.setWidth 64) k :=
     fun hd hk hn => Proof.Cmac.bytesAt_frame fE (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact (hd.sub_right (Region.sub_prefix hk)).symm) (by omega_using [hk, hn])
@@ -247,7 +250,7 @@ theorem blk_call_tail {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.Sta
       n ≤ 240 → bytesAt s'.mem (p.setWidth 64) k = bytesAt s₂.mem (p.setWidth 64) k :=
     fun hd hk hn => Proof.Cmac.bytesAt_frame m₂ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      exact ((hd.sub_left (below_sub (by decide) h.esp)).sub_right (Region.sub_prefix hk)).symm)
+      exact ((hd.sub_left (below_sub (by simp) h.esp)).sub_right (Region.sub_prefix hk)).symm)
       (by omega_using [hk, hn])
   simp only [Proof.Aes.blocksX86, arg_withRegions, State.withRegions_mem, a0, a1, a2, a3, hR,
     show (1 : BitVec 32).toNat = 1 from rfl] at post
@@ -269,7 +272,7 @@ theorem blk_call_tail {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.Sta
       rw [ex] at t
       rw [m₂ x fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
-        exact fun hb => h.bs x (below_sub (by decide) h.esp x hb) hc, t]
+        exact fun hb => h.bs x (below_sub (by simp) h.esp x hb) hc, t]
       exact fE x fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact fun hb => h.bs x hb hc
@@ -286,18 +289,19 @@ theorem blk_rel {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} {b
     (ok : ∀ s, (Proof.Aes.blocksX86 f).pre s →
       ∃ t s', Exec isa b.code s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksX86 f).post s s')
     (ct : ConstantTime isa (Proof.Aes.blocksX86 f).pre (Proof.Aes.blocksX86 f).pub b.code)
-    {W D S E : BitVec 32} {R : Nat} {P : State → State → Prop}
-    (h : ∀ s₁ s₂, P s₁ s₂ → BlkPre s₁ W D S R ∧ BlkPre s₂ W D S R ∧ s₁.gpr .esp = E ∧ s₂.gpr .esp = E) :
-    RelCT isa P (Impl.AesCbc.X86.blkCall b) fun _ _ => True := by
+    {W D S E : BitVec 32} {R : Nat} {w : Reg} {P : State → State → Prop}
+    (h : ∀ s₁ s₂, P s₁ s₂ → BlkPre s₁ W D S R w ∧ BlkPre s₂ W D S R w ∧ s₁.gpr .esp = E ∧ s₂.gpr .esp = E)
+    (hw : w ≠ .esp := by decide) :
+    RelCT isa P (Impl.AesCbc.X86.blkCall b w) fun _ _ => True := by
   refine RelCT.callWith ok ct (blkRd E W) (blkWr D S) fun s₁ s₂ hp => ?_
   obtain ⟨h₁, h₂, e₁, e₂⟩ := h s₁ s₂ hp
-  have p₁ := h₁.callPre (f := f)
-  have p₂ := h₂.callPre (f := f)
+  have p₁ := h₁.callPre (f := f) hw
+  have p₂ := h₂.callPre (f := f) hw
   rw [e₁] at p₁
   rw [e₂] at p₂
   refine ⟨p₁, p₂, e₁.trans e₂.symm, ?_⟩
-  obtain ⟨a0, a1, a2, a3, a4⟩ := h₁.args
-  obtain ⟨b0, b1, b2, b3, b4⟩ := h₂.args
+  obtain ⟨a0, a1, a2, a3, a4⟩ := h₁.args hw
+  obtain ⟨b0, b1, b2, b3, b4⟩ := h₂.args hw
   refine ⟨by simp only [State.withRegions_gpr, callEntry_esp', e₁, e₂], fun i hi => ?_⟩
   simp only [arg_withRegions]
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl | rfl

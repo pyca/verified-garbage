@@ -203,7 +203,7 @@ theorem shr31_of {v : BitVec 32} (h : v.toNat < 256) : (v - 1) >>> 31 = if v = 0
 theorem cmpPost_ok (s : State) :
     WP isa (.block [.dp .sub .r12 .r12 (.imm 1), .mov .r12 (.shifted .r12 .lsr 31), .dp .and .r11 .r11 (.reg .r12)]) s
       fun s' => s'.gpr .r11 = s.gpr .r11 &&& ((s.gpr .r12 - 1) >>> 31) ∧
-        (∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8], s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+        (∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r10], s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
         s'.sp = s.sp := by
   apply WP.of_runBlock
   simp (config := { decide := true }) only [runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval,
@@ -215,7 +215,7 @@ theorem cmpAnd_okS {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site 
     (pa : PtrIn L a n) (pb : PtrIn L b n) (hn : 0 < n) (hn' : n < 2 ^ 32) :
     WP isa (cmpAnd a b n) s fun s' =>
       s'.gpr .r11 = s.gpr .r11 &&& flag (decide (bytesAt s.mem (lpa L a) n = bytesAt s.mem (lpa L b) n)) ∧
-      (∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8], s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      (∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r10], s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.sp = s.sp := by
   have fS := hs.fitE pa hn
   have fD := hs.fitE pb hn
@@ -252,10 +252,10 @@ theorem cmpAnd_okS {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site 
   · rw [rs r hr]
     have hp : r ∈ preserved := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     have h9 : r ≠ .r9 := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     exact (h.cs r hp h9).trans (cs r hp h9)
 
 /-! ## After the comparison -/

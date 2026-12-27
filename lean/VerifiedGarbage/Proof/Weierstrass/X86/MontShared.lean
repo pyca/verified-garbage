@@ -793,18 +793,20 @@ theorem mulCoreFn_ok {m : Nat} (hM : MulOk k m) (hp : PreW k s) (hnp : p256Field
   obtain mem₅ : s₅.mem = s₃.mem := by rw [u₅.mem, u₄.mem]
   refine WP.block_append (WP.mono (csubSel_ok bx₅ (by omega_using [hk0]) hm (po₃.of_keeps K₅ (by decide) (by decide))
     (by rw [K₅.1 _ (by decide)]; exact mk₃) (by rw [mem₅]; exact S₃) (by rw [mem₅, V₃]; exact T₂)
-    (by omega_using [htmp]) (by omega_using [hown, htmp]) (by omega_arith)) fun s₆ ⟨O₆, V₆, K₆, _⟩ => ?_)
+    (by omega_using [htmp]) (by omega_using [hown, htmp]) (by omega_arith)) fun s₆ ⟨⟨mem₆, O₆t, O₆⟩, V₆, K₆⟩ => ?_)
   obtain bx₆ := bx₅.of_keeps K₆ (by decide)
   obtain sv₆ : ∀ d, saveAt k ≤ d → d + 4 ≤ saveAt k + 16 →
       s₆.mem.readW (off ((arg s 1).setWidth 64) d) 32 = s₁.mem.readW (off ((arg s 1).setWidth 64) d) 32 := fun d h1 h2 => by
-    rw [Outside.readW32 O₆ (by omega_arith) (by omega_using [hown, hsv', h2]), mem₅, sv₃ d h1 h2]
+    rw [Outside.readW32 O₆ (by omega_arith) (by omega_using [hown, hsv', h2]),
+      Outside.readW32 O₆t (by omega_using [hsv', htmp, h1]) (by omega_using [hown, hsv', h2]), mem₅, sv₃ d h1 h2]
   simp only [restoreBP]
   refine wp_movS (readSrc_bp bx₆ (d := saveAt k) (by omega_using [hown, hsv'])) fun s₇ u₇ _ => ?_
   obtain bx₇ := bx₆.of_keeps u₇.keeps (by decide)
   refine wp_movS (readSrc_bp bx₇ (d := saveAt k + 12) (by omega_using [hown, hsv'])) fun s₈ u₈ _ => WP.block_nil ?_
   obtain mem₈ : s₈.mem = s₆.mem := by rw [u₈.mem, u₇.mem]
   obtain W₈ : Outs ((arg s 1).setWidth 64) (outsW k s) s.mem s₈.mem := by
-    rw [mem₈]; exact (W₃.trans (by rw [← mem₅]; exact Outs.refl _ _ _)).trans
+    rw [mem₈]; exact ((W₃.trans (by rw [← mem₅]; exact Outs.refl _ _ _)).trans
+      (Outside.outs O₆t (ownW_mem k s) (by omega_using [htmp]) (by omega_using [hk0, htmp]))).trans
       (Outside.outs O₆ (oW_mem k s) (by omega_using []) (by omega_using []))
   obtain rv : ∀ {d} {r : Reg}, w32 s₁.mem ((arg s 1).setWidth 64) d = (s.gpr r).toNat →
       s₁.mem.readW (off ((arg s 1).setWidth 64) d) 32 = s.gpr r := fun h => BitVec.eq_of_toNat_eq h

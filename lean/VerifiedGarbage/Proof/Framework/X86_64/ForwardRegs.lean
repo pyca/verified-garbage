@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # A function of register arguments that calls its callees through slots (x86-64)
@@ -266,10 +267,10 @@ theorem forwardAt_side {k bytes j : Nat} {fns : List String} {name : String} {c 
     | cons n ns ih =>
       intro j
       simp only [storeAddrs, List.all_append, ih, Bool.and_true]
-      simp [storeAddr, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf]
+      simp [storeAddr, Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers, reduceDstOf]
   rw [Code.allInstrs_eq] at h ⊢
   simp only [forwardAt, instrs, List.all_append, List.all_cons, List.all_nil, hs, h, Bool.and_true]
-  simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]
+  simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers]
 
 /-- A run of the callee is a run of `forwardAt`. -/
 theorem forwardR_run {name : String} {body : Prog isa} (hk : (sig.words abi.ptrBits).length ≤ 6)
@@ -509,7 +510,7 @@ theorem verifiedScrubbedSlottedR {lm : Nat} {name x : String} {xs : List String}
     SlotVerified.of_slotted hc (SpSafe.of_all hsp) hn hd (by omega) h.1 h.2.1
       fun s₁ s₂ _ _ hp => ((pubL_regs hk hln).mp hp).1.1.1
   have hi' : c'.allInstrs (fun i => (decide (i.vecLevelR ≤ v.level) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true :=
-    hc.allInstrs (fun _ => by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf]) hi
+    hc.allInstrs (fun _ => by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers, reduceDstOf]) hi
   obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) (forwardAt_side (bytes := bytes) (j := j)
     (fns := x :: xs) (name := name) hi')
   refine verifiedScrubbedAllFns v (Verified.forwardR hslot hk hln hb hst hsp' (by rw [hc.depth]; exact hd) hpre hpost

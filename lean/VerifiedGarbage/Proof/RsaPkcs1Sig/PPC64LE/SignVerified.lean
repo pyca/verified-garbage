@@ -59,7 +59,6 @@ namespace VG.Proof.RsaPkcs1Sig.PPC64LE.Sign
 open VG VG.PPC64LE VG.PPC64LE.Taint VG.Impl.RsaPkcs1Sig.PPC64LE.Sign
 open VG.Proof.Bignum.PPC64LE (Two Pins two_taint)
 
-
 section
 variable {α : Type} {Φ : α → State → Prop}
 
@@ -138,11 +137,6 @@ open VG VG.PPC64LE
 /-- The stack the function uses: its frame and `vg_rsa_private_checked`'s
 (or `vg_rsa_private_checked_precomputed`'s, the same). -/
 def stackBytes : Nat := Impl.RsaPkcs1Sig.PPC64LE.Sign.frameBytes + Impl.Rsa.PPC64LE.Priv.frameBytes
-
-theorem stackArgs_thirteen (s : State) :
-    List.map (stackArg s) (List.range 13) = [stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3,
-      stackArg s 4, stackArg s 5, stackArg s 6, stackArg s 7, stackArg s 8, stackArg s 9, stackArg s 10,
-      stackArg s 11, stackArg s 12] := rfl
 
 /-! ## The buffers -/
 
@@ -248,26 +242,11 @@ structure PreX (s : State) : Prop where
     Spec.Rsa.privatePrecomputedWords (s.gpr .r6).toNat (stackArg s 2).toNat (stackArg s 4).toNat
   hyp : HypS true s
 
-theorem sPre_of {s : State} (h : (Spec.RsaPkcs1Sig.signContract abi stackBytes).pre s) : SPre false s := by
-  have e : stackBytes = 4607 + 1 := rfl
-  rw [e] at h
-  sig_pre [Spec.RsaPkcs1Sig.signContract, Spec.RsaPkcs1Sig.signSig, abi, argRegs,
-    stackArgs_thirteen, List.append_eq, List.range, List.range.loop] at h
-  sig_split h
-  rename_i sp1 sp2 hrd hwr on oe od op oq odp odq oqi os oa ns es ds ps qs dps dqs qis sa
-    ko kn ke kd kp kq kdp kdq kqi ks ka _ _ _ _ _ _ _ _ _ _ _ wo wn we wd wp wq wdp wdq wqi ws k12 h4
-    e1 e2 p1 p2 q1 q2 h6 h10 h8
-  obtain ⟨k1, k2⟩ := k12
-  exact ⟨sp1, by simp only [Bool.false_eq_true, ↓reduceIte]; omega_using [sp2], hrd, hwr, on, oe, od, op, oq, odp, odq, oqi, os, oa, ns, es, ds, ps, qs, dps, dqs, qis, sa,
-    ko, kn, ke, kd, kp, kq, kdp, kdq, kqi, ks, ka, wo, wn, we, wd, wp, wq, wdp, wdq, wqi, ws, k1, k2, h4, e1, e2,
-    p1, p2, q1, q2, h6, h10, h8, h⟩
-
 end VG.Proof.RsaPkcs1Sig.PPC64LE.Sign
 
 end
 
 end
-
 
 /-!
 # `vg_rsa_pkcs1_sign` on PPC64LE: the frame
@@ -389,7 +368,6 @@ end VG.Proof.RsaPkcs1Sig.PPC64LE.Sign
 end
 
 end
-
 
 /-!
 # `vg_rsa_pkcs1_sign` on PPC64LE: up to `encode`
@@ -563,7 +541,6 @@ end
 
 end
 
-
 /-!
 # `vg_rsa_pkcs1_sign` on PPC64LE: the encoding
 
@@ -683,7 +660,6 @@ end VG.Proof.RsaPkcs1Sig.PPC64LE.Sign
 end
 
 end
-
 
 /-!
 # `vg_rsa_pkcs1_sign` on PPC64LE: the call's arguments
@@ -827,7 +803,6 @@ end VG.Proof.RsaPkcs1Sig.PPC64LE.Sign
 end
 
 end
-
 
 /-!
 # `vg_rsa_pkcs1_sign` on PPC64LE: the call of `vg_rsa_private_checked`
@@ -1356,7 +1331,6 @@ end
 
 end
 
-
 /-!
 # `vg_rsa_pkcs1_sign` on PPC64LE: correctness
 
@@ -1466,10 +1440,6 @@ theorem codeG_correct (s : State) (h : SPre pc s) (X : pc = true → PreX s) :
     · unfold fnPost at hp ⊢
       rw [freed_mem, freed_gpr, wm, w3]; exact hp
 
-theorem code_correct (s : State) (hpre : (Spec.RsaPkcs1Sig.signContract abi stackBytes).pre s) :
-    ∃ tr t, Exec isa code s tr t ∧ abiPreserved s t ∧ fnPost s t :=
-  codeG_correct s (sPre_of hpre) nofun
-
 end VG.Proof.RsaPkcs1Sig.PPC64LE.Sign
 
 end
@@ -1512,19 +1482,6 @@ def dataOf (pc : Bool) (s : State) : Data :=
     (Spec.Rsa.bytesAt s.mem (s.gpr .r5) (s.gpr .r6).toNat ++ Spec.Rsa.bytesAt s.mem (s.gpr .r7) (s.gpr .r8).toNat).map
       (·.toNat),
     (if pc then Spec.Rsa.privatePrecomputedLeak s.mem (stackArg s 13) (s.gpr .r6).toNat else []), s.sp)
-
-theorem pub_data {s₁ s₂ : State} (h : (Spec.RsaPkcs1Sig.signContract abi stackBytes).pub s₁ s₂) :
-    dataOf false s₁ = dataOf false s₂ := by
-  have e : stackBytes = 4607 + 1 := rfl
-  rw [e] at h
-  sig_pub [Spec.RsaPkcs1Sig.signContract, Spec.RsaPkcs1Sig.signSig, abi, argRegs, stackArgs_thirteen,
-    List.append_eq] at h
-  simp only [List.getD_cons_succ, List.getD_cons_zero] at h
-  obtain ⟨hsp, hl, h3, h4, h5, h6, h7, h8, h9, h10, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12⟩ := h
-  unfold dataOf
-  rw [hl]
-  simp only [pubRegs, nArgs, Bool.false_eq_true, ↓reduceIte, List.map_cons, List.map_nil, stackArgs_thirteen, h3,
-    h4, h5, h6, h7, h8, h9, h10, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, hsp]
 
 /-- The public data's facts. -/
 structure Same (pc : Bool) (s₁ s₂ : State) : Prop where
@@ -1741,12 +1698,6 @@ theorem codeG_rel : RelCT isa (Two (Φ0 pc)) (codeG pc) fun _ _ => True :=
   RelCT.alloc (fun _ _ ⟨_, _, _, hsp⟩ => hsp) (body_rel.mono (fun a b ⟨s, t, ⟨d, φs, φt, hsp⟩, ea, eb⟩ =>
     ⟨d, ⟨s, φs, ea⟩, ⟨t, φt, eb⟩, by rw [ea, eb]; simp only [allocated, hsp]⟩) fun _ _ h => h)
 
-theorem code_ct : ConstantTime isa (Spec.RsaPkcs1Sig.signContract abi stackBytes).pre
-    (Spec.RsaPkcs1Sig.signContract abi stackBytes).pub code :=
-  RelCT.constantTime (codeG_rel.mono (fun s _ ⟨hs, ht, hp⟩ =>
-    ⟨dataOf false s, ⟨⟨sPre_of hs, nofun⟩, rfl⟩, ⟨⟨sPre_of ht, nofun⟩, (pub_data hp).symm⟩,
-      (same_of (pub_data hp)).sp⟩) fun _ _ h => h)
-
 end VG.Proof.RsaPkcs1Sig.PPC64LE.Sign
 
 end
@@ -1763,48 +1714,3 @@ frame and `vg_rsa_private_checked`'s use (`code_verified`).
 -/
 
 @[expose] public section
-
-namespace VG.Proof.RsaPkcs1Sig.PPC64LE.Sign
-
-open VG VG.PPC64LE VG.Impl.RsaPkcs1Sig.PPC64LE.Sign
-
-/-- The shared contract, its postcondition on the registers and the stack. -/
-def fnContract : Contract isa where
-  pre := (Spec.RsaPkcs1Sig.signContract abi stackBytes).pre
-  post := fnPost
-  pub := (Spec.RsaPkcs1Sig.signContract abi stackBytes).pub
-
-/-- A state meeting the precondition: a 64-byte modulus and `out`, a one-byte
-exponent, primes, exponents and `qInv`, a SHA-256 hash value, and the stack
-arguments at `0x10060`. -/
-def satState : State where
-  gpr r := match r with
-    | .r3 => 0x1000 | .r4 => 64 | .r5 => 0x2000 | .r6 => 64 | .r7 => 0x3000 | .r8 => 1
-    | .r9 => 3 | .r10 => 0x4000 | _ => 0
-  lr := 0
-  sp := 0x10000
-  mem a := if a = 0x10060 then 0x20 else if a = 0x10069 then 0x41 else if a = 0x10070 then 1
-    else if a = 0x10079 then 0x42 else if a = 0x10080 then 1 else if a = 0x10089 then 0x43
-    else if a = 0x10090 then 1 else if a = 0x10099 then 0x44 else if a = 0x100A0 then 1
-    else if a = 0x100A9 then 0x45 else if a = 0x100B0 then 1 else if a = 0x100BA then 0x02
-    else if a = 0x100C0 then 0x20 else if a = 0x100C1 then 0x04 else 0
-  rd := [⟨0x2000, 64⟩, ⟨0x3000, 1⟩, ⟨0x4000, 32⟩, ⟨0x4100, 1⟩, ⟨0x4200, 1⟩, ⟨0x4300, 1⟩, ⟨0x4400, 1⟩,
-    ⟨0x4500, 1⟩, ⟨0x10060, 104⟩]
-  wr := [⟨0x1000, 64⟩, ⟨0x20000, 8448⟩]
-
-theorem sign_implies : fnContract.Implies (Spec.RsaPkcs1Sig.signContract abi stackBytes) where
-  pre := fun _ h => h
-  post := by
-    sig_implies_post [Spec.RsaPkcs1Sig.signContract, Spec.RsaPkcs1Sig.signSig, abi, argRegs, fnContract,
-      fnPost, hashOf, stackArgs_thirteen, List.append_eq]
-  pub := fun _ _ _ _ h => h
-  sat := by
-    sig_implies_sat [Spec.RsaPkcs1Sig.signContract, Spec.RsaPkcs1Sig.signSig, abi, argRegs, fnContract,
-      stackArgs_thirteen, List.append_eq] [satState, stackArg, stackArgAddr, Mem.readW,
-      Mem.read] using satState
-
-/-- `vg_rsa_pkcs1_sign`. -/
-theorem code_verified : Verified target code (Spec.RsaPkcs1Sig.signContract abi stackBytes) :=
-  Verified.of_correct (k := fnContract) code_correct code_ct sign_implies
-
-end VG.Proof.RsaPkcs1Sig.PPC64LE.Sign

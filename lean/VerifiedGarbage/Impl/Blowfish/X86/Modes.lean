@@ -16,10 +16,10 @@ slots: ECB's 40-byte working space (slots 0 to 9), at the scratch buffer's
 base, then the buffer's one block (slots 10 and 11); 22 slots in all, with
 the modes' (`[u64; 11]`).
 
-`crypt` points `ebp` at the scratch buffer, writes the buffer's address to
+`crypt` points `eax` at the scratch buffer, writes the buffer's address to
 ECB's data pointer and loads the block into the halves (`loadBlock`), calls
 the block function, encrypting (`up`) or decrypting, and stores the halves
-back to the buffer through `ebp` (rather than through the data pointer, as
+back to the buffer through `eax` (rather than through the data pointer, as
 ECB's `storeBlock` does: the analysis of constant time then knows the stores
 are in the scratch buffer, and keeps what it knows of the rest of it, the
 modes' data pointer and steps left); `edi` is the scratch buffer's address
@@ -38,15 +38,15 @@ open VG.X86
 /-- The buffer's block, in bytes from the scratch buffer's base. -/
 def bufOff : Nat := 40
 
-/-- `ebp` the scratch buffer, and the buffer's address to the data pointer. -/
+/-- `eax` the scratch buffer, and the buffer's address to the data pointer. -/
 def modeSetup : List Instr :=
-  [.mov .ebp (.reg .edi), .mov .ebx (.reg .ebp), .alu .add .ebx (imm bufOff), .store (at_ .ebp ptrOff) .ebx]
+  [.mov .eax (.reg .edi), .mov .ebx (.reg .eax), .alu .add .ebx (imm bufOff), .store (at_ .eax ptrOff) .ebx]
 
-/-- The halves to the buffer, as big-endian words, through `ebp`; then `edi`
+/-- The halves to the buffer, as big-endian words, through `eax`; then `edi`
 the scratch buffer's address again. -/
 def modeStore : List Instr :=
-  [.mov .eax (.mem (at_ .ebp xlOff)), .bswap .eax, .store (at_ .ebp bufOff) .eax,
-   .mov .eax (.mem (at_ .ebp xrOff)), .bswap .eax, .store (at_ .ebp (bufOff + 4)) .eax, .mov .edi (.reg .ebp)]
+  [.mov .ecx (.mem (at_ .eax xlOff)), .bswap .ecx, .store (at_ .eax bufOff) .ecx,
+   .mov .ecx (.mem (at_ .eax xrOff)), .bswap .ecx, .store (at_ .eax (bufOff + 4)) .ecx, .mov .edi (.reg .eax)]
 
 /-- The buffer's block, encrypted (`up`) or decrypted. -/
 def modeCrypt (up : Bool) : Prog isa :=

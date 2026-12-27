@@ -195,7 +195,7 @@ theorem keys_eq : keys = (List.range' 0 16).flatMap keys3 := by
 
 /-- The keys' conversion, before the round `t` of each of the three passes. -/
 structure KI (s₁ : State) (B : BitVec 32) (k : Schedule) (t : Nat) (s : State) : Prop where
-  gpr : ∀ r, r ≠ .ebx → r ≠ .ebp → s.gpr r = s₁.gpr r
+  gpr : ∀ r, r ≠ .ebx → r ≠ .ecx → s.gpr r = s₁.gpr r
   rd : s.rd = s₁.rd
   wr : s.wr = s₁.wr
   syms : s.syms = s₁.syms
@@ -223,7 +223,7 @@ theorem keys3_wp {s₁ s : State} {B P : BitVec 32} {k : Schedule} {t N : Nat} {
     ((sched_read h.frame hN hdis (by omega_arith)).trans (hS _ (by omega_arith))) fun s₂ m₂ g₂ rd₂ wr₂ sy₂ => ?_
   obtain f₂ : Frame [⟨sa B kO, 384⟩] s₁.mem s₂.mem := by
     rw [m₂]; exact h.frame.writeW (List.mem_singleton_self _) _ (keys_contains B (by omega_arith))
-  obtain G₂ : ∀ r, r ≠ .ebx → r ≠ .ebp → s₂.gpr r = s₁.gpr r := fun r a b => (g₂ r a b).trans (h.gpr r a b)
+  obtain G₂ : ∀ r, r ≠ .ebx → r ≠ .ecx → s₂.gpr r = s₁.gpr r := fun r a b => (g₂ r a b).trans (h.gpr r a b)
   refine keyAt_wp (i := 31 - t) (i' := 16 + t) ((G₂ _ (by decide) (by decide)).trans hP)
     ((G₂ _ (by decide) (by decide)).trans hB) (by decide) (by decide)
     (a0 (by omega_arith) (by omega_arith)) (a4 (by omega_arith) (by omega_arith))
@@ -232,7 +232,7 @@ theorem keys3_wp {s₁ s : State} {B P : BitVec 32} {k : Schedule} {t N : Nat} {
     ((sched_read f₂ hN hdis (by omega_arith)).trans (hS _ (by omega_arith))) fun s₃ m₃ g₃ rd₃ wr₃ sy₃ => ?_
   obtain f₃ : Frame [⟨sa B kO, 384⟩] s₁.mem s₃.mem := by
     rw [m₃]; exact f₂.writeW (List.mem_singleton_self _) _ (keys_contains B (by omega_arith))
-  obtain G₃ : ∀ r, r ≠ .ebx → r ≠ .ebp → s₃.gpr r = s₁.gpr r := fun r a b => (g₃ r a b).trans (G₂ r a b)
+  obtain G₃ : ∀ r, r ≠ .ebx → r ≠ .ecx → s₃.gpr r = s₁.gpr r := fun r a b => (g₃ r a b).trans (G₂ r a b)
   refine keyAt_wp (i := 32 + t) (i' := 32 + t) ((G₃ _ (by decide) (by decide)).trans hP)
     ((G₃ _ (by decide) (by decide)).trans hB) (by decide) (by decide)
     (a0 (by omega_arith) (by omega_arith)) (a4 (by omega_arith) (by omega_arith))

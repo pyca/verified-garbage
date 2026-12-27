@@ -9,8 +9,7 @@ vg_mldsa87_sign_message_core:
 	add x29, sp, #0
 	lsr x9, x4, #8
 	cbnz x9, 20f
-	movz x9, #64512, lsl #0
-	movk x9, #1, lsl #16
+	movz x9, #0, lsl #0
 	add x9, x7, x9
 	str x26, [x9, #904]
 	str x30, [x9, #912]
@@ -93,7 +92,7 @@ vg_mldsa87_sign_message_core:
 	add x1, x26, #840
 	ldr x2, [x26, #960]
 	ldr x3, [x26, #968]
-	ldr x4, [x26, #976]
+	add x4, x26, #1024
 	ldr x16, [sp, #40]
 	blr x16
 	ldr x30, [x26, #912]

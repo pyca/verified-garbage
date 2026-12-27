@@ -6,8 +6,9 @@ public import VerifiedGarbage.Impl.Rc2.X86.Lookup
 
 The four words live in EAX, EBX, ECX and EDX throughout, each in the low half
 of its register: what the upper half holds does not matter, and only a
-rotation clears it, which needs it. EDI is the schedule and EBP the scratch
-pointer throughout; ESI is the temporary.
+rotation clears it, which needs it. EDI is the schedule throughout; ESI is
+the temporary. The working space's address is read from its stack argument
+where needed.
 
 A MIX reads its key word as the doubleword there, whose upper half is the
 next one (the last word is the upper half of the doubleword before its end).
@@ -87,10 +88,10 @@ def blockStore : List Instr :=
 
 def blockCode (direction : Spec.Rc2.Direction) : List Instr :=
   ([.mov .eax (.mem (memOp .esp 12))] : List Instr) ++ blockSave ++
-    ([rr .ebp .eax, .mov .edi (.mem (memOp .esp 4)), .mov .esi (.mem (memOp .esp 8))] : List Instr) ++
+    ([.mov .edi (.mem (memOp .esp 4)), .mov .esi (.mem (memOp .esp 8))] : List Instr) ++
     blockLoad ++ (List.range 16).flatMap (round direction) ++
     ([.mov .esi (.mem (memOp .esp 8))] : List Instr) ++ blockStore ++
-    ([rr .eax .ebp] : List Instr) ++ blockRestore
+    ([.mov .eax (.mem (memOp .esp 12))] : List Instr) ++ blockRestore
 
 def encryptBlock : Prog isa := .block (blockCode .encrypt)
 def decryptBlock : Prog isa := .block (blockCode .decrypt)

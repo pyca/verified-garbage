@@ -218,7 +218,7 @@ def decapsMatrixSat (dkLen ctLen scr : Nat) : State where
   wr := [⟨0x3000, 32⟩, ⟨0x10000, scr⟩]
 
 theorem keyGenMatrix_sat : ∃ s, (Scrubbed.keyGenMatrixContract abi 96).pre s := by
-  refine ⟨keyGenMatrixSat 1184 7016 32768, ?_⟩
+  refine ⟨keyGenMatrixSat 1184 7016 26624, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.keyGenMatrixContract, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
@@ -227,7 +227,7 @@ theorem keyGenMatrix_sat : ∃ s, (Scrubbed.keyGenMatrixContract abi 96).pre s :
     all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | trivial | decide +kernel
 
 theorem keyGenMatrix_sat56 : ∃ s, (Scrubbed.keyGenMatrixContract abi (96 + 56)).pre s := by
-  refine ⟨keyGenMatrixSat 1184 7016 32768, ?_⟩
+  refine ⟨keyGenMatrixSat 1184 7016 26624, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.keyGenMatrixContract, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
@@ -236,7 +236,7 @@ theorem keyGenMatrix_sat56 : ∃ s, (Scrubbed.keyGenMatrixContract abi (96 + 56)
     all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | trivial | decide +kernel
 
 theorem keyGenMatrix1024_sat : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi 96).pre s := by
-  refine ⟨keyGenMatrixSat 1568 11368 49152, ?_⟩
+  refine ⟨keyGenMatrixSat 1568 11368 36352, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.keyGenMatrix1024Contract, Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
@@ -245,7 +245,7 @@ theorem keyGenMatrix1024_sat : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi 96)
     all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | trivial | decide +kernel
 
 theorem keyGenMatrix1024_sat56 : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi (96 + 56)).pre s := by
-  refine ⟨keyGenMatrixSat 1568 11368 49152, ?_⟩
+  refine ⟨keyGenMatrixSat 1568 11368 36352, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.keyGenMatrix1024Contract, Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
@@ -254,7 +254,7 @@ theorem keyGenMatrix1024_sat56 : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi (
     all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | trivial | decide +kernel
 
 theorem decapsMatrix_sat : ∃ s, (Scrubbed.decapsMatrixContract abi 96).pre s := by
-  refine ⟨decapsMatrixSat 7016 1088 32768, ?_⟩
+  refine ⟨decapsMatrixSat 7016 1088 26624, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.decapsMatrixContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
@@ -263,7 +263,7 @@ theorem decapsMatrix_sat : ∃ s, (Scrubbed.decapsMatrixContract abi 96).pre s :
     all_goals first | exact .inl (Scrubbed.flagZero_zeros _ _ _ rfl) | trivial | decide +kernel
 
 theorem decapsMatrix_sat56 : ∃ s, (Scrubbed.decapsMatrixContract abi (96 + 56)).pre s := by
-  refine ⟨decapsMatrixSat 7016 1088 32768, ?_⟩
+  refine ⟨decapsMatrixSat 7016 1088 26624, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.decapsMatrixContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
@@ -272,7 +272,7 @@ theorem decapsMatrix_sat56 : ∃ s, (Scrubbed.decapsMatrixContract abi (96 + 56)
     all_goals first | exact .inl (Scrubbed.flagZero_zeros _ _ _ rfl) | trivial | decide +kernel
 
 theorem decapsMatrix1024_sat : ∃ s, (Scrubbed.decapsMatrix1024Contract abi 96).pre s := by
-  refine ⟨decapsMatrixSat 11368 1568 49152, ?_⟩
+  refine ⟨decapsMatrixSat 11368 1568 36352, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.decapsMatrix1024Contract, Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
@@ -281,7 +281,7 @@ theorem decapsMatrix1024_sat : ∃ s, (Scrubbed.decapsMatrix1024Contract abi 96)
     all_goals first | exact .inl (Scrubbed.flagZero_zeros _ _ _ rfl) | trivial | decide +kernel
 
 theorem decapsMatrix1024_sat56 : ∃ s, (Scrubbed.decapsMatrix1024Contract abi (96 + 56)).pre s := by
-  refine ⟨decapsMatrixSat 11368 1568 49152, ?_⟩
+  refine ⟨decapsMatrixSat 11368 1568 36352, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.decapsMatrix1024Contract, Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
@@ -290,7 +290,7 @@ theorem decapsMatrix1024_sat56 : ∃ s, (Scrubbed.decapsMatrix1024Contract abi (
     all_goals first | exact .inl (Scrubbed.flagZero_zeros _ _ _ rfl) | trivial | decide +kernel
 
 theorem encapsH_sat56 : ∃ s, (Scrubbed.encapsHContract abi (96 + 56)).pre s := by
-  refine ⟨Proof.MlKem.PPC64LE.Encaps.satStateH 1184 1088 32768, ?_⟩
+  refine ⟨Proof.MlKem.PPC64LE.Encaps.satStateH 1184 1088 26624, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.encapsHContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, PPC64LE.abi, PPC64LE.argRegs]
@@ -301,7 +301,7 @@ theorem encapsH_sat56 : ∃ s, (Scrubbed.encapsHContract abi (96 + 56)).pre s :=
       | decide +kernel
 
 theorem encapsH1024_sat56 : ∃ s, (Scrubbed.encapsH1024Contract abi (96 + 56)).pre s := by
-  refine ⟨Proof.MlKem.PPC64LE.Encaps.satStateH 1568 1568 49152, ?_⟩
+  refine ⟨Proof.MlKem.PPC64LE.Encaps.satStateH 1568 1568 36352, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.encapsH1024Contract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, PPC64LE.abi, PPC64LE.argRegs]

@@ -30,6 +30,10 @@ variable (p : Params)
 
 /-! ## The subtrees -/
 
+/-- The leaves leave `edi` at the next subtree's first leaf; `u·2^s` to
+variable 1. -/
+def bH0 : List Instr := [.alu .sub .edi (.imm (BitVec.ofNat 32 (2 ^ s p.a))), .store (var 1) .edi]
+
 /-- The subtree's parameters of `levels`. -/
 def bH1 : List Instr :=
   [.mov .ecx (.reg .esi), .imul3 .ecx .ecx (BitVec.ofNat 32 (2 ^ p.a)), .alu .add .ecx (.reg .edi),
@@ -38,7 +42,7 @@ def bH1 : List Instr :=
 
 /-- The arguments of `levels`, after the tree's signature. -/
 def bH2 : List Instr :=
-  [.mov .ebp (.reg .edx), .alu .add .ebp (.imm (BitVec.ofNat 32 (LL p).n))] ++
+  [.mov .edi (.reg .edx), .alu .add .edi (.imm (BitVec.ofNat 32 (LL p).n))] ++
     scr .eax Layout.oN ++ [.mov .ecx (.imm (BitVec.ofNat 32 (2 ^ s p.a))), .mov .edx (.imm 0)]
 
 /-- The subtree's root to the subtree roots. -/
@@ -52,14 +56,14 @@ def bSE : List Instr :=
 
 theorem subtreeHeights_eq (nm lv : String) (t4 : Prog isa) :
     subtreeHeights (LL p) p.a nm lv t4 =
-      .seq (.block (bH1 p ++ (treeSig (LL p) p.a ++ bH2 p)))
-        (.seq (callWith [.ebp, .edx, .ecx, .eax] lv (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4)) (.block (bH3 p))) := by
-  simp only [subtreeHeights, bH1, bH2, bH3, List.append_assoc, List.cons_append, List.nil_append]
+      .seq (.block (bH0 p ++ (bH1 p ++ (treeSig (LL p) p.a ++ bH2 p))))
+        (.seq (callWith [.edi, .edx, .ecx, .eax] lv (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4))
+          (.seq (.block [.mov .edi (.mem (var 1))]) (.block (bH3 p)))) := by
+  simp only [subtreeHeights, bH0, bH1, bH2, bH3, List.append_assoc, List.cons_append, List.nil_append]
 
 theorem subtreeBody_eq (nm lv : String) (t4 : Prog isa) :
     subtreeBody (LL p) p.a nm lv t4 =
-      .seq (.block [.mov .ebp (.imm 0)]) (.seq (.loop (leafBody (LL p) p.a nm t4) .b)
-        (.seq (subtreeHeights (LL p) p.a nm lv t4) (.block (bSE p)))) := rfl
+      .seq (.loop (leafBody (LL p) p.a nm t4) .ne) (.seq (subtreeHeights (LL p) p.a nm lv t4) (.block (bSE p))) := rfl
 
 /-! ## The heights above the subtrees -/
 
@@ -72,7 +76,7 @@ def bT1 : List Instr :=
 
 /-- The arguments of `levels`, after the tree's signature. -/
 def bT2 : List Instr :=
-  [.mov .ebp (.reg .edx), .alu .add .ebp (.imm (BitVec.ofNat 32 ((LL p).n + s p.a * (LL p).n)))] ++
+  [.mov .edi (.reg .edx), .alu .add .edi (.imm (BitVec.ofNat 32 ((LL p).n + s p.a * (LL p).n)))] ++
     scr .eax Layout.oN ++
     [.mov .ecx (.imm (BitVec.ofNat 32 (2 ^ (p.a - s p.a)))), .mov .edx (.imm (BitVec.ofNat 32 (s p.a)))]
 
@@ -84,7 +88,7 @@ def bT3 : List Instr :=
 theorem topHeights_lt (nm lv : String) (t4 : Prog isa) (h : s p.a < p.a) :
     topHeights (LL p) p.a nm lv t4 =
       .seq (.seq (.block (bT1 p ++ (treeSig (LL p) p.a ++ bT2 p)))
-          (callWith [.ebp, .edx, .ecx, .eax] lv (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4)))
+          (callWith [.edi, .edx, .ecx, .eax] lv (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4)))
         (.block (bT3 p)) := by
   simp only [topHeights, ite_eq_left h, bT1, bT2, bT3, List.append_assoc, List.cons_append, List.nil_append]
 
@@ -133,16 +137,20 @@ theorem pkFors_eq (nm : String) (t4 : Prog isa) :
 section
 variable {p}
 
-theorem t_bS0 :
-    (sseTaint.check (τr [.esp, .ebx, .esi, .edi]) (.block [.mov .ebp (.imm 0)]) (.block [] 1024)).isSome = true := by
+theorem t_reload :
+    (sseTaint.check (τr [.esp, .ebx, .esi]) (.block [.mov .edi (.mem (var 1))]) (.block [] 1024)).isSome = true := by
   rfl
+
+theorem t_bH0 (hp : PSet p) :
+    (sseTaint.check (τr [.esp, .ebx, .esi, .edi]) (.block (bH0 p)) (.block [] 1024)).isSome = true := by
+  rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bH1 (hp : PSet p) :
     (sseTaint.check (τr [.esp, .ebx, .esi, .edi]) (.block (bH1 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bH2 (hp : PSet p) :
-    (sseTaint.check (τr [.esp, .ebx, .esi, .edi, .edx]) (.block (bH2 p)) (.block [] 1024)).isSome = true := by
+    (sseTaint.check (τr [.esp, .ebx, .esi, .edx]) (.block (bH2 p)) (.block [] 1024)).isSome = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> rfl
 
 theorem t_bH3 (hp : PSet p) :

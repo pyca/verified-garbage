@@ -42,27 +42,8 @@ theorem lin_okW_of {m : Nat} [NeZero m] {P : Par} {U : Nat → Nat} {n X : Nat} 
     {is : List Instr} {s₀ : State} (hal : P.al < 32) (hc : Ctx P s₀) (hH : HoldsW U P.al n s₀ K x) {σ : VSym} {t : SymRun.Tree T}
     (hw : WP isa (.block is) s₀ (SRel P σ s₀)) (h2 : SymRun.Tree.Holds 5 t σ.reg) (h3 : chkS P n X K outs t σ.st = some ()) :
     WP isa (.block is) s₀ fun s => (∃ σ, SRel P σ s₀ s) ∧ HoldsW U P.al n s (outKS K outs) (outX x outs) := by
-  unfold chkS at h3
   refine WP.mono hw fun s hs => ⟨⟨σ, hs⟩, ?_⟩
-  have h4 : ∀ o ∈ outs, o.k < 4 ∧ evHS K o.l ≤ X ∧ evLS K o.l ≤ X ∧ inK (entsS K) o.l = true ∧ ∀ j < n, limbOk P (entsS K) t σ.st o j = true := by
-    cases h : (List.rec (motive := fun _ => Bool) true (fun o _ ih =>
-      bif Nat.blt o.k 4 then (bif decide (evHS K o.l ≤ X) then (bif decide (evLS K o.l ≤ X) then
-        (bif inK (entsS K) o.l then (bif allLt (limbOk P (entsS K) t σ.st o) n then ih else false) else false) else false) else false) else false) outs : Bool) with
-    | false => rw [h] at h3; cases h3
-    | true =>
-      clear h3
-      induction outs with
-      | nil => exact fun _ h => absurd h List.not_mem_nil
-      | cons o outs ih =>
-        obtain ⟨a1, h⟩ := bif_true h
-        obtain ⟨a2, h⟩ := bif_true h
-        obtain ⟨a2', h⟩ := bif_true h
-        obtain ⟨a3, h⟩ := bif_true h
-        obtain ⟨a4, h⟩ := bif_true h
-        intro o' ho
-        rcases List.mem_cons.1 ho with rfl | ho
-        · exact ⟨Nat.blt_eq.mp a1, of_decide_eq_true a2, of_decide_eq_true a2', a3, allLt_ok a4⟩
-        · exact ih h o' ho
+  have h4 := chkS_ok h3
   have h5 : ∀ o ∈ outs, HdW U P.al n s ⟨o.b, o.k, evHS K o.l, evLS K o.l⟩ (evF x o.l) := by
     intro o ho
     obtain ⟨a1, a2, a2', a3, a4⟩ := h4 o ho
@@ -600,12 +581,6 @@ def BlkW.Ok (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K 
       ArgsW P.al 11 11 (k.ya Ya Yc) (k.yb Yb Yc) zs k.c (prodK1W k a K) ∧
       (o ≠ 0 → linChkS P 11 X (prodK2W Yo k a K) (stOuts (o / 32 + 32) (prodK2W Yo k a K)) (stR11.map (rbI (o : Int))) = some ())
 
-noncomputable instance (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) :
-    (b : BlkW) → Decidable (b.Ok P Ya Yb Yc Yo X zs K)
-  | .lin o m6 m7 is => inferInstanceAs (Decidable (linChkSK P (kmL m6 m7) 11 X K o is = some ()))
-  | .loop .. => inferInstanceAs (Decidable (_ ∧ _))
-  | .prod .. => inferInstanceAs (Decidable (_ ∧ _ ∧ _))
-
 def seqCW (car : Prog isa) (ml : Bool → Bool → Prog isa) : List BlkW → Prog isa
   | [] => .block []
   | [b] => b.prog car ml
@@ -619,20 +594,50 @@ def SeqOkW (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K :
   | [] => True
   | b :: l => b.Ok P Ya Yb Yc Yo X zs K ∧ SeqOkW P Ya Yb Yc Yo X zs (b.ents Yo K) l
 
-noncomputable instance SeqOkW.dec (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) :
-    (K : List EntS) → (l : List BlkW) → Decidable (SeqOkW P Ya Yb Yc Yo X zs K l)
-  | _, [] => inferInstanceAs (Decidable True)
-  | K, b :: l => @instDecidableAnd _ _ _ (SeqOkW.dec P Ya Yb Yc Yo X zs (b.ents Yo K) l)
-
 /-- From the elements `K` the blocks can run, and give the elements `K'`. -/
 structure RunW (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) (l : List BlkW) (K' : List EntS) :
     Prop where
   ok : SeqOkW P Ya Yb Yc Yo X zs K l
   le : LeKS (seqKW Yo K l) K'
 
+/-- Whether the checks of a block of the elements `K` hold, and `k` of those after it. -/
+noncomputable def BlkW.okF (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) (b : BlkW)
+    (k : List EntS → Bool) : Bool :=
+  BlkW.rec (fun o m6 m7 is => Option.rec false (fun _ => outF K o k) (linChkSK P (kmL m6 m7) 11 X K o is))
+    (fun o m6 m7 body => bif body.all (safeI .r11) then
+      Option.rec false (fun _ => outF K o k) (linChkSK P (kmL m6 m7) 11 X K o (unrollN 11 body)) else false)
+    (fun j a b o => prodF P 11 X j.c 11 (oneW Yo) (fun K => decide (ArgsW P.al 11 11 (j.ya Ya Yc) (j.yb Yb Yc) zs j.c K)) a o (ldRW j.sq a b)
+      (stR11.map (rbI (o : Int))) K k) b
+
+theorem BlkW.okF_iff {P : Par} {Ya Yb Yc Yo : Int} {X : Nat} {zs : List (Nat × Nat)} {K : List EntS} {k : List EntS → Bool} :
+    ∀ {b : BlkW}, b.okF P Ya Yb Yc Yo X zs K k = true ↔ b.Ok P Ya Yb Yc Yo X zs K ∧ k (b.ents Yo K) = true
+  | .lin o m6 m7 is => by
+    show (Option.rec false (fun _ => outF K o k) (linChkSK P (kmL m6 m7) 11 X K o is) : Bool) = true ↔ _
+    rw [outF_eq]; exact okF_lin
+  | .loop o m6 m7 body => by
+    show (bif body.all (safeI .r11) then
+      (Option.rec false (fun _ => outF K o k) (linChkSK P (kmL m6 m7) 11 X K o (unrollN 11 body)) : Bool) else false) = true ↔ _
+    rw [outF_eq]
+    refine ⟨fun h => ?_, fun h => ?_⟩
+    · obtain ⟨h₁, h₂⟩ := bif_true h
+      exact ⟨⟨h₁, (okF_lin.1 h₂).1⟩, (okF_lin.1 h₂).2⟩
+    · rw [h.1.1]; exact okF_lin.2 ⟨h.1.2, h.2⟩
+  | .prod .. => (prodF_iff rfl rfl).trans (and_congr_left' (and_congr_right' (and_congr_left' decide_eq_true_iff)))
+
+/-- The checks of a program, as `runB`. -/
+noncomputable def runBW (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K' : List EntS) (l : List BlkW) :
+    List EntS → Bool :=
+  List.rec (motive := fun _ => List EntS → Bool) (fun K => decide (LeKS K K')) (fun b _ ih K => b.okF P Ya Yb Yc Yo X zs K ih) l
+
+theorem runBW_iff {P : Par} {Ya Yb Yc Yo : Int} {X : Nat} {zs : List (Nat × Nat)} {K' : List EntS} : ∀ {l : List BlkW} {K : List EntS},
+    runBW P Ya Yb Yc Yo X zs K' l K = true ↔ RunW P Ya Yb Yc Yo X zs K l K'
+  | [], _ => ⟨fun h => ⟨trivial, of_decide_eq_true h⟩, fun h => decide_eq_true h.le⟩
+  | _ :: l, _ => (BlkW.okF_iff (k := runBW P Ya Yb Yc Yo X zs K' l)).trans
+    ⟨fun h => ⟨⟨h.1, (runBW_iff.1 h.2).ok⟩, (runBW_iff.1 h.2).le⟩, fun h => ⟨h.ok.1, runBW_iff.2 ⟨h.ok.2, h.le⟩⟩⟩
+
 noncomputable instance (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) (l : List BlkW)
     (K' : List EntS) : Decidable (RunW P Ya Yb Yc Yo X zs K l K') :=
-  decidable_of_iff (SeqOkW P Ya Yb Yc Yo X zs K l ∧ LeKS (seqKW Yo K l) K') ⟨fun ⟨a, b⟩ => ⟨a, b⟩, fun ⟨a, b⟩ => ⟨a, b⟩⟩
+  decidable_of_iff (runBW P Ya Yb Yc Yo X zs K' l K = true) runBW_iff
 
 theorem seqX_append {m : Nat} [NeZero m] (x : Nat → Fin m) : ∀ (a b : List Blk), seqX x (a ++ b) = seqX (seqX x a) b
   | [], _ => rfl

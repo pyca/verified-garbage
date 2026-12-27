@@ -127,19 +127,19 @@ theorem okP_of_noSp {c : Prog isa} (h : NoSp c) : OkP c := by
 /-- No instruction of any of the functions `ts` writes `esp`. -/
 def FnsOk (ts : List (String × Prog isa)) : Prop := ∀ q ∈ ts, OkP q.2
 
-theorem icalls_okP : ∀ {ts : List (String × Prog isa)}, FnsOk ts → OkP (Code.icalls (.callr .ebx) ts)
+theorem icalls_okP : ∀ {ts : List (String × Prog isa)}, FnsOk ts → OkP (Code.icalls (.callr .eax) ts)
   | [], _ => rfl
   | q :: ts, h => by
     have hq := h q (List.mem_cons_self ..)
     have ih := icalls_okP (ts := ts) fun r hr => h r (List.mem_cons_of_mem _ hr)
-    show (Code.icalls (.callr .ebx) (q :: ts)).allInstrs _ = true
+    show (Code.icalls (.callr .eax) (q :: ts)).allInstrs _ = true
     simp only [Code.icalls, Code.allInstrs, show q.2.allInstrs _ = true from hq,
-      show (Code.icalls (.callr .ebx) ts).allInstrs _ = true from ih, Bool.and_true]; rfl
+      show (Code.icalls (.callr .eax) ts).allInstrs _ = true from ih, Bool.and_true]; rfl
 
 theorem tcall_okP {F ti j : Nat} {ts : List (String × Prog isa)} {rs : List Reg} (h : FnsOk ts) :
     OkP (Impl.Hkdf.X86.tcall F ti j ts rs) := by
-  show (true && (true && ((!Taint.clobbers (.push rs) .esp) && (Code.icalls (.callr .ebx) ts).allInstrs _ &&
-    !Taint.clobbers (.pop .eax rs.length) .esp))) = true
+  show ((!Taint.clobbers (.push rs) .esp) && (true && (true && (Code.icalls (.callr .eax) ts).allInstrs _)) &&
+    !Taint.clobbers (.pop .eax rs.length) .esp) = true
   rw [icalls_okP h]; rfl
 
 theorem fnsOk_of (vs : List HVar) : FnsOk (fnsOf vs).init ∧ FnsOk (fnsOf vs).upd ∧ FnsOk (fnsOf vs).fin := by

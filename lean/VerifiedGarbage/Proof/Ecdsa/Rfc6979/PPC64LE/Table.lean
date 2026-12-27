@@ -452,7 +452,6 @@ theorem tab_implies (hsw : T.scratchWords = 1024) (hO : OK vs)
     List.append_nil, names_eq]
     exact post_of hk hp
 
-
 /-! ## The contract is satisfiable -/
 
 open VG.Proof.HashTable (symsOf symsOf_distinct readW_sep64)
@@ -524,69 +523,6 @@ theorem symT_distinct {vs : List HVar} (hl : (names vs).length < 2 ^ 32) :
 theorem constRegions_symT (vs : List HVar) (n : String) (W : List (BitVec 64)) (hna : n ∉ names vs) :
     Abi.constRegions (fun name => symT vs name) [(n, W)] = [⟨0x100000, 8 * W.length⟩] := by
   simp only [Abi.constRegions, List.map_cons, List.map_nil, symT, hna, ite_false]
-
-theorem sat_nil (hO : OK vs) (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) :
-    ∃ s, (specK T [] vs).pre s := by
-  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
-  have hw := hO.2.2.2 w hv
-  refine ⟨satT vs w (fun _ => 0) T.ecdsa.curve.len [], ?_⟩
-  sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
-    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
-    PPC64LE.abi, PPC64LE.argRegs, Abi.withConsts, stackBelow, stackT, String.reduceEq, Option.map_some,
-    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', hsw, tableRegion_eq,
-    List.append_nil, names_eq]
-  have hD : w.H.D ≤ 64 := by
-    have h := hw.2.1
-    simp only [shapes, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
-    omega_using [h]
-  have hDn : (BitVec.ofNat 64 w.H.D).toNat = w.H.D := by rw [BitVec.toNat_ofNat]; omega_using [hD]
-  have hG : Spec.HmacTable.hashAt 64 (satT vs w (fun _ => 0) T.ecdsa.curve.len []).mem 0x300000 = some w.G :=
-    hashAt_tableOf (held_tableOf (satT_held vs w _ _ _)).2.1
-  simp only [hDn, hsw, satT] at hG ⊢
-  sig_and_intros
-  all_goals first
-    | decide
-    | rfl
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, satT_held vs w _ _ _⟩
-    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
-    | exact Region.disjoint_of_sep (by
-        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
-    | bv_omega
-    | (intro H hH
-       obtain rfl := Option.some.inj (hH.symm.trans hG)
-       exact ⟨w.len.symm, by rw [hw.hmac]; rfl⟩)
-
-/-- `sat_nil`, with the 56 more bytes of stack of a frame record. -/
-theorem sat_nil56 (hO : OK vs) (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) :
-    ∃ s, (specK56 T [] vs).pre s := by
-  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
-  have hw := hO.2.2.2 w hv
-  refine ⟨satT vs w (fun _ => 0) T.ecdsa.curve.len [], ?_⟩
-  sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
-    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
-    PPC64LE.abi, PPC64LE.argRegs, Abi.withConsts, stackBelow, stackT, String.reduceEq, Option.map_some,
-    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', hsw, tableRegion_eq,
-    List.append_nil, names_eq]
-  have hD : w.H.D ≤ 64 := by
-    have h := hw.2.1
-    simp only [shapes, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
-    omega_using [h]
-  have hDn : (BitVec.ofNat 64 w.H.D).toNat = w.H.D := by rw [BitVec.toNat_ofNat]; omega_using [hD]
-  have hG : Spec.HmacTable.hashAt 64 (satT vs w (fun _ => 0) T.ecdsa.curve.len []).mem 0x300000 = some w.G :=
-    hashAt_tableOf (held_tableOf (satT_held vs w _ _ _)).2.1
-  simp only [hDn, hsw, satT] at hG ⊢
-  sig_and_intros
-  all_goals first
-    | decide
-    | rfl
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, satT_held vs w _ _ _⟩
-    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
-    | exact Region.disjoint_of_sep (by
-        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
-    | bv_omega
-    | (intro H hH
-       obtain rfl := Option.some.inj (hH.symm.trans hG)
-       exact ⟨w.len.symm, by rw [hw.hmac]; rfl⟩)
 
 /-- A state meeting the contract with one table of constants, `W`, which the
 memory `m₀` holds at `0x100000`. -/

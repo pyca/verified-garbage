@@ -142,7 +142,7 @@ theorem cmacA_ok {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat} {P : BitVec 32}
     ∃ s₁, runBlock isa (zero4 stOff ++ ([.mov .ecx (imm 0), .mov .eax (slot slenO), .alu .test .eax (.reg .eax)] :
         List Instr)) s = some s₁ ∧
       s₁.mem = Cmac.zero4 s.mem (w64 W + BitVec.ofNat 64 stOff) ∧ s₁.gpr .ecx = BitVec.ofNat 32 0 ∧
-      s₁.gpr .eax = BitVec.ofNat 32 k ∧ s₁.zf = some (decide (k = 0)) ∧ s₁.gpr .ebp = W ∧ s₁.gpr .esp = SP ∧
+      s₁.gpr .eax = BitVec.ofNat 32 k ∧ s₁.zf = some (decide (k = 0)) ∧ s₁.gpr .esi = W ∧ s₁.gpr .esp = SP ∧
       s₁.rd = s.rd ∧ s₁.wr = s.wr := by
   have E := h.env
   have hk := h.buf.lt
@@ -154,19 +154,19 @@ theorem cmacA_ok {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat} {P : BitVec 32}
     exact (fz.readW (w := 32) (r := ⟨w64 W + BitVec.ofNat 64 slenO, 4⟩) (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (by decide) (by decide) (by decide))
       (by decide)).trans h.slen
-  refine ⟨_, by crun [zero4, E.ebp, L.aW, E.perm.wW, E.perm.wR, hz, hk'], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by crun [zero4, E.esi, L.aW, E.perm.wW, E.perm.wR, hz, hk'], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · cmems [hz]
   · cregs []
   · cregs [hk']
   · cmems [hk']; rw [and_self_beq32 h.k32]
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [E.esp]
   all_goals cmems []
 
 theorem cmacB_ok {s : State} {k : Nat} (hax : s.gpr .eax = BitVec.ofNat 32 k) (h0 : 0 < k) (hk : k < 2 ^ 32) :
     ∃ s', runBlock isa [.mov .ecx (.reg .eax), .alu .sub .ecx (imm 1), .alu .and .ecx (imm 0xfffffff0)] s =
         some s' ∧
-      s'.gpr .ecx = BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 k) ∧ s'.gpr .ebp = s.gpr .ebp ∧
+      s'.gpr .ecx = BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 k) ∧ s'.gpr .esi = s.gpr .esi ∧
       s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by crun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · cregs [hax, chained_bv h0 hk]
@@ -177,12 +177,12 @@ theorem cmacB_ok {s : State} {k : Nat} (hax : s.gpr .eax = BitVec.ofNat 32 k) (h
 theorem cmacC_ok {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat} {P : BitVec 32} {s : State}
     (E : Env C W SP s) (hc : slotv s.mem W ctxO = C) (hr : slotv s.mem W roundsO = BitVec.ofNat 32 R)
     (hp : slotv s.mem W strO = P) {c : Nat} (hcl : c < 2 ^ 32) (hcx : s.gpr .ecx = BitVec.ofNat 32 c) :
-    ∃ s', runBlock isa (([.store (at_ .ebp nbO) .ecx, .mov .esi (.reg .ecx), .shift .shr .esi 4,
+    ∃ s', runBlock isa (([.store (at_ .esi nbO) .ecx, .mov .edi (.reg .ecx), .shift .shr .edi 4,
         .mov .ebx (slot strO)] : List Instr) ++ macArgs stOff) s = some s' ∧
       s'.mem = s.mem.writeW (w64 W + BitVec.ofNat 64 nbO) (BitVec.ofNat 32 c) ∧
       s'.gpr .eax = C ∧ s'.gpr .ecx = BitVec.ofNat 32 R ∧ s'.gpr .edx = W + BitVec.ofNat 32 144 ∧
-      s'.gpr .ebx = P ∧ s'.gpr .esi = BitVec.ofNat 32 (c / 16) ∧ s'.gpr .edi = W + BitVec.ofNat 32 256 ∧
-      s'.gpr .ebp = W ∧ s'.gpr .esp = SP ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+      s'.gpr .ebx = P ∧ s'.gpr .edi = BitVec.ofNat 32 (c / 16) ∧
+      s'.gpr .esi = W ∧ s'.gpr .esp = SP ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain hsh := shr4 hcl
   obtain rd : ∀ o, o + 4 ≤ nbO →
       slotv (s.mem.writeW (w64 W + BitVec.ofNat 64 nbO) (BitVec.ofNat 32 c)) W o = slotv s.mem W o :=
@@ -190,16 +190,15 @@ theorem cmacC_ok {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat} {P : BitVec 32}
   obtain hc' := (rd ctxO (by decide)).trans hc
   obtain hr' := (rd roundsO (by decide)).trans hr
   obtain hp' := (rd strO (by decide)).trans hp
-  refine ⟨_, by crun [macArgs, E.ebp, L.aW, E.perm.wW, E.perm.wR, hcx, hc', hr', hp'], ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by crun [macArgs, E.esi, L.aW, E.perm.wW, E.perm.wR, hcx, hc', hr', hp'], ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_⟩
   · cmems [hcx]
   · cregs [hc']
   · cregs [hr']
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [hp']
   · cregs [hcx, hsh]
-  · cregs [E.ebp]
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [E.esp]
   all_goals cmems []
 
@@ -216,8 +215,7 @@ structure CmacMid (C W SP : BitVec 32) (R : Nat) (P : BitVec 32) (k : Nat) (s s�
   ecx : s₁.gpr .ecx = BitVec.ofNat 32 R
   edx : s₁.gpr .edx = W + BitVec.ofNat 32 144
   ebx : s₁.gpr .ebx = P
-  esi : s₁.gpr .esi = BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 k / 16)
-  edi : s₁.gpr .edi = W + BitVec.ofNat 32 256
+  edi : s₁.gpr .edi = BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 k / 16)
 
 theorem cmacPre_ok {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat} {P : BitVec 32} {k : Nat} {s : State}
     (h : CmacPre C W SP R P k s) : WP isa (cmacPre stOff) s (CmacMid C W SP R P k s) := by
@@ -235,14 +233,14 @@ theorem cmacPre_ok {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat} {P : BitVec 3
       (by decide)
   have last (s₂ : State) (E₂ : Env C W SP s₂) (rd₂ : s₂.rd = s.rd) (wr₂ : s₂.wr = s.wr) (m₂ : s₂.mem = s₁.mem)
       (cx₂ : s₂.gpr .ecx = BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 k)) :
-      WP isa (.block ([.store (at_ .ebp nbO) .ecx, .mov .esi (.reg .ecx), .shift .shr .esi 4,
+      WP isa (.block ([.store (at_ .esi nbO) .ecx, .mov .edi (.reg .ecx), .shift .shr .edi 4,
         .mov .ebx (slot strO)] ++ macArgs stOff)) s₂ (CmacMid C W SP R P k s) := by
-    obtain ⟨s₃, run₃, m₃, ax₃, cx₃, dx₃, bx₃, si₃, di₃, bp₃, sp₃, rd₃, wr₃⟩ := cmacC_ok (R := R) (P := P) L E₂
+    obtain ⟨s₃, run₃, m₃, ax₃, cx₃, dx₃, bx₃, si₃, bp₃, sp₃, rd₃, wr₃⟩ := cmacC_ok (R := R) (P := P) L E₂
       (by rw [m₂, keep _ (by decide) (by decide)]; exact h.ctx)
       (by rw [m₂, keep _ (by decide) (by decide)]; exact h.rounds)
       (by rw [m₂, keep _ (by decide) (by decide)]; exact h.str) (by omega_arith) cx₂
     exact WP.of_runBlock ⟨s₃, run₃, ⟨bp₃, sp₃, E.perm.of_eq (by rw [rd₃, rd₂]) (by rw [wr₃, wr₂])⟩,
-      by rw [rd₃, rd₂], by rw [wr₃, wr₂], by rw [m₃, m₂, m₁], ax₃, cx₃, dx₃, bx₃, si₃, di₃⟩
+      by rw [rd₃, rd₂], by rw [wr₃, wr₂], by rw [m₃, m₂, m₁], ax₃, cx₃, dx₃, bx₃, si₃⟩
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain mid : WP isa (.ite .e (.block []) (.block [.mov .ecx (.reg .eax), .alu .sub .ecx (imm 1),
       .alu .and .ecx (imm 0xfffffff0)])) s₁ fun s₂ =>
@@ -268,19 +266,18 @@ theorem cmacMid_ok {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat} {P : BitVec 3
     (hn : slotv s.mem W nbO = BitVec.ofNat 32 c) (hck : c ≤ k) (hk32 : k < 2 ^ 32) :
     ∃ s', runBlock isa (cmacMid stOff) s = some s' ∧ s'.mem = s.mem ∧
       s'.gpr .eax = C ∧ s'.gpr .ecx = BitVec.ofNat 32 R ∧ s'.gpr .edx = W + BitVec.ofNat 32 144 ∧
-      s'.gpr .ebx = P + BitVec.ofNat 32 c ∧ s'.gpr .esi = BitVec.ofNat 32 (k - c) ∧
-      s'.gpr .edi = W + BitVec.ofNat 32 256 ∧ s'.gpr .ebp = W ∧ s'.gpr .esp = SP ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+      s'.gpr .ebx = P + BitVec.ofNat 32 c ∧ s'.gpr .edi = BitVec.ofNat 32 (k - c) ∧
+      s'.gpr .esi = W ∧ s'.gpr .esp = SP ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain hsub := ofNat_sub32 hck hk32
-  refine ⟨_, by crun [cmacMid, macArgs, E.ebp, L.aW, E.perm.wR, hc, hr, hp, hk, hn], ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by crun [cmacMid, macArgs, E.esi, L.aW, E.perm.wR, hc, hr, hp, hk, hn], ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_⟩
   · rfl
   · cregs [hc]
   · cregs [hr]
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [hp, hn]
   · cregs [hk, hn, hsub]
-  · cregs [E.ebp]
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [E.esp]
   all_goals rfl
 
@@ -319,7 +316,7 @@ theorem cmacOf_ok (v : Ctr32Impl) {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat
   obtain B₁ : Buf W SP s₁ P (16 * (Spec.Cmac.chainedLen 16 k / 16)) :=
     (h.buf.take (by rw [chainedLen_div]; exact hcl)).of_eq M.rd M.wr
   refine WP.seq (WP.mono (updCall_ok v L M.env hR (y := 144) (.inl (by decide)) (srcBuf B₁)
-    (B₁.w.sub_right (Lay.wSub (by decide))) (by rw [chainedLen_div]; omega_arith) M.eax M.ecx M.edx M.ebx M.esi M.edi)
+    (B₁.w.sub_right (Lay.wSub (by decide))) (by rw [chainedLen_div]; omega_arith) M.eax M.ecx M.edx M.ebx M.edi)
     fun s₂ ⟨E₂, rd₂, wr₂, _, f₂, o₂⟩ => ?_)
   -- The slots after the update.
   obtain fz : Frame [⟨w64 W + BitVec.ofNat 64 144, 16⟩, ⟨w64 W + BitVec.ofNat 64 nbO, 4⟩] s.mem s₁.mem := by
@@ -350,7 +347,7 @@ theorem cmacOf_ok (v : Ctr32Impl) {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat
         · exact (L.stk_w' (by decide)).symm) (by decide), M.mem]
     exact Mem.readW_writeW_self32 _ _ _
   -- Between the calls.
-  obtain ⟨s₃, run₃, m₃, ax₃, cx₃, dx₃, bx₃, si₃, di₃, bp₃, sp₃, rd₃, wr₃⟩ := cmacMid_ok (C := C) (R := R) (P := P) (k := k) L E₂
+  obtain ⟨s₃, run₃, m₃, ax₃, cx₃, dx₃, bx₃, si₃, bp₃, sp₃, rd₃, wr₃⟩ := cmacMid_ok (C := C) (R := R) (P := P) (k := k) L E₂
     (by rw [keep₂ _ (by decide) (by decide)]; exact h.ctx) (by rw [keep₂ _ (by decide) (by decide)]; exact h.rounds)
     (by rw [keep₂ _ (by decide) (by decide)]; exact h.str) (by rw [keep₂ _ (by decide) (by decide)]; exact h.slen)
     hn₂ hcl hk32
@@ -366,7 +363,7 @@ theorem cmacOf_ok (v : Ctr32Impl) {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat
   obtain B₃ : Buf W SP s₃ (P + BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 k)) (k - Spec.Cmac.chainedLen 16 k) :=
     (h.buf.drop hcl hwc).of_eq (by rw [rd₃, rd₂, M.rd]) (by rw [wr₃, wr₂, M.wr])
   refine WP.mono (finCall_ok v L E₃ hR (y := 144) (.inl (by decide)) hrest (srcBuf B₃)
-    (B₃.w.sub_right (Lay.wSub (by decide))) ax₃ cx₃ dx₃ bx₃ si₃ di₃) fun s₄ ⟨E₄, rd₄, wr₄, _, f₄, o₄⟩ => ?_
+    (B₃.w.sub_right (Lay.wSub (by decide))) ax₃ cx₃ dx₃ bx₃ si₃) fun s₄ ⟨E₄, rd₄, wr₄, _, f₄, o₄⟩ => ?_
   obtain f₁₄ : Frame (cmacR W SP) s.mem s₄.mem := f₁₂.trans (by
     rw [← m₃]
     exact f₄.sub fun r hr => by
@@ -443,7 +440,7 @@ theorem cmacUpd_ok (v : Ctr32Impl) {C W SP : BitVec 32} (L : Lay C W SP) {R : Na
     (h.buf.take (by rw [chainedLen_div]; exact hcl)).of_eq M.rd M.wr
   refine WP.mono (updCall_ok v L M.env hR (y := 144) (.inl (by decide)) (srcBuf B₁)
     (B₁.w.sub_right (Lay.wSub (by decide))) (by rw [chainedLen_div]; have := h.k32; omega_arith) M.eax M.ecx M.edx M.ebx
-    M.esi M.edi) fun s₂ ⟨E₂, rd₂, wr₂, _, f₂, _⟩ => ⟨E₂, by rw [rd₂, M.rd], by rw [wr₂, M.wr], ?_, ?_⟩
+    M.edi) fun s₂ ⟨E₂, rd₂, wr₂, _, f₂, _⟩ => ⟨E₂, by rw [rd₂, M.rd], by rw [wr₂, M.wr], ?_, ?_⟩
   · have fz : Frame [⟨w64 W + BitVec.ofNat 64 144, 16⟩, ⟨w64 W + BitVec.ofNat 64 nbO, 4⟩] s.mem s₁.mem := by
       rw [M.mem]
       exact ((Cmac.frame_store4 _ _ _ _ _).sub fun r hr => ⟨r, by simp_all, fun _ h => h⟩).writeW (by simp) _
@@ -468,11 +465,11 @@ theorem roundDown_ct {I : State → Prop} :
 
 theorem cmacPre_ct {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat} {P : BitVec 32} {k : Nat} :
     CT (CmacPre C W SP R P k) (cmacPre stOff) := by
-  refine CT.block_seq [.ebp] (pin_ebp fun s h => h.env.ebp) (by taint_decide) (fun s hs => cmacA_ok L hs) ?_
-  refine CT.seq (J := fun s => s.gpr .ebp = W)
+  refine CT.block_seq [.esi] (pin_esi fun s h => h.env.esi) (by taint_decide) (fun s hs => cmacA_ok L hs) ?_
+  refine CT.seq (J := fun s => s.gpr .esi = W)
     (CT.ite (decide (k = 0)) (fun _ ⟨_, _, _, _, _, zf, _⟩ => eval_e zf) (fun _ => CT.nil)
       (fun _ => roundDown_ct))
-    (fun s₁ ⟨s, hs, _, _, ax, zf, bp, _⟩ => ?_) (CT.taint [.ebp] (pin_ebp fun _ h => h) (by taint_decide))
+    (fun s₁ ⟨s, hs, _, _, ax, zf, bp, _⟩ => ?_) (CT.taint [.esi] (pin_esi fun _ h => h) (by taint_decide))
   refine WP.ite (decide (k = 0)) (eval_e zf) (fun _ => WP.of_runBlock ⟨_, rfl, bp⟩) (fun hz => ?_)
   obtain hk0 : 0 < k := Nat.pos_of_ne_zero (of_decide_eq_false hz)
   obtain ⟨s₂, run₂, _, bp₂, _⟩ := cmacB_ok ax hk0 hs.k32
@@ -491,14 +488,14 @@ theorem cmacOf_ct (v : Ctr32Impl) {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat
     (fun s₁ ⟨s, hs, M⟩ => WP.mono (cmacUpd_ok v L hR hs M) fun s₂ A => ⟨s, hs, A⟩) ?_
   · have B₁ : Buf W SP s₁ P (16 * (Spec.Cmac.chainedLen 16 k / 16)) :=
       (hs.buf.take (by rw [chainedLen_div]; exact hcl)).of_eq M.rd M.wr
-    exact ⟨M.env, srcBuf B₁, B₁.w.sub_right (Lay.wSub (by decide)), M.eax, M.ecx, M.edx, M.ebx, M.esi, M.edi⟩
-  refine CT.block_seq [.ebp] (pin_ebp fun s h => let ⟨_, _, A⟩ := h; A.env.ebp) (by taint_decide)
+    exact ⟨M.env, srcBuf B₁, B₁.w.sub_right (Lay.wSub (by decide)), M.eax, M.ecx, M.edx, M.ebx, M.edi⟩
+  refine CT.block_seq [.esi] (pin_esi fun s h => let ⟨_, _, A⟩ := h; A.env.esi) (by taint_decide)
     (fun s₂ ⟨s, hs, A⟩ => cmacMid_ok (C := C) (R := R) (P := P) (k := k) L A.env
       (by rw [cmacR_slot L A.frame (by decide) (by decide)]; exact hs.ctx)
       (by rw [cmacR_slot L A.frame (by decide) (by decide)]; exact hs.rounds)
       (by rw [cmacR_slot L A.frame (by decide) (by decide)]; exact hs.str)
       (by rw [cmacR_slot L A.frame (by decide) (by decide)]; exact hs.slen) A.nb hcl hs.k32) ?_
-  refine finCall_ct v L hR (y := 144) (.inl (by decide)) (P := P + BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 k)) hrest fun s₃ ⟨s₂, ⟨s, hs, A⟩, m₃, ax, cx, dx, bx, si, di,
+  refine finCall_ct v L hR (y := 144) (.inl (by decide)) (P := P + BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 k)) hrest fun s₃ ⟨s₂, ⟨s, hs, A⟩, m₃, ax, cx, dx, bx, si,
     bp, sp, rd₃, wr₃⟩ => ?_
   obtain hwc : P.toNat + Spec.Cmac.chainedLen 16 k < 2 ^ 32 := by
     have := hs.buf.wrap
@@ -508,8 +505,7 @@ theorem cmacOf_ct (v : Ctr32Impl) {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat
     · have := chainedLen_lt (Nat.pos_of_ne_zero h0); omega_arith
   obtain B₃ : Buf W SP s₃ (P + BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 k)) (k - Spec.Cmac.chainedLen 16 k) :=
     (hs.buf.drop hcl hwc).of_eq (by rw [rd₃, A.rd]) (by rw [wr₃, A.wr])
-  exact ⟨⟨bp, sp, A.env.perm.of_eq rd₃ wr₃⟩, srcBuf B₃, B₃.w.sub_right (Lay.wSub (by decide)), ax, cx, dx, bx, si,
-    di⟩
+  exact ⟨⟨bp, sp, A.env.perm.of_eq rd₃ wr₃⟩, srcBuf B₃, B₃.w.sub_right (Lay.wSub (by decide)), ax, cx, dx, bx, si⟩
 
 end VG.Proof.AesSiv.X86
 
@@ -699,25 +695,24 @@ theorem ctxMac_zero (m : Mem) (C : Addr) (R : Nat) :
 theorem startPre_ok {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat} {s : State} (E : Env C W SP s)
     (hc : slotv s.mem W ctxO = C) (hr : slotv s.mem W roundsO = BitVec.ofNat 32 R) :
     ∃ s', runBlock isa (zero4 zOff ++ zero4 dOff ++ macArgs dOff ++
-        ([.mov .ebx (.reg .ebp), .alu .add .ebx (imm zOff), .mov .esi (imm 16)] : List Instr)) s = some s' ∧
+        ([.mov .ebx (.reg .esi), .alu .add .ebx (imm zOff), .mov .edi (imm 16)] : List Instr)) s = some s' ∧
       s'.mem = Cmac.zero4 (Cmac.zero4 s.mem (w64 W + BitVec.ofNat 64 zOff)) (w64 W + BitVec.ofNat 64 dOff) ∧
       s'.gpr .eax = C ∧ s'.gpr .ecx = BitVec.ofNat 32 R ∧ s'.gpr .edx = W + BitVec.ofNat 32 2560 ∧
-      s'.gpr .ebx = W + BitVec.ofNat 32 16 ∧ s'.gpr .esi = BitVec.ofNat 32 16 ∧
-      s'.gpr .edi = W + BitVec.ofNat 32 256 ∧ s'.gpr .ebp = W ∧ s'.gpr .esp = SP ∧ s'.rd = s.rd ∧
+      s'.gpr .ebx = W + BitVec.ofNat 32 16 ∧ s'.gpr .edi = BitVec.ofNat 32 16 ∧
+      s'.gpr .esi = W ∧ s'.gpr .esp = SP ∧ s'.rd = s.rd ∧
       s'.wr = s.wr := by
   obtain z₁ := zero4_fold s.mem W zOff
   obtain z₂ := zero4_fold (Cmac.zero4 s.mem (w64 W + BitVec.ofNat 64 zOff)) W dOff
   simp only [Nat.reduceAdd, zOff, dOff] at z₁ z₂
-  refine ⟨_, by crun [zero4, macArgs, E.ebp, L.aW, E.perm.wW, E.perm.wR, hc, hr], ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by crun [zero4, macArgs, E.esi, L.aW, E.perm.wW, E.perm.wR, hc, hr], ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_⟩
   · cmems [z₁, z₂]
   · cregs [hc]
   · cregs [hr]
-  · cregs [E.ebp]
-  · cregs [E.ebp]
+  · cregs [E.esi]
+  · cregs [E.esi]
   · cregs []
-  · cregs [E.ebp]
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [E.esp]
   all_goals cmems []
 
@@ -733,7 +728,7 @@ theorem start_ok (v : Ctr32Impl) {s₀ : State} {C W SP : BitVec 32} {R : Nat} {
       Frame (startR W SP) s.mem s'.mem ∧
       bytesAt s'.mem (w64 W + BitVec.ofNat 64 dOff) 16 = Spec.Siv.s2vStart (Spec.Siv.ctxMac s₀.mem (w64 C) R) := by
   obtain hRb : 16 * (R + 1) ≤ 240 := by rcases hR with h | h | h <;> omega_arith
-  obtain ⟨s₁, run₁, m₁, ax₁, cx₁, dx₁, bx₁, si₁, di₁, bp₁, sp₁, rd₁, wr₁⟩ :=
+  obtain ⟨s₁, run₁, m₁, ax₁, cx₁, dx₁, bx₁, si₁, bp₁, sp₁, rd₁, wr₁⟩ :=
     startPre_ok L h.env h.slots.ctx h.slots.rounds
   obtain E₁ : Env C W SP s₁ := ⟨bp₁, sp₁, h.env.perm.of_eq rd₁ wr₁⟩
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
@@ -744,7 +739,7 @@ theorem start_ok (v : Ctr32Impl) {s₀ : State} {C W SP : BitVec 32} {R : Nat} {
   refine WP.mono (finCall_ok v L E₁ hR (y := 2560) (.inr ⟨by decide, by decide⟩) (P := W + BitVec.ofNat 32 16)
     (l := 16) (Nat.le_refl _) (srcW L E₁.perm (t := 16) (k := 16) (by decide))
     (by rw [L.aW (o := 16) (by decide)]; exact Lay.w_w (.inl (by decide)) (by decide) (by decide))
-    ax₁ cx₁ dx₁ bx₁ si₁ di₁) fun s₂ ⟨E₂, rd₂, wr₂, _, f₂, o₂⟩ => ?_
+    ax₁ cx₁ dx₁ bx₁ si₁) fun s₂ ⟨E₂, rd₂, wr₂, _, f₂, o₂⟩ => ?_
   obtain f₁₂ : Frame (startR W SP) s.mem s₂.mem := by
     refine (f₁.sub fun r hr => ?_).trans (f₂.sub fun r hr => ?_)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -784,23 +779,30 @@ theorem start_ok (v : Ctr32Impl) {s₀ : State} {C W SP : BitVec 32} {R : Nat} {
 /-- `dblAt o`: the block at `W + o` doubled in place. -/
 theorem dblAt_wp {C W SP : BitVec 32} (L : Lay C W SP) {s : State} (E : Env C W SP s) {o : Nat}
     (ho : o + 16 ≤ 2576) {is : List Instr} {Q : State → Prop}
-    (k : ∀ s', s'.gpr .ebp = W → s'.gpr .esp = SP →
+    (k : ∀ s', s'.gpr .esi = W → s'.gpr .esp = SP →
       s'.mem = Proof.CmacAes.X86.dblMem s.mem (w64 W + BitVec.ofNat 64 o) 0 0 → s'.rd = s.rd → s'.wr = s.wr →
       WP isa (.block is) s' Q) :
     WP isa (.block (dblAt o ++ is)) s Q := by
   have hW := L.fw
-  rw [dblAt, List.append_assoc, WP.block_append_iff]
-  refine WP.of_runBlock ⟨_, by crun [E.ebp], ?_⟩
+  simp only [dblAt, List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.of_runBlock ⟨_, by crun [E.esi], ?_⟩
   obtain aW : (W + BitVec.ofNat 32 o).setWidth 64 = w64 W + BitVec.ofNat 64 o := L.sW (by omega_arith)
-  refine Proof.CmacAes.X86.dbl_wp (K := W + BitVec.ofNat 32 o) (src := 0) (dst := 0) (by cregs [E.ebp])
+  refine Proof.CmacAes.X86.dbl_wp (K := W + BitVec.ofNat 32 o) (src := 0) (dst := 0) (by cregs [E.esi])
     (by rw [L.nW (by omega_arith)]; omega_arith) (by rw [L.nW (by omega_arith)]; omega_arith)
     (by cmems []; rw [aW, BitVec.add_zero]; exact covers_left (E.perm.wC ho))
     (by cmems []; rw [aW, BitVec.add_zero]; exact E.perm.wC ho) fun s₁ g₁ m₁ rd₁ wr₁ => ?_
-  refine k _ ?_ ?_ (by cmems [m₁, aW]) (by cmems [rd₁]) (by cmems [wr₁])
-  · rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)]
-    cregs [E.ebp]
-  · rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)]
+  obtain bx₁ : s₁.gpr .ebx = W + BitVec.ofNat 32 o := by
+    rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)]
+    cregs [E.esi]
+  obtain sp₁ : s₁.gpr .esp = SP := by
+    rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)]
     cregs [E.esp]
+  rw [WP.block_append_iff]
+  refine WP.of_runBlock ⟨_, by crun [bx₁], ?_⟩
+  refine k _ ?_ ?_ (by cmems [m₁, aW]) (by cmems [rd₁]) (by cmems [wr₁])
+  · cregs [bx₁]; exact BitVec.add_sub_cancel _ _
+  · cregs [sp₁]
 
 /-! ## A step of S2V -/
 
@@ -812,19 +814,19 @@ theorem add32_assoc (x : BitVec 32) (a b : Nat) :
 one fewer left. -/
 theorem adTail_ok {C W SP : BitVec 32} (L : Lay C W SP) {s : State} (E : Env C W SP s) {a b : BitVec 32}
     (ha : slotv s.mem W adsO = a) (hb : slotv s.mem W leftO = b) :
-    ∃ s', runBlock isa (([.mov .edx (.reg .ebp), .alu .add .edx (imm dOff)] : List Instr) ++ (xorInto stOff 0 ++
-        ([.mov .eax (slot adsO), .alu .add .eax (imm 8), .store (at_ .ebp adsO) .eax,
-          .mov .eax (slot leftO), .alu .sub .eax (imm 1), .store (at_ .ebp leftO) .eax] : List Instr))) s = some s' ∧
+    ∃ s', runBlock isa (([.mov .edx (.reg .esi), .alu .add .edx (imm dOff)] : List Instr) ++ (xorInto stOff 0 ++
+        ([.mov .eax (slot adsO), .alu .add .eax (imm 8), .store (at_ .esi adsO) .eax,
+          .mov .eax (slot leftO), .alu .sub .eax (imm 1), .store (at_ .esi leftO) .eax] : List Instr))) s = some s' ∧
       s'.mem = ((Cmac.xor4Mem s.mem (w64 W + BitVec.ofNat 64 dOff) (w64 W + BitVec.ofNat 64 stOff)
         (w64 W + BitVec.ofNat 64 dOff)).writeW (w64 W + BitVec.ofNat 64 adsO) (a + BitVec.ofNat 32 8)).writeW
         (w64 W + BitVec.ofNat 64 leftO) (b - BitVec.ofNat 32 1) ∧
-      s'.zf = some (b - BitVec.ofNat 32 1 == 0) ∧ s'.gpr .ebp = W ∧ s'.gpr .esp = SP ∧ s'.rd = s.rd ∧
+      s'.zf = some (b - BitVec.ofNat 32 1 == 0) ∧ s'.gpr .esi = W ∧ s'.gpr .esp = SP ∧ s'.rd = s.rd ∧
       s'.wr = s.wr := by
-  refine ⟨_, by crun [xorInto, E.ebp, L.aW, E.perm.wW, E.perm.wR, ha, hb, add32_assoc,
+  refine ⟨_, by crun [xorInto, E.esi, L.aW, E.perm.wW, E.perm.wR, ha, hb, add32_assoc,
     Proof.AesGcm.X86.add_zero32], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · cmems [ha, hb, Cmac.xor4Mem, add_ofNat_assoc]
   · cmems [ha, hb]
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [E.esp]
   all_goals cmems []
 
@@ -840,9 +842,9 @@ theorem adStep_wp {C W SP : BitVec 32} (L : Lay C W SP) {s : State} (E : Env C W
           (Spec.Cmac.dbl 16 (bytesAt s.mem (w64 W + BitVec.ofNat 64 dOff) 16)) ∧
       slotv s'.mem W adsO = A + BitVec.ofNat 32 (8 * (i + 1)) ∧
       slotv s'.mem W leftO = BitVec.ofNat 32 (N - (i + 1)) ∧ s'.zf = some (decide (i + 1 = N)) := by
-  obtain e : adStep = dblAt dOff ++ (([.mov .edx (.reg .ebp), .alu .add .edx (imm dOff)] : List Instr) ++
-      (xorInto stOff 0 ++ ([.mov .eax (slot adsO), .alu .add .eax (imm 8), .store (at_ .ebp adsO) .eax,
-        .mov .eax (slot leftO), .alu .sub .eax (imm 1), .store (at_ .ebp leftO) .eax] : List Instr))) := by
+  obtain e : adStep = dblAt dOff ++ (([.mov .edx (.reg .esi), .alu .add .edx (imm dOff)] : List Instr) ++
+      (xorInto stOff 0 ++ ([.mov .eax (slot adsO), .alu .add .eax (imm 8), .store (at_ .esi adsO) .eax,
+        .mov .eax (slot leftO), .alu .sub .eax (imm 1), .store (at_ .esi leftO) .eax] : List Instr))) := by
     simp only [adStep, List.append_assoc]
   rw [e]
   refine dblAt_wp L E (o := dOff) (by decide) fun s₁ bp₁ sp₁ m₁ rd₁ wr₁ => ?_
@@ -901,7 +903,7 @@ theorem adNext_ok {C W SP : BitVec 32} (L : Lay C W SP) {s : State} (E : Env C W
     ∃ s', runBlock isa adNext s = some s' ∧
       s'.mem = (s.mem.writeW (w64 W + BitVec.ofNat 64 strO) (s.mem.readW (w64 A + BitVec.ofNat 64 j) 32)).writeW
         (w64 W + BitVec.ofNat 64 slenO) (s.mem.readW (w64 A + BitVec.ofNat 64 (j + 4)) 32) ∧
-      s'.gpr .ebp = W ∧ s'.gpr .esp = SP ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+      s'.gpr .esi = W ∧ s'.gpr .esp = SP ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain p0 : (A + BitVec.ofNat 32 j + BitVec.ofNat 32 0).setWidth 64 = w64 A + BitVec.ofNat 64 j := by
     rw [Proof.AesGcm.X86.add_zero32]; exact Buf.ptr (by omega_arith)
   obtain p4 : (A + BitVec.ofNat 32 j + BitVec.ofNat 32 4).setWidth 64 = w64 A + BitVec.ofNat 64 (j + 4) := by
@@ -916,9 +918,9 @@ theorem adNext_ok {C W SP : BitVec 32} (L : Lay C W SP) {s : State} (E : Env C W
       (w64 A + BitVec.ofNat 64 (j + 4)) 32 = s.mem.readW (w64 A + BitVec.ofNat 64 (j + 4)) 32 :=
     Cmac.readW_writeW_disj _ (((dW.sub_left (by
       rw [← add_ofNat_assoc]; exact Offset.sub_base _ (by decide))).sub_right (Lay.wSub (by decide))).symm)
-  refine ⟨_, by crun [adNext, E.ebp, L.aW, E.perm.wW, E.perm.wR, hads, p0, p4, i0, i4], ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by crun [adNext, E.esi, L.aW, E.perm.wW, E.perm.wR, hads, p0, p4, i0, i4], ?_, ?_, ?_, ?_, ?_⟩
   · cmems [hads, p0, p4, r4]
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [E.esp]
   all_goals cmems []
 
@@ -1034,16 +1036,16 @@ theorem adBody_ok (v : Ctr32Impl) {s₀ : State} {C W SP A : BitVec 32} {R N : N
 theorem leftTest_ok {C W SP : BitVec 32} (L : Lay C W SP) {s : State} (E : Env C W SP s) {N : Nat}
     (hN : N < 2 ^ 32) (hl : slotv s.mem W leftO = BitVec.ofNat 32 N) :
     ∃ s', runBlock isa [.mov .eax (slot leftO), .alu .test .eax (.reg .eax)] s = some s' ∧ s'.mem = s.mem ∧
-      s'.zf = some (decide (N = 0)) ∧ s'.gpr .ebp = W ∧ s'.gpr .esp = SP ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  refine ⟨_, by crun [E.ebp, L.aW, E.perm.wR, hl], ?_, ?_, ?_, ?_, ?_, ?_⟩
+      s'.zf = some (decide (N = 0)) ∧ s'.gpr .esi = W ∧ s'.gpr .esp = SP ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+  refine ⟨_, by crun [E.esi, L.aW, E.perm.wR, hl], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rfl
   · cmems [hl]; rw [Proof.AesGcm.X86.and_self_beq32 hN]
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [E.esp]
   all_goals rfl
 
 theorem AInv.keep {s₀ : State} {C W SP A : BitVec 32} {R N : Nat} {D : BitVec 32} {n i : Nat} {s s' : State}
-    (L : Lay C W SP) (h : AInv s₀ C W SP A R N D n i s) (hm : s'.mem = s.mem) (hbp : s'.gpr .ebp = W)
+    (L : Lay C W SP) (h : AInv s₀ C W SP A R N D n i s) (hm : s'.mem = s.mem) (hbp : s'.gpr .esi = W)
     (hsp : s'.gpr .esp = SP) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : AInv s₀ C W SP A R N D n i s' :=
   ⟨h.kept.step L (by simp) ⟨hbp, hsp, h.kept.env.perm.of_eq hrd hwr⟩ hrd hwr (rs := [])
     (by rw [hm]; exact Frame.refl _ _)
@@ -1080,14 +1082,13 @@ theorem s2vAds_ok (v : Ctr32Impl) {s₀ : State} {C W SP A : BitVec 32} {R N : N
 theorem start_ct (v : Ctr32Impl) {C W SP : BitVec 32} (L : Lay C W SP) {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) :
     CT (fun s => Env C W SP s ∧ slotv s.mem W ctxO = C ∧ slotv s.mem W roundsO = BitVec.ofNat 32 R)
       (start v.callee v.suffix) := by
-  refine CT.block_seq [.ebp] (pin_ebp fun s h => h.1.ebp) (by taint_decide) (fun s hs => startPre_ok L hs.1 hs.2.1
+  refine CT.block_seq [.esi] (pin_esi fun s h => h.1.esi) (by taint_decide) (fun s hs => startPre_ok L hs.1 hs.2.1
     hs.2.2) ?_
   refine finCall_ct v L hR (y := 2560) (.inr ⟨by decide, by decide⟩) (P := W + BitVec.ofNat 32 16) (l := 16)
-    (Nat.le_refl _) fun s₁ ⟨s, hs, _, ax, cx, dx, bx, si, di, bp, sp, rd, wr⟩ => ?_
+    (Nat.le_refl _) fun s₁ ⟨s, hs, _, ax, cx, dx, bx, si, bp, sp, rd, wr⟩ => ?_
   obtain E₁ : Env C W SP s₁ := ⟨bp, sp, hs.1.perm.of_eq rd wr⟩
   exact ⟨E₁, srcW L E₁.perm (t := 16) (k := 16) (by decide),
-    by rw [L.aW (o := 16) (by decide)]; exact Lay.w_w (.inl (by decide)) (by decide) (by decide), ax, cx, dx, bx, si,
-    di⟩
+    by rw [L.aW (o := 16) (by decide)]; exact Lay.w_w (.inl (by decide)) (by decide) (by decide), ax, cx, dx, bx, si⟩
 
 theorem CT.of_empty {I : State → Prop} {c : Prog isa} (h : ∀ s, ¬ I s) : CT I c :=
   RelCT.of_false fun s₁ _ hp => h s₁ hp.1
@@ -1102,13 +1103,13 @@ def ACT (C W SP A : BitVec 32) (R N : Nat) (ca : Nat → BitVec 32) (cl : Nat �
 theorem adNext_ct {C W SP A : BitVec 32} (L : Lay C W SP) {R N : Nat} {ca : Nat → BitVec 32} {cl : Nat → Nat}
     {i : Nat} : CT (ACT C W SP A R N ca cl i) (.block adNext) := by
   have e : adNext = ([.mov .eax (slot adsO)] : List Instr) ++ [.mov .ecx (.mem (at_ .eax 0)),
-      .store (at_ .ebp strO) .ecx, .mov .ecx (.mem (at_ .eax 4)), .store (at_ .ebp slenO) .ecx] := rfl
+      .store (at_ .esi strO) .ecx, .mov .ecx (.mem (at_ .eax 4)), .store (at_ .esi slenO) .ecx] := rfl
   rw [e]
-  refine RelCT.block_append (CT.seq (J := fun s => s.gpr .ebp = W ∧ s.gpr .eax = A + BitVec.ofNat 32 (8 * i))
-    (CT.taint [.ebp] (pin_ebp fun s ⟨_, _, _, _, _, h⟩ => h.kept.env.ebp) (by taint_decide))
-    (fun s ⟨_, _, _, _, _, h⟩ => WP.of_runBlock ⟨_, by crun [h.kept.env.ebp, L.aW, h.kept.env.perm.wR],
-      by cregs [h.kept.env.ebp], by cregs [h.ads]⟩)
-    (CT.taint [.ebp, .eax] (pin2 fun _ h => h) (by taint_decide)))
+  refine RelCT.block_append (CT.seq (J := fun s => s.gpr .esi = W ∧ s.gpr .eax = A + BitVec.ofNat 32 (8 * i))
+    (CT.taint [.esi] (pin_esi fun s ⟨_, _, _, _, _, h⟩ => h.kept.env.esi) (by taint_decide))
+    (fun s ⟨_, _, _, _, _, h⟩ => WP.of_runBlock ⟨_, by crun [h.kept.env.esi, L.aW, h.kept.env.perm.wR],
+      by cregs [h.kept.env.esi], by cregs [h.ads]⟩)
+    (CT.taint [.esi, .eax] (pin2 fun _ h => h) (by taint_decide)))
 
 theorem adBody_ct (v : Ctr32Impl) {C W SP A : BitVec 32} (L : Lay C W SP) {R N : Nat}
     (hR : R = 10 ∨ R = 12 ∨ R = 14) {ca : Nat → BitVec 32} {cl : Nat → Nat} {i : Nat} (hiN : i < N)
@@ -1117,9 +1118,9 @@ theorem adBody_ct (v : Ctr32Impl) {C W SP A : BitVec 32} (L : Lay C W SP) {R N :
   refine CT.seq (J := CmacPre C W SP R (ca i) (cl i)) (adNext_ct L)
     (fun s ⟨s₀, D, n, hA, hc, h⟩ => WP.mono (adNext_wp hA hiN h) fun s₁ ⟨P₁, _⟩ => by
       rw [(hc i hiN).1, (hc i hiN).2] at P₁; exact P₁) ?_
-  exact CT.seq (J := fun s => s.gpr .ebp = W) (cmacOf_ct v L hR hcl)
-    (fun s hs => WP.mono (cmacOf_ok v L hR hs) fun s' M => M.env.ebp)
-    (CT.taint [.ebp] (pin_ebp fun _ h => h) (by taint_decide))
+  exact CT.seq (J := fun s => s.gpr .esi = W) (cmacOf_ct v L hR hcl)
+    (fun s hs => WP.mono (cmacOf_ok v L hR hs) fun s' M => M.env.esi)
+    (CT.taint [.esi] (pin_esi fun _ h => h) (by taint_decide))
 
 /-- The loop over the components is constant time. -/
 theorem s2vLoop_ct (v : Ctr32Impl) {C W SP A : BitVec 32} (L : Lay C W SP) {R N : Nat}
@@ -1141,7 +1142,7 @@ theorem s2vAds_ct (v : Ctr32Impl) {C W SP A : BitVec 32} (L : Lay C W SP) {R N :
     (hcl : ∀ j < N, cl j < 2 ^ 32) :
     CT (ACT C W SP A R N ca cl 0) (s2vAds v.callee v.suffix) := by
   refine CT.seq (J := fun s => ACT C W SP A R N ca cl 0 s ∧ s.zf = some (decide (N = 0)))
-    (CT.taint [.ebp] (pin_ebp fun s ⟨_, _, _, _, _, h⟩ => h.kept.env.ebp) (by taint_decide))
+    (CT.taint [.esi] (pin_esi fun s ⟨_, _, _, _, _, h⟩ => h.kept.env.esi) (by taint_decide))
     (fun s ⟨s₀, D, n, hA, hc, h⟩ => ?_) ?_
   · have l₀ := h.left
     rw [Nat.sub_zero] at l₀

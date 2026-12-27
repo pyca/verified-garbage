@@ -203,7 +203,7 @@ def decapsMatrixSat (dkLen ctLen scr : Nat) : State where
   wr := [⟨0x3000, 32⟩, ⟨0x10000, scr⟩]
 
 theorem keyGenMatrix_sat : ∃ s, (Scrubbed.keyGenMatrixContract abi 24).pre s := by
-  refine ⟨keyGenMatrixSat 1184 7016 32768, ?_⟩
+  refine ⟨keyGenMatrixSat 1184 7016 26624, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.keyGenMatrixContract, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Arm.abi,
@@ -212,7 +212,7 @@ theorem keyGenMatrix_sat : ∃ s, (Scrubbed.keyGenMatrixContract abi 24).pre s :
     all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | trivial | decide +kernel
 
 theorem keyGenMatrix1024_sat : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi 24).pre s := by
-  refine ⟨keyGenMatrixSat 1568 11368 49152, ?_⟩
+  refine ⟨keyGenMatrixSat 1568 11368 36352, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.keyGenMatrix1024Contract, Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
@@ -221,7 +221,7 @@ theorem keyGenMatrix1024_sat : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi 24)
     all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | trivial | decide +kernel
 
 theorem decapsMatrix_sat : ∃ s, (Scrubbed.decapsMatrixContract abi 24).pre s := by
-  refine ⟨decapsMatrixSat 7016 1088 32768, ?_⟩
+  refine ⟨decapsMatrixSat 7016 1088 26624, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.decapsMatrixContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Arm.abi,
@@ -230,7 +230,7 @@ theorem decapsMatrix_sat : ∃ s, (Scrubbed.decapsMatrixContract abi 24).pre s :
     all_goals first | exact .inl (Scrubbed.flagZero_zeros _ _ _ rfl) | trivial | decide +kernel
 
 theorem decapsMatrix1024_sat : ∃ s, (Scrubbed.decapsMatrix1024Contract abi 24).pre s := by
-  refine ⟨decapsMatrixSat 11368 1568 49152, ?_⟩
+  refine ⟨decapsMatrixSat 11368 1568 36352, ?_⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.decapsMatrix1024Contract, Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,

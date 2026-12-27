@@ -129,7 +129,7 @@ working space of `vg_mlkem768_encrypt_mul` in 15–18, `u` and `v` in 19–22, a
 the ciphertext (1088 bytes) in 6 and 7, once `Â` has been used. -/
 def kem768 : Kem where
   p := Spec.MlKem.mlKem768
-  scr := 32768
+  scr := 26624
   pA := 6
   pW := 15
   pCT := 6

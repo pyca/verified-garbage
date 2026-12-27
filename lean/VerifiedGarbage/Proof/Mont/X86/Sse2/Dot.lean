@@ -270,7 +270,7 @@ end
 `dot` adds `Σ X_j Y_j` over `j < n` to the sums (`Sums`), for numbers `X`
 and `Y` at offsets `x` and `y` of the working space (`dsum`): eight products
 at a time while eight words remain (`quadBody`, two turns), then four
-(`quadLast`), two (`pair`) and one (`single`), counted down by `ebp`, the
+(`quadLast`), two (`pair`) and one (`single`), counted down by `edx`, the
 bytes left.
 -/
 
@@ -387,9 +387,9 @@ structure DotI (s0 : State) (W : Addr) (L x y n S H j : Nat) (t : State) : Prop 
   ws : Ws t W L
   esi : PtrAt t W .esi (x + 4 * j)
   edi : PtrAt t W .edi (y + 4 * j)
-  cnt : t.gpr .ebp = BitVec.ofNat 32 (4 * (n - j))
+  cnt : t.gpr .edx = BitVec.ofNat 32 (4 * (n - j))
   sums : Sums (t.xmm .xmm0) (t.xmm .xmm1) (S + dsum s0.mem W x y j) (H + dhigh s0.mem W x y j)
-  keep : Keeps [.eax, .esi, .edi, .ebp] s0 t
+  keep : Keeps [.eax, .esi, .edi, .edx] s0 t
   mem : t.mem = s0.mem
   mcdt : t.mcdt = s0.mcdt
   x6 : t.xmm .xmm6 = s0.xmm .xmm6
@@ -409,12 +409,12 @@ theorem Sums.of_eq {x0 x1 : BitVec 128} {S H S' H' : Nat} (h : Sums x0 x1 S H) (
 
 /-- The pointers' advance and the count's, then a comparison of the count. -/
 theorem wp_advCmp {s : State} {d c : BitVec 32} {Q : State → Prop}
-    (k : ∀ t, t.gpr .esi = s.gpr .esi + d → t.gpr .edi = s.gpr .edi + d → t.gpr .ebp = s.gpr .ebp - d →
-      (∀ r, r ≠ .esi → r ≠ .edi → r ≠ .ebp → t.gpr r = s.gpr r) →
-      t.cf = some (decide ((s.gpr .ebp - d).toNat < c.toNat)) → t.mem = s.mem → t.rd = s.rd → t.wr = s.wr →
+    (k : ∀ t, t.gpr .esi = s.gpr .esi + d → t.gpr .edi = s.gpr .edi + d → t.gpr .edx = s.gpr .edx - d →
+      (∀ r, r ≠ .esi → r ≠ .edi → r ≠ .edx → t.gpr r = s.gpr r) →
+      t.cf = some (decide ((s.gpr .edx - d).toNat < c.toNat)) → t.mem = s.mem → t.rd = s.rd → t.wr = s.wr →
       t.mcdt = s.mcdt → t.xmm = s.xmm → Q t) :
-    WP isa (.block [.alu .add .esi (.imm d), .alu .add .edi (.imm d), .alu .sub .ebp (.imm d),
-      .alu .cmp .ebp (.imm c)]) s Q := by
+    WP isa (.block [.alu .add .esi (.imm d), .alu .add .edi (.imm d), .alu .sub .edx (.imm d),
+      .alu .cmp .edx (.imm c)]) s Q := by
   refine WP.of_runBlock ?_
   simp only [runBlock_cons, exec, execAlu, readSrc, Option.bind_some, runStep_some, runBlock_nil,
     Option.some.injEq, exists_eq_left']
@@ -427,10 +427,10 @@ theorem wp_advCmp {s : State} {d c : BitVec 32} {Q : State → Prop}
 
 /-- The pointers' advance and the count's. -/
 theorem wp_adv {s : State} {d : BitVec 32} {Q : State → Prop}
-    (k : ∀ t, t.gpr .esi = s.gpr .esi + d → t.gpr .edi = s.gpr .edi + d → t.gpr .ebp = s.gpr .ebp - d →
-      (∀ r, r ≠ .esi → r ≠ .edi → r ≠ .ebp → t.gpr r = s.gpr r) → t.mem = s.mem → t.rd = s.rd →
+    (k : ∀ t, t.gpr .esi = s.gpr .esi + d → t.gpr .edi = s.gpr .edi + d → t.gpr .edx = s.gpr .edx - d →
+      (∀ r, r ≠ .esi → r ≠ .edi → r ≠ .edx → t.gpr r = s.gpr r) → t.mem = s.mem → t.rd = s.rd →
       t.wr = s.wr → t.mcdt = s.mcdt → t.xmm = s.xmm → Q t) :
-    WP isa (.block [.alu .add .esi (.imm d), .alu .add .edi (.imm d), .alu .sub .ebp (.imm d)]) s Q := by
+    WP isa (.block [.alu .add .esi (.imm d), .alu .add .edi (.imm d), .alu .sub .edx (.imm d)]) s Q := by
   refine WP.of_runBlock ?_
   simp only [runBlock_cons, exec, execAlu, readSrc, Option.bind_some, runStep_some, runBlock_nil,
     Option.some.injEq, exists_eq_left']
@@ -457,10 +457,10 @@ theorem DotI.step {s0 t u : State} {W : Addr} {L x y n S H j : Nat} (I : DotI s0
     (hi : j + i ≤ n) (ws : Ws u W L)
     (esi : (u.gpr .esi).toNat = (t.gpr .esi + BitVec.ofNat 32 (4 * i)).toNat)
     (edi : (u.gpr .edi).toNat = (t.gpr .edi + BitVec.ofNat 32 (4 * i)).toNat)
-    (cnt : u.gpr .ebp = t.gpr .ebp - BitVec.ofNat 32 (4 * i)) (h4 : 4 * n < 2 ^ 32)
+    (cnt : u.gpr .edx = t.gpr .edx - BitVec.ofNat 32 (4 * i)) (h4 : 4 * n < 2 ^ 32)
     (sums : Sums (u.xmm .xmm0) (u.xmm .xmm1) (S + dsum s0.mem W x y j + rsum (dprod s0.mem W x y) j i)
       (H + dhigh s0.mem W x y j + rsum (fun k => dprod s0.mem W x y k / 2 ^ 32) j i))
-    (keep : ∀ r, r ≠ .eax → r ≠ .esi → r ≠ .edi → r ≠ .ebp → u.gpr r = t.gpr r) (rd : u.rd = t.rd)
+    (keep : ∀ r, r ≠ .eax → r ≠ .esi → r ≠ .edi → r ≠ .edx → u.gpr r = t.gpr r) (rd : u.rd = t.rd)
     (wr : u.wr = t.wr) (mem : u.mem = t.mem) (mcdt : u.mcdt = t.mcdt) (x6 : u.xmm .xmm6 = t.xmm .xmm6) :
     DotI s0 W L x y n S H (j + i) u := by
   have hn := I.ws.nowrap
@@ -592,7 +592,7 @@ theorem twin_ok {s0 t : State} {W : Addr} {L x y n S H j : Nat} (E : DotEnv s0 L
 /-- What `dot` leaves: the sums of the products `j < n`, and what stays. -/
 structure DotPost (s0 : State) (W : Addr) (x y n S H : Nat) (u : State) : Prop where
   sums : Sums (u.xmm .xmm0) (u.xmm .xmm1) (S + dsum s0.mem W x y n) (H + dhigh s0.mem W x y n)
-  keep : Keeps [.eax, .esi, .edi, .ebp] s0 u
+  keep : Keeps [.eax, .esi, .edi, .edx] s0 u
   mem : u.mem = s0.mem
   mcdt : u.mcdt = s0.mcdt
   x6 : u.xmm .xmm6 = s0.xmm .xmm6
@@ -642,12 +642,12 @@ theorem DotI.of_same {s0 t t' : State} {W : Addr} {L x y n S H j : Nat} (I : Dot
   · rw [hc]; exact I.mcdt
   · rw [hx]; exact I.x6
 
-/-- `cmp ebp, c` on the invariant: CF is `4 (n - j) < c`. -/
+/-- `cmp edx, c` on the invariant: CF is `4 (n - j) < c`. -/
 theorem wp_cmpCnt {s0 t : State} {W : Addr} {L x y n S H j : Nat} (I : DotI s0 W L x y n S H j t) (hn : 4 * n < 2 ^ 32)
     {c : Nat} (hc : c < 2 ^ 32) {rest : List Instr} {Q : State → Prop}
     (k : ∀ u, DotI s0 W L x y n S H j u → isa.eval .ae u = some (!decide (4 * (n - j) < c)) →
       WP isa (.block rest) u Q) :
-    WP isa (.block (.alu .cmp .ebp (.imm (BitVec.ofNat 32 c)) :: rest)) t Q :=
+    WP isa (.block (.alu .cmp .edx (.imm (BitVec.ofNat 32 c)) :: rest)) t Q :=
   wp_cmpX rfl fun u f c1 _ m1 x1 => k u (I.of_same f.gpr f.mem f.rd f.wr m1 x1) (by
     show u.cf.map _ = _
     rw [c1, I.cnt, toNat_ofNat_lt (by omega_arith), toNat_ofNat_lt hc]; rfl)
@@ -681,9 +681,9 @@ theorem quads_ok {s0 t : State} {W : Addr} {L x y n S H j : Nat} (E : DotEnv s0 
   · exact .inr ⟨by rw [hv, decide_eq_false (by omega_arith)]; rfl, n - (j + 8), by omega_arith, j + 8, rfl, by omega_arith, J'⟩
 
 /-- `dot`: the products `X_j Y_j`, `j < n`, added to the sums, for
-`esi = W + x`, `edi = W + y` and `ebp = 4 n`. -/
+`esi = W + x`, `edi = W + y` and `edx = 4 n`. -/
 theorem dot_ok {s0 : State} {W : Addr} {L x y n S H : Nat} (E : DotEnv s0 L x y n H) (hw : Ws s0 W L)
-    (hx : PtrAt s0 W .esi x) (hy : PtrAt s0 W .edi y) (hbp : s0.gpr .ebp = BitVec.ofNat 32 (4 * n))
+    (hx : PtrAt s0 W .esi x) (hy : PtrAt s0 W .edi y) (hbp : s0.gpr .edx = BitVec.ofNat 32 (4 * n))
     (hs : Sums (s0.xmm .xmm0) (s0.xmm .xmm1) S H) :
     WP isa dot s0 (DotPost s0 W x y n S H) := by
   have hn := E.hn

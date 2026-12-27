@@ -2,7 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.Leaves
 public import VerifiedGarbage.Spec.Gcm.Contiguous
-import VerifiedGarbage.Proof.AesGcm.AArch64.DirectGather.Guard
+import VerifiedGarbage.Impl.AesGcm.AArch64.DirectGather
+import VerifiedGarbage.Proof.AesGcm.AArch64.Env
 import VerifiedGarbage.Proof.AesGcm.AArch64.Gather.Verified
 import VerifiedGarbage.Proof.AesGcm.AArch64.Loops
 import VerifiedGarbage.Proof.AesGcm.AArch64.RelBase

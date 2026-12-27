@@ -855,8 +855,6 @@ theorem withTable_held (s : State) (vs : List MdHash) (w : MdHash) :
     Abi.tableHeld 64 (withTable s vs w).mem 0x300000 (FnTable.words isa (withTable s vs w) (tableOf w)) :=
   held_twL _ _ _ rfl
 
-/-! ## Decryption -/
-
 /-! ## Encryption with a precomputed key -/
 
 /-- A state meeting the encryption's precondition but for the tables: a
@@ -1006,7 +1004,7 @@ with entry states that also agree on those (`XD`), and the call's
 (`callP_ct`). With a state that meets the contract (`preSat`: that of
 `Verified.lean`, with a real key, `Proof/Rsa/PreKey.lean`), it meets
 `vg_rsa_oaep_decrypt_precomputed`'s contract (`decPrecomputed_ok`); and what
-its registration's scrub needs of the contract (`decPrecomputed_postOut`).
+its registration's scrub needs of the contract.
 -/
 
 @[expose] public section
@@ -1177,7 +1175,7 @@ def preMem (a : Addr) : Byte :=
     BitVec.ofNat 8 (preArgs.getD ((i - 0x10008) / 8) 0 / 256 ^ ((i - 0x10008) % 8))
   else bif keyIn i then keyMem a else 0
 
-/-- `decSatBase` with the key and its precomputed values. -/
+/-- A state with the arguments, the key and its precomputed values. -/
 def preState : State where
   gpr r := match r with
     | .rdi => 0x1000 | .rsi => 64 | .rdx => 0x1800 | .rcx => 0x2000 | .r8 => 64 | .r9 => 0x3000
@@ -1357,83 +1355,6 @@ theorem decPrecomputed_ok (vs : List MdHash) (h : OK vs) (c : CrtImpl) :
   Verified.of_correct (k := pdecK (tables vs)) (decP_correct h.1 c) (decP_constantTime h.1 c)
     (pdec_implies _ (let ⟨_, hw⟩ := h.mem; preSat hw h.2.1))
 
-/-! ## Without secret residue -/
-
-/-- `vg_rsa_oaep_decrypt_precomputed`'s postcondition reads the memory on
-return only in `out` and `msg_len`. -/
-theorem decPrecomputed_postOut (ts : List FnTable) :
-    VG.X86_64.Scrub.PostOut (pdspec ts) (Spec.RsaOaep.decryptPrecomputedMdTablesSig.retBits 64) :=
-  VG.X86_64.Scrub.postOut_of_local_pre (leak := some _) (VG.X86_64.Scrub.ScrubAbi.plain.tables _ _)
-    fun vs m m₁ m₂ r hlen hpre hb h => by
-    obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 26) hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨outLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨msgLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨n, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨nLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨e, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨eLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨p, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨pLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨q, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨qLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨dp, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨dpLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨dq, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨dqLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨qinv, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨qinvLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨label, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨labelLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨ct, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨ctLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨scratch, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨scratchLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨hash, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨mgf1, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨pre, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain ⟨preLen, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-    replace hlen := Nat.succ.inj hlen
-    obtain rfl := List.eq_nil_of_length_eq_zero hlen
-    simp only [Spec.RsaOaep.decryptPrecomputedMdTablesSig, Spec.RsaOaep.decryptSig, List.cons_append,
-      List.nil_append, Sig.bufs, List.mem_cons, forall_eq_or_imp] at hb
-    have hol : outLen.toNat = nLen.toNat := hpre.2.1
-    have hby : Spec.Rsa.bytesAt m₂ out nLen.toNat = Spec.Rsa.bytesAt m₁ out nLen.toNat :=
-      VG.Proof.Rsa.X86_64.bytesAt_agree (by simp only [Elem.size]; omega_using [hol])
-        (by have := outLen.isLt; simp only [Elem.size]; omega_using []) hb.1
-    have hw : m₂.readW msgLen 64 = m₁.readW msgLen 64 := VG.Proof.Rsa.X86_64.readW_agree (by decide) (by decide) hb.2.1
-    intro H G hH hG
-    have h' : Spec.RsaOaep.writtenDecrypt m₁ out msgLen nLen.toNat r _ := h H G hH hG
-    show Spec.RsaOaep.writtenDecrypt m₂ out msgLen nLen.toNat r _
-    revert h'
-    generalize Spec.RsaOaep.decrypt _ _ _ _ _ _ _ _ _ _ _ = o
-    cases o <;> simp only [Spec.RsaOaep.writtenDecrypt, hby, hw] <;> exact id
-
 end VG.Proof.RsaOaep.X86_64
 
 end
@@ -1519,13 +1440,6 @@ theorem dec_tfill {vs : List Proof.Pbkdf2.Md.X86_64.MdHash} (hv : ∀ w ∈ vs, 
   unfold Impl.RsaOaep.X86_64.decryptP
   tfill_calls
 
-/-- Decryption over `c`, before its cleanup. -/
-def decPlain (h : OK vs) (c : CrtImpl) : Unscrubbed Spec.RsaOaep.decryptPrecomputedMdTablesApi target where
-  tables := ts
-  code := Impl.RsaOaep.X86_64.decryptP (fnsOf vs) (privNameP c) (privCodeP c)
-  verified := decPrecomputed_ok vs h c
-  spSafe := decP_spSafe vs c
-
 theorem dec_lists {m : Mem} {o ol ml n nl e el p pl q ql dp dpl dq dql qi qil lb lbl ct ctl sc scl h g pr prl : BitVec 64} :
     Sig.lists 64 m Spec.RsaOaep.decryptPrecomputedMdTablesSig.params
       [o, ol, ml, n, nl, e, el, p, pl, q, ql, dp, dpl, dq, dql, qi, qil, lb, lbl, ct, ctl, sc, scl, h, g, pr, prl] =
@@ -1602,13 +1516,6 @@ theorem enc_tfill {vs : List Proof.Pbkdf2.Md.X86_64.MdHash} (hv : ∀ w ∈ vs, 
   have hc := sigma_inames (fun hl => pubSigma_up c hl) (fun hl => pubSigma_side c hl) "pub" _ _ rfl
   unfold Impl.RsaOaep.X86_64.Precomputed.encrypt
   tfill_calls
-
-/-- Encryption over `c`, before its cleanup. -/
-def encPlain (h : OK vs) (c : PublicImpl) : Unscrubbed Spec.RsaOaep.encryptMdTablesApi target where
-  tables := ts
-  code := Impl.RsaOaep.X86_64.Precomputed.encrypt (fnsOf vs) c.name c.code
-  verified := enc_ok vs h c
-  spSafe := Pc.code_spSafe vs c
 
 /-- `Spec.RsaOaep.encryptMdTablesApi`'s function as emitted over `c` meets
 its contract in constant time and returns without secret residue. -/

@@ -320,7 +320,7 @@ theorem compress_correct (c : Cfg) (hc : BaseCfgOk c) {flat : Bool}
   obtain hrun : WP isa (Impl.EcKey.Compressed.X86_64.compress c flat).inline s fun s' =>
       (compressContract c.C).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
     have hx' : compressTailX (.seq (.block Impl.EcKey.Compressed.X86_64.args)
-        (.seq (.block (c.setupWith none)) (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
+        (.seq (c.setupWith none) (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
         (.seq (Impl.Ecdh.X86_64.Cfg.check c flat).inline
         (.block (Impl.EcKey.Compressed.X86_64.compressFinish c)))))) = true := hx
     obtain ⟨hxp, hxc⟩ : _ ∧ _ := by simpa only [compressTailX, Bool.and_eq_true] using hx'

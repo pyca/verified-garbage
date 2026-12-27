@@ -110,11 +110,11 @@ theorem Same.of_frame {W : BitVec 32} {lo hi a n : Nat} {m₁ m₂ : Mem} (h : F
 
 /-- Where the sixteen-block function runs: the working space at `W`, in
 `esi`, its 848 bytes writable; the table's address in `edx`; the subkeys at
-`K`, in `ebp`, readable. -/
+`K`, in `edi`, readable. -/
 structure Env16 (K W : BitVec 32) (s : State) : Prop where
   esi : s.gpr .esi = W
   edx : s.gpr tbr = s.syms tableName
-  ebp : s.gpr .ebp = K
+  kreg : s.gpr .edi = K
   fW : W.toNat + 848 ≤ 2 ^ 32
   fK : K.toNat + 128 ≤ 2 ^ 32
   wrW : ∀ o n, o + n ≤ 848 → InRegions s.wr (slot W o) n
@@ -459,7 +459,7 @@ theorem Stay.upd {s s' : State} {d : Reg} {v : BitVec 32} (u : Upd s s' d v) (hd
 theorem Env16.stay {K W : BitVec 32} {s s' : State} (E : Env16 K W s) (h : Stay s s') : Env16 K W s' :=
   ⟨(h.gpr _ (by decide) (by decide)).trans E.esi,
     ((h.gpr _ (by decide) (by decide)).trans E.edx).trans (by rw [h.syms]),
-    (h.gpr _ (by decide) (by decide)).trans E.ebp, E.fW, E.fK, by rw [h.wr]; exact E.wrW,
+    (h.gpr _ (by decide) (by decide)).trans E.kreg, E.fW, E.fK, by rw [h.wr]; exact E.wrW,
     by rw [h.rd, h.wr]; exact E.rdK⟩
 
 section
@@ -978,7 +978,7 @@ theorem tyOf_eq : ∀ r < 16, tyOf (BitVec.ofNat 32 r) = BitVec.ofNat 32 ((r + 1
     (tyOf (BitVec.ofNat 32 r) - 2#32 == 0) = decide ((r + 1) % 3 = 2) := by decide
 
 theorem roundType_run {K W : BitVec 32} {u : State} {R km kr : BitVec 32} (hsi : u.gpr .esi = W)
-    (hbp : u.gpr .ebp = K) (a1 : InRegions (u.rd ++ u.wr) (addr W rnOff) 4)
+    (hbp : u.gpr .edi = K) (a1 : InRegions (u.rd ++ u.wr) (addr W rnOff) 4)
     (v1 : u.mem.readW (addr W rnOff) 32 = R)
     (a2 : InRegions (u.rd ++ u.wr) (addr (R + R + (R + R) + K) 64) 4)
     (v2 : u.mem.readW (addr (R + R + (R + R) + K) 64) 32 = kr)
@@ -1011,7 +1011,7 @@ theorem roundType_wp {K W : BitVec 32} {u : State} (E : Env16 K W u) {r : Nat} (
   have eK64 : addr (K + BitVec.ofNat 32 (4 * r)) 64 = slot K (4 * r + 64) := by
     show (K + BitVec.ofNat 32 (4 * r) + BitVec.ofNat 32 64).setWidth 64 = _
     rw [Offset.add_add]; exact addr_eq (by omega)
-  exact WP.mono_syms (WP.keep [.eax, .ecx, .ebx] (roundType_run E.esi E.ebp (by rw [eA]; exact E.rdW (by decide))
+  exact WP.mono_syms (WP.keep [.eax, .ecx, .ebx] (roundType_run E.esi E.kreg (by rw [eA]; exact E.rdW (by decide))
     (by rw [eA]; exact hrn) (by rw [eK, eK64]; exact E.rdK _ _ (by omega)) (by rw [eK, eK64]; exact hkr)
     (by rw [eK, eK0]; exact E.rdK _ _ (by omega)) (by rw [eK, eK0]; exact hkm)) (by decide))
     fun v ⟨h, hk⟩ hs => ⟨h, hk, hs⟩
@@ -1256,12 +1256,12 @@ theorem round_wp {s₀ : State} {K W : BitVec 32} {k : Schedule} {up : Bool} {n 
   rw [ty] at vb
   rw [tz] at vz
   have Ev : Env16 K W v := ⟨(vk.gpr .esi (by decide)).trans E.esi,
-    by rw [vk.gpr tbr (by decide), vs]; exact E.edx, (vk.gpr .ebp (by decide)).trans E.ebp, fW, fK,
+    by rw [vk.gpr tbr (by decide), vs]; exact E.edx, (vk.gpr .edi (by decide)).trans E.kreg, fW, fK,
     by rw [vk.wr]; exact E.wrW, by rw [vk.rd, vk.wr]; exact E.rdK⟩
   -- `I` before its rotation
   refine WP.seq (byType_wp t3 vz vb fun v₁ tt htt hmod fu₁ x₁ => ?_)
   have E₁ : Env16 K W v₁ := ⟨by rw [fu₁.gpr]; exact Ev.esi, by rw [fu₁.gpr, fu₁.syms]; exact Ev.edx,
-    by rw [fu₁.gpr]; exact Ev.ebp, fW, fK, by rw [fu₁.wr]; exact Ev.wrW, by rw [fu₁.rd, fu₁.wr]; exact Ev.rdK⟩
+    by rw [fu₁.gpr]; exact Ev.kreg, fW, fK, by rw [fu₁.wr]; exact Ev.wrW, by rw [fu₁.rd, fu₁.wr]; exact Ev.rdK⟩
   rw [← List.append_nil (Impl.Cast5.X86.Ssse3.Wide.mix tt)]
   refine mix_wp (km := km) E₁ htt (by rw [fu₁.gpr]; exact va) fun v₂ st₂ c₂ m₂ x₂ => WP.block_nil ?_
   rw [fu₁.mem, vm] at x₂ m₂
@@ -1362,7 +1362,7 @@ theorem round_wp {s₀ : State} {K W : BitVec 32} {k : Schedule} {up : Bool} {n 
   obtain M₁₀ : v₁₀.mem = m8 := fu₁₀.mem.trans fu₉.mem
   have E₁₀ : Env16 K W v₁₀ := ⟨(G₁₀ _ (by decide) (by decide) (by decide)).trans E.esi,
     by rw [G₁₀ tbr (by decide) (by decide) (by decide), SY]; exact E.edx,
-    (G₁₀ _ (by decide) (by decide) (by decide)).trans E.ebp, fW, fK, by rw [WR]; exact E.wrW,
+    (G₁₀ _ (by decide) (by decide) (by decide)).trans E.kreg, fW, fK, by rw [WR]; exact E.wrW,
     by rw [RD, WR]; exact E.rdK⟩
   rw [← List.append_nil (Impl.Cast5.X86.Ssse3.Wide.comb tt'), comb_eq htt']
   show WP isa _ (S v₁₀ v₁₀.mem v₁₀.xmm) _
@@ -1371,7 +1371,7 @@ theorem round_wp {s₀ : State} {K W : BitVec 32} {k : Schedule} {up : Bool} {n 
     (by rw [upd_ne _ _ (by decide), upd_self]) (upd_self _ _ _) (fun g' h => absurd h (Nat.not_lt_zero _))
     (fun g' _ _ => ⟨rfl, rfl⟩) (Same.refl _ _ _ _) (Frame.refl _ _) fun m11 g11 hd hf11 => WP.block_nil ?_))
   -- the next round's number
-  have E₁₁ : Env16 K W (S v₁₀ m11 g11) := ⟨E₁₀.esi, E₁₀.edx, E₁₀.ebp, fW, fK, E₁₀.wrW, E₁₀.rdK⟩
+  have E₁₁ : Env16 K W (S v₁₀ m11 g11) := ⟨E₁₀.esi, E₁₀.edx, E₁₀.kreg, fW, fK, E₁₀.wrW, E₁₀.rdK⟩
   obtain sc11 : ∀ o, 256 ≤ o → o + 4 ≤ 272 → m11.readW (slot W o) 32 = u.mem.readW (slot W o) 32 := fun o h1 h2 =>
     (keep4 hf11 fun r hr' => by
       rw [List.mem_singleton.mp hr']; exact Offset.disjoint _ (by omega) (by omega) (by decide)).trans (sc o h1 h2)
@@ -1382,7 +1382,7 @@ theorem round_wp {s₀ : State} {K W : BitVec 32} {k : Schedule} {up : Bool} {n 
   obtain GW : ∀ q, q ≠ .eax → q ≠ .ecx → q ≠ .ebx → w.gpr q = u.gpr q := fun q a b c =>
     (wk.gpr q (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨a, b⟩)).trans (G₁₀ q a b c)
   refine ⟨⟨⟨(GW _ (by decide) (by decide) (by decide)).trans E.esi, ?_,
-      (GW _ (by decide) (by decide) (by decide)).trans E.ebp, fW, fK, by rw [wk.wr]; exact E₁₀.wrW,
+      (GW _ (by decide) (by decide) (by decide)).trans E.kreg, fW, fK, by rw [wk.wr]; exact E₁₀.wrW,
       by rw [wk.rd, wk.wr]; exact E₁₀.rdK⟩,
     (GW _ (by decide) (by decide) (by decide)).trans hI.esp,
     (GW _ (by decide) (by decide) (by decide)).trans hI.edi, (wk.rd.trans RD).trans hI.rd,
@@ -1443,10 +1443,10 @@ theorem blocksIn_eq : blocksIn = tb .xmm6 oKL :: tb .xmm7 oKR :: ((List.range' 0
 
 /-- **The sixteen-block function**: the sixteen blocks at the working space
 at `esi`, each through the `n` rounds in the order the working space states,
-under the subkeys at `ebp`; it writes the working space's 848 bytes and the
+under the subkeys at `edi`; it writes the working space's 848 bytes and the
 four bytes below `esp`. -/
 theorem cryptBlocks_wp {s : State} {K W : BitVec 32} {k : Schedule} {up : Bool} {n : Nat}
-    (hW : s.gpr .esi = W) (hK : s.gpr .ebp = K) (fW : W.toNat + 848 ≤ 2 ^ 32) (fK : K.toNat + 128 ≤ 2 ^ 32)
+    (hW : s.gpr .esi = W) (hK : s.gpr .edi = K) (fW : W.toNat + 848 ≤ 2 ^ 32) (fK : K.toNat + 128 ≤ 2 ^ 32)
     (wrW : ∀ o n, o + n ≤ 848 → InRegions s.wr (slot W o) n)
     (rdK : ∀ o n, o + n ≤ 128 → InRegions (s.rd ++ s.wr) (slot K o) n)
     (dKW : Region.Disjoint ⟨K.setWidth 64, 128⟩ (wR16 W))
@@ -1458,7 +1458,7 @@ theorem cryptBlocks_wp {s : State} {K W : BitVec 32} {k : Schedule} {up : Bool} 
     WP isa cryptBlocks s fun s' =>
       (∀ b < 16, blockAt s'.mem (slot W (bufOff + 8 * b)) =
         cipher up k n (blockAt s.mem (slot W (bufOff + 8 * b)))) ∧
-      s'.gpr .esi = s.gpr .esi ∧ s'.gpr .edi = s.gpr .edi ∧ s'.gpr .ebp = s.gpr .ebp ∧
+      s'.gpr .esi = s.gpr .esi ∧ s'.gpr .edi = s.gpr .edi ∧
       s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.syms = s.syms ∧
       Frame [wR16 W, below (s.gpr .esp) 4] s.mem s'.mem := by
   unfold cryptBlocks
@@ -1484,7 +1484,7 @@ theorem cryptBlocks_wp {s : State} {K W : BitVec 32} {k : Schedule} {up : Bool} 
   refine wp_tbE E₁ (by decide) (wp_tbE E₁ (by decide) (blocksIn_wp E₁ (m₀ := s₁.mem) 4 0 s₁.mem _ (by decide)
     (by rw [upd_ne _ _ (by decide), upd_self]) (upd_self _ _ _) (fun b h => absurd h (Nat.not_lt_zero _))
     (Same.refl _ _ _ _) (Same.refl _ _ _ _) (Frame.refl _ _) fun m2 f2 hh hs2 hf2 => WP.block_nil ?_))
-  obtain I₀ : RInv s₁ K W k up n 0 (S s₁ m2 f2) := ⟨⟨E₁.esi, E₁.edx, E₁.ebp, fW, fK, E₁.wrW, E₁.rdK⟩, rfl, rfl, rfl,
+  obtain I₀ : RInv s₁ K W k up n 0 (S s₁ m2 f2) := ⟨⟨E₁.esi, E₁.edx, E₁.kreg, fW, fK, E₁.wrW, E₁.rdK⟩, rfl, rfl, rfl,
     rfl, rfl, hf2, fun b hb => by rw [fold_zero]; exact hh b (by omega),
     fun _ => ((same4 hs2 (o := 256) (j := 0) (by decide) (by decide) (by decide)).trans
       (k4 _ (by decide))).trans hrn,
@@ -1495,7 +1495,7 @@ theorem cryptBlocks_wp {s : State} {K W : BitVec 32} {k : Schedule} {up : Bool} 
   show WP isa _ (S s₃ s₃.mem s₃.xmm) _
   refine blocksOut_wp hI₃.env fun m' g hb hf' => ⟨fun b hb' => ?_,
     (hI₃.env.esi.trans hW.symm), hI₃.edi.trans (G₁ _ (by decide) (by decide) (by decide)),
-    hI₃.env.ebp.trans hK.symm, hI₃.esp.trans (G₁ _ (by decide) (by decide) (by decide)), hI₃.rd.trans RD,
+    hI₃.esp.trans (G₁ _ (by decide) (by decide) (by decide)), hI₃.rd.trans RD,
     hI₃.wr.trans WR, hI₃.syms.trans SY, ?_⟩
   · rw [hb b hb', hI₃.hv b hb', cipher_eq]
     have e : st0 s₁.mem W b = decodeBlock (blockAt s.mem (slot W (bufOff + 8 * b))) :=
@@ -1512,7 +1512,7 @@ theorem cryptBlocks_wp {s : State} {K W : BitVec 32} {k : Schedule} {up : Bool} 
 /-- **The call of the sixteen-block function**, with eight bytes of stack
 apart from the subkeys and from the working space. -/
 theorem call_wp {s : State} {K W : BitVec 32} {k : Schedule} {up : Bool} {n : Nat}
-    (hW : s.gpr .esi = W) (hK : s.gpr .ebp = K) (fW : W.toNat + 848 ≤ 2 ^ 32) (fK : K.toNat + 128 ≤ 2 ^ 32)
+    (hW : s.gpr .esi = W) (hK : s.gpr .edi = K) (fW : W.toNat + 848 ≤ 2 ^ 32) (fK : K.toNat + 128 ≤ 2 ^ 32)
     (wrW : ∀ o n, o + n ≤ 848 → InRegions s.wr (slot W o) n)
     (rdK : ∀ o n, o + n ≤ 128 → InRegions (s.rd ++ s.wr) (slot K o) n)
     (dKW : Region.Disjoint ⟨K.setWidth 64, 128⟩ (wR16 W))
@@ -1524,7 +1524,7 @@ theorem call_wp {s : State} {K W : BitVec 32} {k : Schedule} {up : Bool} {n : Na
     WP isa (.call fnName cryptBlocks) s fun s' =>
       (∀ b < 16, blockAt s'.mem (slot W (bufOff + 8 * b)) =
         cipher up k n (blockAt s.mem (slot W (bufOff + 8 * b)))) ∧
-      s'.gpr .esi = s.gpr .esi ∧ s'.gpr .edi = s.gpr .edi ∧ s'.gpr .ebp = s.gpr .ebp ∧
+      s'.gpr .esi = s.gpr .esi ∧ s'.gpr .edi = s.gpr .edi ∧
       s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.syms = s.syms ∧
       Frame [wR16 W, below (s.gpr .esp) 8] s.mem s'.mem := by
   obtain ⟨r4, r8, d48⟩ := call_regions hsp
@@ -1542,7 +1542,7 @@ theorem call_wp {s : State} {K W : BitVec 32} {k : Schedule} {up : Bool} {n : Na
       (by rw [esp', show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl, VG.X86.sub_toNat (by omega)]; omega)
       (by rw [esp']; exact dKS.sub_right r8) (by rw [esp']; exact dWS.sub_right r8) hn
       ((k4 _ (by decide)).trans hrn) ((k4 _ (by decide)).trans hst) ((k4 _ (by decide)).trans hcn))
-    fun u ⟨hres, hsi, hdi, hbp, hesp, hrd, hwr, hsy, hfr⟩ => ⟨?_, ?_, ?_⟩)
+    fun u ⟨hres, hsi, hdi, hesp, hrd, hwr, hsy, hfr⟩ => ⟨?_, ?_, ?_⟩)
   · exact hesp.trans esp'
   · rw [esp'] at hfr
     rw [hfr.readW (r := below (s.gpr .esp) 4) (Region.contains_self _ _) (fun r hr => ?_) (by decide), cm]
@@ -1553,7 +1553,7 @@ theorem call_wp {s : State} {K W : BitVec 32} {k : Schedule} {up : Bool} {n : Na
   · obtain U := Upd.setReg u .esp (s.gpr .esp)
     refine ⟨fun b hb => ?_, ((U.other _ (by decide)).trans hsi).trans (State.callEntry_gpr s (by decide)),
       ((U.other _ (by decide)).trans hdi).trans (State.callEntry_gpr s (by decide)),
-      ((U.other _ (by decide)).trans hbp).trans (State.callEntry_gpr s (by decide)), U.gpr, U.rd.trans hrd,
+      U.gpr, U.rd.trans hrd,
       U.wr.trans hwr, U.syms.trans hsy, ?_⟩
     · rw [U.mem, hres b hb, blockAt_frame fc fun r hr => by
         rw [List.mem_singleton.mp hr]; exact dWS.sub_left (Offset.sub_base _ (by simp only [bufOff]; omega))]
@@ -1578,11 +1578,12 @@ open VG.Impl.Modes.X86 (sb)
 slots of the rounds' order. -/
 theorem crypt_tail {up : Bool} {s s₈ : State} {B K : BitVec 32} {k : Schedule} {n : Nat} (hs : ScrIn s B 222)
     (hb : Base false 8 s K k n) (hsd : (stk 8 s).Disjoint ⟨B.setWidth 64, 888⟩) (hsi : s₈.gpr .esi = B)
-    (hbp : s₈.gpr .ebp = K) (hdi : s₈.gpr .edi = B) (hesp : s₈.gpr .esp = s.gpr .esp) (hrd : s₈.rd = s.rd)
+    (hbp : s₈.gpr .edi = K) (hesp : s₈.gpr .esp = s.gpr .esp) (hrd : s₈.rd = s.rd)
     (hwr : s₈.wr = s.wr) (hsy : s₈.syms = s.syms)
     (hm : s₈.mem = ((s.mem.writeW (slot B cnOff) (BitVec.ofNat 32 n)).writeW (slot B rnOff)
       (BitVec.ofNat 32 (rnd up n 0))).writeW (slot B stOff) (stv up)) :
-    WP isa (.call fnName cryptBlocks) s₈ fun s' => s'.gpr sb = B ∧ s'.gpr .esp = s.gpr .esp ∧
+    WP isa (.seq (.call fnName cryptBlocks) (.block [.mov sb (.reg .esi)])) s₈ fun s' =>
+      s'.gpr sb = B ∧ s'.gpr .esp = s.gpr .esp ∧
       Ready false 8 888 s' B (k, n) ∧
       Frame [coreRegion (core16 up) B, stkRegion (s.gpr .esp) 8] s.mem s'.mem ∧
       (∀ j < 16, Spec.Aes.bytesAt s'.mem (blkAddr (core16 up) B j) 8 =
@@ -1602,7 +1603,7 @@ theorem crypt_tail {up : Bool} {s s₈ : State} {B K : BitVec 32} {k : Schedule}
   obtain wSub : Region.Sub (wR16 B) ⟨B.setWidth 64, 888⟩ := Region.sub_prefix (by decide)
   obtain f₈' : Frame [wR16 B] s.mem s₈.mem := f₈.sub fun r hr => ⟨_, List.mem_cons_self, by
     rw [List.mem_singleton.mp hr]; exact Offset.sub_base _ (by decide)⟩
-  refine WP.mono (call_wp (k := k) (up := up) (n := n) hsi hbp (by omega) hfK
+  refine WP.seq (WP.mono (call_wp (k := k) (up := up) (n := n) hsi hbp (by omega) hfK
     (fun o n h => by rw [hwr]; exact ⟨_, hw, Offset.contains_base _ (by omega) (by omega)⟩)
     (fun o n h => by rw [hrd, hwr]; exact CallLay.inRegions_sub hb.inK h (by decide))
     (dKB.sub_right wSub)
@@ -1614,9 +1615,17 @@ theorem crypt_tail {up : Bool} {s s₈ : State} {B K : BitVec 32} {k : Schedule}
     (by rw [hm, Mem.readW_writeW_self32])
     (by rw [hm, rd4_wr4 _ B _ (by decide) (by decide) (by decide),
       rd4_wr4 _ B _ (by decide) (by decide) (by decide), Mem.readW_writeW_self32]))
-    fun s' ⟨hres, _, hdi', _, hesp', hrd', hwr', hsy', hfr⟩ => ?_
-  obtain espw : s'.gpr .esp = s.gpr .esp := hesp'.trans hesp
-  obtain fall : Frame [coreRegion (core16 up) B, stkRegion (s.gpr .esp) 8] s.mem s'.mem := by
+    fun s' ⟨hres₀, hsi', _, hesp₀, hrd₀, hwr₀, hsy₀, hfr₀⟩ => ?_)
+  refine wp_mov fun t ut => WP.block_nil ?_
+  obtain hesp' : t.gpr .esp = s₈.gpr .esp := (ut.other _ (by decide)).trans hesp₀
+  obtain hrd' : t.rd = s₈.rd := ut.rd.trans hrd₀
+  obtain hwr' : t.wr = s₈.wr := ut.wr.trans hwr₀
+  obtain hsy' : t.syms = s₈.syms := ut.syms.trans hsy₀
+  obtain hfr : Frame [wR16 B, below (s₈.gpr .esp) 8] s₈.mem t.mem := by rw [ut.mem]; exact hfr₀
+  obtain hres : ∀ b < 16, blockAt t.mem (slot B (bufOff + 8 * b)) =
+      cipher up k n (blockAt s₈.mem (slot B (bufOff + 8 * b))) := by rw [ut.mem]; exact hres₀
+  obtain espw : t.gpr .esp = s.gpr .esp := hesp'.trans hesp
+  obtain fall : Frame [coreRegion (core16 up) B, stkRegion (s.gpr .esp) 8] s.mem t.mem := by
     refine (f₈'.sub fun r hr => ⟨_, List.mem_cons_self, by rw [List.mem_singleton.mp hr]; exact fun _ h => h⟩).trans
       (hfr.sub fun r hr => ?_)
     rcases List.mem_cons.mp hr with rfl | hr
@@ -1628,7 +1637,7 @@ theorem crypt_tail {up : Bool} {s s₈ : State} {B K : BitVec 32} {k : Schedule}
     rcases List.mem_cons.mp hr with rfl | hr
     · exact ⟨dKB.sub_right wSub, (fun h => nomatch h), dAB.sub_right wSub⟩
     · rw [List.mem_singleton.mp hr]; exact ⟨hb.dKs, (fun h => nomatch h), hb.dAs⟩
-  refine ⟨hdi'.trans hdi, espw, ⟨K, hb.frame espw (hrd'.trans hrd) (hwr'.trans hwr) (hsy'.trans hsy) fall dAll,
+  refine ⟨ut.gpr.trans (hsi'.trans hsi), espw, ⟨K, hb.frame espw (hrd'.trans hrd) (hwr'.trans hwr) (hsy'.trans hsy) fall dAll,
     by simp only [stk, espw]; exact hsd⟩, fall, fun j hj => ?_, hrd'.trans hrd, hwr'.trans hwr⟩
   have eA : blkAddr (core16 up) B j = slot B (bufOff + 8 * j) := by
     show B.setWidth 64 + BitVec.ofNat 64 (4 * 0) + BitVec.ofNat 64 (4 * 2 * j) =
@@ -1659,7 +1668,7 @@ theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {kn : Schedule × Nat} 
   obtain sW : ∀ e, e + 4 ≤ 888 → InRegions s.wr (addr B e) 4 := fun e he => by
     rw [aB e (by omega)]; exact ⟨_, hw, Offset.contains_base _ he (by omega)⟩
   refine WP.seq ?_
-  show WP isa (.block (.mov .esi (.reg .edi) :: .mov .ebp (.mem ⟨.esp, 4⟩) :: .mov .eax (.mem ⟨.esp, 8⟩) ::
+  show WP isa (.block (.mov .esi (.reg .edi) :: .mov .edi (.mem ⟨.esp, 4⟩) :: .mov .eax (.mem ⟨.esp, 8⟩) ::
     .store ⟨.esi, cnOff⟩ .eax :: (if up then
       [.mov .eax (imm 0), .store ⟨.esi, rnOff⟩ .eax, .mov .eax (imm 1), .store ⟨.esi, stOff⟩ .eax]
      else [.alu .sub .eax (imm 1), .store ⟨.esi, rnOff⟩ .eax, .mov .eax (imm 0xFFFFFFFF),
@@ -1675,9 +1684,9 @@ theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {kn : Schedule × Nat} 
   obtain ax₃ : s₃.gpr .eax = BitVec.ofNat 32 n := by rw [u₃.gpr, u₂.mem, u₁.mem]; exact hb.argN
   refine wp_stm (b := .esi) (B := B) (o := cnOff) si₃ (by rw [u₃.wr, u₂.wr, u₁.wr]; exact sW _ (by decide))
     fun s₄ u₄ => ?_
-  obtain G₄ : ∀ r, r ≠ .esi → r ≠ .ebp → r ≠ .eax → s₄.gpr r = s.gpr r := fun r a b c => by
+  obtain G₄ : ∀ r, r ≠ .esi → r ≠ .edi → r ≠ .eax → s₄.gpr r = s.gpr r := fun r a b c => by
     rw [u₄.gpr, u₃.other r c, u₂.other r b, u₁.other r a]
-  obtain bp₄ : s₄.gpr .ebp = K := by
+  obtain bp₄ : s₄.gpr .edi = K := by
     rw [u₄.gpr, u₃.other _ (by decide), u₂.gpr, u₁.mem]; exact hb.argK
   obtain RD₄ : s₄.rd = s.rd := by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]
   obtain WR₄ : s₄.wr = s.wr := by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]
@@ -1697,7 +1706,6 @@ theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {kn : Schedule × Nat} 
     obtain G₈ : ∀ r, r ≠ .eax → s₈.gpr r = s₄.gpr r := fun r a => by
       rw [u₈.gpr, u₇.other r a, u₆.gpr, u₅.other r a]
     refine crypt_tail (up := true) hs hb hsd ((G₈ _ (by decide)).trans si₄) ((G₈ _ (by decide)).trans bp₄)
-      (((G₈ _ (by decide)).trans (G₄ _ (by decide) (by decide) (by decide))).trans hB')
       ((G₈ _ (by decide)).trans (G₄ _ (by decide) (by decide) (by decide)))
       (by rw [u₈.rd, u₇.rd, u₆.rd, u₅.rd, RD₄]) (by rw [u₈.wr, u₇.wr, u₆.wr, u₅.wr, WR₄])
       (by rw [u₈.syms, u₇.syms, u₆.syms, u₅.syms, SY₄]) ?_
@@ -1715,7 +1723,6 @@ theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {kn : Schedule × Nat} 
       rw [u₈.gpr, u₇.other r a, u₆.gpr, u₅.other r a]
     have hn : n = 12 ∨ n = 16 := hb.nv
     refine crypt_tail (up := false) hs hb hsd ((G₈ _ (by decide)).trans si₄) ((G₈ _ (by decide)).trans bp₄)
-      (((G₈ _ (by decide)).trans (G₄ _ (by decide) (by decide) (by decide))).trans hB')
       ((G₈ _ (by decide)).trans (G₄ _ (by decide) (by decide) (by decide)))
       (by rw [u₈.rd, u₇.rd, u₆.rd, u₅.rd, RD₄]) (by rw [u₈.wr, u₇.wr, u₆.wr, u₅.wr, WR₄])
       (by rw [u₈.syms, u₇.syms, u₆.syms, u₅.syms, SY₄]) ?_

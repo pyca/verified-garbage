@@ -854,7 +854,7 @@ theorem init_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19], []⟩
     (initOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 32])
 
 /-- `vg_aes_siv_encrypt` as emitted (`Impl.AesSiv.PPC64LE.Fn.encrypt`) meets its
 contract in constant time and returns without secret residue. -/
@@ -868,7 +868,7 @@ theorem encrypt_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
     (encryptOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_siv_decrypt` as emitted (`Impl.AesSiv.PPC64LE.Fn.decrypt`) meets its
 contract in constant time and returns without secret residue. -/
@@ -882,6 +882,6 @@ theorem decrypt_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
     (decryptOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 end VG.Proof.AesSiv.PPC64LE.Scrub

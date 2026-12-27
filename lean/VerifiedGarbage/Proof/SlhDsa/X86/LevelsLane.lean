@@ -116,7 +116,7 @@ theorem nodeLane_wp (hp : Pre p stack s₀) {L : Layout} (hL : L.n = p.n) (hn : 
     (hb : t.gpr .ebx = s₀.gpr .ebx) (hw : (⟨SA s₀, scratchLen⟩ : Region) ∈ t.wr)
     (hedx : t.gpr .edx = s₀.gpr .ebx + BitVec.ofNat 32 src) (hsrc₀ : 3808 ≤ src)
     (hsrc : src + 2 * p.n * kk + 2 * p.n ≤ 65536)
-    (hebp : t.gpr .ebp = BitVec.ofNat 32 z) (hz : z + 1 < 2 ^ 32) (hedi : t.gpr .edi = BitVec.ofNat 32 j₀)
+    (h1 : vr s₀ t.mem 1 = BitVec.ofNat 32 z) (hz : z + 1 < 2 ^ 32) (hedi : t.gpr .edi = BitVec.ofNat 32 j₀)
     (h6 : vr s₀ t.mem 6 = W6) (h7 : vr s₀ t.mem 7 = W7) (h8 : vr s₀ t.mem 8 = W8) :
     WP isa (.block (nodeLane L kk)) t fun t' =>
       (∀ g, g ≠ .eax → g ≠ .ecx → t'.gpr g = t.gpr g) ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧
@@ -148,7 +148,10 @@ theorem nodeLane_wp (hp : Pre p stack s₀) {L : Layout} (hL : L.n = p.n) (hn : 
     (by rw [u₃.other _ (by decide), g₂ _ (by decide), u₁.other _ (by decide), hb]) (by rw [u₃.wr, w₂, u₁.wr]; exact hw)
     (by omega_using [hla, hn32]) fun t₄ g₄ r₄ w₄ b₄ f₄ => ?_
   -- the height
-  refine wp_mov fun t₅ u₅ => wp_addi fun t₆ u₆ => wp_mov fun t₇ u₇ => ?_
+  refine wp_ldm (b := .ebx) (B := s₀.gpr .ebx) (o := Layout.oVar 4 1) (by rw [g₄ _ (by decide), u₃.other _ (by decide),
+      g₂ _ (by decide), u₁.other _ (by decide), hb])
+    (by rw [r₄, w₄, u₃.rd, u₃.wr, r₂, w₂, u₁.rd, u₁.wr, scr_addr hfit (by decide)]; exact scrIn' hw (by decide))
+    fun t₅ u₅ => wp_addi fun t₆ u₆ => wp_mov fun t₇ u₇ => ?_
   refine bswapStore_ok hp (d := Layout.laneA kk + p.n + 24)
     (by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), g₄ _ (by decide),
       u₃.other _ (by decide), g₂ _ (by decide), u₁.other _ (by decide), hb])
@@ -231,8 +234,10 @@ theorem nodeLane_wp (hp : Pre p stack s₀) {L : Layout} (hL : L.n = p.n) (hn : 
     exact congrArg (fun v : BitVec 32 => toByte v.toNat 4) h8
   · -- the height
     rw [bytes_keep f' (djM _ (by omega_using [])) (by decide), bytes_keep f₁₃ (dj _ _ (by omega_using []) (by omega_using [hla, hn32])
-      (by omega_using [hla, hn32])) (by decide), hm₁₂, b₈, u₇.gpr, u₆.gpr, u₅.gpr, g₄ _ (by decide), u₃.other _ (by decide),
-      g₂ _ (by decide), u₁.other _ (by decide), hebp, show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl,
+      (by omega_using [hla, hn32])) (by decide), hm₁₂, b₈, u₇.gpr, u₆.gpr, u₅.gpr, scr_addr hfit (by decide),
+      readW_off f₄ (dj _ _ (by rw [oVar4]; omega_using [hla0]) (by omega_using [hla, hn32]) (by decide)), hm₃,
+      readW_off f₂ (dj _ _ (by rw [oVar4]; omega_using [hla0]) (by omega_using [hla, hn32]) (by decide)), u₁.mem,
+      show t.mem.readW (at' (SA s₀) (Layout.oVar 4 1)) 32 = _ from h1, show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl,
       BitVec.ofNat_add_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hz]
   · -- the index
     have hv6 : t₈.mem.readW (at' (SA s₀) (Layout.oVar 4 6)) 32 = W6 := by
@@ -291,7 +296,6 @@ structure LaneOk (s₀ : State) (m₀ m : Mem) (W6 W7 W8 : BitVec 32) (z j₀ sr
 structure GA (k g : Nat) (s₀ s : State) : Prop where
   core : Core p stack s₀ s
   esi : s.gpr .esi = BitVec.ofNat 32 (cnt s₀ k / 2)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (Z0 s₀ + k)
   edi : s.gpr .edi = BitVec.ofNat 32 (4 * g)
   vars : VarsAt s₀ s.mem k
   auth : AuthAt p s₀ s.mem (k + 1)
@@ -311,7 +315,7 @@ theorem lanes4_wp (hp : Pre p stack s₀) {L : Layout} (hL : L.n = p.n) (hn : p.
     {src z j₀ : Nat} {W6 W7 W8 : BitVec 32} {t : State}
     (hb : t.gpr .ebx = s₀.gpr .ebx) (hw : (⟨SA s₀, scratchLen⟩ : Region) ∈ t.wr)
     (hedx : t.gpr .edx = s₀.gpr .ebx + BitVec.ofNat 32 src) (hsrc₀ : 12640 ≤ src) (hsrc : src + 8 * p.n ≤ 65536)
-    (hebp : t.gpr .ebp = BitVec.ofNat 32 z) (hz : z + 1 < 2 ^ 32) (hedi : t.gpr .edi = BitVec.ofNat 32 j₀)
+    (h1 : vr s₀ t.mem 1 = BitVec.ofNat 32 z) (hz : z + 1 < 2 ^ 32) (hedi : t.gpr .edi = BitVec.ofNat 32 j₀)
     (h6 : vr s₀ t.mem 6 = W6) (h7 : vr s₀ t.mem 7 = W7) (h8 : vr s₀ t.mem 8 = W8) :
     WP isa (.block ((List.range 4).flatMap (nodeLane L))) t fun t' =>
       (∀ g, g ≠ .eax → g ≠ .ecx → t'.gpr g = t.gpr g) ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧
@@ -337,7 +341,7 @@ theorem lanes4_wp (hp : Pre p stack s₀) {L : Layout} (hL : L.n = p.n) (hn : p.
     (fun kk u hk ⟨gu, ru, wu, fu, lu⟩ => ?_) 4 (Nat.le_refl _) t
     ⟨fun _ _ _ => rfl, rfl, rfl, Frame.refl _ _, fun _ h => absurd h (by omega_using [])⟩)
     fun t' ⟨g', r', w', f', l'⟩ => ⟨g', r', w', f', l'⟩
-  have hvar : ∀ i ∈ [6, 7, 8], vr s₀ u.mem i = vr s₀ t.mem i := fun i hi => by
+  have hvar : ∀ i ∈ [6, 7, 8, 1], vr s₀ u.mem i = vr s₀ t.mem i := fun i hi => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     exact readW_off fu (dls _ _ (fun kk _ => .inl (by rw [laneA_eq, oVar4]; omega_using [hi])) (by rw [oVar4]; omega_using [hi]))
   refine WP.mono (nodeLane_wp hp hL hn hk (src := src) (z := z) (j₀ := j₀) (W6 := W6) (W7 := W7) (W8 := W8)
@@ -346,7 +350,7 @@ theorem lanes4_wp (hp : Pre p stack s₀) {L : Layout} (hL : L.n = p.n) (hn : p.
           have := Nat.mul_le_mul_left (2 * p.n) (show kk + 1 ≤ 4 by omega_using [hk])
           rw [Nat.mul_add, Nat.mul_one] at this; omega_using [this]
         omega_using [this, hsrc])
-    (by rw [gu _ (by decide) (by decide), hebp]) hz (by rw [gu _ (by decide) (by decide), hedi])
+    (by rw [hvar 1 (by simp), h1]) hz (by rw [gu _ (by decide) (by decide), hedi])
     (by rw [hvar 6 (by simp), h6]) (by rw [hvar 7 (by simp), h7]) (by rw [hvar 8 (by simp), h8]))
     fun u' ⟨g₁, r₁, w₁, ty, kp, z₁, x₁, msg, f₁⟩ => ?_
   have hkk : 2 * p.n * kk + 2 * p.n ≤ 8 * p.n := by
@@ -415,9 +419,9 @@ theorem lanes_piece {L : Layout} (hL : L.n = p.n) (hn : p.n = 16 ∨ p.n = 32) (
   refine WP.mono (lanes4_wp hp hL hn (src := noOf s₀ + 4 * g * (2 * p.n)) (z := Z0 s₀ + k) (j₀ := 4 * g)
     (W6 := BitVec.ofNat 32 (V s₀ 6 / 2 ^ k)) (W7 := VW s₀ 7) (W8 := VW s₀ 8)
     (by rw [hreg _ (by decide), hc.ebx]) (by rw [u₃.wr, u₂.wr, u₁.wr]; exact hc.scr_wr hp) hedx
-    (by omega_using [hno₁]) (by omega_using [hsrc]) (by rw [hreg _ (by decide), ht.ebp]) hz14
+    (by omega_using [hno₁]) (by omega_using [hsrc]) (by rw [hm₃]; exact ht.vars.2.2.2.2.2) hz14
     (by rw [hreg _ (by decide), ht.edi])
-    (by rw [hm₃]; exact ht.vars.2.2.1) (by rw [hm₃]; exact ht.vars.2.2.2.1) (by rw [hm₃]; exact ht.vars.2.2.2.2))
+    (by rw [hm₃]; exact ht.vars.2.2.1) (by rw [hm₃]; exact ht.vars.2.2.2.1) (by rw [hm₃]; exact ht.vars.2.2.2.2.1))
     fun t' ⟨g', r', w', f', l'⟩ => ?_
   rw [hm₃] at f' l'
   have hreg' : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t'.gpr r = t.gpr r := fun r h₁ h₂ h₃ => by
@@ -440,7 +444,6 @@ theorem lanes_piece {L : Layout} (hL : L.n = p.n) (hn : p.n = 16 ∨ p.n = 32) (
   have hnr : ∀ r ∈ (List.range 4).map (laneR p s₀), Region.Disjoint (NR s₀) r :=
     dls _ _ (fun kk hk' => .inr (by rw [laneA_eq]; omega_using [hk', hn32])) (by decide)
   refine ⟨hc', by rw [hreg' _ (by decide) (by decide) (by decide)]; exact ht.esi,
-    by rw [hreg' _ (by decide) (by decide) (by decide)]; exact ht.ebp,
     by rw [hreg' _ (by decide) (by decide) (by decide)]; exact ht.edi,
     ht.vars.frame f' fun i hi => dls _ _ (fun kk _ => .inl (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hi

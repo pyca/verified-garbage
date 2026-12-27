@@ -33,15 +33,16 @@ variable (v : Ctr32Impl)
 open VG.Proof.MdStream.X86 (eval_e)
 
 theorem slot_read {s₀ : State} (hp : UPre s₀) {m : Mem}
-    (hf : Frame [stR s₀, ⟨(S s₀).setWidth 64, 2064⟩, stkR s₀] (savedMem s₀) m) {d : Nat} (h₁ : 2064 ≤ d)
+    (hf : Frame (Chg s₀) (savedMem s₀) m) {d : Nat} (h₁ : 2064 ≤ d)
     (h₂ : d + 4 ≤ 2080) :
     m.readW ((S s₀).setWidth 64 + BitVec.ofNat 64 d) 32 =
       (savedMem s₀).readW ((S s₀).setWidth 64 + BitVec.ofNat 64 d) 32 :=
   hf.readW (r := ⟨(S s₀).setWidth 64 + BitVec.ofNat 64 d, 4⟩) (Region.contains_self _ _) (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact hp.st_scr.symm.sub_left (UPre.scr_sub (by omega_using [h₂]))
     · exact Offset.disjoint_base _ h₁ (by omega_using [h₂])
+    · exact Offset.disjoint _ (.inl h₂) (by omega_using [h₂]) (by decide)
     · exact hp.b_scr.symm.sub_left (UPre.scr_sub (by omega_using [h₂]))) (by decide)
 
 theorem UPre.ret_stk {s₀ : State} (_hp : UPre s₀) : (retR s₀).Disjoint (stkR s₀) := by
@@ -51,9 +52,9 @@ theorem UPre.ret_stk {s₀ : State} (_hp : UPre s₀) : (retR s₀).Disjoint (st
 
 /-- The return address, which nothing writes. -/
 theorem ret_read {s₀ : State} (hp : UPre s₀) {m : Mem}
-    (hf : Frame [stR s₀, ⟨(S s₀).setWidth 64, 2064⟩, stkR s₀] (savedMem s₀) m) :
+    (hf : Frame (Chg s₀) (savedMem s₀) m) :
     m.readW ((E s₀).setWidth 64) 32 = s₀.mem.readW ((E s₀).setWidth 64) 32 :=
-  (UPre.big_of hf).readW (r := retR s₀) (Region.contains_self _ _) (fun r hr => by
+  (UPre.big_ofC hf).readW (r := retR s₀) (Region.contains_self _ _) (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact hp.ret_st
@@ -72,7 +73,7 @@ theorem epilogue_wp {s₀ : State} (hp : UPre s₀) {s : State} (h : LInv s₀ (
       rw [slot_read hp h.frame hb.1 hb.2, savedMem_slot s₀ hrd]
   rw [restore_eq]
   refine wp_arg (s₀ := s₀) h.esp (by rw [hrw]; exact hp.arg_in (by decide))
-    (hp.arg_keep (UPre.big_of h.frame) (by decide)) fun s₁ u₁ => ?_
+    (hp.arg_keep (UPre.big_ofC h.frame) (by decide)) fun s₁ u₁ => ?_
   refine Spill.restore_ofNat_ok saved saved_fits (by rw [u₁.gpr]; omega_using [hsc]) saved_ne_eax (fun p hp' => ?_)
     (fun p hp' => by rw [u₁.gpr, u₁.mem]; exact sl p.1 p.2 hp') fun s₂ r₂ => WP.block_nil ?_
   · have hb := saved_bound p hp'
@@ -115,7 +116,7 @@ theorem st_pxor (a d : BitVec 128) :
 
 theorem env_of {s₀ : State} (hp : UPre s₀) {s : State} (h : LInv s₀ 0 s) :
     Env (W s₀) (R s₀) (St s₀) (Dp s₀) (N s₀) (S s₀) s := by
-  have big := UPre.big_of h.frame
+  have big := UPre.big_ofC h.frame
   have ha : ∀ i, argAddr s i = argAddr s₀ i := fun i => by simp only [argAddr, h.esp]
   have hrw : s.rd ++ s.wr = s₀.rd ++ s₀.wr := by rw [h.rd, h.wr]
   have arg' : ∀ {i : Nat}, i < 6 → arg s i = arg s₀ i := fun hi => by
@@ -138,11 +139,11 @@ theorem chainMid_wp {c : Impl.Aes.X86.Chain} (hc : ChainOk c) {s₀ : State} (hp
     WP isa (c.mid Impl.Aes.X86.Chain.cmac) s₁ (LInv s₀ (N s₀)) := by
   have hle := hc.le
   have hs : Proof.Aes.X86.Chain.sched (W s₀) (R s₀) s₁.mem = Proof.Aes.X86.Chain.sched (W s₀) (R s₀) s₀.mem :=
-    UPre.sched_bytes hp (UPre.big_of h.frame)
+    UPre.sched_bytes hp (UPre.big_ofC h.frame)
   have wsub : Region.Sub ⟨(S s₀).setWidth 64, c.written⟩ ⟨(S s₀).setWidth 64, 2064⟩ :=
     Region.sub_prefix (by omega_using [hle])
   refine WP.mono (Proof.Aes.X86.Chain.mid_wp (w := none) hc cmac_ok (env_of hp h) (fun hw => nomatch hw) hn (I := fun k x m =>
-    Frame [stR s₀, ⟨(S s₀).setWidth 64, 2064⟩, stkR s₀] (savedMem s₀) m ∧
+    Frame (Chg s₀) (savedMem s₀) m ∧
       (st x).toList = Spec.Cmac.chain (ciph s₀) (Spec.Aes.bytesAt s₀.mem ((St s₀).setWidth 64) 16) ((blks s₀).take k))
     ⟨h.frame, by rw [st_readW]; exact h.state⟩ (fun hI hf => ⟨hI.1.trans (hf.sub fun r hr => ?_), hI.2⟩)
     (fun hk hI hE => ⟨hI.1, ?_⟩)) fun t ⟨x, m', hI, hf, hm', esi, esp, rd, wr⟩ =>
@@ -152,7 +153,7 @@ theorem chainMid_wp {c : Impl.Aes.X86.Chain} (hc : ChainOk c) {s₀ : State} (hp
   · rename_i k x e m
     rw [hs] at hE
     rw [take_succ_blks s₀ hk, Proof.Cmac.chain_append, Proof.Cmac.chain_single, ← hI.2,
-      ← UPre.block_bytes hp (UPre.big_of hI.1) hk, ← st_readW, hE]
+      ← UPre.block_bytes hp (UPre.big_ofC hI.1) hk, ← st_readW, hE]
     exact congrArg (fun x => (Spec.Aes.cipher (R s₀) _ x).toList) (st_pxor _ _).symm
   · rw [hm']
     exact hI.1.writeW (r := stR s₀) List.mem_cons_self _ (Region.contains_self _ _)

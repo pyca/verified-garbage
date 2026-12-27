@@ -781,7 +781,10 @@ meta partial def unfoldNotation (e : Expr) : Expr :=
       | some (``LE.le, as) => some (mkAppN (mkConst ``decideLe) (as.map unfoldNotation))
       | _ => none
     | .const c _, 6 =>
-      if (t.getArg! 0).isConstOf ``Nat && (t.getArg! 1).isConstOf ``Nat then
+      -- (The kernel would compare two closed numbers by evaluating both, so such an operation stays as it is, unless
+      -- its operands are numerals.)
+      let evaluates := !t.hasLooseBVars && !t.hasFVar && [4, 5].any fun i => !(t.getArg! i).isAppOf ``OfNat.ofNat
+      if !evaluates && (t.getArg! 0).isConstOf ``Nat && (t.getArg! 1).isConstOf ``Nat then
         (natOps.lookup c).map fun g => mkApp2 (mkConst g) (num 4) (num 5)
       else none
     | _, _ => none
@@ -818,8 +821,15 @@ mutual
 
 /-- For a closed term `e`, the term with the constants that `kernelConst` has
 another for replaced by it, and a proof that they are equal; none if it has
-none of them. -/
-meta partial def kernelTerm (look : Name → Bool) (e : Expr) : KernelM (Option (Expr × Expr)) := do
+none of them. With `of? = some (N, hints)`, `e` is the value of a constant of
+those `hints`, whose one for the kernel, `N`, will have the term. The kernel
+compares a constant with a term that is no function by unfolding whichever of
+the two unfolds first, which for a `match` is the `match`, evaluating what it
+is on. So where `e` has no notation to unfold, `e` as a function of the constants
+is a constant too, of the same `hints`, which the kernel unfolds together with
+the other: it is returned, to be declared before the proof. -/
+meta partial def kernelTerm (look : Name → Bool) (e : Expr) (of? : Option (Name × ReducibilityHints) := none) :
+    KernelM (Option (Expr × Expr × Option Declaration)) := do
   let e₁ := unfoldNotation e
   let mut items : Array (Expr × Expr × Expr) := #[]
   for c in ← constsOf e₁ do
@@ -834,6 +844,14 @@ meta partial def kernelTerm (look : Name → Bool) (e : Expr) : KernelM (Option 
   let F := tys.foldr (fun ty b => Expr.lam `x ty b .default) ((put (xs[·]!)).abstract xs)
   let ety ← inferType e
   let u ← getLevel ety
+  let (F, decl?) := match of? with
+    | some (N, hints) =>
+      if e.isLambda || e₁ != e then (F, none)
+      else
+        let name := N ++ `of
+        let type := tys.foldr (fun ty b => mkForall `x .default ty b) ety
+        (mkConst name, some (.defnDecl { name, levelParams := [], type, value := F, hints, safety := .safe }))
+    | none => (F, none)
   let mut l := F
   let mut r := F
   let mut prf := mkApp2 (mkConst ``Eq.refl [u]) ety e
@@ -847,7 +865,7 @@ meta partial def kernelTerm (look : Name → Bool) (e : Expr) : KernelM (Option 
       else mkAppN (mkConst ``congr [v, w]) #[tys[i]!, B, l, r, c, c', prf, p]
     l := mkApp l c
     r := mkApp r c'
-  return some (put fun i => (items[i]!).2.1, prf)
+  return some (put fun i => (items[i]!).2.1, prf, decl?)
 
 /-- The constant to use in place of the constant `c`, and the proof that they
 are equal. -/
@@ -861,6 +879,10 @@ meta partial def kernelConst (look : Name → Bool) (c : Expr) : KernelM (Option
     else
       let env ← getEnv
       if n matches .str _ "lit" then return none
+      -- (A constant with a literal, which was not unfolded to: the literal.)
+      if ls.isEmpty then
+        if let some ci := env.find? (n ++ `lit_eq) then
+          if ci.type.eq?.any (·.2.1 == c) then return some (mkConst (n ++ `lit), mkConst (n ++ `lit_eq))
       unless look n do return none
       let N := mkPrivateName env (ls.foldl (fun N l => N.str (toString l)) (`VG.Lit.kernel ++ n))
       if env.contains N then pure (some (mkConst N, mkConst (N ++ `eq)))
@@ -872,8 +894,10 @@ meta partial def kernelConst (look : Name → Bool) (c : Expr) : KernelM (Option
         -- (The kernel would compare two closed numbers by evaluating both.)
         if d.type.isConstOf ``Nat then return none
         let type := d.type.instantiateLevelParams d.levelParams ls
-        let some (v, p) ← kernelTerm look (d.value.instantiateLevelParams d.levelParams ls) | return none
+        let some (v, p, decl?) ← kernelTerm look (d.value.instantiateLevelParams d.levelParams ls) (some (N, d.hints))
+          | return none
         declareOr none do
+          if let some decl := decl? then addDecl decl
           addDecl <| .defnDecl { d with name := N, levelParams := [], type, value := v, all := [N] }
           addDecl <| .thmDecl {
             name := N ++ `eq, levelParams := [], value := p
@@ -893,7 +917,7 @@ meta def forKernel (N : Name) (ty e : Expr) : MetaM (Expr × Expr) := do
   let refl := (e, mkApp2 (mkConst ``Eq.refl [u]) ty e)
   -- (The kernel would compare two closed numbers by evaluating both.)
   if ty.isConstOf ``Nat then return refl
-  let some (e', q) ← (kernelTerm (kernelLooks env mods) e).run' {}
+  let some (e', q, _) ← (kernelTerm (kernelLooks env mods) e).run' {}
     | return refl
   let name := mkPrivateName env (N ++ `kernel_eq)
   if ← declareOr false do
@@ -905,6 +929,12 @@ meta def forKernel (N : Name) (ty e : Expr) : MetaM (Expr × Expr) := do
 /-- For `v : ty` closed, `v` with the literals it reaches (`unfoldToLits`) as the
 kernel evaluates it cheaply (`kernelTerm`), and a proof that they are equal. -/
 meta def litTerm (N : Name) (ty v : Expr) : MetaM (Expr × Expr) := do
+  -- (The kernel would check that a constant is the `match` it unfolds to by evaluating both: `kernelTerm` gives
+  -- the literals instead, by congruence.)
+  if let .const c [] := v then
+    let env ← getEnv
+    if (env.find? c).any fun d => d.value?.any fun b => b.getAppFn.constName?.any (isMatcherCore env) then
+      return ← forKernel N ty v
   let (e, prf) ← match ← unfoldToLits N v with
     | some r => pure r
     | none => pure (v, mkApp2 (mkConst ``Eq.refl [1]) ty v)

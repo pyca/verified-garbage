@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384CombSel
 public import VerifiedGarbage.Proof.Fe48.X86_64.Pair
 import VerifiedGarbage.Proof.Framework.X86_64.Inline
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Fe48.X86_64.P384TreeLit
 
 -- separate module: the kernel's checks of the comb step's 303 items, which take most of its build, apart from the proofs about their values
 
@@ -417,7 +419,7 @@ def UI : List (Option (List Nat)) := List.replicate 23 none
 
 /-- The checks of the comb step's items, by the kernel. -/
 theorem combOkI : (combChkI = true ∧ slotItems.2 = (23, 21)) ∧ decide (IOk parI 8 23 [(5888, 32)] UI itemsC) = true := by
-  decide +kernel
+  lit_decide
 
 theorem prodsI : Prods parI p 8 8 [(5888, 32)] (carI ++ sqrI) (car2I ++ mulI) := fldI.prods
 

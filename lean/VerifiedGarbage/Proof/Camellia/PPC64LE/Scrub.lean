@@ -401,7 +401,7 @@ theorem cbcEnc_scrubbed :
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
        .v19], []⟩ rfl (cbcEncOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_cbc_decrypt_chained` as emitted
 (`Impl.Camellia.PPC64LE.Fn.cbcDec`) meets its contract in constant time and
@@ -416,7 +416,7 @@ theorem cbcDec_scrubbed :
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
        .v19], []⟩ rfl (cbcDecOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_expand_key` as emitted (`Impl.Camellia.PPC64LE.Fn.expandKey`)
 meets its contract in constant time and returns without secret residue. -/
@@ -439,7 +439,7 @@ theorem ecbEnc_scrubbed :
       verified := Proof.Camellia.PPC64LE.ecb_framed .encrypt }
     3408 .r7 422 (Impl.Camellia.PPC64LE.ecb .encrypt)
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ecbOut .encrypt _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_ecb_decrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.ecbDec`) meets
 its contract in constant time and returns without secret residue. -/
@@ -451,7 +451,7 @@ theorem ecbDec_scrubbed :
       verified := Proof.Camellia.PPC64LE.ecb_framed .decrypt }
     3408 .r7 422 (Impl.Camellia.PPC64LE.ecb .decrypt)
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ecbOut .decrypt _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_cfb128_encrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.cfbEnc`)
 meets its contract in constant time and returns without secret residue. -/
@@ -465,7 +465,7 @@ theorem cfbEnc_scrubbed :
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
        .v19], []⟩ rfl (cfbEncOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_cfb128_decrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.cfbDec`)
 meets its contract in constant time and returns without secret residue. -/
@@ -479,7 +479,7 @@ theorem cfbDec_scrubbed :
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
        .v19], []⟩ rfl (cfbDecOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_cfb128_encrypt_final` as emitted
 (`Impl.Camellia.PPC64LE.Fn.cfbEncFinal`) meets its contract in constant time
@@ -494,7 +494,7 @@ theorem cfbEncFinal_scrubbed :
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
        .v19], []⟩ rfl (cfbEncFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_cfb128_decrypt_final` as emitted
 (`Impl.Camellia.PPC64LE.Fn.cfbDecFinal`) meets its contract in constant time
@@ -509,7 +509,7 @@ theorem cfbDecFinal_scrubbed :
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
        .v19], []⟩ rfl (cfbDecFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_ofb` as emitted (`Impl.Camellia.PPC64LE.Fn.ofb`) meets its
 contract in constant time and returns without secret residue. -/
@@ -523,7 +523,7 @@ theorem ofb_scrubbed :
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
        .v19], []⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_ofb_final` as emitted (`Impl.Camellia.PPC64LE.Fn.ofbFinal`) meets
 its contract in constant time and returns without secret residue. -/
@@ -537,7 +537,7 @@ theorem ofbFinal_scrubbed :
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
        .v19], []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_ctr_entry` (`Impl.Camellia.PPC64LE.ctrFn`), which
 `vg_camellia_ctr` and `vg_camellia_ctr_final` call, meets `vg_camellia_ctr`'s
@@ -614,11 +614,11 @@ theorem ctr_scrubbed :
       (Spec.Camellia.ctrContract PPC64LE.abi (3408 + 48 + 56)) 0 :=
   framedScrubbedAll (api := Spec.Camellia.ctrApi)
     { code := Impl.CallLr.PPC64LE.callLr "vg_camellia_ctr_entry" Impl.Camellia.PPC64LE.ctrFn
-      verified := ctrCall_verified (by ppc_frame_sat) }
+      verified := ctrCall_verified (by ppc_frame_sat [0, 18]) }
     3456 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (ctrOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_ctr_final` as emitted (`Impl.Camellia.PPC64LE.Fn.ctrFinal`) meets
 its contract in constant time and returns without secret residue. -/
@@ -632,6 +632,6 @@ theorem ctrFinal_scrubbed :
       [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18,
        .v19], []⟩
     (ctrFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 18])
 
 end VG.Proof.Camellia.PPC64LE.Scrub

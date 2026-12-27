@@ -23,7 +23,7 @@ section
 
 Untrusted: everything here is checked by Lean. The calls of `vg_aes_ctr32_to`,
 `vg_ghash` and `vg_aes_expand_key` are AES-GCM's (`Proof.AesGcm.X86`'s
-`ctr_call`, `gh_call`, `key_call`), with `ebp` moved to the callee's working
+`ctr_call`, `gh_call`, `key_call`), with `esi` moved to the callee's working
 space around them (`callCtr_ok`, `callGh_ok`, `callKey_ok`). Their arguments
 are built from the environment:
 
@@ -109,15 +109,15 @@ theorem dstW {p : Prm} {s : State} (L : Lay p) (P : Perm p s) {Q : BitVec 32} {q
 
 /-- The arguments of `vg_aes_ctr32_to`: the key schedule at `Q`, the counter
 block's copy at `W + 112`, `n` blocks at `D`, and the working space at
-`W + 768` (where `ebp` is moved). -/
+`W + 768` (where `esi` is moved). -/
 theorem cargs {p : Prm} {s : State} (L : Lay p) (esp : s.gpr .esp = p.SP) (P : Perm p s) {Q D : BitVec 32}
     {n : Nat} (hQ : KeyOk p s Q) (hD : Dst p s Q D (16 * n)) (eax : s.gpr .eax = Q)
     (ecx : s.gpr .ecx = BitVec.ofNat 32 p.R) (edx : s.gpr .edx = p.W + BitVec.ofNat 32 112)
     (ebx : s.gpr .ebx = D) (edi : s.gpr .edi = BitVec.ofNat 32 n)
-    (ebp : s.gpr .ebp = p.W + BitVec.ofNat 32 768) :
+    (esi : s.gpr .esi = p.W + BitVec.ofNat 32 768) :
     CtrCall 2048 s Q (p.W + BitVec.ofNat 32 112) D (p.W + BitVec.ofNat 32 768) p.R n := by
   have hsp := L.sp
-  refine ⟨eax, ecx, edx, ebx, edi, ebp, L.rounds3, by rw [esp]; omega_arith, ?_, hD.dk, ?_, ?_, ?_, hD.ds.sub_right ?_,
+  refine ⟨eax, ecx, edx, ebx, edi, esi, L.rounds3, by rw [esp]; omega_arith, ?_, hD.dk, ?_, ?_, ?_, hD.ds.sub_right ?_,
     ?_, ?_, ?_, ?_, hQ.wrap, ?_, hD.wrap, ?_, hQ.rd, ?_⟩
   · rw [L.aW (by decide)]; exact hQ.kc
   · rw [L.aW (by decide)]; exact hQ.ks
@@ -138,7 +138,7 @@ structure CtrOut (p : Prm) (s : State) (Q D : BitVec 32) (n : Nat) (s' : State) 
   env : Env p s'
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
-  saved : ∀ r ∈ [Reg.ebx, .esi, .edi], s'.gpr r = s.gpr r
+  saved : ∀ r ∈ [Reg.ebx, .ebp, .edi], s'.gpr r = s.gpr r
   frame : Frame [⟨w64 p.W + BitVec.ofNat 64 112, 16⟩, ⟨w64 D, 16 * n⟩,
     ⟨w64 p.W + BitVec.ofNat 64 768, 2048⟩, stk p] s.mem s'.mem
   out : blocksAt s'.mem (w64 D) n =
@@ -152,17 +152,17 @@ theorem callCtr_ok (v : GcmImpl) {p : Prm} {s : State} (L : Lay p) (E : Env p s)
     (eax : s.gpr .eax = Q) (ecx : s.gpr .ecx = BitVec.ofNat 32 p.R) (edx : s.gpr .edx = p.W + BitVec.ofNat 32 112)
     (ebx : s.gpr .ebx = D) (edi : s.gpr .edi = BitVec.ofNat 32 n) :
     WP isa (callCtr v.callees) s (CtrOut p s Q D n) := by
-  -- `ebp := W + 768`.
+  -- `esi := W + 768`.
   refine WP.seq (WP.of_runBlock ⟨_, by grun [], ?_⟩)
   -- The call.
-  have e768 : s.gpr .ebp + BitVec.ofNat 32 768 = p.W + BitVec.ofNat 32 768 := by rw [E.ebp]
+  have e768 : s.gpr .esi + BitVec.ofNat 32 768 = p.W + BitVec.ofNat 32 768 := by rw [E.esi]
   refine WP.seq (WP.mono (Proof.AesGcm.X86.ctr_call2048 v (cargs L (by gregs [E.esp])
     (E.perm.of_eq (by gmems []) (by gmems [])) (hQ.of_eq (by gmems []) (by gmems [])) (hD.of_eq (by gmems []))
     (by gregs [eax]) (by gregs [ecx]) (by gregs [edx]) (by gregs [ebx]) (by gregs [edi]) (by gregs [e768])))
     fun s₂ P => ?_)
-  -- `ebp := W`.
-  have hbp₂ : s₂.gpr .ebp = p.W + BitVec.ofNat 32 768 := by
-    rw [P.saved _ (by decide)]; gregs [E.ebp]
+  -- `esi := W`.
+  have hbp₂ : s₂.gpr .esi = p.W + BitVec.ofNat 32 768 := by
+    rw [P.saved _ (by decide)]; gregs [E.esi]
   have hsp₂ : s₂.gpr .esp = p.SP := by rw [P.saved _ (by decide)]; gregs [E.esp]
   have f : Frame [⟨w64 p.W + BitVec.ofNat 64 112, 16⟩, ⟨w64 D, 16 * n⟩,
       ⟨w64 p.W + BitVec.ofNat 64 768, 2048⟩, stk p] s.mem s₂.mem := by
@@ -201,8 +201,8 @@ theorem callCtr_ct (v : GcmImpl) {p : Prm} (L : Lay p) {Q D : BitVec 32} {n : Na
       s.gpr .ecx = BitVec.ofNat 32 p.R ∧ s.gpr .edx = p.W + BitVec.ofNat 32 112 ∧ s.gpr .ebx = D ∧
       s.gpr .edi = BitVec.ofNat 32 n) :
     CT I (callCtr v.callees) := by
-  -- The state after `ebp := W + 768`, as `CtrCall` needs it.
-  have call : ∀ s, I s → ∀ s', runBlock isa [.alu .add .ebp (imm scrO)] s = some s' →
+  -- The state after `esi := W + 768`, as `CtrCall` needs it.
+  have call : ∀ s, I s → ∀ s', runBlock isa [.alu .add .esi (imm scrO)] s = some s' →
       CtrCall 2048 s' Q (p.W + BitVec.ofNat 32 112) D (p.W + BitVec.ofNat 32 768) p.R n ∧ s'.gpr .esp = p.SP := by
     intro s hs s' run
     obtain ⟨E, hQ, hD, eax, ecx, edx, ebx, edi⟩ := hI s hs
@@ -210,34 +210,34 @@ theorem callCtr_ct (v : GcmImpl) {p : Prm} (L : Lay p) {Q D : BitVec 32} {n : Na
     simp (disch := first | decide | omega_arith) only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
       imm, scrO, Option.bind_some, Option.some.injEq] at e
     subst e
-    have e768 : s.gpr .ebp + BitVec.ofNat 32 768 = p.W + BitVec.ofNat 32 768 := by rw [E.ebp]
+    have e768 : s.gpr .esi + BitVec.ofNat 32 768 = p.W + BitVec.ofNat 32 768 := by rw [E.esi]
     exact ⟨cargs L (by gregs [E.esp]) (E.perm.of_eq (by gmems []) (by gmems [])) (hQ.of_eq (by gmems []) (by gmems []))
       (hD.of_eq (by gmems [])) (by gregs [eax]) (by gregs [ecx]) (by gregs [edx]) (by gregs [ebx]) (by gregs [edi])
       (by gregs [e768]), by gregs [E.esp]⟩
-  refine CT.seq (J := fun s' => ∃ s, I s ∧ runBlock isa [.alu .add .ebp (imm scrO)] s = some s')
-    (CT.taint [.ebp] (pin_ebp fun s h => (hI s h).1.ebp) (by taint_decide))
+  refine CT.seq (J := fun s' => ∃ s, I s ∧ runBlock isa [.alu .add .esi (imm scrO)] s = some s')
+    (CT.taint [.esi] (pin_esi fun s h => (hI s h).1.esi) (by taint_decide))
     (fun s hs => WP.of_runBlock ⟨_, by grun [], s, hs, by grun []⟩) ?_
-  refine CT.seq (J := fun s => s.gpr .ebp = p.W + BitVec.ofNat 32 768)
+  refine CT.seq (J := fun s => s.gpr .esi = p.W + BitVec.ofNat 32 768)
     (Proof.AesGcm.X86.ctr_ct2048 v (E := p.SP) fun s ⟨s₀, h₀, run⟩ => call s₀ h₀ s run)
     (fun s ⟨s₀, h₀, run⟩ => WP.mono (Proof.AesGcm.X86.ctr_call2048 v (call s₀ h₀ s run).1) fun s₁ g => by
-      rw [g.saved .ebp (by decide), (call s₀ h₀ s run).1.ebp]) ?_
-  exact CT.taint [.ebp] (pin_ebp fun _ h => h) (by taint_decide)
+      rw [g.saved .esi (by decide), (call s₀ h₀ s run).1.esi]) ?_
+  exact CT.taint [.esi] (pin_esi fun _ h => h) (by taint_decide)
 
 /-! ## `vg_ghash` -/
 
 /-- The arguments of `vg_ghash`: GHASH's key at `W + 64`, the accumulator at
 `W + 80`, `n ≤ 64` blocks at `W + 768`, and the working space at `W + 1792`
-(where `ebp` is moved). -/
+(where `esi` is moved). -/
 theorem gargs {p : Prm} {s : State} (L : Lay p) (esp : s.gpr .esp = p.SP) (P : Perm p s) {n : Nat} (hn : n ≤ 64)
     (eax : s.gpr .eax = p.W + BitVec.ofNat 32 64) (edx : s.gpr .edx = p.W + BitVec.ofNat 32 80)
     (ebx : s.gpr .ebx = p.W + BitVec.ofNat 32 768) (edi : s.gpr .edi = BitVec.ofNat 32 n)
-    (ebp : s.gpr .ebp = p.W + BitVec.ofNat 32 1792) :
+    (esi : s.gpr .esi = p.W + BitVec.ofNat 32 1792) :
     GhCall s (p.W + BitVec.ofNat 32 64) (p.W + BitVec.ofNat 32 80) (p.W + BitVec.ofNat 32 768)
       (p.W + BitVec.ofNat 32 1792) n := by
   have hsp := L.sp
   have b24 := L.stkSub (k := 24) (by decide)
   have ww := L.ww
-  refine ⟨eax, edx, ebx, edi, ebp, by rw [esp]; omega_arith, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨eax, edx, ebx, edi, esi, by rw [esp]; omega_arith, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [L.aW (show 64 < 2816 by decide), L.aW (show 80 < 2816 by decide), L.aW (show 768 < 2816 by decide),
       L.aW (show 1792 < 2816 by decide), L.nW (show 64 < 2816 by decide), L.nW (show 80 < 2816 by decide),
       L.nW (show 768 < 2816 by decide), L.nW (show 1792 < 2816 by decide), esp]
@@ -262,7 +262,7 @@ structure GhOut (p : Prm) (s : State) (n : Nat) (s' : State) : Prop where
   env : Env p s'
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
-  saved : ∀ r ∈ [Reg.ebx, .esi, .edi], s'.gpr r = s.gpr r
+  saved : ∀ r ∈ [Reg.ebx, .ebp, .edi], s'.gpr r = s.gpr r
   frame : Frame [⟨w64 p.W + BitVec.ofNat 64 80, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 1792, 256⟩, stk p] s.mem s'.mem
   out : blockAt s'.mem (w64 p.W + BitVec.ofNat 64 80) =
     ghashFrom (blockAt s.mem (w64 p.W + BitVec.ofNat 64 64)) (blockAt s.mem (w64 p.W + BitVec.ofNat 64 80))
@@ -274,12 +274,12 @@ theorem callGh_ok (v : GcmImpl) {p : Prm} {s : State} (L : Lay p) (E : Env p s) 
     (ebx : s.gpr .ebx = p.W + BitVec.ofNat 32 768) (edi : s.gpr .edi = BitVec.ofNat 32 n) :
     WP isa (callGh v.callees) s (GhOut p s n) := by
   refine WP.seq (WP.of_runBlock ⟨_, by grun [], ?_⟩)
-  have e1792 : s.gpr .ebp + BitVec.ofNat 32 1792 = p.W + BitVec.ofNat 32 1792 := by rw [E.ebp]
+  have e1792 : s.gpr .esi + BitVec.ofNat 32 1792 = p.W + BitVec.ofNat 32 1792 := by rw [E.esi]
   refine WP.seq (WP.mono (Proof.AesGcm.X86.gh_call v (gargs L (by gregs [E.esp])
     (E.perm.of_eq (by gmems []) (by gmems [])) hn (by gregs [eax]) (by gregs [edx]) (by gregs [ebx]) (by gregs [edi])
     (by gregs [e1792]))) fun s₂ P => ?_)
-  have hbp₂ : s₂.gpr .ebp = p.W + BitVec.ofNat 32 1792 := by
-    rw [P.saved _ (by decide)]; gregs [E.ebp]
+  have hbp₂ : s₂.gpr .esi = p.W + BitVec.ofNat 32 1792 := by
+    rw [P.saved _ (by decide)]; gregs [E.esi]
   have hsp₂ : s₂.gpr .esp = p.SP := by rw [P.saved _ (by decide)]; gregs [E.esp]
   have f : Frame [⟨w64 p.W + BitVec.ofNat 64 80, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 1792, 256⟩, stk p] s.mem s₂.mem := by
     have f := P.frame
@@ -315,7 +315,7 @@ theorem callGh_ct (v : GcmImpl) {p : Prm} (L : Lay p) {n : Nat} (hn : n ≤ 64) 
     (hI : ∀ s, I s → Env p s ∧ s.gpr .eax = p.W + BitVec.ofNat 32 64 ∧ s.gpr .edx = p.W + BitVec.ofNat 32 80 ∧
       s.gpr .ebx = p.W + BitVec.ofNat 32 768 ∧ s.gpr .edi = BitVec.ofNat 32 n) :
     CT I (callGh v.callees) := by
-  have call : ∀ s, I s → ∀ s', runBlock isa [.alu .add .ebp (imm ghO)] s = some s' →
+  have call : ∀ s, I s → ∀ s', runBlock isa [.alu .add .esi (imm ghO)] s = some s' →
       GhCall s' (p.W + BitVec.ofNat 32 64) (p.W + BitVec.ofNat 32 80) (p.W + BitVec.ofNat 32 768)
         (p.W + BitVec.ofNat 32 1792) n ∧ s'.gpr .esp = p.SP := by
     intro s hs s' run
@@ -324,17 +324,17 @@ theorem callGh_ct (v : GcmImpl) {p : Prm} (L : Lay p) {n : Nat} (hn : n ≤ 64) 
     simp (disch := first | decide | omega_arith) only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
       imm, ghO, Option.bind_some, Option.some.injEq] at e
     subst e
-    have e1792 : s.gpr .ebp + BitVec.ofNat 32 1792 = p.W + BitVec.ofNat 32 1792 := by rw [E.ebp]
+    have e1792 : s.gpr .esi + BitVec.ofNat 32 1792 = p.W + BitVec.ofNat 32 1792 := by rw [E.esi]
     exact ⟨gargs L (by gregs [E.esp]) (E.perm.of_eq (by gmems []) (by gmems [])) hn (by gregs [eax]) (by gregs [edx])
       (by gregs [ebx]) (by gregs [edi]) (by gregs [e1792]), by gregs [E.esp]⟩
-  refine CT.seq (J := fun s' => ∃ s, I s ∧ runBlock isa [.alu .add .ebp (imm ghO)] s = some s')
-    (CT.taint [.ebp] (pin_ebp fun s h => (hI s h).1.ebp) (by taint_decide))
+  refine CT.seq (J := fun s' => ∃ s, I s ∧ runBlock isa [.alu .add .esi (imm ghO)] s = some s')
+    (CT.taint [.esi] (pin_esi fun s h => (hI s h).1.esi) (by taint_decide))
     (fun s hs => WP.of_runBlock ⟨_, by grun [], s, hs, by grun []⟩) ?_
-  refine CT.seq (J := fun s => s.gpr .ebp = p.W + BitVec.ofNat 32 1792)
+  refine CT.seq (J := fun s => s.gpr .esi = p.W + BitVec.ofNat 32 1792)
     (Proof.AesGcm.X86.gh_ct v (E := p.SP) fun s ⟨s₀, h₀, run⟩ => call s₀ h₀ s run)
     (fun s ⟨s₀, h₀, run⟩ => WP.mono (Proof.AesGcm.X86.gh_call v (call s₀ h₀ s run).1) fun s₁ g => by
-      rw [g.saved .ebp (by decide), (call s₀ h₀ s run).1.ebp]) ?_
-  exact CT.taint [.ebp] (pin_ebp fun _ h => h) (by taint_decide)
+      rw [g.saved .esi (by decide), (call s₀ h₀ s run).1.esi]) ?_
+  exact CT.taint [.esi] (pin_esi fun _ h => h) (by taint_decide)
 
 /-! ## `vg_aes_expand_key` -/
 
@@ -346,11 +346,11 @@ theorem keyLen_eq {R : Nat} (hR : R = 10 ∨ R = 14) :
   rcases hR with rfl | rfl <;> decide
 
 /-- The arguments of `vg_aes_expand_key`: the encryption key at `W + 32`,
-its schedule at `W + 512` and the working space at `W + 768` (where `ebp`
+its schedule at `W + 512` and the working space at `W + 768` (where `esi`
 is moved). -/
 theorem kargs {p : Prm} {s : State} (L : Lay p) (esp : s.gpr .esp = p.SP) (P : Perm p s)
     (eax : s.gpr .eax = p.W + BitVec.ofNat 32 32) (ecx : s.gpr .ecx = BitVec.ofNat 32 (Spec.GcmSiv.keyLen p.R))
-    (edx : s.gpr .edx = p.W + BitVec.ofNat 32 512) (ebp : s.gpr .ebp = p.W + BitVec.ofNat 32 768) :
+    (edx : s.gpr .edx = p.W + BitVec.ofNat 32 512) (esi : s.gpr .esi = p.W + BitVec.ofNat 32 768) :
     KeyCall s (p.W + BitVec.ofNat 32 32) (p.W + BitVec.ofNat 32 512) (p.W + BitVec.ofNat 32 768)
       (Spec.GcmSiv.keyLen p.R) := by
   have hsp := L.sp
@@ -359,7 +359,7 @@ theorem kargs {p : Prm} {s : State} (L : Lay p) (esp : s.gpr .esp = p.SP) (P : P
   have hk : Spec.GcmSiv.keyLen p.R = 16 ∨ Spec.GcmSiv.keyLen p.R = 32 := by
     rcases L.rounds with h | h <;> rw [h] <;> decide
   have hk32 : Spec.GcmSiv.keyLen p.R ≤ 32 := by omega_arith
-  refine ⟨eax, ecx, edx, ebp, by omega_arith, by rw [esp]; omega_arith, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨eax, ecx, edx, esi, by omega_arith, by rw [esp]; omega_arith, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [L.aW (show 32 < 2816 by decide), L.aW (show 512 < 2816 by decide), L.aW (show 768 < 2816 by decide),
       L.nW (show 32 < 2816 by decide), L.nW (show 512 < 2816 by decide), L.nW (show 768 < 2816 by decide), esp]
   · exact Lay.w_w (.inl (by omega_arith)) (by omega_arith) (by decide)
@@ -379,7 +379,7 @@ structure KeyOut (p : Prm) (s : State) (s' : State) : Prop where
   env : Env p s'
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
-  saved : ∀ r ∈ [Reg.ebx, .esi, .edi], s'.gpr r = s.gpr r
+  saved : ∀ r ∈ [Reg.ebx, .ebp, .edi], s'.gpr r = s.gpr r
   frame : Frame [⟨w64 p.W + BitVec.ofNat 64 512, 240⟩, ⟨w64 p.W + BitVec.ofNat 64 768, 512⟩, stk p] s.mem s'.mem
   out : bytesAt s'.mem (w64 p.W + BitVec.ofNat 64 512) (16 * (Spec.Aes.rounds (Spec.GcmSiv.keyLen p.R / 4) + 1)) =
     Spec.Aes.expandKey (bytesAt s.mem (w64 p.W + BitVec.ofNat 64 32) (Spec.GcmSiv.keyLen p.R))
@@ -390,12 +390,12 @@ theorem callKey_ok (v : GcmImpl) {p : Prm} {s : State} (L : Lay p) (E : Env p s)
     (edx : s.gpr .edx = p.W + BitVec.ofNat 32 512) :
     WP isa (callKey v.callees) s (KeyOut p s) := by
   refine WP.seq (WP.of_runBlock ⟨_, by grun [], ?_⟩)
-  have e768 : s.gpr .ebp + BitVec.ofNat 32 768 = p.W + BitVec.ofNat 32 768 := by rw [E.ebp]
+  have e768 : s.gpr .esi + BitVec.ofNat 32 768 = p.W + BitVec.ofNat 32 768 := by rw [E.esi]
   refine WP.seq (WP.mono (Proof.AesGcm.X86.key_call v (kargs L (by gregs [E.esp])
     (E.perm.of_eq (by gmems []) (by gmems [])) (by gregs [eax]) (by gregs [ecx]) (by gregs [edx]) (by gregs [e768])))
     fun s₂ P => ?_)
-  have hbp₂ : s₂.gpr .ebp = p.W + BitVec.ofNat 32 768 := by
-    rw [P.saved _ (by decide)]; gregs [E.ebp]
+  have hbp₂ : s₂.gpr .esi = p.W + BitVec.ofNat 32 768 := by
+    rw [P.saved _ (by decide)]; gregs [E.esi]
   have hsp₂ : s₂.gpr .esp = p.SP := by rw [P.saved _ (by decide)]; gregs [E.esp]
   have f : Frame [⟨w64 p.W + BitVec.ofNat 64 512, 240⟩, ⟨w64 p.W + BitVec.ofNat 64 768, 512⟩, stk p]
       s.mem s₂.mem := by
@@ -431,7 +431,7 @@ theorem callKey_ct (v : GcmImpl) {p : Prm} (L : Lay p) {I : State → Prop}
     (hI : ∀ s, I s → Env p s ∧ s.gpr .eax = p.W + BitVec.ofNat 32 32 ∧
       s.gpr .ecx = BitVec.ofNat 32 (Spec.GcmSiv.keyLen p.R) ∧ s.gpr .edx = p.W + BitVec.ofNat 32 512) :
     CT I (callKey v.callees) := by
-  have call : ∀ s, I s → ∀ s', runBlock isa [.alu .add .ebp (imm scrO)] s = some s' →
+  have call : ∀ s, I s → ∀ s', runBlock isa [.alu .add .esi (imm scrO)] s = some s' →
       KeyCall s' (p.W + BitVec.ofNat 32 32) (p.W + BitVec.ofNat 32 512) (p.W + BitVec.ofNat 32 768)
         (Spec.GcmSiv.keyLen p.R) ∧ s'.gpr .esp = p.SP := by
     intro s hs s' run
@@ -440,17 +440,17 @@ theorem callKey_ct (v : GcmImpl) {p : Prm} (L : Lay p) {I : State → Prop}
     simp (disch := first | decide | omega_arith) only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
       imm, scrO, Option.bind_some, Option.some.injEq] at e
     subst e
-    have e768 : s.gpr .ebp + BitVec.ofNat 32 768 = p.W + BitVec.ofNat 32 768 := by rw [E.ebp]
+    have e768 : s.gpr .esi + BitVec.ofNat 32 768 = p.W + BitVec.ofNat 32 768 := by rw [E.esi]
     exact ⟨kargs L (by gregs [E.esp]) (E.perm.of_eq (by gmems []) (by gmems [])) (by gregs [eax]) (by gregs [ecx])
       (by gregs [edx]) (by gregs [e768]), by gregs [E.esp]⟩
-  refine CT.seq (J := fun s' => ∃ s, I s ∧ runBlock isa [.alu .add .ebp (imm scrO)] s = some s')
-    (CT.taint [.ebp] (pin_ebp fun s h => (hI s h).1.ebp) (by taint_decide))
+  refine CT.seq (J := fun s' => ∃ s, I s ∧ runBlock isa [.alu .add .esi (imm scrO)] s = some s')
+    (CT.taint [.esi] (pin_esi fun s h => (hI s h).1.esi) (by taint_decide))
     (fun s hs => WP.of_runBlock ⟨_, by grun [], s, hs, by grun []⟩) ?_
-  refine CT.seq (J := fun s => s.gpr .ebp = p.W + BitVec.ofNat 32 768)
+  refine CT.seq (J := fun s => s.gpr .esi = p.W + BitVec.ofNat 32 768)
     (Proof.AesGcm.X86.key_ct v (E := p.SP) fun s ⟨s₀, h₀, run⟩ => call s₀ h₀ s run)
     (fun s ⟨s₀, h₀, run⟩ => WP.mono (Proof.AesGcm.X86.key_call v (call s₀ h₀ s run).1) fun s₁ g => by
-      rw [g.saved .ebp (by decide), (call s₀ h₀ s run).1.ebp]) ?_
-  exact CT.taint [.ebp] (pin_ebp fun _ h => h) (by taint_decide)
+      rw [g.saved .esi (by decide), (call s₀ h₀ s run).1.esi]) ?_
+  exact CT.taint [.esi] (pin_esi fun _ h => h) (by taint_decide)
 
 end VG.Proof.AesGcmSiv.X86
 
@@ -518,7 +518,7 @@ theorem derArgs_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {i : Nat}
     ∃ t₁ : State, runBlock isa deriveBlock t = some t₁ ∧ t₁.mem = derMem t.mem (w64 p.W) (w64 p.N) i ∧
       t₁.gpr .eax = p.K ∧ t₁.gpr .ecx = BitVec.ofNat 32 p.R ∧ t₁.gpr .edx = p.W + BitVec.ofNat 32 112 ∧
       t₁.gpr .ebx = p.W + BitVec.ofNat 32 224 ∧ t₁.gpr .edi = BitVec.ofNat 32 1 ∧
-      t₁.gpr .ebp = p.W ∧ t₁.gpr .esp = p.SP ∧ t₁.gpr .esi = t.gpr .esi ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
+      t₁.gpr .esi = p.W ∧ t₁.gpr .esp = p.SP ∧ t₁.gpr .ebp = t.gpr .ebp ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
   have S := E.slots
   obtain n₀ := E.perm.nR (d := 0) (k := 4) (by decide)
   obtain n₄ := E.perm.nR (d := 4) (k := 4) (by decide)
@@ -533,15 +533,15 @@ theorem derArgs_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {i : Nat}
   have hK := S.ctx
   have hR := S.rounds
   simp only [slotv_eq, nonceO, ctxO, roundsO, iO] at hN hK hR hi
-  refine ⟨_, by simp only [deriveBlock, zero4]; grun [E.ebp, L.aW, L.aN, E.perm.wW, E.perm.wR, hN, n₀, n₄, n₈],
+  refine ⟨_, by simp only [deriveBlock, zero4]; grun [E.esi, L.aW, L.aN, E.perm.wW, E.perm.wR, hN, n₀, n₄, n₈],
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · gmems [hi, BitVec.add_zero, hz, derMem]
   · gregs [hK]
   · gregs [hR]
-  · gregs [E.ebp]
-  · gregs [E.ebp]
+  · gregs [E.esi]
+  · gregs [E.esi]
   · gregs []
-  · gregs [E.ebp]
+  · gregs [E.esi]
   · gregs [E.esp]
   · gregs []
   all_goals rfl
@@ -589,8 +589,8 @@ def postMem (m : Mem) (W : Addr) (i : Nat) : Mem :=
 theorem derPost_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {i : Nat} (hi : i < p.R / 2 - 1)
     (hix : slotv t.mem p.W iO = BitVec.ofNat 32 i) :
     ∃ t' : State, runBlock isa derivePost t = some t' ∧ t'.mem = postMem t.mem (w64 p.W) i ∧
-      t'.zf = some (decide (i + 1 = p.R / 2 - 1)) ∧ t'.gpr .ebp = p.W ∧ t'.gpr .esp = p.SP ∧
-      t'.gpr .esi = t.gpr .esi ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
+      t'.zf = some (decide (i + 1 = p.R / 2 - 1)) ∧ t'.gpr .esi = p.W ∧ t'.gpr .esp = p.SP ∧
+      t'.gpr .ebp = t.gpr .ebp ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
   have hR := L.rounds
   have S := E.slots
   have hRs := S.rounds
@@ -613,14 +613,14 @@ theorem derPost_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {i : Nat} (hi
       t.mem.readW (w64 p.W + BitVec.ofNat 64 148) 32 := fun v => by
     rw [readW_writeW_off _ _ _ (by decide) (by decide) (by decide), readW_writeW_off _ _ _ (by omega_arith) (by decide) (by omega_arith),
       readW_writeW_off _ _ _ (by omega_arith) (by decide) (by omega_arith)]
-  refine ⟨_, by simp only [derivePost]; grun [E.ebp, L.aW, E.perm.wW, E.perm.wR, hix, ea₀, ea₁, wo₀, wo₁, r224, rI, rR,
+  refine ⟨_, by simp only [derivePost]; grun [E.esi, L.aW, E.perm.wW, E.perm.wR, hix, ea₀, ea₁, wo₀, wo₁, r224, rI, rR,
     hRs], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · gmems [hix, ofNat_add32, postMem]
   · gmems [hix, hRs, rR, ofNat_add32]
     rw [ofNat_lsr32 L.R_lt, Nat.pow_one, show BitVec.ofNat 32 (p.R / 2) - BitVec.ofNat 32 1 =
       BitVec.ofNat 32 (p.R / 2 - 1) by rcases hR with h | h <;> rw [h] <;> decide,
       Proof.AesGcm.X86.sub_beq32 (by omega_arith) (by rcases hR with h | h <;> rw [h] <;> decide)]
-  · gregs [E.ebp]
+  · gregs [E.esi]
   · gregs [E.esp]
   · gregs []
   all_goals rfl
@@ -655,7 +655,7 @@ theorem postMem_bytes (m : Mem) (W : Addr) {i : Nat} (hi : i ≤ 5) :
 
 /-- What `derive` writes. -/
 abbrev derR (p : Prm) : List Region :=
-  [⟨w64 p.W + BitVec.ofNat 64 16, 48⟩, ⟨w64 p.W + BitVec.ofNat 64 112, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 176, 8⟩,
+  [⟨w64 p.W + BitVec.ofNat 64 16, 48⟩, ⟨w64 p.W + BitVec.ofNat 64 112, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 176, 12⟩,
     ⟨w64 p.W + BitVec.ofNat 64 224, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 768, 2048⟩, stk p]
 
 theorem inMut_derR (p : Prm) : InMut p (derR p) := by
@@ -675,7 +675,7 @@ structure DInv (p : Prm) (σ : State) (i : Nat) (t : State) : Prop where
   env : Env p t
   ix : slotv t.mem p.W iO = BitVec.ofNat 32 i
   le : i ≤ p.R / 2 - 1
-  esi : t.gpr .esi = σ.gpr .esi
+  ebp : t.gpr .ebp = σ.gpr .ebp
   rd : t.rd = σ.rd
   wr : t.wr = σ.wr
   frame : Frame (derR p) σ.mem t.mem
@@ -693,10 +693,10 @@ theorem derStep_ok (v : GcmImpl) {p : Prm} (L : Lay p) {σ : State} {i : Nat} (h
   obtain fm := frame_toMut I.frame (inMut_derR p)
   obtain eN : bytesAt t.mem (w64 p.N) 12 = bytesAt σ.mem (w64 p.N) 12 := nonce_mut L fm
   obtain eK := ciph_mut L fm
-  obtain ⟨t₁, run₁, hm₁, eax, ecx, edx, ebx, edi, ebp₁, esp₁, esi₁, rd₁, wr₁⟩ := derArgs_ok L I.env I.ix
+  obtain ⟨t₁, run₁, hm₁, eax, ecx, edx, ebx, edi, esi₁, esp₁, ebp₁, rd₁, wr₁⟩ := derArgs_ok L I.env I.ix
   obtain f₁ : Frame [⟨w64 p.W + BitVec.ofNat 64 112, 16⟩, ⟨w64 p.W + BitVec.ofNat 64 224, 16⟩] t.mem t₁.mem := by
     rw [hm₁]; exact derMem_frame _ _ _ _
-  obtain E₁ : Env p t₁ := I.env.mut L ebp₁ esp₁ rd₁ wr₁ (frame_toMut f₁ fun r hr => by
+  obtain E₁ : Env p t₁ := I.env.mut L esi₁ esp₁ rd₁ wr₁ (frame_toMut f₁ fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact inMut_w p (.inl (by decide))
@@ -732,10 +732,10 @@ theorem derStep_ok (v : GcmImpl) {p : Prm} (L : Lay p) {σ : State} {i : Nat} (h
   have fc := P.frame
   have hout := P.out
   rw [L.aW (show 224 < 2816 by decide)] at fc hout
-  obtain ⟨t₃, run₃, hm₃, z₃, ebp₃, esp₃, esi₃, rd₃, wr₃⟩ := derPost_ok L E₂ hi hix₂
+  obtain ⟨t₃, run₃, hm₃, z₃, esi₃, esp₃, ebp₃, rd₃, wr₃⟩ := derPost_ok L E₂ hi hix₂
   obtain f₃ : Frame [⟨w64 p.W + BitVec.ofNat 64 (16 + 8 * i), 8⟩, ⟨w64 p.W + BitVec.ofNat 64 180, 4⟩] t₂.mem t₃.mem := by
     rw [hm₃]; exact postMem_frame _ _ _ (by omega_arith)
-  obtain E₃ : Env p t₃ := E₂.mut L ebp₃ esp₃ rd₃ wr₃ (frame_toMut f₃ fun r hr => by
+  obtain E₃ : Env p t₃ := E₂.mut L esi₃ esp₃ rd₃ wr₃ (frame_toMut f₃ fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact inMut_w p (.inl (by omega_arith))
@@ -743,7 +743,7 @@ theorem derStep_ok (v : GcmImpl) {p : Prm} (L : Lay p) {σ : State} {i : Nat} (h
   refine WP.of_runBlock ⟨t₃, run₃, ⟨E₃, ?_, by omega_arith, ?_, ?_, ?_, ?_, ?_⟩, z₃⟩
   · -- The next `i`.
     rw [slotv_eq, hm₃, postMem, Mem.readW_writeW_self32]
-  · rw [esi₃, P.saved _ (by decide), esi₁, I.esi]
+  · rw [ebp₃, P.saved _ (by decide), ebp₁, I.ebp]
   · rw [rd₃, P.rd, rd₁, I.rd]
   · rw [wr₃, P.wr, wr₁, I.wr]
   · -- The frame.
@@ -760,7 +760,7 @@ theorem derStep_ok (v : GcmImpl) {p : Prm} (L : Lay p) {σ : State} {i : Nat} (h
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact ⟨_, List.mem_cons_self, Offset.sub _ (by omega_arith) (by omega_arith)⟩
-      · exact ⟨⟨w64 p.W + BitVec.ofNat 64 176, 8⟩, by simp, Offset.sub _ (by decide) (by decide)⟩
+      · exact ⟨⟨w64 p.W + BitVec.ofNat 64 176, 12⟩, by simp, Offset.sub _ (by decide) (by decide)⟩
   · -- The bytes.
     obtain dW : ∀ {d k : Nat}, d + k ≤ 2816 → 16 + 8 * i ≤ d ∨ d + k ≤ 16 →
         (⟨w64 p.W + BitVec.ofNat 64 16, 8 * i⟩ : Region).Disjoint ⟨w64 p.W + BitVec.ofNat 64 d, k⟩ :=
@@ -810,16 +810,16 @@ theorem derStep_ok (v : GcmImpl) {p : Prm} (L : Lay p) {σ : State} {i : Nat} (h
 
 /-- The start of `derive`: `i = 0`. -/
 theorem derive0_ok {p : Prm} (L : Lay p) {σ : State} (E : Env p σ) :
-    ∃ t₀, runBlock isa [.mov .eax (imm 0), .store (at_ .ebp iO) .eax] σ = some t₀ ∧ DInv p σ 0 t₀ := by
-  refine ⟨_, by grun [E.ebp, L.aW, E.perm.wW], ?_⟩
+    ∃ t₀, runBlock isa [.mov .eax (imm 0), .store (at_ .esi iO) .eax] σ = some t₀ ∧ DInv p σ 0 t₀ := by
+  refine ⟨_, by grun [E.esi, L.aW, E.perm.wW], ?_⟩
   obtain f : Frame [⟨w64 p.W + BitVec.ofNat 64 180, 4⟩] σ.mem
       (σ.mem.writeW (w64 p.W + BitVec.ofNat 64 180) (BitVec.ofNat 32 0)) :=
     (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
   obtain f' : Frame (derR p) σ.mem (σ.mem.writeW (w64 p.W + BitVec.ofNat 64 180) (BitVec.ofNat 32 0)) :=
     f.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨⟨w64 p.W + BitVec.ofNat 64 176, 8⟩, by simp, Offset.sub _ (by decide) (by decide)⟩
-  refine ⟨E.mut L (by gregs [E.ebp]) (by gregs [E.esp]) (by gmems []) (by gmems [])
+      exact ⟨⟨w64 p.W + BitVec.ofNat 64 176, 12⟩, by simp, Offset.sub _ (by decide) (by decide)⟩
+  refine ⟨E.mut L (by gregs [E.esi]) (by gregs [E.esp]) (by gmems []) (by gmems [])
       (by gmems []; exact frame_toMut f' (inMut_derR p)),
     by gmems [slotv_eq], Nat.zero_le _, by gregs [], by gmems [], by gmems [], by gmems []; exact f', ?_⟩
   simp [GcmSiv.halves, bytesAt]

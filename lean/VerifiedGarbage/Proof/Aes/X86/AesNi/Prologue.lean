@@ -72,33 +72,25 @@ theorem saveHead_ok {to : Bool} (s₀ : State) (hp : GPre to s₀ B) :
 
 
 structure Loaded (B : Nat) (s₀ s : State) : Prop extends Setup B s₀ s where
-  eax : s.gpr .eax = schP s₀
+  eax : s.gpr .eax = scrP s₀
   ecx : s.gpr .ecx = arg s₀ 1
   edx : s.gpr .edx = ctrP s₀
   esi : s.gpr .esi = datP s₀
   edi : s.gpr .edi = arg s₀ 4
-  ebp : s.gpr .ebp = scrP s₀
+  ebp : s.gpr .ebp = s₀.gpr .ebp
 
 def loadArgs : List Instr :=
-  [.mov .ebp (.reg .eax), .mov .eax (.mem (argOp 0)), .mov .ecx (.mem (argOp 1)),
-   .mov .edx (.mem (argOp 2)), .mov .esi (.mem (argOp 3)), .mov .edi (.mem (argOp 4))]
+  [.mov .ecx (.mem (argOp 1)), .mov .edx (.mem (argOp 2)), .mov .esi (.mem (argOp 3)),
+   .mov .edi (.mem (argOp 4))]
 
 theorem loadArgs_ok {to : Bool} {s₀ s : State} (hp : GPre to s₀ B) (hs : Setup B s₀ s)
-    (hb : s.gpr .eax = scrP s₀) :
+    (hb : s.gpr .eax = scrP s₀) (hbp : s.gpr .ebp = s₀.gpr .ebp) :
     WP isa (.block loadArgs) s fun s' => Loaded B s₀ s' ∧ s'.mem = s.mem := by
   unfold loadArgs
   rw [WP.block_cons_iff]
-  let s₁ := s.setReg .ebp (s.gpr .eax)
-  refine ⟨s₁, rfl, ?_⟩
-  have hs₁ := hs.setReg .ebp (s.gpr .eax) (by decide)
-  rw [WP.block_cons_iff]
-  let s₂ := s₁.setReg .eax (arg s₀ 0)
-  refine ⟨s₂, arg_exec hp hs₁ (i := 0) (.inl (by decide)) .eax, ?_⟩
-  have hs₂ := hs₁.setReg .eax (arg s₀ 0) (by decide)
-  rw [WP.block_cons_iff]
-  let s₃ := s₂.setReg .ecx (arg s₀ 1)
-  refine ⟨s₃, arg_exec hp hs₂ (i := 1) (.inl (by decide)) .ecx, ?_⟩
-  have hs₃ := hs₂.setReg .ecx (arg s₀ 1) (by decide)
+  let s₃ := s.setReg .ecx (arg s₀ 1)
+  refine ⟨s₃, arg_exec hp hs (i := 1) (.inl (by decide)) .ecx, ?_⟩
+  have hs₃ := hs.setReg .ecx (arg s₀ 1) (by decide)
   rw [WP.block_cons_iff]
   let s₄ := s₃.setReg .edx (arg s₀ 2)
   refine ⟨s₄, arg_exec hp hs₃ (i := 2) (.inl (by decide)) .edx, ?_⟩
@@ -112,9 +104,10 @@ theorem loadArgs_ok {to : Bool} {s₀ s : State} (hp : GPre to s₀ B) (hs : Set
   refine ⟨s₆, arg_exec hp hs₅ (i := 4) (.inl (by decide)) .edi, ?_⟩
   refine WP.block_nil ⟨⟨hs₅.setReg .edi (arg s₀ 4) (by decide), ?_, ?_, ?_, ?_, ?_, ?_⟩, rfl⟩
   all_goals
-    dsimp only [s₆, s₅, s₄, s₃, s₂, s₁]
+    dsimp only [s₆, s₅, s₄, s₃]
     simp only [reduceCtorEq, ↓reduceIte, gpr_setReg]
-  exact hb
+  · exact hb
+  · exact hbp
 
 
 theorem Saved.writePrefix {to : Bool} {s₀ : State} {m : Mem} (hp : GPre to s₀ B) (h : Saved s₀ m)
@@ -125,7 +118,7 @@ theorem Saved.writePrefix {to : Bool} {s₀ : State} {m : Mem} (hp : GPre to s�
 def counterSetup : List Instr :=
   [.mov .ebx (.mem (at_ .edx 12)), .bswap .ebx,
    .movdquLoad .xmm7 (at_ .edx 0), .xop (.shift .pslldq .xmm7 4),
-   .xop (.shift .psrldq .xmm7 4), .movdquStore (at_ .ebp 16) .xmm7,
+   .xop (.shift .psrldq .xmm7 4), .movdquStore (at_ .eax 16) .xmm7,
    .alu .cmp .edi (.imm 6)]
 
 theorem counterSetup_ok {to : Bool} {s₀ s : State} (hp : GPre to s₀ B) (hs : Loaded B s₀ s)
@@ -151,9 +144,9 @@ theorem counterSetup_ok {to : Bool} {s₀ s : State} (hp : GPre to s₀ B) (hs :
     exec, readSrc, State.load32, State.load128, State.store128, XOp.exec, execAlu,
     State.ea, at_, gpr_setReg, gpr_setXmm, xmm_setReg, xmm_setXmm,
     mem_setReg, mem_setXmm, rd_setReg, wr_setReg, wr_setXmm,
-    ite_true, ite_false, hs.edx, hs.ebp, hc0, hc12, hb16,
+    ite_true, ite_false, hs.edx, hs.eax, hc0, hc12, hb16,
     Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_⟩
     · simp (config := {decide := true}) only [gpr_arithFlags, gpr_setReg, ite_false]; exact hs.esp
     · simp only [rd_arithFlags, rd_setXmm, rd_setReg]; exact hs.rd
@@ -161,7 +154,6 @@ theorem counterSetup_ok {to : Bool} {s₀ s : State} (hp : GPre to s₀ B) (hs :
     · change Frame [scrR s₀ B] s₀.mem (s.mem.writeW (addr (scrP s₀) 16)
         (XShiftOp.eval .psrldq (XShiftOp.eval .pslldq (s.mem.readW (addr (ctrP s₀) 0) 128) 4) 4))
       exact hs.frame.writeW (List.mem_singleton_self _) _ (scratch_contains hp (by decide))
-  · simp (config := {decide := true}) only [gpr_arithFlags, gpr_setReg, ite_false]; exact hs.eax
   · simp (config := {decide := true}) only [gpr_arithFlags, gpr_setReg, ite_false]; exact hs.ecx
   · simp (config := {decide := true}) only [gpr_arithFlags, gpr_setReg, ite_false]; exact hs.edx
   · simp (config := {decide := true}) only [gpr_arithFlags, gpr_setReg, ite_false]; exact hs.esi
@@ -192,9 +184,9 @@ theorem prologue_eq : Impl.Aes.X86.AesNi.prologue = saveHead ++ loadArgs ++ coun
 theorem prologue_ok {to : Bool} (s₀ : State) (hp : GPre to s₀ B) :
     WP isa (.block Impl.Aes.X86.AesNi.prologue) s₀ (Start B s₀) := by
   rw [prologue_eq, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (saveHead_ok s₀ hp) fun s₁ ⟨h₁, ptr₁, _, mem₁⟩ => ?_
+  refine WP.mono (saveHead_ok s₀ hp) fun s₁ ⟨h₁, ptr₁, g₁, mem₁⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (loadArgs_ok hp h₁ ptr₁) fun s₂ ⟨h₂, mem₂⟩ => ?_
+  refine WP.mono (loadArgs_ok hp h₁ ptr₁ (g₁ _ (by decide))) fun s₂ ⟨h₂, mem₂⟩ => ?_
   apply counterSetup_ok hp h₂
   rw [mem₂, mem₁]; exact saveMem_saved _ hp
 

@@ -38,7 +38,7 @@ The working space's words are those of `vg_inv6_ifma`: the modulus at `mo`,
 the input at `x`, the constant `2^19 R² mod m` at `st`, `-1/m mod 2^64` at
 `minv`, and the result at `out`. The scratch is the working area,
 `FRAME` bytes at `fb` in the working space: `rdi` points at it from the
-start to the end, so the code uses no stack.
+start to the end, so the code uses no stack but for its calls (`codeC`).
 -/
 
 @[expose] public section
@@ -333,6 +333,15 @@ def pass : List Instr :=
   let (g2, r3) := group 25 25 r2 side2
   g1 ++ h ++ g2 ++ boundary r3
 
+/-- A pass's first group, which updates the lanes beside its steps: it is the lanes' shape's (`Cfg.L`, `Cfg.gap`). -/
+def passHead : List Instr := (group 26 26 Rot.init (side1 C)).1
+
+/-- The rest of a pass, the same for every shape: the registers the first group ends with do not depend on it. -/
+def passTail : List Instr :=
+  let (h, r2) := handover (group 26 26 Rot.init (side1 {})).2
+  let (g2, r3) := group 25 25 r2 side2
+  h ++ g2 ++ boundary r3
+
 /-! ## The start -/
 
 /-- Limb `j` (52 bits) of the words at `src i` (`n` words; the top limb not
@@ -529,5 +538,12 @@ def cntDec : List Instr := [.kmovwR .rax .k3, .alu .sub .rax (.imm 1), .kmovwK .
 /-- The inversion. -/
 def code : Prog isa :=
   .seq (.block (start C ++ cntInit C)) (.seq (.loop (.block (pass C ++ cntDec)) .ne) (.block (finish C)))
+
+/-- The inversion as its code is emitted: the rest of a pass (`passTail`) a function of its own, which the inversions
+of six and of nine words share. -/
+def codeC : Prog isa :=
+  .seq (.block (start C ++ cntInit C))
+    (.seq (.loop (.seq (.block (passHead C)) (.seq (.call "vg_inv_ifma_pass" (.block passTail)) (.block cntDec))) .ne)
+      (.block (finish C)))
 
 end VG.Impl.Weierstrass.X86_64.Inv52

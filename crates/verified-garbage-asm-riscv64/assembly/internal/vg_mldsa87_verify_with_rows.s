@@ -22,6 +22,7 @@ vg_mldsa87_verify_with_rows:
 	addi s8, a2, 0
 	addi s11, a3, 0
 	addi s4, zero, 1
+	addi s5, a0, 0
 	addi t2, zero, 0
 	sltu t0, t2, a5
 	sub t0, t2, t0
@@ -509,137 +510,110 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 4
 	addi a2, a2, -1
 	bnez a2, 214b
-	j 27f
-26:
-	lui a0, 0
-	addi a0, a0, 1024
-	add a0, s3, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 2
-	addi a2, a2, -1024
-215:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 215b
-27:
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 9
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	bnez s3, 216f
 	lui a0, 0
 	addi a0, a0, 32
 	add a0, s10, a0
-	lui a1, 6
-	addi a1, a1, 0
+	lui a1, 7
+	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_unpack_t1}
-	lui a0, 6
-	addi a0, a0, 0
+	lui a0, 7
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_ntt}
-	j 217f
-216:
-	lui a0, 0
-	addi a0, a0, 0
-	add a0, s3, a0
-	lui a1, 6
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 0
+	lui s10, 7
+	addi s10, s10, -1024
+	add s10, s11, s10
+	j 27f
+26:
+	lui s10, 0
+	addi s10, s10, 0
+	add s10, s3, s10
+27:
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 0
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 4
 	addi a2, a2, 1024
-218:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 218b
-217:
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 6
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
 	lui a0, 6
 	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 6
 	addi a1, a1, -1024
 	add a1, s11, a1
-	lui a2, 6
+	lui a2, 0
 	addi a2, a2, 0
-	add a2, s11, a2
+	add a2, s10, a2
 	call {vg_mldsa_multiply_ntt}
+	addi s10, s5, 0
 	lui a0, 7
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -662,12 +636,12 @@ vg_mldsa87_verify_with_rows:
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
-	lui a3, 7
-	addi a3, a3, -1024
+	lui a3, 6
+	addi a3, a3, 0
 	add a3, s11, a3
 	call {vg_mldsa_use_hint}
-	lui a0, 7
-	addi a0, a0, -1024
+	lui a0, 6
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 0
 	addi a1, a1, 15
@@ -677,7 +651,7 @@ vg_mldsa87_verify_with_rows:
 	lui a3, 0
 	addi a3, a3, 128
 	call {vg_mldsa_simple_bit_pack}
-	bnez s3, 219f
+	bnez s3, 215f
 	addi t0, zero, 0
 	sb t0, 952(s11)
 	addi t0, zero, 1
@@ -698,6 +672,126 @@ vg_mldsa87_verify_with_rows:
 	addi t2, zero, 0
 	sub t2, t2, a0
 	lui a1, 7
+	addi a1, a1, 0
+	add a1, s11, a1
+	addi a2, zero, 256
+217:
+	lwu a3, 0(a1)
+	and a3, a3, t2
+	sw a3, 0(a1)
+	addi a1, a1, 4
+	addi a2, a2, -1
+	bnez a2, 217b
+	addi t0, zero, 1
+	sb t0, 952(s11)
+	addi t0, zero, 1
+	sb t0, 953(s11)
+	lui a0, 0
+	addi a0, a0, 920
+	add a0, s11, a0
+	lui a1, 7
+	addi a1, a1, 1024
+	add a1, s11, a1
+	lui a2, 1
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_rej_ntt_poly}
+	slli a0, a0, 32
+	srli a0, a0, 32
+	and s4, s4, a0
+	addi t2, zero, 0
+	sub t2, t2, a0
+	lui a1, 7
+	addi a1, a1, 1024
+	add a1, s11, a1
+	addi a2, zero, 256
+218:
+	lwu a3, 0(a1)
+	and a3, a3, t2
+	sw a3, 0(a1)
+	addi a1, a1, 4
+	addi a2, a2, -1
+	bnez a2, 218b
+	addi t0, zero, 2
+	sb t0, 952(s11)
+	addi t0, zero, 1
+	sb t0, 953(s11)
+	lui a0, 0
+	addi a0, a0, 920
+	add a0, s11, a0
+	lui a1, 8
+	addi a1, a1, -2048
+	add a1, s11, a1
+	lui a2, 1
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_rej_ntt_poly}
+	slli a0, a0, 32
+	srli a0, a0, 32
+	and s4, s4, a0
+	addi t2, zero, 0
+	sub t2, t2, a0
+	lui a1, 8
+	addi a1, a1, -2048
+	add a1, s11, a1
+	addi a2, zero, 256
+219:
+	lwu a3, 0(a1)
+	and a3, a3, t2
+	sw a3, 0(a1)
+	addi a1, a1, 4
+	addi a2, a2, -1
+	bnez a2, 219b
+	addi t0, zero, 3
+	sb t0, 952(s11)
+	addi t0, zero, 1
+	sb t0, 953(s11)
+	lui a0, 0
+	addi a0, a0, 920
+	add a0, s11, a0
+	lui a1, 8
+	addi a1, a1, -1024
+	add a1, s11, a1
+	lui a2, 1
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_rej_ntt_poly}
+	slli a0, a0, 32
+	srli a0, a0, 32
+	and s4, s4, a0
+	addi t2, zero, 0
+	sub t2, t2, a0
+	lui a1, 8
+	addi a1, a1, -1024
+	add a1, s11, a1
+	addi a2, zero, 256
+220:
+	lwu a3, 0(a1)
+	and a3, a3, t2
+	sw a3, 0(a1)
+	addi a1, a1, 4
+	addi a2, a2, -1
+	bnez a2, 220b
+	addi t0, zero, 4
+	sb t0, 952(s11)
+	addi t0, zero, 1
+	sb t0, 953(s11)
+	lui a0, 0
+	addi a0, a0, 920
+	add a0, s11, a0
+	lui a1, 8
+	addi a1, a1, 0
+	add a1, s11, a1
+	lui a2, 1
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_rej_ntt_poly}
+	slli a0, a0, 32
+	srli a0, a0, 32
+	and s4, s4, a0
+	addi t2, zero, 0
+	sub t2, t2, a0
+	lui a1, 8
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
@@ -708,14 +802,14 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 4
 	addi a2, a2, -1
 	bnez a2, 221b
-	addi t0, zero, 1
+	addi t0, zero, 5
 	sb t0, 952(s11)
 	addi t0, zero, 1
 	sb t0, 953(s11)
 	lui a0, 0
 	addi a0, a0, 920
 	add a0, s11, a0
-	lui a1, 7
+	lui a1, 8
 	addi a1, a1, 1024
 	add a1, s11, a1
 	lui a2, 1
@@ -727,7 +821,7 @@ vg_mldsa87_verify_with_rows:
 	and s4, s4, a0
 	addi t2, zero, 0
 	sub t2, t2, a0
-	lui a1, 7
+	lui a1, 8
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
@@ -738,14 +832,14 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 4
 	addi a2, a2, -1
 	bnez a2, 222b
-	addi t0, zero, 2
+	addi t0, zero, 6
 	sb t0, 952(s11)
 	addi t0, zero, 1
 	sb t0, 953(s11)
 	lui a0, 0
 	addi a0, a0, 920
 	add a0, s11, a0
-	lui a1, 8
+	lui a1, 9
 	addi a1, a1, -2048
 	add a1, s11, a1
 	lui a2, 1
@@ -757,7 +851,7 @@ vg_mldsa87_verify_with_rows:
 	and s4, s4, a0
 	addi t2, zero, 0
 	sub t2, t2, a0
-	lui a1, 8
+	lui a1, 9
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
@@ -768,257 +862,110 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 4
 	addi a2, a2, -1
 	bnez a2, 223b
-	addi t0, zero, 3
-	sb t0, 952(s11)
-	addi t0, zero, 1
-	sb t0, 953(s11)
-	lui a0, 0
-	addi a0, a0, 920
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -1024
-	add a1, s11, a1
-	lui a2, 1
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_rej_ntt_poly}
-	slli a0, a0, 32
-	srli a0, a0, 32
-	and s4, s4, a0
-	addi t2, zero, 0
-	sub t2, t2, a0
-	lui a1, 8
-	addi a1, a1, -1024
-	add a1, s11, a1
-	addi a2, zero, 256
-224:
-	lwu a3, 0(a1)
-	and a3, a3, t2
-	sw a3, 0(a1)
-	addi a1, a1, 4
-	addi a2, a2, -1
-	bnez a2, 224b
-	addi t0, zero, 4
-	sb t0, 952(s11)
-	addi t0, zero, 1
-	sb t0, 953(s11)
-	lui a0, 0
-	addi a0, a0, 920
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 1
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_rej_ntt_poly}
-	slli a0, a0, 32
-	srli a0, a0, 32
-	and s4, s4, a0
-	addi t2, zero, 0
-	sub t2, t2, a0
-	lui a1, 8
-	addi a1, a1, 0
-	add a1, s11, a1
-	addi a2, zero, 256
-225:
-	lwu a3, 0(a1)
-	and a3, a3, t2
-	sw a3, 0(a1)
-	addi a1, a1, 4
-	addi a2, a2, -1
-	bnez a2, 225b
-	addi t0, zero, 5
-	sb t0, 952(s11)
-	addi t0, zero, 1
-	sb t0, 953(s11)
-	lui a0, 0
-	addi a0, a0, 920
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 1
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_rej_ntt_poly}
-	slli a0, a0, 32
-	srli a0, a0, 32
-	and s4, s4, a0
-	addi t2, zero, 0
-	sub t2, t2, a0
-	lui a1, 8
-	addi a1, a1, 1024
-	add a1, s11, a1
-	addi a2, zero, 256
-226:
-	lwu a3, 0(a1)
-	and a3, a3, t2
-	sw a3, 0(a1)
-	addi a1, a1, 4
-	addi a2, a2, -1
-	bnez a2, 226b
-	addi t0, zero, 6
-	sb t0, 952(s11)
-	addi t0, zero, 1
-	sb t0, 953(s11)
-	lui a0, 0
-	addi a0, a0, 920
-	add a0, s11, a0
-	lui a1, 9
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 1
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_rej_ntt_poly}
-	slli a0, a0, 32
-	srli a0, a0, 32
-	and s4, s4, a0
-	addi t2, zero, 0
-	sub t2, t2, a0
-	lui a1, 9
-	addi a1, a1, -2048
-	add a1, s11, a1
-	addi a2, zero, 256
-227:
-	lwu a3, 0(a1)
-	and a3, a3, t2
-	sw a3, 0(a1)
-	addi a1, a1, 4
-	addi a2, a2, -1
-	bnez a2, 227b
-	j 220f
-219:
-	lui a0, 2
-	addi a0, a0, 1024
-	add a0, s3, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 2
-	addi a2, a2, -1024
-228:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 228b
-220:
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 9
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	bnez s3, 229f
 	lui a0, 0
 	addi a0, a0, 352
 	add a0, s10, a0
-	lui a1, 6
-	addi a1, a1, 0
+	lui a1, 7
+	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_unpack_t1}
-	lui a0, 6
-	addi a0, a0, 0
+	lui a0, 7
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_ntt}
-	j 230f
-229:
-	lui a0, 2
-	addi a0, a0, 0
-	add a0, s3, a0
-	lui a1, 6
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 0
+	lui s10, 7
+	addi s10, s10, -1024
+	add s10, s11, s10
+	j 216f
+215:
+	lui s10, 2
+	addi s10, s10, 0
+	add s10, s3, s10
+216:
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 0
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 4
 	addi a2, a2, 1024
-231:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 231b
-230:
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 6
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
 	lui a0, 6
 	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 6
 	addi a1, a1, -1024
 	add a1, s11, a1
-	lui a2, 6
+	lui a2, 0
 	addi a2, a2, 0
-	add a2, s11, a2
+	add a2, s10, a2
 	call {vg_mldsa_multiply_ntt}
+	addi s10, s5, 0
 	lui a0, 7
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -1041,12 +988,12 @@ vg_mldsa87_verify_with_rows:
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
-	lui a3, 7
-	addi a3, a3, -1024
+	lui a3, 6
+	addi a3, a3, 0
 	add a3, s11, a3
 	call {vg_mldsa_use_hint}
-	lui a0, 7
-	addi a0, a0, -1024
+	lui a0, 6
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 0
 	addi a1, a1, 15
@@ -1056,7 +1003,7 @@ vg_mldsa87_verify_with_rows:
 	lui a3, 0
 	addi a3, a3, 128
 	call {vg_mldsa_simple_bit_pack}
-	bnez s3, 232f
+	bnez s3, 224f
 	addi t0, zero, 0
 	sb t0, 952(s11)
 	addi t0, zero, 2
@@ -1080,13 +1027,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
-234:
+226:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 234b
+	bnez a2, 226b
 	addi t0, zero, 1
 	sb t0, 952(s11)
 	addi t0, zero, 2
@@ -1110,13 +1057,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
-235:
+227:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 235b
+	bnez a2, 227b
 	addi t0, zero, 2
 	sb t0, 952(s11)
 	addi t0, zero, 2
@@ -1140,13 +1087,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
-236:
+228:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 236b
+	bnez a2, 228b
 	addi t0, zero, 3
 	sb t0, 952(s11)
 	addi t0, zero, 2
@@ -1170,13 +1117,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -1024
 	add a1, s11, a1
 	addi a2, zero, 256
-237:
+229:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 237b
+	bnez a2, 229b
 	addi t0, zero, 4
 	sb t0, 952(s11)
 	addi t0, zero, 2
@@ -1200,13 +1147,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
-238:
+230:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 238b
+	bnez a2, 230b
 	addi t0, zero, 5
 	sb t0, 952(s11)
 	addi t0, zero, 2
@@ -1230,13 +1177,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
-239:
+231:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 239b
+	bnez a2, 231b
 	addi t0, zero, 6
 	sb t0, 952(s11)
 	addi t0, zero, 2
@@ -1260,144 +1207,117 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
-240:
+232:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 240b
-	j 233f
-232:
-	lui a0, 4
-	addi a0, a0, 1024
-	add a0, s3, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 2
-	addi a2, a2, -1024
-241:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 241b
-233:
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 9
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	bnez s3, 242f
+	bnez a2, 232b
 	lui a0, 0
 	addi a0, a0, 672
 	add a0, s10, a0
-	lui a1, 6
-	addi a1, a1, 0
+	lui a1, 7
+	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_unpack_t1}
-	lui a0, 6
-	addi a0, a0, 0
+	lui a0, 7
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_ntt}
-	j 243f
-242:
-	lui a0, 4
-	addi a0, a0, 0
-	add a0, s3, a0
-	lui a1, 6
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 0
+	lui s10, 7
+	addi s10, s10, -1024
+	add s10, s11, s10
+	j 225f
+224:
+	lui s10, 4
+	addi s10, s10, 0
+	add s10, s3, s10
+225:
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 0
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 4
 	addi a2, a2, 1024
-244:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 244b
-243:
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 6
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
 	lui a0, 6
 	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 6
 	addi a1, a1, -1024
 	add a1, s11, a1
-	lui a2, 6
+	lui a2, 0
 	addi a2, a2, 0
-	add a2, s11, a2
+	add a2, s10, a2
 	call {vg_mldsa_multiply_ntt}
+	addi s10, s5, 0
 	lui a0, 7
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -1420,12 +1340,12 @@ vg_mldsa87_verify_with_rows:
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
-	lui a3, 7
-	addi a3, a3, -1024
+	lui a3, 6
+	addi a3, a3, 0
 	add a3, s11, a3
 	call {vg_mldsa_use_hint}
-	lui a0, 7
-	addi a0, a0, -1024
+	lui a0, 6
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 0
 	addi a1, a1, 15
@@ -1435,7 +1355,7 @@ vg_mldsa87_verify_with_rows:
 	lui a3, 0
 	addi a3, a3, 128
 	call {vg_mldsa_simple_bit_pack}
-	bnez s3, 245f
+	bnez s3, 233f
 	addi t0, zero, 0
 	sb t0, 952(s11)
 	addi t0, zero, 3
@@ -1459,13 +1379,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
-247:
+235:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 247b
+	bnez a2, 235b
 	addi t0, zero, 1
 	sb t0, 952(s11)
 	addi t0, zero, 3
@@ -1489,13 +1409,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
-248:
+236:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 248b
+	bnez a2, 236b
 	addi t0, zero, 2
 	sb t0, 952(s11)
 	addi t0, zero, 3
@@ -1519,13 +1439,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
-249:
+237:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 249b
+	bnez a2, 237b
 	addi t0, zero, 3
 	sb t0, 952(s11)
 	addi t0, zero, 3
@@ -1549,13 +1469,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -1024
 	add a1, s11, a1
 	addi a2, zero, 256
-250:
+238:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 250b
+	bnez a2, 238b
 	addi t0, zero, 4
 	sb t0, 952(s11)
 	addi t0, zero, 3
@@ -1579,13 +1499,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
-251:
+239:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 251b
+	bnez a2, 239b
 	addi t0, zero, 5
 	sb t0, 952(s11)
 	addi t0, zero, 3
@@ -1609,13 +1529,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
-252:
+240:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 252b
+	bnez a2, 240b
 	addi t0, zero, 6
 	sb t0, 952(s11)
 	addi t0, zero, 3
@@ -1639,144 +1559,117 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
-253:
+241:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 253b
-	j 246f
-245:
-	lui a0, 6
-	addi a0, a0, 1024
-	add a0, s3, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 2
-	addi a2, a2, -1024
-254:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 254b
-246:
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 9
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	bnez s3, 255f
+	bnez a2, 241b
 	lui a0, 0
 	addi a0, a0, 992
 	add a0, s10, a0
-	lui a1, 6
-	addi a1, a1, 0
+	lui a1, 7
+	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_unpack_t1}
-	lui a0, 6
-	addi a0, a0, 0
+	lui a0, 7
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_ntt}
-	j 256f
-255:
-	lui a0, 6
-	addi a0, a0, 0
-	add a0, s3, a0
-	lui a1, 6
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 0
+	lui s10, 7
+	addi s10, s10, -1024
+	add s10, s11, s10
+	j 234f
+233:
+	lui s10, 6
+	addi s10, s10, 0
+	add s10, s3, s10
+234:
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 0
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 4
 	addi a2, a2, 1024
-257:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 257b
-256:
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 6
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
 	lui a0, 6
 	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 6
 	addi a1, a1, -1024
 	add a1, s11, a1
-	lui a2, 6
+	lui a2, 0
 	addi a2, a2, 0
-	add a2, s11, a2
+	add a2, s10, a2
 	call {vg_mldsa_multiply_ntt}
+	addi s10, s5, 0
 	lui a0, 7
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -1799,12 +1692,12 @@ vg_mldsa87_verify_with_rows:
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
-	lui a3, 7
-	addi a3, a3, -1024
+	lui a3, 6
+	addi a3, a3, 0
 	add a3, s11, a3
 	call {vg_mldsa_use_hint}
-	lui a0, 7
-	addi a0, a0, -1024
+	lui a0, 6
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 0
 	addi a1, a1, 15
@@ -1814,7 +1707,7 @@ vg_mldsa87_verify_with_rows:
 	lui a3, 0
 	addi a3, a3, 128
 	call {vg_mldsa_simple_bit_pack}
-	bnez s3, 258f
+	bnez s3, 242f
 	addi t0, zero, 0
 	sb t0, 952(s11)
 	addi t0, zero, 4
@@ -1838,13 +1731,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
-260:
+244:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 260b
+	bnez a2, 244b
 	addi t0, zero, 1
 	sb t0, 952(s11)
 	addi t0, zero, 4
@@ -1868,13 +1761,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
-261:
+245:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 261b
+	bnez a2, 245b
 	addi t0, zero, 2
 	sb t0, 952(s11)
 	addi t0, zero, 4
@@ -1898,13 +1791,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
-262:
+246:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 262b
+	bnez a2, 246b
 	addi t0, zero, 3
 	sb t0, 952(s11)
 	addi t0, zero, 4
@@ -1928,13 +1821,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -1024
 	add a1, s11, a1
 	addi a2, zero, 256
-263:
+247:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 263b
+	bnez a2, 247b
 	addi t0, zero, 4
 	sb t0, 952(s11)
 	addi t0, zero, 4
@@ -1958,13 +1851,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
-264:
+248:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 264b
+	bnez a2, 248b
 	addi t0, zero, 5
 	sb t0, 952(s11)
 	addi t0, zero, 4
@@ -1988,13 +1881,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
-265:
+249:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 265b
+	bnez a2, 249b
 	addi t0, zero, 6
 	sb t0, 952(s11)
 	addi t0, zero, 4
@@ -2018,144 +1911,117 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
-266:
+250:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 266b
-	j 259f
-258:
-	lui a0, 8
-	addi a0, a0, 1024
-	add a0, s3, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 2
-	addi a2, a2, -1024
-267:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 267b
-259:
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 9
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	bnez s3, 268f
+	bnez a2, 250b
 	lui a0, 0
 	addi a0, a0, 1312
 	add a0, s10, a0
-	lui a1, 6
-	addi a1, a1, 0
+	lui a1, 7
+	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_unpack_t1}
-	lui a0, 6
-	addi a0, a0, 0
+	lui a0, 7
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_ntt}
-	j 269f
-268:
-	lui a0, 8
-	addi a0, a0, 0
-	add a0, s3, a0
-	lui a1, 6
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 0
+	lui s10, 7
+	addi s10, s10, -1024
+	add s10, s11, s10
+	j 243f
+242:
+	lui s10, 8
+	addi s10, s10, 0
+	add s10, s3, s10
+243:
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 0
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 4
 	addi a2, a2, 1024
-270:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 270b
-269:
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 6
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
 	lui a0, 6
 	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 6
 	addi a1, a1, -1024
 	add a1, s11, a1
-	lui a2, 6
+	lui a2, 0
 	addi a2, a2, 0
-	add a2, s11, a2
+	add a2, s10, a2
 	call {vg_mldsa_multiply_ntt}
+	addi s10, s5, 0
 	lui a0, 7
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -2178,12 +2044,12 @@ vg_mldsa87_verify_with_rows:
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
-	lui a3, 7
-	addi a3, a3, -1024
+	lui a3, 6
+	addi a3, a3, 0
 	add a3, s11, a3
 	call {vg_mldsa_use_hint}
-	lui a0, 7
-	addi a0, a0, -1024
+	lui a0, 6
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 0
 	addi a1, a1, 15
@@ -2193,7 +2059,7 @@ vg_mldsa87_verify_with_rows:
 	lui a3, 0
 	addi a3, a3, 128
 	call {vg_mldsa_simple_bit_pack}
-	bnez s3, 271f
+	bnez s3, 251f
 	addi t0, zero, 0
 	sb t0, 952(s11)
 	addi t0, zero, 5
@@ -2217,13 +2083,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
-273:
+253:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 273b
+	bnez a2, 253b
 	addi t0, zero, 1
 	sb t0, 952(s11)
 	addi t0, zero, 5
@@ -2247,13 +2113,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
-274:
+254:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 274b
+	bnez a2, 254b
 	addi t0, zero, 2
 	sb t0, 952(s11)
 	addi t0, zero, 5
@@ -2277,13 +2143,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
-275:
+255:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 275b
+	bnez a2, 255b
 	addi t0, zero, 3
 	sb t0, 952(s11)
 	addi t0, zero, 5
@@ -2307,13 +2173,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -1024
 	add a1, s11, a1
 	addi a2, zero, 256
-276:
+256:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 276b
+	bnez a2, 256b
 	addi t0, zero, 4
 	sb t0, 952(s11)
 	addi t0, zero, 5
@@ -2337,13 +2203,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
-277:
+257:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 277b
+	bnez a2, 257b
 	addi t0, zero, 5
 	sb t0, 952(s11)
 	addi t0, zero, 5
@@ -2367,13 +2233,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
-278:
+258:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 278b
+	bnez a2, 258b
 	addi t0, zero, 6
 	sb t0, 952(s11)
 	addi t0, zero, 5
@@ -2397,144 +2263,117 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
-279:
+259:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 279b
-	j 272f
-271:
-	lui a0, 10
-	addi a0, a0, 1024
-	add a0, s3, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 2
-	addi a2, a2, -1024
-280:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 280b
-272:
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 9
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	bnez s3, 281f
+	bnez a2, 259b
 	lui a0, 0
 	addi a0, a0, 1632
 	add a0, s10, a0
-	lui a1, 6
-	addi a1, a1, 0
+	lui a1, 7
+	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_unpack_t1}
-	lui a0, 6
-	addi a0, a0, 0
+	lui a0, 7
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_ntt}
-	j 282f
-281:
-	lui a0, 10
-	addi a0, a0, 0
-	add a0, s3, a0
-	lui a1, 6
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 0
+	lui s10, 7
+	addi s10, s10, -1024
+	add s10, s11, s10
+	j 252f
+251:
+	lui s10, 10
+	addi s10, s10, 0
+	add s10, s3, s10
+252:
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 0
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 4
 	addi a2, a2, 1024
-283:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 283b
-282:
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 6
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
 	lui a0, 6
 	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 6
 	addi a1, a1, -1024
 	add a1, s11, a1
-	lui a2, 6
+	lui a2, 0
 	addi a2, a2, 0
-	add a2, s11, a2
+	add a2, s10, a2
 	call {vg_mldsa_multiply_ntt}
+	addi s10, s5, 0
 	lui a0, 7
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -2557,12 +2396,12 @@ vg_mldsa87_verify_with_rows:
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
-	lui a3, 7
-	addi a3, a3, -1024
+	lui a3, 6
+	addi a3, a3, 0
 	add a3, s11, a3
 	call {vg_mldsa_use_hint}
-	lui a0, 7
-	addi a0, a0, -1024
+	lui a0, 6
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 0
 	addi a1, a1, 15
@@ -2572,7 +2411,7 @@ vg_mldsa87_verify_with_rows:
 	lui a3, 0
 	addi a3, a3, 128
 	call {vg_mldsa_simple_bit_pack}
-	bnez s3, 284f
+	bnez s3, 260f
 	addi t0, zero, 0
 	sb t0, 952(s11)
 	addi t0, zero, 6
@@ -2596,13 +2435,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
-286:
+262:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 286b
+	bnez a2, 262b
 	addi t0, zero, 1
 	sb t0, 952(s11)
 	addi t0, zero, 6
@@ -2626,13 +2465,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
-287:
+263:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 287b
+	bnez a2, 263b
 	addi t0, zero, 2
 	sb t0, 952(s11)
 	addi t0, zero, 6
@@ -2656,13 +2495,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
-288:
+264:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 288b
+	bnez a2, 264b
 	addi t0, zero, 3
 	sb t0, 952(s11)
 	addi t0, zero, 6
@@ -2686,13 +2525,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -1024
 	add a1, s11, a1
 	addi a2, zero, 256
-289:
+265:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 289b
+	bnez a2, 265b
 	addi t0, zero, 4
 	sb t0, 952(s11)
 	addi t0, zero, 6
@@ -2716,13 +2555,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
-290:
+266:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 290b
+	bnez a2, 266b
 	addi t0, zero, 5
 	sb t0, 952(s11)
 	addi t0, zero, 6
@@ -2746,13 +2585,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
-291:
+267:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 291b
+	bnez a2, 267b
 	addi t0, zero, 6
 	sb t0, 952(s11)
 	addi t0, zero, 6
@@ -2776,144 +2615,117 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
-292:
+268:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 292b
-	j 285f
-284:
-	lui a0, 12
-	addi a0, a0, 1024
-	add a0, s3, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 2
-	addi a2, a2, -1024
-293:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 293b
-285:
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 9
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	bnez s3, 294f
+	bnez a2, 268b
 	lui a0, 0
 	addi a0, a0, 1952
 	add a0, s10, a0
-	lui a1, 6
-	addi a1, a1, 0
+	lui a1, 7
+	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_unpack_t1}
-	lui a0, 6
-	addi a0, a0, 0
+	lui a0, 7
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_ntt}
-	j 295f
-294:
-	lui a0, 12
-	addi a0, a0, 0
-	add a0, s3, a0
-	lui a1, 6
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 0
+	lui s10, 7
+	addi s10, s10, -1024
+	add s10, s11, s10
+	j 261f
+260:
+	lui s10, 12
+	addi s10, s10, 0
+	add s10, s3, s10
+261:
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 0
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 4
 	addi a2, a2, 1024
-296:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 296b
-295:
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 6
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
 	lui a0, 6
 	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 6
 	addi a1, a1, -1024
 	add a1, s11, a1
-	lui a2, 6
+	lui a2, 0
 	addi a2, a2, 0
-	add a2, s11, a2
+	add a2, s10, a2
 	call {vg_mldsa_multiply_ntt}
+	addi s10, s5, 0
 	lui a0, 7
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -2936,12 +2748,12 @@ vg_mldsa87_verify_with_rows:
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
-	lui a3, 7
-	addi a3, a3, -1024
+	lui a3, 6
+	addi a3, a3, 0
 	add a3, s11, a3
 	call {vg_mldsa_use_hint}
-	lui a0, 7
-	addi a0, a0, -1024
+	lui a0, 6
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 0
 	addi a1, a1, 15
@@ -2951,7 +2763,7 @@ vg_mldsa87_verify_with_rows:
 	lui a3, 0
 	addi a3, a3, 128
 	call {vg_mldsa_simple_bit_pack}
-	bnez s3, 297f
+	bnez s3, 269f
 	addi t0, zero, 0
 	sb t0, 952(s11)
 	addi t0, zero, 7
@@ -2975,13 +2787,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
-299:
+271:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 299b
+	bnez a2, 271b
 	addi t0, zero, 1
 	sb t0, 952(s11)
 	addi t0, zero, 7
@@ -3005,13 +2817,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
-2100:
+272:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 2100b
+	bnez a2, 272b
 	addi t0, zero, 2
 	sb t0, 952(s11)
 	addi t0, zero, 7
@@ -3035,13 +2847,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
-2101:
+273:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 2101b
+	bnez a2, 273b
 	addi t0, zero, 3
 	sb t0, 952(s11)
 	addi t0, zero, 7
@@ -3065,13 +2877,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -1024
 	add a1, s11, a1
 	addi a2, zero, 256
-2102:
+274:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 2102b
+	bnez a2, 274b
 	addi t0, zero, 4
 	sb t0, 952(s11)
 	addi t0, zero, 7
@@ -3095,13 +2907,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 0
 	add a1, s11, a1
 	addi a2, zero, 256
-2103:
+275:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 2103b
+	bnez a2, 275b
 	addi t0, zero, 5
 	sb t0, 952(s11)
 	addi t0, zero, 7
@@ -3125,13 +2937,13 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, 1024
 	add a1, s11, a1
 	addi a2, zero, 256
-2104:
+276:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 2104b
+	bnez a2, 276b
 	addi t0, zero, 6
 	sb t0, 952(s11)
 	addi t0, zero, 7
@@ -3155,144 +2967,117 @@ vg_mldsa87_verify_with_rows:
 	addi a1, a1, -2048
 	add a1, s11, a1
 	addi a2, zero, 256
-2105:
+277:
 	lwu a3, 0(a1)
 	and a3, a3, t2
 	sw a3, 0(a1)
 	addi a1, a1, 4
 	addi a2, a2, -1
-	bnez a2, 2105b
-	j 298f
-297:
-	lui a0, 14
-	addi a0, a0, 1024
-	add a0, s3, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 2
-	addi a2, a2, -1024
-2106:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 2106b
-298:
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 7
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 4
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, -1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, -1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 0
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 8
-	addi a1, a1, 1024
-	add a1, s11, a1
-	lui a2, 5
-	addi a2, a2, 1024
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	lui a0, 7
-	addi a0, a0, -2048
-	add a0, s11, a0
-	lui a1, 9
-	addi a1, a1, -2048
-	add a1, s11, a1
-	lui a2, 6
-	addi a2, a2, -2048
-	add a2, s11, a2
-	call {vg_mldsa_multiply_add_ntt}
-	bnez s3, 2107f
+	bnez a2, 277b
 	lui a0, 1
 	addi a0, a0, -1824
 	add a0, s10, a0
-	lui a1, 6
-	addi a1, a1, 0
+	lui a1, 7
+	addi a1, a1, -1024
 	add a1, s11, a1
 	call {vg_mldsa_unpack_t1}
-	lui a0, 6
-	addi a0, a0, 0
+	lui a0, 7
+	addi a0, a0, -1024
 	add a0, s11, a0
 	lui a1, 1
 	addi a1, a1, 0
 	add a1, s11, a1
 	call {vg_mldsa_ntt}
-	j 2108f
-2107:
-	lui a0, 14
-	addi a0, a0, 0
-	add a0, s3, a0
-	lui a1, 6
-	addi a1, a1, 0
-	add a1, s11, a1
-	lui a2, 0
+	lui s10, 7
+	addi s10, s10, -1024
+	add s10, s11, s10
+	j 270f
+269:
+	lui s10, 14
+	addi s10, s10, 0
+	add s10, s3, s10
+270:
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 0
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 4
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 4
 	addi a2, a2, 1024
-2109:
-	lbu a3, 0(a0)
-	sb a3, 0(a1)
-	addi a0, a0, 1
-	addi a1, a1, 1
-	addi a2, a2, -1
-	bnez a2, 2109b
-2108:
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 0
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, -1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 1
+	addi a1, a1, 1024
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 0
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -2048
+	add a1, s10, a1
+	lui a2, 5
+	addi a2, a2, 1024
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
+	lui a0, 7
+	addi a0, a0, -2048
+	add a0, s11, a0
+	lui a1, 2
+	addi a1, a1, -1024
+	add a1, s10, a1
+	lui a2, 6
+	addi a2, a2, -2048
+	add a2, s11, a2
+	call {vg_mldsa_multiply_add_ntt}
 	lui a0, 6
 	addi a0, a0, 1024
 	add a0, s11, a0
 	lui a1, 6
 	addi a1, a1, -1024
 	add a1, s11, a1
-	lui a2, 6
+	lui a2, 0
 	addi a2, a2, 0
-	add a2, s11, a2
+	add a2, s10, a2
 	call {vg_mldsa_multiply_ntt}
+	addi s10, s5, 0
 	lui a0, 7
 	addi a0, a0, -2048
 	add a0, s11, a0
@@ -3315,12 +3100,12 @@ vg_mldsa87_verify_with_rows:
 	add a1, s11, a1
 	lui a2, 64
 	addi a2, a2, -256
-	lui a3, 7
-	addi a3, a3, -1024
+	lui a3, 6
+	addi a3, a3, 0
 	add a3, s11, a3
 	call {vg_mldsa_use_hint}
-	lui a0, 7
-	addi a0, a0, -1024
+	lui a0, 6
+	addi a0, a0, 0
 	add a0, s11, a0
 	lui a1, 0
 	addi a1, a1, 15
@@ -3392,7 +3177,7 @@ vg_mldsa87_verify_with_rows:
 	lui s6, 0
 	addi s6, s6, 64
 	addi t2, zero, 0
-2110:
+278:
 	lbu a2, 0(a0)
 	lbu a3, 0(a1)
 	xor a2, a2, a3
@@ -3400,7 +3185,7 @@ vg_mldsa87_verify_with_rows:
 	addi a0, a0, 1
 	addi a1, a1, 1
 	addi s6, s6, -1
-	bnez s6, 2110b
+	bnez s6, 278b
 	addi t2, t2, -1
 	srli t2, t2, 63
 	and s4, s4, t2

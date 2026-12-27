@@ -115,7 +115,7 @@ theorem checkDomain_scrubbed :
   framed_recorded (d := 3) (.withConsts .abi _) (.withConsts .abi _) (Proof.Ffdh.checkDomain_local _) checkDomain_scrubbed.body
     (recordable_scrubOfC (by lit_decide) (by lit_decide)) (by decide)
     (sat_constsOf [0, 128, 64, 0, 1056] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by unfold Spec.Ffdh.pLenValid Spec.Ffdh.domainLenValid; and_intros <;> decide +kernel))
+      (tablesOk_one VG.Proof.Ffdh.AArch64.Cached.Policy.tableWords_length (by decide)) (by unfold Spec.Ffdh.pLenValid Spec.Ffdh.domainLenValid; and_intros <;> decide +kernel))
 
 /-- `vg_ffdh_exchange`, without frame records. -/
 theorem exchange_scrubbed.body :

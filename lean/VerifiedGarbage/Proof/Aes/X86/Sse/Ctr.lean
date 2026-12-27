@@ -111,8 +111,8 @@ theorem low12 (L : BitVec 128) (x : BitVec 32) {i : Nat} (hi : i < 16) :
 structure WInv (s₀ : State) (B : BitVec 32) (j : Nat) (s : State) : Prop where
   x1 : s.xmm .xmm1 = XShiftOp.eval .psrldq (XShiftOp.eval .pslldq (s₀.mem.readW (addr B 320) 128) (BitVec.ofNat 8 4))
     (BitVec.ofNat 8 4)
-  esi : s.gpr .esi = cnum s₀.mem B
-  other : ∀ r, r ≠ .eax → r ≠ .esi → s.gpr r = s₀.gpr r
+  eax : s.gpr .eax = cnum s₀.mem B
+  other : ∀ r, r ≠ .ecx → r ≠ .eax → s.gpr r = s₀.gpr r
   mem : s.mem = patch s₀.mem (B.setWidth 64) (16 * j) (ctrByte s₀.mem B)
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -123,7 +123,7 @@ theorem ctrBlock_ok {s₀ : State} {B : BitVec 32} (hb : s₀.gpr .edi = B) (hfi
     WP isa (.block (ctrBlock j ++ rest)) s P := by
   refine wp_mov' fun s₁ u₁ x₁ => wp_addi' fun s₂ u₂ x₂ => wp_bswap' fun s₃ u₃ x₃ => wp_movd fun s₄ u₄ => wp_shq fun s₅ u₅ =>
     wp_por fun s₆ u₆ => ?_
-  have g : ∀ r, r ≠ .eax → s₆.gpr r = s.gpr r := fun r hr => by
+  have g : ∀ r, r ≠ .ecx → s₆.gpr r = s.gpr r := fun r hr => by
     rw [u₆.gpr, u₅.gpr, u₄.gpr, u₃.other r hr, u₂.other r hr, u₁.other r hr]
   have hmem : s₆.mem = s.mem := by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
   have hwr : s₆.wr = s.wr := by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
@@ -134,14 +134,14 @@ theorem ctrBlock_ok {s₀ : State} {B : BitVec 32} (hb : s₀.gpr .edi = B) (hfi
   refine h s₇ ⟨?_, ?_, fun r h1 h2 => by rw [u₇.gpr, g r h1, hi.other r h1 h2], ?_, by rw [u₇.rd, hrd, hi.rd],
     by rw [u₇.wr, hwr, hi.wr]⟩
   · rw [x₇, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), x₃, x₂, x₁, hi.x1]
-  · rw [u₇.gpr, g _ (by decide), hi.esi]
+  · rw [u₇.gpr, g _ (by decide), hi.eax]
   · have hx : s₆.xmm .xmm0 = XBinOp.eval .por
         (XShiftOp.eval .pslldq ((0 : BitVec 96) ++ bswap (cnum s₀.mem B + BitVec.ofNat 32 j)) (BitVec.ofNat 8 12))
         (XShiftOp.eval .psrldq (XShiftOp.eval .pslldq (s₀.mem.readW (addr B 320) 128) (BitVec.ofNat 8 4))
           (BitVec.ofNat 8 4)) := by
       have e0 : s₅.xmm .xmm0 = XShiftOp.eval .pslldq
           ((0 : BitVec 96) ++ bswap (cnum s₀.mem B + BitVec.ofNat 32 j)) (BitVec.ofNat 8 12) := by
-        rw [show s₅.xmm .xmm0 = _ from u₅.xmm, show s₄.xmm .xmm0 = _ from u₄.xmm, u₃.gpr, u₂.gpr, u₁.gpr, hi.esi]
+        rw [show s₅.xmm .xmm0 = _ from u₅.xmm, show s₄.xmm .xmm0 = _ from u₄.xmm, u₃.gpr, u₂.gpr, u₁.gpr, hi.eax]
         rfl
       have e1 : s₅.xmm .xmm1 = s.xmm .xmm1 := by
         rw [u₅.other _ (by decide), u₄.other _ (by decide), x₃, x₂, x₁]
@@ -168,13 +168,13 @@ theorem ctrBlocks_ok {s₀ : State} {B : BitVec 32} (hb : s₀.gpr .edi = B) (hf
     (hw : reg32 B 2048 ∈ s₀.wr) {P : State → Prop}
     (h : ∀ s', (∀ i < 128, s'.mem (B.setWidth 64 + BitVec.ofNat 64 i) = ctrByte s₀.mem B i) →
       cnum s'.mem B = cnum s₀.mem B + 8 → Frame [⟨B.setWidth 64, 128⟩, ⟨addr B cNum, 4⟩] s₀.mem s'.mem →
-      (∀ r, r ≠ .eax → r ≠ .esi → s'.gpr r = s₀.gpr r) → s'.rd = s₀.rd → s'.wr = s₀.wr → P s') :
+      (∀ r, r ≠ .ecx → r ≠ .eax → s'.gpr r = s₀.gpr r) → s'.rd = s₀.rd → s'.wr = s₀.wr → P s') :
     WP isa (.block ctrBlocks) s₀ P := by
   have hrd : ∀ o n, 0 < n → o + n ≤ 2048 → InRegions (s₀.rd ++ s₀.wr) (addr B o) n := fun o n h0 ho =>
     ⟨_, List.mem_append_right _ hw, reg_contains hfit ho h0⟩
   rw [show ctrBlocks = .movdquLoad .xmm1 (at_ .edi 320) ::
-    .xop (.shift .pslldq .xmm1 (BitVec.ofNat 8 4)) :: .xop (.shift .psrldq .xmm1 (BitVec.ofNat 8 4)) :: Instr.mov .esi (.mem (at_ .edi cNum)) ::
-    ((List.range' 0 8).flatMap ctrBlock ++ [addI .esi 8, .store (at_ .edi cNum) .esi]) from rfl]
+    .xop (.shift .pslldq .xmm1 (BitVec.ofNat 8 4)) :: .xop (.shift .psrldq .xmm1 (BitVec.ofNat 8 4)) :: Instr.mov .eax (.mem (at_ .edi cNum)) ::
+    ((List.range' 0 8).flatMap ctrBlock ++ [addI .eax 8, .store (at_ .edi cNum) .eax]) from rfl]
   refine wp_ldx hb (hrd 320 16 (by decide) (by decide)) fun s₁ u₁ => wp_shq fun s₂ u₂ => wp_shq fun s₃ u₃ =>
     wp_ldm' (A := B) (o := cNum) (by rw [u₃.gpr, u₂.gpr, u₁.gpr, hb])
       (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hrd _ 4 (by decide) (by decide)) fun s₄ u₄ x₄ => ?_
@@ -188,7 +188,7 @@ theorem ctrBlocks_ok {s₀ : State} {B : BitVec 32} (hb : s₀.gpr .edi = B) (hf
     (by rw [u₆.other _ (by decide), h₅.other _ (by decide) (by decide), hb])
     (by rw [u₆.wr, h₅.wr]; exact in_reg hw hfit (by decide) (by decide)) fun s₇ u₇ => WP.block_nil ?_
   have hm : s₇.mem = (patch s₀.mem (B.setWidth 64) 128 (ctrByte s₀.mem B)).writeW (addr B cNum) (cnum s₀.mem B + 8) := by
-    rw [u₇.mem, u₆.gpr, u₆.mem, h₅.mem, h₅.esi]
+    rw [u₇.mem, u₆.gpr, u₆.mem, h₅.mem, h₅.eax]
   refine h s₇ (fun i hi => ?_) (by rw [hm]; exact Mem.readW_writeW_self32 _ _ _) ?_ (fun r h1 h2 => ?_)
     (by rw [u₇.rd, u₆.rd, h₅.rd]) (by rw [u₇.wr, u₆.wr, h₅.wr])
   · rw [hm]
@@ -328,7 +328,7 @@ structure CInv (rd wr : List Region) (B S E Sp D : BitVec 32) (R n : Nat) (w : L
   kept : Kept B D n m₀ g s.mem
   edx : s.gpr .edx = Sp + BitVec.ofNat 32 (16 * k)
   ebx : s.gpr .ebx = D + BitVec.ofNat 32 (16 * k)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (n - k)
+  esi : s.gpr .esi = BitVec.ofNat 32 (n - k)
   ctr : k < n → CtrAt s.mem B icb k
   data : DataInv m₀ s.mem (Sp.setWidth 64) (D.setWidth 64) n (16 * k) (keyStream R w icb)
 
@@ -345,7 +345,7 @@ theorem CtrAt.frame (hfit : B.toNat + 2048 ≤ 2 ^ 32) {m m' : Mem} {k : Nat} (h
 theorem xorOut_ok (he : Env rd wr B S E R) (hd : Data wr B S E D n) (hs : Src rd wr B Sp D n) {k : Nat} {s : State}
     (hg : Good rd wr B S E R w s) (hkeys : KeysAt s.mem B w (R - 1)) (hkept : Kept B D n m₀ g s.mem)
     (hdx : s.gpr .edx = Sp + BitVec.ofNat 32 (16 * k)) (hbx : s.gpr .ebx = D + BitVec.ofNat 32 (16 * k))
-    (hbp : s.gpr .ebp = BitVec.ofNat 32 (n - k)) (hctr : CtrAt s.mem B icb (k + 8))
+    (hbp : s.gpr .esi = BitVec.ofNat 32 (n - k)) (hctr : CtrAt s.mem B icb (k + 8))
     (hdata : DataInv m₀ s.mem (Sp.setWidth 64) (D.setWidth 64) n (16 * k) (keyStream R w icb)) (hk : k < n)
     (hv : ∀ i < 128, s.mem (B.setWidth 64 + BitVec.ofNat 64 i) = keyStream R w icb (16 * k + i)) :
     WP isa xorOut s fun s' => CInv rd wr B S E Sp D R n w icb m₀ g (k + min 8 (n - k)) s' ∧
@@ -362,17 +362,17 @@ theorem xorOut_ok (he : Env rd wr B S E R) (hd : Data wr B S E D n) (hs : Src rd
   obtain ⟨pfit, paddr, psub⟩ := part_blocks fD hkm hm0
   obtain ⟨sfit, saddr, ssub⟩ := part_blocks fS hkm hm0
   refine WP.seq (wp_mov fun s₁ u₁ => WP.block_nil ?_)
-  have hbp₁ : s₁.gpr .ebp = BitVec.ofNat 32 (n - k) := by rw [u₁.other _ (by decide), hbp]
+  have hbp₁ : s₁.gpr .esi = BitVec.ofNat 32 (n - k) := by rw [u₁.other _ (by decide), hbp]
   refine WP.seq (takeCount_ok (by omega_using [fD]) hbp₁ fun s₂ u₂ => ?_)
   rw [← hm] at u₂
   refine WP.seq (wp_sub fun s₃ u₃ _ => WP.block_nil ?_)
   have hcx : s₃.gpr .ecx = BitVec.ofNat 32 m := by rw [u₃.other _ (by decide), u₂.gpr]
-  have hbp₃ : s₃.gpr .ebp = BitVec.ofNat 32 (n - (k + m)) := by
+  have hbp₃ : s₃.gpr .esi = BitVec.ofNat 32 (n - (k + m)) := by
     rw [u₃.gpr, u₂.gpr, u₂.other _ (by decide), hbp₁, Wp.sub_ofNat (by omega_using [hkm]),
       show n - k - m = n - (k + m) by omega_using []]
-  have g₃ : ∀ r, r ≠ .ecx → r ≠ .esi → r ≠ .ebp → s₃.gpr r = s.gpr r := fun r h1 h2 h3 => by
+  have g₃ : ∀ r, r ≠ .ecx → r ≠ .eax → r ≠ .esi → s₃.gpr r = s.gpr r := fun r h1 h2 h3 => by
     rw [u₃.other r h3, u₂.other r h1, u₁.other r h2]
-  have hsi : s₃.gpr .esi = B := by
+  have hsi : s₃.gpr .eax = B := by
     rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, hg.edi]
   have hdx₃ := (g₃ .edx (by decide) (by decide) (by decide)).trans hdx
   have hbx₃ := (g₃ .ebx (by decide) (by decide) (by decide)).trans hbx
@@ -402,9 +402,9 @@ theorem xorOut_ok (he : Env rd wr B S E R) (hd : Data wr B S E D n) (hs : Src rd
   have hsub : ∀ r ∈ [(⟨(D + BitVec.ofNat 32 (16 * k)).setWidth 64, 16 * m⟩ : Region)],
       Region.Sub r (reg32 D (16 * n)) := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact psub
-  have g₅ : ∀ r, r ≠ .ecx → r ≠ .esi → r ≠ .ebp → r ≠ .edx → r ≠ .ebx → s₅.gpr r = s.gpr r :=
+  have g₅ : ∀ r, r ≠ .ecx → r ≠ .eax → r ≠ .esi → r ≠ .edx → r ≠ .ebx → s₅.gpr r = s.gpr r :=
     fun r h1 h2 h3 h4 h5 => by rw [u₅.gpr, h₄.other r h1 (by simp [h2, h4, h5]), g₃ r h1 h2 h3]
-  have hbp₅ : s₅.gpr .ebp = BitVec.ofNat 32 (n - (k + m)) := by
+  have hbp₅ : s₅.gpr .esi = BitVec.ofNat 32 (n - (k + m)) := by
     rw [u₅.gpr, h₄.other _ (by decide) (by decide), hbp₃]
   refine ⟨⟨hkm, hg.data hd he (by rw [u₅.rd, h₄.rd, rd₃, hg.rd]) (by rw [u₅.wr, h₄.wr, wr₃, hg.wr])
     (g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide))
@@ -463,11 +463,11 @@ theorem group_ok (he : Env rd wr B S E R) (hd : Data wr B S E D n) (hs : Src rd 
   have hrel : InRel (Q s₁) (fun b => ctrState icb (k + b)) := inRel_of_bytes good₁.edi fB fun i hi128 => by
     rw [hb i hi128, ctrByte_state hc.words hc.num]
   refine WP.seq (WP.mono (encrypt8_ok he good₁ keys₁ hrel) fun s₂ ⟨r₂, hout⟩ => ?_)
-  have keep : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .esi → s₂.gpr r = s.gpr r := fun r h1 h2 h3 =>
-    (r₂.keep r h1 h2 h3).trans (hg r h1 h3)
+  have keep : ∀ r, r ≠ .eax → r ≠ .ecx → s₂.gpr r = s.gpr r := fun r h1 h2 =>
+    (r₂.keep r h1 h2).trans (hg r h2 h1)
   refine xorOut_ok he hd hs r₂.good r₂.keys (kept₁.slots fB r₂.frame)
-    ((keep _ (by decide) (by decide) (by decide)).trans hi.edx) ((keep _ (by decide) (by decide) (by decide)).trans hi.ebx)
-    ((keep _ (by decide) (by decide) (by decide)).trans hi.ebp)
+    ((keep _ (by decide) (by decide)).trans hi.edx) ((keep _ (by decide) (by decide)).trans hi.ebx)
+    ((keep _ (by decide) (by decide)).trans hi.esi)
     (ctr₁.frame fB r₂.frame fun r hr => ?_)
     (dataInv_frame r₂.frame (fun r hr => hd.sep.sub_right (slots_sub r hr)) (fun r hr => hs.sep.sub_right (slots_sub r hr))
       (by omega_using [fD]) data₁) hk fun i hi128 => ?_
@@ -795,7 +795,7 @@ theorem ctrPtrs_ok (h : CtrEnv s₀ B C S Sp D E R n w) {s : State} (hs : CtrSta
     wp_ldm (B := E) (o := 20) (by rw [u₅.other _ (by decide), u₄.other _ (by decide), good₃.esp])
       (in₃ _ (by rw [u₅.rd, u₄.rd]) (by rw [u₅.wr, u₄.wr]) 4 (by decide)) fun s₆ u₆ => wp_test fun s₇ u₇ hz =>
       WP.block_nil ?_
-  have hbp : s₇.gpr .ebp = BitVec.ofNat 32 n := by
+  have hbp : s₇.gpr .esi = BitVec.ofNat 32 n := by
     rw [u₇.gpr, u₆.gpr, u₅.mem, u₄.mem, arg₃ 4 (by decide), h.a4]
   have m₇ : s₇.mem = s₃.mem := by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem]
   refine ⟨
@@ -808,7 +808,7 @@ theorem ctrPtrs_ok (h : CtrEnv s₀ B C S Sp D E R n w) {s : State} (hs : CtrSta
       edx := by
         rw [u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, arg₃ 3 (by decide), h.a3]; simp
       ebx := by rw [u₇.gpr, u₆.other _ (by decide), u₅.gpr, u₄.mem, arg₃ 6 (by decide), h.a6]; simp
-      ebp := hbp
+      esi := hbp
       ctr := fun _ => by rw [m₇]; exact hs.ctr.frame fB f₃ (kdisj (by decide) (by decide))
       data := by rw [m₇]; exact data₃ }, ?_⟩
   rw [hz, ← u₇.gpr, hbp, BitVec.and_self, ofNat_beq_zero (by omega_using [fD])]

@@ -15,14 +15,14 @@
 /// * `m` must be valid for reads of 32 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
 /// * `ct` must be valid for reads and writes of 1088 bytes.
-/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `scratch` must be valid for reads and writes of 26624 bytes.
 /// * `ek` must have passed `vg_mlkem768_check_ek` (FIPS 203 §7.2).
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `m` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem768_encaps(ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem768_encaps(ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 3328]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #8
@@ -37,7 +37,7 @@ add sp, sp, #8
 mov r5, r0
 mov r6, r1
 mov r0, r4
-movw r1, #32768
+movw r1, #26624
 movt r1, #0
 bl {vg_zeroize_core}
 mov r0, r5
@@ -85,7 +85,7 @@ bx lr
 /// * `m` must be valid for reads of 32 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
 /// * `ct` must be valid for reads and writes of 1088 bytes.
-/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `scratch` must be valid for reads and writes of 26624 bytes.
 /// * `ek` must have passed `vg_mlkem768_check_ek` (FIPS 203 §7.2).
 /// * `h` must hold `H(ek)`, the SHA3-256 hash of the bytes of `*ek` (FIPS 203 §4.1).
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
@@ -93,7 +93,7 @@ bx lr
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `h`, `m` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem768_encaps_h(ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem768_encaps_h(ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 3328]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #8
@@ -110,7 +110,7 @@ add sp, sp, #8
 mov r5, r0
 mov r6, r1
 mov r0, r4
-movw r1, #32768
+movw r1, #26624
 movt r1, #0
 bl {vg_zeroize_core}
 mov r0, r5
@@ -156,14 +156,14 @@ bx lr
 /// * `seed` must be valid for reads of 64 bytes.
 /// * `ek` must be valid for reads and writes of 1184 bytes.
 /// * `dk` must be valid for reads and writes of 7016 bytes.
-/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `scratch` must be valid for reads and writes of 26624 bytes.
 /// * `seed` must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed so generated before.
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
 /// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 24 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem768_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem768_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 3328]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 mov r4, r3
@@ -171,7 +171,7 @@ bl {vg_mlkem768_keygen_body}
 mov r5, r0
 mov r6, r1
 mov r0, r4
-movw r1, #32768
+movw r1, #26624
 movt r1, #0
 bl {vg_zeroize_core}
 mov r0, r5
@@ -215,13 +215,13 @@ bx lr
 /// * `dk` must be valid for reads of 7016 bytes.
 /// * `ct` must be valid for reads of 1088 bytes.
 /// * `key` must be valid for reads and writes of 32 bytes.
-/// * `scratch` must be valid for reads and writes of 32768 bytes.
+/// * `scratch` must be valid for reads and writes of 26624 bytes.
 /// * `dk` must have been written by `vg_mlkem768_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
 /// * None of `dk`, `ct`, `key` and `scratch` may overlap the 24 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mlkem768_decaps_matrix(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mlkem768_decaps_matrix(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 3328]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 mov r4, r3
@@ -229,7 +229,7 @@ bl {vg_mlkem768_decaps_body}
 mov r5, r0
 mov r6, r1
 mov r0, r4
-movw r1, #32768
+movw r1, #26624
 movt r1, #0
 bl {vg_zeroize_core}
 mov r0, r5

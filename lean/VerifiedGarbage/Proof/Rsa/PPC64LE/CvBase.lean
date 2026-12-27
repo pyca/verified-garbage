@@ -10,6 +10,7 @@ public import VerifiedGarbage.TCB.PPC64LE.Target
 public import VerifiedGarbage.Spec.Rsa.Contract
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 meta import VerifiedGarbage.Proof.Framework.Contract
 
 /-! ### `Rsa.PPC64LE.CvContract`, which this module and modules that import it used -/
@@ -174,7 +175,7 @@ theorem stackArg_addr (s : State) (i : Nat) : s.sp + BitVec.ofNat 64 (stackOff i
 /-- `addSp`. -/
 theorem exec_addSp {s : State} {d : Reg} {imm : Nat} (h : imm < 2 ^ 15) :
     exec (.addSp d imm) s = some (s.write d (s.sp + BitVec.ofNat 64 imm)) := by
-  simp only [exec, h, ↓reduceIte]
+  simp only [reduceExec, h, ↓reduceIte]
 
 /-- The stack argument `i < 8` is readable. -/
 theorem arg_rd {s0 s : State} (h : cvP.pre s0) (hrd : s.rd = s0.rd) (hsp : s.sp = s0.sp) {i : Nat}

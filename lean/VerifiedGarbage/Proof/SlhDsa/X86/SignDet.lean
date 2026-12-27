@@ -198,7 +198,7 @@ theorem det_pre {s : State} (hs : (detC p pre post st leak).pre s) :
         a.1.base.toNat + a.1.len ≤ 2 ^ 32) ∧
       Curry.apply ((signDeterministicSig p).words abi.ptrBits) pre (stackArgs (signDeterministicSig p) s) s.mem := by
   obtain ⟨⟨hst, hfit⟩, hrd, hwr, hpw, hres, hnw, hp⟩ := (pre_stack (det_hl p)).mp hs
-  exact ⟨hst, hfit, by rw [hrd]; rfl, by rw [hwr]; rfl, hpw, hres, hnw, hp⟩
+  exact ⟨hst, hfit, by rw [hrd, det_all]; rfl, by rw [hwr, det_all]; rfl, hpw, hres, hnw, hp⟩
 
 /-- The private key does not wrap around. -/
 theorem sk_fit {s : State} (hs : (detC p pre post st leak).pre s) : (av s 0).toNat + 4 * p.n ≤ 2 ^ 32 := by
@@ -586,7 +586,9 @@ theorem narrowD_pre {pre8 : Curry ((signSig p).words abi.ptrBits) (Mem → Prop)
   have hN := entry_espN hs
   have e1 : allRegions (signSig p) true (narrowD p s) = allRegions (signSig p) true (entrySt p s) := rfl
   have e2 : (narrowD p s).gpr .esp = (entrySt p s).gpr .esp := rfl
-  refine (pre_stack (hed_hl p)).mpr ⟨⟨?_, ?_⟩, rfl, rfl, ?_, ?_, ?_, ?_⟩
+  refine (pre_stack (hed_hl p)).mpr ⟨⟨?_, ?_⟩,
+    (congrArg (fun l => (l.filter (!·.2)).map (·.1)) e1).symm, (congrArg (fun l => (l.filter (·.2)).map (·.1)) e1).symm,
+    ?_, ?_, ?_, ?_⟩
   · rw [e2]; omega_using [hN, hst]
   · rw [e2, hed_slots]; omega_using [hN, hst, hfit]
   · rw [e1]; exact entry_pairwise hs
@@ -830,9 +832,11 @@ theorem wrap_ct {name : String} {c : Prog isa}
       rcases i with _ | _ | _ | _ | _ | _ | _ | i
       all_goals first | rfl | omega_using [hi]
     rw [hw, det_args, det_args] at this
-    match i, hi with
-    | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ =>
-      simp only [List.getD_cons_zero, List.getD_cons_succ, av_setWidth] at this; exact this
+    clear hw
+    rcases i with _ | _ | _ | _ | _ | _ | _ | i
+    all_goals first
+      | (simp only [List.getD_cons_zero, List.getD_cons_succ, av_setWidth] at this; exact this)
+      | omega_using [hi]
   have hdet : stackArgs (signDeterministicSig p) σ₁ = stackArgs (signDeterministicSig p) σ₂ := by
     rw [det_args, det_args]
     simp only [av, hA 0 (by decide), hA 1 (by decide), hA 2 (by decide), hA 3 (by decide), hA 4 (by decide),

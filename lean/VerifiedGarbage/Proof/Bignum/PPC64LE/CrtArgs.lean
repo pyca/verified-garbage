@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 
 /-! ### `Bignum.PPC64LE.CrtSave`, which the modules that import this one used -/
 
@@ -175,7 +176,7 @@ theorem loadS_ok (s : State) (h : InRegions (s.rd ++ s.wr) (stackArgAddr s 8) 8)
   refine WP.keep _ ?_ (by decide)
   simp only [stackArgAddr, Nat.reduceMul, Nat.reduceAdd] at h
   have ea : exec (.addSp .r11 160) s = some (s.write .r11 (s.sp + BitVec.ofNat 64 160)) := by
-    simp [exec]
+    simp [reduceExec]
   prun [ea, h, BitVec.add_zero]
   rfl
 
@@ -294,7 +295,7 @@ theorem args_ok {s : State} {S : Addr} {Z : Nat} (hs : Scr s S Z) (hZ : 256 ≤ 
   rw [WP.block_append_iff]
   refine WP.mono (WP.keep [.r11] (Q := fun t => t.gpr .r11 = s.sp + BitVec.ofNat 64 96 ∧ t.mem = s₆.mem)
     (by
-      obtain ea : exec (.addSp .r11 96) s₆ = some (s₆.write .r11 (s₆.sp + BitVec.ofNat 64 96)) := by simp [exec]
+      obtain ea : exec (.addSp .r11 96) s₆ = some (s₆.write .r11 (s₆.sp + BitVec.ofNat 64 96)) := by simp [reduceExec]
       prun [ea, k16.sp]) (by decide)) fun s₇ ⟨⟨a11, m7⟩, k7⟩ => ?_
   obtain k17 := k16.trans k7
   obtain O7 : Outside S 0 88 s.mem s₇.mem := by

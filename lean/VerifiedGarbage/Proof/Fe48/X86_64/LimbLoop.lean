@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.TCB.X86_64.Isa
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 -- separate module: the rule for loops over limbs, generic over their bodies, apart from the field framework that uses it
 
@@ -108,19 +109,19 @@ theorem exec_rb {b : Reg} {i : Instr} (hs : safeI b i = true) {δ : Int} {t t' :
   cases i with
   | evLoad d m =>
     simp only [safeI, Bool.and_eq_true, beq_iff_eq] at hs
-    simp only [rbI, exec] at e
+    simp only [rbI, reduceExec] at e
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.1 e
     refine ⟨?_, kp_setVy _ _ _⟩
-    simp only [exec, ea_rb hs.1 hs.2 h]
+    simp only [reduceExec, ea_rb hs.1 hs.2 h]
     rw [show (withGpr t g c z sg o).load256 (t.ea (rbM δ m)) = t.load256 (t.ea (rbM δ m)) from rfl, hv, Option.map_some, setVy_withGpr]
   | evStore m r =>
     simp only [safeI, Bool.and_eq_true, beq_iff_eq] at hs
-    simp only [rbI, exec, State.store256] at e
+    simp only [rbI, reduceExec, State.store256] at e
     split at e
     · rename_i hin
       cases e
       refine ⟨?_, Kp.refl _⟩
-      simp only [exec, ea_rb hs.1 hs.2 h, State.store256, show InRegions (withGpr t g c z sg o).wr (t.ea (rbM δ m)) 32 from hin, ↓reduceIte]
+      simp only [reduceExec, ea_rb hs.1 hs.2 h, State.store256, show InRegions (withGpr t g c z sg o).wr (t.ea (rbM δ m)) 32 from hin, ↓reduceIte]
       rfl
     · cases e
   | kAddSub sub d k a b =>
@@ -128,7 +129,7 @@ theorem exec_rb {b : Reg} {i : Instr} (hs : safeI b i = true) {δ : Int} {t t' :
     cases k
     · cases e
     all_goals
-      simp only [exec, Option.some.injEq] at e
+      simp only [reduceExec, Option.some.injEq] at e
       subst e
       exact ⟨congrArg some (setVy_withGpr _ _ _ _ _ _ _ _), kp_setVy _ _ _⟩
   | kAddSubBcst sub d k a m =>
@@ -137,18 +138,18 @@ theorem exec_rb {b : Reg} {i : Instr} (hs : safeI b i = true) {δ : Int} {t t' :
     cases k
     · cases e
     all_goals
-      simp only [exec] at e
+      simp only [reduceExec] at e
       obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.1 e
       refine ⟨?_, kp_setVy _ _ _⟩
-      simp only [exec, ea_rb hs.1 hs.2 h]
+      simp only [reduceExec, ea_rb hs.1 hs.2 h]
       rw [show (withGpr t g c z sg o).load64 (t.ea (rbM δ m)) = t.load64 (t.ea (rbM δ m)) from rfl, hv, Option.map_some, setVy_withGpr]
       rfl
   | evBroadcastLoad d m =>
     simp only [safeI, Bool.and_eq_true, beq_iff_eq] at hs
-    simp only [rbI, exec] at e
+    simp only [rbI, reduceExec] at e
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.1 e
     refine ⟨?_, kp_setVy _ _ _⟩
-    simp only [exec, ea_rb hs.1 hs.2 h]
+    simp only [reduceExec, ea_rb hs.1 hs.2 h]
     rw [show (withGpr t g c z sg o).load64 (t.ea (rbM δ m)) = t.load64 (t.ea (rbM δ m)) from rfl, hv, Option.map_some,
       setVy_withGpr]
   | vpblendmq d k a b =>
@@ -156,11 +157,11 @@ theorem exec_rb {b : Reg} {i : Instr} (hs : safeI b i = true) {δ : Int} {t t' :
     cases k
     · cases e
     all_goals
-      simp only [exec, Option.some.injEq] at e
+      simp only [reduceExec, Option.some.injEq] at e
       subst e
       exact ⟨congrArg some (setVz_withGpr _ _ _ _ _ _ _ _ _ _ _), kp_setVz _ _ _ _ _ _⟩
   | eop op =>
-    simp only [rbI, exec, Option.some.injEq] at e
+    simp only [rbI, reduceExec, Option.some.injEq] at e
     subst e
     refine ⟨congrArg some (eop_Sc _ _ _ _ _ _ op hs), ?_⟩
     cases op <;> first | (simp only [EOp.exec]; exact kp_setVy _ _ _) | cases hs

@@ -10,8 +10,8 @@ import VerifiedGarbage.Proof.Framework.Lit
 
 Untrusted: everything here is checked by Lean. `maddN` adds the affine point in slots 13 and 14 to the accumulator as
 `maddS 13 14` does (`maddN_mok`): its first and last steps in scalar code (`maddNH`, `maddNT`), and the nine products
-between them in four stages (`maddNcode`): two NEON ones, twice, then two NEON ones woven with a scalar one (`hyb`),
-twice. Each stage's results are those of steps (`maddN9`), which with the first and last give `maddS`'s result
+between them in four stages (`maddNcode`): two NEON ones, twice, then two NEON ones woven with a scalar one, twice (`hybC`,
+`hyb`). Each stage's results are those of steps (`maddN9`), which with the first and last give `maddS`'s result
 (`maddN_ev`).
 -/
 
@@ -25,7 +25,6 @@ variable {b : Area}
 
 /-! ## Independence of the woven code -/
 
-theorem indM4 : Interleave.Indeps .x0 (mulC false .x0 (72 * 7)) (mulRest 10 8) := indeps_of_code (by lit_decide)
 theorem indM5 : Interleave.Indeps .x0 (sqrC true .x0 (72 * 4)) (mulRest 10 2) := indeps_of_code (by lit_decide)
 
 /-! ## A scalar step in line -/
@@ -119,33 +118,8 @@ theorem rdS_of {m : M} {V : List Nat} (hB : Bd V m) {s : Step} (h : ∀ n ∈ rd
     ∀ n ∈ rdS s, okN n = true ∧ ∀ i < 9, m.sl n i < lm n :=
   fun n hn => ⟨(h n hn).2, hB n (h n hn).1⟩
 
-/-- `v = y b`, in scalar code. -/
-def s4 : Step := ⟨7, .sc 1 14, some (.sc 1 8), .no⟩
 /-- `X = r² - e - 2 w` for `r = v - Y`, in scalar code. -/
 def s5 : Step := ⟨4, .diff 7 5, none, .two 1 10 2 8⟩
-
-/-- The words the third stage writes: the scalar product's and the kernel's. -/
-abbrev W4 : Nat → Prop := fun j => wrS 7 j ∨ rsW 10 8 j
-
-/-- `e = h c` (slot 10) and `w = X c` (8) in AdvSIMD, and `v = y b` (7). -/
-theorem hyb4_ok {m : M} (c : Cx b m) (hC : Cs m) (hn : 234 ≤ b.n) (hB : Bd [4, 8, 10, 12, 14] m) {Z : Nat}
-    (hZ : Z + 2 = (2 ^ 58) ^ 9) :
-    T b (.block (hyb (mulPrep (.diff 10 4) (.sc 1 12) (.sc 1 4) (.sc 1 12)) (mulRest 10 8)
-      (scalO (.sc 1 14) (some (.sc 1 8)) 7))) m fun m' =>
-      Res Z (9 * 10) (num (limF m.sl (.diff 10 4)) * num (limF m.sl (.sc 1 12))) m' ∧
-        Res Z (9 * 8) (num (limF m.sl (.sc 1 4)) * num (limF m.sl (.sc 1 12))) m' ∧
-        Res Z (9 * 7) (stN m.sl s4) m' ∧ Kv stepR loV W4 m m' := by
-  have hS : SB / 8 = 216 := rfl
-  unfold hyb
-  refine T.weaveR indM4 ?_
-  rw [show ∀ x y z w : List Instr, (x ++ y) ++ (z ++ w) = x ++ (y ++ z) ++ w by intros; simp only [List.append_assoc]]
-  refine mulMid_ok c.x0 hC (by omega) rfl rfl rfl rfl (slotOk_of hB hn (by decide)) (slotOk_of hB hn (by decide))
-    (slotOk_of hB hn (by decide)) (slotOk_of hB hn (by decide)) (by decide) (by decide) rfl rfl (by decide) (by omega)
-    (by omega) hZ (fun j hj => by simp only [wrS, vadW] at hj; unfold SL; omega) (fun m1 g1 w1 => ?_) (by decide)
-  have c1 : Cx b m1 := ⟨by rw [g1]; exact c.x0⟩
-  have hB1 : Bd [4, 8, 10, 12, 14] m1 := Bd.of hB (by decide) w1
-  refine T.mono (scalS_ok c1 (s := s4) rfl (by decide) (rdS_of hB1 (by decide)) hZ) fun m2 ⟨q, k⟩ => ⟨?_, k⟩
-  rwa [stN_congr (l' := m.sl) fun n hn i hi => sl_of w1 (by simp [s4, rdS, rdF, rdA] at hn; omega) i hi] at q
 
 /-- The words the fourth stage writes: the scalar product's and the kernel's. -/
 abbrev W5 : Nat → Prop := fun j => wrS 4 j ∨ rsW 10 2 j
@@ -174,7 +148,7 @@ theorem hyb5_ok {m : M} (c : Cx b m) (hC : Cs m) (hn : 234 ≤ b.n) (hB : Bd [5,
 
 /-- `maddNcode`'s products as steps, in an order where each reads its slots before another writes them. -/
 def maddN9 : List Step := [⟨8, .sc 1 6, some (.sc 1 7), .no⟩, ⟨10, .sc 1 13, some (.sc 1 7), .no⟩,
-  ⟨12, .diff 10 4, some (.diff 10 4), .no⟩, ⟨6, .sc 1 6, some (.diff 10 4), .no⟩, s4,
+  ⟨12, .diff 10 4, some (.diff 10 4), .no⟩, ⟨6, .sc 1 6, some (.diff 10 4), .no⟩, ⟨7, .sc 1 14, some (.sc 1 8), .no⟩,
   ⟨8, .sc 1 4, some (.sc 1 12), .no⟩, ⟨10, .diff 10 4, some (.sc 1 12), .no⟩, s5, ⟨10, .sc 1 5, some (.sc 1 10), .no⟩]
 
 section
@@ -250,7 +224,7 @@ theorem maddCode_ok (H : Crv C) {m : M} (c : Cx b m) (hn : 234 ≤ b.n) (hB : Bd
   have c1 : Cx b m1 := ⟨by rw [f1.g]; exact c.x0⟩
   refine T.mono (consts_ok c1.x0 hn) fun m2 ⟨cs2, k2⟩ => ?_
   have x2 : m2.g .x30 = m.g .x30 := (k2.g _ (by decide)).trans (by rw [f1.g])
-  refine T.seq (T.seq ?_)
+  refine T.seq (T.seq (T.seq ?_))
   have c2 : Cx b m2 := c1.kv k2 (by decide)
   have w2 : ∀ j, j < SL / 8 → m2.w j = m.w j := fun j hj => (k2.w j (by omega)).trans (f1.w j (by omega))
   have B2 : Bd [4, 5, 6, 7, 13, 14] m2 := Bd.of hB (by decide) w2
@@ -291,20 +265,15 @@ theorem maddCode_ok (H : Crv C) {m : M} (c : Cx b m) (hn : 234 ≤ b.n) (hB : Bd
     · exact (sm4 10 (by omega)).lt (bd_res r10 rfl)
     · exact bd_res r12 rfl
     · exact (sm4 14 (by omega)).lt ((sm3 14 (by omega)).lt (B2 14 (by decide)))
-  refine T.mono (T.keepG (r := .x30) (by lit_decide) (Q := fun m' => Cx b m' ∧ Bd [4, 5, 6, 7, 8, 10] m' ∧
-      (∀ n ∈ [4, 5, 6, 7, 8, 10], ev C.p m' n = evs (ev C.p m) maddN9 n) ∧ Kv stepR dblV mdW m m') ?_)
-    fun m' ⟨⟨q1, q2, q3, q4⟩, x⟩ => ⟨q1, q2, q3, q4, x.trans (x4.trans (x3.trans x2))⟩
-  unfold maddNlast
-  simp only [List.append_assoc]
   -- `e = h c` (10) and `w = X c` (8), with `v = y b` (7)
-  refine T.app (T.mono (hyb4_ok c4 cs4 hn B4 H.z) fun m5 ⟨q10, q8, q7, k5⟩ => ?_)
+  refine T.mono (hybC_ok c4 cs4 hn B4 (by decide) (by decide) (by decide) H.z) fun m5 ⟨q10, q8, q7, k5, x5⟩ => ?_
   have c5 : Cx b m5 := c4.kv k5 (by decide)
-  have cs5 : Cs m5 := Cs.of cs4 (fun r hr h29 => k5.v _ (notLoV hr h29)) fun e he => k5.w _ (by simp only [W4, wrS, vadW, rsW, stW]; omega)
+  have cs5 : Cs m5 := Cs.of cs4 (fun r hr h29 => k5.v _ (notLoV hr h29)) fun e he => k5.w _ (by simp only [WS, rsW, stW]; omega)
   have e510 := ev_prod H q10 rfl rfl (bdF B4 (by decide)) (bdF B4 (by decide))
   have e58 := ev_prod H q8 rfl rfl (bdF B4 (by decide)) (bdF B4 (by decide))
-  have e57 : ev C.p m5 7 = Step.ev (ev C.p m4) s4 := ev_step H (s := s4) q7 rfl (rdS_of B4 (by decide))
+  have e57 := ev_prod H q7 rfl rfl (bdF B4 (by decide)) (bdF B4 (by decide))
   have sm5 (n : Nat) (h : n = 4 ∨ n = 5 ∨ n = 6) : Sm m5 n m4 n :=
-    k5.sm fun i hi => by simp only [W4, wrS, vadW, rsW, stW]; omega
+    k5.sm fun i hi => by simp only [WS, rsW, stW]; omega
   have B5 : Bd [5, 7, 8, 10] m5 := fun n hn => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
     rcases hn with rfl | rfl | rfl | rfl
@@ -312,6 +281,11 @@ theorem maddCode_ok (H : Crv C) {m : M} (c : Cx b m) (hn : 234 ≤ b.n) (hB : Bd
     · exact bd_res q7 rfl
     · exact bd_res q8 rfl
     · exact bd_res q10 rfl
+  refine T.mono (T.keepG (r := .x30) (by lit_decide) (Q := fun m' => Cx b m' ∧ Bd [4, 5, 6, 7, 8, 10] m' ∧
+      (∀ n ∈ [4, 5, 6, 7, 8, 10], ev C.p m' n = evs (ev C.p m) maddN9 n) ∧ Kv stepR dblV mdW m m') ?_)
+    fun m' ⟨⟨q1, q2, q3, q4⟩, x⟩ => ⟨q1, q2, q3, q4, x.trans (x5.trans (x4.trans (x3.trans x2)))⟩
+  unfold maddNlast
+  simp only [List.append_assoc]
   -- `q = Y e` (10), with `X = r² - e - 2 w` (4)
   refine T.app (T.mono (hyb5_ok c5 cs5 hn B5 H.z) fun m6 ⟨t10, t4, k6⟩ => ?_)
   have c6 : Cx b m6 := c5.kv k6 (by decide)
@@ -323,7 +297,7 @@ theorem maddCode_ok (H : Crv C) {m : M} (c : Cx b m) (hn : 234 ≤ b.n) (hB : Bd
   have hsv (i : Nat) (hi : i < 8) : m7.v (V (svr i)) = m.v (V (svr i)) := by
     rw [v7 i hi, ← s1 i hi]
     have hw (j : Nat) (h1 : SV / 8 ≤ j) (h2 : j < SV / 8 + 16) : m6.w j = m1.w j := by
-      rw [k6.w j (by simp only [W5, wrS, vadW, rsW, stW]; omega), k5.w j (by simp only [W4, wrS, vadW, rsW, stW]; omega),
+      rw [k6.w j (by simp only [W5, wrS, vadW, rsW, stW]; omega), k5.w j (by simp only [WS, rsW, stW]; omega),
         k4.w j (by simp only [rsW, stW]; omega), k3.w j (by simp only [rsW, stW]; omega), k2.w j (by omega)]
     exact vat_eq (hw _ (by omega) (by omega)) (hw _ (by omega) (by omega))
   have s7 (n : Nat) : Sm m7 n m6 n := fun i _ => by rw [w7]
@@ -356,7 +330,7 @@ theorem maddCode_ok (H : Crv C) {m : M} (c : Cx b m) (hn : 234 ≤ b.n) (hB : Bd
     rw [(s7 n).ev]
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
     rcases hn with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [evs, maddN9, s4, s5, upd, Step.ev, VG.Proof.Fe58.AArch64.Fo.ev, Ad.ev, Nat.reduceEqDiff, ite_true,
+      simp only [evs, maddN9, s5, upd, Step.ev, VG.Proof.Fe58.AArch64.Fo.ev, Ad.ev, Nat.reduceEqDiff, ite_true,
         ite_false, Fin.add_zero, e64, e610, e57, e58, e510, e412, e46, e38, e310, a65, a66, a67, a68, a55, a56, a44, a45,
         a48, a410, a414, a34, a35, a36, a314, E2 4 (by decide), E2 5 (by decide), E2 6 (by decide), E2 7 (by decide),
         E2 13 (by decide), E2 14 (by decide)]
@@ -369,7 +343,7 @@ theorem maddCode_ok (H : Crv C) {m : M} (c : Cx b m) (hn : 234 ≤ b.n) (hB : Bd
           f1.v 30 (by decide) id]
       · exact hsv i hi
     · simp only [mdW] at hj
-      rw [w7, k6.w j (by simp only [W5, wrS, vadW, rsW, stW]; omega), k5.w j (by simp only [W4, wrS, vadW, rsW, stW]; omega),
+      rw [w7, k6.w j (by simp only [W5, wrS, vadW, rsW, stW]; omega), k5.w j (by simp only [WS, rsW, stW]; omega),
         k4.w j (by simp only [rsW, stW]; omega), k3.w j (by simp only [rsW, stW]; omega), k2.w j (by omega), f1.w j (by omega)]
 
 theorem maddN_ev {p : Nat} [NeZero p] (E F G : Nat → Fin p) (hF : ∀ n ∈ [4, 5, 6, 7, 13, 14], F n = evs E maddNH n)
@@ -389,7 +363,7 @@ theorem maddN_ev {p : Nat} [NeZero p] (E F G : Nat → Fin p) (hF : ∀ n ∈ [4
   have f7 := hF 7 (by decide)
   have f13 := hF 13 (by decide)
   have f14 := hF 14 (by decide)
-  simp only [evs, maddN9, maddNH, s4, s5, upd, Step.ev, VG.Proof.Fe58.AArch64.Fo.ev, Ad.ev, Nat.reduceEqDiff, ite_true,
+  simp only [evs, maddN9, maddNH, s5, upd, Step.ev, VG.Proof.Fe58.AArch64.Fo.ev, Ad.ev, Nat.reduceEqDiff, ite_true,
     ite_false, o1, o2] at h4 h5 h6 h7 h8 h10 f4 f5 f6 f7 f13 f14
   simp only [evs, maddNT, upd, Step.ev, VG.Proof.Fe58.AArch64.Fo.ev, Ad.ev, VG.Proof.Weierstrass.maddJF, Nat.reduceEqDiff, ite_true, ite_false,
     o1, Prod.mk.injEq, h4, h5, h6, h7, h8, h10, f4, f5, f6, f7, f13, f14]

@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 import VerifiedGarbage.Proof.Framework.PPC64LE.Call
 import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Framework.PPC64LE.RelCT
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 meta import VerifiedGarbage.Proof.Sha3.PPC64LE.Stream.Verified
 meta import VerifiedGarbage.Proof.Sha3.Instances
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
@@ -83,7 +84,7 @@ def updateState (rate : Nat) (s : State) : State :=
 
 theorem updateArgs_run {rate : Nat} (hr : rate < 2 ^ 15) (s : State) :
     execBlock isa (updateArgs rate) s = some (updateState rate s, []) := by
-  simp [updateArgs, updateState, execBlock, isa, exec, Impl.Sha3.PPC64LE.Stream.mov, addrs, hr,
+  simp [updateArgs, updateState, execBlock, isa, reduceExec, Impl.Sha3.PPC64LE.Stream.mov, addrs, hr,
     State.write]
 
 theorem updateState_gpr (rate : Nat) (s : State) (r : Reg) :
@@ -184,7 +185,7 @@ def xofPadState (rate : Nat) (s : State) : State :=
 
 theorem xofPadArgs_run {rate : Nat} (hr : rate < 2 ^ 15) (s : State) :
     execBlock isa (xofPadArgs rate) s = some (xofPadState rate s, []) := by
-  simp [xofPadArgs, xofPadState, execBlock, isa, exec, Impl.Sha3.PPC64LE.Stream.mov, addrs, hr,
+  simp [xofPadArgs, xofPadState, execBlock, isa, reduceExec, Impl.Sha3.PPC64LE.Stream.mov, addrs, hr,
     State.write]
 
 theorem xofPadState_gpr (rate : Nat) (s : State) (r : Reg) :

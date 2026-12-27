@@ -167,13 +167,13 @@ macro_rules
                        have := ($hF).sig; have := ($hF).hint; have := ($hF).ct; have := ($hF).lz; have := ($hF).om
                        have := ($hF).w1; have := ($hF).w1l
                        try dsimp only [$ls,*]
-                       try dsimp only [sepB, sepAll, VG.Proof.MlDsa.Arm.KeyGen.inB, tri, ix, sc, pS, pH, pZ, pC, pT, pT2, pW, pW1, pA, oP, oSS, oSB, oB, oCT]
+                       try dsimp only [sepB, sepAll, VG.Proof.MlDsa.Arm.KeyGen.inB, tri, ix, sc, pS, pH, pZ, pC, pT, pT2, pW, pW1, pA, pR, oP, oSS, oSB, oB, oCT]
                        set_option linter.unusedSimpArgs false in
                        simp (config := { decide := true }) only [sepB, sepAll, VG.Proof.MlDsa.Arm.KeyGen.inB, vlay_sizes, List.getD_cons_zero,
                          List.getD_cons_succ, List.length_cons, List.length_nil, List.all_cons, List.all_nil, tri, ix,
                          Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, Bool.and_true, Bool.true_and,
                          true_and, and_true, true_or, or_true, Nat.zero_add, oP, oSS, oSB, oB, oCT, sc, pS, pH, pZ, pC, pT, pT2,
-                         pW, pW1, pA, false_or, or_false, decide_eq_true_iff, $ls,*]
+                         pW, pW1, pA, pR, false_or, or_false, decide_eq_true_iff, $ls,*]
                        and_intros <;> omega_arith))
 
 end VG.Proof.MlDsa.Arm.Verify

@@ -133,9 +133,6 @@ vg_slhdsa_shake_wots4_n16:
 	movzx eax, BYTE PTR [ecx+30368]
 	mov edx, edi
 	xor edx, eax
-	mov ebp, esi
-	imul ebp, ebp, 16
-	add ebp, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [esp+20]
 	add eax, 0
 	xor eax, DWORD PTR [esp+28]
@@ -144,26 +141,34 @@ vg_slhdsa_shake_wots4_n16:
 	shr eax, 31
 	mov ecx, 0
 	sub ecx, eax
+	mov edx, esi
+	imul edx, edx, 16
+	add edx, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [ebx+3344]
-	xor eax, DWORD PTR [ebp]
+	xor eax, DWORD PTR [edx]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [ebp], eax
+	xor eax, DWORD PTR [edx]
+	mov DWORD PTR [edx], eax
 	mov eax, DWORD PTR [ebx+3348]
-	xor eax, DWORD PTR [ebp+4]
+	xor eax, DWORD PTR [edx+4]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+4]
-	mov DWORD PTR [ebp+4], eax
+	xor eax, DWORD PTR [edx+4]
+	mov DWORD PTR [edx+4], eax
 	mov eax, DWORD PTR [ebx+3352]
-	xor eax, DWORD PTR [ebp+8]
+	xor eax, DWORD PTR [edx+8]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+8]
-	mov DWORD PTR [ebp+8], eax
+	xor eax, DWORD PTR [edx+8]
+	mov DWORD PTR [edx+8], eax
 	mov eax, DWORD PTR [ebx+3356]
-	xor eax, DWORD PTR [ebp+12]
+	xor eax, DWORD PTR [edx+12]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+12]
-	mov DWORD PTR [ebp+12], eax
+	xor eax, DWORD PTR [edx+12]
+	mov DWORD PTR [edx+12], eax
+	mov ecx, ebx
+	add ecx, esi
+	movzx eax, BYTE PTR [ecx+30368]
+	mov edx, edi
+	xor edx, eax
 	mov eax, DWORD PTR [esp+20]
 	add eax, 1
 	xor eax, DWORD PTR [esp+28]
@@ -172,26 +177,34 @@ vg_slhdsa_shake_wots4_n16:
 	shr eax, 31
 	mov ecx, 0
 	sub ecx, eax
+	mov edx, esi
+	imul edx, edx, 16
+	add edx, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [ebx+3472]
-	xor eax, DWORD PTR [ebp]
+	xor eax, DWORD PTR [edx]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [ebp], eax
+	xor eax, DWORD PTR [edx]
+	mov DWORD PTR [edx], eax
 	mov eax, DWORD PTR [ebx+3476]
-	xor eax, DWORD PTR [ebp+4]
+	xor eax, DWORD PTR [edx+4]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+4]
-	mov DWORD PTR [ebp+4], eax
+	xor eax, DWORD PTR [edx+4]
+	mov DWORD PTR [edx+4], eax
 	mov eax, DWORD PTR [ebx+3480]
-	xor eax, DWORD PTR [ebp+8]
+	xor eax, DWORD PTR [edx+8]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+8]
-	mov DWORD PTR [ebp+8], eax
+	xor eax, DWORD PTR [edx+8]
+	mov DWORD PTR [edx+8], eax
 	mov eax, DWORD PTR [ebx+3484]
-	xor eax, DWORD PTR [ebp+12]
+	xor eax, DWORD PTR [edx+12]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+12]
-	mov DWORD PTR [ebp+12], eax
+	xor eax, DWORD PTR [edx+12]
+	mov DWORD PTR [edx+12], eax
+	mov ecx, ebx
+	add ecx, esi
+	movzx eax, BYTE PTR [ecx+30368]
+	mov edx, edi
+	xor edx, eax
 	mov eax, DWORD PTR [esp+20]
 	add eax, 2
 	xor eax, DWORD PTR [esp+28]
@@ -200,26 +213,34 @@ vg_slhdsa_shake_wots4_n16:
 	shr eax, 31
 	mov ecx, 0
 	sub ecx, eax
+	mov edx, esi
+	imul edx, edx, 16
+	add edx, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [ebx+3600]
-	xor eax, DWORD PTR [ebp]
+	xor eax, DWORD PTR [edx]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [ebp], eax
+	xor eax, DWORD PTR [edx]
+	mov DWORD PTR [edx], eax
 	mov eax, DWORD PTR [ebx+3604]
-	xor eax, DWORD PTR [ebp+4]
+	xor eax, DWORD PTR [edx+4]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+4]
-	mov DWORD PTR [ebp+4], eax
+	xor eax, DWORD PTR [edx+4]
+	mov DWORD PTR [edx+4], eax
 	mov eax, DWORD PTR [ebx+3608]
-	xor eax, DWORD PTR [ebp+8]
+	xor eax, DWORD PTR [edx+8]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+8]
-	mov DWORD PTR [ebp+8], eax
+	xor eax, DWORD PTR [edx+8]
+	mov DWORD PTR [edx+8], eax
 	mov eax, DWORD PTR [ebx+3612]
-	xor eax, DWORD PTR [ebp+12]
+	xor eax, DWORD PTR [edx+12]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+12]
-	mov DWORD PTR [ebp+12], eax
+	xor eax, DWORD PTR [edx+12]
+	mov DWORD PTR [edx+12], eax
+	mov ecx, ebx
+	add ecx, esi
+	movzx eax, BYTE PTR [ecx+30368]
+	mov edx, edi
+	xor edx, eax
 	mov eax, DWORD PTR [esp+20]
 	add eax, 3
 	xor eax, DWORD PTR [esp+28]
@@ -228,26 +249,29 @@ vg_slhdsa_shake_wots4_n16:
 	shr eax, 31
 	mov ecx, 0
 	sub ecx, eax
+	mov edx, esi
+	imul edx, edx, 16
+	add edx, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [ebx+3728]
-	xor eax, DWORD PTR [ebp]
+	xor eax, DWORD PTR [edx]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [ebp], eax
+	xor eax, DWORD PTR [edx]
+	mov DWORD PTR [edx], eax
 	mov eax, DWORD PTR [ebx+3732]
-	xor eax, DWORD PTR [ebp+4]
+	xor eax, DWORD PTR [edx+4]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+4]
-	mov DWORD PTR [ebp+4], eax
+	xor eax, DWORD PTR [edx+4]
+	mov DWORD PTR [edx+4], eax
 	mov eax, DWORD PTR [ebx+3736]
-	xor eax, DWORD PTR [ebp+8]
+	xor eax, DWORD PTR [edx+8]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+8]
-	mov DWORD PTR [ebp+8], eax
+	xor eax, DWORD PTR [edx+8]
+	mov DWORD PTR [edx+8], eax
 	mov eax, DWORD PTR [ebx+3740]
-	xor eax, DWORD PTR [ebp+12]
+	xor eax, DWORD PTR [edx+12]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+12]
-	mov DWORD PTR [ebp+12], eax
+	xor eax, DWORD PTR [edx+12]
+	mov DWORD PTR [edx+12], eax
 	mov eax, edi
 	bswap eax
 	mov DWORD PTR [ebx+3340], eax
@@ -283,9 +307,6 @@ vg_slhdsa_shake_wots4_n16:
 	movzx eax, BYTE PTR [ecx+30368]
 	mov edx, edi
 	xor edx, eax
-	mov ebp, esi
-	imul ebp, ebp, 16
-	add ebp, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [esp+20]
 	add eax, 0
 	xor eax, DWORD PTR [esp+28]
@@ -294,26 +315,34 @@ vg_slhdsa_shake_wots4_n16:
 	shr eax, 31
 	mov ecx, 0
 	sub ecx, eax
+	mov edx, esi
+	imul edx, edx, 16
+	add edx, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [ebx+3344]
-	xor eax, DWORD PTR [ebp]
+	xor eax, DWORD PTR [edx]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [ebp], eax
+	xor eax, DWORD PTR [edx]
+	mov DWORD PTR [edx], eax
 	mov eax, DWORD PTR [ebx+3348]
-	xor eax, DWORD PTR [ebp+4]
+	xor eax, DWORD PTR [edx+4]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+4]
-	mov DWORD PTR [ebp+4], eax
+	xor eax, DWORD PTR [edx+4]
+	mov DWORD PTR [edx+4], eax
 	mov eax, DWORD PTR [ebx+3352]
-	xor eax, DWORD PTR [ebp+8]
+	xor eax, DWORD PTR [edx+8]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+8]
-	mov DWORD PTR [ebp+8], eax
+	xor eax, DWORD PTR [edx+8]
+	mov DWORD PTR [edx+8], eax
 	mov eax, DWORD PTR [ebx+3356]
-	xor eax, DWORD PTR [ebp+12]
+	xor eax, DWORD PTR [edx+12]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+12]
-	mov DWORD PTR [ebp+12], eax
+	xor eax, DWORD PTR [edx+12]
+	mov DWORD PTR [edx+12], eax
+	mov ecx, ebx
+	add ecx, esi
+	movzx eax, BYTE PTR [ecx+30368]
+	mov edx, edi
+	xor edx, eax
 	mov eax, DWORD PTR [esp+20]
 	add eax, 1
 	xor eax, DWORD PTR [esp+28]
@@ -322,26 +351,34 @@ vg_slhdsa_shake_wots4_n16:
 	shr eax, 31
 	mov ecx, 0
 	sub ecx, eax
+	mov edx, esi
+	imul edx, edx, 16
+	add edx, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [ebx+3472]
-	xor eax, DWORD PTR [ebp]
+	xor eax, DWORD PTR [edx]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [ebp], eax
+	xor eax, DWORD PTR [edx]
+	mov DWORD PTR [edx], eax
 	mov eax, DWORD PTR [ebx+3476]
-	xor eax, DWORD PTR [ebp+4]
+	xor eax, DWORD PTR [edx+4]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+4]
-	mov DWORD PTR [ebp+4], eax
+	xor eax, DWORD PTR [edx+4]
+	mov DWORD PTR [edx+4], eax
 	mov eax, DWORD PTR [ebx+3480]
-	xor eax, DWORD PTR [ebp+8]
+	xor eax, DWORD PTR [edx+8]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+8]
-	mov DWORD PTR [ebp+8], eax
+	xor eax, DWORD PTR [edx+8]
+	mov DWORD PTR [edx+8], eax
 	mov eax, DWORD PTR [ebx+3484]
-	xor eax, DWORD PTR [ebp+12]
+	xor eax, DWORD PTR [edx+12]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+12]
-	mov DWORD PTR [ebp+12], eax
+	xor eax, DWORD PTR [edx+12]
+	mov DWORD PTR [edx+12], eax
+	mov ecx, ebx
+	add ecx, esi
+	movzx eax, BYTE PTR [ecx+30368]
+	mov edx, edi
+	xor edx, eax
 	mov eax, DWORD PTR [esp+20]
 	add eax, 2
 	xor eax, DWORD PTR [esp+28]
@@ -350,26 +387,34 @@ vg_slhdsa_shake_wots4_n16:
 	shr eax, 31
 	mov ecx, 0
 	sub ecx, eax
+	mov edx, esi
+	imul edx, edx, 16
+	add edx, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [ebx+3600]
-	xor eax, DWORD PTR [ebp]
+	xor eax, DWORD PTR [edx]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [ebp], eax
+	xor eax, DWORD PTR [edx]
+	mov DWORD PTR [edx], eax
 	mov eax, DWORD PTR [ebx+3604]
-	xor eax, DWORD PTR [ebp+4]
+	xor eax, DWORD PTR [edx+4]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+4]
-	mov DWORD PTR [ebp+4], eax
+	xor eax, DWORD PTR [edx+4]
+	mov DWORD PTR [edx+4], eax
 	mov eax, DWORD PTR [ebx+3608]
-	xor eax, DWORD PTR [ebp+8]
+	xor eax, DWORD PTR [edx+8]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+8]
-	mov DWORD PTR [ebp+8], eax
+	xor eax, DWORD PTR [edx+8]
+	mov DWORD PTR [edx+8], eax
 	mov eax, DWORD PTR [ebx+3612]
-	xor eax, DWORD PTR [ebp+12]
+	xor eax, DWORD PTR [edx+12]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+12]
-	mov DWORD PTR [ebp+12], eax
+	xor eax, DWORD PTR [edx+12]
+	mov DWORD PTR [edx+12], eax
+	mov ecx, ebx
+	add ecx, esi
+	movzx eax, BYTE PTR [ecx+30368]
+	mov edx, edi
+	xor edx, eax
 	mov eax, DWORD PTR [esp+20]
 	add eax, 3
 	xor eax, DWORD PTR [esp+28]
@@ -378,26 +423,29 @@ vg_slhdsa_shake_wots4_n16:
 	shr eax, 31
 	mov ecx, 0
 	sub ecx, eax
+	mov edx, esi
+	imul edx, edx, 16
+	add edx, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [ebx+3728]
-	xor eax, DWORD PTR [ebp]
+	xor eax, DWORD PTR [edx]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [ebp], eax
+	xor eax, DWORD PTR [edx]
+	mov DWORD PTR [edx], eax
 	mov eax, DWORD PTR [ebx+3732]
-	xor eax, DWORD PTR [ebp+4]
+	xor eax, DWORD PTR [edx+4]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+4]
-	mov DWORD PTR [ebp+4], eax
+	xor eax, DWORD PTR [edx+4]
+	mov DWORD PTR [edx+4], eax
 	mov eax, DWORD PTR [ebx+3736]
-	xor eax, DWORD PTR [ebp+8]
+	xor eax, DWORD PTR [edx+8]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+8]
-	mov DWORD PTR [ebp+8], eax
+	xor eax, DWORD PTR [edx+8]
+	mov DWORD PTR [edx+8], eax
 	mov eax, DWORD PTR [ebx+3740]
-	xor eax, DWORD PTR [ebp+12]
+	xor eax, DWORD PTR [edx+12]
 	and eax, ecx
-	xor eax, DWORD PTR [ebp+12]
-	mov DWORD PTR [ebp+12], eax
+	xor eax, DWORD PTR [edx+12]
+	mov DWORD PTR [edx+12], eax
 	mov edx, esi
 	imul edx, edx, 16
 	add edx, ebx

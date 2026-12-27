@@ -166,9 +166,9 @@ vg_mldsa44_sign_with_cache_body:
 	mov rdi, rbx
 	add rdi, 1152
 	mov rsi, rbx
-	add rsi, 43008
+	add rsi, 38912
 	mov rdx, rbx
-	add rdx, 30720
+	add rdx, 26624
 	mov r11, QWORD PTR [rsp+32]
 	call r11
 	and r15d, eax
@@ -207,9 +207,9 @@ vg_mldsa44_sign_with_cache_body:
 	mov rdi, rbx
 	add rdi, 1152
 	mov rsi, rbx
-	add rsi, 51200
+	add rsi, 47104
 	mov rdx, rbx
-	add rdx, 30720
+	add rdx, 26624
 	mov r11, QWORD PTR [rsp+32]
 	call r11
 	and r15d, eax
@@ -221,49 +221,49 @@ vg_mldsa44_sign_with_cache_body:
 	mov rdi, r13
 	add rdi, 128
 	mov rsi, rbx
-	add rsi, 22528
+	add rsi, 18432
 	mov r11, QWORD PTR [rsp+136]
 	call r11
 	mov rdi, r13
 	add rdi, 224
 	mov rsi, rbx
-	add rsi, 23552
+	add rsi, 19456
 	mov r11, QWORD PTR [rsp+136]
 	call r11
 	mov rdi, r13
 	add rdi, 320
 	mov rsi, rbx
-	add rsi, 24576
+	add rsi, 20480
 	mov r11, QWORD PTR [rsp+136]
 	call r11
 	mov rdi, r13
 	add rdi, 416
 	mov rsi, rbx
-	add rsi, 25600
+	add rsi, 21504
 	mov r11, QWORD PTR [rsp+136]
 	call r11
 	mov rdi, r13
 	add rdi, 512
 	mov rsi, rbx
-	add rsi, 26624
+	add rsi, 22528
 	mov r11, QWORD PTR [rsp+136]
 	call r11
 	mov rdi, r13
 	add rdi, 608
 	mov rsi, rbx
-	add rsi, 27648
+	add rsi, 23552
 	mov r11, QWORD PTR [rsp+136]
 	call r11
 	mov rdi, r13
 	add rdi, 704
 	mov rsi, rbx
-	add rsi, 28672
+	add rsi, 24576
 	mov r11, QWORD PTR [rsp+136]
 	call r11
 	mov rdi, r13
 	add rdi, 800
 	mov rsi, rbx
-	add rsi, 29696
+	add rsi, 25600
 	mov r11, QWORD PTR [rsp+136]
 	call r11
 	xor eax, eax
@@ -373,11 +373,11 @@ vg_mldsa44_sign_with_cache_body:
 	mov rsi, rbx
 	add rsi, 1984
 	mov rdx, rbx
-	add rdx, 30720
+	add rdx, 26624
 	mov rcx, rbx
 	add rcx, 0
 	mov r8, rbx
-	add r8, 37248
+	add r8, 33152
 	xor r9d, r9d
 	mov r11, QWORD PTR [rsp+40]
 	call r11
@@ -460,11 +460,11 @@ vg_mldsa44_sign_with_cache_body:
 	mov rdx, rbx
 	add rdx, 10240
 	mov rcx, rbx
-	add rcx, 30720
+	add rcx, 26624
 	mov r11, QWORD PTR [rsp+40]
 	call r11
 	mov rdi, rbx
-	add rdi, 14336
+	add rdi, 6144
 	mov rsi, rbx
 	add rsi, 3072
 	mov rdx, rbx
@@ -472,7 +472,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+8]
 	call r11
 	mov rdi, rbx
-	add rdi, 15360
+	add rdi, 7168
 	mov rsi, rbx
 	add rsi, 3072
 	mov rdx, rbx
@@ -480,7 +480,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+8]
 	call r11
 	mov rdi, rbx
-	add rdi, 16384
+	add rdi, 8192
 	mov rsi, rbx
 	add rsi, 3072
 	mov rdx, rbx
@@ -488,7 +488,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+8]
 	call r11
 	mov rdi, rbx
-	add rdi, 17408
+	add rdi, 9216
 	mov rsi, rbx
 	add rsi, 3072
 	mov rdx, rbx
@@ -498,7 +498,7 @@ vg_mldsa44_sign_with_cache_body:
 	jmp 218f
 217:
 	mov rdi, rbx
-	add rdi, 31400
+	add rdi, 27304
 	mov esi, 576
 	mov edx, 131071
 	mov ecx, 131072
@@ -507,7 +507,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+88]
 	call r11
 	mov rdi, rbx
-	add rdi, 14336
+	add rdi, 6144
 	mov rsi, rbx
 	add rsi, 3072
 	mov rdx, rbx
@@ -515,7 +515,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+8]
 	call r11
 	mov rdi, rbx
-	add rdi, 32080
+	add rdi, 27984
 	mov esi, 576
 	mov edx, 131071
 	mov ecx, 131072
@@ -524,7 +524,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+88]
 	call r11
 	mov rdi, rbx
-	add rdi, 15360
+	add rdi, 7168
 	mov rsi, rbx
 	add rsi, 3072
 	mov rdx, rbx
@@ -532,7 +532,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+8]
 	call r11
 	mov rdi, rbx
-	add rdi, 32760
+	add rdi, 28664
 	mov esi, 576
 	mov edx, 131071
 	mov ecx, 131072
@@ -541,7 +541,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+88]
 	call r11
 	mov rdi, rbx
-	add rdi, 16384
+	add rdi, 8192
 	mov rsi, rbx
 	add rsi, 3072
 	mov rdx, rbx
@@ -549,7 +549,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+8]
 	call r11
 	mov rdi, rbx
-	add rdi, 33440
+	add rdi, 29344
 	mov esi, 576
 	mov edx, 131071
 	mov ecx, 131072
@@ -558,7 +558,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+88]
 	call r11
 	mov rdi, rbx
-	add rdi, 17408
+	add rdi, 9216
 	mov rsi, rbx
 	add rsi, 3072
 	mov rdx, rbx
@@ -570,26 +570,26 @@ vg_mldsa44_sign_with_cache_body:
 	test rax, rax
 	je 223f
 	mov rdi, rbx
-	add rdi, 18432
+	add rdi, 14336
 	mov rsi, r13
 	add rsi, 3648
 	mov rdx, rbx
-	add rdx, 14336
+	add rdx, 6144
 	mov r11, QWORD PTR [rsp+24]
 	call r11
 	jmp 224f
 223:
 	mov rdi, rbx
-	add rdi, 18432
+	add rdi, 14336
 	mov rsi, rbx
-	add rsi, 43008
+	add rsi, 38912
 	mov rdx, rbx
-	add rdx, 14336
+	add rdx, 6144
 	mov r11, QWORD PTR [rsp+24]
 	call r11
 224:
 	mov rdi, rbx
-	add rdi, 18432
+	add rdi, 14336
 	mov rsi, rbx
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+16]
@@ -598,26 +598,26 @@ vg_mldsa44_sign_with_cache_body:
 	test rax, rax
 	je 225f
 	mov rdi, rbx
-	add rdi, 19456
+	add rdi, 15360
 	mov rsi, r13
 	add rsi, 8768
 	mov rdx, rbx
-	add rdx, 14336
+	add rdx, 6144
 	mov r11, QWORD PTR [rsp+24]
 	call r11
 	jmp 226f
 225:
 	mov rdi, rbx
-	add rdi, 19456
+	add rdi, 15360
 	mov rsi, rbx
-	add rsi, 47104
+	add rsi, 43008
 	mov rdx, rbx
-	add rdx, 14336
+	add rdx, 6144
 	mov r11, QWORD PTR [rsp+24]
 	call r11
 226:
 	mov rdi, rbx
-	add rdi, 19456
+	add rdi, 15360
 	mov rsi, rbx
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+16]
@@ -626,26 +626,26 @@ vg_mldsa44_sign_with_cache_body:
 	test rax, rax
 	je 227f
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 16384
 	mov rsi, r13
 	add rsi, 13888
 	mov rdx, rbx
-	add rdx, 14336
+	add rdx, 6144
 	mov r11, QWORD PTR [rsp+24]
 	call r11
 	jmp 228f
 227:
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 16384
 	mov rsi, rbx
-	add rsi, 51200
+	add rsi, 47104
 	mov rdx, rbx
-	add rdx, 14336
+	add rdx, 6144
 	mov r11, QWORD PTR [rsp+24]
 	call r11
 228:
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 16384
 	mov rsi, rbx
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+16]
@@ -654,32 +654,32 @@ vg_mldsa44_sign_with_cache_body:
 	test rax, rax
 	je 229f
 	mov rdi, rbx
-	add rdi, 21504
+	add rdi, 17408
 	mov rsi, r13
 	add rsi, 19008
 	mov rdx, rbx
-	add rdx, 14336
+	add rdx, 6144
 	mov r11, QWORD PTR [rsp+24]
 	call r11
 	jmp 230f
 229:
 	mov rdi, rbx
-	add rdi, 21504
+	add rdi, 17408
 	mov rsi, rbx
-	add rsi, 55296
+	add rsi, 51200
 	mov rdx, rbx
-	add rdx, 14336
+	add rdx, 6144
 	mov r11, QWORD PTR [rsp+24]
 	call r11
 230:
 	mov rdi, rbx
-	add rdi, 21504
+	add rdi, 17408
 	mov rsi, rbx
 	add rsi, 3072
 	mov r11, QWORD PTR [rsp+16]
 	call r11
 	mov rdi, rbx
-	add rdi, 18432
+	add rdi, 14336
 	mov esi, 95232
 	mov rdx, rbx
 	add rdx, 2048
@@ -687,7 +687,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+48]
 	call r11
 	mov rdi, rbx
-	add rdi, 19456
+	add rdi, 15360
 	mov esi, 95232
 	mov rdx, rbx
 	add rdx, 2240
@@ -695,7 +695,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+48]
 	call r11
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 16384
 	mov esi, 95232
 	mov rdx, rbx
 	add rdx, 2432
@@ -703,7 +703,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r11, QWORD PTR [rsp+48]
 	call r11
 	mov rdi, rbx
-	add rdi, 21504
+	add rdi, 17408
 	mov esi, 95232
 	mov rdx, rbx
 	add rdx, 2624
@@ -810,11 +810,11 @@ vg_mldsa44_sign_with_cache_body:
 	mov rsi, rbx
 	add rsi, 1984
 	mov rdx, rbx
-	add rdx, 30720
+	add rdx, 26624
 	mov rcx, rbx
 	add rcx, 0
 	mov r8, rbx
-	add r8, 37248
+	add r8, 33152
 	mov r9d, 1
 	mov r11, QWORD PTR [rsp+40]
 	call r11
@@ -866,7 +866,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rsi, rbx
 	add rsi, 1696
 	mov rdx, rbx
-	add rdx, 22528
+	add rdx, 18432
 	mov ecx, 39
 	mov r8d, 25
 	mov r9d, 195
@@ -887,7 +887,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rsi, rbx
 	add rsi, 1696
 	mov rdx, rbx
-	add rdx, 23552
+	add rdx, 19456
 	mov ecx, 39
 	mov r8d, 25
 	mov r9d, 195
@@ -908,7 +908,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rsi, rbx
 	add rsi, 1696
 	mov rdx, rbx
-	add rdx, 24576
+	add rdx, 20480
 	mov ecx, 39
 	mov r8d, 25
 	mov r9d, 195
@@ -929,7 +929,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov rsi, rbx
 	add rsi, 1696
 	mov rdx, rbx
-	add rdx, 25600
+	add rdx, 21504
 	mov ecx, 39
 	mov r8d, 25
 	mov r9d, 195
@@ -952,18 +952,18 @@ vg_mldsa44_sign_with_cache_body:
 	jmp 243f
 242:
 	mov rdi, rbx
-	add rdi, 18432
+	add rdi, 14336
 	mov rsi, rbx
 	add rsi, 1696
 	mov rdx, rbx
-	add rdx, 26880
+	add rdx, 22784
 	mov ecx, 39
 	mov r8d, 24
 	mov r9d, 195
 	mov r11, QWORD PTR [rsp+80]
 	call r11
 	mov rdi, rbx
-	add rdi, 18432
+	add rdi, 14336
 	mov esi, 95232
 	mov rdx, rbx
 	add rdx, 6144
@@ -980,18 +980,18 @@ vg_mldsa44_sign_with_cache_body:
 	jmp 245f
 244:
 	mov rdi, rbx
-	add rdi, 19456
+	add rdi, 15360
 	mov rsi, rbx
 	add rsi, 1696
 	mov rdx, rbx
-	add rdx, 27904
+	add rdx, 23808
 	mov ecx, 39
 	mov r8d, 24
 	mov r9d, 195
 	mov r11, QWORD PTR [rsp+80]
 	call r11
 	mov rdi, rbx
-	add rdi, 19456
+	add rdi, 15360
 	mov esi, 95232
 	mov rdx, rbx
 	add rdx, 7168
@@ -1008,18 +1008,18 @@ vg_mldsa44_sign_with_cache_body:
 	jmp 247f
 246:
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 16384
 	mov rsi, rbx
 	add rsi, 1696
 	mov rdx, rbx
-	add rdx, 28928
+	add rdx, 24832
 	mov ecx, 39
 	mov r8d, 24
 	mov r9d, 195
 	mov r11, QWORD PTR [rsp+80]
 	call r11
 	mov rdi, rbx
-	add rdi, 20480
+	add rdi, 16384
 	mov esi, 95232
 	mov rdx, rbx
 	add rdx, 8192
@@ -1036,18 +1036,18 @@ vg_mldsa44_sign_with_cache_body:
 	jmp 249f
 248:
 	mov rdi, rbx
-	add rdi, 21504
+	add rdi, 17408
 	mov rsi, rbx
 	add rsi, 1696
 	mov rdx, rbx
-	add rdx, 29952
+	add rdx, 25856
 	mov ecx, 39
 	mov r8d, 24
 	mov r9d, 195
 	mov r11, QWORD PTR [rsp+80]
 	call r11
 	mov rdi, rbx
-	add rdi, 21504
+	add rdi, 17408
 	mov esi, 95232
 	mov rdx, rbx
 	add rdx, 9216
@@ -1078,7 +1078,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r8, rbx
 	add r8, 6144
 	mov r9, rbx
-	add r9, 18432
+	add r9, 14336
 	mov r11, QWORD PTR [rsp+72]
 	call r11
 	mov ecx, DWORD PTR [rbx+904]
@@ -1095,7 +1095,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r8, rbx
 	add r8, 7168
 	mov r9, rbx
-	add r9, 19456
+	add r9, 15360
 	mov r11, QWORD PTR [rsp+72]
 	call r11
 	mov ecx, DWORD PTR [rbx+904]
@@ -1112,7 +1112,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r8, rbx
 	add r8, 8192
 	mov r9, rbx
-	add r9, 20480
+	add r9, 16384
 	mov r11, QWORD PTR [rsp+72]
 	call r11
 	mov ecx, DWORD PTR [rbx+904]
@@ -1129,7 +1129,7 @@ vg_mldsa44_sign_with_cache_body:
 	mov r8, rbx
 	add r8, 9216
 	mov r9, rbx
-	add r9, 21504
+	add r9, 17408
 	mov r11, QWORD PTR [rsp+72]
 	call r11
 	mov ecx, DWORD PTR [rbx+904]

@@ -93,7 +93,7 @@ theorem push_frameD {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) 
       s₁.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 n ∧
       s₁.wr = ⟨s₁.gpr .rsp + BitVec.ofNat 64 k, n - k⟩ :: s.wr ∧
       Frame [below (s.gpr .rsp) n] s.mem s₁.mem := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  cases isPush h <;> simp only [isa, push] at h
   case push rs =>
     split at h <;> cases h
     rename_i hc
@@ -120,7 +120,7 @@ theorem push_frame {i : Instr} (hi : i.dynFrame = false) {s s₁ : State} (h : i
     s₁.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 i.frameBytes ∧
       s₁.wr = ⟨s₁.gpr .rsp, i.frameBytes⟩ :: s.wr ∧ i.frameBytes ≤ (s.gpr .rsp).toNat ∧
       Frame [below (s.gpr .rsp) i.frameBytes] s.mem s₁.mem := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h
+  cases isPush h <;> simp only [isa, push] at h
   case allocDyn => cases hi
   case push rs =>
     split at h <;> cases h
@@ -138,7 +138,7 @@ to the end of the region at the head of the push's writable regions
 theorem pop_frame {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
     ∃ f, s₁.wr.head? = some f ∧
       Frame [⟨s₁.gpr .rsp, (f.base - s₁.gpr .rsp).toNat + f.len⟩] s₂.mem s'.mem := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h
+  cases isPop h <;> simp only [isa, pop] at h
   case pop r k =>
     split at h <;> cases h
     rename_i hc

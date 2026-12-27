@@ -170,7 +170,6 @@ end
 
 end
 
-
 /-!
 # The fixed-base comb from tables in memory on AArch64
 
@@ -542,7 +541,6 @@ theorem tentry_after_digit_ok {sel : Prog isa} {K : TCombCfg} {C : Curve} {base 
       rw [this] at hR
       exact Rep.negY hR
 
-
 /-- The entry of digit `i`, selected (from `x19 = i`) by `sel` and negated for a
 negative digit. -/
 theorem tentrySel_ok {sel : Prog isa} {K : TCombCfg} {C : Curve} {base : Addr} {size k i : Nat} {T : Addr}
@@ -808,24 +806,6 @@ theorem tstepWith_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Ad
     exact hI.bits t ht
   · exact TblMem.of_unch hI.tbl (by rw [S₄.keep.rd, S₄.keep.wr, E₃.keep.rd, E₃.keep.wr, k₁.rd, k₁.wr])
       U₄ (fun w hw => tcombW_size hL hI.mod w (List.mem_append_left _ hw)) hF.out
-
-/-- An iteration whose addition is `addP`. -/
-theorem tstep_ok {publicLookup : Bool} {K : TCombCfg} {C : Curve} {base : Addr} {size k : Nat} {T : Addr}
-    {tbl : List (List (Nat × Nat))} (hL : TCombLay K size) (hA : CombA K.toComb) (hC : Law C)
-    (hM3 : AM3 C) (hG : onCurve C (G C) = true) (hV : TCombVals K C tbl)
-    (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ : State}
-    (hF : TCombFixed K C base size s₀ k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
-    {j : Nat} {s : State} (hj : 1 ≤ j) (hjn : j ≤ K.J)
-    (hI : TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s j)
-    {pa : Option AddFn} (hpa : AddOk K.M size (· ∈ combSlots K.toComb) K.S K.A K.E K.D pa)
-    (hr : AddReady base K.M s₀.mem K.S pa) (hfar : AddFar K.M K.S (tcombW K) pa) :
-    WP isa (K.step publicLookup pa) s fun s' =>
-      TCombInv K C base size k T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) s₀ s' (j - 1) ∧
-        s'.gpr .x19 = BitVec.ofNat 64 (j - 1) := by
-  have hn := hI.scr.nowrap
-  exact tstepWith_ok hL hA hC hM3 hG hV hpn hF hj hjn hI (Sl := (· ∈ combSlots K.toComb)) (combSlots_rcbR (K := K.toComb))
-    fun t hU => combAdd_at hL.comb hA hV.unit hpa
-      (hr.unch hpa (by simp [combSlots, TCombCfg.toComb]) (by omega_using [hn]) hU hfar)
 
 /-- Zero stored to the `m` words at `o`. -/
 theorem zstores_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hz : s.gpr .x7 = 0)

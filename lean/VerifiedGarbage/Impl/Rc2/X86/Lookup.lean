@@ -108,7 +108,8 @@ and 3 of `i` choose one of them by a tree of selections (`pick`), and bits 2,
 1 and 0 then shift it by 8, 4 and 2 bytes, or not (`slide`), which leaves the
 word in its low 16 bits. Every row is loaded, at a fixed address, and the
 masks are made from the bits of `r` in `xmm7`, whose bits 6 and up do not
-matter. The word passes through the 8 bytes at `[ebp + 48]`. -/
+matter. The word passes through the 8 bytes at 48 in the working space,
+whose address is the third stack argument (`[esp + 12]`). -/
 
 /-- The low half of `r` in every word of `xmm7`. -/
 def idxWords (r : Reg) : List Instr :=
@@ -140,11 +141,12 @@ def pickRows : List Instr :=
 /-- Word `(r & 63) & 7` of the row in `xmm0` into its low 16 bits. -/
 def slides : List Instr := slide 2 8 ++ slide 1 4 ++ slide 0 2
 
-/-- `xmm0`'s low doubleword into ESI, through `[ebp + 48]`. -/
-def lookEnd : List Instr := [.movqStore (memOp .ebp 48) .xmm0, .mov .esi (.mem (memOp .ebp 48))]
+/-- `xmm0`'s low doubleword into ESI, through the working space's bytes 48–55. -/
+def lookEnd : List Instr :=
+  [.mov .esi (.mem (memOp .esp 12)), .movqStore (memOp .esi 48) .xmm0, .mov .esi (.mem (memOp .esi 48))]
 
 /-- Select schedule[`r` & 63] from EDI into the low half of ESI; clobbers
-`xmm0`–`xmm7` and the 8 bytes at `[ebp + 48]`. -/
+`xmm0`–`xmm7` and the working space's bytes 48–55. -/
 def keyLookup (r : Reg) : List Instr := idxWords r ++ pickRows ++ slides ++ lookEnd
 
 end VG.Impl.Rc2.X86

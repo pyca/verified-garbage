@@ -247,6 +247,6 @@ theorem publicKey_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
   RISCV64.Scrub.framedScrubbedAll (api := Spec.EcKey.P256.publicKeyApi) (W := 0)
     { code := publicKeyP256, verified := pk_verified hL }
     (EcKey.RISCV64.Scrub.publicKeyOut _ _ Impl.Ecdsa.RISCV64.Comb.p256CombConsts) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat tables (RISCV64.Scrub.tablesOk_one Proof.Ecdsa.RISCV64.Comb.combWords_length (by decide)))
 
 end VG.Proof.Ecdh.RISCV64.P256

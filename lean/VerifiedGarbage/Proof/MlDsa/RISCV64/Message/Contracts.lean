@@ -58,20 +58,20 @@ namespace VG.Proof.MlDsa.RISCV64.Message
 open VG VG.RISCV64
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
-open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa (KeyForm signWords)
 
 /-! ## `sign_message` -/
 
 section
 variable (p : Params) (s : State)
 
-/-- `sk` (of the form `q`), `msg`, `ctx`, `rnd`, `sig` and `scratch`. -/
+/-- `sk` (of the form `q`), `msg`, `ctx`, `rnd`, `sig` and `scratch` (with that key). -/
 abbrev skR (q : KeyForm) : Region := ⟨s.gpr .a0, PreparedKey.skBytes p q⟩
 abbrev msgR : Region := ⟨s.gpr .a1, (s.gpr .a2).toNat⟩
 abbrev ctxR : Region := ⟨s.gpr .a3, (s.gpr .a4).toNat⟩
 abbrev rndR : Region := ⟨s.gpr .a5, 32⟩
 abbrev sigR : Region := ⟨s.gpr .a6, p.sigLen⟩
-abbrev scrR : Region := ⟨s.gpr .a7, messageScratchWords p * 8⟩
+abbrev scrR (q : KeyForm) : Region := ⟨s.gpr .a7, (signWords p q + 128) * 8⟩
 
 end
 
@@ -86,28 +86,28 @@ structure MSPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop where
   al : s.sp.toNat % 16 = 0
   stk : STK ≤ s.sp.toNat
   rd : s.rd = [skR p s q, msgR s, ctxR s, rndR s]
-  wr : s.wr = [sigR p s, scrR p s]
+  wr : s.wr = [sigR p s, scrR p s q]
   kg : (skR p s q).Disjoint (sigR p s)
-  kc : (skR p s q).Disjoint (scrR p s)
+  kc : (skR p s q).Disjoint (scrR p s q)
   mg : (msgR s).Disjoint (sigR p s)
-  mc : (msgR s).Disjoint (scrR p s)
+  mc : (msgR s).Disjoint (scrR p s q)
   cg : (ctxR s).Disjoint (sigR p s)
-  cc : (ctxR s).Disjoint (scrR p s)
+  cc : (ctxR s).Disjoint (scrR p s q)
   rg : (rndR s).Disjoint (sigR p s)
-  rc : (rndR s).Disjoint (scrR p s)
-  gc : (sigR p s).Disjoint (scrR p s)
+  rc : (rndR s).Disjoint (scrR p s q)
+  gc : (sigR p s).Disjoint (scrR p s q)
   bk : (below s.sp STK).Disjoint (skR p s q)
   bm : (below s.sp STK).Disjoint (msgR s)
   bc : (below s.sp STK).Disjoint (ctxR s)
   br : (below s.sp STK).Disjoint (rndR s)
   bg : (below s.sp STK).Disjoint (sigR p s)
-  bx : (below s.sp STK).Disjoint (scrR p s)
+  bx : (below s.sp STK).Disjoint (scrR p s q)
   fk : (s.gpr .a0).toNat + PreparedKey.skBytes p q ≤ 2 ^ 64
   fm : (s.gpr .a1).toNat + (s.gpr .a2).toNat ≤ 2 ^ 64
   fc : (s.gpr .a3).toNat + (s.gpr .a4).toNat ≤ 2 ^ 64
   fr : (s.gpr .a5).toNat + 32 ≤ 2 ^ 64
   fg : (s.gpr .a6).toNat + p.sigLen ≤ 2 ^ 64
-  fx : (s.gpr .a7).toNat + messageScratchWords p * 8 ≤ 2 ^ 64
+  fx : (s.gpr .a7).toNat + (signWords p q + 128) * 8 ≤ 2 ^ 64
   alk : q = .matrix → (s.gpr .a0).toNat % 8 = 0
   alx : (s.gpr .a7).toNat % 8 = 0
   kp : SecretHolds p q s.mem (s.gpr .a0)
@@ -208,19 +208,19 @@ open PreparedKey (skBytes pkBytes signEK verifyEK)
 
 theorem sign_pre {q : KeyForm} {k m r g c : Addr} (g3 : x.gpr .a0 = k) (g4 : x.gpr .a1 = m) (g5 : x.gpr .a2 = r)
     (g6 : x.gpr .a3 = g) (g7 : x.gpr .a4 = c)
-    (hrd : x.rd = [⟨k, skBytes p q⟩, ⟨m, 64⟩, ⟨r, 32⟩]) (hwr : x.wr = [⟨g, p.sigLen⟩, ⟨c, scratchWords p * 8⟩])
+    (hrd : x.rd = [⟨k, skBytes p q⟩, ⟨m, 64⟩, ⟨r, 32⟩]) (hwr : x.wr = [⟨g, p.sigLen⟩, ⟨c, signWords p q * 8⟩])
     (hsp : stk ≤ x.sp.toNat) (hal : x.sp.toNat % 16 = 0) (alk : q = .matrix → k.toNat % 8 = 0)
     (alc : c.toNat % 8 = 0)
     (d1 : Region.Disjoint ⟨k, skBytes p q⟩ ⟨g, p.sigLen⟩)
-    (d2 : Region.Disjoint ⟨k, skBytes p q⟩ ⟨c, scratchWords p * 8⟩)
-    (d3 : Region.Disjoint ⟨m, 64⟩ ⟨g, p.sigLen⟩) (d4 : Region.Disjoint ⟨m, 64⟩ ⟨c, scratchWords p * 8⟩)
-    (d5 : Region.Disjoint ⟨r, 32⟩ ⟨g, p.sigLen⟩) (d6 : Region.Disjoint ⟨r, 32⟩ ⟨c, scratchWords p * 8⟩)
-    (d7 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, scratchWords p * 8⟩)
+    (d2 : Region.Disjoint ⟨k, skBytes p q⟩ ⟨c, signWords p q * 8⟩)
+    (d3 : Region.Disjoint ⟨m, 64⟩ ⟨g, p.sigLen⟩) (d4 : Region.Disjoint ⟨m, 64⟩ ⟨c, signWords p q * 8⟩)
+    (d5 : Region.Disjoint ⟨r, 32⟩ ⟨g, p.sigLen⟩) (d6 : Region.Disjoint ⟨r, 32⟩ ⟨c, signWords p q * 8⟩)
+    (d7 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, signWords p q * 8⟩)
     (b1 : (below x.sp stk).Disjoint ⟨k, skBytes p q⟩) (b2 : (below x.sp stk).Disjoint ⟨m, 64⟩)
     (b3 : (below x.sp stk).Disjoint ⟨r, 32⟩) (b4 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩)
-    (b5 : (below x.sp stk).Disjoint ⟨c, scratchWords p * 8⟩)
+    (b5 : (below x.sp stk).Disjoint ⟨c, signWords p q * 8⟩)
     (f1 : k.toNat + skBytes p q ≤ 2 ^ 64) (f2 : m.toNat + 64 ≤ 2 ^ 64) (f3 : r.toNat + 32 ≤ 2 ^ 64)
-    (f4 : g.toNat + p.sigLen ≤ 2 ^ 64) (f5 : c.toNat + scratchWords p * 8 ≤ 2 ^ 64)
+    (f4 : g.toNat + p.sigLen ≤ 2 ^ 64) (f5 : c.toNat + signWords p q * 8 ≤ 2 ^ 64)
     (hk : SecretHolds p q x.mem k) :
     (signEK p q stk).pre x := by
   cases q

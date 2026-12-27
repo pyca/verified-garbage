@@ -28,8 +28,8 @@ import VerifiedGarbage.Proof.Rc2.AArch64.MemOps
 import VerifiedGarbage.Proof.TripleDes.AArch64.Box
 import VerifiedGarbage.Proof.TripleDes.AArch64.Key.Correct
 import VerifiedGarbage.Proof.TripleDes.AArch64.Key.Verified
-import VerifiedGarbage.Proof.TripleDes.AArch64.Permutation
-import VerifiedGarbage.Proof.TripleDes.AArch64.RoundBody
+import VerifiedGarbage.Proof.TripleDes.AArch64.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.Linear
 import VerifiedGarbage.Proof.TripleDes.Bytes
 import VerifiedGarbage.Proof.TripleDes.Permutation
 import VerifiedGarbage.Proof.Framework.SpecApis

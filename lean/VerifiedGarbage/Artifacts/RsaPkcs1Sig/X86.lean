@@ -113,7 +113,8 @@ import VerifiedGarbage.Proof.Rsa.X86.PrivTailTiming
 import VerifiedGarbage.Proof.Rsa.X86.PrivVerified
 import VerifiedGarbage.Proof.Rsa.X86.PrivZeroTest
 import VerifiedGarbage.Proof.Rsa.ZeroTest32
-import VerifiedGarbage.Proof.RsaPkcs1Sig.ByteMath
+import VerifiedGarbage.Spec.Rsa.Contract
+import VerifiedGarbage.Proof.Framework.WriteBytes
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Mem
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Verify
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.Encode
@@ -130,7 +131,7 @@ import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignEncArgs
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignEraseTiming
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignFnTiming
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignLocalArgument
-import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignNoSp
+import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignPrivateCall
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignPrivateRegions
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignRegions
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignRestore

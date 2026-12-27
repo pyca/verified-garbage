@@ -113,8 +113,8 @@ def decapsMatrixSigOf (p : Params) (scratchWords : Nat) : Sig where
     ("key", .array true .u8 32), ("scratch", .array true .u64 scratchWords)]
   ret := some .u32
 
-/-- `vg_mlkem768_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32`. -/
-def keyGenMatrixSig : Sig := keyGenMatrixSigOf mlKem768 4096
+/-- `vg_mlkem768_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 3328]) -> u32`. -/
+def keyGenMatrixSig : Sig := keyGenMatrixSigOf mlKem768 3328
 
 /-- With the 64 bytes `d ‖ z` at `seed`, and the flag after the key in
 `dk` (the last 8 of the 4616 bytes after its first 2400) zero: writes
@@ -131,7 +131,7 @@ def keyGenMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :
       Outcome (fun iters => keyGenInternal mlKem768 iters (bytesAt m seed 32)
           (bytesAt m (seed + 32) 32)) r
         (bytesAt m' ek 1184, bytesAt m' dk 2400) ∧
-      Zeroize.scrubbed m m' scratch 32768 ∧
+      Zeroize.scrubbed m m' scratch 26624 ∧
       (r = 1 → MatrixLeft mlKem768 (keyGenRho mlKem768 (bytesAt m seed 32))
         (bytesAt m (dk + 2400) 4616) (bytesAt m' (dk + 2400) 4616)))
     (writeArgs := true)
@@ -144,12 +144,12 @@ on the bytes of `scratch` and those after the key in `dk` on entry leave the
 same bytes in them. -/
 def keyGenMatrixOut : PublicOut keyGenMatrixSig where
   given _ := fun _seed _ek dk scratch m =>
-    Zeroize.left m scratch 32768 ++ Zeroize.left m (dk + 2400) 4616
+    Zeroize.left m scratch 26624 ++ Zeroize.left m (dk + 2400) 4616
   out _ := fun _seed _ek dk scratch _m m' _r =>
-    Zeroize.left m' scratch 32768 ++ Zeroize.left m' (dk + 2400) 4616
+    Zeroize.left m' scratch 26624 ++ Zeroize.left m' (dk + 2400) 4616
 
-/-- `vg_mlkem768_decaps_matrix(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32`. -/
-def decapsMatrixSig : Sig := decapsMatrixSigOf mlKem768 4096
+/-- `vg_mlkem768_decaps_matrix(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 3328]) -> u32`. -/
+def decapsMatrixSig : Sig := decapsMatrixSigOf mlKem768 3328
 
 /-- With the decapsulation key in the first 2400 bytes of `dk`, the 4616
 bytes after it holding the flag zero, or `Â` of the key and the flag 1
@@ -167,7 +167,7 @@ def decapsMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :
     (post := fun dk ct key scratch m m' r =>
       Outcome (fun iters => decapsInternal mlKem768 iters (bytesAt m dk 2400) (bytesAt m ct 1088))
         r (bytesAt m' key 32) ∧
-      Zeroize.scrubbed m m' scratch 32768)
+      Zeroize.scrubbed m m' scratch 26624)
     (writeArgs := true)
     (stack := stack)
     (leak := some fun dk _ct _key _scratch m =>
@@ -176,8 +176,8 @@ def decapsMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :
 /-- Two runs of `vg_mlkem768_decaps_matrix` that agree on what is public and
 on the bytes of `scratch` on entry leave the same bytes in it. -/
 def decapsMatrixOut : PublicOut decapsMatrixSig where
-  given _ := fun _dk _ct _key scratch m => Zeroize.left m scratch 32768
-  out _ := fun _dk _ct _key scratch _m m' _r => Zeroize.left m' scratch 32768
+  given _ := fun _dk _ct _key scratch m => Zeroize.left m scratch 26624
+  out _ := fun _dk _ct _key scratch _m m' _r => Zeroize.left m' scratch 26624
 
 /-- What the documentation of `keygen_matrix` and `decaps_matrix` says of the
 bytes of `*dk` after the key. -/
@@ -255,8 +255,8 @@ namespace VG.Spec.MlKem1024
 open VG.Spec.MlKem
 open Sha3 (bytesAt)
 
-/-- `vg_mlkem1024_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 6144]) -> u32`. -/
-def keyGenMatrixSig : Sig := keyGenMatrixSigOf mlKem1024 6144
+/-- `vg_mlkem1024_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 4544]) -> u32`. -/
+def keyGenMatrixSig : Sig := keyGenMatrixSigOf mlKem1024 4544
 
 /-- With the 64 bytes `d ‖ z` at `seed`, and the flag after the key in
 `dk` (the last 8 of the 8200 bytes after its first 3168) zero: writes
@@ -273,7 +273,7 @@ def keyGenMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :
       Outcome (fun iters => keyGenInternal mlKem1024 iters (bytesAt m seed 32)
           (bytesAt m (seed + 32) 32)) r
         (bytesAt m' ek 1568, bytesAt m' dk 3168) ∧
-      Zeroize.scrubbed m m' scratch 49152 ∧
+      Zeroize.scrubbed m m' scratch 36352 ∧
       (r = 1 → MatrixLeft mlKem1024 (keyGenRho mlKem1024 (bytesAt m seed 32))
         (bytesAt m (dk + 3168) 8200) (bytesAt m' (dk + 3168) 8200)))
     (writeArgs := true)
@@ -286,12 +286,12 @@ on the bytes of `scratch` and those after the key in `dk` on entry leave the
 same bytes in them. -/
 def keyGenMatrixOut : PublicOut keyGenMatrixSig where
   given _ := fun _seed _ek dk scratch m =>
-    Zeroize.left m scratch 49152 ++ Zeroize.left m (dk + 3168) 8200
+    Zeroize.left m scratch 36352 ++ Zeroize.left m (dk + 3168) 8200
   out _ := fun _seed _ek dk scratch _m m' _r =>
-    Zeroize.left m' scratch 49152 ++ Zeroize.left m' (dk + 3168) 8200
+    Zeroize.left m' scratch 36352 ++ Zeroize.left m' (dk + 3168) 8200
 
-/-- `vg_mlkem1024_decaps_matrix(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 6144]) -> u32`. -/
-def decapsMatrixSig : Sig := decapsMatrixSigOf mlKem1024 6144
+/-- `vg_mlkem1024_decaps_matrix(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 4544]) -> u32`. -/
+def decapsMatrixSig : Sig := decapsMatrixSigOf mlKem1024 4544
 
 /-- With the decapsulation key in the first 3168 bytes of `dk`, the 8200
 bytes after it holding the flag zero, or `Â` of the key and the flag 1
@@ -309,7 +309,7 @@ def decapsMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :
     (post := fun dk ct key scratch m m' r =>
       Outcome (fun iters => decapsInternal mlKem1024 iters (bytesAt m dk 3168) (bytesAt m ct 1568))
         r (bytesAt m' key 32) ∧
-      Zeroize.scrubbed m m' scratch 49152)
+      Zeroize.scrubbed m m' scratch 36352)
     (writeArgs := true)
     (stack := stack)
     (leak := some fun dk _ct _key _scratch m =>
@@ -318,8 +318,8 @@ def decapsMatrixContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :
 /-- Two runs of `vg_mlkem1024_decaps_matrix` that agree on what is public and
 on the bytes of `scratch` on entry leave the same bytes in it. -/
 def decapsMatrixOut : PublicOut decapsMatrixSig where
-  given _ := fun _dk _ct _key scratch m => Zeroize.left m scratch 49152
-  out _ := fun _dk _ct _key scratch _m m' _r => Zeroize.left m' scratch 49152
+  given _ := fun _dk _ct _key scratch m => Zeroize.left m scratch 36352
+  out _ := fun _dk _ct _key scratch _m m' _r => Zeroize.left m' scratch 36352
 
 /-- `vg_mlkem1024_keygen_matrix` on every target. -/
 def keyGenMatrixApi : Api :=

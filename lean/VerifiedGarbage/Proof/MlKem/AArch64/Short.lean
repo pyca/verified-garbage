@@ -8,7 +8,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 /-!
 # ML-KEM on AArch64: the contracts over the part of `scratch` the code uses
 
-The contracts of `Spec/MlKem/` give each function 4096 (ML-KEM-768) or 6144
+The contracts of `Spec/MlKem/` give each function 3328 (ML-KEM-768) or 4544
 (ML-KEM-1024) words of `scratch`; the code uses the first 1920 or 2592
 (`KemLay.scl`), and wipes those. The bodies are proven against the contracts
 here, which are those of `Scrubbed.lean` and `MatrixWiden.lean` with a
@@ -206,7 +206,7 @@ theorem encaps_widen (hd : 16 * c.aarch64Depth ≤ stack) (hst : stack < 2 ^ 64)
     Verified target c (Scrubbed.encapsContract ((abi.withConsts (c₀ :: cs)).withFns fns) stack 15360) :=
   widen (ps₁ := [("ek", .array false .u8 1184), ("m", .array false .u8 32),
       ("key", .array true .u8 32), ("ct", .array true .u8 1088)])
-    (n := 1920) (n' := 4096) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
+    (n := 1920) (n' := 3328) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
     (fun vs m _ => (congrFun (Curry.apply_const (α := Mem → Prop) (fun _ => True) _ vs) m).mpr trivial)
     (fun _ _ _ _ hf => hf)
     (fun vs m m' r hl hp ht => by
@@ -222,7 +222,7 @@ theorem encapsH_widen (hd : 16 * c.aarch64Depth ≤ stack) (hst : stack < 2 ^ 64
     Verified target c (Scrubbed.encapsHContract ((abi.withConsts (c₀ :: cs)).withFns fns) stack 15360) :=
   widen (ps₁ := [("ek", .array false .u8 1184), ("h", .array false .u8 32), ("m", .array false .u8 32),
       ("key", .array true .u8 32), ("ct", .array true .u8 1088)])
-    (n := 1920) (n' := 4096) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
+    (n := 1920) (n' := 3328) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
     (fun _ _ hp => hp) (fun _ _ _ _ hf => hf)
     (fun vs m m' r hl hp ht => by
       obtain ⟨a, b, c, d, e, f, rfl⟩ := Scrubbed.vs6 hl
@@ -237,7 +237,7 @@ theorem keyGenMatrixWrite_widen {F : List Byte → List Byte → List Byte}
     (hsat : ∃ s, (Scrubbed.keyGenMatrixWriteContract ((abi.withConsts (c₀ :: cs)).withFns fns) stack 15360 F).pre s) :
     Verified target c (Scrubbed.keyGenMatrixWriteContract ((abi.withConsts (c₀ :: cs)).withFns fns) stack 15360 F) :=
   widen (ps₁ := [("seed", .array false .u8 64), ("ek", .array true .u8 1184), ("dk", .array true .u8 7016)])
-    (n := 1920) (n' := 4096) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
+    (n := 1920) (n' := 3328) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
     (fun _ _ hp => hp) (fun _ _ _ _ hf => hf)
     (fun vs m m' r hl hp ht => by
       obtain ⟨a, b, c, d, rfl⟩ := Scrubbed.vs4 hl
@@ -251,7 +251,7 @@ theorem decapsMatrix_widen (hd : 16 * c.aarch64Depth ≤ stack) (hst : stack < 2
     (hsat : ∃ s, (Scrubbed.decapsMatrixContract ((abi.withConsts (c₀ :: cs)).withFns fns) stack 15360).pre s) :
     Verified target c (Scrubbed.decapsMatrixContract ((abi.withConsts (c₀ :: cs)).withFns fns) stack 15360) :=
   widen (ps₁ := [("dk", .array false .u8 7016), ("ct", .array false .u8 1088), ("key", .array true .u8 32)])
-    (n := 1920) (n' := 4096) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
+    (n := 1920) (n' := 3328) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
     (fun _ _ hp => hp) (fun _ _ _ _ hf => hf)
     (fun vs m m' r hl hp ht => by
       obtain ⟨a, b, c, d, rfl⟩ := Scrubbed.vs4 hl
@@ -369,7 +369,7 @@ theorem encaps1024_widen (hd : 16 * c.aarch64Depth ≤ stack) (hst : stack < 2 ^
     Verified target c (Scrubbed.encaps1024Contract ((abi.withConsts (c₀ :: cs)).withFns fns) stack 20736) :=
   widen (ps₁ := [("ek", .array false .u8 1568), ("m", .array false .u8 32),
       ("key", .array true .u8 32), ("ct", .array true .u8 1568)])
-    (n := 2592) (n' := 6144) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
+    (n := 2592) (n' := 4544) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
     (fun vs m _ => (congrFun (Curry.apply_const (α := Mem → Prop) (fun _ => True) _ vs) m).mpr trivial)
     (fun _ _ _ _ hf => hf)
     (fun vs m m' r hl hp ht => by
@@ -385,7 +385,7 @@ theorem encapsH1024_widen (hd : 16 * c.aarch64Depth ≤ stack) (hst : stack < 2 
     Verified target c (Scrubbed.encapsH1024Contract ((abi.withConsts (c₀ :: cs)).withFns fns) stack 20736) :=
   widen (ps₁ := [("ek", .array false .u8 1568), ("h", .array false .u8 32), ("m", .array false .u8 32),
       ("key", .array true .u8 32), ("ct", .array true .u8 1568)])
-    (n := 2592) (n' := 6144) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
+    (n := 2592) (n' := 4544) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
     (fun _ _ hp => hp) (fun _ _ _ _ hf => hf)
     (fun vs m m' r hl hp ht => by
       obtain ⟨a, b, c, d, e, f, rfl⟩ := Scrubbed.vs6 hl
@@ -400,7 +400,7 @@ theorem keyGenMatrix1024Write_widen {F : List Byte → List Byte → List Byte}
     (hsat : ∃ s, (Scrubbed.keyGenMatrix1024WriteContract ((abi.withConsts (c₀ :: cs)).withFns fns) stack 20736 F).pre s) :
     Verified target c (Scrubbed.keyGenMatrix1024WriteContract ((abi.withConsts (c₀ :: cs)).withFns fns) stack 20736 F) :=
   widen (ps₁ := [("seed", .array false .u8 64), ("ek", .array true .u8 1568), ("dk", .array true .u8 11368)])
-    (n := 2592) (n' := 6144) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
+    (n := 2592) (n' := 4544) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
     (fun _ _ hp => hp) (fun _ _ _ _ hf => hf)
     (fun vs m m' r hl hp ht => by
       obtain ⟨a, b, c, d, rfl⟩ := Scrubbed.vs4 hl
@@ -414,7 +414,7 @@ theorem decapsMatrix1024_widen (hd : 16 * c.aarch64Depth ≤ stack) (hst : stack
     (hsat : ∃ s, (Scrubbed.decapsMatrix1024Contract ((abi.withConsts (c₀ :: cs)).withFns fns) stack 20736).pre s) :
     Verified target c (Scrubbed.decapsMatrix1024Contract ((abi.withConsts (c₀ :: cs)).withFns fns) stack 20736) :=
   widen (ps₁ := [("dk", .array false .u8 11368), ("ct", .array false .u8 1568), ("key", .array true .u8 32)])
-    (n := 2592) (n' := 6144) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
+    (n := 2592) (n' := 4544) hd hst (by decide) (by decide) (by all_arrays) (by decide) h
     (fun _ _ hp => hp) (fun _ _ _ _ hf => hf)
     (fun vs m m' r hl hp ht => by
       obtain ⟨a, b, c, d, rfl⟩ := Scrubbed.vs4 hl

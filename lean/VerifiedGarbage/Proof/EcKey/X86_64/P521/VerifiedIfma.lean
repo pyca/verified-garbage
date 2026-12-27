@@ -61,11 +61,11 @@ materialize_shared publicKeyP521IfmaErased
 needs it. -/
 theorem pk_inlineOk_ifma : publicKeyP521Ifma.InlineOkN 2 = true := by lit_decide
 
-theorem pk_inlineAll_ifma : (publicKeyP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = publicKeyP p521xs mulBaseP521Ifma.inline := by kernel_rfl
+theorem pk_inlineAll_ifma : (publicKeyP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = publicKeyP p521xs mulBaseP521Ifma.inline := by kernel_rfl
 
-private theorem pk_parkP_ifma : pkParkP (publicKeyP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+private theorem pk_parkP_ifma : pkParkP (publicKeyP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
-private theorem pk_tailXP_ifma : pkTailXP (publicKeyP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
+private theorem pk_tailXP_ifma : pkTailXP (publicKeyP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
 theorem pre_ofXS {s : State} (h : pkX86_64S.pre s) : PkPre p521xs s := by
   obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, held, fit, hdw⟩ := h

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlKem.Arm.Sample
+public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Spec.MlDsa.Contract
 
 /-!
@@ -43,6 +44,7 @@ namespace VG.Impl.MlDsa.Arm.Message
 
 open VG.Arm
 open VG.Spec.MlDsa (Params)
+open VG.Impl.MlDsa (KeyForm signWords)
 
 /-- Where the 1 KiB starts in `scratch`: after the working space of the
 functions on `μ`, of `W` words. -/
@@ -160,10 +162,10 @@ def signLoads : List (Reg × Nat) := [(.r0, 0), (.r1, 4), (.r2, 8), (.r3, 12)]
 /-- Those for verification with a cached `tr` (`tr` in the slot of `rnd`). -/
 def cachedLoads : List (Reg × Nat) := [(.r0, 0), (.r1, 12), (.r2, 4), (.r3, 8)]
 
-/-- `vg_mldsa*_sign_message` for the parameter set `p`, calling the signing
-function on `μ` `f`, named `n`, with its fifth argument pushed in a frame. -/
-def signMessage (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top (enter 12 (Spec.MlDsa.scratchWords p) signLoads)
+/-- `vg_mldsa*_sign_message` for the parameter set `p`, with a key of the form
+`key`, calling the signing function on `μ` `f`, named `n`, with its fifth argument pushed in a frame. -/
+def signMessage (n : String) (f : Prog isa) (p : Params) (key : KeyForm := .encoded) : Prog isa :=
+  top (enter 12 (signWords p key) signLoads)
     (.seq (muHash (.slotOff fKey 64))
       (.seq (.block (setArgs [(.r0, .slot fKey), (.r1, .off oMU), (.r2, .slot fRnd), (.r3, .slot fSig),
           (.r12, .slot fScr)]))

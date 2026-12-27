@@ -465,7 +465,7 @@ theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstr
       (Spec.EcKey.P521.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) (16 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := publicKeyP521) (n := 16) (publicKey_scrubbed.body hL hO hI)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts)) (publicKey_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one p521sW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem publicKey_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP521.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.EcKey.X86_64.Fn.publicKeyP521

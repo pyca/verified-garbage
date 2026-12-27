@@ -537,23 +537,11 @@ theorem vladder_post {s : State} {base : Addr} {k : Nat} {u : Spec.X25519.Fe} (h
     WP isa Impl.X25519.X86_64.Ifma.vladder s (LPost base k u s) :=
   Ifma.vladder_ok h.scr h.bits h.x1 h.swap
 
-theorem x25519Ifma_inlineOk : Impl.X25519.X86_64.x25519Ifma.InlineOk = true := by lit_decide
-
 theorem x25519Ifma_ok [DivstepInv] (s : State) (hs : Proof.X25519.x25519X86_64.pre s) :
     ∃ t s', Exec isa Impl.X25519.X86_64.x25519Ifma.inline s t s' ∧ abiPreserved s s' ∧
       Proof.X25519.x25519X86_64.post s s' := by
   obtain ⟨t, s', he, h⟩ := correct_of adx_ok (Code.inline_of_noCalls (by lit_decide)) vladder_post
     (Pre.of s hs)
   exact ⟨t, s', he, abiPreserved_of_ctl (by lit_decide) he h.1, h.2⟩
-
-theorem x25519Ifma_ct : ConstantTime isa Proof.X25519.x25519X86_64.pre
-    Proof.X25519.x25519X86_64.pub Impl.X25519.X86_64.x25519Ifma :=
-  VG.Taint.constantTime (A := taintP) ⟨τX, []⟩
-    (fun _ _ h₁ h₂ hp => (x25519_agree h₁ h₂ hp).toP) (by taint_decide)
-
-theorem x25519Ifma_verified [DivstepInv] :
-    Verified X86_64.target Impl.X25519.X86_64.x25519Ifma (Proof.X25519.x25519Contract X86_64.abi 8) :=
-  Verified.of_inline_ct x25519Ifma_inlineOk x25519Ifma_ok x25519Ifma_ct x25519_implies8
-    (fun _ h => Sig.clear_of_pre h) x25519_patch
 
 end VG.Proof.X25519.X86_64

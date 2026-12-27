@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Omega
 import Mathlib.Tactic.Ring
+import VerifiedGarbage.Proof.Framework.AArch64.ReduceDstOf
 
 /-!
 # `vg_rsa_recover_primes_det` on AArch64: shifts by masked stages
@@ -610,7 +611,7 @@ theorem sthOwn_ok {I : RpIn} {m₀ : Mem} {w : Nat} {c : Bool} {s : State} (h : 
   have hn := h.ws.scr.nowrap
   have h256 := h.ws.h256
   refine WP.mono (WP.keep [] (Q := fun t => t.mem = s.mem.writeW (off I.B (8 * sl)) (s.gpr r)) ?_
-    (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, sth]) rfl rfl) fun t ⟨hm, k⟩ => ?_
+    (by simp [writesOnly, Code.allInstrs, dsts, reduceDstOf, Option.toList, sth]) rfl rfl) fun t ⟨hm, k⟩ => ?_
   · brun [sth, h.ws.x0, hdr_enc h2, h.ws.scr.st (d := 8 * sl) (by omega_using [h2, h256])]
   · have o := writeW_outside s.mem I.B (s.gpr r) (d := 8 * sl) (by omega_using [h2])
     rw [← hm] at o
@@ -628,7 +629,7 @@ theorem stageMask_ok {s : State} {B : Addr} {Z T sl : Nat} (hs : Scr s B Z) (h0 
     WP isa (.block (stageMask sl words k)) s fun t =>
       (t.gpr .x15 = mask (stBit T words k) ∧ t.gpr .x7 = 0 ∧ t.mem = s.mem) ∧ Keep [.x3, .x4, .x7, .x10, .x15] s t := by
   refine WP.keep [.x3, .x4, .x7, .x10, .x15] ?_
-    (by cases words <;> simp [stageMask, writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, ldh, movi])
+    (by cases words <;> simp [stageMask, writesOnly, Code.allInstrs, dsts, reduceDstOf, Option.toList, ldh, movi])
     (by cases words <;> rfl) (by cases words <;> rfl)
   cases words <;>
   · brun [stageMask, h0, hdr_enc hsl, hs.ld (d := 8 * sl) (by omega_using [hsl, hZ]), hT, hk, show 6 < 64 by decide]
@@ -645,7 +646,7 @@ theorem stageMaskW_ok {s : State} {B : Addr} {Z T sl : Nat} (hs : Scr s B Z) (h0
       (t.gpr .x15 = mask (stBit T words k) ∧ t.gpr .x7 = 0 ∧ t.gpr .x14 = BitVec.ofNat 64 (2 ^ k) ∧
         t.mem = s.mem) ∧ Keep [.x3, .x4, .x7, .x10, .x14, .x15] s t := by
   refine WP.keep [.x3, .x4, .x7, .x10, .x14, .x15] ?_
-    (by cases words <;> simp [countW, mask0, writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, ldh, movi])
+    (by cases words <;> simp [countW, mask0, writesOnly, Code.allInstrs, dsts, reduceDstOf, Option.toList, ldh, movi])
     (by cases words <;> rfl) (by cases words <;> rfl)
   obtain hp : 2 ^ k < 2 ^ 16 := Nat.pow_lt_pow_right (by decide) (by omega_using [hk])
   obtain h14 : BitVec.setWidth 64 (BitVec.ofNat 16 (2 ^ k)) = BitVec.ofNat 64 (2 ^ k) := by
@@ -785,7 +786,7 @@ theorem guardT_ok {s : State} {N k : Nat} (h12 : s.gpr .x12 = BitVec.ofNat 64 N)
     (hk : k < 64) :
     WP isa (.block [.subImm .x .x3 .x12 1, .lsr .x .x3 .x3 k]) s fun t =>
       (t.gpr .x3 = BitVec.ofNat 64 ((N - 1) / 2 ^ k) ∧ t.mem = s.mem) ∧ Keep [.x3] s t := by
-  refine WP.keep [.x3] ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList]) rfl rfl
+  refine WP.keep [.x3] ?_ (by simp [writesOnly, Code.allInstrs, dsts, reduceDstOf, Option.toList]) rfl rfl
   brun [h12, hk]
   obtain e1 : (2 ^ 64 - 1 % 2 ^ 64 + N % 2 ^ 64) % 2 ^ 64 = N - 1 := by omega_using [hN, hN']
   obtain e2 : (N - 1) / 2 ^ k < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) (by omega_using [hN'])
@@ -805,7 +806,7 @@ theorem tailWU_ok {s : State} {B : Addr} {N e k : Nat} (h12 : s.gpr .x12 = BitVe
     WP isa (.block (wPtrs true)) s fun t =>
       (t.gpr .x16 = off B (e + 8 * N - 8) ∧ t.gpr .x17 = off B (e + 8 * N - 8 - 8 * 2 ^ k) ∧
         t.gpr .x13 = BitVec.ofNat 64 (N - 2 ^ k) ∧ t.mem = s.mem) ∧ Keep [.x3, .x13, .x16, .x17] s t := by
-  refine WP.keep [.x3, .x13, .x16, .x17] ?_ (by simp [wPtrs, writesOnly, Code.allInstrs, dsts, dstOf, Option.toList]) rfl rfl
+  refine WP.keep [.x3, .x13, .x16, .x17] ?_ (by simp [wPtrs, writesOnly, Code.allInstrs, dsts, reduceDstOf, Option.toList]) rfl rfl
   have : 2 ^ k ≤ 2 ^ 8 := Nat.pow_le_pow_right (by decide) (by omega_using [hk])
   have := Nat.two_pow_pos k
   brun [wPtrs, h12, h8, h14]
@@ -821,7 +822,7 @@ theorem tailWD_ok {s : State} {B : Addr} {N e k : Nat} (h12 : s.gpr .x12 = BitVe
     WP isa (.block (wPtrs false)) s fun t =>
       (t.gpr .x16 = off B e ∧ t.gpr .x17 = off B (e + 8 * 2 ^ k) ∧ t.gpr .x13 = BitVec.ofNat 64 (N - 2 ^ k) ∧
         t.mem = s.mem) ∧ Keep [.x3, .x13, .x16, .x17] s t := by
-  refine WP.keep [.x3, .x13, .x16, .x17] ?_ (by simp [wPtrs, writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, mov]) rfl rfl
+  refine WP.keep [.x3, .x13, .x16, .x17] ?_ (by simp [wPtrs, writesOnly, Code.allInstrs, dsts, reduceDstOf, Option.toList, mov]) rfl rfl
   have : 2 ^ k ≤ 2 ^ 8 := Nat.pow_le_pow_right (by decide) (by omega_using [hk])
   brun [wPtrs, h12, h8, h14]
   rw [shl3W (show 2 ^ k < 2 ^ 32 by omega_arith), off_add, ofNat_sub_ofNat (by omega_using [hd]) (by omega_using [hN'])]
@@ -833,7 +834,7 @@ theorem tailBD_ok {s : State} {B : Addr} {N e : Nat} (h12 : s.gpr .x12 = BitVec.
     WP isa (.block [.lsl .x .x3 .x12 3, .add .x .x16 .x8 .x3, .subImm .x .x16 .x16 8, mov .x14 .x12, movi .x2 0]) s
       fun t => (t.gpr .x16 = off B (e + 8 * N - 8) ∧ t.gpr .x14 = BitVec.ofNat 64 N ∧ t.gpr .x2 = 0 ∧
         t.mem = s.mem) ∧ Keep [.x2, .x3, .x14, .x16] s t := by
-  refine WP.keep [.x2, .x3, .x14, .x16] ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, mov, movi])
+  refine WP.keep [.x2, .x3, .x14, .x16] ?_ (by simp [writesOnly, Code.allInstrs, dsts, reduceDstOf, Option.toList, mov, movi])
     rfl rfl
   brun [h12, h8]
   exact off_top B hN hN'
@@ -843,7 +844,7 @@ theorem tailBU_ok {s : State} {N : Nat} {v : BitVec 64} (h12 : s.gpr .x12 = BitV
     WP isa (.block [mov .x16 .x8, mov .x14 .x12, movi .x2 0]) s
       fun t => (t.gpr .x16 = v ∧ t.gpr .x14 = BitVec.ofNat 64 N ∧ t.gpr .x2 = 0 ∧ t.mem = s.mem) ∧
         Keep [.x2, .x14, .x16] s t := by
-  refine WP.keep [.x2, .x14, .x16] ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, mov, movi]) rfl rfl
+  refine WP.keep [.x2, .x14, .x16] ?_ (by simp [writesOnly, Code.allInstrs, dsts, reduceDstOf, Option.toList, mov, movi]) rfl rfl
   brun [h12, h8]
 
 /-! ## Word stages -/
@@ -895,7 +896,7 @@ theorem ofNat_beq_zero {x : Nat} (hx : x < 2 ^ 64) : (BitVec.ofNat 64 x == 0) = 
 theorem movK_ok (s : State) (r : Reg) {k : Nat} (hk : k < 16) :
     WP isa (.block [movi r (2 ^ k)]) s fun t =>
       (t.gpr r = BitVec.ofNat 64 (2 ^ k) ∧ t.mem = s.mem) ∧ Keep [r] s t := by
-  refine WP.keep [r] ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, movi]) rfl rfl
+  refine WP.keep [r] ?_ (by simp [writesOnly, Code.allInstrs, dsts, reduceDstOf, Option.toList, movi]) rfl rfl
   brun
   apply BitVec.eq_of_toNat_eq
   have : 2 ^ k < 2 ^ 16 := Nat.pow_lt_pow_right (by decide) hk
@@ -904,7 +905,7 @@ theorem movK_ok (s : State) (r : Reg) {k : Nat} (hk : k < 16) :
 
 theorem mov13_ok (s : State) {v : BitVec 64} (h14 : s.gpr .x14 = v) :
     WP isa (.block [mov .x13 .x14]) s fun t => (t.gpr .x13 = v ∧ t.mem = s.mem) ∧ Keep [.x13] s t := by
-  refine WP.keep [.x13] ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, mov]) rfl rfl
+  refine WP.keep [.x13] ?_ (by simp [writesOnly, Code.allInstrs, dsts, reduceDstOf, Option.toList, mov]) rfl rfl
   brun [h14]
 
 /-- The value of array `j` after a stage, by what changed in its words. -/

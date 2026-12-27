@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86.Sign.Entry
 public import VerifiedGarbage.Impl.MlDsa.X86.Arith.Basic
 public import VerifiedGarbage.Impl.MlDsa.X86.Arith.Ntt
 public import VerifiedGarbage.Impl.MlDsa.X86.Arith.Mul
-public import VerifiedGarbage.Impl.MlDsa.X86.Sample.RejNtt
+public import VerifiedGarbage.Impl.MlDsa.X86.Verify.Inst
 public import VerifiedGarbage.Impl.MlDsa.X86.Sample.ExpandMask
 public import VerifiedGarbage.Impl.MlDsa.X86.Sample.Ball
 public import VerifiedGarbage.Impl.MlDsa.X86.Round.Round
@@ -33,7 +33,6 @@ def prims : Prims where
   mulAdd := Arith.mulAdd
   add := Arith.add
   sub := Arith.sub
-  rejNTT := Sample.rejNTT
   expandMask := Sample.expandMask
   ball := Sample.sampleInBall
   highBits := Round.highBits
@@ -47,7 +46,7 @@ def prims : Prims where
 
 /-- `vg_mldsa{44,65,87}_sign`, for the module `module`. -/
 def signOf (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
-  signEntry p (coreName module) (sign prims p)
+  signEntry p (prepareName module) (PreparedKey.prepare Verify.prims p .signing) (coreName module) (sign prims p)
 /-- `vg_mldsa{44,65,87}_sign_prepared_matrix`, for the module `module`. -/
 def signPreparedOf (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
   signPrepared p (coreName module) (sign prims p)

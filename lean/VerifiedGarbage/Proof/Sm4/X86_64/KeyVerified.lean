@@ -56,7 +56,7 @@ section
 /-!
 # The start of the SM4 key schedule on x86-64
 
-The planes of `CK` stored as immediates (`ckTable_ok`, through
+The planes of `CK` stored as immediates (through
 `setMasksN_ok`), and `MK ⊕ FK` stored to the sixteen blocks of the tail
 buffer (`loadHalf_ok`), whose words, bitsliced, are the key schedule's
 initial state `keyInit` (`keyInit_rel`).

@@ -15,8 +15,8 @@ Untrusted: everything here is checked by Lean. The key context (256 bytes at
 bytes at `W`, 2560 unless `vg_aes_ctr32_to` needs fewer than 2048) and the `K` bytes of stack below `SP` used by the calls
 (`Lay`): the state is disjoint from the parts of `W` other than `[16, 96)`
 (where `seal` and `open` keep it), and the context from both. `Env` says
-which registers hold `W`, the state and `SP`, that the context may be read
-and the state and `W` written, and that `W + ctxO` holds `Ctx`. `xrun`
+which registers hold `W` and `SP`, that the context may be read and the
+state and `W` written, and that `W + ctxO` and `W + stP` hold `Ctx` and `St`. `xrun`
 runs a straight-line block symbolically.
 -/
 
@@ -88,16 +88,16 @@ structure Lay (N : Nat) (Ctx St W SP : BitVec 32) (K : Nat) : Prop where
   kw : (below SP K).Disjoint ⟨w64 W, N⟩
   big : 768 ≤ N
 
-/-- The registers holding `W`, the state and the stack pointer, what may be
-accessed, and the context kept at `W + ctxO`. -/
+/-- The registers holding `W` and the stack pointer, what may be accessed,
+and the context and the state kept at `W + ctxO` and `W + stP`. -/
 structure Env (N : Nat) (Ctx St W SP : BitVec 32) (s : State) : Prop where
-  ebp : s.gpr .ebp = W
-  esi : s.gpr .esi = St
+  esi : s.gpr .esi = W
   esp : s.gpr .esp = SP
   ctxR : Covers [⟨w64 Ctx, 256⟩] (s.rd ++ s.wr)
   stW : Covers [⟨w64 St, 80⟩] s.wr
   wW : Covers [⟨w64 W, N⟩] s.wr
   ctx : s.mem.readW (w64 W + BitVec.ofNat 64 ctxO) 32 = Ctx
+  st : s.mem.readW (w64 W + BitVec.ofNat 64 stP) 32 = St
 
 /-- The working space, of `N` bytes, of the functions over an implementation
 of `vg_aes_ctr32_to` that uses `B` bytes of its own (`Ctr32Impl.scr`) is big
@@ -349,15 +349,16 @@ theorem wC {d n : Nat} (h : d + n ≤ 768) (hN : 768 ≤ N := by wbig) (hk : N <
 
 end Env
 
-/-- An environment, after code that keeps `ebp`, `esi`, `esp`, the
-permissions and the context's slot. -/
+/-- An environment, after code that keeps `esi`, `esp`, the permissions and
+the context's and the state's slots. -/
 theorem Env.keep {N : Nat} {Ctx St W SP : BitVec 32} {s s' : State} (h : Env N Ctx St W SP s)
-    (hbp : s'.gpr .ebp = s.gpr .ebp) (hsi : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp)
+    (hsi : s'.gpr .esi = s.gpr .esi) (hsp : s'.gpr .esp = s.gpr .esp)
     (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hc : s'.mem.readW (w64 W + BitVec.ofNat 64 ctxO) 32 = s.mem.readW (w64 W + BitVec.ofNat 64 ctxO) 32) :
+    (hc : s'.mem.readW (w64 W + BitVec.ofNat 64 ctxO) 32 = s.mem.readW (w64 W + BitVec.ofNat 64 ctxO) 32)
+    (hs : s'.mem.readW (w64 W + BitVec.ofNat 64 stP) 32 = s.mem.readW (w64 W + BitVec.ofNat 64 stP) 32) :
     Env N Ctx St W SP s' :=
-  ⟨by rw [hbp, h.ebp], by rw [hsi, h.esi], by rw [hsp, h.esp], by rw [hrd, hwr]; exact h.ctxR,
-    by rw [hwr]; exact h.stW, by rw [hwr]; exact h.wW, by rw [hc, h.ctx]⟩
+  ⟨by rw [hsi, h.esi], by rw [hsp, h.esp], by rw [hrd, hwr]; exact h.ctxR,
+    by rw [hwr]; exact h.stW, by rw [hwr]; exact h.wW, by rw [hc, h.ctx], by rw [hs, h.st]⟩
 
 /-- The context's slot outside a frame that does not touch it. -/
 theorem slot_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {W : BitVec 32} {o : Nat}
@@ -451,7 +452,7 @@ rewrite the addresses and discharge the permissions. -/
 tactic_template "xrun" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
                    simp (disch := first | decide | omega) only [runBlock_cons, runStep_some,
                      runBlock_nil, exec, readSrc, execAlu, execShift, State.load32, store32_eq, State.load8, store8_eq,
-                     State.ea, at_, imm, slot, argOp, stO, tO, uO, ctxO, roundsO, alO, ahO, xlO, xhO, dataO, lenO, aadO, tglO,
+                     State.ea, at_, imm, slot, stS, stP, argOp, stO, tO, uO, ctxO, roundsO, alO, ahO, xlO, xhO, dataO, lenO, aadO, tglO,
                      auxO, zO, nlO, vO, rO, tpO, dO, nO, bO, scrO, List.cons_append, List.nil_append, List.append_assoc,
                      Option.bind_some, Option.map_some, gpr_setReg_self, gpr_setReg_of_ne, gpr_arithFlags, gpr_setFlags, mem_setReg,
                      mem_arithFlags, mem_setFlags, rd_setReg, rd_arithFlags, rd_setFlags, wr_setReg, wr_arithFlags,
@@ -471,7 +472,7 @@ tactic_template "mems" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(t
                    simp (disch := first | decide | omega) only [mem_setMem, mem_setReg, mem_arithFlags, mem_setFlags,
                      rd_setMem, rd_setReg, rd_arithFlags, rd_setFlags, wr_setMem, wr_setReg, wr_arithFlags, wr_setFlags,
                      zf_setMem, zf_setReg, zf_arithFlags, cf_setMem, cf_setReg, cf_arithFlags, gpr_setMem, gpr_setReg_self,
-                     gpr_setReg_of_ne, gpr_arithFlags, gpr_setFlags, Mem.readW_writeW_self32, readW_writeW_off, stO, tO, uO,
+                     gpr_setReg_of_ne, gpr_arithFlags, gpr_setFlags, Mem.readW_writeW_self32, readW_writeW_off, stP, stO, tO, uO,
                      ctxO, roundsO, alO, ahO, xlO, xhO, dataO, lenO, aadO, tglO, auxO, zO, nlO, vO, rO, tpO, dO, nO, bO, scrO,
                      Nat.reduceAdd, $ts,*]))
 

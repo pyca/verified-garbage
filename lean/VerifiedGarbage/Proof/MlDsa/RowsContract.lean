@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Proof.MlDsa.Contract
 public import VerifiedGarbage.Proof.MlDsa.Sign.Setup
 public import VerifiedGarbage.Proof.MlDsa.Verify.Spec
@@ -32,15 +33,19 @@ open VG.Spec.Sha3 (bytesAt)
 def RowsHeld (p : Params) (ρ : List Byte) (ts : List Poly) (m : Mem) (rows : Addr) {w : Nat} (size : BitVec w) : Prop :=
   size = 0 ∨ size.toNat = 1024 * (p.k * (p.ℓ + 1)) ∧ MatrixRows p ρ ts m rows
 
-def signWithRowsSig (p : Params) : Sig :=
-  { signSig p with params := (signSig p).params ++ [("rows", .slice false .u8 "rows_len")] }
+def signWithRowsSig (p : Params) (key : Impl.MlDsa.KeyForm) : Sig where
+  params := [("sk", .array false .u8 p.skLen), ("mu", .array false .u8 64), ("rnd", .array false .u8 32),
+    ("sig", .array true .u8 p.sigLen), ("scratch", .array true .u64 (Impl.MlDsa.signWords p key)),
+    ("rows", .slice false .u8 "rows_len")]
+  ret := some .u32
 
-/-- `signContract`, with the rows of `sk`, or without. -/
-def signWithRowsContract {M : ISA} (p : Params) (A : Abi M) (stack : Nat := 0) : Contract M :=
-  (signWithRowsSig p).contract A
+/-- `signContract`, with the rows of `sk`, or without: for a matrix key, with them. -/
+def signWithRowsContract {M : ISA} (p : Params) (A : Abi M) (stack : Nat := 0) (key : Impl.MlDsa.KeyForm := .encoded) :
+    Contract M :=
+  (signWithRowsSig p key).contract A
     (pre := fun sk _mu _rnd _sig _scratch rows rowsLen m =>
       let k := bytesAt m sk p.skLen
-      RowsHeld p (skDecode p k).1 (secretT0Polys p k) m rows rowsLen)
+      RowsHeld p (skDecode p k).1 (secretT0Polys p k) m rows rowsLen ∧ (key = .matrix → rowsLen ≠ 0))
     (post := fun sk mu rnd sig _scratch _rows _rowsLen m m' r =>
       Outcome (fun b => signMu p b (bytesAt m sk p.skLen) (bytesAt m mu 64) (bytesAt m rnd 32)) r
         (bytesAt m' sig p.sigLen))
@@ -90,15 +95,15 @@ def matrixSignContractW (p : Params) (W : Nat) {M : ISA} (A : Abi M) (stack : Na
 
 /-- Signing that needs less working space than its caller gives. -/
 theorem matrixSign_widen {T : Target} {A : Abi T.isa} (G : ArgRegions T A) {p : Params} {W stack : Nat} {c : Prog T.isa}
-    (hW : W ≤ scratchWords p) (h : Verified T c (matrixSignContractW p W A stack))
+    (hW : W ≤ matrixScratchWords p) (h : Verified T c (matrixSignContractW p W A stack))
     (hsat : ∃ s, (matrixSignContract p A stack).pre s) : Verified T c (matrixSignContract p A stack) :=
   G.verified_widenArg (ps₁ := matrixSignParams p) (nm := "scratch") (w := true) (e := .u64)
-    (n := W) (n' := scratchWords p) (ps₂ := []) (ret := some .u32) hW
+    (n := W) (n' := matrixScratchWords p) (ps₂ := []) (ret := some .u32) hW
     (fun q hq => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
       rcases hq with rfl | rfl | rfl | rfl <;> exact ⟨_, _, _, rfl⟩)
     h (fun _ _ hp => hp) (fun _ _ _ _ hl => hl)
-    (fun _ _ _ hs _ hq => G.post_narrowArg (ps₁ := matrixSignParams p) (ps₂ := []) (n := W) (n' := scratchWords p) hs (fun _ _ hp => hp) hq) hsat
+    (fun _ _ _ hs _ hq => G.post_narrowArg (ps₁ := matrixSignParams p) (ps₂ := []) (n := W) (n' := matrixScratchWords p) hs (fun _ _ hp => hp) hq) hsat
 
 /-! ## The rows, entry by entry -/
 
@@ -145,6 +150,16 @@ theorem row_le {p : Params} {r i n : Nat} (hr : r < p.k) (hi : i + n ≤ p.ℓ +
 theorem row0_le {p : Params} {r : Nat} (hr : r < p.k) :
     1024 * ((p.ℓ + 1) * r) + 1024 ≤ 1024 * (p.k * (p.ℓ + 1)) :=
   row_le (p := p) hr (i := 0) (n := 1) (by omega_using [])
+
+/-! ## Keys without rows -/
+
+/-- A matrix key without rows can't sign: its matrix can't be sampled within `minBounds`. -/
+theorem Sign.signMu_none_flag {p : Params} {μ rnd : List Byte} {m : Mem} {key : Addr}
+    (h : MatrixSecretKey p m key) (h0 : matrixKeyFlag p.skLen m key = 0) :
+    signMu p minBounds (bytesAt m key p.skLen) μ rnd = none := by
+  rcases h with h | ⟨h, -⟩
+  · exact signMu_none_A h.2
+  · rw [h] at h0; exact absurd h0 (by decide)
 
 /-! ## Copies of the rows -/
 

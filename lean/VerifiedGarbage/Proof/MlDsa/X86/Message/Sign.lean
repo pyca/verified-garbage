@@ -480,16 +480,17 @@ namespace VG.Proof.MlDsa.X86.Message
 open VG VG.X86 VG.Impl.MlDsa.X86.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86 (E0 P0)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Spec.MlDsa
 
 /-- The parameter sets. -/
 def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
 
 /-- The size of `scratch` in bytes. -/
-abbrev mScrLen (p : Params) : Nat := messageScratchWords p * 8
+abbrev mScrLen (p : Params) (key : KeyForm) : Nat := (signWords p key + 128) * 8
 
-theorem mScr_eq (p : Params) : mScrLen p = oE (scratchWords p) + 1024 := by
-  simp only [mScrLen, messageScratchWords, oE]; omega_using []
+theorem mScr_eq (p : Params) (key : KeyForm) : mScrLen p key = oE (signWords p key) + 1024 := by
+  simp only [mScrLen, oE]; omega_using []
 
 /-- The size of verification's `scratch` in bytes. -/
 abbrev vScrLen (p : Params) : Nat := verifyMessageScratchWords p * 8
@@ -508,8 +509,10 @@ theorem pkLen_ge {p : Params} (hp : p ∈ params) : 128 ≤ p.pkLen ∧ p.pkLen 
 /-! ## The key -/
 
 /-- The key a function on messages takes, at argument 0: `len` bytes, what its
-contract requires of them, and what the function may leak of them besides. -/
+contract requires of them, and what the function may leak of them besides. Its
+form decides how much working space signing takes (`signWords`). -/
 structure KeyArg where
+  form : KeyForm
   elem : Elem
   n : Nat
   pre : Mem → Addr → Prop
@@ -519,7 +522,7 @@ structure KeyArg where
 abbrev KeyArg.len (K : KeyArg) : Nat := K.n * K.elem.size
 
 /-- An encoded key of `len` bytes, of which the contract requires nothing. -/
-abbrev plainKey (len : Nat) : KeyArg := ⟨.u8, len, fun _ _ => True, fun _ _ => []⟩
+abbrev plainKey (len : Nat) : KeyArg := ⟨.encoded, .u8, len, fun _ _ => True, fun _ _ => []⟩
 
 /-- A key that begins with an encoded key of `enc` bytes, and whose
 precondition and leakage only its own bytes decide. -/
@@ -542,7 +545,7 @@ theorem plainKey_ok {enc : Nat} (h : 128 ≤ enc ∧ enc < 2 ^ 16) : (plainKey e
 def signKSig (p : Params) (K : KeyArg) : Sig where
   params := [("sk", .array false K.elem K.n), ("mu", .array false .u8 64),
     ("rnd", .array false .u8 32), ("sig", .array true .u8 p.sigLen),
-    ("scratch", .array true .u64 (scratchWords p))]
+    ("scratch", .array true .u64 (signWords p K.form))]
   ret := some .u32
 
 /-- `signContract`, with the key `K`. -/
@@ -586,7 +589,7 @@ theorem verifyContract_eq (p : Params) {M : ISA} (A : Abi M) (stack : Nat) :
 def signMessageKSig (p : Params) (K : KeyArg) : Sig where
   params := [("sk", .array false K.elem K.n), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("rnd", .array false .u8 32),
-    ("sig", .array true .u8 p.sigLen), ("scratch", .array true .u64 (messageScratchWords p))]
+    ("sig", .array true .u8 p.sigLen), ("scratch", .array true .u64 ((signWords p K.form + 128)))]
   ret := some .u32
 
 /-- `signMessageContract`, with the key `K`. -/
@@ -664,42 +667,42 @@ structure SPre (p : Params) (K : KeyArg) (s : State) : Prop where
   sp : 176 ≤ (s.gpr .esp).toNat
   spA : (s.gpr .esp).toNat + 4 + 32 ≤ 2 ^ 32
   rd : s.rd = [aR s 0 K.len, msgRg s, ctxRg s, aR s 5 32]
-  wr : s.wr = [aR s 6 p.sigLen, aR s 7 (mScrLen p), sArgs s 32]
+  wr : s.wr = [aR s 6 p.sigLen, aR s 7 (mScrLen p K.form), sArgs s 32]
   skSig : (aR s 0 K.len).Disjoint (aR s 6 p.sigLen)
-  skScr : (aR s 0 K.len).Disjoint (aR s 7 (mScrLen p))
+  skScr : (aR s 0 K.len).Disjoint (aR s 7 (mScrLen p K.form))
   skArgs : (aR s 0 K.len).Disjoint (sArgs s 32)
   msgSig : (msgRg s).Disjoint (aR s 6 p.sigLen)
-  msgScr : (msgRg s).Disjoint (aR s 7 (mScrLen p))
+  msgScr : (msgRg s).Disjoint (aR s 7 (mScrLen p K.form))
   msgArgs : (msgRg s).Disjoint (sArgs s 32)
   ctxSig : (ctxRg s).Disjoint (aR s 6 p.sigLen)
-  ctxScr : (ctxRg s).Disjoint (aR s 7 (mScrLen p))
+  ctxScr : (ctxRg s).Disjoint (aR s 7 (mScrLen p K.form))
   ctxArgs : (ctxRg s).Disjoint (sArgs s 32)
   rndSig : (aR s 5 32).Disjoint (aR s 6 p.sigLen)
-  rndScr : (aR s 5 32).Disjoint (aR s 7 (mScrLen p))
+  rndScr : (aR s 5 32).Disjoint (aR s 7 (mScrLen p K.form))
   rndArgs : (aR s 5 32).Disjoint (sArgs s 32)
-  sigScr : (aR s 6 p.sigLen).Disjoint (aR s 7 (mScrLen p))
+  sigScr : (aR s 6 p.sigLen).Disjoint (aR s 7 (mScrLen p K.form))
   sigArgs : (aR s 6 p.sigLen).Disjoint (sArgs s 32)
-  scrArgs : (aR s 7 (mScrLen p)).Disjoint (sArgs s 32)
+  scrArgs : (aR s 7 (mScrLen p K.form)).Disjoint (sArgs s 32)
   rSk : (sRet s).Disjoint (aR s 0 K.len)
   rMsg : (sRet s).Disjoint (msgRg s)
   rCtx : (sRet s).Disjoint (ctxRg s)
   rRnd : (sRet s).Disjoint (aR s 5 32)
   rSig : (sRet s).Disjoint (aR s 6 p.sigLen)
-  rScr : (sRet s).Disjoint (aR s 7 (mScrLen p))
+  rScr : (sRet s).Disjoint (aR s 7 (mScrLen p K.form))
   rArgs : (sRet s).Disjoint (sArgs s 32)
   kSk : (sStk s 176).Disjoint (aR s 0 K.len)
   kMsg : (sStk s 176).Disjoint (msgRg s)
   kCtx : (sStk s 176).Disjoint (ctxRg s)
   kRnd : (sStk s 176).Disjoint (aR s 5 32)
   kSig : (sStk s 176).Disjoint (aR s 6 p.sigLen)
-  kScr : (sStk s 176).Disjoint (aR s 7 (mScrLen p))
+  kScr : (sStk s 176).Disjoint (aR s 7 (mScrLen p K.form))
   kArgs : (sStk s 176).Disjoint (sArgs s 32)
   nSk : (arg s 0).toNat + K.len ≤ 2 ^ 32
   nMsg : (arg s 1).toNat + (arg s 2).toNat ≤ 2 ^ 32
   nCtx : (arg s 3).toNat + (arg s 4).toNat ≤ 2 ^ 32
   nRnd : (arg s 5).toNat + 32 ≤ 2 ^ 32
   nSig : (arg s 6).toNat + p.sigLen ≤ 2 ^ 32
-  nScr : (arg s 7).toNat + mScrLen p ≤ 2 ^ 32
+  nScr : (arg s 7).toNat + mScrLen p K.form ≤ 2 ^ 32
   kp : K.pre s.mem ((arg s 0).setWidth 64)
 
 theorem sPre_of {p : Params} {K : KeyArg} {s : State} (h : (signMessageKContract p K X86.abi 176).pre s) : SPre p K s := by
@@ -721,8 +724,8 @@ def slay (p : Params) (K : KeyArg) (s : State) : Lay where
   rnd := arg s 5
   sig := arg s 6
   scr := arg s 7
-  scrLen := mScrLen p
-  E := oE (scratchWords p)
+  scrLen := mScrLen p K.form
+  E := oE (signWords p K.form)
   argv := [arg s 0, arg s 1, arg s 2, arg s 3, arg s 4, arg s 5, arg s 6, arg s 7]
   rd := s.rd
   wr := s.wr
@@ -730,7 +733,7 @@ def slay (p : Params) (K : KeyArg) (s : State) : Lay where
 theorem slay_ok {p : Params} {K : KeyArg} (hK : K.Ok p.skLen) {s : State} (h : SPre p K s) (h8 : (arg s 4).toNat < 256) :
     (slay p K s).Ok := by
   have hk := stk_eq (s := s) (n := 176) h.sp
-  refine ⟨h8, by show oE (scratchWords p) + 1024 ≤ mScrLen p; rw [mScr_eq], ⟨show 128 ≤ K.len by have := hK.ge; have := hK.le; omega_arith, hK.lt⟩, by show 56 ≤ 176; decide, h.sp,
+  refine ⟨h8, by show oE (signWords p K.form) + 1024 ≤ mScrLen p K.form; rw [mScr_eq], ⟨show 128 ≤ K.len by have := hK.ge; have := hK.le; omega_arith, hK.lt⟩, by show 56 ≤ 176; decide, h.sp,
     by show (s.gpr .esp).toNat + 4 + 4 * 8 ≤ _; have := h.spA; omega_using [this], h.nScr, by simp [slay, h.wr], by simp [slay, h.rd],
     by simp [slay, h.rd], by simp [slay, h.rd], h.skScr.symm, h.msgScr.symm, h.ctxScr.symm, ?_, ?_,
     h.scrArgs.symm, by show _ ∈ s.wr; rw [h.wr]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)),
@@ -874,6 +877,7 @@ open VG VG.X86 VG.Impl.MlDsa.X86.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86 (E0 P0)
 open VG.Spec.Sha3 (bytesAt)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Spec.MlDsa
 
 /-- The public data of `signMessageKContract p K X86.abi 176`. -/
@@ -939,7 +943,7 @@ theorem frame_eq {s : State} (h : 16 ≤ (s.gpr .esp).toNat) :
     (⟨(E0 s).setWidth 64 - 16#64, 16⟩ : Region) = below (s.gpr .esp) 16 := by
   simp only [below]; rw [Taint.sub_setWidth h]
 
-theorem sShape {p : Params} {K : KeyArg} (hK : K.Ok p.skLen) : Shape (SPre p K) (SPub p K) (slay p K) 7 (scratchWords p) where
+theorem sShape {p : Params} {K : KeyArg} (hK : K.Ok p.skLen) : Shape (SPre p K) (SPub p K) (slay p K) 7 (signWords p K.form) where
   sp _ _ := rfl
   rd _ _ := rfl
   wr _ _ := rfl
@@ -1075,6 +1079,7 @@ open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86 (Only Piece P0 E0 frameR retR LeafEnd)
 open VG.Proof.MlKem.X86.Top (entry_regions entry_self covers_of)
 open VG.Spec.Sha3 (bytesAt)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Spec.MlDsa
 
 /-- A signing function on `μ`, as `sign_message` calls it. -/
@@ -1084,7 +1089,7 @@ structure SignFn (p : Params) (K : KeyArg) (c : Prog isa) : Prop where
   su : stackUse c ≤ 136
 
 /-- The size of the working space of the functions on `μ`. -/
-abbrev sScr (p : Params) : Nat := scratchWords p * 8
+abbrev sScr (p : Params) (key : KeyForm) : Nat := signWords p key * 8
 
 /-- The arguments of the call of the signing function on `μ`. -/
 abbrev signArgs : List (Reg × Arg) :=
@@ -1104,7 +1109,7 @@ abbrev sRd : List Region :=
   [⟨(arg s₀ 0).setWidth 64, K.len⟩, ⟨((slay p K s₀).X32 + BitVec.ofNat 32 840).setWidth 64, 64⟩,
     ⟨(arg s₀ 5).setWidth 64, 32⟩]
 abbrev sWr : List Region :=
-  [⟨(arg s₀ 6).setWidth 64, p.sigLen⟩, ⟨(arg s₀ 7).setWidth 64, sScr p⟩, below (slay p K s₀).E1 20]
+  [⟨(arg s₀ 6).setWidth 64, p.sigLen⟩, ⟨(arg s₀ 7).setWidth 64, sScr p K.form⟩, below (slay p K s₀).E1 20]
 
 /-- What `sign_message` changes: `scratch`, the stack, and `sig`. -/
 abbrev sW : List Region := [(slay p K s₀).SC, (slay p K s₀).STK, ⟨(arg s₀ 6).setWidth 64, p.sigLen⟩]
@@ -1154,15 +1159,15 @@ theorem signArgs_ok : argsOk 8 signArgs = true := by decide
 /-- The facts about regions the call needs. -/
 structure SRegs (p : Params) (K : KeyArg) (s₀ : State) : Prop where
   hE : 160 ≤ (slay p K s₀).E1.toNat
-  scrSub : Region.Sub ⟨(arg s₀ 7).setWidth 64, sScr p⟩ (slay p K s₀).SC
+  scrSub : Region.Sub ⟨(arg s₀ 7).setWidth 64, sScr p K.form⟩ (slay p K s₀).SC
   argsSub : Region.Sub (below (slay p K s₀).E1 20) (slay p K s₀).STK
   muSub : Region.Sub ⟨((slay p K s₀).X32 + BitVec.ofNat 32 840).setWidth 64, 64⟩ (slay p K s₀).SC
   kSk : (slay p K s₀).STK.Disjoint ⟨(arg s₀ 0).setWidth 64, K.len⟩
   kMu : (slay p K s₀).STK.Disjoint ⟨((slay p K s₀).X32 + BitVec.ofNat 32 840).setWidth 64, 64⟩
   kRnd : (slay p K s₀).STK.Disjoint ⟨(arg s₀ 5).setWidth 64, 32⟩
   kSig : (slay p K s₀).STK.Disjoint ⟨(arg s₀ 6).setWidth 64, p.sigLen⟩
-  kScr : (slay p K s₀).STK.Disjoint ⟨(arg s₀ 7).setWidth 64, sScr p⟩
-  muScr : Region.Disjoint ⟨((slay p K s₀).X32 + BitVec.ofNat 32 840).setWidth 64, 64⟩ ⟨(arg s₀ 7).setWidth 64, sScr p⟩
+  kScr : (slay p K s₀).STK.Disjoint ⟨(arg s₀ 7).setWidth 64, sScr p K.form⟩
+  muScr : Region.Disjoint ⟨((slay p K s₀).X32 + BitVec.ofNat 32 840).setWidth 64, 64⟩ ⟨(arg s₀ 7).setWidth 64, sScr p K.form⟩
 
 theorem sregs {s₀ : State} (h₀ : SPre p K s₀) (hL : (slay p K s₀).Ok) : SRegs p K s₀ := by
   have hsp := h₀.sp
@@ -1171,20 +1176,20 @@ theorem sregs {s₀ : State} (h₀ : SPre p K s₀) (hL : (slay p K s₀).Ok) : 
     rw [sub_toNat (by omega_arith)]; omega_arith
   have hk : ∀ {R : Region}, (sStk s₀ 176).Disjoint R → (slay p K s₀).STK.Disjoint R := fun h =>
     (stk_eq hsp ▸ h).sub_left hL.stk_sub
-  have scrSub : Region.Sub ⟨(arg s₀ 7).setWidth 64, sScr p⟩ (slay p K s₀).SC :=
-    (within_base _ (by show sScr p ≤ mScrLen p; simp only [sScr, mScrLen, messageScratchWords]; omega_arith)).sub
+  have scrSub : Region.Sub ⟨(arg s₀ 7).setWidth 64, sScr p K.form⟩ (slay p K s₀).SC :=
+    (within_base _ (by show sScr p K.form ≤ mScrLen p K.form; simp only [sScr, mScrLen]; omega_arith)).sub
   have muSub : Region.Sub ⟨((slay p K s₀).X32 + BitVec.ofNat 32 840).setWidth 64, 64⟩ (slay p K s₀).SC := by
     rw [mu_eq hL]; exact hL.sub_sc (e := 840) (k := 64) (by omega_arith)
   refine ⟨hE, scrSub, below_sub (by show 20 ≤ 176 - 16; decide) (by show 176 - 16 ≤ _; omega_arith), muSub, hk h₀.kSk, by rw [mu_eq hL]; exact k_mu hL, hk h₀.kRnd,
     hk h₀.kSig, hL.kSC.sub_right scrSub, ?_⟩
   have hx := hL.x_eq
   have := h₀.nScr
-  have := mScr_eq p
+  have := mScr_eq p K.form
   have e : ((slay p K s₀).X32 + BitVec.ofNat 32 840).setWidth 64 =
-      (arg s₀ 7).setWidth 64 + BitVec.ofNat 64 (oE (scratchWords p) + 840) := by
+      (arg s₀ 7).setWidth 64 + BitVec.ofNat 64 (oE (signWords p K.form) + 840) := by
     rw [mu_eq hL, Lay.MU, hx, add_add]; rfl
   rw [e]
-  have d := Offset.disjoint ((arg s₀ 7).setWidth 64) (d := oE (scratchWords p) + 840) (n := 64) (e := 0) (k := sScr p)
+  have d := Offset.disjoint ((arg s₀ 7).setWidth 64) (d := oE (signWords p K.form) + 840) (n := 64) (e := 0) (k := sScr p K.form)
     (.inr (by simp only [oE, sScr]; omega_arith)) (by omega_arith) (by simp only [oE, sScr] at *; omega_arith)
   rwa [BitVec.add_zero] at d
 
@@ -1256,7 +1261,7 @@ theorem sign_callPre {s₀ s s₁ : State} (hK : K.Ok p.skLen) (h₀ : SPre p K 
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact .inr (withinW hc1 ⟨_, by show _ ∈ s₀.wr; rw [h₀.wr]; simp, within_self _⟩)
-    · exact .inr (withinW hc1 ⟨_, hL.inSC, within_base _ (by show sScr p ≤ mScrLen p; simp only [sScr, mScrLen, messageScratchWords]; omega_arith)⟩)
+    · exact .inr (withinW hc1 ⟨_, hL.inSC, within_base _ (by show sScr p K.form ≤ mScrLen p K.form; simp only [sScr, mScrLen]; omega_arith)⟩)
     · exact .inl (by rw [hsp1])
   refine ⟨?_, cv.1, cv.2⟩
   obtain ⟨rSk₁, rSk₂, rSk₃⟩ := entry_regions (E := (slay p K s₀).E1) (k := 5) (K := 136) (by omega_arith) R.kSk
@@ -1275,7 +1280,7 @@ theorem sign_callPre {s₀ s s₁ : State} (hK : K.Ok p.skLen) (h₀ : SPre p K 
     h₀.rndSig, h₀.rndScr.sub_right R.scrSub, rRnd₁, h₀.sigScr.sub_right R.scrSub, rSig₁, rScr₁,
     rSk₂, rMu₂, rRnd₂, rSig₂, rScr₂, rA₂, rSk₃, rMu₃, rRnd₃, rSig₃, rScr₃, rA₃, h₀.nSk,
     by rw [hL.x32_toNat (by omega_arith)]; omega_arith, h₀.nRnd, h₀.nSig,
-    by have := h₀.nScr; simp only [mScrLen, messageScratchWords] at this ⊢; omega_arith,
+    by have := h₀.nScr; simp only [mScrLen] at this ⊢; omega_arith,
     hK.congr (sign_bSk hK h₀ hc hs (Nat.le_refl _)) h₀.kp⟩
 
 /-- What the signing function on `μ` sees on entry. -/
@@ -1413,6 +1418,7 @@ open VG VG.X86 VG.Impl.MlDsa.X86.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86 (Piece P0 E0 frameR retR LeafEnd LeafPost)
 open VG.Spec.Sha3 (bytesAt)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Spec.MlDsa
 
 section
@@ -1444,12 +1450,12 @@ theorem sMu_eq {s₀ : State} (h₀ : SPre p K s₀) (hK : K.Ok p.skLen) :
 /-- `μ`, then the call of the signing function on it. -/
 theorem signRest_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : SignFn p K f)
     {hx : Taint.Hint VG.X86.Taint.T}
-    (ttx : (VG.X86.taint.check (τr [.esp]) (.block (setX 7 (scratchWords p))) hx).isSome = true) :
+    (ttx : (VG.X86.taint.check (τr [.esp]) (.block (setX 7 (signWords p K.form))) hx).isSome = true) :
     Piece (SPre p K) (SPub p K) (CtxO (slay p K)) (fun s₀ s => LeafEnd s₀ (sW p K s₀) s ∧ SB p K s₀ s)
-      (.seq (muHash 7 (scratchWords p) (.argOff 0 64)) (.seq (.block (setArgs signArgs)) (Impl.MlKem.X86.callRet rs5 n f))) := by
+      (.seq (muHash 7 (signWords p K.form) (.argOff 0 64)) (.seq (.block (setArgs signArgs)) (Impl.MlKem.X86.callRet rs5 n f))) := by
   have hk := hK.ge
   have hk' := hK.le
-  refine Piece.seq ((muHash_piece (lay := slay p K) 7 (scratchWords p) (.argOff 0 64)
+  refine Piece.seq ((muHash_piece (lay := slay p K) 7 (signWords p K.form) (.argOff 0 64)
     (fun s₀ => arg s₀ 0 + BitVec.ofNat 32 64)
     (fun s₀ => bytesAt s₀.mem ((arg s₀ 0 + BitVec.ofNat 32 64).setWidth 64) 64) (by native_taint_decide) ttx
     (sShape hK).setX (sShape hK).pubL
@@ -1559,24 +1565,25 @@ theorem signRest_nosp (W : Nat) {n : String} {f : Prog isa} (hf : NoSp f) :
   nosp_seq (muHash_nosp 7 W (NoSp.of_all (by decide +kernel))) (nosp_seq (NoSp.of_all (by decide +kernel)) (callRet_nosp hf))
 
 /-- `sign_message` never writes `esp`, if the signing function it calls does not. -/
-theorem signMessage_nosp (p : Params) {n : String} {f : Prog isa} (hf : NoSp f) : NoSp (signMessage n f p) :=
+theorem signMessage_nosp (p : Params) {kf : KeyForm} {n : String} {f : Prog isa} (hf : NoSp f) :
+    NoSp (signMessage n f p kf) :=
   KeyGen.NoSp.leaf (topBody_nosp 7 _ (signRest_nosp _ hf))
 
 /-- `sign_message`, in its leaf. -/
 theorem signMessage_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : SignFn p K f)
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (argAt 7)),
-      .alu .add .esi (.imm (BitVec.ofNat 32 (oE (scratchWords p))))]) ht).isSome = true) :
+      .alu .add .esi (.imm (BitVec.ofNat 32 (oE (signWords p K.form))))]) ht).isSome = true) :
     Piece (SPre p K) (SPub p K) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
-      s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ SB p K s₀ s) s₀ s') (signMessage n f p) :=
+      s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ SB p K s₀ s) s₀ s') (signMessage n f p K.form) :=
   top_piece (sShape hK) tt (sW p K) sign_hW (topBody_nosp 7 _ (signRest_nosp _ hf.nosp)) (signRest_piece hK hf tt)
 
 theorem signMessage_verified (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : SignFn p K f)
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (argAt 7)),
-      .alu .add .esi (.imm (BitVec.ofNat 32 (oE (scratchWords p))))]) ht).isSome = true)
+      .alu .add .esi (.imm (BitVec.ofNat 32 (oE (signWords p K.form))))]) ht).isSome = true)
     (hsat : ∃ s, (signMessageKContract p K X86.abi 176).pre s) :
-    Verified X86.target (signMessage n f p) (signMessageKContract p K X86.abi 176) := by
+    Verified X86.target (signMessage n f p K.form) (signMessageKContract p K X86.abi 176) := by
   refine Piece.verified (((signMessage_piece hK hf tt).pre_mono (fun _ h => sPre_of h)
     fun _ _ _ _ h => spub_of hK h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) hsat
   obtain ⟨habi, -, -, s, hB, hm, hax⟩ := hq
@@ -1604,7 +1611,7 @@ def satMemS : Mem := fun a =>
 /-- A state satisfying the precondition of `sign_message`. -/
 def signSat (p : Params) : State :=
   Proof.MlKem.X86.satState satMemS [⟨0, p.skLen⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x3000, 32⟩]
-    [⟨0x6000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩, ⟨0x5004, 32⟩]
+    [⟨0x6000, p.sigLen⟩, ⟨0x10000, mScrLen p .encoded⟩, ⟨0x5004, 32⟩]
 
 theorem signMessage_sat (hp : p ∈ params) : ∃ s, (signMessageKContract p (plainKey p.skLen) X86.abi 176).pre s := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp

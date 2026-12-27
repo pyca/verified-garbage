@@ -110,7 +110,7 @@ theorem toNat_sub_off {b x : Addr} {d w n : Nat} (hx : (x - (b + BitVec.ofNat 64
 
 theorem push_over {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (hn : i.frameBytes < 2 ^ 64)
     (hd : (below (s.gpr .rsp) i.frameBytes).Disjoint H) : isa.push i (s.over H hv) = some (s₁.over H hv) := by
-  cases i <;> simp only [isa, push, reduceCtorEq] at h ⊢
+  cases isPush h <;> simp only [isa, push] at h ⊢
   case push rs =>
     split at h <;> [rename_i hc; cases h]
     cases h
@@ -138,7 +138,7 @@ theorem push_over {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (h
 theorem pop_over {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s')
     (hd : ∀ f, s₁.wr.head? = some f → (Region.mk (s₁.gpr .rsp) ((f.base - s₁.gpr .rsp).toNat + f.len)).Disjoint H) :
     isa.pop j (s₁.over H hv) (s₂.over H hv) = some (s'.over H hv) := by
-  cases j <;> simp only [isa, pop, reduceCtorEq] at h ⊢
+  cases isPop h <;> simp only [isa, pop] at h ⊢
   case pop r k =>
     split at h <;> [rename_i hc; cases h]
     cases h

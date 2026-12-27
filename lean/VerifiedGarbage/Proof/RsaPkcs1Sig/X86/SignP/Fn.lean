@@ -14,7 +14,6 @@ public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignFnInput
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignEncArgs
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignReturn
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignRestore
-import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignNoSp
 import VerifiedGarbage.Proof.Rsa.X86.PrivReturn
 import VerifiedGarbage.Proof.Rsa.X86.PrivStackSafety
 import VerifiedGarbage.Proof.Bignum.X86.ReverseRegion

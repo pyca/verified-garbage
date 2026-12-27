@@ -115,8 +115,8 @@ end
 
 /-! ## How many blocks -/
 
-theorem takeCount_ok {s : State} {n : Nat} (hn : n < 2 ^ 32) (hbp : s.gpr .ebp = BitVec.ofNat 32 n)
-    {P : State → Prop} (h : ∀ s', Upd s s' .ecx (BitVec.ofNat 32 (min 8 n)) → P s') : WP isa takeCount s P := by
+theorem takeCount_ok {c : Reg} {s : State} {n : Nat} (hn : n < 2 ^ 32) (hbp : s.gpr c = BitVec.ofNat 32 n)
+    {P : State → Prop} (h : ∀ s', Upd s s' .ecx (BitVec.ofNat 32 (min 8 n)) → P s') : WP isa (takeCount c) s P := by
   refine WP.seq (wp_cmpi fun s₁ u₁ hcf _ => WP.block_nil ?_)
   rw [hbp, toNat_ofNat_lt hn, show (8 : BitVec 32).toNat = 8 from rfl] at hcf
   have fin : ∀ s₂ v, Upd s₁ s₂ .ecx v → v = BitVec.ofNat 32 (min 8 n) → P s₂ := fun s₂ v u hv =>
@@ -251,22 +251,22 @@ theorem copy_loop {src dst : Reg} (h1 : src ≠ dst) (h2 : src ≠ .ecx) (h3 : d
   · rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, hi.rd]
   · rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, hi.wr]
 
-/-- XORing `m` blocks at `esi` with those at `edx`, to `ebx`, which is `edx` or apart. -/
+/-- XORing `m` blocks at `eax` with those at `edx`, to `ebx`, which is `edx` or apart. -/
 theorem xor_loop {s : State} {m : Nat}
     (hm : m < 2 ^ 32) (h0 : 0 < m) (hc : s.gpr .ecx = BitVec.ofNat 32 m)
-    (hA : (s.gpr .esi).toNat + 16 * m ≤ 2 ^ 32) (hS : (s.gpr .edx).toNat + 16 * m ≤ 2 ^ 32)
+    (hA : (s.gpr .eax).toNat + 16 * m ≤ 2 ^ 32) (hS : (s.gpr .edx).toNat + 16 * m ≤ 2 ^ 32)
     (hD : (s.gpr .ebx).toNat + 16 * m ≤ 2 ^ 32)
-    (hrA : BlocksIn (s.rd ++ s.wr) (s.gpr .esi) m) (hrS : BlocksIn (s.rd ++ s.wr) (s.gpr .edx) m)
+    (hrA : BlocksIn (s.rd ++ s.wr) (s.gpr .eax) m) (hrS : BlocksIn (s.rd ++ s.wr) (s.gpr .edx) m)
     (hwr : BlocksIn s.wr (s.gpr .ebx) m)
-    (hA' : Region.Disjoint ⟨(s.gpr .esi).setWidth 64, 16 * m⟩ ⟨(s.gpr .ebx).setWidth 64, 16 * m⟩)
+    (hA' : Region.Disjoint ⟨(s.gpr .eax).setWidth 64, 16 * m⟩ ⟨(s.gpr .ebx).setWidth 64, 16 * m⟩)
     (hS' : s.gpr .edx = s.gpr .ebx ∨
       Region.Disjoint ⟨(s.gpr .edx).setWidth 64, 16 * m⟩ ⟨(s.gpr .ebx).setWidth 64, 16 * m⟩) :
     WP isa (.loop (.block xorBody) .ne) s
-      (LDone s m .ebx (fun i => s.mem ((s.gpr .esi).setWidth 64 + BitVec.ofNat 64 i) ^^^
-        s.mem ((s.gpr .edx).setWidth 64 + BitVec.ofNat 64 i)) [.esi, .edx, .ebx]) := by
+      (LDone s m .ebx (fun i => s.mem ((s.gpr .eax).setWidth 64 + BitVec.ofNat 64 i) ^^^
+        s.mem ((s.gpr .edx).setWidth 64 + BitVec.ofNat 64 i)) [.eax, .edx, .ebx]) := by
   refine loop_ok hm h0 hc fun k t hi => ?_
   have hk := hi.hk
-  refine wp_ldx (hi.ptr .esi (by decide)) (by rw [hi.rd, hi.wr, addr_add]; exact hrA k hk) fun s₁ u₁ => ?_
+  refine wp_ldx (hi.ptr .eax (by decide)) (by rw [hi.rd, hi.wr, addr_add]; exact hrA k hk) fun s₁ u₁ => ?_
   refine wp_ldx (A := s.gpr .edx + BitVec.ofNat 32 (16 * k)) (by rw [u₁.gpr]; exact hi.ptr .edx (by decide))
     (by rw [u₁.rd, u₁.wr, hi.rd, hi.wr, addr_add]; exact hrS k hk) fun s₂ u₂ => ?_
   refine wp_pxor fun s₃ u₃ => ?_
@@ -510,7 +510,7 @@ structure BInv (rd wr : List Region) (B S E D : BitVec 32) (R n : Nat) (w : List
   keys : KeysAt s.mem B w (R - 1)
   kept : Kept B D n m₀ g s.mem
   ebx : s.gpr .ebx = D + BitVec.ofNat 32 (16 * k)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (n - k)
+  edx : s.gpr .edx = BitVec.ofNat 32 (n - k)
   data : EcbInv m₀ s.mem (D.setWidth 64) n k F
 
 theorem copyIn_ok (he : Env rd wr B S E R) (hd : Data wr B S E D n) {F : Nat → Spec.Aes.State} {k : Nat} {s : State}
@@ -528,22 +528,22 @@ theorem copyIn_ok (he : Env rd wr B S E R) (hd : Data wr B S E D n) {F : Nat →
   have hkm : k + m ≤ n := by omega_using [hm, hk]
   obtain ⟨pfit, paddr, psub⟩ := part_blocks fD hkm hm0
   refine WP.seq (wp_mov fun s₁ u₁ => wp_mov fun s₂ u₂ => WP.block_nil ?_)
-  have hbp₂ : s₂.gpr .ebp = BitVec.ofNat 32 (n - k) := by
-    rw [u₂.other _ (by decide), u₁.other _ (by decide), hi.ebp]
+  have hbp₂ : s₂.gpr .edx = BitVec.ofNat 32 (n - k) := by
+    rw [u₂.other _ (by decide), u₁.other _ (by decide), hi.edx]
   refine WP.seq (takeCount_ok (by omega_using [fD]) hbp₂ fun s₃ u₃ => ?_)
   rw [← hm] at u₃
   have hsi : s₃.gpr .esi = D + BitVec.ofNat 32 (16 * k) := by
     rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, hi.ebx]
-  have hdx : s₃.gpr .edx = B := by
+  have hdx : s₃.gpr .eax = B := by
     rw [u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), hi.good.edi]
   have hmem₃ : s₃.mem = s.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
-  have g₃ : ∀ r, r ≠ .ecx → r ≠ .edx → r ≠ .esi → s₃.gpr r = s.gpr r := fun r h1 h2 h3 => by
+  have g₃ : ∀ r, r ≠ .ecx → r ≠ .eax → r ≠ .esi → s₃.gpr r = s.gpr r := fun r h1 h2 h3 => by
     rw [u₃.other r h1, u₂.other r h2, u₁.other r h3]
   have rd₃ : s₃.rd = rd := by rw [u₃.rd, u₂.rd, u₁.rd, hi.good.rd]
   have wr₃ : s₃.wr = wr := by rw [u₃.wr, u₂.wr, u₁.wr, hi.good.wr]
   have ssub : Region.Sub ⟨B.setWidth 64, 16 * m⟩ (reg32 B 288) := Region.sub_prefix (by omega_using [hm8])
   have ssub' : Region.Sub ⟨B.setWidth 64, 16 * m⟩ (reg32 B 2048) := Region.sub_prefix (by omega_using [hm8])
-  refine WP.mono (copy_loop (src := .esi) (dst := .edx) (by decide) (by decide) (by decide) (by omega_using [hm8]) hm0 u₃.gpr
+  refine WP.mono (copy_loop (src := .esi) (dst := .eax) (by decide) (by decide) (by decide) (by omega_using [hm8]) hm0 u₃.gpr
     (by rw [hsi]; exact pfit) (by rw [hdx]; omega_using [fB, hm8])
     (by rw [hsi, rd₃, wr₃]; exact blocksIn_of (List.mem_append_right _ hd.dat) fD (by omega_using [hkm]))
     (by rw [hdx, wr₃]; have := blocksIn_of (a := 0) (m := m) he.scr fB (by omega_using [hm8]); simpa using this)
@@ -552,12 +552,12 @@ theorem copyIn_ok (he : Env rd wr B S E R) (hd : Data wr B S E D n) {F : Nat →
     rw [h₄.mem, hdx, ← hmem₃]
     exact (patch_frame _ _ _ _).sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_singleton_self _, ssub⟩
-  have g₄ : ∀ r, r ≠ .ecx → r ≠ .edx → r ≠ .esi → s₄.gpr r = s.gpr r := fun r h1 h2 h3 => by
+  have g₄ : ∀ r, r ≠ .ecx → r ≠ .eax → r ≠ .esi → s₄.gpr r = s.gpr r := fun r h1 h2 h3 => by
     rw [h₄.other r h1 (by simp [h2, h3]), g₃ r h1 h2 h3]
   refine ⟨⟨hi.hk, hi.good.step he (by rw [h₄.rd, rd₃, hi.good.rd]) (by rw [h₄.wr, wr₃, hi.good.wr])
     (g₄ _ (by decide) (by decide) (by decide)) (g₄ _ (by decide) (by decide) (by decide)) hf slots_sub,
     hi.keys.frame (by omega_using [hR]) fB hf (keys_slots fB) (last_slots fB), hi.kept.slots fB hf,
-    by rw [g₄ _ (by decide) (by decide) (by decide), hi.ebx], by rw [g₄ _ (by decide) (by decide) (by decide), hi.ebp],
+    by rw [g₄ _ (by decide) (by decide) (by decide), hi.ebx], by rw [g₄ _ (by decide) (by decide) (by decide), hi.edx],
     ecbInv_frame hf (fun r hr => hd.sep.sub_right (slots_sub r hr)) (by omega_using [fD]) hi.data⟩, fun i hi' => ?_⟩
   rw [h₄.mem, hdx, patch_at hi' (by omega_using [hm8]), hsi, paddr, hmem₃, BitVec.add_assoc, ← BitVec.ofNat_add,
     hi.data _ (by omega_using [hi', hkm]), ite_eq_right (by omega_using [])]
@@ -577,26 +577,26 @@ theorem copyOut_ok (he : Env rd wr B S E R) (hd : Data wr B S E D n) {F : Nat �
   have hkm : k + m ≤ n := by omega_using [hm, hk]
   obtain ⟨pfit, paddr, psub⟩ := part_blocks fD hkm hm0
   refine WP.seq (wp_mov fun s₁ u₁ => WP.block_nil ?_)
-  have hbp₁ : s₁.gpr .ebp = BitVec.ofNat 32 (n - k) := by rw [u₁.other _ (by decide), hi.ebp]
+  have hbp₁ : s₁.gpr .edx = BitVec.ofNat 32 (n - k) := by rw [u₁.other _ (by decide), hi.edx]
   refine WP.seq (takeCount_ok (by omega_using [fD]) hbp₁ fun s₂ u₂ => ?_)
   rw [← hm] at u₂
   refine WP.seq (wp_sub fun s₃ u₃ _ => WP.block_nil ?_)
   have hcx : s₃.gpr .ecx = BitVec.ofNat 32 m := by rw [u₃.other _ (by decide), u₂.gpr]
-  have hbp : s₃.gpr .ebp = BitVec.ofNat 32 (n - (k + m)) := by
+  have hbp : s₃.gpr .edx = BitVec.ofNat 32 (n - (k + m)) := by
     rw [u₃.gpr, u₂.gpr, u₂.other _ (by decide), hbp₁, Wp.sub_ofNat (by omega_using [hkm]),
       show n - k - m = n - (k + m) by omega_using []]
   have hbx : s₃.gpr .ebx = D + BitVec.ofNat 32 (16 * k) := by
     rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hi.ebx]
-  have hdx : s₃.gpr .edx = B := by
+  have hdx : s₃.gpr .eax = B := by
     rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, hi.good.edi]
   have hmem₃ : s₃.mem = s.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
-  have g₃ : ∀ r, r ≠ .ecx → r ≠ .edx → r ≠ .ebp → s₃.gpr r = s.gpr r := fun r h1 h2 h3 => by
+  have g₃ : ∀ r, r ≠ .ecx → r ≠ .eax → r ≠ .edx → s₃.gpr r = s.gpr r := fun r h1 h2 h3 => by
     rw [u₃.other r h3, u₂.other r h1, u₁.other r h2]
   have rd₃ : s₃.rd = rd := by rw [u₃.rd, u₂.rd, u₁.rd, hi.good.rd]
   have wr₃ : s₃.wr = wr := by rw [u₃.wr, u₂.wr, u₁.wr, hi.good.wr]
   have ssub : Region.Sub ⟨B.setWidth 64, 16 * m⟩ (reg32 B 288) := Region.sub_prefix (by omega_using [hm8])
   have ssub' : Region.Sub ⟨B.setWidth 64, 16 * m⟩ (reg32 B 2048) := Region.sub_prefix (by omega_using [hm8])
-  refine WP.seq (WP.mono (copy_loop (src := .edx) (dst := .ebx) (by decide) (by decide) (by decide) (by omega_using [hm8])
+  refine WP.seq (WP.mono (copy_loop (src := .eax) (dst := .ebx) (by decide) (by decide) (by decide) (by omega_using [hm8])
     hm0 hcx (by rw [hdx]; omega_using [fB, hm8]) (by rw [hbx]; exact pfit)
     (by rw [hdx, rd₃, wr₃]; have := blocksIn_of (a := 0) (m := m) (List.mem_append_right rd he.scr) fB (by omega_using [hm8])
         simpa using this)
@@ -611,9 +611,9 @@ theorem copyOut_ok (he : Env rd wr B S E R) (hd : Data wr B S E D n) {F : Nat �
   have hsub : ∀ r ∈ [(⟨(D + BitVec.ofNat 32 (16 * k)).setWidth 64, 16 * m⟩ : Region)],
       Region.Sub r (reg32 D (16 * n)) := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact psub
-  have g₅ : ∀ r, r ≠ .ecx → r ≠ .edx → r ≠ .ebp → r ≠ .ebx → s₅.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
+  have g₅ : ∀ r, r ≠ .ecx → r ≠ .eax → r ≠ .edx → r ≠ .ebx → s₅.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
     rw [u₅.gpr, h₄.other r h1 (by simp [h2, h4]), g₃ r h1 h2 h3]
-  have hbp₅ : s₅.gpr .ebp = BitVec.ofNat 32 (n - (k + m)) := by
+  have hbp₅ : s₅.gpr .edx = BitVec.ofNat 32 (n - (k + m)) := by
     rw [u₅.gpr, h₄.other _ (by decide) (by decide), hbp]
   refine ⟨⟨hkm, hi.good.data hd he (by rw [u₅.rd, h₄.rd, rd₃, hi.good.rd]) (by rw [u₅.wr, h₄.wr, wr₃, hi.good.wr])
     (g₅ _ (by decide) (by decide) (by decide) (by decide)) (g₅ _ (by decide) (by decide) (by decide) (by decide)) hf hsub,
@@ -653,8 +653,8 @@ theorem blockGroup_ok {crypt8 : Prog isa} {f : Nat → List Byte → Spec.Aes.St
       rw [stateAt_getD _ _ _ (Nat.mod_lt _ (by decide)), Nat.div_add_mod]
   refine WP.seq (WP.mono (hcr he h₁.good h₁.keys hrel) fun s₂ ⟨r₂, hout⟩ => ?_)
   refine copyOut_ok he hd ⟨h₁.hk, r₂.good, r₂.keys, h₁.kept.slots fB r₂.frame,
-    (r₂.keep _ (by decide) (by decide) (by decide)).trans h₁.ebx,
-    (r₂.keep _ (by decide) (by decide) (by decide)).trans h₁.ebp,
+    (r₂.keep _ (by decide) (by decide)).trans h₁.ebx,
+    (r₂.keep _ (by decide) (by decide)).trans h₁.edx,
     ecbInv_frame r₂.frame (fun r hr => hd.sep.sub_right (slots_sub r hr)) (by omega_using [fD]) h₁.data⟩ hk fun i hi' => ?_
   rw [bytes_of_inRel r₂.good.edi fB hout i (by omega_using [hi'])]
   refine congrArg (fun x : Spec.Aes.State => (f R w x).getD (i % 16) 0) (stateAt_eq fun t ht => ?_)
@@ -821,7 +821,7 @@ theorem correct_blocks {crypt8 : Prog isa} {f : Nat → List Byte → Spec.Aes.S
       WP.block_nil ?_)
   have hbx : s₅.gpr .ebx = D := by
     rw [u₅.gpr, u₄.other _ (by decide), u₃.gpr, arg₂ 2 (by decide), hD]
-  have hbp : s₅.gpr .ebp = BitVec.ofNat 32 n := by
+  have hbp : s₅.gpr .edx = BitVec.ofNat 32 n := by
     rw [u₅.gpr, u₄.gpr, u₃.mem, arg₂ 3 (by decide), hn, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have m₅ : s₅.mem = s₂.mem := by rw [u₅.mem, u₄.mem, u₃.mem]
   have hz₅ : s₅.zf = some (decide (n = 0)) := by
@@ -833,7 +833,7 @@ theorem correct_blocks {crypt8 : Prog isa} {f : Nat → List Byte → Spec.Aes.S
       keys := by rw [m₅]; exact keys₂
       kept := by rw [m₅]; exact kept₂
       ebx := by rw [hbx]; simp
-      ebp := hbp
+      edx := hbp
       data := by rw [m₅]; exact data₂ }
   refine WP.seq (WP.mono (Q := BInv s₀.rd s₀.wr B S E D R n w s₀.mem s₀.gpr (ecbOut f s₀.mem (D.setWidth 64) R w) n)
     (WP.ite (decide (n = 0)) (by simp only [X86.eval, hz₅]) (fun hb => WP.block_nil ?_) fun hb => ?_) fun s₆ h₆ => ?_)

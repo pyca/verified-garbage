@@ -85,7 +85,7 @@ copy of the key. -/
 def expandKey : Prog isa :=
   .seq (.block [.mov .eax (.mem (memOp .esp 20))])
     (.seq (.block (save ++
-        ([.mov .ebp (.mem (memOp .esp 4)), .mov .esi (.mem (memOp .esp 8)),
+        ([.mov .ebx (.mem (memOp .esp 4)), .mov .esi (.mem (memOp .esp 8)),
           .mov .edi (.mem (memOp .esp 16)), imm .ecx 0] : List Instr)))
       (.seq (.loop (.block copyKey) .ne)
         (.seq tableBase

@@ -32,7 +32,7 @@ import VerifiedGarbage.Proof.Mont.WordsCanonical
 `0 < k < n`. Its two accumulators, one for each round's sum, take each comb's
 two entries in one step of the loop (`step_ok`), and the sum is the first plus
 twice the second (`tail_ok`); no addition fails (`Proof.P521.hcomb6Up`,
-`Proof.P521.hcomb6Diff`). The proof is `P384HCombAvx2.lean`'s, for nine limbs,
+`Proof.P521.hcomb6Diff`). It is for nine limbs,
 whose products carry no factor: `ρ` and `σ` are one.
 -/
 

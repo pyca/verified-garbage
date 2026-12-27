@@ -30,7 +30,7 @@ open VG.X86_64 VG.Impl.MlKem.X86_64
 /-- ML-KEM-1024. -/
 def kem1024 : Kem where
   p := Spec.MlKem.mlKem1024
-  scr := 49152
+  scr := 36352
   pA := 17
   pW := 9
   pCT := 17

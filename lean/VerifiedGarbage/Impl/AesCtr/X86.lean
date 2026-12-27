@@ -56,12 +56,12 @@ open VG.Impl.Aes.X86 (Ctr32)
 open VG.Impl.CmacAes.X86 (argOp at_ advance xor4 zero4 ctrCall)
 open VG.Impl.AesCbc.X86 (cOff whole blkCall)
 
-/-- The counter block copied to `ebp + cOff`, and the arguments of the block
+/-- The counter block copied to `edx + cOff`, and the arguments of the block
 function: the schedule and the rounds (our stack arguments 0 and 1), the
-copy, `n = 1`, and the working space (our stack argument 5). -/
+copy, `n = 1`, and the working space (our stack argument 5, in `edx`). -/
 def pre : List Instr :=
-  ([.mov .ebp (argOp 5), .mov .ebx (argOp 2)] : List Instr) ++ zero4 .ebp cOff ++ xor4 .ebp .ebx .ebp cOff 0 cOff ++
-  ([.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (.reg .ebp), .alu .add .ebx (.imm 2048),
+  ([.mov .edx (argOp 5), .mov .ebx (argOp 2)] : List Instr) ++ zero4 .edx cOff ++ xor4 .edx .ebx .edx cOff 0 cOff ++
+  ([.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (.reg .edx), .alu .add .ebx (.imm 2048),
    .mov .edi (.imm 1)] : List Instr)
 
 /-- The counter block at `ebx` plus 1, modulo `2¹²⁸`, big-endian. -/
@@ -76,10 +76,10 @@ def incr : List Instr :=
 /-- The output block XORed into the data block, the counter block
 incremented, and on to the next block. -/
 def post : List Instr :=
-  ([.mov .ebp (argOp 5)] : List Instr) ++ xor4 .esi .ebp .esi 0 cOff 0 ++ ([.mov .ebx (argOp 2)] : List Instr) ++ incr ++ advance
+  ([.mov .edx (argOp 5)] : List Instr) ++ xor4 .esi .edx .esi 0 cOff 0 ++ ([.mov .ebx (argOp 2)] : List Instr) ++ incr ++ advance
 
 /-- One block. -/
-def body (b : Blocks) : Prog isa := .seq (.block pre) (.seq (blkCall b) (.block post))
+def body (b : Blocks) : Prog isa := .seq (.block pre) (.seq (blkCall b .edx) (.block post))
 
 def crypt (b : Blocks) : Prog isa := whole (body b)
 
@@ -97,15 +97,16 @@ def count : List Instr :=
    .alu .and .ecx (.reg .eax), .alu .xor .edi (.reg .ecx), .alu .add .edi (.imm 1)]
 
 /-- The other arguments of `vg_aes_ctr32_to`: the schedule and the rounds
-(our stack arguments 0 and 1), the blocks at `esi`, and the working space
-(our stack argument 5). -/
+(our stack arguments 0 and 1), the blocks at `esi`, moved to `ebx`, and the
+working space (our stack argument 5) in `esi`. -/
 def args : List Instr :=
-  [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (.reg .esi), .mov .ebp (argOp 5)]
+  [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (.reg .esi), .mov .esi (argOp 5)]
 
-/-- On past the `edi` blocks of the call, and ZF set if the last 32 bits of
-the counter block wrapped around to 0. -/
+/-- The blocks back in `esi` from `ebx`, which the call keeps, on past the
+`edi` blocks of the call, and ZF set if the last 32 bits of the counter
+block wrapped around to 0. -/
 def adv : List Instr :=
-  [.mov .eax (.reg .edi), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
+  [.mov .esi (.reg .ebx), .mov .eax (.reg .edi), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
    .alu .add .eax (.reg .eax), .alu .add .esi (.reg .eax), .mov .edx (argOp 2),
    .mov .eax (.mem (at_ .edx 12)), .alu .test .eax (.reg .eax)]
 
@@ -125,7 +126,7 @@ def done : List Instr :=
 /-- One call: the blocks it takes, the call, on past them, the carry if the
 counter wrapped around, and ZF set if no blocks are left. -/
 def body32 (c : Ctr32) : Prog isa :=
-  .seq (.block (count ++ args)) (.seq (ctrCall c) (.seq (.block adv)
+  .seq (.block (count ++ args)) (.seq (ctrCall c .esi) (.seq (.block adv)
     (.seq (.ite .e (.block carry) (.block [])) (.block done))))
 
 def crypt32 (c : Ctr32) : Prog isa := whole (body32 c)

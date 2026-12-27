@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Hash
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.TableSat
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.Scrub
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Curves
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P384.Lit
+meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P384.Lit
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P384.Contract
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.P384.Verified
 import VerifiedGarbage.Proof.Ecdsa.AArch64.P384.Lit

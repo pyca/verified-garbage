@@ -20,19 +20,20 @@ registers at 1288 (as ML-KEM's);
 `k` and `ℓ` at 920 (`oKL`); `(ρ, ρ′, K)` at 1024 (`oHX`, 128 bytes); the
 seed of `RejNTTPoly` at 1152 (`oSA`, 34 bytes) and of `RejBoundedPoly` at
 1216 (`oSB`, 66 bytes); the working space of the primitives at 2048
-(2048 bytes); and polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]`
-is polynomial `rℓ + s`, `s₁[j]` (then `ŝ₁[j]`) polynomial `kℓ + j`,
-`s₂[i]` polynomial `kℓ + ℓ + i`, and `t`, `t₁` and `t₀` the three after
-them.
+(2048 bytes); and polynomials of 1024 bytes from 4096 (`oP j`): `s₁[j]`
+(then `ŝ₁[j]`) is polynomial `j`, `s₂[i]` polynomial `ℓ + i`, `t`, `t₁` and
+`t₀` the three after them, and then the row of `Â` in use, `Â[r, s]`
+polynomial `ℓ + k + 3 + s`: each row of `Â` is sampled over the one before
+it, once that is used.
 
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
-2. `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` and `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)`
-   (`ExpandA`, `ExpandS`). After each, `s4 ← s4 ∧ result`, and the
+2. `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)` (`ExpandS`). After each, `s4 ← s4 ∧ result`, and the
    polynomial is ANDed with `-result` (`mask`): it is zero if the sampler
    failed, so that every polynomial is reduced, and small, whatever the
    samplers return, without a branch.
 3. `ρ` and `K` to `sk`; `s₁` and `s₂`, `BitPack`ed, to `sk`; `ŝ₁ = NTT(s₁)`.
-4. For each row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, `Power2Round`, and
+4. For each row `i`: `Â[i, j] = RejNTTPoly(ρ ‖ j ‖ i)` (`ExpandA`), masked as
+   in 2; `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, `Power2Round`, and
    `t₁` `SimpleBitPack`ed to `pk`, `t₀` `BitPack`ed to `sk`; `ρ` to `pk`.
 5. `tr = H(pk, 64)` to `sk`; return `s4`.
 
@@ -83,13 +84,13 @@ def oP (j : Nat) : Nat := 4096 + 1024 * j
 
 /-- `scratch + off`. -/
 abbrev sc (off : Nat) : Ptr := (.s11, off)
-/-- `Â[r, s]`, entry `e = rℓ + s`. -/
-abbrev aP (e : Nat) : Ptr := sc (oP e)
 /-- `s₁ ‖ s₂`, entry `r`. -/
-abbrev sP (p : Params) (r : Nat) : Ptr := sc (oP (p.k * p.ℓ + r))
-abbrev tP (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k))
-abbrev t1P (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k + 1))
-abbrev t0P (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k + 2))
+abbrev sP (r : Nat) : Ptr := sc (oP r)
+abbrev tP (p : Params) : Ptr := sc (oP (p.ℓ + p.k))
+abbrev t1P (p : Params) : Ptr := sc (oP (p.ℓ + p.k + 1))
+abbrev t0P (p : Params) : Ptr := sc (oP (p.ℓ + p.k + 2))
+/-- Entry `j` of the row of `Â` in use. -/
+abbrev wP (p : Params) (j : Nat) : Ptr := sc (oP (p.ℓ + p.k + 3 + j))
 
 /-- The length of a packed polynomial of `s₁` or `s₂`, `32 · bitlen (2η)`. -/
 def lenS (p : Params) : Nat := 32 * bitlen (2 * p.η)
@@ -142,14 +143,14 @@ def seeds (p : Params) : Prog isa :=
     (.seq (hash 136 0x1f [⟨.s10, 0, 32⟩, ⟨.s11, oKL, 2⟩] [⟨.s11, oHX, 128⟩])
       (.seq (copy .s11 oHX .s11 oSA 32) (.seq (copy .s11 (oHX + 32) .s11 oSB 64) (.block (setB (sc (oSB + 65)) 0)))))
 
-/-- `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`. -/
-def expA (P : Prims) (p : Params) (e : Nat) : Prog isa :=
-  .seq (.block (setB (sc (oSA + 32)) (e % p.ℓ) ++ setB (sc (oSA + 33)) (e / p.ℓ)))
-    (sampled (rejNttAt P (sc oSA) (aP e)) (aP e))
+/-- `Â[i, j] = RejNTTPoly(ρ ‖ j ‖ i)`. -/
+def expA (P : Prims) (p : Params) (i j : Nat) : Prog isa :=
+  .seq (.block (setB (sc (oSA + 32)) j ++ setB (sc (oSA + 33)) i))
+    (sampled (rejNttAt P (sc oSA) (wP p j)) (wP p j))
 
 /-- Entry `r` of `s₁ ‖ s₂`: `RejBoundedPoly(ρ′ ‖ r ‖ 0)`. -/
 def expS (P : Prims) (p : Params) (r : Nat) : Prog isa :=
-  .seq (.block (setB (sc (oSB + 64)) r)) (sampled (rejBoundedAt P (sc oSB) p.η (sP p r)) (sP p r))
+  .seq (.block (setB (sc (oSB + 64)) r)) (sampled (rejBoundedAt P (sc oSB) p.η (sP r)) (sP r))
 
 /-- `ρ` to `pk` and `sk`, and `K` to `sk`. -/
 def copies : Prog isa :=
@@ -157,16 +158,16 @@ def copies : Prog isa :=
 
 /-- Entry `r` of `s₁ ‖ s₂`, packed to `sk`. -/
 def packS (P : Prims) (p : Params) (r : Nat) : Prog isa :=
-  bitPackAt P (sP p r) p.η p.η (.s8, 128 + lenS p * r) (lenS p)
+  bitPackAt P (sP r) p.η p.η (.s8, 128 + lenS p * r) (lenS p)
 
 /-- `ŝ₁[j] = NTT(s₁[j])`. -/
-def nttS (P : Prims) (p : Params) (j : Nat) : Prog isa := nttAt P (sP p j)
+def nttS (P : Prims) (j : Nat) : Prog isa := nttAt P (sP j)
 
-/-- Row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, and its `t₁` to `pk` and `t₀` to `sk`. -/
+/-- Row `i`, once its row of `Â` is sampled: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, and its `t₁` to `pk` and `t₀` to `sk`. -/
 def row (P : Prims) (p : Params) (i : Nat) : Prog isa :=
-  .seq (mulAt P (tP p) (aP (p.ℓ * i)) (sP p 0))
-    (.seq (seqR (fun j => mulAddAt P (tP p) (aP (p.ℓ * i + j)) (sP p j)) 1 (p.ℓ - 1))
-    (.seq (invNttAt P (tP p)) (.seq (addAt P (tP p) (sP p (p.ℓ + i)))
+  .seq (mulAt P (tP p) (wP p 0) (sP 0))
+    (.seq (seqR (fun j => mulAddAt P (tP p) (wP p j) (sP j)) 1 (p.ℓ - 1))
+    (.seq (invNttAt P (tP p)) (.seq (addAt P (tP p) (sP (p.ℓ + i)))
     (.seq (power2RoundAt P (tP p) (t1P p) (t0P p))
     (.seq (simpleBitPackAt P (t1P p) 1023 (.s9, 32 + 320 * i) 320)
       (bitPackAt P (t0P p) 4095 4096 (.s8, oT0 p + 416 * i) 416))))))
@@ -176,14 +177,17 @@ bytes, then the rest, since the length of a piece is an immediate of 12 bits
 (`spongeArgs`). -/
 def trHash (p : Params) : Prog isa := hash 136 0x1f [⟨.s9, 0, 1024⟩, ⟨.s9, 1024, p.pkLen - 1024⟩] [⟨.s8, 64, 64⟩]
 
-/-- Everything after the samplers. -/
+/-- Row `i`, with the sampling of its row of `Â`. -/
+def rowA (P : Prims) (p : Params) (i : Nat) : Prog isa := .seq (seqR (expA P p i) 0 p.ℓ) (row P p i)
+
+/-- Everything after `s₁` and `s₂` are sampled. -/
 def rest (P : Prims) (p : Params) : Prog isa :=
-  .seq copies (.seq (seqR (packS P p) 0 (p.ℓ + p.k)) (.seq (seqR (nttS P p) 0 p.ℓ)
-    (.seq (seqR (row P p) 0 p.k) (trHash p))))
+  .seq copies (.seq (seqR (packS P p) 0 (p.ℓ + p.k)) (.seq (seqR (nttS P) 0 p.ℓ)
+    (.seq (seqR (rowA P p) 0 p.k) (trHash p))))
 
 /-- `vg_mldsa*_keygen` for the parameter set `p`, calling the primitives `P`. -/
 def keyGen (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block pro) (.seq (seeds p) (.seq (seqR (expA P p) 0 (p.k * p.ℓ))
-    (.seq (seqR (expS P p) 0 (p.ℓ + p.k)) (.seq (rest P p) (.block topEnd)))))
+  .seq (.block pro) (.seq (seeds p) (.seq (seqR (expS P p) 0 (p.ℓ + p.k))
+    (.seq (rest P p) (.block topEnd))))
 
 end VG.Impl.MlDsa.RISCV64.KeyGen

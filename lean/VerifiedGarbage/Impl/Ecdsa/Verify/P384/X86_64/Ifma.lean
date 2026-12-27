@@ -86,10 +86,10 @@ def combJac : List FOp :=
   [.mul (c.sl RX) (c.sl DX) (c.sl DZ), .mul (c.sl T0) (c.sl DZ) (c.sl DZ), .mul (c.sl RY) (c.sl DY) (c.sl T0)]
 
 /-- `R = [u]G + [v]Q` (Jacobian), `r` back at `K`: `[v]Q` by ECDH's comb, `[u]G` by
-`vg_p384_mul_base_ifma`, both projective, then the complete addition (`rcb3`). -/
-def points384Comb : Prog isa :=
+`vg_p384_mul_base_ifma`, both projective, then the complete addition (`rcb3`). ECDH's comb inverts with `ci`. -/
+def points384Comb (ci : Cfg := Impl.Ecdh.X86_64.p384xi) : Prog isa :=
   let c := p384vxc
-  .seq (.block combPre) <| .seq Impl.Ecdh.X86_64.callComb6 <| .seq (.block combMid) <| .seq callMulBaseP384Ifma <|
+  .seq (.block combPre) <| .seq (Impl.Ecdh.X86_64.callComb6 ci) <| .seq (.block combMid) <| .seq callMulBaseP384Ifma <|
   .seq (.block combZero) <| .seq (fprogB c.MP' (rcb3 combS combR combT combD)) <| .seq (fprogB c.MP' combJac) <|
   .block (copy c.n (c.sl RZ) (c.sl DZ) ++ copy 2 (c.sl K) rLo ++ copy 4 (c.sl K + 16) rHi)
 
@@ -97,7 +97,7 @@ end CombPoints
 
 /-- The verifier with AVX512_IFMA: `s⁻¹ mod n` by `vg_inv6_ifma` (`p384vxi`), its points by ECDH's comb and
 `vg_p384_mul_base_ifma` (`points384Comb`). -/
-def jointVerifyP384Ifma : Prog isa := Cfg.jointVerifyWith p384vxc points384Comb
+def jointVerifyP384Ifma : Prog isa := Cfg.jointVerifyWith p384vxc.divs (points384Comb Impl.Ecdh.X86_64.p384xi.divs)
 /-- `points384Vec .avx2` for CPUs with AVX2 but not ADX: its scalar products without BMI2 and ADX, those of ECDH's
 (`p384xNoAdx`) and of the baseline's verifier (`p384v`, `publicJoint`). -/
 def points384Avx2NoAdx (ci : Cfg := Impl.Ecdh.X86_64.p384xNoAdx) : Prog isa :=

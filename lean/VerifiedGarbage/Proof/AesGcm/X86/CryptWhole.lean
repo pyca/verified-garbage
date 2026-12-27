@@ -44,16 +44,16 @@ include L
 /-- `ctrArgs`: the context, the rounds, the counter block and the working space. -/
 theorem ctrArgs_ok {R : Nat} {s : State} (he : Env N Ctx St W SP s) (hR : RoundsAt s.mem W R) :
     ∃ s', runBlock isa ctrArgs s = some s' ∧ s'.gpr .eax = Ctx ∧ s'.gpr .ecx = BitVec.ofNat 32 R ∧
-      s'.gpr .edx = St + BitVec.ofNat 32 48 ∧ s'.gpr .ebp = W + BitVec.ofNat 32 512 ∧
-      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .ebp → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
+      s'.gpr .edx = St + BitVec.ofNat 32 48 ∧ s'.gpr .esi = W + BitVec.ofNat 32 512 ∧
+      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
       s'.wr = s.wr := by
   have r₁ := hR.1
   rw [slotv_eq] at r₁
-  refine ⟨_, by xrun [ctrArgs, he.ebp, he.esi, L.aW, he.wIn'], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by xrun [ctrArgs, he.esi, L.aW, he.wIn'], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · regs [he.ctx]
   · regs [r₁]
+  · regs [he.st]
   · regs [he.esi]
-  · regs [he.ebp]
   · intro r h₁ h₂ h₃ h₄
     simp only [gpr_setMem, gpr_arithFlags, gpr_setReg_of_ne _ _ h₁, gpr_setReg_of_ne _ _ h₂,
       gpr_setReg_of_ne _ _ h₃, gpr_setReg_of_ne _ _ h₄]
@@ -80,7 +80,7 @@ theorem cWhole1_ok {j : Nat} {m₀ : Mem} {s : State} (h : CrMid N Ctx St W SP K
   have fr : Frame [pslotR W] s.mem s₁.mem := by
     rw [m]; exact pslot_write (pslot_write (Frame.refl _ _) (by decide) (by decide) _) (by decide) (by decide) _
   refine ⟨h.at_.pslot L fr (g _ (by decide) (by decide) (by decide) (by decide))
-      (g _ (by decide) (by decide) (by decide) (by decide)) (g _ (by decide) (by decide) (by decide) (by decide)) rd wr,
+      (g _ (by decide) (by decide) (by decide) (by decide)) rd wr,
     bx, di, zf, ?_, ?_⟩
   · rw [slotv_eq, m]; mems [add_ofNat_assoc32]
   · rw [slotv_eq, m]; mems []
@@ -102,9 +102,8 @@ theorem cArgs_ok (hK : K = 32) {j nb : Nat} (hnb : nb ≠ 0) (hj : j + 16 * nb �
   obtain ⟨dwr, dctx⟩ := hd.part (j := j) (k := 16 * nb) hj
   refine ⟨ax, cx, dx, by rw [g _ (by decide) (by decide) (by decide) (by decide), h.ebx],
     by rw [g _ (by decide) (by decide) (by decide) (by decide), h.edi], bp,
-    by rw [g _ (by decide) (by decide) (by decide) (by decide), he.esi],
     by rw [g _ (by decide) (by decide) (by decide) (by decide), he.esp], by rw [rd, wr]; exact he.ctxR,
-    by rw [wr]; exact he.stW, by rw [wr]; exact he.wW, by rw [m]; exact he.ctx, by rw [m]; exact h.at_.rounds,
+    by rw [wr]; exact he.stW, by rw [wr]; exact he.wW, by rw [m]; exact he.ctx, by rw [m]; exact he.st, by rw [m]; exact h.at_.rounds,
     by rw [L.nS (by decide)]; have := L.fs; omega_using [this], by rw [hd.ok.ptrN hjn]; have := hd.ok.fit; omega_using [hj, this],
     by rw [wr, eC]; exact he.stC (by decide), by rw [wr, eP]; exact dwr,
     by rw [eC, eP]; exact (dst.sub_right (Lay.stSub (by decide))).symm,
@@ -122,12 +121,10 @@ theorem cArgs_pc (hK : K = 32) {j nb : Nat} (hnb : nb ≠ 0) (hj : j + 16 * nb �
         (D := D) (n := n) (P := P) j nb m₀ s₁ ∧
         CtrReady N Ctx St W SP R (St + BitVec.ofNat 32 48) (D + BitVec.ofNat 32 j) nb s ∧
         s.mem = s₁.mem ∧ s.rd = s₁.rd ∧ s.wr = s₁.wr) :=
-  Pc.taint [.ebp, .esi] (fun m₀ s h => WP.mono (cArgs_ok L hK hnb hj h) fun s' ⟨g, m, rd, wr⟩ => ⟨s, h, g, m, rd, wr⟩)
+  Pc.taint [.esi] (fun m₀ s h => WP.mono (cArgs_ok L hK hnb hj h) fun s' ⟨g, m, rd, wr⟩ => ⟨s, h, g, m, rd, wr⟩)
     (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · rw [h₁.at_.env.ebp, h₂.at_.env.ebp]
-      · rw [h₁.at_.env.esi, h₂.at_.env.esi]) (by taint_decide)
+      simp only [List.mem_singleton] at hr; subst hr
+      rw [h₁.at_.env.esi, h₂.at_.env.esi]) (by taint_decide)
 
 /-- What `vg_aes_ctr32_to` writes on the data from `D + j` is apart from the
 rest of the data. -/
@@ -224,9 +221,9 @@ theorem cryptWhole_pc [WSize N vg.ctr.scr] (hK : K = 32) {j : Nat} :
   generalize hnb : (n - j) / 16 = nb
   refine Pc.seq (Q := CWhole1 N (Ctx := Ctx) (St := St) (W := W) (SP := SP) (K := K) (R := R) (icb := icb) (D := D)
       (n := n) (P := P) j nb)
-    (hnb ▸ Pc.taint [.ebp] (fun m₀ s h => cWhole1_ok L h)
+    (hnb ▸ Pc.taint [.esi] (fun m₀ s h => cWhole1_ok L h)
       (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; rw [h₁.at_.env.ebp, h₂.at_.env.ebp]) (by taint_decide)) ?_
+        simp only [List.mem_singleton] at hr; subst hr; rw [h₁.at_.env.esi, h₂.at_.env.esi]) (by taint_decide)) ?_
   refine Pc.ite (decide (nb = 0)) (fun _ _ h => h.zf) (fun ht => ?_) (fun hf => ?_)
   · have h0 : nb = 0 := by simpa using ht
     subst h0

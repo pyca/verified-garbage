@@ -30,10 +30,10 @@ def mulQP384Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa
 
 /-- The six-base comb (`mulQP384C6`) as a function of its own, `vg_p384_comb6_ifma`, which ECDSA's verifier with
 AVX512_IFMA shares. -/
-def callComb6 : Prog isa := .call "vg_p384_comb6_ifma" (mulQP384C6 p384xi)
+def callComb6 (c : Cfg := p384xi) : Prog isa := .call "vg_p384_comb6_ifma" (mulQP384C6 c)
 
 /-- `vg_ecdh_p384_ifma`: `[d]P` by the six-base comb (`callComb6`). -/
-def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384xi callComb6
+def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384xi.divs (callComb6 p384xi.divs)
 
 /-- `vg_ecdh_p384_avx2` without ADX: its scalar products without BMI2 and ADX (`p384xNoAdx`). -/
 def exchangeP384Avx2NoAdx : Prog isa :=

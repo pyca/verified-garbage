@@ -27,6 +27,7 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.TableFill
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # HKDF on x86-64: the contracts with the hash function as a table
@@ -702,14 +703,16 @@ theorem init_sp (vs : List MdHash) :
   intro q hq; obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hq
   exact w.hmacAnySp
 
+theorem writesSp_of_clobbers (i : Instr) (h : Taint.clobbers i .rsp = false) : isa.writesSp i = false := by
+  rw [← Bool.not_eq_true', ← Taint.keepsSp_eq] at *
+  cases i <;> simp_all [reduceClobbers, reduceDstOf, Taint.keepsSp, Taint.ctorIdx_beq]
+  exact ⟨fun e => h.1 e.symm, fun e => h.2 e.symm⟩
+
 /-- Code that never writes `rsp` writes it only in its frames. -/
 theorem noSp_all {c : Prog isa} (h : NoSp c) : c.all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs (by
     rw [Code.allInstrs_eq]
-    exact List.all_eq_true.mpr fun i hi => by
-      have := h i hi
-      cases i <;> simp_all [Taint.clobbers, Taint.dstOf, isa, Instr.dst]
-      exact ⟨fun e => this.1 e.symm, fun e => this.2 e.symm⟩)
+    exact List.all_eq_true.mpr fun i hi => by rw [writesSp_of_clobbers i (h i hi)]; rfl)
 
 theorem upd_sp (vs : List MdHash) : ∀ q ∈ (fnsOf vs).upd, q.2.all (fun i => !isa.writesSp i) = true := by
   intro q hq; obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hq

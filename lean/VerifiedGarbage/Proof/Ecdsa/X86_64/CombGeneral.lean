@@ -1249,7 +1249,7 @@ theorem GMulSrc.gMul {gm : Prog isa} (h : GMulSrc c gm K) : GMul c true gm.inlin
       fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun _ h => by
         rw [← hS.k]; exact R' (by rw [hS.k]; exact h)⟩⟩
 
-theorem signG_inline (c : Cfg) (gm : Prog isa) : (c.signGW gm).inline = .seq (.block c.setup) (.seq (c.kBitsIf true)
+theorem signG_inline (c : Cfg) (gm : Prog isa) : (c.signGW gm).inline = .seq (c.setupWith (some E)) (.seq (c.kBitsIf true)
     (.seq gm.inline (.seq c.pPow.inline (.seq c.middle.inline (.seq c.nPow.inline c.scalar.inline))))) := by
   show Code.seq _ (Code.seq (c.kBitsIf true).inline (Code.seq _
     (Code.seq c.pPow.inline (Code.seq c.middle.inline (Code.seq c.nPow.inline c.scalar.inline))))) = _

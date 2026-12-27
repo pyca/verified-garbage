@@ -264,72 +264,72 @@ vg_aes_ctr32_to:
 	jne 20b
 	mov edx, DWORD PTR [esp+16]
 	mov ebx, DWORD PTR [esp+28]
-	mov ebp, DWORD PTR [esp+20]
-	test ebp, ebp
+	mov esi, DWORD PTR [esp+20]
+	test esi, esi
 	je 22f
 23:
 	movdqu xmm1, XMMWORD PTR [edi+320]
 	pslldq xmm1, 4
 	psrldq xmm1, 4
-	mov esi, DWORD PTR [edi+332]
-	mov eax, esi
-	add eax, 0
-	bswap eax
-	movd xmm0, eax
+	mov eax, DWORD PTR [edi+332]
+	mov ecx, eax
+	add ecx, 0
+	bswap ecx
+	movd xmm0, ecx
 	pslldq xmm0, 12
 	por xmm0, xmm1
 	movdqu XMMWORD PTR [edi], xmm0
-	mov eax, esi
-	add eax, 1
-	bswap eax
-	movd xmm0, eax
+	mov ecx, eax
+	add ecx, 1
+	bswap ecx
+	movd xmm0, ecx
 	pslldq xmm0, 12
 	por xmm0, xmm1
 	movdqu XMMWORD PTR [edi+16], xmm0
-	mov eax, esi
-	add eax, 2
-	bswap eax
-	movd xmm0, eax
+	mov ecx, eax
+	add ecx, 2
+	bswap ecx
+	movd xmm0, ecx
 	pslldq xmm0, 12
 	por xmm0, xmm1
 	movdqu XMMWORD PTR [edi+32], xmm0
-	mov eax, esi
-	add eax, 3
-	bswap eax
-	movd xmm0, eax
+	mov ecx, eax
+	add ecx, 3
+	bswap ecx
+	movd xmm0, ecx
 	pslldq xmm0, 12
 	por xmm0, xmm1
 	movdqu XMMWORD PTR [edi+48], xmm0
-	mov eax, esi
-	add eax, 4
-	bswap eax
-	movd xmm0, eax
+	mov ecx, eax
+	add ecx, 4
+	bswap ecx
+	movd xmm0, ecx
 	pslldq xmm0, 12
 	por xmm0, xmm1
 	movdqu XMMWORD PTR [edi+64], xmm0
-	mov eax, esi
-	add eax, 5
-	bswap eax
-	movd xmm0, eax
+	mov ecx, eax
+	add ecx, 5
+	bswap ecx
+	movd xmm0, ecx
 	pslldq xmm0, 12
 	por xmm0, xmm1
 	movdqu XMMWORD PTR [edi+80], xmm0
-	mov eax, esi
-	add eax, 6
-	bswap eax
-	movd xmm0, eax
+	mov ecx, eax
+	add ecx, 6
+	bswap ecx
+	movd xmm0, ecx
 	pslldq xmm0, 12
 	por xmm0, xmm1
 	movdqu XMMWORD PTR [edi+96], xmm0
-	mov eax, esi
-	add eax, 7
-	bswap eax
-	movd xmm0, eax
+	mov ecx, eax
+	add ecx, 7
+	bswap ecx
+	movd xmm0, ecx
 	pslldq xmm0, 12
 	por xmm0, xmm1
 	movdqu XMMWORD PTR [edi+112], xmm0
-	add esi, 8
-	mov DWORD PTR [edi+332], esi
+	add eax, 8
+	mov DWORD PTR [edi+332], eax
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, 16711935
 	movd xmm5, ecx
@@ -1572,26 +1572,26 @@ vg_aes_ctr32_to:
 	movdqu XMMWORD PTR [edi+80], xmm1
 	movdqu XMMWORD PTR [edi+96], xmm2
 	movdqu XMMWORD PTR [edi+112], xmm3
-	mov esi, edi
-	cmp ebp, 8
+	mov eax, edi
+	cmp esi, 8
 	jae 26f
-	mov ecx, ebp
+	mov ecx, esi
 	jmp 27f
 26:
 	mov ecx, 8
 27:
-	sub ebp, ecx
+	sub esi, ecx
 28:
-	movdqu xmm0, XMMWORD PTR [esi]
+	movdqu xmm0, XMMWORD PTR [eax]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [ebx], xmm0
-	add esi, 16
+	add eax, 16
 	add edx, 16
 	add ebx, 16
 	sub ecx, 1
 	jne 28b
-	test ebp, ebp
+	test esi, esi
 	jne 23b
 22:
 	mov ebx, DWORD PTR [edi+304]

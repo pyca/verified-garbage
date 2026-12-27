@@ -151,16 +151,16 @@ theorem readyCall_frame {n : Nat} {s s' : State} {B : BitVec 32} {k : Schedule} 
 theorem addr_slot48 {B : BitVec 32} (h : B.toNat + 48 ≤ 2 ^ 32) {d : Nat} (hd : d < 48) :
     addr B d = slot B d := addr_of_fit (by omega_using [h, hd])
 
-/-- `ebp` the scratch buffer, and the buffer's address to the data pointer. -/
+/-- `eax` the scratch buffer, and the buffer's address to the data pointer. -/
 theorem setup_run (u : State) {B : BitVec 32} (hb : u.gpr .edi = B) (bfit : B.toNat + 48 ≤ 2 ^ 32)
     (w32 : InRegions u.wr (slot B 32) 4) :
     WP isa (.block modeSetup) u fun t =>
-      t.mem = u.mem.writeW (slot B 32) (B + BitVec.ofNat 32 40) ∧ t.gpr .ebp = B := by
+      t.mem = u.mem.writeW (slot B 32) (B + BitVec.ofNat 32 40) ∧ t.gpr .eax = B := by
   unfold modeSetup
   brun [bufOff, hb, addr_slot48 bfit, w32]
 
-/-- The halves to the buffer through `ebp`, and `edi` the scratch buffer. -/
-theorem store_run (u : State) {B : BitVec 32} (hb : u.gpr .ebp = B) (bfit : B.toNat + 48 ≤ 2 ^ 32)
+/-- The halves to the buffer through `eax`, and `edi` the scratch buffer. -/
+theorem store_run (u : State) {B : BitVec 32} (hb : u.gpr .eax = B) (bfit : B.toNat + 48 ≤ 2 ^ 32)
     (r16 : InRegions (u.rd ++ u.wr) (slot B 16) 4) (r20 : InRegions (u.rd ++ u.wr) (slot B 20) 4)
     (w40 : InRegions u.wr (slot B 40) 4) (w44 : InRegions u.wr (slot B 44) 4) :
     WP isa (.block modeStore) u fun t =>
@@ -211,7 +211,7 @@ theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {k : Schedule}
   show WP isa (.seq (.block (modeSetup ++ loadBlock)) (.seq (blockCall up) (.block modeStore))) s _
   apply WP.seq
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.ebp, .ebx] (setup_run s hB' bfit (wS 32 (by decide))) (by decide))
+  refine WP.mono (WP.keep [.eax, .ebx] (setup_run s hB' bfit (wS 32 (by decide))) (by decide))
     fun u₁ ⟨⟨m₁, bp₁⟩, k₁⟩ => ?_
   have wr₁ : u₁.wr = s.wr := k₁.2.2
   have rd₁ : u₁.rd = s.rd := k₁.2.1
@@ -220,13 +220,13 @@ theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {k : Schedule}
     unfold addr; rw [ofs_add, ← addr, addr_slot48 bfit (by decide)]
   obtain e4 : addr (B + BitVec.ofNat 32 40) 4 = Pa + BitVec.ofNat 64 4 := by
     unfold addr; rw [ofs_add, ← addr, addr_slot48 bfit (by decide), e44]
-  refine WP.mono (WP.keep [.eax, .ebx] (loadBlock_run u₁ (B := B) bp₁ (by omega_using [hfit]) (w₁ 16 (by decide))
+  refine WP.mono (WP.keep [.ecx, .ebx] (loadBlock_run u₁ (B := B) bp₁ (by omega_using [hfit]) (w₁ 16 (by decide))
     (w₁ 20 (by decide)) (region_in (w₁ 32 (by decide)))
     (by rw [m₁, Mem.readW_writeW_self32]) e0 e4 (region_in (w₁ 40 (by decide)))
     (by rw [e44]; exact region_in (w₁ 44 (by decide)))
     (by rw [e44]; exact Offset.sep _ (by decide) (by decide) (by decide))) (by decide))
     fun u₂ ⟨m₂, k₂⟩ => ?_
-  obtain k₁₂ : Keep [.ebp, .ebx, .eax] s u₂ := (k₁.trans k₂).mono (by decide)
+  obtain k₁₂ : Keep [.eax, .ebx, .ecx] s u₂ := (k₁.trans k₂).mono (by decide)
   obtain esp₂ : u₂.gpr .esp = s.gpr .esp := k₁₂.gpr (by decide)
   obtain F₂ : Frame [⟨B.setWidth 64, 48⟩] s.mem u₂.mem := by
     rw [m₂, m₁]
@@ -261,7 +261,7 @@ theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {k : Schedule}
     (by rw [esp₂]; exact (dSB.sub_right sub40).symm) (by rw [esp₂]; exact dSK.symm)
     (by rw [esp₂, ← hea]; exact dSA.symm)) fun u₃ ⟨c₃, ck₃, cf₃⟩ => ?_
   rw [esp₂] at cf₃
-  obtain k₃ : Keep [.ebp, .ebx, .eax, .ecx, .edx, .esi, .edi] s u₃ := (k₁₂.trans ck₃).mono (by decide)
+  obtain k₃ : Keep [.eax, .ebx, .ecx, .edx, .esi, .edi] s u₃ := (k₁₂.trans ck₃).mono (by decide)
   obtain F₃ : Frame [⟨B.setWidth 64, 48⟩, stkRegion (s.gpr .esp) 4] s.mem u₃.mem :=
     (F₂.mono fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self).trans (cf₃.sub fun r hr => by
@@ -270,11 +270,11 @@ theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {k : Schedule}
       · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩)
   obtain w₃ : ∀ d, d + 4 ≤ 48 → InRegions u₃.wr (slot B d) 4 := fun d hd => by rw [k₃.2.2]; exact wS d hd
   -- the block out
-  refine WP.mono (WP.keep [.eax, .edi] (store_run u₃ ((ck₃.gpr (by decide)).trans CE.bp) bfit
+  refine WP.mono (WP.keep [.ecx, .edi] (store_run u₃ ((ck₃.gpr (by decide)).trans CE.bp) bfit
     (region_in (w₃ 16 (by decide))) (region_in (w₃ 20 (by decide))) (w₃ 40 (by decide)) (w₃ 44 (by decide))) (by
       decide))
     fun u₄ ⟨⟨m₄, di₄⟩, k₄⟩ => ?_
-  obtain k₄' : Keep [.ebp, .ebx, .eax, .ecx, .edx, .esi, .edi] s u₄ := (k₃.trans k₄).mono (by decide)
+  obtain k₄' : Keep [.eax, .ebx, .ecx, .edx, .esi, .edi] s u₄ := (k₃.trans k₄).mono (by decide)
   obtain esp₄ : u₄.gpr .esp = s.gpr .esp := k₄'.gpr (by decide)
   obtain F₄ : Frame [⟨B.setWidth 64, 48⟩, stkRegion (s.gpr .esp) 4] s.mem u₄.mem := by
     rw [m₄]

@@ -55,23 +55,23 @@ structure CHead2 (N : Nat) (k : Nat) (m₀ : Mem) (s : State) : Prop where
 
 theorem cHead2_ok (k : Nat) (hk : k ≤ n) (m₀ : Mem) {s : State} (h : CrIn N Ctx St W SP K R D n P s)
     (hm : s.mem = m₀) {s₁ : State} (hs₁ : MinOut k s s₁) :
-    WP isa (.block [.mov .edi (slot dO), .mov .edx (.reg .esi), .alu .add .edx (imm 64), .alu .add .edx (slot bO),
-      .mov .eax (slot nO), .alu .sub .eax (.reg .ecx), .store (at_ .ebp nO) .eax,
-      .mov .eax (.reg .edi), .alu .add .eax (.reg .ecx), .store (at_ .ebp dO) .eax]) s₁
+    WP isa (.block [.mov .edi (slot dO), .mov .edx stS, .alu .add .edx (imm 64), .alu .add .edx (slot bO),
+      .mov .eax (slot nO), .alu .sub .eax (.reg .ecx), .store (at_ .esi nO) .eax,
+      .mov .eax (.reg .edi), .alu .add .eax (.reg .ecx), .store (at_ .esi dO) .eax]) s₁
       (CHead2 N (Ctx := Ctx) (St := St) (W := W) (SP := SP) (K := K) (R := R) (D := D) (n := n) (P := P) k m₀) := by
   have he := h.env
   have he₁ : Env N Ctx St W SP s₁ := he.keep (hs₁.other _ (by decide) (by decide))
-    (hs₁.other _ (by decide) (by decide)) (hs₁.other _ (by decide) (by decide)) hs₁.rd hs₁.wr (by rw [hs₁.mem])
+    (hs₁.other _ (by decide) (by decide)) hs₁.rd hs₁.wr (by rw [hs₁.mem]) (by rw [hs₁.mem])
   have hd : slotv s₁.mem W dO = D := by rw [hs₁.mem]; exact h.dO
   have hn : slotv s₁.mem W nO = BitVec.ofNat 32 n := by rw [hs₁.mem]; exact h.nO
   have hb : slotv s₁.mem W bO = BitVec.ofNat 32 (P % 16) := by rw [hs₁.mem]; exact h.bO
   have hc := hs₁.ecx
   have esub : BitVec.ofNat 32 n - BitVec.ofNat 32 k = BitVec.ofNat 32 (n - k) := ofNat_sub32 hk h.nlt
-  refine WP.of_runBlock ⟨_, by xrun [he₁.ebp, he₁.esi, L.aW, he₁.wIn, he₁.wIn', hd, hn, hb, hc], ?_⟩
+  refine WP.of_runBlock ⟨_, by xrun [he₁.esi, L.aW, he₁.wIn, he₁.wIn', hd, hn, hb, hc], ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, h.nlt, by rw [← hm]; exact h.rounds⟩
-  · exact he₁.keep (by regs []) (by regs []) (by regs []) rfl rfl (by mems [])
+  · exact he₁.keep (by regs []) (by regs []) rfl rfl (by mems []) (by mems [])
   · regs [hd]
-  · regs [he₁.esi, add_ofNat_assoc32]
+  · regs [he₁.st, add_ofNat_assoc32]
   · regs [hc]
   · mems [slotv_eq, hd, hc]
   · mems [slotv_eq, hn, hc, esub]
@@ -121,7 +121,6 @@ theorem cHead3_ok (k : Nat) (hkn : k ≤ n) (hk1 : 1 ≤ k) (hbk : P % 16 + k �
   have pD0 : ∀ r ∈ [pslotR W], (⟨w64 D, k⟩ : Region).Disjoint r := by
     have := pD (a := 0) (l := k) (by omega_using [hkn]); simpa using this
   refine ⟨⟨env_crFrame L h.data he hf₁ (c.other _ (by decide) (by decide) (by decide) (by decide) (by decide))
-      (c.other _ (by decide) (by decide) (by decide) (by decide) (by decide))
       (c.other _ (by decide) (by decide) (by decide) (by decide) (by decide)) c.rd c.wr, hkn, hlt,
     h.data.of_eq c.rd c.wr, rounds_frame hf (kept_crFrame L h.data) h.r0, fun hc => ?_, fun hc => ?_, ?_, ?_, hf⟩,
     ?_, ?_⟩
@@ -156,16 +155,14 @@ theorem cryptHead_pc (hn0 : n ≠ 0) (hP : P % 16 ≠ 0) :
   refine Pc.seq (Q := fun m₀ s₁ => ∃ s, (CrIn N Ctx St W SP K R D n P s ∧ s.mem = m₀) ∧ MinOut k s s₁)
     (hk ▸ Pc.of (I := CrIn N Ctx St W SP K R D n P) (R := MinOut (min (16 - P % 16) n))
       (fun s h => minLen_ok L h.env h.nO h.bO (by omega_using []) h.nlt)
-      (minLen_ct fun s h => ⟨h.env.ebp, Ctx, St, SP, K, L, h.env, h.nO, h.bO, by omega_using [], h.nlt⟩)
+      (minLen_ct fun s h => ⟨h.env.esi, Ctx, St, SP, K, L, h.env, h.nO, h.bO, by omega_using [], h.nlt⟩)
       _ fun _ _ h => h.1) ?_
   refine Pc.seq (Q := CHead2 N (Ctx := Ctx) (St := St) (W := W) (SP := SP) (K := K) (R := R) (D := D) (n := n)
       (P := P) k)
-    (Pc.taint [.ebp, .esi] (fun m₀ s₁ ⟨s, ⟨h, hm⟩, hs₁⟩ => cHead2_ok L k hkn m₀ h hm hs₁)
+    (Pc.taint [.esi] (fun m₀ s₁ ⟨s, ⟨h, hm⟩, hs₁⟩ => cHead2_ok L k hkn m₀ h hm hs₁)
       (fun _ _ s₁ s₂ ⟨t₁, ⟨h₁, _⟩, g₁⟩ ⟨t₂, ⟨h₂, _⟩, g₂⟩ r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl
-        · rw [g₁.other _ (by decide) (by decide), g₂.other _ (by decide) (by decide), h₁.env.ebp, h₂.env.ebp]
-        · rw [g₁.other _ (by decide) (by decide), g₂.other _ (by decide) (by decide), h₁.env.esi, h₂.env.esi])
+        simp only [List.mem_singleton] at hr; subst hr
+        rw [g₁.other _ (by decide) (by decide), g₂.other _ (by decide) (by decide), h₁.env.esi, h₂.env.esi])
       (by taint_decide)) ?_
   exact Pc.taint [.edi, .edx, .ecx] (fun m₀ s h => cHead3_ok L k hkn hk1 hbk hw hP m₀ h)
     (fun _ _ s₁ s₂ h₁ h₂ r hr => by

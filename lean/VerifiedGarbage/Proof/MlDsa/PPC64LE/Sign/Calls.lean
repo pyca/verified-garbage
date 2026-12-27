@@ -281,8 +281,8 @@ variable (p : Params)
 
 /-- The slots of `h`, `y`, `ŷ` and `w`. -/
 abbrev yBase : Nat := 5 + p.k
-abbrev yhBase : Nat := 5 + p.k + p.ℓ
-abbrev wBase : Nat := 5 + p.k + 2 * p.ℓ
+abbrev yhBase (_ : Params) : Nat := 5
+abbrev wBase : Nat := 5 + p.k + p.ℓ
 
 /-- The number of slots from `ŝ₁` to the end of `Â`. -/
 abbrev nSec : Nat := p.ℓ + p.k
@@ -730,14 +730,14 @@ theorem mask_piece {t r : Nat} (hr : r < p.ℓ) :
 omit hP hS in
 theorem copyY_piece {t n r : Nat} (hrn : r < n) (hn : n ≤ p.ℓ) :
     SPiece p STK (fun σ s => IC p STK σ t n r 0 0 s) (M3 p STK t n r)
-      (copyW (.r31, oP (5 + p.k + r)) (.r31, oP (5 + p.k + p.ℓ + r)) 128) := by
+      (copyW (.r31, oP (5 + p.k + r)) (.r31, oP (5 + r)) 128) := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hr : r < p.ℓ := by omega_using [hrn, hn]
   have h1 : oP (5 + p.k + r) < 2 ^ 31 := Nat.lt_of_lt_of_le (show _ < 32768 by slt hF) (by decide)
-  have h2 : oP (5 + p.k + p.ℓ + r) < 2 ^ 31 := Nat.lt_of_lt_of_le (show _ < 32768 by slt hF) (by decide)
+  have h2 : oP (5 + r) < 2 ^ 31 := Nat.lt_of_lt_of_le (show _ < 32768 by slt hF) (by decide)
   refine ⟨fun σ s _ h => ?_, copyP_rel (fun σ s h => h.l.k.sc) h1 h2⟩
   refine WP.mono (copyPS h.l.k.sc.site (sb := .r31) (so := oP (5 + p.k + r)) (db := .r31)
-    (dO := oP (5 + p.k + p.ℓ + r)) ⟨sptr_ok rfl (by slt hF), by ssep hF⟩
+    (dO := oP (5 + r)) ⟨sptr_ok rfl (by slt hF), by ssep hF⟩
     ⟨sptr_ok rfl (by slt hF), by ssep hF⟩ (by decide) h1 h2 (by ssep hF))
     fun s' ⟨k', b'⟩ => ⟨h.keep k' (by ssep hF [icChk, ikChk, sc2Chk, yBase, yhBase, wBase, s1Base, nSec])
       (k'.cs .r25 (by decide)) (k'.cs .r27 (by decide)), ?_⟩

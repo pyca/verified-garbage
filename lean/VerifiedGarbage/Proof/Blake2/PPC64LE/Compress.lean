@@ -34,6 +34,7 @@ meta import VerifiedGarbage.Proof.Blake2.PPC64LE.Lit
 public import VerifiedGarbage.Spec.Blake2
 public import VerifiedGarbage.TCB.PPC64LE.Isa
 public import VerifiedGarbage.TCB.Artifact
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 meta import VerifiedGarbage.Spec.Blake2
 meta import VerifiedGarbage.TCB.PPC64LE.Isa
 meta import VerifiedGarbage.TCB.Artifact
@@ -169,7 +170,7 @@ theorem exec_store {z : Size} {s : State} {t n : Reg} {off : Nat} (hn : n ≠ .r
 
 theorem exec_rotr {z : Size} {s : State} {d n : Reg} {sh : Nat} (h : sh < z.bits) :
     exec (.rotr z d n sh) s = some (s.write d ((((s.gpr n).setWidth z.bits).rotateRight sh).setWidth 64)) := by
-  simp [exec, h, State.read]
+  simp [reduceExec, h, State.read]
 
 theorem readW_writeW_self (z : Size) (m : Mem) (a : Addr) (v : BitVec z.bits) :
     (m.writeW a v).readW a z.bits = v := by

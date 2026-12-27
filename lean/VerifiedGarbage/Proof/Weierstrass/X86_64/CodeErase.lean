@@ -55,7 +55,7 @@ theorem Src.noRsp_erase (s : Src) : s.erase.noRsp = s.noRsp := by
   cases s <;> rfl
 
 theorem Instr.rspFree_erase (i : Instr) : i.erase.rspFree = i.rspFree := by
-  cases i <;> first | rfl | simp only [Instr.erase, Instr.rspFree, Src.noRsp_erase]
+  cases i <;> first | rfl | simp only [Instr.erase, reduceRspFree, Src.noRsp_erase]
 
 theorem Code.InlineOk_erase : ∀ c : Prog isa, (Code.erase c).InlineOk = c.InlineOk
   | .block is => by

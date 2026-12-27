@@ -435,13 +435,6 @@ open VG.Proof.Mgf1 (ifp ifn)
 open VG.Proof.Pbkdf2.Md.AArch64 (MdHash)
 open VG.Proof.HashTable.AArch64 (tables tableOf fnsOf Coh tabOK_of held_tableOf mem_names)
 
-theorem pub_sp {ts : List FnTable} {P : Nat} {s₁ s₂ : State}
-    (h : (decSpec ts P).pub s₁ s₂) : s₁.sp = s₂.sp := by
-  sig_pub [Spec.RsaOaep.decryptMdTablesContract, Spec.RsaOaep.decryptMdTablesSig, Spec.RsaOaep.decryptSig,
-      Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Abi.withTables, Sig.wordIndex,
-      AArch64.abi, AArch64.argRegs, _root_.List.range, _root_.List.range.loop, List.append_eq] at h
-  exact h.1
-
 variable {vs : List MdHash} (hc : Coh vs)
 
 include hc in
@@ -505,33 +498,6 @@ theorem after_ct {S : Nat} (hS : 15 ≤ S) :
   two_split (Q := fun _ _ => True) fun T hT => by
     obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT
     exact (tabSlot_ct hc hw₁ hS).seq ((lenSlot_ct hc hw₁ hS).seq (tail_ct hc hw₁ hS))
-
-include hc in
-theorem dec_ct (pv : PrivImpl) :
-    ConstantTime isa (decSpec (tables vs) (pv.S + 1)).pre (decSpec (tables vs) (pv.S + 1)).pub
-      (decrypt (fnsOf vs) pv.name pv.code) := by
-  have hS := pv.S15
-  refine RelCT.constantTime (RelCT.framedAlloc (R := fun _ _ => True) (fun _ _ h => pub_sp h.2.2) (by decide)
-    (fun a b h s hs => ?_) ?_)
-  · have hp : (decSpec (tables vs) (pv.S + 1)).pre s := by rcases hs with rfl | rfl <;> [exact h.1; exact h.2.1]
-    exact ⟨(pre_frame hp).1, (pre_frame hp).2, (body_framed hc pv hp).mono fun _ _ => trivial⟩
-  rw [decBody_eq]
-  refine ((head_ct (tables vs) hS).seq ((priv_ct pv (tables vs)).seq (after_ct hc hS))).mono ?_ fun _ _ _ => trivial
-  rintro _ _ ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩
-  exact ⟨s₁, s₂, h₁, h₂, hp, rfl, rfl⟩
-
-/-- The stack the function uses: the callee's and the frames'. -/
-def decStack (pv : PrivImpl) : Nat := pv.stack + 288
-
-theorem decStack_eq (pv : PrivImpl) : decStack pv = pv.S + 1 + 288 := by rw [decStack, pv.stack_eq]
-
-include hc in
-/-- `vg_rsa_oaep_decrypt`, with `pv`, for the tables of `vs`. -/
-theorem dec_verified (pv : PrivImpl) (hsat : ∃ s, (decSpec (tables vs) (pv.S + 1)).pre s) :
-    Verified AArch64.target (decrypt (fnsOf vs) pv.name pv.code) (decSpec (tables vs) (pv.S + 1)) :=
-  Verified.of_correct (fun _ h => by
-    obtain ⟨t, s', he, hp⟩ := dec_ok hc pv h
-    exact ⟨t, s', he, hp⟩) (dec_ct hc pv) (Contract.Implies.refl hsat)
 
 end VG.Proof.RsaOaep.AArch64.Dec
 
@@ -892,7 +858,7 @@ theorem covers_privP (hL : L.Ok) (hx : PreX L m₀) {t : State} (hc : Ctx L g vv
     · exact ⟨L.SCR, by simp, c1⟩
     · exact ⟨L.SCR, by simp, c2⟩
 
-/-- The call of `vg_rsa_private_checked_precomputed`: as `priv_call`, the
+/-- The call of `vg_rsa_private_checked_precomputed`, which leaves the
 frame's words as they were. -/
 theorem privP_call (c : PrivPChecked) (hL : L.Ok) (hP : L.P = c.stack) (hx : PreX L m₀) {t : State}
     (hc : Ctx L g vv m₀ t) (hr : Ready L t) {V : Nat → Byte} {W : Nat → BitVec 64}
@@ -1373,71 +1339,6 @@ theorem withTable_arg (s : State) (vs : List MdHash) (w : MdHash) {j : Nat}
     (hj : (stackArgAddr s j).toNat + 8 ≤ 0x300000) : stackArg (withTable s vs w) j = stackArg s j :=
   withTable_below s vs w hj
 
-/-! ## Decryption -/
-
-/-- A state meeting decryption's contract but for the tables: a 512-bit
-modulus, one-byte `e`, primes, exponents and `qInv`, an empty label, a
-working space of 2080 words, the stack arguments at `0x10000`, and both
-tables' address `0x300000`. -/
-def decSatBase : State where
-  gpr r := match r with
-    | .x0 => 0x1000 | .x1 => 64 | .x2 => 0x1800 | .x3 => 0x2000 | .x4 => 64 | .x5 => 0x3000 | .x6 => 1
-    | .x7 => 0x4200 | _ => 0
-  sp := 0x10000
-  mem a := bif Nat.beq a.toNat 0x10070 then 0x20
-    else bif Nat.beq a.toNat 0x10000 then 1 else bif Nat.beq a.toNat 0x10009 then 0x43
-    else bif Nat.beq a.toNat 0x10010 then 1 else bif Nat.beq a.toNat 0x10019 then 0x44
-    else bif Nat.beq a.toNat 0x10020 then 1 else bif Nat.beq a.toNat 0x10029 then 0x45
-    else bif Nat.beq a.toNat 0x10030 then 1 else bif Nat.beq a.toNat 0x10039 then 0x46
-    else bif Nat.beq a.toNat 0x10040 then 1 else bif Nat.beq a.toNat 0x10049 then 0x47
-    else bif Nat.beq a.toNat 0x10059 then 0x41 else bif Nat.beq a.toNat 0x10060 then 64
-    else bif Nat.beq a.toNat 0x1006A then 0x02 else bif Nat.beq a.toNat 0x10071 then 0x08
-    else bif Nat.beq a.toNat 0x1007A then 0x30 else bif Nat.beq a.toNat 0x10082 then 0x30 else 0
-  rd := [⟨0x2000, 64⟩, ⟨0x3000, 1⟩, ⟨0x4200, 1⟩, ⟨0x4300, 1⟩, ⟨0x4400, 1⟩, ⟨0x4500, 1⟩, ⟨0x4600, 1⟩,
-    ⟨0x4700, 0⟩, ⟨0x4100, 64⟩, ⟨0x300000, 88⟩, ⟨0x300000, 88⟩, ⟨0x10000, 136⟩]
-  wr := [⟨0x1000, 64⟩, ⟨0x1800, 8⟩, ⟨0x20000, 16640⟩]
-
-theorem dec_sat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32)
-    (c : Proof.Rsa.AArch64.CrtImpl) :
-    ∃ s, (Dec.decSpec (tables vs) ((RsaPkcs1Enc.AArch64.privOf c).S + 1)).pre s := by
-  refine ⟨withTable decSatBase vs w, ?_⟩
-  have hA : ∀ j < 17, (stackArgAddr decSatBase j).toNat + 8 ≤ 0x300000 := by decide
-  have hS : (RsaPkcs1Enc.AArch64.privOf c).S + 1 = 3248 := by
-    rw [← Nat.add_right_cancel_iff (n := 288), ← Dec.decStack_eq]; rfl
-  rw [hS]
-  sig_pre [Spec.RsaOaep.decryptMdTablesContract, Spec.RsaOaep.decryptMdTablesSig, Spec.RsaOaep.decryptSig,
-    Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Abi.withTables, Sig.wordIndex,
-    AArch64.abi, AArch64.argRegs, _root_.List.range, _root_.List.range.loop, List.append_eq]
-  simp only [withTable_arg _ vs w (hA 0 (by decide)), withTable_arg _ vs w (hA 1 (by decide)),
-    withTable_arg _ vs w (hA 2 (by decide)), withTable_arg _ vs w (hA 3 (by decide)),
-    withTable_arg _ vs w (hA 4 (by decide)), withTable_arg _ vs w (hA 5 (by decide)),
-    withTable_arg _ vs w (hA 6 (by decide)), withTable_arg _ vs w (hA 7 (by decide)),
-    withTable_arg _ vs w (hA 8 (by decide)), withTable_arg _ vs w (hA 9 (by decide)),
-    withTable_arg _ vs w (hA 10 (by decide)), withTable_arg _ vs w (hA 11 (by decide)),
-    withTable_arg _ vs w (hA 12 (by decide)), withTable_arg _ vs w (hA 13 (by decide)),
-    withTable_arg _ vs w (hA 14 (by decide)), withTable_arg _ vs w (hA 15 (by decide)),
-    withTable_arg _ vs w (hA 16 (by decide))]
-  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ,
-    List.getD_cons_zero, Option.some.injEq, exists_eq_left', withTable_addr]
-  sig_pre [Spec.RsaOaep.decryptMdTablesContract, Spec.RsaOaep.decryptMdTablesSig, Spec.RsaOaep.decryptSig,
-    Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Abi.withTables, Sig.wordIndex,
-    AArch64.abi, AArch64.argRegs, _root_.List.range, _root_.List.range.loop, List.append_eq]
-  sig_and_intros
-  all_goals first
-    | exact ⟨tableOf w, List.mem_map_of_mem hw, by
-        rw [show stackArg decSatBase 15 = 0x300000 by decide]; exact held_twL _ _ _ rfl⟩
-    | exact ⟨tableOf w, List.mem_map_of_mem hw, by
-        rw [show stackArg decSatBase 16 = 0x300000 by decide]; exact held_twL _ _ _ rfl⟩
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
-    | exact symsOf_distinct2 hl
-    | (simp only [Spec.Rsa.lenValid]; decide)
-    | (intro a h₁ h₂
-       set_option linter.unusedSimpArgs false in
-       sig_simp_only [Region.Contains, decSatBase, stackArg, stackArgAddr, Mem.readW, Mem.read] at h₁ h₂
-       bv_omega)
-
 /-! ## Decryption with the key's precomputed values -/
 
 open VG.Proof.Rsa.PreKey (keyIn keyMem key_pre_of)
@@ -1608,17 +1509,6 @@ def OK (vs : List MdHash) : Prop := Coh vs ∧ (names vs).length < 2 ^ 32 ∧ vs
 instance (vs : List MdHash) : Decidable (OK vs) := by unfold OK; infer_instance
 
 theorem OK.mem {vs : List MdHash} (h : OK vs) : ∃ w, w ∈ vs := List.exists_mem_of_ne_nil _ h.2.2
-
-/-- `vg_rsa_oaep_decrypt`, with the tables of `vs` and the private-key
-operation of `c`. -/
-theorem dec_ok (vs : List MdHash) (h : OK vs) (c : Proof.Rsa.AArch64.CrtImpl) :
-    Verified AArch64.target (Impl.RsaOaep.AArch64.decrypt (fnsOf vs) (RsaPkcs1Enc.AArch64.privOf c).name
-        (RsaPkcs1Enc.AArch64.privOf c).code)
-      (Spec.RsaOaep.decryptMdTablesContract
-        (AArch64.abi.withTables Spec.RsaOaep.decryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)])
-        (Dec.decStack (RsaPkcs1Enc.AArch64.privOf c))) := by
-  rw [Dec.decStack_eq]
-  exact Dec.dec_verified h.1 _ (let ⟨_, hw⟩ := h.mem; dec_sat hw h.2.1 c)
 
 /-- `vg_rsa_oaep_decrypt_precomputed`, with the tables of `vs`, calling
 `vg_rsa_private_checked_precomputed` of the implementation `c`. -/

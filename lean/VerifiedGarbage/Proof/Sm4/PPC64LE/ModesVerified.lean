@@ -55,6 +55,7 @@ import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Framework.RegionsSub
 public import VerifiedGarbage.Proof.Sm4.Contract
 public import VerifiedGarbage.Proof.Sm4.Prepared
+import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 
 /-! ### `Sm4.PPC64LE.SerialCore`, which this module and modules that import it used -/
 
@@ -806,7 +807,7 @@ theorem loadT_run (s : State) (n : Nat) (hn : n ≤ 4) (h10 : s.gpr .r10 = s.sym
       obtain e2 : 16 * n % 8 = 0 := by omega_using []
       obtain e3 : 2 * n + 2 ≤ 8 := by omega_using [hn]
       obtain e4 : (Reg.r10 ≠ .r0) := by decide
-      simp only [exec, hb10, hb11, e1, e2, e3, e4, tableWords_length, ne_eq, not_false_eq_true, and_self,
+      simp only [reduceExec, hb10, hb11, e1, e2, e3, e4, tableWords_length, ne_eq, not_false_eq_true, and_self,
         ↓reduceIte]
       rfl
     refine ⟨c, ?_, fun k hk => ?_, fun v hv => ?_, fun r hr => ?_, am, ard, awr, asp, asy, alr, aun⟩
@@ -1210,7 +1211,7 @@ theorem body_wp (dir : Dir) {s : State} {B p : Addr} {k : Spec.Sm4.Schedule} (hB
     let a : State := { a₂ with lr := a₂.gpr .r0 }
     refine WP.seq (WP.of_runBlock ⟨a, by
       rw [tableAddr, runBlock_cons, exec_mflr, runStep_some, runBlock_cons]
-      simp only [exec, ne_eq, show ¬(Reg.r10 = .r0) by decide, not_false_eq_true, ↓reduceIte]
+      simp only [reduceExec, ne_eq, show ¬(Reg.r10 = .r0) by decide, not_false_eq_true, ↓reduceIte]
       rw [runStep_some, runBlock_cons, exec_mtlr, runStep_some, runBlock_nil], ?_⟩)
     obtain ag : ∀ r, r ≠ .r0 → r ≠ .r10 → a.gpr r = s.gpr r := fun r h0 h10 => by
       show (a₁.write .r10 _).gpr r = _

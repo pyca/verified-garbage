@@ -16,6 +16,7 @@ public meta import VerifiedGarbage.Proof.Framework.RelCT
 meta import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # SLH-DSA (SHAKE) on x86-64: `xmssTree` is constant time, and `Verified`
@@ -299,17 +300,17 @@ theorem xmss_nosp (hz : Wots4.Sz p) (t4name wn ln : String) {t4 : Prog isa} (hT 
   refine Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (Levels.nosp_block ?_)
     (Levels.nosp_seq (fun i hi => Levels.nosp_block (is := Impl.SlhDsa.X86_64.Xmss.digitByte (Wots4.L p))
       (by simp [Impl.SlhDsa.X86_64.Xmss.digitByte, Impl.SlhDsa.X86_64.Xmss.msgByteOp,
-        Impl.SlhDsa.X86_64.Xmss.digitOp, Taint.clobbers, Taint.dstOf]) i hi)
+        Impl.SlhDsa.X86_64.Xmss.digitOp, reduceClobbers, reduceDstOf]) i hi)
       (Levels.nosp_block ?_)))) (Levels.nosp_seq (fun i hi => Levels.nosp_seq
     (Levels.nosp_block (by kernel_rfl)) (Levels.nosp_seq (fun i hi => Wots4.wots4_nosp hz.lays t4name hT i hi)
       (Levels.nosp_block (by kernel_rfl))) i hi)
     (Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (fun i hi => Levels.levels_nosp hz.nv t4name hT i hi))
       (Levels.nosp_block ?_)))
-  · simp [Impl.SlhDsa.X86_64.Xmss.pro, saveRegs, Taint.clobbers, Taint.dstOf]
-  · simp [Taint.clobbers, Taint.dstOf]
-  · simp [Impl.SlhDsa.X86_64.Xmss.digitsTail, Impl.SlhDsa.X86_64.Xmss.var, Taint.clobbers, Taint.dstOf]
-  · simp [Impl.SlhDsa.X86_64.Tree.setParams, Taint.clobbers, Taint.dstOf]
-  · simp [Impl.SlhDsa.X86_64.copyWords, restoreRegs, List.all_flatMap, Taint.clobbers, Taint.dstOf]; decide
+  · simp [Impl.SlhDsa.X86_64.Xmss.pro, saveRegs, reduceClobbers, reduceDstOf]
+  · simp [reduceClobbers, reduceDstOf]
+  · simp [Impl.SlhDsa.X86_64.Xmss.digitsTail, Impl.SlhDsa.X86_64.Xmss.var, reduceClobbers, reduceDstOf]
+  · simp [Impl.SlhDsa.X86_64.Tree.setParams, reduceClobbers, reduceDstOf]
+  · simp [Impl.SlhDsa.X86_64.copyWords, restoreRegs, List.all_flatMap, reduceClobbers, reduceDstOf]; decide
 
 theorem xmss_depth (L : Layout) (hp : Nat) (t4name wn ln : String) (t4 : Prog isa) :
     (Impl.SlhDsa.X86_64.Xmss.xmssTree L hp t4name wn ln t4).depth = t4.depth + 2 := by

@@ -9,7 +9,7 @@ public meta import VerifiedGarbage.Proof.Framework.UnfoldStep
 
 Each `dsimproc` here unfolds a function of the model applied to arguments
 given by their constructors (`unfoldStep?`): pass it to `simp` in place of
-the function (`reduceExec` for `exec`, `reduceInstrDst` for `Instr.dst`, `reduceXBinOpEval` for `XBinOp.eval`, `reduceVBinOpSse` for `VBinOp.sse`, `reduceVOpExec` for `VOp.exec`). Unlike the function's equation lemmas, it realizes
+the function (`reduceExec` for `exec`, `reduceInstrDst` for `Instr.dst`, `reduceXBinOpEval` for `XBinOp.eval`, `reduceVBinOpSse` for `VBinOp.sse`, `reduceVOpExec` for `VOp.exec`, `reduceAddrs` for `addrs`). Unlike the function's equation lemmas, it realizes
 nothing in the module that uses it.
 -/
 
@@ -34,6 +34,11 @@ dsimproc reduceXBinOpEval (XBinOp.eval _ _ _) := fun e => do
 
 /-- `VBinOp.sse` unfolded on constructors (see `unfoldStep?`). -/
 dsimproc reduceVBinOpSse (VBinOp.sse _) := fun e => do
+  let some e' ← unfoldStep? e | return .continue
+  return .visit e'
+
+/-- `addrs` unfolded on constructors (see `unfoldStep?`). -/
+dsimproc_decl reduceAddrs (addrs _ _) := fun e => do
   let some e' ← unfoldStep? e | return .continue
   return .visit e'
 
@@ -76,5 +81,28 @@ theorem addRspFlags_congr {s t : State} (h : s.gpr .rsp = t.gpr .rsp) (b : Nat) 
     (addRspFlags s b).cf = (addRspFlags t b).cf ∧ (addRspFlags s b).zf = (addRspFlags t b).zf ∧
       (addRspFlags s b).sf = (addRspFlags t b).sf ∧ (addRspFlags s b).of = (addRspFlags t b).of := by
   simp only [addRspFlags, State.setFlags, h, and_self]
+
+/-! ## The instructions that push and pop frames
+
+`push` and `pop` are `none` but for three instructions each. `cases isPush h`, of `h : isa.push i s = some s₁`,
+leaves those three, where `cases i` leaves every instruction of the model to rule out. -/
+
+/-- The instructions that push a frame. -/
+inductive IsPush : Instr → Prop
+  | push (rs : List Reg) : IsPush (.push rs)
+  | subRsp (bytes : Nat) : IsPush (.subRsp bytes)
+  | allocDyn (r tmp : Reg) (max : Nat) : IsPush (.allocDyn r tmp max)
+
+/-- The instructions that pop a frame. -/
+inductive IsPop : Instr → Prop
+  | pop (r : Reg) (k : Nat) : IsPop (.pop r k)
+  | addRsp (bytes : Nat) : IsPop (.addRsp bytes)
+  | freeDyn : IsPop .freeDyn
+
+theorem isPush {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : IsPush i := by
+  cases i <;> first | constructor | cases h
+
+theorem isPop {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') : IsPop j := by
+  cases j <;> first | constructor | cases h
 
 end VG.X86_64

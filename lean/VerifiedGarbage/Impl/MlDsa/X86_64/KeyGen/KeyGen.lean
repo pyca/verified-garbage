@@ -25,18 +25,17 @@ functions' working space at 200, the saved registers at 840 (as ML-KEM's);
 `k` and `ℓ` at 896 (`oKL`); `(ρ, ρ′, K)` at 1024 (`oHX`, 128 bytes); the
 seed of `RejBoundedPoly` at 1216 (`oSB`, 66 bytes); the eight seeds of
 `vg_mldsa_rej_ntt_poly8` at 1408 (`oSA8`, 272 bytes); the working space of the primitives at 2048
-(2048 bytes); and polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]`
-is polynomial `rℓ + s`, `s₁[j]` (then `ŝ₁[j]`) polynomial `kℓ + j`,
-`s₂[i]` polynomial `kℓ + ℓ + i`, and `t`, `t₁` and `t₀` the three after
-them (`t₁` and `t₀` unused); then the working space of `vg_mldsa_rej_ntt_poly8` (9 KiB, `oR8`) and
+(2048 bytes); and polynomials of 1024 bytes from 4096 (`oP j`): `s₁[j]`
+(then `ŝ₁[j]`) is polynomial `j`, `s₂[i]` polynomial `ℓ + i`, `t` the one
+after them, and then the entries of `Â` there are, from the first row that is
+not done, at most eleven: `Â[r, s]`, entry `rℓ + s`, is `ℓr₀` entries
+before where it would be if the rows started at row 0, once `r₀` rows are done
+(`aP`); then the working space of `vg_mldsa_rej_ntt_poly8` (9 KiB, `oR8`) and
 of eight calls of `vg_mldsa_rej_bounded_poly` (which overlap, `Streams.oWs`, and what
 `vg_mldsa_bounded_streams`, which starts them, needs after them).
 
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
-2. The first entries of `Â` (`Plan.full`): `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`, eight consecutive entries at a time
-   (`vg_mldsa_rej_ntt_poly8`, from the seeds at `oSA8`, each `ρ` with its
-   entry's indices), and
-   `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)` (`ExpandA`, `ExpandS`), the hashes
+2. `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)` (`ExpandS`), the hashes
    of eight consecutive entries, or of the last four or fewer, `vg_mldsa_bounded_streams` starts at
    once, where the variant does (`r14` is whether it did). After each
    call, `r15 ← r15 ∧ result`, and the polynomials it sampled are ANDed with
@@ -46,13 +45,16 @@ of eight calls of `vg_mldsa_rej_bounded_poly` (which overlap, `Streams.oWs`, and
    `s₁ ‖ s₂` from which half-bytes `RejBoundedPoly` accepts, which may leak
    (`rejBoundedLeak`), so they are branched on (`maskPub`), and nothing is
    masked if they are 1.
-3. `ρ` and `K` to `sk`; `s₁` and `s₂`, `BitPack`ed, to `sk`; `ŝ₁ = NTT(s₁)`.
-4. For each row `i` whose entries of `Â` are there: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, the sum in one
+3. `ρ` and `K` to `sk`; `s₁` and `s₂`, `BitPack`ed, to `sk`; `ŝ₁ = NTT(s₁)`; `ρ` to `pk`.
+4. The entries of `Â` (`ExpandA`: `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`), some at a time (`batches`, by the plan of the
+   parameter set, `plan`), so that only a few rows are in `scratch` at once: eight
+   (`vg_mldsa_rej_ntt_poly8`, from the seeds at `oSA8`, each `ρ` with its
+   entry's indices), or seven or three (`vg_mldsa_rej_ntt_poly7_absorb`, `_poly3_absorb`) with some blocks of
+   the public key, whose rows so far are done, absorbed into the state of `tr = H(pk, 64)`.
+5. After each batch, the rows it completes: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, the sum in one
    call (`vg_mldsa_dot{ℓ}`), and the addition, `Power2Round` and the packing of
-   `t₁` to `pk` and `t₀` to `sk` in another (`vg_mldsa_row_pack`); `ρ` to `pk`.
-5. The other entries of `Â`, seven or three at a time (`vg_mldsa_rej_ntt_poly7_absorb`, `_poly3_absorb`), each time with some blocks of
-   the public key, whose rows so far are done, absorbed into the state of `tr = H(pk, 64)`; and after
-   each, the rows it completes (`batches`, by the plan of the parameter set, `plan`).
+   `t₁` to `pk` and `t₀` to `sk` in another (`vg_mldsa_row_pack`); and the entries left over move to the start of the
+   entries (`shift`).
 6. The rest of the public key absorbed, and `tr` to `sk`; return `r15`.
 
 Every address and branch depends only on the pointers, but for what the
@@ -77,15 +79,14 @@ def oSA8 : Nat := 1408
 /-- Polynomial `j`. -/
 def oP (j : Nat) : Nat := 4096 + 1024 * j
 
-/-- `Â[r, s]`, entry `e = rℓ + s`. -/
-abbrev aP (e : Nat) : Ptr := sc (oP e)
 /-- `s₁ ‖ s₂`, entry `r`. -/
-abbrev sP (p : Params) (r : Nat) : Ptr := sc (oP (p.k * p.ℓ + r))
-abbrev tP (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k))
-abbrev t1P (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k + 1))
-abbrev t0P (p : Params) : Ptr := sc (oP (p.k * p.ℓ + p.ℓ + p.k + 2))
-/-- The working space of `vg_mldsa_rej_ntt_poly8`. -/
-def oR8 (p : Params) : Nat := oP (p.k * p.ℓ + p.ℓ + p.k + 3)
+abbrev sP (r : Nat) : Ptr := sc (oP r)
+abbrev tP (p : Params) : Ptr := sc (oP (p.ℓ + p.k))
+/-- `Â[r, s]`, entry `e = rℓ + s`, or the polynomial before it where `e + 1` is one, once `r₀` rows are done: entry
+`ℓr₀` is the first after `t`. -/
+def aP (p : Params) (r₀ e : Nat) : Ptr := sc (oP (p.ℓ + p.k + (e + 1 - p.ℓ * r₀)))
+/-- The working space of `vg_mldsa_rej_ntt_poly8`, after eleven entries of `Â`. -/
+def oR8 (p : Params) : Nat := oP (p.ℓ + p.k + 12)
 
 /-- The length of a packed polynomial of `s₁` or `s₂`, `32 · bitlen (2η)`. -/
 def lenS (p : Params) : Nat := 32 * bitlen (2 * p.η)
@@ -219,41 +220,56 @@ def seeds (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
 def setSR (p : Params) (e k : Nat) : List Instr :=
   setB (sc (oSA8 + 34 * k + 32)) ((e + k) % p.ℓ) ++ setB (sc (oSA8 + 34 * k + 32 + 1)) ((e + k) / p.ℓ)
 
-/-- Entries `e, …, e + 7` of `Â`. -/
-def expA8 (P : Prims) (p : Params) (e : Nat) (cl : Caller := direct) : Prog isa :=
+/-- Entries `e, …, e + 7` of `Â`, once `r₀` rows are done. -/
+def expA8 (P : Prims) (p : Params) (r₀ e : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (seqR (fun j => .block (setSR p e j)) 0 8)
-    (.seq (rej8At P.rej8 P.sfx (aP e) (sc (oR8 p)) cl) (maskPub (aP e) 2048))
+    (.seq (rej8At P.rej8 P.sfx (aP p r₀ e) (sc (oR8 p)) cl) (maskPub (aP p r₀ e) 2048))
 
-/-- Entries `e + 1, …, e + N - 1` of `Â`, and blocks `d, …, d + m - 1` of `pk` absorbed. -/
-def expAh (P : Prims) (p : Params) (N : Count) (e d m : Nat) (cl : Caller := direct) : Prog isa :=
+/-- Entries `e + 1, …, e + N - 1` of `Â`, once `r₀` rows are done, and blocks `d, …, d + m - 1` of `pk` absorbed. -/
+def expAh (P : Prims) (p : Params) (N : Count) (r₀ e d m : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (seqR (fun j => .block (setSR p e j)) 0 8)
-    (.seq (rejhAt N (P.rejh N) P.sfx (aP e) (sc (oR8 p)) (.r12, 136 * d) m cl) (maskPub (aP (e + 1)) (256 * (N.num - 1))))
+    (.seq (rejhAt N (P.rejh N) P.sfx (aP p r₀ e) (sc (oR8 p)) (.r12, 136 * d) m cl)
+      (maskPub (aP p r₀ (e + 1)) (256 * (N.num - 1))))
 
-/-- A step of the schedule: entries `e + 1, …, e + N - 1` of `Â`, with `m` blocks of `pk` absorbed, then `n` rows. -/
+/-- Which entries of `Â` a step of the schedule samples: the next eight, or the next `N - 1` with `m` blocks of `pk`
+absorbed. -/
+inductive Batch.Kind where
+  | eight
+  | absorb (N : Count) (m : Nat)
+
+/-- How many entries. -/
+def Batch.Kind.num : Batch.Kind → Nat
+  | .eight => 8
+  | .absorb N _ => N.num - 1
+
+/-- How many blocks of `pk`. -/
+def Batch.Kind.blocks : Batch.Kind → Nat
+  | .eight => 0
+  | .absorb _ m => m
+
+/-- A step of the schedule: some entries of `Â`, then `n` rows. -/
 structure Batch where
-  N : Count
-  e : Nat
-  m : Nat
+  kind : Batch.Kind
   n : Nat
 
-/-- When the entries of `Â` are sampled: the first `8 full` before the secrets, eight at a time; then,
-after the first `rows` rows, those of each batch. -/
-structure Plan where
-  full : Nat
-  rows : Nat
-  batches : List Batch
-
-/-- The schedule of a parameter set. ML-DSA-65's matrix leaves two polynomials over from its last batch of eight, where
+/-- The schedule of a parameter set: when the entries of `Â` are sampled. After each batch at most four entries are left
+over. ML-DSA-65's matrix leaves two polynomials over from its last batch of eight, where
 the hash takes two seeds' places. ML-DSA-87's leaves none: the hash takes a batch of four more, which would be too much
 for the smaller key of ML-DSA-44. -/
-def plan (p : Params) : Plan :=
-  if p.ℓ = 4 then ⟨2, 4, []⟩
-  else if p.ℓ = 5 then ⟨2, 3, [⟨.eight, 15, 5, 1⟩, ⟨.eight, 22, 4, 2⟩]⟩
-  else ⟨4, 4, [⟨.eight, 31, 5, 1⟩, ⟨.four, 38, 5, 1⟩, ⟨.eight, 41, 4, 1⟩, ⟨.eight, 48, 2, 1⟩]⟩
+def plan (p : Params) : List Batch :=
+  if p.ℓ = 4 then [⟨.eight, 2⟩, ⟨.eight, 2⟩]
+  else if p.ℓ = 5 then [⟨.eight, 1⟩, ⟨.eight, 2⟩, ⟨.absorb .eight 5, 1⟩, ⟨.absorb .eight 4, 2⟩]
+  else [⟨.eight, 1⟩, ⟨.eight, 1⟩, ⟨.eight, 1⟩, ⟨.eight, 1⟩, ⟨.absorb .eight 5, 1⟩, ⟨.absorb .four 5, 1⟩,
+    ⟨.absorb .eight 4, 1⟩, ⟨.absorb .eight 2, 1⟩]
+
+/-- Whether a batch calls the sampler of `N - 1` entries. -/
+def Batch.Kind.calls (N : Count) : Batch.Kind → Bool
+  | .eight => false
+  | .absorb M _ => M = N
 
 /-- Which samplers the schedule's batches call. -/
 def counts (p : Params) : List Count :=
-  [Count.eight, .four].filter fun N => (plan p).batches.any fun b => b.N = N
+  [Count.eight, .four].filter fun N => (plan p).any fun b => b.kind.calls N
 
 /-- How many times four hashes group `g` of the entries of `s₁ ‖ s₂`, `8g, …, 8g + 7`, takes: two, or one if the
 last group has four entries or fewer. -/
@@ -265,7 +281,7 @@ abbrev wP (p : Params) (r : Nat) : Ptr := sc (oR8 p + 1152 * (4 * fours p (r / 8
 /-- Entry `r` of `s₁ ‖ s₂`: `RejBoundedPoly(ρ′ ‖ r ‖ 0)`. -/
 def expS (P : Prims) (p : Params) (r : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (.block (setB (sc (oSB + 64)) r))
-    (.seq (rejBoundedAt P.bsfx P.rejBounded (sc oSB) p.η (sP p r) (wP p r) cl) (maskPub (sP p r) 256))
+    (.seq (rejBoundedAt P.bsfx P.rejBounded (sc oSB) p.η (sP r) (wP p r) cl) (maskPub (sP r) 256))
 
 /-- Starts the hashes of the entries of `s₁ ‖ s₂` of group `g`, or not, and whether it did to `r14`. -/
 def startS (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa :=
@@ -281,37 +297,49 @@ def copies : Prog isa :=
 
 /-- Entry `r` of `s₁ ‖ s₂`, packed to `sk`. -/
 def packS (P : Prims) (p : Params) (r : Nat) (cl : Caller := direct) : Prog isa :=
-  bitPackAt P.asfx P.bitPack (sP p r) p.η p.η (.r13, 128 + lenS p * r) (lenS p) cl
+  bitPackAt P.asfx P.bitPack (sP r) p.η p.η (.r13, 128 + lenS p * r) (lenS p) cl
 
 /-- `ŝ₁[j] = NTT(s₁[j])`. -/
-def nttS (P : Prims) (p : Params) (j : Nat) (cl : Caller := direct) : Prog isa := nttAt P.nsfx P.ntt (sP p j) cl
+def nttS (P : Prims) (j : Nat) (cl : Caller := direct) : Prog isa := nttAt P.nsfx P.ntt (sP j) cl
 
-/-- Row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, and its `t₁` to `pk` and `t₀` to `sk`. -/
-def row (P : Prims) (p : Params) (i : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (dotAt P.nsfx (P.dot p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0) cl)
+/-- Row `i`, where `r₀` rows were done when its entries of `Â` were sampled: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`,
+and its `t₁` to `pk` and `t₀` to `sk`. -/
+def row (P : Prims) (p : Params) (r₀ i : Nat) (cl : Caller := direct) : Prog isa :=
+  .seq (dotAt P.nsfx (P.dot p.ℓ) p.ℓ (tP p) (aP p r₀ (p.ℓ * i)) (sP 0) cl)
     (.seq (invNttAt P.invNttName P.invNtt (tP p) cl)
-      (rowPackAt P.asfx P.rowPack (tP p) (sP p (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i) cl))
+      (rowPackAt P.asfx P.rowPack (tP p) (sP (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i) cl))
+
+/-- After `n` rows from row `r`, the entries before `e` that are left to the start of the entries. -/
+def shift (p : Params) (r n e : Nat) : Prog isa :=
+  if e = p.ℓ * (r + n) then .block []
+  else Impl.MlDsa.X86_64.Sign.copy (aP p r (p.ℓ * r)) (aP p r (p.ℓ * (r + n))) (1024 * (e - p.ℓ * (r + n)))
 
 /-- `tr = H(pk, 64)` to `sk`, from the state with the first `d` blocks of `pk` absorbed. -/
 def trHash (P : Prims) (p : Params) (d : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (absAllC P cl 136 [((.r12, 136 * d), p.pkLen - 136 * d)] 0)
     (.seq (kpadC P cl 136 (p.pkLen % 136) 0x1f) (ksqzC P cl 136 (.r13, 64) 64))
 
-/-- The batches `l` and the rows after each, from row `r` and block `d` of `pk`, and `tr`. -/
-def batches (P : Prims) (p : Params) (cl : Caller := direct) : List Batch → Nat → Nat → Prog isa
-  | [], _, d => trHash P p d cl
-  | b :: l, r, d => .seq (expAh P p b.N b.e d b.m cl) (.seq (seqR (row P p · cl) r b.n) (batches P p cl l (r + b.n) (d + b.m)))
+/-- The entries of `Â` of a batch, from entry `e`, once `r₀` rows are done and `d` blocks of `pk` absorbed. -/
+def expB (P : Prims) (p : Params) (r₀ e d : Nat) (cl : Caller := direct) : Batch.Kind → Prog isa
+  | .eight => expA8 P p r₀ e cl
+  | .absorb N m => expAh P p N r₀ (e - 1) d m cl
+
+/-- The batches `l` and the rows after each, from entry `e`, row `r` and block `d` of `pk`, and `tr`. -/
+def batches (P : Prims) (p : Params) (cl : Caller := direct) : List Batch → Nat → Nat → Nat → Prog isa
+  | [], _, _, d => trHash P p d cl
+  | b :: l, e, r, d => .seq (expB P p r e d cl b.kind) (.seq (seqR (row P p r · cl) r b.n)
+      (.seq (shift p r b.n (e + b.kind.num)) (batches P p cl l (e + b.kind.num) (r + b.n) (d + b.kind.blocks))))
 
 /-- Everything after the samplers of the secrets. -/
 def rest (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
-  .seq copies (.seq (seqR (packS P p · cl) 0 (p.ℓ + p.k)) (.seq (seqR (nttS P p · cl) 0 p.ℓ)
-    (.seq (seqR (row P p · cl) 0 (plan p).rows) (.seq (.block kzero) (batches P p cl (plan p).batches (plan p).rows 0)))))
+  .seq copies (.seq (seqR (packS P p · cl) 0 (p.ℓ + p.k)) (.seq (seqR (nttS P · cl) 0 p.ℓ)
+    (.seq (.block kzero) (batches P p cl (plan p) 0 0 0))))
 
 /-- `vg_mldsa*_keygen` for the parameter set `p`, calling the primitives `P`,
 those that differ between the variants by `cl`. -/
 def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
-  .seq (.block pro) (.seq (seeds P p cl) (.seq (seqR (fun g => expA8 P p (8 * g) cl) 0 (plan p).full)
-    (.seq (seqR (expS8 P p · cl) 0 ((p.ℓ + p.k + 7) / 8)) (.seq (rest P p cl) (.block topEpi)))))
+  .seq (.block pro) (.seq (seeds P p cl) (.seq (seqR (expS8 P p · cl) 0 ((p.ℓ + p.k + 7) / 8))
+    (.seq (rest P p cl) (.block topEpi))))
 
 /-! ## The code every variant shares -/
 

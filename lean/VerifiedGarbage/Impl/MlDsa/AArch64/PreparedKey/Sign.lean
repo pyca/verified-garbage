@@ -52,9 +52,15 @@ on the stack (`framedData`). -/
 def withCache (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   Impl.Frame.AArch64.framedData frames (withCacheMain c P p)
 
-/-- A call of `code`, but for its frame record, with a key of the form `key`. -/
+/-- A call of `code`, but for its frame record, unless the key is a matrix key without rows (`x6` is 0), which can't
+sign: 0 then. -/
+def callRows (name : String) (code : Prog isa) : KeyForm → Prog isa
+  | .encoded => .call name code
+  | .matrix => .ite (.nonzero .x .x6) (.call name code) (.block [.movz .x .x0 0 0])
+
+/-- `callRows`, with a key of the form `key`. -/
 def entry (name : String) (code : Prog isa) (p : Params) (key : KeyForm) : Prog isa :=
-  .seq (.block (keyArgs .x5 .x6 p p.skLen key)) (.call name code)
+  .seq (.block (keyArgs .x5 .x6 p p.skLen key)) (callRows name code key)
 
 end Sign
 end VG.Impl.MlDsa.AArch64.PreparedKey

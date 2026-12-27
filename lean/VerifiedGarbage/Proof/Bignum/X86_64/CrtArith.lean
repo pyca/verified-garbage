@@ -261,68 +261,10 @@ theorem maStep_ok {s₀ : State} {B : Addr} {Z w eo eN eA : Nat} {c : Bool}
     · simp only [ite_true] at hr hval ⊢
       grind
 
-
 /-! ## The same with the carry in `rbp`
 
 For the callers whose code still keeps the borrow in `rbp` (RSA key
 generation's word loops), until they move to another register. -/
-
-structure MaInvBp (s₀ : State) (B : Addr) (Z eo eN eA : Nat) (c : Bool) (j : Nat) (t : State) : Prop where
-  scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .r14] s₀ t
-  r14 : t.gpr .r14 = BitVec.ofNat 64 j
-  out : Outside B eo (8 * j) s₀.mem t.mem
-  val : ∃ c' : Bool, t.gpr .rbp = mask c' ∧
-    wv t.mem B eo j + 2 ^ (64 * j) * c'.toNat = (if c then wv s₀.mem B eN j else 0) + wv s₀.mem B eA j
-
-theorem maStepBp_ok {s₀ : State} {B : Addr} {Z w eo eN eA : Nat} {c : Bool}
-    (hbx : s₀.gpr .rbx = off B eo) (h10 : s₀.gpr .r10 = off B eN) (h8 : s₀.gpr .r8 = off B eA)
-    (h15 : s₀.gpr .r15 = mask c) (h12 : s₀.gpr .r12 = BitVec.ofNat 64 w)
-    (_hw : w < 2 ^ 32) (ho : eo + 8 * w ≤ Z) (hN : eN + 8 * w ≤ Z) (hA : eA + 8 * w ≤ Z)
-    (sN : eN + 8 * w ≤ eo ∨ eo + 8 * w ≤ eN) (sA : eA + 8 * w ≤ eo ∨ eo ≤ eA)
-    {j : Nat} (hj : j < w) {t : State} (hI : MaInvBp s₀ B Z eo eN eA c j t) :
-    WP isa (.block (([.mov .rax (.mem (ix .r10 .r14)), .alu .and .rax (.reg .r15), cfFromRbp,
-        .alu .adc .rax (.mem (ix .r8 .r14)), .store (ix .rbx .r14) .rax, cfToRbp] : List Instr) ++
-        ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
-      fun t' => t'.zf = some (decide (j + 1 = w)) ∧ MaInvBp s₀ B Z eo eN eA c (j + 1) t' := by
-  have hn := hI.scr.nowrap
-  obtain tbx : t.gpr .rbx = off B eo := (hI.keep.gpr (by decide)).trans hbx
-  obtain t10 : t.gpr .r10 = off B eN := (hI.keep.gpr (by decide)).trans h10
-  obtain t8 : t.gpr .r8 = off B eA := (hI.keep.gpr (by decide)).trans h8
-  obtain t15 : t.gpr .r15 = mask c := (hI.keep.gpr (by decide)).trans h15
-  obtain t12 : t.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
-  obtain ⟨c₀, hbp, hval⟩ := hI.val
-  rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t₁ =>
-      ∃ c' : Bool, t₁.gpr .rbp = mask c' ∧ ∃ r : BitVec 64, t₁.mem = t.mem.writeW (off B (eo + 8 * j)) r ∧
-        r.toNat + 2 ^ 64 * c'.toNat =
-          (word t.mem B (eN + 8 * j) &&& mask c).toNat + (word t.mem B (eA + 8 * j)).toNat + c₀.toNat) ?_ rfl)
-    fun t₁ ⟨⟨c', h₁, r, hm, hr⟩, k₁⟩ => ?_
-  · unfold cfFromRbp cfToRbp
-    xrun [State.ea, ix, addr0 tbx hI.r14, addr0 t10 hI.r14, addr0 t8 hI.r14, hbp, t15, cf_mask,
-      hI.scr.ld (show eN + 8 * j + 8 ≤ Z by omega_using [hN, hj]), hI.scr.ld (show eA + 8 * j + 8 ≤ Z by omega_using [hA, hj]),
-      hI.scr.st (show eo + 8 * j + 8 ≤ Z by omega_using [ho, hj])]
-    exact ⟨_, rfl, _, rfl, adc_toNat _ _ _⟩
-  obtain t₁14 : t₁.gpr .r14 = BitVec.ofNat 64 j := (k₁.gpr (by decide)).trans hI.r14
-  obtain t₁12 : t₁.gpr .r12 = BitVec.ofNat 64 w := (k₁.gpr (by decide)).trans t12
-  refine WP.mono (count_ok t₁ t₁14 t₁12 (by omega_using [hA, hj, hn]) (by omega_using [hA, hn])) fun t' ⟨hz, h14, hm', k'⟩ => ⟨hz, ?_⟩
-  obtain hx : word t.mem B (eN + 8 * j) = word s₀.mem B (eN + 8 * j) := hI.out.word (by omega_using [sN, hj]) (by omega_using [hN, hj, hn])
-  obtain hy : word t.mem B (eA + 8 * j) = word s₀.mem B (eA + 8 * j) := hI.out.word (by omega_using [sA, hj]) (by omega_using [hA, hj, hn])
-  rw [hx, hy, and_mask] at hr
-  refine ⟨hI.scr.congr (k'.2.2.trans k₁.2.2), ((hI.keep.trans k₁).trans k').mono (by decide), h14, ?_,
-    ⟨c', (k'.gpr (by decide)).trans h₁, ?_⟩⟩
-  · rw [hm', hm]
-    intro x hx'
-    rw [writeW_outside t.mem B r (by omega_using [ho, hj, hn]) x (by omega_using [hx'])]
-    exact hI.out x (by omega_using [hx'])
-  · rw [hm', hm, wv_writeW_top _ _ _ _ _ (by omega_using [ho, hj, hn])]
-    simp only [wv]
-    rw [pow64_succ]
-    cases c
-    · simp only [ite_false, Bool.false_eq_true] at hr hval ⊢
-      grind
-    · simp only [ite_true] at hr hval ⊢
-      grind
 
 /-- `[o] := [a] - [b] mod m`, for `[a], [b] < m = [aN]`. -/
 theorem subModArr_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr s B Z)

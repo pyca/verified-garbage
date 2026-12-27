@@ -17,7 +17,7 @@ meta import VerifiedGarbage.TCB.X86.State
 Untrusted: everything here is checked by Lean. The arguments of
 `vg_aes_ctr32_to` in their registers (`CtrReady`): the key schedule at the
 context, the rounds, a counter block `C`, `nb` blocks at `Dp` and the
-working space `W + 512`; the call and `ebp` back to `W` (`ctrW_ok`,
+working space `W + 512`; the call and `esi` back to `W` (`ctrW_ok`,
 `CtrOut`) and its constant time (`ctrW_ct`). The number of rounds is kept
 at `W + roundsO` (`RoundsAt`).
 -/
@@ -57,6 +57,11 @@ theorem ctx_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {W : BitV
     m'.readW (w64 W + BitVec.ofNat 64 ctxO) 32 = m.readW (w64 W + BitVec.ofNat 64 ctxO) 32 :=
   slot_frame hf (fun r hr => (hd r hr).sub_left (Offset.sub _ (by decide) (by decide)))
 
+theorem st_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {W : BitVec 32}
+    (hd : ∀ r ∈ rs, (keptR W).Disjoint r) :
+    m'.readW (w64 W + BitVec.ofNat 64 stP) 32 = m.readW (w64 W + BitVec.ofNat 64 stP) 32 :=
+  slot_frame hf (fun r hr => (hd r hr).sub_left (Offset.sub _ (by decide) (by decide)))
+
 theorem ciph_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {Ctx : BitVec 32}
     (hd : ∀ r ∈ rs, (⟨w64 Ctx, 256⟩ : Region).Disjoint r) {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) :
     ciphOf m' Ctx R = ciphOf m Ctx R := by
@@ -75,7 +80,7 @@ theorem covers_pre {p : Addr} {k n : Nat} {rs : List Region} (h : Covers [⟨p, 
 takes, as it gives `vg_aes_expand_key_scratch` its 512 at the same place: its
 working space is 2560 bytes whatever the implementation. -/
 
-/-- The call of `vg_aes_ctr32_to` and `ebp` back to `W`. -/
+/-- The call of `vg_aes_ctr32_to` and `esi` back to `W`. -/
 abbrev ctrW (vg : GcmImpl) : Prog isa := .seq (ctrCall vg.callees) (.block unscr)
 
 /-- Ready for `ctrW`: the arguments of `vg_aes_ctr32_to` in their registers. -/
@@ -85,13 +90,13 @@ structure CtrReady (N : Nat) (Ctx St W SP : BitVec 32) (R : Nat) (C Dp : BitVec 
   edx : s.gpr .edx = C
   ebx : s.gpr .ebx = Dp
   edi : s.gpr .edi = BitVec.ofNat 32 nb
-  ebp : s.gpr .ebp = W + BitVec.ofNat 32 512
-  esi : s.gpr .esi = St
+  esi : s.gpr .esi = W + BitVec.ofNat 32 512
   esp : s.gpr .esp = SP
   ctxR : Covers [⟨w64 Ctx, 256⟩] (s.rd ++ s.wr)
   stW : Covers [⟨w64 St, 80⟩] s.wr
   wW : Covers [⟨w64 W, N⟩] s.wr
   ctx : s.mem.readW (w64 W + BitVec.ofNat 64 ctxO) 32 = Ctx
+  st : s.mem.readW (w64 W + BitVec.ofNat 64 stP) 32 = St
   rounds : RoundsAt s.mem W R
   fC : C.toNat + 16 ≤ 2 ^ 32
   fD : Dp.toNat + 16 * nb ≤ 2 ^ 32
@@ -133,7 +138,7 @@ theorem CtrReady.call {R : Nat} {C Dp : BitVec 32} {nb : Nat} {s : State}
   have hS : Region.Sub ⟨w64 W + BitVec.ofNat 64 512, vg.ctr.scr⟩ ⟨w64 W + BitVec.ofNat 64 512, N - 512⟩ :=
     Lay.hiPre ws.hB
   have hSW : Region.Sub ⟨w64 W + BitVec.ofNat 64 512, vg.ctr.scr⟩ ⟨w64 W, N⟩ := Lay.scrSub ws.hB
-  refine ⟨h.eax, h.ecx, h.edx, h.ebx, h.edi, h.ebp, h.rounds.2, by rw [h.esp]; have := L.sp; omega_using [hK, this],
+  refine ⟨h.eax, h.ecx, h.edx, h.ebx, h.edi, h.esi, h.rounds.2, by rw [h.esp]; have := L.sp; omega_using [hK, this],
     h.kC.sub_left (Region.sub_prefix (by decide)), h.kD.sub_left (Region.sub_prefix (by decide)), ?_, h.cd,
     by rw [eS]; exact h.sC.sub_right hS, by rw [eS]; exact h.sD.sub_right hS,
     by rw [hsp]; subst hK; exact L.kc.sub_right (Region.sub_prefix (by decide)),
@@ -175,16 +180,16 @@ theorem ctrW_ok {R : Nat} {C Dp : BitVec 32} {nb : Nat} {s : State}
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))),
         fun _ h => h⟩
   have hk := h.kept L hK
-  have bp₁ : s₁.gpr .ebp = W + BitVec.ofNat 32 512 := by rw [g.saved .ebp (by decide), h.ebp]
+  have bp₁ : s₁.gpr .esi = W + BitVec.ofNat 32 512 := by rw [g.saved .esi (by decide), h.esi]
   refine WP.of_runBlock ⟨_, by xrun [unscr, bp₁], ?_⟩
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, gf, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [gpr_setMem, gpr_setReg, gpr_arithFlags, ite_true, bp₁]; exact BitVec.add_sub_cancel _ _
-  · simp only [gpr_setMem, gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, g.saved .esi (by decide), h.esi]
   · simp only [gpr_setMem, gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, g.saved .esp (by decide), h.esp]
   · simp only [rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, g.rd, g.wr]; exact h.ctxR
   · simp only [wr_setReg, wr_arithFlags, g.wr]; exact h.stW
   · simp only [wr_setReg, wr_arithFlags, g.wr]; exact h.wW
   · simp only [mem_setReg, mem_arithFlags]; rw [ctx_frame gf hk, h.ctx]
+  · simp only [mem_setReg, mem_arithFlags]; rw [st_frame gf hk, h.st]
   · simp only [mem_setReg, mem_arithFlags]; exact rounds_frame gf hk h.rounds
   · simp only [mem_setReg, mem_arithFlags]; exact g.out
   · simp only [mem_setReg, mem_arithFlags]; exact g.ctr
@@ -194,10 +199,10 @@ theorem ctrW_ok {R : Nat} {C Dp : BitVec 32} {nb : Nat} {s : State}
   · mems [g.wr]
 
 theorem ctrW_ct {R : Nat} {C Dp : BitVec 32} {nb : Nat} : CT (CtrReady N Ctx St W SP R C Dp nb) (ctrW vg) := by
-  refine CT.seq (J := fun s => s.gpr .ebp = W + BitVec.ofNat 32 512)
+  refine CT.seq (J := fun s => s.gpr .esi = W + BitVec.ofNat 32 512)
     (ctr_ct vg (E := SP) fun s h => ⟨h.call L hK, h.esp⟩) (fun s h => WP.mono (ctr_call vg (h.call L hK))
-      fun s₁ g => by rw [g.saved .ebp (by decide), h.ebp]) ?_
-  exact CT.taint [.ebp] (fun s₁ s₂ h₁ h₂ r hr => by
+      fun s₁ g => by rw [g.saved .esi (by decide), h.esi]) ?_
+  exact CT.taint [.esi] (fun s₁ s₂ h₁ h₂ r hr => by
     simp only [List.mem_singleton] at hr; subst hr; rw [h₁, h₂]) (by taint_decide)
 
 end

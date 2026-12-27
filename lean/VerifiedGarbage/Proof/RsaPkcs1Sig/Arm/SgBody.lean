@@ -152,9 +152,6 @@ end In
 /-- The stack the function uses: the push, the inner frame and the call's. -/
 abbrev stackBytes : Nat := 56 + frameBytes + 3488
 
-/-- The shared contract, with that stack. -/
-abbrev spec : Contract isa := Spec.RsaPkcs1Sig.signContract abi stackBytes
-
 /-- The public parameters of an entry state (with `pc`, of
 `vg_rsa_pkcs1_sign_precomputed`). -/
 def ep (s : State) (pc : Bool := false) : EP where
@@ -182,74 +179,6 @@ def ep (s : State) (pc : Bool := false) : EP where
   pre := if pc then stackArg s 17 else 0
   prl := if pc then (stackArg s 18).toNat else 0
   preL := if pc then Spec.Rsa.privatePrecomputedLeak s.mem (State.addr (stackArg s 17)) (s.gpr .r3).toNat else []
-
-theorem ep_lay (s : State) :
-    (ep s).lay = layOf frameBytes 68 (ep s).argv [(ep s).N, (ep s).E, (ep s).DIG, (ep s).PP, (ep s).QQ,
-      (ep s).DP, (ep s).DQ, (ep s).QI] [(ep s).OUT, (ep s).SCR] s 3488 := by
-  simp [ep, EP.lay, EP.argv, EP.ro, layOf]
-
-theorem in_of_pre {s : State} (h : spec.pre s) : In (ep s) (entered frameBytes s) := by
-  sig_pre [Spec.RsaPkcs1Sig.signContract, Spec.RsaPkcs1Sig.signSig, abi,
-    argRegs, reduceClassify, Loc.val] at h
-  sig_split h
-  rename_i hsp hsa hrd hwr oN oE oD oP oQ oDP oDQ oQI oS oA nS eS dS pS qS dpS dqS qiS sA kO kN kE kD kP kQ
-    kDP kDQ kQI kS kA fO fN fE fD fP fQ fDP fDQ fQI fS kv olk el1 elK pl1 plK ql1 qlK dpl qil dql
-  have slK := h
-  have h4616 : 4664 ≤ s.sp.toNat := hsp
-  have r1 : s.gpr .r1 = s.gpr .r3 := BitVec.eq_of_toNat_eq olk
-  have a10 : stackArg s 10 = stackArg s 6 := BitVec.eq_of_toNat_eq dpl
-  have a14 : stackArg s 14 = stackArg s 6 := BitVec.eq_of_toNat_eq qil
-  have a12 : stackArg s 12 = stackArg s 8 := BitVec.eq_of_toNat_eq dql
-  rw [olk] at hwr oN oE oD oP oQ oDP oDQ oQI oS oA kO fO
-  rw [dpl] at oDP dpS kDP fDP hrd
-  rw [qil] at oQI qiS kQI fQI hrd
-  rw [dql] at oDQ dqS kDQ fDQ hrd
-  have hpush : Frame [FrameStack.belowA s.sp 56] s.mem (entered frameBytes s).mem :=
-    FrameStack.pushed_frameA (rs := Impl.RsaPkcs1Sig.Arm.pushRegs) (by show 56 ≤ s.sp.toNat; omega_arith)
-  have below : Region.Sub (FrameStack.belowA s.sp 56)
-      ⟨State.addr s.sp - BitVec.ofNat 64 4664, 4664⟩ := by
-    show Region.Sub ⟨State.addr (s.sp - BitVec.ofNat 32 56), 56⟩ _
-    rw [FrameStack.addr_sub' (by omega_arith)]
-    exact Offset.sub_below _ (by omega_arith) (by omega_arith)
-  refine
-    { ok := ?_
-      kv := kv, el1 := el1, elK := elK, pl1 := pl1, plK := plK, ql1 := ql1, qlK := qlK, slK := slK
-      dl32 := (stackArg s 4).isLt
-      nB := bytesAt_frame hpush (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact (kN.sub_left below).symm)
-        (by show (s.gpr .r3).toNat ≤ 2 ^ 64; omega_arith)
-      eB := bytesAt_frame hpush (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact (kE.sub_left below).symm)
-        (by show (stackArg s 1).toNat ≤ 2 ^ 64; omega_arith)
-      prl := fun h => by cases h
-      pre := fun h => by cases h
-      preL := fun h => by cases h }
-  rw [ep_lay]
-  refine ok_entered (by decide) (by decide) rfl hsp hsa hrd hwr ?_ ?_ ?_ ?_ ?_ ?_
-  · intro r hr
-    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [kN, kE, kD, kP, kQ, kDP, kDQ, kQI, kO, kS, kA]
-  · intro w hw r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hw with rfl | rfl <;> rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [oN, oE, oD, oP, oQ, oDP, oDQ, oQI, oA, nS.symm, eS.symm, dS.symm, pS.symm, qS.symm, dpS.symm,
-      dqS.symm, qiS.symm, sA]
-  · exact List.pairwise_pair.mpr oS
-  · intro r hr
-    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [fN, fE, fD, fP, fQ, fDP, fDQ, fQI, fO, fS]
-  · intro j hj
-    rcases (by omega_arith : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3) with rfl | rfl | rfl | rfl
-    · rfl
-    · simp [regArg, ep, r1]
-    · rfl
-    · simp [regArg, ep]
-  · intro i hi
-    refine VG.Proof.RsaPkcs1Sig.Arm.stackArgs_eq (stackArg s) 0 ?_ (show i < 17 from hi)
-    simp [ep, a10, a12, a14, List.range, List.range.loop]
 
 end VG.Proof.RsaPkcs1Sig.Arm.Sg
 
@@ -491,7 +420,6 @@ end VG.Proof.RsaPkcs1Sig.Arm.Sg
 end
 
 end
-
 
 /-!
 # RSASSA-PKCS1-v1_5 signing on ARMv7: the call
@@ -1032,7 +960,6 @@ end VG.Proof.RsaPkcs1Sig.Arm.Sg
 end
 
 end
-
 
 /-!
 # RSASSA-PKCS1-v1_5 signing on ARMv7: the body

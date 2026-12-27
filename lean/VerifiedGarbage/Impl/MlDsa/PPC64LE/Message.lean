@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Sha3.PPC64LE.Pieces
 public import VerifiedGarbage.Impl.Ed25519.PPC64LE.Whole
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Arith
+public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Spec.MlDsa.Contract
 
 /-!
@@ -42,6 +43,7 @@ namespace VG.Impl.MlDsa.PPC64LE.Message
 
 open VG.PPC64LE
 open VG.Spec.MlDsa (Params)
+open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.Sha3.PPC64LE.Pieces (Piece hash)
 open VG.Impl.Sha3.PPC64LE.Stream (mov)
 open VG.Impl.Ed25519.PPC64LE.Whole (saveRegs restoreRegs)
@@ -94,10 +96,10 @@ def signMs : List (Reg × Reg) :=
   [(.r22, .r3), (.r23, .r4), (.r24, .r5), (.r25, .r6), (.r26, .r7), (.r27, .r8), (.r28, .r9), (.r29, .r10),
     (.r30, .r12)]
 
-/-- `vg_mldsa*_sign_message` for the parameter set `p`, calling the signing
-function on `μ` `f`, named `n`. -/
-def signMessage (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top <| .seq (.block (enter .r10 (Spec.MlDsa.scratchWords p) signRegs signMs)) <| .seq (muHash ⟨.r22, 64, .imm 64⟩) <|
+/-- `vg_mldsa*_sign_message` for the parameter set `p`, with a key of the form
+`key`, calling the signing function on `μ` `f`, named `n`. -/
+def signMessage (n : String) (f : Prog isa) (p : Params) (key : KeyForm := .encoded) : Prog isa :=
+  top <| .seq (.block (enter .r10 (signWords p key) signRegs signMs)) <| .seq (muHash ⟨.r22, 64, .imm 64⟩) <|
   .seq (.seq (.block [mov .r3 .r22, .addi .r4 .r30 oMU, mov .r5 .r27, mov .r6 .r28, mov .r7 .r29]) (.call n f))
     (.block (restoreRegs .r30 oSV signRegs))
 

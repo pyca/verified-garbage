@@ -12,8 +12,8 @@ vg_mldsa_use_hint:
 	mov edx, DWORD PTR [esp+28]
 	mov esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+24]
-	mov ebp, DWORD PTR [esp+32]
-	mov eax, ebp
+	mov ebx, DWORD PTR [esp+32]
+	mov eax, ebx
 	add eax, 1024
 	mov DWORD PTR [esp+28], eax
 	mov ecx, 0
@@ -21,7 +21,6 @@ vg_mldsa_use_hint:
 	je 20f
 22:
 	mov eax, DWORD PTR [edi]
-	mov ebx, eax
 	add eax, 127
 	shr eax, 7
 	mov edx, 11275
@@ -31,14 +30,14 @@ vg_mldsa_use_hint:
 	mov ecx, eax
 	mov edx, 190464
 	mul edx
-	sub eax, ebx
+	sub eax, DWORD PTR [edi]
 	sbb eax, eax
 	and eax, 2
 	sub eax, 1
-	mov ebx, 0
-	sub ebx, DWORD PTR [esi]
-	sbb ebx, ebx
-	and eax, ebx
+	mov edx, 0
+	sub edx, DWORD PTR [esi]
+	sbb edx, edx
+	and eax, edx
 	add eax, ecx
 	add eax, 44
 	sub eax, 44
@@ -49,17 +48,16 @@ vg_mldsa_use_hint:
 	sbb edx, edx
 	and edx, 44
 	add eax, edx
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ebx], eax
 	add esi, 4
 	add edi, 4
-	add ebp, 4
-	cmp ebp, DWORD PTR [esp+28]
+	add ebx, 4
+	cmp ebx, DWORD PTR [esp+28]
 	jne 22b
 	jmp 21f
 20:
 23:
 	mov eax, DWORD PTR [edi]
-	mov ebx, eax
 	add eax, 127
 	shr eax, 7
 	mov edx, 1025
@@ -69,14 +67,14 @@ vg_mldsa_use_hint:
 	mov ecx, eax
 	mov edx, 523776
 	mul edx
-	sub eax, ebx
+	sub eax, DWORD PTR [edi]
 	sbb eax, eax
 	and eax, 2
 	sub eax, 1
-	mov ebx, 0
-	sub ebx, DWORD PTR [esi]
-	sbb ebx, ebx
-	and eax, ebx
+	mov edx, 0
+	sub edx, DWORD PTR [esi]
+	sbb edx, edx
+	and eax, edx
 	add eax, ecx
 	add eax, 16
 	sub eax, 16
@@ -87,11 +85,11 @@ vg_mldsa_use_hint:
 	sbb edx, edx
 	and edx, 16
 	add eax, edx
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ebx], eax
 	add esi, 4
 	add edi, 4
-	add ebp, 4
-	cmp ebp, DWORD PTR [esp+28]
+	add ebx, 4
+	cmp ebx, DWORD PTR [esp+28]
 	jne 23b
 21:
 	mov esi, DWORD PTR [esp+8]

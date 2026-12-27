@@ -630,7 +630,7 @@ variable (p : Params)
 
 /-- The number of the tables of `s₁ ‖ s₂`, and their slots. -/
 abbrev nTab : Nat := (p.ℓ + p.k + 1) / 2
-abbrev tabBase : Nat := 5 + 2 * p.k + 2 * p.ℓ
+abbrev tabBase : Nat := 5 + 2 * p.k + p.ℓ
 
 /-- `ŝ₁[r]`, `ŝ₂[i]` and `t̂₀[i]`, and the encodings of the polynomials of `s₁ ‖ s₂`, of the function
 entered in `σ`. -/

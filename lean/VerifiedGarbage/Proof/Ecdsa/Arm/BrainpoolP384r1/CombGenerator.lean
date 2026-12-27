@@ -10,7 +10,9 @@ import VerifiedGarbage.Proof.BrainpoolP384r1.Arm.CombLit
 import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP384r1.Verified
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
-import VerifiedGarbage.Proof.BrainpoolP384r1.Comb7
+import VerifiedGarbage.Impl.BrainpoolP384r1.CombTable7
+import VerifiedGarbage.Proof.Weierstrass.CombCheckFast
+import VerifiedGarbage.Spec.BrainpoolP384r1
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.PlainSimp
 public import VerifiedGarbage.Proof.Weierstrass.Arm.LadderP

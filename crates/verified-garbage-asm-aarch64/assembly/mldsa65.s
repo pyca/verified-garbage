@@ -1090,7 +1090,12 @@ vg_mldsa65_sign_prepared_matrix_sha3:
 	mul x6, x6, x5
 	movz x5, #4096, lsl #0
 	add x5, x0, x5
+	cbnz x6, 20f
+	movz x0, #0, lsl #0
+	b 21f
+20:
 	bl {vg_mldsa65_sign_with_cache_sha3}
+21:
 	ldp x29, x30, [sp], #16
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -1243,7 +1248,12 @@ vg_mldsa65_sign_prepared_matrix_x2_sha3:
 	mul x6, x6, x5
 	movz x5, #4096, lsl #0
 	add x5, x0, x5
+	cbnz x6, 20f
+	movz x0, #0, lsl #0
+	b 21f
+20:
 	bl {vg_mldsa65_sign_with_cache_x2_sha3}
+21:
 	ldp x29, x30, [sp], #16
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -1396,7 +1406,12 @@ vg_mldsa65_sign_prepared_matrix:
 	mul x6, x6, x5
 	movz x5, #4096, lsl #0
 	add x5, x0, x5
+	cbnz x6, 20f
+	movz x0, #0, lsl #0
+	b 21f
+20:
 	bl {vg_mldsa65_sign_with_cache}
+21:
 	ldp x29, x30, [sp], #16
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0

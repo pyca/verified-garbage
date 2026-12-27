@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.P256.VerifyDouble
 public import VerifiedGarbage.Impl.Weierstrass.JacAdd
+public import VerifiedGarbage.Impl.Weierstrass.AArch64.WindowJ
 
 /-!
 P-256 verification with public scalar digits and Jacobian accumulators.
@@ -33,19 +34,20 @@ def jacFinish (K : WinCfg) : Prog isa :=
     (.block (copyPt 4 K.R K.E))) (.block (WinCfg.ySel {K with E := K.R}))
 
 /-- `o = p + q` for `q` affine; `o = 2p` by `p` copied to `o`, and `dbl`, which doubles `o` in
-place. -/
-def jacMixedAdd (K : WinCfg) (dbl : Prog isa) (p q o : Pt) : Prog isa :=
+place. Its field operations' sums and differences are calls of `F`'s functions (`WinCfg.linProg`), the link in lane 0 of
+`v28`. -/
+def jacMixedAdd (K : WinCfg) (F : WinCfg.LinFns) (dbl : Prog isa) (p q o : Pt) : Prog isa :=
   let head := jacMixedHead K.S p q
   let tail := jacMixedTail K.S p q o
   .seq (.block (zeroMask K.M.n p.z)) <|
   .ite (.nonzero .x .x2) (.block (copyPt K.M.n o q)) <|
   .seq (.block (copy K.M.n K.S.t2 p.x ++ copy K.M.n K.S.t4 p.y)) <|
-  .seq (fprogB K.M head) <|
+  .seq (WinCfg.linProg (some F) K.M head .v28 0) <|
   .seq (.block (zeroMask K.M.n K.S.t3)) <|
   .ite (.nonzero .x .x2)
     (.seq (.block (zeroMask K.M.n K.S.t5)) <|
       .ite (.nonzero .x .x2) (.seq (.block (copyPt K.M.n o p)) dbl) (.block (infinity K o)))
-    (fprogB K.M tail)
+    (WinCfg.linProg (some F) K.M tail .v28 0)
 
 /-- The comb uses the same scratch layout as the public Jacobian window. -/
 def combWinCfg (K : TCombCfg) : WinCfg :=

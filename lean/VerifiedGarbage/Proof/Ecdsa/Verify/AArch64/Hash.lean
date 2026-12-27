@@ -27,6 +27,7 @@ import VerifiedGarbage.Proof.Rc2.AArch64.Stream.Copy
 meta import VerifiedGarbage.Proof.Framework.AArch64.Taint
 meta import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.AArch64.ReduceDstOf
 
 /-!
 # ECDSA verification of the hash function's output on AArch64: the conversion
@@ -487,7 +488,7 @@ theorem convert_keepsV (wide : Bool) : (convert len wide).allInstrs keepsV = tru
 theorem convert_noDit (wide : Bool) : (convert len wide).all (fun i => !i.writesDit) = true := by
   cases wide <;>
   simp [Code.all, convert, test, fill, shift, shiftBody, zeroBytes, mov, Impl.Rc2.AArch64.Stream.copy,
-    Impl.Rc2.AArch64.Stream.copyBody, List.all_flatMap, Instr.writesDit, Instr.usesFp, dstOf, Reg.isFp]
+    Impl.Rc2.AArch64.Stream.copyBody, List.all_flatMap, Instr.writesDit, Instr.usesFp, reduceDstOf, Reg.isFp]
 
 /-- `convert`: the buffer's first `len` bytes are `fixedDigest` of the hash,
 and only the buffer and `x9`–`x13`, `x1`, `x2` change. -/

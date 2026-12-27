@@ -2038,34 +2038,34 @@ macro "wipe_consts " wr:term " held " h:term " at " st:term : tactic => `(tactic
      all_goals first | contradiction | decide))
 
 theorem encaps768_sat336 : ∃ s, (Proof.MlKem.Scrubbed.encapsBodyContract (abi.withConsts Optimized.constants) 336).pre s := by
-  refine ⟨Optimized.addTables (Proof.MlKem.AArch64.Encaps.sat 32768), ?_⟩
+  refine ⟨Optimized.addTables (Proof.MlKem.AArch64.Encaps.sat 26624), ?_⟩
   unfold Proof.MlKem.Scrubbed.encapsBodyContract Optimized.constants
   apply pre_consts.mpr
   constructor
-  · change (Proof.MlKem.Scrubbed.encapsBodyContract abi 336).pre (stripConsts Optimized.constants (Optimized.addTables (Proof.MlKem.AArch64.Encaps.sat 32768)))
+  · change (Proof.MlKem.Scrubbed.encapsBodyContract abi 336).pre (stripConsts Optimized.constants (Optimized.addTables (Proof.MlKem.AArch64.Encaps.sat 26624)))
     rw [Optimized.strip_addTables]
     wipe_pre [Spec.MlKem.encapsSig, abi, argRegs]
-  · change ConstsOk Optimized.constants 336 (Optimized.addTables (Proof.MlKem.AArch64.Encaps.sat 32768))
-    wipe_consts (Proof.MlKem.AArch64.Encaps.sat 32768).wr held Optimized.tableMem_held at 336
+  · change ConstsOk Optimized.constants 336 (Optimized.addTables (Proof.MlKem.AArch64.Encaps.sat 26624))
+    wipe_consts (Proof.MlKem.AArch64.Encaps.sat 26624).wr held Optimized.tableMem_held at 336
 
 theorem encaps1024_sat336 : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract (abi.withConsts Optimized.constants) 336).pre s := by
-  refine ⟨Optimized.addTables (Proof.MlKem1024.AArch64.Encaps.sat 49152), ?_⟩
+  refine ⟨Optimized.addTables (Proof.MlKem1024.AArch64.Encaps.sat 36352), ?_⟩
   unfold Proof.MlKem.Scrubbed.encaps1024BodyContract Optimized.constants
   apply pre_consts.mpr
   constructor
-  · change (Proof.MlKem.Scrubbed.encaps1024BodyContract abi 336).pre (stripConsts Optimized.constants (Optimized.addTables (Proof.MlKem1024.AArch64.Encaps.sat 49152)))
+  · change (Proof.MlKem.Scrubbed.encaps1024BodyContract abi 336).pre (stripConsts Optimized.constants (Optimized.addTables (Proof.MlKem1024.AArch64.Encaps.sat 36352)))
     rw [Optimized.strip_addTables]
     wipe_pre [Spec.MlKem1024.encapsSig, abi, argRegs]
-  · change ConstsOk Optimized.constants 336 (Optimized.addTables (Proof.MlKem1024.AArch64.Encaps.sat 49152))
-    wipe_consts (Proof.MlKem1024.AArch64.Encaps.sat 49152).wr held Optimized.tableMem_held at 336
+  · change ConstsOk Optimized.constants 336 (Optimized.addTables (Proof.MlKem1024.AArch64.Encaps.sat 36352))
+    wipe_consts (Proof.MlKem1024.AArch64.Encaps.sat 36352).wr held Optimized.tableMem_held at 336
 
 theorem encapsH768_sat336 : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract (abi.withConsts Optimized.constants) 336).pre s := by
-  refine ⟨Proof.MlKem.AArch64.EncapsH.satHT 1184 1088 32768, ?_⟩
+  refine ⟨Proof.MlKem.AArch64.EncapsH.satHT 1184 1088 26624, ?_⟩
   unfold Proof.MlKem.Scrubbed.encapsHBodyContract Optimized.constants
   apply pre_consts.mpr
   constructor
   · change (Proof.MlKem.Scrubbed.encapsHBodyContract abi 336).pre
-      (stripConsts Optimized.constants (Proof.MlKem.AArch64.EncapsH.satHT 1184 1088 32768))
+      (stripConsts Optimized.constants (Proof.MlKem.AArch64.EncapsH.satHT 1184 1088 26624))
     rw [Proof.MlKem.AArch64.EncapsH.strip_satHT]
     sig_pre [Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi, AArch64.argRegs]
     and_intros
@@ -2074,16 +2074,16 @@ theorem encapsH768_sat336 : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract (ab
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk Optimized.constants 336 (Proof.MlKem.AArch64.EncapsH.satHT 1184 1088 32768)
-    wipe_consts (Proof.MlKem.AArch64.EncapsH.satH 1184 1088 32768).wr held Proof.MlKem.AArch64.EncapsH.tabMemH_held 1184 at 336
+  · change ConstsOk Optimized.constants 336 (Proof.MlKem.AArch64.EncapsH.satHT 1184 1088 26624)
+    wipe_consts (Proof.MlKem.AArch64.EncapsH.satH 1184 1088 26624).wr held Proof.MlKem.AArch64.EncapsH.tabMemH_held 1184 at 336
 
 theorem encapsH1024_sat336 : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract (abi.withConsts Optimized.constants) 336).pre s := by
-  refine ⟨Proof.MlKem.AArch64.EncapsH.satHT 1568 1568 49152, ?_⟩
+  refine ⟨Proof.MlKem.AArch64.EncapsH.satHT 1568 1568 36352, ?_⟩
   unfold Proof.MlKem.Scrubbed.encapsH1024BodyContract Optimized.constants
   apply pre_consts.mpr
   constructor
   · change (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi 336).pre
-      (stripConsts Optimized.constants (Proof.MlKem.AArch64.EncapsH.satHT 1568 1568 49152))
+      (stripConsts Optimized.constants (Proof.MlKem.AArch64.EncapsH.satHT 1568 1568 36352))
     rw [Proof.MlKem.AArch64.EncapsH.strip_satHT]
     sig_pre [Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, AArch64.abi, AArch64.argRegs]
     and_intros
@@ -2092,8 +2092,8 @@ theorem encapsH1024_sat336 : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContrac
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk Optimized.constants 336 (Proof.MlKem.AArch64.EncapsH.satHT 1568 1568 49152)
-    wipe_consts (Proof.MlKem.AArch64.EncapsH.satH 1568 1568 49152).wr held Proof.MlKem.AArch64.EncapsH.tabMemH_held 1568 at 336
+  · change ConstsOk Optimized.constants 336 (Proof.MlKem.AArch64.EncapsH.satHT 1568 1568 36352)
+    wipe_consts (Proof.MlKem.AArch64.EncapsH.satH 1568 1568 36352).wr held Proof.MlKem.AArch64.EncapsH.tabMemH_held 1568 at 336
 
 /-! ## The instances -/
 

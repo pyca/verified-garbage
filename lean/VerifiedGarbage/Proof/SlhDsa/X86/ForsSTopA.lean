@@ -61,7 +61,7 @@ structure TQ (tt : Nat) (s : State) : Prop extends TP p stack s₀ tt s where
   eax : s.gpr .eax = Sb s₀ + BitVec.ofNat 32 Layout.oN
   ecx : s.gpr .ecx = BitVec.ofNat 32 (2 ^ (p.a - sA p))
   edx : s.gpr .edx = BitVec.ofNat 32 (sA p)
-  ebp : s.gpr .ebp = Gb s₀ + BitVec.ofNat 32 (tt * D p + p.n + sA p * p.n)
+  edi : s.gpr .edi = Gb s₀ + BitVec.ofNat 32 (tt * D p + p.n + sA p * p.n)
 
 end
 
@@ -70,7 +70,7 @@ variable {p stack} {s₀ : State}
 
 theorem TQ.lvc {tt : Nat} (hlt : sA p < p.a) {s : State} (h : TQ p stack s₀ tt s) :
     LvC p stack tt (sA p) (p.a - sA p) (tt * 2 ^ p.a) 0 (ixS p s₀ tt) s₀ s := by
-  refine ⟨h.toRB, h.ks.gf, h.eax, h.ecx, h.edx, h.ebp, h.v0, by rw [h.v5, Nat.zero_div], ?_, h.v7, h.v8⟩
+  refine ⟨h.toRB, h.ks.gf, h.eax, h.ecx, h.edx, h.edi, h.v0, by rw [h.v5, Nat.zero_div], ?_, h.v7, h.v8⟩
   rw [h.v6, mul_pow_div (by omega_using [hlt]), Nat.sub_sub]
 
 variable (hps : PSet p) (hst : 36 ≤ stack) (h₀ : FP p stack s₀)
@@ -204,7 +204,7 @@ theorem bT2_wp {tt : Nat} {s : State} (h : TP p stack s₀ tt s)
   simp only [bT2, Impl.SlhDsa.X86.scr, List.cons_append, List.nil_append]
   refine wp_mov fun u₁ e₁ => wp_addi fun u₂ e₂ => wp_mov fun u₃ e₃ => wp_addi fun u₄ e₄ => wp_movi fun u₅ e₅ =>
     wp_movi fun u₆ e₆ => WP.block_nil ?_
-  have gs : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .ebp → u₆.gpr r = s.gpr r := fun r h₁ h₂ h₃ h₄ => by
+  have gs : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .edi → u₆.gpr r = s.gpr r := fun r h₁ h₂ h₃ h₄ => by
     rw [e₆.other _ h₃, e₅.other _ h₂, e₄.other _ h₁, e₃.other _ h₁, e₂.other _ h₄, e₁.other _ h₄]
   have m₆ : u₆.mem = s.mem := by rw [e₆.mem, e₅.mem, e₄.mem, e₃.mem, e₂.mem, e₁.mem]
   refine ⟨⟨⟨by rw [gs _ (by decide) (by decide) (by decide) (by decide), h.esp],

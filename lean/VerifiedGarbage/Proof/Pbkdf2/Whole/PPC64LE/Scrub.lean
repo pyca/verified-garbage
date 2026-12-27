@@ -870,7 +870,7 @@ theorem md5_scrubbed :
     1616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (pbkdf2Out Spec.Hmac.md5I _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 0, 0, 0, 16])
 
 /-- `vg_pbkdf2_hmac_sha1` as emitted (`Impl.Pbkdf2.Whole.PPC64LE.Fn.sha1`) meets its
 contract in constant time and returns without secret residue. -/
@@ -884,7 +884,7 @@ theorem sha1_scrubbed :
     1776 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (pbkdf2Out Spec.Hmac.sha1I _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 0, 0, 0, 16])
 
 /-- `vg_pbkdf2_hmac_sha224` as emitted (`Impl.Pbkdf2.Whole.PPC64LE.Fn.sha224`) meets its
 contract in constant time and returns without secret residue. -/
@@ -900,7 +900,7 @@ theorem sha224_scrubbed :
        .v17, .v18, .v19], []⟩
     (pbkdf2Out Spec.Hmac.sha224I _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 0, 0, 0, 16])
 
 /-- `vg_pbkdf2_hmac_sha256` as emitted (`Impl.Pbkdf2.Whole.PPC64LE.Fn.sha256`) meets its
 contract in constant time and returns without secret residue. -/
@@ -916,7 +916,7 @@ theorem sha256_scrubbed :
        .v17, .v18, .v19], []⟩
     (pbkdf2Out Spec.Hmac.sha256I _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 0, 0, 0, 16])
 
 /-- `vg_pbkdf2_hmac_sha384` as emitted (`Impl.Pbkdf2.Whole.PPC64LE.Fn.sha384`) meets its
 contract in constant time and returns without secret residue. -/
@@ -932,7 +932,7 @@ theorem sha384_scrubbed :
        .v17, .v18, .v19], []⟩
     (pbkdf2Out Spec.Hmac.sha384I _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 0, 0, 0, 16])
 
 /-- `vg_pbkdf2_hmac_sha512` as emitted (`Impl.Pbkdf2.Whole.PPC64LE.Fn.sha512`) meets its
 contract in constant time and returns without secret residue. -/
@@ -948,7 +948,7 @@ theorem sha512_scrubbed :
        .v17, .v18, .v19], []⟩
     (pbkdf2Out Spec.Hmac.sha512I _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 0, 0, 0, 16])
 
 /-- `vg_pbkdf2_hmac_sha512_224` as emitted (`Impl.Pbkdf2.Whole.PPC64LE.Fn.sha512_224`) meets its
 contract in constant time and returns without secret residue. -/
@@ -964,7 +964,7 @@ theorem sha512_224_scrubbed :
        .v17, .v18, .v19], []⟩
     (pbkdf2Out Spec.Hmac.sha512_224I _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 0, 0, 0, 16])
 
 /-- `vg_pbkdf2_hmac_sha512_256` as emitted (`Impl.Pbkdf2.Whole.PPC64LE.Fn.sha512_256`) meets its
 contract in constant time and returns without secret residue. -/
@@ -980,6 +980,6 @@ theorem sha512_256_scrubbed :
        .v17, .v18, .v19], []⟩
     (pbkdf2Out Spec.Hmac.sha512_256I _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 0, 0, 0, 16])
 
 end VG.Proof.Pbkdf2.Whole.PPC64LE.Scrub

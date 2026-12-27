@@ -10,12 +10,12 @@ vg_rc2_expand_key_ssse3:
 	mov DWORD PTR [eax+4], ebx
 	mov DWORD PTR [eax+8], esi
 	mov DWORD PTR [eax+12], edi
-	mov ebp, DWORD PTR [esp+4]
+	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+16]
 	mov ecx, 0
 20:
-	mov edx, ebp
+	mov edx, ebx
 	add edx, ecx
 	movzx eax, BYTE PTR [edx]
 	mov edx, edi

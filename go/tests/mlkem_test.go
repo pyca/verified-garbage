@@ -41,19 +41,19 @@ func mlkem768() kem {
 		name: "ML-KEM-768", n: "768", ek: 1184, ct: 1088, dk: 2400, dkMatrix: 7016,
 		checkEk: func(ek []byte) uint32 { return mlkem.MLKEM768CheckEkAuto((*[1184]byte)(ek)) },
 		keygen: func(seed, ek, dk []byte) uint32 {
-			var s [4096]uint64
+			var s [3328]uint64
 			return mlkem.MLKEM768KeygenMatrixAuto((*[64]byte)(seed), (*[1184]byte)(ek), (*[7016]byte)(dk), &s)
 		},
 		encaps: func(ek, m, key, ct []byte) uint32 {
-			var s [4096]uint64
+			var s [3328]uint64
 			return mlkem.MLKEM768EncapsAuto((*[1184]byte)(ek), (*[32]byte)(m), (*[32]byte)(key), (*[1088]byte)(ct), &s)
 		},
 		encapsH: func(ek, h, m, key, ct []byte) uint32 {
-			var s [4096]uint64
+			var s [3328]uint64
 			return mlkem.MLKEM768EncapsHAuto((*[1184]byte)(ek), (*[32]byte)(h), (*[32]byte)(m), (*[32]byte)(key), (*[1088]byte)(ct), &s)
 		},
 		decaps: func(dk, ct, key []byte) uint32 {
-			var s [4096]uint64
+			var s [3328]uint64
 			return mlkem.MLKEM768DecapsMatrixAuto((*[7016]byte)(dk), (*[1088]byte)(ct), (*[32]byte)(key), &s)
 		},
 	}
@@ -64,19 +64,19 @@ func mlkem1024() kem {
 		name: "ML-KEM-1024", n: "1024", ek: 1568, ct: 1568, dk: 3168, dkMatrix: 11368,
 		checkEk: func(ek []byte) uint32 { return mlkem.MLKEM1024CheckEkAuto((*[1568]byte)(ek)) },
 		keygen: func(seed, ek, dk []byte) uint32 {
-			var s [6144]uint64
+			var s [4544]uint64
 			return mlkem.MLKEM1024KeygenMatrixAuto((*[64]byte)(seed), (*[1568]byte)(ek), (*[11368]byte)(dk), &s)
 		},
 		encaps: func(ek, m, key, ct []byte) uint32 {
-			var s [6144]uint64
+			var s [4544]uint64
 			return mlkem.MLKEM1024EncapsAuto((*[1568]byte)(ek), (*[32]byte)(m), (*[32]byte)(key), (*[1568]byte)(ct), &s)
 		},
 		encapsH: func(ek, h, m, key, ct []byte) uint32 {
-			var s [6144]uint64
+			var s [4544]uint64
 			return mlkem.MLKEM1024EncapsHAuto((*[1568]byte)(ek), (*[32]byte)(h), (*[32]byte)(m), (*[32]byte)(key), (*[1568]byte)(ct), &s)
 		},
 		decaps: func(dk, ct, key []byte) uint32 {
-			var s [6144]uint64
+			var s [4544]uint64
 			return mlkem.MLKEM1024DecapsMatrixAuto((*[11368]byte)(dk), (*[1568]byte)(ct), (*[32]byte)(key), &s)
 		},
 	}

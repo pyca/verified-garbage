@@ -120,13 +120,13 @@ theorem wp_mov32m {d : Reg} {m : MemOp} {a : Addr} (ha : s.ea m = a) (hin : InRe
     (k : ∀ s', Upd s s' d ((s.mem.readW a 32).setWidth 64) → WP isa (.block is) s' Q) :
     WP isa (.block (.mov32 d (.mem m) :: is)) s Q := by
   refine WP.cons (s' := s.setReg d ((s.mem.readW a 32).setWidth 64)) ?_ (k _ (Upd.setReg _ _ _))
-  simp [exec, readSrc32, State.load32, State.setReg32, ha, hin]
+  simp [reduceExec, readSrc32, State.load32, State.setReg32, ha, hin]
 
 theorem wp_store32 {m : MemOp} {r : Reg} {a : Addr} (ha : s.ea m = a) (hout : InRegions s.wr a 4)
     (k : ∀ s', Mupd s s' (s.mem.writeW a ((s.gpr r).setWidth 32)) → WP isa (.block is) s' Q) :
     WP isa (.block (.store32 m r :: is)) s Q := by
   refine WP.cons (s' := { s with mem := s.mem.writeW a ((s.gpr r).setWidth 32) }) ?_ (k _ ⟨rfl, rfl, rfl, rfl, rfl⟩)
-  simp [exec, State.store32, ha, hout]
+  simp [reduceExec, State.store32, ha, hout]
 
 theorem wp_bswap32 {d : Reg}
     (k : ∀ s', Upd s s' d ((bswap32 ((s.gpr d).setWidth 32)).setWidth 64) → WP isa (.block is) s' Q) :

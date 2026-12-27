@@ -185,20 +185,6 @@ theorem bit_q256 (f : Nat → BitVec 64) {i : Nat} (hi : i < 256) :
   · rw [ifn (by omega_using [h]), ifn (by omega_using [h]), ifp (by omega_using [h]), show i % 64 = i - 64 - 64 by omega_using [h]]
   · rw [ifn (by omega_using [h]), ifn (by omega_using [h]), ifn (by omega_using [h]), show i % 64 = i - 64 - 64 - 64 by omega_using [h]]
 
-theorem bit_d256 (f : Nat → BitVec 32) {i : Nat} (hi : i < 256) :
-    (f 7 ++ f 6 ++ f 5 ++ f 4 ++ f 3 ++ f 2 ++ f 1 ++ f 0).getLsbD i = (f (i / 32)).getLsbD (i % 32) := by
-  simp only [BitVec.getLsbD_append]
-  have hj : i / 32 < 8 := by omega_using [hi]
-  have e : i % 32 = i - 32 * (i / 32) := by omega_using []
-  rw [e]
-  generalize h : i / 32 = j at hj
-  match j, hj with
-  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ | 7, _ =>
-    repeat' split
-    all_goals first
-      | (exfalso; omega_arith)
-      | exact congrArg _ (by omega_using [])
-
 theorem bit_word (x : BitVec 128) (m : Nat) : (word x (m / 16)).getLsbD (m % 16) = x.getLsbD m := by
   rw [getLsbD_word, decide_eq_true (Nat.mod_lt _ (by decide)), Bool.true_and, Nat.div_add_mod]
 

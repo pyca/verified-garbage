@@ -69,13 +69,13 @@ theorem dblMem_block (m : Mem) (A : Addr) (s : Nat) (B : Addr) (d : Nat) :
   rw [Spec.Ocb.blockAtMem, dblMem_bytes, Proof.Cmac.dbl_eq (Proof.Cmac.bytesAt_length _ _ _),
     Proof.Ocb.double_eq, Spec.Ocb.blockAtMem, Proof.Ocb.ofBytes_eq, Proof.Cmac.ofBytes_toBytes]
 
-/-- `dbl` within `W` (`ebp`), from `W + s` to `W + d`, the same block or
+/-- `dbl` within `W` (`esi`), from `W + s` to `W + d`, the same block or
 apart. -/
 theorem dblW_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {s d : Nat} (hs : s + 16 ≤ 2560)
     (hd : d + 16 ≤ 2560) (hsd : s = d ∨ s + 16 ≤ d ∨ d + 16 ≤ s) :
-    ∃ t', runBlock isa (dbl .ebp s d) t = some t' ∧ t'.mem = dblMem t.mem (w64 p.W) s (w64 p.W) d ∧
+    ∃ t', runBlock isa (dbl .esi s d) t = some t' ∧ t'.mem = dblMem t.mem (w64 p.W) s (w64 p.W) d ∧
       (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
-  refine ⟨_, by grun [dbl, Impl.AesOcb.X86.dblW, E.ebp, L.aW, E.perm.wR, E.perm.wW], ?_, fun r h₁ h₂ h₃ => by
+  refine ⟨_, by grun [dbl, Impl.AesOcb.X86.dblW, E.esi, L.aW, E.perm.wR, E.perm.wW], ?_, fun r h₁ h₂ h₃ => by
     gregs [h₁, h₂, h₃], by gmems [], by gmems []⟩
   gmems [bswap_eq, add_self_shl]
   rw [Proof.AesGcm.X86.store4_eq]
@@ -95,7 +95,7 @@ theorem dblK_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) (hb : t.gpr .ebx
     (hs : s + 16 ≤ 256) (hd : d + 16 ≤ 2560) :
     ∃ t', runBlock isa (dbl .ebx s d) t = some t' ∧ t'.mem = dblMem t.mem (w64 p.K) s (w64 p.W) d ∧
       (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
-  refine ⟨_, by grun [dbl, Impl.AesOcb.X86.dblW, E.ebp, hb, L.aW, L.aK, E.perm.wR, E.perm.wW, E.perm.kR,
+  refine ⟨_, by grun [dbl, Impl.AesOcb.X86.dblW, E.esi, hb, L.aW, L.aK, E.perm.wR, E.perm.wW, E.perm.kR,
     (readW_KW L)], ?_, fun r h₁ h₂ h₃ => by gregs [h₁, h₂, h₃], by gmems [], by gmems []⟩
   gmems [bswap_eq, add_self_shl, (readW_KW L)]
   rw [Proof.AesGcm.X86.store4_eq]

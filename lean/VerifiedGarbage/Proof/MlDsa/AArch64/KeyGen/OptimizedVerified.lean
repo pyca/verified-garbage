@@ -39,6 +39,8 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Inst
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSat
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSecrets
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.EtaParse
+import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.Copy
+import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseSpecPre
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.MaskThree
@@ -103,8 +105,8 @@ open VG.Proof.MlDsa.AArch64.Message
 variable (v : Proof.Sha3.AArch64.Permutation)
 
 theorem row_dle {p : Spec.MlDsa.Params}
-    (hp : p=Spec.MlDsa.mlDsa44∨p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87) (i : Nat) :
-    DLe 5 (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i) := by
+    (hp : p=Spec.MlDsa.mlDsa44∨p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87) (r i : Nat) :
+    DLe 5 (Impl.MlDsa.AArch64.KeyGen.Optimized.row p r i) := by
   have hr : DLe 5 Impl.MlDsa.AArch64.Optimized.RowPack.code := ⟨by decide +kernel, by lit_decide⟩
   have hd : DLe 5 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by
     rcases hp with rfl|rfl|rfl <;> exact ⟨by decide +kernel, by lit_decide⟩
@@ -121,13 +123,13 @@ theorem prefix_dle {p : Spec.MlDsa.Params} (he : p.η=2∨p.η=4) : DLe 5 (prefi
   unfold prefixWith secretsWith secretGroup secretTry
   dle_tac
 
-theorem expA3_dle (p : Spec.MlDsa.Params) (g : Nat) : DLe 5 (expA3 (primitives v.callee) p g) := by
+theorem expA3_dle (p : Spec.MlDsa.Params) (r e : Nat) : DLe 5 (expA3 (primitives v.callee) p r e) := by
   have C := primitives_ok (keccak := v)
   have h3 := DLe.of_fd C.rej3.fd C.rej3.nd
   unfold expA3
   dle_tac
 
-theorem expA2_dle (p : Spec.MlDsa.Params) (e d n : Nat) : DLe 5 (expA2 (primitives v.callee) p e d n) := by
+theorem expA2_dle (p : Spec.MlDsa.Params) (r e d n : Nat) : DLe 5 (expA2 (primitives v.callee) p r e d n) := by
   have C := primitives_ok (keccak := v)
   have h2 := DLe.of_fd C.rej2.fd C.rej2.nd
   unfold expA2
@@ -289,8 +291,8 @@ open VG.Proof.MlDsa.AArch64.Optimized.Inverse
 
 abbrev dotWrites (p : Params) (_i : Nat) : List (Ptr × Nat) := [(tP p,1024),(sc oSS,1024)]
 
-def optimizedDotChk (p : Params) (i : Nat) : Bool :=
-  let o := tP p; let a := aP (p.ℓ*i); let b := sP p 0; let z := sc oSS
+def optimizedDotChk (p : Params) (r i : Nat) : Bool :=
+  let o := tP p; let a := wP p r (p.ℓ*i); let b := sP 0; let z := sc oSS
   inB (kgR++kgW p) o 1024 && inB (kgR++kgW p) a (1024*p.ℓ) &&
   inB (kgR++kgW p) b (1024*p.ℓ) && inB (kgR++kgW p) z 1024 &&
   inB (kgW p) o 1024 && inB (kgW p) z 1024 &&
@@ -300,14 +302,25 @@ def optimizedDotChk (p : Params) (i : Nat) : Bool :=
   sepB (kgR) (kgW p) a (1024*p.ℓ) z 1024 &&
   sepB (kgR) (kgW p) b (1024*p.ℓ) z 1024 && kcChk p (dotWrites p i)
 
-theorem optimizedDotChk_ok {p : Params} (hp : PFacts p) : ∀i<p.k,optimizedDotChk p i=true := by
-  rcases hp.mem with rfl | rfl | rfl <;> decide
+theorem optimizedDotChk_ok {p : Params} (hp : PFacts p) {r i : Nat} (hr : r≤i) (hi : p.ℓ*(i+1) ≤ p.ℓ*r+14) :
+    optimizedDotChk p r i=true := by
+  have hl := hp.l; have hk := hp.k; have hkl := hp.kl; have hsc := kg_eq p
+  obtain ⟨q,rfl⟩ := Nat.exists_eq_add_of_le hr
+  have e : wP p r (p.ℓ*(r+q)) = sc (oP (p.ℓ+p.k+1+p.ℓ*q)) := by
+    unfold wP; rw [Nat.mul_add,Nat.add_sub_cancel_left]
+  have hq : p.ℓ*q+p.ℓ ≤ 14 := by rw [Nat.mul_succ,Nat.mul_add] at hi; omega_using [hi]
+  unfold optimizedDotChk
+  rw [e]
+  dsimp only
+  generalize p.ℓ*q = x at hq ⊢
+  unfold kcChk dotWrites
+  lay
 
-theorem optimizedDotReady {p : Params} (hp : PFacts p) {S : Nat} {σ s : State} {i : Nat}
-    (hc : optimizedDotChk p i=true) (hpre : kgPre p S σ) (hs : KC p σ s) (roots : Sign.StaticRoots S s)
-    (ha : ∀j<p.ℓ,Reduced s.mem (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
-    (hb : ∀j<p.ℓ,LazyReduced s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j))) :
-    DotCallReady p.ℓ (tP p) (aP (p.ℓ*i)) (sP p 0) (sc oSS) s := by
+theorem optimizedDotReady {p : Params} (hp : PFacts p) {S : Nat} {σ s : State} {r i : Nat}
+    (hc : optimizedDotChk p r i=true) (hpre : kgPre p S σ) (hs : KC p σ s) (roots : Sign.StaticRoots S s)
+    (ha : ∀j<p.ℓ,Reduced s.mem (pa s (wP p r (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
+    (hb : ∀j<p.ℓ,LazyReduced s.mem (pa s (sP 0)+BitVec.ofNat 64 (1024*j))) :
+    DotCallReady p.ℓ (tP p) (wP p r (p.ℓ*i)) (sP 0) (sc oSS) s := by
   simp only [optimizedDotChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨ro,ra⟩,rb⟩,rz⟩,wo⟩,wz⟩,oa⟩,ob⟩,oz⟩,az⟩,bz⟩,_⟩ := hc
   have L := hs.lay hp hpre
@@ -324,15 +337,15 @@ theorem optimizedDotReady {p : Params} (hp : PFacts p) {S : Nat} {σ s : State} 
 
 /-- Fused row arithmetic preserves all polynomial families outside its two
 write slots. The returned frame can be applied directly to Fam/PosFam. -/
-theorem optimizedDot_ok {p : Params} {S : Nat} {σ s : State} {i : Nat}
-    (hp : PFacts p) (hc : optimizedDotChk p i=true) (hpre : kgPre p S σ) (hs : KC p σ s) (roots : Sign.StaticRoots S s)
-    (ha : ∀j<p.ℓ,Reduced s.mem (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
-    (hb : ∀j<p.ℓ,LazyReduced s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j))) :
-    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.dotRow p i) s fun t =>
+theorem optimizedDot_ok {p : Params} {S : Nat} {σ s : State} {r i : Nat}
+    (hp : PFacts p) (hc : optimizedDotChk p r i=true) (hpre : kgPre p S σ) (hs : KC p σ s) (roots : Sign.StaticRoots S s)
+    (ha : ∀j<p.ℓ,Reduced s.mem (pa s (wP p r (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
+    (hb : ∀j<p.ℓ,LazyReduced s.mem (pa s (sP 0)+BitVec.ofNat 64 (1024*j))) :
+    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.dotRow p r i) s fun t =>
       KC p σ t ∧ Sign.StaticRoots S t ∧ t.gpr .x24=s.gpr .x24 ∧ PPostB S s t (dotWrites p i) ∧
       PolyIs t.mem (pa t (tP p)) (nttInv (dotNTT
-        (fun j => signedPolyAt s.mem (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
-        (fun j => signedPolyAt s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j))) p.ℓ)) := by
+        (fun j => signedPolyAt s.mem (pa s (wP p r (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
+        (fun j => signedPolyAt s.mem (pa s (sP 0)+BitVec.ofNat 64 (1024*j))) p.ℓ)) := by
   have ready := optimizedDotReady hp hc hpre hs roots ha hb
   simp only [optimizedDotChk,Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨ro,ra⟩,rb⟩,rz⟩,wo⟩,wz⟩,_⟩,_⟩,_⟩,_⟩,_⟩,st⟩ := hc
@@ -371,41 +384,42 @@ private theorem poly_addr (s : State) (b j : Nat) :
 canonical row is the same field sum as the scalar reference key generator. -/
 theorem dotRow_value {p : Params} (hF : PFacts p) {S' : Nat} {σ s : State}
     (hp : kgPre p S' σ) {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {i : Nat}
-    (hi : i<p.k) {c : Cur} (he : p.ℓ*(i+1) ≤ c.e) (h : KR p c σ A S R p.ℓ i s)
+    (hi : i<p.k) {c : Cur} (hr : c.r≤i) (he : p.ℓ*(i+1) ≤ c.e) (h : KR p c σ A S R p.ℓ i s)
     (roots : Sign.StaticRoots S' s) :
-    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.dotRow p i) s fun t =>
+    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.dotRow p c.r i) s fun t =>
       KR p c σ A S R p.ℓ i t ∧ Sign.StaticRoots S' t ∧
       PolyIs t.mem (pa t (tP p)) (nttInv (dotK p A S i p.ℓ)) := by
   have hA j (hj : j<p.ℓ) : PolyIs s.mem
-      (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)) (A (p.ℓ*i+j)) := by
-    have hv := h.aS _ (idx_e he hj)
-    change PolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.ℓ*i+j)))) _ at hv
-    rw [poly_addr] at hv
+      (pa s (wP p c.r (p.ℓ*i))+BitVec.ofNat 64 (1024*j)) (A (p.ℓ*i+j)) := by
+    have hm := Nat.mul_le_mul_left p.ℓ hr
+    have hv := h.aS _ (Nat.le_trans hm (Nat.le_add_right _ j)) (idx_e he hj)
+    rw [← wP_poly4 hm] at hv
     exact hv
   have hB j (hj : j<p.ℓ) : LazyPolyIs s.mem
-      (pa s (sP p 0)+BitVec.ofNat 64 (1024*j)) (ntt (toRq (S j))) := by
+      (pa s (sP 0)+BitVec.ofNat 64 (1024*j)) (ntt (toRq (S j))) := by
     have hv := h.s1 j hj
     simp only [ite_eq_left hj] at hv
-    change LazyPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.k*p.ℓ+j)))) _ at hv
+    rw [← Nat.zero_add j] at hv
+    change LazyPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (0+j)))) (ntt (toRq (S (0+j)))) at hv
     rw [poly_addr] at hv
-    simpa only [sP,Nat.add_zero] using hv
-  refine WP.mono (optimizedDot_ok hF (optimizedDotChk_ok hF i hi) hp h.kc roots
+    simpa only [Nat.zero_add] using hv
+  refine WP.mono (optimizedDot_ok hF (optimizedDotChk_ok hF hr (Nat.le_trans he h.hw.2)) hp h.kc roots
     (fun j hj => (hA j hj).1)
     (fun j hj => (hB j hj).bound)) fun t ⟨_,rt,h24,hP,hv⟩ => ?_
   have hc : KRChk p c i (dotWrites p i) := by
     have hk := hF.k; have hl := hF.l; have hs := hF.scr
     exact KRChk.append (ws₁ := [_])
-      (KRChk.x26 hF h.he (Nat.le_of_lt hi) (by simp only [SV, oP]; omega_using []) (.inr (.inl (Nat.le_refl _)))
-        (by rw [hs]; simp only [oP]; omega_using []) (fun k hk => .inl (by simp only [oSA4, oP]; omega_using [hk]))
+      (KRChk.x26 hF h.hw.2 (Nat.le_of_lt hi) (by simp only [SV, oP]; omega_using []) (.inr (.inl ⟨Nat.le_refl _, by simp only [oP]; omega_using []⟩))
+        (by rw [hs]; simp only [oP]; omega_using [hF.kl]) (fun k hk => .inl (by simp only [oSA4, oP]; omega_using [hk]))
         (.inr (.inr (by simp only [oTr, oR4, oP]; omega_using []))))
-      (KRChk.x26 hF h.he (Nat.le_of_lt hi) (by simp only [SV, oSS]; omega_using [])
+      (KRChk.x26 hF h.hw.2 (Nat.le_of_lt hi) (by simp only [SV, oSS]; omega_using [])
         (.inl (by simp only [oSS, oP]; omega_using [])) (by rw [hs]; simp only [oSS]; omega_using [])
         (fun k hk => .inl (by simp only [oSA4, oSS]; omega_using [hk]))
         (.inr (.inr (by simp only [oTr, oR4, oP, oSS]; omega_using []))))
   refine ⟨h.keep hF hp hP h24 hc,rt,?_⟩
   have he : dotNTT
-      (fun j => signedPolyAt s.mem (pa s (aP (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
-      (fun j => signedPolyAt s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j))) p.ℓ = dotK p A S i p.ℓ := by
+      (fun j => signedPolyAt s.mem (pa s (wP p c.r (p.ℓ*i))+BitVec.ofNat 64 (1024*j)))
+      (fun j => signedPolyAt s.mem (pa s (sP 0)+BitVec.ofNat 64 (1024*j))) p.ℓ = dotK p A S i p.ℓ := by
     unfold dotNTT dotK
     apply congrArg (List.foldl add zero)
     apply List.map_congr_left
@@ -437,17 +451,17 @@ include hF hp hi
 theorem pack_ok {c : Cur} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
     (h : KR p c σ A S R p.ℓ i s) (ht : tIs p (fun A S => nttInv (dotK p A S i p.ℓ)) A S s)
     (nm : String) :
-    WP isa (Impl.MlDsa.AArch64.Call.callAt nm Impl.MlDsa.AArch64.Optimized.RowPack.code (Optimized.RowPack.callArgs (tP p) (sP p (p.ℓ + i))
+    WP isa (Impl.MlDsa.AArch64.Call.callAt nm Impl.MlDsa.AArch64.Optimized.RowPack.code (Optimized.RowPack.callArgs (tP p) (sP (p.ℓ + i))
       (.x25, 32 + 320 * i) (.x27, oT0 p + 416 * i))) s (KR p c σ A S R p.ℓ (i + 1)) := by
   dsimp only [tIs] at ht
   have hS := h.s2 i hi
   refine WP.mono (Optimized.RowPack.call_ok (h.kc.lay hF hp) (pack_chk hF hi) nm ht.1 hS.1) fun s' ⟨hP', x', h1, h0⟩ => ?_
-  have hk' := h.keep hF hp hP' x' (chk_pack hF h.he hi)
-  refine ⟨hk'.kc, hk'.x24, hk'.he, hk'.good, hk'.small, hk'.aS, hk'.s2, hk'.s1, hk'.pk0, hk'.sk0, hk'.sk1, hk'.packs,
+  have hk' := h.keep hF hp hP' x' (chk_pack hF h.hw.2 hi)
+  refine ⟨hk'.kc, hk'.x24, hk'.he, hk'.hw, hk'.good, hk'.small, hk'.aS, hk'.s2, hk'.s1, hk'.pk0, hk'.sk0, hk'.sk1, hk'.packs,
     fun i' hi' => ?_, hk'.sa, fun d hd => ⟨Nat.le_trans (hk'.hs d hd).1 (by omega_using []), (hk'.hs d hd).2⟩⟩
   rcases (by omega_using [hi'] : i' < i ∨ i' = i) with hi' | rfl
   · exact hk'.rows i' hi'
-  · have e : Optimized.RowPack.row s.mem (pa s (tP p)) (pa s (sP p (p.ℓ + i'))) = tK p A S i' := by
+  · have e : Optimized.RowPack.row s.mem (pa s (tP p)) (pa s (sP (p.ℓ + i'))) = tK p A S i' := by
       rw [Proof.MlDsa.KeyGen.tK, ← hS.2, ← ht.2]
     rw [hP'.pa (show Reg.x25 ∈ keptRegs by decide), hP'.pa (show Reg.x27 ∈ keptRegs by decide), h1, h0, e]
     exact ⟨rfl, rfl⟩
@@ -458,16 +472,16 @@ end
 exactly the reference public and private key encodings. -/
 theorem row_ok {S' : Nat} (hS' : S' < 2 ^ 64) {p : Params}
     (hF : PFacts p) {σ s : State} (hp : kgPre p S' σ) {i : Nat} (hi : i<p.k)
-    {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {c : Cur} (he : p.ℓ*(i+1) ≤ c.e)
+    {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {c : Cur} (hr : c.r≤i) (he : p.ℓ*(i+1) ≤ c.e)
     (h : KR p c σ A S R p.ℓ i s)
     (roots : Sign.StaticRoots S' s)
-    (hd : 16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row p i).aarch64Depth≤S') :
-    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i) s fun t =>
+    (hd : 16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row p c.r i).aarch64Depth≤S') :
+    WP isa (Impl.MlDsa.AArch64.KeyGen.Optimized.row p c.r i) s fun t =>
       KR p c σ A S R p.ℓ (i+1) t ∧ Sign.StaticRoots S' t := by
   apply roots.phase hd hS'
   unfold Impl.MlDsa.AArch64.KeyGen.Optimized.row
   apply WP.seq
-  refine WP.mono (dotRow_value hF hp hi he h roots) fun a ⟨ha,_,hv⟩ => ?_
+  refine WP.mono (dotRow_value hF hp hi hr he h roots) fun a ⟨ha,_,hv⟩ => ?_
   exact pack_ok hF hp hi ha hv _
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
@@ -490,14 +504,14 @@ open VG.Proof.MlDsa.KeyGen (ifp ifn)
 
 theorem nttSecret_ok {S' : Nat} {p : Params} (hF : PFacts p) {σ : State}
     (hp : kgPre p S' σ) {j : Nat} (hj : j < p.ℓ) {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
-    (h : KR p ⟨0, none⟩ σ A S R j 0 s) (roots : Sign.StaticRoots S' s) :
-    WP isa (nttSecret p j) s fun t => KR p ⟨0, none⟩ σ A S R (j+1) 0 t ∧ Sign.StaticRoots S' t := by
+    (h : KR p ⟨0, 0, none⟩ σ A S R j 0 s) (roots : Sign.StaticRoots S' s) :
+    WP isa (nttSecret j) s fun t => KR p ⟨0, 0, none⟩ σ A S R (j+1) 0 t ∧ Sign.StaticRoots S' t := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.kc.lay hF hp
   have hS := h.s1 j hj
   rw [ifn (Nat.lt_irrefl j)] at hS
-  have hr : inB (kgR++kgW p) (sP p j) 1024=true := by layd
-  have hw : inB (kgW p) (sP p j) 1024=true := by layd
+  have hr : inB (kgR++kgW p) (sP j) 1024=true := by layd
+  have hw : inB (kgW p) (sP j) 1024=true := by layd
   refine WP.mono_syms (Sign.lazyNttAt_layout L hr hw
     ⟨roots.nttTableAt (L.inW hw),roots.forward.readable⟩ hS.1)
     fun s' ⟨hP',x',hb⟩ hy => ?_
@@ -505,11 +519,11 @@ theorem nttSecret_ok {S' : Nat} {p : Params} (hF : PFacts p) {σ : State}
     obtain rfl := List.mem_singleton.mp hw'
     exact hw)⟩
   have hlen : lenS p = 96 ∨ lenS p = 128 := hF.eta.imp And.right And.right
-  exact ⟨h.kc.step hF hp hP' (by unfold kcChk; layd), x'.trans h.x24, h.he, h.good,
-    h.small, fun _ h => absurd h (Nat.not_lt_zero _),
+  exact ⟨h.kc.step hF hp hP' (by unfold kcChk; layd), x'.trans h.x24, h.he, h.hw, h.good,
+    h.small, fun _ _ h => absurd h (Nat.not_lt_zero _),
     fun i hi => L.keepPoly hP' (by layd) (h.s2 i hi),
     fun j' hj' => if e : j' = j then by
-        subst e; rw [ifp (Nat.lt_succ_self j'), hP'.pa (p := sP p j') (show Reg.x26 ∈ keptRegs by decide), ← hS.2]
+        subst e; rw [ifp (Nat.lt_succ_self j'), hP'.pa (p := sP j') (show Reg.x26 ∈ keptRegs by decide), ← hS.2]
         exact hb
       else by
         have hv := h.s1 j' hj'
@@ -604,31 +618,32 @@ theorem trStart_ok {p : Params} (hF : PFacts p) {S' : Nat} {s : State} (L : Lay 
 
 /-- The state of the hash, all zeros: no blocks absorbed. -/
 theorem trStart_piece {p : Params} (hF : PFacts p) {S' e nr : Nat} (hnr : nr ≤ p.k) :
-    Piece p S' (KRx p ⟨e, none⟩ p.ℓ nr) (KRx p ⟨e, some 0⟩ p.ℓ nr) (.block (trStart p)) := by
+    Piece p S' (KRx p ⟨e, nr, none⟩ p.ℓ nr) (KRx p ⟨e, nr, some 0⟩ p.ℓ nr) (.block (trStart p)) := by
   refine ⟨fun σ s hp ⟨A, S, R, h⟩ => ?_, rel_of (Q := Two p S') ?_
     fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ => kc_two hF p₁ p₂ pub h₁.kc h₂.kc⟩
   · refine WP.mono (trStart_ok hF (h.kc.lay hF hp)) fun t ⟨hP, h24, hz⟩ => ⟨A, S, R, ?_⟩
-    have hc : KRChk p ⟨e, none⟩ nr [(Impl.MlDsa.AArch64.Call.sc (oTr p), 200)] :=
-      KRChk.x26 hF h.he hnr (.inr (by simp only [SV, oTr, oR4, oP]; omega_using []))
-        (.inr (.inl (by simp only [oTr, oR4, oP]; omega_using [])))
-        (by rw [hF.scr]; simp only [oTr, oR4, oP]; omega_using [])
+    have hw := h.hw.2; have hkl := hF.kl
+    have hc : KRChk p ⟨e, nr, none⟩ nr [(Impl.MlDsa.AArch64.Call.sc (oTr p), 200)] :=
+      KRChk.x26 hF h.hw.2 hnr (.inr (by simp only [SV, oTr, oR4, oP]; omega_using []))
+        (.inr (.inr (by simp only [oTr, oR4, oP]; dsimp only at hw ⊢; omega_using [hw])))
+        (by rw [hF.scr]; simp only [oTr, oR4, oP]; omega_using [hkl])
         (fun k hk => .inl (by simp only [oSA4, oTr, oR4, oP]; omega_using [hk])) (.inl rfl)
     exact (h.keep hF hp hP h24 hc).withH (Nat.zero_le _) (hz.trans (absorb_none _ _).symm)
   · rcases hF.mem with rfl | rfl | rfl <;> exact taintRel [.x26] (fun x y h => h.x26) (by taint_decide)
 
 /-- Everything but the hash, whose state is at the beginning of `scratch`. -/
 abbrev KMoved (p : Params) (d : Nat) (σ s : State) : Prop :=
-  ∃ A S R, KR p ⟨p.k * p.ℓ, none⟩ σ A S R p.ℓ p.k s ∧
+  ∃ A S R, KR p ⟨p.k * p.ℓ, p.k, none⟩ σ A S R p.ℓ p.k s ∧
     stateAt s.mem (pa s (Impl.MlDsa.AArch64.Call.sc 0)) = absorb 136 (bytesAt s.mem (pa s (.x25, 0)) (136 * d))
 
 /-- A write to the sponge functions' part of `scratch`. -/
 theorem chk_sponge {p : Params} (hF : PFacts p) {o n : Nat} (h : o + n ≤ 840) :
-    KRChk p ⟨p.k * p.ℓ, none⟩ p.k [((.x26, o), n)] :=
-  KRChk.x26 hF (Nat.le_refl _) (Nat.le_refl _) (.inl h) (.inl (by simp only [oP]; omega_using [h]))
+    KRChk p ⟨p.k * p.ℓ, p.k, none⟩ p.k [((.x26, o), n)] :=
+  KRChk.x26 hF (by rw [Nat.mul_comm]; exact Nat.le_add_right _ _) (Nat.le_refl _) (.inl h) (.inl (by simp only [oP]; omega_using [h]))
     (by rw [hF.scr]; omega_using [h]) (fun k _ => .inr (by simp only [oSA4]; omega_using [h])) (.inl rfl)
 
 theorem trMove_piece {p : Params} (hF : PFacts p) {S' d : Nat} :
-    Piece p S' (KRx p ⟨p.k * p.ℓ, some d⟩ p.ℓ p.k) (KMoved p d) (.block (trMove p)) := by
+    Piece p S' (KRx p ⟨p.k * p.ℓ, p.k, some d⟩ p.ℓ p.k) (KMoved p d) (.block (trMove p)) := by
   refine ⟨fun σ s hp ⟨A, S, R, h⟩ => ?_, rel_of (Q := Two p S') ?_
     fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ => kc_two hF p₁ p₂ pub h₁.kc h₂.kc⟩
   · have L := h.kc.lay hF hp
@@ -657,7 +672,7 @@ theorem trMove_piece {p : Params} (hF : PFacts p) {S' d : Nat} :
 
 /-- At the end: the keys, but for the return. -/
 abbrev KFin (p : Params) (σ s : State) : Prop :=
-  ∃ A S R, KR p ⟨p.k * p.ℓ, none⟩ σ A S R p.ℓ p.k s ∧
+  ∃ A S R, KR p ⟨p.k * p.ℓ, p.k, none⟩ σ A S R p.ℓ p.k s ∧
     bytesAt s.mem (pa s (.x27, 64)) 64 = Spec.MlDsa.H (pkK p A S (rhoOf p σ)) 64
 
 theorem trHash_piece {p : Params} (hF : PFacts p) {S' : Nat} (hstk : 64 ≤ S') (hSl : S' < 2 ^ 64)
@@ -669,9 +684,9 @@ theorem trHash_piece {p : Params} (hF : PFacts p) {S' : Nat} (hstk : 64 ≤ S') 
   unfold trHashWith
   refine WP.mono (shakeFrom_ok hstk hSl L (st := 0) (wk := 200) (by decide) (by decide) (by simp) (trHash_chk hF) hs
     (by rw [Proof.MlKem.bytesAt_length]; exact Nat.mul_mod_right _ _)) fun s' ⟨hP', x', ho⟩ => ⟨A, S, R, ?_, ?_⟩
-  · have hc : KRChk p ⟨p.k * p.ℓ, none⟩ p.k [((.x26, 0), 200), ((.x26, 200), 640), ((.x27, 64), 64)] :=
+  · have hc : KRChk p ⟨p.k * p.ℓ, p.k, none⟩ p.k [((.x26, 0), 200), ((.x26, 200), 640), ((.x27, 64), 64)] :=
       (chk_sponge hF (by decide)).append (ws₁ := [_]) ((chk_sponge hF (by decide)).append (ws₁ := [_])
-        (KRChk.x27 hF h.he (Nat.le_refl _) (by decide) (.inl (by decide))
+        (KRChk.x27 hF h.hw.2 (Nat.le_refl _) (by decide) (.inl (by decide))
           (.inl (by simp only [oT0]; omega_using [])) (by rw [hF.sk, oT0]; omega_using [])))
     exact h.keep hF hp hP' x' hc
   · simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil] at ho
@@ -719,12 +734,12 @@ open VG.Proof.MlDsa.KeyGen (seedA tK t1K t0K ifp ifn masked_one masked_zero)
 
 theorem matrixCopy_ok {p : Params} (hF : PFacts p) {S : Nat} {σ s : State}
     (hp : kgPre p S σ) {j : Nat} (hj : j<3)
-    (hs : KSamp p σ 0 (p.ℓ+p.k) s) (hr : MatrixPrefixes p σ j s) :
-    WP isa (.block (copySeed j)) s fun t => KSamp p σ 0 (p.ℓ+p.k) t ∧ MatrixPrefixes p σ (j+1) t := by
+    (hs : KSamp p σ (p.ℓ+p.k) s) (hr : MatrixPrefixes p σ j s) :
+    WP isa (.block (copySeed j)) s fun t => KSamp p σ (p.ℓ+p.k) t ∧ MatrixPrefixes p σ (j+1) t := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := hs.k1.kc.lay hF hp
   refine WP.mono (copySeed_ok hF L hj) fun t ⟨ht,hkeep,hbytes⟩ => ?_
-  refine ⟨hs.keep hF hp ht (by unfold k1Chk kcChk; layd) (fun _ h => absurd h (Nat.not_lt_zero _))
+  refine ⟨hs.keep hF hp ht (by unfold k1Chk kcChk; layd)
     (fun _ _ => by layd) (hkeep.get .x24),?_⟩
   intro k hk
   by_cases hkj : k=j
@@ -743,11 +758,11 @@ theorem matrixPrefixes_tr {Q : State → State → Prop}
   exact (hq x y h).2
 
 theorem matrixPrefixes_piece {p : Params} (hF : PFacts p) {S : Nat} :
-    Piece p S (KSamp p · 0 (p.ℓ+p.k)) (fun σ s => KSamp p σ 0 (p.ℓ+p.k) s ∧ MatrixPrefixes p σ 3 s)
+    Piece p S (KSamp p · (p.ℓ+p.k)) (fun σ s => KSamp p σ (p.ℓ+p.k) s ∧ MatrixPrefixes p σ 3 s)
       (.block ((List.range 3).flatMap copySeed)) := by
   refine ⟨fun σ s hp h => ?_,rel_of (Q := Two p S) ?_ ?_⟩
   · exact wp_range_flatMap (M := isa) (N := 3)
-      (fun j t => KSamp p σ 0 (p.ℓ+p.k) t ∧ MatrixPrefixes p σ j t)
+      (fun j t => KSamp p σ (p.ℓ+p.k) t ∧ MatrixPrefixes p σ j t)
       (fun j t hj ht => matrixCopy_ok hF hp hj ht.1 ht.2)
       3 (Nat.le_refl _) s ⟨h,fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
   · exact matrixPrefixes_tr fun x y h => ⟨h.same.2,h.same.1 .x26 (by decide)⟩
@@ -765,7 +780,7 @@ theorem matrixIdx_ok {p : Params} (hF : PFacts p) {S' : Nat} {σ s : State} (hp 
   refine WP.mono (setIdx3_ok L (by layd) p.ℓ c.e) fun t ⟨ht,hkeep,hb⟩ => ?_
   have hc : KRChk p c nr idxWs := by
     have one : ∀ j < 3, ∀ i < 2, KRChk p c nr [(sc (oIdx j+i),1)] := fun j hj i hi =>
-      KRChk.x26 hF h.he hnr (by simp only [SV, oIdx]; omega_using [hj, hi]) (.inl (by simp only [oP, oIdx]; omega_using [hj, hi]))
+      KRChk.x26 hF h.hw.2 hnr (by simp only [SV, oIdx]; omega_using [hj, hi]) (.inl (by simp only [oP, oIdx]; omega_using [hj, hi]))
         (by rw [hF.scr]; simp only [oIdx]; omega_using [hj, hi]) (fun k hk => by simp only [oSA4, oIdx]; omega_using [hj, hi, hk])
         (.inr (.inr (by simp only [oIdx, oTr, oR4, oP]; omega_using [hj, hi])))
     exact (one 0 (by decide) 0 (by decide)).append (ws₁ := [_]) ((one 0 (by decide) 1 (by decide)).append (ws₁ := [_])
@@ -788,23 +803,25 @@ theorem matrixIdx_piece {p : Params} (hF : PFacts p) {S : Nat} {c : Cur} (he : c
 /-- The next `n` entries of `Â`: from their sampler's outcome `x`, with what it wrote in `m`, and `t` after it is
 masked. The rows so far are those of the new matrix, since their entries were there. -/
 theorem KR.advance {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgPre p S' σ) {e nr n : Nat}
-    (hn : e+n≤p.k*p.ℓ) (hnr : p.ℓ*nr≤e) {o : Option Nat} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s t : State}
-    (h : KR p ⟨e,o⟩ σ A S R p.ℓ nr s) (sd : Seeds p σ e n s) {ws : List (Ptr × Nat)} (hP : PPostB S' s t ws)
-    (hc : KRChk p ⟨e,none⟩ nr ws) {m : Mem} {x : BitVec 32} (hx : x=0 ∨ x=1)
+    (hn : e+n≤p.k*p.ℓ) (hw : e+n≤p.ℓ*nr+14) {o : Option Nat} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s t : State}
+    (h : KR p ⟨e,nr,o⟩ σ A S R p.ℓ nr s) (sd : Seeds p σ e n s) {ws : List (Ptr × Nat)} (hP : PPostB S' s t ws)
+    (hc : KRChk p ⟨e,nr,none⟩ nr ws) {m : Mem} {x : BitVec 32} (hx : x=0 ∨ x=1)
     (h24 : t.gpr .x24=((s.gpr .x24).setWidth 32 &&& x).setWidth 64)
-    (hco : ∀k<n,∀i<256,coeffAt t.mem (poly4 (pa s (aP e)) k) i =
-      if x=1 then coeffAt m (poly4 (pa s (aP e)) k) i else 0)
-    (hred : x=1 → ∀k<n,Reduced m (poly4 (pa s (aP e)) k))
+    (hco : ∀k<n,∀i<256,coeffAt t.mem (poly4 (pa s (wP p nr e)) k) i =
+      if x=1 then coeffAt m (poly4 (pa s (wP p nr e)) k) i else 0)
+    (hred : x=1 → ∀k<n,Reduced m (poly4 (pa s (wP p nr e)) k))
     (hout : (x=1 ∧ ∀k<n,∃b : Spec.MlDsa.Bounds,rejNTTPoly b.rejNTT (seed4 s.mem (pa s (sc oSA4)) k) =
-        some (polyAt m (poly4 (pa s (aP e)) k))) ∨
+        some (polyAt m (poly4 (pa s (wP p nr e)) k))) ∨
       (x=0 ∧ ∃k<n,rejNTTPoly minBounds.rejNTT (seed4 s.mem (pa s (sc oSA4)) k) = none)) :
-    ∃ A' R', KR p ⟨e+n,none⟩ σ A' S R' p.ℓ nr t := by
+    ∃ A' R', KR p ⟨e+n,nr,none⟩ σ A' S R' p.ℓ nr t := by
   have hl := hF.l
+  have hnr : p.ℓ*nr≤e := h.hw.1
   have L := h.kc.lay hF hp
-  have e3 : ∀k,pa t (aP (e+k)) = poly4 (pa s (aP e)) k := fun k => by rw [pa_poly4,sc_pa hP]
-  obtain ⟨A',eA⟩ : ∃ A' : Nat → Poly, A' = fun x => if x<e then A x else polyAt t.mem (pa t (aP x)) := ⟨_,rfl⟩
+  have e3 : ∀k,pa t (wP p nr (e+k)) = poly4 (pa s (wP p nr e)) k := fun k => by
+    rw [wP_poly4 hnr]; exact sc_pa hP _
+  obtain ⟨A',eA⟩ : ∃ A' : Nat → Poly, A' = fun x => if x<e then A x else polyAt t.mem (pa t (wP p nr x)) := ⟨_,rfl⟩
   have old : ∀x<e,A' x=A x := fun x hx => by rw [eA]; exact ifp hx _ _
-  have new : ∀k,A' (e+k)=polyAt t.mem (poly4 (pa s (aP e)) k) := fun k => by
+  have new : ∀k,A' (e+k)=polyAt t.mem (poly4 (pa s (wP p nr e)) k) := fun k => by
     rw [eA]; simp only [ifn (Nat.not_lt.mpr (Nat.le_add_right e k)),e3]
   have split : ∀{x},x<e+n → ¬x<e → ∃k<n,x=e+k := fun {x} hx hlt => ⟨x-e,by omega_using [hx,hlt],by omega_using [hlt]⟩
   have hG := h.good
@@ -834,10 +851,10 @@ theorem KR.advance {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kg
     rw [← old x hx]; exact hb x (Nat.lt_of_lt_of_le hx (Nat.le_add_right _ _)),hbS⟩) hc
   have hrow : ∀r<nr,tK p A' S r=tK p A S r := fun r hr => tK_congr fun j hj => old _ (idx_e
     (Nat.le_trans (Nat.mul_le_mul_left _ (show r+1≤nr from hr)) hnr) hj)
-  refine ⟨A',t.gpr .x24,⟨kn.kc,rfl,hn,G,kn.small,fun y hy => ?_,kn.s2,kn.s1,kn.pk0,kn.sk0,kn.sk1,kn.packs,
+  refine ⟨A',t.gpr .x24,⟨kn.kc,rfl,hn,⟨Nat.le_trans hnr (Nat.le_add_right _ _),hw⟩,G,kn.small,fun y hy1 hy => ?_,kn.s2,kn.s1,kn.pk0,kn.sk0,kn.sk1,kn.packs,
     fun r hr => ?_,kn.sa,fun _ h => nomatch h⟩⟩
   · by_cases hlt : y<e
-    · rw [old y hlt]; exact kn.aS y hlt
+    · rw [old y hlt]; exact kn.aS y hy1 hlt
     · obtain ⟨k,hk,rfl⟩ := split hy hlt
       rw [new,e3]
       refine ⟨?_,rfl⟩
@@ -848,28 +865,42 @@ theorem KR.advance {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kg
     unfold t1K t0K at this ⊢
     rw [hrow r hr]; exact this
 
-theorem chk_entries {p : Params} (hF : PFacts p) {e n nr : Nat} (hn : e+n≤p.k*p.ℓ) (hnr : nr≤p.k) :
-    KRChk p ⟨e,none⟩ nr [(aP e,1024*n)] :=
-  KRChk.x26 hF (Nat.le_trans (Nat.le_add_right _ _) hn) hnr (.inr (by simp only [SV, oP]; omega_using []))
-    (.inr (.inr ⟨Nat.le_refl _,by simp only [oP]; omega_using [hn]⟩)) (by rw [hF.scr]; simp only [oP]; omega_using [hn])
-    (fun k hk => .inl (by simp only [oSA4, oP]; omega_using [hk])) (.inl rfl)
+/-- Where the next entries go. -/
+theorem wP_next {p : Params} {e nr n : Nat} (hr : p.ℓ*nr≤e) (hw : e+n≤p.ℓ*nr+14) :
+    ∃q,q<15-n ∧ wP p nr e = sc (oP (p.ℓ+p.k+1+q)) := ⟨e-p.ℓ*nr,by omega_using [hr,hw],rfl⟩
 
-theorem chk_sampler {p : Params} (hF : PFacts p) {e nr : Nat} (he : e≤p.k*p.ℓ) (hnr : nr≤p.k) :
-    KRChk p ⟨e,none⟩ nr [(sc (oR4 p),8192)] :=
-  KRChk.x26 hF he hnr (.inr (by simp only [SV, oR4, oP]; omega_using []))
-    (.inr (.inl (by simp only [oR4, oP]; omega_using []))) (by rw [hF.scr]; simp only [oR4, oP]; omega_using [])
+theorem chk_window {p : Params} (hF : PFacts p) {e n r nr : Nat} {h : Option Nat} (hr : p.ℓ*r≤e) (hw : e+n≤p.ℓ*r+14)
+    (hnr : nr≤p.k) : KRChk p ⟨e,r,h⟩ nr [(wP p r e,1024*n)] := by
+  have hkl := hF.kl
+  unfold wP
+  exact KRChk.x26 hF (Nat.le_trans (Nat.le_add_right _ _) hw) hnr (.inr (by simp only [SV, oP]; omega_using []))
+    (.inr (.inr (Nat.le_refl _))) (by rw [hF.scr]; simp only [oP]; omega_using [hr,hw,hkl])
+    (fun k hk => .inl (by simp only [oSA4, oP]; omega_using [hk]))
+    (.inr (.inr (by simp only [oTr, oR4, oP]; omega_using [hr,hw])))
+
+theorem wP_bases {p : Params} {nr e : Nat} (n : Nat) : ∀ w ∈ [(wP p nr e,n)],w.1.1 ∈ keptRegs := by
+  intro w hw
+  rw [List.mem_singleton.mp hw]
+  exact (by decide : Reg.x26 ∈ keptRegs)
+
+theorem chk_sampler {p : Params} (hF : PFacts p) {e nr : Nat} (hw : e≤p.ℓ*nr+14) (hnr : nr≤p.k) :
+    KRChk p ⟨e,nr,none⟩ nr [(sc (oR4 p),8192)] := by
+  have hkl := hF.kl
+  exact KRChk.x26 hF hw hnr (.inr (by simp only [SV, oR4, oP]; omega_using []))
+    (.inr (.inr (by simp only [oR4, oP]; omega_using [hw]))) (by rw [hF.scr]; simp only [oR4, oP]; omega_using [hkl])
     (fun k hk => .inl (by simp only [oSA4, oR4, oP]; omega_using [hk])) (.inl rfl)
 
 section
 variable {P : Prims} {S' : Nat} (hP : PrimsOk P S') {p : Params} (hF : PFacts p)
 include hP hF
 
-/-- Three entries, before any row. -/
-theorem matrixThree_piece {e : Nat} (he : e+3≤p.k*p.ℓ) :
-    Piece p S' (fun σ s => KRx p ⟨e,none⟩ p.ℓ 0 σ s ∧ Seeds p σ e 3 s) (KRx p ⟨e+3,none⟩ p.ℓ 0)
-      (.seq (rej3At P (sc (oR4 p)) (sc oSA4) (aP e)) (.seq (.block and24) (mask3 (aP e)))) := by
+/-- Three entries, before the hash. -/
+theorem matrixThree_piece {e nr : Nat} (he : e+3≤p.k*p.ℓ) (hnr : nr≤p.k) (hℓ : p.ℓ*nr≤e) (hw : e+3≤p.ℓ*nr+14) :
+    Piece p S' (fun σ s => KRx p ⟨e,nr,none⟩ p.ℓ nr σ s ∧ Seeds p σ e 3 s) (KRx p ⟨e+3,nr,none⟩ p.ℓ nr)
+      (.seq (rej3At P (sc (oR4 p)) (sc oSA4) (wP p nr e)) (.seq (.block and24) (mask3 (wP p nr e)))) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
-  have hc : rej3Chk kgR (kgW p) (sc oSA4) (aP e) (sc (oR4 p)) = true := by unfold rej3Chk; layd
+  obtain ⟨q,hq,ea⟩ := wP_next hℓ hw
+  have hc : rej3Chk kgR (kgW p) (sc oSA4) (wP p nr e) (sc (oR4 p)) = true := by unfold rej3Chk; rw [ea]; layd
   refine ⟨fun σ s hp ⟨⟨A,S,R,h⟩,sd⟩ => ?_,rel_of (Q := fun x y => Two p S' x y ∧
       bytesAt x.mem (pa x (sc oSA4)) 102 = bytesAt y.mem (pa y (sc oSA4)) 102) ?_
       (fun _ _ _ _ hp hp' hq ⟨⟨_,_,_,h⟩,sd⟩ ⟨⟨_,_,_,h'⟩,sd'⟩ =>
@@ -879,38 +910,40 @@ theorem matrixThree_piece {e : Nat} (he : e+3≤p.k*p.ℓ) :
     have hr : (u.gpr .x0).setWidth 32=0 ∨ (u.gpr .x0).setWidth 32=1 := by
       rcases hout with ⟨h1,_⟩ | ⟨h0,_⟩
       exacts [.inr h1,.inl h0]
-    refine WP.mono (mask_tail_ok (L.post hP2) (a := aP e) (n := 3) (by decide) (by decide) (by layd) (by layd) hr)
+    refine WP.mono (mask_tail_ok (L.post hP2) (a := wP p nr e) (n := 3) (by decide) (by decide) (by rw [ea]; layd) (by rw [ea]; layd) hr)
       fun t ⟨hP3,e24,hco⟩ => ?_
-    rw [sc_pa hP2] at hco
+    rw [show pa u (wP p nr e) = pa s (wP p nr e) from sc_pa hP2 _] at hco
     rw [h24] at e24
-    obtain ⟨A',R',h'⟩ := KR.advance hF hp he (by rw [Nat.mul_zero]; exact Nat.zero_le _) h sd
-      (PPostB.app hP2 hP3 (sc_bases _ (by simp)))
-      (((chk_entries hF he (Nat.zero_le _)).append (ws₁ := [_]) (chk_sampler hF (Nat.le_trans (Nat.le_add_right _ _) he)
-        (Nat.zero_le _))).append (ws₁ := [_,_]) (chk_entries hF he (Nat.zero_le _))) hr e24 hco hred hout
+    obtain ⟨A',R',h'⟩ := KR.advance hF hp he hw h sd
+      (PPostB.app hP2 hP3 (wP_bases _))
+      (((chk_window hF hℓ hw hnr).append (ws₁ := [_]) (chk_sampler hF (Nat.le_trans (Nat.le_add_right _ _) hw)
+        hnr)).append (ws₁ := [_,_]) (chk_window hF hℓ hw hnr)) hr e24 hco hred hout
     exact ⟨A',S,R',h'⟩
   · have ok := fun x (L : Lay S' kgR (kgW p) x) => WP.mono (rej3At_ok hP.s64 hP.rej3 L hc)
       fun _ h => (⟨_,h.1⟩ : ∃ W,PostB S' x _ W)
     exact RelCT.seq (postDepQ (F := fun x x' => ∃ W,PostB S' x x' W)
       (rej3At_tr hP.rej3 hP.rej3Ret (kgOk p) hc (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
       (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ hr => ⟨(h.1.post hx hy).x26,hr⟩)
-      (mask3_tr (by omega_using [he, hkl]))
+      (show RelCT isa MaskPub (.seq (.block and24) (mask3 (wP p nr e))) fun _ _ => True by
+        rw [ea]; exact mask3_tr (by omega_using [hq, hk, hl]))
 
-theorem expA3_piece {g : Nat} (hg : 3*g+3≤p.k*p.ℓ) :
-    Piece p S' (KRx p ⟨3*g,none⟩ p.ℓ 0) (KRx p ⟨3*(g+1),none⟩ p.ℓ 0) (expA3 P p g) :=
-  Piece.seq (matrixIdx_piece hF (c := ⟨3*g,none⟩) (by dsimp only; omega_using [hg]) (Nat.zero_le _))
-    (matrixThree_piece hP hF hg)
+theorem expA3_piece {e nr : Nat} (he : e+3≤p.k*p.ℓ) (hnr : nr≤p.k) (hℓ : p.ℓ*nr≤e) (hw : e+3≤p.ℓ*nr+14) :
+    Piece p S' (KRx p ⟨e,nr,none⟩ p.ℓ nr) (KRx p ⟨e+3,nr,none⟩ p.ℓ nr) (expA3 P p nr e) :=
+  Piece.seq (matrixIdx_piece hF (c := ⟨e,nr,none⟩) (by dsimp only; omega_using [he]) hnr)
+    (matrixThree_piece hP hF he hnr hℓ hw)
 
 /-- Two entries beside `n` blocks of `pk`, which the rows so far have written. -/
-theorem matrixTwo_piece {e nr d n : Nat} (he : e+2≤p.k*p.ℓ) (hnr : nr≤p.k) (hℓ : p.ℓ*nr≤e) (h1 : 1≤n) (h5 : n≤5)
+theorem matrixTwo_piece {e nr d n : Nat} (he : e+2≤p.k*p.ℓ) (hnr : nr≤p.k) (hℓ : p.ℓ*nr≤e) (hw : e+2≤p.ℓ*nr+14) (h1 : 1≤n) (h5 : n≤5)
     (hd : 136*(d+n)≤32+320*nr) :
-    Piece p S' (fun σ s => KRx p ⟨e,some d⟩ p.ℓ nr σ s ∧ Seeds p σ e 3 s) (KRx p ⟨e+2,some (d+n)⟩ p.ℓ nr)
-      (.seq (rej2AbsorbAt P (sc (oR4 p)) (sc oSA4) (aP e) (.x25,136*d) n)
-        (.seq (.block and24) (maskPub (aP e) 512))) := by
+    Piece p S' (fun σ s => KRx p ⟨e,nr,some d⟩ p.ℓ nr σ s ∧ Seeds p σ e 3 s) (KRx p ⟨e+2,nr,some (d+n)⟩ p.ℓ nr)
+      (.seq (rej2AbsorbAt P (sc (oR4 p)) (sc oSA4) (wP p nr e) (.x25,136*d) n)
+        (.seq (.block and24) (maskPub (wP p nr e) 512))) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have hpk := hF.pk
-  have hc : rej2Chk kgR (kgW p) (sc oSA4) (aP e) (sc (oR4 p)) (.x25,136*d) n = true := by
+  obtain ⟨q,hq,ea⟩ := wP_next hℓ hw
+  have hc : rej2Chk kgR (kgW p) (sc oSA4) (wP p nr e) (sc (oR4 p)) (.x25,136*d) n = true := by
     have hdl : 136*d+n*136≤p.pkLen := by rw [hpk]; omega_using [hd, hnr]
-    unfold rej2Chk; lay [hdl]
+    unfold rej2Chk; rw [ea]; lay [hdl]
   refine ⟨fun σ s hp ⟨⟨A,S,R,h⟩,sd⟩ => ?_,rel_of (Q := fun x y => Two p S' x y ∧
       bytesAt x.mem (pa x (sc oSA4)) 68 = bytesAt y.mem (pa y (sc oSA4)) 68) ?_
       (fun _ _ _ _ hp hp' hq ⟨⟨_,_,_,h⟩,sd⟩ ⟨⟨_,_,_,h'⟩,sd'⟩ =>
@@ -922,16 +955,16 @@ theorem matrixTwo_piece {e nr d n : Nat} (he : e+2≤p.k*p.ℓ) (hnr : nr≤p.k)
     have hr : (u.gpr .x0).setWidth 32=0 ∨ (u.gpr .x0).setWidth 32=1 := by
       rcases hout with ⟨h1,_⟩ | ⟨h0,_⟩
       exacts [.inr h1,.inl h0]
-    refine WP.mono (mask_tail_ok L2 (a := aP e) (n := 2) (by decide) (by decide) (by layd) (by layd) hr)
+    refine WP.mono (mask_tail_ok L2 (a := wP p nr e) (n := 2) (by decide) (by decide) (by rw [ea]; layd) (by rw [ea]; layd) hr)
       fun t ⟨hP3,e24,hco⟩ => ?_
-    rw [sc_pa hP2] at hco
+    rw [show pa u (wP p nr e) = pa s (wP p nr e) from sc_pa hP2 _] at hco
     rw [h24] at e24
-    have hP13 := PPostB.app hP2 hP3 (sc_bases _ (by simp))
-    have hW := ((chk_entries hF he hnr).append (ws₁ := [_]) (chk_sampler hF (Nat.le_trans (Nat.le_add_right _ _) he)
-        hnr)).append (ws₁ := [_,_]) (chk_entries hF he hnr)
-    obtain ⟨A',R',h'⟩ := KR.advance hF hp he hℓ h (fun k hk => sd k (Nat.lt_succ_of_lt hk)) hP13 hW hr e24 hco hred hout
+    have hP13 := PPostB.app hP2 hP3 (wP_bases _)
+    have hW := ((chk_window hF hℓ hw hnr).append (ws₁ := [_]) (chk_sampler hF (Nat.le_trans (Nat.le_add_right _ _) hw)
+        hnr)).append (ws₁ := [_,_]) (chk_window hF hℓ hw hnr)
+    obtain ⟨A',R',h'⟩ := KR.advance hF hp he hw h (fun k hk => sd k (Nat.lt_succ_of_lt hk)) hP13 hW hr e24 hco hred hout
     refine ⟨A',S,R',h'.withH hd ?_⟩
-    have hz : keepB kgR (kgW p) [(aP e,64*(16*2))] (sc (oTr p)) 200 = true := by layd
+    have hz : keepB kgR (kgW p) [(wP p nr e,64*(16*2))] (sc (oTr p)) 200 = true := by rw [ea]; layd
     have e1 : stateAt t.mem (pa t (sc (oTr p))) = stateAt u.mem (pa u (sc (oTr p))) := by
       rw [hP3.pa (L2.keepBs hz)]
       exact Proof.Sha3.AArch64.Instances.stateAt_frame hP3.frame (L2.fdisj hz)
@@ -945,13 +978,14 @@ theorem matrixTwo_piece {e nr d n : Nat} (he : e+2≤p.k*p.ℓ) (hnr : nr≤p.k)
     exact RelCT.seq (postDepQ (F := fun x x' => ∃ W,PostB S' x x' W)
       (rej2AbsorbAt_tr hP.rej2 hP.rej2Ret (kgOk p) hc h1 h5 (fun _ _ h => ⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
       (fun x y h => ⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ hr => ⟨(h.1.post hx hy).x26,hr⟩)
-      (maskPub_tr (by decide) (by omega_using [he, hkl]))
+      (show RelCT isa MaskPub (.seq (.block and24) (maskPub (wP p nr e) 512)) fun _ _ => True by
+        rw [ea]; exact maskPub_tr (by decide) (by omega_using [hq, hk, hl]))
 
-theorem expA2_piece {e nr d n : Nat} (he : e+2≤p.k*p.ℓ) (hnr : nr≤p.k) (hℓ : p.ℓ*nr≤e) (h1 : 1≤n) (h5 : n≤5)
+theorem expA2_piece {e nr d n : Nat} (he : e+2≤p.k*p.ℓ) (hnr : nr≤p.k) (hℓ : p.ℓ*nr≤e) (hw : e+2≤p.ℓ*nr+14) (h1 : 1≤n) (h5 : n≤5)
     (hd : 136*(d+n)≤32+320*nr) :
-    Piece p S' (KRx p ⟨e,some d⟩ p.ℓ nr) (KRx p ⟨e+2,some (d+n)⟩ p.ℓ nr) (expA2 P p e d n) :=
-  Piece.seq (matrixIdx_piece hF (c := ⟨e,some d⟩) (by dsimp only; omega_using [he]) hnr)
-    (matrixTwo_piece hP hF he hnr hℓ h1 h5 hd)
+    Piece p S' (KRx p ⟨e,nr,some d⟩ p.ℓ nr) (KRx p ⟨e+2,nr,some (d+n)⟩ p.ℓ nr) (expA2 P p nr e d n) :=
+  Piece.seq (matrixIdx_piece hF (c := ⟨e,nr,some d⟩) (by dsimp only; omega_using [he]) hnr)
+    (matrixTwo_piece hP hF he hnr hℓ hw h1 h5 hd)
 
 end
 
@@ -978,11 +1012,11 @@ include hF hi
 
 theorem pack_piece {c : Cur} (nm : String) : Piece p S' (RowI p c i (tIs p fun A S => nttInv (dotK p A S i p.ℓ)))
     (KRx p c p.ℓ (i + 1)) (Impl.MlDsa.AArch64.Call.callAt nm Impl.MlDsa.AArch64.Optimized.RowPack.code (Optimized.RowPack.callArgs (tP p)
-      (sP p (p.ℓ + i)) (.x25, 32 + 320 * i) (.x27, oT0 p + 416 * i))) := by
+      (sP (p.ℓ + i)) (.x25, 32 + 320 * i) (.x27, oT0 p + 416 * i))) := by
   refine ⟨fun _ _ hp ⟨A, S, R, h, ht⟩ => WP.mono (pack_ok hF hp hi h ht nm) fun _ h => ⟨A, S, R, h⟩, ?_⟩
   refine rel_of (Q := fun x y => Two p S' x y ∧
-    (Reduced x.mem (pa x (tP p)) ∧ Reduced x.mem (pa x (sP p (p.ℓ + i)))) ∧
-    (Reduced y.mem (pa y (tP p)) ∧ Reduced y.mem (pa y (sP p (p.ℓ + i))))) ?_
+    (Reduced x.mem (pa x (tP p)) ∧ Reduced x.mem (pa x (sP (p.ℓ + i)))) ∧
+    (Reduced y.mem (pa y (tP p)) ∧ Reduced y.mem (pa y (sP (p.ℓ + i))))) ?_
     fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁, t₁⟩ ⟨_, _, _, h₂, t₂⟩ =>
       ⟨kc_two hF p₁ p₂ pub h₁.kc h₂.kc, ⟨t₁.1, (h₁.s2 i hi).1⟩, ⟨t₂.1, (h₂.s2 i hi).1⟩⟩
   exact Optimized.RowPack.call_tr (kgOk p) (pack_chk hF hi) nm fun x y h => ⟨h.1.lx, h.1.ly, h.2.1, h.2.2, h.1.same⟩
@@ -1011,28 +1045,29 @@ private theorem slot_add (s : State) (b j : Nat) :
   simp only [pa,oP,Nat.mul_add,BitVec.ofNat_add,BitVec.add_assoc]
 
 theorem dotRow_ready {p : Params} (hF : PFacts p) {S' : Nat} {σ s : State} {c : Cur}
-    (hp : kgPre p S' σ) {i : Nat} (hi : i<p.k) (he : p.ℓ*(i+1) ≤ c.e)
+    (hp : kgPre p S' σ) {i : Nat} (hr : c.r≤i) (he : p.ℓ*(i+1) ≤ c.e)
     (h : KRx p c p.ℓ i σ s) (roots : Sign.StaticRoots S' s) :
-    DotCallReady p.ℓ (tP p) (aP (p.ℓ*i)) (sP p 0) (VG.Impl.MlDsa.AArch64.Call.sc oSS) s := by
+    DotCallReady p.ℓ (tP p) (wP p c.r (p.ℓ*i)) (sP 0) (VG.Impl.MlDsa.AArch64.Call.sc oSS) s := by
   obtain ⟨A,T,R,h⟩ := h
-  refine optimizedDotReady hF (optimizedDotChk_ok hF i hi) hp h.kc roots ?_ ?_
+  refine optimizedDotReady hF (optimizedDotChk_ok hF hr (Nat.le_trans he h.hw.2)) hp h.kc roots ?_ ?_
   · intro j hj
-    have hv := h.aS _ (idx_e he hj)
-    change PolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.ℓ*i+j)))) _ at hv
-    rw [slot_add] at hv
+    have hm := Nat.mul_le_mul_left p.ℓ hr
+    have hv := h.aS _ (Nat.le_trans hm (Nat.le_add_right _ j)) (idx_e he hj)
+    rw [← wP_poly4 hm] at hv
     exact hv.1
   · intro j hj
     have hv := h.s1 j hj
     simp only [ite_eq_left hj] at hv
-    change LazyPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (p.k*p.ℓ+j)))) _ at hv
+    rw [← Nat.zero_add j] at hv
+    change LazyPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (0+j)))) (ntt (toRq (T (0+j)))) at hv
     rw [slot_add] at hv
-    have hv' : LazyPolyIs s.mem (pa s (sP p 0)+BitVec.ofNat 64 (1024*j)) (ntt (toRq (T j))) := by
-      simpa only [sP,Nat.add_zero] using hv
+    have hv' : LazyPolyIs s.mem (pa s (sP 0)+BitVec.ofNat 64 (1024*j)) (ntt (toRq (T j))) := by
+      simpa only [Nat.zero_add] using hv
     exact hv'.bound
 
-theorem dotRow_tr {p : Params} (hF : PFacts p) {S' : Nat} {i : Nat} (hi : i<p.k) {c : Cur} (he : p.ℓ*(i+1) ≤ c.e) :
+theorem dotRow_tr {p : Params} (hF : PFacts p) {S' : Nat} {i : Nat} {c : Cur} (hr : c.r≤i) (he : p.ℓ*(i+1) ≤ c.e) :
     RelCT isa (RootPair p S' (KRx p c p.ℓ i))
-      (Impl.MlDsa.AArch64.KeyGen.Optimized.dotRow p i) fun _ _=>True := by
+      (Impl.MlDsa.AArch64.KeyGen.Optimized.dotRow p c.r i) fun _ _=>True := by
   have hn : p.ℓ=4∨p.ℓ=5∨p.ℓ=7 := by rcases hF.mem with rfl|rfl|rfl <;> decide
   apply dotAt_tr (S:=S') hn
     (ptr_ok (show Reg.x26∈keptRegs from by decide))
@@ -1043,18 +1078,18 @@ theorem dotRow_tr {p : Params} (hF : PFacts p) {S' : Nat} {i : Nat} (hi : i<p.k)
   obtain ⟨A,T,R,hx'⟩ := hx
   obtain ⟨B,U,V,hy'⟩ := hy
   have ht := kc_two hF hσ hτ pub hx'.kc hy'.kc
-  exact ⟨dotRow_ready hF hσ hi he ⟨A,T,R,hx'⟩ rx,
-    dotRow_ready hF hτ hi he ⟨B,U,V,hy'⟩ ry,
+  exact ⟨dotRow_ready hF hσ hr he ⟨A,T,R,hx'⟩ rx,
+    dotRow_ready hF hτ hr he ⟨B,U,V,hy'⟩ ry,
     ht.same.pa (show Reg.x26∈bases from by decide),ht.same.pa (show Reg.x26∈bases from by decide),ht.same.pa (show Reg.x26∈bases from by decide),ht.same.pa (show Reg.x26∈bases from by decide),
     ht.same.2,et.2⟩
 
-theorem dotRow_relCT {p : Params} (hF : PFacts p) {S' : Nat} {i : Nat} (hi : i<p.k) {c : Cur} (he : p.ℓ*(i+1) ≤ c.e) :
+theorem dotRow_relCT {p : Params} (hF : PFacts p) {S' : Nat} {i : Nat} (hi : i<p.k) {c : Cur} (hr : c.r≤i) (he : p.ℓ*(i+1) ≤ c.e) :
     RelCT isa (RootPair p S' (KRx p c p.ℓ i))
-      (Impl.MlDsa.AArch64.KeyGen.Optimized.dotRow p i)
+      (Impl.MlDsa.AArch64.KeyGen.Optimized.dotRow p c.r i)
       (RootPair p S' (RowI p c i (tIs p fun A T=>nttInv (dotK p A T i p.ℓ)))) := by
-  apply rootPair_progress (ht:=dotRow_tr hF hi he)
+  apply rootPair_progress (ht:=dotRow_tr hF hr he)
   rintro σ s hp ⟨A,T,R,h⟩ roots
-  exact WP.mono (dotRow_value hF hp hi he h roots) fun t ⟨ht,rt,hv⟩=>⟨⟨A,T,R,ht,hv⟩,rt⟩
+  exact WP.mono (dotRow_value hF hp hi hr he h roots) fun t ⟨ht,rt,hv⟩=>⟨⟨A,T,R,ht,hv⟩,rt⟩
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 end
@@ -1071,15 +1106,15 @@ open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.KeyGen
 
 /-- A row whose entries of `Â` are there. -/
 theorem row_piece {S' : Nat} (hS' : S' < 2 ^ 64) {p : Params} (hF : PFacts p) {i : Nat} (hi : i<p.k)
-    {c : Cur} (he : p.ℓ*(i+1) ≤ c.e) (hd : 16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row p i).aarch64Depth≤S') :
-    RPiece p S' (KRx p c p.ℓ i) (KRx p c p.ℓ (i+1)) (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i) := by
-  have hd' : (Impl.MlDsa.AArch64.KeyGen.Optimized.row p i).aarch64Depth≤S'/16 :=
+    {c : Cur} (hr : c.r≤i) (he : p.ℓ*(i+1) ≤ c.e) (hd : 16*(Impl.MlDsa.AArch64.KeyGen.Optimized.row p c.r i).aarch64Depth≤S') :
+    RPiece p S' (KRx p c p.ℓ i) (KRx p c p.ℓ (i+1)) (Impl.MlDsa.AArch64.KeyGen.Optimized.row p c.r i) := by
+  have hd' : (Impl.MlDsa.AArch64.KeyGen.Optimized.row p c.r i).aarch64Depth≤S'/16 :=
     (Nat.le_div_iff_mul_le (by decide : 0<16)).mpr (by simpa only [Nat.mul_comm] using hd)
   simp only [Impl.MlDsa.AArch64.KeyGen.Optimized.row,Code.aarch64Depth,Nat.max_le] at hd'
   have hrem := Nat.div_mul_le_self S' 16
-  refine ⟨fun σ s hp ⟨A,S,R,h⟩ roots => WP.mono (row_ok hS' hF hp hi he h roots hd) fun t ht => ⟨⟨A,S,R,ht.1⟩,ht.2⟩, ?_⟩
+  refine ⟨fun σ s hp ⟨A,S,R,h⟩ roots => WP.mono (row_ok hS' hF hp hi hr he h roots hd) fun t ht => ⟨⟨A,S,R,ht.1⟩,ht.2⟩, ?_⟩
   unfold Impl.MlDsa.AArch64.KeyGen.Optimized.row
-  exact (dotRow_relCT hF hi he).seq (RPiece.of (pack_piece hF hi _) (Nat.le_trans (Nat.mul_le_mul_left 16 hd'.2) (by omega)) hS').tr
+  exact (dotRow_relCT hF hi hr he).seq (RPiece.of (pack_piece hF hi _) (Nat.le_trans (Nat.mul_le_mul_left 16 hd'.2) (by omega)) hS').tr
 
 end VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 end
@@ -1098,22 +1133,22 @@ open VG.Impl.MlDsa.AArch64.Call (Arg)
 
 theorem nttSecret_ready {p : Params} (hF : PFacts p) {S' : Nat} {σ s : State}
     (hp : kgPre p S' σ) {j : Nat} (hj : j<p.ℓ)
-    (h : KRx p ⟨0,none⟩ j 0 σ s) (roots : Sign.StaticRoots S' s) :
-    NttCallReady (sP p j) s := by
+    (h : KRx p ⟨0,0,none⟩ j 0 σ s) (roots : Sign.StaticRoots S' s) :
+    NttCallReady (sP j) s := by
   obtain ⟨A,T,R,h⟩ := h
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.kc.lay hF hp
-  have hr : inB (kgR++kgW p) (sP p j) 1024=true := by layd
-  have hw : inB (kgW p) (sP p j) 1024=true := by layd
+  have hr : inB (kgR++kgW p) (sP j) 1024=true := by layd
+  have hw : inB (kgW p) (sP j) 1024=true := by layd
   have hv := h.s1 j hj
   simp only [ite_eq_right (Nat.lt_irrefl j)] at hv
   exact ⟨L.nwp hr,roots.nttTableAt (L.inW hw),hv.1,
     Covers.cons roots.forward.readable (L.cR hr),L.cW hw⟩
 
 theorem nttSecret_tr {p : Params} (hF : PFacts p) {S' : Nat} {j : Nat} (hj : j<p.ℓ) :
-    RelCT isa (RootPair p S' (KRx p ⟨0,none⟩ j 0))
-      (Impl.MlDsa.AArch64.KeyGen.Optimized.nttSecret p j) fun _ _ => True := by
-  apply lazyNttAt_tr (S := S') (show (Arg.ptr (sP p j)).Ok from ptr_ok (show Reg.x26∈keptRegs from by decide))
+    RelCT isa (RootPair p S' (KRx p ⟨0,0,none⟩ j 0))
+      (Impl.MlDsa.AArch64.KeyGen.Optimized.nttSecret j) fun _ _ => True := by
+  apply lazyNttAt_tr (S := S') (show (Arg.ptr (sP j)).Ok from ptr_ok (show Reg.x26∈keptRegs from by decide))
   rintro x y ⟨⟨σ,τ,hσ,hτ,pub,⟨hx,rx⟩,⟨hy,ry⟩⟩,et⟩
   obtain ⟨A,T,R,hx'⟩ := hx
   obtain ⟨B,U,V,hy'⟩ := hy
@@ -1123,7 +1158,7 @@ theorem nttSecret_tr {p : Params} (hF : PFacts p) {S' : Nat} {j : Nat} (hj : j<p
     ht.same.pa (show Reg.x26∈bases from by decide),ht.same.2,et.1⟩
 
 theorem nttSecret_piece {p : Params} (hF : PFacts p) {S' : Nat} {j : Nat} (hj : j<p.ℓ) :
-    RPiece p S' (KRx p ⟨0,none⟩ j 0) (KRx p ⟨0,none⟩ (j+1) 0) (Impl.MlDsa.AArch64.KeyGen.Optimized.nttSecret p j) :=
+    RPiece p S' (KRx p ⟨0,0,none⟩ j 0) (KRx p ⟨0,0,none⟩ (j+1) 0) (Impl.MlDsa.AArch64.KeyGen.Optimized.nttSecret j) :=
   .of_tr (fun _ _ hp ⟨A,T,R,h⟩ roots => WP.mono (nttSecret_ok hF hp hj h roots) fun _ ht => ⟨⟨A,T,R,ht.1⟩,ht.2⟩)
     (nttSecret_tr hF hj)
 
@@ -1137,68 +1172,165 @@ end
 namespace VG.Proof.MlDsa.AArch64.KeyGen.Optimized
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
 open VG.Impl.MlDsa.AArch64.KeyGen.Optimized
-open VG.Impl.MlDsa.AArch64.Call (seqR)
-open VG.Spec.MlDsa (Params)
+open VG.Impl.MlDsa.AArch64.Call (sc seqR)
+open VG.Spec.MlDsa (Params Poly IPoly)
+open VG.Proof.MlDsa (PolyIs poly4)
+open VG.Proof.MlDsa.KeyGen (ifp ifn)
+open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.AArch64.Message (DLe)
 
-/-- What a schedule must satisfy, with `e` entries of `Â`, `r` rows and `d` blocks absorbed: every batch samples the
-entries that follow, absorbs blocks of `pk` that are written, and is followed by rows whose entries are there; and
-in the end there is everything. -/
-def batchesOk (p : Params) : List Batch → Nat → Nat → Nat → Bool
-  | [], e, r, d => decide (e = p.k*p.ℓ ∧ r = p.k ∧ d = planBlocks p)
-  | b :: l, e, r, d => decide (b.e = e ∧ e+2 ≤ p.k*p.ℓ ∧ r+b.rows ≤ p.k ∧ p.ℓ*r ≤ e ∧ p.ℓ*(r+b.rows) ≤ e+2 ∧
-      1 ≤ b.blocks ∧ b.blocks ≤ 5 ∧ 136*(d+b.blocks) ≤ 32+320*r) && batchesOk p l (e+2) (r+b.rows) (d+b.blocks)
+/-! ## The entries that are left after some rows -/
+
+theorem shift_dle (p : Params) (r n e : Nat) : DLe 5 (shift p r n e) := by
+  unfold shift Impl.MlDsa.AArch64.PreparedKey.copy
+  repeat' split
+  all_goals dle_tac
+
+section
+variable {S' : Nat} {p : Params} (hF : PFacts p) {r n e : Nat} {h : Option Nat} (hr : r+n ≤ p.k) (h1 : p.ℓ*(r+n) ≤ e)
+  (h2 : e ≤ p.ℓ*r+14) (h4 : n = 0 ∨ e ≤ p.ℓ*(r+n)+p.ℓ)
+include hF hr h1 h2 h4
+
+theorem shift_ok {σ : State} (hp : kgPre p S' σ) {s : State} (hK : KRx p ⟨e, r, h⟩ p.ℓ (r+n) σ s) :
+    WP isa (shift p r n e) s (KRx p ⟨e, r+n, h⟩ p.ℓ (r+n) σ) := by
+  obtain ⟨A, S, R, hR⟩ := hK
+  have hs : p.ℓ*(r+n) = p.ℓ*r+p.ℓ*n := Nat.mul_add _ _ _
+  unfold shift
+  by_cases h0 : n = 0 ∨ e = p.ℓ*(r+n)
+  · rw [ifp h0]
+    refine WP.block_nil ⟨A, S, R, hR.kc, hR.x24, hR.he, ⟨h1, (by omega_using [hs, h2] : e ≤ p.ℓ*(r+n)+14)⟩, hR.good, hR.small,
+      fun x h1' h2' => ?_, hR.s2, hR.s1, hR.pk0, hR.sk0, hR.sk1, hR.packs, hR.rows, hR.sa, hR.hs⟩
+    rcases h0 with rfl | h0
+    · exact hR.aS x h1' h2'
+    · exact absurd h2' (by rw [h0]; exact Nat.not_lt.mpr h1')
+  rw [ifn h0]
+  have hl := hF.l; have hk := hF.k; have hkl := hF.kl; have hsc := kg_eq p
+  have hnl : p.ℓ ≤ p.ℓ*n := Nat.le_mul_of_pos_right _ (by omega_using [h0])
+  obtain ⟨L, hL⟩ : ∃ L, e = p.ℓ*(r+n)+L := ⟨e-p.ℓ*(r+n), by omega_using [h1]⟩
+  have hL0 : 0 < L := by omega_using [h0, hL]
+  have hLl : L ≤ p.ℓ*n := by omega_using [h4, h0, hL, hnl]
+  have hw : p.ℓ*n+L ≤ 14 := by omega_using [h2, hL, hs]
+  rw [show e-p.ℓ*(r+n) = L by omega_using [hL]]
+  have hc := chk_window (e := p.ℓ*r) (n := L) (h := h) hF (Nat.le_refl _) (by omega_using [hw]) hr
+  have Y := hR.kc.lay hF hp
+  have pd : wP p r (p.ℓ*r) = sc (oP (p.ℓ+p.k+1)) := by
+    unfold wP; exact congrArg (fun q => sc (oP (p.ℓ+p.k+1+q))) (Nat.sub_self _)
+  have ps : wP p r (p.ℓ*(r+n)) = sc (oP (p.ℓ+p.k+1+p.ℓ*n)) := by
+    unfold wP; exact congrArg (fun q => sc (oP (p.ℓ+p.k+1+q))) (by omega_using [hs])
+  have hk' : PreparedKey.copyChk kgR (kgW p) (wP p r (p.ℓ*r)) (wP p r (p.ℓ*(r+n))) (1024*L) = true := by
+    rw [pd, ps]
+    generalize p.ℓ*n = x at hLl hw
+    unfold PreparedKey.copyChk
+    lay
+  refine WP.mono (PreparedKey.copy_ok Y hk') fun s' ⟨hP, h24, hcp⟩ => ?_
+  have h0' : KR p ⟨p.ℓ*r, r, h⟩ σ A S R p.ℓ (r+n) s := ⟨hR.kc, hR.x24, Nat.le_trans hR.hw.1 hR.he,
+    ⟨Nat.le_refl _, Nat.le_add_right _ _⟩,
+    hR.good.imp_left fun ⟨hv, b, hb, hbS⟩ => ⟨hv, b, fun x hx => hb x (Nat.lt_of_lt_of_le hx hR.hw.1), hbS⟩,
+    hR.small, fun x a b => absurd b (Nat.not_lt.mpr a), hR.s2, hR.s1, hR.pk0, hR.sk0, hR.sk1, hR.packs, hR.rows, hR.sa, hR.hs⟩
+  have kn := h0'.keep hF hp hP h24 hc
+  refine ⟨A, S, R, kn.kc, kn.x24, hR.he, ⟨h1, (by omega_using [hs, h2] : e ≤ p.ℓ*(r+n)+14)⟩, hR.good, kn.small,
+    fun x h1' h2' => ?_, kn.s2, kn.s1, kn.pk0, kn.sk0, kn.sk1, kn.packs, kn.rows, kn.sa, kn.hs⟩
+  obtain ⟨j, rfl⟩ : ∃ j, x = p.ℓ*(r+n)+j := ⟨x-p.ℓ*(r+n), by omega_using [show p.ℓ*(r+n) ≤ x from h1']⟩
+  have hj : j < L := by omega_using [show p.ℓ*(r+n)+j < e from h2', hL]
+  have hm : p.ℓ*r ≤ p.ℓ*(r+n) := Nat.mul_le_mul_left _ (Nat.le_add_right r n)
+  have ho := hR.aS (p.ℓ*(r+n)+j) (Nat.le_trans hm (Nat.le_add_right _ _)) h2'
+  have ed : wP p (r+n) (p.ℓ*(r+n)+j) = wP p r (p.ℓ*r+j) := by
+    unfold wP; exact congrArg (fun q => sc (oP (p.ℓ+p.k+1+q))) (by omega_using [])
+  show PolyIs s'.mem (pa s' (wP p (r+n) (p.ℓ*(r+n)+j))) _
+  rw [ed, show pa s' (wP p r (p.ℓ*r+j)) = pa s (wP p r (p.ℓ*r+j)) from sc_pa hP _, ← wP_poly4 (Nat.le_refl _)]
+  rw [← wP_poly4 hm] at ho
+  have hj' : 1024*j+1024 ≤ 1024*L := by omega_using [hj]
+  exact Proof.MlDsa.PreparedKey.polyIs_of_copy (by
+    unfold poly4
+    rw [← Proof.MlKem.bytesAt_slice _ _ hj', ← Proof.MlKem.bytesAt_slice _ _ hj']
+    exact congrArg (fun l : List Byte => List.take 1024 (List.drop (1024*j) l)) hcp) ho
+
+theorem shift_piece : Piece p S' (KRx p ⟨e, r, h⟩ p.ℓ (r+n)) (KRx p ⟨e, r+n, h⟩ p.ℓ (r+n)) (shift p r n e) := by
+  refine ⟨fun _ _ hp h => shift_ok hF hr h1 h2 h4 hp h, rel_of (Q := Two p S') ?_
+    fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ => kc_two hF p₁ p₂ pub h₁.kc h₂.kc⟩
+  unfold shift
+  by_cases h0 : n = 0 ∨ e = p.ℓ*(r+n)
+  · rw [ifp h0]
+    exact block_nomem_tr fun i hi _ => absurd hi List.not_mem_nil
+  rw [ifn h0]
+  exact taintRel [.x25, .x26, .x27] (fun x y h => h.bases) (PreparedKey.copyT (by decide) (by decide) _ _ _)
+
+end
+
+/-! ## The schedule -/
+
+/-- The entries of a batch are in `Â`, and the blocks that it absorbs, if the hash has started, are written. -/
+def kindOk (p : Params) (e r : Nat) : Option Nat → Batch.Kind → Bool
+  | none, .three => decide (e+3 ≤ p.k*p.ℓ)
+  | some d, .two m => decide (e+2 ≤ p.k*p.ℓ ∧ 1 ≤ m ∧ m ≤ 5 ∧ 136*(d+m) ≤ 32+320*r)
+  | _, _ => false
+
+/-- What a schedule must satisfy, with `e` entries of `Â`, `r` rows and `h` blocks absorbed, if the hash has started:
+every batch samples entries that are in `Â` and fit, absorbs blocks of `pk` that are written, and is followed by rows
+whose entries are there; and in the end there are `E` entries, `R` rows and `H` blocks. -/
+def batchesOk (p : Params) (E R : Nat) (H : Option Nat) : List Batch → Nat → Nat → Option Nat → Bool
+  | [], e, r, h => decide (e = E ∧ r = R ∧ h = H)
+  | b :: l, e, r, h => decide (p.ℓ*r ≤ e ∧ r+b.n ≤ p.k ∧ e+b.kind.num ≤ p.ℓ*r+14 ∧ p.ℓ*(r+b.n) ≤ e+b.kind.num ∧
+      (b.n = 0 ∨ e+b.kind.num ≤ p.ℓ*(r+b.n)+p.ℓ) ∧ kindOk p e r h b.kind = true) &&
+      batchesOk p E R H l (e+b.kind.num) (r+b.n) (h.map (·+b.kind.blocks))
 
 /-- The schedules are good. -/
-theorem plan_ok {p : Params} (hF : PFacts p) : (3*(plan p).triples ≤ p.k*p.ℓ ∧ (plan p).rows ≤ p.k ∧
-    p.ℓ*(plan p).rows ≤ 3*(plan p).triples ∧ 136*planBlocks p ≤ p.pkLen) ∧
-      batchesOk p (plan p).batches (3*(plan p).triples) (plan p).rows 0 = true := by
+theorem plan_ok {p : Params} (hF : PFacts p) : (rowsOf (plan p).first ≤ p.k ∧ 136*planBlocks p ≤ p.pkLen) ∧
+    batchesOk p (entries (plan p).first) (rowsOf (plan p).first) none (plan p).first 0 0 none = true ∧
+    batchesOk p (p.k*p.ℓ) p.k (some (planBlocks p)) (plan p).hash (entries (plan p).first) (rowsOf (plan p).first)
+      (some 0) = true := by
   rcases hF.mem with rfl|rfl|rfl <;> decide
 
 variable (v : Proof.Sha3.AArch64.Permutation)
 
 theorem depth80 {c : Prog isa} (h : DLe 5 c) : 16*c.aarch64Depth ≤ 80 := Nat.mul_le_mul_left 16 h.le
 
-theorem rows_piece {p : Params} (hF : PFacts p) {c : Cur} {r n : Nat} (hr : r+n ≤ p.k) (he : p.ℓ*(r+n) ≤ c.e) :
-    RPiece p 80 (KRx p c p.ℓ r) (KRx p c p.ℓ (r+n)) (seqR (row p) r n) :=
-  RPiece.seqR (I := fun i => KRx p c p.ℓ i) n r fun i _ hi => row_piece (by decide) hF (by omega_using [hr, hi])
-    (Nat.le_trans (Nat.mul_le_mul_left _ (show i+1 ≤ r+n by omega_using [hi])) he) (depth80 (row_dle hF.mem i))
+theorem rows_piece {p : Params} (hF : PFacts p) {c : Cur} {n : Nat} (hr : c.r+n ≤ p.k) (he : p.ℓ*(c.r+n) ≤ c.e) :
+    RPiece p 80 (KRx p c p.ℓ c.r) (KRx p c p.ℓ (c.r+n)) (seqR (row p c.r) c.r n) :=
+  RPiece.seqR (I := fun i => KRx p c p.ℓ i) n c.r fun i h0 hi => row_piece (by decide) hF (by omega_using [hr, hi]) h0
+    (Nat.le_trans (Nat.mul_le_mul_left _ (show i+1 ≤ c.r+n by omega_using [hi])) he) (depth80 (row_dle hF.mem c.r i))
 
-theorem batches_piece {p : Params} (hF : PFacts p) :
-    ∀ (l : List Batch) {e r d : Nat}, batchesOk p l e r d = true →
-      RPiece p 80 (KRx p ⟨e, some d⟩ p.ℓ r) (KRx p ⟨p.k*p.ℓ, some (planBlocks p)⟩ p.ℓ p.k)
-        (batches (primitives v.callee) p l r d)
-  | [], e, r, d, h => by
-    obtain ⟨rfl, rfl, rfl⟩ := of_decide_eq_true h
+theorem batches_piece {p : Params} (hF : PFacts p) {E R : Nat} {H : Option Nat} :
+    ∀ (l : List Batch) {e r : Nat} {h : Option Nat}, batchesOk p E R H l e r h = true →
+      RPiece p 80 (KRx p ⟨e, r, h⟩ p.ℓ r) (KRx p ⟨E, R, H⟩ p.ℓ R) (batches (primitives v.callee) p l e r (h.getD 0))
+  | [], e, r, h, hB => by
+    obtain ⟨rfl, rfl, rfl⟩ := of_decide_eq_true hB
     exact .of ⟨fun _ _ _ h => WP.block_nil h, RelCT.block_nil fun _ _ _ => trivial⟩ (Nat.zero_le _) (by decide)
-  | b :: l, e, r, d, h => by
-    rw [batchesOk, Bool.and_eq_true] at h
-    obtain ⟨rfl, h2, h3, h4, h5, h6, h7, h8⟩ := of_decide_eq_true h.1
-    exact (RPiece.of (expA2_piece primitives_ok hF h2 (by omega_using [h3]) h4 h6 h7 h8) (depth80 (expA2_dle v p _ _ _))
-      (by decide)).seq ((rows_piece hF h3 h5).seq (batches_piece hF l h.2))
+  | b :: l, e, r, h, hB => by
+    rw [batchesOk, Bool.and_eq_true] at hB
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := of_decide_eq_true hB.1
+    have hr : r ≤ p.k := Nat.le_trans (Nat.le_add_right _ _) h2
+    have hN := batches_piece hF l hB.2
+    have eN : (h.map (·+b.kind.blocks)).getD 0 = h.getD 0+b.kind.blocks := by
+      obtain ⟨k, n⟩ := b
+      cases h <;> cases k <;> first | rfl | exact absurd h6 Bool.false_ne_true
+    rw [eN] at hN
+    refine RPiece.seq (J := KRx p ⟨e+b.kind.num, r, h.map (·+b.kind.blocks)⟩ p.ℓ r) ?_
+      ((rows_piece (c := ⟨e+b.kind.num, r, h.map (·+b.kind.blocks)⟩) hF h2 h4).seq
+        ((RPiece.of (shift_piece hF h2 h4 h3 h5) (depth80 (shift_dle _ _ _ _)) (by decide)).seq hN))
+    obtain ⟨k, n⟩ := b
+    cases h <;> cases k
+    · exact .of (expA3_piece primitives_ok hF (of_decide_eq_true h6) hr h1 h3) (depth80 (expA3_dle v p _ _)) (by decide)
+    · exact absurd h6 Bool.false_ne_true
+    · exact absurd h6 Bool.false_ne_true
+    · obtain ⟨g1, g2, g3, g4⟩ := of_decide_eq_true h6
+      exact .of (expA2_piece primitives_ok hF g1 hr h1 h3 g2 g3 g4) (depth80 (expA2_dle v p _ _ _ _)) (by decide)
 
 theorem rest_piece {p : Params} (hF : PFacts p) :
-    RPiece p 80 (fun σ s => KSamp p σ 0 (p.ℓ+p.k) s ∧ MatrixPrefixes p σ 3 s) (KFin p)
+    RPiece p 80 (fun σ s => KSamp p σ (p.ℓ+p.k) s ∧ MatrixPrefixes p σ 3 s) (KFin p)
       (restWith v.callee (primitives v.callee) p) := by
-  obtain ⟨⟨ht, hr, hrt, hb⟩, hB⟩ := plan_ok hF
+  obtain ⟨⟨hr, hb⟩, hB, hH⟩ := plan_ok hF
   unfold restWith
   refine (RPiece.of (copies_piece hF) (Nat.zero_le _) (by decide)).seq
-    (RPiece.seq (J := KRx p ⟨0, none⟩ p.ℓ 0) ?_ (RPiece.seq (J := KRx p ⟨3*(plan p).triples, none⟩ p.ℓ 0) ?_
-      (RPiece.seq (J := KRx p ⟨3*(plan p).triples, none⟩ p.ℓ (plan p).rows) ?_
-        ((RPiece.of (trStart_piece hF hr) (Nat.zero_le _) (by decide)).seq ((batches_piece v hF _ hB).seq
-          ((RPiece.of (trMove_piece hF) (Nat.zero_le _) (by decide)).seq
-            (RPiece.of (trHash_piece hF (by decide) (by decide) hb) (depth80 (trHash_dle v p)) (by decide))))))))
-  · have := RPiece.seqR (S := 80) (I := fun j => KRx p ⟨0, none⟩ j 0) p.ℓ 0 fun j _ hj => nttSecret_piece hF (by omega_using [hj])
-    simpa only [Nat.zero_add] using this
-  · have := RPiece.seqR (S := 80) (I := fun g => KRx p ⟨3*g, none⟩ p.ℓ 0) (plan p).triples 0 fun g _ hg =>
-      RPiece.of (expA3_piece (primitives_ok (keccak := v)) hF (by omega_using [hg, ht])) (depth80 (expA3_dle v p g)) (by decide)
-    simpa only [Nat.zero_add] using this
-  · have := rows_piece (c := ⟨3*(plan p).triples, none⟩) hF (r := 0) (n := (plan p).rows) (by omega_using [hr])
-      (by rw [Nat.zero_add]; exact hrt)
-    simpa only [Nat.zero_add] using this
+    (RPiece.seq (J := KRx p ⟨0, 0, none⟩ p.ℓ 0) ?_ ((batches_piece v hF _ hB).seq
+      ((RPiece.of (trStart_piece hF hr) (Nat.zero_le _) (by decide)).seq ((batches_piece v hF _ hH).seq
+        ((RPiece.of (trMove_piece hF) (Nat.zero_le _) (by decide)).seq
+          (RPiece.of (trHash_piece hF (by decide) (by decide) hb) (depth80 (trHash_dle v p)) (by decide)))))))
+  have := RPiece.seqR (S := 80) (I := fun j => KRx p ⟨0, 0, none⟩ j 0) p.ℓ 0 fun j _ hj => nttSecret_piece hF (by omega_using [hj])
+  simpa only [Nat.zero_add] using this
 
 theorem prefix_piece {p : Params} (hF : PFacts p) :
-    RPiece p 80 (fun σ s => s=σ) (fun σ s => KSamp p σ 0 (p.ℓ+p.k) s ∧ MatrixPrefixes p σ 3 s) (prefixWith v.callee p) :=
+    RPiece p 80 (fun σ s => s=σ) (fun σ s => KSamp p σ (p.ℓ+p.k) s ∧ MatrixPrefixes p σ 3 s) (prefixWith v.callee p) :=
   .of (Piece.seq (enter_piece hF) (Piece.seq (pro_piece hF) (Piece.seq (seeds_piece hF (by decide) (by decide))
     (Piece.seq ((secrets_piece v.callee hF 80 (by decide)).mono (fun _ _ _ h => KSamp.zero h.1 h.2) fun _ _ _ h => h)
       (matrixPrefixes_piece hF))))) (depth80 (prefix_dle v (eta24 hF))) (by decide)

@@ -87,18 +87,18 @@ theorem copy16_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {s d : Nat} (h
     (hd : d + 16 ≤ 2560) (hsd : s + 16 ≤ d ∨ d + 16 ≤ s) :
     ∃ t', runBlock isa (copy16 s d) t = some t' ∧ t'.mem = copyMem16 t.mem (w64 p.W) s (w64 p.W) d ∧
       (∀ r, r ≠ .eax → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
-  refine ⟨_, by grun [copy16, E.ebp, L.aW, E.perm.wR, E.perm.wW], ?_, fun r h₁ => by gregs [h₁], by gmems [],
+  refine ⟨_, by grun [copy16, E.esi, L.aW, E.perm.wR, E.perm.wW], ?_, fun r h₁ => by gregs [h₁], by gmems [],
     by gmems []⟩
   gmems []
   rw [Proof.AesGcm.X86.store4_eq]
   rfl
 
-/-- `xor16 .ebp s d` within `W`, the blocks apart. -/
+/-- `xor16 .esi s d` within `W`, the blocks apart. -/
 theorem xor16W_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {s d : Nat} (hs : s + 16 ≤ 2560)
     (hd : d + 16 ≤ 2560) (hsd : s + 16 ≤ d ∨ d + 16 ≤ s) :
-    ∃ t', runBlock isa (xor16 .ebp s d) t = some t' ∧ t'.mem = xorMem16 t.mem (w64 p.W) s (w64 p.W) d ∧
+    ∃ t', runBlock isa (xor16 .esi s d) t = some t' ∧ t'.mem = xorMem16 t.mem (w64 p.W) s (w64 p.W) d ∧
       (∀ r, r ≠ .eax → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
-  refine ⟨_, by grun [xor16, xorW, E.ebp, L.aW, E.perm.wR, E.perm.wW], ?_, fun r h₁ => by gregs [h₁],
+  refine ⟨_, by grun [xor16, xorW, E.esi, L.aW, E.perm.wR, E.perm.wW], ?_, fun r h₁ => by gregs [h₁],
     by gmems [], by gmems []⟩
   gmems []
   rw [Proof.AesGcm.X86.store4_eq]
@@ -126,7 +126,7 @@ theorem xor16R_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {b : Reg} (hb 
   have rX : ∀ {o : Nat}, o + 4 ≤ k → InRegions (t.rd ++ t.wr) (w64 X + BitVec.ofNat 64 o) 4 := fun ho =>
     in_off hR ho (by omega_using [hk])
   have hXk : (w64 X).toNat + k ≤ 2 ^ 32 := by rw [Proof.AesGcm.X86.toNat_w64]; exact hk
-  refine ⟨_, by grun [xor16, xorW, E.ebp, hX, L.aW, aX, rX, E.perm.wR, E.perm.wW, (readW_XW L hXk hdis)],
+  refine ⟨_, by grun [xor16, xorW, E.esi, hX, L.aW, aX, rX, E.perm.wR, E.perm.wW, (readW_XW L hXk hdis)],
     ?_, fun r h₁ => by gregs [h₁], by gmems [], by gmems []⟩
   gmems [(readW_XW L hXk hdis)]
   rw [Proof.AesGcm.X86.store4_eq]
@@ -141,7 +141,7 @@ theorem xor16P_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {b : Reg} (hb 
       (∀ r, r ≠ .eax → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
   have aE : ∀ {k : Nat}, k < 16 → w64 (p.W + BitVec.ofNat 32 e + BitVec.ofNat 32 k) = w64 p.W + BitVec.ofNat 64 (e + k) :=
     fun hk => by rw [Proof.AesGcm.X86.add_ofNat_assoc32]; exact L.aW (by omega_using [he, hk])
-  refine ⟨_, by grun [xor16, xorW, E.ebp, hbv, aE, L.aW, E.perm.wR, E.perm.wW], ?_, fun r h₁ => by gregs [h₁],
+  refine ⟨_, by grun [xor16, xorW, E.esi, hbv, aE, L.aW, E.perm.wR, E.perm.wW], ?_, fun r h₁ => by gregs [h₁],
     by gmems [], by gmems []⟩
   gmems []
   rw [Proof.AesGcm.X86.store4_eq]

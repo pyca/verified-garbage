@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.GoFill
 public import VerifiedGarbage.Proof.Framework.AArch64.GoFrames
 public import VerifiedGarbage.Proof.Framework.AArch64.VerifiedLr
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -319,7 +320,7 @@ theorem block_fpSafe {is : List Instr} (h : ∀ i ∈ is, i.usesFp = false) :
   | cons i is => exact ⟨keepsFp (h i (List.mem_cons_self ..)), fun j hj => keepsFp (h j (List.mem_cons_of_mem _ hj))⟩
 
 theorem slots_fpSafe {δ : Nat} {is : List Instr} (h : is.all slotI = true) :
-    (Code.block (is.map (slot δ)) : Prog isa).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false :=
+    (Code.block (is.map (VG.Impl.Frame.AArch64.slot δ)) : Prog isa).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false :=
   block_fpSafe fun i hi => by
     obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hi
     have := slotI_fp (List.all_eq_true.mp h j hj)
@@ -436,11 +437,12 @@ theorem goCalls_verified {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {c
     (hA : RecAbi A) (hB : FrameAbi A) (hl : LocalContract A sig K) (hv : Verified target c (K stack))
     (hok : ScrubAllOk (K (stack + 16 * d)) (stack + 16 * d) rb) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64)
     (hc : (recAll (fun i => !i.writesDit) c && decide (16 * c.aarch64Depth ≤ stack) && (inames c).isEmpty &&
-      goable (recordCalls d c)) = true)
-    (hk : (sig.words A.ptrBits).length ≤ 8) (hN : stack + 16 * d + 48 ≤ N) (hsat : ∃ s, (K N).pre s) :
-    VerifiedScrubbed target (goCalls rb d c) (K N) rb := by
+      goCallsOk d c) = true)
+    (hk : (sig.words A.ptrBits).length ≤ 8) (hN : stack + 16 * d + 48 ≤ N) (hsat : ∃ s, (K N).pre s)
+    (hd₀ : d ≤ 1022 := by decide) : VerifiedScrubbed target (goCalls rb d c) (K N) rb := by
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hc
   obtain ⟨⟨⟨hn, hd⟩, hi⟩, hg⟩ := hc
+  have hg := goable_recordCalls hd₀ hg
   have hd' := recordCalls_depth₁ (skip := []) d c
   have hD : 16 * (recordCalls d c).aarch64Depth ≤ stack + 16 * d := by omega_using [hd, hd']
   have hs : ∀ {n}, n ≤ N → ∃ s, (K n).pre s := fun h => by

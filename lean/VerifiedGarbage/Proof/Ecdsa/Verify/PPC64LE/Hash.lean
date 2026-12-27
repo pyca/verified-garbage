@@ -903,28 +903,6 @@ theorem core_pub {s₁ s₂ : State} (h : s₁.sp = s₂.sp ∧ s₁.gpr .r3 = s
   obtain ⟨psp, p3, p4, p5, p6, pl⟩ := h
   exact ⟨psp, pl, p3, p4, p5, p6⟩
 
-theorem stripConsts_nil (s : State) : stripConsts [] s = s := by
-  simp only [stripConsts, List.length_nil, Nat.sub_zero, List.take_length, State.withRegions_self]
-
-theorem constsOk_nil (s : State) : ConstsOk [] 0 s := by
-  refine ⟨?_, fun c hc => absurd hc List.not_mem_nil, fun t ht => ?_, fun t ht => ?_⟩
-  · simp [constRegs, Abi.constRegions]
-  · simp [constRegs, Abi.constRegions] at ht
-  · simp [constRegs, Abi.constRegions] at ht
-
-/-- The verification, run as `coreR` describes it, from its proof under `abi`. -/
-theorem coreR_nil {core : Prog isa} (h : Verified target core (Proof.Ecdsa.verifyContract I abi 0)) :
-    (∀ s, (coreR I []).pre s → ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I []).post s s') ∧
-      ConstantTime isa (coreR I []).pre (coreR I []).pub core := by
-  obtain ⟨hc, hct, -⟩ := h
-  obtain hp : ∀ s, (coreR I []).pre s → (Proof.Ecdsa.verifyContract I abi 0).pre s := fun s hs => by
-    have := hs.1; rw [stripConsts_nil] at this; exact core_pre this
-  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_⟩
-  · obtain ⟨t, s', he, ha, hq⟩ := hc s (hp s hs)
-    exact ⟨t, s', he, ha, core_post hq⟩
-  · obtain ⟨psp, p3, p4, p5, p6, pl, -⟩ := hpub
-    exact hct _ _ _ _ _ _ (hp _ h₁) (hp _ h₂) (core_pub ⟨psp, p3, p4, p5, p6, pl⟩) e₁ e₂
-
 /-- The same, from its proof under `abi.withConsts` of its tables. -/
 theorem coreR_cons {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
     {core : Prog isa} (h : Verified target core (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0)) :
@@ -982,19 +960,6 @@ theorem inner_pub {K : List (String × List (BitVec 64))} {s₁ s₂ : State} (h
     Spec.Ecdsa.Instance.verifyHashSig, Spec.Ecdsa.scratchWords, PPC64LE.abi, PPC64LE.argRegs] at h
   obtain ⟨psp, pl, p3, p4, p5, p6, p7, p8⟩ := h
   exact ⟨psp, p3, p4, p5, p6, p7, p8, pl, hsy⟩
-
-/-- `hashed` under `abi`. -/
-theorem hashed_verified {wide : Bool} {core : Prog isa}
-    (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcore : Verified target core (Proof.Ecdsa.verifyContract I abi 0)) {hc : Taint.Hint taint.T}
-    (htc : (taint.check (Taint.ofRegs [.r3, .r4, .r5, .r6, .r7, .r8]) (convert I.curve.len wide) hc).isSome = true)
-    (hsat : ∃ s, (innerA (I := I)).pre s) :
-    Verified target (hashed I.curve.len wide core) (innerA (I := I)) := by
-  obtain ⟨hcv, hct⟩ := coreR_nil hcore
-  exact Verified.of_correct (T := target) (k := hashR I []) (k' := innerA (I := I))
-    (hashed_correct I hL h66 hcv) (hashed_ct hL h66 hcv hct htc)
-    ⟨fun s hs => ⟨by rw [stripConsts_nil]; exact inner_ipre hs, constsOk_nil s⟩, fun s s' _ h => inner_post h,
-      fun s₁ s₂ _ _ h => inner_pub h fun _ h => absurd h List.not_mem_nil, hsat⟩
 
 /-- `hashed` under `abi.withConsts` of the verification's tables. -/
 theorem hashed_verified_cons {wide : Bool} {core : Prog isa} {c₀ : String × List (BitVec 64)}
@@ -1102,19 +1067,6 @@ def hashSatState (L : Nat) : State where
   rd := [⟨0x1000, 2 * L + 1⟩, ⟨0x2000, 0⟩, ⟨0x3000, 2 * L⟩]
   wr := [⟨0x8000, 8192⟩]
 
-theorem hashSat (h66 : I.curve.len ≤ 66) : (I.verifyHashContract abi 112).pre (hashSatState I.curve.len) := by
-  sig_pre [Spec.Ecdsa.Instance.verifyHashContract, Spec.Ecdsa.Instance.verifyHashSig, Spec.Ecdsa.scratchWords,
-    PPC64LE.abi, PPC64LE.argRegs, stackBelow, hashSatState]
-  sig_and_intros
-  all_goals first
-    | decide
-    | rfl
-    | (refine Region.disjoint_of_le ?_ ?_ ?_ <;> simp only [BitVec.reduceToNat, BitVec.reduceSub] <;> omega_arith)
-    | (simp only [BitVec.reduceToNat]; omega_using [h66])
-    | (refine Region.disjoint_of_le ?_ ?_ ?_ <;> simp only [BitVec.reduceToNat, BitVec.reduceAdd] <;> omega_arith)
-    | (apply Region.Disjoint.symm; refine Region.disjoint_of_le ?_ ?_ ?_ <;>
-        simp only [BitVec.reduceToNat, BitVec.reduceAdd] <;> omega_arith)
-
 /-- `hPost` does not read the memory on return. -/
 theorem hPost_out : ∀ vs m m₁ m₂ r, vs.length = (I.verifyHashSig.words abi.ptrBits).length →
     Curry.apply (I.verifyHashSig.words abi.ptrBits) (hPost (I := I)) vs m m₁ r →
@@ -1124,20 +1076,6 @@ theorem hPost_out : ∀ vs m m₁ m₂ r, vs.length = (I.verifyHashSig.words abi
     simpa [Spec.Ecdsa.Instance.verifyHashSig, Sig.words, Param.words] using hlen
   match vs, h5 with
   | [_, _, _, _, _], _ => exact h
-
-/-- `vg_ecdsa_<curve>_verify`, from the verification of the `len` bytes. -/
-theorem verifyHash_verified {wide : Bool} {core : Prog isa}
-    (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcore : Verified target core (Proof.Ecdsa.verifyContract I abi 0)) {hc : Taint.Hint taint.T}
-    (htc : (taint.check (Taint.ofRegs [.r3, .r4, .r5, .r6, .r7, .r8]) (convert I.curve.len wide) hc).isSome = true) :
-    Verified target (verifyHash I.curve.len wide core) (I.verifyHashContract abi 112) := by
-  obtain hk : (I.verifyHashSig.words abi.ptrBits).length < 8 := by rw [hashSig_words]; decide
-  obtain hb : 32 < 112 ∧ 112 < 4096 ∧ 112 % 16 = 0 ∧ 80 * Elem.u8.size + 32 ≤ 112 := by decide
-  obtain hsat : ∃ s, (I.verifyHashContract abi 112).pre s := ⟨_, hashSat h66⟩
-  exact Verified.stackScratchL (sig := I.verifyHashSig) (nm := "buf") (e := .u8) (n := 80)
-    (pre := Curry.const (fun _ => True) _) (post := hPost (I := I)) (wa := true) (stack := 0) (bytes := 112)
-    (hashed_verified hL h66 hcore htc ⟨_, narrow_pre (nm := "buf") hk hb pre_local hsat.choose_spec rfl⟩)
-    hk hb pre_local post_local (fun vs m m₁ m₂ r hl _ _ => hPost_out vs m m₁ m₂ r hl) leak_local hsat rfl
 
 /-- `vg_ecdsa_<curve>_verify`, from the verification of the `len` bytes that
 reads the tables `c₀ :: cs`. -/

@@ -493,7 +493,7 @@ structure Seeded (p : Params) (σ s : State) : Prop where
 
 /-- After the numbers are set, from `r`. -/
 structure Fed (p : Params) (σ : State) (r : Nat) (s : State) : Prop where
-  ks : KSamp p σ 0 r s
+  ks : KSamp p σ r s
   sd : Seeded p σ s
   nr : ∀j<3,bytesAt s.mem (pa s (sc (secretSlot j+64))) 1=[BitVec.ofNat 8 (r+j)]
 
@@ -589,19 +589,19 @@ theorem secretCopy_ok {S : Nat} {p : Params} (hF : PFacts p) {s : State} (L : La
   rw [hlo,hb2,hb3,hhi,h1.mem]
 
 theorem secretInit_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : kgPre p S σ) {r : Nat} (hr : r≤p.ℓ+p.k)
-    {s : State} (h : KSamp p σ 0 r s) :
-    WP isa (.block secretInit) s fun t => KSamp p σ 0 r t ∧ Seeded p σ t := by
+    {s : State} (h : KSamp p σ r s) :
+    WP isa (.block secretInit) s fun t => KSamp p σ r t ∧ Seeded p σ t := by
   have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
   have L:=h.k1.kc.lay hF hp
   have cw : inB (kgW p) (sc 2048) 680=true := by layd
   unfold secretInit
   rw [WP.block_append_iff]
   refine WP.mono (MaskThree.zeroMessage_ok L (by decide) cw) fun s1 ⟨P1,z1,k1⟩ => ?_
-  have h1:=h.keep hF hp P1 (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (fun k hk=>by layd) (k1.gpr _ (by decide))
+  have h1:=h.keep hF hp P1 (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (k1.gpr _ (by decide))
   have L1:=L.post P1
   rw [WP.block_append_iff]
   refine WP.mono (MaskThree.padSeed_ok L1 (by decide) cw) fun s2 ⟨P2,m2,k2⟩ => ?_
-  have h2:=h1.keep hF hp P2 (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (fun k hk=>by layd) (k2.gpr _ (by decide))
+  have h2:=h1.keep hF hp P2 (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (k2.gpr _ (by decide))
   have L2:=L1.post P2
   have t2 : bytesAt s2.mem (pa s2 (sc 2113)) 615=tail 2 := by
     rw [m2,sc_add,sc_add,sc_pa P2,← sc_add _ 2113 1,← sc_add _ 2113 70,VG.Proof.MlKem.bytesAt_writeW8 _ _ (by decide) (by decide),
@@ -609,11 +609,11 @@ theorem secretInit_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : 
     decide +kernel
   rw [WP.block_append_iff]
   refine WP.mono (setB_ok L2 (p := sc 1473) (v := 0) (by decide) (by layd) (by decide)) fun s3 ⟨P3,k3,m3⟩ => ?_
-  have h3:=h2.keep hF hp P3 (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (fun k hk=>by layd) (k3.gpr _ (by decide))
+  have h3:=h2.keep hF hp P3 (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (k3.gpr _ (by decide))
   have L3:=L2.post P3
   rw [WP.block_append_iff]
   refine WP.mono (setB_ok L3 (p := sc 1539) (v := 0) (by decide) (by layd) (by decide)) fun s4 ⟨P4,k4,m4⟩ => ?_
-  have h4:=h3.keep hF hp P4 (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (fun k hk=>by layd) (k4.gpr _ (by decide))
+  have h4:=h3.keep hF hp P4 (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (k4.gpr _ (by decide))
   have b1 (m : Mem) (a : Addr) (v : Byte) : bytesAt (m.writeW a v) a 1=[v] := by
     have e := VG.Proof.MlKem.bytesAt_writeW8 m a (i := 0) (len := 1) (by decide) (by decide) v
     rw [BitVec.add_zero] at e
@@ -626,27 +626,27 @@ theorem secretInit_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : 
     · show bytesAt s4.mem (pa s4 (sc 1539)) 1=[0]
       rw [sc_pa P4,m4,b1]; rfl
     · exact (L3.keepBytes P4 (by layd)).trans ((L2.keepBytes P3 (by layd)).trans t2)
-  refine WP.mono (wp_range_flatMap (M := isa) (N := 3) (fun j t => KSamp p σ 0 r t ∧
+  refine WP.mono (wp_range_flatMap (M := isa) (N := 3) (fun j t => KSamp p σ r t ∧
       (∀j<3,bytesAt t.mem (pa t (sc (secretSlot j+65))) (tailLen j)=tail j) ∧
       ∀i<j,bytesAt t.mem (pa t (sc (secretSlot i))) 64=rho'Of p σ) (fun j a hj ⟨ha,ta,ra⟩ => ?_) 3 (Nat.le_refl _) s4
       ⟨h4,t4,fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun t ⟨ht,tt,rt⟩ => ⟨ht,rt,tt⟩
   have La:=ha.k1.kc.lay hF hp
   refine WP.mono (secretCopy_ok hF La hj) fun b ⟨Pb,kb,eb⟩ => ⟨ha.keep hF hp Pb (by unfold k1Chk kcChk; layd)
-    (fun k hk=>by layd) (fun k hk=>by layd) (kb.gpr _ (by decide)),tail_keep La Pb (by unfold tailChk; layd) ta,fun i hi => ?_⟩
+    (fun k hk=>by layd) (kb.gpr _ (by decide)),tail_keep La Pb (by unfold tailChk; layd) ta,fun i hi => ?_⟩
   by_cases e : i=j
   · rw [e,eb]; exact ha.k1.sb
   · exact (La.keepBytes Pb (by layd)).trans (ra i (by omega_using [hi, e]))
 
 theorem secretNumbers_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp : kgPre p S σ) {r : Nat} (hr : r+3≤p.ℓ+p.k)
-    {s : State} (h : KSamp p σ 0 r s) (hs : Seeded p σ s) :
+    {s : State} (h : KSamp p σ r s) (hs : Seeded p σ s) :
     WP isa (.block (secretNumbers r)) s (Fed p σ r) := by
   have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
-  refine WP.mono (wp_range_flatMap (M := isa) (N := 3) (fun j t => KSamp p σ 0 r t ∧ Seeded p σ t ∧
+  refine WP.mono (wp_range_flatMap (M := isa) (N := 3) (fun j t => KSamp p σ r t ∧ Seeded p σ t ∧
       ∀i<j,bytesAt t.mem (pa t (sc (secretSlot i+64))) 1=[BitVec.ofNat 8 (r+i)]) (fun j a hj ⟨ha,sa,na⟩ => ?_) 3 (Nat.le_refl _) s
       ⟨h,hs,fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun t ⟨ht,st,nt⟩ => ⟨ht,st,nt⟩
   have La:=ha.k1.kc.lay hF hp
   refine WP.mono (setB_ok La (p := sc (secretSlot j+64)) (v := r+j) (by layd) (by layd) (show Reg.x26∈keptRegs by decide)) fun b ⟨Pb,kb,mb⟩ =>
-    ⟨ha.keep hF hp Pb (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (fun k hk=>by layd) (kb.gpr _ (by decide)),
+    ⟨ha.keep hF hp Pb (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (kb.gpr _ (by decide)),
       sa.keep La Pb (by unfold tailChk; layd) (by unfold rhoChk; layd),fun i hi => ?_⟩
   by_cases e : i=j
   · have b1 := VG.Proof.MlKem.bytesAt_writeW8 a.mem (pa a (sc (secretSlot j+64))) (i := 0) (len := 1) (by decide) (by decide) (BitVec.ofNat 8 (r+j))
@@ -672,7 +672,7 @@ theorem streams_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hstk : 64 ≤ 
     fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ?_⟩
   · have L:=h.ks.k1.kc.lay hF hp
     refine WP.mono (MaskThree.call_ok L hc sha3 (by omega) b1 b5) fun u ⟨P,h2,h3,_,h24⟩ =>
-      ⟨⟨h.ks.keep hF hp P (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (fun k hk=>by layd) h24,
+      ⟨⟨h.ks.keep hF hp P (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) h24,
         h.sd.keep L P (by unfold tailChk; layd) (by unfold rhoChk; layd),fun j hj => (L.keepBytes P (by layd)).trans (h.nr j hj)⟩,
         fun j hj => ?_⟩
     have e66 : ∀j<3,(seedS (rho'Of p σ) (r+j)).length=66 := fun j hj => by
@@ -696,7 +696,7 @@ def Halves (p : Params) (s : State) (i : Nat) (x : IPoly) : Prop :=
 `RejBoundedPoly` fails within them. -/
 structure Fresh (p : Params) (σ : State) (r b : Nat) (s : State) (i : Nat) (x : IPoly) : Prop where
   buf : Halves p s i x
-  is : PolyIs s.mem (pa s (sP p (r+i))) (toRq x)
+  is : PolyIs s.mem (pa s (sP (r+i))) (toRq x)
   small : Small p.η x
   some : EtaParse.enough p.η (H (seedS (rho'Of p σ) (r+i)) (136*b))=true →
     rejBoundedPoly p.η (136*b) (seedS (rho'Of p σ) (r+i))=some x
@@ -723,14 +723,14 @@ theorem choose3 {α : Type} [Inhabited α] {P : Nat → α → Prop} (h : ∀i<3
 theorem eta24 {p : Params} (hF : PFacts p) : p.η=2∨p.η=4 := by
   rcases hF.eta with h|h; exact Or.inl h.1; exact Or.inr h.1
 
-theorem secretPoly_add (p : Params) (r i : Nat) : oP (p.k*p.ℓ+r)+1024*i=oP (p.k*p.ℓ+(r+i)) := by
+theorem secretPoly_add (r i : Nat) : oP r+1024*i=oP (r+i) := by
   unfold oP; omega_using []
 
 theorem parsed_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hr : r+3≤p.ℓ+p.k) (hb : b=2∨b=4) :
     Piece p S (Streams p · r b) (Parsed p · r b) (callAt secretParse Impl.MlDsa.AArch64.Optimized.EtaParse.code
-      (EtaParse.callArgs (oR4 p) (oP (p.k*p.ℓ+r)) 2736 (b*136/16) p.η)) := by
+      (EtaParse.callArgs (oR4 p) (oP r) 2736 (b*136/16) p.η)) := by
   have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
-  have hc : EtaParse.callChk kgR (kgW p) (oR4 p) (oP (p.k*p.ℓ+r)) 2736=true := by layd
+  have hc : EtaParse.callChk kgR (kgW p) (oR4 p) (oP r) 2736=true := by layd
   have b1 : 1≤b*136/16 := by omega_using [hb]
   have b5 : b*136/16≤42 := by omega_using [hb]
   have e16 : 16*(b*136/16)=136*b := by rcases hb with rfl|rfl <;> rfl
@@ -739,7 +739,7 @@ theorem parsed_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hr : r+3≤p.�
     fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ?_⟩
   · have L:=h.fed.ks.k1.kc.lay hF hp
     refine WP.mono (EtaParse.call_ok L hc secretParse b1 b5 (eta24 hF)) fun u ⟨P,ho,h0,h24⟩ =>
-      ⟨⟨h.fed.ks.keep hF hp P (by unfold k1Chk kcChk; layd) (fun k hk=>by lay) (fun k hk=>Bool.and_eq_true_iff.mpr ⟨by lay,by layd⟩) h24,
+      ⟨⟨h.fed.ks.keep hF hp P (by unfold k1Chk kcChk; layd) (fun k hk=>Bool.and_eq_true_iff.mpr ⟨by lay,by layd⟩) h24,
         h.fed.sd.keep L P (by unfold tailChk; layd) (by unfold rhoChk; layd),fun j hj => (L.keepBytes P (by layd)).trans (h.fed.nr j hj)⟩,
         ?_,?_⟩
     · refine choose3 (α := IPoly) fun i hi => ?_
@@ -764,7 +764,7 @@ theorem parsed_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hr : r+3≤p.�
 /-- The result says whether the polynomials from `r` on are those of the standard. -/
 structure Grouped (p : Params) (σ : State) (r : Nat) (s : State) : Prop where
   fed : Fed p σ r s
-  ex : ∃fresh : Nat → IPoly,(∀i<3,PolyIs s.mem (pa s (sP p (r+i))) (toRq (fresh i)) ∧ Small p.η (fresh i) ∧ Halves p s i (fresh i)) ∧
+  ex : ∃fresh : Nat → IPoly,(∀i<3,PolyIs s.mem (pa s (sP (r+i))) (toRq (fresh i)) ∧ Small p.η (fresh i) ∧ Halves p s i (fresh i)) ∧
     ((s.gpr .x0=1 ∧ ∃B : Bounds,∀i<3,rejBoundedPoly p.η B.rejBounded (seedS (rho'Of p σ) (r+i))=some (fresh i)) ∨
      (s.gpr .x0=0 ∧ ∃i<3,rejBoundedPoly p.η minBounds.rejBounded (seedS (rho'Of p σ) (r+i))=none))
 
@@ -802,9 +802,9 @@ theorem retry_piece {p : Params} (hF : PFacts p) {S r : Nat} (hstk : 64 ≤ S) (
 /-! ## All of them -/
 
 /-- Fewer polynomials. -/
-theorem _root_.VG.Proof.MlDsa.AArch64.KeyGen.KSamp.down {p : Params} {σ s : State} {e r r' : Nat} (h : KSamp p σ e r s) (hr : r'≤r) : KSamp p σ e r' s := by
-  obtain ⟨A,P,hA,hP,hg⟩ := h.ex
-  refine ⟨h.k1,A,P,hA,fun i hi => hP i (Nat.lt_of_lt_of_le hi hr),?_⟩
+theorem _root_.VG.Proof.MlDsa.AArch64.KeyGen.KSamp.down {p : Params} {σ s : State} {r r' : Nat} (h : KSamp p σ r s) (hr : r'≤r) : KSamp p σ r' s := by
+  obtain ⟨A,P,hP,hg⟩ := h.ex
+  refine ⟨h.k1,A,P,fun i hi => hP i (Nat.lt_of_lt_of_le hi hr),?_⟩
   rcases hg with ⟨hv,B,ha,hs⟩|hg
   · exact .inl ⟨hv,B,ha,fun i hi => hs i (Nat.lt_of_lt_of_le hi hr)⟩
   · exact .inr hg
@@ -812,14 +812,13 @@ theorem _root_.VG.Proof.MlDsa.AArch64.KeyGen.KSamp.down {p : Params} {σ s : Sta
 def secretUpdate (r : Nat) (old fresh : Nat → IPoly) (i : Nat) : IPoly := if r≤i then fresh (i-r) else old i
 
 /-- What holds between the groups. -/
-abbrev GI (p : Params) (r : Nat) (σ s : State) : Prop := KSamp p σ 0 r s ∧ Seeded p σ s
+abbrev GI (p : Params) (r : Nat) (σ s : State) : Prop := KSamp p σ r s ∧ Seeded p σ s
 
 /-- The group's polynomials are there, but not in `sk` yet. -/
 structure Joined (p : Params) (σ : State) (r : Nat) (s : State) : Prop where
   k1 : K1 p σ s
   sd : Seeded p σ s
-  ex : ∃ (A : Nat → Poly) (T : Nat → IPoly),(∀e'<0,PolyIs s.mem (pa s (aP e')) (A e')) ∧
-    (∀r'<r+3,PolyIs s.mem (pa s (sP p r')) (toRq (T r')) ∧ Small p.η (T r')) ∧
+  ex : ∃ (A : Nat → Poly) (T : Nat → IPoly),(∀r'<r+3,PolyIs s.mem (pa s (sP r')) (toRq (T r')) ∧ Small p.η (T r')) ∧
     (∀r'<r,bytesAt s.mem (pa s (.x27,128+lenS p*r')) (lenS p)=bitPack (T r') p.η p.η) ∧
     (∀i<3,Halves p s i (T (r+i))) ∧ Good p σ 0 (r+3) A T (s.gpr .x24)
 
@@ -829,10 +828,10 @@ theorem Grouped.and_ok {p : Params} (hF : PFacts p) {S : Nat} {σ : State} (hp :
   have L:=h.fed.ks.k1.kc.lay hF hp
   refine WP.mono (and24_ok s) fun t ⟨ht,hv⟩ => ?_
   have P : PPostB S s t [] := postB_of_keep ht.keep (by decide) (by rw [ht.mem]; exact Frame.refl _ _)
-  obtain ⟨A,old,hA,hS,hG⟩ := h.fed.ks.ex
+  obtain ⟨A,old,hS,hG⟩ := h.fed.ks.ex
   obtain ⟨fresh,hs,ho⟩ := h.ex
   refine ⟨h.fed.ks.k1.step hF hp P (by unfold k1Chk kcChk; layd),h.fed.sd.keep L P (by unfold tailChk; layd) (by unfold rhoChk; layd),
-    A,secretUpdate r old fresh,fun i hi=>L.keepPoly P (by layd) (hA i hi),fun i hi=>?_,fun i hi=>?_,fun i hi=>?_,?_⟩
+    A,secretUpdate r old fresh,fun i hi=>?_,fun i hi=>?_,fun i hi=>?_,?_⟩
   · unfold secretUpdate
     by_cases hir : r≤i
     · rw [ite_eq_left hir]
@@ -879,8 +878,8 @@ theorem packGroup_piece {p : Params} (hF : PFacts p) {S r : Nat} (hr : r+3≤p.�
     fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.k1.kc h₂.k1.kc⟩
   have L:=h.k1.kc.lay hF hp
   refine WP.mono (EtaPack.call_ok L (eta24 hF) hc (secretPack p.η)) fun u ⟨P,h24,hq⟩ => ?_
-  obtain ⟨A,T,hA,hT,hb,hf,hG⟩ := h.ex
-  refine ⟨⟨h.k1.step hF hp P (by unfold k1Chk kcChk; layd),A,T,fun i hi => L.keepPoly P (by lay) (hA i hi),
+  obtain ⟨A,T,hT,hb,hf,hG⟩ := h.ex
+  refine ⟨⟨h.k1.step hF hp P (by unfold k1Chk kcChk; layd),A,T,
     fun i hi => ⟨L.keepPoly P (by layd) (hT i hi).1,(hT i hi).2,?_⟩,by rw [h24]; exact hG⟩,h.sd.keep L P (by unfold tailChk; layd) (by unfold rhoChk; layd)⟩
   by_cases hir : i<r
   · exact (L.keepBytes P (by layd)).trans (hb i hir)
@@ -901,14 +900,14 @@ theorem group_piece {p : Params} (hF : PFacts p) {S r r' : Nat} (hstk : 64 ≤ S
     (Piece.seq ⟨fun σ s hp h => h.and_ok hF hp hr,block_nomem_tr fun i hi _ => by
       simp only [and24,List.mem_singleton] at hi; subst i; rfl⟩ (packGroup_piece hF hr))))
 
-theorem init_piece {p : Params} (hF : PFacts p) {S : Nat} : Piece p S (KSamp p · 0 0) (GI p 0) (.block secretInit) := by
+theorem init_piece {p : Params} (hF : PFacts p) {S : Nat} : Piece p S (KSamp p · 0) (GI p 0) (.block secretInit) := by
   refine ⟨fun σ s hp h => secretInit_ok hF hp (Nat.zero_le _) h,?_⟩
   have hc : ∃h,(taint.check (Taint.ofRegs [.x26]) (.block secretInit) h).isSome=true := ⟨.block [],by with_unfolding_all rfl⟩
   obtain ⟨_,hc⟩ := hc
   exact rel_of (taintRel [.x26] (fun _ _ h=>Two.x26 h) hc) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.k1.kc h₂.k1.kc
 
 theorem secrets_piece (c : Impl.Sha3.AArch64.Callee) {p : Params} (hF : PFacts p) (S : Nat) (hstk : 64 ≤ S) :
-    Piece p S (KSamp p · 0 0) (KSamp p · 0 (p.ℓ+p.k)) (secretsWith c p) := by
+    Piece p S (KSamp p · 0) (KSamp p · (p.ℓ+p.k)) (secretsWith c p) := by
   have hN : 3≤p.ℓ+p.k := by rcases hF.mem with rfl|rfl|rfl <;> decide
   refine (init_piece hF).seq ((Piece.seqR (I := fun g => GI p (min (3*g) (p.ℓ+p.k))) ((p.ℓ+p.k+2)/3) 0 fun g _ hg => ?_).mono
     (fun _ _ _ h => by simpa using h) fun _ _ _ h => ?_)

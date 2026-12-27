@@ -7,7 +7,7 @@ public import VerifiedGarbage.Proof.Rsa.AArch64.PrivVerified
 public import VerifiedGarbage.Impl.Rsa.AArch64
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.TaintBatch
-public import VerifiedGarbage.Proof.Rsa.AArch64.PubChecked
+public import VerifiedGarbage.Proof.Rsa.AArch64.PdChecked
 import Mathlib.Data.List.Basic
 public import VerifiedGarbage.Proof.Rsa.Contract
 public import VerifiedGarbage.Proof.Rsa.AArch64.PrivPrecomputed
@@ -92,68 +92,6 @@ namespace VG.Proof.RsaPkcs1Enc.AArch64.Dec
 
 open VG VG.AArch64 VG.Impl.RsaPkcs1Enc.AArch64.Decrypt
 open VG.Proof.RsaPkcs1Enc.AArch64.Enc (gpr_ce stackArg_ce leak_split bytesAt_length)
-
-/-- Two calls whose public data agree, in the inner frame. -/
-def Entered (S : Nat) (a b : State) : Prop :=
-  ∃ s₁ s₂, (decSpec (S + 1)).pre s₁ ∧ (decSpec (S + 1)).pre s₂ ∧ (decSpec (S + 1)).pub s₁ s₂ ∧
-    a = entered s₁ ∧ b = entered s₂
-
-/-- After the setup. -/
-abbrev CtxReady : Inv := fun L g vv m₀ t => Ctx L g vv m₀ t ∧ Ready L t
-
-theorem setup_ct (S : Nat) : RelCT isa (Entered S) (.block setup) (Two S CtxReady) := by
-  intro a b ta tb a' b' ⟨s₁, s₂, h₁, h₂, hp, ea, eb⟩ e₁ e₂
-  subst ea eb
-  sig_pub [Proof.RsaPkcs1Enc.decryptContract, Proof.RsaPkcs1Enc.decryptSig, AArch64.abi, AArch64.argRegs,
-    _root_.List.range, _root_.List.range.loop, List.append_eq] at hp
-  obtain ⟨hsp, hl, h0, h1, h2, h3, h4, h5, h6, h7, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13,
-    a14⟩ := hp
-  have ht := (RelCT.taint (A := taint) (P := fun x y => x.sp = y.sp) (Taint.ofRegs [])
-    (fun _ _ h => ⟨h, fun _ hr => False.elim (by simp at hr)⟩) (by taint_decide)
-    _ _ _ _ _ _ (by show (entered s₁).sp = (entered s₂).sp; rw [entered_sp (S + 1), entered_sp (S + 1)]; simp only [lay, hsp]) e₁ e₂).1
-  obtain ⟨_, u₁, x₁, y₁⟩ := entry_ok h₁
-  obtain ⟨_, u₂, x₂, y₂⟩ := entry_ok h₂
-  obtain ⟨-, rfl⟩ := Exec.det e₁ x₁
-  obtain ⟨-, rfl⟩ := Exec.det e₂ x₂
-  have e : lay (S + 1) s₂ = lay (S + 1) s₁ := by
-    simp only [lay, h0, h1, h2, h3, h4, h5, h6, h7, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13,
-      a14, hsp]
-  obtain ⟨hn, he⟩ := leak_split hl (by rw [bytesAt_length, bytesAt_length, h4])
-  refine ⟨ht, ⟨lay (S + 1) s₁, s₁.gpr, s₂.gpr, s₁.v, s₂.v, s₁.mem, s₂.mem⟩, lay_ok h₁, rfl, ⟨?_, ?_⟩, y₁, e ▸ y₂⟩
-  · show Spec.Rsa.bytesAt s₁.mem (s₁.gpr .x3) (s₁.gpr .x4).toNat = Spec.Rsa.bytesAt s₂.mem (s₁.gpr .x3) (s₁.gpr .x4).toNat
-    rw [hn, h3, h4]
-  · show Spec.Rsa.bytesAt s₁.mem (s₁.gpr .x5) (s₁.gpr .x6).toNat = Spec.Rsa.bytesAt s₂.mem (s₁.gpr .x5) (s₁.gpr .x6).toNat
-    rw [he, h5, h6]
-
-theorem priv_pub' {L : Lay} {S : Nat} {g₁ g₂ : Reg → BitVec 64} {v₁ v₂ : VReg → BitVec 128} {m₁ m₂ : Mem}
-    (hL : L.Ok) (hk : LeakEq L m₁ m₂) {a b : State} (ha : CtxReady L g₁ v₁ m₁ a) (hb : CtxReady L g₂ v₂ m₂ b) :
-    (privK S).pub (a.callEntry.withRegions (privRd L) (privWr L))
-      (b.callEntry.withRegions (privRd L) (privWr L)) := by
-  have aa := priv_args ha.1 (privRd L) (privWr L)
-  have ab := priv_args hb.1 (privRd L) (privWr L)
-  simp only [privK, State.withRegions_sp, State.callEntry_sp, State.withRegions_mem, State.callEntry_mem,
-    gpr_ce _ _ _ (by decide : Reg.x0 ∉ linkRegs), gpr_ce _ _ _ (by decide : Reg.x1 ∉ linkRegs),
-    gpr_ce _ _ _ (by decide : Reg.x2 ∉ linkRegs), gpr_ce _ _ _ (by decide : Reg.x3 ∉ linkRegs),
-    gpr_ce _ _ _ (by decide : Reg.x4 ∉ linkRegs), gpr_ce _ _ _ (by decide : Reg.x5 ∉ linkRegs),
-    gpr_ce _ _ _ (by decide : Reg.x6 ∉ linkRegs), gpr_ce _ _ _ (by decide : Reg.x7 ∉ linkRegs),
-    ha.2.x0, ha.2.x1, ha.2.x2, ha.2.x3, ha.2.x4, ha.2.x5, ha.2.x6, ha.2.x7, hb.2.x0, hb.2.x1, hb.2.x2, hb.2.x3,
-    hb.2.x4, hb.2.x5, hb.2.x6, hb.2.x7, ha.1.sp, hb.1.sp, true_and]
-  refine ⟨fun i hi => ?_, ?_, ?_⟩
-  · obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11⟩ := ab
-    obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11⟩ := aa
-    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
-    exacts [c0.trans b0.symm, c1.trans b1.symm, c2.trans b2.symm, c3.trans b3.symm, c4.trans b4.symm,
-      c5.trans b5.symm, c6.trans b6.symm, c7.trans b7.symm, c8.trans b8.symm, c9.trans b9.symm,
-      c10.trans b10.symm, c11.trans b11.symm, absurd hi (by omega_using [])]
-  · rw [ha.1.bytes_ro hL (ro_N L), hb.1.bytes_ro hL (ro_N L)]; exact hk.1
-  · rw [ha.1.bytes_ro hL (ro_E L), hb.1.bytes_ro hL (ro_E L)]; exact hk.2
-
-theorem priv_ct (v : PrivImpl) : RelCT isa (Two v.S CtxReady) (.call v.name v.code) (Two v.S Called) :=
-  two_wp (fun e => RelCT.call (n := v.name) v.correct v.ct (privRd e.L) (privWr e.L)
-    fun _ _ ⟨hL, hP, hk, f₁, f₂⟩ =>
-      ⟨priv_pre' hL hP f₁.1 f₁.2, priv_pre' hL hP f₂.1 f₂.2, priv_pub' hL hk f₁ f₂, (covers_priv f₁.1).1,
-        (covers_priv f₁.1).2, (covers_priv f₂.1).1, (covers_priv f₂.1).2⟩)
-    fun _ _ _ _ _ hL hP h => priv_call v hL hP h.1 h.2
 
 /-! ## `D` -/
 
@@ -1001,8 +939,8 @@ section
 /-!
 # RSAES-PKCS1-v1_5 decryption on AArch64: correctness
 
-The frames' pushes, the setup (`entry_ok`), the private-key operation
-(`priv_call`), `D`, `DH`, `KDK`, `CL`, `AM`, the alternative length, the scan
+The frames' pushes, the setup (`entry_ok`), the private-key operation,
+`D`, `DH`, `KDK`, `CL`, `AM`, the alternative length, the scan
 and the output (`dBuild_ok` … `selPart_ok`), and the pops: `dec_ok`, for
 every implementation of SHA-256's compression function and of
 `vg_rsa_private_checked`, against the shared contract (`result_ok`).
@@ -1197,14 +1135,6 @@ theorem decW_ok (v : Compress) {P : Nat} (hP : 16 ≤ P) {s : State} {R₀ X : L
       abiPreserved s s' ∧ (decSpec P).post (s.withRegions R₀ s.wr) s' :=
   WP.framedAlloc (frame_ok h hX hXk).1 (by decide) (frame_ok h hX hXk).2 (decW_body v hP h stage name priv hcall)
 
-/-- `vg_rsa_pkcs1_decrypt` meets the shared contract and the calling convention. -/
-theorem dec_ok (v : Compress) (pv : PrivImpl) {s : State} (h : (decSpec (pv.S + 1)).pre s) :
-    WP isa (code (HH v) pv.name pv.code) s fun s' => abiPreserved s s' ∧ (decSpec (pv.S + 1)).post s s' := by
-  have hS := pv.S15
-  have hL := lay_ok h
-  exact decW_ok v (by omega_using [hS]) (R₀ := s.rd) (X := []) h (List.append_nil _).symm (by simp) setup pv.name pv.code
-    (WP.mono (entry_ok h) fun t ⟨hc, hr⟩ => priv_call pv hL rfl hc hr)
-
 end VG.Proof.RsaPkcs1Enc.AArch64.Dec
 
 end
@@ -1223,49 +1153,6 @@ registration file checks).
 -/
 
 @[expose] public section
-
-namespace VG.Proof.RsaPkcs1Enc.AArch64.Dec
-
-open VG VG.AArch64 VG.Impl.RsaPkcs1Enc.AArch64.Decrypt
-open VG.Proof.Sha256.AArch64 (Compress)
-
-theorem pub_sp {P : Nat} {s₁ s₂ : State} (h : (decSpec P).pub s₁ s₂) : s₁.sp = s₂.sp := by
-  sig_pub [Proof.RsaPkcs1Enc.decryptContract, Proof.RsaPkcs1Enc.decryptSig, AArch64.abi, AArch64.argRegs,
-    _root_.List.range, _root_.List.range.loop, List.append_eq] at h
-  exact h.1
-
-theorem dec_ct (v : Compress) (pv : PrivImpl) :
-    ConstantTime isa (decSpec (pv.S + 1)).pre (decSpec (pv.S + 1)).pub (code (HH v) pv.name pv.code) := by
-  have hS := pv.S15
-  refine RelCT.constantTime (RelCT.framedAlloc (R := fun _ _ => True) (fun _ _ h => pub_sp h.2.2) (by decide)
-    (fun a b h s hs => ?_) ?_)
-  · have h' : (decSpec (pv.S + 1)).pre s := by rcases hs with rfl | rfl <;> [exact h.1; exact h.2.1]
-    have hf := frame_ok (R₀ := s.rd) (X := []) h' (List.append_nil _).symm (by simp)
-    exact ⟨hf.1, hf.2, (decW_body v (by omega_using [hS]) (R₀ := s.rd) (X := []) h' setup pv.name pv.code
-      (WP.mono (entry_ok h') fun t ⟨hc, hr⟩ => priv_call pv (lay_ok h') rfl hc hr)).mono fun _ _ => trivial⟩
-  rw [body_eq]
-  refine ((setup_ct pv.S).seq ((priv_ct pv).seq ((dBuild_ct pv.S).seq ((hashD_ct (v := v) hS).seq
-    ((kdkMac_ct hS).seq ((clLoop_ct hS).seq ((amLoop_ct hS).seq (maskPart_ct.seq (alPart_ct.seq
-      (scanPart_ct.seq selPart_ct)))))))))).mono ?_ fun _ _ _ => trivial
-  rintro _ _ ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩
-  exact ⟨s₁, s₂, h₁, h₂, hp, rfl, rfl⟩
-
-/-- The stack the function uses: the callee's and the frames'. -/
-def decStack (pv : PrivImpl) : Nat := pv.stack + 240
-
-theorem decStack_eq (pv : PrivImpl) : decStack pv = pv.S + 1 + 240 := by rw [decStack, pv.stack_eq]
-
-/-- `vg_rsa_pkcs1_decrypt`, with `v` and `pv`. -/
-theorem dec_verified (v : Compress) (pv : PrivImpl)
-    (hsat : ∃ s, (Proof.RsaPkcs1Enc.decryptContract AArch64.abi (decStack pv)).pre s) :
-    Verified AArch64.target (code (HH v) pv.name pv.code)
-      (Proof.RsaPkcs1Enc.decryptContract AArch64.abi (decStack pv)) := by
-  rw [decStack_eq] at hsat ⊢
-  exact Verified.of_correct (fun _ h => by
-    obtain ⟨t, s', he, hp⟩ := dec_ok v pv h
-    exact ⟨t, s', he, hp⟩) (dec_ct v pv) (Contract.Implies.refl hsat)
-
-end VG.Proof.RsaPkcs1Enc.AArch64.Dec
 
 end
 
@@ -1431,7 +1318,6 @@ theorem PreX.arg (hL : L.Ok) (hx : PreX L m₀) {t : State} (hc : Ctx L g vv m�
     rw [VG.Proof.RsaPkcs1Enc.AArch64.Enc.q_add L.Q L.P d]
     exact Offset.disjoint_base _ (by omega_using [hd]) (by omega_using [hd, hpQ, hn])
 
-
 theorem extra_ok (hL : L.Ok) (hx : PreX L m₀) {t : State} (hc : Ctx L g vv m₀ t) (hr : Ready L t) :
     WP isa (.block extraMoves) t fun u => Ctx L g vv m₀ u ∧ Ready L u ∧
       u.mem.readW (L.Q + BitVec.ofNat 64 96) 64 = L.pre ∧ u.mem.readW (L.Q + BitVec.ofNat 64 104) 64 = L.prl := by
@@ -1497,7 +1383,6 @@ theorem extra_ok (hL : L.Ok) (hx : PreX L m₀) {t : State} (hc : Ctx L g vv m�
       (by omega_using [])) (by decide), Mem.readW_writeW_self64]
   · rw [mu, Mem.readW_writeW_self64]
 
-
 /-- The regions the call of `vg_rsa_private_checked_precomputed` reads. -/
 abbrev privRdP (L : Lay) : List Region :=
   [L.N, L.E, L.INP, L.PP, L.QQ, L.DP, L.DQ, L.QI, ⟨L.pre, L.prl.toNat * 8⟩, ⟨L.Q + BitVec.ofNat 64 0, 112⟩]
@@ -1552,7 +1437,6 @@ theorem privP_pre (hL : L.Ok) {S : Nat} (hP : L.P = S + 1) (hx : PreX L m₀) {t
     hL.bR _ (ro_DP L), hL.bR _ (ro_DQ L), hL.bR _ (ro_QI L), hL.bS, hx.wp,
     hL.kv, trivial, trivial, hL.el1, hL.elk, hL.pl1, hL.plk, hL.ql1, hL.qlk, trivial, trivial, trivial, hL.slk,
     hx.prlv, hx.key⟩
-
 
 theorem covers_privP (hx : PreX L m₀) {t : State} (hc : Ctx L g vv m₀ t) :
     Covers (privRdP L ++ privWr L) (t.rd ++ t.wr) ∧ Covers (privWr L) t.wr := by
@@ -1765,7 +1649,6 @@ theorem stageP_ok (pv : PrivPImpl) {s : State} (hD : (decSpec (pv.S + 1)).pre (s
           (narrowD s).v (narrowD s).mem) :=
   WP.mono (blockP_ok hD hx) fun _ ⟨hc, hr, h96, h104, hX⟩ =>
     privP_call pv ((lay_ok hD).withX (XD s) (stackArg s 15) (stackArg s 16)) rfl hX hc hr h96 h104
-
 
 theorem post_of {P : Nat} {s s' : State} (h : (decSpec P).post (s.withRegions (rdD s) s.wr) s') :
     (Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract AArch64.abi (P + 240)).post s (s'.withRegions s.rd s.wr) := by
@@ -2056,50 +1939,6 @@ internal function the padding functions call, is a `PrivImpl`
 namespace VG.Proof.RsaPkcs1Enc.AArch64
 
 open VG VG.AArch64
-
-/-- `vg_rsa_private_checked` calling `c`, as decryption's callee. -/
-def privOf (c : Proof.Rsa.AArch64.CrtImpl) : PrivImpl where
-  name := Proof.Rsa.AArch64.privName c
-  code := Proof.Rsa.AArch64.privCode c
-  stack := Proof.Rsa.AArch64.stackBytes
-  verified := Proof.Rsa.AArch64.code_verified c
-  pos := by decide
-  depth := by rw [Proof.Rsa.AArch64.privCode_depth]; decide
-  spSafe := Code.all_of_forall (fun _ => rfl) _
-  noDit := Proof.Rsa.AArch64.privCode_noDit c
-
-theorem stackArgs_fifteen (s : State) :
-    List.map (stackArg s) (List.range 15) = [stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3,
-      stackArg s 4, stackArg s 5, stackArg s 6, stackArg s 7, stackArg s 8, stackArg s 9, stackArg s 10,
-      stackArg s 11, stackArg s 12, stackArg s 13, stackArg s 14] := rfl
-
-/-- A state meeting decryption's contract with `privOf c`: a 512-bit modulus,
-one-byte `e`, `d`, primes, exponents and `qInv`, and the stack arguments at
-`0x10000`. -/
-def decSatState : State where
-  gpr r := match r with
-    | .x0 => 0x1000 | .x1 => 64 | .x2 => 0x1800 | .x3 => 0x2000 | .x4 => 64 | .x5 => 0x3000 | .x6 => 1
-    | .x7 => 0x4000 | _ => 0
-  sp := 0x10000
-  mem a := bif Nat.beq a.toNat 0x10070 then 0x20
-    else bif Nat.beq a.toNat 0x10000 then 1 else bif Nat.beq a.toNat 0x10009 then 0x41
-    else bif Nat.beq a.toNat 0x10010 then 64 else bif Nat.beq a.toNat 0x10019 then 0x42
-    else bif Nat.beq a.toNat 0x10020 then 1 else bif Nat.beq a.toNat 0x10029 then 0x43
-    else bif Nat.beq a.toNat 0x10030 then 1 else bif Nat.beq a.toNat 0x10039 then 0x44
-    else bif Nat.beq a.toNat 0x10040 then 1 else bif Nat.beq a.toNat 0x10049 then 0x45
-    else bif Nat.beq a.toNat 0x10050 then 1 else bif Nat.beq a.toNat 0x10059 then 0x46
-    else bif Nat.beq a.toNat 0x10060 then 1 else bif Nat.beq a.toNat 0x1006A then 0x02
-    else bif Nat.beq a.toNat 0x10071 then 0x04 else 0
-  rd := [⟨0x2000, 64⟩, ⟨0x3000, 1⟩, ⟨0x4000, 1⟩, ⟨0x4100, 64⟩, ⟨0x4200, 1⟩, ⟨0x4300, 1⟩, ⟨0x4400, 1⟩,
-    ⟨0x4500, 1⟩, ⟨0x4600, 1⟩, ⟨0x10000, 120⟩]
-  wr := [⟨0x1000, 64⟩, ⟨0x1800, 8⟩, ⟨0x20000, 8448⟩]
-
-theorem dec_sat (c : Proof.Rsa.AArch64.CrtImpl) :
-    ∃ s, (Proof.RsaPkcs1Enc.decryptContract AArch64.abi (Dec.decStack (privOf c))).pre s := by
-  -- A literal stack lets `sig_sat_check` decide the precondition in the kernel.
-  rw [show Dec.decStack (privOf c) = 3488 from rfl]
-  sig_implies_sat [Proof.RsaPkcs1Enc.decryptContract, Proof.RsaPkcs1Enc.decryptSig, AArch64.abi, AArch64.argRegs,
-    stackArgs_fifteen, List.append_eq, Spec.Rsa.lenValid] [decSatState] using decSatState
 
 /-- `vg_rsa_private_checked_precomputed` calling `c`, as
 `vg_rsa_pkcs1_decrypt_precomputed_body`'s callee. -/

@@ -57,7 +57,7 @@ theorem init_scrubbed :
     672 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (initOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 0, 16])
 
 /-- `vg_cmac_triple_des_absorb` as emitted
 (`Impl.CmacTripleDes.Stream.PPC64LE.Fn.absorb`) meets its contract in constant

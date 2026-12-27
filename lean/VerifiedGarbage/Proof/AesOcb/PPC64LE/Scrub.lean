@@ -851,7 +851,7 @@ theorem init_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
     (initOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 16])
 
 /-- A state that meets `vg_aes_ocb_seal`'s contract with the stack its frame record and the copies
 of its arguments take (`framedArgs`). -/

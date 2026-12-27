@@ -77,7 +77,7 @@ vg_mlkem768_encaps:
 	mov DWORD PTR [esp+24], edx
 	mov eax, DWORD PTR [esp+48]
 	mov DWORD PTR [esp], eax
-	mov eax, 32768
+	mov eax, 26624
 	mov DWORD PTR [esp+4], eax
 	call {vg_zeroize_core}
 	mov eax, DWORD PTR [esp+20]
@@ -130,7 +130,7 @@ vg_mlkem768_encaps_h:
 	mov DWORD PTR [esp+28], edx
 	mov eax, DWORD PTR [esp+68]
 	mov DWORD PTR [esp], eax
-	mov eax, 32768
+	mov eax, 26624
 	mov DWORD PTR [esp+4], eax
 	call {vg_zeroize_core}
 	mov eax, DWORD PTR [esp+24]
@@ -180,7 +180,7 @@ vg_mlkem768_keygen_matrix:
 	mov DWORD PTR [esp+20], edx
 	mov eax, DWORD PTR [esp+44]
 	mov DWORD PTR [esp], eax
-	mov eax, 32768
+	mov eax, 26624
 	mov DWORD PTR [esp+4], eax
 	call {vg_zeroize_core}
 	mov eax, DWORD PTR [esp+16]
@@ -229,7 +229,7 @@ vg_mlkem768_decaps_matrix:
 	mov DWORD PTR [esp+20], edx
 	mov eax, DWORD PTR [esp+44]
 	mov DWORD PTR [esp], eax
-	mov eax, 32768
+	mov eax, 26624
 	mov DWORD PTR [esp+4], eax
 	call {vg_zeroize_core}
 	mov eax, DWORD PTR [esp+16]

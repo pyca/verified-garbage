@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueTaint
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueKeep
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.X86_64.Inline
 import VerifiedGarbage.Proof.Framework.X86_64.Call
@@ -2844,7 +2845,7 @@ theorem stepFn_eq (i : Instr) (τ : FT) : (stepFn i).run τ = step τ i := by
           cases bop
           case pxor =>
             have hk : ubKill τ.ub (.xop (.bin .pxor x x')) = τ.ub := by
-              simp only [ubKill, Taint.clobbers, Taint.dstOf]
+              simp only [ubKill, reduceClobbers, reduceDstOf]
               exact List.filter_eq_self.mpr fun _ _ => rfl
             by_cases hxx : x = x'
             · subst hxx

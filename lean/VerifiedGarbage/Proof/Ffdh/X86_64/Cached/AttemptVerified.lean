@@ -235,42 +235,6 @@ private theorem a4 : stackArg attemptState 4 = 1056 := by rw [attempt_arg 4 (by 
 private theorem a5 : stackArg attemptState 5 = 0x100000 := by rw [attempt_arg 5 (by decide)]; decide
 private theorem a6 : stackArg attemptState 6 = 275 := by rw [attempt_arg 6 (by decide)]; decide
 
-private theorem attempt_args : List.map (stackArg attemptState) (List.range 7) =
-    [64, 0x7000, 64, 0x9000, 1056, 0x100000, 275] := by
-  simp only [List.range_succ, List.range_zero, List.nil_append, List.map_cons, List.map_nil, List.cons_append,
-    a0, a1, a2, a3, a4, a5, a6]
-
-private theorem attempt_domain : Spec.Rsa.bytesAt attemptState.mem 0x3000 128 = CachedSat.domain := by
-  rw [show attemptState.mem = CachedSat.withContext attemptBase from rfl, CachedSat.domain_unchanged]
-  apply CachedSat.bytesAt_eq
-  have : ∀ i < 128, attemptBase (0x3000 + BitVec.ofNat 64 i) = CachedSat.domainMem (0x3000 + BitVec.ofNat 64 i) := by
-    decide
-  exact this
-
-private theorem attempt_sat_stack (n : Nat) (hn : n = 0 ∨ n = 8) :
-    (Proof.Ffdh.cachedGenerateKeyContract abi n).pre attemptState := by
-  rcases hn with rfl | rfl
-  all_goals
-    sig_pre [Proof.Ffdh.cachedGenerateKeyContract, Proof.Ffdh.cachedGenerateKeySig, Spec.Ffdh.generateKeySig,
-      Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid, Spec.Ffdh.generationContextAt, abi, argRegs, attempt_args]
-    simp only [a0, a1, a2, a3, a4, a5, a6]
-    repeat' apply And.intro
-    all_goals first
-      | rfl
-      | decide
-      | (apply Region.disjoint_of_sep; decide)
-      | (change Spec.Ffdh.domainValid 64 (Spec.Rsa.bytesAt attemptState.mem 0x3000 128) = true
-         rw [attempt_domain]; exact CachedSat.domain_valid)
-      | (change Spec.Ffdh.generationPrecompute 64 (Spec.Rsa.bytesAt attemptState.mem 0x3000 128) =
-            some (Spec.Rsa.wordsAt attemptState.mem 0x100000 275)
-         rw [attempt_domain]; exact (CachedSat.canonical attemptBase).2)
-
-theorem attempt_sat : ∃ s, (Proof.Ffdh.cachedGenerateKeyContract abi).pre s :=
-  ⟨attemptState, attempt_sat_stack 0 (.inl rfl)⟩
-
-theorem attempt_sat8 : ∃ s, (Proof.Ffdh.cachedGenerateKeyContract abi 8).pre s :=
-  ⟨attemptState, attempt_sat_stack 8 (.inr rfl)⟩
-
 end VG.Proof.Ffdh.X86_64.Cached
 
 end
@@ -345,38 +309,6 @@ def cgContract : Contract isa where
   pre := cgPre
   post := cgPost
   pub := cgPub
-
-theorem stackArgs_seven (s : State) : List.map (stackArg s) (List.range 7) =
-    [stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3, stackArg s 4, stackArg s 5, stackArg s 6] := rfl
-
-theorem cg_pre0 {s : State} (h : (Proof.Ffdh.cachedGenerateKeyContract abi).pre s) : cgPre s := by
-  sig_pre [Proof.Ffdh.cachedGenerateKeyContract, Proof.Ffdh.cachedGenerateKeySig, generateKeySig, abi, argRegs,
-    List.append_eq, pLenValid, domainLenValid, List.range, List.range.loop] at h
-  sig_pre [Proof.Ffdh.cachedGenerateKeyContract, Proof.Ffdh.cachedGenerateKeySig, generateKeySig, abi, argRegs,
-    List.append_eq, pLenValid, domainLenValid, List.range, List.range.loop] at h
-  sig_split h
-  sig_reduce [cgPre, pLenValid, domainLenValid, generationContextAt, List.range, List.range.loop]
-  sig_and_intros
-  sig_close
-  all_goals first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›
-
-theorem cg_post0 {s t : State} (h : cgPost s t) : (Proof.Ffdh.cachedGenerateKeyContract abi).post s t := by
-  sig_post [Proof.Ffdh.cachedGenerateKeyContract, Proof.Ffdh.cachedGenerateKeySig, generateKeySig, abi, argRegs, stackArgs_seven,
-    List.append_eq]
-  sig_reduce [cgPost, cgDom, cgA, cgRand, cgS] at h
-  exact h
-
-theorem cg_pub0 {s₁ s₂ : State} (h : (Proof.Ffdh.cachedGenerateKeyContract abi).pub s₁ s₂) : cgPub s₁ s₂ := by
-  sig_pub [Proof.Ffdh.cachedGenerateKeyContract, Proof.Ffdh.cachedGenerateKeySig, generateKeySig, abi, argRegs, stackArgs_seven,
-    List.append_eq, pLenValid, domainLenValid] at h
-  simp only [List.getD_cons_succ, List.getD_cons_zero] at h
-  exact h
-
-theorem cg_implies : cgContract.Implies (Proof.Ffdh.cachedGenerateKeyContract abi) where
-  pre _ h := cg_pre0 h
-  post _ _ _ h := cg_post0 h
-  pub _ _ _ _ h := cg_pub0 h
-  sat := attempt_sat
 
 end VG.Proof.Ffdh.X86_64.Cached
 
@@ -600,11 +532,6 @@ end
 /-! # FFDH key generation from the context on x86-64: the attempt meets its contract -/
 
 @[expose] public section
-
-/-! # FFDH key generation from the context on x86-64: the attempt
-
-`vg_ffdh_generate_key`'s attempt with the scalar cut at the context's width
-(`metaLoad`) and `g^x mod p` by the context's comb (`comb_ok`). -/
 
 /-! # FFDH key generation from the context on x86-64: the attempt's data
 
@@ -2047,10 +1974,5 @@ theorem attemptCode_sp (v : RoundImpl) :
   have h := attemptCode_safe v
   rw [Code.allInstrs_eq] at h ⊢
   exact List.all_eq_true.mpr fun i hi => ((Bool.and_eq_true _ _).mp (List.all_eq_true.mp h i hi)).2
-
-theorem attemptInline_verified (v : RoundImpl) :
-    Verified target (attemptInline v) (Proof.Ffdh.cachedGenerateKeyContract abi) :=
-  Verified.of_correct (cg_correct v.mont (R2Impl.words v.mont) (attemptInline_mx v) (attemptInline_fp v))
-    (cg_constantTime v.mont (R2Impl.words v.mont)) cg_implies
 
 end VG.Proof.Ffdh.X86_64.Cached

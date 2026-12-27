@@ -311,33 +311,17 @@ theorem step5 {s₀ : State} (hp : Pre s₀) (hd : dN s₀ = 5) {t : Nat} (ht : 
   obtain c : ∀ i < 8, compress 5 (F s₀)[8 * t + i]! = cf 5 (a i) := fun i hi => by
     rw [cv hp hd ht hi, hav]
   obtain lc : ∀ i, cf 5 (a i) < 32 := fun i => cf_lt 5 _
-  obtain co : ∀ {s'}, G s₀ 5 t 0 s' → ∀ i < 8, Coef s' i (a i) := fun h' i hi => by
+  obtain co : ∀ {s' k}, G s₀ 5 t k s' → ∀ i < 8, Coef s' i (a i) := fun h' i hi => by
     rw [← hav]; exact h'.coef hp ht hi
   unfold pack5Body
-  refine ldC_spec hdm 7 _ s _ (co h 7 (by decide)) fun s₁ o₁ v₁ => ?_
-  refine wp_mov fun s₂ o₂ e₂ => wp_ror (by decide) (by decide) fun s₃ o₃ e₃ => ?_
-  obtain bp₃ : (s₃.gpr .ebp).toNat = cf 5 (a 7) * 2 ^ 3 := by
-    have := ror_shl (d := 3) (A := cf 5 (a 7)) (by decide) (by decide) (s₂.gpr .ebp) (by rw [e₂, v₁])
-      (by have := lc 7; omega_using [this])
-    rw [e₃]; exact this
+  refine ldC_spec hdm 6 _ s _ (co h 6 (by decide)) fun s₁ o₁ v₁ => ?_
+  refine wp_mov fun s₂ o₂ e₂ => wp_and fun s₃ o₃ e₃ => ?_
   obtain h₃ := h.of_only ((o₁.trans o₂).trans o₃) (by decide)
-  refine ldC_spec hdm 6 _ s₃ _ (co h₃ 6 (by decide)) fun s₄ o₄ v₄ => ?_
-  refine wp_mov fun s₅ o₅ e₅ => wp_and fun s₆ o₆ e₆ => wp_shr (by decide) (by decide) fun s₇ o₇ e₇ => ?_
-  refine wp_addr fun s₈ o₈ e₈ => ?_
-  obtain h₈ := h₃.of_only ((((o₄.trans o₅).trans o₆).trans o₇).trans o₈) (by decide)
-  obtain bx₈ : (s₈.gpr .ebx).toNat = cf 5 (a 6) % 4 := by
-    rw [o₈.gpr _ (by decide), o₇.gpr _ (by decide), e₆, e₅, show (3 : BitVec 32) = BitVec.ofNat 32 (2 ^ 2 - 1) from rfl,
-      toNat_and_mask _ _ (by decide), v₄]
-  obtain bp₈ : (s₈.gpr .ebp).toNat = cf 5 (a 7) * 8 + cf 5 (a 6) / 4 := by
-    obtain h7 := lc 7
-    obtain ax₆ : s₆.gpr .eax = s₄.gpr .eax := by rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide)]
-    obtain bp₇ : s₇.gpr .ebp = s₃.gpr .ebp := by
-      rw [o₇.gpr _ (by decide), o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide)]
-    rw [e₈, bp₇, e₇, ax₆, BitVec.toNat_add, toNat_shr, bp₃, v₄]
-    omega_using [v₄, h7]
-  refine accSs_spec hdm 0 a 6 _ s₈ _ _ (fun i hi => by rw [Nat.zero_add]; exact co h₈ i (by bdd_omega)) bx₈
+  obtain bx₃ : (s₃.gpr .ebx).toNat = cf 5 (a 6) % 4 := by
+    rw [e₃, e₂, show (3 : BitVec 32) = BitVec.ofNat 32 (2 ^ 2 - 1) from rfl, toNat_and_mask _ _ (by decide), v₁]
+  refine accSs_spec hdm 0 a 6 _ s₃ _ _ (fun i hi => by rw [Nat.zero_add]; exact co h₃ i (by bdd_omega)) bx₃
     (by have := Nat.mod_lt (cf 5 (a 6)) (show 4 > 0 by decide); omega_using []) fun s₉ o₉ v₉ => ?_
-  obtain h₉ := h₈.of_only o₉ (by decide)
+  obtain h₉ := h₃.of_only o₉ (by decide)
   simp only [pk, Nat.mul_zero, Nat.pow_zero, Nat.mul_one, Nat.zero_add, Nat.reduceMul, Nat.reducePow] at v₉
   refine st4_spec hp h₉ (k := 0) (by bdd_omega) v₉ (fun i hi => ?_) fun s₁₀ h₁₀ g₁₀ => ?_
   · have l := lc
@@ -352,12 +336,23 @@ theorem step5 {s₀ : State} (hp : Pre s₀) (hd : dN s₀ = 5) {t : Nat} (ht : 
       exact ofNat8_eq (by omega_using [l 0, l 1, l 2, l 3, l 4, l 5])
     · rw [L, hd, compressEncode5_3 _ ht, c 4 (by decide), c 5 (by decide), c 6 (by decide)]
       exact ofNat8_eq (by omega_using [l 0, l 1, l 2, l 3, l 4, l 5])
-  refine wp_mov fun s₁₁ o₁₁ e₁₁ => ?_
-  refine (h₁₀.of_only o₁₁ (by decide)).st8 hp (k := 0 + 4) (r := .al) (by bdd_omega) ?_ fun s₁₂ h₁₂ _ => ?_
-  · rw [show (Reg8.al).reg = .eax from rfl, e₁₁, g₁₀.gpr _ (by decide), o₉.gpr _ (by decide), setWidth8_eq, bp₈,
+  refine ldC_spec hdm 6 _ s₁₀ _ (co h₁₀ 6 (by decide)) fun s₁₁ o₁₁ v₁₁ => ?_
+  refine wp_shr (by decide) (by decide) fun s₁₂ o₁₂ e₁₂ => wp_mov fun s₁₃ o₁₃ e₁₃ => ?_
+  obtain h₁₃ := h₁₀.of_only ((o₁₁.trans o₁₂).trans o₁₃) (by decide)
+  obtain bx₁₃ : (s₁₃.gpr .ebx).toNat = cf 5 (a 6) / 4 := by rw [e₁₃, e₁₂, toNat_shr, v₁₁]
+  refine ldC_spec hdm 7 _ s₁₃ _ (co h₁₃ 7 (by decide)) fun s₁₄ o₁₄ v₁₄ => ?_
+  refine wp_ror (by decide) (by decide) fun s₁₅ o₁₅ e₁₅ => wp_addr fun s₁₆ o₁₆ e₁₆ => ?_
+  obtain ax₁₆ : (s₁₆.gpr .eax).toNat = cf 5 (a 7) * 8 + cf 5 (a 6) / 4 := by
+    obtain l6 := lc 6; obtain l7 := lc 7
+    obtain r := ror_shl (d := 3) (A := cf 5 (a 7)) (by decide) (by decide) (s₁₄.gpr .eax) v₁₄ (by omega_using [l7])
+    rw [e₁₆, BitVec.toNat_add, e₁₅, r, o₁₅.gpr .ebx (by decide), o₁₄.gpr .ebx (by decide), bx₁₃]
+    omega_using [l6, l7]
+  refine (h₁₃.of_only ((o₁₄.trans o₁₅).trans o₁₆) (by decide)).st8 hp (k := 0 + 4) (r := .al) (by bdd_omega) ?_
+    fun s₁₇ h₁₇ _ => ?_
+  · rw [show (Reg8.al).reg = .eax from rfl, setWidth8_eq, ax₁₆,
       show 5 * t + (0 + 4) = 5 * t + 4 from rfl, L, hd, compressEncode5_4 _ ht, c 6 (by decide), c 7 (by decide)]
     exact ofNat8_eq (by bdd_omega)
-  exact next_spec ht h₁₂
+  exact next_spec ht h₁₇
 
 /-! ## `d` = 11: eleven bytes of eight coefficients -/
 
@@ -378,14 +373,10 @@ theorem step11 {s₀ : State} (hp : Pre s₀) (hd : dN s₀ = 11) {t : Nat} (ht 
   unfold pack11Body
   -- Bytes 0–3.
   refine ldC_spec hdm 2 _ s _ (co h 2 (by decide)) fun s₁ o₁ v₁ => ?_
-  refine wp_mov fun s₂ o₂ e₂ => wp_shr (by decide) (by decide) fun s₃ o₃ e₃ => ?_
   refine wp_mov fun s₄ o₄ e₄ => wp_and fun s₅ o₅ e₅ => ?_
-  obtain h₅ := h.of_only ((((o₁.trans o₂).trans o₃).trans o₄).trans o₅) (by decide)
-  obtain bp₅ : (s₅.gpr .ebp).toNat = cf 11 (a 2) / 1024 := by
-    rw [o₅.gpr _ (by decide), o₄.gpr _ (by decide), e₃, e₂, toNat_shr, v₁]
+  obtain h₅ := h.of_only ((o₁.trans o₄).trans o₅) (by decide)
   obtain bx₅ : (s₅.gpr .ebx).toNat = cf 11 (a 2) % 1024 := by
-    rw [e₅, e₄, o₃.gpr _ (by decide), o₂.gpr _ (by decide),
-      show (1023 : BitVec 32) = BitVec.ofNat 32 (2 ^ 10 - 1) from rfl, toNat_and_mask _ _ (by decide), v₁]
+    rw [e₅, e₄, show (1023 : BitVec 32) = BitVec.ofNat 32 (2 ^ 10 - 1) from rfl, toNat_and_mask _ _ (by decide), v₁]
   refine accSs_spec hdm 0 a 2 _ s₅ _ _ (fun i hi => by rw [Nat.zero_add]; exact co h₅ i (by bdd_omega)) bx₅
     (by have := Nat.mod_lt (cf 11 (a 2)) (show 1024 > 0 by decide); omega_using []) fun s₆ o₆ v₆ => ?_
   obtain h₆ := h₅.of_only o₆ (by decide)
@@ -402,8 +393,6 @@ theorem step11 {s₀ : State} (hp : Pre s₀) (hd : dN s₀ = 11) {t : Nat} (ht 
       exact ofNat8_eq (by omega_using [l 0, l 1, l 2])
     · rw [L, hd, compressEncode11_3 _ ht, c 2 (by decide)]
       exact ofNat8_eq (by omega_using [l 0, l 1, l 2])
-  obtain bp₇ : (s₇.gpr .ebp).toNat = cf 11 (a 2) / 1024 := by
-    rw [g₇.gpr _ (by decide), o₆.gpr _ (by decide), bp₅]
   -- Bytes 4–7.
   refine ldC_spec hdm 5 _ s₇ _ (co h₇ 5 (by decide)) fun s₈ o₈ v₈ => ?_
   refine wp_mov fun s₉ o₉ e₉ => wp_and fun s₁₀ o₁₀ e₁₀ => ?_
@@ -414,15 +403,17 @@ theorem step11 {s₀ : State} (hp : Pre s₀) (hd : dN s₀ = 11) {t : Nat} (ht 
     (by have := Nat.mod_lt (cf 11 (a 5)) (show 512 > 0 by decide); omega_using []) fun s₁₁ o₁₁ v₁₁ => ?_
   simp only [pk, Nat.mul_zero, Nat.pow_zero, Nat.mul_one, Nat.zero_add, Nat.add_zero, Nat.reduceMul,
     Nat.reducePow, Nat.reduceAdd] at v₁₁
-  refine wp_ror (by decide) (by decide) fun s₁₂ o₁₂ e₁₂ => wp_addr fun s₁₃ o₁₃ e₁₃ => ?_
-  obtain h₁₃ := (h₁₀.of_only o₁₁ (by decide)).of_only (o₁₂.trans o₁₃) (by decide)
+  refine wp_ror (by decide) (by decide) fun s₁₂ o₁₂ e₁₂ => ?_
+  obtain h₁₂ := (h₁₀.of_only o₁₁ (by decide)).of_only o₁₂ (by decide)
+  refine ldC_spec hdm 2 _ s₁₂ _ (co h₁₂ 2 (by decide)) fun s₂₄ o₂₄ v₂₄ => ?_
+  refine wp_shr (by decide) (by decide) fun s₂₅ o₂₅ e₂₅ => wp_addr fun s₁₃ o₁₃ e₁₃ => ?_
+  obtain h₁₃ := h₁₂.of_only ((o₂₄.trans o₂₅).trans o₁₃) (by decide)
   obtain bx₁₃ : (s₁₃.gpr .ebx).toNat = (cf 11 (a 5) % 512 * 4194304 + (cf 11 (a 3) + cf 11 (a 4) * 2048)) * 2 +
       cf 11 (a 2) / 1024 := by
     obtain l3 := lc 3; have l4 := lc 4
     obtain hm := Nat.mod_lt (cf 11 (a 5)) (show 512 > 0 by decide)
     obtain r := ror_shl (d := 1) (by decide) (by decide) (s₁₁.gpr .ebx) v₁₁ (by bdd_omega)
-    rw [e₁₃, BitVec.toNat_add, e₁₂, r, o₁₂.gpr .ebp (by decide), o₁₁.gpr .ebp (by decide),
-      o₁₀.gpr .ebp (by decide), o₉.gpr .ebp (by decide), o₈.gpr .ebp (by decide), bp₇]
+    rw [e₁₃, BitVec.toNat_add, o₂₅.gpr .ebx (by decide), o₂₄.gpr .ebx (by decide), e₁₂, r, e₂₅, toNat_shr, v₂₄]
     have := lc 2
     omega_using [r, this]
   refine st4_spec hp h₁₃ (k := 4) (by bdd_omega) bx₁₃ (fun i hi => ?_) fun s₁₄ h₁₄ g₁₄ => ?_
@@ -439,24 +430,21 @@ theorem step11 {s₀ : State} (hp : Pre s₀) (hd : dN s₀ = 11) {t : Nat} (ht 
     · rw [L, hd, compressEncode11_7 _ ht, c 5 (by decide)]
       exact ofNat8_eq (by omega_using [l 2, l 3, l 4, l 5])
   -- Bytes 8–10.
-  refine ldC_spec hdm 5 _ s₁₄ _ (co h₁₄ 5 (by decide)) fun s₁₅ o₁₅ v₁₅ => ?_
-  refine wp_shr (by decide) (by decide) fun s₁₆ o₁₆ e₁₆ => wp_mov fun s₁₇ o₁₇ e₁₇ => ?_
-  obtain h₁₇ := h₁₄.of_only ((o₁₅.trans o₁₆).trans o₁₇) (by decide)
-  obtain bp₁₇ : (s₁₇.gpr .ebp).toNat = cf 11 (a 5) / 512 := by
-    rw [e₁₇, e₁₆, toNat_shr, v₁₅]
-  refine ldC_spec hdm 7 _ s₁₇ _ (co h₁₇ 7 (by decide)) fun s₁₈ o₁₈ v₁₈ => ?_
+  refine ldC_spec hdm 7 _ s₁₄ _ (co h₁₄ 7 (by decide)) fun s₁₈ o₁₈ v₁₈ => ?_
   refine wp_mov fun s₁₉ o₁₉ e₁₉ => ?_
-  obtain h₁₉ := h₁₇.of_only (o₁₈.trans o₁₉) (by decide)
+  obtain h₁₉ := h₁₄.of_only (o₁₈.trans o₁₉) (by decide)
   refine accSs_spec hdm 6 (fun i => a (6 + i)) 1 _ s₁₉ _ _ (fun i hi => co h₁₉ (6 + i) (by bdd_omega))
     (by rw [e₁₉, v₁₈]) (by have := lc 7; omega_using [this]) fun s₂₀ o₂₀ v₂₀ => ?_
   simp only [pk, Nat.mul_zero, Nat.pow_zero, Nat.mul_one, Nat.zero_add, Nat.add_zero, Nat.reducePow] at v₂₀
-  refine wp_ror (by decide) (by decide) fun s₂₁ o₂₁ e₂₁ => wp_addr fun s₂₂ o₂₂ e₂₂ => ?_
-  obtain h₂₂ := (h₁₉.of_only o₂₀ (by decide)).of_only (o₂₁.trans o₂₂) (by decide)
+  refine wp_ror (by decide) (by decide) fun s₂₁ o₂₁ e₂₁ => ?_
+  obtain h₂₁ := (h₁₉.of_only o₂₀ (by decide)).of_only o₂₁ (by decide)
+  refine ldC_spec hdm 5 _ s₂₁ _ (co h₂₁ 5 (by decide)) fun s₂₆ o₂₆ v₂₆ => ?_
+  refine wp_shr (by decide) (by decide) fun s₂₇ o₂₇ e₂₇ => wp_addr fun s₂₂ o₂₂ e₂₂ => ?_
+  obtain h₂₂ := h₂₁.of_only ((o₂₆.trans o₂₇).trans o₂₂) (by decide)
   obtain bx₂₂ : (s₂₂.gpr .ebx).toNat = (cf 11 (a 7) * 2048 + cf 11 (a 6)) * 4 + cf 11 (a 5) / 512 := by
     obtain l6 := lc 6; have l7 := lc 7
     obtain r := ror_shl (d := 2) (by decide) (by decide) (s₂₀.gpr .ebx) v₂₀ (by bdd_omega)
-    rw [e₂₂, BitVec.toNat_add, e₂₁, r, o₂₁.gpr .ebp (by decide), o₂₀.gpr .ebp (by decide),
-      o₁₉.gpr .ebp (by decide), o₁₈.gpr .ebp (by decide), bp₁₇]
+    rw [e₂₂, BitVec.toNat_add, o₂₇.gpr .ebx (by decide), o₂₆.gpr .ebx (by decide), e₂₁, r, e₂₇, toNat_shr, v₂₆]
     have := lc 5
     omega_using [r, this]
   refine st3_spec hp h₂₂ (k := 8) (by bdd_omega) bx₂₂ (fun i hi => ?_) fun s₂₃ h₂₃ _ => next_spec ht h₂₃

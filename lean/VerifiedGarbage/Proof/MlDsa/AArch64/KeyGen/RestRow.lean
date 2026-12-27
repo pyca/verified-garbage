@@ -52,10 +52,11 @@ open VG.Spec.Sha3 (bytesAt stateAt absorb)
 def MatrixPrefixes (p : Params) (σ : State) (n : Nat) (s : State) : Prop :=
   ∀ k < n, bytesAt s.mem (pa s (sc (oSA4 + 34 * k))) 32 = rhoOf p σ
 
-/-- What the rest of the function has done beside the rows: `e` is the number of entries of `Â` sampled, and
-`h` the number of blocks of `pk` absorbed, once the hash has started. -/
+/-- What the rest of the function has done beside the rows: `e` is the number of entries of `Â` sampled, `r` the row
+whose entries are the first of those in `scratch`, and `h` the number of blocks of `pk` absorbed, once the hash has started. -/
 structure Cur where
   e : Nat
+  r : Nat
   h : Option Nat
 
 variable {c : Cur}
@@ -67,12 +68,13 @@ structure KR (p : Params) (c : Cur) (σ : State) (A : Nat → Poly) (S : Nat →
   kc : KC p σ s
   x24 : s.gpr .x24 = R
   he : c.e ≤ p.k * p.ℓ
+  hw : p.ℓ * c.r ≤ c.e ∧ c.e ≤ p.ℓ * c.r + 14
   good : Good p σ c.e (p.ℓ + p.k) A S R
   small : ∀ r < p.ℓ + p.k, Small p.η (S r)
-  aS : ∀ e < c.e, PolyIs s.mem (pa s (aP e)) (A e)
-  s2 : ∀ i < p.k, PolyIs s.mem (pa s (sP p (p.ℓ + i))) (toRq (S (p.ℓ + i)))
-  s1 : ∀ j < p.ℓ, if j < nj then LazyPolyIs s.mem (pa s (sP p j)) (ntt (toRq (S j)))
-    else PolyIs s.mem (pa s (sP p j)) (toRq (S j))
+  aS : ∀ e, p.ℓ * c.r ≤ e → e < c.e → PolyIs s.mem (pa s (wP p c.r e)) (A e)
+  s2 : ∀ i < p.k, PolyIs s.mem (pa s (sP (p.ℓ + i))) (toRq (S (p.ℓ + i)))
+  s1 : ∀ j < p.ℓ, if j < nj then LazyPolyIs s.mem (pa s (sP j)) (ntt (toRq (S j)))
+    else PolyIs s.mem (pa s (sP j)) (toRq (S j))
   pk0 : bytesAt s.mem (pa s (.x25, 0)) 32 = rhoOf p σ
   sk0 : bytesAt s.mem (pa s (.x27, 0)) 32 = rhoOf p σ
   sk1 : bytesAt s.mem (pa s (.x27, 32)) 32 = kOf p σ
@@ -83,12 +85,17 @@ structure KR (p : Params) (c : Cur) (σ : State) (A : Nat → Poly) (S : Nat →
   hs : ∀ d, c.h = some d → 136 * d ≤ 32 + 320 * nr ∧
     stateAt s.mem (pa s (sc (oTr p))) = absorb 136 (bytesAt s.mem (pa s (.x25, 0)) (136 * d))
 
+/-- Where an entry of `Â` in `scratch` is. -/
+theorem wP_at {p : Params} {r e e' : Nat} (hw : e ≤ p.ℓ * r + 14) (h1 : p.ℓ * r ≤ e') (h2 : e' < e) :
+    ∃ q, q < e - p.ℓ * r ∧ q < 14 ∧ wP p r e' = sc (oP (p.ℓ + p.k + 1 + q)) :=
+  ⟨e' - p.ℓ * r, by omega_using [h1, h2], by omega_using [hw, h1, h2], rfl⟩
+
 /-- A piece that writes `ws` keeps what `KR` says. -/
 structure KRChk (p : Params) (c : Cur) (nr : Nat) (ws : List (Ptr × Nat)) : Prop where
   kc : kcChk p ws = true
-  aS : ∀ e < c.e, keepB kgR (kgW p) ws (aP e) 1024 = true
-  s2 : ∀ i < p.k, keepB kgR (kgW p) ws (sP p (p.ℓ + i)) 1024 = true
-  s1 : ∀ j < p.ℓ, keepB kgR (kgW p) ws (sP p j) 1024 = true
+  aS : ∀ e, p.ℓ * c.r ≤ e → e < c.e → keepB kgR (kgW p) ws (wP p c.r e) 1024 = true
+  s2 : ∀ i < p.k, keepB kgR (kgW p) ws (sP (p.ℓ + i)) 1024 = true
+  s1 : ∀ j < p.ℓ, keepB kgR (kgW p) ws (sP j) 1024 = true
   pk0 : keepB kgR (kgW p) ws (.x25, 0) 32 = true
   sk0 : keepB kgR (kgW p) ws (.x27, 0) 32 = true
   sk1 : keepB kgR (kgW p) ws (.x27, 32) 32 = true
@@ -113,7 +120,7 @@ theorem kcChk_append {p : Params} {ws₁ ws₂ : List (Ptr × Nat)} (h₁ : kcCh
 /-- The checks of two pieces of writes, for both. -/
 theorem KRChk.append {p : Params} {nr : Nat} {ws₁ ws₂ : List (Ptr × Nat)} (h₁ : KRChk p c nr ws₁)
     (h₂ : KRChk p c nr ws₂) : KRChk p c nr (ws₁ ++ ws₂) :=
-  ⟨kcChk_append h₁.kc h₂.kc, fun e he => keepB_append (h₁.aS e he) (h₂.aS e he),
+  ⟨kcChk_append h₁.kc h₂.kc, fun e h he => keepB_append (h₁.aS e h he) (h₂.aS e h he),
     fun i hi => keepB_append (h₁.s2 i hi) (h₂.s2 i hi), fun j hj => keepB_append (h₁.s1 j hj) (h₂.s1 j hj),
     keepB_append h₁.pk0 h₂.pk0, keepB_append h₁.sk0 h₂.sk0, keepB_append h₁.sk1 h₂.sk1,
     fun r hr => keepB_append (h₁.packs r hr) (h₂.packs r hr),
@@ -156,13 +163,13 @@ theorem kcChk_one {p : Params} (hF : PFacts p) {r : Reg} {o n : Nat} (hr : r = .
 
 /-- A write to `scratch` outside the saved registers, the copies of `ρ`, the polynomials so far and, once the hash
 has started, its state. -/
-theorem KRChk.x26 {p : Params} (hF : PFacts p) (he : c.e ≤ p.k * p.ℓ) {nr : Nat} (hnr : nr ≤ p.k) {o n : Nat}
+theorem KRChk.x26 {p : Params} (hF : PFacts p) (he : c.e ≤ p.ℓ * c.r + 14) {nr : Nat} (hnr : nr ≤ p.k) {o n : Nat}
     (h1 : o + n ≤ SV ∨ SV + 48 ≤ o)
-    (h2 : o + n ≤ oP 0 ∨ oP (p.k * p.ℓ + p.ℓ + p.k) ≤ o ∨ oP c.e ≤ o ∧ o + n ≤ oP (p.k * p.ℓ)) (h3 : o + n ≤ kgLen p)
+    (h2 : o + n ≤ oP 0 ∨ oP (p.ℓ + p.k) ≤ o ∧ o + n ≤ oP (p.ℓ + p.k + 1) ∨ oP (p.ℓ + p.k + 1 + (c.e - p.ℓ * c.r)) ≤ o) (h3 : o + n ≤ kgLen p)
     (h4 : ∀ k < 3, oSA4 + 34 * k + 32 ≤ o ∨ o + n ≤ oSA4 + 34 * k)
     (h5 : c.h = none ∨ oTr p + 200 ≤ o ∨ o + n ≤ oTr p) :
     KRChk p c nr [((.x26, o), n)] := by
-  have hk := hF.k; have hl := hF.l
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hi := inB_of_x26 h3
   have hs := hF.scr
   have hsk := hF.sk
@@ -179,11 +186,12 @@ theorem KRChk.x26 {p : Params} (hF : PFacts p) (he : c.e ≤ p.k * p.ℓ) {nr : 
     fun h => keepB_one_diff (by decide) (by decide) (by decide) (inB_of_x27 h) hi
   have kc : kcChk p [((.x26, o), n)] = true := by
     exact bx (by rw [hs]; simp only [SV]; omega_using []) (by simp only [SV]; omega_using [h1])
-  refine ⟨kc, fun e he' => bx ?_ ?_, fun i hi' => bx ?_ ?_, fun j hj => bx ?_ ?_, b26 ?_, b27 ?_, b27 ?_,
+  refine ⟨kc, fun e h1' he' => by
+      obtain ⟨q, hq1, hq2, e⟩ := wP_at he h1' he'
+      rw [e]
+      exact bx (by rw [hs]; simp only [oP]; omega_using [hq2, hkl]) (by simp only [oP]; omega_using [h2, hq1]), fun i hi' => bx ?_ ?_, fun j hj => bx ?_ ?_, b26 ?_, b27 ?_, b27 ?_,
     fun r hr' => b27 ?_, fun i hi' => ⟨b26 ?_, b27 ?_⟩, fun k hk' => bx ?_ (h4 k hk'), b26 ?_, fun h => bx ?_ (h5.resolve_left h)⟩
   all_goals try simp only [oP, oT0, oSA4, oTr, oR4]
-  · rw [hs]; omega_using [he, he']
-  · omega_using [h2, he, he']
   · rw [hs]; omega_using [hi']
   · omega_using [h2, hi']
   · rw [hs]; omega_using [hj]
@@ -196,12 +204,12 @@ theorem KRChk.x26 {p : Params} (hF : PFacts p) (he : c.e ≤ p.k * p.ℓ) {nr : 
   · omega_using [hnr, hsk, hi']
   · rw [hs]; omega_using [hk']
   · omega_using [hnr, hpk]
-  · rw [hs]; omega_using []
+  · rw [hs]; omega_using [hkl]
 
 /-- A write to `pk` after the rows so far. -/
-theorem KRChk.x25 {p : Params} (hF : PFacts p) (he : c.e ≤ p.k * p.ℓ) {nr : Nat} (hnr : nr ≤ p.k) {o n : Nat}
+theorem KRChk.x25 {p : Params} (hF : PFacts p) (he : c.e ≤ p.ℓ * c.r + 14) {nr : Nat} (hnr : nr ≤ p.k) {o n : Nat}
     (h1 : 32 + 320 * nr ≤ o) (h2 : o + n ≤ p.pkLen) : KRChk p c nr [((.x25, o), n)] := by
-  have hk := hF.k; have hl := hF.l
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hi := inB_of_x25 h2
   have hs := hF.scr
   have hsk := hF.sk
@@ -214,10 +222,12 @@ theorem KRChk.x25 {p : Params} (hF : PFacts p) (he : c.e ≤ p.k * p.ℓ) {nr : 
     fun h => keepB_one_same (inB_of_x25 h) hi
   have b27 : ∀ {o' l : Nat}, o' + l ≤ p.skLen → keepB kgR (kgW p) [((.x25, o), n)] (.x27, o') l = true :=
     fun h => keepB_one_diff (by decide) (by decide) (by decide) (inB_of_x27 h) hi
-  refine ⟨kcChk_one hF (.inl rfl) hi, fun e he' => bx ?_, fun i hi' => bx ?_, fun j hj => bx ?_, b26 ?_ ?_,
+  refine ⟨kcChk_one hF (.inl rfl) hi, fun e h1' he' => by
+      obtain ⟨q, _, hq2, e⟩ := wP_at he h1' he'
+      rw [e]
+      exact bx (by rw [hs]; simp only [oP]; omega_using [hq2, hkl]), fun i hi' => bx ?_, fun j hj => bx ?_, b26 ?_ ?_,
     b27 ?_, b27 ?_, fun r hr' => b27 ?_, fun i hi' => ⟨b26 ?_ ?_, b27 ?_⟩, fun k hk' => bx ?_, b26 ?_ (.inl ?_), fun _ => bx ?_⟩
   all_goals try simp only [oP, oT0, oSA4, oTr, oR4]
-  · rw [hs]; omega_using [he, he']
   · rw [hs]; omega_using [hi']
   · rw [hs]; omega_using [hj]
   · omega_using [hpk]
@@ -231,13 +241,13 @@ theorem KRChk.x25 {p : Params} (hF : PFacts p) (he : c.e ≤ p.k * p.ℓ) {nr : 
   · rw [hs]; omega_using [hk']
   · omega_using [hnr, hpk]
   · omega_using [h1]
-  · rw [hs]; omega_using []
+  · rw [hs]; omega_using [hkl]
 
 /-- A write to `sk` after `ρ` and `K`, outside the secrets and the rows so far. -/
-theorem KRChk.x27 {p : Params} (hF : PFacts p) (he : c.e ≤ p.k * p.ℓ) {nr : Nat} (hnr : nr ≤ p.k) {o n : Nat}
+theorem KRChk.x27 {p : Params} (hF : PFacts p) (he : c.e ≤ p.ℓ * c.r + 14) {nr : Nat} (hnr : nr ≤ p.k) {o n : Nat}
     (h0 : 64 ≤ o) (hp : o + n ≤ 128 ∨ 128 + lenS p * (p.ℓ + p.k) ≤ o) (hr : o + n ≤ oT0 p ∨ oT0 p + 416 * nr ≤ o)
     (h2 : o + n ≤ p.skLen) : KRChk p c nr [((.x27, o), n)] := by
-  have hk := hF.k; have hl := hF.l
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hi := inB_of_x27 h2
   have hs := hF.scr
   have hsk := hF.sk
@@ -249,10 +259,12 @@ theorem KRChk.x27 {p : Params} (hF : PFacts p) (he : c.e ≤ p.k * p.ℓ) {nr : 
   have b27 : ∀ {o' l : Nat}, o' + l ≤ p.skLen → (o' + l ≤ o ∨ o + n ≤ o') →
       keepB kgR (kgW p) [((.x27, o), n)] (.x27, o') l = true :=
     fun h => keepB_one_same (inB_of_x27 h) hi
-  refine ⟨kcChk_one hF (.inr rfl) hi, fun e he' => bx ?_, fun i hi' => bx ?_, fun j hj => bx ?_, b26 ?_,
+  refine ⟨kcChk_one hF (.inr rfl) hi, fun e h1' he' => by
+      obtain ⟨q, _, hq2, e⟩ := wP_at he h1' he'
+      rw [e]
+      exact bx (by rw [hs]; simp only [oP]; omega_using [hq2, hkl]), fun i hi' => bx ?_, fun j hj => bx ?_, b26 ?_,
     b27 ?_ ?_, b27 ?_ ?_, fun r hr' => b27 ?_ ?_, fun i hi' => ⟨b26 ?_, b27 ?_ ?_⟩, fun k hk' => bx ?_, b26 ?_, fun _ => bx ?_⟩
   all_goals try simp only [oP, oSA4, oTr, oR4]
-  · rw [hs]; omega_using [he, he']
   · rw [hs]; omega_using [hi']
   · rw [hs]; omega_using [hj]
   · omega_using [hpk]
@@ -267,7 +279,7 @@ theorem KRChk.x27 {p : Params} (hF : PFacts p) (he : c.e ≤ p.k * p.ℓ) {nr : 
   · simp only [oT0] at hr ⊢; omega_using [hr, hi']
   · rw [hs]; omega_using [hk']
   · omega_using [hnr, hpk]
-  · rw [hs]; omega_using []
+  · rw [hs]; omega_using [hkl]
 
 theorem MatrixPrefixes.keep {p : Params} {S : Nat} {σ s t : State} {n : Nat}
     (L : Lay S kgR (kgW p) s) (h : MatrixPrefixes p σ n s)
@@ -283,8 +295,8 @@ theorem KR.keepR {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgPr
     (hG : Good p σ c.e (p.ℓ + p.k) A S R') (hc : KRChk p c nr ws) :
     KR p c σ A S R' nj nr s' := by
   have L := h.kc.lay hF hp
-  refine ⟨h.kc.step hF hp hP hc.kc, h24, h.he, hG, h.small,
-    fun e he => L.keepPoly hP (hc.aS e he) (h.aS e he), fun i hi => L.keepPoly hP (hc.s2 i hi) (h.s2 i hi),
+  refine ⟨h.kc.step hF hp hP hc.kc, h24, h.he, h.hw, hG, h.small,
+    fun e h1 he => L.keepPoly hP (hc.aS e h1 he) (h.aS e h1 he), fun i hi => L.keepPoly hP (hc.s2 i hi) (h.s2 i hi),
     fun j hj => ?_, by rw [L.keepBytes hP hc.pk0]; exact h.pk0,
     by rw [L.keepBytes hP hc.sk0]; exact h.sk0, by rw [L.keepBytes hP hc.sk1]; exact h.sk1,
     fun r hr => by rw [L.keepBytes hP (hc.packs r hr)]; exact h.packs r hr,
@@ -311,15 +323,15 @@ theorem KR.keep {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgPre
 
 /-- `KR` without the state of the hash. -/
 theorem KR.drop {p : Params} {σ : State} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {nj nr : Nat} {s : State}
-    (h : KR p c σ A S R nj nr s) : KR p ⟨c.e, none⟩ σ A S R nj nr s :=
-  ⟨h.kc, h.x24, h.he, h.good, h.small, h.aS, h.s2, h.s1, h.pk0, h.sk0, h.sk1, h.packs, h.rows, h.sa, fun _ h => nomatch h⟩
+    (h : KR p c σ A S R nj nr s) : KR p ⟨c.e, c.r, none⟩ σ A S R nj nr s :=
+  ⟨h.kc, h.x24, h.he, h.hw, h.good, h.small, h.aS, h.s2, h.s1, h.pk0, h.sk0, h.sk1, h.packs, h.rows, h.sa, fun _ h => nomatch h⟩
 
 /-- `KR` with the state of the hash. -/
 theorem KR.withH {p : Params} {σ : State} {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {nj nr : Nat} {s : State}
-    {e : Nat} (h : KR p ⟨e, none⟩ σ A S R nj nr s) {d : Nat} (hd : 136 * d ≤ 32 + 320 * nr)
+    {e r : Nat} (h : KR p ⟨e, r, none⟩ σ A S R nj nr s) {d : Nat} (hd : 136 * d ≤ 32 + 320 * nr)
     (hR : stateAt s.mem (pa s (sc (oTr p))) = absorb 136 (bytesAt s.mem (pa s (.x25, 0)) (136 * d))) :
-    KR p ⟨e, some d⟩ σ A S R nj nr s :=
-  ⟨h.kc, h.x24, h.he, h.good, h.small, h.aS, h.s2, h.s1, h.pk0, h.sk0, h.sk1, h.packs, h.rows, h.sa,
+    KR p ⟨e, r, some d⟩ σ A S R nj nr s :=
+  ⟨h.kc, h.x24, h.he, h.hw, h.good, h.small, h.aS, h.s2, h.s1, h.pk0, h.sk0, h.sk1, h.packs, h.rows, h.sa,
     fun _ hd' => by cases hd'; exact ⟨hd, hR⟩⟩
 
 /-! ## `ρ` and `K` to the keys -/
@@ -331,8 +343,8 @@ theorem b27 (o n : Nat) : ∀ w ∈ [(((.x27, o) : Ptr), n)], w.1.1 ∈ keptRegs
   rw [List.mem_singleton] at hw; subst hw; show Reg.x27 ∈ keptRegs; decide
 
 theorem copies_ok {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgPre p S' σ) {s : State}
-    (h : KSamp p σ 0 (p.ℓ + p.k) s) (hr : MatrixPrefixes p σ 3 s) :
-    WP isa (.block copies) s (KRx p ⟨0, none⟩ 0 0 σ) := by
+    (h : KSamp p σ (p.ℓ + p.k) s) (hr : MatrixPrefixes p σ 3 s) :
+    WP isa (.block copies) s (KRx p ⟨0, 0, none⟩ 0 0 σ) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have L := h.k1.kc.lay hF hp
   unfold copies
@@ -348,12 +360,12 @@ theorem copies_ok {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgP
     (by unfold copyPChk; layd)) fun s₃ ⟨hP₃, k₃, hb₃⟩ => ?_
   have hP := PPostB.app (PPostB.app hP₁ hP₂ (b27 _ _)) hP₃ (b27 _ _)
   have h24 : s₃.gpr .x24 = s.gpr .x24 := by rw [k₃.get .x24, k₂.get .x24, k₁.get .x24]
-  obtain ⟨A, S, _, hS, hG⟩ := h.ex
+  obtain ⟨A, S, hS, hG⟩ := h.ex
   have hc : kcChk p ([((.x25, 0), 32)] ++ [((.x27, 0), 32)] ++ [((.x27, 32), 32)]) = true ∧
       (∀ k < 3, keepB kgR (kgW p) ([((.x25, 0), 32)] ++ [((.x27, 0), 32)] ++ [((.x27, 32), 32)])
         (sc (oSA4 + 34 * k)) 32 = true) ∧
       (∀ r < p.ℓ + p.k, keepB kgR (kgW p) ([((.x25, 0), 32)] ++ [((.x27, 0), 32)] ++ [((.x27, 32), 32)])
-        (sP p r) 1024 = true) ∧
+        (sP r) 1024 = true) ∧
       (∀ r < p.ℓ + p.k, keepB kgR (kgW p) ([((.x25, 0), 32)] ++ [((.x27, 0), 32)] ++ [((.x27, 32), 32)])
         (.x27, 128 + lenS p * r) (lenS p) = true) :=
     ⟨by unfold kcChk; layd, fun _ _ => by layd,
@@ -368,8 +380,8 @@ theorem copies_ok {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgP
     rw [rho_eq, ← hHX₁, Proof.MlKem.bytesAt_take _ _ (show 32 ≤ 128 by decide)]
   have e2 : bytesAt s₂.mem (pa s₂ (sc (oHX + 96))) 32 = kOf p σ := by
     rw [kOf_eq, ← hHX₂, Proof.MlKem.bytesAt_slice _ _ (show 96 + 32 ≤ 128 by decide), sc_add]
-  refine ⟨A, S, s.gpr .x24, ⟨h.k1.kc.step hF hp hP hc.1, h24, Nat.zero_le _, hG, fun r hr => (hS r hr).2.1,
-    fun _ h => absurd h (Nat.not_lt_zero _),
+  refine ⟨A, S, s.gpr .x24, ⟨h.k1.kc.step hF hp hP hc.1, h24, Nat.zero_le _, ⟨Nat.le_refl _, Nat.zero_le _⟩, hG, fun r hr => (hS r hr).2.1,
+    fun _ _ h => absurd h (Nat.not_lt_zero _),
     fun i hi => L.keepPoly hP (hc.2.2.1 _ (by omega_using [hi])) (hS (p.ℓ + i) (by omega_using [hi])).1,
     fun j hj => by rw [ifn (Nat.not_lt_zero j)]; exact L.keepPoly hP (hc.2.2.1 j (by omega_using [hj])) (hS j (by omega_using [hj])).1,
     ?_, ?_, ?_, fun r hr => (L.keepBytes hP (hc.2.2.2 r hr)).trans (hS r hr).2.2, fun _ h => absurd h (Nat.not_lt_zero _),
@@ -380,7 +392,7 @@ theorem copies_ok {p : Params} (hF : PFacts p) {S' : Nat} {σ : State} (hp : kgP
   · rw [hP₃.pa (show Reg.x27 ∈ keptRegs by decide), hb₃, e2]
 
 theorem copies_piece {p : Params} (hF : PFacts p) {S : Nat} :
-    Piece p S (fun σ s => KSamp p σ 0 (p.ℓ + p.k) s ∧ MatrixPrefixes p σ 3 s) (KRx p ⟨0, none⟩ 0 0) (.block copies) :=
+    Piece p S (fun σ s => KSamp p σ (p.ℓ + p.k) s ∧ MatrixPrefixes p σ 3 s) (KRx p ⟨0, 0, none⟩ 0 0) (.block copies) :=
   ⟨fun _ _ hp h => copies_ok hF hp h.1 h.2,
     rel_of (Q := Two p S) (taintRel [.x25, .x26, .x27] (fun x y h => h.bases) (by taint_decide))
       fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.1.k1.kc h₂.1.k1.kc⟩
@@ -433,7 +445,7 @@ section
 variable {p : Params} (hF : PFacts p) {i : Nat} (hi : i < p.k)
 include hF hi
 
-theorem pack_chk : Optimized.RowPack.callChk kgR (kgW p) (tP p) (sP p (p.ℓ + i)) (.x25, 32 + 320 * i)
+theorem pack_chk : Optimized.RowPack.callChk kgR (kgW p) (tP p) (sP (p.ℓ + i)) (.x25, 32 + 320 * i)
     (.x27, oT0 p + 416 * i) = true := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k; have hsc := kg_eq p
   have hlen : lenS p = 96 ∨ lenS p = 128 := hF.eta.imp And.right And.right
@@ -443,7 +455,7 @@ end
 
 /-! ## The checks of the writes of a row -/
 
-theorem chk_pack {p : Params} (hF : PFacts p) {c : Cur} (he : c.e ≤ p.k * p.ℓ) {i : Nat} (hi : i < p.k) :
+theorem chk_pack {p : Params} (hF : PFacts p) {c : Cur} (he : c.e ≤ p.ℓ * c.r + 14) {i : Nat} (hi : i < p.k) :
     KRChk p c i [((.x25, 32 + 320 * i), 320), ((.x27, oT0 p + 416 * i), 416)] := by
   have := hF.k; have := hF.l
   exact (KRChk.x25 hF he (Nat.le_of_lt hi) (Nat.le_refl _) (by rw [hF.pk]; omega_using [hi])).append (ws₁ := [_])

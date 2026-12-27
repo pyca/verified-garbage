@@ -49,8 +49,8 @@ section
 variable (p : Params)
 
 /-- The slots of `ŝ₁`, `ŝ₂` and `t̂₀`. -/
-abbrev s1Base : Nat := 5 + 2 * p.k + 2 * p.ℓ
-abbrev s2Base : Nat := 5 + 2 * p.k + 3 * p.ℓ
+abbrev s1Base : Nat := 5 + 2 * p.k + p.ℓ
+abbrev s2Base : Nat := 5 + 2 * p.k + 2 * p.ℓ
 
 /-- `ŝ₁[r]`, `ŝ₂[i]` and `t̂₀[i]` of the function entered in `σ`. -/
 abbrev S1v (σ : State) (r : Nat) : Poly := s1F p (skOf p σ) r

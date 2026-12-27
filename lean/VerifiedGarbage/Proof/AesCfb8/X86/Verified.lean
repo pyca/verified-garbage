@@ -70,15 +70,15 @@ open VG.Proof.CmacAes.X86 (ea_at')
 
 /-- The byte instructions of `encPost`. -/
 def encByte : List Instr :=
-  [.movzx8 .eax (at_ .esi 0), .movzx8 .ecx (at_ .ebp cOff), .alu .xor .eax (.reg .ecx), .store8 (at_ .esi 0) .al]
+  [.movzx8 .eax (at_ .esi 0), .movzx8 .ecx (at_ .edx cOff), .alu .xor .eax (.reg .ecx), .store8 (at_ .esi 0) .al]
 
-theorem encPost_eq : encPost = .mov .ebp (argOp 5) :: (encByte ++ (.mov .ebx (argOp 2) ::
+theorem encPost_eq : encPost = .mov .edx (argOp 5) :: (encByte ++ (.mov .ebx (argOp 2) ::
     (shift ++ Impl.AesCfb8.X86.advance))) := rfl
 
 theorem low_xor (a b : Byte) : (a.setWidth 32 ^^^ b.setWidth 32).setWidth 8 = a ^^^ b := by
   ext i hi; simp
 
-theorem encByte_ok (s : State) {P T : Addr} (hp : addr (s.gpr .esi) 0 = P) (ht : addr (s.gpr .ebp) 2048 = T)
+theorem encByte_ok (s : State) {P T : Addr} (hp : addr (s.gpr .esi) 0 = P) (ht : addr (s.gpr .edx) 2048 = T)
     (rP : InRegions (s.rd ++ s.wr) P 1) (rT : InRegions (s.rd ++ s.wr) T 1) (wP : InRegions s.wr P 1) :
     ∃ s', runBlock isa encByte s = some s' ∧ (s'.gpr .eax).setWidth 8 = s.mem P ^^^ s.mem T ∧
       (∀ r, r ≠ .eax → r ≠ .ecx → s'.gpr r = s.gpr r) ∧
@@ -98,22 +98,30 @@ theorem shift_ok (s : State) {Q : Addr} (hq : (s.gpr .ebx).setWidth 64 = Q) (hfi
     (hr : ∀ d n, d + n ≤ 16 → InRegions (s.rd ++ s.wr) (Q + BitVec.ofNat 64 d) n)
     (hw : ∀ d n, d + n ≤ 16 → InRegions s.wr (Q + BitVec.ofNat 64 d) n) :
     ∃ s', runBlock isa shift s = some s' ∧
-      (∀ r, r ≠ .ecx → r ≠ .edx → r ≠ .edi → r ≠ .ebp → s'.gpr r = s.gpr r) ∧
+      (∀ r, r ≠ .ecx → r ≠ .edx → s'.gpr r = s.gpr r) ∧
       s'.mem = AesCfb8.shiftMem32 s.mem Q ((s.gpr .eax).setWidth 8) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   have a (d : Nat) (hd : d < 16) : addr (s.gpr .ebx) d = Q + BitVec.ofNat 64 d := by
     rw [addr_eq (by omega_using [hfit, hd]), hq]
   obtain a0 : addr (s.gpr .ebx) 0 = Q := by rw [a 0 (by decide)]; simp
   obtain w0 : InRegions s.wr Q 4 := by simpa using hw 0 4 (by decide)
+  obtain s9 : ∀ x y : BitVec 32, ((s.mem.writeW Q x).writeW (Q + BitVec.ofNat 64 4) y).readW
+      (Q + BitVec.ofNat 64 9) 32 = s.mem.readW (Q + BitVec.ofNat 64 9) 32 := fun x y => by
+    rw [Mem.readW_writeW_sep (Offset.sep Q (.inr (by decide)) (by decide) (by decide)) (by decide),
+      Mem.readW_writeW_sep (fun x h₁ h₂ => Offset.sep_base Q (n := 4) (by decide) (by decide) x h₂ h₁) (by decide)]
+  obtain s12 : ∀ x y : BitVec 32, ((s.mem.writeW Q x).writeW (Q + BitVec.ofNat 64 4) y).readW
+      (Q + BitVec.ofNat 64 12) 32 = s.mem.readW (Q + BitVec.ofNat 64 12) 32 := fun x y => by
+    rw [Mem.readW_writeW_sep (Offset.sep Q (.inr (by decide)) (by decide) (by decide)) (by decide),
+      Mem.readW_writeW_sep (fun x h₁ h₂ => Offset.sep_base Q (n := 4) (by decide) (by decide) x h₂ h₁) (by decide)]
   refine ⟨_, by
     simp only [reduceCtorEq, ↓reduceIte, shift, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
       State.load32, State.store32, State.store8, ea_at', Option.map_some, Reg8.reg,
       gpr_setReg, mem_setReg, rd_setReg, wr_setReg, a0, a 1 (by decide), a 4 (by decide), a 5 (by decide),
       a 8 (by decide), a 9 (by decide), a 11 (by decide), a 12 (by decide), a 15 (by decide),
       hr 1 4 (by decide), hr 5 4 (by decide), hr 9 4 (by decide), hr 12 4 (by decide), w0,
-      hw 4 4 (by decide), hw 8 4 (by decide), hw 11 4 (by decide), hw 15 1 (by decide)]
+      hw 4 4 (by decide), hw 8 4 (by decide), hw 11 4 (by decide), hw 15 1 (by decide), s9, s12]
     rfl, ?_⟩
-  refine ⟨fun r h₁ h₂ h₃ h₄ => ?_, rfl, rfl, rfl⟩
-  simp [gpr_setReg, h₁, h₂, h₃, h₄]
+  refine ⟨fun r h₁ h₂ => ?_, rfl, rfl, rfl⟩
+  simp [gpr_setReg, h₁, h₂]
 
 end VG.Proof.AesCfb8.X86
 
@@ -642,12 +650,12 @@ theorem UPre.args_of {m : Mem} (hf : Frame (Big s₀) s₀.mem m) :
 space at the start of the scratch buffer. -/
 theorem UPre.blkPre {s : State}
     (eax : s.gpr .eax = W s₀) (ecx : s.gpr .ecx = arg s₀ 1) (ebx : s.gpr .ebx = Sv32 s₀)
-    (edi : s.gpr .edi = 1) (ebp : s.gpr .ebp = S s₀) (esp : s.gpr .esp = E s₀)
+    (edi : s.gpr .edi = 1) (edx : s.gpr .edx = S s₀) (esp : s.gpr .esp = E s₀)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) :
-    BlkPre s (W s₀) (Sv32 s₀) (S s₀) (R s₀) := by
+    BlkPre s (W s₀) (Sv32 s₀) (S s₀) (R s₀) .edx := by
   obtain hb : below (s.gpr .esp) 24 = stkR s₀ := by rw [esp]; exact hp.below_eq
   have hd := hp.sv
-  refine ⟨eax, by rw [ecx]; exact arg_ofNat s₀ 1, ebx, edi, ebp, hp.rounds, by rw [esp]; exact hp.esp24,
+  refine ⟨eax, by rw [ecx]; exact arg_ofNat s₀ 1, ebx, edi, edx, hp.rounds, by rw [esp]; exact hp.esp24,
     ?_, hp.sch_scr.sub_right (Region.sub_prefix (by decide)), ?_, by rw [hb]; exact hp.b_sch, ?_,
     by rw [hb]; exact hp.b_scr.sub_right (Region.sub_prefix (by decide)), hp.sch_fit, ?_,
     by have := hp.scr_fit; omega_using [this], ?_, ?_⟩
@@ -672,15 +680,15 @@ end
 
 /-- What the code before the call leaves. -/
 structure PreA (s₀ : State) (s : State) (s₁ : State) : Prop where
-  pre : BlkPre s₁ (W s₀) (Sv32 s₀) (S s₀) (R s₀)
+  pre : BlkPre s₁ (W s₀) (Sv32 s₀) (S s₀) (R s₀) .edx
   esi : s₁.gpr .esi = s.gpr .esi
   esp : s₁.gpr .esp = s.gpr .esp
   mem : s₁.mem = copy4Mem s.mem (Sv s₀) ((Iv s₀).setWidth 64)
   rd : s₁.rd = s.rd
   wr : s₁.wr = s.wr
 
-theorem pre_eq : pre = .mov .ebp (argOp 5) :: .mov .ebx (argOp 2) :: (zero4 .ebp cOff ++
-    (xor4 .ebp .ebx .ebp cOff 0 cOff ++ (.mov .eax (argOp 0) :: .mov .ecx (argOp 1) :: .mov .ebx (.reg .ebp) ::
+theorem pre_eq : pre = .mov .edx (argOp 5) :: .mov .ebx (argOp 2) :: (zero4 .edx cOff ++
+    (xor4 .edx .ebx .edx cOff 0 cOff ++ (.mov .eax (argOp 0) :: .mov .ecx (argOp 1) :: .mov .ebx (.reg .edx) ::
       .alu .add .ebx (.imm 2048) :: .mov .edi (.imm 1) :: []))) := rfl
 
 theorem pre_wp {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv s₀ k s) :
@@ -695,12 +703,12 @@ theorem pre_wp {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv s
   refine wp_arg (s₀ := s₀) (by rw [u₁.other _ (by decide), h.esp])
     (by rw [u₁.rd, u₁.wr, hrw]; exact hp.arg_in (by decide)) (by rw [u₁.mem]; exact hargs 2 (by decide))
     fun s₂ u₂ => ?_
-  obtain p₂ : s₂.gpr .ebp = S s₀ := by rw [u₂.other _ (by decide), u₁.gpr]
+  obtain p₂ : s₂.gpr .edx = S s₀ := by rw [u₂.other _ (by decide), u₁.gpr]
   have b₂ : s₂.gpr .ebx = Iv s₀ := u₂.gpr
   obtain w₂ : s₂.wr = [ivR s₀, dataR s₀, scrR s₀] := by rw [u₂.wr, u₁.wr, h.wr, hp.wr]
   refine zero4_ok (by decide) (by rw [p₂]; unfold cOff; omega_using [hsc]) (by rw [p₂, w₂]; exact covSv (by simp))
     fun s₃ g₃ m₃ rd₃ wr₃ => ?_
-  obtain p₃ : s₃.gpr .ebp = S s₀ := by rw [g₃ _ (by decide), p₂]
+  obtain p₃ : s₃.gpr .edx = S s₀ := by rw [g₃ _ (by decide), p₂]
   obtain b₃ : s₃.gpr .ebx = Iv s₀ := by rw [g₃ _ (by decide), b₂]
   obtain rw₃ : s₃.rd ++ s₃.wr = [schR s₀, argsR s₀, ivR s₀, dataR s₀, scrR s₀] := by
     rw [rd₃, wr₃, u₂.rd, u₂.wr, u₁.rd, u₁.wr, h.rd, h.wr, hp.rd, hp.wr]; rfl
@@ -726,15 +734,15 @@ theorem pre_wp {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv s
   obtain keep : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebx → r ≠ .edi → s₉.gpr r = s₄.gpr r :=
     fun r ha hc hb hd => by
       rw [u₉.other _ hd, u₈.other _ hb, u₇.other _ hb, u₆.other _ hc, u₅.other _ ha]
-  obtain g₄' : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebx → r ≠ .ebp → s₄.gpr r = s.gpr r :=
+  obtain g₄' : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebx → r ≠ .edx → s₄.gpr r = s.gpr r :=
     fun r ha hc hb hp' => by
       rw [g₄.gpr _ ha hc, g₃ _ ha, u₂.other _ hb, u₁.other _ hp']
   obtain rd₉ : s₉.rd = s.rd := by rw [u₉.rd, u₈.rd, u₇.rd, u₆.rd, u₅.rd, g₄.rd, rd₃, u₂.rd, u₁.rd]
   obtain wr₉ : s₉.wr = s.wr := by rw [u₉.wr, u₈.wr, u₇.wr, u₆.wr, u₅.wr, g₄.wr, wr₃, u₂.wr, u₁.wr]
   obtain esp₉ : s₉.gpr .esp = E s₀ := by rw [keep _ (by decide) (by decide) (by decide) (by decide), esp₄]
-  obtain ebp₉ : s₉.gpr .ebp = S s₀ := by
+  obtain edx₉ : s₉.gpr .edx = S s₀ := by
     rw [keep _ (by decide) (by decide) (by decide) (by decide), g₄.gpr _ (by decide) (by decide), p₃]
-  refine ⟨hp.blkPre ?_ ?_ ?_ u₉.gpr ebp₉ esp₉ (by rw [rd₉, h.rd]) (by rw [wr₉, h.wr]),
+  refine ⟨hp.blkPre ?_ ?_ ?_ u₉.gpr edx₉ esp₉ (by rw [rd₉, h.rd]) (by rw [wr₉, h.wr]),
     by rw [keep _ (by decide) (by decide) (by decide) (by decide), g₄' _ (by decide) (by decide) (by decide)
       (by decide)],
     by rw [esp₉, h.esp],
@@ -849,8 +857,8 @@ theorem finish_wp {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s
     · exact ⟨scrR s₀, by simp, Region.sub_prefix (by decide)⟩
     · exact ⟨stkR s₀, by simp, fun _ h => h⟩)
   refine WP.mono (advance_wp hp hk
-    (by rw [g₅ _ (by decide) (by decide) (by decide) (by decide), u₄.other _ (by decide), esi₃, a.esi])
-    (by rw [g₅ _ (by decide) (by decide) (by decide) (by decide), u₄.other _ (by decide), esp₃'])
+    (by rw [g₅ _ (by decide) (by decide), u₄.other _ (by decide), esi₃, a.esi])
+    (by rw [g₅ _ (by decide) (by decide), u₄.other _ (by decide), esp₃'])
     (hp.args_of big₅) (by rw [rd₅, wr₅, u₄.rd, u₄.wr, rw₃]))
     fun s₆ ⟨esi₆, esp₆, _, mem₆, rd₆, wr₆, zf₆⟩ => ⟨?_, zf₆⟩
   obtain newByte : s₆.mem (byt s₀ k) = v := by
@@ -890,8 +898,8 @@ theorem AfterCall.byte {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s�
 
 /-- The registers and regions the byte operation needs. -/
 theorem AfterCall.regs {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s s₂ s₃ : State}
-    (h : LInv s₀ k s) (a : AfterCall s₀ k s s₂) (u : Upd s₂ s₃ .ebp (arg s₀ 5)) :
-    addr (s₃.gpr .esi) 0 = byt s₀ k ∧ addr (s₃.gpr .ebp) 2048 = Sv s₀ ∧
+    (h : LInv s₀ k s) (a : AfterCall s₀ k s s₂) (u : Upd s₂ s₃ .edx (arg s₀ 5)) :
+    addr (s₃.gpr .esi) 0 = byt s₀ k ∧ addr (s₃.gpr .edx) 2048 = Sv s₀ ∧
       InRegions (s₃.rd ++ s₃.wr) (byt s₀ k) 1 ∧ InRegions (s₃.rd ++ s₃.wr) (Sv s₀) 1 ∧
       InRegions s₃.wr (byt s₀ k) 1 := by
   obtain rl : s₃.rd ++ s₃.wr = [schR s₀, argsR s₀, ivR s₀, dataR s₀, scrR s₀] := by
@@ -1017,7 +1025,7 @@ def BodyCt (body : Prog isa) : Prop :=
 block at `D`, within the regions the function writes. -/
 structure Mid (s₀ : State) (k : Nat) (D : BitVec 32) (s : State) : Prop where
   lt : k < N s₀
-  pre : BlkPre s (W s₀) D (S s₀) (R s₀)
+  pre : BlkPre s (W s₀) D (S s₀) (R s₀) .edx
   dIn : ∃ r ∈ Big s₀, Region.Sub ⟨D.setWidth 64, 16⟩ r
   esi : s.gpr .esi = D32 s₀ k
   pt : Pt s₀ s
@@ -1033,7 +1041,7 @@ theorem call_after {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
       ∃ t s', Exec isa b.code s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksX86 f).post s s')
     (nosp : NoSp b.code) (stack : stackUse b.code = 0)
     {s₀ : State} (hp : UPre s₀) {k : Nat} {D : BitVec 32} {s : State} (h : Mid s₀ k D s) :
-    WP isa (blkCall b) s (After s₀ k) :=
+    WP isa (blkCall b .edx) s (After s₀ k) :=
   WP.mono (blk_call ok nosp stack h.pre) fun s' hc => by
     have hk := h.lt
     have hb : below (s.gpr .esp) 24 = stkR s₀ := by rw [h.pt.esp]; exact hp.below_eq
@@ -1065,7 +1073,7 @@ theorem body_ct {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} {D
       WP isa (.block pre) s (Mid s₀ k (D s₀ k)))
     {s₀ s₀' : State} (hp : UPre s₀) (hp' : UPre s₀') (hq : (cfb8X86).pub s₀ s₀') (k : Nat) :
     RelCT isa (fun s₁ s₂ => (k < N s₀ ∧ LInv s₀ k s₁) ∧ (k < N s₀' ∧ LInv s₀' k s₂))
-      (.seq (.block pre) (.seq (blkCall b) (.block post))) fun _ _ => True := by
+      (.seq (.block pre) (.seq (blkCall b .edx) (.block post))) fun _ _ => True := by
   obtain ⟨_, hA⟩ := hA
   obtain ⟨_, hB⟩ := hB
   have a := ((RelCT.taint (A := taint)

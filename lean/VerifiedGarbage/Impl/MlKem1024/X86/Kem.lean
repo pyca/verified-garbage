@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.MlKem1024.X86.Compress
 # ML-KEM-1024 on x86 (32-bit): `vg_mlkem1024_keygen`, `_encaps`, `_decaps` and `_check_ek`
 
 The code of ML-KEM-768 (`Impl/MlKem/X86/`) for the parameter set of
-ML-KEM-1024 (`L1024`: `k = 4`, `d_u = 11`, `d_v = 5`, and `scratch` of 49152
+ML-KEM-1024 (`L1024`: `k = 4`, `d_u = 11`, `d_v = 5`, and `scratch` of 36352
 bytes, laid out as `Impl/MlKem/X86/Kem.lean` says), which compresses to 5 and
 11 bits with `vg_mlkem1024_compress_encode` and
 `vg_mlkem1024_decode_decompress` (`Compress.lean`). The key check loops over
@@ -26,7 +26,7 @@ open VG.X86 VG.Impl.MlKem.X86
 /-- ML-KEM-1024. -/
 def L1024 : KemLay where
   p := Spec.MlKem.mlKem1024
-  scratch := 49152
+  scratch := 36352
   kgT := 8192
   kgA := 9216
   kgP := 10240

@@ -280,17 +280,6 @@ theorem ecbTaint_agree (dir : Dir) (s t : State) (_ : (ecbX86_64 dir).pre s) (_ 
   rcases hr with rfl | rfl | rfl | rfl | rfl
   exacts [p1, p2, p3, p4, p5]
 
-theorem ecb_ct (dir : Dir) : ConstantTime isa (ecbX86_64 dir).pre (ecbX86_64 dir).pub (ecb dir) := by
-  cases dir
-  · exact VG.Taint.constantTime (A := taint) ecbTaint (ecbTaint_agree .encrypt) (by taint_decide)
-  · exact VG.Taint.constantTime (A := taint) ecbTaint (ecbTaint_agree .decrypt) (by taint_decide)
-
-theorem ecb_correct (dir : Dir) (s : State) (hs : (ecbX86_64 dir).pre s) :
-    ∃ t s', Exec isa (ecb dir) s t s' ∧ abiPreserved s s' ∧ (ecbX86_64 dir).post s s' := by
-  obtain ⟨t, s', he, hg, hpost⟩ := ecb_wp dir hs
-  refine ⟨t, s', he, abiPreserved_of_exec (c := ecb dir) ?_ he hg, hpost⟩
-  cases dir <;> lit_decide
-
 /-- A state satisfying the precondition (one block). -/
 def ecbSat : State where
   gpr r := match r with
@@ -302,24 +291,6 @@ def ecbSat : State where
   mem _ := 0
   rd := [⟨0x1000, 128⟩]
   wr := [⟨0x3000, 16⟩, ⟨0x4000, 8 * 390⟩]
-
-theorem ecb_verified (dir : Dir) :
-    Verified X86_64.target (ecb dir) (Proof.Sm4.ecbScratchContract X86_64.abi (specDir dir) slots 16) :=
-  Verified.of_correct (ecb_correct dir) (ecb_ct dir) (by
-    cases dir <;>
-    sig_implies [Proof.Sm4.ecbScratchContract, Proof.Sm4.ecbScratchSig, Spec.Sm4.ecbPost, ecbX86_64, specDir,
-      X86_64.abi, X86_64.argRegs, slots, savedSlot, tableEnd, tableSlot] [ecbSat] using ecbSat)
-
-/-- ECB in the direction `dir`, with its working space on the stack. -/
-theorem ecb_framed (dir : Dir) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3144 .rcx (ecb dir))
-      (Spec.Sm4.ecbContract X86_64.abi (specDir dir) 3160) :=
-  X86_64.Verified.stackScratch (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
-    (n := 390) (post := Spec.Sm4.ecbPost (specDir dir) X86_64.abi.ptrBits) (wa := true) (stack := 16)
-    (bytes := 3144) (ecb_verified dir) (by decide) (by decide) (by decide)
-    (Code.all_of_spTest (by cases dir <;> lit_decide)) (by cases dir <;> lit_decide)
-    (Proof.Sm4.ecbPostOut_local _ _)
-    (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 private theorem ecbShared_correct (dir : Dir) (s : State) (hs : (ecbX86_64 dir).pre s) :
     ∃ t s', Exec isa (ecbShared dir) s t s' ∧ abiPreserved s s' ∧ (ecbX86_64 dir).post s s' := by

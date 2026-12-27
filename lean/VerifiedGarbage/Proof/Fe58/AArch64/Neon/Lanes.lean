@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Curve448.AArch64.Neon.Lanes
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-!
 # The AdvSIMD operations of the P-521 kernel, in the model of the 58-bit code
@@ -117,19 +118,19 @@ theorem ex_and (m : M) (d n k : Nat) :
 theorem ex_ushr (m : M) (d n : Nat) {sh : Nat} (hs : 1 ≤ sh ∧ sh ≤ 64) :
     ∃ z, ex b (vo (.shift .ushr .d2 (V d) (V n) sh)) m = some (m.setV (V d) z) ∧
       ∀ e < 2, (vdword z e).toNat = lv m n e / 2 ^ sh :=
-  ex_d2 (by simp only [VOp.eval, VShiftOp.ok, hs.1, hs.2, decide_true, Bool.and_self, ite_true]; rfl)
+  ex_d2 (by simp only [reduceVOpEval, VShiftOp.ok, hs.1, hs.2, decide_true, Bool.and_self, ite_true]; rfl)
     fun e _ => by simp only [VShiftOp.eval, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, M.st]
 
 theorem ex_shl (m : M) (d n : Nat) {sh : Nat} (hs : sh < 64) :
     ∃ z, ex b (vo (.shift .shl .d2 (V d) (V n) sh)) m = some (m.setV (V d) z) ∧
       ∀ e < 2, (vdword z e).toNat = lv m n e * 2 ^ sh % 2 ^ 64 :=
-  ex_d2 (by simp only [VOp.eval, VShiftOp.ok, hs, decide_true, ite_true]; rfl)
+  ex_d2 (by simp only [reduceVOpEval, VShiftOp.ok, hs, decide_true, ite_true]; rfl)
     fun e _ => by simp only [VShiftOp.eval, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, M.st]
 
 theorem ex_usra (m : M) (d n : Nat) {sh : Nat} (hs : 1 ≤ sh ∧ sh ≤ 64) :
     ∃ z, ex b (vo (.shift .usra .d2 (V d) (V n) sh)) m = some (m.setV (V d) z) ∧
       ∀ e < 2, (vdword z e).toNat = (lv m d e + lv m n e / 2 ^ sh) % 2 ^ 64 :=
-  ex_d2 (by simp only [VOp.eval, VShiftOp.ok, hs.1, hs.2, decide_true, Bool.and_self, ite_true]; rfl)
+  ex_d2 (by simp only [reduceVOpEval, VShiftOp.ok, hs.1, hs.2, decide_true, Bool.and_self, ite_true]; rfl)
     fun e _ => by simp only [VShiftOp.eval, BitVec.toNat_add, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, M.st]
 
 theorem ex_add (m : M) (d n k : Nat) :
@@ -145,7 +146,7 @@ theorem ex_sub (m : M) (d n k : Nat) :
 theorem ex_shl4 (m : M) (d n : Nat) {sh : Nat} (hs : sh < 32) :
     ∃ z, ex b (vo (.shift .shl .s4 (V d) (V n) sh)) m = some (m.setV (V d) z) ∧
       ∀ j < 4, (vword z j).toNat = wv m n j * 2 ^ sh % 2 ^ 32 :=
-  ⟨_, by simp only [vo, ex_vop, VOp.eval, VShiftOp.ok, VArr.esize, hs, decide_true, ite_true]; rfl, fun j hj => by
+  ⟨_, by simp only [vo, ex_vop, reduceVOpEval, VShiftOp.ok, VArr.esize, hs, decide_true, ite_true]; rfl, fun j hj => by
     rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by omega_using [hj]) with rfl | rfl | rfl | rfl <;>
       simp only [VArr.map2, vword_ofVWords_0, vword_ofVWords_1, vword_ofVWords_2, vword_ofVWords_3, VShiftOp.eval, M.st,
         BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]⟩

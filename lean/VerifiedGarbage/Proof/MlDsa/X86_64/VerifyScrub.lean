@@ -21,6 +21,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.PreparedKey.Prepare
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlotsG
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubVclear
 public import VerifiedGarbage.Proof.MlDsa.X86_64.PreparedKey.ExternalMu
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Verified
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Sign
@@ -317,7 +318,7 @@ theorem verifyEntry_scrubbed (hp : p ∈ Verify.params)
       (vlevel v V).level 40 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyEntry e n (vlevel v V) (primsWith v.code V.callee) p .encoded)
       (Spec.MlDsa.verifyContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 264) 32 := by
-  refine goVerifiedScrubbedSlottedR (sig := Spec.MlDsa.verifySig p) (stack := 40) (bytes := 200) (j := 11) (vlevel v V)
+  refine goVerifiedScrubbedSlottedRCall (sig := Spec.MlDsa.verifySig p) (stack := 40) (bytes := 200) (j := 11) (vlevel v V)
     (verifyR_entry v V hp n) (entry_slotted _ p n .encoded)
     (Proof.MlDsa.X86_64.Message.verifyEntry_spSafe (verifyR_spSafe v V hp) .encoded)
     hs (by show 4 ≤ 6; decide) rfl
@@ -357,7 +358,7 @@ theorem matrixVerifyEntry_scrubbed (hp : p ∈ Verify.params)
       (vlevel v V).level 40 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyEntry e n (vlevel v V) (primsWith v.code V.callee) p .matrix)
       (Spec.MlDsa.matrixVerifyContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 264) 32 := by
-  refine goVerifiedScrubbedSlottedR (sig := Spec.MlDsa.matrixVerifySig p) (stack := 40) (bytes := 200) (j := 11) (vlevel v V)
+  refine goVerifiedScrubbedSlottedRCall (sig := Spec.MlDsa.matrixVerifySig p) (stack := 40) (bytes := 200) (j := 11) (vlevel v V)
     (verifyR_matrixEntry v V hp n) (entry_slotted _ p n .matrix)
     (Proof.MlDsa.X86_64.Message.verifyEntry_spSafe (verifyR_spSafe v V hp) .matrix)
     hs (by show 4 ≤ 6; decide) rfl
@@ -399,7 +400,7 @@ theorem verifyMessage_scrubbed (hp : p ∈ Message.params)
     (hs : calleeSide (messageR v V n p .encoded) (vlevel v V).level 240 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage e n (vlevel v V) (primsWith v.code V.callee) p .encoded)
       (Spec.MlDsa.verifyMessageCachedContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 400) 32 := by
-  refine goVerifiedScrubbedSlottedG (sig := Spec.MlDsa.verifyMessageCachedSig p) (stack := 240) (bytes := 136) (vlevel v V)
+  refine goVerifiedScrubbedSlottedGCall (sig := Spec.MlDsa.verifyMessageCachedSig p) (stack := 240) (bytes := 136) (vlevel v V)
     (verifyR_message v V hp) (message_slotted _ p n .encoded)
     (messageR_spSafe v V hp n .encoded)
     hs (by show 6 ≤ 8; decide) 
@@ -443,7 +444,7 @@ theorem matrixVerifyMessage_scrubbed (hp : p ∈ Message.params)
     (hs : calleeSide (messageR v V n p .matrix) (vlevel v V).level 240 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage e n (vlevel v V) (primsWith v.code V.callee) p .matrix)
       (Spec.MlDsa.matrixVerifyMessageContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 400) 32 := by
-  refine goVerifiedScrubbedSlottedG (sig := Spec.MlDsa.matrixVerifyMessageSig p) (stack := 240) (bytes := 136) (vlevel v V)
+  refine goVerifiedScrubbedSlottedGCall (sig := Spec.MlDsa.matrixVerifyMessageSig p) (stack := 240) (bytes := 136) (vlevel v V)
     (verifyR_messageMatrix v V hp) (message_slotted _ p n .matrix)
     (messageR_spSafe v V hp n .matrix)
     hs (by show 6 ≤ 8; decide) 
@@ -486,12 +487,12 @@ theorem matrixVerifyMessage_scrubbed (hp : p ∈ Message.params)
 
 theorem entry_spSafe (hp : p ∈ Verify.params) (key : KeyForm) :
     (Impl.MlDsa.X86_64.Fn.verifyEntry e n (vlevel v V) (primsWith v.code V.callee) p key).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (forwardAt_spSafe ((entry_slotted _ p n key).all (fun _ => rfl)
+  goFramed_spSafe <| scrubKsCall_spSafe (forwardAt_spSafe ((entry_slotted _ p n key).all (fun _ => rfl)
     (Proof.MlDsa.X86_64.Message.verifyEntry_spSafe (verifyR_spSafe v V hp) key)))
 
 theorem message_spSafe (hp : p ∈ Verify.params) (key : KeyForm) :
     (Impl.MlDsa.X86_64.Fn.verifyMessage e n (vlevel v V) (primsWith v.code V.callee) p key).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((message_slotted _ p n key).all (fun _ => rfl)
+  goFramed_spSafe <| scrubKsCall_spSafe (forwardS_spSafeG ((message_slotted _ p n key).all (fun _ => rfl)
     (messageR_spSafe v V hp n key)))
 
 end

@@ -95,7 +95,7 @@ theorem initEntry_eq : (entry 3 (keep 0 nO ++ keep 1 nlO ++ keep 2 ctxO) : Prog 
 structure IEnt (p : BitVec 32 × (Nat → BitVec 32)) (s₀ s : State) : Prop where
   pre : initPre s₀
   pub : pubOf 4 s₀ = p
-  ebp : s.gpr .ebp = p.2 3
+  esi : s.gpr .esi = p.2 3
   esp : s.gpr .esp = p.1
   sK : slotv s.mem (p.2 3) nO = p.2 0
   sL : slotv s.mem (p.2 3) nlO = p.2 1
@@ -215,7 +215,7 @@ theorem InitPure.cw' {p : BitVec 32 × (Nat → BitVec 32)} (h : InitPure p) {a 
 
 /-- The arguments of `vg_aes_expand_key_scratch`. -/
 abbrev iArgs : List Instr :=
-  [.mov .eax (slot nO), .mov .ecx (slot nlO), .mov .edx (slot ctxO), .alu .add .ebp (imm scrO)]
+  [.mov .eax (slot nO), .mov .ecx (slot nlO), .mov .edx (slot ctxO), .alu .add .esi (imm scrO)]
 
 /-- After `iArgs`: the call of `vg_aes_expand_key_scratch`. -/
 structure IArg (p : BitVec 32 × (Nat → BitVec 32)) (s₀ s : State) : Prop where
@@ -241,8 +241,8 @@ theorem init_perm {p : BitVec 32 × (Nat → BitVec 32)} {s₀ : State} (hpre : 
     pubOf_arg hpub (i := 2) (by decide), pubOf_arg hpub (i := 3) (by decide), and_self]
 
 theorem iArgs_pc (p : BitVec 32 × (Nat → BitVec 32)) : Pc (IEnt p) (.block iArgs) (IArg p) := by
-  refine Pc.taint [.ebp] (fun s₀ s h => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; rw [h₁.ebp, h₂.ebp]) (by taint_decide)
+  refine Pc.taint [.esi] (fun s₀ s h => ?_) (fun _ _ s₁ s₂ h₁ h₂ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; rw [h₁.esi, h₂.esi]) (by taint_decide)
   obtain hc := initPure_of h.pre h.pub
   obtain ⟨hrd, hwr⟩ := init_perm h.pre h.pub
   obtain wW : Covers [⟨w64 (p.2 3), 2560⟩] s.wr := by rw [h.wr, hwr]; exact covers_of_mem (by simp)
@@ -257,9 +257,9 @@ theorem iArgs_pc (p : BitVec 32 × (Nat → BitVec 32)) : Pc (IEnt p) (.block iA
   simp only [slotv_eq] at sK sL sC
   obtain eS := w64_add (x := p.2 3) (k := 512) (by have := hc.fw; omega_arith)
   obtain bsub : Region.Sub (below p.1 20) (below p.1 24) := VG.X86.below_sub (by decide) hc.sp
-  refine WP.of_runBlock ⟨_, by grun [h.ebp, aW, rIn, sK, sL, sC], ?_⟩
+  refine WP.of_runBlock ⟨_, by grun [h.esi, aW, rIn, sK, sL, sC], ?_⟩
   refine ⟨h.pre, h.pub, ⟨by gregs [sK], by gregs [sL]; exact (ofNat_toNat32 _).symm, by gregs [sC],
-    by gregs [h.ebp], hc.len, by gregs [h.esp]; have := hc.sp; omega_arith,
+    by gregs [h.esi], hc.len, by gregs [h.esp]; have := hc.sp; omega_arith,
     hc.kc.sub_right (Region.sub_prefix (by decide)), by rw [eS]; exact hc.kw.sub_right (Lay.wSub (by decide)),
     by rw [eS]; exact (hc.cw.sub_left (Region.sub_prefix (by decide))).sub_right (Lay.wSub (by decide)),
     by gregs [h.esp]; exact hc.k_k.sub_left bsub,
@@ -281,13 +281,13 @@ theorem iArgs_pc (p : BitVec 32 × (Nat → BitVec 32)) : Pc (IEnt p) (.block iA
 
 /-- After the key schedule: `0` into bytes 240–255 of the key context. -/
 abbrev mid1 : List Instr :=
-  [.alu .sub .ebp (imm scrO), .mov .edx (slot ctxO), .mov .eax (imm 0), .store (at_ .edx 240) .eax,
+  [.alu .sub .esi (imm scrO), .mov .edx (slot ctxO), .mov .eax (imm 0), .store (at_ .edx 240) .eax,
     .store (at_ .edx 244) .eax, .store (at_ .edx 248) .eax, .store (at_ .edx 252) .eax]
 
 /-- The arguments of `vg_aes_encrypt_blocks` for `L_*`. -/
 abbrev mid2 : List Instr :=
   [.mov .eax (.reg .edx), .mov .ecx (slot nlO), .shift .shr .ecx 2, .alu .add .ecx (imm 6),
-    .alu .add .edx (imm 240), .mov .ebx (imm 1), .alu .add .ebp (imm scrO)]
+    .alu .add .edx (imm 240), .mov .ebx (imm 1), .alu .add .esi (imm scrO)]
 
 /-- After `mid1 ++ mid2`: the call of `vg_aes_encrypt_blocks` on the block at byte 240. -/
 structure IMid (p : BitVec 32 × (Nat → BitVec 32)) (s₀ s : State) : Prop where
@@ -316,7 +316,7 @@ theorem iMid_ok {p : BitVec 32 × (Nat → BitVec 32)} {s₀ s₁ s : State} (h 
   have hsp := hc.sp
   obtain eS := w64_add (x := p.2 3) (k := 512) (by omega_arith)
   obtain eH := w64_add (x := p.2 2) (k := 240) (by omega_arith)
-  obtain bp : s.gpr .ebp = p.2 3 + BitVec.ofNat 32 512 := by rw [g.saved .ebp (by decide), h.call.ebp]
+  obtain bp : s.gpr .esi = p.2 3 + BitVec.ofNat 32 512 := by rw [g.saved .esi (by decide), h.call.esi]
   obtain sp : s.gpr .esp = p.1 := by rw [g.saved .esp (by decide), h.esp]
   obtain hb0 : p.2 3 + BitVec.ofNat 32 512 - BitVec.ofNat 32 512 = p.2 3 := BitVec.add_sub_cancel _ _
   obtain bsub : Region.Sub (below p.1 20) (below p.1 24) := VG.X86.below_sub (by decide) hsp
@@ -346,8 +346,8 @@ theorem iMid_ok {p : BitVec 32 × (Nat → BitVec 32)} {s₀ s₁ s : State} (h 
     fun ho => in_off wC ho (by decide)
   -- `mid1`.
   obtain ⟨t, run₁, m₁, bp₁, dx₁, g₁, rd₁, wr₁⟩ : ∃ t, runBlock isa mid1 s = some t ∧
-      t.mem = Proof.Cmac.zero4 s.mem (w64 (p.2 2) + BitVec.ofNat 64 240) ∧ t.gpr .ebp = p.2 3 ∧
-      t.gpr .edx = p.2 2 ∧ (∀ r, r ≠ .eax → r ≠ .edx → r ≠ .ebp → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr :=
+      t.mem = Proof.Cmac.zero4 s.mem (w64 (p.2 2) + BitVec.ofNat 64 240) ∧ t.gpr .esi = p.2 3 ∧
+      t.gpr .edx = p.2 2 ∧ (∀ r, r ≠ .eax → r ≠ .edx → r ≠ .esi → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr :=
     ⟨_, by grun [bp, hb0, aW, rIn, sC, aC, cIn], by gmems []; exact zero4_fold _ _ _, by gregs [bp, hb0],
       by gregs [sC], fun r h₁ h₂ h₃ => by gregs [h₁, h₂, h₃], by gmems [], by gmems []⟩
   obtain f₁ : Frame [⟨w64 (p.2 2) + BitVec.ofNat 64 240, 16⟩] s.mem t.mem := by
@@ -365,8 +365,8 @@ theorem iMid_ok {p : BitVec 32 × (Nat → BitVec 32)} {s₀ s₁ s : State} (h 
   obtain ⟨u, run₂, m₂, ax₂, cx₂, dx₂, bx₂, bp₂, g₂, rd₂, wr₂⟩ : ∃ u, runBlock isa mid2 t = some u ∧
       u.mem = t.mem ∧ u.gpr .eax = p.2 2 ∧ u.gpr .ecx = BitVec.ofNat 32 ((p.2 1).toNat / 4 + 6) ∧
       u.gpr .edx = p.2 2 + BitVec.ofNat 32 240 ∧ u.gpr .ebx = BitVec.ofNat 32 1 ∧
-      u.gpr .ebp = p.2 3 + BitVec.ofNat 32 512 ∧
-      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .ebx → r ≠ .ebp → u.gpr r = t.gpr r) ∧ u.rd = t.rd ∧
+      u.gpr .esi = p.2 3 + BitVec.ofNat 32 512 ∧
+      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .ebx → r ≠ .esi → u.gpr r = t.gpr r) ∧ u.rd = t.rd ∧
       u.wr = t.wr :=
     ⟨_, by grun [bp₁, aW, rIn₁, sL₁, dx₁], by gmems [], by gregs [dx₁], by gregs [sL₁, hsh], by gregs [dx₁],
       by gregs [], by gregs [bp₁], fun r h₁ h₂ h₃ h₄ h₅ => by gregs [h₁, h₂, h₃, h₄, h₅], by gmems [], by gmems []⟩
@@ -427,17 +427,17 @@ theorem iMid_ok {p : BitVec 32 × (Nat → BitVec 32)} {s₀ s₁ s : State} (h 
     · simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_cons_self .., Offset.sub_base _ (by decide)⟩
 
-/-- The first two instructions of `mid1`: `ebp` back to `W`, the key context
+/-- The first two instructions of `mid1`: `esi` back to `W`, the key context
 into `edx`. -/
 theorem mid0_ok {p : BitVec 32 × (Nat → BitVec 32)} {s₀ s₁ s : State} (h : IArg p s₀ s₁)
     (g : KeyPost s₁ (p.2 0) (p.2 2) (p.2 3 + BitVec.ofNat 32 512) (p.2 1).toNat s) :
-    WP isa (.block [.alu .sub .ebp (imm scrO), .mov .edx (slot ctxO)]) s
-      fun t => t.gpr .ebp = p.2 3 ∧ t.gpr .edx = p.2 2 := by
+    WP isa (.block [.alu .sub .esi (imm scrO), .mov .edx (slot ctxO)]) s
+      fun t => t.gpr .esi = p.2 3 ∧ t.gpr .edx = p.2 2 := by
   obtain hc := initPure_of h.pre h.pub
   obtain ⟨-, hwr⟩ := init_perm h.pre h.pub
   have hfw := hc.fw
   obtain eS := w64_add (x := p.2 3) (k := 512) (by omega_arith)
-  obtain bp : s.gpr .ebp = p.2 3 + BitVec.ofNat 32 512 := by rw [g.saved .ebp (by decide), h.call.ebp]
+  obtain bp : s.gpr .esi = p.2 3 + BitVec.ofNat 32 512 := by rw [g.saved .esi (by decide), h.call.esi]
   obtain hb0 : p.2 3 + BitVec.ofNat 32 512 - BitVec.ofNat 32 512 = p.2 3 := BitVec.add_sub_cancel _ _
   obtain bsub : Region.Sub (below p.1 20) (below p.1 24) := VG.X86.below_sub (by decide) hc.sp
   have gf := g.frame
@@ -460,15 +460,15 @@ theorem iMid_pc (p : BitVec 32 × (Nat → BitVec 32)) :
     Pc (fun s₀ s' => ∃ s, IArg p s₀ s ∧ KeyPost s (p.2 0) (p.2 2) (p.2 3 + BitVec.ofNat 32 512) (p.2 1).toNat s')
       (.block (mid1 ++ mid2)) (IMid p) := by
   refine ⟨fun s₀ s ⟨s₁, h, g⟩ => iMid_ok h g, ?_⟩
-  rw [show mid1 ++ mid2 = [.alu .sub .ebp (imm scrO), .mov .edx (slot ctxO)] ++
+  rw [show mid1 ++ mid2 = [.alu .sub .esi (imm scrO), .mov .edx (slot ctxO)] ++
     ([.mov .eax (imm 0), .store (at_ .edx 240) .eax, .store (at_ .edx 244) .eax, .store (at_ .edx 248) .eax,
       .store (at_ .edx 252) .eax] ++ mid2) from rfl]
-  refine RelCT.block_append (CT.seq (J := fun s => s.gpr .ebp = p.2 3 ∧ s.gpr .edx = p.2 2)
-    (CT.taint [.ebp] (fun s₁ s₂ ⟨_, _, h₁, g₁⟩ ⟨_, _, h₂, g₂⟩ r hr => by
+  refine RelCT.block_append (CT.seq (J := fun s => s.gpr .esi = p.2 3 ∧ s.gpr .edx = p.2 2)
+    (CT.taint [.esi] (fun s₁ s₂ ⟨_, _, h₁, g₁⟩ ⟨_, _, h₂, g₂⟩ r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      rw [g₁.saved .ebp (by decide), g₂.saved .ebp (by decide), h₁.call.ebp, h₂.call.ebp]) (by taint_decide))
+      rw [g₁.saved .esi (by decide), g₂.saved .esi (by decide), h₁.call.esi, h₂.call.esi]) (by taint_decide))
     (fun s ⟨_, _, h, g⟩ => mid0_ok h g)
-    (CT.taint [.ebp, .edx] (fun s₁ s₂ h₁ h₂ r hr => by
+    (CT.taint [.esi, .edx] (fun s₁ s₂ h₁ h₂ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [h₁.1, h₂.1]
@@ -476,7 +476,7 @@ theorem iMid_pc (p : BitVec 32 × (Nat → BitVec 32)) :
 
 theorem init_eq (v : BlocksImpl) : init (callees v) = .seq (entry 3 (keep 0 nO ++ keep 1 nlO ++ keep 2 ctxO))
     (.seq (.block iArgs) (.seq (keyFrame (callees v)) (.seq (.block (mid1 ++ mid2))
-      (.seq (blocksFrame (callees v).enc) (.block (([.alu .sub .ebp (imm scrO)] : List Instr) ++ restore)))))) := rfl
+      (.seq (blocksFrame (callees v).enc) (.block (([.alu .sub .esi (imm scrO)] : List Instr) ++ restore)))))) := rfl
 
 theorem init_pc (v : BlocksImpl) (p : BitVec 32 × (Nat → BitVec 32)) :
     Pc (fun (s₀ : State) s => initPre s₀ ∧ pubOf 4 s₀ = p ∧ s = s₀) (init (callees v))
@@ -489,9 +489,9 @@ theorem init_pc (v : BlocksImpl) (p : BitVec 32 × (Nat → BitVec 32)) :
   refine Pc.seq (Pc.of (I := fun s => BCall s (p.2 2) (p.2 2 + BitVec.ofNat 32 240) (p.2 3 + BitVec.ofNat 32 512)
     ((p.2 1).toNat / 4 + 6) 1 ∧ s.gpr .esp = p.1) (fun s h => blk_call v.encOk v.encNosp v.encStack h.1)
     (blk_ct v.encOk v.encCt fun s h => h) _ fun _ _ h => ⟨h.call, h.esp⟩) ?_
-  refine Pc.taint [.ebp] (fun s₀ s' ⟨s, hm, g⟩ => ?_) (fun _ _ s₁ s₂ ⟨_, h₁, g₁⟩ ⟨_, h₂, g₂⟩ r hr => by
+  refine Pc.taint [.esi] (fun s₀ s' ⟨s, hm, g⟩ => ?_) (fun _ _ s₁ s₂ ⟨_, h₁, g₁⟩ ⟨_, h₂, g₂⟩ r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      rw [g₁.saved .ebp (by decide), g₂.saved .ebp (by decide), h₁.call.ebp, h₂.call.ebp]) (by taint_decide)
+      rw [g₁.saved .esi (by decide), g₂.saved .esi (by decide), h₁.call.esi, h₂.call.esi]) (by taint_decide)
   obtain hc := initPure_of hm.pre hm.pub
   obtain ⟨-, hwr⟩ := init_perm hm.pre hm.pub
   have hfw := hc.fw
@@ -499,7 +499,7 @@ theorem init_pc (v : BlocksImpl) (p : BitVec 32 × (Nat → BitVec 32)) :
   have hsp := hc.sp
   obtain eS := w64_add (x := p.2 3) (k := 512) (by omega_arith)
   obtain eH := w64_add (x := p.2 2) (k := 240) (by omega_arith)
-  obtain bp : s'.gpr .ebp = p.2 3 + BitVec.ofNat 32 512 := by rw [g.saved .ebp (by decide), hm.call.ebp]
+  obtain bp : s'.gpr .esi = p.2 3 + BitVec.ofNat 32 512 := by rw [g.saved .esi (by decide), hm.call.esi]
   obtain hb0 : p.2 3 + BitVec.ofNat 32 512 - BitVec.ofNat 32 512 = p.2 3 := BitVec.add_sub_cancel _ _
   have gf := g.frame
   rw [hm.esp, eH, eS] at gf

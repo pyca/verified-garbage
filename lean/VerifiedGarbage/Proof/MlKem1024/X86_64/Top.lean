@@ -175,16 +175,6 @@ namespace VG.Proof.MlKem1024.X86_64
 open VG VG.X86_64 VG.Impl.MlKem.X86_64 VG.Impl.MlKem1024.X86_64
 open VG.Proof.MlKem.X86_64
 
-/-- `CalleeOk` from its proofs and the checks of every instruction, which
-the kernel evaluates at once, building the code once. -/
-theorem calleeOk_of {k : Contract isa} {c : Prog isa}
-    (ok : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
-    (ct : ConstantTime isa k.pre k.pub c)
-    (h : (c.allInstrs (fun i => !Taint.clobbers i .rsp) && c.depth == 0 && ctlOk c &&
-      c.allInstrs (fun i => !isa.writesSp i)) = true) : CalleeOk k c := by
-  simp only [Bool.and_eq_true, beq_iff_eq] at h
-  exact ⟨ok, ct, nosp_of h.1.1.1, h.1.1.2, h.1.2, Code.all_of_allInstrs h.2⟩
-
 /-- `calleeOk_of`, from the tests of every instruction in one walk of the
 code, with one match for each instruction
 (`Proof/Framework/X86_64/InstrBits.lean`). -/
@@ -302,14 +292,6 @@ theorem ekt16Wf1024 : EkF16.EkT16Wf (narrowK kem1024w scr16) where
   hcT := ⟨_, by taint_decide⟩
   ij := by decide +kernel
 
-theorem ce1024_ctl : ctlOk compressEncode1024 = true := by decide +kernel
-
-theorem dd1024_ctl : ctlOk decodeDecompress1024 = true := by decide +kernel
-
-theorem ce1024_sp : compressEncode1024.all (fun i => !isa.writesSp i) = true := Code.all_of_spTest (by decide +kernel)
-
-theorem dd1024_sp : decodeDecompress1024.all (fun i => !isa.writesSp i) = true := Code.all_of_spTest (by decide +kernel)
-
 /-- States satisfying the shared contracts' preconditions. -/
 def keyGen1024Sat : State where
   gpr r := match r with
@@ -320,7 +302,7 @@ def keyGen1024Sat : State where
   of := none
   mem _ := 0
   rd := [⟨0x1000, 64⟩]
-  wr := [⟨0x2000, 1568⟩, ⟨0x3000, 3168⟩, ⟨0x10000, 49152⟩]
+  wr := [⟨0x2000, 1568⟩, ⟨0x3000, 3168⟩, ⟨0x10000, 36352⟩]
 
 def decaps1024Sat : State where
   gpr r := match r with
@@ -331,7 +313,7 @@ def decaps1024Sat : State where
   of := none
   mem _ := 0
   rd := [⟨0x1000, 3168⟩, ⟨0x2000, 1568⟩]
-  wr := [⟨0x3000, 32⟩, ⟨0x10000, 49152⟩]
+  wr := [⟨0x3000, 32⟩, ⟨0x10000, 36352⟩]
 
 /-! The control flow and the stack pointer of the functions with 16-bit
 polynomials, for any 16-bit sampler `c`: `Top` proves the functions, and
@@ -434,11 +416,11 @@ theorem encapsHImp1024 : (encapsK kem1024).Implies (Proof.MlKem.Scrubbed.encapsH
         obtain ⟨hsp, hb, hdi, hsi, hdx, hcx, h8, h9⟩ := h
         exact ⟨hdi, hsi, hdx, hcx, h8, h9, hsp, map_toNat_inj hb⟩
       sat := by
-        refine ⟨encapsHSat 1568 1568 49152, ?_⟩
+        refine ⟨encapsHSat 1568 1568 36352, ?_⟩
         sig_pre [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, encapsK, X86_64.abi, VG.X86_64.argRegs, kem1024, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem1024]
         sig_and_intros
         all_goals first
-          | exact encapsHSat_h (ekLen := 1568) (ctLen := 1568) (scr := 49152) (by decide)
+          | exact encapsHSat_h (ekLen := 1568) (ctLen := 1568) (scr := 36352) (by decide)
           | rfl
           | decide
           | exact Region.disjoint_of_sep (by decide) }
@@ -463,7 +445,7 @@ theorem encapsImp1024 : (encK kem1024).Implies (Proof.MlKem.Scrubbed.encaps1024B
         obtain ⟨hsp, hb, hdi, hsi, hdx, hcx, h8⟩ := h
         exact ⟨hdi, hsi, hdx, hcx, h8, hsp, map_toNat_inj hb⟩
       sat := by sig_implies_sat [Proof.MlKem.Scrubbed.encaps1024BodyContract, Spec.MlKem1024.encapsSig, encK, X86_64.abi, VG.X86_64.argRegs, kem1024, Kem.ekLen, Kem.dkLen, Kem.ctLen, Params.ekLen, Params.dkLen, Params.ctLen, mlKem1024] [encapsSat]
-        using encapsSat 1568 1568 49152 }
+        using encapsSat 1568 1568 36352 }
 
 theorem encaps1024_verified (v : Sample4Impl) :
     Verified X86_64.target (encaps1024 v.callee) (Proof.MlKem.Scrubbed.encaps1024BodyContract X86_64.abi 32) :=

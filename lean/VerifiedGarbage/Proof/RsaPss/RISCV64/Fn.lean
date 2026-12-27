@@ -552,21 +552,6 @@ theorem signG_wp (s : State) (h : Pre s) :
 
 end
 
-/-- The code, from an entry state meeting the contract. -/
-theorem code_correct {vs : List MVar} {gs : List MVar} (hok : OK vs gs) (s : State)
-    (h : (signSpec (tables vs) (MdHashTable.RISCV64.tables gs)).pre s) :
-    ∃ t s', Exec isa (sign (fnsOf vs) (MdHashTable.RISCV64.fns3 gs)) s t s' ∧ abiPreserved s s' ∧
-      (signSpec (tables vs) (MdHashTable.RISCV64.tables gs)).post s s' := by
-  obtain ⟨Hs, Gs, hH, hG, key⟩ := signG_wp hok spec_tabS preS_of s h
-  obtain ⟨t, s', he, habi, hr⟩ := key
-  refine ⟨t, s', he, habi, ?_⟩
-  have e : stackBytes false = 3471 + 1 := rfl
-  unfold signSpec
-  rw [e]
-  sig_post [Spec.RsaPss.signMdTableContract, Spec.RsaPss.signMdTableSig, Spec.MdHashTable.param,
-    Abi.withTables, abi, argRegs, stackArgs_sixteen, List.append_eq]
-  exact ⟨_, _, hH, hG, hr⟩
-
 /-! ## Constant time -/
 
 section
@@ -624,11 +609,6 @@ theorem code_constantTimeG :
       ⟨P₂, ⟨p, hk P₂⟩, fun n hn => (hsy n (vt_names hv hw n hn)).symm⟩⟩ e₁ e₂
 
 end
-
-theorem code_constantTime {vs : List MVar} {gs : List MVar} (hok : OK vs gs) :
-    ConstantTime isa (signSpec (tables vs) (MdHashTable.RISCV64.tables gs)).pre
-      (signSpec (tables vs) (MdHashTable.RISCV64.tables gs)).pub (sign (fnsOf vs) (MdHashTable.RISCV64.fns3 gs)) :=
-  code_constantTimeG hok spec_tabS preS_of pubS_of
 
 end VG.Proof.RsaPss.RISCV64.Sg
 
@@ -881,83 +861,6 @@ def signArgs (dl : Nat) : Nat → BitVec 64
   | 0 => 0x4300 | 1 => 1 | 2 => 0x4400 | 3 => 1 | 4 => 0x4500 | 5 => 1 | 6 => 0x4600 | 7 => 1
   | 8 => 0x4100 | 9 => BitVec.ofNat 64 dl | 10 => 0x4700 | 11 => 0 | 12 => 0x20000 | 13 => 2080
   | 14 => 0x300000 | _ => 0x300100
-
-theorem signSat_args (dl : Nat) : ∀ j < 16, (stackArgAddr (signSatBase dl) j).toNat + 8 ≤ 0x300000 :=
-  fun j hj => by
-    have c0 : (65536 : Addr).toNat = 65536 := rfl
-    simp only [stackArgAddr, signSatBase, BitVec.toNat_add, BitVec.toNat_ofNat]
-    omega
-
-/-- Signing's precondition, from the facts of a state. -/
-theorem sign_pre_of {tsH tsG : List FnTable} {dl : Nat} (hdl : dl ≤ 64) {s : State}
-    (hg : s.gpr = (signSatBase dl).gpr) (hsp : s.sp = 0x10000) (ha : ∀ j < 16, stackArg s j = signArgs dl j)
-    (hrd : s.rd = (signSatBase dl).rd) (hwr : s.wr = (signSatBase dl).wr)
-    (hH : ∃ T ∈ tsH, Abi.tableHeld 64 s.mem 0x300000 (FnTable.words isa s T))
-    (hG : ∃ T ∈ tsG, Abi.tableHeld 64 s.mem 0x300100 (FnTable.words isa s T))
-    (hsy : (tabFns tsH ++ tabFns tsG).Pairwise fun f g => f ≠ g → s.syms f ≠ s.syms g)
-    (hd : Spec.RsaPss.digestLenOk 64 s.mem 0x300000 (BitVec.ofNat 64 dl)) :
-    (Sg.signSpec tsH tsG).pre s := by
-  have e : Sg.stackBytes false = 3471 + 1 := rfl
-  unfold Sg.signSpec
-  rw [e]
-  sig_pre [Spec.RsaPss.signMdTableContract, Spec.RsaPss.signMdTableSig, Spec.MdHashTable.param,
-    Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi,
-    argRegs, List.append_eq, Sig.tableRegion, List.range, List.range.loop]
-  have hdl' : (BitVec.ofNat 64 dl).toNat = dl := by rw [BitVec.toNat_ofNat]; omega_using [hdl]
-  have hA : ∀ j, stackArgAddr s j = 0x10000 + BitVec.ofNat 64 (8 * j) := fun j => by
-    simp only [stackArgAddr, hsp]
-  simp only [ha 0 (by decide), ha 1 (by decide), ha 2 (by decide), ha 3 (by decide), ha 4 (by decide),
-    ha 5 (by decide), ha 6 (by decide), ha 7 (by decide), ha 8 (by decide), ha 9 (by decide), ha 10 (by decide),
-    ha 11 (by decide), ha 12 (by decide), ha 13 (by decide), ha 14 (by decide), ha 15 (by decide), hg, hsp, hrd,
-    hwr, hA, signArgs, signSatBase]
-  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ,
-    List.getD_cons_zero, Option.some.injEq, exists_eq_left']
-  sig_pre [Spec.RsaPss.signMdTableContract, Spec.RsaPss.signMdTableSig, Spec.MdHashTable.param,
-    Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi,
-    argRegs, List.append_eq, Sig.tableRegion, List.range, List.range.loop]
-  sig_and_intros
-  all_goals first
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
-    | with_reducible assumption
-    | (simp only [Spec.Rsa.lenValid]; decide)
-    | (rw [hdl']; rfl)
-    | (rw [hdl']; apply Region.disjoint_of_sep; simp [Region.sep]; omega_using [hdl])
-    | (rw [hdl']; simp; omega_using [hdl])
-    | skip
-
-theorem sign_sat_of {v : MVar} (hv : v ∈ vs) {w : MVar} (hw : w ∈ gs) (hl : (allNames vs gs).length < 2 ^ 32)
-    {dl : Nat} (hdl : dl ≤ 64) (hlen : v.w.l.G.len = dl)
-    (hb : ∀ j < 16, stackArg (signSatBase dl) j = signArgs dl j) :
-    (Sg.signSpec (MdHashTable.RISCV64.tables vs) (MdHashTable.RISCV64.tables gs)).pre
-      (withTabs (signSatBase dl) vs gs v w) :=
-  sign_pre_of hdl rfl rfl (fun j hj => (withTabs_arg _ (signSat_args dl j hj)).trans (hb j hj)) rfl rfl
-    ⟨_, List.mem_map_of_mem hv, withTabs_heldH _⟩ ⟨_, List.mem_map_of_mem hw, withTabs_heldG _⟩
-    (symsOf_distinct hl) fun H hH => by
-      have hA := MdHashTable.RISCV64.hashAt_tableOf
-        (MdHashTable.RISCV64.held_tableOf (withTabs_heldH (vs := vs) (gs := gs) (v := v) (w := w)
-          (signSatBase dl))).2
-      cases hH.symm.trans hA
-      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hdl]), hlen]
-
-theorem signSat_b : ∀ dl ∈ [16, 20, 28, 32, 48, 64], ∀ j < 16, stackArg (signSatBase dl) j = signArgs dl j := by
-  decide +kernel
-
-theorem sign_sat (hok : OK vs gs) :
-    ∃ s, (Sg.signSpec (MdHashTable.RISCV64.tables vs) (MdHashTable.RISCV64.tables gs)).pre s := by
-  obtain ⟨-, -, -, hl, hv, hw⟩ := hok
-  obtain ⟨v, hv⟩ := List.exists_mem_of_ne_nil vs hv
-  obtain ⟨w, hw⟩ := List.exists_mem_of_ne_nil gs hw
-  have hL := lens_of v
-  exact ⟨_, sign_sat_of hv hw hl (by revert hL; generalize v.w.l.G.len = d; decide +revert) rfl
-    (signSat_b _ hL)⟩
-
-/-- `vg_rsa_pss_sign`, with the tables of `vs` and `gs`. -/
-theorem sign_ok (hok : OK vs gs) :
-    Verified RISCV64.target (Impl.RsaPss.RISCV64.Sign.sign (MdHashTable.RISCV64.fnsOf vs)
-      (MdHashTable.RISCV64.fns3 gs)) (Sg.signSpec (MdHashTable.RISCV64.tables vs) (MdHashTable.RISCV64.tables gs)) :=
-  ⟨Sg.code_correct hok, Sg.code_constantTime hok, sign_sat hok⟩
 
 end VG.Proof.RsaPss.RISCV64
 

@@ -10,16 +10,16 @@ vg_cmac_aes_finalize_ssse3:
 	mov DWORD PTR [eax+2068], esi
 	mov DWORD PTR [eax+2072], edi
 	mov DWORD PTR [eax+2076], ebp
-	mov ebp, eax
+	mov esi, eax
 	mov ecx, DWORD PTR [esp+20]
 	cmp ecx, 16
 	je 20f
 	mov eax, 0
-	mov DWORD PTR [ebp+2048], eax
-	mov DWORD PTR [ebp+2052], eax
-	mov DWORD PTR [ebp+2056], eax
-	mov DWORD PTR [ebp+2060], eax
-	mov edi, ebp
+	mov DWORD PTR [esi+2048], eax
+	mov DWORD PTR [esi+2052], eax
+	mov DWORD PTR [esi+2056], eax
+	mov DWORD PTR [esi+2060], eax
+	mov edi, esi
 	add edi, 2048
 	mov esi, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [esp+20]
@@ -36,22 +36,23 @@ vg_cmac_aes_finalize_ssse3:
 	mov eax, 128
 	mov BYTE PTR [edi], al
 	mov edx, DWORD PTR [esp+4]
-	mov eax, DWORD PTR [ebp+2048]
+	mov esi, DWORD PTR [esp+24]
+	mov eax, DWORD PTR [esi+2048]
 	mov ecx, DWORD PTR [edx+256]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2048], eax
-	mov eax, DWORD PTR [ebp+2052]
+	mov DWORD PTR [esi+2048], eax
+	mov eax, DWORD PTR [esi+2052]
 	mov ecx, DWORD PTR [edx+260]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2052], eax
-	mov eax, DWORD PTR [ebp+2056]
+	mov DWORD PTR [esi+2052], eax
+	mov eax, DWORD PTR [esi+2056]
 	mov ecx, DWORD PTR [edx+264]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2056], eax
-	mov eax, DWORD PTR [ebp+2060]
+	mov DWORD PTR [esi+2056], eax
+	mov eax, DWORD PTR [esi+2060]
 	mov ecx, DWORD PTR [edx+268]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2060], eax
+	mov DWORD PTR [esi+2060], eax
 	jmp 21f
 20:
 	mov ebx, DWORD PTR [esp+16]
@@ -59,37 +60,37 @@ vg_cmac_aes_finalize_ssse3:
 	mov eax, DWORD PTR [ebx]
 	mov ecx, DWORD PTR [edx+240]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2048], eax
+	mov DWORD PTR [esi+2048], eax
 	mov eax, DWORD PTR [ebx+4]
 	mov ecx, DWORD PTR [edx+244]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2052], eax
+	mov DWORD PTR [esi+2052], eax
 	mov eax, DWORD PTR [ebx+8]
 	mov ecx, DWORD PTR [edx+248]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2056], eax
+	mov DWORD PTR [esi+2056], eax
 	mov eax, DWORD PTR [ebx+12]
 	mov ecx, DWORD PTR [edx+252]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2060], eax
+	mov DWORD PTR [esi+2060], eax
 21:
 	mov ebx, DWORD PTR [esp+12]
-	mov eax, DWORD PTR [ebp+2048]
+	mov eax, DWORD PTR [esi+2048]
 	mov ecx, DWORD PTR [ebx]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2048], eax
-	mov eax, DWORD PTR [ebp+2052]
+	mov DWORD PTR [esi+2048], eax
+	mov eax, DWORD PTR [esi+2052]
 	mov ecx, DWORD PTR [ebx+4]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2052], eax
-	mov eax, DWORD PTR [ebp+2056]
+	mov DWORD PTR [esi+2052], eax
+	mov eax, DWORD PTR [esi+2056]
 	mov ecx, DWORD PTR [ebx+8]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2056], eax
-	mov eax, DWORD PTR [ebp+2060]
+	mov DWORD PTR [esi+2056], eax
+	mov eax, DWORD PTR [esi+2060]
 	mov ecx, DWORD PTR [ebx+12]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2060], eax
+	mov DWORD PTR [esi+2060], eax
 	mov eax, 0
 	mov DWORD PTR [ebx], eax
 	mov DWORD PTR [ebx+4], eax
@@ -97,11 +98,11 @@ vg_cmac_aes_finalize_ssse3:
 	mov DWORD PTR [ebx+12], eax
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
-	mov edx, ebp
+	mov edx, esi
 	add edx, 2048
 	mov edi, 1
 	push ebx
-	push ebp
+	push esi
 	push edi
 	push ebx
 	push edx

@@ -30,9 +30,10 @@ message; after the last tree, its address gets the type `FORS_ROOTS` and
 `T_k` gives the public key.
 
 Registers: `ebx` = `scratch`, `esi` = the tree `t`, `edi` = the subtree's
-first leaf `u·2^s`, `ebp` = the leaf `j` of the subtree; variable 0 of
-frame 2: the tree's index (secret); `sig` and `kp` are read from the
-stack.
+first leaf `u·2^s`, plus the leaf `j` of the subtree in the leaves' loop
+(`j = edi mod 2^s`); variable 0 of frame 2: the tree's index (secret),
+variable 1: `u·2^s` across the subtree's `levels`, whose path pointer goes
+in `edi`; `sig` and `kp` are read from the stack.
 -/
 
 @[expose] public section
@@ -81,7 +82,7 @@ def leafAdrs (ty : Nat) (k' : Nat) : List Instr :=
 /-- Lane `k'`'s private key value XORed into the signature's (at `edx`)
 under the mask of `u·2^s + j + k' = index` (in `ecx`). -/
 def captureSk (k' : Nat) : List Instr :=
-  [.mov .eax (.reg .edi), .alu .add .eax (.reg .ebp), .alu .add .eax (.imm (BitVec.ofNat 32 k')),
+  [.mov .eax (.reg .edi), .alu .add .eax (.imm (BitVec.ofNat 32 k')),
     .alu .xor .eax (.mem (var 0)), .alu .sub .eax (.imm 1), .shift .shr .eax 31, .mov .ecx (.imm 0),
     .alu .sub .ecx (.reg .eax)] +++
   (List.range (L.n / 4)).flatMap fun w =>
@@ -91,11 +92,10 @@ def captureSk (k' : Nat) : List Instr :=
 /-- `ecx ← t·2^a + u·2^s + j`, the first leaf's index in the sequence of all
 trees' leaves. -/
 def leafIdx : List Instr :=
-  [.mov .ecx (.reg .esi), .imul3 .ecx .ecx (BitVec.ofNat 32 (2 ^ a)), .alu .add .ecx (.reg .edi),
-    .alu .add .ecx (.reg .ebp)]
+  [.mov .ecx (.reg .esi), .imul3 .ecx .ecx (BitVec.ofNat 32 (2 ^ a)), .alu .add .ecx (.reg .edi)]
 
 /-- Four leaves `j` to `j + 3` of the subtree: the private key values, their
-capture, the leaves to the nodes; then `j + 4`, setting CF while below `2^s`. -/
+capture, the leaves to the nodes; then `j + 4`, clearing ZF while below `2^s`. -/
 def leafBody : Prog isa :=
   .seq (.block (leafIdx a +++
       (List.range 4).flatMap (fun k' => leafAdrs L 6 k' +++
@@ -104,32 +104,33 @@ def leafBody : Prog isa :=
       (.seq (.block (treeSig L a +++ (List.range 4).flatMap (captureSk L) +++
           (List.range 4).flatMap (fun k' => setField .ebx (Layout.laneA k' + L.adrsOff + 16) 3)))
         (.seq (thashCall t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
-          (.block ([.mov .edx (.reg .ebp)] +++ mulN L.n .edx +++ [.alu .add .edx (.reg .ebx)] +++
+          (.block ([.mov .edx (.reg .edi), .alu .and .edx (.imm (BitVec.ofNat 32 (2 ^ s a - 1)))] +++ mulN L.n .edx +++
+            [.alu .add .edx (.reg .ebx)] +++
             (List.range 4).flatMap (fun k' =>
               copyWords .edx (Layout.oN + L.n * k') .ebx (Layout.laneA k' + L.msgOff) (L.n / 4)) +++
-            [.alu .add .ebp (.imm 4), .alu .cmp .ebp (.imm (BitVec.ofNat 32 (2 ^ s a)))])))))
+            [.alu .add .edi (.imm 4), .mov .eax (.reg .edi), .alu .and .eax (.imm (BitVec.ofNat 32 (2 ^ s a - 1))), .alu .cmp .eax (.imm 0)])))))
 
 /-- The heights of the subtree from `u·2^s` (`levels` from its `2^s` leaves,
 the path's nodes from the tree's signature's second), its root to the
-subtree roots. -/
+subtree roots. The leaves leave `edi` at the next subtree's first leaf;
+`u·2^s` waits in variable 1 across `levels`. -/
 def subtreeHeights : Prog isa :=
-  .seq (.block ([.mov .ecx (.reg .esi), .imul3 .ecx .ecx (BitVec.ofNat 32 (2 ^ a)), .alu .add .ecx (.reg .edi),
-      .shift .shr .ecx 1] +++
+  .seq (.block ([.alu .sub .edi (.imm (BitVec.ofNat 32 (2 ^ s a))), .store (var 1) .edi, .mov .ecx (.reg .esi),
+      .imul3 .ecx .ecx (BitVec.ofNat 32 (2 ^ a)), .alu .add .ecx (.reg .edi), .shift .shr .ecx 1] +++
       Tree.setParams (.mem (var 0)) (.reg .edi) (.reg .ecx) (.imm 3) (.mem aKp) +++
-      treeSig L a +++ [.mov .ebp (.reg .edx), .alu .add .ebp (.imm (BitVec.ofNat 32 L.n))] +++
+      treeSig L a +++ [.mov .edi (.reg .edx), .alu .add .edi (.imm (BitVec.ofNat 32 L.n))] +++
       scr .eax Layout.oN +++ [.mov .ecx (.imm (BitVec.ofNat 32 (2 ^ s a))), .mov .edx (.imm 0)]))
-    (.seq (callWith [.ebp, .edx, .ecx, .eax] levelsName (Tree.levels L t4name t4))
-      (.block ([.mov .edx (.reg .edi)] +++
+    (.seq (callWith [.edi, .edx, .ecx, .eax] levelsName (Tree.levels L t4name t4))
+      (.seq (.block [.mov .edi (.mem (var 1))]) (.block ([.mov .edx (.reg .edi)] +++
         (if s a = 0 then [] else [.shift .shr .edx (s a)]) +++ mulN L.n .edx +++
-        [.alu .add .edx (.reg .ebx)] +++ copyWords .edx Layout.oRoots .ebx Layout.oN (L.n / 4))))
+        [.alu .add .edx (.reg .ebx)] +++ copyWords .edx Layout.oRoots .ebx Layout.oN (L.n / 4)))))
 
 /-- A subtree: its leaves, its heights; then the next, setting ZF after the
 last. -/
 def subtreeBody : Prog isa :=
-  .seq (.block [.mov .ebp (.imm 0)])
-    (.seq (.loop (leafBody L a t4name t4) .b)
-      (.seq (subtreeHeights L a t4name levelsName t4)
-        (.block [.alu .add .edi (.imm (BitVec.ofNat 32 (2 ^ s a))), .alu .cmp .edi (.imm (BitVec.ofNat 32 (2 ^ a)))])))
+  .seq (.loop (leafBody L a t4name t4) .ne)
+    (.seq (subtreeHeights L a t4name levelsName t4)
+      (.block [.alu .add .edi (.imm (BitVec.ofNat 32 (2 ^ s a))), .alu .cmp .edi (.imm (BitVec.ofNat 32 (2 ^ a)))]))
 
 /-- Where the tree's root is after `topHeights`' heights: the first node, or
 the first subtree root if there is one subtree. -/
@@ -144,10 +145,10 @@ def topHeights : Prog isa :=
           [.mov .eax (.mem (var 0)), .shift .shr .eax (s a), .mov .ecx (.reg .esi)] +++
           (if a - s a - 1 = 0 then [] else [.imul3 .ecx .ecx (BitVec.ofNat 32 (2 ^ (a - s a - 1)))]) +++
           Tree.setParams (.reg .eax) (.imm 0) (.reg .ecx) (.imm 3) (.mem aKp) +++
-          treeSig L a +++ [.mov .ebp (.reg .edx), .alu .add .ebp (.imm (BitVec.ofNat 32 (L.n + s a * L.n)))] +++
+          treeSig L a +++ [.mov .edi (.reg .edx), .alu .add .edi (.imm (BitVec.ofNat 32 (L.n + s a * L.n)))] +++
           scr .eax Layout.oN +++
           [.mov .ecx (.imm (BitVec.ofNat 32 (2 ^ (a - s a)))), .mov .edx (.imm (BitVec.ofNat 32 (s a)))]))
-        (callWith [.ebp, .edx, .ecx, .eax] levelsName (Tree.levels L t4name t4))
+        (callWith [.edi, .edx, .ecx, .eax] levelsName (Tree.levels L t4name t4))
     else .block [])
     (.block ([.mov .edx (.reg .esi)] +++ mulN L.n .edx +++ [.alu .add .edx (.reg .ebx)] +++
       copyWords .edx (Layout.laneB 0 + L.msgOff) .ebx (rootOff a) (L.n / 4)))

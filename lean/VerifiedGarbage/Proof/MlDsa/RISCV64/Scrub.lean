@@ -34,6 +34,7 @@ import VerifiedGarbage.Proof.MlKem.KPke
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.RISCV64.SampleCT
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.LitHidden
 meta import VerifiedGarbage.Impl.MlDsa.RISCV64.PkTr
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.RISCV64.MRun
@@ -411,9 +412,9 @@ end
 code of the RISCV64 `vg_mldsa*_sign` and `vg_mldsa*_verify`
 (`PreparedKey/Inst.lean`), without the clearing their registrations add
 (`Scrub.lean`), as the internal `vg_mldsa*_sign_core`, … (an `_core` suffix
-to each name, and so for the matrix keys'), verified with 1184
-bytes of stack, whose frames use no more (`sign44Fn`, …): so the functions on
-messages are verified with 1184 (`signMessage44_verified`,
+to each name, and so for the matrix keys'), verified with 1168
+and 1184 bytes of stack, whose frames use no more (`sign44Fn`, …): so the
+functions on messages are verified with as many (`signMessage44_verified`,
 `verifyMessageCached44_verified`, …).
 -/
 
@@ -426,23 +427,23 @@ open VG.Proof.MlDsa.RISCV64.KeyGen (Callee)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
-theorem sign44Fn : Callee Impl.MlDsa.RISCV64.Sign.sign44 (fun stk => signContract mlDsa44 RISCV64.abi stk) 1184 :=
-  ⟨⟨1184, Nat.le_refl _, PreparedKey.sign44_verified⟩, by decide +kernel⟩
+theorem sign44Fn : Callee Impl.MlDsa.RISCV64.Sign.sign44 (fun stk => signContract mlDsa44 RISCV64.abi stk) 1168 :=
+  ⟨⟨1168, Nat.le_refl _, PreparedKey.sign44_verified⟩, by decide +kernel⟩
 
 theorem verify44Fn :
     Callee Impl.MlDsa.RISCV64.Verify.verify44 (fun stk => verifyContract mlDsa44 RISCV64.abi stk) 1184 :=
   ⟨⟨1184, Nat.le_refl _, PreparedKey.verify44_verified⟩, by decide +kernel⟩
 
-theorem signMessage44_sat : (signMessageContract mlDsa44 RISCV64.abi 1184).pre (msSat mlDsa44) := by
+theorem signMessage44_sat : (signMessageContract mlDsa44 RISCV64.abi 1168).pre (msSat mlDsa44) := by
   sig_sat_check [signMessageContract, signMessageSig, RISCV64.abi, RISCV64.argRegs, msSat]
 
-theorem signMessage44_sat1200 : (signMessageContract mlDsa44 RISCV64.abi 1200).pre (msSat mlDsa44) := by
+theorem signMessage44_sat1184 : (signMessageContract mlDsa44 RISCV64.abi 1184).pre (msSat mlDsa44) := by
   sig_sat_check [signMessageContract, signMessageSig, RISCV64.abi, RISCV64.argRegs, msSat]
 
 theorem signMessage44_verified :
     Verified RISCV64.target
       (Impl.MlDsa.RISCV64.Message.signMessage (sign44Api.name ++ "_core") Impl.MlDsa.RISCV64.Sign.sign44 mlDsa44)
-      (signMessageContract mlDsa44 RISCV64.abi 1184) :=
+      (signMessageContract mlDsa44 RISCV64.abi 1168) :=
   signMessage_verified (.inl rfl) (q := .encoded) (by decide) sign44Fn _ ⟨_, signMessage44_sat⟩
 
 /-- `tr` of `mvcSat` is `H` of its key by `mvcMem_tr`; the rest by evaluation. -/
@@ -473,23 +474,23 @@ theorem verifyMessageCached44_verified :
       (verifyMessageCachedContract mlDsa44 RISCV64.abi 1184) :=
   verifyMessageCached_verified (.inl rfl) (q := .encoded) (by decide) verify44Fn _ ⟨_, verifyMessageCached44_sat⟩
 
-theorem sign65Fn : Callee Impl.MlDsa.RISCV64.Sign.sign65 (fun stk => signContract mlDsa65 RISCV64.abi stk) 1184 :=
-  ⟨⟨1184, Nat.le_refl _, PreparedKey.sign65_verified⟩, by decide +kernel⟩
+theorem sign65Fn : Callee Impl.MlDsa.RISCV64.Sign.sign65 (fun stk => signContract mlDsa65 RISCV64.abi stk) 1168 :=
+  ⟨⟨1168, Nat.le_refl _, PreparedKey.sign65_verified⟩, by decide +kernel⟩
 
 theorem verify65Fn :
     Callee Impl.MlDsa.RISCV64.Verify.verify65 (fun stk => verifyContract mlDsa65 RISCV64.abi stk) 1184 :=
   ⟨⟨1184, Nat.le_refl _, PreparedKey.verify65_verified⟩, by decide +kernel⟩
 
-theorem signMessage65_sat : (signMessageContract mlDsa65 RISCV64.abi 1184).pre (msSat mlDsa65) := by
+theorem signMessage65_sat : (signMessageContract mlDsa65 RISCV64.abi 1168).pre (msSat mlDsa65) := by
   sig_sat_check [signMessageContract, signMessageSig, RISCV64.abi, RISCV64.argRegs, msSat]
 
-theorem signMessage65_sat1200 : (signMessageContract mlDsa65 RISCV64.abi 1200).pre (msSat mlDsa65) := by
+theorem signMessage65_sat1184 : (signMessageContract mlDsa65 RISCV64.abi 1184).pre (msSat mlDsa65) := by
   sig_sat_check [signMessageContract, signMessageSig, RISCV64.abi, RISCV64.argRegs, msSat]
 
 theorem signMessage65_verified :
     Verified RISCV64.target
       (Impl.MlDsa.RISCV64.Message.signMessage (sign65Api.name ++ "_core") Impl.MlDsa.RISCV64.Sign.sign65 mlDsa65)
-      (signMessageContract mlDsa65 RISCV64.abi 1184) :=
+      (signMessageContract mlDsa65 RISCV64.abi 1168) :=
   signMessage_verified (.inr (.inl rfl)) (q := .encoded) (by decide) sign65Fn _ ⟨_, signMessage65_sat⟩
 
 /-- `tr` of `mvcSat` is `H` of its key by `mvcMem_tr`; the rest by evaluation. -/
@@ -520,23 +521,23 @@ theorem verifyMessageCached65_verified :
       (verifyMessageCachedContract mlDsa65 RISCV64.abi 1184) :=
   verifyMessageCached_verified (.inr (.inl rfl)) (q := .encoded) (by decide) verify65Fn _ ⟨_, verifyMessageCached65_sat⟩
 
-theorem sign87Fn : Callee Impl.MlDsa.RISCV64.Sign.sign87 (fun stk => signContract mlDsa87 RISCV64.abi stk) 1184 :=
-  ⟨⟨1184, Nat.le_refl _, PreparedKey.sign87_verified⟩, by decide +kernel⟩
+theorem sign87Fn : Callee Impl.MlDsa.RISCV64.Sign.sign87 (fun stk => signContract mlDsa87 RISCV64.abi stk) 1168 :=
+  ⟨⟨1168, Nat.le_refl _, PreparedKey.sign87_verified⟩, by decide +kernel⟩
 
 theorem verify87Fn :
     Callee Impl.MlDsa.RISCV64.Verify.verify87 (fun stk => verifyContract mlDsa87 RISCV64.abi stk) 1184 :=
   ⟨⟨1184, Nat.le_refl _, PreparedKey.verify87_verified⟩, by decide +kernel⟩
 
-theorem signMessage87_sat : (signMessageContract mlDsa87 RISCV64.abi 1184).pre (msSat mlDsa87) := by
+theorem signMessage87_sat : (signMessageContract mlDsa87 RISCV64.abi 1168).pre (msSat mlDsa87) := by
   sig_sat_check [signMessageContract, signMessageSig, RISCV64.abi, RISCV64.argRegs, msSat]
 
-theorem signMessage87_sat1200 : (signMessageContract mlDsa87 RISCV64.abi 1200).pre (msSat mlDsa87) := by
+theorem signMessage87_sat1184 : (signMessageContract mlDsa87 RISCV64.abi 1184).pre (msSat mlDsa87) := by
   sig_sat_check [signMessageContract, signMessageSig, RISCV64.abi, RISCV64.argRegs, msSat]
 
 theorem signMessage87_verified :
     Verified RISCV64.target
       (Impl.MlDsa.RISCV64.Message.signMessage (sign87Api.name ++ "_core") Impl.MlDsa.RISCV64.Sign.sign87 mlDsa87)
-      (signMessageContract mlDsa87 RISCV64.abi 1184) :=
+      (signMessageContract mlDsa87 RISCV64.abi 1168) :=
   signMessage_verified (.inr (.inr rfl)) (q := .encoded) (by decide) sign87Fn _ ⟨_, signMessage87_sat⟩
 
 /-- `tr` of `mvcSat` is `H` of its key by `mvcMem_tr`; the rest by evaluation. -/
@@ -577,7 +578,7 @@ def mspSat (p : Params) (m : Mem) : State where
   sp := 0x100000
   mem := m
   rd := [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x10000, 0⟩, ⟨0x10100, 0⟩, ⟨0x10200, 32⟩]
-  wr := [⟨0x11000, p.sigLen⟩, ⟨0x20000, messageScratchWords p * 8⟩]
+  wr := [⟨0x11000, p.sigLen⟩, ⟨0x20000, matrixMessageScratchWords p * 8⟩]
 
 /-- `m`, with `H` of the encoded key at `0x200000` written to `tr`, at `0x12000`. -/
 def trMem (p : Params) (m : Mem) : Mem := fun a =>
@@ -620,6 +621,19 @@ theorem trMem_tr {p : Params} {m : Mem} (hp : p.pkLen ≤ 0x100000) :
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega_using [hl, hi]), Option.getD_some]
 
 theorem mspSat_pre {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {m : Mem}
+    (hk : SecretHolds p .matrix m 0x200000) : (signMessageEK p .matrix 1168).pre (mspSat p m) := by
+  simp only [signMessageEK]
+  rcases hp3 with rfl | rfl | rfl
+  all_goals
+    sig_pre [matrixSignMessageContract, matrixSignMessageSig, RISCV64.abi, RISCV64.argRegs, mspSat]
+    sig_and_intros
+    all_goals first
+      | exact hk
+      | rfl
+      | decide
+      | exact Region.disjoint_of_sep (by decide)
+
+theorem mspSat_pre1184 {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {m : Mem}
     (hk : SecretHolds p .matrix m 0x200000) : (signMessageEK p .matrix 1184).pre (mspSat p m) := by
   simp only [signMessageEK]
   rcases hp3 with rfl | rfl | rfl
@@ -632,22 +646,9 @@ theorem mspSat_pre {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa
       | decide
       | exact Region.disjoint_of_sep (by decide)
 
+/-- `mspSat_pre1184`, with the frame record's 16 more bytes of stack. -/
 theorem mspSat_pre1200 {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {m : Mem}
     (hk : SecretHolds p .matrix m 0x200000) : (signMessageEK p .matrix 1200).pre (mspSat p m) := by
-  simp only [signMessageEK]
-  rcases hp3 with rfl | rfl | rfl
-  all_goals
-    sig_pre [matrixSignMessageContract, matrixSignMessageSig, RISCV64.abi, RISCV64.argRegs, mspSat]
-    sig_and_intros
-    all_goals first
-      | exact hk
-      | rfl
-      | decide
-      | exact Region.disjoint_of_sep (by decide)
-
-/-- `mspSat_pre1200`, with the frame record's 16 more bytes of stack. -/
-theorem mspSat_pre1216 {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {m : Mem}
-    (hk : SecretHolds p .matrix m 0x200000) : (signMessageEK p .matrix 1216).pre (mspSat p m) := by
   simp only [signMessageEK]
   rcases hp3 with rfl | rfl | rfl
   all_goals
@@ -697,8 +698,8 @@ theorem mvpSat_pre1200 {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = m
       | exact Region.disjoint_of_sep (by decide)
 
 theorem signPrepared44Fn :
-    Callee (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) (fun stk => PreparedKey.signEK mlDsa44 .matrix stk) 1184 :=
-  ⟨⟨1184, Nat.le_refl _, PreparedKey.signMatrix44_verified⟩, by decide +kernel⟩
+    Callee (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) (fun stk => PreparedKey.signEK mlDsa44 .matrix stk) 1168 :=
+  ⟨⟨1168, Nat.le_refl _, PreparedKey.signMatrix44_verified⟩, by decide +kernel⟩
 
 theorem verifyPrepared44Fn :
     Callee (Impl.MlDsa.RISCV64.Verify.verify44E .matrix) (fun stk => PreparedKey.verifyEK mlDsa44 .matrix stk) 1184 :=
@@ -707,8 +708,8 @@ theorem verifyPrepared44Fn :
 theorem signMessagePrepared44_verified :
     Verified RISCV64.target
       (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core")
-        (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44)
-      (matrixSignMessageContract mlDsa44 RISCV64.abi 1184) :=
+        (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44 .matrix)
+      (matrixSignMessageContract mlDsa44 RISCV64.abi 1168) :=
   signMessage_verified (.inl rfl) (q := .matrix) (by decide) signPrepared44Fn _
     ⟨mspSat _ _, mspSat_pre (.inl rfl) (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩
 
@@ -721,8 +722,8 @@ theorem verifyMessagePrepared44_verified :
     ⟨mvpSat _ _, mvpSat_pre (.inl rfl) (publicMem_holds (m₀ := fun _ => 0) (by decide))⟩
 
 theorem signPrepared65Fn :
-    Callee (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) (fun stk => PreparedKey.signEK mlDsa65 .matrix stk) 1184 :=
-  ⟨⟨1184, Nat.le_refl _, PreparedKey.signMatrix65_verified⟩, by decide +kernel⟩
+    Callee (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) (fun stk => PreparedKey.signEK mlDsa65 .matrix stk) 1168 :=
+  ⟨⟨1168, Nat.le_refl _, PreparedKey.signMatrix65_verified⟩, by decide +kernel⟩
 
 theorem verifyPrepared65Fn :
     Callee (Impl.MlDsa.RISCV64.Verify.verify65E .matrix) (fun stk => PreparedKey.verifyEK mlDsa65 .matrix stk) 1184 :=
@@ -731,8 +732,8 @@ theorem verifyPrepared65Fn :
 theorem signMessagePrepared65_verified :
     Verified RISCV64.target
       (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core")
-        (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65)
-      (matrixSignMessageContract mlDsa65 RISCV64.abi 1184) :=
+        (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65 .matrix)
+      (matrixSignMessageContract mlDsa65 RISCV64.abi 1168) :=
   signMessage_verified (.inr (.inl rfl)) (q := .matrix) (by decide) signPrepared65Fn _
     ⟨mspSat _ _, mspSat_pre (.inr (.inl rfl)) (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩
 
@@ -745,8 +746,8 @@ theorem verifyMessagePrepared65_verified :
     ⟨mvpSat _ _, mvpSat_pre (.inr (.inl rfl)) (publicMem_holds (m₀ := fun _ => 0) (by decide))⟩
 
 theorem signPrepared87Fn :
-    Callee (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) (fun stk => PreparedKey.signEK mlDsa87 .matrix stk) 1184 :=
-  ⟨⟨1184, Nat.le_refl _, PreparedKey.signMatrix87_verified⟩, by decide +kernel⟩
+    Callee (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) (fun stk => PreparedKey.signEK mlDsa87 .matrix stk) 1168 :=
+  ⟨⟨1168, Nat.le_refl _, PreparedKey.signMatrix87_verified⟩, by decide +kernel⟩
 
 theorem verifyPrepared87Fn :
     Callee (Impl.MlDsa.RISCV64.Verify.verify87E .matrix) (fun stk => PreparedKey.verifyEK mlDsa87 .matrix stk) 1184 :=
@@ -755,8 +756,8 @@ theorem verifyPrepared87Fn :
 theorem signMessagePrepared87_verified :
     Verified RISCV64.target
       (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core")
-        (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87)
-      (matrixSignMessageContract mlDsa87 RISCV64.abi 1184) :=
+        (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87 .matrix)
+      (matrixSignMessageContract mlDsa87 RISCV64.abi 1168) :=
   signMessage_verified (.inr (.inr rfl)) (q := .matrix) (by decide) signPrepared87Fn _
     ⟨mspSat _ _, mspSat_pre (.inr (.inr rfl)) (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩
 
@@ -831,13 +832,13 @@ theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
 /-! ## Signing a message, a call of the shared code -/
 
 open VG.Proof.MlDsa.MessageLocal (post_entry post_out len_le leak_local bytesAt_in) in
-/-- The code of signing a message, verified with 1184 bytes of stack, called
+/-- The code of signing a message, verified with 1168 bytes of stack, called
 in a frame that keeps the return address (`callRa`), as the hedged and the
-deterministic functions call it: verified with 1200. -/
-theorem msgCall_verified {p : Params} {c : Prog isa} (hv : Verified target c (signMessageContract p abi 1184))
-    (hd : sdepth c ≤ 1184) (hsat : ∃ s, (signMessageContract p abi 1200).pre s) (name : String) :
-    Verified target (Impl.CallRa.RISCV64.callRa name c) (signMessageContract p abi 1200) :=
-  Verified.callRa (stack := 1184) hv (Nat.le_of_ble_eq_true rfl) rfl hd
+deterministic functions call it: verified with 1184. -/
+theorem msgCall_verified {p : Params} {c : Prog isa} (hv : Verified target c (signMessageContract p abi 1168))
+    (hd : sdepth c ≤ 1168) (hsat : ∃ s, (signMessageContract p abi 1184).pre s) (name : String) :
+    Verified target (Impl.CallRa.RISCV64.callRa name c) (signMessageContract p abi 1184) :=
+  Verified.callRa (stack := 1168) hv (Nat.le_of_ble_eq_true rfl) rfl hd
     (fun vs _ _ hl _ _ => by
       match vs, hl with
       | [_, _, _, _, _, _, _, _], _ => trivial)
@@ -867,11 +868,11 @@ theorem msgCall_verified {p : Params} {c : Prog isa} (hv : Verified target c (si
 open VG.Proof.MlDsa.MessageLocal (post_entry post_out len_le leak_local bytesAt_in) in
 /-- `msgCall_verified`, with a matrix key. -/
 theorem msgCallPrepared_verified {p : Params} {c : Prog isa}
-    (hv : Verified target c (matrixSignMessageContract p abi 1184))
-    (hd : sdepth c ≤ 1184) (hsat : ∃ s, (matrixSignMessageContract p abi 1200).pre s) (name : String) :
-    Verified target (Impl.CallRa.RISCV64.callRa name c) (matrixSignMessageContract p abi 1200) := by
+    (hv : Verified target c (matrixSignMessageContract p abi 1168))
+    (hd : sdepth c ≤ 1168) (hsat : ∃ s, (matrixSignMessageContract p abi 1184).pre s) (name : String) :
+    Verified target (Impl.CallRa.RISCV64.callRa name c) (matrixSignMessageContract p abi 1184) := by
   have hl : p.skLen ≤ matrixKeyBytes p p.skLen := len_le_size p p.skLen .matrix
-  exact Verified.callRa (stack := 1184) hv (Nat.le_of_ble_eq_true rfl) rfl hd
+  exact Verified.callRa (stack := 1168) hv (Nat.le_of_ble_eq_true rfl) rfl hd
     (fun vs m₁ m₂ hl' hb h => by
       match vs, hl' with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
@@ -901,6 +902,80 @@ theorem msgCallPrepared_verified {p : Params} {c : Prog isa}
         exact matrixLeak_congr (p := p) (len := p.skLen) (bytesAt_of (Nat.le_refl _) hb.1)
           (leak_local p (bytesAt_in hl hb.1) (bytesAt_in (len_le ml) hb.2.1)
             (bytesAt_in (len_le cl) hb.2.2.1) (bytesAt_in (Nat.le_refl _) hb.2.2.2.1)))
+
+/-- Signing with a matrix key, called in a frame that keeps the return address (`callRa`). -/
+theorem signCall_verified {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {c : Prog isa}
+    (hv : Verified target c (matrixSignContract p abi 1168)) (hd : sdepth c ≤ 1168) (name : String) :
+    Verified target (Impl.CallRa.RISCV64.callRa name c) (matrixSignContract p abi 1184) := by
+  have hl : p.skLen ≤ matrixKeyBytes p p.skLen := len_le_size p p.skLen .matrix
+  exact Verified.callRa (stack := 1168) hv (Nat.le_of_ble_eq_true rfl) rfl hd
+    (fun vs m₁ m₂ hl' hb h => by
+      match vs, hl' with
+      | [sk, mu, rnd, sig, sc], _ =>
+        simp only [matrixSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+        exact SecretHolds.congr (p := p) (k := .matrix) (m := m₁) (m' := m₂) (key := sk)
+          (bytesAt_of (Nat.le_refl _) hb.1) h)
+    (fun vs m₁ m₂ m' r hl' hb h => by
+      match vs, hl' with
+      | [sk, mu, rnd, sig, sc], _ =>
+        simp only [matrixSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+        show Outcome (fun b => signMu p b (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ mu 64)
+          (Spec.Sha3.bytesAt m₂ rnd 32)) r (Spec.Sha3.bytesAt m' sig p.sigLen)
+        rw [bytesAt_of hl hb.1, bytesAt_of (Nat.le_refl _) hb.2.1, bytesAt_of (Nat.le_refl _) hb.2.2.1]
+        exact h)
+    (fun vs m m₁ m₂ r hl' hb h => by
+      match vs, hl' with
+      | [sk, mu, rnd, sig, sc], _ =>
+        simp only [matrixSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+        show Outcome _ r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
+        rw [bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
+        exact h)
+    (PreparedKey.matrix_sat hp)
+    (fun vs m₁ m₂ hl' hb => by
+      match vs, hl' with
+      | [sk, mu, rnd, sig, sc], _ =>
+        simp only [matrixSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+        refine matrixLeak_congr (p := p) (len := p.skLen) (bytesAt_of (Nat.le_refl _) hb.1) ?_
+        show signLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ mu 64) (Spec.Sha3.bytesAt m₁ rnd 32) =
+          signLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ mu 64) (Spec.Sha3.bytesAt m₂ rnd 32)
+        rw [bytesAt_of hl hb.1, bytesAt_of (Nat.le_refl _) hb.2.1, bytesAt_of (Nat.le_refl _) hb.2.2.1])
+
+/-- Preparing a private key, called in a frame that keeps the return address (`callRa`). -/
+theorem prepareCall_verified {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {c : Prog isa}
+    (hv : Verified target c (Proof.MlDsa.Prepare.secretContract p abi 1168)) (hd : sdepth c ≤ 1168) (name : String) :
+    Verified target (Impl.CallRa.RISCV64.callRa name c) (Proof.MlDsa.Prepare.secretContract p abi 1184) :=
+  Verified.callRa (stack := 1168) hv (Nat.le_of_ble_eq_true rfl) rfl hd
+    (fun vs _ _ hl' _ _ => by
+      match vs, hl' with
+      | [_, _, _], _ => trivial)
+    (fun vs m₁ m₂ m' r hl' hb h => by
+      match vs, hl' with
+      | [sk, prep, sc], _ =>
+        simp only [prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        show Proof.MlDsa.Prepare.Prepared p .signing (Spec.Sha3.bytesAt m₂ sk p.skLen) m' prep
+        rw [bytesAt_of (Nat.le_refl _) hb.1]
+        exact h)
+    (fun vs m m₁ m₂ r hl' hb h => by
+      match vs, hl' with
+      | [sk, prep, sc], _ =>
+        simp only [prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        exact prepared_agree (key_lt hp .signing) hb.2.1 h)
+    (by
+      rcases hp with rfl | rfl | rfl <;> frame_sat)
+    (fun vs m₁ m₂ hl' hb => by
+      match vs, hl' with
+      | [sk, prep, sc], _ =>
+        simp only [prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        show leakBytes (skDecode p (Spec.Sha3.bytesAt m₁ sk p.skLen)).1 =
+          leakBytes (skDecode p (Spec.Sha3.bytesAt m₂ sk p.skLen)).1
+        rw [bytesAt_of (Nat.le_refl _) hb.1])
 
 theorem pubOut (stack : Nat) {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     PostOut (Proof.MlDsa.Prepare.publicContract p RISCV64.abi stack) ((preparePublicKeyMatrixSig p).retBits 64) :=
@@ -1025,13 +1100,131 @@ end
 
 /-! ## The functions as emitted -/
 
+/-- What `framedScrubbedAll` needs of the code `c` of a function that uses `W` bytes of stack and has a result
+of `rb` bits. -/
+abbrev Side (W rb : Nat) (c : Prog isa) : Prop := scrubSide c W rb [] = true
+
+/-- `Side` of each function below: one kernel evaluation (`lit_decide_all`), which walks the code that they
+share once. -/
+structure Sides : Prop where
+  keyGen44 : Side 1168 32 Impl.MlDsa.RISCV64.KeyGen.keyGen44
+  keyGen65 : Side 1168 32 Impl.MlDsa.RISCV64.KeyGen.keyGen65
+  keyGen87 : Side 1168 32 Impl.MlDsa.RISCV64.KeyGen.keyGen87
+  pkTr44 : Side 1168 0 (Impl.MlDsa.RISCV64.PkTr.pkTr mlDsa44)
+  pkTr65 : Side 1168 0 (Impl.MlDsa.RISCV64.PkTr.pkTr mlDsa65)
+  pkTr87 : Side 1168 0 (Impl.MlDsa.RISCV64.PkTr.pkTr mlDsa87)
+  preparePublic44 : Side 1168 0
+      (Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa44 .verifying)
+  prepareSecret44 : Side 1184 0
+      (Impl.CallRa.RISCV64.callRa "vg_mldsa44_prepare_signing_key_matrix_core"
+        (Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa44 .signing))
+  preparePublic65 : Side 1168 0
+      (Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa65 .verifying)
+  prepareSecret65 : Side 1184 0
+      (Impl.CallRa.RISCV64.callRa "vg_mldsa65_prepare_signing_key_matrix_core"
+        (Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa65 .signing))
+  preparePublic87 : Side 1168 0
+      (Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa87 .verifying)
+  prepareSecret87 : Side 1184 0
+      (Impl.CallRa.RISCV64.callRa "vg_mldsa87_prepare_signing_key_matrix_core"
+        (Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa87 .signing))
+  sign44 : Side 1168 32 Impl.MlDsa.RISCV64.Sign.sign44
+  signPrepared44 : Side 1184 32
+      (Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_prepared_matrix_core" (Impl.MlDsa.RISCV64.Sign.sign44E .matrix))
+  verify44 : Side 1184 32 Impl.MlDsa.RISCV64.Verify.verify44
+  verifyPrepared44 : Side 1184 32 (Impl.MlDsa.RISCV64.Verify.verify44E .matrix)
+  signMessage44 : Side 1184 32
+      (Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_message_core"
+        (Impl.MlDsa.RISCV64.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core")
+          Impl.MlDsa.RISCV64.Sign.sign44 mlDsa44))
+  preparedSignMessage44 : Side 1184 32
+      (Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_message_prepared_matrix_core"
+        (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core")
+          (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44 .matrix))
+  verifyMessageCached44 : Side 1184 32
+      (Impl.MlDsa.RISCV64.Message.verifyMessageCached (Spec.MlDsa.verify44Api.name ++ "_core")
+        Impl.MlDsa.RISCV64.Verify.verify44 mlDsa44)
+  preparedVerifyMessage44 : Side 1184 32
+      (Impl.MlDsa.RISCV64.Message.verifyMessageCached (s!"vg_{"mldsa44"}_verify_prepared_matrix" ++ "_core")
+        (Impl.MlDsa.RISCV64.Verify.verify44E .matrix) mlDsa44)
+  sign65 : Side 1168 32 Impl.MlDsa.RISCV64.Sign.sign65
+  signPrepared65 : Side 1184 32
+      (Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_prepared_matrix_core" (Impl.MlDsa.RISCV64.Sign.sign65E .matrix))
+  verify65 : Side 1184 32 Impl.MlDsa.RISCV64.Verify.verify65
+  verifyPrepared65 : Side 1184 32 (Impl.MlDsa.RISCV64.Verify.verify65E .matrix)
+  signMessage65 : Side 1184 32
+      (Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_message_core"
+        (Impl.MlDsa.RISCV64.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core")
+          Impl.MlDsa.RISCV64.Sign.sign65 mlDsa65))
+  preparedSignMessage65 : Side 1184 32
+      (Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_message_prepared_matrix_core"
+        (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core")
+          (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65 .matrix))
+  verifyMessageCached65 : Side 1184 32
+      (Impl.MlDsa.RISCV64.Message.verifyMessageCached (Spec.MlDsa.verify65Api.name ++ "_core")
+        Impl.MlDsa.RISCV64.Verify.verify65 mlDsa65)
+  preparedVerifyMessage65 : Side 1184 32
+      (Impl.MlDsa.RISCV64.Message.verifyMessageCached (s!"vg_{"mldsa65"}_verify_prepared_matrix" ++ "_core")
+        (Impl.MlDsa.RISCV64.Verify.verify65E .matrix) mlDsa65)
+  sign87 : Side 1168 32 Impl.MlDsa.RISCV64.Sign.sign87
+  signPrepared87 : Side 1184 32
+      (Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_prepared_matrix_core" (Impl.MlDsa.RISCV64.Sign.sign87E .matrix))
+  verify87 : Side 1184 32 Impl.MlDsa.RISCV64.Verify.verify87
+  verifyPrepared87 : Side 1184 32 (Impl.MlDsa.RISCV64.Verify.verify87E .matrix)
+  signMessage87 : Side 1184 32
+      (Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_message_core"
+        (Impl.MlDsa.RISCV64.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core")
+          Impl.MlDsa.RISCV64.Sign.sign87 mlDsa87))
+  preparedSignMessage87 : Side 1184 32
+      (Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_message_prepared_matrix_core"
+        (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core")
+          (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87 .matrix))
+  verifyMessageCached87 : Side 1184 32
+      (Impl.MlDsa.RISCV64.Message.verifyMessageCached (Spec.MlDsa.verify87Api.name ++ "_core")
+        Impl.MlDsa.RISCV64.Verify.verify87 mlDsa87)
+  preparedVerifyMessage87 : Side 1184 32
+      (Impl.MlDsa.RISCV64.Message.verifyMessageCached (s!"vg_{"mldsa87"}_verify_prepared_matrix" ++ "_core")
+        (Impl.MlDsa.RISCV64.Verify.verify87E .matrix) mlDsa87)
+  signMessageDeterministic44 : Side 1184 32
+      (.seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
+        (Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_message_core"
+          (Impl.MlDsa.RISCV64.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core")
+            Impl.MlDsa.RISCV64.Sign.sign44 mlDsa44)))
+  preparedSignMessageDeterministic44 : Side 1184 32
+      (.seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
+        (Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_message_prepared_matrix_core"
+          (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core")
+            (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44 .matrix)))
+  signMessageDeterministic65 : Side 1184 32
+      (.seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
+        (Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_message_core"
+          (Impl.MlDsa.RISCV64.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core")
+            Impl.MlDsa.RISCV64.Sign.sign65 mlDsa65)))
+  preparedSignMessageDeterministic65 : Side 1184 32
+      (.seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
+        (Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_message_prepared_matrix_core"
+          (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core")
+            (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65 .matrix)))
+  signMessageDeterministic87 : Side 1184 32
+      (.seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
+        (Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_message_core"
+          (Impl.MlDsa.RISCV64.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core")
+            Impl.MlDsa.RISCV64.Sign.sign87 mlDsa87)))
+  preparedSignMessageDeterministic87 : Side 1184 32
+      (.seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
+        (Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_message_prepared_matrix_core"
+          (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core")
+            (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87 .matrix)))
+
+theorem sides : Sides := by lit_decide_all
+
 theorem keyGen44_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.keyGen44
       (Spec.MlDsa.keyGenContract mlDsa44 abi (1168 + 16)) 32 :=
   framedScrubbedAll (api := Spec.MlDsa.keyGen44Api) (W := 1168)
     { code := Impl.MlDsa.RISCV64.KeyGen.keyGen44
       verified := Proof.MlDsa.RISCV64.KeyGen.keyGen44_verified }
-    (by exact keyGenOut mlDsa44 _) (by lit_decide)
+    (by exact keyGenOut mlDsa44 _) sides.keyGen44
     (hsat := by frame_sat)
 
 theorem keyGen65_scrubbed :
@@ -1040,7 +1233,7 @@ theorem keyGen65_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.keyGen65Api) (W := 1168)
     { code := Impl.MlDsa.RISCV64.KeyGen.keyGen65
       verified := Proof.MlDsa.RISCV64.KeyGen.keyGen65_verified }
-    (by exact keyGenOut mlDsa65 _) (by lit_decide)
+    (by exact keyGenOut mlDsa65 _) sides.keyGen65
     (hsat := by frame_sat)
 
 theorem keyGen87_scrubbed :
@@ -1049,7 +1242,7 @@ theorem keyGen87_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.keyGen87Api) (W := 1168)
     { code := Impl.MlDsa.RISCV64.KeyGen.keyGen87
       verified := Proof.MlDsa.RISCV64.KeyGen.keyGen87_verified }
-    (by exact keyGenOut mlDsa87 _) (by lit_decide)
+    (by exact keyGenOut mlDsa87 _) sides.keyGen87
     (hsat := by frame_sat)
 
 theorem pkTr44_scrubbed :
@@ -1058,7 +1251,7 @@ theorem pkTr44_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.pkTr44Api) (W := 1168)
     { code := Impl.MlDsa.RISCV64.PkTr.pkTr mlDsa44
       verified := Proof.MlDsa.RISCV64.PkTr.pkTr44_verified }
-    (by exact pkTrOut mlDsa44 _) (by lit_decide)
+    (by exact pkTrOut mlDsa44 _) sides.pkTr44
     (hsat := by frame_sat)
 
 theorem pkTr65_scrubbed :
@@ -1067,7 +1260,7 @@ theorem pkTr65_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.pkTr65Api) (W := 1168)
     { code := Impl.MlDsa.RISCV64.PkTr.pkTr mlDsa65
       verified := Proof.MlDsa.RISCV64.PkTr.pkTr65_verified }
-    (by exact pkTrOut mlDsa65 _) (by lit_decide)
+    (by exact pkTrOut mlDsa65 _) sides.pkTr65
     (hsat := by frame_sat)
 
 theorem pkTr87_scrubbed :
@@ -1076,7 +1269,7 @@ theorem pkTr87_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.pkTr87Api) (W := 1168)
     { code := Impl.MlDsa.RISCV64.PkTr.pkTr mlDsa87
       verified := Proof.MlDsa.RISCV64.PkTr.pkTr87_verified }
-    (by exact pkTrOut mlDsa87 _) (by lit_decide)
+    (by exact pkTrOut mlDsa87 _) sides.pkTr87
     (hsat := by frame_sat)
 
 /-- `vg_mldsa44_prepare_verifying_key_matrix`, with what the key's flag is. -/
@@ -1087,7 +1280,7 @@ theorem preparePublic44V :
     (api := { preparePublicKeyMatrix44Api with contracts := some fun A st => Proof.MlDsa.Prepare.publicContract mlDsa44 A st })
     { code := Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa44 .verifying
       verified := Proof.MlDsa.RISCV64.PreparedKey.preparePublic_verified (.inl rfl) }
-    (by exact pubOut _ (.inl rfl)) (by lit_decide)
+    (by exact pubOut _ (.inl rfl)) sides.preparePublic44
     (hsat := by frame_sat)
 
 theorem preparePublic44_scrubbed :
@@ -1098,23 +1291,25 @@ theorem preparePublic44_scrubbed :
 /-- `vg_mldsa44_prepare_signing_key_matrix`, with what the key's flag is. -/
 theorem prepareSecret44V :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.prepareSecret44
-      (Proof.MlDsa.Prepare.secretContract mlDsa44 abi (1168 + 16)) 0 :=
-  framedScrubbedAll (W := 1168)
+      (Proof.MlDsa.Prepare.secretContract mlDsa44 abi (1184 + 16)) 0 :=
+  framedScrubbedAll (W := 1184)
     (api := { prepareSecretKeyMatrix44Api with contracts := some fun A st => Proof.MlDsa.Prepare.secretContract mlDsa44 A st })
-    { code := Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa44 .signing
-      verified := Proof.MlDsa.RISCV64.PreparedKey.prepareSecret_verified (.inl rfl) }
-    (by exact secOut _ (.inl rfl)) (by lit_decide)
+    { code := Impl.CallRa.RISCV64.callRa "vg_mldsa44_prepare_signing_key_matrix_core"
+        (Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa44 .signing)
+      verified := prepareCall_verified (.inl rfl) (Proof.MlDsa.RISCV64.PreparedKey.prepareSecret_verified (.inl rfl))
+        (by lit_decide) _ }
+    (by exact secOut _ (.inl rfl)) sides.prepareSecret44
     (hsat := by frame_sat)
 
 theorem prepareSecret44_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.prepareSecret44
-      (prepareSecretKeyMatrixContract mlDsa44 abi (1168 + 16)) 0 :=
+      (prepareSecretKeyMatrixContract mlDsa44 abi (1184 + 16)) 0 :=
   VerifiedScrubbed.post_mono prepareSecret44V id fun _ _ _ _ _ _ h => Proof.MlDsa.Prepare.Prepared.secret h
 
 /-- The flag of the private matrix key is public. -/
 theorem prepareSecret44_public :
     (prepareSecretKeyMatrixOut mlDsa44).Of abi Impl.MlDsa.RISCV64.Fn.prepareSecret44
-      (prepareSecretKeyMatrixContract mlDsa44 abi (1168 + 16)) :=
+      (prepareSecretKeyMatrixContract mlDsa44 abi (1184 + 16)) :=
   Proof.MlDsa.Prepare.secret_public prepareSecret44V.verified
 
 /-- `vg_mldsa65_prepare_verifying_key_matrix`, with what the key's flag is. -/
@@ -1125,7 +1320,7 @@ theorem preparePublic65V :
     (api := { preparePublicKeyMatrix65Api with contracts := some fun A st => Proof.MlDsa.Prepare.publicContract mlDsa65 A st })
     { code := Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa65 .verifying
       verified := Proof.MlDsa.RISCV64.PreparedKey.preparePublic_verified (.inr (.inl rfl)) }
-    (by exact pubOut _ (.inr (.inl rfl))) (by lit_decide)
+    (by exact pubOut _ (.inr (.inl rfl))) sides.preparePublic65
     (hsat := by frame_sat)
 
 theorem preparePublic65_scrubbed :
@@ -1136,23 +1331,25 @@ theorem preparePublic65_scrubbed :
 /-- `vg_mldsa65_prepare_signing_key_matrix`, with what the key's flag is. -/
 theorem prepareSecret65V :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.prepareSecret65
-      (Proof.MlDsa.Prepare.secretContract mlDsa65 abi (1168 + 16)) 0 :=
-  framedScrubbedAll (W := 1168)
+      (Proof.MlDsa.Prepare.secretContract mlDsa65 abi (1184 + 16)) 0 :=
+  framedScrubbedAll (W := 1184)
     (api := { prepareSecretKeyMatrix65Api with contracts := some fun A st => Proof.MlDsa.Prepare.secretContract mlDsa65 A st })
-    { code := Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa65 .signing
-      verified := Proof.MlDsa.RISCV64.PreparedKey.prepareSecret_verified (.inr (.inl rfl)) }
-    (by exact secOut _ (.inr (.inl rfl))) (by lit_decide)
+    { code := Impl.CallRa.RISCV64.callRa "vg_mldsa65_prepare_signing_key_matrix_core"
+        (Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa65 .signing)
+      verified := prepareCall_verified (.inr (.inl rfl)) (Proof.MlDsa.RISCV64.PreparedKey.prepareSecret_verified (.inr (.inl rfl)))
+        (by lit_decide) _ }
+    (by exact secOut _ (.inr (.inl rfl))) sides.prepareSecret65
     (hsat := by frame_sat)
 
 theorem prepareSecret65_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.prepareSecret65
-      (prepareSecretKeyMatrixContract mlDsa65 abi (1168 + 16)) 0 :=
+      (prepareSecretKeyMatrixContract mlDsa65 abi (1184 + 16)) 0 :=
   VerifiedScrubbed.post_mono prepareSecret65V id fun _ _ _ _ _ _ h => Proof.MlDsa.Prepare.Prepared.secret h
 
 /-- The flag of the private matrix key is public. -/
 theorem prepareSecret65_public :
     (prepareSecretKeyMatrixOut mlDsa65).Of abi Impl.MlDsa.RISCV64.Fn.prepareSecret65
-      (prepareSecretKeyMatrixContract mlDsa65 abi (1168 + 16)) :=
+      (prepareSecretKeyMatrixContract mlDsa65 abi (1184 + 16)) :=
   Proof.MlDsa.Prepare.secret_public prepareSecret65V.verified
 
 /-- `vg_mldsa87_prepare_verifying_key_matrix`, with what the key's flag is. -/
@@ -1163,7 +1360,7 @@ theorem preparePublic87V :
     (api := { preparePublicKeyMatrix87Api with contracts := some fun A st => Proof.MlDsa.Prepare.publicContract mlDsa87 A st })
     { code := Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa87 .verifying
       verified := Proof.MlDsa.RISCV64.PreparedKey.preparePublic_verified (.inr (.inr rfl)) }
-    (by exact pubOut _ (.inr (.inr rfl))) (by lit_decide)
+    (by exact pubOut _ (.inr (.inr rfl))) sides.preparePublic87
     (hsat := by frame_sat)
 
 theorem preparePublic87_scrubbed :
@@ -1174,42 +1371,44 @@ theorem preparePublic87_scrubbed :
 /-- `vg_mldsa87_prepare_signing_key_matrix`, with what the key's flag is. -/
 theorem prepareSecret87V :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.prepareSecret87
-      (Proof.MlDsa.Prepare.secretContract mlDsa87 abi (1168 + 16)) 0 :=
-  framedScrubbedAll (W := 1168)
+      (Proof.MlDsa.Prepare.secretContract mlDsa87 abi (1184 + 16)) 0 :=
+  framedScrubbedAll (W := 1184)
     (api := { prepareSecretKeyMatrix87Api with contracts := some fun A st => Proof.MlDsa.Prepare.secretContract mlDsa87 A st })
-    { code := Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa87 .signing
-      verified := Proof.MlDsa.RISCV64.PreparedKey.prepareSecret_verified (.inr (.inr rfl)) }
-    (by exact secOut _ (.inr (.inr rfl))) (by lit_decide)
+    { code := Impl.CallRa.RISCV64.callRa "vg_mldsa87_prepare_signing_key_matrix_core"
+        (Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims mlDsa87 .signing)
+      verified := prepareCall_verified (.inr (.inr rfl)) (Proof.MlDsa.RISCV64.PreparedKey.prepareSecret_verified (.inr (.inr rfl)))
+        (by lit_decide) _ }
+    (by exact secOut _ (.inr (.inr rfl))) sides.prepareSecret87
     (hsat := by frame_sat)
 
 theorem prepareSecret87_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.prepareSecret87
-      (prepareSecretKeyMatrixContract mlDsa87 abi (1168 + 16)) 0 :=
+      (prepareSecretKeyMatrixContract mlDsa87 abi (1184 + 16)) 0 :=
   VerifiedScrubbed.post_mono prepareSecret87V id fun _ _ _ _ _ _ h => Proof.MlDsa.Prepare.Prepared.secret h
 
 /-- The flag of the private matrix key is public. -/
 theorem prepareSecret87_public :
     (prepareSecretKeyMatrixOut mlDsa87).Of abi Impl.MlDsa.RISCV64.Fn.prepareSecret87
-      (prepareSecretKeyMatrixContract mlDsa87 abi (1168 + 16)) :=
+      (prepareSecretKeyMatrixContract mlDsa87 abi (1184 + 16)) :=
   Proof.MlDsa.Prepare.secret_public prepareSecret87V.verified
 
 theorem sign44_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.sign44
-      (Spec.MlDsa.signContract mlDsa44 abi (1184 + 16)) 32 :=
-  framedScrubbedAll (api := Spec.MlDsa.sign44Api) (W := 1184)
+      (Spec.MlDsa.signContract mlDsa44 abi (1168 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.MlDsa.sign44Api) (W := 1168)
     { code := Impl.MlDsa.RISCV64.Sign.sign44
       verified := Proof.MlDsa.RISCV64.PreparedKey.sign44_verified }
-    (by exact signOut mlDsa44 _) (by lit_decide)
+    (by exact signOut mlDsa44 _) sides.sign44
     (hsat := by frame_sat)
 
 theorem signPrepared44_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.signPrepared44
       (Spec.MlDsa.matrixSignContract mlDsa44 abi (1184 + 16)) 32 :=
   framedScrubbedAll (api := (matrixSignApi mlDsa44 "mldsa44" "ML-DSA-44")) (W := 1184)
-    { code := Impl.MlDsa.RISCV64.Sign.sign44E .matrix
-      verified := Proof.MlDsa.RISCV64.PreparedKey.signMatrix44_verified }
-    (by exact preparedSignOut mlDsa44 _) (by lit_decide)
-    (hsat := ⟨_, Proof.MlDsa.RISCV64.PreparedKey.msSat_pre (.inl rfl)⟩)
+    { code := Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_prepared_matrix_core" (Impl.MlDsa.RISCV64.Sign.sign44E .matrix)
+      verified := signCall_verified (.inl rfl) Proof.MlDsa.RISCV64.PreparedKey.signMatrix44_verified (by lit_decide) _ }
+    (by exact preparedSignOut mlDsa44 _) sides.signPrepared44
+    (hsat := Proof.MlDsa.RISCV64.PreparedKey.matrix_sat (.inl rfl))
 
 theorem verify44_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.verify44
@@ -1217,7 +1416,7 @@ theorem verify44_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.verify44Api) (W := 1184)
     { code := Impl.MlDsa.RISCV64.Verify.verify44
       verified := Proof.MlDsa.RISCV64.PreparedKey.verify44_verified }
-    (by exact verifyOut mlDsa44 _) (by lit_decide)
+    (by exact verifyOut mlDsa44 _) sides.verify44
     (hsat := by frame_sat)
 
 theorem verifyPrepared44_scrubbed :
@@ -1226,33 +1425,33 @@ theorem verifyPrepared44_scrubbed :
   framedScrubbedAll (api := (matrixVerifyApi mlDsa44 "mldsa44" "ML-DSA-44")) (W := 1184)
     { code := Impl.MlDsa.RISCV64.Verify.verify44E .matrix
       verified := Proof.MlDsa.RISCV64.PreparedKey.verifyMatrix44_verified }
-    (by exact preparedVerifyOut mlDsa44 _) (by lit_decide)
+    (by exact preparedVerifyOut mlDsa44 _) sides.verifyPrepared44
     (hsat := ⟨_, Proof.MlDsa.RISCV64.PreparedKey.mvSat_pre (.inl rfl)⟩)
 
 theorem signMessage44_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.signMessage44
-      (Spec.MlDsa.signMessageContract mlDsa44 abi (1200 + 16)) 32 :=
-  framedScrubbedAll (api := Spec.MlDsa.signMessage44Api) (W := 1200)
+      (Spec.MlDsa.signMessageContract mlDsa44 abi (1184 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.MlDsa.signMessage44Api) (W := 1184)
     { code := Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_message_core"
         (Impl.MlDsa.RISCV64.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core")
           Impl.MlDsa.RISCV64.Sign.sign44 mlDsa44)
       verified := msgCall_verified Proof.MlDsa.RISCV64.Message.signMessage44_verified (by lit_decide)
-        ⟨_, Proof.MlDsa.RISCV64.Message.signMessage44_sat1200⟩ _ }
-    (by exact signMessageOut mlDsa44 _) (by lit_decide)
+        ⟨_, Proof.MlDsa.RISCV64.Message.signMessage44_sat1184⟩ _ }
+    (by exact signMessageOut mlDsa44 _) sides.signMessage44
     (hsat := by frame_sat)
 
 theorem preparedSignMessage44_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.preparedSignMessage44
-      (Spec.MlDsa.matrixSignMessageContract mlDsa44 abi (1200 + 16)) 32 :=
-  framedScrubbedAll (api := (matrixSignMessageApi mlDsa44 "mldsa44" "ML-DSA-44")) (W := 1200)
+      (Spec.MlDsa.matrixSignMessageContract mlDsa44 abi (1184 + 16)) 32 :=
+  framedScrubbedAll (api := (matrixSignMessageApi mlDsa44 "mldsa44" "ML-DSA-44")) (W := 1184)
     { code := Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_message_prepared_matrix_core"
         (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core")
-          (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44)
+          (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44 .matrix)
       verified := msgCallPrepared_verified Proof.MlDsa.RISCV64.Message.signMessagePrepared44_verified
-        (by lit_decide) ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1200 (.inl rfl)
+        (by lit_decide) ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1184 (.inl rfl)
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _ }
-    (by exact preparedSignMessageOut mlDsa44 _) (by lit_decide)
-    (hsat := by exact ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1216 (p := mlDsa44) (.inl rfl)
+    (by exact preparedSignMessageOut mlDsa44 _) sides.preparedSignMessage44
+    (hsat := by exact ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1200 (p := mlDsa44) (.inl rfl)
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩)
 
 theorem verifyMessageCached44_scrubbed :
@@ -1262,7 +1461,7 @@ theorem verifyMessageCached44_scrubbed :
     { code := Impl.MlDsa.RISCV64.Message.verifyMessageCached (Spec.MlDsa.verify44Api.name ++ "_core")
         Impl.MlDsa.RISCV64.Verify.verify44 mlDsa44
       verified := Proof.MlDsa.RISCV64.Message.verifyMessageCached44_verified }
-    (by exact verifyMessageCachedOut mlDsa44 _) (by lit_decide)
+    (by exact verifyMessageCachedOut mlDsa44 _) sides.verifyMessageCached44
     (hsat := by exact ⟨_, Proof.MlDsa.RISCV64.Message.verifyMessageCached44_sat1200⟩)
 
 theorem preparedVerifyMessage44_scrubbed :
@@ -1272,27 +1471,27 @@ theorem preparedVerifyMessage44_scrubbed :
     { code := Impl.MlDsa.RISCV64.Message.verifyMessageCached (s!"vg_{"mldsa44"}_verify_prepared_matrix" ++ "_core")
         (Impl.MlDsa.RISCV64.Verify.verify44E .matrix) mlDsa44
       verified := Proof.MlDsa.RISCV64.Message.verifyMessagePrepared44_verified }
-    (by exact preparedVerifyMessageOut mlDsa44 _) (by lit_decide)
+    (by exact preparedVerifyMessageOut mlDsa44 _) sides.preparedVerifyMessage44
     (hsat := by exact ⟨_, Proof.MlDsa.RISCV64.Message.mvpSat_pre1200 (p := mlDsa44) (.inl rfl)
           (publicMem_holds (m₀ := fun _ => 0) (by decide))⟩)
 
 theorem sign65_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.sign65
-      (Spec.MlDsa.signContract mlDsa65 abi (1184 + 16)) 32 :=
-  framedScrubbedAll (api := Spec.MlDsa.sign65Api) (W := 1184)
+      (Spec.MlDsa.signContract mlDsa65 abi (1168 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.MlDsa.sign65Api) (W := 1168)
     { code := Impl.MlDsa.RISCV64.Sign.sign65
       verified := Proof.MlDsa.RISCV64.PreparedKey.sign65_verified }
-    (by exact signOut mlDsa65 _) (by lit_decide)
+    (by exact signOut mlDsa65 _) sides.sign65
     (hsat := by frame_sat)
 
 theorem signPrepared65_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.signPrepared65
       (Spec.MlDsa.matrixSignContract mlDsa65 abi (1184 + 16)) 32 :=
   framedScrubbedAll (api := (matrixSignApi mlDsa65 "mldsa65" "ML-DSA-65")) (W := 1184)
-    { code := Impl.MlDsa.RISCV64.Sign.sign65E .matrix
-      verified := Proof.MlDsa.RISCV64.PreparedKey.signMatrix65_verified }
-    (by exact preparedSignOut mlDsa65 _) (by lit_decide)
-    (hsat := ⟨_, Proof.MlDsa.RISCV64.PreparedKey.msSat_pre (.inr (.inl rfl))⟩)
+    { code := Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_prepared_matrix_core" (Impl.MlDsa.RISCV64.Sign.sign65E .matrix)
+      verified := signCall_verified (.inr (.inl rfl)) Proof.MlDsa.RISCV64.PreparedKey.signMatrix65_verified (by lit_decide) _ }
+    (by exact preparedSignOut mlDsa65 _) sides.signPrepared65
+    (hsat := Proof.MlDsa.RISCV64.PreparedKey.matrix_sat (.inr (.inl rfl)))
 
 theorem verify65_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.verify65
@@ -1300,7 +1499,7 @@ theorem verify65_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.verify65Api) (W := 1184)
     { code := Impl.MlDsa.RISCV64.Verify.verify65
       verified := Proof.MlDsa.RISCV64.PreparedKey.verify65_verified }
-    (by exact verifyOut mlDsa65 _) (by lit_decide)
+    (by exact verifyOut mlDsa65 _) sides.verify65
     (hsat := by frame_sat)
 
 theorem verifyPrepared65_scrubbed :
@@ -1309,33 +1508,33 @@ theorem verifyPrepared65_scrubbed :
   framedScrubbedAll (api := (matrixVerifyApi mlDsa65 "mldsa65" "ML-DSA-65")) (W := 1184)
     { code := Impl.MlDsa.RISCV64.Verify.verify65E .matrix
       verified := Proof.MlDsa.RISCV64.PreparedKey.verifyMatrix65_verified }
-    (by exact preparedVerifyOut mlDsa65 _) (by lit_decide)
+    (by exact preparedVerifyOut mlDsa65 _) sides.verifyPrepared65
     (hsat := ⟨_, Proof.MlDsa.RISCV64.PreparedKey.mvSat_pre (.inr (.inl rfl))⟩)
 
 theorem signMessage65_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.signMessage65
-      (Spec.MlDsa.signMessageContract mlDsa65 abi (1200 + 16)) 32 :=
-  framedScrubbedAll (api := Spec.MlDsa.signMessage65Api) (W := 1200)
+      (Spec.MlDsa.signMessageContract mlDsa65 abi (1184 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.MlDsa.signMessage65Api) (W := 1184)
     { code := Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_message_core"
         (Impl.MlDsa.RISCV64.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core")
           Impl.MlDsa.RISCV64.Sign.sign65 mlDsa65)
       verified := msgCall_verified Proof.MlDsa.RISCV64.Message.signMessage65_verified (by lit_decide)
-        ⟨_, Proof.MlDsa.RISCV64.Message.signMessage65_sat1200⟩ _ }
-    (by exact signMessageOut mlDsa65 _) (by lit_decide)
+        ⟨_, Proof.MlDsa.RISCV64.Message.signMessage65_sat1184⟩ _ }
+    (by exact signMessageOut mlDsa65 _) sides.signMessage65
     (hsat := by frame_sat)
 
 theorem preparedSignMessage65_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.preparedSignMessage65
-      (Spec.MlDsa.matrixSignMessageContract mlDsa65 abi (1200 + 16)) 32 :=
-  framedScrubbedAll (api := (matrixSignMessageApi mlDsa65 "mldsa65" "ML-DSA-65")) (W := 1200)
+      (Spec.MlDsa.matrixSignMessageContract mlDsa65 abi (1184 + 16)) 32 :=
+  framedScrubbedAll (api := (matrixSignMessageApi mlDsa65 "mldsa65" "ML-DSA-65")) (W := 1184)
     { code := Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_message_prepared_matrix_core"
         (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core")
-          (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65)
+          (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65 .matrix)
       verified := msgCallPrepared_verified Proof.MlDsa.RISCV64.Message.signMessagePrepared65_verified
-        (by lit_decide) ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1200 (.inr (.inl rfl))
+        (by lit_decide) ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1184 (.inr (.inl rfl))
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _ }
-    (by exact preparedSignMessageOut mlDsa65 _) (by lit_decide)
-    (hsat := by exact ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1216 (p := mlDsa65) (.inr (.inl rfl))
+    (by exact preparedSignMessageOut mlDsa65 _) sides.preparedSignMessage65
+    (hsat := by exact ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1200 (p := mlDsa65) (.inr (.inl rfl))
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩)
 
 theorem verifyMessageCached65_scrubbed :
@@ -1345,7 +1544,7 @@ theorem verifyMessageCached65_scrubbed :
     { code := Impl.MlDsa.RISCV64.Message.verifyMessageCached (Spec.MlDsa.verify65Api.name ++ "_core")
         Impl.MlDsa.RISCV64.Verify.verify65 mlDsa65
       verified := Proof.MlDsa.RISCV64.Message.verifyMessageCached65_verified }
-    (by exact verifyMessageCachedOut mlDsa65 _) (by lit_decide)
+    (by exact verifyMessageCachedOut mlDsa65 _) sides.verifyMessageCached65
     (hsat := by exact ⟨_, Proof.MlDsa.RISCV64.Message.verifyMessageCached65_sat1200⟩)
 
 theorem preparedVerifyMessage65_scrubbed :
@@ -1355,27 +1554,27 @@ theorem preparedVerifyMessage65_scrubbed :
     { code := Impl.MlDsa.RISCV64.Message.verifyMessageCached (s!"vg_{"mldsa65"}_verify_prepared_matrix" ++ "_core")
         (Impl.MlDsa.RISCV64.Verify.verify65E .matrix) mlDsa65
       verified := Proof.MlDsa.RISCV64.Message.verifyMessagePrepared65_verified }
-    (by exact preparedVerifyMessageOut mlDsa65 _) (by lit_decide)
+    (by exact preparedVerifyMessageOut mlDsa65 _) sides.preparedVerifyMessage65
     (hsat := by exact ⟨_, Proof.MlDsa.RISCV64.Message.mvpSat_pre1200 (p := mlDsa65) (.inr (.inl rfl))
           (publicMem_holds (m₀ := fun _ => 0) (by decide))⟩)
 
 theorem sign87_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.sign87
-      (Spec.MlDsa.signContract mlDsa87 abi (1184 + 16)) 32 :=
-  framedScrubbedAll (api := Spec.MlDsa.sign87Api) (W := 1184)
+      (Spec.MlDsa.signContract mlDsa87 abi (1168 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.MlDsa.sign87Api) (W := 1168)
     { code := Impl.MlDsa.RISCV64.Sign.sign87
       verified := Proof.MlDsa.RISCV64.PreparedKey.sign87_verified }
-    (by exact signOut mlDsa87 _) (by lit_decide)
+    (by exact signOut mlDsa87 _) sides.sign87
     (hsat := by frame_sat)
 
 theorem signPrepared87_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.signPrepared87
       (Spec.MlDsa.matrixSignContract mlDsa87 abi (1184 + 16)) 32 :=
   framedScrubbedAll (api := (matrixSignApi mlDsa87 "mldsa87" "ML-DSA-87")) (W := 1184)
-    { code := Impl.MlDsa.RISCV64.Sign.sign87E .matrix
-      verified := Proof.MlDsa.RISCV64.PreparedKey.signMatrix87_verified }
-    (by exact preparedSignOut mlDsa87 _) (by lit_decide)
-    (hsat := ⟨_, Proof.MlDsa.RISCV64.PreparedKey.msSat_pre (.inr (.inr rfl))⟩)
+    { code := Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_prepared_matrix_core" (Impl.MlDsa.RISCV64.Sign.sign87E .matrix)
+      verified := signCall_verified (.inr (.inr rfl)) Proof.MlDsa.RISCV64.PreparedKey.signMatrix87_verified (by lit_decide) _ }
+    (by exact preparedSignOut mlDsa87 _) sides.signPrepared87
+    (hsat := Proof.MlDsa.RISCV64.PreparedKey.matrix_sat (.inr (.inr rfl)))
 
 theorem verify87_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.verify87
@@ -1383,7 +1582,7 @@ theorem verify87_scrubbed :
   framedScrubbedAll (api := Spec.MlDsa.verify87Api) (W := 1184)
     { code := Impl.MlDsa.RISCV64.Verify.verify87
       verified := Proof.MlDsa.RISCV64.PreparedKey.verify87_verified }
-    (by exact verifyOut mlDsa87 _) (by lit_decide)
+    (by exact verifyOut mlDsa87 _) sides.verify87
     (hsat := by frame_sat)
 
 theorem verifyPrepared87_scrubbed :
@@ -1392,33 +1591,33 @@ theorem verifyPrepared87_scrubbed :
   framedScrubbedAll (api := (matrixVerifyApi mlDsa87 "mldsa87" "ML-DSA-87")) (W := 1184)
     { code := Impl.MlDsa.RISCV64.Verify.verify87E .matrix
       verified := Proof.MlDsa.RISCV64.PreparedKey.verifyMatrix87_verified }
-    (by exact preparedVerifyOut mlDsa87 _) (by lit_decide)
+    (by exact preparedVerifyOut mlDsa87 _) sides.verifyPrepared87
     (hsat := ⟨_, Proof.MlDsa.RISCV64.PreparedKey.mvSat_pre (.inr (.inr rfl))⟩)
 
 theorem signMessage87_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.signMessage87
-      (Spec.MlDsa.signMessageContract mlDsa87 abi (1200 + 16)) 32 :=
-  framedScrubbedAll (api := Spec.MlDsa.signMessage87Api) (W := 1200)
+      (Spec.MlDsa.signMessageContract mlDsa87 abi (1184 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.MlDsa.signMessage87Api) (W := 1184)
     { code := Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_message_core"
         (Impl.MlDsa.RISCV64.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core")
           Impl.MlDsa.RISCV64.Sign.sign87 mlDsa87)
       verified := msgCall_verified Proof.MlDsa.RISCV64.Message.signMessage87_verified (by lit_decide)
-        ⟨_, Proof.MlDsa.RISCV64.Message.signMessage87_sat1200⟩ _ }
-    (by exact signMessageOut mlDsa87 _) (by lit_decide)
+        ⟨_, Proof.MlDsa.RISCV64.Message.signMessage87_sat1184⟩ _ }
+    (by exact signMessageOut mlDsa87 _) sides.signMessage87
     (hsat := by frame_sat)
 
 theorem preparedSignMessage87_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Fn.preparedSignMessage87
-      (Spec.MlDsa.matrixSignMessageContract mlDsa87 abi (1200 + 16)) 32 :=
-  framedScrubbedAll (api := (matrixSignMessageApi mlDsa87 "mldsa87" "ML-DSA-87")) (W := 1200)
+      (Spec.MlDsa.matrixSignMessageContract mlDsa87 abi (1184 + 16)) 32 :=
+  framedScrubbedAll (api := (matrixSignMessageApi mlDsa87 "mldsa87" "ML-DSA-87")) (W := 1184)
     { code := Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_message_prepared_matrix_core"
         (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core")
-          (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87)
+          (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87 .matrix)
       verified := msgCallPrepared_verified Proof.MlDsa.RISCV64.Message.signMessagePrepared87_verified
-        (by lit_decide) ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1200 (.inr (.inr rfl))
+        (by lit_decide) ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1184 (.inr (.inr rfl))
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _ }
-    (by exact preparedSignMessageOut mlDsa87 _) (by lit_decide)
-    (hsat := by exact ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1216 (p := mlDsa87) (.inr (.inr rfl))
+    (by exact preparedSignMessageOut mlDsa87 _) sides.preparedSignMessage87
+    (hsat := by exact ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1200 (p := mlDsa87) (.inr (.inr rfl))
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩)
 
 theorem verifyMessageCached87_scrubbed :
@@ -1428,7 +1627,7 @@ theorem verifyMessageCached87_scrubbed :
     { code := Impl.MlDsa.RISCV64.Message.verifyMessageCached (Spec.MlDsa.verify87Api.name ++ "_core")
         Impl.MlDsa.RISCV64.Verify.verify87 mlDsa87
       verified := Proof.MlDsa.RISCV64.Message.verifyMessageCached87_verified }
-    (by exact verifyMessageCachedOut mlDsa87 _) (by lit_decide)
+    (by exact verifyMessageCachedOut mlDsa87 _) sides.verifyMessageCached87
     (hsat := by exact ⟨_, Proof.MlDsa.RISCV64.Message.verifyMessageCached87_sat1200⟩)
 
 theorem preparedVerifyMessage87_scrubbed :
@@ -1438,7 +1637,7 @@ theorem preparedVerifyMessage87_scrubbed :
     { code := Impl.MlDsa.RISCV64.Message.verifyMessageCached (s!"vg_{"mldsa87"}_verify_prepared_matrix" ++ "_core")
         (Impl.MlDsa.RISCV64.Verify.verify87E .matrix) mlDsa87
       verified := Proof.MlDsa.RISCV64.Message.verifyMessagePrepared87_verified }
-    (by exact preparedVerifyMessageOut mlDsa87 _) (by lit_decide)
+    (by exact preparedVerifyMessageOut mlDsa87 _) sides.preparedVerifyMessage87
     (hsat := by exact ⟨_, Proof.MlDsa.RISCV64.Message.mvpSat_pre1200 (p := mlDsa87) (.inr (.inr rfl))
           (publicMem_holds (m₀ := fun _ => 0) (by decide))⟩)
 
@@ -1461,10 +1660,10 @@ private def SignPost (p : Params) (sk msg ctx rnd sg sg' : List Byte) (r : BitVe
 
 /-- Code verified against `signMessageContract`, with `setup` before it, is
 verified against `signMessageDeterministicContract`. -/
-theorem detVerified {p : Params} {c : Prog isa} (hv : Verified target c (signMessageContract p abi 1200))
-    (hsat : ∃ s, (signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 1200).pre s) :
+theorem detVerified {p : Params} {c : Prog isa} (hv : Verified target c (signMessageContract p abi 1184))
+    (hsat : ∃ s, (signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 1184).pre s) :
     Verified target (.seq (.block Impl.MlDsa.RISCV64.Deterministic.setup) c)
-      (signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 1200) :=
+      (signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 1184) :=
   Proof.MlDsa.RISCV64.Det.verified (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) hv
     (fun vs z m hl _ _ => by
       match vs, hl with
@@ -1489,11 +1688,11 @@ theorem detVerified {p : Params} {c : Prog isa} (hv : Verified target c (signMes
 /-- Code verified against `matrixSignMessageContract`, with `setup` before
 it, is verified against `matrixSignMessageDeterministicContract`. -/
 theorem detPreparedVerified {p : Params} {c : Prog isa}
-    (hv : Verified target c (matrixSignMessageContract p abi 1200))
-    (hsat : ∃ s, (matrixSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 1200).pre s) :
+    (hv : Verified target c (matrixSignMessageContract p abi 1184))
+    (hsat : ∃ s, (matrixSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 1184).pre s) :
     Verified target (.seq (.block Impl.MlDsa.RISCV64.Deterministic.setup) c)
-      (matrixSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 1200) :=
-  Proof.MlDsa.RISCV64.Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := messageScratchWords p) hv
+      (matrixSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 1184) :=
+  Proof.MlDsa.RISCV64.Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := matrixMessageScratchWords p) hv
     (fun vs z m hl _ h => by
       match vs, hl with
       | [_, _, _, _, _, _, _], _ => exact h)
@@ -1517,11 +1716,11 @@ theorem detPreparedVerified {p : Params} {c : Prog isa}
 
 /-- The deterministic contract can be met. -/
 theorem detSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 1200).pre s := by
-  have hs : (signMessageContract p abi 1200).pre (Proof.MlDsa.RISCV64.Message.msSat p) := by
+    ∃ s, (signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 1184).pre s := by
+  have hs : (signMessageContract p abi 1184).pre (Proof.MlDsa.RISCV64.Message.msSat p) := by
     rcases hp with rfl | rfl | rfl
-    exacts [Proof.MlDsa.RISCV64.Message.signMessage44_sat1200, Proof.MlDsa.RISCV64.Message.signMessage65_sat1200,
-      Proof.MlDsa.RISCV64.Message.signMessage87_sat1200]
+    exacts [Proof.MlDsa.RISCV64.Message.signMessage44_sat1184, Proof.MlDsa.RISCV64.Message.signMessage65_sat1184,
+      Proof.MlDsa.RISCV64.Message.signMessage87_sat1184]
   refine Proof.MlDsa.RISCV64.Det.sat_of_hed (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) hs
     (by rcases hp with rfl | rfl | rfl <;> decide) ?_ (fun _ _ _ => trivial)
   intro R hR
@@ -1531,18 +1730,18 @@ theorem detSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
 
 /-- The prepared deterministic contract can be met. -/
 theorem detPreparedSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {stack : Nat}
-    (hst : stack = 1200 ∨ stack = 1200 + 16 := by decide) :
+    (hst : stack = 1184 ∨ stack = 1184 + 16 := by decide) :
     ∃ s, (matrixSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) stack).pre s := by
   have hs : (Proof.MlDsa.RISCV64.Message.signMessageEK p .matrix stack).pre
       (Proof.MlDsa.RISCV64.Message.mspSat p (secretMem p (fun _ => 0) 0x200000)) := by
     have hk := secretMem_holds (p := p) (m₀ := fun _ => 0) (key := 0x200000)
       (by rcases hp with rfl | rfl | rfl <;> decide)
     rcases hst with rfl | rfl
+    · exact Proof.MlDsa.RISCV64.Message.mspSat_pre1184 hp hk
     · exact Proof.MlDsa.RISCV64.Message.mspSat_pre1200 hp hk
-    · exact Proof.MlDsa.RISCV64.Message.mspSat_pre1216 hp hk
   simp only [Proof.MlDsa.RISCV64.Message.signMessageEK] at hs
   refine Proof.MlDsa.RISCV64.Det.sat_of_hed (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen)
-    (W := messageScratchWords p) hs (by show (0x10200 : BitVec 64).toNat % 64 = 0; decide) ?_
+    (W := matrixMessageScratchWords p) hs (by show (0x10200 : BitVec 64).toNat % 64 = 0; decide) ?_
     (fun m' hm' h => SecretHolds.congr (p := p) (k := .matrix) (bytesAt_of (Nat.le_refl _)
       fun a ha => (hm' _ (List.mem_cons_self ..) a (by exact ha)).symm) h)
   intro R hR
@@ -1585,85 +1784,85 @@ end
 
 theorem signMessageDeterministic44_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Deterministic.signMessage44
-      (Spec.MlDsa.signMessageDeterministicContract mlDsa44 (abi.withConsts [zeroRnd]) (1200 + 16)) 32 :=
-  framedScrubbedAll (api := Spec.MlDsa.signMessageDeterministic44Api) (W := 1200)
+      (Spec.MlDsa.signMessageDeterministicContract mlDsa44 (abi.withConsts [zeroRnd]) (1184 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.MlDsa.signMessageDeterministic44Api) (W := 1184)
     { code := .seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
         (Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_message_core"
           (Impl.MlDsa.RISCV64.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core")
             Impl.MlDsa.RISCV64.Sign.sign44 mlDsa44))
       verified := detVerified (msgCall_verified Proof.MlDsa.RISCV64.Message.signMessage44_verified (by lit_decide)
-        ⟨_, Proof.MlDsa.RISCV64.Message.signMessage44_sat1200⟩ _) (detSat (.inl rfl)) }
-    (by exact detSignMessageOut mlDsa44 _) (by dsimp only; lit_decide)
+        ⟨_, Proof.MlDsa.RISCV64.Message.signMessage44_sat1184⟩ _) (detSat (.inl rfl)) }
+    (by exact detSignMessageOut mlDsa44 _) sides.signMessageDeterministic44
     (hsat := by frame_sat)
 
 theorem preparedSignMessageDeterministic44_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Deterministic.preparedSignMessage44
-      (Spec.MlDsa.matrixSignMessageDeterministicContract mlDsa44 (abi.withConsts [zeroRnd]) (1200 + 16)) 32 :=
-  framedScrubbedAll (api := Spec.MlDsa.matrixSignMessageDeterministic44Api) (W := 1200)
+      (Spec.MlDsa.matrixSignMessageDeterministicContract mlDsa44 (abi.withConsts [zeroRnd]) (1184 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.MlDsa.matrixSignMessageDeterministic44Api) (W := 1184)
     { code := .seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
         (Impl.CallRa.RISCV64.callRa "vg_mldsa44_sign_message_prepared_matrix_core"
           (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core")
-            (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44))
+            (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) mlDsa44 .matrix))
       verified := detPreparedVerified (msgCallPrepared_verified Proof.MlDsa.RISCV64.Message.signMessagePrepared44_verified (by lit_decide)
-          ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1200 (.inl rfl) (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _)
+          ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1184 (.inl rfl) (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _)
         (detPreparedSat (.inl rfl)) }
-    (by exact detPreparedSignMessageOut mlDsa44 _) (by dsimp only; lit_decide)
+    (by exact detPreparedSignMessageOut mlDsa44 _) sides.preparedSignMessageDeterministic44
     (hsat := detPreparedSat (.inl rfl))
 
 theorem signMessageDeterministic65_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Deterministic.signMessage65
-      (Spec.MlDsa.signMessageDeterministicContract mlDsa65 (abi.withConsts [zeroRnd]) (1200 + 16)) 32 :=
-  framedScrubbedAll (api := Spec.MlDsa.signMessageDeterministic65Api) (W := 1200)
+      (Spec.MlDsa.signMessageDeterministicContract mlDsa65 (abi.withConsts [zeroRnd]) (1184 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.MlDsa.signMessageDeterministic65Api) (W := 1184)
     { code := .seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
         (Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_message_core"
           (Impl.MlDsa.RISCV64.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core")
             Impl.MlDsa.RISCV64.Sign.sign65 mlDsa65))
       verified := detVerified (msgCall_verified Proof.MlDsa.RISCV64.Message.signMessage65_verified (by lit_decide)
-        ⟨_, Proof.MlDsa.RISCV64.Message.signMessage65_sat1200⟩ _) (detSat (.inr (.inl rfl))) }
-    (by exact detSignMessageOut mlDsa65 _) (by dsimp only; lit_decide)
+        ⟨_, Proof.MlDsa.RISCV64.Message.signMessage65_sat1184⟩ _) (detSat (.inr (.inl rfl))) }
+    (by exact detSignMessageOut mlDsa65 _) sides.signMessageDeterministic65
     (hsat := by frame_sat)
 
 theorem preparedSignMessageDeterministic65_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Deterministic.preparedSignMessage65
-      (Spec.MlDsa.matrixSignMessageDeterministicContract mlDsa65 (abi.withConsts [zeroRnd]) (1200 + 16)) 32 :=
-  framedScrubbedAll (api := Spec.MlDsa.matrixSignMessageDeterministic65Api) (W := 1200)
+      (Spec.MlDsa.matrixSignMessageDeterministicContract mlDsa65 (abi.withConsts [zeroRnd]) (1184 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.MlDsa.matrixSignMessageDeterministic65Api) (W := 1184)
     { code := .seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
         (Impl.CallRa.RISCV64.callRa "vg_mldsa65_sign_message_prepared_matrix_core"
           (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core")
-            (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65))
+            (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) mlDsa65 .matrix))
       verified := detPreparedVerified (msgCallPrepared_verified Proof.MlDsa.RISCV64.Message.signMessagePrepared65_verified (by lit_decide)
-          ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1200 (.inr (.inl rfl))
+          ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1184 (.inr (.inl rfl))
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _)
         (detPreparedSat (.inr (.inl rfl))) }
-    (by exact detPreparedSignMessageOut mlDsa65 _) (by dsimp only; lit_decide)
+    (by exact detPreparedSignMessageOut mlDsa65 _) sides.preparedSignMessageDeterministic65
     (hsat := detPreparedSat (.inr (.inl rfl)))
 
 theorem signMessageDeterministic87_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Deterministic.signMessage87
-      (Spec.MlDsa.signMessageDeterministicContract mlDsa87 (abi.withConsts [zeroRnd]) (1200 + 16)) 32 :=
-  framedScrubbedAll (api := Spec.MlDsa.signMessageDeterministic87Api) (W := 1200)
+      (Spec.MlDsa.signMessageDeterministicContract mlDsa87 (abi.withConsts [zeroRnd]) (1184 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.MlDsa.signMessageDeterministic87Api) (W := 1184)
     { code := .seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
         (Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_message_core"
           (Impl.MlDsa.RISCV64.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core")
             Impl.MlDsa.RISCV64.Sign.sign87 mlDsa87))
       verified := detVerified (msgCall_verified Proof.MlDsa.RISCV64.Message.signMessage87_verified (by lit_decide)
-        ⟨_, Proof.MlDsa.RISCV64.Message.signMessage87_sat1200⟩ _) (detSat (.inr (.inr rfl))) }
-    (by exact detSignMessageOut mlDsa87 _) (by dsimp only; lit_decide)
+        ⟨_, Proof.MlDsa.RISCV64.Message.signMessage87_sat1184⟩ _) (detSat (.inr (.inr rfl))) }
+    (by exact detSignMessageOut mlDsa87 _) sides.signMessageDeterministic87
     (hsat := by frame_sat)
 
 theorem preparedSignMessageDeterministic87_scrubbed :
     VerifiedScrubbed target Impl.MlDsa.RISCV64.Deterministic.preparedSignMessage87
-      (Spec.MlDsa.matrixSignMessageDeterministicContract mlDsa87 (abi.withConsts [zeroRnd]) (1200 + 16)) 32 :=
-  framedScrubbedAll (api := Spec.MlDsa.matrixSignMessageDeterministic87Api) (W := 1200)
+      (Spec.MlDsa.matrixSignMessageDeterministicContract mlDsa87 (abi.withConsts [zeroRnd]) (1184 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.MlDsa.matrixSignMessageDeterministic87Api) (W := 1184)
     { code := .seq (.block Impl.MlDsa.RISCV64.Deterministic.setup)
         (Impl.CallRa.RISCV64.callRa "vg_mldsa87_sign_message_prepared_matrix_core"
           (Impl.MlDsa.RISCV64.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core")
-            (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87))
+            (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) mlDsa87 .matrix))
       verified := detPreparedVerified (msgCallPrepared_verified Proof.MlDsa.RISCV64.Message.signMessagePrepared87_verified (by lit_decide)
-          ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1200 (.inr (.inr rfl))
+          ⟨_, Proof.MlDsa.RISCV64.Message.mspSat_pre1184 (.inr (.inr rfl))
           (secretMem_holds (m₀ := fun _ => 0) (by decide))⟩ _)
         (detPreparedSat (.inr (.inr rfl))) }
-    (by exact detPreparedSignMessageOut mlDsa87 _) (by dsimp only; lit_decide)
+    (by exact detPreparedSignMessageOut mlDsa87 _) sides.preparedSignMessageDeterministic87
     (hsat := detPreparedSat (.inr (.inr rfl)))
 
 end VG.Proof.MlDsa.RISCV64.Scrub

@@ -940,7 +940,7 @@ theorem decompressStart_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Dec
     {rest : Prog isa} {Q : State → Prop}
     (h : ∀ g s, DecompressStart c s₀ g s → WP isa rest s Q) :
     WP isa (.seq (.block Impl.EcKey.Compressed.X86_64.args)
-      (.seq (.block (c.setupWith none)) rest)) s₀ Q := by
+      (.seq (c.setupWith none) rest)) s₀ Q := by
   have hsz : size = 8192 := rfl
   have := hc.len8
   have := hc.len_hi
@@ -1155,7 +1155,7 @@ theorem decompressFront_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Dec
     (hxr : keepsXCode .xmm10 (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP'
       (Impl.EcKey.Compressed.X86_64.rhsOps c)).inline = true) :
     WP isa (.seq (.block Impl.EcKey.Compressed.X86_64.args)
-      (.seq (.block (c.setupWith none))
+      (.seq (c.setupWith none)
       (.seq (.block (Impl.EcKey.Compressed.X86_64.decompressPeer c))
       (.seq (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP'
         (Impl.EcKey.Compressed.X86_64.rhsOps c)).inline rest)))) s₀ Q := by
@@ -1472,7 +1472,7 @@ theorem decompress_correct (c : Cfg) (hc : BaseCfgOk c)
   obtain hrun : WP isa (Impl.EcKey.Compressed.X86_64.decompress c).inline s fun s' =>
       (decompressContract c.C root).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
     have hx' : decompressTailX (.seq (.block Impl.EcKey.Compressed.X86_64.args)
-        (.seq (.block (c.setupWith none)) (.seq (.block (Impl.EcKey.Compressed.X86_64.decompressPeer c))
+        (.seq (c.setupWith none) (.seq (.block (Impl.EcKey.Compressed.X86_64.decompressPeer c))
         (.seq (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP' (Impl.EcKey.Compressed.X86_64.rhsOps c)).inline
         (.seq (.seq (Impl.EcKey.Compressed.X86_64.rootCandidate c).inline
           (.seq (Impl.EcKey.Compressed.X86_64.selectRoot c).inline (Impl.EcKey.Compressed.X86_64.checkRoot c).inline))

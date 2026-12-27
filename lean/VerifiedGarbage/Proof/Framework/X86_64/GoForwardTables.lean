@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ScrubUpFill
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # A forwarding call in Go's frame record, for a function that takes tables of functions (x86-64)
@@ -500,8 +501,8 @@ theorem goVerifiedScrubbedForwardTabsUp {lm : Nat} {c a : Prog isa} {m : Nat} {N
   have hlF : (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c).allInstrs
       (fun i => decide (i.vecLevel ≤ 1) && !Taint.clobbers i .rbp) = true :=
     forwardG_allInstrs
-      (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevel, Taint.clobbers, Taint.dstOf])
-      (by simp [Instr.vecLevel, Taint.clobbers]) (by simp [Instr.vecLevel, Taint.clobbers]) hl1c
+      (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, reduceVecLevel, reduceClobbers, reduceDstOf])
+      (by simp [reduceVecLevel, reduceClobbers]) (by simp [reduceVecLevel, reduceClobbers]) hl1c
   have hS := Scrub.verifiedScrubbedAllUpA (lm := lm) (Scrub.scrubAbiCore_abiG_tabs 16 sig t ts) hV hpo
     (forward_spSafeG hsp) (forwardG_depth hd') hlF (by rw [forwardG_up]; exact hupc)
     (fun s₁ s₂ hp f hf' => Scrub.tables_pub_syms hp f (hin f hf')) rfl hl
@@ -566,10 +567,10 @@ theorem goVerifiedScrubbedForwardTabsOrUp {lm : Nat} {c a : Prog isa} {σ : Stri
       exact side_mono hv h.1.1.2) (hg.side (side_mono hv hl1))
     have hd' : c.x86_64Depth ≤ stack := Nat.le_trans hf.depth_le (Nat.le_trans hg.depth_le hd)
     have hIF := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack sig) (name := name)
-      (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr,
-        Taint.clobbers, Taint.dstOf])
-      (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers])
-      (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]) hI
+      (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, reduceVecLevel, loadsMxcsr,
+        reduceClobbers, reduceDstOf])
+      (by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers])
+      (by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers]) hI
     obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) hIF
     have hV := Verified.forwardTabsG (g := 16) (name := name) h hk hm hb (by decide) (by omega) hsp hd'
       hpre hpost
@@ -602,8 +603,8 @@ theorem goVerifiedScrubbedForwardTabsOrUp {lm : Nat} {c a : Prog isa} {σ : Stri
     have hlF : (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c).allInstrs
         (fun i => decide (i.vecLevel ≤ 1) && !Taint.clobbers i .rbp) = true :=
       forwardG_allInstrs
-        (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevel, Taint.clobbers, Taint.dstOf])
-        (by simp [Instr.vecLevel, Taint.clobbers]) (by simp [Instr.vecLevel, Taint.clobbers]) hl1c
+        (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, reduceVecLevel, reduceClobbers, reduceDstOf])
+        (by simp [reduceVecLevel, reduceClobbers]) (by simp [reduceVecLevel, reduceClobbers]) hl1c
     have hS := Scrub.verifiedScrubbedAllUpA (lm := lm) (Scrub.scrubAbiCore_abiG_tabs 16 sig t ts) hV hpo
       (forward_spSafeG hsp) (forwardG_depth hd') hlF (by rw [forwardG_up]; exact hupc) hsy rfl hl
     exact goFramed_scrubKsSP (goPair_tabsG hk) hS hpo (forward_spSafeG hsp) (forwardG_depth hd') (Nat.le_refl _)

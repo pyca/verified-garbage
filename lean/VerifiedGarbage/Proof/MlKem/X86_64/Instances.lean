@@ -34,10 +34,6 @@ which `Generic/MlKemSample4/X86_64/MlKem.lean` registers.
 
 namespace VG.Proof.MlKem.X86_64
 
-theorem keyGen_spSafe (v : Sample4Impl) :
-    (Impl.MlKem.X86_64.keyGen v.callee).all (fun i => !X86_64.isa.writesSp i) = true :=
-  keyGenSel_sp v (fun _ c S => by s16_sp v c S kpke768) (by s4_sp v)
-
 theorem encapsH_spSafe (v : Sample4Impl) :
     (Impl.MlKem.X86_64.encapsH v.callee).all (fun i => !X86_64.isa.writesSp i) = true :=
   encapsHPSel_sp v (fun g p G P => by ecp_sp v g p G P kpke768)

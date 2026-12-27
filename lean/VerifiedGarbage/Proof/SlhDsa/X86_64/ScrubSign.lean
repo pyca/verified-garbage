@@ -20,6 +20,7 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # SLH-DSA (SHAKE) on x86-64: signing, verified
@@ -81,7 +82,7 @@ theorem sign_verified {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n)
 
 theorem argMov_nosp (a : Arg) {d : Reg} (hd : d ≠ .rsp) :
     (a.mov d).all (fun i => !Taint.clobbers i .rsp) = true := by
-  cases a <;> simp [Arg.mov, Taint.clobbers, Taint.dstOf, hd]
+  cases a <;> simp [Arg.mov, reduceClobbers, reduceDstOf, hd]
 
 theorem callA_nosp {n : String} {c : Prog isa} (as : List Arg) (hc : NoSp c) : NoSp (callA n c as) := by
   refine Levels.nosp_seq (Levels.nosp_block ?_) hc
@@ -94,7 +95,7 @@ theorem callA_nosp {n : String} {c : Prog isa} (as : List Arg) (hc : NoSp c) : N
 theorem hashM_nosp (p : Params) (xs : List Arg) (dst : Arg) (len : Nat) : NoSp (hashM' p xs dst len) := by
   unfold hashM'
   refine Levels.nosp_seq (Levels.nosp_block ?_) ?_
-  · simp [Impl.SlhDsa.X86_64.Shake.zeroState, Taint.clobbers, Taint.dstOf]
+  · simp [Impl.SlhDsa.X86_64.Shake.zeroState, reduceClobbers, reduceDstOf]
   · generalize xs.zipIdx = l
     induction l with
     | nil =>

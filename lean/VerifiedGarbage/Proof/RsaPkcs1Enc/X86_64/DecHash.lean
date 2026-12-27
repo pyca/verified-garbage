@@ -381,7 +381,7 @@ end
 # RSAES-PKCS1-v1_5 decryption on x86-64: the private-key operation
 
 Its precondition with its stack arguments in the frame (`priv_pre`), and
-what it leaves (`priv_call`): `out` holds its outcome for the ciphertext,
+what it leaves: `out` holds its outcome for the ciphertext,
 and the frame its slots.
 -/
 

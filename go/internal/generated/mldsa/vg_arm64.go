@@ -38,7 +38,7 @@ func init() {
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 1312 bytes.
 //   - sk must be valid for reads and writes of 2560 bytes.
-//   - scratch must be valid for reads and writes of 43008 bytes.
+//   - scratch must be valid for reads and writes of 35840 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -51,7 +51,7 @@ func init() {
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA44KeygenX2Sha3(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
+func vgMLDSA44KeygenX2Sha3(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
 
 // vgMLDSA65KeygenX2Sha3 implements ML-DSA-65 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -76,7 +76,7 @@ func vgMLDSA44KeygenX2Sha3(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scrat
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 1952 bytes.
 //   - sk must be valid for reads and writes of 4032 bytes.
-//   - scratch must be valid for reads and writes of 60416 bytes.
+//   - scratch must be valid for reads and writes of 38912 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -89,7 +89,7 @@ func vgMLDSA44KeygenX2Sha3(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scrat
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA65KeygenX2Sha3(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
+func vgMLDSA65KeygenX2Sha3(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
 
 // vgMLDSA87KeygenX2Sha3 implements ML-DSA-87 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -114,7 +114,7 @@ func vgMLDSA65KeygenX2Sha3(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scrat
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 2592 bytes.
 //   - sk must be valid for reads and writes of 4896 bytes.
-//   - scratch must be valid for reads and writes of 91136 bytes.
+//   - scratch must be valid for reads and writes of 43008 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -127,7 +127,7 @@ func vgMLDSA65KeygenX2Sha3(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scrat
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA87KeygenX2Sha3(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
+func vgMLDSA87KeygenX2Sha3(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
 
 // vgMLDSA44Keygen implements ML-DSA-44 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -152,7 +152,7 @@ func vgMLDSA87KeygenX2Sha3(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scrat
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 1312 bytes.
 //   - sk must be valid for reads and writes of 2560 bytes.
-//   - scratch must be valid for reads and writes of 43008 bytes.
+//   - scratch must be valid for reads and writes of 35840 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -164,7 +164,7 @@ func vgMLDSA87KeygenX2Sha3(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scrat
 //     object does).
 //
 //go:noescape
-func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
+func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
 
 // vgMLDSA65Keygen implements ML-DSA-65 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -189,7 +189,7 @@ func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 1952 bytes.
 //   - sk must be valid for reads and writes of 4032 bytes.
-//   - scratch must be valid for reads and writes of 60416 bytes.
+//   - scratch must be valid for reads and writes of 38912 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -201,7 +201,7 @@ func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5
 //     object does).
 //
 //go:noescape
-func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
+func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
 
 // vgMLDSA87Keygen implements ML-DSA-87 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -226,7 +226,7 @@ func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 2592 bytes.
 //   - sk must be valid for reads and writes of 4896 bytes.
-//   - scratch must be valid for reads and writes of 91136 bytes.
+//   - scratch must be valid for reads and writes of 43008 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -238,7 +238,7 @@ func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7
 //     object does).
 //
 //go:noescape
-func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
+func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
 
 // vgMLDSA44PkTr implements ML-DSA-44 public-key hash: writes tr = H(pk, 64)
 // (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64 bytes,
@@ -756,7 +756,7 @@ func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[8808]uint64, sc
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
-//   - scratch must be valid for reads and writes of 63488 bytes.
+//   - scratch must be valid for reads and writes of 59392 bytes.
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -770,7 +770,7 @@ func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[8808]uint64, sc
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA44SignX2Sha3(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+func vgMLDSA44SignX2Sha3(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7424]uint64) (ret uint32)
 
 // vgMLDSA44SignPreparedMatrixX2Sha3 implements ML-DSA-44 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa44_sign
@@ -789,7 +789,7 @@ func vgMLDSA44SignX2Sha3(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
-//   - scratch must be valid for reads and writes of 63488 bytes.
+//   - scratch must be valid for reads and writes of 43008 bytes.
 //   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -806,7 +806,7 @@ func vgMLDSA44SignX2Sha3(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA44SignPreparedMatrixX2Sha3(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+func vgMLDSA44SignPreparedMatrixX2Sha3(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[5376]uint64) (ret uint32)
 
 // vgMLDSA65SignX2Sha3 implements ML-DSA-65 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -835,7 +835,7 @@ func vgMLDSA44SignPreparedMatrixX2Sha3(sk *[2888]uint64, mu *[64]byte, rnd *[32]
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
-//   - scratch must be valid for reads and writes of 89088 bytes.
+//   - scratch must be valid for reads and writes of 82944 bytes.
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -849,7 +849,7 @@ func vgMLDSA44SignPreparedMatrixX2Sha3(sk *[2888]uint64, mu *[64]byte, rnd *[32]
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA65SignX2Sha3(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+func vgMLDSA65SignX2Sha3(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[10368]uint64) (ret uint32)
 
 // vgMLDSA65SignPreparedMatrixX2Sha3 implements ML-DSA-65 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa65_sign
@@ -868,7 +868,7 @@ func vgMLDSA65SignX2Sha3(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
-//   - scratch must be valid for reads and writes of 89088 bytes.
+//   - scratch must be valid for reads and writes of 52224 bytes.
 //   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -885,7 +885,7 @@ func vgMLDSA65SignX2Sha3(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA65SignPreparedMatrixX2Sha3(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+func vgMLDSA65SignPreparedMatrixX2Sha3(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[6528]uint64) (ret uint32)
 
 // vgMLDSA87SignX2Sha3 implements ML-DSA-87 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -914,7 +914,7 @@ func vgMLDSA65SignPreparedMatrixX2Sha3(sk *[5120]uint64, mu *[64]byte, rnd *[32]
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
-//   - scratch must be valid for reads and writes of 130048 bytes.
+//   - scratch must be valid for reads and writes of 121856 bytes.
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -928,7 +928,7 @@ func vgMLDSA65SignPreparedMatrixX2Sha3(sk *[5120]uint64, mu *[64]byte, rnd *[32]
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA87SignX2Sha3(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+func vgMLDSA87SignX2Sha3(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[15232]uint64) (ret uint32)
 
 // vgMLDSA87SignPreparedMatrixX2Sha3 implements ML-DSA-87 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa87_sign
@@ -947,7 +947,7 @@ func vgMLDSA87SignX2Sha3(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
-//   - scratch must be valid for reads and writes of 130048 bytes.
+//   - scratch must be valid for reads and writes of 64512 bytes.
 //   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -964,7 +964,7 @@ func vgMLDSA87SignX2Sha3(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA87SignPreparedMatrixX2Sha3(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+func vgMLDSA87SignPreparedMatrixX2Sha3(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[8064]uint64) (ret uint32)
 
 // vgMLDSA44Sign implements ML-DSA-44 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -993,7 +993,7 @@ func vgMLDSA87SignPreparedMatrixX2Sha3(sk *[8808]uint64, mu *[64]byte, rnd *[32]
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
-//   - scratch must be valid for reads and writes of 63488 bytes.
+//   - scratch must be valid for reads and writes of 59392 bytes.
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -1006,7 +1006,7 @@ func vgMLDSA87SignPreparedMatrixX2Sha3(sk *[8808]uint64, mu *[64]byte, rnd *[32]
 //     Go object does).
 //
 //go:noescape
-func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7424]uint64) (ret uint32)
 
 // vgMLDSA44SignPreparedMatrix implements ML-DSA-44 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa44_sign
@@ -1025,7 +1025,7 @@ func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte,
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
-//   - scratch must be valid for reads and writes of 63488 bytes.
+//   - scratch must be valid for reads and writes of 43008 bytes.
 //   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -1041,7 +1041,7 @@ func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte,
 //     Go object does).
 //
 //go:noescape
-func vgMLDSA44SignPreparedMatrix(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+func vgMLDSA44SignPreparedMatrix(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[5376]uint64) (ret uint32)
 
 // vgMLDSA65Sign implements ML-DSA-65 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1070,7 +1070,7 @@ func vgMLDSA44SignPreparedMatrix(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, 
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
-//   - scratch must be valid for reads and writes of 89088 bytes.
+//   - scratch must be valid for reads and writes of 82944 bytes.
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -1083,7 +1083,7 @@ func vgMLDSA44SignPreparedMatrix(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, 
 //     Go object does).
 //
 //go:noescape
-func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[10368]uint64) (ret uint32)
 
 // vgMLDSA65SignPreparedMatrix implements ML-DSA-65 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa65_sign
@@ -1102,7 +1102,7 @@ func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte,
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
-//   - scratch must be valid for reads and writes of 89088 bytes.
+//   - scratch must be valid for reads and writes of 52224 bytes.
 //   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -1118,7 +1118,7 @@ func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte,
 //     Go object does).
 //
 //go:noescape
-func vgMLDSA65SignPreparedMatrix(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+func vgMLDSA65SignPreparedMatrix(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[6528]uint64) (ret uint32)
 
 // vgMLDSA87Sign implements ML-DSA-87 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1147,7 +1147,7 @@ func vgMLDSA65SignPreparedMatrix(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, 
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
-//   - scratch must be valid for reads and writes of 130048 bytes.
+//   - scratch must be valid for reads and writes of 121856 bytes.
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -1160,7 +1160,7 @@ func vgMLDSA65SignPreparedMatrix(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, 
 //     Go object does).
 //
 //go:noescape
-func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[15232]uint64) (ret uint32)
 
 // vgMLDSA87SignPreparedMatrix implements ML-DSA-87 signing of an external
 // 64-byte message representative *mu with a private matrix key: vg_mldsa87_sign
@@ -1179,7 +1179,7 @@ func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte,
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
-//   - scratch must be valid for reads and writes of 130048 bytes.
+//   - scratch must be valid for reads and writes of 64512 bytes.
 //   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -1195,7 +1195,7 @@ func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte,
 //     Go object does).
 //
 //go:noescape
-func vgMLDSA87SignPreparedMatrix(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+func vgMLDSA87SignPreparedMatrix(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[8064]uint64) (ret uint32)
 
 // vgMLDSA44SignMessageX2Sha3 implements ML-DSA-44 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -1227,7 +1227,7 @@ func vgMLDSA87SignPreparedMatrix(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, 
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
-//   - scratch must be valid for reads and writes of 64512 bytes.
+//   - scratch must be valid for reads and writes of 60416 bytes.
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -1241,7 +1241,7 @@ func vgMLDSA87SignPreparedMatrix(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, 
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA44SignMessageX2Sha3(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+func vgMLDSA44SignMessageX2Sha3(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[7552]uint64) (ret uint32)
 
 // vgMLDSA44SignMessagePreparedMatrixX2Sha3 implements ML-DSA-44 signing with a
 // private matrix key: vg_mldsa44_sign_message (with its results and leakage,
@@ -1260,7 +1260,7 @@ func vgMLDSA44SignMessageX2Sha3(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
-//   - scratch must be valid for reads and writes of 64512 bytes.
+//   - scratch must be valid for reads and writes of 44032 bytes.
 //   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -1277,7 +1277,7 @@ func vgMLDSA44SignMessageX2Sha3(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA44SignMessagePreparedMatrixX2Sha3(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+func vgMLDSA44SignMessagePreparedMatrixX2Sha3(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[5504]uint64) (ret uint32)
 
 // vgMLDSA65SignMessageX2Sha3 implements ML-DSA-65 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -1309,7 +1309,7 @@ func vgMLDSA44SignMessagePreparedMatrixX2Sha3(sk *[2888]uint64, msg []byte, ctx 
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
-//   - scratch must be valid for reads and writes of 90112 bytes.
+//   - scratch must be valid for reads and writes of 83968 bytes.
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -1323,7 +1323,7 @@ func vgMLDSA44SignMessagePreparedMatrixX2Sha3(sk *[2888]uint64, msg []byte, ctx 
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA65SignMessageX2Sha3(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+func vgMLDSA65SignMessageX2Sha3(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[10496]uint64) (ret uint32)
 
 // vgMLDSA65SignMessagePreparedMatrixX2Sha3 implements ML-DSA-65 signing with a
 // private matrix key: vg_mldsa65_sign_message (with its results and leakage,
@@ -1342,7 +1342,7 @@ func vgMLDSA65SignMessageX2Sha3(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
-//   - scratch must be valid for reads and writes of 90112 bytes.
+//   - scratch must be valid for reads and writes of 53248 bytes.
 //   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -1359,7 +1359,7 @@ func vgMLDSA65SignMessageX2Sha3(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA65SignMessagePreparedMatrixX2Sha3(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+func vgMLDSA65SignMessagePreparedMatrixX2Sha3(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[6656]uint64) (ret uint32)
 
 // vgMLDSA87SignMessageX2Sha3 implements ML-DSA-87 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -1391,7 +1391,7 @@ func vgMLDSA65SignMessagePreparedMatrixX2Sha3(sk *[5120]uint64, msg []byte, ctx 
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
-//   - scratch must be valid for reads and writes of 131072 bytes.
+//   - scratch must be valid for reads and writes of 122880 bytes.
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -1405,7 +1405,7 @@ func vgMLDSA65SignMessagePreparedMatrixX2Sha3(sk *[5120]uint64, msg []byte, ctx 
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA87SignMessageX2Sha3(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+func vgMLDSA87SignMessageX2Sha3(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[15360]uint64) (ret uint32)
 
 // vgMLDSA87SignMessagePreparedMatrixX2Sha3 implements ML-DSA-87 signing with a
 // private matrix key: vg_mldsa87_sign_message (with its results and leakage,
@@ -1424,7 +1424,7 @@ func vgMLDSA87SignMessageX2Sha3(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
-//   - scratch must be valid for reads and writes of 131072 bytes.
+//   - scratch must be valid for reads and writes of 65536 bytes.
 //   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -1441,7 +1441,7 @@ func vgMLDSA87SignMessageX2Sha3(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA87SignMessagePreparedMatrixX2Sha3(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+func vgMLDSA87SignMessagePreparedMatrixX2Sha3(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[8192]uint64) (ret uint32)
 
 // vgMLDSA44SignMessage implements ML-DSA-44 signing, ML-DSA.Sign(sk, M, ctx)
 // (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private key
@@ -1473,7 +1473,7 @@ func vgMLDSA87SignMessagePreparedMatrixX2Sha3(sk *[8808]uint64, msg []byte, ctx 
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
-//   - scratch must be valid for reads and writes of 64512 bytes.
+//   - scratch must be valid for reads and writes of 60416 bytes.
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -1486,7 +1486,7 @@ func vgMLDSA87SignMessagePreparedMatrixX2Sha3(sk *[8808]uint64, msg []byte, ctx 
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[7552]uint64) (ret uint32)
 
 // vgMLDSA44SignMessagePreparedMatrix implements ML-DSA-44 signing with a
 // private matrix key: vg_mldsa44_sign_message (with its results and leakage,
@@ -1505,7 +1505,7 @@ func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
-//   - scratch must be valid for reads and writes of 64512 bytes.
+//   - scratch must be valid for reads and writes of 44032 bytes.
 //   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -1521,7 +1521,7 @@ func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44SignMessagePreparedMatrix(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+func vgMLDSA44SignMessagePreparedMatrix(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[5504]uint64) (ret uint32)
 
 // vgMLDSA65SignMessage implements ML-DSA-65 signing, ML-DSA.Sign(sk, M, ctx)
 // (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private key
@@ -1553,7 +1553,7 @@ func vgMLDSA44SignMessagePreparedMatrix(sk *[2888]uint64, msg []byte, ctx []byte
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
-//   - scratch must be valid for reads and writes of 90112 bytes.
+//   - scratch must be valid for reads and writes of 83968 bytes.
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -1566,7 +1566,7 @@ func vgMLDSA44SignMessagePreparedMatrix(sk *[2888]uint64, msg []byte, ctx []byte
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[10496]uint64) (ret uint32)
 
 // vgMLDSA65SignMessagePreparedMatrix implements ML-DSA-65 signing with a
 // private matrix key: vg_mldsa65_sign_message (with its results and leakage,
@@ -1585,7 +1585,7 @@ func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
-//   - scratch must be valid for reads and writes of 90112 bytes.
+//   - scratch must be valid for reads and writes of 53248 bytes.
 //   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -1601,7 +1601,7 @@ func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65SignMessagePreparedMatrix(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+func vgMLDSA65SignMessagePreparedMatrix(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[6656]uint64) (ret uint32)
 
 // vgMLDSA87SignMessage implements ML-DSA-87 signing, ML-DSA.Sign(sk, M, ctx)
 // (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private key
@@ -1633,7 +1633,7 @@ func vgMLDSA65SignMessagePreparedMatrix(sk *[5120]uint64, msg []byte, ctx []byte
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
-//   - scratch must be valid for reads and writes of 131072 bytes.
+//   - scratch must be valid for reads and writes of 122880 bytes.
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -1646,7 +1646,7 @@ func vgMLDSA65SignMessagePreparedMatrix(sk *[5120]uint64, msg []byte, ctx []byte
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[15360]uint64) (ret uint32)
 
 // vgMLDSA87SignMessagePreparedMatrix implements ML-DSA-87 signing with a
 // private matrix key: vg_mldsa87_sign_message (with its results and leakage,
@@ -1665,7 +1665,7 @@ func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
-//   - scratch must be valid for reads and writes of 131072 bytes.
+//   - scratch must be valid for reads and writes of 65536 bytes.
 //   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -1681,7 +1681,7 @@ func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87SignMessagePreparedMatrix(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+func vgMLDSA87SignMessagePreparedMatrix(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[8192]uint64) (ret uint32)
 
 // vgMLDSA44VerifyX2Sha3 implements ML-DSA-44 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -2502,7 +2502,7 @@ func vgMLDSA87VerifyMessagePreparedMatrix(pk *[8520]uint64, msg []byte, ctx []by
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 1312 bytes.
 //   - sk must be valid for reads and writes of 2560 bytes.
-//   - scratch must be valid for reads and writes of 43008 bytes.
+//   - scratch must be valid for reads and writes of 35840 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -2512,7 +2512,7 @@ func vgMLDSA87VerifyMessagePreparedMatrix(pk *[8520]uint64, msg []byte, ctx []by
 //   - None of seed, pk, sk and scratch may overlap the 256 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) uint32 {
+func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA44KeygenX2Sha3(seed, pk, sk, scratch)
 	}
@@ -2661,7 +2661,7 @@ func MLDSA44PrepareSigningKeyMatrixAuto(sk *[2560]byte, prepared *[2888]uint64, 
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
-//   - scratch must be valid for reads and writes of 63488 bytes.
+//   - scratch must be valid for reads and writes of 59392 bytes.
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -2672,7 +2672,7 @@ func MLDSA44PrepareSigningKeyMatrixAuto(sk *[2560]byte, prepared *[2888]uint64, 
 //   - None of sk, mu, rnd, sig and scratch may overlap the 224 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) uint32 {
+func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7424]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA44SignX2Sha3(sk, mu, rnd, sig, scratch)
 	}
@@ -2700,7 +2700,7 @@ func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byt
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
-//   - scratch must be valid for reads and writes of 63488 bytes.
+//   - scratch must be valid for reads and writes of 43008 bytes.
 //   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -2714,7 +2714,7 @@ func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byt
 //   - None of sk, mu, rnd, sig and scratch may overlap the 224 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLDSA44SignPreparedMatrixAuto(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) uint32 {
+func MLDSA44SignPreparedMatrixAuto(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[5376]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA44SignPreparedMatrixX2Sha3(sk, mu, rnd, sig, scratch)
 	}
@@ -2755,7 +2755,7 @@ func MLDSA44SignPreparedMatrixAuto(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
-//   - scratch must be valid for reads and writes of 64512 bytes.
+//   - scratch must be valid for reads and writes of 60416 bytes.
 //   - sk must have been written by vg_mldsa44_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -2766,7 +2766,7 @@ func MLDSA44SignPreparedMatrixAuto(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the 336 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) uint32 {
+func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[7552]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA44SignMessageX2Sha3(sk, msg, ctx, rnd, sig, scratch)
 	}
@@ -2794,7 +2794,7 @@ func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
-//   - scratch must be valid for reads and writes of 64512 bytes.
+//   - scratch must be valid for reads and writes of 44032 bytes.
 //   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -2808,7 +2808,7 @@ func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the 336 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func MLDSA44SignMessagePreparedMatrixAuto(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) uint32 {
+func MLDSA44SignMessagePreparedMatrixAuto(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[5504]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA44SignMessagePreparedMatrixX2Sha3(sk, msg, ctx, rnd, sig, scratch)
 	}
@@ -3001,7 +3001,7 @@ func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[2728]uint64, msg []byte, ctx []
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 1952 bytes.
 //   - sk must be valid for reads and writes of 4032 bytes.
-//   - scratch must be valid for reads and writes of 60416 bytes.
+//   - scratch must be valid for reads and writes of 38912 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3011,7 +3011,7 @@ func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[2728]uint64, msg []byte, ctx []
 //   - None of seed, pk, sk and scratch may overlap the 256 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) uint32 {
+func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA65KeygenX2Sha3(seed, pk, sk, scratch)
 	}
@@ -3160,7 +3160,7 @@ func MLDSA65PrepareSigningKeyMatrixAuto(sk *[4032]byte, prepared *[5120]uint64, 
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
-//   - scratch must be valid for reads and writes of 89088 bytes.
+//   - scratch must be valid for reads and writes of 82944 bytes.
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -3171,7 +3171,7 @@ func MLDSA65PrepareSigningKeyMatrixAuto(sk *[4032]byte, prepared *[5120]uint64, 
 //   - None of sk, mu, rnd, sig and scratch may overlap the 224 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) uint32 {
+func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[10368]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA65SignX2Sha3(sk, mu, rnd, sig, scratch)
 	}
@@ -3199,7 +3199,7 @@ func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byt
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
-//   - scratch must be valid for reads and writes of 89088 bytes.
+//   - scratch must be valid for reads and writes of 52224 bytes.
 //   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -3213,7 +3213,7 @@ func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byt
 //   - None of sk, mu, rnd, sig and scratch may overlap the 224 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLDSA65SignPreparedMatrixAuto(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) uint32 {
+func MLDSA65SignPreparedMatrixAuto(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[6528]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA65SignPreparedMatrixX2Sha3(sk, mu, rnd, sig, scratch)
 	}
@@ -3254,7 +3254,7 @@ func MLDSA65SignPreparedMatrixAuto(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
-//   - scratch must be valid for reads and writes of 90112 bytes.
+//   - scratch must be valid for reads and writes of 83968 bytes.
 //   - sk must have been written by vg_mldsa65_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -3265,7 +3265,7 @@ func MLDSA65SignPreparedMatrixAuto(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the 336 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) uint32 {
+func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[10496]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA65SignMessageX2Sha3(sk, msg, ctx, rnd, sig, scratch)
 	}
@@ -3293,7 +3293,7 @@ func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
-//   - scratch must be valid for reads and writes of 90112 bytes.
+//   - scratch must be valid for reads and writes of 53248 bytes.
 //   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -3307,7 +3307,7 @@ func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the 336 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func MLDSA65SignMessagePreparedMatrixAuto(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) uint32 {
+func MLDSA65SignMessagePreparedMatrixAuto(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[6656]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA65SignMessagePreparedMatrixX2Sha3(sk, msg, ctx, rnd, sig, scratch)
 	}
@@ -3500,7 +3500,7 @@ func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[4856]uint64, msg []byte, ctx []
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 2592 bytes.
 //   - sk must be valid for reads and writes of 4896 bytes.
-//   - scratch must be valid for reads and writes of 91136 bytes.
+//   - scratch must be valid for reads and writes of 43008 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3510,7 +3510,7 @@ func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[4856]uint64, msg []byte, ctx []
 //   - None of seed, pk, sk and scratch may overlap the 256 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) uint32 {
+func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA87KeygenX2Sha3(seed, pk, sk, scratch)
 	}
@@ -3659,7 +3659,7 @@ func MLDSA87PrepareSigningKeyMatrixAuto(sk *[4896]byte, prepared *[8808]uint64, 
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
-//   - scratch must be valid for reads and writes of 130048 bytes.
+//   - scratch must be valid for reads and writes of 121856 bytes.
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -3670,7 +3670,7 @@ func MLDSA87PrepareSigningKeyMatrixAuto(sk *[4896]byte, prepared *[8808]uint64, 
 //   - None of sk, mu, rnd, sig and scratch may overlap the 224 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) uint32 {
+func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[15232]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA87SignX2Sha3(sk, mu, rnd, sig, scratch)
 	}
@@ -3698,7 +3698,7 @@ func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byt
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
-//   - scratch must be valid for reads and writes of 130048 bytes.
+//   - scratch must be valid for reads and writes of 64512 bytes.
 //   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -3712,7 +3712,7 @@ func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byt
 //   - None of sk, mu, rnd, sig and scratch may overlap the 224 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLDSA87SignPreparedMatrixAuto(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) uint32 {
+func MLDSA87SignPreparedMatrixAuto(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[8064]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA87SignPreparedMatrixX2Sha3(sk, mu, rnd, sig, scratch)
 	}
@@ -3753,7 +3753,7 @@ func MLDSA87SignPreparedMatrixAuto(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
-//   - scratch must be valid for reads and writes of 131072 bytes.
+//   - scratch must be valid for reads and writes of 122880 bytes.
 //   - sk must have been written by vg_mldsa87_keygen.
 //   - rnd must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for
 //     deterministic signing.
@@ -3764,7 +3764,7 @@ func MLDSA87SignPreparedMatrixAuto(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the 336 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) uint32 {
+func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[15360]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA87SignMessageX2Sha3(sk, msg, ctx, rnd, sig, scratch)
 	}
@@ -3792,7 +3792,7 @@ func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
-//   - scratch must be valid for reads and writes of 131072 bytes.
+//   - scratch must be valid for reads and writes of 65536 bytes.
 //   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
@@ -3806,7 +3806,7 @@ func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the 336 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func MLDSA87SignMessagePreparedMatrixAuto(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) uint32 {
+func MLDSA87SignMessagePreparedMatrixAuto(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[8192]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA87SignMessagePreparedMatrixX2Sha3(sk, msg, ctx, rnd, sig, scratch)
 	}

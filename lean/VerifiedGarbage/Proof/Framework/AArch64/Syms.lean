@@ -5,6 +5,8 @@ public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 public import VerifiedGarbage.TCB.AArch64.Isa
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+public import VerifiedGarbage.Proof.Framework.EveryInstr
+public import VerifiedGarbage.Proof.Framework.Mem
 
 /-!
 # AArch64: the addresses of statics never change
@@ -25,35 +27,60 @@ mode of its two runs after the call, now that the mode is public
 
 namespace VG.AArch64
 
-theorem exec_syms {i : Instr} {s s' : State} (h : exec i s = some s') : s'.syms = s.syms := by
+/-- What no instruction changes in the state but `msr DIT`, which writes PSTATE.DIT, and the memory it may write:
+the rest is the registers and the flags. -/
+structure InstrKept (s s' : State) : Prop where
+  syms : s'.syms = s.syms
+  unknowns : s'.unknowns = s.unknowns
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  sp : s'.sp = s.sp
+  dit : s'.dit = s.dit
+  mem : Frame s.wr s.mem s'.mem
+
+theorem InstrKept.refl (s : State) : InstrKept s s := ⟨rfl, rfl, rfl, rfl, rfl, rfl, Frame.refl _ _⟩
+
+theorem InstrKept.store {s s' : State} (h : InstrKept s s') {a : Addr} {n : Nat} (v : BitVec (8 * n)) (hr : InRegions s'.wr a n) :
+    InstrKept s { s' with mem := s'.mem.write a n v } := by
+  obtain ⟨r, hr, hc⟩ := hr
+  exact ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7.write (h.4 ▸ hr) _ hc⟩
+
+theorem InstrKept.of {s s' t : State} (h : InstrKept s s') (e : (t.syms, t.unknowns, t.rd, t.wr, t.sp, t.dit, t.mem) =
+    (s'.syms, s'.unknowns, s'.rd, s'.wr, s'.sp, s'.dit, s'.mem)) : InstrKept s t := by
+  simp only [Prod.mk.injEq] at e
+  obtain ⟨e₁, e₂, e₃, e₄, e₅, e₆, e₇⟩ := e
+  exact ⟨e₁ ▸ h.1, e₂ ▸ h.2, e₃ ▸ h.3, e₄ ▸ h.4, e₅ ▸ h.5, e₆ ▸ h.6, e₇ ▸ h.7⟩
+
+theorem InstrKept.setV {s s' : State} (h : InstrKept s s') (d : VReg) (x : BitVec 128) : InstrKept s (s'.setV d x) := .of h rfl
+theorem InstrKept.write {s s' : State} (h : InstrKept s s') (sz : Size) (d : Reg) (x : BitVec sz.bits) :
+    InstrKept s (s'.write sz d x) := .of h rfl
+
+theorem exec_kept {i : Instr} {s : State} (hi : ∀ on, i ≠ .msrDitImm on) : Ends (InstrKept s) (exec i s) := by
   cases i
-  case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
-  case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq h; rfl
-  case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
-  case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
-  case strPost => obtain ⟨_, rfl⟩ := exec_strPost_eq h; rfl
-  case ldrdPost => obtain ⟨_, rfl⟩ := exec_ldrdPost_eq h; rfl
-  case ld1PostR => obtain ⟨_, rfl⟩ := exec_ld1PostR_eq h; rfl
-  case ld1rPost => obtain ⟨_, rfl⟩ := exec_ld1rPost_eq h; rfl
-  case ld1x4 => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq h; rfl
-  case ld1x4Post => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq h; rfl
-  case st1Post => obtain ⟨_, rfl⟩ := exec_st1Post_eq h; rfl
-  case st1PostR => obtain ⟨_, rfl⟩ := exec_st1PostR_eq h; rfl
-  case st1x4 => obtain ⟨_, rfl⟩ := exec_st1x4_eq h; rfl
-  case st1x4Post => obtain ⟨_, rfl⟩ := exec_st1x4Post_eq h; rfl
-  case ldp | ldpSp | ldpPost | ldpq =>
-    obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
-    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-    obtain ⟨_, -, _, -, rfl⟩ := h; rfl
-  case stp | stpq | stpz =>
-    obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
-    simp only [Option.bind_eq_some_iff, State.store] at h
-    obtain ⟨_, h₁, h₂⟩ := h
-    split at h₁ <;> cases h₁; split at h₂ <;> cases h₂; rfl
-  all_goals simp only [reduceExec] at h <;> (repeat' split at h) <;>
-    simp_all [State.write, State.addWithCarry, State.store, State.setV, Option.bind_eq_some_iff,
-      Option.map_eq_some_iff] <;> (try subst h) <;> (try rfl) <;>
-    (obtain ⟨_, _, _, _, rfl⟩ := h; rfl)
+  case msrDitImm => exact absurd rfl (hi _)
+  all_goals unfold_step exec State.store
+  all_goals ends
+  case ccmp | ccmpR => split <;> exact .of (.refl _) rfl
+  case ld1x4 => exact (((InstrKept.refl s).setV _ _).setV _ _ |>.setV _ _).setV _ _
+  case ld1x4Post => exact ((((InstrKept.refl s).setV _ _).setV _ _ |>.setV _ _).setV _ _).write _ _ _
+  all_goals first
+    | (rename_i h; exact .of h rfl)
+    | exact .store ‹_› _ ‹_›
+    | exact .store (.refl _) _ ‹_›
+    | exact .of (.refl _) rfl
+
+/-- As `exec_kept`, for a run and any instruction. -/
+theorem exec_kept_or {i : Instr} {s s' : State} (h : exec i s = some s') :
+    InstrKept s s' ∨ ∃ on, i = .msrDitImm on ∧ s' = { s with dit := on } := by
+  by_cases hi : ∃ on, i = .msrDitImm on
+  · obtain ⟨on, rfl⟩ := hi
+    exact .inr ⟨on, rfl, (Option.some.inj h).symm⟩
+  · exact .inl (exec_kept (fun on e => hi ⟨on, e⟩) _ h)
+
+theorem exec_syms {i : Instr} {s s' : State} (h : exec i s = some s') : s'.syms = s.syms := by
+  obtain h | ⟨_, _, rfl⟩ := exec_kept_or h
+  · exact h.syms
+  · rfl
 
 theorem push_syms {i : Instr} {s s' : State} (h : push i s = some s') : s'.syms = s.syms := by
   cases i <;> simp only [push] at h <;> (repeat' split at h) <;> simp_all <;> (subst h; rfl)
@@ -174,36 +201,8 @@ theorem noSet_of_noDit {c : Prog isa} (h : c.all (fun i => !i.writesDit) = true)
     exact ⟨⟨one h.1.1, ihb h.1.2⟩, ihn h.2⟩
 
 theorem exec_dit {i : Instr} {s s' : State} (hi : i.setsDit = false) (h : exec i s = some s') :
-    s'.dit = s.dit := by
-  cases i
-  case msrDitImm => cases hi
-  case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
-  case ld1Post => obtain ⟨_, rfl⟩ := exec_ld1Post_eq h; rfl
-  case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
-  case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
-  case strPost => obtain ⟨_, rfl⟩ := exec_strPost_eq h; rfl
-  case ldrdPost => obtain ⟨_, rfl⟩ := exec_ldrdPost_eq h; rfl
-  case ld1PostR => obtain ⟨_, rfl⟩ := exec_ld1PostR_eq h; rfl
-  case ld1rPost => obtain ⟨_, rfl⟩ := exec_ld1rPost_eq h; rfl
-  case ld1x4 => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq h; rfl
-  case ld1x4Post => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq h; rfl
-  case st1Post => obtain ⟨_, rfl⟩ := exec_st1Post_eq h; rfl
-  case st1PostR => obtain ⟨_, rfl⟩ := exec_st1PostR_eq h; rfl
-  case st1x4 => obtain ⟨_, rfl⟩ := exec_st1x4_eq h; rfl
-  case st1x4Post => obtain ⟨_, rfl⟩ := exec_st1x4Post_eq h; rfl
-  case ldp | ldpSp | ldpPost | ldpq =>
-    obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
-    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-    obtain ⟨_, -, _, -, rfl⟩ := h; rfl
-  case stp | stpq | stpz =>
-    obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
-    simp only [Option.bind_eq_some_iff, State.store] at h
-    obtain ⟨_, h₁, h₂⟩ := h
-    split at h₁ <;> cases h₁; split at h₂ <;> cases h₂; rfl
-  all_goals simp only [reduceExec] at h <;> (repeat' split at h) <;>
-    simp_all [State.write, State.addWithCarry, State.store, State.setV, Option.bind_eq_some_iff,
-      Option.map_eq_some_iff] <;> (try subst h) <;> (try rfl) <;>
-    (obtain ⟨_, _, _, _, rfl⟩ := h; rfl)
+    s'.dit = s.dit :=
+  (exec_kept (fun on e => by subst e; cases hi) _ h).dit
 
 theorem push_dit {i : Instr} {s s' : State} (h : push i s = some s') : s'.dit = s.dit := by
   cases i <;> simp only [push] at h <;> (repeat' split at h) <;> simp_all <;> (subst h; rfl)

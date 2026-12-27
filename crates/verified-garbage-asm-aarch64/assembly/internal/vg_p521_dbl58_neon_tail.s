@@ -8,7 +8,7 @@ vg_p521_dbl58_neon_tail:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	mov v31.d[0], x30
-	add x27, x0, #360
+	add x27, x0, #504
 	ldp x1, x2, [x27, #0]
 	ldp x3, x4, [x27, #16]
 	ldp x5, x6, [x27, #32]
@@ -108,7 +108,7 @@ vg_p521_dbl58_neon_tail:
 	str x16, [x0, #920]
 	sub x16, x23, x9
 	str x16, [x0, #928]
-	add x27, x0, #360
+	add x27, x0, #504
 	ldp x10, x11, [x27, #0]
 	ldp x12, x13, [x27, #16]
 	ldp x14, x15, [x27, #32]

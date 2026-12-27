@@ -106,12 +106,10 @@ vg_slhdsa_sha2_fors_128s_s64:
 	movdqu XMMWORD PTR [edx+192], xmm0
 	mov edi, 0
 21:
-	mov ebp, 0
 22:
 	mov ecx, esi
 	imul ecx, ecx, 4096
 	add ecx, edi
-	add ecx, ebp
 	mov eax, 100663296
 	mov DWORD PTR [ebx+3328], eax
 	mov eax, DWORD PTR [esp+24]
@@ -187,7 +185,6 @@ vg_slhdsa_sha2_fors_128s_s64:
 	imul edx, edx, 208
 	add edx, DWORD PTR [esp+20]
 	mov eax, edi
-	add eax, ebp
 	add eax, 0
 	xor eax, DWORD PTR [ebx+2656]
 	sub eax, 1
@@ -211,7 +208,6 @@ vg_slhdsa_sha2_fors_128s_s64:
 	xor eax, DWORD PTR [edx+12]
 	mov DWORD PTR [edx+12], eax
 	mov eax, edi
-	add eax, ebp
 	add eax, 1
 	xor eax, DWORD PTR [ebx+2656]
 	sub eax, 1
@@ -235,7 +231,6 @@ vg_slhdsa_sha2_fors_128s_s64:
 	xor eax, DWORD PTR [edx+12]
 	mov DWORD PTR [edx+12], eax
 	mov eax, edi
-	add eax, ebp
 	add eax, 2
 	xor eax, DWORD PTR [ebx+2656]
 	sub eax, 1
@@ -259,7 +254,6 @@ vg_slhdsa_sha2_fors_128s_s64:
 	xor eax, DWORD PTR [edx+12]
 	mov DWORD PTR [edx+12], eax
 	mov eax, edi
-	add eax, ebp
 	add eax, 3
 	xor eax, DWORD PTR [ebx+2656]
 	sub eax, 1
@@ -305,7 +299,8 @@ vg_slhdsa_sha2_fors_128s_s64:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, ebp
+	mov edx, edi
+	and edx, 511
 	imul edx, edx, 16
 	add edx, ebx
 	movdqu xmm1, XMMWORD PTR [ebx+3344]
@@ -316,9 +311,13 @@ vg_slhdsa_sha2_fors_128s_s64:
 	movdqu XMMWORD PTR [edx+12672], xmm1
 	movdqu xmm1, XMMWORD PTR [ebx+3728]
 	movdqu XMMWORD PTR [edx+12688], xmm1
-	add ebp, 4
-	cmp ebp, 512
-	jb 22b
+	add edi, 4
+	mov eax, edi
+	and eax, 511
+	cmp eax, 0
+	jne 22b
+	sub edi, 512
+	mov DWORD PTR [ebx+2664], edi
 	mov ecx, esi
 	imul ecx, ecx, 4096
 	add ecx, edi
@@ -336,13 +335,13 @@ vg_slhdsa_sha2_fors_128s_s64:
 	mov edx, esi
 	imul edx, edx, 208
 	add edx, DWORD PTR [esp+20]
-	mov ebp, edx
-	add ebp, 16
+	mov edi, edx
+	add edi, 16
 	mov eax, ebx
 	add eax, 12640
 	mov ecx, 512
 	mov edx, 0
-	push ebp
+	push edi
 	push edx
 	push ecx
 	push eax
@@ -351,6 +350,7 @@ vg_slhdsa_sha2_fors_128s_s64:
 	pop eax
 	pop eax
 	pop eax
+	mov edi, DWORD PTR [ebx+2664]
 	mov edx, edi
 	shr edx, 9
 	imul edx, edx, 16
@@ -393,13 +393,13 @@ vg_slhdsa_sha2_fors_128s_s64:
 	mov edx, esi
 	imul edx, edx, 208
 	add edx, DWORD PTR [esp+20]
-	mov ebp, edx
-	add ebp, 160
+	mov edi, edx
+	add edi, 160
 	mov eax, ebx
 	add eax, 12640
 	mov ecx, 8
 	mov edx, 9
-	push ebp
+	push edi
 	push edx
 	push ecx
 	push eax

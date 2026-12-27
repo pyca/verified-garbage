@@ -647,7 +647,7 @@ theorem outCopy_ok {σ : State} {κ : Nat} {s : State} (h : OI p STK σ κ s)
     WP isa (copy .r31 oCT .r28 0 (cLen p)) s (OS p STK σ κ 0) := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hsh : sigH p = cLen p + zLen p * p.ℓ := rfl
-  have hzl : zLen p * p.ℓ ≤ 640 * 7 := Nat.mul_le_mul (by rcases hF.lz with e | e <;> omega_arith) hl.2
+  have hzl : zLen p * p.ℓ ≤ 640 * 7 := Nat.mul_le_mul (by rcases hF.lz with e | e <;> omega_arith) hl.2.1
   have hcl : cLen p ≤ 64 := by rcases hF.ct with e | e | e <;> omega_arith
   have hc : 0 < cLen p ∧ cLen p ≤ 64 := by rcases hF.ct with e | e | e <;> omega_arith
   refine WP.mono (copyS h.k.sc.site (sb := .r31) (so := oCT) (db := .r28) (dO := 0) (len := cLen p)
@@ -663,7 +663,7 @@ theorem packZ_ok {σ : State} {κ r : Nat} (hr : r < p.ℓ) {s : State} (h : OS 
     WP isa (packZ P p r) s (OS p STK σ κ (r + 1)) := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hsh : sigH p = cLen p + zLen p * p.ℓ := rfl
-  have hzl : zLen p * p.ℓ ≤ 640 * 7 := Nat.mul_le_mul (by rcases hF.lz with e | e <;> omega_arith) hl.2
+  have hzl : zLen p * p.ℓ ≤ 640 * 7 := Nat.mul_le_mul (by rcases hF.lz with e | e <;> omega_arith) hl.2.1
   have hcl : cLen p ≤ 64 := by rcases hF.ct with e | e | e <;> omega_arith
   have hz := hF.lz; have hsg := hF.sig
   have hzr := h.o.z r hr
@@ -697,7 +697,7 @@ omit hP hS in
 theorem hbp_m {σ : State} : KeyGen.HbpOk (slay2 p STK σ) sWb2 (pS 5) (256 * p.k) p.ω (.r28, sigH p) (p.ω + p.k) := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hsh : sigH p = cLen p + zLen p * p.ℓ := rfl
-  have hzl : zLen p * p.ℓ ≤ 640 * 7 := Nat.mul_le_mul (by rcases hF.lz with e | e <;> omega_arith) hl.2
+  have hzl : zLen p * p.ℓ ≤ 640 * 7 := Nat.mul_le_mul (by rcases hF.lz with e | e <;> omega_arith) hl.2.1
   have hcl : cLen p ≤ 64 := by rcases hF.ct with e | e | e <;> omega_arith
   have hz := hF.lz; have hsg := hF.sig; have hom := hF.om
   exact ⟨⟨sptr_ok rfl (by decide), by osep hF⟩, ⟨sptr_ok rfl (by clt hF), by osep hF⟩,
@@ -709,7 +709,7 @@ theorem hpack_ok {σ : State} {κ : Nat} {s : State} (h : OS p STK σ κ p.ℓ s
       IK p STK σ s' ∧ bytesAt s'.mem ((slay2 p STK σ).A 4 0) p.sigLen = sigV p σ κ ∧ s'.gpr .r24 = 1 := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hsh : sigH p = cLen p + zLen p * p.ℓ := rfl
-  have hzl : zLen p * p.ℓ ≤ 640 * 7 := Nat.mul_le_mul (by rcases hF.lz with e | e <;> omega_arith) hl.2
+  have hzl : zLen p * p.ℓ ≤ 640 * 7 := Nat.mul_le_mul (by rcases hF.lz with e | e <;> omega_arith) hl.2.1
   have hcl : cLen p ≤ 64 := by rcases hF.ct with e | e | e <;> omega_arith
   have hz := hF.lz; have hsg := hF.sig; have hom := hF.om
   unfold hintBitPackAt
@@ -805,7 +805,7 @@ theorem outCopy_tr :
 theorem packZ_tr {r : Nat} (hr : r < p.ℓ) : RelCT isa (OR p STK r) (packZ P p r) (OR p STK (r + 1)) := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hsh : sigH p = cLen p + zLen p * p.ℓ := rfl
-  have hzl : zLen p * p.ℓ ≤ 640 * 7 := Nat.mul_le_mul (by rcases hF.lz with e | e <;> omega_arith) hl.2
+  have hzl : zLen p * p.ℓ ≤ 640 * 7 := Nat.mul_le_mul (by rcases hF.lz with e | e <;> omega_arith) hl.2.1
   have hcl : cLen p ≤ 64 := by rcases hF.ct with e | e | e <;> omega_arith
   have hz := hF.lz; have hsg := hF.sig
   have m : ∀ σ, KeyGen.BpOk (slay2 p STK σ) sWb2 (yP p r) (p.γ₁ - 1) p.γ₁ (.r28, sigZ p r) (zLen p) := fun σ =>

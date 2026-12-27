@@ -12,7 +12,7 @@ The functions of ML-KEM-768 (`Impl/MlKem/RISCV64/Top.lean`) for `k = 4`,
 message, to and from 1 bit, with ML-KEM-768's), as on PPC64LE
 (`Impl/MlKem1024/PPC64LE/Top.lean`). `scratch` holds polynomials `0` to `20`
 from 2048, the working spaces of the callees, `c'` at 22528 and the copy of
-`c` at 24576: its first 26144 bytes (of 49152).
+`c` at 24576: its first 26144 bytes (of 36352).
 
 The keys and ciphertexts are laid out as FIPS 203 says: `ek` is
 `ByteEncode₁₂(t̂)` (1536 bytes) then `ρ`; `dk` is `ByteEncode₁₂(ŝ)`, `ek`
@@ -30,7 +30,7 @@ open VG.Impl.MlKem.RISCV64 (KemLay)
 
 /-- ML-KEM-1024's parameters. -/
 def kl1024 : KemLay :=
-  ⟨Spec.MlKem.mlKem1024, 49152, "vg_mlkem1024_compress_encode", compressEncode1024,
+  ⟨Spec.MlKem.mlKem1024, 36352, "vg_mlkem1024_compress_encode", compressEncode1024,
     "vg_mlkem1024_decode_decompress", decodeDecompress1024⟩
 
 abbrev keygen1024 : Prog isa := kl1024.keygen

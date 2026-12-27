@@ -223,7 +223,7 @@ theorem pointsGM_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {gm : Pr
 
 /-- `verifyGW gm` inlined, as `verify_inline`. -/
 theorem verifyG_inline (c : Cfg) (gm : Prog isa) : (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW c gm).inline =
-    .seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.args c)) (.seq (.seq (.block (c.setupWith (some D)))
+    .seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.args c)) (.seq (.seq (c.setupWith (some D))
       (.seq (c.kBitsIf true) (.block [])))
       (.seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.loadS c)) (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
       (.seq (Impl.Ecdh.X86_64.Cfg.check c).inline (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.scalars c).inline

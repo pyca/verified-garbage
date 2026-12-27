@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # Code whose calls are made through slots instead (x86-64)
@@ -551,17 +552,17 @@ theorem forwardS_side {k bytes m : Nat} {fns : List String} {name : String} {c :
     List.all_eq_true.mpr fun i hi => by
       obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp hi
       simp only [copyDown, List.mem_cons, List.not_mem_nil, or_false] at hj
-      rcases hj with rfl | rfl <;> simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf]
+      rcases hj with rfl | rfl <;> simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers, reduceDstOf]
   have hs : ∀ j, (storeAddrs j fns).all (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true := by
     induction fns with
     | nil => intro j; rfl
     | cons n ns ih =>
       intro j
       simp only [storeAddrs, List.all_append, ih, Bool.and_true]
-      simp [storeAddr, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf]
+      simp [storeAddr, Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers, reduceDstOf]
   rw [Code.allInstrs_eq] at h ⊢
   simp only [forwardS, instrs, List.all_append, List.all_cons, List.all_nil, hc, hs, h, Bool.and_true]
-  simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]
+  simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers]
 
 section
 variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
@@ -607,7 +608,7 @@ theorem verifiedScrubbedSlotted {lm : Nat} {name x : String} {xs : List String} 
     SlotVerified.of_slotted hc (SpSafe.of_all hsp) hn hd (by omega) h.1 h.2.1
       fun s₁ s₂ _ _ hp => ((pubL_args hk).mp hp).1.1.1
   have hi' : c'.allInstrs (fun i => (decide (i.vecLevelR ≤ v.level) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true :=
-    hc.allInstrs (fun _ => by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf]) hi
+    hc.allInstrs (fun _ => by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers, reduceDstOf]) hi
   obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) (forwardS_side (bytes := bytes) (m := nStack sig)
     (fns := x :: xs) (name := name) hi')
   refine verifiedScrubbedAllFns v (Verified.forwardSP hslot hk hb hst hsp' (by rw [hc.depth]; exact hd) hpre hpost

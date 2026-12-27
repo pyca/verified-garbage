@@ -108,7 +108,7 @@ none. -/
 theorem split_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K W SP s) {P : BitVec 32} {r : Nat}
     (hd : slotv s.mem W dO = P) (hn : slotv s.mem W nO = BitVec.ofNat 32 r) (hr : r < 2 ^ 32) :
     ∃ s', runBlock isa splitWhole s = some s' ∧ s'.gpr .ebx = P ∧ s'.gpr .edi = BitVec.ofNat 32 (r / 16) ∧
-      s'.zf = some (decide (r / 16 = 0)) ∧ s'.gpr .ebp = W ∧ s'.gpr .esp = SP ∧
+      s'.zf = some (decide (r / 16 = 0)) ∧ s'.gpr .esi = W ∧ s'.gpr .esp = SP ∧
       s'.mem = (s.mem.writeW (w64 W + BitVec.ofNat 64 nO) (BitVec.ofNat 32 (r % 16))).writeW
         (w64 W + BitVec.ofNat 64 dO) (P + BitVec.ofNat 32 (16 * (r / 16))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -117,11 +117,11 @@ theorem split_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K W 
   rw [toNat_ofNat32 hr] at hand
   obtain h16 : BitVec.ofNat 32 r - BitVec.ofNat 32 (r % 16) = BitVec.ofNat 32 (16 * (r / 16)) := by
     rw [ofNat_sub32 (Nat.mod_le _ _) hr]; congr 1; omega_arith
-  refine ⟨_, by crun [splitWhole, E.ebp, L.aW, E.perm.wW, E.perm.wR, hd, hn], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by crun [splitWhole, E.esi, L.aW, E.perm.wW, E.perm.wR, hd, hn], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · cregs [hd]
   · cregs [hn, hsh]
   · cmems [hn, hsh]; rw [and_self_beq32 (by omega_arith)]
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [E.esp]
   · cmems [hn, hd, hsh, hand, h16]
     rw [BitVec.add_comm (BitVec.ofNat 32 (16 * (r / 16)))]
@@ -131,19 +131,17 @@ theorem split_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K W 
 theorem wholeArgs_ok {K W SP : BitVec 32} {s₁ : State} (L : Lay K W SP) (E₁ : Env K W SP s₁) {R : Nat}
     (hK₁ : slotv s₁.mem W ctxO = K) (hR₁ : slotv s₁.mem W roundsO = BitVec.ofNat 32 R) {P : BitVec 32} {b : Nat}
     (hbx : s₁.gpr .ebx = P) (hdi : s₁.gpr .edi = BitVec.ofNat 32 b) (y : Nat) :
-    ∃ s₂, runBlock isa (keyArgs y ++ ([.mov .esi (.reg .edi)] : List Instr) ++ updScr) s₁ = some s₂ ∧
+    ∃ s₂, runBlock isa (keyArgs y) s₁ = some s₂ ∧
       s₂.mem = s₁.mem ∧ s₂.gpr .eax = K ∧ s₂.gpr .ecx = BitVec.ofNat 32 R ∧ s₂.gpr .edx = W + BitVec.ofNat 32 y ∧
-      s₂.gpr .ebx = P ∧ s₂.gpr .esi = BitVec.ofNat 32 b ∧
-      s₂.gpr .edi = W + BitVec.ofNat 32 384 ∧ s₂.gpr .ebp = W ∧ s₂.gpr .esp = SP ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
-  have hbp := E₁.ebp
-  refine ⟨_, by crun [keyArgs, updScr, hbp, L.aW, E₁.perm.wR, hK₁, hR₁], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      s₂.gpr .ebx = P ∧ s₂.gpr .edi = BitVec.ofNat 32 b ∧ s₂.gpr .esi = W ∧ s₂.gpr .esp = SP ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
+  have hbp := E₁.esi
+  refine ⟨_, by crun [keyArgs, hbp, L.aW, E₁.perm.wR, hK₁, hR₁], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rfl
   · cregs [hK₁]
   · cregs [hR₁]
   · cregs [hbp]
   · cregs [hbx]
   · cregs [hdi]
-  · cregs [hbp]
   · cregs [hbp]
   · cregs [E₁.esp]
   all_goals rfl
@@ -171,7 +169,7 @@ theorem absorbWhole_ok (v : Ctr32Impl) {K W SP : BitVec 32} {s : State} (L : Lay
     {y : Nat} (hy : y = 0 ∨ y = 96) {P : BitVec 32} {len : Nat} (hP : 0 < len → Buf W SP s P len)
     (hl : len < 2 ^ 32) (hd : slotv s.mem W dO = P) (hn : slotv s.mem W nO = BitVec.ofNat 32 len) :
     WP isa (.seq (.block splitWhole)
-        (.ite .e (.block []) (.seq (.block (keyArgs y ++ ([.mov .esi (.reg .edi)] : List Instr) ++ updScr)) (updCall v.callee v.suffix))))
+        (.ite .e (.block []) (.seq (.block (keyArgs y)) (updCall v.callee v.suffix))))
       s fun s' => Absorbed K W SP s y
         (Spec.Cmac.chain (Spec.Ccm.ctxCiph s.mem (w64 K) R) (bytesAt s.mem (w64 W + BitVec.ofNat 64 y) 16)
           (Spec.Cmac.blocks 16 ((bytesAt s.mem (w64 P) len).take (16 * (len / 16))))) s' ∧
@@ -179,7 +177,7 @@ theorem absorbWhole_ok (v : Ctr32Impl) {K W SP : BitVec 32} {s : State} (L : Lay
         slotv s'.mem W nO = BitVec.ofNat 32 (len % 16) := by
   obtain ⟨s₁, run₁, hbx, hdi, hzf, hbp, hsp, hm₁, hrd₁, hwr₁⟩ := split_ok L E hd hn hl
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  obtain E₁ : Env K W SP s₁ := E.keep (by rw [hbp, E.ebp]) (by rw [hsp, E.esp]) hrd₁ hwr₁
+  obtain E₁ : Env K W SP s₁ := E.keep (by rw [hbp, E.esi]) (by rw [hsp, E.esp]) hrd₁ hwr₁
   obtain f₁ : Frame [wC W] s.mem s₁.mem := by
     rw [hm₁]
     exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _
@@ -215,7 +213,7 @@ theorem absorbWhole_ok (v : Ctr32Impl) {K W SP : BitVec 32} {s : State} (L : Lay
       Proof.AesGcm.X86.bytesAt_frame f₁ (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact hP.w.sub_right (Lay.wSub (by decide)))
         (by have := hP.lt; omega_arith)
-    obtain ⟨s₂, run₂, hm₂, hax, hcx, hdx, hbx₂, hsi, hdi₂, hbp₂, hsp₂, hrd₂, hwr₂⟩ :=
+    obtain ⟨s₂, run₂, hm₂, hax, hcx, hdx, hbx₂, hdi₂, hbp₂, hsp₂, hrd₂, hwr₂⟩ :=
       wholeArgs_ok L E₁ (by rw [k₁ _ (by decide) (by decide)]; exact hK) (by rw [k₁ _ (by decide) (by decide)]; exact hRo)
         hbx hdi y
     refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
@@ -224,7 +222,7 @@ theorem absorbWhole_ok (v : Ctr32Impl) {K W SP : BitVec 32} {s : State} (L : Lay
     obtain hq := srcBuf ((hP.take hb).of_eq (s' := s₂) (by rw [hrd₂, hrd₁]) (by rw [hwr₂, hwr₁]))
     obtain hqy : (⟨w64 P, 16 * (len / 16)⟩ : Region).Disjoint ⟨w64 W + BitVec.ofNat 64 y, 16⟩ :=
       (hP.w.sub_left (Region.sub_prefix hb)).sub_right (Lay.wSub (by omega_arith))
-    refine WP.mono (updCall_ok v L E₂ hR (by omega_arith) hq hqy (by omega_arith) hax hcx hdx hbx₂ hsi hdi₂)
+    refine WP.mono (updCall_ok v L E₂ hR (by omega_arith) hq hqy (by omega_arith) hax hcx hdx hbx₂ hdi₂)
       fun s₃ ⟨E₃, rd₃, wr₃, _, f₃, o₃⟩ => ⟨⟨E₃, fm.trans ?_, ?_, by rw [rd₃, hrd₂, hrd₁], by rw [wr₃, hwr₂, hwr₁]⟩, ?_, ?_⟩
     · rw [← hm₂]
       exact f₃.sub fun r hr => by
@@ -255,11 +253,11 @@ theorem absorbWhole_ok (v : Ctr32Impl) {K W SP : BitVec 32} {s : State} (L : Lay
 theorem testN_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K W SP s) {r : Nat} (hr : r < 2 ^ 32)
     (hn : slotv s.mem W nO = BitVec.ofNat 32 r) :
     ∃ s₁, runBlock isa [.mov .ecx (slot nO), .alu .test .ecx (.reg .ecx)] s = some s₁ ∧ s₁.mem = s.mem ∧
-      s₁.zf = some (decide (r = 0)) ∧ s₁.gpr .ebp = W ∧ s₁.gpr .esp = SP ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
-  refine ⟨_, by crun [E.ebp, L.aW, E.perm.wR, hn], ?_, ?_, ?_, ?_, ?_, ?_⟩
+      s₁.zf = some (decide (r = 0)) ∧ s₁.gpr .esi = W ∧ s₁.gpr .esp = SP ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
+  refine ⟨_, by crun [E.esi, L.aW, E.perm.wR, hn], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rfl
   · cmems [hn]; rw [and_self_beq32 hr]
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [E.esp]
   all_goals cmems []
 
@@ -267,11 +265,11 @@ theorem testN_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K W 
 theorem tailArgs_ok {K W SP : BitVec 32} {s₁ : State} (L : Lay K W SP) (E₁ : Env K W SP s₁) {Q : BitVec 32} {t : Nat}
     (hd₁ : slotv s₁.mem W dO = Q) (hn₁ : slotv s₁.mem W nO = BitVec.ofNat 32 t) :
     ∃ s₂, runBlock isa
-        (zero4 blkO ++ ([.mov .edi (slot dO), .mov .edx (.reg .ebp), .alu .add .edx (imm blkO), .mov .ecx (slot nO)] : List Instr))
+        (zero4 blkO ++ ([.mov .edi (slot dO), .mov .edx (.reg .esi), .alu .add .edx (imm blkO), .mov .ecx (slot nO)] : List Instr))
           s₁ = some s₂ ∧ s₂.mem = Cmac.zero4 s₁.mem (w64 W + BitVec.ofNat 64 32) ∧
         s₂.gpr .edi = Q ∧ s₂.gpr .edx = W + BitVec.ofNat 32 32 ∧ s₂.gpr .ecx = BitVec.ofNat 32 t ∧
-        s₂.gpr .ebp = W ∧ s₂.gpr .esp = SP ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
-  have hbp := E₁.ebp
+        s₂.gpr .esi = W ∧ s₂.gpr .esp = SP ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
+  have hbp := E₁.esi
   obtain hz := zero4_fold s₁.mem W 32
   simp only [Nat.reduceAdd] at hz
   refine ⟨_, by crun [zero4, hbp, L.aW, E₁.perm.wW, E₁.perm.wR, hd₁, hn₁], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -310,7 +308,7 @@ theorem absorbTail_ok (v : Ctr32Impl) {K W SP : BitVec 32} {s : State} (L : Lay 
       Frame (tailR W SP y) s.mem s'.mem := by
   obtain ⟨s₁, run₁, hm₁, hzf, hbp, hsp, hrd₁, hwr₁⟩ := testN_ok L E (r := t) (by omega_arith) hn
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  obtain E₁ : Env K W SP s₁ := E.keep (by rw [hbp, E.ebp]) (by rw [hsp, E.esp]) hrd₁ hwr₁
+  obtain E₁ : Env K W SP s₁ := E.keep (by rw [hbp, E.esi]) (by rw [hsp, E.esp]) hrd₁ hwr₁
   refine WP.ite (decide (t = 0)) (eval_e hzf) (fun h => ?_) (fun h => ?_)
   · have h0 : t = 0 := of_decide_eq_true h
     refine WP.of_runBlock ⟨s₁, rfl, ⟨E₁, by rw [hm₁]; exact Frame.refl _ _, ?_, hrd₁, hwr₁⟩,

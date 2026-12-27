@@ -7,15 +7,9 @@
 vg_mldsa87_sign_prepared_matrix_entry:
 	push {r4, lr}
 	mov r4, lr
-	movw lr, #4896
-	movt lr, #0
-	add lr, r0, lr
-	ldr r12, [lr, #0]
-	add lr, lr, #32
-	mul lr, lr, r12
 	ldr r12, [sp, #8]
 	push {r12, lr}
-	bl {vg_mldsa87_sign_with_cache}
+	bl {vg_mldsa87_sign_core}
 	ldr r12, [sp], #8
 	mov lr, r4
 	ldr r4, [sp], #8

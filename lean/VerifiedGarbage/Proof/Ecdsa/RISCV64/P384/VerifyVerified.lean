@@ -355,6 +355,6 @@ theorem verifyHash_scrubbed (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ec
         Impl.Ecdsa.RISCV64.VerifyComb.verifyP384
       verified := verifyHash_verified hL hDN hDP }
     (EcKey.RISCV64.Scrub.verifyHashOut _ Impl.Ecdsa.RISCV64.Comb.p384CombConsts _) (by dsimp only; lit_decide)
-    (hsat := by frame_sat)
+    (hsat := by frame_sat tables (RISCV64.Scrub.tablesOk_one Comb.combWords_length (by decide)))
 
 end VG.Proof.Ecdsa.RISCV64.P384

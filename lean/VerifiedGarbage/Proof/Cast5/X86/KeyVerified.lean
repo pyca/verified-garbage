@@ -127,7 +127,7 @@ theorem gather_ok (s : State) {S : BitVec 32} (hsi : s.gpr .esi = S) (hfit : S.t
   have eb := addr_off hfit (srcOff b) (by have := srcOff_lt hb; omega_using [this])
   have ec := addr_off hfit (srcOff c) (by have := srcOff_lt hc; omega_using [this])
   have ed := addr_off hfit (srcOff d) (by have := srcOff_lt hd; omega_using [this])
-  unfold gather lanes
+  unfold gather
   crun [hsi, ra, rb, rc, rd]
   rw [lanes_eq, ea, eb, ec, ed]
   rfl

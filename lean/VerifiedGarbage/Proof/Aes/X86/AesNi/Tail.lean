@@ -127,7 +127,7 @@ structure Inv (B : Nat) (to : Bool) (s₀ : State) (c p : Nat) (s : State) : Pro
   esp : s.gpr .esp = s₀.gpr .esp
   ecx : s.gpr .ecx = arg s₀ 1
   edx : s.gpr .edx = edxAt to s₀ p
-  ebp : s.gpr .ebp = scrP s₀
+  ebp : s.gpr .ebp = s₀.gpr .ebp
   esi : s.gpr .esi = datP s₀ + BitVec.ofNat 32 (16 * p)
   edi : s.gpr .edi = BitVec.ofNat 32 (nBlk s₀ - p)
   rd : s.rd = s₀.rd

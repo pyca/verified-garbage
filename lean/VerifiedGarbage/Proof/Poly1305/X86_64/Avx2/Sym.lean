@@ -104,21 +104,21 @@ def lo32 (x : BitVec 64) : BitVec 64 := (x.extractLsb' 0 32).setWidth 64
 
 theorem qword_paddq (x y : BitVec 128) {i : Nat} (hi : i < 2) :
     qword (XBinOp.eval .paddq x y) i = qword x i + qword y i := by
-  rcases (by omega_using [hi] : i = 0 ∨ i = 1) with rfl | rfl <;> simp [XBinOp.eval]
+  rcases (by omega_using [hi] : i = 0 ∨ i = 1) with rfl | rfl <;> simp [reduceXBinOpEval]
 
 theorem qword_pmuludq (x y : BitVec 128) {i : Nat} (hi : i < 2) :
     qword (XBinOp.eval .pmuludq x y) i = lo32 (qword x i) * lo32 (qword y i) := by
   rcases (by omega_using [hi] : i = 0 ∨ i = 1) with rfl | rfl
-  · simp only [XBinOp.eval, qword_app0, lo32, ← dword_lo]
-  · simp only [XBinOp.eval, qword_app1, lo32, ← dword_lo]
+  · simp only [reduceXBinOpEval, qword_app0, lo32, ← dword_lo]
+  · simp only [reduceXBinOpEval, qword_app1, lo32, ← dword_lo]
 
 theorem qword_punpcklqdq (x y : BitVec 128) {i : Nat} (hi : i < 2) :
     qword (XBinOp.eval .punpcklqdq x y) i = if i = 0 then qword x 0 else qword y 0 := by
-  rcases (by omega_using [hi] : i = 0 ∨ i = 1) with rfl | rfl <;> simp [XBinOp.eval]
+  rcases (by omega_using [hi] : i = 0 ∨ i = 1) with rfl | rfl <;> simp [reduceXBinOpEval]
 
 theorem qword_punpckhqdq (x y : BitVec 128) {i : Nat} (hi : i < 2) :
     qword (XBinOp.eval .punpckhqdq x y) i = if i = 0 then qword x 1 else qword y 1 := by
-  rcases (by omega_using [hi] : i = 0 ∨ i = 1) with rfl | rfl <;> simp [XBinOp.eval]
+  rcases (by omega_using [hi] : i = 0 ∨ i = 1) with rfl | rfl <;> simp [reduceXBinOpEval]
 
 theorem qword_psllq (x : BitVec 128) {n : BitVec 8} (hn : n.toNat < 64) {i : Nat} (hi : i < 2) :
     qword (XShiftOp.eval .psllq x n) i = qword x i <<< n.toNat := by
@@ -225,7 +225,7 @@ theorem qw_vshift (op : XShiftOp) (s : State) (d a r : XReg) (n : BitVec 8) (k :
 
 theorem qw_vmovdqa (s : State) (d a r : XReg) {k : Nat} (hk : k < 4) :
     qw ((VOp.vmovdqa .l256 d a).exec s) r k = if r = d then qw s a k else qw s r k := by
-  simp only [VOp.exec, qw_setV256, lane_sel _ _ hk, qw_lane]
+  simp only [reduceVOpExec, qw_setV256, lane_sel _ _ hk, qw_lane]
 
 theorem getLsbD_nibble (n : BitVec 8) (l j : Nat) (hj : j < 4) :
     (n.extractLsb' (4 * l) 4).getLsbD j = n.toNat.testBit (4 * l + j) := by
@@ -235,7 +235,7 @@ theorem qw_vpblendd (s : State) (d a b r : XReg) (n : BitVec 8) {k : Nat} (hk : 
     qw ((VOp.vpblendd .l256 d a b n).exec s) r k =
       if r = d then pick2 (qw s a k) (qw s b k) (n.toNat.testBit (2 * k)) (n.toNat.testBit (2 * k + 1))
       else qw s r k := by
-  simp only [VOp.exec, qw_setV256]
+  simp only [reduceVOpExec, qw_setV256]
   split
   · have e : (if k / 2 = 0 then blendDwords (s.lane a 0) (s.lane b 0) (n.extractLsb' 0 4)
         else blendDwords (s.lane a 1) (s.lane b 1) (n.extractLsb' 4 4)) =
@@ -249,7 +249,7 @@ theorem qw_vpblendd (s : State) (d a b r : XReg) (n : BitVec 8) {k : Nat} (hk : 
 
 theorem qw_vpbroadcastq (s : State) (d a r : XReg) (k : Nat) :
     qw ((VOp.vpbroadcastq .l256 d a).exec s) r k = if r = d then qw s a 0 else qw s r k := by
-  simp only [VOp.exec, qw_setV256]
+  simp only [reduceVOpExec, qw_setV256]
   split
   · have : k % 2 = 0 ∨ k % 2 = 1 := by omega_using []
     rcases this with h | h <;> rw [h] <;> split <;> simp [qw, State.lane]
@@ -257,14 +257,14 @@ theorem qw_vpbroadcastq (s : State) (d a r : XReg) (k : Nat) :
 
 theorem qw_vmovq (s : State) (d r : XReg) (g : Reg) {k : Nat} (hk : k < 4) :
     qw ((VOp.vmovq d g).exec s) r k = if r = d then (if k = 0 then s.gpr g else 0) else qw s r k := by
-  simp only [VOp.exec, qw_setV128]
+  simp only [reduceVOpExec, qw_setV128]
   split
   · rcases cases4 hk with rfl | rfl | rfl | rfl <;> simp
   · rfl
 
 theorem qw_vpermq (s : State) (d a r : XReg) (o : BitVec 8) {k : Nat} (hk : k < 4) :
     qw ((VOp.vpermq d a o).exec s) r k = if r = d then qw s a (sel4 o.toNat k) else qw s r k := by
-  simp only [VOp.exec, qw_setV256]
+  simp only [reduceVOpExec, qw_setV256]
   split
   · rw [← qword256_ymm _ _ (sel4_lt _ _), ← qword256_perm _ _ hk, qword256_eq]
     rcases cases4 hk with rfl | rfl | rfl | rfl <;> rfl
@@ -396,7 +396,7 @@ def vec (s₀ s : State) : State := { s₀ with xmm := s.xmm, ymmHi := s.ymmHi, 
 
 theorem vec_vop {s₀ s : State} (h : vec s₀ s = s) (o : VOp) : vec s₀ (o.exec s) = o.exec s := by
   rw [← h]
-  cases o <;> simp only [VOp.exec] <;> (try split) <;> rfl
+  cases o <;> simp only [reduceVOpExec] <;> (try split) <;> rfl
 
 theorem vec_setV {s₀ s : State} (h : vec s₀ s = s) (len : VLen) (d : XReg) (lo hi : BitVec 128) :
     vec s₀ (s.setV len d lo hi) = s.setV len d lo hi := by

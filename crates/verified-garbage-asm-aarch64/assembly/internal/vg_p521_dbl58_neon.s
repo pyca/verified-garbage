@@ -5,6 +5,8 @@
 // gives.
 
 vg_p521_dbl58_neon:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str q8, [x0, #1744]
 	str q9, [x0, #1760]
 	str q10, [x0, #1776]
@@ -910,45 +912,45 @@ vg_p521_dbl58_neon:
 	add x17, x17, x26
 	str q28, [x0, #784]
 	stp x16, x17, [x0, #432]
-	ldr q9, [x0, #288]
+	ldr q9, [x0, #720]
+	shl v9.2d, v9.2d, #1
+	ldr q10, [x0, #288]
 	ldr q12, [x0, #1728]
-	add v9.2d, v9.2d, v12.2d
+	add v10.2d, v10.2d, v12.2d
 	ldr q12, [x0, #576]
-	sub v9.2d, v9.2d, v12.2d
-	ldr q10, [x0, #720]
-	shl v10.2d, v10.2d, #1
+	sub v10.2d, v10.2d, v12.2d
 	trn1 v0.2d, v9.2d, v10.2d
 	trn2 v1.2d, v9.2d, v10.2d
-	ldr q9, [x0, #304]
-	add v9.2d, v9.2d, v29.2d
+	ldr q9, [x0, #736]
+	shl v9.2d, v9.2d, #1
+	ldr q10, [x0, #304]
+	add v10.2d, v10.2d, v29.2d
 	ldr q12, [x0, #592]
-	sub v9.2d, v9.2d, v12.2d
-	ldr q10, [x0, #736]
-	shl v10.2d, v10.2d, #1
+	sub v10.2d, v10.2d, v12.2d
 	trn1 v2.2d, v9.2d, v10.2d
 	trn2 v3.2d, v9.2d, v10.2d
-	ldr q9, [x0, #320]
-	add v9.2d, v9.2d, v29.2d
+	ldr q9, [x0, #752]
+	shl v9.2d, v9.2d, #1
+	ldr q10, [x0, #320]
+	add v10.2d, v10.2d, v29.2d
 	ldr q12, [x0, #608]
-	sub v9.2d, v9.2d, v12.2d
-	ldr q10, [x0, #752]
-	shl v10.2d, v10.2d, #1
+	sub v10.2d, v10.2d, v12.2d
 	trn1 v4.2d, v9.2d, v10.2d
 	trn2 v5.2d, v9.2d, v10.2d
-	ldr q9, [x0, #336]
-	add v9.2d, v9.2d, v29.2d
+	ldr q9, [x0, #768]
+	shl v9.2d, v9.2d, #1
+	ldr q10, [x0, #336]
+	add v10.2d, v10.2d, v29.2d
 	ldr q12, [x0, #624]
-	sub v9.2d, v9.2d, v12.2d
-	ldr q10, [x0, #768]
-	shl v10.2d, v10.2d, #1
+	sub v10.2d, v10.2d, v12.2d
 	trn1 v6.2d, v9.2d, v10.2d
 	trn2 v7.2d, v9.2d, v10.2d
-	ldr q9, [x0, #352]
-	add v9.2d, v9.2d, v29.2d
+	ldr q9, [x0, #784]
+	shl v9.2d, v9.2d, #1
+	ldr q10, [x0, #352]
+	add v10.2d, v10.2d, v29.2d
 	ldr q12, [x0, #640]
-	sub v9.2d, v9.2d, v12.2d
-	ldr q10, [x0, #784]
-	shl v10.2d, v10.2d, #1
+	sub v10.2d, v10.2d, v12.2d
 	trn1 v8.2d, v9.2d, v10.2d
 	ushr v9.2d, v29.2d, #2
 	ushr v18.2d, v8.2d, #58
@@ -1025,39 +1027,39 @@ vg_p521_dbl58_neon:
 	str q8, [x0, #1280]
 	shl v27.4s, v8.4s, #1
 	str q27, [x0, #1424]
-	ldr q9, [x0, #288]
+	ldr q9, [x0, #720]
+	shl v9.2d, v9.2d, #1
+	ldr q10, [x0, #288]
 	ldr q12, [x0, #576]
-	add v9.2d, v9.2d, v12.2d
-	ldr q10, [x0, #720]
-	shl v10.2d, v10.2d, #1
+	add v10.2d, v10.2d, v12.2d
 	trn1 v0.2d, v9.2d, v10.2d
 	trn2 v1.2d, v9.2d, v10.2d
-	ldr q9, [x0, #304]
+	ldr q9, [x0, #736]
+	shl v9.2d, v9.2d, #1
+	ldr q10, [x0, #304]
 	ldr q12, [x0, #592]
-	add v9.2d, v9.2d, v12.2d
-	ldr q10, [x0, #736]
-	shl v10.2d, v10.2d, #1
+	add v10.2d, v10.2d, v12.2d
 	trn1 v2.2d, v9.2d, v10.2d
 	trn2 v3.2d, v9.2d, v10.2d
-	ldr q9, [x0, #320]
+	ldr q9, [x0, #752]
+	shl v9.2d, v9.2d, #1
+	ldr q10, [x0, #320]
 	ldr q12, [x0, #608]
-	add v9.2d, v9.2d, v12.2d
-	ldr q10, [x0, #752]
-	shl v10.2d, v10.2d, #1
+	add v10.2d, v10.2d, v12.2d
 	trn1 v4.2d, v9.2d, v10.2d
 	trn2 v5.2d, v9.2d, v10.2d
-	ldr q9, [x0, #336]
+	ldr q9, [x0, #768]
+	shl v9.2d, v9.2d, #1
+	ldr q10, [x0, #336]
 	ldr q12, [x0, #624]
-	add v9.2d, v9.2d, v12.2d
-	ldr q10, [x0, #768]
-	shl v10.2d, v10.2d, #1
+	add v10.2d, v10.2d, v12.2d
 	trn1 v6.2d, v9.2d, v10.2d
 	trn2 v7.2d, v9.2d, v10.2d
-	ldr q9, [x0, #352]
+	ldr q9, [x0, #784]
+	shl v9.2d, v9.2d, #1
+	ldr q10, [x0, #352]
 	ldr q12, [x0, #640]
-	add v9.2d, v9.2d, v12.2d
-	ldr q10, [x0, #784]
-	shl v10.2d, v10.2d, #1
+	add v10.2d, v10.2d, v12.2d
 	trn1 v8.2d, v9.2d, v10.2d
 	ushr v9.2d, v29.2d, #2
 	ushr v18.2d, v8.2d, #58
@@ -1128,916 +1130,9 @@ vg_p521_dbl58_neon:
 	ldp x5, x6, [x27, #32]
 	ldp x7, x8, [x27, #48]
 	ldr x9, [x27, #64]
-	mul x25, x1, x10
-	ext v9.16b, v8.16b, v0.16b, #8
-	ext v10.16b, v0.16b, v1.16b, #8
-	umulh x26, x1, x10
-	ext v11.16b, v1.16b, v2.16b, #8
-	stp x25, x26, [x0, #0]
-	ext v12.16b, v2.16b, v3.16b, #8
-	mul x16, x2, x11
-	ext v13.16b, v3.16b, v4.16b, #8
-	umulh x17, x2, x11
-	ext v14.16b, v4.16b, v5.16b, #8
-	stp x16, x17, [x0, #16]
-	ext v15.16b, v5.16b, v6.16b, #8
-	ext v16.16b, v6.16b, v7.16b, #8
-	adds x25, x25, x16
-	ext v17.16b, v7.16b, v8.16b, #8
-	adc x26, x26, x17
-	ldr q27, [x0, #1152]
-	mul x16, x3, x12
-	umull v18.2d, v27.2s, v0.2s
-	umulh x17, x3, x12
-	umull v19.2d, v27.2s, v10.2s
-	stp x16, x17, [x0, #32]
-	umull v20.2d, v27.2s, v1.2s
-	adds x25, x25, x16
-	umull v21.2d, v27.2s, v11.2s
-	umull v22.2d, v27.2s, v2.2s
-	adc x26, x26, x17
-	umull v23.2d, v27.2s, v12.2s
-	mul x16, x4, x13
-	umull v24.2d, v27.2s, v3.2s
-	umulh x17, x4, x13
-	umull v25.2d, v27.2s, v13.2s
-	stp x16, x17, [x0, #48]
-	umull v26.2d, v27.2s, v4.2s
-	adds x25, x25, x16
-	umlal2 v19.2d, v27.4s, v9.4s
-	umlal2 v20.2d, v27.4s, v0.4s
-	adc x26, x26, x17
-	umlal2 v21.2d, v27.4s, v10.4s
-	mul x16, x5, x14
-	umlal2 v22.2d, v27.4s, v1.4s
-	umulh x17, x5, x14
-	umlal2 v23.2d, v27.4s, v11.4s
-	stp x16, x17, [x0, #64]
-	umlal2 v24.2d, v27.4s, v2.4s
-	adds x25, x25, x16
-	umlal2 v25.2d, v27.4s, v12.4s
-	adc x26, x26, x17
-	umlal2 v26.2d, v27.4s, v3.4s
-	ldr q27, [x0, #1296]
-	mul x16, x6, x15
-	umlal2 v18.2d, v27.4s, v8.4s
-	umulh x17, x6, x15
-	ldr q27, [x0, #1168]
-	stp x16, x17, [x0, #80]
-	umlal v20.2d, v27.2s, v0.2s
-	adds x25, x25, x16
-	umlal v21.2d, v27.2s, v10.2s
-	adc x26, x26, x17
-	umlal v22.2d, v27.2s, v1.2s
-	mul x16, x7, x19
-	umlal v23.2d, v27.2s, v11.2s
-	umlal v24.2d, v27.2s, v2.2s
-	umulh x17, x7, x19
-	umlal v25.2d, v27.2s, v12.2s
-	stp x16, x17, [x0, #96]
-	umlal v26.2d, v27.2s, v3.2s
-	adds x25, x25, x16
-	umlal2 v21.2d, v27.4s, v9.4s
-	adc x26, x26, x17
-	umlal2 v22.2d, v27.4s, v0.4s
-	mul x16, x8, x20
-	umlal2 v23.2d, v27.4s, v10.4s
-	umlal2 v24.2d, v27.4s, v1.4s
-	umulh x17, x8, x20
-	umlal2 v25.2d, v27.4s, v11.4s
-	stp x16, x17, [x0, #112]
-	umlal2 v26.2d, v27.4s, v2.4s
-	adds x25, x25, x16
-	ldr q27, [x0, #1312]
-	adc x26, x26, x17
-	umlal v18.2d, v27.2s, v8.2s
-	mul x16, x9, x21
-	umlal v19.2d, v27.2s, v9.2s
-	umulh x17, x9, x21
-	umlal2 v18.2d, v27.4s, v7.4s
-	umlal2 v19.2d, v27.4s, v17.4s
-	stp x16, x17, [x0, #128]
-	umlal2 v20.2d, v27.4s, v8.4s
-	adds x25, x25, x16
-	ldr q27, [x0, #1184]
-	adc x26, x26, x17
-	umlal v22.2d, v27.2s, v0.2s
-	adds x25, x25, x25
-	umlal v23.2d, v27.2s, v10.2s
-	adc x26, x26, x26
-	umlal v24.2d, v27.2s, v1.2s
-	ldp x16, x17, [x0, #0]
-	umlal v25.2d, v27.2s, v11.2s
-	umlal v26.2d, v27.2s, v2.2s
-	subs x25, x25, x16
-	umlal2 v23.2d, v27.4s, v9.4s
-	sbc x26, x26, x17
-	umlal2 v24.2d, v27.4s, v0.4s
-	stp x25, x26, [x0, #144]
-	umlal2 v25.2d, v27.4s, v10.4s
-	ldp x16, x17, [x0, #16]
-	umlal2 v26.2d, v27.4s, v1.4s
-	subs x25, x25, x16
-	ldr q27, [x0, #1328]
-	umlal v18.2d, v27.2s, v7.2s
-	sbc x26, x26, x17
-	umlal v19.2d, v27.2s, v17.2s
-	stp x25, x26, [x0, #160]
-	umlal v20.2d, v27.2s, v8.2s
-	ldp x16, x17, [x0, #32]
-	umlal v21.2d, v27.2s, v9.2s
-	subs x25, x25, x16
-	umlal2 v18.2d, v27.4s, v6.4s
-	sbc x26, x26, x17
-	umlal2 v19.2d, v27.4s, v16.4s
-	stp x25, x26, [x0, #176]
-	umlal2 v20.2d, v27.4s, v7.4s
-	umlal2 v21.2d, v27.4s, v17.4s
-	ldp x16, x17, [x0, #48]
-	umlal2 v22.2d, v27.4s, v8.4s
-	subs x25, x25, x16
-	ldr q27, [x0, #1200]
-	sbc x26, x26, x17
-	umlal v24.2d, v27.2s, v0.2s
-	stp x25, x26, [x0, #192]
-	umlal v25.2d, v27.2s, v10.2s
-	ldp x16, x17, [x0, #64]
-	umlal v26.2d, v27.2s, v1.2s
-	subs x25, x25, x16
-	umlal2 v25.2d, v27.4s, v9.4s
-	umlal2 v26.2d, v27.4s, v0.4s
-	sbc x26, x26, x17
-	ldr q27, [x0, #1344]
-	stp x25, x26, [x0, #208]
-	umlal v18.2d, v27.2s, v6.2s
-	ldp x16, x17, [x0, #80]
-	umlal v19.2d, v27.2s, v16.2s
-	subs x25, x25, x16
-	umlal v20.2d, v27.2s, v7.2s
-	sbc x26, x26, x17
-	umlal v21.2d, v27.2s, v17.2s
-	umlal v22.2d, v27.2s, v8.2s
-	stp x25, x26, [x0, #224]
-	umlal v23.2d, v27.2s, v9.2s
-	ldp x16, x17, [x0, #96]
-	umlal2 v18.2d, v27.4s, v5.4s
-	subs x25, x25, x16
-	umlal2 v19.2d, v27.4s, v15.4s
-	sbc x26, x26, x17
-	umlal2 v20.2d, v27.4s, v6.4s
-	stp x25, x26, [x0, #240]
-	umlal2 v21.2d, v27.4s, v16.4s
-	ldp x16, x17, [x0, #112]
-	umlal2 v22.2d, v27.4s, v7.4s
-	umlal2 v23.2d, v27.4s, v17.4s
-	subs x25, x25, x16
-	umlal2 v24.2d, v27.4s, v8.4s
-	sbc x26, x26, x17
-	ldr q27, [x0, #1216]
-	stp x25, x26, [x0, #256]
-	umlal v26.2d, v27.2s, v0.2s
-	ldp x16, x17, [x0, #128]
-	ldr q27, [x0, #1360]
-	subs x25, x25, x16
-	umlal v18.2d, v27.2s, v5.2s
-	sbc x26, x26, x17
-	umlal v19.2d, v27.2s, v15.2s
-	umlal v20.2d, v27.2s, v6.2s
-	stp x25, x26, [x0, #272]
-	umlal v21.2d, v27.2s, v16.2s
-	ldp x22, x23, [x0, #0]
-	umlal v22.2d, v27.2s, v7.2s
-	add x16, x2, x9
-	umlal v23.2d, v27.2s, v17.2s
-	add x17, x11, x21
-	umlal v24.2d, v27.2s, v8.2s
-	mul x24, x16, x17
-	umlal v25.2d, v27.2s, v9.2s
-	umlal2 v18.2d, v27.4s, v4.4s
-	umulh x17, x16, x17
-	umlal2 v19.2d, v27.4s, v14.4s
-	adds x22, x22, x24
-	umlal2 v20.2d, v27.4s, v5.4s
-	adc x23, x23, x17
-	umlal2 v21.2d, v27.4s, v15.4s
-	add x16, x3, x8
-	umlal2 v22.2d, v27.4s, v6.4s
-	add x17, x12, x20
-	umlal2 v23.2d, v27.4s, v16.4s
-	mul x24, x16, x17
-	umlal2 v24.2d, v27.4s, v7.4s
-	umlal2 v25.2d, v27.4s, v17.4s
-	umulh x17, x16, x17
-	umlal2 v26.2d, v27.4s, v8.4s
-	adds x22, x22, x24
-	ldr q27, [x0, #1376]
-	adc x23, x23, x17
-	umlal v18.2d, v27.2s, v4.2s
-	add x16, x4, x7
-	umlal v19.2d, v27.2s, v14.2s
-	add x17, x13, x19
-	umlal v20.2d, v27.2s, v5.2s
-	mul x24, x16, x17
-	umlal v21.2d, v27.2s, v15.2s
-	umlal v22.2d, v27.2s, v6.2s
-	umulh x17, x16, x17
-	umlal v23.2d, v27.2s, v16.2s
-	adds x22, x22, x24
-	umlal v24.2d, v27.2s, v7.2s
-	adc x23, x23, x17
-	umlal v25.2d, v27.2s, v17.2s
-	add x16, x5, x6
-	umlal v26.2d, v27.2s, v8.2s
-	add x17, x14, x15
-	umlal2 v18.2d, v27.4s, v3.4s
-	umlal2 v19.2d, v27.4s, v13.4s
-	mul x24, x16, x17
-	umlal2 v20.2d, v27.4s, v4.4s
-	umulh x17, x16, x17
-	umlal2 v21.2d, v27.4s, v14.4s
-	adds x22, x22, x24
-	umlal2 v22.2d, v27.4s, v5.4s
-	adc x23, x23, x17
-	umlal2 v23.2d, v27.4s, v15.4s
-	extr x23, x23, x22, #63
-	umlal2 v24.2d, v27.4s, v6.4s
-	lsl x22, x22, #1
-	umlal2 v25.2d, v27.4s, v16.4s
-	umlal2 v26.2d, v27.4s, v7.4s
-	ldp x16, x17, [x0, #144]
-	ldr q27, [x0, #1392]
-	subs x22, x22, x16
-	umlal v18.2d, v27.2s, v3.2s
-	sbc x23, x23, x17
-	umlal v19.2d, v27.2s, v13.2s
-	and x16, x22, #0x3ffffffffffffff
-	umlal v20.2d, v27.2s, v4.2s
-	extr x25, x23, x22, #58
-	umlal v21.2d, v27.2s, v14.2s
-	umlal v22.2d, v27.2s, v5.2s
-	str x16, [x0, #360]
-	umlal v23.2d, v27.2s, v15.2s
-	lsr x26, x23, #58
-	umlal v24.2d, v27.2s, v6.2s
-	ldp x22, x23, [x0, #80]
-	umlal v25.2d, v27.2s, v16.2s
-	extr x23, x23, x22, #63
-	umlal v26.2d, v27.2s, v7.2s
-	lsl x22, x22, #1
-	umlal2 v18.2d, v27.4s, v2.4s
-	add x16, x3, x9
-	umlal2 v19.2d, v27.4s, v12.4s
-	umlal2 v20.2d, v27.4s, v3.4s
-	add x17, x12, x21
-	umlal2 v21.2d, v27.4s, v13.4s
-	mul x24, x16, x17
-	umlal2 v22.2d, v27.4s, v4.4s
-	umulh x17, x16, x17
-	umlal2 v23.2d, v27.4s, v14.4s
-	adds x22, x22, x24
-	umlal2 v24.2d, v27.4s, v5.4s
-	adc x23, x23, x17
-	umlal2 v25.2d, v27.4s, v15.4s
-	add x16, x4, x8
-	umlal2 v26.2d, v27.4s, v6.4s
-	ldr q27, [x0, #1408]
-	add x17, x13, x20
-	umlal v18.2d, v27.2s, v2.2s
-	mul x24, x16, x17
-	umlal v19.2d, v27.2s, v12.2s
-	umulh x17, x16, x17
-	umlal v20.2d, v27.2s, v3.2s
-	adds x22, x22, x24
-	umlal v21.2d, v27.2s, v13.2s
-	adc x23, x23, x17
-	umlal v22.2d, v27.2s, v4.2s
-	umlal v23.2d, v27.2s, v14.2s
-	add x16, x5, x7
-	umlal v24.2d, v27.2s, v5.2s
-	add x17, x14, x19
-	umlal v25.2d, v27.2s, v15.2s
-	mul x24, x16, x17
-	umlal v26.2d, v27.2s, v6.2s
-	umulh x17, x16, x17
-	umlal2 v18.2d, v27.4s, v1.4s
-	adds x22, x22, x24
-	umlal2 v19.2d, v27.4s, v11.4s
-	adc x23, x23, x17
-	umlal2 v20.2d, v27.4s, v2.4s
-	umlal2 v21.2d, v27.4s, v12.4s
-	extr x23, x23, x22, #63
-	umlal2 v22.2d, v27.4s, v3.4s
-	lsl x22, x22, #1
-	umlal2 v23.2d, v27.4s, v13.4s
-	add x16, x1, x2
-	umlal2 v24.2d, v27.4s, v4.4s
-	add x17, x10, x11
-	umlal2 v25.2d, v27.4s, v14.4s
-	mul x24, x16, x17
-	umlal2 v26.2d, v27.4s, v5.4s
-	umulh x17, x16, x17
-	ldr q27, [x0, #1424]
-	umlal v18.2d, v27.2s, v1.2s
-	adds x22, x22, x24
-	umlal v19.2d, v27.2s, v11.2s
-	adc x23, x23, x17
-	umlal v20.2d, v27.2s, v2.2s
-	ldp x16, x17, [x0, #160]
-	umlal v21.2d, v27.2s, v12.2s
-	subs x22, x22, x16
-	umlal v22.2d, v27.2s, v3.2s
-	sbc x23, x23, x17
-	umlal v23.2d, v27.2s, v13.2s
-	umlal v24.2d, v27.2s, v4.2s
-	adds x22, x22, x25
-	umlal v25.2d, v27.2s, v14.2s
-	adc x23, x23, x26
-	umlal v26.2d, v27.2s, v5.2s
-	and x16, x22, #0x3ffffffffffffff
-	umlal2 v18.2d, v27.4s, v0.4s
-	extr x25, x23, x22, #58
-	umlal2 v19.2d, v27.4s, v10.4s
-	str x16, [x0, #368]
-	umlal2 v20.2d, v27.4s, v1.4s
-	lsr x26, x23, #58
-	umlal2 v21.2d, v27.4s, v11.4s
-	umlal2 v22.2d, v27.4s, v2.4s
-	ldp x22, x23, [x0, #16]
-	umlal2 v23.2d, v27.4s, v12.4s
-	add x16, x4, x9
-	umlal2 v24.2d, v27.4s, v3.4s
-	add x17, x13, x21
-	umlal2 v25.2d, v27.4s, v13.4s
-	mul x24, x16, x17
-	umlal2 v26.2d, v27.4s, v4.4s
-	umulh x17, x16, x17
-	str q18, [x0, #1584]
-	adds x22, x22, x24
-	str q19, [x0, #1600]
-	str q20, [x0, #1616]
-	adc x23, x23, x17
-	str q21, [x0, #1632]
-	add x16, x5, x8
-	str q22, [x0, #1648]
-	add x17, x14, x20
-	str q23, [x0, #1664]
-	mul x24, x16, x17
-	str q24, [x0, #1680]
-	umulh x17, x16, x17
-	str q25, [x0, #1696]
-	str q26, [x0, #1712]
-	adds x22, x22, x24
-	ldr q27, [x0, #1152]
-	adc x23, x23, x17
-	umull v18.2d, v27.2s, v14.2s
-	add x16, x6, x7
-	umull v19.2d, v27.2s, v5.2s
-	add x17, x15, x19
-	umull v20.2d, v27.2s, v15.2s
-	mul x24, x16, x17
-	umull v21.2d, v27.2s, v6.2s
-	umulh x17, x16, x17
-	umull v22.2d, v27.2s, v16.2s
-	umull v23.2d, v27.2s, v7.2s
-	adds x22, x22, x24
-	umull v24.2d, v27.2s, v17.2s
-	adc x23, x23, x17
-	umull v25.2d, v27.2s, v8.2s
-	extr x23, x23, x22, #63
-	umull v26.2d, v27.2s, v9.2s
-	lsl x22, x22, #1
-	umlal2 v18.2d, v27.4s, v13.4s
-	add x16, x1, x3
-	umlal2 v19.2d, v27.4s, v4.4s
-	add x17, x10, x12
-	umlal2 v20.2d, v27.4s, v14.4s
-	umlal2 v21.2d, v27.4s, v5.4s
-	mul x24, x16, x17
-	umlal2 v22.2d, v27.4s, v15.4s
-	umulh x17, x16, x17
-	umlal2 v23.2d, v27.4s, v6.4s
-	adds x22, x22, x24
-	umlal2 v24.2d, v27.4s, v16.4s
-	adc x23, x23, x17
-	umlal2 v25.2d, v27.4s, v7.4s
-	ldp x16, x17, [x0, #176]
-	umlal2 v26.2d, v27.4s, v17.4s
-	ldr q27, [x0, #1168]
-	subs x22, x22, x16
-	umlal v18.2d, v27.2s, v13.2s
-	sbc x23, x23, x17
-	umlal v19.2d, v27.2s, v4.2s
-	adds x22, x22, x25
-	umlal v20.2d, v27.2s, v14.2s
-	adc x23, x23, x26
-	umlal v21.2d, v27.2s, v5.2s
-	and x16, x22, #0x3ffffffffffffff
-	umlal v22.2d, v27.2s, v15.2s
-	extr x25, x23, x22, #58
-	umlal v23.2d, v27.2s, v6.2s
-	umlal v24.2d, v27.2s, v16.2s
-	str x16, [x0, #376]
-	umlal v25.2d, v27.2s, v7.2s
-	lsr x26, x23, #58
-	umlal v26.2d, v27.2s, v17.2s
-	ldp x22, x23, [x0, #96]
-	umlal2 v18.2d, v27.4s, v12.4s
-	extr x23, x23, x22, #63
-	umlal2 v19.2d, v27.4s, v3.4s
-	lsl x22, x22, #1
-	umlal2 v20.2d, v27.4s, v13.4s
-	add x16, x5, x9
-	umlal2 v21.2d, v27.4s, v4.4s
-	umlal2 v22.2d, v27.4s, v14.4s
-	add x17, x14, x21
-	umlal2 v23.2d, v27.4s, v5.4s
-	mul x24, x16, x17
-	umlal2 v24.2d, v27.4s, v15.4s
-	umulh x17, x16, x17
-	umlal2 v25.2d, v27.4s, v6.4s
-	adds x22, x22, x24
-	umlal2 v26.2d, v27.4s, v16.4s
-	adc x23, x23, x17
-	ldr q27, [x0, #1184]
-	umlal v18.2d, v27.2s, v12.2s
-	add x16, x6, x8
-	umlal v19.2d, v27.2s, v3.2s
-	add x17, x15, x20
-	umlal v20.2d, v27.2s, v13.2s
-	mul x24, x16, x17
-	umlal v21.2d, v27.2s, v4.2s
-	umulh x17, x16, x17
-	umlal v22.2d, v27.2s, v14.2s
-	adds x22, x22, x24
-	umlal v23.2d, v27.2s, v5.2s
-	adc x23, x23, x17
-	umlal v24.2d, v27.2s, v15.2s
-	umlal v25.2d, v27.2s, v6.2s
-	extr x23, x23, x22, #63
-	umlal v26.2d, v27.2s, v16.2s
-	lsl x22, x22, #1
-	umlal2 v18.2d, v27.4s, v11.4s
-	add x16, x1, x4
-	umlal2 v19.2d, v27.4s, v2.4s
-	add x17, x10, x13
-	umlal2 v20.2d, v27.4s, v12.4s
-	mul x24, x16, x17
-	umlal2 v21.2d, v27.4s, v3.4s
-	umulh x17, x16, x17
-	umlal2 v22.2d, v27.4s, v13.4s
-	umlal2 v23.2d, v27.4s, v4.4s
-	adds x22, x22, x24
-	umlal2 v24.2d, v27.4s, v14.4s
-	adc x23, x23, x17
-	umlal2 v25.2d, v27.4s, v5.4s
-	add x16, x2, x3
-	umlal2 v26.2d, v27.4s, v15.4s
-	add x17, x11, x12
-	ldr q27, [x0, #1200]
-	mul x24, x16, x17
-	umlal v18.2d, v27.2s, v11.2s
-	umlal v19.2d, v27.2s, v2.2s
-	umulh x17, x16, x17
-	umlal v20.2d, v27.2s, v12.2s
-	adds x22, x22, x24
-	umlal v21.2d, v27.2s, v3.2s
-	adc x23, x23, x17
-	umlal v22.2d, v27.2s, v13.2s
-	ldp x16, x17, [x0, #192]
-	umlal v23.2d, v27.2s, v4.2s
-	subs x22, x22, x16
-	umlal v24.2d, v27.2s, v14.2s
-	sbc x23, x23, x17
-	umlal v25.2d, v27.2s, v5.2s
-	umlal v26.2d, v27.2s, v15.2s
-	adds x22, x22, x25
-	umlal2 v18.2d, v27.4s, v10.4s
-	adc x23, x23, x26
-	umlal2 v19.2d, v27.4s, v1.4s
-	and x16, x22, #0x3ffffffffffffff
-	umlal2 v20.2d, v27.4s, v11.4s
-	extr x25, x23, x22, #58
-	umlal2 v21.2d, v27.4s, v2.4s
-	str x16, [x0, #384]
-	umlal2 v22.2d, v27.4s, v12.4s
-	umlal2 v23.2d, v27.4s, v3.4s
-	lsr x26, x23, #58
-	umlal2 v24.2d, v27.4s, v13.4s
-	ldp x22, x23, [x0, #32]
-	umlal2 v25.2d, v27.4s, v4.4s
-	add x16, x6, x9
-	umlal2 v26.2d, v27.4s, v14.4s
-	add x17, x15, x21
-	ldr q27, [x0, #1216]
-	mul x24, x16, x17
-	umlal v18.2d, v27.2s, v10.2s
-	umulh x17, x16, x17
-	umlal v19.2d, v27.2s, v1.2s
-	umlal v20.2d, v27.2s, v11.2s
-	adds x22, x22, x24
-	umlal v21.2d, v27.2s, v2.2s
-	adc x23, x23, x17
-	umlal v22.2d, v27.2s, v12.2s
-	add x16, x7, x8
-	umlal v23.2d, v27.2s, v3.2s
-	add x17, x19, x20
-	umlal v24.2d, v27.2s, v13.2s
-	mul x24, x16, x17
-	umlal v25.2d, v27.2s, v4.2s
-	umulh x17, x16, x17
-	umlal v26.2d, v27.2s, v14.2s
-	umlal2 v18.2d, v27.4s, v9.4s
-	adds x22, x22, x24
-	umlal2 v19.2d, v27.4s, v0.4s
-	adc x23, x23, x17
-	umlal2 v20.2d, v27.4s, v10.4s
-	extr x23, x23, x22, #63
-	umlal2 v21.2d, v27.4s, v1.4s
-	lsl x22, x22, #1
-	umlal2 v22.2d, v27.4s, v11.4s
-	add x16, x1, x5
-	umlal2 v23.2d, v27.4s, v2.4s
-	umlal2 v24.2d, v27.4s, v12.4s
-	add x17, x10, x14
-	umlal2 v25.2d, v27.4s, v3.4s
-	mul x24, x16, x17
-	umlal2 v26.2d, v27.4s, v13.4s
-	umulh x17, x16, x17
-	ldr q27, [x0, #1232]
-	adds x22, x22, x24
-	umlal v19.2d, v27.2s, v0.2s
-	adc x23, x23, x17
-	umlal v20.2d, v27.2s, v10.2s
-	add x16, x2, x4
-	umlal v21.2d, v27.2s, v1.2s
-	umlal v22.2d, v27.2s, v11.2s
-	add x17, x11, x13
-	umlal v23.2d, v27.2s, v2.2s
-	mul x24, x16, x17
-	umlal v24.2d, v27.2s, v12.2s
-	umulh x17, x16, x17
-	umlal v25.2d, v27.2s, v3.2s
-	adds x22, x22, x24
-	umlal v26.2d, v27.2s, v13.2s
-	adc x23, x23, x17
-	umlal2 v20.2d, v27.4s, v9.4s
-	ldp x16, x17, [x0, #208]
-	umlal2 v21.2d, v27.4s, v0.4s
-	umlal2 v22.2d, v27.4s, v10.4s
-	subs x22, x22, x16
-	umlal2 v23.2d, v27.4s, v1.4s
-	sbc x23, x23, x17
-	umlal2 v24.2d, v27.4s, v11.4s
-	adds x22, x22, x25
-	umlal2 v25.2d, v27.4s, v2.4s
-	adc x23, x23, x26
-	umlal2 v26.2d, v27.4s, v12.4s
-	and x16, x22, #0x3ffffffffffffff
-	ldr q27, [x0, #1376]
-	umlal v18.2d, v27.2s, v9.2s
-	extr x25, x23, x22, #58
-	umlal2 v18.2d, v27.4s, v17.4s
-	str x16, [x0, #392]
-	umlal2 v19.2d, v27.4s, v8.4s
-	lsr x26, x23, #58
-	ldr q27, [x0, #1248]
-	ldp x22, x23, [x0, #112]
-	umlal v21.2d, v27.2s, v0.2s
-	extr x23, x23, x22, #63
-	umlal v22.2d, v27.2s, v10.2s
-	lsl x22, x22, #1
-	umlal v23.2d, v27.2s, v1.2s
-	umlal v24.2d, v27.2s, v11.2s
-	add x16, x7, x9
-	umlal v25.2d, v27.2s, v2.2s
-	add x17, x19, x21
-	umlal v26.2d, v27.2s, v12.2s
-	mul x24, x16, x17
-	umlal2 v22.2d, v27.4s, v9.4s
-	umulh x17, x16, x17
-	umlal2 v23.2d, v27.4s, v0.4s
-	adds x22, x22, x24
-	umlal2 v24.2d, v27.4s, v10.4s
-	adc x23, x23, x17
-	umlal2 v25.2d, v27.4s, v1.4s
-	umlal2 v26.2d, v27.4s, v11.4s
-	extr x23, x23, x22, #63
-	ldr q27, [x0, #1392]
-	lsl x22, x22, #1
-	umlal v18.2d, v27.2s, v17.2s
-	add x16, x1, x6
-	umlal v19.2d, v27.2s, v8.2s
-	add x17, x10, x15
-	umlal v20.2d, v27.2s, v9.2s
-	mul x24, x16, x17
-	umlal2 v18.2d, v27.4s, v16.4s
-	umlal2 v19.2d, v27.4s, v7.4s
-	umulh x17, x16, x17
-	umlal2 v20.2d, v27.4s, v17.4s
-	adds x22, x22, x24
-	umlal2 v21.2d, v27.4s, v8.4s
-	adc x23, x23, x17
-	ldr q27, [x0, #1264]
-	add x16, x2, x5
-	umlal v23.2d, v27.2s, v0.2s
-	add x17, x11, x14
-	umlal v24.2d, v27.2s, v10.2s
-	mul x24, x16, x17
-	umlal v25.2d, v27.2s, v1.2s
-	umlal v26.2d, v27.2s, v11.2s
-	umulh x17, x16, x17
-	umlal2 v24.2d, v27.4s, v9.4s
-	adds x22, x22, x24
-	umlal2 v25.2d, v27.4s, v0.4s
-	adc x23, x23, x17
-	umlal2 v26.2d, v27.4s, v10.4s
-	add x16, x3, x4
-	ldr q27, [x0, #1408]
-	add x17, x12, x13
-	umlal v18.2d, v27.2s, v16.2s
-	mul x24, x16, x17
-	umlal v19.2d, v27.2s, v7.2s
-	umlal v20.2d, v27.2s, v17.2s
-	umulh x17, x16, x17
-	umlal v21.2d, v27.2s, v8.2s
-	adds x22, x22, x24
-	umlal v22.2d, v27.2s, v9.2s
-	adc x23, x23, x17
-	umlal2 v18.2d, v27.4s, v15.4s
-	ldp x16, x17, [x0, #224]
-	umlal2 v19.2d, v27.4s, v6.4s
-	subs x22, x22, x16
-	umlal2 v20.2d, v27.4s, v16.4s
-	umlal2 v21.2d, v27.4s, v7.4s
-	sbc x23, x23, x17
-	umlal2 v22.2d, v27.4s, v17.4s
-	adds x22, x22, x25
-	umlal2 v23.2d, v27.4s, v8.4s
-	adc x23, x23, x26
-	ldr q27, [x0, #1280]
-	and x16, x22, #0x3ffffffffffffff
-	umlal v25.2d, v27.2s, v0.2s
-	extr x25, x23, x22, #58
-	umlal v26.2d, v27.2s, v10.2s
-	str x16, [x0, #400]
-	umlal2 v26.2d, v27.4s, v9.4s
-	ldr q27, [x0, #1424]
-	lsr x26, x23, #58
-	umlal v18.2d, v27.2s, v15.2s
-	ldp x22, x23, [x0, #48]
-	umlal v19.2d, v27.2s, v6.2s
-	add x16, x8, x9
-	umlal v20.2d, v27.2s, v16.2s
-	add x17, x20, x21
-	umlal v21.2d, v27.2s, v7.2s
-	mul x24, x16, x17
-	umlal v22.2d, v27.2s, v17.2s
-	umulh x17, x16, x17
-	umlal v23.2d, v27.2s, v8.2s
-	umlal v24.2d, v27.2s, v9.2s
-	adds x22, x22, x24
-	umlal2 v18.2d, v27.4s, v14.4s
-	adc x23, x23, x17
-	umlal2 v19.2d, v27.4s, v5.4s
-	extr x23, x23, x22, #63
-	umlal2 v20.2d, v27.4s, v15.4s
-	lsl x22, x22, #1
-	umlal2 v21.2d, v27.4s, v6.4s
-	add x16, x1, x7
-	umlal2 v22.2d, v27.4s, v16.4s
-	umlal2 v23.2d, v27.4s, v7.4s
-	add x17, x10, x19
-	umlal2 v24.2d, v27.4s, v17.4s
-	mul x24, x16, x17
-	umlal2 v25.2d, v27.4s, v8.4s
-	umulh x17, x16, x17
-	ldr q0, [x0, #1584]
-	adds x22, x22, x24
-	ldr q1, [x0, #1600]
-	adc x23, x23, x17
-	ldr q2, [x0, #1616]
-	add x16, x2, x6
-	ldr q3, [x0, #1632]
-	ldr q4, [x0, #1648]
-	add x17, x11, x15
-	ldr q5, [x0, #1664]
-	mul x24, x16, x17
-	ldr q6, [x0, #1680]
-	umulh x17, x16, x17
-	ldr q7, [x0, #1696]
-	adds x22, x22, x24
-	ldr q8, [x0, #1712]
-	adc x23, x23, x17
-	ushr v27.2d, v26.2d, #29
-	shl v27.2d, v27.2d, #1
-	add x16, x3, x5
-	and v26.16b, v26.16b, v31.16b
-	add x17, x12, x14
-	usra v26.2d, v25.2d, #29
-	mul x24, x16, x17
-	and v25.16b, v25.16b, v31.16b
-	umulh x17, x16, x17
-	usra v25.2d, v24.2d, #29
-	adds x22, x22, x24
-	and v24.16b, v24.16b, v31.16b
-	adc x23, x23, x17
-	usra v24.2d, v23.2d, #29
-	and v23.16b, v23.16b, v31.16b
-	ldp x16, x17, [x0, #240]
-	usra v23.2d, v22.2d, #29
-	subs x22, x22, x16
-	and v22.16b, v22.16b, v31.16b
-	sbc x23, x23, x17
-	usra v22.2d, v21.2d, #29
-	adds x22, x22, x25
-	and v21.16b, v21.16b, v31.16b
-	adc x23, x23, x26
-	usra v21.2d, v20.2d, #29
-	and x16, x22, #0x3ffffffffffffff
-	and v20.16b, v20.16b, v31.16b
-	usra v20.2d, v19.2d, #29
-	extr x25, x23, x22, #58
-	and v19.16b, v19.16b, v31.16b
-	str x16, [x0, #408]
-	usra v19.2d, v18.2d, #29
-	lsr x26, x23, #58
-	and v18.16b, v18.16b, v31.16b
-	ldp x22, x23, [x0, #128]
-	usra v18.2d, v8.2d, #29
-	extr x23, x23, x22, #63
-	and v8.16b, v8.16b, v31.16b
-	usra v8.2d, v7.2d, #29
-	lsl x22, x22, #1
-	and v7.16b, v7.16b, v31.16b
-	extr x23, x23, x22, #63
-	usra v7.2d, v6.2d, #29
-	lsl x22, x22, #1
-	and v6.16b, v6.16b, v31.16b
-	add x16, x1, x8
-	usra v6.2d, v5.2d, #29
-	add x17, x10, x20
-	and v5.16b, v5.16b, v31.16b
-	mul x24, x16, x17
-	usra v5.2d, v4.2d, #29
-	and v4.16b, v4.16b, v31.16b
-	umulh x17, x16, x17
-	usra v4.2d, v3.2d, #29
-	adds x22, x22, x24
-	and v3.16b, v3.16b, v31.16b
-	adc x23, x23, x17
-	usra v3.2d, v2.2d, #29
-	add x16, x2, x7
-	and v2.16b, v2.16b, v31.16b
-	add x17, x11, x19
-	usra v2.2d, v1.2d, #29
-	mul x24, x16, x17
-	and v1.16b, v1.16b, v31.16b
-	usra v1.2d, v0.2d, #29
-	umulh x17, x16, x17
-	and v0.16b, v0.16b, v31.16b
-	adds x22, x22, x24
-	add v0.2d, v0.2d, v27.2d
-	adc x23, x23, x17
-	ushr v27.2d, v26.2d, #29
-	add x16, x3, x6
-	shl v27.2d, v27.2d, #1
-	add x17, x12, x15
-	and v26.16b, v26.16b, v31.16b
-	usra v26.2d, v25.2d, #29
-	mul x24, x16, x17
-	and v25.16b, v25.16b, v31.16b
-	umulh x17, x16, x17
-	usra v25.2d, v24.2d, #29
-	adds x22, x22, x24
-	and v24.16b, v24.16b, v31.16b
-	adc x23, x23, x17
-	usra v24.2d, v23.2d, #29
-	add x16, x4, x5
-	and v23.16b, v23.16b, v31.16b
-	add x17, x13, x14
-	usra v23.2d, v22.2d, #29
-	and v22.16b, v22.16b, v31.16b
-	mul x24, x16, x17
-	usra v22.2d, v21.2d, #29
-	umulh x17, x16, x17
-	and v21.16b, v21.16b, v31.16b
-	adds x22, x22, x24
-	usra v21.2d, v20.2d, #29
-	adc x23, x23, x17
-	and v20.16b, v20.16b, v31.16b
-	ldp x16, x17, [x0, #256]
-	usra v20.2d, v19.2d, #29
-	subs x22, x22, x16
-	and v19.16b, v19.16b, v31.16b
-	usra v19.2d, v18.2d, #29
-	sbc x23, x23, x17
-	and v18.16b, v18.16b, v31.16b
-	adds x22, x22, x25
-	usra v18.2d, v8.2d, #29
-	adc x23, x23, x26
-	and v8.16b, v8.16b, v31.16b
-	and x16, x22, #0x3ffffffffffffff
-	usra v8.2d, v7.2d, #29
-	extr x25, x23, x22, #58
-	and v7.16b, v7.16b, v31.16b
-	usra v7.2d, v6.2d, #29
-	str x16, [x0, #416]
-	and v6.16b, v6.16b, v31.16b
-	lsr x26, x23, #58
-	usra v6.2d, v5.2d, #29
-	ldp x22, x23, [x0, #64]
-	and v5.16b, v5.16b, v31.16b
-	extr x23, x23, x22, #63
-	usra v5.2d, v4.2d, #29
-	lsl x22, x22, #1
-	and v4.16b, v4.16b, v31.16b
-	add x16, x1, x9
-	usra v4.2d, v3.2d, #29
-	and v3.16b, v3.16b, v31.16b
-	add x17, x10, x21
-	usra v3.2d, v2.2d, #29
-	mul x24, x16, x17
-	and v2.16b, v2.16b, v31.16b
-	umulh x17, x16, x17
-	usra v2.2d, v1.2d, #29
-	adds x22, x22, x24
-	and v1.16b, v1.16b, v31.16b
-	adc x23, x23, x17
-	usra v1.2d, v0.2d, #29
-	add x16, x2, x8
-	and v0.16b, v0.16b, v31.16b
-	add v0.2d, v0.2d, v27.2d
-	add x17, x11, x20
-	shl v1.2d, v1.2d, #29
-	mul x24, x16, x17
-	add v0.2d, v0.2d, v1.2d
-	umulh x17, x16, x17
-	shl v3.2d, v3.2d, #29
-	adds x22, x22, x24
-	add v2.2d, v2.2d, v3.2d
-	adc x23, x23, x17
-	shl v5.2d, v5.2d, #29
-	add v4.2d, v4.2d, v5.2d
-	add x16, x3, x7
-	shl v7.2d, v7.2d, #29
-	add x17, x12, x19
-	add v6.2d, v6.2d, v7.2d
-	mul x24, x16, x17
-	shl v18.2d, v18.2d, #29
-	umulh x17, x16, x17
-	add v8.2d, v8.2d, v18.2d
-	adds x22, x22, x24
-	shl v20.2d, v20.2d, #29
-	adc x23, x23, x17
-	add v19.2d, v19.2d, v20.2d
-	shl v22.2d, v22.2d, #29
-	add x16, x4, x6
-	add v21.2d, v21.2d, v22.2d
-	add x17, x13, x15
-	shl v24.2d, v24.2d, #29
-	mul x24, x16, x17
-	add v23.2d, v23.2d, v24.2d
-	umulh x17, x16, x17
-	shl v26.2d, v26.2d, #29
-	adds x22, x22, x24
-	add v25.2d, v25.2d, v26.2d
-	adc x23, x23, x17
-	zip1 v27.2d, v0.2d, v2.2d
-	zip2 v28.2d, v0.2d, v2.2d
-	ldp x16, x17, [x0, #272]
-	str q27, [x0, #576]
-	subs x22, x22, x16
-	str q28, [x0, #720]
-	sbc x23, x23, x17
-	zip1 v27.2d, v4.2d, v6.2d
-	adds x22, x22, x25
-	zip2 v28.2d, v4.2d, v6.2d
-	adc x23, x23, x26
-	str q27, [x0, #592]
-	str q28, [x0, #736]
-	and x16, x22, #0x3ffffffffffffff
-	zip1 v27.2d, v8.2d, v19.2d
-	extr x25, x23, x22, #58
-	zip2 v28.2d, v8.2d, v19.2d
-	str x16, [x0, #424]
-	str q27, [x0, #608]
-	lsr x26, x23, #58
-	str q28, [x0, #752]
-	ldp x16, x17, [x0, #360]
-	zip1 v27.2d, v21.2d, v23.2d
-	extr x26, x26, x25, #57
-	zip2 v28.2d, v21.2d, v23.2d
-	str q27, [x0, #624]
-	lsl x25, x25, #1
-	str q28, [x0, #768]
-	and x25, x25, #0x3ffffffffffffff
-	zip1 v27.2d, v25.2d, v25.2d
-	add x16, x16, x25
-	zip2 v28.2d, v25.2d, v25.2d
-	add x17, x17, x26
-	str q27, [x0, #640]
-	stp x16, x17, [x0, #360]
-	str q28, [x0, #784]
+	add x27, x30, #0
+	bl {vg_p521_mul58_neon_scalar}
+	add x30, x27, #0
 	ldr q8, [x0, #1744]
 	ldr q9, [x0, #1760]
 	ldr q10, [x0, #1776]
@@ -2046,5 +1141,6 @@ vg_p521_dbl58_neon:
 	ldr q13, [x0, #1824]
 	ldr q14, [x0, #1840]
 	ldr q15, [x0, #1856]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

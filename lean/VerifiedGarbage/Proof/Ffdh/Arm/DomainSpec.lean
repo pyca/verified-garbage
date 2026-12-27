@@ -26,7 +26,8 @@ public import VerifiedGarbage.Impl.Ffdh.Arm.Checks
 public import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticReady
 import VerifiedGarbage.Proof.Ffdh.Arm.CheckFlag
 import VerifiedGarbage.Proof.Ffdh.Arm.ValueChecks
-import VerifiedGarbage.Proof.Bignum.Arm.ReduceOperand
+import VerifiedGarbage.Impl.Bignum.Arm.MontOp
+import VerifiedGarbage.Impl.Bignum.Arm.ReduceOperand
 public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
 import VerifiedGarbage.Proof.Bignum.Arm.HeaderBridge
 import VerifiedGarbage.Proof.Bignum.Arm.PdParity

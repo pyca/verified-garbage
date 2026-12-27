@@ -84,7 +84,14 @@ def vSel : Addr := if σ.gpr .a5 = 0 then 0 else σ.gpr .a4
 
 end
 
-/-- The precondition of `verifyWithRowsContract` with `STK` bytes of stack. -/
+/-- `verifyWithRowsContract`, whose rows, if there are any, are 8-byte aligned, as those of a
+matrix key are. -/
+def rowsContract (p : Params) (stack : Nat := 0) : Contract isa :=
+  { Proof.MlDsa.verifyWithRowsContract p RISCV64.abi stack with
+    pre := fun s => (Proof.MlDsa.verifyWithRowsContract p RISCV64.abi stack).pre s ∧
+      (s.gpr .a5 = 0 ∨ (s.gpr .a4).toNat % 8 = 0) }
+
+/-- The precondition of `rowsContract` with `STK` bytes of stack. -/
 structure VPre (p : Params) (STK : Nat) (σ : State) : Prop where
   al : σ.sp.toNat % 16 = 0
   stk : STK ≤ σ.sp.toNat
@@ -107,14 +114,16 @@ structure VPre (p : Params) (STK : Nat) (σ : State) : Prop where
   rows : σ.gpr .a5 = 0 ∨ (vRLen σ = 1024 * (p.k * (p.ℓ + 1)) ∧
     Proof.MlDsa.Rows p ((bytesAt σ.mem (vPk σ) p.pkLen).take 32) (Proof.MlDsa.Verify.t1Hat (bytesAt σ.mem (vPk σ) p.pkLen)) σ.mem (vRows σ))
   al_c : (vScr σ).toNat % 8 = 0
+  al_x : σ.gpr .a5 = 0 ∨ (vRows σ).toNat % 8 = 0
 
 theorem vpre_of {p : Params} {n : Nat} {σ : State}
-    (h : (Proof.MlDsa.verifyWithRowsContract p RISCV64.abi (n + 1)).pre σ) : VPre p (n + 1) σ := by
+    (h : (rowsContract p (n + 1)).pre σ) : VPre p (n + 1) σ := by
+  obtain ⟨h, hx⟩ := h
   sig_pre [Proof.MlDsa.verifyWithRowsContract, Proof.MlDsa.verifyWithRowsSig, Spec.MlDsa.verifySig, RISCV64.abi,
     RISCV64.argRegs, Proof.MlDsa.RowsHeld] at h
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := h
   exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18.imp_right fun h => ⟨h.1, .public h.2⟩, h19⟩
+    h18.imp_right fun h => ⟨h.1, .public h.2⟩, h19, hx⟩
 
 /-! ## The buffers -/
 
@@ -173,13 +182,13 @@ macro_rules
                        have := ($hF).sig; have := ($hF).hint; have := ($hF).ct; have := ($hF).lz; have := ($hF).om
                        have := ($hF).w1; have := ($hF).w1l
                        try dsimp only [$ls,*]
-                       try dsimp only [sepB, sepAll, inB, tri, ix, sc, pS, pH, pZ, pC, pT, pT2, pW, pW1, pA, oP, oSS, oSB, oB, oCT]
+                       try dsimp only [sepB, sepAll, inB, tri, ix, sc, pS, pH, pZ, pC, pT, pT2, pW, pW1, pA, pR, oP, oSS, oSB, oB, oCT]
                        set_option linter.unusedSimpArgs false in
                        simp (config := { decide := true }) only [sepB, sepAll, inB, vlay_sizes, List.getD_cons_zero,
                          List.getD_cons_succ, List.length_cons, List.length_nil, List.all_cons, List.all_nil, tri, ix,
                          Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, Bool.and_true, Bool.true_and,
                          true_and, and_true, true_or, or_true, Nat.zero_add, oP, oSS, oSB, oB, oCT, sc, pS, pH, pZ, pC, pT, pT2,
-                         pW, pW1, pA, false_or, or_false, decide_eq_true_iff, $ls,*]
+                         pW, pW1, pA, pR, false_or, or_false, decide_eq_true_iff, $ls,*]
                        focus (and_intros; all_omega_arith)))
 
 /-- Decides that a pointer into `scratch` of the layout is 8-byte aligned

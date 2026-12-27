@@ -121,9 +121,9 @@ theorem open_wp' (v : Ctr32Impl) {s : State} {K W SP N A D T : BitVec 32} {R nl 
   obtain wr₅' : s₅.wr = s.wr := by rw [wr₅, M₄.wr]
   -- The received tag.
   obtain Tb₅ := Ar.tag.of_eq rd₅' wr₅'
-  refine WP.seq (WP.mono (Proof.AesGcm.X86.recv_ok ⟨E₅.ebp, E₅.perm.w, L.fw, by decide⟩ S₅.tl S₅.tp Tb₅.rd Tb₅.wrap Tb₅.w
+  refine WP.seq (WP.mono (Proof.AesGcm.X86.recv_ok ⟨E₅.esi, E₅.perm.w, L.fw, by decide⟩ S₅.tl S₅.tp Tb₅.rd Tb₅.wrap Tb₅.w
     (by omega_arith) ht16) fun s₆ ⟨b₆, f₆, bp₆, _, sp₆, rd₆, wr₆⟩ => ?_)
-  obtain E₆ : Env K W SP s₆ := ⟨by rw [bp₆, E₅.ebp], by rw [sp₆, E₅.esp], E₅.perm.of_eq rd₆ wr₆⟩
+  obtain E₆ : Env K W SP s₆ := ⟨by rw [bp₆, E₅.esi], by rw [sp₆, E₅.esp], E₅.perm.of_eq rd₆ wr₆⟩
   -- The comparison.
   obtain hv₆ : slotv s₆.mem W tglO = BitVec.ofNat 32 tl := by
     show s₆.mem.readW (w64 W + BitVec.ofNat 64 tglO) 32 = _
@@ -131,19 +131,19 @@ theorem open_wp' (v : Ctr32Impl) {s : State} {K W SP N A D T : BitVec 32} {R nl 
       simp only [List.mem_singleton] at hr; subst hr; exact Lay.w_w (.inl (by decide)) (by decide) (by decide))
       (by decide)]
     exact S₅.tl
-  refine WP.seq (WP.mono (Proof.AesGcm.X86.cmp_ok (o := uO) ⟨E₆.ebp, E₆.perm.w, L.fw, by decide⟩ hv₆ (by omega_arith) ht16 (by decide))
+  refine WP.seq (WP.mono (Proof.AesGcm.X86.cmp_ok (o := uO) ⟨E₆.esi, E₆.perm.w, L.fw, by decide⟩ hv₆ (by omega_arith) ht16 (by decide))
     fun s₇ ⟨ax₇, f₇, bp₇, _, sp₇, rd₇, wr₇⟩ => ?_)
   rw [ofNat_ite] at ax₇
   generalize hc : decide (bytesAt s₆.mem (w64 W + BitVec.ofNat 64 uO) tl ++ Spec.Gcm.zeros (16 - tl) =
     bytesAt s₆.mem (w64 W + BitVec.ofNat 64 rO) 16) = c at ax₇
-  obtain E₇ : Env K W SP s₇ := ⟨by rw [bp₇, E₆.ebp], by rw [sp₇, E₆.esp], E₆.perm.of_eq rd₇ wr₇⟩
+  obtain E₇ : Env K W SP s₇ := ⟨by rw [bp₇, E₆.esi], by rw [sp₇, E₆.esp], E₆.perm.of_eq rd₇ wr₇⟩
   -- `ok` kept.
-  obtain ⟨s₈, run₈, hm₈, bp₈, sp₈, rd₈, wr₈⟩ : ∃ s₈, runBlock isa [.store (at_ .ebp okO) .eax] s₇ = some s₈ ∧
+  obtain ⟨s₈, run₈, hm₈, bp₈, sp₈, rd₈, wr₈⟩ : ∃ s₈, runBlock isa [.store (at_ .esi okO) .eax] s₇ = some s₈ ∧
       s₈.mem = s₇.mem.writeW (w64 W + BitVec.ofNat 64 okO) (if c = true then (1 : BitVec 32) else 0) ∧
-      s₈.gpr .ebp = W ∧ s₈.gpr .esp = SP ∧ s₈.rd = s₇.rd ∧ s₈.wr = s₇.wr := by
-    refine ⟨_, by crun [E₇.ebp, L.aW, E₇.perm.wW], ?_, ?_, ?_, ?_, ?_⟩
+      s₈.gpr .esi = W ∧ s₈.gpr .esp = SP ∧ s₈.rd = s₇.rd ∧ s₈.wr = s₇.wr := by
+    refine ⟨_, by crun [E₇.esi, L.aW, E₇.perm.wW], ?_, ?_, ?_, ?_, ?_⟩
     · cmems [ax₇]
-    · cregs [E₇.ebp]
+    · cregs [E₇.esi]
     · cregs [E₇.esp]
     all_goals cmems []
   refine WP.seq (WP.of_runBlock ⟨s₈, run₈, ?_⟩)
@@ -176,12 +176,12 @@ theorem open_wp' (v : Ctr32Impl) {s : State} {K W SP N A D T : BitVec 32} {R nl 
     simp only [List.mem_singleton] at hr; subst hr; exact (Ar.data.w.sub_right (Lay.wSub (by decide))).symm
   -- `ok` returned.
   obtain ⟨s₁₀, run₁₀, hm₁₀, ax₁₀, bp₁₀, sp₁₀, rd₁₀, wr₁₀⟩ : ∃ s₁₀, runBlock isa [.mov .eax (slot okO)] s₉ = some s₁₀ ∧
-      s₁₀.mem = s₉.mem ∧ s₁₀.gpr .eax = (if c = true then 1 else 0) ∧ s₁₀.gpr .ebp = W ∧ s₁₀.gpr .esp = SP ∧
+      s₁₀.mem = s₉.mem ∧ s₁₀.gpr .eax = (if c = true then 1 else 0) ∧ s₁₀.gpr .esi = W ∧ s₁₀.gpr .esp = SP ∧
       s₁₀.rd = s₉.rd ∧ s₁₀.wr = s₉.wr := by
-    refine ⟨_, by crun [E₉.ebp, L.aW, E₉.perm.wR, hok₉], ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨_, by crun [E₉.esi, L.aW, E₉.perm.wR, hok₉], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rfl
     · cregs [hok₉]
-    · cregs [E₉.ebp]
+    · cregs [E₉.esi]
     · cregs [E₉.esp]
     all_goals cmems []
   refine WP.seq (WP.of_runBlock ⟨s₁₀, run₁₀, ?_⟩)
@@ -284,12 +284,12 @@ open VG.Proof.AesGcm.X86 (CT w64 slotv slotv_eq WEnv cmp_ok recv_ct recv_ok leng
 /-- `cmp 96` (AES-GCM's `cmp_ct`, for CCM's offset of the computed tag). -/
 theorem cmp96_ct {I : State → Prop} {W : BitVec 32} {t : Nat}
     (h : ∀ s, I s → WEnv 2560 W s ∧ slotv s.mem W tglO = BitVec.ofNat 32 t) : CT I (cmp uO) := by
-  have hb : CT I (.block (zero4 vO ++ [.mov .edi (.reg .ebp), .alu .add .edi (imm uO), .mov .edx (.reg .ebp),
+  have hb : CT I (.block (zero4 vO ++ [.mov .edi (.reg .esi), .alu .add .edi (imm uO), .mov .edx (.reg .esi),
       .alu .add .edx (imm vO), .mov .ecx (slot tglO)])) :=
-    CT.taint [.ebp] (pin1 fun s hs => (h s hs).1.ebp) (by taint_decide)
+    CT.taint [.esi] (pin1 fun s hs => (h s hs).1.esi) (by taint_decide)
   refine CT.seq (J := fun s => s.gpr .edi = W + BitVec.ofNat 32 uO ∧ s.gpr .edx = W + BitVec.ofNat 32 vO ∧
-      s.gpr .ecx = BitVec.ofNat 32 t ∧ s.gpr .ebp = W) hb
-    (fun s hs => ?_) (CT.taint [.edi, .edx, .ecx, .ebp] (fun s₁ s₂ h₁ h₂ r hr => by
+      s.gpr .ecx = BitVec.ofNat 32 t ∧ s.gpr .esi = W) hb
+    (fun s hs => ?_) (CT.taint [.edi, .edx, .ecx, .esi] (fun s₁ s₂ h₁ h₂ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · rw [h₁.1, h₂.1]
@@ -302,21 +302,21 @@ theorem cmp96_ct {I : State → Prop} {W : BitVec 32} {t : Nat}
   have rIn : ∀ {o}, o + 4 ≤ 768 → InRegions (s.rd ++ s.wr) (w64 W + BitVec.ofNat 64 o) 4 := fun ho => he.wIn' ho
   rw [slotv_eq] at hv
   simp only [tglO] at hv
-  exact WP.of_runBlock ⟨_, by xrun [zero4, he.ebp, aW, wIn, rIn, readW_writeW_off, hv], by regs [he.ebp],
-    by regs [he.ebp], by regs [], by regs [he.ebp]⟩
+  exact WP.of_runBlock ⟨_, by xrun [zero4, he.esi, aW, wIn, rIn, readW_writeW_off, hv], by regs [he.esi],
+    by regs [he.esi], by regs [], by regs [he.esi]⟩
 
 /-! ## Masking the data -/
 
 theorem maskTest_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K W SP s) {n : Nat}
     (hlen : slotv s.mem W lenO = BitVec.ofNat 32 n) (hn32 : n < 2 ^ 32) :
     ∃ s₁, runBlock isa [.mov .ecx (slot lenO), .alu .test .ecx (.reg .ecx)] s = some s₁ ∧ s₁.mem = s.mem ∧
-      s₁.gpr .ecx = BitVec.ofNat 32 n ∧ s₁.zf = some (decide (n = 0)) ∧ s₁.gpr .ebp = W ∧ s₁.gpr .esp = SP ∧
+      s₁.gpr .ecx = BitVec.ofNat 32 n ∧ s₁.zf = some (decide (n = 0)) ∧ s₁.gpr .esi = W ∧ s₁.gpr .esp = SP ∧
       s₁.rd = s.rd ∧ s₁.wr = s.wr := by
-  refine ⟨_, by crun [E.ebp, L.aW, E.perm.wR, hlen], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, by crun [E.esi, L.aW, E.perm.wR, hlen], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rfl
   · cregs [hlen]
   · cmems [hlen]; rw [and_self_beq32 hn32]
-  · cregs [E.ebp]
+  · cregs [E.esi]
   · cregs [E.esp]
   all_goals cmems []
 
@@ -324,7 +324,7 @@ theorem maskArgs_ok {K W SP : BitVec 32} {s₁ : State} (L : Lay K W SP) (E₁ :
     (hd₁ : slotv s₁.mem W dataO = D) (cx₁ : s₁.gpr .ecx = BitVec.ofNat 32 n) :
     ∃ s₂, runBlock isa [.mov .ebx (imm 0), .alu .sub .ebx (slot okO), .mov .edi (slot dataO)] s₁ = some s₂ ∧
       s₂.gpr .edi = D ∧ s₂.gpr .ecx = BitVec.ofNat 32 n := by
-  refine ⟨_, by crun [E₁.ebp, L.aW, E₁.perm.wR, hd₁], ?_, ?_⟩
+  refine ⟨_, by crun [E₁.esi, L.aW, E₁.perm.wR, hd₁], ?_, ?_⟩
   · cregs [hd₁]
   · cregs [cx₁]
 
@@ -332,10 +332,10 @@ theorem mask_ct {K W SP : BitVec 32} (L : Lay K W SP) {D : BitVec 32} {n : Nat} 
     {I : State → Prop}
     (h : ∀ s, I s → Env K W SP s ∧ slotv s.mem W dataO = D ∧ slotv s.mem W lenO = BitVec.ofNat 32 n) :
     CT I mask := by
-  refine CT.block_seq [.ebp] (pin_ebp fun s hs => (h s hs).1.ebp) (by taint_decide)
+  refine CT.block_seq [.esi] (pin_esi fun s hs => (h s hs).1.esi) (by taint_decide)
     (fun s hs => maskTest_ok L (h s hs).1 (h s hs).2.2 hn32) ?_
   refine CT.ite (decide (n = 0)) (fun _ ⟨_, _, _, _, hzf, _⟩ => eval_e hzf) (fun _ => CT.nil) fun _ => ?_
-  refine CT.block_seq [.ebp] (pin_ebp fun _ ⟨_, _, _, _, _, hbp, _⟩ => hbp) (by taint_decide)
+  refine CT.block_seq [.esi] (pin_esi fun _ ⟨_, _, _, _, _, hbp, _⟩ => hbp) (by taint_decide)
     (fun s₁ ⟨s, hs, m₁, cx₁, _, bp₁, sp₁, rd₁, wr₁⟩ => maskArgs_ok L
       ⟨bp₁, sp₁, (h s hs).1.perm.of_eq rd₁ wr₁⟩ (by rw [m₁]; exact (h s hs).2.1) cx₁) ?_
   exact CT.taintS [.edi, .ecx] (pin2 fun _ ⟨_, _, hdi, hcx⟩ => ⟨hdi, hcx⟩) (by taint_decide)
@@ -343,10 +343,10 @@ theorem mask_ct {K W SP : BitVec 32} (L : Lay K W SP) {D : BitVec 32} {n : Nat} 
 /-! ## `open` -/
 
 theorem okStore_ok {K W SP : BitVec 32} {s : State} (L : Lay K W SP) (E : Env K W SP s) :
-    ∃ s', runBlock isa [.store (at_ .ebp okO) .eax] s = some s' ∧
+    ∃ s', runBlock isa [.store (at_ .esi okO) .eax] s = some s' ∧
       s'.mem = s.mem.writeW (w64 W + BitVec.ofNat 64 okO) (s.gpr .eax) ∧ Env K W SP s' ∧ s'.rd = s.rd ∧
       s'.wr = s.wr := by
-  refine ⟨_, by crun [E.ebp, L.aW, E.perm.wW], ?_, E.keep (by cregs []) (by cregs []) (by cmems []) (by cmems []), ?_, ?_⟩
+  refine ⟨_, by crun [E.esi, L.aW, E.perm.wW], ?_, E.keep (by cregs []) (by cregs []) (by cmems []) (by cmems []), ?_, ?_⟩
   all_goals cmems []
 
 theorem open_top_ct (v : Ctr32Impl) {K W SP N A D T : BitVec 32} {R nl al n tl : Nat} (z : State)
@@ -378,20 +378,20 @@ theorem open_top_ct (v : Ctr32Impl) {K W SP N A D T : BitVec 32} {R nl al n tl :
   -- The received tag.
   refine CT.seq (J := fun s => ∃ s₀, Top K W SP N A D T R nl al n tl s₀ ∧ Run s₀ K W SP N A D T R nl al n tl s)
     (recv_ct (W := W) (T := T) (t := tl) fun s ⟨_, Tp, h⟩ =>
-      ⟨⟨h.env.ebp, h.env.perm.w, L.fw, by decide⟩, (h.slots Tp.args).tl, (h.slots Tp.args).tp⟩)
-    (fun s ⟨s₀, Tp, h⟩ => WP.mono (recv_ok ⟨h.env.ebp, h.env.perm.w, L.fw, by decide⟩ (h.slots Tp.args).tl (h.slots Tp.args).tp
+      ⟨⟨h.env.esi, h.env.perm.w, L.fw, by decide⟩, (h.slots Tp.args).tl, (h.slots Tp.args).tp⟩)
+    (fun s ⟨s₀, Tp, h⟩ => WP.mono (recv_ok ⟨h.env.esi, h.env.perm.w, L.fw, by decide⟩ (h.slots Tp.args).tl (h.slots Tp.args).tp
       (Tp.args.tag.of_eq h.rd h.wr).rd (Tp.args.tag.of_eq h.rd h.wr).wrap (Tp.args.tag.of_eq h.rd h.wr).w
       (by have := Ar.t4; omega_using [this]) Ar.t16) fun _ ⟨_, f, bp, _, sp, rd, wr⟩ => ⟨s₀, Tp,
-        h.step ⟨by rw [bp, h.env.ebp], by rw [sp, h.env.esp], h.env.perm.of_eq rd wr⟩ rd wr f
+        h.step ⟨by rw [bp, h.env.esi], by rw [sp, h.env.esp], h.env.perm.of_eq rd wr⟩ rd wr f
         (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact ⟨wT W, by simp, fun _ h => h⟩)
         (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact c0W (.inl (by decide)) (by decide))⟩) ?_
   -- The comparison.
   refine CT.seq (J := fun s => (∃ s₀, Top K W SP N A D T R nl al n tl s₀ ∧ Run s₀ K W SP N A D T R nl al n tl s) ∧
       ∃ c : Bool, s.gpr .eax = if c then 1 else 0)
-    (cmp96_ct (W := W) (t := tl) fun s ⟨_, Tp, h⟩ => ⟨⟨h.env.ebp, h.env.perm.w, L.fw, by decide⟩, (h.slots Tp.args).tl⟩)
-    (fun s ⟨s₀, Tp, h⟩ => WP.mono (cmp_ok (o := uO) ⟨h.env.ebp, h.env.perm.w, L.fw, by decide⟩ (h.slots Tp.args).tl
+    (cmp96_ct (W := W) (t := tl) fun s ⟨_, Tp, h⟩ => ⟨⟨h.env.esi, h.env.perm.w, L.fw, by decide⟩, (h.slots Tp.args).tl⟩)
+    (fun s ⟨s₀, Tp, h⟩ => WP.mono (cmp_ok (o := uO) ⟨h.env.esi, h.env.perm.w, L.fw, by decide⟩ (h.slots Tp.args).tl
       (by have := Ar.t4; omega_using [this]) Ar.t16 (by decide)) fun s' ⟨ax, f, bp, _, sp, rd, wr⟩ =>
-        ⟨⟨s₀, Tp, h.step ⟨by rw [bp, h.env.ebp], by rw [sp, h.env.esp], h.env.perm.of_eq rd wr⟩ rd wr f
+        ⟨⟨s₀, Tp, h.step ⟨by rw [bp, h.env.esi], by rw [sp, h.env.esp], h.env.perm.of_eq rd wr⟩ rd wr f
           (fun r hr => by
             simp only [List.mem_singleton] at hr; subst hr; exact ⟨wC W, by simp, Offset.sub _ (by decide) (by decide)⟩)
           (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact c0W (.inl (by decide)) (by decide))⟩,
@@ -399,7 +399,7 @@ theorem open_top_ct (v : Ctr32Impl) {K W SP N A D T : BitVec 32} {R nl al n tl :
   -- `ok` kept.
   refine CT.seq (J := fun s => (∃ s₀, Top K W SP N A D T R nl al n tl s₀ ∧ Run s₀ K W SP N A D T R nl al n tl s) ∧
       ∃ c : Bool, slotv s.mem W okO = if c then 1 else 0)
-    (CT.taint [.ebp] (pin_ebp fun _ ⟨⟨_, _, h⟩, _⟩ => h.env.ebp) (by taint_decide))
+    (CT.taint [.esi] (pin_esi fun _ ⟨⟨_, _, h⟩, _⟩ => h.env.esi) (by taint_decide))
     (fun s ⟨⟨s₀, Tp, h⟩, c, hc⟩ => by
       obtain ⟨s', run, hm, E', rd, wr⟩ := okStore_ok L h.env
       refine WP.of_runBlock ⟨s', run, ⟨s₀, Tp, h.step E' rd wr (rs := [wO W]) ?_ ?_ ?_⟩, c, ?_⟩
@@ -419,10 +419,10 @@ theorem open_top_ct (v : Ctr32Impl) {K W SP N A D T : BitVec 32} {R nl al n tl :
             simp only [List.mem_singleton] at hr; subst hr
             exact (Tp.args.data.w.sub_right (Lay.wSub (by decide))).symm)⟩) ?_
   -- `ok` returned, and the exit.
-  refine CT.seq (J := fun s => s.gpr .ebp = W)
-    (CT.taint [.ebp] (pin_ebp fun _ ⟨_, _, h⟩ => h.env.ebp) (by taint_decide))
-    (fun s ⟨_, _, h⟩ => WP.of_runBlock ⟨_, by crun [h.env.ebp, L.aW, h.env.perm.wR], by cregs [h.env.ebp]⟩)
-    (CT.taint [.ebp] (pin_ebp fun _ h => h) (by taint_decide))
+  refine CT.seq (J := fun s => s.gpr .esi = W)
+    (CT.taint [.esi] (pin_esi fun _ ⟨_, _, h⟩ => h.env.esi) (by taint_decide))
+    (fun s ⟨_, _, h⟩ => WP.of_runBlock ⟨_, by crun [h.env.esi, L.aW, h.env.perm.wR], by cregs [h.env.esi]⟩)
+    (CT.taint [.esi] (pin_esi fun _ h => h) (by taint_decide))
 
 theorem open_ct (v : Ctr32Impl) : ConstantTime isa openX86.pre openX86.pub («open» v.callee v.suffix) :=
   CT.constantTime pubOf (fun _ _ _ _ h => pubOf_eq h.1) fun p => by
@@ -497,7 +497,7 @@ theorem pick_stackUse (c : Impl.Aes.X86.Ctr32) : stackUse (pick c) = 0 := by
 
 theorem seal_spSafe (v : Ctr32Impl) : («seal» v.callee v.suffix).all (fun i => !isa.writesSp i) = true := by
   simp only [«seal», ccmEntry, Impl.AesGcm.X86.entry, ctrs, macPre, b0, aad, aadHead, header, absorbPad,
-    absorbTail, updBlock, updCall, Impl.CmacAes.Stream.X86.call6, tag, data, dataWhole, chunk, updStep, ctrStep, ctrTail, ctrCall,
+    absorbTail, updBlock, updCall, tag, data, dataWhole, chunk, updStep, ctrStep, ctrTail, ctrCall,
     ↓reduceIte, tagOut, Code.all, Proof.CmacAes.X86.update_spSafe v,
     v.spSafe, Bool.and_true]
   rw [pick_spSafe]
@@ -505,7 +505,7 @@ theorem seal_spSafe (v : Ctr32Impl) : («seal» v.callee v.suffix).all (fun i =>
 
 theorem open_spSafe (v : Ctr32Impl) : («open» v.callee v.suffix).all (fun i => !isa.writesSp i) = true := by
   simp only [«open», ccmEntry, Impl.AesGcm.X86.entry, ctrs, macPre, b0, aad, aadHead, header, absorbPad,
-    absorbTail, updBlock, updCall, Impl.CmacAes.Stream.X86.call6, tag, data, dataWhole, chunk, updStep, ctrStep, ctrTail, ctrCall,
+    absorbTail, updBlock, updCall, tag, data, dataWhole, chunk, updStep, ctrStep, ctrTail, ctrCall,
     ↓reduceIte, Bool.false_eq_true, mask, Impl.AesGcm.X86.recv, Impl.AesGcm.X86.cmp,
     Code.all, Proof.CmacAes.X86.update_spSafe v, v.spSafe, Bool.and_true]
   rw [pick_spSafe]
@@ -620,7 +620,7 @@ variable (v : Proof.Aes.X86.Ctr32Impl)
 
 theorem seal_noEsp : («seal» v.callee v.suffix).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
   simp only [«seal», ccmEntry, Impl.AesGcm.X86.entry, ctrs, macPre, b0, aad, aadHead, header, absorbPad,
-    absorbTail, updBlock, updCall, Impl.CmacAes.Stream.X86.call6, tag, data, dataWhole, chunk, updStep, ctrStep, ctrTail, ctrCall,
+    absorbTail, updBlock, updCall, tag, data, dataWhole, chunk, updStep, ctrStep, ctrTail, ctrCall,
     ↓reduceIte, tagOut, Code.allInstrs,
     noEsp_of (Proof.CmacAes.X86.update_nosp v), noEsp_of v.nosp]
   rw [pick_noEsp]
@@ -628,7 +628,7 @@ theorem seal_noEsp : («seal» v.callee v.suffix).allInstrs (fun i => !Taint.clo
 
 theorem open_noEsp : («open» v.callee v.suffix).allInstrs (fun i => !Taint.clobbers i .esp) = true := by
   simp only [«open», ccmEntry, Impl.AesGcm.X86.entry, ctrs, macPre, b0, aad, aadHead, header, absorbPad,
-    absorbTail, updBlock, updCall, Impl.CmacAes.Stream.X86.call6, tag, data, dataWhole, chunk, updStep, ctrStep, ctrTail, ctrCall,
+    absorbTail, updBlock, updCall, tag, data, dataWhole, chunk, updStep, ctrStep, ctrTail, ctrCall,
     ↓reduceIte, Bool.false_eq_true, mask, Impl.AesGcm.X86.recv, Impl.AesGcm.X86.cmp,
     Code.allInstrs, noEsp_of (Proof.CmacAes.X86.update_nosp v), noEsp_of v.nosp]
   rw [pick_noEsp]
@@ -637,7 +637,7 @@ theorem open_noEsp : («open» v.callee v.suffix).allInstrs (fun i => !Taint.clo
 theorem seal_stackUse : stackUse («seal» v.callee v.suffix) ≤ 60 := by
   have h := Proof.CmacAes.X86.update_stack v
   simp only [«seal», ccmEntry, Impl.AesGcm.X86.entry, ctrs, macPre, b0, aad, aadHead, header, absorbPad,
-    absorbTail, updBlock, updCall, Impl.CmacAes.Stream.X86.call6, tag, data, dataWhole, chunk, updStep, ctrStep, ctrTail, ctrCall,
+    absorbTail, updBlock, updCall, tag, data, dataWhole, chunk, updStep, ctrStep, ctrTail, ctrCall,
     ↓reduceIte, tagOut, stackUse, v.stack]
   rw [pick_stackUse]
   generalize stackUse (Impl.CmacAes.X86.update v.callee) = x at h ⊢
@@ -647,7 +647,7 @@ theorem seal_stackUse : stackUse («seal» v.callee v.suffix) ≤ 60 := by
 theorem open_stackUse : stackUse («open» v.callee v.suffix) ≤ 60 := by
   have h := Proof.CmacAes.X86.update_stack v
   simp only [«open», ccmEntry, Impl.AesGcm.X86.entry, ctrs, macPre, b0, aad, aadHead, header, absorbPad,
-    absorbTail, updBlock, updCall, Impl.CmacAes.Stream.X86.call6, tag, data, dataWhole, chunk, updStep, ctrStep, ctrTail, ctrCall,
+    absorbTail, updBlock, updCall, tag, data, dataWhole, chunk, updStep, ctrStep, ctrTail, ctrCall,
     ↓reduceIte, Bool.false_eq_true, mask, Impl.AesGcm.X86.recv, Impl.AesGcm.X86.cmp,
     stackUse, v.stack]
   rw [pick_stackUse]

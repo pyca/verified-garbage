@@ -373,8 +373,7 @@ theorem heights_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String
         rw [Nat.sub_add_cancel hr], upNodes_xmss ha sk pk r 0 (p.hp - r)]
   have hcs : ∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = u.gpr r := fun r hr h30 => by
     rw [h₅ r hr h30, hv.keep.gpr r (by
-      simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all)]
+      revert hr h30; cases r <;> decide)]
   have hsub : ∀ r ∈ levelsChanges p S (at' S Layout.oN) (2 ^ p.hp) ++ [⟨AU, p.hp * p.n⟩, ⟨at' S (Layout.oVar 3 0), 32⟩,
       below σ.sp t4Stack], ∃ R ∈ changes p S ++ [⟨sig, p.xmssSigLen⟩, below σ.sp t4Stack], Region.Sub r R := by
     intro r hr

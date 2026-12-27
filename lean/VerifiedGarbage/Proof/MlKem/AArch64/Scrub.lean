@@ -768,19 +768,19 @@ theorem keyGenM768_sat128 : ∃ s, (Short.keyGenMatrixWriteBodyContract abi 128 
   all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | rfl | decide | exact Region.disjoint_of_sep (by decide)
 
 theorem keyGenM768_sat336 :
-    ∃ s, (Scrubbed.keyGenMatrixWriteContract (abi.withConsts Optimized.constants) 336 32768 (Proof.MlKem.matKeptF 3)).pre s := by
-  refine ⟨Optimized.addTables (keyGenMatrixSat 1184 7016 32768), ?_⟩
+    ∃ s, (Scrubbed.keyGenMatrixWriteContract (abi.withConsts Optimized.constants) 336 26624 (Proof.MlKem.matKeptF 3)).pre s := by
+  refine ⟨Optimized.addTables (keyGenMatrixSat 1184 7016 26624), ?_⟩
   unfold Optimized.constants
   apply pre_consts.mpr
   constructor
-  · change (Scrubbed.keyGenMatrixWriteContract abi 336 32768 (Proof.MlKem.matKeptF 3)).pre
-      (stripConsts Optimized.constants (Optimized.addTables (keyGenMatrixSat 1184 7016 32768)))
+  · change (Scrubbed.keyGenMatrixWriteContract abi 336 26624 (Proof.MlKem.matKeptF 3)).pre
+      (stripConsts Optimized.constants (Optimized.addTables (keyGenMatrixSat 1184 7016 26624)))
     rw [Optimized.strip_addTables]
     sig_pre [Scrubbed.keyGenMatrixWriteContract, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, abi, argRegs]
     and_intros
     all_goals first | exact flagZero_tables _ _ _ rfl (by decide) | rfl | decide | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk Optimized.constants 336 (Optimized.addTables (keyGenMatrixSat 1184 7016 32768))
-    wipe_consts (keyGenMatrixSat 1184 7016 32768).wr held Optimized.tableMem_held at 336
+  · change ConstsOk Optimized.constants 336 (Optimized.addTables (keyGenMatrixSat 1184 7016 26624))
+    wipe_consts (keyGenMatrixSat 1184 7016 26624).wr held Optimized.tableMem_held at 336
 
 /-- `vg_mlkem768_keygen_matrix` before its cleanup: `Kem16P.keyGenM`, which
 keeps `Â` after the key (`KeyGen.keyGenM768_verified`), then a wipe of `scratch`. -/
@@ -817,19 +817,19 @@ theorem keyGenM1024_sat128 : ∃ s, (Short.keyGenMatrix1024WriteBodyContract abi
   all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | rfl | decide | exact Region.disjoint_of_sep (by decide)
 
 theorem keyGenM1024_sat336 :
-    ∃ s, (Scrubbed.keyGenMatrix1024WriteContract (abi.withConsts Optimized.constants) 336 49152 (Proof.MlKem.matKeptF 4)).pre s := by
-  refine ⟨Optimized.addTables (keyGenMatrixSat 1568 11368 49152), ?_⟩
+    ∃ s, (Scrubbed.keyGenMatrix1024WriteContract (abi.withConsts Optimized.constants) 336 36352 (Proof.MlKem.matKeptF 4)).pre s := by
+  refine ⟨Optimized.addTables (keyGenMatrixSat 1568 11368 36352), ?_⟩
   unfold Optimized.constants
   apply pre_consts.mpr
   constructor
-  · change (Scrubbed.keyGenMatrix1024WriteContract abi 336 49152 (Proof.MlKem.matKeptF 4)).pre
-      (stripConsts Optimized.constants (Optimized.addTables (keyGenMatrixSat 1568 11368 49152)))
+  · change (Scrubbed.keyGenMatrix1024WriteContract abi 336 36352 (Proof.MlKem.matKeptF 4)).pre
+      (stripConsts Optimized.constants (Optimized.addTables (keyGenMatrixSat 1568 11368 36352)))
     rw [Optimized.strip_addTables]
     sig_pre [Scrubbed.keyGenMatrix1024WriteContract, Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, abi, argRegs]
     and_intros
     all_goals first | exact flagZero_tables _ _ _ rfl (by decide) | rfl | decide | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk Optimized.constants 336 (Optimized.addTables (keyGenMatrixSat 1568 11368 49152))
-    wipe_consts (keyGenMatrixSat 1568 11368 49152).wr held Optimized.tableMem_held at 336
+  · change ConstsOk Optimized.constants 336 (Optimized.addTables (keyGenMatrixSat 1568 11368 36352))
+    wipe_consts (keyGenMatrixSat 1568 11368 36352).wr held Optimized.tableMem_held at 336
 
 /-- `vg_mlkem1024_keygen_matrix` before its cleanup: `Kem16P.keyGenM`, which
 keeps `Â` after the key (`KeyGen.keyGenM1024_verified`), then a wipe of `scratch`. -/
@@ -861,18 +861,18 @@ private theorem decapsM768_baseSat :
 
 theorem decapsM768_sat336 :
     ∃ s, (Scrubbed.decapsMatrixBodyContract (abi.withConsts Optimized.constants) 336).pre s := by
-  refine ⟨Optimized.addTables (decapsMatrixSat 7016 1088 32768), ?_⟩
+  refine ⟨Optimized.addTables (decapsMatrixSat 7016 1088 26624), ?_⟩
   unfold Scrubbed.decapsMatrixBodyContract Optimized.constants
   apply pre_consts.mpr
   constructor
   · change (Scrubbed.decapsMatrixBodyContract abi 336).pre
-      (stripConsts Optimized.constants (Optimized.addTables (decapsMatrixSat 7016 1088 32768)))
+      (stripConsts Optimized.constants (Optimized.addTables (decapsMatrixSat 7016 1088 26624)))
     rw [Optimized.strip_addTables]
     sig_pre [Scrubbed.decapsMatrixBodyContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, abi, argRegs]
     and_intros
     all_goals first | exact .inl (flagZero_tables _ _ _ rfl (by decide)) | rfl | decide | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk Optimized.constants 336 (Optimized.addTables (decapsMatrixSat 7016 1088 32768))
-    wipe_consts (decapsMatrixSat 7016 1088 32768).wr held Optimized.tableMem_held at 336
+  · change ConstsOk Optimized.constants 336 (Optimized.addTables (decapsMatrixSat 7016 1088 26624))
+    wipe_consts (decapsMatrixSat 7016 1088 26624).wr held Optimized.tableMem_held at 336
 
 /-- `vg_mlkem768_decaps_matrix` before its cleanup: `Kem16P.decapsM`, which
 reads `Â` from after the key where the flag is set (`Kem16P.decapsM768_verified`),
@@ -909,18 +909,18 @@ private theorem decapsM1024_baseSat :
 
 theorem decapsM1024_sat336 :
     ∃ s, (Scrubbed.decapsMatrix1024BodyContract (abi.withConsts Optimized.constants) 336).pre s := by
-  refine ⟨Optimized.addTables (decapsMatrixSat 11368 1568 49152), ?_⟩
+  refine ⟨Optimized.addTables (decapsMatrixSat 11368 1568 36352), ?_⟩
   unfold Scrubbed.decapsMatrix1024BodyContract Optimized.constants
   apply pre_consts.mpr
   constructor
   · change (Scrubbed.decapsMatrix1024BodyContract abi 336).pre
-      (stripConsts Optimized.constants (Optimized.addTables (decapsMatrixSat 11368 1568 49152)))
+      (stripConsts Optimized.constants (Optimized.addTables (decapsMatrixSat 11368 1568 36352)))
     rw [Optimized.strip_addTables]
     sig_pre [Scrubbed.decapsMatrix1024BodyContract, Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, abi, argRegs]
     and_intros
     all_goals first | exact .inl (flagZero_tables _ _ _ rfl (by decide)) | rfl | decide | exact Region.disjoint_of_sep (by decide)
-  · change ConstsOk Optimized.constants 336 (Optimized.addTables (decapsMatrixSat 11368 1568 49152))
-    wipe_consts (decapsMatrixSat 11368 1568 49152).wr held Optimized.tableMem_held at 336
+  · change ConstsOk Optimized.constants 336 (Optimized.addTables (decapsMatrixSat 11368 1568 36352))
+    wipe_consts (decapsMatrixSat 11368 1568 36352).wr held Optimized.tableMem_held at 336
 
 /-- `vg_mlkem1024_decaps_matrix` before its cleanup: `Kem16P.decapsM`, which
 reads `Â` from after the key where the flag is set (`Kem16P.decapsM1024_verified`),

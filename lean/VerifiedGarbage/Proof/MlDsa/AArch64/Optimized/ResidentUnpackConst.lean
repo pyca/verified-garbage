@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.InstancePriority
 import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 @[expose] public section
 
@@ -97,7 +98,7 @@ theorem insertConst_ok (s : State) (d : VReg) (v : BitVec 64) {i : Nat} (hi : i<
   refine WP.mono (VG.Proof.MlKem.AArch64.movImm_ok s .x9 v) ?_
   intro a ha
   refine wp_vop (d := d) (x := setLane (a.v d) 32 i ((a.gpr .x9).setWidth 32))
-    (by simp [VOp.eval,hi]) fun t ht =>
+    (by simp [reduceVOpEval,hi]) fun t ht =>
     WP.block_nil_iff.mpr ⟨?_,?_⟩
   · refine ⟨fun r hr => ?_,fun r hr => ?_,?_,?_,?_,?_⟩
     · rw [ht.gpr,ha.2.1 r hr]

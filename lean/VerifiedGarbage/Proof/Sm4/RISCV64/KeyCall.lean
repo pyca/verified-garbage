@@ -260,8 +260,28 @@ theorem ckGroups_bound : ∀ kv ∈ groupPairs ckGroups, kv.1 < 256 := by
   rw [← eq]
   exact ckEntries_lt entry (List.mem_filter.mp he).1
 
-theorem ckGroups_nodup : ((groupPairs ckGroups).map (·.1)).Nodup := by
-  decide +kernel
+/-- Whether the numbers differ from each other and from the bits of `m`, which reads each once. -/
+private def distinctFrom : List Nat → Nat → Bool
+  | [], _ => true
+  | k :: ks, m => !m.testBit k && distinctFrom ks (m ||| 2 ^ k)
+
+private theorem nodup_of_distinctFrom : ∀ (l : List Nat) (m : Nat), distinctFrom l m = true →
+    l.Nodup ∧ ∀ k ∈ l, m.testBit k = false
+  | [], _, _ => ⟨List.nodup_nil, nofun⟩
+  | k :: ks, m, h => by
+    obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp h
+    obtain ⟨hn, hm⟩ := nodup_of_distinctFrom ks _ h2
+    have hk : ∀ j ∈ ks, m.testBit j = false ∧ k ≠ j := fun j hj => by
+      have := hm j hj
+      rw [Nat.testBit_or, Nat.testBit_two_pow, Bool.or_eq_false_iff, decide_eq_false_iff_not] at this
+      exact this
+    refine ⟨List.nodup_cons.mpr ⟨fun hj => (hk k hj).2 rfl, hn⟩, fun j hj => ?_⟩
+    rcases List.mem_cons.mp hj with rfl | hj
+    · exact (Bool.not_eq_true' _).mp h1
+    · exact (hk j hj).1
+
+theorem ckGroups_nodup : ((groupPairs ckGroups).map (·.1)).Nodup :=
+  (nodup_of_distinctFrom _ 0 (by decide +kernel)).1
 
 theorem ckGroups_mem {e j : Nat} (he : e < 32) (hj : j < 8) :
     (8*e+j,VG.Impl.Sm4.planeOf (Spec.Sm4.ck e) j) ∈ groupPairs ckGroups := by

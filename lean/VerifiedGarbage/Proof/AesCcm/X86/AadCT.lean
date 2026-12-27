@@ -54,22 +54,22 @@ structure PadPre (K W SP : BitVec 32) (R : Nat) (P : BitVec 32) (len : Nat) (s :
   d : slotv s.mem W dO = P
   n : slotv s.mem W nO = BitVec.ofNat 32 len
 
-/-- The arguments of the call chaining the whole blocks, from `ebp` and
+/-- The arguments of the call chaining the whole blocks, from `esi` and
 `edi`. -/
 theorem wholeArgs_ct {y : Nat} (hy : y = 0 ∨ y = 96) {I : State → Prop} {c : Prog isa} {F : State → State → Prop}
-    (hr : ∀ s₁ s₂, I s₁ → I s₂ → ∀ r ∈ [Reg.ebp, .edi], s₁.gpr r = s₂.gpr r)
-    (blk : ∀ s, I s → ∃ s', runBlock isa (keyArgs y ++ ([.mov .esi (.reg .edi)] : List Instr) ++ updScr) s = some s' ∧ F s s')
+    (hr : ∀ s₁ s₂, I s₁ → I s₂ → ∀ r ∈ [Reg.esi, .edi], s₁.gpr r = s₂.gpr r)
+    (blk : ∀ s, I s → ∃ s', runBlock isa (keyArgs y) s = some s' ∧ F s s')
     (h₂ : CT (fun s' => ∃ s, I s ∧ F s s') c) :
-    CT I (.seq (.block (keyArgs y ++ ([.mov .esi (.reg .edi)] : List Instr) ++ updScr)) c) := by
+    CT I (.seq (.block (keyArgs y)) c) := by
   rcases hy with rfl | rfl
-  · exact CT.block_seq [.ebp, .edi] hr (by taint_decide) blk h₂
-  · exact CT.block_seq [.ebp, .edi] hr (by taint_decide) blk h₂
+  · exact CT.block_seq [.esi, .edi] hr (by taint_decide) blk h₂
+  · exact CT.block_seq [.esi, .edi] hr (by taint_decide) blk h₂
 
 theorem absorbWhole_ct (v : Ctr32Impl) {K W SP : BitVec 32} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14)
     {y : Nat} (hy : y = 0 ∨ y = 96) {P : BitVec 32} {len : Nat} (hl : len < 2 ^ 32) :
     CT (PadPre K W SP R P len) (.seq (.block splitWhole)
-        (.ite .e (.block []) (.seq (.block (keyArgs y ++ ([.mov .esi (.reg .edi)] : List Instr) ++ updScr)) (updCall v.callee v.suffix)))) := by
-  refine CT.block_seq [.ebp] (pin_ebp fun s h => h.env.ebp) (by taint_decide)
+        (.ite .e (.block []) (.seq (.block (keyArgs y)) (updCall v.callee v.suffix)))) := by
+  refine CT.block_seq [.esi] (pin_esi fun s h => h.env.esi) (by taint_decide)
     (fun s hs => split_ok L hs.env hs.d hs.n hl) ?_
   refine CT.ite (decide (len / 16 = 0)) (fun _ ⟨_, _, _, _, hzf, _⟩ => eval_e hzf) (fun _ => CT.nil) fun hf => ?_
   have h0 : len / 16 ≠ 0 := of_decide_eq_false hf
@@ -80,12 +80,12 @@ theorem absorbWhole_ct (v : Ctr32Impl) {K W SP : BitVec 32} (L : Lay K W SP) {R 
         (by rw [split_kept hm₁ (by decide) (by decide)]; exact hs.ctx)
         (by rw [split_kept hm₁ (by decide) (by decide)]; exact hs.rounds) hbx hdi y) ?_
   refine updCall_ct v L hR (y := y) (Q := P) (n := len / 16) (by rcases hy with rfl | rfl <;> decide) (by omega_using [hl])
-    fun s₂ ⟨s₁, ⟨s, hs, _, _, _, _, _, _, hrd₁, hwr₁⟩, _, ax, cx, dx, bx, si, di, bp, sp, rd₂, wr₂⟩ => ?_
+    fun s₂ ⟨s₁, ⟨s, hs, _, _, _, _, _, _, hrd₁, hwr₁⟩, _, ax, cx, dx, bx, di, bp, sp, rd₂, wr₂⟩ => ?_
   have hP := hs.buf (by omega_using [h0])
   exact ⟨⟨bp, sp, hs.env.perm.of_eq (by rw [rd₂, hrd₁]) (by rw [wr₂, hwr₁])⟩,
     srcBuf ((hP.take hb).of_eq (by rw [rd₂, hrd₁]) (by rw [wr₂, hwr₁])),
     (hP.w.sub_left (Region.sub_prefix hb)).sub_right (Lay.wSub (by rcases hy with rfl | rfl <;> decide)),
-    ax, cx, dx, bx, si, di⟩
+    ax, cx, dx, bx, di⟩
 
 /-- What the last bytes' piece starts from. -/
 structure TailPre (K W SP : BitVec 32) (R : Nat) (Q : BitVec 32) (t : Nat) (s : State) : Prop where
@@ -100,14 +100,14 @@ theorem absorbTail_ct (v : Ctr32Impl) {K W SP : BitVec 32} (L : Lay K W SP) {R :
     {y : Nat} (hy : y = 0 ∨ y = 96) {Q : BitVec 32} {t : Nat} (ht : t < 16) :
     CT (TailPre K W SP R Q t) (.seq (.block [.mov .ecx (slot nO), .alu .test .ecx (.reg .ecx)])
         (.ite .e (.block [])
-          (.seq (.block (zero4 blkO ++ ([.mov .edi (slot dO), .mov .edx (.reg .ebp), .alu .add .edx (imm blkO),
+          (.seq (.block (zero4 blkO ++ ([.mov .edi (slot dO), .mov .edx (.reg .esi), .alu .add .edx (imm blkO),
               .mov .ecx (slot nO)] : List Instr)))
             (.seq copyLoop (updBlock v.callee v.suffix y))))) := by
-  refine CT.block_seq [.ebp] (pin_ebp fun s h => h.env.ebp) (by taint_decide)
+  refine CT.block_seq [.esi] (pin_esi fun s h => h.env.esi) (by taint_decide)
     (fun s hs => testN_ok L hs.env (r := t) (by omega_using [ht]) hs.n) ?_
   refine CT.ite (decide (t = 0)) (fun _ ⟨_, _, _, hzf, _⟩ => eval_e hzf) (fun _ => CT.nil) fun hf => ?_
   have h0 : t ≠ 0 := of_decide_eq_false hf
-  refine CT.block_seq [.ebp] (pin_ebp fun _ ⟨_, _, _, _, hbp, _⟩ => hbp) (by taint_decide)
+  refine CT.block_seq [.esi] (pin_esi fun _ ⟨_, _, _, _, hbp, _⟩ => hbp) (by taint_decide)
     (fun s₁ ⟨s, hs, hm₁, _, hbp, hsp, hrd₁, hwr₁⟩ =>
       tailArgs_ok L ⟨hbp, hsp, hs.env.perm.of_eq hrd₁ hwr₁⟩ (Q := Q) (t := t) (by rw [hm₁]; exact hs.d)
         (by rw [hm₁]; exact hs.n)) ?_
@@ -177,7 +177,7 @@ theorem minLen_ct {I : State → Prop} {K W SP : BitVec 32} (L : Lay K W SP) {n 
       b ≤ 16 ∧ n < 2 ^ 32) :
     CT I minLen := by
   refine CT.seq (J := fun s => s.cf = some (decide (n < 16 - b)))
-    (CT.taint [.ebp] (pin_ebp fun s h => (hp s h).1.ebp) (by taint_decide)) (fun s hs => ?_)
+    (CT.taint [.esi] (pin_esi fun s h => (hp s h).1.esi) (by taint_decide)) (fun s hs => ?_)
     (CT.ite (decide (n < 16 - b)) (fun _ h => eval_b h)
       (fun _ => by exact CT.taint [] (fun _ _ _ _ _ h => by simp at h) (by taint_decide)) (fun _ => CT.nil))
   obtain ⟨E, hn, hb, hb16, hnlt⟩ := hp s hs
@@ -186,11 +186,11 @@ theorem minLen_ct {I : State → Prop} {K W SP : BitVec 32} (L : Lay K W SP) {n 
 
 theorem header_ct {I : State → Prop} {K W SP : BitVec 32} (L : Lay K W SP) {a : Nat} (ha : a < 2 ^ 32)
     (hp : ∀ s, I s → Env K W SP s ∧ slotv s.mem W nO = BitVec.ofNat 32 a) : CT I header := by
-  refine CT.seq (J := fun s => s.cf = some (decide (a < 2 ^ 16 - 2 ^ 8)) ∧ s.gpr .ebp = W)
-    (CT.taint [.ebp] (pin_ebp fun s h => (hp s h).1.ebp) (by taint_decide)) (fun s hs => ?_)
+  refine CT.seq (J := fun s => s.cf = some (decide (a < 2 ^ 16 - 2 ^ 8)) ∧ s.gpr .esi = W)
+    (CT.taint [.esi] (pin_esi fun s h => (hp s h).1.esi) (by taint_decide)) (fun s hs => ?_)
     (CT.ite (decide (a < 2 ^ 16 - 2 ^ 8)) (fun _ h => eval_b h.1)
-      (fun _ => by exact CT.taint [.ebp] (pin_ebp fun _ h => h.2) (by taint_decide))
-      (fun _ => by exact CT.taint [.ebp] (pin_ebp fun _ h => h.2) (by taint_decide)))
+      (fun _ => by exact CT.taint [.esi] (pin_esi fun _ h => h.2) (by taint_decide))
+      (fun _ => by exact CT.taint [.esi] (pin_esi fun _ h => h.2) (by taint_decide)))
   obtain ⟨s₁, run₁, -, -, cf, bp, -⟩ := headerBlk_ok L (hp s hs).1 ha (hp s hs).2
   exact WP.of_runBlock ⟨s₁, run₁, cf, bp⟩
 
@@ -230,7 +230,7 @@ theorem aadHead_ct (v : Ctr32Impl) {K W SP : BitVec 32} (L : Lay K W SP) {R : Na
         fun h => (hs.buf h).of_eq rd wr, by rw [m]; exact hs.d, by rw [m]; exact hs.n⟩, by rw [m]; exact hs.b⟩,
         by rw [cx]; congr 1; unfold headLen; omega_using []⟩) ?_
   -- The arguments of the copy.
-  refine CT.block_seq [.ebp] (pin_ebp fun _ h => h.1.env.ebp) (by taint_decide)
+  refine CT.block_seq [.esi] (pin_esi fun _ h => h.1.env.esi) (by taint_decide)
     (fun s ⟨hs, cx⟩ => aadHeadArgs_ok L hs.env hs.d hs.n hs.b cx hn1.2.1 ha) ?_
   -- The copy, then the block chained.
   refine CT.seq (J := fun s₃ => Env K W SP s₃ ∧ slotv s₃.mem W ctxO = K ∧ slotv s₃.mem W roundsO = BitVec.ofNat 32 R)
@@ -271,13 +271,13 @@ structure AadPre (K W SP : BitVec 32) (R : Nat) (A : BitVec 32) (al : Nat) (s : 
 theorem aad_ct (v : Ctr32Impl) {K W SP : BitVec 32} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14)
     {y : Nat} (hy : y = 0 ∨ y = 96) {A : BitVec 32} {al : Nat} (hl : al < 2 ^ 32) :
     CT (AadPre K W SP R A al) (aad v.callee v.suffix y) := by
-  refine CT.block_seq [.ebp] (pin_ebp fun _ h => h.env.ebp) (by taint_decide)
+  refine CT.block_seq [.esi] (pin_esi fun _ h => h.env.esi) (by taint_decide)
     (fun s hs => aadBlk_ok L hs.env hs.aad hs.alen hl) ?_
   refine CT.ite (decide (al = 0)) (fun _ ⟨_, _, _, hzf, _⟩ => eval_e hzf) (fun _ => CT.nil) fun hf => ?_
   have h0 : al ≠ 0 := of_decide_eq_false hf
   have hk : headLen al ≤ al := by unfold headLen; omega_using []
   have toPad : ∀ s₁, (∃ s, AadPre K W SP R A al s ∧ s₁.mem = (s.mem.writeW (w64 W + BitVec.ofNat 64 dO) A).writeW
-      (w64 W + BitVec.ofNat 64 nO) (BitVec.ofNat 32 al) ∧ s₁.zf = some (decide (al = 0)) ∧ s₁.gpr .ebp = W ∧
+      (w64 W + BitVec.ofNat 64 nO) (BitVec.ofNat 32 al) ∧ s₁.zf = some (decide (al = 0)) ∧ s₁.gpr .esi = W ∧
       s₁.gpr .esp = SP ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr) → PadPre K W SP R A al s₁ :=
     fun s₁ ⟨s, hs, hm₁, _, hbp, hsp, hrd₁, hwr₁⟩ =>
       have f₁ : Frame [wC W] s.mem s₁.mem := by

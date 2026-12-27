@@ -295,7 +295,7 @@ theorem kBitsIf_inline (c : Cfg) (b : Bool) : (c.kBitsIf b).inline = c.kBitsIf b
   cases b <;> rfl
 
 /-- The signature inlined: only `[k]G` and the inversions call functions. -/
-theorem sign_inline (c : Cfg) : c.sign.inline = .seq (.block c.setup) (.seq c.kBits
+theorem sign_inline (c : Cfg) : c.sign.inline = .seq (c.setupWith (some E)) (.seq c.kBits
     (.seq c.gMulKC.inline (.seq c.pPow.inline (.seq c.middle.inline (.seq c.nPow.inline c.scalar.inline))))) := by
   show Code.seq _ (Code.seq c.kBits.inline (Code.seq _
     (Code.seq c.pPow.inline (Code.seq c.middle.inline (Code.seq c.nPow.inline c.scalar.inline))))) = _
@@ -303,7 +303,7 @@ theorem sign_inline (c : Cfg) : c.sign.inline = .seq (.block c.setup) (.seq c.kB
   rfl
 
 /-- The signature as the proofs run it: inlined, with `[k]G` as `P`. -/
-def signP (c : Cfg) (P : Prog isa) : Prog isa := .seq (.block c.setup) (.seq c.kBits
+def signP (c : Cfg) (P : Prog isa) : Prog isa := .seq (c.setupWith (some E)) (.seq c.kBits
     (.seq P (.seq c.pPow.inline (.seq c.middle.inline (.seq c.nPow.inline c.scalar.inline)))))
 
 /-- The signature as the proofs run it: inlined, with `[k]G` as `gMulKCI`. -/

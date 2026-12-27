@@ -720,13 +720,13 @@ structure CtrReady (Ctx St W SP : BitVec 32) (C Dp : BitVec 32) (nb : Nat) (s : 
   edx : s.gpr .edx = C
   ebx : s.gpr .ebx = Dp
   edi : s.gpr .edi = BitVec.ofNat 32 nb
-  ebp : s.gpr .ebp = W
-  esi : s.gpr .esi = St
+  esi : s.gpr .esi = W
   esp : s.gpr .esp = SP
   ctxR : Covers [⟨w64 Ctx, 256⟩] (s.rd ++ s.wr)
   stW : Covers [⟨w64 St, 80⟩] s.wr
   wW : Covers [⟨w64 W, 2560⟩] s.wr
   ctx : s.mem.readW (w64 W + BitVec.ofNat 64 ctxO) 32 = Ctx
+  st : s.mem.readW (w64 W + BitVec.ofNat 64 stP) 32 = St
   fC : C.toNat + 16 ≤ 2 ^ 32
   fD : Dp.toNat + 16 * nb ≤ 2 ^ 32
   wC : Covers [⟨w64 C, 16⟩] s.wr
@@ -782,13 +782,13 @@ theorem ctrW_ok {C Dp : BitVec 32} {nb : Nat} {s : State}
   have hk := h.kept L hK
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, gf, g.out, g.ctr, g.saved .ebx (by decide), g.saved .edi (by decide),
     g.rd, g.wr⟩
-  · rw [g.saved .ebp (by decide), h.ebp]
   · rw [g.saved .esi (by decide), h.esi]
   · rw [g.saved .esp (by decide), h.esp]
   · rw [g.rd, g.wr]; exact h.ctxR
   · rw [g.wr]; exact h.stW
   · rw [g.wr]; exact h.wW
   · rw [ctx_frame gf hk, h.ctx]
+  · rw [st_frame gf hk, h.st]
 
 theorem ctrW_ct {C Dp : BitVec 32} {nb : Nat} : CT (CtrReady Ctx St W SP C Dp nb) (ctrW ci.fn) :=
   ctr_ct ci (E := SP) fun _ h => ⟨h.call L hK, h.esp⟩

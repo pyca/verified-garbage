@@ -2131,7 +2131,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [Bool.and_eq_true] at hok
     simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
-    exact ⟨by simp only [addrs, ha.ea hok.1, ha.rf.1 k hok.2],
+    exact ⟨by simp only [reduceAddrs, ha.ea hok.1, ha.rf.1 k hok.2],
       (ha.withVec _ _ _ _ _ _).writeKPub .k1 (by rw [ha.rf.1 k hok.2])⟩
   | kStore m k r =>
     simp only [reduceStep, storeStep] at hs
@@ -2143,7 +2143,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain ⟨_, e₁, rfl⟩ := e₁; obtain ⟨_, e₂, rfl⟩ := e₂
     obtain ⟨V₁, rfl⟩ := State.storeMasked512_eq e₁
     obtain ⟨V₂, rfl⟩ := State.storeMasked512_eq e₂
-    exact ⟨by simp only [addrs, ha.ea hok, ha.rf.1 k hk],
+    exact ⟨by simp only [reduceAddrs, ha.ea hok, ha.rf.1 k hk],
       (ha.writeKPub .k1 (by rw [ha.rf.1 k hk])).store (n := 64) hok (by decide) fun hp => by cases hp⟩
   | kStore8 m k r =>
     simp only [reduceStep, storeStep] at hs
@@ -2155,7 +2155,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain ⟨_, e₁, rfl⟩ := e₁; obtain ⟨_, e₂, rfl⟩ := e₂
     obtain ⟨V₁, rfl⟩ := State.storeMasked512B_eq e₁
     obtain ⟨V₂, rfl⟩ := State.storeMasked512B_eq e₂
-    exact ⟨by simp only [addrs, ha.ea hok, ha.rf.1 k hk],
+    exact ⟨by simp only [reduceAddrs, ha.ea hok, ha.rf.1 k hk],
       (ha.writeKPub .k1 (by rw [ha.rf.1 k hk])).store (n := 64) hok (by decide) fun hp => by cases hp⟩
   | evMaskStore8 m k r =>
     simp only [reduceStep, storeStep] at hs
@@ -2166,7 +2166,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain ⟨_, e₁⟩ := exec_evMaskStore8 e₁; obtain ⟨_, e₂⟩ := exec_evMaskStore8 e₂
     obtain ⟨V₁, rfl⟩ := State.storeMasked512B_eq e₁
     obtain ⟨V₂, rfl⟩ := State.storeMasked512B_eq e₂
-    exact ⟨by simp only [addrs, ha.ea hok, ha.kr k hk],
+    exact ⟨by simp only [reduceAddrs, ha.ea hok, ha.kr k hk],
       ha.store (n := 64) hok (by decide) fun hp => by cases hp⟩
   | stmxcsr m =>
     simp only [reduceStep, storeStep] at hs
@@ -2393,7 +2393,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     split at hs <;> [rename_i hp; cases hs]
     simp only [Option.some.injEq] at hs
     subst hs
-    refine ⟨by simp only [addrs, ha.reg hp], ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
+    refine ⟨by simp only [reduceAddrs, ha.reg hp], ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
     simp only [reduceExec, execPopcnt, execPopcnt32, State.setReg32, Option.some.injEq] at e₁ e₂
     subst e₁ e₂
     refine ⟨regs_set (fun r hr => ha.rf.1 r hr) fun _ => by rw [ha.reg hp], fun _ => ?_⟩
@@ -2403,7 +2403,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     split at hs <;> [rename_i hp; cases hs]
     simp only [Option.some.injEq] at hs
     subst hs
-    refine ⟨by simp only [addrs, ha.reg hp], ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
+    refine ⟨by simp only [reduceAddrs, ha.reg hp], ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
     simp only [reduceExec, execBitScan, ha.reg hp] at e₁ e₂
     cases op <;> simp only at e₁ e₂ <;> (try split at e₁) <;> (try split at e₂) <;> cases e₁ <;> cases e₂ <;>
       exact ⟨regs_set (fun r hr => ha.rf.1 r hr) fun _ => rfl, fun _ => ⟨rfl, rfl, rfl, rfl⟩⟩
@@ -2413,7 +2413,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [Option.some.injEq] at hs
     subst hs
     rw [Bool.and_eq_true] at hp
-    refine ⟨by simp only [addrs, ha.reg hp.1, ha.reg hp.2], ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
+    refine ⟨by simp only [reduceAddrs, ha.reg hp.1, ha.reg hp.2], ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
     simp only [reduceExec, execBzhi, execBzhi32, execBextr, ha.reg hp.1, ha.reg hp.2, Option.some.injEq] at e₁ e₂
     subst e₁ e₂
     exact ⟨regs_set (fun r hr => ha.rf.1 r hr) fun _ => rfl, fun _ => ⟨rfl, rfl, rfl, rfl⟩⟩
@@ -2735,7 +2735,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [Bool.and_eq_true] at hok
     simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
-    exact ⟨by simp only [addrs, ha.ea hok.1, ha.wmask hok.2], ha.writeKSec d _ _⟩
+    exact ⟨by simp only [reduceAddrs, ha.ea hok.1, ha.wmask hok.2], ha.writeKSec d _ _⟩
   | kortestq a b =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
@@ -2771,7 +2771,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [Bool.and_eq_true] at hok
     obtain ⟨_, _, _, _, rfl⟩ := exec_evMaskLoad8 e₁; obtain ⟨_, _, _, _, rfl⟩ := exec_evMaskLoad8 e₂
     rw [setVz_eq s₁, setVz_eq s₂]
-    exact ⟨by simp only [addrs, State.vmask8, ha.ea hok.1, ha.kr _ hok.2], ha.withVecH _ _ _ _ _ _ _ _ _ _⟩
+    exact ⟨by simp only [reduceAddrs, State.vmask8, ha.ea hok.1, ha.kr _ hok.2], ha.withVecH _ _ _ _ _ _ _ _ _ _⟩
   | vpblendmq d k a b =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
@@ -2788,7 +2788,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
       obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
       rw [setVz_eq s₁, setVz_eq s₂]
-      exact ⟨by simp only [addrs, ha.ea hok.1, ha.kr _ hok.2], ha.withVecH _ _ _ _ _ _ _ _ _ _⟩
+      exact ⟨by simp only [reduceAddrs, ha.ea hok.1, ha.kr _ hok.2], ha.withVecH _ _ _ _ _ _ _ _ _ _⟩
   | kAddSub sub d k a b =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
@@ -2804,7 +2804,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     all_goals
       simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
       obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
-      exact ⟨by simp only [addrs, ha.ea hok.1, ha.kr _ hok.2], ha.setVyE _ _ _⟩
+      exact ⟨by simp only [reduceAddrs, ha.ea hok.1, ha.kr _ hok.2], ha.setVyE _ _ _⟩
   | movqR d r | vmovdR d r | vmovqR d r =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs

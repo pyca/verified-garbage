@@ -87,6 +87,21 @@ def tablesSym : Nat → List (String × List (BitVec 64)) → String → BitVec 
 def tablesOk (cs : List (String × List (BitVec 64))) : Bool :=
   decide (cs.map (·.1)).Nodup && cs.all (fun c => decide (c.2.length < 2 ^ 26)) && decide (cs.length < 2 ^ 10)
 
+/-- `tablesOk` of two tables, from their lengths: the kernel takes seconds to count the words of a large one. -/
+theorem tablesOk_two {n n' : String} {w w' : List (BitVec 64)} (hn : n ≠ n') {l l' : Nat} (hw : w.length = l) (hw' : w'.length = l')
+    (hl : decide (l < 2 ^ 26 ∧ l' < 2 ^ 26) = true) : tablesOk [(n, w), (n', w')] = true := by
+  obtain ⟨h, h'⟩ := of_decide_eq_true hl
+  simp only [tablesOk, List.map_cons, List.map_nil, List.all_cons, List.all_nil, List.length_cons, List.length_nil, Bool.and_true,
+    Bool.and_eq_true, decide_eq_true_eq, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_false_eq_true, List.nodup_nil, and_true]
+  exact ⟨⟨hn, hw ▸ h, hw' ▸ h'⟩, by decide⟩
+
+/-- `tablesOk` of a table, from its length. -/
+theorem tablesOk_one {n : String} {w : List (BitVec 64)} {l : Nat} (hw : w.length = l) (hl : decide (l < 2 ^ 26) = true) :
+    tablesOk [(n, w)] = true := by
+  simp only [tablesOk, List.map_cons, List.map_nil, List.all_cons, List.all_nil, List.length_cons, List.length_nil, Bool.and_true,
+    Bool.and_eq_true, decide_eq_true_eq, List.nodup_cons, List.not_mem_nil, not_false_eq_true, List.nodup_nil, and_true, true_and]
+  exact ⟨hw ▸ of_decide_eq_true hl, by decide⟩
+
 theorem tableAt_toNat {i : Nat} (h : i < 2 ^ 10) : (tableAt i).toNat = 2 ^ 50 + 2 ^ 30 * i := by
   rw [tableAt, BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_using [h])
 

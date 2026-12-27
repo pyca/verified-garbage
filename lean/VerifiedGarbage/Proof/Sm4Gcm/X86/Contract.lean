@@ -107,10 +107,11 @@ theorem tagCopy_ok {o aN tN : Nat} (ho : o = 0 ∨ o = 112) {m₀ : Mem} {s : St
       ghashFrom (Hk m₀ Ctx) (blockAt m₀ (w64 St + BitVec.ofNat 64 16)) [ofBytes (lensBlock aN tN)])
     (hj : blockAt s.mem (w64 St) = blockAt m₀ (w64 St)) (hc : ciphOf s.mem Ctx = ciphOf m₀ Ctx)
     (hf : Frame (tagFrame St W SP o) m₀ s.mem) :
-    WP isa (.block [.mov .eax (.mem (at_ .esi 16)), .mov .ecx (.mem (at_ .esi 20)), .mov .edx (.mem (at_ .esi 24)),
-      .mov .ebx (.mem (at_ .esi 28)), .store (at_ .ebp o) .eax, .store (at_ .ebp (o + 4)) .ecx,
-      .store (at_ .ebp (o + 8)) .edx, .store (at_ .ebp (o + 12)) .ebx, .mov .ebx (.reg .ebp),
-      .alu .add .ebx (imm o), .mov .edi (imm 1), .mov .eax (slot ctxO), .mov .edx (.reg .esi)]) s (TagMid Ctx St W SP o aN tN m₀) := by
+    WP isa (.block [.mov .edi stS, .mov .eax (.mem (at_ .edi 16)), .mov .ecx (.mem (at_ .edi 20)),
+      .mov .edx (.mem (at_ .edi 24)), .mov .ebx (.mem (at_ .edi 28)), .store (at_ .esi o) .eax,
+      .store (at_ .esi (o + 4)) .ecx, .store (at_ .esi (o + 8)) .edx, .store (at_ .esi (o + 12)) .ebx,
+      .mov .edx (.reg .edi), .mov .ebx (.reg .esi), .alu .add .ebx (imm o), .mov .edi (imm 1),
+      .mov .eax (slot ctxO)]) s (TagMid Ctx St W SP o aN tN m₀) := by
   have ho' : o + 16 ≤ 128 := by omega_using [ho]
   generalize hw0 : s.mem.readW (w64 St + BitVec.ofNat 64 16) 32 = w0
   generalize hw1 : s.mem.readW (w64 St + BitVec.ofNat 64 20) 32 = w1
@@ -121,7 +122,7 @@ theorem tagCopy_ok {o aN tN : Nat} (ho : o = 0 ∨ o = 112) {m₀ : Mem} {s : St
       (((s.mem.writeW (w64 W + BitVec.ofNat 64 o) w0).writeW (w64 W + BitVec.ofNat 64 (o + 4)) w1).writeW
         (w64 W + BitVec.ofNat 64 (o + 8)) w2).writeW (w64 W + BitVec.ofNat 64 (o + 12)) v := fun v => by
     simp only [store4, add_ofNat_assoc]
-  refine WP.of_runBlock ⟨_, by xrun [he.esi, he.ebp, L.aS, L.aW, he.stIn', he.wIn, he.wIn', readW_writeW_off,
+  refine WP.of_runBlock ⟨_, by xrun [he.esi, he.st, L.aS, L.aW, he.stIn', he.wIn, he.wIn', readW_writeW_off,
     hctx, hw0, hw1, hw2, hw3, ← hm4], ?_⟩
   generalize hM : store4 s.mem (w64 W + BitVec.ofNat 64 o) w0 w1 w2 w3 = M
   have f₄ : Frame [⟨w64 W + BitVec.ofNat 64 o, 16⟩] s.mem M := by rw [← hM]; exact Cmac.frame_store4 _ _ _ _ _
@@ -137,8 +138,9 @@ theorem tagCopy_ok {o aN tN : Nat} (ho : o = 0 ∨ o = 112) {m₀ : Mem} {s : St
   have eW := L.aW (o := o) (by omega_using [ho])
   have eS : w64 (St + BitVec.ofNat 32 0) = w64 St := by rw [L.aS (by decide)]; exact BitVec.add_zero _
   refine ⟨⟨by regs []; exact (sK (q := 144) (by decide) (by decide)).trans hctx,
-    by regs [he.esi], by regs [he.ebp], by regs [], by regs [he.ebp],
-    by regs [he.esi], by regs [he.esp], he.ctxR, he.stW, he.wW, by simp only [mem_setReg, mem_arithFlags, mem_setMem]; exact (sK (q := 144) (by decide) (by decide)).trans hctx,
+    by regs [], by regs [he.esi], by regs [], by regs [he.esi],
+    by regs [he.esp], he.ctxR, he.stW, he.wW, by simp only [mem_setReg, mem_arithFlags, mem_setMem]; exact (sK (q := 144) (by decide) (by decide)).trans hctx,
+    by simp only [mem_setReg, mem_arithFlags, mem_setMem]; exact (sK (q := 216) (by decide) (by decide)).trans he.st,
     by have := L.fs; omega_using [this], by rw [L.nW (by omega_using [ho])]; have := L.fw; omega_using [ho, this],
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · exact (by simpa using he.stC (d := 0) (n := 16) (by decide) : Covers [⟨w64 St, 16⟩] s.wr)
@@ -185,10 +187,11 @@ theorem tag_pc {o al ah tl th : Nat} (ho : o = 0 ∨ o = 112) (hc : LensAt 16 al
   refine Pc.seq (Pc.lift (lens_pc L.lay hc) (fun m₀ _ => m₀) fun m₀ s ⟨h, hm⟩ => ⟨⟨h.env, h.sl⟩, hm⟩) ?_
   have hw : ∀ (m₀ : Mem) s', (∃ s, (TagIn Ctx St W SP al ah tl th alo ahi tlo thi s ∧ s.mem = m₀) ∧
       LensOut 2560 Ctx St W SP 28 16 (val64 alo ahi) (val64 tlo thi) m₀ s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr) →
-      WP isa (.block [.mov .eax (.mem (at_ .esi 16)), .mov .ecx (.mem (at_ .esi 20)), .mov .edx (.mem (at_ .esi 24)),
-        .mov .ebx (.mem (at_ .esi 28)), .store (at_ .ebp o) .eax, .store (at_ .ebp (o + 4)) .ecx,
-        .store (at_ .ebp (o + 8)) .edx, .store (at_ .ebp (o + 12)) .ebx, .mov .ebx (.reg .ebp),
-        .alu .add .ebx (imm o), .mov .edi (imm 1), .mov .eax (slot ctxO), .mov .edx (.reg .esi)]) s' (TagMid Ctx St W SP o (val64 alo ahi) (val64 tlo thi) m₀) :=
+      WP isa (.block [.mov .edi stS, .mov .eax (.mem (at_ .edi 16)), .mov .ecx (.mem (at_ .edi 20)),
+        .mov .edx (.mem (at_ .edi 24)), .mov .ebx (.mem (at_ .edi 28)), .store (at_ .esi o) .eax,
+        .store (at_ .esi (o + 4)) .ecx, .store (at_ .esi (o + 8)) .edx, .store (at_ .esi (o + 12)) .ebx,
+        .mov .edx (.reg .edi), .mov .ebx (.reg .esi), .alu .add .ebx (imm o), .mov .edi (imm 1),
+        .mov .eax (slot ctxO)]) s' (TagMid Ctx St W SP o (val64 alo ahi) (val64 tlo thi) m₀) :=
     fun m₀ s' ⟨s, ⟨h, hm⟩, lo, _, _⟩ => by
       subst hm
       have hj : blockAt s'.mem (w64 St) = blockAt s.mem (w64 St) := by
@@ -206,15 +209,15 @@ theorem tag_pc {o al ah tl th : Nat} (ho : o = 0 ∨ o = 112) (hc : LensAt 16 al
       LensOut 2560 Ctx St W SP 28 16 (val64 alo ahi) (val64 tlo thi) m₀ s₁ ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr) →
       (∃ s, (TagIn Ctx St W SP al ah tl th alo ahi tlo thi s ∧ s.mem = m₁) ∧
       LensOut 2560 Ctx St W SP 28 16 (val64 alo ahi) (val64 tlo thi) m₁ s₂ ∧ s₂.rd = s.rd ∧ s₂.wr = s.wr) →
-      ∀ r ∈ [Reg.esi, .ebp], s₁.gpr r = s₂.gpr r := fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · rw [h₁.env.esi, h₂.env.esi]
-    · rw [h₁.env.ebp, h₂.env.ebp]
+      ∀ r ∈ [Reg.esi], s₁.gpr r = s₂.gpr r := fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    rw [h₁.env.esi, h₂.env.esi]
   refine Pc.seq (Q := TagMid Ctx St W SP o (val64 alo ahi) (val64 tlo thi)) ?_ ?_
   · rcases ho with rfl | rfl
-    · exact Pc.taint [.esi, .ebp] hw hr (by taint_decide)
-    · exact Pc.taint [.esi, .ebp] hw hr (by taint_decide)
+    · exact Pc.ldSt L.lay [] hw (fun _ _ ⟨_, _, h, _⟩ => h.env) (fun _ _ _ _ _ _ _ h => by simp at h) (by simp)
+        (by decide) (by taint_decide) (by taint_decide)
+    · exact Pc.ldSt L.lay [] hw (fun _ _ ⟨_, _, h, _⟩ => h.env) (fun _ _ _ _ _ _ _ h => by simp at h) (by simp)
+        (by decide) (by taint_decide) (by taint_decide)
   refine Pc.mono (Pc.of (I := CtrReady Ctx St W SP St (W + BitVec.ofNat 32 o) 1) (fun _ h => ctrW_ok L rfl h)
     (ctrW_ct L rfl) _ fun _ _ h => h.ready) (fun _ _ h => h) fun m₀ s' ⟨s, h, g⟩ => ?_
   have eW := L.aW (o := o) (by omega_using [ho])

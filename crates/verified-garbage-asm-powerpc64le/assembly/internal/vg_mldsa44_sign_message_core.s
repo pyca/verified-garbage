@@ -12,7 +12,7 @@ vg_mldsa44_sign_message_core:
 	b 21f
 20:
 	lis %r12, 0
-	ori %r12, %r12, 63488
+	ori %r12, %r12, 59392
 	add %r12, %r10, %r12
 	mflr %r0
 	std %r22, 904(%r12)

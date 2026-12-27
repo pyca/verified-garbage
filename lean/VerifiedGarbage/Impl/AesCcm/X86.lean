@@ -42,13 +42,13 @@ conventions and pieces of x86's AES-GCM (`Impl/AesGcm/X86.lean`).
 
 ## Registers
 
-`ebp` holds `W` throughout; the functions called preserve it. Everything
+`esi` holds `W` throughout; the functions called preserve it. Everything
 else is reloaded from `W`. Each call pushes its arguments (last to first)
 in a frame of its own, popped into `eax`: `vg_cmac_aes_update`'s six from
-`eax`, `ecx`, `edx`, `ebx`, `esi` and `edi` (streaming CMAC's `call6`),
-`vg_aes_ctr32_to`'s seven, in place, from `eax`, `ecx`, `edx`, `ebx`, `edi`,
-`ebp` and `ebx` again (AES-GCM's), with its working space, `W + 384`, in
-`ebp`, moved there before the frame and back after it.
+`eax`, `ecx`, `edx`, `ebx`, `edi` and `esi`, `vg_aes_ctr32_to`'s seven, in
+place, from `eax`, `ecx`, `edx`, `ebx`, `edi`, `esi` and `ebx` again
+(AES-GCM's), with the callee's working space, `W + 384`, in `esi`, moved
+there before the frame and back after it.
 
 ## The pieces
 
@@ -131,30 +131,32 @@ abbrev scrO : Nat := 384
 variable (c : Impl.Aes.X86.Ctr32) (sfx : String)
 
 /-- `vg_aes_ctr32_to(eax, ecx, edx, ebx, edi, W + 384, ebx)`, in place:
-`ebp` moved to the callee's working space, the arguments pushed in a frame
-of their own (as AES-GCM's `ctrCall`), and `ebp` back. -/
+`esi` moved to the callee's working space, the arguments pushed in a frame
+of their own (as AES-GCM's `ctrCall`), and `esi` back. -/
 def ctrCall : Prog isa :=
-  .seq (.block [.alu .add .ebp (imm scrO)])
-    (.seq (.frame (.push [.ebx, .ebp, .edi, .ebx, .edx, .ecx, .eax]) (.call c.name c.code) (.pop .eax 7))
-      (.block [.alu .sub .ebp (imm scrO)]))
+  .seq (.block [.alu .add .esi (imm scrO)])
+    (.seq (.frame (.push [.ebx, .esi, .edi, .ebx, .edx, .ecx, .eax]) (.call c.name c.code) (.pop .eax 7))
+      (.block [.alu .sub .esi (imm scrO)]))
 
-/-- `vg_cmac_aes_update(eax, ecx, edx, ebx, esi, edi)`, made with `c`. -/
+/-- `vg_cmac_aes_update(eax, ecx, edx, ebx, edi, W + 384)`, made with `c`:
+`esi` moved to the callee's working space, the arguments pushed in a frame
+of their own, and `esi` back. -/
 def updCall : Prog isa :=
-  Impl.CmacAes.Stream.X86.call6 ("vg_cmac_aes_update" ++ sfx) (Impl.CmacAes.X86.update c)
+  .seq (.block [.alu .add .esi (imm scrO)])
+    (.seq (.frame (.push [.esi, .edi, .ebx, .edx, .ecx, .eax])
+        (.call ("vg_cmac_aes_update" ++ sfx) (Impl.CmacAes.X86.update c)) (.pop .eax 6))
+      (.block [.alu .sub .esi (imm scrO)]))
 
 /-- The key schedule and the number of rounds, and `W + y`, into `eax`,
 `ecx`, `edx`. -/
 def keyArgs (y : Nat) : List Instr :=
-  [.mov .eax (slot ctxO), .mov .ecx (slot roundsO), .mov .edx (.reg .ebp), .alu .add .edx (imm y)]
-
-/-- `vg_cmac_aes_update`'s working space, `W + 384`, into `edi`. -/
-def updScr : List Instr := [.mov .edi (.reg .ebp), .alu .add .edi (imm scrO)]
+  [.mov .eax (slot ctxO), .mov .ecx (slot roundsO), .mov .edx (.reg .esi), .alu .add .edx (imm y)]
 
 /-! ## The CBC-MAC -/
 
 /-- `B` chained into the MAC state at `W + y`. -/
 def updBlock (y : Nat) : Prog isa :=
-  .seq (.block (keyArgs y ++ [.mov .ebx (.reg .ebp), .alu .add .ebx (imm blkO), .mov .esi (imm 1)] ++ updScr))
+  .seq (.block (keyArgs y ++ [.mov .ebx (.reg .esi), .alu .add .ebx (imm blkO), .mov .edi (imm 1)]))
     (updCall c sfx)
 
 /-- The last `nO` bytes (less than 16) at `dO`, padded with zeros in `B` and
@@ -162,7 +164,7 @@ chained into the MAC state at `W + y`, if there are any. -/
 def absorbTail (y : Nat) : Prog isa :=
   .seq (.block [.mov .ecx (slot nO), .alu .test .ecx (.reg .ecx)])
     (.ite .e (.block [])
-      (.seq (.block (zero4 blkO ++ [.mov .edi (slot dO), .mov .edx (.reg .ebp), .alu .add .edx (imm blkO),
+      (.seq (.block (zero4 blkO ++ [.mov .edi (slot dO), .mov .edx (.reg .esi), .alu .add .edx (imm blkO),
           .mov .ecx (slot nO)]))
         (.seq copyLoop (updBlock c sfx y))))
 
@@ -170,7 +172,7 @@ def absorbTail (y : Nat) : Prog isa :=
 the MAC state at `W + y`. -/
 def absorbPad (y : Nat) : Prog isa :=
   .seq (.block splitWhole)
-  (.seq (.ite .e (.block []) (.seq (.block (keyArgs y ++ [.mov .esi (.reg .edi)] ++ updScr)) (updCall c sfx)))
+  (.seq (.ite .e (.block []) (.seq (.block (keyArgs y)) (updCall c sfx)))
     (absorbTail c sfx y))
 
 /-- `B` zeroed, and the encoding (A.2.2) of the length `nO` (not 0, and less
@@ -178,10 +180,10 @@ than 2³²) of the associated data at its start, its length (2 or 6) at `bO`. -/
 def header : Prog isa :=
   .seq (.block (zero4 blkO ++ [.mov .eax (slot nO), .alu .cmp .eax (imm 0xff00)]))
   (.ite .b
-    (.block [.bswap .eax, .shift .shr .eax 16, .store (at_ .ebp blkO) .eax, .mov .eax (imm 2),
-      .store (at_ .ebp bO) .eax])
-    (.block [.mov .ecx (imm 0xfeff), .store (at_ .ebp blkO) .ecx, .bswap .eax, .store (at_ .ebp (blkO + 2)) .eax,
-      .mov .eax (imm 6), .store (at_ .ebp bO) .eax]))
+    (.block [.bswap .eax, .shift .shr .eax 16, .store (at_ .esi blkO) .eax, .mov .eax (imm 2),
+      .store (at_ .esi bO) .eax])
+    (.block [.mov .ecx (imm 0xfeff), .store (at_ .esi blkO) .ecx, .bswap .eax, .store (at_ .esi (blkO + 2)) .eax,
+      .mov .eax (imm 6), .store (at_ .esi bO) .eax]))
 
 /-- The first block of the associated data (`nO` bytes at `dO`, at least
 one): the encoding of its length followed by its first `min (16 − h, nO)`
@@ -190,29 +192,29 @@ rest. -/
 def aadHead (y : Nat) : Prog isa :=
   .seq header
   (.seq minLen
-  (.seq (.block [.mov .edi (slot dO), .mov .edx (.reg .ebp), .alu .add .edx (imm blkO), .alu .add .edx (slot bO),
-      .mov .eax (slot nO), .alu .sub .eax (.reg .ecx), .store (at_ .ebp nO) .eax,
-      .mov .eax (.reg .edi), .alu .add .eax (.reg .ecx), .store (at_ .ebp dO) .eax])
+  (.seq (.block [.mov .edi (slot dO), .mov .edx (.reg .esi), .alu .add .edx (imm blkO), .alu .add .edx (slot bO),
+      .mov .eax (slot nO), .alu .sub .eax (.reg .ecx), .store (at_ .esi nO) .eax,
+      .mov .eax (.reg .edi), .alu .add .eax (.reg .ecx), .store (at_ .esi dO) .eax])
   (.seq copyLoop (updBlock c sfx y))))
 
 /-- The associated data, formatted (A.2.2) and chained into `W + y`. -/
 def aad (y : Nat) : Prog isa :=
-  .seq (.block [.mov .eax (slot aadO), .store (at_ .ebp dO) .eax, .mov .eax (slot alenO),
-      .store (at_ .ebp nO) .eax, .alu .test .eax (.reg .eax)])
+  .seq (.block [.mov .eax (slot aadO), .store (at_ .esi dO) .eax, .mov .eax (slot alenO),
+      .store (at_ .esi nO) .eax, .alu .test .eax (.reg .eax)])
     (.ite .e (.block []) (.seq (aadHead c sfx y) (absorbPad c sfx y)))
 
 /-- `Ctr₀ = [q − 1]₈ ‖ N ‖ 0⁸q` (A.3) at `W + 48`. -/
 def ctrs : Prog isa :=
-  .seq (.block (zero4 c0O ++ [.mov .eax (imm 14), .alu .sub .eax (slot nlenO), .store8 (at_ .ebp c0O) .al,
-      .mov .edi (slot nonceO), .mov .edx (.reg .ebp), .alu .add .edx (imm (c0O + 1)), .mov .ecx (slot nlenO)]))
+  .seq (.block (zero4 c0O ++ [.mov .eax (imm 14), .alu .sub .eax (slot nlenO), .store8 (at_ .esi c0O) .al,
+      .mov .edi (slot nonceO), .mov .edx (.reg .esi), .alu .add .edx (imm (c0O + 1)), .mov .ecx (slot nlenO)]))
     copyLoop
 
 /-- The counter block `Ctrᵢ` (A.3), for `i < 2^(8q)` in `eax`, at `W + 64`:
 `Ctr₀` with `[i]₃₂` ORed into its last 4 bytes. -/
 def ctrAt : List Instr :=
-  [.mov .ecx (slot c0O), .store (at_ .ebp c1O) .ecx, .mov .ecx (slot (c0O + 4)), .store (at_ .ebp (c1O + 4)) .ecx,
-    .mov .ecx (slot (c0O + 8)), .store (at_ .ebp (c1O + 8)) .ecx, .bswap .eax, .alu .or .eax (slot (c0O + 12)),
-    .store (at_ .ebp (c1O + 12)) .eax]
+  [.mov .ecx (slot c0O), .store (at_ .esi c1O) .ecx, .mov .ecx (slot (c0O + 4)), .store (at_ .esi (c1O + 4)) .ecx,
+    .mov .ecx (slot (c0O + 8)), .store (at_ .esi (c1O + 8)) .ecx, .bswap .eax, .alu .or .eax (slot (c0O + 12)),
+    .store (at_ .esi (c1O + 12)) .eax]
 
 /-- `B₀` (A.2.1) in `B`, from `Ctr₀`: its first byte replaced by the flags
 `64 [a > 0] + 8 ((t − 2) / 2) + q − 1` (and `8 ((t − 2) / 2) = 4 (t − 2)`
@@ -223,10 +225,10 @@ def b0 (y : Nat) : Prog isa :=
       .alu .add .eax (.reg .eax), .mov .ecx (imm 14), .alu .sub .ecx (slot nlenO), .alu .add .eax (.reg .ecx),
       .mov .ecx (slot alenO), .alu .test .ecx (.reg .ecx)])
   (.seq (.ite .e (.block []) (.block [.alu .add .eax (imm 64)]))
-  (.seq (.block ([.mov .ecx (slot c0O), .store (at_ .ebp blkO) .ecx, .mov .ecx (slot (c0O + 4)),
-      .store (at_ .ebp (blkO + 4)) .ecx, .mov .ecx (slot (c0O + 8)), .store (at_ .ebp (blkO + 8)) .ecx,
-      .store8 (at_ .ebp blkO) .al, .mov .eax (slot lenO), .bswap .eax, .alu .or .eax (slot (c0O + 12)),
-      .store (at_ .ebp (blkO + 12)) .eax] ++ zero4 y))
+  (.seq (.block ([.mov .ecx (slot c0O), .store (at_ .esi blkO) .ecx, .mov .ecx (slot (c0O + 4)),
+      .store (at_ .esi (blkO + 4)) .ecx, .mov .ecx (slot (c0O + 8)), .store (at_ .esi (blkO + 8)) .ecx,
+      .store8 (at_ .esi blkO) .al, .mov .eax (slot lenO), .bswap .eax, .alu .or .eax (slot (c0O + 12)),
+      .store (at_ .esi (blkO + 12)) .eax] ++ zero4 y))
     (updBlock c sfx y)))
 
 /-- The CBC-MAC of the formatted nonce and associated data (§6.1 steps 1–4),
@@ -237,22 +239,22 @@ def macPre (y : Nat) : Prog isa := .seq (b0 c sfx y) (aad c sfx y)
 `Ctr₀` (which it increments). -/
 def tag (y : Nat) : Prog isa :=
   .seq (.block ([.mov .eax (imm 0)] ++ ctrAt ++ keyArgs c1O ++
-      [.mov .ebx (.reg .ebp), .alu .add .ebx (imm y), .mov .edi (imm 1)]))
+      [.mov .ebx (.reg .esi), .alu .add .ebx (imm y), .mov .edi (imm 1)]))
     (ctrCall c)
 
 /-! ## The data -/
 
 /-- The blocks of a chunk of the data, of the `W + mO` left (not 0): with
-AES-NI six while six are left, otherwise all of them; in `esi`. -/
+AES-NI six while six are left, otherwise all of them; in `edi`. -/
 def pick : Prog isa :=
   if Impl.Aes.X86.Chain.isAesNi c.name then
-    .seq (.block [.mov .esi (slot mO), .alu .cmp .esi (imm 6)]) (.ite .b (.block []) (.block [.mov .esi (imm 6)]))
-  else .block [.mov .esi (slot mO)]
+    .seq (.block [.mov .edi (slot mO), .alu .cmp .edi (imm 6)]) (.ite .b (.block []) (.block [.mov .edi (imm 6)]))
+  else .block [.mov .edi (slot mO)]
 
 /-- The chunk, `W + kO` blocks at `W + qO`'s address, chained into the MAC
 state at `W + y`. -/
 def updStep (y : Nat) : Prog isa :=
-  .seq (.block (keyArgs y ++ [.mov .ebx (slot qO), .mov .esi (slot kO)] ++ updScr)) (updCall c sfx)
+  .seq (.block (keyArgs y ++ [.mov .ebx (slot qO), .mov .edi (slot kO)])) (updCall c sfx)
 
 /-- The chunk XORed with the keystream from the counter block at `W + 64`,
 which the callee increments. -/
@@ -262,14 +264,14 @@ def ctrStep : Prog isa :=
 /-- On to the next chunk; ZF is set if no block is left. -/
 def advance : List Instr :=
   [.mov .eax (slot kO), .mov .ecx (.reg .eax), .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ecx),
-    .alu .add .ecx (.reg .ecx), .alu .add .ecx (slot qO), .store (at_ .ebp qO) .ecx, .mov .ecx (slot mO),
-    .alu .sub .ecx (.reg .eax), .store (at_ .ebp mO) .ecx]
+    .alu .add .ecx (.reg .ecx), .alu .add .ecx (slot qO), .store (at_ .esi qO) .ecx, .mov .ecx (slot mO),
+    .alu .sub .ecx (.reg .eax), .store (at_ .esi mO) .ecx]
 
 /-- A chunk of the data: chained before it is encrypted (`enc`), or after it
 is decrypted. -/
 def chunk (enc : Bool) (y : Nat) : Prog isa :=
   .seq (pick c)
-  (.seq (.block [.store (at_ .ebp kO) .esi])
+  (.seq (.block [.store (at_ .esi kO) .edi])
     (if enc then .seq (updStep c sfx y) (.seq (ctrStep c) (.block advance))
       else .seq (ctrStep c) (.seq (updStep c sfx y) (.block advance))))
 
@@ -279,18 +281,18 @@ def ctrTail : Prog isa :=
   .seq (.block [.mov .ecx (slot nO), .alu .test .ecx (.reg .ecx)])
     (.ite .e (.block [])
       (.seq (.block ([.mov .eax (slot lenO), .shift .shr .eax 4, .alu .add .eax (imm 1)] ++ ctrAt ++ zero4 ksO ++
-          keyArgs c1O ++ [.mov .ebx (.reg .ebp), .alu .add .ebx (imm ksO), .mov .edi (imm 1)]))
+          keyArgs c1O ++ [.mov .ebx (.reg .esi), .alu .add .ebx (imm ksO), .mov .edi (imm 1)]))
       (.seq (ctrCall c)
-        (.seq (.block [.mov .edi (slot dO), .mov .edx (.reg .ebp), .alu .add .edx (imm ksO), .mov .ecx (slot nO)])
+        (.seq (.block [.mov .edi (slot dO), .mov .edx (.reg .esi), .alu .add .edx (imm ksO), .mov .ecx (slot nO)])
           xorLoop))))
 
 /-- The whole blocks of the data, a chunk at a time; `dO` and `nO` then the
 rest. -/
 def dataWhole (enc : Bool) (y : Nat) : Prog isa :=
-  .seq (.block ([.mov .eax (slot dataO), .store (at_ .ebp dO) .eax, .mov .eax (slot lenO),
-      .store (at_ .ebp nO) .eax] ++ splitWhole))
+  .seq (.block ([.mov .eax (slot dataO), .store (at_ .esi dO) .eax, .mov .eax (slot lenO),
+      .store (at_ .esi nO) .eax] ++ splitWhole))
     (.ite .e (.block [])
-      (.seq (.block (([.store (at_ .ebp qO) .ebx, .store (at_ .ebp mO) .edi, .mov .eax (imm 1)] : List Instr) ++ ctrAt))
+      (.seq (.block (([.store (at_ .esi qO) .ebx, .store (at_ .esi mO) .edi, .mov .eax (imm 1)] : List Instr) ++ ctrAt))
         (.loop (chunk c sfx enc y) .ne)))
 
 /-- The data XORed with the keystream from `Ctr₁` (§6.1 steps 5–8, §6.2
@@ -319,9 +321,9 @@ def mask : Prog isa :=
 /-- The first `tag_len` bytes of the tag at `W` copied to `tag` (kept at
 `W + tpO`). -/
 def tagOut : Prog isa :=
-  .seq (.block [.mov .edi (.reg .ebp), .mov .edx (slot tpO), .mov .ecx (slot tglO)]) copyLoop
+  .seq (.block [.mov .edi (.reg .esi), .mov .edx (slot tpO), .mov .ecx (slot tglO)]) copyLoop
 
-/-- Our caller's registers saved in `work` (the eleventh argument), `ebp :=`
+/-- Our caller's registers saved in `work` (the eleventh argument), `esi :=`
 `work`, and the arguments kept (`tag` at `W + 212`). -/
 def ccmEntry : Prog isa :=
   entry 10 (keep 0 ctxO ++ keep 1 roundsO ++ keep 2 nonceO ++ keep 3 nlenO ++ keep 4 aadO ++ keep 5 alenO ++
@@ -341,7 +343,7 @@ def «open» : Prog isa :=
   (.seq (tag c uO)
   (.seq recv
   (.seq (cmp uO)
-  (.seq (.block [.store (at_ .ebp okO) .eax])
+  (.seq (.block [.store (at_ .esi okO) .eax])
   (.seq mask
   (.seq (.block [.mov .eax (slot okO)])
     (.block restore))))))))))

@@ -60,7 +60,7 @@ The Keccak state at 0 (200 bytes) and the sponge functions' working space
 at 200 (640 bytes); the caller's `r4`–`r11` and `lr` at 840 (36 bytes);
 the iterations left (`CNT`), the counter `κ` (`KAP`) and the number of 1s
 of the hint (`ONES`) at 888, 896 and 904 (4 bytes each); the seed of
-`RejNTTPoly` (`RS`, 34 bytes) at 912; the seed of `ExpandMask` (`MS`,
+`RejNTTPoly` (`RS`, 34 bytes), which only the preparations of keys use, at 912; the seed of `ExpandMask` (`MS`,
 `ρ″` and two bytes) at 960; `c̃` (`CT`, up to 64 bytes) at 1040; the
 encoding of `w₁` (`W1`, up to 1024 bytes) at 2048; the working space of
 the primitives (`PS`, 2048 bytes) at 3072; and polynomials of 1024 bytes
@@ -203,11 +203,6 @@ def addAt (f g : Ptr) : Prog isa := callR "vg_mldsa_add" P.add [.ptr f, .ptr g]
 
 def subAt (f g : Ptr) : Prog isa := callR "vg_mldsa_sub" P.sub [.ptr f, .ptr g]
 
-/-- `RejNTTPoly` of the seed at `RS` to `a`, and `r11 ← r11 ∧ result`. -/
-def rejAt (a : Ptr) : Prog isa :=
-  .seq (callR "vg_mldsa_rej_ntt_poly" P.rejNTT [.ptr (sc oRS), .ptr a, .ptr (sc oPS)])
-    (.block [.dp .and .r11 .r11 (.reg .r0)])
-
 /-- A polynomial of `ExpandMask` from the seed at `MS` to `a`. -/
 def maskAt (gamma1 : Nat) (a : Ptr) : Prog isa :=
   callR "vg_mldsa_expand_mask_poly" P.expandMask [.ptr (sc oMS), .imm gamma1, .ptr a, .ptr (sc oPS)]
@@ -259,11 +254,11 @@ def seqOk (f : Nat → Prog isa) (a : Nat) : Nat → Prog isa
   | n + 1 => .seq (f a) (ifOk (seqOk f (a + 1) n))
 
 /-- Load `scratch` (the fifth argument, on the stack) into `r12`, save the
-caller's `r4`–`r11` and `lr` at `scratch + 840`, keep `scratch` in `r7` and
-the pointers in `r4`, `r5`, `r6` and `r8` (from `r0`–`r3`), and `r11 ← 1`. -/
+caller's `r4`–`r11` and `lr` at `scratch + 840`, and keep `scratch` in `r7` and
+the pointers in `r4`, `r5`, `r6` and `r8` (from `r0`–`r3`). -/
 def pro : List Instr :=
   ([.ldrSp .r12 0] : List Instr) ++ saveRegs .r12 oSV ++
     ([.str .lr .r12 (oSV + 32), .mov .r7 (.reg .r12), .mov .r4 (.reg .r0), .mov .r5 (.reg .r1),
-      .mov .r6 (.reg .r2), .mov .r8 (.reg .r3), .mov .r11 (.imm 1)] : List Instr)
+      .mov .r6 (.reg .r2), .mov .r8 (.reg .r3)] : List Instr)
 
 end VG.Impl.MlDsa.Arm.Sign

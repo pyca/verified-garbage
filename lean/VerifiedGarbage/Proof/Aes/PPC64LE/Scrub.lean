@@ -266,7 +266,7 @@ theorem cbcEncrypt_wipes :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (cbcEncryptOut _ _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 theorem cbcEncrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cbcEncrypt
@@ -289,7 +289,7 @@ theorem cbcDecrypt_wipes :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19], []⟩
     (cbcDecryptOut _ _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 theorem cbcDecrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cbcDecrypt
@@ -312,7 +312,7 @@ theorem ctr_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
     (ctrOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_ctr_final` as emitted (`Impl.Aes.PPC64LE.Fn.ctrFinal`) meets its
 contract in constant time and returns without secret residue. -/
@@ -326,7 +326,7 @@ theorem ctrFinal_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
     (ctrFinalOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_cfb128_encrypt` as emitted (`Impl.Aes.PPC64LE.Fn.cfbEncrypt`) meets
 its contract in constant time and returns without secret residue. -/
@@ -340,7 +340,7 @@ theorem cfbEncrypt_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (cfbEncryptOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_cfb128_decrypt` as emitted (`Impl.Aes.PPC64LE.Fn.cfbDecrypt`) meets
 its contract in constant time and returns without secret residue. -/
@@ -354,7 +354,7 @@ theorem cfbDecrypt_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (cfbDecryptOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_cfb128_encrypt_final` as emitted
 (`Impl.Aes.PPC64LE.Fn.cfbEncryptFinal`) meets its contract in constant time
@@ -368,7 +368,7 @@ theorem cfbEncryptFinal_scrubbed :
     96 .r9 8 Impl.AesCfb.PPC64LE.encryptFinal
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_cfb128_decrypt_final` as emitted
 (`Impl.Aes.PPC64LE.Fn.cfbDecryptFinal`) meets its contract in constant time
@@ -382,7 +382,7 @@ theorem cfbDecryptFinal_scrubbed :
     96 .r9 8 Impl.AesCfb.PPC64LE.decryptFinal
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_cfb8_encrypt` as emitted (`Impl.Aes.PPC64LE.Fn.cfb8Encrypt`) meets its
 contract in constant time and returns without secret residue. -/
@@ -396,7 +396,7 @@ theorem cfb8Encrypt_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (cfb8EncryptOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_cfb8_decrypt` as emitted (`Impl.Aes.PPC64LE.Fn.cfb8Decrypt`) meets its
 contract in constant time and returns without secret residue. -/
@@ -410,7 +410,7 @@ theorem cfb8Decrypt_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (cfb8DecryptOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_ofb` as emitted (`Impl.Aes.PPC64LE.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
@@ -424,7 +424,7 @@ theorem ofb_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (ofbOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_ofb_final` as emitted (`Impl.Aes.PPC64LE.Fn.ofbFinal`) meets its
 contract in constant time and returns without secret residue. -/
@@ -437,6 +437,6 @@ theorem ofbFinal_scrubbed :
     96 .r9 8 Impl.AesOfb.PPC64LE.cryptFinal
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 end VG.Proof.Aes.PPC64LE.Scrub

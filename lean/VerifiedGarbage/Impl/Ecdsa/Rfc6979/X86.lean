@@ -146,9 +146,9 @@ structure Fns where
 
 /-- The registers the frames of HMAC's `init`, the streaming `update` and
 HMAC's `finalize` push, last argument first. -/
-abbrev init5 : List Reg := [.ebp, .ecx, .edx, .esi, .edi]
-abbrev upd6 : List Reg := [.ebp, .ecx, .edx, .eax, .esi, .edi]
-abbrev fin6 : List Reg := [.ebp, .edi, .ecx, .eax, .esi, .edx]
+abbrev init5 : List Reg := [.ebx, .ecx, .edx, .esi, .edi]
+abbrev upd6 : List Reg := [.ebx, .ecx, .edx, .eax, .esi, .edi]
+abbrev fin6 : List Reg := [.ebx, .edi, .ecx, .eax, .esi, .edx]
 
 /-- What the code needs of a curve. -/
 structure Cfg where
@@ -203,40 +203,45 @@ def restoreRegs : List Instr := saved.map fun (r, d) => .mov r (.mem (stk d))
 /-! ## HMAC through the table -/
 
 /-- The indirect call of the table's function `j`, among `ts`, in a frame
-pushing `rs` (its arguments): the table's address into `ebx`, its word `j`
-into `ebx`, then `call ebx`. -/
+pushing `rs` (its arguments, every register but `esp` and `ebp` with the
+working space in `ebx`): after the push, the table's address (our argument
+5, now `4 |rs|` bytes further from `esp`) into `eax`, its word `j` into
+`eax`, then `call eax`. The callee never reads the `eax` it was given in
+place of the argument pushed from it. -/
 def tcall (j : Nat) (ts : List (String × Prog isa)) (rs : List Reg) : Prog isa :=
-  .seq (.block [.mov .ebx (argM 5)]) (.seq (.block [.mov .ebx (.mem (at_ .ebx (4 * j)))])
-    (.frame (.push rs) (Code.icalls (.callr .ebx) ts) (.pop .eax rs.length)))
+  .frame (.push rs)
+    (.seq (.block [.mov .eax (.mem { base := .esp, disp := 4 * rs.length + (frameBytes + 4 + 4 * 5) })])
+      (.seq (.block [.mov .eax (.mem { base := .eax, disp := 4 * j })]) (Code.icalls (.callr .eax) ts)))
+    (.pop .eax rs.length)
 
 /-- The arguments of HMAC's `init`: the states (`edi`, `esi`), the key `K`
-of `D` bytes (`edx`, `ecx`), the working space (`ebp`). -/
+of `D` bytes (`edx`, `ecx`), the working space (`ebx`). -/
 def initArgs : List Instr :=
   scr .edi sInner ++ scr .esi sOuter ++ fr .edx fK ++ ([.mov .ecx (.mem (stk fDl))] : List Instr) ++
-    scr .ebp sWork
+    scr .ebx sWork
 
 /-- The arguments of the streaming `update` with `V`: the inner state
 (`edi`), the `B` bytes it holds (`esi`, and `eax` the high word), `V`'s `D`
-bytes (`edx`, `ecx`), the working space (`ebp`). -/
+bytes (`edx`, `ecx`), the working space (`ebx`). -/
 def updVArgs : List Instr :=
   scr .edi sInner ++ ([.mov .esi (.mem (stk fBl)), .mov .eax (.imm 0)] : List Instr) ++ fr .edx fV ++
-    ([.mov .ecx (.mem (stk fDl))] : List Instr) ++ scr .ebp sWork
+    ([.mov .ecx (.mem (stk fDl))] : List Instr) ++ scr .ebx sWork
 
 /-- The arguments of the streaming `update` with the message: the inner
 state, the `B + D` bytes it holds, the message's `len` bytes, the working
 space. -/
 def updMArgs (len : Nat) : List Instr :=
   scr .edi sInner ++ ([.mov .esi (.mem (stk fBl)), .alu .add .esi (.mem (stk fDl)), .mov .eax (.imm 0)] :
-    List Instr) ++ scr .edx sMsg ++ ([.mov .ecx (.imm (BitVec.ofNat 32 len))] : List Instr) ++ scr .ebp sWork
+    List Instr) ++ scr .edx sMsg ++ ([.mov .ecx (.imm (BitVec.ofNat 32 len))] : List Instr) ++ scr .ebx sWork
 
 /-- The arguments of HMAC's `finalize`: the states (`edx`, `esi`), the
 `B + D + len` bytes the inner one holds (`eax`, and `ecx` the high word),
-the MAC's place in the frame (`edi`), the working space (`ebp`). -/
+the MAC's place in the frame (`edi`), the working space (`ebx`). -/
 def finArgs (len dst : Nat) : List Instr :=
   scr .edx sInner ++ scr .esi sOuter ++
     ([.mov .eax (.mem (stk fBl)), .alu .add .eax (.mem (stk fDl)),
       .alu .add .eax (.imm (BitVec.ofNat 32 len)), .mov .ecx (.imm 0)] : List Instr) ++ fr .edi dst ++
-    scr .ebp sWork
+    scr .ebx sWork
 
 /-- HMAC's states for `K`, by `init`. -/
 def initK : Prog isa := .seq (.block initArgs) (tcall 0 c.f.init init5)
@@ -415,11 +420,11 @@ shorter than `Q` bytes, its leftmost `Q` bytes shifted right by `sh` bits if
 def cand : Prog isa := .seq (.block tInit) (.seq (.loop c.candStep .b) c.candTop)
 
 /-- `core(out, d, digest, k, scratch)`'s arguments: `edi`, `esi`, `edx`,
-`ecx`, `ebp`, with the digest `X` (or, if `big`, the one at `fXc`) and
+`ecx`, `ebx`, with the digest `X` (or, if `big`, the one at `fXc`) and
 `k = T`. -/
 def coreArgs : List Instr :=
   ([.mov .edi (argM 0), .mov .esi (argM 1)] : List Instr) ++ fr .edx c.fDg ++ fr .ecx fT ++
-    ([.mov .ebp (argM 4)] : List Instr)
+    ([.mov .ebx (argM 4)] : List Instr)
 
 /-- One candidate fewer, and `edx ≠ 0` (and `ZF` clear) iff the signature
 failed (`eax = 0`) and candidates are left: `edx = -(eax < 1) & (count - 1)`. -/

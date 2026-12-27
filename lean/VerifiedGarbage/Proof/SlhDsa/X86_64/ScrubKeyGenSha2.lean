@@ -16,6 +16,7 @@ meta import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenSha2Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # SLH-DSA (SHA2) on x86-64: the variants, and what key generation's cleanup needs
@@ -76,12 +77,12 @@ theorem keyGen_nosp (V : Sha2Impl) (set : String) :
     (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (fun i hi => ?_) (Levels.nosp_block ?_))))
   · simp [Impl.SlhDsa.X86_64.Sha2.kgPro, Impl.SlhDsa.X86_64.Sha2.midPrep, Impl.SlhDsa.X86_64.Shake.kgSave,
       Impl.SlhDsa.X86_64.Shake.seedLanes, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap, List.all_map,
-      Taint.clobbers, Taint.dstOf]
+      reduceClobbers, reduceDstOf]
   · simp [Impl.SlhDsa.X86_64.Sha2.kgTree, Impl.SlhDsa.X86_64.Shake.treeLanes, Impl.SlhDsa.X86_64.setField,
-      Impl.SlhDsa.X86_64.setFieldR, List.all_flatMap, Taint.clobbers, Taint.dstOf]
+      Impl.SlhDsa.X86_64.setFieldR, List.all_flatMap, reduceClobbers, reduceDstOf]
   · exact XmssTree.xmss_nosp sz_128s _ _ _ V.T.nosp i hi
   · simp [Impl.SlhDsa.X86_64.Shake.writeKeys, Impl.SlhDsa.X86_64.Shake.kgRestore, Impl.SlhDsa.X86_64.copyWords,
-      List.all_flatMap, List.all_map, Taint.clobbers, Taint.dstOf]
+      List.all_flatMap, List.all_map, reduceClobbers, reduceDstOf]
     decide
 
 end VG.Proof.SlhDsa.X86_64.KeyGenSha2

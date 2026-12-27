@@ -36,7 +36,7 @@ theorem ccmEntry_eq : ccmEntry = entry 10 (entryPs.flatMap (fun p => keep p.1 p.
 
 /-- What the entry leaves. -/
 structure Entered (s : State) (W : BitVec 32) (s' : State) : Prop where
-  ebp : s'.gpr .ebp = W
+  esi : s'.gpr .esi = W
   esp : s'.gpr .esp = s.gpr .esp
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -72,7 +72,7 @@ theorem entry_ok {s : State} {W : BitVec 32} (hW : arg s 10 = W) (wW : Covers [�
   obtain ⟨s₃, run₃, sl₃, f₃, g₃, rd₃, wr₃⟩ := keeps_ok entryPs (fun p hp => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide) (by decide) ke
-  have bp₃ : s₃.gpr .ebp = W := by rw [g₃ _ (by decide), bp₁]
+  have bp₃ : s₃.gpr .esi = W := by rw [g₃ _ (by decide), bp₁]
   have sp₃ : s₃.gpr .esp = SP := by rw [g₃ _ (by decide), sp₁]
   refine WP.of_runBlock ⟨_, runBlock_app_of run₁ run₃, ?_⟩
   -- What the entry wrote.

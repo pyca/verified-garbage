@@ -52,7 +52,7 @@ theorem init_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19], []⟩
     (initOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 0, 16])
 
 /-- `vg_cmac_aes_absorb` as emitted (`Impl.CmacAes.Stream.PPC64LE.Fn.absorb`)
 meets its contract in constant time and returns without secret residue. -/
@@ -66,7 +66,7 @@ theorem absorb_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (absorbOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_cmac_aes_finish` as emitted (`Impl.CmacAes.Stream.PPC64LE.Fn.finish`)
 meets its contract in constant time and returns without secret residue. -/
@@ -80,6 +80,6 @@ theorem finish_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (finishOut _)
     (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat)
+    (hsat := by ppc_frame_sat [0, 10])
 
 end VG.Proof.CmacAes.Stream.PPC64LE.Scrub

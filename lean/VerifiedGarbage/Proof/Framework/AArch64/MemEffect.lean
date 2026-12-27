@@ -79,9 +79,8 @@ theorem exec_mem {i : Instr} {s s' : State} (h : exec i s = some s') :
   by_cases hr : Residue.regOnly i = true
   · obtain ⟨-, -, hm⟩ := Residue.exec_regOnly hr h
     rw [hm]
-    cases i <;> simp_all [Residue.regOnly, stores, writeAll]
-  · cases i <;> simp only [Residue.regOnly, Bool.false_eq_true, not_false_eq_true,
-      not_true_eq_false] at hr
+    cases i <;> first | rfl | cases hr
+  · cases i <;> first | exact absurd rfl hr | clear hr
     case str sz t n off =>
       simp only [reduceExec, Option.bind_eq_some_iff, State.store, addr] at h
       obtain ⟨a, ha, h⟩ := h

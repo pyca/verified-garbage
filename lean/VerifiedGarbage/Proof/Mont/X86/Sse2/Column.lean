@@ -353,12 +353,12 @@ theorem ColEnv.of_sk {s t : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} 
 /-- `dot`, on the sums. -/
 theorem dotAcc_ok {t : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N k x y n P H n0 : Nat}
     (C : ColEnv t W L V N k) (hx : PtrAt t W .esi x) (hy : PtrAt t W .edi y)
-    (hbp : t.gpr .ebp = BitVec.ofNat 32 (4 * n)) (xr : n = 0 ∨ x + 4 * n ≤ L) (yr : n = 0 ∨ y + 4 * n ≤ L)
+    (hbp : t.gpr .edx = BitVec.ofNat 32 (4 * n)) (xr : n = 0 ∨ x + 4 * n ≤ L) (yr : n = 0 ∨ y + 4 * n ≤ L)
     (hn : n ≤ 2 * N) (hH : H + (n + 4) * 2 ^ 32 < 2 ^ 64)
     (A : Acc (t.xmm .xmm0) (t.xmm .xmm1) P H n0) :
     WP isa dot t fun u =>
       Acc (u.xmm .xmm0) (u.xmm .xmm1) (P + dsum t.mem W x y n) (H + dhigh t.mem W x y n) (n0 + n) ∧
-      Keeps [.eax, .esi, .edi, .ebp] t u ∧ u.mem = t.mem ∧ u.mcdt = t.mcdt ∧
+      Keeps [.eax, .esi, .edi, .edx] t u ∧ u.mem = t.mem ∧ u.mcdt = t.mcdt ∧
       u.xmm .xmm6 = t.xmm .xmm6 := by
   have hN := C.hN
   exact WP.mono (dot_ok ⟨xr, yr, hH, by omega_arith, C.mcdt⟩ C.ws hx hy hbp A.sums)
@@ -452,16 +452,16 @@ theorem ldW_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N S : N
 /-- `dot` over a number stored in reverse (its word `N - 1 - i` at `xp` is
 `f_i` for `i0 ≤ i < e`) and one at `y`: the column's `Σ f_i Y_(k-i)`, `i0 ≤ i < e`. -/
 theorem dotRev_ok {s t : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N k xp y e i0 P H n0 : Nat}
-    {f : Nat → Nat} (C : ColEnv t W L V N k) (K : Sk [.eax, .ebx, .esi, .edi, .ebp] s t)
+    {f : Nat → Nat} (C : ColEnv t W L V N k) (K : Sk [.eax, .ebx, .esi, .edi, .edx] s t)
     (hx : PtrAt t W .esi (xp + 4 * (N - e))) (hy : PtrAt t W .edi (y + 4 * (k + 1 - e)))
-    (hbp : t.gpr .ebp = BitVec.ofNat 32 (4 * (e - i0))) (he : e ≤ N) (hek : e ≤ k + 1) (hi : i0 ≤ e)
+    (hbp : t.gpr .edx = BitVec.ofNat 32 (4 * (e - i0))) (he : e ≤ N) (hek : e ≤ k + 1) (hi : i0 ≤ e)
     (hf : ∀ i, i0 ≤ i → i < e → w32 s.mem W (xp + 4 * (N - 1 - i)) = f i)
     (xr : e = i0 ∨ xp + 4 * N ≤ L) (yr : e = i0 ∨ y + 4 * (k + 1 - i0) ≤ L) (hH : H + (N + 4) * 2 ^ 32 < 2 ^ 64)
     (A : Acc (t.xmm .xmm0) (t.xmm .xmm1) P H n0) :
     WP isa dot t fun u =>
       Acc (u.xmm .xmm0) (u.xmm .xmm1) (P + csum f (digits s.mem W y) k i0 (e - i0))
         (H + dhigh s.mem W (xp + 4 * (N - e)) (y + 4 * (k + 1 - e)) (e - i0)) (n0 + (e - i0)) ∧
-      Keeps [.eax, .ebx, .esi, .edi, .ebp] s u ∧ u.mem = s.mem ∧ u.mcdt = s.mcdt ∧
+      Keeps [.eax, .ebx, .esi, .edi, .edx] s u ∧ u.mem = s.mem ∧ u.mcdt = s.mcdt ∧
       u.xmm .xmm6 = s.xmm .xmm6 ∧ u.gpr .ebx = t.gpr .ebx := by
   have hN := C.hN
   refine WP.mono (dotAcc_ok C hx hy hbp (by omega_arith) (by omega_arith) (by omega_arith)
@@ -475,7 +475,7 @@ theorem dotRev_ok {s t : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N 
 with at most `N + 1` low words, and what stays. -/
 structure InPost (s : State) (N P : Nat) (u : State) : Prop where
   acc : ∃ H n, Acc (u.xmm .xmm0) (u.xmm .xmm1) P H n ∧ n ≤ N + 1 ∧ H ≤ (N + 1) * 2 ^ 32
-  keep : Keeps [.eax, .ebx, .esi, .edi, .ebp] s u
+  keep : Keeps [.eax, .ebx, .esi, .edi, .edx] s u
   mem : u.mem = s.mem
   mcdt : u.mcdt = s.mcdt
   x6 : u.xmm .xmm6 = s.xmm .xmm6
@@ -493,21 +493,21 @@ theorem mulLo_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N k S
   have hn := C.ws.nowrap
   simp only [input, ld, List.cons_append, List.nil_append, List.append_assoc]
   refine WP.seq (wp_movX rfl fun t1 u1 m1 x1 => wp_addX rfl fun t2 u2 _ m2 x2 => ?_)
-  obtain K2 : Sk [.eax, .ebx, .esi, .edi, .ebp] s t2 := (Sk.of_upd [.eax, .ebx, .esi, .edi, .ebp] u1 m1 x1).trans (Sk.of_upd [.eax, .ebx, .esi, .edi, .ebp] u2 m2 x2)
-  obtain b2 : t2.gpr .ebp = BitVec.ofNat 32 (4 * (k + 1)) := by
+  obtain K2 : Sk [.eax, .ebx, .esi, .edi, .edx] s t2 := (Sk.of_upd [.eax, .ebx, .esi, .edi, .edx] u1 m1 x1).trans (Sk.of_upd [.eax, .ebx, .esi, .edi, .edx] u2 m2 x2)
+  obtain b2 : t2.gpr .edx = BitVec.ofNat 32 (4 * (k + 1)) := by
     rw [u2.gpr, u1.gpr, C.ecx]; show _ + BitVec.ofNat 32 4 = _; rw [ofNat_add3]; congr 1
   refine ldW_ok (C.prm.of_sk K2) PV.s PV.n4 (r := .esi) (by decide) (by decide) 0 2 fun t3 e3 a3 K3 => ?_
   refine wp_subX rfl fun t4 u4 _ m4 x4 => wp_movX ((C.prm.of_sk (K2.trans K3)).readSk (Sk.of_upd [.esi] u4 m4 x4)
     (i := pB) (by decide)) fun t5 u5 m5 x5 => WP.block_nil ?_
-  obtain K5 : Sk [.eax, .ebx, .esi, .edi, .ebp] s t5 :=
-    ((K2.trans K3).trans (Sk.of_upd [.eax, .ebx, .esi, .edi, .ebp] u4 m4 x4)).trans (Sk.of_upd [.eax, .ebx, .esi, .edi, .ebp] u5 m5 x5)
+  obtain K5 : Sk [.eax, .ebx, .esi, .edi, .edx] s t5 :=
+    ((K2.trans K3).trans (Sk.of_upd [.eax, .ebx, .esi, .edi, .edx] u4 m4 x4)).trans (Sk.of_upd [.eax, .ebx, .esi, .edi, .edx] u5 m5 x5)
   obtain C5 := C.of_sk K5
   obtain esi5 : PtrAt t5 W .esi (S + 24 + 4 * N + 4 * (N - (k + 1))) := by
     rw [ptr_iff, u5.other _ (by decide), u4.gpr, e3, K3.keep.1 _ (by decide), b2, sub_ofNat (by omega_arith)]
     congr 1; omega_arith
   obtain edi5 : PtrAt t5 W .edi (b + 4 * (k + 1 - (k + 1))) := by
     rw [Nat.sub_self, Nat.mul_zero, Nat.add_zero]; exact ptr_of_param u5.gpr PV.b
-  obtain ebp5 : t5.gpr .ebp = BitVec.ofNat 32 (4 * (k + 1 - 0)) := by
+  obtain ebp5 : t5.gpr .edx = BitVec.ofNat 32 (4 * (k + 1 - 0)) := by
     rw [u5.other _ (by decide), u4.other _ (by decide), K3.keep.1 _ (by decide), b2, Nat.sub_zero]
   refine WP.mono (dotRev_ok (f := digits s.mem W a) (P := 0) (H := 0) (n0 := 0) C5 K5 esi5 edi5 ebp5 (by omega_arith)
     (by omega_arith) (by omega_arith) (fun i _ hi => RA i (by omega_arith)) (.inr (by omega_arith)) (.inr (by omega_arith)) (by omega_arith)
@@ -517,19 +517,19 @@ theorem mulLo_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N k S
   rw [Nat.zero_add, Nat.zero_add, e] at Au
   exact ⟨_, _, Au, by omega_arith, Nat.le_trans (dhigh_le' _ _ _ _ _) (Nat.mul_le_mul_right _ (by omega_arith))⟩
 
-/-- `lenHigh`: `ebp = 4 (2 N - 1 - k)` and `eax = 4 N`. -/
+/-- `lenHigh`: `edx = 4 (2 N - 1 - k)` and `eax = 4 N`. -/
 theorem lenHigh_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N k : Nat} (C : ColEnv s W L V N k)
     (hkN : N ≤ k) {rest : List Instr} {Q : State → Prop}
-    (h : ∀ t, t.gpr .ebp = BitVec.ofNat 32 (4 * (2 * N - 1 - k)) → t.gpr .eax = BitVec.ofNat 32 (4 * N) →
-      Sk [.eax, .ebp] s t → WP isa (.block rest) t Q) :
+    (h : ∀ t, t.gpr .edx = BitVec.ofNat 32 (4 * (2 * N - 1 - k)) → t.gpr .eax = BitVec.ofNat 32 (4 * N) →
+      Sk [.eax, .edx] s t → WP isa (.block rest) t Q) :
     WP isa (.block (lenHigh ++ rest)) s Q := by
   have hk := C.hk
   have hN := C.hN
   simp only [lenHigh, List.cons_append, List.nil_append]
   refine wp_movX (C.prm.read pN4 (by decide)) fun t1 u1 m1 x1 => wp_movX rfl fun t2 u2 m2 x2 =>
     wp_addX rfl fun t3 u3 _ m3 x3 => wp_subX rfl fun t4 u4 _ m4 x4 => wp_subX rfl fun t5 u5 _ m5 x5 => ?_
-  obtain K5 : Sk [.eax, .ebp] s t5 := ((((Sk.of_upd [.eax, .ebp] u1 m1 x1).trans (Sk.of_upd [.eax, .ebp] u2 m2 x2)).trans
-    (Sk.of_upd [.eax, .ebp] u3 m3 x3)).trans (Sk.of_upd [.eax, .ebp] u4 m4 x4)).trans (Sk.of_upd [.eax, .ebp] u5 m5 x5)
+  obtain K5 : Sk [.eax, .edx] s t5 := ((((Sk.of_upd [.eax, .edx] u1 m1 x1).trans (Sk.of_upd [.eax, .edx] u2 m2 x2)).trans
+    (Sk.of_upd [.eax, .edx] u3 m3 x3)).trans (Sk.of_upd [.eax, .edx] u4 m4 x4)).trans (Sk.of_upd [.eax, .edx] u5 m5 x5)
   obtain a1 : t1.gpr .eax = BitVec.ofNat 32 (4 * N) := by rw [u1.gpr]; exact ofNat_of_toNat C.n4
   obtain c1 : t1.gpr .ecx = BitVec.ofNat 32 (4 * k) := by rw [u1.other _ (by decide)]; exact C.ecx
   refine h t5 ?_ (by simp (disch := decide) only [u5.other, u4.other, u3.other, u2.other, a1]) K5
@@ -549,12 +549,12 @@ theorem mulHi_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N k S
   have hn := C.ws.nowrap
   simp only [input, ld, List.cons_append, List.nil_append, List.append_assoc]
   refine WP.seq (lenHigh_ok C hkN fun t1 b1 a1 K1 => ?_)
-  obtain K1' := K1.mono [.eax, .ebx, .esi, .edi, .ebp]
+  obtain K1' := K1.mono [.eax, .ebx, .esi, .edi, .edx]
   refine ldW_ok (C.prm.of_sk K1) PV.s PV.n4 (r := .esi) (by decide) (by decide) 0 1 fun t2 e2 a2 K2 => ?_
   obtain K2' := K1'.trans K2
   refine wp_movX ((C.prm.of_sk K2').read pB (by decide)) fun t3 u3 m3 x3 => wp_addX rfl fun t4 u4 _ m4 x4 =>
     wp_addX rfl fun t5 u5 _ m5 x5 => wp_subX rfl fun t6 u6 _ m6 x6 => WP.block_nil ?_
-  obtain K6 : Sk [.eax, .ebx, .esi, .edi, .ebp] s t6 := (((K2'.trans (Sk.of_upd [.edi] u3 m3 x3)).trans
+  obtain K6 : Sk [.eax, .ebx, .esi, .edi, .edx] s t6 := (((K2'.trans (Sk.of_upd [.edi] u3 m3 x3)).trans
     (Sk.of_upd [.edi] u4 m4 x4)).trans (Sk.of_upd [.edi] u5 m5 x5)).trans (Sk.of_upd [.edi] u6 m6 x6)
   obtain C6 := C.of_sk K6
   obtain c2 : t2.gpr .ecx = BitVec.ofNat 32 (4 * k) := by rw [K2.keep.1 _ (by decide), K1.keep.1 _ (by decide), C.ecx]
@@ -566,7 +566,7 @@ theorem mulHi_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N k S
       u3.other, a2, c2, pv_ofNat PV.b]
     show BitVec.ofNat 32 _ + _ + BitVec.ofNat 32 4 - _ = _
     rw [ofNat_add3, ofNat_add3, sub_ofNat (by omega_arith)]; congr 1; omega_arith
-  obtain ebp6 : t6.gpr .ebp = BitVec.ofNat 32 (4 * (N - (k + 1 - N))) := by
+  obtain ebp6 : t6.gpr .edx = BitVec.ofNat 32 (4 * (N - (k + 1 - N))) := by
     simp (disch := decide) only [u6.other, u5.other, u4.other, u3.other]
     rw [K2.keep.1 _ (by decide), b1]; congr 1; omega_arith
   refine WP.mono (dotRev_ok (f := digits s.mem W a) (P := 0) (H := 0) (n0 := 0) C6 K6 esi6 edi6 ebp6 (by omega_arith)
@@ -653,29 +653,29 @@ theorem sqTail_ok {u : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N k 
       by rw [K3.mcdt, vc], by rw [K3.xmm, x6v]⟩
     rw [← hcross, ite_eq_right (by omega_arith), Nat.add_zero]
 
-/-- A square's count of products above the diagonal: `ebp = 4 (e - (k + 1 - N))`
+/-- A square's count of products above the diagonal: `edx = 4 (e - (k + 1 - N))`
 for `ebx = 4 e`, `e = ⌊(k + 1) / 2⌋`. -/
 theorem sqLen_ok {t : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N k : Nat} (C : ColEnv t W L V N k)
     (hi : Bool) (hhi : hi = true ↔ N ≤ k) (bx : t.gpr .ebx = BitVec.ofNat 32 (4 * ((k + 1) / 2)))
     {rest : List Instr} {Q : State → Prop}
-    (h : ∀ u, u.gpr .ebp = BitVec.ofNat 32 (4 * ((k + 1) / 2 - (k + 1 - N))) → Sk [.eax, .ebp] t u →
+    (h : ∀ u, u.gpr .edx = BitVec.ofNat 32 (4 * ((k + 1) / 2 - (k + 1 - N))) → Sk [.eax, .edx] t u →
       WP isa (.block rest) u Q) :
-    WP isa (.block ((if hi then [.mov .eax (.mem (kp pN4)), .mov .ebp (.reg .ebx), .alu .add .ebp (.reg .eax),
-      .alu .sub .ebp (.reg .ecx), .alu .sub .ebp (.imm 4)] else [.mov .ebp (.reg .ebx)]) ++ rest)) t Q := by
+    WP isa (.block ((if hi then [.mov .eax (.mem (kp pN4)), .mov .edx (.reg .ebx), .alu .add .edx (.reg .eax),
+      .alu .sub .edx (.reg .ecx), .alu .sub .edx (.imm 4)] else [.mov .edx (.reg .ebx)]) ++ rest)) t Q := by
   have hk := C.hk
   have hN := C.hN
   cases hi with
   | false =>
     simp only [Bool.false_eq_true, ↓reduceIte, List.cons_append, List.nil_append]
-    refine wp_movX rfl fun u1 v1 m1 x1 => h u1 ?_ (Sk.of_upd [.eax, .ebp] v1 m1 x1)
+    refine wp_movX rfl fun u1 v1 m1 x1 => h u1 ?_ (Sk.of_upd [.eax, .edx] v1 m1 x1)
     rw [v1.gpr, bx]; congr 1; have : ¬ N ≤ k := fun h => absurd (hhi.mpr h) (by decide); omega_arith
   | true =>
     simp only [↓reduceIte, List.cons_append, List.nil_append]
     obtain hkN := hhi.mp rfl
     refine wp_movX (C.prm.read pN4 (by decide)) fun u1 v1 m1 x1 => wp_movX rfl fun u2 v2 m2 x2 =>
       wp_addX rfl fun u3 v3 _ m3 x3 => wp_subX rfl fun u4 v4 _ m4 x4 => wp_subX rfl fun u5 v5 _ m5 x5 => ?_
-    refine h u5 ?_ ((((((Sk.of_upd [.eax, .ebp] v1 m1 x1).trans (Sk.of_upd [.eax, .ebp] v2 m2 x2)).trans
-      (Sk.of_upd [.eax, .ebp] v3 m3 x3)).trans (Sk.of_upd [.eax, .ebp] v4 m4 x4)).trans (Sk.of_upd [.eax, .ebp] v5 m5 x5)))
+    refine h u5 ?_ ((((((Sk.of_upd [.eax, .edx] v1 m1 x1).trans (Sk.of_upd [.eax, .edx] v2 m2 x2)).trans
+      (Sk.of_upd [.eax, .edx] v3 m3 x3)).trans (Sk.of_upd [.eax, .edx] v4 m4 x4)).trans (Sk.of_upd [.eax, .edx] v5 m5 x5)))
     obtain a1 : u1.gpr .eax = BitVec.ofNat 32 (4 * N) := by rw [v1.gpr]; exact ofNat_of_toNat C.n4
     simp (disch := decide) only [v5.gpr, v4.gpr, v3.gpr, v3.other, v2.gpr, v2.other, v1.other, a1, bx,
       C.ecx, ofNat_add3]
@@ -694,20 +694,20 @@ theorem sq_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N k S mo
   simp only [input, seqs, endHalf, ld, List.cons_append, List.append_assoc]
   refine WP.seq (wp_movX rfl fun t1 u1 m1 x1 => wp_addX rfl fun t2 u2 _ m2 x2 =>
     wp_shrX (by decide) fun t3 u3 m3 x3 => wp_addX rfl fun t4 u4 _ m4 x4 => wp_addX rfl fun t5 u5 _ m5 x5 => ?_)
-  obtain K5 : Sk [.eax, .ebx, .esi, .edi, .ebp] s t5 := ((((Sk.of_upd [.eax, .ebx, .esi, .edi, .ebp] u1 m1 x1).trans
+  obtain K5 : Sk [.eax, .ebx, .esi, .edi, .edx] s t5 := ((((Sk.of_upd [.eax, .ebx, .esi, .edi, .edx] u1 m1 x1).trans
     (Sk.of_upd [.ebx] u2 m2 x2)).trans (Sk.of_upd [.ebx] u3 m3 x3)).trans (Sk.of_upd [.ebx] u4 m4 x4)).trans
     (Sk.of_upd [.ebx] u5 m5 x5)
   obtain C5 := C.of_sk K5
   obtain b5 : t5.gpr .ebx = BitVec.ofNat 32 (4 * ((k + 1) / 2)) := by
     rw [u5.gpr, u4.gpr, u3.gpr, u2.gpr, u1.gpr, C.ecx]; exact half_val (by omega_arith)
   refine sqLen_ok C5 hi hhi b5 fun t6 bp6 K6 => ?_
-  obtain K6' := K5.trans (K6.mono [.eax, .ebx, .esi, .edi, .ebp])
+  obtain K6' := K5.trans (K6.mono [.eax, .ebx, .esi, .edi, .edx])
   refine ldW_ok (C.prm.of_sk K6') PV.s PV.n4 (r := .esi) (by decide) (by decide) 0 2 fun t7 e7 a7 K7 => ?_
-  obtain K7' := K6'.trans (K7.mono [.eax, .ebx, .esi, .edi, .ebp])
+  obtain K7' := K6'.trans (K7.mono [.eax, .ebx, .esi, .edi, .edx])
   refine wp_subX rfl fun t8 u8 _ m8 x8 => wp_movX ((C.prm.of_sk K7').readSk (Sk.of_upd [.esi] u8 m8 x8)
     (i := pA) (by decide)) fun t9 u9 m9 x9 => wp_addX rfl fun t10 u10 _ m10 x10 =>
     wp_addX rfl fun t11 u11 _ m11 x11 => wp_subX rfl fun t12 u12 _ m12 x12 => WP.block_nil ?_
-  obtain K12 : Sk [.eax, .ebx, .esi, .edi, .ebp] s t12 := ((((K7'.trans (Sk.of_upd [.esi] u8 m8 x8)).trans
+  obtain K12 : Sk [.eax, .ebx, .esi, .edi, .edx] s t12 := ((((K7'.trans (Sk.of_upd [.esi] u8 m8 x8)).trans
     (Sk.of_upd [.edi] u9 m9 x9)).trans (Sk.of_upd [.edi] u10 m10 x10)).trans (Sk.of_upd [.edi] u11 m11 x11)).trans
     (Sk.of_upd [.edi] u12 m12 x12)
   obtain C12 := C.of_sk K12
@@ -726,14 +726,14 @@ theorem sq_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N k S mo
       u8.other, b7, c7, pv_ofNat PV.a]
     show BitVec.ofNat 32 _ + _ + BitVec.ofNat 32 4 - _ = _
     rw [ofNat_add3, ofNat_add3, sub_ofNat (by omega_arith)]; congr 1; omega_arith
-  obtain ebp12 : t12.gpr .ebp = BitVec.ofNat 32 (4 * ((k + 1) / 2 - (k + 1 - N))) := by
+  obtain ebp12 : t12.gpr .edx = BitVec.ofNat 32 (4 * ((k + 1) / 2 - (k + 1 - N))) := by
     simp (disch := decide) only [u12.other, u11.other, u10.other, u9.other, u8.other]
     rw [K7.keep.1 _ (by decide), bp6]
   refine WP.seq (WP.mono (dotRev_ok (f := digits s.mem W a) (P := 0) (H := 0) (n0 := 0) C12 K12 esi12 edi12 ebp12
     (by omega_arith) (by omega_arith) (by omega_arith) (fun i _ hi => RA i (by omega_arith)) (.inr (by omega_arith)) (.inr (by omega_arith))
     (by omega_arith) (by rw [K12.xmm]; exact A)) fun u ⟨Au, Ku, mu, cu, u6, bxu⟩ => ?_)
   rw [Nat.zero_add, Nat.zero_add, Nat.zero_add, csum_cross _ hk] at Au
-  obtain Cu := C.of_keeps (rs := [.eax, .ebx, .esi, .edi, .ebp]) Ku mu cu
+  obtain Cu := C.of_keeps (rs := [.eax, .ebx, .esi, .edi, .edx]) Ku mu cu
   obtain bu : u.gpr .ebx = BitVec.ofNat 32 (4 * ((k + 1) / 2)) := by rw [bxu, b12]
   rw [← mu] at Au
   obtain hl := dhigh_le' u.mem W (S + 24 + 4 * N + 4 * (N - (k + 1) / 2)) (a + 4 * (k + 1 - (k + 1) / 2))
@@ -759,7 +759,7 @@ theorem input_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N k S
 /-- What the products of the quotient digits and `M` leave. -/
 structure RedPost (s : State) (N P H n : Nat) (u : State) : Prop where
   acc : ∃ H' n', Acc (u.xmm .xmm0) (u.xmm .xmm1) P H' n' ∧ n' ≤ n + (N + 2) ∧ H' ≤ H + (N + 2) * 2 ^ 32
-  keep : Keeps [.eax, .ebx, .esi, .edi, .ebp] s u
+  keep : Keeps [.eax, .ebx, .esi, .edi, .edx] s u
   mem : u.mem = s.mem
   mcdt : u.mcdt = s.mcdt
   x6 : u.xmm .xmm6 = s.xmm .xmm6
@@ -780,12 +780,12 @@ theorem reduceHi_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N 
   have hn := C.ws.nowrap
   simp only [reduce, ↓reduceIte, ld, List.cons_append, List.nil_append, List.append_assoc]
   refine WP.seq (lenHigh_ok C hkN fun t1 b1 a1 K1 => ?_)
-  obtain K1' := K1.mono [.eax, .ebx, .esi, .edi, .ebp]
+  obtain K1' := K1.mono [.eax, .ebx, .esi, .edi, .edx]
   refine ldW_ok (C.prm.of_sk K1) PV.s PV.n4 (r := .esi) (by decide) (by decide) 0 0 fun t2 e2 a2 K2 => ?_
   obtain K2' := K1'.trans K2
   refine wp_movX ((C.prm.of_sk K2').read pM (by decide)) fun t3 u3 m3 x3 => wp_addX rfl fun t4 u4 _ m4 x4 =>
     wp_addX rfl fun t5 u5 _ m5 x5 => wp_subX rfl fun t6 u6 _ m6 x6 => WP.block_nil ?_
-  obtain K6 : Sk [.eax, .ebx, .esi, .edi, .ebp] s t6 := (((K2'.trans (Sk.of_upd [.edi] u3 m3 x3)).trans
+  obtain K6 : Sk [.eax, .ebx, .esi, .edi, .edx] s t6 := (((K2'.trans (Sk.of_upd [.edi] u3 m3 x3)).trans
     (Sk.of_upd [.edi] u4 m4 x4)).trans (Sk.of_upd [.edi] u5 m5 x5)).trans (Sk.of_upd [.edi] u6 m6 x6)
   obtain C6 := C.of_sk K6
   obtain c2 : t2.gpr .ecx = BitVec.ofNat 32 (4 * k) := by rw [K2.keep.1 _ (by decide), K1.keep.1 _ (by decide), C.ecx]
@@ -797,7 +797,7 @@ theorem reduceHi_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N 
       u3.other, a2, c2, pv_ofNat PV.mo]
     show BitVec.ofNat 32 _ + _ + BitVec.ofNat 32 4 - _ = _
     rw [ofNat_add3, ofNat_add3, sub_ofNat (by omega_arith)]; congr 1; omega_arith
-  obtain ebp6 : t6.gpr .ebp = BitVec.ofNat 32 (4 * (N - (k + 1 - N))) := by
+  obtain ebp6 : t6.gpr .edx = BitVec.ofNat 32 (4 * (N - (k + 1 - N))) := by
     simp (disch := decide) only [u6.other, u5.other, u4.other, u3.other]
     rw [K2.keep.1 _ (by decide), b1]; congr 1; omega_arith
   refine WP.mono (dotRev_ok (xp := S + 24) (y := mo) (f := q) (P := P) (H := H) (n0 := n) C6 K6 esi6 edi6 ebp6 (by omega_arith) (by omega_arith) (by omega_arith)
@@ -896,17 +896,17 @@ theorem reduceLo_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N 
   have hn := C.ws.nowrap
   simp only [reduce, Bool.false_eq_true, ↓reduceIte, seqs, ld, List.cons_append, List.nil_append, List.append_assoc]
   refine WP.seq (wp_movX rfl fun t1 u1 m1 x1 => wp_subX rfl fun t2 u2 c2 m2 x2 => WP.block_nil ?_)
-  obtain K2 : Sk [.eax, .ebx, .esi, .edi, .ebp] s t2 := (Sk.of_upd [.eax, .ebx, .esi, .edi, .ebp] u1 m1 x1).trans
-    (Sk.of_upd [.ebp] u2 m2 x2)
-  obtain e1 : t1.gpr .ebp = BitVec.ofNat 32 (4 * k) := by rw [u1.gpr, C.ecx]
-  refine WP.seq (WP.mono (Q := fun (t : State) => t.gpr .ebp = BitVec.ofNat 32 (4 * (k - 2)) ∧
-    Sk [.eax, .ebx, .esi, .edi, .ebp] s t) ?_ fun t3 ⟨b3, K3⟩ => ?_)
+  obtain K2 : Sk [.eax, .ebx, .esi, .edi, .edx] s t2 := (Sk.of_upd [.eax, .ebx, .esi, .edi, .edx] u1 m1 x1).trans
+    (Sk.of_upd [.edx] u2 m2 x2)
+  obtain e1 : t1.gpr .edx = BitVec.ofNat 32 (4 * k) := by rw [u1.gpr, C.ecx]
+  refine WP.seq (WP.mono (Q := fun (t : State) => t.gpr .edx = BitVec.ofNat 32 (4 * (k - 2)) ∧
+    Sk [.eax, .ebx, .esi, .edi, .edx] s t) ?_ fun t3 ⟨b3, K3⟩ => ?_)
   · by_cases h2 : k < 2
     · refine WP.ite false (by
           show t2.cf.map (!·) = _; rw [c2, e1, toNat_ofNat_lt (by omega_arith), decide_eq_true (by show 4 * k < 8; omega_arith)]
           rfl)
         (fun h => absurd h (by decide))
-        (fun _ => wp_movX rfl fun t4 u4 m4 x4 => WP.block_nil ⟨?_, K2.trans (Sk.of_upd [.ebp] u4 m4 x4)⟩)
+        (fun _ => wp_movX rfl fun t4 u4 m4 x4 => WP.block_nil ⟨?_, K2.trans (Sk.of_upd [.edx] u4 m4 x4)⟩)
       rw [u4.gpr, show k - 2 = 0 by omega_arith]; rfl
     · refine WP.ite true (by
           show t2.cf.map (!·) = _; rw [c2, e1, toNat_ofNat_lt (by omega_arith), decide_eq_false (by show ¬ 4 * k < 8; omega_arith)]
@@ -914,10 +914,10 @@ theorem reduceLo_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N 
         (fun _ => WP.block_nil ⟨?_, K2⟩) (fun h => absurd h (by decide))
       rw [u2.gpr, e1]; show _ - BitVec.ofNat 32 8 = _; rw [sub_ofNat (by omega_arith)]; congr 1; omega_arith
   refine WP.seq (ldW_ok (C.prm.of_sk K3) PV.s PV.n4 (r := .esi) (by decide) (by decide) 8 1 fun t4 e4 a4 K4 => ?_)
-  obtain K4' := K3.trans (K4.mono [.eax, .ebx, .esi, .edi, .ebp])
+  obtain K4' := K3.trans (K4.mono [.eax, .ebx, .esi, .edi, .edx])
   refine wp_subX rfl fun t5 u5 _ m5 x5 => wp_movX ((C.prm.of_sk K4').readSk (Sk.of_upd [.esi] u5 m5 x5)
     (i := pM) (by decide)) fun t6 u6 m6 x6 => wp_addX rfl fun t7 u7 _ m7 x7 => WP.block_nil ?_
-  obtain K7 : Sk [.eax, .ebx, .esi, .edi, .ebp] s t7 := ((K4'.trans (Sk.of_upd [.esi] u5 m5 x5)).trans
+  obtain K7 : Sk [.eax, .ebx, .esi, .edi, .edx] s t7 := ((K4'.trans (Sk.of_upd [.esi] u5 m5 x5)).trans
     (Sk.of_upd [.edi] u6 m6 x6)).trans (Sk.of_upd [.edi] u7 m7 x7)
   obtain C7 := C.of_sk K7
   obtain c4 : t4.gpr .ecx = BitVec.ofNat 32 (4 * k) := by rw [K4.keep.1 _ (by decide), K3.keep.1 _ (by decide), C.ecx]
@@ -926,13 +926,13 @@ theorem reduceLo_ok {s : State} {W : Addr} {L : Nat} {V : Nat → BitVec 32} {N 
     rw [sub_ofNat (by omega_arith)]; congr 1; omega_arith
   obtain edi7 : PtrAt t7 W .edi (mo + 12) := by
     rw [ptr_iff, u7.gpr, u6.gpr, pv_ofNat PV.mo]; show _ + BitVec.ofNat 32 12 = _; rw [ofNat_add3]; congr 1
-  obtain ebp7 : t7.gpr .ebp = BitVec.ofNat 32 (4 * (k - 2)) := by
+  obtain ebp7 : t7.gpr .edx = BitVec.ofNat 32 (4 * (k - 2)) := by
     simp (disch := decide) only [u7.other, u6.other, u5.other]; rw [K4.keep.1 _ (by decide), b3]
   -- The digits before the two latest.
   obtain hdot : WP isa dot t7 fun u =>
       Acc (u.xmm .xmm0) (u.xmm .xmm1) (P + csum q (digits s.mem W mo) k 0 (k - 2))
         (H + dhigh s.mem W (S + 32 + 4 * N - 4 * k) (mo + 12) (k - 2)) (n + (k - 2)) ∧
-      Keeps [.eax, .ebx, .esi, .edi, .ebp] s u ∧ u.mem = s.mem ∧ u.mcdt = s.mcdt ∧
+      Keeps [.eax, .ebx, .esi, .edi, .edx] s u ∧ u.mem = s.mem ∧ u.mcdt = s.mcdt ∧
       u.xmm .xmm6 = s.xmm .xmm6 := by
     by_cases h2 : 2 ≤ k
     · have e7 : S + 32 + 4 * N - 4 * k = S + 24 + 4 * (N - (k - 2)) := by omega_arith

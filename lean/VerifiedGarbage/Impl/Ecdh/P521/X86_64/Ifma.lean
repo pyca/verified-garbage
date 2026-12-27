@@ -42,10 +42,10 @@ def mulQP521Comb (c : Cfg := p521xi) : Prog isa :=
 
 /-- The six-base comb (`mulQP521Comb`) as a function of its own, `vg_p521_comb6_ifma`, which ECDSA's verifier with
 AVX512_IFMA shares. -/
-def callComb521 : Prog isa := .call "vg_p521_comb6_ifma" (mulQP521Comb p521xi)
+def callComb521 (c : Cfg := p521xi) : Prog isa := .call "vg_p521_comb6_ifma" (mulQP521Comb c)
 
 /-- `vg_ecdh_p521_ifma`: `[d]P` by the six-base comb (`callComb521`). -/
-def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521xi callComb521
+def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521xi.divs (callComb521 p521xi.divs)
 
 /-- `vg_ecdh_p521_avx2` without ADX: its scalar products without BMI2 and ADX (`p521xNoAdx`). -/
 def exchangeP521Avx2NoAdx : Prog isa := Cfg.exchangeWith p521xNoAdx.divs (mulQP521Vec .avx2 Impl.Fe48.X86_64.P521.Avx2.partNoAdx p521xNoAdx.divs)
