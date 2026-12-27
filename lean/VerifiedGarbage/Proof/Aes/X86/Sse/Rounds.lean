@@ -584,10 +584,10 @@ structure RGood (rd wr : List Region) (B S E : BitVec 32) (R : Nat) (w : List By
   good : Good rd wr B S E R w s
   keys : KeysAt s.mem B w (R - 1)
   frame : Frame [reg32 B 288] s₀.mem s.mem
-  keep : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .esi → s.gpr r = s₀.gpr r
+  keep : ∀ r, r ≠ .eax → r ≠ .ecx → s.gpr r = s₀.gpr r
 
 theorem RGood.refl {s : State} (hg : Good rd wr B S E R w s) (hk : KeysAt s.mem B w (R - 1)) :
-    RGood rd wr B S E R w s s := ⟨hg, hk, Frame.refl _ _, fun _ _ _ _ => rfl⟩
+    RGood rd wr B S E R w s s := ⟨hg, hk, Frame.refl _ _, fun _ _ _ => rfl⟩
 
 theorem RGood.layer (he : Env rd wr B S E R) {s₀ s s' : State} (h : RGood rd wr B S E R w s₀ s) (k : Keep s s') :
     RGood rd wr B S E R w s₀ s' := by
@@ -597,7 +597,7 @@ theorem RGood.layer (he : Env rd wr B S E R) {s₀ s s' : State} (h : RGood rd w
   have hR := he.hR
   exact ⟨h.good.step he k.rd k.wr (by rw [k.gpr]) (by rw [k.gpr]) hf slots_sub,
     h.keys.frame (by omega_using [hR]) he.fitB hf (keys_slots he.fitB) (last_slots he.fitB), h.frame.trans hf,
-    fun r h1 h2 h3 => by rw [k.gpr]; exact h.keep r h1 h2 h3⟩
+    fun r h1 h2 => by rw [k.gpr]; exact h.keep r h1 h2⟩
 
 /-- Other changes: of `eax`, `ecx` and the vector registers. -/
 theorem RGood.gprs (he : Env rd wr B S E R) {s₀ s s' : State} (h : RGood rd wr B S E R w s₀ s)
@@ -605,7 +605,7 @@ theorem RGood.gprs (he : Env rd wr B S E R) {s₀ s s' : State} (h : RGood rd wr
     (hwr : s'.wr = s.wr) : RGood rd wr B S E R w s₀ s' :=
   ⟨h.good.step he (rs := []) hrd hwr (hg _ (by decide) (by decide)) (hg _ (by decide) (by decide))
       (by rw [hm]; exact Frame.refl _ _) (by simp),
-    by rw [hm]; exact h.keys, by rw [hm]; exact h.frame, fun r h1 h2 h3 => by rw [hg r h1 h2]; exact h.keep r h1 h2 h3⟩
+    by rw [hm]; exact h.keys, by rw [hm]; exact h.frame, fun r h1 h2 => by rw [hg r h1 h2]; exact h.keep r h1 h2⟩
 
 /-! ## Where the layers may read and write -/
 

@@ -426,30 +426,30 @@ def restoreRegs : List Instr :=
 
 /-! ## Whole blocks
 
-`ebx` is the data and `ebp` the number of blocks left, of which a batch
+`ebx` is the data and `edx` the number of blocks left, of which a batch
 takes `ecx`: up to eight, the rest of the slots keeping what is there. -/
 
-/-- `ecx ≔ min 8 ebp`. -/
-def takeCount : Prog isa :=
-  .seq (.block [.alu .cmp .ebp (.imm 8)]) (.ite .ae (.block [movI .ecx 8]) (.block [movR .ecx .ebp]))
+/-- `ecx ≔ min 8 c`. -/
+def takeCount (c : Reg) : Prog isa :=
+  .seq (.block [.alu .cmp c (.imm 8)]) (.ite .ae (.block [movI .ecx 8]) (.block [movR .ecx c]))
 
 /-- A block copied, through `xmm0`. -/
 def copyBody (src dst : Reg) : List Instr :=
   [.movdquLoad .xmm0 (at_ src 0), .movdquStore (at_ dst 0) .xmm0, addI src 16, addI dst 16, subI .ecx 1]
 
 def copyIn : Prog isa :=
-  .seq (.block [movR .esi .ebx, movR .edx .edi]) (.seq takeCount (.loop (.block (copyBody .esi .edx)) .ne))
+  .seq (.block [movR .esi .ebx, movR .eax .edi]) (.seq (takeCount .edx) (.loop (.block (copyBody .esi .eax)) .ne))
 
 def copyOut : Prog isa :=
-  .seq (.block [movR .edx .edi]) (.seq takeCount (.seq (.block [subR .ebp .ecx])
-    (.seq (.loop (.block (copyBody .edx .ebx)) .ne) (.block [.alu .test .ebp (.reg .ebp)]))))
+  .seq (.block [movR .eax .edi]) (.seq (takeCount .edx) (.seq (.block [subR .edx .ecx])
+    (.seq (.loop (.block (copyBody .eax .ebx)) .ne) (.block [.alu .test .edx (.reg .edx)]))))
 
 def blockGroup (crypt8 : Prog isa) : Prog isa := .seq copyIn (.seq crypt8 copyOut)
 
 /-- `vg_aes_encrypt_blocks` and `vg_aes_decrypt_blocks`. -/
 def blocks (crypt8 : Prog isa) : Prog isa :=
   .seq (.block (saveRegs 4)) (.seq keys
-    (.seq (.block [.mov .ebx (.mem (argOp 2)), .mov .ebp (.mem (argOp 3)), .alu .test .ebp (.reg .ebp)])
+    (.seq (.block [.mov .ebx (.mem (argOp 2)), .mov .edx (.mem (argOp 3)), .alu .test .edx (.reg .edx)])
       (.seq (.ite .e (.block []) (.loop (blockGroup crypt8) .ne)) (.block restoreRegs))))
 
 def encryptBlocks : Prog isa := blocks encrypt8
@@ -457,7 +457,7 @@ def decryptBlocks : Prog isa := blocks decrypt8
 
 /-! ## Counter mode
 
-`edx` is the source, `ebx` the destination and `ebp` the number of blocks
+`edx` is the source, `ebx` the destination and `esi` the number of blocks
 left. -/
 
 /-- The counter block's first three words, and the counter as a number. -/
@@ -474,27 +474,27 @@ def ctrSetup : List Instr :=
 /-- Counter block `j` of the batch to its slot: the counter's bytes after
 the twelve in `xmm1`. -/
 def ctrBlock (j : Nat) : List Instr :=
-  [movR .eax .esi, addI .eax (BitVec.ofNat 32 j), .bswap .eax, .xop (.movd .xmm0 .eax),
+  [movR .ecx .eax, addI .ecx (BitVec.ofNat 32 j), .bswap .ecx, .xop (.movd .xmm0 .ecx),
    .xop (.shift .pslldq .xmm0 12), .xop (.bin .por .xmm0 .xmm1), sv j .xmm0]
 
 def ctrBlocks : List Instr :=
   [.movdquLoad .xmm1 (at_ .edi ctrOff), .xop (.shift .pslldq .xmm1 4), .xop (.shift .psrldq .xmm1 4),
-   .mov .esi (.mem (at_ .edi cNum))] ++ (List.range' 0 8).flatMap ctrBlock ++
-  [addI .esi 8, .store (at_ .edi cNum) .esi]
+   .mov .eax (.mem (at_ .edi cNum))] ++ (List.range' 0 8).flatMap ctrBlock ++
+  [addI .eax 8, .store (at_ .edi cNum) .eax]
 
-/-- A block of the key stream (at `esi`) added to the data. -/
+/-- A block of the key stream (at `eax`) added to the data. -/
 def xorBody : List Instr :=
-  [.movdquLoad .xmm0 (at_ .esi 0), .movdquLoad .xmm1 (at_ .edx 0), px .xmm0 .xmm1, .movdquStore (at_ .ebx 0) .xmm0,
-   addI .esi 16, addI .edx 16, addI .ebx 16, subI .ecx 1]
+  [.movdquLoad .xmm0 (at_ .eax 0), .movdquLoad .xmm1 (at_ .edx 0), px .xmm0 .xmm1, .movdquStore (at_ .ebx 0) .xmm0,
+   addI .eax 16, addI .edx 16, addI .ebx 16, subI .ecx 1]
 
 def xorOut : Prog isa :=
-  .seq (.block [movR .esi .edi]) (.seq takeCount (.seq (.block [subR .ebp .ecx])
-    (.seq (.loop (.block xorBody) .ne) (.block [.alu .test .ebp (.reg .ebp)]))))
+  .seq (.block [movR .eax .edi]) (.seq (takeCount .esi) (.seq (.block [subR .esi .ecx])
+    (.seq (.loop (.block xorBody) .ne) (.block [.alu .test .esi (.reg .esi)]))))
 
 def group : Prog isa := .seq (.block ctrBlocks) (.seq encrypt8 xorOut)
 
 def ctrPtrs : List Instr :=
-  [.mov .edx (.mem (argOp 3)), .mov .ebx (.mem (argOp 6)), .mov .ebp (.mem (argOp 4)), .alu .test .ebp (.reg .ebp)]
+  [.mov .edx (.mem (argOp 3)), .mov .ebx (.mem (argOp 6)), .mov .esi (.mem (argOp 4)), .alu .test .esi (.reg .esi)]
 
 /-- `vg_aes_ctr32_to`. -/
 def ctr32To : Prog isa :=
