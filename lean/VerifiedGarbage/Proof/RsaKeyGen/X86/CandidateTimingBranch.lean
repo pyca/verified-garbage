@@ -1028,11 +1028,11 @@ theorem prepared_pair {g : Geometry} {capacity : Nat} {p : BitVec 32} {s t : Sta
 def Framed (g : Geometry) (capacity : Nat) (p : BitVec 32) (a : State) : Prop :=
   ∃ s, Prepared g capacity p s ∧ a = allocFrame 20 s
 
-/-- Ready to scan: `ebp` at array 5 and `edi` its pairs. -/
+/-- Ready to scan: `ecx` at array 5 and `edi` its pairs. -/
 structure Scanning (g : Geometry) (p : BitVec 32) (a : State) : Prop where
   ws : Ws a g.W g.L
   stack : VG.Proof.RsaKeyGen.X86.Sieve.StackContext (p - 20#32) a
-  ebp : PtrAt a g.W .ebp (g.array 5)
+  ecxP : PtrAt a g.W .ecx (g.array 5)
   count : (a.gpr .edi).toNat = g.w
 
 theorem scan_trace {g : Geometry} (v : g.Valid) {capacity : Nat} {p : BitVec 32} :
@@ -1064,30 +1064,30 @@ theorem scan_trace {g : Geometry} (v : g.Valid) {capacity : Nat} {p : BitVec 32}
           C.width, C.stride, C.pointers⟩
       exact WP.mono (scanSetup_ok v Ci St) fun a ⟨_, _, P, count, _, _, K⟩ =>
         ⟨Ci.ws.of_keeps K, St.keep K (by decide), P, count⟩)
-  obtain loopRaw : RelCT isa (VG.X86.Taint.Agree (τr [.esp, .ebp, .edi])) (.loop (.block pairStep) .ne)
+  obtain loopRaw : RelCT isa (VG.X86.Taint.Agree (τr [.esp, .ecx, .edi])) (.loop (.block pairStep) .ne)
       (fun _ _ => True) :=
     (erased_relCT (.loop (.block pairStep) .ne) (.loop (.block pairStep) .ne)
-      (VG.Taint.hintOf taint (τr [.esp, .ebp, .edi]) (Code.erase (.loop (.block pairStep) .ne)))
+      (VG.Taint.hintOf taint (τr [.esp, .ecx, .edi]) (Code.erase (.loop (.block pairStep) .ne)))
       (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by decide +kernel) :
-      RelCT isa (VG.X86.Taint.Agree (τr [.esp, .ebp, .edi])) _ (VG.X86.Taint.Agree (τr [.esp]))).mono
+      RelCT isa (VG.X86.Taint.Agree (τr [.esp, .ecx, .edi])) _ (VG.X86.Taint.Agree (τr [.esp]))).mono
       (fun _ _ H => H) (fun _ _ _ => trivial)
   have positive := v.minWidth
   have maxWidth := v.maxWidth
   obtain fit := v.arrayFit (j := 5) (by decide)
   unfold Geometry.words at fit
   obtain loop := seg (X := Scanning g p) (Y := fun a => VG.Proof.RsaKeyGen.X86.Sieve.StackContext (p - 20#32) a)
-    [.esp, .ebp, .edi]
-    (fun r => if r = .esp then p - 20#32 else if r = .ebp then BitVec.ofNat 32 (g.W.toNat + g.array 5)
+    [.esp, .ecx, .edi]
+    (fun r => if r = .esp then p - 20#32 else if r = .ecx then BitVec.ofNat 32 (g.W.toNat + g.array 5)
       else BitVec.ofNat 32 g.w) (fun a A => by
       intro r mem
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl
       · exact A.stack.sp
-      · exact ptr_value A.ebp
+      · exact ptr_value A.ecxP
       · change a.gpr .edi = BitVec.ofNat 32 g.w
         apply BitVec.eq_of_toNat_eq
         rw [A.count, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [maxWidth])]) loopRaw
-    (fun a A => WP.mono (scanLoop_ok A.ws (by omega_using [positive]) (by omega_using [fit]) A.ebp A.count) fun _ ⟨_, _, K⟩ =>
+    (fun a A => WP.mono (scanLoop_ok A.ws (by omega_using [positive]) (by omega_using [fit]) A.ecxP A.count) fun _ ⟨_, _, K⟩ =>
       A.stack.keep K (by decide))
   obtain restoreRaw : RelCT isa (VG.X86.Taint.Agree (τr [.esp])) (.block [.mov .edi (.mem (VG.Impl.Mont.X86.at_ .esp 0))])
       (fun _ _ => True) :=
@@ -1105,10 +1105,10 @@ theorem scan_trace {g : Geometry} (v : g.Valid) {capacity : Nat} {p : BitVec 32}
 def Halving (g : Geometry) (capacity : Nat) (p : BitVec 32) (s : State) : Prop :=
   ∃ c, Ready g c capacity p s ∧ w32 s.mem g.W (g.array 27 + 4 * g.words) = 0 ∧ ∃ choice, s.gpr .ecx = cmask choice
 
-/-- After a pass: `ebp` past array 27. -/
+/-- After a pass: `ebx` past array 27. -/
 def Halved (g : Geometry) (capacity : Nat) (p : BitVec 32) (s : State) : Prop :=
   ∃ c, Ready g c capacity p s ∧ w32 s.mem g.W (g.array 27 + 4 * g.words) = 0 ∧
-    PtrAt s g.W .ebp (g.array 27 + 4 * g.words)
+    PtrAt s g.W .ebx (g.array 27 + 4 * g.words)
 
 /-- The stack pointer and the workspace pointer, the same in every run. -/
 def baseRegs (g : Geometry) (p : BitVec 32) (extra : Reg → BitVec 32) : Reg → BitVec 32
@@ -1169,20 +1169,20 @@ theorem copyTops_trace {g : Geometry} (v : g.Valid) {capacity : Nat} {p : BitVec
 theorem half_trace {g : Geometry} (v : g.Valid) {capacity : Nat} {p : BitVec 32} :
     RelCT isa (fun s t => Halving g capacity p s ∧ Halving g capacity p t) half
       (fun s t => Halved g capacity p s ∧ Halved g capacity p t) := by
-  obtain loopRaw : RelCT isa (VG.X86.Taint.Agree (roundTaint [.esi, .ebp, .edi])) (.loop (.block halfStep) .ne)
+  obtain loopRaw : RelCT isa (VG.X86.Taint.Agree (roundTaint [.esi, .ebx, .edi])) (.loop (.block halfStep) .ne)
       (fun _ _ => True) :=
     (erased_relCT (.loop (.block halfStep) .ne) (.loop (.block halfStep) .ne)
-      (VG.Taint.hintOf taint (roundTaint [.esi, .ebp, .edi]) (Code.erase (.loop (.block halfStep) .ne)))
+      (VG.Taint.hintOf taint (roundTaint [.esi, .ebx, .edi]) (Code.erase (.loop (.block halfStep) .ne)))
       (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by decide +kernel) :
-      RelCT isa (VG.X86.Taint.Agree (roundTaint [.esi, .ebp, .edi])) _ (VG.X86.Taint.Agree (τr [.esp]))).mono
+      RelCT isa (VG.X86.Taint.Agree (roundTaint [.esi, .ebx, .edi])) _ (VG.X86.Taint.Agree (τr [.esp]))).mono
       (fun _ _ H => H) (fun _ _ _ => trivial)
   refine withRuns (R := fun _ _ => True) ?_ fun s ⟨c, S, top, choice, mask⟩ =>
     WP.mono (halfStage_ok v S top mask) fun t ⟨T, _, topT, _, P, _, _⟩ => ⟨c, T, topT, P⟩
   unfold half
   refine RelCT.seq (RelCT.block_append (RelCT.seq
-    ((pointer_pair_relCT v .ebp 27 (by decide) (by decide) [.edi] (by decide)).mono
+    ((pointer_pair_relCT v .ebx 27 (by decide) (by decide) [.edi] (by decide)).mono
       (fun _ _ ⟨⟨c₁, S, _⟩, ⟨c₂, T, _⟩⟩ => prepared_pair ⟨c₁, S⟩ ⟨c₂, T⟩) (fun _ _ H => H))
-    (words_pair_relCT v [.ebp, .edi] (by decide)))) ?_
+    (words_pair_relCT v [.ebx, .edi] (by decide)))) ?_
   exact loopRaw.mono (fun _ _ H => H.2.2) (fun _ _ H => H)
 
 theorem halfIf_trace {g : Geometry} (v : g.Valid) {capacity : Nat} {p : BitVec 32} (j : Nat) :
@@ -1208,11 +1208,11 @@ theorem halfIf_trace {g : Geometry} (v : g.Valid) {capacity : Nat} {p : BitVec 3
 
 theorem finish_trace {g : Geometry} (v : g.Valid) {capacity : Nat} {p : BitVec 32} :
     RelCT isa (fun s t => Halved g capacity p s ∧ Halved g capacity p t) (.block finish) (fun _ _ => True) := by
-  obtain raw : RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi, .ebp])) (.block finish) (fun _ _ => True) :=
+  obtain raw : RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi, .ebx])) (.block finish) (fun _ _ => True) :=
     (erased_relCT _ _ (.block []) rfl rfl rfl (by decide +kernel) :
-      RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi, .ebp])) _ (VG.X86.Taint.Agree (τr [.esp]))).mono
+      RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi, .ebx])) _ (VG.X86.Taint.Agree (τr [.esp]))).mono
       (fun _ _ H => H) (fun _ _ _ => trivial)
-  refine (seg (X := Halved g capacity p) (Y := fun _ => True) [.esp, .edi, .ebp]
+  refine (seg (X := Halved g capacity p) (Y := fun _ => True) [.esp, .edi, .ebx]
     (baseRegs g p fun _ => BitVec.ofNat 32 (g.W.toNat + (g.array 27 + 4 * g.words))) (fun s ⟨_, S, _, P⟩ => ?_) raw
     fun s ⟨_, S, _, P⟩ => WP.mono (finish_ok v S.scratch P) fun _ _ => trivial).mono (fun _ _ H => H) fun _ _ _ => trivial
   intro r mem

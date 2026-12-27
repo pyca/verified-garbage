@@ -1662,22 +1662,22 @@ vg_rsa_keygen_candidate:
 	test byte ptr [esp], 0
 	mov ebx, 0
 	mov esi, 0
-	mov ebp, DWORD PTR [edi+104]
+	mov ecx, DWORD PTR [edi+104]
 	mov edx, DWORD PTR [edi+48]
 	mov DWORD PTR [esp], edi
 	mov edi, edx
 255:
-	mov eax, DWORD PTR [ebp]
-	mov ecx, DWORD PTR [ebp+4]
 	mov edx, ebx
 	or edx, esi
 	cmp edx, 1
 	sbb edx, edx
+	mov eax, DWORD PTR [ecx]
 	and eax, edx
-	and ecx, edx
 	or ebx, eax
-	or esi, ecx
-	add ebp, 8
+	mov eax, DWORD PTR [ecx+4]
+	and eax, edx
+	or esi, eax
+	add ecx, 8
 	sub edi, 1
 	jne 255b
 	mov edi, DWORD PTR [esp]
@@ -1718,33 +1718,32 @@ vg_rsa_keygen_candidate:
 	mov DWORD PTR [ecx], eax
 	mov ecx, -1
 	mov edx, DWORD PTR [edi+224]
-	mov ebp, 0
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, edx
-	add ebp, edi
-	add ebp, 256
+	mov ebx, 0
+	add ebx, ebx
+	add ebx, edx
+	add ebx, ebx
+	add ebx, edx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, edx
+	add ebx, ebx
+	add ebx, edx
+	add ebx, edi
+	add ebx, 256
 	mov esi, DWORD PTR [edi+48]
 	add esi, esi
 257:
-	mov eax, DWORD PTR [ebp+4]
+	mov eax, DWORD PTR [ebx+4]
 	and eax, 1
 	ror eax, 1
-	mov edx, DWORD PTR [ebp]
+	mov edx, DWORD PTR [ebx]
 	shr edx, 1
 	add edx, eax
-	mov ebx, DWORD PTR [ebp]
-	xor edx, ebx
+	xor edx, DWORD PTR [ebx]
 	and edx, ecx
-	xor ebx, edx
-	mov DWORD PTR [ebp], ebx
-	add ebp, 4
+	xor edx, DWORD PTR [ebx]
+	mov DWORD PTR [ebx], edx
+	add ebx, 4
 	sub esi, 1
 	jne 257b
 	mov eax, DWORD PTR [edi+136]
@@ -1754,33 +1753,32 @@ vg_rsa_keygen_candidate:
 	sbb ecx, ecx
 	xor ecx, -1
 	mov edx, DWORD PTR [edi+224]
-	mov ebp, 0
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, edx
-	add ebp, edi
-	add ebp, 256
+	mov ebx, 0
+	add ebx, ebx
+	add ebx, edx
+	add ebx, ebx
+	add ebx, edx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, edx
+	add ebx, ebx
+	add ebx, edx
+	add ebx, edi
+	add ebx, 256
 	mov esi, DWORD PTR [edi+48]
 	add esi, esi
 258:
-	mov eax, DWORD PTR [ebp+4]
+	mov eax, DWORD PTR [ebx+4]
 	and eax, 1
 	ror eax, 1
-	mov edx, DWORD PTR [ebp]
+	mov edx, DWORD PTR [ebx]
 	shr edx, 1
 	add edx, eax
-	mov ebx, DWORD PTR [ebp]
-	xor edx, ebx
+	xor edx, DWORD PTR [ebx]
 	and edx, ecx
-	xor ebx, edx
-	mov DWORD PTR [ebp], ebx
-	add ebp, 4
+	xor edx, DWORD PTR [ebx]
+	mov DWORD PTR [ebx], edx
+	add ebx, 4
 	sub esi, 1
 	jne 258b
 	mov eax, DWORD PTR [edi+136]
@@ -1790,33 +1788,32 @@ vg_rsa_keygen_candidate:
 	sbb ecx, ecx
 	xor ecx, -1
 	mov edx, DWORD PTR [edi+224]
-	mov ebp, 0
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, edx
-	add ebp, edi
-	add ebp, 256
+	mov ebx, 0
+	add ebx, ebx
+	add ebx, edx
+	add ebx, ebx
+	add ebx, edx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, edx
+	add ebx, ebx
+	add ebx, edx
+	add ebx, edi
+	add ebx, 256
 	mov esi, DWORD PTR [edi+48]
 	add esi, esi
 259:
-	mov eax, DWORD PTR [ebp+4]
+	mov eax, DWORD PTR [ebx+4]
 	and eax, 1
 	ror eax, 1
-	mov edx, DWORD PTR [ebp]
+	mov edx, DWORD PTR [ebx]
 	shr edx, 1
 	add edx, eax
-	mov ebx, DWORD PTR [ebp]
-	xor edx, ebx
+	xor edx, DWORD PTR [ebx]
 	and edx, ecx
-	xor ebx, edx
-	mov DWORD PTR [ebp], ebx
-	add ebp, 4
+	xor edx, DWORD PTR [ebx]
+	mov DWORD PTR [ebx], edx
+	add ebx, 4
 	sub esi, 1
 	jne 259b
 	mov eax, DWORD PTR [edi+136]
@@ -1826,39 +1823,38 @@ vg_rsa_keygen_candidate:
 	sbb ecx, ecx
 	xor ecx, -1
 	mov edx, DWORD PTR [edi+224]
-	mov ebp, 0
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, edx
-	add ebp, ebp
-	add ebp, edx
-	add ebp, edi
-	add ebp, 256
+	mov ebx, 0
+	add ebx, ebx
+	add ebx, edx
+	add ebx, ebx
+	add ebx, edx
+	add ebx, ebx
+	add ebx, ebx
+	add ebx, edx
+	add ebx, ebx
+	add ebx, edx
+	add ebx, edi
+	add ebx, 256
 	mov esi, DWORD PTR [edi+48]
 	add esi, esi
 260:
-	mov eax, DWORD PTR [ebp+4]
+	mov eax, DWORD PTR [ebx+4]
 	and eax, 1
 	ror eax, 1
-	mov edx, DWORD PTR [ebp]
+	mov edx, DWORD PTR [ebx]
 	shr edx, 1
 	add edx, eax
-	mov ebx, DWORD PTR [ebp]
-	xor edx, ebx
+	xor edx, DWORD PTR [ebx]
 	and edx, ecx
-	xor ebx, edx
-	mov DWORD PTR [ebp], ebx
-	add ebp, 4
+	xor edx, DWORD PTR [ebx]
+	mov DWORD PTR [ebx], edx
+	add ebx, 4
 	sub esi, 1
 	jne 260b
 	mov eax, DWORD PTR [edi+136]
 	mov edx, DWORD PTR [edi+140]
-	mov DWORD PTR [ebp], eax
-	mov DWORD PTR [ebp+4], edx
+	mov DWORD PTR [ebx], eax
+	mov DWORD PTR [ebx+4], edx
 	mov eax, 0
 	mov DWORD PTR [edi+176], eax
 	mov DWORD PTR [edi+192], eax

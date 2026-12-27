@@ -18,13 +18,13 @@ def step (n src out : Nat) : List Instr :=
     .alu .xor .edx (.mem (wat n src .ebx)), .alu .and .edx (.reg .ecx),
     .alu .xor .edx (.mem (wat n src .ebx)), .store (wat n out .ebx) .edx]
 
-/-- `step` through an `ebp` pointer that its caller moves (the Miller–Rabin
+/-- `step` through an `ebx` pointer that its caller moves (the Miller–Rabin
 exponent's halving, `Impl/RsaKeyGen/X86/MrExponentRt.lean`). -/
 def stepE (src out : Nat) : List Instr :=
-  [.mov .eax (.mem (at_ .ebp (src + 4))), .alu .and .eax (.imm 1), .shift .ror .eax 1,
-    .mov .edx (.mem (at_ .ebp src)), .shift .shr .edx 1, .alu .add .edx (.reg .eax),
-    .mov .ebx (.mem (at_ .ebp src)), .alu .xor .edx (.reg .ebx), .alu .and .edx (.reg .ecx),
-    .alu .xor .ebx (.reg .edx), .store (at_ .ebp out) .ebx]
+  [.mov .eax (.mem (at_ .ebx (src + 4))), .alu .and .eax (.imm 1), .shift .ror .eax 1,
+    .mov .edx (.mem (at_ .ebx src)), .shift .shr .edx 1, .alu .add .edx (.reg .eax),
+    .alu .xor .edx (.mem (at_ .ebx src)), .alu .and .edx (.reg .ecx),
+    .alu .xor .edx (.mem (at_ .ebx src)), .store (at_ .ebx out) .edx]
 
 def code (n src out : Nat) : Prog isa := wordLoop n (step n src out) .ebx
 

@@ -18,6 +18,7 @@ public import VerifiedGarbage.Proof.Mont.X86.Words
 import VerifiedGarbage.Proof.RsaKeyGen.X86.Gcd64Words
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Ptr
 import VerifiedGarbage.Proof.Mont.X86.Instr
+import VerifiedGarbage.Proof.Mont.X86.Step
 public import VerifiedGarbage.Proof.Rsa.MontContract
 public import VerifiedGarbage.Proof.MillerRabin.Contract
 import VerifiedGarbage.Proof.Framework.X86.Exec
@@ -377,8 +378,19 @@ theorem step_ok {s : State} {base : Addr} {size n src out index : Nat} (scratch 
     · rfl
     · exact VG.Proof.Mont.X86.Dynamic.shifted_word _ _
 
+/-- A load through `ebx`, at word `j` of the working space. -/
+private theorem readSrc_atB {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {j d : Nat}
+    (hp : s.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 (4 * j)) (hd : d + 4 * j + 4 ≤ size) :
+    readSrc s (.mem (Impl.Mont.X86.at_ .ebx d)) = some (s.mem.readW (off base (d + 4 * j)) 32) := by
+  rw [readSrc_atR hs hp (by omega_arith), Nat.add_comm]
+
+private theorem ea_atB {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {j d : Nat}
+    (hp : s.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 (4 * j)) (hd : d + 4 * j < size) :
+    s.ea (Impl.Mont.X86.at_ .ebx d) = off base (d + 4 * j) := by
+  rw [hs.ea_atR hp (by omega_arith), Nat.add_comm]
+
 theorem stepE_ok {s : State} {base : Addr} {size src out index : Nat} (scratch : Scr s base size)
-    (pointer : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * index))
+    (pointer : s.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 (4 * index))
     (srcFit : src + 4 * index + 8 ≤ size) (outFit : out + 4 * index + 4 ≤ size)
     {choice : Bool} (mask : s.gpr .ecx = cmask choice) :
     WP isa (.block (stepE src out)) s fun t =>
@@ -386,43 +398,48 @@ theorem stepE_ok {s : State} {base : Addr} {size src out index : Nat} (scratch :
       w32 t.mem base (out + 4 * index) =
         (if choice then w32 s.mem base (src + 4 * index) / 2 +
           2 ^ 31 * (w32 s.mem base (src + 4 * index + 4) % 2) else w32 s.mem base (src + 4 * index)) ∧
-      Keeps [.eax, .ebx, .edx] s t := by
+      Keeps [.eax, .edx] s t := by
   unfold stepE
-  refine wp_movS (readSrc_at' scratch pointer (by omega_using [srcFit])) fun a A _ =>
+  refine wp_movS (readSrc_atB scratch pointer (by omega_using [srcFit])) fun a A _ =>
     wp_logicS (.inl rfl) rfl fun b B => wp_ror (by decide) fun c C => ?_
-  have Kc : Keeps [.eax, .ebx, .edx] s c := ((A.keeps.mono (by decide)).widen B.keeps).widen C.keeps
-  have pc : c.gpr .ebp = c.gpr .edi + BitVec.ofNat 32 (4 * index) := by
-    rw [Kc.1 .ebp (by decide), Kc.1 .edi (by decide)]; exact pointer
-  refine wp_movS (readSrc_at' (scratch.of_keeps Kc (by decide)) pc (by omega_using [srcFit])) fun d D _ =>
+  have Kc : Keeps [.eax, .edx] s c := ((A.keeps.mono (by decide)).widen B.keeps).widen C.keeps
+  have pc : c.gpr .ebx = c.gpr .edi + BitVec.ofNat 32 (4 * index) := by
+    rw [Kc.1 .ebx (by decide), Kc.1 .edi (by decide)]; exact pointer
+  refine wp_movS (readSrc_atB (scratch.of_keeps Kc (by decide)) pc (by omega_using [srcFit])) fun d D _ =>
     wp_shr (by decide) fun e E _ => wp_addS rfl fun f F _ => ?_
-  have Kf : Keeps [.eax, .ebx, .edx] s f := ((Kc.widen D.keeps).widen E.keeps).widen F.keeps
-  have pf : f.gpr .ebp = f.gpr .edi + BitVec.ofNat 32 (4 * index) := by
-    rw [Kf.1 .ebp (by decide), Kf.1 .edi (by decide)]; exact pointer
-  refine wp_movS (readSrc_at' (scratch.of_keeps Kf (by decide)) pf (by omega_using [srcFit])) fun g G _ =>
-    wp_xor fun h H => wp_and fun i I => wp_xor fun j J => ?_
-  have Kj : Keeps [.eax, .ebx, .edx] s j := (((Kf.widen G.keeps).widen H.keeps).widen I.keeps).widen J.keeps
-  have pj : j.gpr .ebp = j.gpr .edi + BitVec.ofNat 32 (4 * index) := by
-    rw [Kj.1 .ebp (by decide), Kj.1 .edi (by decide)]; exact pointer
+  have Kf : Keeps [.eax, .edx] s f := ((Kc.widen D.keeps).widen E.keeps).widen F.keeps
+  have pf : f.gpr .ebx = f.gpr .edi + BitVec.ofNat 32 (4 * index) := by
+    rw [Kf.1 .ebx (by decide), Kf.1 .edi (by decide)]; exact pointer
+  have Sf := scratch.of_keeps Kf (by decide)
+  refine wp_logicS (.inr rfl) (readSrc_atB Sf pf (by omega_using [srcFit])) fun g G =>
+    wp_and fun h H => ?_
+  have Kh : Keeps [.eax, .edx] s h := (Kf.widen G.keeps).widen H.keeps
+  have ph : h.gpr .ebx = h.gpr .edi + BitVec.ofNat 32 (4 * index) := by
+    rw [Kh.1 .ebx (by decide), Kh.1 .edi (by decide)]; exact pointer
+  have Sh := scratch.of_keeps Kh (by decide)
+  refine wp_logicS (.inr rfl) (readSrc_atB Sh ph (by omega_using [srcFit])) fun j J => ?_
+  have Kj : Keeps [.eax, .edx] s j := Kh.widen J.keeps
+  have pj : j.gpr .ebx = j.gpr .edi + BitVec.ofNat 32 (4 * index) := by
+    rw [Kj.1 .ebx (by decide), Kj.1 .edi (by decide)]; exact pointer
   have Sj := scratch.of_keeps Kj (by decide)
-  refine wp_storeS (Sj.ea_at' pj (by omega_using [outFit])) (Sj.write outFit) fun t T => WP.block_nil ?_
-  have M : j.mem = s.mem := J.mem.trans (I.mem.trans (H.mem.trans (G.mem.trans
-    (F.mem.trans (E.mem.trans (D.mem.trans (C.mem.trans (B.mem.trans A.mem))))))))
-  have old : g.gpr .ebx = s.mem.readW (off base (src + 4 * index)) 32 := by
-    rw [G.gpr, F.mem, E.mem, D.mem, C.mem, B.mem, A.mem]
+  refine wp_storeS (ea_atB Sj pj (by omega_using [outFit])) (Sj.write outFit) fun t T => WP.block_nil ?_
+  have M : j.mem = s.mem := J.mem.trans (H.mem.trans (G.mem.trans
+    (F.mem.trans (E.mem.trans (D.mem.trans (C.mem.trans (B.mem.trans A.mem)))))))
   have half : f.gpr .edx = (s.mem.readW (off base (src + 4 * index)) 32 >>> 1) +
       (s.mem.readW (off base (src + 4 * index + 4)) 32 &&& 1).rotateRight 1 := by
     rw [F.gpr, E.gpr, D.gpr, E.other .eax (by decide), D.other .eax (by decide), C.gpr, B.gpr, A.gpr,
       C.mem, B.mem, A.mem]
     rw [show src + 4 + 4 * index = src + 4 * index + 4 by omega_using []]
     rfl
-  have selected : j.gpr .ebx = if choice then f.gpr .edx else g.gpr .ebx := by
-    rw [J.gpr, I.other .ebx (by decide), H.other .ebx (by decide), I.gpr, H.gpr,
-      G.other .edx (by decide), H.other .ecx (by decide),
-      G.other .ecx (by decide), Kf.1 .ecx (by decide), mask, select_word]
+  have mf : f.mem = s.mem := F.mem.trans (E.mem.trans (D.mem.trans (C.mem.trans (B.mem.trans A.mem))))
+  have selected : j.gpr .edx = if choice then f.gpr .edx else s.mem.readW (off base (src + 4 * index)) 32 := by
+    rw [J.gpr, H.gpr, G.gpr]
+    simp only [reduceCtorEq, ite_false]
+    rw [G.other .ecx (by decide), Kf.1 .ecx (by decide), mask, H.mem, G.mem, mf, BitVec.xor_comm, select_word]
   refine ⟨?_, ?_, Kj.widen (T.keeps [])⟩
   · rw [T.mem, M]
     exact writeW32_outside _ _ _ (by have := scratch.nowrap; omega_using [outFit, this])
-  · rw [T.mem, w32_write_self, selected, old, half]
+  · rw [T.mem, w32_write_self, selected, half]
     cases choice
     · rfl
     · exact VG.Proof.Mont.X86.Dynamic.shifted_word _ _

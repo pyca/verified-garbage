@@ -16,16 +16,19 @@ namespace VG.Impl.RsaKeyGen.X86.MrExponentRt
 open VG VG.X86 VG.Impl.Mont.X86
 open VG.Impl.MillerRabin.X86 (ptr copy aExponent)
 
-/-- The next pair at `ebp` into `ebx:esi` if those are still zero; `edi`
-counts the pairs. -/
+/-- The next pair at `ecx` into `ebx:esi` if those are still zero; `edi`
+counts the pairs. The mask is formed before either word is taken, so one
+register loads both words in turn. -/
 def pairStep : List Instr :=
-  [.mov .eax (.mem (at_ .ebp 0)), .mov .ecx (.mem (at_ .ebp 4))] ++ LowPair.choose ++
-    [.alu .add .ebp (.imm 8), .alu .sub .edi (.imm 1)]
+  [.mov .edx (.reg .ebx), .alu .or .edx (.reg .esi), .alu .cmp .edx (.imm 1),
+    .alu .sbb .edx (.reg .edx), .mov .eax (.mem (at_ .ecx 0)), .alu .and .eax (.reg .edx),
+    .alu .or .ebx (.reg .eax), .mov .eax (.mem (at_ .ecx 4)), .alu .and .eax (.reg .edx),
+    .alu .or .esi (.reg .eax), .alu .add .ecx (.imm 8), .alu .sub .edi (.imm 1)]
 
-/-- `ebp` at array 5 and `edi` its `w` pairs, the workspace pointer saved
+/-- `ecx` at array 5 and `edi` its `w` pairs, the workspace pointer saved
 below them. -/
 def scanSetup : List Instr :=
-  [.mov .ebx (.imm 0), .mov .esi (.imm 0)] ++ ptr .ebp 5 ++
+  [.mov .ebx (.imm 0), .mov .esi (.imm 0)] ++ ptr .ecx 5 ++
     [.mov .edx (.mem (sc 48)), .store (at_ .esp 0) .edi, .mov .edi (.reg .edx)]
 
 /-- `ebx:esi`, the first nonzero pair of array 5. -/
@@ -43,20 +46,20 @@ def copyTops : Prog isa :=
   .seq (copy aExponent 0) (.block [.mov .eax (.imm 0), .store (at_ .ebx 0) .eax, .store (at_ .ecx 0) .eax,
     .mov .ecx (.imm (BitVec.allOnes 32))])
 
-/-- One word of a pass: the word at `ebp` halved, with the next word's low
+/-- One word of a pass: the word at `ebx` halved, with the next word's low
 bit, where the mask `ecx` is all ones. -/
-def halfStep : List Instr := HalfPass.stepE 0 0 ++ [.alu .add .ebp (.imm 4), .alu .sub .esi (.imm 1)]
+def halfStep : List Instr := HalfPass.stepE 0 0 ++ [.alu .add .ebx (.imm 4), .alu .sub .esi (.imm 1)]
 
-/-- Array 27 halved in place where the mask `ecx` is all ones; `ebp` ends on
+/-- Array 27 halved in place where the mask `ecx` is all ones; `ebx` ends on
 the word above it. -/
-def half : Prog isa := .seq (.block (ptr .ebp aExponent ++ VG.Impl.MillerRabin.X86.words)) (.loop (.block halfStep) .ne)
+def half : Prog isa := .seq (.block (ptr .ebx aExponent ++ VG.Impl.MillerRabin.X86.words)) (.loop (.block halfStep) .ne)
 
 def halfIf (j : Nat) : Prog isa := .seq (.block (SigMask.code Exponent.markerOffset j)) half
 
-/-- The marker above the exponent, at `ebp`. -/
+/-- The marker above the exponent, at `ebx`. -/
 def finish : List Instr :=
   [.mov .eax (.mem (sc Exponent.markerOffset)), .mov .edx (.mem (sc (Exponent.markerOffset + 4))),
-    .store (at_ .ebp 0) .eax, .store (at_ .ebp 4) .edx]
+    .store (at_ .ebx 0) .eax, .store (at_ .ebx 4) .edx]
 
 def code : Prog isa :=
   .seq marker (.seq copyTops (.seq half (.seq (halfIf 1) (.seq (halfIf 2) (.seq (halfIf 3) (.block finish))))))
