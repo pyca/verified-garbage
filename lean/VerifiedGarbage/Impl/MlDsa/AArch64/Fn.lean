@@ -20,6 +20,9 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.ExpandMask
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.Impl.Frame.AArch64.Go
 public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
+public import VerifiedGarbage.Impl.CallWipe.AArch64
+public import VerifiedGarbage.Impl.Zeroize.AArch64Wide
+public import VerifiedGarbage.Spec.MlDsa.Contract
 
 -- separate module: the functions as emitted name code of the modules above, which do not import one another
 
@@ -37,6 +40,9 @@ its encoding, or a matrix key.
 The functions that take a message (`signMessage`, `verifyMessage`) hash it
 and call the function that takes its representative (`sign`, `verify`) as
 emitted, cleanup included.
+
+The signing functions call their code, then `vg_zeroize` on their whole
+`scratch` (`wiped`), which then holds nothing secret.
 -/
 
 @[expose] public section
@@ -108,6 +114,31 @@ def keyGen (c : Impl.Sha3.AArch64.Callee) (p : Params) (frames : Impl.Frame.AArc
   emitted frames 176 (entryS (keyGenAddrs c) [] s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core"
     (viaSAt (keyGenAddrs c) 0 (framed (KeyGen.Optimized.keyGenWith c p))))
 
+/-- A call of the code `c`, with its frame record (two in Go's functions), as
+the function `name`, then of `vg_zeroize` on the first `n` bytes of the buffer
+whose address is in `r` (`callWipe`). -/
+def wiped (frames : Impl.Frame.AArch64.Frames) (r : Reg) (n : Nat) (name : String) (c : Prog isa) : Prog isa :=
+  Impl.CallWipe.AArch64.callWipe r n name (Impl.Frame.AArch64.framedData frames c)
+    "vg_zeroize" Impl.Zeroize.AArch64.zeroizeWide
+
+/-- The name of the code of a signing function that `wiped` calls: `base` for an encoded key. -/
+def bodyName (c : Impl.Sha3.AArch64.Callee) (base : String) (key : KeyForm) : String :=
+  (match key with
+    | .encoded => base
+    | .matrix => base ++ "_prepared_matrix") ++ "_body" ++ c.fnSuffix
+
+/-- The bytes of `scratch` that signing a representative takes. -/
+def signScratch (p : Params) (key : KeyForm) : Nat :=
+  match key with
+  | .encoded => 8 * Spec.MlDsa.scratchWords p
+  | .matrix => 8 * Spec.MlDsa.matrixScratchWords p
+
+/-- The bytes of `scratch` that signing a message takes. -/
+def messageScratch (p : Params) (key : KeyForm) : Nat :=
+  match key with
+  | .encoded => 8 * Spec.MlDsa.messageScratchWords p
+  | .matrix => 8 * Spec.MlDsa.matrixMessageScratchWords p
+
 /-- `sign`, but for its frame record and cleanup. -/
 def signEntry (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (key : KeyForm) : Prog isa :=
   PreparedKey.Sign.entry (s!"vg_{module}_sign_with_cache" ++ c.fnSuffix)
@@ -116,7 +147,8 @@ def signEntry (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64.Callee
 /-- `vg_<module>_sign`, or `vg_<module>_sign_prepared_matrix`: signing a message
 representative, with an encoded or a matrix key. -/
 def sign (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (key : KeyForm) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
-  emitted frames 144 (signEntry frames c p module key)
+  emitted frames 192 (wiped frames .x4 (signScratch p key) (bodyName c s!"vg_{module}_sign" key)
+    (signEntry frames c p module key))
 
 /-- The functions the message wrappers call by their addresses in their frame
 (`viaSAt`): the sponge's, and the function on `μ`, `f`. -/
@@ -148,7 +180,8 @@ their code is the same for every implementation of the permutation, and for
 matrix keys. -/
 def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (key : KeyForm) (frames : Impl.Frame.AArch64.Frames := .rust) :
     Prog isa :=
-  emitted frames 224 (signMessageEntry frames c p module key)
+  emitted frames 272 (wiped frames .x7 (messageScratch p key) (bodyName c s!"vg_{module}_sign_message" key)
+    (signMessageEntry frames c p module key))
 
 /-- The function that samples the entries of `Â` left after those sampled three at a time, if any. -/
 def lastAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
