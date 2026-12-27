@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Scrub.X86_64.Vclear
 public import VerifiedGarbage.Impl.MlKem.X86_64.CheckEk
 public import VerifiedGarbage.Impl.MlKem.X86_64.CheckEkAvx2
 public import VerifiedGarbage.Impl.MlKem1024.X86_64.Kem
@@ -24,7 +25,7 @@ callers and Go's alike.
 namespace VG.Impl.MlKem.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
+open VG.Impl.Scrub.X86_64 (VecLevel scrubAll scrubAllCall)
 open VG.Impl.Frame.X86_64 (goFramed)
 
 /-- `Spec.MlKem.checkEkApi`'s function as emitted. -/
@@ -173,7 +174,7 @@ its cleanup at the level `v`. -/
 def entry (e : Impl.MlKem.X86_64.Entry) (v : VecLevel) (c : Callee4) (name : String) (w : Callee4 → Prog isa) : Prog isa :=
   match e with
   | .direct => goFramed (scrubAll v 32 56 (w c))
-  | .slots => goFramed (scrubAll v 32 (56 + slotBytes + 8)
+  | .slots => goFramed (scrubAllCall v 32 (56 + slotBytes + 8)
       (VG.Impl.ForwardCall.X86_64.forwardAt slotBytes 0 (Impl.Sha3.X86_64.Stream.spongeNames c.keccak) name (w c.slots)))
 
 /-- `vg_mlkem768_encaps` as emitted for `e`. -/

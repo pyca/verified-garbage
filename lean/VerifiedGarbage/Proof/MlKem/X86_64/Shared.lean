@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
 public import VerifiedGarbage.Proof.Framework.X86_64.InRecord
 import VerifiedGarbage.Proof.Framework.FillCode
 import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubVclear
 
 /-! # ML-KEM on x86-64: code shared by permutations
 
@@ -76,7 +77,7 @@ theorem entry_scrubbed {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem →
     (hleak : LeakLocalP pre leak) (hrb : sig.retBits 64 = 32 := by rfl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.entry .slots v c name w)
       (sig.contract (abi.withFns (spongeNames c.keccak)) pre post wa (56 + Impl.MlKem.X86_64.Fn.slotBytes + 8 + 16) leak) 32 :=
-  goVerifiedScrubbedSlottedR (stack := 56) (bytes := Impl.MlKem.X86_64.Fn.slotBytes) (j := 0) (name := name)
+  goVerifiedScrubbedSlottedRCall (stack := 56) (bytes := Impl.MlKem.X86_64.Fn.slotBytes) (j := 0) (name := name)
     (x := "vg_keccak_absorb_scratch" ++ c.keccak.suffix)
     (xs := ["vg_keccak_pad_scratch" ++ c.keccak.suffix, "vg_keccak_squeeze_scratch" ++ c.keccak.suffix])
     v h hc hsp hside hk hln ⟨Nat.le_refl _, by decide, by decide⟩ (by decide) hpre hpost hpostOut hsat hleak hrb
@@ -652,7 +653,7 @@ theorem encapsE_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.encapsE v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.KemScrub.encaps_spSafe v z
-  · exact goFramed_spSafe <| scrubKs_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).1.all (fun _ => rfl) (Proof.MlKem.X86_64.encapsW_spSafe v.lea z)
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
@@ -689,7 +690,7 @@ theorem keyGenME_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.keyGenME v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix_spSafe v z
-  · exact goFramed_spSafe <| scrubKs_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).2.1.all (fun _ => rfl) (MatrixScrub.keyGenMW_spSafe v.lea z)
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
@@ -726,7 +727,7 @@ theorem decapsME_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.decapsME v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.MatrixScrub.decapsMatrix_spSafe v z
-  · exact goFramed_spSafe <| scrubKs_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.1.all (fun _ => rfl) (MatrixScrub.decapsMW_spSafe v.lea z)
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
@@ -763,7 +764,7 @@ theorem encapsH1024E_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.encapsH1024E v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.KemScrub.encapsH1024_spSafe v z
-  · exact goFramed_spSafe <| scrubKs_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.2.1.all (fun _ => rfl) (Proof.MlKem.X86_64.encapsH1024W_spSafe v.lea z)
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
@@ -800,7 +801,7 @@ theorem encaps1024E_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.encaps1024E v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.KemScrub.encaps1024_spSafe v z
-  · exact goFramed_spSafe <| scrubKs_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.2.2.1.all (fun _ => rfl) (Proof.MlKem.X86_64.encaps1024W_spSafe v.lea z)
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
@@ -837,7 +838,7 @@ theorem keyGen1024ME_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.keyGen1024ME v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix1024_spSafe v z
-  · exact goFramed_spSafe <| scrubKs_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.2.2.2.1.all (fun _ => rfl) (MatrixScrub.keyGen1024MW_spSafe v.lea z)
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
@@ -874,7 +875,7 @@ theorem decaps1024ME_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.decaps1024ME v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.MatrixScrub.decapsMatrix1024_spSafe v z
-  · exact goFramed_spSafe <| scrubKs_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.2.2.2.2.all (fun _ => rfl) (MatrixScrub.decaps1024MW_spSafe v.lea z)
 
 /-! ## Frame records -/
