@@ -72,8 +72,8 @@ structure Backend where
   `expandMask4`, `streams`) end with: `sfx` but for an implementation that shares another's functions, under that other's names. -/
   asfx : String
   /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_ntt_from`, `vg_mldsa_inv_ntt`, `vg_mldsa_add_windows`, `vg_mldsa_dot4` to `8`,
-  `vg_mldsa_sub`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt`, `vg_mldsa_hint_t0`, `vg_mldsa_small_table2` and `4`, and `vg_mldsa_bit_unpack`
-  end with: `asfx`, but for an implementation that shares the other functions of `asfx` and not these. -/
+  `vg_mldsa_sub`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt`, `vg_mldsa_hint_t0`, `vg_mldsa_small_table2` and `4`, `vg_mldsa_bit_unpack` and
+  `vg_mldsa_unpack_t1` end with: `asfx`, but for an implementation that shares the other functions of `asfx` and not these. -/
   nsfx : String
   /-- What the name of `vg_mldsa_rej_bounded_poly` ends with: `asfx`, but for an implementation that has one of its own. -/
   bsfx : String

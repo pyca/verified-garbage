@@ -211,7 +211,7 @@ def bitUnpackAt (v : Ptr) (len a b : Nat) (f : Ptr) (cl : Caller := direct) : Pr
     [(.rdi, .ptr v), (.rsi, .imm len), (.rdx, .imm a), (.rcx, .imm b), (.r8, .ptr f)] (cl 7)
 
 def unpackT1At (v f : Ptr) (cl : Caller := direct) : Prog isa :=
-  callAt ("vg_mldsa_unpack_t1" ++ P.asfx) P.unpackT1 [(.rdi, .ptr v), (.rsi, .ptr f)] (cl 8)
+  callAt ("vg_mldsa_unpack_t1" ++ P.nsfx) P.unpackT1 [(.rdi, .ptr v), (.rsi, .ptr f)] (cl 8)
 
 def hintUnpackAt (y : Ptr) (len omega : Nat) (h : Ptr) (hlen : Nat) : Prog isa :=
   callAt "vg_mldsa_hint_bit_unpack" P.hintUnpack

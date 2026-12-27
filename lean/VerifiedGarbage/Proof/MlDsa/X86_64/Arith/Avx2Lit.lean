@@ -70,6 +70,7 @@ materialize_code Round.Avx512.lowBitsZ
 materialize_code Round.Avx512.normLtZ
 materialize_code Arith.T0.hintT0Avx512 := Arith.T0.hintT0 .avx512
 materialize_code Pack.Avx512.bitUnpackZ
+materialize_code Pack.Avx512.unpackT1Z
 materialize_code Sample.Rej8.rej8Avx2 := Sample.Rej8.rej8 (some false)
 materialize_code Sample.Rej8.rej8Avx512 := Sample.Rej8.rej8 (some true)
 materialize_code Sample.Rej8.rej7Avx2 := Sample.Rej8.rejh (some false) .eight
