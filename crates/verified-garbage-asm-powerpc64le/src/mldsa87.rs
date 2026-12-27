@@ -867,17 +867,17 @@ bl {vg_mldsa87_prepare_signing_key_matrix_core}
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 296 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 344 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15232]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4AACAPQDAjGEUYod9pgIIfAAALPsIAEz7EABs+xgAjPsgAKz7KADM+zAADPgAACM7AABEOwAAZTsAAIY7AACnOwAAzDsAAHk4AASeOAAAvTg="
-bl {vg_mldsa87_prepare_signing_key_matrix_core}
-.base64 "AAR+OAAAmjgAALs4AADcOAAA/Tg="
-bl {vg_mldsa87_sign_prepared_matrix_core}
-.base64 "MAAe6AAAPusIAF7rEAB+6xgAnusgAL7rKADe66YDCHwAAAA40f8h+CAAgTkAAAz4CAAM+DAAITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMS0AQA8NAMIfDQFELw0Bxj8NAkhPDQLKXw0DTG8NA85/DQRAjx0Ewp8dBUSvHQXGvx0GSM8SAAITggAIBO""#,
-        vg_mldsa87_prepare_signing_key_matrix_core = sym super::mldsa87::vg_mldsa87_prepare_signing_key_matrix_core::vg_mldsa87_prepare_signing_key_matrix_core,
-        vg_mldsa87_sign_prepared_matrix_core = sym super::mldsa87::vg_mldsa87_sign_prepared_matrix_core::vg_mldsa87_sign_prepared_matrix_core,
+        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4KACBOQAA7Pt4O/98"
+bl {vg_mldsa87_sign_core}
+.base64 "eBtrfHj7438AAIA4AQCEZADchGB4W399"
+bl {vg_zeroize}
+.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
+        vg_mldsa87_sign_core = sym super::mldsa87::vg_mldsa87_sign_core::vg_mldsa87_sign_core,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -903,10 +903,13 @@ bl {vg_mldsa87_sign_prepared_matrix_core}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_matrix(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 7168]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4"
+        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4KACBOQAA7Pt4O/98"
 bl {vg_mldsa87_sign_prepared_matrix_core}
-.base64 "IAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
+.base64 "eBtrfHj7438AAIA4AACEZADghGB4W399"
+bl {vg_zeroize}
+.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
         vg_mldsa87_sign_prepared_matrix_core = sym super::mldsa87::vg_mldsa87_sign_prepared_matrix_core::vg_mldsa87_sign_prepared_matrix_core,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -932,10 +935,13 @@ bl {vg_mldsa87_sign_prepared_matrix_core}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4"
+        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4KACBOQAA7Pt4U199"
 bl {vg_mldsa87_sign_message_core}
-.base64 "IAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
+.base64 "eBtrfHj7438AAIA4AQCEZADghGB4W399"
+bl {vg_zeroize}
+.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
         vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -962,10 +968,13 @@ bl {vg_mldsa87_sign_message_core}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 7296]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4"
+        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4KACBOQAA7Pt4U199"
 bl {vg_mldsa87_sign_message_prepared_matrix_core}
-.base64 "IAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
+.base64 "eBtrfHj7438AAIA4AACEZADkhGB4W399"
+bl {vg_zeroize}
+.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
         vg_mldsa87_sign_message_prepared_matrix_core = sym super::mldsa87::vg_mldsa87_sign_message_prepared_matrix_core::vg_mldsa87_sign_message_prepared_matrix_core,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -995,10 +1004,13 @@ bcl 20, 31, 2f
 mflr %r8
 addis %r8, %r8, ({VG_MLDSA_ZERO_RND} - 2b)@ha
 addi %r8, %r8, ({VG_MLDSA_ZERO_RND} - 2b)@l
-.base64 "pgMIfKYCCHzR/yH4IAAB+A=="
+.base64 "pgMIfKYCCHzR/yH4IAAB+CgAgTkAAOz7eFNffQ=="
 bl {vg_mldsa87_sign_message_core}
-.base64 "IAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
+.base64 "eBtrfHj7438AAIA4AQCEZADghGB4W399"
+bl {vg_zeroize}
+.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
         vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
     )
 }
@@ -1030,10 +1042,13 @@ bcl 20, 31, 2f
 mflr %r8
 addis %r8, %r8, ({VG_MLDSA_ZERO_RND} - 2b)@ha
 addi %r8, %r8, ({VG_MLDSA_ZERO_RND} - 2b)@l
-.base64 "pgMIfKYCCHzR/yH4IAAB+A=="
+.base64 "pgMIfKYCCHzR/yH4IAAB+CgAgTkAAOz7eFNffQ=="
 bl {vg_mldsa87_sign_message_prepared_matrix_core}
-.base64 "IAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
+.base64 "eBtrfHj7438AAIA4AACEZADkhGB4W399"
+bl {vg_zeroize}
+.base64 "ePvjfygAgTkAAOzrIAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
         vg_mldsa87_sign_message_prepared_matrix_core = sym super::mldsa87::vg_mldsa87_sign_message_prepared_matrix_core::vg_mldsa87_sign_message_prepared_matrix_core,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
     )
 }

@@ -9,6 +9,8 @@ public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Sign.Inst
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Verify.Inst
 public import VerifiedGarbage.Impl.Scrub.PPC64LE
 public import VerifiedGarbage.Impl.CallLr.PPC64LE
+public import VerifiedGarbage.Impl.CallWipe.PPC64LE
+public import VerifiedGarbage.Impl.Zeroize.PPC64LE
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.Spec.MlDsa.Contract
 
@@ -31,6 +33,11 @@ open VG.Impl.Frame.PPC64LE (framed)
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
 open VG.Impl.CallLr.PPC64LE (callLr)
+
+/-- A call of the signing code `body`, as the internal function `name`, then of
+`vg_zeroize` on the `n` bytes of `scratch`, whose address is in `r`. -/
+def wiped (r : Reg) (n : Nat) (name : String) (body : Prog isa) : Prog isa :=
+  Impl.CallWipe.PPC64LE.callWipe r n name body "vg_zeroize" Impl.Zeroize.PPC64LE.zeroize
 
 /-- `Spec.MlDsa.keyGen44Api`'s function, as emitted. -/
 def keyGen44 : Prog isa :=
@@ -55,18 +62,19 @@ def prepareSecret44 : Prog isa :=
 
 /-- `Spec.MlDsa.sign44Api`'s function, as emitted. -/
 def sign44 : Prog isa :=
-  framed (scrubAll 32 48 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (Impl.MlDsa.PPC64LE.Sign.sign44))
+  framed (scrubAll 32 96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+    (wiped .r7 (8 * Spec.MlDsa.scratchWords Spec.MlDsa.mlDsa44) (Spec.MlDsa.sign44Api.name ++ "_core")
+      Impl.MlDsa.PPC64LE.Sign.sign44))
 
 /-- `vg_mldsa44_sign_prepared_matrix`, as emitted. -/
 def signPrepared44 : Prog isa :=
   framed (scrubAll 32 96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (callLr "vg_mldsa44_sign_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix)))
+    (wiped .r7 (8 * Spec.MlDsa.matrixScratchWords Spec.MlDsa.mlDsa44) "vg_mldsa44_sign_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix)))
 
 /-- `Spec.MlDsa.signMessage44Api`'s function, as emitted. -/
 def signMessage44 : Prog isa :=
   framed (scrubAll 32 96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (callLr "vg_mldsa44_sign_message_core"
+    (wiped .r10 (8 * Spec.MlDsa.messageScratchWords Spec.MlDsa.mlDsa44) "vg_mldsa44_sign_message_core"
       (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44)))
 
 /-- `Spec.MlDsa.verify44Api`'s function, as emitted. -/
@@ -107,18 +115,19 @@ def prepareSecret65 : Prog isa :=
 
 /-- `Spec.MlDsa.sign65Api`'s function, as emitted. -/
 def sign65 : Prog isa :=
-  framed (scrubAll 32 48 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (Impl.MlDsa.PPC64LE.Sign.sign65))
+  framed (scrubAll 32 96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+    (wiped .r7 (8 * Spec.MlDsa.scratchWords Spec.MlDsa.mlDsa65) (Spec.MlDsa.sign65Api.name ++ "_core")
+      Impl.MlDsa.PPC64LE.Sign.sign65))
 
 /-- `vg_mldsa65_sign_prepared_matrix`, as emitted. -/
 def signPrepared65 : Prog isa :=
   framed (scrubAll 32 96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (callLr "vg_mldsa65_sign_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix)))
+    (wiped .r7 (8 * Spec.MlDsa.matrixScratchWords Spec.MlDsa.mlDsa65) "vg_mldsa65_sign_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix)))
 
 /-- `Spec.MlDsa.signMessage65Api`'s function, as emitted. -/
 def signMessage65 : Prog isa :=
   framed (scrubAll 32 96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (callLr "vg_mldsa65_sign_message_core"
+    (wiped .r10 (8 * Spec.MlDsa.messageScratchWords Spec.MlDsa.mlDsa65) "vg_mldsa65_sign_message_core"
       (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65)))
 
 /-- `Spec.MlDsa.verify65Api`'s function, as emitted. -/
@@ -159,18 +168,19 @@ def prepareSecret87 : Prog isa :=
 
 /-- `Spec.MlDsa.sign87Api`'s function, as emitted. -/
 def sign87 : Prog isa :=
-  framed (scrubAll 32 48 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (Impl.MlDsa.PPC64LE.Sign.sign87))
+  framed (scrubAll 32 96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+    (wiped .r7 (8 * Spec.MlDsa.scratchWords Spec.MlDsa.mlDsa87) (Spec.MlDsa.sign87Api.name ++ "_core")
+      Impl.MlDsa.PPC64LE.Sign.sign87))
 
 /-- `vg_mldsa87_sign_prepared_matrix`, as emitted. -/
 def signPrepared87 : Prog isa :=
   framed (scrubAll 32 96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (callLr "vg_mldsa87_sign_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix)))
+    (wiped .r7 (8 * Spec.MlDsa.matrixScratchWords Spec.MlDsa.mlDsa87) "vg_mldsa87_sign_prepared_matrix_core" (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix)))
 
 /-- `Spec.MlDsa.signMessage87Api`'s function, as emitted. -/
 def signMessage87 : Prog isa :=
   framed (scrubAll 32 96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (callLr "vg_mldsa87_sign_message_core"
+    (wiped .r10 (8 * Spec.MlDsa.messageScratchWords Spec.MlDsa.mlDsa87) "vg_mldsa87_sign_message_core"
       (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87)))
 
 /-- `Spec.MlDsa.verify87Api`'s function, as emitted. -/
@@ -193,7 +203,8 @@ def preparedSignMessage44 : Prog isa :=
   framed (scrubAll 32 96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (callLr "vg_mldsa44_sign_message_prepared_matrix_core"
+    (wiped .r10 (8 * Spec.MlDsa.matrixMessageScratchWords Spec.MlDsa.mlDsa44)
+      "vg_mldsa44_sign_message_prepared_matrix_core"
       (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core")
         (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix) Spec.MlDsa.mlDsa44 .matrix)))
 
@@ -210,7 +221,8 @@ def preparedSignMessage65 : Prog isa :=
   framed (scrubAll 32 96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (callLr "vg_mldsa65_sign_message_prepared_matrix_core"
+    (wiped .r10 (8 * Spec.MlDsa.matrixMessageScratchWords Spec.MlDsa.mlDsa65)
+      "vg_mldsa65_sign_message_prepared_matrix_core"
       (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core")
         (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix) Spec.MlDsa.mlDsa65 .matrix)))
 
@@ -227,7 +239,8 @@ def preparedSignMessage87 : Prog isa :=
   framed (scrubAll 32 96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (callLr "vg_mldsa87_sign_message_prepared_matrix_core"
+    (wiped .r10 (8 * Spec.MlDsa.matrixMessageScratchWords Spec.MlDsa.mlDsa87)
+      "vg_mldsa87_sign_message_prepared_matrix_core"
       (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core")
         (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix) Spec.MlDsa.mlDsa87 .matrix)))
 
