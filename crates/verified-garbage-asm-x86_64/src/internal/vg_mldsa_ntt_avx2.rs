@@ -12,35 +12,211 @@
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_ntt_avx2() {
     core::arch::naked_asm!(
         r#"lea r9, [rip + {VG_MLDSA_ZETAS_AVX2}]
-.base64 "xEF+bzlIifpBuCAAAADEgX5vPAHEAX5vTAEgxAF+b1wBQMV9cMf1xEF9cNH1xEF9cOP1uQgAAAA="
+vmovdqu ymm15, YMMWORD PTR [r9]
+mov rdx, rdi
+mov r8d, 32
+vmovdqu ymm7, YMMWORD PTR [r9+r8*1]
+vmovdqu ymm9, YMMWORD PTR [r9+r8*1+32]
+vmovdqu ymm11, YMMWORD PTR [r9+r8*1+64]
+vpshufd ymm8, ymm7, 245
+vpshufd ymm10, ymm9, 245
+vpshufd ymm12, ymm11, 245
+mov ecx, 8
 20:
-.base64 "xf5vAsX+b4oAAQAAxf5vqgACAADF/m+yAAMAAMX9cOX1xOJVKNfE4l0o58X9cNL1xONtAtSqxMJVQOjEwm1A18XV+urF/frdxf3+xcX9cOb1xOJNKNfE4l0o58X9cNL1xONtAtSqxMJNQPDEwm1A18XN+vLF9fruxfX+zsX9cOH1xMJ1KNHEwl0o4cX9cNL1xONtAtSqxMJ1QMrEwm1A18X1+srF/frxxf3+wcX9cOX1xMJVKNPEwl0o48X9cNL1xONtAtSqxMJVQOzEwm1A18XV+urF5frNxeX+3cX+fwLF/n+yAAEAAMX+f5oAAgAAxf5/igADAABIg8IgSIPpAQ=="
+vmovdqu ymm0, YMMWORD PTR [rdx]
+vmovdqu ymm1, YMMWORD PTR [rdx+256]
+vmovdqu ymm5, YMMWORD PTR [rdx+512]
+vmovdqu ymm6, YMMWORD PTR [rdx+768]
+vpshufd ymm4, ymm5, 245
+vpmuldq ymm2, ymm5, ymm7
+vpmuldq ymm4, ymm4, ymm7
+vpshufd ymm2, ymm2, 245
+vpblendd ymm2, ymm2, ymm4, 170
+vpmulld ymm5, ymm5, ymm8
+vpmulld ymm2, ymm2, ymm15
+vpsubd ymm5, ymm5, ymm2
+vpsubd ymm3, ymm0, ymm5
+vpaddd ymm0, ymm0, ymm5
+vpshufd ymm4, ymm6, 245
+vpmuldq ymm2, ymm6, ymm7
+vpmuldq ymm4, ymm4, ymm7
+vpshufd ymm2, ymm2, 245
+vpblendd ymm2, ymm2, ymm4, 170
+vpmulld ymm6, ymm6, ymm8
+vpmulld ymm2, ymm2, ymm15
+vpsubd ymm6, ymm6, ymm2
+vpsubd ymm5, ymm1, ymm6
+vpaddd ymm1, ymm1, ymm6
+vpshufd ymm4, ymm1, 245
+vpmuldq ymm2, ymm1, ymm9
+vpmuldq ymm4, ymm4, ymm9
+vpshufd ymm2, ymm2, 245
+vpblendd ymm2, ymm2, ymm4, 170
+vpmulld ymm1, ymm1, ymm10
+vpmulld ymm2, ymm2, ymm15
+vpsubd ymm1, ymm1, ymm2
+vpsubd ymm6, ymm0, ymm1
+vpaddd ymm0, ymm0, ymm1
+vpshufd ymm4, ymm5, 245
+vpmuldq ymm2, ymm5, ymm11
+vpmuldq ymm4, ymm4, ymm11
+vpshufd ymm2, ymm2, 245
+vpblendd ymm2, ymm2, ymm4, 170
+vpmulld ymm5, ymm5, ymm12
+vpmulld ymm2, ymm2, ymm15
+vpsubd ymm5, ymm5, ymm2
+vpsubd ymm1, ymm3, ymm5
+vpaddd ymm3, ymm3, ymm5
+vmovdqu YMMWORD PTR [rdx], ymm0
+vmovdqu YMMWORD PTR [rdx+256], ymm6
+vmovdqu YMMWORD PTR [rdx+512], ymm3
+vmovdqu YMMWORD PTR [rdx+768], ymm1
+add rdx, 32
+sub rcx, 1
 jne 20b
-.base64 "SIn6uAQAAAA="
+mov rdx, rdi
+mov eax, 4
 21:
-.base64 "SYPAYMSBfm88AcQBfm9MASDEAX5vXAFAxX1wx/XEQX1w0fXEQX1w4/W5AgAAAA=="
+add r8, 96
+vmovdqu ymm7, YMMWORD PTR [r9+r8*1]
+vmovdqu ymm9, YMMWORD PTR [r9+r8*1+32]
+vmovdqu ymm11, YMMWORD PTR [r9+r8*1+64]
+vpshufd ymm8, ymm7, 245
+vpshufd ymm10, ymm9, 245
+vpshufd ymm12, ymm11, 245
+mov ecx, 2
 22:
-.base64 "xf5vAsX+b0pAxf5vqoAAAADF/m+ywAAAAMX9cOX1xOJVKNfE4l0o58X9cNL1xONtAtSqxMJVQOjEwm1A18XV+urF/frdxf3+xcX9cOb1xOJNKNfE4l0o58X9cNL1xONtAtSqxMJNQPDEwm1A18XN+vLF9fruxfX+zsX9cOH1xMJ1KNHEwl0o4cX9cNL1xONtAtSqxMJ1QMrEwm1A18X1+srF/frxxf3+wcX9cOX1xMJVKNPEwl0o48X9cNL1xONtAtSqxMJVQOzEwm1A18XV+urF5frNxeX+3cX+fwLF/n9yQMX+f5qAAAAAxf5/isAAAABIg8IgSIPpAQ=="
+vmovdqu ymm0, YMMWORD PTR [rdx]
+vmovdqu ymm1, YMMWORD PTR [rdx+64]
+vmovdqu ymm5, YMMWORD PTR [rdx+128]
+vmovdqu ymm6, YMMWORD PTR [rdx+192]
+vpshufd ymm4, ymm5, 245
+vpmuldq ymm2, ymm5, ymm7
+vpmuldq ymm4, ymm4, ymm7
+vpshufd ymm2, ymm2, 245
+vpblendd ymm2, ymm2, ymm4, 170
+vpmulld ymm5, ymm5, ymm8
+vpmulld ymm2, ymm2, ymm15
+vpsubd ymm5, ymm5, ymm2
+vpsubd ymm3, ymm0, ymm5
+vpaddd ymm0, ymm0, ymm5
+vpshufd ymm4, ymm6, 245
+vpmuldq ymm2, ymm6, ymm7
+vpmuldq ymm4, ymm4, ymm7
+vpshufd ymm2, ymm2, 245
+vpblendd ymm2, ymm2, ymm4, 170
+vpmulld ymm6, ymm6, ymm8
+vpmulld ymm2, ymm2, ymm15
+vpsubd ymm6, ymm6, ymm2
+vpsubd ymm5, ymm1, ymm6
+vpaddd ymm1, ymm1, ymm6
+vpshufd ymm4, ymm1, 245
+vpmuldq ymm2, ymm1, ymm9
+vpmuldq ymm4, ymm4, ymm9
+vpshufd ymm2, ymm2, 245
+vpblendd ymm2, ymm2, ymm4, 170
+vpmulld ymm1, ymm1, ymm10
+vpmulld ymm2, ymm2, ymm15
+vpsubd ymm1, ymm1, ymm2
+vpsubd ymm6, ymm0, ymm1
+vpaddd ymm0, ymm0, ymm1
+vpshufd ymm4, ymm5, 245
+vpmuldq ymm2, ymm5, ymm11
+vpmuldq ymm4, ymm4, ymm11
+vpshufd ymm2, ymm2, 245
+vpblendd ymm2, ymm2, ymm4, 170
+vpmulld ymm5, ymm5, ymm12
+vpmulld ymm2, ymm2, ymm15
+vpsubd ymm5, ymm5, ymm2
+vpsubd ymm1, ymm3, ymm5
+vpaddd ymm3, ymm3, ymm5
+vmovdqu YMMWORD PTR [rdx], ymm0
+vmovdqu YMMWORD PTR [rdx+64], ymm6
+vmovdqu YMMWORD PTR [rdx+128], ymm3
+vmovdqu YMMWORD PTR [rdx+192], ymm1
+add rdx, 32
+sub rcx, 1
 jne 22b
-.base64 "SIHCwAAAAEiD6AE="
+add rdx, 192
+sub rax, 1
 jne 21b
-.base64 "SIn6SYPAYLkQAAAA"
+mov rdx, rdi
+mov r8d, 512
+mov r10d, 2048
+mov ecx, 16
 23:
-.base64 "xf5vAsX+b0ogxAF+byQBxEF9cOz1xf1w4fXEwnUo1MTCXSjkxf1w0vXE420C1KrEwnVAzcTCbUDXxfX6ysX9+tnF/f7Bxf5/AsX+f1ogSIPCQEmDwCBIg+kB"
+vmovdqu ymm0, YMMWORD PTR [rdx]
+vmovdqu ymm1, YMMWORD PTR [rdx+32]
+vmovdqu ymm12, YMMWORD PTR [r9+r8*1]
+vpshufd ymm13, ymm12, 245
+vpshufd ymm4, ymm1, 245
+vpmuldq ymm2, ymm1, ymm12
+vpmuldq ymm4, ymm4, ymm12
+vpshufd ymm2, ymm2, 245
+vpblendd ymm2, ymm2, ymm4, 170
+vpmulld ymm1, ymm1, ymm13
+vpmulld ymm2, ymm2, ymm15
+vpsubd ymm1, ymm1, ymm2
+vpsubd ymm3, ymm0, ymm1
+vpaddd ymm0, ymm0, ymm1
+vperm2i128 ymm5, ymm0, ymm3, 32
+vperm2i128 ymm1, ymm0, ymm3, 49
+vmovdqu ymm12, YMMWORD PTR [r9+r8*1+512]
+vpshufd ymm13, ymm12, 245
+vpshufd ymm4, ymm1, 245
+vpmuldq ymm2, ymm1, ymm12
+vpmuldq ymm4, ymm4, ymm12
+vpshufd ymm2, ymm2, 245
+vpblendd ymm2, ymm2, ymm4, 170
+vpmulld ymm1, ymm1, ymm13
+vpmulld ymm2, ymm2, ymm15
+vpsubd ymm1, ymm1, ymm2
+vpsubd ymm3, ymm5, ymm1
+vpaddd ymm5, ymm5, ymm1
+vpunpcklqdq ymm0, ymm5, ymm3
+vpunpckhqdq ymm1, ymm5, ymm3
+vmovdqu ymm12, YMMWORD PTR [r9+r8*1+1024]
+vpshufd ymm13, ymm12, 245
+vpshufd ymm4, ymm1, 245
+vpmuldq ymm2, ymm1, ymm12
+vpmuldq ymm4, ymm4, ymm12
+vpshufd ymm2, ymm2, 245
+vpblendd ymm2, ymm2, ymm4, 170
+vpmulld ymm1, ymm1, ymm13
+vpmulld ymm2, ymm2, ymm15
+vpsubd ymm1, ymm1, ymm2
+vpsubd ymm3, ymm0, ymm1
+vpaddd ymm0, ymm0, ymm1
+vpslldq ymm2, ymm3, 4
+vpsrldq ymm4, ymm0, 4
+vpblendd ymm5, ymm0, ymm2, 170
+vpblendd ymm1, ymm4, ymm3, 170
+vmovdqu ymm13, YMMWORD PTR [r9+r10*1]
+vmovdqu ymm12, YMMWORD PTR [r9+r10*1+32]
+vpshufd ymm14, ymm12, 245
+vpshufd ymm4, ymm1, 245
+vpmuldq ymm2, ymm1, ymm12
+vpmuldq ymm4, ymm4, ymm14
+vpshufd ymm2, ymm2, 245
+vpblendd ymm2, ymm2, ymm4, 170
+vpmulld ymm1, ymm1, ymm13
+vpmulld ymm2, ymm2, ymm15
+vpsubd ymm1, ymm1, ymm2
+vpsubd ymm3, ymm5, ymm1
+vpaddd ymm5, ymm5, ymm1
+vpunpckldq ymm0, ymm5, ymm3
+vpunpckhdq ymm6, ymm5, ymm3
+vperm2i128 ymm5, ymm0, ymm6, 32
+vperm2i128 ymm1, ymm0, ymm6, 49
+vmovdqu YMMWORD PTR [rdx], ymm5
+vmovdqu YMMWORD PTR [rdx+32], ymm1
+add rdx, 64
+add r8, 32
+add r10, 64
+sub rcx, 1
 jne 23b
-.base64 "SIn6uRAAAAA="
-24:
-.base64 "xf5vKsX+b3IgxONVRsYgxONVRs4xxAF+byQBxEF9cOz1xf1w4fXEwnUo1MTCXSjkxf1w0vXE420C1KrEwnVAzcTCbUDXxfX6ysX9+tnF/f7Bxf5/AsX+f1ogSIPCQEmDwCBIg+kB"
-jne 24b
-.base64 "SIn6uRAAAAA="
-25:
-.base64 "xf5vKsX+b3IgxdVsxsXVbc7EAX5vJAHEQX1w7PXF/XDh9cTCdSjUxMJdKOTF/XDS9cTjbQLUqsTCdUDNxMJtQNfF9frKxf362cX9/sHF/n8Cxf5/WiBIg8JASYPAIEiD6QE="
-jne 25b
-.base64 "SIn6uRAAAAA="
-26:
-.base64 "xf5vKsX+b3Igxe1z/gTF3XPdBMTjVQLCqsTjXQLOqsQBfm8sAcQBfm9kASDEQX1w9PXF/XDh9cTCdSjUxMJdKObF/XDS9cTjbQLUqsTCdUDNxMJtQNfF9frKxf362cX9/sHF/WLrxf1q88TjVUbGIMTjVUbOMcX+fwLF/n9KIEiDwkBJg8BASIPpAQ=="
-jne 26b
-.base64 "xfh3ww=="
+vzeroupper
+ret
 .p2align 6"#,
         VG_MLDSA_ZETAS_AVX2 = sym crate::consts::VG_MLDSA_ZETAS_AVX2,
     )

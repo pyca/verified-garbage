@@ -9,7 +9,7 @@ cd /tmp/abx
 cargo build --release 2>&1 | tail -20
 grep -m1 'model name' /proc/cpuinfo | sed 's/^/CMP /'
 target/release/eq | sed 's/^/CMP eq /'
-for f in ""; do
+for f in "avx,avx2,bmi1,bmi2,adx"; do
   if [ -n "$f" ]; then export VG_CPU_FEATURES=$f; echo "CMP $f"; target/release/eq | sed 's/^/CMP eq /'; fi
-  for i in 1 2 3 4 5 6 7 8 9 10; do SECS=1 target/release/ab dsa44-verify dsa65-verify dsa87-verify; done
+  for i in 1 2 3 4 5 6 7 8 9 10; do SECS=1 target/release/ab dsa44-verify dsa65-verify dsa87-verify dsa44-sign dsa65-sign dsa87-sign dsa44-keygen dsa65-keygen dsa87-keygen; done
 done
