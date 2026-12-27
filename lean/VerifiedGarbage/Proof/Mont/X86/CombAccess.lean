@@ -312,7 +312,7 @@ private theorem count_one {x : BitVec 32} {N i : Nat} (h : x.toNat = N-i) (hi : 
 source and destination must be separate. -/
 theorem copyLoop_ok {s : State} {W : Addr} {size x y sd dd N : Nat} {src dst : Reg}
     (hw : Ws s W size) (hN : 0 < N)
-    (hs : src ∈ [.ecx, .ebp]) (hd : dst ∈ [.ecx, .ebp])
+    (hs : src ∈ [.ecx, .edx]) (hd : dst ∈ [.ecx, .edx])
     (hx : x+sd+4*N ≤ size) (hy : y+dd+4*N ≤ size)
     (sep : x+sd+4*N ≤ y+dd ∨ y+dd+4*N ≤ x+sd)
     (ps : PtrAt s W src x) (pd : PtrAt s W dst y)
@@ -320,11 +320,11 @@ theorem copyLoop_ok {s : State} {W : Addr} {size x y sd dd N : Nat} {src dst : R
     WP isa (VG.Impl.Mont.X86.Comb.copyLoop (at_ src sd) (at_ dst dd)) s fun t =>
       Outside W (y+dd) (4*N) s.mem t.mem ∧
       val32 t.mem W (y+dd) N = val32 s.mem W (x+sd) N ∧
-      Keeps [.eax, .ebx, .ecx, .ebp] s t := by
+      Keeps [.eax, .ebx, .ecx, .edx] s t := by
   have nw := hw.nowrap
   unfold VG.Impl.Mont.X86.Comb.copyLoop
   refine WP.mono (countLoop hN (fun i t =>
-      Keeps [.eax, .ebx, .ecx, .ebp] s t ∧ PtrAt t W src (x+4*i) ∧ PtrAt t W dst (y+4*i) ∧
+      Keeps [.eax, .ebx, .ecx, .edx] s t ∧ PtrAt t W src (x+4*i) ∧ PtrAt t W dst (y+4*i) ∧
       (t.gpr .ebx).toNat = N-i ∧ Outside W (y+dd) (4*i) s.mem t.mem ∧
       val32 t.mem W (y+dd) i = val32 s.mem W (x+sd) i) ?_
     ⟨Keeps.refl _ _, by simpa using ps, by simpa using pd, by simpa using count,
@@ -343,7 +343,7 @@ theorem copyLoop_ok {s : State} {W : Addr} {size x y sd dd N : Nat} {src dst : R
   have C' : v₂.gpr .ebx = t.gpr .ebx := by
     rw [B.other _ (by decide), A.other _ (by decide), M.gpr, U.other _ (by decide)]
   obtain ⟨newCount, zero⟩ := count_one C hi
-  have pointers : ∀ r ∈ [.ecx, .ebp], v₃.gpr r = t.gpr r + 4 := by
+  have pointers : ∀ r ∈ [.ecx, .edx], v₃.gpr r = t.gpr r + 4 := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -372,7 +372,7 @@ theorem copyLoop_ok {s : State} {W : Addr} {size x y sd dd N : Nat} {src dst : R
 theorem copySetup_ok {s : State} {W : Addr} {size n tab : Nat} {index : Src} {v : BitVec 32}
     {dd : Nat} (hs : Scr s W size dd) (hn : 8*n < 2^32) (hv : readSrc s index = some v) :
     WP isa (VG.Impl.Mont.X86.Comb.copySetup n tab index) s fun t =>
-      t.mem = s.mem ∧ PtrAt t W .ecx (tab+8*n*v.toNat) ∧ PtrAt t W .ebp 0 ∧
+      t.mem = s.mem ∧ PtrAt t W .ecx (tab+8*n*v.toNat) ∧ PtrAt t W .edx 0 ∧
       (t.gpr .ebx).toNat = 2*n ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
   unfold VG.Impl.Mont.X86.Comb.copySetup
   refine wp_movS hv fun s₁ U₁ _ => wp_movS rfl fun s₂ U₂ _ => wp_mul fun s₃ U₃ => ?_

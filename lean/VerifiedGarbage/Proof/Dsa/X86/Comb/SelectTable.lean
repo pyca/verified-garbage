@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Mont.X86.Loop
 import Init.Data.BitVec.Basic
 import VerifiedGarbage.Proof.Mont.X86.ArgFar
+import VerifiedGarbage.Proof.Mont.X86.Step
 
 /-! ### `Mont.X86.CombScan`, which only this module used -/
 
@@ -220,38 +221,39 @@ returns the selected word, and advances the public pointer and loop flag. -/
 theorem combScanStep_ok {s : State} {base : Addr} {size n tab dst mask index i : Nat}
     (hs : Scr s base size) (L : CombScanLay n tab dst mask size)
     (hi : i < 2*n) (hx : index < 32)
-    (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4*i))
+    (hp : s.gpr .edx = s.gpr .edi + BitVec.ofNat 32 (4*i))
     (hm : ∀ j < 32, s.mem.readW (off base (mask+4*j)) 32 =
       if index = j then BitVec.allOnes 32 else 0) :
     WP isa (.block (VG.Impl.Mont.X86.Comb.scanStep n tab dst 32 (fun j => sc (mask+4*j)))) s fun t =>
       Outside base (dst+4*i) 4 s.mem t.mem ∧
       t.mem.readW (off base (dst+4*i)) 32 = s.mem.readW (off base (entry n tab index+4*i)) 32 ∧
-      t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4*(i+1)) ∧
-      t.zf = some (decide (i+1 = 2*n)) ∧ Keeps [.eax, .ebx, .ebp] s t := by
+      t.gpr .edx = t.gpr .edi + BitVec.ofNat 32 (4*(i+1)) ∧
+      t.zf = some (decide (i+1 = 2*n)) ∧ Keeps [.eax, .ebx, .edx] s t := by
   have out := L.output
   have masks := L.masks
   have nw := hs.nowrap
   have width : 4*(2*n) < 2^32 := by have := hs.size_lt; omega_using [out, this]
   unfold VG.Impl.Mont.X86.Comb.scanStep
   refine WP.block_append (WP.mono (maskedLookup_ok
-    (fun j => at_ .ebp (entry n tab j)) (fun j => sc (mask+4*j))
+    (fun j => at_ .edx (entry n tab j)) (fun j => sc (mask+4*j))
     (fun j => s.mem.readW (off base (entry n tab j+4*i)) 32) hx
-    (fun j hj => readSrc_at' hs hp (by have := L.entry hj; have := L.table; omega_arith))
+    (fun j hj => (readSrc_atR hs hp (by have := L.entry hj; have := L.table; omega_arith)).trans
+      (by rw [Nat.add_comm (4*i)]))
     (fun j hj => (readSrc_sc hs (d := mask+4*j) (by omega_using [masks, hj])).trans (congrArg some (hm j hj)))
     (by intros; exact of_decide_eq_true rfl) (by intros; exact of_decide_eq_true rfl)) fun u ⟨M, V, K⟩ => ?_)
   have hu := hs.of_keeps K (by decide)
-  have pu : u.gpr .ebp = u.gpr .edi + BitVec.ofNat 32 (4*i) := by
-    rw [K.1 .ebp (by decide), K.1 .edi (by decide), hp]
-  refine wp_storeS (hu.ea_at' pu (d := dst) (by omega_using [hi, out]))
+  have pu : u.gpr .edx = u.gpr .edi + BitVec.ofNat 32 (4*i) := by
+    rw [K.1 .edx (by decide), K.1 .edi (by decide), hp]
+  refine wp_storeS ((hu.ea_atR pu (d := dst) (by omega_using [hi, out])).trans (by rw [Nat.add_comm (4*i)]))
     (hu.write (d := dst+4*i) (n := 4) (by omega_using [hi, out])) fun v W => ?_
   refine wp_addS rfl fun v₁ U₁ _ => ?_
   refine wp_movS rfl fun v₂ U₂ _ => ?_
   refine wp_addS rfl fun v₃ U₃ _ => ?_
   refine wp_cmpS rfl fun t F Z => WP.block_nil ?_
-  have Kt : Keeps [.eax, .ebx, .ebp] s t :=
+  have Kt : Keeps [.eax, .ebx, .edx] s t :=
     (((((K.mono (by decide)).trans (W.keeps _)).widen U₁.keeps).widen U₂.keeps).widen U₃.keeps).trans (F.keeps _)
   have Mt : t.mem = v.mem := by rw [F.mem, U₃.mem, U₂.mem, U₁.mem]
-  have pt : v₃.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4*i) + 4 := by
+  have pt : v₃.gpr .edx = s.gpr .edi + BitVec.ofNat 32 (4*i) + 4 := by
     rw [U₃.other _ (by decide), U₂.other _ (by decide), U₁.gpr, W.gpr, pu, K.1 .edi (by decide)]
     rfl
   have atEnd : v₃.gpr .eax = s.gpr .edi + BitVec.ofNat 32 (8*n) := by
@@ -272,7 +274,7 @@ theorem combScan_ok {s : State} {base : Addr} {size n tab dst mask index : Nat}
     WP isa (VG.Impl.Mont.X86.Comb.scan n tab dst 32 (fun j => sc (mask+4*j))) s fun t =>
       Outside base dst (8*n) s.mem t.mem ∧
       wordsVal t.mem base dst n = wordsVal s.mem base (entry n tab index) n ∧
-      Keeps [.eax, .ebx, .ebp] s t := by
+      Keeps [.eax, .ebx, .edx] s t := by
   have output := L.output
   have table := L.table
   have masks := L.masks
@@ -283,8 +285,8 @@ theorem combScan_ok {s : State} {base : Addr} {size n tab dst mask index : Nat}
   let I (i : Nat) (t : State) : Prop :=
     Outside base dst (4*i) s.mem t.mem ∧
     val32 t.mem base dst i = val32 s.mem base (entry n tab index) i ∧
-    Keeps [.eax, .ebx, .ebp] s t ∧
-    t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4*i)
+    Keeps [.eax, .ebx, .edx] s t ∧
+    t.gpr .edx = t.gpr .edi + BitVec.ofNat 32 (4*i)
   unfold VG.Impl.Mont.X86.Comb.scan
   refine WP.seq (wp_movS rfl fun u U _ => WP.block_nil ?_)
   have init : I 0 u := by
@@ -332,7 +334,7 @@ theorem wordSelectBody_ok {s : State} {base : Addr} {size n tab dst mask : Nat}
     WP isa (VG.Impl.Mont.X86.Comb.wordSelectBody n tab dst 32 (fun j => sc (mask+4*j))) s fun t =>
       Outs base [(mask, 128), (dst, 8*n)] s.mem t.mem ∧
       wordsVal t.mem base dst n = wordsVal s.mem base (entry n tab (w32 s.mem base 4)) n ∧
-      Keeps [.eax, .ebx, .ecx, .ebp] s t := by
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
   unfold VG.Impl.Mont.X86.Comb.wordSelectBody
   refine WP.seq (WP.mono (combMasks_ok hs hmask hw 32 (by decide) L.masks) fun u ⟨O, V, K⟩ => ?_)
   refine WP.mono (combScan_ok (hs.of_keeps K (by decide)) L hw V) fun t ⟨O', V', K'⟩ => ?_
@@ -376,7 +378,7 @@ theorem private_select_ok {s : State} {base : Addr} {n e : Nat}
       Outs base [(slot n 1, 128), (slot n 7, 8*n)] s.mem t.mem ∧
       wordsVal t.mem base (slot n 7) n =
         wordsVal s.mem base (entry n (context n+16*n) (w32 s.mem base 4)) n ∧
-      Keeps [.eax, .ebx, .ecx, .ebp] s t := by
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
   obtain ⟨L, header, sep⟩ := scan_layout h
   exact wordSelectBody_ok hs L header hw (.inl sep)
 
@@ -402,7 +404,7 @@ theorem private_select_context {s : State} {base : Addr} {n e m : Nat}
       Outs base [(slot n 1, 128), (slot n 7, 8*n)] s.mem t.mem ∧
       wordsVal t.mem base (slot n 7) n =
         wordsVal s.mem base (entry n (context n+16*n) (w32 s.mem base 4)) n ∧
-      Keeps [.eax, .ebx, .ecx, .ebp] s t := by
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
   refine WP.mono (private_select_ok h C.scr hw) fun t ⟨O, V, K⟩ => ⟨?_, O, V, K⟩
   apply C.outs_keep K (by decide) (by decide) O
   · intro r hr

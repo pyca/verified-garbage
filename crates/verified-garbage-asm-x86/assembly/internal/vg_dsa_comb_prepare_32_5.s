@@ -343,13 +343,13 @@ vg_dsa_comb_prepare_32_5:
 	add eax, edi
 	add eax, 16896
 	mov ecx, eax
-	mov ebp, edi
+	mov edx, edi
 	mov ebx, 64
 221:
-	mov eax, DWORD PTR [ebp+2664]
+	mov eax, DWORD PTR [edx+2664]
 	mov DWORD PTR [ecx], eax
 	add ecx, 4
-	add ebp, 4
+	add edx, 4
 	sub ebx, 1
 	jne 221b
 	cmp esi, 16
@@ -369,13 +369,13 @@ vg_dsa_comb_prepare_32_5:
 	add eax, edi
 	add eax, 16896
 	mov ecx, eax
-	mov ebp, edi
+	mov edx, edi
 	mov ebx, 64
 223:
 	mov eax, DWORD PTR [ecx]
-	mov DWORD PTR [ebp+3184], eax
+	mov DWORD PTR [edx+3184], eax
 	add ecx, 4
-	add ebp, 4
+	add edx, 4
 	sub ebx, 1
 	jne 223b
 	mov eax, DWORD PTR [edi+28]
@@ -386,13 +386,13 @@ vg_dsa_comb_prepare_32_5:
 	add eax, edi
 	add eax, 16896
 	mov ecx, eax
-	mov ebp, edi
+	mov edx, edi
 	mov ebx, 64
 224:
 	mov eax, DWORD PTR [ecx]
-	mov DWORD PTR [ebp+2664], eax
+	mov DWORD PTR [edx+2664], eax
 	add ecx, 4
-	add ebp, 4
+	add edx, 4
 	sub ebx, 1
 	jne 224b
 	lea esp, [esp-36]
@@ -422,13 +422,13 @@ vg_dsa_comb_prepare_32_5:
 	add eax, edi
 	add eax, 16896
 	mov ecx, eax
-	mov ebp, edi
+	mov edx, edi
 	mov ebx, 64
 225:
-	mov eax, DWORD PTR [ebp+3704]
+	mov eax, DWORD PTR [edx+3704]
 	mov DWORD PTR [ecx], eax
 	add ecx, 4
-	add ebp, 4
+	add edx, 4
 	sub ebx, 1
 	jne 225b
 	add esi, 1
@@ -521,13 +521,13 @@ vg_dsa_comb_prepare_32_5:
 	add eax, edi
 	add eax, 16896
 	mov ecx, eax
-	mov ebp, edi
+	mov edx, edi
 	mov ebx, 64
 229:
 	mov eax, DWORD PTR [ecx]
-	mov DWORD PTR [ebp+3704], eax
+	mov DWORD PTR [edx+3704], eax
 	add ecx, 4
-	add ebp, 4
+	add edx, 4
 	sub ebx, 1
 	jne 229b
 	lea esp, [esp-36]

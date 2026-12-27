@@ -19,17 +19,17 @@ def imm (n : Nat) : Src := .imm (BitVec.ofNat 32 n)
 /-- Copy one word per iteration between the two public pointers. -/
 def copyLoop (src dst : MemOp) : Prog isa :=
   .loop (.block [.mov .eax (.mem src), .store dst .eax,
-    .alu .add .ecx (imm 4), .alu .add .ebp (imm 4), .alu .sub .ebx (imm 1)]) .ne
+    .alu .add .ecx (imm 4), .alu .add .edx (imm 4), .alu .sub .ebx (imm 1)]) .ne
 
 /-- Public entry pointer and shared copy-loop counters. -/
 def copySetup (n tab : Nat) (index : Src) : Prog isa :=
   .block [.mov .eax index, .mov .edx (imm (8*n)), .mul .edx,
     .alu .add .eax (.reg .edi), .alu .add .eax (imm tab),
-    .mov .ecx (.reg .eax), .mov .ebp (.reg .edi), .mov .ebx (imm (2*n))]
+    .mov .ecx (.reg .eax), .mov .edx (.reg .edi), .mov .ebx (imm (2*n))]
 
 /-- Direct table selection is used only for public exponents. -/
 def publicSelect (n tab dst : Nat) : Prog isa :=
-  .seq (copySetup n tab (.mem (sc windowOffset))) (copyLoop (at_ .ecx 0) (at_ .ebp dst))
+  .seq (copySetup n tab (.mem (sc windowOffset))) (copyLoop (at_ .ecx 0) (at_ .edx dst))
 
 /-- Accumulate one fixed-address table word under its equality mask. -/
 def maskedWord (table mask : MemOp) : List Instr :=
@@ -38,12 +38,12 @@ def maskedWord (table mask : MemOp) : List Instr :=
 /-- One output word of the fixed-address scan, followed by its loop counter. -/
 def scanStep (n tab dst entries : Nat) (mask : Nat → MemOp) : List Instr :=
   [.mov .ebx (imm 0)] ++ (List.range entries).flatMap (fun j =>
-    maskedWord (at_ .ebp (entry n tab j)) (mask j)) ++ [
-    .store (at_ .ebp dst) .ebx, .alu .add .ebp (imm 4),
-    .mov .eax (.reg .edi), .alu .add .eax (imm (8*n)), .alu .cmp .ebp (.reg .eax)]
+    maskedWord (at_ .edx (entry n tab j)) (mask j)) ++ [
+    .store (at_ .edx dst) .ebx, .alu .add .edx (imm 4),
+    .mov .eax (.reg .edi), .alu .add .eax (imm (8*n)), .alu .cmp .edx (.reg .eax)]
 
 def scan (n tab dst entries : Nat) (mask : Nat → MemOp) : Prog isa :=
-  .seq (.block [.mov .ebp (.reg .edi)])
+  .seq (.block [.mov .edx (.reg .edi)])
     (.loop (.block (scanStep n tab dst entries mask)) .ne)
 
 /-- Fixed-address masked table scan, accumulating each output word in a
@@ -58,7 +58,7 @@ def wordSelect (n tab dst : Nat) : Prog isa :=
   wordSelectBody n tab dst 32 (fun j => sc (slot n 1+4*j))
 
 def copyToComb (n tab src : Nat) : Prog isa :=
-  .seq (copySetup n tab (.reg .esi)) (copyLoop (at_ .ebp src) (at_ .ecx 0))
+  .seq (copySetup n tab (.reg .esi)) (copyLoop (at_ .edx src) (at_ .ecx 0))
 
 /-- One in slot 7; `R mod m` in slot 6, one in Montgomery form; the base in
 slot 5 encoded, from `R² mod m` in slot 4. -/

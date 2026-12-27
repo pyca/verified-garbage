@@ -30,7 +30,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic
 open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
 
  def loadedIndex : VG.X86.Taint.T := { regs := .ofList [.edi,.eax], flags := false }
- def copyPointers : VG.X86.Taint.T := { regs := .ofList [.edi,.ecx,.ebp,.ebx], flags := false }
+ def copyPointers : VG.X86.Taint.T := { regs := .ofList [.edi,.ecx,.edx,.ebx], flags := false }
 
 def WordPair (base : Addr) (size : Nat) (s t : State) : Prop :=
   Scr s base size ∧ Scr t base size ∧ w32 s.mem base 4=w32 t.mem base 4
@@ -47,7 +47,7 @@ theorem loadIndex_relCT (base : Addr) (size : Nat) (hz : 8≤size) :
 def copyAfterRead (n tab : Nat) : List Instr :=
   [.mov .edx (VG.Impl.Mont.X86.Comb.imm (8*n)), .mul .edx,
     .alu .add .eax (.reg .edi), .alu .add .eax (VG.Impl.Mont.X86.Comb.imm tab),
-    .mov .ecx (.reg .eax), .mov .ebp (.reg .edi), .mov .ebx (VG.Impl.Mont.X86.Comb.imm (2*n))]
+    .mov .ecx (.reg .eax), .mov .edx (.reg .edi), .mov .ebx (VG.Impl.Mont.X86.Comb.imm (2*n))]
 
 theorem copyAfterRead_relCT (n tab : Nat) :
     RelCT isa (VG.X86.Taint.Agree loadedIndex) (.block (copyAfterRead n tab)) (VG.X86.Taint.Agree copyPointers) := by
@@ -56,10 +56,10 @@ theorem copyAfterRead_relCT (n tab : Nat) :
 
 theorem copyLoop_relCT (dst : Nat) :
     RelCT isa (VG.X86.Taint.Agree copyPointers)
-      (VG.Impl.Mont.X86.Comb.copyLoop (at_ .ecx 0) (at_ .ebp dst))
+      (VG.Impl.Mont.X86.Comb.copyLoop (at_ .ecx 0) (at_ .edx dst))
       (VG.X86.Taint.Agree (workspaceTaint false)) := by
-  exact erased_relCT _ (VG.Impl.Mont.X86.Comb.copyLoop (at_ .ecx 0) (at_ .ebp 0))
-    (VG.Taint.hintOf taint copyPointers (VG.Impl.Mont.X86.Comb.copyLoop (at_ .ecx 0) (at_ .ebp 0)))
+  exact erased_relCT _ (VG.Impl.Mont.X86.Comb.copyLoop (at_ .ecx 0) (at_ .edx 0))
+    (VG.Taint.hintOf taint copyPointers (VG.Impl.Mont.X86.Comb.copyLoop (at_ .ecx 0) (at_ .edx 0)))
     (by kernel_rfl) (by kernel_rfl) (by decide) (by taint_decide)
 
 theorem publicSelect_relCT (base : Addr) (size n tab dst : Nat) (hz : 8≤size) :
@@ -68,7 +68,7 @@ theorem publicSelect_relCT (base : Addr) (size n tab dst : Nat) (hz : 8≤size) 
   unfold VG.Impl.Mont.X86.Comb.publicSelect VG.Impl.Mont.X86.Comb.copySetup
   change RelCT isa (WordPair base size)
     (.seq (.block ([.mov .eax (.mem (sc 4))] ++ copyAfterRead n tab))
-      (VG.Impl.Mont.X86.Comb.copyLoop (at_ .ecx 0) (at_ .ebp dst))) _
+      (VG.Impl.Mont.X86.Comb.copyLoop (at_ .ecx 0) (at_ .edx dst))) _
   exact RelCT.seq (RelCT.block_append (RelCT.seq (loadIndex_relCT base size hz) (copyAfterRead_relCT n tab)))
     (copyLoop_relCT dst)
 
