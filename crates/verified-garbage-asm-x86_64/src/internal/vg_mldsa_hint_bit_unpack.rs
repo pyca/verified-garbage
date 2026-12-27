@@ -11,67 +11,94 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_hint_bit_unpack() {
     core::arch::naked_asm!(
-        r#".base64 "idK4AAAAAEmJyU2JwknB6gRmD+/A"
+        r#"mov edx, edx
+mov eax, 0
+mov r9, rcx
+mov r10, r8
+shr r10, 4
+vpxor xmm0, xmm0, xmm0
 20:
-.base64 "80EPfwHzQQ9/QRDzQQ9/QSDzQQ9/QTBJg8FASYPqAQ=="
+vmovdqu YMMWORD PTR [r9+0], ymm0
+vmovdqu YMMWORD PTR [r9+32], ymm0
+add r9, 64
+sub r10, 1
 jne 20b
-.base64 "SYn5SQHRSYnySSnS"
+vzeroupper
+mov r9, rdi
+add r9, rdx
+mov r10, rsi
+sub r10, rdx
 21:
-.base64 "SDnC"
+cmp rdx, rax
 jae 22f
 jmp 23f
 22:
-.base64 "RQ+2GUk5ww=="
+movzx r11d, BYTE PTR [r9]
+cmp r11, rax
 jb 24f
-.base64 "TDna"
+cmp rdx, r11
 jb 26f
-.base64 "TDnY"
+cmp rax, r11
 jb 28f
 jmp 29f
 28:
-.base64 "D7Y0B0G4AQAAAESJBLFIg8ABTDnY"
+movzx esi, BYTE PTR [rdi+rax*1]
+mov r8d, 1
+mov DWORD PTR [rcx+rsi*4], r8d
+add rax, 1
+cmp rax, r11
 jb 210f
 jmp 211f
 210:
 212:
-.base64 "RA+2RAf/D7Y0B0k58A=="
+movzx r8d, BYTE PTR [rdi+rax*1-1]
+movzx esi, BYTE PTR [rdi+rax*1]
+cmp r8, rsi
 jb 213f
-.base64 "uAABAAA="
+mov eax, 256
 jmp 214f
 213:
-.base64 "QbgBAAAARIkEsUiDwAE="
+mov r8d, 1
+mov DWORD PTR [rcx+rsi*4], r8d
+add rax, 1
 214:
-.base64 "TDnY"
+cmp rax, r11
 jb 212b
 211:
 29:
 jmp 27f
 26:
-.base64 "uAABAAA="
+mov eax, 256
 27:
 jmp 25f
 24:
-.base64 "uAABAAA="
+mov eax, 256
 25:
 23:
-.base64 "SYPBAUiBwQAEAABJg+oB"
+add r9, 1
+add rcx, 1024
+sub r10, 1
 jne 21b
-.base64 "SDnQ"
+cmp rax, rdx
 jb 215f
 jmp 216f
 215:
 217:
-.base64 "RA+2BAdBg/gA"
+movzx r8d, BYTE PTR [rdi+rax*1]
+cmp r8d, 0
 jne 218f
-.base64 "SIPAAQ=="
+add rax, 1
 jmp 219f
 218:
-.base64 "uAABAAA="
+mov eax, 256
 219:
-.base64 "SDnQ"
+cmp rax, rdx
 jb 217b
 216:
-.base64 "SDnCuAEAAACD2ADD"
+cmp rdx, rax
+mov eax, 1
+sbb eax, 0
+ret
 .p2align 6"#,
     )
 }
