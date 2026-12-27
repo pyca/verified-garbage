@@ -700,43 +700,43 @@ vg_x448:
 	mov DWORD PTR [edi+192], eax
 	mov DWORD PTR [edi+576], eax
 	mov esi, DWORD PTR [esp+8]
-	mov ebp, edi
+	mov ebx, edi
 	mov ecx, 56
 20:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
 	and edx, 1
-	mov BYTE PTR [ebp+3072], dl
+	mov BYTE PTR [ebx+3072], dl
 	mov edx, eax
 	shr edx, 1
 	and edx, 1
-	mov BYTE PTR [ebp+3073], dl
+	mov BYTE PTR [ebx+3073], dl
 	mov edx, eax
 	shr edx, 2
 	and edx, 1
-	mov BYTE PTR [ebp+3074], dl
+	mov BYTE PTR [ebx+3074], dl
 	mov edx, eax
 	shr edx, 3
 	and edx, 1
-	mov BYTE PTR [ebp+3075], dl
+	mov BYTE PTR [ebx+3075], dl
 	mov edx, eax
 	shr edx, 4
 	and edx, 1
-	mov BYTE PTR [ebp+3076], dl
+	mov BYTE PTR [ebx+3076], dl
 	mov edx, eax
 	shr edx, 5
 	and edx, 1
-	mov BYTE PTR [ebp+3077], dl
+	mov BYTE PTR [ebx+3077], dl
 	mov edx, eax
 	shr edx, 6
 	and edx, 1
-	mov BYTE PTR [ebp+3078], dl
+	mov BYTE PTR [ebx+3078], dl
 	mov edx, eax
 	shr edx, 7
 	and edx, 1
-	mov BYTE PTR [ebp+3079], dl
+	mov BYTE PTR [ebx+3079], dl
 	add esi, 1
-	add ebp, 8
+	add ebx, 8
 	sub ecx, 1
 	jne 20b
 	mov edx, 0
@@ -747,9 +747,9 @@ vg_x448:
 	mov esi, 448
 21:
 	sub esi, 1
-	mov ebp, edi
-	add ebp, esi
-	movzx eax, BYTE PTR [ebp+3072]
+	mov eax, edi
+	add eax, esi
+	movzx eax, BYTE PTR [eax+3072]
 	mov ecx, DWORD PTR [edi+32]
 	xor ecx, eax
 	mov DWORD PTR [edi+32], eax

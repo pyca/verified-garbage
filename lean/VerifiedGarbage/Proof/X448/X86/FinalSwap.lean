@@ -200,7 +200,7 @@ theorem bits_ok {s₀ s : State} (pre : Pre s₀)
     (hm : Outside base 0 8192 s₀.mem s.mem) (hs : Scr s base)
     (hkd : ∀ i < 56, 8192 ≤ ofs base (off ((arg s₀ 1).setWidth 64) i)) :
     WP isa bits s fun t =>
-      Keeps bitRegs s t ∧ Outside base BITS 448 s.mem t.mem ∧
+      Keeps bitRegsB s t ∧ Outside base BITS 448 s.mem t.mem ∧
       ∀ j < 448, t.mem (off base (BITS + j)) =
         BitVec.ofNat 8 (bit (Spec.X448.decodeScalar448
           (Spec.X448.bytesAt s.mem ((arg s₀ 1).setWidth 64) 56)) j) := by

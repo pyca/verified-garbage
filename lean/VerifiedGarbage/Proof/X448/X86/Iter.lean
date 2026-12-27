@@ -26,8 +26,8 @@ namespace VG.Proof.X448.X86
 open VG VG.X86 VG.Impl.X448.X86
 
 def stepPre : List Instr :=
-  [.alu .sub .esi (.imm 1), .mov .ebp (.reg .edi), .alu .add .ebp (.reg .esi),
-    .movzx8 .eax (at_ .ebp BITS), ld .ecx SWAP, .alu .xor .ecx (.reg .eax), st .eax SWAP,
+  [.alu .sub .esi (.imm 1), .mov .eax (.reg .edi), .alu .add .eax (.reg .esi),
+    .movzx8 .eax (at_ .eax BITS), ld .ecx SWAP, .alu .xor .ecx (.reg .eax), st .eax SWAP,
     .mov .ebx (.imm 0), .alu .sub .ebx (.reg .ecx)]
 
 theorem mask_xor : ∀ a < 2, ∀ b < 2,
@@ -63,7 +63,7 @@ theorem stepPre_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} (ht : t
     rcases (by omega_using [hk] : kt = 0 ∨ kt = 1) with rfl | rfl <;> rfl
   refine ⟨trivial, mask_xor sw0 hsw kt hk, fun r hr => ?_, trivial, trivial, by rw [ek]⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  simp only [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
+  simp only [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, ite_false]
 
 end VG.Proof.X448.X86
 

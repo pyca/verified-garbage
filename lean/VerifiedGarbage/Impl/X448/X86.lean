@@ -294,8 +294,8 @@ def stepOps : List Op :=
     .mul X2 AA BB, .mulSmall Z2 E, .add Z2 AA Z2, .mul Z2 E Z2]
 
 def stepHead : List Instr :=
-  [.alu .sub .esi (.imm 1), .mov .ebp (.reg .edi), .alu .add .ebp (.reg .esi),
-    .movzx8 .eax (at_ .ebp BITS), ld .ecx SWAP, .alu .xor .ecx (.reg .eax), st .eax SWAP,
+  [.alu .sub .esi (.imm 1), .mov .eax (.reg .edi), .alu .add .eax (.reg .esi),
+    .movzx8 .eax (at_ .eax BITS), ld .ecx SWAP, .alu .xor .ecx (.reg .eax), st .eax SWAP,
     .mov .ebx (.imm 0), .alu .sub .ebx (.reg .ecx)] ++ cswap X2 X3 ++ cswap Z2 Z3
 
 def stepBody : Prog isa := .seq (.block stepHead) (ops stepOps)
@@ -330,22 +330,22 @@ def invert : Prog isa :=
 def decodeWord (k : Nat) : List Instr :=
   [.mov .eax (.mem (wordAt .esi k)), st .eax (X1 + 4 * k), st .eax (X3 + 4 * k)]
 
-/-- Bit `j` of the byte in `eax` to `[ebp + o + j]`. -/
-def bitP (o j : Nat) : List Instr :=
+/-- Bit `j` of the byte in `eax` to `[r + o + j]`. -/
+def bitP (o j : Nat) (r : Reg := .ebp) : List Instr :=
   [.mov .edx (.reg .eax)] ++ (if j = 0 then [] else [.shift .shr .edx j]) ++
-    [.alu .and .edx (.imm 1), .store8 (at_ .ebp (o + j)) .dl]
+    [.alu .and .edx (.imm 1), .store8 (at_ r (o + j)) .dl]
 
-/-- One byte: the byte at `esi` expanded into the bytes at `ebp + o`, …, `ebp + o + 7`; then
-`esi`, `ebp` and the count `ecx` moved on (ZF set at 0). -/
-def bitsBody (o : Nat) : List Instr :=
-  [.movzx8 .eax (at_ .esi 0)] ++ (List.range 8).flatMap (bitP o) ++
-    [.alu .add .esi (.imm 1), .alu .add .ebp (.imm 8), .alu .sub .ecx (.imm 1)]
+/-- One byte: the byte at `esi` expanded into the bytes at `r + o`, …, `r + o + 7`; then
+`esi`, `r` and the count `ecx` moved on (ZF set at 0). -/
+def bitsBody (o : Nat) (r : Reg := .ebp) : List Instr :=
+  [.movzx8 .eax (at_ .esi 0)] ++ (List.range 8).flatMap (fun j => bitP o j r) ++
+    [.alu .add .esi (.imm 1), .alu .add r (.imm 8), .alu .sub .ecx (.imm 1)]
 
 /-- The `n` bytes at `esi` expanded into their bits in the working space: byte `o + 8 i + j` is
-bit `j` of byte `i`, through `ebp = edi + 8 i`, counted by `ecx`. -/
-def bitsLoop (o n : Nat) : Prog isa :=
-  .seq (.block [.mov .ebp (.reg .edi), .mov .ecx (.imm (BitVec.ofNat 32 n))])
-    (.loop (.block (bitsBody o)) .ne)
+bit `j` of byte `i`, through `r = edi + 8 i` (`ebp` by default), counted by `ecx`. -/
+def bitsLoop (o n : Nat) (r : Reg := .ebp) : Prog isa :=
+  .seq (.block [.mov r (.reg .edi), .mov .ecx (.imm (BitVec.ofNat 32 n))])
+    (.loop (.block (bitsBody o r)) .ne)
 
 /-- RFC 7748's clamp of the expanded bits: bits 0 and 1 cleared, bit 447 set. -/
 def clamp : List Instr :=
@@ -354,7 +354,7 @@ def clamp : List Instr :=
 
 /-- Expand the scalar's bytes, then apply the RFC 7748 clamp. -/
 def bits : Prog isa :=
-  .seq (.block [.mov .esi (.mem (at_ .esp 8))]) (.seq (bitsLoop BITS 56) (.block clamp))
+  .seq (.block [.mov .esi (.mem (at_ .esp 8))]) (.seq (bitsLoop BITS 56 .ebx) (.block clamp))
 
 def initSlots : List Instr :=
   [.alu .xor .eax (.reg .eax)] ++
