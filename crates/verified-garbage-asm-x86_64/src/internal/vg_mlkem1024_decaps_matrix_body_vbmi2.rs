@@ -104,13 +104,7 @@ call {vg_mlkem_jg_avx512}
 call {vg_mlkem_prf7j_avx512}
 .base64 "SInfSIHHADoAAEiJ3kiBxiAEAABJidhJgcCAXQAATInxSIHB8AAAAEiJ2EiDwAC6AgAAAEG5Bx8AAA=="
 call {vg_mlkem_prf7j_avx512}
-.base64 "SInfSIPHAL6IAAAAMdJMifFIgcF4AQAAQbioBAAASYnZSYHByAAAAA=="
-call {vg_keccak_absorb_scratch_avx512}
-.base64 "SInfSIPHAL6IAAAAumgAAAC5HwAAAEmJ2EmBwMgAAAA="
-call {vg_keccak_pad_scratch_avx512}
-.base64 "SInfSIPHAL6IAAAAMdJIidlIgcEABQAAQbggAAAASYnZSYHByAAAAA=="
-call {vg_keccak_squeeze_scratch_avx512}
-.base64 "SInfSIHHAFoAAEiJ3kiBxgAoAAA="
+.base64 "SInfSIPHAL6IAAAAMdJMifFIgcF4AQAAQbioBAAASYnZSYHByAAAAEyLXCQgQf/TSInfSIPHAL6IAAAAumgAAAC5HwAAAEmJ2EmBwMgAAABMi1wkKEH/00iJ30iDxwC+iAAAADHSSInZSIHBAAUAAEG4IAAAAEmJ2UmBwcgAAABMi1wkMEH/00iJ30iBxwBaAABIid5IgcYAKAAA"
 call {vg_mlkem16_cbd2_avx512}
 .base64 "SInfSIHHgFoAAEiJ3kiBxgAqAAA="
 call {vg_mlkem16_cbd2_avx512}

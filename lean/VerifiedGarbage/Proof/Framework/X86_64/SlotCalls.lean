@@ -73,6 +73,17 @@ namespace Slotted
 
 variable {slots : List (Nat × String)} {off : Nat} {c c' : Prog isa}
 
+/-- A block is itself (for `fill_code`, which tries it on two blocks that are
+the same once unfolded). -/
+theorem block (is : List Instr) : Slotted slots off (.block is) (.block is) := .refl _
+
+/-- `Slotted` into code that both choose by the same condition (for `fill_code`). -/
+theorem ifp {p : Prop} [Decidable p] {a a' x y : Prog isa} (h : Slotted slots off a x) (h' : Slotted slots off a' y) :
+    Slotted slots off (if p then a else a') (if p then x else y) := by
+  by_cases hp : p
+  · rw [ite_eq_left hp, ite_eq_left hp]; exact h
+  · rw [ite_eq_right hp, ite_eq_right hp]; exact h'
+
 theorem depth (h : Slotted slots off c c') : c'.x86_64Depth = c.x86_64Depth := by
   induction h with
   | refl => rfl

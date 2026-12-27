@@ -324,7 +324,8 @@ vg_mlkem1024_encaps_body_avx512:
 	mov r8d, 32
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch_avx512}
+	mov r11, QWORD PTR [rsp+32]
+	call r11
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 72
@@ -334,7 +335,8 @@ vg_mlkem1024_encaps_body_avx512:
 	mov r8d, 32
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_absorb_scratch_avx512}
+	mov r11, QWORD PTR [rsp+32]
+	call r11
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 72
@@ -342,7 +344,8 @@ vg_mlkem1024_encaps_body_avx512:
 	mov ecx, 6
 	mov r8, rbx
 	add r8, 200
-	call {vg_keccak_pad_scratch_avx512}
+	mov r11, QWORD PTR [rsp+40]
+	call r11
 	mov rdi, rbx
 	add rdi, 0
 	mov esi, 72
@@ -352,7 +355,8 @@ vg_mlkem1024_encaps_body_avx512:
 	mov r8d, 64
 	mov r9, rbx
 	add r9, 200
-	call {vg_keccak_squeeze_scratch_avx512}
+	mov r11, QWORD PTR [rsp+48]
+	call r11
 	test r15d, r15d
 	jne 25f
 	jmp 26f

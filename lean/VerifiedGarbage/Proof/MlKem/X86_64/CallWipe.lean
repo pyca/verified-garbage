@@ -1086,9 +1086,9 @@ def Wipe.skip (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) : Bool :=
   !v.features.isEmpty && !z.features.any v.features.contains
 
 /-- What the names of the functions end with: `v`'s suffix, or, with the
-baseline of `vg_mlkem_sample_ntt4`, `z`'s. -/
+baseline of `vg_mlkem_sample_ntt4`, `z`'s, then `v.apiSuffix`. -/
 def Wipe.suffix (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) : String :=
-  if v.features.isEmpty then z.suffix else v.suffix
+  (if v.features.isEmpty then z.suffix else v.suffix) ++ v.apiSuffix
 
 /-- The CPU features the functions need: those of `v` and `z`. -/
 def Wipe.features (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) : List String :=

@@ -3,6 +3,173 @@
 //! `assembly/mlkem1024.s`.
 #![allow(dead_code)]
 
+/// The CPU features `vg_mlkem1024_encaps_h_vbmi2_lines` requires (`Artifact.features`).
+pub const VG_MLKEM1024_ENCAPS_H_VBMI2_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512VBMI2 | verified_garbage_cpu::feature::POPCNT);
+
+/// ML-KEM-1024 encapsulation with given randomness and the hash of the key, `ML-KEM.Encaps_internal(ek, m)` (FIPS 203 Algorithm 17): with the encapsulation key `*ek`, its hash `H(ek)` in `*h` and the randomness `*m`, writes the shared secret key to `*key` and the ciphertext to `*ct`, as `vg_mlkem1024_encaps` does, using `*h` instead of hashing `*ek`. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem1024.encapsHContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the last 32 bytes of `*ek`), but not on anything else of the key, on its hash, on the randomness or on the outputs.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `ek` must be valid for reads of 1568 bytes.
+/// * `h` must be valid for reads of 32 bytes.
+/// * `m` must be valid for reads of 32 bytes.
+/// * `key` must be valid for reads and writes of 32 bytes.
+/// * `ct` must be valid for reads and writes of 1568 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `ek` must have passed `vg_mlkem1024_check_ek` (FIPS 203 §7.2).
+/// * `h` must hold `H(ek)`, the SHA3-256 hash of the bytes of `*ek` (FIPS 203 §4.1).
+/// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `h` or `m` (distinct Rust objects never do).
+/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `avx2`, `avx512vl`, `avx512vbmi2` and `popcnt` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_h_vbmi2_lines(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_encaps_h_shared_vbmi2}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
+.p2align 6"#,
+        vg_mlkem1024_encaps_h_shared_vbmi2 = sym super::mlkem1024::vg_mlkem1024_encaps_h_shared_vbmi2::vg_mlkem1024_encaps_h_shared_vbmi2,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_mlkem1024_encaps_vbmi2_lines` requires (`Artifact.features`).
+pub const VG_MLKEM1024_ENCAPS_VBMI2_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VBMI2 | verified_garbage_cpu::feature::POPCNT);
+
+/// ML-KEM-1024 encapsulation with given randomness, `ML-KEM.Encaps_internal(ek, m)` (FIPS 203 Algorithm 17): with the encapsulation key `*ek` and the randomness `*m`, writes the shared secret key to `*key` and the ciphertext to `*ct`. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem1024.encapsContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the last 32 bytes of `*ek`), but not on anything else of the key, on the randomness or on the outputs.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `ek` must be valid for reads of 1568 bytes.
+/// * `m` must be valid for reads of 32 bytes.
+/// * `key` must be valid for reads and writes of 32 bytes.
+/// * `ct` must be valid for reads and writes of 1568 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `ek` must have passed `vg_mlkem1024_check_ek` (FIPS 203 §7.2).
+/// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `key`, `ct` and `scratch` must not overlap each other, `ek` or `m` (distinct Rust objects never do).
+/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl`, `avx512bw`, `avx512vbmi2` and `popcnt` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_vbmi2_lines(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_encaps_shared_vbmi2}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
+.p2align 6"#,
+        vg_mlkem1024_encaps_shared_vbmi2 = sym super::mlkem1024::vg_mlkem1024_encaps_shared_vbmi2::vg_mlkem1024_encaps_shared_vbmi2,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_mlkem1024_keygen_matrix_vbmi2_lines` requires (`Artifact.features`).
+pub const VG_MLKEM1024_KEYGEN_MATRIX_VBMI2_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512VBMI2 | verified_garbage_cpu::feature::POPCNT);
+
+/// ML-KEM-1024 key generation from a seed, `ML-KEM.KeyGen_internal(d, z)` (FIPS 203 Algorithm 16), which may also keep the matrix `Â` it samples for `vg_mlkem1024_decaps_matrix`: with `d` in bytes 0–31 of `*seed` and `z` in bytes 32–63, writes the encapsulation key to `*ek` and the decapsulation key to the first 3168 bytes of `*dk`, and on success leaves the rest of `*dk` as it was or writes `Â` and the flag 1 to it. `*dk` is the decapsulation key (3168 bytes), then `Â` (its 16 entries row by row, each as 256 coefficients of 2 bytes, little-endian), then 8 bytes of flag, 1 if `Â` is there. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem1024.keyGenMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the last 32 bytes of the encapsulation key), but not on anything else of the seed or the keys.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `seed` must be valid for reads of 64 bytes.
+/// * `ek` must be valid for reads and writes of 1568 bytes.
+/// * `dk` must be valid for reads and writes of 11368 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `seed` must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed so generated before.
+/// * The last 8 bytes of `*dk` (its flag) must be zero.
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
+/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw`, `avx512vl`, `avx512vbmi2` and `popcnt` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_keygen_matrix_vbmi2_lines(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 6144]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_keygen_matrix_shared_vbmi2}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
+.p2align 6"#,
+        vg_mlkem1024_keygen_matrix_shared_vbmi2 = sym super::mlkem1024::vg_mlkem1024_keygen_matrix_shared_vbmi2::vg_mlkem1024_keygen_matrix_shared_vbmi2,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_mlkem1024_decaps_matrix_vbmi2_lines` requires (`Artifact.features`).
+pub const VG_MLKEM1024_DECAPS_MATRIX_VBMI2_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512VBMI2 | verified_garbage_cpu::feature::POPCNT);
+
+/// ML-KEM-1024 decapsulation, `ML-KEM.Decaps_internal(dk, c)` (FIPS 203 Algorithm 18), with the matrix `Â` of the key, if `vg_mlkem1024_keygen_matrix` kept it, after the key in `*dk`: with the decapsulation key in the first 3168 bytes of `*dk` and the ciphertext `*ct`, writes the shared secret key to `*key`, which is the implicit rejection key `J(z ‖ c)` if the ciphertext does not re-encrypt to itself. `*dk` is the decapsulation key (3168 bytes), then `Â` (its 16 entries row by row, each as 256 coefficients of 2 bytes, little-endian), then 8 bytes of flag, 1 if `Â` is there. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem1024.decapsMatrixContract`. Constant time but for `ρ` and the matrix: timing may depend on the pointers, on `ρ` (bytes 3072–3103 of `*dk`) and on the bytes of `*dk` after the key (`Â`, a function of `ρ`, and the flag), but not on anything else of the key, on the ciphertext, or on whether it was rejected.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `dk` must be valid for reads of 11368 bytes.
+/// * `ct` must be valid for reads of 1568 bytes.
+/// * `key` must be valid for reads and writes of 32 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `dk` must have been written by `vg_mlkem1024_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
+/// * None of `dk`, `ct`, `key` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw`, `avx512vl`, `avx512vbmi2` and `popcnt` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_decaps_matrix_vbmi2_lines(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 6144]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_decaps_matrix_shared_vbmi2}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
+.p2align 6"#,
+        vg_mlkem1024_decaps_matrix_shared_vbmi2 = sym super::mlkem1024::vg_mlkem1024_decaps_matrix_shared_vbmi2::vg_mlkem1024_decaps_matrix_shared_vbmi2,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+    )
+}
+
 /// The CPU features `vg_mlkem1024_encaps_h_vbmi2` requires (`Artifact.features`).
 pub const VG_MLKEM1024_ENCAPS_H_VBMI2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VBMI2 | verified_garbage_cpu::feature::POPCNT);
 
@@ -25,19 +192,25 @@ pub const VG_MLKEM1024_ENCAPS_H_VBMI2_FEATURES: verified_garbage_cpu::Features =
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `h` or `m` (distinct Rust objects never do).
-/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl`, `avx512bw`, `avx512vbmi2` and `popcnt` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_h_vbmi2(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsEPYEJABMiUwkCA=="
-call {vg_mlkem1024_encaps_h_body_vbmi2}
-.base64 "SIkEJEiLfCQIvsB/AAA="
-call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_encaps_h_shared_vbmi2}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
-        vg_mlkem1024_encaps_h_body_vbmi2 = sym super::mlkem1024::vg_mlkem1024_encaps_h_body_vbmi2::vg_mlkem1024_encaps_h_body_vbmi2,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem1024_encaps_h_shared_vbmi2 = sym super::mlkem1024::vg_mlkem1024_encaps_h_shared_vbmi2::vg_mlkem1024_encaps_h_shared_vbmi2,
+        vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
     )
 }
 
@@ -61,19 +234,25 @@ pub const VG_MLKEM1024_ENCAPS_VBMI2_FEATURES: verified_garbage_cpu::Features = v
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek` or `m` (distinct Rust objects never do).
-/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl`, `avx512bw`, `avx512vbmi2` and `popcnt` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_vbmi2(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsEPYEJABMiUQkCA=="
-call {vg_mlkem1024_encaps_body_vbmi2}
-.base64 "SIkEJEiLfCQIvsB/AAA="
-call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_encaps_shared_vbmi2}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
-        vg_mlkem1024_encaps_body_vbmi2 = sym super::mlkem1024::vg_mlkem1024_encaps_body_vbmi2::vg_mlkem1024_encaps_body_vbmi2,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem1024_encaps_shared_vbmi2 = sym super::mlkem1024::vg_mlkem1024_encaps_shared_vbmi2::vg_mlkem1024_encaps_shared_vbmi2,
+        vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
     )
 }
 
@@ -96,19 +275,25 @@ pub const VG_MLKEM1024_KEYGEN_MATRIX_VBMI2_FEATURES: verified_garbage_cpu::Featu
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl`, `avx512bw`, `avx512vbmi2` and `popcnt` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_keygen_matrix_vbmi2(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsEPYEJABIiUwkCA=="
-call {vg_mlkem1024_keygen_matrix_body_vbmi2}
-.base64 "SIkEJEiLfCQIvgBgAAA="
-call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_keygen_matrix_shared_vbmi2}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
-        vg_mlkem1024_keygen_matrix_body_vbmi2 = sym super::mlkem1024::vg_mlkem1024_keygen_matrix_body_vbmi2::vg_mlkem1024_keygen_matrix_body_vbmi2,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem1024_keygen_matrix_shared_vbmi2 = sym super::mlkem1024::vg_mlkem1024_keygen_matrix_shared_vbmi2::vg_mlkem1024_keygen_matrix_shared_vbmi2,
+        vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
     )
 }
 
@@ -130,19 +315,192 @@ pub const VG_MLKEM1024_DECAPS_MATRIX_VBMI2_FEATURES: verified_garbage_cpu::Featu
 /// * `dk` must have been written by `vg_mlkem1024_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
-/// * None of `dk`, `ct`, `key` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `dk`, `ct`, `key` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw`, `avx512vl`, `avx512vbmi2` and `popcnt` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_decaps_matrix_vbmi2(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsEPYEJABIiUwkCA=="
-call {vg_mlkem1024_decaps_matrix_body_vbmi2}
-.base64 "SIkEJEiLfCQIviBkAAA="
-call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_decaps_matrix_shared_vbmi2}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
-        vg_mlkem1024_decaps_matrix_body_vbmi2 = sym super::mlkem1024::vg_mlkem1024_decaps_matrix_body_vbmi2::vg_mlkem1024_decaps_matrix_body_vbmi2,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem1024_decaps_matrix_shared_vbmi2 = sym super::mlkem1024::vg_mlkem1024_decaps_matrix_shared_vbmi2::vg_mlkem1024_decaps_matrix_shared_vbmi2,
+        vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
+    )
+}
+
+/// The CPU features `vg_mlkem1024_encaps_h_avx512_lines` requires (`Artifact.features`).
+pub const VG_MLKEM1024_ENCAPS_H_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
+
+/// ML-KEM-1024 encapsulation with given randomness and the hash of the key, `ML-KEM.Encaps_internal(ek, m)` (FIPS 203 Algorithm 17): with the encapsulation key `*ek`, its hash `H(ek)` in `*h` and the randomness `*m`, writes the shared secret key to `*key` and the ciphertext to `*ct`, as `vg_mlkem1024_encaps` does, using `*h` instead of hashing `*ek`. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem1024.encapsHContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the last 32 bytes of `*ek`), but not on anything else of the key, on its hash, on the randomness or on the outputs.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `ek` must be valid for reads of 1568 bytes.
+/// * `h` must be valid for reads of 32 bytes.
+/// * `m` must be valid for reads of 32 bytes.
+/// * `key` must be valid for reads and writes of 32 bytes.
+/// * `ct` must be valid for reads and writes of 1568 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `ek` must have passed `vg_mlkem1024_check_ek` (FIPS 203 §7.2).
+/// * `h` must hold `H(ek)`, the SHA3-256 hash of the bytes of `*ek` (FIPS 203 §4.1).
+/// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `h` or `m` (distinct Rust objects never do).
+/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `avx2` and `avx512vl` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_h_avx512_lines(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_encaps_h_shared_avx512}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
+.p2align 6"#,
+        vg_mlkem1024_encaps_h_shared_avx512 = sym super::mlkem1024::vg_mlkem1024_encaps_h_shared_avx512::vg_mlkem1024_encaps_h_shared_avx512,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_mlkem1024_encaps_avx512_lines` requires (`Artifact.features`).
+pub const VG_MLKEM1024_ENCAPS_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+
+/// ML-KEM-1024 encapsulation with given randomness, `ML-KEM.Encaps_internal(ek, m)` (FIPS 203 Algorithm 17): with the encapsulation key `*ek` and the randomness `*m`, writes the shared secret key to `*key` and the ciphertext to `*ct`. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem1024.encapsContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the last 32 bytes of `*ek`), but not on anything else of the key, on the randomness or on the outputs.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `ek` must be valid for reads of 1568 bytes.
+/// * `m` must be valid for reads of 32 bytes.
+/// * `key` must be valid for reads and writes of 32 bytes.
+/// * `ct` must be valid for reads and writes of 1568 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `ek` must have passed `vg_mlkem1024_check_ek` (FIPS 203 §7.2).
+/// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `key`, `ct` and `scratch` must not overlap each other, `ek` or `m` (distinct Rust objects never do).
+/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_avx512_lines(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 6144]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_encaps_shared_avx512}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
+.p2align 6"#,
+        vg_mlkem1024_encaps_shared_avx512 = sym super::mlkem1024::vg_mlkem1024_encaps_shared_avx512::vg_mlkem1024_encaps_shared_avx512,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_mlkem1024_keygen_matrix_avx512_lines` requires (`Artifact.features`).
+pub const VG_MLKEM1024_KEYGEN_MATRIX_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
+
+/// ML-KEM-1024 key generation from a seed, `ML-KEM.KeyGen_internal(d, z)` (FIPS 203 Algorithm 16), which may also keep the matrix `Â` it samples for `vg_mlkem1024_decaps_matrix`: with `d` in bytes 0–31 of `*seed` and `z` in bytes 32–63, writes the encapsulation key to `*ek` and the decapsulation key to the first 3168 bytes of `*dk`, and on success leaves the rest of `*dk` as it was or writes `Â` and the flag 1 to it. `*dk` is the decapsulation key (3168 bytes), then `Â` (its 16 entries row by row, each as 256 coefficients of 2 bytes, little-endian), then 8 bytes of flag, 1 if `Â` is there. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem1024.keyGenMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the last 32 bytes of the encapsulation key), but not on anything else of the seed or the keys.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `seed` must be valid for reads of 64 bytes.
+/// * `ek` must be valid for reads and writes of 1568 bytes.
+/// * `dk` must be valid for reads and writes of 11368 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `seed` must be random bytes from an approved RBG (FIPS 203 §3.3), or a seed so generated before.
+/// * The last 8 bytes of `*dk` (its flag) must be zero.
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
+/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_keygen_matrix_avx512_lines(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 6144]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_keygen_matrix_shared_avx512}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
+.p2align 6"#,
+        vg_mlkem1024_keygen_matrix_shared_avx512 = sym super::mlkem1024::vg_mlkem1024_keygen_matrix_shared_avx512::vg_mlkem1024_keygen_matrix_shared_avx512,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
+    )
+}
+
+/// The CPU features `vg_mlkem1024_decaps_matrix_avx512_lines` requires (`Artifact.features`).
+pub const VG_MLKEM1024_DECAPS_MATRIX_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
+
+/// ML-KEM-1024 decapsulation, `ML-KEM.Decaps_internal(dk, c)` (FIPS 203 Algorithm 18), with the matrix `Â` of the key, if `vg_mlkem1024_keygen_matrix` kept it, after the key in `*dk`: with the decapsulation key in the first 3168 bytes of `*dk` and the ciphertext `*ct`, writes the shared secret key to `*key`, which is the implicit rejection key `J(z ‖ c)` if the ciphertext does not re-encrypt to itself. `*dk` is the decapsulation key (3168 bytes), then `Â` (its 16 entries row by row, each as 256 coefficients of 2 bytes, little-endian), then 8 bytes of flag, 1 if `Â` is there. Returns 1 on success. Returns 0 if a `SampleNTT` (FIPS 203 Algorithm 7) reaches the bound on its loop's iterations, which is at least 280 (FIPS 203 Appendix B; this happens with probability less than 2^-261): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlKem1024.decapsMatrixContract`. Constant time but for `ρ` and the matrix: timing may depend on the pointers, on `ρ` (bytes 3072–3103 of `*dk`) and on the bytes of `*dk` after the key (`Â`, a function of `ρ`, and the flag), but not on anything else of the key, on the ciphertext, or on whether it was rejected.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `dk` must be valid for reads of 11368 bytes.
+/// * `ct` must be valid for reads of 1568 bytes.
+/// * `key` must be valid for reads and writes of 32 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
+/// * `dk` must have been written by `vg_mlkem1024_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
+/// * `scratch` is working space: on return each of its bytes is unchanged or zero.
+/// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
+/// * None of `dk`, `ct`, `key` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_decaps_matrix_avx512_lines(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 6144]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512_lines}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512_lines}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512_lines}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_decaps_matrix_shared_avx512}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
+.p2align 6"#,
+        vg_mlkem1024_decaps_matrix_shared_avx512 = sym super::mlkem1024::vg_mlkem1024_decaps_matrix_shared_avx512::vg_mlkem1024_decaps_matrix_shared_avx512,
+        vg_keccak_absorb_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
+        vg_keccak_pad_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
+        vg_keccak_squeeze_scratch_avx512_lines = sym super::mlkem1024::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
     )
 }
 
@@ -168,19 +526,25 @@ pub const VG_MLKEM1024_ENCAPS_H_AVX512_FEATURES: verified_garbage_cpu::Features 
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `h` or `m` (distinct Rust objects never do).
-/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_h_avx512(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsEPYEJABMiUwkCA=="
-call {vg_mlkem1024_encaps_h_body_avx512}
-.base64 "SIkEJEiLfCQIvsB/AAA="
-call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_encaps_h_shared_avx512}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
-        vg_mlkem1024_encaps_h_body_avx512 = sym super::mlkem1024::vg_mlkem1024_encaps_h_body_avx512::vg_mlkem1024_encaps_h_body_avx512,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem1024_encaps_h_shared_avx512 = sym super::mlkem1024::vg_mlkem1024_encaps_h_shared_avx512::vg_mlkem1024_encaps_h_shared_avx512,
+        vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
     )
 }
 
@@ -204,19 +568,25 @@ pub const VG_MLKEM1024_ENCAPS_AVX512_FEATURES: verified_garbage_cpu::Features = 
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek` or `m` (distinct Rust objects never do).
-/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_encaps_avx512(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsEPYEJABMiUQkCA=="
-call {vg_mlkem1024_encaps_body_avx512}
-.base64 "SIkEJEiLfCQIvsB/AAA="
-call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_encaps_shared_avx512}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
-        vg_mlkem1024_encaps_body_avx512 = sym super::mlkem1024::vg_mlkem1024_encaps_body_avx512::vg_mlkem1024_encaps_body_avx512,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem1024_encaps_shared_avx512 = sym super::mlkem1024::vg_mlkem1024_encaps_shared_avx512::vg_mlkem1024_encaps_shared_avx512,
+        vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
     )
 }
 
@@ -239,19 +609,25 @@ pub const VG_MLKEM1024_KEYGEN_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Feat
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_keygen_matrix_avx512(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsEPYEJABIiUwkCA=="
-call {vg_mlkem1024_keygen_matrix_body_avx512}
-.base64 "SIkEJEiLfCQIvgBgAAA="
-call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_keygen_matrix_shared_avx512}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
-        vg_mlkem1024_keygen_matrix_body_avx512 = sym super::mlkem1024::vg_mlkem1024_keygen_matrix_body_avx512::vg_mlkem1024_keygen_matrix_body_avx512,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem1024_keygen_matrix_shared_avx512 = sym super::mlkem1024::vg_mlkem1024_keygen_matrix_shared_avx512::vg_mlkem1024_keygen_matrix_shared_avx512,
+        vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
     )
 }
 
@@ -273,19 +649,25 @@ pub const VG_MLKEM1024_DECAPS_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Feat
 /// * `dk` must have been written by `vg_mlkem1024_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
-/// * None of `dk`, `ct`, `key` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `dk`, `ct`, `key` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_decaps_matrix_avx512(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsEPYEJABIiUwkCA=="
-call {vg_mlkem1024_decaps_matrix_body_avx512}
-.base64 "SIkEJEiLfCQIviBkAAA="
-call {vg_zeroize_avx_core}
-.base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
+.base64 "SIlEJBA="
+call {vg_mlkem1024_decaps_matrix_shared_avx512}
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
-        vg_mlkem1024_decaps_matrix_body_avx512 = sym super::mlkem1024::vg_mlkem1024_decaps_matrix_body_avx512::vg_mlkem1024_decaps_matrix_body_avx512,
-        vg_zeroize_avx_core = sym super::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
+        vg_mlkem1024_decaps_matrix_shared_avx512 = sym super::mlkem1024::vg_mlkem1024_decaps_matrix_shared_avx512::vg_mlkem1024_decaps_matrix_shared_avx512,
+        vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
     )
 }
 
@@ -755,8 +1137,28 @@ jne 20b
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_keccak_absorb_blocks_avx512_lines.rs"]
+pub(crate) mod vg_keccak_absorb_blocks_avx512_lines;
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_absorb_scratch_avx512_lines.rs"]
+pub(crate) mod vg_keccak_absorb_scratch_avx512_lines;
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_f1600_avx512_lines.rs"]
+pub(crate) mod vg_keccak_f1600_avx512_lines;
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_pad_scratch_avx512_lines.rs"]
+pub(crate) mod vg_keccak_pad_scratch_avx512_lines;
+
+#[rustfmt::skip]
 #[path = "internal/vg_keccak_rounds8_avx512.rs"]
 pub(crate) mod vg_keccak_rounds8_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_keccak_squeeze_scratch_avx512_lines.rs"]
+pub(crate) mod vg_keccak_squeeze_scratch_avx512_lines;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_compress_encode.rs"]
@@ -777,6 +1179,14 @@ pub(crate) mod vg_mlkem1024_decaps_matrix_body_avx512;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_decaps_matrix_body_vbmi2.rs"]
 pub(crate) mod vg_mlkem1024_decaps_matrix_body_vbmi2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_decaps_matrix_shared_avx512.rs"]
+pub(crate) mod vg_mlkem1024_decaps_matrix_shared_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_decaps_matrix_shared_vbmi2.rs"]
+pub(crate) mod vg_mlkem1024_decaps_matrix_shared_vbmi2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_decode_decompress.rs"]
@@ -815,6 +1225,22 @@ pub(crate) mod vg_mlkem1024_encaps_h_body_avx512;
 pub(crate) mod vg_mlkem1024_encaps_h_body_vbmi2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_encaps_h_shared_avx512.rs"]
+pub(crate) mod vg_mlkem1024_encaps_h_shared_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_encaps_h_shared_vbmi2.rs"]
+pub(crate) mod vg_mlkem1024_encaps_h_shared_vbmi2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_encaps_shared_avx512.rs"]
+pub(crate) mod vg_mlkem1024_encaps_shared_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_encaps_shared_vbmi2.rs"]
+pub(crate) mod vg_mlkem1024_encaps_shared_vbmi2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_keygen_body.rs"]
 pub(crate) mod vg_mlkem1024_keygen_body;
 
@@ -829,6 +1255,14 @@ pub(crate) mod vg_mlkem1024_keygen_matrix_body_avx512;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_keygen_matrix_body_vbmi2.rs"]
 pub(crate) mod vg_mlkem1024_keygen_matrix_body_vbmi2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_keygen_matrix_shared_avx512.rs"]
+pub(crate) mod vg_mlkem1024_keygen_matrix_shared_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_keygen_matrix_shared_vbmi2.rs"]
+pub(crate) mod vg_mlkem1024_keygen_matrix_shared_vbmi2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_kpke_decrypt.rs"]

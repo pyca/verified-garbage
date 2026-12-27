@@ -33,15 +33,7 @@ call {vg_mlkem16_sample_hash_avx512}
 jne 23b
 .base64 "SYuGkAQAAEiJg2hEAABJi4aYBAAASImDcEQAADHASImDeEQAAEiJg4BEAABIiYOIRAAASImDkEQAAEiJg5hEAAC4BgAAAIiDeEQAALiAAAAAiIOfRAAAxf5vg4gDAADF/n8DMcCIQyC4AgAAAIhDIcX+b4OIAwAAxf5/QyK4AQAAAIhDQrgCAAAAiENDxf5vg4gDAADF/n9DRLgCAAAAiENkuAIAAACIQ2XF/m+DiAMAAMX+f0NmMcCIg4YAAAC4AwAAAIiDhwAAAEiJ30iDxwBIid5IgcYAFAAASInaSIHCACgAAA=="
 call {vg_mlkem16_sample_hash_avx512}
-.base64 "QSHHxf5vg0BCAADF/n+DQAQAADHASIkDSIlDCEiJQxBIiUMYSIlDIEiJQyhIiUMwSIlDOEiJQ0BIiUNISIlDUEiJQ1hIiUNgSIlDaEiJQ3BIiUN4SImDgAAAAEiJg4gAAABIiYOQAAAASImDmAAAAEiJg6AAAABIiYOoAAAASImDsAAAAEiJg7gAAABIiYPAAAAASInfSIPHAL5IAAAAMdJIidlIgcHgBAAAQbggAAAASYnZSYHByAAAAA=="
-call {vg_keccak_absorb_scratch_avx512}
-.base64 "SInfSIPHAL5IAAAAuiAAAABIidlIgcFABAAAQbggAAAASYnZSYHByAAAAA=="
-call {vg_keccak_absorb_scratch_avx512}
-.base64 "SInfSIPHAL5IAAAAukAAAAC5BgAAAEmJ2EmBwMgAAAA="
-call {vg_keccak_pad_scratch_avx512}
-.base64 "SInfSIPHAL5IAAAAMdJIidlIgcEABAAAQbhAAAAASYnZSYHByAAAAA=="
-call {vg_keccak_squeeze_scratch_avx512}
-.base64 "RYX/"
+.base64 "QSHHxf5vg0BCAADF/n+DQAQAADHASIkDSIlDCEiJQxBIiUMYSIlDIEiJQyhIiUMwSIlDOEiJQ0BIiUNISIlDUEiJQ1hIiUNgSIlDaEiJQ3BIiUN4SImDgAAAAEiJg4gAAABIiYOQAAAASImDmAAAAEiJg6AAAABIiYOoAAAASImDsAAAAEiJg7gAAABIiYPAAAAASInfSIPHAL5IAAAAMdJIidlIgcHgBAAAQbggAAAASYnZSYHByAAAAEyLXCQgQf/TSInfSIPHAL5IAAAAuiAAAABIidlIgcFABAAAQbggAAAASYnZSYHByAAAAEyLXCQgQf/TSInfSIPHAL5IAAAAukAAAAC5BgAAAEmJ2EmBwMgAAABMi1wkKEH/00iJ30iDxwC+SAAAADHSSInZSIHBAAQAAEG4QAAAAEmJ2UmBwcgAAABMi1wkMEH/00WF/w=="
 jne 24f
 jmp 25f
 24:
@@ -67,9 +59,6 @@ call {vg_mlkem768_kpke_encrypt_avx512}
 .base64 "xf5vgwAEAADEwX5/BCREifhMi7twAwAATIuzaAMAAEyLq2ADAABMi6NYAwAASIubSAMAAMM="
 .p2align 6"#,
         vg_mlkem16_sample_hash_avx512 = sym crate::mlkem1024::vg_mlkem16_sample_hash_avx512::vg_mlkem16_sample_hash_avx512,
-        vg_keccak_absorb_scratch_avx512 = sym crate::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
-        vg_keccak_pad_scratch_avx512 = sym crate::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
-        vg_keccak_squeeze_scratch_avx512 = sym crate::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
         vg_mlkem_prf8_avx512 = sym crate::mlkem1024::vg_mlkem_prf8_avx512::vg_mlkem_prf8_avx512,
         vg_mlkem16_cbd2_avx512 = sym crate::mlkem1024::vg_mlkem16_cbd2_avx512::vg_mlkem16_cbd2_avx512,
         vg_mlkem768_kpke_encrypt_avx512 = sym crate::mlkem768::vg_mlkem768_kpke_encrypt_avx512::vg_mlkem768_kpke_encrypt_avx512,

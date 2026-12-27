@@ -167,7 +167,7 @@ def instrs? (is : Expr) : MetaM (Option Expr) := do
 def holeRules : List String := ["hole", "budget", "icalls"]
 
 structure State where
-  cache : Std.HashMap (Expr × Expr) Expr := {}
+  cache : Std.HashMap (Expr × Expr × Expr) Expr := {}
   left : Array MVarId := #[]
 
 abbrev M := StateRefT State MetaM
@@ -208,9 +208,9 @@ mutual
 
 /-- A proof of `R … a b`, `rel` the relation `R …`. -/
 partial def prove (rel a b : Expr) : M Expr := do
-  if let some p := (← get).cache[(a, b)]? then return p
+  if let some p := (← get).cache[(rel, a, b)]? then return p
   let p ← prove' rel a b
-  modify fun s => { s with cache := s.cache.insert (a, b) p }
+  modify fun s => { s with cache := s.cache.insert (rel, a, b) p }
   return p
 
 partial def prove' (rel a b : Expr) : M Expr := do
@@ -266,8 +266,15 @@ partial def close (rel : Expr) (gs : Array Expr) : M Bool := do
     if ty.getForallBody.getAppFn == rel.getAppFn then
       codes := codes.push (g, ty)
     else if ← isProp ty then
-      let some h ← hyp? ty | return false
-      g.mvarId!.assign h
+      if let some h ← hyp? ty then
+        g.mvarId!.assign h
+      -- A closed fact (a frame's size known when emitted): by `decide`.
+      else if !ty.hasFVar && !ty.hasMVar then
+        let some r ← (try some <$> withAtLeastTransparency .default (whnf (← mkDecide ty)) catch _ => pure none)
+          | return false
+        unless r.isConstOf ``Bool.true do return false
+        g.mvarId!.assign (← mkDecideProof ty)
+      else return false
     else return false
   for (g, ty) in codes do
     if ty.isForall then

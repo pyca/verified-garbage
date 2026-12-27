@@ -10,6 +10,7 @@ import VerifiedGarbage.Impl.MlKem.X86_64.Fn
 import VerifiedGarbage.Proof.MlKem.X86_64.CheckEkScrub
 import VerifiedGarbage.Proof.MlKem.X86_64.KemScrub
 import VerifiedGarbage.Proof.MlKem.X86_64.MatrixScrub
+import VerifiedGarbage.Proof.MlKem.X86_64.Shared
 import VerifiedGarbage.Proof.Variants.MlKemSample4.X86_64
 import VerifiedGarbage.Proof.Variants.Zeroize.X86_64
 import VerifiedGarbage.Proof.Framework.SpecApis
@@ -35,55 +36,65 @@ open VG.Proof.Zeroize.X86_64 (ZeroizeImpl)
 implementation of `vg_mlkem_sample_ntt4` that needs CPU features is emitted
 only with an implementation of `vg_zeroize` that needs some of them). -/
 def artifacts (v : Sample4Impl) (z : ZeroizeImpl) : List (Artifact X86_64.target) :=
-  if Proof.MlKem.X86_64.Wipe.skip v z then [] else [
+  if Proof.MlKem.X86_64.Wipe.skip v z then [] else
+  -- `vg_mlkem768_encaps_h` hashes nothing one block at a time: emitted only
+  -- with the implementations that have their own functions (no `apiSuffix`).
+  (if v.apiSuffix.isEmpty then [
   Spec.MlKem.encapsHApi.artifact X86_64.target {
     suffix := Proof.MlKem.X86_64.Wipe.suffix v z
     code := Impl.MlKem.X86_64.Fn.encapsH (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
     verified := Proof.MlKem.X86_64.KemScrub.encapsH_scrubbed v z
     publicOutOk := Proof.MlKem.X86_64.KemScrub.encapsH_public v z
-    spSafe := Proof.MlKem.X86_64.KemScrub.encapsH_spSafe v z },
+    spSafe := Proof.MlKem.X86_64.KemScrub.encapsH_spSafe v z }] else []) ++ [
   Spec.MlKem.encapsApi.artifact X86_64.target {
     suffix := Proof.MlKem.X86_64.Wipe.suffix v z
-    code := Impl.MlKem.X86_64.Fn.encaps (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
-    verified := Proof.MlKem.X86_64.KemScrub.encaps_scrubbed v z
-    publicOutOk := Proof.MlKem.X86_64.KemScrub.encaps_public v z
-    spSafe := Proof.MlKem.X86_64.KemScrub.encaps_spSafe v z },
+    code := Impl.MlKem.X86_64.Fn.encapsE v.entry (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    verified := Proof.MlKem.X86_64.Shared.encapsE_scrubbed v z
+    publicOutOk := Proof.MlKem.X86_64.Shared.encapsE_public v z
+    spSafe := Proof.MlKem.X86_64.Shared.encapsE_spSafe v z
+    notWith := v.callee.keccak.notWith },
   Spec.MlKem.keyGenMatrixApi.artifact X86_64.target {
     suffix := Proof.MlKem.X86_64.Wipe.suffix v z
-    code := Impl.MlKem.X86_64.Fn.keyGenM (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
-    verified := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix_scrubbed v z
-    publicOutOk := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix_public v z
-    spSafe := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix_spSafe v z },
+    code := Impl.MlKem.X86_64.Fn.keyGenME v.entry (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    verified := Proof.MlKem.X86_64.Shared.keyGenME_scrubbed v z
+    publicOutOk := Proof.MlKem.X86_64.Shared.keyGenME_public v z
+    spSafe := Proof.MlKem.X86_64.Shared.keyGenME_spSafe v z
+    notWith := v.callee.keccak.notWith },
   Spec.MlKem.decapsMatrixApi.artifact X86_64.target {
     suffix := Proof.MlKem.X86_64.Wipe.suffix v z
-    code := Impl.MlKem.X86_64.Fn.decapsM (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
-    verified := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix_scrubbed v z
-    publicOutOk := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix_public v z
-    spSafe := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix_spSafe v z },
+    code := Impl.MlKem.X86_64.Fn.decapsME v.entry (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    verified := Proof.MlKem.X86_64.Shared.decapsME_scrubbed v z
+    publicOutOk := Proof.MlKem.X86_64.Shared.decapsME_public v z
+    spSafe := Proof.MlKem.X86_64.Shared.decapsME_spSafe v z
+    notWith := v.callee.keccak.notWith },
   Spec.MlKem1024.encapsHApi.artifact X86_64.target {
     suffix := Proof.MlKem.X86_64.Wipe.suffix v z
-    code := Impl.MlKem.X86_64.Fn.encapsH1024 (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
-    verified := Proof.MlKem.X86_64.KemScrub.encapsH1024_scrubbed v z
-    publicOutOk := Proof.MlKem.X86_64.KemScrub.encapsH1024_public v z
-    spSafe := Proof.MlKem.X86_64.KemScrub.encapsH1024_spSafe v z },
+    code := Impl.MlKem.X86_64.Fn.encapsH1024E v.entry (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    verified := Proof.MlKem.X86_64.Shared.encapsH1024E_scrubbed v z
+    publicOutOk := Proof.MlKem.X86_64.Shared.encapsH1024E_public v z
+    spSafe := Proof.MlKem.X86_64.Shared.encapsH1024E_spSafe v z
+    notWith := v.callee.keccak.notWith },
   Spec.MlKem1024.encapsApi.artifact X86_64.target {
     suffix := Proof.MlKem.X86_64.Wipe.suffix v z
-    code := Impl.MlKem.X86_64.Fn.encaps1024 (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
-    verified := Proof.MlKem.X86_64.KemScrub.encaps1024_scrubbed v z
-    publicOutOk := Proof.MlKem.X86_64.KemScrub.encaps1024_public v z
-    spSafe := Proof.MlKem.X86_64.KemScrub.encaps1024_spSafe v z },
+    code := Impl.MlKem.X86_64.Fn.encaps1024E v.entry (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    verified := Proof.MlKem.X86_64.Shared.encaps1024E_scrubbed v z
+    publicOutOk := Proof.MlKem.X86_64.Shared.encaps1024E_public v z
+    spSafe := Proof.MlKem.X86_64.Shared.encaps1024E_spSafe v z
+    notWith := v.callee.keccak.notWith },
   Spec.MlKem1024.keyGenMatrixApi.artifact X86_64.target {
     suffix := Proof.MlKem.X86_64.Wipe.suffix v z
-    code := Impl.MlKem.X86_64.Fn.keyGen1024M (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
-    verified := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix1024_scrubbed v z
-    publicOutOk := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix1024_public v z
-    spSafe := Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix1024_spSafe v z },
+    code := Impl.MlKem.X86_64.Fn.keyGen1024ME v.entry (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    verified := Proof.MlKem.X86_64.Shared.keyGen1024ME_scrubbed v z
+    publicOutOk := Proof.MlKem.X86_64.Shared.keyGen1024ME_public v z
+    spSafe := Proof.MlKem.X86_64.Shared.keyGen1024ME_spSafe v z
+    notWith := v.callee.keccak.notWith },
   Spec.MlKem1024.decapsMatrixApi.artifact X86_64.target {
     suffix := Proof.MlKem.X86_64.Wipe.suffix v z
-    code := Impl.MlKem.X86_64.Fn.decaps1024M (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
-    verified := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix1024_scrubbed v z
-    publicOutOk := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix1024_public v z
-    spSafe := Proof.MlKem.X86_64.MatrixScrub.decapsMatrix1024_spSafe v z }]
+    code := Impl.MlKem.X86_64.Fn.decaps1024ME v.entry (Proof.MlKem.X86_64.KemScrub.level v z) v.callee v.suffix z.name z.code
+    verified := Proof.MlKem.X86_64.Shared.decaps1024ME_scrubbed v z
+    publicOutOk := Proof.MlKem.X86_64.Shared.decaps1024ME_public v z
+    spSafe := Proof.MlKem.X86_64.Shared.decaps1024ME_spSafe v z
+    notWith := v.callee.keccak.notWith }]
 
 end VG.Artifacts.MlKem.X86_64.MlKemSample4Zeroize
 

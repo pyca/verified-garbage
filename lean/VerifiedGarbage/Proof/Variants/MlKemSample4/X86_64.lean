@@ -27,9 +27,17 @@ def withKeccak (v : Proof.MlKem.X86_64.Sample4Impl) : Proof.MlKem.X86_64.Sample4
   | some K => v.withKeccak K.toPermutation K.side K.blocksSide
   | none => v
 
+/-- `v` with the permutation of SHA-3 for some microarchitectures
+(`Keccak.X86_64.lines`), its functions named after it (`apiSuffix`): they
+share their code but their entries with `v`'s (`Sample4Impl.entry`), and are
+kept off the microarchitectures it is (`Stream.Callee.notWith`). -/
+def lines (v : Proof.MlKem.X86_64.Sample4Impl) : Proof.MlKem.X86_64.Sample4Impl :=
+  { v.withKeccak Keccak.X86_64.lines.toPermutation Keccak.X86_64.lines.side Keccak.X86_64.lines.blocksSide with
+    apiSuffix := "_lines" }
+
 /-- Every implementation, best first: each function generic over them is
 emitted with each (the registration files that import this), and its
 dispatcher tries them in this order. -/
-def variants := [vbmi2, avx512, avx2, scalar].map withKeccak
+def variants := [lines vbmi2, withKeccak vbmi2, lines avx512, withKeccak avx512, withKeccak avx2, withKeccak scalar]
 
 end VG.Proof.Variants.MlKemSample4.X86_64

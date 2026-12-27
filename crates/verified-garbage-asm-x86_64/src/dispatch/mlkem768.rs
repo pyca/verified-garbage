@@ -129,7 +129,7 @@ pub unsafe fn vg_mlkem768_encaps_h_auto(_dit: verified_garbage_cpu::Dit<'_>, ek:
 ///
 /// Contract: `VG.Spec.MlKem.encapsContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the last 32 bytes of `*ek`), but not on anything else of the key, on the randomness or on the outputs.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mlkem768_encaps_vbmi2` if the CPU supports its features (`VG_MLKEM768_ENCAPS_VBMI2_FEATURES`); `vg_mlkem768_encaps_avx512` if the CPU supports its features (`VG_MLKEM768_ENCAPS_AVX512_FEATURES`); `vg_mlkem768_encaps_avx2` if the CPU supports its features (`VG_MLKEM768_ENCAPS_AVX2_FEATURES`); `vg_mlkem768_encaps_avx` if the CPU supports its features (`VG_MLKEM768_ENCAPS_AVX_FEATURES`); or else `vg_mlkem768_encaps`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mlkem768_encaps_vbmi2_lines` if the CPU supports its features (`VG_MLKEM768_ENCAPS_VBMI2_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mlkem768_encaps_vbmi2` if the CPU supports its features (`VG_MLKEM768_ENCAPS_VBMI2_FEATURES`); `vg_mlkem768_encaps_avx512_lines` if the CPU supports its features (`VG_MLKEM768_ENCAPS_AVX512_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mlkem768_encaps_avx512` if the CPU supports its features (`VG_MLKEM768_ENCAPS_AVX512_FEATURES`); `vg_mlkem768_encaps_avx2` if the CPU supports its features (`VG_MLKEM768_ENCAPS_AVX2_FEATURES`); `vg_mlkem768_encaps_avx` if the CPU supports its features (`VG_MLKEM768_ENCAPS_AVX_FEATURES`); or else `vg_mlkem768_encaps`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -144,7 +144,7 @@ pub unsafe fn vg_mlkem768_encaps_h_auto(_dit: verified_garbage_cpu::Dit<'_>, ek:
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek` or `m` (distinct Rust objects never do).
-/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_mlkem768_encaps_auto(_dit: verified_garbage_cpu::Dit<'_>, ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 3328]) -> u32 {
@@ -157,10 +157,24 @@ pub unsafe fn vg_mlkem768_encaps_auto(_dit: verified_garbage_cpu::Dit<'_>, ek: *
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (const { verified_garbage_cpu::target_contains(crate::mlkem768::VG_MLKEM768_ENCAPS_VBMI2_LINES_FEATURES) }
+            || cpu.contains(crate::mlkem768::VG_MLKEM768_ENCAPS_VBMI2_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mlkem768::vg_mlkem768_encaps_vbmi2_lines;
+        }
         if const { verified_garbage_cpu::target_contains(crate::mlkem768::VG_MLKEM768_ENCAPS_VBMI2_FEATURES) }
             || cpu.contains(crate::mlkem768::VG_MLKEM768_ENCAPS_VBMI2_FEATURES)
         {
             return crate::mlkem768::vg_mlkem768_encaps_vbmi2;
+        }
+        if (const { verified_garbage_cpu::target_contains(crate::mlkem768::VG_MLKEM768_ENCAPS_AVX512_LINES_FEATURES) }
+            || cpu.contains(crate::mlkem768::VG_MLKEM768_ENCAPS_AVX512_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mlkem768::vg_mlkem768_encaps_avx512_lines;
         }
         if const { verified_garbage_cpu::target_contains(crate::mlkem768::VG_MLKEM768_ENCAPS_AVX512_FEATURES) }
             || cpu.contains(crate::mlkem768::VG_MLKEM768_ENCAPS_AVX512_FEATURES)
@@ -202,7 +216,7 @@ pub unsafe fn vg_mlkem768_encaps_auto(_dit: verified_garbage_cpu::Dit<'_>, ek: *
 ///
 /// Contract: `VG.Spec.MlKem.keyGenMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the last 32 bytes of the encapsulation key), but not on anything else of the seed or the keys.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mlkem768_keygen_matrix_vbmi2` if the CPU supports its features (`VG_MLKEM768_KEYGEN_MATRIX_VBMI2_FEATURES`); `vg_mlkem768_keygen_matrix_avx512` if the CPU supports its features (`VG_MLKEM768_KEYGEN_MATRIX_AVX512_FEATURES`); `vg_mlkem768_keygen_matrix_avx2` if the CPU supports its features (`VG_MLKEM768_KEYGEN_MATRIX_AVX2_FEATURES`); `vg_mlkem768_keygen_matrix_avx` if the CPU supports its features (`VG_MLKEM768_KEYGEN_MATRIX_AVX_FEATURES`); or else `vg_mlkem768_keygen_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mlkem768_keygen_matrix_vbmi2_lines` if the CPU supports its features (`VG_MLKEM768_KEYGEN_MATRIX_VBMI2_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mlkem768_keygen_matrix_vbmi2` if the CPU supports its features (`VG_MLKEM768_KEYGEN_MATRIX_VBMI2_FEATURES`); `vg_mlkem768_keygen_matrix_avx512_lines` if the CPU supports its features (`VG_MLKEM768_KEYGEN_MATRIX_AVX512_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mlkem768_keygen_matrix_avx512` if the CPU supports its features (`VG_MLKEM768_KEYGEN_MATRIX_AVX512_FEATURES`); `vg_mlkem768_keygen_matrix_avx2` if the CPU supports its features (`VG_MLKEM768_KEYGEN_MATRIX_AVX2_FEATURES`); `vg_mlkem768_keygen_matrix_avx` if the CPU supports its features (`VG_MLKEM768_KEYGEN_MATRIX_AVX_FEATURES`); or else `vg_mlkem768_keygen_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -216,7 +230,7 @@ pub unsafe fn vg_mlkem768_encaps_auto(_dit: verified_garbage_cpu::Dit<'_>, ek: *
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_mlkem768_keygen_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 3328]) -> u32 {
@@ -229,10 +243,24 @@ pub unsafe fn vg_mlkem768_keygen_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (const { verified_garbage_cpu::target_contains(crate::mlkem768::VG_MLKEM768_KEYGEN_MATRIX_VBMI2_LINES_FEATURES) }
+            || cpu.contains(crate::mlkem768::VG_MLKEM768_KEYGEN_MATRIX_VBMI2_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mlkem768::vg_mlkem768_keygen_matrix_vbmi2_lines;
+        }
         if const { verified_garbage_cpu::target_contains(crate::mlkem768::VG_MLKEM768_KEYGEN_MATRIX_VBMI2_FEATURES) }
             || cpu.contains(crate::mlkem768::VG_MLKEM768_KEYGEN_MATRIX_VBMI2_FEATURES)
         {
             return crate::mlkem768::vg_mlkem768_keygen_matrix_vbmi2;
+        }
+        if (const { verified_garbage_cpu::target_contains(crate::mlkem768::VG_MLKEM768_KEYGEN_MATRIX_AVX512_LINES_FEATURES) }
+            || cpu.contains(crate::mlkem768::VG_MLKEM768_KEYGEN_MATRIX_AVX512_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mlkem768::vg_mlkem768_keygen_matrix_avx512_lines;
         }
         if const { verified_garbage_cpu::target_contains(crate::mlkem768::VG_MLKEM768_KEYGEN_MATRIX_AVX512_FEATURES) }
             || cpu.contains(crate::mlkem768::VG_MLKEM768_KEYGEN_MATRIX_AVX512_FEATURES)
@@ -274,7 +302,7 @@ pub unsafe fn vg_mlkem768_keygen_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>
 ///
 /// Contract: `VG.Spec.MlKem.decapsMatrixContract`. Constant time but for `ρ` and the matrix: timing may depend on the pointers, on `ρ` (bytes 2304–2335 of `*dk`) and on the bytes of `*dk` after the key (`Â`, a function of `ρ`, and the flag), but not on anything else of the key, on the ciphertext, or on whether it was rejected.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mlkem768_decaps_matrix_vbmi2` if the CPU supports its features (`VG_MLKEM768_DECAPS_MATRIX_VBMI2_FEATURES`); `vg_mlkem768_decaps_matrix_avx512` if the CPU supports its features (`VG_MLKEM768_DECAPS_MATRIX_AVX512_FEATURES`); `vg_mlkem768_decaps_matrix_avx2` if the CPU supports its features (`VG_MLKEM768_DECAPS_MATRIX_AVX2_FEATURES`); `vg_mlkem768_decaps_matrix_avx` if the CPU supports its features (`VG_MLKEM768_DECAPS_MATRIX_AVX_FEATURES`); or else `vg_mlkem768_decaps_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mlkem768_decaps_matrix_vbmi2_lines` if the CPU supports its features (`VG_MLKEM768_DECAPS_MATRIX_VBMI2_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mlkem768_decaps_matrix_vbmi2` if the CPU supports its features (`VG_MLKEM768_DECAPS_MATRIX_VBMI2_FEATURES`); `vg_mlkem768_decaps_matrix_avx512_lines` if the CPU supports its features (`VG_MLKEM768_DECAPS_MATRIX_AVX512_LINES_FEATURES`) and detection reports none of `zen4` and `zen5`; `vg_mlkem768_decaps_matrix_avx512` if the CPU supports its features (`VG_MLKEM768_DECAPS_MATRIX_AVX512_FEATURES`); `vg_mlkem768_decaps_matrix_avx2` if the CPU supports its features (`VG_MLKEM768_DECAPS_MATRIX_AVX2_FEATURES`); `vg_mlkem768_decaps_matrix_avx` if the CPU supports its features (`VG_MLKEM768_DECAPS_MATRIX_AVX_FEATURES`); or else `vg_mlkem768_decaps_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -287,7 +315,7 @@ pub unsafe fn vg_mlkem768_keygen_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>
 /// * `dk` must have been written by `vg_mlkem768_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
-/// * None of `dk`, `ct`, `key` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `dk`, `ct`, `key` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_mlkem768_decaps_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 3328]) -> u32 {
@@ -300,10 +328,24 @@ pub unsafe fn vg_mlkem768_decaps_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (const { verified_garbage_cpu::target_contains(crate::mlkem768::VG_MLKEM768_DECAPS_MATRIX_VBMI2_LINES_FEATURES) }
+            || cpu.contains(crate::mlkem768::VG_MLKEM768_DECAPS_MATRIX_VBMI2_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mlkem768::vg_mlkem768_decaps_matrix_vbmi2_lines;
+        }
         if const { verified_garbage_cpu::target_contains(crate::mlkem768::VG_MLKEM768_DECAPS_MATRIX_VBMI2_FEATURES) }
             || cpu.contains(crate::mlkem768::VG_MLKEM768_DECAPS_MATRIX_VBMI2_FEATURES)
         {
             return crate::mlkem768::vg_mlkem768_decaps_matrix_vbmi2;
+        }
+        if (const { verified_garbage_cpu::target_contains(crate::mlkem768::VG_MLKEM768_DECAPS_MATRIX_AVX512_LINES_FEATURES) }
+            || cpu.contains(crate::mlkem768::VG_MLKEM768_DECAPS_MATRIX_AVX512_LINES_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN4))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
+        {
+            return crate::mlkem768::vg_mlkem768_decaps_matrix_avx512_lines;
         }
         if const { verified_garbage_cpu::target_contains(crate::mlkem768::VG_MLKEM768_DECAPS_MATRIX_AVX512_FEATURES) }
             || cpu.contains(crate::mlkem768::VG_MLKEM768_DECAPS_MATRIX_AVX512_FEATURES)
