@@ -17,7 +17,7 @@ cmp r12, #0
 bne 20f
 ldr r12, [sp, #12]
 str r7, [r12, #0]
-movw r7, #64512
+movw r7, #57344
 movt r7, #0
 add r7, r12, r7
 ldr r12, [r12, #0]

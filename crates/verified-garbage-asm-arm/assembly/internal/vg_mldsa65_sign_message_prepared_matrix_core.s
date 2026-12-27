@@ -11,7 +11,7 @@ vg_mldsa65_sign_message_prepared_matrix_core:
 	bne 20f
 	ldr r12, [sp, #12]
 	str r7, [r12, #0]
-	movw r7, #52224
+	movw r7, #47104
 	movt r7, #0
 	add r7, r12, r7
 	ldr r12, [r12, #0]

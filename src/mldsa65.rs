@@ -52,8 +52,8 @@ crate::mldsa_common::ml_dsa! {
     keygen_scratch: 4864,
     scratch: 10368,
     message_scratch: 10496,
-    matrix_scratch: 6528,
-    matrix_message_scratch: 6656,
+    matrix_scratch: 5888,
+    matrix_message_scratch: 6016,
     verify_scratch: 6144,
     verify_message_scratch: 6272,
 }

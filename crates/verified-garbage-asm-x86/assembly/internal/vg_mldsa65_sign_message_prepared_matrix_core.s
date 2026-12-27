@@ -13,7 +13,7 @@ vg_mldsa65_sign_message_prepared_matrix_core:
 	cmp eax, 256
 	jae 20f
 	mov esi, DWORD PTR [esp+48]
-	add esi, 52224
+	add esi, 47104
 	mov eax, 0
 	mov BYTE PTR [esi+944], al
 	mov eax, DWORD PTR [esp+36]
@@ -92,7 +92,7 @@ vg_mldsa65_sign_message_prepared_matrix_core:
 	pop ecx
 	pop ecx
 	mov esi, DWORD PTR [esp+48]
-	add esi, 52224
+	add esi, 47104
 	mov edx, 64
 	mov eax, esi
 	add eax, 0
@@ -116,7 +116,7 @@ vg_mldsa65_sign_message_prepared_matrix_core:
 	pop ecx
 	pop ecx
 	mov esi, DWORD PTR [esp+48]
-	add esi, 52224
+	add esi, 47104
 	mov edx, 66
 	mov eax, esi
 	add eax, 0
@@ -139,7 +139,7 @@ vg_mldsa65_sign_message_prepared_matrix_core:
 	pop ecx
 	pop ecx
 	mov esi, DWORD PTR [esp+48]
-	add esi, 52224
+	add esi, 47104
 	mov edx, eax
 	mov eax, esi
 	add eax, 0
@@ -162,7 +162,7 @@ vg_mldsa65_sign_message_prepared_matrix_core:
 	pop ecx
 	pop ecx
 	mov esi, DWORD PTR [esp+48]
-	add esi, 52224
+	add esi, 47104
 	mov edx, eax
 	mov eax, esi
 	add eax, 0
@@ -204,7 +204,7 @@ vg_mldsa65_sign_message_prepared_matrix_core:
 	pop eax
 	pop eax
 	mov esi, DWORD PTR [esp+48]
-	add esi, 52224
+	add esi, 47104
 	mov eax, DWORD PTR [esp+20]
 	mov ecx, esi
 	add ecx, 840

@@ -12,7 +12,7 @@ vg_mldsa44_sign_message_prepared_matrix_core:
 	b 21f
 20:
 	lis %r12, 0
-	ori %r12, %r12, 43008
+	ori %r12, %r12, 38912
 	add %r12, %r10, %r12
 	mflr %r0
 	std %r22, 904(%r12)

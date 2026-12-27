@@ -117,9 +117,10 @@ def scratchWords (p : Params) : Nat := 128 * (p.k * p.ℓ + 3 * p.k + 3 * p.ℓ 
 `scratchWords` and 1 KiB (`128` of them) more. -/
 def messageScratchWords (p : Params) : Nat := scratchWords p + 128
 
-/-- The size of the working space of signing with a matrix key, in `u64`s: that
-of `scratchWords` without the `kℓ` polynomials of `Â`, which the key has. -/
-def matrixScratchWords (p : Params) : Nat := 128 * (3 * p.k + 3 * p.ℓ + 18)
+/-- The size of the working space of signing with a matrix key, in `u64`s: 1 KiB
+(`128` of them) for each of `3k + 2ℓ + 18` polynomials, without `Â`, which the key
+has. -/
+def matrixScratchWords (p : Params) : Nat := 128 * (3 * p.k + 2 * p.ℓ + 18)
 
 /-- The size of the working space of the external signing functions with a matrix
 key, in `u64`s: `matrixScratchWords` and 1 KiB (`128` of them) more. -/
