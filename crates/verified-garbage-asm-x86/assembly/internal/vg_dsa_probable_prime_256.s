@@ -194,13 +194,11 @@ vg_dsa_probable_prime_256:
 	mul ecx
 	add eax, 1
 	adc edx, 0
-	mov ebp, edx
+	mov ebx, edx
 	mov eax, esi
 	mul ecx
-	add eax, ebp
-	mov ebp, eax
-	mov eax, ecx
-	mul ebp
+	add eax, ebx
+	mul ecx
 	mov DWORD PTR [edi+60], eax
 	mov eax, 0
 	mov edx, edi
@@ -671,12 +669,12 @@ vg_dsa_probable_prime_256:
 	or ecx, edx
 	and ecx, 3
 	add ecx, 1
-	mov ebp, 0
-	sub ebp, esi
-	and ecx, ebp
-	xor ebp, -1
-	and ebp, 3
-	or ecx, ebp
+	mov edx, 0
+	sub edx, esi
+	and ecx, edx
+	xor edx, -1
+	and edx, 3
+	or ecx, edx
 	mov DWORD PTR [edi+168], ecx
 	jmp 221f
 220:

@@ -14,7 +14,7 @@ def code : List Instr :=
   [.alu .cmp .eax (.imm 16), .alu .sbb .ecx (.reg .ecx),
     .alu .cmp .ebx (.reg .edx), .alu .sbb .edx (.reg .edx),
     .alu .or .ecx (.reg .edx), .alu .and .ecx (.imm 3), .alu .add .ecx (.imm 1),
-    .mov .ebp (.imm 0), .alu .sub .ebp (.reg .esi), .alu .and .ecx (.reg .ebp),
-    .alu .xor .ebp (.imm (BitVec.allOnes 32)), .alu .and .ebp (.imm 3), .alu .or .ecx (.reg .ebp)]
+    .mov .edx (.imm 0), .alu .sub .edx (.reg .esi), .alu .and .ecx (.reg .edx),
+    .alu .xor .edx (.imm (BitVec.allOnes 32)), .alu .and .edx (.imm 3), .alu .or .ecx (.reg .edx)]
 
 end VG.Impl.RsaKeyGen.X86.WitnessStatus

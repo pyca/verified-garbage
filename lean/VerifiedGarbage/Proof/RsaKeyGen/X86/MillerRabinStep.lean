@@ -210,15 +210,15 @@ theorem mask_status (passed moreRounds moreUniform : Bool) :
 theorem code_ok {s : State} {passed : Bool} (flag : s.gpr .esi = BitVec.ofNat 32 passed.toNat) :
     WP isa (.block code) s fun t =>
       t.gpr .ecx = BitVec.ofNat 32 (status passed (s.gpr .eax).toNat (s.gpr .ebx).toNat (s.gpr .edx).toNat) ∧
-      t.mem = s.mem ∧ Keeps [.ecx, .edx, .ebp] s t := by
+      t.mem = s.mem ∧ Keeps [.ecx, .edx] s t := by
   unfold code
   refine wp_cmpi fun a A carryA _ => wp_sbb_self carryA fun b B =>
     wp_cmp fun c C carryC _ => wp_sbb_self carryC fun d D =>
     wp_or fun e E => wp_andi fun f F => wp_addS rfl fun g G _ =>
     wp_movS rfl fun h H _ => wp_sub fun i I _ => wp_and fun j J =>
     wp_logicS (Or.inr rfl) rfl fun k K => wp_andi fun l L => wp_or fun t T => WP.block_nil ?_
-  have keep : Keeps [.ecx, .edx, .ebp] s t := by
-    exact ((((((((((((A.keeps [.ecx, .edx, .ebp]).widen B.keeps).widen (C.keeps [.ecx, .edx, .ebp])).widen D.keeps).widen E.keeps).widen F.keeps).widen G.keeps).widen H.keeps).widen I.keeps).widen J.keeps).widen K.keeps).widen L.keeps).widen T.keeps
+  have keep : Keeps [.ecx, .edx] s t := by
+    exact ((((((((((((A.keeps [.ecx, .edx]).widen B.keeps).widen (C.keeps [.ecx, .edx])).widen D.keeps).widen E.keeps).widen F.keeps).widen G.keeps).widen H.keeps).widen I.keeps).widen J.keeps).widen K.keeps).widen L.keeps).widen T.keeps
   refine ⟨?_, ?_, keep⟩
   · rw [T.gpr, L.other .ecx (by decide), K.other .ecx (by decide), J.gpr,
       I.other .ecx (by decide), H.other .ecx (by decide), G.gpr, F.gpr, E.gpr,
@@ -228,7 +228,7 @@ theorem code_ok {s : State} {passed : Bool} (flag : s.gpr .esi = BitVec.ofNat 32
       G.other .esi (by decide), F.other .esi (by decide), E.other .esi (by decide),
       D.other .esi (by decide), C.gpr, B.other .esi (by decide)]
     simp only [show AluOp.xor ≠ AluOp.and by decide, ite_false]
-    rw [J.other .ebp (by decide), I.gpr, H.gpr, H.other .esi (by decide),
+    rw [J.other .edx (by decide), I.gpr, H.gpr, H.other .esi (by decide),
       G.other .esi (by decide), F.other .esi (by decide), E.other .esi (by decide),
       D.other .esi (by decide), C.gpr, B.other .esi (by decide), A.gpr, flag]
     rw [mask_status]
