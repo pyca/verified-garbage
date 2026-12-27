@@ -43,13 +43,11 @@ vg_ed448_scalar_mul_add:
 	mov DWORD PTR [edi+428], eax
 	movzx eax, BYTE PTR [esi+56]
 	mov DWORD PTR [edi+320], eax
-	mov ebp, 56
+	add esi, 56
 20:
-	sub ebp, 2
-	mov edx, esi
-	add edx, ebp
-	movzx eax, BYTE PTR [edx]
-	movzx edx, BYTE PTR [edx+1]
+	sub esi, 2
+	movzx eax, BYTE PTR [esi]
+	movzx edx, BYTE PTR [esi+1]
 	ror edx, 24
 	add eax, edx
 	mov DWORD PTR [edi+16], eax
@@ -610,7 +608,7 @@ vg_ed448_scalar_mul_add:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+428], eax
-	cmp ebp, 0
+	cmp esi, DWORD PTR [esp+12]
 	jne 20b
 	mov esi, DWORD PTR [esp+16]
 	mov eax, 0
@@ -644,13 +642,11 @@ vg_ed448_scalar_mul_add:
 	mov DWORD PTR [edi+556], eax
 	movzx eax, BYTE PTR [esi+56]
 	mov DWORD PTR [edi+448], eax
-	mov ebp, 56
+	add esi, 56
 21:
-	sub ebp, 2
-	mov edx, esi
-	add edx, ebp
-	movzx eax, BYTE PTR [edx]
-	movzx edx, BYTE PTR [edx+1]
+	sub esi, 2
+	movzx eax, BYTE PTR [esi]
+	movzx edx, BYTE PTR [esi+1]
 	ror edx, 24
 	add eax, edx
 	mov DWORD PTR [edi+16], eax
@@ -1211,7 +1207,7 @@ vg_ed448_scalar_mul_add:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+556], eax
-	cmp ebp, 0
+	cmp esi, DWORD PTR [esp+16]
 	jne 21b
 	mov esi, DWORD PTR [esp+8]
 	mov eax, 0
@@ -1245,13 +1241,11 @@ vg_ed448_scalar_mul_add:
 	mov DWORD PTR [edi+684], eax
 	movzx eax, BYTE PTR [esi+56]
 	mov DWORD PTR [edi+576], eax
-	mov ebp, 56
+	add esi, 56
 22:
-	sub ebp, 2
-	mov edx, esi
-	add edx, ebp
-	movzx eax, BYTE PTR [edx]
-	movzx edx, BYTE PTR [edx+1]
+	sub esi, 2
+	movzx eax, BYTE PTR [esi]
+	movzx edx, BYTE PTR [esi+1]
 	ror edx, 24
 	add eax, edx
 	mov DWORD PTR [edi+16], eax
@@ -1812,7 +1806,7 @@ vg_ed448_scalar_mul_add:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+684], eax
-	cmp ebp, 0
+	cmp esi, DWORD PTR [esp+8]
 	jne 22b
 	mov eax, 0
 	mov DWORD PTR [edi+3584], eax
@@ -1843,239 +1837,239 @@ vg_ed448_scalar_mul_add:
 	mov DWORD PTR [edi+3684], eax
 	mov DWORD PTR [edi+3688], eax
 	mov DWORD PTR [edi+3692], eax
-	mov ebp, edi
+	mov esi, edi
 23:
-	mov ecx, DWORD PTR [ebp+320]
+	mov ecx, DWORD PTR [esi+320]
 	mov ebx, 0
 	mov eax, DWORD PTR [edi+448]
 	mul ecx
-	add eax, DWORD PTR [ebp+3584]
+	add eax, DWORD PTR [esi+3584]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3584], edx
+	mov DWORD PTR [esi+3584], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+452]
 	mul ecx
-	add eax, DWORD PTR [ebp+3588]
+	add eax, DWORD PTR [esi+3588]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3588], edx
+	mov DWORD PTR [esi+3588], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+456]
 	mul ecx
-	add eax, DWORD PTR [ebp+3592]
+	add eax, DWORD PTR [esi+3592]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3592], edx
+	mov DWORD PTR [esi+3592], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+460]
 	mul ecx
-	add eax, DWORD PTR [ebp+3596]
+	add eax, DWORD PTR [esi+3596]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3596], edx
+	mov DWORD PTR [esi+3596], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+464]
 	mul ecx
-	add eax, DWORD PTR [ebp+3600]
+	add eax, DWORD PTR [esi+3600]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3600], edx
+	mov DWORD PTR [esi+3600], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+468]
 	mul ecx
-	add eax, DWORD PTR [ebp+3604]
+	add eax, DWORD PTR [esi+3604]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3604], edx
+	mov DWORD PTR [esi+3604], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+472]
 	mul ecx
-	add eax, DWORD PTR [ebp+3608]
+	add eax, DWORD PTR [esi+3608]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3608], edx
+	mov DWORD PTR [esi+3608], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+476]
 	mul ecx
-	add eax, DWORD PTR [ebp+3612]
+	add eax, DWORD PTR [esi+3612]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3612], edx
+	mov DWORD PTR [esi+3612], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+480]
 	mul ecx
-	add eax, DWORD PTR [ebp+3616]
+	add eax, DWORD PTR [esi+3616]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3616], edx
+	mov DWORD PTR [esi+3616], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+484]
 	mul ecx
-	add eax, DWORD PTR [ebp+3620]
+	add eax, DWORD PTR [esi+3620]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3620], edx
+	mov DWORD PTR [esi+3620], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+488]
 	mul ecx
-	add eax, DWORD PTR [ebp+3624]
+	add eax, DWORD PTR [esi+3624]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3624], edx
+	mov DWORD PTR [esi+3624], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+492]
 	mul ecx
-	add eax, DWORD PTR [ebp+3628]
+	add eax, DWORD PTR [esi+3628]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3628], edx
+	mov DWORD PTR [esi+3628], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+496]
 	mul ecx
-	add eax, DWORD PTR [ebp+3632]
+	add eax, DWORD PTR [esi+3632]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3632], edx
+	mov DWORD PTR [esi+3632], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+500]
 	mul ecx
-	add eax, DWORD PTR [ebp+3636]
+	add eax, DWORD PTR [esi+3636]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3636], edx
+	mov DWORD PTR [esi+3636], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+504]
 	mul ecx
-	add eax, DWORD PTR [ebp+3640]
+	add eax, DWORD PTR [esi+3640]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3640], edx
+	mov DWORD PTR [esi+3640], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+508]
 	mul ecx
-	add eax, DWORD PTR [ebp+3644]
+	add eax, DWORD PTR [esi+3644]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3644], edx
+	mov DWORD PTR [esi+3644], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+512]
 	mul ecx
-	add eax, DWORD PTR [ebp+3648]
+	add eax, DWORD PTR [esi+3648]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3648], edx
+	mov DWORD PTR [esi+3648], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+516]
 	mul ecx
-	add eax, DWORD PTR [ebp+3652]
+	add eax, DWORD PTR [esi+3652]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3652], edx
+	mov DWORD PTR [esi+3652], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+520]
 	mul ecx
-	add eax, DWORD PTR [ebp+3656]
+	add eax, DWORD PTR [esi+3656]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3656], edx
+	mov DWORD PTR [esi+3656], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+524]
 	mul ecx
-	add eax, DWORD PTR [ebp+3660]
+	add eax, DWORD PTR [esi+3660]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3660], edx
+	mov DWORD PTR [esi+3660], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+528]
 	mul ecx
-	add eax, DWORD PTR [ebp+3664]
+	add eax, DWORD PTR [esi+3664]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3664], edx
+	mov DWORD PTR [esi+3664], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+532]
 	mul ecx
-	add eax, DWORD PTR [ebp+3668]
+	add eax, DWORD PTR [esi+3668]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3668], edx
+	mov DWORD PTR [esi+3668], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+536]
 	mul ecx
-	add eax, DWORD PTR [ebp+3672]
+	add eax, DWORD PTR [esi+3672]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3672], edx
+	mov DWORD PTR [esi+3672], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+540]
 	mul ecx
-	add eax, DWORD PTR [ebp+3676]
+	add eax, DWORD PTR [esi+3676]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3676], edx
+	mov DWORD PTR [esi+3676], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+544]
 	mul ecx
-	add eax, DWORD PTR [ebp+3680]
+	add eax, DWORD PTR [esi+3680]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3680], edx
+	mov DWORD PTR [esi+3680], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+548]
 	mul ecx
-	add eax, DWORD PTR [ebp+3684]
+	add eax, DWORD PTR [esi+3684]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3684], edx
+	mov DWORD PTR [esi+3684], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+552]
 	mul ecx
-	add eax, DWORD PTR [ebp+3688]
+	add eax, DWORD PTR [esi+3688]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3688], edx
+	mov DWORD PTR [esi+3688], edx
 	shr ebx, 16
 	mov eax, DWORD PTR [edi+556]
 	mul ecx
-	add eax, DWORD PTR [ebp+3692]
+	add eax, DWORD PTR [esi+3692]
 	add ebx, eax
 	mov edx, ebx
 	and edx, 65535
-	mov DWORD PTR [ebp+3692], edx
+	mov DWORD PTR [esi+3692], edx
 	shr ebx, 16
-	mov DWORD PTR [ebp+3696], ebx
-	add ebp, 4
+	mov DWORD PTR [esi+3696], ebx
+	add esi, 4
 	mov edx, edi
 	add edx, 112
-	cmp ebp, edx
+	cmp esi, edx
 	jne 23b
 	mov eax, 0
 	mov DWORD PTR [edi+192], eax
@@ -2106,12 +2100,11 @@ vg_ed448_scalar_mul_add:
 	mov DWORD PTR [edi+292], eax
 	mov DWORD PTR [edi+296], eax
 	mov DWORD PTR [edi+300], eax
-	mov ebp, 224
+	mov esi, edi
+	add esi, 224
 24:
-	sub ebp, 4
-	mov edx, edi
-	add edx, ebp
-	mov eax, DWORD PTR [edx+3584]
+	sub esi, 4
+	mov eax, DWORD PTR [esi+3584]
 	mov DWORD PTR [edi+16], eax
 	mov ecx, DWORD PTR [edi+296]
 	shr ecx, 14
@@ -2670,7 +2663,7 @@ vg_ed448_scalar_mul_add:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+300], eax
-	cmp ebp, 0
+	cmp esi, edi
 	jne 24b
 	mov ebx, 0
 	mov eax, DWORD PTR [edi+192]

@@ -86,15 +86,15 @@ theorem rowEa {s : State} {base : Addr} (hs : Scr s base) {i d : Nat} {r : Reg}
 
 structure RowInv (base : Addr) (a b : Nat) (s0 : State) (i : Nat) (s : State) : Prop where
   scr : Scr s base
-  regs : Keeps clob s0 s
-  ptr : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i)
+  regs : Keeps (.esi :: clob) s0 s
+  ptr : s.gpr .esi = s.gpr .edi + BitVec.ofNat 32 (4 * i)
   mem : Outside base ACC 224 s0.mem s.mem
   lt : ∀ k < i + 28, accw s.mem base k < radix
   val : valN (accw s.mem base) (i + 28) = valN (limbs s0.mem base a) i * fe16 s0.mem base b
 
 theorem rowSrcWith_ok {s : State} {base : Addr} (hs : Scr s base) {mb : Nat → MemOp} {b i j : Nat}
     (hb : Slot16 b) (hi : i < 28) (hj : j < 28)
-    (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i))
+    (hp : s.gpr .esi = s.gpr .edi + BitVec.ofNat 32 (4 * i))
     (hm : s.ea (mb j) = off base (b + 4 * j))
     (hc : (s.gpr .ecx).toNat < radix) (hy : limbs s.mem base b j < radix)
     (hacc : accw s.mem base (i + j) < radix) :
@@ -106,12 +106,12 @@ theorem rowSrcWith_ok {s : State} {base : Addr} (hs : Scr s base) {mb : Nat → 
   refine wp_load hm (hs.read (by omega_using [hj, hb'])) fun t ht => ?_
   refine wp_mul fun u uv um uk => ?_
   have us := (hs.of_upd ht (by decide)).of_keeps uk (by decide)
-  have up : u.gpr .ebp = u.gpr .edi + BitVec.ofNat 32 (4 * i) := by
-    rw [uk.1 _ (by decide), uk.1 _ (by decide), ht.other .ebp (by decide), ht.other .edi (by decide)]
+  have up : u.gpr .esi = u.gpr .edi + BitVec.ofNat 32 (4 * i) := by
+    rw [uk.1 _ (by decide), uk.1 _ (by decide), ht.other .esi (by decide), ht.other .edi (by decide)]
     exact hp
-  have ea : u.ea (at_ .ebp (ACC + 4 * j)) = off base (ACC + 4 * (i + j)) := by
+  have ea : u.ea (at_ .esi (ACC + 4 * j)) = off base (ACC + 4 * (i + j)) := by
     rw [rowEa us up (by simp only [ACC]; omega_using [hi, hj]), show 4 * i + (ACC + 4 * j) = ACC + 4 * (i + j) by omega_using []]
-  have rd : readSrc u (.mem (at_ .ebp (ACC + 4 * j))) = some (word u.mem base (ACC + 4 * (i + j))) := by
+  have rd : readSrc u (.mem (at_ .esi (ACC + 4 * j))) = some (word u.mem base (ACC + 4 * (i + j))) := by
     simp only [readSrc, ea, State.load32, us.read (d := ACC + 4 * (i + j)) (n := 4) (by simp only [ACC]; omega_using [hi, hj]), ite_true]
   refine wp_alu (Or.inl rfl) rd fun v hv _ => WP.block_nil ⟨?_, ?_, hv.mem.trans (um.trans ht.mem)⟩
   · rw [hv.gpr]
@@ -156,12 +156,12 @@ namespace VG.Proof.X448.X86
 open VG VG.X86 VG.Impl.X448.X86 VG.Proof.X448.Radix16
 
 theorem rowTail_ok {s : State} {base : Addr} (hs : Scr s base) {i : Nat} (hi : i < 28)
-    (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i)) :
+    (hp : s.gpr .esi = s.gpr .edi + BitVec.ofNat 32 (4 * i)) :
     WP isa (.block rowEnd) s fun t =>
-      t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * (i + 1)) ∧
+      t.gpr .esi = t.gpr .edi + BitVec.ofNat 32 (4 * (i + 1)) ∧
       t.zf = some (decide (i + 1 = 28)) ∧
-      t.mem = s.mem.writeW (off base (ACC + 4 * (i + 28))) (s.gpr .ebx) ∧ Keeps clob s t := by
-  have ea : s.ea (at_ .ebp (ACC + 112)) = off base (ACC + 4 * (i + 28)) := by
+      t.mem = s.mem.writeW (off base (ACC + 4 * (i + 28))) (s.gpr .ebx) ∧ Keeps (.esi :: clob) s t := by
+  have ea : s.ea (at_ .esi (ACC + 112)) = off base (ACC + 4 * (i + 28)) := by
     rw [rowEa hs hp (by simp only [ACC]; omega_using [hi]), show 4 * i + (ACC + 112) = ACC + 4 * (i + 28) by omega_using []]
   unfold rowEnd
   refine wp_store ea (hs.write (by simp only [ACC]; omega_using [hi])) fun t ht => ?_
@@ -169,13 +169,13 @@ theorem rowTail_ok {s : State} {base : Addr} (hs : Scr s base) {i : Nat} (hi : i
   refine wp_mov rfl fun v hv => ?_
   refine wp_alu (Or.inl rfl) rfl fun w hw _ => ?_
   refine wp_cmp rfl fun x hx hz => WP.block_nil ⟨?_, ?_, ?_, ?_⟩
-  · rw [hx.gpr, hw.other .ebp (by decide), hv.other .ebp (by decide), hu.gpr]
-    change t.gpr .ebp + BitVec.ofNat 32 4 = _
+  · rw [hx.gpr, hw.other .esi (by decide), hv.other .esi (by decide), hu.gpr]
+    change t.gpr .esi + BitVec.ofNat 32 4 = _
     rw [ht.gpr, hp, Offset.add_add, Nat.mul_succ,
       hw.other .edi (by decide), hv.other .edi (by decide), hu.other .edi (by decide), ht.gpr]
-  · rw [hz, hw.other .ebp (by decide), hv.other .ebp (by decide), hu.gpr, hw.gpr]
+  · rw [hz, hw.other .esi (by decide), hv.other .esi (by decide), hu.gpr, hw.gpr]
     apply congrArg some
-    change ((t.gpr .ebp + (4 : BitVec 32) - (v.gpr .edx + (112 : BitVec 32))) == 0) = _
+    change ((t.gpr .esi + (4 : BitVec 32) - (v.gpr .edx + (112 : BitVec 32))) == 0) = _
     rw [hv.gpr, hu.other .edi (by decide), ht.gpr, hp]
     change ((s.gpr .edi + BitVec.ofNat 32 (4 * i) + BitVec.ofNat 32 4 - (s.gpr .edi + BitVec.ofNat 32 112)) == 0) = _
     rw [Offset.add_add, Offset.add_sub_add_left]
@@ -218,7 +218,7 @@ structure RowCode (base : Addr) (a b : Nat) (s0 : State) (i : Nat) (ldA : List I
     (mb : Nat → MemOp) : Prop where
   ldA : ∀ s, RowInv base a b s0 i s → WP isa (.block ldA) s fun t =>
     t.gpr .ecx = word s.mem base (a + 4 * i) ∧ Keeps [.ecx] s t ∧ t.mem = s.mem
-  mb : ∀ j < 28, ∀ s, Scr s base → Keeps clob s0 s → s.ea (mb j) = off base (b + 4 * j)
+  mb : ∀ j < 28, ∀ s, Scr s base → Keeps (.esi :: clob) s0 s → s.ea (mb j) = off base (b + 4 * j)
 
 theorem rowWith_ok {base : Addr} {a b : Nat} (ha : Slot16 a) (hb : Slot16 b) {s0 s : State}
     {ldA : List Instr} {mb : Nat → MemOp}
@@ -240,14 +240,14 @@ theorem rowWith_ok {base : Addr} {a b : Nat} (ha : Slot16 a) (hb : Slot16 b) {s0
   have um : u.mem = s.mem := hu.mem.trans tm
   have uc : (u.gpr .ecx).toNat = limbs s0.mem base a i := by
     rw [hu.other .ecx (by decide), tc]; exact input a ha i hi
-  have up : u.gpr .ebp = u.gpr .edi + BitVec.ofNat 32 (4 * i) := by
+  have up : u.gpr .esi = u.gpr .edi + BitVec.ofNat 32 (4 * i) := by
     rw [ku.1 _ (by decide), ku.1 _ (by decide)]; exact h.ptr
-  have k0u : Keeps clob s0 u := h.regs.trans (ku.mono (by decide))
+  have k0u : Keeps (.esi :: clob) s0 u := h.regs.trans (ku.mono (by decide))
   let c := rowC (accw s.mem base) (limbs s0.mem base a) (limbs s0.mem base b) i
   have cb : ∀ j < 28, c j ≤ 2 ^ 32 - radix := by
     intro j hj
     exact rowC_bound (ab i hi) (bb j hj) (h.lt (i + j) (by omega_using [hj]))
-  change WP isa (.block (carryPass .ebp ACC (rowSrcWith mb) ++ rowEnd)) u _
+  change WP isa (.block (carryPass .esi ACC (rowSrcWith mb) ++ rowEnd)) u _
   rw [WP.block_append_iff]
   refine WP.mono (carryPass_ok (s0 := u) (base := base) (o := ACC + 4 * i) (c := c)
     (by decide) (by simp only [ACC]; omega_using [hi])
@@ -257,7 +257,7 @@ theorem rowWith_ok {base : Addr} {a b : Nat} (ha : Slot16 a) (hb : Slot16 b) {s0
     (fun j hj => us.write (by simp only [ACC]; omega_using [hi, hj])) (by rw [hu.gpr]; rfl) cb ?_) fun v hv => ?_
   · intro j hj v hv
     have vs := us.of_keeps hv.regs (by decide)
-    have vp : v.gpr .ebp = v.gpr .edi + BitVec.ofNat 32 (4 * i) := by
+    have vp : v.gpr .esi = v.gpr .edi + BitVec.ofNat 32 (4 * i) := by
       rw [hv.regs.1 _ (by decide), hv.regs.1 _ (by decide)]; exact up
     have va : (v.gpr .ecx).toNat = limbs s0.mem base a i := by rw [hv.regs.1 _ (by decide), uc]
     have vb : limbs v.mem base b j = limbs s0.mem base b j := by
@@ -271,11 +271,11 @@ theorem rowWith_ok {base : Addr} {a b : Nat} (ha : Slot16 a) (hb : Slot16 b) {s0
     rw [va, vb, vacc] at wv
     exact wv
   · have vs := us.of_keeps hv.regs (by decide)
-    have vp : v.gpr .ebp = v.gpr .edi + BitVec.ofNat 32 (4 * i) := by
+    have vp : v.gpr .esi = v.gpr .edi + BitVec.ofNat 32 (4 * i) := by
       rw [hv.regs.1 _ (by decide), hv.regs.1 _ (by decide)]; exact up
     refine WP.mono (rowTail_ok vs hi vp) fun w ⟨wp, wz, wm, wk⟩ => ?_
     have passMem : Outside base (ACC + 4 * i) 112 s.mem v.mem := by rw [← um]; exact hv.mem
-    have kv : Keeps clob s v := (ku.mono (by decide)).trans (hv.regs.mono (by decide))
+    have kv : Keeps (.esi :: clob) s v := (ku.mono (by decide)).trans (hv.regs.mono (by decide))
     have limbsOut : ∀ k < i + 29, accw w.mem base k =
         rowAcc (accw s.mem base) (limbs s0.mem base a) (limbs s0.mem base b) i k := by
       intro k hk
@@ -306,7 +306,7 @@ theorem rowWith_ok {base : Addr} {a b : Nat} (ha : Slot16 a) (hb : Slot16 b) {s0
 /-- X448's rows: `a_i` and `b_j` at constant offsets of `edi`. -/
 theorem rowCode_sc (base : Addr) {a b : Nat} (ha : Slot16 a) (hb : Slot16 b) (s0 : State) {i : Nat}
     (hi : i < 28) :
-    RowCode base a b s0 i [.mov .ecx (.mem (at_ .ebp a))] (fun j => sc (b + 4 * j)) := by
+    RowCode base a b s0 i [.mov .ecx (.mem (at_ .esi a))] (fun j => sc (b + 4 * j)) := by
   have ha' : a + 112 ≤ 3584 := ha
   have hb' : b + 112 ≤ 3584 := hb
   refine ⟨fun s h => ?_, fun j hj s hs _ => hs.ea (by omega_using [hb', hj])⟩
@@ -410,9 +410,9 @@ theorem mulPre_ok {s : State} {base : Addr} (hs : Scr s base) (a b : Nat) :
   rw [WP.block_append_iff]
   refine WP.mono (zeroAcc_ok hs) fun t ⟨tf, tm, tk⟩ => ?_
   refine wp_mov rfl fun u hu => WP.block_nil ?_
-  have uk : Keeps clob s u := (tk.mono (by decide)).trans (hu.rest (by decide))
+  have uk : Keeps (.esi :: clob) s u := (tk.mono (by decide)).trans (hu.rest (by decide))
   refine ⟨hs.of_keeps uk (by decide), uk, ?_, ?_, ?_, ?_⟩
-  · change u.gpr .ebp = u.gpr .edi + BitVec.ofNat 32 0
+  · change u.gpr .esi = u.gpr .edi + BitVec.ofNat 32 0
     rw [BitVec.add_zero, hu.gpr, hu.other .edi (by decide)]
   · rw [hu.mem]; exact tm.mono (by decide) (by decide)
   · intro i hi; rw [hu.mem, tf i hi]; decide

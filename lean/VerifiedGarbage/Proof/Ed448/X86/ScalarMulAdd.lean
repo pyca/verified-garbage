@@ -90,7 +90,11 @@ theorem reduceArg_ok {s₀ s : State} {n sc : Nat} (hA : Args s₀ n sc) {base :
   have hinu : Input u base (arg s₀ i) 57 :=
     ⟨hin.fit, by rw [hu.rd, hu.wr, hr, hwr]; exact hin.read, hin.far,
       by rw [hu.rd, hu.wr, hr, hwr]; exact hin.word⟩
-  refine WP.mono (reduce57_ok ho (hs.of_upd hu (by decide)) hu.gpr hinu) fun t ⟨kt, lt, vt⟩ =>
+  refine WP.mono (reduce57_ok ho (hs.of_upd hu (by decide)) hu.gpr hinu fun t ht =>
+    hA.read ((ht.regs.1 _ (by decide)).trans ((hu.other .esp (by decide)).trans hsp))
+      (by rw [ht.regs.2.1, hu.rd, hr]) (by rw [ht.regs.2.2, hu.wr, hwr])
+      (hbase ▸ hm.trans (by rw [← hu.mem]; exact ht.whole (by have := ho.2; omega_arith))) hi)
+    fun t ⟨kt, lt, vt⟩ =>
     ⟨(hu.rest (by decide)).trans (kt.regs.mono (by decide)), by rw [← hu.mem]; exact kt.mem, lt, ?_⟩
   rw [vt, hu.mem, hin.bytes hm]
 
@@ -98,7 +102,7 @@ theorem reduceArg_ok {s₀ s : State} {n sc : Nat} (hA : Args s₀ n sc) {base :
 
 theorem product_ok {s : State} {base : Addr} (hs : Scr s base) (hk : Bounded s.mem base SK)
     (hl : Bounded s.mem base SS) :
-    WP isa product s fun t => Scr t base ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t ∧
+    WP isa product s fun t => Scr t base ∧ Keeps [.esi, .eax, .ebx, .ecx, .edx, .ebp] s t ∧
       Outside base Impl.X448.X86.ACC 224 s.mem t.mem ∧
       (∀ j < 56, limbs t.mem base Impl.X448.X86.ACC j < radix) ∧
       valN (limbs t.mem base Impl.X448.X86.ACC) 56 = fe16 s.mem base SK * fe16 s.mem base SS := by
@@ -114,15 +118,20 @@ theorem reduceProduct_ok {s : State} {base : Addr} (hs : Scr s base)
   have hA := ACC_eq
   have hR := RA_eq
   unfold reduceProduct
-  have hinit : WP isa (.block (Impl.Ed448.X86.zeroR RA ++ ([.mov .ebp (.imm 224)] : List Instr))) s
-      fun v => LoopKeep base RA s v ∧ v.gpr .ebp = BitVec.ofNat 32 (4 * 56) ∧
+  have hinit : WP isa (.block (Impl.Ed448.X86.zeroR RA ++
+      ([.mov .esi (.reg .edi), .alu .add .esi (.imm 224)] : List Instr))) s
+      fun v => LoopKeep base RA s v ∧ v.gpr .esi = v.gpr .edi + BitVec.ofNat 32 (4 * 56) ∧
         Bounded v.mem base RA ∧ fe16 v.mem base RA = 0 := by
     rw [WP.block_append_iff]
     exact WP.mono (zeroR_ok (o := RA) (by decide) hs) fun u ⟨ku, fu, zu⟩ =>
-      wp_mov rfl fun v hv => WP.block_nil
-        ⟨⟨(ku.mono (by decide)).trans (hv.rest (by decide)), by
-          rw [hv.mem]; exact fun p _ h2 => fu p h2⟩,
-          hv.gpr, by rw [hv.mem]; exact Bounded_zero zu, by rw [hv.mem]; exact fe_zero zu⟩
+      wp_mov rfl fun v1 hv1 => wp_alu (Or.inl rfl) rfl fun v hv _ => WP.block_nil
+        ⟨⟨(ku.mono (by decide)).trans ((hv1.rest (by decide)).trans (hv.rest (by decide))), by
+          rw [hv.mem, hv1.mem]; exact fun p _ h2 => fu p h2⟩,
+          by
+            rw [hv.gpr, hv.other .edi (by decide), hv1.other .edi (by decide)]
+            change v1.gpr .esi + BitVec.ofNat 32 224 = _
+            rw [hv1.gpr],
+          by rw [hv.mem, hv1.mem]; exact Bounded_zero zu, by rw [hv.mem, hv1.mem]; exact fe_zero zu⟩
   refine WP.seq (WP.mono hinit fun v ⟨kv, cv, lv, vv⟩ => ?_)
   have la : ∀ j < 56, limbs v.mem base Impl.X448.X86.ACC j = limbs s.mem base Impl.X448.X86.ACC j :=
     fun j hj => congrArg BitVec.toNat (kv.mem.word (Or.inr (by simp only [W]; omega_using [hA]))

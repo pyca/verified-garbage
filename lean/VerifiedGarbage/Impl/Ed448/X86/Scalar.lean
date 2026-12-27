@@ -27,9 +27,9 @@ rows (`row`, into X448's `ACC`), reduces the product's fifty-six limbs, and
 adds the third, with a last conditional subtraction.
 
 Every step runs for all limbs, independent of their values: no branch but on
-the loop counter `ebp`, and every address a pointer plus a constant or the
-counter. The working space's base is in `edi` (as for X448), the input's in
-`esi` and `h` in `ecx`; the callee-saved registers are saved in the working
+the loop's pointer `esi`, which walks the input (or the product) down from its
+top, and every address a pointer plus a constant. The working space's base is
+in `edi` (as for X448) and `h` in `ecx`; the callee-saved registers are saved in the working
 space's first 16 bytes (as X448 saves them), and the chunk `w` at `W`. The
 arguments stay on the stack (cdecl), read when needed.
 -/
@@ -115,28 +115,28 @@ def step (o : Nat) : List Instr := fold o ++ reduceT o
 
 /-! ## Reducing an input -/
 
-/-- The next two bytes from the top of the input at `esi` to `W` (`ebp`
-counts its bytes down). -/
+/-- The next two bytes, down from the top of the input, to `W` (`esi` walks
+the input down two bytes). -/
 def readBytes : List Instr :=
-  [.alu .sub .ebp (.imm 2), .mov .edx (.reg .esi), .alu .add .edx (.reg .ebp),
-    .movzx8 .eax (at_ .edx 0), .movzx8 .edx (at_ .edx 1), .shift .ror .edx 24,
+  [.alu .sub .esi (.imm 2), .movzx8 .eax (at_ .esi 0), .movzx8 .edx (at_ .esi 1), .shift .ror .edx 24,
     .alu .add .eax (.reg .edx), st .eax W]
 
-def byteStep (o : Nat) : List Instr := readBytes ++ step o ++ [.alu .cmp .ebp (.imm 0)]
+/-- A step, and `esi` compared with the input's address, the argument at `[esp + d]`. -/
+def byteStep (d o : Nat) : List Instr := readBytes ++ step o ++ [.alu .cmp .esi (.mem (at_ .esp d))]
 
 /-- The remainder at `o` set to zero. -/
 def zeroR (o : Nat) : List Instr :=
   .mov .eax (.imm 0) :: (List.range 28).map fun k => st .eax (o + 4 * k)
 
-/-- The remainder at `o` of the 114 bytes at `esi`. -/
+/-- The remainder at `o` of the 114 bytes at `esi`, the argument at `[esp + 8]`. -/
 def reduce114 (o : Nat) : Prog isa :=
-  .seq (.block (zeroR o ++ [.mov .ebp (.imm 114)])) (.loop (.block (byteStep o)) .ne)
+  .seq (.block (zeroR o ++ [.alu .add .esi (.imm 114)])) (.loop (.block (byteStep 8 o)) .ne)
 
-/-- The remainder at `o` of the 57 bytes at `esi`: their top byte, then the
-twenty-eight chunks below it. -/
-def reduce57 (o : Nat) : Prog isa :=
-  .seq (.block (zeroR o ++ [.movzx8 .eax (at_ .esi 56), st .eax o, .mov .ebp (.imm 56)]))
-    (.loop (.block (byteStep o)) .ne)
+/-- The remainder at `o` of the 57 bytes at `esi`, the argument at `[esp + d]`: their top
+byte, then the twenty-eight chunks below it. -/
+def reduce57 (d o : Nat) : Prog isa :=
+  .seq (.block (zeroR o ++ [.movzx8 .eax (at_ .esi 56), st .eax o, .alu .add .esi (.imm 56)]))
+    (.loop (.block (byteStep d o)) .ne)
 
 /-! ## Entry and exit -/
 
@@ -167,7 +167,7 @@ def scalarReduce : Prog isa :=
 /-! ## Multiply-add -/
 
 /-- The remainder at `o` of the 57 bytes at the argument at `[esp + d]`. -/
-def reduceArg (d o : Nat) : Prog isa := .seq (.block [.mov .esi (.mem (at_ .esp d))]) (reduce57 o)
+def reduceArg (d o : Nat) : Prog isa := .seq (.block [.mov .esi (.mem (at_ .esp d))]) (reduce57 d o)
 
 /-- `k`, `s` and `r` (at `[esp + 12]`, `[esp + 16]`, `[esp + 8]`) reduced to
 `SK`, `SS` and `SR`. -/
@@ -177,17 +177,15 @@ def inputs : Prog isa :=
 /-- The product of the remainders at `SK` and `SS`, at `ACC`. -/
 def product : Prog isa := .seq (.block mulPre) (.loop (.block (row SK SS)) .ne)
 
-/-- The next limb of the product from the top to `W` (`ebp` counts its bytes
+/-- The next limb of the product from the top to `W` (`esi - edi` counts its bytes
 down). -/
-def readLimb : List Instr :=
-  [.alu .sub .ebp (.imm 4), .mov .edx (.reg .edi), .alu .add .edx (.reg .ebp),
-    .mov .eax (.mem (at_ .edx ACC)), st .eax W]
+def readLimb : List Instr := [.alu .sub .esi (.imm 4), .mov .eax (.mem (at_ .esi ACC)), st .eax W]
 
-def limbStep : List Instr := readLimb ++ step RA ++ [.alu .cmp .ebp (.imm 0)]
+def limbStep : List Instr := readLimb ++ step RA ++ [.alu .cmp .esi (.reg .edi)]
 
 /-- The remainder at `RA` of the fifty-six product limbs at `ACC`. -/
 def reduceProduct : Prog isa :=
-  .seq (.block (zeroR RA ++ [.mov .ebp (.imm 224)])) (.loop (.block limbStep) .ne)
+  .seq (.block (zeroR RA ++ [.mov .esi (.reg .edi), .alu .add .esi (.imm 224)])) (.loop (.block limbStep) .ne)
 
 /-- Limb `k` of the product's remainder plus the reduced `r`, into `eax`. -/
 def addSrc (k : Nat) : List Instr := [ld .eax (RA + 4 * k), .alu .add .eax (.mem (sc (SR + 4 * k)))]

@@ -99,7 +99,11 @@ theorem scalarReduce_correct {s₀ : State} (h : ReducePre s₀) :
   have hs2 := hs1.of_upd u2 (by decide)
   have hin : Input s2 base (arg s₀ 1) 114 := Input.of_region h.wide_fit
     (by rw [u2.rd, u2.wr, k1.2.1, h.rd]; simp) (hbase ▸ h.wide_sc)
-  refine WP.seq (WP.mono (reduce114_ok hR hs2 u2.gpr hin) fun s3 ⟨k3, l3, v3⟩ => ?_)
+  refine WP.seq (WP.mono (reduce114_ok hR hs2 u2.gpr hin fun t ht =>
+    hA.read (i := 1) ((ht.regs.1 _ (by decide)).trans ((u2.other .esp (by decide)).trans (k1.1 _ (by decide))))
+      (by rw [ht.regs.2.1, u2.rd, k1.2.1]) (by rw [ht.regs.2.2, u2.wr, k1.2.2])
+      (hbase ▸ o1'.trans (by rw [← u2.mem]; exact ht.whole (by decide))) (by decide))
+    fun s3 ⟨k3, l3, v3⟩ => ?_)
   have hs3 := hs2.of_keeps k3.regs (by decide)
   have k03 : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi, .edi] s₀ s3 :=
     (k1.mono (by decide)).trans ((u2.rest (by decide)).trans (k3.regs.mono (by decide)))

@@ -41,13 +41,11 @@ vg_ed448_scalar_reduce:
 	mov DWORD PTR [edi+292], eax
 	mov DWORD PTR [edi+296], eax
 	mov DWORD PTR [edi+300], eax
-	mov ebp, 114
+	add esi, 114
 20:
-	sub ebp, 2
-	mov edx, esi
-	add edx, ebp
-	movzx eax, BYTE PTR [edx]
-	movzx edx, BYTE PTR [edx+1]
+	sub esi, 2
+	movzx eax, BYTE PTR [esi]
+	movzx edx, BYTE PTR [esi+1]
 	ror edx, 24
 	add eax, edx
 	mov DWORD PTR [edi+16], eax
@@ -608,7 +606,7 @@ vg_ed448_scalar_reduce:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+300], eax
-	cmp ebp, 0
+	cmp esi, DWORD PTR [esp+8]
 	jne 20b
 	mov esi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [edi+192]

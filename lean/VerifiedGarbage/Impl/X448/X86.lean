@@ -77,23 +77,23 @@ def carryPass (rb : Reg) (o : Nat) (src : Nat → List Instr) : List Instr :=
 /-- One product of a multiplication row, `a_i b_j` with `b_j` at `mb j`, added
 to the previous rows. -/
 def rowSrcWith (mb : Nat → MemOp) (j : Nat) : List Instr :=
-  [.mov .eax (.mem (mb j)), .mul .ecx, .alu .add .eax (.mem (at_ .ebp (ACC + 4 * j)))]
+  [.mov .eax (.mem (mb j)), .mul .ecx, .alu .add .eax (.mem (at_ .esi (ACC + 4 * j)))]
 
 /-- A row's last carry, the row pointer advanced, and its comparison with the end. -/
 def rowEnd : List Instr :=
-  [.store (at_ .ebp (ACC + 112)) .ebx, .alu .add .ebp (.imm 4),
-    .mov .edx (.reg .edi), .alu .add .edx (.imm 112), .alu .cmp .ebp (.reg .edx)]
+  [.store (at_ .esi (ACC + 112)) .ebx, .alu .add .esi (.imm 4),
+    .mov .edx (.reg .edi), .alu .add .edx (.imm 112), .alu .cmp .esi (.reg .edx)]
 
 /-- A multiplication row: `ldA` loads `a_i` into `ecx`, `mb j` addresses `b_j`. -/
 def rowWith (ldA : List Instr) (mb : Nat → MemOp) : List Instr :=
-  ldA ++ [.mov .ebx (.imm 0)] ++ carryPass .ebp ACC (rowSrcWith mb) ++ rowEnd
+  ldA ++ [.mov .ebx (.imm 0)] ++ carryPass .esi ACC (rowSrcWith mb) ++ rowEnd
 
-def row (a b : Nat) : List Instr := rowWith [.mov .ecx (.mem (at_ .ebp a))] (fun j => sc (b + 4 * j))
+def row (a b : Nat) : List Instr := rowWith [.mov .ecx (.mem (at_ .esi a))] (fun j => sc (b + 4 * j))
 
 def zeroAcc : List Instr :=
   [.mov .eax (.imm 0)] ++ (List.range 28).flatMap fun i => [st .eax (ACC + 4 * i)]
 
-def mulPre : List Instr := zeroAcc ++ [.mov .ebp (.reg .edi)]
+def mulPre : List Instr := zeroAcc ++ [.mov .esi (.reg .edi)]
 
 /-! ## The field functions
 
