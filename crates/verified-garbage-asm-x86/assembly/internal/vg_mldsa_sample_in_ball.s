@@ -79,9 +79,8 @@ vg_mldsa_sample_in_ball:
 	pop eax
 	pop eax
 	mov esi, DWORD PTR [esp+36]
-	mov ebp, DWORD PTR [esp+32]
+	mov edi, DWORD PTR [esp+32]
 	mov eax, 0
-	mov edi, ebp
 	mov ecx, 256
 21:
 	mov DWORD PTR [edi], eax
@@ -101,16 +100,17 @@ vg_mldsa_sample_in_ball:
 	jb 23f
 	jmp 24f
 23:
+	mov ebx, DWORD PTR [esp+32]
 	movzx eax, BYTE PTR [esi]
 	cmp edi, eax
 	jb 25f
 	add eax, eax
 	add eax, eax
-	add eax, ebp
+	add eax, ebx
 	mov edx, edi
 	add edx, edx
 	add edx, edx
-	add edx, ebp
+	add edx, ebx
 	mov ebx, DWORD PTR [eax]
 	mov DWORD PTR [edx], ebx
 	mov ebx, DWORD PTR [esp+24]

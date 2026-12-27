@@ -918,7 +918,7 @@ open VG VG.X86 VG.Impl.MlKem.X86
 open VG.Proof.MlKem.X86
 open VG.Proof.MlDsa.X86.Sample
 open VG.Proof.MlDsa.Sample
-open VG.Impl.MlDsa.X86.Sample (argOp rbVal rbTry rbLoad rbHi rbBody rbLoop rbPass rbBound retJ qImm sponge csub etaSub)
+open VG.Impl.MlDsa.X86.Sample (argOp rbVal rbTry rbLoad rbHi rbEnd rbBody rbLoop rbPass rbBound retJ qImm sponge csub etaSub)
 open VG.Spec.MlDsa (Zq q H n ofInt halfByteOk rejBoundedLeak)
 open VG.Proof.MlDsa (coeffAt)
 open VG.Spec.Sha3 (bytesAt)
@@ -1031,18 +1031,17 @@ structure Loop (N : Nat) (s₀ : State) (t : Nat) (La : List Zq) (s : State) : P
   args : Args s₀ s
   out : ∀ p < N, s.mem (L.sA s₀ + BitVec.ofNat 64 (840 + p)) = zb s₀ p
   esi : s.gpr .esi = L.sP s₀ + BitVec.ofNat 32 (840 + t)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (N - t)
   len : La.length ≤ 256
   edi : s.gpr .edi = L.aP s₀ + BitVec.ofNat 32 (4 * La.length)
   ecx : s.gpr .ecx = BitVec.ofNat 32 La.length
   stored : Stored s.mem (L.aA s₀) La
 
 theorem Loop.flags {N : Nat} {s₀ s s' : State} {t : Nat} {La : List Zq} (h : Loop N s₀ t La s)
-    (hsp : s'.gpr .esp = s.gpr .esp) (hsi : s'.gpr .esi = s.gpr .esi) (hbp : s'.gpr .ebp = s.gpr .ebp)
+    (hsp : s'.gpr .esp = s.gpr .esp) (hsi : s'.gpr .esi = s.gpr .esi)
     (hdi : s'.gpr .edi = s.gpr .edi) (hcx : s'.gpr .ecx = s.gpr .ecx)
     (hm : s'.mem = s.mem) (hr : s'.rd = s.rd) (hw : s'.wr = s.wr) : Loop N s₀ t La s' :=
   ⟨⟨by rw [hsp, h.esp], by rw [hr, h.rd], by rw [hw, h.wr], by rw [hm]; exact h.frame⟩, h.nle,
-    fun i hi => by rw [hm]; exact h.args i hi, by rw [hm]; exact h.out, by rw [hsi, h.esi], by rw [hbp, h.ebp], h.len, by rw [hdi, h.edi], by rw [hcx, h.ecx],
+    fun i hi => by rw [hm]; exact h.args i hi, by rw [hm]; exact h.out, by rw [hsi, h.esi], h.len, by rw [hdi, h.edi], by rw [hcx, h.ecx],
     by rw [hm]; exact h.stored⟩
 
 /-! ## A half-byte -/
@@ -1085,7 +1084,7 @@ theorem store_ok {N : Nat} {s₀ : State} (hp : BPre s₀) {t : Nat} {La : List 
   have hn := h.nle
   refine ⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame.writeW (r := L.aR s₀) (by simp) _
     (coeff_contains _ hl)⟩, h.nle, args_frame hp.1 h.args fa fun r hr => ?_, fun p hp' => ?_, by simp [h.esi],
-    by simp [h.ebp], (by simp only [List.length_append, List.length_singleton]; omega_using [hl]), ?_, ?_,
+    (by simp only [List.length_append, List.length_singleton]; omega_using [hl]), ?_, ?_,
     stored_snoc h.stored hl x⟩, by simp⟩
   · simp only [List.mem_singleton] at hr; subst hr
     exact hp.1.a_g.symm
@@ -1106,7 +1105,7 @@ theorem acc_ok {e N : Nat} (he : e = 2 ∨ e = 4) {s₀ : State} (hp : BPre s₀
   rw [WP.block_append_iff]
   refine (rbVal_run he s).mono fun s1 ⟨hbx, hm, hr, hw, hg⟩ => ?_
   refine (store_ok hp _ hl (h.flags (hg _ (by decide) (by decide)) (hg _ (by decide) (by decide))
-    (hg _ (by decide) (by decide)) (hg _ (by decide) (by decide)) (hg _ (by decide) (by decide)) hm hr hw)
+    (hg _ (by decide) (by decide)) (hg _ (by decide) (by decide)) hm hr hw)
     (by rw [hbx, hdx, hbVal_eq he hb])).mono fun s2 ⟨h2, e2⟩ => ⟨h2, by rw [e2, hg _ (by decide) (by decide)]⟩
 
 /-- A half-byte `hb s₀` in `edx` tried, with `eax = E s₀` and the facts `X s₀` kept. -/
@@ -1135,7 +1134,7 @@ theorem try_piece {e N : Nat} (he : e = 2 ∨ e = 4) (t : Nat) (La : State → L
     apply WP.of_runBlock
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, arithFlags, State.setFlags,
       Option.bind_some, Option.some.injEq, exists_eq_left']
-    refine ⟨⟨⟨⟨h.flags rfl rfl rfl rfl rfl rfl rfl rfl, hdx, hax, hl, h16⟩, hη⟩, hx⟩, ?_⟩
+    refine ⟨⟨⟨⟨h.flags rfl rfl rfl rfl rfl rfl rfl, hdx, hax, hl, h16⟩, hη⟩, hx⟩, ?_⟩
     simp only [eval, hdx, hbnd, toNat_ofNat32 (show hb s₀ < 2 ^ 32 by omega_using [h16]), hη]
   · refine Piece.taint [.edi] (fun s₀ s hp ⟨⟨⟨⟨⟨h, hdx, hax, hl, _⟩, hη⟩, hx⟩, _⟩, hb'⟩ => ?_)
       (fun s₀ s₀' s s' h₀ h₀' hq ⟨⟨⟨⟨⟨h, _⟩, _⟩, _⟩, _⟩, _⟩ ⟨⟨⟨⟨⟨h', _⟩, _⟩, _⟩, _⟩, _⟩ r hr => ?_) ts
@@ -1206,7 +1205,7 @@ theorem load_ok {N : Nat} {s₀ : State} (hp : BPre s₀) {t : Nat} (ht : t < N)
   simp only [reduceCtorEq, ↓reduceIte, rbLoad, at_, runBlock_cons, runStep_some, runBlock_nil, exec,
     execAlu, readSrc, State.ea, State.load8, State.setReg, arithFlags, State.setFlags,
     Option.map_some, Option.bind_some, h.esi, e0, i0, v0, Option.some.injEq, exists_eq_left']
-  refine ⟨h.flags (by simp) (by simp) (by simp) (by simp) (by simp) rfl rfl rfl, ?_, ?_, ?_⟩
+  refine ⟨h.flags (by simp) (by simp) (by simp) (by simp) rfl rfl rfl, ?_, ?_, ?_⟩
   · refine eq_ofNat_of_toNat ?_
     rw [show (15 : BitVec 32) = BitVec.ofNat 32 (2 ^ 4 - 1) from rfl, toNat_and_mask _ _ (by decide), toNat_byte32]
   · exact eq_ofNat_of_toNat (toNat_byte32 _)
@@ -1225,38 +1224,72 @@ theorem hi_ok {N : Nat} {s₀ : State} {t : Nat} {La : List Zq} {s : State} (h :
   simp only [reduceCtorEq, ↓reduceIte, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reduceSub, and_self, rbHi, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu,
     execShift, readSrc, State.setReg, arithFlags, State.setFlags, Option.map_some, Option.bind_some, hv,
     Option.some.injEq, exists_eq_left']
-  refine ⟨h.flags (by simp) (by simp) (by simp) (by simp) (by simp) rfl rfl rfl, by simp, by simp, ?_⟩
+  refine ⟨h.flags (by simp) (by simp) (by simp) (by simp) rfl rfl rfl, by simp, by simp, ?_⟩
   simp only [eval, h.ecx, toNat_ofNat32 (show La.length < 2 ^ 32 by omega_using [hl])]
   rfl
 
-theorem end_ok {N : Nat} {s₀ : State} {t : Nat} (ht : t < N) {La : List Zq} {s : State} (h : Loop N s₀ t La s) :
-    WP isa (.block [.alu .add .esi (.imm 1), .alu .sub .ebp (.imm 1)]) s
+/-- The end test: `esi - scratch` against `840 + N`. -/
+theorem end_cmp {t N : Nat} (ht : t < N) (hN : N ≤ 544) (p : BitVec 32) :
+    (p + BitVec.ofNat 32 (840 + t) + 1 - p - BitVec.ofNat 32 (840 + N) == 0) = decide (t + 1 = N) := by
+  have e : p + BitVec.ofNat 32 (840 + t) + 1 - p - BitVec.ofNat 32 (840 + N) =
+      BitVec.ofNat 32 (840 + t + 1) - BitVec.ofNat 32 (840 + N) := by
+    rw [BitVec.add_assoc, BitVec.add_comm p, BitVec.add_sub_cancel, show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl,
+      BitVec.ofNat_add_ofNat]
+  rw [e]
+  by_cases h : t + 1 = N
+  · subst h; simp [Nat.add_assoc]
+  · have ne : BitVec.ofNat 32 (840 + t + 1) ≠ BitVec.ofNat 32 (840 + N) := fun e => h (by
+      have := congrArg BitVec.toNat e
+      simp only [BitVec.toNat_ofNat] at this
+      rw [Nat.mod_eq_of_lt (by omega_using [ht, hN]), Nat.mod_eq_of_lt (by omega_using [ht, hN])] at this
+      omega_using [this])
+    simp only [h, decide_false, beq_eq_false_iff_ne, ne_eq]
+    intro z
+    have h2 := congrArg (· + BitVec.ofNat 32 (840 + N)) z
+    rw [BitVec.sub_add_cancel] at h2
+    exact ne (h2.trans (by simp))
+
+theorem end_ok {N : Nat} {s₀ : State} (hp : BPre s₀) {t : Nat} (ht : t < N) {La : List Zq} {s : State}
+    (h : Loop N s₀ t La s) :
+    WP isa (.block (rbEnd N)) s
       fun s' => Loop N s₀ (t + 1) La s' ∧ eval .ne s' = some (decide (t + 1 < N)) := by
   have hn := h.nle
+  have a₃ := h.argEa (i := 3)
+  have i₃ := h.argIn hp.1 (i := 3) (by decide)
+  have v₃ := h.args 3 (by decide)
+  simp only [Nat.reduceMul, Nat.reduceAdd] at a₃
   apply WP.of_runBlock
-  simp only [reduceCtorEq, ↓reduceIte, Nat.reducePow, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc,
-    State.setReg, arithFlags, State.setFlags, Option.bind_some, Option.some.injEq, exists_eq_left']
-  refine ⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.nle, h.args, h.out, ?_, ?_, h.len, by simp [h.edi], by simp [h.ecx],
+  simp only [reduceCtorEq, ↓reduceIte, Nat.reducePow, rbEnd, VG.Impl.MlDsa.X86.Sample.outOff, argOp, at_,
+    runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, State.ea, State.load32, State.setReg,
+    arithFlags, State.setFlags, Option.bind_some, Option.map_some, a₃, i₃, v₃, Option.some.injEq, exists_eq_left']
+  refine ⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.nle, h.args, h.out, ?_, h.len, by simp [h.edi], by simp [h.ecx],
     h.stored⟩, ?_⟩
   · simp only [ite_true, h.esi]
     rw [show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, add_ofNat_add]; congr 2
-  · simp only [ite_true, h.ebp]
-    exact cnt_next ht
-  · simp only [eval, h.ebp]
-    exact cnt_ne ht (by omega_using [hn])
+  · simp only [eval, h.esi, Option.map_some]
+    rw [show L.sP s₀ = arg s₀ 3 from rfl, end_cmp ht hn]
+    simp only [Option.some.injEq]
+    by_cases e : t + 1 = N
+    · simp [e]
+    · simp only [e, decide_false, Bool.not_false]
+      exact (decide_eq_true (by omega_using [ht, e])).symm
 
 theorem body_piece {e N : Nat} (he : e = 2 ∨ e = 4) (hN : N ≤ 544) (t : Nat) (ht' : t < N)
     (tc : TaintOk [] (.block [.alu .cmp .edx (.imm (rbBound e))]))
-    (ts : TaintOk [.edi] (.block (rbVal e ++ stBlk))) :
+    (ts : TaintOk [.edi] (.block (rbVal e ++ stBlk))) (te : TaintOk [.esp] (.block (rbEnd N))) :
     Piece BPre BPub (fun s₀ s => Loop N s₀ t (LA s₀ t) s ∧ η s₀ = e)
       (fun s₀ s => (Loop N s₀ (t + 1) (LA s₀ (t + 1)) s ∧ η s₀ = e) ∧ eval .ne s = some (decide (t + 1 < N)))
-      (rbBody e) := by
+      (rbBody e N) := by
   have ht : t < 544 := by omega_using [hN, ht']
+  obtain ⟨hte, te⟩ := te
   refine Piece.seq (B := fun s₀ s => (Loop N s₀ t (LA s₀ t) s ∧ s.gpr .edx = BitVec.ofNat 32 (lo s₀ t) ∧
       s.gpr .eax = BitVec.ofNat 32 (zb s₀ t).toNat ∧ eval .b s = some (decide ((LA s₀ t).length < 256))) ∧
       η s₀ = e) ?_ (Piece.seq (B := fun s₀ s => Loop N s₀ t (LA s₀ (t + 1)) s ∧ η s₀ = e) ?_
-        (Piece.taint [] (fun s₀ s _ ⟨h, hη⟩ => (end_ok ht' h).mono fun s' ⟨h', hc⟩ => ⟨⟨h', hη⟩, hc⟩)
-          (fun _ _ _ _ _ _ _ _ _ r hr => absurd hr (by simp)) (by native_taint_decide)))
+        (Piece.taint (hc := hte) [.esp] (fun s₀ s hp ⟨h, hη⟩ => (end_ok hp ht' h).mono fun s' ⟨h', hc⟩ => ⟨⟨h', hη⟩, hc⟩)
+          (fun s₀ s₀' s s' _ _ hq ⟨h, _⟩ ⟨h', _⟩ r hr => by
+            simp only [List.mem_singleton] at hr
+            subst hr
+            rw [h.esp, h'.esp, hq.1.e1]) te))
   · refine Piece.taint [.esi] (fun s₀ s hp ⟨h, hη⟩ => (load_ok hp ht' h).mono fun s' h' => ⟨h', hη⟩)
       (fun s₀ s₀' s s' _ _ hq ⟨h, _⟩ ⟨h', _⟩ r hr => ?_) (by native_taint_decide)
     simp only [List.mem_singleton] at hr
@@ -1295,10 +1328,10 @@ theorem body_piece {e N : Nat} (he : e = 2 ∨ e = 4) (hN : N ≤ 544) (t : Nat)
 
 theorem loop_piece {e N : Nat} (he : e = 2 ∨ e = 4) (h0 : 0 < N) (hN : N ≤ 544)
     (tc : TaintOk [] (.block [.alu .cmp .edx (.imm (rbBound e))]))
-    (ts : TaintOk [.edi] (.block (rbVal e ++ stBlk))) :
+    (ts : TaintOk [.edi] (.block (rbVal e ++ stBlk))) (te : TaintOk [.esp] (.block (rbEnd N))) :
     Piece BPre BPub (fun s₀ s => Loop N s₀ 0 (LA s₀ 0) s ∧ η s₀ = e)
-      (fun s₀ s => Loop N s₀ N (LA s₀ N) s ∧ η s₀ = e) (.loop (rbBody e) .ne) :=
-  Piece.loop (fun t s₀ s => Loop N s₀ t (LA s₀ t) s ∧ η s₀ = e) h0 fun t ht => body_piece he hN t ht tc ts
+      (fun s₀ s => Loop N s₀ N (LA s₀ N) s ∧ η s₀ = e) (.loop (rbBody e N) .ne) :=
+  Piece.loop (fun t s₀ s => Loop N s₀ t (LA s₀ t) s ∧ η s₀ = e) h0 fun t ht => body_piece he hN t ht tc ts te
 
 theorem preLN {N : Nat} {s₀ : State} (hp : Pre L s₀) : Pre (LN N) s₀ :=
   ⟨hp.sp, hp.sp', hp.rd, hp.wr, hp.d_a, hp.d_s, hp.d_g, hp.a_s, hp.a_g, hp.s_g, hp.ret_d, hp.ret_a, hp.ret_s,
@@ -1335,9 +1368,9 @@ theorem sel_piece {N : Nat} : Piece BPre BPub (Out (LN N)) (Sel N)
 theorem init_piece {N : Nat} (hN : N = 272 ∨ N = 544) (e : Nat) (b : Bool)
     (hb : ∀ s₀, BPre s₀ → decide (η s₀ = 2) = b → η s₀ = e) :
     Piece BPre BPub (fun s₀ s => Sel N s₀ s ∧ decide (η s₀ = 2) = b) (fun s₀ s => Loop N s₀ 0 (LA s₀ 0) s ∧ η s₀ = e)
-    (.block [.alu .add .esi (.imm (BitVec.ofNat 32 840)), .mov .ecx (.imm 0), .mov .ebp (.imm (BitVec.ofNat 32 N))]) := by
+    (.block [.alu .add .esi (.imm (BitVec.ofNat 32 840)), .mov .ecx (.imm 0)]) := by
   obtain ⟨hc, ht⟩ : ∃ hc, (VG.X86.taint.check (τr []) (.block [.alu .add .esi (.imm (BitVec.ofNat 32 840)),
-      .mov .ecx (.imm 0), .mov .ebp (.imm (BitVec.ofNat 32 N))]) hc).isSome = true := by
+      .mov .ecx (.imm 0)]) hc).isSome = true := by
     rcases hN with rfl | rfl <;> exact ⟨_, by native_taint_decide⟩
   have hN' : N ≤ 544 := by omega_using [hN]
   refine Piece.taint (hc := hc) [] (fun s₀ s hp ⟨⟨h, hdi, _⟩, e⟩ => ?_)
@@ -1348,19 +1381,20 @@ theorem init_piece {N : Nat} (hN : N = 272 ∨ N = 544) (e : Nat) (b : Bool)
     exists_eq_left']
   rw [LA_zero]
   refine ⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, hN', h.args, fun p hp' => (h.out p hp').trans (out_getD hN' s₀ hp'),
-    by simp [h.esi]; rfl, by simp, by simp, by simp [hdi], by simp, stored_nil _ _⟩, hb s₀ hp e⟩
+    by simp [h.esi]; rfl, by simp, by simp [hdi], by simp, stored_nil _ _⟩, hb s₀ hp e⟩
 
 theorem branch_piece {N : Nat} (hN : N = 272 ∨ N = 544) :
     Piece BPre BPub (Sel N) (fun s₀ s => Loop N s₀ N (LA s₀ N) s) (.ite .e (rbLoop 2 N) (rbLoop 4 N)) := by
   have h0 : 0 < N := by omega_using [hN]
   have hN' : N ≤ 544 := by omega_using [hN]
+  obtain te : TaintOk [.esp] (.block (rbEnd N)) := by rcases hN with rfl | rfl <;> exact ⟨_, by native_taint_decide⟩
   refine Piece.ite (fun s₀ => decide (η s₀ = 2)) (fun _ _ _ h => h.2.2)
     (fun s₀ s₀' _ _ hq => by rw [hq.eη]) ?_ ?_
   · exact (Piece.seq (init_piece hN 2 true fun s₀ _ e => of_decide_eq_true e)
-      (loop_piece (Or.inl rfl) h0 hN' ⟨_, by native_taint_decide⟩ ⟨_, by native_taint_decide⟩)).mono
+      (loop_piece (Or.inl rfl) h0 hN' ⟨_, by native_taint_decide⟩ ⟨_, by native_taint_decide⟩ te)).mono
       (fun _ _ _ h => h) fun _ _ _ h => h.1
   · exact (Piece.seq (init_piece hN 4 false fun s₀ hp e => hp.2.resolve_left (of_decide_eq_false e))
-      (loop_piece (Or.inr rfl) h0 hN' ⟨_, by native_taint_decide⟩ ⟨_, by native_taint_decide⟩)).mono
+      (loop_piece (Or.inr rfl) h0 hN' ⟨_, by native_taint_decide⟩ ⟨_, by native_taint_decide⟩ te)).mono
       (fun _ _ _ h => h) fun _ _ _ h => h.1
 
 /-! ## A pass -/
@@ -1390,7 +1424,7 @@ theorem test_piece : Piece BPre BPub (fun s₀ s => Loop 272 s₀ 272 (LA s₀ 2
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, arithFlags, State.setFlags,
     Option.bind_some, Option.some.injEq, exists_eq_left']
-  refine ⟨h.flags rfl rfl rfl rfl rfl rfl rfl rfl, ?_⟩
+  refine ⟨h.flags rfl rfl rfl rfl rfl rfl rfl, ?_⟩
   simp only [eval, h.ecx, toNat_ofNat32 (show (LA s₀ 272).length < 2 ^ 32 by omega_using [hl])]
   rfl
 

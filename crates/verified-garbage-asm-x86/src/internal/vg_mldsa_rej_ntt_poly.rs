@@ -21,7 +21,7 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_pad_scratch}
 .base64 "WFhYWFiJ8LmoAAAAugAAAACJ84HDSAMAAIn3gcfIAAAAvkgDAABXVlNSUVA="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYi3QkHIHGSAMAAIt8JBi5AAAAAL0YAQAA"
+.base64 "WFhYWFhYi3QkHIHGSAMAAIt8JBi5AAAAALsYAQAA"
 21:
 .base64 "D7YGD7ZWAcHKGAHQD7ZWAoPif8HKEAHQgfkAAQAA"
 jb 22f
@@ -34,7 +34,7 @@ jmp 25f
 .base64 "iQeDxwSDwQE="
 25:
 23:
-.base64 "g8YDg+0B"
+.base64 "g8YDg+sB"
 jne 21b
 .base64 "gfkAAQAA"
 jb 26f
@@ -50,7 +50,7 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_pad_scratch}
 .base64 "WFhYWFiJ8LmoAAAAugAAAACJ84HDSAMAAIn3gcfIAAAAvvADAABXVlNSUVA="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYi3QkHIHGSAMAAIt8JBi5AAAAAL1QAQAA"
+.base64 "WFhYWFhYi3QkHIHGSAMAAIt8JBi5AAAAALtQAQAA"
 29:
 .base64 "D7YGD7ZWAcHKGAHQD7ZWAoPif8HKEAHQgfkAAQAA"
 jb 210f
@@ -63,7 +63,7 @@ jmp 213f
 .base64 "iQeDxwSDwQE="
 213:
 211:
-.base64 "g8YDg+0B"
+.base64 "g8YDg+sB"
 jne 29b
 27:
 .base64 "icjB6AiLdCQIi3wkBIssJFtbW1vD"

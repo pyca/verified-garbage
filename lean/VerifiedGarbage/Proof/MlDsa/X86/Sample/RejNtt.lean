@@ -958,7 +958,7 @@ structure Loop (N : Nat) (s₀ : State) (t : Nat) (La : List Zq) (s : State) : P
   args : Args s₀ s
   out : ∀ p < 3 * N, s.mem (L.sA s₀ + BitVec.ofNat 64 (840 + p)) = xb (L.Msg s₀) p
   esi : s.gpr .esi = L.sP s₀ + BitVec.ofNat 32 (840 + 3 * t)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (N - t)
+  ebx : s.gpr .ebx = BitVec.ofNat 32 (N - t)
   len : La.length ≤ 256
   edi : s.gpr .edi = L.aP s₀ + BitVec.ofNat 32 (4 * La.length)
   ecx : s.gpr .ecx = BitVec.ofNat 32 La.length
@@ -971,7 +971,7 @@ structure Mid (N : Nat) (s₀ : State) (t : Nat) (La : List Zq) (s : State) : Pr
 theorem Loop.flags {N : Nat} {s₀ s s' : State} {t : Nat} {La : List Zq} (h : Loop N s₀ t La s) (hg : s'.gpr = s.gpr)
     (hm : s'.mem = s.mem) (hr : s'.rd = s.rd) (hw : s'.wr = s.wr) : Loop N s₀ t La s' :=
   ⟨⟨by rw [hg, h.esp], by rw [hr, h.rd], by rw [hw, h.wr], by rw [hm]; exact h.frame⟩,
-    fun i hi => by rw [hm]; exact h.args i hi, by rw [hm]; exact h.out, by rw [hg, h.esi], by rw [hg, h.ebp], h.len,
+    fun i hi => by rw [hm]; exact h.args i hi, by rw [hm]; exact h.out, by rw [hg, h.esi], by rw [hg, h.ebx], h.len,
     by rw [hg, h.edi], by rw [hg, h.ecx], by rw [hm]; exact h.stored⟩
 
 theorem Mid.flags {N : Nat} {s₀ s s' : State} {t : Nat} {La : List Zq} (h : Mid N s₀ t La s) (hg : s'.gpr = s.gpr)
@@ -1049,7 +1049,7 @@ theorem load_ok {N : Nat} (hN : N ≤ 336) {s₀ : State} (hp : Pre L s₀) {t :
     simp only [z, rnZ]
     omega_arith
   have hl := h.len
-  refine ⟨⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.args, h.out, by simp [h.esi], by simp [h.ebp], h.len,
+  refine ⟨⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.args, h.out, by simp [h.esi], by simp [h.ebx], h.len,
     by simp [h.edi], by simp [h.ecx], h.stored⟩, eq_ofNat_of_toNat hz⟩, ?_⟩
   simp only [eval, h.ecx, toNat_ofNat32 (show (LA (L.Msg s₀) t).length < 2 ^ 32 by omega_arith)]
   rfl
@@ -1084,7 +1084,7 @@ theorem store_ok {N : Nat} (hN : N ≤ 336) {s₀ : State} (hp : Pre L s₀) {t 
     State.ea, State.store32, State.setReg, arithFlags, State.setFlags, Option.bind_some, h.edi, ea, hin,
     hrv, Option.some.injEq, exists_eq_left']
   refine ⟨⟨by simp [h.esp], h.rd, h.wr, h.frame.writeW (r := L.aR s₀) (by simp) _
-    (coeff_contains _ hl)⟩, args_frame hp h.args fa fun r hr => ?_, fun p hp' => ?_, by simp [h.esi], by simp [h.ebp],
+    (coeff_contains _ hl)⟩, args_frame hp h.args fa fun r hr => ?_, fun p hp' => ?_, by simp [h.esi], by simp [h.ebx],
     (by simp only [List.length_append, List.length_singleton]; omega_arith), ?_, ?_, ?_⟩
   · simp only [List.mem_singleton] at hr; subst hr
     exact hp.a_g.symm
@@ -1144,7 +1144,7 @@ theorem try_piece {N : Nat} (hN : N ≤ 336) (t : Nat) (ht : t < N) :
 
 theorem end_ok {N : Nat} (hN : N ≤ 336) {s₀ : State} {t : Nat} (ht : t < N) {La : List Zq} {s : State}
     (h : Loop N s₀ t La s) :
-    WP isa (.block [.alu .add .esi (.imm 3), .alu .sub .ebp (.imm 1)]) s
+    WP isa (.block [.alu .add .esi (.imm 3), .alu .sub .ebx (.imm 1)]) s
       fun s' => Loop N s₀ (t + 1) La s' ∧ eval .ne s' = some (decide (t + 1 < N)) := by
   apply WP.of_runBlock
   simp only [reduceCtorEq, ↓reduceIte, Nat.reducePow, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc,
@@ -1153,9 +1153,9 @@ theorem end_ok {N : Nat} (hN : N ≤ 336) {s₀ : State} {t : Nat} (ht : t < N) 
     h.stored⟩, ?_⟩
   · simp only [ite_true, h.esi]
     rw [show (3 : BitVec 32) = BitVec.ofNat 32 3 from rfl, add_ofNat_add]; congr 2
-  · simp only [ite_true, h.ebp]
+  · simp only [ite_true, h.ebx]
     exact cnt_next ht
-  · simp only [eval, h.ebp]
+  · simp only [eval, h.ebx]
     exact cnt_ne ht (by omega_using [hN])
 
 /-! ## An iteration, and the loop -/

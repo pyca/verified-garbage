@@ -21,7 +21,7 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_pad_scratch}
 .base64 "WFhYWFiJ8LmIAAAAugAAAACJ84HDSAMAAIn3gcfIAAAAvhABAABXVlNSUVA="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYi3QkJItsJCC4AAAAAInvuQABAAA="
+.base64 "WFhYWFhYi3QkJIt8JCC4AAAAALkAAQAA"
 21:
 .base64 "iQeDxwSD6QE="
 jne 21b
@@ -31,9 +31,9 @@ jne 21b
 jb 23f
 jmp 24f
 23:
-.base64 "D7YGOcc="
+.base64 "i1wkIA+2BjnH"
 jb 25f
-.base64 "AcABwAHoifoB0gHSAeqLGIkai1wkGPfDAQAAAA=="
+.base64 "AcABwAHYifoB0gHSAdqLGIkai1wkGPfDAQAAAA=="
 je 26f
 .base64 "ugDgfwA="
 jmp 27f

@@ -10,7 +10,8 @@ the layout) squeezes 272 bytes of SHAKE256 of the `len` bytes of `c̃` (2
 blocks; the least bound of FIPS 204 Appendix C is 221 bytes, the contract's
 largest 1088), zeroes `c`, and runs `SampleInBall`'s loop over the 264 bytes
 after the first 8, with `esi` at the byte, `edi` = `i` (from `256 - τ`),
-`ebp` = `c` and `ecx` counting down: while `i < 256`, a byte `j ≤ i` sets
+`ebx` = `c` (read from its argument word for each byte) and `ecx` counting
+down: while `i < 256`, a byte `j ≤ i` sets
 `c[i] ← c[j]` and `c[j] ← ±1` (1, or `q - 1` if the next sign bit is 1),
 and increments `i`. The sign bits not yet used (the first 8 bytes, as a
 64-bit number shifted right once per coefficient set) are kept in the
@@ -29,9 +30,9 @@ namespace VG.Impl.MlDsa.X86.Sample
 open VG.X86
 open VG.Impl.MlKem.X86 (at_ leaf)
 
-/-- The 256 coefficients of `c` zeroed, with `ebp` = `c`. -/
+/-- The 256 coefficients of `c` zeroed. -/
 def bZero : Prog isa :=
-  .seq (.block [.mov .ebp (.mem (argOp 3)), .mov .eax (.imm 0), .mov .edi (.reg .ebp), .mov .ecx (.imm 256)])
+  .seq (.block [.mov .edi (.mem (argOp 3)), .mov .eax (.imm 0), .mov .ecx (.imm 256)])
     (.loop (.block [.store (at_ .edi 0) .eax, .alu .add .edi (.imm 4), .alu .sub .ecx (.imm 1)]) .ne)
 
 /-- `i = 256 - τ`, the sign bits to the argument slots 1 and 2, `esi` at the
@@ -44,8 +45,8 @@ def bSetup : List Instr :=
 /-- `eax = c + 4j`, `edx = c + 4i`, `c[i] ← c[j]`, and the next sign bit
 tested. -/
 def bMove : List Instr :=
-  [.alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .ebp), .mov .edx (.reg .edi),
-    .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx), .alu .add .edx (.reg .ebp),
+  [.alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .ebx), .mov .edx (.reg .edi),
+    .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx), .alu .add .edx (.reg .ebx),
     .mov .ebx (.mem (at_ .eax 0)), .store (at_ .edx 0) .ebx, .mov .ebx (.mem (argOp 1)), .alu .test .ebx (.imm 1)]
 
 /-- `c[j] ← ±1` (in `edx`), the sign bits shifted right by one (the low
@@ -60,9 +61,10 @@ def bSet : Prog isa :=
   .seq (.block bMove)
     (.seq (.ite .e (.block [.mov .edx (.imm 1)]) (.block [.mov .edx (.imm (qImm - 1))])) (.block bShift))
 
-/-- The byte `j` at `esi`, rejected if `i < j`. -/
+/-- `ebx = c`, and the byte `j` at `esi`, rejected if `i < j`. -/
 def bTry : Prog isa :=
-  .seq (.block [.movzx8 .eax (at_ .esi 0), .alu .cmp .edi (.reg .eax)]) (.ite .b (.block []) bSet)
+  .seq (.block [.mov .ebx (.mem (argOp 3)), .movzx8 .eax (at_ .esi 0), .alu .cmp .edi (.reg .eax)])
+    (.ite .b (.block []) bSet)
 
 def bBody : Prog isa :=
   .seq (.block [.alu .cmp .edi (.imm 256)])

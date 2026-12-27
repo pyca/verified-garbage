@@ -17,7 +17,8 @@ half-bytes have fewer than 256 accepted with probability below 2⁻¹⁶ for
 `η = 4`, and far less for `η = 2`. The loop (`rbLoop η N`, one for each
 `η`, chosen by a branch on the public `η`) keeps `esi` at the byte of the iteration, `edi` at the
 next coefficient of `a`, `ecx` = `j`, the number of coefficients sampled,
-and `ebp` counting down: while `j < 256`, each half-byte `b` of the byte
+and the iterations counted by `esi` itself (`esi - scratch` against
+`840 + N`, with `scratch` read from its argument word): while `j < 256`, each half-byte `b` of the byte
 (low first, in `edx`; the byte is in `eax`) that `CoeffFromHalfByte`
 accepts (`b < 15` for `η = 2`, `b < 9` for `η = 4`) gives the coefficient
 `η - (b mod 5)` or `η - b`, stored modulo `q` to `a[j]` (and `j`
@@ -73,15 +74,20 @@ def rbLoad : List Instr :=
 /-- The high half-byte in `edx`, and `j < 256` in CF. -/
 def rbHi : List Instr := [.shift .shr .eax 4, .mov .edx (.reg .eax), .alu .cmp .ecx (.imm 256)]
 
-def rbBody (η : Nat) : Prog isa :=
+/-- On to the next byte, and `esi - scratch` compared with the end, `outOff + N`. -/
+def rbEnd (N : Nat) : List Instr :=
+  [.alu .add .esi (.imm 1), .mov .eax (.reg .esi), .alu .sub .eax (.mem (argOp 3)),
+    .alu .cmp .eax (.imm (BitVec.ofNat 32 (outOff + N)))]
+
+def rbBody (η N : Nat) : Prog isa :=
   .seq (.block rbLoad)
     (.seq (.ite .b (.seq (rbTry η) (.seq (.block rbHi) (.ite .b (rbTry η) (.block [])))) (.block []))
-      (.block [.alu .add .esi (.imm 1), .alu .sub .ebp (.imm 1)]))
+      (.block (rbEnd N)))
 
 /-- The loop of `N` iterations, from the XOF output at `esi + 840`. -/
 def rbLoop (η N : Nat) : Prog isa :=
-  .seq (.block [.alu .add .esi (.imm (BitVec.ofNat 32 outOff)), .mov .ecx (.imm 0), .mov .ebp (.imm (BitVec.ofNat 32 N))])
-    (.loop (rbBody η) .ne)
+  .seq (.block [.alu .add .esi (.imm (BitVec.ofNat 32 outOff)), .mov .ecx (.imm 0)])
+    (.loop (rbBody η N) .ne)
 
 /-- `N` bytes squeezed, and the loop of `N` iterations over them for `η`. -/
 def rbPass (N : Nat) : Prog isa :=

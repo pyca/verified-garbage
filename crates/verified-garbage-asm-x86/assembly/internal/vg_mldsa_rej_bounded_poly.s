@@ -85,7 +85,6 @@ vg_mldsa_rej_bounded_poly:
 	je 21f
 	add esi, 840
 	mov ecx, 0
-	mov ebp, 272
 23:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
@@ -129,13 +128,14 @@ vg_mldsa_rej_bounded_poly:
 29:
 25:
 	add esi, 1
-	sub ebp, 1
+	mov eax, esi
+	sub eax, DWORD PTR [esp+32]
+	cmp eax, 1112
 	jne 23b
 	jmp 22f
 21:
 	add esi, 840
 	mov ecx, 0
-	mov ebp, 272
 212:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
@@ -195,7 +195,9 @@ vg_mldsa_rej_bounded_poly:
 218:
 214:
 	add esi, 1
-	sub ebp, 1
+	mov eax, esi
+	sub eax, DWORD PTR [esp+32]
+	cmp eax, 1112
 	jne 212b
 22:
 	cmp ecx, 256
@@ -278,7 +280,6 @@ vg_mldsa_rej_bounded_poly:
 	je 224f
 	add esi, 840
 	mov ecx, 0
-	mov ebp, 544
 226:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
@@ -322,13 +323,14 @@ vg_mldsa_rej_bounded_poly:
 232:
 228:
 	add esi, 1
-	sub ebp, 1
+	mov eax, esi
+	sub eax, DWORD PTR [esp+32]
+	cmp eax, 1384
 	jne 226b
 	jmp 225f
 224:
 	add esi, 840
 	mov ecx, 0
-	mov ebp, 544
 235:
 	movzx eax, BYTE PTR [esi]
 	mov edx, eax
@@ -388,7 +390,9 @@ vg_mldsa_rej_bounded_poly:
 241:
 237:
 	add esi, 1
-	sub ebp, 1
+	mov eax, esi
+	sub eax, DWORD PTR [esp+32]
+	cmp eax, 1384
 	jne 235b
 225:
 222:

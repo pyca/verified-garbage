@@ -82,7 +82,7 @@ vg_mldsa_rej_ntt_poly:
 	add esi, 840
 	mov edi, DWORD PTR [esp+24]
 	mov ecx, 0
-	mov ebp, 280
+	mov ebx, 280
 21:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [esi+1]
@@ -106,7 +106,7 @@ vg_mldsa_rej_ntt_poly:
 25:
 23:
 	add esi, 3
-	sub ebp, 1
+	sub ebx, 1
 	jne 21b
 	cmp ecx, 256
 	jb 26f
@@ -185,7 +185,7 @@ vg_mldsa_rej_ntt_poly:
 	add esi, 840
 	mov edi, DWORD PTR [esp+24]
 	mov ecx, 0
-	mov ebp, 336
+	mov ebx, 336
 29:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [esi+1]
@@ -209,7 +209,7 @@ vg_mldsa_rej_ntt_poly:
 213:
 211:
 	add esi, 3
-	sub ebp, 1
+	sub ebx, 1
 	jne 29b
 27:
 	mov eax, ecx

@@ -761,7 +761,7 @@ structure BI (s₀ : State) (k : Nat) (S : IPoly × Nat) (s : State) : Prop exte
   out : ∀ p < 272, s.mem (L.sA s₀ + BitVec.ofNat 64 (840 + p)) = (Xb (L.Msg s₀)).getD p 0
   esi : s.gpr .esi = L.sP s₀ + BitVec.ofNat 32 (848 + k)
   ecx : s.gpr .ecx = BitVec.ofNat 32 (264 - k)
-  ebp : s.gpr .ebp = L.aP s₀
+  c3 : s.mem.readW (argAddr s₀ 3) 32 = arg s₀ 3
   edi : s.gpr .edi = BitVec.ofNat 32 S.2
   poly : ∀ j < 256, coeffAt s.mem (L.aA s₀) j = zw (ofInt S.1[j]!)
   lo : s.mem.readW (argAddr s₀ 1) 32 = BitVec.ofNat 32 (Sg (L.Msg s₀) / 2 ^ (S.2 + τ s₀ - 256))
@@ -771,24 +771,23 @@ structure BI (s₀ : State) (k : Nat) (S : IPoly × Nat) (s : State) : Prop exte
 
 /-- After `k` words of `c`. -/
 structure ZI (s₀ : State) (k : Nat) (s : State) : Prop extends Out L s₀ s where
-  ebp : s.gpr .ebp = L.aP s₀
   eax : s.gpr .eax = 0
   edi : s.gpr .edi = L.aP s₀ + BitVec.ofNat 32 (4 * k)
   ecx : s.gpr .ecx = BitVec.ofNat 32 (256 - k)
   zero : ∀ j < k, coeffAt s.mem (L.aA s₀) j = 0
 
 theorem zinit_piece : Piece QPre QPub (Out L) (ZI · 0)
-    (.block [.mov .ebp (.mem (argOp 3)), .mov .eax (.imm 0), .mov .edi (.reg .ebp), .mov .ecx (.imm 256)]) := by
+    (.block [.mov .edi (.mem (argOp 3)), .mov .eax (.imm 0), .mov .ecx (.imm 256)]) := by
   refine Piece.taint [.esp] (fun s₀ s hp h => ?_) (fun s₀ s₀' s s' _ _ hq h h' r hr => ?_) (by native_taint_decide)
   · have a₃ := h.argEa (i := 3)
     have i₃ := h.argIn hp.1 (i := 3) (by decide)
     have v₃ := h.args 3 (by decide)
     simp only [Nat.reduceMul, Nat.reduceAdd] at a₃
     apply WP.of_runBlock
-    simp only [reduceCtorEq, ↓reduceIte, Nat.reduceAdd, Nat.reduceMul, argOp, at_, runBlock_cons, runStep_some, runBlock_nil, exec,
+    simp only [↓reduceIte, Nat.reduceAdd, Nat.reduceMul, argOp, at_, runBlock_cons, runStep_some, runBlock_nil, exec,
       readSrc, State.ea, State.load32, State.setReg, Option.map_some, a₃, i₃, v₃, 
       Option.some.injEq, exists_eq_left']
-    exact ⟨⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.args, by simp [h.esi]⟩, h.out⟩, by simp; rfl, by simp,
+    exact ⟨⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.args, by simp [h.esi]⟩, h.out⟩, by simp,
       by simp; rfl, by simp, fun j hj => absurd hj (by omega_arith)⟩
   · simp only [List.mem_singleton] at hr
     subst hr
@@ -809,7 +808,7 @@ theorem zstep {s₀ : State} (hp : QPre s₀) {k : Nat} (hk : k < 256) {s : Stat
     Option.some.injEq, exists_eq_left']
   refine ⟨⟨⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame.writeW (r := L.aR s₀) (by simp) _ (coeff_contains _ hk)⟩,
     args_frame hp.1 h.args fa (by simp only [List.mem_singleton, forall_eq]; exact hp.1.a_g.symm),
-    by simp [h.esi]⟩, fun p hp' => ?_⟩, by simp [h.ebp], by simp [h.eax], ?_, ?_, fun j hj => ?_⟩, ?_⟩
+    by simp [h.esi]⟩, fun p hp' => ?_⟩, by simp [h.eax], ?_, ?_, fun j hj => ?_⟩, ?_⟩
   · refine (fa _ fun r hr hc => ?_).trans (h.out p hp')
     simp only [List.mem_singleton] at hr; subst hr
     exact hp.1.a_s _ hc ((hp.1.sub_s (o := 840 + p) (n := 1) (by simp only [L] at hp' ⊢; omega_arith)) _
@@ -844,6 +843,12 @@ theorem slots_sep {s₀ : State} (hp : QPre s₀) : Mem.Sep (argAddr s₀ 1) 4 (
   rw [argAddr_eq hp (by decide), argAddr_eq hp (by decide)]
   exact Offset.sep _ (by omega_arith) (by omega_arith) (by omega_arith)
 
+/-- The argument slot of `c`, apart from the slots of the sign bits. -/
+theorem slot3_sep {s₀ : State} (hp : QPre s₀) {j : Nat} (hj : j = 1 ∨ j = 2) :
+    Mem.Sep (argAddr s₀ 3) 4 (argAddr s₀ j) 4 := by
+  rw [argAddr_eq hp (by decide), argAddr_eq hp (by omega_arith)]
+  exact Offset.sep _ (by omega_arith) (by omega_arith) (by omega_arith)
+
 theorem setup_piece : Piece QPre QPub (ZI · 256) (fun s₀ s => BI s₀ 0 (st (L.Msg s₀) (τ s₀) 0) s)
     (.block bSetup) := by
   refine Piece.taint [.esp, .esi] (fun s₀ s hp h => ?_) (fun s₀ s₀' s s' _ _ hq h h' r hr => ?_)
@@ -867,22 +872,25 @@ theorem setup_piece : Piece QPre QPub (ZI · 256) (fun s₀ s => BI s₀ 0 (st (
     rw [BitVec.add_assoc, show BitVec.ofNat 64 840 + (4 : BitVec 64) = BitVec.ofNat 64 844 from rfl] at vhi
     have hτ := hp.τ_le
     have fin : ∀ s' : State, s'.gpr .esp = s.gpr .esp → s'.gpr .esi = L.sP s₀ + BitVec.ofNat 32 848 →
-        s'.gpr .ecx = BitVec.ofNat 32 264 → s'.gpr .ebp = s.gpr .ebp → s'.gpr .edi = 256 - arg s₀ 2 →
+        s'.gpr .ecx = BitVec.ofNat 32 264 → s'.gpr .edi = 256 - arg s₀ 2 →
         s'.rd = s.rd → s'.wr = s.wr →
         s'.mem = (s.mem.writeW (argAddr s₀ 1) (BitVec.ofNat 32 (Sg (L.Msg s₀) / 2 ^ 0))).writeW (argAddr s₀ 2)
           (BitVec.ofNat 32 (Sg (L.Msg s₀) / 2 ^ (0 + 32))) →
         BI s₀ 0 (st (L.Msg s₀) (τ s₀) 0) s' := by
-      intro s' e1 e2 e3 e4 e5 e6 e7 e8
+      intro s' e1 e2 e3 e5 e6 e7 e8
       have f₁ : Frame [L.gR s₀] s.mem s'.mem := by
         rw [e8]
         exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (arg_contains (n := 5) (by decide) hp.1.sp')).writeW
           (List.mem_singleton_self _) _ (arg_contains (n := 5) (by decide) hp.1.sp')
       rw [st_zero]
       refine ⟨⟨by rw [e1, h.esp], by rw [e6, h.rd], by rw [e7, h.wr], h.frame.trans (f₁.mono (by simp))⟩,
-        fun p hp' => ?_, e2, e3, by rw [e4, h.ebp], ?_, fun j hj => ?_, ?_, ?_⟩
+        fun p hp' => ?_, e2, e3, ?_, ?_, fun j hj => ?_, ?_, ?_⟩
       · rw [f₁.bytes (R := ⟨L.sA s₀, 2048⟩) (by simp only [List.mem_singleton, forall_eq]; exact hp.1.s_g)
           (show (2048 : Nat) ≤ 2 ^ 64 by decide) (show 840 + p < 2048 by omega_arith)]
         rw [h.out p hp', out_eq]
+      · rw [e8, Mem.readW_writeW_sep (slot3_sep hp (.inr rfl)) (by decide),
+          Mem.readW_writeW_sep (slot3_sep hp (.inl rfl)) (by decide)]
+        exact h.args 3 (by decide)
       · rw [e5]
         exact eq_ofNat_of_toNat (by
           rw [BitVec.toNat_sub, show (256 : BitVec 32).toNat = 256 from rfl]
@@ -900,7 +908,7 @@ theorem setup_piece : Piece QPre QPub (ZI · 256) (fun s₀ s => BI s₀ 0 (st (
       exec, execAlu, readSrc, State.ea, State.load32, State.store32, State.setReg, arithFlags, State.setFlags,
       Option.map_some, Option.bind_some, h.esi, a₁, a₂, i₂, v₂, w₁, w₂, e0, e4, r0, r4, vlo, vhi, Nat.reduceAdd,
       Option.some.injEq, exists_eq_left']
-    exact fin _ (by simp) (by simp) (by simp) (by simp) (by simp) rfl rfl rfl
+    exact fin _ (by simp) (by simp) (by simp) (by simp) rfl rfl rfl
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · rw [h.esp, h'.esp, hq.1.e1]
@@ -967,7 +975,7 @@ structure M1 (s₀ : State) (k : Nat) (s : State) : Prop extends Base L s₀ s w
   out : ∀ p < 272, s.mem (L.sA s₀ + BitVec.ofNat 64 (840 + p)) = (Xb (L.Msg s₀)).getD p 0
   esi : s.gpr .esi = L.sP s₀ + BitVec.ofNat 32 (848 + k)
   ecx : s.gpr .ecx = BitVec.ofNat 32 (264 - k)
-  ebp : s.gpr .ebp = L.aP s₀
+  c3 : s.mem.readW (argAddr s₀ 3) 32 = arg s₀ 3
   edi : s.gpr .edi = BitVec.ofNat 32 (S' s₀ k).2
   eax : s.gpr .eax = L.aP s₀ + BitVec.ofNat 32 (4 * j' s₀ k)
   poly : ∀ jj < 256, coeffAt s.mem (L.aA s₀) jj = zw (ofInt (P1 s₀ k)[jj]!)
@@ -1000,7 +1008,8 @@ theorem coef_arg_sep {s₀ : State} (hp : QPre s₀) {i a : Nat} (hi : i < 256) 
 /-! ## Moving `c[j]` to `c[i]` -/
 
 theorem move_ok {s₀ : State} (hp : QPre s₀) {k : Nat} {s : State} (h : BI s₀ k (S' s₀ k) s)
-    (hlt : (S' s₀ k).2 < 256) (hax : s.gpr .eax = BitVec.ofNat 32 (j' s₀ k)) (hle : j' s₀ k ≤ (S' s₀ k).2) :
+    (hlt : (S' s₀ k).2 < 256) (hax : s.gpr .eax = BitVec.ofNat 32 (j' s₀ k)) (hbx : s.gpr .ebx = L.aP s₀)
+    (hle : j' s₀ k ≤ (S' s₀ k).2) :
     WP isa (.block bMove) s fun s' => M1 s₀ k s' ∧ eval .e s' = some (!(G s₀).testBit (t' s₀ k)) := by
   have hj : j' s₀ k < 256 := by omega_arith
   have eaj := coef_ea hp hj
@@ -1017,20 +1026,21 @@ theorem move_ok {s₀ : State} (hp : QPre s₀) {k : Nat} {s : State} (h : BI s�
   have fa : ∀ W : BitVec 32, Frame [L.aR s₀] s.mem (s.mem.writeW (coeffAddr (L.aA s₀) (S' s₀ k).2) W) :=
     fun W => (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (coeff_contains _ hlt)
   have fin : ∀ s' : State, s'.gpr .esp = s.gpr .esp → s'.gpr .esi = s.gpr .esi → s'.gpr .ecx = s.gpr .ecx →
-      s'.gpr .ebp = s.gpr .ebp → s'.gpr .edi = s.gpr .edi →
+      s'.gpr .edi = s.gpr .edi →
       s'.gpr .eax = L.aP s₀ + BitVec.ofNat 32 (4 * j' s₀ k) →
       s'.gpr .ebx = BitVec.ofNat 32 (G s₀ / 2 ^ t' s₀ k) → s'.rd = s.rd → s'.wr = s.wr →
       s'.mem = s.mem.writeW (coeffAddr (L.aA s₀) (S' s₀ k).2) (zw (ofInt (S' s₀ k).1[j' s₀ k]!)) →
       M1 s₀ k s' := by
-    intro s' e1 e2 e3 e4 e5 e6 e7 e8 e9 e10
+    intro s' e1 e2 e3 e5 e6 e7 e8 e9 e10
     refine ⟨⟨by rw [e1, h.esp], by rw [e8, h.rd], by rw [e9, h.wr], ?_⟩, fun p hp' => ?_, by rw [e2, h.esi],
-      by rw [e3, h.ecx], by rw [e4, h.ebp], by rw [e5, h.edi], e6, fun jj hjj => ?_, by rw [e10]; exact rlo _,
+      by rw [e3, h.ecx], ?_, by rw [e5, h.edi], e6, fun jj hjj => ?_, by rw [e10]; exact rlo _,
       ?_, e7, hlt, hle⟩
     · rw [e10]; exact h.frame.writeW (r := L.aR s₀) (by simp) _ (coeff_contains _ hlt)
     · rw [e10]
       refine ((fa _) _ fun r hr hc => ?_).trans (h.out p hp')
       simp only [List.mem_singleton] at hr; subst hr
       exact hp.1.a_s _ hc ((hp.1.sub_s (o := 840 + p) (n := 1) (by omega_arith)) _ (Region.contains_self _ _))
+    · rw [e10, Mem.readW_writeW_sep (coef_arg_sep hp hlt (by decide)) (by decide)]; exact h.c3
     · rw [e10, coeffAt_writeW _ _ hjj hlt, P1, ipoly_set!_get _ _ (by simp only [n]; omega_arith)]
       by_cases e : (S' s₀ k).2 = jj
       · rw [ifT e, ifT e]
@@ -1039,9 +1049,9 @@ theorem move_ok {s₀ : State} (hp : QPre s₀) {k : Nat} {s : State} (h : BI s�
   apply WP.of_runBlock
   simp only [reduceCtorEq, ↓reduceIte, Nat.reduceAdd, Nat.reduceMul, Nat.reducePow, bMove, argOp, at_, runBlock_cons, runStep_some, runBlock_nil, exec,
     execAlu, readSrc, State.ea, State.load32, State.store32, State.setReg, arithFlags, State.setFlags,
-    Option.map_some, Option.bind_some, hax, h.ebp, h.edi, quad_add _ _ _ rfl, eaj, eai, inj, ini, hvj, a₁, i₁,
+    Option.map_some, Option.bind_some, hax, hbx, h.edi, quad_add _ _ _ rfl, eaj, eai, inj, ini, hvj, a₁, i₁,
     rlo, Option.some.injEq, exists_eq_left']
-  refine ⟨fin _ (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) rfl rfl rfl, ?_⟩
+  refine ⟨fin _ (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) rfl rfl rfl, ?_⟩
   simp only [eval, signBit_eq]
 
 /-! ## Two runs agree -/
@@ -1073,7 +1083,7 @@ theorem sign_piece (k : Nat) :
     apply WP.of_runBlock
     simp only [↓reduceIte, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
       State.setReg, Option.map_some, Option.some.injEq, exists_eq_left']
-    refine ⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.out, by simp [h.esi], by simp [h.ecx], by simp [h.ebp],
+    refine ⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.out, by simp [h.esi], by simp [h.ecx], h.c3,
       by simp [h.edi], by simp [h.eax], h.poly, h.lo, h.hi, by simp [h.ebx], h.lt, h.le⟩, ?_⟩
     rw [hs]; simp; rfl
   · refine Piece.taint [] (fun s₀ s _ ⟨⟨h, _⟩, hb⟩ => ?_) (fun _ _ _ _ _ _ _ _ _ r hr => absurd hr (by simp))
@@ -1083,7 +1093,7 @@ theorem sign_piece (k : Nat) :
     apply WP.of_runBlock
     simp only [↓reduceIte, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
       State.setReg, Option.map_some, Option.some.injEq, exists_eq_left']
-    refine ⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.out, by simp [h.esi], by simp [h.ecx], by simp [h.ebp],
+    refine ⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.out, by simp [h.esi], by simp [h.ecx], h.c3,
       by simp [h.edi], by simp [h.eax], h.poly, h.lo, h.hi, by simp [h.ebx], h.lt, h.le⟩, ?_⟩
     rw [hs]; simp; rfl
 
@@ -1113,12 +1123,12 @@ theorem shift_ok {s₀ : State} (hp : QPre s₀) {k : Nat} (hk : k < 264) {s : S
   have et : (S' s₀ (k + 1)).2 + τ s₀ - 256 = t' s₀ k + 1 := by
     rw [st_set hk h.lt h.le]; simp only [t']; omega_arith
   have fin : ∀ s' : State, s'.gpr .esp = s.gpr .esp → s'.gpr .esi = s.gpr .esi → s'.gpr .ecx = s.gpr .ecx →
-      s'.gpr .ebp = s.gpr .ebp → s'.gpr .edi = s.gpr .edi + 1 → s'.rd = s.rd → s'.wr = s.wr →
+      s'.gpr .edi = s.gpr .edi + 1 → s'.rd = s.rd → s'.wr = s.wr →
       s'.mem = ((s.mem.writeW (coeffAddr (L.aA s₀) (j' s₀ k)) (zw (ofInt (sg s₀ k)))).writeW (argAddr s₀ 1)
         (BitVec.ofNat 32 (G s₀ / 2 ^ (t' s₀ k + 1)))).writeW (argAddr s₀ 2)
         (BitVec.ofNat 32 (G s₀ / 2 ^ (t' s₀ k + 1 + 32))) →
       BI s₀ k (S' s₀ (k + 1)) s' := by
-    intro s' e1 e2 e3 e4 e5 e6 e7 e8
+    intro s' e1 e2 e3 e5 e6 e7 e8
     have fg : Frame [L.gR s₀] (s.mem.writeW (coeffAddr (L.aA s₀) (j' s₀ k)) (zw (ofInt (sg s₀ k)))) s'.mem := by
       rw [e8]
       exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (arg_contains (n := 5) (by decide) hp.1.sp')).writeW
@@ -1128,12 +1138,16 @@ theorem shift_ok {s₀ : State} (hp : QPre s₀) {k : Nat} (hk : k < 264) {s : S
     have fw : Frame (L.W s₀) (P0 s₀).mem s'.mem :=
       (h.frame.trans (fa.mono (by simp))).trans (fg.mono (by simp))
     refine ⟨⟨by rw [e1, h.esp], by rw [e6, h.rd], by rw [e7, h.wr], fw⟩, fun p hp' => ?_, by rw [e2, h.esi],
-      by rw [e3, h.ecx], by rw [e4, h.ebp], ?_, fun jj hjj => ?_, ?_, ?_⟩
+      by rw [e3, h.ecx], ?_, ?_, fun jj hjj => ?_, ?_, ?_⟩
     · rw [fg.bytes (R := ⟨L.sA s₀, 2048⟩) (by simp only [List.mem_singleton, forall_eq]; exact hp.1.s_g)
         (show (2048 : Nat) ≤ 2 ^ 64 by decide) (show 840 + p < 2048 by omega_arith)]
       refine (fa _ fun r hr hc => ?_).trans (h.out p hp')
       simp only [List.mem_singleton] at hr; subst hr
       exact hp.1.a_s _ hc ((hp.1.sub_s (o := 840 + p) (n := 1) (by omega_arith)) _ (Region.contains_self _ _))
+    · rw [e8, Mem.readW_writeW_sep (slot3_sep hp (.inr rfl)) (by decide),
+        Mem.readW_writeW_sep (slot3_sep hp (.inl rfl)) (by decide),
+        Mem.readW_writeW_sep (coef_arg_sep hp hj (by decide)) (by decide)]
+      exact h.c3
     · rw [e5, h.edi, st_set hk h.lt h.le, show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, ofNat_add_ofNat]
     · rw [coeffAt_eq, fg.readW (coeff_contains _ hjj) (by simp only [List.mem_singleton, forall_eq]; exact hp.1.a_g)
         (by decide), ← coeffAt_eq, coeffAt_writeW _ _ hjj hj, st_set hk h.lt h.le,
@@ -1148,7 +1162,7 @@ theorem shift_ok {s₀ : State} (hp : QPre s₀) {k : Nat} (hk : k < 264) {s : S
     execAlu, execShift, readSrc, State.ea, State.load32, State.store32, State.setReg, arithFlags, State.setFlags,
     Option.map_some, Option.bind_some, h.eax, h.ebx, hdx, eaj, inj, a₁, a₂, i₂, w₁, w₂, rhi, signs_shift,
     signs_shift_hi (G_lt s₀), Option.some.injEq, exists_eq_left']
-  exact fin _ (by simp) (by simp) (by simp) (by simp) (by simp) rfl rfl rfl
+  exact fin _ (by simp) (by simp) (by simp) (by simp) rfl rfl rfl
 
 /-! ## An iteration -/
 
@@ -1164,19 +1178,19 @@ theorem st_full {s₀ : State} {k : Nat} (hk : k < 264) (hf : ¬ (S' s₀ k).2 <
 
 theorem set_piece (k : Nat) (hk : k < 264) :
     Piece QPre QPub (fun s₀ s => ((BI s₀ k (S' s₀ k) s ∧ (S' s₀ k).2 < 256 ∧
-        s.gpr .eax = BitVec.ofNat 32 (j' s₀ k)) ∧ eval .b s = some (decide ((S' s₀ k).2 < j' s₀ k))) ∧
-        decide ((S' s₀ k).2 < j' s₀ k) = false)
+        s.gpr .eax = BitVec.ofNat 32 (j' s₀ k) ∧ s.gpr .ebx = L.aP s₀) ∧
+        eval .b s = some (decide ((S' s₀ k).2 < j' s₀ k))) ∧ decide ((S' s₀ k).2 < j' s₀ k) = false)
       (fun s₀ s => BI s₀ k (S' s₀ (k + 1)) s) bSet := by
-  refine Piece.seq (Piece.taint [.eax, .edi, .ebp, .esp]
-    (fun s₀ s hp ⟨⟨⟨h, hlt, hax⟩, _⟩, hb⟩ => move_ok hp h hlt hax (by simp at hb; omega_arith))
-    (fun s₀ s₀' s s' _ _ hq ⟨⟨⟨h, _, hax⟩, _⟩, _⟩ ⟨⟨⟨h', _, hax'⟩, _⟩, _⟩ r hr => ?_) (by native_taint_decide))
+  refine Piece.seq (Piece.taint [.eax, .edi, .ebx, .esp]
+    (fun s₀ s hp ⟨⟨⟨h, hlt, hax, hbx⟩, _⟩, hb⟩ => move_ok hp h hlt hax hbx (by simp at hb; omega_arith))
+    (fun s₀ s₀' s s' _ _ hq ⟨⟨⟨h, _, hax, hbx⟩, _⟩, _⟩ ⟨⟨⟨h', _, hax', hbx'⟩, _⟩, _⟩ r hr => ?_) (by native_taint_decide))
     (Piece.seq (sign_piece k) (Piece.taint [.eax, .edi, .esp] (fun s₀ s hp ⟨h, hdx⟩ => shift_ok hp hk h hdx)
       (fun s₀ s₀' s s' _ _ hq ⟨h, _⟩ ⟨h', _⟩ r hr => ?_) (by native_taint_decide)))
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
     · rw [hax, hax', hq.ej]
     · rw [h.edi, h'.edi, hq.eS]
-    · rw [h.ebp, h'.ebp, hq.1.aP hL]
+    · rw [hbx, hbx', hq.1.aP hL]
     · rw [h.esp, h'.esp, hq.1.e1]
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -1188,10 +1202,11 @@ theorem try_piece (k : Nat) (hk : k < 264) :
     Piece QPre QPub (fun s₀ s => BI s₀ k (S' s₀ k) s ∧ (S' s₀ k).2 < 256)
       (fun s₀ s => BI s₀ k (S' s₀ (k + 1)) s) bTry := by
   refine Piece.seq (B := fun s₀ s => (BI s₀ k (S' s₀ k) s ∧ (S' s₀ k).2 < 256 ∧
-      s.gpr .eax = BitVec.ofNat 32 (j' s₀ k)) ∧ eval .b s = some (decide ((S' s₀ k).2 < j' s₀ k))) ?_
+      s.gpr .eax = BitVec.ofNat 32 (j' s₀ k) ∧ s.gpr .ebx = L.aP s₀) ∧
+      eval .b s = some (decide ((S' s₀ k).2 < j' s₀ k))) ?_
     (Piece.ite (fun s₀ => decide ((S' s₀ k).2 < j' s₀ k)) (fun _ _ _ h => h.2)
       (fun s₀ s₀' _ _ hq => by rw [hq.eS, hq.ej]) ?_ (set_piece k hk))
-  · refine Piece.taint [.esi] (fun s₀ s hp ⟨h, hlt⟩ => ?_) (fun s₀ s₀' s s' _ _ hq ⟨h, _⟩ ⟨h', _⟩ r hr => ?_)
+  · refine Piece.taint [.esi, .esp] (fun s₀ s hp ⟨h, hlt⟩ => ?_) (fun s₀ s₀' s s' _ _ hq ⟨h, _⟩ ⟨h', _⟩ r hr => ?_)
       (by native_taint_decide)
     · have hs := hp.1.s_fit
       have e0 : (L.sP s₀ + BitVec.ofNat 32 (848 + k) + BitVec.ofNat 32 0).setWidth 64 =
@@ -1200,17 +1215,23 @@ theorem try_piece (k : Nat) (hk : k < 264) :
       have i0 := hp.1.inS' h.wr (o := 840 + (8 + k)) (n := 1) (by omega_arith)
       have v0 := h.out (8 + k) (by omega_arith)
       have hle : (S' s₀ k).2 ≤ 256 := st_le (L.Msg s₀) (τ s₀) k
+      have a₃ := h.argEa (i := 3)
+      have i₃ := h.argIn hp.1 (i := 3) (by decide)
+      have v₃ := h.c3
+      simp only [Nat.reduceMul, Nat.reduceAdd] at a₃
       apply WP.of_runBlock
-      simp only [reduceCtorEq, ↓reduceIte, at_, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu,
-        readSrc, State.ea, State.load8, State.setReg, arithFlags, State.setFlags, Option.map_some,
-        Option.bind_some, h.esi, e0, i0, v0, Option.some.injEq, exists_eq_left']
-      refine ⟨⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.out, by simp [h.esi], by simp [h.ecx], by simp [h.ebp],
-        by simp [h.edi], h.poly, h.lo, h.hi⟩, hlt, ?_⟩, ?_⟩
+      simp only [reduceCtorEq, ↓reduceIte, Nat.reduceAdd, Nat.reduceMul, argOp, at_, runBlock_cons, runStep_some,
+        runBlock_nil, exec, execAlu, readSrc, State.ea, State.load8, State.load32, State.setReg, arithFlags,
+        State.setFlags, Option.map_some, Option.bind_some, h.esi, e0, i0, v0, a₃, i₃, v₃, Option.some.injEq,
+        exists_eq_left']
+      refine ⟨⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.out, by simp [h.esi], by simp [h.ecx], h.c3,
+        by simp [h.edi], h.poly, h.lo, h.hi⟩, hlt, ?_, rfl⟩, ?_⟩
       · exact eq_ofNat_of_toNat (toNat_byte32 _)
       · simp only [eval, h.edi, toNat_byte32, toNat_ofNat32 (show (S' s₀ k).2 < 2 ^ 32 by omega_arith)]
-    · simp only [List.mem_singleton] at hr
-      subst hr
-      rw [h.esi, h'.esi, hq.1.sP hL]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · rw [h.esi, h'.esi, hq.1.sP hL]
+      · rw [h.esp, h'.esp, hq.1.e1]
   · exact nil_piece fun s₀ s _ ⟨⟨⟨h, _⟩, _⟩, hb⟩ => st_skip hk (of_decide_eq_true hb) ▸ h
 
 theorem body_piece (k : Nat) (hk : k < 264) :
@@ -1229,12 +1250,12 @@ theorem body_piece (k : Nat) (hk : k < 264) :
     apply WP.of_runBlock
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, arithFlags, State.setFlags,
       Option.bind_some, Option.some.injEq, exists_eq_left']
-    refine ⟨⟨⟨h.esp, h.rd, h.wr, h.frame⟩, h.out, h.esi, h.ecx, h.ebp, h.edi, h.poly, h.lo, h.hi⟩, ?_⟩
+    refine ⟨⟨⟨h.esp, h.rd, h.wr, h.frame⟩, h.out, h.esi, h.ecx, h.c3, h.edi, h.poly, h.lo, h.hi⟩, ?_⟩
     simp only [eval, h.edi, h256, toNat_ofNat32 (show (S' s₀ k).2 < 2 ^ 32 by omega_arith)]
   · apply WP.of_runBlock
     simp only [reduceCtorEq, ↓reduceIte, Nat.reducePow, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc,
       State.setReg, arithFlags, State.setFlags, Option.bind_some, Option.some.injEq, exists_eq_left']
-    refine ⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.out, ?_, ?_, by simp [h.ebp], by simp [h.edi], h.poly,
+    refine ⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, h.out, ?_, ?_, h.c3, by simp [h.edi], h.poly,
       h.lo, h.hi⟩, ?_⟩
     · simp only [ite_true, h.esi]
       rw [show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, add_ofNat_add]; congr 2
@@ -1290,7 +1311,7 @@ theorem fin_piece : Piece QPre QPub (fun s₀ s => BI s₀ 264 (S' s₀ 264) s) 
     rw [o.gpr r (by simp [hr])]; simp [State.setReg, hr]
   refine ⟨⟨⟨by rw [g _ (by decide), h.esp], by rw [o.rd]; exact h.rd, by rw [o.wr]; exact h.wr,
     by rw [o.mem]; exact h.frame⟩, by rw [o.mem]; exact h.out, by rw [g _ (by decide), h.esi],
-    by rw [g _ (by decide), h.ecx], by rw [g _ (by decide), h.ebp], by rw [g _ (by decide), h.edi],
+    by rw [g _ (by decide), h.ecx], by rw [o.mem]; exact h.c3, by rw [g _ (by decide), h.edi],
     by rw [o.mem]; exact h.poly, by rw [o.mem]; exact h.lo, by rw [o.mem]; exact h.hi⟩, ?_⟩
   rw [e]
   simp only [State.setReg, ite_true, h.edi]

@@ -16,7 +16,7 @@ again, but needs no code to continue a squeeze, and is all but never taken:
 of 280 values of 23 bits, more than 24 are at least `q` with probability
 below 2⁻¹²⁸. The loop keeps `esi` at the 3 bytes of the iteration, `edi` at
 the next coefficient of `a`, `ecx` = `j`, the number of coefficients
-sampled, and `ebp` = the iterations left: while `j < 256`, the value of the
+sampled, and `ebx` = the iterations left: while `j < 256`, the value of the
 3 bytes (`b₀ + 2⁸ b₁ + 2¹⁶ (b₂ mod 2⁷)`, in `eax`) is stored to `a[j]` and
 `j` incremented if it is less than `q`. It returns `j >> 8`: 1 if
 `j = 256`, and 0 otherwise.
@@ -44,12 +44,12 @@ def rnTry : Prog isa :=
     (.ite .b (.block [.store (at_ .edi 0) .eax, .alu .add .edi (.imm 4), .alu .add .ecx (.imm 1)]) (.block []))
 
 def rnBody : Prog isa :=
-  .seq (.block rnLoad) (.seq (.ite .b rnTry (.block [])) (.block [.alu .add .esi (.imm 3), .alu .sub .ebp (.imm 1)]))
+  .seq (.block rnLoad) (.seq (.ite .b rnTry (.block [])) (.block [.alu .add .esi (.imm 3), .alu .sub .ebx (.imm 1)]))
 
-/-- `esi` at the XOF output, `edi = a`, `ecx = 0`, `ebp = N`. -/
+/-- `esi` at the XOF output, `edi = a`, `ecx = 0`, `ebx = N`. -/
 def rnInit (N : Nat) : List Instr :=
   [.alu .add .esi (.imm (BitVec.ofNat 32 outOff)), .mov .edi (.mem (argOp 1)), .mov .ecx (.imm 0),
-    .mov .ebp (.imm (BitVec.ofNat 32 N))]
+    .mov .ebx (.imm (BitVec.ofNat 32 N))]
 
 /-- `3N` bytes squeezed, and the loop of `N` iterations over them. -/
 def rnPass (N : Nat) : Prog isa :=
