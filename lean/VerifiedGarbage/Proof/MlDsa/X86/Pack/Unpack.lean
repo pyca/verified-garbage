@@ -70,13 +70,32 @@ open VG.Proof.MlDsa (gamma2s)
 open VG.Proof.MlDsa.Round (hbF hbM hbF_le hbM_mul mem_gamma2s q_eq)
 open VG.Proof.MlKem.X86 (Only wp_movm toNat_ofNat32 eq_ofNat_of_toNat)
 
+/-- What a core may change: `eax`, `edx`, `ecx`, the flags, and the output's word at `ebx`, which the
+loop's `endTail` then overwrites. -/
+structure OnlyOut (s s' : State) : Prop where
+  gpr : ∀ r, r ∉ [.eax, .edx, .ecx] → s'.gpr r = s.gpr r
+  mem : ∀ v : BitVec 32, s'.mem.writeW (s.ea (at_ .ebx 0)) v = s.mem.writeW (s.ea (at_ .ebx 0)) v
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+
+theorem OnlyOut.of_only {s s' : State} (o : Only [.eax, .edx, .ecx] s s') : OnlyOut s s' :=
+  ⟨o.gpr, fun _ => by rw [o.mem], o.rd, o.wr⟩
+
+theorem writeW_writeW32 (m : Mem) (a : Addr) (x v : BitVec 32) : (m.writeW a x).writeW a v = m.writeW a v := by
+  funext y
+  unfold Mem.writeW Mem.write
+  by_cases h : (y - a).toNat < 32 / 8 <;> simp only [h, ite_true, ite_false]
+
 /-- `core` leaves `V a b` in `eax` from `a = [esi]` (less than `q` if `reqA`) and `b = [edi] < q`,
-changing only `eax`, `edx`, `ebx`, `ecx` and the flags, and adds it to `ecx` if `cnt`. -/
+changing only `eax`, `edx`, `ecx`, the flags and the output's word at `ebx` (`OnlyOut`), and adds it
+to `ecx` if `cnt`. -/
 def Core2 (core : List Instr) (V : Nat → Nat → Nat) (reqA cnt : Bool) : Prop :=
   ∀ (is : List Instr) (s : State) (P : State → Prop) (a b : Nat), (reqA = true → a < q) → b < q →
     InRegions (s.rd ++ s.wr) (s.ea (at_ .esi 0)) 4 → (s.mem.readW (s.ea (at_ .esi 0)) 32).toNat = a →
     InRegions (s.rd ++ s.wr) (s.ea (at_ .edi 0)) 4 → (s.mem.readW (s.ea (at_ .edi 0)) 32).toNat = b →
-    (∀ s', Only [.eax, .edx, .ebx, .ecx] s s' → (s'.gpr .eax).toNat = V a b →
+    InRegions s.wr (s.ea (at_ .ebx 0)) 4 → Mem.Sep (s.ea (at_ .esi 0)) 4 (s.ea (at_ .ebx 0)) 4 →
+    Mem.Sep (s.ea (at_ .edi 0)) 4 (s.ea (at_ .ebx 0)) 4 →
+    (∀ s', OnlyOut s s' → (s'.gpr .eax).toNat = V a b →
       (cnt = true → s'.gpr .ecx = s.gpr .ecx + s'.gpr .eax) → WP isa (.block is) s' P) →
     WP isa (.block (core ++ is)) s P
 
@@ -100,44 +119,55 @@ theorem hbV_lt64 {g : Nat} (hg : g ∈ gamma2s) (a : Nat) : hbV g a < 64 := by
   unfold hbV; omega_arith
 
 theorem mhCore_eq (g : Nat) (is : List Instr) : mhCore g ++ is =
-    .mov .eax (.mem (at_ .edi 0)) :: (hb g ++ (.mov .ebx (.reg .eax) :: .mov .eax (.mem (at_ .edi 0)) ::
+    .mov .eax (.mem (at_ .edi 0)) :: (hb g ++ (.store (at_ .ebx 0) .eax :: .mov .eax (.mem (at_ .edi 0)) ::
       .alu .add .eax (.mem (at_ .esi 0)) :: (condAdd .eax (.imm qImm) .edx qImm ++ (hb g ++
-      (.alu .xor .eax (.reg .ebx) :: .alu .add .eax (.imm 63) :: .shift .shr .eax 6 ::
+      (.alu .xor .eax (.mem (at_ .ebx 0)) :: .alu .add .eax (.imm 63) :: .shift .shr .eax 6 ::
         .alu .add .ecx (.reg .eax) :: is))))) := by
   simp only [mhCore, List.cons_append, List.nil_append, List.append_assoc]
 
 theorem mhCore_spec {g : Nat} (hg : g ∈ gamma2s) : Core2 (mhCore g) (mhV g) true true := by
-  intro is s P a b ha hb hia hva hib hvb c
+  intro is s P a b ha hb hia hva hib hvb hout sa sb c
   obtain ha := ha rfl
   have hq : q = 8380417 := rfl
-  obtain hB : ∀ {s' : State} {B : BitVec 32}, s'.gpr .esi = B → s'.ea (at_ .esi 0) = addr B 0 :=
-    fun h => by rw [State.ea, at_, h]; rfl
+  have sb' : Mem.Sep (addr (s.gpr .edi) 0) 4 (addr (s.gpr .ebx) 0) 4 := sb
+  have sa' : Mem.Sep (addr (s.gpr .esi) 0) 4 (addr (s.gpr .ebx) 0) 4 := sa
+  obtain hout' : InRegions (s.rd ++ s.wr) (addr (s.gpr .ebx) 0) 4 := by
+    obtain ⟨r, hr, hc⟩ := hout; exact ⟨r, List.mem_append_right _ hr, hc⟩
   rw [mhCore_eq]
   refine wp_movm hib (hb_spec hg (a := b) (by simp [State.setReg, hvb]) hb fun s₁ o₁ v₁ => ?_)
   obtain esi₁ : s₁.gpr .esi = s.gpr .esi := by rw [o₁.gpr _ (by decide)]; simp [State.setReg]
   obtain edi₁ : s₁.gpr .edi = s.gpr .edi := by rw [o₁.gpr _ (by decide)]; simp [State.setReg]
+  obtain ebx₁ : s₁.gpr .ebx = s.gpr .ebx := by rw [o₁.gpr _ (by decide)]; simp [State.setReg]
   have m₁ : s₁.mem = s.mem := o₁.mem
   obtain rw₁ : s₁.rd ++ s₁.wr = s.rd ++ s.wr := by rw [o₁.rd, o₁.wr]; rfl
-  refine wp_mov fun s₂ u₂ => wp_ldm (B := s.gpr .edi) (o := 0) (by rw [u₂.other _ (by decide), edi₁])
-    (by rw [u₂.rd, u₂.wr, rw₁]; exact hib) fun s₃ u₃ =>
-    wp_addm (B := s.gpr .esi) (o := 0) (by rw [u₃.other _ (by decide), u₂.other _ (by decide), esi₁])
-      (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, rw₁]; exact hia) fun s₄ u₄ => ?_
-  obtain v₃ : (s₃.gpr .eax).toNat = b := by rw [u₃.gpr, u₂.mem, m₁]; exact hvb
+  obtain w₁ : InRegions s₁.wr (addr (s.gpr .ebx) 0) 4 := by rw [o₁.wr]; exact hout
+  refine wp_stm ebx₁ w₁ fun s₂ m₂ => wp_ldm (B := s.gpr .edi) (o := 0) (by rw [m₂.gpr, edi₁])
+    (by rw [m₂.rd, m₂.wr, rw₁]; exact hib) fun s₃ u₃ =>
+    wp_addm (B := s.gpr .esi) (o := 0) (by rw [u₃.other _ (by decide), m₂.gpr, esi₁])
+      (by rw [u₃.rd, u₃.wr, m₂.rd, m₂.wr, rw₁]; exact hia) fun s₄ u₄ => ?_
+  obtain v₃ : (s₃.gpr .eax).toNat = b := by
+    rw [u₃.gpr, m₂.mem, Mem.readW_writeW_sep sb' (by decide), m₁]; exact hvb
   obtain v₄ : (s₄.gpr .eax).toNat = b + a := by
-    rw [u₄.gpr, BitVec.toNat_add, v₃, u₃.mem, u₂.mem, m₁]
+    rw [u₄.gpr, BitVec.toNat_add, v₃, u₃.mem, m₂.mem, Mem.readW_writeW_sep sa' (by decide), m₁]
     rw [show (s.mem.readW (addr (s.gpr .esi) 0) 32) = s.mem.readW (s.ea (at_ .esi 0)) 32 from rfl, hva]
     omega_arith
   refine condAdd_spec (by decide) (X := qImm) rfl (by rw [v₄, show qImm.toNat = q from rfl]; omega_arith)
     fun s₅ o₅ v₅ => hb_spec hg (a := (b + a) % q) (by rw [v₅, v₄, show qImm.toNat = 8380417 from rfl, hq]; unfold condAddN; split <;> omega_arith)
-      (Nat.mod_lt _ (by decide)) fun s₆ o₆ v₆ => wp_xor fun s₇ u₇ => wp_addi fun s₈ u₈ =>
-      wp_shr (by decide) fun s₉ u₉ _ => wp_add fun s₁₀ u₁₀ _ => c s₁₀ ?_ ?_ fun _ => ?_
+      (Nat.mod_lt _ (by decide)) fun s₆ o₆ v₆ => wp_xorm (B := s.gpr .ebx) (o := 0) ?_ ?_ fun s₇ u₇ =>
+      wp_addi fun s₈ u₈ => wp_shr (by decide) fun s₉ u₉ _ => wp_add fun s₁₀ u₁₀ _ => c s₁₀ ?_ ?_ fun _ => ?_
+  · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), m₂.gpr, ebx₁]
+  · rw [o₆.rd, o₆.wr, o₅.rd, o₅.wr, u₄.rd, u₄.wr, u₃.rd, u₃.wr, m₂.rd, m₂.wr, o₁.rd, o₁.wr]; exact hout'
   · have o := (VG.Proof.MlKem.X86.Only.setReg s .eax (s.mem.readW (s.ea (at_ .edi 0)) 32)).trans o₁
-    obtain o := (o.trans (updOnly u₂)).trans (updOnly u₃)
-    obtain o := ((o.trans (updOnly u₄)).trans o₅).trans o₆
-    obtain o := (((o.trans (updOnly u₇)).trans (updOnly u₈)).trans (updOnly u₉)).trans (updOnly u₁₀)
-    exact o.mono (by decide)
-  · have eb₆ : (s₆.gpr .ebx).toNat = hbV g b := by
-      rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, v₁]
+    obtain o := o.mono (es := [.eax, .edx, .ecx]) (by decide)
+    obtain o' := ((((updOnly u₃).trans (updOnly u₄)).trans o₅).trans o₆).trans (updOnly u₇)
+    obtain o' := ((o'.trans (updOnly u₈)).trans (updOnly u₉)).trans (updOnly u₁₀)
+    obtain o' := o'.mono (es := [.eax, .edx, .ecx]) (by decide)
+    refine ⟨fun r hr => by rw [o'.gpr r hr, m₂.gpr, o.gpr r hr], fun v => ?_, by rw [o'.rd, m₂.rd, o.rd],
+      by rw [o'.wr, m₂.wr, o.wr]⟩
+    rw [o'.mem, m₂.mem, m₁]
+    exact writeW_writeW32 _ _ _ _
+  · have eb₆ : (s₆.mem.readW (addr (s.gpr .ebx) 0) 32).toNat = hbV g b := by
+      rw [o₆.mem, o₅.mem, u₄.mem, u₃.mem, m₂.mem, Mem.readW_writeW_self32, v₁]
       rfl
     rw [u₁₀.other _ (by decide), u₉.gpr, u₈.gpr, u₇.gpr, BitVec.toNat_ushiftRight, BitVec.toNat_add,
       BitVec.toNat_xor, v₆, eb₆, Nat.shiftRight_eq_div_pow]
@@ -150,7 +180,7 @@ theorem mhCore_spec {g : Nat} (hg : g ∈ gamma2s) : Core2 (mhCore g) (mhV g) tr
     · rw [ite_eq_left_of_eq_true _ _ (eq_true e.symm), ite_eq_left_of_eq_true _ _ (eq_true e)]
     · rw [ite_eq_right_of_eq_false _ _ (eq_false fun h => e h.symm), ite_eq_right_of_eq_false _ _ (eq_false e)]
   · rw [u₁₀.gpr, u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), o₆.gpr _ (by decide),
-      o₅.gpr _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+      o₅.gpr _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), m₂.gpr,
       o₁.gpr _ (by decide), u₁₀.other _ (by decide)]
     simp [State.setReg]
 
@@ -192,56 +222,60 @@ theorem condAdd_twice {x m : Nat} (hx : x < 3 * m) : condAddN (condAddN x m m) m
         Nat.mod_eq_sub_mod (by omega_arith), Nat.mod_eq_of_lt (by omega_arith)]
 
 theorem uhCore_eq (g : Nat) (is : List Instr) : uhCore g ++ is =
-    .mov .eax (.mem (at_ .edi 0)) :: .mov .ebx (.reg .eax) :: (hbRaw g ++
+    .mov .eax (.mem (at_ .edi 0)) :: (hbRaw g ++
       (.mov .ecx (.reg .eax) :: .mov .edx (.imm (BitVec.ofNat 32 (2 * g))) :: .mul .edx ::
-        .alu .sub .eax (.reg .ebx) :: .alu .sbb .eax (.reg .eax) :: .alu .and .eax (.imm 2) ::
-        .alu .sub .eax (.imm 1) :: .mov .ebx (.imm 0) :: .alu .sub .ebx (.mem (at_ .esi 0)) ::
-        .alu .sbb .ebx (.reg .ebx) :: .alu .and .eax (.reg .ebx) :: .alu .add .eax (.reg .ecx) ::
+        .alu .sub .eax (.mem (at_ .edi 0)) :: .alu .sbb .eax (.reg .eax) :: .alu .and .eax (.imm 2) ::
+        .alu .sub .eax (.imm 1) :: .mov .edx (.imm 0) :: .alu .sub .edx (.mem (at_ .esi 0)) ::
+        .alu .sbb .edx (.reg .edx) :: .alu .and .eax (.reg .edx) :: .alu .add .eax (.reg .ecx) ::
         .alu .add .eax (.imm (BitVec.ofNat 32 (dMod g))) ::
         (condAdd .eax (.imm (BitVec.ofNat 32 (dMod g))) .edx (BitVec.ofNat 32 (dMod g)) ++
         (condAdd .eax (.imm (BitVec.ofNat 32 (dMod g))) .edx (BitVec.ofNat 32 (dMod g)) ++ is)))) := by
   simp only [uhCore, List.cons_append, List.nil_append, List.append_assoc]
 
 theorem uhCore_spec {g : Nat} (hg : g ∈ gamma2s) : Core2 (uhCore g) (uhV g) false false := by
-  intro is s P a b _ hb hia hva hib hvb c
+  intro is s P a b _ hb hia hva hib hvb _ _ _ c
   have hq : q = 8380417 := rfl
   obtain hf := hbF_le hg hb
   obtain hm : 16 ≤ hbM g ∧ hbM g ≤ 44 := by rcases mem_gamma2s hg with rfl | rfl <;> decide
   obtain hgl : 2 * g ≤ 523776 := by rcases mem_gamma2s hg with rfl | rfl <;> decide
   obtain hk : (BitVec.ofNat 32 (dMod g)).toNat = hbM g := by rw [dMod_eq hg]; exact ofNat_small (by omega_arith)
   rw [uhCore_eq]
-  refine wp_movm hib (wp_mov fun s₂ u₂ => hbRaw_spec hg (a := b) ?_ hb fun s₃ o₃ v₃ => ?_)
-  · rw [u₂.other _ (by decide)]; simp [State.setReg, hvb]
-  obtain b₃ : (s₃.gpr .ebx).toNat = b := by
-    rw [o₃.gpr _ (by decide), u₂.gpr]; simp [State.setReg, hvb]
+  refine wp_movm hib (hbRaw_spec hg (a := b) ?_ hb fun s₃ o₃ v₃ => ?_)
+  · simp [State.setReg, hvb]
   obtain esi₃ : s₃.gpr .esi = s.gpr .esi := by
-    rw [o₃.gpr _ (by decide), u₂.other _ (by decide)]; simp [State.setReg]
-  obtain m₃ : s₃.mem = s.mem := by rw [o₃.mem, u₂.mem]; rfl
-  obtain rw₃ : s₃.rd ++ s₃.wr = s.rd ++ s.wr := by rw [o₃.rd, o₃.wr, u₂.rd, u₂.wr]; rfl
+    rw [o₃.gpr _ (by decide)]; simp [State.setReg]
+  obtain edi₃ : s₃.gpr .edi = s.gpr .edi := by
+    rw [o₃.gpr _ (by decide)]; simp [State.setReg]
+  obtain m₃ : s₃.mem = s.mem := o₃.mem
+  obtain rw₃ : s₃.rd ++ s₃.wr = s.rd ++ s.wr := by rw [o₃.rd, o₃.wr]; rfl
   refine wp_mov fun s₄ u₄ => wp_movi fun s₅ u₅ => ?_
   obtain e₅ : (s₅.gpr .eax).toNat = hbF g b := by rw [u₅.other _ (by decide), u₄.other _ (by decide), v₃]
   obtain d₅ : (s₅.gpr .edx).toNat = 2 * g := by rw [u₅.gpr]; exact ofNat_small (by omega_arith)
   obtain hmul : hbF g b * (2 * g) < 2 ^ 32 :=
     Nat.lt_of_le_of_lt (Nat.mul_le_mul (Nat.le_trans hf hm.2) hgl) (by decide)
   refine wp_mulSmall (r := .edx) (by rw [e₅, d₅]; exact hmul) fun s₆ o₆ v₆ => ?_
-  refine wp_subr fun s₇ u₇ c₇ => wp_sbb_self c₇ fun s₈ u₈ => wp_andi fun s₉ u₉ => wp_subi fun s₁₀ u₁₀ _ _ =>
+  refine wp_subm (B := s.gpr .edi) (o := 0) ?_ ?_ fun s₇ u₇ c₇ => wp_sbb_self c₇ fun s₈ u₈ =>
+    wp_andi fun s₉ u₉ => wp_subi fun s₁₀ u₁₀ _ _ =>
     wp_movi fun s₁₁ u₁₁ => wp_subm (B := s.gpr .esi) (o := 0) ?_ ?_ fun s₁₂ u₁₂ c₁₂ =>
     wp_sbb_self c₁₂ fun s₁₃ u₁₃ => wp_and fun s₁₄ u₁₄ => wp_add fun s₁₅ u₁₅ _ => wp_addi fun s₁₆ u₁₆ => ?_
+  · rw [o₆.gpr _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), edi₃]
+  · rw [o₆.rd, o₆.wr, u₅.rd, u₅.wr, u₄.rd, u₄.wr, rw₃]
+    exact hib
   · rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide),
       u₇.other _ (by decide), o₆.gpr _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), esi₃]
   · rw [u₁₁.rd, u₁₁.wr, u₁₀.rd, u₁₀.wr, u₉.rd, u₉.wr, u₈.rd, u₈.wr, u₇.rd, u₇.wr, o₆.rd, o₆.wr, u₅.rd, u₅.wr,
       u₄.rd, u₄.wr, rw₃]
     exact hia
   obtain e₆ : (s₆.gpr .eax).toNat = hbF g b * (2 * g) := by rw [v₆, e₅, d₅]
-  obtain eb₆ : (s₆.gpr .ebx).toNat = b := by
-    rw [o₆.gpr _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), b₃]
+  obtain eb₆ : (s₆.mem.readW (addr (s.gpr .edi) 0) 32).toNat = b := by
+    rw [o₆.mem, u₅.mem, u₄.mem, m₃]; exact hvb
   obtain eF : (s₁₂.gpr .ecx).toNat = hbF g b := by
     rw [u₁₂.other .ecx (by decide), u₁₁.other .ecx (by decide), u₁₀.other .ecx (by decide),
       u₉.other .ecx (by decide), u₈.other .ecx (by decide), u₇.other .ecx (by decide), o₆.gpr .ecx (by decide),
       u₅.other .ecx (by decide), u₄.gpr, v₃]
   obtain ea : (s₁₁.mem.readW (addr (s.gpr .esi) 0) 32).toNat = a := by
     rw [u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, o₆.mem, u₅.mem, u₄.mem, m₃]; exact hva
-  obtain e0 : (s₁₁.gpr .ebx).toNat = 0 := by rw [u₁₁.gpr]; rfl
+  obtain e0 : (s₁₁.gpr .edx).toNat = 0 := by rw [u₁₁.gpr]; rfl
   obtain x₁₆ : (s₁₆.gpr .eax).toNat =
       if 0 < a then (if hbF g b * (2 * g) < b then hbF g b + hbM g + 1 else hbF g b + hbM g - 1)
       else hbF g b + hbM g := by
@@ -259,12 +293,12 @@ theorem uhCore_spec {g : Nat} (hg : g ∈ gamma2s) : Core2 (uhCore g) (uhV g) fa
     fun s₁₇ o₁₇ v₁₇ => condAdd_spec (by decide) (X := BitVec.ofNat 32 (dMod g)) rfl
       (by rw [hk, v₁₇, hk]; unfold condAddN; split <;> omega_arith) fun s₁₈ o₁₈ v₁₈ =>
       c s₁₈ ?_ ?_ (fun h => absurd h (by decide))
-  · have o := (VG.Proof.MlKem.X86.Only.setReg s .eax (s.mem.readW (s.ea (at_ .edi 0)) 32)).trans (updOnly u₂)
-    obtain o := ((o.trans o₃).trans (updOnly u₄)).trans (updOnly u₅)
-    obtain o := (((o.trans o₆).trans (updOnly u₇)).trans (updOnly u₈)).trans (updOnly u₉)
-    obtain o := (((o.trans (updOnly u₁₀)).trans (updOnly u₁₁)).trans (updOnly u₁₂)).trans (updOnly u₁₃)
-    obtain o := ((((o.trans (updOnly u₁₄)).trans (updOnly u₁₅)).trans (updOnly u₁₆)).trans o₁₇).trans o₁₈
-    exact o.mono (by decide)
+  · have o := (VG.Proof.MlKem.X86.Only.setReg s .eax (s.mem.readW (s.ea (at_ .edi 0)) 32)).trans o₃
+    obtain o := ((o.trans (updOnly u₄)).trans (updOnly u₅)).trans o₆
+    obtain o := (((o.trans (updOnly u₇)).trans (updOnly u₈)).trans (updOnly u₉)).trans (updOnly u₁₀)
+    obtain o := (((o.trans (updOnly u₁₁)).trans (updOnly u₁₂)).trans (updOnly u₁₃)).trans (updOnly u₁₄)
+    obtain o := (((o.trans (updOnly u₁₅)).trans (updOnly u₁₆)).trans o₁₇).trans o₁₈
+    exact OnlyOut.of_only (o.mono (by decide))
   · rw [v₁₈, v₁₇, hk, condAdd_twice hx, x₁₆, uhV]
     by_cases h₁ : 0 < a
     · rw [ite_eq_left_of_eq_true _ _ (eq_true h₁), ite_eq_left_of_eq_true _ _ (eq_true (by omega_arith : a ≠ 0))]
@@ -282,7 +316,7 @@ end
 Both store the end of their output, `out + 1024`, in the argument slot of
 `γ₂`, compare `γ₂` with `(q - 1)/32` (`hintInit`), and run, for the value they
 found, a loop of a core (`Core2`, `HintCore.lean`) and `endTail`, which stores
-`eax` to the output at `ebp` and compares the advanced `ebp` with the end
+`eax` to the output at `ebx` and compares the advanced `ebx` with the end
 (`hint_step`). The loop is proven once for both (`hint_piece`); `makeHint`
 also counts the values in `ecx` (`cnt`).
 -/
@@ -341,7 +375,7 @@ structure HS1 (s₀ s : State) : Prop where
   slot : s.mem.readW (argAddr s₀ 2) 32 = arg s₀ 3 + 1024
   esi : s.gpr .esi = arg s₀ 0
   edi : s.gpr .edi = arg s₀ 1
-  ebp : s.gpr .ebp = arg s₀ 3
+  ebx : s.gpr .ebx = arg s₀ 3
   ecx : s.gpr .ecx = 0
   zf : s.zf = some (arg s₀ 2 == BitVec.ofNat 32 g32)
 
@@ -393,7 +427,7 @@ structure HInv (V : Nat → Nat → Nat) (cnt : Bool) (s₀ : State) (k : Nat) (
   wr : s.wr = (P0 s₀).wr
   esi : s.gpr .esi = arg s₀ 0 + BitVec.ofNat 32 (4 * k)
   edi : s.gpr .edi = arg s₀ 1 + BitVec.ofNat 32 (4 * k)
-  ebp : s.gpr .ebp = arg s₀ 3 + BitVec.ofNat 32 (4 * k)
+  ebx : s.gpr .ebx = arg s₀ 3 + BitVec.ofNat 32 (4 * k)
   frame : Frame [pR (pA s₀ 3), aR s₀ 4] (P0 s₀).mem s.mem
   slot : s.mem.readW (argAddr s₀ 2) 32 = arg s₀ 3 + 1024
   out : ∀ i < k, coeffAt s.mem (pA s₀ 3) i = BitVec.ofNat 32 (V (cA s₀ i) (cB s₀ i))
@@ -425,12 +459,25 @@ theorem hint_step {core : List Instr} {V : Nat → Nat → Nat} {reqA cnt : Bool
   have vb : (s.mem.readW (s.ea (at_ .edi 0)) 32).toNat = cB s₀ k := by
     rw [State.ea, at_, h.edi, ea_cf hp.b_fit hk, ← VG.Proof.MlDsa.Round.coeffAt_eq,
       in_keep hp.sp h.frame hp.stk_b (by simp [hp.b_o, hp.b_a]) hk]
-  refine hc _ s _ _ _ (fun e => (hp.a_red e) k hk') (hp.b_red k hk') ina va inb vb fun s₁ o₁ v₁ c₁ => ?_
-  have ebp₁ : s₁.gpr .ebp = arg s₀ 3 + BitVec.ofNat 32 (4 * k) := by rw [o₁.gpr _ (by decide), h.ebp]
+  have ino : InRegions s.wr (s.ea (at_ .ebx 0)) 4 := by
+    rw [State.ea, at_, h.ebx, ea_cf hp.o_fit hk, h.wr, P0_wr, hp.wr]
+    exact ⟨_, by simp, coeff_contains _ hk'⟩
+  have sa : Mem.Sep (s.ea (at_ .esi 0)) 4 (s.ea (at_ .ebx 0)) 4 := by
+    rw [State.ea, State.ea, at_, at_, h.esi, h.ebx, ea_cf hp.a_fit hk, ea_cf hp.o_fit hk]
+    exact Region.Disjoint.sep hp.a_o (coeff_contains _ hk') (coeff_contains _ hk')
+  have sb : Mem.Sep (s.ea (at_ .edi 0)) 4 (s.ea (at_ .ebx 0)) 4 := by
+    rw [State.ea, State.ea, at_, at_, h.edi, h.ebx, ea_cf hp.b_fit hk, ea_cf hp.o_fit hk]
+    exact Region.Disjoint.sep hp.b_o (coeff_contains _ hk') (coeff_contains _ hk')
+  refine hc _ s _ _ _ (fun e => (hp.a_red e) k hk') (hp.b_red k hk') ina va inb vb ino sa sb
+    fun s₁ o₁ v₁ c₁ => ?_
+  have ebx₁ : s₁.gpr .ebx = arg s₀ 3 + BitVec.ofNat 32 (4 * k) := by rw [o₁.gpr _ (by decide), h.ebx]
+  have mem₁ : ∀ v : BitVec 32, s₁.mem.writeW (addr (arg s₀ 3 + BitVec.ofNat 32 (4 * k)) 0) v =
+      s.mem.writeW (addr (arg s₀ 3 + BitVec.ofNat 32 (4 * k)) 0) v := by
+    rw [← h.ebx]; exact o₁.mem
   have out : InRegions s₁.wr (addr (arg s₀ 3 + BitVec.ofNat 32 (4 * k)) 0) 4 := by
     rw [addr_cf hp.o_fit hk, o₁.wr, h.wr, P0_wr, hp.wr]
     exact ⟨_, by simp, coeff_contains _ hk'⟩
-  refine wp_stm ebp₁ out fun s₂ m₂ => wp_addi fun s₃ u₃ => wp_addi fun s₄ u₄ => wp_addi fun s₅ u₅ =>
+  refine wp_stm ebx₁ out fun s₂ m₂ => wp_addi fun s₃ u₃ => wp_addi fun s₄ u₄ => wp_addi fun s₅ u₅ =>
     wp_cmpm (B := s₅.gpr .esp) (o := 28) rfl ?_ fun s₆ f₆ z₆ =>
     WP.block_nil_iff.mpr ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun i hi => ?_, fun e => ?_⟩, ?_⟩
   · have hsp : s₅.gpr .esp = (P0 s₀).gpr .esp := by
@@ -447,14 +494,14 @@ theorem hint_step {core : List Instr} {V : Nat → Nat → Nat} {reqA cnt : Bool
     exact ptr_next _ _ 4
   · rw [f₆.gpr, u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), m₂.gpr, o₁.gpr _ (by decide), h.edi]
     exact ptr_next _ _ 4
-  · rw [f₆.gpr, u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), m₂.gpr, ebp₁]
+  · rw [f₆.gpr, u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), m₂.gpr, ebx₁]
     exact ptr_next _ _ 4
-  · rw [f₆.mem, u₅.mem, u₄.mem, u₃.mem, m₂.mem, addr_cf hp.o_fit hk, o₁.mem]
+  · rw [f₆.mem, u₅.mem, u₄.mem, u₃.mem, m₂.mem, mem₁, addr_cf hp.o_fit hk]
     exact h.frame.writeW (by simp) _ (coeff_contains _ hk')
-  · rw [f₆.mem, u₅.mem, u₄.mem, u₃.mem, m₂.mem, addr_cf hp.o_fit hk, o₁.mem,
+  · rw [f₆.mem, u₅.mem, u₄.mem, u₃.mem, m₂.mem, mem₁, addr_cf hp.o_fit hk,
       Mem.readW_writeW_sep (Region.Disjoint.sep hp.o_a.symm (arg_contains (by omega_arith) hp.sp')
         (coeff_contains _ hk')) (by decide), h.slot]
-  · rw [f₆.mem, u₅.mem, u₄.mem, u₃.mem, m₂.mem, addr_cf hp.o_fit hk, o₁.mem,
+  · rw [f₆.mem, u₅.mem, u₄.mem, u₃.mem, m₂.mem, mem₁, addr_cf hp.o_fit hk,
       coeffAt_writeW _ _ (by rw [n_eq]; omega_arith) hk']
     by_cases e : k = i
     · subst e; rw [ite_eq_left rfl]; exact eq_ofNat_of_toNat v₁
@@ -463,13 +510,13 @@ theorem hint_step {core : List Instr} {V : Nat → Nat → Nat} {reqA cnt : Bool
       h.ecx e, eq_ofNat_of_toNat v₁, ← BitVec.ofNat_add]
     rfl
   · simp only [eval, z₆, Option.map_some]
-    rw [u₅.mem, u₄.mem, u₃.mem, m₂.mem, addr_cf hp.o_fit hk, o₁.mem,
+    rw [u₅.mem, u₄.mem, u₃.mem, m₂.mem, mem₁, addr_cf hp.o_fit hk,
       show addr (s₅.gpr .esp) 28 = argAddr s₀ 2 by
         rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), m₂.gpr, o₁.gpr _ (by decide),
           h.esp]; exact VG.Proof.MlKem.X86.P0_argAddr s₀ 2,
       Mem.readW_writeW_sep (Region.Disjoint.sep hp.o_a.symm (arg_contains (by omega_arith) hp.sp')
         (coeff_contains _ hk')) (by decide), h.slot, u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide),
-      m₂.gpr, ebp₁, show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl, VG.Proof.MlKem.X86.add_ofNat_add,
+      m₂.gpr, ebx₁, show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl, VG.Proof.MlKem.X86.add_ofNat_add,
       end_cmp' _ (by omega_arith)]
     by_cases e : k + 1 < 256
     · rw [decide_eq_false (by omega_arith), decide_eq_true e]; rfl
@@ -477,11 +524,11 @@ theorem hint_step {core : List Instr} {V : Nat → Nat → Nat} {reqA cnt : Bool
 
 theorem hint_loop {core : List Instr} {V : Nat → Nat → Nat} {reqA cnt : Bool} (hc : Core2 core V reqA cnt)
     (E : State → Prop) {hh : Taint.Hint VG.X86.Taint.T}
-    (ht : (VG.X86.taint.check (τr [.esp, .esi, .edi, .ebp]) (.block (core ++ endTail)) hh).isSome = true) :
+    (ht : (VG.X86.taint.check (τr [.esp, .esi, .edi, .ebx]) (.block (core ++ endTail)) hh).isSome = true) :
     Piece (HPre reqA) HPub (fun s₀ s => HS1 s₀ s ∧ E s₀) (fun s₀ s => HInv V cnt s₀ 256 s ∧ E s₀)
       (.loop (.block (core ++ endTail)) .ne) := by
   refine (Piece.loop (fun k s₀ s => HInv V cnt s₀ k s ∧ E s₀) (by decide) fun k hk =>
-    Piece.taint [.esp, .esi, .edi, .ebp]
+    Piece.taint [.esp, .esi, .edi, .ebx]
       (fun s₀ s hp ⟨h, he⟩ => (hint_step hc hp hk h).mono fun _ ⟨h', c'⟩ => ⟨⟨h', he⟩, c'⟩)
       (fun s₀ s₀' s s' _ _ hq ⟨h, _⟩ ⟨h', _⟩ r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -489,8 +536,8 @@ theorem hint_loop {core : List Instr} {V : Nat → Nat → Nat} {reqA cnt : Bool
         · rw [h.esp, h'.esp, P0_esp, P0_esp, hq.1]
         · rw [h.esi, h'.esi, hq.2.1]
         · rw [h.edi, h'.edi, hq.2.2.1]
-        · rw [h.ebp, h'.ebp, hq.2.2.2.2]) ht).mono (fun s₀ s _ ⟨h, he⟩ => ⟨?_, he⟩) fun _ _ _ h => h
-  exact ⟨h.esp, h.rd, h.wr, by rw [h.esi]; simp, by rw [h.edi]; simp, by rw [h.ebp]; simp,
+        · rw [h.ebx, h'.ebx, hq.2.2.2.2]) ht).mono (fun s₀ s _ ⟨h, he⟩ => ⟨?_, he⟩) fun _ _ _ h => h
+  exact ⟨h.esp, h.rd, h.wr, by rw [h.esi]; simp, by rw [h.edi]; simp, by rw [h.ebx]; simp,
     h.frame.mono (by simp), h.slot, fun i hi => absurd hi (by omega_arith), fun _ => by rw [h.ecx]; rfl⟩
 
 /-- `γ₂` is `(q - 1)/32`: the branch the code takes. -/
@@ -500,9 +547,9 @@ def hG32 (s₀ : State) : Bool := arg s₀ 2 == BitVec.ofNat 32 g32
 theorem hint_ite {core : Nat → List Instr} {Vf : Nat → Nat → Nat → Nat} {reqA cnt : Bool}
     (hc : ∀ g ∈ gamma2s, Core2 (core g) (Vf g) reqA cnt)
     {h₁ : Taint.Hint VG.X86.Taint.T}
-    (t₁ : (VG.X86.taint.check (τr [.esp, .esi, .edi, .ebp]) (.block (core g32 ++ endTail)) h₁).isSome = true)
+    (t₁ : (VG.X86.taint.check (τr [.esp, .esi, .edi, .ebx]) (.block (core g32 ++ endTail)) h₁).isSome = true)
     {h₂ : Taint.Hint VG.X86.Taint.T}
-    (t₂ : (VG.X86.taint.check (τr [.esp, .esi, .edi, .ebp]) (.block (core g88 ++ endTail)) h₂).isSome = true) :
+    (t₂ : (VG.X86.taint.check (τr [.esp, .esi, .edi, .ebx]) (.block (core g88 ++ endTail)) h₂).isSome = true) :
     Piece (HPre reqA) HPub HS1 (fun s₀ s => HInv (Vf (arg s₀ 2).toNat) cnt s₀ 256 s)
       (.ite .e (.loop (.block (core g32 ++ endTail)) .ne) (.loop (.block (core g88 ++ endTail)) .ne)) := by
   refine Piece.ite hG32 (fun s₀ s _ h => h.zf) (fun s₀ s₀' _ _ hq => by simp only [hG32, hq.2.2.2.1]) ?_ ?_
@@ -1777,7 +1824,7 @@ theorem mh_piece : Piece (HPre true) HPub (fun s₀ s => s = s₀) (fun s₀ s' 
       (by native_taint_decide)) (Piece.taint [] (fun s₀ s hp h => wp_mov fun s₁ u₁ => WP.block_nil_iff.mpr
         ⟨⟨by rw [u₁.other _ (by decide), h.esp], by rw [u₁.rd, h.rd], by rw [u₁.wr, h.wr],
           by rw [u₁.other _ (by decide), h.esi], by rw [u₁.other _ (by decide), h.edi],
-          by rw [u₁.other _ (by decide), h.ebp], by rw [u₁.mem]; exact h.frame, by rw [u₁.mem]; exact h.slot,
+          by rw [u₁.other _ (by decide), h.ebx], by rw [u₁.mem]; exact h.frame, by rw [u₁.mem]; exact h.slot,
           fun i hi => by rw [u₁.mem]; exact h.out i hi, fun e => by rw [u₁.other _ (by decide)]; exact h.ecx e⟩,
           by rw [u₁.gpr]; exact h.ecx rfl⟩)
         (fun _ _ _ _ _ _ _ _ _ r hr => absurd hr (by simp)) (by native_taint_decide)))).mono (fun _ _ _ h => h)

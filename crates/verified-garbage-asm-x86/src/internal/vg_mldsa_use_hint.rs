@@ -11,15 +11,15 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_use_hint() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYtUJByLdCQUi3wkGItsJCCJ6AUABAAAiUQkHLkAAAAAgfoA/wMA"
+        r#".base64 "U1ZXVYtUJByLdCQUi3wkGItcJCCJ2AUABAAAiUQkHLkAAAAAgfoA/wMA"
 je 20f
 22:
-.base64 "iweJw4PAf8HoB7oLLAAA9+IFAACAAMHoGInBugDoAgD34inYGcCD4AKD6AG7AAAAACseGdsh2AHIg8Asg+gsGdKD4iwB0IPoLBnSg+IsAdCJRQCDxgSDxwSDxQQ7bCQc"
+.base64 "iweDwH/B6Ae6CywAAPfiBQAAgADB6BiJwboA6AIA9+IrBxnAg+ACg+gBugAAAAArFhnSIdAByIPALIPoLBnSg+IsAdCD6CwZ0oPiLAHQiQODxgSDxwSDwwQ7XCQc"
 jne 22b
 jmp 21f
 20:
 23:
-.base64 "iweJw4PAf8HoB7oBBAAA9+IFAAAgAMHoFonBugD+BwD34inYGcCD4AKD6AG7AAAAACseGdsh2AHIg8AQg+gQGdKD4hAB0IPoEBnSg+IQAdCJRQCDxgSDxwSDxQQ7bCQc"
+.base64 "iweDwH/B6Ae6AQQAAPfiBQAAIADB6BaJwboA/gcA9+IrBxnAg+ACg+gBugAAAAArFhnSIdAByIPAEIPoEBnSg+IQAdCD6BAZ0oPiEAHQiQODxgSDxwSDwwQ7XCQc"
 jne 23b
 21:
 .base64 "i3QkCIt8JASLLCRbW1tbww=="
