@@ -143,6 +143,8 @@ def kpOff : Nat := 64
 /-- The count of groups of three rounds left. -/
 def gcOff : Nat := 68
 def savedOff : Nat := 32
+/-- The left half of the block. -/
+def leftOff : Nat := 72
 
 /-- One of the five steps of the rotation of `eax` left by the low 5 bits of
 `ecx` (shifted right by `b` so far): rotate by `2 ^ b` if bit 0 of `ecx` is
@@ -165,14 +167,14 @@ def spread : List Instr :=
    .shift .shr .eax 24] ++ lanes .ecx .edx .edi .eax
 
 /-- The round function's first step, `I` (before the rotation) in `eax`, for
-`Kmᵢ` at the subkeys' pointer and `D` in `ebp`: `Kmᵢ + D`, `Kmᵢ ^ D` or
+`Kmᵢ` at the subkeys' pointer and `D` in `ebx`: `Kmᵢ + D`, `Kmᵢ ^ D` or
 `Kmᵢ - D` for Type 1, 2 or 3; and `Krᵢ` in `ecx`. -/
 def mask (t : Nat) : List Instr :=
   [.mov .edx (.mem (at_ .esi kpOff)), .mov .eax (.mem (at_ .edx 0)),
    match t with
-   | 1 => .alu .add .eax (.reg .ebp)
-   | 2 => .alu .xor .eax (.reg .ebp)
-   | _ => .alu .sub .eax (.reg .ebp),
+   | 1 => .alu .add .eax (.reg .ebx)
+   | 2 => .alu .xor .eax (.reg .ebx)
+   | _ => .alu .sub .eax (.reg .ebx),
    .mov .ecx (.mem (at_ .edx 64))]
 
 /-- `f` from `S4[Id], S3[Ic], S2[Ib], S1[Ia]` at `esi + 0, 4, 8, 12`, into `eax`. -/
@@ -184,16 +186,16 @@ def combine : Nat → List Instr
   | _ => [.mov .eax (.mem (at_ .esi 12)), .alu .add .eax (.mem (at_ .esi 8)),
           .alu .xor .eax (.mem (at_ .esi 4)), .alu .sub .eax (.mem (at_ .esi 0))]
 
-/-- `(L, R)` in `(ebx, ebp)` := `(R, L ^ f)`, then the subkeys' pointer to
-the next round's: up for encryption, down for decryption. -/
+/-- `(L, R)` at `esi + leftOff` and in `ebx` := `(R, L ^ f)`, then the subkeys'
+pointer to the next round's: up for encryption, down for decryption. -/
 def feistel (up : Bool) : List Instr :=
-  [.alu .xor .eax (.reg .ebx), .mov .ebx (.reg .ebp), .mov .ebp (.reg .eax),
+  [.alu .xor .eax (.mem (at_ .esi leftOff)), .store (at_ .esi leftOff) .ebx, .mov .ebx (.reg .eax),
    .mov .edx (.mem (at_ .esi kpOff)), if up then .alu .add .edx (imm 4) else .alu .sub .edx (imm 4),
    .store (at_ .esi kpOff) .edx]
 
 /-- A round of Type `t` (1, 2 or 3) over the look-up `lk`: code that, for
 the bytes `Id, Ic, Ib, Ia` of `I` in the lanes of `xmm0`, leaves `S4[Id],
-S3[Ic], S2[Ib], S1[Ia]` in those of `xmm1`, and keeps `ebx`, `ebp`, `esi`,
+S3[Ic], S2[Ib], S1[Ia]` in those of `xmm1`, and keeps `ebx`, `esi`,
 `edi` and `esp`. -/
 def roundWith (lk : Prog isa) (t : Nat) (up : Bool) : Prog isa :=
   .seq (.block (mask t ++ rotate ++ spread))
@@ -218,7 +220,7 @@ def groups : List Instr :=
   [.mov .ecx (.mem (at_ .esi roundsOff)), .shift .shr .ecx 2, .alu .add .ecx (imm 1),
    .store (at_ .esi gcOff) .ecx, .mov .ecx (.mem (at_ .esi roundsOff)), .alu .cmp .ecx (imm 16)]
 
-/-- Encrypting the block `(L₀, R₀)` in `(ebx, ebp)`, with the subkeys and
+/-- Encrypting the block `(L₀, R₀)` at `esi + leftOff` and in `ebx`, with the subkeys and
 the number of rounds in the working space: rounds 1–15 in groups of three,
 then round 16 if there are 16. -/
 def encryptBlockWith (lk : Prog isa) : Prog isa :=
@@ -230,7 +232,7 @@ def encryptBlockWith (lk : Prog isa) : Prog isa :=
 
 def encryptBlock : Prog isa := encryptBlockWith (scan x1234Sym)
 
-/-- Decrypting the block in `(ebx, ebp)`: round 16 if there are 16, then the
+/-- Decrypting the block at `esi + leftOff` and in `ebx`: round 16 if there are 16, then the
 rest in groups of three, down from the last; the subkeys' pointer starts at
 `Kmₙ`, `schedule + 4 (rounds - 1)`. -/
 def decryptBlockWith (lk : Prog isa) : Prog isa :=
@@ -243,10 +245,10 @@ def decryptBlockWith (lk : Prog isa) : Prog isa :=
 
 def decryptBlock : Prog isa := decryptBlockWith (scan x1234Sym)
 
-/-- The block at the data slot into `(ebx, ebp)` = `(L₀, R₀)`. -/
+/-- The block at the data slot: `L₀` to `esi + leftOff`, `R₀` into `ebx`. -/
 def load : List Instr :=
-  [.mov .edx (.mem (at_ .esi dataOff)), .mov .ebx (.mem (at_ .edx 0)), .bswap .ebx,
-   .mov .ebp (.mem (at_ .edx 4)), .bswap .ebp]
+  [.mov .edx (.mem (at_ .esi dataOff)), .mov .ecx (.mem (at_ .edx 0)), .bswap .ecx,
+   .store (at_ .esi leftOff) .ecx, .mov .ebx (.mem (at_ .edx 4)), .bswap .ebx]
 
 /-- `(Rₙ, Lₙ)` to the block at the data slot. The public slots are read
 before and written again after (with what they held), so that the analysis
@@ -255,8 +257,8 @@ knows them again. -/
 def store : List Instr :=
   [.mov .edx (.mem (at_ .esi dataOff)), .mov .eax (.mem (at_ .esi schedOff)),
    .mov .ecx (.mem (at_ .esi roundsOff)), .mov .edi (.mem (at_ .esi nOff)),
-   .bswap .ebp, .store (at_ .edx 0) .ebp, .bswap .ebx, .store (at_ .edx 4) .ebx,
-   .store (at_ .esi dataOff) .edx, .store (at_ .esi schedOff) .eax,
+   .bswap .ebx, .store (at_ .edx 0) .ebx, .mov .ebx (.mem (at_ .esi leftOff)), .bswap .ebx,
+   .store (at_ .edx 4) .ebx, .store (at_ .esi dataOff) .edx, .store (at_ .esi schedOff) .eax,
    .store (at_ .esi roundsOff) .ecx, .store (at_ .esi nOff) .edi]
 
 /-- The block at the data slot, encrypted or decrypted in place. -/
@@ -307,10 +309,12 @@ def extraOff : Nat := 48
 def keySavedOff : Nat := 64
 
 /-- The lanes `S8[d], S7[c], S6[b], S5[a]` of a scan of `VG_CAST5_S5678_STEPS`, for
-the bytes `a, b, c, d`. Clobbers `eax`, `ecx`, `edx`, `ebp`, `xmm4`, `xmm5`. -/
+the bytes `a, b, c, d`, through `ecx` and `edx`. Clobbers `ecx`, `edx`, `xmm4`, `xmm5`. -/
 def gather (a b c d : Pos) : List Instr :=
-  [.movzx8 .ecx (at_ .esi (srcOff d)), .movzx8 .edx (at_ .esi (srcOff c)),
-   .movzx8 .eax (at_ .esi (srcOff b)), .movzx8 .ebp (at_ .esi (srcOff a))] ++ lanes .ecx .edx .eax .ebp
+  [.movzx8 .ecx (at_ .esi (srcOff d)), .xop (.movd .xmm0 .ecx), .movzx8 .ecx (at_ .esi (srcOff c)),
+   .xop (.movd .xmm4 .ecx), .xop (.bin .punpckldq .xmm0 .xmm4), .movzx8 .ecx (at_ .esi (srcOff b)),
+   .xop (.movd .xmm4 .ecx), .movzx8 .edx (at_ .esi (srcOff a)), .xop (.movd .xmm5 .edx),
+   .xop (.bin .punpckldq .xmm4 .xmm5), .xop (.bin .punpcklqdq .xmm0 .xmm4)]
 
 /-- What a line does with its lookups: `S5[a] ^ S6[b] ^ S7[c] ^ S8[d] ^ Sₑ[f]
 ^ w`, into `eax`, `Sₑ[f]` from the group's extra lookups (lane `8 - e` of

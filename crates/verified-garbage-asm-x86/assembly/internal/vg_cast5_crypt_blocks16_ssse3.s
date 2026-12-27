@@ -80,7 +80,7 @@ vg_cast5_crypt_blocks16_ssse3:
 	mov eax, DWORD PTR [esi+256]
 	add eax, eax
 	add eax, eax
-	add eax, ebp
+	add eax, edi
 	mov ecx, DWORD PTR [eax+64]
 	mov eax, DWORD PTR [eax]
 	cmp ebx, 1

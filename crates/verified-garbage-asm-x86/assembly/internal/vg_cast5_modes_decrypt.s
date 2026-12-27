@@ -6,10 +6,11 @@
 
 vg_cast5_modes_decrypt:
 	mov edx, DWORD PTR [esi+56]
-	mov ebx, DWORD PTR [edx]
+	mov ecx, DWORD PTR [edx]
+	bswap ecx
+	mov DWORD PTR [esi+72], ecx
+	mov ebx, DWORD PTR [edx+4]
 	bswap ebx
-	mov ebp, DWORD PTR [edx+4]
-	bswap ebp
 	mov edx, DWORD PTR [esi+52]
 	add edx, edx
 	add edx, edx
@@ -28,7 +29,7 @@ vg_cast5_modes_decrypt:
 20:
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	add eax, ebp
+	add eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -182,9 +183,9 @@ vg_cast5_modes_decrypt:
 	xor eax, DWORD PTR [esi+8]
 	sub eax, DWORD PTR [esi+4]
 	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	sub edx, 4
 	mov DWORD PTR [esi+64], edx
@@ -192,7 +193,7 @@ vg_cast5_modes_decrypt:
 23:
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	sub eax, ebp
+	sub eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -346,15 +347,15 @@ vg_cast5_modes_decrypt:
 	add eax, DWORD PTR [esi+8]
 	xor eax, DWORD PTR [esi+4]
 	sub eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	sub edx, 4
 	mov DWORD PTR [esi+64], edx
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	xor eax, ebp
+	xor eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -508,15 +509,15 @@ vg_cast5_modes_decrypt:
 	sub eax, DWORD PTR [esi+8]
 	add eax, DWORD PTR [esi+4]
 	xor eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	sub edx, 4
 	mov DWORD PTR [esi+64], edx
 	mov edx, DWORD PTR [esi+64]
 	mov eax, DWORD PTR [edx]
-	add eax, ebp
+	add eax, ebx
 	mov ecx, DWORD PTR [edx+64]
 	mov edx, ecx
 	and edx, 1
@@ -670,9 +671,9 @@ vg_cast5_modes_decrypt:
 	xor eax, DWORD PTR [esi+8]
 	sub eax, DWORD PTR [esi+4]
 	add eax, DWORD PTR [esi]
-	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+72], ebx
+	mov ebx, eax
 	mov edx, DWORD PTR [esi+64]
 	sub edx, 4
 	mov DWORD PTR [esi+64], edx
@@ -683,8 +684,9 @@ vg_cast5_modes_decrypt:
 	mov edx, DWORD PTR [esi+56]
 	mov eax, DWORD PTR [esi+280]
 	mov ecx, DWORD PTR [esi+284]
-	bswap ebp
-	mov DWORD PTR [edx], ebp
+	bswap ebx
+	mov DWORD PTR [edx], ebx
+	mov ebx, DWORD PTR [esi+72]
 	bswap ebx
 	mov DWORD PTR [edx+4], ebx
 	mov DWORD PTR [esi+280], eax
