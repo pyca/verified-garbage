@@ -114,11 +114,11 @@ vg_chacha20_apply_ssse3:
 	mov DWORD PTR [eax+604], edx
 	mov ebx, eax
 	mov esi, DWORD PTR [esp+8]
-	mov ebp, DWORD PTR [esp+12]
+	mov edi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [ebx+128]
 	and eax, 63
-	mov ecx, ebp
-	cmp eax, ebp
+	mov ecx, edi
+	cmp eax, edi
 	jb 22f
 	jmp 23f
 22:
@@ -127,7 +127,7 @@ vg_chacha20_apply_ssse3:
 	mov edx, ebx
 	add edx, 128
 	sub edx, eax
-	sub ebp, ecx
+	sub edi, ecx
 	test ecx, ecx
 	je 24f
 25:
@@ -139,7 +139,7 @@ vg_chacha20_apply_ssse3:
 	sub ecx, 1
 	jne 25b
 24:
-	mov ecx, ebp
+	mov ecx, edi
 	and ecx, -64
 	je 26f
 	movdqu xmm0, XMMWORD PTR [ebx]
@@ -154,7 +154,7 @@ vg_chacha20_apply_ssse3:
 	shr eax, 6
 	add eax, DWORD PTR [ebx+48]
 	mov DWORD PTR [ebx+48], eax
-	mov edi, ecx
+	add edi, esi
 	mov eax, ebx
 	add eax, 256
 	mov edx, ebx
@@ -168,10 +168,13 @@ vg_chacha20_apply_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	add esi, edi
-	sub ebp, edi
+	sub edi, esi
+	mov ecx, edi
+	and ecx, -64
+	add esi, ecx
+	and edi, 63
 26:
-	test ebp, ebp
+	test edi, edi
 	je 27f
 	mov eax, ebx
 	add eax, 64
@@ -185,7 +188,7 @@ vg_chacha20_apply_ssse3:
 	mov DWORD PTR [ebx+48], eax
 	mov edx, ebx
 	add edx, 64
-	mov ecx, ebp
+	mov ecx, edi
 	test ecx, ecx
 	je 28f
 29:
@@ -245,11 +248,11 @@ vg_chacha20_apply:
 	mov DWORD PTR [eax+604], edx
 	mov ebx, eax
 	mov esi, DWORD PTR [esp+8]
-	mov ebp, DWORD PTR [esp+12]
+	mov edi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [ebx+128]
 	and eax, 63
-	mov ecx, ebp
-	cmp eax, ebp
+	mov ecx, edi
+	cmp eax, edi
 	jb 22f
 	jmp 23f
 22:
@@ -258,7 +261,7 @@ vg_chacha20_apply:
 	mov edx, ebx
 	add edx, 128
 	sub edx, eax
-	sub ebp, ecx
+	sub edi, ecx
 	test ecx, ecx
 	je 24f
 25:
@@ -270,7 +273,7 @@ vg_chacha20_apply:
 	sub ecx, 1
 	jne 25b
 24:
-	mov ecx, ebp
+	mov ecx, edi
 	and ecx, -64
 	je 26f
 	movdqu xmm0, XMMWORD PTR [ebx]
@@ -285,7 +288,7 @@ vg_chacha20_apply:
 	shr eax, 6
 	add eax, DWORD PTR [ebx+48]
 	mov DWORD PTR [ebx+48], eax
-	mov edi, ecx
+	add edi, esi
 	mov eax, ebx
 	add eax, 256
 	mov edx, ebx
@@ -299,10 +302,13 @@ vg_chacha20_apply:
 	pop eax
 	pop eax
 	pop eax
-	add esi, edi
-	sub ebp, edi
+	sub edi, esi
+	mov ecx, edi
+	and ecx, -64
+	add esi, ecx
+	and edi, 63
 26:
-	test ebp, ebp
+	test edi, edi
 	je 27f
 	mov eax, ebx
 	add eax, 64
@@ -316,7 +322,7 @@ vg_chacha20_apply:
 	mov DWORD PTR [ebx+48], eax
 	mov edx, ebx
 	add edx, 64
-	mov ecx, ebp
+	mov ecx, edi
 	test ecx, ecx
 	je 28f
 29:

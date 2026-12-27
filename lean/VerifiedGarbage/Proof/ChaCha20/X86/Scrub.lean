@@ -108,25 +108,25 @@ structure TArgs (s₀ s : State) : Prop where
   eax : s.gpr .eax = ST s₀ + BitVec.ofNat 32 64
   ebx : s.gpr .ebx = ST s₀
   esi : s.gpr .esi = DP s₀ + BitVec.ofNat 32 (H s₀ + 64 * NB s₀)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (T s₀)
+  edi : s.gpr .edi = BitVec.ofNat 32 (T s₀)
   at_ : At s₀ s
 
 theorem tailArgs_ok {s₀ : State} {s : State} (h : Q2 s₀ s) : WP isa (.block (ptr .eax .ebx 64)) s (TArgs s₀) :=
   WP.mono (tailPtr_ok h) fun _ ⟨eax₁, k₁, _, rd₁, wr₁⟩ =>
-    ⟨eax₁, by rw [k₁ _ (by decide), h.ebx], by rw [k₁ _ (by decide), h.esi], by rw [k₁ _ (by decide), h.ebp],
+    ⟨eax₁, by rw [k₁ _ (by decide), h.ebx], by rw [k₁ _ (by decide), h.esi], by rw [k₁ _ (by decide), h.edi],
       ⟨by rw [k₁ _ (by decide), h.esp], by rw [rd₁, h.rd], by rw [wr₁, h.wr]⟩⟩
 
 /-- After the block function: the registers the rest uses. -/
 structure TAfter (s₀ s : State) : Prop where
   ebx : s.gpr .ebx = ST s₀
   esi : s.gpr .esi = DP s₀ + BitVec.ofNat 32 (H s₀ + 64 * NB s₀)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (T s₀)
+  edi : s.gpr .edi = BitVec.ofNat 32 (T s₀)
   esp : s.gpr .esp = E s₀
 
 theorem TArgs.call {s₀ s : State} (hp : APre s₀) (h : TArgs s₀ s) : WP isa callBlock s (TAfter s₀) :=
   block_call hp h.at_ h.ebx h.eax fun _ at' cs _ _ =>
     ⟨by rw [cs .ebx (by simp [calleeSaved]), h.ebx], by rw [cs .esi (by simp [calleeSaved]), h.esi],
-      by rw [cs .ebp (by simp [calleeSaved]), h.ebp], at'.esp⟩
+      by rw [cs .edi (by simp [calleeSaved]), h.edi], at'.esp⟩
 
 section
 variable {a b : State} (h : Two a b)
@@ -169,14 +169,14 @@ theorem part1_rel (hle : L a ≤ N a) :
       (taintRel [] (fun _ _ _ r hr => by simp at hr) (by taint_decide))
       (taintRel [] (fun _ _ _ r hr => by simp at hr) (by taint_decide)))
       fun x y ⟨⟨hx, cx⟩, ⟨hy, cy⟩⟩ => ⟨sel_ok hx cx, sel_ok hy cy⟩) ?_
-  exact RelCT.post (taintRel [.ebx, .eax, .ecx, .esi, .ebp, .esp] (fun x y ⟨hx, hy⟩ r hr => by
+  exact RelCT.post (taintRel [.ebx, .eax, .ecx, .esi, .edi, .esp] (fun x y ⟨hx, hy⟩ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
       · rw [hx.ebx, hy.ebx, h.hst]
       · rw [hx.eax, hy.eax, h.eqO]
       · rw [hx.ecx, hy.ecx, h.eqH]
       · rw [hx.esi, hy.esi, h.hdp]
-      · rw [hx.ebp, hy.ebp, h.hln]
+      · rw [hx.edi, hy.edi, h.hln]
       · rw [hx.esp, hy.esp, h.hesp]) (by taint_decide))
     fun x y ⟨hx, hy⟩ => ⟨rest1_ok h.pa hx, rest1_ok h.pb hy⟩
 
@@ -221,12 +221,12 @@ theorem part3_rel : RelCT isa (fun x y => Q2 a x ∧ Q2 b y) part3 fun x y => Q3
         simp only [List.mem_singleton] at hr; subst hr; rw [hx.1.ebx, hy.1.ebx, h.hst]) (by taint_decide))
       fun x y ⟨⟨hx, hy⟩, _⟩ => ⟨tailArgs_ok hx.1, tailArgs_ok hy.1⟩) ?_
   refine RelCT.seq (R := fun x y => TAfter a x ∧ TAfter b y) ?_
-    (taintRel [.ebx, .esi, .ebp, .esp] (fun x y ⟨hx, hy⟩ r hr => by
+    (taintRel [.ebx, .esi, .edi, .esp] (fun x y ⟨hx, hy⟩ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · rw [hx.ebx, hy.ebx, h.hst]
       · rw [hx.esi, hy.esi, h.hdp, h.eqH, h.eqNB]
-      · rw [hx.ebp, hy.ebp, h.eqT]
+      · rw [hx.edi, hy.edi, h.eqT]
       · rw [hx.esp, hy.esp, h.hesp]) (by taint_decide))
   have er : rdBlk b = rdBlk a := by simp only [rdBlk, st, E, h.hst, h.hesp]
   have ew : wrBlk b = wrBlk a := by simp only [wrBlk, st, h.hst]

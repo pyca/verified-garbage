@@ -601,9 +601,9 @@ def startStores : List Instr :=
    .store (at_ .eax 588) .ebp, .store (at_ .eax 600) .ecx, .store (at_ .eax 604) .edx]
 
 def startLoads : List Instr :=
-  [.mov .ebx (.reg .eax), .mov .esi (.mem (at_ .esp 8)), .mov .ebp (.mem (at_ .esp 12)),
-   .mov .eax (.mem (at_ .ebx 128)), .alu .and .eax (.imm 63), .mov .ecx (.reg .ebp),
-   .alu .cmp .eax (.reg .ebp)]
+  [.mov .ebx (.reg .eax), .mov .esi (.mem (at_ .esp 8)), .mov .edi (.mem (at_ .esp 12)),
+   .mov .eax (.mem (at_ .ebx 128)), .alu .and .eax (.imm 63), .mov .ecx (.reg .edi),
+   .alu .cmp .eax (.reg .edi)]
 
 theorem start_eq : start = startStores ++ startLoads := rfl
 
@@ -611,7 +611,7 @@ theorem start_eq : start = startStores ++ startLoads := rfl
 structure R1 (s₀ : State) (x : Nat) (s : State) : Prop where
   ebx : s.gpr .ebx = ST s₀
   esi : s.gpr .esi = DP s₀
-  ebp : s.gpr .ebp = LN s₀
+  edi : s.gpr .edi = LN s₀
   ecx : s.gpr .ecx = BitVec.ofNat 32 x
   eax : s.gpr .eax = BitVec.ofNat 32 (O s₀)
   esp : s.gpr .esp = E s₀
@@ -709,12 +709,18 @@ theorem sel_ok {s₀ : State} {s : State} (h : R1 s₀ (L s₀) s) (hc : s.cf = 
       Option.some.injEq, exists_eq_left']
     obtain g : ∀ r, r ≠ .ecx → (s.setReg .ecx (s.gpr .eax)).gpr r = s.gpr r := fun r hr =>
       RegUpd.gpr_setReg_of_ne _ _ hr
-    exact ⟨by rw [g _ (by decide), h.ebx], by rw [g _ (by decide), h.esi], by rw [g _ (by decide), h.ebp],
+    exact ⟨by rw [g _ (by decide), h.ebx], by rw [g _ (by decide), h.esi], by rw [g _ (by decide), h.edi],
       by rw [RegUpd.gpr_setReg_self, h.eax, H, headLen, bufLeft, Nat.min_eq_left (Nat.le_of_lt hlt)],
       by rw [g _ (by decide), h.eax], by rw [g _ (by decide), h.esp], h.rd, h.wr, h.mid, h.done, h.frame⟩
   · simp only [decide_eq_false_iff_not, Nat.not_lt] at hge
-    refine WP.block_nil (M := isa) ⟨h.ebx, h.esi, h.ebp, ?_, h.eax, h.esp, h.rd, h.wr, h.mid, h.done, h.frame⟩
+    refine WP.block_nil (M := isa) ⟨h.ebx, h.esi, h.edi, ?_, h.eax, h.esp, h.rd, h.wr, h.mid, h.done, h.frame⟩
     rw [h.ecx, H, headLen, bufLeft, Nat.min_eq_right hge]
+
+theorem add_sub_add32 (d x y : BitVec 32) : d + x - (d + y) = x - y := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_sub, BitVec.toNat_add]
+  have := d.isLt; have := x.isLt; have := y.isLt
+  omega
 
 theorem sub_ofNat32 {a b : Nat} (h : b ≤ a) :
     BitVec.ofNat 32 a - BitVec.ofNat 32 b = BitVec.ofNat 32 (a - b) := by
@@ -726,7 +732,7 @@ theorem sub_ofNat32 {a b : Nat} (h : b ≤ a) :
 structure R2 (s₀ s : State) : Prop where
   ebx : s.gpr .ebx = ST s₀
   esi : s.gpr .esi = DP s₀
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (L s₀ - H s₀)
+  edi : s.gpr .edi = BitVec.ofNat 32 (L s₀ - H s₀)
   ecx : s.gpr .ecx = BitVec.ofNat 32 (H s₀)
   edx : s.gpr .edx = ST s₀ + BitVec.ofNat 32 (128 - O s₀)
   esp : s.gpr .esp = E s₀
@@ -738,7 +744,7 @@ structure R2 (s₀ s : State) : Prop where
 
 set_option simprocs false in
 theorem ptr_ok {s₀ : State} {s : State} (h : R1 s₀ (H s₀) s) :
-    WP isa (.block (ptr .edx .ebx 128 ++ ([.alu .sub .edx (.reg .eax), .alu .sub .ebp (.reg .ecx)] : List Instr))) s (R2 s₀) := by
+    WP isa (.block (ptr .edx .ebx 128 ++ ([.alu .sub .edx (.reg .eax), .alu .sub .edi (.reg .ecx)] : List Instr))) s (R2 s₀) := by
   obtain hO := O_lt s₀
   obtain hH := H_le s₀
   obtain hL := L_lt s₀
@@ -749,7 +755,7 @@ theorem ptr_ok {s₀ : State} {s : State} (h : R1 s₀ (H s₀) s) :
   refine ⟨by simp (config := {decide := true}) [h.ebx], by simp (config := {decide := true}) [h.esi], ?_,
     by simp (config := {decide := true}) [h.ecx], ?_, by simp (config := {decide := true}) [h.esp], h.rd, h.wr,
     h.mid, h.done, h.frame⟩
-  · simp (config := {decide := true}) only [ite_true, ite_false, h.ebp, h.ecx]
+  · simp (config := {decide := true}) only [ite_true, ite_false, h.edi, h.ecx]
     rw [show LN s₀ = BitVec.ofNat 32 (L s₀) by simp [L], sub_ofNat32 hH]
   · simp (config := {decide := true}) only [ite_true, ite_false, h.ebx, h.eax]
     rw [show (128#32 : BitVec 32) = BitVec.ofNat 32 (128 - O s₀) + BitVec.ofNat 32 (O s₀) by
@@ -761,7 +767,7 @@ bytes of the whole blocks. -/
 structure Q1 (s₀ s : State) : Prop where
   ebx : s.gpr .ebx = ST s₀
   esi : s.gpr .esi = DP s₀ + BitVec.ofNat 32 (H s₀)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (L s₀ - H s₀)
+  edi : s.gpr .edi = BitVec.ofNat 32 (L s₀ - H s₀)
   ecx : s.gpr .ecx = BitVec.ofNat 32 (64 * NB s₀)
   zf : s.zf = some (decide (64 * NB s₀ = 0))
   esp : s.gpr .esp = E s₀
@@ -773,13 +779,13 @@ structure Q1 (s₀ s : State) : Prop where
 
 theorem part1_eq : part1 = .seq (.block start)
     (.seq (.ite .b (.block [.mov .ecx (.reg .eax)]) (.block []))
-    (.seq (.block (ptr .edx .ebx 128 ++ ([.alu .sub .edx (.reg .eax), .alu .sub .ebp (.reg .ecx)] : List Instr)))
-    (.seq xorBytes (.block [.mov .ecx (.reg .ebp), .alu .and .ecx (.imm 0xffffffc0)])))) := rfl
+    (.seq (.block (ptr .edx .ebx 128 ++ ([.alu .sub .edx (.reg .eax), .alu .sub .edi (.reg .ecx)] : List Instr)))
+    (.seq xorBytes (.block [.mov .ecx (.reg .edi), .alu .and .ecx (.imm 0xffffffc0)])))) := rfl
 
 /-- The rest of `part1`, after the selection. -/
 abbrev rest1 : Prog isa :=
-  .seq (.block (ptr .edx .ebx 128 ++ ([.alu .sub .edx (.reg .eax), .alu .sub .ebp (.reg .ecx)] : List Instr)))
-    (.seq xorBytes (.block [.mov .ecx (.reg .ebp), .alu .and .ecx (.imm 0xffffffc0)]))
+  .seq (.block (ptr .edx .ebx 128 ++ ([.alu .sub .edx (.reg .eax), .alu .sub .edi (.reg .ecx)] : List Instr)))
+    (.seq xorBytes (.block [.mov .ecx (.reg .edi), .alu .and .ecx (.imm 0xffffffc0)]))
 
 set_option simprocs false in
 theorem rest1_ok {s₀ : State} (hp : APre s₀) {s₂ : State} (h₂ : R1 s₀ (H s₀) s₂) :
@@ -799,18 +805,18 @@ theorem rest1_ok {s₀ : State} (hp : APre s₀) {s₂ : State} (h₂ : R1 s₀ 
       fun k hk => by rw [h₃.rd, h₃.wr, eK, Offset.add_add]; exact hp.r_st (by omega_arith),
       fun j hj k hk => by rw [eK, Offset.add_add]; exact d_ne_st hp (by omega_arith) (by omega_arith)⟩
   refine WP.seq (WP.mono (xorBytes_ok hb) fun s₄ h₄ => ?_)
-  obtain hebp : s₄.gpr .ebp = BitVec.ofNat 32 (L s₀ - H s₀) := by
-    rw [h₄.keep _ (by decide) (by decide) (by decide) (by decide), h₃.ebp]
+  obtain hedi : s₄.gpr .edi = BitVec.ofNat 32 (L s₀ - H s₀) := by
+    rw [h₄.keep _ (by decide) (by decide) (by decide) (by decide), h₃.edi]
   apply WP.of_runBlock
   simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
     execAlu, arithFlags, State.setReg, State.setFlags, Option.map_some, Option.bind_some,
-    Option.some.injEq, exists_eq_left', ite_true, hebp, and_mask,
+    Option.some.injEq, exists_eq_left', ite_true, hedi, and_mask,
     Proof.ChaCha20.X86.Bytes.toNat_ofNat_lt32 (show L s₀ - H s₀ < 2 ^ 32 by omega_arith)]
   obtain hnb : (L s₀ - H s₀) / 64 * 64 = 64 * NB s₀ := by simp only [NB, blocksOf, H]; omega_arith
   rw [hnb]
   have hk4 : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → s₄.gpr r = s₃.gpr r := h₄.keep
   refine ⟨by simp (config := {decide := true}) [hk4 .ebx (by decide) (by decide) (by decide) (by decide), h₃.ebx],
-    by simp (config := {decide := true}) [h₄.esi], by simp (config := {decide := true}) [hebp],
+    by simp (config := {decide := true}) [h₄.esi], by simp (config := {decide := true}) [hedi],
     by simp (config := {decide := true}), ?_,
     by simp (config := {decide := true}) [hk4 .esp (by decide) (by decide) (by decide) (by decide), h₃.esp],
     by rw [h₄.rd, h₃.rd], by rw [h₄.wr, h₃.wr], ⟨fun i hi => ?_, ?_⟩, fun k hk => ?_, ?_⟩
@@ -861,9 +867,8 @@ structure Args (s₀ s : State) : Prop where
   esi : s.gpr .esi = DP s₀ + BitVec.ofNat 32 (H s₀)
   ecx : s.gpr .ecx = BitVec.ofNat 32 (64 * NB s₀)
   eax : s.gpr .eax = ST s₀ + BitVec.ofNat 32 256
-  edi : s.gpr .edi = BitVec.ofNat 32 (64 * NB s₀)
+  edi : s.gpr .edi = DP s₀ + BitVec.ofNat 32 (L s₀)
   ebx : s.gpr .ebx = ST s₀
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (L s₀ - H s₀)
   esp : s.gpr .esp = E s₀
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -901,8 +906,10 @@ theorem args_exec {s₀ : State} (hp : APre s₀) {s : State} (h : Q1 s₀ s) :
     exists_eq_left', shr_eq (show 64 * NB s₀ < 2 ^ 32 by omega_arith)]
   refine ⟨rfl, by simp (config := {decide := true}) [h.ebx], by simp (config := {decide := true}) [h.esi],
     by simp (config := {decide := true}) [h.ecx], by simp (config := {decide := true}) [h.ebx],
-    by simp (config := {decide := true}), by simp (config := {decide := true}) [h.ebx],
-    by simp (config := {decide := true}) [h.ebp], by simp (config := {decide := true}) [h.esp], h.rd, h.wr⟩
+    ?_, by simp (config := {decide := true}) [h.ebx],
+    by simp (config := {decide := true}) [h.esp], h.rd, h.wr⟩
+  simp (config := {decide := true}) only [ite_true, ite_false, h.edi, h.esi]
+  rw [BitVec.add_comm, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_sub_cancel' (H_le s₀)]
 
 theorem readW_writeW_self128 (m : Mem) (a : Addr) (v : BitVec 128) : (m.writeW a v).readW a 128 = v :=
   Mem.readW_writeW_self m a 16 v (by decide)
@@ -951,7 +958,7 @@ them. -/
 structure Q2 (s₀ s : State) : Prop where
   ebx : s.gpr .ebx = ST s₀
   esi : s.gpr .esi = DP s₀ + BitVec.ofNat 32 (H s₀ + 64 * NB s₀)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (T s₀)
+  edi : s.gpr .edi = BitVec.ofNat 32 (T s₀)
   esp : s.gpr .esp = E s₀
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -963,16 +970,16 @@ structure Q2 (s₀ s : State) : Prop where
 
 theorem nb_zero_ok {s₀ : State} {s : State} (h : Q1 s₀ s) (h0 : 64 * NB s₀ = 0) : Q2 s₀ s := by
   obtain hT := T_eq s₀
-  refine ⟨h.ebx, by rw [h.esi, h0, Nat.add_zero], by rw [h.ebp, hT, h0, Nat.sub_zero], h.esp, h.rd, h.wr,
+  refine ⟨h.ebx, by rw [h.esi, h0, Nat.add_zero], by rw [h.edi, hT, h0, Nat.sub_zero], h.esp, h.rd, h.wr,
     by rw [h.mid.state, show NB s₀ = 0 by omega_arith, ctr_zero], fun i hi => h.mid.keep _ (by omega_arith), h.mid.saved,
     by rw [h0, Nat.add_zero]; exact h.done, h.frame.mono (by simp)⟩
 
 theorem part2_eq (v : Impl.ChaCha20.X86.Callee) : part2 v = .ite .e (.block [])
-    (.seq (.block blocksArgs) (.seq (callXor v) (.block [.alu .add .esi (.reg .edi), .alu .sub .ebp (.reg .edi)]))) := rfl
+    (.seq (.block blocksArgs) (.seq (callXor v) (.block afterXor))) := rfl
 
 set_option simprocs false in
 theorem blocks_ok (v : XorImpl) {s₀ : State} (hp : APre s₀) {s : State} (h : Q1 s₀ s) (hnb : 0 < NB s₀) :
-    WP isa (.seq (.block blocksArgs) (.seq (callXor v.callee) (.block [.alu .add .esi (.reg .edi), .alu .sub .ebp (.reg .edi)])))
+    WP isa (.seq (.block blocksArgs) (.seq (callXor v.callee) (.block afterXor)))
       s (Q2 s₀) := by
   obtain hL := L_lt s₀
   obtain hH := H_le s₀
@@ -981,15 +988,20 @@ theorem blocks_ok (v : XorImpl) {s₀ : State} (hp : APre s₀) {s : State} (h :
   have hd := hp.d_fit
   refine WP.seq (WP.mono (args_exec hp h) fun s₁ ⟨m₁, a₁⟩ => ?_)
   refine WP.seq (xor_call v hp ⟨a₁.esp, a₁.rd, a₁.wr⟩ hnb a₁.edx a₁.esi a₁.ecx a₁.eax fun s₂ at₂ cs₂ f₂ x₂ => ?_)
-  obtain g : ∀ r ∈ [Reg.ebx, .esi, .edi, .ebp, .esp], s₂.gpr r = s₁.gpr r :=
+  obtain g : ∀ r ∈ [Reg.ebx, .esi, .edi, .esp], s₂.gpr r = s₁.gpr r :=
     fun r hr => cs₂ r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [calleeSaved])
-  obtain gsi := g .esi (by simp); have gdi := g .edi (by simp); have gbp := g .ebp (by simp)
+      rcases hr with rfl | rfl | rfl | rfl <;> simp [calleeSaved])
+  obtain gsi := g .esi (by simp); have gdi := g .edi (by simp)
   apply WP.of_runBlock
+  unfold afterXor
   simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
     execAlu, arithFlags, State.setReg, State.setFlags, Option.bind_some,
-    Option.some.injEq, exists_eq_left', ite_false, gsi, gdi, gbp, a₁.esi, a₁.edi, a₁.ebp]
+    Option.some.injEq, exists_eq_left', ite_false, ite_true, Option.map_some, gsi, gdi, a₁.esi, a₁.edi]
+  obtain hD : DP s₀ + BitVec.ofNat 32 (L s₀) - (DP s₀ + BitVec.ofNat 32 (H s₀)) = BitVec.ofNat 32 (L s₀ - H s₀) := by
+    rw [add_sub_add32, sub_ofNat32 hH]
+  obtain hDn : (BitVec.ofNat 32 (L s₀ - H s₀)).toNat = L s₀ - H s₀ := by
+    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_arith)
   -- Regions the call does not write.
   obtain nd : ∀ R : Region, R.Disjoint (cpR s₀) → R.Disjoint (blR s₀) → R.Disjoint (wkR s₀) →
       R.Disjoint (stkR s₀) → ∀ r ∈ [cpR s₀, blR s₀, wkR s₀, stkR s₀], R.Disjoint r := by
@@ -1019,9 +1031,10 @@ theorem blocks_ok (v : XorImpl) {s₀ : State} (hp : APre s₀) {s : State} (h :
     by simp (config := {decide := true}) [g .esp (by simp), a₁.esp], by rw [at₂.rd], by rw [at₂.wr], ?_,
     fun i hi => ?_, ?_, fun k hk => ?_, ?_⟩
   · simp (config := {decide := true}) only [ite_true, ite_false]
-    rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+    rw [hD, and_mask, hDn, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+    simp only [NB, blocksOf, H]; congr 3; omega_arith
   · simp (config := {decide := true}) only [ite_true, ite_false]
-    rw [sub_ofNat32 (by omega_arith), hT, Nat.sub_sub]
+    rw [hD, and_63, hDn]
   · rw [Proof.ChaCha20.X86.Xor.stateAt_frame f₂ (nd _
         (Offset.base_disjoint _ (by omega_arith) (by omega_arith)) (sd _ stS)
         (Offset.base_disjoint _ (by omega_arith) (by omega_arith)) (sk _ stS)),
@@ -1127,9 +1140,9 @@ theorem ctr_exec {s : State} {S : BitVec 32} (hebx : s.gpr .ebx = S)
     (hw : InRegions s.wr (S.setWidth 64 + BitVec.ofNat 64 48) 4)
     (hr : InRegions (s.rd ++ s.wr) (S.setWidth 64 + BitVec.ofNat 64 48) 4) :
     WP isa (.block (([.mov .eax (.mem (at_ .ebx 48)), .alu .add .eax (.imm 1), .store (at_ .ebx 48) .eax] : List Instr) ++
-      ptr .edx .ebx 64 ++ ([.mov .ecx (.reg .ebp)] : List Instr))) s fun s' =>
+      ptr .edx .ebx 64 ++ ([.mov .ecx (.reg .edi)] : List Instr))) s fun s' =>
       s'.mem = s.mem.writeW (S.setWidth 64 + BitVec.ofNat 64 48) (s.mem.readW (S.setWidth 64 + BitVec.ofNat 64 48) 32 + 1) ∧
-      s'.gpr .edx = S + BitVec.ofNat 32 64 ∧ s'.gpr .ecx = s.gpr .ebp ∧
+      s'.gpr .edx = S + BitVec.ofNat 32 64 ∧ s'.gpr .ecx = s.gpr .edi ∧
       (∀ r, r ≠ .eax → r ≠ .edx → r ≠ .ecx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   apply WP.of_runBlock
   simp (config := {decide := true}) only [ptr, List.cons_append, List.nil_append, runBlock_cons, runStep_some,
@@ -1139,7 +1152,7 @@ theorem ctr_exec {s : State} {S : BitVec 32} (hebx : s.gpr .ebx = S)
   exact ⟨trivial, trivial, trivial, fun r h₁ h₂ h₃ => by simp [h₁, h₂, h₃], trivial⟩
 
 theorem tailXor_eq : tailXor = .seq (.block (([.mov .eax (.mem (at_ .ebx 48)), .alu .add .eax (.imm 1),
-    .store (at_ .ebx 48) .eax] : List Instr) ++ ptr .edx .ebx 64 ++ ([.mov .ecx (.reg .ebp)] : List Instr))) xorBytes := rfl
+    .store (at_ .ebx 48) .eax] : List Instr) ++ ptr .edx .ebx 64 ++ ([.mov .ecx (.reg .edi)] : List Instr))) xorBytes := rfl
 
 set_option simprocs false in
 theorem tail_ok {s₀ : State} (hp : APre s₀) {s : State} (h : Q2 s₀ s) (ht : T s₀ ≠ 0) :
@@ -1152,7 +1165,7 @@ theorem tail_ok {s₀ : State} (hp : APre s₀) {s : State} (h : Q2 s₀ s) (ht 
   refine WP.seq (WP.mono (tailPtr_ok h) fun s₁ ⟨eax₁, k₁, m₁, rd₁, wr₁⟩ => ?_)
   obtain at₁ : At s₀ s₁ := ⟨by rw [k₁ _ (by decide), h.esp], by rw [rd₁, h.rd], by rw [wr₁, h.wr]⟩
   refine WP.seq (block_call hp at₁ (by rw [k₁ _ (by decide), h.ebx]) eax₁ fun s₂ at₂ cs₂ f₂ blk₂ => ?_)
-  obtain g : ∀ r ∈ [Reg.ebx, .esi, .edi, .ebp, .esp], s₂.gpr r = s.gpr r := fun r hr => by
+  obtain g : ∀ r ∈ [Reg.ebx, .esi, .edi, .edi, .esp], s₂.gpr r = s.gpr r := fun r hr => by
     rw [cs₂ r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [calleeSaved])]
@@ -1175,7 +1188,7 @@ theorem tail_ok {s₀ : State} (hp : APre s₀) {s : State} (h : Q2 s₀ s) (ht 
     hp.eaD (by omega_arith)
   obtain eK : (ST s₀ + BitVec.ofNat 32 64).setWidth 64 = st s₀ + BitVec.ofNat 64 64 := hp.eaS (by decide)
   obtain hb : BPre s₃ (DP s₀ + BitVec.ofNat 32 (H s₀ + 64 * NB s₀)) (ST s₀ + BitVec.ofNat 32 64) (T s₀) :=
-    ⟨hesi₃, edx₃, by rw [ecx₃, g .ebp (by simp), h.ebp], by rw [hp.dNat (by omega_arith)]; omega_arith,
+    ⟨hesi₃, edx₃, by rw [ecx₃, g .edi (by simp), h.edi], by rw [hp.dNat (by omega_arith)]; omega_arith,
       by rw [hp.sNat (by decide)]; omega_arith,
       fun k hk => by
         rw [wr₃, at₂.wr, hp.wr, eD, Offset.add_add]
@@ -1262,18 +1275,18 @@ theorem tail_ok {s₀ : State} (hp : APre s₀) {s : State} (h : Q2 s₀ s) (ht 
     · simp only [List.mem_singleton] at hr; subst hr; exact ⟨stR s₀, by simp, c48⟩
     · simp only [List.mem_singleton] at hr; subst hr; exact ⟨dR s₀, by simp, tR⟩
 
-theorem part3_eq : part3 = .seq (.block [.alu .test .ebp (.reg .ebp)])
+theorem part3_eq : part3 = .seq (.block [.alu .test .edi (.reg .edi)])
     (.ite .e (.block []) (.seq (.block (ptr .eax .ebx 64)) (.seq callBlock tailXor))) := rfl
 
 set_option simprocs false in
 theorem test_ok {s₀ : State} {s : State} (h : Q2 s₀ s) :
-    WP isa (.block [.alu .test .ebp (.reg .ebp)]) s fun s₁ => Q2 s₀ s₁ ∧ s₁.zf = some (decide (T s₀ = 0)) := by
+    WP isa (.block [.alu .test .edi (.reg .edi)]) s fun s₁ => Q2 s₀ s₁ ∧ s₁.zf = some (decide (T s₀ = 0)) := by
   obtain hT64 : T s₀ < 64 := Nat.mod_lt _ (by decide)
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, arithFlags, State.setFlags,
     Option.bind_some, Option.some.injEq, exists_eq_left']
-  refine ⟨⟨h.ebx, h.esi, h.ebp, h.esp, h.rd, h.wr, h.state, h.buf, h.saved, h.done, h.frame⟩, ?_⟩
-  rw [BitVec.and_self, h.ebp, ofNat32_beq_zero (by omega_arith)]
+  refine ⟨⟨h.ebx, h.esi, h.edi, h.esp, h.rd, h.wr, h.state, h.buf, h.saved, h.done, h.frame⟩, ?_⟩
+  rw [BitVec.and_self, h.edi, ofNat32_beq_zero (by omega_arith)]
 
 theorem part3_ok {s₀ : State} (hp : APre s₀) {s : State} (h : Q2 s₀ s) : WP isa part3 s (Q3 s₀) := by
   rw [part3_eq]

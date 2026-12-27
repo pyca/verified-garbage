@@ -67,29 +67,29 @@ pub(crate) unsafe extern "C" fn vg_chacha20_apply_ssse3(state: *mut [u64; 96], d
     core::arch::naked_asm!(
         r#".base64 "i0QkBIuIgAAAAIuQhAAAACtMJAyD2gA="
 jb 20f
-.base64 "iZhAAgAAibBEAgAAibhIAgAAiahMAgAAiYhYAgAAiZBcAgAAicOLdCQIi2wkDIuDgAAAAIPgP4npOeg="
+.base64 "iZhAAgAAibBEAgAAibhIAgAAiahMAgAAiYhYAgAAiZBcAgAAicOLdCQIi3wkDIuDgAAAAIPgP4n5Ofg="
 jb 22f
 jmp 23f
 22:
 .base64 "icE="
 23:
-.base64 "idqBwoAAAAApwinNhck="
+.base64 "idqBwoAAAAApwinPhck="
 je 24f
 25:
 .base64 "D7YGMwKIBoPGAYPCAYPpAQ=="
 jne 25b
 24:
-.base64 "iemD4cA="
+.base64 "ifmD4cA="
 je 26f
-.base64 "8w9vA/MPb0sQ8w9vUyDzD29bMPMPf4PAAAAA8w9/i9AAAADzD3+T4AAAAPMPf5vwAAAAicjB6AYDQzCJQzCJz4nYBQABAACJ2oHCwAAAAFBRVlI="
+.base64 "8w9vA/MPb0sQ8w9vUyDzD29bMPMPf4PAAAAA8w9/i9AAAADzD3+T4AAAAPMPf5vwAAAAicjB6AYDQzCJQzAB94nYBQABAACJ2oHCwAAAAFBRVlI="
 call {vg_chacha20_xor_ssse3}
-.base64 "WFhYWAH+Kf0="
+.base64 "WFhYWCn3ifmD4cABzoPnPw=="
 26:
-.base64 "he0="
+.base64 "hf8="
 je 27f
 .base64 "idiDwEBQUw=="
 call {vg_chacha20_block}
-.base64 "WFiLQzCDwAGJQzCJ2oPCQInphck="
+.base64 "WFiLQzCDwAGJQzCJ2oPCQIn5hck="
 je 28f
 29:
 .base64 "D7YGMwKIBoPGAYPCAYPpAQ=="
@@ -127,29 +127,29 @@ pub(crate) unsafe extern "C" fn vg_chacha20_apply(state: *mut [u64; 96], data: *
     core::arch::naked_asm!(
         r#".base64 "i0QkBIuIgAAAAIuQhAAAACtMJAyD2gA="
 jb 20f
-.base64 "iZhAAgAAibBEAgAAibhIAgAAiahMAgAAiYhYAgAAiZBcAgAAicOLdCQIi2wkDIuDgAAAAIPgP4npOeg="
+.base64 "iZhAAgAAibBEAgAAibhIAgAAiahMAgAAiYhYAgAAiZBcAgAAicOLdCQIi3wkDIuDgAAAAIPgP4n5Ofg="
 jb 22f
 jmp 23f
 22:
 .base64 "icE="
 23:
-.base64 "idqBwoAAAAApwinNhck="
+.base64 "idqBwoAAAAApwinPhck="
 je 24f
 25:
 .base64 "D7YGMwKIBoPGAYPCAYPpAQ=="
 jne 25b
 24:
-.base64 "iemD4cA="
+.base64 "ifmD4cA="
 je 26f
-.base64 "8w9vA/MPb0sQ8w9vUyDzD29bMPMPf4PAAAAA8w9/i9AAAADzD3+T4AAAAPMPf5vwAAAAicjB6AYDQzCJQzCJz4nYBQABAACJ2oHCwAAAAFBRVlI="
+.base64 "8w9vA/MPb0sQ8w9vUyDzD29bMPMPf4PAAAAA8w9/i9AAAADzD3+T4AAAAPMPf5vwAAAAicjB6AYDQzCJQzAB94nYBQABAACJ2oHCwAAAAFBRVlI="
 call {vg_chacha20_xor}
-.base64 "WFhYWAH+Kf0="
+.base64 "WFhYWCn3ifmD4cABzoPnPw=="
 26:
-.base64 "he0="
+.base64 "hf8="
 je 27f
 .base64 "idiDwEBQUw=="
 call {vg_chacha20_block}
-.base64 "WFiLQzCDwAGJQzCJ2oPCQInphck="
+.base64 "WFiLQzCDwAGJQzCJ2oPCQIn5hck="
 je 28f
 29:
 .base64 "D7YGMwKIBoPGAYPCAYPpAQ=="

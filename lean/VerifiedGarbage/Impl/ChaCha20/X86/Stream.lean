@@ -33,9 +33,10 @@ once. Otherwise it XORs the bytes left in the buffered block (the last
 with `vg_chacha20_xor`, advancing the counter, and finally, if bytes remain,
 computes the next block into the buffer with `vg_chacha20_block`, advances
 the counter and XORs its first bytes. `ebx` holds the state, `esi` the data
-not yet processed and `ebp` its length throughout, and `edi` the length of
-the whole blocks across the call of `vg_chacha20_xor`: they are callee-saved,
-so the callees keep them. Each call pushes its arguments in a frame of its
+not yet processed and `edi` its length, but across the call of
+`vg_chacha20_xor`, where `edi` holds the end of the data (the length of the
+whole blocks and of what follows then being its distance from `esi`): they
+are callee-saved, so the callees keep them. `ebp` is not written. Each call pushes its arguments in a frame of its
 own, popped (into `eax`) when it returns: with its return address and the
 12 bytes `vg_chacha20_xor` uses below its own, `apply` uses 32 bytes of
 stack below its return address.
@@ -95,51 +96,57 @@ block (`eax`) with `len` (`ecx`). -/
 def start : List Instr :=
   [.store (at_ .eax 576) .ebx, .store (at_ .eax 580) .esi, .store (at_ .eax 584) .edi,
    .store (at_ .eax 588) .ebp, .store (at_ .eax 600) .ecx, .store (at_ .eax 604) .edx,
-   .mov .ebx (.reg .eax), .mov .esi (.mem (at_ .esp 8)), .mov .ebp (.mem (at_ .esp 12)),
-   .mov .eax (.mem (at_ .ebx 128)), .alu .and .eax (.imm 63), .mov .ecx (.reg .ebp),
-   .alu .cmp .eax (.reg .ebp)]
+   .mov .ebx (.reg .eax), .mov .esi (.mem (at_ .esp 8)), .mov .edi (.mem (at_ .esp 12)),
+   .mov .eax (.mem (at_ .ebx 128)), .alu .and .eax (.imm 63), .mov .ecx (.reg .edi),
+   .alu .cmp .eax (.reg .edi)]
 
 /-- Everything up to the whole blocks: the bytes left in the buffered block,
-`ecx = min(eax, len)` of them, from `ebx + 128 - eax`, counted off `ebp`;
-then `ecx` = the bytes of the whole blocks that follow (`ebp` rounded down
+`ecx = min(eax, len)` of them, from `ebx + 128 - eax`, counted off `edi`;
+then `ecx` = the bytes of the whole blocks that follow (`edi` rounded down
 to a multiple of 64). -/
 def part1 : Prog isa :=
   .seq (.block start)
   (.seq (.ite .b (.block [.mov .ecx (.reg .eax)]) (.block []))
-  (.seq (.block (ptr .edx .ebx 128 ++ ([.alu .sub .edx (.reg .eax), .alu .sub .ebp (.reg .ecx)] : List Instr)))
+  (.seq (.block (ptr .edx .ebx 128 ++ ([.alu .sub .edx (.reg .eax), .alu .sub .edi (.reg .ecx)] : List Instr)))
   (.seq xorBytes
-    (.block [.mov .ecx (.reg .ebp), .alu .and .ecx (.imm 0xffffffc0)]))))
+    (.block [.mov .ecx (.reg .edi), .alu .and .ecx (.imm 0xffffffc0)]))))
 
 /-- The whole blocks: the state copied and the counter advanced, and the
-arguments of `vg_chacha20_xor`; their length is kept in `edi`. -/
+arguments of `vg_chacha20_xor`; `edi` becomes the end of the data. -/
 def blocksArgs : List Instr :=
   ([.movdquLoad .xmm0 (at_ .ebx 0), .movdquLoad .xmm1 (at_ .ebx 16), .movdquLoad .xmm2 (at_ .ebx 32),
    .movdquLoad .xmm3 (at_ .ebx 48), .movdquStore (at_ .ebx 192) .xmm0, .movdquStore (at_ .ebx 208) .xmm1,
    .movdquStore (at_ .ebx 224) .xmm2, .movdquStore (at_ .ebx 240) .xmm3,
    .mov .eax (.reg .ecx), .shift .shr .eax 6, .alu .add .eax (.mem (at_ .ebx 48)), .store (at_ .ebx 48) .eax,
-   .mov .edi (.reg .ecx)] : List Instr) ++ ptr .eax .ebx 256 ++ ptr .edx .ebx 192
+   .alu .add .edi (.reg .esi)] : List Instr) ++ ptr .eax .ebx 256 ++ ptr .edx .ebx 192
 
 /-- `vg_chacha20_xor(state + 192, data, ecx, state + 256)`, or the implementation `v` of it. -/
 def callXor (v : Callee) : Prog isa := .frame (.push [.eax, .ecx, .esi, .edx]) (.call v.name v.code) (.pop .eax 4)
 
+/-- After `vg_chacha20_xor`: `esi` past the whole blocks, and `edi` the
+number of bytes left, from the end of the data. -/
+def afterXor : List Instr :=
+  [.alu .sub .edi (.reg .esi), .mov .ecx (.reg .edi), .alu .and .ecx (.imm 0xffffffc0),
+   .alu .add .esi (.reg .ecx), .alu .and .edi (.imm 63)]
+
 def part2 (v : Callee) : Prog isa :=
   .ite .e (.block [])
-    (.seq (.block blocksArgs) (.seq (callXor v) (.block [.alu .add .esi (.reg .edi), .alu .sub .ebp (.reg .edi)])))
+    (.seq (.block blocksArgs) (.seq (callXor v) (.block afterXor)))
 
 /-- `vg_chacha20_block(state, state + 64)`. -/
 def callBlock : Prog isa := .frame (.push [.eax, .ebx]) (.call "vg_chacha20_block" block) (.pop .eax 2)
 
-/-- After the block function: the counter advanced, and `ebp` bytes of the
+/-- After the block function: the counter advanced, and `edi` bytes of the
 block XORed. -/
 def tailXor : Prog isa :=
   .seq (.block (([.mov .eax (.mem (at_ .ebx 48)), .alu .add .eax (.imm 1), .store (at_ .ebx 48) .eax] : List Instr) ++
-    ptr .edx .ebx 64 ++ ([.mov .ecx (.reg .ebp)] : List Instr)))
+    ptr .edx .ebx 64 ++ ([.mov .ecx (.reg .edi)] : List Instr)))
     xorBytes
 
 /-- The last bytes, if any: the next block into the buffer, the counter
-advanced, and `ebp` bytes of the block XORed. -/
+advanced, and `edi` bytes of the block XORed. -/
 def part3 : Prog isa :=
-  .seq (.block [.alu .test .ebp (.reg .ebp)])
+  .seq (.block [.alu .test .edi (.reg .edi)])
   (.ite .e (.block []) (.seq (.block (ptr .eax .ebx 64)) (.seq callBlock tailXor)))
 
 /-- The bytes left stored, our caller's registers restored, and 1 returned. -/
