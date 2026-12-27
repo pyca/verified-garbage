@@ -187,6 +187,19 @@ theorem PrABI.width {s t : State} (A : PrABI s) (h : PrSt s t) {r : Reg} (hp : P
     show 0 + 48 = 8 * Proof.Rsa.Mont.wWord from rfl, Compact.header_low]
   exact Nat.mod_eq_of_lt (by show wOf s.mem (wsOf s) < _; omega_arith)
 
+/-- The header word 6's low half, `w`, through a pointer 48 bytes into the
+working space, in any state whose working space holds that word as on entry. -/
+theorem PrABI.width_at {s u : State} (A : PrABI s) (hw : Ws u (wsOf s) (lenOf s))
+    (hm : w32 u.mem (wsOf s) 48 = w32 s.mem (wsOf s) 48) {r : Reg} (hp : PtrAt u (wsOf s) r 48) :
+    ∃ v, readSrc u (.mem (at_ r 0)) = some v ∧ v.toNat = wOf s.mem (wsOf s) := by
+  have fit := A.fit
+  have := Compact.array_mono (wOf s.mem (wsOf s)) (i := 0) (j := 8) (by decide)
+  have w31 := A.layout.2.1
+  refine ⟨_, readSrc_ptr hw hp (by simp only [arrAt, Proof.Rsa.Mont.hdrBytes] at fit; omega_arith), ?_⟩
+  show w32 u.mem (wsOf s) 48 = _
+  rw [hm, show 48 = 8 * Proof.Rsa.Mont.wWord from rfl, Compact.header_low]
+  exact Nat.mod_eq_of_lt (by show wOf s.mem (wsOf s) < _; omega_arith)
+
 /-- `prPtr r i`: `r` at array `arg s i`. -/
 theorem prPtr_ok {s t : State} (A : PrABI s) (h : PrSt s t) {r : Reg} (hr : r ≠ .esp) (hra : r ≠ .eax)
     {i : Nat} (hi : i < 5) (hix : (arg s i).toNat < 8) {is : List Instr} {Q : State → Prop}
@@ -220,18 +233,18 @@ theorem prPtr_ok {s t : State} (A : PrABI s) (h : PrSt s t) {r : Reg} (hr : r �
   rw [u7.other q hq, u6.other q hq, u5.other q hqa, u4.other q hqa, u3.other q hqa, u2.other q hqa,
     u1.other q hq]
 
-/-- `preparedParams`: the kernel's parameters from the header and the indices. -/
+/-- `preparedParams`: the kernel's parameters from the header and the indices,
+and `preparedN4`, `4 N` from the header's word 6. -/
 theorem preparedParams_ok {s : State} (A : PrABI s) :
     WP isa (.block preparedParams) (pushed rs4 s)
       (ParamsPost s (wsOf s) (2 * wOf s.mem (wsOf s)) (arrAt (wOf s.mem (wsOf s)) 2)
         (arrAt (wOf s.mem (wsOf s)) 0) 56 (arrAt (wOf s.mem (wsOf s)) (arg s 2).toNat)
-        (arrAt (wOf s.mem (wsOf s)) (arg s 3).toNat) (arrAt (wOf s.mem (wsOf s)) (arg s 4).toNat)) := by
+        (arrAt (wOf s.mem (wsOf s)) (arg s 3).toNat) (arrAt (wOf s.mem (wsOf s)) (arg s 4).toNat) pN4 preparedN4) := by
   obtain S0 : PrSt s (pushed rs4 s) := ⟨by rw [pushed_esp]; rfl, pushed_rd _ _, rfl, rfl⟩
   have hW := A.ws_toNat
   have w31 := A.layout.2.1
   simp only [preparedParams, List.append_assoc]
-  refine prPtr_ok A S0 (r := .ebp) (by decide) (by decide) (i := 3) (by decide) A.left.1 fun t1 h1 e1 _ => ?_
-  refine prPtr_ok A h1 (r := .edi) (by decide) (by decide) (i := 4) (by decide) A.right.1 fun t2 h2 e2 g2 => ?_
+  refine prPtr_ok A S0 (r := .edi) (by decide) (by decide) (i := 4) (by decide) A.right.1 fun t2 h2 e2 _ => ?_
   refine prPtr_ok A h2 (r := .edx) (by decide) (by decide) (i := 2) (by decide) A.output.1 fun t3 h3 e3 g3' => ?_
   refine wp_movS (A.arg' h3 (i := 0) (by decide)) fun t4 u4 _ => ?_
   obtain h4 := h3.upd u4 (by decide)
@@ -243,44 +256,88 @@ theorem preparedParams_ok {s : State} (A : PrABI s) :
   obtain ⟨v6, hv6, e6⟩ := A.header h5 (j := 2) (by decide) p5 (d := 80) (by omega_arith)
   refine wp_movS hv6 fun t6 u6 _ => ?_
   obtain h6 := h5.upd u6 (by decide)
-  obtain p6 : PtrAt t6 (wsOf s) .ebx 0 := by rw [PtrAt, u6.other _ (by decide)]; exact p5
-  obtain ⟨v7, hv7, e7⟩ := A.width h6 p6
-  refine wp_movS hv7 fun t7 u7 _ => ?_
+  refine wp_addS rfl fun t7 u7 _ => ?_
   obtain h7 := h6.upd u7 (by decide)
-  refine wp_addS rfl fun t8 u8 _ => wp_addS rfl fun t9 u9 _ => wp_addS rfl fun t10 u10 _ => ?_
-  refine wp_addS rfl fun t11 u11 _ => WP.block_nil ?_
+  refine wp_movS (A.arg' h7 (i := 3) (by decide)) fun t8 u8 _ => ?_
+  refine wp_addS rfl fun t9 u9 _ => wp_addS rfl fun t10 u10 _ => wp_addS rfl fun t11 u11 _ => ?_
   obtain h11 := (((h7.upd u8 (by decide)).upd u9 (by decide)).upd u10 (by decide)).upd u11 (by decide)
-  obtain g : ∀ q, q ≠ .eax → q ≠ .ebx → t11.gpr q = t6.gpr q := fun q ha hb => by
-    rw [u11.other q hb, u10.other q ha, u9.other q ha, u8.other q ha, u7.other q ha]
-  obtain g3 : ∀ q, q ≠ .eax → q ≠ .ebx → q ≠ .esi → q ≠ .ecx → t11.gpr q = t3.gpr q := fun q ha hb hs hc => by
+  refine wp_addS (A.arg' h11 (i := 0) (by decide)) fun t12 u12 _ => ?_
+  obtain h12 := h11.upd u12 (by decide)
+  obtain p12 : PtrAt t12 (wsOf s) .eax (8 * (arg s 3).toNat) := by
+    rw [PtrAt, u12.gpr, u11.gpr, u10.gpr, u9.gpr, u8.gpr]
+    simp only [BitVec.toNat_add, hW]
+    omega_arith
+  obtain ⟨v13, hv13, e13⟩ := A.header h12 A.left.1 p12 (d := 64) (by omega_arith)
+  refine wp_movS hv13 fun t13 u13 _ => WP.block_nil ?_
+  obtain h13 := h12.upd u13 (by decide)
+  obtain g : ∀ q, q ≠ .eax → q ≠ .ebx → t13.gpr q = t6.gpr q := fun q ha hb => by
+    rw [u13.other q ha, u12.other q ha, u11.other q ha, u10.other q ha, u9.other q ha, u8.other q ha,
+      u7.other q hb]
+  obtain g3 : ∀ q, q ≠ .eax → q ≠ .ebx → q ≠ .esi → q ≠ .ecx → t13.gpr q = t3.gpr q := fun q ha hb hs hc => by
     rw [g q ha hb, u6.other q hc, u5.other q hs, u4.other q hb]
+  obtain ebx13 : t13.gpr .ebx = arg s 0 + 56 := by
+    rw [u13.other _ (by decide), u12.other _ (by decide), u11.other _ (by decide), u10.other _ (by decide),
+      u9.other _ (by decide), u8.other _ (by decide), u7.gpr, u6.other _ (by decide), u5.other _ (by decide),
+      u4.gpr]
   have fit := A.fit
   have bnd := A.bound
   simp only [arrAt, Proof.Rsa.Mont.hdrBytes, lenOf] at fit
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, h11.1, h11.2.2.1, h11.2.1, h11.2.2.2⟩
-  · show (t11.gpr .ebp).toNat = _
-    rw [g3 _ (by decide) (by decide) (by decide) (by decide), g3' .ebp (by decide) (by decide),
-      g2 .ebp (by decide) (by decide)]
-    exact e1
-  · show (t11.gpr .edi).toNat = _
+  obtain h8w : 8 * wOf s.mem (wsOf s) < 2 ^ 32 := by
+    have := Compact.array_mono (wOf s.mem (wsOf s)) (i := 0) (j := 8) (by decide)
+    simp only [arrAt, Proof.Rsa.Mont.hdrBytes] at this
+    omega_arith
+  refine ⟨BitVec.ofNat 32 (8 * wOf s.mem (wsOf s)), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, h13.1, h13.2.2.1, h13.2.1,
+    h13.2.2.2, ?_⟩
+  · show (t13.gpr .eax).toNat = _
+    rw [u13.gpr]; exact e13
+  · show (t13.gpr .edi).toNat = _
     rw [g3 _ (by decide) (by decide) (by decide) (by decide), g3' .edi (by decide) (by decide)]
     exact e2
-  · show (t11.gpr .esi).toNat = _
+  · show (t13.gpr .esi).toNat = _
     rw [g _ (by decide) (by decide), u6.other _ (by decide), u5.gpr, e5]
-  · show (t11.gpr .edx).toNat = _
+  · show (t13.gpr .edx).toNat = _
     rw [g3 _ (by decide) (by decide) (by decide) (by decide)]
     exact e3
-  · show (t11.gpr .ecx).toNat = _
+  · show (t13.gpr .ecx).toNat = _
     rw [g _ (by decide) (by decide), u6.gpr, e6]
-  · show (t11.gpr .ebx).toNat = _
-    rw [u11.gpr, u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide),
-      u7.other _ (by decide), u6.other _ (by decide), u5.other _ (by decide), u4.gpr]
+  · show (t13.gpr .ebx).toNat = _
     have h56 : (56 : BitVec 32).toNat = 56 := rfl
+    rw [ebx13]
     simp only [BitVec.toNat_add, h56, hW]
-  · show (t11.gpr .eax).toNat = _
-    rw [u11.other _ (by decide), u10.gpr, u9.gpr, u8.gpr, u7.gpr]
-    simp only [BitVec.toNat_add, e7]
+  · show (BitVec.ofNat 32 (8 * wOf s.mem (wsOf s))).toNat = _
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt h8w]
     omega_arith
+  -- `preparedN4`, in the frame of parameters.
+  have hlo := A.stackLo
+  obtain hn7 : 4 * rs7.length ≤ (t13.gpr .esp).toNat := by
+    rw [h13.1, BitVec.toNat_sub, show (16 : BitVec 32).toNat = 16 from rfl]
+    simp only [List.length_cons, List.length_nil]; omega_arith
+  obtain F2 := pushed_frame (rs := rs7) (s := t13) (by decide) hn7
+  rw [show 4 * rs7.length = 28 from rfl, h13.1, h13.2.2.1] at F2
+  obtain ws7 : Ws (pushed rs7 t13) (wsOf s) (lenOf s) :=
+    ⟨by rw [pushed_wr, h13.2.2.2, pushed_wr]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ A.ws.wr),
+      A.ws.nowrap⟩
+  obtain m7 : w32 (pushed rs7 t13).mem (wsOf s) 48 = w32 s.mem (wsOf s) 48 := by
+    rw [Outs.w32 (frame_ws A.entry (c := 16) (n := 28) (by decide) (by decide) F2)
+        (by simp only [List.mem_singleton, forall_eq, lenOf]; omega_arith) (by omega_arith),
+      A.pushed_w32 (by simp only [lenOf]; omega_arith)]
+  obtain p7 : PtrAt (pushed rs7 t13) (wsOf s) .ebx 56 := by
+    rw [PtrAt, pushed_gpr _ _ (by decide), ebx13, BitVec.toNat_add, hW]; rfl
+  simp only [preparedN4]
+  refine wp_movX (v := (pushed rs7 t13).gpr .ebx) rfl fun z1 y1 m1 x1 => wp_subX rfl fun z2 y2 _ m2 x2 => ?_
+  obtain pz2 : PtrAt z2 (wsOf s) .eax 48 := by
+    rw [PtrAt, y2.gpr, y1.gpr, ptr_sub p7 _ (by decide)]; rfl
+  obtain ⟨v, hv, ev⟩ := A.width_at (u := z2) ⟨by rw [y2.wr, y1.wr]; exact ws7.wr, ws7.nowrap⟩
+    (by rw [y2.mem, y1.mem]; exact m7) pz2
+  refine wp_movX hv fun z3 y3 m3 x3 => wp_addX rfl fun z4 y4 _ m4 x4 => wp_addX rfl fun z5 y5 _ m5 x5 =>
+    wp_addX rfl fun z6 y6 _ m6 x6 => WP.block_nil ⟨?_, ?_⟩
+  · rw [y6.gpr, y5.gpr, y4.gpr, y3.gpr]
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ev]
+    omega_arith
+  · exact Sk.of_upd [.eax] (upd_trans (upd_trans (upd_trans (upd_trans (upd_trans y1 y2) y3) y4) y5) y6)
+      (m6.trans (m5.trans (m4.trans (m3.trans (m2.trans m1)))))
+      (x6.trans (x5.trans (x4.trans (x3.trans (x2.trans x1)))))
 
 end VG.Proof.Mont.X86.Sse2
 
@@ -347,7 +404,7 @@ open VG.Proof.Mont.X86.Dynamic (ofs_far)
 
 /-- What `body preparedParams` takes of a state meeting the contract's precondition. -/
 theorem prReady {s : State} (A : PrABI s) :
-    Ready preparedParams (wsOf s) (lenOf s) (2 * wOf s.mem (wsOf s)) (arrAt (wOf s.mem (wsOf s)) 2)
+    Ready preparedParams pN4 preparedN4 (wsOf s) (lenOf s) (2 * wOf s.mem (wsOf s)) (arrAt (wOf s.mem (wsOf s)) 2)
       (arrAt (wOf s.mem (wsOf s)) 0) 56 (arrAt (wOf s.mem (wsOf s)) (arg s 2).toNat)
       (arrAt (wOf s.mem (wsOf s)) (arg s 3).toNat) (arrAt (wOf s.mem (wsOf s)) (arg s 4).toNat) s := by
   have Ly := A.lay
@@ -357,14 +414,14 @@ theorem prReady {s : State} (A : PrABI s) :
   exact ⟨A.entry, Ly, preparedParams_ok A,
     VG.Proof.Mont.X86.Square.low_inverse s.mem (wsOf s) _ _ Ly.hN hinv, hb⟩
 
-theorem preparedBody_noSp : NoSp (seqs [.block preparedParams, withParams, .block restoreRegs]) :=
+theorem preparedBody_noSp : NoSp (seqs [.block preparedParams, withParams pN4 preparedN4, .block restoreRegs]) :=
   NoSp.of_all (by decide +kernel)
 
 theorem prepared_correct (s : State) (h : (Proof.Rsa.Mont.mulContract abi 56).pre s) :
     ∃ tr t, Exec isa preparedBody s tr t ∧ abiPreserved s t ∧ (Proof.Rsa.Mont.mulContract abi 56).post s t := by
   obtain A := prAbi_of h
   obtain R := prReady A
-  obtain ⟨tr, t, E, lt, cong, mem, cs, -, -⟩ := body_ok R.entry R.ly preparedBody_noSp R.par R.inv R.bLt
+  obtain ⟨tr, t, E, lt, cong, mem, cs, -, -⟩ := body_ok (by decide) R.entry R.ly preparedBody_noSp R.par R.inv R.bLt
   have Ly := A.lay
   have hs := Ly.s_le
   have hol := Ly.o_le
@@ -509,7 +566,7 @@ theorem agree_pr {s₁ s₂ : State} (A₁ : PrABI s₁) (A₂ : PrABI s₂) (sp
 
 /-- Two runs with the same numbers and arguments. -/
 def PrPair (W : Addr) (L N S mo inv o a b : Nat) (s₁ s₂ : State) : Prop :=
-  BPair preparedParams W L N S mo inv o a b s₁ s₂ ∧ PrABI s₁ ∧ PrABI s₂ ∧ ∀ i < 5, arg s₁ i = arg s₂ i
+  BPair preparedParams pN4 preparedN4 W L N S mo inv o a b s₁ s₂ ∧ PrABI s₁ ∧ PrABI s₂ ∧ ∀ i < 5, arg s₁ i = arg s₂ i
 
 theorem prepared_constantTime :
     ConstantTime isa (Proof.Rsa.Mont.mulContract abi 56).pre (Proof.Rsa.Mont.mulContract abi 56).pub
@@ -518,9 +575,11 @@ theorem prepared_constantTime :
   refine RelCT.mono (P := fun s₁ s₂ => ∃ W L N S mo inv o a b, PrPair W L N S mo inv o a b s₁ s₂)
     (RelCT.exists_ fun _ => RelCT.exists_ fun _ => RelCT.exists_ fun _ => RelCT.exists_ fun _ =>
       RelCT.exists_ fun _ => RelCT.exists_ fun _ => RelCT.exists_ fun _ => RelCT.exists_ fun _ =>
-      RelCT.exists_ fun _ => body_relCT (fun _ _ h => h.1) fun x y tx ty x' y' ⟨s₁, s₂, P, ex, ey⟩ e₁ e₂ =>
-        ⟨preparedParams_constantTime _ _ _ _ _ _ trivial trivial
-          (by rw [ex, ey]; exact agree_pr P.2.1 P.2.2.1 P.1.2.2 P.2.2.2) e₁ e₂, trivial⟩) ?_ fun _ _ _ => trivial
+      RelCT.exists_ fun _ => body_relCT (by decide) (by decide) (fun _ _ h => h.1)
+        (fun x y tx ty x' y' ⟨s₁, s₂, P, ex, ey⟩ e₁ e₂ =>
+          ⟨preparedParams_constantTime _ _ _ _ _ _ trivial trivial
+            (by rw [ex, ey]; exact agree_pr P.2.1 P.2.2.1 P.1.2.2 P.2.2.2) e₁ e₂, trivial⟩)
+        prFix_relCT) ?_ fun _ _ _ => trivial
   rintro s₁ s₂ ⟨h₁, h₂, hp⟩
   obtain ⟨sp, args, hw⟩ := prepared_publicArgs hp
   obtain R := prReady (prAbi_of h₂)

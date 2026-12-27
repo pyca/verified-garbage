@@ -74,6 +74,23 @@ theorem atParams_relCT :
   VG.RelCT.taint (A := VG.X86.taint) (VG.X86.τr [.esp]) (fun _ _ h => VG.X86.agree_regs fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact h) (by taint_decide)
 
+/-- `vg_rsa_mont_mul_at`'s `A`, from the arguments above `esp`, and its store. -/
+theorem atFix_relCT :
+    RelCT isa (fun x y => x.gpr .esp = y.gpr .esp) (.block (atA ++ ([.store (prm 0 pA) .eax] : List Instr)))
+      fun _ _ => True :=
+  VG.RelCT.taint (A := VG.X86.taint) (VG.X86.τr [.esp]) (fun _ _ h => VG.X86.agree_regs fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact h) (by taint_decide)
+
+/-- `4 N` from the header through `ebx`, and its store. -/
+theorem prFix_relCT :
+    RelCT isa (fun x y => x.gpr .esp = y.gpr .esp ∧ x.gpr .ebx = y.gpr .ebx)
+      (.block (preparedN4 ++ ([.store (prm 0 pN4) .eax] : List Instr))) fun _ _ => True :=
+  VG.RelCT.taint (A := VG.X86.taint) (VG.X86.τr [.esp, .ebx]) (fun _ _ h => VG.X86.agree_regs fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact h.1
+    · exact h.2) (by taint_decide)
+
 /-- After the callee-saved registers' push: `esp` public, and the 20 bytes of
 arguments above the return address, 16 bytes above `esp`, public and never
 written. -/
@@ -398,33 +415,43 @@ theorem kernel_relCT : RelCT isa (KPair W L N S mo inv o a b) kernel fun _ _ => 
 
 /-! ## The function -/
 
-/-- What `body params` takes of a state, at fixed numbers. -/
-structure Ready (params : List Instr) (W : Addr) (L N S mo inv o a b : Nat) (s : State) : Prop where
+/-- What `body params fix fixCode` takes of a state, at fixed numbers. -/
+structure Ready (params : List Instr) (fix : Nat) (fixCode : List Instr) (W : Addr) (L N S mo inv o a b : Nat)
+    (s : State) : Prop where
   entry : Entry s W L
   ly : Lay L N S mo inv o a b
-  par : WP isa (.block params) (pushed rs4 s) (ParamsPost s W N S mo inv o a b)
+  par : WP isa (.block params) (pushed rs4 s) (ParamsPost s W N S mo inv o a b fix fixCode)
   inv : (w32 s.mem W mo * w32 s.mem W inv + 1) % 2 ^ 32 = 0
   bLt : val32 s.mem W b N < val32 s.mem W mo N
 
-/-- Two runs of `body params` with the same numbers and `esp`. -/
-def BPair (params : List Instr) (W : Addr) (L N S mo inv o a b : Nat) (s₁ s₂ : State) : Prop :=
-  Ready params W L N S mo inv o a b s₁ ∧ Ready params W L N S mo inv o a b s₂ ∧ s₁.gpr .esp = s₂.gpr .esp
+/-- Two runs of `body params fix fixCode` with the same numbers and `esp`. -/
+def BPair (params : List Instr) (fix : Nat) (fixCode : List Instr) (W : Addr) (L N S mo inv o a b : Nat)
+    (s₁ s₂ : State) : Prop :=
+  Ready params fix fixCode W L N S mo inv o a b s₁ ∧ Ready params fix fixCode W L N S mo inv o a b s₂ ∧
+    s₁.gpr .esp = s₂.gpr .esp
 
 /-- After `params`, in two runs. -/
-def PPair (params : List Instr) (W : Addr) (L N S mo inv o a b : Nat) (u₁ u₂ : State) : Prop :=
-  ∃ s₁ s₂, BPair params W L N S mo inv o a b s₁ s₂ ∧ ParamsPost s₁ W N S mo inv o a b u₁ ∧
-    ParamsPost s₂ W N S mo inv o a b u₂
+def PPair (params : List Instr) (fix : Nat) (fixCode : List Instr) (W : Addr) (L N S mo inv o a b : Nat)
+    (u₁ u₂ : State) : Prop :=
+  ∃ s₁ s₂, BPair params fix fixCode W L N S mo inv o a b s₁ s₂ ∧
+    ParamsPost s₁ W N S mo inv o a b fix fixCode u₁ ∧ ParamsPost s₂ W N S mo inv o a b fix fixCode u₂
 
-theorem body_relCT {params : List Instr} {P : State → State → Prop}
-    (hP : ∀ s₁ s₂, P s₁ s₂ → BPair params W L N S mo inv o a b s₁ s₂)
+/-- Two runs of `body params fix fixCode` leak the same, for `fixCode` and
+its store leaking the same from the same `esp` and `ebx` (the inverse's
+pointer, a parameter other than `fix`). -/
+theorem body_relCT {params : List Instr} {fix : Nat} {fixCode : List Instr} {P : State → State → Prop}
+    (hj : fix < 7) (hj5 : fix ≠ 5)
+    (hP : ∀ s₁ s₂, P s₁ s₂ → BPair params fix fixCode W L N S mo inv o a b s₁ s₂)
     (hpar : RelCT isa (fun x y => ∃ s₁ s₂, P s₁ s₂ ∧ x = pushed rs4 s₁ ∧ y = pushed rs4 s₂)
-      (.block params) fun _ _ => True) :
-    RelCT isa P (body params) fun _ _ => True := by
+      (.block params) fun _ _ => True)
+    (hfix : RelCT isa (fun x y => x.gpr .esp = y.gpr .esp ∧ x.gpr .ebx = y.gpr .ebx)
+      (.block (fixCode ++ ([.store (prm 0 fix) .eax] : List Instr))) fun _ _ => True) :
+    RelCT isa P (body params fix fixCode) fun _ _ => True := by
   unfold body
   refine (RelCT.frameOf (R := fun _ _ => True) (push_frame fun _ _ h => (hP _ _ h).2.2) (pop_addrs .ebx 4) ?_).mono
     (fun _ _ h => h) fun _ _ _ => trivial
   simp only [seqs]
-  refine RelCT.seq (R := PPair params W L N S mo inv o a b) ?_
+  refine RelCT.seq (R := PPair params fix fixCode W L N S mo inv o a b) ?_
     (RelCT.seq (R := fun (x y : State) => x.gpr .esp = y.gpr .esp) ?_ restore_relCT)
   · refine relCT_of_wp (hpar.mono ?_ fun _ _ _ => trivial) ?_
     · rintro x y ⟨s₁, s₂, B, h₁, h₂⟩
@@ -434,15 +461,22 @@ theorem body_relCT {params : List Instr} {P : State → State → Prop}
       rw [(push_some h₁).2.2.2, (push_some h₂).2.2.2]
       exact ⟨_, _, B.1.par, B.2.1.par, fun _ _ H₁ H₂ => ⟨s₁, s₂, B, H₁, H₂⟩⟩
   · refine RelCT.frameOf (push_frame ?_) (pop_addrs .eax 7)
-      ((kernel_relCT (W := W) (L := L) (N := N) (S := S) (mo := mo) (inv := inv) (o := o) (a := a) (b := b)).mono ?_
-        fun _ _ _ => trivial)
-    · rintro u₁ u₂ ⟨s₁, s₂, B, H₁, H₂⟩
-      rw [H₁.2.1, H₂.2.1, B.2.2]
-    · rintro x y ⟨u₁, u₂, ⟨s₁, s₂, B, H₁, H₂⟩, h₁, h₂⟩
-      rw [(push_some h₁).2.2.2, (push_some h₂).2.2.2]
-      exact ⟨_, _, kernel_ready B.1.entry B.1.ly B.1.inv B.1.bLt H₁,
-        kernel_ready B.2.1.entry B.1.ly B.2.1.inv B.2.1.bLt H₂,
-        by rw [pushed_esp, pushed_esp, H₁.2.1, H₂.2.1, B.2.2]⟩
+      (RelCT.seq (R := KPair W L N S mo inv o a b) ?_ kernel_relCT)
+    · rintro u₁ u₂ ⟨s₁, s₂, B, ⟨-, -, e₁, -⟩, ⟨-, -, e₂, -⟩⟩
+      rw [e₁, e₂, B.2.2]
+    · refine relCT_of_wp (hfix.mono ?_ fun _ _ _ => trivial) ?_
+      · rintro x y ⟨u₁, u₂, ⟨s₁, s₂, B, ⟨x₁, PV₁, e₁, -⟩, ⟨x₂, PV₂, e₂, -⟩⟩, h₁, h₂⟩
+        rw [(push_some h₁).2.2.2, (push_some h₂).2.2.2]
+        obtain h5 := pvals_eq PV₁ PV₂ 5 (by decide)
+        simp only [setV, show (5 = fix) = False from propext ⟨fun h => hj5 h.symm, False.elim⟩, ite_false,
+          vals] at h5
+        exact ⟨by rw [pushed_esp, pushed_esp, e₁, e₂, B.2.2],
+          by rw [pushed_gpr _ _ (by decide), pushed_gpr _ _ (by decide)]; exact h5⟩
+      · rintro x y ⟨u₁, u₂, ⟨s₁, s₂, B, H₁, H₂⟩, h₁, h₂⟩
+        rw [(push_some h₁).2.2.2, (push_some h₂).2.2.2]
+        obtain ⟨x₁, k₁⟩ := kernel_ready hj B.1.entry B.1.ly B.1.inv B.1.bLt H₁
+        obtain ⟨x₂, k₂⟩ := kernel_ready hj B.2.1.entry B.1.ly B.2.1.inv B.2.1.bLt H₂
+        exact ⟨_, _, k₁, k₂, fun _ _ S₁ S₂ => ⟨_, _, S₁.ready, S₂.ready, by rw [S₁.esp, S₂.esp, B.2.2]⟩⟩
 
 end
 
@@ -574,6 +608,43 @@ theorem AtABI.readArg {s : State} (A : AtABI s) {t : State} (hesp : t.gpr .esp =
     BitVec.toNat_ofNat] at h
   omega_arith
 
+/-- The arguments, read in the frame of parameters, past both pushes. -/
+theorem AtABI.readArgP {s : State} (A : AtABI s) {m₁ : Mem} {t : State} (hesp : t.gpr .esp = s.gpr .esp - 44)
+    (hrd : t.rd = s.rd) (hm₁ : Frame [below (s.gpr .esp) 16] s.mem m₁)
+    (hm₂ : Frame [below (s.gpr .esp - 16) 28] m₁ t.mem) {i : Nat} (hi : i < 9) :
+    readSrc t (.mem (at_ .esp (28 + 20 + 4 * i))) = some (arg s i) := by
+  have hb := A.stackBound
+  have hlo := A.stackLo
+  have ea : t.ea (at_ .esp (28 + 20 + 4 * i)) = argAddr s i := by
+    simp only [State.ea, at_, hesp, argAddr]
+    congr 1
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat]
+    rw [show (44 : BitVec 32).toNat = 44 from rfl]
+    have := (s.gpr .esp).isLt
+    omega_arith
+  have hin : InRegions (t.rd ++ t.wr) (argAddr s i) 4 := by
+    rw [hrd, A.rd]
+    refine ⟨_, List.mem_append_left _ (List.mem_singleton_self _), ?_⟩
+    simp only [Region.Contains, argAddr, BitVec.toNat_sub, BitVec.toNat_setWidth, BitVec.toNat_add,
+      BitVec.toNat_ofNat]
+    have := (s.gpr .esp).isLt
+    omega_arith
+  show t.load32 (t.ea (at_ .esp (28 + 20 + 4 * i))) = _
+  rw [ea, State.load32, ite_eq_left_iff.mpr fun h => absurd hin h]
+  refine congrArg some (Mem.readW_congr fun j hj => (hm₂ _ fun r hr h => ?_).trans (hm₁ _ fun r hr h => ?_))
+  · simp only [List.mem_singleton] at hr; subst hr
+    have := (s.gpr .esp).isLt
+    simp only [Region.Contains, argAddr, BitVec.toNat_sub, BitVec.toNat_setWidth, BitVec.toNat_add,
+      BitVec.toNat_ofNat] at h
+    rw [show (16 : BitVec 32).toNat = 16 from rfl] at h
+    omega_arith
+  · simp only [List.mem_singleton] at hr; subst hr
+    have := (s.gpr .esp).isLt
+    simp only [Region.Contains, argAddr, BitVec.toNat_sub, BitVec.toNat_setWidth, BitVec.toNat_add,
+      BitVec.toNat_ofNat] at h
+    omega_arith
+
 theorem upd_trans {t t₁ t₂ : State} {r : Reg} {v₁ v₂ : BitVec 32} (u₁ : Upd t t₁ r v₁) (u₂ : Upd t₁ t₂ r v₂) :
     Upd t t₂ r v₂ :=
   ⟨u₂.gpr, fun q h => (u₂.other q h).trans (u₁.other q h), u₂.mem.trans u₁.mem, u₂.rd.trans u₁.rd,
@@ -592,10 +663,9 @@ theorem atPtr_ok {s t : State} {r : Reg} (hr : r ≠ .esp) {i : Nat} {is : List 
 
 /-- `atParams`: the kernel's parameters from the arguments. -/
 theorem atParams_ok {s : State} (A : AtABI s) :
-    WP isa (.block atParams) (pushed rs4 s) fun t =>
-      PVals (vals t) (wsOf s) (nAt s) (arg s 5).toNat (arg s 3).toNat (arg s 4).toNat (arg s 6).toNat
-        (arg s 7).toNat (arg s 8).toNat ∧
-      t.gpr .esp = s.gpr .esp - 16 ∧ t.mem = (pushed rs4 s).mem ∧ t.rd = s.rd ∧ t.wr = (pushed rs4 s).wr := by
+    WP isa (.block atParams) (pushed rs4 s)
+      (ParamsPost s (wsOf s) (nAt s) (arg s 5).toNat (arg s 3).toNat (arg s 4).toNat (arg s 6).toNat
+        (arg s 7).toNat (arg s 8).toNat pA atA) := by
   have hlo := A.stackLo
   have h16 : 4 * rs4.length ≤ (s.gpr .esp).toNat := by simp only [List.length_cons, List.length_nil]; omega_arith
   have F1 := pushed_frame (rs := rs4) (s := s) (by decide) h16
@@ -612,10 +682,8 @@ theorem atParams_ok {s : State} (A : AtABI s) :
   have rd' : ∀ {t}, St t → ∀ i < 9, readSrc t (.mem (atArg i)) = some (arg s i) :=
     fun h => rd _ h.1 h.2.1 h.2.2.1
   simp only [atParams, List.append_assoc]
-  refine atPtr_ok (by decide) (rd' S0 0 (by decide)) (rd' S0 7 (by decide)) fun t1 u1 => ?_
-  have S1 := st S0 u1 (by decide)
-  refine atPtr_ok (by decide) (rd' S1 0 (by decide)) (rd' S1 8 (by decide)) fun t2 u2 => ?_
-  have S2 := st S1 u2 (by decide)
+  refine atPtr_ok (by decide) (rd' S0 0 (by decide)) (rd' S0 8 (by decide)) fun t2 u2 => ?_
+  have S2 := st S0 u2 (by decide)
   refine atPtr_ok (by decide) (rd' S2 0 (by decide)) (rd' S2 3 (by decide)) fun t3 u3 => ?_
   have S3 := st S2 u3 (by decide)
   refine atPtr_ok (by decide) (rd' S3 0 (by decide)) (rd' S3 6 (by decide)) fun t4 u4 => ?_
@@ -632,10 +700,17 @@ theorem atParams_ok {s : State} (A : AtABI s) :
   have hW := A.ws_toNat
   have hn8 : 8 * (arg s 2).toNat < 2 ^ 32 := by
     have := A.s_le; have := A.bound; simp only [scratchBytes, lenOf] at *; omega_arith
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, S10.1, S10.2.2.1, S10.2.1, S10.2.2.2⟩
-  · show (t10.gpr .ebp).toNat = _
-    rw [g _ (by decide), u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide),
-      u3.other _ (by decide), u2.other _ (by decide), u1.gpr, BitVec.toNat_add, hW]
+  -- `A`'s offset, in the frame of parameters.
+  obtain hn7 : 4 * rs7.length ≤ (t10.gpr .esp).toNat := by
+    rw [S10.1, BitVec.toNat_sub, show (16 : BitVec 32).toNat = 16 from rfl]
+    simp only [List.length_cons, List.length_nil]; omega_arith
+  obtain F2 := pushed_frame (rs := rs7) (s := t10) (by decide) hn7
+  rw [show 4 * rs7.length = 28 from rfl, S10.1, S10.2.2.1] at F2
+  obtain e7 : (pushed rs7 t10).gpr .esp = s.gpr .esp - 44 := by rw [pushed_esp, S10.1, BitVec.sub_sub]; rfl
+  obtain r7 : (pushed rs7 t10).rd = s.rd := by rw [pushed_rd, S10.2.1]
+  refine ⟨arg s 0 + arg s 7, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, S10.1, S10.2.2.1, S10.2.1, S10.2.2.2, ?_⟩
+  · show (arg s 0 + arg s 7).toNat = _
+    rw [BitVec.toNat_add, hW]
   · show (t10.gpr .edi).toNat = _
     rw [g _ (by decide), u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide),
       u3.other _ (by decide), u2.gpr, BitVec.toNat_add, hW]
@@ -654,6 +729,12 @@ theorem atParams_ok {s : State} (A : AtABI s) :
     have := (arg s 2).isLt
     simp only [nAt]
     omega_arith
+  · simp only [atA]
+    refine wp_movX (A.readArgP (i := 0) e7 r7 F1 F2 (by decide)) fun z1 y1 m1 x1 =>
+      wp_addX ((Dynamic.readSrc_upd y1 (by decide)).trans (A.readArgP (i := 7) e7 r7 F1 F2 (by decide)))
+      fun z2 y2 _ m2 x2 => WP.block_nil ⟨by rw [y2.gpr, y1.gpr], ?_⟩
+    rw [y1.gpr] at y2
+    exact Sk.of_upd [.eax] (upd_trans y1 y2) (m2.trans m1) (x2.trans x1)
 
 end VG.Proof.Mont.X86.Sse2
 
@@ -695,12 +776,12 @@ theorem numAt_w32' (m : Mem) (ws : Addr) (d : Nat) : numAt m ws d 4 = w32 m ws d
   rw [show 4 = 4 * 1 from rfl, read_val32 m ws 1 d]
   simp [val32]
 
-theorem atBody_noSp : NoSp (seqs [.block atParams, withParams, .block restoreRegs]) :=
+theorem atBody_noSp : NoSp (seqs [.block atParams, withParams pA atA, .block restoreRegs]) :=
   NoSp.of_all (by decide +kernel)
 
 /-- What `body atParams` takes of a state meeting the contract's precondition. -/
 theorem atReady {s : State} (A : AtABI s) :
-    Ready atParams (wsOf s) (lenOf s) (nAt s) (arg s 5).toNat (arg s 3).toNat (arg s 4).toNat (arg s 6).toNat
+    Ready atParams pA atA (wsOf s) (lenOf s) (nAt s) (arg s 5).toNat (arg s 3).toNat (arg s 4).toNat (arg s 6).toNat
       (arg s 7).toNat (arg s 8).toNat s := by
   have Ly := A.lay
   have hinv := A.inv
@@ -713,7 +794,7 @@ theorem at_correct (s : State) (h : (Proof.Rsa.MontMul.mulContract abi 56).pre s
     ∃ tr t, Exec isa atBody s tr t ∧ abiPreserved s t ∧ (Proof.Rsa.MontMul.mulContract abi 56).post s t := by
   have A := atAbi_of h
   have R := atReady A
-  obtain ⟨tr, t, E, lt, cong, mem, cs, -, -⟩ := body_ok R.entry R.ly atBody_noSp R.par R.inv R.bLt
+  obtain ⟨tr, t, E, lt, cong, mem, cs, -, -⟩ := body_ok (by decide) R.entry R.ly atBody_noSp R.par R.inv R.bLt
   have hso := A.so
   have hol := A.o_le
   have hscr := A.s_le
@@ -796,11 +877,13 @@ theorem at_publicArgs {s t : State} (H : (Proof.Rsa.MontMul.mulContract abi 56).
 theorem at_constantTime :
     ConstantTime isa (Proof.Rsa.MontMul.mulContract abi 56).pre (Proof.Rsa.MontMul.mulContract abi 56).pub atBody := by
   apply RelCT.constantTime
-  refine RelCT.mono (P := fun s₁ s₂ => ∃ W L N S mo inv o a b, BPair atParams W L N S mo inv o a b s₁ s₂)
+  refine RelCT.mono (P := fun s₁ s₂ => ∃ W L N S mo inv o a b, BPair atParams pA atA W L N S mo inv o a b s₁ s₂)
     (RelCT.exists_ fun _ => RelCT.exists_ fun _ => RelCT.exists_ fun _ => RelCT.exists_ fun _ =>
       RelCT.exists_ fun _ => RelCT.exists_ fun _ => RelCT.exists_ fun _ => RelCT.exists_ fun _ =>
-      RelCT.exists_ fun _ => body_relCT (fun _ _ h => h) (atParams_relCT.mono (fun _ _ ⟨_, _, B, ex, ey⟩ => by
-        rw [ex, ey, pushed_esp, pushed_esp, B.2.2]) fun _ _ _ => trivial)) ?_ fun _ _ _ => trivial
+      RelCT.exists_ fun _ => body_relCT (by decide) (by decide) (fun _ _ h => h)
+        (atParams_relCT.mono (fun _ _ ⟨_, _, B, ex, ey⟩ => by
+          rw [ex, ey, pushed_esp, pushed_esp, B.2.2]) fun _ _ _ => trivial)
+        (atFix_relCT.mono (fun _ _ h => h.1) fun _ _ _ => trivial)) ?_ fun _ _ _ => trivial
   rintro s₁ s₂ ⟨h₁, h₂, hp⟩
   obtain ⟨sp, args⟩ := at_publicArgs hp
   have R := atReady (atAbi_of h₂)
