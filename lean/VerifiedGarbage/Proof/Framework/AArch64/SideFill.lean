@@ -107,6 +107,8 @@ def Code.aarch64Depth2 (da db : Nat) : Prog AArch64.isa → Nat
   | .frame i x _ => aarch64Depth2 da db x + i.frameUnits
   | .icall _ _ x y => max x.aarch64Depth y.aarch64Depth
 
+kernel_fn Code.aarch64Depth2
+
 theorem Code.aarch64Depth_fill2_le {a b : Prog AArch64.isa} {da db : Nat} (ha : a.aarch64Depth ≤ da)
     (hb : b.aarch64Depth ≤ db) (e : Prog AArch64.isa) :
     (Code.fill2 a b e).aarch64Depth ≤ Code.aarch64Depth2 da db e := by

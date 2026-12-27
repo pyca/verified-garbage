@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointVerified
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedTable
 import VerifiedGarbage.Proof.Fe58.AArch64.Neon.Lit
 meta import VerifiedGarbage.Proof.Fe58.AArch64.Neon.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.Recorded
@@ -83,6 +84,6 @@ theorem verifyNeon_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierst
   AArch64.framed_recorded (d := 3) (K := fun n => Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) n Spec.Ecdsa.P521.scratchWords)
     (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P521.inst Spec.Ecdsa.P521.scratchWords _)
     (verifyNeon_scrubbed.body hL hO hI hT) (by lit_decide) (by decide)
-    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one Proof.Ecdsa.Verify.AArch64.P521.Joint.gwords_length (by decide)) trivial)
 
 end VG.Proof.Ecdsa.Verify.AArch64.P521

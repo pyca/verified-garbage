@@ -154,7 +154,7 @@ theorem _root_.VG.Proof.X25519.AArch64.Base.x25519BaseCleared_scrubbed [Ed25519.
   AArch64.framed_recorded (d := 2) (.withConsts .abi _) (.withConsts .abi _) (x25519Base_local _)
     x25519BaseCleared_scrubbed.body (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) trivial)
+      (AArch64.tablesOk_one Proof.Ed25519.AArch64.combWords_length (by decide)) trivial)
 
 theorem x25519BaseCleared_written [VG.Proof.Ed25519.AArch64.Divstep.Sound] (s : State)
     (t : List Leak) (s' : State)
@@ -165,7 +165,7 @@ theorem x25519BaseCleared_written [VG.Proof.Ed25519.AArch64.Divstep.Sound] (s : 
   AArch64.framed_recorded_written (d := 2) (.withConsts .abi _) (.withConsts .abi _) (x25519Base_local _)
     x25519BaseCleared_scrubbed.body (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) trivial)
+      (AArch64.tablesOk_one Proof.Ed25519.AArch64.combWords_length (by decide)) trivial)
     x25519BaseCleared_written.body s t s' hs he
 
 end VG.Proof.X25519.AArch64.Base

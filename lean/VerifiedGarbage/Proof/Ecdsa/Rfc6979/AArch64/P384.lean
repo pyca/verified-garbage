@@ -147,7 +147,7 @@ theorem p384Verify (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.Prim
   AArch64.framed_recorded (d := 1) (K := fun n => Spec.Ecdsa.P384.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P384Joint.consts) n)
     (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P384.inst _ _)
     (p384Verify.body hL hO hI hT) (by lit_decide) (by decide)
-    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one Proof.Ecdsa.Verify.AArch64.P384.Joint.gwords_length (by decide)) trivial)
 
 /-- `p384Verify`, for the function as Go's. -/
 theorem p384Verify.go (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
@@ -159,6 +159,6 @@ theorem p384Verify.go (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.P
     (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P384.inst _ _)
     (Proof.Ecdsa.Verify.AArch64.P384.verifyHash_verified hL hO hI hT)
     (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
-    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one Proof.Ecdsa.Verify.AArch64.P384.Joint.gwords_length (by decide)) trivial)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64

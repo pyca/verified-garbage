@@ -98,7 +98,8 @@ without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ecbEncryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.ecbEncrypt
       (Spec.TripleDes.ecbContract AArch64.abi Spec.TripleDes.Direction.encrypt (1024 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.ecbEncryptCode_scrubbed.body (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.ecbEncryptCode_scrubbed.body
+    (by rw [Impl.TripleDes.AArch64.Fn.ecbEncrypt.body, Impl.Scrub.AArch64.scrubOfC]; exact AArch64.noIcall_scrubAllC (by lit_decide)) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.ecbPostOut_local _ _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -115,7 +116,8 @@ without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ecbDecryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.ecbDecrypt
       (Spec.TripleDes.ecbContract AArch64.abi Spec.TripleDes.Direction.decrypt (1024 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.ecbDecryptCode_scrubbed.body (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.ecbDecryptCode_scrubbed.body
+    (by rw [Impl.TripleDes.AArch64.Fn.ecbDecrypt.body, Impl.Scrub.AArch64.scrubOfC]; exact AArch64.noIcall_scrubAllC (by lit_decide)) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.ecbPostOut_local _ _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -132,7 +134,8 @@ without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cbcEncryptChained
       (Spec.TripleDes.cbcEncryptChainedContract AArch64.abi (464 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.body (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cbcEncryptChainedCode_scrubbed.body
+    (by rw [Impl.TripleDes.AArch64.Fn.cbcEncryptChained.body, Impl.Scrub.AArch64.scrubOfC]; exact AArch64.noIcall_scrubAllC (by lit_decide)) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.cbcEncChainedPostOut_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -149,7 +152,8 @@ without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cbcDecryptChained
       (Spec.TripleDes.cbcDecryptChainedContract AArch64.abi (1120 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.body (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.body
+    (by rw [Impl.TripleDes.AArch64.Fn.cbcDecryptChained.body, Impl.Scrub.AArch64.scrubOfC]; exact AArch64.noIcall_scrubAllC (by lit_decide)) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.cbcDecChainedPostOut_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -166,7 +170,8 @@ without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbEncryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cfbEncrypt
       (Spec.TripleDes.cfbEncryptContract AArch64.abi (560 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfbEncryptCode_scrubbed.body (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfbEncryptCode_scrubbed.body
+    (by rw [Impl.TripleDes.AArch64.Fn.cfbEncrypt.body, Impl.Scrub.AArch64.scrubOfC]; exact AArch64.noIcall_scrubAllC (by lit_decide)) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.cfbEncPostOut_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -183,7 +188,8 @@ without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cfbDecrypt
       (Spec.TripleDes.cfbDecryptContract AArch64.abi (1120 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfbDecryptCode_scrubbed.body (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfbDecryptCode_scrubbed.body
+    (by rw [Impl.TripleDes.AArch64.Fn.cfbDecrypt.body, Impl.Scrub.AArch64.scrubOfC]; exact AArch64.noIcall_scrubAllC (by lit_decide)) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.cfbDecPostOut_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -200,7 +206,8 @@ without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cfbEncryptFinal
       (Spec.TripleDes.cfbEncryptFinalContract AArch64.abi (560 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.body (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfbEncryptFinalCode_scrubbed.body
+    (by rw [Impl.TripleDes.AArch64.Fn.cfbEncryptFinal.body, Impl.Scrub.AArch64.scrubOfC]; exact AArch64.noIcall_scrubAllC (by lit_decide)) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.Modes.encFinalPost_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -217,7 +224,8 @@ without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cfbDecryptFinal
       (Spec.TripleDes.cfbDecryptFinalContract AArch64.abi (560 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.body (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfbDecryptFinalCode_scrubbed.body
+    (by rw [Impl.TripleDes.AArch64.Fn.cfbDecryptFinal.body, Impl.Scrub.AArch64.scrubOfC]; exact AArch64.noIcall_scrubAllC (by lit_decide)) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.Modes.decFinalPost_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -234,7 +242,8 @@ without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfb8EncryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cfb8Encrypt
       (Spec.TripleDes.cfb8EncryptContract AArch64.abi (560 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfb8EncryptCode_scrubbed.body (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfb8EncryptCode_scrubbed.body
+    (by rw [Impl.TripleDes.AArch64.Fn.cfb8Encrypt.body, Impl.Scrub.AArch64.scrubOfC]; exact AArch64.noIcall_scrubAllC (by lit_decide)) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.cfb8EncPostOut_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -251,7 +260,8 @@ without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.cfb8DecryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.cfb8Decrypt
       (Spec.TripleDes.cfb8DecryptContract AArch64.abi (560 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfb8DecryptCode_scrubbed.body (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.cfb8DecryptCode_scrubbed.body
+    (by rw [Impl.TripleDes.AArch64.Fn.cfb8Decrypt.body, Impl.Scrub.AArch64.scrubOfC]; exact AArch64.noIcall_scrubAllC (by lit_decide)) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.cfb8DecPostOut_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -268,7 +278,8 @@ without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ofbCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.ofb
       (Spec.TripleDes.ofbContract AArch64.abi (560 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.ofbCode_scrubbed.body (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.ofbCode_scrubbed.body
+    (by rw [Impl.TripleDes.AArch64.Fn.ofb.body, Impl.Scrub.AArch64.scrubOfC]; exact AArch64.noIcall_scrubAllC (by lit_decide)) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.TripleDes.ofbPostOut_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -285,7 +296,8 @@ without secret residue. -/
 theorem _root_.VG.Proof.TripleDes.AArch64.ModesResidue.ofbFinalCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.TripleDes.AArch64.Fn.ofbFinal
       (Spec.TripleDes.ofbFinalContract AArch64.abi (560 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.ofbFinalCode_scrubbed.body (by lit_decide) (by decide)
+  AArch64.framed_scrubbed .abi Proof.TripleDes.AArch64.ModesResidue.ofbFinalCode_scrubbed.body
+    (by rw [Impl.TripleDes.AArch64.Fn.ofbFinal.body, Impl.Scrub.AArch64.scrubOfC]; exact AArch64.noIcall_scrubAllC (by lit_decide)) (by decide)
     (fun vs m m₁ m₂ r hl _ => Proof.Modes.ofbFinalPost_local _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 

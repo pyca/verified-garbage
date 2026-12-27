@@ -73,20 +73,48 @@ theorem sign_fill {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : St
         (Impl.SlhDsa.AArch64.Shake.sign p (stubOf (fnsOf' p sha3 apple sfx set))) := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> kernel_rfl
 
-/-- What the kernel evaluates of signing, for each parameter set and Keccak:
-with `thash4` a hole of depth 3, its frames are at most 64 bytes deep, the
-sponge functions', and it writes no PSTATE.DIT. -/
+/-- What the kernel evaluates of signing, for a parameter set and Keccak: with
+`thash4` a hole of depth 3, it writes no PSTATE.DIT, its frames are at most 64
+bytes deep, the sponge functions', and frame records can be added to it. -/
+noncomputable def stubB (p : Params) (sha3 apple : Bool) (sfx set : String) : Bool :=
+  sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.sign p (stubOf (fnsOf' p sha3 apple sfx set))) &&
+    (Nat.ble (Code.aarch64Depth2 3 0 (Impl.SlhDsa.AArch64.Shake.sign p (stubOf (fnsOf' p sha3 apple sfx set)))) 4 &&
+      Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.sign p (stubOf (fnsOf' p sha3 apple sfx set))) .rust true)
+
+/-- In one evaluation, as the parameter sets share code and the three checks all of it. -/
+theorem stub_all (apple : Bool) (sfx set : String) :
+    (stubB shake_128s false apple sfx set &&
+      (stubB shake_128s true apple sfx set &&
+      (stubB shake_128f false apple sfx set &&
+      (stubB shake_128f true apple sfx set &&
+      (stubB shake_192s false apple sfx set &&
+      (stubB shake_192s true apple sfx set &&
+      (stubB shake_192f false apple sfx set &&
+      (stubB shake_192f true apple sfx set &&
+      (stubB shake_256s false apple sfx set &&
+      (stubB shake_256s true apple sfx set &&
+      (stubB shake_256f false apple sfx set &&
+      (stubB shake_256f true apple sfx set)))))))))))) = true := by
+  unfold stubB; rw_lit; kernel_rw; kernel_rfl
+
 theorem stub_ok {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
+    stubB p sha3 apple sfx set = true := by
+  have h := stub_all apple sfx set
+  simp only [Bool.and_eq_true] at h
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := h
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> with_reducible assumption
+
+theorem stub_side {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.sign p (stubOf (fnsOf' p sha3 apple sfx set))) = true ∧
       Nat.ble (Code.aarch64Depth2 3 0 (Impl.SlhDsa.AArch64.Shake.sign p (stubOf (fnsOf' p sha3 apple sfx set)))) 4 =
-        true := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;>
-    exact ⟨by rw_lit; kernel_rfl, by rw_lit; kernel_rfl⟩
+        true :=
+  have h := Bool.and_eq_true_iff.mp (stub_ok hp sha3 apple sfx set)
+  ⟨h.1, (Bool.and_eq_true_iff.mp h.2).1⟩
 
 theorem sign_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.sign p (fnsOf p T set)) = true ∧
       (Impl.SlhDsa.AArch64.Shake.sign p (fnsOf p T set)).aarch64Depth ≤ 4 := by
-  have h := stub_ok hp T.sha3 T.apple T.sfx set
+  have h := stub_side hp T.sha3 T.apple T.sfx set
   have ht := KeyGen.t4_side hp.shake T set
   rw [show fnsOf p T set = fnsOf' p T.sha3 T.apple T.sfx set from rfl, sign_fill hp]
   exact ⟨sideAll_fillCalls ht.1 h.1, Nat.le_trans (depth_fillCalls _ _ _ ht.2) (Nat.le_of_ble_eq_true h.2)⟩
@@ -94,8 +122,8 @@ theorem sign_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (se
 /-- What frame records need of signing, for each parameter set and Keccak, with `thash4` a hole. -/
 theorem stub_plain {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
     Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.sign p (stubOf (fnsOf' p sha3 apple sfx set))) .rust true =
-      true := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> (rw_lit; kernel_rfl)
+      true :=
+  (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp (stub_ok hp sha3 apple sfx set)).2).2
 
 theorem sign_plain {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.sign p (fnsOf p T set)) .rust true = true := by

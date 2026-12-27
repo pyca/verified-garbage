@@ -145,7 +145,10 @@ Avoid these patterns (each has cost tens of seconds in one proof):
   (`Proof/Framework/Lit.lean`; a function that takes an analysis, applied to
   it: `kernel_fn VG.Taint.check taint`): the same function with those unfolded,
   which `lit_decide` and `taint_decide` use wherever a goal has it (P-521's x86
-  verification: 12 s to 8 s in the kernel). Keep the function itself as the
+  verification: 12 s to 8 s in the kernel). One that takes a predicate of an
+  instruction is declared with it (`kernel_fn recAll fun i => !i.writesDit`,
+  `Proof/Framework/AArch64/ScrubProved.lean`). `kernel_rfl` alone does not use
+  it: `rw_lit; kernel_rw; kernel_rfl` does. Keep the function itself as the
   proofs read it best.
 * **An analysis the kernel finds again:** the kernel evaluates a term when
   it is read, and remembers the value of every term it has evaluated, by
@@ -263,8 +266,8 @@ Avoid these patterns (each has cost tens of seconds in one proof):
   otherwise searches for, up to a tenth of a second for each it tries
   (three quarters of the time of PBKDF2's module on RISC-V), and for a
   large table of constants the proof of its length (`frame_sat tables
-  (tablesOk_one combWords_length (by decide))`), which the kernel otherwise
-  counts.
+  (tablesOk_one combWords_length (by decide))`; on AArch64, the third proof of
+  `sat_constsOf`), which the kernel otherwise counts.
 * **Residue analyses of functions that run the same code:** a cipher's modes,
   or a hash's functions, reach the code they share in the same taint, its
   literal or not, so their analyses in one declaration are little more than

@@ -134,6 +134,6 @@ theorem p224Verify (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArc
   AArch64.framed_recorded (d := 2) (K := fun n => Spec.Ecdsa.P224.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.AArch64.p224.combConsts) n)
     (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P224.inst _ _)
     (p224Verify.body hL hI) (by lit_decide) (by decide)
-    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one Proof.Ecdsa.AArch64.P224.p224_combWords_length (by decide)) trivial)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64
