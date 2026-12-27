@@ -33,9 +33,11 @@ the digit's mask and ORed into `ebx`: every entry of the table is read, at
 addresses from the static's and the loop's counter. The entry is negated, or
 not, with the mask of its digit's sign (`combSignAt`: all ones if the nibble
 is below 8), by exchanging `Y - X` and `Y + X` and choosing between `2dT` and
-its negation. The loop's counter `esi`, which is also the table index, is
-public, and so are the addresses of the bits (`edi + 8 esi` plus the pass's
-offset, which the word at `combNibAt` holds).
+its negation. The loop's counter, which is also the table index, lives in the
+word at `combCnt` of the workspace: each step loads it into `esi`, and its
+addition sums its products in `esi` (not `ebp`). The counter is public, and so
+are the addresses of the bits (`edi + 8 esi` plus the pass's offset, which the
+word at `combNibAt` holds).
 -/
 
 @[expose] public section
@@ -54,6 +56,9 @@ def combSignAt : Nat := 1152
 /-- Byte of the workspace holding the pass's offset of the bits: 7172 for the odd digits, 7168
 for the even ones. -/
 def combNibAt : Nat := 1164
+
+/-- Byte of the workspace holding the main loop's counter, the table index. -/
+def combCnt : Nat := 1168
 
 /-- Four doublings, calls of `vg_ed25519_r32_double`, with the counter `esi`. -/
 def double4 : Prog isa :=
@@ -163,19 +168,29 @@ zero in slot 21). -/
 def combNeg (a b c : Slot) (sign : Nat) : List Instr :=
   fieldCode [.sub 8 21 c] ++ [.mov .ecx (.mem (sc sign))] ++ swapFields [(a, b), (c, 8)]
 
-/-- Step `esi = j`: the digit's entry of table `j`, negated for a negative digit, added to the
-accumulator. ZF is clear while another step follows. -/
+/-- The counter, to `esi`. -/
+def combLoad : List Instr := [.mov .esi (.mem (sc combCnt))]
+
+/-- The counter, one more, and compared with 32. -/
+def combNext : List Instr :=
+  [.mov .eax (.mem (sc combCnt)), .alu .add .eax (.imm 1), .store (sc combCnt) .eax,
+    .alu .cmp .eax (.imm 32)]
+
+/-- Step `j` (the word at `combCnt`): the digit's entry of table `j`, negated for a negative
+digit, added to the accumulator. ZF is clear while another step follows. -/
 def combStep : Prog isa :=
+  .seq (.block combLoad) <|
   .seq (.block combDigits) <|
   .seq (.block combSelect) <|
   .seq (.block (combNeg 4 5 6 combSignAt)) <|
-  .seq (.block (fieldCode pointAddAffineOps)) <|
-  .block [.alu .add .esi (.imm 1), .alu .cmp .esi (.imm 32)]
+  .seq (.block (fieldCodeS pointAddAffineOps)) <|
+  .block combNext
 
 /-- A pass: the 32 tables' digits, for scalar bits expanded from byte 7168 at the offset the
 word at `combNibAt` holds, added to the accumulator in slots 0–3, with zero in slot 21 and the
 tables' address at `combTbl`. This loop makes no calls. -/
-def combMain : Prog isa := .seq (.block [.mov .esi (.imm 0)]) (.loop combStep .ne)
+def combMain : Prog isa :=
+  .seq (.block [.mov .eax (.imm 0), .store (sc combCnt) .eax]) (.loop combStep .ne)
 
 /-- A call of the main loop. -/
 def combMainCall : Prog isa := .call "vg_ed25519_comb_main" combMain
