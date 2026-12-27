@@ -11,56 +11,56 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha256_scratch_shani() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkIImYQAMAAImwRAMAAIm4SAMAAImoTAMAAInFi0wkCIP5QQ=="
+        r#".base64 "i0QkIImYQAMAAImwRAMAAIm4SAMAAImoTAMAAInDi0wkCIP5QQ=="
 jae 20f
 .base64 "i1QkBA=="
 jmp 21f
 20:
-.base64 "ie+Bx3AEAABX"
+.base64 "id+Bx3AEAABX"
 call {vg_sha256_init_core}
-.base64 "WLgAAAAAvgAAAACLTCQIi1QkBFVRUlBWVw=="
+.base64 "WLgAAAAAvgAAAACLTCQIi1QkBFNRUlBWVw=="
 call {vg_sha256_update_scratch_shani}
-.base64 "WFhYWFhYi0QkCLkAAAAAieqBwhAFAABVUlFQVw=="
+.base64 "WFhYWFhYi0QkCLkAAAAAidqBwhAFAABTUlFQVw=="
 call {vg_sha256_finalize_scratch_shani}
-.base64 "WFhYWFiJ6oHCEAUAALkgAAAA"
+.base64 "WFhYWFiJ2oHCEAUAALkgAAAA"
 21:
-.base64 "ie+Bx1ADAACJ7oHGsAMAAFVRUlZX"
+.base64 "id+Bx1ADAACJ3oHGsAMAAFNRUlZX"
 call {vg_hmac_sha256_init_scratch_shani}
 .base64 "WFhYWFi5AAAAAA=="
 22:
-.base64 "iegByA+2kFADAACJ6AHIiJAQBAAAg8EBg/lg"
+.base64 "idgByA+2kFADAACJ2AHIiJAQBAAAg8EBg/lg"
 jne 22b
-.base64 "ie+BxxAEAAC4AAAAAL5AAAAAi0wkEItUJAxVUVJQVlc="
+.base64 "id+BxxAEAAC4AAAAAL5AAAAAi0wkEItUJAxTUVJQVlc="
 call {vg_sha256_update_scratch_shani}
-.base64 "WFhYWFhYuAEAAAAPyImFMAUAALsAAAAAi0wkHIXJ"
+.base64 "WFhYWFhYuAEAAAAPyImDMAUAALgAAAAAiYM0BQAAi0wkHIXJ"
 je 23f
 24:
 .base64 "uQAAAAA="
 25:
-.base64 "iegByA+2kBAEAACJ6AHIiJBwBAAAg8EBg/lg"
+.base64 "idgByA+2kBAEAACJ2AHIiJBwBAAAg8EBg/lg"
 jne 25b
-.base64 "ie+Bx3AEAACLdCQQg8ZAuAAAAAC5BAAAAInqgcIwBQAAVVFSUFZX"
+.base64 "id+Bx3AEAACLdCQQg8ZAuAAAAAC5BAAAAInagcIwBQAAU1FSUFZX"
 call {vg_sha256_update_scratch_shani}
-.base64 "WFhYWFhYieqBwnAEAACJ7oHGsAMAAItEJBCDwES5AAAAAInvgcfQBAAAVVdRUFZS"
+.base64 "WFhYWFhYidqBwnAEAACJ3oHGsAMAAItEJBCDwES5AAAAAInfgcfQBAAAU1dRUFZS"
 call {vg_hmac_sha256_finalize_scratch_shani}
 .base64 "WFhYWFhYuQAAAAA="
 26:
-.base64 "iegByA+2kNAEAACJ6AHIiJDwBAAAg8EBg/kg"
+.base64 "idgByA+2kNAEAACJ2AHIiJDwBAAAg8EBg/kg"
 jne 26b
-.base64 "ie6BxlADAACJ6AXQBAAAi0wkFIPpAYnqgcLwBAAAVVJRUFY="
+.base64 "id6BxlADAACJ2AXQBAAAi0wkFIPpAYnagcLwBAAAU1JRUFY="
 call {vg_pbkdf2_hmac_sha256_iterate_shani}
-.base64 "WFhYWFiLTCQcKdmD+SA="
+.base64 "WFhYWFiLgzQFAACLTCQcKcGD+SA="
 jb 27f
 .base64 "uSAAAAA="
 27:
-.base64 "ic6LfCQYAd+5AAAAAA=="
+.base64 "ic6LfCQYAce5AAAAAA=="
 28:
-.base64 "iegByA+2kPAEAACJ+AHIiBCDwQE58Q=="
+.base64 "idgByA+2kPAEAACJ+AHIiBCDwQE58Q=="
 jne 28b
-.base64 "AfOLhTAFAAAPyIPAAQ/IiYUwBQAAi0QkHDnD"
+.base64 "i4s0BQAAAfGJizQFAACLgzAFAAAPyIPAAQ/IiYMwBQAAi0QkHDnB"
 jne 24b
 23:
-.base64 "ieiLmEADAACLsEQDAACLuEgDAACLqEwDAADD"
+.base64 "idiLmEADAACLsEQDAACLuEgDAACLqEwDAADD"
 .p2align 6"#,
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch_shani = sym crate::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,

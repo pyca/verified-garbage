@@ -29,14 +29,14 @@ vg_pbkdf2_hmac_sha1_shani:
 	mov DWORD PTR [eax+452], esi
 	mov DWORD PTR [eax+456], edi
 	mov DWORD PTR [eax+460], ebp
-	mov ebp, eax
+	mov ebx, eax
 	mov ecx, DWORD PTR [esp+8]
 	cmp ecx, 65
 	jae 20f
 	mov edx, DWORD PTR [esp+4]
 	jmp 21f
 20:
-	mov edi, ebp
+	mov edi, ebx
 	add edi, 716
 	push edi
 	call {vg_sha1_init_core}
@@ -45,7 +45,7 @@ vg_pbkdf2_hmac_sha1_shani:
 	mov esi, 0
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+4]
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -60,9 +60,9 @@ vg_pbkdf2_hmac_sha1_shani:
 	pop eax
 	mov eax, DWORD PTR [esp+8]
 	mov ecx, 0
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 840
-	push ebp
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -73,15 +73,15 @@ vg_pbkdf2_hmac_sha1_shani:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 840
 	mov ecx, 20
 21:
-	mov edi, ebp
+	mov edi, ebx
 	add edi, 464
-	mov esi, ebp
+	mov esi, ebx
 	add esi, 548
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push esi
@@ -94,22 +94,22 @@ vg_pbkdf2_hmac_sha1_shani:
 	pop eax
 	mov ecx, 0
 22:
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+464]
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	mov BYTE PTR [eax+632], dl
 	add ecx, 1
 	cmp ecx, 84
 	jne 22b
-	mov edi, ebp
+	mov edi, ebx
 	add edi, 632
 	mov eax, 0
 	mov esi, 64
 	mov ecx, DWORD PTR [esp+16]
 	mov edx, DWORD PTR [esp+12]
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -124,32 +124,33 @@ vg_pbkdf2_hmac_sha1_shani:
 	pop eax
 	mov eax, 1
 	bswap eax
-	mov DWORD PTR [ebp+860], eax
-	mov ebx, 0
+	mov DWORD PTR [ebx+860], eax
+	mov eax, 0
+	mov DWORD PTR [ebx+864], eax
 	mov ecx, DWORD PTR [esp+28]
 	test ecx, ecx
 	je 23f
 24:
 	mov ecx, 0
 25:
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+632]
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	mov BYTE PTR [eax+716], dl
 	add ecx, 1
 	cmp ecx, 84
 	jne 25b
-	mov edi, ebp
+	mov edi, ebx
 	add edi, 716
 	mov esi, DWORD PTR [esp+16]
 	add esi, 64
 	mov eax, 0
 	mov ecx, 4
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 860
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -162,16 +163,16 @@ vg_pbkdf2_hmac_sha1_shani:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 716
-	mov esi, ebp
+	mov esi, ebx
 	add esi, 548
 	mov eax, DWORD PTR [esp+16]
 	add eax, 68
 	mov ecx, 0
-	mov edi, ebp
+	mov edi, ebx
 	add edi, 800
-	push ebp
+	push ebx
 	push edi
 	push ecx
 	push eax
@@ -186,24 +187,24 @@ vg_pbkdf2_hmac_sha1_shani:
 	pop eax
 	mov ecx, 0
 26:
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+800]
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	mov BYTE PTR [eax+820], dl
 	add ecx, 1
 	cmp ecx, 20
 	jne 26b
-	mov esi, ebp
+	mov esi, ebx
 	add esi, 464
-	mov eax, ebp
+	mov eax, ebx
 	add eax, 800
 	mov ecx, DWORD PTR [esp+20]
 	sub ecx, 1
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 820
-	push ebp
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -214,18 +215,19 @@ vg_pbkdf2_hmac_sha1_shani:
 	pop eax
 	pop eax
 	pop eax
+	mov eax, DWORD PTR [ebx+864]
 	mov ecx, DWORD PTR [esp+28]
-	sub ecx, ebx
+	sub ecx, eax
 	cmp ecx, 20
 	jb 27f
 	mov ecx, 20
 27:
 	mov esi, ecx
 	mov edi, DWORD PTR [esp+24]
-	add edi, ebx
+	add edi, eax
 	mov ecx, 0
 28:
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+820]
 	mov eax, edi
@@ -234,17 +236,19 @@ vg_pbkdf2_hmac_sha1_shani:
 	add ecx, 1
 	cmp ecx, esi
 	jne 28b
-	add ebx, esi
-	mov eax, DWORD PTR [ebp+860]
+	mov ecx, DWORD PTR [ebx+864]
+	add ecx, esi
+	mov DWORD PTR [ebx+864], ecx
+	mov eax, DWORD PTR [ebx+860]
 	bswap eax
 	add eax, 1
 	bswap eax
-	mov DWORD PTR [ebp+860], eax
+	mov DWORD PTR [ebx+860], eax
 	mov eax, DWORD PTR [esp+28]
-	cmp ebx, eax
+	cmp ecx, eax
 	jne 24b
 23:
-	mov eax, ebp
+	mov eax, ebx
 	mov ebx, DWORD PTR [eax+448]
 	mov esi, DWORD PTR [eax+452]
 	mov edi, DWORD PTR [eax+456]
@@ -305,14 +309,14 @@ vg_pbkdf2_hmac_sha1:
 	mov DWORD PTR [eax+452], esi
 	mov DWORD PTR [eax+456], edi
 	mov DWORD PTR [eax+460], ebp
-	mov ebp, eax
+	mov ebx, eax
 	mov ecx, DWORD PTR [esp+8]
 	cmp ecx, 65
 	jae 20f
 	mov edx, DWORD PTR [esp+4]
 	jmp 21f
 20:
-	mov edi, ebp
+	mov edi, ebx
 	add edi, 716
 	push edi
 	call {vg_sha1_init_core}
@@ -321,7 +325,7 @@ vg_pbkdf2_hmac_sha1:
 	mov esi, 0
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+4]
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -336,9 +340,9 @@ vg_pbkdf2_hmac_sha1:
 	pop eax
 	mov eax, DWORD PTR [esp+8]
 	mov ecx, 0
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 840
-	push ebp
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -349,15 +353,15 @@ vg_pbkdf2_hmac_sha1:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 840
 	mov ecx, 20
 21:
-	mov edi, ebp
+	mov edi, ebx
 	add edi, 464
-	mov esi, ebp
+	mov esi, ebx
 	add esi, 548
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push esi
@@ -370,22 +374,22 @@ vg_pbkdf2_hmac_sha1:
 	pop eax
 	mov ecx, 0
 22:
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+464]
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	mov BYTE PTR [eax+632], dl
 	add ecx, 1
 	cmp ecx, 84
 	jne 22b
-	mov edi, ebp
+	mov edi, ebx
 	add edi, 632
 	mov eax, 0
 	mov esi, 64
 	mov ecx, DWORD PTR [esp+16]
 	mov edx, DWORD PTR [esp+12]
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -400,32 +404,33 @@ vg_pbkdf2_hmac_sha1:
 	pop eax
 	mov eax, 1
 	bswap eax
-	mov DWORD PTR [ebp+860], eax
-	mov ebx, 0
+	mov DWORD PTR [ebx+860], eax
+	mov eax, 0
+	mov DWORD PTR [ebx+864], eax
 	mov ecx, DWORD PTR [esp+28]
 	test ecx, ecx
 	je 23f
 24:
 	mov ecx, 0
 25:
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+632]
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	mov BYTE PTR [eax+716], dl
 	add ecx, 1
 	cmp ecx, 84
 	jne 25b
-	mov edi, ebp
+	mov edi, ebx
 	add edi, 716
 	mov esi, DWORD PTR [esp+16]
 	add esi, 64
 	mov eax, 0
 	mov ecx, 4
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 860
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -438,16 +443,16 @@ vg_pbkdf2_hmac_sha1:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 716
-	mov esi, ebp
+	mov esi, ebx
 	add esi, 548
 	mov eax, DWORD PTR [esp+16]
 	add eax, 68
 	mov ecx, 0
-	mov edi, ebp
+	mov edi, ebx
 	add edi, 800
-	push ebp
+	push ebx
 	push edi
 	push ecx
 	push eax
@@ -462,24 +467,24 @@ vg_pbkdf2_hmac_sha1:
 	pop eax
 	mov ecx, 0
 26:
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+800]
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	mov BYTE PTR [eax+820], dl
 	add ecx, 1
 	cmp ecx, 20
 	jne 26b
-	mov esi, ebp
+	mov esi, ebx
 	add esi, 464
-	mov eax, ebp
+	mov eax, ebx
 	add eax, 800
 	mov ecx, DWORD PTR [esp+20]
 	sub ecx, 1
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 820
-	push ebp
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -490,18 +495,19 @@ vg_pbkdf2_hmac_sha1:
 	pop eax
 	pop eax
 	pop eax
+	mov eax, DWORD PTR [ebx+864]
 	mov ecx, DWORD PTR [esp+28]
-	sub ecx, ebx
+	sub ecx, eax
 	cmp ecx, 20
 	jb 27f
 	mov ecx, 20
 27:
 	mov esi, ecx
 	mov edi, DWORD PTR [esp+24]
-	add edi, ebx
+	add edi, eax
 	mov ecx, 0
 28:
-	mov eax, ebp
+	mov eax, ebx
 	add eax, ecx
 	movzx edx, BYTE PTR [eax+820]
 	mov eax, edi
@@ -510,17 +516,19 @@ vg_pbkdf2_hmac_sha1:
 	add ecx, 1
 	cmp ecx, esi
 	jne 28b
-	add ebx, esi
-	mov eax, DWORD PTR [ebp+860]
+	mov ecx, DWORD PTR [ebx+864]
+	add ecx, esi
+	mov DWORD PTR [ebx+864], ecx
+	mov eax, DWORD PTR [ebx+860]
 	bswap eax
 	add eax, 1
 	bswap eax
-	mov DWORD PTR [ebp+860], eax
+	mov DWORD PTR [ebx+860], eax
 	mov eax, DWORD PTR [esp+28]
-	cmp ebx, eax
+	cmp ecx, eax
 	jne 24b
 23:
-	mov eax, ebp
+	mov eax, ebx
 	mov ebx, DWORD PTR [eax+448]
 	mov esi, DWORD PTR [eax+452]
 	mov edi, DWORD PTR [eax+456]

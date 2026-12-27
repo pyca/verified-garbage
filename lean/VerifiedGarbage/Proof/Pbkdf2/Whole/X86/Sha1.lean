@@ -60,7 +60,7 @@ def sha1OKF (v : Backend) : FnsOK v.F where
   hW := show 56 ≤ 512 by decide
   hDB := show 20 ≤ 64 by decide
   hBS := show 64 ≤ 84 by decide
-  fits := show 20 + 2 * 20 + 20 ≤ 4 * 84 by decide
+  fits := show 24 + 2 * 20 + 20 ≤ 4 * 84 by decide
 
 /-- The sizes of `Backend.F`, which are all the taint checks depend on:
 `shapeOf` of every backend's `Backend.F`, written out, so that the kernel
@@ -88,6 +88,7 @@ theorem sha1Shape_checks : Checks sha1Shape := by
     b4 := ⟨?_, ?_⟩
     b6 := ⟨?_, ?_⟩
     b7 := ⟨?_, ?_⟩
+    ld := ⟨?_, ?_⟩
     tail := ⟨?_, ?_⟩
     restore := ⟨?_, ?_⟩ }
   taint_decide_all

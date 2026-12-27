@@ -54,7 +54,7 @@ def sha256OKF (v : Backend) : FnsOK v.F where
   hW := show 104 ≤ 512 by decide
   hDB := show 32 ≤ 64 by decide
   hBS := show 64 ≤ 96 by decide
-  fits := show 20 + 2 * 32 + 32 ≤ 4 * 96 by decide
+  fits := show 24 + 2 * 32 + 32 ≤ 4 * 96 by decide
 
 /-- The sizes of `Backend.F`, which are all the taint checks depend on:
 `shapeOf` of every backend's `Backend.F`, written out, so that the kernel
@@ -82,6 +82,7 @@ theorem sha256Shape_checks : Checks sha256Shape := by
     b4 := ⟨?_, ?_⟩
     b6 := ⟨?_, ?_⟩
     b7 := ⟨?_, ?_⟩
+    ld := ⟨?_, ?_⟩
     tail := ⟨?_, ?_⟩
     restore := ⟨?_, ?_⟩ }
   taint_decide_all

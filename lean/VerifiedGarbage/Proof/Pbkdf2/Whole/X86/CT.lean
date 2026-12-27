@@ -38,8 +38,9 @@ meta import VerifiedGarbage.Proof.Sha256.X86.Compress
 
 As for `iterate` (`Proof/Pbkdf2/Md/X86/HmacInitCT.lean`): the pieces of code
 between the calls are checked by the taint analysis (`Checks`, which the
-kernel evaluates for each hash function), with the arguments, `esp`, `ebp`
-and, in the loop over the blocks, `ebx` public (`piece`); the calls are
+kernel evaluates for each hash function), with the arguments, `esp` and
+`ebx` public, and in the loop over the blocks the bytes of output written
+once loaded into `eax` (`piece`); the calls are
 related by their contracts (`init_rel`, `upd_rel`, `fin_rel`, `hi_rel`,
 `hf_rel`, `it_rel`), whose public arguments are the same in two runs with the
 same public arguments (`PubEq`). The branches (whether the password is hashed,
@@ -66,25 +67,26 @@ abbrev Ck (rs : List Reg) (c : Prog isa) : Prop :=
 /-- The taint checks of the pieces of `pbkdf2` between its calls. -/
 structure Checks (F : Fns) : Prop where
   pro : Ck [] (.block F.prologue)
-  cmp : Ck [.ebp] (.block F.cmpPw)
-  hk1 : Ck [.ebp] (.block (VG.Impl.Pbkdf2.Stream.X86.scr .edi F.stWO))
-  hk3 : Ck [.ebp] (.block [.mov .eax (.imm 0), .mov .esi (.imm 0), .mov .ecx (Fns.argM 1), .mov .edx (Fns.argM 0)])
-  hk5 : Ck [.ebp] (.block ([.mov .eax (Fns.argM 1), .mov .ecx (.imm 0)] ++ VG.Impl.Pbkdf2.Stream.X86.scr .edx F.hkO))
-  hk7 : Ck [.ebp]
-    (.block (VG.Impl.Pbkdf2.Stream.X86.scr .edx F.hkO ++ [.mov .ecx (.imm (BitVec.ofNat 32 F.H.D))]))
-  short : Ck [.ebp] (.block [.mov .edx (Fns.argM 0)])
-  su1 : Ck [.ebp] (.block (VG.Impl.Pbkdf2.Stream.X86.scr .edi F.st0O ++ VG.Impl.Pbkdf2.Stream.X86.scr .esi F.st1O))
-  su3 : Ck [.ebp] (copy .ebp F.st0O .ebp F.stSO F.H.S)
-  su4 : Ck [.ebp] (.block (VG.Impl.Pbkdf2.Stream.X86.scr .edi F.stSO ++ [.mov .eax (.imm 0),
+  cmp : Ck [.ebx] (.block F.cmpPw)
+  hk1 : Ck [.ebx] (.block (VG.Impl.Pbkdf2.Stream.X86.scr .edi F.stWO .ebx))
+  hk3 : Ck [.ebx] (.block [.mov .eax (.imm 0), .mov .esi (.imm 0), .mov .ecx (Fns.argM 1), .mov .edx (Fns.argM 0)])
+  hk5 : Ck [.ebx] (.block ([.mov .eax (Fns.argM 1), .mov .ecx (.imm 0)] ++ VG.Impl.Pbkdf2.Stream.X86.scr .edx F.hkO .ebx))
+  hk7 : Ck [.ebx]
+    (.block (VG.Impl.Pbkdf2.Stream.X86.scr .edx F.hkO .ebx ++ [.mov .ecx (.imm (BitVec.ofNat 32 F.H.D))]))
+  short : Ck [.ebx] (.block [.mov .edx (Fns.argM 0)])
+  su1 : Ck [.ebx] (.block (VG.Impl.Pbkdf2.Stream.X86.scr .edi F.st0O .ebx ++ VG.Impl.Pbkdf2.Stream.X86.scr .esi F.st1O .ebx))
+  su3 : Ck [.ebx] (copy .ebx F.st0O .ebx F.stSO F.H.S)
+  su4 : Ck [.ebx] (.block (VG.Impl.Pbkdf2.Stream.X86.scr .edi F.stSO .ebx ++ [.mov .eax (.imm 0),
       .mov .esi (.imm (BitVec.ofNat 32 F.H.B)), .mov .ecx (Fns.argM 3), .mov .edx (Fns.argM 2)]))
-  init : Ck [.ebp] (.block F.loopInit)
-  b1 : Ck [.ebp, .ebx] (copy .ebp F.stSO .ebp F.stWO F.H.S)
-  b2 : Ck [.ebp, .ebx] (.block F.updArgs)
-  b4 : Ck [.ebp, .ebx] (.block F.finArgs)
-  b6 : Ck [.ebp, .ebx] (copy .ebp F.uO .ebp F.tO F.H.D)
-  b7 : Ck [.ebp, .ebx] (.block F.iterArgs)
-  tail : Ck [.ebp, .ebx] (.seq F.outLen (.seq F.outLoop (.block F.advance)))
-  restore : Ck [.ebp] (.block F.L.restore)
+  init : Ck [.ebx] (.block F.loopInit)
+  b1 : Ck [.ebx] (copy .ebx F.stSO .ebx F.stWO F.H.S)
+  b2 : Ck [.ebx] (.block F.updArgs)
+  b4 : Ck [.ebx] (.block F.finArgs)
+  b6 : Ck [.ebx] (copy .ebx F.uO .ebx F.tO F.H.D)
+  b7 : Ck [.ebx] (.block F.iterArgs)
+  ld : Ck [.ebx] (.block F.ldDone)
+  tail : Ck [.ebx, .eax] (.seq F.outLen (.seq F.outLoop (.block F.advance)))
+  restore : Ck [.ebx] (.block (F.L.restore .ebx))
 
 /-- The public arguments of two runs are the same. -/
 structure PubEq (s₀ s₀' : State) : Prop where
@@ -142,10 +144,10 @@ theorem piece {rs : List Reg} {c : Prog isa} (P G : State → State → Prop)
       fun i hi => by rw [(hk h).argEq hp hi, (hk h').argEq hp' hi, hq.args i hi]) hc (hw hp) (hw hp')
 
 omit hp hp' in
-theorem ag_ebp {s s' : State} (h : KR F s₀ s) (h' : KR F s₀' s') : ∀ r ∈ [Reg.ebp], s.gpr r = s'.gpr r := by
+theorem ag_ebx {s s' : State} (h : KR F s₀ s) (h' : KR F s₀' s') : ∀ r ∈ [Reg.ebx], s.gpr r = s'.gpr r := by
   intro r hr
   simp only [List.mem_singleton] at hr; subst hr
-  rw [h.ebp, h'.ebp, hq.scrEq]
+  rw [h.ebx, h'.ebx, hq.scrEq]
 
 end
 
@@ -187,7 +189,7 @@ theorem hashKey_rel :
   have hl := layout (F := F); have he := end_le hz; have := hz.D
   unfold Fns.hashKey
   have r1 := piece hp hp' hq (fun t₀ s => KR F t₀ s ∧ Long F t₀) (Hk1 F) (fun h => h.1)
-    (fun s s' h h' => ag_ebp hq h.1 h'.1) hc.hk1
+    (fun s s' h h' => ag_ebx hq h.1 h'.1) hc.hk1
     (fun _ s h => WP.mono (hk1_ok h.1) fun t ⟨k, d, _⟩ => ⟨⟨k, d⟩, h.2⟩)
   have r2 : RelCT isa (fun s s' => Hk1 F s₀ s ∧ Hk1 F s₀' s') (F.H.callInit .edi)
       fun s s' => Hk2 hF.hH s₀ s ∧ Hk2 hF.hH s₀' s' :=
@@ -196,11 +198,11 @@ theorem hashKey_rel :
           by rw [k'.esp, hq.E']⟩)
       (fun s ⟨⟨k, d⟩, l⟩ => WP.mono (hk2_ok hp hz hF.hH k d) fun t ⟨k', r, e⟩ => ⟨⟨k', r, e.trans d⟩, l⟩)
       (fun s ⟨⟨k, d⟩, l⟩ => WP.mono (hk2_ok hp' hz hF.hH k d) fun t ⟨k', r, e⟩ => ⟨⟨k', r, e.trans d⟩, l⟩)
-  have r3 := piece hp hp' hq (Hk2 hF.hH) (Hk3 hF.hH) (fun h => h.1.1) (fun s s' h h' => ag_ebp hq h.1.1 h'.1.1) hc.hk3
+  have r3 := piece hp hp' hq (Hk2 hF.hH) (Hk3 hF.hH) (fun h => h.1.1) (fun s s' h h' => ag_ebx hq h.1.1 h'.1.1) hc.hk3
     (fun hp₀ s ⟨⟨k, r, d⟩, l⟩ => WP.mono (hk3_ok hp₀ k d) fun t ⟨k', d', i, a, c, x, m⟩ =>
       ⟨⟨k', d', i, a, c, x, by rw [m]; exact r⟩, l⟩)
   have r4 : RelCT isa (fun s s' => Hk3 hF.hH s₀ s ∧ Hk3 hF.hH s₀' s')
-      (.frame (.push [.ebp, .ecx, .edx, .eax, .esi, .edi]) (.call F.H.updN F.H.updC) (.pop .eax 6))
+      (.frame (.push [.ebx, .ecx, .edx, .eax, .esi, .edi]) (.call F.H.updN F.H.updC) (.pop .eax 6))
       fun s s' => Hk4 hF.hH s₀ s ∧ Hk4 hF.hH s₀' s' :=
     rel_wp (upd_rel hF.hH (sp := E s₀) fun s s' ⟨⟨⟨k, d, i, a, c, x, _⟩, _⟩, ⟨⟨k', d', i', a', c', x', _⟩, _⟩⟩ =>
         ⟨hk4_args hp hz hF.hH k d i a c x,
@@ -210,11 +212,11 @@ theorem hashKey_rel :
         ⟨⟨k', r', e.trans d⟩, l⟩)
       (fun s ⟨⟨k, d, i, a, c, x, r⟩, l⟩ => WP.mono (hk4_ok hp' hz hF.hH k d i a c x r) fun t ⟨k', r', e⟩ =>
         ⟨⟨k', r', e.trans d⟩, l⟩)
-  have r5 := piece hp hp' hq (Hk4 hF.hH) (Hk5 hF.hH) (fun h => h.1.1) (fun s s' h h' => ag_ebp hq h.1.1 h'.1.1) hc.hk5
+  have r5 := piece hp hp' hq (Hk4 hF.hH) (Hk5 hF.hH) (fun h => h.1.1) (fun s s' h h' => ag_ebx hq h.1.1 h'.1.1) hc.hk5
     (fun hp₀ s ⟨⟨k, r, d⟩, l⟩ => WP.mono (hk5_ok hp₀ k d) fun t ⟨k', d', a, c, x, m⟩ =>
       ⟨⟨k', d', a, c, x, by rw [m]; exact r⟩, l⟩)
   have r6 : RelCT isa (fun s s' => Hk5 hF.hH s₀ s ∧ Hk5 hF.hH s₀' s')
-      (.frame (.push [.ebp, .edx, .ecx, .eax, .edi]) (.call F.H.finN F.H.finC) (.pop .eax 5))
+      (.frame (.push [.ebx, .edx, .ecx, .eax, .edi]) (.call F.H.finN F.H.finC) (.pop .eax 5))
       fun s s' => Hk6 hF.hH s₀ s ∧ Hk6 hF.hH s₀' s' :=
     rel_wp (fin_rel hF.hH (sp := E s₀) fun s s' ⟨⟨⟨k, d, a, c, x, _⟩, _⟩, ⟨⟨k', d', a', c', x', _⟩, _⟩⟩ =>
         ⟨hk6_args hp hz hF.hH k d a c x,
@@ -222,7 +224,7 @@ theorem hashKey_rel :
           k.esp, by rw [k'.esp, hq.E']⟩)
       (fun s ⟨⟨k, d, a, c, x, r⟩, l⟩ => WP.mono (hk6_ok hp hz hF.hH k d a c x r) fun t h => ⟨h, l⟩)
       (fun s ⟨⟨k, d, a, c, x, r⟩, l⟩ => WP.mono (hk6_ok hp' hz hF.hH k d a c x r) fun t h => ⟨h, l⟩)
-  have r7 := piece hp hp' hq (Hk6 hF.hH) (Keyed hF) (fun h => h.1.1) (fun s s' h h' => ag_ebp hq h.1.1 h'.1.1) hc.hk7
+  have r7 := piece hp hp' hq (Hk6 hF.hH) (Keyed hF) (fun h => h.1.1) (fun s s' h h' => ag_ebx hq h.1.1 h'.1.1) hc.hk7
     (fun {t₀} hp₀ s ⟨⟨k, b⟩, l⟩ => WP.mono (hk7_ok k) fun t ⟨k', d, c, m⟩ => by
       have hlt : ¬ pwl t₀ < F.H.B + 1 := by omega
       have ekp : kp F t₀ = dO t₀ F.hkO := by simp only [kp, hlt, ↓reduceIte]
@@ -236,7 +238,7 @@ theorem key_rel :
     RelCT isa (fun s s' => KR F s₀ s ∧ KR F s₀' s') F.key fun s s' => Keyed hF s₀ s ∧ Keyed hF s₀' s' := by
   have hz := hF.sizes
   unfold Fns.key
-  have rc := piece hp hp' hq (fun t₀ s => KR F t₀ s) (Cmp F) id (fun s s' h h' => ag_ebp hq h h') hc.cmp
+  have rc := piece hp hp' hq (fun t₀ s => KR F t₀ s) (Cmp F) id (fun s s' h h' => ag_ebx hq h h') hc.cmp
     (fun hp₀ s k => WP.mono (cmp_ok hp₀ hz k) fun t ⟨k', c, f, _⟩ => ⟨k', c, f⟩)
   have ev : ∀ {t₀ t : State}, Cmp F t₀ t → isa.eval .ae t = some (decide (F.H.B + 1 ≤ pwl t₀)) := by
     intro t₀ t h
@@ -247,7 +249,7 @@ theorem key_rel :
     have := of_decide_eq_true ((ev h.1.1).symm.trans h.2 |> Option.some.inj)
     exact ⟨⟨h.1.1.1, this⟩, h.1.2.1, by show F.H.B + 1 ≤ pwl s₀'; rw [hq.pwlEq]; exact this⟩
   · refine (piece hp hp' hq (fun t₀ s => Cmp F t₀ s ∧ pwl t₀ < F.H.B + 1) (Keyed hF) (fun h => h.1.1)
-      (fun s s' h h' => ag_ebp hq h.1.1 h'.1.1) hc.short (fun {t₀} hp₀ s ⟨⟨k, c, _⟩, hlt⟩ => ?_)).mono
+      (fun s s' h h' => ag_ebx hq h.1.1 h'.1.1) hc.short (fun {t₀} hp₀ s ⟨⟨k, c, _⟩, hlt⟩ => ?_)).mono
       (fun s s' h => ?_) fun _ _ h => h
     · have ekp : kp F t₀ = pw t₀ := by simp only [kp, hlt, ↓reduceIte]
       have ekl : kl F t₀ = pwl t₀ := by simp only [kl, hlt, ↓reduceIte]
@@ -289,10 +291,10 @@ theorem setup_rel :
     RelCT isa (fun s s' => Keyed hF s₀ s ∧ Keyed hF s₀' s') F.setup fun s s' => Su5 hF s₀ s ∧ Su5 hF s₀' s' := by
   have hz := hF.sizes
   unfold Fns.setup
-  have r1 := piece hp hp' hq (Keyed hF) (Su1 hF) (fun h => h.kr) (fun s s' h h' => ag_ebp hq h.kr h'.kr) hc.su1
+  have r1 := piece hp hp' hq (Keyed hF) (Su1 hF) (fun h => h.kr) (fun s s' h h' => ag_ebx hq h.kr h'.kr) hc.su1
     (fun _ s h => su1_ok hF h)
   have r2 : RelCT isa (fun s s' => Su1 hF s₀ s ∧ Su1 hF s₀' s')
-      (.frame (.push [.ebp, .ecx, .edx, .esi, .edi]) (.call F.hiN F.hiC) (.pop .eax 5))
+      (.frame (.push [.ebx, .ecx, .edx, .esi, .edi]) (.call F.hiN F.hiC) (.pop .eax 5))
       fun s s' => Su2 hF s₀ s ∧ Su2 hF s₀' s' :=
     rel_wp (hi_rel hF.hi (sp := E s₀) fun s s' ⟨⟨h, d, i⟩, ⟨h', d', i'⟩⟩ =>
         ⟨su2_args hp hz hF h d i,
@@ -300,14 +302,14 @@ theorem setup_rel :
           h.kr.esp, by rw [h'.kr.esp, hq.E']⟩)
       (fun s ⟨h, d, i⟩ => WP.mono (su2_ok hp hz hF h d i) fun t ⟨k, r0, r1⟩ => ⟨k, r0, r1, K0_length hp hz hF h⟩)
       (fun s ⟨h, d, i⟩ => WP.mono (su2_ok hp' hz hF h d i) fun t ⟨k, r0, r1⟩ => ⟨k, r0, r1, K0_length hp' hz hF h⟩)
-  have r3 := piece hp hp' hq (Su2 hF) (Su3 hF) (fun h => h.1) (fun s s' h h' => ag_ebp hq h.1 h'.1) hc.su3
+  have r3 := piece hp hp' hq (Su2 hF) (Su3 hF) (fun h => h.1) (fun s s' h h' => ag_ebx hq h.1 h'.1) hc.su3
     (fun hp₀ s ⟨k, r0, r1, l⟩ => WP.mono (su3_ok hp₀ hz hF k r0 r1) fun t ⟨k', r0', r1', rS⟩ =>
       ⟨k', r0', r1', rS, l⟩)
-  have r4 := piece hp hp' hq (Su3 hF) (Su4 hF) (fun h => h.1) (fun s s' h h' => ag_ebp hq h.1 h'.1) hc.su4
+  have r4 := piece hp hp' hq (Su3 hF) (Su4 hF) (fun h => h.1) (fun s s' h h' => ag_ebx hq h.1 h'.1) hc.su4
     (fun hp₀ s ⟨k, r0, r1, rS, l⟩ => WP.mono (su4_ok hp₀ k) fun t ⟨k', d, i, a, c, x, m⟩ =>
       ⟨⟨k', d, i, a, c, x⟩, m ▸ r0, m ▸ r1, m ▸ rS, l⟩)
   have r5 : RelCT isa (fun s s' => Su4 hF s₀ s ∧ Su4 hF s₀' s')
-      (.frame (.push [.ebp, .ecx, .edx, .eax, .esi, .edi]) (.call F.H.updN F.H.updC) (.pop .eax 6))
+      (.frame (.push [.ebx, .ecx, .edx, .eax, .esi, .edi]) (.call F.H.updN F.H.updC) (.pop .eax 6))
       fun s s' => Su5 hF s₀ s ∧ Su5 hF s₀' s' :=
     rel_wp (upd_rel hF.hH (sp := E s₀) fun s s' ⟨⟨⟨k, d, i, a, c, x⟩, _⟩, ⟨⟨k', d', i', a', c', x'⟩, _⟩⟩ =>
         ⟨su5_args hp hz hF k d i a c x,
@@ -323,7 +325,7 @@ theorem loopInit_rel :
     RelCT isa (fun s s' => Su5 hF s₀ s ∧ Su5 hF s₀' s') (.block F.loopInit) fun s s' =>
       (Inv hF s₀ 0 s ∧ s.zf = some (decide (ol s₀ = 0))) ∧ (Inv hF s₀' 0 s' ∧ s'.zf = some (decide (ol s₀' = 0))) :=
   piece hp hp' hq (Su5 hF) (fun t₀ s => Inv hF t₀ 0 s ∧ s.zf = some (decide (ol t₀ = 0))) (fun h => h.1)
-    (fun _ _ h h' => ag_ebp hq h.1 h'.1) hc.init
+    (fun _ _ h h' => ag_ebx hq h.1 h'.1) hc.init
     (fun hp₀ _ ⟨k, st, l⟩ => loopInit_ok hp₀ hF.sizes k st l)
 
 end
@@ -355,6 +357,8 @@ abbrev Bk7 (hF : FnsOK F) (k : Nat) := Bk hF k fun t₀ s =>
   bytesAt s.mem (A t₀ F.uO) F.H.D = prf hF t₀ (saltB t₀ ++ Spec.Pbkdf2.int (k + 1)) ∧
     bytesAt s.mem (A t₀ F.tO) F.H.D = prf hF t₀ (saltB t₀ ++ Spec.Pbkdf2.int (k + 1))
 abbrev Bk8 (hF : FnsOK F) (k : Nat) := Bk hF k fun t₀ s => bytesAt s.mem (A t₀ F.tO) F.H.D = Tk hF t₀ (k + 1)
+abbrev Bk9 (hF : FnsOK F) (k : Nat) := Bk hF k fun t₀ s =>
+  bytesAt s.mem (A t₀ F.tO) F.H.D = Tk hF t₀ (k + 1) ∧ s.gpr .eax = BitVec.ofNat 32 (dn F t₀ k)
 
 section
 variable {hF : FnsOK F} {s₀ s₀' : State} (hp : Pre F s₀) (hp' : Pre F s₀') (hq : PubEq s₀ s₀') (hc : Checks F)
@@ -362,12 +366,10 @@ include hp hp' hq hc
 
 omit hp hp' hc in
 theorem ag_loop {k : Nat} {s s' : State} (h : Inv hF s₀ k s) (h' : Inv hF s₀' k s') :
-    ∀ r ∈ [Reg.ebp, .ebx], s.gpr r = s'.gpr r := by
+    ∀ r ∈ [Reg.ebx], s.gpr r = s'.gpr r := by
   intro r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl
-  · rw [h.kr.ebp, h'.kr.ebp, hq.scrEq]
-  · rw [h.ebx, h'.ebx, hq.dnEq]
+  simp only [List.mem_singleton] at hr; subst hr
+  rw [h.kr.ebx, h'.kr.ebx, hq.scrEq]
 
 theorem block_rel (k : Nat) :
     RelCT isa (fun s s' => (Inv hF s₀ k s ∧ k < nbk F s₀) ∧ (Inv hF s₀' k s' ∧ k < nbk F s₀')) F.block
@@ -382,7 +384,7 @@ theorem block_rel (k : Nat) :
     (fun hp₀ _ ⟨⟨i, r⟩, l⟩ => WP.mono (b2_ok hp₀ hz i) fun _ ⟨i', d, si, a, c, x, m⟩ =>
       ⟨⟨i', ⟨d, si, a, c, x⟩, by rw [m]; exact r⟩, l⟩)
   have r3 : RelCT isa (fun s s' => Bk2 hF k s₀ s ∧ Bk2 hF k s₀' s')
-      (.frame (.push [.ebp, .ecx, .edx, .eax, .esi, .edi]) (.call F.H.updN F.H.updC) (.pop .eax 6))
+      (.frame (.push [.ebx, .ecx, .edx, .eax, .esi, .edi]) (.call F.H.updN F.H.updC) (.pop .eax 6))
       fun s s' => Bk3 hF k s₀ s ∧ Bk3 hF k s₀' s' :=
     rel_wp (upd_rel hF.hH (sp := E s₀) fun s s' ⟨⟨⟨i, ⟨d, si, a, c, x⟩, _⟩, _⟩, ⟨⟨i', ⟨d', si', a', c', x'⟩, _⟩, _⟩⟩ =>
         ⟨b3_args hp hz i d si a c x,
@@ -394,7 +396,7 @@ theorem block_rel (k : Nat) :
     (fun hp₀ _ ⟨⟨i, r⟩, l⟩ => WP.mono (b4_ok hp₀ hz i) fun _ ⟨i', x, si, a, c, d, m⟩ =>
       ⟨⟨i', ⟨x, si, a, c, d⟩, by rw [m]; exact r⟩, l⟩)
   have r5 : RelCT isa (fun s s' => Bk4 hF k s₀ s ∧ Bk4 hF k s₀' s')
-      (.frame (.push [.ebp, .edi, .ecx, .eax, .esi, .edx]) (.call F.hfN F.hfC) (.pop .eax 6))
+      (.frame (.push [.ebx, .edi, .ecx, .eax, .esi, .edx]) (.call F.hfN F.hfC) (.pop .eax 6))
       fun s s' => Bk5 hF k s₀ s ∧ Bk5 hF k s₀' s' :=
     rel_wp (hf_rel hF.hf (sp := E s₀) fun s s' ⟨⟨⟨i, ⟨x, si, a, c, d⟩, _⟩, _⟩, ⟨⟨i', ⟨x', si', a', c', d'⟩, _⟩, _⟩⟩ =>
         ⟨b5_args hp hz i x si a c d,
@@ -408,7 +410,7 @@ theorem block_rel (k : Nat) :
     (fun hp₀ _ ⟨⟨i, u, t⟩, l⟩ => WP.mono (b7_ok hp₀ hz i) fun _ ⟨i', si, a, c, x, m⟩ =>
       ⟨⟨i', ⟨si, a, c, x⟩, by rw [m]; exact u, by rw [m]; exact t⟩, l⟩)
   have r8 : RelCT isa (fun s s' => Bk7 hF k s₀ s ∧ Bk7 hF k s₀' s')
-      (.frame (.push [.ebp, .edx, .ecx, .eax, .esi]) (.call F.itN F.itC) (.pop .eax 5))
+      (.frame (.push [.ebx, .edx, .ecx, .eax, .esi]) (.call F.itN F.itC) (.pop .eax 5))
       fun s s' => Bk8 hF k s₀ s ∧ Bk8 hF k s₀' s' :=
     rel_wp (it_rel hF.it (sp := E s₀) fun s s' ⟨⟨⟨i, ⟨si, a, c, x⟩, _⟩, _⟩, ⟨⟨i', ⟨si', a', c', x'⟩, _⟩, _⟩⟩ =>
         ⟨b8_args hp hz i si a c x,
@@ -416,10 +418,17 @@ theorem block_rel (k : Nat) :
           i.kr.esp, by rw [i'.kr.esp, hq.E']⟩)
       (fun _ ⟨⟨i, ⟨si, a, c, x⟩, u, t⟩, l⟩ => WP.mono (b8_ok hp hz i si a c x u t) fun _ h => ⟨h, l⟩)
       (fun _ ⟨⟨i, ⟨si, a, c, x⟩, u, t⟩, l⟩ => WP.mono (b8_ok hp' hz i si a c x u t) fun _ h => ⟨h, l⟩)
-  have r9 := piece hp hp' hq (Bk8 hF k) (fun t₀ s => Inv hF t₀ (k + 1) s ∧ s.zf = some (decide (k + 1 = nbk F t₀)))
-    (fun h => h.1.1.kr) (fun _ _ h h' => ag_loop hq h.1.1 h'.1.1) hc.tail
-    (fun hp₀ _ ⟨⟨i, t⟩, l⟩ => tail_ok hp₀ hz l i t)
-  exact (r1.seq (r2.seq (r3.seq (r4.seq (r5.seq (r6.seq (r7.seq (r8.seq r9)))))))).mono (fun _ _ h => h)
+  have r9 := piece hp hp' hq (Bk8 hF k) (Bk9 hF k) (fun h => h.1.1.kr) (fun _ _ h h' => ag_loop hq h.1.1 h'.1.1) hc.ld
+    (fun hp₀ _ ⟨⟨i, t⟩, l⟩ => WP.mono (ldDone_ok hp₀ hz i) fun _ ⟨i', a, m⟩ => ⟨⟨i', by rw [m]; exact t, a⟩, l⟩)
+  have r10 := piece hp hp' hq (Bk9 hF k) (fun t₀ s => Inv hF t₀ (k + 1) s ∧ s.zf = some (decide (k + 1 = nbk F t₀)))
+    (fun h => h.1.1.kr) (fun _ _ h h' => by
+      intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ag_loop hq h.1.1 h'.1.1 _ (List.mem_singleton_self _)
+      · rw [h.1.2.2, h'.1.2.2, hq.dnEq]) hc.tail
+    (fun hp₀ _ ⟨⟨i, t, a⟩, l⟩ => tail2_ok hp₀ hz l i t a)
+  exact (r1.seq (r2.seq (r3.seq (r4.seq (r5.seq (r6.seq (r7.seq (r8.seq (r9.seq r10))))))))).mono (fun _ _ h => h)
     fun _ _ h => h
 
 /-- The loop's invariant in two runs, with `n` blocks left. -/
@@ -494,9 +503,9 @@ theorem ct : RelCT isa (fun s s' => s = s₀ ∧ s' = s₀') F.pbkdf2 fun _ _ =>
           hq.args) hc.pro
     (fun _ e => by rw [e]; exact prologue_ok hp hz) (fun _ e => by rw [e]; exact prologue_ok hp' hz)
   obtain ⟨_, hr⟩ := hc.restore
-  have restore : RelCT isa (fun s s' => Inv hF s₀ (nbk F s₀) s ∧ Inv hF s₀' (nbk F s₀') s') (.block F.L.restore)
+  have restore : RelCT isa (fun s s' => Inv hF s₀ (nbk F s₀) s ∧ Inv hF s₀' (nbk F s₀') s') (.block (F.L.restore .ebx))
       fun _ _ => True :=
-    RelCT.taint (A := taint) (argTaint [.ebp] (4 + 4 * 8)) (fun s s' h => agree_argTaint (ag_ebp hq h.1.kr h.2.kr)
+    RelCT.taint (A := taint) (argTaint [.ebx] (4 + 4 * 8)) (fun s s' h => agree_argTaint (ag_ebx hq h.1.kr h.2.kr)
       (by rw [h.1.kr.esp, h.2.kr.esp, hq.esp]) (args_out hp h.1.kr.esp h.1.kr.wr) (args_out hp' h.2.kr.esp h.2.kr.wr)
       fun i hi => by rw [h.1.kr.argEq hp hi, h.2.kr.argEq hp' hi, hq.args i hi]) hr
   unfold Fns.pbkdf2
@@ -556,6 +565,6 @@ def shapeOf (F : Fns) : Fns :=
 
 theorem checks_of_shape {F : Fns} (h : Checks (shapeOf F)) : Checks F :=
   ⟨h.pro, h.cmp, h.hk1, h.hk3, h.hk5, h.hk7, h.short, h.su1, h.su3, h.su4, h.init, h.b1, h.b2, h.b4, h.b6, h.b7,
-    h.tail, h.restore⟩
+    h.ld, h.tail, h.restore⟩
 
 end VG.Proof.Pbkdf2.Whole.X86

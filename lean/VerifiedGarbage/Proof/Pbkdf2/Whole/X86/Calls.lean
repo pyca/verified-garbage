@@ -564,18 +564,20 @@ theorem hf_rel {S : StreamingHash} {Wf : Nat} {n : String} {c : Prog isa} {b : R
 /-! ## `iterate`, in a frame of its arguments -/
 
 /-- The five words of `iterate`'s frame, last to first. -/
-abbrev it5 : List Reg := [.ebp, .edx, .ecx, .eax, .esi]
+abbrev it5 (b : Reg := .ebp) : List Reg := [b, .edx, .ecx, .eax, .esi]
 
 /-- What a framed call of `iterate` needs of the state before its push: the
 key's states at `key` in `esi`, `U` at `u` in `eax`, `n` in `ecx`, `T` at
-`tt` in `edx` and `8 Wt` bytes of scratch space at `sc` in `ebp`, as for
+`tt` in `edx` and `8 Wt` bytes of scratch space at `sc` in `b`, as for
 `init`. -/
-structure ItArgs (S : StreamingHash) (Wt : Nat) (s : State) (key u n tt sc : BitVec 32) : Prop where
+structure ItArgs (S : StreamingHash) (Wt : Nat) (s : State) (key u n tt sc : BitVec 32) (b : Reg := .ebp) :
+    Prop where
   esi : s.gpr .esi = key
   eax : s.gpr .eax = u
   ecx : s.gpr .ecx = n
   edx : s.gpr .edx = tt
-  ebp : s.gpr .ebp = sc
+  ebp : s.gpr b = sc
+  nb : b ≠ .esp := by decide
   sp : 76 ≤ (s.gpr .esp).toNat
   cr : Covers [⟨key.setWidth 64, 2 * S.stateBytes⟩, ⟨u.setWidth 64, S.digestBytes⟩] (s.rd ++ s.wr)
   cw : Covers [⟨tt.setWidth 64, S.digestBytes⟩, ⟨sc.setWidth 64, Wt * 8⟩] s.wr
@@ -599,8 +601,8 @@ abbrev ItArgs.rd (S : StreamingHash) (key u : BitVec 32) : List Region :=
 abbrev ItArgs.wr (S : StreamingHash) (Wt : Nat) (sp tt sc : BitVec 32) : List Region :=
   [⟨tt.setWidth 64, S.digestBytes⟩, ⟨sc.setWidth 64, Wt * 8⟩, ⟨(sp - BitVec.ofNat 32 20).setWidth 64, 20⟩]
 
-theorem ItArgs.pre_of {S : StreamingHash} {Wt : Nat} {s : State} {key u n tt sc : BitVec 32}
-    (h : ItArgs S Wt s key u n tt sc) {t : State} (hsp : t.gpr .esp = s.gpr .esp - BitVec.ofNat 32 24)
+theorem ItArgs.pre_of {S : StreamingHash} {Wt : Nat} {s : State} {key u n tt sc : BitVec 32} {b : Reg}
+    (h : ItArgs S Wt s key u n tt sc b) {t : State} (hsp : t.gpr .esp = s.gpr .esp - BitVec.ofNat 32 24)
     (a0 : arg t 0 = key) (a1 : arg t 1 = u) (a3 : arg t 3 = tt) (a4 : arg t 4 = sc)
     (hA : argAddr t 0 = (s.gpr .esp - BitVec.ofNat 32 20).setWidth 64)
     (hrd : t.rd = ItArgs.rd S key u) (hwr : t.wr = ItArgs.wr S Wt (s.gpr .esp) tt sc) :
@@ -642,28 +644,27 @@ theorem it_post {S : StreamingHash} {Wt : Nat} {t t' : State} {key u n tt : BitV
   exact h
 
 namespace ItArgs
-variable {S : StreamingHash} {Wt : Nat} {s : State} {key u n tt sc : BitVec 32}
-  (h : ItArgs S Wt s key u n tt sc)
+variable {S : StreamingHash} {Wt : Nat} {s : State} {key u n tt sc : BitVec 32} {b : Reg}
+  (h : ItArgs S Wt s key u n tt sc b)
 include h
 
-theorem fit : 4 * it5.length + 4 ≤ (s.gpr .esp).toNat := by have := h.sp; simp only [List.length_cons, List.length_nil]; omega_arith
+theorem fit : 4 * (it5 b).length + 4 ≤ (s.gpr .esp).toNat := by have := h.sp; simp only [List.length_cons, List.length_nil]; omega_arith
 
-omit h in
-theorem nesp : Reg.esp ∉ it5 := by decide
+theorem nesp : Reg.esp ∉ it5 b := by simp [Ne.symm h.nb]
 
-theorem a0 : arg (pushed it5 s).callEntry 0 = key := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.esi
-theorem a1 : arg (pushed it5 s).callEntry 1 = u := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.eax
-theorem a2 : arg (pushed it5 s).callEntry 2 = n := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.ecx
-theorem a3 : arg (pushed it5 s).callEntry 3 = tt := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.edx
-theorem a4 : arg (pushed it5 s).callEntry 4 = sc := by rw [callEntry_arg h.fit nesp (by simp)]; simpa using h.ebp
+theorem a0 : arg (pushed (it5 b) s).callEntry 0 = key := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.esi
+theorem a1 : arg (pushed (it5 b) s).callEntry 1 = u := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.eax
+theorem a2 : arg (pushed (it5 b) s).callEntry 2 = n := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.ecx
+theorem a3 : arg (pushed (it5 b) s).callEntry 3 = tt := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.edx
+theorem a4 : arg (pushed (it5 b) s).callEntry 4 = sc := by rw [callEntry_arg h.fit h.nesp (by simp)]; simpa using h.ebp
 
 theorem pre : (Proof.Pbkdf2.iterateContract S Wt X86.abi 48).pre
-    ((pushed it5 s).callEntry.withRegions (ItArgs.rd S key u) (ItArgs.wr S Wt (s.gpr .esp) tt sc)) :=
+    ((pushed (it5 b) s).callEntry.withRegions (ItArgs.rd S key u) (ItArgs.wr S Wt (s.gpr .esp) tt sc)) :=
   h.pre_of (by rw [State.withRegions_gpr, callEntry_esp']; rfl) (by rw [arg_withRegions, h.a0])
     (by rw [arg_withRegions, h.a1]) (by rw [arg_withRegions, h.a3]) (by rw [arg_withRegions, h.a4])
     (by rw [argAddr_withRegions, callEntry_argAddr0]; rfl) rfl rfl
 
-theorem callPre : CallPre (Proof.Pbkdf2.iterateContract S Wt X86.abi 48) it5 (ItArgs.rd S key u)
+theorem callPre : CallPre (Proof.Pbkdf2.iterateContract S Wt X86.abi 48) (it5 b) (ItArgs.rd S key u)
     (ItArgs.wr S Wt (s.gpr .esp) tt sc) s := by
   refine ⟨h.pre, ?_, ?_⟩
   · intro a n ⟨q, hq, hc⟩
@@ -689,19 +690,19 @@ theorem callPre : CallPre (Proof.Pbkdf2.iterateContract S Wt X86.abi 48) it5 (It
 
 end ItArgs
 
-theorem it_frame {S : StreamingHash} {Wt : Nat} {nm : String} {c : Prog isa} (hR : ReprOK S)
+theorem it_frame {S : StreamingHash} {Wt : Nat} {nm : String} {c : Prog isa} {b : Reg} (hR : ReprOK S)
     (hSn : 2 * S.stateBytes ≤ 2 ^ 32) (hDn : S.digestBytes ≤ 2 ^ 32)
     (hv : Sound c (Proof.Pbkdf2.iterateContract S Wt X86.abi 48)) (hsp : NoSp c) (hsu : stackUse c ≤ 48)
-    {s : State} {key u n tt sc : BitVec 32} (h : ItArgs S Wt s key u n tt sc) {Q : State → Prop}
+    {s : State} {key u n tt sc : BitVec 32} (h : ItArgs S Wt s key u n tt sc b) {Q : State → Prop}
     (hQ : ∀ s', After s [⟨tt.setWidth 64, S.digestBytes⟩, ⟨sc.setWidth 64, Wt * 8⟩] s' →
       (∀ k0, k0.length = S.H.blockSize → S.Repr s.mem (key.setWidth 64) (xorPad k0 ipad) →
         S.Repr s.mem (key.setWidth 64 + BitVec.ofNat 64 S.stateBytes) (xorPad k0 opad) →
         bytesAt s'.mem (tt.setWidth 64) S.digestBytes =
           Spec.Pbkdf2.iterate (hmacBlockKey S.H k0) n.toNat (bytesAt s.mem (u.setWidth 64) S.digestBytes)
             (bytesAt s.mem (tt.setWidth 64) S.digestBytes)) → Q s') :
-    WP isa (.frame (.push it5) (.call nm c) (.pop .eax it5.length)) s Q := by
+    WP isa (.frame (.push (it5 b)) (.call nm c) (.pop .eax (it5 b).length)) s Q := by
   have e := h.sp
-  refine WP.callWith hv.ok hsp (by simp) ItArgs.nesp (by simp only [List.length_cons, List.length_nil]; omega_arith)
+  refine WP.callWith hv.ok hsp (by simp) h.nesp (by simp only [List.length_cons, List.length_nil]; omega_arith)
     h.callPre fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
   have f'' : Frame ([⟨tt.setWidth 64, S.digestBytes⟩, ⟨sc.setWidth 64, Wt * 8⟩] ++ [below (s.gpr .esp) 76])
       s.mem s'.mem := by
@@ -712,24 +713,24 @@ theorem it_frame {S : StreamingHash} {Wt : Nat} {nm : String} {c : Prog isa} (hR
     · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
     · exact ⟨_, by simp, args_sub e (n := 5) (by decide)⟩
     · exact ⟨_, by simp, below_sub (by simp only [List.length_cons, List.length_nil]; omega_arith) e⟩
-  have post' := it_post (t := (pushed it5 s).callEntry.withRegions (ItArgs.rd S key u)
+  have post' := it_post (t := (pushed (it5 b) s).callEntry.withRegions (ItArgs.rd S key u)
     (ItArgs.wr S Wt (s.gpr .esp) tt sc)) (by rw [arg_withRegions, h.a0]) (by rw [arg_withRegions, h.a1])
     (by rw [arg_withRegions, h.a2]) (by rw [arg_withRegions, h.a3]) post
-  rw [State.withRegions_mem, ← back_bytes (by decide) e m₂ h.b_t (by have := h.nt; omega_arith),
-    entry_bytes ItArgs.nesp (by decide) e h.b_u (by omega_arith),
-    entry_bytes ItArgs.nesp (by decide) e h.b_t (by omega_arith)] at post'
+  rw [State.withRegions_mem, ← back_bytes (by simp) e m₂ h.b_t (by have := h.nt; omega_arith),
+    entry_bytes h.nesp (by simp) e h.b_u (by omega_arith),
+    entry_bytes h.nesp (by simp) e h.b_t (by omega_arith)] at post'
   refine hQ s' ⟨rd', wr', cs', f''⟩ fun k0 hk hi ho => post' k0 hk ?_ ?_
-  · exact entry_repr hR (by omega_arith) ItArgs.nesp (by decide) e
+  · exact entry_repr hR (by omega_arith) h.nesp (by simp) e
       (h.b_k.sub_right (Region.sub_prefix (by omega_arith))) hi
-  · exact entry_repr hR (by omega_arith) ItArgs.nesp (by decide) e
+  · exact entry_repr hR (by omega_arith) h.nesp (by simp) e
       (h.b_k.sub_right (Offset.sub_base _ (by omega_arith))) ho
 
-theorem it_rel {S : StreamingHash} {Wt : Nat} {nm : String} {c : Prog isa}
+theorem it_rel {S : StreamingHash} {Wt : Nat} {nm : String} {c : Prog isa} {b : Reg}
     (hv : Sound c (Proof.Pbkdf2.iterateContract S Wt X86.abi 48)) {P : State → State → Prop}
     {sp key u n tt sc : BitVec 32}
-    (h : ∀ s s', P s s' → ItArgs S Wt s key u n tt sc ∧ ItArgs S Wt s' key u n tt sc ∧
+    (h : ∀ s s', P s s' → ItArgs S Wt s key u n tt sc b ∧ ItArgs S Wt s' key u n tt sc b ∧
       s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
-    RelCT isa P (.frame (.push it5) (.call nm c) (.pop .eax it5.length)) fun _ _ => True := by
+    RelCT isa P (.frame (.push (it5 b)) (.call nm c) (.pop .eax (it5 b).length)) fun _ _ => True := by
   refine RelCT.callWith hv.ok hv.ct (ItArgs.rd S key u) (ItArgs.wr S Wt sp tt sc) fun s s' hp => ?_
   obtain ⟨a, a', e, e'⟩ := h s s' hp
   have c := a.callPre

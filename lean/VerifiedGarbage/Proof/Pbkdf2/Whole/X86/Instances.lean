@@ -55,6 +55,7 @@ theorem md5_checks : Checks md5F := by
     b4 := ⟨?_, ?_⟩
     b6 := ⟨?_, ?_⟩
     b7 := ⟨?_, ?_⟩
+    ld := ⟨?_, ?_⟩
     tail := ⟨?_, ?_⟩
     restore := ⟨?_, ?_⟩ }
   taint_decide_all
@@ -112,6 +113,7 @@ theorem sha384_checks : Checks sha384F := by
     b4 := ⟨?_, ?_⟩
     b6 := ⟨?_, ?_⟩
     b7 := ⟨?_, ?_⟩
+    ld := ⟨?_, ?_⟩
     tail := ⟨?_, ?_⟩
     restore := ⟨?_, ?_⟩ }
   taint_decide_all
@@ -169,6 +171,7 @@ theorem sha512_checks : Checks sha512F := by
     b4 := ⟨?_, ?_⟩
     b6 := ⟨?_, ?_⟩
     b7 := ⟨?_, ?_⟩
+    ld := ⟨?_, ?_⟩
     tail := ⟨?_, ?_⟩
     restore := ⟨?_, ?_⟩ }
   taint_decide_all
@@ -226,6 +229,7 @@ theorem sha512_224_checks : Checks sha512_224F := by
     b4 := ⟨?_, ?_⟩
     b6 := ⟨?_, ?_⟩
     b7 := ⟨?_, ?_⟩
+    ld := ⟨?_, ?_⟩
     tail := ⟨?_, ?_⟩
     restore := ⟨?_, ?_⟩ }
   taint_decide_all
@@ -283,6 +287,7 @@ theorem sha512_256_checks : Checks sha512_256F := by
     b4 := ⟨?_, ?_⟩
     b6 := ⟨?_, ?_⟩
     b7 := ⟨?_, ?_⟩
+    ld := ⟨?_, ?_⟩
     tail := ⟨?_, ?_⟩
     restore := ⟨?_, ?_⟩ }
   taint_decide_all
