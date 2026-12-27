@@ -284,7 +284,7 @@ theorem init_control {g : Geometry} {s : State} (S : ReadControl g 0 s) :
     WP isa (.block init) s (ReadControl g 0) := by
   unfold init
   refine wp_movS rfl fun a A _ => wp_movS rfl fun b B _ => wp_movS rfl fun t T _ => WP.block_nil ?_
-  have K : Keeps [.ebx, .esi, .ebp] s t := ((A.keeps.mono (by decide)).widen B.keeps).widen T.keeps
+  have K : Keeps [.ebx, .esi, .ecx] s t := ((A.keeps.mono (by decide)).widen B.keeps).widen T.keeps
   exact ⟨S.stack.keep K (by decide),
     fun i index => by rw [K.2.1, K.2.2]; exact S.candidateRead i index,
     by rw [T.mem, B.mem, A.mem]; exact S.ending,

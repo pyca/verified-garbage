@@ -14,14 +14,16 @@ be lost when `h + acc` overflows a word.
 namespace VG.Impl.RsaKeyGen.X86.Trial
 open VG VG.X86
 
-/-- `EBP := (X + q s) / 2^32`, where `X = EAX + EBP` and
+/-- `ECX := (X + q s) / 2^32`, where `X = EAX + ECX` and
 `q = X (-s⁻¹) mod 2^32`. The prime is in EBX and its negative inverse in
-ESI. ECX holds X's low word; EBP temporarily holds its carry. No memory or
+ESI. Since `q s + X mod 2^32` is a multiple of `2^32`, its low word carries
+exactly when `X mod 2^32` is nonzero, so ECX holds `1 + carry(X) - [X mod
+2^32 = 0]` across the products and is added to the high word. No memory or
 control flow depends on the candidate word. -/
 def redc32 : List Instr :=
-  [.alu .add .eax (.reg .ebp), .mov .ebp (.imm 0), .alu .adc .ebp (.imm 0),
-    .mov .ecx (.reg .eax), .mul .esi, .mul .ebx,
-    .alu .add .eax (.reg .ecx), .alu .adc .edx (.reg .ebp), .mov .ebp (.reg .edx)]
+  [.alu .add .eax (.reg .ecx), .mov .ecx (.imm 0), .alu .adc .ecx (.imm 1),
+    .alu .cmp .eax (.imm 1), .alu .sbb .ecx (.imm 0), .mul .esi, .mul .ebx,
+    .alu .add .edx (.reg .ecx), .mov .ecx (.reg .edx)]
 
 /-- Consume one whole candidate word, advance its public pointer, and compare
 it with the public end pointer held in a stack slot. -/
@@ -35,8 +37,8 @@ def words (endOffset : Nat) : Prog isa := .loop (.block (wordStep endOffset)) .n
 /-- Convert the two possible zero residues into a bit. The accumulator is
 below twice the positive divisor, so the two tests are mutually exclusive. -/
 def finish : List Instr :=
-  [.mov .eax (.imm 0), .mov .edx (.reg .ebp), .alu .sub .edx (.imm 1),
-    .alu .adc .eax (.imm 0), .alu .sub .ebp (.reg .ebx), .alu .sub .ebp (.imm 1),
+  [.mov .eax (.imm 0), .mov .edx (.reg .ecx), .alu .sub .edx (.imm 1),
+    .alu .adc .eax (.imm 0), .alu .sub .ecx (.reg .ebx), .alu .sub .ecx (.imm 1),
     .alu .adc .eax (.imm 0)]
 
 /-- The complete fixed-width test for one public small-prime divisor. -/

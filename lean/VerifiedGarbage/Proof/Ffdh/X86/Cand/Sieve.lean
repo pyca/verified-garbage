@@ -177,7 +177,7 @@ theorem divides_ok (h : In Ex base bytes len args s) {j : Nat} (hj : j ≤ 27) {
     refine wp_storeS eaA ⟨_, by rw [U₁.wr, allocFrame_wr]; exact List.mem_cons_self .., by
       rw [spu]; exact inFrame⟩ fun a₂ M₂ => ?_
     refine wp_movi fun a₃ U₃ => wp_movi fun a₄ U₄ => wp_movi fun a₅ U₅ => WP.block_nil ?_
-    obtain K₅ : Keeps [.ebx, .esi, .ebp, .edi] (allocFrame 20 u) a₅ :=
+    obtain K₅ : Keeps [.ebx, .esi, .ecx, .edi] (allocFrame 20 u) a₅ :=
       (U₁.keeps.mono (by decide)).trans ((M₂.keeps _).trans ((U₃.keeps.mono (by decide)).trans
         ((U₄.keeps.mono (by decide)).trans (U₅.keeps.mono (by decide)))))
     obtain m₅ : a₅.mem = s.mem.writeW A (P + BitVec.ofNat 32 (bc len .wide)) := by

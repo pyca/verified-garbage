@@ -87,9 +87,9 @@ theorem loadPrime_trace {g : Geometry} (v : g.Valid) {c d i q : Nat} (index : i 
   have raw : RelCT isa (fun s t => StateAt g c i q s ∧ StateAt g d i q t)
       (.block (loadPrime stackSlots)) (VG.X86.Taint.Agree (τr [.esp])) := by
     change RelCT isa _ (.block ([.mov .edx (.mem (slot 8))] ++ [.mov .ebx (.mem ⟨.edx, 0⟩),
-      .mov .esi (.mem ⟨.edx, 4⟩), .mov .edi (.mem (slot 0)), .mov .ebp (.imm 0)])) _
+      .mov .esi (.mem ⟨.edx, 4⟩), .mov .edi (.mem (slot 0)), .mov .ecx (.imm 0)])) _
     exact RelCT.block_append (RelCT.seq cursorLoad_trace
-      (checkedProgramChange (hint := .block []) (τ' := τr [.esp, .edx, .ebp]) rfl rfl))
+      (checkedProgramChange (hint := .block []) (τ' := τr [.esp, .edx, .ecx]) rfl rfl))
   intro s t tr ur u z ⟨S, T⟩ E G
   have trace := (raw _ _ _ _ _ _ ⟨S, T⟩ E G).1
   obtain ⟨U, Pu⟩ := wp_result (S.load v index) E

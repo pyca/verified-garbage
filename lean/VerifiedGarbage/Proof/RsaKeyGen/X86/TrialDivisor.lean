@@ -26,10 +26,10 @@ open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Bignum.X86
 open VG.Impl.RsaKeyGen.X86.Trial
 
 def Prefix (s0 : State) (p : BitVec 32) (i : Nat) (s : State) : Prop :=
-  s.mem = s0.mem ∧ Keeps [.eax, .edx, .ecx, .ebp, .edi] s0 s ∧
+  s.mem = s0.mem ∧ Keeps [.eax, .edx, .ecx, .edi] s0 s ∧
     s.gpr .edi = p + BitVec.ofNat 32 (4 * i) ∧
-    (s.gpr .ebp).toNat < 2 * (s0.gpr .ebx).toNat ∧
-    (s.gpr .ebp).toNat * 2 ^ (32 * i) % (s0.gpr .ebx).toNat =
+    (s.gpr .ecx).toNat < 2 * (s0.gpr .ebx).toNat ∧
+    (s.gpr .ecx).toNat * 2 ^ (32 * i) % (s0.gpr .ebx).toNat =
       val32 s0.mem (byteAddr p) 0 i % (s0.gpr .ebx).toNat
 
 theorem words_ok (s : State) (p : BitVec 32) (n endOffset : Nat)
@@ -37,13 +37,13 @@ theorem words_ok (s : State) (p : BitVec 32) (n endOffset : Nat)
     (candidateRead : ∀ i < n, InRegions (s.rd ++ s.wr) (off (byteAddr p) (4 * i)) 4)
     (endRead : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) endOffset) 4)
     (endValue : s.mem.readW (addr (s.gpr .esp) endOffset) 32 = p + BitVec.ofNat 32 (4 * n))
-    (ptr : s.gpr .edi = p) (zero : s.gpr .ebp = 0)
+    (ptr : s.gpr .edi = p) (zero : s.gpr .ecx = 0)
     (primeLow : 3 ≤ (s.gpr .ebx).toNat) (primeHigh : (s.gpr .ebx).toNat ≤ 65537)
     (inverse : ((s.gpr .ebx).toNat * (s.gpr .esi).toNat + 1) % 2 ^ 32 = 0) :
     WP isa (words endOffset) s fun t => t.mem = s.mem ∧
-      Keeps [.eax, .edx, .ecx, .ebp, .edi] s t ∧
-      (t.gpr .ebp).toNat < 2 * (s.gpr .ebx).toNat ∧
-      (t.gpr .ebp).toNat * 2 ^ (32 * n) % (s.gpr .ebx).toNat =
+      Keeps [.eax, .edx, .ecx, .edi] s t ∧
+      (t.gpr .ecx).toNat < 2 * (s.gpr .ebx).toNat ∧
+      (t.gpr .ecx).toNat * 2 ^ (32 * n) % (s.gpr .ebx).toNat =
         val32 s.mem (byteAddr p) 0 n % (s.gpr .ebx).toNat := by
   have initial : Prefix s p 0 s := by
     refine ⟨rfl, Keeps.refl _ _, ?_, ?_, ?_⟩
@@ -151,17 +151,17 @@ open VG VG.X86 VG.X86.Wp VG.Proof.Mont.X86 VG.Impl.RsaKeyGen.X86.Trial
 
 theorem finish_ok {s : State} (positive : 0 < (s.gpr .ebx).toNat) :
     WP isa (.block finish) s fun t =>
-      t.gpr .eax = BitVec.ofNat 32 (decide ((s.gpr .ebp).toNat = 0 ∨ (s.gpr .ebp).toNat = (s.gpr .ebx).toNat)).toNat ∧
-      t.mem = s.mem ∧ Keeps [.eax, .edx, .ebp] s t := by
+      t.gpr .eax = BitVec.ofNat 32 (decide ((s.gpr .ecx).toNat = 0 ∨ (s.gpr .ecx).toNat = (s.gpr .ebx).toNat)).toNat ∧
+      t.mem = s.mem ∧ Keeps [.eax, .edx, .ecx] s t := by
   unfold finish
   refine wp_movS rfl fun a A _ => wp_movS rfl fun b B _ => wp_subS rfl fun c C cf => ?_
   refine wp_adcS rfl cf fun d D _ => wp_subS rfl fun e E _ => wp_subS rfl fun f F cfF => ?_
   refine wp_adcS rfl cfF fun t T _ => WP.block_nil ⟨?_, ?_, ?_⟩
   · rw [T.gpr, F.other .eax (by decide), E.other .eax (by decide), D.gpr,
       C.other .eax (by decide), B.other .eax (by decide), A.gpr,
-      B.gpr, A.other .ebp (by decide),
-      E.gpr, D.other .ebp (by decide), C.other .ebp (by decide), B.other .ebp (by decide),
-      A.other .ebp (by decide), D.other .ebx (by decide), C.other .ebx (by decide),
+      B.gpr, A.other .ecx (by decide),
+      E.gpr, D.other .ecx (by decide), C.other .ecx (by decide), B.other .ecx (by decide),
+      A.other .ecx (by decide), D.other .ebx (by decide), C.other .ebx (by decide),
       B.other .ebx (by decide), A.other .ebx (by decide)]
     exact finish_bits _ _ positive
   · rw [T.mem, F.mem, E.mem, D.mem, C.mem, B.mem, A.mem]
@@ -182,19 +182,19 @@ theorem divisor_ok (s : State) (p : BitVec 32) (w endOffset : Nat)
     (candidateRead : ∀ i < 2 * w, InRegions (s.rd ++ s.wr) (off (byteAddr p) (4 * i)) 4)
     (endRead : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) endOffset) 4)
     (endValue : s.mem.readW (addr (s.gpr .esp) endOffset) 32 = p + BitVec.ofNat 32 (4 * (2 * w)))
-    (ptr : s.gpr .edi = p) (zero : s.gpr .ebp = 0)
+    (ptr : s.gpr .edi = p) (zero : s.gpr .ecx = 0)
     (primeLow : 3 ≤ (s.gpr .ebx).toNat) (primeHigh : (s.gpr .ebx).toNat ≤ 65537)
     (odd : (s.gpr .ebx).toNat % 2 = 1)
     (inverse : ((s.gpr .ebx).toNat * (s.gpr .esi).toNat + 1) % 2 ^ 32 = 0) :
     WP isa (divisor endOffset) s fun t =>
       t.gpr .eax = BitVec.ofNat 32 (decide (val32 s.mem (byteAddr p) 0 (2 * w) % (s.gpr .ebx).toNat = 0)).toNat ∧
-      t.mem = s.mem ∧ Keeps [.eax, .edx, .ecx, .ebp, .edi] s t := by
+      t.mem = s.mem ∧ Keeps [.eax, .edx, .ecx, .edi] s t := by
   unfold divisor
   refine WP.seq (WP.mono (words_ok s p (2 * w) endOffset (by omega_using [positive]) lengthBound fit
     candidateRead endRead endValue ptr zero primeLow primeHigh inverse) fun a ⟨mem, K, bound, value⟩ => ?_)
   have prime : a.gpr .ebx = s.gpr .ebx := K.1 .ebx (by decide)
   have div : val32 s.mem (byteAddr p) 0 (2 * w) % (s.gpr .ebx).toNat = 0 ↔
-      (a.gpr .ebp).toNat = 0 ∨ (a.gpr .ebp).toNat = (s.gpr .ebx).toNat := by
+      (a.gpr .ecx).toNat = 0 ∨ (a.gpr .ecx).toNat = (s.gpr .ebx).toNat := by
     apply VG.Proof.RsaKeyGen.trial_div odd bound
     rw [show 64 * w = 32 * (2 * w) by omega_using []]
     exact value

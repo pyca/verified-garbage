@@ -149,7 +149,7 @@ def divides (x : Loc) (prime inv : Nat) : Prog isa :=
   .seq (.frame (.alloc 20)
     (.seq (.block [.mov .edi (.reg .eax), .store (RsaKeyGen.X86.Sieve.slot 4) .ecx,
       .mov .ebx (.imm (BitVec.ofNat 32 prime)),
-      .mov .esi (.imm (BitVec.ofNat 32 inv)), .mov .ebp (.imm 0)])
+      .mov .esi (.imm (BitVec.ofNat 32 inv)), .mov .ecx (.imm 0)])
       (RsaKeyGen.X86.Trial.divisor 4)) (.free 20))
     (.block restoreEdi)
 

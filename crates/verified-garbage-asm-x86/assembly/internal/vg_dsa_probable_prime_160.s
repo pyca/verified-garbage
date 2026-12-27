@@ -77,27 +77,27 @@ vg_dsa_probable_prime_160:
 	mov ebx, DWORD PTR [edx]
 	mov esi, DWORD PTR [edx+4]
 	mov edi, DWORD PTR [esp]
-	mov ebp, 0
+	mov ecx, 0
 23:
 	mov eax, DWORD PTR [edi]
-	add eax, ebp
-	mov ebp, 0
-	adc ebp, 0
-	mov ecx, eax
+	add eax, ecx
+	mov ecx, 0
+	adc ecx, 1
+	cmp eax, 1
+	sbb ecx, 0
 	mul esi
 	mul ebx
-	add eax, ecx
-	adc edx, ebp
-	mov ebp, edx
+	add edx, ecx
+	mov ecx, edx
 	add edi, 4
 	cmp edi, DWORD PTR [esp+4]
 	jne 23b
 	mov eax, 0
-	mov edx, ebp
+	mov edx, ecx
 	sub edx, 1
 	adc eax, 0
-	sub ebp, ebx
-	sub ebp, 1
+	sub ecx, ebx
+	sub ecx, 1
 	adc eax, 0
 	mov DWORD PTR [esp+16], eax
 	mov ecx, eax

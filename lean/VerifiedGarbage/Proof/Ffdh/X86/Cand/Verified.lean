@@ -1015,7 +1015,7 @@ theorem restoreEdi_trace {Q : State → State → Prop} (hq : ∀ x y, Q x y →
 /-- The frame's words for a division: the number's end at `esp + 4`, the prime and its inverse. -/
 abbrev divSetup (prime inv : Nat) : List Instr :=
   [.mov .edi (.reg .eax), .store (VG.Impl.RsaKeyGen.X86.Sieve.slot 4) .ecx, .mov .ebx (.imm (BitVec.ofNat 32 prime)),
-    .mov .esi (.imm (BitVec.ofNat 32 inv)), .mov .ebp (.imm 0)]
+    .mov .esi (.imm (BitVec.ofNat 32 inv)), .mov .ecx (.imm 0)]
 
 /-- The number's address. -/
 abbrev slotPtr (base : Addr) (len j : Nat) : BitVec 32 := BitVec.ofNat 32 (base.toNat + lo len (.slot .wide j))
@@ -1068,10 +1068,10 @@ theorem divSetup_ok {j : Nat} (hj : j ≤ 27) {prime inv : Nat} {u : State} (B :
     omega_arith
   refine wp_mov fun a₁ U₁ => ?_
   refine (WP.block_append_iff (M := isa) (l₁ := [Instr.store (VG.Impl.RsaKeyGen.X86.Sieve.slot 4) .ecx])
-    (l₂ := [.mov .ebx (.imm (BitVec.ofNat 32 prime)), .mov .esi (.imm (BitVec.ofNat 32 inv)), .mov .ebp (.imm 0)])).mpr
+    (l₂ := [.mov .ebx (.imm (BitVec.ofNat 32 prime)), .mov .esi (.imm (BitVec.ofNat 32 inv)), .mov .ecx (.imm 0)])).mpr
     (WP.mono ((SC.keep U₁.keeps (by decide)).store 4 (by decide) .ecx) fun a₂ ⟨M₂, _, K₂, S₂⟩ => ?_)
   refine wp_movi fun a₃ U₃ => wp_movi fun a₄ U₄ => wp_movi fun a₅ U₅ => WP.block_nil ?_
-  have K : Keeps [.ebx, .esi, .ebp] a₂ a₅ :=
+  have K : Keeps [.ebx, .esi, .ecx] a₂ a₅ :=
     ((U₃.keeps.mono (by decide)).trans (U₄.keeps.mono (by decide))).trans (U₅.keeps.mono (by decide))
   have m : a₅.mem = a₂.mem := by rw [U₅.mem, U₄.mem, U₃.mem]
   refine ⟨S₂.keep K (by decide), fun k hk => ?_, ?_, ?_⟩

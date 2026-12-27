@@ -28,7 +28,7 @@ def slot (d : Nat) : MemOp := ⟨.esp, d⟩
 
 def loadPrime (l : Slots) : List Instr :=
   [.mov .edx (.mem (slot l.cursor)), .mov .ebx (.mem ⟨.edx, 0⟩), .mov .esi (.mem ⟨.edx, 4⟩),
-    .mov .edi (.mem (slot l.candidate)), .mov .ebp (.imm 0)]
+    .mov .edi (.mem (slot l.candidate)), .mov .ecx (.imm 0)]
 
 def saveHit (l : Slots) : List Instr :=
   [.store (slot l.hit) .eax, .mov .ecx (.reg .eax), .alu .sub .ecx (.imm 1)]

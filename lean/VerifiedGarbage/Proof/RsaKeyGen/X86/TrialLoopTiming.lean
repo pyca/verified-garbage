@@ -29,16 +29,16 @@ theorem wordStep_control (s : State) (endOffset : Nat) (endPtr : BitVec 32)
     (endRead : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) endOffset) 4)
     (endValue : s.mem.readW (addr (s.gpr .esp) endOffset) 32 = endPtr) :
     WP isa (.block (wordStep endOffset)) s fun t => t.mem = s.mem ∧
-      Keeps [.eax, .edx, .ecx, .ebp, .edi] s t ∧ t.gpr .edi = s.gpr .edi + 4 ∧
+      Keeps [.eax, .edx, .ecx, .edi] s t ∧ t.gpr .edi = s.gpr .edi + 4 ∧
       t.zf = some (s.gpr .edi + 4 - endPtr == 0) := by
   unfold wordStep
   rw [WP.block_append_iff, WP.block_append_iff]
   refine wp_movS (readSrc_mem rfl candidateRead) fun a A _ => WP.block_nil ?_
   refine WP.mono (redc32_code a) fun b ⟨M, K, _⟩ => ?_
-  have Kb : Keeps [.eax, .edx, .ecx, .ebp] s b := (A.keeps.mono (by decide)).trans K
+  have Kb : Keeps [.eax, .edx, .ecx] s b := (A.keeps.mono (by decide)).trans K
   have Mb : b.mem = s.mem := M.trans A.mem
   refine wp_addS rfl fun c C _ => ?_
-  have Kc : Keeps [.eax, .edx, .ecx, .ebp, .edi] s c := (Kb.mono (by decide)).trans (C.keeps.mono (by decide))
+  have Kc : Keeps [.eax, .edx, .ecx, .edi] s c := (Kb.mono (by decide)).trans (C.keeps.mono (by decide))
   have Mc : c.mem = s.mem := C.mem.trans Mb
   have read : readSrc c (.mem ⟨.esp, endOffset⟩) = some endPtr := by
     have ptr := Kc.1 .esp (by decide)
@@ -49,7 +49,7 @@ theorem wordStep_control (s : State) (endOffset : Nat) (endPtr : BitVec 32)
     rw [Mc, ptr, endValue] at raw
     exact raw
   refine wp_cmpS read fun t T Z => WP.block_nil ?_
-  have Kt : Keeps [.eax, .edx, .ecx, .ebp, .edi] s t := Kc.trans (T.keeps _)
+  have Kt : Keeps [.eax, .edx, .ecx, .edi] s t := Kc.trans (T.keeps _)
   have ptr : c.gpr .edi = s.gpr .edi + 4 := by rw [C.gpr, Kb.1 .edi (by decide)]
   refine ⟨T.mem.trans Mc, Kt, (congrFun T.gpr .edi).trans ptr, ?_⟩
   rw [ptr] at Z

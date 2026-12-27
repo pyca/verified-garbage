@@ -28,65 +28,62 @@ open VG VG.X86 VG.X86.Wp VG.Proof.Mont.X86
 open VG.Impl.RsaKeyGen.X86.Trial
 
 theorem redc32_code (s : State) :
-    WP isa (.block redc32) s fun t => t.mem = s.mem ∧ Keeps [.eax, .edx, .ecx, .ebp] s t ∧
-      t.gpr .ebp = quotient (s.gpr .eax) (s.gpr .ebp) (s.gpr .ebx) (s.gpr .esi) := by
+    WP isa (.block redc32) s fun t => t.mem = s.mem ∧ Keeps [.eax, .edx, .ecx] s t ∧
+      t.gpr .ecx = quotientZ (s.gpr .eax) (s.gpr .ecx) (s.gpr .ebx) (s.gpr .esi) := by
   unfold redc32
   refine wp_addS rfl fun a A cfA => ?_
   refine wp_movS rfl fun b B cfB => ?_
   refine wp_adcS rfl (cfB.trans cfA) fun c C _ => ?_
-  have carryX : c.gpr .ebp = carryWord (carry (s.gpr .eax) (s.gpr .ebp)) := by
-    rw [C.gpr, B.gpr]
-    rw [show (0 : BitVec 32) + 0 = 0#32 from rfl, BitVec.zero_add]
-    rfl
-  refine wp_movS rfl fun d D _ => ?_
-  have loD : d.gpr .ecx = s.gpr .eax + s.gpr .ebp := by
-    rw [D.gpr, C.other .eax (by decide), B.other .eax (by decide), A.gpr]
-  refine wp_mul fun e E => ?_
-  have qE : e.gpr .eax = BitVec.ofNat 32
-      ((s.gpr .eax + s.gpr .ebp).toNat * (s.gpr .esi).toNat) := by
-    rw [E.eax, D.other .eax (by decide), C.other .eax (by decide), B.other .eax (by decide), A.gpr,
-      D.other .esi (by decide), C.other .esi (by decide), B.other .esi (by decide), A.other .esi (by decide)]
+  refine wp_cmpi fun d D cfD _ => ?_
+  refine wp_sbbS rfl cfD fun e E _ => ?_
   refine wp_mul fun f F => ?_
-  have primeE : e.gpr .ebx = s.gpr .ebx := by
-    rw [E.other .ebx (by decide) (by decide), D.other .ebx (by decide), C.other .ebx (by decide),
-      B.other .ebx (by decide), A.other .ebx (by decide)]
-  have loF : f.gpr .ecx = s.gpr .eax + s.gpr .ebp := by
-    rw [F.other .ecx (by decide) (by decide), E.other .ecx (by decide) (by decide), loD]
-  have carryF : f.gpr .ebp = carryWord (carry (s.gpr .eax) (s.gpr .ebp)) := by
-    rw [F.other .ebp (by decide) (by decide), E.other .ebp (by decide) (by decide), D.other .ebp (by decide), carryX]
-  refine wp_addS rfl fun g G cfG => ?_
-  refine wp_adcS rfl cfG fun u U _ => ?_
+  refine wp_mul fun g G => ?_
+  refine wp_addS rfl fun u U _ => ?_
   refine wp_movS rfl fun t T _ => WP.block_nil ?_
-  have K : Keeps [.eax, .edx, .ecx, .ebp] s t := (A.keeps.mono (by decide)).trans
+  have loE : e.gpr .eax = s.gpr .eax + s.gpr .ecx := by
+    rw [E.other .eax (by decide), D.gpr, C.other .eax (by decide), B.other .eax (by decide), A.gpr]
+  have esiE : e.gpr .esi = s.gpr .esi := by
+    rw [E.other .esi (by decide), D.gpr, C.other .esi (by decide), B.other .esi (by decide),
+      A.other .esi (by decide)]
+  have primeF : f.gpr .ebx = s.gpr .ebx := by
+    rw [F.other .ebx (by decide) (by decide), E.other .ebx (by decide), D.gpr, C.other .ebx (by decide),
+      B.other .ebx (by decide), A.other .ebx (by decide)]
+  have lowC : c.gpr .eax = s.gpr .eax + s.gpr .ecx := by
+    rw [C.other .eax (by decide), B.other .eax (by decide), A.gpr]
+  have countE : e.gpr .ecx = 0 + 1 + carryWord (carry (s.gpr .eax) (s.gpr .ecx)) - 0 -
+      carryWord (decide ((s.gpr .eax + s.gpr .ecx).toNat < (1 : BitVec 32).toNat)) := by
+    rw [E.gpr, D.gpr, C.gpr, B.gpr, lowC]
+    rfl
+  have K : Keeps [.eax, .edx, .ecx] s t := (A.keeps.mono (by decide)).trans
     ((B.keeps.mono (by decide)).trans ((C.keeps.mono (by decide)).trans
-      ((D.keeps.mono (by decide)).trans ((E.keeps.mono (by decide)).trans
+      ((D.keeps _).trans ((E.keeps.mono (by decide)).trans
         ((F.keeps.mono (by decide)).trans ((G.keeps.mono (by decide)).trans
           ((U.keeps.mono (by decide)).trans (T.keeps.mono (by decide)))))))))
   have M : t.mem = s.mem := T.mem.trans (U.mem.trans (G.mem.trans (F.mem.trans (E.mem.trans (D.mem.trans (C.mem.trans (B.mem.trans (A.mem))))))))
   refine ⟨M, K, ?_⟩
-  rw [T.gpr, U.gpr, G.other .edx (by decide), F.edx, qE, primeE,
-    G.other .ebp (by decide), carryF, F.eax, qE, primeE, loF]
+  rw [T.gpr, U.gpr, G.edx, F.eax, loE, esiE, primeF, U.other .ecx (by decide) |>.symm.trans (U.other .ecx (by decide)),
+    G.other .ecx (by decide) (by decide), F.other .ecx (by decide) (by decide), countE]
   rfl
 
 /-- The machine remainder stays below twice the trial prime and carries the
 same modular invariant as the x86-64 sieve. -/
 theorem redc32_ok (s : State)
     (primeLow : 3 ≤ (s.gpr .ebx).toNat) (primeHigh : (s.gpr .ebx).toNat ≤ 65537)
-    (accBound : (s.gpr .ebp).toNat < 2 * (s.gpr .ebx).toNat)
+    (accBound : (s.gpr .ecx).toNat < 2 * (s.gpr .ebx).toNat)
     (inverse : ((s.gpr .ebx).toNat * (s.gpr .esi).toNat + 1) % 2 ^ 32 = 0) :
-    WP isa (.block redc32) s fun t => t.mem = s.mem ∧ Keeps [.eax, .edx, .ecx, .ebp] s t ∧
-      (t.gpr .ebp).toNat < 2 * (s.gpr .ebx).toNat ∧
-      (t.gpr .ebp).toNat * 2 ^ 32 % (s.gpr .ebx).toNat =
-        ((s.gpr .eax).toNat + (s.gpr .ebp).toNat) % (s.gpr .ebx).toNat := by
+    WP isa (.block redc32) s fun t => t.mem = s.mem ∧ Keeps [.eax, .edx, .ecx] s t ∧
+      (t.gpr .ecx).toNat < 2 * (s.gpr .ebx).toNat ∧
+      (t.gpr .ecx).toNat * 2 ^ 32 % (s.gpr .ebx).toNat =
+        ((s.gpr .eax).toNat + (s.gpr .ecx).toNat) % (s.gpr .ebx).toNat := by
   refine WP.mono (redc32_code s) ?_
   rintro t ⟨M, K, value⟩
-  have result := quotient_correct (s.gpr .eax) (s.gpr .ebp) (s.gpr .ebx) (s.gpr .esi)
+  have result := quotient_correct (s.gpr .eax) (s.gpr .ecx) (s.gpr .ebx) (s.gpr .esi)
     primeLow primeHigh accBound inverse
-  have bound : (s.gpr .eax).toNat + (s.gpr .ebp).toNat < (s.gpr .ebx).toNat * 2 ^ 32 := by
+  have bound : (s.gpr .eax).toNat + (s.gpr .ecx).toNat < (s.gpr .ebx).toNat * 2 ^ 32 := by
     have := (s.gpr .eax).isLt
     omega_using [primeLow]
   have math := VG.Proof.RsaKeyGen.redc32_math inverse bound
-  rw [value, result]
+  rw [value, quotientZ_eq _ _ _ _ (by omega_using [primeLow]) inverse, result]
   exact ⟨M, K, math.2⟩
 
 end VG.Proof.RsaKeyGen.X86.Trial
@@ -107,13 +104,13 @@ theorem wordStep_ok (s : State) (endOffset : Nat) (endPtr : BitVec 32)
     (endRead : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) endOffset) 4)
     (endValue : s.mem.readW (addr (s.gpr .esp) endOffset) 32 = endPtr)
     (primeLow : 3 ≤ (s.gpr .ebx).toNat) (primeHigh : (s.gpr .ebx).toNat ≤ 65537)
-    (accBound : (s.gpr .ebp).toNat < 2 * (s.gpr .ebx).toNat)
+    (accBound : (s.gpr .ecx).toNat < 2 * (s.gpr .ebx).toNat)
     (inverse : ((s.gpr .ebx).toNat * (s.gpr .esi).toNat + 1) % 2 ^ 32 = 0) :
     WP isa (.block (wordStep endOffset)) s fun t => t.mem = s.mem ∧
-      Keeps [.eax, .edx, .ecx, .ebp, .edi] s t ∧ t.gpr .edi = s.gpr .edi + 4 ∧
-      (t.gpr .ebp).toNat < 2 * (s.gpr .ebx).toNat ∧
-      (t.gpr .ebp).toNat * 2 ^ 32 % (s.gpr .ebx).toNat =
-        ((s.mem.readW (addr (s.gpr .edi) 0) 32).toNat + (s.gpr .ebp).toNat) % (s.gpr .ebx).toNat ∧
+      Keeps [.eax, .edx, .ecx, .edi] s t ∧ t.gpr .edi = s.gpr .edi + 4 ∧
+      (t.gpr .ecx).toNat < 2 * (s.gpr .ebx).toNat ∧
+      (t.gpr .ecx).toNat * 2 ^ 32 % (s.gpr .ebx).toNat =
+        ((s.mem.readW (addr (s.gpr .edi) 0) 32).toNat + (s.gpr .ecx).toNat) % (s.gpr .ebx).toNat ∧
       t.zf = some (s.gpr .edi + 4 - endPtr == 0) := by
   unfold wordStep
   rw [WP.block_append_iff, WP.block_append_iff]
@@ -121,13 +118,13 @@ theorem wordStep_ok (s : State) (endOffset : Nat) (endPtr : BitVec 32)
   refine WP.mono (redc32_ok a
     (by rw [A.other .ebx (by decide)]; exact primeLow)
     (by rw [A.other .ebx (by decide)]; exact primeHigh)
-    (by rw [A.other .ebp (by decide), A.other .ebx (by decide)]; exact accBound)
+    (by rw [A.other .ecx (by decide), A.other .ebx (by decide)]; exact accBound)
     (by rw [A.other .ebx (by decide), A.other .esi (by decide)]; exact inverse)) ?_
   rintro b ⟨M, K, bound, remainder⟩
-  have Kb : Keeps [.eax, .edx, .ecx, .ebp] s b := (A.keeps.mono (by decide)).trans K
+  have Kb : Keeps [.eax, .edx, .ecx] s b := (A.keeps.mono (by decide)).trans K
   have Mb : b.mem = s.mem := M.trans A.mem
   refine wp_addS rfl fun c C _ => ?_
-  have Kc : Keeps [.eax, .edx, .ecx, .ebp, .edi] s c := (Kb.mono (by decide)).trans (C.keeps.mono (by decide))
+  have Kc : Keeps [.eax, .edx, .ecx, .edi] s c := (Kb.mono (by decide)).trans (C.keeps.mono (by decide))
   have Mc : c.mem = s.mem := C.mem.trans Mb
   have read : readSrc c (.mem ⟨.esp, endOffset⟩) = some endPtr := by
     have ptr := Kc.1 .esp (by decide)
@@ -138,14 +135,14 @@ theorem wordStep_ok (s : State) (endOffset : Nat) (endPtr : BitVec 32)
     rw [Mc, ptr, endValue] at raw
     exact raw
   refine wp_cmpS read fun t T Z => WP.block_nil ?_
-  have Kt : Keeps [.eax, .edx, .ecx, .ebp, .edi] s t := Kc.trans (T.keeps _)
+  have Kt : Keeps [.eax, .edx, .ecx, .edi] s t := Kc.trans (T.keeps _)
   have ptr : c.gpr .edi = s.gpr .edi + 4 := by rw [C.gpr, Kb.1 .edi (by decide)]
   refine ⟨T.mem.trans Mc, Kt, (congrFun T.gpr .edi).trans ptr, ?_, ?_, ?_⟩
-  · rw [congrFun T.gpr .ebp, C.other .ebp (by decide)]
+  · rw [congrFun T.gpr .ecx, C.other .ecx (by decide)]
     rw [A.other .ebx (by decide)] at bound
     exact bound
-  · rw [congrFun T.gpr .ebp, C.other .ebp (by decide)]
-    rw [A.other .ebx (by decide), A.other .ebp (by decide), A.gpr] at remainder
+  · rw [congrFun T.gpr .ecx, C.other .ecx (by decide)]
+    rw [A.other .ebx (by decide), A.other .ecx (by decide), A.gpr] at remainder
     exact remainder
   · rw [ptr] at Z
     exact Z

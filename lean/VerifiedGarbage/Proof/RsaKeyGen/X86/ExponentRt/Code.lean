@@ -946,7 +946,7 @@ theorem code_ok (s : State) (p : BitVec 32) (w endOffset : Nat)
       t.mem = s.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi, .edi] s t := by
   unfold Impl.RsaKeyGen.X86.FermatExponent.code init
   refine WP.seq (wp_movS rfl fun a A _ => wp_movS rfl fun b B _ => wp_movS rfl fun c C _ => WP.block_nil ?_)
-  obtain K : Keeps [.ebx, .esi, .ebp] s c := ((A.keeps.mono (by decide)).widen B.keeps).widen C.keeps
+  obtain K : Keeps [.ebx, .esi, .ecx] s c := ((A.keeps.mono (by decide)).widen B.keeps).widen C.keeps
   obtain M : c.mem = s.mem := C.mem.trans (B.mem.trans A.mem)
   obtain prime : c.gpr .ebx = 65537#32 := by rw [C.other .ebx (by decide), B.other .ebx (by decide), A.gpr]; rfl
   obtain inv : c.gpr .esi = 65535#32 := by rw [C.other .esi (by decide), B.gpr]; rfl

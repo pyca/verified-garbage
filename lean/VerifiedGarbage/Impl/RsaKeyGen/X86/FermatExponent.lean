@@ -13,7 +13,7 @@ divisibility bit, which is inverted to return the coprimality bit.
 namespace VG.Impl.RsaKeyGen.X86.FermatExponent
 open VG VG.X86
 
-def init : List Instr := [.mov .ebx (.imm 65537), .mov .esi (.imm 65535), .mov .ebp (.imm 0)]
+def init : List Instr := [.mov .ebx (.imm 65537), .mov .esi (.imm 65535), .mov .ecx (.imm 0)]
 
 def code (endOffset : Nat) : Prog isa :=
   .seq (.block init) (.seq (Trial.divisor endOffset) (.block [.alu .xor .eax (.imm 1)]))
