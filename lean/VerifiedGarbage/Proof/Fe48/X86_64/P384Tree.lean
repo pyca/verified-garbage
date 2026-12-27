@@ -700,22 +700,22 @@ def PairsV (E₀ : Nat → Nat → Fin m) (s : BS) (p : List Pt) (xa ma xb mb : 
   ∀ j < p.length / 2, Val E₀ s (p.getD (2 * j) ⟨0, 0⟩).x (xa j) ∧ Val E₀ s (p.getD (2 * j) ⟨0, 0⟩).n (ma j) ∧
     Val E₀ s (p.getD (2 * j + 1) ⟨0, 0⟩).x (xb j) ∧ Val E₀ s (p.getD (2 * j + 1) ⟨0, 0⟩).n (mb j)
 
-/-- A level: each pair's chord, whose factor is the product of the other pairs' differences of `x` and `B`;
-the factor `Q` of the level is the product of all of them and `B`. -/
-theorem level_wp {E₀ : Nat → Nat → Fin m} {s : BS} (p : List Pt) (leaves : Bool) (by_ : Option Nat)
+/-- `levelF`: `level_wp`'s results, and the variables of the squares and cubes of the new scale over the old. -/
+theorem levelF_wp {E₀ : Nat → Nat → Fin m} {s : BS} (p : List Pt) (leaves : Bool) (by_ : Option Nat)
     (xa ma xb mb : Nat → Nat → Fin m) (B : Nat → Fin m) (hn : 2 ≤ p.length / 2)
     (hp : PairsV E₀ s p xa ma xb mb) (hby : OVal E₀ s by_ B) :
     let n := p.length / 2
     let D := fun j k => xb j k - xa j k
     let Q := fun k => B k * rp D 0 n k
     let cq := fun k => if leaves then Q k else Q k + Q k
-    Wp E₀ (level p leaves by_) s (fun r s' => r.1.length = n ∧ Val E₀ s' r.2 Q ∧ ∀ j < n,
+    Wp E₀ (levelF p leaves by_) s (fun r s' => r.1.length = n ∧ Val E₀ s' r.2.1 Q ∧
+      Val E₀ s' r.2.2.1 (fun k => cq k * cq k) ∧ Val E₀ s' r.2.2.2 (fun k => cq k * cq k * Q k) ∧ ∀ j < n,
       ChordV E₀ (xa j) (ma j) (xb j) (mb j) (fun k => B k * rp D 0 j k * rp D (j + 1) (n - 1 - j) k)
         (fun k => cq k * cq k) (fun k => cq k * cq k * Q k) (r.1.getD j ⟨0, 0⟩) s') := by
   intro n D Q cq
   have hh : ∀ j < n, LinVal E₀ s (xApart (p.getD (2 * j) ⟨0, 0⟩) (p.getD (2 * j + 1) ⟨0, 0⟩)) (D j) :=
     fun j hj => ((hp j hj).2.2.1.lin2 (hp j hj).1 1 (-1)).congr fun k _ => by rw [icf_one, icf_m1]; grind
-  unfold level
+  unfold levelF
   refine Wp.bind (moreBy_wp hby (Ext.refl _ _) (hh 0 (by omega))) fun b0 s₁ e₁ hb0 => ?_
   refine Wp.bind (prefixes_wp _ D B (n - 1) 1 b0 s₁ e₁ (fun j _ hj => hh j (by omega))
     (hb0.congr fun k _ => by simp only [rp]; grind)) fun bs s₂ e₂ hbs => ?_
@@ -756,7 +756,8 @@ theorem level_wp {E₀ : Nat → Nat → Fin m} {s : BS} (p : List Pt) (leaves :
       rw [show n - 2 + 1 = n - 1 by omega, show n - 1 - (n - 2) = 1 by omega]; simp only [rp]; grind))
     fun rest s₇ e₇ hr => ?_
   have hlen : (top :: rest).length = n := by simp only [List.length_cons, hr.1]; omega
-  refine Wp.pure ⟨by rw [List.length_reverse, hlen], (hq.mono (e25.trans (e₆.trans e₇))), fun j hj => ?_⟩
+  refine Wp.pure ⟨by rw [List.length_reverse, hlen], (hq.mono (e25.trans (e₆.trans e₇))),
+    (hq2.mono (e₄.trans (e₅.trans (e₆.trans e₇)))), (hq3.mono (e₅.trans (e₆.trans e₇))), fun j hj => ?_⟩
   rw [getD_reverse' _ _ (by omega), hlen]
   by_cases hj' : j = n - 1
   · subst hj'
@@ -767,6 +768,22 @@ theorem level_wp {E₀ : Nat → Nat → Fin m} {s : BS} (p : List Pt) (leaves :
     rw [show (top :: rest).getD (n - 1 - j) ⟨0, 0⟩ = rest.getD (n - 2 - j) ⟨0, 0⟩ by
       rw [show n - 1 - j = (n - 2 - j) + 1 by omega]; rfl]
     exact this
+
+/-- A level: each pair's chord, whose factor is the product of the other pairs' differences of `x` and `B`;
+the factor `Q` of the level is the product of all of them and `B`. -/
+theorem level_wp {E₀ : Nat → Nat → Fin m} {s : BS} (p : List Pt) (leaves : Bool) (by_ : Option Nat)
+    (xa ma xb mb : Nat → Nat → Fin m) (B : Nat → Fin m) (hn : 2 ≤ p.length / 2)
+    (hp : PairsV E₀ s p xa ma xb mb) (hby : OVal E₀ s by_ B) :
+    let n := p.length / 2
+    let D := fun j k => xb j k - xa j k
+    let Q := fun k => B k * rp D 0 n k
+    let cq := fun k => if leaves then Q k else Q k + Q k
+    Wp E₀ (level p leaves by_) s (fun r s' => r.1.length = n ∧ Val E₀ s' r.2 Q ∧ ∀ j < n,
+      ChordV E₀ (xa j) (ma j) (xb j) (mb j) (fun k => B k * rp D 0 j k * rp D (j + 1) (n - 1 - j) k)
+        (fun k => cq k * cq k) (fun k => cq k * cq k * Q k) (r.1.getD j ⟨0, 0⟩) s') := by
+  intro n D Q cq
+  unfold level
+  exact Wp.bind (levelF_wp p leaves by_ xa ma xb mb B hn hp hby) fun ⟨_, _, _, _⟩ _ _ h => Wp.pure ⟨h.1, h.2.1, h.2.2.2.2⟩
 
 
 /-! ## Lanes as values: the quad-add rounds -/

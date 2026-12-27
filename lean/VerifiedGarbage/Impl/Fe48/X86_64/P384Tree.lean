@@ -146,8 +146,9 @@ def moreBy (by_ : Option Nat) (x : List (VE × Int)) : B Nat := match by_ with
   | none => asV x
   | some b => mul x (V b)
 
-/-- A level of sums of neighbours (at least two pairs), and its factor `Q`. -/
-def level (p : List Pt) (leaves : Bool) (by_ : Option Nat := none) : B (List Pt × Nat) := do
+/-- A level of sums of neighbours (at least two pairs), its factor `Q`, and the variables of the squares and cubes
+of the new scale over the old (`q2`, `q3`), which a point carried past the level is multiplied by. -/
+def levelF (p : List Pt) (leaves : Bool) (by_ : Option Nat := none) : B (List Pt × Nat × Nat × Nat) := do
   let n := p.length / 2
   let h (i : Nat) := xApart (p.getD (2 * i) ⟨0, 0⟩) (p.getD (2 * i + 1) ⟨0, 0⟩)
   let b0 ← moreBy by_ (h 0)
@@ -160,7 +161,12 @@ def level (p : List Pt) (leaves : Bool) (by_ : Option Nat := none) : B (List Pt 
   let chd (i : Nat) (l : Option Nat) := chord (p.getD (2 * i) ⟨0, 0⟩) (p.getD (2 * i + 1) ⟨0, 0⟩) l q2 q3
   let top ← chd (n - 1) (some (before.getD (n - 2) 0))
   let rest ← mids chd h (moreBy by_) before (n - 2) after
-  return ((top :: rest).reverse, q)
+  return ((top :: rest).reverse, q, q2, q3)
+
+/-- A level of sums of neighbours (at least two pairs), and its factor `Q`. -/
+def level (p : List Pt) (leaves : Bool) (by_ : Option Nat := none) : B (List Pt × Nat) := do
+  let (r, q, _, _) ← levelF p leaves by_
+  return (r, q)
 
 def alone (a b : Pt) (l : Nat) : B Pt := do
   let q ← mul (xApart a b) (V l)
