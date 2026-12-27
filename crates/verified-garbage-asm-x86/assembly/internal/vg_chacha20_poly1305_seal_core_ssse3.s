@@ -135,8 +135,8 @@ vg_chacha20_poly1305_seal_core_ssse3:
 	pop eax
 21:
 	mov ebx, DWORD PTR [esp+12]
-	mov ebp, DWORD PTR [esp+16]
-	mov eax, ebp
+	mov esi, DWORD PTR [esp+16]
+	mov eax, esi
 	shr eax, 4
 	mov ecx, edi
 	add ecx, 448
@@ -147,10 +147,9 @@ vg_chacha20_poly1305_seal_core_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, ebp
+	mov edx, esi
 	and edx, 15
 	je 22f
-	mov esi, ebp
 	sub esi, edx
 	add esi, ebx
 	mov eax, 0
@@ -244,8 +243,8 @@ vg_chacha20_poly1305_seal_core_ssse3:
 28:
 25:
 	mov ebx, DWORD PTR [esp+20]
-	mov ebp, DWORD PTR [esp+24]
-	mov eax, ebp
+	mov esi, DWORD PTR [esp+24]
+	mov eax, esi
 	shr eax, 4
 	mov ecx, edi
 	add ecx, 448
@@ -256,10 +255,9 @@ vg_chacha20_poly1305_seal_core_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, ebp
+	mov edx, esi
 	and edx, 15
 	je 210f
-	mov esi, ebp
 	sub esi, edx
 	add esi, ebx
 	mov eax, 0

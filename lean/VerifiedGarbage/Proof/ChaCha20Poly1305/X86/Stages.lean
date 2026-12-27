@@ -1301,13 +1301,13 @@ address and length are arguments `i` and `i + 1`. -/
 structure MA (s₀ : State) (i : Nat) (s : State) : Prop where
   inv : Inv s₀ s
   ebx : s.gpr .ebx = arg s₀ i
-  ebp : s.gpr .ebp = arg s₀ (i + 1)
+  esi : s.gpr .esi = arg s₀ (i + 1)
   eax : s.gpr .eax = BitVec.ofNat 32 ((arg s₀ (i + 1)).toNat / 16)
   ecx : s.gpr .ecx = C32 s₀ 448
 
 theorem maA_ok {s₀ : State} (hp : APre e s₀) {i : Nat} (hi : i + 1 < 8) {s : State} (h : Inv s₀ s) :
-    WP isa (.block (([.mov .ebx (.mem (at_ .esp (4 + 4 * i))), .mov .ebp (.mem (at_ .esp (8 + 4 * i))),
-      .mov .eax (.reg .ebp), .shift .shr .eax 4] : List Instr) ++ ptr .ecx .edi 448)) s fun s' =>
+    WP isa (.block (([.mov .ebx (.mem (at_ .esp (4 + 4 * i))), .mov .esi (.mem (at_ .esp (8 + 4 * i))),
+      .mov .eax (.reg .esi), .shift .shr .eax 4] : List Instr) ++ ptr .ecx .edi 448)) s fun s' =>
       MA s₀ i s' ∧ s'.mem = s.mem := by
   obtain i₁ : InRegions (s.rd ++ s.wr) (argAddr s₀ i) 4 := by rw [h.rd, h.wr]; exact hp.in_arg (by lit_omega)
   obtain i₂ : InRegions (s.rd ++ s.wr) (argAddr s₀ (i + 1)) 4 := by rw [h.rd, h.wr]; exact hp.in_arg hi
@@ -1326,7 +1326,7 @@ theorem maA_ok {s₀ : State} (hp : APre e s₀) {i : Nat} (hi : i + 1 < 8) {s :
   obtain mm : s₅.mem = s.mem := by rw [m₅, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
   obtain edi : s₄.gpr .edi = CX s₀ := by
     rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.edi]
-  obtain ebp : s₂.gpr .ebp = arg s₀ (i + 1) := by rw [u₂.gpr, u₁.mem]; exact h.arg hp hi
+  obtain esi₂ : s₂.gpr .esi = arg s₀ (i + 1) := by rw [u₂.gpr, u₁.mem]; exact h.arg hp hi
   refine ⟨⟨h.step (by rw [g₅ _ (by decide), edi, h.edi])
       (by rw [g₅ _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
         u₁.other _ (by decide)])
@@ -1334,14 +1334,14 @@ theorem maA_ok {s₀ : State} (hp : APre e s₀) {i : Nat} (hi : i + 1 < 8) {s :
       (by rw [mm]; exact Frame.refl _ _) (by simp) (by simp), ?_, ?_, ?_, by rw [e₅, edi]⟩, mm⟩
   · rw [g₅ _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
     exact h.arg hp (by lit_omega)
-  · rw [g₅ _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), ebp]
-  · rw [g₅ _ (by decide), u₄.gpr, u₃.gpr, ebp, shr4]
+  · rw [g₅ _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), esi₂]
+  · rw [g₅ _ (by decide), u₄.gpr, u₃.gpr, esi₂, shr4]
 
 /-- After the whole blocks. -/
 structure MB (s₀ : State) (i : Nat) (s : State) : Prop where
   inv : Inv s₀ s
   ebx : s.gpr .ebx = arg s₀ i
-  ebp : s.gpr .ebp = arg s₀ (i + 1)
+  esi : s.gpr .esi = arg s₀ (i + 1)
 
 theorem maB_ok {s₀ : State} (hp : APre e s₀) {i : Nat} (hs : Src s₀ (arg s₀ i) (arg s₀ (i + 1)).toNat)
     {s : State} (h : MA s₀ i s) :
@@ -1354,7 +1354,7 @@ theorem maB_ok {s₀ : State} (hp : APre e s₀) {i : Nat} (hs : Src s₀ (arg s
     fun s' at' cs' f' repr' =>
       ⟨⟨h.inv.part hp at' (cs' .edi (by decide)) (k := 448) (n := 128) (by lit_omega) (by lit_omega)
         (by lit_omega) f', by rw [cs' .ebx (by decide), h.ebx],
-        by rw [cs' .ebp (by decide), h.ebp]⟩, f', repr'⟩
+        by rw [cs' .esi (by decide), h.esi]⟩, f', repr'⟩
 
 /-- The length of the tail tested. -/
 structure MC (s₀ : State) (i : Nat) (s : State) : Prop extends MB s₀ i s where
@@ -1363,16 +1363,16 @@ structure MC (s₀ : State) (i : Nat) (s : State) : Prop extends MB s₀ i s whe
 
 set_option simprocs false in
 theorem maC_ok {s₀ : State} {i : Nat} {s : State} (h : MB s₀ i s) :
-    WP isa (.block [.mov .edx (.reg .ebp), .alu .and .edx (.imm 15)]) s fun s' =>
+    WP isa (.block [.mov .edx (.reg .esi), .alu .and .edx (.imm 15)]) s fun s' =>
       MC s₀ i s' ∧ s'.mem = s.mem := by
   apply WP.of_runBlock
   simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
     execAlu, arithFlags, State.setReg, State.setFlags, Option.map_some, Option.bind_some,
     Option.some.injEq, exists_eq_left', ite_true]
-  obtain e : s.gpr .ebp &&& 15 = BitVec.ofNat 32 ((arg s₀ (i + 1)).toNat % 16) := by rw [h.ebp, and15]
+  obtain e : s.gpr .esi &&& 15 = BitVec.ofNat 32 ((arg s₀ (i + 1)).toNat % 16) := by rw [h.esi, and15]
   refine ⟨⟨⟨h.inv.step (by simp (config := {decide := true})) (by simp (config := {decide := true})) rfl rfl
     (rs := []) (Frame.refl _ _) (by simp) (by simp), by simp (config := {decide := true}) [h.ebx],
-    by simp (config := {decide := true}) [h.ebp]⟩, by simp; exact e, ?_⟩, trivial⟩
+    by simp (config := {decide := true}) [h.esi]⟩, by simp; exact e, ?_⟩, trivial⟩
   simp only [e]
   by_cases h0 : (arg s₀ (i + 1)).toNat % 16 = 0
   · simp [h0]
@@ -1416,7 +1416,7 @@ theorem tail_start (P N : BitVec 32) :
   omega_arith
 
 theorem pd_ok {s₀ : State} (hp : APre e s₀) {i : Nat} {s : State} (h : MC s₀ i s) :
-    WP isa (.block (([.mov .esi (.reg .ebp), .alu .sub .esi (.reg .edx), .alu .add .esi (.reg .ebx),
+    WP isa (.block (([.alu .sub .esi (.reg .edx), .alu .add .esi (.reg .ebx),
       .mov .eax (.imm 0), .store (at_ .edi 48) .eax, .store (at_ .edi 52) .eax,
       .store (at_ .edi 56) .eax, .store (at_ .edi 60) .eax] : List Instr) ++ ptr .ecx .edi 48)) s fun s' =>
       PD s₀ i s' ∧ Frame [sub s₀ 48 16] s.mem s'.mem ∧
@@ -1425,11 +1425,11 @@ theorem pd_ok {s₀ : State} (hp : APre e s₀) {i : Nat} {s : State} (h : MC s�
   obtain o : ∀ d, d + 4 ≤ 848 → InRegions s.wr (cx s₀ + BitVec.ofNat 64 d) 4 := fun d hd => by
     rw [hi.wr]; exact hp.in_ctx hd
   simp only [List.cons_append]
-  refine wp_mov fun s₁ u₁ _ => wp_subx (readSrc_reg _ _) fun s₂ u₂ _ =>
+  refine wp_subx (readSrc_reg _ _) fun s₂ u₂ _ =>
     wp_addx (readSrc_reg _ _) fun s₃ u₃ _ => wp_movi fun s₄ u₄ _ => ?_
   obtain edi₄ : s₄.gpr .edi = CX s₀ := by
-    rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hi.edi]
-  obtain wr₄ : s₄.wr = s.wr := by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]
+    rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), hi.edi]
+  obtain wr₄ : s₄.wr = s.wr := by rw [u₄.wr, u₃.wr, u₂.wr]
   obtain c : ∀ d, d < 848 → ∀ s' : State, s'.gpr .edi = CX s₀ → s'.ea (at_ .edi d) = cx s₀ + BitVec.ofNat 64 d :=
     fun d hd s' he => by rw [ea_at, he, hp.ea_ctx hd]
   refine wp_store (c 48 (by lit_omega) _ edi₄) (by rw [wr₄]; exact o 48 (by lit_omega)) fun s₅ u₅ => ?_
@@ -1445,7 +1445,7 @@ theorem pd_ok {s₀ : State} (hp : APre e s₀) {i : Nat} {s : State} (h : MC s�
   obtain hm : s₉.mem = (((s.mem.writeW (cx s₀ + BitVec.ofNat 64 48) (0 : BitVec 32)).writeW
       (cx s₀ + BitVec.ofNat 64 52) (0 : BitVec 32)).writeW (cx s₀ + BitVec.ofNat 64 56) (0 : BitVec 32)).writeW
       (cx s₀ + BitVec.ofNat 64 60) (0 : BitVec 32) := by
-    rw [m₉, u₈.mem, u₇.gpr, u₇.mem, u₆.gpr, u₆.mem, u₅.gpr, u₅.mem, eax₄, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+    rw [m₉, u₈.mem, u₇.gpr, u₇.mem, u₆.gpr, u₆.mem, u₅.gpr, u₅.mem, eax₄, u₄.mem, u₃.mem, u₂.mem]
   obtain hf : Frame [sub s₀ 48 16] s.mem s₉.mem := by
     rw [hm]
     exact ((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (contains_sub s₀ (Nat.le_refl _) (by lit_omega) (by lit_omega))).writeW
@@ -1454,14 +1454,13 @@ theorem pd_ok {s₀ : State} (hp : APre e s₀) {i : Nat} {s : State} (h : MC s�
       (List.mem_singleton_self _) _ (contains_sub s₀ (by lit_omega) (by lit_omega) (by lit_omega))
   obtain g9 : ∀ r, r ≠ .ecx → s₉.gpr r = s₄.gpr r := fun r hr => by rw [g₉ r hr, g8]
   refine ⟨⟨hi.part hp ⟨by rw [g9 _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hi.esp], by rw [rd₉, u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd,
-      u₃.rd, u₂.rd, u₁.rd, hi.rd], by rw [wr₉, u₈.wr, u₇.wr, u₆.wr, u₅.wr, wr₄, hi.wr]⟩
+      u₂.other _ (by decide), hi.esp], by rw [rd₉, u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd,
+      u₃.rd, u₂.rd, hi.rd], by rw [wr₉, u₈.wr, u₇.wr, u₆.wr, u₅.wr, wr₄, hi.wr]⟩
       (by rw [g9 _ (by decide), edi₄, hi.edi]) (k := 48) (n := 16) (by lit_omega) (by lit_omega) (by lit_omega)
       (hf.mono (by simp)), ?_, by rw [e₉, g8, edi₄], ?_⟩, hf, fun j hj => by rw [hm]; exact zero16 _ _ hj⟩
-  · rw [g9 _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.gpr, u₁.gpr, u₂.other _ (by decide),
-      u₁.other _ (by decide), u₁.other _ (by decide), h.ebp, h.edx, h.ebx, tail_start]
-  · rw [g9 _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), h.edx]
+  · rw [g9 _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.gpr, u₂.other _ (by decide),
+      h.esi, h.edx, h.ebx, tail_start]
+  · rw [g9 _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), h.edx]
 
 /-! ## Copying the tail -/
 
@@ -1617,7 +1616,7 @@ theorem Src.tail {s₀ : State} {P : BitVec 32} {len : Nat} (hs : Src s₀ P len
     simpa using this
 
 theorem padTail_eq : padTail =
-    .seq (.block (([.mov .esi (.reg .ebp), .alu .sub .esi (.reg .edx), .alu .add .esi (.reg .ebx),
+    .seq (.block (([.alu .sub .esi (.reg .edx), .alu .add .esi (.reg .ebx),
       .mov .eax (.imm 0), .store (at_ .edi 48) .eax, .store (at_ .edi 52) .eax,
       .store (at_ .edi 56) .eax, .store (at_ .edi 60) .eax] : List Instr) ++ ptr .ecx .edi 48))
     (.seq (.loop (.block copyBody) .ne) (absorbOne 48)) := rfl
@@ -1665,10 +1664,10 @@ theorem padTail_ok {s₀ : State} (hp : APre e s₀) {i : Nat} (hs : Src s₀ (a
       simp only [List.mem_singleton, forall_eq]; exact ht.disj) (by have := ht.lt; omega_arith)] at this
 
 theorem macPad_eq (p n : Nat) : macPad p n =
-    .seq (.block (([.mov .ebx (.mem (at_ .esp p)), .mov .ebp (.mem (at_ .esp n)), .mov .eax (.reg .ebp),
+    .seq (.block (([.mov .ebx (.mem (at_ .esp p)), .mov .esi (.mem (at_ .esp n)), .mov .eax (.reg .esi),
       .shift .shr .eax 4] : List Instr) ++ ptr .ecx .edi 448))
     (.seq (callWith [.eax, .ebx, .ecx] "vg_poly1305_blocks" Impl.Poly1305.X86.blocks)
-    (.seq (.block [.mov .edx (.reg .ebp), .alu .and .edx (.imm 15)])
+    (.seq (.block [.mov .edx (.reg .esi), .alu .and .edx (.imm 15)])
       (.ite .e (.block []) padTail))) := rfl
 
 /-- The bytes whose address and length are arguments `i` and `i + 1`, padded

@@ -163,11 +163,11 @@ def absorbOne (k : Nat) : Prog isa :=
   .seq (.block (([.mov .eax (.imm 1)] : List Instr) ++ ptr .ecx .edi k ++ ptr .edx .edi 448))
     (callWith [.eax, .ecx, .edx] "vg_poly1305_blocks" Impl.Poly1305.X86.blocks)
 
-/-- The last `edx` bytes (1 to 15) of the `ebp` bytes at `ebx`, padded with
+/-- The last `edx` bytes (1 to 15) of the `esi` bytes at `ebx`, padded with
 zeros, absorbed: they are copied (from `esi`, to `ecx`) into the zeroed
 `ctx[48, 64)`. -/
 def padTail : Prog isa :=
-  .seq (.block (([.mov .esi (.reg .ebp), .alu .sub .esi (.reg .edx), .alu .add .esi (.reg .ebx),
+  .seq (.block (([.alu .sub .esi (.reg .edx), .alu .add .esi (.reg .ebx),
     .mov .eax (.imm 0), .store (at_ .edi 48) .eax, .store (at_ .edi 52) .eax,
     .store (at_ .edi 56) .eax, .store (at_ .edi 60) .eax] : List Instr) ++ ptr .ecx .edi 48))
   (.seq (.loop (.block [.movzx8 .eax (at_ .esi 0), .store8 (at_ .ecx 0) .al, .alu .add .esi (.imm 1),
@@ -177,10 +177,10 @@ def padTail : Prog isa :=
 /-- The bytes whose address and length are the stack arguments at `esp + p`
 and `esp + n`, padded with zeros to a multiple of 16, absorbed. -/
 def macPad (p n : Nat) : Prog isa :=
-  .seq (.block (([.mov .ebx (.mem (at_ .esp p)), .mov .ebp (.mem (at_ .esp n)), .mov .eax (.reg .ebp),
+  .seq (.block (([.mov .ebx (.mem (at_ .esp p)), .mov .esi (.mem (at_ .esp n)), .mov .eax (.reg .esi),
     .shift .shr .eax 4] : List Instr) ++ ptr .ecx .edi 448))
   (.seq (callWith [.eax, .ebx, .ecx] "vg_poly1305_blocks" Impl.Poly1305.X86.blocks)
-  (.seq (.block [.mov .edx (.reg .ebp), .alu .and .edx (.imm 15)])
+  (.seq (.block [.mov .edx (.reg .esi), .alu .and .edx (.imm 15)])
     (.ite .e (.block []) padTail)))
 
 /-- The lengths block. -/

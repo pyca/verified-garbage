@@ -1140,12 +1140,12 @@ theorem padTail_rel {i : Nat} (hsa : Src a (arg a i) (arg a (i + 1)).toNat)
   obtain h0' : (arg b (i + 1)).toNat % 16 ≠ 0 := by rw [ei']; exact h0
   rw [padTail_eq]
   refine RelCT.seq (R := fun x y => PDz a i x ∧ PDz b i y)
-    (RelCT.post (taintRel [.ebx, .ebp, .edx, .edi, .esp]
+    (RelCT.post (taintRel [.ebx, .esi, .edx, .edi, .esp]
       (fun x y ⟨hx, hy⟩ r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl
         · rw [hx.ebx, hy.ebx, ei]
-        · rw [hx.ebp, hy.ebp, ei']
+        · rw [hx.esi, hy.esi, ei']
         · rw [hx.edx, hy.edx, ei']
         · rw [hx.inv.edi, hy.inv.edi]; exact hq.cx.symm
         · exact hq.at_ hx.inv.at hy.inv.at) (by native_taint_decide))
@@ -1183,11 +1183,11 @@ theorem macPad_rel {i : Nat} (hi : i = 2 ∨ i = 4) (hsa : Src a (arg a i) (arg 
     (RelCT.post (maB_rel ha hb hq hi' hsa hsb) fun x y ⟨hx, hy⟩ =>
       ⟨WP.mono (maB_ok ha hsa hx) fun _ h => h.1, WP.mono (maB_ok hb hsb hy) fun _ h => h.1⟩) ?_
   refine RelCT.seq (R := fun x y => MC a i x ∧ MC b i y)
-    (RelCT.post (taintRel [.ebp, .edi, .esp]
+    (RelCT.post (taintRel [.esi, .edi, .esp]
       (fun x y ⟨hx, hy⟩ r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl
-        · rw [hx.ebp, hy.ebp, ei']
+        · rw [hx.esi, hy.esi, ei']
         · rw [hx.inv.edi, hy.inv.edi]; exact hq.cx.symm
         · exact hq.at_ hx.inv.at hy.inv.at) (by native_taint_decide))
       fun x y ⟨hx, hy⟩ => ⟨WP.mono (maC_ok hx) fun _ h => h.1, WP.mono (maC_ok hy) fun _ h => h.1⟩) ?_
