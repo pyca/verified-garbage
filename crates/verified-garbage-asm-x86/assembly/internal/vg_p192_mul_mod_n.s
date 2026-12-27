@@ -10,707 +10,1060 @@ vg_p192_mul_mod_n:
 	mov DWORD PTR [eax+3984], esi
 	mov DWORD PTR [eax+3988], edi
 	mov DWORD PTR [eax+3992], ebp
-	mov ebp, eax
+	mov ebx, eax
 	mov esi, DWORD PTR [esp+16]
-	add esi, ebp
+	add esi, ebx
 	mov edi, DWORD PTR [esp+12]
-	add edi, ebp
-	mov ecx, DWORD PTR [edi]
+	add edi, ebx
+	cmp edi, esi
+	je 20f
+	mov eax, DWORD PTR [edi]
+	mov DWORD PTR [ebx+3904], eax
+	mov eax, DWORD PTR [edi+4]
+	mov DWORD PTR [ebx+3908], eax
+	mov eax, DWORD PTR [edi+8]
+	mov DWORD PTR [ebx+3912], eax
+	mov eax, DWORD PTR [edi+12]
+	mov DWORD PTR [ebx+3916], eax
+	mov eax, DWORD PTR [edi+16]
+	mov DWORD PTR [ebx+3920], eax
+	mov eax, DWORD PTR [edi+20]
+	mov DWORD PTR [ebx+3924], eax
 	mov eax, DWORD PTR [esi]
-	mul ecx
-	mov DWORD PTR [ebp+3904], eax
-	mov ebx, edx
+	mov DWORD PTR [ebx+3956], eax
 	mov eax, DWORD PTR [esi+4]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	mov DWORD PTR [ebp+3908], eax
-	mov ebx, edx
+	mov DWORD PTR [ebx+3960], eax
 	mov eax, DWORD PTR [esi+8]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	mov DWORD PTR [ebp+3912], eax
-	mov ebx, edx
+	mov DWORD PTR [ebx+3964], eax
 	mov eax, DWORD PTR [esi+12]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	mov DWORD PTR [ebp+3916], eax
-	mov ebx, edx
+	mov DWORD PTR [ebx+3968], eax
 	mov eax, DWORD PTR [esi+16]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	mov DWORD PTR [ebp+3920], eax
-	mov ebx, edx
+	mov DWORD PTR [ebx+3972], eax
 	mov eax, DWORD PTR [esi+20]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	mov DWORD PTR [ebp+3924], eax
-	mov ebx, edx
-	mov DWORD PTR [ebp+3928], ebx
-	mov eax, 0
-	mov DWORD PTR [ebp+3932], eax
-	mov eax, DWORD PTR [ebp+3904]
-	mov ecx, 232509231
-	mul ecx
-	mov ecx, eax
-	mov eax, -1261295567
-	mul ecx
-	add eax, DWORD PTR [ebp+3904]
-	adc edx, 0
-	mov DWORD PTR [ebp+3904], eax
-	mov ebx, edx
-	mov eax, 342608305
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3908]
-	adc edx, 0
-	mov DWORD PTR [ebp+3908], eax
-	mov ebx, edx
-	mov eax, -1713440714
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3912]
-	adc edx, 0
-	mov DWORD PTR [ebp+3912], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3916]
-	adc edx, 0
-	mov DWORD PTR [ebp+3916], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3920]
-	adc edx, 0
-	mov DWORD PTR [ebp+3920], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3924]
-	adc edx, 0
-	mov DWORD PTR [ebp+3924], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [ebp+3928]
-	add eax, ebx
-	mov DWORD PTR [ebp+3928], eax
-	mov eax, DWORD PTR [ebp+3932]
-	adc eax, 0
-	mov DWORD PTR [ebp+3932], eax
-	mov ecx, DWORD PTR [edi+4]
-	mov eax, DWORD PTR [esi]
-	mul ecx
-	add eax, DWORD PTR [ebp+3908]
-	adc edx, 0
-	mov DWORD PTR [ebp+3908], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+4]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3912]
-	adc edx, 0
-	mov DWORD PTR [ebp+3912], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+8]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3916]
-	adc edx, 0
-	mov DWORD PTR [ebp+3916], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+12]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3920]
-	adc edx, 0
-	mov DWORD PTR [ebp+3920], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+16]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3924]
-	adc edx, 0
-	mov DWORD PTR [ebp+3924], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+20]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3928]
-	adc edx, 0
-	mov DWORD PTR [ebp+3928], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [ebp+3932]
-	add eax, ebx
-	mov DWORD PTR [ebp+3932], eax
-	mov eax, 0
-	adc eax, 0
-	mov DWORD PTR [ebp+3936], eax
-	mov eax, DWORD PTR [ebp+3908]
-	mov ecx, 232509231
-	mul ecx
-	mov ecx, eax
-	mov eax, -1261295567
-	mul ecx
-	add eax, DWORD PTR [ebp+3908]
-	adc edx, 0
-	mov DWORD PTR [ebp+3908], eax
-	mov ebx, edx
-	mov eax, 342608305
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3912]
-	adc edx, 0
-	mov DWORD PTR [ebp+3912], eax
-	mov ebx, edx
-	mov eax, -1713440714
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3916]
-	adc edx, 0
-	mov DWORD PTR [ebp+3916], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3920]
-	adc edx, 0
-	mov DWORD PTR [ebp+3920], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3924]
-	adc edx, 0
-	mov DWORD PTR [ebp+3924], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3928]
-	adc edx, 0
-	mov DWORD PTR [ebp+3928], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [ebp+3932]
-	add eax, ebx
-	mov DWORD PTR [ebp+3932], eax
-	mov eax, DWORD PTR [ebp+3936]
-	adc eax, 0
-	mov DWORD PTR [ebp+3936], eax
-	mov ecx, DWORD PTR [edi+8]
-	mov eax, DWORD PTR [esi]
-	mul ecx
-	add eax, DWORD PTR [ebp+3912]
-	adc edx, 0
-	mov DWORD PTR [ebp+3912], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+4]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3916]
-	adc edx, 0
-	mov DWORD PTR [ebp+3916], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+8]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3920]
-	adc edx, 0
-	mov DWORD PTR [ebp+3920], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+12]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3924]
-	adc edx, 0
-	mov DWORD PTR [ebp+3924], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+16]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3928]
-	adc edx, 0
-	mov DWORD PTR [ebp+3928], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+20]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3932]
-	adc edx, 0
-	mov DWORD PTR [ebp+3932], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [ebp+3936]
-	add eax, ebx
-	mov DWORD PTR [ebp+3936], eax
-	mov eax, 0
-	adc eax, 0
-	mov DWORD PTR [ebp+3940], eax
-	mov eax, DWORD PTR [ebp+3912]
-	mov ecx, 232509231
-	mul ecx
-	mov ecx, eax
-	mov eax, -1261295567
-	mul ecx
-	add eax, DWORD PTR [ebp+3912]
-	adc edx, 0
-	mov DWORD PTR [ebp+3912], eax
-	mov ebx, edx
-	mov eax, 342608305
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3916]
-	adc edx, 0
-	mov DWORD PTR [ebp+3916], eax
-	mov ebx, edx
-	mov eax, -1713440714
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3920]
-	adc edx, 0
-	mov DWORD PTR [ebp+3920], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3924]
-	adc edx, 0
-	mov DWORD PTR [ebp+3924], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3928]
-	adc edx, 0
-	mov DWORD PTR [ebp+3928], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3932]
-	adc edx, 0
-	mov DWORD PTR [ebp+3932], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [ebp+3936]
-	add eax, ebx
-	mov DWORD PTR [ebp+3936], eax
-	mov eax, DWORD PTR [ebp+3940]
-	adc eax, 0
-	mov DWORD PTR [ebp+3940], eax
-	mov ecx, DWORD PTR [edi+12]
-	mov eax, DWORD PTR [esi]
-	mul ecx
-	add eax, DWORD PTR [ebp+3916]
-	adc edx, 0
-	mov DWORD PTR [ebp+3916], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+4]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3920]
-	adc edx, 0
-	mov DWORD PTR [ebp+3920], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+8]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3924]
-	adc edx, 0
-	mov DWORD PTR [ebp+3924], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+12]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3928]
-	adc edx, 0
-	mov DWORD PTR [ebp+3928], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+16]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3932]
-	adc edx, 0
-	mov DWORD PTR [ebp+3932], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+20]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3936]
-	adc edx, 0
-	mov DWORD PTR [ebp+3936], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [ebp+3940]
-	add eax, ebx
-	mov DWORD PTR [ebp+3940], eax
-	mov eax, 0
-	adc eax, 0
-	mov DWORD PTR [ebp+3944], eax
-	mov eax, DWORD PTR [ebp+3916]
-	mov ecx, 232509231
-	mul ecx
-	mov ecx, eax
-	mov eax, -1261295567
-	mul ecx
-	add eax, DWORD PTR [ebp+3916]
-	adc edx, 0
-	mov DWORD PTR [ebp+3916], eax
-	mov ebx, edx
-	mov eax, 342608305
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3920]
-	adc edx, 0
-	mov DWORD PTR [ebp+3920], eax
-	mov ebx, edx
-	mov eax, -1713440714
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3924]
-	adc edx, 0
-	mov DWORD PTR [ebp+3924], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3928]
-	adc edx, 0
-	mov DWORD PTR [ebp+3928], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3932]
-	adc edx, 0
-	mov DWORD PTR [ebp+3932], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3936]
-	adc edx, 0
-	mov DWORD PTR [ebp+3936], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [ebp+3940]
-	add eax, ebx
-	mov DWORD PTR [ebp+3940], eax
-	mov eax, DWORD PTR [ebp+3944]
-	adc eax, 0
-	mov DWORD PTR [ebp+3944], eax
-	mov ecx, DWORD PTR [edi+16]
-	mov eax, DWORD PTR [esi]
-	mul ecx
-	add eax, DWORD PTR [ebp+3920]
-	adc edx, 0
-	mov DWORD PTR [ebp+3920], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+4]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3924]
-	adc edx, 0
-	mov DWORD PTR [ebp+3924], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+8]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3928]
-	adc edx, 0
-	mov DWORD PTR [ebp+3928], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+12]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3932]
-	adc edx, 0
-	mov DWORD PTR [ebp+3932], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+16]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3936]
-	adc edx, 0
-	mov DWORD PTR [ebp+3936], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+20]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3940]
-	adc edx, 0
-	mov DWORD PTR [ebp+3940], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [ebp+3944]
-	add eax, ebx
-	mov DWORD PTR [ebp+3944], eax
-	mov eax, 0
-	adc eax, 0
-	mov DWORD PTR [ebp+3948], eax
-	mov eax, DWORD PTR [ebp+3920]
-	mov ecx, 232509231
-	mul ecx
-	mov ecx, eax
-	mov eax, -1261295567
-	mul ecx
-	add eax, DWORD PTR [ebp+3920]
-	adc edx, 0
-	mov DWORD PTR [ebp+3920], eax
-	mov ebx, edx
-	mov eax, 342608305
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3924]
-	adc edx, 0
-	mov DWORD PTR [ebp+3924], eax
-	mov ebx, edx
-	mov eax, -1713440714
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3928]
-	adc edx, 0
-	mov DWORD PTR [ebp+3928], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3932]
-	adc edx, 0
-	mov DWORD PTR [ebp+3932], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3936]
-	adc edx, 0
-	mov DWORD PTR [ebp+3936], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3940]
-	adc edx, 0
-	mov DWORD PTR [ebp+3940], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [ebp+3944]
-	add eax, ebx
-	mov DWORD PTR [ebp+3944], eax
-	mov eax, DWORD PTR [ebp+3948]
-	adc eax, 0
-	mov DWORD PTR [ebp+3948], eax
-	mov ecx, DWORD PTR [edi+20]
-	mov eax, DWORD PTR [esi]
-	mul ecx
-	add eax, DWORD PTR [ebp+3924]
-	adc edx, 0
-	mov DWORD PTR [ebp+3924], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+4]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3928]
-	adc edx, 0
-	mov DWORD PTR [ebp+3928], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+8]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3932]
-	adc edx, 0
-	mov DWORD PTR [ebp+3932], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+12]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3936]
-	adc edx, 0
-	mov DWORD PTR [ebp+3936], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+16]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3940]
-	adc edx, 0
-	mov DWORD PTR [ebp+3940], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [esi+20]
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3944]
-	adc edx, 0
-	mov DWORD PTR [ebp+3944], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [ebp+3948]
-	add eax, ebx
-	mov DWORD PTR [ebp+3948], eax
-	mov eax, 0
-	adc eax, 0
-	mov DWORD PTR [ebp+3952], eax
-	mov eax, DWORD PTR [ebp+3924]
-	mov ecx, 232509231
-	mul ecx
-	mov ecx, eax
-	mov eax, -1261295567
-	mul ecx
-	add eax, DWORD PTR [ebp+3924]
-	adc edx, 0
-	mov DWORD PTR [ebp+3924], eax
-	mov ebx, edx
-	mov eax, 342608305
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3928]
-	adc edx, 0
-	mov DWORD PTR [ebp+3928], eax
-	mov ebx, edx
-	mov eax, -1713440714
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3932]
-	adc edx, 0
-	mov DWORD PTR [ebp+3932], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3936]
-	adc edx, 0
-	mov DWORD PTR [ebp+3936], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3940]
-	adc edx, 0
-	mov DWORD PTR [ebp+3940], eax
-	mov ebx, edx
-	mov eax, -1
-	mul ecx
-	add eax, ebx
-	adc edx, 0
-	add eax, DWORD PTR [ebp+3944]
-	adc edx, 0
-	mov DWORD PTR [ebp+3944], eax
-	mov ebx, edx
-	mov eax, DWORD PTR [ebp+3948]
-	add eax, ebx
-	mov DWORD PTR [ebp+3948], eax
-	mov eax, DWORD PTR [ebp+3952]
-	adc eax, 0
-	mov DWORD PTR [ebp+3952], eax
-	mov eax, DWORD PTR [ebp+3928]
+	mov DWORD PTR [ebx+3976], eax
+	mov edi, ebx
+	mov ebx, 0
+	mov ecx, 0
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3904]
+	mov edx, DWORD PTR [edi+3956]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, ebx
+	mov edx, 232509231
+	mul edx
+	mov DWORD PTR [edi+3928], eax
+	mov edx, -1261295567
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3904]
+	mov edx, DWORD PTR [edi+3960]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3908]
+	mov edx, DWORD PTR [edi+3956]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3928]
+	mov edx, 342608305
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, ebx
+	mov edx, 232509231
+	mul edx
+	mov DWORD PTR [edi+3932], eax
+	mov edx, -1261295567
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3904]
+	mov edx, DWORD PTR [edi+3964]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3908]
+	mov edx, DWORD PTR [edi+3960]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3912]
+	mov edx, DWORD PTR [edi+3956]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3928]
+	mov edx, -1713440714
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3932]
+	mov edx, 342608305
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, ebx
+	mov edx, 232509231
+	mul edx
+	mov DWORD PTR [edi+3936], eax
+	mov edx, -1261295567
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3904]
+	mov edx, DWORD PTR [edi+3968]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3908]
+	mov edx, DWORD PTR [edi+3964]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3912]
+	mov edx, DWORD PTR [edi+3960]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3916]
+	mov edx, DWORD PTR [edi+3956]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3928]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3932]
+	mov edx, -1713440714
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3936]
+	mov edx, 342608305
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, ebx
+	mov edx, 232509231
+	mul edx
+	mov DWORD PTR [edi+3940], eax
+	mov edx, -1261295567
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3904]
+	mov edx, DWORD PTR [edi+3972]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3908]
+	mov edx, DWORD PTR [edi+3968]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3912]
+	mov edx, DWORD PTR [edi+3964]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3916]
+	mov edx, DWORD PTR [edi+3960]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3920]
+	mov edx, DWORD PTR [edi+3956]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3928]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3932]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3936]
+	mov edx, -1713440714
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3940]
+	mov edx, 342608305
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, ebx
+	mov edx, 232509231
+	mul edx
+	mov DWORD PTR [edi+3944], eax
+	mov edx, -1261295567
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3904]
+	mov edx, DWORD PTR [edi+3976]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3908]
+	mov edx, DWORD PTR [edi+3972]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3912]
+	mov edx, DWORD PTR [edi+3968]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3916]
+	mov edx, DWORD PTR [edi+3964]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3920]
+	mov edx, DWORD PTR [edi+3960]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3924]
+	mov edx, DWORD PTR [edi+3956]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3928]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3932]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3936]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3940]
+	mov edx, -1713440714
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3944]
+	mov edx, 342608305
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, ebx
+	mov edx, 232509231
+	mul edx
+	mov DWORD PTR [edi+3948], eax
+	mov edx, -1261295567
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3908]
+	mov edx, DWORD PTR [edi+3976]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3912]
+	mov edx, DWORD PTR [edi+3972]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3916]
+	mov edx, DWORD PTR [edi+3968]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3920]
+	mov edx, DWORD PTR [edi+3964]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3924]
+	mov edx, DWORD PTR [edi+3960]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3932]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3936]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3940]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3944]
+	mov edx, -1713440714
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3948]
+	mov edx, 342608305
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov DWORD PTR [edi+3928], ebx
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3912]
+	mov edx, DWORD PTR [edi+3976]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3916]
+	mov edx, DWORD PTR [edi+3972]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3920]
+	mov edx, DWORD PTR [edi+3968]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3924]
+	mov edx, DWORD PTR [edi+3964]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3936]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3940]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3944]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3948]
+	mov edx, -1713440714
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov DWORD PTR [edi+3932], ebx
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3916]
+	mov edx, DWORD PTR [edi+3976]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3920]
+	mov edx, DWORD PTR [edi+3972]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3924]
+	mov edx, DWORD PTR [edi+3968]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3940]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3944]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3948]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov DWORD PTR [edi+3936], ebx
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3920]
+	mov edx, DWORD PTR [edi+3976]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3924]
+	mov edx, DWORD PTR [edi+3972]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3944]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3948]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov DWORD PTR [edi+3940], ebx
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3924]
+	mov edx, DWORD PTR [edi+3976]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3948]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov DWORD PTR [edi+3944], ebx
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov DWORD PTR [edi+3948], ebx
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov DWORD PTR [edi+3952], ebx
+	mov ebx, edi
+	jmp 21f
+20:
+	mov eax, DWORD PTR [edi]
+	mov DWORD PTR [ebx+3904], eax
+	mov eax, DWORD PTR [edi+4]
+	mov DWORD PTR [ebx+3908], eax
+	mov eax, DWORD PTR [edi+8]
+	mov DWORD PTR [ebx+3912], eax
+	mov eax, DWORD PTR [edi+12]
+	mov DWORD PTR [ebx+3916], eax
+	mov eax, DWORD PTR [edi+16]
+	mov DWORD PTR [ebx+3920], eax
+	mov eax, DWORD PTR [edi+20]
+	mov DWORD PTR [ebx+3924], eax
+	mov edi, ebx
+	mov ebx, 0
+	mov ecx, 0
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3904]
+	mov edx, DWORD PTR [edi+3904]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, ebx
+	mov edx, 232509231
+	mul edx
+	mov DWORD PTR [edi+3928], eax
+	mov edx, -1261295567
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3904]
+	mov edx, DWORD PTR [edi+3908]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3928]
+	mov edx, 342608305
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, ebx
+	mov edx, 232509231
+	mul edx
+	mov DWORD PTR [edi+3932], eax
+	mov edx, -1261295567
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3904]
+	mov edx, DWORD PTR [edi+3912]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3908]
+	mov edx, DWORD PTR [edi+3908]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3928]
+	mov edx, -1713440714
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3932]
+	mov edx, 342608305
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, ebx
+	mov edx, 232509231
+	mul edx
+	mov DWORD PTR [edi+3936], eax
+	mov edx, -1261295567
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3904]
+	mov edx, DWORD PTR [edi+3916]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3908]
+	mov edx, DWORD PTR [edi+3912]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3928]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3932]
+	mov edx, -1713440714
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3936]
+	mov edx, 342608305
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, ebx
+	mov edx, 232509231
+	mul edx
+	mov DWORD PTR [edi+3940], eax
+	mov edx, -1261295567
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3904]
+	mov edx, DWORD PTR [edi+3920]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3908]
+	mov edx, DWORD PTR [edi+3916]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3912]
+	mov edx, DWORD PTR [edi+3912]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3928]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3932]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3936]
+	mov edx, -1713440714
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3940]
+	mov edx, 342608305
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, ebx
+	mov edx, 232509231
+	mul edx
+	mov DWORD PTR [edi+3944], eax
+	mov edx, -1261295567
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3904]
+	mov edx, DWORD PTR [edi+3924]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3908]
+	mov edx, DWORD PTR [edi+3920]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3912]
+	mov edx, DWORD PTR [edi+3916]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3928]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3932]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3936]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3940]
+	mov edx, -1713440714
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3944]
+	mov edx, 342608305
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, ebx
+	mov edx, 232509231
+	mul edx
+	mov DWORD PTR [edi+3948], eax
+	mov edx, -1261295567
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3908]
+	mov edx, DWORD PTR [edi+3924]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3912]
+	mov edx, DWORD PTR [edi+3920]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3916]
+	mov edx, DWORD PTR [edi+3916]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3932]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3936]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3940]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3944]
+	mov edx, -1713440714
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3948]
+	mov edx, 342608305
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov DWORD PTR [edi+3928], ebx
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3912]
+	mov edx, DWORD PTR [edi+3924]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3916]
+	mov edx, DWORD PTR [edi+3920]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3936]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3940]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3944]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3948]
+	mov edx, -1713440714
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov DWORD PTR [edi+3932], ebx
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3916]
+	mov edx, DWORD PTR [edi+3924]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3920]
+	mov edx, DWORD PTR [edi+3920]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3940]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3944]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3948]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov DWORD PTR [edi+3936], ebx
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3920]
+	mov edx, DWORD PTR [edi+3924]
+	mul edx
+	add eax, eax
+	adc edx, edx
+	adc esi, 0
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3944]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3948]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov DWORD PTR [edi+3940], ebx
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov eax, DWORD PTR [edi+3924]
+	mov edx, DWORD PTR [edi+3924]
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov eax, DWORD PTR [edi+3948]
+	mov edx, -1
+	mul edx
+	add ebx, eax
+	adc ecx, edx
+	adc esi, 0
+	mov DWORD PTR [edi+3944], ebx
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov DWORD PTR [edi+3948], ebx
+	mov ebx, ecx
+	mov ecx, esi
+	mov esi, 0
+	mov DWORD PTR [edi+3952], ebx
+	mov ebx, edi
+21:
+	mov eax, DWORD PTR [ebx+3928]
 	sub eax, -1261295567
-	mov DWORD PTR [ebp+3956], eax
-	mov eax, DWORD PTR [ebp+3932]
+	mov DWORD PTR [ebx+3956], eax
+	mov eax, DWORD PTR [ebx+3932]
 	sbb eax, 342608305
-	mov DWORD PTR [ebp+3960], eax
-	mov eax, DWORD PTR [ebp+3936]
+	mov DWORD PTR [ebx+3960], eax
+	mov eax, DWORD PTR [ebx+3936]
 	sbb eax, -1713440714
-	mov DWORD PTR [ebp+3964], eax
-	mov eax, DWORD PTR [ebp+3940]
+	mov DWORD PTR [ebx+3964], eax
+	mov eax, DWORD PTR [ebx+3940]
 	sbb eax, -1
-	mov DWORD PTR [ebp+3968], eax
-	mov eax, DWORD PTR [ebp+3944]
+	mov DWORD PTR [ebx+3968], eax
+	mov eax, DWORD PTR [ebx+3944]
 	sbb eax, -1
-	mov DWORD PTR [ebp+3972], eax
-	mov eax, DWORD PTR [ebp+3948]
+	mov DWORD PTR [ebx+3972], eax
+	mov eax, DWORD PTR [ebx+3948]
 	sbb eax, -1
-	mov DWORD PTR [ebp+3976], eax
-	mov eax, DWORD PTR [ebp+3952]
+	mov DWORD PTR [ebx+3976], eax
+	mov eax, DWORD PTR [ebx+3952]
 	sbb eax, 0
 	sbb eax, eax
 	xor eax, -1
 	mov ecx, DWORD PTR [esp+8]
-	add ecx, ebp
-	mov esi, DWORD PTR [ebp+3984]
-	mov edi, DWORD PTR [ebp+3988]
-	mov edx, DWORD PTR [ebp+3928]
-	xor edx, DWORD PTR [ebp+3956]
+	add ecx, ebx
+	mov esi, DWORD PTR [ebx+3984]
+	mov edi, DWORD PTR [ebx+3988]
+	mov edx, DWORD PTR [ebx+3928]
+	xor edx, DWORD PTR [ebx+3956]
 	and edx, eax
-	xor edx, DWORD PTR [ebp+3928]
+	xor edx, DWORD PTR [ebx+3928]
 	mov DWORD PTR [ecx], edx
-	mov edx, DWORD PTR [ebp+3932]
-	xor edx, DWORD PTR [ebp+3960]
+	mov edx, DWORD PTR [ebx+3932]
+	xor edx, DWORD PTR [ebx+3960]
 	and edx, eax
-	xor edx, DWORD PTR [ebp+3932]
+	xor edx, DWORD PTR [ebx+3932]
 	mov DWORD PTR [ecx+4], edx
-	mov edx, DWORD PTR [ebp+3936]
-	xor edx, DWORD PTR [ebp+3964]
+	mov edx, DWORD PTR [ebx+3936]
+	xor edx, DWORD PTR [ebx+3964]
 	and edx, eax
-	xor edx, DWORD PTR [ebp+3936]
+	xor edx, DWORD PTR [ebx+3936]
 	mov DWORD PTR [ecx+8], edx
-	mov edx, DWORD PTR [ebp+3940]
-	xor edx, DWORD PTR [ebp+3968]
+	mov edx, DWORD PTR [ebx+3940]
+	xor edx, DWORD PTR [ebx+3968]
 	and edx, eax
-	xor edx, DWORD PTR [ebp+3940]
+	xor edx, DWORD PTR [ebx+3940]
 	mov DWORD PTR [ecx+12], edx
-	mov edx, DWORD PTR [ebp+3944]
-	xor edx, DWORD PTR [ebp+3972]
+	mov edx, DWORD PTR [ebx+3944]
+	xor edx, DWORD PTR [ebx+3972]
 	and edx, eax
-	xor edx, DWORD PTR [ebp+3944]
+	xor edx, DWORD PTR [ebx+3944]
 	mov DWORD PTR [ecx+16], edx
-	mov edx, DWORD PTR [ebp+3948]
-	xor edx, DWORD PTR [ebp+3976]
+	mov edx, DWORD PTR [ebx+3948]
+	xor edx, DWORD PTR [ebx+3976]
 	and edx, eax
-	xor edx, DWORD PTR [ebp+3948]
+	xor edx, DWORD PTR [ebx+3948]
 	mov DWORD PTR [ecx+20], edx
-	mov ebx, DWORD PTR [ebp+3980]
-	mov ebp, DWORD PTR [ebp+3992]
+	mov ebp, DWORD PTR [ebx+3992]
+	mov ebx, DWORD PTR [ebx+3980]
 	ret
 	.p2align 6

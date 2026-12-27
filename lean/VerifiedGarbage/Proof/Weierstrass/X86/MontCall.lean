@@ -991,7 +991,7 @@ theorem mulFnRows_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
     rw [Nat.mod_mul_mod, show 64 * k = 32 * (2 * k) by omega_arith, Nat.mul_comm, hU, Nat.add_mul_mod_self_right]
 
 /-- `mulFnI` by columns. -/
-theorem mulFnCols_ok {m : Nat} (hM : MulOk k m) (hk9 : 4 ≤ k ∧ k ≤ 9) (hp : Pre k s)
+theorem mulFnCols_ok {m : Nat} (hM : MulOk k m) (hk9 : k ≤ 9) (hp : Pre k s)
     (hB : val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) < m) :
     WP isa (.seq (.block (mulEntry k .ebx)) <| .seq (mulColsBody k m) <|
       .block (csubOut k m (own k + 4 * (2 * k)) (mulRestoreSI k .ebx) .ebx ++ restoreBX k)) s fun u => abiPreserved s u ∧ Outs (wsOf s) (outs k s) s.mem u.mem ∧
@@ -1091,7 +1091,7 @@ theorem mulFnI_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s)
   split
   next h =>
     simp only [byCols, Bool.and_eq_true, decide_eq_true_eq] at h
-    exact mulFnCols_ok hM ⟨h.1.1, h.1.2⟩ hp hB
+    exact mulFnCols_ok hM h.1 hp hB
   next => exact mulFnRows_ok hM hp hB
 
 /-! ## The sum and the difference -/

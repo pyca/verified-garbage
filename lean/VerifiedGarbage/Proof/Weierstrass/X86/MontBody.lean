@@ -1970,7 +1970,7 @@ theorem mulBody_ok {s : State} {base : Addr} {k m pa pb : Nat} (hb : Bx s base 8
   next _ => exact general
 
 theorem mulColsBody_ok {s : State} {base : Addr} {k m pa pb : Nat} (hb : Bx s base 8192 .ebx)
-    (hM : MulOk k m) (hk9 : 4 ≤ k ∧ k ≤ 9) (hpa : Ptr s .edi pa .ebx) (hpb : Ptr s .esi pb .ebx)
+    (hM : MulOk k m) (hk9 : k ≤ 9) (hpa : Ptr s .edi pa .ebx) (hpb : Ptr s .esi pb .ebx)
     (hL : MulLayB k 8192 pa pb (own k)) (hB : val32 s.mem base pb (2 * k) < m) :
     WP isa (mulColsBody k m) s fun u =>
       Outside base (own k) (24 * k + 4) s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .esi, .edi] s u ∧
@@ -1985,15 +1985,15 @@ theorem mulColsBody_ok {s : State} {base : Addr} {k m pa pb : Nat} (hb : Bx s ba
   have hpat : Ptr t .edi pa .ebx := hpa.of_keeps K (by decide) (by decide)
   refine WP.ite (s.gpr .edi - s.gpr .esi == 0) Z (fun h => ?_) (fun _ => ?_)
   · have hpaFit := hL.pa; have hpbFit := hL.pb
-    have ho := own_le hk9.2
+    have ho := own_le hk9
     have hab := square_pointer_eq (by omega_using [hpaFit, ho] : pa < 2 ^ 32)
       (by omega_using [hpbFit, ho] : pb < 2 ^ 32) hpa hpb h
     subst pa
-    refine WP.mono (colsSquare_ok hbt hM hk9.2 hpat hpbFit (by rw [R.mem]; exact hB))
+    refine WP.mono (colsSquare_ok hbt hM hk9 hpat hpbFit (by rw [R.mem]; exact hB))
       fun u ⟨O, K', H, E⟩ => ?_
     rw [R.mem] at O E
     exact ⟨O, (K.mono (by decide)).trans K', H, E⟩
-  · refine WP.mono (colsMul_ok hbt hM hk9.2 hpat (hpb.of_keeps K (by decide) (by decide)) hL
+  · refine WP.mono (colsMul_ok hbt hM hk9 hpat (hpb.of_keeps K (by decide) (by decide)) hL
       (by rw [R.mem]; exact hB)) fun u ⟨O, K', H, E⟩ => ?_
     rw [R.mem] at O E
     exact ⟨O, (K.mono (by decide)).trans K', H, E⟩

@@ -18,8 +18,7 @@ modulus is in the code (immediates), so it is not stored.
 * `mulFn`: Montgomery's product: `ebx`, `esi`,
   `edi` and `ebp` are saved in the own working space, `ebp` holds `ws`
   (`ebx` in the product by columns), `esi` points to `[b]` and `edi` to
-  `[a]`. Modulo P-521's `p`, and
-  moduli of three words, it is coarsely integrated operand scanning, as
+  `[a]`. Modulo P-521's `p`, it is coarsely integrated operand scanning, as
   `Impl/Mont/X86.lean`'s `mul`, but with its rows unrolled: row `i` adds
   `a_i [b]` (`rowG`) and `q m` (`redRowI`: for P-521's `p = 2⁵²¹ - 1`, whose
   `q` is the low word, that word cleared and `2⁹ q` added at word 16,
@@ -470,9 +469,9 @@ def mulColsBody (k m : Nat) : Prog isa :=
   .seq (.block [.alu .cmp .edi (.reg .esi)])
     (.ite .e (.block (colsSquare k m)) (.block (colsMul k m)))
 
-/-- Whether the product is by columns: modulo any modulus of four words or
-more (for fewer, the rows are as fast) but P-521's `p`. -/
-def byCols (k m : Nat) : Bool := 4 ≤ k && k ≤ 9 && !(k == 9 && m == p521Prime)
+/-- Whether the product is by columns: modulo any modulus but P-521's `p`,
+whose rows reduce by its special form. The columns leave `ebp` alone. -/
+def byCols (k m : Nat) : Bool := k ≤ 9 && !(k == 9 && m == p521Prime)
 
 /-- `vg_<curve>_mul_mod_<p|n>`, with the modulus's words as immediates. The
 product by columns keeps `ws` in `ebx` (and its accumulator's top word in
