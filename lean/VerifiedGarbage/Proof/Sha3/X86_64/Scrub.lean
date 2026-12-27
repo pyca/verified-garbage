@@ -194,6 +194,8 @@ structure Variant extends Permutation where
   instructions: callers generic over it prove theirs from it (`Fill`). -/
   side : calleeSide callee.code callee.vec.level 0 = true
   blocksSide : calleeSide callee.blocksCode callee.vec.level 0 = true
+  /-- Its sponge's functions are called by name (`Stream.SpongeVia.direct`). -/
+  direct : callee.via = .direct := by rfl
 
 
 /-! ## The functions as emitted -/

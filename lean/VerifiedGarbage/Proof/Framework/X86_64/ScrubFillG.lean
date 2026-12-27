@@ -16,7 +16,8 @@ implementation's code. Code generic over an implementation may instead
 inline what the implementation gives at many places: Montgomery
 multiplication `mm o a b` (a call of a function, or its code inline), or a
 list of code spliced into the function's own (`seqs (… ++ ex sp sl ++ …)`).
-`FillG k n a b` says that `b` is the code `a` with each hole
+`FillG k n a b` says that `b` is the code `a` (the symbols whose addresses it
+loads into `r11` renamed, `leaSym`) with each hole
 `.call f (.block [])` replaced by any code that meets `calleeSide _ k (n f)`
 (`hole`), or by a list of such code at the head of a sequence (`holes`): `a`
 is the function's code over a stub (`mm := fun _ _ _ => .call "mm" (.block
@@ -109,6 +110,9 @@ inductive FillG (k : Nat) (n : String → Nat) : Prog isa → Prog isa → Prop
   | frame {b b' : Prog isa} (i j : Instr) : FillG k n b b' → FillG k n (.frame i b j) (.frame i b' j)
   | icall {b x b' x' : Prog isa} (i : Instr) (f : String) :
       FillG k n b b' → FillG k n x x' → FillG k n (.icall i f b x) (.icall i f b' x')
+  /-- The address of a function loaded into `r11` (`ForwardCall.X86_64.leaCall`)
+  by the stub's name and the implementation's. -/
+  | leaSym (f g : String) : FillG k n (.block [.leaSym .r11 f]) (.block [.leaSym .r11 g])
 
 namespace FillG
 
@@ -152,6 +156,7 @@ theorem depth_le (h : FillG k n a b) : b.x86_64Depth ≤ depthG n a := by
     · cases hf; simp only [Code.x86_64Depth, depthG]; omega
   | frame _ _ _ ih => simp only [Code.x86_64Depth, depthG]; omega
   | icall _ _ _ _ ihb ihx => simp only [Code.x86_64Depth, depthG]; omega
+  | leaSym => simp [Code.x86_64Depth]
 
 theorem side_foldr (p : Instr → Bool) (ds : List (Prog isa)) (b : Prog isa)
     (hd : ∀ d ∈ ds, d.allInstrs p = true) (hb : b.allInstrs p = true) : (ds.foldr .seq b).allInstrs p = true := by
@@ -184,6 +189,7 @@ theorem side (h : FillG k n a b)
     simp only [Code.allInstrs, Bool.and_eq_true] at ha ⊢; exact ⟨⟨ha.1.1, ih ha.1.2⟩, ha.2⟩
   | icall _ _ _ _ ihb ihx =>
     simp only [Code.allInstrs, Bool.and_eq_true] at ha ⊢; exact ⟨⟨ha.1.1, ihb ha.1.2⟩, ihx ha.2⟩
+  | leaSym => exact ha
 
 theorem inames_foldr (ds : List (Prog isa)) (b : Prog isa) (hd : ∀ d ∈ ds, UpperLock.inames d = []) :
     UpperLock.inames (ds.foldr .seq b) = UpperLock.inames b := by
@@ -210,6 +216,7 @@ theorem inames_eq (h : FillG k n a b) : UpperLock.inames b = UpperLock.inames a 
   | seq _ _ iha ihb | ite _ _ _ iha ihb => simp only [UpperLock.inames, iha, ihb]
   | loop _ _ ih | call _ _ _ ih | frame _ _ _ ih => simp only [UpperLock.inames, ih]
   | icall _ _ _ _ ihb ihx => simp only [UpperLock.inames, ihb, ihx]
+  | leaSym => rfl
 
 /-- `FillG` into code that both the stub and the implementation choose by
 the same condition. -/

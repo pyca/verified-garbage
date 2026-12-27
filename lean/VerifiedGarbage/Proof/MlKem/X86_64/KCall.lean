@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Instances
 import VerifiedGarbage.Proof.Framework.X86_64.DepthFill
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.X86_64.LeaCall
 
 /-!
 # ML-KEM on x86-64: calling the SHA-3 sponge
@@ -377,5 +378,95 @@ theorem squeeze_call (h : SqueezeArgs s st out scr rate pos len)
   squeezeWith_call Proof.Sha3.X86_64.Permutation.scalar h hc hw hQ
 
 end
+
+
+/-! ## Calls with the callee's address in `r11`
+
+Shared code calls the functions its variants differ in through slots, by
+`mov r11, [slot]; call r11`, which reaches each with its address in `r11`
+(`Slotted.slotR`): as a direct call of `leaCall n c`. The proofs of callers
+are over direct calls, so they hold of the slots' calls once each callee's
+facts hold of `leaCall n c`: here, from `c`'s, for contracts that read
+neither `r10`, `r11` nor the flags (`Insens`). -/
+
+namespace Lea
+
+open VG.Impl.ForwardCall.X86_64 (leaCall)
+
+theorem nosp {n : String} {c : Prog isa} (h : NoSp c) : NoSp (leaCall n c) := by
+  intro i hi
+  simp only [leaCall, instrs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
+  rcases hi with rfl | hi
+  · rfl
+  · exact h i hi
+
+theorem allInstrs {p : Instr → Bool} {n : String} {c : Prog isa} (hp : p (.leaSym .r11 n) = true)
+    (h : c.allInstrs p = true) : (leaCall n c).allInstrs p = true := by
+  simp [leaCall, Code.allInstrs, hp, h]
+
+theorem all {p : Instr → Bool} {n : String} {c : Prog isa} (hp : p (.leaSym .r11 n) = true)
+    (h : c.all p = true) : (leaCall n c).all p = true := by
+  simp [leaCall, Code.all, hp, h]
+
+theorem depth_eq {n : String} {c : Prog isa} : (leaCall n c).depth = c.depth := by
+  simp only [leaCall, Code.depth, Nat.zero_max]
+
+theorem absorb_insens : Insens Proof.Sha3.absorbX86_64 :=
+  ⟨fun s u h hp => by simp only [Proof.Sha3.absorbX86_64] at hp ⊢; simp (disch := decide) only [h.gpr, h.rd, h.wr]; exact hp,
+    fun s u s' h hp => by simp only [Proof.Sha3.absorbX86_64] at hp ⊢; simp (disch := decide) only [h.gpr, h.mem] at hp; exact hp,
+    fun s₁ s₂ u₁ u₂ h₁ h₂ hp => by simp only [Proof.Sha3.absorbX86_64] at hp ⊢; simp (disch := decide) only [h₁.gpr, h₂.gpr]; exact hp⟩
+
+theorem pad_insens : Insens Proof.Sha3.padX86_64 :=
+  ⟨fun s u h hp => by simp only [Proof.Sha3.padX86_64] at hp ⊢; simp (disch := decide) only [h.gpr, h.rd, h.wr]; exact hp,
+    fun s u s' h hp => by simp only [Proof.Sha3.padX86_64] at hp ⊢; simp (disch := decide) only [h.gpr, h.mem] at hp; exact hp,
+    fun s₁ s₂ u₁ u₂ h₁ h₂ hp => by simp only [Proof.Sha3.padX86_64] at hp ⊢; simp (disch := decide) only [h₁.gpr, h₂.gpr]; exact hp⟩
+
+theorem squeeze_insens : Insens Proof.Sha3.squeezeX86_64 :=
+  ⟨fun s u h hp => by simp only [Proof.Sha3.squeezeX86_64] at hp ⊢; simp (disch := decide) only [h.gpr, h.rd, h.wr]; exact hp,
+    fun s u s' h hp => by simp only [Proof.Sha3.squeezeX86_64] at hp ⊢; simp (disch := decide) only [h.gpr, h.mem] at hp; exact hp,
+    fun s₁ s₂ u₁ u₂ h₁ h₂ hp => by simp only [Proof.Sha3.squeezeX86_64] at hp ⊢; simp (disch := decide) only [h₁.gpr, h₂.gpr]; exact hp⟩
+
+theorem spongeFn {n : String} {c : Prog isa} {k : Contract isa} (hk : Insens k)
+    (h : SpongeFn c k) : SpongeFn (leaCall n c) k :=
+  ⟨correct_leaCall hk h.ok, ct_leaCall hk h.ct, nosp h.nosp, by rw [depth_eq]; exact h.depth⟩
+
+end Lea
+
+/-! ## The calls of a permutation's sponge functions, by its `via` -/
+
+/-- A call by `via`, as proven (not through slots): a direct call of `b` or
+of `leaCall n b`. -/
+theorem SpongeVia.call_proven {v : Impl.Sha3.X86_64.Stream.SpongeVia} (hv : v.proven = true) (i : Nat) (n : String) (b : Prog isa) :
+    v.call i n b = .call n b ∨ v.call i n b = .call n (VG.Impl.ForwardCall.X86_64.leaCall n b) := by
+  cases v with
+  | direct => exact .inl rfl
+  | lea => exact .inr rfl
+  | slots d => exact absurd hv Bool.false_ne_true
+
+/-- `P`'s absorption, called by `P.callee.via`: a direct call of code verified
+against its contract. -/
+theorem absorbVia_call (P : Proof.Sha3.X86_64.Permutation) :
+    ∃ c, Impl.Sha3.X86_64.Stream.absorbVia P.callee = .call ("vg_keccak_absorb_scratch" ++ P.callee.suffix) c ∧
+      SpongeFn c Proof.Sha3.absorbX86_64 := by
+  rcases SpongeVia.call_proven P.viaOk 0 ("vg_keccak_absorb_scratch" ++ P.callee.suffix)
+    (Impl.Sha3.X86_64.Stream.absorbWith P.callee) with e | e
+  · exact ⟨_, e, SpongeFn.absorbWith P⟩
+  · exact ⟨_, e, Lea.spongeFn Lea.absorb_insens (SpongeFn.absorbWith P)⟩
+
+theorem padVia_call (P : Proof.Sha3.X86_64.Permutation) :
+    ∃ c, Impl.Sha3.X86_64.Stream.padVia P.callee = .call ("vg_keccak_pad_scratch" ++ P.callee.suffix) c ∧
+      SpongeFn c Proof.Sha3.padX86_64 := by
+  rcases SpongeVia.call_proven P.viaOk 1 ("vg_keccak_pad_scratch" ++ P.callee.suffix)
+    (Impl.Sha3.X86_64.Stream.padWith P.callee) with e | e
+  · exact ⟨_, e, SpongeFn.padWith P⟩
+  · exact ⟨_, e, Lea.spongeFn Lea.pad_insens (SpongeFn.padWith P)⟩
+
+theorem squeezeVia_call (P : Proof.Sha3.X86_64.Permutation) :
+    ∃ c, Impl.Sha3.X86_64.Stream.squeezeVia P.callee = .call ("vg_keccak_squeeze_scratch" ++ P.callee.suffix) c ∧
+      SpongeFn c Proof.Sha3.squeezeX86_64 := by
+  rcases SpongeVia.call_proven P.viaOk 2 ("vg_keccak_squeeze_scratch" ++ P.callee.suffix)
+    (Impl.Sha3.X86_64.Stream.squeezeWith P.callee) with e | e
+  · exact ⟨_, e, SpongeFn.squeezeWith P⟩
+  · exact ⟨_, e, Lea.spongeFn Lea.squeeze_insens (SpongeFn.squeezeWith P)⟩
 
 end VG.Proof.MlKem.X86_64

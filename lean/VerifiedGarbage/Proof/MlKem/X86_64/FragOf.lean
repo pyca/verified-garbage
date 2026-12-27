@@ -114,6 +114,9 @@ theorem kabsArgs {src : Ptr} {len rate pos : Nat} {s s1 : State} (h : KAbsH src 
 /-- The name of a sponge function with `vg_keccak_f1600` (`Stream.Callee.scalar`). -/
 theorem suffix_scalar (n : String) : n ++ Impl.Sha3.X86_64.Stream.Callee.scalar.suffix = n := String.append_empty
 
+/-- `vg_keccak_f1600`'s sponge functions are called directly. -/
+theorem via_scalar : Impl.Sha3.X86_64.Stream.Callee.scalar.via = .direct := rfl
+
 /-- `kabsWith`, absorbing by the call `call`: a call of any code verified against
 the absorption's contract (`kabsBy_ok`). -/
 def kabsBy (call : Prog isa) (src : Ptr) (len rate pos : Nat) : Prog isa :=
@@ -122,7 +125,7 @@ def kabsBy (call : Prog isa) (src : Ptr) (len rate pos : Nat) : Prog isa :=
     call
 
 theorem kabsWith_eq (c : Impl.Sha3.X86_64.Stream.Callee) (src : Ptr) (len rate pos : Nat) :
-    kabsWith c src len rate pos = kabsBy (Impl.Sha3.X86_64.Stream.absorbCall c) src len rate pos := rfl
+    kabsWith c src len rate pos = kabsBy (Impl.Sha3.X86_64.Stream.absorbVia c) src len rate pos := rfl
 
 theorem kabsBy_ok {f : String} {c : Prog isa} (hA : SpongeFn c Proof.Sha3.absorbX86_64) {src : Ptr} {len rate pos : Nat}
     (hs : NA src) {s : State} (h : KAbsH src len rate pos s) :
@@ -146,11 +149,13 @@ theorem kabsWith_ok (P : Proof.Sha3.X86_64.Permutation) {src : Ptr} {len rate po
     WP isa (kabsWith P.callee src len rate pos) s fun s' => Post s s' [⟨pa s (sc 0), 200⟩, ⟨pa s (sc 200), 640⟩] ∧
       ∀ msg, Spec.Sha3.Repr s.mem (pa s (sc 0)) rate msg → pos = msg.length % rate →
         Spec.Sha3.Repr s'.mem (pa s (sc 0)) rate (msg ++ bytesAt s.mem (pa s src) len) := by
-  rw [kabsWith_eq]; exact kabsBy_ok (SpongeFn.absorbWith P) hs h
+  obtain ⟨c, e, hc⟩ := absorbVia_call P
+  rw [kabsWith_eq, e]; exact kabsBy_ok hc hs h
 
 theorem kabsWith_scalar (src : Ptr) (len rate pos : Nat) :
     kabsWith .scalar src len rate pos = kabs src len rate pos := by
-  simp only [kabsWith, kabs, Impl.Sha3.X86_64.Stream.absorbCall, suffix_scalar]
+  simp only [kabsWith, kabs, Impl.Sha3.X86_64.Stream.absorbVia, via_scalar,
+    Impl.Sha3.X86_64.Stream.SpongeVia.call, suffix_scalar]
 
 theorem kabs_ok {src : Ptr} {len rate pos : Nat} (hs : NA src) {s : State} (h : KAbsH src len rate pos s) :
     WP isa (kabs src len rate pos) s fun s' => Post s s' [⟨pa s (sc 0), 200⟩, ⟨pa s (sc 200), 640⟩] ∧
@@ -195,7 +200,8 @@ theorem kabsBy_tr {f : String} {c : Prog isa} (hA : SpongeFn c Proof.Sha3.absorb
 theorem kabsWith_tr (P : Proof.Sha3.X86_64.Permutation) {src : Ptr} {len rate pos : Nat} (hs : NA src) :
     RelCT isa (fun x y => KAbsH src len rate pos x ∧ KAbsH src len rate pos y ∧ x.gpr .rbx = y.gpr .rbx ∧
       x.gpr src.1 = y.gpr src.1 ∧ x.gpr .rsp = y.gpr .rsp) (kabsWith P.callee src len rate pos) fun _ _ => True := by
-  rw [kabsWith_eq]; exact kabsBy_tr (SpongeFn.absorbWith P) hs
+  obtain ⟨c, e, hc⟩ := absorbVia_call P
+  rw [kabsWith_eq, e]; exact kabsBy_tr hc hs
 
 theorem kabs_tr {src : Ptr} {len rate pos : Nat} (hs : NA src) :
     RelCT isa (fun x y => KAbsH src len rate pos x ∧ KAbsH src len rate pos y ∧ x.gpr .rbx = y.gpr .rbx ∧
@@ -247,7 +253,7 @@ def kpadBy (call : Prog isa) (rate pos suffix : Nat) : Prog isa :=
     call
 
 theorem kpadWith_eq (c : Impl.Sha3.X86_64.Stream.Callee) (rate pos suffix : Nat) :
-    kpadWith c rate pos suffix = kpadBy (Impl.Sha3.X86_64.Stream.padCall c) rate pos suffix := rfl
+    kpadWith c rate pos suffix = kpadBy (Impl.Sha3.X86_64.Stream.padVia c) rate pos suffix := rfl
 
 theorem kpadBy_ok {f : String} {c : Prog isa} (hA : SpongeFn c Proof.Sha3.padX86_64) {rate pos suffix : Nat}
     (hs : suffix < 256) {s : State} (h : KPadH rate pos s) :
@@ -271,10 +277,12 @@ theorem kpadWith_ok (P : Proof.Sha3.X86_64.Permutation) {rate pos suffix : Nat} 
     WP isa (kpadWith P.callee rate pos suffix) s fun s' => Post s s' [⟨pa s (sc 0), 200⟩, ⟨pa s (sc 200), 640⟩] ∧
       ∀ msg, Spec.Sha3.Repr s.mem (pa s (sc 0)) rate msg → pos = msg.length % rate →
         stateAt s'.mem (pa s (sc 0)) = absorb rate (pad rate (BitVec.ofNat 8 suffix) msg) := by
-  rw [kpadWith_eq]; exact kpadBy_ok (SpongeFn.padWith P) hs h
+  obtain ⟨c, e, hc⟩ := padVia_call P
+  rw [kpadWith_eq, e]; exact kpadBy_ok hc hs h
 
 theorem kpadWith_scalar (rate pos suffix : Nat) : kpadWith .scalar rate pos suffix = kpad rate pos suffix := by
-  simp only [kpadWith, kpad, Impl.Sha3.X86_64.Stream.padCall, suffix_scalar]
+  simp only [kpadWith, kpad, Impl.Sha3.X86_64.Stream.padVia, via_scalar,
+    Impl.Sha3.X86_64.Stream.SpongeVia.call, suffix_scalar]
 
 theorem kpad_ok {rate pos suffix : Nat} (hs : suffix < 256) {s : State} (h : KPadH rate pos s) :
     WP isa (kpad rate pos suffix) s fun s' => Post s s' [⟨pa s (sc 0), 200⟩, ⟨pa s (sc 200), 640⟩] ∧
@@ -314,7 +322,8 @@ theorem kpadBy_tr {f : String} {c : Prog isa} (hA : SpongeFn c Proof.Sha3.padX86
 theorem kpadWith_tr (P : Proof.Sha3.X86_64.Permutation) {rate pos suffix : Nat} (hs : suffix < 256) :
     RelCT isa (fun x y => KPadH rate pos x ∧ KPadH rate pos y ∧ x.gpr .rbx = y.gpr .rbx ∧ x.gpr .rsp = y.gpr .rsp)
       (kpadWith P.callee rate pos suffix) fun _ _ => True := by
-  rw [kpadWith_eq]; exact kpadBy_tr (SpongeFn.padWith P) hs
+  obtain ⟨c, e, hc⟩ := padVia_call P
+  rw [kpadWith_eq, e]; exact kpadBy_tr hc hs
 
 theorem kpad_tr {rate pos suffix : Nat} (hs : suffix < 256) :
     RelCT isa (fun x y => KPadH rate pos x ∧ KPadH rate pos y ∧ x.gpr .rbx = y.gpr .rbx ∧ x.gpr .rsp = y.gpr .rsp)
@@ -369,7 +378,7 @@ def ksqzBy (call : Prog isa) (rate : Nat) (dst : Ptr) (len : Nat) : Prog isa :=
     call
 
 theorem ksqzWith_eq (c : Impl.Sha3.X86_64.Stream.Callee) (rate : Nat) (dst : Ptr) (len : Nat) :
-    ksqzWith c rate dst len = ksqzBy (Impl.Sha3.X86_64.Stream.squeezeCall c) rate dst len := rfl
+    ksqzWith c rate dst len = ksqzBy (Impl.Sha3.X86_64.Stream.squeezeVia c) rate dst len := rfl
 
 theorem ksqzBy_ok {f : String} {c : Prog isa} (hA : SpongeFn c Proof.Sha3.squeezeX86_64) {dst : Ptr} {len rate : Nat}
     (hs : NA dst) {s : State} (h : KSqzH dst len rate s) :
@@ -390,10 +399,12 @@ theorem ksqzWith_ok (P : Proof.Sha3.X86_64.Permutation) {dst : Ptr} {len rate : 
     WP isa (ksqzWith P.callee rate dst len) s fun s' =>
       Post s s' [⟨pa s (sc 0), 200⟩, ⟨pa s dst, len⟩, ⟨pa s (sc 200), 640⟩] ∧
       bytesAt s'.mem (pa s dst) len = Spec.Sha3.squeezeFrom rate (stateAt s.mem (pa s (sc 0))) 0 len := by
-  rw [ksqzWith_eq]; exact ksqzBy_ok (SpongeFn.squeezeWith P) hs h
+  obtain ⟨c, e, hc⟩ := squeezeVia_call P
+  rw [ksqzWith_eq, e]; exact ksqzBy_ok hc hs h
 
 theorem ksqzWith_scalar (rate : Nat) (dst : Ptr) (len : Nat) : ksqzWith .scalar rate dst len = ksqz rate dst len := by
-  simp only [ksqzWith, ksqz, Impl.Sha3.X86_64.Stream.squeezeCall, suffix_scalar]
+  simp only [ksqzWith, ksqz, Impl.Sha3.X86_64.Stream.squeezeVia, via_scalar,
+    Impl.Sha3.X86_64.Stream.SpongeVia.call, suffix_scalar]
 
 theorem ksqz_ok {dst : Ptr} {len rate : Nat} (hs : NA dst) {s : State} (h : KSqzH dst len rate s) :
     WP isa (ksqz rate dst len) s fun s' =>
@@ -436,7 +447,8 @@ theorem ksqzBy_tr {f : String} {c : Prog isa} (hA : SpongeFn c Proof.Sha3.squeez
 theorem ksqzWith_tr (P : Proof.Sha3.X86_64.Permutation) {dst : Ptr} {len rate : Nat} (hs : NA dst) :
     RelCT isa (fun x y => KSqzH dst len rate x ∧ KSqzH dst len rate y ∧ x.gpr .rbx = y.gpr .rbx ∧
       x.gpr dst.1 = y.gpr dst.1 ∧ x.gpr .rsp = y.gpr .rsp) (ksqzWith P.callee rate dst len) fun _ _ => True := by
-  rw [ksqzWith_eq]; exact ksqzBy_tr (SpongeFn.squeezeWith P) hs
+  obtain ⟨c, e, hc⟩ := squeezeVia_call P
+  rw [ksqzWith_eq, e]; exact ksqzBy_tr hc hs
 
 end VG.Proof.MlKem.X86_64
 

@@ -134,14 +134,14 @@ def hashBy (abs pd sqz : Prog isa) (ps : List (Ptr × Nat)) (rate suffix : Nat) 
 
 theorem absAllWith_eq (c : Impl.Sha3.X86_64.Stream.Callee) (rate : Nat) :
     ∀ (ps : List (Ptr × Nat)) (pos : Nat),
-      absAllWith c rate ps pos = absAllBy (Impl.Sha3.X86_64.Stream.absorbCall c) rate ps pos
+      absAllWith c rate ps pos = absAllBy (Impl.Sha3.X86_64.Stream.absorbVia c) rate ps pos
   | [], _ => rfl
   | (p, l) :: ps, pos => by rw [absAllWith, absAllBy, kabsWith_eq, absAllWith_eq c rate ps]
 
 theorem hashAtWith_eq (c : Impl.Sha3.X86_64.Stream.Callee) (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr)
     (len : Nat) :
-    hashAtWith c ps rate suffix out len = hashBy (Impl.Sha3.X86_64.Stream.absorbCall c)
-      (Impl.Sha3.X86_64.Stream.padCall c) (Impl.Sha3.X86_64.Stream.squeezeCall c) ps rate suffix out len := by
+    hashAtWith c ps rate suffix out len = hashBy (Impl.Sha3.X86_64.Stream.absorbVia c)
+      (Impl.Sha3.X86_64.Stream.padVia c) (Impl.Sha3.X86_64.Stream.squeezeVia c) ps rate suffix out len := by
   rw [hashAtWith, hashBy, absAllWith_eq, kpadWith_eq, ksqzWith_eq]
 
 /-- What absorbing the pieces `ps` from position `pos` by the call `call` does. -/
@@ -199,8 +199,9 @@ def AbsOkWith (P : Proof.Sha3.X86_64.Permutation) (rbs wbs : List (Reg × Nat)) 
 theorem absAllWith_ok (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
     {rate : Nat} (hrate : rate ∈ rates) (ps : List (Ptr × Nat)) : AbsOkWith P rbs wbs rate ps := by
   intro s L pos msg h1 h2 h3 h4
-  rw [absAllWith_eq]
-  exact absAllBy_ok (SpongeFn.absorbWith P) hcs hrate ps L pos msg h1 h2 h3 h4
+  obtain ⟨c, e, hc⟩ := absorbVia_call P
+  rw [absAllWith_eq, e]
+  exact absAllBy_ok hc hcs hrate ps L pos msg h1 h2 h3 h4
 
 theorem absAllWith_scalar (rate : Nat) :
     ∀ (ps : List (Ptr × Nat)) (pos : Nat), absAllWith .scalar rate ps pos = absAll rate ps pos
@@ -304,8 +305,11 @@ theorem hashWith_ok (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × 
     WP isa (hashAtWith P.callee ps rate suffix out len) s fun s' => PPost s s' [(sc 0, 200), (sc 200, 640), (out, len)] ∧
       bytesAt s'.mem (pa s out) len =
         squeezeFrom rate (padded rate (BitVec.ofNat 8 suffix) (pieces s ps)) 0 len := by
-  rw [hashAtWith_eq]
-  exact hashBy_ok (SpongeFn.absorbWith P) (SpongeFn.padWith P) (SpongeFn.squeezeWith P) hcs hc hsuf L
+  obtain ⟨ca, ea, ha⟩ := absorbVia_call P
+  obtain ⟨cp, ep, hp⟩ := padVia_call P
+  obtain ⟨cs, es, hs⟩ := squeezeVia_call P
+  rw [hashAtWith_eq, ea, ep, es]
+  exact hashBy_ok ha hp hs hcs hc hsuf L
 
 theorem hash_ok {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
     {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}
@@ -370,7 +374,8 @@ theorem absAllWith_tr (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg �
     (hrate : rate ∈ rates) (hk : kChk (rbs ++ wbs) wbs = true) (ps : List (Ptr × Nat)) (pos : Nat)
     (hps : ps.all (pieceChk (rbs ++ wbs) wbs) = true) (hpos : pos < rate) :
     RelCT isa (LRel rbs wbs) (absAllWith P.callee rate ps pos) (LRel rbs wbs) := by
-  rw [absAllWith_eq]; exact absAllBy_tr (SpongeFn.absorbWith P) hcs hrate hk ps pos hps hpos
+  obtain ⟨c, e, hc⟩ := absorbVia_call P
+  rw [absAllWith_eq, e]; exact absAllBy_tr hc hcs hrate hk ps pos hps hpos
 
 theorem absAll_tr {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {rate : Nat}
     (hrate : rate ∈ rates) (hk : kChk (rbs ++ wbs) wbs = true) (ps : List (Ptr × Nat)) (pos : Nat)
@@ -414,8 +419,11 @@ theorem hashWith_tr (P : Proof.Sha3.X86_64.Permutation) {rbs wbs : List (Reg × 
     {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}
     (hc : hashChk (rbs ++ wbs) wbs ps rate out len = true) (hsuf : suffix < 256) :
     RelCT isa (LRel rbs wbs) (hashAtWith P.callee ps rate suffix out len) fun _ _ => True := by
-  rw [hashAtWith_eq]
-  exact hashBy_tr (SpongeFn.absorbWith P) (SpongeFn.padWith P) (SpongeFn.squeezeWith P) hcs hc hsuf
+  obtain ⟨ca, ea, ha⟩ := absorbVia_call P
+  obtain ⟨cp, ep, hp⟩ := padVia_call P
+  obtain ⟨cs, es, hs⟩ := squeezeVia_call P
+  rw [hashAtWith_eq, ea, ep, es]
+  exact hashBy_tr ha hp hs hcs hc hsuf
 
 theorem hash_tr {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases)
     {ps : List (Ptr × Nat)} {rate suffix : Nat} {out : Ptr} {len : Nat}

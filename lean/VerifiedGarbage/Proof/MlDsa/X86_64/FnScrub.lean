@@ -378,16 +378,16 @@ theorem keyGenR_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p 
   rw [keyGen_viaR _ hp]
   have hk := Proof.MlDsa.X86_64.KeyGen.keccak_sp V.toPermutation
   exact Code.all_of_allInstrs (Same.ok (keyGen_sameP (Comp.all _)
-    (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.ntt.sp))
-    (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rowPack.sp)) (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rej8.sp))
-    (Lea.allInstrs rfl (Code.allInstrs_of_all (v.ok.dot 4 (.inl rfl)).sp))
-    (Lea.allInstrs rfl (Code.allInstrs_of_all (v.ok.dot 5 (.inr (.inl rfl))).sp))
-    (Lea.allInstrs rfl (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp))
-    (v.ok.streams.elim fun _ h => Lea.allInstrs rfl (Code.allInstrs_of_all h.sp))
-    (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.invNtt.sp)) (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.bitPack.sp))
-    (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rejBounded.sp)) (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rej7.sp))
-    (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rej3.sp)) (Lea.allInstrs rfl hk.1) (Lea.allInstrs rfl hk.2.1)
-    (Lea.allInstrs rfl hk.2.2) p) (Proof.MlDsa.X86_64.KeyGen.keyGen0_sp hp))
+    (Proof.MlKem.X86_64.Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.ntt.sp))
+    (Proof.MlKem.X86_64.Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rowPack.sp)) (Proof.MlKem.X86_64.Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rej8.sp))
+    (Proof.MlKem.X86_64.Lea.allInstrs rfl (Code.allInstrs_of_all (v.ok.dot 4 (.inl rfl)).sp))
+    (Proof.MlKem.X86_64.Lea.allInstrs rfl (Code.allInstrs_of_all (v.ok.dot 5 (.inr (.inl rfl))).sp))
+    (Proof.MlKem.X86_64.Lea.allInstrs rfl (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp))
+    (v.ok.streams.elim fun _ h => Proof.MlKem.X86_64.Lea.allInstrs rfl (Code.allInstrs_of_all h.sp))
+    (Proof.MlKem.X86_64.Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.invNtt.sp)) (Proof.MlKem.X86_64.Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.bitPack.sp))
+    (Proof.MlKem.X86_64.Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rejBounded.sp)) (Proof.MlKem.X86_64.Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rej7.sp))
+    (Proof.MlKem.X86_64.Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rej3.sp)) (Proof.MlKem.X86_64.Lea.allInstrs rfl hk.1) (Proof.MlKem.X86_64.Lea.allInstrs rfl hk.2.1)
+    (Proof.MlKem.X86_64.Lea.allInstrs rfl hk.2.2) p) (Proof.MlDsa.X86_64.KeyGen.keyGen0_sp hp))
 
 /-- The frame of a variant's entry holds the slots. -/
 theorem frame_ok (P : Prims) (p : Spec.MlDsa.Params) :
@@ -840,9 +840,17 @@ theorem pkTr_codeSp (P : Proof.Sha3.X86_64.Permutation) {p : Spec.MlDsa.Params} 
   have sq : ∀ {a b : Prog isa}, a.all (fun i => !isa.writesSp i) = true → b.all (fun i => !isa.writesSp i) = true →
       (Code.seq a b).all (fun i => !isa.writesSp i) = true := fun ha hb => Bool.and_eq_true_iff.mpr ⟨ha, hb⟩
   obtain ⟨ha, hb, hc⟩ := Proof.MlDsa.X86_64.KeyGen.keccak_sp P
-  have ha := Code.all_of_allInstrs ha
-  have hb := Code.all_of_allInstrs hb
-  have hc := Code.all_of_allInstrs hc
+  have via : ∀ {i : Nat} {n : String} {b : Prog isa}, b.all (fun i => !isa.writesSp i) = true →
+      (P.callee.via.call i n b).all (fun i => !isa.writesSp i) = true := fun hb => by
+    have hv := P.viaOk
+    revert hv
+    cases P.callee.via with
+    | direct => exact fun _ => hb
+    | lea => exact fun _ => sq rfl hb
+    | slots => exact fun hv => absurd hv Bool.false_ne_true
+  have ha := via (i := 0) (n := "vg_keccak_absorb_scratch" ++ P.callee.suffix) (Code.all_of_allInstrs ha)
+  have hb := via (i := 1) (n := "vg_keccak_pad_scratch" ++ P.callee.suffix) (Code.all_of_allInstrs hb)
+  have hc := via (i := 2) (n := "vg_keccak_squeeze_scratch" ++ P.callee.suffix) (Code.all_of_allInstrs hc)
   rcases hp with rfl | rfl | rfl <;>
     exact sq (by decide +kernel) (sq (sq (by decide +kernel) (sq (sq (sq (by decide +kernel) ha) rfl)
       (sq (sq (by decide +kernel) hb) (sq (by decide +kernel) hc)))) (by decide +kernel))
@@ -853,7 +861,9 @@ theorem pkTr_fill (V : Variant) (p : Spec.MlDsa.Params) :
     Fill V.callee.vec.level (fun _ => 0) (Impl.MlDsa.X86_64.PkTr.pkTr hole p) (Impl.MlDsa.X86_64.PkTr.pkTr V.callee p) := by
   have := V.side
   have := V.blocksSide
-  fill_calls
+  have e := V.direct
+  fill_calls <;> simp only [Impl.Sha3.X86_64.Stream.absorbVia, Impl.Sha3.X86_64.Stream.padVia, Impl.Sha3.X86_64.Stream.squeezeVia, e] <;>
+    fill_calls
 
 /-- `pk_tr` with `V`'s permutation as emitted meets `r`'s contract in constant
 time and returns without secret residue, from `stubSide` of its code with a

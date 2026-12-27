@@ -165,29 +165,29 @@ def hashAt (ps : List (Ptr × Nat)) (rate suffix : Nat) (out : Ptr) (len : Nat) 
 /-! ## The sponge, with any implementation of the permutation
 
 The same fragments, calling the sponge functions that call the permutation
-`c` (`Impl.Sha3.X86_64.Stream.absorbCall` and the others): `kabs` and the
+`c` by `c.via` (`Impl.Sha3.X86_64.Stream.absorbVia` and the others): `kabs` and the
 others are those of `vg_keccak_f1600`, `Stream.Callee.scalar`. -/
 
 section
-open Impl.Sha3.X86_64.Stream (Callee absorbCall padCall squeezeCall)
+open Impl.Sha3.X86_64.Stream (Callee absorbVia padVia squeezeVia)
 
 /-- `kabs`, calling the absorption of `c`. -/
 def kabsWith (c : Callee) (src : Ptr) (len rate pos : Nat) : Prog isa :=
   .seq (.block (lea .rdi (sc 0) ++ [.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), loadImm .rdx (BitVec.ofNat 32 pos)] ++
       lea .rcx src ++ [.mov32 .r8 (.imm (BitVec.ofNat 32 len))] ++ lea .r9 (sc 200)))
-    (absorbCall c)
+    (absorbVia c)
 
 /-- `kpad`, calling the padding of `c`. -/
 def kpadWith (c : Callee) (rate pos suffix : Nat) : Prog isa :=
   .seq (.block (lea .rdi (sc 0) ++ [.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), .mov32 .rdx (.imm (BitVec.ofNat 32 pos)),
       .mov32 .rcx (.imm (BitVec.ofNat 32 suffix))] ++ lea .r8 (sc 200)))
-    (padCall c)
+    (padVia c)
 
 /-- `ksqz`, calling the squeezing of `c`. -/
 def ksqzWith (c : Callee) (rate : Nat) (dst : Ptr) (len : Nat) : Prog isa :=
   .seq (.block (lea .rdi (sc 0) ++ [.mov32 .rsi (.imm (BitVec.ofNat 32 rate)), .alu32 .xor .rdx (.reg .rdx)] ++
       lea .rcx dst ++ [.mov32 .r8 (.imm (BitVec.ofNat 32 len))] ++ lea .r9 (sc 200)))
-    (squeezeCall c)
+    (squeezeVia c)
 
 /-- `absAll`, with `c`. -/
 def absAllWith (c : Callee) (rate : Nat) : List (Ptr × Nat) → Nat → Prog isa

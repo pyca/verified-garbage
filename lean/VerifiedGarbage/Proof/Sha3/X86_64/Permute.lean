@@ -782,6 +782,14 @@ structure Permutation where
     (Impl.Sha3.X86_64.Stream.padWith callee)
   squeezeCt : ConstantTime isa Proof.Sha3.squeezeX86_64.pre Proof.Sha3.squeezeX86_64.pub
     (Impl.Sha3.X86_64.Stream.squeezeWith callee)
+  /-- Its sponge's functions are called directly (`Stream.SpongeVia.proven`): calls
+  through slots follow from these (`Slotted`). -/
+  viaOk : callee.via.proven = true := by rfl
+
+/-- `P`, its sponge's functions called with their addresses in `r11`, as
+calls through slots reach them. -/
+def Permutation.lea (P : Permutation) : Permutation :=
+  { P with callee := { P.callee with via := .lea }, viaOk := rfl }
 
 /-- The sponge's functions with their calls of the permutation erased
 (`Code.fillHoles`). -/
