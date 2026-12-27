@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.P384.X86_64.JointPartsLit
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P384.X86_64.Ifma
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.P384Literals
-import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.MulBaseIfmaLit
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.MulBaseIfmaLit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
