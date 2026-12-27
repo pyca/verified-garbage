@@ -4,10 +4,9 @@ The [download action](../../.github/actions/sde/action.yml) checks the Intel
 SDE 10.17.0 archive (Linux x86-64, 2026-12-02) and patches it with
 [patch.py](patch.py), which checks the hashes of each file before and after.
 It assembles [ternary.S](ternary.S), [futex.S](futex.S) and [index.S](index.S)
-with GNU binutils. Every job gets the fix of bug 5; only the Go amd64 job, which
-sets `patch-for-go` to `"true"`, gets those of the others.
-Both jobs pass `-p -assert_on_memory_conflict -p FIXED_ONLY` so Pin accepts
-non-fixed mmap hints that overlap its memory. Linux can map them elsewhere.
+with GNU binutils. The jobs that run it, Go's and Rust's, pass
+`-p -assert_on_memory_conflict -p FIXED_ONLY` so Pin accepts non-fixed mmap
+hints that overlap its memory. Linux can map them elsewhere.
 
 Bugs 1 to 4 are in Pin, the engine of SDE, and bug 5 in SDE itself. Each has a program in
 [repro/](repro/) that shows it:
@@ -45,9 +44,8 @@ The exit hang is rare: a run that does not find it proves little.
 Before updating SDE, run `run.py` on an **unmodified** new kit and on an
 unmodified 10.17.0 kit on the same machine. Repeat it for the exit hang,
 especially if the old kit passes too. Drop the fix of each bug that is gone.
-If all are gone, remove the action input, its use in the Go job, the patch
-step, and `patch.py` with its sources, here and in `ci/rust_arches.py` and
-`ci/test_check_rust_arches.py`. For a bug that remains, recheck the disassembly
+If all are gone, remove the patch step, and `patch.py` with its sources, here
+and in `ci/rust_arches.py` and `ci/test_check_rust_arches.py`. For a bug that remains, recheck the disassembly
 for that release. Changing the hashes alone can apply the edits to unrelated
 instructions. SDE 9.58's `pinbin` has symbols, which the names of Pin's
 functions below are from.

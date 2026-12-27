@@ -499,8 +499,6 @@ jobs:
           GOARCH=amd64 go build -asmflags=all=-spectre=ret -gcflags=all=-spectre=ret ./...
       - uses: ./.github/actions/sde
         if: ${{ matrix.arch == 'amd64' }}
-        with:
-          patch-for-go: "true"
       # Test amd64 natively and under SDE presenting Ice Lake, and arm64 natively.
       - name: Test
         working-directory: go

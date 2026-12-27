@@ -1,9 +1,6 @@
 """Patch a freshly unpacked SDE 10.17.0 Linux x86-64 kit.
 
-usage: python3 ci/sde/patch.py /path/to/sde [--go]
-
-Makes SDE's emulation of vpternlog faster, and with --go fixes Pin for Go's
-tests.
+usage: python3 ci/sde/patch.py /path/to/sde
 
 See README.md for the bugs, their fixes, the trade-offs and how to test a new
 kit.
@@ -156,9 +153,8 @@ def patch_pin(path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3) or sys.argv[2:] not in ([], ["--go"]):
-        sys.exit("usage: python3 ci/sde/patch.py /path/to/sde [--go]")
+    if len(sys.argv) != 2:
+        sys.exit("usage: python3 ci/sde/patch.py /path/to/sde")
     kit = Path(sys.argv[1]) / "intel64"
     patch_sde(kit / "sde-mix-mt.so")
-    if sys.argv[2:]:
-        patch_pin(kit / "pinbin")
+    patch_pin(kit / "pinbin")
