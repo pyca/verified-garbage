@@ -21,7 +21,6 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.Call
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.TCB.RISCV64.Isa
 public import VerifiedGarbage.Proof.Framework.RISCV64.CallAny
-public import VerifiedGarbage.Proof.Sha3.Contract
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 import VerifiedGarbage.Proof.Sha3.RISCV64.Lit
 import VerifiedGarbage.Proof.Sha3.RcLit
@@ -30,7 +29,6 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Inline
 import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Sha3.Contract
 meta import VerifiedGarbage.TCB.RISCV64.Target
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Wp

@@ -59,14 +59,4 @@ theorem scalarBase_ifma_ctI [X25519.X86_64.DivstepInv] :
       scalarBaseEngineOf_ok (fld := Impl.X25519.X86_64.adx) combOk comb_inline hs hp hr hd ht hfar)
     (scalarBaseEngineOf_ct (fld := Impl.X25519.X86_64.adx) combOk comb_inline)
 
-theorem scalarBase_ifma_ok [X25519.X86_64.DivstepInv] :
-    ∀ s, scalarBaseLocal.clear.pre s → ∃ t s', Exec isa scalarBase_ifma s t s' ∧ abiPreserved s s' ∧
-      scalarBaseLocal.post s s' :=
-  ok_of_inline (by lit_decide) scalarBase_ifma_okI scalarBase_patch
-
-theorem scalarBase_ifma_ct [X25519.X86_64.DivstepInv] :
-    ConstantTime isa scalarBaseLocal.clear.pre scalarBaseLocal.pub scalarBase_ifma :=
-  ct_of_inline (by lit_decide) (fun s h => let ⟨t, s', e, _⟩ := scalarBase_ifma_okI s h; ⟨t, s', e⟩)
-    (fun _ _ h => h.1) scalarBase_ifma_ctI
-
 end VG.Proof.Ed25519.X86_64.Ifma

@@ -6,7 +6,8 @@ public import VerifiedGarbage.Proof.Rsa.AArch64.PrivVerified
 public import VerifiedGarbage.Proof.Rsa.AArch64.PrivPrecomputed
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.TaintBatch
-public import VerifiedGarbage.Proof.Rsa.AArch64.PubChecked
+public import VerifiedGarbage.Proof.Rsa.AArch64.PdChecked
+public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Rsa.Contract
 public import VerifiedGarbage.Proof.Framework.AArch64.SideFill
 import VerifiedGarbage.Proof.Framework.KernelRfl

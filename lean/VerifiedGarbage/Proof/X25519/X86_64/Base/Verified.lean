@@ -552,7 +552,6 @@ theorem engine_public (base k T : Addr) :
       (engine fld).inline (fun _ _ => True) :=
   engineOf_ct combOk combMultiply_inline base k T
 
-
 theorem x25519Base_ok [DivstepInv] (s : State) (hs : baseLocal.pre s) :
     ∃ tr t, Exec isa (x25519Base fld).inline s tr t ∧ abiPreserved s t ∧ baseLocal.post s t := by
   obtain ⟨tr, t, he, h⟩ := x25519Base_correct (fld := fld) hs
@@ -748,9 +747,5 @@ theorem x25519BaseC_join : ((x25519BaseC Impl.X25519.X86_64.baseline).joinCallsT
 theorem x25519BaseC_verified [DivstepInv] : Verified X86_64.target (x25519BaseC Impl.X25519.X86_64.baseline)
     (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 16) :=
   base_verifiedC_of x25519BaseC_join (by lit_decide) x25519Base_ok (x25519Base_ct engine_public)
-
-theorem x25519Base_verified [DivstepInv] : Verified X86_64.target (x25519Base fld)
-    (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 8) :=
-  base_verified_of (by fld_lit_decide) x25519Base_ok (x25519Base_ct engine_public)
 
 end VG.Proof.X25519.X86_64.Base

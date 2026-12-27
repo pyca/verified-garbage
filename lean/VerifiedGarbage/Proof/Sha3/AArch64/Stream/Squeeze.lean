@@ -1,6 +1,7 @@
 module
 
-public import VerifiedGarbage.Proof.Sha3.Contract
+public import VerifiedGarbage.Spec.Sha3.Contract
+public import VerifiedGarbage.TCB.Artifact
 public import VerifiedGarbage.Proof.Sha3.AArch64.Call
 public import VerifiedGarbage.Proof.Sha3.Stream
 import VerifiedGarbage.Proof.Framework.AArch64.StackScratch

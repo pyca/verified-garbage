@@ -108,18 +108,6 @@ theorem baseTable_ok (j k : Nat) (hj : j < 57) (hk : k < 9) :
 /-- The constant the digits are offset by: `8 Σ_{j < 56} 256^j`. -/
 def baseGVal : Nat := 8 * ((256 ^ 56 - 1) / 255)
 
-private def baseGCheck (p : Point) : Bool :=
-  baseG.1 * p.Z == p.X && baseG.2 * p.Z == p.Y && p.Z != 0
-
-private theorem baseG_check : baseGCheck (pointMul baseGVal basePoint) = true := by decide +kernel
-
-theorem baseG_ok : Rep (basePt baseG) (baseGVal • baseAff) := by
-  have hp := pointMul_rep baseGVal basePoint_rep
-  have hc := baseG_check
-  simp only [baseGCheck, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at hc
-  obtain ⟨⟨hx, hy⟩, _⟩ := hc
-  exact basePt_rep hp hx hy
-
 /-- The constant the digits of a comb of all 57 tables are offset by: `8 Σ_{j < 57} 256^j`. -/
 def baseGVal57 : Nat := 8 * ((256 ^ 57 - 1) / 255)
 

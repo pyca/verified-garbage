@@ -2,7 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Ntt
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Mul
+public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.AddSub
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Common
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Bfly
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Table
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
@@ -28,7 +29,7 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Mul
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.AddSub
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Lit
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Pro
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Table

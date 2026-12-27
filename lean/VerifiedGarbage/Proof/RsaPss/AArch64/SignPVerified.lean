@@ -347,97 +347,6 @@ theorem main_of {Hs Gs : Spec.Mgf1.Hash} {tsH tsG : List FnTable} {K : Nat} {s t
     exact ⟨e', rfl, ht.sp, ht.rd, ht.wr, ht.x20, ht.x23, ht.v, ht.mem, ht.fr,
       em_input hlok hlo ht.z hres.2⟩
 
-section
-variable {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG : List FnTable} (c : PrivChecked) {K : Nat}
-  (h656 : 656 ≤ K) (hcK : c.stack ≤ K)
-
-include h656 hcK in
-/-- After the check of the modulus' first byte: the encoding, then the
-private-key operation or zeros. -/
-theorem main_ok {s u : State} (hp : PreS tsH tsG K s) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
-    (E : ESel f g tsH tsG s i T Hs Gs) (hu : AtChk s u) (hsy : u.syms = s.syms) (h0 : s.mem (s.gpr .x2) ≠ 0) :
-    WP isa (seqs [.block (emBitsB ++ encArgs), byIdx (fun i => .call (encName i) (encode f (ofIdx i) g)) idxs,
-      .ite (.zero .w .x0) signFail (.seq (.block privArgs) (.call c.name c.code))]) u fun t => Mid s t ∧
-      Spec.Rsa.writtenOutcome t.mem (s.gpr .x0) (s.gpr .x3).toNat ((t.gpr .x0).setWidth 32) (signOut Hs Gs s) := by
-  have hk1 := hp.k1
-  obtain ⟨heb1, heb2, hlok, -⟩ := eb_bounds hp h0
-  have hsign := signOut_enc Hs Gs (s := s) (by omega_using [hk1]) h0
-  unfold seqs seqs
-  refine WP.seq (WP.mono_syms (args_ok hp h0 hu) fun t ht sy => ?_)
-  refine WP.seq (byIdx_wp E.mem (fun j hj => by unfold idxs at hj; simp at hj; omega_using [hj]) (ht.x27.trans E.idx)
-    fun t' o sy' => WP.mono (encCall_ok hp h656 E (ht.only9 o) (by rw [sy', sy, hsy]) (by omega_using [hlok]) rfl heb1 heb2)
-      fun t₂ ht₂ => ?_)
-  unfold seqs
-  have M₂ : Mid s t₂ := ⟨ht₂.sp, ht₂.rd, ht₂.wr, ht₂.v, ht₂.fr⟩
-  refine WP.ite _ (eval_zero_w _ _) (fun hb => ?_) (fun hb => ?_)
-  · -- No encoding: zeros.
-    refine WP.mono (fail_ok hp M₂ ht₂.x23) fun t' ⟨m, r⟩ => ⟨m, ?_⟩
-    rw [hsign]
-    have hres := ht₂.res
-    revert hres
-    cases Spec.RsaPss.encode Hs Gs (Spec.Rsa.bytesAt s.mem (stackArg s 8) (stackArg s 9).toNat)
-      (Spec.Rsa.bytesAt s.mem (stackArg s 10) (stackArg s 11).toNat) (ebS s) with
-    | none => intro _; exact r
-    | some e' =>
-      intro hres
-      rw [hres.1] at hb
-      exact absurd hb (by decide)
-  -- The encoding, and the private-key operation.
-  obtain ⟨e', he', hm⟩ := main_of hp h0 ht₂ (by rw [eval_zero_w, ← hb])
-  refine WP.seq (WP.mono (privArgs_ok hp hm) fun u₃ h₃ => ?_)
-  refine WP.mono (call_ok c hp hcK h₃) fun t' ht' => ⟨ht'.toMid, ?_⟩
-  rw [hsign]
-  erw [he']
-  exact ht'.res
-
-include h656 hcK in
-/-- After the prologue: the check of the modulus' first byte, then zeros or
-`main_ok`. -/
-theorem body_ok {s u : State} (hp : PreS tsH tsG K s) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
-    (E : ESel f g tsH tsG s i T Hs Gs) (hu : AtChk s u) (hsy : u.syms = s.syms) :
-    WP isa (.ite (.zero .x .x10) signFail (seqs [.block (emBitsB ++ encArgs),
-      byIdx (fun i => .call (encName i) (encode f (ofIdx i) g)) idxs,
-      .ite (.zero .w .x0) signFail (.seq (.block privArgs) (.call c.name c.code))])) u fun t => Mid s t ∧
-      Spec.Rsa.writtenOutcome t.mem (s.gpr .x0) (s.gpr .x3).toNat ((t.gpr .x0).setWidth 32) (signOut Hs Gs s) := by
-  have hk1 := hp.k1
-  have hx10 : u.gpr .x10 = BitVec.ofNat 64 (s.mem (s.gpr .x2)).toNat := by rw [hu.x10, setWidth_byte]
-  refine WP.ite _ (eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
-  · -- `n₀ = 0`.
-    have h0 : s.mem (s.gpr .x2) = 0 := by
-      rw [hx10, beq_iff_eq] at hb
-      apply BitVec.eq_of_toNat_eq
-      have := congrArg BitVec.toNat hb
-      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := (s.mem (s.gpr .x2)).isLt; omega_using [])] at this
-      exact this
-    exact WP.mono (fail_ok hp ⟨hu.sp, hu.rd, hu.wr, hu.v, hu.fr⟩ hu.x23) fun t ⟨m, r⟩ =>
-      ⟨m, by rw [signOut_zero Hs Gs (by omega_using [hk1]) h0]; exact r⟩
-  have h0 : s.mem (s.gpr .x2) ≠ 0 := fun h => by rw [hx10, h] at hb; exact absurd hb (by decide)
-  exact main_ok c h656 hcK hp E hu hsy h0
-
-include h656 hcK in
-theorem code_ok {s : State} (hp : PreS tsH tsG K s) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
-    (E : ESel f g tsH tsG s i T Hs Gs) :
-    WP isa (signC f g c.name c.code) s (Post Hs Gs s) := by
-  unfold signC
-  refine WP.alloc (by decide) (by have := fb_toNat hp; omega_using [this]) ?_
-  unfold signCBody seqs seqs seqs
-  refine WP.seq (WP.mono_syms (prologue_ok hp (by simp [allocated]) (by simp [allocated]) (by simp [allocated])
-    (by simp [allocated]) (fun r => by simp [allocated]) (fun r _ => by simp [allocated])) fun u hu sy => ?_)
-  refine WP.seq (WP.mono (body_ok c h656 hcK hp E hu (by rw [sy]; simp [allocated])) fun t ⟨m, r⟩ => ?_)
-  refine WP.mono (restore_frame_ok m.sp m.wr m.v m.fr.sv) fun w ⟨habi, hx0, hmem⟩ mm uu fl =>
-    ⟨⟨habi.1, habi.2.1, habi.2.2⟩, ?_⟩
-  -- The output lies apart from the frame, whose bytes the `free` loses.
-  have hb : Spec.Rsa.bytesAt mm (s.gpr .x0) (s.gpr .x3).toNat =
-      Spec.Rsa.bytesAt (freed frameBytes w).mem (s.gpr .x0) (s.gpr .x3).toNat :=
-    List.map_congr_left fun i hi => lost_byte (R := oR s) fl
-      (hp.ko.symm.sub_right (Offset.sub_below s.sp (by unfold stk; omega_arith) (by unfold stk; omega_arith)))
-      (show i < (s.gpr .x1).toNat by rw [hp.ol]; exact List.mem_range.mp hi)
-  refine Proof.Rsa.writtenOutcome_of_bytesAt hb ?_
-  show Spec.Rsa.writtenOutcome (freed frameBytes w).mem _ _ (((freed frameBytes w).gpr .x0).setWidth 32) _
-  rw [hx0, hmem]; exact r
-
-end
-
 end VG.Proof.RsaPss.AArch64.Sgn
 
 end
@@ -604,29 +513,6 @@ theorem fail_ct {tsH tsG : List FnTable} {K : Nat} {Φ : State → State → Pro
 
 /-! ## The private-key operation -/
 
-theorem call_ct (c : PrivChecked) {tsH tsG : List FnTable} {K : Nat} (hcK : c.stack ≤ K) :
-    RelCT isa (Two fun a t => ∃ s em, E tsH tsG K a s ∧ AtCall K s em t) (.call c.name c.code)
-      fun _ _ => True := by
-  refine privCallCT c fun t₁ t₂ ⟨a, ⟨s₁, em₁, h₁, c₁⟩, ⟨s₂, em₂, h₂, c₂⟩⟩ => ?_
-  have e : ∀ r ∈ argRegs, s₁.gpr r = s₂.gpr r := fun r hr => (h₁.gpr hr).trans (h₂.gpr hr).symm
-  refine ⟨privOk_of c h₁.1 hcK c₁.toArgs, privOk_of c h₂.1 hcK c₂.toArgs, ⟨?_, fun r hr => ?_, fun i hi => ?_⟩, ?_, ?_⟩
-  · rw [c₁.sp, c₂.sp, h₁.fb, h₂.fb]
-  · simp only [argRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [c₁.x0, c₂.x0, e .x0 (by decide)]
-    · rw [c₁.x1, c₂.x1, e .x3 (by decide)]
-    · rw [c₁.x2, c₂.x2, e .x2 (by decide)]
-    · rw [c₁.x3, c₂.x3, e .x3 (by decide)]
-    · rw [c₁.x4, c₂.x4, e .x4 (by decide)]
-    · rw [c₁.x5, c₂.x5, e .x5 (by decide)]
-    · rw [c₁.x6, c₂.x6, h₁.scr, h₂.scr]
-    · rw [c₁.x7, c₂.x7, e .x3 (by decide)]
-  · rw [c₁.args i hi, c₂.args i hi, h₁.argv, h₂.argv]
-  · rw [c₁.x2, c₁.x3, c₂.x2, c₂.x3, bytes_wrS c₁.mem h₁.1.kn h₁.1.ns (by have := h₁.1.wn; omega_using []),
-      bytes_wrS c₂.mem h₂.1.kn h₂.1.ns (by have := h₂.1.wn; omega_using []), h₁.2.bn, h₂.2.bn]
-  · rw [c₁.x4, c₁.x5, c₂.x4, c₂.x5, bytes_wrS c₁.mem h₁.1.ke h₁.1.es (by have := h₁.1.we; omega_using []),
-      bytes_wrS c₂.mem h₂.1.ke h₂.1.es (by have := h₂.1.we; omega_using []), h₁.2.be, h₂.2.be]
-
 /-- An entry state with the anchor's public data, whose tables name the
 functions `T` (and hash functions `Hs`, `Gs`) at the anchor's addresses,
 for the index `i`. -/
@@ -708,86 +594,6 @@ theorem argT_ok {s : State} (hp : PreS tsH tsG K s) :
   simp only [allocated]
   rw [show s.sp - BitVec.ofNat 64 frameBytes = fb s from rfl, ← stackArgAddr_fb]
   rfl
-
-include h656 hcK hv hct in
-theorem code_ct : RelCT isa (Two (ES f g tsH tsG K i T Hs Gs)) (signC f g c.name c.code) fun _ _ => True := by
-  unfold signC
-  refine two_alloc (R := fun _ _ => True) ?_
-  unfold signCBody seqs seqs seqs
-  rw [show signPrologue ++ n0 .x2 = [arg .x10 14] ++ (signPrologue.tail ++ n0 .x2) from rfl]
-  refine RelCT.seq_block_append ?_
-  -- The table's address.
-  refine RelCT.seq (two_post (Ψ := fun a u => ∃ s, ES f g tsH tsG K i T Hs Gs a s ∧
-      WP isa (.block (signPrologue.tail ++ n0 .x2)) u (AtChk s) ∧ u.gpr .x10 = stackArg s 14 ∧ u.syms = s.syms ∧
-      u.sp = fb s ∧ u.gpr .x2 = s.gpr .x2)
-    (two_taint [] (fun _ _ _ ⟨s₁, h₁, e₁⟩ ⟨s₂, h₂, e₂⟩ => ⟨by rw [e₁, e₂]; simp only [allocated, h₁.1.2.sp, h₂.1.2.sp],
-      fun _ h => absurd h List.not_mem_nil⟩) (by taint_decide))
-    fun a u ⟨s, h, hu⟩ => ?_) ?_
-  · subst hu
-    have hw := prologue_ok (u := allocated frameBytes s) h.1.1 (by simp [allocated]) (by simp [allocated]) (by simp [allocated])
-      (by simp [allocated]) (fun r => by simp [allocated]) (fun r _ => by simp [allocated])
-    rw [show signPrologue ++ n0 .x2 = [arg .x10 14] ++ (signPrologue.tail ++ n0 .x2) from rfl,
-      WP.block_append_iff] at hw
-    exact WP.mono (wp_and hw (argT_ok h.1.1)) fun u ⟨w, x, y, p, q⟩ => ⟨s, h, w, x, y, p, q⟩
-  -- The prologue.
-  refine RelCT.seq (two_post (Ψ := fun a u => ∃ s, ES f g tsH tsG K i T Hs Gs a s ∧ AtChk s u ∧ u.syms = s.syms)
-    (two_taint [.x2, .x10] (fun _ u₁ u₂ ⟨s₁, h₁, _, x₁, _, p₁, q₁⟩ ⟨s₂, h₂, _, x₂, _, p₂, q₂⟩ =>
-      ⟨by rw [p₁, p₂, h₁.1.fb, h₂.1.fb], fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl
-        · rw [q₁, q₂, h₁.1.gpr (by decide), h₂.1.gpr (by decide)]
-        · rw [x₁, x₂, h₁.1.2.args 14 (by decide), h₂.1.2.args 14 (by decide)]⟩)
-      (by taint_decide))
-    fun a u ⟨s, h, w, x, y, _⟩ => WP.mono_syms w fun t ht sy => ⟨s, h, ht, sy.trans y⟩) ?_
-  refine RelCT.seq ?_ (two_taint (Φ := fun a t => t.sp = fb a) [] (fun a t₁ t₂ h₁ h₂ =>
-    ⟨by rw [h₁, h₂], fun _ h => absurd h List.not_mem_nil⟩) (by taint_decide))
-  refine two_ite (fun a u₁ u₂ ⟨s₁, h₁, j₁, _⟩ ⟨s₂, h₂, j₂, _⟩ => by
-      rw [eval_zero, eval_zero, j₁.x10, j₂.x10, h₁.1.n0, h₂.1.n0])
-    (fail_ct fun a u ⟨⟨s, h, j, _⟩, _⟩ => ⟨s, h.1, ⟨j.sp, j.rd, j.wr, j.v, j.fr⟩, j.x23⟩) ?_
-  unfold seqs seqs
-  refine RelCT.seq (two_post
-    (Ψ := fun a t => ∃ s, ES f g tsH tsG K i T Hs Gs a s ∧ s.mem (s.gpr .x2) ≠ 0 ∧
-      AtEnc K s (ebS s) (elS s) (loS s) t ∧ t.syms = s.syms)
-    (two_taint [.x10, .x20, .x23] (fun a u₁ u₂ ⟨⟨s₁, h₁, j₁, _⟩, _⟩ ⟨⟨s₂, h₂, j₂, _⟩, _⟩ =>
-      ⟨by rw [j₁.sp, j₂.sp, h₁.1.fb, h₂.1.fb], fun r hr => ?_⟩) (by taint_decide))
-    fun a u ⟨⟨s, h, j, y⟩, hb⟩ => ?_) ?_
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
-    · rw [j₁.x10, j₂.x10, h₁.1.n0, h₂.1.n0]
-    · exact (j₁.x20.trans h₁.1.scr).trans (j₂.x20.trans h₂.1.scr).symm
-    · rw [j₁.x23, j₂.x23, h₁.1.gpr (by decide), h₂.1.gpr (by decide)]
-  · have h0 : s.mem (s.gpr .x2) ≠ 0 := fun h0 => by
-      rw [eval_zero, j.x10, h0] at hb
-      exact absurd hb (by decide)
-    exact WP.mono_syms (args_ok h.1.1 h0 j) fun t ht sy => ⟨s, h, h0, ht, sy.trans y⟩
-  -- `encode`, for the index of the table.
-  refine RelCT.seq (byIdx_ct (Q := Two fun a t => ∃ s, ES f g tsH tsG K i T Hs Gs a s ∧ s.mem (s.gpr .x2) ≠ 0 ∧
-      AfterEnc Hs Gs K s (ebS s) (elS s) (loS s) t) (fun _ => i) (fun a t t' ⟨s, h, z, j, y⟩ o sy => ⟨s, h, z, j.only9 o, sy.trans y⟩)
-    (fun a t ⟨s, h, z, j, y⟩ => ⟨h.2.1.mem, j.x27.trans h.2.1.idx, rfl⟩)
-    (fun j hj => by unfold idxs at hj; simp at hj; omega_using [hj]) (fun j hj => ?_) (fun j hj => ?_)) ?_
-  · unfold idxs at hj
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-    rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    exact two_taint [.x27] (fun a t₁ t₂ ⟨s₁, h₁, _, j₁, _⟩ ⟨s₂, h₂, _, j₂, _⟩ =>
-      ⟨by rw [j₁.sp, j₂.sp, h₁.1.fb, h₂.1.fb], fun r hr => by
-        rw [List.mem_singleton.mp hr, j₁.x27, j₂.x27, h₁.2.1.idx, h₂.2.1.idx]⟩) (by taint_decide)
-  · by_cases hij : i = j
-    · subst hij
-      exact (enc_ct h656 hv hct).mono (fun _ _ => two_mono fun _ _ h => h.1) fun _ _ h => h
-    · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => hij h₁.2
-  -- `encode`'s result.
-  refine two_ite (fun a t₁ t₂ ⟨s₁, h₁, _, j₁⟩ ⟨s₂, h₂, _, j₂⟩ => by
-      rw [eval_zero_w, eval_zero_w, j₁.x0 (h₁.2.1.hl.trans h₁.2.1.hD), j₂.x0 (h₂.2.1.hl.trans h₂.2.1.hD),
-        h₁.1.eb, h₂.1.eb, h₁.1.2.args 11 (by decide), h₂.1.2.args 11 (by decide)])
-    (fail_ct fun a u ⟨⟨s, h, _, j⟩, _⟩ => ⟨s, h.1, ⟨j.sp, j.rd, j.wr, j.v, j.fr⟩, j.x23⟩) ?_
-  refine RelCT.seq (two_post (Ψ := fun a t => ∃ s em, E tsH tsG K a s ∧ AtCall K s em t)
-    (two_taint [] (fun a t₁ t₂ ⟨⟨s₁, h₁, _, j₁⟩, _⟩ ⟨⟨s₂, h₂, _, j₂⟩, _⟩ =>
-      ⟨by rw [j₁.sp, j₂.sp, h₁.1.fb, h₂.1.fb], fun _ h => absurd h List.not_mem_nil⟩) (by taint_decide))
-    fun a t ⟨⟨s, h, z, j⟩, hb⟩ => ?_) ?_
-  · obtain ⟨_, _, hm⟩ := main_of h.1.1 z j hb
-    exact WP.mono (privArgs_ok h.1.1 hm) fun t' h' => ⟨s, _, h.1, h'⟩
-  exact two_post (call_ct c hcK) fun a t ⟨s, em, h, hA⟩ =>
-    WP.mono (call_ok c h.1 hcK hA) fun t' h' => by rw [h'.sp, h.fb]
 
 end
 
@@ -1030,7 +836,6 @@ theorem preArgs_ok {tsH tsG : List FnTable} {K : Nat} {s t : State} (hp : PreS t
     exact bytes_apart (R := ⟨off (scr s) oEm, (s.gpr .x3).toNat⟩) fW
       (hemR.symm.sub_right (frame_sub K s (d := 96) (n := 16) (by decide))) (by dsimp only; omega_using [])
 
-
 /-! ## The call -/
 
 theorem privArgsP_ok {tsH tsG : List FnTable} {K : Nat} {s t : State} (hp : PreS tsH tsG K s) (hx : PreXS K s)
@@ -1147,7 +952,6 @@ theorem callP_ok (c : PrivPChecked) {tsH tsG : List FnTable} {K : Nat} {s t : St
     x19 := (hpres .x19 (by decide) (by decide)).trans ha.x19
     x20 := (hpres .x20 (by decide) (by decide)).trans ha.x20
     res := hpost }
-
 
 /-! ## The function -/
 
@@ -1422,7 +1226,6 @@ theorem codeP_ct : RelCT isa (Two (ESP f g tsH tsG K i T Hs Gs)) (signCP f g c.n
   exact two_post (callP_ct c hcK) fun a t ⟨s, em, h, hA⟩ =>
     WP.mono (callP_ok c h.1.1 h.2.1 hcK hA) fun t' h' => by rw [h'.sp, h.1.fb]
 
-
 end
 
 end VG.Proof.RsaPss.AArch64.Sgn
@@ -1457,42 +1260,9 @@ open VG.Proof.MdHashTable.AArch64 (idx)
 open VG.Proof.RsaPss.AArch64 (OK tabsOf esel_of enc_of encCT_of names_sub Tabs)
 open VG.Proof.RsaPkcs1Sig (bytesAt_length)
 
-/-- The contract, with the tables of `vs`. -/
-abbrev signCK (vs : List MdHash) (K : Nat) : Contract isa :=
-  Spec.RsaPss.signMdTableContract (signAbi (MdHashTable.AArch64.tables vs) (HashTable.AArch64.tables vs)) (stk K)
-
 theorem leak_eq {a b a' b' : List Byte} (ha : a.length = a'.length)
     (h : (a ++ b).map (·.toNat) = (a' ++ b').map (·.toNat)) : a = a' ∧ b = b' :=
   List.append_inj ((List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 h) ha
-
-/-- The public data of the contract, by name: the anchor `s₁`'s. -/
-theorem pubS_of {tsH tsG : List FnTable} {K : Nat} {s₁ s₂ : State}
-    (h : (Spec.RsaPss.signMdTableContract (signAbi tsH tsG) (stk K)).pub s₁ s₂) :
-    PubS s₁ s₂ ∧ (∀ f ∈ (tsH.map (·.fns)).flatten ++ (tsG.map (·.fns)).flatten, s₁.syms f = s₂.syms f) ∧
-      (∀ T ∈ tsH, (Abi.tableHeld 64 s₁.mem (stackArg s₁ 14) (FnTable.words isa s₁ T) ↔
-        Abi.tableHeld 64 s₂.mem (stackArg s₂ 14) (FnTable.words isa s₂ T))) ∧
-      ∀ T ∈ tsG, (Abi.tableHeld 64 s₁.mem (stackArg s₁ 15) (FnTable.words isa s₁ T) ↔
-        Abi.tableHeld 64 s₂.mem (stackArg s₂ 15) (FnTable.words isa s₂ T)) := by
-  sig_pub [Spec.RsaPss.signMdTableContract, Spec.RsaPss.signMdTableSig, Spec.MdHashTable.param, Spec.MdHashTable.param,
-    Spec.MdHashTable.wordCount, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.fns,
-    Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi, argRegs,
-    List.append_eq, _root_.List.range, _root_.List.range.loop] at h
-  simp only [String.reduceEq, ↓reduceIte, Option.map_some, Nat.reduceAdd, List.getD_cons_succ,
-    List.getD_cons_zero, Option.some.injEq] at h
-  obtain ⟨hsp, hsy, htH, htG, hl, g0, g1, g2, g3, g4, g5, g6, g7, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10,
-    a11, a12, a13, a14, a15⟩ := h
-  obtain ⟨hn, he⟩ := leak_eq (by rw [bytesAt_length, bytesAt_length, g3]) hl
-  refine ⟨⟨hsp.symm, fun r hr => ?_, fun i hi => ?_, hn.symm, he.symm⟩, hsy, fun T hT => htH _ _ rfl rfl T hT,
-    fun T hT => htG _ _ rfl rfl T hT⟩
-  · simp only [argRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [g0.symm, g1.symm, g2.symm, g3.symm, g4.symm, g5.symm, g6.symm, g7.symm]
-  · match i, hi with
-    | 0, _ => exact a0.symm | 1, _ => exact a1.symm | 2, _ => exact a2.symm | 3, _ => exact a3.symm
-    | 4, _ => exact a4.symm | 5, _ => exact a5.symm | 6, _ => exact a6.symm | 7, _ => exact a7.symm
-    | 8, _ => exact a8.symm | 9, _ => exact a9.symm | 10, _ => exact a10.symm | 11, _ => exact a11.symm
-    | 12, _ => exact a12.symm | 13, _ => exact a13.symm | 14, _ => exact a14.symm | 15, _ => exact a15.symm
-    | n + 16, h => exact absurd h (by omega_using [])
 
 variable {vs : List MdHash} (hok : OK vs) (c : PrivChecked) {K : Nat} (h656 : 656 ≤ K) (hcK : c.stack ≤ K)
 
@@ -1508,23 +1278,6 @@ theorem tabs_of {s : State} (hp : PreS (MdHashTable.AArch64.tables vs) (HashTabl
   obtain ⟨w', hw', rfl⟩ := List.mem_map.mp hT'
   exact ⟨w, hw, w', hw', hH, hG⟩
 
-include hok h656 hcK in
-theorem sign_correct (s : State) (h : (signCK vs K).pre s) :
-    ∃ t s', Exec isa (signC (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs) c.name c.code) s t s' ∧
-      abiPreserved s s' ∧ (signCK vs K).post s s' := by
-  have hp := preS_of h
-  obtain ⟨w, hw, w', hw', hH, hG⟩ := tabs_of hp
-  have E := esel_of hok hw hw' hp.hsy hp.hdl hH hG
-  obtain ⟨t, s', he, habi, hr⟩ := code_ok c h656 hcK hp E
-  refine ⟨t, s', he, habi, ?_⟩
-  sig_post [Spec.RsaPss.signMdTableContract, Spec.RsaPss.signMdTableSig, Spec.MdHashTable.param, Spec.MdHashTable.param,
-    Spec.MdHashTable.wordCount, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.fns,
-    Spec.MdHashTable.dataWords, Abi.withTables, Sig.wordIndex, abi, argRegs,
-    List.append_eq, _root_.List.range, _root_.List.range.loop]
-  refine ⟨_, _, E.hH, E.hG, ?_⟩
-  rw [E.hl, E.hD]
-  exact hr
-
 /-- The index, the functions and the hash functions `x` whose `encode` is
 correct and constant time. -/
 def EncGood (x : Nat × Tabs × Spec.Mgf1.Hash × Spec.Mgf1.Hash) : Prop :=
@@ -1533,27 +1286,6 @@ def EncGood (x : Nat × Tabs × Spec.Mgf1.Hash × Spec.Mgf1.Hash) : Prop :=
       abiPreserved s' s'' ∧ (Enc.encK x.2.1 x.2.2.1 x.2.2.2).post s' s'') ∧
     ConstantTime isa (Enc.encK x.2.1 x.2.2.1 x.2.2.2).pre (Enc.encK x.2.1 x.2.2.1 x.2.2.2).pub
       (encode (MdHashTable.AArch64.fnsOf vs) (ofIdx x.1) (HashTable.AArch64.fnsOf vs))
-
-include hok h656 hcK in
-theorem sign_constantTime :
-    ConstantTime isa (signCK vs K).pre (signCK vs K).pub
-      (signC (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs) c.name c.code) := by
-  refine RelCT.constantTime ((RelCT.exists_ (Q := fun _ _ => True) (P := fun (x : Nat × Tabs × Spec.Mgf1.Hash × Spec.Mgf1.Hash) s₁ s₂ =>
-      EncGood (vs := vs) x ∧ Two (ES (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs)
-        (MdHashTable.AArch64.tables vs) (HashTable.AArch64.tables vs) K x.1 x.2.1 x.2.2.1 x.2.2.2) s₁ s₂)
-      fun x => ?_).mono (fun s₁ s₂ ⟨h₁, h₂, hpub⟩ => ?_) fun _ _ h => h)
-  · by_cases hx : EncGood (vs := vs) x
-    · exact (code_ct c h656 hcK hx.1 hx.2).mono (fun _ _ h => h.2) fun _ _ h => h
-    · exact RelCT.of_false fun _ _ h => hx h.1
-  have p₁ := preS_of h₁
-  have p₂ := preS_of h₂
-  obtain ⟨w, hw, w', hw', hH, hG⟩ := tabs_of p₁
-  obtain ⟨pS, hsy, htH, htG⟩ := pubS_of hpub
-  have hH₂ := (htH _ (List.mem_map_of_mem hw)).mp hH
-  have hG₂ := (htG _ (List.mem_map_of_mem hw')).mp hG
-  refine ⟨(idx w, tabsOf vs w w', w.mgf.G, w'.mgf.G), ⟨enc_of hok hw, encCT_of hok hw⟩, s₁,
-    ⟨⟨p₁, PubS.refl s₁⟩, esel_of hok hw hw' p₁.hsy p₁.hdl hH hG, fun _ _ => rfl⟩,
-    ⟨⟨p₂, pS⟩, esel_of hok hw hw' p₂.hsy p₂.hdl hH₂ hG₂, fun n hn => (hsy n (names_sub hw hw' n hn)).symm⟩⟩
 
 end VG.Proof.RsaPss.AArch64.Sgn
 

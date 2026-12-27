@@ -8,7 +8,8 @@ public import VerifiedGarbage.Spec.EcKey.Validate
 import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
-import VerifiedGarbage.Proof.P256.Comb7
+import VerifiedGarbage.Impl.P256.CombTable7
+import VerifiedGarbage.Spec.P256
 import VerifiedGarbage.Impl.EcKey.P256.X86_64
 import VerifiedGarbage.Proof.EcKey.X86_64.Verified
 import VerifiedGarbage.Proof.EcKey.X86_64.Lit

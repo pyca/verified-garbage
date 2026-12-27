@@ -39,18 +39,6 @@ open VG.Proof.AesCbc.AArch64
 open VG.Spec.Aes (bytesAt)
 open VG.Proof.Aes.AArch64 (BlocksImpl)
 
-/-- The block at `x21` XORed with the one at `x22`. -/
-theorem xorIv_ok (s : State) {P Q : Addr} (hp : s.gpr .x21 = P) (hq : s.gpr .x22 = Q)
-    (rp : InRegions (s.rd ++ s.wr) P 8) (rp8 : InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 8) 8)
-    (rq : InRegions (s.rd ++ s.wr) Q 8) (rq8 : InRegions (s.rd ++ s.wr) (Q + BitVec.ofNat 64 8) 8)
-    (wp : InRegions s.wr P 8) (wp8 : InRegions s.wr (P + BitVec.ofNat 64 8) 8) :
-    ∃ s', runBlock isa xorIv s = some s' ∧
-      (∀ r, r ≠ .x9 → r ≠ .x10 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp ∧
-      s'.mem = xorMem s.mem P Q ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  refine ⟨_, by crun [xorIv, hp, hq, rp, rp8, rq, rq8, wp, wp8], ?_⟩
-  refine ⟨fun r h₁ h₂ => by simp [gpr_write, h₁, h₂], rfl, ?_, rfl, rfl⟩
-  simp only [xorMem, Mem.writeW, Mem.readW, BitVec.setWidth_eq]
-
 /-- What the code before the call and the call leave, for either
 direction. -/
 structure AfterCall (s₀ : State) (k : Nat) (s s₂ : State) : Prop where
@@ -176,50 +164,6 @@ theorem encBody_ok (v : BlocksImpl) : BodyOk (cfbMode true) (body v.enc encPost)
   rw [i₄]
   simp only [chainK, cfbMode_chain, cts, ite_true, outSucc, next_snoc]
 
-theorem decBody_ok (v : BlocksImpl) : BodyOk (cfbMode false) (body v.enc decPost) := by
-  intro s₀ hp k hk s h
-  refine call_ok v hp h decPost fun s₂ a => ?_
-  obtain ⟨s₃, run₃, g₃, sp₃, mem₃, rd₃, wr₃⟩ :=
-    xorInto_ok s₂ (P := blk s₀ k) (Q := Iv s₀) (by rw [a.g .x22 (by simp [preserved]) (by decide), h.x22])
-      (by rw [a.g .x21 (by simp [preserved]) (by decide), h.x21])
-      (by rw [a.regs]; exact in_rw (by simp) (hp.cBlk0 hk)) (by rw [a.regs]; exact in_rw (by simp) (hp.cBlk8 hk))
-      (by rw [a.regs]; exact in_rw (by simp) cIv0) (by rw [a.regs]; exact in_rw (by simp) cIv8)
-      (by rw [a.wr]; exact in_rw (by simp) (hp.cBlk0 hk)) (by rw [a.wr]; exact in_rw (by simp) (hp.cBlk8 hk))
-  obtain ⟨s₄, run₄, g₄, sp₄, mem₄, rd₄, wr₄⟩ :=
-    xorIv_ok s₃ (P := Iv s₀) (Q := blk s₀ k)
-      (by rw [g₃ _ (by decide) (by decide), a.g .x21 (by simp [preserved]) (by decide), h.x21])
-      (by rw [g₃ _ (by decide) (by decide), a.g .x22 (by simp [preserved]) (by decide), h.x22])
-      (by rw [rd₃, wr₃, a.regs]; exact in_rw (by simp) cIv0) (by rw [rd₃, wr₃, a.regs]; exact in_rw (by simp) cIv8)
-      (by rw [rd₃, wr₃, a.regs]; exact in_rw (by simp) (hp.cBlk0 hk))
-      (by rw [rd₃, wr₃, a.regs]; exact in_rw (by simp) (hp.cBlk8 hk))
-      (by rw [wr₃, a.wr]; exact in_rw (by simp) cIv0) (by rw [wr₃, a.wr]; exact in_rw (by simp) cIv8)
-  rw [decPost, List.append_assoc, WP.block_append_iff]
-  refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
-  rw [WP.block_append_iff]
-  refine WP.of_runBlock ⟨s₄, run₄, ?_⟩
-  have ⟨b₃, i₃⟩ := xor_step hp hk a mem₃
-  have f₃ : Frame [⟨blk s₀ k, 16⟩] s₂.mem s₃.mem := by rw [mem₃]; exact xorMem_frame _ _ _
-  have f₄ : Frame [ivR s₀] s₃.mem s₄.mem := by rw [mem₄]; exact xorMem_frame _ _ _
-  have b₄ : bytesAt s₄.mem (blk s₀ k) 16 = bytesAt s₃.mem (blk s₀ k) 16 :=
-    Proof.Cmac.bytesAt_frame f₄ (one (hp.blk_iv hk)) (by decide)
-  have hb := h.block hk
-  have i₄ : bytesAt s₄.mem (Iv s₀) 16 = (blks s₀)[k]'(by simp [Spec.Cbc.blocksAt]; exact hk) := by
-    rw [mem₄, xorMem_bytes _ (hp.blk_iv hk).symm, i₃, b₃, hb]
-    exact xor_xor_cancel (by simp [Spec.Aes.bytesAt, ← hb])
-  have newBlk : bytesAt s₄.mem (blk s₀ k) 16 =
-      Spec.Cbc.xor ((blks s₀)[k]'(by simp [Spec.Cbc.blocksAt]; exact hk))
-        (Spec.Cbc.aesWith (R s₀) (wK s₀) (chainK (cfbMode false) s₀ k)) := by
-    rw [b₄, b₃, hb, a.iv, h.iv]
-  have outSucc :
-      outK (cfbMode false) s₀ (k + 1) = outK (cfbMode false) s₀ k ++ [bytesAt s₄.mem (blk s₀ k) 16] := by
-    rw [newBlk]
-    simp only [outK, chainK, cfbMode_out, cfbMode_chain, cfb, cts, Bool.false_eq_true, ite_false,
-      take_succ_blks s₀ hk, decrypt_snoc]
-  refine linv_succ hp hk h a (fun r h₁ h₂ => by rw [g₄ r h₁ h₂, g₃ r h₁ h₂]) (by rw [sp₄, sp₃])
-    (by rw [rd₄, rd₃]) (by rw [wr₄, wr₃]) (step_frame a f₃ f₄) outSucc ?_
-  rw [i₄]
-  simp only [chainK, cfbMode_chain, cts, Bool.false_eq_true, ite_false, take_succ_blks s₀ hk, next_snoc]
-
 /-! ## Constant time -/
 
 theorem pre_taint : ∃ h, (taint.check (Taint.ofRegs [.x19, .x20, .x21, .x22, .x23, .x24])
@@ -228,17 +172,9 @@ theorem pre_taint : ∃ h, (taint.check (Taint.ofRegs [.x19, .x20, .x21, .x22, .
 theorem encPost_taint : ∃ h, (taint.check (Taint.ofRegs [.x21, .x22, .x23, .x24])
     (.block encPost) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem decPost_taint : ∃ h, (taint.check (Taint.ofRegs [.x21, .x22, .x23, .x24])
-    (.block decPost) h).isSome = true := ⟨_, by taint_decide⟩
-
 theorem encBody_ct (v : BlocksImpl) : BodyCt (cfbMode true) (body v.enc encPost) :=
   fun hp hp' hq k => VG.Proof.AesCbc.AArch64.body_ct (D := fun s₀ _ => Iv s₀) (fun hq _ => pub_Iv hq)
     v.encOk v.encCt v.encNoFrames pre_taint encPost_taint
-    (@fun _ hp _ _ _ h => WP.mono (ivA_wp hp h) fun _ a => Mid.of h a.pre a.saved a.sp) hp hp' hq k
-
-theorem decBody_ct (v : BlocksImpl) : BodyCt (cfbMode false) (body v.enc decPost) :=
-  fun hp hp' hq k => VG.Proof.AesCbc.AArch64.body_ct (D := fun s₀ _ => Iv s₀) (fun hq _ => pub_Iv hq)
-    v.encOk v.encCt v.encNoFrames pre_taint decPost_taint
     (@fun _ hp _ _ _ h => WP.mono (ivA_wp hp h) fun _ a => Mid.of h a.pre a.saved a.sp) hp hp' hq k
 
 end VG.Proof.AesCfb.AArch64

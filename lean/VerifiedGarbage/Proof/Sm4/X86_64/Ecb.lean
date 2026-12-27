@@ -804,7 +804,6 @@ end
 
 end
 
-
 /-!
 # A group of blocks of SM4 ECB on x86-64
 
@@ -821,7 +820,6 @@ namespace VG.Proof.Sm4.X86_64
 open VG VG.X86_64 VG.X86_64.Straight VG.Impl.Sm4.X86_64
 open VG.Proof.Sm4 (DInv ofInt_nat quads ofBlock outBlock)
 open VG.Impl.Aes.X86_64 (q sb t0 t1 movR movS st at_)
-
 
 /-! ## Small blocks -/
 
@@ -1492,7 +1490,6 @@ end
 
 end
 
-
 /-!
 # SM4 ECB on x86-64: the whole function
 
@@ -1709,12 +1706,5 @@ theorem ecbWith_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (hx : keepsX
     simp only [Spec.Sm4.blocksAt, List.map_map]
     refine List.map_congr_left fun j _ => ?_
     exact outF_spec dir s₀.mem _ D j
-
-/-- The inline ECB implementation. -/
-theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbX86_64 dir).pre s₀) :
-    WP isa (ecb dir) s₀ fun s' => gprPreserved s₀ s' ∧ (ecbX86_64 dir).post s₀ s' :=
-  ecbWith_wp crypt16 (fun _ hp hs hm hrdi =>
-    WP.mono (crypt16_wp hp hs.stk hm hrdi) fun _ ⟨hc, ho⟩ => ⟨hc.wide, ho⟩) (by decide +kernel)
-    (by cases dir <;> decide +kernel) hp
 
 end VG.Proof.Sm4.X86_64

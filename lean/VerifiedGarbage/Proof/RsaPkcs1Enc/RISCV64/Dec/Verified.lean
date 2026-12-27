@@ -98,29 +98,6 @@ structure Same (pc : Bool) (s₁ s₂ : State) : Prop where
   leak : pc = true → Spec.Rsa.privatePrecomputedLeak s₁.mem (stackArg s₁ 15) (s₁.gpr .a4).toNat =
     Spec.Rsa.privatePrecomputedLeak s₂.mem (stackArg s₂ 15) (s₂.gpr .a4).toNat
 
-theorem same_of {s₁ s₂ : State} (h : (Proof.RsaPkcs1Enc.decryptContract RISCV64.abi stackBytes).pub s₁ s₂) :
-    Same false s₁ s₂ := by
-  have e : stackBytes = 3455 + 1 := rfl
-  rw [e] at h
-  sig_pub [Proof.RsaPkcs1Enc.decryptContract, Proof.RsaPkcs1Enc.decryptSig, RISCV64.abi, RISCV64.argRegs,
-    stackArgs_fifteen, List.append_eq] at h
-  simp only [List.getD_cons_succ, List.getD_cons_zero] at h
-  obtain ⟨hsp, hl, h3, h4, h5, h6, h7, h8, h9, h10, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13,
-    a14⟩ := h
-  rw [List.map_append, List.map_append] at hl
-  obtain ⟨hn, he⟩ := List.append_inj hl (by simp [Proof.Rsa.bytesAt_length', h7])
-  refine ⟨fun r hr => ?_, fun i hi => ?_, hsp,
-    ((List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 hn),
-    ((List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 he), nofun⟩
-  · simp only [argRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [h3, h4, h5, h6, h7, h8, h9, h10]
-  · simp only [nA, Bool.false_eq_true, ↓reduceIte] at hi
-    rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨
-      i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14) with
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14]
-
 /-- Two entry states with the same public data. -/
 structure Env (pc : Bool) where
   s₁ : State
@@ -1925,10 +1902,6 @@ theorem codeG_correct (s : State) (h : DPre pc s) (X : pc = true → PreX s) :
       (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact (h.km.sub_left (frR_sub s)).symm)
       (by decide)).trans hu.ml
 
-theorem code_correct (s : State) (hpre : (Proof.RsaPkcs1Enc.decryptContract RISCV64.abi stackBytes).pre s) :
-    ∃ tr t, Exec isa code s tr t ∧ abiPreserved s t ∧ fnPost s t :=
-  codeG_correct s (dPre_of hpre) nofun
-
 end VG.Proof.RsaPkcs1Enc.RISCV64.Dec
 
 end
@@ -2038,12 +2011,6 @@ theorem codeG_rel : RelCT isa (fun s₁ s₂ => ∃ e : Env pc, e.s₁ = s₁ �
   rel_alloc ((RelCT.exists_ fun e : Env pc => body_ct (e := e)).mono
     (fun _ _ ⟨s₁, s₂, ⟨e, h₁, h₂⟩, ea, eb⟩ => ⟨e, by subst h₁ h₂; exact ⟨ea, eb⟩⟩) fun _ _ h => h)
 
-theorem code_ct : ConstantTime isa (Proof.RsaPkcs1Enc.decryptContract RISCV64.abi stackBytes).pre
-    (Proof.RsaPkcs1Enc.decryptContract RISCV64.abi stackBytes).pub code :=
-  RelCT.constantTime ((codeG_rel (pc := false)).mono
-    (fun s₁ s₂ ⟨h₁, h₂, hp⟩ => ⟨⟨s₁, s₂, dPre_of h₁, dPre_of h₂, same_of hp, nofun, nofun⟩, rfl, rfl⟩)
-    fun _ _ h => h)
-
 end VG.Proof.RsaPkcs1Enc.RISCV64.Dec
 
 end
@@ -2062,51 +2029,3 @@ shared contract's postcondition on the registers and the stack
 -/
 
 @[expose] public section
-
-namespace VG.Proof.RsaPkcs1Enc.RISCV64.Dec
-
-open VG.RISCV64 VG.Impl.RsaPkcs1Enc.RISCV64.Decrypt
-
-/-- The shared contract, its postcondition on the registers and the stack. -/
-def fnContract : Contract isa where
-  pre := (Proof.RsaPkcs1Enc.decryptContract RISCV64.abi stackBytes).pre
-  post := fnPost
-  pub := (Proof.RsaPkcs1Enc.decryptContract RISCV64.abi stackBytes).pub
-
-/-- A state meeting the precondition: a 64-byte modulus, input and `out`,
-one-byte exponents, primes, CRT exponents and `qInv`, and the stack
-arguments at `sp`. -/
-def satState : State where
-  gpr r := match r with
-    | .a0 => 0x1000 | .a1 => 64 | .a2 => 0x1100 | .a3 => 0x2000 | .a4 => 64 | .a5 => 0x3000
-    | .a6 => 1 | .a7 => 0x3100 | _ => 0
-  sp := 0x10000
-  mem a :=
-    bif Nat.beq a.toNat 0x10000 then 1 else bif Nat.beq a.toNat 0x10009 then 0x40
-    else bif Nat.beq a.toNat 0x10010 then 0x40 else bif Nat.beq a.toNat 0x10019 then 0x41
-    else bif Nat.beq a.toNat 0x10020 then 1 else bif Nat.beq a.toNat 0x10029 then 0x42
-    else bif Nat.beq a.toNat 0x10030 then 1 else bif Nat.beq a.toNat 0x10039 then 0x43
-    else bif Nat.beq a.toNat 0x10040 then 1 else bif Nat.beq a.toNat 0x10049 then 0x44
-    else bif Nat.beq a.toNat 0x10050 then 1 else bif Nat.beq a.toNat 0x10059 then 0x45
-    else bif Nat.beq a.toNat 0x10060 then 1 else bif Nat.beq a.toNat 0x1006A then 0x02
-    else bif Nat.beq a.toNat 0x10070 then 0x20 else bif Nat.beq a.toNat 0x10071 then 0x04 else 0
-  rd := [⟨0x2000, 64⟩, ⟨0x3000, 1⟩, ⟨0x3100, 1⟩, ⟨0x4000, 64⟩, ⟨0x4100, 1⟩, ⟨0x4200, 1⟩, ⟨0x4300, 1⟩,
-    ⟨0x4400, 1⟩, ⟨0x4500, 1⟩, ⟨0x10000, 120⟩]
-  wr := [⟨0x1000, 64⟩, ⟨0x1100, 8⟩, ⟨0x20000, 8448⟩]
-
-theorem dec_implies : fnContract.Implies (Proof.RsaPkcs1Enc.decryptContract RISCV64.abi stackBytes) where
-  pre := fun _ h => h
-  post := by
-    sig_implies_post [Proof.RsaPkcs1Enc.decryptContract, Proof.RsaPkcs1Enc.decryptSig, RISCV64.abi,
-      RISCV64.argRegs, fnContract, fnPost, stackArgs_fifteen, List.append_eq, dBytes, cOf]
-  pub := fun _ _ _ _ h => h
-  sat := by
-    sig_implies_sat [Proof.RsaPkcs1Enc.decryptContract, Proof.RsaPkcs1Enc.decryptSig, RISCV64.abi,
-      RISCV64.argRegs, fnContract, stackArgs_fifteen, List.append_eq]
-      [satState, stackArg, stackArgAddr, Mem.readW, Mem.read] using satState
-
-/-- `vg_rsa_pkcs1_decrypt`. -/
-theorem dec_verified : Verified RISCV64.target code (Proof.RsaPkcs1Enc.decryptContract RISCV64.abi stackBytes) :=
-  Verified.of_correct (k := fnContract) code_correct code_ct dec_implies
-
-end VG.Proof.RsaPkcs1Enc.RISCV64.Dec

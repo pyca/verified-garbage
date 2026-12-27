@@ -15,10 +15,9 @@ public import VerifiedGarbage.Spec.Cfb.Contract
 import VerifiedGarbage.Proof.Aes.AArch64.CodeLit
 import VerifiedGarbage.Proof.AesCbc.AArch64.Verified
 import VerifiedGarbage.Proof.AesCfb.AArch64.Body
-import VerifiedGarbage.Proof.AesCfb.AArch64.Group
+import VerifiedGarbage.Proof.AesCbc.AArch64.Group
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.KernelRfl
-
 
 /-!
 # AES-CFB128 on AArch64: `Verified`
@@ -43,31 +42,14 @@ open VG.Proof.Aes.AArch64 (BlocksImpl)
 theorem encrypt_keepsV (v : BlocksImpl) : (encrypt v.enc).allInstrs keepsV = true := by
   simp only [encrypt, whole, body, Code.allInstrs, v.encKeepsV]; decide +kernel
 
-theorem decrypt_keepsV (v : BlocksImpl) : (decrypt v.enc).allInstrs keepsV = true := by
-  simp only [decrypt, batched, groups, decGroup, body, Code.allInstrs, v.encKeepsV]; decide +kernel
-
 theorem encrypt_correct (v : BlocksImpl) (s : State) (hs : (modeAArch64 (cfbMode true)).pre s) :
     ∃ t s', Exec isa (encrypt v.enc) s t s' ∧ abiPreserved s s' ∧ (modeAArch64 (cfbMode true)).post s s' :=
   WP.withPreservedV (whole_wp (encBody_ok v) hs) (encrypt_keepsV v)
-
-theorem decrypt_correct (v : BlocksImpl) (s : State) (hs : (modeAArch64 (cfbMode false)).pre s) :
-    ∃ t s', Exec isa (decrypt v.enc) s t s' ∧ abiPreserved s s' ∧ (modeAArch64 (cfbMode false)).post s s' :=
-  WP.withPreservedV (batched_wp (decGroup_ok v) (decBody_ok v) hs) (decrypt_keepsV v)
-
-theorem decrypt_ct (v : BlocksImpl) :
-    ConstantTime isa (modeAArch64 (cfbMode false)).pre (modeAArch64 (cfbMode false)).pub (decrypt v.enc) :=
-  batched_ct (decGroup_ok v) (decGroup_ct v) (decBody_ok v) (decBody_ct v)
 
 theorem encrypt_verified (v : BlocksImpl) :
     Verified AArch64.target (encrypt v.enc) (Proof.AesCfb.encryptRoundsContract AArch64.abi) :=
   Verified.of_correct (encrypt_correct v) (whole_ct (encBody_ok v) (encBody_ct v)) (by
     sig_implies [Proof.AesCfb.encryptRoundsContract, Spec.Cfb.aesSig, Spec.Cbc.aesSig, modeAArch64, cfbMode, cfb, cts,
-      AArch64.abi, AArch64.argRegs] [sat] using sat)
-
-theorem decrypt_verified (v : BlocksImpl) :
-    Verified AArch64.target (decrypt v.enc) (Proof.AesCfb.decryptRoundsContract AArch64.abi) :=
-  Verified.of_correct (decrypt_correct v) (decrypt_ct v) (by
-    sig_implies [Proof.AesCfb.decryptRoundsContract, Spec.Cfb.aesSig, Spec.Cbc.aesSig, modeAArch64, cfbMode, cfb, cts,
       AArch64.abi, AArch64.argRegs] [sat] using sat)
 
 end VG.Proof.AesCfb.AArch64
@@ -149,39 +131,6 @@ def neon (v : BlocksImpl) : CfbImpl where
   decNoFrames := Neon.decrypt_noFrames
   decKeepsV := Neon.decrypt_keepsV
   decSide := by kernel_rfl
-
-private theorem decrypt_side0 :
-    AArch64.Scrub.sideAll (fun i => !i.writesDit)
-      (Impl.AesCfb.AArch64.decrypt ⟨"", .block [], ⟨[], [], []⟩, 0⟩) = true := by
-  kernel_rfl
-
-theorem decrypt_side (v : BlocksImpl) :
-    AArch64.Scrub.sideAll (fun i => !i.writesDit) (Impl.AesCfb.AArch64.decrypt v.enc) = true := by
-  have h0 := decrypt_side0
-  have hc := AArch64.Scrub.sideAll_noDit_of_calleeSide v.encScrub
-  simp only [Impl.AesCfb.AArch64.decrypt, Impl.AesCbc.AArch64.batched, Impl.AesCbc.AArch64.groups,
-    Impl.AesCfb.AArch64.decGroup, Impl.AesCfb.AArch64.body, AArch64.Scrub.sideAll, Bool.and_eq_true] at h0 ⊢
-  simp only [h0, hc, and_self]
-
-theorem decrypt_noFrames (v : BlocksImpl) : (Impl.AesCfb.AArch64.decrypt v.enc).noFrames = true := by
-  simp only [Impl.AesCfb.AArch64.decrypt, Impl.AesCbc.AArch64.batched, Impl.AesCbc.AArch64.groups,
-    Impl.AesCfb.AArch64.decGroup, Impl.AesCfb.AArch64.body, Code.noFrames, v.encNoFrames,
-    Bool.and_self]
-
-/-- Decryption that calls the block function of `v`. -/
-def ofBlocks (v : BlocksImpl)
-    (decF : CallsFramed.Recordable (Impl.AesCfb.AArch64.decrypt v.enc) false 0 := by calls_framed) : CfbImpl where
-  decF := decF
-  blocks := v
-  dec := Impl.AesCfb.AArch64.decrypt v.enc
-  written := []
-  decVerified := decrypt_verified v
-  decWritten := fun _ _ _ _ _ => True.intro
-  decCorrect := decrypt_correct v
-  decCt := decrypt_ct v
-  decNoFrames := decrypt_noFrames v
-  decKeepsV := decrypt_keepsV v
-  decSide := decrypt_side v
 
 end CfbImpl
 

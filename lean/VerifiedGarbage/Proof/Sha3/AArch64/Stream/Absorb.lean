@@ -8,7 +8,8 @@ import VerifiedGarbage.Proof.Framework.AArch64.VectorCaller
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.Sha3.Contract
+public import VerifiedGarbage.Spec.Sha3.Contract
+public import VerifiedGarbage.TCB.Artifact
 
 /-!
 # The SHA-3 sponge on AArch64: `absorb`

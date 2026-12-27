@@ -10,7 +10,6 @@ import VerifiedGarbage.Proof.Rsa.BytesFrame
 import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignRegions
 import VerifiedGarbage.Spec.Weierstrass
 
-
 /-! # Entering the wrapper preserves all sources and incoming arguments -/
 
 -- Formerly `VerifiedGarbage/Proof/RsaPkcs1Sig/X86/SignEntryInput.lean`, which only this module imported.
@@ -188,13 +187,4 @@ structure SignABI (s : State) : Prop where
   dqLen : (arg s 16).toNat = (arg s 12).toNat
   space : Spec.Rsa.scratchWords (arg s 3).toNat ≤ (arg s 20).toNat
 
-theorem signABI_of {s : State} (h : (Spec.RsaPkcs1Sig.signContract abi sigStack).pre s) : SignABI s := by
-  sig_pre [Spec.RsaPkcs1Sig.signContract, Spec.RsaPkcs1Sig.signSig, abi, argSlots, argVal, argBytes, stackBelow] at h
-  sig_split h
-  constructor <;> simp only [sigStack] at *
-  all_goals first
-    | with_reducible assumption
-    | (intro r hr; rw [‹s.rd = _›]; exact hr)
-    | (rw [‹s.wr = _›]; simp)
-    | (rw [‹s.wr = _›]; exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), Region.contains_self _ _⟩)
 end VG.Proof.RsaPkcs1Sig.X86.Sgn

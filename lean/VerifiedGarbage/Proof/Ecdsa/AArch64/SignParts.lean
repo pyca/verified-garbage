@@ -38,9 +38,4 @@ def nPowOf (p : Prog isa) : Prog isa := left (right (right (right (right (right 
 /-- `Cfg.scalar`, of the code of `Cfg.signWith`. -/
 def scalarOf (p : Prog isa) : Prog isa := right (right (right (right (right (right p)))))
 
-theorem pPowOf_signWith (c : Cfg) (comb : Prog isa) : pPowOf (c.signWith comb) = c.pPow := rfl
-theorem middleOf_signWith (c : Cfg) (comb : Prog isa) : middleOf (c.signWith comb) = c.middle := rfl
-theorem nPowOf_signWith (c : Cfg) (comb : Prog isa) : nPowOf (c.signWith comb) = c.nPow := rfl
-theorem scalarOf_signWith (c : Cfg) (comb : Prog isa) : scalarOf (c.signWith comb) = c.scalar := rfl
-
 end VG.Proof.Ecdsa.AArch64.SignParts

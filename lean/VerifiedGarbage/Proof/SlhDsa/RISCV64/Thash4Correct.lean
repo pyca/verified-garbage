@@ -6,7 +6,8 @@ public import VerifiedGarbage.Proof.SlhDsa.Shake
 public import VerifiedGarbage.Proof.Sha3.Stream
 public import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Sha3.RISCV64.Stream.Absorb
-import VerifiedGarbage.Proof.Sha3.Contract
+import VerifiedGarbage.Spec.Sha3.Contract
+import VerifiedGarbage.TCB.Artifact
 import VerifiedGarbage.Proof.Framework.RISCV64.CallAny
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.Omega

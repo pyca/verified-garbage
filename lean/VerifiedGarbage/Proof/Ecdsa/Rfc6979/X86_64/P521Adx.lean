@@ -50,14 +50,6 @@ namespace VG.Proof.Ecdsa.Rfc6979.X86_64
 
 open VG VG.X86_64
 
-/-- `coreK` at P-521's sizes is `Proof.Ecdsa.X86_64.P521.signX86_64` (by rewriting, as
-deciding it would evaluate the tables' length). -/
-theorem coreK_p521 : coreK Impl.Ecdsa.X86_64.p521 = Proof.Ecdsa.X86_64.P521.signX86_64 := by
-  simp only [coreK, TblsOk, Proof.Ecdsa.X86_64.P521.p521_combConsts, Proof.Ecdsa.X86_64.P521.p521_constRegions,
-    Abi.constsHeld, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil, false_implies,
-    implies_true, and_true, Proof.Ecdsa.X86_64.P521.signX86_64, Proof.Ecdsa.X86_64.P521.TblHeld]
-  rfl
-
 /-- `coreK` of `p521s`, whose `[k]G` is by the signed comb, is
 `Proof.Ecdsa.X86_64.P521.signX86_64S`. -/
 theorem coreK_p521s : coreK Impl.Ecdsa.X86_64.p521s = Proof.Ecdsa.X86_64.P521.signX86_64S := by
@@ -67,8 +59,6 @@ theorem coreK_p521s : coreK Impl.Ecdsa.X86_64.p521s = Proof.Ecdsa.X86_64.P521.si
   rfl
 
 /-! ## The curve's blocks -/
-
-theorem p521_blk : RfcT (cfgC Impl.Ecdsa.X86_64.p521 true 7) := by rfcT_decide
 
 /-- The tests of the instructions of `signP521`: one walk of it, and one
 match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
@@ -118,42 +108,6 @@ same contract; `p521Of` is either.
 namespace VG.Proof.Ecdsa.Rfc6979.X86_64
 
 open VG VG.X86_64
-
-/-- `coreK` is the same for `p521x` as for `p521`, the same curve. -/
-theorem coreK_p521x : coreK Impl.Ecdsa.X86_64.p521x = Proof.Ecdsa.X86_64.P521.signX86_64 := by
-  simp only [coreK, TblsOk, Proof.Ecdsa.X86_64.P521.p521x_combConsts, Proof.Ecdsa.X86_64.P521.p521_constRegions,
-    Proof.Ecdsa.X86_64.P521.p521x_C,
-    Abi.constsHeld, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil, false_implies,
-    implies_true, and_true, Proof.Ecdsa.X86_64.P521.signX86_64, Proof.Ecdsa.X86_64.P521.TblHeld]
-  rfl
-
-/-- The tests of the instructions of `signP521Adx`: one walk of it, and one
-match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
-theorem p521x_bits : Impl.Ecdsa.X86_64.signP521Adx.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
-  lit_decide
-
-/-- P-521 with BMI2 and ADX, with the group law `hL`, the comb's tables `hT`
-and the inversions' soundness `hI`. -/
-def p521x (hL : Weierstrass.Law Spec.P521.curve)
-    (hT : Weierstrass.CombOkW Spec.P521.curve 7 75 Impl.P521.p521Comb75 Impl.P521.p521Comb75Start)
-    (hI : Weierstrass.X86_64.InvSounds) : RfcCurve where
-  E := Impl.Ecdsa.X86_64.p521x
-  inst := Spec.Ecdsa.P521.inst
-  curve := rfl
-  big := true
-  sizes := ⟨rfl, rfl, Proof.Ecdsa.X86_64.P521.p521_nBits⟩
-  n_lt := by decide +kernel
-  sh := 7
-  sh_eq := Proof.Ecdsa.X86_64.P521.p521x_sh
-  coreN := "vg_ecdsa_p521_sign_k" ++ "_adx"
-  coreC := Impl.Ecdsa.X86_64.signP521Adx
-  coreX := by rw [coreK_p521x]; exact Proof.Ecdsa.X86_64.P521.sign_call_x86_adx hL hT hI
-  coreCT := by rw [coreK_p521x]; exact coreCT_of Proof.Ecdsa.X86_64.P521.sign_ct_adx
-  coreNs := Code.noRsp_of_bits rfl p521x_bits
-  coreSp := Code.sp_of_bits rfl p521x_bits
-  coreMx := Code.noMx_of_bits rfl p521x_bits
-  coreD := by lit_decide
-  blk := by exact p521_blk
 
 /-! ## The function as emitted -/
 

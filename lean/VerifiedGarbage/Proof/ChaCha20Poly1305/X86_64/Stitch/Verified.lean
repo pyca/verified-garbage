@@ -99,7 +99,8 @@ theorem relCT_narrow {c : Prog isa} {Pr Pn : State → State → Prop} (W : Stat
   obtain ⟨rfl, -⟩ := Exec.det e₂ x₂
   exact ⟨(h _ _ _ _ _ _ hn en₁ en₂).1, trivial⟩
 
-/-- As `relCT_narrowR`, for code that calls, proven for its inlined form `c'`. -/
+/-- Constant time of code that calls, proven for its inlined form `c'` from
+states narrowed to the regions `R` and `W`. -/
 theorem relCT_calledR {c c' : Prog isa} (hc : c.InlineOkN 2 = true) (he : c.inlineAll = c')
     {Pr Pn : State → State → Prop} (R W : State → List Region)
     (hw : ∀ s₁ s₂, Pr s₁ s₂ → (Covers (R s₁ ++ W s₁) (s₁.rd ++ s₁.wr) ∧ Covers (W s₁) s₁.wr) ∧
@@ -140,21 +141,6 @@ theorem relCT_called {c c' : Prog isa} (hc : c.InlineOkN 2 = true) (he : c.inlin
   relCT_calledR hc he (fun _ => []) W (fun s₁ s₂ hp =>
     let ⟨w₁, w₂, x₁, x₂, p⟩ := hw s₁ s₂ hp
     ⟨⟨Covers.right w₁, w₁⟩, ⟨Covers.right w₂, w₂⟩, x₁, x₂, p⟩) hd h
-
-/-- As `relCT_narrow`, with the regions `R` read too. -/
-theorem relCT_narrowR {c : Prog isa} {Pr Pn : State → State → Prop} (R W : State → List Region)
-    (hw : ∀ s₁ s₂, Pr s₁ s₂ → (Covers (R s₁ ++ W s₁) (s₁.rd ++ s₁.wr) ∧ Covers (W s₁) s₁.wr) ∧
-      (Covers (R s₂ ++ W s₂) (s₂.rd ++ s₂.wr) ∧ Covers (W s₂) s₂.wr) ∧
-      (∃ F, WP isa c (s₁.withRegions (R s₁) (W s₁)) F) ∧ (∃ F, WP isa c (s₂.withRegions (R s₂) (W s₂)) F) ∧
-      Pn (s₁.withRegions (R s₁) (W s₁)) (s₂.withRegions (R s₂) (W s₂)))
-    (h : RelCT isa Pn c fun _ _ => True) : RelCT isa Pr c fun _ _ => True := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
-  obtain ⟨⟨c₁, w₁⟩, ⟨c₂, w₂⟩, ⟨_, u₁, n₁, en₁, -⟩, ⟨_, u₂, n₂, en₂, -⟩, hn⟩ := hw _ _ hp
-  obtain ⟨x₁, -⟩ := regionModel.inline (s := s₁) (r := R s₁) (w := W s₁) en₁ c₁ w₁
-  obtain ⟨x₂, -⟩ := regionModel.inline (s := s₂) (r := R s₂) (w := W s₂) en₂ c₂ w₂
-  obtain ⟨rfl, -⟩ := Exec.det e₁ x₁
-  obtain ⟨rfl, -⟩ := Exec.det e₂ x₂
-  exact ⟨(h _ _ _ _ _ _ hn en₁ en₂).1, trivial⟩
 
 /-- The state `bulk` starts from. -/
 def BP (c dp : Addr) (L : Nat) (sp : Addr) (s : State) : Prop :=
@@ -2208,17 +2194,6 @@ theorem sealSmall_ct (u : Proof.ChaCha20.X86_64.XorImpl) (hu : u.poly = .avx2) {
     exact rel_cmped hs
       fun a b ⟨⟨_, σ₁, σ₂, hp, h₁, h₂⟩, _⟩ => ⟨σ₁, σ₂, hp, h₁, h₂⟩
   · exact rel_cmped hb fun a b ⟨⟨_, σ₁, σ₂, hp, h₁, h₂⟩, _⟩ => ⟨σ₁, σ₂, hp, h₁, h₂⟩
-
-theorem sealSmall_verified (u : Proof.ChaCha20.X86_64.XorImpl) (hu : u.poly = .avx2) {big : Prog isa}
-    (hb : ∀ s, sealX86_64.pre s → ∃ t s', Exec isa big s t s' ∧ abiPreserved s s' ∧ sealX86_64.post s s')
-    (hc : ConstantTime isa sealX86_64.pre sealX86_64.pub big) :
-    Verified X86_64.target (sealSmall u.callee big) (sealScratchContract X86_64.abi 212 24) :=
-  Verified.of_correct (sealSmall_ok u hu hb) (sealSmall_ct u hu hc) (by
-    sig_implies [Proof.ChaCha20Poly1305.sealScratchContract, Proof.ChaCha20Poly1305.sealScratchSig,
-      Spec.ChaCha20Poly1305.sealPost, Proof.ChaCha20Poly1305.sealX86_64,
-      Proof.ChaCha20Poly1305.preX86_64, Proof.ChaCha20Poly1305.pubX86_64, X86_64.abi, X86_64.stackArg,
-      X86_64.stackArgAddr, List.getD, List.range, List.range.loop, VG.X86_64.below, X86_64.argRegs]
-      [sealSat] using sealSat)
 
 theorem sealSmall_spSafe (u : Proof.ChaCha20.X86_64.XorImpl) (hu : u.poly = .avx2) {big : Prog isa} (hb : big.all (fun i => !X86_64.isa.writesSp i) = true) :
     (sealSmall u.callee big).all (fun i => !X86_64.isa.writesSp i) = true := by

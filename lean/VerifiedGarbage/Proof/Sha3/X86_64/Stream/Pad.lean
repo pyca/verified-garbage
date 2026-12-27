@@ -1,6 +1,7 @@
 module
 
-public import VerifiedGarbage.Proof.Sha3.Contract
+public import VerifiedGarbage.Spec.Sha3.Contract
+public import VerifiedGarbage.TCB.Artifact
 public import VerifiedGarbage.Proof.Sha3.X86_64.Permute
 import VerifiedGarbage.Proof.Sha3.Arith
 public import VerifiedGarbage.Proof.Sha3.Stream
@@ -8,7 +9,8 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Sha3.Contract
+meta import VerifiedGarbage.Spec.Sha3.Contract
+meta import VerifiedGarbage.TCB.Artifact
 meta import VerifiedGarbage.Proof.Sha3.X86_64.Permute
 meta import VerifiedGarbage.Proof.Sha3.Arith
 meta import VerifiedGarbage.Proof.Sha3.Stream

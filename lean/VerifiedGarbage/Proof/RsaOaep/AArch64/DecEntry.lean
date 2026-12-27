@@ -440,7 +440,6 @@ theorem tab (hP : 16 ≤ L.P) {G : Impl.Pbkdf2.Md.AArch64.Stream} {f : Impl.RsaO
   show m.readW (L.Q + BitVec.ofNat 64 (288 + 8 * 16)) 64 = L.tab
   exact (hf.readW (Region.contains_self _ _) ka (by decide)).trans (hc.args 16 (by decide))
 
-
 /-- The table of the label's hash function, at the stack argument 15, from what the entry's memory
 holds there: the table and that argument are apart from everything the
 function writes. -/
@@ -562,46 +561,6 @@ theorem forall_ro {L : DLay} {F : Region → Prop}
   simp only [DLay.ro, List.mem_cons, List.not_mem_nil, or_false] at hR
   obtain ⟨a, b, c, d, e, f, g, i, j⟩ := h
   rcases hR with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
-
-theorem nil_x {F : Region → Prop} : ∀ R ∈ ([] : List Region), F R := fun _ h => absurd h List.not_mem_nil
-
-theorem lay_ok {ts : List FnTable} {P : Nat} {s : State} (h : (decSpec ts P).pre s) :
-    (lay P s).Ok := by
-  dec_pre at h
-  sig_split h
-  rename_i hsp hsp2 hheld hheld2 hpw hdrop1 hdrop2 oM oN oE oP oQ oDP oDQ oQI oL oC oS oTL oT oA mN mE mP mQ mDP
-    mDQ mQI mL mC mS mTL mT mA nS eS pS qS dpS dqS qiS lS cS sTL sT sA kO kM kN kE kP kQ kDP kDQ kQI kL kC kS kTL kT
-    hdrop3 bO bM bN bE bP bQ bDP bDQ bQI bL bC bS bTL bT kv hk1 hk2 el1 elk pl1 plk ql1 qlk hdp hqi hdq
-  clear hdrop1 hdrop2 hdrop3 hheld hheld2 hpw
-  have slk := h
-  clear h
-  simp only [hk1, hk2, hdp, hqi, hdq] at oA oN oE oP oQ oDP oDQ oQI oL oC oS oM oT oTL mC mDP mDQ mQI cS dpS dqS qiS
-  simp only [hk1, hk2, hdp, hqi, hdq] at kO kC kDP kDQ kQI bO bC bDP bDQ bQI
-  obtain eA : (lay P s).ARGS = ⟨stackArgAddr s 0, 136⟩ := by
-    show (⟨(lay P s).Q + BitVec.ofNat 64 288, 136⟩ : Region) = _
-    rw [lay_args]
-  obtain eK : (lay P s).STK = ⟨s.sp - BitVec.ofNat 64 (P + 288), P + 288⟩ := by
-    show (⟨(lay P s).Q - BitVec.ofNat 64 P, P + 288⟩ : Region) = _
-    rw [lay_stk]
-  obtain hQ : (lay P s).Q.toNat = s.sp.toNat - 288 := toNat_sub_k (by omega_arith)
-  refine ⟨oM, oS, mS, forall_ro ⟨oN, oE, oP, oQ, oDP, oDQ, oQI, oL, oC⟩,
-    forall_ro ⟨mN, mE, mP, mQ, mDP, mDQ, mQI, mL, mC⟩,
-    forall_ro ⟨nS.symm, eS.symm, pS.symm, qS.symm, dpS.symm, dqS.symm, qiS.symm, lS.symm, cS.symm⟩, eA ▸ oA,
-    eA ▸ mA, eA ▸ sA, oT, mT, sT, oTL, mTL, sTL, eK ▸ kO, eK ▸ kM, eK ▸ kS, forall_ro ⟨eK ▸ kN, eK ▸ kE, eK ▸ kP,
-    eK ▸ kQ, eK ▸ kDP, eK ▸ kDQ, eK ▸ kQI, eK ▸ kL, eK ▸ kC⟩, eK ▸ kT, eK ▸ kTL, bO, bM, bS,
-    forall_ro ⟨bN, bE, bP, bQ, bDP, bDQ, bQI, bL, bC⟩, bT, bTL,
-    by omega_arith, by simp only [lay] at hQ ⊢; omega_arith, kv, hk1, hk2, el1, elk, pl1, plk, ql1, qlk, hdp, hqi, hdq, slk,
-    Nat.le_refl _, (by decide : 136 ≤ 152), by show _ + 288 + 136 ≤ _; omega_arith, nil_x, nil_x, nil_x, nil_x, nil_x⟩
-
-/-- The tables, as the contract gives them: each one of `ts`, the label's
-hash function's at the stack argument 15 and MGF1's at 16, with the
-functions of distinct names at distinct addresses. -/
-theorem spec_tab {ts : List FnTable} {P : Nat} {s : State} (h : (decSpec ts P).pre s) :
-    (∃ T ∈ ts, Abi.tableHeld 64 s.mem (stackArg s 15) (FnTable.words isa s T)) ∧
-      (∃ T ∈ ts, Abi.tableHeld 64 s.mem (stackArg s 16) (FnTable.words isa s T)) ∧
-      ((ts.map (·.fns)).flatten).Pairwise (fun f g => f ≠ g → s.syms f ≠ s.syms g) := by
-  dec_pre at h
-  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.1.sublist (List.sublist_append_left _ _)⟩
 
 /-! ## Moving the stack arguments -/
 
@@ -780,22 +739,6 @@ theorem argMoves_apart {a : Nat} (ha : a ∈ saveList.map Prod.snd) :
   simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at ha
   rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-/-- The regions the contract grants. -/
-theorem spec_rdwr {ts : List FnTable} {P : Nat} {s : State} (h : (decSpec ts P).pre s) :
-    s.rd = [(lay P s).N, (lay P s).E, (lay P s).PP, (lay P s).QQ, (lay P s).DP, (lay P s).DQ, (lay P s).QI,
-      (lay P s).LAB, (lay P s).CT] ++ (lay P s).X ++ [(lay P s).TABL, (lay P s).TAB, (lay P s).ARGS] ∧
-      s.wr = [(lay P s).OUT, (lay P s).ML, (lay P s).SCR] := by
-  obtain hL := lay_ok h
-  dec_pre at h
-  obtain ⟨-, -, -, -, -, hrd, hwr, -⟩ := h
-  have hk1 : (s.gpr .x1).toNat = (s.gpr .x4).toNat := hL.olk
-  have hk2 : (stackArg s 12).toNat = (s.gpr .x4).toNat := hL.clk
-  have hdp : (stackArg s 4).toNat = (stackArg s 0).toNat := hL.dpl
-  have hqi : (stackArg s 8).toNat = (stackArg s 0).toNat := hL.qil
-  have hdq : (stackArg s 6).toNat = (stackArg s 2).toNat := hL.dql
-  rw [hrd, hwr, hk1, hk2, hdp, hqi, hdq, ← lay_args P]
-  exact ⟨rfl, rfl⟩
-
 /-- The frame's words as the prologue leaves them. -/
 structure Prologued (L : DLay) (W : Nat → BitVec 64) : Prop where
   slots : Slots L W
@@ -959,10 +902,5 @@ theorem frame_ok {P : Nat} {s : State} {x : DX} (hL : (lay P s x).Ok) (hsp : 288
     · exact hL.kO.sub_left hS
     · exact hL.kM.sub_left hS
     · exact hL.kS.sub_left hS
-
-theorem prologue_ok {ts : List FnTable} {P : Nat} {s : State} (h : (decSpec ts P).pre s) :
-    WP isa (.block decPrologue) (entered s) fun t => Ctx (lay P s) s.gpr s.v s.mem t ∧
-      t.gpr .x9 = (lay P s).Q ∧ Prologued (lay P s) (fun j => word t.mem (lay P s).Q (8 * j)) :=
-  prologueX_ok (lay_ok h) (spec_rdwr h).1 (spec_rdwr h).2
 
 end VG.Proof.RsaOaep.AArch64.Dec

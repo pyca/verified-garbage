@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 # SLH-DSA (SHAKE) on AArch64: `forsSign` is constant time, and `Verified`
 
 Its code has no frames and no depth, and what the cleanup of its callers
-needs (`fors_side`); a state satisfies its precondition (`forsSat_pre`).
+needs; a state satisfies its precondition (`forsSat_pre`).
 -/
 
 @[expose] public section
@@ -35,23 +35,6 @@ theorem fors_depth (L : Layout) (a k : Nat) (t4name ln : String) {t4 : Prog isa}
     Impl.SlhDsa.AArch64.Fors.subtreeHeights, Impl.SlhDsa.AArch64.Fors.topHeights,
     Impl.SlhDsa.AArch64.Fors.pkFors, Impl.SlhDsa.AArch64.thashCall, Impl.SlhDsa.AArch64.Fors.indices]
   split <;> simp only [Code.aarch64Depth, Nat.max_le, hT, hL, Nat.zero_le, and_self]
-
-/-- What the cleanup of `forsSign`'s callers needs of its code (`Scrub.sideAll`). -/
-theorem fors_side (hz : Sz p) (hA : As p) (t4name ln : String) (t4 : Prog isa)
-    (hT : Scrub.sideAll (fun i => !i.writesDit) t4 = true)
-    (hL : Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4) = true) :
-    Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k t4name ln t4) =
-      true := by
-  simp only [Impl.SlhDsa.AArch64.Fors.forsSign, Impl.SlhDsa.AArch64.Fors.treeBody,
-    Impl.SlhDsa.AArch64.Fors.subtreeBody, Impl.SlhDsa.AArch64.Fors.leafBody,
-    Impl.SlhDsa.AArch64.Fors.subtreeHeights, Impl.SlhDsa.AArch64.Fors.topHeights,
-    Impl.SlhDsa.AArch64.Fors.pkFors, Impl.SlhDsa.AArch64.thashCall, Impl.SlhDsa.AArch64.Fors.indices]
-  generalize Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4 = lv at hL ⊢
-  have hl := hz.len
-  generalize p.len = len at hl ⊢
-  subst hl
-  rcases hA with ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ <;>
-    rw [hn, ha, hk] <;> split <;> simp only [Scrub.sideAll, hT, hL, Bool.and_true, Bool.true_and] <;> decide
 
 /-! ## A state satisfying the precondition -/
 

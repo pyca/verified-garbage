@@ -1,7 +1,10 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdsa.Arm.HCombSS
-public import VerifiedGarbage.Proof.Ecdsa.Arm.HCombW
+public import VerifiedGarbage.Impl.Ecdsa.Arm.HCombW
+public import VerifiedGarbage.Proof.Ecdsa.Arm.HComb
+public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombHI
+public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombAI
 public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombSSI
 public import VerifiedGarbage.Proof.Weierstrass.Arm.TCombUI
 public import VerifiedGarbage.Impl.Ecdsa.Arm.HCombSSW
@@ -22,7 +25,7 @@ public import VerifiedGarbage.Proof.Weierstrass.HambDec
 `Cfg.hGenSSW` (`Impl/Ecdsa/Arm/HCombSSW.lean`): `hGenSS_ok`'s argument
 (`HCombSS.lean`) on the comb of `Proof/Weierstrass/Arm/TCombSSI.lean`
 (`combSSI_ok`), with the bits of `B = k mod n + c₀` in the windows' table
-(`hPrepWR_ok`), as `hGenW_ok` has them (`HCombW.lean`).
+(`hPrepWR_ok`).
 -/
 
 -- separate module: the generator of the curves of more than 6 words whose Arm comb has a narrower top

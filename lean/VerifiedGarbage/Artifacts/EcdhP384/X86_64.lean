@@ -39,7 +39,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.SpillUnch
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombJ
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombJDigit
 import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJLoop
-import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJac
+import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacIter
 import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacA
 import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacBuild
 import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacEntry

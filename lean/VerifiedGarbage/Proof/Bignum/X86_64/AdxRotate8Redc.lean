@@ -185,11 +185,6 @@ theorem BlockOut.mono {B : Addr} {c e n e' n' : Nat} {m m' : Mem}
     (h : BlockOut B c e n m m') (he : e' ≤ e) (hn : e + n ≤ e' + n') : BlockOut B c e' n' m m' :=
   fun x hc hx => h x hc (by omega_using [he, hn, hx])
 
-theorem BlockOut.outside {B : Addr} {c e n a b : Nat} {m m' : Mem}
-    (h : BlockOut B c e n m m') (hc : a ≤ c) (hc' : c + 8 ≤ a + b)
-    (he : a ≤ e) (he' : e + n ≤ a + b) : Outside B a b m m' :=
-  fun x hx => h x (by omega_using [hc, hc', hx]) (by omega_using [he, he', hx])
-
 theorem BlockOut.word {B : Addr} {c e n d : Nat} {m m' : Mem}
     (h : BlockOut B c e n m m') (hc : d + 8 ≤ c ∨ c + 8 ≤ d)
     (he : d + 8 ≤ e ∨ e + n ≤ d) (hd : d + 8 ≤ 2 ^ 64) : word m' B d = word m B d :=
@@ -252,7 +247,6 @@ end VG.Proof.Bignum.X86_64.AdxRotate8
 end
 
 end
-
 
 /-! ## AdxRotate8Product -/
 
@@ -916,7 +910,6 @@ theorem redcSetup_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}
   unfold AdxSquare.redcSetup
   xrun [State.ea, hdr, hdi, hdrOff, hl (sArr aAcc) (by decide), hl (sArr aN) (by decide), hl sW (by decide),
     hH.harr aAcc (by decide), hH.harr aN (by decide), hH.hw, off_add16]
-
 
 /-- REDC's exact relation: the result times the Montgomery radix is the
 input plus a multiple `q < R` of the modulus. -/

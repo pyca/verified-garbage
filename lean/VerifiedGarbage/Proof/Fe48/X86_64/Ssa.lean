@@ -9,9 +9,9 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.Pts
 
 A long program of blocks (`Pts.lean`) is easier to reason about as the values it computes: a list of nodes
 (`Nd`), each an input, a product of two earlier nodes, or a linear combination of earlier nodes (`evF`'s
-shape). `nodeV` is the value of every node. A program's elements are labelled with nodes (`Lab`), and
-`LabOk`, which the kernel evaluates, checks that every block computes its elements' nodes from those before:
-then each element after the program is its node's value (`seqX_lab`). What the nodes compute is proved from
+shape). `nodeV` is the value of every node. A program's elements are labelled with nodes (`LabX`), and
+`nodeOk` and `linOk`, which the kernel evaluates, check that a block computes its elements' nodes from those before:
+then each element after the program is its node's value. What the nodes compute is proved from
 their shapes alone (`NodeEq`), a few at a time, so that the proof of a formula is about its own nodes wherever
 the program has them.
 -/
@@ -70,10 +70,6 @@ theorem Nd.val_congr (env : Nat → Fin m) {V W : Nat → Fin m} {t : Nat} {d : 
   | lin l =>
     simp only [Nd.back, List.all_eq_true, decide_eq_true_eq] at hb
     exact evF_congr fun x hx => h x.i (hb x hx)
-
-theorem vals_length (env : Nat → Fin m) : ∀ (ds : List Nd) (v : List (Fin m)), (vals env ds v).length = v.length + ds.length
-  | [], v => by simp [vals]
-  | d :: ds, v => by rw [vals, vals_length env ds, List.length_append, List.length_cons]; simp; omega
 
 theorem vals_keep (env : Nat → Fin m) : ∀ (ds : List Nd) (v : List (Fin m)) {i : Nat}, i < v.length →
     (vals env ds v).getD i 0 = v.getD i 0
@@ -151,31 +147,6 @@ def nodeOk (ns : List Nd) (lab : List Nat) (r : Nat) (l : List Tm) : Bool :=
 def linOk (ns : List Nd) (lab : List Nat) (r : Nat) (l : List Tm) : Bool :=
   (l.all fun t => t.i < lab.length) && (copyOk lab r l || nodeOk ns lab r l)
 
-/-- A block's elements have the labels `r`, from those `lab` before. -/
-def Blk.labOk (ns : List Nd) (lab r : List Nat) : Blk → Bool
-  | .sqr => 4 ≤ lab.length && r.length == 4 && (List.range 4).all fun k => isMul ns (r.getD k 0) (lab.getD k 0) (lab.getD k 0)
-  | .mul => 8 ≤ lab.length && r.length == 4 &&
-      (List.range 4).all fun k => isMul ns (r.getD k 0) (lab.getD k 0) (lab.getD (4 + k) 0)
-  | .lin o _ => r.length == o.length && (List.range o.length).all fun j => linOk ns lab (r.getD j 0) (o.getD j ⟨0, 0, []⟩).l
-
-/-- The labels after a block. -/
-def Blk.lab (lab r : List Nat) : Blk → List Nat
-  | .sqr => r ++ lab.drop 4
-  | .mul => r ++ lab.drop 8
-  | .lin _ _ => r
-
-/-- Every block of a program computes its elements' labels from those before, the labels `rs` of each block's in turn. -/
-def LabOk (ns : List Nd) : List Nat → List Blk → List (List Nat) → Bool
-  | _, [], _ => true
-  | lab, b :: l, r :: rs => b.labOk ns lab r && LabOk ns (b.lab lab r) l rs
-  | _, _ :: _, [] => false
-
-/-- The labels after a program. -/
-def labs : List Nat → List Blk → List (List Nat) → List Nat
-  | lab, [], _ => lab
-  | lab, b :: l, r :: rs => labs (b.lab lab r) l rs
-  | lab, _ :: _, [] => lab
-
 section
 variable {m : Nat} [NeZero m]
 
@@ -237,52 +208,6 @@ theorem linOk_val (env : Nat → Fin m) {ns : List Nd} (hb : Back ns) {lab : Lis
   rcases h with h | h
   · exact copyOk_val h
   · exact nodeOk_val env hb h
-
-theorem blk_lab (env : Nat → Fin m) {ns : List Nd} (hb : Back ns) {lab r : List Nat} {x : Nat → Fin m}
-    (hx : LabX (nodeV env ns) lab x) {b : Blk} (h : b.labOk ns lab r = true) :
-    LabX (nodeV env ns) (b.lab lab r) (b.val x) := by
-  cases b with
-  | sqr =>
-    simp only [Blk.labOk, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true, List.mem_range] at h
-    obtain ⟨⟨hl, hr⟩, hk⟩ := h
-    intro i hi
-    simp only [Blk.lab, List.length_append, List.length_drop, hr] at hi
-    simp only [Blk.lab, Blk.val, sq4]
-    by_cases h4 : i < 4
-    · simp only [h4, ↓reduceIte]; rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by omega), ← List.getD_eq_getElem?_getD,
-        isMul_val env hb (hk i h4), hx i (by omega)]
-    · simp only [h4, ↓reduceIte]; rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), hr, List.getElem?_drop,
-        ← List.getD_eq_getElem?_getD, hx _ (by omega)]
-      congr 2; omega
-  | mul =>
-    simp only [Blk.labOk, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true, List.mem_range] at h
-    obtain ⟨⟨hl, hr⟩, hk⟩ := h
-    intro i hi
-    simp only [Blk.lab, List.length_append, List.length_drop, hr] at hi
-    simp only [Blk.lab, Blk.val, ml4]
-    by_cases h4 : i < 4
-    · simp only [h4, ↓reduceIte]; rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by omega), ← List.getD_eq_getElem?_getD,
-        isMul_val env hb (hk i h4), hx i (by omega), hx (4 + i) (by omega)]
-    · simp only [h4, ↓reduceIte]; rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), hr, List.getElem?_drop,
-        ← List.getD_eq_getElem?_getD, hx _ (by omega)]
-      congr 2; omega
-  | lin o is =>
-    simp only [Blk.labOk, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range] at h
-    obtain ⟨hr, hj⟩ := h
-    intro j hj'
-    simp only [Blk.lab] at hj'
-    simp only [Blk.lab, Blk.val, outX]
-    exact linOk_val env hb hx (hj j (by omega))
-
-/-- After a labelled program, each element is its label's node's value. -/
-theorem seqX_lab (env : Nat → Fin m) {ns : List Nd} (hb : Back ns) :
-    ∀ {lab : List Nat} {l : List Blk} {rs : List (List Nat)} {x : Nat → Fin m},
-      LabX (nodeV env ns) lab x → LabOk ns lab l rs = true → LabX (nodeV env ns) (labs lab l rs) (seqX x l)
-  | _, [], _, _, hx, _ => hx
-  | lab, b :: l, r :: rs, x, hx, h => by
-    simp only [LabOk, Bool.and_eq_true] at h
-    exact seqX_lab env hb (lab := b.lab lab r) (l := l) (rs := rs) (x := b.val x) (blk_lab env hb hx h.1) h.2
-  | _, _ :: _, [], _, _, h => by simp [LabOk] at h
 
 end
 

@@ -1,6 +1,9 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.BrainpoolP320r1.Sum
+public import VerifiedGarbage.Impl.Ecdsa.Verify.BrainpoolP320r1.AArch64
+public import VerifiedGarbage.Proof.Ecdsa.AArch64.Fixed
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowBase
+public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.SumAll
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.JointAll
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.Lit

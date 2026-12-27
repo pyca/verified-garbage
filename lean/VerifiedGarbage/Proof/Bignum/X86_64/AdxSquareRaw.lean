@@ -201,7 +201,6 @@ end
 
 end
 
-
 /-! ## AdxSquareGroupedCarry -/
 
 @[expose] public section
@@ -765,26 +764,6 @@ theorem diagonal8_ok {s : State} {B : Addr} {Z A eb w : Nat} (hs : Scr s B Z)
     exact ho
 
 end VG.Proof.Bignum.X86_64.AdxSquareGrouped
-
-end
-
-/-! ## AdxSquareDiagonalChoice -/
-section
-
-namespace VG.Proof.Bignum.X86_64.AdxSquare
-open VG VG.X86_64 VG.Impl.Bignum.X86_64
-open VG.Proof.Bignum.X86_64
-open VG.Proof.MlKem.X86_64 (Keep WP.keep)
-
-theorem and7 (w : Nat) (hw : w < 2^64) :
-    BitVec.ofNat 64 w &&& 7 = BitVec.ofNat 64 (w%8) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
-    show (7 : BitVec 64).toNat = 2^3-1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
-    BitVec.toNat_ofNat]
-  omega_arith
-
-end VG.Proof.Bignum.X86_64.AdxSquare
 
 end
 

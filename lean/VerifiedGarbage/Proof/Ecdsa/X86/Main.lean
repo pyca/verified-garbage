@@ -492,7 +492,6 @@ end
 
 end
 
-
 /-!
 # `[k]P` on x86 (32-bit): the call of `vg_<curve>_mul`, or the ladder inline
 
@@ -1305,16 +1304,5 @@ theorem SignSp.of (h : SpOk c.sign c.stk) : SignSp c := by
   have h₃ := h₂.right
   rw [scalar_split] at h₃
   exact (SpOk.split _ _ _ h₃).1
-
-/-- `vg_ecdsa_<curve>_sign` computes the specification's signature, restores
-the callee-saved registers and changes only the working space and `out`. -/
-theorem sign_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
-    (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0) (hsp : SpOk c.sign c.stk) {s₀ : State}
-    (hp : Pre c s₀) :
-    WP isa c.sign s₀ fun s' => SignKeep c s₀ s' ∧ SignPost c s₀ s' := by
-  obtain H := SignSp.of hsp
-  rw [sign_eq]
-  exact stage₁ hc hp.setup fun _ S₁ => stage₂ hc hC hcomb hu0 S₁ ⟨rfl, rfl, rfl⟩ hp.stk_wr H.ladder H.pPow fun _ S₂ =>
-    stage₃ hc S₂ rfl hp.stk_wr H.middle H.nPow fun _ S₃ => stage₄ hc hC hp rfl S₃ H.scalar
 
 end VG.Proof.Ecdsa.X86

@@ -175,16 +175,6 @@ namespace VG.Proof.MlKem1024.X86_64
 open VG VG.X86_64 VG.Impl.MlKem.X86_64 VG.Impl.MlKem1024.X86_64
 open VG.Proof.MlKem.X86_64
 
-/-- `CalleeOk` from its proofs and the checks of every instruction, which
-the kernel evaluates at once, building the code once. -/
-theorem calleeOk_of {k : Contract isa} {c : Prog isa}
-    (ok : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
-    (ct : ConstantTime isa k.pre k.pub c)
-    (h : (c.allInstrs (fun i => !Taint.clobbers i .rsp) && c.depth == 0 && ctlOk c &&
-      c.allInstrs (fun i => !isa.writesSp i)) = true) : CalleeOk k c := by
-  simp only [Bool.and_eq_true, beq_iff_eq] at h
-  exact ⟨ok, ct, nosp_of h.1.1.1, h.1.1.2, h.1.2, Code.all_of_allInstrs h.2⟩
-
 /-- `calleeOk_of`, from the tests of every instruction in one walk of the
 code, with one match for each instruction
 (`Proof/Framework/X86_64/InstrBits.lean`). -/
@@ -301,14 +291,6 @@ theorem ekt16Wf1024 : EkF16.EkT16Wf (narrowK kem1024w scr16) where
     rcases this with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
   hcT := ⟨_, by taint_decide⟩
   ij := by decide +kernel
-
-theorem ce1024_ctl : ctlOk compressEncode1024 = true := by decide +kernel
-
-theorem dd1024_ctl : ctlOk decodeDecompress1024 = true := by decide +kernel
-
-theorem ce1024_sp : compressEncode1024.all (fun i => !isa.writesSp i) = true := Code.all_of_spTest (by decide +kernel)
-
-theorem dd1024_sp : decodeDecompress1024.all (fun i => !isa.writesSp i) = true := Code.all_of_spTest (by decide +kernel)
 
 /-- States satisfying the shared contracts' preconditions. -/
 def keyGen1024Sat : State where

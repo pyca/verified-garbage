@@ -23,8 +23,9 @@ meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Sha3.RISCV64.Stream.Absorb
 meta import VerifiedGarbage.Impl.Sha3.RISCV64.Stream
 meta import VerifiedGarbage.TCB.RISCV64.Target
-public import VerifiedGarbage.Proof.Sha3.Contract
-meta import VerifiedGarbage.Proof.Sha3.Contract
+public import VerifiedGarbage.TCB.Artifact
+meta import VerifiedGarbage.Spec.Sha3.Contract
+meta import VerifiedGarbage.TCB.Artifact
 
 /-! ### `Sha3.RISCV64.Stream.Verified`, which this module and modules that import it used -/
 

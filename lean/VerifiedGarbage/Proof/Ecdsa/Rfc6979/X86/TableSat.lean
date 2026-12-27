@@ -1602,42 +1602,6 @@ macro "sat_close" : tactic => `(tactic| first
       omega_arith)
   | bv_omega)
 
-theorem sat_nil {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} (hO : OK vs)
-    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) : ∃ s, (specK T [] vs).pre s := by
-  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
-  have hw := hO.2.2.2 w hv
-  refine ⟨satT vs w (fun _ => 0) T.ecdsa.curve.len [], ?_⟩
-  have hD : w.F.H.D ≤ 64 := by
-    have := hw.2.1; simp only [shapes, List.mem_cons, List.not_mem_nil, or_false] at this
-    rcases this with h | h | h | h | h | h | h | h <;> rw [Prod.mk.injEq] at h <;> omega_using [h]
-  have a := satT_arg vs w (fun _ => 0) T.ecdsa.curve.len []
-  have a0 := a 0 (by decide); have a1 := a 1 (by decide); have a2 := a 2 (by decide)
-  have a3 := a 3 (by decide); have a4 := a 4 (by decide); have a5 := a 5 (by decide)
-  simp only [List.getD_cons_zero, List.getD_cons_succ] at a0 a1 a2 a3 a4 a5
-  have e : argAddr (satT vs w (fun _ => 0) T.ecdsa.curve.len []) 0 = 0x20004 := rfl
-  have hG : Spec.HmacTable.hashAt 32 (satT vs w (fun _ => 0) T.ecdsa.curve.len []).mem
-      ((0x300000 : BitVec 32).setWidth 64) = some w.G :=
-    hashAt_tableOf (by decide) (held_tableOf (by decide) (satT_held vs w _ _ _)).2.1
-  have hheld := satT_held vs w (fun _ => 0) T.ecdsa.curve.len []
-  have hrd : (satT vs w (fun _ => 0) T.ecdsa.curve.len []).rd =
-      [⟨0x2000, T.ecdsa.curve.len⟩, ⟨0x3000, w.F.H.D⟩, ⟨0x300000, 24⟩] := rfl
-  have hwr : (satT vs w (fun _ => 0) T.ecdsa.curve.len []).wr =
-      [⟨0x1000, 2 * T.ecdsa.curve.len⟩, ⟨0x8000, 8192⟩, ⟨0x20004, 24⟩] := rfl
-  have hesp : (satT vs w (fun _ => 0) T.ecdsa.curve.len []).gpr .esp = 0x20000 := rfl
-  have hsy : (satT vs w (fun _ => 0) T.ecdsa.curve.len []).syms = symT vs := rfl
-  generalize satT vs w (fun _ => 0) T.ecdsa.curve.len [] = s at a0 a1 a2 a3 a4 a5 e hG hheld hrd hwr hesp hsy ⊢
-  spec_pre_goal
-  simp only [a0, a1, a2, a3, a4, a5, e, hrd, hwr, hesp, hsy, hsw] at hG hheld ⊢
-  sig_and_intros
-  all_goals first
-    | sat_close
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, hheld⟩
-    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
-    | (intro H hH
-       obtain rfl := Option.some.inj (hH.symm.trans hG)
-       exact ⟨by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hD]), w.glen], by rw [hw.hmac]; rfl⟩)
-    | (rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hD])]; rfl)
-
 theorem sat_one {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} (hO : OK vs) {n : String}
     {W : List (BitVec 64)} (m₀ : Mem) (hna : n ∉ names vs) (hW : 8 * W.length ≤ 0x100000)
     (hm : ∀ i < W.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0)

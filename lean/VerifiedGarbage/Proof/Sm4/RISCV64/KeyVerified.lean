@@ -69,7 +69,7 @@ section
 # The start of the SM4 key schedule on RISCV64
 
 As on PPC64LE (`Proof/Sm4/PPC64LE/KeyVerified.lean`): the planes of `CK`
-stored as constants (`ckTable_ok`, through a pointer to the table, beyond
+stored as constants (through a pointer to the table, beyond
 an offset's reach from `a5`), and `MK ⊕ FK` stored to the sixteen blocks of
 the tail buffer (`loadHalf_ok`, the key read a byte at a time), whose
 words, bitsliced, are the key schedule's initial state `keyInit`.
@@ -172,67 +172,6 @@ theorem loadHalf_ok {s : State} {b : Addr} (h : Nat) (hh : h < 2) (hb : s.gpr sb
   · rw [v' _ (by simp only [List.mem_map, List.mem_range]; exact ⟨c, hc, rfl⟩), v₁]
   · rw [k' k hk (by simp only [List.mem_map, List.mem_range, not_exists, not_and]; exact fun c hc h' => hne c hc h'.symm)]
     simp only [slotW, m₁, o₁ sb (by decide) (by decide) (by decide) (by decide)]
-
-/-! ## The table of `CK` -/
-
-/-- `li64 t0, v` (through `t1`); `sd t0, d(a4)`. -/
-theorem ckOne_ok {s : State} {A : Addr} {d : Nat} (v : BitVec 64) (ha : s.gpr .a4 = A) (hd : d < 2048)
-    (hal : (A + BitVec.ofNat 64 d).toNat % 8 = 0) (hw : InRegions s.wr (A + BitVec.ofNat 64 d) 8) :
-    ∃ s', runBlock isa (li64 t0 t1 v ++ ([.store .d t0 .a4 d] : List Instr)) s = some s' ∧
-      s'.mem = s.mem.writeW (A + BitVec.ofNat 64 d) v ∧
-      (∀ r, r ≠ t0 → r ≠ t1 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨s₁, e₁, h₁⟩ := Interleave.runBlock_of_WP (ByteLoad.li64_ok (s := s) (d := t0) (tmp := t1) (by decide) v)
-  subst h₁
-  let s₁ := (s.write t1 (sext32 (v.setWidth 32))).write t0 v
-  have ha₁ : s₁.gpr .a4 = A := by
-    rw [RegUpd.gpr_write_of_ne _ _ (by decide), RegUpd.gpr_write_of_ne _ _ (by decide), ha]
-  refine ⟨{ s₁ with mem := s₁.mem.writeW (s₁.gpr .a4 + BitVec.ofNat 64 d) (s₁.gpr t0) }, ?_, ?_,
-    fun r h0 h1 => ?_, rfl, rfl⟩
-  · rw [Interleave.runBlock_append, e₁, Option.bind_some]
-    show runBlock isa [.store .d t0 .a4 d] s₁ = _
-    simp only [runBlock_cons, exec_store_d (s := s₁) hd (by rw [ha₁]; exact hal) (by rw [ha₁]; exact hw),
-      runStep_some, runBlock_nil]
-  · show s₁.mem.writeW (s₁.gpr .a4 + BitVec.ofNat 64 d) (s₁.gpr t0) = _
-    rw [ha₁, RegUpd.gpr_write_self]; rfl
-  · show s₁.gpr r = _
-    rw [RegUpd.gpr_write_of_ne _ _ h0, RegUpd.gpr_write_of_ne _ _ h1]
-
-/-- Constants to the words at offsets `8 k` of `A`, through `a4`. -/
-theorem ckStores_ok {A : Addr} (hal : A.toNat % 8 = 0) :
-    ∀ (ms : List (Nat × BitVec 64)) {s : State}, s.gpr .a4 = A →
-      (∀ k < 256, InRegions s.wr (wordAddr A k) 8) →
-      (∀ kv ∈ ms, kv.1 < 256) → (ms.map (·.1)).Nodup →
-      ∃ s', runBlock isa (ms.flatMap fun (k, v) => li64 t0 t1 v ++ ([.store .d t0 .a4 (8 * k)] : List Instr)) s = some s' ∧
-        (∀ kv ∈ ms, s'.mem.readW (wordAddr A kv.1) 64 = kv.2) ∧
-        (∀ k < 256, k ∉ ms.map (·.1) → s'.mem.readW (wordAddr A k) 64 = s.mem.readW (wordAddr A k) 64) ∧
-        (∀ r, r ≠ t0 → r ≠ t1 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-        Frame [⟨A, 2048⟩] s.mem s'.mem
-  | [], s, _, _, _, _ => ⟨s, rfl, by simp, fun _ _ _ => rfl, fun _ _ _ => rfl, rfl, rfl, Frame.refl _ _⟩
-  | (k, v) :: ms, s, ha, hw, hk, hnd => by
-    have hk0 : k < 256 := hk _ List.mem_cons_self
-    obtain ⟨s₁, e₁, m₁, g₁, rd₁, wr₁⟩ := ckOne_ok (d := 8 * k) v ha (by omega_using [hk0]) (Spill.al8 hal (by omega_using []))
-      (hw k hk0)
-    have ha₁ : s₁.gpr .a4 = A := by rw [g₁ _ (by decide) (by decide), ha]
-    rw [List.map_cons, List.nodup_cons] at hnd
-    obtain ⟨s', e', v', o', g', rd', wr', f'⟩ := ckStores_ok hal ms (s := s₁) ha₁ (fun k hk => by rw [wr₁]; exact hw k hk)
-      (fun kv h => hk kv (List.mem_cons_of_mem _ h)) hnd.2
-    have hslot : ∀ j < 256, s₁.mem.readW (wordAddr A j) 64 = if j = k then v else s.mem.readW (wordAddr A j) 64 :=
-      fun j hj => by
-        rw [m₁, show A + BitVec.ofNat 64 (8 * k) = wordAddr A k from rfl]
-        split
-        · rename_i h; subst h; exact Mem.readW_writeW_self64 _ _ _
-        · rename_i h; exact Mem.readW_writeW_sep (slot_sep A (by omega_using [hj]) (by omega_using [hk0]) h) (by decide)
-    refine ⟨s', by
-      rw [List.flatMap_cons, Interleave.runBlock_append, e₁, Option.bind_some]; exact e', fun kv hkv => ?_,
-      fun j hj hn => ?_, fun r h0 h1 => by rw [g' r h0 h1, g₁ r h0 h1], by rw [rd', rd₁], by rw [wr', wr₁], ?_⟩
-    · rcases List.mem_cons.mp hkv with rfl | hkv'
-      · rw [o' _ hk0 hnd.1, hslot _ hk0, ite_eq_left rfl]
-      · exact v' kv hkv'
-    · simp only [List.map_cons, List.mem_cons, not_or] at hn
-      rw [o' j hj hn.2, hslot j hj, ite_eq_right hn.1]
-    · refine Frame.trans ?_ f'
-      rw [m₁]
-      exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (VG.Offset.contains_base A (by omega_using [hk0]) (by omega_using [hk0]))
 
 end VG.Proof.Sm4.RISCV64
 
@@ -512,7 +451,6 @@ end
 
 end
 
-
 /-!
 # The SM4 key schedule on RISCV64: the whole function
 
@@ -598,164 +536,6 @@ theorem ckEntries_mem {e j : Nat} (he : e < 32) (hj : j < 8) :
 
 theorem ckEntries_lt : ∀ kv ∈ ckEntries, kv.1 < 256 := by decide +kernel
 
-theorem ckEntries_nodup : (ckEntries.map (·.1)).Nodup := by
-  -- The offsets are consecutive: a linear check, not the quadratic `Nodup` search.
-  rw [show ckEntries.map (·.1) = List.range' 0 256 by decide +kernel]
-  exact List.nodup_range'
-
-theorem entryW_slot (s : State) (e j : Nat) : entryW s.mem (s.gpr sb) e j = slotW s (tableSlot + 8 * e + j) := by
-  simp only [entryW, slotW, wordAddr]; rw [show 8 * (tableSlot + 8 * e + j) = 8 * tableSlot + 64 * e + 8 * j by omega_arith]
-
-/-- The table of `CK`'s planes, through `a4`. -/
-theorem ckTable_ok {s : State} {b : Addr} (hb : s.gpr sb = b) (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr)
-    (hal : b.toNat % 8 = 0) :
-    ∃ s', runBlock isa ckTable s = some s' ∧
-      (∀ e < 32, ∀ j < 8, entryW s'.mem b e j = planeOf (Spec.Sm4.ck e) j) ∧
-      (∀ r, r ≠ t0 → r ≠ t1 → r ≠ .a4 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      Frame [⟨b + BitVec.ofNat 64 (8 * tableSlot), 2048⟩] s.mem s'.mem := by
-  obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁⟩ := slotAddr_ok s .a4 tableSlot
-  rw [hb] at r₁
-  obtain ⟨s', e', v', -, g', rd', wr', f'⟩ := ckStores_ok (A := b + BitVec.ofNat 64 (8 * tableSlot))
-    (Spill.al8 hal (by decide)) ckEntries (s := s₁) r₁
-    (fun k hk => ⟨_, by rw [wr₁]; exact hw, by
-      rw [wordAddr, addr_add, tableSlot_eq]
-      exact VG.Offset.contains_base b (by rw [slots_eq]; omega_arith) (by omega_arith)⟩)
-    ckEntries_lt ckEntries_nodup
-  refine ⟨s', by rw [ckTable, Interleave.runBlock_append, e₁, Option.bind_some]; exact e',
-    fun e he j hj => ?_, fun r h0 h1 h4 => by rw [g' r h0 h1, o₁ r h4], by rw [rd', rd₁], by rw [wr', wr₁],
-    by rw [← m₁]; exact f'⟩
-  have := v' _ (ckEntries_mem he hj)
-  rw [wordAddr, addr_add] at this
-  rw [entryW, show 8 * tableSlot + 64 * e + 8 * j = 8 * tableSlot + 8 * (8 * e + j) by omega_arith]
-  exact this
-
-/-- The code before the loop. -/
-def ekHead : List Instr :=
-  [movR sb .a2] ++ saveRegs ++ setSlots (keyMasks ++ bsKs) ++ ckTable ++ loadHalf 0 ++
-    loadHalf 1 ++ toBs ++ slotAddr .a4 tableEnd ++ slotAddr kr tableSlot
-
-theorem ekHead_ok {s₀ : State} (hp : expandKeyRISCV64.pre s₀) :
-    ∃ s, runBlock isa ekHead s₀ = some s ∧
-      EkInv s₀ (s₀.gpr .a2) (s₀.gpr .a1) (Spec.Sm4.blockAt s₀.mem (s₀.gpr .a0)) 0 s := by
-  obtain ⟨hrd, hwr, dKS, dKB, dSB, fitK, fitS, fitB, hal⟩ := hp
-  let b := s₀.gpr .a2
-  let Kp := s₀.gpr .a0
-  obtain hwB : (⟨b, 8 * slots⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp [b]
-  have hfitB := fitB
-  rw [slots_eq] at hfitB
-  -- Saving and the masks.
-  obtain ⟨s₃, e₃, hb₃, g₃, sv₃, v₃, f₃, rd₃, wr₃⟩ := prologue_ok (keyMasks ++ bsKs)
-    (fun kv hkv => by have := masks_lt kv hkv; rw [tableSlot_eq]; omega_arith) (by decide) (b := b) rfl hwB hal
-  -- The table of `CK`.
-  obtain ⟨s₄, e₄, v₄, g₄, rd₄, wr₄, f₄⟩ := ckTable_ok hb₃ (by rw [wr₃]; exact hwB) hal
-  obtain hb₄ : s₄.gpr sb = b := by rw [g₄ _ (by decide) (by decide) (by decide), hb₃]
-  obtain notCk : ∀ k, k < tableSlot ∨ tableEnd ≤ k → k < slots → slotW s₄ k = slotW s₃ k := fun k hk hk' => by
-    simp only [slotW, hb₄, hb₃]
-    refine f₄.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-    simp only [List.mem_singleton] at hr; subst hr
-    rw [wordAddr]
-    rw [tableSlot_eq, tableEnd_eq, slots_eq] at *
-    exact VG.Offset.disjoint b (by omega_arith) (by omega_arith) (by omega_arith)
-  obtain f₀₄ : Frame [⟨b, 8 * slots⟩] s₀.mem s₄.mem :=
-    f₃.trans (f₄.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact VG.Offset.sub_base b (by rw [tableSlot_eq, slots_eq]; omega_arith)⟩)
-  -- The key.
-  obtain inK : ∀ h < 2, ∀ i < 2, InRegions (s₄.rd ++ s₄.wr) (Kp + BitVec.ofNat 64 (8 * h + 4 * i)) 4 :=
-    fun h hh i hi => ⟨_, List.mem_append_left _ (by rw [rd₄, rd₃, hrd]; exact List.mem_singleton_self _),
-      VG.Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-  obtain hKw : ∀ (m : Mem), Frame [⟨b, 8 * slots⟩] s₀.mem m → ∀ h < 2,
-      m.readW (Kp + BitVec.ofNat 64 (8 * h)) 64 = s₀.mem.readW (Kp + BitVec.ofNat 64 (8 * h)) 64 :=
-    fun m hf h hh => hf.readW (r := ⟨Kp, 16⟩) (VG.Offset.contains_base _ (by omega_arith) (by omega_arith))
-      (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dKB) (by decide)
-  obtain ha0₄ : s₄.gpr .a0 = Kp := by
-    rw [g₄ _ (by decide) (by decide) (by decide), g₃ _ (by decide) (by decide) (by decide)]
-  obtain ⟨s₅, e₅, v₅, k₅, g₅, rd₅, wr₅, f₅⟩ := loadHalf_ok 0 (by decide) hb₄ (by rw [wr₄, wr₃]; exact hwB) hal
-    (by rw [ha0₄]; exact inK 0 (by decide))
-  obtain hb₅ : s₅.gpr sb = b := by rw [g₅ _ (by decide) (by decide) (by decide) (by decide), hb₄]
-  obtain ha0₅ : s₅.gpr .a0 = Kp := by rw [g₅ _ (by decide) (by decide) (by decide) (by decide), ha0₄]
-  obtain ⟨s₆, e₆, v₆, k₆, g₆, rd₆, wr₆, f₆⟩ := loadHalf_ok 1 (by decide) hb₅
-    (by rw [wr₅, wr₄, wr₃]; exact hwB) hal
-    (by rw [rd₅, wr₅, ha0₅]; exact inK 1 (by decide))
-  obtain hb₆ : s₆.gpr sb = b := by rw [g₆ _ (by decide) (by decide) (by decide) (by decide), hb₅]
-  obtain f₀₆ : Frame [⟨b, 8 * slots⟩] s₀.mem s₆.mem := (f₀₄.trans f₅).trans f₆
-  obtain hk₆ : ∀ k < slots, (∀ c < 16, ∀ h < 2, k ≠ tailAt c h) → slotW s₆ k = slotW s₄ k := fun k hk hn => by
-    rw [k₆ k hk (fun c hc => hn c hc 1 (by decide)), k₅ k hk (fun c hc => hn c hc 0 (by decide))]
-  obtain notTail : ∀ k, tableSlot ≤ k ∨ k < tailSlot → ∀ c < 16, ∀ h < 2, k ≠ tailAt c h := fun k hk c hc h hh => by
-    simp only [tailAt, tailSlot_eq, tableSlot_eq] at hk ⊢; omega_arith
-  -- The table and the masks.
-  obtain hkey₆ : KeyCtx s₆ Spec.Sm4.ck :=
-    { scr := by rw [hb₆, wr₆, wr₅, wr₄, wr₃]; exact hwB
-      fit := by rw [hb₆]; exact fitB
-      al := by rw [hb₆]; exact hal
-      keys := fun e he => (planeOf_rel (Spec.Sm4.ck e)).congr fun j hj => by
-        rw [entryW_slot, hk₆ _ (by rw [tableSlot_eq, slots_eq]; omega_arith) (notTail _ (Or.inl (by omega_arith))),
-          ← entryW_slot, hb₄, v₄ e he j hj] }
-  obtain hm₆ : MasksOk s₆ := fun kv hkv => by
-    have := mask_range hkv
-    rw [hk₆ _ (by rw [slots_eq]; omega_arith) (notTail _ (Or.inr (by rw [tailSlot_eq]; omega_arith))),
-      notCk _ (Or.inl (by rw [tableSlot_eq]; omega_arith)) (by rw [slots_eq]; omega_arith), v₃ kv hkv]
-  -- The key, bitsliced.
-  obtain ⟨s₇, e₇, c₇, kr₇, X₇⟩ := toBs_step hkey₆ (Ctx.refl hm₆)
-  obtain ⟨s₈, e₈, r₈, o₈, m₈, rd₈, wr₈⟩ := slotAddr_ok s₇ .a4 tableEnd
-  obtain ⟨s₉, e₉, r₉, o₉, m₉, rd₉, wr₉⟩ := slotAddr_ok s₈ kr tableSlot
-  obtain hb₇ : s₇.gpr sb = b := by rw [c₇.base, hb₆]
-  obtain hb₉ : s₉.gpr sb = b := by rw [o₉ _ (by decide), o₈ _ (by decide), hb₇]
-  obtain mem₉ : s₉.mem = s₇.mem := by rw [m₉, m₈]
-  obtain g₉ : ∀ r, r ∉ sboxWrites → r ≠ kr → r ≠ .a4 → s₉.gpr r = s₆.gpr r := fun r h1 h2 h3 => by
-    rw [o₉ r h2, o₈ r h3, c₇.keep r h1 h2]
-  obtain g₆' : ∀ r, r ∉ sboxWrites → r ≠ sb → r ≠ .a4 → s₆.gpr r = s₀.gpr r := fun r h1 h2 h3 => by
-    obtain hsub : ∀ x ∈ ([t0, t1, t2, m 1] : List Reg), x ∈ sboxWrites := by decide
-    obtain h' : r ∉ ([t0, t1, t2, m 1] : List Reg) := fun h => h1 (hsub r h)
-    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h'
-    rw [g₆ r h'.1 h'.2.1 h'.2.2.1 h'.2.2.2, g₅ r h'.1 h'.2.1 h'.2.2.1 h'.2.2.2, g₄ r h'.1 h'.2.1 h3,
-      g₃ r h2 h'.1 h'.2.1]
-  obtain hK : ∀ h < 2, ∀ t < 8, ∀ j < 8, (s₀.mem.readW (Kp + BitVec.ofNat 64 (8 * h)) 64).getLsbD (8 * t + j) =
-      ((Spec.Sm4.blockAt s₀.mem Kp).getD (8 * h + t) 0).getLsbD j := fun h hh t ht j hj => by
-    rw [readW64_bit _ _ ht hj, VG.Proof.Sm4.blockAt_getD _ _ (by omega_arith), addr_add]
-  obtain hT : ∀ c < 16, ∀ h < 2, slotW s₆ (tailAt c h) = s₀.mem.readW (Kp + BitVec.ofNat 64 (8 * h)) 64 ^^^ fkWord h := by
-    intro c hc h hh
-    rcases (show h = 0 ∨ h = 1 by omega_arith) with rfl | rfl
-    · rw [k₆ _ (by have := tailAt_lt hc (show 0 < 2 by decide); rw [tableSlot_eq] at this; rw [slots_eq]; omega_arith)
-        (fun c' _ h' => by simp only [tailAt] at h'; omega_arith), v₅ c hc, ha0₄, hKw _ f₀₄ 0 (by decide)]
-    · rw [v₆ c hc, ha0₅, hKw _ (f₀₄.trans f₅) 1 (by decide)]
-  obtain hst : StRel s₉ (fun _ => quads .key Spec.Sm4.ck 0 (keyInit (Spec.Sm4.blockAt s₀.mem Kp))) := fun w hw =>
-    ((X₇ w hw).congr fun j _ => by simp only [planes, slotW, mem₉, hb₉, hb₇]).congr_right fun c hc =>
-      (keyInit_rel hK hT c hc w hw).symm
-  refine ⟨s₉, ?_, ⟨hb₉, ?_, ?_, ?_, ?_, ?_, hst, fun i hi => by omega_arith, fun i hi => ?_, ?_,
-    by rw [rd₉, rd₈, c₇.rd, rd₆, rd₅, rd₄, rd₃], by rw [wr₉, wr₈, c₇.wr, wr₆, wr₅, wr₄, wr₃]⟩⟩
-  · rw [ekHead, Interleave.runBlock_append, Interleave.runBlock_append, Interleave.runBlock_append,
-      Interleave.runBlock_append, Interleave.runBlock_append, Interleave.runBlock_append, e₃, Option.bind_some, e₄, Option.bind_some, e₅, Option.bind_some, e₆,
-      Option.bind_some, e₇, Option.bind_some, e₈, Option.bind_some, e₉]
-  · rw [g₉ _ (by decide) (by decide) (by decide), g₆' _ (by decide) (by decide) (by decide)]
-    exact (BitVec.add_zero _).symm
-  · rw [o₉ _ (by decide), r₈, hb₇]
-  · rw [AtEntry, r₉, o₈ _ (by decide), hb₇]; simp; rfl
-  · exact (hkey₆.of_ctx c₇) |> fun h => ⟨by rw [wr₉, wr₈, hb₉, ← hb₇]; exact h.scr, by rw [hb₉, ← hb₇]; exact h.fit,
-      by rw [hb₉, ← hb₇]; exact h.al, fun e he => by rw [hb₉, ← hb₇, mem₉]; exact h.keys e he⟩
-  · exact fun kv hkv => by simp only [slotW, mem₉, hb₉, ← hb₇]; exact c₇.masks kv hkv
-  · have hk : savedSlot + (i + 1) < slots := by rw [savedSlot_eq, slots_eq]; omega_arith
-    obtain h7 : slotW s₇ (savedSlot + (i + 1)) = slotW s₆ (savedSlot + (i + 1)) := by
-      simp only [slotW, hb₇, hb₆]
-      refine c₇.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-      simp only [List.mem_singleton] at hr; subst hr
-      rw [hb₆, wordAddr]
-      exact VG.Offset.disjoint_base _ (by rw [tableSlot_eq, savedSlot_eq]; omega_arith) (by rw [savedSlot_eq]; omega_arith)
-    obtain h6 : slotW s₆ (savedSlot + (i + 1)) = slotW s₃ (savedSlot + (i + 1)) := by
-      rw [hk₆ _ hk (notTail _ (Or.inl (by rw [tableSlot_eq, savedSlot_eq]; omega_arith))),
-        notCk _ (Or.inr (by rw [tableEnd_eq, savedSlot_eq]; omega_arith)) hk]
-    obtain h3 := sv₃ i hi
-    show s₉.mem.readW (wordAddr b (savedSlot + (i + 1))) 64 = _
-    rw [mem₉, ← h3]
-    have := h7.trans h6
-    simp only [slotW, hb₇, hb₃] at this
-    exact this
-  · rw [mem₉]
-    refine (f₀₆.trans (c₇.frame.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)).sub
-      fun r hr => ⟨r, by simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self, fun _ h => h⟩
-    simp only [List.mem_singleton] at hr; subst hr
-    rw [hb₆]; exact Region.sub_prefix (by rw [tableSlot_eq, slots_eq]; omega_arith)
-
 /-! ## The loop and the whole function -/
 
 theorem ekLoop_wp {s₀ s : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkPre s₀ b S)
@@ -769,29 +549,6 @@ theorem ekLoop_wp {s₀ s : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkP
   by_cases h8 : m + 1 = 8
   · exact .inl ⟨by rw [eval_nonzero, z', h8]; rfl, by rw [h8] at hi'; exact hi'⟩
   · exact .inr ⟨by rw [eval_nonzero, z']; simp [h8], 8 - (m + 1), by omega_arith, m + 1, rfl, by omega_arith, hi'⟩
-
-theorem expandKey_wp {s₀ : State} (hp : expandKeyRISCV64.pre s₀) :
-    WP isa expandKey s₀ fun s' => (∀ i < 11, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      expandKeyRISCV64.post s₀ s' := by
-  obtain ⟨s₁, e₁, h₁⟩ := ekHead_ok hp
-  obtain ⟨hrd, hwr, dKS, dKB, dSB, fitK, fitS, fitB, hal⟩ := hp
-  let b := s₀.gpr .a2
-  let S := s₀.gpr .a1
-  obtain hwB : (⟨b, 8 * slots⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp [b]
-  obtain hwS : (⟨S, 128⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp [S]
-  obtain pre : EkPre s₀ b S := ⟨hwB, hwS, dSB, fitB, fitS, hal⟩
-  refine WP.seq (WP.of_runBlock ⟨s₁, e₁, WP.seq (WP.mono (ekLoop_wp pre h₁) fun s₂ h₂ => ?_)⟩)
-  obtain ⟨s₃, e₃, rg₃, -, m₃, -, -⟩ := restore_ok (by rw [h₂.wr]; exact hwB) h₂.base hal h₂.saved
-  refine WP.of_runBlock ⟨s₃, e₃, rg₃, ?_⟩
-  show Spec.Sm4.scheduleAt s₃.mem S = _
-  rw [expandKey_eq]
-  apply Vector.ext
-  intro i hi
-  apply BitVec.eq_of_getLsbD_eq
-  intro k hk
-  rw [show k = 8 * (k / 8) + k % 8 by omega_arith, VG.Proof.Sm4.getLsbD_scheduleAt _ _ hi (by omega_arith) (by omega_arith),
-    Vector.getElem_ofFn, m₃]
-  exact h₂.sched i (by omega_arith) _ (by omega_arith) _ (by omega_arith)
 
 end VG.Proof.Sm4.RISCV64
 
@@ -824,33 +581,10 @@ theorem expandKeyTaint_agree (s₁ s₂ : State) (_ : expandKeyRISCV64.pre s₁)
   rcases hr with rfl | rfl | rfl
   exacts [h1, h2, h3]
 
-theorem expandKey_ct : ConstantTime isa expandKeyRISCV64.pre expandKeyRISCV64.pub expandKey :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.a0, .a1, .a2]) expandKeyTaint_agree (by taint_decide)
-
 /-- The registers key expansion writes: all but `ra`. -/
 def expandKeyWrites : List Reg :=
   [.t0, .t1, .t2, .s0, .s1, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9,
    .s10, .s11, .t3, .t4, .t5, .t6]
-
-theorem expandKey_correct (s : State) (hs : expandKeyRISCV64.pre s) :
-    ∃ t s', Exec isa expandKey s t s' ∧ abiPreserved s s' ∧ expandKeyRISCV64.post s s' := by
-  have hn : callFree expandKey = true := by lit_decide
-  obtain ⟨t, s', he, ⟨h₁, h₂⟩, hk⟩ := WP.keep expandKeyWrites (expandKey_wp hs) (by lit_decide) hn
-  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hk.gpr (by decide)⟩, h₂⟩
-  simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact Exec.fp (by lit_decide) he
-  · exact h₁ 0 (by omega_using [])
-  · exact h₁ 1 (by omega_using [])
-  · exact h₁ 2 (by omega_using [])
-  · exact h₁ 3 (by omega_using [])
-  · exact h₁ 4 (by omega_using [])
-  · exact h₁ 5 (by omega_using [])
-  · exact h₁ 6 (by omega_using [])
-  · exact h₁ 7 (by omega_using [])
-  · exact h₁ 8 (by omega_using [])
-  · exact h₁ 9 (by omega_using [])
-  · exact h₁ 10 (by omega_using [])
 
 /-- A state satisfying the precondition. -/
 def expandKeySat : State where
@@ -860,13 +594,6 @@ def expandKeySat : State where
   mem _ := 0
   rd := [⟨0x1000, 16⟩]
   wr := [⟨0x2000, 128⟩, ⟨0x3000, 8 * 396⟩]
-
-theorem expandKey_verified :
-    Verified target expandKey (Proof.Sm4.expandKeyScratchContract abi slots) :=
-  Verified.of_correct expandKey_correct expandKey_ct (by
-    sig_implies [Proof.Sm4.expandKeyScratchContract, Proof.Sm4.expandKeyScratchSig, Proof.Sm4.expandKeyPost,
-      expandKeyRISCV64, abi, argRegs, slots, savedSlot, tableEnd, tableSlot]
-      [expandKeySat] using expandKeySat)
 
 /-- A state satisfying the key schedule's precondition: the key at
 `0x1000`, the schedule at `0x2000`. -/
@@ -881,14 +608,5 @@ def expandKeyFrameSat : State where
 theorem expandKeyFrameSat_pre : ∃ s, (Spec.Sm4.expandKeyContract abi 3168).pre s := by
   implies_sat [Spec.Sm4.expandKeyContract, Spec.Sm4.expandKeySig, abi, argRegs]
     [expandKeyFrameSat] using expandKeyFrameSat
-
-/-- Key expansion, with its working space on the stack. -/
-theorem expandKey_framed :
-    Verified target (Impl.StackScratch.RISCV64.withStackScratchWiped 3168 .a2 396 expandKey)
-      (Spec.Sm4.expandKeyContract abi 3168) :=
-  RISCV64.Verified.stackScratchWiped (sig := Spec.Sm4.expandKeySig) (nm := "scratch") (e := .u64)
-    (n := 396) (post := Proof.Sm4.expandKeyPost abi.ptrBits) (wa := false) (stack := 0)
-    (bytes := 3168) (words := 396) expandKey_verified (by decide) (by decide) (by decide)
-    (Proof.Sm4.expandKeyPostOut_local _) expandKeyFrameSat_pre
 
 end VG.Proof.Sm4.RISCV64

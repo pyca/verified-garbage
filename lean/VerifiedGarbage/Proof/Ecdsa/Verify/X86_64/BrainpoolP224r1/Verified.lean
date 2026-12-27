@@ -12,7 +12,9 @@ meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Main
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.CombGeneral
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
-import VerifiedGarbage.Proof.BrainpoolP224r1.HComb
+import VerifiedGarbage.Impl.BrainpoolP224r1.HCombTable
+import VerifiedGarbage.Proof.Weierstrass.HambCheck
+import VerifiedGarbage.Spec.BrainpoolP224r1
 import VerifiedGarbage.Proof.Ecdsa.X86_64.BrainpoolP224r1.Verified
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Front

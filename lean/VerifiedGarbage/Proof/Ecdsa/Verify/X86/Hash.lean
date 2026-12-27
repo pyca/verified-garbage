@@ -50,14 +50,13 @@ bytes that copies the five argument slots and passes the buffer at
   slots of `digest` and `digest_len`, as public bytes of the argument
   slots), `args` from `esp` alone, and the verification by its own constant
   time (`RelCT.inlineV`).
-* `Verified.stackScratchAt`, `Verified.stackScratchAtC`: the frame's theorems
-  (`Verified.stackScratchL`, `Verified.stackScratchWipedC`) for code proved
+* `Verified.stackScratchAtC`: the frame's theorem
+  (`Verified.stackScratchWipedC`) for code proved
   only from states with the buffer at `esp + 8 + 4 n`, as `narrow` has it
   (`narrow_at`).
-* `verifyHash_verified`, `verifyHash_verifiedC` (for a verification that
+* `verifyHash_verifiedC` (for a verification that
   reads tables, P-256's comb): `vg_ecdsa_<curve>_verify` under the contract
-  of `Spec/`, with `frameBytes` more bytes of stack than the verification;
-  `hashSat` its precondition's witness.
+  of `Spec/`, with `frameBytes` more bytes of stack than the verification.
 -/
 
 @[expose] public section
@@ -704,7 +703,6 @@ theorem args_ok {wide : Bool} (hp : CPre len s) {u : State} (hu : CPost len wide
 
 end
 
-
 /-! ## `hashed`, by slot -/
 
 /-- The region of `n` bytes at argument `j`. -/
@@ -1242,12 +1240,6 @@ end
 section
 variable {I : Spec.Ecdsa.Instance}
 
-theorem stripConsts_nil (s : State) : stripConsts [] s = s := by
-  simp [stripConsts, State.withRegions]
-
-theorem constsOk_nil (st : Nat) (s : State) : ConstsOk [] st s := by
-  simp [ConstsOk, constRegs, Abi.constRegions, Abi.constsHeld]
-
 /-- The verification's precondition under `abi`, from `KPre`. -/
 theorem core_pre {st : Nat} {s : State} (h : KPre I st s) : (Proof.Ecdsa.verifyContract I abi (st + 1)).pre s := by
   have h' : KF I st (s.gpr .esp) (arg s 0) (arg s 1) (arg s 2) (arg s 3) s.rd s.wr := h
@@ -1271,19 +1263,6 @@ theorem core_pub' {st : Nat} {s₁ s₂ : State} (h : s₁.gpr .esp = s₂.gpr .
   sig_pub [Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig, Spec.Ecdsa.scratchWords,
     X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   exact h
-
-/-- The verification, run as `coreR` describes it, from its proof under `abi`. -/
-theorem coreR_nil {st : Nat} {core : Prog isa} (h : Verified target core (Proof.Ecdsa.verifyContract I abi (st + 1))) :
-    (∀ s, (coreR I [] st).pre s → ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I [] st).post s s') ∧
-      ConstantTime isa (coreR I [] st).pre (coreR I [] st).pub core := by
-  obtain ⟨hc, hct, -⟩ := h
-  obtain hp : ∀ s, (coreR I [] st).pre s → (Proof.Ecdsa.verifyContract I abi (st + 1)).pre s := fun s hs => by
-    have := hs.1; rw [stripConsts_nil] at this; exact core_pre this
-  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_⟩
-  · obtain ⟨t, s', he, ha, hq⟩ := hc s (hp s hs)
-    exact ⟨t, s', he, ha, core_post hq⟩
-  · obtain ⟨psp, pl, p0, p1, p2, p3, -⟩ := hpub
-    exact hct _ _ _ _ _ _ (hp _ h₁) (hp _ h₂) (core_pub' ⟨psp, pl, p0, p1, p2, p3⟩) e₁ e₂
 
 /-- The same, from its proof under `abi.withConsts` of its tables. -/
 theorem coreR_cons {st : Nat} {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
@@ -1349,24 +1328,6 @@ theorem inner_pub {K : List (String × List (BitVec 64))} {st : Nat} {s₁ s₂ 
   obtain ⟨psp, pl, p0, p1, p2, p3, p4, p5⟩ := h
   exact ⟨psp, pl, p0, p1, p2, p3, p4, p5, hsy⟩
 
-/-- `hashed` under `abi`, from states with the buffer at `esp + bufOff`. -/
-theorem hashed_nil {wide : Bool} {core : Prog isa} {st : Nat}
-    (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcore : Verified target core (Proof.Ecdsa.verifyContract I abi (st + 1))) {hc : Taint.Hint taint.T}
-    (htc : (taint.check τc (convert I.curve.len wide) hc).isSome = true) :
-    (∀ s, (innerA (I := I) (st + 1)).pre s → AtBuf 5 s → ∃ t s', Exec isa (hashed I.curve.len wide core) s t s' ∧
-      abiPreserved s s' ∧ (innerA (I := I) (st + 1)).post s s') ∧
-    ConstantTime isa (fun s => (innerA (I := I) (st + 1)).pre s ∧ AtBuf 5 s) (innerA (I := I) (st + 1)).pub
-      (hashed I.curve.len wide core) := by
-  obtain ⟨hcv, hct⟩ := coreR_nil hcore
-  obtain hP : ∀ s, (innerA (I := I) (st + 1)).pre s → AtBuf 5 s → (hashR I [] st).pre s := fun s hs hb =>
-    ⟨by rw [stripConsts_nil]; exact inner_ipre hs hb, constsOk_nil _ s⟩
-  refine ⟨fun s hs hb => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, b₁⟩ ⟨h₂, b₂⟩ hp e₁ e₂ => ?_⟩
-  · obtain ⟨t, s', he, ha, hq⟩ := hashed_correct hL h66 hcv s (hP s hs hb)
-    exact ⟨t, s', he, ha, inner_post hq⟩
-  · exact hashed_ct hL h66 hcv hct htc _ _ _ _ _ _ (hP _ h₁ b₁) (hP _ h₂ b₂)
-      (inner_pub hp fun _ h => absurd h List.not_mem_nil) e₁ e₂
-
 /-- `hashed` under `abi.withConsts` of the verification's tables. -/
 theorem hashed_cons {wide : Bool} {core : Prog isa} {st : Nat} {c₀ : String × List (BitVec 64)}
     {cs : List (String × List (BitVec 64))}
@@ -1421,71 +1382,10 @@ theorem narrow_at (hb : 8 + 4 * slots sig + n * e.size ≤ bytes) {s : State}
   have := (s.gpr .esp).isLt
   rw [Nat.mod_eq_of_lt (a := 8 + 4 * slots sig) (by omega_using [hb, hst]), Nat.mod_eq_of_lt (by omega_using [hb, hst])]
 
-/-- `Verified.stackScratchL`, for code proved from states with the buffer at
-`esp + 8 + 4 k`. -/
-theorem Verified.stackScratchAt {c : Prog isa} {k : Nat} (hk : slots sig = k)
-    (hcor : ∀ s, (Sig.scratchContract abi sig nm e n pre post wa stack leak).pre s → AtBuf k s →
-      ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ (Sig.scratchContract abi sig nm e n pre post wa stack leak).post s s')
-    (hct : ConstantTime isa (fun s => (Sig.scratchContract abi sig nm e n pre post wa stack leak).pre s ∧ AtBuf k s)
-      (Sig.scratchContract abi sig nm e n pre post wa stack leak).pub c)
-    (hb : 8 + 4 * slots sig + n * e.size ≤ bytes ∧ bytes < 4096 ∧ bytes % 4 = 0)
-    (hsp : NoSp c) (hd : stackUse c ≤ stack)
-    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
-      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
-      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
-    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
-      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
-      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
-        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
-    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
-      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
-        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
-    (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes)).pre s)
-    (hleak : Sig.LeakLocalL abi.ptrBits sig leak) :
-    Verified target (withStackScratch bytes k c) (sig.contract abi pre post wa (stack + bytes) leak) := by
-  subst hk
-  obtain hrun : ∀ s, (sig.contract abi pre post wa (stack + bytes) leak).pre s → ∃ t s₃,
-      Exec isa c (narrow sig e n bytes wa s) t s₃ ∧
-      (Sig.scratchContract abi sig nm e n pre post wa stack leak).post (narrow sig e n bytes wa s) s₃ ∧
-      Exec isa (withStackScratch bytes (slots sig) c) s
-        (setArgsTrace bytes (s.gpr .esp - BitVec.ofNat 32 bytes) (slots sig) ++ t)
-        (popState bytes s s₃) ∧
-      abiPreserved s (popState bytes s s₃) ∧ Frame [below (s.gpr .esp) bytes] s₃.mem (popState bytes s s₃).mem ∧
-      (popState bytes s s₃).gpr .eax = s₃.gpr .eax ∧ (popState bytes s s₃).gpr .edx = s₃.gpr .edx := by
-    intro s hs
-    obtain ⟨t, s₃, he, ha, hq⟩ := hcor _ (narrow_pre hb.1 hpre hs) (narrow_at hb.1 hs)
-    exact ⟨t, s₃, he, hq, withStackScratch_run hb hsp hd hs he ha⟩
-  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
-  · obtain ⟨t, s₃, -, hq, hex, ha, hm, heax, hedx⟩ := hrun s hs
-    refine ⟨_, _, hex, ha, ?_⟩
-    rw [post_stack]
-    obtain hq' := (post_stack (sig := sig.withScratch nm e n)
-      (pre := Curry.withScratch abi.ptrBits nm e n sig.params pre)
-      (post := Curry.withScratch abi.ptrBits nm e n sig.params post)).mp hq
-    obtain ⟨-, -, hargs, -⟩ := narrow_facts (nm := nm) (e := e) (n := n) hb.1 hs
-    rw [hargs] at hq'
-    rw [heax, hedx]
-    obtain hq'' := Eq.mp (congrFun (congrFun (congrFun (Curry.apply_withScratch abi.ptrBits nm e n sig.params
-      post _ _ (stackArgs_length sig s)) _) s₃.mem) _) hq'
-    obtain h₃ := hpost _ _ _ _ _ (stackArgs_length sig s) (narrow_agree hb.1 hs)
-      (fun r hr x hx => narrow_agreeLists hb.1 hs r ((narrow_lists hb.1 hs) ▸ hr) x hx) hq''
-    -- The memory on return: after the `free`, which loses only the frame.
-    refine hpostOut _ _ _ _ _ (stackArgs_length sig s) (fun b hb' a ha' => ?_) h₃
-    exact (hm a fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact frame_disj hb.1 hs b hb' a ha').symm
-  · obtain ⟨u₁, r₁, f₁, -, x₁, -⟩ := hrun s₁ h₁
-    obtain ⟨u₂, r₂, f₂, -, x₂, -⟩ := hrun s₂ h₂
-    rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1, (pubL_stackL.mp hp).1.1,
-      hct _ _ _ _ _ _ ⟨narrow_pre hb.1 hpre h₁, narrow_at hb.1 h₁⟩ ⟨narrow_pre hb.1 hpre h₂, narrow_at hb.1 h₂⟩
-        (narrow_pub hb.1 h₁ h₂ hp hleak) f₁ f₂]
-
 variable {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
 
-/-- `Verified.stackScratchAt`, under `abi.withConsts` of the code's tables
+/-- The frame's theorem for code proved only from states with the buffer
+where `narrow` has it, under `abi.withConsts` of the code's tables
 (`Verified.stackScratchWipedC`, with no words wiped). -/
 theorem Verified.stackScratchAtC {c : Prog isa} {k : Nat} (hk : slots sig = k)
     (hcor : ∀ s, (Sig.scratchContract (abi.withConsts (c₀ :: cs)) sig nm e n pre post wa stack leak).pre s →
@@ -1695,22 +1595,6 @@ theorem hashed_stackUse {len : Nat} {wide : Bool} {core : Prog isa} {st : Nat} (
 section
 variable {I : Spec.Ecdsa.Instance}
 
-/-- `vg_ecdsa_<curve>_verify` under `abi`, from the verification of the `len`
-bytes with `st + 1` bytes of stack: `Impl.Ecdsa.X86.VerifyHash.frameBytes` more. -/
-theorem verifyHash_verified {wide : Bool} {core : Prog isa} {st : Nat}
-    (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcore : Verified target core (Proof.Ecdsa.verifyContract I abi (st + 1))) (hsp : NoSp core)
-    (hd : stackUse core ≤ st + 1) {hc : Taint.Hint taint.T}
-    (htc : (taint.check τc (convert I.curve.len wide) hc).isSome = true)
-    (hsat : ∃ s, (I.verifyHashContract abi (st + 1 + Impl.Ecdsa.X86.VerifyHash.frameBytes)).pre s) :
-    Verified target (verifyHash I.curve.len wide core) (I.verifyHashContract abi (st + 1 + Impl.Ecdsa.X86.VerifyHash.frameBytes)) := by
-  obtain ⟨hcor, hct⟩ := hashed_nil hL h66 hcore htc
-  exact Verified.stackScratchAt (sig := I.verifyHashSig) (nm := "buf") (e := .u8) (n := 80)
-    (pre := Curry.const (fun _ => True) _) (post := hPost (I := I)) (wa := true) (stack := st + 1)
-    (leak := some (hLeak (I := I))) (bytes := Impl.Ecdsa.X86.VerifyHash.frameBytes) slots_eq hcor hct frame_bound (hashed_noSp hsp)
-    (hashed_stackUse hd) (fun vs m₁ m₂ hl hb _ => pre_local vs m₁ m₂ hl hb)
-    (fun vs m₁ m₂ m' r hl hb _ => post_local vs m₁ m₂ m' r hl hb) post_out hsat leak_local.toL
-
 /-- `vg_ecdsa_<curve>_verify` under `abi.withConsts`, from the verification of
 the `len` bytes with `st + 1` bytes of stack. -/
 theorem verifyHash_verifiedC {wide : Bool} {core : Prog isa} {st : Nat} {c₀ : String × List (BitVec 64)}
@@ -1727,73 +1611,6 @@ theorem verifyHash_verifiedC {wide : Bool} {core : Prog isa} {st : Nat} {c₀ : 
     (pre := Curry.const (fun _ => True) _) (post := hPost (I := I)) (wa := true) (stack := st + 1)
     (leak := some (hLeak (I := I))) (bytes := Impl.Ecdsa.X86.VerifyHash.frameBytes) slots_eq hcor hct frame_bound (hashed_noSp hsp)
     (hashed_stackUse hd) pre_local post_local post_out hsat rfl leak_local
-
-end
-
-/-! ## Satisfiability -/
-
-/-- Memory holding the arguments `0x1000, 0x2000, 0x3000, 0x4000, 0x8000` at
-`0x20004`. -/
-def hashSatMem : Mem := fun a =>
-  if a = 0x20005 then 0x10 else if a = 0x20009 then 0x20 else if a = 0x2000d then 0x30 else
-  if a = 0x20011 then 0x40 else if a = 0x20015 then 0x80 else 0
-
-/-- A state satisfying `verifyHashContract`'s precondition, for a curve of
-`L` bytes: the key at `0x1000`, `0x3000` bytes of hash at `0x2000` (which the
-signature at `0x4000`, also read only, may overlap), the scratch space at
-`0x8000`. -/
-def hashSatState (L : Nat) : State where
-  gpr r := match r with
-    | .esp => 0x20000 | _ => 0
-  cf := none
-  zf := none
-  sf := none
-  of := none
-  mem := hashSatMem
-  rd := [⟨0x1000, 2 * L + 1⟩, ⟨0x2000, 0x3000⟩, ⟨0x4000, 2 * L⟩]
-  wr := [⟨0x8000, 8192⟩, ⟨0x20004, 20⟩]
-
-section
-variable {I : Spec.Ecdsa.Instance}
-
-/-- The arguments of `hashSatState`, whatever the curve. -/
-theorem hashSat_arg (L j : Nat) : arg (hashSatState L) j = hashSatMem.readW (argAddr (hashSatState 0) j) 32 := rfl
-
-theorem hashSat_a0 : hashSatMem.readW (argAddr (hashSatState 0) 0) 32 = 0x1000 := by decide
-theorem hashSat_a1 : hashSatMem.readW (argAddr (hashSatState 0) 1) 32 = 0x2000 := by decide
-theorem hashSat_a2 : hashSatMem.readW (argAddr (hashSatState 0) 2) 32 = 0x3000 := by decide
-theorem hashSat_a3 : hashSatMem.readW (argAddr (hashSatState 0) 3) 32 = 0x4000 := by decide
-theorem hashSat_a4 : hashSatMem.readW (argAddr (hashSatState 0) 4) 32 = 0x8000 := by decide
-
-theorem hashSat_pre (h66 : I.curve.len ≤ 66) {n : Nat} (hn : n + 1 ≤ 0x10000) :
-    (I.verifyHashContract abi (n + 1)).pre (hashSatState I.curve.len) := by
-  obtain a0 : arg (hashSatState I.curve.len) 0 = 0x1000 := (hashSat_arg _ _).trans hashSat_a0
-  obtain a1 : arg (hashSatState I.curve.len) 1 = 0x2000 := (hashSat_arg _ _).trans hashSat_a1
-  obtain a2 : arg (hashSatState I.curve.len) 2 = 0x3000 := (hashSat_arg _ _).trans hashSat_a2
-  obtain a3 : arg (hashSatState I.curve.len) 3 = 0x4000 := (hashSat_arg _ _).trans hashSat_a3
-  obtain a4 : arg (hashSatState I.curve.len) 4 = 0x8000 := (hashSat_arg _ _).trans hashSat_a4
-  have e : argAddr (hashSatState I.curve.len) 0 = 0x20004 := rfl
-  have esp : (hashSatState I.curve.len).gpr .esp = 0x20000 := rfl
-  sig_pre [Spec.Ecdsa.Instance.verifyHashContract, Spec.Ecdsa.Instance.verifyHashSig, Spec.Ecdsa.scratchWords,
-    X86.abi, X86.argSlots, X86.argVal, X86.argBytes, stackBelow]
-  simp only [a0, a1, a2, a3, a4, e]
-  simp only [BitVec.reduceSetWidth, BitVec.reduceToNat]
-  refine ⟨by omega_using [hn], by decide, rfl, rfl, ?_⟩
-  repeat' apply And.intro
-  all_goals first
-    | exact Region.disjoint_of_sep (by decide)
-    | (apply Region.disjoint_of_le <;> (try simp only [BitVec.reduceToNat]) <;> omega)
-    | (refine Region.Disjoint.sub_left ?_ (Offset.sub_below _ (b := 65536) (m := 65536) (by omega) (by omega))
-       first
-         | exact Region.disjoint_of_sep (by decide)
-         | (apply Region.disjoint_of_le <;> (try simp only [BitVec.reduceToNat, BitVec.reduceSub]) <;> omega_arith))
-    | omega_arith
-
-/-- `verifyHashContract`'s precondition under `abi` is satisfiable, for up to
-64 KiB of stack. -/
-theorem hashSat (h66 : I.curve.len ≤ 66) {n : Nat} (hn : n + 1 ≤ 0x10000) :
-    ∃ s, (I.verifyHashContract abi (n + 1)).pre s :=
-  ⟨_, hashSat_pre h66 hn⟩
 
 end
 

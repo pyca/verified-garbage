@@ -1317,7 +1317,6 @@ theorem kgWf768 : KeyGen.KgWf kem768 := by kem_wf kemWf768
 theorem ecWf768 : Encaps.EcWf kem768 := by kem_wf kemWf768
 theorem dcWf768 : Decaps.DcWf kem768 := by kem_wf kemWf768
 theorem kpke768 {M : KMul} : KpkeOk kem768w.L M := KpkeOk.k768
-theorem kg16Wf768 : KeyGen16.Kg16Wf kem768w := by kem_wf kemWf768
 theorem ec16Wf768 : Encaps16.Ec16Wf kem768w := by kem_wf kemWf768
 theorem ecP16Wf768 : EncP16.EcP16Wf kem768w := by kem_wf ec16Wf768
 theorem dc16Wf768 : Decaps16.Dc16Wf kem768w := by kem_wf kemWf768
@@ -1392,11 +1391,6 @@ theorem keyGenImp768 : (keyGenK kem768).Implies (Proof.MlKem.Scrubbed.keyGenBody
 theorem kgRows768 {M : KMul} : KgRowsOk Z.kgRep kem768w.L M where
   ntt := calleeOk_of (kgNtt768_correct M) (kgNtt768_ct M) (by cases M <;> lit_decide)
   row := calleeOk_of (kgRow768_correct M) (kgRow768_ct M) (by cases M <;> lit_decide)
-
-theorem keyGen_verified (v : Sample4Impl) :
-    Verified X86_64.target (Impl.MlKem.X86_64.keyGen v.callee) (Proof.MlKem.Scrubbed.keyGenBodyContract X86_64.abi 32) :=
-  keyGenSel_verified (n := kem768w.L.scr) (Nat.le_refl _) v kpke768 kg16Wf768 kgWf768 keyGenImp768
-    (fun _ c S => by s16_ctl v c S kpke768) (by s4_ctl v)
 
 /-- The shared contract of `encapsH`, from the contract its proofs are written against. -/
 theorem encapsHImp768 : (encapsK kem768).Implies (Proof.MlKem.Scrubbed.encapsHBodyContract X86_64.abi 32) :=

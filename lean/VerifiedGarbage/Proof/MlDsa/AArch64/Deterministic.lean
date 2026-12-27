@@ -29,8 +29,6 @@ namespace VG.Proof.MlDsa.AArch64.Det
 open VG VG.AArch64 VG.Proof.MlDsa.Det
 open VG.Impl.MlDsa.AArch64.Deterministic (setup)
 
-theorem hed_words (k : KeyArr) (L W : Nat) : ((hedSig k L W).words abi.ptrBits).length = 8 := rfl
-theorem det_words (k : KeyArr) (L W : Nat) : ((detSig k L W).words abi.ptrBits).length = 7 := rfl
 theorem hed_hk (k : KeyArr) (L W : Nat) : ((hedSig k L W).words abi.ptrBits).length ≤ 8 := Nat.le_of_ble_eq_true rfl
 theorem det_hk (k : KeyArr) (L W : Nat) : ((detSig k L W).words abi.ptrBits).length ≤ 8 := Nat.le_of_ble_eq_true rfl
 
@@ -267,94 +265,6 @@ theorem det_args_eq {s₁ s₂ : State}
     show s₁.gpr .x2 = s₂.gpr .x2 from e 2 (by decide), show s₁.gpr .x3 = s₂.gpr .x3 from e 3 (by decide),
     show s₁.gpr .x4 = s₂.gpr .x4 from e 4 (by decide), show s₁.gpr .x5 = s₂.gpr .x5 from e 5 (by decide),
     show s₁.gpr .x6 = s₂.gpr .x6 from e 6 (by decide)]
-
-/-- Code verified against the hedged contract `hedSig`'s, with the tables
-`c₀ :: cs`, is verified against the deterministic one `detSig`'s, with the
-table of zero bytes too, when `setup` runs before it, if the callee's
-precondition, postcondition and leak of the wrapper's arguments with the
-zero bytes' address inserted as `rnd` give the wrapper's. -/
-theorem verified {c : Prog isa}
-    {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Prop)}
-    {post8 : (hedSig k L W).Post abi.ptrBits} {leak8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → List Nat)}
-    {leak7 : Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat)}
-    (h : Verified target c ((hedSig k L W).contract (abi.withConsts (c₀ :: cs)) pre8 post8 true st (some leak8)))
-    (hpre : ∀ vs z m, vs.length = 7 → (∀ i < 32, m (z + BitVec.ofNat 64 i) = 0) →
-      Curry.apply ((detSig k L W).words abi.ptrBits) pre vs m →
-      Curry.apply ((hedSig k L W).words abi.ptrBits) pre8 (ins vs z) m)
-    (hpost : ∀ vs z m m' r, vs.length = 7 → (∀ i < 32, m (z + BitVec.ofNat 64 i) = 0) →
-      Curry.apply ((hedSig k L W).words abi.ptrBits) post8 (ins vs z) m m' r →
-      Curry.apply ((detSig k L W).words abi.ptrBits) post vs m m' r)
-    (hleak : ∀ vs z m, vs.length = 7 → (∀ i < 32, m (z + BitVec.ofNat 64 i) = 0) →
-      Curry.apply ((hedSig k L W).words abi.ptrBits) leak8 (ins vs z) m =
-        Curry.apply ((detSig k L W).words abi.ptrBits) leak7 vs m)
-    (hsat : ∃ s, ((detSig k L W).contract (abi.withConsts (zeroRnd :: c₀ :: cs)) pre post true st (some leak7)).pre s) :
-    Verified target (.seq (.block setup) c)
-      ((detSig k L W).contract (abi.withConsts (zeroRnd :: c₀ :: cs)) pre post true st (some leak7)) := by
-  obtain ⟨hcor, hct, -⟩ := h
-  have hrun : ∀ s, ((detSig k L W).contract (abi.withConsts (zeroRnd :: c₀ :: cs)) pre post true st (some leak7)).pre s →
-      ∃ t s₃, Exec isa c (narrowZ k c₀ cs s) t s₃ ∧ abiPreserved (narrowZ k c₀ cs s) s₃ ∧
-        ((hedSig k L W).contract (abi.withConsts (c₀ :: cs)) pre8 post8 true st (some leak8)).post
-          (narrowZ k c₀ cs s) s₃ ∧
-        Exec isa (.seq (.block setup) c) s t (s₃.withRegions s.rd s.wr) := by
-    intro s hs
-    obtain ⟨t, s₃, he, ha, hq⟩ := hcor _ (narrowZ_pre (post8 := post8) (leak8 := some leak8) hpre hs)
-    obtain ⟨-, hrd, hwr, -⟩ := det_pre hs
-    obtain ⟨-, -, -, -, -, -, hrd', hwr', -⟩ := setup_facts s
-    have hc : Covers ((narrowZ k c₀ cs s).rd ++ (narrowZ k c₀ cs s).wr) (s.rd ++ s.wr) := by
-      refine Covers.append_left (Covers.left (Covers.of_mem fun r hr => ?_)) (Covers.right (Covers.refl _))
-      rw [hrd]
-      simp only [narrowZ, State.withRegions_rd, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with (rfl | rfl | rfl | rfl) | hr
-      · exact List.mem_append_left _ (List.mem_cons_self ..)
-      · exact List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
-      · exact List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
-      · exact List.mem_append_right _ (List.mem_cons_self ..)
-      · exact List.mem_append_right _ (List.mem_cons_of_mem _ hr)
-    have he' := Exec.widen he (rd := s.rd) (wr := s.wr) hc (Covers.refl _)
-    have e₀ : (narrowZ k c₀ cs s).withRegions s.rd s.wr = setupSt s := by
-      rw [narrowZ, State.withRegions_withRegions, ← hrd', ← hwr', State.withRegions_self]
-    rw [e₀] at he'
-    exact ⟨t, s₃, he, ha, hq, by simpa using Exec.seq (Exec.block (setup_run s)) he'⟩
-  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
-  · obtain ⟨t, s₃, -, ha, hq, hex⟩ := hrun s hs
-    obtain ⟨h5, h6, h7, hg, hsp, hm, -, -, -, hv, -⟩ := setup_facts s
-    refine ⟨_, _, hex, ⟨fun r hr => ?_, ?_, fun r hr => ?_⟩, ?_⟩
-    · have hne : r ≠ .x5 ∧ r ≠ .x6 ∧ r ≠ .x7 := by
-        revert hr; revert r; decide
-      show s₃.gpr r = s.gpr r
-      rw [ha.1 r hr, narrowZ_gpr, hg r hne.1 hne.2.1 hne.2.2]
-    · show s₃.sp = s.sp
-      rw [ha.2.1, narrowZ_sp]
-    · show (s₃.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
-      rw [ha.2.2 r hr]
-      show ((setupSt s).v r).extractLsb' 0 64 = _
-      rw [hv]
-    · refine post_consts.mpr ((post_regs (det_hk k L W)).mpr ?_)
-      replace hq := (post_regs (hed_hk k L W)).mp (post_consts.mp hq)
-      rw [narrowZ_args, narrowZ_mem] at hq
-      exact hpost _ _ _ _ _ rfl (zero_held (det_pre hs).2.2.2.2.2.2.2) hq
-  · obtain ⟨u₁, r₁, f₁, -, -, x₁⟩ := hrun s₁ h₁
-    obtain ⟨u₂, r₂, f₂, -, -, x₂⟩ := hrun s₂ h₂
-    rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1]
-    obtain ⟨hp, hsy⟩ := pub_consts.mp hp
-    have hargs := det_args_eq hp
-    obtain ⟨⟨⟨hsp, hdit⟩, hlk⟩, -, -⟩ := (pub_regs (det_hk k L W)).mp hp
-    have hz : s₁.syms "VG_MLDSA_ZERO_RND" = s₂.syms "VG_MLDSA_ZERO_RND" := hsy zeroRnd (List.mem_cons_self ..)
-    have ha : regArgs (hedSig k L W) (narrowZ k c₀ cs s₁) = regArgs (hedSig k L W) (narrowZ k c₀ cs s₂) := by
-      rw [narrowZ_args, narrowZ_args, hargs, hz]
-    refine hct _ _ _ _ _ _ (narrowZ_pre hpre h₁) (narrowZ_pre hpre h₂) (pub_consts.mpr ⟨?_, fun c hc => ?_⟩) f₁ f₂
-    · refine (pub_regs (hed_hk k L W)).mpr ⟨⟨⟨?_, ?_⟩, ?_⟩, fun i _ => by rw [ha], fun r hr => ?_⟩
-      · rw [narrowZ_sp, narrowZ_sp, hsp]
-      · rw [narrowZ_dit, narrowZ_dit, hdit]
-      · show Curry.apply _ leak8 _ _ = Curry.apply _ leak8 _ _
-        rw [narrowZ_args, narrowZ_args, narrowZ_mem, narrowZ_mem,
-          hleak _ _ _ rfl (zero_held (det_pre h₁).2.2.2.2.2.2.2),
-          hleak _ _ _ rfl (zero_held (det_pre h₂).2.2.2.2.2.2.2)]
-        exact hlk
-      · rw [hed_regArgs] at hr
-        simp [hedSig, Sig.descs] at hr
-    · rw [narrowZ_syms, narrowZ_syms]
-      exact hsy c (List.mem_cons_of_mem _ hc)
 
 /-- Code verified against the hedged contract `hedSig`'s, with the tables
 `c₀ :: cs`, is verified against the deterministic one `detSig`'s, with the

@@ -14,30 +14,6 @@ open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
 open VG.Proof.Bignum.X86_64
 open VG.Proof.MlKem.X86_64 (Keep WP.keep)
 
-theorem and7 (w : Nat) (hw : w < 2 ^ 64) :
-    BitVec.ofNat 64 w &&& 7 = BitVec.ofNat 64 (w % 8) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
-    show (7 : BitVec 64).toNat = 2 ^ 3 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
-    BitVec.toNat_ofNat]
-  omega_using []
-
-theorem redcTest_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
-    (hs : Scr s B Z) (hdi : s.gpr .rdi = B) (hH : Hdr s.mem B w mi)
-    (hZ : slot w 8 ≤ Z) (hw : w < 2 ^ 64) :
-    WP isa (.block AdxSquare.redcTest) s fun t =>
-      t.zf = some (decide (w % 8 = 0)) ∧ t.mem = s.mem ∧ Keep [.rax] s t := by
-  have hl := hs.ld (show 8 * sW + 8 ≤ Z by
-    have := hdr_lt_slot w 8 (show sW < 32 by decide); omega_using [hZ, this])
-  refine WP.mono (WP.keep [.rax] (Q := fun t =>
-    t.zf = some (decide (w % 8 = 0)) ∧ t.mem = s.mem) ?_ rfl)
-    fun t ⟨h, k⟩ => ⟨h.1, h.2, k⟩
-  unfold AdxSquare.redcTest
-  xrun [State.ea, hdr, hdi, hdrOff, hl, hH.hw, and7 w hw]
-  change ((BitVec.ofNat 64 w &&& 7) - BitVec.ofNat 64 0 == 0) = _
-  rw [and7 w hw]
-  exact ofNat_sub_beq (by omega_using []) (by decide)
-
 /-- A reduction of the square at `aAcc + 16` into `aTmp`, for sizes `w` with `P w`. -/
 structure RedOk (red : Prog isa) (P : Nat → Prop) : Prop where
   ok : ∀ {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}, Scr s B Z → s.gpr .rdi = B →

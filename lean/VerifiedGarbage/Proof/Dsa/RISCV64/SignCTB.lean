@@ -605,20 +605,6 @@ theorem pinsBs15 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → SBs v 
 /-- The mask of the key's checks is in the header's word `hMask`. -/
 abbrev MWs (v : VD) (t : State) : Prop := ∃ b, word t.mem v.L.S hMask = mask b
 
-/-- `keyPair`, then `c`. -/
-theorem stKP {v : VD} {s : State} {c : Prog isa} {Q : State → Prop} (h : SBs v s)
-    (hc : ∀ t, PK v t → MWs v t → WP isa c t Q) : WP isa (.seq Sign.keyPair c) s Q := by
-  obtain ⟨-, -, -, -, hp, hpo⟩ := h.vals
-  obtain P := sbs_PK h
-  obtain B := P.cb.1; have ip := P.cb.2.1; have I := P.cb.2.2.1; have p0 := P.cb.2.2.2.1
-  obtain p24 := P.cb.2.2.2.2; have os := P.os
-  have hL := B.ok
-  refine WP.seq (WP.mono (keyPair_ok hL B.scr B.regs B.hsig ip I os.key p0 hp hpo p24)
-    fun t ⟨⟨mx, ip', I', m, o, w⟩, k⟩ => hc t (P.frame k ip' I' ((BKept.ofBody hL (PLow.body hL o)).trans
-      (BKept.ofMask hL w)) (by rw [mask_arrP hL w 0 (by decide), PLow.arr hL o (by decide) (.inl rfl)])
-      (by rw [mask_arrP hL w 24 (by decide), PLow.arr hL o (by decide) (.inr (by decide))])
-      (by rw [keepQ_arr0 hL (mask_keepQ hL w), keepQ_arr0 hL (PLow.keepQ hL o)])) ⟨_, mx⟩)
-
 /-- The digest's scalar is below `2 q`. -/
 theorem SBs.hz {v : VD} {s : State} (h : SBs v s) (m : Mem) :
     Spec.Dsa.decodeBE (Spec.Rsa.bytesAt m v.dig (min v.d v.qb)) < 2 * v.q := by
