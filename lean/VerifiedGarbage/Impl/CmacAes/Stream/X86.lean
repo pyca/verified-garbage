@@ -35,8 +35,9 @@ own stack arguments after a call, so all seven registers can hold arguments.
   second the whole blocks of what is left but its last 1 to 16 bytes, which
   the last copy copies to the start of the bytes held back. With no data
   left, the two calls chain no blocks and the last copy copies nothing, so
-  the code has no branch around a call. Across the calls `ebp` holds the
-  number of bytes of data consumed (`f`, then `f + 16 nb`).
+  the code has no branch around a call. After each call `f` is computed
+  again from the arguments, and after the second the number of bytes of data
+  consumed, `f + 16 nb`, from `nb`, which the call leaves in `esi`.
 * `finish` copies the chaining value to `out` and calls
   `vg_cmac_aes_finalize` with the state as its key, `out` as its state and
   the `h` bytes held back as the last bytes.
@@ -110,46 +111,57 @@ def init (expand : Impl.Aes.X86.ExpandKey) (ctr : Impl.Aes.X86.Ctr32) (suffix : 
 /-- Saves the registers. -/
 def absSave : List Instr := [.mov .eax (argOp 6)] ++ save
 
-/-- `f = min(len, 16 - h)` (`h` in `eax`) in `ecx` and `ebp`, the data in
+/-- `f = min(len, 16 - h)` (`h` in `eax`) in `ecx` and `ebx`, the data in
 `esi` and the destination `state + 288 + h` in `edi`. -/
 def fill : Prog isa :=
   .seq (.block [.mov .ecx (.imm 16), .alu .sub .ecx (.reg .eax), .mov .edx (argOp 5), .alu .cmp .edx (.reg .ecx)])
     (.seq (.ite .b (.block [.mov .ecx (.reg .edx)]) (.block []))
-      (.block [.mov .ebp (.reg .ecx), .mov .esi (argOp 4), .mov .edi (argOp 0), .alu .add .edi (.imm 288),
+      (.block [.mov .ebx (.reg .ecx), .mov .esi (argOp 4), .mov .edi (argOp 0), .alu .add .edi (.imm 288),
         .alu .add .edi (.reg .eax)]))
 
 /-- The arguments of `vg_cmac_aes_update(schedule, rounds, state, data, n, scratch)` for
-the block held back: `n = 1` if data is left, else 0. -/
+the block held back: `n = 1` if data is left, else 0 (`f` in `ebx`). -/
 def chain1 : Prog isa :=
-  .seq (.block [.mov .esi (.imm 0), .mov .edx (argOp 5), .alu .sub .edx (.reg .ebp)])
+  .seq (.block [.mov .esi (.imm 0), .mov .edx (argOp 5), .alu .sub .edx (.reg .ebx)])
     (.seq (.ite .e (.block []) (.block [.mov .esi (.imm 1)]))
       (.block [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .edx (.reg .eax), .alu .add .edx (.imm 272),
         .mov .ebx (.reg .eax), .alu .add .ebx (.imm 288), .mov .edi (argOp 6)]))
 
+/-- `f = min(len, 16 - h)` in `ecx`, from the arguments (`eax` and `edx`
+clobbered). -/
+def fOnly : Prog isa :=
+  .seq (countHeld .eax)
+    (.seq (.block [.mov .ecx (.imm 16), .alu .sub .ecx (.reg .eax), .mov .edx (argOp 5), .alu .cmp .edx (.reg .ecx)])
+      (.ite .b (.block [.mov .ecx (.reg .edx)]) (.block [])))
+
 /-- `16 nb` in `ecx` for the `nb` whole blocks of the data left but its last
-1 to 16 bytes (none if no data is left), `ebp` advanced past them, and the
-arguments of `vg_cmac_aes_update` for them: the data left, at `data + f`
-(with no data left, the bytes held back, which the call reads none of, as
+1 to 16 bytes (none if no data is left), and the arguments of
+`vg_cmac_aes_update` for them: the data left, at `data + f` (`f` in `edi`;
+with no data left, the bytes held back, which the call reads none of, as
 `data + f` may be the end of the address space). -/
 def chain2 : Prog isa :=
-  .seq (.block [.mov .ecx (.imm 0), .mov .ebx (argOp 0), .alu .add .ebx (.imm 288), .mov .edx (argOp 5),
-      .alu .sub .edx (.reg .ebp)])
-    (.seq (.ite .e (.block [])
-        (.block [.mov .ecx (.reg .edx), .alu .sub .ecx (.imm 1), .mov .eax (.reg .ecx), .alu .and .eax (.imm 15),
-          .alu .sub .ecx (.reg .eax), .mov .ebx (argOp 4), .alu .add .ebx (.reg .ebp)]))
-      (.block [.mov .esi (.reg .ecx), .shift .shr .esi 4, .alu .add .ebp (.reg .ecx), .mov .eax (argOp 0),
-        .mov .ecx (argOp 1), .mov .edx (.reg .eax), .alu .add .edx (.imm 272), .mov .edi (argOp 6)]))
+  .seq fOnly
+    (.seq (.block [.mov .edi (.reg .ecx), .mov .ecx (.imm 0), .mov .ebx (argOp 0), .alu .add .ebx (.imm 288),
+        .mov .edx (argOp 5), .alu .sub .edx (.reg .edi)])
+      (.seq (.ite .e (.block [])
+          (.block [.mov .ecx (.reg .edx), .alu .sub .ecx (.imm 1), .mov .eax (.reg .ecx), .alu .and .eax (.imm 15),
+            .alu .sub .ecx (.reg .eax), .mov .ebx (argOp 4), .alu .add .ebx (.reg .edi)]))
+        (.block [.mov .esi (.reg .ecx), .shift .shr .esi 4, .mov .eax (argOp 0),
+          .mov .ecx (argOp 1), .mov .edx (.reg .eax), .alu .add .edx (.imm 272), .mov .edi (argOp 6)])))
 
-/-- The arguments of the copy of the rest to the start of the bytes held back. -/
-def rest : List Instr :=
-  [.mov .esi (argOp 4), .alu .add .esi (.reg .ebp), .mov .edi (argOp 0), .alu .add .edi (.imm 288),
-   .mov .ecx (argOp 5), .alu .sub .ecx (.reg .ebp)]
+/-- The arguments of the copy of the rest to the start of the bytes held
+back, from `nb` in `esi`: the data consumed, `f + 16 nb`, in `esi`. -/
+def rest : Prog isa :=
+  .seq fOnly
+    (.block [.alu .add .esi (.reg .esi), .alu .add .esi (.reg .esi), .alu .add .esi (.reg .esi),
+      .alu .add .esi (.reg .esi), .alu .add .esi (.reg .ecx), .mov .ecx (argOp 5), .alu .sub .ecx (.reg .esi),
+      .alu .add .esi (argOp 4), .mov .edi (argOp 0), .alu .add .edi (.imm 288)])
 
 /-- Everything before the first call. -/
 def absorbPre : Prog isa := .seq (.block absSave) (.seq (countHeld .eax) (.seq fill (.seq copy chain1)))
 
 /-- Everything after the second call. -/
-def absorbPost : Prog isa := .seq (.block rest) (.seq copy (.block (restore 6)))
+def absorbPost : Prog isa := .seq rest (.seq copy (.block (restore 6)))
 
 def absorb (ctr : Impl.Aes.X86.Ctr32) (suffix : String) : Prog isa :=
   .seq absorbPre

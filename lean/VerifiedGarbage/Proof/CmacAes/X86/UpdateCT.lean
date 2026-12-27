@@ -25,8 +25,9 @@ meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 The taint analysis does not analyse frames, so two runs from states that agree
 on the public arguments are related piece by piece (`RelCT`): the taint
 analysis covers the code between the calls, from `esp`, the stack arguments
-(which nothing writes, `argTaint`) and `esi` (the next block, which the
-correctness proof pins to the public arguments), and each call of
+(which nothing writes, `argTaint`) and, before each call, `esi` (the next
+block, which the correctness proof pins to the public arguments; after the
+call it is reloaded from the scratch buffer, and only compared), and each call of
 `vg_aes_ctr32_to`, in its frame, is constant time by its own proof (`ctr_rel`).
 
 The chaining around a chain (`updateChain`) has no frame and no call: the
@@ -92,38 +93,36 @@ theorem Pt.agree (hp : UPre s₀) (hp' : UPre s₀') {rs : List Reg} {s₁ s₂ 
 end
 
 theorem LInv.pt {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv s₀ k s) : Pt s₀ s :=
-  ⟨h.esp, h.wr, fun _ hi => hp.arg_keep (UPre.big_of h.frame) hi⟩
+  ⟨h.esp, h.wr, fun _ hi => hp.arg_keep (UPre.big_ofC h.frame) hi⟩
 
 /-! ## One block -/
 
 /-- What is known between the code before the call and the call. -/
 structure Mid (s₀ : State) (k : Nat) (s : State) : Prop where
-  pre : CtrPre s (W s₀) (Cb s₀) (St s₀) (S s₀) (R s₀)
-  esi : s.gpr .esi = Dp s₀ + BitVec.ofNat 32 (16 * k)
+  pre : CtrPre s (W s₀) (Cb s₀) (St s₀) (S s₀) (R s₀) .esi
   pt : Pt s₀ s
   big : Frame (Big s₀) s₀.mem s.mem
 
 theorem bodyMid_wp {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s : State} (h : LInv s₀ k s) :
     WP isa (.block chainIn) s (Mid s₀ k) :=
   WP.mono (bodyA_wp hp hk h) fun s₁ a => by
-    have big : Frame (Big s₀) s₀.mem s₁.mem := (UPre.big_of h.frame).trans (by
+    have big : Frame (Big s₀) s₀.mem s₁.mem := (UPre.big_ofC h.frame).trans (by
       rw [a.mem]
-      exact (Proof.Cmac.chainMem4_frame _ _ _ _).sub fun r hr => by
+      exact ((Proof.Cmac.chainMem4_frame _ _ _ _).sub fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
         · exact ⟨scrR s₀, by simp, UPre.scr_sub (by decide)⟩
-        · exact ⟨stR s₀, by simp, fun _ h => h⟩)
-    exact ⟨a.pre, by rw [a.esi, h.esi], ⟨by rw [a.esp, h.esp], by rw [a.wr, h.wr],
+        · exact ⟨stR s₀, by simp, fun _ h => h⟩).writeW (r := scrR s₀) (by simp) _ (Offset.contains_base _ (by decide) (by decide)))
+    exact ⟨a.pre, ⟨by rw [a.esp, h.esp], by rw [a.wr, h.wr],
       fun _ hi => hp.arg_keep big hi⟩, big⟩
 
 /-- What is known after the call. -/
 structure After (s₀ : State) (k : Nat) (s : State) : Prop where
-  esi : s.gpr .esi = Dp s₀ + BitVec.ofNat 32 (16 * k)
   pt : Pt s₀ s
 
 theorem call_after {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : Mid s₀ k s) :
-    WP isa (ctrCall v.callee) s (After s₀ k) :=
-  WP.mono (ctr_call v h.pre) fun s' hc => by
+    WP isa (ctrCall v.callee .esi) s (After s₀ k) :=
+  WP.mono (ctr_call v h.pre (hw := by decide)) fun s' hc => by
     have hb : below (s.gpr .esp) 32 = stkR s₀ := by rw [h.pt.esp]; exact hp.below_eq
     have cA : (Cb s₀).setWidth 64 = (S s₀).setWidth 64 + BitVec.ofNat 64 2048 := hp.scrA (by decide)
     have fr := hc.frame
@@ -135,8 +134,7 @@ theorem call_after {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : Mi
       · exact ⟨stR s₀, by simp, fun _ h => h⟩
       · exact ⟨scrR s₀, by simp, Region.sub_prefix (by decide)⟩
       · exact ⟨stkR s₀, by simp, fun _ h => h⟩)
-    exact ⟨by rw [hc.saved .esi (by simp [calleeSaved]), h.esi],
-      ⟨by rw [hc.saved .esp (by simp [calleeSaved]), h.pt.esp], by rw [hc.wr, h.pt.wr],
+    exact ⟨⟨by rw [hc.saved .esp (by simp [calleeSaved]), h.pt.esp], by rw [hc.wr, h.pt.wr],
         fun _ hi => hp.arg_keep big hi⟩⟩
 
 /-- The relation before a block, in two runs. -/
@@ -151,15 +149,14 @@ theorem body_ct {s₀ s₀' : State} (hp : UPre s₀) (hp' : UPre s₀') (hq : u
     (c := .block chainIn) (by taint_decide)).wp (F₁ := Mid s₀ k) (F₂ := Mid s₀' k)
       fun _ _ h => ⟨bodyMid_wp hp h.1.1 h.1.2, bodyMid_wp hp' h.2.1 h.2.2⟩).mono (fun _ _ h => h)
       fun _ _ h => h.2
-  have c := ((ctr_rel v (E := E s₀) (P := fun s₁ s₂ => Mid s₀ k s₁ ∧ Mid s₀' k s₂) fun s₁ s₂ h =>
+  have c := ((ctr_rel v (w := .esi) (E := E s₀) (P := fun s₁ s₂ => Mid s₀ k s₁ ∧ Mid s₀' k s₂) fun s₁ s₂ h =>
       ⟨h.1.pre, by rw [pub_W hq, pub_Cb hq, pub_St hq, pub_S hq, pub_R hq]; exact h.2.pre, h.1.pt.esp,
         h.2.pt.esp.trans (pub_E hq).symm⟩).wp (F₁ := After s₀ k) (F₂ := After s₀' k)
       fun _ _ h => ⟨call_after v hp h.1, call_after v hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
   have b := RelCT.taint (A := taint) (P := fun s₁ s₂ => After s₀ k s₁ ∧ After s₀' k s₂)
-    (argTaint [.esi] (4 + 4 * 6))
-    (fun _ _ h => Pt.agree hq hp hp' h.1.pt h.2.pt fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.esi, h.2.esi, pub_Dp hq])
-    (c := .block advance) (by taint_decide)
+    (argTaint [] (4 + 4 * 6))
+    (fun _ _ h => Pt.agree hq hp hp' h.1.pt h.2.pt fun r hr => by simp at hr)
+    (c := .block reload) (by taint_decide)
   exact a.seq (c.seq b)
 
 /-! ## The loop -/

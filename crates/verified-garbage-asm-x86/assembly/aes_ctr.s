@@ -34,9 +34,9 @@ vg_aes_ctr_aesni:
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, esi
-	mov ebp, DWORD PTR [esp+24]
+	mov esi, DWORD PTR [esp+24]
 	push ebx
-	push ebp
+	push esi
 	push edi
 	push ebx
 	push edx
@@ -50,6 +50,7 @@ vg_aes_ctr_aesni:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, ebx
 	mov eax, edi
 	add eax, eax
 	add eax, eax
@@ -142,9 +143,9 @@ vg_aes_ctr_ssse3:
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, esi
-	mov ebp, DWORD PTR [esp+24]
+	mov esi, DWORD PTR [esp+24]
 	push ebx
-	push ebp
+	push esi
 	push edi
 	push ebx
 	push edx
@@ -158,6 +159,7 @@ vg_aes_ctr_ssse3:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, ebx
 	mov eax, edi
 	add eax, eax
 	add eax, eax
@@ -250,9 +252,9 @@ vg_aes_ctr:
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, esi
-	mov ebp, DWORD PTR [esp+24]
+	mov esi, DWORD PTR [esp+24]
 	push ebx
-	push ebp
+	push esi
 	push edi
 	push ebx
 	push edx
@@ -266,6 +268,7 @@ vg_aes_ctr:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, ebx
 	mov eax, edi
 	add eax, eax
 	add eax, eax

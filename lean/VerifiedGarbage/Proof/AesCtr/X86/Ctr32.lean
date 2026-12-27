@@ -416,7 +416,7 @@ theorem count_eq : count ++ args =
       .alu .sub .edi (.reg .eax), .alu .sub .edi (.imm 1)] : List Instr) ++
     (([.alu .cmp .ecx (.reg .edi), .alu .sbb .eax (.reg .eax), .alu .xor .ecx (.reg .edi),
       .alu .and .ecx (.reg .eax), .alu .xor .edi (.reg .ecx), .alu .add .edi (.imm 1)] : List Instr) ++
-      ([.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (.reg .esi), .mov .ebp (argOp 5)] : List Instr)) := rfl
+      ([.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (.reg .esi), .mov .esi (argOp 5)] : List Instr)) := rfl
 
 section
 variable {s₀ : State} (hp : XPre s₀)
@@ -431,16 +431,16 @@ theorem XPre.n16 : 16 * N s₀ ≤ 2 ^ 32 := by have := hp.u.data_fit; omega_usi
 /-- The arguments of the call after `k` blocks. -/
 theorem XPre.ctrCall {k : Nat} (hk : k < N s₀) {s : State}
     (eax : s.gpr .eax = W s₀) (ecx : s.gpr .ecx = arg s₀ 1) (edx : s.gpr .edx = Iv s₀)
-    (ebx : s.gpr .ebx = D32 s₀ k) (edi : s.gpr .edi = BitVec.ofNat 32 (mOf s₀ k)) (ebp : s.gpr .ebp = S s₀)
+    (ebx : s.gpr .ebx = D32 s₀ k) (edi : s.gpr .edi = BitVec.ofNat 32 (mOf s₀ k)) (esi : s.gpr .esi = S s₀)
     (esp : s.gpr .esp = E s₀) (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) :
-    CtrCall 2048 s (W s₀) (Iv s₀) (D32 s₀ k) (S s₀) (R s₀) (mOf s₀ k) .ebp := by
+    CtrCall 2048 s (W s₀) (Iv s₀) (D32 s₀ k) (S s₀) (R s₀) (mOf s₀ k) .esi := by
   have hle := mOf_le s₀ k
   have hkm : k + mOf s₀ k ≤ N s₀ := by omega_using [hk, hle]
   obtain hb : below (s.gpr .esp) 32 = stk32 s₀ := by rw [esp]; exact hp.below_eq
   obtain hd : VG.Proof.AesGcm.X86.w64 (D32 s₀ k) = blk s₀ k := hp.u.d32 hk
   have hdf := hp.u.data_fit
   have hsf := hp.u.scr_fit
-  refine ⟨eax, by rw [ecx]; exact arg_ofNat s₀ 1, edx, ebx, edi, ebp, hp.u.rounds, by rw [esp]; exact hp.esp32,
+  refine ⟨eax, by rw [ecx]; exact arg_ofNat s₀ 1, edx, ebx, edi, esi, hp.u.rounds, by rw [esp]; exact hp.esp32,
     hp.u.sch_iv, ?_, hp.u.sch_scr.sub_right (Region.sub_prefix (by decide)), ?_,
     hp.u.iv_scr.sub_right (Region.sub_prefix (by decide)), ?_, by rw [hb]; exact hp.x_sch,
     by rw [hb]; exact hp.x_iv, ?_, by rw [hb]; exact hp.x_scr.sub_right (Region.sub_prefix (by decide)),
@@ -464,8 +464,7 @@ theorem XPre.ctrCall {k : Nat} (hk : k < N s₀) {s : State}
 
 /-- What the code before the call leaves. -/
 structure Pre32 (s₀ : State) (k : Nat) (s s₁ : State) : Prop where
-  call : CtrCall 2048 s₁ (W s₀) (Iv s₀) (D32 s₀ k) (S s₀) (R s₀) (mOf s₀ k) .ebp
-  esi : s₁.gpr .esi = s.gpr .esi
+  call : CtrCall 2048 s₁ (W s₀) (Iv s₀) (D32 s₀ k) (S s₀) (R s₀) (mOf s₀ k) .esi
   esp : s₁.gpr .esp = s.gpr .esp
   mem : s₁.mem = s.mem
   rd : s₁.rd = s.rd
@@ -504,13 +503,11 @@ theorem pre_wp {k : Nat} (hk : k < N s₀) {s : State} (h : LInv32 s₀ k s) :
     rw [show bswap (s.mem.readW ((Iv s₀).setWidth 64 + BitVec.ofNat 64 12) 32) =
       AesCtr.rv32 (s.mem.readW ((Iv s₀).setWidth 64 + BitVec.ofNat 64 12) 32) from rfl, ← hlo]
   have esi₂ : s₂.gpr .esi = s.gpr .esi := by rw [g₂ _ (by decide) (by decide) (by decide), a.esi]
-  have esi₆ : s₆.gpr .esi = s.gpr .esi := by
-    rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), esi₂]
   have esp₆ : s₆.gpr .esp = s₀.gpr .esp := by
     rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), esp₂]
   have rd₆ : s₆.rd = s.rd := by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, rd₂, a.rd]
   have wr₆ : s₆.wr = s.wr := by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, wr₂, a.wr]
-  refine ⟨hp.ctrCall hk ?_ ?_ ?_ ?_ ?_ u₆.gpr esp₆ (by rw [rd₆, h.rd]) (by rw [wr₆, h.wr]), esi₆,
+  refine ⟨hp.ctrCall hk ?_ ?_ ?_ ?_ ?_ u₆.gpr esp₆ (by rw [rd₆, h.rd]) (by rw [wr₆, h.wr]),
     by rw [esp₆, h.esp], by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, m₂], rd₆, wr₆⟩
   · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr]
   · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr]
@@ -636,7 +633,7 @@ include hp
 
 /-- What the call leaves, after `k` blocks. -/
 structure Mid32 (s₀ : State) (k : Nat) (s : State) : Prop where
-  esi : s.gpr .esi = D32 s₀ k
+  ebx : s.gpr .ebx = D32 s₀ k
   edi : s.gpr .edi = BitVec.ofNat 32 (mOf s₀ k)
   esp : s.gpr .esp = E s₀
   rd : s.rd = s₀.rd
@@ -653,7 +650,7 @@ structure Mid32 (s₀ : State) (k : Nat) (s : State) : Prop where
 
 /-- The call, after the code before it. -/
 theorem mid_wp (v : Ctr32Impl) {k : Nat} (hk : k < N s₀) {s s₁ : State} (h : LInv32 s₀ k s)
-    (a : Pre32 s₀ k s s₁) : WP isa (ctrCall v.callee) s₁ (Mid32 s₀ k) := by
+    (a : Pre32 s₀ k s s₁) : WP isa (ctrCall v.callee .esi) s₁ (Mid32 s₀ k) := by
   refine WP.mono (Proof.AesCcm.X86.ctrFrame_ok v a.call) fun s₂ c => ?_
   obtain hm0 := mOf_pos hk
   obtain hle := mOf_le s₀ k
@@ -712,7 +709,7 @@ theorem mid_wp (v : Ctr32Impl) {k : Nat} (hk : k < N s₀) {s s₁ : State} (h :
   obtain seg := AesCtr.ctr32_crypt (k := m) (by rw [hiv, ← hmd]; exact lo32_mOf s₀ k) cout
   rw [sched, hiv, segIn] at seg
   have g (r : Reg) (hr : r ∈ calleeSaved) : s₂.gpr r = s₁.gpr r := c.saved r hr
-  refine ⟨by rw [g .esi (by simp [calleeSaved]), a.esi, h.esi], by rw [hmd, g .edi (by simp [calleeSaved]), cedi],
+  refine ⟨by rw [g .ebx (by simp [calleeSaved]), a.call.ebx], by rw [hmd, g .edi (by simp [calleeSaved]), cedi],
     by rw [g .esp (by simp [calleeSaved]), hesp], by rw [c.rd, a.rd, h.rd], by rw [c.wr, a.wr, h.wr],
     h.frame.trans fAll, ?_, ?_, ?_⟩
   · -- The data: the first `k` blocks and those after the call's as they were, and the call's.
@@ -744,7 +741,7 @@ end
 
 /-! ## After the call -/
 
-theorem adv_eq : adv = [.mov .eax (.reg .edi), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
+theorem adv_eq : adv = .mov .esi (.reg .ebx) :: [.mov .eax (.reg .edi), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
     .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .esi (.reg .eax), .mov .edx (argOp 2),
     .mov .eax (.mem (at_ .edx 12)), .alu .test .eax (.reg .eax)] := rfl
 
@@ -779,7 +776,8 @@ structure After32 (s₀ : State) (k : Nat) (s s₂ : State) : Prop where
   zf : s₂.zf = some (decide (AesCtr.lo32 (next (iv0 s₀) k) + mOf s₀ k = 2 ^ 32))
 
 /-- On past the call's blocks, and ZF set if the counter wrapped around. -/
-theorem adv_wp {k : Nat} (hk : k < N s₀) {s : State} (h : Mid32 s₀ k s) : WP isa (.block adv) s (After32 s₀ k s) := by
+theorem adv0_wp {k : Nat} (hk : k < N s₀) {s : State} (h : Mid32 s₀ k s) (hesi : s.gpr .esi = D32 s₀ k) :
+    WP isa (.block (adv.drop 1)) s (After32 s₀ k s) := by
   obtain hm0 := mOf_pos hk
   obtain hle := mOf_le s₀ k
   obtain hlo := lo32_mOf s₀ k
@@ -788,7 +786,7 @@ theorem adv_wp {k : Nat} (hk : k < N s₀) {s : State} (h : Mid32 s₀ k s) : WP
   have hargs : ∀ i < 6, s.mem.readW (argAddr s₀ i) 32 = arg s₀ i :=
     fun i hi => hp.arg_keep (big32_of h.frame) hi
   have hiv : (arg s₀ 2).toNat + 16 ≤ 2 ^ 32 := hp.u.iv_fit
-  rw [adv_eq]
+  rw [adv_eq, List.drop_succ_cons, List.drop_zero]
   refine wp_mov fun s₁ u₁ => ?_
   refine wp_add fun s₂ u₂ => wp_add fun s₃ u₃ => wp_add fun s₄ u₄ => wp_add fun s₅ u₅ => ?_
   refine wp_add fun s₆ u₆ => ?_
@@ -811,7 +809,7 @@ theorem adv_wp {k : Nat} (hk : k < N s₀) {s : State} (h : Mid32 s₀ k s) : WP
       rw [u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr, h.edi, VG.Proof.CmacAes.X86.dbl4, BitVec.toNat_ofNat,
         Nat.mod_eq_of_lt (by omega_using [hk, hle, hn16])]
     rw [f₉.gpr, u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr, u₅.other _ (by decide),
-      u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.esi, e16,
+      u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hesi, e16,
       D32, D32, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.mul_add]
   · rw [f₉.gpr, u₈.other _ (by decide), u₇.gpr]
   · rw [f₉.mem, u₈.mem, u₇.mem, m₆]
@@ -841,6 +839,19 @@ theorem adv_wp {k : Nat} (hk : k < N s₀) {s : State} (h : Mid32 s₀ k s) : WP
       simp only [hw, decide_false, Option.some.injEq, beq_eq_false_iff_ne]
       exact h0
 
+
+/-- The blocks back in `esi`, then `adv0_wp`. -/
+theorem adv_wp {k : Nat} (hk : k < N s₀) {s : State} (h : Mid32 s₀ k s) : WP isa (.block adv) s (After32 s₀ k s) := by
+  rw [show adv = .mov .esi (.reg .ebx) :: adv.drop 1 from rfl]
+  refine wp_mov fun t u => ?_
+  have ht : Mid32 s₀ k t := by
+    obtain ⟨ebx, edi, esp, rd, wr, frame, data, iv, ivw⟩ := h
+    refine ⟨by rw [u.other _ (by decide), ebx], by rw [u.other _ (by decide), edi], by rw [u.other _ (by decide), esp],
+      by rw [u.rd, rd], by rw [u.wr, wr], by rw [u.mem]; exact frame, by rw [u.mem]; exact data,
+      fun hl => by rw [u.mem]; exact iv hl, fun hl => by rw [u.mem]; exact ivw hl⟩
+  refine WP.mono (adv0_wp hp hk ht (by rw [u.gpr, h.ebx])) fun s₂ a => ⟨fun r h₁ h₂ h₃ => ?_, a.esi, a.edx,
+    by rw [a.mem, u.mem], by rw [a.rd, u.rd], by rw [a.wr, u.wr], a.zf⟩
+  rw [a.gpr r h₁ h₂ h₃, u.other r h₃]
 end
 
 section
@@ -995,7 +1006,7 @@ theorem Mid32.pt {s₀ : State} (hp : XPre s₀) {k : Nat} {s : State} (h : Mid3
 theorem pre_taint : ∃ h, (taint.check (argTaint [.esi] (4 + 4 * 6)) (.block (count ++ args)) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem adv_taint : ∃ h, (taint.check (argTaint [.esi, .edi] (4 + 4 * 6)) (.block adv) h).isSome = true :=
+theorem adv_taint : ∃ h, (taint.check (argTaint [.ebx, .edi] (4 + 4 * 6)) (.block adv) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
 theorem carry_taint : ∃ h, (taint.check (τr [.edx]) (.block carry) h).isSome = true := ⟨_, by taint_decide⟩
@@ -1072,9 +1083,9 @@ theorem body_rel (v : Ctr32Impl) (hp : XPre s₀) (hp' : XPre s₀') {k : Nat} (
       WP.mono (pre_wp hp' hk' h.2) fun _ x => ⟨b, h.2, x⟩⟩).mono (fun _ _ h => h) fun _ _ h => h.2
   -- The call, with the same arguments in both runs.
   have c2 : RelCT isa (fun a b => (∃ s, LInv32 s₀ k s ∧ Pre32 s₀ k s a) ∧ (∃ s, LInv32 s₀' k s ∧ Pre32 s₀' k s b))
-      (ctrCall v.callee) fun _ _ => True :=
+      (ctrCall v.callee .esi) fun _ _ => True :=
     RelCT.mono (Proof.AesGcm.X86.ctrOnly_ct2048 v
-      (I := fun s => CtrCall 2048 s (W s₀) (Iv s₀) (D32 s₀ k) (S s₀) (R s₀) (mOf s₀ k) .ebp ∧ s.gpr .esp = E s₀)
+      (I := fun s => CtrCall 2048 s (W s₀) (Iv s₀) (D32 s₀ k) (S s₀) (R s₀) (mOf s₀ k) .esi ∧ s.gpr .esp = E s₀)
       fun _ h => h)
       (fun a b h => by
         obtain ⟨⟨s, hs, pa⟩, ⟨t, ht, pb⟩⟩ := h
@@ -1086,11 +1097,11 @@ theorem body_rel (v : Ctr32Impl) (hp : XPre s₀) (hp' : XPre s₀') {k : Nat} (
     exact ⟨mid_wp hp v hk hs pa, mid_wp hp' v hk' ht pb⟩
   -- On past the call's blocks.
   have p3 := ((RelCT.taint (A := taint) (P := fun a b => Mid32 s₀ k a ∧ Mid32 s₀' k b)
-    (argTaint [.esi, .edi] (4 + 4 * 6))
+    (argTaint [.ebx, .edi] (4 + 4 * 6))
     (fun _ _ h => Pt.agree hq hp.u hp'.u (h.1.pt hp) (h.2.pt hp') fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
-      · rw [h.1.esi, h.2.esi, pub_D32 hq]
+      · rw [h.1.ebx, h.2.ebx, pub_D32 hq]
       · rw [h.1.edi, h.2.edi, mOf_eq hq hl]) hB).wp
     (F₁ := fun s₂ => ∃ s, Mid32 s₀ k s ∧ After32 s₀ k s s₂)
     (F₂ := fun s₂ => ∃ s, Mid32 s₀' k s ∧ After32 s₀' k s s₂)

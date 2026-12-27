@@ -131,8 +131,8 @@ vg_aes_xts_decrypt:
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+16]
 	mov ebx, DWORD PTR [esp+20]
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edi, DWORD PTR [esp+24]
+	push edi
 	push ebx
 	push edx
 	push ecx

@@ -28,7 +28,8 @@ with the ciphertext byte shifted in.
 Decryption knows every input block before the first call, so it takes as
 many as 64 bytes a call (`groups`), as CBC's does blocks
 (`Impl/AesCbc/X86/Groups.lean`, whose registers, arguments and frame it
-has). Each group of `m` bytes, 64 of them or those left, whichever is fewer:
+has; `ebx` is a temporary while the blocks are filled, and the number of
+blocks once they are). Each group of `m` bytes, 64 of them or those left, whichever is fewer:
 
 1. the input block, in `xmm0`, is copied to `buf` and shifted left by a byte,
    with the ciphertext byte shifted in, `m` times (`fillBody`); what is left
@@ -49,21 +50,21 @@ open VG.Impl.Aes.X86 (Blocks)
 open VG.Impl.CmacAes.X86 (argOp at_ xor4 zero4)
 open VG.Impl.AesCbc.X86 (cOff whole blkCall)
 
-/-- The input block copied to `ebp + cOff`, and the arguments of the block
+/-- The input block copied to `edx + cOff`, and the arguments of the block
 function: the schedule and the rounds (our stack arguments 0 and 1), the
-copy, `n = 1`, and the working space (our stack argument 5). -/
+copy, `n = 1`, and the working space (our stack argument 5, in `edx`). -/
 def pre : List Instr :=
-  ([.mov .ebp (argOp 5), .mov .ebx (argOp 2)] : List Instr) ++ zero4 .ebp cOff ++ xor4 .ebp .ebx .ebp cOff 0 cOff ++
-  ([.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (.reg .ebp), .alu .add .ebx (.imm 2048),
+  ([.mov .edx (argOp 5), .mov .ebx (argOp 2)] : List Instr) ++ zero4 .edx cOff ++ xor4 .edx .ebx .edx cOff 0 cOff ++
+  ([.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (.reg .edx), .alu .add .ebx (.imm 2048),
    .mov .edi (.imm 1)] : List Instr)
 
 /-- The input block at `ebx` shifted left by a byte, with `al` shifted in:
-the words at `ebx + 1`, `+ 5`, `+ 9` and `+ 12` stored at `ebx`, `+ 4`,
-`+ 8` and `+ 11`. -/
+the words at `ebx + 1` and `+ 5` stored at `ebx` and `+ 4`, then those at
+`ebx + 9` and `+ 12`, which those stores leave, at `+ 8` and `+ 11`. -/
 def shift : List Instr :=
-  [.mov .ecx (.mem (at_ .ebx 1)), .mov .edx (.mem (at_ .ebx 5)), .mov .edi (.mem (at_ .ebx 9)),
-   .mov .ebp (.mem (at_ .ebx 12)), .store (at_ .ebx 0) .ecx, .store (at_ .ebx 4) .edx,
-   .store (at_ .ebx 8) .edi, .store (at_ .ebx 11) .ebp, .store8 (at_ .ebx 15) .al]
+  [.mov .ecx (.mem (at_ .ebx 1)), .mov .edx (.mem (at_ .ebx 5)), .store (at_ .ebx 0) .ecx,
+   .store (at_ .ebx 4) .edx, .mov .ecx (.mem (at_ .ebx 9)), .mov .edx (.mem (at_ .ebx 12)),
+   .store (at_ .ebx 8) .ecx, .store (at_ .ebx 11) .edx, .store8 (at_ .ebx 15) .al]
 
 /-- On to the next byte; ZF is set once `esi` reaches `data + len`. -/
 def advance : List Instr :=
@@ -71,11 +72,11 @@ def advance : List Instr :=
 
 /-- `C#ⱼ = P#ⱼ ⊕ MSB₈(Oⱼ)`, shifted into the input block. -/
 def encPost : List Instr :=
-  ([.mov .ebp (argOp 5), .movzx8 .eax (at_ .esi 0), .movzx8 .ecx (at_ .ebp cOff), .alu .xor .eax (.reg .ecx),
+  ([.mov .edx (argOp 5), .movzx8 .eax (at_ .esi 0), .movzx8 .ecx (at_ .edx cOff), .alu .xor .eax (.reg .ecx),
    .store8 (at_ .esi 0) .al, .mov .ebx (argOp 2)] : List Instr) ++ shift ++ advance
 
 /-- One byte: the input block enciphered in the scratch buffer, and `encPost`. -/
-def body (b : Blocks) : Prog isa := .seq (.block pre) (.seq (blkCall b) (.block encPost))
+def body (b : Blocks) : Prog isa := .seq (.block pre) (.seq (blkCall b .edx) (.block encPost))
 
 def encrypt (b : Blocks) : Prog isa := whole (body b)
 
@@ -88,35 +89,41 @@ open VG.Impl.AesCbc.X86.Groups (setup restore size fillPre)
 /-- One input block to `buf`, and the next into `xmm0`: shifted left by a
 byte, with the ciphertext byte shifted in. -/
 def fillBody : List Instr :=
-  [.movdquStore (at_ .edx 0) .xmm0, .movzx8 .ebp (at_ .eax 0), .xop (.movd .xmm1 .ebp),
+  [.movdquStore (at_ .edx 0) .xmm0, .movzx8 .ebx (at_ .eax 0), .xop (.movd .xmm1 .ebx),
    .xop (.shift .psrldq .xmm0 1), .xop (.shift .pslldq .xmm1 15), .xop (.bin .por .xmm0 .xmm1),
    .alu .add .eax (.imm 1), .alu .add .edx (.imm 16), .alu .sub .ecx (.imm 1)]
 
-/-- The next group's input block to `iv`, and the arguments of the block
-function: the schedule, the rounds, `buf`, the number of blocks (in `ebx`)
-and the working space. -/
+/-- The number of blocks (`eax - esi`, in `ebx`, which `fillBody` uses), the
+next group's input block to `iv`, and the arguments of the block function:
+the schedule, the rounds, `buf`, the number of blocks and the working
+space. -/
 def callArgs : List Instr :=
-  [.mov .ebp (argOp 2), .movdquStore (at_ .ebp 0) .xmm0, .mov .eax (argOp 0), .mov .ecx (argOp 1),
-   .mov .edx (argOp 6), .mov .ebp (argOp 5)]
+  [.mov .ebx (.reg .eax), .alu .sub .ebx (.reg .esi), .mov .eax (argOp 2), .movdquStore (at_ .eax 0) .xmm0,
+   .mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .edx (argOp 6), .mov .edi (argOp 5)]
 
 /-- Everything before the call. -/
 def fill : Prog isa :=
   .seq size (.seq (.block fillPre) (.seq (.loop (.block fillBody) .ne) (.block callArgs)))
 
-/-- `buf` in `edx`, and the number of bytes in `ebp`. -/
-def xorPre : List Instr := [.mov .edx (argOp 6), .mov .ebp (.reg .ebx)]
+/-- `buf` in `edx`, and the number of bytes in `edi`. -/
+def xorPre : List Instr := [.mov .edx (argOp 6), .mov .edi (.reg .ebx)]
 
 /-- The first byte of one block of `buf` XORed into the data. -/
 def xorBody : List Instr :=
   [.movzx8 .eax (at_ .esi 0), .movzx8 .ecx (at_ .edx 0), .alu .xor .eax (.reg .ecx),
-   .store8 (at_ .esi 0) .al, .alu .add .esi (.imm 1), .alu .add .edx (.imm 16), .alu .sub .ebp (.imm 1)]
+   .store8 (at_ .esi 0) .al, .alu .add .esi (.imm 1), .alu .add .edx (.imm 16), .alu .sub .edi (.imm 1)]
+
+/-- The number of bytes left, from `data + len` and the next byte, `esi`; ZF
+set if there are none. -/
+def recount : List Instr :=
+  [.mov .edi (argOp 4), .alu .add .edi (argOp 3), .alu .sub .edi (.reg .esi), .alu .test .edi (.reg .edi)]
 
 /-- Everything after the call; ZF set if no bytes are left. -/
 def finish : Prog isa :=
-  .seq (.block xorPre) (.seq (.loop (.block xorBody) .ne) (.block [.alu .sub .edi (.reg .ebx)]))
+  .seq (.block xorPre) (.seq (.loop (.block xorBody) .ne) (.block recount))
 
 /-- One group. -/
-def body (b : Blocks) : Prog isa := .seq fill (.seq (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .ebp) finish)
+def body (b : Blocks) : Prog isa := .seq fill (.seq (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .edi) finish)
 
 /-- The whole function, with `buf` its seventh argument. -/
 def groups (b : Blocks) : Prog isa :=

@@ -104,7 +104,7 @@ abbrev XtsOk (enc : Bool) (c : Prog isa) : Prop :=
     ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ (modeX86 (AesXts.xtsMode enc)).post s s'
 
 /-- The registers the call pushes, as the whole-block function's arguments. -/
-abbrev xRegs : List Reg := [.ebp, .edi, .ebx, .edx, .ecx, .eax]
+abbrev xRegs : List Reg := [.esi, .edi, .ebx, .edx, .ecx, .eax]
 
 theorem hrs : Reg.esp ∉ xRegs := by decide
 
@@ -115,7 +115,7 @@ structure XPre (s : State) (W T D S : BitVec 32) (N R : Nat) : Prop where
   edx : s.gpr .edx = T
   ebx : s.gpr .ebx = D
   edi : s.gpr .edi = BitVec.ofNat 32 N
-  ebp : s.gpr .ebp = S
+  esi : s.gpr .esi = S
   rounds : R = 10 ∨ R = 12 ∨ R = 14
   n : N < 2 ^ 28
   esp52 : 52 ≤ (s.gpr .esp).toNat
@@ -167,7 +167,7 @@ theorem args : arg (pushed xRegs s).callEntry 0 = W ∧ arg (pushed xRegs s).cal
     arg (pushed xRegs s).callEntry 2 = T ∧ arg (pushed xRegs s).callEntry 3 = D ∧
     arg (pushed xRegs s).callEntry 4 = BitVec.ofNat 32 N ∧ arg (pushed xRegs s).callEntry 5 = S := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  rw [callEntry_arg h.fit hrs (by decide)] <;> simp [h.eax, h.ecx, h.edx, h.ebx, h.edi, h.ebp]
+  rw [callEntry_arg h.fit hrs (by decide)] <;> simp [h.eax, h.ecx, h.edx, h.ebx, h.edi, h.esi]
 
 theorem sub24 : Region.Sub (below (s.gpr .esp) 24) (below (s.gpr .esp) 52) := below_sub (by omega_using []) h.esp52
 
@@ -630,7 +630,7 @@ include hp hrd hwr hsp
 
 theorem xpre_tweak (eax : s.gpr .eax = K s₀) (ecx : s.gpr .ecx = BitVec.ofNat 32 (R s₀))
     (edx : s.gpr .edx = S s₀ + BitVec.ofNat 32 zO) (ebx : s.gpr .ebx = S s₀ + BitVec.ofNat 32 tO)
-    (edi : s.gpr .edi = BitVec.ofNat 32 1) (ebp : s.gpr .ebp = S s₀) :
+    (edi : s.gpr .edi = BitVec.ofNat 32 1) (esi : s.gpr .esi = S s₀) :
     XPre s (K s₀) (S s₀ + BitVec.ofNat 32 zO) (S s₀ + BitVec.ofNat 32 tO) (S s₀) 1 (R s₀) := by
   obtain aT := hp.scrW (d := tO) (by decide)
   obtain aZ := hp.scrW (d := zO) (by decide)
@@ -641,7 +641,7 @@ theorem xpre_tweak (eax : s.gpr .eax = K s₀) (ecx : s.gpr .ecx = BitVec.ofNat 
     edx := edx
     ebx := ebx
     edi := edi
-    ebp := ebp
+    esi := esi
     rounds := hp.rounds
     n := by decide
     esp52 := by rw [hsp]; exact hp.esp52
@@ -676,7 +676,7 @@ theorem xpre_tweak (eax : s.gpr .eax = K s₀) (ecx : s.gpr .ecx = BitVec.ofNat 
 
 theorem xpre_blocks {N : Nat} (hN : 16 * N ≤ Len s₀) (eax : s.gpr .eax = W s₀)
     (ecx : s.gpr .ecx = BitVec.ofNat 32 (R s₀)) (edx : s.gpr .edx = S s₀ + BitVec.ofNat 32 tO)
-    (ebx : s.gpr .ebx = D s₀) (edi : s.gpr .edi = BitVec.ofNat 32 N) (ebp : s.gpr .ebp = S s₀) :
+    (ebx : s.gpr .ebx = D s₀) (edi : s.gpr .edi = BitVec.ofNat 32 N) (esi : s.gpr .esi = S s₀) :
     XPre s (W s₀) (S s₀ + BitVec.ofNat 32 tO) (D s₀) (S s₀) N (R s₀) := by
   obtain aT := hp.scrW (d := tO) (by decide)
   obtain stk := hp.stk_eq hsp
@@ -687,7 +687,7 @@ theorem xpre_blocks {N : Nat} (hN : 16 * N ≤ Len s₀) (eax : s.gpr .eax = W s
     edx := edx
     ebx := ebx
     edi := edi
-    ebp := ebp
+    esi := esi
     rounds := hp.rounds
     n := by have := hp.len_hi; simp only [Spec.Xts.maxBlocks] at this; omega_using [hN, this]
     esp52 := by rw [hsp]; exact hp.esp52
@@ -722,7 +722,7 @@ theorem xpre_blocks {N : Nat} (hN : 16 * N ≤ Len s₀) (eax : s.gpr .eax = W s
 
 theorem xpre_last {o : Nat} (ho : o = tO ∨ o = zO) (eax : s.gpr .eax = W s₀)
     (ecx : s.gpr .ecx = BitVec.ofNat 32 (R s₀)) (edx : s.gpr .edx = S s₀ + BitVec.ofNat 32 o)
-    (ebx : s.gpr .ebx = Lv s₀) (edi : s.gpr .edi = BitVec.ofNat 32 1) (ebp : s.gpr .ebp = S s₀) :
+    (ebx : s.gpr .ebx = Lv s₀) (edi : s.gpr .edi = BitVec.ofNat 32 1) (esi : s.gpr .esi = S s₀) :
     XPre s (W s₀) (S s₀ + BitVec.ofNat 32 o) (Lv s₀) (S s₀) 1 (R s₀) := by
   obtain ol : o + 16 ≤ 2208 := by rcases ho with rfl | rfl <;> decide
   obtain aO := hp.scrW (d := o) (by omega_using [ol])
@@ -740,7 +740,7 @@ theorem xpre_last {o : Nat} (ho : o = tO ∨ o = zO) (eax : s.gpr .eax = W s₀)
     edx := edx
     ebx := ebx
     edi := edi
-    ebp := ebp
+    esi := esi
     rounds := hp.rounds
     n := by decide
     esp52 := by rw [hsp]; exact hp.esp52
@@ -1020,7 +1020,7 @@ include h
 theorem argsAll_wp
     (k : ∀ s', Chg s s' xRegs s.mem → s'.gpr .eax = W s₀ → s'.gpr .ecx = arg s₀ 2 →
       s'.gpr .edx = S s₀ + BitVec.ofNat 32 tO → s'.gpr .ebx = D s₀ → s'.gpr .edi = BitVec.ofNat 32 (M s₀) →
-      s'.gpr .ebp = S s₀ → WP isa (.block is) s' Φ) :
+      s'.gpr .esi = S s₀ → WP isa (.block is) s' Φ) :
     WP isa (.block (argsAll ++ is)) s Φ := by
   simp only [argsAll, List.cons_append, List.nil_append]
   refine wp_argA h (i := 6) (by decide) fun s₁ u₁ => ?_
@@ -1049,7 +1049,7 @@ theorem argsAll_wp
 theorem argsHead_wp (hm : 1 ≤ M s₀)
     (k : ∀ s', Chg s s' xRegs s.mem → s'.gpr .eax = W s₀ → s'.gpr .ecx = arg s₀ 2 →
       s'.gpr .edx = S s₀ + BitVec.ofNat 32 tO → s'.gpr .ebx = D s₀ →
-      s'.gpr .edi = BitVec.ofNat 32 (M s₀ - 1) → s'.gpr .ebp = S s₀ → WP isa (.block is) s' Φ) :
+      s'.gpr .edi = BitVec.ofNat 32 (M s₀ - 1) → s'.gpr .esi = S s₀ → WP isa (.block is) s' Φ) :
     WP isa (.block (argsHead ++ is)) s Φ := by
   rw [argsHead, List.append_assoc, List.cons_append, List.nil_append]
   refine argsAll_wp h fun s₁ c₁ ax cx dx bx di bp => wp_subi fun s₂ u₂ _ => ?_
@@ -1072,55 +1072,58 @@ theorem split_wp
   refine k s₂ (((Chg.refl s _).upd u₁ (by decide)).upd u₂ (by decide)) (by rw [u₂.gpr, e]) ?_
   rw [z₂, e, MdStream.X86.ofNat_beq_zero (by simp only [B]; omega_arith)]
 
-variable (hp : UPre s₀) (hsi : s.gpr .esi = BitVec.ofNat 32 (B s₀))
-include hp hsi
+variable (hp : UPre s₀)
+include hp
 
-/-- The address of the last whole block into `edx`, and `b` into `ecx`. -/
+/-- `b` into `ecx`, and the address of the last whole block into `edx`. -/
 theorem lastAddr_wp
     (k : ∀ s', Chg s s' [.edx, .ecx] s.mem → s'.gpr .edx = Lv s₀ → s'.gpr .ecx = BitVec.ofNat 32 (B s₀) →
       WP isa (.block is) s' Φ) :
     WP isa (.block (lastAddr ++ is)) s Φ := by
   simp only [lastAddr, List.cons_append, List.nil_append]
-  refine wp_argA h (i := 5) (by decide) fun s₁ u₁ => wp_sub fun s₂ u₂ _ => ?_
+  refine wp_argA h (i := 5) (by decide) fun s₁ u₁ => wp_andiZ fun s₂ u₂ _ => ?_
+  obtain e : s₁.gpr .ecx &&& 15 = BitVec.ofNat 32 (B s₀) := by rw [u₁.gpr, and15]
   obtain h₂ := (h.upd u₁ (by decide)).upd u₂ (by decide)
-  refine wp_argA h₂ (i := 4) (by decide) fun s₃ u₃ => MdStream.X86.wp_add fun s₄ u₄ => wp_subi fun s₅ u₅ _ => ?_
-  refine wp_mov fun s₆ u₆ => ?_
+  refine wp_argA h₂ (i := 5) (by decide) fun s₃ u₃ => wp_sub fun s₄ u₄ _ => ?_
+  obtain h₄ := (h₂.upd u₃ (by decide)).upd u₄ (by decide)
+  refine wp_addArgA h₄ (i := 4) (by decide) fun s₅ u₅ => wp_subi fun s₆ u₆ _ => ?_
   refine k s₆ ((((((Chg.refl s _).upd u₁ (by decide)).upd u₂ (by decide)).upd u₃ (by decide)).upd u₄
     (by decide) |>.upd u₅ (by decide)).upd u₆ (by decide)) ?_ ?_
-  · rw [u₆.other _ (by decide), u₅.gpr, u₄.gpr, u₃.gpr, u₃.other _ (by decide), u₂.gpr, u₁.gpr,
-      u₁.other _ (by decide), hsi]
+  · rw [u₆.gpr, u₅.gpr, u₄.gpr, u₃.gpr, u₃.other _ (by decide), u₂.gpr, e]
     exact hp.lv_eq
-  · rw [u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), hsi]
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, e]
 
 /-- The arguments of a call on the last whole block, from the tweak at `o`. -/
 theorem argsL_wp {o : Nat}
     (k : ∀ s', Chg s s' xRegs s.mem → s'.gpr .eax = W s₀ → s'.gpr .ecx = arg s₀ 2 →
       s'.gpr .edx = S s₀ + BitVec.ofNat 32 o → s'.gpr .ebx = Lv s₀ → s'.gpr .edi = BitVec.ofNat 32 1 →
-      s'.gpr .ebp = S s₀ → WP isa (.block is) s' Φ) :
+      s'.gpr .esi = S s₀ → WP isa (.block is) s' Φ) :
     WP isa (.block (argsL o ++ is)) s Φ := by
   simp only [argsL, List.cons_append, List.nil_append]
-  refine wp_argA h (i := 5) (by decide) fun s₁ u₁ => wp_sub fun s₂ u₂ _ => ?_
+  refine wp_argA h (i := 5) (by decide) fun s₁ u₁ => wp_andiZ fun s₂ u₂ _ => ?_
+  obtain e : s₁.gpr .eax &&& 15 = BitVec.ofNat 32 (B s₀) := by rw [u₁.gpr, and15]
   obtain h₂ := (h.upd u₁ (by decide)).upd u₂ (by decide)
-  refine wp_addArgA h₂ (i := 4) (by decide) fun s₃ u₃ => wp_subi fun s₄ u₄ _ => ?_
+  refine wp_argA h₂ (i := 5) (by decide) fun s₃ u₃ => wp_sub fun s₄ u₄ _ => ?_
   obtain h₄ := (h₂.upd u₃ (by decide)).upd u₄ (by decide)
-  refine wp_argA h₄ (i := 6) (by decide) fun s₅ u₅ => ?_
-  obtain h₅ := h₄.upd u₅ (by decide)
-  refine wp_argA h₅ (i := 0) (by decide) fun s₆ u₆ => ?_
-  obtain h₆ := h₅.upd u₆ (by decide)
-  refine wp_argA h₆ (i := 2) (by decide) fun s₇ u₇ => wp_mov fun s₈ u₈ => wp_addi fun s₉ u₉ => ?_
-  refine wp_movi fun s₁₀ u₁₀ => ?_
-  obtain c := (((((((((((Chg.refl s xRegs).upd u₁ (by decide)).upd u₂ (by decide)).upd u₃ (by decide)).upd u₄
+  refine wp_addArgA h₄ (i := 4) (by decide) fun s₅ u₅ => wp_subi fun s₆ u₆ _ => ?_
+  obtain h₆ := (h₄.upd u₅ (by decide)).upd u₆ (by decide)
+  refine wp_argA h₆ (i := 6) (by decide) fun s₇ u₇ => ?_
+  obtain h₇ := h₆.upd u₇ (by decide)
+  refine wp_argA h₇ (i := 0) (by decide) fun s₈ u₈ => ?_
+  obtain h₈ := h₇.upd u₈ (by decide)
+  refine wp_argA h₈ (i := 2) (by decide) fun s₉ u₉ => wp_mov fun s₁₀ u₁₀ => wp_addi fun s₁₁ u₁₁ => ?_
+  refine wp_movi fun s₁₂ u₁₂ => ?_
+  obtain c := (((((((((((((Chg.refl s xRegs).upd u₁ (by decide)).upd u₂ (by decide)).upd u₃ (by decide)).upd u₄
     (by decide)).upd u₅ (by decide)).upd u₆ (by decide)).upd u₇ (by decide)).upd u₈ (by decide)).upd u₉
-    (by decide)).upd u₁₀ (by decide))
-  refine k s₁₀ c ?_ ?_ ?_ ?_ u₁₀.gpr ?_
-  · simp (disch := decide) only [u₁₀.other, u₉.other, u₈.other, u₇.other, u₆.gpr]
-  · simp (disch := decide) only [u₁₀.other, u₉.other, u₈.other, u₇.gpr]
-  · simp (disch := decide) only [u₁₀.other, u₉.gpr, u₈.gpr, u₇.other, u₆.other, u₅.gpr]
-  · simp (disch := decide) only [u₁₀.other, u₉.other, u₈.other, u₇.other, u₆.other, u₅.other]
-    rw [u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr, u₁.other _ (by decide), hsi]
+    (by decide)).upd u₁₀ (by decide)).upd u₁₁ (by decide)).upd u₁₂ (by decide))
+  refine k s₁₂ c ?_ ?_ ?_ ?_ u₁₂.gpr ?_
+  · simp (disch := decide) only [u₁₂.other, u₁₁.other, u₁₀.other, u₉.other, u₈.gpr]
+  · simp (disch := decide) only [u₁₂.other, u₁₁.other, u₁₀.other, u₉.gpr]
+  · simp (disch := decide) only [u₁₂.other, u₁₁.gpr, u₁₀.gpr, u₉.other, u₈.other, u₇.gpr]
+  · simp (disch := decide) only [u₁₂.other, u₁₁.other, u₁₀.other, u₉.other, u₈.other, u₇.other]
+    rw [u₆.gpr, u₅.gpr, u₄.gpr, u₃.gpr, u₃.other _ (by decide), u₂.gpr, e]
     exact hp.lv_eq
-  · simp (disch := decide) only [u₁₀.other, u₉.other, u₈.other, u₇.other, u₆.other, u₅.gpr]
+  · simp (disch := decide) only [u₁₂.other, u₁₁.other, u₁₀.other, u₉.other, u₈.other, u₇.gpr]
 
 end
 
@@ -1217,7 +1220,7 @@ end
 
 theorem nextT_wp {s₀ s : State} {is : List Instr} {Φ : State → Prop} (hp : UPre s₀) (h : ArgsOk s₀ s)
     (hwr : s.wr = s₀.wr)
-    (k : ∀ s', Chg s s' [.eax, .ecx, .edx, .ebx, .edi, .ebp] (Proof.AesXts.X86.alphaMem (copy4 s.mem (Zp s₀) (Tp s₀))
+    (k : ∀ s', Chg s s' [.eax, .ecx, .edx, .ebx, .edi, .esi] (Proof.AesXts.X86.alphaMem (copy4 s.mem (Zp s₀) (Tp s₀))
       (Zp s₀)) → WP isa (.block is) s' Φ) :
     WP isa (.block (nextT ++ is)) s Φ := by
   have hsc : (arg s₀ 6).toNat + 2432 ≤ 2 ^ 32 := hp.scr_fit
@@ -1250,7 +1253,7 @@ theorem nextT_wp {s₀ s : State} {is : List Instr} {Φ : State → Prop} (hp : 
     obtain h₃ : r ≠ .edx := fun e => hr (by simp [e])
     obtain h₄ : r ≠ .ebx := fun e => hr (by simp [e])
     obtain h₅ : r ≠ .edi := fun e => hr (by simp [e])
-    obtain h₆ : r ≠ .ebp := fun e => hr (by simp [e])
+    obtain h₆ : r ≠ .esi := fun e => hr (by simp [e])
     rw [g₅ r h₁ h₂ h₃ h₅ h₆, u₄.other _ h₄, u₃.other _ h₄, c₂.gpr r (by simpa using h₁), u₁.other _ h₆]
   · rw [m₅, u₄.mem, u₃.mem, c₂.mem, u₁.mem]
   · rw [rd₅, rd₄, u₁.rd]
@@ -1408,12 +1411,12 @@ theorem pro_wp : WP isa (.block pro) s₀ (ProPost s₀) := by
   obtain h₂ : ArgsOk s₀ s₂ := hp.argsOk esp₂ rd₂ wr₂ (f₂.mono (by simp))
   rw [List.cons_append, List.nil_append]
   refine wp_mov fun s₃ u₃ => ?_
-  obtain bp₃ : s₃.gpr .ebp = S s₀ := by rw [u₃.gpr, u₂.gpr, e₁]
+  obtain bp₃ : s₃.gpr .esi = S s₀ := by rw [u₃.gpr, u₂.gpr, e₁]
   obtain h₃ := h₂.upd u₃ (by decide)
   rw [copyI, List.cons_append]
   refine wp_argA h₃ (i := 3) (by decide) fun s₄ u₄ => ?_
   obtain h₄ := h₃.upd u₄ (by decide)
-  obtain bp₄ : s₄.gpr .ebp = S s₀ := by rw [u₄.other _ (by decide), bp₃]
+  obtain bp₄ : s₄.gpr .esi = S s₀ := by rw [u₄.other _ (by decide), bp₃]
   obtain rd₄ : s₄.rd = s₀.rd := by rw [u₄.rd, u₃.rd, rd₂]
   obtain wr₄ : s₄.wr = s₀.wr := by rw [u₄.wr, u₃.wr, wr₂]
   obtain m₄ : s₄.mem = s₂.mem := by rw [u₄.mem, u₃.mem]
@@ -1426,14 +1429,14 @@ theorem pro_wp : WP isa (.block pro) s₀ (ProPost s₀) := by
       rw [wr₄, hp.wr]
       exact ⟨scrR s₀, by simp, by rw [Offset.add_add]; exact hp.cS _ _ (by simp only [tO]; omega_using [hd])⟩)
     fun s₅ c₅ => ?_
-  obtain bp₅ : s₅.gpr .ebp = S s₀ := by rw [c₅.gpr _ (by decide), bp₄]
+  obtain bp₅ : s₅.gpr .esi = S s₀ := by rw [c₅.gpr _ (by decide), bp₄]
   obtain wr₅ : s₅.wr = s₀.wr := by rw [c₅.wr, wr₄]
   obtain h₅ : ArgsOk s₀ s₅ := hp.argsOk_frame h₄ (c₅.gpr _ (by decide)) c₅.rd c₅.wr
     (by rw [c₅.mem]; exact copy4_frame _ _ _) fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact hp.scr_args.symm.sub_right (sub_trans t_sub s_sub)
   rw [zeroZ]
-  refine VG.Proof.CmacAes.X86.zero4_ok (b := .ebp) (d := zO) (by decide)
+  refine VG.Proof.CmacAes.X86.zero4_ok (b := .esi) (d := zO) (by decide)
     (by rw [bp₅]; simp only [zO]; omega_using [hsc']) (by rw [bp₅, wr₅]; exact hp.cvS (by simp only [zO]; omega_using []))
     fun s₆ g₆ m₆ rd₆ wr₆ => ?_
   rw [bp₅] at m₆
@@ -1441,7 +1444,7 @@ theorem pro_wp : WP isa (.block pro) s₀ (ProPost s₀) := by
     (by rw [m₆]; exact Proof.Cmac.frame_store4 _ _ _ _ _) fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact hp.scr_args.symm.sub_right (sub_trans z_sub s_sub)
-  obtain bp₆ : s₆.gpr .ebp = S s₀ := by rw [g₆ _ (by decide), bp₅]
+  obtain bp₆ : s₆.gpr .esi = S s₀ := by rw [g₆ _ (by decide), bp₅]
   simp only [tArgs]
   refine wp_argA h₆ (i := 1) (by decide) fun s₇ u₇ => ?_
   obtain h₇ := h₆.upd u₇ (by decide)
@@ -1450,7 +1453,7 @@ theorem pro_wp : WP isa (.block pro) s₀ (ProPost s₀) := by
   refine wp_movi fun s₁₃ u₁₃ => WP.block_nil ?_
   obtain c := ((((((Chg.refl s₆ [.eax, .ecx, .edx, .ebx, .edi]).upd u₇ (by decide)).upd u₈ (by decide)).upd u₉
     (by decide)).upd u₁₀ (by decide)).upd u₁₁ (by decide) |>.upd u₁₂ (by decide)).upd u₁₃ (by decide)
-  obtain bp : s₁₃.gpr .ebp = S s₀ := by rw [c.gpr _ (by decide), bp₆]
+  obtain bp : s₁₃.gpr .esi = S s₀ := by rw [c.gpr _ (by decide), bp₆]
   obtain esp : s₁₃.gpr .esp = s₀.gpr .esp := by
     rw [c.gpr _ (by decide), g₆ _ (by decide), c₅.gpr _ (by decide), u₄.other _ (by decide),
       u₃.other _ (by decide), esp₂]
@@ -1734,22 +1737,21 @@ abbrev stealPre : Prog isa := .seq (.seq (.block lastAddr) swap) (.block (argsL 
 
 /-- The steal before its call: the last whole block's address, the swap, and
 the arguments of the call on the last whole block from the tweak. -/
-theorem stealPre_wp {s : State} (hi : Inv s₀ s) (hsi : s.gpr .esi = BitVec.ofNat 32 (B s₀)) (hB : B s₀ ≠ 0) :
+theorem stealPre_wp {s : State} (hi : Inv s₀ s) (hB : B s₀ ≠ 0) :
     WP isa stealPre s fun s' => LastReady tO s₀ s' s.mem := by
   have hb : B s₀ < 16 := Nat.mod_lt _ (by decide)
-  refine WP.seq (WP.seq (WP.mono (blk (lastAddr_wp (Inv.args hp hi) hp hsi fun s₁ c₁ dx cx => WP.block_nil
-    (M := isa) (Q := fun (s₁ : State) => Inv s₀ s₁ ∧ s₁.mem = s.mem ∧ s₁.gpr .esi = BitVec.ofNat 32 (B s₀) ∧
+  refine WP.seq (WP.seq (WP.mono (blk (lastAddr_wp (Inv.args hp hi) hp fun s₁ c₁ dx cx => WP.block_nil
+    (M := isa) (Q := fun (s₁ : State) => Inv s₀ s₁ ∧ s₁.mem = s.mem ∧
       s₁.gpr .edx = Lv s₀ ∧ s₁.gpr .ecx = BitVec.ofNat 32 (B s₀))
     ⟨Inv.step hp hi (rs := []) (fun _ h => by simp at h) (by rw [c₁.mem]; exact Frame.refl _ _)
-      (c₁.gpr _ (by decide)) c₁.rd c₁.wr, c₁.mem, by rw [c₁.gpr _ (by decide), hsi], dx, cx⟩)) fun s₁ h₁ => ?_))
-  obtain ⟨i₁, m₁, si₁, dx₁, cx₁⟩ := h₁
+      (c₁.gpr _ (by decide)) c₁.rd c₁.wr, c₁.mem, dx, cx⟩)) fun s₁ h₁ => ?_))
+  obtain ⟨i₁, m₁, dx₁, cx₁⟩ := h₁
   refine WP.mono (swap_ok s₁ (Nat.pos_of_ne_zero hB) hb (by rw [dx₁]; exact hp.lA)
       (by rw [dx₁]; exact hp.l_fit) cx₁ (hp.lb_in i₁.wr)) fun s₂ c₂ => ?_
   have inv₂ : Inv s₀ s₂ := Inv.step hp i₁ (rs := [⟨L s₀, 16 + B s₀⟩]) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact .inl hp.lb_sub)
     (by rw [c₂.mem]; exact Proof.AesXts.Unit.swapMem_frame _ _ _) (c₂.gpr _ (by decide)) c₂.rd c₂.wr
-  have si₂ : s₂.gpr .esi = BitVec.ofNat 32 (B s₀) := by rw [c₂.gpr _ (by decide), si₁]
-  refine blk (argsL_wp (o := tO) (Inv.args hp inv₂) hp si₂ fun s₃ c₃ ax cx dx bx di bp =>
+  refine blk (argsL_wp (o := tO) (Inv.args hp inv₂) hp fun s₃ c₃ ax cx dx bx di bp =>
     WP.block_nil (M := isa) (Q := fun (s₃ : State) => LastReady tO s₀ s₃ s.mem) ?_)
   have inv₃ : Inv s₀ s₃ := Inv.step hp inv₂ (rs := []) (fun _ h => by simp at h)
     (by rw [c₃.mem]; exact Frame.refl _ _) (c₃.gpr _ (by decide)) c₃.rd c₃.wr
@@ -1757,10 +1759,9 @@ theorem stealPre_wp {s : State} (hi : Inv s₀ s) (hsi : s.gpr .esi = BitVec.ofN
     by rw [c₃.mem, c₂.mem, m₁]⟩
 
 /-- The steal: `stealPre` and the call on the last whole block. -/
-theorem steal_wp {f : Impl.Aes.X86.Blocks} {s : State} {Q : State → Prop} (hi : Inv s₀ s)
-    (hsi : s.gpr .esi = BitVec.ofNat 32 (B s₀)) (hB : B s₀ ≠ 0)
+theorem steal_wp {f : Impl.Aes.X86.Blocks} {s : State} {Q : State → Prop} (hi : Inv s₀ s) (hB : B s₀ ≠ 0)
     (k : ∀ s', LastReady tO s₀ s' s.mem → WP isa (xcall f) s' Q) : WP isa (encSteal f) s Q :=
-  WP.assoc (WP.assoc (WP.seq (WP.mono (stealPre_wp hp hi hsi hB) k)))
+  WP.assoc (WP.assoc (WP.seq (WP.mono (stealPre_wp hp hi hB) k)))
 
 /-- The call on the last whole block, and the data unit's ciphertext. -/
 theorem encLastCall_wp {f : Impl.Aes.X86.Blocks} (hf : XFn true f) {s : State} {m : Mem}
@@ -1842,7 +1843,7 @@ theorem encrypt_wp {f : Impl.Aes.X86.Blocks} (hf : XFn true f) :
   refine WP.seq (WP.mono (splitAll_wp hp h₃) fun s₄ h₄ => ?_)
   refine WP.seq (WP.mono (WP.ite (decide (B s₀ = 0)) (eval_b h₄.zf)
     (fun hb => WP.block_nil (whole_fin h₄.all (by simpa using hb)))
-    (fun hb => steal_wp hp h₄.all.inv h₄.esi (by simpa using hb) fun _ h' =>
+    (fun hb => steal_wp hp h₄.all.inv (by simpa using hb) fun _ h' =>
       encLastCall_wp hp hf h' h₄.all.mem (by simpa using hb))) fun s₅ h₅ => ?_)
   exact WP.mono (fin_wp hp h₅.inv) fun s' ⟨g, m⟩ => ⟨g, unit_post hp (by rw [m]; exact h₅.data)⟩
 
@@ -1862,7 +1863,7 @@ end
 blocks; with one, the call on the first `M - 1`, the tweak of block `M` at
 `zO` and the call on the last whole block from it (`PP`), the swap and the
 call on the last whole block from the tweak of block `M - 1`; then the
-epilogue. `esi` keeps `B` throughout.
+epilogue.
 -/
 
 @[expose] public section
@@ -1880,7 +1881,6 @@ structure DecL1 (s₀ s : State) : Prop where
   pre : XPre s (W s₀) (Zv s₀) (Lv s₀) (S s₀) 1 (R s₀)
   mem : ∃ m, AllMem false s₀ (M s₀ - 1) m ∧ Frame [⟨Zp s₀, 16⟩] m s.mem ∧
     bytesAt s.mem (Zp s₀) 16 = Spec.Xts.mulAlpha (bytesAt m (Tp s₀) 16)
-  esi : s.gpr .esi = BitVec.ofNat 32 (B s₀)
 
 /-- The memory after the call on the last whole block from the tweak of
 block `M`: `PP` there, from the memory `m` after the first `M - 1` blocks. -/
@@ -1895,7 +1895,6 @@ def DecMem (s₀ : State) (m₅ : Mem) : Prop :=
 structure DecL2 (s₀ s : State) : Prop where
   inv : Inv s₀ s
   mem : DecMem s₀ s.mem
-  esi : s.gpr .esi = BitVec.ofNat 32 (B s₀)
 
 section
 variable {s₀ : State} (hp : UPre s₀)
@@ -1903,27 +1902,26 @@ include hp
 
 /-- The arguments of the call on all but the last whole block. -/
 theorem head_wp {s : State} (h : TwPost s₀ s) :
-    WP isa (.block argsHead) s fun s' => BlocksReady s₀ (M s₀ - 1) s' ∧ s'.gpr .esi = s.gpr .esi :=
+    WP isa (.block argsHead) s (BlocksReady s₀ (M s₀ - 1)) :=
   blk (argsHead_wp (Inv.args hp h.inv) hp.m_pos fun s₂ c ax cx dx bx di bp => WP.block_nil (by
     have h₂ := TwPost.keep hp h (c.gpr _ (by decide)) c.mem c.rd c.wr
-    exact ⟨⟨h₂, xpre_blocks hp h₂.inv.rd h₂.inv.wr h₂.inv.esp (N := M s₀ - 1) (by rw [len_eq s₀]; omega_using []) ax
-      (by rw [cx, r_ofNat]) dx bx di bp⟩, c.gpr _ (by decide)⟩))
+    exact ⟨h₂, xpre_blocks hp h₂.inv.rd h₂.inv.wr h₂.inv.esp (N := M s₀ - 1) (by rw [len_eq s₀]; omega_using []) ax
+      (by rw [cx, r_ofNat]) dx bx di bp⟩))
 
 /-- The tweak of block `M`, at `zO`, and the arguments of the call on the
 last whole block from it. -/
-theorem decL1_wp {s₂ : State} (h₂ : AllPost false s₀ (M s₀ - 1) s₂) (hsi : s₂.gpr .esi = BitVec.ofNat 32 (B s₀)) :
+theorem decL1_wp {s₂ : State} (h₂ : AllPost false s₀ (M s₀ - 1) s₂) :
     WP isa (.block (nextT ++ argsL zO)) s₂ (DecL1 s₀) := by
   refine nextT_wp hp (Inv.args hp h₂.inv) h₂.inv.wr fun s₃ c₃ => ?_
   have f₃ : Frame [⟨Zp s₀, 16⟩] s₂.mem s₃.mem := by
     rw [c₃.mem]; exact (copy4_frame _ _ _).trans (Proof.AesXts.X86.alphaMem_frame _ _)
   have inv₃ : Inv s₀ s₃ := Inv.step hp h₂.inv (rs := [⟨Zp s₀, 16⟩]) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact .inr (.inl z_sub)) f₃ (c₃.gpr _ (by decide)) c₃.rd c₃.wr
-  have si₃ : s₃.gpr .esi = BitVec.ofNat 32 (B s₀) := by rw [c₃.gpr _ (by decide), hsi]
-  refine blk (argsL_wp (o := zO) (Inv.args hp inv₃) hp si₃ fun s₆ c₆ ax cx dx bx di bp => WP.block_nil ?_)
+  refine blk (argsL_wp (o := zO) (Inv.args hp inv₃) hp fun s₆ c₆ ax cx dx bx di bp => WP.block_nil ?_)
   have inv₆ : Inv s₀ s₆ := Inv.step hp inv₃ (rs := []) (fun _ h => by simp at h)
     (by rw [c₆.mem]; exact Frame.refl _ _) (c₆.gpr _ (by decide)) c₆.rd c₆.wr
   refine ⟨inv₆, xpre_last hp inv₆.rd inv₆.wr inv₆.esp (.inr rfl) ax (by rw [cx, r_ofNat]) dx bx di bp,
-    ⟨s₂.mem, h₂.mem, by rw [c₆.mem]; exact f₃, ?_⟩, by rw [c₆.gpr _ (by decide), si₃]⟩
+    ⟨s₂.mem, h₂.mem, by rw [c₆.mem]; exact f₃, ?_⟩⟩
   rw [c₆.mem, c₃.mem, Proof.AesXts.X86.alphaMem_bytes, copy4_bytes]
 
 /-- The call on the last whole block from the tweak of block `M`. -/
@@ -1940,7 +1938,7 @@ theorem decL2_wp {d : Impl.Aes.X86.Blocks} (hf : XFn false d) {s : State} (h : D
   have zL' : Region.Sub ⟨(Zv s₀).setWidth 64, 16⟩ (scrR s₀) := by rw [aZ]; exact zL
   have eW := hp.sched_frame h.inv.frame (fun r hr => by simp at hr; rcases hr with rfl | rfl | rfl <;> simp)
   refine ⟨Inv.call hp h.inv (by rw [aZ]; exact z_sub) (.inl (by rw [aL]; exact hp.l_sub)) c₇,
-    ⟨m, ⟨hout, htw, hfr⟩, ?_, ?_, ?_, ?_⟩, by rw [c₇.saved .esi (by simp [calleeSaved]), h.esi]⟩
+    ⟨m, ⟨hout, htw, hfr⟩, ?_, ?_, ?_, ?_⟩⟩
   · have o := c₇.out
     rw [aZ, aL] at o
     rw [Proof.AesXts.Unit.crypt_one_of o, eW, z₃, htw, ← Proof.AesXts.next_succ,
@@ -2014,12 +2012,12 @@ theorem decLast_wp {d : Impl.Aes.X86.Blocks} (hf : XFn false d) {s : State} {m�
 
 /-- The steal of decryption, after the tweak. -/
 theorem decSteal_wp {d : Impl.Aes.X86.Blocks} (hf : XFn false d) {s : State} (h : TwPost s₀ s)
-    (hsi : s.gpr .esi = BitVec.ofNat 32 (B s₀)) (hB : B s₀ ≠ 0) : WP isa (decSteal d) s (Fin false s₀) := by
-  refine WP.seq (WP.mono (head_wp hp h) fun s₁ ⟨h₁, e₁⟩ => ?_)
-  refine WP.seq (WP.mono (blocks_call hp hf (by rw [len_eq s₀]; omega_using []) h₁.tw h₁.pre) fun s₂ ⟨h₂, e₂⟩ => ?_)
-  refine WP.seq (WP.mono (decL1_wp hp h₂ (by rw [e₂, e₁, hsi])) fun s₃ h₃ => ?_)
+    (hB : B s₀ ≠ 0) : WP isa (decSteal d) s (Fin false s₀) := by
+  refine WP.seq (WP.mono (head_wp hp h) fun s₁ h₁ => ?_)
+  refine WP.seq (WP.mono (blocks_call hp hf (by rw [len_eq s₀]; omega_using []) h₁.tw h₁.pre) fun s₂ ⟨h₂, _⟩ => ?_)
+  refine WP.seq (WP.mono (decL1_wp hp h₂) fun s₃ h₃ => ?_)
   refine WP.seq (WP.mono (decL2_wp hp hf h₃) fun s₄ h₄ => ?_)
-  exact steal_wp hp h₄.inv h₄.esi hB fun _ h' => decLast_wp hp hf h' h₄.mem hB
+  exact steal_wp hp h₄.inv hB fun _ h' => decLast_wp hp hf h' h₄.mem hB
 
 theorem split_tw_wp {s : State} (h : TwPost s₀ s) :
     WP isa (.block split) s fun s' =>
@@ -2030,9 +2028,9 @@ theorem split_tw_wp {s : State} (h : TwPost s₀ s) :
 theorem decrypt_wp {e d : Impl.Aes.X86.Blocks} (he : XFn true e) (hd : XFn false d) :
     WP isa (decrypt e d) s₀ fun s' => abiPreserved s₀ s' ∧ (unitX86 false).post s₀ s' := by
   refine WP.seq (WP.mono (tweak_wp hp he) fun s₁ h₁ => ?_)
-  refine WP.seq (WP.mono (split_tw_wp hp h₁) fun s₂ ⟨h₂, si₂, z₂⟩ => ?_)
+  refine WP.seq (WP.mono (split_tw_wp hp h₁) fun s₂ ⟨h₂, _, z₂⟩ => ?_)
   refine WP.seq (WP.mono (WP.ite (decide (B s₀ = 0)) (eval_b z₂) (fun hb => ?_)
-    (fun hb => decSteal_wp hp hd h₂ si₂ (by simpa using hb))) fun s₅ h₅ => ?_)
+    (fun hb => decSteal_wp hp hd h₂ (by simpa using hb))) fun s₅ h₅ => ?_)
   · refine WP.seq (WP.mono (ready_wp hp h₂) fun s₃ h₃ => ?_)
     exact WP.mono (blocks_call hp hd (by rw [len_eq s₀]; omega_using []) h₃.tw h₃.pre)
       fun s₄ h₄ => whole_fin h₄.1 (by simpa using hb)
@@ -2052,8 +2050,7 @@ end
 Two runs from states that agree on `esp` and the stack arguments are related
 piece by piece (`RelCT`), from the correctness proof's states between the
 pieces: the taint analysis covers the code between the calls (the swap's
-loop with them), from the stack arguments, which every piece reloads, and
-`esi`, which holds `b` after `split`; each call is constant time by its
+loop with them), from the stack arguments, which every piece reloads; each call is constant time by its
 callee's proof (`xcall_rel`), and the one branch, on whether there is a
 partial block, agrees in both runs.
 -/
@@ -2132,11 +2129,6 @@ theorem tagree {rs : List Reg} {s₁ s₂ : State} (h₁ : Inv s₀ s₁) (h₂ 
 theorem tagree₀ : VG.X86.Taint.Agree (argTaint [] (4 + 4 * 7)) s₀ s₀' :=
   agree_argTaint (fun _ h => absurd h List.not_mem_nil) hq.1 (hp.argsOut rfl rfl) (hp'.argsOut rfl rfl) hq.2
 
-theorem tagreeB {s₁ s₂ : State} (h₁ : Inv s₀ s₁) (h₂ : Inv s₀' s₂) (e₁ : s₁.gpr .esi = BitVec.ofNat 32 (B s₀))
-    (e₂ : s₂.gpr .esi = BitVec.ofNat 32 (B s₀')) : VG.X86.Taint.Agree (argTaint [.esi] (4 + 4 * 7)) s₁ s₂ :=
-  tagree hq hp hp' h₁ h₂ fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; rw [e₁, e₂, pub_B hq]
-
 omit hp hp' in
 theorem esp_eq {s₁ s₂ : State} (h₁ : Inv s₀ s₁) (h₂ : Inv s₀' s₂) : s₁.gpr .esp = s₂.gpr .esp := by
   rw [h₁.esp, h₂.esp]; exact hq.1
@@ -2157,11 +2149,11 @@ theorem argsHead_taint : ∃ h, (taint.check (argTaint [] (4 + 4 * 7)) (.block a
 theorem split_taint : ∃ h, (taint.check (argTaint [] (4 + 4 * 7)) (.block split) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem stealPre_taint : ∃ h, (taint.check (argTaint [.esi] (4 + 4 * 7))
+theorem stealPre_taint : ∃ h, (taint.check (argTaint [] (4 + 4 * 7))
     (.seq (.seq (.block lastAddr) swap) (.block (argsL tO))) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem decL1_taint : ∃ h, (taint.check (argTaint [.esi] (4 + 4 * 7)) (.block (nextT ++ argsL zO)) h).isSome = true :=
+theorem decL1_taint : ∃ h, (taint.check (argTaint [] (4 + 4 * 7)) (.block (nextT ++ argsL zO)) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
 theorem restore_taint : ∃ h, (taint.check (argTaint [] (4 + 4 * 7)) (.block restore) h).isSome = true :=
@@ -2247,10 +2239,10 @@ theorem encrypt_rel {f : Impl.Aes.X86.Blocks} (hf : XFn true f) :
       have hB' : B s₀' ≠ 0 := by rw [← pub_B hq]; exact hB
       refine RelCT.assoc (RelCT.assoc ?_)
       have l := rel_agree (F := SplitPost true s₀ (M s₀)) (F' := SplitPost true s₀' (M s₀'))
-        (G := EncLast s₀) (G' := EncLast s₀') (argTaint [.esi] (4 + 4 * 7))
-        (fun _ _ h₁ h₂ => tagreeB hq hp hp' h₁.all.inv h₂.all.inv h₁.esi h₂.esi) stealPre_taint
-        (fun _ h => WP.mono (stealPre_wp hp h.all.inv h.esi hB) fun _ h' => ⟨_, h.all.mem, h'⟩)
-        (fun _ h => WP.mono (stealPre_wp hp' h.all.inv h.esi hB') fun _ h' => ⟨_, h.all.mem, h'⟩)
+        (G := EncLast s₀) (G' := EncLast s₀') (argTaint [] (4 + 4 * 7))
+        (fun _ _ h₁ h₂ => tagree hq hp hp' h₁.all.inv h₂.all.inv fun _ h => absurd h List.not_mem_nil) stealPre_taint
+        (fun _ h => WP.mono (stealPre_wp hp h.all.inv hB) fun _ h' => ⟨_, h.all.mem, h'⟩)
+        (fun _ h => WP.mono (stealPre_wp hp' h.all.inv hB') fun _ h' => ⟨_, h.all.mem, h'⟩)
       have c := xcall_rel hf (P := fun a b => EncLast s₀ a ∧ EncLast s₀' b)
         (fun a b h => ⟨_, _, _, _, _, _, h.1.choose_spec.2.pre,
           h.2.choose_spec.2.pre.of_eq (pub_W hq) (pub_So hq) (pub_Lv hq) (pub_S hq) (pub_R hq),
@@ -2282,47 +2274,39 @@ theorem decrypt_rel {e d : Impl.Aes.X86.Blocks} (he : XFn true e) (hd : XFn fals
       have a := ready_rel hp hp' hq
       have c := blocks_rel hp hp' hq hd (by rw [len_eq s₀]; omega_using []) (by rw [len_eq s₀']; omega_using []) hM
       exact a.seq (c.mono (fun _ _ h => h) fun _ _ h => ⟨whole_fin h.1 hb, whole_fin h.2 hb'⟩)
-    · refine (RelCT.exists_ (P := fun (_ : B s₀ ≠ 0) (a b : State) =>
-          (TwPost s₀ a ∧ a.gpr .esi = BitVec.ofNat 32 (B s₀)) ∧
-          (TwPost s₀' b ∧ b.gpr .esi = BitVec.ofNat 32 (B s₀'))) fun hB => ?_).mono
-        (fun a b h => ⟨by have := h.2; rw [eval_b h.1.1.2.2] at this; simpa using this,
-          ⟨h.1.1.1, h.1.1.2.1⟩, ⟨h.1.2.1, h.1.2.2.1⟩⟩) fun _ _ h => h
+    · refine (RelCT.exists_ (P := fun (_ : B s₀ ≠ 0) (a b : State) => TwPost s₀ a ∧ TwPost s₀' b)
+          fun hB => ?_).mono
+        (fun a b h => ⟨by have := h.2; rw [eval_b h.1.1.2.2] at this; simpa using this, h.1.1.1, h.1.2.1⟩)
+        fun _ _ h => h
       have hB' : B s₀' ≠ 0 := by rw [← pub_B hq]; exact hB
-      have a := rel_agree (F := fun s => TwPost s₀ s ∧ s.gpr .esi = BitVec.ofNat 32 (B s₀))
-        (F' := fun s => TwPost s₀' s ∧ s.gpr .esi = BitVec.ofNat 32 (B s₀'))
-        (G := fun s => BlocksReady s₀ (M s₀ - 1) s ∧ s.gpr .esi = BitVec.ofNat 32 (B s₀))
-        (G' := fun s => BlocksReady s₀' (M s₀' - 1) s ∧ s.gpr .esi = BitVec.ofNat 32 (B s₀'))
+      have a := rel_agree (F := TwPost s₀) (F' := TwPost s₀')
+        (G := BlocksReady s₀ (M s₀ - 1)) (G' := BlocksReady s₀' (M s₀' - 1))
         (argTaint [] (4 + 4 * 7))
-        (fun _ _ h₁ h₂ => tagree hq hp hp' h₁.1.inv h₂.1.inv fun _ h => absurd h List.not_mem_nil) argsHead_taint
-        (fun _ h => WP.mono (head_wp hp h.1) fun _ h' => ⟨h'.1, h'.2.trans h.2⟩)
-        (fun _ h => WP.mono (head_wp hp' h.1) fun _ h' => ⟨h'.1, h'.2.trans h.2⟩)
-      have c₁ : RelCT isa (fun a b => (BlocksReady s₀ (M s₀ - 1) a ∧ a.gpr .esi = BitVec.ofNat 32 (B s₀)) ∧
-          (BlocksReady s₀' (M s₀' - 1) b ∧ b.gpr .esi = BitVec.ofNat 32 (B s₀'))) (xcall d)
-          fun a b => (AllPost false s₀ (M s₀ - 1) a ∧ a.gpr .esi = BitVec.ofNat 32 (B s₀)) ∧
-            (AllPost false s₀' (M s₀' - 1) b ∧ b.gpr .esi = BitVec.ofNat 32 (B s₀')) :=
+        (fun _ _ h₁ h₂ => tagree hq hp hp' h₁.inv h₂.inv fun _ h => absurd h List.not_mem_nil) argsHead_taint
+        (fun _ h => head_wp hp h) (fun _ h => head_wp hp' h)
+      have c₁ : RelCT isa (fun a b => BlocksReady s₀ (M s₀ - 1) a ∧ BlocksReady s₀' (M s₀' - 1) b) (xcall d)
+          fun a b => AllPost false s₀ (M s₀ - 1) a ∧ AllPost false s₀' (M s₀' - 1) b :=
         xcall_rel hd
-          (fun _ _ h => ⟨_, _, _, _, _, _, h.1.1.pre,
-            (show M s₀ - 1 = M s₀' - 1 by rw [hM]) ▸ h.2.1.pre |>.of_eq (pub_W hq) (pub_Tv hq) (pub_D hq) (pub_S hq)
-              (pub_R hq), esp_eq hq h.1.1.tw.inv h.2.1.tw.inv⟩)
-          fun _ _ h => ⟨WP.mono (blocks_call hp hd (by rw [len_eq s₀]; omega_using []) h.1.1.tw h.1.1.pre)
-              fun _ h' => ⟨h'.1, h'.2.trans h.1.2⟩,
-            WP.mono (blocks_call hp' hd (by rw [len_eq s₀']; omega_using []) h.2.1.tw h.2.1.pre)
-              fun _ h' => ⟨h'.1, h'.2.trans h.2.2⟩⟩
-      have l₁ := rel_agree (F := fun s => AllPost false s₀ (M s₀ - 1) s ∧ s.gpr .esi = BitVec.ofNat 32 (B s₀))
-        (F' := fun s => AllPost false s₀' (M s₀' - 1) s ∧ s.gpr .esi = BitVec.ofNat 32 (B s₀'))
-        (G := DecL1 s₀) (G' := DecL1 s₀') (argTaint [.esi] (4 + 4 * 7))
-        (fun _ _ h₁ h₂ => tagreeB hq hp hp' h₁.1.inv h₂.1.inv h₁.2 h₂.2)
-        decL1_taint (fun _ h => decL1_wp hp h.1 h.2) (fun _ h => decL1_wp hp' h.1 h.2)
+          (fun _ _ h => ⟨_, _, _, _, _, _, h.1.pre,
+            (show M s₀ - 1 = M s₀' - 1 by rw [hM]) ▸ h.2.pre |>.of_eq (pub_W hq) (pub_Tv hq) (pub_D hq) (pub_S hq)
+              (pub_R hq), esp_eq hq h.1.tw.inv h.2.tw.inv⟩)
+          fun _ _ h => ⟨WP.mono (blocks_call hp hd (by rw [len_eq s₀]; omega_using []) h.1.tw h.1.pre)
+              fun _ h' => h'.1,
+            WP.mono (blocks_call hp' hd (by rw [len_eq s₀']; omega_using []) h.2.tw h.2.pre) fun _ h' => h'.1⟩
+      have l₁ := rel_agree (F := AllPost false s₀ (M s₀ - 1)) (F' := AllPost false s₀' (M s₀' - 1))
+        (G := DecL1 s₀) (G' := DecL1 s₀') (argTaint [] (4 + 4 * 7))
+        (fun _ _ h₁ h₂ => tagree hq hp hp' h₁.inv h₂.inv fun _ h => absurd h List.not_mem_nil)
+        decL1_taint (fun _ h => decL1_wp hp h) (fun _ h => decL1_wp hp' h)
       have c₂ := xcall_rel hd (P := fun a b => DecL1 s₀ a ∧ DecL1 s₀' b)
         (fun a b h => ⟨_, _, _, _, _, _, h.1.pre,
           h.2.pre.of_eq (pub_W hq) (pub_Zv hq) (pub_Lv hq) (pub_S hq) (pub_R hq),
           esp_eq hq h.1.inv h.2.inv⟩)
         (F₁ := DecL2 s₀) (F₂ := DecL2 s₀') fun a b h => ⟨decL2_wp hp hd h.1, decL2_wp hp' hd h.2⟩
       have l₃ := rel_agree (F := DecL2 s₀) (F' := DecL2 s₀') (G := DecL3 s₀) (G' := DecL3 s₀')
-        (argTaint [.esi] (4 + 4 * 7)) (fun _ _ h₁ h₂ => tagreeB hq hp hp' h₁.inv h₂.inv h₁.esi h₂.esi)
+        (argTaint [] (4 + 4 * 7)) (fun _ _ h₁ h₂ => tagree hq hp hp' h₁.inv h₂.inv fun _ h => absurd h List.not_mem_nil)
         stealPre_taint
-        (fun _ h => WP.mono (stealPre_wp hp h.inv h.esi hB) fun _ h' => ⟨_, h.mem, h'⟩)
-        (fun _ h => WP.mono (stealPre_wp hp' h.inv h.esi hB') fun _ h' => ⟨_, h.mem, h'⟩)
+        (fun _ h => WP.mono (stealPre_wp hp h.inv hB) fun _ h' => ⟨_, h.mem, h'⟩)
+        (fun _ h => WP.mono (stealPre_wp hp' h.inv hB') fun _ h' => ⟨_, h.mem, h'⟩)
       have c₃ := xcall_rel hd (P := fun a b => DecL3 s₀ a ∧ DecL3 s₀' b)
         (fun a b h => ⟨_, _, _, _, _, _, h.1.choose_spec.2.pre,
           h.2.choose_spec.2.pre.of_eq (pub_W hq) (pub_So hq) (pub_Lv hq) (pub_S hq) (pub_R hq),

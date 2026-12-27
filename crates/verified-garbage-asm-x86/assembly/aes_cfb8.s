@@ -15,35 +15,35 @@ vg_aes_cfb8_encrypt_aesni:
 	test eax, eax
 	je 20f
 21:
-	mov ebp, DWORD PTR [esp+24]
+	mov edx, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [esp+12]
 	mov eax, 0
-	mov DWORD PTR [ebp+2048], eax
-	mov DWORD PTR [ebp+2052], eax
-	mov DWORD PTR [ebp+2056], eax
-	mov DWORD PTR [ebp+2060], eax
-	mov eax, DWORD PTR [ebp+2048]
+	mov DWORD PTR [edx+2048], eax
+	mov DWORD PTR [edx+2052], eax
+	mov DWORD PTR [edx+2056], eax
+	mov DWORD PTR [edx+2060], eax
+	mov eax, DWORD PTR [edx+2048]
 	mov ecx, DWORD PTR [ebx]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2048], eax
-	mov eax, DWORD PTR [ebp+2052]
+	mov DWORD PTR [edx+2048], eax
+	mov eax, DWORD PTR [edx+2052]
 	mov ecx, DWORD PTR [ebx+4]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2052], eax
-	mov eax, DWORD PTR [ebp+2056]
+	mov DWORD PTR [edx+2052], eax
+	mov eax, DWORD PTR [edx+2056]
 	mov ecx, DWORD PTR [ebx+8]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2056], eax
-	mov eax, DWORD PTR [ebp+2060]
+	mov DWORD PTR [edx+2056], eax
+	mov eax, DWORD PTR [edx+2060]
 	mov ecx, DWORD PTR [ebx+12]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2060], eax
+	mov DWORD PTR [edx+2060], eax
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
-	mov ebx, ebp
+	mov ebx, edx
 	add ebx, 2048
 	mov edi, 1
-	push ebp
+	push edx
 	push edi
 	push ebx
 	push ecx
@@ -54,20 +54,20 @@ vg_aes_cfb8_encrypt_aesni:
 	pop eax
 	pop eax
 	pop eax
-	mov ebp, DWORD PTR [esp+24]
+	mov edx, DWORD PTR [esp+24]
 	movzx eax, BYTE PTR [esi]
-	movzx ecx, BYTE PTR [ebp+2048]
+	movzx ecx, BYTE PTR [edx+2048]
 	xor eax, ecx
 	mov BYTE PTR [esi], al
 	mov ebx, DWORD PTR [esp+12]
 	mov ecx, DWORD PTR [ebx+1]
 	mov edx, DWORD PTR [ebx+5]
-	mov edi, DWORD PTR [ebx+9]
-	mov ebp, DWORD PTR [ebx+12]
 	mov DWORD PTR [ebx], ecx
 	mov DWORD PTR [ebx+4], edx
-	mov DWORD PTR [ebx+8], edi
-	mov DWORD PTR [ebx+11], ebp
+	mov ecx, DWORD PTR [ebx+9]
+	mov edx, DWORD PTR [ebx+12]
+	mov DWORD PTR [ebx+8], ecx
+	mov DWORD PTR [ebx+11], edx
 	mov BYTE PTR [ebx+15], al
 	add esi, 1
 	mov eax, DWORD PTR [esp+20]
@@ -137,15 +137,15 @@ vg_aes_cfb8_decrypt_aesni:
 22:
 	mov ebx, edi
 23:
-	mov ebp, DWORD PTR [esp+12]
-	movdqu xmm0, XMMWORD PTR [ebp]
+	mov eax, DWORD PTR [esp+12]
+	movdqu xmm0, XMMWORD PTR [eax]
 	mov eax, esi
 	mov edx, DWORD PTR [esp+28]
 	mov ecx, ebx
 24:
 	movdqu XMMWORD PTR [edx], xmm0
-	movzx ebp, BYTE PTR [eax]
-	movd xmm1, ebp
+	movzx ebx, BYTE PTR [eax]
+	movd xmm1, ebx
 	psrldq xmm0, 1
 	pslldq xmm1, 15
 	por xmm0, xmm1
@@ -153,13 +153,15 @@ vg_aes_cfb8_decrypt_aesni:
 	add edx, 16
 	sub ecx, 1
 	jne 24b
-	mov ebp, DWORD PTR [esp+12]
-	movdqu XMMWORD PTR [ebp], xmm0
+	mov ebx, eax
+	sub ebx, esi
+	mov eax, DWORD PTR [esp+12]
+	movdqu XMMWORD PTR [eax], xmm0
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+28]
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edi, DWORD PTR [esp+24]
+	push edi
 	push ebx
 	push edx
 	push ecx
@@ -171,7 +173,7 @@ vg_aes_cfb8_decrypt_aesni:
 	pop eax
 	pop eax
 	mov edx, DWORD PTR [esp+28]
-	mov ebp, ebx
+	mov edi, ebx
 25:
 	movzx eax, BYTE PTR [esi]
 	movzx ecx, BYTE PTR [edx]
@@ -179,9 +181,12 @@ vg_aes_cfb8_decrypt_aesni:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	add edx, 16
-	sub ebp, 1
+	sub edi, 1
 	jne 25b
-	sub edi, ebx
+	mov edi, DWORD PTR [esp+20]
+	add edi, DWORD PTR [esp+16]
+	sub edi, esi
+	test edi, edi
 	jne 21b
 20:
 	mov eax, DWORD PTR [esp+28]
@@ -233,35 +238,35 @@ vg_aes_cfb8_encrypt_ssse3:
 	test eax, eax
 	je 20f
 21:
-	mov ebp, DWORD PTR [esp+24]
+	mov edx, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [esp+12]
 	mov eax, 0
-	mov DWORD PTR [ebp+2048], eax
-	mov DWORD PTR [ebp+2052], eax
-	mov DWORD PTR [ebp+2056], eax
-	mov DWORD PTR [ebp+2060], eax
-	mov eax, DWORD PTR [ebp+2048]
+	mov DWORD PTR [edx+2048], eax
+	mov DWORD PTR [edx+2052], eax
+	mov DWORD PTR [edx+2056], eax
+	mov DWORD PTR [edx+2060], eax
+	mov eax, DWORD PTR [edx+2048]
 	mov ecx, DWORD PTR [ebx]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2048], eax
-	mov eax, DWORD PTR [ebp+2052]
+	mov DWORD PTR [edx+2048], eax
+	mov eax, DWORD PTR [edx+2052]
 	mov ecx, DWORD PTR [ebx+4]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2052], eax
-	mov eax, DWORD PTR [ebp+2056]
+	mov DWORD PTR [edx+2052], eax
+	mov eax, DWORD PTR [edx+2056]
 	mov ecx, DWORD PTR [ebx+8]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2056], eax
-	mov eax, DWORD PTR [ebp+2060]
+	mov DWORD PTR [edx+2056], eax
+	mov eax, DWORD PTR [edx+2060]
 	mov ecx, DWORD PTR [ebx+12]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2060], eax
+	mov DWORD PTR [edx+2060], eax
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
-	mov ebx, ebp
+	mov ebx, edx
 	add ebx, 2048
 	mov edi, 1
-	push ebp
+	push edx
 	push edi
 	push ebx
 	push ecx
@@ -272,20 +277,20 @@ vg_aes_cfb8_encrypt_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	mov ebp, DWORD PTR [esp+24]
+	mov edx, DWORD PTR [esp+24]
 	movzx eax, BYTE PTR [esi]
-	movzx ecx, BYTE PTR [ebp+2048]
+	movzx ecx, BYTE PTR [edx+2048]
 	xor eax, ecx
 	mov BYTE PTR [esi], al
 	mov ebx, DWORD PTR [esp+12]
 	mov ecx, DWORD PTR [ebx+1]
 	mov edx, DWORD PTR [ebx+5]
-	mov edi, DWORD PTR [ebx+9]
-	mov ebp, DWORD PTR [ebx+12]
 	mov DWORD PTR [ebx], ecx
 	mov DWORD PTR [ebx+4], edx
-	mov DWORD PTR [ebx+8], edi
-	mov DWORD PTR [ebx+11], ebp
+	mov ecx, DWORD PTR [ebx+9]
+	mov edx, DWORD PTR [ebx+12]
+	mov DWORD PTR [ebx+8], ecx
+	mov DWORD PTR [ebx+11], edx
 	mov BYTE PTR [ebx+15], al
 	add esi, 1
 	mov eax, DWORD PTR [esp+20]
@@ -355,15 +360,15 @@ vg_aes_cfb8_decrypt_ssse3:
 22:
 	mov ebx, edi
 23:
-	mov ebp, DWORD PTR [esp+12]
-	movdqu xmm0, XMMWORD PTR [ebp]
+	mov eax, DWORD PTR [esp+12]
+	movdqu xmm0, XMMWORD PTR [eax]
 	mov eax, esi
 	mov edx, DWORD PTR [esp+28]
 	mov ecx, ebx
 24:
 	movdqu XMMWORD PTR [edx], xmm0
-	movzx ebp, BYTE PTR [eax]
-	movd xmm1, ebp
+	movzx ebx, BYTE PTR [eax]
+	movd xmm1, ebx
 	psrldq xmm0, 1
 	pslldq xmm1, 15
 	por xmm0, xmm1
@@ -371,13 +376,15 @@ vg_aes_cfb8_decrypt_ssse3:
 	add edx, 16
 	sub ecx, 1
 	jne 24b
-	mov ebp, DWORD PTR [esp+12]
-	movdqu XMMWORD PTR [ebp], xmm0
+	mov ebx, eax
+	sub ebx, esi
+	mov eax, DWORD PTR [esp+12]
+	movdqu XMMWORD PTR [eax], xmm0
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+28]
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edi, DWORD PTR [esp+24]
+	push edi
 	push ebx
 	push edx
 	push ecx
@@ -389,7 +396,7 @@ vg_aes_cfb8_decrypt_ssse3:
 	pop eax
 	pop eax
 	mov edx, DWORD PTR [esp+28]
-	mov ebp, ebx
+	mov edi, ebx
 25:
 	movzx eax, BYTE PTR [esi]
 	movzx ecx, BYTE PTR [edx]
@@ -397,9 +404,12 @@ vg_aes_cfb8_decrypt_ssse3:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	add edx, 16
-	sub ebp, 1
+	sub edi, 1
 	jne 25b
-	sub edi, ebx
+	mov edi, DWORD PTR [esp+20]
+	add edi, DWORD PTR [esp+16]
+	sub edi, esi
+	test edi, edi
 	jne 21b
 20:
 	mov eax, DWORD PTR [esp+28]
@@ -451,35 +461,35 @@ vg_aes_cfb8_encrypt:
 	test eax, eax
 	je 20f
 21:
-	mov ebp, DWORD PTR [esp+24]
+	mov edx, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [esp+12]
 	mov eax, 0
-	mov DWORD PTR [ebp+2048], eax
-	mov DWORD PTR [ebp+2052], eax
-	mov DWORD PTR [ebp+2056], eax
-	mov DWORD PTR [ebp+2060], eax
-	mov eax, DWORD PTR [ebp+2048]
+	mov DWORD PTR [edx+2048], eax
+	mov DWORD PTR [edx+2052], eax
+	mov DWORD PTR [edx+2056], eax
+	mov DWORD PTR [edx+2060], eax
+	mov eax, DWORD PTR [edx+2048]
 	mov ecx, DWORD PTR [ebx]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2048], eax
-	mov eax, DWORD PTR [ebp+2052]
+	mov DWORD PTR [edx+2048], eax
+	mov eax, DWORD PTR [edx+2052]
 	mov ecx, DWORD PTR [ebx+4]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2052], eax
-	mov eax, DWORD PTR [ebp+2056]
+	mov DWORD PTR [edx+2052], eax
+	mov eax, DWORD PTR [edx+2056]
 	mov ecx, DWORD PTR [ebx+8]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2056], eax
-	mov eax, DWORD PTR [ebp+2060]
+	mov DWORD PTR [edx+2056], eax
+	mov eax, DWORD PTR [edx+2060]
 	mov ecx, DWORD PTR [ebx+12]
 	xor eax, ecx
-	mov DWORD PTR [ebp+2060], eax
+	mov DWORD PTR [edx+2060], eax
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
-	mov ebx, ebp
+	mov ebx, edx
 	add ebx, 2048
 	mov edi, 1
-	push ebp
+	push edx
 	push edi
 	push ebx
 	push ecx
@@ -490,20 +500,20 @@ vg_aes_cfb8_encrypt:
 	pop eax
 	pop eax
 	pop eax
-	mov ebp, DWORD PTR [esp+24]
+	mov edx, DWORD PTR [esp+24]
 	movzx eax, BYTE PTR [esi]
-	movzx ecx, BYTE PTR [ebp+2048]
+	movzx ecx, BYTE PTR [edx+2048]
 	xor eax, ecx
 	mov BYTE PTR [esi], al
 	mov ebx, DWORD PTR [esp+12]
 	mov ecx, DWORD PTR [ebx+1]
 	mov edx, DWORD PTR [ebx+5]
-	mov edi, DWORD PTR [ebx+9]
-	mov ebp, DWORD PTR [ebx+12]
 	mov DWORD PTR [ebx], ecx
 	mov DWORD PTR [ebx+4], edx
-	mov DWORD PTR [ebx+8], edi
-	mov DWORD PTR [ebx+11], ebp
+	mov ecx, DWORD PTR [ebx+9]
+	mov edx, DWORD PTR [ebx+12]
+	mov DWORD PTR [ebx+8], ecx
+	mov DWORD PTR [ebx+11], edx
 	mov BYTE PTR [ebx+15], al
 	add esi, 1
 	mov eax, DWORD PTR [esp+20]
@@ -573,15 +583,15 @@ vg_aes_cfb8_decrypt:
 22:
 	mov ebx, edi
 23:
-	mov ebp, DWORD PTR [esp+12]
-	movdqu xmm0, XMMWORD PTR [ebp]
+	mov eax, DWORD PTR [esp+12]
+	movdqu xmm0, XMMWORD PTR [eax]
 	mov eax, esi
 	mov edx, DWORD PTR [esp+28]
 	mov ecx, ebx
 24:
 	movdqu XMMWORD PTR [edx], xmm0
-	movzx ebp, BYTE PTR [eax]
-	movd xmm1, ebp
+	movzx ebx, BYTE PTR [eax]
+	movd xmm1, ebx
 	psrldq xmm0, 1
 	pslldq xmm1, 15
 	por xmm0, xmm1
@@ -589,13 +599,15 @@ vg_aes_cfb8_decrypt:
 	add edx, 16
 	sub ecx, 1
 	jne 24b
-	mov ebp, DWORD PTR [esp+12]
-	movdqu XMMWORD PTR [ebp], xmm0
+	mov ebx, eax
+	sub ebx, esi
+	mov eax, DWORD PTR [esp+12]
+	movdqu XMMWORD PTR [eax], xmm0
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+28]
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edi, DWORD PTR [esp+24]
+	push edi
 	push ebx
 	push edx
 	push ecx
@@ -607,7 +619,7 @@ vg_aes_cfb8_decrypt:
 	pop eax
 	pop eax
 	mov edx, DWORD PTR [esp+28]
-	mov ebp, ebx
+	mov edi, ebx
 25:
 	movzx eax, BYTE PTR [esi]
 	movzx ecx, BYTE PTR [edx]
@@ -615,9 +627,12 @@ vg_aes_cfb8_decrypt:
 	mov BYTE PTR [esi], al
 	add esi, 1
 	add edx, 16
-	sub ebp, 1
+	sub edi, 1
 	jne 25b
-	sub edi, ebx
+	mov edi, DWORD PTR [esp+20]
+	add edi, DWORD PTR [esp+16]
+	sub edi, esi
+	test edi, edi
 	jne 21b
 20:
 	mov eax, DWORD PTR [esp+28]

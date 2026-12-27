@@ -24,9 +24,11 @@ Each group of `m` blocks, 64 of them or those left, whichever is fewer:
    `CIPH⁻¹_K(Cⱼ)`; in CFB128, `buf`, which becomes `CIPH_K(Cⱼ₋₁)`;
 3. `buf` is XORed into the data (`xorBody`).
 
-`esi` points at the group's first block, `edi` holds the number of blocks
-left and `ebx` that of the group, all kept by the callee; the other
-arguments are reloaded from the stack where they are needed. Our caller's
+`esi` points at the group's first block and `ebx` holds its number of
+blocks, both kept by the callee; `edi` holds the number of blocks left until
+the call, which takes it for the working space, and is computed again from
+`esi` after it. The other arguments are reloaded from the stack where they
+are needed. Our caller's
 `ebx`, `esi`, `edi` and `ebp` are saved at `buf + 1024`.
 
 `buf` (1040 bytes) is a frame of the caller's (`framed`:
@@ -64,10 +66,10 @@ def sizePre : List Instr := [.mov .ebx (.imm 64), .alu .cmp .edi (.imm 64)]
 /-- The group's number of blocks in `ebx`. -/
 def size : Prog isa := .seq (.block sizePre) (.ite .b (.block [.mov .ebx (.reg .edi)]) (.block []))
 
-/-- `iv` in `ebp` and the block there in `xmm0`, the group in `eax`, `buf` in
-`edx` and the number of blocks in `ecx`. -/
+/-- The block at `iv` in `xmm0`, the group in `eax`, `buf` in `edx` and the
+number of blocks in `ecx`. -/
 def fillPre : List Instr :=
-  [.mov .ebp (argOp 2), .movdquLoad .xmm0 (at_ .ebp 0), .mov .eax (.reg .esi), .mov .edx (argOp 6),
+  [.mov .eax (argOp 2), .movdquLoad .xmm0 (at_ .eax 0), .mov .eax (.reg .esi), .mov .edx (argOp 6),
    .mov .ecx (.reg .ebx)]
 
 /-- One chaining value to `buf`, and the next, the block's ciphertext, into
@@ -80,8 +82,8 @@ def fillBody : List Instr :=
 function: the schedule, the rounds, the blocks (the group, or `buf`), their
 number (in `ebx`) and the working space. -/
 def callArgs (cbc : Bool) : List Instr :=
-  [.movdquStore (at_ .ebp 0) .xmm0, .mov .eax (argOp 0), .mov .ecx (argOp 1),
-   .mov .edx (if cbc then .reg .esi else argOp 6), .mov .ebp (argOp 5)]
+  [.mov .eax (argOp 2), .movdquStore (at_ .eax 0) .xmm0, .mov .eax (argOp 0), .mov .ecx (argOp 1),
+   .mov .edx (if cbc then .reg .esi else argOp 6), .mov .edi (argOp 5)]
 
 /-- Everything before the call. -/
 def fill (cbc : Bool) : Prog isa :=
@@ -96,13 +98,20 @@ def xorBody : List Instr :=
    .movdquStore (at_ .esi 0) .xmm0, .alu .add .esi (.imm 16), .alu .add .edx (.imm 16),
    .alu .sub .ecx (.imm 1)]
 
+/-- The number of blocks left, from `data + 16 n` and the next block, `esi`;
+ZF set if there are none. -/
+def recount : List Instr :=
+  [.mov .edi (argOp 4), .alu .add .edi (.reg .edi), .alu .add .edi (.reg .edi), .alu .add .edi (.reg .edi),
+   .alu .add .edi (.reg .edi), .alu .add .edi (argOp 3), .alu .sub .edi (.reg .esi), .shift .shr .edi 4,
+   .alu .test .edi (.reg .edi)]
+
 /-- Everything after the call; ZF set if no blocks are left. -/
 def finish : Prog isa :=
-  .seq (.block xorPre) (.seq (.loop (.block xorBody) .ne) (.block [.alu .sub .edi (.reg .ebx)]))
+  .seq (.block xorPre) (.seq (.loop (.block xorBody) .ne) (.block recount))
 
 /-- One group. -/
 def body (b : Blocks) (cbc : Bool) : Prog isa :=
-  .seq (fill cbc) (.seq (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .ebp) finish)
+  .seq (fill cbc) (.seq (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .edi) finish)
 
 /-- The whole function, with `buf` its seventh argument. -/
 def groups (b : Blocks) (cbc : Bool) : Prog isa :=

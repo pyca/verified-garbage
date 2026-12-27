@@ -20,8 +20,8 @@ is emitted once for each (e.g. `vg_aes_xts_encrypt_unit_aesni` calls
 The scratch buffer (2432 bytes): `[0, 2176)` is the working space of the
 whole-block functions, `[2176, 2192)` the tweak (`tO`), `[2192, 2208)` a
 second tweak (`zO`), and `[2208, 2224)` our caller's `ebx`, `esi`, `edi`
-and `ebp`. The arguments are reloaded from the stack for each call; `esi`
-keeps `b = len mod 16` across the calls.
+and `ebp`. The arguments are reloaded from the stack for each call, and
+`b = len mod 16` is recomputed from `len` where it is needed.
 
 * The tweak `T = AES-enc(Key2, i)`: `i` is copied to the tweak, and the
   whole-block encryption with `tweak_schedule` enciphers it as one block
@@ -71,29 +71,29 @@ def copy (r dst : Reg) (d : Nat) (src : Reg) (e : Nat) : List Instr :=
    .mov r (.mem (at_ src (e + 8))), .store (at_ dst (d + 8)) r, .mov r (.mem (at_ src (e + 12))),
    .store (at_ dst (d + 12)) r]
 
-/-- `i` to the tweak (the scratch buffer in `ebp`). -/
-def copyI : List Instr := .mov .ecx (argOp 3) :: copy .edx .ebp tO .ecx 0
+/-- `i` to the tweak (the scratch buffer in `esi`). -/
+def copyI : List Instr := .mov .ecx (argOp 3) :: copy .edx .esi tO .ecx 0
 
 /-- The second tweak zeroed. -/
-def zeroZ : List Instr := Impl.CmacAes.X86.zero4 .ebp zO
+def zeroZ : List Instr := Impl.CmacAes.X86.zero4 .esi zO
 
 /-- The arguments of the whole-block encryption of the tweak with
 `tweak_schedule` from the zero tweak. -/
 def tArgs : List Instr :=
-  [.mov .eax (argOp 1), .mov .ecx (argOp 2), .mov .edx (.reg .ebp), .alu .add .edx (.imm (BitVec.ofNat 32 zO)),
-   .mov .ebx (.reg .ebp), .alu .add .ebx (.imm (BitVec.ofNat 32 tO)), .mov .edi (.imm 1)]
+  [.mov .eax (argOp 1), .mov .ecx (argOp 2), .mov .edx (.reg .esi), .alu .add .edx (.imm (BitVec.ofNat 32 zO)),
+   .mov .ebx (.reg .esi), .alu .add .ebx (.imm (BitVec.ofNat 32 tO)), .mov .edi (.imm 1)]
 
 def pro : List Instr :=
-  ([.mov .eax (argOp 6)] : List Instr) ++ save ++ ([.mov .ebp (.reg .eax)] : List Instr) ++ copyI ++ zeroZ ++ tArgs
+  ([.mov .eax (argOp 6)] : List Instr) ++ save ++ ([.mov .esi (.reg .eax)] : List Instr) ++ copyI ++ zeroZ ++ tArgs
 
-/-- A call of `vg_aes_xts_*(eax, ecx, edx, ebx, edi, ebp)`, its arguments
+/-- A call of `vg_aes_xts_*(eax, ecx, edx, ebx, edi, esi)`, its arguments
 pushed last to first. -/
-def xcall (f : Blocks) : Prog isa := .frame (.push [.ebp, .edi, .ebx, .edx, .ecx, .eax]) (.call f.name f.code) (.pop .eax 6)
+def xcall (f : Blocks) : Prog isa := .frame (.push [.esi, .edi, .ebx, .edx, .ecx, .eax]) (.call f.name f.code) (.pop .eax 6)
 
 /-- The arguments of a call on the whole blocks, `len / 16` of them, from
 the tweak. -/
 def argsAll : List Instr :=
-  [.mov .ebp (argOp 6), .mov .eax (argOp 0), .mov .ecx (argOp 2), .mov .edx (.reg .ebp),
+  [.mov .esi (argOp 6), .mov .eax (argOp 0), .mov .ecx (argOp 2), .mov .edx (.reg .esi),
    .alu .add .edx (.imm (BitVec.ofNat 32 tO)), .mov .ebx (argOp 4), .mov .edi (argOp 5), .shift .shr .edi 4]
 
 /-- The arguments of a call on all but the last whole block. -/
@@ -103,12 +103,11 @@ def argsHead : List Instr := argsAll ++ [.alu .sub .edi (.imm 1)]
 there are none. -/
 def split : List Instr := [.mov .esi (argOp 5), .alu .and .esi (.imm 15)]
 
-/-- The address of the last whole block into `edx`, and `b` into `ecx`
-(`data` loaded into a register first, so that the taint analysis sees the
-address is public). -/
+/-- `b` into `ecx`, and the address of the last whole block into `edx`,
+`data + (len - b) - 16`. -/
 def lastAddr : List Instr :=
-  [.mov .edx (argOp 5), .alu .sub .edx (.reg .esi), .mov .ecx (argOp 4), .alu .add .edx (.reg .ecx),
-   .alu .sub .edx (.imm 16), .mov .ecx (.reg .esi)]
+  [.mov .ecx (argOp 5), .alu .and .ecx (.imm 15), .mov .edx (argOp 5), .alu .sub .edx (.reg .ecx),
+   .alu .add .edx (argOp 4), .alu .sub .edx (.imm 16)]
 
 /-- One byte of the swap: the byte at `edx` swapped with the one 16 bytes
 after it, and on to the next (`ecx` bytes left, ZF set when none are). -/
@@ -123,14 +122,15 @@ def swap : Prog isa := .loop (.block swapBody) .ne
 /-- The arguments of a call on the last whole block, from the tweak at
 offset `o` of the scratch buffer. -/
 def argsL (o : Nat) : List Instr :=
-  [.mov .ebx (argOp 5), .alu .sub .ebx (.reg .esi), .alu .add .ebx (argOp 4), .alu .sub .ebx (.imm 16),
-   .mov .ebp (argOp 6), .mov .eax (argOp 0), .mov .ecx (argOp 2), .mov .edx (.reg .ebp),
+  [.mov .eax (argOp 5), .alu .and .eax (.imm 15), .mov .ebx (argOp 5), .alu .sub .ebx (.reg .eax),
+   .alu .add .ebx (argOp 4), .alu .sub .ebx (.imm 16),
+   .mov .esi (argOp 6), .mov .eax (argOp 0), .mov .ecx (argOp 2), .mov .edx (.reg .esi),
    .alu .add .edx (.imm (BitVec.ofNat 32 o)), .mov .edi (.imm 1)]
 
 /-- The tweak times `α`, at `zO`. -/
 def nextT : List Instr :=
-  ([.mov .ebp (argOp 6)] : List Instr) ++ copy .eax .ebp zO .ebp tO ++
-    ([.mov .ebx (.reg .ebp), .alu .add .ebx (.imm (BitVec.ofNat 32 zO))] : List Instr) ++ Impl.AesXts.X86.mulA
+  ([.mov .esi (argOp 6)] : List Instr) ++ copy .eax .esi zO .esi tO ++
+    ([.mov .ebx (.reg .esi), .alu .add .ebx (.imm (BitVec.ofNat 32 zO))] : List Instr) ++ Impl.AesXts.X86.mulA
 
 /-- The tweak, `T = AES-enc(Key2, i)`. -/
 def tweak (f : Blocks) : Prog isa := .seq (.block pro) (xcall f)

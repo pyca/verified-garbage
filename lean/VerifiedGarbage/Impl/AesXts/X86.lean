@@ -66,8 +66,8 @@ carry: for a caller that has a tweak in memory to step once
 def mulA : List Instr :=
   [.mov .eax (.mem (at_ .ebx 0)), .mov .ecx (.mem (at_ .ebx 4)), .mov .edx (.mem (at_ .ebx 8)),
    .mov .edi (.mem (at_ .ebx 12)), .alu .add .eax (.reg .eax), .alu .adc .ecx (.reg .ecx),
-   .alu .adc .edx (.reg .edx), .alu .adc .edi (.reg .edi), .alu .sbb .ebp (.reg .ebp),
-   .alu .and .ebp (.imm 0x87), .alu .xor .eax (.reg .ebp), .store (at_ .ebx 0) .eax,
+   .alu .adc .edx (.reg .edx), .alu .adc .edi (.reg .edi), .alu .sbb .esi (.reg .esi),
+   .alu .and .esi (.imm 0x87), .alu .xor .eax (.reg .esi), .store (at_ .ebx 0) .eax,
    .store (at_ .ebx 4) .ecx, .store (at_ .ebx 8) .edx, .store (at_ .ebx 12) .edi]
 
 /-- All ones in `xmm6`, and the doublewords `0x87, 1, 1, 1` in `xmm7`, with
@@ -135,7 +135,7 @@ def pass : Prog isa :=
 /-- The arguments of the block function on all the blocks: the schedule, the
 rounds, the blocks, their number and the working space. -/
 def callArgs : List Instr :=
-  [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .edx (argOp 3), .mov .ebx (argOp 4), .mov .ebp (argOp 5)]
+  [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .edx (argOp 3), .mov .ebx (argOp 4), .mov .edi (argOp 5)]
 
 /-- The tweak in `xmm0` stored at `tweak`, which a pass leaves in `ebx`. -/
 def storeT : List Instr := [.movdquStore (at_ .ebx 0) .xmm0]
@@ -145,7 +145,7 @@ deciphered) by `b`, the tweaks XORed in again, and the tweak after the last
 block stored. -/
 def batch (b : Blocks) : Prog isa :=
   .seq pass (.seq (.block callArgs)
-    (.seq (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .ebp) (.seq pass (.block storeT))))
+    (.seq (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .edi) (.seq pass (.block storeT))))
 
 def crypt (b : Blocks) : Prog isa :=
   .seq (.block setup) (.seq (.ite .e (.block []) (batch b)) (.block (restore 5)))

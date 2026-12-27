@@ -134,7 +134,7 @@ vg_cmac_aes_absorb_aesni:
 21:
 	mov ecx, edx
 22:
-	mov ebp, ecx
+	mov ebx, ecx
 	mov esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+4]
 	add edi, 288
@@ -151,7 +151,7 @@ vg_cmac_aes_absorb_aesni:
 23:
 	mov esi, 0
 	mov edx, DWORD PTR [esp+24]
-	sub edx, ebp
+	sub edx, ebx
 	je 25f
 	mov esi, 1
 25:
@@ -175,23 +175,40 @@ vg_cmac_aes_absorb_aesni:
 	pop eax
 	pop eax
 	pop eax
+	mov eax, DWORD PTR [esp+12]
+	mov ecx, DWORD PTR [esp+16]
+	or ecx, eax
+	je 26f
+	sub eax, 1
+	and eax, 15
+	add eax, 1
+26:
+	mov ecx, 16
+	sub ecx, eax
+	mov edx, DWORD PTR [esp+24]
+	cmp edx, ecx
+	jb 27f
+	jmp 28f
+27:
+	mov ecx, edx
+28:
+	mov edi, ecx
 	mov ecx, 0
 	mov ebx, DWORD PTR [esp+4]
 	add ebx, 288
 	mov edx, DWORD PTR [esp+24]
-	sub edx, ebp
-	je 26f
+	sub edx, edi
+	je 29f
 	mov ecx, edx
 	sub ecx, 1
 	mov eax, ecx
 	and eax, 15
 	sub ecx, eax
 	mov ebx, DWORD PTR [esp+20]
-	add ebx, ebp
-26:
+	add ebx, edi
+29:
 	mov esi, ecx
 	shr esi, 4
-	add ebp, ecx
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, eax
@@ -210,22 +227,43 @@ vg_cmac_aes_absorb_aesni:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, DWORD PTR [esp+20]
-	add esi, ebp
+	mov eax, DWORD PTR [esp+12]
+	mov ecx, DWORD PTR [esp+16]
+	or ecx, eax
+	je 210f
+	sub eax, 1
+	and eax, 15
+	add eax, 1
+210:
+	mov ecx, 16
+	sub ecx, eax
+	mov edx, DWORD PTR [esp+24]
+	cmp edx, ecx
+	jb 211f
+	jmp 212f
+211:
+	mov ecx, edx
+212:
+	add esi, esi
+	add esi, esi
+	add esi, esi
+	add esi, esi
+	add esi, ecx
+	mov ecx, DWORD PTR [esp+24]
+	sub ecx, esi
+	add esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+4]
 	add edi, 288
-	mov ecx, DWORD PTR [esp+24]
-	sub ecx, ebp
 	test ecx, ecx
-	je 27f
-28:
+	je 213f
+214:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edi], al
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 28b
-27:
+	jne 214b
+213:
 	mov eax, DWORD PTR [esp+28]
 	mov ebx, DWORD PTR [eax+2176]
 	mov esi, DWORD PTR [eax+2180]
@@ -242,14 +280,14 @@ vg_cmac_aes_absorb_aesni:
 	mov DWORD PTR [esp+2392], ecx
 	mov ecx, esp
 	add ecx, 2368
-29:
+215:
 	sub ecx, 64
 	movdqu XMMWORD PTR [ecx], xmm0
 	movdqu XMMWORD PTR [ecx+16], xmm0
 	movdqu XMMWORD PTR [ecx+32], xmm0
 	movdqu XMMWORD PTR [ecx+48], xmm0
 	cmp ecx, esp
-	jne 29b
+	jne 215b
 	mov ecx, 0
 	lea esp, [esp+2396]
 	mov eax, 0
@@ -497,7 +535,7 @@ vg_cmac_aes_absorb_ssse3:
 21:
 	mov ecx, edx
 22:
-	mov ebp, ecx
+	mov ebx, ecx
 	mov esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+4]
 	add edi, 288
@@ -514,7 +552,7 @@ vg_cmac_aes_absorb_ssse3:
 23:
 	mov esi, 0
 	mov edx, DWORD PTR [esp+24]
-	sub edx, ebp
+	sub edx, ebx
 	je 25f
 	mov esi, 1
 25:
@@ -538,23 +576,40 @@ vg_cmac_aes_absorb_ssse3:
 	pop eax
 	pop eax
 	pop eax
+	mov eax, DWORD PTR [esp+12]
+	mov ecx, DWORD PTR [esp+16]
+	or ecx, eax
+	je 26f
+	sub eax, 1
+	and eax, 15
+	add eax, 1
+26:
+	mov ecx, 16
+	sub ecx, eax
+	mov edx, DWORD PTR [esp+24]
+	cmp edx, ecx
+	jb 27f
+	jmp 28f
+27:
+	mov ecx, edx
+28:
+	mov edi, ecx
 	mov ecx, 0
 	mov ebx, DWORD PTR [esp+4]
 	add ebx, 288
 	mov edx, DWORD PTR [esp+24]
-	sub edx, ebp
-	je 26f
+	sub edx, edi
+	je 29f
 	mov ecx, edx
 	sub ecx, 1
 	mov eax, ecx
 	and eax, 15
 	sub ecx, eax
 	mov ebx, DWORD PTR [esp+20]
-	add ebx, ebp
-26:
+	add ebx, edi
+29:
 	mov esi, ecx
 	shr esi, 4
-	add ebp, ecx
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, eax
@@ -573,22 +628,43 @@ vg_cmac_aes_absorb_ssse3:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, DWORD PTR [esp+20]
-	add esi, ebp
+	mov eax, DWORD PTR [esp+12]
+	mov ecx, DWORD PTR [esp+16]
+	or ecx, eax
+	je 210f
+	sub eax, 1
+	and eax, 15
+	add eax, 1
+210:
+	mov ecx, 16
+	sub ecx, eax
+	mov edx, DWORD PTR [esp+24]
+	cmp edx, ecx
+	jb 211f
+	jmp 212f
+211:
+	mov ecx, edx
+212:
+	add esi, esi
+	add esi, esi
+	add esi, esi
+	add esi, esi
+	add esi, ecx
+	mov ecx, DWORD PTR [esp+24]
+	sub ecx, esi
+	add esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+4]
 	add edi, 288
-	mov ecx, DWORD PTR [esp+24]
-	sub ecx, ebp
 	test ecx, ecx
-	je 27f
-28:
+	je 213f
+214:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edi], al
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 28b
-27:
+	jne 214b
+213:
 	mov eax, DWORD PTR [esp+28]
 	mov ebx, DWORD PTR [eax+2176]
 	mov esi, DWORD PTR [eax+2180]
@@ -605,14 +681,14 @@ vg_cmac_aes_absorb_ssse3:
 	mov DWORD PTR [esp+2392], ecx
 	mov ecx, esp
 	add ecx, 2368
-29:
+215:
 	sub ecx, 64
 	movdqu XMMWORD PTR [ecx], xmm0
 	movdqu XMMWORD PTR [ecx+16], xmm0
 	movdqu XMMWORD PTR [ecx+32], xmm0
 	movdqu XMMWORD PTR [ecx+48], xmm0
 	cmp ecx, esp
-	jne 29b
+	jne 215b
 	mov ecx, 0
 	lea esp, [esp+2396]
 	mov eax, 0
@@ -860,7 +936,7 @@ vg_cmac_aes_absorb:
 21:
 	mov ecx, edx
 22:
-	mov ebp, ecx
+	mov ebx, ecx
 	mov esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+4]
 	add edi, 288
@@ -877,7 +953,7 @@ vg_cmac_aes_absorb:
 23:
 	mov esi, 0
 	mov edx, DWORD PTR [esp+24]
-	sub edx, ebp
+	sub edx, ebx
 	je 25f
 	mov esi, 1
 25:
@@ -901,23 +977,40 @@ vg_cmac_aes_absorb:
 	pop eax
 	pop eax
 	pop eax
+	mov eax, DWORD PTR [esp+12]
+	mov ecx, DWORD PTR [esp+16]
+	or ecx, eax
+	je 26f
+	sub eax, 1
+	and eax, 15
+	add eax, 1
+26:
+	mov ecx, 16
+	sub ecx, eax
+	mov edx, DWORD PTR [esp+24]
+	cmp edx, ecx
+	jb 27f
+	jmp 28f
+27:
+	mov ecx, edx
+28:
+	mov edi, ecx
 	mov ecx, 0
 	mov ebx, DWORD PTR [esp+4]
 	add ebx, 288
 	mov edx, DWORD PTR [esp+24]
-	sub edx, ebp
-	je 26f
+	sub edx, edi
+	je 29f
 	mov ecx, edx
 	sub ecx, 1
 	mov eax, ecx
 	and eax, 15
 	sub ecx, eax
 	mov ebx, DWORD PTR [esp+20]
-	add ebx, ebp
-26:
+	add ebx, edi
+29:
 	mov esi, ecx
 	shr esi, 4
-	add ebp, ecx
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edx, eax
@@ -936,22 +1029,43 @@ vg_cmac_aes_absorb:
 	pop eax
 	pop eax
 	pop eax
-	mov esi, DWORD PTR [esp+20]
-	add esi, ebp
+	mov eax, DWORD PTR [esp+12]
+	mov ecx, DWORD PTR [esp+16]
+	or ecx, eax
+	je 210f
+	sub eax, 1
+	and eax, 15
+	add eax, 1
+210:
+	mov ecx, 16
+	sub ecx, eax
+	mov edx, DWORD PTR [esp+24]
+	cmp edx, ecx
+	jb 211f
+	jmp 212f
+211:
+	mov ecx, edx
+212:
+	add esi, esi
+	add esi, esi
+	add esi, esi
+	add esi, esi
+	add esi, ecx
+	mov ecx, DWORD PTR [esp+24]
+	sub ecx, esi
+	add esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+4]
 	add edi, 288
-	mov ecx, DWORD PTR [esp+24]
-	sub ecx, ebp
 	test ecx, ecx
-	je 27f
-28:
+	je 213f
+214:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edi], al
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
-	jne 28b
-27:
+	jne 214b
+213:
 	mov eax, DWORD PTR [esp+28]
 	mov ebx, DWORD PTR [eax+2176]
 	mov esi, DWORD PTR [eax+2180]
@@ -968,14 +1082,14 @@ vg_cmac_aes_absorb:
 	mov DWORD PTR [esp+2392], ecx
 	mov ecx, esp
 	add ecx, 2368
-29:
+215:
 	sub ecx, 64
 	movdqu XMMWORD PTR [ecx], xmm0
 	movdqu XMMWORD PTR [ecx+16], xmm0
 	movdqu XMMWORD PTR [ecx+32], xmm0
 	movdqu XMMWORD PTR [ecx+48], xmm0
 	cmp ecx, esp
-	jne 29b
+	jne 215b
 	mov ecx, 0
 	lea esp, [esp+2396]
 	mov eax, 0
