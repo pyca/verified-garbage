@@ -39,38 +39,7 @@ vg_mldsa87_keygen_vbmi2_lines:
 	mov QWORD PTR [rsp+96], rax
 	call {vg_mldsa87_keygen_shared}
 	add rsp, 104
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
+	call {vg_clear_vector_evex}
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
@@ -200,38 +169,7 @@ vg_mldsa87_keygen_avx512_lines:
 	mov QWORD PTR [rsp+96], rax
 	call {vg_mldsa87_keygen_shared}
 	add rsp, 104
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
+	call {vg_clear_vector_evex}
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
@@ -529,38 +467,7 @@ vg_mldsa87_pk_tr_avx512_lines:
 	mov r13, QWORD PTR [rbx+864]
 	mov r12, QWORD PTR [rbx+856]
 	mov rbx, QWORD PTR [rbx+840]
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
+	call {vg_clear_vector_evex}
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
@@ -664,22 +571,7 @@ vg_mldsa87_pk_tr_avx512:
 	mov r13, QWORD PTR [rbx+864]
 	mov r12, QWORD PTR [rbx+856]
 	mov rbx, QWORD PTR [rbx+840]
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
+	call {vg_clear_vector_avx}
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
@@ -779,22 +671,7 @@ vg_mldsa87_pk_tr_bmi2:
 	mov r13, QWORD PTR [rbx+864]
 	mov r12, QWORD PTR [rbx+856]
 	mov rbx, QWORD PTR [rbx+840]
-	pxor xmm0, xmm0
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pxor xmm3, xmm3
-	pxor xmm4, xmm4
-	pxor xmm5, xmm5
-	pxor xmm6, xmm6
-	pxor xmm7, xmm7
-	pxor xmm8, xmm8
-	pxor xmm9, xmm9
-	pxor xmm10, xmm10
-	pxor xmm11, xmm11
-	pxor xmm12, xmm12
-	pxor xmm13, xmm13
-	pxor xmm14, xmm14
-	pxor xmm15, xmm15
+	call {vg_clear_vector_sse}
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
@@ -893,22 +770,7 @@ vg_mldsa87_pk_tr:
 	mov r13, QWORD PTR [rbx+864]
 	mov r12, QWORD PTR [rbx+856]
 	mov rbx, QWORD PTR [rbx+840]
-	pxor xmm0, xmm0
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pxor xmm3, xmm3
-	pxor xmm4, xmm4
-	pxor xmm5, xmm5
-	pxor xmm6, xmm6
-	pxor xmm7, xmm7
-	pxor xmm8, xmm8
-	pxor xmm9, xmm9
-	pxor xmm10, xmm10
-	pxor xmm11, xmm11
-	pxor xmm12, xmm12
-	pxor xmm13, xmm13
-	pxor xmm14, xmm14
-	pxor xmm15, xmm15
+	call {vg_clear_vector_sse}
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
@@ -2357,7 +2219,7 @@ vg_mldsa87_verify_avx512_lines:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_bit_unpack_avx512}
 	mov QWORD PTR [rsp+144], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+152], rax
 	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
 	mov QWORD PTR [rsp+160], rax
@@ -2369,38 +2231,7 @@ vg_mldsa87_verify_avx512_lines:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_mldsa87_verify_shared}
 	add rsp, 200
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
+	call {vg_clear_vector_evex}
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
@@ -2458,7 +2289,7 @@ vg_mldsa87_verify_prepared_matrix_avx512_lines:
 	mov QWORD PTR [rsp+136], rax
 	lea rax, {vg_mldsa_bit_unpack_avx512}
 	mov QWORD PTR [rsp+144], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+152], rax
 	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
 	mov QWORD PTR [rsp+160], rax
@@ -2470,38 +2301,7 @@ vg_mldsa87_verify_prepared_matrix_avx512_lines:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_mldsa87_verify_prepared_matrix_shared}
 	add rsp, 200
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
+	call {vg_clear_vector_evex}
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
@@ -2969,7 +2769,7 @@ vg_mldsa87_verify_message_cached_avx512_lines:
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_bit_unpack_avx512}
 	mov QWORD PTR [rsp+72], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
 	mov QWORD PTR [rsp+88], rax
@@ -2981,38 +2781,7 @@ vg_mldsa87_verify_message_cached_avx512_lines:
 	mov QWORD PTR [rsp+112], rax
 	call {vg_mldsa87_verify_message_cached_shared}
 	add rsp, 136
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
+	call {vg_clear_vector_evex}
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
@@ -3079,7 +2848,7 @@ vg_mldsa87_verify_message_prepared_matrix_avx512_lines:
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_mldsa_bit_unpack_avx512}
 	mov QWORD PTR [rsp+72], rax
-	lea rax, {vg_mldsa_unpack_t1_avx2}
+	lea rax, {vg_mldsa_unpack_t1_avx512}
 	mov QWORD PTR [rsp+80], rax
 	lea rax, {vg_keccak_absorb_scratch_avx512_lines}
 	mov QWORD PTR [rsp+88], rax
@@ -3091,38 +2860,7 @@ vg_mldsa87_verify_message_prepared_matrix_avx512_lines:
 	mov QWORD PTR [rsp+112], rax
 	call {vg_mldsa87_verify_message_prepared_matrix_shared}
 	add rsp, 136
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
+	call {vg_clear_vector_evex}
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
