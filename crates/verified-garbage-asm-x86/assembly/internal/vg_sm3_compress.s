@@ -9,11 +9,10 @@ vg_sm3_compress:
 	mov DWORD PTR [eax+96], ebx
 	mov DWORD PTR [eax+100], esi
 	mov DWORD PTR [eax+104], edi
-	mov DWORD PTR [eax+108], ebp
 	mov esi, eax
 	mov edi, DWORD PTR [esp+8]
-	mov ebp, DWORD PTR [esp+12]
-	test ebp, ebp
+	mov ebx, DWORD PTR [esp+12]
+	test ebx, ebx
 	je 20f
 21:
 	mov eax, DWORD PTR [edi]
@@ -65,7 +64,7 @@ vg_sm3_compress:
 	bswap eax
 	mov DWORD PTR [esi+60], eax
 	mov DWORD PTR [esi+84], edi
-	mov DWORD PTR [esi+88], ebp
+	mov DWORD PTR [esi+88], ebx
 	mov edi, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [edi+8]
 	mov DWORD PTR [esi+68], eax
@@ -75,335 +74,350 @@ vg_sm3_compress:
 	mov DWORD PTR [esi+76], eax
 	mov eax, DWORD PTR [edi+28]
 	mov DWORD PTR [esi+72], eax
+	mov eax, DWORD PTR [edi+20]
+	mov ebx, eax
+	xor ebx, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], ebx
+	ror eax, 13
+	mov DWORD PTR [esi+80], eax
+	mov ecx, DWORD PTR [edi+16]
 	mov eax, DWORD PTR [edi]
 	mov ebx, DWORD PTR [edi+4]
-	mov ecx, DWORD PTR [edi+16]
-	mov edx, DWORD PTR [edi+20]
-	mov ebp, DWORD PTR [esi]
-	xor ebp, DWORD PTR [esi+16]
-	add ebp, DWORD PTR [esi+64]
-	mov edi, eax
-	xor edi, ebx
-	xor edi, DWORD PTR [esi+68]
-	add ebp, edi
+	mov edi, DWORD PTR [esi]
+	xor edi, DWORD PTR [esi+16]
+	add edi, DWORD PTR [esi+64]
+	mov edx, eax
+	xor edx, ebx
+	xor edx, DWORD PTR [esi+68]
+	add edi, edx
 	ror ebx, 23
 	mov DWORD PTR [esi+64], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, 2043430169
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi]
-	xor ebx, ecx
-	add edi, edx
+	mov edx, ebx
+	add edx, 2043430169
+	add edx, ecx
+	ror edx, 25
+	xor ebx, edx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	xor ebx, ecx
+	add edx, ebx
+	add edx, DWORD PTR [esi+72]
+	add edx, DWORD PTR [esi]
+	mov ebx, edx
 	ror ebx, 23
-	xor edi, ebx
+	xor edx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor edx, ebx
+	mov ebx, ecx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror ecx, 13
+	mov DWORD PTR [esi+72], ecx
 	mov ebx, DWORD PTR [esi+4]
 	xor ebx, DWORD PTR [esi+20]
 	add ebx, DWORD PTR [esi+68]
-	mov edx, ebp
-	xor edx, eax
-	xor edx, DWORD PTR [esi+64]
-	add ebx, edx
+	mov ecx, edi
+	xor ecx, eax
+	xor ecx, DWORD PTR [esi+64]
+	add ebx, ecx
 	ror eax, 23
 	mov DWORD PTR [esi+68], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
-	mov edx, eax
-	add edx, -208106958
-	add edx, edi
-	ror edx, 25
-	xor eax, edx
+	mov ecx, eax
+	add ecx, -208106958
+	add ecx, edx
+	ror ecx, 25
+	xor eax, ecx
 	add ebx, eax
-	mov eax, ecx
-	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
+	mov eax, DWORD PTR [esi+92]
+	xor eax, edx
+	add ecx, eax
+	add ecx, DWORD PTR [esi+76]
 	add ecx, DWORD PTR [esi+4]
-	xor eax, edi
-	add edx, ecx
-	add edx, eax
-	mov eax, edx
+	mov eax, ecx
 	ror eax, 23
-	xor edx, eax
+	xor ecx, eax
 	ror eax, 24
-	xor edx, eax
+	xor ecx, eax
+	mov eax, edx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror edx, 13
+	mov DWORD PTR [esi+76], edx
 	mov eax, DWORD PTR [esi+8]
 	xor eax, DWORD PTR [esi+24]
 	add eax, DWORD PTR [esi+64]
-	mov ecx, ebx
-	xor ecx, ebp
-	xor ecx, DWORD PTR [esi+68]
-	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+64], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
-	add ecx, -416213915
-	add ecx, edx
-	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+8]
-	xor ebp, edx
-	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+12]
-	xor ebp, DWORD PTR [esi+28]
-	add ebp, DWORD PTR [esi+68]
-	mov edi, eax
-	xor edi, ebx
-	xor edi, DWORD PTR [esi+64]
-	add ebp, edi
+	mov edx, ebx
+	xor edx, edi
+	xor edx, DWORD PTR [esi+68]
+	add eax, edx
+	ror edi, 23
+	mov DWORD PTR [esi+64], edi
+	mov edi, ebx
+	ror edi, 20
+	mov edx, edi
+	add edx, -416213915
+	add edx, ecx
+	ror edx, 25
+	xor edi, edx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	xor edi, ecx
+	add edx, edi
+	add edx, DWORD PTR [esi+80]
+	add edx, DWORD PTR [esi+8]
+	mov edi, edx
+	ror edi, 23
+	xor edx, edi
+	ror edi, 24
+	xor edx, edi
+	mov edi, ecx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror ecx, 13
+	mov DWORD PTR [esi+80], ecx
+	mov edi, DWORD PTR [esi+12]
+	xor edi, DWORD PTR [esi+28]
+	add edi, DWORD PTR [esi+68]
+	mov ecx, eax
+	xor ecx, ebx
+	xor ecx, DWORD PTR [esi+64]
+	add edi, ecx
 	ror ebx, 23
 	mov DWORD PTR [esi+68], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, -832427829
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+12]
+	mov ecx, ebx
+	add ecx, -832427829
+	add ecx, edx
+	ror ecx, 25
 	xor ebx, ecx
-	add edi, edx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	xor ebx, edx
+	add ecx, ebx
+	add ecx, DWORD PTR [esi+72]
+	add ecx, DWORD PTR [esi+12]
+	mov ebx, ecx
 	ror ebx, 23
-	xor edi, ebx
+	xor ecx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor ecx, ebx
+	mov ebx, edx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror edx, 13
+	mov DWORD PTR [esi+72], edx
 	mov ebx, DWORD PTR [esi+16]
 	xor ebx, DWORD PTR [esi+32]
 	add ebx, DWORD PTR [esi+64]
-	mov edx, ebp
+	mov edx, edi
 	xor edx, eax
 	xor edx, DWORD PTR [esi+68]
 	add ebx, edx
 	ror eax, 23
 	mov DWORD PTR [esi+64], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
 	mov edx, eax
 	add edx, -1664855657
-	add edx, edi
+	add edx, ecx
 	ror edx, 25
 	xor eax, edx
 	add ebx, eax
-	mov eax, ecx
-	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+16]
-	xor eax, edi
-	add edx, ecx
+	mov eax, DWORD PTR [esi+92]
+	xor eax, ecx
 	add edx, eax
+	add edx, DWORD PTR [esi+76]
+	add edx, DWORD PTR [esi+16]
 	mov eax, edx
 	ror eax, 23
 	xor edx, eax
 	ror eax, 24
 	xor edx, eax
+	mov eax, ecx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror ecx, 13
+	mov DWORD PTR [esi+76], ecx
 	mov eax, DWORD PTR [esi+20]
 	xor eax, DWORD PTR [esi+36]
 	add eax, DWORD PTR [esi+68]
 	mov ecx, ebx
-	xor ecx, ebp
+	xor ecx, edi
 	xor ecx, DWORD PTR [esi+64]
 	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+68], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
+	ror edi, 23
+	mov DWORD PTR [esi+68], edi
+	mov edi, ebx
+	ror edi, 20
+	mov ecx, edi
 	add ecx, 965255983
 	add ecx, edx
 	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+20]
-	xor ebp, edx
+	xor edi, ecx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	xor edi, edx
 	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+24]
-	xor ebp, DWORD PTR [esi+40]
-	add ebp, DWORD PTR [esi+64]
-	mov edi, eax
-	xor edi, ebx
-	xor edi, DWORD PTR [esi+68]
-	add ebp, edi
+	add ecx, DWORD PTR [esi+80]
+	add ecx, DWORD PTR [esi+20]
+	mov edi, ecx
+	ror edi, 23
+	xor ecx, edi
+	ror edi, 24
+	xor ecx, edi
+	mov edi, edx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror edx, 13
+	mov DWORD PTR [esi+80], edx
+	mov edi, DWORD PTR [esi+24]
+	xor edi, DWORD PTR [esi+40]
+	add edi, DWORD PTR [esi+64]
+	mov edx, eax
+	xor edx, ebx
+	xor edx, DWORD PTR [esi+68]
+	add edi, edx
 	ror ebx, 23
 	mov DWORD PTR [esi+64], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, 1930511966
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+24]
-	xor ebx, ecx
-	add edi, edx
+	mov edx, ebx
+	add edx, 1930511966
+	add edx, ecx
+	ror edx, 25
+	xor ebx, edx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	xor ebx, ecx
+	add edx, ebx
+	add edx, DWORD PTR [esi+72]
+	add edx, DWORD PTR [esi+24]
+	mov ebx, edx
 	ror ebx, 23
-	xor edi, ebx
+	xor edx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor edx, ebx
+	mov ebx, ecx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror ecx, 13
+	mov DWORD PTR [esi+72], ecx
 	mov ebx, DWORD PTR [esi+28]
 	xor ebx, DWORD PTR [esi+44]
 	add ebx, DWORD PTR [esi+68]
-	mov edx, ebp
-	xor edx, eax
-	xor edx, DWORD PTR [esi+64]
-	add ebx, edx
+	mov ecx, edi
+	xor ecx, eax
+	xor ecx, DWORD PTR [esi+64]
+	add ebx, ecx
 	ror eax, 23
 	mov DWORD PTR [esi+68], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
-	mov edx, eax
-	add edx, -433943364
-	add edx, edi
-	ror edx, 25
-	xor eax, edx
+	mov ecx, eax
+	add ecx, -433943364
+	add ecx, edx
+	ror ecx, 25
+	xor eax, ecx
 	add ebx, eax
-	mov eax, ecx
-	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
+	mov eax, DWORD PTR [esi+92]
+	xor eax, edx
+	add ecx, eax
+	add ecx, DWORD PTR [esi+76]
 	add ecx, DWORD PTR [esi+28]
-	xor eax, edi
-	add edx, ecx
-	add edx, eax
-	mov eax, edx
+	mov eax, ecx
 	ror eax, 23
-	xor edx, eax
+	xor ecx, eax
 	ror eax, 24
-	xor edx, eax
+	xor ecx, eax
+	mov eax, edx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror edx, 13
+	mov DWORD PTR [esi+76], edx
 	mov eax, DWORD PTR [esi+32]
 	xor eax, DWORD PTR [esi+48]
 	add eax, DWORD PTR [esi+64]
-	mov ecx, ebx
-	xor ecx, ebp
-	xor ecx, DWORD PTR [esi+68]
-	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+64], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
-	add ecx, -867886727
-	add ecx, edx
-	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+32]
-	xor ebp, edx
-	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi]
-	xor ebp, DWORD PTR [esi+28]
-	mov edi, DWORD PTR [esi+52]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	mov edx, ebx
+	xor edx, edi
+	xor edx, DWORD PTR [esi+68]
+	add eax, edx
+	ror edi, 23
+	mov DWORD PTR [esi+64], edi
+	mov edi, ebx
+	ror edi, 20
+	mov edx, edi
+	add edx, -867886727
+	add edx, ecx
+	ror edx, 25
+	xor edi, edx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	xor edi, ecx
+	add edx, edi
+	add edx, DWORD PTR [esi+80]
+	add edx, DWORD PTR [esi+32]
+	mov edi, edx
+	ror edi, 23
+	xor edx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+12]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+40]
-	mov DWORD PTR [esi], ebp
-	mov ebp, DWORD PTR [esi+36]
-	xor ebp, DWORD PTR [esi+52]
-	add ebp, DWORD PTR [esi+68]
-	mov edi, eax
-	xor edi, ebx
-	xor edi, DWORD PTR [esi+64]
-	add ebp, edi
+	xor edx, edi
+	mov edi, ecx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror ecx, 13
+	mov DWORD PTR [esi+80], ecx
+	mov edi, DWORD PTR [esi]
+	xor edi, DWORD PTR [esi+28]
+	mov ecx, DWORD PTR [esi+52]
+	ror ecx, 17
+	xor edi, ecx
+	mov ecx, edi
+	ror ecx, 17
+	xor edi, ecx
+	ror ecx, 24
+	xor edi, ecx
+	mov ecx, DWORD PTR [esi+12]
+	ror ecx, 25
+	xor edi, ecx
+	xor edi, DWORD PTR [esi+40]
+	mov DWORD PTR [esi], edi
+	mov edi, DWORD PTR [esi+36]
+	xor edi, DWORD PTR [esi+52]
+	add edi, DWORD PTR [esi+68]
+	mov ecx, eax
+	xor ecx, ebx
+	xor ecx, DWORD PTR [esi+64]
+	add edi, ecx
 	ror ebx, 23
 	mov DWORD PTR [esi+68], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, -1735773453
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+36]
+	mov ecx, ebx
+	add ecx, -1735773453
+	add ecx, edx
+	ror ecx, 25
 	xor ebx, ecx
-	add edi, edx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	xor ebx, edx
+	add ecx, ebx
+	add ecx, DWORD PTR [esi+72]
+	add ecx, DWORD PTR [esi+36]
+	mov ebx, ecx
 	ror ebx, 23
-	xor edi, ebx
+	xor ecx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor ecx, ebx
+	mov ebx, edx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror edx, 13
+	mov DWORD PTR [esi+72], edx
 	mov ebx, DWORD PTR [esi+4]
 	xor ebx, DWORD PTR [esi+32]
 	mov edx, DWORD PTR [esi+56]
@@ -422,34 +436,35 @@ vg_sm3_compress:
 	mov ebx, DWORD PTR [esi+40]
 	xor ebx, DWORD PTR [esi+56]
 	add ebx, DWORD PTR [esi+64]
-	mov edx, ebp
+	mov edx, edi
 	xor edx, eax
 	xor edx, DWORD PTR [esi+68]
 	add ebx, edx
 	ror eax, 23
 	mov DWORD PTR [esi+64], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
 	mov edx, eax
 	add edx, 823420391
-	add edx, edi
+	add edx, ecx
 	ror edx, 25
 	xor eax, edx
 	add ebx, eax
-	mov eax, ecx
-	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+40]
-	xor eax, edi
-	add edx, ecx
+	mov eax, DWORD PTR [esi+92]
+	xor eax, ecx
 	add edx, eax
+	add edx, DWORD PTR [esi+76]
+	add edx, DWORD PTR [esi+40]
 	mov eax, edx
 	ror eax, 23
 	xor edx, eax
 	ror eax, 24
 	xor edx, eax
+	mov eax, ecx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror ecx, 13
+	mov DWORD PTR [esi+76], ecx
 	mov eax, DWORD PTR [esi+8]
 	xor eax, DWORD PTR [esi+36]
 	mov ecx, DWORD PTR [esi+60]
@@ -469,217 +484,222 @@ vg_sm3_compress:
 	xor eax, DWORD PTR [esi+60]
 	add eax, DWORD PTR [esi+68]
 	mov ecx, ebx
-	xor ecx, ebp
+	xor ecx, edi
 	xor ecx, DWORD PTR [esi+64]
 	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+68], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
+	ror edi, 23
+	mov DWORD PTR [esi+68], edi
+	mov edi, ebx
+	ror edi, 20
+	mov ecx, edi
 	add ecx, 1646840782
 	add ecx, edx
 	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+44]
-	xor ebp, edx
+	xor edi, ecx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	xor edi, edx
 	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+12]
-	xor ebp, DWORD PTR [esi+40]
-	mov edi, DWORD PTR [esi]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	add ecx, DWORD PTR [esi+80]
+	add ecx, DWORD PTR [esi+44]
+	mov edi, ecx
+	ror edi, 23
+	xor ecx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+24]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+52]
-	mov DWORD PTR [esi+12], ebp
-	mov ebp, DWORD PTR [esi+48]
-	xor ebp, DWORD PTR [esi]
-	add ebp, DWORD PTR [esi+64]
-	mov edi, eax
-	xor edi, ebx
-	xor edi, DWORD PTR [esi+68]
-	add ebp, edi
+	xor ecx, edi
+	mov edi, edx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror edx, 13
+	mov DWORD PTR [esi+80], edx
+	mov edi, DWORD PTR [esi+12]
+	xor edi, DWORD PTR [esi+40]
+	mov edx, DWORD PTR [esi]
+	ror edx, 17
+	xor edi, edx
+	mov edx, edi
+	ror edx, 17
+	xor edi, edx
+	ror edx, 24
+	xor edi, edx
+	mov edx, DWORD PTR [esi+24]
+	ror edx, 25
+	xor edi, edx
+	xor edi, DWORD PTR [esi+52]
+	mov DWORD PTR [esi+12], edi
+	mov edi, DWORD PTR [esi+48]
+	xor edi, DWORD PTR [esi]
+	add edi, DWORD PTR [esi+64]
+	mov edx, eax
+	xor edx, ebx
+	xor edx, DWORD PTR [esi+68]
+	add edi, edx
 	ror ebx, 23
 	mov DWORD PTR [esi+64], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, -1001285732
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+48]
-	xor ebx, ecx
-	add edi, edx
-	add edi, ebx
-	mov ebx, edi
-	ror ebx, 23
-	xor edi, ebx
-	ror ebx, 24
-	xor edi, ebx
-	mov ebx, DWORD PTR [esi+16]
-	xor ebx, DWORD PTR [esi+44]
-	mov edx, DWORD PTR [esi+4]
-	ror edx, 17
-	xor ebx, edx
 	mov edx, ebx
-	ror edx, 17
-	xor ebx, edx
-	ror edx, 24
-	xor ebx, edx
-	mov edx, DWORD PTR [esi+28]
+	add edx, -1001285732
+	add edx, ecx
 	ror edx, 25
 	xor ebx, edx
+	add edi, ebx
+	mov ebx, DWORD PTR [esi+92]
+	xor ebx, ecx
+	add edx, ebx
+	add edx, DWORD PTR [esi+72]
+	add edx, DWORD PTR [esi+48]
+	mov ebx, edx
+	ror ebx, 23
+	xor edx, ebx
+	ror ebx, 24
+	xor edx, ebx
+	mov ebx, ecx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror ecx, 13
+	mov DWORD PTR [esi+72], ecx
+	mov ebx, DWORD PTR [esi+16]
+	xor ebx, DWORD PTR [esi+44]
+	mov ecx, DWORD PTR [esi+4]
+	ror ecx, 17
+	xor ebx, ecx
+	mov ecx, ebx
+	ror ecx, 17
+	xor ebx, ecx
+	ror ecx, 24
+	xor ebx, ecx
+	mov ecx, DWORD PTR [esi+28]
+	ror ecx, 25
+	xor ebx, ecx
 	xor ebx, DWORD PTR [esi+56]
 	mov DWORD PTR [esi+16], ebx
 	mov ebx, DWORD PTR [esi+52]
 	xor ebx, DWORD PTR [esi+4]
 	add ebx, DWORD PTR [esi+68]
-	mov edx, ebp
-	xor edx, eax
-	xor edx, DWORD PTR [esi+64]
-	add ebx, edx
+	mov ecx, edi
+	xor ecx, eax
+	xor ecx, DWORD PTR [esi+64]
+	add ebx, ecx
 	ror eax, 23
 	mov DWORD PTR [esi+68], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
-	mov edx, eax
-	add edx, -2002571463
-	add edx, edi
-	ror edx, 25
-	xor eax, edx
-	add ebx, eax
-	mov eax, ecx
-	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+52]
-	xor eax, edi
-	add edx, ecx
-	add edx, eax
-	mov eax, edx
-	ror eax, 23
-	xor edx, eax
-	ror eax, 24
-	xor edx, eax
-	mov eax, DWORD PTR [esi+20]
-	xor eax, DWORD PTR [esi+48]
-	mov ecx, DWORD PTR [esi+8]
-	ror ecx, 17
-	xor eax, ecx
 	mov ecx, eax
-	ror ecx, 17
-	xor eax, ecx
-	ror ecx, 24
-	xor eax, ecx
-	mov ecx, DWORD PTR [esi+32]
+	add ecx, -2002571463
+	add ecx, edx
 	ror ecx, 25
 	xor eax, ecx
+	add ebx, eax
+	mov eax, DWORD PTR [esi+92]
+	xor eax, edx
+	add ecx, eax
+	add ecx, DWORD PTR [esi+76]
+	add ecx, DWORD PTR [esi+52]
+	mov eax, ecx
+	ror eax, 23
+	xor ecx, eax
+	ror eax, 24
+	xor ecx, eax
+	mov eax, edx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror edx, 13
+	mov DWORD PTR [esi+76], edx
+	mov eax, DWORD PTR [esi+20]
+	xor eax, DWORD PTR [esi+48]
+	mov edx, DWORD PTR [esi+8]
+	ror edx, 17
+	xor eax, edx
+	mov edx, eax
+	ror edx, 17
+	xor eax, edx
+	ror edx, 24
+	xor eax, edx
+	mov edx, DWORD PTR [esi+32]
+	ror edx, 25
+	xor eax, edx
 	xor eax, DWORD PTR [esi+60]
 	mov DWORD PTR [esi+20], eax
 	mov eax, DWORD PTR [esi+56]
 	xor eax, DWORD PTR [esi+8]
 	add eax, DWORD PTR [esi+64]
-	mov ecx, ebx
-	xor ecx, ebp
-	xor ecx, DWORD PTR [esi+68]
-	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+64], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
-	add ecx, 289824371
-	add ecx, edx
-	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+56]
-	xor ebp, edx
-	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+24]
-	xor ebp, DWORD PTR [esi+52]
-	mov edi, DWORD PTR [esi+12]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	mov edx, ebx
+	xor edx, edi
+	xor edx, DWORD PTR [esi+68]
+	add eax, edx
+	ror edi, 23
+	mov DWORD PTR [esi+64], edi
+	mov edi, ebx
+	ror edi, 20
+	mov edx, edi
+	add edx, 289824371
+	add edx, ecx
+	ror edx, 25
+	xor edi, edx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	xor edi, ecx
+	add edx, edi
+	add edx, DWORD PTR [esi+80]
+	add edx, DWORD PTR [esi+56]
+	mov edi, edx
+	ror edi, 23
+	xor edx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+36]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi]
-	mov DWORD PTR [esi+24], ebp
-	mov ebp, DWORD PTR [esi+60]
-	xor ebp, DWORD PTR [esi+12]
-	add ebp, DWORD PTR [esi+68]
-	mov edi, eax
-	xor edi, ebx
-	xor edi, DWORD PTR [esi+64]
-	add ebp, edi
+	xor edx, edi
+	mov edi, ecx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror ecx, 13
+	mov DWORD PTR [esi+80], ecx
+	mov edi, DWORD PTR [esi+24]
+	xor edi, DWORD PTR [esi+52]
+	mov ecx, DWORD PTR [esi+12]
+	ror ecx, 17
+	xor edi, ecx
+	mov ecx, edi
+	ror ecx, 17
+	xor edi, ecx
+	ror ecx, 24
+	xor edi, ecx
+	mov ecx, DWORD PTR [esi+36]
+	ror ecx, 25
+	xor edi, ecx
+	xor edi, DWORD PTR [esi]
+	mov DWORD PTR [esi+24], edi
+	mov edi, DWORD PTR [esi+60]
+	xor edi, DWORD PTR [esi+12]
+	add edi, DWORD PTR [esi+68]
+	mov ecx, eax
+	xor ecx, ebx
+	xor ecx, DWORD PTR [esi+64]
+	add edi, ecx
 	ror ebx, 23
 	mov DWORD PTR [esi+68], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, 579648742
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+60]
+	mov ecx, ebx
+	add ecx, 579648742
+	add ecx, edx
+	ror ecx, 25
 	xor ebx, ecx
-	add edi, edx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	xor ebx, edx
+	add ecx, ebx
+	add ecx, DWORD PTR [esi+72]
+	add ecx, DWORD PTR [esi+60]
+	mov ebx, ecx
 	ror ebx, 23
-	xor edi, ebx
+	xor ecx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor ecx, ebx
+	mov ebx, edx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror edx, 13
+	mov DWORD PTR [esi+72], edx
 	mov ebx, DWORD PTR [esi+28]
 	xor ebx, DWORD PTR [esi+56]
 	mov edx, DWORD PTR [esi+16]
@@ -700,36 +720,37 @@ vg_sm3_compress:
 	add ebx, DWORD PTR [esi+64]
 	mov edx, DWORD PTR [esi+68]
 	xor edx, eax
-	xor eax, ebp
+	xor eax, edi
 	and edx, eax
-	xor eax, ebp
+	xor eax, edi
 	xor edx, eax
 	add ebx, edx
 	ror eax, 23
 	mov DWORD PTR [esi+64], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
 	mov edx, eax
 	add edx, -1651869049
-	add edx, edi
+	add edx, ecx
 	ror edx, 25
 	xor eax, edx
 	add ebx, eax
-	mov eax, ecx
+	mov eax, DWORD PTR [esi+92]
+	and eax, ecx
 	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
 	add edx, eax
+	add edx, DWORD PTR [esi+76]
+	add edx, DWORD PTR [esi]
 	mov eax, edx
 	ror eax, 23
 	xor edx, eax
 	ror eax, 24
 	xor edx, eax
+	mov eax, ecx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror ecx, 13
+	mov DWORD PTR [esi+76], ecx
 	mov eax, DWORD PTR [esi+32]
 	xor eax, DWORD PTR [esi+60]
 	mov ecx, DWORD PTR [esi+20]
@@ -749,237 +770,242 @@ vg_sm3_compress:
 	xor eax, DWORD PTR [esi+20]
 	add eax, DWORD PTR [esi+68]
 	mov ecx, DWORD PTR [esi+64]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
+	xor ecx, edi
+	xor edi, ebx
+	and ecx, edi
+	xor edi, ebx
+	xor ecx, edi
 	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+68], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
+	ror edi, 23
+	mov DWORD PTR [esi+68], edi
+	mov edi, ebx
+	ror edi, 20
+	mov ecx, edi
 	add ecx, 991229199
 	add ecx, edx
 	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+4]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
+	xor edi, ecx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, edx
+	xor edi, DWORD PTR [esi+72]
 	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+36]
-	xor ebp, DWORD PTR [esi]
-	mov edi, DWORD PTR [esi+24]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	add ecx, DWORD PTR [esi+80]
+	add ecx, DWORD PTR [esi+4]
+	mov edi, ecx
+	ror edi, 23
+	xor ecx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+48]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+12]
-	mov DWORD PTR [esi+36], ebp
-	mov ebp, DWORD PTR [esi+8]
-	xor ebp, DWORD PTR [esi+24]
-	add ebp, DWORD PTR [esi+64]
-	mov edi, DWORD PTR [esi+68]
-	xor edi, ebx
+	xor ecx, edi
+	mov edi, edx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror edx, 13
+	mov DWORD PTR [esi+80], edx
+	mov edi, DWORD PTR [esi+36]
+	xor edi, DWORD PTR [esi]
+	mov edx, DWORD PTR [esi+24]
+	ror edx, 17
+	xor edi, edx
+	mov edx, edi
+	ror edx, 17
+	xor edi, edx
+	ror edx, 24
+	xor edi, edx
+	mov edx, DWORD PTR [esi+48]
+	ror edx, 25
+	xor edi, edx
+	xor edi, DWORD PTR [esi+12]
+	mov DWORD PTR [esi+36], edi
+	mov edi, DWORD PTR [esi+8]
+	xor edi, DWORD PTR [esi+24]
+	add edi, DWORD PTR [esi+64]
+	mov edx, DWORD PTR [esi+68]
+	xor edx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and edx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor edx, ebx
+	add edi, edx
 	ror ebx, 23
 	mov DWORD PTR [esi+64], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, 1982458398
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+8]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
-	add edi, ebx
-	mov ebx, edi
-	ror ebx, 23
-	xor edi, ebx
-	ror ebx, 24
-	xor edi, ebx
-	mov ebx, DWORD PTR [esi+40]
-	xor ebx, DWORD PTR [esi+4]
-	mov edx, DWORD PTR [esi+28]
-	ror edx, 17
-	xor ebx, edx
 	mov edx, ebx
-	ror edx, 17
-	xor ebx, edx
-	ror edx, 24
-	xor ebx, edx
-	mov edx, DWORD PTR [esi+52]
+	add edx, 1982458398
+	add edx, ecx
 	ror edx, 25
 	xor ebx, edx
+	add edi, ebx
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, ecx
+	xor ebx, DWORD PTR [esi+76]
+	add edx, ebx
+	add edx, DWORD PTR [esi+72]
+	add edx, DWORD PTR [esi+8]
+	mov ebx, edx
+	ror ebx, 23
+	xor edx, ebx
+	ror ebx, 24
+	xor edx, ebx
+	mov ebx, ecx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror ecx, 13
+	mov DWORD PTR [esi+72], ecx
+	mov ebx, DWORD PTR [esi+40]
+	xor ebx, DWORD PTR [esi+4]
+	mov ecx, DWORD PTR [esi+28]
+	ror ecx, 17
+	xor ebx, ecx
+	mov ecx, ebx
+	ror ecx, 17
+	xor ebx, ecx
+	ror ecx, 24
+	xor ebx, ecx
+	mov ecx, DWORD PTR [esi+52]
+	ror ecx, 25
+	xor ebx, ecx
 	xor ebx, DWORD PTR [esi+16]
 	mov DWORD PTR [esi+40], ebx
 	mov ebx, DWORD PTR [esi+12]
 	xor ebx, DWORD PTR [esi+28]
 	add ebx, DWORD PTR [esi+68]
-	mov edx, DWORD PTR [esi+64]
-	xor edx, eax
-	xor eax, ebp
-	and edx, eax
-	xor eax, ebp
-	xor edx, eax
-	add ebx, edx
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, eax
+	xor eax, edi
+	and ecx, eax
+	xor eax, edi
+	xor ecx, eax
+	add ebx, ecx
 	ror eax, 23
 	mov DWORD PTR [esi+68], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
-	mov edx, eax
-	add edx, -330050500
-	add edx, edi
-	ror edx, 25
-	xor eax, edx
-	add ebx, eax
-	mov eax, ecx
-	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+12]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
-	add edx, eax
-	mov eax, edx
-	ror eax, 23
-	xor edx, eax
-	ror eax, 24
-	xor edx, eax
-	mov eax, DWORD PTR [esi+44]
-	xor eax, DWORD PTR [esi+8]
-	mov ecx, DWORD PTR [esi+32]
-	ror ecx, 17
-	xor eax, ecx
 	mov ecx, eax
-	ror ecx, 17
-	xor eax, ecx
-	ror ecx, 24
-	xor eax, ecx
-	mov ecx, DWORD PTR [esi+56]
+	add ecx, -330050500
+	add ecx, edx
 	ror ecx, 25
 	xor eax, ecx
+	add ebx, eax
+	mov eax, DWORD PTR [esi+92]
+	and eax, edx
+	xor eax, DWORD PTR [esi+80]
+	add ecx, eax
+	add ecx, DWORD PTR [esi+76]
+	add ecx, DWORD PTR [esi+12]
+	mov eax, ecx
+	ror eax, 23
+	xor ecx, eax
+	ror eax, 24
+	xor ecx, eax
+	mov eax, edx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror edx, 13
+	mov DWORD PTR [esi+76], edx
+	mov eax, DWORD PTR [esi+44]
+	xor eax, DWORD PTR [esi+8]
+	mov edx, DWORD PTR [esi+32]
+	ror edx, 17
+	xor eax, edx
+	mov edx, eax
+	ror edx, 17
+	xor eax, edx
+	ror edx, 24
+	xor eax, edx
+	mov edx, DWORD PTR [esi+56]
+	ror edx, 25
+	xor eax, edx
 	xor eax, DWORD PTR [esi+20]
 	mov DWORD PTR [esi+44], eax
 	mov eax, DWORD PTR [esi+16]
 	xor eax, DWORD PTR [esi+32]
 	add eax, DWORD PTR [esi+64]
-	mov ecx, DWORD PTR [esi+68]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
-	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+64], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
-	add ecx, -660100999
-	add ecx, edx
-	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+16]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
-	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+48]
-	xor ebp, DWORD PTR [esi+12]
-	mov edi, DWORD PTR [esi+36]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	mov edx, DWORD PTR [esi+68]
+	xor edx, edi
+	xor edi, ebx
+	and edx, edi
+	xor edi, ebx
+	xor edx, edi
+	add eax, edx
+	ror edi, 23
+	mov DWORD PTR [esi+64], edi
+	mov edi, ebx
+	ror edi, 20
+	mov edx, edi
+	add edx, -660100999
+	add edx, ecx
+	ror edx, 25
+	xor edi, edx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, ecx
+	xor edi, DWORD PTR [esi+72]
+	add edx, edi
+	add edx, DWORD PTR [esi+80]
+	add edx, DWORD PTR [esi+16]
+	mov edi, edx
+	ror edi, 23
+	xor edx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+60]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+24]
-	mov DWORD PTR [esi+48], ebp
-	mov ebp, DWORD PTR [esi+20]
-	xor ebp, DWORD PTR [esi+36]
-	add ebp, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+64]
-	xor edi, ebx
+	xor edx, edi
+	mov edi, ecx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror ecx, 13
+	mov DWORD PTR [esi+80], ecx
+	mov edi, DWORD PTR [esi+48]
+	xor edi, DWORD PTR [esi+12]
+	mov ecx, DWORD PTR [esi+36]
+	ror ecx, 17
+	xor edi, ecx
+	mov ecx, edi
+	ror ecx, 17
+	xor edi, ecx
+	ror ecx, 24
+	xor edi, ecx
+	mov ecx, DWORD PTR [esi+60]
+	ror ecx, 25
+	xor edi, ecx
+	xor edi, DWORD PTR [esi+24]
+	mov DWORD PTR [esi+48], edi
+	mov edi, DWORD PTR [esi+20]
+	xor edi, DWORD PTR [esi+36]
+	add edi, DWORD PTR [esi+68]
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and ecx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor ecx, ebx
+	add edi, ecx
 	ror ebx, 23
 	mov DWORD PTR [esi+68], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, -1320201997
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+20]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
+	mov ecx, ebx
+	add ecx, -1320201997
+	add ecx, edx
+	ror ecx, 25
+	xor ebx, ecx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, edx
+	xor ebx, DWORD PTR [esi+76]
+	add ecx, ebx
+	add ecx, DWORD PTR [esi+72]
+	add ecx, DWORD PTR [esi+20]
+	mov ebx, ecx
 	ror ebx, 23
-	xor edi, ebx
+	xor ecx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor ecx, ebx
+	mov ebx, edx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror edx, 13
+	mov DWORD PTR [esi+72], edx
 	mov ebx, DWORD PTR [esi+52]
 	xor ebx, DWORD PTR [esi+16]
 	mov edx, DWORD PTR [esi+40]
@@ -1000,36 +1026,37 @@ vg_sm3_compress:
 	add ebx, DWORD PTR [esi+64]
 	mov edx, DWORD PTR [esi+68]
 	xor edx, eax
-	xor eax, ebp
+	xor eax, edi
 	and edx, eax
-	xor eax, ebp
+	xor eax, edi
 	xor edx, eax
 	add ebx, edx
 	ror eax, 23
 	mov DWORD PTR [esi+64], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
 	mov edx, eax
 	add edx, 1654563303
-	add edx, edi
+	add edx, ecx
 	ror edx, 25
 	xor eax, edx
 	add ebx, eax
-	mov eax, ecx
+	mov eax, DWORD PTR [esi+92]
+	and eax, ecx
 	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+24]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
 	add edx, eax
+	add edx, DWORD PTR [esi+76]
+	add edx, DWORD PTR [esi+24]
 	mov eax, edx
 	ror eax, 23
 	xor edx, eax
 	ror eax, 24
 	xor edx, eax
+	mov eax, ecx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror ecx, 13
+	mov DWORD PTR [esi+76], ecx
 	mov eax, DWORD PTR [esi+56]
 	xor eax, DWORD PTR [esi+20]
 	mov ecx, DWORD PTR [esi+44]
@@ -1049,237 +1076,242 @@ vg_sm3_compress:
 	xor eax, DWORD PTR [esi+44]
 	add eax, DWORD PTR [esi+68]
 	mov ecx, DWORD PTR [esi+64]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
+	xor ecx, edi
+	xor edi, ebx
+	and ecx, edi
+	xor edi, ebx
+	xor ecx, edi
 	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+68], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
+	ror edi, 23
+	mov DWORD PTR [esi+68], edi
+	mov edi, ebx
+	ror edi, 20
+	mov ecx, edi
 	add ecx, -985840690
 	add ecx, edx
 	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+28]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
+	xor edi, ecx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, edx
+	xor edi, DWORD PTR [esi+72]
 	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+60]
-	xor ebp, DWORD PTR [esi+24]
-	mov edi, DWORD PTR [esi+48]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	add ecx, DWORD PTR [esi+80]
+	add ecx, DWORD PTR [esi+28]
+	mov edi, ecx
+	ror edi, 23
+	xor ecx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+8]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+36]
-	mov DWORD PTR [esi+60], ebp
-	mov ebp, DWORD PTR [esi+32]
-	xor ebp, DWORD PTR [esi+48]
-	add ebp, DWORD PTR [esi+64]
-	mov edi, DWORD PTR [esi+68]
-	xor edi, ebx
+	xor ecx, edi
+	mov edi, edx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror edx, 13
+	mov DWORD PTR [esi+80], edx
+	mov edi, DWORD PTR [esi+60]
+	xor edi, DWORD PTR [esi+24]
+	mov edx, DWORD PTR [esi+48]
+	ror edx, 17
+	xor edi, edx
+	mov edx, edi
+	ror edx, 17
+	xor edi, edx
+	ror edx, 24
+	xor edi, edx
+	mov edx, DWORD PTR [esi+8]
+	ror edx, 25
+	xor edi, edx
+	xor edi, DWORD PTR [esi+36]
+	mov DWORD PTR [esi+60], edi
+	mov edi, DWORD PTR [esi+32]
+	xor edi, DWORD PTR [esi+48]
+	add edi, DWORD PTR [esi+64]
+	mov edx, DWORD PTR [esi+68]
+	xor edx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and edx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor edx, ebx
+	add edi, edx
 	ror ebx, 23
 	mov DWORD PTR [esi+64], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, -1971681379
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+32]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
-	add edi, ebx
-	mov ebx, edi
-	ror ebx, 23
-	xor edi, ebx
-	ror ebx, 24
-	xor edi, ebx
-	mov ebx, DWORD PTR [esi]
-	xor ebx, DWORD PTR [esi+28]
-	mov edx, DWORD PTR [esi+52]
-	ror edx, 17
-	xor ebx, edx
 	mov edx, ebx
-	ror edx, 17
-	xor ebx, edx
-	ror edx, 24
-	xor ebx, edx
-	mov edx, DWORD PTR [esi+12]
+	add edx, -1971681379
+	add edx, ecx
 	ror edx, 25
 	xor ebx, edx
+	add edi, ebx
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, ecx
+	xor ebx, DWORD PTR [esi+76]
+	add edx, ebx
+	add edx, DWORD PTR [esi+72]
+	add edx, DWORD PTR [esi+32]
+	mov ebx, edx
+	ror ebx, 23
+	xor edx, ebx
+	ror ebx, 24
+	xor edx, ebx
+	mov ebx, ecx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror ecx, 13
+	mov DWORD PTR [esi+72], ecx
+	mov ebx, DWORD PTR [esi]
+	xor ebx, DWORD PTR [esi+28]
+	mov ecx, DWORD PTR [esi+52]
+	ror ecx, 17
+	xor ebx, ecx
+	mov ecx, ebx
+	ror ecx, 17
+	xor ebx, ecx
+	ror ecx, 24
+	xor ebx, ecx
+	mov ecx, DWORD PTR [esi+12]
+	ror ecx, 25
+	xor ebx, ecx
 	xor ebx, DWORD PTR [esi+40]
 	mov DWORD PTR [esi], ebx
 	mov ebx, DWORD PTR [esi+36]
 	xor ebx, DWORD PTR [esi+52]
 	add ebx, DWORD PTR [esi+68]
-	mov edx, DWORD PTR [esi+64]
-	xor edx, eax
-	xor eax, ebp
-	and edx, eax
-	xor eax, ebp
-	xor edx, eax
-	add ebx, edx
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, eax
+	xor eax, edi
+	and ecx, eax
+	xor eax, edi
+	xor ecx, eax
+	add ebx, ecx
 	ror eax, 23
 	mov DWORD PTR [esi+68], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
-	mov edx, eax
-	add edx, 351604539
-	add edx, edi
-	ror edx, 25
-	xor eax, edx
-	add ebx, eax
-	mov eax, ecx
-	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+36]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
-	add edx, eax
-	mov eax, edx
-	ror eax, 23
-	xor edx, eax
-	ror eax, 24
-	xor edx, eax
-	mov eax, DWORD PTR [esi+4]
-	xor eax, DWORD PTR [esi+32]
-	mov ecx, DWORD PTR [esi+56]
-	ror ecx, 17
-	xor eax, ecx
 	mov ecx, eax
-	ror ecx, 17
-	xor eax, ecx
-	ror ecx, 24
-	xor eax, ecx
-	mov ecx, DWORD PTR [esi+16]
+	add ecx, 351604539
+	add ecx, edx
 	ror ecx, 25
 	xor eax, ecx
+	add ebx, eax
+	mov eax, DWORD PTR [esi+92]
+	and eax, edx
+	xor eax, DWORD PTR [esi+80]
+	add ecx, eax
+	add ecx, DWORD PTR [esi+76]
+	add ecx, DWORD PTR [esi+36]
+	mov eax, ecx
+	ror eax, 23
+	xor ecx, eax
+	ror eax, 24
+	xor ecx, eax
+	mov eax, edx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror edx, 13
+	mov DWORD PTR [esi+76], edx
+	mov eax, DWORD PTR [esi+4]
+	xor eax, DWORD PTR [esi+32]
+	mov edx, DWORD PTR [esi+56]
+	ror edx, 17
+	xor eax, edx
+	mov edx, eax
+	ror edx, 17
+	xor eax, edx
+	ror edx, 24
+	xor eax, edx
+	mov edx, DWORD PTR [esi+16]
+	ror edx, 25
+	xor eax, edx
 	xor eax, DWORD PTR [esi+44]
 	mov DWORD PTR [esi+4], eax
 	mov eax, DWORD PTR [esi+40]
 	xor eax, DWORD PTR [esi+56]
 	add eax, DWORD PTR [esi+64]
-	mov ecx, DWORD PTR [esi+68]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
-	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+64], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
-	add ecx, 703209078
-	add ecx, edx
-	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+40]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
-	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+8]
-	xor ebp, DWORD PTR [esi+36]
-	mov edi, DWORD PTR [esi+60]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	mov edx, DWORD PTR [esi+68]
+	xor edx, edi
+	xor edi, ebx
+	and edx, edi
+	xor edi, ebx
+	xor edx, edi
+	add eax, edx
+	ror edi, 23
+	mov DWORD PTR [esi+64], edi
+	mov edi, ebx
+	ror edi, 20
+	mov edx, edi
+	add edx, 703209078
+	add edx, ecx
+	ror edx, 25
+	xor edi, edx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, ecx
+	xor edi, DWORD PTR [esi+72]
+	add edx, edi
+	add edx, DWORD PTR [esi+80]
+	add edx, DWORD PTR [esi+40]
+	mov edi, edx
+	ror edi, 23
+	xor edx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+20]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+48]
-	mov DWORD PTR [esi+8], ebp
-	mov ebp, DWORD PTR [esi+44]
-	xor ebp, DWORD PTR [esi+60]
-	add ebp, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+64]
-	xor edi, ebx
+	xor edx, edi
+	mov edi, ecx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror ecx, 13
+	mov DWORD PTR [esi+80], ecx
+	mov edi, DWORD PTR [esi+8]
+	xor edi, DWORD PTR [esi+36]
+	mov ecx, DWORD PTR [esi+60]
+	ror ecx, 17
+	xor edi, ecx
+	mov ecx, edi
+	ror ecx, 17
+	xor edi, ecx
+	ror ecx, 24
+	xor edi, ecx
+	mov ecx, DWORD PTR [esi+20]
+	ror ecx, 25
+	xor edi, ecx
+	xor edi, DWORD PTR [esi+48]
+	mov DWORD PTR [esi+8], edi
+	mov edi, DWORD PTR [esi+44]
+	xor edi, DWORD PTR [esi+60]
+	add edi, DWORD PTR [esi+68]
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and ecx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor ecx, ebx
+	add edi, ecx
 	ror ebx, 23
 	mov DWORD PTR [esi+68], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, 1406418156
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+44]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
+	mov ecx, ebx
+	add ecx, 1406418156
+	add ecx, edx
+	ror ecx, 25
+	xor ebx, ecx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, edx
+	xor ebx, DWORD PTR [esi+76]
+	add ecx, ebx
+	add ecx, DWORD PTR [esi+72]
+	add ecx, DWORD PTR [esi+44]
+	mov ebx, ecx
 	ror ebx, 23
-	xor edi, ebx
+	xor ecx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor ecx, ebx
+	mov ebx, edx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror edx, 13
+	mov DWORD PTR [esi+72], edx
 	mov ebx, DWORD PTR [esi+12]
 	xor ebx, DWORD PTR [esi+40]
 	mov edx, DWORD PTR [esi]
@@ -1300,36 +1332,37 @@ vg_sm3_compress:
 	add ebx, DWORD PTR [esi+64]
 	mov edx, DWORD PTR [esi+68]
 	xor edx, eax
-	xor eax, ebp
+	xor eax, edi
 	and edx, eax
-	xor eax, ebp
+	xor eax, edi
 	xor edx, eax
 	add ebx, edx
 	ror eax, 23
 	mov DWORD PTR [esi+64], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
 	mov edx, eax
 	add edx, -1482130984
-	add edx, edi
+	add edx, ecx
 	ror edx, 25
 	xor eax, edx
 	add ebx, eax
-	mov eax, ecx
+	mov eax, DWORD PTR [esi+92]
+	and eax, ecx
 	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+48]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
 	add edx, eax
+	add edx, DWORD PTR [esi+76]
+	add edx, DWORD PTR [esi+48]
 	mov eax, edx
 	ror eax, 23
 	xor edx, eax
 	ror eax, 24
 	xor edx, eax
+	mov eax, ecx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror ecx, 13
+	mov DWORD PTR [esi+76], ecx
 	mov eax, DWORD PTR [esi+16]
 	xor eax, DWORD PTR [esi+44]
 	mov ecx, DWORD PTR [esi+4]
@@ -1349,237 +1382,242 @@ vg_sm3_compress:
 	xor eax, DWORD PTR [esi+4]
 	add eax, DWORD PTR [esi+68]
 	mov ecx, DWORD PTR [esi+64]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
+	xor ecx, edi
+	xor edi, ebx
+	and ecx, edi
+	xor edi, ebx
+	xor ecx, edi
 	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+68], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
+	ror edi, 23
+	mov DWORD PTR [esi+68], edi
+	mov edi, ebx
+	ror edi, 20
+	mov ecx, edi
 	add ecx, 1330705329
 	add ecx, edx
 	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+52]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
+	xor edi, ecx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, edx
+	xor edi, DWORD PTR [esi+72]
 	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+20]
-	xor ebp, DWORD PTR [esi+48]
-	mov edi, DWORD PTR [esi+8]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	add ecx, DWORD PTR [esi+80]
+	add ecx, DWORD PTR [esi+52]
+	mov edi, ecx
+	ror edi, 23
+	xor ecx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+32]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+60]
-	mov DWORD PTR [esi+20], ebp
-	mov ebp, DWORD PTR [esi+56]
-	xor ebp, DWORD PTR [esi+8]
-	add ebp, DWORD PTR [esi+64]
-	mov edi, DWORD PTR [esi+68]
-	xor edi, ebx
+	xor ecx, edi
+	mov edi, edx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror edx, 13
+	mov DWORD PTR [esi+80], edx
+	mov edi, DWORD PTR [esi+20]
+	xor edi, DWORD PTR [esi+48]
+	mov edx, DWORD PTR [esi+8]
+	ror edx, 17
+	xor edi, edx
+	mov edx, edi
+	ror edx, 17
+	xor edi, edx
+	ror edx, 24
+	xor edi, edx
+	mov edx, DWORD PTR [esi+32]
+	ror edx, 25
+	xor edi, edx
+	xor edi, DWORD PTR [esi+60]
+	mov DWORD PTR [esi+20], edi
+	mov edi, DWORD PTR [esi+56]
+	xor edi, DWORD PTR [esi+8]
+	add edi, DWORD PTR [esi+64]
+	mov edx, DWORD PTR [esi+68]
+	xor edx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and edx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor edx, ebx
+	add edi, edx
 	ror ebx, 23
 	mov DWORD PTR [esi+64], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, -1633556638
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+56]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
-	add edi, ebx
-	mov ebx, edi
-	ror ebx, 23
-	xor edi, ebx
-	ror ebx, 24
-	xor edi, ebx
-	mov ebx, DWORD PTR [esi+24]
-	xor ebx, DWORD PTR [esi+52]
-	mov edx, DWORD PTR [esi+12]
-	ror edx, 17
-	xor ebx, edx
 	mov edx, ebx
-	ror edx, 17
-	xor ebx, edx
-	ror edx, 24
-	xor ebx, edx
-	mov edx, DWORD PTR [esi+36]
+	add edx, -1633556638
+	add edx, ecx
 	ror edx, 25
 	xor ebx, edx
+	add edi, ebx
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, ecx
+	xor ebx, DWORD PTR [esi+76]
+	add edx, ebx
+	add edx, DWORD PTR [esi+72]
+	add edx, DWORD PTR [esi+56]
+	mov ebx, edx
+	ror ebx, 23
+	xor edx, ebx
+	ror ebx, 24
+	xor edx, ebx
+	mov ebx, ecx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror ecx, 13
+	mov DWORD PTR [esi+72], ecx
+	mov ebx, DWORD PTR [esi+24]
+	xor ebx, DWORD PTR [esi+52]
+	mov ecx, DWORD PTR [esi+12]
+	ror ecx, 17
+	xor ebx, ecx
+	mov ecx, ebx
+	ror ecx, 17
+	xor ebx, ecx
+	ror ecx, 24
+	xor ebx, ecx
+	mov ecx, DWORD PTR [esi+36]
+	ror ecx, 25
+	xor ebx, ecx
 	xor ebx, DWORD PTR [esi]
 	mov DWORD PTR [esi+24], ebx
 	mov ebx, DWORD PTR [esi+60]
 	xor ebx, DWORD PTR [esi+12]
 	add ebx, DWORD PTR [esi+68]
-	mov edx, DWORD PTR [esi+64]
-	xor edx, eax
-	xor eax, ebp
-	and edx, eax
-	xor eax, ebp
-	xor edx, eax
-	add ebx, edx
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, eax
+	xor eax, edi
+	and ecx, eax
+	xor eax, edi
+	xor ecx, eax
+	add ebx, ecx
 	ror eax, 23
 	mov DWORD PTR [esi+68], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
-	mov edx, eax
-	add edx, 1027854021
-	add edx, edi
-	ror edx, 25
-	xor eax, edx
-	add ebx, eax
-	mov eax, ecx
-	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+60]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
-	add edx, eax
-	mov eax, edx
-	ror eax, 23
-	xor edx, eax
-	ror eax, 24
-	xor edx, eax
-	mov eax, DWORD PTR [esi+28]
-	xor eax, DWORD PTR [esi+56]
-	mov ecx, DWORD PTR [esi+16]
-	ror ecx, 17
-	xor eax, ecx
 	mov ecx, eax
-	ror ecx, 17
-	xor eax, ecx
-	ror ecx, 24
-	xor eax, ecx
-	mov ecx, DWORD PTR [esi+40]
+	add ecx, 1027854021
+	add ecx, edx
 	ror ecx, 25
 	xor eax, ecx
+	add ebx, eax
+	mov eax, DWORD PTR [esi+92]
+	and eax, edx
+	xor eax, DWORD PTR [esi+80]
+	add ecx, eax
+	add ecx, DWORD PTR [esi+76]
+	add ecx, DWORD PTR [esi+60]
+	mov eax, ecx
+	ror eax, 23
+	xor ecx, eax
+	ror eax, 24
+	xor ecx, eax
+	mov eax, edx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror edx, 13
+	mov DWORD PTR [esi+76], edx
+	mov eax, DWORD PTR [esi+28]
+	xor eax, DWORD PTR [esi+56]
+	mov edx, DWORD PTR [esi+16]
+	ror edx, 17
+	xor eax, edx
+	mov edx, eax
+	ror edx, 17
+	xor eax, edx
+	ror edx, 24
+	xor eax, edx
+	mov edx, DWORD PTR [esi+40]
+	ror edx, 25
+	xor eax, edx
 	xor eax, DWORD PTR [esi+4]
 	mov DWORD PTR [esi+28], eax
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [esi+16]
 	add eax, DWORD PTR [esi+64]
-	mov ecx, DWORD PTR [esi+68]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
-	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+64], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
-	add ecx, 2055708042
-	add ecx, edx
-	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
-	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+32]
-	xor ebp, DWORD PTR [esi+60]
-	mov edi, DWORD PTR [esi+20]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	mov edx, DWORD PTR [esi+68]
+	xor edx, edi
+	xor edi, ebx
+	and edx, edi
+	xor edi, ebx
+	xor edx, edi
+	add eax, edx
+	ror edi, 23
+	mov DWORD PTR [esi+64], edi
+	mov edi, ebx
+	ror edi, 20
+	mov edx, edi
+	add edx, 2055708042
+	add edx, ecx
+	ror edx, 25
+	xor edi, edx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, ecx
+	xor edi, DWORD PTR [esi+72]
+	add edx, edi
+	add edx, DWORD PTR [esi+80]
+	add edx, DWORD PTR [esi]
+	mov edi, edx
+	ror edi, 23
+	xor edx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+44]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+8]
-	mov DWORD PTR [esi+32], ebp
-	mov ebp, DWORD PTR [esi+4]
-	xor ebp, DWORD PTR [esi+20]
-	add ebp, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+64]
-	xor edi, ebx
+	xor edx, edi
+	mov edi, ecx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror ecx, 13
+	mov DWORD PTR [esi+80], ecx
+	mov edi, DWORD PTR [esi+32]
+	xor edi, DWORD PTR [esi+60]
+	mov ecx, DWORD PTR [esi+20]
+	ror ecx, 17
+	xor edi, ecx
+	mov ecx, edi
+	ror ecx, 17
+	xor edi, ecx
+	ror ecx, 24
+	xor edi, ecx
+	mov ecx, DWORD PTR [esi+44]
+	ror ecx, 25
+	xor edi, ecx
+	xor edi, DWORD PTR [esi+8]
+	mov DWORD PTR [esi+32], edi
+	mov edi, DWORD PTR [esi+4]
+	xor edi, DWORD PTR [esi+20]
+	add edi, DWORD PTR [esi+68]
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and ecx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor ecx, ebx
+	add edi, ecx
 	ror ebx, 23
 	mov DWORD PTR [esi+68], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, -183551212
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+4]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
+	mov ecx, ebx
+	add ecx, -183551212
+	add ecx, edx
+	ror ecx, 25
+	xor ebx, ecx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, edx
+	xor ebx, DWORD PTR [esi+76]
+	add ecx, ebx
+	add ecx, DWORD PTR [esi+72]
+	add ecx, DWORD PTR [esi+4]
+	mov ebx, ecx
 	ror ebx, 23
-	xor edi, ebx
+	xor ecx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor ecx, ebx
+	mov ebx, edx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror edx, 13
+	mov DWORD PTR [esi+72], edx
 	mov ebx, DWORD PTR [esi+36]
 	xor ebx, DWORD PTR [esi]
 	mov edx, DWORD PTR [esi+24]
@@ -1600,36 +1638,37 @@ vg_sm3_compress:
 	add ebx, DWORD PTR [esi+64]
 	mov edx, DWORD PTR [esi+68]
 	xor edx, eax
-	xor eax, ebp
+	xor eax, edi
 	and edx, eax
-	xor eax, ebp
+	xor eax, edi
 	xor edx, eax
 	add ebx, edx
 	ror eax, 23
 	mov DWORD PTR [esi+64], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
 	mov edx, eax
 	add edx, -367102423
-	add edx, edi
+	add edx, ecx
 	ror edx, 25
 	xor eax, edx
 	add ebx, eax
-	mov eax, ecx
+	mov eax, DWORD PTR [esi+92]
+	and eax, ecx
 	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+8]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
 	add edx, eax
+	add edx, DWORD PTR [esi+76]
+	add edx, DWORD PTR [esi+8]
 	mov eax, edx
 	ror eax, 23
 	xor edx, eax
 	ror eax, 24
 	xor edx, eax
+	mov eax, ecx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror ecx, 13
+	mov DWORD PTR [esi+76], ecx
 	mov eax, DWORD PTR [esi+40]
 	xor eax, DWORD PTR [esi+4]
 	mov ecx, DWORD PTR [esi+28]
@@ -1649,237 +1688,242 @@ vg_sm3_compress:
 	xor eax, DWORD PTR [esi+28]
 	add eax, DWORD PTR [esi+68]
 	mov ecx, DWORD PTR [esi+64]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
+	xor ecx, edi
+	xor edi, ebx
+	and ecx, edi
+	xor edi, ebx
+	xor ecx, edi
 	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+68], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
+	ror edi, 23
+	mov DWORD PTR [esi+68], edi
+	mov edi, ebx
+	ror edi, 20
+	mov ecx, edi
 	add ecx, -734204845
 	add ecx, edx
 	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+12]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
+	xor edi, ecx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, edx
+	xor edi, DWORD PTR [esi+72]
 	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+44]
-	xor ebp, DWORD PTR [esi+8]
-	mov edi, DWORD PTR [esi+32]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	add ecx, DWORD PTR [esi+80]
+	add ecx, DWORD PTR [esi+12]
+	mov edi, ecx
+	ror edi, 23
+	xor ecx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+56]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+20]
-	mov DWORD PTR [esi+44], ebp
-	mov ebp, DWORD PTR [esi+16]
-	xor ebp, DWORD PTR [esi+32]
-	add ebp, DWORD PTR [esi+64]
-	mov edi, DWORD PTR [esi+68]
-	xor edi, ebx
+	xor ecx, edi
+	mov edi, edx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror edx, 13
+	mov DWORD PTR [esi+80], edx
+	mov edi, DWORD PTR [esi+44]
+	xor edi, DWORD PTR [esi+8]
+	mov edx, DWORD PTR [esi+32]
+	ror edx, 17
+	xor edi, edx
+	mov edx, edi
+	ror edx, 17
+	xor edi, edx
+	ror edx, 24
+	xor edi, edx
+	mov edx, DWORD PTR [esi+56]
+	ror edx, 25
+	xor edi, edx
+	xor edi, DWORD PTR [esi+20]
+	mov DWORD PTR [esi+44], edi
+	mov edi, DWORD PTR [esi+16]
+	xor edi, DWORD PTR [esi+32]
+	add edi, DWORD PTR [esi+64]
+	mov edx, DWORD PTR [esi+68]
+	xor edx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and edx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor edx, ebx
+	add edi, edx
 	ror ebx, 23
 	mov DWORD PTR [esi+64], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, -1468409689
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+16]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
-	add edi, ebx
-	mov ebx, edi
-	ror ebx, 23
-	xor edi, ebx
-	ror ebx, 24
-	xor edi, ebx
-	mov ebx, DWORD PTR [esi+48]
-	xor ebx, DWORD PTR [esi+12]
-	mov edx, DWORD PTR [esi+36]
-	ror edx, 17
-	xor ebx, edx
 	mov edx, ebx
-	ror edx, 17
-	xor ebx, edx
-	ror edx, 24
-	xor ebx, edx
-	mov edx, DWORD PTR [esi+60]
+	add edx, -1468409689
+	add edx, ecx
 	ror edx, 25
 	xor ebx, edx
+	add edi, ebx
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, ecx
+	xor ebx, DWORD PTR [esi+76]
+	add edx, ebx
+	add edx, DWORD PTR [esi+72]
+	add edx, DWORD PTR [esi+16]
+	mov ebx, edx
+	ror ebx, 23
+	xor edx, ebx
+	ror ebx, 24
+	xor edx, ebx
+	mov ebx, ecx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror ecx, 13
+	mov DWORD PTR [esi+72], ecx
+	mov ebx, DWORD PTR [esi+48]
+	xor ebx, DWORD PTR [esi+12]
+	mov ecx, DWORD PTR [esi+36]
+	ror ecx, 17
+	xor ebx, ecx
+	mov ecx, ebx
+	ror ecx, 17
+	xor ebx, ecx
+	ror ecx, 24
+	xor ebx, ecx
+	mov ecx, DWORD PTR [esi+60]
+	ror ecx, 25
+	xor ebx, ecx
 	xor ebx, DWORD PTR [esi+24]
 	mov DWORD PTR [esi+48], ebx
 	mov ebx, DWORD PTR [esi+20]
 	xor ebx, DWORD PTR [esi+36]
 	add ebx, DWORD PTR [esi+68]
-	mov edx, DWORD PTR [esi+64]
-	xor edx, eax
-	xor eax, ebp
-	and edx, eax
-	xor eax, ebp
-	xor edx, eax
-	add ebx, edx
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, eax
+	xor eax, edi
+	and ecx, eax
+	xor eax, edi
+	xor ecx, eax
+	add ebx, ecx
 	ror eax, 23
 	mov DWORD PTR [esi+68], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
-	mov edx, eax
-	add edx, 1358147919
-	add edx, edi
-	ror edx, 25
-	xor eax, edx
-	add ebx, eax
-	mov eax, ecx
-	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+20]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
-	add edx, eax
-	mov eax, edx
-	ror eax, 23
-	xor edx, eax
-	ror eax, 24
-	xor edx, eax
-	mov eax, DWORD PTR [esi+52]
-	xor eax, DWORD PTR [esi+16]
-	mov ecx, DWORD PTR [esi+40]
-	ror ecx, 17
-	xor eax, ecx
 	mov ecx, eax
-	ror ecx, 17
-	xor eax, ecx
-	ror ecx, 24
-	xor eax, ecx
-	mov ecx, DWORD PTR [esi]
+	add ecx, 1358147919
+	add ecx, edx
 	ror ecx, 25
 	xor eax, ecx
+	add ebx, eax
+	mov eax, DWORD PTR [esi+92]
+	and eax, edx
+	xor eax, DWORD PTR [esi+80]
+	add ecx, eax
+	add ecx, DWORD PTR [esi+76]
+	add ecx, DWORD PTR [esi+20]
+	mov eax, ecx
+	ror eax, 23
+	xor ecx, eax
+	ror eax, 24
+	xor ecx, eax
+	mov eax, edx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror edx, 13
+	mov DWORD PTR [esi+76], edx
+	mov eax, DWORD PTR [esi+52]
+	xor eax, DWORD PTR [esi+16]
+	mov edx, DWORD PTR [esi+40]
+	ror edx, 17
+	xor eax, edx
+	mov edx, eax
+	ror edx, 17
+	xor eax, edx
+	ror edx, 24
+	xor eax, edx
+	mov edx, DWORD PTR [esi]
+	ror edx, 25
+	xor eax, edx
 	xor eax, DWORD PTR [esi+28]
 	mov DWORD PTR [esi+52], eax
 	mov eax, DWORD PTR [esi+24]
 	xor eax, DWORD PTR [esi+40]
 	add eax, DWORD PTR [esi+64]
-	mov ecx, DWORD PTR [esi+68]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
-	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+64], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
-	add ecx, -1578671458
-	add ecx, edx
-	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+24]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
-	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+56]
-	xor ebp, DWORD PTR [esi+20]
-	mov edi, DWORD PTR [esi+44]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	mov edx, DWORD PTR [esi+68]
+	xor edx, edi
+	xor edi, ebx
+	and edx, edi
+	xor edi, ebx
+	xor edx, edi
+	add eax, edx
+	ror edi, 23
+	mov DWORD PTR [esi+64], edi
+	mov edi, ebx
+	ror edi, 20
+	mov edx, edi
+	add edx, -1578671458
+	add edx, ecx
+	ror edx, 25
+	xor edi, edx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, ecx
+	xor edi, DWORD PTR [esi+72]
+	add edx, edi
+	add edx, DWORD PTR [esi+80]
+	add edx, DWORD PTR [esi+24]
+	mov edi, edx
+	ror edi, 23
+	xor edx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+4]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+32]
-	mov DWORD PTR [esi+56], ebp
-	mov ebp, DWORD PTR [esi+28]
-	xor ebp, DWORD PTR [esi+44]
-	add ebp, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+64]
-	xor edi, ebx
+	xor edx, edi
+	mov edi, ecx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror ecx, 13
+	mov DWORD PTR [esi+80], ecx
+	mov edi, DWORD PTR [esi+56]
+	xor edi, DWORD PTR [esi+20]
+	mov ecx, DWORD PTR [esi+44]
+	ror ecx, 17
+	xor edi, ecx
+	mov ecx, edi
+	ror ecx, 17
+	xor edi, ecx
+	ror ecx, 24
+	xor edi, ecx
+	mov ecx, DWORD PTR [esi+4]
+	ror ecx, 25
+	xor edi, ecx
+	xor edi, DWORD PTR [esi+32]
+	mov DWORD PTR [esi+56], edi
+	mov edi, DWORD PTR [esi+28]
+	xor edi, DWORD PTR [esi+44]
+	add edi, DWORD PTR [esi+68]
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and ecx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor ecx, ebx
+	add edi, ecx
 	ror ebx, 23
 	mov DWORD PTR [esi+68], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, 1137624381
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+28]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
+	mov ecx, ebx
+	add ecx, 1137624381
+	add ecx, edx
+	ror ecx, 25
+	xor ebx, ecx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, edx
+	xor ebx, DWORD PTR [esi+76]
+	add ecx, ebx
+	add ecx, DWORD PTR [esi+72]
+	add ecx, DWORD PTR [esi+28]
+	mov ebx, ecx
 	ror ebx, 23
-	xor edi, ebx
+	xor ecx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor ecx, ebx
+	mov ebx, edx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror edx, 13
+	mov DWORD PTR [esi+72], edx
 	mov ebx, DWORD PTR [esi+60]
 	xor ebx, DWORD PTR [esi+24]
 	mov edx, DWORD PTR [esi+48]
@@ -1900,36 +1944,37 @@ vg_sm3_compress:
 	add ebx, DWORD PTR [esi+64]
 	mov edx, DWORD PTR [esi+68]
 	xor edx, eax
-	xor eax, ebp
+	xor eax, edi
 	and edx, eax
-	xor eax, ebp
+	xor eax, edi
 	xor edx, eax
 	add ebx, edx
 	ror eax, 23
 	mov DWORD PTR [esi+64], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
 	mov edx, eax
 	add edx, -2019718534
-	add edx, edi
+	add edx, ecx
 	ror edx, 25
 	xor eax, edx
 	add ebx, eax
-	mov eax, ecx
+	mov eax, DWORD PTR [esi+92]
+	and eax, ecx
 	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+32]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
 	add edx, eax
+	add edx, DWORD PTR [esi+76]
+	add edx, DWORD PTR [esi+32]
 	mov eax, edx
 	ror eax, 23
 	xor edx, eax
 	ror eax, 24
 	xor edx, eax
+	mov eax, ecx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror ecx, 13
+	mov DWORD PTR [esi+76], ecx
 	mov eax, DWORD PTR [esi]
 	xor eax, DWORD PTR [esi+28]
 	mov ecx, DWORD PTR [esi+52]
@@ -1949,237 +1994,242 @@ vg_sm3_compress:
 	xor eax, DWORD PTR [esi+52]
 	add eax, DWORD PTR [esi+68]
 	mov ecx, DWORD PTR [esi+64]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
+	xor ecx, edi
+	xor edi, ebx
+	and ecx, edi
+	xor edi, ebx
+	xor ecx, edi
 	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+68], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
+	ror edi, 23
+	mov DWORD PTR [esi+68], edi
+	mov edi, ebx
+	ror edi, 20
+	mov ecx, edi
 	add ecx, 255530229
 	add ecx, edx
 	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+36]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
+	xor edi, ecx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, edx
+	xor edi, DWORD PTR [esi+72]
 	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+4]
-	xor ebp, DWORD PTR [esi+32]
-	mov edi, DWORD PTR [esi+56]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	add ecx, DWORD PTR [esi+80]
+	add ecx, DWORD PTR [esi+36]
+	mov edi, ecx
+	ror edi, 23
+	xor ecx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+16]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+44]
-	mov DWORD PTR [esi+4], ebp
-	mov ebp, DWORD PTR [esi+40]
-	xor ebp, DWORD PTR [esi+56]
-	add ebp, DWORD PTR [esi+64]
-	mov edi, DWORD PTR [esi+68]
-	xor edi, ebx
+	xor ecx, edi
+	mov edi, edx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror edx, 13
+	mov DWORD PTR [esi+80], edx
+	mov edi, DWORD PTR [esi+4]
+	xor edi, DWORD PTR [esi+32]
+	mov edx, DWORD PTR [esi+56]
+	ror edx, 17
+	xor edi, edx
+	mov edx, edi
+	ror edx, 17
+	xor edi, edx
+	ror edx, 24
+	xor edi, edx
+	mov edx, DWORD PTR [esi+16]
+	ror edx, 25
+	xor edi, edx
+	xor edi, DWORD PTR [esi+44]
+	mov DWORD PTR [esi+4], edi
+	mov edi, DWORD PTR [esi+40]
+	xor edi, DWORD PTR [esi+56]
+	add edi, DWORD PTR [esi+64]
+	mov edx, DWORD PTR [esi+68]
+	xor edx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and edx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor edx, ebx
+	add edi, edx
 	ror ebx, 23
 	mov DWORD PTR [esi+64], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, 511060458
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+40]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
-	add edi, ebx
-	mov ebx, edi
-	ror ebx, 23
-	xor edi, ebx
-	ror ebx, 24
-	xor edi, ebx
-	mov ebx, DWORD PTR [esi+8]
-	xor ebx, DWORD PTR [esi+36]
-	mov edx, DWORD PTR [esi+60]
-	ror edx, 17
-	xor ebx, edx
 	mov edx, ebx
-	ror edx, 17
-	xor ebx, edx
-	ror edx, 24
-	xor ebx, edx
-	mov edx, DWORD PTR [esi+20]
+	add edx, 511060458
+	add edx, ecx
 	ror edx, 25
 	xor ebx, edx
+	add edi, ebx
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, ecx
+	xor ebx, DWORD PTR [esi+76]
+	add edx, ebx
+	add edx, DWORD PTR [esi+72]
+	add edx, DWORD PTR [esi+40]
+	mov ebx, edx
+	ror ebx, 23
+	xor edx, ebx
+	ror ebx, 24
+	xor edx, ebx
+	mov ebx, ecx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror ecx, 13
+	mov DWORD PTR [esi+72], ecx
+	mov ebx, DWORD PTR [esi+8]
+	xor ebx, DWORD PTR [esi+36]
+	mov ecx, DWORD PTR [esi+60]
+	ror ecx, 17
+	xor ebx, ecx
+	mov ecx, ebx
+	ror ecx, 17
+	xor ebx, ecx
+	ror ecx, 24
+	xor ebx, ecx
+	mov ecx, DWORD PTR [esi+20]
+	ror ecx, 25
+	xor ebx, ecx
 	xor ebx, DWORD PTR [esi+48]
 	mov DWORD PTR [esi+8], ebx
 	mov ebx, DWORD PTR [esi+44]
 	xor ebx, DWORD PTR [esi+60]
 	add ebx, DWORD PTR [esi+68]
-	mov edx, DWORD PTR [esi+64]
-	xor edx, eax
-	xor eax, ebp
-	and edx, eax
-	xor eax, ebp
-	xor edx, eax
-	add ebx, edx
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, eax
+	xor eax, edi
+	and ecx, eax
+	xor eax, edi
+	xor ecx, eax
+	add ebx, ecx
 	ror eax, 23
 	mov DWORD PTR [esi+68], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
-	mov edx, eax
-	add edx, 1022120916
-	add edx, edi
-	ror edx, 25
-	xor eax, edx
-	add ebx, eax
-	mov eax, ecx
-	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+44]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
-	add edx, eax
-	mov eax, edx
-	ror eax, 23
-	xor edx, eax
-	ror eax, 24
-	xor edx, eax
-	mov eax, DWORD PTR [esi+12]
-	xor eax, DWORD PTR [esi+40]
-	mov ecx, DWORD PTR [esi]
-	ror ecx, 17
-	xor eax, ecx
 	mov ecx, eax
-	ror ecx, 17
-	xor eax, ecx
-	ror ecx, 24
-	xor eax, ecx
-	mov ecx, DWORD PTR [esi+24]
+	add ecx, 1022120916
+	add ecx, edx
 	ror ecx, 25
 	xor eax, ecx
+	add ebx, eax
+	mov eax, DWORD PTR [esi+92]
+	and eax, edx
+	xor eax, DWORD PTR [esi+80]
+	add ecx, eax
+	add ecx, DWORD PTR [esi+76]
+	add ecx, DWORD PTR [esi+44]
+	mov eax, ecx
+	ror eax, 23
+	xor ecx, eax
+	ror eax, 24
+	xor ecx, eax
+	mov eax, edx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror edx, 13
+	mov DWORD PTR [esi+76], edx
+	mov eax, DWORD PTR [esi+12]
+	xor eax, DWORD PTR [esi+40]
+	mov edx, DWORD PTR [esi]
+	ror edx, 17
+	xor eax, edx
+	mov edx, eax
+	ror edx, 17
+	xor eax, edx
+	ror edx, 24
+	xor eax, edx
+	mov edx, DWORD PTR [esi+24]
+	ror edx, 25
+	xor eax, edx
 	xor eax, DWORD PTR [esi+52]
 	mov DWORD PTR [esi+12], eax
 	mov eax, DWORD PTR [esi+48]
 	xor eax, DWORD PTR [esi]
 	add eax, DWORD PTR [esi+64]
-	mov ecx, DWORD PTR [esi+68]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
-	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+64], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
-	add ecx, 2044241832
-	add ecx, edx
-	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+48]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
-	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+16]
-	xor ebp, DWORD PTR [esi+44]
-	mov edi, DWORD PTR [esi+4]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	mov edx, DWORD PTR [esi+68]
+	xor edx, edi
+	xor edi, ebx
+	and edx, edi
+	xor edi, ebx
+	xor edx, edi
+	add eax, edx
+	ror edi, 23
+	mov DWORD PTR [esi+64], edi
+	mov edi, ebx
+	ror edi, 20
+	mov edx, edi
+	add edx, 2044241832
+	add edx, ecx
+	ror edx, 25
+	xor edi, edx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, ecx
+	xor edi, DWORD PTR [esi+72]
+	add edx, edi
+	add edx, DWORD PTR [esi+80]
+	add edx, DWORD PTR [esi+48]
+	mov edi, edx
+	ror edi, 23
+	xor edx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+28]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+56]
-	mov DWORD PTR [esi+16], ebp
-	mov ebp, DWORD PTR [esi+52]
-	xor ebp, DWORD PTR [esi+4]
-	add ebp, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+64]
-	xor edi, ebx
+	xor edx, edi
+	mov edi, ecx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror ecx, 13
+	mov DWORD PTR [esi+80], ecx
+	mov edi, DWORD PTR [esi+16]
+	xor edi, DWORD PTR [esi+44]
+	mov ecx, DWORD PTR [esi+4]
+	ror ecx, 17
+	xor edi, ecx
+	mov ecx, edi
+	ror ecx, 17
+	xor edi, ecx
+	ror ecx, 24
+	xor edi, ecx
+	mov ecx, DWORD PTR [esi+28]
+	ror ecx, 25
+	xor edi, ecx
+	xor edi, DWORD PTR [esi+56]
+	mov DWORD PTR [esi+16], edi
+	mov edi, DWORD PTR [esi+52]
+	xor edi, DWORD PTR [esi+4]
+	add edi, DWORD PTR [esi+68]
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and ecx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor ecx, ebx
+	add edi, ecx
 	ror ebx, 23
 	mov DWORD PTR [esi+68], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, -206483632
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+52]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
+	mov ecx, ebx
+	add ecx, -206483632
+	add ecx, edx
+	ror ecx, 25
+	xor ebx, ecx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, edx
+	xor ebx, DWORD PTR [esi+76]
+	add ecx, ebx
+	add ecx, DWORD PTR [esi+72]
+	add ecx, DWORD PTR [esi+52]
+	mov ebx, ecx
 	ror ebx, 23
-	xor edi, ebx
+	xor ecx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor ecx, ebx
+	mov ebx, edx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror edx, 13
+	mov DWORD PTR [esi+72], edx
 	mov ebx, DWORD PTR [esi+20]
 	xor ebx, DWORD PTR [esi+48]
 	mov edx, DWORD PTR [esi+8]
@@ -2200,36 +2250,37 @@ vg_sm3_compress:
 	add ebx, DWORD PTR [esi+64]
 	mov edx, DWORD PTR [esi+68]
 	xor edx, eax
-	xor eax, ebp
+	xor eax, edi
 	and edx, eax
-	xor eax, ebp
+	xor eax, edi
 	xor edx, eax
 	add ebx, edx
 	ror eax, 23
 	mov DWORD PTR [esi+64], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
 	mov edx, eax
 	add edx, -412967263
-	add edx, edi
+	add edx, ecx
 	ror edx, 25
 	xor eax, edx
 	add ebx, eax
-	mov eax, ecx
+	mov eax, DWORD PTR [esi+92]
+	and eax, ecx
 	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+56]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
 	add edx, eax
+	add edx, DWORD PTR [esi+76]
+	add edx, DWORD PTR [esi+56]
 	mov eax, edx
 	ror eax, 23
 	xor edx, eax
 	ror eax, 24
 	xor edx, eax
+	mov eax, ecx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror ecx, 13
+	mov DWORD PTR [esi+76], ecx
 	mov eax, DWORD PTR [esi+24]
 	xor eax, DWORD PTR [esi+52]
 	mov ecx, DWORD PTR [esi+12]
@@ -2249,237 +2300,242 @@ vg_sm3_compress:
 	xor eax, DWORD PTR [esi+12]
 	add eax, DWORD PTR [esi+68]
 	mov ecx, DWORD PTR [esi+64]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
+	xor ecx, edi
+	xor edi, ebx
+	and ecx, edi
+	xor edi, ebx
+	xor ecx, edi
 	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+68], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
+	ror edi, 23
+	mov DWORD PTR [esi+68], edi
+	mov edi, ebx
+	ror edi, 20
+	mov ecx, edi
 	add ecx, -825934525
 	add ecx, edx
 	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+60]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
+	xor edi, ecx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, edx
+	xor edi, DWORD PTR [esi+72]
 	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+28]
-	xor ebp, DWORD PTR [esi+56]
-	mov edi, DWORD PTR [esi+16]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	add ecx, DWORD PTR [esi+80]
+	add ecx, DWORD PTR [esi+60]
+	mov edi, ecx
+	ror edi, 23
+	xor ecx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+40]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+4]
-	mov DWORD PTR [esi+28], ebp
-	mov ebp, DWORD PTR [esi]
-	xor ebp, DWORD PTR [esi+16]
-	add ebp, DWORD PTR [esi+64]
-	mov edi, DWORD PTR [esi+68]
-	xor edi, ebx
+	xor ecx, edi
+	mov edi, edx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror edx, 13
+	mov DWORD PTR [esi+80], edx
+	mov edi, DWORD PTR [esi+28]
+	xor edi, DWORD PTR [esi+56]
+	mov edx, DWORD PTR [esi+16]
+	ror edx, 17
+	xor edi, edx
+	mov edx, edi
+	ror edx, 17
+	xor edi, edx
+	ror edx, 24
+	xor edi, edx
+	mov edx, DWORD PTR [esi+40]
+	ror edx, 25
+	xor edi, edx
+	xor edi, DWORD PTR [esi+4]
+	mov DWORD PTR [esi+28], edi
+	mov edi, DWORD PTR [esi]
+	xor edi, DWORD PTR [esi+16]
+	add edi, DWORD PTR [esi+64]
+	mov edx, DWORD PTR [esi+68]
+	xor edx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and edx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor edx, ebx
+	add edi, edx
 	ror ebx, 23
 	mov DWORD PTR [esi+64], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, -1651869049
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
-	add edi, ebx
-	mov ebx, edi
-	ror ebx, 23
-	xor edi, ebx
-	ror ebx, 24
-	xor edi, ebx
-	mov ebx, DWORD PTR [esi+32]
-	xor ebx, DWORD PTR [esi+60]
-	mov edx, DWORD PTR [esi+20]
-	ror edx, 17
-	xor ebx, edx
 	mov edx, ebx
-	ror edx, 17
-	xor ebx, edx
-	ror edx, 24
-	xor ebx, edx
-	mov edx, DWORD PTR [esi+44]
+	add edx, -1651869049
+	add edx, ecx
 	ror edx, 25
 	xor ebx, edx
+	add edi, ebx
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, ecx
+	xor ebx, DWORD PTR [esi+76]
+	add edx, ebx
+	add edx, DWORD PTR [esi+72]
+	add edx, DWORD PTR [esi]
+	mov ebx, edx
+	ror ebx, 23
+	xor edx, ebx
+	ror ebx, 24
+	xor edx, ebx
+	mov ebx, ecx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror ecx, 13
+	mov DWORD PTR [esi+72], ecx
+	mov ebx, DWORD PTR [esi+32]
+	xor ebx, DWORD PTR [esi+60]
+	mov ecx, DWORD PTR [esi+20]
+	ror ecx, 17
+	xor ebx, ecx
+	mov ecx, ebx
+	ror ecx, 17
+	xor ebx, ecx
+	ror ecx, 24
+	xor ebx, ecx
+	mov ecx, DWORD PTR [esi+44]
+	ror ecx, 25
+	xor ebx, ecx
 	xor ebx, DWORD PTR [esi+8]
 	mov DWORD PTR [esi+32], ebx
 	mov ebx, DWORD PTR [esi+4]
 	xor ebx, DWORD PTR [esi+20]
 	add ebx, DWORD PTR [esi+68]
-	mov edx, DWORD PTR [esi+64]
-	xor edx, eax
-	xor eax, ebp
-	and edx, eax
-	xor eax, ebp
-	xor edx, eax
-	add ebx, edx
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, eax
+	xor eax, edi
+	and ecx, eax
+	xor eax, edi
+	xor ecx, eax
+	add ebx, ecx
 	ror eax, 23
 	mov DWORD PTR [esi+68], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
-	mov edx, eax
-	add edx, 991229199
-	add edx, edi
-	ror edx, 25
-	xor eax, edx
-	add ebx, eax
-	mov eax, ecx
-	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+4]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
-	add edx, eax
-	mov eax, edx
-	ror eax, 23
-	xor edx, eax
-	ror eax, 24
-	xor edx, eax
-	mov eax, DWORD PTR [esi+36]
-	xor eax, DWORD PTR [esi]
-	mov ecx, DWORD PTR [esi+24]
-	ror ecx, 17
-	xor eax, ecx
 	mov ecx, eax
-	ror ecx, 17
-	xor eax, ecx
-	ror ecx, 24
-	xor eax, ecx
-	mov ecx, DWORD PTR [esi+48]
+	add ecx, 991229199
+	add ecx, edx
 	ror ecx, 25
 	xor eax, ecx
+	add ebx, eax
+	mov eax, DWORD PTR [esi+92]
+	and eax, edx
+	xor eax, DWORD PTR [esi+80]
+	add ecx, eax
+	add ecx, DWORD PTR [esi+76]
+	add ecx, DWORD PTR [esi+4]
+	mov eax, ecx
+	ror eax, 23
+	xor ecx, eax
+	ror eax, 24
+	xor ecx, eax
+	mov eax, edx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror edx, 13
+	mov DWORD PTR [esi+76], edx
+	mov eax, DWORD PTR [esi+36]
+	xor eax, DWORD PTR [esi]
+	mov edx, DWORD PTR [esi+24]
+	ror edx, 17
+	xor eax, edx
+	mov edx, eax
+	ror edx, 17
+	xor eax, edx
+	ror edx, 24
+	xor eax, edx
+	mov edx, DWORD PTR [esi+48]
+	ror edx, 25
+	xor eax, edx
 	xor eax, DWORD PTR [esi+12]
 	mov DWORD PTR [esi+36], eax
 	mov eax, DWORD PTR [esi+8]
 	xor eax, DWORD PTR [esi+24]
 	add eax, DWORD PTR [esi+64]
-	mov ecx, DWORD PTR [esi+68]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
-	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+64], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
-	add ecx, 1982458398
-	add ecx, edx
-	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+8]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
-	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+40]
-	xor ebp, DWORD PTR [esi+4]
-	mov edi, DWORD PTR [esi+28]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	mov edx, DWORD PTR [esi+68]
+	xor edx, edi
+	xor edi, ebx
+	and edx, edi
+	xor edi, ebx
+	xor edx, edi
+	add eax, edx
+	ror edi, 23
+	mov DWORD PTR [esi+64], edi
+	mov edi, ebx
+	ror edi, 20
+	mov edx, edi
+	add edx, 1982458398
+	add edx, ecx
+	ror edx, 25
+	xor edi, edx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, ecx
+	xor edi, DWORD PTR [esi+72]
+	add edx, edi
+	add edx, DWORD PTR [esi+80]
+	add edx, DWORD PTR [esi+8]
+	mov edi, edx
+	ror edi, 23
+	xor edx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+52]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+16]
-	mov DWORD PTR [esi+40], ebp
-	mov ebp, DWORD PTR [esi+12]
-	xor ebp, DWORD PTR [esi+28]
-	add ebp, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+64]
-	xor edi, ebx
+	xor edx, edi
+	mov edi, ecx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror ecx, 13
+	mov DWORD PTR [esi+80], ecx
+	mov edi, DWORD PTR [esi+40]
+	xor edi, DWORD PTR [esi+4]
+	mov ecx, DWORD PTR [esi+28]
+	ror ecx, 17
+	xor edi, ecx
+	mov ecx, edi
+	ror ecx, 17
+	xor edi, ecx
+	ror ecx, 24
+	xor edi, ecx
+	mov ecx, DWORD PTR [esi+52]
+	ror ecx, 25
+	xor edi, ecx
+	xor edi, DWORD PTR [esi+16]
+	mov DWORD PTR [esi+40], edi
+	mov edi, DWORD PTR [esi+12]
+	xor edi, DWORD PTR [esi+28]
+	add edi, DWORD PTR [esi+68]
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and ecx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor ecx, ebx
+	add edi, ecx
 	ror ebx, 23
 	mov DWORD PTR [esi+68], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, -330050500
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+12]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
+	mov ecx, ebx
+	add ecx, -330050500
+	add ecx, edx
+	ror ecx, 25
+	xor ebx, ecx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, edx
+	xor ebx, DWORD PTR [esi+76]
+	add ecx, ebx
+	add ecx, DWORD PTR [esi+72]
+	add ecx, DWORD PTR [esi+12]
+	mov ebx, ecx
 	ror ebx, 23
-	xor edi, ebx
+	xor ecx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor ecx, ebx
+	mov ebx, edx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror edx, 13
+	mov DWORD PTR [esi+72], edx
 	mov ebx, DWORD PTR [esi+44]
 	xor ebx, DWORD PTR [esi+8]
 	mov edx, DWORD PTR [esi+32]
@@ -2500,36 +2556,37 @@ vg_sm3_compress:
 	add ebx, DWORD PTR [esi+64]
 	mov edx, DWORD PTR [esi+68]
 	xor edx, eax
-	xor eax, ebp
+	xor eax, edi
 	and edx, eax
-	xor eax, ebp
+	xor eax, edi
 	xor edx, eax
 	add ebx, edx
 	ror eax, 23
 	mov DWORD PTR [esi+64], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
 	mov edx, eax
 	add edx, -660100999
-	add edx, edi
+	add edx, ecx
 	ror edx, 25
 	xor eax, edx
 	add ebx, eax
-	mov eax, ecx
+	mov eax, DWORD PTR [esi+92]
+	and eax, ecx
 	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+16]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
 	add edx, eax
+	add edx, DWORD PTR [esi+76]
+	add edx, DWORD PTR [esi+16]
 	mov eax, edx
 	ror eax, 23
 	xor edx, eax
 	ror eax, 24
 	xor edx, eax
+	mov eax, ecx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror ecx, 13
+	mov DWORD PTR [esi+76], ecx
 	mov eax, DWORD PTR [esi+48]
 	xor eax, DWORD PTR [esi+12]
 	mov ecx, DWORD PTR [esi+36]
@@ -2549,237 +2606,242 @@ vg_sm3_compress:
 	xor eax, DWORD PTR [esi+36]
 	add eax, DWORD PTR [esi+68]
 	mov ecx, DWORD PTR [esi+64]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
+	xor ecx, edi
+	xor edi, ebx
+	and ecx, edi
+	xor edi, ebx
+	xor ecx, edi
 	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+68], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
+	ror edi, 23
+	mov DWORD PTR [esi+68], edi
+	mov edi, ebx
+	ror edi, 20
+	mov ecx, edi
 	add ecx, -1320201997
 	add ecx, edx
 	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+20]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
+	xor edi, ecx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, edx
+	xor edi, DWORD PTR [esi+72]
 	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+52]
-	xor ebp, DWORD PTR [esi+16]
-	mov edi, DWORD PTR [esi+40]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	add ecx, DWORD PTR [esi+80]
+	add ecx, DWORD PTR [esi+20]
+	mov edi, ecx
+	ror edi, 23
+	xor ecx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+28]
-	mov DWORD PTR [esi+52], ebp
-	mov ebp, DWORD PTR [esi+24]
-	xor ebp, DWORD PTR [esi+40]
-	add ebp, DWORD PTR [esi+64]
-	mov edi, DWORD PTR [esi+68]
-	xor edi, ebx
+	xor ecx, edi
+	mov edi, edx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror edx, 13
+	mov DWORD PTR [esi+80], edx
+	mov edi, DWORD PTR [esi+52]
+	xor edi, DWORD PTR [esi+16]
+	mov edx, DWORD PTR [esi+40]
+	ror edx, 17
+	xor edi, edx
+	mov edx, edi
+	ror edx, 17
+	xor edi, edx
+	ror edx, 24
+	xor edi, edx
+	mov edx, DWORD PTR [esi]
+	ror edx, 25
+	xor edi, edx
+	xor edi, DWORD PTR [esi+28]
+	mov DWORD PTR [esi+52], edi
+	mov edi, DWORD PTR [esi+24]
+	xor edi, DWORD PTR [esi+40]
+	add edi, DWORD PTR [esi+64]
+	mov edx, DWORD PTR [esi+68]
+	xor edx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and edx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor edx, ebx
+	add edi, edx
 	ror ebx, 23
 	mov DWORD PTR [esi+64], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, 1654563303
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+24]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
-	add edi, ebx
-	mov ebx, edi
-	ror ebx, 23
-	xor edi, ebx
-	ror ebx, 24
-	xor edi, ebx
-	mov ebx, DWORD PTR [esi+56]
-	xor ebx, DWORD PTR [esi+20]
-	mov edx, DWORD PTR [esi+44]
-	ror edx, 17
-	xor ebx, edx
 	mov edx, ebx
-	ror edx, 17
-	xor ebx, edx
-	ror edx, 24
-	xor ebx, edx
-	mov edx, DWORD PTR [esi+4]
+	add edx, 1654563303
+	add edx, ecx
 	ror edx, 25
 	xor ebx, edx
+	add edi, ebx
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, ecx
+	xor ebx, DWORD PTR [esi+76]
+	add edx, ebx
+	add edx, DWORD PTR [esi+72]
+	add edx, DWORD PTR [esi+24]
+	mov ebx, edx
+	ror ebx, 23
+	xor edx, ebx
+	ror ebx, 24
+	xor edx, ebx
+	mov ebx, ecx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror ecx, 13
+	mov DWORD PTR [esi+72], ecx
+	mov ebx, DWORD PTR [esi+56]
+	xor ebx, DWORD PTR [esi+20]
+	mov ecx, DWORD PTR [esi+44]
+	ror ecx, 17
+	xor ebx, ecx
+	mov ecx, ebx
+	ror ecx, 17
+	xor ebx, ecx
+	ror ecx, 24
+	xor ebx, ecx
+	mov ecx, DWORD PTR [esi+4]
+	ror ecx, 25
+	xor ebx, ecx
 	xor ebx, DWORD PTR [esi+32]
 	mov DWORD PTR [esi+56], ebx
 	mov ebx, DWORD PTR [esi+28]
 	xor ebx, DWORD PTR [esi+44]
 	add ebx, DWORD PTR [esi+68]
-	mov edx, DWORD PTR [esi+64]
-	xor edx, eax
-	xor eax, ebp
-	and edx, eax
-	xor eax, ebp
-	xor edx, eax
-	add ebx, edx
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, eax
+	xor eax, edi
+	and ecx, eax
+	xor eax, edi
+	xor ecx, eax
+	add ebx, ecx
 	ror eax, 23
 	mov DWORD PTR [esi+68], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
-	mov edx, eax
-	add edx, -985840690
-	add edx, edi
-	ror edx, 25
-	xor eax, edx
-	add ebx, eax
-	mov eax, ecx
-	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+28]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
-	add edx, eax
-	mov eax, edx
-	ror eax, 23
-	xor edx, eax
-	ror eax, 24
-	xor edx, eax
-	mov eax, DWORD PTR [esi+60]
-	xor eax, DWORD PTR [esi+24]
-	mov ecx, DWORD PTR [esi+48]
-	ror ecx, 17
-	xor eax, ecx
 	mov ecx, eax
-	ror ecx, 17
-	xor eax, ecx
-	ror ecx, 24
-	xor eax, ecx
-	mov ecx, DWORD PTR [esi+8]
+	add ecx, -985840690
+	add ecx, edx
 	ror ecx, 25
 	xor eax, ecx
+	add ebx, eax
+	mov eax, DWORD PTR [esi+92]
+	and eax, edx
+	xor eax, DWORD PTR [esi+80]
+	add ecx, eax
+	add ecx, DWORD PTR [esi+76]
+	add ecx, DWORD PTR [esi+28]
+	mov eax, ecx
+	ror eax, 23
+	xor ecx, eax
+	ror eax, 24
+	xor ecx, eax
+	mov eax, edx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror edx, 13
+	mov DWORD PTR [esi+76], edx
+	mov eax, DWORD PTR [esi+60]
+	xor eax, DWORD PTR [esi+24]
+	mov edx, DWORD PTR [esi+48]
+	ror edx, 17
+	xor eax, edx
+	mov edx, eax
+	ror edx, 17
+	xor eax, edx
+	ror edx, 24
+	xor eax, edx
+	mov edx, DWORD PTR [esi+8]
+	ror edx, 25
+	xor eax, edx
 	xor eax, DWORD PTR [esi+36]
 	mov DWORD PTR [esi+60], eax
 	mov eax, DWORD PTR [esi+32]
 	xor eax, DWORD PTR [esi+48]
 	add eax, DWORD PTR [esi+64]
-	mov ecx, DWORD PTR [esi+68]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
-	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+64], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
-	add ecx, -1971681379
-	add ecx, edx
-	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+32]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
-	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi]
-	xor ebp, DWORD PTR [esi+28]
-	mov edi, DWORD PTR [esi+52]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	mov edx, DWORD PTR [esi+68]
+	xor edx, edi
+	xor edi, ebx
+	and edx, edi
+	xor edi, ebx
+	xor edx, edi
+	add eax, edx
+	ror edi, 23
+	mov DWORD PTR [esi+64], edi
+	mov edi, ebx
+	ror edi, 20
+	mov edx, edi
+	add edx, -1971681379
+	add edx, ecx
+	ror edx, 25
+	xor edi, edx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, ecx
+	xor edi, DWORD PTR [esi+72]
+	add edx, edi
+	add edx, DWORD PTR [esi+80]
+	add edx, DWORD PTR [esi+32]
+	mov edi, edx
+	ror edi, 23
+	xor edx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+12]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+40]
-	mov DWORD PTR [esi], ebp
-	mov ebp, DWORD PTR [esi+36]
-	xor ebp, DWORD PTR [esi+52]
-	add ebp, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+64]
-	xor edi, ebx
+	xor edx, edi
+	mov edi, ecx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror ecx, 13
+	mov DWORD PTR [esi+80], ecx
+	mov edi, DWORD PTR [esi]
+	xor edi, DWORD PTR [esi+28]
+	mov ecx, DWORD PTR [esi+52]
+	ror ecx, 17
+	xor edi, ecx
+	mov ecx, edi
+	ror ecx, 17
+	xor edi, ecx
+	ror ecx, 24
+	xor edi, ecx
+	mov ecx, DWORD PTR [esi+12]
+	ror ecx, 25
+	xor edi, ecx
+	xor edi, DWORD PTR [esi+40]
+	mov DWORD PTR [esi], edi
+	mov edi, DWORD PTR [esi+36]
+	xor edi, DWORD PTR [esi+52]
+	add edi, DWORD PTR [esi+68]
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and ecx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor ecx, ebx
+	add edi, ecx
 	ror ebx, 23
 	mov DWORD PTR [esi+68], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, 351604539
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+36]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
+	mov ecx, ebx
+	add ecx, 351604539
+	add ecx, edx
+	ror ecx, 25
+	xor ebx, ecx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, edx
+	xor ebx, DWORD PTR [esi+76]
+	add ecx, ebx
+	add ecx, DWORD PTR [esi+72]
+	add ecx, DWORD PTR [esi+36]
+	mov ebx, ecx
 	ror ebx, 23
-	xor edi, ebx
+	xor ecx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor ecx, ebx
+	mov ebx, edx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror edx, 13
+	mov DWORD PTR [esi+72], edx
 	mov ebx, DWORD PTR [esi+4]
 	xor ebx, DWORD PTR [esi+32]
 	mov edx, DWORD PTR [esi+56]
@@ -2800,36 +2862,37 @@ vg_sm3_compress:
 	add ebx, DWORD PTR [esi+64]
 	mov edx, DWORD PTR [esi+68]
 	xor edx, eax
-	xor eax, ebp
+	xor eax, edi
 	and edx, eax
-	xor eax, ebp
+	xor eax, edi
 	xor edx, eax
 	add ebx, edx
 	ror eax, 23
 	mov DWORD PTR [esi+64], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
 	mov edx, eax
 	add edx, 703209078
-	add edx, edi
+	add edx, ecx
 	ror edx, 25
 	xor eax, edx
 	add ebx, eax
-	mov eax, ecx
+	mov eax, DWORD PTR [esi+92]
+	and eax, ecx
 	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
-	add ecx, DWORD PTR [esi+40]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
 	add edx, eax
+	add edx, DWORD PTR [esi+76]
+	add edx, DWORD PTR [esi+40]
 	mov eax, edx
 	ror eax, 23
 	xor edx, eax
 	ror eax, 24
 	xor edx, eax
+	mov eax, ecx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror ecx, 13
+	mov DWORD PTR [esi+76], ecx
 	mov eax, DWORD PTR [esi+8]
 	xor eax, DWORD PTR [esi+36]
 	mov ecx, DWORD PTR [esi+60]
@@ -2849,195 +2912,200 @@ vg_sm3_compress:
 	xor eax, DWORD PTR [esi+60]
 	add eax, DWORD PTR [esi+68]
 	mov ecx, DWORD PTR [esi+64]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
+	xor ecx, edi
+	xor edi, ebx
+	and ecx, edi
+	xor edi, ebx
+	xor ecx, edi
 	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+68], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
+	ror edi, 23
+	mov DWORD PTR [esi+68], edi
+	mov edi, ebx
+	ror edi, 20
+	mov ecx, edi
 	add ecx, 1406418156
 	add ecx, edx
 	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+44]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
+	xor edi, ecx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, edx
+	xor edi, DWORD PTR [esi+72]
 	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+12]
-	xor ebp, DWORD PTR [esi+40]
-	mov edi, DWORD PTR [esi]
-	ror edi, 17
-	xor ebp, edi
-	mov edi, ebp
-	ror edi, 17
-	xor ebp, edi
+	add ecx, DWORD PTR [esi+80]
+	add ecx, DWORD PTR [esi+44]
+	mov edi, ecx
+	ror edi, 23
+	xor ecx, edi
 	ror edi, 24
-	xor ebp, edi
-	mov edi, DWORD PTR [esi+24]
-	ror edi, 25
-	xor ebp, edi
-	xor ebp, DWORD PTR [esi+52]
-	mov DWORD PTR [esi+12], ebp
-	mov ebp, DWORD PTR [esi+48]
-	xor ebp, DWORD PTR [esi]
-	add ebp, DWORD PTR [esi+64]
-	mov edi, DWORD PTR [esi+68]
-	xor edi, ebx
+	xor ecx, edi
+	mov edi, edx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror edx, 13
+	mov DWORD PTR [esi+80], edx
+	mov edi, DWORD PTR [esi+12]
+	xor edi, DWORD PTR [esi+40]
+	mov edx, DWORD PTR [esi]
+	ror edx, 17
+	xor edi, edx
+	mov edx, edi
+	ror edx, 17
+	xor edi, edx
+	ror edx, 24
+	xor edi, edx
+	mov edx, DWORD PTR [esi+24]
+	ror edx, 25
+	xor edi, edx
+	xor edi, DWORD PTR [esi+52]
+	mov DWORD PTR [esi+12], edi
+	mov edi, DWORD PTR [esi+48]
+	xor edi, DWORD PTR [esi]
+	add edi, DWORD PTR [esi+64]
+	mov edx, DWORD PTR [esi+68]
+	xor edx, ebx
 	xor ebx, eax
-	and edi, ebx
+	and edx, ebx
 	xor ebx, eax
-	xor edi, ebx
-	add ebp, edi
+	xor edx, ebx
+	add edi, edx
 	ror ebx, 23
 	mov DWORD PTR [esi+64], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, -1482130984
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+48]
+	mov edx, ebx
+	add edx, -1482130984
+	add edx, ecx
+	ror edx, 25
+	xor ebx, edx
+	add edi, ebx
+	mov ebx, DWORD PTR [esi+92]
 	and ebx, ecx
 	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
-	add edi, ebx
-	mov ebx, edi
+	add edx, ebx
+	add edx, DWORD PTR [esi+72]
+	add edx, DWORD PTR [esi+48]
+	mov ebx, edx
 	ror ebx, 23
-	xor edi, ebx
+	xor edx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor edx, ebx
+	mov ebx, ecx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror ecx, 13
+	mov DWORD PTR [esi+72], ecx
 	mov ebx, DWORD PTR [esi+52]
 	xor ebx, DWORD PTR [esi+4]
 	add ebx, DWORD PTR [esi+68]
-	mov edx, DWORD PTR [esi+64]
-	xor edx, eax
-	xor eax, ebp
-	and edx, eax
-	xor eax, ebp
-	xor edx, eax
-	add ebx, edx
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, eax
+	xor eax, edi
+	and ecx, eax
+	xor eax, edi
+	xor ecx, eax
+	add ebx, ecx
 	ror eax, 23
 	mov DWORD PTR [esi+68], eax
-	mov eax, ebp
+	mov eax, edi
 	ror eax, 20
-	mov edx, eax
-	add edx, 1330705329
-	add edx, edi
-	ror edx, 25
-	xor eax, edx
+	mov ecx, eax
+	add ecx, 1330705329
+	add ecx, edx
+	ror ecx, 25
+	xor eax, ecx
 	add ebx, eax
-	mov eax, ecx
+	mov eax, DWORD PTR [esi+92]
+	and eax, edx
 	xor eax, DWORD PTR [esi+80]
-	ror ecx, 13
-	mov DWORD PTR [esi+72], ecx
-	mov ecx, DWORD PTR [esi+76]
+	add ecx, eax
+	add ecx, DWORD PTR [esi+76]
 	add ecx, DWORD PTR [esi+52]
-	and eax, edi
-	xor eax, DWORD PTR [esi+80]
-	add edx, ecx
-	add edx, eax
-	mov eax, edx
+	mov eax, ecx
 	ror eax, 23
-	xor edx, eax
+	xor ecx, eax
 	ror eax, 24
-	xor edx, eax
+	xor ecx, eax
+	mov eax, edx
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [esi+92], eax
+	ror edx, 13
+	mov DWORD PTR [esi+76], edx
 	mov eax, DWORD PTR [esi+56]
 	xor eax, DWORD PTR [esi+8]
 	add eax, DWORD PTR [esi+64]
-	mov ecx, DWORD PTR [esi+68]
-	xor ecx, ebp
-	xor ebp, ebx
-	and ecx, ebp
-	xor ebp, ebx
-	xor ecx, ebp
-	add eax, ecx
-	ror ebp, 23
-	mov DWORD PTR [esi+64], ebp
-	mov ebp, ebx
-	ror ebp, 20
-	mov ecx, ebp
-	add ecx, -1633556638
-	add ecx, edx
-	ror ecx, 25
-	xor ebp, ecx
-	add eax, ebp
-	mov ebp, edi
-	xor ebp, DWORD PTR [esi+72]
-	ror edi, 13
-	mov DWORD PTR [esi+76], edi
-	mov edi, DWORD PTR [esi+80]
-	add edi, DWORD PTR [esi+56]
-	and ebp, edx
-	xor ebp, DWORD PTR [esi+72]
-	add ecx, edi
-	add ecx, ebp
-	mov ebp, ecx
-	ror ebp, 23
-	xor ecx, ebp
-	ror ebp, 24
-	xor ecx, ebp
-	mov ebp, DWORD PTR [esi+60]
-	xor ebp, DWORD PTR [esi+12]
-	add ebp, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+64]
+	mov edx, DWORD PTR [esi+68]
+	xor edx, edi
 	xor edi, ebx
-	xor ebx, eax
-	and edi, ebx
-	xor ebx, eax
+	and edx, edi
 	xor edi, ebx
-	add ebp, edi
+	xor edx, edi
+	add eax, edx
+	ror edi, 23
+	mov DWORD PTR [esi+64], edi
+	mov edi, ebx
+	ror edi, 20
+	mov edx, edi
+	add edx, -1633556638
+	add edx, ecx
+	ror edx, 25
+	xor edi, edx
+	add eax, edi
+	mov edi, DWORD PTR [esi+92]
+	and edi, ecx
+	xor edi, DWORD PTR [esi+72]
+	add edx, edi
+	add edx, DWORD PTR [esi+80]
+	add edx, DWORD PTR [esi+56]
+	mov edi, edx
+	ror edi, 23
+	xor edx, edi
+	ror edi, 24
+	xor edx, edi
+	mov edi, ecx
+	xor edi, DWORD PTR [esi+76]
+	mov DWORD PTR [esi+92], edi
+	ror ecx, 13
+	mov DWORD PTR [esi+80], ecx
+	mov edi, DWORD PTR [esi+60]
+	xor edi, DWORD PTR [esi+12]
+	add edi, DWORD PTR [esi+68]
+	mov ecx, DWORD PTR [esi+64]
+	xor ecx, ebx
+	xor ebx, eax
+	and ecx, ebx
+	xor ebx, eax
+	xor ecx, ebx
+	add edi, ecx
 	ror ebx, 23
 	mov DWORD PTR [esi+68], ebx
 	mov ebx, eax
 	ror ebx, 20
-	mov edi, ebx
-	add edi, 1027854021
-	add edi, ecx
-	ror edi, 25
-	xor ebx, edi
-	add ebp, ebx
-	mov ebx, edx
-	xor ebx, DWORD PTR [esi+76]
-	ror edx, 13
-	mov DWORD PTR [esi+80], edx
-	mov edx, DWORD PTR [esi+72]
-	add edx, DWORD PTR [esi+60]
-	and ebx, ecx
-	xor ebx, DWORD PTR [esi+76]
-	add edi, edx
+	mov ecx, ebx
+	add ecx, 1027854021
+	add ecx, edx
+	ror ecx, 25
+	xor ebx, ecx
 	add edi, ebx
-	mov ebx, edi
+	mov ebx, DWORD PTR [esi+92]
+	and ebx, edx
+	xor ebx, DWORD PTR [esi+76]
+	add ecx, ebx
+	add ecx, DWORD PTR [esi+72]
+	add ecx, DWORD PTR [esi+60]
+	mov ebx, ecx
 	ror ebx, 23
-	xor edi, ebx
+	xor ecx, ebx
 	ror ebx, 24
-	xor edi, ebx
+	xor ecx, ebx
+	mov ebx, edx
+	xor ebx, DWORD PTR [esi+80]
+	mov DWORD PTR [esi+92], ebx
+	ror edx, 13
+	mov DWORD PTR [esi+72], edx
 	mov ebx, DWORD PTR [esp+4]
-	xor ebp, DWORD PTR [ebx]
-	mov DWORD PTR [ebx], ebp
+	xor edi, DWORD PTR [ebx]
+	mov DWORD PTR [ebx], edi
 	xor eax, DWORD PTR [ebx+4]
 	mov DWORD PTR [ebx+4], eax
 	mov edx, DWORD PTR [esi+68]
@@ -3046,10 +3114,12 @@ vg_sm3_compress:
 	mov edx, DWORD PTR [esi+64]
 	xor edx, DWORD PTR [ebx+12]
 	mov DWORD PTR [ebx+12], edx
-	xor edi, DWORD PTR [ebx+16]
-	mov DWORD PTR [ebx+16], edi
-	xor ecx, DWORD PTR [ebx+20]
-	mov DWORD PTR [ebx+20], ecx
+	xor ecx, DWORD PTR [ebx+16]
+	mov DWORD PTR [ebx+16], ecx
+	mov edx, DWORD PTR [esi+72]
+	ror edx, 19
+	xor edx, DWORD PTR [ebx+20]
+	mov DWORD PTR [ebx+20], edx
 	mov edx, DWORD PTR [esi+80]
 	xor edx, DWORD PTR [ebx+24]
 	mov DWORD PTR [ebx+24], edx
@@ -3057,14 +3127,13 @@ vg_sm3_compress:
 	xor edx, DWORD PTR [ebx+28]
 	mov DWORD PTR [ebx+28], edx
 	mov edi, DWORD PTR [esi+84]
-	mov ebp, DWORD PTR [esi+88]
+	mov ebx, DWORD PTR [esi+88]
 	add edi, 64
-	sub ebp, 1
+	sub ebx, 1
 	jne 21b
 20:
 	mov ebx, DWORD PTR [esi+96]
 	mov edi, DWORD PTR [esi+104]
-	mov ebp, DWORD PTR [esi+108]
 	mov esi, DWORD PTR [esi+100]
 	ret
 	.p2align 6
