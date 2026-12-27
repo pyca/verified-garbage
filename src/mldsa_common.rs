@@ -263,7 +263,8 @@ macro_rules! ml_dsa {
                 let r = unsafe {
                     $keygen(dit, &self.seed, &mut self.vk.bytes, &mut self.sk, scratch.0.as_mut_ptr())
                 };
-                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
+                // PROTOTYPE: keep the entries of A (public) unwiped.
+                { let t = core::mem::size_of_val(&scratch.0); let kl = t / 1024 - 27; let (a, b) = (4096 + 1024 * (kl + 1), 4096 + 1024 * (kl + 12)); let p = scratch.0.as_mut_ptr() as *mut u8; unsafe { $crate::zeroize::zeroize_raw(p, a); $crate::zeroize::zeroize_raw(p.add(b), t - b); } }
                 if r != 1 {
                     // A loop reaches its bound with probability about 2^-256
                     // or less; dropping the key destroys it.
@@ -323,7 +324,8 @@ macro_rules! ml_dsa {
                 let r = unsafe {
                     $sign_message_deterministic(dit, &self.sk, m, m_len, c, c_len, &mut sig, scratch.0.as_mut_ptr())
                 };
-                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
+                // PROTOTYPE: keep A (public) unwiped.
+                { let t = core::mem::size_of_val(&scratch.0); let (a, n) = match $sig { 2420 => (38912, 16384), 3309 => (47104, 30720), _ => (57344, 57344) }; let p = scratch.0.as_mut_ptr() as *mut u8; unsafe { $crate::zeroize::zeroize_raw(p, a); $crate::zeroize::zeroize_raw(p.add(a + n), t - a - n); } }
                 message_result(r, sig)
             }
 
@@ -345,7 +347,8 @@ macro_rules! ml_dsa {
                 let r = unsafe {
                     $sign_message(dit, &self.sk, m, m_len, c, c_len, rnd, &mut sig, scratch.0.as_mut_ptr())
                 };
-                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
+                // PROTOTYPE: keep A (public) unwiped.
+                { let t = core::mem::size_of_val(&scratch.0); let (a, n) = match $sig { 2420 => (38912, 16384), 3309 => (47104, 30720), _ => (57344, 57344) }; let p = scratch.0.as_mut_ptr() as *mut u8; unsafe { $crate::zeroize::zeroize_raw(p, a); $crate::zeroize::zeroize_raw(p.add(a + n), t - a - n); } }
                 message_result(r, sig)
             }
 
@@ -377,7 +380,8 @@ macro_rules! ml_dsa {
                 let r = unsafe {
                     $sign(dit, &self.sk, mu, rnd, &mut sig, scratch.0.as_mut_ptr())
                 };
-                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
+                // PROTOTYPE: keep A (public) unwiped.
+                { let t = core::mem::size_of_val(&scratch.0); let (a, n) = match $sig { 2420 => (38912, 16384), 3309 => (47104, 30720), _ => (57344, 57344) }; let p = scratch.0.as_mut_ptr() as *mut u8; unsafe { $crate::zeroize::zeroize_raw(p, a); $crate::zeroize::zeroize_raw(p.add(a + n), t - a - n); } }
                 if r != 1 {
                     // A loop reaches its bound with probability about 2^-256
                     // or less.
