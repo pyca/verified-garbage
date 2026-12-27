@@ -12,6 +12,11 @@ import VerifiedGarbage.Proof.MlDsa.X86.Pack.Unpack
 import VerifiedGarbage.Proof.MlDsa.X86.Pack.BitPack
 import VerifiedGarbage.Proof.Sha3.X86.Lit
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
+import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.Prim
+import VerifiedGarbage.Proof.MlKem.X86.TopLocal
+import VerifiedGarbage.Proof.MlDsa.Pack.HintMem
+import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 meta import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
@@ -1403,6 +1408,295 @@ end
 
 end
 
+/-! ### The products of a row -/
+
+section
+
+/-!
+# ML-DSA verification on x86 (32-bit): the products of a row
+
+`rowProducts` with this library's primitives meets `rowContract` with 56 bytes
+of stack, so that verification calls it like the primitives, each of which
+uses at most 16 bytes of the 56 (`Callee` with `M = 16`): in a layout of its own (`YR`), `w[1]`
+accumulates `rowDot` (`dotR_piece`), and `z[7] a[0]`, computed in `w[0]`, is subtracted.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.X86.Verify.Row
+
+open VG VG.X86 VG.Impl.MlKem.X86
+open VG.Proof.MlKem.X86 VG.Proof.MlKem.X86.Top VG.Proof.MlDsa.X86.KeyGen
+open VG.Impl.MlDsa.X86.Verify
+open VG.Impl.MlDsa.X86.KeyGen (callP seqR)
+open VG.Impl.MlDsa.X86 (Arith.mul Arith.mulAdd Arith.sub)
+open VG.Proof.MlDsa (PolyIs Reduced polyAt)
+open VG.Spec.MlDsa (multiplyNTT)
+
+/-- `w` (written), `z` and `row` (read); 56 bytes of stack. -/
+def YR (ℓ : Nat) : Lay := ⟨[(2048, true), (8192, false), (1024 * (ℓ + 1), false)], 0, 56⟩
+
+theorem yr_n (ℓ : Nat) : (YR ℓ).n = 3 := rfl
+
+abbrev VR (ℓ : Nat) := Piece (TPre (YR ℓ)) (TPub (YR ℓ) fun _ => [])
+
+theorem mul_callee : Callee Arith.mul (fun stk => Proof.MlDsa.mulContract X86.abi stk) 16 :=
+  ⟨⟨15, by decide, Arith.mul_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+theorem mulAdd_callee : Callee Arith.mulAdd (fun stk => Proof.MlDsa.mulAddContract X86.abi stk) 16 :=
+  ⟨⟨15, by decide, Arith.mulAdd_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+theorem sub_callee : Callee Arith.sub (fun stk => Proof.MlDsa.subContract X86.abi stk) 16 :=
+  ⟨⟨15, by decide, Arith.sub_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+
+section
+variable {ℓ : Nat}
+
+theorem okW0 {o : Nat} (h : o + 1024 ≤ 2048) : (YR ℓ).okW ⟨0, o, 1024⟩ = true :=
+  Lay.okW_iff.mpr ⟨Lay.ok_iff.mpr ⟨show 0 < 3 by decide, Nat.succ_pos _, h⟩, rfl⟩
+
+theorem okZ {o : Nat} (h : o + 1024 ≤ 8192) : (YR ℓ).ok ⟨1, o, 1024⟩ = true :=
+  Lay.ok_iff.mpr ⟨show 1 < 3 by decide, Nat.succ_pos _, h⟩
+
+theorem okA {o : Nat} (h : o + 1024 ≤ 1024 * (ℓ + 1)) : (YR ℓ).ok ⟨2, o, 1024⟩ = true :=
+  Lay.ok_iff.mpr ⟨show 2 < 3 by decide, Nat.succ_pos _, h⟩
+
+/-- `RowIn` of the arguments. -/
+def In (ℓ : Nat) (s₀ : State) : Prop := RowIn ℓ ((arg s₀ 1).setWidth 64) ((arg s₀ 2).setWidth 64) s₀.mem
+
+/-- The polynomials of `z` and of the row, on entry. -/
+abbrev zs (s₀ : State) : Nat → Spec.MlDsa.Poly := polysAt s₀.mem ((arg s₀ 1).setWidth 64)
+abbrev as (s₀ : State) : Nat → Spec.MlDsa.Poly := polysAt s₀.mem ((arg s₀ 2).setWidth 64)
+
+/-- A polynomial that is only read. -/
+theorem ro_poly {s₀ s : State} (hp : TPre (YR ℓ) s₀) (hc : Ctx (YR ℓ) s₀ s) {i c o : Nat} (ho : o = 1024 * c)
+    (hb : (YR ℓ).ok ⟨i, o, 1024⟩ = true) (hr : (YR ℓ).awr i = false)
+    (h : Reduced s₀.mem ((arg s₀ i).setWidth 64 + BitVec.ofNat 64 (1024 * c))) :
+    PolyIs s.mem (Buf.addr s₀ ⟨i, o, 1024⟩) (polysAt s₀.mem ((arg s₀ i).setWidth 64) c) := by
+  subst ho
+  refine Proof.MlDsa.Verify.polyIs_congr (fun k hk => hc.ro hp hb hr hk) ?_
+  rw [Buf.addr_eq hp hb]
+  exact ⟨h, rfl⟩
+
+/-- After `j` products, with `Q` what `w[0]` holds. -/
+def RJ (ℓ j : Nat) (s₀ s : State) : Prop :=
+  Ctx (YR ℓ) s₀ s ∧ PolyIs s.mem (Buf.addr s₀ ⟨0, 1024, 1024⟩) (rowDot (fun i => as s₀ (i + 1)) (zs s₀) j)
+
+theorem mulR_piece (hl : 4 ≤ ℓ ∧ ℓ ≤ 7) : VR ℓ (fun s₀ s => Ctx (YR ℓ) s₀ s ∧ In ℓ s₀) (RJ ℓ 1)
+    (callP 0 "vg_mldsa_multiply_ntt" Arith.mul [.buf ⟨0, 1024, 1024⟩, .buf ⟨2, 1024, 1024⟩, .buf ⟨1, 0, 1024⟩]) := by
+  have o2 : (YR ℓ).ok ⟨2, 1024, 1024⟩ = true := okA (by omega_using [hl])
+  have o1 : (YR ℓ).ok ⟨1, 0, 1024⟩ = true := okZ (by decide)
+  refine mul_piece (Y := YR ℓ) _ _ _ _ _ _ mul_callee
+    (by simp only [chk3, Bool.and_eq_true]; exact ⟨⟨⟨⟨okW0 (by decide), o2⟩, o1⟩, rfl⟩, rfl⟩) (Nat.le_refl 56)
+    (ht := .block []) (by kernel_rfl)
+    (fun s₀ s hp h => ⟨h.1, (ro_poly hp h.1 (c := 1) rfl o2 rfl (h.2.hrow 1 (by omega_using [hl]))).1,
+      (ro_poly hp h.1 (c := 0) rfl o1 rfl (h.2.hz 0 (by omega_using [hl]))).1⟩)
+    fun s₀ s s' hp h h' fr out => ⟨h', ?_⟩
+  rw [(ro_poly hp h.1 (c := 1) rfl o2 rfl (h.2.hrow 1 (by omega_using [hl]))).2,
+    (ro_poly hp h.1 (c := 0) rfl o1 rfl (h.2.hz 0 (by omega_using [hl]))).2] at out
+  rw [rowDot, rowDot, Proof.MlDsa.Verify.add_zero_left]
+  exact out
+
+theorem dotR_piece (hl : 4 ≤ ℓ ∧ ℓ ≤ 7) {j : Nat} (hj : j < ℓ) :
+    VR ℓ (fun s₀ s => RJ ℓ j s₀ s ∧ In ℓ s₀) (RJ ℓ (j + 1))
+    (callP 0 "vg_mldsa_multiply_add_ntt" Arith.mulAdd
+      [.buf ⟨0, 1024, 1024⟩, .buf ⟨2, 1024 * (j + 1), 1024⟩, .buf ⟨1, 1024 * j, 1024⟩]) := by
+  have o2 : (YR ℓ).ok ⟨2, 1024 * (j + 1), 1024⟩ = true := okA (by omega_using [hj])
+  have o1 : (YR ℓ).ok ⟨1, 1024 * j, 1024⟩ = true := okZ (by omega_using [hj, hl])
+  refine mulAdd_piece (Y := YR ℓ) _ _ _ _ _ _ mulAdd_callee
+    (by simp only [chk3, Bool.and_eq_true]; exact ⟨⟨⟨⟨okW0 (by decide), o2⟩, o1⟩, rfl⟩, rfl⟩) (Nat.le_refl 56)
+    (ht := .block []) (by kernel_rfl)
+    (fun s₀ s hp h => ⟨h.1.1, h.1.2.1, (ro_poly hp h.1.1 rfl o2 rfl (h.2.hrow (j + 1) (by omega_using [hj]))).1,
+      (ro_poly hp h.1.1 rfl o1 rfl (h.2.hz j hj)).1⟩)
+    fun s₀ s s' hp h h' fr out => ⟨h', ?_⟩
+  rw [h.1.2.2, (ro_poly hp h.1.1 rfl o2 rfl (h.2.hrow (j + 1) (by omega_using [hj]))).2,
+    (ro_poly hp h.1.1 rfl o1 rfl (h.2.hz j hj)).2] at out
+  exact out
+
+theorem mulC_piece : VR ℓ (fun s₀ s => RJ ℓ ℓ s₀ s ∧ In ℓ s₀)
+    (fun s₀ s => RJ ℓ ℓ s₀ s ∧ PolyIs s.mem (Buf.addr s₀ ⟨0, 0, 1024⟩) (multiplyNTT (zs s₀ 7) (as s₀ 0)))
+    (callP 0 "vg_mldsa_multiply_ntt" Arith.mul [.buf ⟨0, 0, 1024⟩, .buf ⟨1, 7168, 1024⟩, .buf ⟨2, 0, 1024⟩]) := by
+  have o2 : (YR ℓ).ok ⟨2, 0, 1024⟩ = true := okA (by omega_using [])
+  have o1 : (YR ℓ).ok ⟨1, 7168, 1024⟩ = true := okZ (by decide)
+  refine mul_piece (Y := YR ℓ) _ _ _ _ _ _ mul_callee
+    (by simp only [chk3, Bool.and_eq_true]; exact ⟨⟨⟨⟨okW0 (by decide), o1⟩, o2⟩, rfl⟩, rfl⟩) (Nat.le_refl 56)
+    (ht := .block []) (by kernel_rfl)
+    (fun s₀ s hp h => ⟨h.1.1, (ro_poly hp h.1.1 (c := 7) rfl o1 rfl h.2.h7).1,
+      (ro_poly hp h.1.1 (c := 0) rfl o2 rfl (h.2.hrow 0 (Nat.zero_le _))).1⟩)
+    fun s₀ s s' hp h h' fr out => ⟨⟨h', keepPolyD hp (N := 40) (Nat.le_refl 56) (by
+      simp only [Lay.apart, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true]
+      exact ⟨(Lay.okW_iff.mp (okW0 (by decide))).1, (Lay.okW_iff.mp (okW0 (by decide))).1, by simp [Lay.sep]⟩) fr h.1.2⟩, ?_⟩
+  rw [(ro_poly hp h.1.1 (c := 7) rfl o1 rfl h.2.h7).2,
+    (ro_poly hp h.1.1 (c := 0) rfl o2 rfl (h.2.hrow 0 (Nat.zero_le _))).2] at out
+  exact out
+
+/-- At the end. -/
+def Res (ℓ : Nat) (s₀ s : State) : Prop := PolyIs s.mem (Buf.addr s₀ ⟨0, 1024, 1024⟩) (rowVal ℓ (as s₀) (zs s₀))
+
+theorem subR_piece : VR ℓ (fun s₀ s => RJ ℓ ℓ s₀ s ∧ PolyIs s.mem (Buf.addr s₀ ⟨0, 0, 1024⟩) (multiplyNTT (zs s₀ 7) (as s₀ 0)))
+    (fun s₀ s => Ctx (YR ℓ) s₀ s ∧ Res ℓ s₀ s)
+    (callP 0 "vg_mldsa_sub" Arith.sub [.buf ⟨0, 1024, 1024⟩, .buf ⟨0, 0, 1024⟩]) :=
+  acc_piece (Y := YR ℓ) sub_callee _ _ _ _
+    (by simp only [Bool.and_eq_true]
+        exact ⟨⟨okW0 (by decide), (Lay.okW_iff.mp (okW0 (by decide))).1⟩, by simp [Lay.sep]⟩) (Nat.le_refl 56)
+    (ht := .block []) (by kernel_rfl) (fun _ _ _ h => ⟨h.1.1, h.1.2.1, h.2.1⟩)
+    fun s₀ s s' hp h h' fr out => ⟨h', by rw [h.1.2.2, h.2.2] at out; exact out⟩
+
+/-- The body. -/
+theorem body_piece (hl : 4 ≤ ℓ ∧ ℓ ≤ 7) : VR ℓ (fun s₀ s => s = P0 s₀ ∧ In ℓ s₀) (fun s₀ s => Ctx (YR ℓ) s₀ s ∧ Res ℓ s₀ s)
+    (.seq (.block [.mov .esi (.mem (at_ .esp 20))]) <|
+    .seq (callP 0 "vg_mldsa_multiply_ntt" Arith.mul [.buf ⟨0, 1024, 1024⟩, .buf ⟨2, 1024, 1024⟩, .buf ⟨1, 0, 1024⟩]) <|
+    .seq (seqR (fun s => callP 0 "vg_mldsa_multiply_add_ntt" Arith.mulAdd
+      [.buf ⟨0, 1024, 1024⟩, .buf ⟨2, 1024 * (s + 1), 1024⟩, .buf ⟨1, 1024 * s, 1024⟩]) 1 (ℓ - 1)) <|
+    .seq (callP 0 "vg_mldsa_multiply_ntt" Arith.mul [.buf ⟨0, 0, 1024⟩, .buf ⟨1, 7168, 1024⟩, .buf ⟨2, 0, 1024⟩])
+      (callP 0 "vg_mldsa_sub" Arith.sub [.buf ⟨0, 1024, 1024⟩, .buf ⟨0, 0, 1024⟩])) := by
+  refine (piece_pure (In ℓ) (ldsc_piece (Y := YR ℓ) (ht := .block []) (by kernel_rfl))).seq
+    ((piece_dup (In ℓ) (mulR_piece hl)).seq (Piece.seq (B := fun s₀ s => RJ ℓ ℓ s₀ s ∧ In ℓ s₀) ?_
+      (mulC_piece.seq subR_piece)))
+  refine (seqR_piece (I := fun j s₀ s => RJ ℓ j s₀ s ∧ In ℓ s₀) (ℓ - 1) 1 fun j _ hj =>
+    piece_dup (In ℓ) (dotR_piece hl (by omega_using [hj, hl]))).mono (fun _ _ _ h => h) fun _ _ _ h => ?_
+  rwa [show 1 + (ℓ - 1) = ℓ by omega_using [hl]] at h
+
+end
+
+theorem nosp (ℓ : Nat) : NoSp (rowProducts Arith.mul Arith.mulAdd Arith.sub ℓ) :=
+  NoSp.leaf (NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.seq (NoSp.callP mul_callee.nosp)
+    (NoSp.seq (NoSp.seqR (fun _ => NoSp.callP mulAdd_callee.nosp) _ _)
+      (NoSp.seq (NoSp.callP mul_callee.nosp) (NoSp.callP sub_callee.nosp)))))
+
+theorem pre_of {ℓ : Nat} {s₀ : State} (h : (rowContract ℓ X86.abi 56).pre s₀) : TPre (YR ℓ) s₀ ∧ In ℓ s₀ := by
+  sig_pre [rowContract, rowSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
+  obtain ⟨h1, h2, h3, h4, d01, d02, d0g, d1g, d2g, r0, r1, r2, -, s0, s1, s2, sg, f0, f1, f2, hi⟩ := h
+  have hs : (⟨(E0 s₀).setWidth 64 - 56#64, 56⟩ : Region) = below (E0 s₀) 56 := by
+    simp only [below]; rw [Taint.sub_setWidth (by omega)]
+  rw [hs] at s0 s1 s2 sg
+  have c3 : ∀ i, i < (YR ℓ).n → i = 0 ∨ i = 1 ∨ i = 2 := fun i hi => by rw [yr_n] at hi; omega_using [hi]
+  refine ⟨⟨h1, by show 16 ≤ 56; decide, by rw [yr_n]; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, sg, ?_, by show 0 < 3; decide⟩, hi⟩
+  · intro i hi hw
+    rw [h3]
+    rcases c3 i hi with rfl | rfl | rfl
+    · simp [YR, Lay.awr] at hw
+    all_goals simp [argR, Lay.alen, YR]
+  · intro i hi hw
+    rw [h4]
+    rcases c3 i hi with rfl | rfl | rfl
+    · simp [argR, Lay.alen, YR]
+    all_goals simp [YR, Lay.awr] at hw
+  · rw [h4]; simp [gR, Lay.n, YR]
+  · intro i hi j hj hne hw
+    rcases c3 i hi with rfl | rfl | rfl <;> rcases c3 j hj with rfl | rfl | rfl
+    all_goals first | exact absurd rfl hne | skip
+    all_goals simp [YR, Lay.awr] at hw
+    all_goals simp only [argR, YR, Lay.alen, List.getD_cons_zero, List.getD_cons_succ]
+    exacts [d01, d02, d01.symm, d02.symm]
+  · intro i hi
+    rcases c3 i hi with rfl | rfl | rfl <;>
+      simp only [argR, gR, YR, Lay.alen, Lay.n, List.getD_cons_zero, List.getD_cons_succ, List.length_cons,
+        List.length_nil]
+    · exact d0g.symm
+    · exact d1g.symm
+    · exact d2g.symm
+  · intro i hi
+    rcases c3 i hi with rfl | rfl | rfl <;> simp only [argR, YR, Lay.alen, List.getD_cons_zero, List.getD_cons_succ]
+    exacts [r0, r1, r2]
+  · intro i hi
+    rcases c3 i hi with rfl | rfl | rfl <;> simp only [argR, YR, Lay.alen, List.getD_cons_zero, List.getD_cons_succ]
+    exacts [s0, s1, s2]
+  · intro i hi
+    rcases c3 i hi with rfl | rfl | rfl <;> simp only [YR, Lay.alen, List.getD_cons_zero, List.getD_cons_succ]
+    exacts [f0, f1, f2]
+
+theorem pub_of {ℓ : Nat} {s₀ s₀' : State} (h : (rowContract ℓ X86.abi 56).pub s₀ s₀') : TPub (YR ℓ) (fun _ => []) s₀ s₀' := by
+  sig_pub [rowContract, rowSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
+  obtain ⟨e₁, e₂, e₃, e₄⟩ := h
+  refine ⟨e₁, fun i hi => ?_, rfl⟩
+  rw [yr_n] at hi
+  obtain rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 := by omega_using [hi]
+  exacts [e₂, e₃, e₄]
+
+/-- Memory with the arguments `0x10000`, `0x20000` and `0x30000` at `0x5004`. -/
+def satMemR : Mem := fun a => if a = 0x5006 then 1 else if a = 0x500a then 2 else if a = 0x500e then 3 else 0
+
+theorem satR_reduced {x : Addr} (h : 0x20000 ≤ x.toNat) (h' : x.toNat < 0x40000) : Reduced satMemR x := fun i hi => by
+  have hi : i < 256 := hi
+  have e : Proof.MlDsa.coeffAt satMemR x i = Proof.MlDsa.coeffAt (fun _ => 0#8) x i := by
+    refine Mem.readW_congr fun j hj => ?_
+    have hj : j < 4 := hj
+    have ne : ∀ c : Addr, c.toNat < 0x20000 → x + BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 j ≠ c := fun c hc he => by
+      have := congrArg BitVec.toNat he
+      simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at this
+      omega_using [this, h, h', hi, hj, hc]
+    show (if _ then _ else _) = _
+    rw [ite_eq_right (ne 0x5006 (by decide)), ite_eq_right (ne 0x500a (by decide)),
+      ite_eq_right (ne 0x500e (by decide))]
+    rfl
+  rw [e, Proof.MlDsa.Pack.coeffAt_zeroMem]; decide
+
+theorem sat {ℓ : Nat} (hℓ : ℓ ∈ [4, 5, 7]) : ∃ s, (rowContract ℓ X86.abi 56).pre s := by
+  have hi : RowIn ℓ 0x20000 0x30000 satMemR := by
+    have : ℓ ≤ 7 := by revert hℓ; revert ℓ; decide
+    have r : ∀ (x : Addr) (i : Nat), i < 8 → x = 0x20000 ∨ x = 0x30000 → Reduced satMemR (x + BitVec.ofNat 64 (1024 * i)) :=
+      fun x i hi hx => by
+        refine satR_reduced ?_ ?_ <;> rw [BitVec.toNat_add, BitVec.toNat_ofNat] <;> rcases hx with rfl | rfl <;>
+          simp only [BitVec.reduceToNat] <;> omega_using [hi]
+    exact ⟨fun s hs => r _ s (by omega_using [hs, this]) (.inl rfl), r _ 7 (by decide) (.inl rfl),
+      fun s hs => r _ s (by omega_using [hs, this]) (.inr rfl)⟩
+  refine ⟨satState satMemR [⟨0x20000, 8192⟩, ⟨0x30000, 1024 * (ℓ + 1)⟩] [⟨0x10000, 2048⟩, ⟨0x5004, 12⟩], ?_⟩
+  have a0 : ∀ τ : State, τ.mem = satMemR → τ.gpr .esp = 0x5000 → arg τ 0 = 0x10000 ∧ arg τ 1 = 0x20000 ∧ arg τ 2 = 0x30000 := by
+    intro τ e he
+    simp only [arg, argAddr, e, he]
+    refine ⟨?_, ?_, ?_⟩ <;> kernel_rfl
+  obtain ⟨b0, b1, b2⟩ := a0 (satState satMemR [⟨0x20000, 8192⟩, ⟨0x30000, 1024 * (ℓ + 1)⟩]
+    [⟨0x10000, 2048⟩, ⟨0x5004, 12⟩]) rfl rfl
+  have ag : argAddr (satState satMemR [⟨0x20000, 8192⟩, ⟨0x30000, 1024 * (ℓ + 1)⟩]
+    [⟨0x10000, 2048⟩, ⟨0x5004, 12⟩]) 0 = 0x5004 := rfl
+  sig_pre [rowContract, rowSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+  simp only [b0, b1, b2, ag]
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hℓ
+  rcases hℓ with rfl | rfl | rfl
+  all_goals
+    and_intros
+    all_goals first
+      | exact hi
+      | exact Region.disjoint_of_sep (by decide +kernel)
+      | decide +kernel
+
+/-- `vg_mldsa_row_products{ℓ}` meets its contract. -/
+theorem verified {ℓ : Nat} (hℓ : ℓ ∈ [4, 5, 7]) :
+    Verified X86.target (rowProducts Arith.mul Arith.mulAdd Arith.sub ℓ) (rowContract ℓ X86.abi 56) := by
+  have hl : 4 ≤ ℓ ∧ ℓ ≤ 7 := by revert hℓ; revert ℓ; decide
+  have h := body_piece hl
+  have hb : Piece (fun s => TPre (YR ℓ) s ∧ In ℓ s) (TPub (YR ℓ) fun _ => []) (fun s₀ s => s = P0 s₀) _ _ :=
+    { wp := fun s₀ s h₀ ha => h.wp s₀ s h₀.1 ⟨ha, h₀.2⟩
+      ct := fun s₀ s₀' h₀ h₀' hq => (h.ct s₀ s₀' h₀.1 h₀'.1 hq).mono
+        (fun _ _ ⟨a, a'⟩ => ⟨⟨a, h₀.2⟩, ⟨a', h₀'.2⟩⟩) fun _ _ h => h }
+  have hs := Piece.leaf (W (YR ℓ)) (NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.seq (NoSp.callP mul_callee.nosp)
+    (NoSp.seq (NoSp.seqR (fun _ => NoSp.callP mulAdd_callee.nosp) _ _)
+      (NoSp.seq (NoSp.callP mul_callee.nosp) (NoSp.callP sub_callee.nosp)))))
+    (fun _ hp => ⟨hp.1.E0_big, by have := hp.1.sp'; omega_using [this]⟩)
+    (fun _ hp => hp.1.hW) (fun _ _ _ _ hq => hq.1) (hb.mono (fun _ _ _ h => h)
+      fun _ _ _ h => ⟨⟨h.1.frame, h.1.esp, h.1.rd, h.1.wr⟩, h.2⟩)
+  refine Piece.verified ((hs.pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono (fun _ _ _ h => h)
+    fun s₀ s' h₀ hq => ?_) (sat hℓ)
+  obtain ⟨habi, -, -, s, hd, hm, -⟩ := hq
+  refine ⟨habi, ?_⟩
+  sig_post [rowContract, rowSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+  have hp := (pre_of h₀).1
+  have ow : (YR ℓ).ok ⟨0, 1024, 1024⟩ = true := (Lay.okW_iff.mp (okW0 (by decide))).1
+  have := Proof.MlDsa.Verify.polyIs_congr (Buf.leafKeep hp ow hm) hd
+  rw [Buf.addr_eq hp ow] at this
+  exact this
+
+theorem callee {ℓ : Nat} (hℓ : ℓ ∈ [4, 5, 7]) :
+    Callee (rowProducts Arith.mul Arith.mulAdd Arith.sub ℓ) fun stk => rowContract ℓ X86.abi stk :=
+  ⟨⟨55, by decide, verified hℓ⟩, by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hℓ
+    rcases hℓ with rfl | rfl | rfl <;> lit_decide, nosp ℓ⟩
+
+end VG.Proof.MlDsa.X86.Verify.Row
+
+end
+
+end
+
 /-!
 # ML-DSA verification on x86 (32-bit), with this library's primitives
 
@@ -1422,9 +1716,7 @@ open VG.Impl.MlDsa.X86.Verify (prims verify)
 theorem prims_ok : PrimsOk prims where
   ntt := ⟨⟨15, by decide, Arith.NttFwd.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
   invNtt := ⟨⟨15, by decide, Arith.NttInvP.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  mul := ⟨⟨15, by decide, Arith.mul_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  mulAdd := ⟨⟨15, by decide, Arith.mulAdd_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  sub := ⟨⟨15, by decide, Arith.sub_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+  row := fun _ h => Row.callee h
   rejNtt := ⟨⟨55, by decide, Sample.RejNtt.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
   ball := ⟨⟨55, by decide, Sample.Ball.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
   useHint := ⟨⟨15, by decide, Round.useHint_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
@@ -1437,7 +1729,8 @@ theorem prims_ok : PrimsOk prims where
   normLt := ⟨⟨15, by decide, Round.normLt_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
 
 /-- `vg_mldsa{44,65,87}_verify_core` never write `esp`. -/
-theorem verify_nosp (p : Spec.MlDsa.Params) : NoSp (verify prims p) := KeyGen.NoSp.leaf (body_nosp prims_ok p)
+theorem verify_nosp {p : Spec.MlDsa.Params} (hl : p.ℓ ∈ [4, 5, 7]) : NoSp (verify prims p) :=
+  KeyGen.NoSp.leaf (body_nosp prims_ok hl)
 
 theorem verifyCore44_verified : ∀ g < 2,
     Verified X86.target (verify prims Spec.MlDsa.mlDsa44) (verifyCoreContract Spec.MlDsa.mlDsa44 g X86.abi 96) :=

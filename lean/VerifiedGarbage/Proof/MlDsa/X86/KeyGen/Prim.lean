@@ -228,14 +228,14 @@ theorem chk3_iff {h f g : Buf} (hk : chk3 Y h f g = true) :
   simp only [chk3, Bool.and_eq_true] at hk
   exact ⟨hk.1.1.1.1, (Lay.okW_iff.mp hk.1.1.1.1).1, hk.1.1.1.2, hk.1.1.2, hk.1.2, hk.2⟩
 
-theorem mul_piece {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.mulContract X86.abi stk)
+theorem mul_piece {c : Prog isa} {M : Nat} (hc : Callee c (fun stk => Proof.MlDsa.mulContract X86.abi stk) M)
     (hk : chk3 Y ⟨ha, hao, 1024⟩ ⟨fa, fo, 1024⟩ ⟨ga, go, 1024⟩ = true)
-    (hN : 96 ≤ Y.stk) {ht : Taint.Hint VG.X86.Taint.T}
+    (hN : M + 40 ≤ Y.stk) {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp, .esi])
       (.block (setArgs Y.sc argRegs [.buf ⟨ha, hao, 1024⟩, .buf ⟨fa, fo, 1024⟩, .buf ⟨ga, go, 1024⟩])) ht).isSome = true)
     (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s ∧ Reduced s.mem (Buf.addr s₀ ⟨fa, fo, 1024⟩) ∧
       Reduced s.mem (Buf.addr s₀ ⟨ga, go, 1024⟩))
-    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → Frame (FR s₀ [⟨ha, hao, 1024⟩] 80) s.mem s'.mem →
+    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → Frame (FR s₀ [⟨ha, hao, 1024⟩] (M + 24)) s.mem s'.mem →
       PolyIs s'.mem (Buf.addr s₀ ⟨ha, hao, 1024⟩) (Spec.MlDsa.multiplyNTT (polyAt s.mem (Buf.addr s₀ ⟨fa, fo, 1024⟩))
         (polyAt s.mem (Buf.addr s₀ ⟨ga, go, 1024⟩))) → B s₀ s') :
     Piece (TPre Y) (TPub Y lk) A B
@@ -280,14 +280,14 @@ theorem mul_piece {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.mulContra
     rw [ent_polyAt he hF, ent_polyAt he hG] at post
     exact hQ s₀ s s' hp ha h' (fr.mono fun r hr => by simp at hr ⊢; grind) (Proof.MlDsa.KeyGen.polyIs_congr (lostK hp h' (by simp) hN m₂ hH) post)
 
-theorem mulAdd_piece {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.mulAddContract X86.abi stk)
+theorem mulAdd_piece {c : Prog isa} {M : Nat} (hc : Callee c (fun stk => Proof.MlDsa.mulAddContract X86.abi stk) M)
     (hk : chk3 Y ⟨ha, hao, 1024⟩ ⟨fa, fo, 1024⟩ ⟨ga, go, 1024⟩ = true)
-    (hN : 96 ≤ Y.stk) {ht : Taint.Hint VG.X86.Taint.T}
+    (hN : M + 40 ≤ Y.stk) {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp, .esi])
       (.block (setArgs Y.sc argRegs [.buf ⟨ha, hao, 1024⟩, .buf ⟨fa, fo, 1024⟩, .buf ⟨ga, go, 1024⟩])) ht).isSome = true)
     (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s ∧ Reduced s.mem (Buf.addr s₀ ⟨ha, hao, 1024⟩) ∧
       Reduced s.mem (Buf.addr s₀ ⟨fa, fo, 1024⟩) ∧ Reduced s.mem (Buf.addr s₀ ⟨ga, go, 1024⟩))
-    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → Frame (FR s₀ [⟨ha, hao, 1024⟩] 80) s.mem s'.mem →
+    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → Frame (FR s₀ [⟨ha, hao, 1024⟩] (M + 24)) s.mem s'.mem →
       PolyIs s'.mem (Buf.addr s₀ ⟨ha, hao, 1024⟩) (Spec.MlDsa.add (polyAt s.mem (Buf.addr s₀ ⟨ha, hao, 1024⟩))
         (Spec.MlDsa.multiplyNTT (polyAt s.mem (Buf.addr s₀ ⟨fa, fo, 1024⟩))
         (polyAt s.mem (Buf.addr s₀ ⟨ga, go, 1024⟩)))) → B s₀ s') :
@@ -404,17 +404,17 @@ end
 /-! ## Two polynomials: `vg_mldsa_add`, `vg_mldsa_sub` -/
 
 theorem acc_piece {op : Poly → Poly → Poly} {nm : String} {c : Prog isa}
-    (hc : Callee c fun stk => Proof.MlDsa.accSig.contract X86.abi
+    {M : Nat} (hc : Callee c (fun stk => Proof.MlDsa.accSig.contract X86.abi
       (pre := fun f g m => Reduced m f ∧ Reduced m g)
-      (post := fun f g m m' _ => PolyIs m' f (op (polyAt m f) (polyAt m g))) (writeArgs := true) (stack := stk))
+      (post := fun f g m m' _ => PolyIs m' f (op (polyAt m f) (polyAt m g))) (writeArgs := true) (stack := stk)) M)
     (fa fo ga go : Nat)
     (hk : (Y.okW ⟨fa, fo, 1024⟩ && Y.ok ⟨ga, go, 1024⟩ && Y.sep ⟨fa, fo, 1024⟩ ⟨ga, go, 1024⟩) = true)
-    (hN : 96 ≤ Y.stk) {ht : Taint.Hint VG.X86.Taint.T}
+    (hN : M + 40 ≤ Y.stk) {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp, .esi])
       (.block (setArgs Y.sc argRegs [.buf ⟨fa, fo, 1024⟩, .buf ⟨ga, go, 1024⟩])) ht).isSome = true)
     (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s ∧ Reduced s.mem (Buf.addr s₀ ⟨fa, fo, 1024⟩) ∧
       Reduced s.mem (Buf.addr s₀ ⟨ga, go, 1024⟩))
-    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → Frame (FR s₀ [⟨fa, fo, 1024⟩] 80) s.mem s'.mem →
+    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → Frame (FR s₀ [⟨fa, fo, 1024⟩] (M + 24)) s.mem s'.mem →
       PolyIs s'.mem (Buf.addr s₀ ⟨fa, fo, 1024⟩)
         (op (polyAt s.mem (Buf.addr s₀ ⟨fa, fo, 1024⟩)) (polyAt s.mem (Buf.addr s₀ ⟨ga, go, 1024⟩))) → B s₀ s') :
     Piece (TPre Y) (TPub Y lk) A B (callP Y.sc nm c [.buf ⟨fa, fo, 1024⟩, .buf ⟨ga, go, 1024⟩]) := by

@@ -183,7 +183,7 @@ theorem core_piece {n : String} {f : Prog isa} (hv : Verified X86.target f (core
     obtain ⟨b₃, b₃', b₃'', b₃f⟩ := he.bufK hp (by simp [CA]) r3 (K := 96) (by simp [YE])
     obtain ⟨b₄, b₄', b₄'', b₄f⟩ := he.bufK hp (by simp [CA]) r4 (K := 96) (by simp [YE])
     obtain ⟨x₁, x₂⟩ := he.selfK hp (by simp [CA]) (K := 96) (by simp [YE])
-    obtain ⟨en, hE⟩ := he.espNat hp (by simp [YE]) (by simp [CA])
+    obtain ⟨en, hE⟩ := he.espNat (M := 96) hp (by simp [YE]) (by simp [CA])
     obtain hE2 : 120 ≤ (E1 s₀).toNat := by
       rw [E1_nat s₀ hp.E0_big]; have := hp.sp; simp only [YE] at this; omega_using [this]
     obtain d03 := Buf.disj hp oK r3 sg
@@ -255,7 +255,7 @@ theorem core_piece {n : String} {f : Prog isa} (hv : Verified X86.target f (core
       VG.Impl.MlDsa.X86.KeyGen.Arg.val, g₂, sw_app, Buf.addr] at post l₁ l₂ l₃
     obtain kS : bytesAt s'.mem ((Buf.ptr s₀ (bSig 0 p.sigLen)).setWidth 64) p.sigLen =
         bytesAt s₂.mem ((Buf.ptr s₀ (bSig 0 p.sigLen)).setWidth 64) p.sigLen :=
-      Proof.MlKem.bytesAt_congr (lostK hp h' (by simp [CA]) (by simp [YE]) m₂ r3)
+      Proof.MlKem.bytesAt_congr (lostK (M := 96) hp h' (by simp [CA]) (by simp [YE]) m₂ r3)
     rw [← kS] at post
     refine ⟨h', ?_⟩
     unfold CoreDone
@@ -313,7 +313,7 @@ theorem prep_piece {n : String} {f : Prog isa} (hv : Verified X86.target f (Prep
     obtain ⟨b₁, b₁', b₁'', b₁f⟩ := he.bufK hp (by simp [prepArgs]) r1 (K := 96) (by simp [YE])
     obtain ⟨b₂, b₂', b₂'', b₂f⟩ := he.bufK hp (by simp [prepArgs]) r2 (K := 96) (by simp [YE])
     obtain ⟨x₁, x₂⟩ := he.selfK hp (by simp [prepArgs]) (K := 96) (by simp [YE])
-    obtain ⟨en, hE⟩ := he.espNat hp (by simp [YE]) (by simp [prepArgs])
+    obtain ⟨en, hE⟩ := he.espNat (M := 96) hp (by simp [YE]) (by simp [prepArgs])
     obtain hE2 : 120 ≤ (E1 s₀).toNat := by
       rw [E1_nat s₀ hp.E0_big]; have := hp.sp; simp only [YE] at this; omega_using [this]
     obtain d01 := Buf.disj hp o0 r1 (VG.Proof.MlDsa.X86.Sign.Lay.sep_iff.mpr (.inr ⟨by simp, .inr rfl⟩))
@@ -357,7 +357,7 @@ theorem prep_piece {n : String} {f : Prog isa} (hv : Verified X86.target f (Prep
     obtain a₀ := he.arg 0 (by simp [prepArgs])
     obtain a₁ := he.arg 1 (by simp [prepArgs])
     have lk : ∀ i < Prepare.keyB p .signing, s'.mem (Buf.addr s₀ (keyBuf p) + BitVec.ofNat 64 i) =
-        s₂.mem (Buf.addr s₀ (keyBuf p) + BitVec.ofNat 64 i) := lostK hp h' (by simp [prepArgs]) (by simp [YE]) m₂ r1
+        s₂.mem (Buf.addr s₀ (keyBuf p) + BitVec.ofNat 64 i) := lostK (M := 96) hp h' (by simp [prepArgs]) (by simp [YE]) m₂ r1
     generalize e = e' at *
     sig_post [Prepare.secretContract, prepareSecretKeyMatrixSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at post
     simp only [arg_withRegions, a₀, a₁, prepArgs, List.getElem_cons_zero, List.getElem_cons_succ,

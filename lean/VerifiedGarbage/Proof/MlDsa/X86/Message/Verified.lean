@@ -282,12 +282,12 @@ theorem signPrepared44_verified :
     (by native_taint_decide)
 
 theorem verify44_verified : Verified X86.target Impl.MlDsa.X86.Verify.verify44 (verifyContract mlDsa44 X86.abi 136) :=
-  VerifyEntry.entry_verified Verify.prims_ok (.inl rfl) Verify.verifyCore44_verified (Verify.verify_nosp _)
+  VerifyEntry.entry_verified (.inl rfl) Verify.verifyCore44_verified (Verify.verify_nosp (by decide))
     (by lit_decide) (by native_taint_decide)
 
 theorem verifyPrepared44_verified :
     Verified X86.target (verifyPreparedOf mlDsa44 "mldsa44") (matrixVerifyContract mlDsa44 X86.abi 136) :=
-  VerifyEntry.prepared_verified Verify.prims_ok (.inl rfl) Verify.verifyCore44_verified (Verify.verify_nosp _)
+  VerifyEntry.prepared_verified (.inl rfl) Verify.verifyCore44_verified (Verify.verify_nosp (by decide))
     (by lit_decide) (by native_taint_decide)
 
 theorem sign44Fn : SignFn mlDsa44 (plainKey mlDsa44.skLen) (signEntry mlDsa44 (Impl.MlDsa.X86.Sign.prepareName "mldsa44") (prep mlDsa44)
@@ -296,9 +296,9 @@ theorem sign44Fn : SignFn mlDsa44 (plainKey mlDsa44.skLen) (signEntry mlDsa44 (I
 theorem signPrepared44Fn : SignFn mlDsa44 (secretKey mlDsa44) (signPrepared mlDsa44 (Impl.MlDsa.X86.Sign.coreName "mldsa44") (Impl.MlDsa.X86.Sign.sign Impl.MlDsa.X86.Sign.prims mlDsa44)) :=
   ⟨by rw [← matrixSignContract_eq]; exact signPrepared44_verified, SignEntry.signPrepared_nosp _ core44_noSp, by lit_decide⟩
 theorem verify44Fn : VerifyFn mlDsa44 (plainKey mlDsa44.pkLen) Impl.MlDsa.X86.Verify.verify44 :=
-  ⟨by rw [← verifyContract_eq]; exact verify44_verified, VerifyEntry.verifyEntry_nosp Verify.prims_ok _ (Verify.verify_nosp _), by lit_decide⟩
+  ⟨by rw [← verifyContract_eq]; exact verify44_verified, VerifyEntry.verifyEntry_nosp _ (Verify.verify_nosp (by decide)), by lit_decide⟩
 theorem verifyPrepared44Fn : VerifyFn mlDsa44 (publicKey mlDsa44) (verifyPreparedOf mlDsa44 "mldsa44") :=
-  ⟨by rw [← matrixVerifyContract_eq]; exact verifyPrepared44_verified, VerifyEntry.verifyPrepared_nosp Verify.prims_ok _ (Verify.verify_nosp _), by lit_decide⟩
+  ⟨by rw [← matrixVerifyContract_eq]; exact verifyPrepared44_verified, VerifyEntry.verifyPrepared_nosp _ (Verify.verify_nosp (by decide)), by lit_decide⟩
 
 theorem signMessage44_verified :
     Verified X86.target (signMessage (Impl.MlDsa.X86.Sign.entryName "mldsa44") (signEntry mlDsa44 (Impl.MlDsa.X86.Sign.prepareName "mldsa44") (prep mlDsa44)
@@ -341,12 +341,12 @@ theorem signPrepared65_verified :
     (by native_taint_decide)
 
 theorem verify65_verified : Verified X86.target Impl.MlDsa.X86.Verify.verify65 (verifyContract mlDsa65 X86.abi 136) :=
-  VerifyEntry.entry_verified Verify.prims_ok (.inr (.inl rfl)) Verify.verifyCore65_verified (Verify.verify_nosp _)
+  VerifyEntry.entry_verified (.inr (.inl rfl)) Verify.verifyCore65_verified (Verify.verify_nosp (by decide))
     (by lit_decide) (by native_taint_decide)
 
 theorem verifyPrepared65_verified :
     Verified X86.target (verifyPreparedOf mlDsa65 "mldsa65") (matrixVerifyContract mlDsa65 X86.abi 136) :=
-  VerifyEntry.prepared_verified Verify.prims_ok (.inr (.inl rfl)) Verify.verifyCore65_verified (Verify.verify_nosp _)
+  VerifyEntry.prepared_verified (.inr (.inl rfl)) Verify.verifyCore65_verified (Verify.verify_nosp (by decide))
     (by lit_decide) (by native_taint_decide)
 
 theorem sign65Fn : SignFn mlDsa65 (plainKey mlDsa65.skLen) (signEntry mlDsa65 (Impl.MlDsa.X86.Sign.prepareName "mldsa65") (prep mlDsa65)
@@ -355,9 +355,9 @@ theorem sign65Fn : SignFn mlDsa65 (plainKey mlDsa65.skLen) (signEntry mlDsa65 (I
 theorem signPrepared65Fn : SignFn mlDsa65 (secretKey mlDsa65) (signPrepared mlDsa65 (Impl.MlDsa.X86.Sign.coreName "mldsa65") (Impl.MlDsa.X86.Sign.sign Impl.MlDsa.X86.Sign.prims mlDsa65)) :=
   ⟨by rw [← matrixSignContract_eq]; exact signPrepared65_verified, SignEntry.signPrepared_nosp _ core65_noSp, by lit_decide⟩
 theorem verify65Fn : VerifyFn mlDsa65 (plainKey mlDsa65.pkLen) Impl.MlDsa.X86.Verify.verify65 :=
-  ⟨by rw [← verifyContract_eq]; exact verify65_verified, VerifyEntry.verifyEntry_nosp Verify.prims_ok _ (Verify.verify_nosp _), by lit_decide⟩
+  ⟨by rw [← verifyContract_eq]; exact verify65_verified, VerifyEntry.verifyEntry_nosp _ (Verify.verify_nosp (by decide)), by lit_decide⟩
 theorem verifyPrepared65Fn : VerifyFn mlDsa65 (publicKey mlDsa65) (verifyPreparedOf mlDsa65 "mldsa65") :=
-  ⟨by rw [← matrixVerifyContract_eq]; exact verifyPrepared65_verified, VerifyEntry.verifyPrepared_nosp Verify.prims_ok _ (Verify.verify_nosp _), by lit_decide⟩
+  ⟨by rw [← matrixVerifyContract_eq]; exact verifyPrepared65_verified, VerifyEntry.verifyPrepared_nosp _ (Verify.verify_nosp (by decide)), by lit_decide⟩
 
 theorem signMessage65_verified :
     Verified X86.target (signMessage (Impl.MlDsa.X86.Sign.entryName "mldsa65") (signEntry mlDsa65 (Impl.MlDsa.X86.Sign.prepareName "mldsa65") (prep mlDsa65)
@@ -400,12 +400,12 @@ theorem signPrepared87_verified :
     (by native_taint_decide)
 
 theorem verify87_verified : Verified X86.target Impl.MlDsa.X86.Verify.verify87 (verifyContract mlDsa87 X86.abi 136) :=
-  VerifyEntry.entry_verified Verify.prims_ok (.inr (.inr rfl)) Verify.verifyCore87_verified (Verify.verify_nosp _)
+  VerifyEntry.entry_verified (.inr (.inr rfl)) Verify.verifyCore87_verified (Verify.verify_nosp (by decide))
     (by lit_decide) (by native_taint_decide)
 
 theorem verifyPrepared87_verified :
     Verified X86.target (verifyPreparedOf mlDsa87 "mldsa87") (matrixVerifyContract mlDsa87 X86.abi 136) :=
-  VerifyEntry.prepared_verified Verify.prims_ok (.inr (.inr rfl)) Verify.verifyCore87_verified (Verify.verify_nosp _)
+  VerifyEntry.prepared_verified (.inr (.inr rfl)) Verify.verifyCore87_verified (Verify.verify_nosp (by decide))
     (by lit_decide) (by native_taint_decide)
 
 theorem sign87Fn : SignFn mlDsa87 (plainKey mlDsa87.skLen) (signEntry mlDsa87 (Impl.MlDsa.X86.Sign.prepareName "mldsa87") (prep mlDsa87)
@@ -414,9 +414,9 @@ theorem sign87Fn : SignFn mlDsa87 (plainKey mlDsa87.skLen) (signEntry mlDsa87 (I
 theorem signPrepared87Fn : SignFn mlDsa87 (secretKey mlDsa87) (signPrepared mlDsa87 (Impl.MlDsa.X86.Sign.coreName "mldsa87") (Impl.MlDsa.X86.Sign.sign Impl.MlDsa.X86.Sign.prims mlDsa87)) :=
   ⟨by rw [← matrixSignContract_eq]; exact signPrepared87_verified, SignEntry.signPrepared_nosp _ core87_noSp, by lit_decide⟩
 theorem verify87Fn : VerifyFn mlDsa87 (plainKey mlDsa87.pkLen) Impl.MlDsa.X86.Verify.verify87 :=
-  ⟨by rw [← verifyContract_eq]; exact verify87_verified, VerifyEntry.verifyEntry_nosp Verify.prims_ok _ (Verify.verify_nosp _), by lit_decide⟩
+  ⟨by rw [← verifyContract_eq]; exact verify87_verified, VerifyEntry.verifyEntry_nosp _ (Verify.verify_nosp (by decide)), by lit_decide⟩
 theorem verifyPrepared87Fn : VerifyFn mlDsa87 (publicKey mlDsa87) (verifyPreparedOf mlDsa87 "mldsa87") :=
-  ⟨by rw [← matrixVerifyContract_eq]; exact verifyPrepared87_verified, VerifyEntry.verifyPrepared_nosp Verify.prims_ok _ (Verify.verify_nosp _), by lit_decide⟩
+  ⟨by rw [← matrixVerifyContract_eq]; exact verifyPrepared87_verified, VerifyEntry.verifyPrepared_nosp _ (Verify.verify_nosp (by decide)), by lit_decide⟩
 
 theorem signMessage87_verified :
     Verified X86.target (signMessage (Impl.MlDsa.X86.Sign.entryName "mldsa87") (signEntry mlDsa87 (Impl.MlDsa.X86.Sign.prepareName "mldsa87") (prep mlDsa87)
