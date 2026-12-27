@@ -341,14 +341,14 @@ vg_mldsa44_sign_core:
 	mov DWORD PTR [esi+840], eax
 	mov edi, DWORD PTR [esp+20]
 	add edi, 0
-	mov ebp, esi
-	add ebp, 856
+	mov edx, esi
+	add edx, 856
 	mov ecx, 8
 22:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 22b
 	mov eax, 0
@@ -683,26 +683,26 @@ vg_mldsa44_sign_core:
 23:
 	mov edi, DWORD PTR [esp+20]
 	add edi, 32
-	mov ebp, esi
-	add ebp, 896
+	mov edx, esi
+	add edx, 896
 	mov ecx, 8
 25:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 25b
 	mov edi, DWORD PTR [esp+28]
 	add edi, 0
-	mov ebp, esi
-	add ebp, 928
+	mov edx, esi
+	add edx, 928
 	mov ecx, 8
 26:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 26b
 	mov edx, esi
@@ -720,11 +720,11 @@ vg_mldsa44_sign_core:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 896
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -736,17 +736,18 @@ vg_mldsa44_sign_core:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+36]
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov edx, 64
 	mov ebx, DWORD PTR [esp+24]
 	add ebx, 0
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -758,6 +759,7 @@ vg_mldsa44_sign_core:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+36]
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
@@ -782,11 +784,11 @@ vg_mldsa44_sign_core:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 960
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -798,6 +800,7 @@ vg_mldsa44_sign_core:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+36]
 	mov eax, 0
 	mov DWORD PTR [esi+848], eax
 	mov eax, 814
@@ -826,14 +829,14 @@ vg_mldsa44_sign_core:
 	pop eax
 	mov edi, esi
 	add edi, 14336
-	mov ebp, esi
-	add ebp, 18432
+	mov edx, esi
+	add edx, 18432
 	mov ecx, 256
 29:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 29b
 	mov eax, esi
@@ -868,14 +871,14 @@ vg_mldsa44_sign_core:
 	pop eax
 	mov edi, esi
 	add edi, 15360
-	mov ebp, esi
-	add ebp, 19456
+	mov edx, esi
+	add edx, 19456
 	mov ecx, 256
 210:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 210b
 	mov eax, esi
@@ -910,14 +913,14 @@ vg_mldsa44_sign_core:
 	pop eax
 	mov edi, esi
 	add edi, 16384
-	mov ebp, esi
-	add ebp, 20480
+	mov edx, esi
+	add edx, 20480
 	mov ecx, 256
 211:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 211b
 	mov eax, esi
@@ -952,14 +955,14 @@ vg_mldsa44_sign_core:
 	pop eax
 	mov edi, esi
 	add edi, 17408
-	mov ebp, esi
-	add ebp, 21504
+	mov edx, esi
+	add edx, 21504
 	mov ecx, 256
 212:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 212b
 	mov eax, esi
@@ -1338,11 +1341,11 @@ vg_mldsa44_sign_core:
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+24]
 	add ebx, 0
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -1354,17 +1357,18 @@ vg_mldsa44_sign_core:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+36]
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov edx, 64
 	mov ebx, esi
 	add ebx, 2048
-	mov ebp, 768
 	mov edi, esi
 	add edi, 200
+	mov esi, 768
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -1376,6 +1380,7 @@ vg_mldsa44_sign_core:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+36]
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
@@ -1400,11 +1405,11 @@ vg_mldsa44_sign_core:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 1040
-	mov ebp, 32
 	mov edi, esi
 	add edi, 200
+	mov esi, 32
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -1416,6 +1421,7 @@ vg_mldsa44_sign_core:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+36]
 	mov eax, esi
 	add eax, 1040
 	mov ecx, 32
@@ -1929,14 +1935,14 @@ vg_mldsa44_sign_core:
 	mov DWORD PTR [esi+840], ecx
 	mov edi, esi
 	add edi, 22528
-	mov ebp, esi
-	add ebp, 9216
+	mov edx, esi
+	add edx, 9216
 	mov ecx, 256
 234:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 234b
 	mov eax, esi
@@ -2011,14 +2017,14 @@ vg_mldsa44_sign_core:
 	mov DWORD PTR [esi+840], ecx
 	mov edi, esi
 	add edi, 23552
-	mov ebp, esi
-	add ebp, 9216
+	mov edx, esi
+	add edx, 9216
 	mov ecx, 256
 235:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 235b
 	mov eax, esi
@@ -2093,14 +2099,14 @@ vg_mldsa44_sign_core:
 	mov DWORD PTR [esi+840], ecx
 	mov edi, esi
 	add edi, 24576
-	mov ebp, esi
-	add ebp, 9216
+	mov edx, esi
+	add edx, 9216
 	mov ecx, 256
 236:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 236b
 	mov eax, esi
@@ -2175,14 +2181,14 @@ vg_mldsa44_sign_core:
 	mov DWORD PTR [esi+840], ecx
 	mov edi, esi
 	add edi, 25600
-	mov ebp, esi
-	add ebp, 9216
+	mov edx, esi
+	add edx, 9216
 	mov ecx, 256
 237:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 237b
 	mov eax, esi
@@ -2253,14 +2259,14 @@ vg_mldsa44_sign_core:
 240:
 	mov edi, esi
 	add edi, 1040
-	mov ebp, DWORD PTR [esp+32]
-	add ebp, 0
+	mov edx, DWORD PTR [esp+32]
+	add edx, 0
 	mov ecx, 8
 242:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 242b
 	mov eax, esi

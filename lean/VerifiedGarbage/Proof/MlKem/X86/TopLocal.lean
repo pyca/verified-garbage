@@ -124,8 +124,8 @@ theorem absorbC_piece (st wk rate pos : Nat) (b : Buf) (hr : rate ∈ rates) (hp
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .eax ⟨Y.sc, st, 200⟩ ++
       ([.mov .ecx (.imm (BitVec.ofNat 32 rate)), .mov .edx (.imm (BitVec.ofNat 32 pos))] : List Instr) ++
-      ptrTo Y.sc .ebx b ++ ([.mov .ebp (.imm (BitVec.ofNat 32 b.len))] : List Instr) ++
-      ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩)) ht).isSome = true)
+      ptrTo Y.sc .ebx b ++ ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩ ++
+      ([.mov .esi (.imm (BitVec.ofNat 32 b.len))] : List Instr))) ht).isSome = true)
     (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
     (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' →
       Frame ([⟨Y.sc, st, 200⟩, ⟨Y.sc, wk, 640⟩].map (Buf.rgn s₀) ++ [below (E1 s₀) 40]) s.mem s'.mem →
@@ -135,31 +135,34 @@ theorem absorbC_piece (st wk rate pos : Nat) (b : Buf) (hr : rate ∈ rates) (hp
   have hc' := hc
   simp only [Bool.and_eq_true] at hc'
   obtain ⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, -⟩, -⟩, -⟩ := hc'
-  refine Piece.seq (setup_piece (fun s₀ s₁ => AbsArgs s₁ (Buf.ptr s₀ ⟨Y.sc, st, 200⟩) (b.ptr s₀)
+  refine Piece.seq (setupN_piece (fun s₀ s₁ => AbsArgs s₁ (Buf.ptr s₀ ⟨Y.sc, st, 200⟩) (b.ptr s₀)
       (Buf.ptr s₀ ⟨Y.sc, wk, 640⟩) rate pos b.len) (fun s₀ s hp h => ?_) hA tt)
-    (absorb_call Y.sc st Y.sc wk b rate pos hr hpos hc hN hlen (fun s₀ s₁ hp ⟨_, _, h₁, _, a₁⟩ => ⟨h₁, a₁⟩)
-      fun s₀ s₁ s' hp ⟨s, ha, _, m₁, _⟩ h' _ fr post => ?_)
-  · simp only [List.append_assoc, List.cons_append, List.nil_append]
-    refine ptrTo_ok hp h (Lay.okW_iff.mp h0).1 fun s₁ o₁ v₁ => ?_
-    have c₁ := h.only o₁ (by decide) (by decide)
-    refine wp_movi fun s₂ o₂ v₂ => wp_movi fun s₃ o₃ v₃ => ?_
-    have c₃ := (c₁.only o₂ (by decide) (by decide)).only o₃ (by decide) (by decide)
-    refine ptrTo_ok hp c₃ h2 fun s₄ o₄ v₄ => ?_
-    have c₄ := c₃.only o₄ (by decide) (by decide)
-    refine wp_movi fun s₅ o₅ v₅ => ?_
-    have c₅ := c₄.only o₅ (by decide) (by decide)
-    rw [← List.append_nil (ptrTo Y.sc .edi _)]
-    refine ptrTo_ok hp c₅ (Lay.okW_iff.mp h1).1 fun s₆ o₆ v₆ => WP.block_nil_iff.mpr ?_
-    refine ⟨c₅.only o₆ (by decide) (by decide),
-      o₆.mem.trans (o₅.mem.trans (o₄.mem.trans (o₃.mem.trans (o₂.mem.trans o₁.mem)))), ⟨?_, ?_, ?_, ?_, ?_, v₆⟩⟩
-    · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide), o₃.gpr _ (by decide),
-        o₂.gpr _ (by decide), v₁]
-    · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide), o₃.gpr _ (by decide), v₂]
-    · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide), v₃]
-    · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), v₄]
-    · rw [o₆.gpr _ (by decide), v₅]
-  · rw [m₁] at fr post
-    exact hQ s₀ s s' hp ha h' fr post
+    (Piece.seq (B := fun s₀ s' => ∃ s, A s₀ s ∧ CtxN Y s₀ s' ∧
+        Frame ([⟨Y.sc, st, 200⟩, ⟨Y.sc, wk, 640⟩].map (Buf.rgn s₀) ++ [below (E1 s₀) 40]) s.mem s'.mem ∧
+        (∀ msg, Repr s.mem (Buf.addr s₀ ⟨Y.sc, st, 200⟩) rate msg → pos = msg.length % rate →
+          Repr s'.mem (Buf.addr s₀ ⟨Y.sc, st, 200⟩) rate (msg ++ bytesAt s.mem (b.addr s₀) b.len)))
+      (absorb_call Y.sc st Y.sc wk b rate pos hr hpos hc hN hlen (fun s₀ s₁ hp ⟨_, _, h₁, _, a₁⟩ => ⟨h₁, a₁⟩)
+        fun s₀ s₁ s' hp ⟨s, ha, _, m₁, _⟩ h' _ fr post => ⟨s, ha, h', by rw [← m₁]; exact fr, by rw [← m₁]; exact post⟩)
+      (ldscN_piece (fun _ _ _ ⟨_, _, h, _⟩ => h) fun s₀ _ s' hp ⟨s, ha, _, fr, post⟩ h' m =>
+        hQ s₀ s s' hp ha h' (by rw [m]; exact fr) (by rw [m]; exact post)))
+  simp only [List.append_assoc, List.cons_append, List.nil_append]
+  refine ptrTo_ok hp h (Lay.okW_iff.mp h0).1 fun s₁ o₁ v₁ => ?_
+  have c₁ := h.only o₁ (by decide) (by decide)
+  refine wp_movi fun s₂ o₂ v₂ => wp_movi fun s₃ o₃ v₃ => ?_
+  have c₃ := (c₁.only o₂ (by decide) (by decide)).only o₃ (by decide) (by decide)
+  refine ptrTo_ok hp c₃ h2 fun s₄ o₄ v₄ => ?_
+  have c₄ := c₃.only o₄ (by decide) (by decide)
+  refine ptrTo_ok hp c₄ (Lay.okW_iff.mp h1).1 fun s₅ o₅ v₅ => ?_
+  have c₅ := c₄.only o₅ (by decide) (by decide)
+  refine wp_movi fun s₆ o₆ v₆ => WP.block_nil_iff.mpr ?_
+  refine ⟨c₅.toN.only o₆ (by decide),
+    o₆.mem.trans (o₅.mem.trans (o₄.mem.trans (o₃.mem.trans (o₂.mem.trans o₁.mem)))), ⟨?_, ?_, ?_, ?_, v₆, ?_⟩⟩
+  · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide), o₃.gpr _ (by decide),
+      o₂.gpr _ (by decide), v₁]
+  · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide), o₃.gpr _ (by decide), v₂]
+  · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide), v₃]
+  · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), v₄]
+  · rw [o₆.gpr _ (by decide), v₅]
 
 theorem padC_piece (st wk rate pos sfx : Nat) (hr : rate ∈ rates) (hpos : pos < rate)
     (hc : (Y.okW ⟨Y.sc, st, 200⟩ && Y.okW ⟨Y.sc, wk, 640⟩ && Y.sep ⟨Y.sc, st, 200⟩ ⟨Y.sc, wk, 640⟩) = true)
@@ -204,8 +207,8 @@ theorem squeezeC_piece (st wk rate : Nat) (o : Buf) (hr : rate ∈ rates)
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .eax ⟨Y.sc, st, 200⟩ ++
       ([.mov .ecx (.imm (BitVec.ofNat 32 rate)), .mov .edx (.imm 0)] : List Instr) ++
-      ptrTo Y.sc .ebx o ++ ([.mov .ebp (.imm (BitVec.ofNat 32 o.len))] : List Instr) ++
-      ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩)) ht).isSome = true)
+      ptrTo Y.sc .ebx o ++ ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩ ++
+      ([.mov .esi (.imm (BitVec.ofNat 32 o.len))] : List Instr))) ht).isSome = true)
     (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
     (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' →
       Frame ([⟨Y.sc, st, 200⟩, o, ⟨Y.sc, wk, 640⟩].map (Buf.rgn s₀) ++ [below (E1 s₀) 40]) s.mem s'.mem →
@@ -215,32 +218,34 @@ theorem squeezeC_piece (st wk rate : Nat) (o : Buf) (hr : rate ∈ rates)
   have hc' := hc
   simp only [Bool.and_eq_true] at hc'
   obtain ⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, -⟩, -⟩, -⟩ := hc'
-  refine Piece.seq (setup_piece (fun s₀ s₁ => AbsArgs s₁ (Buf.ptr s₀ ⟨Y.sc, st, 200⟩) (o.ptr s₀)
+  refine Piece.seq (setupN_piece (fun s₀ s₁ => AbsArgs s₁ (Buf.ptr s₀ ⟨Y.sc, st, 200⟩) (o.ptr s₀)
       (Buf.ptr s₀ ⟨Y.sc, wk, 640⟩) rate 0 o.len) (fun s₀ s hp h => ?_) hA tt)
-    (squeeze_call Y.sc st Y.sc wk o rate 0 hr (Nat.zero_le _) hc hN hlen
-      (fun s₀ s₁ hp ⟨_, _, h₁, _, a₁⟩ => ⟨h₁, a₁⟩)
-      fun s₀ s₁ s' hp ⟨s, ha, _, m₁, _⟩ h' _ fr r₁ _ => ?_)
-  · simp only [List.append_assoc, List.cons_append, List.nil_append]
-    refine ptrTo_ok hp h (Lay.okW_iff.mp h0).1 fun s₁ o₁ v₁ => ?_
-    have c₁ := h.only o₁ (by decide) (by decide)
-    refine wp_movi fun s₂ o₂ v₂ => wp_movi fun s₃ o₃ v₃ => ?_
-    have c₃ := (c₁.only o₂ (by decide) (by decide)).only o₃ (by decide) (by decide)
-    refine ptrTo_ok hp c₃ (Lay.okW_iff.mp h2).1 fun s₄ o₄ v₄ => ?_
-    have c₄ := c₃.only o₄ (by decide) (by decide)
-    refine wp_movi fun s₅ o₅ v₅ => ?_
-    have c₅ := c₄.only o₅ (by decide) (by decide)
-    rw [← List.append_nil (ptrTo Y.sc .edi _)]
-    refine ptrTo_ok hp c₅ (Lay.okW_iff.mp h1).1 fun s₆ o₆ v₆ => WP.block_nil_iff.mpr ?_
-    refine ⟨c₅.only o₆ (by decide) (by decide),
-      o₆.mem.trans (o₅.mem.trans (o₄.mem.trans (o₃.mem.trans (o₂.mem.trans o₁.mem)))), ⟨?_, ?_, ?_, ?_, ?_, v₆⟩⟩
-    · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide), o₃.gpr _ (by decide),
-        o₂.gpr _ (by decide), v₁]
-    · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide), o₃.gpr _ (by decide), v₂]
-    · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide), v₃]; rfl
-    · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), v₄]
-    · rw [o₆.gpr _ (by decide), v₅]
-  · rw [m₁] at fr r₁
-    exact hQ s₀ s s' hp ha h' fr r₁
+    (Piece.seq (B := fun s₀ s' => ∃ s, A s₀ s ∧ CtxN Y s₀ s' ∧
+        Frame ([⟨Y.sc, st, 200⟩, o, ⟨Y.sc, wk, 640⟩].map (Buf.rgn s₀) ++ [below (E1 s₀) 40]) s.mem s'.mem ∧
+        bytesAt s'.mem (o.addr s₀) o.len = squeezeFrom rate (stateAt s.mem (Buf.addr s₀ ⟨Y.sc, st, 200⟩)) 0 o.len)
+      (squeeze_call Y.sc st Y.sc wk o rate 0 hr (Nat.zero_le _) hc hN hlen
+        (fun s₀ s₁ hp ⟨_, _, h₁, _, a₁⟩ => ⟨h₁, a₁⟩)
+        fun s₀ s₁ s' hp ⟨s, ha, _, m₁, _⟩ h' _ fr r₁ _ => ⟨s, ha, h', by rw [← m₁]; exact fr, by rw [← m₁]; exact r₁⟩)
+      (ldscN_piece (fun _ _ _ ⟨_, _, h, _⟩ => h) fun s₀ _ s' hp ⟨s, ha, _, fr, r₁⟩ h' m =>
+        hQ s₀ s s' hp ha h' (by rw [m]; exact fr) (by rw [m]; exact r₁)))
+  simp only [List.append_assoc, List.cons_append, List.nil_append]
+  refine ptrTo_ok hp h (Lay.okW_iff.mp h0).1 fun s₁ o₁ v₁ => ?_
+  have c₁ := h.only o₁ (by decide) (by decide)
+  refine wp_movi fun s₂ o₂ v₂ => wp_movi fun s₃ o₃ v₃ => ?_
+  have c₃ := (c₁.only o₂ (by decide) (by decide)).only o₃ (by decide) (by decide)
+  refine ptrTo_ok hp c₃ (Lay.okW_iff.mp h2).1 fun s₄ o₄ v₄ => ?_
+  have c₄ := c₃.only o₄ (by decide) (by decide)
+  refine ptrTo_ok hp c₄ (Lay.okW_iff.mp h1).1 fun s₅ o₅ v₅ => ?_
+  have c₅ := c₄.only o₅ (by decide) (by decide)
+  refine wp_movi fun s₆ o₆ v₆ => WP.block_nil_iff.mpr ?_
+  refine ⟨c₅.toN.only o₆ (by decide),
+    o₆.mem.trans (o₅.mem.trans (o₄.mem.trans (o₃.mem.trans (o₂.mem.trans o₁.mem)))), ⟨?_, ?_, ?_, ?_, v₆, ?_⟩⟩
+  · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide), o₃.gpr _ (by decide),
+      o₂.gpr _ (by decide), v₁]
+  · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide), o₃.gpr _ (by decide), v₂]
+  · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), o₄.gpr _ (by decide), v₃]; rfl
+  · rw [o₆.gpr _ (by decide), o₅.gpr _ (by decide), v₄]
+  · rw [o₆.gpr _ (by decide), v₅]
 
 /-! ## Hashes -/
 
@@ -277,19 +282,19 @@ theorem hash2_piece (st wk rate sfx : Nat) (b₁ b₂ o : Buf) (hr : rate ∈ ra
     (t₀ : (VG.X86.taint.check (τr [.esi]) (zeroTop st) h₀).isSome = true)
     (t₁ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .eax ⟨Y.sc, st, 200⟩ ++
       ([.mov .ecx (.imm (BitVec.ofNat 32 rate)), .mov .edx (.imm (BitVec.ofNat 32 0))] : List Instr) ++
-      ptrTo Y.sc .ebx b₁ ++ ([.mov .ebp (.imm (BitVec.ofNat 32 b₁.len))] : List Instr) ++
-      ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩)) h₁).isSome = true)
+      ptrTo Y.sc .ebx b₁ ++ ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩ ++
+      ([.mov .esi (.imm (BitVec.ofNat 32 b₁.len))] : List Instr))) h₁).isSome = true)
     (t₂ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .eax ⟨Y.sc, st, 200⟩ ++
       ([.mov .ecx (.imm (BitVec.ofNat 32 rate)), .mov .edx (.imm (BitVec.ofNat 32 (b₁.len % rate)))] : List Instr) ++
-      ptrTo Y.sc .ebx b₂ ++ ([.mov .ebp (.imm (BitVec.ofNat 32 b₂.len))] : List Instr) ++
-      ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩)) h₂).isSome = true)
+      ptrTo Y.sc .ebx b₂ ++ ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩ ++
+      ([.mov .esi (.imm (BitVec.ofNat 32 b₂.len))] : List Instr))) h₂).isSome = true)
     (t₃ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .eax ⟨Y.sc, st, 200⟩ ++
       ([.mov .ecx (.imm (BitVec.ofNat 32 rate)), .mov .edx (.imm (BitVec.ofNat 32 ((b₁.len + b₂.len) % rate))),
         .mov .ebx (.imm (BitVec.ofNat 32 sfx))] : List Instr) ++ ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩)) h₃).isSome = true)
     (t₄ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .eax ⟨Y.sc, st, 200⟩ ++
       ([.mov .ecx (.imm (BitVec.ofNat 32 rate)), .mov .edx (.imm 0)] : List Instr) ++
-      ptrTo Y.sc .ebx o ++ ([.mov .ebp (.imm (BitVec.ofNat 32 o.len))] : List Instr) ++
-      ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩)) h₄).isSome = true)
+      ptrTo Y.sc .ebx o ++ ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩ ++
+      ([.mov .esi (.imm (BitVec.ofNat 32 o.len))] : List Instr))) h₄).isSome = true)
     (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
     (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' →
       Frame ([⟨Y.sc, st, 200⟩, ⟨Y.sc, wk, 640⟩, o].map (Buf.rgn s₀) ++ [below (E1 s₀) 40]) s.mem s'.mem →
@@ -349,15 +354,15 @@ theorem hash1_piece (st wk rate sfx : Nat) (b o : Buf) (hr : rate ∈ rates)
     (t₀ : (VG.X86.taint.check (τr [.esi]) (zeroTop st) h₀).isSome = true)
     (t₁ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .eax ⟨Y.sc, st, 200⟩ ++
       ([.mov .ecx (.imm (BitVec.ofNat 32 rate)), .mov .edx (.imm (BitVec.ofNat 32 0))] : List Instr) ++
-      ptrTo Y.sc .ebx b ++ ([.mov .ebp (.imm (BitVec.ofNat 32 b.len))] : List Instr) ++
-      ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩)) h₁).isSome = true)
+      ptrTo Y.sc .ebx b ++ ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩ ++
+      ([.mov .esi (.imm (BitVec.ofNat 32 b.len))] : List Instr))) h₁).isSome = true)
     (t₃ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .eax ⟨Y.sc, st, 200⟩ ++
       ([.mov .ecx (.imm (BitVec.ofNat 32 rate)), .mov .edx (.imm (BitVec.ofNat 32 (b.len % rate))),
         .mov .ebx (.imm (BitVec.ofNat 32 sfx))] : List Instr) ++ ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩)) h₃).isSome = true)
     (t₄ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .eax ⟨Y.sc, st, 200⟩ ++
       ([.mov .ecx (.imm (BitVec.ofNat 32 rate)), .mov .edx (.imm 0)] : List Instr) ++
-      ptrTo Y.sc .ebx o ++ ([.mov .ebp (.imm (BitVec.ofNat 32 o.len))] : List Instr) ++
-      ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩)) h₄).isSome = true)
+      ptrTo Y.sc .ebx o ++ ptrTo Y.sc .edi ⟨Y.sc, wk, 640⟩ ++
+      ([.mov .esi (.imm (BitVec.ofNat 32 o.len))] : List Instr))) h₄).isSome = true)
     (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
     (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' →
       Frame ([⟨Y.sc, st, 200⟩, ⟨Y.sc, wk, 640⟩, o].map (Buf.rgn s₀) ++ [below (E1 s₀) 40]) s.mem s'.mem →
@@ -511,9 +516,9 @@ theorem copyW_piece (sa so da dO n : Nat) (hn : 0 < n) (_hn' : n < 2 ^ 30)
     (hc : (Y.ok ⟨sa, so, 4 * n⟩ && Y.okW ⟨da, dO, 4 * n⟩ && Y.sep ⟨sa, so, 4 * n⟩ ⟨da, dO, 4 * n⟩) = true)
     {h₁ h₂ : Taint.Hint VG.X86.Taint.T}
     (t₁ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .edi ⟨sa, so, 4 * n⟩ ++
-      ptrTo Y.sc .ebp ⟨da, dO, 4 * n⟩ ++ ([.mov .ecx (.imm (BitVec.ofNat 32 n))] : List Instr))) h₁).isSome = true)
-    (t₂ : (VG.X86.taint.check (τr [.edi, .ebp, .ecx]) (.loop (.block [.mov .eax (.mem (at_ .edi 0)),
-      .store (at_ .ebp 0) .eax, .alu .add .edi (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 1)]) .ne)
+      ptrTo Y.sc .edx ⟨da, dO, 4 * n⟩ ++ ([.mov .ecx (.imm (BitVec.ofNat 32 n))] : List Instr))) h₁).isSome = true)
+    (t₂ : (VG.X86.taint.check (τr [.edi, .edx, .ecx]) (.loop (.block [.mov .eax (.mem (at_ .edi 0)),
+      .store (at_ .edx 0) .eax, .alu .add .edi (.imm 4), .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 1)]) .ne)
       h₂).isSome = true)
     (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
     (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' →
@@ -527,7 +532,7 @@ theorem copyW_piece (sa so da dO n : Nat) (hn : 0 < n) (_hn' : n < 2 ^ 30)
   obtain hD₁ := (Lay.okW_iff.mp hD).1
   let S : Buf := ⟨sa, so, 4 * n⟩
   let D : Buf := ⟨da, dO, 4 * n⟩
-  refine Piece.seq (setup_piece (fun s₀ s₁ => s₁.gpr .edi = S.ptr s₀ ∧ s₁.gpr .ebp = D.ptr s₀ ∧
+  refine Piece.seq (setup_piece (fun s₀ s₁ => s₁.gpr .edi = S.ptr s₀ ∧ s₁.gpr .edx = D.ptr s₀ ∧
       s₁.gpr .ecx = BitVec.ofNat 32 n) (fun s₀ s hp h => ?_) hA t₁) ?_
   · simp only [List.append_assoc]
     refine ptrTo_ok hp h hS fun s₁ o₁ v₁ => ?_
@@ -537,27 +542,27 @@ theorem copyW_piece (sa so da dO n : Nat) (hn : 0 < n) (_hn' : n < 2 ^ 30)
     refine wp_movi fun s₃ o₃ v₃ => WP.block_nil_iff.mpr ?_
     exact ⟨c₂.only o₃ (by decide) (by decide), o₃.mem.trans (o₂.mem.trans o₁.mem),
       by rw [o₃.gpr _ (by decide), o₂.gpr _ (by decide), v₁], by rw [o₃.gpr _ (by decide), v₂], v₃⟩
-  refine Piece.taint [.edi, .ebp, .ecx] (fun s₀ s₁ hp ⟨s, ha, h₁, m₁, e₁, e₂, e₃⟩ => ?_)
+  refine Piece.taint [.edi, .edx, .ecx] (fun s₀ s₁ hp ⟨s, ha, h₁, m₁, e₁, e₂, e₃⟩ => ?_)
     (fun s₀ s₀' s s' hp hp' hq ⟨_, _, _, _, e₁, e₂, e₃⟩ ⟨_, _, _, _, e₁', e₂', e₃'⟩ r hr => ?_) t₂
   · have fS : (S.ptr s₀).toNat + 4 * n ≤ 2 ^ 32 := Buf.fit hp hS
     obtain fD : (D.ptr s₀).toNat + 4 * n ≤ 2 ^ 32 := Buf.fit hp hD₁
     obtain dd := Buf.disj hp hS hD₁ dSD
     let I : Nat → State → Prop := fun k u => Ctx Y s₀ u ∧ u.gpr .edi = S.ptr s₀ + BitVec.ofNat 32 (4 * k) ∧
-      u.gpr .ebp = D.ptr s₀ + BitVec.ofNat 32 (4 * k) ∧ u.gpr .ecx = BitVec.ofNat 32 (n - k) ∧
+      u.gpr .edx = D.ptr s₀ + BitVec.ofNat 32 (4 * k) ∧ u.gpr .ecx = BitVec.ofNat 32 (n - k) ∧
       Frame [D.rgn s₀] s.mem u.mem ∧ ∀ j < 4 * k, u.mem (D.addr s₀ + BitVec.ofNat 64 j) = s.mem (S.addr s₀ + BitVec.ofNat 64 j)
     obtain i0 : I 0 s₁ := ⟨h₁, by rw [e₁]; simp, by rw [e₂]; simp, e₃, by rw [m₁]; exact Frame.refl _ _,
       fun j hj => absurd hj (by omega_using [])⟩
     refine (wp_count hn I i0 fun k hk u ⟨cu, du, bu, xu, fu, cpu⟩ => ?_).mono fun u ⟨cu, _, _, _, fu, cpu⟩ => ?_
     · have eS : u.ea (at_ .edi 0) = S.addr s₀ + BitVec.ofNat 64 (4 * k) := by
         simp only [State.ea, at_, du]; rw [ea_add (by omega_using [fS, hk])]; rfl
-      obtain eD : u.ea (at_ .ebp 0) = D.addr s₀ + BitVec.ofNat 64 (4 * k) := by
+      obtain eD : u.ea (at_ .edx 0) = D.addr s₀ + BitVec.ofNat 64 (4 * k) := by
         simp only [State.ea, at_, bu]; rw [ea_add (by omega_using [fD, hk])]; rfl
       obtain hinS : InRegions (u.rd ++ u.wr) (S.addr s₀ + BitVec.ofNat 64 (4 * k)) 4 :=
         Buf.inRegR hp hS cu.rd cu.wr (show 4 * k + 4 ≤ 4 * n by omega_using [hk])
       refine wp_movm' (by rw [eS]; exact hinS) fun u₁ o₁ v₁ => ?_
       obtain c₁ := cu.only o₁ (by decide) (by decide)
-      obtain eD₁ : u₁.ea (at_ .ebp 0) = D.addr s₀ + BitVec.ofNat 64 (4 * k) := by
-        rw [← eD]; simp only [State.ea, at_, o₁.gpr _ (by decide : Reg.ebp ∉ [Reg.eax])]
+      obtain eD₁ : u₁.ea (at_ .edx 0) = D.addr s₀ + BitVec.ofNat 64 (4 * k) := by
+        rw [← eD]; simp only [State.ea, at_, o₁.gpr _ (by decide : Reg.edx ∉ [Reg.eax])]
       obtain hinD : InRegions u₁.wr (D.addr s₀ + BitVec.ofNat 64 (4 * k)) 4 :=
         Buf.inRegW hp hD₁ (Lay.okW_iff.mp hD).2 c₁.wr (show 4 * k + 4 ≤ 4 * n by omega_using [hk])
       refine wp_store' (by rw [eD₁]; exact hinD) fun u₂ g₂ r₂ w₂ m₂ => ?_

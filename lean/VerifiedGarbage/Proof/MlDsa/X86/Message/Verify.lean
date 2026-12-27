@@ -391,13 +391,17 @@ theorem verify_hW {na : Nat} {T : State → List Region} :
       (Proof.MlKem.X86.Top.ret_below hsp).sub_right (below_inner (a := 172 - 16) (k := 16) (by omega_using []) hsp)⟩
 
 /-- `μ` from the cached `tr`, then the call of the verification function on it. -/
-theorem cachedRest_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa} (hf : VerifyFn p K f) :
+theorem cachedRest_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa} (hf : VerifyFn p K f)
+    {hx : Taint.Hint VG.X86.Taint.T}
+    (ttx : (VG.X86.taint.check (τr [.esp]) (.block (setX 6 (verifyScratchWords p))) hx).isSome = true) :
     Piece (CPre p K) (VPub p K 8) (CtxO (vlay p K 8)) (fun s₀ s => LeafEnd s₀ (vW p K 8 s₀) s ∧ VB p K 8 s₀ s)
-      (.seq (muHash (.arg 7)) (.seq (.block (setArgs verifyArgs)) (Impl.MlKem.X86.callRet rs4 n f))) := by
+      (.seq (muHash 6 (verifyScratchWords p) (.arg 7)) (.seq (.block (setArgs verifyArgs))
+        (Impl.MlKem.X86.callRet rs4 n f))) := by
   have hk : ∀ {s₀ : State} {R : Region}, CPre p K s₀ → (vlay p K 8 s₀).Ok → (sStk s₀ 172).Disjoint R →
       (vlay p K 8 s₀).STK.Disjoint R := fun h₀ hL h => (stk_eq h₀.sp ▸ h).sub_left hL.stk_sub
-  refine Piece.seq ((muHash_piece (lay := vlay p K 8) (.arg 7) (fun s₀ => arg s₀ 7)
-    (fun s₀ => H (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.pkLen) 64) (by native_taint_decide)
+  refine Piece.seq ((muHash_piece (lay := vlay p K 8) 6 (verifyScratchWords p) (.arg 7) (fun s₀ => arg s₀ 7)
+    (fun s₀ => H (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.pkLen) 64) (by native_taint_decide) ttx
+    (fun s₀ h₀ hL => (vShape hK).setX s₀ h₀.toVPre hL)
     (fun s₀ s₀' h₀ h₀' hq => (vShape hK).pubL s₀ s₀' h₀.toVPre h₀'.toVPre hq) (fun _ _ _ h => h)
     (fun _ _ => by show 5 ≤ 8; decide) (fun _ _ => rfl) rfl
     (fun s₀ s h₀ hc => hc.ctx.argV (by show 7 < 8; decide)) (fun s₀ s₀' h₀ h₀' hq => hq.args 7 (by decide))
@@ -423,17 +427,17 @@ theorem cachedRest_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa} (hf : V
 
 /-- What `verify_message_cached` runs after `enter` never writes `esp`, if the
 verification function it calls does not. -/
-theorem cachedRest_nosp {n : String} {f : Prog isa} (hf : NoSp f) :
-    NoSp (.seq (muHash (.arg 7))
+theorem cachedRest_nosp (W : Nat) {n : String} {f : Prog isa} (hf : NoSp f) :
+    NoSp (.seq (muHash 6 W (.arg 7))
       (.seq (.block (setArgs [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6)]))
         (Impl.MlKem.X86.callRet [.ebx, .edx, .ecx, .eax] n f))) :=
-  nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_seq (NoSp.of_all (by decide +kernel)) (callRet_nosp hf))
+  nosp_seq (muHash_nosp 6 W (NoSp.of_all (by decide +kernel))) (nosp_seq (NoSp.of_all (by decide +kernel)) (callRet_nosp hf))
 
 /-- `verify_message_cached` never writes `esp`, if the verification function it
 calls does not. -/
 theorem verifyMessageCached_nosp (p : Params) {n : String} {f : Prog isa} (hf : NoSp f) :
     NoSp (verifyMessageCached n f p) :=
-  KeyGen.NoSp.leaf (topBody_nosp 6 _ (cachedRest_nosp hf))
+  KeyGen.NoSp.leaf (topBody_nosp 6 _ (cachedRest_nosp _ hf))
 
 /-- `verify_message_cached`, in its leaf. -/
 theorem verifyMessageCached_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa} (hf : VerifyFn p K f)
@@ -443,7 +447,7 @@ theorem verifyMessageCached_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa
     Piece (CPre p K) (VPub p K 8) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
       s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ VB p K 8 s₀ s) s₀ s') (verifyMessageCached n f p) :=
   top_piece ((vShape hK).pre_mono fun _ h => h.toVPre) tt (vW p K 8) (fun s₀ h₀ => verify_hW s₀ h₀.toVPre)
-    (topBody_nosp 6 _ (cachedRest_nosp hf.nosp)) (cachedRest_piece hK hf)
+    (topBody_nosp 6 _ (cachedRest_nosp _ hf.nosp)) (cachedRest_piece hK hf tt)
 
 /-- Memory with the arguments `0`, `0x2000`, `0`, `0x2000`, `0`, `0x3000`,
 `0x10000` and `0x8000` at `0x5004`. -/

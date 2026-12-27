@@ -50,37 +50,37 @@ call {vg_mldsa87_verify_core}
 .base64 "WVlZWVk="
 jmp 21f
 20:
-.base64 "i3wkFIHHQAoAAIn1gcUAsAAAuQABAAA="
+.base64 "i3wkFIHHQAoAAInygcIAsAAAuQABAAA="
 22:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 22b
-.base64 "i3wkFIHHQCoAAIn1gcUAtAAAuQABAAA="
+.base64 "i3wkFIHHQCoAAInygcIAtAAAuQABAAA="
 23:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 23b
-.base64 "i3wkFIHHQEoAAIn1gcUAuAAAuQABAAA="
+.base64 "i3wkFIHHQEoAAInygcIAuAAAuQABAAA="
 24:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 24b
-.base64 "i3wkFIHHQGoAAIn1gcUAvAAAuQABAAA="
+.base64 "i3wkFIHHQGoAAInygcIAvAAAuQABAAA="
 25:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 25b
-.base64 "i3wkFIHHQIoAAIn1gcUAwAAAuQABAAA="
+.base64 "i3wkFIHHQIoAAInygcIAwAAAuQABAAA="
 26:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 26b
-.base64 "i3wkFIHHQKoAAIn1gcUAxAAAuQABAAA="
+.base64 "i3wkFIHHQKoAAInygcIAxAAAuQABAAA="
 27:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 27b
-.base64 "i3wkFIHHQMoAAIn1gcUAyAAAuQABAAA="
+.base64 "i3wkFIHHQMoAAInygcIAyAAAuQABAAA="
 28:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 28b
-.base64 "i3wkFIHHQOoAAIn1gcUAzAAAuQABAAA="
+.base64 "i3wkFIHHQOoAAInygcIAzAAAuQABAAA="
 29:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 29b
 .base64 "uAEAAACJhkAEAACLRCQUg8AAi0wkGIPBAItUJByDwgCJ84PDAIn3gccAsAAAV1NSUVA="
 call {vg_mldsa87_verify_core}

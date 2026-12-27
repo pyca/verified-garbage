@@ -18,7 +18,8 @@ Each is a `leaf`: it saves its caller's `ebx`, `esi`, `edi` and `ebp` in a
 frame of 16 bytes, so that its arguments are at `[esp + 20 + 4i]`. If
 `ctx_len ≥ 256` it returns 2 at once. Otherwise it works in the 1 KiB after
 the working space of the function on `μ` (at `oE W`, from `scratch`; its
-address is kept in `esi`): the Keccak state (200 bytes), the sponge
+address is kept in `esi`, but for the calls that take a length in `esi`,
+after which it is set again): the Keccak state (200 bytes), the sponge
 functions' working space (640 bytes), `μ` (64 bytes), and the two bytes
 `0 ‖ ctx_len` of the formatted message (at 944).
 
@@ -86,18 +87,22 @@ def setArgs (as : List (Reg × Arg)) : List Instr := as.flatMap fun (d, a) => a.
 /-! ## The sponge -/
 
 /-- The registers of a call's six and five arguments, in the order pushed. -/
-abbrev rs6 : List Reg := [.edi, .ebp, .ebx, .edx, .ecx, .eax]
+abbrev rs6 : List Reg := [.edi, .esi, .ebx, .edx, .ecx, .eax]
 abbrev rs5 : List Reg := [.edi, .ebx, .edx, .ecx, .eax]
 
 /-- The Keccak state at `esi`, zeroed (through `eax`). -/
 def zeroSt : List Instr := .mov .eax (.imm 0) :: (List.range 50).flatMap fun k => [.store (at_ .esi (4 * k)) .eax]
 
+/-- `esi ← scratch + oE W`, for `scratch` argument `si`: the 1 KiB's address. -/
+def setX (si W : Nat) : List Instr := (Arg.argOff si (oE W)).set .esi
+
 /-- Absorb `len` bytes at `src`, at the position `pos` of the block (rate
-136), keeping the position it returns in `eax`. -/
-def kabs (src len pos : Arg) : Prog isa :=
-  .seq (.block (setArgs [(.edx, pos), (.eax, .off oST), (.ecx, .imm 136), (.ebx, src), (.ebp, len),
-      (.edi, .off oKS)]))
-    (callRet rs6 "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb)
+136), keeping the position it returns in `eax`. The length goes in `esi`,
+which is set again after the call (`setX`). -/
+def kabs (si W : Nat) (src len pos : Arg) : Prog isa :=
+  .seq (.seq (.block (setArgs [(.edx, pos), (.eax, .off oST), (.ecx, .imm 136), (.ebx, src), (.edi, .off oKS),
+      (.esi, len)]))
+    (callRet rs6 "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb)) (.block (setX si W))
 
 /-- Pad at the position `pos`, with the suffix of SHAKE. -/
 def kpad (pos : Arg) : Prog isa :=
@@ -105,23 +110,23 @@ def kpad (pos : Arg) : Prog isa :=
     (callWith rs5 "vg_keccak_pad_scratch" Impl.Sha3.X86.Stream.pad)
 
 /-- Squeeze 64 bytes from position 0 to `μ`. -/
-def ksqz : Prog isa :=
-  .seq (.block (setArgs [(.eax, .off oST), (.ecx, .imm 136), (.edx, .imm 0), (.ebx, .off oMU), (.ebp, .imm 64),
-      (.edi, .off oKS)]))
-    (callWith rs6 "vg_keccak_squeeze_scratch" Impl.Sha3.X86.Stream.squeeze)
+def ksqz (si W : Nat) : Prog isa :=
+  .seq (.seq (.block (setArgs [(.eax, .off oST), (.ecx, .imm 136), (.edx, .imm 0), (.ebx, .off oMU), (.edi, .off oKS),
+      (.esi, .imm 64)]))
+    (callWith rs6 "vg_keccak_squeeze_scratch" Impl.Sha3.X86.Stream.squeeze)) (.block (setX si W))
 
 /-- `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, for the 64 bytes `tr` at `tr`. -/
-def muHash (tr : Arg) : Prog isa :=
-  .seq (.block zeroSt) (.seq (kabs tr (.imm 64) (.imm 0)) (.seq (kabs (.off oHdr) (.imm 2) (.imm 64))
-    (.seq (kabs (.arg 3) (.arg 4) (.imm 66)) (.seq (kabs (.arg 1) (.arg 2) .ret)
-      (.seq (kpad .ret) ksqz)))))
+def muHash (si W : Nat) (tr : Arg) : Prog isa :=
+  .seq (.block zeroSt) (.seq (kabs si W tr (.imm 64) (.imm 0)) (.seq (kabs si W (.off oHdr) (.imm 2) (.imm 64))
+    (.seq (kabs si W (.arg 3) (.arg 4) (.imm 66)) (.seq (kabs si W (.arg 1) (.arg 2) .ret)
+      (.seq (kpad .ret) (ksqz si W))))))
 
 /-! ## The functions -/
 
 /-- `esi ← scratch + oE W`, for `scratch` argument `si`; then `0 ‖ ctx_len`
 at `esi + 944`. -/
 def enter (si W : Nat) : Prog isa :=
-  .seq (.block [.mov .esi (.mem (argAt si)), .alu .add .esi (.imm (BitVec.ofNat 32 (oE W)))])
+  .seq (.block (setX si W))
     (.block [.mov .eax (.imm 0), .store8 (at_ .esi oHdr) .al, .mov .eax (.mem (argAt 4)),
       .store8 (at_ .esi (oHdr + 1)) .al])
 
@@ -134,7 +139,7 @@ def top (ent rest : Prog isa) : Prog isa :=
 function on `μ` `f`, named `n`. -/
 def signMessage (n : String) (f : Prog isa) (p : Params) : Prog isa :=
   top (enter 7 (Spec.MlDsa.scratchWords p))
-    (.seq (muHash (.argOff 0 64))
+    (.seq (muHash 7 (Spec.MlDsa.scratchWords p) (.argOff 0 64))
       (.seq (.block (setArgs [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6), (.edi, .arg 7)]))
         (callRet rs5 n f)))
 
@@ -143,7 +148,7 @@ verification function on `μ` `f`, named `n`, with `μ` from the cached `tr`
 (argument 7). -/
 def verifyMessageCached (n : String) (f : Prog isa) (p : Params) : Prog isa :=
   top (enter 6 (Spec.MlDsa.verifyScratchWords p))
-    (.seq (muHash (.arg 7))
+    (.seq (muHash 6 (Spec.MlDsa.verifyScratchWords p) (.arg 7))
       (.seq (.block (setArgs [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6)]))
         (callRet [.ebx, .edx, .ecx, .eax] n f)))
 

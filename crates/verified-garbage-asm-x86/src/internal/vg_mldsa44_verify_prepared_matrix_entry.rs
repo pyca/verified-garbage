@@ -34,21 +34,21 @@ call {vg_mldsa44_verify_core}
 .base64 "WVlZWVk="
 jmp 21f
 20:
-.base64 "i3wkFIHHQAUAAIn1gcUApAAAuQABAAA="
+.base64 "i3wkFIHHQAUAAInygcIApAAAuQABAAA="
 22:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 22b
-.base64 "i3wkFIHHQBkAAIn1gcUAqAAAuQABAAA="
+.base64 "i3wkFIHHQBkAAInygcIAqAAAuQABAAA="
 23:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 23b
-.base64 "i3wkFIHHQC0AAIn1gcUArAAAuQABAAA="
+.base64 "i3wkFIHHQC0AAInygcIArAAAuQABAAA="
 24:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 24b
-.base64 "i3wkFIHHQEEAAIn1gcUAsAAAuQABAAA="
+.base64 "i3wkFIHHQEEAAInygcIAsAAAuQABAAA="
 25:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 25b
 .base64 "uAEAAACJhkAEAACLRCQUg8AAi0wkGIPBAItUJByDwgCJ84PDAIn3gccApAAAV1NSUVA="
 call {vg_mldsa44_verify_core}

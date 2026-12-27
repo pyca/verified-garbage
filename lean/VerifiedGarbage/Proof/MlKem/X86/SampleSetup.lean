@@ -321,7 +321,7 @@ theorem calls_sub3 {s₀ : State} (hp : Pre s₀) :
 
 /-! ## `esi = scratch` -/
 
-theorem ld_piece : Piece Pre Pub Base Ctx (.block [.mov .esi (.mem (at_ .esp 28))]) := by
+theorem ld_piece : Piece Pre Pub Base Ctx (.block smpLd) := by
   refine Piece.taint [.esp] (fun s₀ s hp h => ?_) (fun s₀ s₀' s s' _ _ hq h h' r hr => ?_)
     (by taint_decide)
   · have a₂ := h.argEa (i := 2)
@@ -329,10 +329,28 @@ theorem ld_piece : Piece Pre Pub Base Ctx (.block [.mov .esi (.mem (at_ .esp 28)
     have v₂ := h.argw hp (i := 2) (by omega_using [])
     simp only [Nat.reduceMul, Nat.reduceAdd] at a₂
     apply WP.of_runBlock
-    simp only [at_, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.ea,
+    simp only [smpLd, at_, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.ea,
       State.load32, State.setReg, Option.map_some, a₂, i₂, v₂, ite_true, Option.some.injEq,
       exists_eq_left']
     exact ⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, by simp⟩
+  · simp only [List.mem_singleton] at hr
+    subst hr
+    rw [h.esp, h'.esp, hq.E1]
+
+/-- `ld_piece`, keeping a fact about memory. -/
+theorem ldP_piece (P : State → Mem → Prop) :
+    Piece Pre Pub (fun s₀ s => Base s₀ s ∧ P s₀ s.mem) (fun s₀ s => Ctx s₀ s ∧ P s₀ s.mem) (.block smpLd) := by
+  refine Piece.taint [.esp] (fun s₀ s hp ⟨h, hP⟩ => ?_) (fun s₀ s₀' s s' _ _ hq ⟨h, _⟩ ⟨h', _⟩ r hr => ?_)
+    (by taint_decide)
+  · have a₂ := h.argEa (i := 2)
+    have i₂ := h.argIn hp (i := 2) (by omega_using [])
+    have v₂ := h.argw hp (i := 2) (by omega_using [])
+    simp only [Nat.reduceMul, Nat.reduceAdd] at a₂
+    apply WP.of_runBlock
+    simp only [smpLd, at_, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.ea,
+      State.load32, State.setReg, Option.map_some, a₂, i₂, v₂, ite_true, Option.some.injEq,
+      exists_eq_left']
+    exact ⟨⟨⟨by simp [h.esp], h.rd, h.wr, h.frame⟩, by simp⟩, hP⟩
   · simp only [List.mem_singleton] at hr
     subst hr
     rw [h.esp, h'.esp, hq.E1]

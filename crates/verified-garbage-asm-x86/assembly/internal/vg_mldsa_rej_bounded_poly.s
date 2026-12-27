@@ -23,11 +23,11 @@ vg_mldsa_rej_bounded_poly:
 	mov ecx, 136
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+20]
-	mov ebp, 66
 	mov edi, esi
 	add edi, 200
+	mov esi, 66
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -39,6 +39,7 @@ vg_mldsa_rej_bounded_poly:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	mov ecx, 136
 	mov edx, 66
@@ -61,11 +62,11 @@ vg_mldsa_rej_bounded_poly:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 840
-	mov ebp, 272
 	mov edi, esi
 	add edi, 200
+	mov esi, 272
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -77,6 +78,7 @@ vg_mldsa_rej_bounded_poly:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov edi, DWORD PTR [esp+28]
 	mov eax, DWORD PTR [esp+24]
 	cmp eax, 2
@@ -214,11 +216,11 @@ vg_mldsa_rej_bounded_poly:
 	mov ecx, 136
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+20]
-	mov ebp, 66
 	mov edi, esi
 	add edi, 200
+	mov esi, 66
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -230,6 +232,7 @@ vg_mldsa_rej_bounded_poly:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	mov ecx, 136
 	mov edx, 66
@@ -252,11 +255,11 @@ vg_mldsa_rej_bounded_poly:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 840
-	mov ebp, 544
 	mov edi, esi
 	add edi, 200
+	mov esi, 544
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -268,6 +271,7 @@ vg_mldsa_rej_bounded_poly:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov edi, DWORD PTR [esp+28]
 	mov eax, DWORD PTR [esp+24]
 	cmp eax, 2

@@ -15,13 +15,13 @@ pub(crate) unsafe extern "C" fn vg_mldsa_sample_in_ball() {
 20:
 .base64 "iQODwwSD6QE="
 jne 20b
-.base64 "ifC5iAAAALoAAAAAi1wkFItsJBiJ94HHyAAAAFdVU1JRUA=="
+.base64 "ifC5iAAAALoAAAAAi1wkFIn3gcfIAAAAi3QkGFdWU1JRUA=="
 call {vg_keccak_absorb_scratch}
-.base64 "WFhYWFhYifC5iAAAAItUJBi7HwAAAIn3gcfIAAAAV1NSUVA="
+.base64 "WFhYWFhYi3QkJInwuYgAAACLVCQYux8AAACJ94HHyAAAAFdTUlFQ"
 call {vg_keccak_pad_scratch}
-.base64 "WFhYWFiJ8LmIAAAAugAAAACJ84HDSAMAAL0QAQAAifeBx8gAAABXVVNSUVA="
+.base64 "WFhYWFiJ8LmIAAAAugAAAACJ84HDSAMAAIn3gcfIAAAAvhABAABXVlNSUVA="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYi2wkILgAAAAAie+5AAEAAA=="
+.base64 "WFhYWFhYi3QkJItsJCC4AAAAAInvuQABAAA="
 21:
 .base64 "iQeDxwSD6QE="
 jne 21b

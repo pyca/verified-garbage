@@ -75,11 +75,11 @@ vg_mldsa44_sign_message_prepared_matrix_core:
 	mov ecx, 136
 	mov ebx, DWORD PTR [esp+20]
 	add ebx, 64
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -91,17 +91,19 @@ vg_mldsa44_sign_message_prepared_matrix_core:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov esi, DWORD PTR [esp+48]
+	add esi, 63488
 	mov edx, 64
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov ebx, esi
 	add ebx, 944
-	mov ebp, 2
 	mov edi, esi
 	add edi, 200
+	mov esi, 2
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -113,16 +115,18 @@ vg_mldsa44_sign_message_prepared_matrix_core:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov esi, DWORD PTR [esp+48]
+	add esi, 63488
 	mov edx, 66
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov ebx, DWORD PTR [esp+32]
-	mov ebp, DWORD PTR [esp+36]
 	mov edi, esi
 	add edi, 200
+	mov esi, DWORD PTR [esp+36]
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -134,16 +138,18 @@ vg_mldsa44_sign_message_prepared_matrix_core:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov esi, DWORD PTR [esp+48]
+	add esi, 63488
 	mov edx, eax
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov ebx, DWORD PTR [esp+24]
-	mov ebp, DWORD PTR [esp+28]
 	mov edi, esi
 	add edi, 200
+	mov esi, DWORD PTR [esp+28]
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -155,6 +161,8 @@ vg_mldsa44_sign_message_prepared_matrix_core:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov esi, DWORD PTR [esp+48]
+	add esi, 63488
 	mov edx, eax
 	mov eax, esi
 	add eax, 0
@@ -179,11 +187,11 @@ vg_mldsa44_sign_message_prepared_matrix_core:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 840
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -195,6 +203,8 @@ vg_mldsa44_sign_message_prepared_matrix_core:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+48]
+	add esi, 63488
 	mov eax, DWORD PTR [esp+20]
 	mov ecx, esi
 	add ecx, 840

@@ -173,9 +173,9 @@ theorem stk_sub {s₀ : State} (hp : TPre Y s₀) {a b : Nat} (hab : a ≤ b) (h
 theorem absorb_call (sa so wa wo : Nat) (bD : Buf) (rate pos : Nat) (hr : rate ∈ rates) (hpos : pos < rate)
     (hc : (Y.okW ⟨sa, so, 200⟩ && Y.okW ⟨wa, wo, 640⟩ && Y.ok bD && Y.sep ⟨sa, so, 200⟩ ⟨wa, wo, 640⟩ &&
       Y.sep bD ⟨sa, so, 200⟩ && Y.sep bD ⟨wa, wo, 640⟩) = true) (hN : 56 ≤ Y.stk) (hlen : bD.len < 2 ^ 32)
-    (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s ∧
+    (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → CtxN Y s₀ s ∧
       AbsArgs s (Buf.ptr s₀ ⟨sa, so, 200⟩) (bD.ptr s₀) (Buf.ptr s₀ ⟨wa, wo, 640⟩) rate pos bD.len)
-    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
+    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → CtxN Y s₀ s' → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
       Frame ([⟨sa, so, 200⟩, ⟨wa, wo, 640⟩].map (Buf.rgn s₀) ++ [below (E1 s₀) 40]) s.mem s'.mem →
       (∀ msg, Repr s.mem (Buf.addr s₀ ⟨sa, so, 200⟩) rate msg → pos = msg.length % rate →
         Repr s'.mem (Buf.addr s₀ ⟨sa, so, 200⟩) rate (msg ++ bytesAt s.mem (bD.addr s₀) bD.len)) →
@@ -231,9 +231,9 @@ theorem pad_call (sa so wa wo : Nat) (rate pos sfx : Nat) (hr : rate ∈ rates) 
 theorem squeeze_call (sa so wa wo : Nat) (bO : Buf) (rate pos : Nat) (hr : rate ∈ rates) (hpos : pos ≤ rate)
     (hc : (Y.okW ⟨sa, so, 200⟩ && Y.okW ⟨wa, wo, 640⟩ && Y.okW bO && Y.sep ⟨sa, so, 200⟩ ⟨wa, wo, 640⟩ &&
       Y.sep ⟨sa, so, 200⟩ bO && Y.sep bO ⟨wa, wo, 640⟩) = true) (hN : 56 ≤ Y.stk) (hlen : bO.len < 2 ^ 32)
-    (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s ∧
+    (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → CtxN Y s₀ s ∧
       AbsArgs s (Buf.ptr s₀ ⟨sa, so, 200⟩) (bO.ptr s₀) (Buf.ptr s₀ ⟨wa, wo, 640⟩) rate pos bO.len)
-    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
+    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → CtxN Y s₀ s' → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
       Frame ([⟨sa, so, 200⟩, bO, ⟨wa, wo, 640⟩].map (Buf.rgn s₀) ++ [below (E1 s₀) 40]) s.mem s'.mem →
       bytesAt s'.mem (bO.addr s₀) bO.len =
         squeezeFrom rate (stateAt s.mem (Buf.addr s₀ ⟨sa, so, 200⟩)) pos bO.len →

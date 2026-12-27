@@ -10,8 +10,9 @@ The sampling functions `vg_mldsa_rej_ntt_poly`, `vg_mldsa_rej_bounded_poly`,
 sense of ML-KEM's `vg_mlkem_sample_ntt` (`Impl/MlKem/X86/Sample.lean`): each
 saves its caller's `ebx`, `esi`, `edi` and `ebp` in a frame of 16 bytes
 (`leaf`), and keeps `esi` = `scratch` across the calls of the Keccak
-functions (which preserve it), each of which pushes its arguments in a frame
-of its own (`callWith`). `scratch` (2048 bytes) holds, from byte 0, the
+functions (which preserve it), but for absorbing and squeezing, which take
+a length in `esi`: it reloads `scratch` from its argument after them. Each
+call pushes its arguments in a frame of its own (`callWith`). `scratch` (2048 bytes) holds, from byte 0, the
 Keccak state (200 bytes), the Keccak functions' working space (640 bytes)
 and, from byte 840, the XOF output.
 
@@ -45,8 +46,8 @@ def argOp (i : Nat) : MemOp := at_ .esp (20 + 4 * i)
 /-- `absorb(scratch, rate, 0, msg, len, scratch + 200)`'s arguments. -/
 def absArgs (rate : Nat) (len : Src) : List Instr :=
   [.mov .eax (.reg .esi), .mov .ecx (.imm (BitVec.ofNat 32 rate)), .mov .edx (.imm 0),
-    .mov .ebx (.mem (argOp 0)), .mov .ebp len, .mov .edi (.reg .esi),
-    .alu .add .edi (.imm (BitVec.ofNat 32 wkOff))]
+    .mov .ebx (.mem (argOp 0)), .mov .edi (.reg .esi),
+    .alu .add .edi (.imm (BitVec.ofNat 32 wkOff)), .mov .esi len]
 
 /-- `pad(scratch, rate, len, 0x1f, scratch + 200)`'s arguments. -/
 def padArgs (rate : Nat) (len : Src) : List Instr :=
@@ -56,8 +57,9 @@ def padArgs (rate : Nat) (len : Src) : List Instr :=
 /-- `squeeze(scratch, rate, 0, scratch + 840, outlen, scratch + 200)`'s arguments. -/
 def sqzArgs (rate outlen : Nat) : List Instr :=
   [.mov .eax (.reg .esi), .mov .ecx (.imm (BitVec.ofNat 32 rate)), .mov .edx (.imm 0), .mov .ebx (.reg .esi),
-    .alu .add .ebx (.imm (BitVec.ofNat 32 outOff)), .mov .ebp (.imm (BitVec.ofNat 32 outlen)),
-    .mov .edi (.reg .esi), .alu .add .edi (.imm (BitVec.ofNat 32 wkOff))]
+    .alu .add .ebx (.imm (BitVec.ofNat 32 outOff)),
+    .mov .edi (.reg .esi), .alu .add .edi (.imm (BitVec.ofNat 32 wkOff)),
+    .mov .esi (.imm (BitVec.ofNat 32 outlen))]
 
 /-- `outlen` bytes of SHAKE with the rate `rate` of the message at argument
 0, of `len` bytes, to `scratch + 840`, with `esi` = `scratch` (argument
@@ -66,11 +68,13 @@ def sponge (iS rate : Nat) (len : Src) (outlen : Nat) : Prog isa :=
   .seq (.block [.mov .esi (.mem (argOp iS))]) <|
   .seq (zeroSt 0) <|
   .seq (.block (absArgs rate len)) <|
-  .seq (callWith [.edi, .ebp, .ebx, .edx, .ecx, .eax] "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb) <|
+  .seq (callWith [.edi, .esi, .ebx, .edx, .ecx, .eax] "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb) <|
+  .seq (.block [.mov .esi (.mem (argOp iS))]) <|
   .seq (.block (padArgs rate len)) <|
   .seq (callWith [.edi, .ebx, .edx, .ecx, .eax] "vg_keccak_pad_scratch" Impl.Sha3.X86.Stream.pad) <|
-  .seq (.block (sqzArgs rate outlen))
-    (callWith [.edi, .ebp, .ebx, .edx, .ecx, .eax] "vg_keccak_squeeze_scratch" Impl.Sha3.X86.Stream.squeeze)
+  .seq (.block (sqzArgs rate outlen)) <|
+  .seq (callWith [.edi, .esi, .ebx, .edx, .ecx, .eax] "vg_keccak_squeeze_scratch" Impl.Sha3.X86.Stream.squeeze)
+    (.block [.mov .esi (.mem (argOp iS))])
 
 /-- `eax ← r >> 8`: 1 if `r` = 256, 0 if it is less. -/
 def retJ (r : Reg) : List Instr := [.mov .eax (.reg r), .shift .shr .eax 8]

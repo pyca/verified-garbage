@@ -23,11 +23,11 @@ vg_mldsa_rej_ntt_poly:
 	mov ecx, 168
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+20]
-	mov ebp, 34
 	mov edi, esi
 	add edi, 200
+	mov esi, 34
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -39,6 +39,7 @@ vg_mldsa_rej_ntt_poly:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+28]
 	mov eax, esi
 	mov ecx, 168
 	mov edx, 34
@@ -61,11 +62,11 @@ vg_mldsa_rej_ntt_poly:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 840
-	mov ebp, 840
 	mov edi, esi
 	add edi, 200
+	mov esi, 840
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -77,6 +78,7 @@ vg_mldsa_rej_ntt_poly:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+28]
 	add esi, 840
 	mov edi, DWORD PTR [esp+24]
 	mov ecx, 0
@@ -124,11 +126,11 @@ vg_mldsa_rej_ntt_poly:
 	mov ecx, 168
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+20]
-	mov ebp, 34
 	mov edi, esi
 	add edi, 200
+	mov esi, 34
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -140,6 +142,7 @@ vg_mldsa_rej_ntt_poly:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+28]
 	mov eax, esi
 	mov ecx, 168
 	mov edx, 34
@@ -162,11 +165,11 @@ vg_mldsa_rej_ntt_poly:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 840
-	mov ebp, 1008
 	mov edi, esi
 	add edi, 200
+	mov esi, 1008
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -178,6 +181,7 @@ vg_mldsa_rej_ntt_poly:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+28]
 	add esi, 840
 	mov edi, DWORD PTR [esp+24]
 	mov ecx, 0

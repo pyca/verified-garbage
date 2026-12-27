@@ -15,13 +15,13 @@ pub(crate) unsafe extern "C" fn vg_mldsa_rej_bounded_poly() {
 20:
 .base64 "iQODwwSD6QE="
 jne 20b
-.base64 "ifC5iAAAALoAAAAAi1wkFL1CAAAAifeBx8gAAABXVVNSUVA="
+.base64 "ifC5iAAAALoAAAAAi1wkFIn3gcfIAAAAvkIAAABXVlNSUVA="
 call {vg_keccak_absorb_scratch}
-.base64 "WFhYWFhYifC5iAAAALpCAAAAux8AAACJ94HHyAAAAFdTUlFQ"
+.base64 "WFhYWFhYi3QkIInwuYgAAAC6QgAAALsfAAAAifeBx8gAAABXU1JRUA=="
 call {vg_keccak_pad_scratch}
-.base64 "WFhYWFiJ8LmIAAAAugAAAACJ84HDSAMAAL0QAQAAifeBx8gAAABXVVNSUVA="
+.base64 "WFhYWFiJ8LmIAAAAugAAAACJ84HDSAMAAIn3gcfIAAAAvhABAABXVlNSUVA="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYi3wkHItEJBiD+AI="
+.base64 "WFhYWFhYi3QkIIt8JByLRCQYg/gC"
 je 21f
 .base64 "gcZIAwAAuQAAAAC9EAEAAA=="
 23:
@@ -86,13 +86,13 @@ jmp 222f
 223:
 .base64 "iQODwwSD6QE="
 jne 223b
-.base64 "ifC5iAAAALoAAAAAi1wkFL1CAAAAifeBx8gAAABXVVNSUVA="
+.base64 "ifC5iAAAALoAAAAAi1wkFIn3gcfIAAAAvkIAAABXVlNSUVA="
 call {vg_keccak_absorb_scratch}
-.base64 "WFhYWFhYifC5iAAAALpCAAAAux8AAACJ94HHyAAAAFdTUlFQ"
+.base64 "WFhYWFhYi3QkIInwuYgAAAC6QgAAALsfAAAAifeBx8gAAABXU1JRUA=="
 call {vg_keccak_pad_scratch}
-.base64 "WFhYWFiJ8LmIAAAAugAAAACJ84HDSAMAAL0gAgAAifeBx8gAAABXVVNSUVA="
+.base64 "WFhYWFiJ8LmIAAAAugAAAACJ84HDSAMAAIn3gcfIAAAAviACAABXVlNSUVA="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYi3wkHItEJBiD+AI="
+.base64 "WFhYWFhYi3QkIIt8JByLRCQYg/gC"
 je 224f
 .base64 "gcZIAwAAuQAAAAC9IAIAAA=="
 226:

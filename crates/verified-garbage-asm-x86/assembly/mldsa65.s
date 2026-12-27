@@ -31,11 +31,11 @@ vg_mldsa65_keygen:
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+20]
 	add ebx, 0
-	mov ebp, 32
 	mov edi, esi
 	add edi, 200
+	mov esi, 32
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -47,17 +47,18 @@ vg_mldsa65_keygen:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov edx, 32
 	mov ebx, esi
 	add ebx, 896
-	mov ebp, 2
 	mov edi, esi
 	add edi, 200
+	mov esi, 2
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -69,6 +70,7 @@ vg_mldsa65_keygen:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
@@ -93,11 +95,11 @@ vg_mldsa65_keygen:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 1024
-	mov ebp, 128
 	mov edi, esi
 	add edi, 200
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -109,28 +111,29 @@ vg_mldsa65_keygen:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov edi, esi
 	add edi, 1024
-	mov ebp, esi
-	add ebp, 1152
+	mov edx, esi
+	add edx, 1152
 	mov ecx, 8
 21:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 21b
 	mov edi, esi
 	add edi, 1056
-	mov ebp, esi
-	add ebp, 1216
+	mov edx, esi
+	add edx, 1216
 	mov ecx, 16
 22:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 22b
 	mov eax, 0
@@ -1460,38 +1463,38 @@ vg_mldsa65_keygen:
 	jne 243b
 	mov edi, esi
 	add edi, 1024
-	mov ebp, DWORD PTR [esp+24]
-	add ebp, 0
+	mov edx, DWORD PTR [esp+24]
+	add edx, 0
 	mov ecx, 8
 244:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 244b
 	mov edi, esi
 	add edi, 1024
-	mov ebp, DWORD PTR [esp+28]
-	add ebp, 0
+	mov edx, DWORD PTR [esp+28]
+	add edx, 0
 	mov ecx, 8
 245:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 245b
 	mov edi, esi
 	add edi, 1120
-	mov ebp, DWORD PTR [esp+28]
-	add ebp, 32
+	mov edx, DWORD PTR [esp+28]
+	add edx, 32
 	mov ecx, 8
 246:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 246b
 	mov eax, esi
@@ -2526,11 +2529,11 @@ vg_mldsa65_keygen:
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+24]
 	add ebx, 0
-	mov ebp, 1952
 	mov edi, esi
 	add edi, 200
+	mov esi, 1952
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -2542,6 +2545,7 @@ vg_mldsa65_keygen:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
@@ -2566,11 +2570,11 @@ vg_mldsa65_keygen:
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+28]
 	add ebx, 64
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -2582,6 +2586,7 @@ vg_mldsa65_keygen:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, DWORD PTR [esi+900]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
@@ -2634,11 +2639,11 @@ vg_mldsa65_pk_tr:
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+20]
 	add ebx, 0
-	mov ebp, 1952
 	mov edi, esi
 	add edi, 200
+	mov esi, 1952
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -2650,6 +2655,7 @@ vg_mldsa65_pk_tr:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+28]
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
@@ -2674,11 +2680,11 @@ vg_mldsa65_pk_tr:
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+24]
 	add ebx, 0
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -2690,6 +2696,7 @@ vg_mldsa65_pk_tr:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+28]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
 	mov ebp, DWORD PTR [esp]
@@ -2729,26 +2736,26 @@ vg_mldsa65_prepare_verifying_key_matrix:
 	mov esi, DWORD PTR [esp+28]
 	mov edi, DWORD PTR [esp+20]
 	add edi, 0
-	mov ebp, DWORD PTR [esp+24]
-	add ebp, 0
+	mov edx, DWORD PTR [esp+24]
+	add edx, 0
 	mov ecx, 488
 20:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 20b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 0
-	mov ebp, esi
-	add ebp, 1152
+	mov edx, esi
+	add edx, 1152
 	mov ecx, 8
 21:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 21b
 	mov eax, 1
@@ -3465,14 +3472,14 @@ vg_mldsa65_prepare_verifying_key_matrix:
 	mov DWORD PTR [esi+900], ecx
 	mov edi, esi
 	add edi, 900
-	mov ebp, DWORD PTR [esp+24]
-	add ebp, 1952
+	mov edx, DWORD PTR [esp+24]
+	add edx, 1952
 	mov ecx, 2
 22:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 22b
 	mov esi, DWORD PTR [esp+8]
@@ -3514,26 +3521,26 @@ vg_mldsa65_prepare_signing_key_matrix:
 	mov esi, DWORD PTR [esp+28]
 	mov edi, DWORD PTR [esp+20]
 	add edi, 0
-	mov ebp, DWORD PTR [esp+24]
-	add ebp, 0
+	mov edx, DWORD PTR [esp+24]
+	add edx, 0
 	mov ecx, 1008
 20:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 20b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 0
-	mov ebp, esi
-	add ebp, 1152
+	mov edx, esi
+	add edx, 1152
 	mov ecx, 8
 21:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 21b
 	mov eax, 1
@@ -4304,14 +4311,14 @@ vg_mldsa65_prepare_signing_key_matrix:
 	mov DWORD PTR [esi+900], ecx
 	mov edi, esi
 	add edi, 900
-	mov ebp, DWORD PTR [esp+24]
-	add ebp, 4032
+	mov edx, DWORD PTR [esp+24]
+	add edx, 4032
 	mov ecx, 2
 22:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 22b
 	mov esi, DWORD PTR [esp+8]
@@ -4425,146 +4432,146 @@ vg_mldsa65_sign_prepared_matrix:
 20:
 	mov edi, DWORD PTR [esp+20]
 	add edi, 4096
-	mov ebp, esi
-	add ebp, 44032
+	mov edx, esi
+	add edx, 44032
 	mov ecx, 256
 22:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 22b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 5120
-	mov ebp, esi
-	add ebp, 50176
+	mov edx, esi
+	add edx, 50176
 	mov ecx, 1280
 23:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 23b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 10240
-	mov ebp, esi
-	add ebp, 45056
+	mov edx, esi
+	add edx, 45056
 	mov ecx, 256
 24:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 24b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 11264
-	mov ebp, esi
-	add ebp, 55296
+	mov edx, esi
+	add edx, 55296
 	mov ecx, 1280
 25:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 25b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 16384
-	mov ebp, esi
-	add ebp, 46080
+	mov edx, esi
+	add edx, 46080
 	mov ecx, 256
 26:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 26b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 17408
-	mov ebp, esi
-	add ebp, 60416
+	mov edx, esi
+	add edx, 60416
 	mov ecx, 1280
 27:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 27b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 22528
-	mov ebp, esi
-	add ebp, 47104
+	mov edx, esi
+	add edx, 47104
 	mov ecx, 256
 28:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 28b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 23552
-	mov ebp, esi
-	add ebp, 65536
+	mov edx, esi
+	add edx, 65536
 	mov ecx, 1280
 29:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 29b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 28672
-	mov ebp, esi
-	add ebp, 48128
+	mov edx, esi
+	add edx, 48128
 	mov ecx, 256
 210:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 210b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 29696
-	mov ebp, esi
-	add ebp, 70656
+	mov edx, esi
+	add edx, 70656
 	mov ecx, 1280
 211:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 211b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 34816
-	mov ebp, esi
-	add ebp, 49152
+	mov edx, esi
+	add edx, 49152
 	mov ecx, 256
 212:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 212b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 35840
-	mov ebp, esi
-	add ebp, 75776
+	mov edx, esi
+	add edx, 75776
 	mov ecx, 1280
 213:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 213b
 	mov eax, 1
@@ -5169,74 +5176,74 @@ vg_mldsa65_verify_prepared_matrix:
 20:
 	mov edi, DWORD PTR [esp+20]
 	add edi, 1984
-	mov ebp, esi
-	add ebp, 43008
+	mov edx, esi
+	add edx, 43008
 	mov ecx, 256
 22:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 22b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 8128
-	mov ebp, esi
-	add ebp, 44032
+	mov edx, esi
+	add edx, 44032
 	mov ecx, 256
 23:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 23b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 14272
-	mov ebp, esi
-	add ebp, 45056
+	mov edx, esi
+	add edx, 45056
 	mov ecx, 256
 24:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 24b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 20416
-	mov ebp, esi
-	add ebp, 46080
+	mov edx, esi
+	add edx, 46080
 	mov ecx, 256
 25:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 25b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 26560
-	mov ebp, esi
-	add ebp, 47104
+	mov edx, esi
+	add edx, 47104
 	mov ecx, 256
 26:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 26b
 	mov edi, DWORD PTR [esp+20]
 	add edi, 32704
-	mov ebp, esi
-	add ebp, 48128
+	mov edx, esi
+	add edx, 48128
 	mov ecx, 256
 27:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 27b
 	mov eax, 1
@@ -5368,11 +5375,11 @@ vg_mldsa65_verify_message_cached:
 	add eax, 0
 	mov ecx, 136
 	mov ebx, DWORD PTR [esp+48]
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -5384,17 +5391,19 @@ vg_mldsa65_verify_message_cached:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov esi, DWORD PTR [esp+44]
+	add esi, 49152
 	mov edx, 64
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov ebx, esi
 	add ebx, 944
-	mov ebp, 2
 	mov edi, esi
 	add edi, 200
+	mov esi, 2
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -5406,16 +5415,18 @@ vg_mldsa65_verify_message_cached:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov esi, DWORD PTR [esp+44]
+	add esi, 49152
 	mov edx, 66
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov ebx, DWORD PTR [esp+32]
-	mov ebp, DWORD PTR [esp+36]
 	mov edi, esi
 	add edi, 200
+	mov esi, DWORD PTR [esp+36]
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -5427,16 +5438,18 @@ vg_mldsa65_verify_message_cached:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov esi, DWORD PTR [esp+44]
+	add esi, 49152
 	mov edx, eax
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov ebx, DWORD PTR [esp+24]
-	mov ebp, DWORD PTR [esp+28]
 	mov edi, esi
 	add edi, 200
+	mov esi, DWORD PTR [esp+28]
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -5448,6 +5461,8 @@ vg_mldsa65_verify_message_cached:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov esi, DWORD PTR [esp+44]
+	add esi, 49152
 	mov edx, eax
 	mov eax, esi
 	add eax, 0
@@ -5472,11 +5487,11 @@ vg_mldsa65_verify_message_cached:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 840
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -5488,6 +5503,8 @@ vg_mldsa65_verify_message_cached:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+44]
+	add esi, 49152
 	mov eax, DWORD PTR [esp+20]
 	mov ecx, esi
 	add ecx, 840
@@ -5614,11 +5631,11 @@ vg_mldsa65_verify_message_prepared_matrix:
 	add eax, 0
 	mov ecx, 136
 	mov ebx, DWORD PTR [esp+48]
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -5630,17 +5647,19 @@ vg_mldsa65_verify_message_prepared_matrix:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov esi, DWORD PTR [esp+44]
+	add esi, 49152
 	mov edx, 64
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov ebx, esi
 	add ebx, 944
-	mov ebp, 2
 	mov edi, esi
 	add edi, 200
+	mov esi, 2
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -5652,16 +5671,18 @@ vg_mldsa65_verify_message_prepared_matrix:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov esi, DWORD PTR [esp+44]
+	add esi, 49152
 	mov edx, 66
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov ebx, DWORD PTR [esp+32]
-	mov ebp, DWORD PTR [esp+36]
 	mov edi, esi
 	add edi, 200
+	mov esi, DWORD PTR [esp+36]
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -5673,16 +5694,18 @@ vg_mldsa65_verify_message_prepared_matrix:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov esi, DWORD PTR [esp+44]
+	add esi, 49152
 	mov edx, eax
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov ebx, DWORD PTR [esp+24]
-	mov ebp, DWORD PTR [esp+28]
 	mov edi, esi
 	add edi, 200
+	mov esi, DWORD PTR [esp+28]
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -5694,6 +5717,8 @@ vg_mldsa65_verify_message_prepared_matrix:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov esi, DWORD PTR [esp+44]
+	add esi, 49152
 	mov edx, eax
 	mov eax, esi
 	add eax, 0
@@ -5718,11 +5743,11 @@ vg_mldsa65_verify_message_prepared_matrix:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 840
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -5734,6 +5759,8 @@ vg_mldsa65_verify_message_prepared_matrix:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+44]
+	add esi, 49152
 	mov eax, DWORD PTR [esp+20]
 	mov ecx, esi
 	add ecx, 840

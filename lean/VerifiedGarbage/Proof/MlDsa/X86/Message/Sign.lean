@@ -93,10 +93,13 @@ end
 section
 variable {Pre : State → Prop} {Pub : State → State → Prop} {lay : State → Lay} {A : State → State → Prop}
 
-theorem muHash_piece (tr : Arg) (trp : State → BitVec 32) (trv : State → List Byte)
+theorem muHash_piece (si W : Nat) (tr : Arg) (trp : State → BitVec 32) (trv : State → List Byte)
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp, .esi]) (.block (setArgs (absArgs tr (.imm 64) (.imm 0)))) ht).isSome =
       true)
+    {hx : Taint.Hint VG.X86.Taint.T} (ttx : (VG.X86.taint.check (τr [.esp]) (.block (setX si W)) hx).isSome = true)
+    (hX : ∀ s₀, Pre s₀ → (lay s₀).Ok → si < (lay s₀).nA ∧
+      (lay s₀).argv.getD si 0 + BitVec.ofNat 32 (oE W) = (lay s₀).X32)
     (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → PubL (lay s₀) (lay s₀'))
     (hA : ∀ s₀ s, Pre s₀ → A s₀ s → CtxO lay s₀ s)
     (hnA : ∀ s₀, Pre s₀ → 5 ≤ (lay s₀).nA) (hok : ∀ s₀, Pre s₀ → tr.ok (lay s₀).nA = true) (hret : tr.isRet = false)
@@ -110,7 +113,7 @@ theorem muHash_piece (tr : Arg) (trp : State → BitVec 32) (trv : State → Lis
       Region.Disjoint ⟨(trp s₀).setWidth 64, 64⟩ ⟨(lay s₀).KS, 640⟩ ∧
       (lay s₀).STK.Disjoint ⟨(trp s₀).setWidth 64, 64⟩) :
     Piece Pre Pub A (fun s₀ s => CtxO lay s₀ s ∧ bytesAt s.mem (lay s₀).MU 64 =
-      Spec.MlDsa.H (trv s₀ ++ hdrBytes (lay s₀) ++ ctxB lay s₀ ++ msgB lay s₀) 64) (muHash tr) := by
+      Spec.MlDsa.H (trv s₀ ++ hdrBytes (lay s₀) ++ ctxB lay s₀ ++ msgB lay s₀) 64) (muHash si W tr) := by
   -- Zero the state.
   refine Piece.seq (zeroSt_piece hpub hA (B := fun s₀ s => CtxO lay s₀ s ∧ stateAt s.mem (lay s₀).ST =
       Spec.Sha3.zero ∧ bytesAt s.mem ((trp s₀).setWidth 64) 64 = trv s₀)
@@ -120,7 +123,7 @@ theorem muHash_piece (tr : Arg) (trp : State → BitVec 32) (trv : State → Lis
     exact Proof.MlKem.bytesAt_congr fun i hi =>
       hf.bytes (R := ⟨(trp s₀).setWidth 64, 64⟩) (by simpa using dS) (by show 64 ≤ 2 ^ 64; decide) hi
   -- `tr`.
-  refine Piece.seq (kabs_piece tr (.imm 64) (.imm 0) trp (fun _ => 64) (fun _ => 0) tt hpub (fun _ _ _ h => h.1)
+  refine Piece.seq (kabs_piece si W tr (.imm 64) (.imm 0) trp (fun _ => 64) (fun _ => 0) tt ttx hX hpub (fun _ _ _ h => h.1)
     (fun s₀ h₀ => ?_) (fun s₀ s h₀ h => ⟨htr s₀ s h₀ h.1, rfl, rfl⟩)
     (fun s₀ s₀' h₀ h₀' hq => ⟨htp s₀ s₀' h₀ h₀' hq, rfl, rfl⟩) (fun s₀ s h₀ h => ?_)
     (B := fun s₀ s => CtxO lay s₀ s ∧ Repr s.mem (lay s₀).ST 136 (trv s₀))
@@ -133,8 +136,8 @@ theorem muHash_piece (tr : Arg) (trp : State → BitVec 32) (trv : State → Lis
   have argA : ∀ s₀, Pre s₀ → ∀ i < 5, (Arg.arg i).ok (lay s₀).nA = true := fun s₀ h₀ i hi => by
     have := hnA s₀ h₀; simp only [Arg.ok, decide_eq_true_eq]; omega_using [hi, this]
   -- `0 ‖ ctx_len`.
-  refine Piece.seq (kabs_piece (.off oHdr) (.imm 2) (.imm 64) (fun s₀ => (lay s₀).X32 + BitVec.ofNat 32 944)
-    (fun _ => 2) (fun _ => 64) (by native_taint_decide) hpub (fun _ _ _ h => h.1)
+  refine Piece.seq (kabs_piece si W (.off oHdr) (.imm 2) (.imm 64) (fun s₀ => (lay s₀).X32 + BitVec.ofNat 32 944)
+    (fun _ => 2) (fun _ => 64) (by native_taint_decide) ttx hX hpub (fun _ _ _ h => h.1)
     (fun _ _ => absOk rfl rfl rfl rfl rfl) (fun s₀ s h₀ h => ⟨h.1.ctx.off _, rfl, rfl⟩)
     (fun s₀ s₀' h₀ h₀' hq => ⟨by rw [(hpub s₀ s₀' h₀ h₀' hq).x], rfl, rfl⟩) (fun s₀ s h₀ h => ?_)
     (B := fun s₀ s => CtxO lay s₀ s ∧ Repr s.mem (lay s₀).ST 136 (trv s₀ ++ hdrBytes (lay s₀)))
@@ -154,8 +157,8 @@ theorem muHash_piece (tr : Arg) (trp : State → BitVec 32) (trv : State → Lis
     have := hR _ h.2 (by rw [hv' s₀ h₀])
     rwa [ehd, h.1.ctx.hdr] at this
   -- The context string.
-  refine Piece.seq (kabs_piece (.arg 3) (.arg 4) (.imm 66) (fun s₀ => (lay s₀).ctx)
-    (fun s₀ => (lay s₀).ctxLen.toNat) (fun _ => 66) (by native_taint_decide) hpub (fun _ _ _ h => h.1)
+  refine Piece.seq (kabs_piece si W (.arg 3) (.arg 4) (.imm 66) (fun s₀ => (lay s₀).ctx)
+    (fun s₀ => (lay s₀).ctxLen.toNat) (fun _ => 66) (by native_taint_decide) ttx hX hpub (fun _ _ _ h => h.1)
     (fun s₀ h₀ => absOk (argA s₀ h₀ 3 (by omega_using [])) (argA s₀ h₀ 4 (by omega_using [])) rfl rfl rfl)
     (fun s₀ s h₀ h => ⟨by rw [h.1.ctx.arg' h.1.ok (by omega_using []), h.1.ok.a3],
       by rw [h.1.ctx.arg' h.1.ok (by omega_using []), h.1.ok.a4, ofNat_toNat32], rfl⟩)
@@ -173,8 +176,8 @@ theorem muHash_piece (tr : Arg) (trp : State → BitVec 32) (trv : State → Lis
     have := hR _ h.2 (by simp only [List.length_append, hv' s₀ h₀, List.length_cons, List.length_nil])
     rwa [h.1.ctx.bytesAt_eq hL.xCtx hL.kCtx (by have := hL.nCtx; omega_using [])] at this
   -- The message.
-  refine Piece.seq (kabs_piece (.arg 1) (.arg 2) .ret (fun s₀ => (lay s₀).msg)
-    (fun s₀ => (lay s₀).len.toNat) (fun s₀ => (66 + (lay s₀).ctxLen.toNat) % 136) (by native_taint_decide) hpub
+  refine Piece.seq (kabs_piece si W (.arg 1) (.arg 2) .ret (fun s₀ => (lay s₀).msg)
+    (fun s₀ => (lay s₀).len.toNat) (fun s₀ => (66 + (lay s₀).ctxLen.toNat) % 136) (by native_taint_decide) ttx hX hpub
     (fun _ _ _ h => h.1)
     (fun s₀ h₀ => absOk (argA s₀ h₀ 1 (by omega_using [])) (argA s₀ h₀ 2 (by omega_using [])) rfl rfl rfl)
     (fun s₀ s h₀ h => ⟨by rw [h.1.ctx.arg' h.1.ok (by omega_using []), h.1.ok.a1],
@@ -205,7 +208,7 @@ theorem muHash_piece (tr : Arg) (trp : State → BitVec 32) (trv : State → Lis
     fun s₀ s s' h₀ h hc' _ hS => ⟨hc', hS _ h.2.1 ?_⟩) ?_
   · simp only [List.length_append, hv' s₀ h₀, List.length_cons, List.length_nil, Proof.MlKem.bytesAt_length]
     omega_using []
-  exact ksqz_piece hpub (fun _ _ _ h => h.1) (fun _ _ => sqzOk) fun s₀ s s' h₀ h hc' _ hm =>
+  exact ksqz_piece si W ttx hX hpub (fun _ _ _ h => h.1) (fun _ _ => sqzOk) fun s₀ s s' h₀ h hc' _ hm =>
     ⟨hc', by rw [hm, h.2, Spec.MlDsa.H, Proof.MlKem.shake256_eq]⟩
 
 end
@@ -270,6 +273,12 @@ structure Shape (Pre : State → Prop) (Pub : State → State → Prop) (lay : S
   pubE : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → E0 s₀ = E0 s₀'
   pubA : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → arg s₀ 4 = arg s₀' 4 ∧ arg s₀ si = arg s₀' si
   pubL : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → PubL (lay s₀) (lay s₀')
+
+/-- `scratch + oE w` is the 1 KiB. -/
+theorem Shape.setX {Pre : State → Prop} {Pub : State → State → Prop} {lay : State → Lay} {si w : Nat}
+    (hS : Shape Pre Pub lay si w) : ∀ s₀, Pre s₀ → (lay s₀).Ok → si < (lay s₀).nA ∧
+      (lay s₀).argv.getD si 0 + BitVec.ofNat 32 (oE w) = (lay s₀).X32 := fun s₀ h₀ _ =>
+  ⟨hS.siLt s₀ h₀, by rw [hS.argv s₀ h₀ si (hS.siLt s₀ h₀), Lay.X32, hS.scr s₀ h₀, hS.E s₀ h₀]⟩
 
 /-- `mov [b + o], r8` -/
 theorem wp_st8 {is : List Instr} {s : State} {Q : State → Prop} {b : Reg} {r : Reg8} {B : BitVec 32} {o : Nat}
@@ -397,11 +406,11 @@ theorem enter_piece (hS : Shape Pre Pub lay si w) {ht : Taint.Hint VG.X86.Taint.
     have f₄ : Frame [(lay s₀).SC, (lay s₀).STK] (P0 s₀).mem s₄.mem := by
       rw [m₄.mem, u₃.mem, e945]
       exact f₂.writeW (List.mem_cons_self ..) _ (cSC 945 (by omega_using []))
-    refine ⟨by rw [m₄.rd, u₃.rd, m₂.rd, u₁.rd, o.rd, pushed_rd, hS.rd s₀ h₀],
+    refine ⟨⟨by rw [m₄.rd, u₃.rd, m₂.rd, u₁.rd, o.rd, pushed_rd, hS.rd s₀ h₀],
       by rw [m₄.wr, u₃.wr, m₂.wr, u₁.wr, hwr, hS.sp s₀ h₀], by rw [m₄.gpr, u₃.other _ (by decide), m₂.gpr,
         u₁.other _ (by decide), hsp, E0_E1 hS h₀],
-      by rw [m₄.gpr, u₃.other _ (by decide), m₂.gpr, u₁.other _ (by decide), hx],
-      by rw [mm, hdr_bytes, hS.ctxLen s₀ h₀], fun i hi => by rw [hargs f₄ i hi, hS.argv s₀ h₀ i hi], f₄⟩
+      by rw [mm, hdr_bytes, hS.ctxLen s₀ h₀], fun i hi => by rw [hargs f₄ i hi, hS.argv s₀ h₀ i hi], f₄⟩,
+      by rw [m₄.gpr, u₃.other _ (by decide), m₂.gpr, u₁.other _ (by decide), hx]⟩
   · have hp := hS.pubL s₀ s₀' h₀ h₀' hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -1429,13 +1438,17 @@ theorem sMu_eq {s₀ : State} (h₀ : SPre p K s₀) (hK : K.Ok p.skLen) :
   rw [Proof.MlKem.X86.ea_off (by omega_arith)]
 
 /-- `μ`, then the call of the signing function on it. -/
-theorem signRest_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : SignFn p K f) :
+theorem signRest_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : SignFn p K f)
+    {hx : Taint.Hint VG.X86.Taint.T}
+    (ttx : (VG.X86.taint.check (τr [.esp]) (.block (setX 7 (scratchWords p))) hx).isSome = true) :
     Piece (SPre p K) (SPub p K) (CtxO (slay p K)) (fun s₀ s => LeafEnd s₀ (sW p K s₀) s ∧ SB p K s₀ s)
-      (.seq (muHash (.argOff 0 64)) (.seq (.block (setArgs signArgs)) (Impl.MlKem.X86.callRet rs5 n f))) := by
+      (.seq (muHash 7 (scratchWords p) (.argOff 0 64)) (.seq (.block (setArgs signArgs)) (Impl.MlKem.X86.callRet rs5 n f))) := by
   have hk := hK.ge
   have hk' := hK.le
-  refine Piece.seq ((muHash_piece (lay := slay p K) (.argOff 0 64) (fun s₀ => arg s₀ 0 + BitVec.ofNat 32 64)
-    (fun s₀ => bytesAt s₀.mem ((arg s₀ 0 + BitVec.ofNat 32 64).setWidth 64) 64) (by native_taint_decide) (sShape hK).pubL
+  refine Piece.seq ((muHash_piece (lay := slay p K) 7 (scratchWords p) (.argOff 0 64)
+    (fun s₀ => arg s₀ 0 + BitVec.ofNat 32 64)
+    (fun s₀ => bytesAt s₀.mem ((arg s₀ 0 + BitVec.ofNat 32 64).setWidth 64) 64) (by native_taint_decide) ttx
+    (sShape hK).setX (sShape hK).pubL
     (fun _ _ _ h => h) (fun _ _ => by show 5 ≤ 8; decide) (fun _ _ => rfl) rfl
     (fun s₀ s h₀ hc => hc.ctx.argOffV (by show 0 < 8; decide) 64)
     (fun s₀ s₀' h₀ h₀' hq => by rw [hq.args 0 (by decide)])
@@ -1490,8 +1503,12 @@ theorem nosp_ite {cnd : Cond} {a b : Prog isa} (ha : NoSp a) (hb : NoSp b) : NoS
   rcases hi with h | h
   exacts [ha i h, hb i h]
 
+theorem setX_nosp (si W : Nat) : NoSp ((.block (setX si W) : Prog isa)) := fun i hi => by
+  simp only [setX, Arg.set, VG.instrs, List.mem_cons, List.not_mem_nil, or_false] at hi
+  rcases hi with rfl | rfl <;> rfl
+
 theorem enter_nosp (si w : Nat) : NoSp (enter si w) := fun i hi => by
-  simp only [enter, VG.instrs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
+  simp only [enter, setX, Arg.set, VG.instrs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
   rcases hi with (rfl | rfl) | (rfl | rfl | rfl | rfl) <;> rfl
 
 theorem callRet_nosp {rs : List Reg} {n : String} {c : Prog isa} (hc : NoSp c) :
@@ -1503,6 +1520,25 @@ theorem callRet_nosp {rs : List Reg} {n : String} {c : Prog isa} (hc : NoSp c) :
   · exact hc i hi
   · rfl
 
+theorem kabs_nosp {si W : Nat} {src len pos : Arg}
+    (h : NoSp (.seq (.block (setArgs (absArgs src len pos)))
+      (Impl.MlKem.X86.callRet rs6 "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb))) :
+    NoSp (kabs si W src len pos) :=
+  nosp_seq h (setX_nosp si W)
+
+theorem ksqz_nosp (si W : Nat) : NoSp (ksqz si W) :=
+  nosp_seq (NoSp.of_all (by decide +kernel)) (setX_nosp si W)
+
+/-- `μ`'s hash never writes `esp`, if the moves and call of its first absorb do not. -/
+theorem muHash_nosp (si W : Nat) {tr : Arg}
+    (h : NoSp (.seq (.block (setArgs (absArgs tr (.imm 64) (.imm 0))))
+      (Impl.MlKem.X86.callRet rs6 "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb))) :
+    NoSp (muHash si W tr) :=
+  nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_seq (kabs_nosp h)
+    (nosp_seq (kabs_nosp (NoSp.of_all (by decide +kernel))) (nosp_seq (kabs_nosp (NoSp.of_all (by decide +kernel)))
+      (nosp_seq (kabs_nosp (NoSp.of_all (by decide +kernel)))
+        (nosp_seq (NoSp.of_all (by decide +kernel)) (ksqz_nosp si W))))))
+
 /-- The body of a leaf `top (enter si w) rest` never writes `esp`, if `rest` does not. -/
 theorem topBody_nosp (si w : Nat) {rest : Prog isa} (hr : NoSp rest) :
     NoSp (.seq (.block [.mov .eax (.mem (argAt 4)), .alu .cmp .eax (.imm 256)])
@@ -1512,15 +1548,15 @@ theorem topBody_nosp (si w : Nat) {rest : Prog isa} (hr : NoSp rest) :
 
 /-- What `sign_message` runs after `enter` never writes `esp`, if the signing
 function it calls does not. -/
-theorem signRest_nosp {n : String} {f : Prog isa} (hf : NoSp f) :
-    NoSp (.seq (muHash (.argOff 0 64))
+theorem signRest_nosp (W : Nat) {n : String} {f : Prog isa} (hf : NoSp f) :
+    NoSp (.seq (muHash 7 W (.argOff 0 64))
       (.seq (.block (setArgs [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6), (.edi, .arg 7)]))
         (Impl.MlKem.X86.callRet rs5 n f))) :=
-  nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_seq (NoSp.of_all (by decide +kernel)) (callRet_nosp hf))
+  nosp_seq (muHash_nosp 7 W (NoSp.of_all (by decide +kernel))) (nosp_seq (NoSp.of_all (by decide +kernel)) (callRet_nosp hf))
 
 /-- `sign_message` never writes `esp`, if the signing function it calls does not. -/
 theorem signMessage_nosp (p : Params) {n : String} {f : Prog isa} (hf : NoSp f) : NoSp (signMessage n f p) :=
-  KeyGen.NoSp.leaf (topBody_nosp 7 _ (signRest_nosp hf))
+  KeyGen.NoSp.leaf (topBody_nosp 7 _ (signRest_nosp _ hf))
 
 /-- `sign_message`, in its leaf. -/
 theorem signMessage_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : SignFn p K f)
@@ -1529,7 +1565,7 @@ theorem signMessage_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : 
       .alu .add .esi (.imm (BitVec.ofNat 32 (oE (scratchWords p))))]) ht).isSome = true) :
     Piece (SPre p K) (SPub p K) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
       s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ SB p K s₀ s) s₀ s') (signMessage n f p) :=
-  top_piece (sShape hK) tt (sW p K) sign_hW (topBody_nosp 7 _ (signRest_nosp hf.nosp)) (signRest_piece hK hf)
+  top_piece (sShape hK) tt (sW p K) sign_hW (topBody_nosp 7 _ (signRest_nosp _ hf.nosp)) (signRest_piece hK hf tt)
 
 theorem signMessage_verified (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : SignFn p K f)
     {ht : Taint.Hint VG.X86.Taint.T}

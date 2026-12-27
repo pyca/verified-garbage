@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 What a call of `vg_keccak_absorb`, `vg_keccak_pad` or `vg_keccak_squeeze`
 (with their per-target contracts, `Proof/Sha3/X86/Permute.lean`) needs of the
 state it is made from (`CallPre`), with the arguments in `eax`, `ecx`, `edx`,
-`ebx`, (`ebp`,) `edi`, pushed in a frame of their own (`rs6`, `rs5`); and what
+`ebx`, (`esi`,) `edi`, pushed in a frame of their own (`rs6`, `rs5`); and what
 holds when it returns. Each call uses the 40 bytes below `esp`: its arguments
 (24 bytes), the return address, and the 12 bytes the callee's own calls use.
 
@@ -32,7 +32,7 @@ open VG.Proof.Sha3.X86 (reg32 within)
 open VG.Spec.Sha3 (stateAt Repr bytesAt rates squeezeFrom absorb pad)
 
 /-- The registers of the arguments of a call with six. -/
-abbrev rs6 : List Reg := [.edi, .ebp, .ebx, .edx, .ecx, .eax]
+abbrev rs6 : List Reg := [.edi, .esi, .ebx, .edx, .ecx, .eax]
 
 /-- The registers of the arguments of a call with five. -/
 abbrev rs5 : List Reg := [.edi, .ebx, .edx, .ecx, .eax]
@@ -99,7 +99,7 @@ structure AbsArgs (s : State) (S D W : BitVec 32) (rate pos len : Nat) : Prop wh
   ecx : s.gpr .ecx = BitVec.ofNat 32 rate
   edx : s.gpr .edx = BitVec.ofNat 32 pos
   ebx : s.gpr .ebx = D
-  ebp : s.gpr .ebp = BitVec.ofNat 32 len
+  esi : s.gpr .esi = BitVec.ofNat 32 len
   edi : s.gpr .edi = W
 
 theorem absorb_pre {s : State} {E S D W : BitVec 32} {rate pos len : Nat} (hesp : s.gpr .esp = E)
@@ -120,7 +120,7 @@ theorem absorb_pre {s : State} {E S D W : BitVec 32} {rate pos len : Nat} (hesp 
     rw [callEntry_arg fit (by decide) (by decide)]; exact ha.edx
   obtain a3 : arg (pushed rs6 s).callEntry 3 = D := by rw [callEntry_arg fit (by decide) (by decide)]; exact ha.ebx
   obtain a4 : arg (pushed rs6 s).callEntry 4 = BitVec.ofNat 32 len := by
-    rw [callEntry_arg fit (by decide) (by decide)]; exact ha.ebp
+    rw [callEntry_arg fit (by decide) (by decide)]; exact ha.esi
   obtain a5 : arg (pushed rs6 s).callEntry 5 = W := by rw [callEntry_arg fit (by decide) (by decide)]; exact ha.edi
   obtain eA : argAddr (pushed rs6 s).callEntry 0 = (E - BitVec.ofNat 32 24).setWidth 64 := by
     rw [callEntry_argAddr0, hesp]; rfl
@@ -176,7 +176,7 @@ theorem absorb_post {s s' : State} {E S D W : BitVec 32} {rate pos len : Nat} (h
     rw [callEntry_arg fit (by decide) (by decide)]; exact ha.edx
   obtain a3 : arg (pushed rs6 s).callEntry 3 = D := by rw [callEntry_arg fit (by decide) (by decide)]; exact ha.ebx
   obtain a4 : arg (pushed rs6 s).callEntry 4 = BitVec.ofNat 32 len := by
-    rw [callEntry_arg fit (by decide) (by decide)]; exact ha.ebp
+    rw [callEntry_arg fit (by decide) (by decide)]; exact ha.esi
   obtain fr := entry_frame hesp hE (rs := rs6) (by decide) (by decide)
   simp only [arg_withRegions, State.withRegions_mem, a0, a1, a2, a3, a4, toNat_ofNat32 hlen,
     toNat_ofNat32 hrate, toNat_ofNat32 hpos] at post
@@ -298,7 +298,7 @@ theorem squeeze_pre {s : State} {E S O W : BitVec 32} {rate pos len : Nat} (hesp
     rw [callEntry_arg fit (by decide) (by decide)]; exact ha.edx
   obtain a3 : arg (pushed rs6 s).callEntry 3 = O := by rw [callEntry_arg fit (by decide) (by decide)]; exact ha.ebx
   obtain a4 : arg (pushed rs6 s).callEntry 4 = BitVec.ofNat 32 len := by
-    rw [callEntry_arg fit (by decide) (by decide)]; exact ha.ebp
+    rw [callEntry_arg fit (by decide) (by decide)]; exact ha.esi
   obtain a5 : arg (pushed rs6 s).callEntry 5 = W := by rw [callEntry_arg fit (by decide) (by decide)]; exact ha.edi
   obtain eA : argAddr (pushed rs6 s).callEntry 0 = (E - BitVec.ofNat 32 24).setWidth 64 := by
     rw [callEntry_argAddr0, hesp]; rfl
@@ -354,7 +354,7 @@ theorem squeeze_post {s s' : State} {E S O W : BitVec 32} {rate pos len : Nat} (
     rw [callEntry_arg fit (by decide) (by decide)]; exact ha.edx
   obtain a3 : arg (pushed rs6 s).callEntry 3 = O := by rw [callEntry_arg fit (by decide) (by decide)]; exact ha.ebx
   obtain a4 : arg (pushed rs6 s).callEntry 4 = BitVec.ofNat 32 len := by
-    rw [callEntry_arg fit (by decide) (by decide)]; exact ha.ebp
+    rw [callEntry_arg fit (by decide) (by decide)]; exact ha.esi
   obtain fr := entry_frame hesp hE (rs := rs6) (by decide) (by decide)
   simp only [Proof.Sha3.squeezeX86, arg_withRegions, State.withRegions_mem, a0, a1, a2, a3, a4,
     toNat_ofNat32 hlen, toNat_ofNat32 hrate, toNat_ofNat32 hpos] at post
@@ -435,7 +435,7 @@ theorem absArgs_eq {s s' : State} {S D W : BitVec 32} {rate pos len : Nat} (h : 
   simp only [rs6, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · rw [h.edi, h'.edi]
-  · rw [h.ebp, h'.ebp]
+  · rw [h.esi, h'.esi]
   · rw [h.ebx, h'.ebx]
   · rw [h.edx, h'.edx]
   · rw [h.ecx, h'.ecx]

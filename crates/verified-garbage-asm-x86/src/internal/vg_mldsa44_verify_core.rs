@@ -37,9 +37,9 @@ call {vg_mldsa_norm_lt}
 jne 22f
 jmp 23f
 22:
-.base64 "i3wkFIPHAIn1gcWABAAAuQgAAAA="
+.base64 "i3wkFIPHAInygcKABAAAuQgAAAA="
 24:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 24b
 .base64 "i0QkHIPAALkgAAAAuicAAACJ84HDAFwAAIn3gccAEAAAV1NSUVA="
 call {vg_mldsa_sample_in_ball}
@@ -59,9 +59,9 @@ call {vg_mldsa_ntt}
 call {vg_mldsa_ntt}
 .base64 "WFiLhkAEAACFwA=="
 je 26f
-.base64 "i3wkFIHHQAkAAIn1gcUAcAAAuQAEAAA="
+.base64 "i3wkFIHHQAkAAInygcIAcAAAuQAEAAA="
 28:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 28b
 jmp 27f
 26:
@@ -110,9 +110,9 @@ call {vg_mldsa_use_hint}
 call {vg_mldsa_simple_bit_pack}
 .base64 "WFhYWIuGQAQAAIXA"
 je 213f
-.base64 "i3wkFIHHQB0AAIn1gcUAcAAAuQAEAAA="
+.base64 "i3wkFIHHQB0AAInygcIAcAAAuQAEAAA="
 215:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 215b
 jmp 214f
 213:
@@ -161,9 +161,9 @@ call {vg_mldsa_use_hint}
 call {vg_mldsa_simple_bit_pack}
 .base64 "WFhYWIuGQAQAAIXA"
 je 220f
-.base64 "i3wkFIHHQDEAAIn1gcUAcAAAuQAEAAA="
+.base64 "i3wkFIHHQDEAAInygcIAcAAAuQAEAAA="
 222:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 222b
 jmp 221f
 220:
@@ -212,9 +212,9 @@ call {vg_mldsa_use_hint}
 call {vg_mldsa_simple_bit_pack}
 .base64 "WFhYWIuGQAQAAIXA"
 je 227f
-.base64 "i3wkFIHHQEUAAIn1gcUAcAAAuQAEAAA="
+.base64 "i3wkFIHHQEUAAInygcIAcAAAuQAEAAA="
 229:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 229b
 jmp 228f
 227:
@@ -265,15 +265,15 @@ call {vg_mldsa_simple_bit_pack}
 234:
 .base64 "iQKDwgSD6QE="
 jne 234b
-.base64 "ifCDwAC5iAAAALoAAAAAi1wkGIPDAL1AAAAAifeBx8gAAABXVVNSUVA="
+.base64 "ifCDwAC5iAAAALoAAAAAi1wkGIPDAIn3gcfIAAAAvkAAAABXVlNSUVA="
 call {vg_keccak_absorb_scratch}
-.base64 "WFhYWFhYifCDwAC5iAAAALpAAAAAifOBwwAIAAC9AAMAAIn3gcfIAAAAV1VTUlFQ"
+.base64 "WFhYWFhYi3QkIInwg8AAuYgAAAC6QAAAAInzgcMACAAAifeBx8gAAAC+AAMAAFdWU1JRUA=="
 call {vg_keccak_absorb_scratch}
-.base64 "WFhYWFhYifCDwAC5iAAAALoQAAAAux8AAACJ94HHyAAAAFdTUlFQ"
+.base64 "WFhYWFhYi3QkIInwg8AAuYgAAAC6EAAAALsfAAAAifeBx8gAAABXU1JRUA=="
 call {vg_keccak_pad_scratch}
-.base64 "WFhYWFiJ8IPAALmIAAAAugAAAACJ84HDAAwAAL0gAAAAifeBx8gAAABXVVNSUVA="
+.base64 "WFhYWFiJ8IPAALmIAAAAugAAAACJ84HDAAwAAIn3gcfIAAAAviAAAABXVlNSUVA="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYifeBxwAMAACLbCQcg8UAuSAAAAC6AAAAAA=="
+.base64 "WFhYWFhYi3QkIIn3gccADAAAi2wkHIPFALkgAAAAugAAAAA="
 235:
 .base64 "D7YHD7ZdADHYCcKDxwGDxQGD6QE="
 jne 235b

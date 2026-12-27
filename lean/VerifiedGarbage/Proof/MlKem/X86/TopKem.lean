@@ -751,9 +751,9 @@ theorem copyW_piece' (sa so da dO n l : Nat) (hl : 4 * n = l) (hn : 0 < n) (hn' 
     (hc : (Y.ok ⟨sa, so, l⟩ && Y.okW ⟨da, dO, l⟩ && Y.sep ⟨sa, so, l⟩ ⟨da, dO, l⟩) = true)
     {h₁ h₂ : Taint.Hint VG.X86.Taint.T}
     (t₁ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (ptrTo Y.sc .edi ⟨sa, so, l⟩ ++
-      ptrTo Y.sc .ebp ⟨da, dO, l⟩ ++ ([.mov .ecx (.imm (BitVec.ofNat 32 n))] : List Instr))) h₁).isSome = true)
-    (t₂ : (VG.X86.taint.check (τr [.edi, .ebp, .ecx]) (.loop (.block [.mov .eax (.mem (at_ .edi 0)),
-      .store (at_ .ebp 0) .eax, .alu .add .edi (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 1)]) .ne)
+      ptrTo Y.sc .edx ⟨da, dO, l⟩ ++ ([.mov .ecx (.imm (BitVec.ofNat 32 n))] : List Instr))) h₁).isSome = true)
+    (t₂ : (VG.X86.taint.check (τr [.edi, .edx, .ecx]) (.loop (.block [.mov .eax (.mem (at_ .edi 0)),
+      .store (at_ .edx 0) .eax, .alu .add .edi (.imm 4), .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 1)]) .ne)
       h₂).isSome = true)
     (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
     (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' →

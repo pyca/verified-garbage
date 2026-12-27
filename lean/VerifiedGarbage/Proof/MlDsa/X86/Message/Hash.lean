@@ -242,33 +242,30 @@ end Lay.Ok
 
 /-- The state in the leaf's body, from the entry's stores to the end: `m₁`
 is the memory after the frame's push. -/
-structure Ctx (L : Lay) (m₁ : Mem) (t : State) : Prop where
+structure CtxN (L : Lay) (m₁ : Mem) (t : State) : Prop where
   rd : t.rd = L.rd
   wr : t.wr = below L.SP 16 :: L.wr
   esp : t.gpr .esp = L.E1
-  esi : t.gpr .esi = L.X32
   hdr : bytesAt t.mem (L.X + BitVec.ofNat 64 944) 2 = [0, BitVec.ofNat 8 L.ctxLen.toNat]
   args : ∀ i < L.nA, t.mem.readW ((L.SP + BitVec.ofNat 32 (4 + 4 * i)).setWidth 64) 32 = L.argv.getD i 0
   frame : Frame [L.SC, L.STK] m₁ t.mem
 
-namespace Ctx
+/-- `CtxN`, with `esi` pointing at `X`. -/
+structure Ctx (L : Lay) (m₁ : Mem) (t : State) : Prop extends CtxN L m₁ t where
+  esi : t.gpr .esi = L.X32
+
+namespace CtxN
 
 variable {L : Lay} {m₁ : Mem} {t t' : State}
 
-/-- Code that writes only registers but `esp` and `esi`. -/
-theorem regs (hc : Ctx L m₁ t) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hm : t'.mem = t.mem)
-    (hsp : t'.gpr .esp = t.gpr .esp) (hsi : t'.gpr .esi = t.gpr .esi) : Ctx L m₁ t' :=
-  ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.esp, hsi.trans hc.esi, by rw [hm]; exact hc.hdr,
-    fun i hi => by rw [hm]; exact hc.args i hi, by rw [hm]; exact hc.frame⟩
-
 /-- Code that writes memory only within the first 904 bytes of `X` and in `STK`. -/
-theorem keep (hc : Ctx L m₁ t) (hL : L.Ok) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr)
-    (hsp : t'.gpr .esp = t.gpr .esp) (hsi : t'.gpr .esi = t.gpr .esi) {rs : List Region}
-    (hf : Frame rs t.mem t'.mem) (hrs : ∀ r ∈ rs, Within r L.W ∨ Region.Sub r L.STK) : Ctx L m₁ t' := by
+theorem keep (hc : CtxN L m₁ t) (hL : L.Ok) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr)
+    (hsp : t'.gpr .esp = t.gpr .esp) {rs : List Region}
+    (hf : Frame rs t.mem t'.mem) (hrs : ∀ r ∈ rs, Within r L.W ∨ Region.Sub r L.STK) : CtxN L m₁ t' := by
   have khdr : bytesAt t'.mem (L.X + BitVec.ofNat 64 944) 2 = bytesAt t.mem (L.X + BitVec.ofNat 64 944) 2 :=
     Proof.MlKem.bytesAt_congr fun i hi =>
       hf.bytes (R := ⟨_, 2⟩) (fun r hr => hL.hdr_disj (hrs r hr)) (by show 2 ≤ 2 ^ 64; decide) hi
-  refine ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.esp, hsi.trans hc.esi, khdr.trans hc.hdr,
+  refine ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.esp, khdr.trans hc.hdr,
     fun i hi => ?_, hc.frame.trans (Frame.sub hf fun r hr => ?_)⟩
   · rw [hf.readW (hL.argIn hi) (fun r hr => ?_) (by decide)]
     · exact hc.args i hi
@@ -278,6 +275,29 @@ theorem keep (hc : Ctx L m₁ t) (hL : L.Ok) (hrd : t'.rd = t.rd) (hwr : t'.wr =
   rcases hrs r hr with h | h
   · exact ⟨L.SC, by simp, (h.trans ((within_base L.X (by decide : 904 ≤ 1024)).trans hL.xs_sc)).sub⟩
   · exact ⟨L.STK, by simp, h⟩
+
+/-- Code that writes only registers but `esp`. -/
+theorem regs (hc : CtxN L m₁ t) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hm : t'.mem = t.mem)
+    (hsp : t'.gpr .esp = t.gpr .esp) : CtxN L m₁ t' :=
+  ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.esp, by rw [hm]; exact hc.hdr,
+    fun i hi => by rw [hm]; exact hc.args i hi, by rw [hm]; exact hc.frame⟩
+
+end CtxN
+
+namespace Ctx
+
+variable {L : Lay} {m₁ : Mem} {t t' : State}
+
+/-- Code that writes only registers but `esp` and `esi`. -/
+theorem regs (hc : Ctx L m₁ t) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hm : t'.mem = t.mem)
+    (hsp : t'.gpr .esp = t.gpr .esp) (hsi : t'.gpr .esi = t.gpr .esi) : Ctx L m₁ t' :=
+  ⟨hc.toCtxN.regs hrd hwr hm hsp, hsi.trans hc.esi⟩
+
+/-- Code that writes memory only within the first 904 bytes of `X` and in `STK`. -/
+theorem keep (hc : Ctx L m₁ t) (hL : L.Ok) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr)
+    (hsp : t'.gpr .esp = t.gpr .esp) (hsi : t'.gpr .esi = t.gpr .esi) {rs : List Region}
+    (hf : Frame rs t.mem t'.mem) (hrs : ∀ r ∈ rs, Within r L.W ∨ Region.Sub r L.STK) : Ctx L m₁ t' :=
+  ⟨hc.toCtxN.keep hL hrd hwr hsp hf hrs, hsi.trans hc.esi⟩
 
 /-- Bytes apart from `scratch` and `STK`, as after the push. -/
 theorem bytesAt_eq (hc : Ctx L m₁ t) {p : Addr} {n : Nat} (hx : L.SC.Disjoint ⟨p, n⟩)
@@ -362,11 +382,11 @@ theorem Arg.set_ok {n : Nat} (d : Reg) (a : Arg) (ha : a.ok n = true) (s : State
   | imm v => exact wp_movi fun s1 u => WP.block_nil ⟨u.gpr, only_upd u⟩
   | ret => exact wp_mov fun s1 u => WP.block_nil ⟨u.gpr, only_upd u⟩
 
-/-- Distinct registers but `esp` and `esi`, each argument fit, and `eax`
-read only before it is written. -/
+/-- Distinct registers but `esp`, and `esi` only last (the other arguments
+may read it), each argument fit, and `eax` read only before it is written. -/
 def argsOk (n : Nat) : List (Reg × Arg) → Bool
   | [] => true
-  | (d, a) :: as => a.ok n && d != .esp && d != .esi &&
+  | (d, a) :: as => a.ok n && d != .esp && (d != .esi || as.isEmpty) &&
       as.all (fun da => da.1 != d && (d != .eax || !da.2.isRet)) && argsOk n as
 
 /-- The value of an argument is the same after a move into another register
@@ -394,7 +414,7 @@ theorem setArgs_ok {n : Nat} : ∀ (as : List (Reg × Arg)), argsOk n as = true 
   | [], _, s, _ => WP.block_nil ⟨fun _ h => by simp at h, Only.refl _ _⟩
   | (d, a) :: as, h, s, hx => by
     simp only [argsOk, Bool.and_eq_true, bne_iff_ne, ne_eq, List.all_eq_true, Bool.or_eq_true,
-      Bool.not_eq_true'] at h
+      Bool.not_eq_true', List.isEmpty_iff] at h
     obtain ⟨⟨⟨⟨ha, hd⟩, hs⟩, hall⟩, hrest⟩ := h
     simp only [setArgs, List.flatMap_cons]
     rw [WP.block_append_iff]
@@ -404,7 +424,8 @@ theorem setArgs_ok {n : Nat} : ∀ (as : List (Reg × Arg)), argsOk n as = true 
       · rw [o2.gpr _ (fun hm => by
           obtain ⟨x, hx', hx''⟩ := List.mem_map.mp hm
           exact (hall x hx').1 hx''), h1]
-      · rw [h2 da hda, Arg.val_only hd hs o1 da.2 ((hall da hda).2.elim .inl fun h' => .inr h')]
+      · have hs' : d ≠ .esi := hs.elim id fun e => by subst e; simp at hda
+        rw [h2 da hda, Arg.val_only hd hs' o1 da.2 ((hall da hda).2.elim .inl fun h' => .inr h')]
     · exact (o1.trans o2).mono (by simp)
 
 /-! ## In `Ctx` -/
@@ -412,7 +433,7 @@ theorem setArgs_ok {n : Nat} : ∀ (as : List (Reg × Arg)), argsOk n as = true 
 section
 variable {L : Lay} {m₁ : Mem} {t : State}
 
-theorem Ctx.aOk (hc : Ctx L m₁ t) (hL : L.Ok) : AOk L.nA t := fun i hi => by
+theorem CtxN.aOk (hc : CtxN L m₁ t) (hL : L.Ok) : AOk L.nA t := fun i hi => by
   rw [hc.esp, Lay.Ok.argAt_eq, hc.rd, hc.wr]
   exact ⟨L.ARGS, List.mem_append_right _ (List.mem_cons_of_mem _ hL.inArgs), hL.argIn hi⟩
 
@@ -420,10 +441,10 @@ theorem Ctx.off (hc : Ctx L m₁ t) (o : Nat) : (Arg.off o).val t = L.X32 + BitV
   simp only [Arg.val, hc.esi]
 
 /-- Argument `i` of the function. -/
-theorem Ctx.argV (hc : Ctx L m₁ t) {i : Nat} (hi : i < L.nA) : (Arg.arg i).val t = L.argv.getD i 0 := by
+theorem CtxN.argV (hc : CtxN L m₁ t) {i : Nat} (hi : i < L.nA) : (Arg.arg i).val t = L.argv.getD i 0 := by
   simp only [Arg.val, hc.esp, Lay.Ok.argAt_eq]; exact hc.args i hi
 
-theorem Ctx.argOffV (hc : Ctx L m₁ t) {i : Nat} (hi : i < L.nA) (o : Nat) :
+theorem CtxN.argOffV (hc : CtxN L m₁ t) {i : Nat} (hi : i < L.nA) (o : Nat) :
     (Arg.argOff i o).val t = L.argv.getD i 0 + BitVec.ofNat 32 o := by
   simp only [Arg.val, hc.esp, Lay.Ok.argAt_eq]; rw [hc.args i hi]
 
@@ -472,29 +493,29 @@ structure PubL (L L' : Lay) : Prop where
 /-- In the body of the leaf, from the entry state `s₀`, with the layout `lay s₀`. -/
 structure CtxO (lay : State → Lay) (s₀ s : State) : Prop where
   ok : (lay s₀).Ok
-  ctx : Ctx (lay s₀) (P0 s₀).mem s
+  ctx : Ctx (lay s₀) (Proof.MlKem.X86.P0 s₀).mem s
 
 /-- The moves of the arguments `as` from `s` to `s₁`. -/
 def SetPost (as : List (Reg × Arg)) (s s₁ : State) : Prop :=
   (∀ da ∈ as, s₁.gpr da.1 = da.2.val s) ∧ Only (as.map (·.1)) s s₁
 
 theorem argsOk_regs {n : Nat} : ∀ {as : List (Reg × Arg)}, argsOk n as = true →
-    ∀ r ∈ as.map (·.1), r ≠ .esp ∧ r ≠ .esi
+    ∀ r ∈ as.map (·.1), r ≠ .esp
   | [], _, _, h => by simp at h
   | (d, a) :: as, h, r, hr => by
     simp only [argsOk, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
     simp only [List.map_cons, List.mem_cons] at hr
     rcases hr with rfl | hr
-    · exact ⟨h.1.1.1.2, h.1.1.2⟩
+    · exact h.1.1.1.2
     · exact argsOk_regs h.2 r hr
 
 theorem SetPost.esp {n : Nat} {as : List (Reg × Arg)} (ho : argsOk n as = true) {s s₁ : State}
     (h : SetPost as s s₁) : s₁.gpr .esp = s.gpr .esp :=
-  h.2.gpr _ fun hm => (argsOk_regs ho _ hm).1 rfl
+  h.2.gpr _ fun hm => argsOk_regs ho _ hm rfl
 
-theorem SetPost.esi {n : Nat} {as : List (Reg × Arg)} (ho : argsOk n as = true) {s s₁ : State}
+theorem SetPost.esi {as : List (Reg × Arg)} (hn : Reg.esi ∉ as.map (·.1)) {s s₁ : State}
     (h : SetPost as s s₁) : s₁.gpr .esi = s.gpr .esi :=
-  h.2.gpr _ fun hm => (argsOk_regs ho _ hm).2 rfl
+  h.2.gpr _ hn
 
 section
 variable {Pre : State → Prop} {Pub : State → State → Prop} {lay : State → Lay} {A B : State → State → Prop}
@@ -666,12 +687,12 @@ theorem cov_x (hL : L.Ok) {e k : Nat} (h₂ : e + k ≤ 1024) :
   obtain ⟨R, hR, hw⟩ := hL.covX h₂; exact ⟨R, List.mem_append_right _ hR, hw⟩
 
 /-- `Within` as ML-KEM's lemmas take it, in the body's writable regions. -/
-theorem withinW {t : State} (hc : Ctx L m₁ t) {r : Region} (h : ∃ R ∈ L.wr, Within r R) :
+theorem withinWN {t : State} (hc : CtxN L m₁ t) {r : Region} (h : ∃ R ∈ L.wr, Within r R) :
     Proof.MlKem.X86.Within r t.wr := by
   obtain ⟨R, hR, o, hb, hl⟩ := h
   exact ⟨R, by rw [hc.wr]; exact List.mem_cons_of_mem _ hR, o, hb, hl⟩
 
-theorem withinRW {t : State} (hc : Ctx L m₁ t) {r : Region} (h : ∃ R ∈ L.rd ++ L.wr, Within r R) :
+theorem withinRWN {t : State} (hc : CtxN L m₁ t) {r : Region} (h : ∃ R ∈ L.rd ++ L.wr, Within r R) :
     Proof.MlKem.X86.Within r (t.rd ++ t.wr) := by
   obtain ⟨R, hR, o, hb, hl⟩ := h
   refine ⟨R, ?_, o, hb, hl⟩
@@ -679,6 +700,12 @@ theorem withinRW {t : State} (hc : Ctx L m₁ t) {r : Region} (h : ∃ R ∈ L.r
   rcases List.mem_append.mp hR with h | h
   · exact List.mem_append_left _ h
   · exact List.mem_append_right _ (List.mem_cons_of_mem _ h)
+
+theorem withinW {t : State} (hc : Ctx L m₁ t) {r : Region} (h : ∃ R ∈ L.wr, Within r R) :
+    Proof.MlKem.X86.Within r t.wr := withinWN hc.toCtxN h
+
+theorem withinRW {t : State} (hc : Ctx L m₁ t) {r : Region} (h : ∃ R ∈ L.rd ++ L.wr, Within r R) :
+    Proof.MlKem.X86.Within r (t.rd ++ t.wr) := withinRWN hc.toCtxN h
 
 /-- The Keccak state and the working space, for ML-KEM's lemmas. -/
 theorem kbufs (hL : L.Ok) : KBufs L.E1 L.X32 (L.X32 + BitVec.ofNat 32 200) := by
@@ -730,7 +757,7 @@ theorem zeroSt_ok (hL : L.Ok) {t : State} (hc : Ctx L m₁ t) :
 
 /-- The arguments of a call of `vg_keccak_absorb`. -/
 abbrev absArgs (src len pos : Arg) : List (Reg × Arg) :=
-  [(.edx, pos), (.eax, .off oST), (.ecx, .imm 136), (.ebx, src), (.ebp, len), (.edi, .off oKS)]
+  [(.edx, pos), (.eax, .off oST), (.ecx, .imm 136), (.ebx, src), (.edi, .off oKS), (.esi, len)]
 
 /-- The position `vg_keccak_absorb` returns. -/
 theorem absorb_eax {s s₂ : State} {E S D W : BitVec 32} {pos len : Nat} (hesp : s.gpr .esp = E)
@@ -744,7 +771,7 @@ theorem absorb_eax {s s₂ : State} {E S D W : BitVec 32} {pos len : Nat} (hesp 
   obtain a2 : arg (pushed Proof.MlKem.X86.rs6 s).callEntry 2 = BitVec.ofNat 32 pos := by
     rw [callEntry_arg fit (by decide) (by decide)]; exact ha.edx
   obtain a4 : arg (pushed Proof.MlKem.X86.rs6 s).callEntry 4 = BitVec.ofNat 32 len := by
-    rw [callEntry_arg fit (by decide) (by decide)]; exact ha.ebp
+    rw [callEntry_arg fit (by decide) (by decide)]; exact ha.esi
   have := post.2
   simp only [arg_withRegions, a1, a2, a4, toNat_ofNat32 hlen, toNat_ofNat32 hpos,
     toNat_ofNat32 (show 136 < 2 ^ 32 by decide)] at this
@@ -754,8 +781,12 @@ theorem regMU (hL : L.Ok) : reg32 (L.X32 + BitVec.ofNat 32 840) 64 = ⟨L.MU, 64
   show (⟨_, 64⟩ : Region) = _; rw [mu_eq hL]
 
 theorem SetPost.ctx {n : Nat} {as : List (Reg × Arg)} (hok : argsOk n as = true) {s s₁ : State}
-    (hs : SetPost as s s₁) (hc : Ctx L m₁ s) : Ctx L m₁ s₁ :=
-  hc.regs hs.2.rd hs.2.wr hs.2.mem (hs.esp hok) (hs.esi hok)
+    (hs : SetPost as s s₁) (hc : Ctx L m₁ s) (hn : Reg.esi ∉ as.map (·.1) := by simp) : Ctx L m₁ s₁ :=
+  hc.regs hs.2.rd hs.2.wr hs.2.mem (hs.esp hok) (hs.esi hn)
+
+theorem SetPost.ctxN {n : Nat} {as : List (Reg × Arg)} (hok : argsOk n as = true) {s s₁ : State}
+    (hs : SetPost as s s₁) (hc : CtxN L m₁ s) : CtxN L m₁ s₁ :=
+  hc.regs hs.2.rd hs.2.wr hs.2.mem (hs.esp hok)
 
 end
 
@@ -780,11 +811,33 @@ theorem zeroSt_piece (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀
 theorem kb_stk {L : Lay} (hL : L.Ok) {a : Nat} (ha : a ≤ 40) : Region.Sub (below L.E1 a) L.STK :=
   fun x h => b40 hL x (below_sub (a := a) (b := 40) ha (e40 hL) x h)
 
+/-- `esi ← scratch + oE p` again, after a call that took a length in `esi`. -/
+theorem setX_piece (si W : Nat) {ht : Taint.Hint VG.X86.Taint.T}
+    (tt : (VG.X86.taint.check (τr [.esp]) (.block (setX si W)) ht).isSome = true)
+    (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → PubL (lay s₀) (lay s₀'))
+    (hA : ∀ s₀ s, Pre s₀ → A s₀ s → (lay s₀).Ok ∧ CtxN (lay s₀) (Proof.MlKem.X86.P0 s₀).mem s)
+    (hX : ∀ s₀, Pre s₀ → (lay s₀).Ok → si < (lay s₀).nA ∧
+      (lay s₀).argv.getD si 0 + BitVec.ofNat 32 (oE W) = (lay s₀).X32)
+    (hQ : ∀ s₀ s s', Pre s₀ → A s₀ s → CtxO lay s₀ s' → Only [.esi] s s' → B s₀ s') :
+    Piece Pre Pub A B (.block (setX si W)) :=
+  Piece.taint [.esp] (fun s₀ s h₀ ha => by
+      obtain ⟨hL, hc⟩ := hA s₀ s h₀ ha
+      obtain ⟨hsi, hx⟩ := hX s₀ h₀ hL
+      refine (Arg.set_ok (n := (lay s₀).nA) .esi (.argOff si (oE W)) (by simpa [Arg.ok] using hsi) s
+        (hc.aOk hL)).mono fun s₁ ⟨v, o⟩ => hQ s₀ s s₁ h₀ ha ⟨hL, ⟨hc.regs o.rd o.wr o.mem (o.gpr _ (by decide)), ?_⟩⟩ o
+      rw [v, hc.argOffV hsi, hx])
+    (fun s₀ s₀' s s' h₀ h₀' hq ha ha' r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      rw [(hA s₀ s h₀ ha).2.esp, (hA s₀' s' h₀' ha').2.esp, Lay.E1, Lay.E1, (hpub s₀ s₀' h₀ h₀' hq).sp]) tt
+
 /-- A call of `vg_keccak_absorb`, continuing the message at the position `q s₀`
 with the `n s₀` bytes at `dp s₀`. -/
-theorem kabs_piece (src len pos : Arg) (dp : State → BitVec 32) (n q : State → Nat)
+theorem kabs_piece (si W : Nat) (src len pos : Arg) (dp : State → BitVec 32) (n q : State → Nat)
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp, .esi]) (.block (setArgs (absArgs src len pos))) ht).isSome = true)
+    {hx : Taint.Hint VG.X86.Taint.T} (ttx : (VG.X86.taint.check (τr [.esp]) (.block (setX si W)) hx).isSome = true)
+    (hX : ∀ s₀, Pre s₀ → (lay s₀).Ok → si < (lay s₀).nA ∧
+      (lay s₀).argv.getD si 0 + BitVec.ofNat 32 (oE W) = (lay s₀).X32)
     (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → PubL (lay s₀) (lay s₀'))
     (hA : ∀ s₀ s, Pre s₀ → A s₀ s → CtxO lay s₀ s)
     (hok : ∀ s₀, Pre s₀ → argsOk (lay s₀).nA (absArgs src len pos) = true)
@@ -801,7 +854,7 @@ theorem kabs_piece (src len pos : Arg) (dp : State → BitVec 32) (n q : State �
       (∀ msg, Repr s.mem (lay s₀).ST 136 msg → q s₀ = msg.length % 136 →
         Repr s'.mem (lay s₀).ST 136 (msg ++ bytesAt s.mem ((dp s₀).setWidth 64) (n s₀))) →
       (s'.gpr .eax).toNat = (q s₀ + n s₀) % 136 → B s₀ s') :
-    Piece Pre Pub A B (kabs src len pos) := by
+    Piece Pre Pub A B (kabs si W src len pos) := by
   obtain hargs : ∀ s₀ s s₁, Pre s₀ → A s₀ s → SetPost (absArgs src len pos) s s₁ →
       AbsArgs s₁ (lay s₀).X32 (dp s₀) ((lay s₀).X32 + BitVec.ofNat 32 200) 136 (q s₀) (n s₀) := by
     intro s₀ s s₁ h₀ ha hs
@@ -811,19 +864,22 @@ theorem kabs_piece (src len pos : Arg) (dp : State → BitVec 32) (n q : State �
     obtain e0 := hs.1 (.eax, .off oST) (by simp)
     obtain e1 := hs.1 (.ecx, .imm 136) (by simp)
     obtain e3 := hs.1 (.ebx, src) (by simp)
-    obtain e4 := hs.1 (.ebp, len) (by simp)
+    obtain e4 := hs.1 (.esi, len) (by simp)
     obtain e5 := hs.1 (.edi, .off oKS) (by simp)
     simp only [Arg.val, hc.esi, oST, oKS, x0'] at e0 e1 e5
     rw [v₃] at e2
     rw [v₁] at e3
     rw [v₂] at e4
     exact ⟨e0, e1, e2, e3, e4, e5⟩
-  refine argsRet_piece Proof.Sha3.X86.Stream.Absorb.absorb_verified.1
+  refine Piece.seq (B := fun s₀ s' => (lay s₀).Ok ∧ CtxN (lay s₀) (Proof.MlKem.X86.P0 s₀).mem s' ∧
+      ∀ s'', CtxO lay s₀ s'' → Only [.esi] s' s'' → B s₀ s'')
+    (argsRet_piece Proof.Sha3.X86.Stream.Absorb.absorb_verified.1
     Proof.Sha3.X86.Stream.Absorb.absorb_verified.2.1 absorb_nosp (by decide) (by decide) tt hpub hA hok
     (fun s₀ => [reg32 (dp s₀) (n s₀)])
     (fun s₀ => [reg32 (lay s₀).X32 200, reg32 ((lay s₀).X32 + BitVec.ofNat 32 200) 640, below (lay s₀).E1 24])
     (fun s₀ s₀' h₀ h₀' hq => ?_) (fun s₀ s h₀ ha => ?_) (fun s₀ s s₁ h₀ ha hs => ?_)
-    (fun s₀ s₀' s s' s₁ s₁' h₀ h₀' hq ha ha' hs hs' => ?_) (fun s₀ s s₁ s' h₀ ha hs e₁ e₂ e₃ fr post => ?_)
+    (fun s₀ s₀' s s' s₁ s₁' h₀ h₀' hq ha ha' hs hs' => ?_) (fun s₀ s s₁ s' h₀ ha hs e₁ e₂ e₃ fr post => ?_))
+    (setX_piece si W ttx hpub (fun _ _ _ h => ⟨h.1, h.2.1⟩) hX fun _ _ s' _ h hc o => h.2.2 s' hc o)
   · obtain ⟨d₁, d₂, -⟩ := hdn s₀ s₀' h₀ h₀' hq
     obtain hp := hpub s₀ s₀' h₀ h₀' hq
     refine ⟨by rw [d₁, d₂], ?_⟩
@@ -831,12 +887,12 @@ theorem kabs_piece (src len pos : Arg) (dp : State → BitVec 32) (n q : State �
   · have := e40 (hA s₀ s h₀ ha).ok
     rw [absorb_stack]; simp only [List.length_cons, List.length_nil]; omega_using [this]
   · obtain ⟨hL, hc⟩ := hA s₀ s h₀ ha
-    obtain hc1 := SetPost.ctx (hok s₀ h₀) hs hc
+    obtain hc1 := SetPost.ctxN (hok s₀ h₀) hs hc.toCtxN
     obtain ⟨hql, hnl, hfit, hin, dS, dK, kD⟩ := hb s₀ s h₀ ha
     exact absorb_pre hc1.esp (hargs s₀ s s₁ h₀ ha hs) (kbufs hL) hfit dS (by rw [regKS hL]; exact dK)
-      (kD.sub_left (b40 hL)) (by decide) hql hnl (withinRW hc1 hin)
-      (withinW hc1 (by have := hL.covX (e := 0) (k := 200) (by omega_using []); rwa [x0] at this))
-      (withinW hc1 (by rw [regKS hL]; exact hL.covX (e := 200) (by omega_using [])))
+      (kD.sub_left (b40 hL)) (by decide) hql hnl (withinRWN hc1 hin)
+      (withinWN hc1 (by have := hL.covX (e := 0) (k := 200) (by omega_using []); rwa [x0] at this))
+      (withinWN hc1 (by rw [regKS hL]; exact hL.covX (e := 200) (by omega_using [])))
   · have a := hargs s₀ s s₁ h₀ ha hs
     obtain a' := hargs s₀' s' s₁' h₀' ha' hs'
     obtain ⟨d₁, d₂, d₃⟩ := hdn s₀ s₀' h₀ h₀' hq
@@ -849,7 +905,7 @@ theorem kabs_piece (src len pos : Arg) (dp : State → BitVec 32) (n q : State �
       rw [hs.esp (hok s₀ h₀), (hA s₀ s h₀ ha).ctx.esp]; exact e40 (hA s₀ s h₀ ha).ok
     exact Proof.MlKem.X86.args6_eq hE hsp (Proof.MlKem.X86.absArgs_eq a a') _ _
   · obtain ⟨hL, hc⟩ := hA s₀ s h₀ ha
-    obtain hc1 := SetPost.ctx (hok s₀ h₀) hs hc
+    obtain hc1 := SetPost.ctxN (hok s₀ h₀) hs hc.toCtxN
     obtain a := hargs s₀ s s₁ h₀ ha hs
     obtain ⟨hql, hnl, -, -, -, -, kD⟩ := hb s₀ s h₀ ha
     have hsp : s₁.gpr .esp = (lay s₀).E1 := hc1.esp
@@ -866,9 +922,9 @@ theorem kabs_piece (src len pos : Arg) (dp : State → BitVec 32) (n q : State �
       · exact .inr (kb_stk hL (by omega_using []))
       · exact .inr (b40 hL)
     obtain ⟨s₂, m₂, g₂, post⟩ := post
-    refine hQ s₀ s s' h₀ ha ⟨hL, hc1.keep hL e₁ e₂ (e₃ .esp (by decide)) (e₃ .esi (by decide)) fr kb⟩ ?_
-      (fun msg hm hp => ?_) ?_
-    · rw [← hs.2.mem]
+    refine ⟨hL, hc1.keep hL e₁ e₂ (e₃ .esp (by decide)) fr kb, fun s'' hc'' o => ?_⟩
+    refine hQ s₀ s s'' h₀ ha hc'' ?_ (fun msg hm hp => ?_) ?_
+    · rw [o.mem, ← hs.2.mem]
       refine fr.sub fun r hr => ?_
       rw [absorb_stack, hsp] at hr
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false, List.length_cons,
@@ -880,8 +936,8 @@ theorem kabs_piece (src len pos : Arg) (dp : State → BitVec 32) (n q : State �
       · exact ⟨_, by simp, b40 hL⟩
     · have := absorb_post hsp a hE hnl (by decide) (by omega_using [hql]) (kbufs hL).bS (kD.sub_left (b40 hL))
         ⟨s₂, m₂, post⟩ msg (by rw [hs.2.mem]; exact hm) hp
-      rwa [hs.2.mem] at this
-    · rw [← g₂]; exact absorb_eax hsp a hE hnl (by omega_using [hql]) post
+      rwa [hs.2.mem, ← o.mem] at this
+    · rw [o.gpr _ (by decide), ← g₂]; exact absorb_eax hsp a hE hnl (by omega_using [hql]) post
 
 /-! ## Padding -/
 
@@ -978,16 +1034,20 @@ theorem kpad_piece (pos : Arg) (q : State → Nat) {ht : Taint.Hint VG.X86.Taint
 
 /-- The arguments of a call of `vg_keccak_squeeze`. -/
 abbrev sqzArgs : List (Reg × Arg) :=
-  [(.eax, .off oST), (.ecx, .imm 136), (.edx, .imm 0), (.ebx, .off oMU), (.ebp, .imm 64), (.edi, .off oKS)]
+  [(.eax, .off oST), (.ecx, .imm 136), (.edx, .imm 0), (.ebx, .off oMU), (.edi, .off oKS), (.esi, .imm 64)]
 
 /-- A call of `vg_keccak_squeeze`, of 64 bytes to `μ`. -/
-theorem ksqz_piece (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → PubL (lay s₀) (lay s₀'))
+theorem ksqz_piece (si W : Nat)
+    {hx : Taint.Hint VG.X86.Taint.T} (ttx : (VG.X86.taint.check (τr [.esp]) (.block (setX si W)) hx).isSome = true)
+    (hX : ∀ s₀, Pre s₀ → (lay s₀).Ok → si < (lay s₀).nA ∧
+      (lay s₀).argv.getD si 0 + BitVec.ofNat 32 (oE W) = (lay s₀).X32)
+    (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → PubL (lay s₀) (lay s₀'))
     (hA : ∀ s₀ s, Pre s₀ → A s₀ s → CtxO lay s₀ s)
     (hok : ∀ s₀, Pre s₀ → argsOk (lay s₀).nA sqzArgs = true)
     (hQ : ∀ s₀ s s', Pre s₀ → A s₀ s → CtxO lay s₀ s' →
       Frame [⟨(lay s₀).ST, 200⟩, ⟨(lay s₀).MU, 64⟩, ⟨(lay s₀).KS, 640⟩, (lay s₀).STK] s.mem s'.mem →
       bytesAt s'.mem (lay s₀).MU 64 = squeezeFrom 136 (stateAt s.mem (lay s₀).ST) 0 64 → B s₀ s') :
-    Piece Pre Pub A B ksqz := by
+    Piece Pre Pub A B (ksqz si W) := by
   obtain hargs : ∀ s₀ s s₁, Pre s₀ → A s₀ s → SetPost sqzArgs s s₁ →
       AbsArgs s₁ (lay s₀).X32 ((lay s₀).X32 + BitVec.ofNat 32 840) ((lay s₀).X32 + BitVec.ofNat 32 200) 136 0 64 := by
     intro s₀ s s₁ h₀ ha hs
@@ -996,31 +1056,34 @@ theorem ksqz_piece (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s
     obtain e1 := hs.1 (.ecx, .imm 136) (by simp)
     obtain e2 := hs.1 (.edx, .imm 0) (by simp)
     obtain e3 := hs.1 (.ebx, .off oMU) (by simp)
-    obtain e4 := hs.1 (.ebp, .imm 64) (by simp)
+    obtain e4 := hs.1 (.esi, .imm 64) (by simp)
     obtain e5 := hs.1 (.edi, .off oKS) (by simp)
     simp only [Arg.val, hc.esi, oST, oKS, oMU, x0'] at e0 e1 e2 e3 e4 e5
     exact ⟨e0, e1, e2, e3, e4, e5⟩
-  refine argsWith_piece Proof.Sha3.X86.Stream.Squeeze.squeeze_verified.1
+  refine Piece.seq (B := fun s₀ s' => (lay s₀).Ok ∧ CtxN (lay s₀) (Proof.MlKem.X86.P0 s₀).mem s' ∧
+      ∀ s'', CtxO lay s₀ s'' → Only [.esi] s' s'' → B s₀ s'')
+    (argsWith_piece Proof.Sha3.X86.Stream.Squeeze.squeeze_verified.1
     Proof.Sha3.X86.Stream.Squeeze.squeeze_verified.2.1 squeeze_nosp (by decide) (by decide) (by native_taint_decide) hpub hA hok
     (fun _ => [])
     (fun s₀ => [reg32 (lay s₀).X32 200, reg32 ((lay s₀).X32 + BitVec.ofNat 32 840) 64,
       reg32 ((lay s₀).X32 + BitVec.ofNat 32 200) 640, below (lay s₀).E1 24])
     (fun s₀ s₀' h₀ h₀' hq => ?_) (fun s₀ s h₀ ha => ?_) (fun s₀ s s₁ h₀ ha hs => ?_)
-    (fun s₀ s₀' s s' s₁ s₁' h₀ h₀' hq ha ha' hs hs' => ?_) (fun s₀ s s₁ s' h₀ ha hs e₁ e₂ e₃ fr post => ?_)
+    (fun s₀ s₀' s s' s₁ s₁' h₀ h₀' hq ha ha' hs hs' => ?_) (fun s₀ s s₁ s' h₀ ha hs e₁ e₂ e₃ fr post => ?_))
+    (setX_piece si W ttx hpub (fun _ _ _ h => ⟨h.1, h.2.1⟩) hX fun _ _ s' _ h hc o => h.2.2 s' hc o)
   · have hp := hpub s₀ s₀' h₀ h₀' hq
     refine ⟨rfl, ?_⟩
     simp only [Lay.E1, hp.x, hp.sp]
   · have := e40 (hA s₀ s h₀ ha).ok
     rw [squeeze_stack]; simp only [List.length_cons, List.length_nil]; omega_using [this]
   · obtain ⟨hL, hc⟩ := hA s₀ s h₀ ha
-    obtain hc1 := SetPost.ctx (hok s₀ h₀) hs hc
+    obtain hc1 := SetPost.ctxN (hok s₀ h₀) hs hc.toCtxN
     have hX := hL.x32_lt
     exact squeeze_pre hc1.esp (hargs s₀ s s₁ h₀ ha hs) (kbufs hL) (by rw [hL.x32_toNat (by omega_using [])]; omega_using [hX])
       (by rw [regMU hL]; exact st_mu) (by rw [regMU hL, regKS hL]; exact mu_ks)
       (by rw [regMU hL]; exact (k_mu hL).sub_left (b40 hL)) (by decide) (by decide) (by decide)
-      (withinW hc1 (by have := hL.covX (e := 0) (k := 200) (by omega_using []); rwa [x0] at this))
-      (withinW hc1 (by rw [regMU hL]; exact hL.covX (e := 840) (by omega_using [])))
-      (withinW hc1 (by rw [regKS hL]; exact hL.covX (e := 200) (by omega_using [])))
+      (withinWN hc1 (by have := hL.covX (e := 0) (k := 200) (by omega_using []); rwa [x0] at this))
+      (withinWN hc1 (by rw [regMU hL]; exact hL.covX (e := 840) (by omega_using [])))
+      (withinWN hc1 (by rw [regKS hL]; exact hL.covX (e := 200) (by omega_using [])))
   · have a := hargs s₀ s s₁ h₀ ha hs
     obtain a' := hargs s₀' s' s₁' h₀' ha' hs'
     obtain hp := hpub s₀ s₀' h₀ h₀' hq
@@ -1032,7 +1095,7 @@ theorem ksqz_piece (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s
       rw [hs.esp (hok s₀ h₀), (hA s₀ s h₀ ha).ctx.esp]; exact e40 (hA s₀ s h₀ ha).ok
     exact Proof.MlKem.X86.args6_eq hE hsp (Proof.MlKem.X86.absArgs_eq a a') _ _
   · obtain ⟨hL, hc⟩ := hA s₀ s h₀ ha
-    obtain hc1 := SetPost.ctx (hok s₀ h₀) hs hc
+    obtain hc1 := SetPost.ctxN (hok s₀ h₀) hs hc.toCtxN
     obtain a := hargs s₀ s s₁ h₀ ha hs
     have hsp : s₁.gpr .esp = (lay s₀).E1 := hc1.esp
     obtain hE := e40 hL
@@ -1050,8 +1113,9 @@ theorem ksqz_piece (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s
       · exact .inr (kb_stk hL (by omega_using []))
       · exact .inr (b40 hL)
     obtain ⟨s₂, m₂, post⟩ := post
-    refine hQ s₀ s s' h₀ ha ⟨hL, hc1.keep hL e₁ e₂ (e₃ .esp (by decide)) (e₃ .esi (by decide)) fr kb⟩ ?_ ?_
-    · rw [← hs.2.mem]
+    refine ⟨hL, hc1.keep hL e₁ e₂ (e₃ .esp (by decide)) fr kb, fun s'' hc'' o => ?_⟩
+    refine hQ s₀ s s'' h₀ ha hc'' ?_ ?_
+    · rw [o.mem, ← hs.2.mem]
       refine fr.sub fun r hr => ?_
       rw [squeeze_stack, hsp] at hr
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false, List.length_cons,
@@ -1064,7 +1128,7 @@ theorem ksqz_piece (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s
       · exact ⟨_, by simp, b40 hL⟩
     · have := (squeeze_post hsp a hE (by decide) (by decide) (by decide) (kbufs hL).bS
       (by rw [regMU hL]; exact (k_mu hL).sub_left (b40 hL)) ⟨s₂, m₂, post⟩).1
-      rw [mu_eq hL, hs.2.mem] at this
+      rw [mu_eq hL, hs.2.mem, ← o.mem] at this
       exact this
 
 end

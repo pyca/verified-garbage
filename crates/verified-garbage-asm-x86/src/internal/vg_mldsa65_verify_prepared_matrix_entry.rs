@@ -42,29 +42,29 @@ call {vg_mldsa65_verify_core}
 .base64 "WVlZWVk="
 jmp 21f
 20:
-.base64 "i3wkFIHHwAcAAIn1gcUAqAAAuQABAAA="
+.base64 "i3wkFIHHwAcAAInygcIAqAAAuQABAAA="
 22:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 22b
-.base64 "i3wkFIHHwB8AAIn1gcUArAAAuQABAAA="
+.base64 "i3wkFIHHwB8AAInygcIArAAAuQABAAA="
 23:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 23b
-.base64 "i3wkFIHHwDcAAIn1gcUAsAAAuQABAAA="
+.base64 "i3wkFIHHwDcAAInygcIAsAAAuQABAAA="
 24:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 24b
-.base64 "i3wkFIHHwE8AAIn1gcUAtAAAuQABAAA="
+.base64 "i3wkFIHHwE8AAInygcIAtAAAuQABAAA="
 25:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 25b
-.base64 "i3wkFIHHwGcAAIn1gcUAuAAAuQABAAA="
+.base64 "i3wkFIHHwGcAAInygcIAuAAAuQABAAA="
 26:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 26b
-.base64 "i3wkFIHHwH8AAIn1gcUAvAAAuQABAAA="
+.base64 "i3wkFIHHwH8AAInygcIAvAAAuQABAAA="
 27:
-.base64 "iweJRQCDxwSDxQSD6QE="
+.base64 "iweJAoPHBIPCBIPpAQ=="
 jne 27b
 .base64 "uAEAAACJhkAEAACLRCQUg8AAi0wkGIPBAItUJByDwgCJ84PDAIn3gccAqAAAV1NSUVA="
 call {vg_mldsa65_verify_core}

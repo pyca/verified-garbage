@@ -244,14 +244,14 @@ vg_mldsa87_verify_core:
 22:
 	mov edi, DWORD PTR [esp+20]
 	add edi, 0
-	mov ebp, esi
-	add ebp, 1152
+	mov edx, esi
+	add edx, 1152
 	mov ecx, 8
 24:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 24b
 	mov eax, DWORD PTR [esp+28]
@@ -365,14 +365,14 @@ vg_mldsa87_verify_core:
 	je 26f
 	mov edi, DWORD PTR [esp+20]
 	add edi, 3648
-	mov ebp, esi
-	add ebp, 28672
+	mov edx, esi
+	add edx, 28672
 	mov ecx, 1792
 28:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 28b
 	jmp 27f
@@ -760,14 +760,14 @@ vg_mldsa87_verify_core:
 	je 216f
 	mov edi, DWORD PTR [esp+20]
 	add edi, 11840
-	mov ebp, esi
-	add ebp, 28672
+	mov edx, esi
+	add edx, 28672
 	mov ecx, 1792
 218:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 218b
 	jmp 217f
@@ -1155,14 +1155,14 @@ vg_mldsa87_verify_core:
 	je 226f
 	mov edi, DWORD PTR [esp+20]
 	add edi, 20032
-	mov ebp, esi
-	add ebp, 28672
+	mov edx, esi
+	add edx, 28672
 	mov ecx, 1792
 228:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 228b
 	jmp 227f
@@ -1550,14 +1550,14 @@ vg_mldsa87_verify_core:
 	je 236f
 	mov edi, DWORD PTR [esp+20]
 	add edi, 28224
-	mov ebp, esi
-	add ebp, 28672
+	mov edx, esi
+	add edx, 28672
 	mov ecx, 1792
 238:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 238b
 	jmp 237f
@@ -1945,14 +1945,14 @@ vg_mldsa87_verify_core:
 	je 246f
 	mov edi, DWORD PTR [esp+20]
 	add edi, 36416
-	mov ebp, esi
-	add ebp, 28672
+	mov edx, esi
+	add edx, 28672
 	mov ecx, 1792
 248:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 248b
 	jmp 247f
@@ -2340,14 +2340,14 @@ vg_mldsa87_verify_core:
 	je 256f
 	mov edi, DWORD PTR [esp+20]
 	add edi, 44608
-	mov ebp, esi
-	add ebp, 28672
+	mov edx, esi
+	add edx, 28672
 	mov ecx, 1792
 258:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 258b
 	jmp 257f
@@ -2735,14 +2735,14 @@ vg_mldsa87_verify_core:
 	je 266f
 	mov edi, DWORD PTR [esp+20]
 	add edi, 52800
-	mov ebp, esi
-	add ebp, 28672
+	mov edx, esi
+	add edx, 28672
 	mov ecx, 1792
 268:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 268b
 	jmp 267f
@@ -3130,14 +3130,14 @@ vg_mldsa87_verify_core:
 	je 276f
 	mov edi, DWORD PTR [esp+20]
 	add edi, 60992
-	mov ebp, esi
-	add ebp, 28672
+	mov edx, esi
+	add edx, 28672
 	mov ecx, 1792
 278:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 278b
 	jmp 277f
@@ -3535,11 +3535,11 @@ vg_mldsa87_verify_core:
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+24]
 	add ebx, 0
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -3551,17 +3551,18 @@ vg_mldsa87_verify_core:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
 	mov edx, 64
 	mov ebx, esi
 	add ebx, 2048
-	mov ebp, 1024
 	mov edi, esi
 	add edi, 200
+	mov esi, 1024
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -3573,6 +3574,7 @@ vg_mldsa87_verify_core:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
@@ -3597,11 +3599,11 @@ vg_mldsa87_verify_core:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 3072
-	mov ebp, 64
 	mov edi, esi
 	add edi, 200
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -3613,6 +3615,7 @@ vg_mldsa87_verify_core:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov edi, esi
 	add edi, 3072
 	mov ebp, DWORD PTR [esp+28]

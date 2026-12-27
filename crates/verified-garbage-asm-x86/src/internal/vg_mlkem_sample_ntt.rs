@@ -15,15 +15,15 @@ pub(crate) unsafe extern "C" fn vg_mlkem_sample_ntt() {
 20:
 .base64 "iQODwwSD6QE="
 jne 20b
-.base64 "ifAFSAMAALmoAAAAugAAAACLXCQUvSIAAACJ94HHEAQAAFdVU1JRUA=="
+.base64 "ifAFSAMAALmoAAAAugAAAACLXCQUifeBxxAEAAC+IgAAAFdWU1JRUA=="
 call {vg_keccak_absorb_scratch}
-.base64 "WFhYWFhYifAFSAMAALmoAAAAuiIAAAC7HwAAAIn3gccQBAAAV1NSUVA="
+.base64 "WFhYWFhYi3QkHInwBUgDAAC5qAAAALoiAAAAux8AAACJ94HHEAQAAFdTUlFQ"
 call {vg_keccak_pad_scratch}
-.base64 "WFhYWFiJ8AVIAwAAuagAAAC6AAAAAInzvfgBAACJ94HHEAQAAFdVU1JRUA=="
+.base64 "WFhYWFiJ8AVIAwAAuagAAAC6AAAAAInzifeBxxAEAAC++AEAAFdWU1JRUA=="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYi3wkGLkAAAAAvagAAAA="
+.base64 "WFhYWFhYi3QkHIt8JBi5AAAAALuoAAAA"
 21:
-.base64 "D7YGD7ZWAYnTg+IPwcoYAdDB6wQPtlYCwcocAdOB+QABAAA="
+.base64 "D7YGD7ZWAYPiD8HKGAHQgfkAAQAA"
 jb 22f
 jmp 23f
 22:
@@ -33,19 +33,19 @@ jmp 25f
 24:
 .base64 "iQeDxwSDwQE="
 25:
-.base64 "gfkAAQAA"
+.base64 "D7ZGAcHoBA+2VgLByhwB0IH5AAEAAA=="
 jb 26f
 jmp 27f
 26:
-.base64 "gfsBDQAA"
+.base64 "PQENAAA="
 jb 28f
 jmp 29f
 28:
-.base64 "iR+DxwSDwQE="
+.base64 "iQeDxwSDwQE="
 29:
 27:
 23:
-.base64 "g8YDg+0B"
+.base64 "g8YDg+sB"
 jne 21b
 .base64 "gfkAAQAA"
 jb 210f
@@ -55,15 +55,15 @@ jmp 211f
 212:
 .base64 "iQODwwSD6QE="
 jne 212b
-.base64 "ifAFSAMAALmoAAAAugAAAACLXCQUvSIAAACJ94HHEAQAAFdVU1JRUA=="
+.base64 "ifAFSAMAALmoAAAAugAAAACLXCQUifeBxxAEAAC+IgAAAFdWU1JRUA=="
 call {vg_keccak_absorb_scratch}
-.base64 "WFhYWFhYifAFSAMAALmoAAAAuiIAAAC7HwAAAIn3gccQBAAAV1NSUVA="
+.base64 "WFhYWFhYi3QkHInwBUgDAAC5qAAAALoiAAAAux8AAACJ94HHEAQAAFdTUlFQ"
 call {vg_keccak_pad_scratch}
-.base64 "WFhYWFiJ8AVIAwAAuagAAAC6AAAAAInzvUgDAACJ94HHEAQAAFdVU1JRUA=="
+.base64 "WFhYWFiJ8AVIAwAAuagAAAC6AAAAAInzifeBxxAEAAC+SAMAAFdWU1JRUA=="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYi3wkGLkAAAAAvRgBAAA="
+.base64 "WFhYWFhYi3QkHIt8JBi5AAAAALsYAQAA"
 213:
-.base64 "D7YGD7ZWAYnTg+IPwcoYAdDB6wQPtlYCwcocAdOB+QABAAA="
+.base64 "D7YGD7ZWAYPiD8HKGAHQgfkAAQAA"
 jb 214f
 jmp 215f
 214:
@@ -73,19 +73,19 @@ jmp 217f
 216:
 .base64 "iQeDxwSDwQE="
 217:
-.base64 "gfkAAQAA"
+.base64 "D7ZGAcHoBA+2VgLByhwB0IH5AAEAAA=="
 jb 218f
 jmp 219f
 218:
-.base64 "gfsBDQAA"
+.base64 "PQENAAA="
 jb 220f
 jmp 221f
 220:
-.base64 "iR+DxwSDwQE="
+.base64 "iQeDxwSDwQE="
 221:
 219:
 215:
-.base64 "g8YDg+0B"
+.base64 "g8YDg+sB"
 jne 213b
 211:
 .base64 "icjB6AiLdCQIi3wkBIssJFtbW1vD"

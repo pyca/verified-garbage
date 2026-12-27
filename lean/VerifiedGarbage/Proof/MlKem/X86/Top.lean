@@ -402,6 +402,50 @@ theorem argEa {i : Nat} : (s.gpr .esp + BitVec.ofNat 32 (20 + 4 * i)).setWidth 6
 
 end Ctx
 
+/-- `Ctx` but for `esi`: from the setting of a call's arguments, the fifth of
+which is in `esi`, until `scratch` is loaded into it again. -/
+structure CtxN (Y : Lay) (s₀ s : State) : Prop where
+  esp : s.gpr .esp = E1 s₀
+  rd : s.rd = (P0 s₀).rd
+  wr : s.wr = (P0 s₀).wr
+  frame : Frame (W Y s₀) (P0 s₀).mem s.mem
+
+theorem Ctx.toN {Y : Lay} {s₀ s : State} (h : Ctx Y s₀ s) : CtxN Y s₀ s := ⟨h.esp, h.rd, h.wr, h.frame⟩
+
+namespace CtxN
+variable {Y : Lay} {s₀ s : State}
+
+theorem withEsi (h : CtxN Y s₀ s) (he : s.gpr .esi = arg s₀ Y.sc) : Ctx Y s₀ s :=
+  ⟨h.esp, h.rd, h.wr, he, h.frame⟩
+
+/-- After a call that changes memory only within `rs`, parts of `W`. -/
+theorem call {s' : State} (h : CtxN Y s₀ s) (e₁ : s'.rd = s.rd) (e₂ : s'.wr = s.wr)
+    (e₃ : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) {rs : List Region} (fr : Frame rs s.mem s'.mem)
+    (hs : ∀ r ∈ rs, ∃ r' ∈ W Y s₀, Region.Sub r r') : CtxN Y s₀ s' :=
+  ⟨by rw [e₃ .esp (by simp [calleeSaved]), h.esp], by rw [e₁, h.rd], by rw [e₂, h.wr], h.frame.trans (fr.sub hs)⟩
+
+variable (hp : TPre Y s₀) (h : CtxN Y s₀ s)
+include hp h
+
+theorem argw {i : Nat} (hi : i < Y.n) : s.mem.readW (argAddr s₀ i) 32 = arg s₀ i := by
+  have fit := hp.sp'
+  rw [h.frame.readW (arg_contains hi fit) hp.gW (by decide)]
+  exact P0_arg hp.E0_big hi fit (by rw [hp.fr16]; exact hp.stk_g.sub_left hp.frame_sub)
+
+theorem argIn {i : Nat} (hi : i < Y.n) : InRegions (s.rd ++ s.wr) (argAddr s₀ i) 4 := by
+  rw [h.rd, h.wr]
+  refine ⟨gR Y s₀, ?_, arg_contains hi hp.sp'⟩
+  rw [pushed_rd, P0_wr]
+  rcases List.mem_append.mp hp.gwr with e | e
+  · exact List.mem_append_left _ e
+  · exact List.mem_append_right _ (List.mem_cons_of_mem _ e)
+
+omit hp in
+theorem argEa {i : Nat} : (s.gpr .esp + BitVec.ofNat 32 (20 + 4 * i)).setWidth 64 = argAddr s₀ i := by
+  rw [h.esp]; exact P0_argAddr s₀ i
+
+end CtxN
+
 /-- An argument's buffer keeps its bytes across a leaf's pop. -/
 theorem argKeep {Y : Lay} {s₀ : State} (hp : TPre Y s₀) {m m' : Mem} (hm : Frame [frameR s₀] m m') {k l : Nat}
     (hb : Y.ok ⟨k, 0, l⟩ = true) :

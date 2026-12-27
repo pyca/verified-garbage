@@ -11,7 +11,9 @@ public import VerifiedGarbage.Impl.MlKem.X86.Ntt
 
 The top-level functions are sequences of calls of the primitives and the
 Keccak functions, on buffers at fixed offsets of their arguments (`Buf`),
-the last of which is `scratch`, kept in `esi` (which the callees keep).
+the last of which is `scratch`, kept in `esi` (which the callees keep), but
+for the calls of six arguments, whose fifth is in `esi`, after which `scratch`
+is loaded from the stack again (`ldsc`).
 A buffer's address is computed into a register (`ptrTo`): from `esi`, or
 from the argument on the stack (at `[esp + 20 + 4i]`, above the frame of 16
 bytes that saves the caller's registers and the return address).
@@ -54,11 +56,11 @@ def zeroTop (st : Nat) : Prog isa :=
 /-- Store the byte `v` at `scratch + o`, through `eax`. -/
 def st8 (o v : Nat) : List Instr := [.mov .eax (.imm (BitVec.ofNat 32 v)), .store8 (at_ .esi o) .al]
 
-/-- Copy `n` words from `src` to `dst`, through `edi`, `ebp`, `eax` and `ecx`. -/
+/-- Copy `n` words from `src` to `dst`, through `edi`, `edx`, `eax` and `ecx`. -/
 def copyW (sc : Nat) (src dst : Buf) (n : Nat) : Prog isa :=
-  .seq (.block (ptrTo sc .edi src ++ ptrTo sc .ebp dst ++ ([.mov .ecx (.imm (BitVec.ofNat 32 n))] : List Instr)))
-    (.loop (.block [.mov .eax (.mem (at_ .edi 0)), .store (at_ .ebp 0) .eax, .alu .add .edi (.imm 4),
-      .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 1)]) .ne)
+  .seq (.block (ptrTo sc .edi src ++ ptrTo sc .edx dst ++ ([.mov .ecx (.imm (BitVec.ofNat 32 n))] : List Instr)))
+    (.loop (.block [.mov .eax (.mem (at_ .edi 0)), .store (at_ .edx 0) .eax, .alu .add .edi (.imm 4),
+      .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 1)]) .ne)
 
 /-- After a call of `vg_mlkem_sample_ntt` returned `r` (1 or 0) in `eax`: the word at `scratch + ao`
 ANDed with `r`, and the polynomial at `scratch + po` with `-r` (all ones, or zero). -/
@@ -71,12 +73,17 @@ def maskA (ao po : Nat) : Prog isa :=
 
 /-! ## Calls -/
 
-/-- `absorb(scratch + st, rate, pos, b, b.len, scratch + wk)`. -/
+/-- `esi ← scratch`, from the stack. -/
+def ldsc (sc : Nat) : List Instr := [.mov .esi (.mem (at_ .esp (20 + 4 * sc)))]
+
+/-- `absorb(scratch + st, rate, pos, b, b.len, scratch + wk)`, with `b.len` in
+`esi`, which `scratch` is then loaded into again. -/
 def absorbC (sc st wk rate pos : Nat) (b : Buf) : Prog isa :=
   .seq (.block (ptrTo sc .eax ⟨sc, st, 200⟩ ++ ([.mov .ecx (.imm (BitVec.ofNat 32 rate)),
       .mov .edx (.imm (BitVec.ofNat 32 pos))] : List Instr) ++ ptrTo sc .ebx b ++
-      ([.mov .ebp (.imm (BitVec.ofNat 32 b.len))] : List Instr) ++ ptrTo sc .edi ⟨sc, wk, 640⟩))
-    (callWith [.edi, .ebp, .ebx, .edx, .ecx, .eax] "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb)
+      ptrTo sc .edi ⟨sc, wk, 640⟩ ++ ([.mov .esi (.imm (BitVec.ofNat 32 b.len))] : List Instr)))
+    (.seq (callWith [.edi, .esi, .ebx, .edx, .ecx, .eax] "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb)
+      (.block (ldsc sc)))
 
 /-- `pad(scratch + st, rate, pos, sfx, scratch + wk)`. -/
 def padC (sc st wk rate pos sfx : Nat) : Prog isa :=
@@ -85,12 +92,14 @@ def padC (sc st wk rate pos sfx : Nat) : Prog isa :=
       ptrTo sc .edi ⟨sc, wk, 640⟩))
     (callWith [.edi, .ebx, .edx, .ecx, .eax] "vg_keccak_pad_scratch" Impl.Sha3.X86.Stream.pad)
 
-/-- `squeeze(scratch + st, rate, 0, b, b.len, scratch + wk)`. -/
+/-- `squeeze(scratch + st, rate, 0, b, b.len, scratch + wk)`, with `b.len` in
+`esi`, which `scratch` is then loaded into again. -/
 def squeezeC (sc st wk rate : Nat) (b : Buf) : Prog isa :=
   .seq (.block (ptrTo sc .eax ⟨sc, st, 200⟩ ++ ([.mov .ecx (.imm (BitVec.ofNat 32 rate)),
       .mov .edx (.imm 0)] : List Instr) ++ ptrTo sc .ebx b ++
-      ([.mov .ebp (.imm (BitVec.ofNat 32 b.len))] : List Instr) ++ ptrTo sc .edi ⟨sc, wk, 640⟩))
-    (callWith [.edi, .ebp, .ebx, .edx, .ecx, .eax] "vg_keccak_squeeze_scratch" Impl.Sha3.X86.Stream.squeeze)
+      ptrTo sc .edi ⟨sc, wk, 640⟩ ++ ([.mov .esi (.imm (BitVec.ofNat 32 b.len))] : List Instr)))
+    (.seq (callWith [.edi, .esi, .ebx, .edx, .ecx, .eax] "vg_keccak_squeeze_scratch" Impl.Sha3.X86.Stream.squeeze)
+      (.block (ldsc sc)))
 
 /-- The SHA-3 or SHAKE function (`rate`, suffix `sfx`) of the bytes of `b` into `o`. -/
 def hash1 (sc st wk rate sfx : Nat) (b o : Buf) : Prog isa :=

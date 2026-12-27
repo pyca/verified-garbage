@@ -12,38 +12,38 @@ vg_mlkem1024_encaps_h_body:
 	mov esi, DWORD PTR [esp+40]
 	mov edi, DWORD PTR [esp+20]
 	add edi, 0
-	mov ebp, esi
-	add ebp, 14284
+	mov edx, esi
+	add edx, 14284
 	mov ecx, 392
 20:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 20b
 	mov edi, DWORD PTR [esp+28]
 	add edi, 0
-	mov ebp, esi
-	add ebp, 15856
+	mov edx, esi
+	add edx, 15856
 	mov ecx, 8
 21:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 21b
 	mov edi, DWORD PTR [esp+24]
 	add edi, 0
-	mov ebp, esi
-	add ebp, 17528
+	mov edx, esi
+	add edx, 17528
 	mov ecx, 8
 22:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 22b
 	mov edx, esi
@@ -61,11 +61,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 15856
-	mov ebp, 32
 	mov edi, esi
 	add edi, 13512
+	mov esi, 32
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -77,17 +77,18 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 13312
 	mov ecx, 72
 	mov edx, 32
 	mov ebx, esi
 	add ebx, 17528
-	mov ebp, 32
 	mov edi, esi
 	add edi, 13512
+	mov esi, 32
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -99,6 +100,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 13312
 	mov ecx, 72
@@ -123,11 +125,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 15888
-	mov ebp, 64
 	mov edi, esi
 	add edi, 13512
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -139,6 +141,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, 1
 	mov DWORD PTR [esi+14280], eax
 	mov eax, 0
@@ -158,11 +161,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 15920
-	mov ebp, 33
 	mov edi, esi
 	add edi, 13512
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -174,6 +177,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 13312
 	mov ecx, 136
@@ -198,11 +202,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 14152
-	mov ebp, 128
 	mov edi, esi
 	add edi, 13512
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -214,6 +218,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 14152
 	mov ecx, esi
@@ -249,11 +254,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 15920
-	mov ebp, 33
 	mov edi, esi
 	add edi, 13512
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -265,6 +270,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 13312
 	mov ecx, 136
@@ -289,11 +295,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 14152
-	mov ebp, 128
 	mov edi, esi
 	add edi, 13512
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -305,6 +311,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 14152
 	mov ecx, esi
@@ -340,11 +347,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 15920
-	mov ebp, 33
 	mov edi, esi
 	add edi, 13512
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -356,6 +363,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 13312
 	mov ecx, 136
@@ -380,11 +388,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 14152
-	mov ebp, 128
 	mov edi, esi
 	add edi, 13512
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -396,6 +404,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 14152
 	mov ecx, esi
@@ -431,11 +440,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 15920
-	mov ebp, 33
 	mov edi, esi
 	add edi, 13512
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -447,6 +456,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 13312
 	mov ecx, 136
@@ -471,11 +481,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 14152
-	mov ebp, 128
 	mov edi, esi
 	add edi, 13512
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -487,6 +497,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 14152
 	mov ecx, esi
@@ -754,11 +765,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 15920
-	mov ebp, 33
 	mov edi, esi
 	add edi, 13512
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -770,6 +781,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 13312
 	mov ecx, 136
@@ -794,11 +806,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 14152
-	mov ebp, 128
 	mov edi, esi
 	add edi, 13512
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -810,6 +822,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 14152
 	mov ecx, esi
@@ -1092,11 +1105,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 15920
-	mov ebp, 33
 	mov edi, esi
 	add edi, 13512
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -1108,6 +1121,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 13312
 	mov ecx, 136
@@ -1132,11 +1146,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 14152
-	mov ebp, 128
 	mov edi, esi
 	add edi, 13512
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -1148,6 +1162,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 14152
 	mov ecx, esi
@@ -1430,11 +1445,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 15920
-	mov ebp, 33
 	mov edi, esi
 	add edi, 13512
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -1446,6 +1461,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 13312
 	mov ecx, 136
@@ -1470,11 +1486,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 14152
-	mov ebp, 128
 	mov edi, esi
 	add edi, 13512
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -1486,6 +1502,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 14152
 	mov ecx, esi
@@ -1768,11 +1785,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 15920
-	mov ebp, 33
 	mov edi, esi
 	add edi, 13512
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -1784,6 +1801,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 13312
 	mov ecx, 136
@@ -1808,11 +1826,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 14152
-	mov ebp, 128
 	mov edi, esi
 	add edi, 13512
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -1824,6 +1842,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 14152
 	mov ecx, esi
@@ -2014,11 +2033,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 15920
-	mov ebp, 33
 	mov edi, esi
 	add edi, 13512
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -2030,6 +2049,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 13312
 	mov ecx, 136
@@ -2054,11 +2074,11 @@ vg_mlkem1024_encaps_h_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 14152
-	mov ebp, 128
 	mov edi, esi
 	add edi, 13512
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -2070,6 +2090,7 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+40]
 	mov eax, esi
 	add eax, 14152
 	mov ecx, esi
@@ -2129,26 +2150,26 @@ vg_mlkem1024_encaps_h_body:
 	pop eax
 	mov edi, esi
 	add edi, 15888
-	mov ebp, DWORD PTR [esp+32]
-	add ebp, 0
+	mov edx, DWORD PTR [esp+32]
+	add edx, 0
 	mov ecx, 8
 229:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 229b
 	mov edi, esi
 	add edi, 15956
-	mov ebp, DWORD PTR [esp+36]
-	add ebp, 0
+	mov edx, DWORD PTR [esp+36]
+	add edx, 0
 	mov ecx, 392
 230:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 230b
 	mov eax, DWORD PTR [esi+14280]

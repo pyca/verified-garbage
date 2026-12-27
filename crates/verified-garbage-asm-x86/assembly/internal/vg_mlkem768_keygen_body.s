@@ -29,11 +29,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+20]
 	add ebx, 0
-	mov ebp, 32
 	mov edi, esi
 	add edi, 12488
+	mov esi, 32
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -45,17 +45,18 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 12288
 	mov ecx, 72
 	mov edx, 32
 	mov ebx, esi
 	add ebx, 13192
-	mov ebp, 1
 	mov edi, esi
 	add edi, 12488
+	mov esi, 1
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -67,6 +68,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 12288
 	mov ecx, 72
@@ -91,11 +93,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13128
-	mov ebp, 64
 	mov edi, esi
 	add edi, 12488
+	mov esi, 64
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -107,6 +109,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, 0
 	mov BYTE PTR [esi+13192], al
 	mov edx, esi
@@ -124,11 +127,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13160
-	mov ebp, 33
 	mov edi, esi
 	add edi, 12488
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -140,6 +143,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 12288
 	mov ecx, 136
@@ -164,11 +168,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13200
-	mov ebp, 128
 	mov edi, esi
 	add edi, 12488
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -180,6 +184,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 13200
 	mov ecx, esi
@@ -215,11 +220,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13160
-	mov ebp, 33
 	mov edi, esi
 	add edi, 12488
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -231,6 +236,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 12288
 	mov ecx, 136
@@ -255,11 +261,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13200
-	mov ebp, 128
 	mov edi, esi
 	add edi, 12488
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -271,6 +277,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 13200
 	mov ecx, esi
@@ -306,11 +313,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13160
-	mov ebp, 33
 	mov edi, esi
 	add edi, 12488
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -322,6 +329,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 12288
 	mov ecx, 136
@@ -346,11 +354,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13200
-	mov ebp, 128
 	mov edi, esi
 	add edi, 12488
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -362,6 +370,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 13200
 	mov ecx, esi
@@ -397,11 +406,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13160
-	mov ebp, 33
 	mov edi, esi
 	add edi, 12488
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -413,6 +422,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 12288
 	mov ecx, 136
@@ -437,11 +447,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13200
-	mov ebp, 128
 	mov edi, esi
 	add edi, 12488
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -453,6 +463,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 13200
 	mov ecx, esi
@@ -488,11 +499,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13160
-	mov ebp, 33
 	mov edi, esi
 	add edi, 12488
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -504,6 +515,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 12288
 	mov ecx, 136
@@ -528,11 +540,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13200
-	mov ebp, 128
 	mov edi, esi
 	add edi, 12488
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -544,6 +556,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 13200
 	mov ecx, esi
@@ -579,11 +592,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13160
-	mov ebp, 33
 	mov edi, esi
 	add edi, 12488
+	mov esi, 33
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -595,6 +608,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 12288
 	mov ecx, 136
@@ -619,11 +633,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, esi
 	add ebx, 13200
-	mov ebp, 128
 	mov edi, esi
 	add edi, 12488
+	mov esi, 128
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -635,6 +649,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 13200
 	mov ecx, esi
@@ -1204,14 +1219,14 @@ vg_mlkem768_keygen_body:
 	pop eax
 	mov edi, esi
 	add edi, 13128
-	mov ebp, DWORD PTR [esp+24]
-	add ebp, 1152
+	mov edx, DWORD PTR [esp+24]
+	add edx, 1152
 	mov ecx, 8
 216:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 216b
 	mov eax, esi
@@ -1243,14 +1258,14 @@ vg_mlkem768_keygen_body:
 	pop eax
 	mov edi, DWORD PTR [esp+24]
 	add edi, 0
-	mov ebp, DWORD PTR [esp+28]
-	add ebp, 1152
+	mov edx, DWORD PTR [esp+28]
+	add edx, 1152
 	mov ecx, 296
 217:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 217b
 	mov edx, esi
@@ -1268,11 +1283,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+24]
 	add ebx, 0
-	mov ebp, 1184
 	mov edi, esi
 	add edi, 12488
+	mov esi, 1184
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -1284,6 +1299,7 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov eax, esi
 	add eax, 12288
 	mov ecx, 136
@@ -1308,11 +1324,11 @@ vg_mlkem768_keygen_body:
 	mov edx, 0
 	mov ebx, DWORD PTR [esp+28]
 	add ebx, 2336
-	mov ebp, 32
 	mov edi, esi
 	add edi, 12488
+	mov esi, 32
 	push edi
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -1324,16 +1340,17 @@ vg_mlkem768_keygen_body:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+32]
 	mov edi, DWORD PTR [esp+20]
 	add edi, 32
-	mov ebp, DWORD PTR [esp+28]
-	add ebp, 2368
+	mov edx, DWORD PTR [esp+28]
+	add edx, 2368
 	mov ecx, 8
 219:
 	mov eax, DWORD PTR [edi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add edi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 1
 	jne 219b
 	mov eax, DWORD PTR [esi+13328]

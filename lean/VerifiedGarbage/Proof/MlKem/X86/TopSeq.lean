@@ -785,6 +785,60 @@ theorem setup_piece {is : List Instr} (P : State → State → Prop)
       · rw [h.esp, h'.esp, hq.E1]
       · rw [h.esi, h'.esi, hq.sc hp]) t
 
+theorem CtxN.only {s₀ s s' : State} (h : CtxN Y s₀ s) {ds : List Reg} (o : Only ds s s')
+    (hd : Reg.esp ∉ ds) : CtxN Y s₀ s' :=
+  ⟨by rw [o.gpr _ hd, h.esp], by rw [o.rd, h.rd], by rw [o.wr, h.wr], by rw [o.mem]; exact h.frame⟩
+
+/-- `setup_piece`, for a block that also sets `esi`. -/
+theorem setupN_piece {is : List Instr} (P : State → State → Prop)
+    (hw : ∀ s₀ s, TPre Y s₀ → Ctx Y s₀ s → WP isa (.block is) s fun s₁ => CtxN Y s₀ s₁ ∧ s₁.mem = s.mem ∧ P s₀ s₁)
+    (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
+    {ht : Taint.Hint VG.X86.Taint.T} (t : (VG.X86.taint.check (τr [.esp, .esi]) (.block is) ht).isSome = true) :
+    Piece (TPre Y) (TPub Y lk) A (fun s₀ s₁ => ∃ s, A s₀ s ∧ CtxN Y s₀ s₁ ∧ s₁.mem = s.mem ∧ P s₀ s₁)
+      (.block is) :=
+  Piece.taint [.esp, .esi] (fun s₀ s hp ha => (hw s₀ s hp (hA s₀ s hp ha)).mono fun s₁ h₁ => ⟨s, ha, h₁⟩)
+    (fun s₀ s₀' s s' hp _ hq ha ha' r hr => by
+      have h := hA s₀ s hp ha
+      have h' := hA s₀' s' ‹_› ha'
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · rw [h.esp, h'.esp, hq.E1]
+      · rw [h.esi, h'.esi, hq.sc hp]) t
+
+/-- `scratch` loaded into `esi` again (`ldsc`), from `CtxN`. -/
+theorem ldscN_piece (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → CtxN Y s₀ s)
+    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → s'.mem = s.mem → B s₀ s') :
+    Piece (TPre Y) (TPub Y lk) A B (.block (ldsc Y.sc)) where
+  wp s₀ s hp ha := by
+    have h := hA s₀ s hp ha
+    obtain ea : s.ea (at_ .esp (20 + 4 * Y.sc)) = argAddr s₀ Y.sc := h.argEa
+    refine wp_movm' (by rw [ea]; exact h.argIn hp hp.sc_lt) fun s₁ o₁ v₁ => WP.block_nil_iff.mpr ?_
+    exact hQ s₀ s s₁ hp ha ((h.only o₁ (by decide)).withEsi (by rw [v₁, ea, h.argw hp hp.sc_lt])) o₁.mem
+  ct s₀ s₀' hp hp' hq := by
+    intro s s' t t' u u' ⟨ha, ha'⟩ e₁ e₂
+    have h := hA s₀ s hp ha
+    have h' := hA s₀' s' hp' ha'
+    obtain ea : s.ea (at_ .esp (20 + 4 * Y.sc)) = argAddr s₀ Y.sc := h.argEa
+    obtain ea' : s'.ea (at_ .esp (20 + 4 * Y.sc)) = argAddr s₀' Y.sc := h'.argEa
+    obtain e : argAddr s₀ Y.sc = argAddr s₀' Y.sc := by
+      rw [← P0_argAddr s₀, ← P0_argAddr s₀', P0_esp, P0_esp, hq.1]
+    obtain x : exec (.mov .esi (.mem (at_ .esp (20 + 4 * Y.sc)))) s =
+        some (s.setReg .esi (s.mem.readW (s.ea (at_ .esp (20 + 4 * Y.sc))) 32)) := by
+      simp [exec, readSrc, State.load32, ea, h.argIn hp hp.sc_lt]
+    obtain x' : exec (.mov .esi (.mem (at_ .esp (20 + 4 * Y.sc)))) s' =
+        some (s'.setReg .esi (s'.mem.readW (s'.ea (at_ .esp (20 + 4 * Y.sc))) 32)) := by
+      simp [exec, readSrc, State.load32, ea', h'.argIn hp' hp'.sc_lt]
+    rw [Exec.block_iff] at e₁ e₂
+    simp only [ldsc, execBlock] at e₁ e₂
+    rw [x] at e₁
+    rw [x'] at e₂
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq, List.append_nil] at e₁ e₂
+    obtain ⟨-, rfl⟩ := e₁
+    obtain ⟨-, rfl⟩ := e₂
+    refine ⟨?_, trivial⟩
+    show (addrs _ s).map Leak.addr = (addrs _ s').map Leak.addr
+    simp only [addrs, srcAddrs, ea, ea', e]
+
 /-- Two addresses, in `eax` and `ecx`. -/
 theorem ptr2_ok {s₀ s : State} (hp : TPre Y s₀) (h : Ctx Y s₀ s) {b₀ b₁ : Buf} (h₀ : Y.ok b₀ = true)
     (h₁ : Y.ok b₁ = true) :

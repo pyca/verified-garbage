@@ -15,13 +15,13 @@ pub(crate) unsafe extern "C" fn vg_mldsa_expand_mask_poly() {
 20:
 .base64 "iQODwwSD6QE="
 jne 20b
-.base64 "ifC5iAAAALoAAAAAi1wkFL1CAAAAifeBx8gAAABXVVNSUVA="
+.base64 "ifC5iAAAALoAAAAAi1wkFIn3gcfIAAAAvkIAAABXVlNSUVA="
 call {vg_keccak_absorb_scratch}
-.base64 "WFhYWFhYifC5iAAAALpCAAAAux8AAACJ94HHyAAAAFdTUlFQ"
+.base64 "WFhYWFhYi3QkIInwuYgAAAC6QgAAALsfAAAAifeBx8gAAABXU1JRUA=="
 call {vg_keccak_pad_scratch}
-.base64 "WFhYWFiJ8LmIAAAAugAAAACJ84HDSAMAAL2AAgAAifeBx8gAAABXVVNSUVA="
+.base64 "WFhYWFiJ8LmIAAAAugAAAACJ84HDSAMAAIn3gcfIAAAAvoACAABXVlNSUVA="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYi3wkHItEJBg9AAACAA=="
+.base64 "WFhYWFhYi3QkIIt8JByLRCQYPQAAAgA="
 je 21f
 .base64 "gcZIAwAAuUAAAAA="
 23:
