@@ -370,8 +370,8 @@ func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint6
 //   - None of out, d, peer and scratch may overlap the return address on the
 //     stack or the 32 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx512f, avx512vl, bmi2, avx, avx2, adx and
-//     avx512ifma CPU features.
+//   - The CPU must support the avx512f, avx512vl, avx, bmi2, adx and avx512ifma
+//     CPU features.
 //
 //go:noescape
 func vgECDHP521IFMA(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)

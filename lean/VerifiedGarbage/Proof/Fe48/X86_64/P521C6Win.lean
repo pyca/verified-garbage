@@ -747,7 +747,7 @@ theorem back6_ok {M : Impl.Mont.Mod} (h : MP M) (htI : (VG.Impl.Fe48.X86_64.P521
       (.seq (.block setOne) (.seq (lookup [.mov32 .rcx (.imm 86)] TS) (.seq (steps initSteps).inlineAll
       (.seq chain.inlineAll (.seq (steps finSteps).inlineAll
       (.seq (.block (VG.Impl.Weierstrass.X86_64.setConst 34 VG.Impl.Fe48.X86_64.P521.KB VG.Impl.Fe48.X86_64.P521.knum ++
-        [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 VG.Impl.Fe48.X86_64.P521.KB))]))
+        ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 VG.Impl.Fe48.X86_64.P521.KB))] : List Instr)))
       (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll))))))))) s fun s' =>
       KeepRegs (VG.Proof.Weierstrass.X86_64.invClob 9) s s' ∧ Unch base (zP ++ (zM ++ zB)) s.mem s'.mem ∧
       Mont.ModOkW M 8192 p s'.mem base ∧

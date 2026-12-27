@@ -9,6 +9,7 @@ import all Init.Data.Nat.Bitwise.Basic
 import VerifiedGarbage.Proof.Fe48.X86_64.LinLoop
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 import VerifiedGarbage.Proof.X25519.X86_64.Iter
+-- separate module: the plane doubling's kernel checks, which a change to the window's other proofs should not repeat
 
 /-!
 # P-521 on x86-64 with AVX512_IFMA: the six-base comb's plane

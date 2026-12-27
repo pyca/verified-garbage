@@ -158,12 +158,12 @@ call {vg_ecdsa_p521_verify_tail_adx}
         vg_ecdsa_p521_verify_uv_adx = sym super::ecdsa_p521::vg_ecdsa_p521_verify_uv_adx::vg_ecdsa_p521_verify_uv_adx,
         vg_p521_mul_mod_p_adx = sym super::ec_p521::vg_p521_mul_mod_p_adx::vg_p521_mul_mod_p_adx,
         vg_p521_limbs_ifma = sym super::ecdh_p521::vg_p521_limbs_ifma::vg_p521_limbs_ifma,
-        vg_p521_table_double_ifma = sym super::ecdh_p521::vg_p521_table_double_ifma::vg_p521_table_double_ifma,
-        vg_p521_table_add_ifma = sym super::ecdh_p521::vg_p521_table_add_ifma::vg_p521_table_add_ifma,
-        vg_p521_to_w_ifma = sym super::ecdh_p521::vg_p521_to_w_ifma::vg_p521_to_w_ifma,
-        vg_p521_table_inv_ifma = sym super::ecdh_p521::vg_p521_table_inv_ifma::vg_p521_table_inv_ifma,
-        vg_p521_table_entry_ifma = sym super::ecdh_p521::vg_p521_table_entry_ifma::vg_p521_table_entry_ifma,
-        vg_p521_double_ifma = sym super::ecdh_p521::vg_p521_double_ifma::vg_p521_double_ifma,
+        vg_p521_table_double_ifma = sym super::ecdsa_p521::vg_p521_table_double_ifma::vg_p521_table_double_ifma,
+        vg_p521_table_add_ifma = sym super::ecdsa_p521::vg_p521_table_add_ifma::vg_p521_table_add_ifma,
+        vg_p521_to_w_ifma = sym super::ecdsa_p521::vg_p521_to_w_ifma::vg_p521_to_w_ifma,
+        vg_p521_table_inv_ifma = sym super::ecdsa_p521::vg_p521_table_inv_ifma::vg_p521_table_inv_ifma,
+        vg_p521_table_entry_ifma = sym super::ecdsa_p521::vg_p521_table_entry_ifma::vg_p521_table_entry_ifma,
+        vg_p521_double_ifma = sym super::ecdsa_p521::vg_p521_double_ifma::vg_p521_double_ifma,
         vg_p521_add_or_set_ifma = sym super::ecdsa_p521::vg_p521_add_or_set_ifma::vg_p521_add_or_set_ifma,
         vg_p521_words_ifma = sym super::ec_p521::vg_p521_words_ifma::vg_p521_words_ifma,
         vg_p521_joint = sym super::ecdsa_p521::vg_p521_joint::vg_p521_joint,
@@ -566,12 +566,20 @@ pub(crate) mod vg_ecdsa_p521_verify_uv_adx;
 pub(crate) mod vg_ecdsa_rfc6979_sign_q66;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_add_ifma.rs"]
+pub(crate) mod vg_p521_add_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_add_or_set_avx2.rs"]
 pub(crate) mod vg_p521_add_or_set_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_add_or_set_ifma.rs"]
 pub(crate) mod vg_p521_add_or_set_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_double_ifma.rs"]
+pub(crate) mod vg_p521_double_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_jac_add_tail.rs"]
@@ -596,3 +604,27 @@ pub(crate) mod vg_p521_setup_d;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_setup_e.rs"]
 pub(crate) mod vg_p521_setup_e;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_sqr4_ifma.rs"]
+pub(crate) mod vg_p521_sqr4_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_table_add_ifma.rs"]
+pub(crate) mod vg_p521_table_add_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_table_double_ifma.rs"]
+pub(crate) mod vg_p521_table_double_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_table_entry_ifma.rs"]
+pub(crate) mod vg_p521_table_entry_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_table_inv_ifma.rs"]
+pub(crate) mod vg_p521_table_inv_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_to_w_ifma.rs"]
+pub(crate) mod vg_p521_to_w_ifma;

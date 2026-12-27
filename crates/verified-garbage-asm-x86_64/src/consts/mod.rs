@@ -195,6 +195,10 @@ mod vg_p384_hcomb64;
 pub use vg_p384_hcomb64::VG_P384_HCOMB64;
 
 #[rustfmt::skip]
+mod vg_p521_ecdh_ifma;
+pub use vg_p521_ecdh_ifma::VG_P521_ECDH_IFMA;
+
+#[rustfmt::skip]
 mod vg_p521_gtab;
 pub use vg_p521_gtab::VG_P521_GTAB;
 
