@@ -19,7 +19,7 @@ plan and the shards' outputs, which last a day):
 * each Lean job: the build it restored (a failed or older restore rebuilds
   everything it imports) and, for each step, every module it built and how
   long that took, with native compilation/linking facets recorded separately,
-  and how long the emitter's check of the generated Rust took, a step of the
+  and how long the emitter's check of the generated Rust and Go took, a step of the
   assembly's composite action that the API does not report on its own;
 * Rust timed test observations and per-feature-line CPU/wall times from logs;
 * missing logs/plan artifacts explicitly, and the collector's own fallback
@@ -160,14 +160,14 @@ def plan_of(log):
 
 # The emitter's check, a step of the lean-assemble composite action: the
 # runner logs each such step's start, with its id, and its end, with how
-# long it took.
-EMIT_CHECK = "Check the generated Rust is up to date"
+# long it took. The step's name there (test_check_ci_metrics.py checks it).
+EMIT_CHECK = "Check the generated Rust and Go are up to date"
 EMIT_START = re.compile(r"##\[start-action display=" + re.escape(EMIT_CHECK) + r";id=([^\]\s;]+)\]")
 ACTION_END = re.compile(r"##\[end-action id=([^\]\s;]+);outcome=\w+;conclusion=(\w+);duration_ms=(\d+)\]")
 
 
 def emit_check_s(log):
-    """How long the emitter's check of the generated Rust took in the job
+    """How long the emitter's check of the generated Rust and Go took in the job
     whose log is `log`, in seconds; None if it did not run there, was
     skipped or did not finish (its end is not in the log)."""
     starts = list(EMIT_START.finditer(log))

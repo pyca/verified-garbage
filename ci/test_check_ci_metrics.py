@@ -56,7 +56,7 @@ class Collect(unittest.TestCase):
                             # In the assembly: a step of its own.
                             + line("05:00", "✔ [4/9] Built VerifiedGarbage.C (2s)")
                             # The emitter's check, a step of the assembly's action.
-                            + line("06:00", "##[start-action display=Check the generated Rust is up to date;"
+                            + line("06:00", "##[start-action display=Check the generated Rust and Go are up to date;"
                                             "id=__self_5.__run_8]")
                             + line("06:30", "VG.Emit.all depends on no axiom but the standard ones")
                             + line("07:12", "##[end-action id=__self_5.__run_8;outcome=success;"
@@ -101,12 +101,17 @@ class Collect(unittest.TestCase):
                                         "emit_check_s": 72.108})
         self.assertIn("### Lean wall time by phase", ci_metrics.summary(self.metrics()))
 
+    def test_emit_check_names_a_step_of_the_assembly(self):
+        # A renamed step would otherwise only leave `emit_check_s` null.
+        action = pathlib.Path(__file__).resolve().parent.parent / ".github/actions/lean-assemble/action.yml"
+        self.assertIn(f"    - name: {ci_metrics.EMIT_CHECK}\n", action.read_text())
+
     def test_emit_check_is_the_step_of_its_own_id(self):
         m = self.metrics()
         # A job that did not run it has none, not zero.
         self.assertIsNone(m["lean"]["jobs"][2]["phases"]["emit_check_s"])
         self.assertIn("| Lean: shard (1) | 60 s | 60 s | 120 s | – | 299 s | 72 s |", ci_metrics.summary(m))
-        start = "##[start-action display=Check the generated Rust is up to date;id=a.b]\n"
+        start = "##[start-action display=Check the generated Rust and Go are up to date;id=a.b]\n"
         other = "##[end-action id=a.c;outcome=success;conclusion=success;duration_ms=5]\n"
         self.assertIsNone(ci_metrics.emit_check_s(""))
         # Not finished: its end is not in the log.
