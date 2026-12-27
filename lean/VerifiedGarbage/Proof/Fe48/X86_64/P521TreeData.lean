@@ -25,7 +25,7 @@ open VG.Impl.Fe48.X86_64.P521K VG.Impl.Fe48.X86_64
 deriving instance DecidableEq for Tm
 
 /-- What the steps write: the slots and the products' own part. -/
-def zTr : List (Nat × Nat) := [(3328, 4320), (8192, 16384)]
+def zTr : List (Nat × Nat) := [(3328, 4320), (8192, 15904)]
 
 /-- The working space is 24 KiB. -/
 noncomputable def parTr : Par := { parW with win := 24576, zs := zTr }
