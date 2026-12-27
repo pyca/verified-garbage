@@ -14,7 +14,6 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
-import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 meta import VerifiedGarbage.Impl.Ffdh.X86_64.IfmaShared
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
@@ -47,6 +46,10 @@ materialize_code privateL := Impl.Ffdh.X86_64.IfmaShared.privateCode arith.mm
 materialize_code deriveL := Impl.Ffdh.X86_64.IfmaShared.deriveCode arith.mm
 materialize_code publicL := Impl.Ffdh.X86_64.IfmaShared.publicCode arith.mm
 materialize_code domainL := Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm
+-- `VettedValidation.emittedCode arith ifma`, with the exponentiation as `expX`'s literal names it.
+materialize_code domainF := Impl.Ffdh.X86_64.VettedValidation.code (Impl.Ffdh.X86_64.Domain.CheckDomain.code arith.mm
+  (fun _ _ => [Impl.Bignum.X86_64.seqs (Impl.Ffdh.X86_64.Ifma.codeC arith.mm Impl.Ffdh.X86_64.Domain.sX Impl.Ffdh.X86_64.Domain.sXl)])
+  (Impl.Ffdh.X86_64.Fn.r2 arith.mm .call))
 
 /-- The inlined form of code whose calls can be inlined can be too. -/
 private theorem okN_inlineAll {c : Prog isa} {d n : Nat} {inner : Bool} (h : c.OkN [] d inner = true) :
@@ -68,6 +71,29 @@ private theorem okN_inlineAll {c : Prog isa} {d n : Nat} {inner : Bool} (h : c.O
   | loop b _ ih =>
     simp only [Code.OkN] at h
     simp only [Code.inlineAll, Code.InlineOkN, Code.OkN]
+    exact ih h
+  | call _ b ih =>
+    cases d with
+    | zero => simp only [Code.OkN, Bool.false_eq_true] at h
+    | succ d => exact ih h
+  | frame => cases d <;> simp only [Code.OkN, Bool.false_eq_true] at h
+  | icall _ _ _ _ _ =>
+    obtain ⟨_, _, _, _, _, _, _, _, hm, _⟩ := Code.OkN_icall h
+    exact absurd hm List.not_mem_nil
+
+/-- Code whose calls can be inlined, with no slots, calls nothing indirectly. -/
+private theorem inames_of_okN {c : Prog isa} {d : Nat} {inner : Bool} (h : c.OkN [] d inner = true) :
+    UpperLock.inames c = [] := by
+  induction c generalizing d inner with
+  | block => rfl
+  | seq a b iha ihb =>
+    simp only [Code.OkN, Bool.and_eq_true] at h
+    simp only [UpperLock.inames, iha h.1, ihb h.2, List.append_nil]
+  | ite _ t e iht ihe =>
+    simp only [Code.OkN, Bool.and_eq_true] at h
+    simp only [UpperLock.inames, iht h.1, ihe h.2, List.append_nil]
+  | loop b _ ih =>
+    simp only [Code.OkN] at h
     exact ih h
   | call _ b ih =>
     cases d with
@@ -101,11 +127,34 @@ private theorem inlineAll_inlineAll {c : Prog isa} {d : Nat} {inner : Bool} (h :
     obtain ⟨_, _, _, _, _, _, _, _, hm, _⟩ := Code.OkN_icall h
     exact absurd hm List.not_mem_nil
 
+/-- The exponentiation, inlined: the only long evaluation of the equations below, whose codes contain it. -/
+private theorem exp_inlineAll : (Impl.Ffdh.X86_64.IfmaShared.expCall arith.mm Impl.Ffdh.X86_64.Domain.sX
+    Impl.Ffdh.X86_64.Domain.sXl).inlineAll =
+      Impl.Bignum.X86_64.seqs (ifma.codeI arith.mont.mm Impl.Ffdh.X86_64.Domain.sX Impl.Ffdh.X86_64.Domain.sXl) := by
+  kernel_rfl
+
+private theorem r2_inlineAll : (Impl.Ffdh.X86_64.Fn.r2 arith.mm .call).inlineAll =
+    .seq (.block Impl.Ffdh.X86_64.Domain.r2Head) (Impl.Bignum.X86_64.R2Words.choice arith.mont.mm) := by
+  kernel_rfl
+
+/-- The inlined form of code `T` with the exponentiation `E` and the computation of `R² mod p` `R` in it, from
+that for any `E` and `R`, so that no code's equation evaluates them again. -/
+private theorem inlineAll_of {T T' : Prog isa → Prog isa → Prog isa} {i : Prog isa}
+    (h : ∀ E R, (T E R).inlineAll = T' E.inlineAll R.inlineAll)
+    (hi : T' (Impl.Bignum.X86_64.seqs (ifma.codeI arith.mont.mm Impl.Ffdh.X86_64.Domain.sX Impl.Ffdh.X86_64.Domain.sXl))
+      (.seq (.block Impl.Ffdh.X86_64.Domain.r2Head) (Impl.Bignum.X86_64.R2Words.choice arith.mont.mm)) = i) :
+    (T (Impl.Ffdh.X86_64.IfmaShared.expCall arith.mm Impl.Ffdh.X86_64.Domain.sX Impl.Ffdh.X86_64.Domain.sXl)
+      (Impl.Ffdh.X86_64.Fn.r2 arith.mm .call)).inlineAll = i := by
+  rw [h, exp_inlineAll, r2_inlineAll, hi]
+
 theorem exchange_verified : Verified target (Impl.Ffdh.X86_64.IfmaShared.exchangeCode arith.mm)
     (Spec.Ffdh.exchangeContract abi 16) := by
   have hv := Exchange.exchangeInline_verified arith ifma
   have hc : (Impl.Ffdh.X86_64.IfmaShared.exchangeCode arith.mm).InlineOkN 2 = true := by lit_decide
-  have he : (Impl.Ffdh.X86_64.IfmaShared.exchangeCode arith.mm).inlineAll = Exchange.exchangeInline arith ifma := by kernel_rfl
+  have he : (Impl.Ffdh.X86_64.IfmaShared.exchangeCode arith.mm).inlineAll = Exchange.exchangeInline arith ifma :=
+    inlineAll_of (T := fun E R => Impl.Ffdh.X86_64.Domain.Exchange.code arith.mm (fun _ _ => [E]) R)
+      (T' := fun E R => Impl.Ffdh.X86_64.Domain.Exchange.code arith.mont.mm (fun _ _ => [E]) R)
+      (fun _ _ => by kernel_rfl) (by kernel_rfl)
   refine Verified.recutContract (d := 2) (he ▸ okN_inlineAll hc) hc
     (he.trans (by rw [← he, inlineAll_inlineAll hc])) (by decide) hv
     ((Contract.Implies.refl hv.2.2).stack16_abi (by
@@ -125,7 +174,10 @@ theorem private_verified : Verified target (Impl.Ffdh.X86_64.IfmaShared.privateC
     (Spec.Ffdh.checkPrivateContract abi 16) := by
   have hv := CheckPrivate.privateInline_verified arith ifma
   have hc : (Impl.Ffdh.X86_64.IfmaShared.privateCode arith.mm).InlineOkN 2 = true := by lit_decide
-  have he : (Impl.Ffdh.X86_64.IfmaShared.privateCode arith.mm).inlineAll = CheckPrivate.privateInline arith ifma := by kernel_rfl
+  have he : (Impl.Ffdh.X86_64.IfmaShared.privateCode arith.mm).inlineAll = CheckPrivate.privateInline arith ifma :=
+    inlineAll_of (T := fun E R => Impl.Ffdh.X86_64.Domain.CheckPrivate.code arith.mm (fun _ _ => [E]) R)
+      (T' := fun E R => Impl.Ffdh.X86_64.Domain.CheckPrivate.code arith.mont.mm (fun _ _ => [E]) R)
+      (fun _ _ => by kernel_rfl) (by kernel_rfl)
   refine Verified.recutContract (d := 2) (he ▸ okN_inlineAll hc) hc
     (he.trans (by rw [← he, inlineAll_inlineAll hc])) (by decide) hv
     ((Contract.Implies.refl hv.2.2).stack16_abi (by
@@ -141,7 +193,10 @@ theorem derive_verified : Verified target (Impl.Ffdh.X86_64.IfmaShared.deriveCod
     (Spec.Ffdh.derivePublicContract abi 16) := by
   have hv := DerivePublic.deriveInline_verified arith ifma
   have hc : (Impl.Ffdh.X86_64.IfmaShared.deriveCode arith.mm).InlineOkN 2 = true := by lit_decide
-  have he : (Impl.Ffdh.X86_64.IfmaShared.deriveCode arith.mm).inlineAll = DerivePublic.deriveInline arith ifma := by kernel_rfl
+  have he : (Impl.Ffdh.X86_64.IfmaShared.deriveCode arith.mm).inlineAll = DerivePublic.deriveInline arith ifma :=
+    inlineAll_of (T := fun E R => Impl.Ffdh.X86_64.Domain.DerivePublic.code arith.mm (fun _ _ => [E]) R)
+      (T' := fun E R => Impl.Ffdh.X86_64.Domain.DerivePublic.code arith.mont.mm (fun _ _ => [E]) R)
+      (fun _ _ => by kernel_rfl) (by kernel_rfl)
   refine Verified.recutContract (d := 2) (he ▸ okN_inlineAll hc) hc
     (he.trans (by rw [← he, inlineAll_inlineAll hc])) (by decide) hv
     ((Contract.Implies.refl hv.2.2).stack16_abi (by
@@ -163,7 +218,10 @@ theorem public_verified : Verified target (Impl.Ffdh.X86_64.IfmaShared.publicCod
     (Spec.Ffdh.checkPublicContract abi 16) := by
   have hv := CheckPublic.publicInline_verified arith ifma
   have hc : (Impl.Ffdh.X86_64.IfmaShared.publicCode arith.mm).InlineOkN 2 = true := by lit_decide
-  have he : (Impl.Ffdh.X86_64.IfmaShared.publicCode arith.mm).inlineAll = CheckPublic.publicInline arith ifma := by kernel_rfl
+  have he : (Impl.Ffdh.X86_64.IfmaShared.publicCode arith.mm).inlineAll = CheckPublic.publicInline arith ifma :=
+    inlineAll_of (T := fun E R => Impl.Ffdh.X86_64.Domain.CheckPublic.code arith.mm (fun _ _ => [E]) R)
+      (T' := fun E R => Impl.Ffdh.X86_64.Domain.CheckPublic.code arith.mont.mm (fun _ _ => [E]) R)
+      (fun _ _ => by kernel_rfl) (by kernel_rfl)
   refine Verified.recutContract (d := 2) (he ▸ okN_inlineAll hc) hc
     (he.trans (by rw [← he, inlineAll_inlineAll hc])) (by decide) hv
     ((Contract.Implies.refl hv.2.2).stack16_abi (by
@@ -174,17 +232,31 @@ theorem public_verified : Verified target (Impl.Ffdh.X86_64.IfmaShared.publicCod
   sig_post [Spec.Ffdh.checkPublicContract, Spec.Ffdh.checkPublicSig, abi, argRegs, stackArgs_one, List.append_eq] at hp ⊢
   exact hp
 
+private theorem domain_inlineOk : (Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm).InlineOkN 2 = true := by
+  lit_decide
+
 theorem domain_verified : Verified target (Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm)
     (Spec.Ffdh.checkDomainContract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 16) := by
   have hv := VettedValidation.verified arith ifma
-  have hc : (Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm).InlineOkN 2 = true := by lit_decide
+  have hc := domain_inlineOk
   have he : (Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm).inlineAll =
-      (VettedValidation.emittedCode arith ifma).inlineAll := by kernel_rfl
-  refine Verified.recutContract (d := 2) (by lit_decide) hc he (by decide) hv
+      (VettedValidation.emittedCode arith ifma).inlineAll := by
+    have h : ∀ E R : Prog isa, (Impl.Ffdh.X86_64.VettedValidation.code (Impl.Ffdh.X86_64.Domain.CheckDomain.code arith.mm
+        (fun _ _ => [.call "vg_ffdh_exp_ifma" E]) R)).inlineAll =
+      (Impl.Ffdh.X86_64.VettedValidation.code (Impl.Ffdh.X86_64.Domain.CheckDomain.code arith.mm
+        (fun _ _ => [E]) R)).inlineAll := fun _ _ => by kernel_rfl
+    exact h (Impl.Bignum.X86_64.seqs (Impl.Ffdh.X86_64.Ifma.codeC arith.mm Impl.Ffdh.X86_64.Domain.sX
+      Impl.Ffdh.X86_64.Domain.sXl)) (Impl.Ffdh.X86_64.Fn.r2 arith.mm .call)
+  have ho : (VettedValidation.emittedCode arith ifma).InlineOkN 2 = true := by
+    show (Impl.Ffdh.X86_64.VettedValidation.code (Impl.Ffdh.X86_64.Domain.CheckDomain.code arith.mm
+      (fun _ _ => [Impl.Bignum.X86_64.seqs (Impl.Ffdh.X86_64.Ifma.codeC arith.mm Impl.Ffdh.X86_64.Domain.sX
+        Impl.Ffdh.X86_64.Domain.sXl)]) (Impl.Ffdh.X86_64.Fn.r2 arith.mm .call))).InlineOkN 2 = true
+    lit_decide
+  refine Verified.recutContract (d := 2) ho hc he (by decide) hv
     ⟨fun _ h => Sig.pre_consts_mono (sig := Spec.Ffdh.checkDomainSig) (n := 8) (n' := 16)
       (post := fun _ _ _ _ _ _ _ _ => True) (by decide) (by decide)
       (by decide) (by decide) h, fun _ _ _ h => h,
-      fun _ _ _ _ h => h, VettedValidation.sat16⟩
+      fun _ _ _ _ h => h, VettedValidation.sat_le (by decide)⟩
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) (fun s b hv u hs hp => ?_)
     (fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1)
   have hp : (Spec.Ffdh.checkDomainContract (abi.withConsts
@@ -240,8 +312,7 @@ public theorem domain_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.ch
   unfold Impl.Ffdh.X86_64.Fn.checkDomainIfma
   exact framed_scrubKs (c := Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm) (n := 16) domain_scrubbed.body
     (Proof.Ffdh.X86_64.Scrub.checkDomainOut 16 Impl.Ffdh.X86_64.VettedValidation.tableConsts)
-    (by lit_decide) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := by exact VG.X86_64.sat_constsOf [0, 128, 64, 0, 1056] (by decide) (by decide) (by decide +kernel)
-                    (by decide +kernel) (by decide +kernel) (by exact ⟨⟨(by decide), (by decide)⟩, (Or.inl (by decide)), (by decide)⟩))
+    (by sp_safe) (by lit_decide) (Nat.le_refl _) (List.isEmpty_iff.mpr (inames_of_okN domain_inlineOk))
+    (hsat := VettedValidation.sat_le (by decide))
 
 end VG.Proof.Ffdh.X86_64.IfmaShared

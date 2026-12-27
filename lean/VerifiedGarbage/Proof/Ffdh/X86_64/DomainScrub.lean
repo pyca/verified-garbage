@@ -23,7 +23,6 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Semantics
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
-import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 import VerifiedGarbage.Proof.RsaKeyGen.Hdr
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
@@ -602,8 +601,7 @@ theorem domain_scrubbed (v : RoundImpl) (e : ExpImpl) :
   exact X86_64.Scrub.framed_scrubKs (c := VettedValidation.emittedCode v e) (n := 8) (domain_scrubbed.body v e)
     (Proof.Ffdh.X86_64.Scrub.checkDomainOut 8 Impl.Ffdh.X86_64.VettedValidation.tableConsts)
     (VettedValidation.sp_safe v e) hf.1 (Nat.le_refl _) hf.2
-    (hsat := by exact VG.X86_64.sat_constsOf [0, 128, 64, 0, 1056] (by decide) (by decide) (by decide +kernel)
-                    (by decide +kernel) (by decide +kernel) (by exact ⟨⟨(by decide), (by decide)⟩, (Or.inl (by decide)), (by decide)⟩))
+    (hsat := VettedValidation.sat_le (by decide))
 
 theorem domain_spSafe (v : RoundImpl) (e : ExpImpl) :
     (Impl.Ffdh.X86_64.Fn.checkDomain (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true := by
