@@ -108,8 +108,9 @@ section
 From the working space `ws = edi` (`Ctx 4096`), each saves `ebx`, `esi`,
 `edi` and `ebp` at `SAVE` (`saveRegs_ok`), changes the element at `OpA` and
 no other slot (`Upd1`): to `P · OpB` (`mulFn_ok`), or to `OpA^(2^n)` for the
-count `n ≥ 1` in `eax` (`sqnFn_ok`, squaring in place counted by `esi`,
-`sqLoopP`), and restores the registers (`exit_ok`). Memory changes only in
+count `n ≥ 1` in `eax` (`sqnFn_ok`, squaring in place counted in the word at
+`CNT`, `sqLoopP`), and restores the registers (`exit_ok`). The products keep
+the accumulator's top word in `esi` (`mulOpS_ok`). Memory changes only in
 bytes 512 to 1023.
 -/
 
@@ -197,9 +198,9 @@ theorem exit_ok {u : State} {x : BitVec 32} {g : Reg → BitVec 32} (hc : Ctx 40
   · rw [v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide), v₂.other _ (by decide),
       v₁.other _ (by decide)]
 
-/-- The registers saved at `SAVE` survive a change of bytes 512 to 927. -/
+/-- The registers saved at `SAVE` survive a change of bytes 512 to 931. -/
 theorem Saved.frame {x : BitVec 32} {g : Reg → BitVec 32} {m m' : Mem} (h : Saved x g m)
-    (hf : Frame [sub x 512 416] m m') (hfit : x.toNat + 4096 ≤ 2 ^ 32) : Saved x g m' :=
+    (hf : Frame [sub x 512 420] m m') (hfit : x.toNat + 4096 ≤ 2 ^ 32) : Saved x g m' :=
   have k : ∀ d, SAVE ≤ d → d + 4 ≤ SAVE + 16 → wd m' x d = wd m x d := fun d h₁ h₂ =>
     wd_frame1 hf hfit (by decide) (by simp only [SAVE] at h₂; omega_using [h₂])
       (.inr (by simp only [SAVE] at h₁; omega_using [h₁]))
@@ -214,12 +215,40 @@ theorem F_save {x : BitVec 32} {m m' : Mem} (hf : Frame [sub x SAVE 16] m m') (h
   exact congrArg VG.Proof.X25519.toFe (fe_frame1 hf hfit (by decide) (by omega_using [hb]) (.inl (by
     simp only [SAVE]; omega_using [hb])))
 
+/-- The slots keep their elements across a store of the count. -/
+theorem F_cnt {x : BitVec 32} {m : Mem} (w : BitVec 32) (hfit : x.toNat + 4096 ≤ 2 ^ 32)
+    {q : Nat} (hq : isSlot 512 q = true) : F (m.writeW (addr x CNT) w) x q = F m x q := by
+  obtain hb := slot_below hq
+  simp only [Below, T] at hb
+  have hf : Frame [sub x CNT 4] m (m.writeW (addr x CNT) w) :=
+    frame_write1 (Frame.refl _ _) hfit (by decide) (Nat.le_refl _) (by decide) w
+  exact congrArg VG.Proof.X25519.toFe (fe_frame1 hf hfit (by decide) (by omega_using [hb]) (.inl (by
+    simp only [CNT]; omega_using [hb])))
+
+/-- What `sqnFn`'s loop keeps: `CKeep`'s registers and regions, and memory
+outside bytes 512 to 931 (the products' and the count's). -/
+structure LKeep (x : BitVec 32) (s t : State) : Prop where
+  edi : t.gpr .edi = s.gpr .edi
+  esp : t.gpr .esp = s.gpr .esp
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  frame : Frame [sub x 512 420] s.mem t.mem
+
+theorem LKeep.refl (x : BitVec 32) (s : State) : LKeep x s s :=
+  ⟨rfl, rfl, rfl, rfl, Frame.refl _ _⟩
+
+theorem LKeep.trans {x : BitVec 32} {s t u : State} (h : LKeep x s t) (k : LKeep x t u) : LKeep x s u :=
+  ⟨k.edi.trans h.edi, k.esp.trans h.esp, k.rd.trans h.rd, k.wr.trans h.wr, h.frame.trans k.frame⟩
+
+theorem LKeep.ctx {x : BitVec 32} {s t : State} (h : LKeep x s t) (hc : Ctx 4096 x s) : Ctx 4096 x t :=
+  hc.keep h.edi h.wr h.esp
+
 /-- The end of both functions: the registers restored; what holds of the
 state then. -/
 theorem exit_end {x : BitVec 32} {s t u : State} (hfit : x.toNat + 4096 ≤ 2 ^ 32) (hc : Ctx 4096 x u)
     (g : t.gpr = s.gpr) (hsv : Saved x s.gpr t.mem) (rd : t.rd = s.rd) (wr : t.wr = s.wr)
     (esp : u.gpr .esp = t.gpr .esp) (urd : u.rd = t.rd) (uwr : u.wr = t.wr)
-    (hf : Frame [sub x SAVE 16] s.mem t.mem) (fu : Frame [sub x 512 416] t.mem u.mem) {v : Fe}
+    (hf : Frame [sub x SAVE 16] s.mem t.mem) (fu : Frame [sub x 512 420] t.mem u.mem) {v : Fe}
     (eu : Upd1 t.mem u.mem x OpA v) :
     WP isa (.block exit) u fun w => (∀ r ∈ calleeSaved, w.gpr r = s.gpr r) ∧ w.rd = s.rd ∧ w.wr = s.wr ∧
       Frame [sub x 512 512] s.mem w.mem ∧ Upd1 s.mem w.mem x OpA v := by
@@ -249,45 +278,66 @@ theorem mulFn_ok {x : BitVec 32} {s : State} (hc : Ctx 4096 x s) :
   rw [mulFn, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (saveRegs_ok hc) fun t ⟨g, rd, wr, hf, hsv⟩ => ?_
   have ct : Ctx 4096 x t := hc.keep (by rw [g]) wr (by rw [g])
-  refine WP.mono (op_ok (lo := 512) ct (.mul OpA OpA OpB) (by decide)) fun u ⟨k, fu, eu⟩ => ?_
-  refine exit_end hfit (k.ctx ct) g hsv rd wr k.esp k.rd k.wr hf fu fun q hq => ?_
+  refine WP.mono (mulOpS_ok (lo := 512) ct (o := OpA) (a := OpA) (b := OpB) (by decide)) fun u ⟨k, fu, eu⟩ => ?_
+  refine exit_end hfit (k.ctx ct) g hsv rd wr k.esp k.rd k.wr hf
+    (frameWiden fu hfit (Nat.le_refl _) (by decide) (by decide)) fun q hq => ?_
   rw [eu q hq]
   show Fun.update (F t.mem x) OpA (F t.mem x OpA * F t.mem x OpB) q = _
   rw [F_save hf hfit OpA_slot, F_save hf hfit OpB_slot]
 
-/-- `sqnFn`'s loop: `[OpA]` squared in place, `esi` times. -/
+/-- `sqnFn`'s loop: `[OpA]` squared in place, as many times as the count at `CNT`. -/
 theorem sqLoopP {x : BitVec 32} {s₀ : State} (hc₀ : Ctx 4096 x s₀) (v : Fe) (n : Nat) (hn : n < 2 ^ 32) :
-    ∀ m s, 1 ≤ m → m ≤ n → CKeep x s₀ s → s.gpr .esi = BitVec.ofNat 32 m →
+    ∀ m s, 1 ≤ m → m ≤ n → LKeep x s₀ s → wd s.mem x CNT = BitVec.ofNat 32 m →
       Upd1 s₀.mem s.mem x OpA (sqn v (n - m)) →
-      WP isa (.loop (.block (mul OpA OpA OpA ++ ([.alu .sub .esi (.imm 1)] : List Instr))) .ne) s fun t =>
-        CKeep x s₀ t ∧ Upd1 s₀.mem t.mem x OpA (sqn v n) := by
+      WP isa (.loop (.block (mul OpA OpA OpA .esi ++ countDown)) .ne) s fun t =>
+        LKeep x s₀ t ∧ Upd1 s₀.mem t.mem x OpA (sqn v n) := by
   intro m s h1 h2 hk hb he
-  refine WP.loop (M := isa) (Inv := fun m (s : State) => 1 ≤ m ∧ m ≤ n ∧ CKeep x s₀ s ∧
-    s.gpr .esi = BitVec.ofNat 32 m ∧ Upd1 s₀.mem s.mem x OpA (sqn v (n - m))) ?_ m s ⟨h1, h2, hk, hb, he⟩
+  have hfit := hc₀.fit
+  refine WP.loop (M := isa) (Inv := fun m (s : State) => 1 ≤ m ∧ m ≤ n ∧ LKeep x s₀ s ∧
+    wd s.mem x CNT = BitVec.ofNat 32 m ∧ Upd1 s₀.mem s.mem x OpA (sqn v (n - m))) ?_ m s ⟨h1, h2, hk, hb, he⟩
   intro m s ⟨h1, h2, hk, hb, he⟩
   rw [WP.block_append_iff]
-  refine WP.mono (op_ok (lo := 512) (hk.ctx hc₀) (.mul OpA OpA OpA) (by decide)) fun t ⟨kt, ft, et⟩ => ?_
-  refine Wp.wp_subi fun u hu _ hz => WP.block_nil ?_
-  have ht : CKeep x s t := ⟨kt.edi, kt.esp, kt.rd, kt.wr, ft⟩
-  have ku := hk.trans (ht.trans (CKeep.of_counter hu))
-  have bu : u.gpr .esi = BitVec.ofNat 32 (m - 1) := by
-    rw [hu.gpr, kt.esi, hb]; exact Wp.ofNat_pred h1
-  have eu : Upd1 s₀.mem u.mem x OpA (sqn v (n - (m - 1))) := fun q hq => by
-    rw [hu.mem, et q hq]
+  have cs := hk.ctx hc₀
+  refine WP.mono (mulOpS_ok (lo := 512) cs (o := OpA) (a := OpA) (b := OpA) (by decide)) fun t ⟨kt, ft, et⟩ => ?_
+  have ct := kt.ctx cs
+  have bt : wd t.mem x CNT = BitVec.ofNat 32 m := by
+    rw [wd_frame1 ft hfit (by decide) (by decide) (.inr (by decide))]; exact hb
+  refine Wp.wp_ldm (B := x) (o := CNT) ct.edi
+    ⟨_, List.mem_append_right _ ct.wr, scR_contains hfit (by decide) (by decide)⟩ fun t₁ u₁ => ?_
+  refine Wp.wp_subi fun t₂ u₂ _ hz => ?_
+  have ed : t₂.gpr .edi = x := by rw [u₂.other _ (by decide), u₁.other _ (by decide)]; exact ct.edi
+  have ew : t₂.wr = t.wr := by rw [u₂.wr, u₁.wr]
+  refine Wp.wp_stm (B := x) (o := CNT) ed (by rw [ew]; exact ct.inW4 (d := CNT) (n := 4) (by decide) (by decide))
+    fun t₃ u₃ => WP.block_nil ?_
+  have ea : t₂.gpr .eax = BitVec.ofNat 32 (m - 1) := by
+    rw [u₂.gpr, u₁.gpr]; show wd t.mem x CNT - 1 = _; rw [bt]; exact Wp.ofNat_pred h1
+  have m₃ : t₃.mem = t.mem.writeW (addr x CNT) (t₂.gpr .eax) := by rw [u₃.mem, u₂.mem, u₁.mem]
+  have ku : LKeep x s t₃ := ⟨by rw [u₃.gpr, ed, cs.edi], by
+      rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), kt.esp], by rw [u₃.rd, u₂.rd, u₁.rd, kt.rd],
+    by rw [u₃.wr, ew, kt.wr], by
+      rw [m₃]
+      exact frame_write1 (frameWiden ft hfit (Nat.le_refl _) (by decide) (by decide)) hfit (by decide)
+        (by decide) (by decide) _⟩
+  have bu : wd t₃.mem x CNT = BitVec.ofNat 32 (m - 1) := by rw [m₃, wd_write_self, ea]
+  have eu : Upd1 s₀.mem t₃.mem x OpA (sqn v (n - (m - 1))) := fun q hq => by
+    rw [m₃, F_cnt _ hfit hq, et q hq]
     show Fun.update (F s.mem x) OpA (F s.mem x OpA * F s.mem x OpA) q = _
     rw [he OpA OpA_slot, Fun.update_self, show n - (m - 1) = (n - m) + 1 by omega_using [h1, h2]]
     by_cases e : q = OpA
     · subst e; rw [Fun.update_self, Fun.update_self]; rfl
     · rw [Fun.update_of_ne e, Fun.update_of_ne e, he q hq, Fun.update_of_ne e]
-  have ev : isa.eval .ne u = some (!decide (m - 1 = 0)) := by
-    show u.zf.map (!·) = _
-    rw [hz, kt.esi, hb, Wp.ofNat_pred h1, Wp.ofNat_beq_zero (by omega_using [h2, hn])]
+  have ev : isa.eval .ne t₃ = some (!decide (m - 1 = 0)) := by
+    show t₃.zf.map (!·) = _
+    rw [u₃.zf, hz, u₁.gpr]
+    show Option.map (!·) (some (wd t.mem x CNT - 1 == 0)) = _
+    rw [bt, Wp.ofNat_pred h1, Wp.ofNat_beq_zero (by omega_using [h2, hn])]
     rfl
+  have ku' := hk.trans ku
   by_cases hm : m = 1
   · subst m
-    exact .inl ⟨by rw [ev]; rfl, ku, by simpa only [Nat.sub_self, Nat.sub_zero] using eu⟩
+    exact .inl ⟨by rw [ev]; rfl, ku', by simpa only [Nat.sub_self, Nat.sub_zero] using eu⟩
   · exact .inr ⟨by rw [ev]; simp only [show m - 1 ≠ 0 by omega_using [h1, hm], decide_false]; rfl,
-      m - 1, by omega_using [h1], by omega_using [h1, hm], by omega_using [h2], ku, bu, eu⟩
+      m - 1, by omega_using [h1], by omega_using [h1, hm], by omega_using [h2], ku', bu, eu⟩
 
 theorem sqnFn_ok {x : BitVec 32} {s : State} (hc : Ctx 4096 x s) {n : Nat}
     (hn : s.gpr .eax = BitVec.ofNat 32 n) (h1 : 1 ≤ n) (h2 : n < 2 ^ 32) :
@@ -298,19 +348,26 @@ theorem sqnFn_ok {x : BitVec 32} {s : State} (hc : Ctx 4096 x s) {n : Nat}
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (saveRegs_ok hc) fun t ⟨g, rd, wr, hf, hsv⟩ => ?_
-  refine Wp.wp_mov fun t₁ u₁ => WP.block_nil ?_
-  have g₁ : ∀ r, r ≠ .esi → t₁.gpr r = s.gpr r := fun r h => by rw [u₁.other r h, g]
-  have ct : Ctx 4096 x t₁ := hc.keep (g₁ _ (by decide)) (by rw [u₁.wr, wr]) (g₁ _ (by decide))
-  have e₁ : t₁.gpr .esi = BitVec.ofNat 32 n := by rw [u₁.gpr, g, hn]
-  refine WP.seq (WP.mono (sqLoopP ct (F t₁.mem x OpA) n h2 n t₁ h1 (Nat.le_refl _) (CKeep.refl x t₁) e₁
+  have ct : Ctx 4096 x t := hc.keep (by rw [g]) wr (by rw [g])
+  refine Wp.wp_stm (B := x) (o := CNT) ct.edi (ct.inW4 (d := CNT) (n := 4) (by decide) (by decide))
+    fun t₁ u₁ => WP.block_nil ?_
+  have ct₁ : Ctx 4096 x t₁ := ct.keep (by rw [u₁.gpr]) u₁.wr (by rw [u₁.gpr])
+  have e₁ : wd t₁.mem x CNT = BitVec.ofNat 32 n := by rw [u₁.mem, wd_write_self, g, hn]
+  have f₁ : Frame [sub x 512 420] t.mem t₁.mem := by
+    rw [u₁.mem]; exact frame_write1 (Frame.refl _ _) hfit (by decide) (by decide) (by decide) _
+  have F₁ : ∀ q, isSlot 512 q = true → F t₁.mem x q = F t.mem x q := fun q hq => by
+    rw [u₁.mem]; exact F_cnt _ hfit hq
+  refine WP.seq (WP.mono (sqLoopP ct₁ (F t₁.mem x OpA) n h2 n t₁ h1 (Nat.le_refl _) (LKeep.refl x t₁) e₁
     fun q _ => by
       rw [Nat.sub_self]
       show F t₁.mem x q = Fun.update (F t₁.mem x) OpA (F t₁.mem x OpA) q
       rw [Fun.update_eq_self]) fun u ⟨ku, eu⟩ => ?_)
-  have fu : Frame [sub x 512 416] t.mem u.mem := by rw [← u₁.mem]; exact ku.frame
-  refine exit_end hfit (ku.ctx ct) g hsv rd wr (by rw [ku.esp, g₁ _ (by decide), g]) (by rw [ku.rd, u₁.rd])
-    (by rw [ku.wr, u₁.wr]) hf fu fun q hq => ?_
-  rw [eu q hq, u₁.mem, F_save hf hfit OpA_slot]
+  refine exit_end hfit (ku.ctx ct₁) g hsv rd wr (by rw [ku.esp, u₁.gpr]) (by rw [ku.rd, u₁.rd])
+    (by rw [ku.wr, u₁.wr]) hf (f₁.trans ku.frame) fun q hq => ?_
+  rw [eu q hq, F₁ OpA OpA_slot, F_save hf hfit OpA_slot]
+  by_cases e : q = OpA
+  · subst e; rw [Fun.update_self, Fun.update_self]
+  · rw [Fun.update_of_ne e, Fun.update_of_ne e, F₁ q hq]
 
 end VG.Proof.X25519.X86.Field32
 

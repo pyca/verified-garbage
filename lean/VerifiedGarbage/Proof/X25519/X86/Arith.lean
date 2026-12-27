@@ -739,6 +739,138 @@ theorem mul_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o a b : Nat} (ho 
       simp only [hcol]
       exact prod_identity (fun i => wv s.mem x (a + 4 * i)) (fun j => wv s.mem x (b + 4 * j))
 
+/-- What both accumulators' arithmetic keeps: the base `edi`, `esp` and the
+regions. -/
+structure KeepE (s s' : State) : Prop where
+  edi : s'.gpr .edi = s.gpr .edi
+  esp : s'.gpr .esp = s.gpr .esp
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+
+theorem KeepE.trans {s₁ s₂ s₃ : State} (h₁ : KeepE s₁ s₂) (h₂ : KeepE s₂ s₃) : KeepE s₁ s₃ :=
+  ⟨h₂.edi.trans h₁.edi, h₂.esp.trans h₁.esp, h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr⟩
+
+theorem KeepE.ctx {x : BitVec 32} {s s' : State} (h : KeepE s s') (hc : Ctx W x s c) : Ctx W x s' c :=
+  hc.keep h.edi h.wr h.esp
+
+theorem Keep.e {s s' : State} (h : Keep s s') : KeepE s s' := ⟨h.edi, h.esp, h.rd, h.wr⟩
+theorem KeepS.e {s s' : State} (h : KeepS s s') : KeepE s s' := ⟨h.edi, h.esp, h.rd, h.wr⟩
+
+/-- 16 columns summed into `T`, then reduced to `[o]`, with the accumulator `accS`: the value of the columns modulo `p`, when
+they read only below `T` and each is below `2⁶⁸`. -/
+theorem mulColsS_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o : Nat} (ho : Below o)
+    (ts : Nat → List Term) (hr : ∀ k < 16, ∀ t ∈ ts k, ∀ d ∈ treads t, d + 4 ≤ T)
+    (hb : ∀ k < 16, colv s.mem x (ts k) < 2 ^ 68) {V : Nat} (hV : V < 2 ^ 256 * 2 ^ 256)
+    (hv : num (fun k => colv s.mem x (ts k)) 16 = V) :
+    WP isa (.block (mulCols o ts .esi)) s fun s' => KeepE s s' ∧ Frame [sub x o 32, sub x T 64] s.mem s'.mem ∧
+      fe s'.mem x o % P = V % P := by
+  have hoB : Below o := ho
+  simp only [Below, T] at ho
+  have hfit := hc.fit4
+  refine WP.block_append (WP.block_append (WP.mono zeroAccS_ok fun s₁ ⟨k₁, m₁, a₁⟩ => ?_))
+  have c₁ := k₁.ctx hc
+  refine WP.mono (colsS_ok c₁ ts 16 (by simp only [T]; decide) (fun k hk t ht d hd => ?_)
+    (fun k hk => ?_) (by rw [a₁]; decide)) fun s₂ ⟨k₂, f₂, e₂, _⟩ => ?_
+  · have := hr k hk t ht d hd
+    simp only [T] at this ⊢
+    exact ⟨by omega_using [this], .inl this⟩
+  · rw [m₁]; exact hb k hk
+  · -- The product, in `T`.
+    rw [a₁, Nat.zero_add, m₁, hv] at e₂
+    have e₃ : num (fun k => wv s₂.mem x (T + 4 * k)) 16 = V := by
+      have hQ : ((2 : Nat) ^ 32) ^ 16 = 2 ^ 256 * 2 ^ 256 := by decide
+      rw [hQ] at e₂
+      have : accS s₂ = 0 := by
+        rcases Nat.eq_zero_or_pos (accS s₂) with h | h
+        · exact h
+        · have := Nat.mul_le_mul_left (2 ^ 256 * 2 ^ 256) h
+          omega_using [this, e₂, hV]
+      rw [this, Nat.mul_zero, Nat.add_zero] at e₂
+      exact e₂
+    rw [num_16] at e₃
+    have c₂ := k₂.ctx c₁
+    refine WP.mono (reduceT_ok c₂ hoB) fun s₃ ⟨k₃, f₃, e₄⟩ => ⟨k₁.e.trans (k₂.e.trans k₃.e), ?_, ?_⟩
+    · rw [m₁] at f₂
+      exact (f₂.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]).trans
+        (f₃.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr])
+    · have eh : num (fun k => wv s₂.mem x (T + 4 * (8 + k))) 8 = num (fun k => wv s₂.mem x (T + 32 + 4 * k)) 8 :=
+        num_congr fun k _ => by rw [show T + 4 * (8 + k) = T + 32 + 4 * k by omega_using []]
+      rw [e₄, ← eh, ← fold256, ← e₃]
+
+theorem mulS_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o a b : Nat} (ho : Below o) (ha : Below a)
+    (hb : Below b) :
+    WP isa (.block (mul o a b .esi)) s fun s' => KeepE s s' ∧ Frame [sub x o 32, sub x T 64] s.mem s'.mem ∧
+      fe s'.mem x o % P = fe s.mem x a * fe s.mem x b % P := by
+  simp only [Below, T] at ha hb
+  have hA := fe_lt s.mem x a; have hB := fe_lt s.mem x b
+  have hAB : fe s.mem x a * fe s.mem x b < 2 ^ 256 * 2 ^ 256 := Nat.mul_lt_mul_of_lt_of_lt hA hB
+  unfold mul mulSq mulPr
+  split
+  · subst b
+    refine mulColsS_ok hc ho _ (fun k hk t ht d hd => ?_) (fun k hk => ?_) hAB ?_
+    · simp only [sqrTerms, List.mem_append, List.mem_map, List.mem_filter, List.mem_range,
+        Bool.and_eq_true, decide_eq_true_eq] at ht
+      rcases ht with ⟨i, ⟨hi, -, hki⟩, rfl⟩ | ht
+      · simp only [treads, List.mem_cons, List.not_mem_nil, or_false] at hd
+        simp only [T]
+        rcases hd with rfl | rfl <;> omega_using [ha, hi, hki]
+      · split at ht
+        · rename_i hk2
+          simp only [beq_iff_eq] at hk2
+          simp only [List.mem_singleton] at ht
+          subst ht
+          simp only [treads, List.mem_cons, List.not_mem_nil, or_false] at hd
+          simp only [T]
+          rcases hd with rfl | rfl <;> omega_using [ha, hk2]
+        · exact absurd ht List.not_mem_nil
+    · have hl : (sqrTerms a k).length ≤ 5 := by
+        simp only [sqrTerms, List.length_append, List.length_map]
+        have := (by decide : ∀ k < 16, ((List.range 8).filter fun i => 2 * i < k && k - i < 8).length ≤ 4) k hk
+        split <;> simp only [List.length_cons, List.length_nil] <;> omega_using [this]
+      have h1 := colv_le_len (m := s.mem) (x := x) (B := 2 ^ 65) (ts := sqrTerms a k) fun t ht => by
+        simp only [sqrTerms, List.mem_append, List.mem_map] at ht
+        rcases ht with ⟨i, -, rfl⟩ | ht
+        · have := wv_mul_le s.mem x (a + 4 * i) (a + 4 * (k - i))
+          simp only [tval]; omega_using [this]
+        · split at ht
+          · simp only [List.mem_singleton] at ht
+            subst ht
+            have := wv_mul_le s.mem x (a + 4 * (k / 2)) (a + 4 * (k / 2))
+            simp only [tval]; omega_using [this]
+          · exact absurd ht List.not_mem_nil
+      have h2 := Nat.mul_le_mul_right (2 ^ 65) hl
+      omega_using [h1, h2]
+    · have hcol : ∀ k, colv s.mem x (sqrTerms a k) = ((((List.range 8).filter fun i => 2 * i < k && k - i < 8).map
+          fun i => 2 * (wv s.mem x (a + 4 * i) * wv s.mem x (a + 4 * (k - i)))) ++
+          if k % 2 == 0 && k < 16 then [wv s.mem x (a + 4 * (k / 2)) * wv s.mem x (a + 4 * (k / 2))]
+          else []).sum := fun k => by
+        unfold colv sqrTerms
+        rw [List.map_append, List.map_map]
+        split <;> rfl
+      simp only [hcol]
+      exact sqr_identity (fun i => wv s.mem x (a + 4 * i))
+  · refine mulColsS_ok hc ho _ (fun k hk t ht d hd => ?_) (fun k hk => ?_) hAB ?_
+    · simp only [prodTerms, List.mem_map, List.mem_filter, List.mem_range, Bool.and_eq_true,
+        decide_eq_true_eq] at ht
+      obtain ⟨i, ⟨hi, -, hki⟩, rfl⟩ := ht
+      simp only [treads, List.mem_cons, List.not_mem_nil, or_false] at hd
+      simp only [T]
+      rcases hd with rfl | rfl <;> omega_using [ha, hb, hi, hki]
+    · have hl : (prodTerms a b k).length ≤ 8 := by
+        simp only [prodTerms, List.length_map]
+        exact Nat.le_trans (List.length_filter_le _ _) (by simp)
+      have h1 := colv_le_len (m := s.mem) (x := x) (B := 2 ^ 64) (ts := prodTerms a b k) fun t ht => by
+        simp only [prodTerms, List.mem_map] at ht
+        obtain ⟨i, -, rfl⟩ := ht
+        exact wv_mul_le _ _ _ _
+      have h2 := Nat.mul_le_mul_right (2 ^ 64) hl
+      omega_using [h1, h2]
+    · have hcol : ∀ k, colv s.mem x (prodTerms a b k) = (((List.range 8).filter fun i => i ≤ k && k - i < 8).map
+          fun i => wv s.mem x (a + 4 * i) * wv s.mem x (b + 4 * (k - i))).sum := fun k => by
+        simp only [colv, prodTerms, List.map_map]; rfl
+      simp only [hcol]
+      exact prod_identity (fun i => wv s.mem x (a + 4 * i)) (fun j => wv s.mem x (b + 4 * j))
+
 theorem mulSmall_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o a : Nat} (ho : Below o) (ha : Below a)
     (hoa : Apart o a) :
     WP isa (.block (mulSmall o a)) s fun s' => Keep s s' ∧ Frame [sub x o 32] s.mem s'.mem ∧

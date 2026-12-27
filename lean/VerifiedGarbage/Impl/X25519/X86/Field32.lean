@@ -16,9 +16,10 @@ Each of its products is a call of `vg_gf25519_r32_mul` (`mulFn`), and each
 run of squarings a call of `vg_gf25519_r32_sqn` (`sqnFn`), both internal
 functions with the working space in `edi`: the operands copied to `OpA` (and
 `OpB`), the result back from `OpA` (`cmul`, `csqn`). `vg_gf25519_r32_mul` sets
-`OpA = OpA · OpB`, and `vg_gf25519_r32_sqn` squares `OpA` `eax` times, counted by
-`esi` (`eax ≥ 1`). Each saves the callee-saved registers at `SAVE` and
-restores them, and uses no stack; the chain uses the 4 bytes of stack below
+`OpA = OpA · OpB`, and `vg_gf25519_r32_sqn` squares `OpA` `eax` times, counted in
+the word at `CNT` (`eax ≥ 1`). Their products keep the accumulator's top word
+in `esi`, so that neither writes `ebp`. Each saves the callee-saved registers
+at `SAVE` and restores them, and uses no stack; the chain uses the 4 bytes of stack below
 `esp` of a call's return address (a call of `vg_gf25519_r32_pow250` the 8
 below it), and changes `eax`, `ecx`, `edx`, the
 flags and bytes 512 to 1023 of the working space. Every address is `edi`
@@ -52,8 +53,11 @@ def AC : Nat := 640
 def OpA : Nat := 672
 def OpB : Nat := 704
 
+/-- `vg_gf25519_r32_sqn`'s count. -/
+def CNT : Nat := 928
+
 /-- Where the functions save `ebx`, `esi`, `edi` and `ebp`. -/
-def SAVE : Nat := 928
+def SAVE : Nat := 932
 
 /-- The registers restored from `SAVE`, through `edx = ws`. -/
 def exit : List Instr :=
@@ -65,12 +69,16 @@ def saveRegs : List Instr :=
   [.store (sc SAVE) .ebx, .store (sc (SAVE + 4)) .esi, .store (sc (SAVE + 8)) .edi, .store (sc (SAVE + 12)) .ebp]
 
 /-- `vg_gf25519_r32_mul`: `[OpA] = [OpA] · [OpB]`. -/
-def mulFn : Prog isa := .block (saveRegs ++ mul OpA OpA OpB ++ exit)
+def mulFn : Prog isa := .block (saveRegs ++ mul OpA OpA OpB .esi ++ exit)
 
-/-- `vg_gf25519_r32_sqn`: `[OpA] = [OpA]^(2^n)` for `n = eax ≥ 1`, counted by `esi`. -/
+/-- The count decremented in its word, through `eax` (ZF set at 0). -/
+def countDown : List Instr :=
+  [.mov .eax (.mem (sc CNT)), .alu .sub .eax (.imm 1), .store (sc CNT) .eax]
+
+/-- `vg_gf25519_r32_sqn`: `[OpA] = [OpA]^(2^n)` for `n = eax ≥ 1`, counted at `CNT`. -/
 def sqnFn : Prog isa :=
-  .seq (.block (saveRegs ++ [.mov .esi (.reg .eax)]))
-    (.seq (.loop (.block (mul OpA OpA OpA ++ [.alu .sub .esi (.imm 1)])) .ne) (.block exit))
+  .seq (.block (saveRegs ++ [.store (sc CNT) .eax]))
+    (.seq (.loop (.block (mul OpA OpA OpA .esi ++ countDown)) .ne) (.block exit))
 
 def mulCall : Prog isa := .call "vg_gf25519_r32_mul" mulFn
 def sqnCall : Prog isa := .call "vg_gf25519_r32_sqn" sqnFn

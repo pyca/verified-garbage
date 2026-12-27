@@ -216,21 +216,22 @@ def reduceT (o : Nat) : List Instr :=
     [.mov .eax (.imm 38), .mul .ebx, .mov .ecx (.reg .eax), .alu .test .ecx (.reg .ecx)] ++
     carryPass .adc o o foldSrc ++ carry38 ++ carryStep .adc o o 0 (.reg .ecx)
 
-/-- The product of 16 columns in `T`, reduced to `[o]`. -/
-def mulCols (o : Nat) (ts : Nat → List Term) : List Instr :=
-  zeroAcc ++ cols T 16 ts ++ reduceT o
+/-- The product of 16 columns in `T`, reduced to `[o]`, with the
+accumulator's top word in `t`. -/
+def mulCols (o : Nat) (ts : Nat → List Term) (t : Reg := .ebp) : List Instr :=
+  zeroAcc t ++ cols T 16 ts t ++ reduceT o
 
 /-- `[o] = [a]²` (`o` may be `a`). -/
-def mulSq (o a : Nat) : List Instr := mulCols o (sqrTerms a)
+def mulSq (o a : Nat) (t : Reg := .ebp) : List Instr := mulCols o (sqrTerms a) t
 
 /-- `[o] = [a] · [b]` by the products' columns. -/
-def mulPr (o a b : Nat) : List Instr := mulCols o (prodTerms a b)
+def mulPr (o a b : Nat) (t : Reg := .ebp) : List Instr := mulCols o (prodTerms a b) t
 
 /-- `[o] = [a] · [b]` (`o` may be `a` or `b`), by `a²`'s columns if `a = b`.
 The two cases are named so that each is a template of the code's literal
 (`Proof/X25519/X86/Lit.lean`). -/
-def mul (o a b : Nat) : List Instr :=
-  if a = b then mulSq o a else mulPr o a b
+def mul (o a b : Nat) (t : Reg := .ebp) : List Instr :=
+  if a = b then mulSq o a t else mulPr o a b t
 
 /-- `[o] = 121665 · [a]`. -/
 def mulSmall (o a : Nat) : List Instr :=

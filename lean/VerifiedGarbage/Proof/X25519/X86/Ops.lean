@@ -297,6 +297,42 @@ theorem frame_wide {m m' : Mem} {x : BitVec 32} {o n : Nat} (hx : x.toNat + 4096
     · exact sub_sub hx (by simp only [T]; omega_using [ho', hob]) (by simp only [T]; omega_using [ho', hob, hn])
         (by simp only [T]; decide)⟩
 
+/-- `op_ok` for a product with the accumulator `accS` (`esi`). -/
+theorem mulOpS_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) {o a b : Nat}
+    (hv : opValid lo (.mul o a b) = true) :
+    WP isa (.block (mul o a b .esi)) s fun s' => KeepE s s' ∧ Frame [sub x lo (T + 64 - lo)] s.mem s'.mem ∧
+      ∀ q, isSlot lo q = true → F s'.mem x q = Fun.update (F s.mem x) o (opVal (.mul o a b) (F s.mem x)) q := by
+  have hfit := hc.fit4
+  simp only [opValid, Bool.and_eq_true, List.all_eq_true] at hv
+  obtain ⟨ho, hi⟩ := hv
+  simp only [opOut] at ho
+  obtain hob := slot_below ho
+  simp only [Below, T] at hob
+  -- An element outside the output's region (and `T`'s).
+  obtain other : ∀ {m m' : Mem}, Frame [sub x o 32, sub x T 64] m m' → ∀ q, isSlot lo q = true →
+      q ≠ o → F m' x q = F m x q := fun {m m'} hf q hq hne => by
+    obtain hqb := slot_below hq; simp only [Below, T] at hqb
+    obtain hs := slot_ne ho hq hne
+    simp only [F]
+    refine congrArg toFe (fe_frame fun k hk => wd_frame hf fun r hr => ?_)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact sub_disj (by omega_using [hfit, hqb, hk]) (by omega_using [hfit, hob]) (by omega_using [hs, hk])
+    · exact sub_disj (by omega_using [hfit, hqb, hk]) (by simp only [T]; omega_using [hfit])
+        (by simp only [T]; omega_using [hqb, hk])
+  obtain fin : ∀ s', KeepE s s' → Frame [sub x o 32, sub x T 64] s.mem s'.mem →
+      F s'.mem x o = opVal (.mul o a b) (F s.mem x) →
+      KeepE s s' ∧ Frame [sub x lo (T + 64 - lo)] s.mem s'.mem ∧
+        ∀ q, isSlot lo q = true → F s'.mem x q = Fun.update (F s.mem x) o (opVal (.mul o a b) (F s.mem x)) q :=
+    fun s' k f e => ⟨k, frame_wide hfit ho (Nat.le_refl _) f, fun q hq => by
+      by_cases hq' : q = o
+      · subst hq'; rw [Fun.update_self]; exact e
+      · rw [Fun.update_of_ne hq']; exact other f q hq hq'⟩
+  simp only [opIns, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+    forall_eq] at hi
+  exact WP.mono (mulS_ok hc (slot_below ho) (slot_below hi.1) (slot_below hi.2)) fun s' ⟨k, f, e⟩ =>
+    fin s' k f (toFe_mul e)
+
 theorem op_ok {x : BitVec 32} {s : State} (hc : Ctx W x s c) (op : Op) (hv : opValid lo op = true) :
     WP isa (.block op.code) s fun s' => Keep s s' ∧ Frame [sub x lo (T + 64 - lo)] s.mem s'.mem ∧
       ∀ q, isSlot lo q = true → F s'.mem x q = Fun.update (F s.mem x) (opOut op) (opVal op (F s.mem x)) q := by
