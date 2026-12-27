@@ -18,12 +18,12 @@ share a buffer: the Keccak state at 0 and the sponge functions' working
 space at 200, the saved registers at 840; the recomputed commitment hash
 `c̃′` at 1024 (`oCT`, at most 64 bytes); the seed of `RejNTTPoly` at 1152
 (`oSA`, 34 bytes); the working space of the primitives at 2048 (2048
-bytes); and polynomials of 1024 bytes from 4096 (`oP j`): the `3ℓ` entries of
-three rows of `Â` (`tP`), which each three rows sampled take in turn, and after
-them come `w1Encode(w′₁)` (at most 1024 bytes), the hint `h` (`k`
-polynomials), `-c`, `z` (`ℓ`), `c`, and `w′`; the working space of the
-matrix's samplers (`oRV`, 8 KiB) starts at `c`, which is not needed once `-c`
-is there.
+bytes); and polynomials of 1024 bytes from 4096 (`oP j`): `w1Encode(w′₁)` (at
+most 1024 bytes), the hint `h` (`k` polynomials), `-c`, `z` (`ℓ`), `w′`, and
+`c`, which is not needed once `-c` is there. What only a key without the
+matrix needs comes last: the `3ℓ` entries of three rows of `Â` (`gP`), which
+each three rows sampled take in turn, and the working space of the matrix's
+samplers (`oRV`, 8 KiB).
 
 1. `h ← HintBitUnpack` of the last `ω + k` bytes of `σ`
    (`vg_mldsa_hint_bit_unpack`); `x24` is its result, and it returns 0 at
@@ -38,8 +38,8 @@ is there.
    without a branch on the result (`sampled`), but for the matrix's
    three-at-a-time sampler, whose result is a function of `ρ` and which is
    masked only if it failed (`mask3`). Then, for each row `r` of them:
-   `t̂ = NTT(t₁[r] · 2ᵈ)`, written just before the row's entries (over the last
-   entry of the row before, which is no longer needed), so that
+   `t̂ = NTT(t₁[r] · 2ᵈ)`, written just before the row's entries (over `c`, or the
+   last entry of the row before, which are no longer needed), so that
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] + t̂ · NTT(-c))` is one sum of `ℓ + 1` products;
    `w′₁ = UseHint(h[r], w′)`, and its `SimpleBitPack` to `w1Encode(w′₁)`.
 5. `c̃′ = H(μ ‖ w1Encode(w′₁), λ/4)`, and `x24 ← 0` unless `c̃′ = c̃`, without
@@ -88,21 +88,21 @@ prologue (`KeyGen.pro`), which keeps `pk` in `x25`, `sig` in `x27` and
 `scratch` in `x26`. -/
 def muIn : List Instr := copy32 .x1 0 .x3 oMV ++ copy32 .x1 32 .x3 (oMV + 32)
 
-/-- The polynomial `j` after the entries of `Â`. -/
-abbrev vP (j : Nat) : Ptr := sc (oP (3 * p.ℓ + j))
-
 /-- `w1Encode(w′₁)` (at most 1024 bytes), first, so that its offset is below 2¹⁶, which the sponge takes. -/
-abbrev bP : Ptr := vP p 0
-abbrev hP (r : Nat) : Ptr := vP p (1 + r)
+abbrev bP (_ : Params) : Ptr := sc (oP 0)
+abbrev hP (_ : Params) (r : Nat) : Ptr := sc (oP (1 + r))
 /-- `-c`, just before `z`. -/
-abbrev nP : Ptr := vP p (1 + p.k)
-abbrev zP (i : Nat) : Ptr := vP p (2 + p.k + i)
-abbrev cP : Ptr := vP p (2 + p.k + p.ℓ)
-abbrev wP : Ptr := vP p (2 + p.k + p.ℓ + 1)
+abbrev nP : Ptr := sc (oP (1 + p.k))
+abbrev zP (i : Nat) : Ptr := sc (oP (2 + p.k + i))
+abbrev wP : Ptr := sc (oP (2 + p.k + p.ℓ))
+/-- `c`, just before the entries of `Â`. -/
+abbrev cP : Ptr := sc (oP (3 + p.k + p.ℓ))
+/-- Entry `g` of three rows of `Â`. -/
+abbrev gP (g : Nat) : Ptr := sc (oP (4 + p.k + p.ℓ + g))
 /-- `NTT(t₁[r] · 2ᵈ)`, the polynomial just before the entries of row `r`, where those of row `i` (of 3) go. -/
-abbrev tP (i : Nat) : Ptr := sc (3072 + 1024 * (p.ℓ * i))
-/-- The 8 KiB of working space of the matrix's samplers, after `z`: from `c`, which is not needed then. -/
-def oRV : Nat := oP (3 * p.ℓ + 2 + p.k + p.ℓ)
+abbrev tP (i : Nat) : Ptr := sc (oP (3 + p.k + p.ℓ) + 1024 * (p.ℓ * i))
+/-- The 8 KiB of working space of the matrix's samplers, after the entries of `Â`. -/
+def oRV : Nat := oP (4 + p.k + p.ℓ + 3 * p.ℓ)
 
 end
 

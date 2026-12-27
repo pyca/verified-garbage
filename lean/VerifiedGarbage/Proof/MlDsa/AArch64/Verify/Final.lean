@@ -213,7 +213,7 @@ abbrev w1Enc (p : Params) (σ : State) (h : List (Vector Bool Spec.MlDsa.n)) (A'
 
 /-- The input pieces of the hash. -/
 abbrev hIns (p : Params) : List Impl.MlKem.AArch64.Piece :=
-  [⟨.x26, oMV, 64⟩, ⟨.x26, oP (3 * p.ℓ + 0), p.k * w1Len p⟩]
+  [⟨.x26, oMV, 64⟩, ⟨.x26, oP 0, p.k * w1Len p⟩]
 
 theorem hash_chk {p : Params} (hF : VFacts p) : hashChk (vR p) (vW p) (hIns p) ⟨.x26, oCT, p.ctildeLen⟩ = true := by
   have := hF.k; have := hF.l; have := hF.kl; have := hF.scr; have := hF.ct.2; have := hF.w1

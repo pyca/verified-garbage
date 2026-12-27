@@ -251,7 +251,7 @@ on are there. -/
 structure SCChkE (p : Params) (b e r : Nat) (ws : List (Ptr×Nat)) : Prop where
   vc : vcChk p ws=true
   hint : keepB (vR p) (vW p) ws (hP p 0) (1024*p.k)=true
-  a : ∀r'<p.k,r≤r'→∀c<p.ℓ,p.ℓ*r'+c<e→keepB (vR p) (vW p) ws (aP (p.ℓ*(r'-b)+c)) 1024=true
+  a : ∀r'<p.k,r≤r'→∀c<p.ℓ,p.ℓ*r'+c<e→keepB (vR p) (vW p) ws (gP p (p.ℓ*(r'-b)+c)) 1024=true
   z : ∀i<p.ℓ,keepB (vR p) (vW p) ws (zP p i) 1024=true
   nc : keepB (vR p) (vW p) ws (nP p) 1024=true
   pre : keepB (vR p) (vW p) ws (bP p) (w1Len p*r)=true
@@ -276,7 +276,8 @@ theorem at_pos {l b r c e g : Nat} (hb : b≤r) (hg : e=l*b+g) (h : l*r+c<e) : l
 /-- A write to `scratch` after the entries before `e`, of which the last is at `g - 1`, and apart from the hint, `-c`,
 `z` and the rows of `w′₁`. -/
 theorem SCChkE.x26 {p : Params} (hF : VFacts p) {b e r g o n : Nat} (hr : r≤p.k) (hbr : b≤r) (hg : e=p.ℓ*b+g)
-    (h1 : SV+120≤o) (h2 : o+n≤oP 0 ∨ oP g≤o) (h3 : o+n≤oP (3*p.ℓ) ∨ oP (3*p.ℓ+(2+p.k+p.ℓ))≤o)
+    (h1 : SV+120≤o) (h2 : o+n≤oP (4+p.k+p.ℓ) ∨ oP (4+p.k+p.ℓ+g)≤o)
+    (h3 : o+n≤oP 0 ∨ oP (2+p.k+p.ℓ)≤o)
     (h5 : o+n≤scrLen p) (h6 : g≤3*p.ℓ) : SCChkE p b e r [((.x26,o),n)] := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hs := scr_eq p
@@ -595,20 +596,20 @@ theorem SC.advance {p : Params} (hF : VFacts p) {S : Nat} {o : Option Nat} {b g 
     (sd : ∀k<n,seed k=seedOf p σ (e+k)) {ws : List (Ptr×Nat)} (hP : PPostB S s t ws)
     (hc : SCChkE p b e r ws) (hy : t.syms=s.syms) {m : Mem} {x : BitVec 64} (hx : x.setWidth 32=0 ∨ x.setWidth 32=1)
     (h24 : t.gpr .x24=((s.gpr .x24).setWidth 32 &&& x.setWidth 32).setWidth 64)
-    (hco : ∀k<n,∀i<256,coeffAt t.mem (poly4 (pa s (aP g)) k) i=
-      if x.setWidth 32=1 then coeffAt m (poly4 (pa s (aP g)) k) i else 0)
-    (hred : x.setWidth 32=1→∀k<n,Reduced m (poly4 (pa s (aP g)) k))
+    (hco : ∀k<n,∀i<256,coeffAt t.mem (poly4 (pa s (gP p g)) k) i=
+      if x.setWidth 32=1 then coeffAt m (poly4 (pa s (gP p g)) k) i else 0)
+    (hred : x.setWidth 32=1→∀k<n,Reduced m (poly4 (pa s (gP p g)) k))
     (hout : (x.setWidth 32=1 ∧ ∀k<n,∃b : Bounds,rejNTTPoly b.rejNTT (seed k)=
-        some (polyAt m (poly4 (pa s (aP g)) k))) ∨
+        some (polyAt m (poly4 (pa s (gP p g)) k))) ∨
       (x.setWidth 32=0 ∧ ∃k<n,rejNTTPoly minBounds.rejNTT (seed k)=none)) :
     ∃A' q',SC p S ⟨b,e+n,none⟩ σ h A' c0 q' j true r t := by
   have L := hs.vc.lay hF hp
   have hl := hF.l
-  have e3 : ∀k,pa t (aP (g+k))=poly4 (pa s (aP g)) k := fun k=>by rw [pa_poly4,sc_pa hP]
-  obtain ⟨A',eA⟩ : ∃A' : Nat→Nat→Poly,A'=fun r c=>if p.ℓ*r+c<e then A r c else polyAt t.mem (pa t (aP (p.ℓ*(r-b)+c))) :=
+  have e3 : ∀k,pa t (gP p (g+k))=poly4 (pa s (gP p g)) k := fun k=>by rw [pa_poly4,Nat.add_assoc,sc_pa hP]
+  obtain ⟨A',eA⟩ : ∃A' : Nat→Nat→Poly,A'=fun r c=>if p.ℓ*r+c<e then A r c else polyAt t.mem (pa t (gP p (p.ℓ*(r-b)+c))) :=
     ⟨_,rfl⟩
   have old : ∀{r' c},p.ℓ*r'+c<e→A' r' c=A r' c := fun hx=>by rw [eA];exact ifp hx _ _
-  have new : ∀{r' c k},p.ℓ*r'+c=e+k→p.ℓ*(r'-b)+c=g+k→A' r' c=polyAt t.mem (poly4 (pa s (aP g)) k) := fun {r' c k} hk hk'=>by
+  have new : ∀{r' c k},p.ℓ*r'+c=e+k→p.ℓ*(r'-b)+c=g+k→A' r' c=polyAt t.mem (poly4 (pa s (gP p g)) k) := fun {r' c k} hk hk'=>by
     rw [eA];simp only [hk,hk',ifn (Nat.not_lt.mpr (Nat.le_add_right e k)),e3]
   have split : ∀{r' c},c<p.ℓ→¬p.ℓ*r'+c<e→p.ℓ*r'+c<e+n→∃k<n,p.ℓ*r'+c=e+k ∧ p.ℓ*(r'-b)+c=g+k := fun {r' c} hc' hlt hlt'=>by
     have h1 : p.ℓ*r<p.ℓ*(r'+1) := by rw [Nat.mul_succ];omega_using [hr,hc',hlt]
@@ -658,7 +659,7 @@ theorem SC.advance {p : Params} (hF : VFacts p) {S : Nat} {o : Option Nat} {b g 
 
 /-- What sampling `n` entries at `g` writes. -/
 theorem samp_ws {p : Params} (hF : VFacts p) {b e r g n : Nat} (hr : r≤p.k) (hbr : b≤r) (hg : e=p.ℓ*b+g)
-    (hn : g+n≤3*p.ℓ) (hn3 : n≤3) : SCChkE p b e r [(aP g,1024*n)] := by
+    (hn : g+n≤3*p.ℓ) (hn3 : n≤3) : SCChkE p b e r [(gP p g,1024*n)] := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hs := scr_eq p
   refine SCChkE.x26 hF hr hbr hg ?_ ?_ ?_ ?_ (by omega_using [hn]) <;> simp only [oP,SV]
   · omega_arith
@@ -675,7 +676,7 @@ theorem triple_vpiece (hn : g+3≤3*p.ℓ) (hke : e+3≤p.k*p.ℓ) :
     VPiece p S (SampI p S ⟨b,e,none⟩ r (LastRho p 3)) (SampI p S ⟨b,e+3,none⟩ r (LastRho p 3)) (triple P p g e) := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := scr_eq p
   have hg21 : g≤18 := by omega_using [hn,hl]
-  have hc : rej3Chk (vR p) (vW p) (sc oSA4) (aP g) (sc (oRV p))=true := by unfold rej3Chk;vlay
+  have hc : rej3Chk (vR p) (vW p) (sc oSA4) (gP p g) (sc (oRV p))=true := by unfold rej3Chk;vlay
   have he : e<56 := by omega_using [hke,hkl]
   have sd : ∀{σ s : State},SeedsAt p e 3 σ s→∀k<3,seed4 s.mem (pa s (sc oSA4)) k=seedOf p σ (e+k) := fun {σ s} h k hk=>by
     unfold seed4
@@ -695,15 +696,15 @@ theorem triple_vpiece (hn : g+3≤3*p.ℓ) (hke : e+3≤p.k*p.ℓ) :
     have hP20 : PPostB S s2 s20 [] := postB_of_keep h20.keep (by decide) (by rw [h20.mem];exact Frame.refl _ _)
     have L20 := L2.post hP20
     have hr20 : (s20.gpr .x0).setWidth 32=0 ∨ (s20.gpr .x0).setWidth 32=1 := by rw [h20.get .x0];exact hr01
-    refine WP.mono (mask3_ok L20 (a:=aP g) (by vlay) (by vlay) hr20) fun s3 ⟨hP3,k3,hco⟩ hy=>?_
+    refine WP.mono (mask3_ok L20 (a:=gP p g) (by vlay) (by vlay) hr20) fun s3 ⟨hP3,k3,hco⟩ hy=>?_
     have hP13 := PPostB.app hP2 (PPostB.app hP20 hP3 (sc_bases _ (by simp))) (sc_bases _ (by simp))
-    have e2 : pa s2 (aP g)=pa s (aP g) := sc_pa hP2 _
-    have e20 : pa s20 (aP g)=pa s2 (aP g) := sc_pa hP20 _
+    have e2 : pa s2 (gP p g)=pa s (gP p g) := sc_pa hP2 _
+    have e20 : pa s20 (gP p g)=pa s2 (gP p g) := sc_pa hP20 _
     rw [h20.get .x0,e20,e2,h20.mem] at hco
-    have hco3 : ∀k<3,∀i<256,coeffAt s3.mem (poly4 (pa s (aP g)) k) i=
-        if (s2.gpr .x0).setWidth 32=1 then coeffAt s2.mem (poly4 (pa s (aP g)) k) i else 0 :=
+    have hco3 : ∀k<3,∀i<256,coeffAt s3.mem (poly4 (pa s (gP p g)) k) i=
+        if (s2.gpr .x0).setWidth 32=1 then coeffAt s2.mem (poly4 (pa s (gP p g)) k) i else 0 :=
       fun k hk i hi=>by rw [coeffAt_poly4,coeffAt_poly4];exact hco _ (by omega_using [hk,hi])
-    have hW : SCChkE p b e r ([(aP g,3072),(sc (oRV p),8192)]++([]++[(aP g,3072)])) := by
+    have hW : SCChkE p b e r ([(gP p g,3072),(sc (oRV p),8192)]++([]++[(gP p g,3072)])) := by
       have h1 := samp_ws hF hr hs.base hg hn (Nat.le_refl 3)
       refine (SCChkE.append (ws₁:=[_]) h1 ?_).append h1
       refine SCChkE.x26 hF hr hs.base hg ?_ ?_ ?_ ?_ (by omega_using [hn]) <;> simp only [oP,SV,oRV]
@@ -723,7 +724,7 @@ theorem triple_vpiece (hn : g+3≤3*p.ℓ) (hke : e+3≤p.k*p.ℓ) :
       (fun x y h=>⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ hr=>⟨⟨by rw [hx.sp,hy.sp];exact h.1.x26.1,fun r hr=>by
         simp only [List.mem_singleton] at hr;subst hr
         rw [hx.bs .x26 (by decide),hy.bs .x26 (by decide)];exact h.1.x26.2 _ (List.mem_singleton_self _)⟩,hr⟩)
-      (mask3_tr (by omega_using [hg21]))
+      (mask3_tr (by omega_using [hg21,hk,hl]))
   · have three : ∀{σ s : State},SeedsAt p e 3 σ s→bytesAt s.mem (pa s (sc oSA4)) 102=
         seedOf p σ (e+0)++seedOf p σ (e+1)++seedOf p σ (e+2) := fun {σ s} h=>by
       have b : ∀k<3,bytesAt s.mem (pa s (sc oSA4)+BitVec.ofNat 64 (34*k)) 34=seedOf p σ (e+k) := fun k hk=>sd h k hk
@@ -741,7 +742,7 @@ theorem single_vpiece (hn : g+1≤3*p.ℓ) (hke : e+1≤p.k*p.ℓ) :
   have hg21 : g≤20 := by omega_using [hn,hl]
   have hq : e/p.ℓ<p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm];exact hke)
   have hm : e%p.ℓ<p.ℓ := Nat.mod_lt _ (by omega_using [hl])
-  have hc : rejNttChk (vR p) (vW p) (sc oSA) (aP g) (sc oSS)=true := by unfold rejNttChk;vlay
+  have hc : rejNttChk (vR p) (vW p) (sc oSA) (gP p g) (sc oSS)=true := by unfold rejNttChk;vlay
   unfold single sampled
   refine (VPiece.seq (J:=SampI p S ⟨b,e,none⟩ r fun σ s=>bytesAt s.mem (pa s (sc oSA)) 34=seedOf p σ e)
     ⟨fun σ s hp ⟨h,A,c,q,hs,h0,hrho,_⟩=>?_,vrel_of (Q:=VTwo p S) (taintRel [.x26] (fun _ _ h=>h.x26)
@@ -763,13 +764,13 @@ theorem single_vpiece (hn : g+1≤3*p.ℓ) (hke : e+1≤p.k*p.ℓ) :
     refine WP.of_syms (WP.seq (WP.mono (rejNttCall_ok (name:="vg_mldsa_rej_ntt_poly"++P.suffix) hP.s64 hP.rejNtt L hc)
       fun s2 ⟨hP2,h24,hred,hout⟩=>?_))
     have L2 := L.post hP2
-    refine WP.mono (tail_ok L2 (a:=aP g) (by vlay) (by vlay) (Proof.MlDsa.KeyGen.outcome_01 hout)) fun s3 ⟨hP3,e24,hco⟩ hy=>?_
+    refine WP.mono (tail_ok L2 (a:=gP p g) (by vlay) (by vlay) (Proof.MlDsa.KeyGen.outcome_01 hout)) fun s3 ⟨hP3,e24,hco⟩ hy=>?_
     have hP13 := PPostB.app hP2 hP3 (sc_bases _ (by simp))
-    have e0 : ∀k<1,poly4 (pa s (aP g)) k=pa s (aP g) := fun k hk=>by
+    have e0 : ∀k<1,poly4 (pa s (gP p g)) k=pa s (gP p g) := fun k hk=>by
       rw [Nat.lt_one_iff.mp hk,poly4,Nat.mul_zero,VG.Proof.MlKem.AArch64.ptr_zero]
     rw [sc_pa hP2] at hco
     rw [h24] at e24
-    have hW : SCChkE p b e r ([(aP g,1024),(sc oSS,2048)]++[(aP g,1024)]) := by
+    have hW : SCChkE p b e r ([(gP p g,1024),(sc oSS,2048)]++[(gP p g,1024)]) := by
       have h1 := samp_ws hF hr hs.base hg hn (by decide : 1≤3)
       refine (SCChkE.append (ws₁:=[_]) h1 ?_).append h1
       refine SCChkE.x26 hF hr hs.base hg ?_ ?_ ?_ ?_ (by omega_using [hn]) <;> simp only [oP,SV,oSS]
@@ -790,7 +791,7 @@ theorem single_vpiece (hn : g+1≤3*p.ℓ) (hke : e+1≤p.k*p.ℓ) :
       (fun x y h=>⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ _=>⟨by rw [hx.sp,hy.sp];exact h.1.x26.1,fun r hr=>by
         simp only [List.mem_singleton] at hr;subst hr
         rw [hx.bs .x26 (by decide),hy.bs .x26 (by decide)];exact h.1.x26.2 _ (List.mem_singleton_self _)⟩)
-      (taintRel [.x26] (fun _ _ h=>h) (vtail_taint g (by omega_using [hg21])))
+      (taintRel [.x26] (fun _ _ h=>h) (vtail_taint _ (by omega_using [hg21,hk,hl])))
   · obtain ⟨_,_,_,_,_,_,d₁⟩ := h₁
     obtain ⟨_,_,_,_,_,_,d₂⟩ := h₂
     rw [d₁,d₂,seedOf,seedOf,(vPub_eq pub).2.1]
@@ -893,8 +894,8 @@ abbrev SCH (p : Params) (S : Nat) (σ s : State) : Prop :=
 
 theorem rows_bytes {S : Nat} {p : Params} {u : VCur} {σ : State} {h : List (Vector Bool Spec.MlDsa.n)} {A' : Nat→Nat→Poly}
     {c0 : Poly} {q : Bool} {s : State} (hs : SC p S u σ h A' c0 q p.ℓ true p.k s) :
-    pbytes s ⟨.x26,oP (3*p.ℓ+0),p.k*w1Len p⟩=w1Enc p σ h A' c0 := by
-  show bytesAt s.mem (s.gpr .x26+BitVec.ofNat 64 (oP (3*p.ℓ+0))) (p.k*w1Len p)=_
+    pbytes s ⟨.x26,oP 0,p.k*w1Len p⟩=w1Enc p σ h A' c0 := by
+  show bytesAt s.mem (s.gpr .x26+BitVec.ofNat 64 (oP 0)) (p.k*w1Len p)=_
   rw [show p.k*w1Len p=w1Len p*p.k from Nat.mul_comm _ _,Proof.MlDsa.KeyGen.bytesAt_pieces]
   exact flatMap_congr' fun r hr=>hs.rows r (List.mem_range.mp hr)
 
@@ -917,9 +918,9 @@ theorem hashRest_vpiece {S : Nat} (hstk : 64≤S) (hS : S<2^64) {p : Params} (hF
     refine congrArg (Spec.MlDsa.H · p.ctildeLen) (congrArg (vMu σ ++ ·) ?_)
     simp only [List.map_cons,List.map_nil,List.flatten_cons,List.flatten_nil,List.append_nil,pbytes]
     rw [hm,Nat.add_sub_cancel_left,Proof.MlKem.bytesAt_add]
-    refine congrArg (bytesAt s.mem (s.gpr .x26+BitVec.ofNat 64 (oP (3*p.ℓ+0))) 752 ++ ·) ?_
+    refine congrArg (bytesAt s.mem (s.gpr .x26+BitVec.ofNat 64 (oP 0)) 752 ++ ·) ?_
     rw [show s.gpr .x26+BitVec.ofNat 64 ((bP p).2+752)=
-      s.gpr .x26+BitVec.ofNat 64 (oP (3*p.ℓ+0))+BitVec.ofNat 64 752 from (sc_add s _ _).symm]
+      s.gpr .x26+BitVec.ofNat 64 (oP 0)+BitVec.ofNat 64 752 from (sc_add s _ _).symm]
   · obtain rfl := beside_eq hF hb
     obtain ⟨hint,hh⟩ := keccak.mldsaVerifyRestTaint
     exact VectorTaint.relRegs bases (fun x y h=>h.bases) hh
@@ -1023,7 +1024,8 @@ include hF hp hs
 /-- A write to `NTT(-c)` before it is needed. -/
 theorem SC.keepN {t : State} (hP : PPostB S s t [(nP p,1024)]) (hy : t.syms=s.syms)
     (h24 : t.gpr .x24=s.gpr .x24) : SC p S u σ h A' c0 q p.ℓ false 0 t :=
-  hs.keep₀ hF hp (i:=0) (Nat.le_zero.mp hs.base).symm hP (SCChk₀.n hF) (fun h=>absurd h Bool.false_ne_true) hy
+  hs.keep₀ hF hp (i:=0) (Nat.le_zero.mp hs.base).symm hP (SCChk₀.n hF)
+    (fun _=>by vlayd) (fun h=>absurd h Bool.false_ne_true) hy
     (fun w hm=>by
       have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
       obtain rfl:=List.mem_singleton.mp hm;vlayd) h24
@@ -1300,7 +1302,7 @@ theorem negC_tr {p : Params} (hF : VFacts p) {S : Nat} (hS : S<2^64) :
     (RelCT.seq (R:=RootPair p S (NegI p S u fun c=>sub zero c)) ?_ ?_)
   · refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs⟩=>
       WP.mono (zeroN_ok hF hp hs) fun _ ht=>⟨h,A,c,q,ht⟩) ?_
-    refine taintRel [.x26] (fun x y hh=>?_) (zeroN_taint (3*p.ℓ+(1+p.k)) (by omega_using [hk,hl,hkl]))
+    refine taintRel [.x26] (fun x y hh=>?_) (zeroN_taint (1+p.k) (by omega_using [hk,hl,hkl]))
     obtain ⟨⟨σ,τ,hσ,hτ,pub,⟨h,A,c,q,hx⟩,⟨h',A',c',q',hy⟩⟩,_⟩ := hh
     exact (vc_two hF hσ hτ pub hx.vc hy.vc).x26
   · refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs,hz⟩=>
@@ -1977,7 +1979,7 @@ theorem lastTwo_dle {P : Prims} (hP : PrimsOk P 80) (p : Params) :
   · exact .call _ .idx
   · exact .seq (.block _ (VG.Proof.MlDsa.AArch64.glue_noDit _)) (.call _ hr)
   · unfold maskPub
-    generalize aP _ = a
+    generalize gP _ _ = a
     dle_tac
 
 theorem triple_dle {P : Prims} (hP : PrimsOk P 80) (p : Params) (x e : Nat) :

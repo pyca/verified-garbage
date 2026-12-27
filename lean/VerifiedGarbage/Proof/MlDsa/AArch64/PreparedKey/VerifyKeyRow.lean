@@ -107,7 +107,7 @@ structure SC (p : Params) (S : Nat) (u : VCur) (σ : State) (h : List (Vector Bo
   gd : Gd p u.e σ A' c0 q
   base : u.b≤r
   room : u.e≤p.ℓ*(u.b+3)
-  a : σ.gpr .x22=0→∀r'<p.k,r≤r'→∀c<p.ℓ,p.ℓ*r'+c<u.e→PolyIs s.mem (pa s (aP (p.ℓ*(r'-u.b)+c))) (A' r' c)
+  a : σ.gpr .x22=0→∀r'<p.k,r≤r'→∀c<p.ℓ,p.ℓ*r'+c<u.e→PolyIs s.mem (pa s (gP p (p.ℓ*(r'-u.b)+c))) (A' r' c)
   key : σ.gpr .x22≠0→∀r'<p.k,∀c<p.ℓ,A' r' c=Sign.aF maxBounds.rejNTT (vRho (vPk p σ)) r' c
   z : ∀i<p.ℓ,Stored (decide (i<j)) s.mem (pa s (zP p i))
     (if i<j then zHat p (vSig p σ) i else toRq (zOf p σ i))
@@ -152,6 +152,7 @@ theorem SC.keep₀ {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ : State
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {i j r : Nat} {cn : Bool}
     {s t : State} (hs : SC p S u σ h A' c0 q j cn r s) {ws : List (Ptr×Nat)}
     (hi : r=u.b+i) (hP : PPostB S s t ws) (hc : SCChk₀ p i r ws)
+    (hcp : cn=false→keepB (vR p) (vW p) ws (cP p) 1024=true)
     (hn : cn=true→keepB (vR p) (vW p) ws (nP p) 1024=true) (hy : t.syms=s.syms)
     (hw : ∀w∈ws,inB (vW p) w.1 w.2=true) (h24 : t.gpr .x24=s.gpr .x24)
     (hz : u.blocks=none∨keepB (vR p) (vW p) ws (VG.Impl.MlDsa.AArch64.Call.sc 0) 200=true) :
@@ -161,20 +162,20 @@ theorem SC.keep₀ {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ : State
     L.keepHint hP hc.hint hs.hint,hs.nok,hs.gd,hs.base,hs.room,
     fun h0 r' hr' hl c hcc he=>L.keepPoly hP (hc.a (r'-u.b) (pos3 hs.room he) (by omega_using [hl,hi]) c hcc)
       (hs.a h0 r' hr' hl c hcc he),hs.key,
-    fun i hi=>stored_keep L hP (hc.z i hi) (hs.z i hi),fun h=>L.keepPoly hP hc.c (hs.c h),
+    fun i hi=>stored_keep L hP (hc.z i hi) (hs.z i hi),fun h=>L.keepPoly hP (hcp h) (hs.c h),
     fun h=>Sign.keepLazyPoly L hP (hn h) (hs.nc h),
     fun r' hr'=>by rw [L.keepBytes hP (hc.rows r' hr')];exact hs.rows r' hr',
     by rw [h24];exact hs.x24,fun d hd=>hashed_keep L hP hc.pre
       (hz.resolve_left fun h=>by rw [h] at hd;cases hd) (hs.hash d hd)⟩
 
 theorem SC.keep {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ : State} (hp : vPre p S σ)
-    {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {i j r : Nat} {cn : Bool}
-    {s t : State} (hs : SC p S u σ h A' c0 q j cn r s) {ws : List (Ptr×Nat)}
+    {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {i j r : Nat}
+    {s t : State} (hs : SC p S u σ h A' c0 q j true r s) {ws : List (Ptr×Nat)}
     (hi : r=u.b+i) (hP : PPostB S s t ws) (hc : SCChk p i r ws) (hy : t.syms=s.syms)
     (hw : ∀w∈ws,inB (vW p) w.1 w.2=true) (h24 : t.gpr .x24=s.gpr .x24)
     (hz : u.blocks=none∨keepB (vR p) (vW p) ws (VG.Impl.MlDsa.AArch64.Call.sc 0) 200=true) :
-    SC p S u σ h A' c0 q j cn r t :=
-  hs.keep₀ hF hp hi hP hc.toSCChk₀ (fun _=>hc.nc) hy hw h24 hz
+    SC p S u σ h A' c0 q j true r t :=
+  hs.keep₀ hF hp hi hP hc.toSCChk₀ (fun h=>nomatch h) (fun _=>hc.nc) hy hw h24 hz
 
 end VG.Proof.MlDsa.AArch64.Verify.Optimized
 
@@ -448,8 +449,8 @@ private theorem poly_addr (s : State) (b j : Nat) :
   simp only [pa,oP,Nat.mul_add,BitVec.ofNat_add,BitVec.add_assoc]
 
 private theorem poly_addr' (s : State) (r : Nat) {p : Params} (j : Nat) :
-    pa s (tP p r)+BitVec.ofNat 64 (1024*(j+1))=pa s (aP (p.ℓ*r+j)) := by
-  have he : 4096+1024*(p.ℓ*r+j)=3072+1024*(p.ℓ*r)+1024*(j+1) := by omega_using []
+    pa s (tP p r)+BitVec.ofNat 64 (1024*(j+1))=pa s (gP p (p.ℓ*r+j)) := by
+  have he : 4096+1024*(4+p.k+p.ℓ+(p.ℓ*r+j))=4096+1024*(3+p.k+p.ℓ)+1024*(p.ℓ*r)+1024*(j+1) := by omega_using []
   simp only [pa,oP,he,BitVec.ofNat_add,BitVec.add_assoc]
 
 /-- At `a`, what the row's product takes: `t̂`, then the row's entries of `Â`. -/
@@ -496,8 +497,8 @@ theorem dot_terms {p : Params} {S : Nat} {u : VCur} {σ s : State}
     have hj : j<p.ℓ := by omega_using [hj]
     have hv:=hs.z j hj
     simp only [Stored,decide_eq_true_eq.mpr hj,↓reduceIte,ite_eq_left hj] at hv
-    have he : 3*p.ℓ+(2+p.k+j)=(3*p.ℓ+(1+p.k))+(j+1) := by omega_using []
-    change LazyPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (3*p.ℓ+(2+p.k+j))))) _ at hv
+    have he : 2+p.k+j=(1+p.k)+(j+1) := by omega_using []
+    change LazyPolyIs s.mem (pa s (VG.Impl.MlDsa.AArch64.Call.sc (oP (2+p.k+j)))) _ at hv
     rwa [he,poly_addr] at hv
 
 theorem dot_count {p : Params} (hF : VFacts p) : p.ℓ+1=4∨p.ℓ+1=5∨p.ℓ+1=6∨p.ℓ+1=7∨p.ℓ+1=8 := by
