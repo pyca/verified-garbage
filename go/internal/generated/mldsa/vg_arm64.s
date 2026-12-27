@@ -35792,7 +35792,7 @@ L20:
 L21:
 	RET
 
-// func vgMLDSA44KeygenX2Sha3(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
+// func vgMLDSA44KeygenX2Sha3(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA44KeygenX2Sha3(SB), $0-36
 	MOVD seed+0(FP), R0
@@ -35806,7 +35806,7 @@ TEXT ·vgMLDSA44KeygenX2Sha3(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA65KeygenX2Sha3(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
+// func vgMLDSA65KeygenX2Sha3(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA65KeygenX2Sha3(SB), $0-36
 	MOVD seed+0(FP), R0
@@ -35820,7 +35820,7 @@ TEXT ·vgMLDSA65KeygenX2Sha3(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA87KeygenX2Sha3(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
+// func vgMLDSA87KeygenX2Sha3(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
 // Requires: SHA3
 TEXT ·vgMLDSA87KeygenX2Sha3(SB), $0-36
 	MOVD seed+0(FP), R0
@@ -35834,7 +35834,7 @@ TEXT ·vgMLDSA87KeygenX2Sha3(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
+// func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
 TEXT ·vgMLDSA44Keygen(SB), $0-36
 	MOVD seed+0(FP), R0
 	MOVD pk+8(FP), R1
@@ -35847,7 +35847,7 @@ TEXT ·vgMLDSA44Keygen(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
+// func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
 TEXT ·vgMLDSA65Keygen(SB), $0-36
 	MOVD seed+0(FP), R0
 	MOVD pk+8(FP), R1
@@ -35860,7 +35860,7 @@ TEXT ·vgMLDSA65Keygen(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
+// func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
 TEXT ·vgMLDSA87Keygen(SB), $0-36
 	MOVD seed+0(FP), R0
 	MOVD pk+8(FP), R1

@@ -38,7 +38,7 @@ func init() {
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 1312 bytes.
 //   - sk must be valid for reads and writes of 2560 bytes.
-//   - scratch must be valid for reads and writes of 43008 bytes.
+//   - scratch must be valid for reads and writes of 35840 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -51,7 +51,7 @@ func init() {
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA44KeygenX2Sha3(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
+func vgMLDSA44KeygenX2Sha3(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
 
 // vgMLDSA65KeygenX2Sha3 implements ML-DSA-65 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -76,7 +76,7 @@ func vgMLDSA44KeygenX2Sha3(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scrat
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 1952 bytes.
 //   - sk must be valid for reads and writes of 4032 bytes.
-//   - scratch must be valid for reads and writes of 60416 bytes.
+//   - scratch must be valid for reads and writes of 38912 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -89,7 +89,7 @@ func vgMLDSA44KeygenX2Sha3(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scrat
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA65KeygenX2Sha3(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
+func vgMLDSA65KeygenX2Sha3(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
 
 // vgMLDSA87KeygenX2Sha3 implements ML-DSA-87 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -114,7 +114,7 @@ func vgMLDSA65KeygenX2Sha3(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scrat
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 2592 bytes.
 //   - sk must be valid for reads and writes of 4896 bytes.
-//   - scratch must be valid for reads and writes of 91136 bytes.
+//   - scratch must be valid for reads and writes of 43008 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -127,7 +127,7 @@ func vgMLDSA65KeygenX2Sha3(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scrat
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA87KeygenX2Sha3(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
+func vgMLDSA87KeygenX2Sha3(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
 
 // vgMLDSA44Keygen implements ML-DSA-44 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -152,7 +152,7 @@ func vgMLDSA87KeygenX2Sha3(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scrat
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 1312 bytes.
 //   - sk must be valid for reads and writes of 2560 bytes.
-//   - scratch must be valid for reads and writes of 43008 bytes.
+//   - scratch must be valid for reads and writes of 35840 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -164,7 +164,7 @@ func vgMLDSA87KeygenX2Sha3(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scrat
 //     object does).
 //
 //go:noescape
-func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
+func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
 
 // vgMLDSA65Keygen implements ML-DSA-65 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -189,7 +189,7 @@ func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 1952 bytes.
 //   - sk must be valid for reads and writes of 4032 bytes.
-//   - scratch must be valid for reads and writes of 60416 bytes.
+//   - scratch must be valid for reads and writes of 38912 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -201,7 +201,7 @@ func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5
 //     object does).
 //
 //go:noescape
-func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
+func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
 
 // vgMLDSA87Keygen implements ML-DSA-87 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -226,7 +226,7 @@ func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 2592 bytes.
 //   - sk must be valid for reads and writes of 4896 bytes.
-//   - scratch must be valid for reads and writes of 91136 bytes.
+//   - scratch must be valid for reads and writes of 43008 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -238,7 +238,7 @@ func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7
 //     object does).
 //
 //go:noescape
-func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
+func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
 
 // vgMLDSA44PkTr implements ML-DSA-44 public-key hash: writes tr = H(pk, 64)
 // (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64 bytes,
@@ -2502,7 +2502,7 @@ func vgMLDSA87VerifyMessagePreparedMatrix(pk *[8520]uint64, msg []byte, ctx []by
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 1312 bytes.
 //   - sk must be valid for reads and writes of 2560 bytes.
-//   - scratch must be valid for reads and writes of 43008 bytes.
+//   - scratch must be valid for reads and writes of 35840 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -2512,7 +2512,7 @@ func vgMLDSA87VerifyMessagePreparedMatrix(pk *[8520]uint64, msg []byte, ctx []by
 //   - None of seed, pk, sk and scratch may overlap the 256 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) uint32 {
+func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA44KeygenX2Sha3(seed, pk, sk, scratch)
 	}
@@ -3001,7 +3001,7 @@ func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[2728]uint64, msg []byte, ctx []
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 1952 bytes.
 //   - sk must be valid for reads and writes of 4032 bytes.
-//   - scratch must be valid for reads and writes of 60416 bytes.
+//   - scratch must be valid for reads and writes of 38912 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3011,7 +3011,7 @@ func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[2728]uint64, msg []byte, ctx []
 //   - None of seed, pk, sk and scratch may overlap the 256 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) uint32 {
+func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA65KeygenX2Sha3(seed, pk, sk, scratch)
 	}
@@ -3500,7 +3500,7 @@ func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[4856]uint64, msg []byte, ctx []
 //   - seed must be valid for reads of 32 bytes.
 //   - pk must be valid for reads and writes of 2592 bytes.
 //   - sk must be valid for reads and writes of 4896 bytes.
-//   - scratch must be valid for reads and writes of 91136 bytes.
+//   - scratch must be valid for reads and writes of 43008 bytes.
 //   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
 //     seed so generated before.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3510,7 +3510,7 @@ func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[4856]uint64, msg []byte, ctx []
 //   - None of seed, pk, sk and scratch may overlap the 256 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) uint32 {
+func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA87KeygenX2Sha3(seed, pk, sk, scratch)
 	}

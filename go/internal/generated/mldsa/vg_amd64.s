@@ -46928,7 +46928,7 @@ L20:
 L21:
 	RET
 
-// func vgMLDSA44KeygenVBMI2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
+// func vgMLDSA44KeygenVBMI2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
 TEXT ·vgMLDSA44KeygenVBMI2(SB), $0-36
 	MOVQ seed+0(FP), DI
@@ -46939,7 +46939,7 @@ TEXT ·vgMLDSA44KeygenVBMI2(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA65KeygenVBMI2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
+// func vgMLDSA65KeygenVBMI2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
 TEXT ·vgMLDSA65KeygenVBMI2(SB), $0-36
 	MOVQ seed+0(FP), DI
@@ -46950,7 +46950,7 @@ TEXT ·vgMLDSA65KeygenVBMI2(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA87KeygenVBMI2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
+// func vgMLDSA87KeygenVBMI2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
 TEXT ·vgMLDSA87KeygenVBMI2(SB), $0-36
 	MOVQ seed+0(FP), DI
@@ -46961,7 +46961,7 @@ TEXT ·vgMLDSA87KeygenVBMI2(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA44KeygenAVX512(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
+// func vgMLDSA44KeygenAVX512(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44KeygenAVX512(SB), $0-36
 	MOVQ seed+0(FP), DI
@@ -46972,7 +46972,7 @@ TEXT ·vgMLDSA44KeygenAVX512(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA65KeygenAVX512(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
+// func vgMLDSA65KeygenAVX512(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65KeygenAVX512(SB), $0-36
 	MOVQ seed+0(FP), DI
@@ -46983,7 +46983,7 @@ TEXT ·vgMLDSA65KeygenAVX512(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA87KeygenAVX512(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
+// func vgMLDSA87KeygenAVX512(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87KeygenAVX512(SB), $0-36
 	MOVQ seed+0(FP), DI
@@ -46994,7 +46994,7 @@ TEXT ·vgMLDSA87KeygenAVX512(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA44KeygenAVX2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
+// func vgMLDSA44KeygenAVX2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA44KeygenAVX2(SB), $0-36
 	MOVQ seed+0(FP), DI
@@ -47005,7 +47005,7 @@ TEXT ·vgMLDSA44KeygenAVX2(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA65KeygenAVX2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
+// func vgMLDSA65KeygenAVX2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA65KeygenAVX2(SB), $0-36
 	MOVQ seed+0(FP), DI
@@ -47016,7 +47016,7 @@ TEXT ·vgMLDSA65KeygenAVX2(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA87KeygenAVX2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
+// func vgMLDSA87KeygenAVX2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA87KeygenAVX2(SB), $0-36
 	MOVQ seed+0(FP), DI
@@ -47027,7 +47027,7 @@ TEXT ·vgMLDSA87KeygenAVX2(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32)
+// func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
 TEXT ·vgMLDSA44Keygen(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
@@ -47037,7 +47037,7 @@ TEXT ·vgMLDSA44Keygen(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32)
+// func vgMLDSA65Keygen(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
 TEXT ·vgMLDSA65Keygen(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
@@ -47047,7 +47047,7 @@ TEXT ·vgMLDSA65Keygen(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32)
+// func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
 TEXT ·vgMLDSA87Keygen(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI

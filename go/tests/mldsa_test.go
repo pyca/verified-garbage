@@ -48,7 +48,7 @@ func mldsa44() dsa {
 	return dsa{
 		name: "ML-DSA-44", n: "44", pk: 1312, sk: 2560, sig: 2420, ppk: 2728, psk: 2888,
 		keygen: func(seed, pk, sk []byte) uint32 {
-			var s [5376]uint64
+			var s [4480]uint64
 			return mldsa.MLDSA44KeygenAuto((*[32]byte)(seed), (*[1312]byte)(pk), (*[2560]byte)(sk), &s)
 		},
 		pkTr: func(pk, tr []byte) {
@@ -102,7 +102,7 @@ func mldsa65() dsa {
 	return dsa{
 		name: "ML-DSA-65", n: "65", pk: 1952, sk: 4032, sig: 3309, ppk: 4856, psk: 5120,
 		keygen: func(seed, pk, sk []byte) uint32 {
-			var s [7552]uint64
+			var s [4864]uint64
 			return mldsa.MLDSA65KeygenAuto((*[32]byte)(seed), (*[1952]byte)(pk), (*[4032]byte)(sk), &s)
 		},
 		pkTr: func(pk, tr []byte) {
@@ -156,7 +156,7 @@ func mldsa87() dsa {
 	return dsa{
 		name: "ML-DSA-87", n: "87", pk: 2592, sk: 4896, sig: 4627, ppk: 8520, psk: 8808,
 		keygen: func(seed, pk, sk []byte) uint32 {
-			var s [11392]uint64
+			var s [5376]uint64
 			return mldsa.MLDSA87KeygenAuto((*[32]byte)(seed), (*[2592]byte)(pk), (*[4896]byte)(sk), &s)
 		},
 		pkTr: func(pk, tr []byte) {

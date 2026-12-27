@@ -163,7 +163,7 @@ theorem KRChk.rbxS {p : Params} (hF : PFacts p) (he : c.e ≤ p.ℓ * c.r + 11) 
     KRChk p c np nj nr [((.rbx, o), n)] := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hi : inB (kgB p) (.rbx, o) n = true := by rw [inB_rbx]; exact decide_eq_true h3
-  have hs : scrLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) := by
+  have hs : scrLen p = 1024 * (p.k + p.ℓ + 27) := by
     simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using []
   have hsk := hF.sk
   have hpk := hF.pk
@@ -218,7 +218,7 @@ theorem KRChk.r12 {p : Params} (hF : PFacts p) (he : c.e ≤ p.ℓ * c.r + 11) {
     (h1 : 32 + 320 * nr ≤ o) (h2 : o + n ≤ p.pkLen) : KRChk p c np nj nr [((.r12, o), n)] := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hi : inB (kgB p) (.r12, o) n = true := by rw [inB_r12]; exact decide_eq_true h2
-  have hs : scrLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) := by
+  have hs : scrLen p = 1024 * (p.k + p.ℓ + 27) := by
     simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using []
   have hsk := hF.sk
   have hpk := hF.pk
@@ -257,7 +257,7 @@ theorem KRChk.r13 {p : Params} (hF : PFacts p) (he : c.e ≤ p.ℓ * c.r + 11) {
     (h2 : o + n ≤ p.skLen) : KRChk p c np nj nr [((.r13, o), n)] := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hi : inB (kgB p) (.r13, o) n = true := by rw [inB_r13]; exact decide_eq_true h2
-  have hs : scrLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) := by
+  have hs : scrLen p = 1024 * (p.k + p.ℓ + 27) := by
     simp only [scrLen, Spec.MlDsa.keyGenScratchWords]; omega_using []
   have hsk := hF.sk
   have hpk := hF.pk

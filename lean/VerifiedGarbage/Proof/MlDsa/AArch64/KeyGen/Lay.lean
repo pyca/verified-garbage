@@ -52,10 +52,10 @@ theorem pfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
 /-- The size of `scratch`, in bytes. -/
 abbrev kgLen (p : Params) : Nat := keyGenScratchWords p * 8
 
-theorem kg_eq (p : Params) : kgLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) := by
+theorem kg_eq (p : Params) : kgLen p = 1024 * (p.k + p.ℓ + 27) := by
   simp only [kgLen, keyGenScratchWords]; omega_using []
 
-theorem PFacts.scr {p : Params} (_ : PFacts p) : kgLen p = 1024 * (p.k * p.ℓ + p.k + p.ℓ + 18) :=
+theorem PFacts.scr {p : Params} (_ : PFacts p) : kgLen p = 1024 * (p.k + p.ℓ + 27) :=
   kg_eq p
 
 theorem PFacts.small {p : Params} (hF : PFacts p) : kgLen p < 2 ^ 32 ∧ p.pkLen < 2 ^ 32 ∧ p.skLen < 2 ^ 32 := by

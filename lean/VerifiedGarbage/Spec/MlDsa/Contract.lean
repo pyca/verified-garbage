@@ -152,8 +152,9 @@ def keyGenLeak (p : Params) (ξ : List Byte) : List Nat :=
   leakBytes ρ ++ (List.range (p.ℓ + p.k)).flatMap fun r => rejBoundedLeak p.η (ρ' ++ integerToBytes r 2)
 
 /-- The size of key generation's working space, in `u64`s: 1 KiB (`128` of
-them) for each of `kℓ + k + ℓ + 18` polynomials. -/
-def keyGenScratchWords (p : Params) : Nat := 128 * (p.k * p.ℓ + p.k + p.ℓ + 18)
+them) for each of `k + ℓ + 27` polynomials, which need not hold all of `Â` at
+once. -/
+def keyGenScratchWords (p : Params) : Nat := 128 * (p.k + p.ℓ + 27)
 
 /-- `vg_mldsa*_keygen(seed: *const [u8; 32], pk: *mut [u8; pkLen], sk: *mut [u8; skLen], scratch: *mut [u64; keyGenScratchWords]) -> u32`.
 `seed` holds `ξ`; `scratch` is working space. -/
