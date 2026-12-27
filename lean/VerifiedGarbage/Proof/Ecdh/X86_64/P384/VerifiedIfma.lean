@@ -167,10 +167,11 @@ theorem vLay (hI : Weierstrass.X86_64.InvSounds) :
 /-- The inversion of the table, for the odd windows' configuration. -/
 theorem invSpecJO {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none)
     {base : Addr}
-    (hb : ∀ w ∈ invJACallW c, (jwQO c).bits + 5 * (jwQO c).J ≤ w.1 ∨ w.1 + w.2 ≤ (jwQO c).bits) :
+    (hb : ∀ w ∈ invJACallW c, (jwQO c).bits + 5 * (jwQO c).J ≤ w.1 ∨ w.1 + w.2 ≤ (jwQO c).bits)
+    (hna : c.invAvx2 = false := by rfl) :
     Weierstrass.X86_64.InvSpecJ (jwQO c) c.C base size (Impl.Ecdh.X86_64.Cfg.invJACall c) (invJACallW c) where
-  ok := (invSpecJACall hc h6 hi).ok
-  w := (invSpecJACall hc h6 hi (base := base)).w
+  ok := (invSpecJACall hc h6 hi hna).ok
+  w := (invSpecJACall hc h6 hi hna (base := base)).w
   bits := hb
 
 theorem p_ltO {c : Cfg} (hc : CfgOk c) : c.C.p < 2 ^ (64 * (jwQO c).M.n) := hc.p_lt

@@ -157,6 +157,7 @@ theorem stepKD_erase (h : τ.bases = []) (i : Instr) : stepKD τ i.erase = stepK
   | adox d s => simp only [Instr.erase, stepKD, stepKDFn, adxStepK, srcOkK_erase, srcPub_erase]
   | cmov c d s => simp only [Instr.erase, stepKD, stepKDFn, cmovStepK, srcOkK_erase, srcPub_erase,
       loadPubK_erase h]
+  | cmpMemImm m v => simp only [Instr.erase, stepKD, stepKDFn, slotPubK, addrOfK_nil h, memPub_erase]
   | _ => rfl
 
 theorem some_cond {b : Bool} {x τ' : T} (hs : (bif b then some x else none) = some τ') :

@@ -164,7 +164,7 @@ private theorem callLay (h6 : c.n = 6) :
 /-- Where the call keeps the window's bits, and the inversion's working area,
 for six words: the third table of bits and the divsteps' area, or with the IFMA
 inversion the first table and its larger area. -/
-private theorem saveLay (h6 : c.n = 6) :
+private theorem saveLay (h6 : c.n = 6) (hna : c.invAvx2 = false) :
     2224 ≤ Impl.Ecdh.X86_64.Cfg.invJASave c ∧
     Impl.Ecdh.X86_64.Cfg.invJASave c + 328 ≤ (pwA c).1 ∧
     2792 ≤ (pwA c).1 ∧ (pwA c).1 ≤ 3400 ∧ (pwA c).1 + (pwA c).2 = 3848 := by
@@ -176,16 +176,18 @@ private theorem saveLay (h6 : c.n = 6) :
     decide
   · have h : ¬(c.invIfma = true ∧ c.n = 6) := fun e => hif e.1
     have h' : ¬(c.invIfma = true ∧ (c.n = 6 ∨ c.n = 9)) := fun e => hif e.1
-    rw [ite_eq_right_of_eq_false _ _ (eq_false h), ite_eq_right_of_eq_false _ _ (eq_false h'), bitsAt_eq, bitsAt_eq, h6]
+    have h'' : ¬(c.invAvx2 = true ∧ c.n = 6) := fun e => by rw [hna] at e; exact absurd e.1 (by decide)
+    rw [ite_eq_right_of_eq_false _ _ (eq_false h), ite_eq_right_of_eq_false _ _ (eq_false h'),
+      ite_eq_right_of_eq_false _ _ (eq_false h''), bitsAt_eq, bitsAt_eq, h6]
     decide
 
 /-- The inversion by a call, for six words: `E.x = R.z^(p-2)`, writing
 `invJACallW`. -/
-theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none)
+theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) (hna : c.invAvx2 = false)
     {base : Addr} :
     InvSpecJ (jwQ c) c.C base size (Impl.Ecdh.X86_64.Cfg.invJACall c) (invJACallW c) := by
   obtain ⟨eWB, eB2, eB3, eW, ePt, ePT, eACC, eRZ, eEx, eTMP, eDX, eDY, eMP, eT, hs⟩ := callLay h6
-  obtain ⟨sv1, sv3, pa1, pa2, pa3⟩ := saveLay (c := c) h6
+  obtain ⟨sv1, sv3, pa1, pa2, pa3⟩ := saveLay (c := c) h6 hna
   obtain hJle := jwinJ_le hc
   have hb : (jwQ c).bits = c.sl WB := rfl
   have hJ : (jwQ c).J = Impl.Ecdh.X86_64.Cfg.jwinJ c := rfl
@@ -314,16 +316,16 @@ theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none)
 def invJAW (c : Cfg) : List (Nat × Nat) :=
   if c.n = 6 ∧ c.inverse.isSome then invJACallW c else invW (Impl.Ecdh.X86_64.Cfg.invJA c)
 
-theorem invSpecJAP (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) {base : Addr} :
+theorem invSpecJAP (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hna : c.invAvx2 = false) {base : Addr} :
     InvSpecJ (jwQ c) c.C base size (Impl.Ecdh.X86_64.Cfg.invJAProg c) (invJAW c) := by
   unfold Impl.Ecdh.X86_64.Cfg.invJAProg invJAW
   split
-  · next h => exact invSpecJACall hc h.1 (fun e => by simp [e] at h)
+  · next h => exact invSpecJACall hc h.1 (fun e => by simp [e] at h) hna
   · exact invSpecJA hc h46
 
 /-- What the window method with an affine table writes, inversion included,
 within what the window method, its inversion and the power may write. -/
-theorem invJAP_w (h46 : c.n = 4 ∨ c.n = 6) (hni : c.invIfma = false) :
+theorem invJAP_w (h46 : c.n = 4 ∨ c.n = 6) (hni : (c.invIfma || c.invAvx2) = false) :
     ∀ w ∈ jwW (jwQ c) ++ invJAW c, ∃ w' ∈ winXJ c ++ slW c (otherJ ++ gridJ ++ [TMP]) ++ pwW c,
       w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := by
   intro w hw
@@ -338,7 +340,8 @@ theorem invJAP_w (h46 : c.n = 4 ∨ c.n = 6) (hni : c.invIfma = false) :
         show (c.sl (WT + 80), 8 * c.n) = ((jwQ c).E.x, 8 * c.n)
         rw [← invJA_acc c]; rfl
       · obtain e : Impl.Ecdh.X86_64.Cfg.invJASave c = bitsAt c.n 2 :=
-          ite_eq_right_of_eq_false _ _ (eq_false fun e => by rw [hni] at e; exact absurd e.1 (by decide))
+          ite_eq_right_of_eq_false _ _ (eq_false fun e => by
+            rw [(Bool.or_eq_false_iff.mp hni).1] at e; exact absurd e.1 (by decide))
         refine ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
           (List.mem_singleton_self _))), ?_, ?_⟩ <;> dsimp only <;> rw [e] <;> exact Nat.le_refl _
       · exact ⟨_, List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨TMP, by decide, rfl⟩)),
@@ -375,7 +378,7 @@ theorem mulQJA_w (hc : CfgOk c) : MulW c (mulQJAW c) where
 
 /-- The Jacobian window method with an affine table computes `[d]P` for
 `d < n` (`MulOk`). -/
-theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hni : c.invIfma = false) (hC : Law c.C)
+theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hni : (c.invIfma || c.invAvx2) = false) (hC : Law c.C)
     (hO : PrimeOrder c.C)
     {dbl : Pt → Prog isa} (hD : DblOk c.MP' c.rcbSlots c.C dbl) (hn17 : 17 ≤ c.C.n % 32)
     (hn64 : 64 ≤ c.C.n) : MulOk c (Impl.Ecdh.X86_64.Cfg.mulQJA c dbl) (mulQJAW c) := by
@@ -448,7 +451,7 @@ theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hni : c.invIfma = 
       exact b₃ t (by omega_arith)
   refine WP.mono (winJacA_ok (jwLayQ hc h46) hpR hC hc.am3 hO hD hc.p_lt (hmont 1)
     (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) hn17 hn64 hP
-    (by rw [hJ]; exact hrec) (invSpecJAP hc h46) hs₃ hM₃ hF) fun s₄ ⟨K₄, U₄', M₄, L₄, R₄⟩ => ?_
+    (by rw [hJ]; exact hrec) (invSpecJAP hc h46 (Bool.or_eq_false_iff.mp hni).2) hs₃ hM₃ hF) fun s₄ ⟨K₄, U₄', M₄, L₄, R₄⟩ => ?_
   obtain U₄ : Unch base (winXJ c ++ slW c (otherJ ++ gridJ ++ [TMP]) ++ pwW c) s₃.mem s₄.mem :=
     U₄'.cover (invJAP_w h46 hni)
   obtain hs₄ := hs₃.of_keepRegs K₄ (rdi_not_invClob _)

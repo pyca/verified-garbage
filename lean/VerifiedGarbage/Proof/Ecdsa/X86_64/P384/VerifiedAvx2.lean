@@ -61,7 +61,7 @@ attribute [local irreducible] VG.Spec.P384.p
 
 /-- What `vg_p384_mul_base_avx2_noadx` writes: the comb's, the slots of the
 results it sets after it, and where it keeps the callee-saved registers. -/
-abbrev mbWA : List (Nat × Nat) := (6080, 48) :: fW4 ++ slW p384s [DX, DY, TX, TY, TZ, RX, RY, RZ]
+abbrev mbWA : List (Nat × Nat) := (6080, 48) :: fW4 ++ slW p384sv [DX, DY, TX, TY, TZ, RX, RY, RZ]
 
 theorem saved_atA : ∀ q ∈ mulBaseSavedP384Avx2, 6080 ≤ q.2 ∧ q.2 + 8 ≤ 6128 := by decide
 
@@ -69,11 +69,47 @@ theorem slotsA : Spill.Slots mulBaseSavedP384Avx2 := by decide
 
 namespace NoAdx
 
-/-! ## Without ADX: the signed comb in vectors with the baseline's products (`p384s`) -/
+/-! ## Without ADX: the signed comb in vectors with the baseline's products (`p384sv`) -/
 
-theorem n6 : p384s.n = 6 := rfl
+/-- `p384sv` (`p384s` inverting with `vg_inv6_avx2`) is a valid configuration. -/
+theorem p384sv_ok (hI : InvSounds) (hIA : InvSoundsA) : CfgOk p384sv where
+  n0 := by decide
+  n10 := by decide
+  onG := Proof.P384.onCurve_G
+  p_odd := by decide +kernel
+  n_odd := by decide +kernel
+  p_lt := by decide +kernel
+  n_lt := by decide +kernel
+  p_ge := by decide +kernel
+  n_ge := by decide +kernel
+  p_lt_2n := by decide +kernel
+  minv_p := by decide +kernel
+  red_p := by decide +kernel
+  red_n := by decide +kernel
+  minv_n := by decide +kernel
+  len8 := by decide
+  len_lo := by decide
+  len_hi := by decide
+  n_len := by decide +kernel
+  n_bits := by decide +kernel
+  nbits_le := by decide
+  mask h := absurd h (by decide)
+  sh := by rw [show p384sv.sh = p384.sh from rfl, p384_sh]; decide
+  comb _ h := by cases h
+  inv _ := ⟨by decide, @hI _ _ Proof.P384.p_prime,
+    InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n _ := ⟨@hI _ p384sv.C.n_ne_zero Proof.P384.n_prime, InvOk.ofMod (by decide +kernel) (by decide)⟩
+  invA _ := ⟨rfl, by decide +kernel, by decide +kernel, @hIA _ _ Proof.P384.p_prime,
+    @hIA _ p384sv.C.n_ne_zero Proof.P384.n_prime⟩
+  window_am3 := fun _ => by unfold AM3; decide +kernel
+  comb_am3 := fun _ h => by cases h
+  am3 := by unfold AM3; decide +kernel
+  even _ := by decide
 
-theorem fixed_mbWA : FixedOk p384s mbWA := by unfold FixedOk; decide
+
+theorem n6 : p384sv.n = 6 := rfl
+
+theorem fixed_mbWA : FixedOk p384sv mbWA := by unfold FixedOk; decide
 
 private theorem tbl_at {m : Mem} {T : Addr} (a b : Nat) : wordsVal m (T + BitVec.ofNat 64 a) b 6 = wordsVal m T (a + b) 6 :=
   VG.Proof.Fe48.X86_64.Comb.words_eq 6 b (a + b) fun i _ => by
@@ -165,21 +201,21 @@ theorem hent4_of (hL : Law Spec.P384.curve) : ∀ c < 16, ∀ e < 32,
   exact rep_affine' hL _ _
 
 theorem fix_okA (hL : Law Spec.P384.curve) : ∀ f ∈ Impl.Fe48.X86_64.P384.HComb.fix,
-    f.1 < p384s.C.n ∧ f.2.1 < p384s.C.p ∧ f.2.2 < p384s.C.p ∧ mul f.1 (G p384s.C) = ptN p384s.C f.2 := fun f hf => by
+    f.1 < p384sv.C.n ∧ f.2.1 < p384sv.C.p ∧ f.2.2 < p384sv.C.p ∧ mul f.1 (G p384sv.C) = ptN p384sv.C f.2 := fun f hf => by
   simp only [Impl.Fe48.X86_64.P384.HComb.fix, List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl
   · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulK1 hL⟩
   · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulNK1 hL⟩
 
 /-- The comb's tables at `VG_P384_HCOMB64`, plain. -/
-theorem wordsP : p384s.combWords p384h4.d = tcombWordsCols 6 Impl.P384.hcomb64 := by
-  exact VG.Proof.Ecdsa.X86_64.combWords_cols (c := p384s) rfl p384h4.d
+theorem wordsP : p384sv.combWords p384h4.d = tcombWordsCols 6 Impl.P384.hcomb64 := by
+  exact VG.Proof.Ecdsa.X86_64.combWords_cols (c := p384sv) rfl p384h4.d
 
-theorem fprog_inlineOk : (fprogB p384s.MP' [.mul 832 832 880]).InlineOk = true := by decide +kernel
+theorem fprog_inlineOk : (fprogB p384sv.MP' [.mul 832 832 880]).InlineOk = true := by decide +kernel
 
-theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) :
-    GMul p384s true mulBaseP384Avx2NoAdx.inlineAll mbWA := by
-  have hc := (p384s_ok hI).toBaseCfgOk
+theorem mulBaseAvx2_gMul (hI : InvSounds) (hIA : InvSoundsA) (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) :
+    GMul p384sv true mulBaseP384Avx2NoAdx.inlineAll mbWA := by
+  have hc := (p384sv_ok hI hIA).toBaseCfgOk
   refine ⟨fixed_mbWA, by decide, fun {hs s₀} hp {s} hS => ?_⟩
   obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p384h4.d) rfl hp hS.rd hS.unch
   rw [← hS.syms] at hTM hout
@@ -187,8 +223,8 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
   have hs := hS.scr
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
-  show WP isa (.seq (.block (Spill.saveCode .rdi mulBaseSavedP384Avx2 ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P384.Avx2.HComb4.comb p384s.MP').inlineAll
-    (.block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384s.hfixOne ++ Spill.restoreCode .rdi mulBaseSavedP384Avx2)))) s _
+  show WP isa (.seq (.block (Spill.saveCode .rdi mulBaseSavedP384Avx2 ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P384.Avx2.HComb4.comb p384sv.MP').inlineAll
+    (.block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384sv.hfixOne ++ Spill.restoreCode .rdi mulBaseSavedP384Avx2)))) s _
   refine WP.seq (WP.mono_syms (Spill.save_park_ok .rdi mulBaseSavedP384Avx2 .rsi .xmm10 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
     have := saved_atA q hq
@@ -203,16 +239,16 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
   have hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144 := by decide +kernel
   rw [wordsP] at hTM₁ hout
-  have hk : wordsVal s₁.mem base 1552 6 = kv p384s s₀ := (U₁.wordsVal (by decide) (by decide)).trans hS.k
+  have hk : wordsVal s₁.mem base 1552 6 = kv p384sv s₀ := (U₁.wordsVal (by decide) (by decide)).trans hS.k
   have hT6 := Proof.P384.hcomb64Ok hL
   refine WP.seq (WP.mono_syms (comb4_ok ⟨rfl, rfl, rfl⟩ fprog_inlineOk hs₁ (modP_of hc F₁.mp)
     (htab4_of (by rw [sy₁]; rfl) hT6 hTM₁ hlen hout)
-    hL (p384s_ok hI).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord (hent4_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
+    hL (p384sv_ok hI hIA).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord (hent4_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   have hs₂ : Scr s₂ base size := hs₁.of_keepRegs K₂ (by decide)
-  have hk₂ : wordsVal s₂.mem base (p384s.sl K) p384s.n = kv p384s s₀ := (U₂.wordsVal (by decide) (by decide)).trans hk
+  have hk₂ : wordsVal s₂.mem base (p384sv.sl K) p384sv.n = kv p384sv s₀ := (U₂.wordsVal (by decide) (by decide)).trans hk
   rw [WP.block_append_iff]
-  refine WP.mono (hfixes_ok hc hL (Q := 0 < kv p384s s₀ ∧ kv p384s s₀ ≠ Impl.Fe48.X86_64.P384.HComb.k1 ∧
-      kv p384s s₀ ≠ Spec.P384.curve.n - Impl.Fe48.X86_64.P384.HComb.k1) _ (fix_okA hL) hs₂ hk₂ L₂ fun hkn ⟨q0, q1, q2⟩ => by
+  refine WP.mono (hfixes_ok hc hL (Q := 0 < kv p384sv s₀ ∧ kv p384sv s₀ ≠ Impl.Fe48.X86_64.P384.HComb.k1 ∧
+      kv p384sv s₀ ≠ Spec.P384.curve.n - Impl.Fe48.X86_64.P384.HComb.k1) _ (fix_okA hL) hs₂ hk₂ L₂ fun hkn ⟨q0, q1, q2⟩ => by
     have := R₂ q0 hkn q1 q2
     rw [← tm6 (s := s₂) n6, ← tm6 (s := s₂) n6, ← tm6 (s := s₂) n6] at this
     exact this) fun s₃ ⟨K₃, U₃, L₃, R₃⟩ => ?_
@@ -221,7 +257,7 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
     have := saved_atA q hq
     refine (U₃.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans
       ((U₂.word (d := q.2) (fun w hw => ?_) (by omega_using [hn, this])).trans (sv₁ q hq))
-    · have ap : 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080 := (by decide : ∀ w ∈ slW p384s [DX, DY, TX, TY, TZ, RX, RY, RZ], 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080) w hw
+    · have ap : 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080 := (by decide : ∀ w ∈ slW p384sv [DX, DY, TX, TY, TZ, RX, RY, RZ], 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080) w hw
       omega_using [ap, this]
     · have ap : 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080 := (by decide : ∀ w ∈ fW4, 6128 ≤ w.1 ∨ w.1 + w.2 ≤ 6080) w hw
       omega_using [ap, this]
@@ -238,31 +274,46 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
     · exact gs r h
     · rw [go r h, K₂₃.gpr r hr, g₁ r (by rintro rfl; exact hr (by decide))]
   · have := R₃ h' (by
-      by_cases e1 : kv p384s s₀ = Impl.Fe48.X86_64.P384.HComb.k1
+      by_cases e1 : kv p384sv s₀ = Impl.Fe48.X86_64.P384.HComb.k1
       · exact .inr ⟨_, List.mem_cons_self .., e1.symm⟩
-      · by_cases e2 : kv p384s s₀ = Spec.P384.curve.n - Impl.Fe48.X86_64.P384.HComb.k1
+      · by_cases e2 : kv p384sv s₀ = Spec.P384.curve.n - Impl.Fe48.X86_64.P384.HComb.k1
         · exact .inr ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), e2.symm⟩
         · exact .inl ⟨h, e1, e2⟩)
-    have e (x : Nat) : tmv p384s.C p384s.n base s' x = tmv p384s.C p384s.n base s₃ x := by unfold tmv; rw [ms]
+    have e (x : Nat) : tmv p384sv.C p384sv.n base s' x = tmv p384sv.C p384sv.n base s₃ x := by unfold tmv; rw [ms]
     rw [e, e, e]
     exact this
+
+/-- `preS_of` for `p384sv`. -/
+theorem preSV_of {s : State} (h : signX86_64S.pre s) : Pre p384sv s := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h
+  have hcc : p384sv.combConsts = [("VG_P384_HCOMB64", p384sW)] := by
+    show [("VG_P384_HCOMB64", p384sv.combWords p384h4.d)] = [("VG_P384_HCOMB64", p384s.combWords p384h4.d)]
+    rw [wordsP, p384s_combWords]
+  refine ⟨by rw [h1, hcc, show p384sv.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
+    Abi.constRegions_nil, List.cons_append, List.nil_append], h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, ?_⟩
+  rw [TblsHeld, hcc, Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
+  refine ⟨fun c hc => ?_, fit, fun r hr => hdw r ?_⟩
+  · simp only [List.mem_singleton] at hc; subst hc; exact held
+  · rw [h2] at hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+    rcases hr with h | h <;> simp [h]
 
 /-- `InlineOk`, checked once for every theorem that needs it. -/
 theorem sign_inlineOk_avx2 : signP384Avx2NoAdx.InlineOkN 4 = true := by lit_decide
 
-theorem sign_inlineAll_avx2 : (signP384Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = signP p384s mulBaseP384Avx2NoAdx.inlineAll := by kernel_rfl
+theorem sign_inlineAll_avx2 : (signP384Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = signP p384sv mulBaseP384Avx2NoAdx.inlineAll := by kernel_rfl
 
 private theorem sign_parkP_avx2 : parkP (signP384Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
 
 private theorem sign_tailXP_avx2 : tailXP (signP384Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
 
 theorem sign_x86_avx2 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
-    (hI : InvSounds) (s : State)
+    (hI : InvSounds) (hIA : InvSoundsA) (s : State)
     (hs : signX86_64S.pre s) :
     ∃ t s', Exec isa signP384Avx2NoAdx.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
-  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p384s_ok hI).toBaseCfgOk hL (mulBaseAvx2_gMul hI hL hO)
+  obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p384sv_ok hI hIA).toBaseCfgOk hL (mulBaseAvx2_gMul hI hIA hL hO)
     (by have h := sign_parkP_avx2; rw [sign_inlineAll_avx2] at h; exact h)
-    (by have h := sign_tailXP_avx2; rw [sign_inlineAll_avx2] at h; exact h) (preS_of hs)
+    (by have h := sign_tailXP_avx2; rw [sign_inlineAll_avx2] at h; exact h) (preSV_of hs)
   replace he := SameRuns.of_joinCallsTo sign_inlineAll_avx2 _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_avx2
   have hmx : signP384Avx2NoAdx.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
@@ -287,18 +338,12 @@ theorem sign_x86_avx2 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curv
       · exact hro
       · exact hrs) (by decide)
 
-theorem sign_ct_avx2 : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384Avx2NoAdx := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P384_HCOMB64"])
-    (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ (by taint_decide)
-  exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-      · exact h1
-      · exact h2
-      · exact h3
-      · exact h4
-      · exact h5
-      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
+/-- Constant time, with the writable regions in the taint: the inversion keeps its pass count in a
+scratch slot. -/
+theorem sign_ct_avx2 : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384Avx2NoAdx :=
+  VG.Taint.constantTime (A := taintSym ["VG_P384_HCOMB64"]) signTB
+    (fun _ _ h₁ h₂ hp => ⟨signTB_agree h₁ h₂ hp, fun n hn => by
+      simp only [List.mem_singleton] at hn; subst hn; exact hp.2.2.2.2.2.2⟩) (by taint_decide)
 
 theorem post_patchS4 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64S.pre s)
     (hc : Clear (holeN (s.gpr .rsp) 4) s) (hp : signX86_64S.post s b) :
@@ -309,9 +354,9 @@ theorem post_patchS4 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : sign
 /-- `sign_call_x86` with AVX2: its calls nest four deep (the comb's steps call the selection and the products, which
 call their tiles), so it needs the 32 bytes below `rsp`. -/
 theorem sign_call_x86_avx2 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
-    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 4) s) :
+    (hI : InvSounds) (hIA : InvSoundsA) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 4) s) :
     ∃ t s', Exec isa signP384Avx2NoAdx s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
-  ok_of_inlineAll (k := signX86_64S) sign_inlineOk_avx2 (by decide) (sign_x86_avx2 hL hO hI)
+  ok_of_inlineAll (k := signX86_64S) sign_inlineOk_avx2 (by decide) (sign_x86_avx2 hL hO hI hIA)
     (fun s b hv u hs hc hp => post_patchS4 s b hv u hs hc hp) s ⟨hs, hc⟩
 
 /-! ## Stack for calls nested deep -/
