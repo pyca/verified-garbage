@@ -263,6 +263,15 @@ def matrixSignMessageContract (p : Params) {M : ISA} (A : Abi M)
       matrixKeyLeak p.skLen m sk ++ signMessageLeak p (bytesAt m sk p.skLen) (bytesAt m msg msgLen.toNat)
         (bytesAt m ctx ctxLen.toNat) (bytesAt m rnd 32))
 
+/-- Two runs of `vg_mldsa*_sign_message_prepared_matrix` that agree on what is
+public and on the bytes of `scratch` on entry leave the same bytes in it: what
+signing leaves there is public. -/
+def matrixSignMessageScratchOut (p : Params) : PublicOut (matrixSignMessageSig p) where
+  given _ := fun _sk _msg _msgLen _ctx _ctxLen _rnd _sig scratch m =>
+    Zeroize.left m scratch (8 * matrixMessageScratchWords p)
+  out _ := fun _sk _msg _msgLen _ctx _ctxLen _rnd _sig scratch _m m' _r =>
+    Zeroize.left m' scratch (8 * matrixMessageScratchWords p)
+
 /-- `vg_mldsa*_verify_message_prepared_matrix(pk: *const [u64; matrixPublicKeyWords],
 msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize,
 sig: *const [u8; sigLen], scratch: *mut [u64; matrixVerifyMessageScratchWords],

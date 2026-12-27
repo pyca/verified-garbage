@@ -179,6 +179,140 @@ theorem matrixSign_public {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack :
   · exact ((congrFun (congrFun (congrFun (apply5 (α := Mem → Mem → BitVec _ → Prop) (matrixSignPostK p keep A.ptrBits) vs)
       m) m') r).mp hq).2
 
+/-! ## Signing a message -/
+
+/-- `ρ`, the first 32 bytes of the key at `sk`, if the message can be formatted
+with the context string. -/
+def msgRho (p : Params) (m : Mem) (sk msg : Addr) (msgLen : Nat) (ctx : Addr) (ctxLen : Nat) :
+    Option (List Byte) :=
+  (formatMessage (Spec.Sha3.bytesAt m ctx ctxLen) (Spec.Sha3.bytesAt m msg msgLen)).map fun _ =>
+    (Spec.Sha3.bytesAt m sk p.skLen).take 32
+
+theorem signLeak_ne {p : Params} {sk mu rnd : List Byte} (hl : 32 ≤ sk.length) : signLeak p sk mu rnd ≠ [] := by
+  intro h
+  have := congrArg List.length h
+  simp only [signLeak, skDecode, leakBytes, List.length_append, List.length_map, List.length_take,
+    Nat.min_eq_left hl, List.length_nil] at this
+  omega
+
+/-- Leaks of signing messages that agree agree on whether the message could be
+formatted, and then on `ρ`. -/
+theorem msgLeak_rho {p : Params} {sk sk' M M' c c' r r' : List Byte} (hl : 32 ≤ sk.length) (hl' : 32 ≤ sk'.length)
+    (h : signMessageLeak p sk M c r = signMessageLeak p sk' M' c' r') :
+    (formatMessage c M).map (fun _ => sk.take 32) = (formatMessage c' M').map (fun _ => sk'.take 32) := by
+  unfold signMessageLeak at h
+  cases e : formatMessage c M <;> cases e' : formatMessage c' M' <;> rw [e, e'] at h <;> simp only [Option.map]
+  · exact absurd h.symm (signLeak_ne hl')
+  · exact absurd h (signLeak_ne hl)
+  · exact congrArg some (signLeak_rho hl hl' h)
+
+/-- `F` at the arguments `vs`. -/
+theorem apply8 {α : Type} {pb : Nat} (F : Addr → Addr → BitVec pb → Addr → BitVec pb → Addr → Addr → Addr → α) :
+    ∀ vs, Curry.apply [.addr, .addr, .int pb, .addr, .int pb, .addr, .addr, .addr] F vs =
+    F (vs.getD 0 0) (vs.getD 1 0) ((vs.getD 2 0).setWidth pb) (vs.getD 3 0) ((vs.getD 4 0).setWidth pb)
+      (vs.getD 5 0) (vs.getD 6 0) (vs.getD 7 0)
+  | [] | [_] | [_, _] | [_, _, _] | [_, _, _, _] | [_, _, _, _, _] | [_, _, _, _, _, _] | [_, _, _, _, _, _, _]
+  | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ => rfl
+
+/-- The postcondition of `signMessageContract`, with `scratch` left as `keep`
+says, of `msgRho` and what it held. -/
+def signMessagePostK (p : Params) (keep : Option (List Byte) → List Nat → List Nat) (pb : Nat) :
+    (signMessageSig p).Post pb :=
+  fun sk msg msgLen ctx ctxLen rnd sig scratch m m' r =>
+    (match formatMessage (Spec.Sha3.bytesAt m ctx ctxLen.toNat) (Spec.Sha3.bytesAt m msg msgLen.toNat) with
+      | none => r = 2 ∧ Spec.Sha3.bytesAt m' sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
+      | some M' =>
+        Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m sk p.skLen) M' (Spec.Sha3.bytesAt m rnd 32)) r
+          (Spec.Sha3.bytesAt m' sig p.sigLen)) ∧
+    Spec.Zeroize.left m' scratch (8 * messageScratchWords p) =
+      keep (msgRho p m sk msg msgLen.toNat ctx ctxLen.toNat) (Spec.Zeroize.left m scratch (8 * messageScratchWords p))
+
+/-- `signMessageContract`, with `scratch` left as `keep` says. -/
+def signMessageContractK (p : Params) (keep : Option (List Byte) → List Nat → List Nat) {M : ISA} (A : Abi M)
+    (stack : Nat := 0) : Contract M :=
+  (signMessageSig p).contract A (post := signMessagePostK p keep A.ptrBits) (writeArgs := true) (stack := stack)
+    (leak := some fun sk msg msgLen ctx ctxLen rnd _sig _scratch m =>
+      signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg msgLen.toNat)
+        (Spec.Sha3.bytesAt m ctx ctxLen.toNat) (Spec.Sha3.bytesAt m rnd 32))
+
+theorem bytesAt_sk_len (p : Params) (m : Mem) (sk : Addr) : 32 ≤ (Spec.Sha3.bytesAt m sk p.skLen).length := by
+  simp only [Spec.Sha3.bytesAt, List.length_map, List.length_range]; exact skLen_ge p
+
+/-- What signing a message leaves in `scratch` is public, if it is what `keep` says. -/
+theorem signMessage_public {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat} {p : Params}
+    {keep : Option (List Byte) → List Nat → List Nat} (h : Verified T c (signMessageContractK p keep A stack)) :
+    (signMessageScratchOut p).Of A c (signMessageContract p A stack) := by
+  unfold signMessageScratchOut
+  refine publicOut_of_kept (8 * messageScratchWords p) (fun vs => vs.getD 7 0)
+    (fun vs m => msgRho p m (vs.getD 0 0) (vs.getD 1 0) ((vs.getD 2 0).setWidth A.ptrBits).toNat (vs.getD 3 0)
+      ((vs.getD 4 0).setWidth A.ptrBits).toNat) keep h ?_ ?_ (fun vals hv s₁ s₂ hpub => ?_) (fun vs m m' r hq => ?_)
+  · intro vs m; dsimp only
+    exact congrFun (apply8 (α := Mem → List Nat)
+      (fun _ _ _ _ _ _ _ s m => Spec.Zeroize.left m s (8 * messageScratchWords p)) vs) m
+  · intro vs m m' r; dsimp only
+    exact congrFun (congrFun (congrFun (apply8 (α := Mem → Mem → BitVec _ → List Nat)
+      (fun _ _ _ _ _ _ _ s _ m' _ => Spec.Zeroize.left m' s (8 * messageScratchWords p)) vs) m) m') r
+  · have hl := pub_leak hv hpub
+    have e := fun s => congrFun (apply8 (α := Mem → List Nat) (pb := A.ptrBits) (fun sk msg msgLen ctx ctxLen rnd _sig _scratch m =>
+      signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg msgLen.toNat)
+        (Spec.Sha3.bytesAt m ctx ctxLen.toNat) (Spec.Sha3.bytesAt m rnd 32)) (vals s)) (A.mem s)
+    exact msgLeak_rho (bytesAt_sk_len p _ _) (bytesAt_sk_len p _ _) ((e s₁).symm.trans (hl.trans (e s₂)))
+  · exact ((congrFun (congrFun (congrFun (apply8 (α := Mem → Mem → BitVec _ → Prop) (signMessagePostK p keep A.ptrBits) vs)
+      m) m') r).mp hq).2
+
+/-- The postcondition of `matrixSignMessageContract`, with `scratch` left as
+`keep` says, of the key's flag, `msgRho` and what it held. -/
+def matrixSignMessagePostK (p : Params) (keep : BitVec 64 → Option (List Byte) → List Nat → List Nat) (pb : Nat) :
+    (matrixSignMessageSig p).Post pb :=
+  fun sk msg msgLen ctx ctxLen rnd sig scratch m m' r =>
+    (match formatMessage (Spec.Sha3.bytesAt m ctx ctxLen.toNat) (Spec.Sha3.bytesAt m msg msgLen.toNat) with
+      | none => r = 2 ∧ Spec.Sha3.bytesAt m' sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
+      | some M' =>
+        Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m sk p.skLen) M' (Spec.Sha3.bytesAt m rnd 32)) r
+          (Spec.Sha3.bytesAt m' sig p.sigLen)) ∧
+    Spec.Zeroize.left m' scratch (8 * matrixMessageScratchWords p) =
+      keep (matrixKeyFlag p.skLen m sk) (msgRho p m sk msg msgLen.toNat ctx ctxLen.toNat)
+        (Spec.Zeroize.left m scratch (8 * matrixMessageScratchWords p))
+
+/-- `matrixSignMessageContract`, with `scratch` left as `keep` says. -/
+def matrixSignMessageContractK (p : Params) (keep : BitVec 64 → Option (List Byte) → List Nat → List Nat) {M : ISA}
+    (A : Abi M) (stack : Nat := 0) : Contract M :=
+  (matrixSignMessageSig p).contract A
+    (pre := fun sk _msg _msgLen _ctx _ctxLen _rnd _sig _scratch m => MatrixSecretKey p m sk)
+    (post := matrixSignMessagePostK p keep A.ptrBits) (writeArgs := true) (stack := stack)
+    (leak := some fun sk msg msgLen ctx ctxLen rnd _sig _scratch m =>
+      matrixKeyLeak p.skLen m sk ++ signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen)
+        (Spec.Sha3.bytesAt m msg msgLen.toNat) (Spec.Sha3.bytesAt m ctx ctxLen.toNat) (Spec.Sha3.bytesAt m rnd 32))
+
+/-- What signing a message with a private matrix key leaves in `scratch` is
+public, if it is what `keep` says. -/
+theorem matrixSignMessage_public {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat} {p : Params}
+    {keep : BitVec 64 → Option (List Byte) → List Nat → List Nat}
+    (h : Verified T c (matrixSignMessageContractK p keep A stack)) :
+    (matrixSignMessageScratchOut p).Of A c (matrixSignMessageContract p A stack) := by
+  unfold matrixSignMessageScratchOut
+  refine publicOut_of_kept (8 * matrixMessageScratchWords p) (fun vs => vs.getD 7 0)
+    (fun vs m => (matrixKeyFlag p.skLen m (vs.getD 0 0), msgRho p m (vs.getD 0 0) (vs.getD 1 0)
+      ((vs.getD 2 0).setWidth A.ptrBits).toNat (vs.getD 3 0) ((vs.getD 4 0).setWidth A.ptrBits).toNat))
+    (fun k => keep k.1 k.2) h ?_ ?_ (fun vals hv s₁ s₂ hpub => ?_) (fun vs m m' r hq => ?_)
+  · intro vs m; dsimp only
+    exact congrFun (apply8 (α := Mem → List Nat)
+      (fun _ _ _ _ _ _ _ s m => Spec.Zeroize.left m s (8 * matrixMessageScratchWords p)) vs) m
+  · intro vs m m' r; dsimp only
+    exact congrFun (congrFun (congrFun (apply8 (α := Mem → Mem → BitVec _ → List Nat)
+      (fun _ _ _ _ _ _ _ s _ m' _ => Spec.Zeroize.left m' s (8 * matrixMessageScratchWords p)) vs) m) m') r
+  · have hl := pub_leak hv hpub
+    have e := fun s => congrFun (apply8 (α := Mem → List Nat) (pb := A.ptrBits) (fun sk msg msgLen ctx ctxLen rnd _sig _scratch m =>
+      matrixKeyLeak p.skLen m sk ++ signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen)
+        (Spec.Sha3.bytesAt m msg msgLen.toNat) (Spec.Sha3.bytesAt m ctx ctxLen.toNat) (Spec.Sha3.bytesAt m rnd 32))
+      (vals s)) (A.mem s)
+    have hl' := (e s₁).symm.trans (hl.trans (e s₂))
+    simp only [matrixKeyLeak, List.cons_append, List.nil_append, List.cons.injEq] at hl'
+    exact Prod.ext (BitVec.eq_of_toNat_eq hl'.1)
+      (msgLeak_rho (bytesAt_sk_len p _ _) (bytesAt_sk_len p _ _) hl'.2)
+  · exact ((congrFun (congrFun (congrFun (apply8 (α := Mem → Mem → BitVec _ → Prop)
+      (matrixSignMessagePostK p keep A.ptrBits) vs) m) m') r).mp hq).2
+
 end VG.Proof.MlDsa.Sign
 
 end
