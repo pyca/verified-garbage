@@ -529,7 +529,7 @@ def PK.blks : PK → List Blk
   | .car => []
   | .mul .. => [.mul]
 
-open VG.Impl.Fe48.X86_64.P521K (ldA11 ldB11 stR11)
+open VG.Impl.Fe48.X86_64.P521K (ldA11 ldB11 stR11 stS11)
 
 /-- Blocks: straight-line under masks, loops over the 11 limbs, carries and products through slots (the factors at bytes
 `a` and `b`, or in registers where `a` is 0; the result to byte `o`, or left in registers where it is 0). -/
@@ -537,6 +537,15 @@ inductive BlkW where
   | lin (o : List Out) (m6 m7 : Nat) (is : List Instr)
   | loop (o : List Out) (m6 m7 : Nat) (body : List Instr)
   | prod (k : PK) (a b o : Nat)
+  | sum (o : List Out) (a b d : Nat) (mid : List Instr)
+
+/-- The code of a sum through slots, with its call inlined. -/
+def sumCW (a b d : Nat) (mid : List Instr) : Prog isa :=
+  .seq (.block (leaL [(.r8, a), (.r9, b), (.rdx, d)])) (.block (ldA11 ++ (ldB11 ++ (mid ++ stS11))))
+
+/-- A sum's code, rebased. -/
+def sumRW (a b d : Nat) (mid : List Instr) : List Instr :=
+  ldA11.map (rbI (a : Int)) ++ (ldB11.map (rbI (b : Int)) ++ (mid.map (rbI 0) ++ stS11.map (rbI (d : Int))))
 
 /-- The code of a carry or product through slots, with the calls inlined. -/
 def prodCW (car : Prog isa) (ml : Bool → Bool → Prog isa) (k : PK) (a b o : Nat) : Prog isa :=
@@ -549,6 +558,7 @@ def BlkW.prog (car : Prog isa) (ml : Bool → Bool → Prog isa) : BlkW → Prog
   | .lin _ m6 m7 is => .block (kpre m6 m7 ++ is)
   | .loop _ m6 m7 body => .seq (.block (kpre m6 m7 ++ [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 11)])) (limbLoop body)
   | .prod k a b o => prodCW car ml k a b o
+  | .sum _ a b d mid => sumCW a b d mid
 
 /-- A product's factors into place 0 (and 11), the other elements where they are. -/
 def ldOutsW (c : Nat) (K : List EntS) : List Out :=
@@ -565,12 +575,12 @@ def prodK1W (k : PK) (a : Nat) (K : List EntS) : List EntS := if a = 0 then K el
 def prodK2W (Yo : Int) (k : PK) (a : Nat) (K : List EntS) : List EntS := oneW Yo ++ (prodK1W k a K).drop k.c
 
 def BlkW.ents (Yo : Int) (K : List EntS) : BlkW → List EntS
-  | .lin o .. | .loop o .. => outKS K o
+  | .lin o .. | .loop o .. | .sum o .. => outKS K o
   | .prod k a _ o => if o = 0 then prodK2W Yo k a K else outKS (prodK2W Yo k a K) (stOuts (o / 32 + 32) (prodK2W Yo k a K))
 
 /-- What a block computes, as `Pts.lean`'s blocks. -/
 def BlkW.blks : BlkW → List Blk
-  | .lin o .. | .loop o .. => [.lin o []]
+  | .lin o .. | .loop o .. | .sum o .. => [.lin o []]
   | .prod k .. => k.blks
 
 /-- The checks of a block. -/
@@ -580,6 +590,7 @@ def BlkW.Ok (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K 
   | .prod k a b o => (a ≠ 0 → linChkS P 11 X K (ldOutsW k.c K) (ldRW k.sq a b) = some ()) ∧
       ArgsW P.al 11 11 (k.ya Ya Yc) (k.yb Yb Yc) zs k.c (prodK1W k a K) ∧
       (o ≠ 0 → linChkS P 11 X (prodK2W Yo k a K) (stOuts (o / 32 + 32) (prodK2W Yo k a K)) (stR11.map (rbI (o : Int))) = some ())
+  | .sum o a b d mid => mid.all (safeI .rdi) = true ∧ linChkS P 11 X K o (sumRW a b d mid) = some ()
 
 def seqCW (car : Prog isa) (ml : Bool → Bool → Prog isa) : List BlkW → Prog isa
   | [] => .block []
@@ -607,7 +618,9 @@ noncomputable def BlkW.okF (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (N
     (fun o m6 m7 body => bif body.all (safeI .r11) then
       Option.rec false (fun _ => outF K o k) (linChkSK P (kmL m6 m7) 11 X K o (unrollN 11 body)) else false)
     (fun j a b o => prodF P 11 X j.c 11 (oneW Yo) (fun K => decide (ArgsW P.al 11 11 (j.ya Ya Yc) (j.yb Yb Yc) zs j.c K)) a o (ldRW j.sq a b)
-      (stR11.map (rbI (o : Int))) K k) b
+      (stR11.map (rbI (o : Int))) K k)
+    (fun o a b d mid => bif mid.all (safeI .rdi) then
+      Option.rec false (fun _ => outF K o k) (linChkS P 11 X K o (sumRW a b d mid)) else false) b
 
 theorem BlkW.okF_iff {P : Par} {Ya Yb Yc Yo : Int} {X : Nat} {zs : List (Nat × Nat)} {K : List EntS} {k : List EntS → Bool} :
     ∀ {b : BlkW}, b.okF P Ya Yb Yc Yo X zs K k = true ↔ b.Ok P Ya Yb Yc Yo X zs K ∧ k (b.ents Yo K) = true
@@ -623,6 +636,14 @@ theorem BlkW.okF_iff {P : Par} {Ya Yb Yc Yo : Int} {X : Nat} {zs : List (Nat × 
       exact ⟨⟨h₁, (okF_lin.1 h₂).1⟩, (okF_lin.1 h₂).2⟩
     · rw [h.1.1]; exact okF_lin.2 ⟨h.1.2, h.2⟩
   | .prod .. => (prodF_iff rfl rfl).trans (and_congr_left' (and_congr_right' (and_congr_left' decide_eq_true_iff)))
+  | .sum o a b d mid => by
+    show (bif mid.all (safeI .rdi) then
+      (Option.rec false (fun _ => outF K o k) (linChkS P 11 X K o (sumRW a b d mid)) : Bool) else false) = true ↔ _
+    rw [outF_eq]
+    refine ⟨fun h => ?_, fun h => ?_⟩
+    · obtain ⟨h₁, h₂⟩ := bif_true h
+      exact ⟨⟨h₁, (okF_lin.1 h₂).1⟩, (okF_lin.1 h₂).2⟩
+    · rw [h.1.1]; exact okF_lin.2 ⟨h.1.2, h.2⟩
 
 /-- The checks of a program, as `runB`. -/
 noncomputable def runBW (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K' : List EntS) (l : List BlkW) :
@@ -646,6 +667,7 @@ theorem seqX_append {m : Nat} [NeZero m] (x : Nat → Fin m) : ∀ (a b : List B
 theorem ldA11_safe : ldA11.all (safeI .r8) = true := by decide
 theorem ldB11_safe : ldB11.all (safeI .r9) = true := by decide
 theorem stR11_safe : stR11.all (safeI .rdx) = true := by decide
+theorem stS11_safe : stS11.all (safeI .rdx) = true := by decide
 
 section
 variable {m : Nat} [NeZero m] {U : Nat → Nat} {P : Par} {Ya Yb Yc Yo : Int} {X : Nat} {zs : List (Nat × Nat)}
@@ -769,6 +791,33 @@ theorem prodW_ok (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {s₀ : State} (
   have V := v₁.trans (vt.trans (v₂.trans v₃)).vsL
   exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, H₃⟩
 
+/-- A sum through slots. -/
+theorem sumW_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS} {x : Nat → Fin m}
+    (hH : HoldsW U P.al 11 s₀ K x) {o : List Out} {a b d : Nat} {mid : List Instr} (hs : mid.all (safeI .rdi) = true)
+    (hb : linChkS P 11 X K o (sumRW a b d mid) = some ()) :
+    WP isa (sumCW a b d mid) s₀ fun t => VsL P s₀ t ∧ Ctx P t ∧ KOk kFix t ∧ HoldsW U P.al 11 t (outKS K o) (outX x o) := by
+  refine WP.seq (WP.mono (leaL_ok [(.r8, a), (.r9, b), (.rdx, d)] (show [Reg.r8, .r9, .rdx].Nodup by decide)
+    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; decide) s₀) fun s₁ ⟨hl, hk, hg, hpl⟩ => ?_)
+  have v₁ : VsL P s₀ s₁ := Lt.vsL (VsL.refl _ _) hl
+    (fun r hr => hg r (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+      refine ⟨?_, ?_, ?_⟩ <;> (rintro rfl; cases hr)))
+    (fun k _ _ => by rw [hk])
+  have c₁ := Ctx.vsL hp hc v₁
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, ← v₁.rdi] at hpl
+  obtain ⟨h8, h9, hd⟩ := hpl
+  have hw := lin_okW hX hal c₁ (hH.lt hl) hb
+  unfold sumRW at hw
+  rw [WP.block_append_iff] at hw ⊢
+  refine WP.mono (block_rb_kp ldA11_safe h8 hw) fun t₁ ⟨w₁, k₁⟩ => ?_
+  rw [WP.block_append_iff] at w₁ ⊢
+  refine WP.mono (block_rb_kp ldB11_safe (by rw [k₁.1]; exact h9) w₁) fun t₂ ⟨w₂, k₂⟩ => ?_
+  rw [WP.block_append_iff] at w₂ ⊢
+  refine WP.mono (block_rb_kp hs (by rw [show BitVec.ofInt 64 (0 : Int) = 0#64 by decide, BitVec.add_zero]) w₂) fun t₃ ⟨w₃, k₃⟩ => ?_
+  refine WP.mono (block_rb_kp stS11_safe (by rw [k₃.1, k₂.1, k₁.1]; exact hd) w₃) fun t ⟨⟨⟨_, r⟩, H⟩, _⟩ => ?_
+  have V := v₁.trans (r.vs c₁.small).vsL
+  exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, H⟩
+
 /-- A straight-line block under its masks. -/
 theorem linW_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS} {x : Nat → Fin m}
     (hH : HoldsW U P.al 11 s₀ K x) {o : List Out} {m6 m7 : Nat} {is : List Instr} (hb : linChkSK P (kmL m6 m7) 11 X K o is = some ()) :
@@ -824,6 +873,7 @@ theorem blkW_ok (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {s₀ : State} (h
   | .lin .., hb => linW_ok hp hX hal hc hk₀ hH hb
   | .loop .., hb => loopW_ok hp hX hal hc hk₀ hH hb.1 hb.2
   | .prod .., hb => prodW_ok hp hX hal h hc hk₀ hH hb
+  | .sum .., hb => sumW_ok hp hX hal hc hk₀ hH hb.1 hb.2
 
 theorem seq_okW (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) : ∀ (l : List BlkW) {s₀ : State}, Ctx P s₀ → KOk kFix s₀ →
     ∀ {K : List EntS} {x : Nat → Fin m}, HoldsW U P.al 11 s₀ K x → SeqOkW P Ya Yb Yc Yo X zs K l →

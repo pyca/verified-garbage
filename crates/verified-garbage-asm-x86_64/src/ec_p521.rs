@@ -134,8 +134,20 @@ pub(crate) mod vg_inv9;
 pub(crate) mod vg_inv9_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_add3_ifma.rs"]
+pub(crate) mod vg_p521_add3_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_add_ifma.rs"]
+pub(crate) mod vg_p521_add_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_carry_r_ifma.rs"]
 pub(crate) mod vg_p521_carry_r_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_dsub_ifma.rs"]
+pub(crate) mod vg_p521_dsub_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_hcomb_point_avx2.rs"]
@@ -192,6 +204,14 @@ pub(crate) mod vg_p521_mulk_ifma;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_setup.rs"]
 pub(crate) mod vg_p521_setup;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_sub2_ifma.rs"]
+pub(crate) mod vg_p521_sub2_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_sub3_ifma.rs"]
+pub(crate) mod vg_p521_sub3_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_tree_leaf_ifma.rs"]

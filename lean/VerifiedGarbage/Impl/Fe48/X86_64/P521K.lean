@@ -179,6 +179,9 @@ def ldA11 : List Instr := (List.range 11).map fun j => Instr.evLoad (VG.Impl.Rsa
 def ldB11 : List Instr :=
   (List.range 11).map fun j => Instr.evLoad (VG.Impl.Rsa.X86_64.CrtIfma.vreg (11 + j)) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .r9 (32 * j))
 def stR11 : List Instr := (List.range 11).map fun j => Instr.evStore (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdx (32 * j)) (VG.Impl.Rsa.X86_64.CrtIfma.vreg j)
+/-- `ymm11`–`ymm21` to the slot at `rdx`. -/
+def stS11 : List Instr :=
+  (List.range 11).map fun j => Instr.evStore (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdx (32 * j)) (VG.Impl.Rsa.X86_64.CrtIfma.vreg (11 + j))
 
 /-- The words of `mulK`'s constants, at `r10`. -/
 def kwordsK : List Nat := poolK.flatMap fun k => [k.w0, k.w1, k.w2, k.w3]

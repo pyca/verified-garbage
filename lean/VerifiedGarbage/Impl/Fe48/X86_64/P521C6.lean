@@ -26,14 +26,21 @@ namespace VG.Impl.Fe48.X86_64.P521C6
 
 open VG VG.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64
 open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
-open VG.Impl.Fe48.X86_64.P521K (ldA11 ldB11 stR11 carA mulKLit kwordsK)
+open VG.Impl.Fe48.X86_64.P521K (ldA11 ldB11 stR11 stS11 carA mulKLit kwordsK)
+
+/-- What a sum of two slots `a` and `b` computes: `a + b`, `b - a` or `2 b - a`. -/
+inductive SumK
+  | add | sub | dsub
+  deriving DecidableEq
 
 /-- A step of the comb: a linear block (its input places and outputs), a product of slots (bytes; the result left in
-`ymm0`–`ymm10` where `o` is 0), carrying either factor first, or a carry of a slot into a slot. -/
+`ymm0`–`ymm10` where `o` is 0), carrying either factor first, a carry of a slot into a slot, or a sum
+(`SumK`) of the slots `a` and `b` into the slot `o`, with `c` times the bias added. -/
 inductive Step
   | lin (ins : List Nat) (outs : List Lanes.OutV)
   | mul (ca cb : Bool) (a b o : Nat)
   | car (a o : Nat)
+  | sum (k : SumK) (c a b o : Nat)
 
 /-- A block's own masks, in `k6` and `k7` (none where it is 16). -/
 def kpre (m6 m7 : Nat) : List Instr :=
@@ -72,11 +79,41 @@ def mulName (ca cb st : Bool) : String :=
 /-- The name of a carry's function: whether it stores its result. -/
 def carName (st : Bool) : String := "vg_p521_carry" ++ (if st then "" else "_r") ++ "_ifma"
 
+/-- The slot whose lane 0 holds the sums' bias. -/
+def SC : Nat := 3328
+
+/-- Limb `j` of a sum's bias, `c` times lane 0 of the slot at `SC`, added to the limb in `ymm(11 + j)`. -/
+def biasI (c j : Nat) : List Instr :=
+  if c = 0 then [] else
+    [.evBroadcastLoad (vreg 22) (at_ .rdi (SC + 32 * j))] ++
+      (if c = 3 then [.eop (.bin .vpaddq (vreg (11 + j)) (vreg (11 + j)) (vreg 22))] else []) ++
+      [.eop (.shift .vpsllq (vreg 22) (vreg 22) 1), .eop (.bin .vpaddq (vreg (11 + j)) (vreg (11 + j)) (vreg 22))]
+
+/-- Limb `j` of a sum of the limbs in `ymm(j)` and `ymm(11 + j)`, into the second. -/
+def sumI (k : SumK) (c j : Nat) : List Instr :=
+  (match k with
+    | .add => [.eop (.bin .vpaddq (vreg (11 + j)) (vreg (11 + j)) (vreg j))]
+    | .sub => [.eop (.bin .vpsubq (vreg (11 + j)) (vreg (11 + j)) (vreg j))]
+    | .dsub => [.eop (.shift .vpsllq (vreg (11 + j)) (vreg (11 + j)) 1),
+        .eop (.bin .vpsubq (vreg (11 + j)) (vreg (11 + j)) (vreg j))]) ++ biasI c j
+
+/-- A sum's work on the registers. -/
+def sumBody (k : SumK) (c : Nat) : List Instr := (List.range 11).flatMap (sumI k c)
+
+def sumName (k : SumK) (c : Nat) : String :=
+  "vg_p521_" ++ (match k with | .add => "add" | .sub => "sub" | .dsub => "dsub") ++ (if c = 0 then "" else toString c) ++ "_ifma"
+
+/-- A sum of the slots at `a` and `b` into the slot at `o`: after the pointers, a function that every such sum shares. -/
+def sumC (k : SumK) (c a b o : Nat) : Prog isa :=
+  .seq (.block (leaL [(.r8, a), (.r9, b), (.rdx, o)]))
+    (.call (sumName k c) (.block (ldA11 ++ (ldB11 ++ (sumBody k c ++ stS11)))))
+
 /-- Its code; a product or carry after an empty block, where the proof reorders what it knows, at no cost in code. -/
 def Step.progs : Step → List (Prog isa)
   | .lin ins outs => [loopLin ins outs]
   | .mul ca cb a b o => [.block [], prodC (mulName ca cb (o != 0)) (mlP ca cb) false a b o]
   | .car a o => [.block [], prodC (carName (o != 0)) (.block carA) true a 0 o]
+  | .sum k c a b o => [sumC k c a b o]
 
 /-- Programs one after the other. -/
 def seqP : List (Prog isa) → Prog isa
