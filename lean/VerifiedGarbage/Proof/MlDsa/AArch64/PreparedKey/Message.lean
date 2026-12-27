@@ -785,7 +785,7 @@ def messageSignSat (p : Params) (key : KeyForm) (m : Mem) : State where
     ⟨1048576,3904⟩,⟨1052480,3904⟩]
   wr := [⟨0x40000,p.sigLen⟩,⟨0x400000,Message.mScrLen p key⟩]
 
-theorem messageSignSat_roots (p : Params) (hp : Ok3 p) (key : KeyForm) (m : Mem) {W : Nat} (hW : W = 336)
+theorem messageSignSat_roots (p : Params) (hp : Ok3 p) (key : KeyForm) (m : Mem) {W : Nat} (hW : W = 400)
     (hf : ∀ i < 488, m.readW (1048576 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488, m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 =
@@ -813,7 +813,7 @@ theorem messageSignSat_roots (p : Params) (hp : Ok3 p) (key : KeyForm) (m : Mem)
         exact ⟨Region.disjoint_of_sep (by decide),Region.disjoint_of_sep (by decide)⟩
   exact ⟨forward,inverse⟩
 
-theorem message_sign_pre_extend {p : Params} {key : KeyForm} {W : Nat} (hW : W = 336) {s : State}
+theorem message_sign_pre_extend {p : Params} {key : KeyForm} {W : Nat} (hW : W = 400) {s : State}
     (h : (messageSignK p key abi W).pre (s.withRegions (messageSignRd p key s) s.wr))
     (hr : StaticRoots W s)
     (hd : s.rd = messageSignRd p key s ++ signRootRd s) :
@@ -832,7 +832,7 @@ theorem message_sign_pre_extend {p : Params} {key : KeyForm} {W : Nat} (hW : W =
       hr.forward.aligned,hr.inverse.aligned,by rw [hd]; rfl,
       wr,d1,d2,d3,d4,d5,d6,d7,d8,d9,k1,k2,k3,k4,k5,k6,n1,n2,n3,n4,n5,tail⟩
 
-theorem messageSignSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem) {W : Nat} (hW : W = 336)
+theorem messageSignSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem) {W : Nat} (hW : W = 400)
     (hf : ∀ i < 488,m.readW (1048576 + BitVec.ofNat 64 (8 * i)) 64 = Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488,m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 = Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
     (cached : MatrixSecretKey p m 0x200000) :
@@ -853,16 +853,16 @@ theorem messageSignSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem) {
           first | exact Region.disjoint_of_sep (by decide) | decide +kernel)
 
 theorem message_sign_sat_state {p : Params} (hp : Ok3 p) (key : KeyForm) :
-    (messageSignK p key (abi.withConsts signRootConsts) 336).pre
+    (messageSignK p key (abi.withConsts signRootConsts) 400).pre
       (messageSignSat p key (secretMem p (optimizedSignSat p).mem 0x200000)) := by
   obtain roots := (staticRoots_entry (by decide) rfl (optimizedSign_sat hp)).2
   have key' := secretMem_table hp (optimizedSignSat p).mem
   exact messageSignSat_pre hp key _ rfl (fun i h => (key'.2 (.inl rfl) h).trans (roots.forward.held i h))
     (fun i h => (key'.2 (.inr rfl) h).trans (roots.inverse.held i h)) key'.1
 
-theorem message_sign_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (hW : W ≤ 336) :
+theorem message_sign_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (hW : W ≤ 400) :
     ∃ s,(messageSignK p key (abi.withConsts signRootConsts) W).pre s := by
-  have h : ∃ s,(messageSignK p key (abi.withConsts signRootConsts) 336).pre s := ⟨_,message_sign_sat_state hp key⟩
+  have h : ∃ s,(messageSignK p key (abi.withConsts signRootConsts) 400).pre s := ⟨_,message_sign_sat_state hp key⟩
   cases key <;> simp only [messageSignK] at h ⊢ <;>
     exact (FrameAbi.abi.withConsts _).stackMono (Nat.le_of_ble_eq_true rfl) hW h
 

@@ -36,7 +36,7 @@ def setup : List Instr :=
 `Fn.signMessage`'s entry and call of its core. -/
 def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (key : KeyForm) (frames : Impl.Frame.AArch64.Frames := .rust) :
     Prog isa :=
-  emitted frames 272 (wiped frames .x6 (messageScratch p key) (bodyName c s!"vg_{module}_sign_message_deterministic" key)
-    (.seq (.block setup) (signMessageEntry frames c p module key)))
+  emitted frames 272 (wiped .x6 (messageScratch p key) (bodyName c s!"vg_{module}_sign_message_deterministic" key)
+    (Impl.Frame.AArch64.framedData frames (.seq (.block setup) (signMessageEntry frames c p module key))))
 
 end VG.Impl.MlDsa.AArch64.Deterministic
