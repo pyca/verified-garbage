@@ -16,9 +16,12 @@ functions use the `64 k` bytes below byte 4096 of `ws` for themselves
 modulus is in the code (immediates), so it is not stored.
 
 * `mulFn`: Montgomery's product: `ebx`, `esi`,
-  `edi` and `ebp` are saved in the own working space, `ebp` holds `ws`
-  (`ebx` in the product by columns), `esi` points to `[b]` and `edi` to
-  `[a]`. Modulo P-521's `p`, it is coarsely integrated operand scanning, as
+  `edi` and `ebp` are saved in the own working space and `esi` points to
+  `[b]`. In the product by rows `edi` holds `ws`, and each row reads the
+  pointer to `[a]` from the temporary area's first word (`aStore`); in the
+  product by columns `ebx` holds `ws` and `edi` points to `[a]`. `ebp` holds
+  no value of the product. Modulo P-521's `p`, it is coarsely integrated
+  operand scanning, as
   `Impl/Mont/X86.lean`'s `mul`, but with its rows unrolled: row `i` adds
   `a_i [b]` (`rowG`) and `q m` (`redRowI`: for P-521's `p = 2⁵²¹ - 1`, whose
   `q` is the low word, that word cleared and `2⁹ q` added at word 16,
@@ -28,9 +31,9 @@ modulus is in the code (immediates), so it is not stored.
   pointers, has its own (`colsSquare`); modulo P-256's `p`, the columns of the
   reduction are of `p + 1`'s three words that are not zero (`pRed`). The
   accumulator's words from `N` are then below `2m`, reduced by a conditional
-  subtraction (`csubOut`) into `[o]`, through `ecx`. `esi` and `edi` are
-  restored before the result is stored, `ebx` and `ebp` after (the one that
-  holds `ws` last). For P-521's
+  subtraction (`csubOut`) into `[o]`, through `ecx`. The product by rows copies
+  `ws` to `ebx` first. `esi` and `edi` are restored before the result is
+  stored, `ebx` after. For P-521's
   `p`, equal public operand pointers select `p521Square` (153 word products,
   then the reduction as two rows by `2⁹`).
 * `addFn`, `subFn`: `[a] ± [b]` into the accumulator through pointers in
@@ -92,52 +95,52 @@ def bp (d : Nat) (b : Reg := .ebp) : MemOp := at_ b d
 
 /-! ## The product -/
 
-/-- A step of a row: `[ebp + acc + 4j] += ecx · y + ebx` for the word `y` at
+/-- A step of a row: `[b + acc + 4j] += ecx · y + ebx` for the word `y` at
 `ys`, its carry word to `ebx` (it never overflows). -/
-def stepG (ys : Src) (acc j : Nat) : List Instr :=
+def stepG (ys : Src) (acc j : Nat) (b : Reg := .ebp) : List Instr :=
   [.mov .eax ys, .mul .ecx, .alu .add .eax (.reg .ebx), .alu .adc .edx (.imm 0),
-    .alu .add .eax (.mem (bp (acc + 4 * j))), .alu .adc .edx (.imm 0),
-    .store (bp (acc + 4 * j)) .eax, .mov .ebx (.reg .edx)]
+    .alu .add .eax (.mem (bp (acc + 4 * j) b)), .alu .adc .edx (.imm 0),
+    .store (bp (acc + 4 * j) b) .eax, .mov .ebx (.reg .edx)]
 
 /-- The first step of a row, with no carry in. -/
-def step0G (ys : Src) (acc : Nat) : List Instr :=
-  [.mov .eax ys, .mul .ecx, .alu .add .eax (.mem (bp acc)), .alu .adc .edx (.imm 0),
-    .store (bp acc) .eax, .mov .ebx (.reg .edx)]
+def step0G (ys : Src) (acc : Nat) (b : Reg := .ebp) : List Instr :=
+  [.mov .eax ys, .mul .ecx, .alu .add .eax (.mem (bp acc b)), .alu .adc .edx (.imm 0),
+    .store (bp acc b) .eax, .mov .ebx (.reg .edx)]
 
 /-- Steps `1 … r` of a row whose words `y_j` are at `ys j`. -/
-def stepsG (ys : Nat → Src) (acc : Nat) : Nat → List Instr
+def stepsG (ys : Nat → Src) (acc : Nat) (b : Reg := .ebp) : Nat → List Instr
   | 0 => []
-  | r + 1 => stepsG ys acc r ++ stepG (ys (r + 1)) acc (r + 1)
+  | r + 1 => stepsG ys acc b r ++ stepG (ys (r + 1)) acc (r + 1) b
 
 /-- The carry word `ebx` added to word `N` of the window, whose word `N + 1`
 becomes the carry out (its old value unread). -/
-def carryUp1 (acc N : Nat) : List Instr :=
-  [.mov .eax (.mem (bp (acc + 4 * N))), .alu .add .eax (.reg .ebx), .store (bp (acc + 4 * N)) .eax,
-    .mov .eax (.imm 0), .alu .adc .eax (.imm 0), .store (bp (acc + 4 * N + 4)) .eax]
+def carryUp1 (acc N : Nat) (b : Reg := .ebp) : List Instr :=
+  [.mov .eax (.mem (bp (acc + 4 * N) b)), .alu .add .eax (.reg .ebx), .store (bp (acc + 4 * N) b) .eax,
+    .mov .eax (.imm 0), .alu .adc .eax (.imm 0), .store (bp (acc + 4 * N + 4) b) .eax]
 
-/-- The window at `[ebp + acc]` `+= ecx · Y`, `N` words of `Y` at `ys`, with
+/-- The window at `[b + acc]` `+= ecx · Y`, `N` words of `Y` at `ys`, with
 its carry into words `N` and `N + 1` (`carry`: `carryUp`, or `carryUp1` if
 word `N + 1` is not yet written). -/
-def rowG (ys : Nat → Src) (acc N : Nat) (carry : List Instr) : List Instr :=
-  step0G (ys 0) acc ++ stepsG ys acc (N - 1) ++ carry
+def rowG (ys : Nat → Src) (acc N : Nat) (carry : List Instr) (b : Reg := .ebp) : List Instr :=
+  step0G (ys 0) acc b ++ stepsG ys acc b (N - 1) ++ carry
 
-/-- Row 0's steps: `[ebp + acc + 4j] = ecx · [esi + 4j] + ebx` (the window
+/-- Row 0's steps: `[b + acc + 4j] = ecx · [esi + 4j] + ebx` (the window
 not yet written), its carry word to `ebx`. -/
-def stepZ (acc j : Nat) : List Instr :=
+def stepZ (acc j : Nat) (b : Reg := .ebp) : List Instr :=
   [.mov .eax (.mem (at_ .esi (4 * j))), .mul .ecx, .alu .add .eax (.reg .ebx), .alu .adc .edx (.imm 0),
-    .store (bp (acc + 4 * j)) .eax, .mov .ebx (.reg .edx)]
+    .store (bp (acc + 4 * j) b) .eax, .mov .ebx (.reg .edx)]
 
 /-- Steps `1 … r` of row 0. -/
-def stepsZ (acc : Nat) : Nat → List Instr
+def stepsZ (acc : Nat) (b : Reg := .ebp) : Nat → List Instr
   | 0 => []
-  | r + 1 => stepsZ acc r ++ stepZ acc (r + 1)
+  | r + 1 => stepsZ acc b r ++ stepZ acc (r + 1) b
 
-/-- Row 0's product: the window at `[ebp + acc]` `= ecx · [esi]`, `N + 2`
+/-- Row 0's product: the window at `[b + acc]` `= ecx · [esi]`, `N + 2`
 words (the top one zero). -/
-def rowZ (acc N : Nat) : List Instr :=
-  ([.mov .eax (.mem (at_ .esi 0)), .mul .ecx, .store (bp acc) .eax, .mov .ebx (.reg .edx)] : List Instr) ++
-    stepsZ acc (N - 1) ++
-    ([.store (bp (acc + 4 * N)) .ebx, .mov .eax (.imm 0), .store (bp (acc + 4 * N + 4)) .eax] : List Instr)
+def rowZ (acc N : Nat) (b : Reg := .ebp) : List Instr :=
+  ([.mov .eax (.mem (at_ .esi 0)), .mul .ecx, .store (bp acc b) .eax, .mov .ebx (.reg .edx)] : List Instr) ++
+    stepsZ acc b (N - 1) ++
+    ([.store (bp (acc + 4 * N) b) .ebx, .mov .eax (.imm 0), .store (bp (acc + 4 * N + 4) b) .eax] : List Instr)
 
 /-- `[esi + 4j]`. -/
 def bWord (j : Nat) : Src := .mem (at_ .esi (4 * j))
@@ -146,11 +149,11 @@ def bWord (j : Nat) : Src := .mem (at_ .esi (4 * j))
 def mWord (m j : Nat) : Src := .imm (mw m j)
 
 /-- Add or subtract `ecx` (`first`) or zero, with the carry or borrow, at word
-`j` of the window at `[ebp + acc]`. -/
-def sparseStep (acc j : Nat) (op : AluOp) (first : Bool) : List Instr :=
-  [.mov .eax (.mem { base := .ebp, disp := acc + 4 * j }),
+`j` of the window at `[b + acc]`. -/
+def sparseStep (acc j : Nat) (op : AluOp) (first : Bool) (b : Reg := .ebp) : List Instr :=
+  [.mov .eax (.mem (bp (acc + 4 * j) b)),
    .alu op .eax (if first then .reg .ecx else .imm 0),
-   .store { base := .ebp, disp := acc + 4 * j } .eax]
+   .store (bp (acc + 4 * j) b) .eax]
 
 /-- P-521's field modulus. -/
 def p521Prime : Nat := 2 ^ 521 - 1
@@ -162,27 +165,37 @@ def p521RedEnabled (M : Mod) (m : Nat) : Bool := M.n == 9 && m == p521Prime
 def shift9 : List Instr := [.mov .eax (.reg .ecx), .mov .edx (.imm 512), .mul .edx, .mov .ecx (.reg .eax)]
 
 /-- `T + q p` for `p = 2^521 - 1` and `q` (in `ecx`) the low word of the
-window `T` at `[ebp + acc]`, of twenty words: the low word cleared (minus
+window `T` at `[b + acc]`, of twenty words: the low word cleared (minus
 `q`), and `q 2^9` added at word 16 (`2^521 = 2^9 2^512`), its low word and
 then its high word (`shift9`), the carry through words 18 and 19. -/
-def p521Red (acc : Nat) : List Instr :=
-  ([.mov .eax (.imm 0), .store (bp acc) .eax] : List Instr) ++ shift9 ++
-    sparseStep acc 16 .add true ++ ([.mov .ecx (.reg .edx)] : List Instr) ++
-    sparseStep acc 17 .adc true ++ sparseStep acc 18 .adc false ++ sparseStep acc 19 .adc false
+def p521Red (acc : Nat) (b : Reg := .ebp) : List Instr :=
+  ([.mov .eax (.imm 0), .store (bp acc b) .eax] : List Instr) ++ shift9 ++
+    sparseStep acc 16 .add true b ++ ([.mov .ecx (.reg .edx)] : List Instr) ++
+    sparseStep acc 17 .adc true b ++ sparseStep acc 18 .adc false b ++ sparseStep acc 19 .adc false b
 
 /-- The window `+= q m`, `q` in `ecx`: P-521's shift, else a row of the
 modulus's words. -/
-def redRowI (M : Mod) (m acc : Nat) : List Instr :=
-  if p521RedEnabled M m then p521Red acc
-  else rowG (mWord m) acc (words M) (carryUp acc (words M))
+def redRowI (M : Mod) (m acc : Nat) (b : Reg := .ebp) : List Instr :=
+  if p521RedEnabled M m then p521Red acc b
+  else rowG (mWord m) acc (words M) (carryUp acc (words M) b) b
 
-/-- Row `i`: `ecx = a_i` (through `edi`), the window at `own + 4i`
-`+= a_i [b]` (row 0 writes it), then `+= q m` for `q = t₀ m' mod 2³²`. -/
+/-- The pointer to `[a]`, `ws + a` from the argument `a` (`[esp + 12]`), in
+`eax` and in the first word of the temporary area, which the rows leave
+alone. -/
+def aStore (k : Nat) : List Instr :=
+  [.mov .eax (.mem (at_ .esp 12)), .alu .add .eax (.reg .edi), .store (at_ .edi (tmpAt k)) .eax]
+
+/-- `ecx = a_i`, through the pointer `aStore` keeps (`ws` in `edi`). -/
+def loadA (k i : Nat) : List Instr :=
+  [.mov .ecx (.mem (at_ .edi (tmpAt k))), .mov .ecx (.mem (at_ .ecx (4 * i)))]
+
+/-- Row `i`: `ecx = a_i` (`loadA`), the window at `own + 4i` `+= a_i [b]`
+(row 0 writes it), then `+= q m` for `q = t₀ m' mod 2³²`; `ws` in `edi`. -/
 def rowF (k m i : Nat) : List Instr :=
-  [.mov .ecx (.mem (at_ .edi (4 * i)))] ++
-    (if i = 0 then rowZ (own k) (2 * k)
-      else rowG bWord (own k + 4 * i) (2 * k) (carryUp1 (own k + 4 * i) (2 * k))) ++
-    redDigit (mod k m) (own k + 4 * i) ++ redRowI (mod k m) m (own k + 4 * i)
+  loadA k i ++
+    (if i = 0 then rowZ (own k) (2 * k) .edi
+      else rowG bWord (own k + 4 * i) (2 * k) (carryUp1 (own k + 4 * i) (2 * k) .edi) .edi) ++
+    redDigit (mod k m) (own k + 4 * i) .edi ++ redRowI (mod k m) m (own k + 4 * i) .edi
 
 /-- The rows `0 … r - 1`. -/
 def rowsF (k m : Nat) : Nat → List Instr
@@ -273,13 +286,17 @@ def mulEntry (k : Nat) (b : Reg := .ebp) : List Instr :=
     .mov .esi (.mem (at_ .esp 16)), .alu .add .esi (.reg b),
     .mov .edi (.mem (at_ .esp 12)), .alu .add .edi (.reg b)]
 
+/-- The product by rows's entry: `ebx`, `esi`, `edi` and `ebp` saved,
+`edi = ws`, `esi = ws + b`. -/
+def mulEntryR (k : Nat) : List Instr :=
+  [.mov .eax (.mem (at_ .esp 4)), .store (at_ .eax (saveAt k)) .ebx, .store (at_ .eax (saveAt k + 4)) .esi,
+    .store (at_ .eax (saveAt k + 8)) .edi, .store (at_ .eax (saveAt k + 12)) .ebp,
+    .mov .edi (.reg .eax),
+    .mov .esi (.mem (at_ .esp 16)), .alu .add .esi (.reg .edi)]
+
 /-- `esi` and `edi` restored. -/
 def mulRestoreSI (k : Nat) (b : Reg := .ebp) : List Instr :=
   [.mov .esi (.mem (bp (saveAt k + 4) b)), .mov .edi (.mem (bp (saveAt k + 8) b))]
-
-/-- `ebx` and `ebp` restored (`ebp` last). -/
-def restoreBP (k : Nat) : List Instr :=
-  [.mov .ebx (.mem (bp (saveAt k))), .mov .ebp (.mem (bp (saveAt k + 12)))]
 
 /-- `ebp` and `ebx` restored, with `ws` in `ebx` (`ebx` last). -/
 def restoreBX (k : Nat) : List Instr :=
@@ -301,18 +318,18 @@ words (`sqRows`: row `i` adds `a_i (a_0 … a_{i-1})` at word `i`), doubled
 (`p521Fold`, as `2⁵²¹ = 2⁹ 2⁵¹²`): the low sixteen words `L₀` added at word
 16, which clears them, then the next two at word 32. -/
 
-/-- Words `0 … n - 1` of the number at `[ebp + acc]` cleared. -/
+/-- Words `0 … n - 1` of the number at `[edi + acc]` cleared. -/
 def zeroWords (acc n : Nat) : List Instr :=
-  .mov .eax (.imm 0) :: (List.range n).map fun j => .store (bp (acc + 4 * j)) .eax
+  .mov .eax (.imm 0) :: (List.range n).map fun j => .store (bp (acc + 4 * j) .edi) .eax
 
-/-- `[ebp + d + 4j]`. -/
-def accWord (d j : Nat) : Src := .mem (bp (d + 4 * j))
+/-- `[edi + d + 4j]`. -/
+def accWord (d j : Nat) : Src := .mem (bp (d + 4 * j) .edi)
 
 /-- Row `i` of the products of different words: `ecx = a_i` (through
 `esi`), and the window at word `i` `+= a_i (a_0 … a_{i-1})`. -/
 def sqRow (acc i : Nat) : List Instr :=
   ([.mov .ecx (.mem (at_ .esi (4 * i)))] : List Instr) ++
-    rowG bWord (acc + 4 * i) i (carryUp (acc + 4 * i) i)
+    rowG bWord (acc + 4 * i) i (carryUp (acc + 4 * i) i .edi) .edi
 
 /-- The rows `1 … r`. -/
 def sqRows (acc : Nat) : Nat → List Instr
@@ -323,29 +340,29 @@ def sqRows (acc : Nat) : Nat → List Instr
 words themselves, the carry word in `ebx`. -/
 def dblSteps (acc : Nat) : Nat → List Instr
   | 0 => []
-  | n + 1 => dblSteps acc n ++ stepG (accWord acc n) acc n
+  | n + 1 => dblSteps acc n ++ stepG (accWord acc n) acc n .edi
 
-/-- The `n` words at `[ebp + acc]` doubled. -/
+/-- The `n` words at `[edi + acc]` doubled. -/
 def dblWords (acc n : Nat) : List Instr :=
   ([.mov .ecx (.imm 1), .mov .ebx (.imm 0)] : List Instr) ++ dblSteps acc n
 
 /-- `a_i²` added at words `2i` and `2i + 1`, with the carry word `ebx`. -/
 def diagStep (acc i : Nat) : List Instr :=
-  ([.mov .ecx (.mem (at_ .esi (4 * i)))] : List Instr) ++ stepG (bWord i) acc (2 * i) ++
-    stepG (.imm 0) acc (2 * i + 1)
+  ([.mov .ecx (.mem (at_ .esi (4 * i)))] : List Instr) ++ stepG (bWord i) acc (2 * i) .edi ++
+    stepG (.imm 0) acc (2 * i + 1) .edi
 
 /-- The squares of words `0 … n - 1`. -/
 def diagSteps (acc : Nat) : Nat → List Instr
   | 0 => []
   | n + 1 => diagSteps acc n ++ diagStep acc n
 
-/-- `(P + L p) / 2⁵⁷⁶` for the product `P` at `[ebp + acc]`, in words `18 … 35`:
+/-- `(P + L p) / 2⁵⁷⁶` for the product `P` at `[edi + acc]`, in words `18 … 35`:
 words `16 … 33` `+= 2⁹` (words `0 … 15`), then words `32 … 35` `+= 2⁹`
 (words `16`, `17`). -/
 def p521Fold (acc : Nat) : List Instr :=
   ([.mov .ecx (.imm 512)] : List Instr) ++
-    rowG (accWord acc) (acc + 64) 16 (carryUp (acc + 64) 16) ++
-    rowG (accWord (acc + 64)) (acc + 128) 2 (carryUp (acc + 128) 2)
+    rowG (accWord acc) (acc + 64) 16 (carryUp (acc + 64) 16 .edi) .edi ++
+    rowG (accWord (acc + 64)) (acc + 128) 2 (carryUp (acc + 128) 2 .edi) .edi
 
 /-- P-521's square before the common final conditional subtraction. -/
 def p521Square : List Instr :=
@@ -459,9 +476,9 @@ def colsSquare (k m : Nat) : List Instr :=
 selects P-521's square. -/
 def mulBody (k m : Nat) : Prog isa :=
   if k = 9 ∧ m = p521Prime then
-    .seq (.block [.alu .cmp .edi (.reg .esi)])
+    .seq (.block (aStore k ++ [.alu .cmp .eax (.reg .esi)]))
       (.ite .e (.block p521Square) (.block (rowsF k m (2 * k))))
-  else .block (rowsF k m (2 * k))
+  else .block (aStore k ++ rowsF k m (2 * k))
 
 /-- The product by columns, after `mulEntry k .ebx`: public operand-pointer
 equality selects the square. -/
@@ -475,14 +492,15 @@ def byCols (k m : Nat) : Bool := k ≤ 9 && !(k == 9 && m == p521Prime)
 
 /-- `vg_<curve>_mul_mod_<p|n>`, with the modulus's words as immediates. The
 product by columns keeps `ws` in `ebx` (and its accumulator's top word in
-`esi`); the product by rows, in `ebp`. -/
+`esi`); the product by rows, in `edi`, until the conditional subtraction,
+which has it in `ebx`. -/
 def mulFnI (k m : Nat) : Prog isa :=
   if byCols k m then
     .seq (.block (mulEntry k .ebx)) <| .seq (mulColsBody k m) <|
       .block (csubOut k m (own k + 4 * (2 * k)) (mulRestoreSI k .ebx) .ebx ++ restoreBX k)
   else
-    .seq (.block (mulEntry k)) <| .seq (mulBody k m) <|
-      .block (csubOut k m (own k + 4 * (2 * k)) (mulRestoreSI k) ++ restoreBP k)
+    .seq (.block (mulEntryR k)) <| .seq (mulBody k m) <|
+      .block (.mov .ebx (.reg .edi) :: (csubOut k m (own k + 4 * (2 * k)) (mulRestoreSI k .ebx) .ebx ++ restoreBX k))
 
 /-! ## One product for two moduli
 

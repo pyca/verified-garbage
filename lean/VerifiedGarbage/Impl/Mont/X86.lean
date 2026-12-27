@@ -73,9 +73,9 @@ def mulRow (acc b N : Nat) (r : Reg := .ebp) : List Instr :=
 
 /-- The reduction digit `q = t₀ m' mod 2³²`. A unit inverse, as in
 P-256's field, needs only the load: its multiplication is the identity. -/
-def redDigit (M : Mod) (acc : Nat) : List Instr :=
-  if minv32 M = 1 then [.mov .ecx (.mem (at_ .ebp acc))]
-  else [.mov .eax (.mem (at_ .ebp acc)), .mov .ecx (.imm (minv32 M)), .mul .ecx, .mov .ecx (.reg .eax)]
+def redDigit (M : Mod) (acc : Nat) (r : Reg := .ebp) : List Instr :=
+  if minv32 M = 1 then [.mov .ecx (.mem (at_ r acc))]
+  else [.mov .eax (.mem (at_ r acc)), .mov .ecx (.imm (minv32 M)), .mul .ecx, .mov .ecx (.reg .eax)]
 
 /-- `[acc]`, `k` words, cleared (through `eax`). -/
 def zeros (acc k : Nat) : List Instr :=

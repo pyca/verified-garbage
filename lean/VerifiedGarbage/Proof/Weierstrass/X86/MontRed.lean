@@ -29,10 +29,10 @@ open VG.Proof.Mont VG.Proof.Mont.X86
 
 
 /-- A word of an addition, with the carry in `cin` (none for `add`). -/
-theorem sparseStepAddB_ok {s : State} {base : Addr} {size : Nat} (hb : Bx s base size) {op : AluOp} {cin : Bool}
+theorem sparseStepAddB_ok {s : State} {base : Addr} {size : Nat} {b : Reg} (hb : Bx s base size b) (hbr : b = .ebp ∨ b = .edi) {op : AluOp} {cin : Bool}
     (hop : (op = .add ∧ cin = false) ∨ (op = .adc ∧ s.cf = some cin)) {acc j : Nat} (first : Bool)
     (hacc : acc + 4 * j + 4 ≤ size) :
-    WP isa (.block (sparseStep acc j op first)) s fun u =>
+    WP isa (.block (sparseStep acc j op first b)) s fun u =>
       Outside base (acc + 4 * j) 4 s.mem u.mem ∧
       (∃ c, u.cf = some c ∧ w32 u.mem base (acc + 4 * j) + 2 ^ 32 * c.toNat =
         w32 s.mem base (acc + 4 * j) + (if first then (s.gpr .ecx).toNat else 0) + cin.toNat) ∧
@@ -40,7 +40,7 @@ theorem sparseStepAddB_ok {s : State} {base : Addr} {size : Nat} (hb : Bx s base
   have hn := hb.nowrap
   simp only [sparseStep]
   refine wp_movS (readSrc_bp hb hacc) fun s₁ u₁ cf₁ => ?_
-  have hb₁ := hb.of_keeps u₁.keeps (by decide)
+  have hb₁ := hb.of_keeps u₁.keeps (by bx_reg)
   have hx := (s.mem.readW (off base (acc + 4 * j)) 32).isLt
   have hv : readSrc s₁ (if first then .reg .ecx else .imm 0) = some (if first then s.gpr .ecx else 0) := by
     cases first <;> simp only [Bool.false_eq_true, ite_false, ite_true, readSrc]
@@ -48,7 +48,7 @@ theorem sparseStepAddB_ok {s : State} {base : Addr} {size : Nat} (hb : Bx s base
   have hy := (s.gpr .ecx).isLt
   rcases hop with ⟨rfl, rfl⟩ | ⟨rfl, hc⟩
   · refine wp_addS hv fun s₂ u₂ c₂ => ?_
-    have hb₂ := hb₁.of_keeps u₂.keeps (by decide)
+    have hb₂ := hb₁.of_keeps u₂.keeps (by bx_reg)
     refine wp_storeS (hb₂.ea (d := acc + 4 * j) (by omega_arith)) (hb₂.write (n := 4) (by omega_arith))
       fun s₃ m₃ => WP.block_nil ⟨?_, ⟨_, by rw [m₃.cf, c₂], ?_⟩, (u₁.keeps.trans (u₂.keeps)).trans (m₃.keeps _)⟩
     · rw [m₃.mem, u₂.mem, u₁.mem]; exact writeW32_outside _ _ _ (by omega_arith)
@@ -61,7 +61,7 @@ theorem sparseStepAddB_ok {s : State} {base : Addr} {size : Nat} (hb : Bx s base
           (if first then (s.gpr .ecx).toNat else 0) <;>
         simp only [h, decide_true, decide_false, Bool.toNat_true, Bool.toNat_false] <;> omega_arith
   · refine wp_adcS hv (by rw [cf₁]; exact hc) fun s₂ u₂ c₂ => ?_
-    have hb₂ := hb₁.of_keeps u₂.keeps (by decide)
+    have hb₂ := hb₁.of_keeps u₂.keeps (by bx_reg)
     refine wp_storeS (hb₂.ea (d := acc + 4 * j) (by omega_arith)) (hb₂.write (n := 4) (by omega_arith))
       fun s₃ m₃ => WP.block_nil ⟨?_, ⟨_, by rw [m₃.cf, c₂], ?_⟩, (u₁.keeps.trans (u₂.keeps)).trans (m₃.keeps _)⟩
     · rw [m₃.mem, u₂.mem, u₁.mem]; exact writeW32_outside _ _ _ (by omega_arith)
@@ -83,13 +83,13 @@ window with its low word cleared and `q 2^9` added at word 16.
 -/
 
 /-- A word of the window cleared. -/
-theorem clearWordB_ok {s : State} {base : Addr} {size : Nat} (hb : Bx s base size) {w : Nat}
+theorem clearWordB_ok {s : State} {base : Addr} {size : Nat} {b : Reg} (hb : Bx s base size b) (hbr : b = .ebp ∨ b = .edi) {w : Nat}
     (hsz : w + 4 ≤ size) :
-    WP isa (.block [.mov .eax (.imm 0), .store (bp w) .eax]) s fun u =>
+    WP isa (.block [.mov .eax (.imm 0), .store (bp w b) .eax]) s fun u =>
       Outside base w 4 s.mem u.mem ∧ w32 u.mem base w = 0 ∧ u.cf = s.cf ∧ Keeps [.eax] s u := by
   have hn := hb.nowrap
   refine wp_movS rfl fun s₁ u₁ c₁ => ?_
-  have hb₁ := hb.of_keeps u₁.keeps (by decide)
+  have hb₁ := hb.of_keeps u₁.keeps (by bx_reg)
   refine wp_storeS (hb₁.ea (d := w) (by omega_arith)) (hb₁.write (n := 4) (by omega_arith))
     fun u m => WP.block_nil ⟨?_, ?_, by rw [m.cf, c₁], u₁.keeps.trans (m.keeps _)⟩
   · rw [m.mem, u₁.mem]; exact writeW32_outside _ _ _ (by omega_arith)
@@ -123,36 +123,36 @@ theorem val32_20 (mem : Mem) (base : Addr) (w : Nat) :
   simp only [val32, Nat.reduceMul, Nat.reduceAdd, Nat.add_assoc]
   omega_arith
 
-theorem p521RedB_ok {s : State} {base : Addr} {size : Nat} (hb : Bx s base size)
+theorem p521RedB_ok {s : State} {base : Addr} {size : Nat} {b : Reg} (hb : Bx s base size b) (hbr : b = .ebp ∨ b = .edi)
     {acc w : Nat}
     (hw : acc = w) (hsz : w + 80 ≤ size)
     (hq : (s.gpr .ecx).toNat = w32 s.mem base w)
     (hlt : val32 s.mem base w 20 + (s.gpr .ecx).toNat * (2 ^ 521 - 1) < 2 ^ 640) :
-    WP isa (.block (p521Red acc)) s fun u =>
+    WP isa (.block (p521Red acc b)) s fun u =>
       Outside base w 80 s.mem u.mem ∧
       val32 u.mem base w 20 = val32 s.mem base w 20 + (s.gpr .ecx).toNat * (2 ^ 521 - 1) ∧
       Keeps [.eax, .ecx, .edx] s u := by
   subst hw
   have hn := hb.nowrap
   simp only [p521Red, List.append_assoc]
-  refine WP.block_append (WP.mono (clearWordB_ok hb (w := acc) (by omega_arith)) fun s₁ ⟨O₁, Z₁, _, K₁⟩ => ?_)
-  have hb₁ := hb.of_keeps K₁ (by decide)
+  refine WP.block_append (WP.mono (clearWordB_ok hb hbr (w := acc) (by omega_arith)) fun s₁ ⟨O₁, Z₁, _, K₁⟩ => ?_)
+  have hb₁ := hb.of_keeps K₁ (by bx_reg)
   refine WP.block_append (WP.mono shift9_ok fun s₂ ⟨M₂, P₂, K₂⟩ => ?_)
-  have hb₂ := hb₁.of_keeps K₂ (by decide)
+  have hb₂ := hb₁.of_keeps K₂ (by bx_reg)
   rw [K₁.1 .ecx (by decide)] at P₂
-  refine WP.block_append (WP.mono (sparseStepAddB_ok hb₂ (op := .add) (cin := false) (.inl ⟨rfl, rfl⟩)
+  refine WP.block_append (WP.mono (sparseStepAddB_ok hb₂ hbr (op := .add) (cin := false) (.inl ⟨rfl, rfl⟩)
     (acc := acc) (j := 16) true (by omega_arith)) fun s₃ ⟨O₃, ⟨c₃, cf₃, V₃⟩, K₃⟩ => ?_)
-  have hb₃ := hb₂.of_keeps K₃ (by decide)
+  have hb₃ := hb₂.of_keeps K₃ (by bx_reg)
   refine WP.block_append (wp_movS rfl fun s₄ u₄ cf₄ => WP.block_nil ?_)
-  have hb₄ := hb₃.of_keeps u₄.keeps (by decide)
-  refine WP.block_append (WP.mono (sparseStepAddB_ok hb₄ (op := .adc) (cin := c₃)
+  have hb₄ := hb₃.of_keeps u₄.keeps (by bx_reg)
+  refine WP.block_append (WP.mono (sparseStepAddB_ok hb₄ hbr (op := .adc) (cin := c₃)
     (.inr ⟨rfl, by rw [cf₄, cf₃]⟩) (acc := acc) (j := 17) true (by omega_arith))
     fun s₅ ⟨O₅, ⟨c₅, cf₅, V₅⟩, K₅⟩ => ?_)
-  have hb₅ := hb₄.of_keeps K₅ (by decide)
-  refine WP.block_append (WP.mono (sparseStepAddB_ok hb₅ (op := .adc) (cin := c₅) (.inr ⟨rfl, cf₅⟩)
+  have hb₅ := hb₄.of_keeps K₅ (by bx_reg)
+  refine WP.block_append (WP.mono (sparseStepAddB_ok hb₅ hbr (op := .adc) (cin := c₅) (.inr ⟨rfl, cf₅⟩)
     (acc := acc) (j := 18) false (by omega_arith)) fun s₆ ⟨O₆, ⟨c₆, cf₆, V₆⟩, K₆⟩ => ?_)
-  have hb₆ := hb₅.of_keeps K₆ (by decide)
-  refine WP.mono (sparseStepAddB_ok hb₆ (op := .adc) (cin := c₆) (.inr ⟨rfl, cf₆⟩)
+  have hb₆ := hb₅.of_keeps K₆ (by bx_reg)
+  refine WP.mono (sparseStepAddB_ok hb₆ hbr (op := .adc) (cin := c₆) (.inr ⟨rfl, cf₆⟩)
     (acc := acc) (j := 19) false (by omega_arith)) fun u ⟨O₇, ⟨c₇, _, V₇⟩, K₇⟩ => ?_
   -- The registers the additions read.
   have e₃ : (s₂.gpr .ecx).toNat + 2 ^ 32 * (s₄.gpr .ecx).toNat = (s.gpr .ecx).toNat * 512 := by

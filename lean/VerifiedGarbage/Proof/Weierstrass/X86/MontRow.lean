@@ -42,13 +42,15 @@ theorem yVal_val32 (m : Mem) (base : Addr) (p : Nat) :
 structure RowKeep (base : Addr) (acc len : Nat) (s t : State) : Prop where
   esi : t.gpr .esi = s.gpr .esi
   ebp : t.gpr .ebp = s.gpr .ebp
+  edi : t.gpr .edi = s.gpr .edi
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   out : Outside base acc len s.mem t.mem
 
 theorem RowKeep.of {base : Addr} {acc len : Nat} {s t : State} {rs : List Reg} (h : Keeps rs s t)
-    (h1 : .esi ∉ rs) (h2 : .ebp ∉ rs) (ho : Outside base acc len s.mem t.mem) : RowKeep base acc len s t :=
-  ⟨h.1 _ h1, h.1 _ h2, h.2.1, h.2.2, ho⟩
+    (h1 : .esi ∉ rs) (h2 : .ebp ∉ rs) (ho : Outside base acc len s.mem t.mem) (h3 : .edi ∉ rs := by decide) :
+    RowKeep base acc len s t :=
+  ⟨h.1 _ h1, h.1 _ h2, h.1 _ h3, h.2.1, h.2.2, ho⟩
 
 /-- The words of a multiplicand: `ys j` reads `y j` in any state the row
 reaches. -/
@@ -56,23 +58,23 @@ def YsOk (ys : Nat → Src) (y : Nat → BitVec 32) (base : Addr) (acc len N : N
   ∀ j < N, ∀ t, RowKeep base acc len s t → readSrc t (ys j) = some (y j)
 
 /-- The steps `0 … k - 1` of a row. -/
-def rowSteps (ys : Nat → Src) (acc : Nat) : Nat → List Instr
+def rowSteps (ys : Nat → Src) (acc : Nat) (b : Reg := .ebp) : Nat → List Instr
   | 0 => []
-  | 1 => step0G (ys 0) acc
-  | k + 2 => rowSteps ys acc (k + 1) ++ stepG (ys (k + 1)) acc (k + 1)
+  | 1 => step0G (ys 0) acc b
+  | k + 2 => rowSteps ys acc b (k + 1) ++ stepG (ys (k + 1)) acc (k + 1) b
 
-theorem rowSteps_eq (ys : Nat → Src) (acc : Nat) :
-    ∀ k, step0G (ys 0) acc ++ stepsG ys acc k = rowSteps ys acc (k + 1)
+theorem rowSteps_eq (ys : Nat → Src) (acc : Nat) (b : Reg) :
+    ∀ k, step0G (ys 0) acc b ++ stepsG ys acc b k = rowSteps ys acc b (k + 1)
   | 0 => by simp [stepsG, rowSteps]
-  | k + 1 => by rw [stepsG, ← List.append_assoc, rowSteps_eq ys acc k]; rfl
+  | k + 1 => by rw [stepsG, ← List.append_assoc, rowSteps_eq ys acc b k]; rfl
 
-variable {s : State} {base : Addr} {size : Nat}
+variable {s : State} {base : Addr} {size : Nat} {b : Reg}
 
 /-- The window's low `k` words `+= ecx · Y`, the carry word to `ebx`. -/
-theorem rowSteps_ok (hb : Bx s base size) {ys : Nat → Src} {y : Nat → BitVec 32} {acc len N : Nat}
+theorem rowSteps_ok (hb : Bx s base size b) (hbr : b = .ebp ∨ b = .edi) {ys : Nat → Src} {y : Nat → BitVec 32} {acc len N : Nat}
     (hY : YsOk ys y base acc len N s) (hlen : ∀ k ≤ N, 4 * k ≤ len) :
     ∀ k, 1 ≤ k → k ≤ N → acc + 4 * k ≤ size →
-    WP isa (.block (rowSteps ys acc k)) s fun u =>
+    WP isa (.block (rowSteps ys acc b k)) s fun u =>
       Outside base acc (4 * k) s.mem u.mem ∧
       val32 u.mem base acc k + 2 ^ (32 * k) * (u.gpr .ebx).toNat =
         val32 s.mem base acc k + (s.gpr .ecx).toNat * yVal y k ∧
@@ -80,7 +82,7 @@ theorem rowSteps_ok (hb : Bx s base size) {ys : Nat → Src} {y : Nat → BitVec
   | 0, h, _, _ => absurd h (by decide)
   | 1, _, hN, hacc => by
     have hn := hb.nowrap
-    refine WP.mono (step0G_ok hb (hY 0 (by omega_arith) s ⟨rfl, rfl, rfl, rfl, Outside.refl _ _ _ _⟩)
+    refine WP.mono (step0G_ok hb (hY 0 (by omega_arith) s ⟨rfl, rfl, rfl, rfl, rfl, Outside.refl _ _ _ _⟩)
       (acc := acc) (by omega_arith)) fun u ⟨m, b, K⟩ => ?_
     obtain W := writeW32_outside s.mem base (d := acc)
       (BitVec.ofNat 32 ((s.gpr .ecx).toNat * (y 0).toNat + w32 s.mem base acc)) (by omega_arith)
@@ -93,9 +95,9 @@ theorem rowSteps_ok (hb : Bx s base size) {ys : Nat → Src} {y : Nat → BitVec
   | k + 2, _, hN, hacc => by
     have hn := hb.nowrap
     rw [rowSteps]
-    refine WP.block_append (WP.mono (rowSteps_ok hb hY hlen (k + 1) (by omega_arith) (by omega_arith) (by omega_arith))
+    refine WP.block_append (WP.mono (rowSteps_ok hb hbr hY hlen (k + 1) (by omega_arith) (by omega_arith) (by omega_arith))
       fun s₁ ⟨O₁, V₁, K₁⟩ => ?_)
-    obtain hb₁ := hb.of_keeps K₁ (by decide)
+    obtain hb₁ := hb.of_keeps K₁ (by bx_reg)
     obtain hy := hY (k + 1) (by omega_arith) s₁ (RowKeep.of K₁ (by decide) (by decide)
       (O₁.mono (Nat.le_refl _) (by have := hlen (k + 1) (by omega_arith); omega_arith)))
     refine WP.mono (stepG_ok hb₁ hy (acc := acc) (j := k + 1) (by omega_arith)) fun u ⟨m₂, b₂, K₂⟩ => ?_
@@ -122,9 +124,9 @@ theorem rowSteps_ok (hb : Bx s base size) {ys : Nat → Src} {y : Nat → BitVec
 
 /-- The carry word `ebx` added to the window's words `N` and `N + 1`, when
 the sum fits them. -/
-theorem carryUpB_ok (hb : Bx s base size) {acc N : Nat} (hN : acc + 4 * N + 8 ≤ size)
+theorem carryUpB_ok (hb : Bx s base size b) (hbr : b = .ebp ∨ b = .edi) {acc N : Nat} (hN : acc + 4 * N + 8 ≤ size)
     (hlt : val32 s.mem base (acc + 4 * N) 2 + (s.gpr .ebx).toNat < 2 ^ 64) :
-    WP isa (.block (carryUp acc N)) s fun u =>
+    WP isa (.block (carryUp acc N b)) s fun u =>
       Outside base (acc + 4 * N) 8 s.mem u.mem ∧
       val32 u.mem base (acc + 4 * N) 2 = val32 s.mem base (acc + 4 * N) 2 + (s.gpr .ebx).toNat ∧
       Keeps [.eax] s u := by
@@ -133,15 +135,15 @@ theorem carryUpB_ok (hb : Bx s base size) {acc N : Nat} (hN : acc + 4 * N + 8 �
   refine wp_movS (readSrc_bp hb (d := acc + 4 * N) (by omega_arith)) fun s₁ u₁ cf₁ => ?_
   refine wp_addS rfl fun s₂ u₂ c₂ => ?_
   obtain k₂ : Keeps [.eax] s s₂ := u₁.keeps.widen u₂.keeps
-  obtain hb₂ := hb.of_keeps k₂ (by decide)
+  obtain hb₂ := hb.of_keeps k₂ (by bx_reg)
   refine wp_storeS (hb₂.ea (d := acc + 4 * N) (by omega_arith)) (hb₂.write (n := 4) (by omega_arith))
     fun s₃ m₃ => ?_
   obtain k₃ : Keeps [.eax] s s₃ := k₂.trans (m₃.keeps _)
-  obtain hb₃ := hb.of_keeps k₃ (by decide)
+  obtain hb₃ := hb.of_keeps k₃ (by bx_reg)
   refine wp_movS (readSrc_bp hb₃ (d := acc + 4 * N + 4) (by omega_arith)) fun s₄ u₄ cf₄ => ?_
   refine wp_adcS rfl (by rw [cf₄, m₃.cf]; exact c₂) fun s₅ u₅ _ => ?_
   obtain k₅ : Keeps [.eax] s s₅ := (k₃.widen u₄.keeps).widen u₅.keeps
-  obtain hb₅ := hb.of_keeps k₅ (by decide)
+  obtain hb₅ := hb.of_keeps k₅ (by bx_reg)
   refine wp_storeS (hb₅.ea (d := acc + 4 * N + 4) (by omega_arith)) (hb₅.write (n := 4) (by omega_arith))
     fun s₆ m₆ => WP.block_nil ?_
   obtain hm₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
@@ -177,8 +179,8 @@ theorem carryUpB_ok (hb : Bx s base size) {acc N : Nat} (hN : acc + 4 * N + 8 �
 
 /-- The carry word `ebx` added to the window's word `N`, whose carry out is
 word `N + 1` (its old value unread). -/
-theorem carryUp1_ok (hb : Bx s base size) {acc N : Nat} (hN : acc + 4 * N + 8 ≤ size) :
-    WP isa (.block (carryUp1 acc N)) s fun u =>
+theorem carryUp1_ok (hb : Bx s base size b) (hbr : b = .ebp ∨ b = .edi) {acc N : Nat} (hN : acc + 4 * N + 8 ≤ size) :
+    WP isa (.block (carryUp1 acc N b)) s fun u =>
       Outside base (acc + 4 * N) 8 s.mem u.mem ∧
       val32 u.mem base (acc + 4 * N) 2 = w32 s.mem base (acc + 4 * N) + (s.gpr .ebx).toNat ∧
       Keeps [.eax] s u := by
@@ -187,13 +189,13 @@ theorem carryUp1_ok (hb : Bx s base size) {acc N : Nat} (hN : acc + 4 * N + 8 �
   refine wp_movS (readSrc_bp hb (d := acc + 4 * N) (by omega_arith)) fun s₁ u₁ cf₁ => ?_
   refine wp_addS rfl fun s₂ u₂ c₂ => ?_
   obtain k₂ : Keeps [.eax] s s₂ := u₁.keeps.widen u₂.keeps
-  obtain hb₂ := hb.of_keeps k₂ (by decide)
+  obtain hb₂ := hb.of_keeps k₂ (by bx_reg)
   refine wp_storeS (hb₂.ea (d := acc + 4 * N) (by omega_arith)) (hb₂.write (n := 4) (by omega_arith))
     fun s₃ m₃ => ?_
   refine wp_movS rfl fun s₄ u₄ cf₄ => ?_
   refine wp_adcS rfl (by rw [cf₄, m₃.cf]; exact c₂) fun s₅ u₅ _ => ?_
   obtain k₅ : Keeps [.eax] s s₅ := ((k₂.trans (m₃.keeps _)).widen u₄.keeps).widen u₅.keeps
-  obtain hb₅ := hb.of_keeps k₅ (by decide)
+  obtain hb₅ := hb.of_keeps k₅ (by bx_reg)
   refine wp_storeS (hb₅.ea (d := acc + 4 * N + 4) (by omega_arith)) (hb₅.write (n := 4) (by omega_arith))
     fun s₆ m₆ => WP.block_nil ?_
   obtain hm₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
@@ -226,19 +228,19 @@ theorem carryUp1_ok (hb : Bx s base size) {acc N : Nat} (hN : acc + 4 * N + 8 �
 
 /-- A row: the window `+= ecx · Y` (`N` words of `Y`), when the sum fits its
 `N + 2` words. -/
-theorem rowG_ok (hb : Bx s base size) {ys : Nat → Src} {y : Nat → BitVec 32} {acc N : Nat} (hN0 : 0 < N)
+theorem rowG_ok (hb : Bx s base size b) (hbr : b = .ebp ∨ b = .edi) {ys : Nat → Src} {y : Nat → BitVec 32} {acc N : Nat} (hN0 : 0 < N)
     (hY : YsOk ys y base acc (4 * N + 8) N s) (hacc : acc + 4 * N + 8 ≤ size)
     (hlt : val32 s.mem base acc (N + 2) + (s.gpr .ecx).toNat * yVal y N < 2 ^ (32 * (N + 2))) :
-    WP isa (.block (rowG ys acc N (carryUp acc N))) s fun u =>
+    WP isa (.block (rowG ys acc N (carryUp acc N b) b)) s fun u =>
       Outside base acc (4 * N + 8) s.mem u.mem ∧
       val32 u.mem base acc (N + 2) = val32 s.mem base acc (N + 2) + (s.gpr .ecx).toNat * yVal y N ∧
       Keeps [.eax, .ebx, .edx] s u := by
   have hn := hb.nowrap
   obtain ⟨k, rfl⟩ : ∃ k, N = k + 1 := ⟨N - 1, by omega_arith⟩
   rw [rowG, Nat.add_sub_cancel, rowSteps_eq]
-  refine WP.block_append (WP.mono (rowSteps_ok hb hY (fun k hk => by omega_arith) (k + 1) (by omega_arith) (Nat.le_refl _)
+  refine WP.block_append (WP.mono (rowSteps_ok hb hbr hY (fun k hk => by omega_arith) (k + 1) (by omega_arith) (Nat.le_refl _)
     (by omega_arith)) fun s₁ ⟨O₁, V₁, K₁⟩ => ?_)
-  obtain hb₁ := hb.of_keeps K₁ (by decide)
+  obtain hb₁ := hb.of_keeps K₁ (by bx_reg)
   obtain hhi : val32 s₁.mem base (acc + 4 * (k + 1)) 2 = val32 s.mem base (acc + 4 * (k + 1)) 2 :=
     O₁.val32 (by omega_arith) (by omega_arith)
   obtain hsplit : val32 s.mem base acc (k + 1 + 2) = val32 s.mem base acc (k + 1) +
@@ -251,7 +253,7 @@ theorem rowG_ok (hb : Bx s base size) {ys : Nat → Src} {y : Nat → BitVec 32}
     refine Nat.lt_of_mul_lt_mul_left (a := 2 ^ (32 * (k + 1))) ?_
     rw [Nat.mul_add]
     omega_arith
-  refine WP.mono (carryUpB_ok hb₁ (by omega_arith) hlt₁) fun u ⟨O₂, V₂, K₂⟩ =>
+  refine WP.mono (carryUpB_ok hb₁ hbr (by omega_arith) hlt₁) fun u ⟨O₂, V₂, K₂⟩ =>
     ⟨?_, ?_, K₁.trans (K₂.mono (by simp))⟩
   · exact (O₁.mono (Nat.le_refl _) (by omega_arith)).trans (O₂.mono (by omega_arith) (by omega_arith))
   · rw [val32_append u.mem base acc (k + 1) 2, V₂, O₂.val32 (d := acc) (k := k + 1) (by omega_arith) (by omega_arith),
@@ -260,19 +262,19 @@ theorem rowG_ok (hb : Bx s base size) {ys : Nat → Src} {y : Nat → BitVec 32}
 
 /-- A row whose window's word `N + 1` is not yet written: the window's
 `N + 1` words plus `ecx · Y`, in its `N + 2` words. -/
-theorem rowG1_ok (hb : Bx s base size) {ys : Nat → Src} {y : Nat → BitVec 32} {acc N : Nat} (hN0 : 0 < N)
+theorem rowG1_ok (hb : Bx s base size b) (hbr : b = .ebp ∨ b = .edi) {ys : Nat → Src} {y : Nat → BitVec 32} {acc N : Nat} (hN0 : 0 < N)
     (hY : YsOk ys y base acc (4 * N + 8) N s) (hacc : acc + 4 * N + 8 ≤ size) :
-    WP isa (.block (rowG ys acc N (carryUp1 acc N))) s fun u =>
+    WP isa (.block (rowG ys acc N (carryUp1 acc N b) b)) s fun u =>
       Outside base acc (4 * N + 8) s.mem u.mem ∧
       val32 u.mem base acc (N + 2) = val32 s.mem base acc (N + 1) + (s.gpr .ecx).toNat * yVal y N ∧
       Keeps [.eax, .ebx, .edx] s u := by
   have hn := hb.nowrap
   obtain ⟨k, rfl⟩ : ∃ k, N = k + 1 := ⟨N - 1, by omega_arith⟩
   rw [rowG, Nat.add_sub_cancel, rowSteps_eq]
-  refine WP.block_append (WP.mono (rowSteps_ok hb hY (fun k hk => by omega_arith) (k + 1) (by omega_arith) (Nat.le_refl _)
+  refine WP.block_append (WP.mono (rowSteps_ok hb hbr hY (fun k hk => by omega_arith) (k + 1) (by omega_arith) (Nat.le_refl _)
     (by omega_arith)) fun s₁ ⟨O₁, V₁, K₁⟩ => ?_)
-  obtain hb₁ := hb.of_keeps K₁ (by decide)
-  refine WP.mono (carryUp1_ok hb₁ (by omega_arith)) fun u ⟨O₂, V₂, K₂⟩ =>
+  obtain hb₁ := hb.of_keeps K₁ (by bx_reg)
+  refine WP.mono (carryUp1_ok hb₁ hbr (by omega_arith)) fun u ⟨O₂, V₂, K₂⟩ =>
     ⟨?_, ?_, K₁.trans (K₂.mono (by simp))⟩
   · exact (O₁.mono (Nat.le_refl _) (by omega_arith)).trans (O₂.mono (by omega_arith) (by omega_arith))
   · have htop : w32 s₁.mem base (acc + 4 * (k + 1)) = w32 s.mem base (acc + 4 * (k + 1)) :=
@@ -285,9 +287,9 @@ theorem rowG1_ok (hb : Bx s base size) {ys : Nat → Src} {y : Nat → BitVec 32
 
 /-- A step of row 0: `[ebp + acc + 4j] = ecx · y + ebx` (the window not
 read), the carry word to `ebx`. -/
-theorem stepZ_ok (hb : Bx s base size) {y : BitVec 32} {acc j : Nat}
+theorem stepZ_ok (hb : Bx s base size b) (hbr : b = .ebp ∨ b = .edi) {y : BitVec 32} {acc j : Nat}
     (hy : readSrc s (.mem (at_ .esi (4 * j))) = some y) (ht : acc + 4 * j + 4 ≤ size) :
-    WP isa (.block (stepZ acc j)) s fun u =>
+    WP isa (.block (stepZ acc j b)) s fun u =>
       u.mem = s.mem.writeW (off base (acc + 4 * j)) (BitVec.ofNat 32
         ((s.gpr .ecx).toNat * y.toNat + (s.gpr .ebx).toNat)) ∧
       (u.gpr .ebx).toNat = ((s.gpr .ecx).toNat * y.toNat + (s.gpr .ebx).toNat) / 2 ^ 32 ∧
@@ -299,7 +301,7 @@ theorem stepZ_ok (hb : Bx s base size) {y : BitVec 32} {acc j : Nat}
   refine wp_adcS rfl c₃ fun s₄ u₄ c₄ => ?_
   obtain k₄ : Keeps [.eax, .edx] s s₄ :=
     ((u₁.keeps.mono (by decide)).widen m₂.keeps).widen u₃.keeps |>.widen u₄.keeps
-  obtain hb₄ := hb.of_keeps k₄ (by decide)
+  obtain hb₄ := hb.of_keeps k₄ (by bx_reg)
   refine wp_storeS (hb₄.ea (d := acc + 4 * j) (by omega_arith)) (hb₄.write ht) fun s₅ m₅ => ?_
   refine wp_movS rfl fun s₆ u₆ _ => WP.block_nil ?_
   obtain m₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, m₂.mem, u₁.mem]
@@ -323,22 +325,22 @@ theorem stepZ_ok (hb : Bx s base size) {y : BitVec 32} {acc j : Nat}
   rw [u₆.other _ h2, m₅.gpr, u₄.other _ h3, u₃.other _ h1, m₂.other _ h1 h3, u₁.other _ h1]
 
 /-- The steps `0 … k - 1` of row 0. -/
-def rowStepsZ (acc : Nat) : Nat → List Instr
+def rowStepsZ (acc : Nat) (b : Reg := .ebp) : Nat → List Instr
   | 0 => []
-  | 1 => [.mov .eax (.mem (at_ .esi 0)), .mul .ecx, .store (bp acc) .eax, .mov .ebx (.reg .edx)]
-  | k + 2 => rowStepsZ acc (k + 1) ++ stepZ acc (k + 1)
+  | 1 => [.mov .eax (.mem (at_ .esi 0)), .mul .ecx, .store (bp acc b) .eax, .mov .ebx (.reg .edx)]
+  | k + 2 => rowStepsZ acc b (k + 1) ++ stepZ acc (k + 1) b
 
-theorem rowStepsZ_eq (acc : Nat) :
-    ∀ k, ([.mov .eax (.mem (at_ .esi 0)), .mul .ecx, .store (bp acc) .eax, .mov .ebx (.reg .edx)] : List Instr) ++
-      stepsZ acc k = rowStepsZ acc (k + 1)
+theorem rowStepsZ_eq (acc : Nat) (b : Reg) :
+    ∀ k, ([.mov .eax (.mem (at_ .esi 0)), .mul .ecx, .store (bp acc b) .eax, .mov .ebx (.reg .edx)] : List Instr) ++
+      stepsZ acc b k = rowStepsZ acc b (k + 1)
   | 0 => by simp [stepsZ, rowStepsZ]
-  | k + 1 => by rw [stepsZ, ← List.append_assoc, rowStepsZ_eq acc k]; rfl
+  | k + 1 => by rw [stepsZ, ← List.append_assoc, rowStepsZ_eq acc b k]; rfl
 
 /-- Row 0's steps: the window's low `k` words `= ecx · Y`, the carry word to `ebx`. -/
-theorem rowStepsZ_ok (hb : Bx s base size) {y : Nat → BitVec 32} {acc len N : Nat}
+theorem rowStepsZ_ok (hb : Bx s base size b) (hbr : b = .ebp ∨ b = .edi) {y : Nat → BitVec 32} {acc len N : Nat}
     (hY : YsOk bWord y base acc len N s) (hlen : ∀ k ≤ N, 4 * k ≤ len) :
     ∀ k, 1 ≤ k → k ≤ N → acc + 4 * k ≤ size →
-    WP isa (.block (rowStepsZ acc k)) s fun u =>
+    WP isa (.block (rowStepsZ acc b k)) s fun u =>
       Outside base acc (4 * k) s.mem u.mem ∧
       val32 u.mem base acc k + 2 ^ (32 * k) * (u.gpr .ebx).toNat = (s.gpr .ecx).toNat * yVal y k ∧
       Keeps [.eax, .ebx, .edx] s u
@@ -346,12 +348,12 @@ theorem rowStepsZ_ok (hb : Bx s base size) {y : Nat → BitVec 32} {acc len N : 
   | 1, _, hN, hacc => by
     have hn := hb.nowrap
     obtain hy : readSrc s (.mem (at_ .esi 0)) = some (y 0) :=
-      hY 0 (by omega_arith) s ⟨rfl, rfl, rfl, rfl, Outside.refl _ _ _ _⟩
+      hY 0 (by omega_arith) s ⟨rfl, rfl, rfl, rfl, rfl, Outside.refl _ _ _ _⟩
     simp only [rowStepsZ]
     refine wp_movS hy fun s₁ u₁ _ => ?_
     refine wp_mul fun s₂ m₂ => ?_
     obtain k₂ : Keeps [.eax, .edx] s s₂ := (u₁.keeps.mono (by decide)).widen m₂.keeps
-    obtain hb₂ := hb.of_keeps k₂ (by decide)
+    obtain hb₂ := hb.of_keeps k₂ (by bx_reg)
     refine wp_storeS (hb₂.ea (d := acc) (by omega_arith)) (hb₂.write (n := 4) (by omega_arith)) fun s₃ m₃ => ?_
     refine wp_movS rfl fun s₄ u₄ _ => WP.block_nil ?_
     obtain mem₂ : s₂.mem = s.mem := by rw [m₂.mem, u₁.mem]
@@ -369,12 +371,12 @@ theorem rowStepsZ_ok (hb : Bx s base size) {y : Nat → BitVec 32} {acc len N : 
   | k + 2, _, hN, hacc => by
     have hn := hb.nowrap
     rw [rowStepsZ]
-    refine WP.block_append (WP.mono (rowStepsZ_ok hb hY hlen (k + 1) (by omega_arith) (by omega_arith) (by omega_arith))
+    refine WP.block_append (WP.mono (rowStepsZ_ok hb hbr hY hlen (k + 1) (by omega_arith) (by omega_arith) (by omega_arith))
       fun s₁ ⟨O₁, V₁, K₁⟩ => ?_)
-    obtain hb₁ := hb.of_keeps K₁ (by decide)
+    obtain hb₁ := hb.of_keeps K₁ (by bx_reg)
     obtain hy := hY (k + 1) (by omega_arith) s₁ (RowKeep.of K₁ (by decide) (by decide)
       (O₁.mono (Nat.le_refl _) (by have := hlen (k + 1) (by omega_arith); omega_arith)))
-    refine WP.mono (stepZ_ok hb₁ hy (acc := acc) (j := k + 1) (by omega_arith)) fun u ⟨m₂, b₂, K₂⟩ => ?_
+    refine WP.mono (stepZ_ok hb₁ hbr hy (acc := acc) (j := k + 1) (by omega_arith)) fun u ⟨m₂, b₂, K₂⟩ => ?_
     obtain ecx₁ : s₁.gpr .ecx = s.gpr .ecx := K₁.1 _ (by decide)
     rw [ecx₁] at m₂ b₂
     obtain W := writeW32_outside s₁.mem base (d := acc + 4 * (k + 1))
@@ -392,22 +394,22 @@ theorem rowStepsZ_ok (hb : Bx s base size) {y : Nat → BitVec 32} {acc len N : 
     grind
 
 /-- Row 0's product: the window's `N + 2` words `= ecx · Y`. -/
-theorem rowZ_ok (hb : Bx s base size) {y : Nat → BitVec 32} {acc N : Nat} (hN0 : 0 < N)
+theorem rowZ_ok (hb : Bx s base size b) (hbr : b = .ebp ∨ b = .edi) {y : Nat → BitVec 32} {acc N : Nat} (hN0 : 0 < N)
     (hY : YsOk bWord y base acc (4 * N + 8) N s) (hacc : acc + 4 * N + 8 ≤ size) :
-    WP isa (.block (rowZ acc N)) s fun u =>
+    WP isa (.block (rowZ acc N b)) s fun u =>
       Outside base acc (4 * N + 8) s.mem u.mem ∧
       val32 u.mem base acc (N + 2) = (s.gpr .ecx).toNat * yVal y N ∧
       Keeps [.eax, .ebx, .edx] s u := by
   have hn := hb.nowrap
   obtain ⟨k, rfl⟩ : ∃ k, N = k + 1 := ⟨N - 1, by omega_arith⟩
   rw [rowZ, Nat.add_sub_cancel, rowStepsZ_eq]
-  refine WP.block_append (WP.mono (rowStepsZ_ok hb hY (fun k hk => by omega_arith) (k + 1) (by omega_arith)
+  refine WP.block_append (WP.mono (rowStepsZ_ok hb hbr hY (fun k hk => by omega_arith) (k + 1) (by omega_arith)
     (Nat.le_refl _) (by omega_arith)) fun s₁ ⟨O₁, V₁, K₁⟩ => ?_)
-  obtain hb₁ := hb.of_keeps K₁ (by decide)
+  obtain hb₁ := hb.of_keeps K₁ (by bx_reg)
   refine wp_storeS (hb₁.ea (d := acc + 4 * (k + 1)) (by omega_arith)) (hb₁.write (n := 4) (by omega_arith))
     fun s₂ m₂ => ?_
   refine wp_movS rfl fun s₃ u₃ _ => ?_
-  obtain hb₃ := hb₁.of_keeps ((m₂.keeps [.eax]).widen u₃.keeps) (by decide)
+  obtain hb₃ := hb₁.of_keeps ((m₂.keeps [.eax]).widen u₃.keeps) (by bx_reg)
   refine wp_storeS (hb₃.ea (d := acc + 4 * (k + 1) + 4) (by omega_arith)) (hb₃.write (n := 4) (by omega_arith))
     fun s₄ m₄ => WP.block_nil ?_
   obtain W₁ := writeW32_outside s₁.mem base (d := acc + 4 * (k + 1)) (s₁.gpr .ebx) (by omega_arith)

@@ -30,20 +30,21 @@ namespace VG.Proof.Weierstrass.X86.Mont
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86.Mont
 open VG.Proof.Mont VG.Proof.Mont.X86
 
-/-- The working space: `b` (`ebp`, but in `add` and `sub`) holds its base
+/-- The working space: `b` (`ebp` unless given: `ebx` or `edi`) holds its base
 `base`, it is writable and it lies below `2³²`. -/
 structure Bx (s : State) (base : Addr) (size : Nat) (b : Reg := .ebp) : Prop where
   ebp : (s.gpr b).setWidth 64 = base
   wr : (⟨base, size⟩ : Region) ∈ s.wr
   nowrap : base.toNat + size ≤ 2 ^ 32
-  reg : b = .ebx ∨ b = .ebp := by decide
+  reg : b = .ebx ∨ b = .ebp ∨ b = .edi := by decide
 
 /-- That the register `b` of a working space (`Bx … b`, or `b = ebx ∨ b = ebp`,
 in the context) is not one of the registers of a goal `b ∉ rs` or `r ≠ b`. -/
 macro "bx_reg" : tactic => `(tactic| first
   | decide
-  | (rcases (‹Bx _ _ _ _›).reg with h | h <;> subst h <;> decide)
-  | (rcases ‹_ = Reg.ebx ∨ _ = Reg.ebp› with h | h <;> subst h <;> decide))
+  | (rcases (‹Bx _ _ _ _›).reg with h | h | h <;> subst h <;> decide)
+  | (rcases ‹_ = Reg.ebx ∨ _ = Reg.ebp› with h | h <;> subst h <;> decide)
+  | (rcases ‹_ = Reg.ebp ∨ _ = Reg.edi› with h | h <;> subst h <;> decide))
 
 /-- `r` points `p` bytes into the working space at `b`. -/
 abbrev Ptr (s : State) (r : Reg) (p : Nat) (b : Reg := .ebp) : Prop := s.gpr r = s.gpr b + BitVec.ofNat 32 p
@@ -97,9 +98,9 @@ theorem readSrc_ptr (hb : Bx s base size b) {r : Reg} {p d : Nat} (hp : Ptr s r 
 /-! ## Steps of a row -/
 
 /-- `[ebp + acc + 4j] += ecx · y + ebx`, the carry word to `ebx`. -/
-theorem stepG_ok (hb : Bx s base size) {ys : Src} {y : BitVec 32} (hy : readSrc s ys = some y) {acc j : Nat}
+theorem stepG_ok (hb : Bx s base size b) {ys : Src} {y : BitVec 32} (hy : readSrc s ys = some y) {acc j : Nat}
     (ht : acc + 4 * j + 4 ≤ size) :
-    WP isa (.block (stepG ys acc j)) s fun u =>
+    WP isa (.block (stepG ys acc j b)) s fun u =>
       u.mem = s.mem.writeW (off base (acc + 4 * j)) (BitVec.ofNat 32
         ((s.gpr .ecx).toNat * y.toNat + (s.gpr .ebx).toNat + w32 s.mem base (acc + 4 * j))) ∧
       (u.gpr .ebx).toNat = ((s.gpr .ecx).toNat * y.toNat + (s.gpr .ebx).toNat +
@@ -112,11 +113,11 @@ theorem stepG_ok (hb : Bx s base size) {ys : Src} {y : BitVec 32} (hy : readSrc 
   refine wp_adcS rfl c₃ fun s₄ u₄ c₄ => ?_
   have k₄ : Keeps [.eax, .edx] s s₄ :=
     ((u₁.keeps.mono (by decide)).widen m₂.keeps).widen u₃.keeps |>.widen u₄.keeps
-  have hb₄ := hb.of_keeps k₄ (by decide)
+  have hb₄ := hb.of_keeps k₄ (by bx_reg)
   refine wp_addS (readSrc_bp hb₄ ht) fun s₅ u₅ c₅ => ?_
   refine wp_adcS rfl c₅ fun s₆ u₆ c₆ => ?_
   have k₆ : Keeps [.eax, .edx] s s₆ := (k₄.widen u₅.keeps).widen u₆.keeps
-  have hb₆ := hb.of_keeps k₆ (by decide)
+  have hb₆ := hb.of_keeps k₆ (by bx_reg)
   refine wp_storeS (hb₆.ea (d := acc + 4 * j) (by omega_using [ht])) (hb₆.write ht) fun s₇ m₇ => ?_
   refine wp_movS rfl fun s₈ u₈ _ => WP.block_nil ?_
   have m₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, m₂.mem, u₁.mem]
@@ -176,9 +177,9 @@ theorem step0_regs (A C T : BitVec 32) (c : Bool)
     constructor <;> omega_arith
 
 /-- The first step of a row: `[ebp + acc] += ecx · y`, the carry word to `ebx`. -/
-theorem step0G_ok (hb : Bx s base size) {ys : Src} {y : BitVec 32} (hy : readSrc s ys = some y) {acc : Nat}
+theorem step0G_ok (hb : Bx s base size b) {ys : Src} {y : BitVec 32} (hy : readSrc s ys = some y) {acc : Nat}
     (ht : acc + 4 ≤ size) :
-    WP isa (.block (step0G ys acc)) s fun u =>
+    WP isa (.block (step0G ys acc b)) s fun u =>
       u.mem = s.mem.writeW (off base acc) (BitVec.ofNat 32 ((s.gpr .ecx).toNat * y.toNat + w32 s.mem base acc)) ∧
       (u.gpr .ebx).toNat = ((s.gpr .ecx).toNat * y.toNat + w32 s.mem base acc) / 2 ^ 32 ∧
       Keeps [.eax, .ebx, .edx] s u := by
@@ -186,11 +187,11 @@ theorem step0G_ok (hb : Bx s base size) {ys : Src} {y : BitVec 32} (hy : readSrc
   refine wp_movS hy fun s₁ u₁ _ => ?_
   refine wp_mul fun s₂ m₂ => ?_
   have k₂ : Keeps [.eax, .edx] s s₂ := (u₁.keeps.mono (by decide)).widen m₂.keeps
-  have hb₂ := hb.of_keeps k₂ (by decide)
+  have hb₂ := hb.of_keeps k₂ (by bx_reg)
   refine wp_addS (readSrc_bp hb₂ ht) fun s₃ u₃ c₃ => ?_
   refine wp_adcS rfl c₃ fun s₄ u₄ c₄ => ?_
   have k₄ : Keeps [.eax, .edx] s s₄ := (k₂.widen u₃.keeps).widen u₄.keeps
-  have hb₄ := hb.of_keeps k₄ (by decide)
+  have hb₄ := hb.of_keeps k₄ (by bx_reg)
   refine wp_storeS (hb₄.ea (d := acc) (by omega_using [ht])) (hb₄.write ht) fun s₅ m₅ => ?_
   refine wp_movS rfl fun s₆ u₆ _ => WP.block_nil ?_
   have m₂' : s₂.mem = s.mem := by rw [m₂.mem, u₁.mem]
