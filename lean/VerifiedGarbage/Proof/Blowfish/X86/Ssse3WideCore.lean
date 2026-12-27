@@ -620,7 +620,7 @@ open VG.X86.Wp
 theorem round_eq : Impl.Blowfish.X86.Ssse3.Wide.round = .mov .eax (.mem (at_ .edx 0)) ::
     (planesX ++ (Impl.Blowfish.X86.Ssse3.Wide.sbox 0 ++ (Impl.Blowfish.X86.Ssse3.Wide.sbox 1 ++
       (Impl.Blowfish.X86.Ssse3.Wide.sbox 2 ++ (Impl.Blowfish.X86.Ssse3.Wide.sbox 3 ++
-      ((List.range' 0 4).flatMap toR ++ ([.alu .add .edx (imm 4), .alu .cmp .edx (.reg .ebp)] : List Instr))))))) := by
+      ((List.range' 0 4).flatMap toR ++ ([.alu .add .edx (imm 4), .alu .cmp .edx (.reg .ecx)] : List Instr))))))) := by
   rw [Impl.Blowfish.X86.Ssse3.Wide.round, planes_eq, List.range_eq_range']
   simp only [List.append_assoc, List.cons_append]
 
@@ -640,11 +640,11 @@ structure Fix16 (K W P : BitVec 32) (SK : Schedule) (order : Nat → Nat) (s₀ 
   pv : ∀ i < 18, s₀.mem.readW (slot P (4 * i)) 32 = pEntry SK (order i)
 
 /-- Before round `i` of the sixteen blocks: the halves in the working space,
-the pointer to the round's entry of P in `edx` and its end in `ebp`. -/
+the pointer to the round's entry of P in `edx` and its end in `ecx`. -/
 structure RInv16 (s₀ : State) (K W P : BitVec 32) (SK : Schedule) (order : Nat → Nat)
     (st : Nat → BitVec 32 × BitVec 32) (i : Nat) (u : State) : Prop where
   edx : u.gpr .edx = P + BitVec.ofNat 32 (4 * i)
-  ebp : u.gpr .ebp = P + BitVec.ofNat 32 64
+  endp : u.gpr .ecx = P + BitVec.ofNat 32 64
   esi : u.gpr .esi = K
   edi : u.gpr .edi = W
   ebx : u.gpr tbr = s₀.syms tableName
@@ -693,7 +693,7 @@ theorem round_wp {s₀ : State} {K W P : BitVec 32} {SK : Schedule} {order : Nat
     show u₁.gpr .edx + BitVec.ofNat 32 4 = _
     rw [h₁.other _ (by decide), hI.edx, Offset.add_add, show 4 * i + 4 = 4 * (i + 1) by omega]
   obtain G : ∀ r, r ≠ .edx → t₂.gpr r = u₁.gpr r := fun r a => by rw [k₂.gpr, k₁.other r a]
-  refine ⟨⟨by rw [k₂.gpr]; exact edx₁, by rw [G _ (by decide), h₁.other _ (by decide)]; exact hI.ebp,
+  refine ⟨⟨by rw [k₂.gpr]; exact edx₁, by rw [G _ (by decide), h₁.other _ (by decide)]; exact hI.endp,
     (G _ (by decide)).trans E₁.esi, (G _ (by decide)).trans E₁.edi,
     by rw [G _ (by decide), h₁.other _ (by decide)]; exact hI.ebx,
     by rw [G _ (by decide), h₁.other _ (by decide)]; exact hI.esp,
@@ -707,8 +707,8 @@ theorem round_wp {s₀ : State} {K W P : BitVec 32} {SK : Schedule} {order : Nat
     rfl
   · show (t₂.zf).map (!·) = _
     rw [z₂, edx₁, k₁.other _ (by decide)]
-    show some (!(P + BitVec.ofNat 32 (4 * (i + 1)) - u₁.gpr .ebp == 0)) = _
-    rw [h₁.other _ (by decide), hI.ebp, Offset.add_sub_add_left, sub_beq (by omega) (by decide)]
+    show some (!(P + BitVec.ofNat 32 (4 * (i + 1)) - u₁.gpr .ecx == 0)) = _
+    rw [h₁.other _ (by decide), hI.endp, Offset.add_sub_add_left, sub_beq (by omega) (by decide)]
     by_cases h : i + 1 < 16
     · simp only [h, decide_true, show ¬ 4 * (i + 1) = 64 by omega, decide_false, Bool.not_false]
     · simp only [h, decide_false, show 4 * (i + 1) = 64 by omega, decide_true, Bool.not_true]
@@ -983,18 +983,18 @@ theorem cryptBlocks_wp {s : State} {K W P : BitVec 32} {SK : Schedule} {order : 
       s'.syms = s.syms ∧ Frame [wR16 W, below (s.gpr .esp) 4] s.mem s'.mem := by
   have fP := F.fP
   refine WP.seq (WP.mono (symFrame_ok tableName s hsp) fun s₀ h₀ => WP.seq ?_)
-  show WP isa (.block (.mov tbr (.reg .eax) :: .mov .ebp (.reg .edx) :: .alu .add .ebp (imm 64) :: blocksIn)) s₀ _
+  show WP isa (.block (.mov tbr (.reg .eax) :: .mov .ecx (.reg .edx) :: .alu .add .ecx (imm 64) :: blocksIn)) s₀ _
   refine wp_mov fun s₁ u₁ => wp_mov fun s₂ u₂ => wp_addi fun s₃ u₃ => ?_
   obtain RD : s₃.rd = s.rd := by rw [u₃.rd, u₂.rd, u₁.rd, h₀.rd]
   obtain WR : s₃.wr = s.wr := by rw [u₃.wr, u₂.wr, u₁.wr, h₀.wr]
   obtain SY : s₃.syms = s.syms := by rw [u₃.syms, u₂.syms, u₁.syms, h₀.syms]
   obtain M : s₃.mem = s₀.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
-  obtain G : ∀ r, r ≠ tbr → r ≠ .ebp → r ≠ .eax → r ≠ .ecx → s₃.gpr r = s.gpr r := fun r a b c d => by
+  obtain G : ∀ r, r ≠ tbr → r ≠ .ecx → r ≠ .eax → r ≠ .ecx → s₃.gpr r = s.gpr r := fun r a b c d => by
     rw [u₃.other r b, u₂.other r b, u₁.other r a]
     exact h₀.gpr r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨c, d⟩)
   obtain ebx₃ : s₃.gpr tbr = s₃.syms tableName := by
     rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, h₀.addr, SY]
-  obtain ebp₃ : s₃.gpr .ebp = P + BitVec.ofNat 32 64 := by
+  obtain ebp₃ : s₃.gpr .ecx = P + BitVec.ofNat 32 64 := by
     rw [u₃.gpr, u₂.gpr, u₁.other _ (by decide), h₀.gpr _ (by decide), hP]
   obtain f₀ : Frame [below (s.gpr .esp) 4] s.mem s₃.mem := by rw [M]; exact h₀.frame
   obtain F₃ : Fix16 K W P SK order s₃ := ⟨F.fK, F.fW, F.fP, by rw [RD, WR]; exact F.rdK, by rw [WR]; exact F.wrW,

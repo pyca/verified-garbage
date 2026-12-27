@@ -11,13 +11,13 @@ vg_blowfish_encrypt_block_ssse3:
 	.byte 0x81, 192
 	.long {VG_BLOWFISH_SSSE3}
 	pop ecx
+	mov DWORD PTR [edi+20], ebx
 	mov ebx, eax
 	mov ecx, edx
-	mov edx, ebp
-	mov ebp, esi
-	add ebp, 4096
+	mov edx, esi
+	add edx, 4096
 20:
-	xor ecx, DWORD PTR [ebp]
+	xor ecx, DWORD PTR [edx]
 	movd xmm0, ecx
 	pshufd xmm0, xmm0, 0
 	movdqu xmm2, XMMWORD PTR [ebx+272]
@@ -933,18 +933,18 @@ vg_blowfish_encrypt_block_ssse3:
 	add eax, DWORD PTR [edi+344]
 	xor eax, DWORD PTR [edi+356]
 	add eax, DWORD PTR [edi+368]
-	xor eax, edx
-	mov edx, ecx
+	xor eax, DWORD PTR [edi+20]
+	mov DWORD PTR [edi+20], ecx
 	mov ecx, eax
-	add ebp, 4
+	add edx, 4
 	mov eax, esi
 	add eax, 4160
-	cmp ebp, eax
+	cmp edx, eax
 	jne 20b
-	xor ecx, DWORD PTR [ebp]
-	xor edx, DWORD PTR [ebp+4]
-	mov eax, ecx
-	mov ecx, edx
-	mov edx, eax
+	xor ecx, DWORD PTR [edx]
+	mov eax, DWORD PTR [edi+20]
+	xor eax, DWORD PTR [edx+4]
+	mov edx, ecx
+	mov ecx, eax
 	ret
 	.p2align 6

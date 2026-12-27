@@ -557,6 +557,7 @@ theorem expandKey_ok (s : State) (hs : keyC8.pre s) :
     ∃ t s', Exec isa expandKey s t s' ∧ abiPreserved s s' ∧ keyC8.post s s' := by
   obtain ⟨hrd, hwr, ks, kb, sb, as, ab, rs, rb, ss, sbf, fKey, fSch, fBuf, fsp, hlo, valid⟩ := hs
   obtain wSub : Region.Sub (wR (arg s 3)) ⟨(arg s 3).setWidth 64, 384⟩ := Offset.sub_base _ (by decide)
+  obtain rSub : Region.Sub (rR (arg s 3)) ⟨(arg s 3).setWidth 64, 384⟩ := Offset.sub_base _ (by decide)
   obtain e : (s.gpr .esp - BitVec.ofNat 32 8).setWidth 64 = (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 8 :=
     VG.X86.Taint.sub_setWidth hlo
   obtain ea : argAddr s 0 = (s.gpr .esp).setWidth 64 + BitVec.ofNat 64 4 := addr_eq (by omega)
@@ -580,7 +581,7 @@ theorem expandKey_ok (s : State) (hs : keyC8.pre s) :
         Offset.contains_base _ (by omega) (by omega)⟩,
       fun o n h h' => ⟨_, by rw [hwr]; exact List.mem_cons_of_mem _ List.mem_cons_self,
         Offset.contains_base _ (by omega) (by omega)⟩,
-      sb.sub_right wSub, hlo, ss.symm, (sbf.sub_right wSub).symm⟩)
+      sb.sub_right wSub, hlo, ss.symm, (sbf.sub_right wSub).symm, sb.sub_right rSub, (sbf.sub_right rSub).symm⟩)
   exact ⟨t, s', he, ha, hp⟩
 
 /-- The initial taint of key expansion: the stack pointer, and the schedule

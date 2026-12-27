@@ -401,8 +401,8 @@ structure EncInv (key : List Byte) (K B : BitVec 32) (X : List Region) (s₀ : S
   wr : u.wr = s₀.wr
 
 /-- The registers a block function for key expansion may change: a lookup's
-and `ebp`, which the SSSE3 block function takes a half in (key expansion
-restores it at the end). -/
+and `ebp` (no block function writes it, and key expansion restores it at
+the end). -/
 def keyRegs : List Reg := [.ebx, .ecx, .edx, .esi, .edi, .ebp]
 
 /-- A block function for key expansion: where `cipher 12 true` may run

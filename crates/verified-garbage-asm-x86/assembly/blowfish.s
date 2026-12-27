@@ -2184,7 +2184,7 @@ vg_blowfish_expand_key_ssse3:
 	mov edx, DWORD PTR [eax+16]
 	mov esi, DWORD PTR [esp+12]
 	mov edi, eax
-	mov ebp, DWORD PTR [eax+20]
+	mov ebx, DWORD PTR [eax+20]
 	call {vg_blowfish_encrypt_block_ssse3}
 	mov eax, edi
 	mov DWORD PTR [eax+16], ecx
@@ -2208,7 +2208,7 @@ vg_blowfish_expand_key_ssse3:
 	mov edx, DWORD PTR [eax+16]
 	mov esi, DWORD PTR [esp+12]
 	mov edi, eax
-	mov ebp, DWORD PTR [eax+20]
+	mov ebx, DWORD PTR [eax+20]
 	call {vg_blowfish_encrypt_block_ssse3}
 	mov eax, edi
 	mov DWORD PTR [eax+16], ecx

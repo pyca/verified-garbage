@@ -12,8 +12,8 @@ vg_blowfish_crypt_blocks16_ssse3:
 	.long {VG_BLOWFISH_SSSE3}
 	pop ecx
 	mov ebx, eax
-	mov ebp, edx
-	add ebp, 64
+	mov ecx, edx
+	add ecx, 64
 	movdqu xmm6, XMMWORD PTR [ebx+288]
 	movdqu xmm7, XMMWORD PTR [ebx+304]
 	movdqu xmm0, XMMWORD PTR [edi+384]
@@ -1322,7 +1322,7 @@ vg_blowfish_crypt_blocks16_ssse3:
 	movdqu xmm0, XMMWORD PTR [edi+688]
 	movdqu XMMWORD PTR [edi+624], xmm0
 	add edx, 4
-	cmp edx, ebp
+	cmp edx, ecx
 	jne 20b
 	mov eax, DWORD PTR [edx]
 	mov ecx, DWORD PTR [edx+4]

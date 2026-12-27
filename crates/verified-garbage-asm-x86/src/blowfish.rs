@@ -53,13 +53,13 @@ jmp 28f
 jne 20b
 .base64 "i0QkELkAAAAAiUgQiUgUi1wkDIHDABAAAIlYILkJAAAAiUgk"
 29:
-.base64 "i1AQi3QkDInHi2gU"
+.base64 "i1AQi3QkDInHi1gU"
 call {vg_blowfish_encrypt_block_ssse3}
 .base64 "ifiJSBCJUBSLWCCLUCSLSBCJC4tIFIlLBIPDCIlYIIPqAYlQJA=="
 jne 29b
 .base64 "i1wkDIlYILkAAgAAiUgk"
 210:
-.base64 "i1AQi3QkDInHi2gU"
+.base64 "i1AQi3QkDInHi1gU"
 call {vg_blowfish_encrypt_block_ssse3}
 .base64 "ifiJSBCJUBSLWCCLUCSLSBCIC8HpCIiLAAEAAMHpCIiLAAIAAMHpCIiLAAMAAItIFIhLAcHpCIiLAQEAAMHpCIiLAQIAAMHpCIiLAQMAAIPDAot0JAwp3vfG/wAAAA=="
 je 211f

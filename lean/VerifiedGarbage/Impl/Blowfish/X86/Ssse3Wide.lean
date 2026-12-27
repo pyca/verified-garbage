@@ -147,10 +147,10 @@ def toR (g : Nat) : List Instr := [ld .xmm0 .edi (tOff g), stx .edi (xrOff g) .x
 whether it was the sixteenth round's. -/
 def round : List Instr :=
   planes ++ sbox 0 ++ sbox 1 ++ sbox 2 ++ sbox 3 ++ (List.range 4).flatMap toR ++
-    [.alu .add .edx (imm 4), .alu .cmp .edx (.reg .ebp)]
+    [.alu .add .edx (imm 4), .alu .cmp .edx (.reg .ecx)]
 
 /-- The table's address, and the end of the rounds' entries of P. -/
-def start : List Instr := [.mov tbr (.reg .eax), .mov .ebp (.reg .edx), .alu .add .ebp (imm 64)]
+def start : List Instr := [.mov tbr (.reg .eax), .mov .ecx (.reg .edx), .alu .add .ecx (imm 64)]
 
 /-- `vg_blowfish_crypt_blocks16_ssse3`: the sixteen blocks at byte 384 of
 the working space at `edi`, under the schedule at `esi` with the entries of

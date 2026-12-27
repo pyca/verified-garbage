@@ -18,13 +18,15 @@ others). It is `ssse3` code: the dispatchers
 of the functions that call it run them only where the CPU has SSSE3.
 
 Its convention is its own (only the code below calls it): the halves in
-`edx` (xL) and `ebp` (xR), the schedule's address in `esi`, and working
-space at `edi`, of which it writes the bytes 64 to 383; it returns the
-encrypted halves in `ecx` and `edx`, keeps `esi`, `edi` and `esp`, and
-changes `eax`, `ebx`, `ebp`, the flags and the XMM registers. It uses eight
-bytes of stack: its return address and the slot in which it takes the
-address of its table of constants, `VG_BLOWFISH_SSSE3` (in `eax`, losing
-`ecx`: the halves then go to `ecx` and `edx`, where the rounds keep them).
+`edx` (xL) and `ebx` (xR), the schedule's address in `esi`, and working
+space at `edi`, of which it writes the bytes 20 to 23 and 64 to 383; it
+returns the encrypted halves in `ecx` and `edx`, keeps `esi`, `edi`, `ebp`
+and `esp`, and changes `eax`, `ebx`, the flags and the XMM registers. It
+uses eight bytes of stack: its return address and the slot in which it
+takes the address of its table of constants, `VG_BLOWFISH_SSSE3` (in `eax`,
+losing `ecx`). The rounds keep xL in `ecx`, xR in the working space's bytes
+20 to 23 (where key expansion and the modes' core keep it too), and the
+pointer to P's next entry in `edx`.
 
 A look-up of a byte `x` in a plane of 256 bytes (the schedule holds each
 S-box as four planes, one of each byte of its entries) reads the plane's
@@ -129,10 +131,13 @@ def stx (b : Reg) (off : Nat) (r : XReg) : Instr := .movdquStore (at_ b off) r
 
 /-! ## A round -/
 
-/-- `xL ^= P` for the entry at `ebp`; xL to every doubleword of `xmm0`, and
+/-- xR's byte offset in the working space, while the rounds run. -/
+def rOff : Nat := 20
+
+/-- `xL ^= P` for the entry at `edx`; xL to every doubleword of `xmm0`, and
 its bytes' high nibbles to `xmm1` and low nibbles to `xmm0`. -/
 def head : List Instr :=
-  [.alu .xor .ecx (.mem (at_ .ebp 0)), .xop (.movd .xmm0 .ecx), .xop (.pshufd .xmm0 .xmm0 0),
+  [.alu .xor .ecx (.mem (at_ .edx 0)), .xop (.movd .xmm0 .ecx), .xop (.pshufd .xmm0 .xmm0 0),
    tb .xmm2 oM, x .movdqa .xmm1 .xmm0, .xop (.shift .psrld .xmm1 4), x .pand .xmm1 .xmm2,
    x .pand .xmm0 .xmm2]
 
@@ -171,9 +176,9 @@ sixteenth round's. -/
 def tail : List Instr :=
   [.mov .eax (.mem (at_ .edi (fOff 0 + 12))), .alu .add .eax (.mem (at_ .edi (fOff 1 + 8))),
    .alu .xor .eax (.mem (at_ .edi (fOff 2 + 4))), .alu .add .eax (.mem (at_ .edi (fOff 3))),
-   .alu .xor .eax (.reg .edx), .mov .edx (.reg .ecx), .mov .ecx (.reg .eax),
-   .alu .add .ebp (imm 4), .mov .eax (.reg .esi), .alu .add .eax (imm (pOff + 64)),
-   .alu .cmp .ebp (.reg .eax)]
+   .alu .xor .eax (.mem (at_ .edi rOff)), .store (at_ .edi rOff) .ecx, .mov .ecx (.reg .eax),
+   .alu .add .edx (imm 4), .mov .eax (.reg .esi), .alu .add .eax (imm (pOff + 64)),
+   .alu .cmp .edx (.reg .eax)]
 
 /-- A round. -/
 def round : List Instr :=
@@ -181,16 +186,16 @@ def round : List Instr :=
 
 /-- The last exchange undone, with the last two entries of P. -/
 def finish : List Instr :=
-  [.alu .xor .ecx (.mem (at_ .ebp 0)), .alu .xor .edx (.mem (at_ .ebp 4)), .mov .eax (.reg .ecx),
-   .mov .ecx (.reg .edx), .mov .edx (.reg .eax)]
+  [.alu .xor .ecx (.mem (at_ .edx 0)), .mov .eax (.mem (at_ .edi rOff)), .alu .xor .eax (.mem (at_ .edx 4)),
+   .mov .edx (.reg .ecx), .mov .ecx (.reg .eax)]
 
 /-- The table's address, the halves and the pointer to P where the rounds
 keep them. -/
 def start : List Instr :=
-  [.mov tbr (.reg .eax), .mov .ecx (.reg .edx), .mov .edx (.reg .ebp), .mov .ebp (.reg .esi),
-   .alu .add .ebp (imm pOff)]
+  [.store (at_ .edi rOff) .ebx, .mov tbr (.reg .eax), .mov .ecx (.reg .edx), .mov .edx (.reg .esi),
+   .alu .add .edx (imm pOff)]
 
-/-- `vg_blowfish_encrypt_block_ssse3`: the halves in `edx` and `ebp`
+/-- `vg_blowfish_encrypt_block_ssse3`: the halves in `edx` and `ebx`
 encrypted under the schedule at `esi`, to `ecx` and `edx`, with the working
 space at `edi`. -/
 def encryptBlock : Prog isa :=
@@ -200,12 +205,12 @@ def encryptBlock : Prog isa :=
 /-! ## The modes' core -/
 
 /-- The block's byte offset in the modes' scratch buffer. -/
-def blkOff : Nat := 8
+def blkOff : Nat := 16
 
 /-- The schedule's address and the buffer's block, as big-endian words. -/
 def cryptHead : List Instr :=
   [.mov .esi (.mem (argOp 0)), .mov .edx (.mem (at_ sb blkOff)), .bswap .edx,
-   .mov .ebp (.mem (at_ sb (blkOff + 4))), .bswap .ebp]
+   .mov .ebx (.mem (at_ sb (blkOff + 4))), .bswap .ebx]
 
 /-- The halves back to the buffer. -/
 def cryptTail : List Instr :=
@@ -219,7 +224,7 @@ def crypt : Prog isa :=
 block function's working space, the block in two of the slots the block
 function does not write. -/
 def core : Core :=
-  { prepare := .block [], crypt := crypt, slots := 96, total := 106, buf := 2, G := 1, bw := 2, stack := 8 }
+  { prepare := .block [], crypt := crypt, slots := 96, total := 106, buf := 4, G := 1, bw := 2, stack := 8 }
 
 /-- CBC encryption that updates the chaining value. -/
 def cbcEncryptChained : Prog isa := core.seq (Mode.cbcEncChained 2)
@@ -247,7 +252,7 @@ working space at `eax`, of which key expansion itself uses the first 64
 bytes. -/
 def blkKey : Prog isa :=
   .seq (.block [.mov .edx (.mem (at_ .eax xlOff)), .mov .esi (.mem (at_ .esp 12)), .mov .edi (.reg .eax),
-      .mov .ebp (.mem (at_ .eax xrOff))])
+      .mov .ebx (.mem (at_ .eax xrOff))])
     (.seq (.call fnName encryptBlock)
       (.block [.mov .eax (.reg .edi), .store (at_ .eax xlOff) .ecx, .store (at_ .eax xrOff) .edx]))
 

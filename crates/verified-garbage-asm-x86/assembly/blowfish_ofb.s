@@ -39,30 +39,30 @@ vg_blowfish_ofb_ssse3:
 	mov esi, DWORD PTR [edi+400]
 	mov edx, DWORD PTR [edi+404]
 	mov eax, DWORD PTR [edi+408]
-	mov DWORD PTR [edi+8], eax
+	mov DWORD PTR [edi+16], eax
 	mov eax, DWORD PTR [edi+412]
-	mov DWORD PTR [edi+12], eax
+	mov DWORD PTR [edi+20], eax
 	mov esi, DWORD PTR [esp+4]
-	mov edx, DWORD PTR [edi+8]
+	mov edx, DWORD PTR [edi+16]
 	bswap edx
-	mov ebp, DWORD PTR [edi+12]
-	bswap ebp
+	mov ebx, DWORD PTR [edi+20]
+	bswap ebx
 	call {vg_blowfish_encrypt_block_ssse3}
 	bswap ecx
 	bswap edx
-	mov DWORD PTR [edi+8], ecx
-	mov DWORD PTR [edi+12], edx
+	mov DWORD PTR [edi+16], ecx
+	mov DWORD PTR [edi+20], edx
 	mov esi, DWORD PTR [edi+400]
 	mov edx, DWORD PTR [edi+404]
-	mov eax, DWORD PTR [edi+8]
+	mov eax, DWORD PTR [edi+16]
 	mov DWORD PTR [edi+408], eax
-	mov eax, DWORD PTR [edi+12]
+	mov eax, DWORD PTR [edi+20]
 	mov DWORD PTR [edi+412], eax
 	mov eax, DWORD PTR [esi]
-	xor eax, DWORD PTR [edi+8]
+	xor eax, DWORD PTR [edi+16]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [esi+4]
-	xor eax, DWORD PTR [edi+12]
+	xor eax, DWORD PTR [edi+20]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
 	sub edx, 1
@@ -290,32 +290,32 @@ vg_blowfish_ofb_final_ssse3:
 	mov esi, DWORD PTR [edi+400]
 	mov edx, DWORD PTR [edi+404]
 	mov eax, DWORD PTR [edi+408]
-	mov DWORD PTR [edi+8], eax
+	mov DWORD PTR [edi+16], eax
 	mov eax, DWORD PTR [edi+412]
-	mov DWORD PTR [edi+12], eax
+	mov DWORD PTR [edi+20], eax
 	mov esi, DWORD PTR [esp+4]
-	mov edx, DWORD PTR [edi+8]
+	mov edx, DWORD PTR [edi+16]
 	bswap edx
-	mov ebp, DWORD PTR [edi+12]
-	bswap ebp
+	mov ebx, DWORD PTR [edi+20]
+	bswap ebx
 	call {vg_blowfish_encrypt_block_ssse3}
 	bswap ecx
 	bswap edx
-	mov DWORD PTR [edi+8], ecx
-	mov DWORD PTR [edi+12], edx
+	mov DWORD PTR [edi+16], ecx
+	mov DWORD PTR [edi+20], edx
 	mov esi, DWORD PTR [edi+400]
 	mov edx, DWORD PTR [edi+404]
 	cmp edx, 8
 	jb 22f
-	mov eax, DWORD PTR [edi+8]
+	mov eax, DWORD PTR [edi+16]
 	mov DWORD PTR [edi+408], eax
-	mov eax, DWORD PTR [edi+12]
+	mov eax, DWORD PTR [edi+20]
 	mov DWORD PTR [edi+412], eax
 	mov eax, DWORD PTR [esi]
-	xor eax, DWORD PTR [edi+8]
+	xor eax, DWORD PTR [edi+16]
 	mov DWORD PTR [esi], eax
 	mov eax, DWORD PTR [esi+4]
-	xor eax, DWORD PTR [edi+12]
+	xor eax, DWORD PTR [edi+20]
 	mov DWORD PTR [esi+4], eax
 	add esi, 8
 	sub edx, 8
@@ -323,12 +323,12 @@ vg_blowfish_ofb_final_ssse3:
 	mov DWORD PTR [edi+404], edx
 	jmp 23f
 22:
-	mov eax, DWORD PTR [edi+8]
+	mov eax, DWORD PTR [edi+16]
 	mov DWORD PTR [edi+408], eax
-	mov eax, DWORD PTR [edi+12]
+	mov eax, DWORD PTR [edi+20]
 	mov DWORD PTR [edi+412], eax
 	mov ebx, edi
-	add ebx, 8
+	add ebx, 16
 24:
 	movzx eax, BYTE PTR [ebx]
 	movzx ecx, BYTE PTR [esi]
