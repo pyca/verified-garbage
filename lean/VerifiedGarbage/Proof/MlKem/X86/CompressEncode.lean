@@ -239,22 +239,18 @@ theorem step10 {s₀ : State} (hp : Pre s₀) (hd : dN s₀ = 10) {t : Nat} (ht 
   rw [hd] at hl
   obtain hC : ∀ i < 4, C s₀ (4 * t + i) = cf 10 (coeffAt s₀.mem (fA s₀) (4 * t + i)).toNat := fun i hi => by
     rw [hp.C_eq (by omega_using [ht, hi]), hd]
-  refine ldComp_spec hdm 3 _ s _ (coef_at hp h (i := 3) (by omega_using [ht])) fun s₁ o₁ v₁ => ?_
-  refine wp_movr (wp_movr (wp_and fun s₂ o₂ v₂ => ?_))
-  obtain o₃ := (o₁.trans ((Only.setReg s₁ .ebp (s₁.gpr .eax)).trans (Only.setReg _ .ebx _))).trans o₂
-  obtain bx : (s₂.gpr .ebx).toNat = C s₀ (4 * t + 3) % 4 := by
-    rw [v₂, show (3 : BitVec 32) = BitVec.ofNat 32 (2 ^ 2 - 1) from rfl, toNat_and_mask _ _ (by decide)]
-    simp only [reduceCtorEq, ↓reduceIte, Nat.reducePow, State.setReg]
-    rw [v₁, hC 3 (by omega_using [])]
-  obtain bp : s₂.gpr .ebp = BitVec.ofNat 32 (C s₀ (4 * t + 3)) := by
-    rw [o₂.gpr .ebp (by decide)]
-    simp only [State.setReg, ite_true, show Reg.ebp ≠ Reg.ebx by decide, ite_false]
-    rw [eq_ofNat_of_toNat v₁, hC 3 (by omega_using [])]
-  refine accSteps_spec hdm (fun i => (coeffAt s₀.mem (fA s₀) (4 * t + i)).toNat) 3 _ _ _ _
-    (fun i hi => (coef_at hp h (i := i) (by omega_using [ht, hi])).of_only o₃ (by decide)) bx
-    (by have := Nat.mod_lt (C s₀ (4 * t + 3)) (show 4 > 0 by decide); omega_using []) fun s₄ o₄ v₄ => ?_
-  obtain o := o₃.trans o₄
-  obtain g : ∀ r, r ∉ [Reg.eax, .edx, .ebx, .ebp] → s₄.gpr r = s.gpr r := fun r hr =>
+  refine ldComp_spec hdm 2 _ s _ (coef_at hp h (i := 2) (by omega_using [ht])) fun s₁ o₁ v₁ => ?_
+  refine wp_movr ?_
+  obtain o₃ := o₁.trans (Only.setReg s₁ .ebx (s₁.gpr .eax))
+  refine accSteps_spec hdm (fun i => (coeffAt s₀.mem (fA s₀) (4 * t + i)).toNat) 2 _ _ _ (C s₀ (4 * t + 2))
+    (fun i hi => (coef_at hp h (i := i) (by omega_using [ht, hi])).of_only o₃ (by decide))
+    (by simp only [State.setReg, ite_true]; rw [v₁, hC 2 (by omega_using [])])
+    (by have : C s₀ (4 * t + 2) < 1024 := by rw [C, hd]; exact compress_lt 10 _
+        omega_using [this]) fun s₄ o₄ v₄ => ?_
+  refine ldComp_spec hdm 3 _ s₄ _ ((coef_at hp h (i := 3) (by omega_using [ht])).of_only (o₃.trans o₄) (by decide))
+    fun s₅ o₅ v₅ => ?_
+  obtain o := (o₃.trans o₄).trans o₅
+  obtain g : ∀ r, r ∉ [Reg.eax, .edx, .ebx] → s₅.gpr r = s.gpr r := fun r hr =>
     o.gpr r (by
       simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr ⊢
       simp only [hr, not_false_eq_true, and_self])
@@ -262,7 +258,7 @@ theorem step10 {s₀ : State} (hp : Pre s₀) (hd : dN s₀ = 10) {t : Nat} (ht 
   obtain edi₄ := g .edi (by decide)
   obtain ecx₄ := g .ecx (by decide)
   obtain esp₄ := g .esp (by decide)
-  obtain bp₄ : s₄.gpr .ebp = BitVec.ofNat 32 (C s₀ (4 * t + 3)) := by rw [o₄.gpr .ebp (by decide), bp]
+  obtain bx₅ : s₅.gpr .ebx = s₄.gpr .ebx := o₅.gpr .ebx (by decide)
   obtain eo : ∀ j < 5, (oP s₀ + BitVec.ofNat 32 (5 * t) + BitVec.ofNat 32 j).setWidth 64 =
       oA s₀ + BitVec.ofNat 64 (5 * t + j) := fun j hj => ea_add (by omega_using [ht, fo, hl, hj])
   obtain e0 := eo 0 (by omega_using [])
@@ -271,7 +267,7 @@ theorem step10 {s₀ : State} (hp : Pre s₀) (hd : dN s₀ = 10) {t : Nat} (ht 
   obtain e3 := eo 3 (by omega_using [])
   obtain e4 := eo 4 (by omega_using [])
   obtain wr := o.wr.trans h.wr
-  obtain out : ∀ j < 5, InRegions s₄.wr (oA s₀ + BitVec.ofNat 64 (5 * t + j)) 1 :=
+  obtain out : ∀ j < 5, InRegions s₅.wr (oA s₀ + BitVec.ofNat 64 (5 * t + j)) 1 :=
     fun j hj => out_in hp wr (by omega_using [ht, hl, hj])
   obtain w0 := out 0 (by omega_using [])
   obtain w1 := out 1 (by omega_using [])
@@ -282,7 +278,7 @@ theorem step10 {s₀ : State} (hp : Pre s₀) (hd : dN s₀ = 10) {t : Nat} (ht 
   apply WP.of_runBlock
   simp only [reduceCtorEq, ↓reduceIte, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reduceSub, Nat.reducePow, and_self, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu,
     execShift, readSrc, State.ea, at_, State.store8, State.setReg, arithFlags, State.setFlags, Reg8.reg,
-    Option.bind_some, Option.map_some, edi₄, h.edi, e0, e1, e2, e3, e4, w0, w1, w2, w3, w4, bp₄, 
+    Option.bind_some, Option.map_some, edi₄, h.edi, e0, e1, e2, e3, e4, w0, w1, w2, w3, w4, bx₅,
     Option.some.injEq, exists_eq_left']
   -- The values.
   obtain lc : ∀ i < 4, C s₀ (4 * t + i) < 1024 := fun i _ => by rw [C, hd]; exact compress_lt 10 _
@@ -291,12 +287,22 @@ theorem step10 {s₀ : State} (hp : Pre s₀) (hd : dN s₀ = 10) {t : Nat} (ht 
   obtain l1 := lc 1 (by omega_using [])
   obtain l2 := lc 2 (by omega_using [])
   obtain l3 := lc 3 (by omega_using [])
-  obtain hW : (s₄.gpr .ebx).toNat = C s₀ (4 * t) + 1024 * C s₀ (4 * t + 1) +
-      1048576 * C s₀ (4 * t + 2) + 1073741824 * (C s₀ (4 * t + 3) % 4) := by
+  obtain v₃ : (s₅.gpr .eax).toNat = C s₀ (4 * t + 3) := by rw [v₅, hC 3 (by omega_using [])]
+  obtain hlo : (s₄.gpr .ebx).toNat = C s₀ (4 * t) + 1024 * C s₀ (4 * t + 1) + 1048576 * C s₀ (4 * t + 2) := by
     rw [v₄, pk_congr (cv' := fun i => C s₀ (4 * t + i)) (fun i hi => (hC i (by omega_using [hi])).symm)]
     simp only [pk, Nat.add_zero]
     omega_using []
-  generalize s₄.gpr .ebx = W at hW
+  obtain hm : (s₅.gpr .eax &&& 3).toNat = C s₀ (4 * t + 3) % 4 := by
+    rw [show (3 : BitVec 32) = BitVec.ofNat 32 (2 ^ 2 - 1) from rfl, toNat_and_mask _ _ (by decide), v₃]
+  obtain hr : ((s₅.gpr .eax &&& 3).rotateRight 2).toNat = 1073741824 * (C s₀ (4 * t + 3) % 4) := by
+    rw [ror_shl (d := 30) (by decide) (by decide) _ hm (by omega_using [])]; omega_using []
+  obtain hW : (s₄.gpr .ebx + (s₅.gpr .eax &&& 3).rotateRight 2).toNat = C s₀ (4 * t) + 1024 * C s₀ (4 * t + 1) +
+      1048576 * C s₀ (4 * t + 2) + 1073741824 * (C s₀ (4 * t + 3) % 4) := by
+    rw [BitVec.toNat_add, hlo, hr, Nat.mod_eq_of_lt (by omega_using [l0, l1, l2])]
+  obtain x4 : (s₅.gpr .eax >>> 2).setWidth 8 = (L s₀)[5 * t + 4]! := by
+    rw [setWidth8_eq, toNat_shr, v₃, L, hd, compressEncode10_4 _ ht]
+    simp only [C, hd]
+  generalize s₄.gpr .ebx + (s₅.gpr .eax &&& 3).rotateRight 2 = W at hW
   obtain hb : ∀ j < 4, (W >>> (8 * j)).setWidth 8 = BitVec.ofNat 8 (W.toNat / 2 ^ (8 * j)) := fun j _ => by
     rw [setWidth8_eq, toNat_shr]
   obtain x0 : W.setWidth 8 = (L s₀)[5 * t]! := by
@@ -311,9 +317,6 @@ theorem step10 {s₀ : State} (hp : Pre s₀) (hd : dN s₀ = 10) {t : Nat} (ht 
   obtain x3 : (W >>> 8 >>> 8 >>> 8).setWidth 8 = (L s₀)[5 * t + 3]! := by
     rw [setWidth8_eq, toNat_shr, toNat_shr, toNat_shr, L, hd, compressEncode10_3 _ ht]
     exact ofNat8_eq (by simp only [C, hd, Nat.reducePow] at hW l0 l1 l2 l3 ⊢; omega_using [hW, l0, l1])
-  obtain x4 : (BitVec.ofNat 32 (C s₀ (4 * t + 3)) >>> 2).setWidth 8 = (L s₀)[5 * t + 4]! := by
-    rw [setWidth8_eq, toNat_shr, toNat_ofNat32 (by omega_using [l3]), L, hd, compressEncode10_4 _ ht]
-    simp only [C, hd]
   clear hb
   refine ⟨⟨by simp [esp₄, h.esp], o.rd.trans h.rd, wr, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · simp only [show Reg.esi ≠ Reg.ecx by decide, show Reg.esi ≠ Reg.edi by decide, ite_false, ite_true,

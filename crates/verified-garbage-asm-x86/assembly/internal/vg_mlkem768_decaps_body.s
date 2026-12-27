@@ -1795,34 +1795,34 @@ vg_mlkem768_decaps_body:
 	pop eax
 	mov esi, DWORD PTR [esp+32]
 	mov edi, DWORD PTR [esp+24]
-	mov ebp, esi
 	mov ecx, 1088
 	mov ebx, 0
 219:
 	movzx eax, BYTE PTR [edi]
-	movzx edx, BYTE PTR [ebp+14548]
+	movzx edx, BYTE PTR [esi+14548]
 	xor eax, edx
 	or ebx, eax
 	add edi, 1
-	add ebp, 1
+	add esi, 1
 	sub ecx, 1
 	jne 219b
 	sub ebx, 1
 	sbb ebx, ebx
-	mov edi, esi
-	mov ebp, DWORD PTR [esp+28]
+	mov esi, DWORD PTR [esp+32]
+	mov edi, DWORD PTR [esp+28]
 	mov ecx, 32
 220:
-	movzx eax, BYTE PTR [edi+14480]
-	movzx edx, BYTE PTR [edi+15640]
+	movzx eax, BYTE PTR [esi+14480]
+	movzx edx, BYTE PTR [esi+15640]
 	xor eax, edx
 	and eax, ebx
 	xor eax, edx
-	mov BYTE PTR [ebp], al
+	mov BYTE PTR [edi], al
+	add esi, 1
 	add edi, 1
-	add ebp, 1
 	sub ecx, 1
 	jne 220b
+	mov esi, DWORD PTR [esp+32]
 	mov eax, DWORD PTR [esi+13256]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]

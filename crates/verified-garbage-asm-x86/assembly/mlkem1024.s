@@ -15,20 +15,20 @@ vg_mlkem1024_check_ek:
 20:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [esi+1]
-	mov ebp, edx
+	mov edi, edx
 	and edx, 15
 	ror edx, 24
 	add eax, edx
-	shr ebp, 4
+	shr edi, 4
 	movzx edx, BYTE PTR [esi+2]
 	ror edx, 28
-	add ebp, edx
+	add edi, edx
 	sub eax, 3329
 	sbb eax, eax
 	and ebx, eax
-	sub ebp, 3329
-	sbb ebp, ebp
-	and ebx, ebp
+	sub edi, 3329
+	sbb edi, edi
+	and ebx, edi
 	add esi, 3
 	sub ecx, 1
 	jne 20b

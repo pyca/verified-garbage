@@ -18,23 +18,13 @@ vg_mlkem_compress_encode:
 	je 22f
 	mov ecx, 64
 24:
-	mov eax, DWORD PTR [esi+12]
-	mov edx, 161271
-	mul edx
-	add eax, 262080
-	shr eax, 19
-	and eax, 1023
-	mov ebp, eax
-	mov ebx, eax
-	and ebx, 3
 	mov eax, DWORD PTR [esi+8]
 	mov edx, 161271
 	mul edx
 	add eax, 262080
 	shr eax, 19
 	and eax, 1023
-	ror ebx, 22
-	add ebx, eax
+	mov ebx, eax
 	mov eax, DWORD PTR [esi+4]
 	mov edx, 161271
 	mul edx
@@ -51,16 +41,25 @@ vg_mlkem_compress_encode:
 	and eax, 1023
 	ror ebx, 22
 	add ebx, eax
-	mov eax, ebx
-	mov BYTE PTR [edi], al
-	shr eax, 8
-	mov BYTE PTR [edi+1], al
-	shr eax, 8
-	mov BYTE PTR [edi+2], al
-	shr eax, 8
-	mov BYTE PTR [edi+3], al
-	shr ebp, 2
-	mov eax, ebp
+	mov eax, DWORD PTR [esi+12]
+	mov edx, 161271
+	mul edx
+	add eax, 262080
+	shr eax, 19
+	and eax, 1023
+	mov edx, eax
+	and edx, 3
+	ror edx, 2
+	add ebx, edx
+	shr eax, 2
+	mov edx, ebx
+	mov BYTE PTR [edi], dl
+	shr edx, 8
+	mov BYTE PTR [edi+1], dl
+	shr edx, 8
+	mov BYTE PTR [edi+2], dl
+	shr edx, 8
+	mov BYTE PTR [edi+3], dl
 	mov BYTE PTR [edi+4], al
 	add esi, 16
 	add edi, 5

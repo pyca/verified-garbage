@@ -12,10 +12,9 @@ rotated right by `n` is `v` shifted left by `32 - n` (`ror`).
 
 * `encode12(f, out)`: the pair `f₀, f₁` is the 24-bit number
   `w = f₀ + 2¹² f₁`, stored a byte at a time.
-* `decode12(b, f)`: the three bytes of a pair are loaded into `eax`, `ebx`
-  and `edx`; `f₁ = ⌊b₁ / 16⌋ + 2⁴ b₂` is computed in `ebp` and
-  `f₀ = b₀ + 2⁸ (b₁ mod 16)` in `eax`, each less than `2¹² < 2q`, and
-  reduced with `csub`.
+* `decode12(b, f)`: `f₀ = b₀ + 2⁸ (b₁ mod 16)` is computed in `eax` and
+  `f₁ = ⌊b₁ / 16⌋ + 2⁴ b₂` in `ebx` (loading `b₁` twice), with `edx` as a
+  temporary; each is less than `2¹² < 2q`, and reduced with `csub`.
 
 Every address and branch depends only on the pointers.
 -/
@@ -46,11 +45,11 @@ def encode12 : Prog isa := leaf (.seq (.block enc12Init) (.loop (.block enc12Bod
 /-! ## `decode12` -/
 
 def dec12Body : List Instr :=
-  [.movzx8 .eax (at_ .esi 0), .movzx8 .ebx (at_ .esi 1), .movzx8 .edx (at_ .esi 2),
-    .mov .ebp (.reg .ebx), .shift .shr .ebp 4, .shift .ror .edx 28, .alu .add .ebp (.reg .edx),
-    .alu .and .ebx (.imm 15), .shift .ror .ebx 24, .alu .add .eax (.reg .ebx)] +++ csub .eax .edx +++
-  .store (at_ .edi 0) .eax :: csub .ebp .edx +++
-  [.store (at_ .edi 4) .ebp, .alu .add .esi (.imm 3), .alu .add .edi (.imm 8),
+  [.movzx8 .eax (at_ .esi 0), .movzx8 .edx (at_ .esi 1), .alu .and .edx (.imm 15), .shift .ror .edx 24,
+    .alu .add .eax (.reg .edx), .movzx8 .ebx (at_ .esi 1), .shift .shr .ebx 4, .movzx8 .edx (at_ .esi 2),
+    .shift .ror .edx 28, .alu .add .ebx (.reg .edx)] +++ csub .eax .edx +++
+  .store (at_ .edi 0) .eax :: csub .ebx .edx +++
+  [.store (at_ .edi 4) .ebx, .alu .add .esi (.imm 3), .alu .add .edi (.imm 8),
     .alu .sub .ecx (.imm 1)]
 
 /-- `esi = b`, `edi = f`, `ecx = 128`. -/

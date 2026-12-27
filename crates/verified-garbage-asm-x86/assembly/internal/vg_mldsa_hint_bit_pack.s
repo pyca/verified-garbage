@@ -18,11 +18,10 @@ vg_mldsa_hint_bit_pack:
 	sub ecx, 1
 	jne 20b
 	mov esi, DWORD PTR [esp+20]
-	mov edi, DWORD PTR [esp+32]
-	mov ecx, edi
+	mov ecx, DWORD PTR [esp+32]
 	add ecx, DWORD PTR [esp+28]
-	mov ebp, DWORD PTR [esp+36]
-	sub ebp, DWORD PTR [esp+28]
+	mov edi, DWORD PTR [esp+36]
+	sub edi, DWORD PTR [esp+28]
 21:
 	mov ebx, 0
 22:
@@ -31,7 +30,7 @@ vg_mldsa_hint_bit_pack:
 	jne 23f
 	jmp 24f
 23:
-	mov edx, edi
+	mov edx, DWORD PTR [esp+32]
 	add edx, eax
 	mov BYTE PTR [edx], bl
 	add eax, 1
@@ -42,7 +41,7 @@ vg_mldsa_hint_bit_pack:
 	jne 22b
 	mov BYTE PTR [ecx], al
 	add ecx, 1
-	sub ebp, 1
+	sub edi, 1
 	jne 21b
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]

@@ -47,25 +47,26 @@ def decrypt : Prog isa :=
   .seq (subC 3 ⟨3, L.eE, 1024⟩ ⟨3, L.eU, 1024⟩) (ceC 3 1 ⟨3, L.eE, 1024⟩ ⟨3, L.eM, 32⟩)
 
 /-- `ebx ← ` all ones if `c = c'`, and zero otherwise: the OR of the XORs of
-their bytes, through `edi` (`c`), `ebp` (`scratch`, then `c'` at `eC`), `ecx`,
-`eax` and `edx`. -/
+their bytes, through `edi` (`c`), `esi` (`scratch`, then `c'` at `eC`), `ecx`,
+`eax` and `edx`; `esi` is set to `scratch` again from its argument word. -/
 def cmpInit : List Instr :=
-  [.mov .edi (.mem (at_ .esp 24)), .mov .ebp (.reg .esi), .mov .ecx (.imm (BitVec.ofNat 32 L.p.ctLen)),
-    .mov .ebx (.imm 0)]
+  [.mov .edi (.mem (at_ .esp 24)), .mov .ecx (.imm (BitVec.ofNat 32 L.p.ctLen)), .mov .ebx (.imm 0)]
 def cmpBody : List Instr :=
-  [.movzx8 .eax (at_ .edi 0), .movzx8 .edx (at_ .ebp L.eC), .alu .xor .eax (.reg .edx), .alu .or .ebx (.reg .eax),
-    .alu .add .edi (.imm 1), .alu .add .ebp (.imm 1), .alu .sub .ecx (.imm 1)]
+  [.movzx8 .eax (at_ .edi 0), .movzx8 .edx (at_ .esi L.eC), .alu .xor .eax (.reg .edx), .alu .or .ebx (.reg .eax),
+    .alu .add .edi (.imm 1), .alu .add .esi (.imm 1), .alu .sub .ecx (.imm 1)]
 def cmpEnd : List Instr := [.alu .sub .ebx (.imm 1), .alu .sbb .ebx (.reg .ebx)]
-def cmpC : Prog isa := .seq (.block (cmpInit L)) <| .seq (.loop (.block (cmpBody L)) .ne) (.block cmpEnd)
+def cmpC : Prog isa :=
+  .seq (.block (cmpInit L)) <| .seq (.loop (.block (cmpBody L)) .ne) <| .seq (.block cmpEnd) (.block (ldsc 3))
 
-/-- `key[k] ← K̄[k] ^ ((K'[k] ^ K̄[k]) & ebx)`, through `edi` (`scratch`, then
-`K'` at `eKR` and `K̄` at `eH`), `ebp` (`key`), `ecx`, `eax` and `edx`. -/
-def selInit : List Instr := [.mov .edi (.reg .esi), .mov .ebp (.mem (at_ .esp 28)), .mov .ecx (.imm 32)]
+/-- `key[k] ← K̄[k] ^ ((K'[k] ^ K̄[k]) & ebx)`, through `esi` (`scratch`, then
+`K'` at `eKR` and `K̄` at `eH`), `edi` (`key`), `ecx`, `eax` and `edx`; `esi`
+is set to `scratch` again from its argument word. -/
+def selInit : List Instr := [.mov .edi (.mem (at_ .esp 28)), .mov .ecx (.imm 32)]
 def selBody : List Instr :=
-  [.movzx8 .eax (at_ .edi L.eKR), .movzx8 .edx (at_ .edi L.eH), .alu .xor .eax (.reg .edx),
-    .alu .and .eax (.reg .ebx), .alu .xor .eax (.reg .edx), .store8 (at_ .ebp 0) .al,
-    .alu .add .edi (.imm 1), .alu .add .ebp (.imm 1), .alu .sub .ecx (.imm 1)]
-def selC : Prog isa := .seq (.block selInit) (.loop (.block (selBody L)) .ne)
+  [.movzx8 .eax (at_ .esi L.eKR), .movzx8 .edx (at_ .esi L.eH), .alu .xor .eax (.reg .edx),
+    .alu .and .eax (.reg .ebx), .alu .xor .eax (.reg .edx), .store8 (at_ .edi 0) .al,
+    .alu .add .esi (.imm 1), .alu .add .edi (.imm 1), .alu .sub .ecx (.imm 1)]
+def selC : Prog isa := .seq (.block selInit) <| .seq (.loop (.block (selBody L)) .ne) (.block (ldsc 3))
 
 def decapsBody : Prog isa :=
   .seq (.block [.mov .esi (.mem (at_ .esp 32))]) <|

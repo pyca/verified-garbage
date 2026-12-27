@@ -602,25 +602,22 @@ structure CI (s₀ : State) (i j d : Nat) (s : State) : Prop extends Base s₀ s
   esi : s.gpr .esi = arg s₀ 0 + BitVec.ofNat 32 (4 * (256 * i + j))
   ebx : s.gpr .ebx = BitVec.ofNat 32 j
   eax : s.gpr .eax = BitVec.ofNat 32 (T s₀ i d).2
-  edi : s.gpr .edi = arg s₀ 3
   ecx : s.gpr .ecx = arg s₀ 3 + BitVec.ofNat 32 (ω s₀ + i)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (K s₀ - i)
+  edi : s.gpr .edi = BitVec.ofNat 32 (K s₀ - i)
   y : bytesAt s.mem (wA s₀) (yL s₀) = (T s₀ i d).1.toList
 
 /-- `CI`, after a block that writes only `edx` and the flags. -/
 theorem CI.edx {s₀ s s' : State} {i j d : Nat} (h : CI s₀ i j d s) (k : Keep [.edx] s s') (hm : s'.mem = s.mem) :
     CI s₀ i j d s' :=
   ⟨h.keep k (by decide) (by rw [hm]; exact Frame.refl _ _), h.lt, by rw [k.gpr (by decide), h.esi],
-    by rw [k.gpr (by decide), h.ebx], by rw [k.gpr (by decide), h.eax], by rw [k.gpr (by decide), h.edi],
-    by rw [k.gpr (by decide), h.ecx], by rw [k.gpr (by decide), h.ebp], by rw [hm, h.y]⟩
+    by rw [k.gpr (by decide), h.ebx], by rw [k.gpr (by decide), h.eax], by rw [k.gpr (by decide), h.ecx], by rw [k.gpr (by decide), h.edi], by rw [hm, h.y]⟩
 
 /-- Before polynomial `i`. -/
 structure PI (s₀ : State) (i : Nat) (s : State) : Prop extends Base s₀ s where
   esi : s.gpr .esi = arg s₀ 0 + BitVec.ofNat 32 (4 * (256 * i))
   eax : s.gpr .eax = BitVec.ofNat 32 (S s₀ i).2
-  edi : s.gpr .edi = arg s₀ 3
   ecx : s.gpr .ecx = arg s₀ 3 + BitVec.ofNat 32 (ω s₀ + i)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (K s₀ - i)
+  edi : s.gpr .edi = BitVec.ofNat 32 (K s₀ - i)
   y : bytesAt s.mem (wA s₀) (yL s₀) = (S s₀ i).1.toList
 
 theorem setup_piece : Piece Pre Pub (fun s₀ s => ZI s₀ (yL s₀) s) (PI · 0) (.block hbpSetup) := by
@@ -637,14 +634,14 @@ theorem setup_piece : Piece Pre Pub (fun s₀ s => ZI s₀ (yL s₀) s) (PI · 0
     have v2 := h.argw hp (i := 2) (by omega_arith)
     have v3 := h.argw hp (i := 3) (by omega_arith)
     have v4 := h.argw hp (i := 4) (by omega_arith)
-    have hb : WP isa (.block hbpSetup) s fun s' => s'.gpr .esi = arg s₀ 0 ∧ s'.gpr .edi = arg s₀ 3 ∧
-        s'.gpr .ecx = arg s₀ 3 + arg s₀ 2 ∧ s'.gpr .ebp = arg s₀ 4 - arg s₀ 2 ∧ s'.mem = s.mem := by
+    have hb : WP isa (.block hbpSetup) s fun s' => s'.gpr .esi = arg s₀ 0 ∧
+        s'.gpr .ecx = arg s₀ 3 + arg s₀ 2 ∧ s'.gpr .edi = arg s₀ 4 - arg s₀ 2 ∧ s'.mem = s.mem := by
       hrun [hbpSetup, a0, a2, a3, a4, i0, i2, i3, i4, v0, v2, v3, v4]
     have hf := hp.facts
     have l2 := (arg s₀ 2).isLt
     have l4 := (arg s₀ 4).isLt
-    refine (WP.keep [.esi, .edi, .ecx, .ebp] hb (by decide)).mono fun s' ⟨⟨e0, e3, ec, eb, m⟩, k⟩ =>
-      ⟨h.keep k (by decide) (by rw [m]; exact Frame.refl _ _), by rw [e0]; simp, ?_, e3, ?_, ?_, ?_⟩
+    refine (WP.keep [.esi, .ecx, .edi] hb (by decide)).mono fun s' ⟨⟨e0, ec, eb, m⟩, k⟩ =>
+      ⟨h.keep k (by decide) (by rw [m]; exact Frame.refl _ _), by rw [e0]; simp, ?_, ?_, ?_, ?_⟩
     · rw [k.gpr (by decide), h.eax]; rfl
     · rw [ec]; simp
     · rw [eb]
@@ -667,8 +664,8 @@ theorem b0_piece (i : Nat) : Piece Pre Pub (fun s₀ s => PI s₀ i s ∧ i < K 
   have hb : WP isa (.block [.mov .ebx (.imm 0)]) s fun s' => s'.gpr .ebx = 0 ∧ s'.mem = s.mem := by hrun
   exact (WP.keep [.ebx] hb (by decide)).mono fun s' ⟨⟨e, m⟩, k⟩ =>
     ⟨h.keep k (by decide) (by rw [m]; exact Frame.refl _ _), hi, by rw [k.gpr (by decide), h.esi]; rfl, by rw [e]; rfl,
-      by rw [k.gpr (by decide), h.eax, T, hpT_zero], by rw [k.gpr (by decide), h.edi], by rw [k.gpr (by decide), h.ecx],
-      by rw [k.gpr (by decide), h.ebp], by rw [m, h.y, T, hpT_zero]⟩
+      by rw [k.gpr (by decide), h.eax, T, hpT_zero], by rw [k.gpr (by decide), h.ecx],
+      by rw [k.gpr (by decide), h.edi], by rw [m, h.y, T, hpT_zero]⟩
 
 theorem ne_zero_eq (v : BitVec 32) : (!(v == 0)) = decide (v ≠ 0) := by
   by_cases hv : v = 0 <;> simp [hv, Bool.beq_eq_decide_eq]
@@ -692,17 +689,32 @@ theorem load_piece (i j : Nat) : Piece Pre Pub (fun s₀ s => CI s₀ i j j s �
     subst hr
     rw [h.esi, h'.esi, hq.a0]
 
-theorem set_piece (i j : Nat) : Piece Pre Pub (fun s₀ s => ((CI s₀ i j j s ∧ j < 256) ∧
-      isa.eval .ne s = some (bit s₀ i j)) ∧ bit s₀ i j = true) (fun s₀ s => CI s₀ i j (j + 1) s ∧ j < 256)
-    (.block hbpSet) := by
-  refine Piece.taint [.edi, .eax] (fun s₀ s hp ⟨⟨⟨h, hj⟩, _⟩, h1⟩ => ?_)
+theorem y_piece (i j : Nat) : Piece Pre Pub (fun s₀ s => ((CI s₀ i j j s ∧ j < 256) ∧
+      isa.eval .ne s = some (bit s₀ i j)) ∧ bit s₀ i j = true)
+    (fun s₀ s => (CI s₀ i j j s ∧ j < 256 ∧ bit s₀ i j = true) ∧ s.gpr .edx = arg s₀ 3) (.block hbpY) := by
+  refine Piece.taint [.esp] (fun s₀ s hp ⟨⟨⟨h, hj⟩, _⟩, h1⟩ => ?_)
     (fun s₀ s₀' s s' _ _ hq ⟨⟨⟨h, _⟩, _⟩, _⟩ ⟨⟨⟨h', _⟩, _⟩, _⟩ r hr => ?_) (by native_taint_decide)
+  · have a3 : addr (s.gpr .esp) 32 = argAddr s₀ 3 := argEa h.esp 3
+    have i3 := h.argIn hp (i := 3) (by omega_arith)
+    have v3 := h.argw hp (i := 3) (by omega_arith)
+    have hb : WP isa (.block hbpY) s fun s' => s'.gpr .edx = arg s₀ 3 ∧ s'.mem = s.mem := by
+      hrun [hbpY, a3, i3, v3]
+    exact (WP.keep [.edx] hb (by decide)).mono fun s' ⟨⟨e, m⟩, k⟩ => ⟨⟨h.edx k m, hj, h1⟩, e⟩
+  · simp only [List.mem_singleton] at hr
+    subst hr
+    rw [h.esp, h'.esp, P0_esp, P0_esp, hq.e0]
+
+theorem set_piece (i j : Nat) : Piece Pre Pub (fun s₀ s => (CI s₀ i j j s ∧ j < 256 ∧ bit s₀ i j = true) ∧
+      s.gpr .edx = arg s₀ 3) (fun s₀ s => CI s₀ i j (j + 1) s ∧ j < 256)
+    (.block hbpSet) := by
+  refine Piece.taint [.edx, .eax] (fun s₀ s hp ⟨⟨h, hj, h1⟩, hy⟩ => ?_)
+    (fun s₀ s₀' s s' _ _ hq ⟨⟨h, _⟩, hy⟩ ⟨⟨h', _⟩, hy'⟩ r hr => ?_) (by native_taint_decide)
   · have hf := hp.facts
     have hw := hp.w_fit
     have hlt : (T s₀ i j).2 < ω s₀ :=
       hpT_idx_lt (hintAt_length _ _ _) hp.ones h.lt (show j < n from hj) h1
-    have ea : addr (s.gpr .edi + s.gpr .eax) 0 = wA s₀ + BitVec.ofNat 64 (T s₀ i j).2 := by
-      rw [h.edi, h.eax]; exact yAddr hp (by omega_arith)
+    have ea : addr (s.gpr .edx + s.gpr .eax) 0 = wA s₀ + BitVec.ofNat 64 (T s₀ i j).2 := by
+      rw [hy, h.eax]; exact yAddr hp (by omega_arith)
     have hin := h.inY hp (t := (T s₀ i j).2) (by omega_arith)
     have hb : WP isa (.block hbpSet) s fun s' => s'.gpr .eax = s.gpr .eax + 1 ∧
         s'.mem = s.mem.writeW (wA s₀ + BitVec.ofNat 64 (T s₀ i j).2) (BitVec.setWidth 8 (s.gpr .ebx)) := by
@@ -712,8 +724,7 @@ theorem set_piece (i j : Nat) : Piece Pre Pub (fun s₀ s => ((CI s₀ i j j s �
       have h1' : ((H s₀).getD i noHint)[j]! = true := h1
       rw [hpT_succ, hpStep, h1']; rfl
     refine (WP.keep [.edx, .eax] hb (by decide)).mono fun s' ⟨⟨ea', m⟩, k⟩ => ⟨⟨h.keep k (by decide) ?_, h.lt,
-      by rw [k.gpr (by decide), h.esi], by rw [k.gpr (by decide), h.ebx], ?_, by rw [k.gpr (by decide), h.edi],
-      by rw [k.gpr (by decide), h.ecx], by rw [k.gpr (by decide), h.ebp], ?_⟩, hj⟩
+      by rw [k.gpr (by decide), h.esi], by rw [k.gpr (by decide), h.ebx], ?_, by rw [k.gpr (by decide), h.ecx], by rw [k.gpr (by decide), h.edi], ?_⟩, hj⟩
     · rw [m]
       exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_arith) (by omega_arith))
     · rw [ea', h.eax, hT, ofNat_add_one]
@@ -721,7 +732,7 @@ theorem set_piece (i j : Nat) : Piece Pre Pub (fun s₀ s => ((CI s₀ i j j s �
         Array.set!_eq_setIfInBounds, Array.toList_setIfInBounds]
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
-    · rw [h.edi, h'.edi, hq.a3]
+    · rw [hy, hy', hq.a3]
     · rw [h.eax, h'.eax, hq.eT]
 
 theorem skip_piece (i j : Nat) : Piece Pre Pub (fun s₀ s => ((CI s₀ i j j s ∧ j < 256) ∧
@@ -732,7 +743,7 @@ theorem skip_piece (i j : Nat) : Piece Pre Pub (fun s₀ s => ((CI s₀ i j j s 
       show hpT _ _ _ i (j + 1) = _
       have h0' : ((H s₀).getD i noHint)[j]! = false := h0
       rw [hpT_succ, hpStep, h0']; rfl
-    exact ⟨⟨h.toBase, h.lt, h.esi, h.ebx, by rw [hT]; exact h.eax, h.edi, h.ecx, h.ebp, by rw [hT]; exact h.y⟩, hj⟩
+    exact ⟨⟨h.toBase, h.lt, h.esi, h.ebx, by rw [hT]; exact h.eax, h.ecx, h.edi, by rw [hT]; exact h.y⟩, hj⟩
 
 theorem cmp256 {j : Nat} (hj : j < 256) :
     (BitVec.ofNat 32 (j + 1) - 256 == 0) = decide (j + 1 = 256) := by
@@ -746,8 +757,8 @@ theorem next_piece (i j : Nat) : Piece Pre Pub (fun s₀ s => CI s₀ i j (j + 1
       s'.zf = some (s.gpr .ebx + 1 - 256 == 0) ∧ s'.mem = s.mem := by hrun [hbpNext]
   refine (WP.keep [.esi, .ebx] hb (by decide)).mono fun s' ⟨⟨e1, e2, z, m⟩, k⟩ =>
     ⟨⟨h.keep k (by decide) (by rw [m]; exact Frame.refl _ _), h.lt, ?_, by rw [e2, h.ebx, ofNat_add_one],
-      by rw [k.gpr (by decide), h.eax], by rw [k.gpr (by decide), h.edi], by rw [k.gpr (by decide), h.ecx],
-      by rw [k.gpr (by decide), h.ebp], by rw [m, h.y]⟩, ?_⟩
+      by rw [k.gpr (by decide), h.eax], by rw [k.gpr (by decide), h.ecx],
+      by rw [k.gpr (by decide), h.edi], by rw [m, h.y]⟩, ?_⟩
   · rw [e1, h.esi, add_four']; congr 2
   · show s'.zf.map (!·) = _
     rw [z, h.ebx, ofNat_add_one, cmp256 hj]
@@ -760,7 +771,7 @@ theorem coef_piece (i j : Nat) : Piece Pre Pub (fun s₀ s => CI s₀ i j j s �
     (fun s₀ s => CI s₀ i (j + 1) (j + 1) s ∧ isa.eval .ne s = some (decide (j + 1 < 256))) hbpCoef :=
   Piece.seq (load_piece i j) <| Piece.seq (Piece.ite (fun s₀ => bit s₀ i j) (fun _ _ _ h => h.2)
     (fun s₀ s₀' _ _ hq => by show ((H s₀).getD i noHint)[j]! = ((H s₀').getD i noHint)[j]!; rw [hq.h])
-    (set_piece i j) (skip_piece i j)) (next_piece i j)
+    (Piece.seq (y_piece i j) (set_piece i j)) (skip_piece i j)) (next_piece i j)
 
 theorem end_piece (i : Nat) : Piece Pre Pub (fun s₀ s => CI s₀ i 256 256 s)
     (fun s₀ s => PI s₀ (i + 1) s ∧ isa.eval .ne s = some (decide (i + 1 < K s₀))) (.block hbpEnd) := by
@@ -770,22 +781,22 @@ theorem end_piece (i : Nat) : Piece Pre Pub (fun s₀ s => CI s₀ i 256 256 s)
     have hi := h.lt
     have ea : addr (s.gpr .ecx) 0 = wA s₀ + BitVec.ofNat 64 (ω s₀ + i) := by rw [h.ecx]; exact yAddr hp (by omega_arith)
     have hin := h.inY hp (t := ω s₀ + i) (by omega_arith)
-    have hb : WP isa (.block hbpEnd) s fun s' => s'.gpr .ecx = s.gpr .ecx + 1 ∧ s'.gpr .ebp = s.gpr .ebp - 1 ∧
-        s'.zf = some (s.gpr .ebp - 1 == 0) ∧
+    have hb : WP isa (.block hbpEnd) s fun s' => s'.gpr .ecx = s.gpr .ecx + 1 ∧ s'.gpr .edi = s.gpr .edi - 1 ∧
+        s'.zf = some (s.gpr .edi - 1 == 0) ∧
         s'.mem = s.mem.writeW (wA s₀ + BitVec.ofNat 64 (ω s₀ + i)) (BitVec.setWidth 8 (s.gpr .eax)) := by
       hrun [hbpEnd, ea, hin]
     have hle : (T s₀ i 256).2 ≤ ω s₀ := hpT_idx_le (hintAt_length _ _ _) hp.ones hi
     have hS : S s₀ (i + 1) = ((T s₀ i n).1.set! (ω s₀ + i) (BitVec.ofNat 8 (T s₀ i n).2), (T s₀ i n).2) :=
       hpS_succ _ _ _ i
-    refine (WP.keep [.ecx, .ebp] hb (by decide)).mono fun s' ⟨⟨e1, e2, z, m⟩, k⟩ =>
-      ⟨⟨h.keep k (by decide) ?_, ?_, ?_, by rw [k.gpr (by decide), h.edi], ?_, ?_, ?_⟩,
-        eval_ne_cnt hi (by omega_arith) (by rw [z, h.ebp])⟩
+    refine (WP.keep [.ecx, .edi] hb (by decide)).mono fun s' ⟨⟨e1, e2, z, m⟩, k⟩ =>
+      ⟨⟨h.keep k (by decide) ?_, ?_, ?_, ?_, ?_, ?_⟩,
+        eval_ne_cnt hi (by omega_arith) (by rw [z, h.edi])⟩
     · rw [m]
       exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_arith) (by omega_arith))
     · rw [k.gpr (by decide), h.esi]; congr 2
     · rw [k.gpr (by decide), h.eax, hS]
     · rw [e1, h.ecx, add_one']; rfl
-    · rw [e2, h.ebp]; exact cnt_next hi
+    · rw [e2, h.edi]; exact cnt_next hi
     · rw [m, bytesAt_writeW8 _ _ (by omega_arith) (by omega_arith), h.y, hS, h.eax, b8_eq, toNat_ofNat32 (by omega_arith),
         Array.set!_eq_setIfInBounds, Array.toList_setIfInBounds]
   · simp only [List.mem_singleton] at hr

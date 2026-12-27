@@ -293,15 +293,15 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_pad_scratch}
 .base64 "WFhYWFiJ8AUAMAAAuYgAAAC6AAAAAInzgcMYPQAAifeBx8gwAAC+IAAAAFdWU1JRUA=="
 call {vg_keccak_squeeze_scratch}
-.base64 "WFhYWFhYi3QkIIt8JBiJ9blABAAAuwAAAAA="
+.base64 "WFhYWFhYi3QkIIt8JBi5QAQAALsAAAAA"
 219:
-.base64 "D7YHD7aV1DgAADHQCcODxwGDxQGD6QE="
+.base64 "D7YHD7aW1DgAADHQCcODxwGDxgGD6QE="
 jne 219b
-.base64 "g+sBGduJ94tsJBy5IAAAAA=="
+.base64 "g+sBGduLdCQgi3wkHLkgAAAA"
 220:
-.base64 "D7aHkDgAAA+2lxg9AAAx0CHYMdCIRQCDxwGDxQGD6QE="
+.base64 "D7aGkDgAAA+2lhg9AAAx0CHYMdCIB4PGAYPHAYPpAQ=="
 jne 220b
-.base64 "i4bIMwAAi3QkCIt8JASLLCRbW1tbww=="
+.base64 "i3QkIIuGyDMAAIt0JAiLfCQEiywkW1tbW8M="
 .p2align 6"#,
         vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,

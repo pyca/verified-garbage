@@ -14,25 +14,25 @@ vg_mlkem_decode12:
 	mov ecx, 128
 20:
 	movzx eax, BYTE PTR [esi]
+	movzx edx, BYTE PTR [esi+1]
+	and edx, 15
+	ror edx, 24
+	add eax, edx
 	movzx ebx, BYTE PTR [esi+1]
+	shr ebx, 4
 	movzx edx, BYTE PTR [esi+2]
-	mov ebp, ebx
-	shr ebp, 4
 	ror edx, 28
-	add ebp, edx
-	and ebx, 15
-	ror ebx, 24
-	add eax, ebx
+	add ebx, edx
 	sub eax, 3329
 	sbb edx, edx
 	and edx, 3329
 	add eax, edx
 	mov DWORD PTR [edi], eax
-	sub ebp, 3329
+	sub ebx, 3329
 	sbb edx, edx
 	and edx, 3329
-	add ebp, edx
-	mov DWORD PTR [edi+4], ebp
+	add ebx, edx
+	mov DWORD PTR [edi+4], ebx
 	add esi, 3
 	add edi, 8
 	sub ecx, 1

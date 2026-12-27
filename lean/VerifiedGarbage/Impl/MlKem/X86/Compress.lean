@@ -14,9 +14,10 @@ groups of coefficients that fill whole bytes, with `esi` at the input,
   (`8 / d` of them for `d` = 1 and 4, one byte; 4 of them for `d` = 10, five
   bytes) is packed into `ebx` from its last coefficient down: `ebx ← ebx · 2ᵈ + c`
   (`accStep`; the model has no left shift, and `ror` by `32 - d` shifts left a
-  value less than `2³²⁻ᵈ`). For `d` = 10 only the low two bits of the last
-  coefficient go into `ebx`, whose four bytes are stored; its high eight bits
-  (kept in `ebp`) are the fifth byte.
+  value less than `2³²⁻ᵈ`). For `d` = 10 the first three coefficients are
+  packed so, then the low two bits of the last one go into the top of `ebx`
+  (`ror` by 2), whose four bytes are stored (through `edx`); its high eight
+  bits (kept in `eax`) are the fifth byte.
 * `decodeDecompress(b, len, d, f)`: `Decompress_d(y) = (q · y + 2ᵈ⁻¹) >> d`
   (`decompOp`). A byte (for `d` = 1 and 4) is loaded into `ebx`, and
   coefficient `j` of it is `(ebx >> dj) mod 2ᵈ` (`unpackStep`). For `d` = 10,
@@ -64,11 +65,12 @@ def packBody (d k : Nat) : List Instr :=
 
 /-- Five bytes of four coefficients of 10 bits. -/
 def pack10Body : List Instr :=
+  .mov .eax (.mem (at_ .esi 8)) :: compOp 10 +++ .mov .ebx (.reg .eax) :: accSteps 10 2 +++
   .mov .eax (.mem (at_ .esi 12)) :: compOp 10 +++
-  [.mov .ebp (.reg .eax), .mov .ebx (.reg .eax), .alu .and .ebx (.imm 3)] +++ accSteps 10 3 +++
-  [.mov .eax (.reg .ebx), .store8 (at_ .edi 0) .al, .shift .shr .eax 8, .store8 (at_ .edi 1) .al,
-    .shift .shr .eax 8, .store8 (at_ .edi 2) .al, .shift .shr .eax 8, .store8 (at_ .edi 3) .al,
-    .shift .shr .ebp 2, .mov .eax (.reg .ebp), .store8 (at_ .edi 4) .al,
+  [.mov .edx (.reg .eax), .alu .and .edx (.imm 3), .shift .ror .edx 2, .alu .add .ebx (.reg .edx),
+    .shift .shr .eax 2, .mov .edx (.reg .ebx), .store8 (at_ .edi 0) .dl, .shift .shr .edx 8,
+    .store8 (at_ .edi 1) .dl, .shift .shr .edx 8, .store8 (at_ .edi 2) .dl, .shift .shr .edx 8,
+    .store8 (at_ .edi 3) .dl, .store8 (at_ .edi 4) .al,
     .alu .add .esi (.imm 16), .alu .add .edi (.imm 5), .alu .sub .ecx (.imm 1)]
 
 /-- `ecx = n`, and a loop of `body`. -/

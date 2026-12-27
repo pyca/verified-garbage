@@ -12,11 +12,12 @@ are then a function of the hint alone. Both save the caller's `ebx`, `esi`,
 `edi` and `ebp` (`leaf`), so their arguments are at `[esp + 20]`, `[esp + 24]`, …
 
 * `hintBitPack(h, hlen, omega, y, len)`: zeroes the `len` bytes of `y`; then,
-  with the index in `eax`, `edi = y`, for each of the `k = len - ω`
-  polynomials (`ebp` counting down; `ecx` pointing at `y[ω + i]`) and each of
-  their 256 coefficients (`ebx` = `j`, `esi` walking the words of `h`),
-  stores `j` to `y[index]` (at `edx = y + index`) and increments the index
-  if the coefficient is not 0, and then stores the index to `y[ω + i]`.
+  with the index in `eax`, for each of the `k = len - ω` polynomials (`edi`
+  counting down; `ecx` pointing at `y[ω + i]`) and each of their 256
+  coefficients (`ebx` = `j`, `esi` walking the words of `h`), stores `j` to
+  `y[index]` (at `edx = y + index`, `y` read from its argument word) and
+  increments the index if the coefficient is not 0, and then stores the index
+  to `y[ω + i]`.
 * `hintBitUnpack(y, len, omega, h, hlen)`: zeroes the `hlen` words of `h`;
   then, with the index in `eax`, `edi = y`, `esi = 1`, for each of the `k`
   polynomials (counting down in the argument slot of `len`; the address of
@@ -46,28 +47,28 @@ def hbpZeroInit : List Instr := [.mov .edi (.mem (at_ .esp 32)), .mov .ecx (.mem
 /-- Zero the byte at `edi`, and on to the next. -/
 def hbpZeroBody : List Instr := [.store8 (at_ .edi 0) .al, .alu .add .edi (.imm 1), .alu .sub .ecx (.imm 1)]
 
-/-- `esi = h`, `edi = y`, `ecx = y + ω`, `ebp = len - ω`. -/
+/-- `esi = h`, `ecx = y + ω`, `edi = len - ω`. -/
 def hbpSetup : List Instr :=
-  [.mov .esi (.mem (at_ .esp 20)), .mov .edi (.mem (at_ .esp 32)), .mov .ecx (.reg .edi),
-    .alu .add .ecx (.mem (at_ .esp 28)), .mov .ebp (.mem (at_ .esp 36)), .alu .sub .ebp (.mem (at_ .esp 28))]
+  [.mov .esi (.mem (at_ .esp 20)), .mov .ecx (.mem (at_ .esp 32)), .alu .add .ecx (.mem (at_ .esp 28)),
+    .mov .edi (.mem (at_ .esp 36)), .alu .sub .edi (.mem (at_ .esp 28))]
 
 /-- Load the coefficient at `esi` and compare it with 0. -/
 def hbpLoad : List Instr := [.mov .edx (.mem (at_ .esi 0)), .alu .cmp .edx (.imm 0)]
 
-/-- `y[index] ← j`, and the index is incremented. -/
-def hbpSet : List Instr :=
-  [.mov .edx (.reg .edi), .alu .add .edx (.reg .eax), .store8 (at_ .edx 0) .bl, .alu .add .eax (.imm 1)]
-
+/-- `edx = y`, from its argument word. -/
+def hbpY : List Instr := [.mov .edx (.mem (at_ .esp 32))]
+/-- `y[index] ← j` (at `edx = y + index`), and the index is incremented. -/
+def hbpSet : List Instr := [.alu .add .edx (.reg .eax), .store8 (at_ .edx 0) .bl, .alu .add .eax (.imm 1)]
 /-- On to the next coefficient. -/
 def hbpNext : List Instr := [.alu .add .esi (.imm 4), .alu .add .ebx (.imm 1), .alu .cmp .ebx (.imm 256)]
 
 /-- Coefficient `j = ebx` of the polynomial, the word at `esi`: if it is not
 0, `y[index] ← j` and the index is incremented. -/
 def hbpCoef : Prog isa :=
-  .seq (.block hbpLoad) (.seq (.ite .ne (.block hbpSet) (.block [])) (.block hbpNext))
+  .seq (.block hbpLoad) (.seq (.ite .ne (.seq (.block hbpY) (.block hbpSet)) (.block [])) (.block hbpNext))
 
 /-- `y[ω + i] ← index`, and on to the next polynomial. -/
-def hbpEnd : List Instr := [.store8 (at_ .ecx 0) .al, .alu .add .ecx (.imm 1), .alu .sub .ebp (.imm 1)]
+def hbpEnd : List Instr := [.store8 (at_ .ecx 0) .al, .alu .add .ecx (.imm 1), .alu .sub .edi (.imm 1)]
 
 /-- Polynomial `i`: its coefficients, then `y[ω + i] ← index`. -/
 def hbpPoly : Prog isa :=
