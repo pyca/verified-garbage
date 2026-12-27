@@ -1,15 +1,15 @@
 # Intel SDE and its bugs
 
 The [download action](../../.github/actions/sde/action.yml) checks the Intel
-SDE 10.17.0 archive (Linux x86-64, 2026-12-02). The Go amd64 job sets
-`patch-for-go` to `"true"` to patch its own copy. [patch.py](patch.py) checks
-the input and output hashes of `intel64/pinbin` before writing anything. It
-assembles [futex.S](futex.S) and [index.S](index.S) with GNU binutils.
-Rust jobs use stock SDE.
+SDE 10.17.0 archive (Linux x86-64, 2026-12-02) and patches it with
+[patch.py](patch.py), which checks the hashes of each file before and after.
+It assembles [ternary.S](ternary.S), [futex.S](futex.S) and [index.S](index.S)
+with GNU binutils. Every job gets the fix of bug 5; only the Go amd64 job, which
+sets `patch-for-go` to `"true"`, gets those of the others.
 Both jobs pass `-p -assert_on_memory_conflict -p FIXED_ONLY` so Pin accepts
 non-fixed mmap hints that overlap its memory. Linux can map them elsewhere.
 
-The bugs are in Pin, the engine of SDE. Each has a program in
+Bugs 1 to 4 are in Pin, the engine of SDE, and bug 5 in SDE itself. Each has a program in
 [repro/](repro/) that shows it:
 
 | Bug | What happens | Fix | Program |
@@ -18,6 +18,7 @@ The bugs are in Pin, the engine of SDE. Each has a program in
 | [2](#2-a-slowdown-while-profiling) | All code runs up to thousands of times slower, for minutes | `futex.S` (a consequence of 1) | [profiling_slowdown.c](repro/profiling_slowdown.c) |
 | [3](#3-slow-signals-in-emulated-code) | Each signal costs over a millisecond | `index.S` | [trace_scan.c](repro/trace_scan.c) |
 | [4](#4-a-hang-on-exit) | The process hangs in `exit_group` | a jump table entry, in `patch.py` | [exit_hang.go](repro/exit_hang.go) |
+| [5](#5-slow-vpternlog) | `vpternlog` takes some 40 times as long as other emulated instructions | `ternary.S` | [ternary.c](repro/ternary.c) |
 
 [run.py](repro/run.py) builds and runs them, and says which bugs a kit has.
 It needs Linux x86-64, a C compiler and Go. `SDE` is the path of the kit's `sde64`:
@@ -35,6 +36,7 @@ On a Xeon with four CPUs:
 | `profiling_slowdown` | a loop of 2.07 s within 800 rounds | none over 250 ms in 60 s |
 | `trace_scan` | 1.22 ms a signal | 0.19 ms a signal |
 | `exit_hang` | 11 of 400 launches hung or failed | 0 of 400 |
+| `ternary` | 38.8 times as long as `vpxorq` | 3.5 times |
 
 The exit hang is rare: a run that does not find it proves little.
 
@@ -114,3 +116,17 @@ redirects syscall 231's jump table entry at `0x3bf494` from `0x2817d3`
 to the ordinary syscall path at `0x281408`. The kernel propagates the
 exit status. This skips Pin's exit processing and can lose tool reports,
 so use this only for tests that do not need them.
+
+## 5. Slow vpternlog
+
+On a host without AVX-512, SDE emulates it. Its four routines for
+`vpternlogd` and `vpternlogq` (`0x27ec10` to `0x27f2ff` of `sde-mix-mt.so`: each
+element size, with the third operand in memory or in a register) look up the
+truth table one bit at a time, 512 times for a zmm register. SHA-3's AVX-512
+code has so many of them that this was 95% of the time of its tests, and the
+Skylake job took over eight minutes on such hosts instead of under one.
+
+`ternary.S` replaces the loop over an element's bits by one over the table's
+eight entries, each of which it applies to the whole element. The code around
+it, which reads the operands and applies the mask, is not changed.
+`ternary.c` checks every truth table with every operand and mask form.

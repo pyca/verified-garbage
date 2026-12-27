@@ -58,6 +58,7 @@ BUGS = {
     "profiling_slowdown": program,
     "trace_scan": lambda sde, binary: program(sde, binary, EMULATE),
     "exit_hang": exit_hang,
+    "ternary": lambda sde, binary: program(sde, binary, EMULATE),
 }
 
 
