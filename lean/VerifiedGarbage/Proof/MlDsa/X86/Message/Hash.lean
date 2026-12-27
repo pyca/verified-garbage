@@ -875,15 +875,15 @@ theorem kabs_piece (si W : Nat) (src len pos : Arg) (dp : State → BitVec 32) (
       ∀ s'', CtxO lay s₀ s'' → Only [.esi] s' s'' → B s₀ s'')
     (argsRet_piece Proof.Sha3.X86.Stream.Absorb.absorb_verified.1
     Proof.Sha3.X86.Stream.Absorb.absorb_verified.2.1 absorb_nosp (by decide) (by decide) tt hpub hA hok
-    (fun s₀ => [reg32 (dp s₀) (n s₀)])
-    (fun s₀ => [reg32 (lay s₀).X32 200, reg32 ((lay s₀).X32 + BitVec.ofNat 32 200) 640, below (lay s₀).E1 24])
+    (fun s₀ => [reg32 (dp s₀) (n s₀), below (lay s₀).E1 24])
+    (fun s₀ => [reg32 (lay s₀).X32 200, reg32 ((lay s₀).X32 + BitVec.ofNat 32 200) 640])
     (fun s₀ s₀' h₀ h₀' hq => ?_) (fun s₀ s h₀ ha => ?_) (fun s₀ s s₁ h₀ ha hs => ?_)
     (fun s₀ s₀' s s' s₁ s₁' h₀ h₀' hq ha ha' hs hs' => ?_) (fun s₀ s s₁ s' h₀ ha hs e₁ e₂ e₃ fr post => ?_))
     (setX_piece si W ttx hpub (fun _ _ _ h => ⟨h.1, h.2.1⟩) hX fun _ _ s' _ h hc o => h.2.2 s' hc o)
   · obtain ⟨d₁, d₂, -⟩ := hdn s₀ s₀' h₀ h₀' hq
     obtain hp := hpub s₀ s₀' h₀ h₀' hq
-    refine ⟨by rw [d₁, d₂], ?_⟩
-    simp only [Lay.E1, hp.x, hp.sp]
+    refine ⟨by rw [d₁, d₂]; simp only [Lay.E1, hp.sp], ?_⟩
+    simp only [hp.x]
   · have := e40 (hA s₀ s h₀ ha).ok
     rw [absorb_stack]; simp only [List.length_cons, List.length_nil]; omega_using [this]
   · obtain ⟨hL, hc⟩ := hA s₀ s h₀ ha
@@ -910,16 +910,15 @@ theorem kabs_piece (si W : Nat) (src len pos : Arg) (dp : State → BitVec 32) (
     obtain ⟨hql, hnl, -, -, -, -, kD⟩ := hb s₀ s h₀ ha
     have hsp : s₁.gpr .esp = (lay s₀).E1 := hc1.esp
     obtain hE := e40 hL
-    obtain kb : ∀ r ∈ [reg32 (lay s₀).X32 200, reg32 ((lay s₀).X32 + BitVec.ofNat 32 200) 640, below (lay s₀).E1 24] ++
+    obtain kb : ∀ r ∈ [reg32 (lay s₀).X32 200, reg32 ((lay s₀).X32 + BitVec.ofNat 32 200) 640] ++
         [below (s₁.gpr .esp) (4 * Proof.MlKem.X86.rs6.length + stackUse Impl.Sha3.X86.Stream.absorb + 4)],
         Within r (lay s₀).W ∨ Region.Sub r (lay s₀).STK := fun r hr => by
       rw [absorb_stack, hsp] at hr
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false, List.length_cons,
         List.length_nil] at hr
-      rcases hr with rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl
       · exact .inl w_st
       · rw [regKS hL]; exact .inl w_ks
-      · exact .inr (kb_stk hL (by omega_using []))
       · exact .inr (b40 hL)
     obtain ⟨s₂, m₂, g₂, post⟩ := post
     refine ⟨hL, hc1.keep hL e₁ e₂ (e₃ .esp (by decide)) fr kb, fun s'' hc'' o => ?_⟩
@@ -929,10 +928,9 @@ theorem kabs_piece (si W : Nat) (src len pos : Arg) (dp : State → BitVec 32) (
       rw [absorb_stack, hsp] at hr
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false, List.length_cons,
         List.length_nil] at hr
-      rcases hr with rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl
       · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
       · rw [regKS hL]; exact ⟨_, by simp, fun _ h => h⟩
-      · exact ⟨_, by simp, kb_stk hL (by omega_using [])⟩
       · exact ⟨_, by simp, b40 hL⟩
     · have := absorb_post hsp a hE hnl (by decide) (by omega_using [hql]) (kbufs hL).bS (kD.sub_left (b40 hL))
         ⟨s₂, m₂, post⟩ msg (by rw [hs.2.mem]; exact hm) hp
@@ -1064,15 +1062,15 @@ theorem ksqz_piece (si W : Nat)
       ∀ s'', CtxO lay s₀ s'' → Only [.esi] s' s'' → B s₀ s'')
     (argsWith_piece Proof.Sha3.X86.Stream.Squeeze.squeeze_verified.1
     Proof.Sha3.X86.Stream.Squeeze.squeeze_verified.2.1 squeeze_nosp (by decide) (by decide) (by native_taint_decide) hpub hA hok
-    (fun _ => [])
+    (fun s₀ => [below (lay s₀).E1 24])
     (fun s₀ => [reg32 (lay s₀).X32 200, reg32 ((lay s₀).X32 + BitVec.ofNat 32 840) 64,
-      reg32 ((lay s₀).X32 + BitVec.ofNat 32 200) 640, below (lay s₀).E1 24])
+      reg32 ((lay s₀).X32 + BitVec.ofNat 32 200) 640])
     (fun s₀ s₀' h₀ h₀' hq => ?_) (fun s₀ s h₀ ha => ?_) (fun s₀ s s₁ h₀ ha hs => ?_)
     (fun s₀ s₀' s s' s₁ s₁' h₀ h₀' hq ha ha' hs hs' => ?_) (fun s₀ s s₁ s' h₀ ha hs e₁ e₂ e₃ fr post => ?_))
     (setX_piece si W ttx hpub (fun _ _ _ h => ⟨h.1, h.2.1⟩) hX fun _ _ s' _ h hc o => h.2.2 s' hc o)
   · have hp := hpub s₀ s₀' h₀ h₀' hq
-    refine ⟨rfl, ?_⟩
-    simp only [Lay.E1, hp.x, hp.sp]
+    refine ⟨by simp only [Lay.E1, hp.sp], ?_⟩
+    simp only [hp.x]
   · have := e40 (hA s₀ s h₀ ha).ok
     rw [squeeze_stack]; simp only [List.length_cons, List.length_nil]; omega_using [this]
   · obtain ⟨hL, hc⟩ := hA s₀ s h₀ ha
@@ -1100,17 +1098,16 @@ theorem ksqz_piece (si W : Nat)
     have hsp : s₁.gpr .esp = (lay s₀).E1 := hc1.esp
     obtain hE := e40 hL
     obtain kb : ∀ r ∈ [reg32 (lay s₀).X32 200, reg32 ((lay s₀).X32 + BitVec.ofNat 32 840) 64,
-        reg32 ((lay s₀).X32 + BitVec.ofNat 32 200) 640, below (lay s₀).E1 24] ++
+        reg32 ((lay s₀).X32 + BitVec.ofNat 32 200) 640] ++
         [below (s₁.gpr .esp) (4 * Proof.MlKem.X86.rs6.length + stackUse Impl.Sha3.X86.Stream.squeeze + 4)],
         Within r (lay s₀).W ∨ Region.Sub r (lay s₀).STK := fun r hr => by
       rw [squeeze_stack, hsp] at hr
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false, List.length_cons,
         List.length_nil] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl
       · exact .inl w_st
       · rw [regMU hL]; exact .inl w_mu
       · rw [regKS hL]; exact .inl w_ks
-      · exact .inr (kb_stk hL (by omega_using []))
       · exact .inr (b40 hL)
     obtain ⟨s₂, m₂, post⟩ := post
     refine ⟨hL, hc1.keep hL e₁ e₂ (e₃ .esp (by decide)) fr kb, fun s'' hc'' o => ?_⟩
@@ -1120,11 +1117,10 @@ theorem ksqz_piece (si W : Nat)
       rw [squeeze_stack, hsp] at hr
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false, List.length_cons,
         List.length_nil] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl
       · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
       · rw [regMU hL]; exact ⟨_, by simp, fun _ h => h⟩
       · rw [regKS hL]; exact ⟨_, by simp, fun _ h => h⟩
-      · exact ⟨_, by simp, kb_stk hL (by omega_using [])⟩
       · exact ⟨_, by simp, b40 hL⟩
     · have := (squeeze_post hsp a hE (by decide) (by decide) (by decide) (kbufs hL).bS
       (by rw [regMU hL]; exact (k_mu hL).sub_left (b40 hL)) ⟨s₂, m₂, post⟩).1

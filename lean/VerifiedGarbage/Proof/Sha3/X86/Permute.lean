@@ -44,8 +44,8 @@ the arguments on the stack (cdecl).
 
 The streaming functions call the permutation, each call pushing its two
 arguments and storing its return address in the 12 bytes of stack below
-the return address; they may overwrite their own arguments (`writeArgs`),
-which the code does not do.
+the return address. `absorb` and `squeeze` only read their arguments, so
+that they can read them again at any time (`pad` may write its own).
 -/
 
 namespace VG.Proof.Sha3
@@ -81,9 +81,9 @@ open X86 in
 scratch) -> eax`, whose arguments are on the stack: absorbs `data` into the
 streaming state (`Repr`) and returns the new position in the block.
 
-The code may read `data` (`len` bytes), and read and write `state` (200
-bytes), `scratch` (640 bytes) and the arguments (24 bytes above the return
-address). None of these may overlap another; none of the buffers may
+The code may read `data` (`len` bytes) and the arguments (24 bytes above the
+return address), and read and write `state` (200 bytes) and `scratch` (640
+bytes). None of these may overlap another; none of the buffers may
 overlap the return address or the 12 bytes of stack below it; nothing may
 wrap around the end of the (32-bit) address space. `rate` is one of
 `rates`, and `pos < rate`. `esp` and the arguments are public; the state and
@@ -96,7 +96,7 @@ def absorbX86 : Contract X86.isa where
     let args : Region := ⟨argAddr s 0, 24⟩
     let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
     let stack : Region := ⟨(s.gpr .esp).setWidth 64 - 12, 12⟩
-    s.rd = [data] ∧ s.wr = [state, scratch, args] ∧
+    s.rd = [data, args] ∧ s.wr = [state, scratch] ∧
     state.Disjoint scratch ∧ data.Disjoint state ∧ data.Disjoint scratch ∧
     args.Disjoint state ∧ args.Disjoint data ∧ args.Disjoint scratch ∧
     ret.Disjoint state ∧ ret.Disjoint data ∧ ret.Disjoint scratch ∧
@@ -148,9 +148,9 @@ outlen, scratch) -> eax`, whose arguments are on the stack: writes `outlen`
 bytes of output from byte `pos` on to `out`, and returns the position after
 them, leaving a state from which the output continues.
 
-The code may read and write `state` (200 bytes), `out` (`outlen` bytes),
-`scratch` (640 bytes) and the arguments (24 bytes above the return address).
-None of these may overlap another; none of the buffers may overlap the
+The code may read the arguments (24 bytes above the return address), and
+read and write `state` (200 bytes), `out` (`outlen` bytes) and `scratch`
+(640 bytes). None of these may overlap another; none of the buffers may overlap the
 return address or the 12 bytes of stack below it; nothing may wrap around
 the end of the (32-bit) address space. `rate` is one of `rates`, and
 `pos ≤ rate`. `esp` and the arguments are public; the state is secret. -/
@@ -162,7 +162,7 @@ def squeezeX86 : Contract X86.isa where
     let args : Region := ⟨argAddr s 0, 24⟩
     let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
     let stack : Region := ⟨(s.gpr .esp).setWidth 64 - 12, 12⟩
-    s.rd = [] ∧ s.wr = [state, out, scratch, args] ∧
+    s.rd = [args] ∧ s.wr = [state, out, scratch] ∧
     state.Disjoint out ∧ state.Disjoint scratch ∧ out.Disjoint scratch ∧
     args.Disjoint state ∧ args.Disjoint out ∧ args.Disjoint scratch ∧
     ret.Disjoint state ∧ ret.Disjoint out ∧ ret.Disjoint scratch ∧

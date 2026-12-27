@@ -319,12 +319,12 @@ theorem ret_eq (e : BitVec 32) (B : Nat) :
 def updVs (rate : Nat) (s : State) : List (BitVec 32) :=
   [arg s 0, BitVec.ofNat 32 rate, arg s 1, arg s 2, arg s 3, arg s 4]
 
-/-- What `absorb` may read and write: `data`; the state, the working space
-and its arguments. -/
-def updRd (s : State) : List Region := [⟨(arg s 2).setWidth 64, (arg s 3).toNat⟩]
+/-- What `absorb` may read and write: `data` and its arguments; the state
+and the working space. -/
+def updRd (s : State) : List Region :=
+  [⟨(arg s 2).setWidth 64, (arg s 3).toNat⟩, ⟨(s.gpr .esp - BitVec.ofNat 32 24).setWidth 64, 24⟩]
 def updWr (s : State) : List Region :=
-  [⟨(arg s 0).setWidth 64, 200⟩, ⟨(arg s 4).setWidth 64, 640⟩,
-    ⟨(s.gpr .esp - BitVec.ofNat 32 24).setWidth 64, 24⟩]
+  [⟨(arg s 0).setWidth 64, 200⟩, ⟨(arg s 4).setWidth 64, 640⟩]
 
 theorem update_args {rate : Nat} {s : State} (hs : (updateX86 rate).pre s) :
     WP isa (.block (updateArgs rate)) (allocFrame 24 s)
@@ -405,7 +405,7 @@ theorem update_pre {rate : Nat} (hr : rate ∈ rates) {s t : State} (hs : (updat
     rcases hr with rfl | rfl | rfl | rfl <;> simp
   · rw [hI.wr, allocFrame_wr, p2]
     simp only [updWr, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-    rcases hr with rfl | rfl | rfl <;> simp
+    rcases hr with rfl | rfl <;> simp
 
 theorem update_correct {rate : Nat} (hr : rate ∈ rates) {s : State} (hs : (updateX86 rate).pre s) :
     WP isa (update rate) s fun s' => abiPreserved s s' ∧ (updateX86 rate).post s s' := by
@@ -436,10 +436,9 @@ theorem update_correct {rate : Nat} (hr : rate ∈ rates) {s : State} (hs : (upd
     refine f₁.trans (hf.sub fun r hr => ?_)
     simp only [updWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
       or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact ⟨⟨(arg s 0).setWidth 64, 200⟩, by simp, fun _ h => h⟩
     · exact ⟨⟨(arg s 4).setWidth 64, 640⟩, by simp, fun _ h => h⟩
-    · rw [hfb]; exact ⟨⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 40, 40⟩, by simp, sA⟩
     · refine ⟨⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 40, 40⟩, by simp, ?_⟩
       rw [absorb_stack, hI.esp, stk]
       exact below_inner (by decide) (by omega_using [e40])
@@ -508,8 +507,8 @@ theorem update_ct {rate : Nat} (hr : rate ∈ rates) {h : VG.Taint.Hint VG.X86.T
       (updRd σ₁) (updWr σ₁) (fun a b ⟨_, ha', hb'⟩ => ?_)
     obtain ⟨q1, q2, q3⟩ := update_pre hr p₁ ha'
     obtain ⟨r1, r2, r3⟩ := update_pre hr p₂ hb'
-    obtain er : updRd σ₂ = updRd σ₁ := by simp only [updRd, ha 2 (by decide), ha 3 (by decide)]
-    obtain ew : updWr σ₂ = updWr σ₁ := by simp only [updWr, ha 0 (by decide), ha 4 (by decide), hsp]
+    obtain er : updRd σ₂ = updRd σ₁ := by simp only [updRd, ha 2 (by decide), ha 3 (by decide), hsp]
+    obtain ew : updWr σ₂ = updWr σ₁ := by simp only [updWr, ha 0 (by decide), ha 4 (by decide)]
     rw [er, ew] at r1 r2
     rw [ew] at r3
     obtain ⟨x0, x1, x2, x3, x4, x5⟩ := update_entry p₁ ha'
@@ -960,10 +959,12 @@ def xsVs (rate : Nat) (s : State) : List (BitVec 32) :=
   [arg s 0, BitVec.ofNat 32 rate, arg s 1, arg s 2, arg s 3,
     s.gpr .esp - BitVec.ofNat 32 664 + BitVec.ofNat 32 24]
 
+/-- What `squeeze` may read: its arguments. -/
+def xsRd (s : State) : List Region := [⟨(s.gpr .esp - BitVec.ofNat 32 664).setWidth 64, 24⟩]
+/-- What `squeeze` may write: the state, the output and the working space. -/
 def xsWr (s : State) : List Region :=
   [⟨(arg s 0).setWidth 64, 200⟩, ⟨(arg s 2).setWidth 64, (arg s 3).toNat⟩,
-    ⟨(s.gpr .esp - BitVec.ofNat 32 664 + BitVec.ofNat 32 24).setWidth 64, 640⟩,
-    ⟨(s.gpr .esp - BitVec.ofNat 32 664).setWidth 64, 24⟩]
+    ⟨(s.gpr .esp - BitVec.ofNat 32 664 + BitVec.ofNat 32 24).setWidth 64, 640⟩]
 
 def xsInv (rate : Nat) (σ t : State) : Prop :=
   ArgInv 664 (allocFrame 664 σ) (σ.gpr .esp - BitVec.ofNat 32 664) (xsVs rate σ) 6 t
@@ -1010,8 +1011,8 @@ theorem xs_entry {rate : Nat} {s t : State} (e680 : 680 ≤ (s.gpr .esp).toNat)
 
 theorem xs_pre {X : Xof} (hr : X.rate ∈ rates) {s t : State} (hs : (xofSqzX86 X).pre s)
     (hI : xsInv X.rate s t) :
-    Proof.Sha3.squeezeX86.pre (t.callEntry.withRegions [] (xsWr s)) ∧
-      Covers ([] ++ xsWr s) (t.rd ++ t.wr) ∧ Covers (xsWr s) t.wr := by
+    Proof.Sha3.squeezeX86.pre (t.callEntry.withRegions (xsRd s) (xsWr s)) ∧
+      Covers (xsRd s ++ xsWr s) (t.rd ++ t.wr) ∧ Covers (xsWr s) t.wr := by
   obtain ⟨p1, p2, d1, -, -, -, -, d6, d7, f1, f2, e680, efit, hpos⟩ := hs
   obtain ⟨a0, a1, a2, a3, a4, a5⟩ := xs_entry e680 efit hI
   obtain hrt := rate_lt hr
@@ -1032,19 +1033,20 @@ theorem xs_pre {X : Xof} (hr : X.rate ∈ rates) {s t : State} (hs : (xofSqzX86 
   obtain sR := in_stack (s.gpr .esp) (a := 668) (k := 4) (S := 680) (by decide) (by decide)
   obtain sS := in_stack (s.gpr .esp) (a := 680) (k := 12) (S := 680) (by decide) (by decide)
   obtain hrate : (BitVec.ofNat 32 X.rate).toNat = X.rate := toNat_ofNat32 (by omega_using [hrt])
-  obtain hw : ∀ r ∈ xsWr s, ∃ r' ∈ t.wr, ∃ off, r.base = r'.base + BitVec.ofNat 64 off ∧
+  obtain hw : ∀ r ∈ xsRd s ++ xsWr s, ∃ r' ∈ t.wr, ∃ off, r.base = r'.base + BitVec.ofNat 64 off ∧
       off + r.len ≤ r'.len := by
     intro r hr
     rw [hI.wr, allocFrame_wr, p2]
-    simp only [xsWr, List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [xsRd, xsWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
+      or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
+    · exact ⟨⟨(s.gpr .esp - BitVec.ofNat 32 664).setWidth 64, 664⟩, by simp, 0, by simp, by simp⟩
     · exact ⟨⟨(arg s 0).setWidth 64, 200⟩, by simp, 0, by simp, by simp⟩
     · exact ⟨⟨(arg s 2).setWidth 64, (arg s 3).toNat⟩, by simp, 0, by simp, by simp⟩
     · refine ⟨⟨(s.gpr .esp - BitVec.ofNat 32 664).setWidth 64, 664⟩, by simp, 24, ?_, by simp⟩
       exact addr_eq (x := s.gpr .esp - BitVec.ofNat 32 664) (k := 24) (by rw [sub_toNat (by omega_using [e680])]; omega_using [])
-    · exact ⟨⟨(s.gpr .esp - BitVec.ofNat 32 664).setWidth 64, 664⟩, by simp, 0, by simp, by simp⟩
-  refine ⟨?_, Covers.of_sub fun r hr => ?_, Covers.of_sub hw⟩
-  · simp only [Proof.Sha3.squeezeX86, xsWr, State.withRegions_rd, State.withRegions_wr,
+  refine ⟨?_, Covers.of_sub fun r hr => ?_, Covers.of_sub fun r hr => hw r (List.mem_append_right _ hr)⟩
+  · simp only [Proof.Sha3.squeezeX86, xsRd, xsWr, State.withRegions_rd, State.withRegions_wr,
       State.withRegions_gpr, arg_withRegions, argAddr_withRegions, a0, a1, a2, a3, a4, a5, eA, eSp,
       hrate, hfb, hrb, hsb, hsc]
     refine ⟨trivial, trivial, d1, (d6.sub_left sC).symm, (d7.sub_left sC).symm, d6.sub_left sA,
@@ -1056,7 +1058,7 @@ theorem xs_pre {X : Xof} (hr : X.rate ∈ rates) {s t : State} (hs : (xofSqzX86 
     · rw [BitVec.toNat_add, sub_toNat (by omega_using [e680]), BitVec.toNat_ofNat]; omega_using []
     · rw [sub_toNat (by omega_using [e680])]; omega_using [e680]
     · rw [sub_toNat (by omega_using [e680])]; omega_using []
-  · obtain ⟨r', hr', o, ho⟩ := hw r (by simpa using hr)
+  · obtain ⟨r', hr', o, ho⟩ := hw r hr
     exact ⟨r', List.mem_append_right _ hr', o, ho⟩
 
 theorem xs_correct {X : Xof} (hr : X.rate ∈ rates) {s : State} (hs : (xofSqzX86 X).pre s) :
@@ -1092,11 +1094,10 @@ theorem xs_correct {X : Xof} (hr : X.rate ∈ rates) {s : State} (hs : (xofSqzX8
     refine f₁.trans (hf.sub fun r hr => ?_)
     simp only [xsWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
       or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact ⟨⟨(arg s 0).setWidth 64, 200⟩, by simp, fun _ h => h⟩
     · exact ⟨⟨(arg s 2).setWidth 64, (arg s 3).toNat⟩, by simp, fun _ h => h⟩
     · rw [hsc]; exact ⟨⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 680, 680⟩, by simp, sC⟩
-    · rw [hfb]; exact ⟨⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 680, 680⟩, by simp, sA⟩
     · refine ⟨⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 680, 680⟩, by simp, ?_⟩
       rw [squeeze_stack, hI.esp, stk]
       exact below_inner (by decide) (by omega_using [e680])
@@ -1154,12 +1155,14 @@ theorem xs_ct {X : Xof} (hr : X.rate ∈ rates) {h : VG.Taint.Hint VG.X86.Taint.
       fun a b ⟨_, _, ⟨e₁, e₂⟩, ea, eb⟩ => by
         subst e₁ e₂ ea eb; exact ⟨xs_args p₁, xs_args p₂⟩) ?_)
     refine RelCT.call Stream.Squeeze.squeeze_verified.1 Stream.Squeeze.squeeze_verified.2.1
-      [] (xsWr σ₁) (fun a b ⟨_, ha', hb'⟩ => ?_)
+      (xsRd σ₁) (xsWr σ₁) (fun a b ⟨_, ha', hb'⟩ => ?_)
     obtain ⟨q1, q2, q3⟩ := xs_pre hr p₁ ha'
     obtain ⟨r1, r2, r3⟩ := xs_pre hr p₂ hb'
+    obtain er : xsRd σ₂ = xsRd σ₁ := by simp only [xsRd, hsp]
     obtain ew : xsWr σ₂ = xsWr σ₁ := by
       simp only [xsWr, ha 0 (by decide), ha 2 (by decide), ha 3 (by decide), hsp]
-    rw [ew] at r1 r2 r3
+    rw [er, ew] at r1 r2
+    rw [ew] at r3
     obtain ⟨x0, x1, x2, x3, x4, x5⟩ := xs_entry p₁.2.2.2.2.2.2.2.2.2.2.2.1 p₁.2.2.2.2.2.2.2.2.2.2.2.2.1 ha'
     obtain ⟨y0, y1, y2, y3, y4, y5⟩ := xs_entry p₂.2.2.2.2.2.2.2.2.2.2.2.1 p₂.2.2.2.2.2.2.2.2.2.2.2.2.1 hb'
     refine ⟨q1, r1, ⟨?_, fun i hi => ?_⟩, q2, q3, r2, r3, by rw [ha'.esp, hb'.esp, hsp]⟩
@@ -1296,8 +1299,7 @@ def fsVs (rate len : Nat) (s : State) : List (BitVec 32) :=
 
 def fsWr (len : Nat) (s : State) : List Region :=
   [⟨(arg s 0).setWidth 64, 200⟩, ⟨(arg s 2).setWidth 64, len⟩,
-    ⟨(s.gpr .esp - BitVec.ofNat 32 664 + BitVec.ofNat 32 24).setWidth 64, 640⟩,
-    ⟨(s.gpr .esp - BitVec.ofNat 32 664).setWidth 64, 24⟩]
+    ⟨(s.gpr .esp - BitVec.ofNat 32 664 + BitVec.ofNat 32 24).setWidth 64, 640⟩]
 
 /-- After the call of `pad`, from `s`. -/
 structure AfterPad (H : Spec.Sha3.HashFn) (s u : State) : Prop where
@@ -1517,8 +1519,8 @@ theorem fs_entry {H : Spec.Sha3.HashFn} {s u t : State} (e680 : 680 ≤ (s.gpr .
 theorem fs_pre {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) (hl : H.len < 2 ^ 15) {s u t : State}
     (hs : (finX86 H).pre s) (hA : AfterPad H s u)
     (hI : ArgInv 664 u (s.gpr .esp - BitVec.ofNat 32 664) (fsVs H.rate H.len s) 6 t) :
-    Proof.Sha3.squeezeX86.pre (t.callEntry.withRegions [] (fsWr H.len s)) ∧
-      Covers ([] ++ fsWr H.len s) (t.rd ++ t.wr) ∧ Covers (fsWr H.len s) t.wr := by
+    Proof.Sha3.squeezeX86.pre (t.callEntry.withRegions (xsRd s) (fsWr H.len s)) ∧
+      Covers (xsRd s ++ fsWr H.len s) (t.rd ++ t.wr) ∧ Covers (fsWr H.len s) t.wr := by
   obtain ⟨p1, p2, d1, -, -, -, -, d6, d7, f1, f2, e680, efit, -⟩ := hs
   obtain ⟨a0, a1, a2, a3, a4, a5⟩ := fs_entry e680 efit hI
   obtain hrt := rate_lt hr
@@ -1540,19 +1542,20 @@ theorem fs_pre {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) (hl : H.len < 2 ^ 
   obtain sS := in_stack (s.gpr .esp) (a := 680) (k := 12) (S := 680) (by decide) (by decide)
   obtain hrate : (BitVec.ofNat 32 H.rate).toNat = H.rate := toNat_ofNat32 (by omega_using [hrt])
   obtain hlen : (BitVec.ofNat 32 H.len).toNat = H.len := toNat_ofNat32 (by omega_using [hl])
-  obtain hw : ∀ r ∈ fsWr H.len s, ∃ r' ∈ t.wr, ∃ off, r.base = r'.base + BitVec.ofNat 64 off ∧
+  obtain hw : ∀ r ∈ xsRd s ++ fsWr H.len s, ∃ r' ∈ t.wr, ∃ off, r.base = r'.base + BitVec.ofNat 64 off ∧
       off + r.len ≤ r'.len := by
     intro r hr
     rw [hI.wr, hA.wr, allocFrame_wr, p2]
-    simp only [fsWr, List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [xsRd, fsWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
+      or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
+    · exact ⟨⟨(s.gpr .esp - BitVec.ofNat 32 664).setWidth 64, 664⟩, by simp, 0, by simp, by simp⟩
     · exact ⟨⟨(arg s 0).setWidth 64, 200⟩, by simp, 0, by simp, by simp⟩
     · exact ⟨⟨(arg s 2).setWidth 64, H.len⟩, by simp, 0, by simp, by simp⟩
     · refine ⟨⟨(s.gpr .esp - BitVec.ofNat 32 664).setWidth 64, 664⟩, by simp, 24, ?_, by simp⟩
       exact addr_eq (x := s.gpr .esp - BitVec.ofNat 32 664) (k := 24) (by rw [sub_toNat (by omega_using [e680])]; omega_using [])
-    · exact ⟨⟨(s.gpr .esp - BitVec.ofNat 32 664).setWidth 64, 664⟩, by simp, 0, by simp, by simp⟩
-  refine ⟨?_, Covers.of_sub fun r hr => ?_, Covers.of_sub hw⟩
-  · simp only [Proof.Sha3.squeezeX86, fsWr, State.withRegions_rd, State.withRegions_wr,
+  refine ⟨?_, Covers.of_sub fun r hr => ?_, Covers.of_sub fun r hr => hw r (List.mem_append_right _ hr)⟩
+  · simp only [Proof.Sha3.squeezeX86, xsRd, fsWr, State.withRegions_rd, State.withRegions_wr,
       State.withRegions_gpr, arg_withRegions, argAddr_withRegions, a0, a1, a2, a3, a4, a5, eA, eSp,
       hrate, hlen, hfb, hrb, hsb, hsc]
     refine ⟨trivial, trivial, d1, (d6.sub_left sC).symm, (d7.sub_left sC).symm, d6.sub_left sA,
@@ -1564,7 +1567,7 @@ theorem fs_pre {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) (hl : H.len < 2 ^ 
     · rw [BitVec.toNat_add, sub_toNat (by omega_using [e680]), BitVec.toNat_ofNat]; omega_using []
     · rw [sub_toNat (by omega_using [e680])]; omega_using [e680]
     · rw [sub_toNat (by omega_using [e680])]; omega_using []
-  · obtain ⟨r', hr', o, ho⟩ := hw r (by simpa using hr)
+  · obtain ⟨r', hr', o, ho⟩ := hw r hr
     exact ⟨r', List.mem_append_right _ hr', o, ho⟩
 
 theorem fin_correct {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate ∈ rates)
@@ -1606,11 +1609,10 @@ theorem fin_correct {H : Spec.Sha3.HashFn} (hH : hashSponge H) (hr : H.rate ∈ 
     refine f₀.trans (f₁.trans (hf.sub fun r hr => ?_))
     simp only [fsWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
       or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact ⟨⟨(arg s 0).setWidth 64, 200⟩, by simp, fun _ h => h⟩
     · exact ⟨⟨(arg s 2).setWidth 64, H.len⟩, by simp, fun _ h => h⟩
     · rw [hsc]; exact ⟨⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 680, 680⟩, by simp, sC⟩
-    · rw [hfb]; exact ⟨⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 680, 680⟩, by simp, sA⟩
     · refine ⟨⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 680, 680⟩, by simp, ?_⟩
       rw [squeeze_stack, hI₂.esp, stk]
       exact below_inner (by decide) (by omega_using [e680])
@@ -1685,12 +1687,14 @@ theorem fin_ct {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) (hl : H.len < 2 ^ 
       fun a b ⟨_, ha', hb'⟩ => ⟨WP.mono (fs_args p₁ ha') fun t h => ⟨a, ha', h⟩,
         WP.mono (fs_args p₂ hb') fun t h => ⟨b, hb', h⟩⟩) ?_
     refine RelCT.call Stream.Squeeze.squeeze_verified.1 Stream.Squeeze.squeeze_verified.2.1
-      [] (fsWr H.len σ₁) (fun a b ⟨_, ⟨u₁, hA₁, ha'⟩, ⟨u₂, hA₂, hb'⟩⟩ => ?_)
+      (xsRd σ₁) (fsWr H.len σ₁) (fun a b ⟨_, ⟨u₁, hA₁, ha'⟩, ⟨u₂, hA₂, hb'⟩⟩ => ?_)
     obtain ⟨q1, q2, q3⟩ := fs_pre hr hl p₁ hA₁ ha'
     obtain ⟨r1, r2, r3⟩ := fs_pre hr hl p₂ hA₂ hb'
+    obtain er : xsRd σ₂ = xsRd σ₁ := by simp only [xsRd, hsp]
     obtain ew : fsWr H.len σ₂ = fsWr H.len σ₁ := by
       simp only [fsWr, ha 0 (by decide), ha 2 (by decide), hsp]
-    rw [ew] at r1 r2 r3
+    rw [er, ew] at r1 r2
+    rw [ew] at r3
     obtain ⟨x0, x1, x2, x3, x4, x5⟩ :=
       fs_entry p₁.2.2.2.2.2.2.2.2.2.2.2.1 p₁.2.2.2.2.2.2.2.2.2.2.2.2.1 ha'
     obtain ⟨y0, y1, y2, y3, y4, y5⟩ :=

@@ -11,33 +11,33 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_keccak_squeeze_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGImYAAIAAImwBAIAAIm4CAIAAImoDAIAAInFi1wkBItMJAwB2YmNEAIAAItMJAiJjRQCAACLdCQQi3wkFIX/"
+        r#".base64 "i0QkGImYAAIAAImwBAIAAIm4CAIAAImoDAIAAItcJASLTCQMAdmLVCQIi3QkEIt8JBSF/w=="
 je 20f
 21:
-.base64 "i40QAgAAi5UUAgAAicgp2DnQ"
+.base64 "icgp2DnQ"
 je 22f
 jmp 23f
 22:
-.base64 "iZ0QAgAAVVM="
+.base64 "i0QkGFBT"
 call {vg_keccak_f1600}
-.base64 "WFg="
+.base64 "WFiJ2YtUJAg="
 23:
-.base64 "i40QAgAAi5UUAgAAicgp2IPACDnC"
+.base64 "icgp2IPACDnC"
 jb 24f
 .base64 "g/8I"
 jb 26f
-.base64 "8w9+AWYP1gaDwQiJjRACAACJlRQCAACDxgiD7wg="
+.base64 "8w9+AWYP1gaDwQiDxgiD7wg="
 jmp 27f
 26:
-.base64 "D7YBiAaDwQGJjRACAACJlRQCAACDxgGD7wE="
+.base64 "D7YBiAaDwQGDxgGD7wE="
 27:
 jmp 25f
 24:
-.base64 "D7YBiAaDwQGJjRACAACJlRQCAACDxgGD7wE="
+.base64 "D7YBiAaDwQGDxgGD7wE="
 25:
 jne 21b
 20:
-.base64 "i4UQAgAAKdiJ6YuZAAIAAIuxBAIAAIu5CAIAAIupDAIAAMM="
+.base64 "icgp2ItMJBiLmQACAACLsQQCAACLuQgCAACLqQwCAADD"
 .p2align 6"#,
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )

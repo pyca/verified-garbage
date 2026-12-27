@@ -161,14 +161,14 @@ theorem kabs_piece (hn : p.n ≤ 32) (src len pos : Arg) (dp : State → BitVec 
     exact ⟨e0, e1, e2, e3, e4, e5⟩
   have := argsRet_piece (B := B) (rs := rs6) (c := Impl.Sha3.X86.Stream.absorb) (n := "vg_keccak_absorb_scratch") Proof.Sha3.X86.Stream.Absorb.absorb_verified.1
     Proof.Sha3.X86.Stream.Absorb.absorb_verified.2.1 absorb_nosp (by decide) (by decide) tt hA hok
-    (fun s₀ => [reg32 (dp s₀) (nl s₀)])
-    (fun s₀ => [reg32 (ST32 s₀) 200, reg32 (KS32 s₀) 640, below (E1 s₀) 24])
+    (fun s₀ => [reg32 (dp s₀) (nl s₀), below (E1 s₀) 24])
+    (fun s₀ => [reg32 (ST32 s₀) 200, reg32 (KS32 s₀) 640])
     (fun s₀ s₀' h₀ h₀' hq => ?_) (fun s₀ h₀ => ?_) (fun s₀ s s₁ h₀ ha hs => ?_)
     (fun s₀ s₀' s s' s₁ s₁' h₀ h₀' hq ha ha' hs hs' => ?_) (fun s₀ s s₁ s' h₀ ha hs e₁ e₂ e₃ fr post => ?_)
   · exact this
   · obtain ⟨d₁, d₂, -⟩ := hdn s₀ s₀' h₀ h₀' hq
-    refine ⟨by rw [d₁, d₂], ?_⟩
-    simp only [ST32, KS32, E1, E0, hq.esp, hq.args 7 (by decide)]
+    refine ⟨by rw [d₁, d₂]; simp only [E1, E0, hq.esp], ?_⟩
+    simp only [ST32, KS32, hq.args 7 (by decide)]
   · have := e40 h₀
     rw [absorb_stack]; simp only [List.length_cons, List.length_nil]; omega_using [this]
   · obtain hc := hA s₀ s h₀ ha
@@ -195,6 +195,10 @@ theorem kabs_piece (hn : p.n ≤ 32) (src len pos : Arg) (dp : State → BitVec 
     have hsp : s₁.gpr .esp = E1 s₀ := hc1.esp
     obtain hE := e40 h₀
     rw [absorb_stack, hsp] at fr
+    replace fr := fr.mono (rs' := [reg32 (ST32 s₀) 200, reg32 (KS32 s₀) 640, below (E1 s₀) 24] ++
+      [below (E1 s₀) (4 * rs6.length + 12 + 4)]) fun r hr => by
+      simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+      rcases hr with rfl | rfl | rfl <;> simp
     obtain ⟨s₂, m₂, g₂, post⟩ := post
     refine hQ s₀ s s' h₀ ha (hc1.keep h₀ hn e₁ e₂ (e₃ .esp (by decide)) (e₃ .ebx (by decide)) fr
       (kfree h₀ hn (a := 24) (by decide) (by decide))) (by rw [← hs.2.mem]; exact kframe h₀ (a := 24) (by decide) (by decide) fr)
@@ -314,9 +318,9 @@ theorem ksqz_piece (hn : p.n ≤ 32) (dst : Arg) (len : Nat) (op : State → Bit
     exact ⟨e0, e1, e2, e3, e4, e5⟩
   exact argsWith_piece (B := B) (n := "vg_keccak_squeeze_scratch") Proof.Sha3.X86.Stream.Squeeze.squeeze_verified.1
     Proof.Sha3.X86.Stream.Squeeze.squeeze_verified.2.1 squeeze_nosp (by decide) (by decide) tt hA hok
-    (fun _ => [])
-    (fun s₀ => [reg32 (ST32 s₀) 200, reg32 (op s₀) len, reg32 (KS32 s₀) 640, below (E1 s₀) 24])
-    (fun s₀ s₀' h₀ h₀' hq => ⟨rfl, by simp only [ST32, KS32, E1, E0, hq.esp, hq.args 7 (by decide),
+    (fun s₀ => [below (E1 s₀) 24])
+    (fun s₀ => [reg32 (ST32 s₀) 200, reg32 (op s₀) len, reg32 (KS32 s₀) 640])
+    (fun s₀ s₀' h₀ h₀' hq => ⟨by simp only [E1, E0, hq.esp], by simp only [ST32, KS32, hq.args 7 (by decide),
       hdn s₀ s₀' h₀ h₀' hq]⟩)
     (fun s₀ h₀ => by
       have := e40 h₀
@@ -348,11 +352,10 @@ theorem ksqz_piece (hn : p.n ≤ 32) (dst : Arg) (len : Nat) (op : State → Bit
       have fr' : Frame [⟨ST s₀, 200⟩, ⟨KS s₀, 640⟩, below (E1 s₀) 40, ⟨(op s₀).setWidth 64, len⟩] s₁.mem s'.mem := by
         refine fr.sub fun r hr => ?_
         simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl
+        rcases hr with rfl | rfl | rfl | rfl
         · rw [regST h₀]; exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
         · exact ⟨_, by simp, fun _ h => h⟩
         · rw [regKS h₀]; exact ⟨_, by simp, fun _ h => h⟩
-        · exact ⟨_, by simp, below_sub (by decide) hE⟩
         · exact ⟨_, by simp, fun _ h => h⟩
       obtain ⟨s₂, m₂, post⟩ := post
       refine hQ s₀ s s' h₀ ha (hc1.keep h₀ hn e₁ e₂ (e₃ .esp (by decide)) (e₃ .ebx (by decide)) fr' fun r hr => ?_)

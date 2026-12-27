@@ -79,12 +79,11 @@ theorem permuteCall_nosp (st scr : Reg) : NoSp (Impl.Sha3.X86.Stream.permuteCall
   · rw [List.mem_singleton.mp hi]; rfl
 
 theorem next_nosp : NoSp Impl.Sha3.X86.Stream.next :=
-  nosp_ite (nosp_seq (NoSp.of_all (by decide +kernel)) (permuteCall_nosp _ _)) (NoSp.of_all (by decide +kernel))
+  nosp_ite (nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_seq (permuteCall_nosp _ _) (NoSp.of_all (by decide +kernel)))) (NoSp.of_all (by decide +kernel))
 
 theorem absorb_nosp : NoSp Impl.Sha3.X86.Stream.absorb :=
   nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_seq (nosp_ite (NoSp.of_all (by decide +kernel))
-    (nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_seq (NoSp.of_all (by decide +kernel))
-      (nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_seq next_nosp (NoSp.of_all (by decide +kernel)))))))
+    (nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_seq next_nosp (NoSp.of_all (by decide +kernel))))))
     (NoSp.of_all (by decide +kernel)))
 
 theorem pad_nosp : NoSp Impl.Sha3.X86.Stream.pad :=
@@ -92,8 +91,7 @@ theorem pad_nosp : NoSp Impl.Sha3.X86.Stream.pad :=
 
 theorem squeeze_nosp : NoSp Impl.Sha3.X86.Stream.squeeze :=
   nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_seq (nosp_ite (NoSp.of_all (by decide +kernel))
-    (nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_seq next_nosp
-      (nosp_seq (NoSp.of_all (by decide +kernel)) (NoSp.of_all (by decide +kernel))))))
+    (nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_seq next_nosp (NoSp.of_all (by decide +kernel)))))
     (NoSp.of_all (by decide +kernel)))
 
 theorem absorb_nosp' {args : List Instr} (h : NoSp (.block args)) : NoSp (absorb args) :=
@@ -390,19 +388,18 @@ theorem entry_repr (hc : Whole.Ctx E g m₀ ins outs t) {msg : List Byte}
 
 /-! ## `absorb` -/
 
-def absRd (D : Region) : List Region := [D]
-def absWr (E scr : BitVec 32) : List Region := kWr scr ++ [⟨E.setWidth 64, 24⟩]
+def absRd (E : BitVec 32) (D : Region) : List Region := [D, ⟨E.setWidth 64, 24⟩]
+def absWr (scr : BitVec 32) : List Region := kWr scr
 
 theorem abs_pre (hc : Whole.Ctx E g m₀ ins outs t) {P N : BitVec 32} {pos : Nat} (hp : pos < 136)
     (hd : Away E scr ⟨P.setWidth 64, N.toNat⟩) (hfit : P.toNat + N.toNat ≤ 2 ^ 32)
     (h0 : arg t.callEntry 0 = scr) (h1 : arg t.callEntry 1 = 136) (h2 : arg t.callEntry 2 = BitVec.ofNat 32 pos)
     (h3 : arg t.callEntry 3 = P) (h4 : arg t.callEntry 4 = N) (h5 : arg t.callEntry 5 = scr + BitVec.ofNat 32 KSCR) :
-    Proof.Sha3.absorbX86.pre (t.callEntry.withRegions (absRd ⟨P.setWidth 64, N.toNat⟩) (absWr E scr)) := by
+    Proof.Sha3.absorbX86.pre (t.callEntry.withRegions (absRd E ⟨P.setWidth 64, N.toNat⟩) (absWr scr)) := by
   have ab : ∀ rd wr, argAddr (t.callEntry.withRegions rd wr) 0 = E.setWidth 64 :=
     Whole.arg_base hc.esp
   simp only [Proof.Sha3.absorbX86, State.withRegions_rd, State.withRegions_wr, arg_withRegions,
-    State.withRegions_gpr, State.callEntry_esp, hc.esp, h0, h1, h2, h3, h4, h5, ab, absRd, absWr, kWr,
-    List.cons_append, List.nil_append]
+    State.withRegions_gpr, State.callEntry_esp, hc.esp, h0, h1, h2, h3, h4, h5, ab, absRd, absWr, kWr]
   have lk := hk.lo_kWr
   have e4 := hk.esp4
   have hb := hk.below
@@ -417,19 +414,17 @@ theorem abs_pre (hc : Whole.Ctx E g m₀ ins outs t) {P N : BitVec 32} {pos : Na
   rw [hpn]; exact hp
 
 theorem abs_covers {D : Region} (hcov : DataOk E ins outs D) :
-    Covers (absRd D ++ absWr E scr) (ins ++ Whole.FR E :: outs) := by
+    Covers (absRd E D ++ absWr scr) (ins ++ Whole.FR E :: outs) := by
   refine covers_of fun r hr => ?_
   rcases List.mem_append.mp hr with hr | hr
-  · rw [List.mem_singleton.mp hr]; exact hcov
-  rcases List.mem_append.mp hr with hr | hr
+  · simp only [absRd, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact hcov
+    · exact .inl (args_within E (by decide))
   · exact hk.kWr_covered r hr
-  · rw [List.mem_singleton.mp hr]; exact .inl (args_within E (by decide))
 
-theorem abs_writes : ∀ r ∈ absWr E scr, Whole.Within r (Whole.FR E) ∨ ∃ R ∈ outs, Whole.Within r R := by
-  intro r hr
-  rcases List.mem_append.mp hr with hr | hr
-  · exact hk.kWr_writes r hr
-  · rw [List.mem_singleton.mp hr]; exact .inl (args_within E (by decide))
+theorem abs_writes : ∀ r ∈ absWr scr, Whole.Within r (Whole.FR E) ∨ ∃ R ∈ outs, Whole.Within r R :=
+  hk.kWr_writes
 
 /-- What a call writes, in `Lo E` and the regions it may write. -/
 theorem call_frame {ws : List Region} {m m' : Mem} (hf : Frame (ws ++ [VG.X86.below E 24]) m m')
@@ -442,11 +437,7 @@ theorem call_frame {ws : List Region} {m m' : Mem} (hf : Frame (ws ++ [VG.X86.be
   · rw [List.mem_singleton.mp hr]; exact ⟨Lo E, List.mem_cons_self, below_lo hk.below⟩
 
 omit hk in
-theorem absWr_lo : ∀ r ∈ absWr E scr, Region.Sub r (Lo E) ∨ r ∈ kWr scr := by
-  intro r hr
-  rcases List.mem_append.mp hr with hr | hr
-  · exact .inr hr
-  · rw [List.mem_singleton.mp hr]; exact .inl (args_lo E (by decide))
+theorem absWr_lo : ∀ r ∈ absWr scr, Region.Sub r (Lo E) ∨ r ∈ kWr scr := fun _ hr => .inr hr
 
 theorem absorb_call (hc : Whole.Ctx E g m₀ ins outs t) {P N : BitVec 32} {pos : Nat} (hp : pos < 136)
     (hcov : DataOk E ins outs ⟨P.setWidth 64, N.toNat⟩) (hd : Away E scr ⟨P.setWidth 64, N.toNat⟩)
@@ -605,7 +596,7 @@ def abs_ready (hc : Whole.Ctx E g m₀ ins outs t) {P N : BitVec 32} {pos : Nat}
     (hs : AbsSlots E scr pos P N t)
     (hcov : DataOk E ins outs ⟨P.setWidth 64, N.toNat⟩) (hd : Away E scr ⟨P.setWidth 64, N.toNat⟩)
     (hfit : P.toNat + N.toNat ≤ 2 ^ 32) : Whole.CallReady Proof.Sha3.absorbX86 E ins outs t :=
-  ⟨absRd ⟨P.setWidth 64, N.toNat⟩, absWr E scr,
+  ⟨absRd E ⟨P.setWidth 64, N.toNat⟩, absWr scr,
     hk.abs_pre hc hp hd hfit (hk.slot_arg hc (by decide) hs.a0) (hk.slot_arg hc (by decide) hs.a1)
       (hk.slot_arg hc (by decide) hs.a2) (hk.slot_arg hc (by decide) hs.a3) (hk.slot_arg hc (by decide) hs.a4)
       (hk.slot_arg hc (by decide) hs.a5), hk.abs_covers hcov, hk.abs_writes⟩
@@ -749,19 +740,20 @@ theorem pad_step (hc : Whole.Ctx E g m₀ ins outs t) (ha : Args E n val m₀) {
 
 /-! ## `squeeze` -/
 
+def sqzRd (E : BitVec 32) : List Region := [⟨E.setWidth 64, 24⟩]
 def sqzWr (E scr : BitVec 32) (d : Nat) : List Region :=
-  [⟨scr.setWidth 64, 200⟩, fr E d 114, ⟨(scr + BitVec.ofNat 32 KSCR).setWidth 64, 640⟩, ⟨E.setWidth 64, 24⟩]
+  [⟨scr.setWidth 64, 200⟩, fr E d 114, ⟨(scr + BitVec.ofNat 32 KSCR).setWidth 64, 640⟩]
 
 theorem sqz_pre (hc : Whole.Ctx E g m₀ ins outs t) {d : Nat} (h24 : 24 ≤ d) (hd : d + 114 ≤ 256)
     (hs : SqzSlots E scr d t) :
-    Proof.Sha3.squeezeX86.pre (t.callEntry.withRegions [] (sqzWr E scr d)) := by
+    Proof.Sha3.squeezeX86.pre (t.callEntry.withRegions (sqzRd E) (sqzWr E scr d)) := by
   have ab : ∀ rd wr, argAddr (t.callEntry.withRegions rd wr) 0 = E.setWidth 64 :=
     Whole.arg_base hc.esp
   have fa := hk.fr_addr (d := d) (by omega_arith)
   simp only [Proof.Sha3.squeezeX86, State.withRegions_rd, State.withRegions_wr, arg_withRegions,
     State.withRegions_gpr, State.callEntry_esp, hc.esp, hk.slot_arg hc (by decide) hs.a0,
     hk.slot_arg hc (by decide) hs.a1, hk.slot_arg hc (by decide) hs.a2, hk.slot_arg hc (by decide) hs.a3,
-    hk.slot_arg hc (by decide) hs.a4, hk.slot_arg hc (by decide) hs.a5, ab, sqzWr, fa]
+    hk.slot_arg hc (by decide) hs.a4, hk.slot_arg hc (by decide) hs.a5, ab, sqzRd, sqzWr, fa]
   have lk := hk.lo_kWr
   have e4 := hk.esp4
   have hb := hk.below
@@ -779,16 +771,16 @@ theorem sqz_writes {d : Nat} (hd : d + 114 ≤ 256) :
     ∀ r ∈ sqzWr E scr d, Whole.Within r (Whole.FR E) ∨ ∃ R ∈ outs, Whole.Within r R := by
   intro r hr
   simp only [sqzWr, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl
   · exact hk.kWr_writes _ (kWr_state scr)
   · exact .inl (frame_within E hd)
   · exact hk.kWr_writes _ (kWr_scratch scr)
-  · exact .inl (args_within E (by decide))
 
 theorem sqz_covers {d : Nat} (hd : d + 114 ≤ 256) :
-    Covers ([] ++ sqzWr E scr d) (ins ++ Whole.FR E :: outs) := by
+    Covers (sqzRd E ++ sqzWr E scr d) (ins ++ Whole.FR E :: outs) := by
   refine covers_of fun r hr => ?_
-  rw [List.nil_append] at hr
+  rcases List.mem_append.mp hr with hr | hr
+  · rw [List.mem_singleton.mp hr]; exact .inl (args_within E (by decide))
   rcases hk.sqz_writes hd r hr with h | ⟨R, hR, h⟩
   · exact .inl h
   · exact .inr ⟨R, List.mem_append_right _ hR, h⟩
@@ -827,11 +819,10 @@ theorem sqz_call (hc : Whole.Ctx E g m₀ ins outs t) {d : Nat} (h24 : 24 ≤ d)
   · refine Frame.sub hf fun r hr => ?_
     rcases List.mem_append.mp hr with hr | hr
     · simp only [sqzWr, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (kWr_state scr)), fun _ h => h⟩
       · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (kWr_scratch scr)), fun _ h => h⟩
-      · exact ⟨_, List.mem_cons_self, args_lo E (by decide)⟩
     · rw [List.mem_singleton.mp hr]; exact ⟨Lo E, List.mem_cons_self, below_lo hk.below⟩
   · have h := hpost.1
     simp only [State.withRegions_mem, arg_withRegions, hm₂, hk.slot_arg hc (by decide) hs.a0,
@@ -841,7 +832,7 @@ theorem sqz_call (hc : Whole.Ctx E g m₀ ins outs t) {d : Nat} (h24 : 24 ≤ d)
 
 def sqz_ready (hc : Whole.Ctx E g m₀ ins outs t) {d : Nat} (h24 : 24 ≤ d) (hd : d + 114 ≤ 256)
     (hs : SqzSlots E scr d t) : Whole.CallReady Proof.Sha3.squeezeX86 E ins outs t :=
-  ⟨[], sqzWr E scr d, hk.sqz_pre hc h24 hd hs, hk.sqz_covers hd, hk.sqz_writes hd⟩
+  ⟨sqzRd E, sqzWr E scr d, hk.sqz_pre hc h24 hd hs, hk.sqz_covers hd, hk.sqz_writes hd⟩
 
 theorem sqz_step (hc : Whole.Ctx E g m₀ ins outs t) (ha : Args E n val m₀) {sc : Nat} (hsc : ScrAt n val sc scr)
     {d : Nat} (h24 : 24 ≤ d) (hd : d + 114 ≤ 256) :

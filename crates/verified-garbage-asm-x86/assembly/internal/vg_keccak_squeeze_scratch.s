@@ -10,35 +10,30 @@ vg_keccak_squeeze_scratch:
 	mov DWORD PTR [eax+516], esi
 	mov DWORD PTR [eax+520], edi
 	mov DWORD PTR [eax+524], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+12]
 	add ecx, ebx
-	mov DWORD PTR [ebp+528], ecx
-	mov ecx, DWORD PTR [esp+8]
-	mov DWORD PTR [ebp+532], ecx
+	mov edx, DWORD PTR [esp+8]
 	mov esi, DWORD PTR [esp+16]
 	mov edi, DWORD PTR [esp+20]
 	test edi, edi
 	je 20f
 21:
-	mov ecx, DWORD PTR [ebp+528]
-	mov edx, DWORD PTR [ebp+532]
 	mov eax, ecx
 	sub eax, ebx
 	cmp eax, edx
 	je 22f
 	jmp 23f
 22:
-	mov DWORD PTR [ebp+528], ebx
-	push ebp
+	mov eax, DWORD PTR [esp+24]
+	push eax
 	push ebx
 	call {vg_keccak_f1600}
 	pop eax
 	pop eax
+	mov ecx, ebx
+	mov edx, DWORD PTR [esp+8]
 23:
-	mov ecx, DWORD PTR [ebp+528]
-	mov edx, DWORD PTR [ebp+532]
 	mov eax, ecx
 	sub eax, ebx
 	add eax, 8
@@ -49,8 +44,6 @@ vg_keccak_squeeze_scratch:
 	movq xmm0, QWORD PTR [ecx]
 	movq QWORD PTR [esi], xmm0
 	add ecx, 8
-	mov DWORD PTR [ebp+528], ecx
-	mov DWORD PTR [ebp+532], edx
 	add esi, 8
 	sub edi, 8
 	jmp 27f
@@ -58,8 +51,6 @@ vg_keccak_squeeze_scratch:
 	movzx eax, BYTE PTR [ecx]
 	mov BYTE PTR [esi], al
 	add ecx, 1
-	mov DWORD PTR [ebp+528], ecx
-	mov DWORD PTR [ebp+532], edx
 	add esi, 1
 	sub edi, 1
 27:
@@ -68,16 +59,14 @@ vg_keccak_squeeze_scratch:
 	movzx eax, BYTE PTR [ecx]
 	mov BYTE PTR [esi], al
 	add ecx, 1
-	mov DWORD PTR [ebp+528], ecx
-	mov DWORD PTR [ebp+532], edx
 	add esi, 1
 	sub edi, 1
 25:
 	jne 21b
 20:
-	mov eax, DWORD PTR [ebp+528]
+	mov eax, ecx
 	sub eax, ebx
-	mov ecx, ebp
+	mov ecx, DWORD PTR [esp+24]
 	mov ebx, DWORD PTR [ecx+512]
 	mov esi, DWORD PTR [ecx+516]
 	mov edi, DWORD PTR [ecx+520]

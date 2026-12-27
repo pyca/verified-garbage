@@ -48,7 +48,7 @@ theorem absorb_pre {s : State} {E S D W : BitVec 32} {rate pos len : Nat} (hesp 
     (bD : (below E 40).Disjoint (reg32 D len)) (hr : rate ∈ rates) (hp : pos < rate) (hlen : len < 2 ^ 32)
     (cD : Within (reg32 D len) (s.rd ++ s.wr)) (cS : Within (reg32 S 200) s.wr)
     (cW : Within (reg32 W 640) s.wr) :
-    CallPre Proof.Sha3.absorbX86 rs6 [reg32 D len] [reg32 S 200, reg32 W 640, below E 24] s := by
+    CallPre Proof.Sha3.absorbX86 rs6 [reg32 D len, below E 24] [reg32 S 200, reg32 W 640] s := by
   have hE := hk.hE
   obtain fit : 4 * rs6.length + 4 ≤ (s.gpr .esp).toNat := by
     rw [hesp]; simp only [List.length_cons, List.length_nil]; omega_arith
@@ -84,19 +84,18 @@ theorem absorb_pre {s : State} {E S D W : BitVec 32} {rate pos len : Nat} (hesp 
       rcases List.mem_append.mp hr'' with h | h
       · exact List.mem_append_left _ h
       · exact List.mem_append_right _ (List.mem_cons_of_mem _ h)
+    · exact within (below (s.gpr .esp) (4 * rs6.length)) (by simp) 0 (by rw [hesp]; simp) (by simp)
     · obtain ⟨r', hr'', o, hb, hl⟩ := cS
       exact ⟨r', List.mem_append_right _ (List.mem_cons_of_mem _ hr''), o, hb, hl⟩
     · obtain ⟨r', hr'', o, hb, hl⟩ := cW
       exact ⟨r', List.mem_append_right _ (List.mem_cons_of_mem _ hr''), o, hb, hl⟩
-    · exact within (below (s.gpr .esp) (4 * rs6.length)) (by simp) 0 (by rw [hesp]; simp) (by simp)
   · refine Covers.of_sub fun r hr' => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
-    rcases hr' with rfl | rfl | rfl
+    rcases hr' with rfl | rfl
     · obtain ⟨r', hr'', o, hb, hl⟩ := cS
       exact ⟨r', List.mem_cons_of_mem _ hr'', o, hb, hl⟩
     · obtain ⟨r', hr'', o, hb, hl⟩ := cW
       exact ⟨r', List.mem_cons_of_mem _ hr'', o, hb, hl⟩
-    · exact within (below (s.gpr .esp) (4 * rs6.length)) (by simp) 0 (by rw [hesp]; simp) (by simp)
 
 theorem absorb_post {s s' : State} {E S D W : BitVec 32} {rate pos len : Nat} (hesp : s.gpr .esp = E)
     (ha : AbsArgs s S D W rate pos len) (hE : 40 ≤ E.toNat) (hlen : len < 2 ^ 32) (hrate : rate < 2 ^ 32)
@@ -226,7 +225,7 @@ theorem squeeze_pre {s : State} {E S O W : BitVec 32} {rate pos len : Nat} (hesp
     (dSO : (reg32 S 200).Disjoint (reg32 O len)) (dOW : (reg32 O len).Disjoint (reg32 W 640))
     (bO : (below E 40).Disjoint (reg32 O len)) (hr : rate ∈ rates) (hp : pos ≤ rate) (hlen : len < 2 ^ 32)
     (cS : Within (reg32 S 200) s.wr) (cO : Within (reg32 O len) s.wr) (cW : Within (reg32 W 640) s.wr) :
-    CallPre Proof.Sha3.squeezeX86 rs6 [] [reg32 S 200, reg32 O len, reg32 W 640, below E 24] s := by
+    CallPre Proof.Sha3.squeezeX86 rs6 [below E 24] [reg32 S 200, reg32 O len, reg32 W 640] s := by
   have hE := hk.hE
   obtain fit : 4 * rs6.length + 4 ≤ (s.gpr .esp).toNat := by
     rw [hesp]; simp only [List.length_cons, List.length_nil]; omega_arith
@@ -255,25 +254,24 @@ theorem squeeze_pre {s : State} {E S O W : BitVec 32} {rate pos len : Nat} (hesp
       hk.bW.sub_left pst, hk.fS, fO, hk.fW, by rw [sub_toNat (by omega_arith)]; omega_arith,
       by rw [sub_toNat (by omega_arith)]; have := E.isLt; omega_arith, hr, hp⟩
   · refine Covers.of_sub fun r hr' => ?_
-    simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr'
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl
+    · exact within (below (s.gpr .esp) (4 * rs6.length)) (by simp) 0 (by rw [hesp]; simp) (by simp)
     · obtain ⟨r', hr'', o, hb, hl⟩ := cS
       exact ⟨r', List.mem_append_right _ (List.mem_cons_of_mem _ hr''), o, hb, hl⟩
     · obtain ⟨r', hr'', o, hb, hl⟩ := cO
       exact ⟨r', List.mem_append_right _ (List.mem_cons_of_mem _ hr''), o, hb, hl⟩
     · obtain ⟨r', hr'', o, hb, hl⟩ := cW
       exact ⟨r', List.mem_append_right _ (List.mem_cons_of_mem _ hr''), o, hb, hl⟩
-    · exact within (below (s.gpr .esp) (4 * rs6.length)) (by simp) 0 (by rw [hesp]; simp) (by simp)
   · refine Covers.of_sub fun r hr' => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
-    rcases hr' with rfl | rfl | rfl | rfl
+    rcases hr' with rfl | rfl | rfl
     · obtain ⟨r', hr'', o, hb, hl⟩ := cS
       exact ⟨r', List.mem_cons_of_mem _ hr'', o, hb, hl⟩
     · obtain ⟨r', hr'', o, hb, hl⟩ := cO
       exact ⟨r', List.mem_cons_of_mem _ hr'', o, hb, hl⟩
     · obtain ⟨r', hr'', o, hb, hl⟩ := cW
       exact ⟨r', List.mem_cons_of_mem _ hr'', o, hb, hl⟩
-    · exact within (below (s.gpr .esp) (4 * rs6.length)) (by simp) 0 (by rw [hesp]; simp) (by simp)
 
 theorem squeeze_post {s s' : State} {E S O W : BitVec 32} {rate pos len : Nat} (hesp : s.gpr .esp = E)
     (ha : AbsArgs s S O W rate pos len) (hE : 40 ≤ E.toNat) (hlen : len < 2 ^ 32) (hrate : rate < 2 ^ 32)

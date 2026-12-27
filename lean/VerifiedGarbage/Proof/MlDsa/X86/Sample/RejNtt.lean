@@ -409,7 +409,7 @@ theorem absorb_piece' (E S D W : State → BitVec 32) (rate : Nat) (len : State 
   have hp0 : 0 < rate := by simp [rates] at hr; omega_using [hr]
   refine Piece.callWith Proof.Sha3.X86.Stream.Absorb.absorb_verified.1
     Proof.Sha3.X86.Stream.Absorb.absorb_verified.2.1 absorb_nosp (by decide) (by decide)
-    (fun s₀ => [reg32 (D s₀) (len s₀)]) (fun s₀ => [reg32 (S s₀) 200, reg32 (W s₀) 640, below (E s₀) 24])
+    (fun s₀ => [reg32 (D s₀) (len s₀), below (E s₀) 24]) (fun s₀ => [reg32 (S s₀) 200, reg32 (W s₀) 640])
     (fun s₀ s h₀ ha => ?_) (fun s₀ s h₀ ha => ?_) (fun s₀ s₀' s s' h₀ h₀' hq ha ha' => ?_)
     (fun s₀ s s' h₀ ha e₁ e₂ e₃ fr post => ?_)
   · have h := hA s₀ s h₀ ha
@@ -422,7 +422,7 @@ theorem absorb_piece' (E S D W : State → BitVec 32) (rate : Nat) (len : State 
     have h' := hA s₀' s' h₀' ha'
     rw [← e₁, ← e₂, ← e₃, ← e₄, ← e₅] at h'
     have hsp : s.gpr .esp = s'.gpr .esp := h.esp.trans h'.esp.symm
-    exact ⟨by rw [e₃, e₅], by rw [e₁, e₂, e₄], hsp,
+    exact ⟨by rw [e₁, e₃, e₅], by rw [e₂, e₄], hsp,
       args6_eq (by rw [h.esp]; exact h.bufs.hE) hsp (absArgs_eq h.args h'.args) _ _⟩
   · have h := hA s₀ s h₀ ha
     have hE := h.bufs.hE
@@ -430,10 +430,9 @@ theorem absorb_piece' (E S D W : State → BitVec 32) (rate : Nat) (len : State 
       (absorb_post h.esp h.args hE (hlen s₀ h₀) (rate_lt hr) (by have := rate_lt hr; omega_using []) h.bufs.bS h.bD post)
     rw [absorb_stack, h.esp] at hr'
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr'
-    rcases hr' with rfl | rfl | rfl | rfl
+    rcases hr' with rfl | rfl | rfl
     · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
-    · exact ⟨_, by simp, below_sub (by omega_using []) hE⟩
     · exact ⟨_, by simp, below_sub (by simp) hE⟩
 
 /-- A call of `vg_keccak_pad`, from position `pos s₀`. -/

@@ -30,15 +30,16 @@ two arguments (`scratch`, then `state`) in a frame of its own, popped (into
 `eax`) when it returns: with the return address the call stores, it uses the
 12 bytes below `esp`. The permutation preserves `ebx`, `esi`, `edi` and
 `ebp`, so `absorb` and `squeeze` keep their variables there across it
-(`ebx` = `state`, `ebp` = `scratch`, `esi` = `data` or `out`, `edi` = the
-bytes of it left), save their caller's values of those registers in
-`scratch[512..528)`, and keep `state + pos` (the address of the next byte of
-the state) and `rate` in `scratch[528..536)`: loaded into `ecx` and `edx`,
-and stored back, around each store of data or output. The constant-time
-analysis cannot tell where a byte of the state or of `out` is, so it forgets
-that any memory is public after such a store, and relearns it from the
-stores back; and it
-cannot follow the arguments on the stack across a call. For the same
+(`ebx` = `state`, `esi` = `data` or `out`, `edi` = the bytes of it left),
+save their caller's values of those registers in `scratch[512..528)`, and
+keep `state + pos` (the address of the next byte of the state) in `ecx` and
+`rate` in `edx`, which the permutation does not preserve: after each call
+`ecx` is `state` again and `rate` is read again from its argument word. They
+never write `ebp`, which stays their caller's frame pointer: `scratch` is
+read again from its argument word (`ldScr`) wherever it is needed. The
+constant-time analysis cannot tell where a byte of the state or of `out` is,
+so it forgets that any memory is public after such a store; the arguments,
+which `absorb` and `squeeze` never write, stay public. For the same
 reasons `pad` keeps `scratch` in `esi` across its call (saving its caller's
 `ebx` and `esi` in `scratch[512..520)`), and reads its arguments before its
 stores. A byte of `data` is XORed with the (little-endian) word at `state +
@@ -70,48 +71,33 @@ def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .ecx d))
 def permuteCall (st scr : Reg) : Prog isa :=
   .frame (.push [scr, st]) (.call "vg_keccak_f1600" permute) (.pop .eax 2)
 
-/-- Where `state + pos` (the address of the next byte of the state) and
-`rate` are kept, in `scratch`. -/
-def pOff : Nat := 528
-def rOff : Nat := 532
+/-- `scratch`, the sixth argument, into `r`. -/
+def ldScr (r : Reg) : Instr := .mov r (.mem (at_ .esp 24))
 
-/-- Save the registers; `ebp` = `scratch`, `ebx` = `state`, `esi` = `data`
-or `out`, `edi` = its length; store `state + pos` and `rate` in `scratch`;
-then test `edi`. -/
+/-- Save the registers; `ebx` = `state`, `esi` = `data` or `out`, `edi` =
+its length, `ecx` = `state + pos`, `edx` = `rate`; then test `edi`. -/
 def setup : List Instr :=
-  .mov .eax (.mem (at_ .esp 24)) :: save ++
-    ([.mov .ebp (.reg .eax), .mov .ebx (.mem (at_ .esp 4)), .mov .ecx (.mem (at_ .esp 12)),
-      .alu .add .ecx (.reg .ebx), .store (at_ .ebp pOff) .ecx, .mov .ecx (.mem (at_ .esp 8)),
-      .store (at_ .ebp rOff) .ecx, .mov .esi (.mem (at_ .esp 16)), .mov .edi (.mem (at_ .esp 20)),
-      .alu .test .edi (.reg .edi)] : List Instr)
+  ldScr .eax :: save ++
+    ([.mov .ebx (.mem (at_ .esp 4)), .mov .ecx (.mem (at_ .esp 12)),
+      .alu .add .ecx (.reg .ebx), .mov .edx (.mem (at_ .esp 8)), .mov .esi (.mem (at_ .esp 16)),
+      .mov .edi (.mem (at_ .esp 20)), .alu .test .edi (.reg .edi)] : List Instr)
 
 /-- Return the position, and restore the registers. -/
 def epilogue : List Instr :=
-  .mov .eax (.mem (at_ .ebp pOff)) :: .alu .sub .eax (.reg .ebx) :: .mov .ecx (.reg .ebp) :: restore
+  .mov .eax (.reg .ecx) :: .alu .sub .eax (.reg .ebx) :: ldScr .ecx :: restore
 
-/-- `state + pos` into `ecx` and `rate` into `edx`. -/
-def loadVars : List Instr := [.mov .ecx (.mem (at_ .ebp pOff)), .mov .edx (.mem (at_ .ebp rOff))]
+/-- Advance to the next byte of the state, and of data or output. -/
+def step : List Instr := [.alu .add .ecx (.imm 1), .alu .add .esi (.imm 1), .alu .sub .edi (.imm 1)]
 
-/-- The next position, and `rate`, stored back. -/
-def storeVars : List Instr :=
-  [.alu .add .ecx (.imm 1), .store (at_ .ebp pOff) .ecx, .store (at_ .ebp rOff) .edx]
-
-/-- Advance to the next byte of data or output. -/
-def step : List Instr := [.alu .add .esi (.imm 1), .alu .sub .edi (.imm 1)]
-
-/-- The position after eight bytes, and `rate`, stored back. -/
-def storeVars8 : List Instr :=
-  [.alu .add .ecx (.imm 8), .store (at_ .ebp pOff) .ecx, .store (at_ .ebp rOff) .edx]
-
-/-- Advance by eight bytes of data or output. -/
-def step8 : List Instr := [.alu .add .esi (.imm 8), .alu .sub .edi (.imm 8)]
+/-- Advance by eight bytes of the state, and of data or output. -/
+def step8 : List Instr := [.alu .add .ecx (.imm 8), .alu .add .esi (.imm 8), .alu .sub .edi (.imm 8)]
 
 /-- Set CF if fewer than eight bytes are left in the block: `rate < pos + 8`,
 with `state + pos` in `ecx` and `rate` in `edx`. -/
 def room8 : List Instr :=
   [.mov .eax (.reg .ecx), .alu .sub .eax (.reg .ebx), .alu .add .eax (.imm 8), .alu .cmp .edx (.reg .eax)]
 
-/-- A turn, after `loadVars`: `w`, of eight bytes, where the block has eight
+/-- A turn: `w`, of eight bytes, where the block has eight
 bytes left and so has the data or the output (`edi`); `b`, of one byte,
 otherwise. -/
 def turn (b w : List Instr) : Prog isa :=
@@ -121,9 +107,12 @@ def turn (b w : List Instr) : Prog isa :=
 /-- Set ZF if the position (`ecx - ebx`) is `rate` (`edx`). -/
 def atEnd : List Instr := [.mov .eax (.reg .ecx), .alu .sub .eax (.reg .ebx), .alu .cmp .eax (.reg .edx)]
 
-/-- If the block is used up, go back to its start and permute the state. -/
+/-- `ecx` and `edx` again after the permutation: `state` and `rate`. -/
+def reload : List Instr := [.mov .ecx (.reg .ebx), .mov .edx (.mem (at_ .esp 8))]
+
+/-- If the block is used up, permute the state and go back to its start. -/
 def next : Prog isa :=
-  .ite .e (.seq (.block [.store (at_ .ebp pOff) .ebx]) (permuteCall .ebx .ebp)) (.block [])
+  .ite .e (.seq (.block [ldScr .eax]) (.seq (permuteCall .ebx .eax) (.block reload))) (.block [])
 
 /-! ## `absorb` -/
 
@@ -137,9 +126,8 @@ def absorbWord : List Instr :=
     .movqStore (at_ .ecx 0) .xmm0]
 
 def absorbBody : Prog isa :=
-  .seq (.block loadVars)
-    (.seq (turn (absorbByte ++ storeVars ++ step) (absorbWord ++ storeVars8 ++ step8))
-      (.seq (.block atEnd) (.seq next (.block [.alu .test .edi (.reg .edi)]))))
+  .seq (turn (absorbByte ++ step) (absorbWord ++ step8))
+    (.seq (.block atEnd) (.seq next (.block [.alu .test .edi (.reg .edi)])))
 
 def absorb : Prog isa :=
   .seq (.block setup) (.seq (.ite .e (.block []) (.loop absorbBody .ne)) (.block epilogue))
@@ -170,9 +158,7 @@ def squeezeByte : List Instr := [.movzx8 .eax (at_ .ecx 0), .store8 (at_ .esi 0)
 def squeezeWord : List Instr := [.movqLoad .xmm0 (at_ .ecx 0), .movqStore (at_ .esi 0) .xmm0]
 
 def squeezeBody : Prog isa :=
-  .seq (.block (loadVars ++ atEnd))
-    (.seq next (.seq (.block loadVars)
-      (turn (squeezeByte ++ storeVars ++ step) (squeezeWord ++ storeVars8 ++ step8))))
+  .seq (.block atEnd) (.seq next (turn (squeezeByte ++ step) (squeezeWord ++ step8)))
 
 def squeeze : Prog isa :=
   .seq (.block setup) (.seq (.ite .e (.block []) (.loop squeezeBody .ne)) (.block epilogue))
