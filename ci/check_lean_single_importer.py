@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks that a pull request adds no proof module that only one other proof
-module imports (CLAUDE.md, "Lean modules"). Exits non-zero on violations,
+module imports (the `lean-modules` skill). Exits non-zero on violations,
 naming each.
 
 Every module is a `lean` process of its own that imports its whole closure
@@ -17,7 +17,7 @@ A new module is allowed when:
   * another module, or none yet, imports it, or its one importer is not a
     proof module (a registration, variant or test file), or imports it
     `meta` or `all`;
-  * it is a module that exists by a convention of CLAUDE.md: under
+  * it is a module that exists by convention: under
     `Proof/Framework/` or `Proof/Variants/`, a `*Lit` or `Instances`
     module, one that runs at elaboration time (`meta`), or one whose
     results others are meant to share (`materialize_*`, `taint_summary`);
@@ -112,7 +112,7 @@ def problems(lean: pathlib.Path, added: set[str]) -> list[str]:
         rel = mod.replace(".", "/") + ".lean"
         out.append(f"lean/{rel}: new module imported only by {importer}: put its contents there, "
                    f"or say why it is separate in a line `-- separate module: <why>` "
-                   f"(CLAUDE.md, \"Lean modules\")")
+                   f"(the `lean-modules` skill)")
     return out
 
 

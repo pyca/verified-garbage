@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Checks that the library is made of Lean modules (CLAUDE.md, "Lean
-modules"). Exits non-zero on violations, naming each.
+"""Checks that the library is made of Lean modules (the
+`lean-modules` skill). Exits non-zero on violations, naming each.
 
   * Every file under lean/VerifiedGarbage/ and lean/VerifiedGarbageTest/ is a
     module (it starts with `module`, after any leading comment).
@@ -50,7 +50,7 @@ def problems(lean: pathlib.Path) -> list[str]:
             with f.open(encoding="utf-8") as lines:
                 if not is_module(lines):
                     out.append(f"lean/{rel}: not a module; every file under lean/{d}/ "
-                               "starts with `module` (CLAUDE.md, \"Lean modules\")")
+                               "starts with `module` (the `lean-modules` skill)")
     return out
 
 

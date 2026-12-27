@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks that the modules a change edits import privately what they use only
-privately, and import nothing they do not use (CLAUDE.md, "Lean modules").
+privately, and import nothing they do not use (the `lean-modules` skill).
 Run it before pushing, after building the modules, which `lake shake` reads;
 it exits non-zero naming each import to change, and `--fix` changes them.
 Not run in CI: `lake shake` alone takes most of a minute.
@@ -682,7 +682,7 @@ def analyze(mods: list[str], shaken: dict[str, tuple[list[str], list[str]]], gra
             direct = {i for i, p, meta, _ in graph.imports(mod) if p and not meta}
             direct_meta = {i for i, p, meta, _ in graph.imports(mod) if p and meta}
             used = pub.get(mod, set())
-            # A module imports directly what it uses (CLAUDE.md): it keeps
+            # A module imports directly what it uses (the `lean-modules` skill): it keeps
             # `public import X` if it publicly uses X itself; otherwise X
             # becomes a plain import, and the module imports publicly, itself,
             # what it publicly used of what X passed on. Each finding depends
@@ -1346,7 +1346,7 @@ def reverse_closure(mod: str, users: dict[str, set[str]]) -> set[str]:
 
 
 # Directories of registration files, whose imports `ci/check_registrations.py`
-# constrains (CLAUDE.md, "Adding a primitive"), which `--fix` never edits.
+# constrains (the `adding-a-primitive` skill), which `--fix` never edits.
 REVIEWED = ("Artifacts",)
 
 

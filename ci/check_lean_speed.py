@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Checks the rules in CLAUDE.md ("Keeping proofs fast", explained in
-.agents/skills/proof-performance/SKILL.md) that can be checked without
+"""Checks the rules for fast proofs
+(.agents/skills/proof-performance/SKILL.md) that can be checked without
 building. Exits non-zero on violations.
 
   * No option changes a resource limit (`maxHeartbeats`, `maxRecDepth`,
@@ -67,7 +67,7 @@ building. Exits non-zero on violations.
     `PLACEHOLDER_CHAIN_ALLOWED` counts the uses that remain.
   * No `import all` of a core module (`Init.*`, `Std.*`, `Lean.*`) but
     those in `IMPORT_ALL_CORE_ALLOWED`, which a proof imports only when it
-    needs them (see CLAUDE.md): since Lean 4.35 the kernel reduces core's
+    needs them (the `lean-modules` skill): since Lean 4.35 the kernel reduces core's
     arrays and vectors across modules, and `import all` of
     `Init.Data.Array.Basic` and the like made the modules that had it 11%
     slower to build, up to 25% for contracts' proofs.
