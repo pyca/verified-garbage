@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 
 namespace VG.Proof.Ed25519.X86
 open VG VG.X86 VG.Impl.X25519.X86 VG.Impl.Ed25519.X86
+open VG.Proof.X25519.X86 (accS KeepS KeepE zeroAccS_ok colsS_ok)
 open VG.Spec.Ed25519 (L)
 
 /-! ## The arithmetic of the reduction
@@ -159,8 +160,8 @@ theorem scalarEngine_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
   unfold scalarEngine
   simp only [List.append_assoc]
   -- `q₁ μ`
-  refine WP.block_append (WP.mono zeroAcc_ok fun u₀ ⟨k₀, m₀, a₀⟩ => ?_)
-  refine WP.block_append (WP.mono (cols_ok (k₀.ctx hc) scalarQTerms 18 (by decide)
+  refine WP.block_append (WP.mono zeroAccS_ok fun u₀ ⟨k₀, m₀, a₀⟩ => ?_)
+  refine WP.block_append (WP.mono (colsS_ok (k₀.ctx hc) scalarQTerms 18 (by decide)
     (fun k hk t ht d hd => ?_) (fun k hk => ?_) (by rw [a₀]; decide)) fun u₁ ⟨k₁, f₁, e₁, _⟩ => ?_)
   · simp only [scalarQTerms, List.mem_map, List.mem_filter, List.mem_range] at ht
     obtain ⟨i, ⟨hi, -⟩, rfl⟩ := ht
@@ -177,9 +178,9 @@ theorem scalarEngine_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
     have h2 := Nat.mul_le_mul_right (2 ^ 64) hl
     omega_using [h1, h2]
   -- `q₃ L`
-  refine WP.block_append (WP.mono zeroAcc_ok fun u₂ ⟨k₂, m₂, a₂⟩ => ?_)
+  refine WP.block_append (WP.mono zeroAccS_ok fun u₂ ⟨k₂, m₂, a₂⟩ => ?_)
   have c₂ := k₂.ctx (k₁.ctx (k₀.ctx hc))
-  refine WP.block_append (WP.mono (cols_ok c₂ scalarPTerms 8 (by decide)
+  refine WP.block_append (WP.mono (colsS_ok c₂ scalarPTerms 8 (by decide)
     (fun k hk t ht d hd => ?_) (fun k hk => ?_) (by rw [a₂]; decide)) fun u₃ ⟨k₃, f₃, e₃, _⟩ => ?_)
   · simp only [scalarPTerms, List.mem_map, List.mem_filter, List.mem_range] at ht
     obtain ⟨i, ⟨hi, -⟩, rfl⟩ := ht
@@ -196,9 +197,9 @@ theorem scalarEngine_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
     have h2 := Nat.mul_le_mul_right (2 ^ 64) hl
     omega_using [h1, h2]
   -- `x - q₃ L`
-  refine WP.block_append (WP.mono zeroAcc_ok fun u₄ ⟨k₄, m₄, a₄⟩ => ?_)
+  refine WP.block_append (WP.mono zeroAccS_ok fun u₄ ⟨k₄, m₄, a₄⟩ => ?_)
   have c₄ := k₄.ctx (k₃.ctx c₂)
-  refine WP.block_append (WP.mono (cols_ok c₄ scalarDiffTerms 8 (by decide)
+  refine WP.block_append (WP.mono (colsS_ok c₄ scalarDiffTerms 8 (by decide)
     (fun k hk t ht d hd => ?_) (fun k hk => ?_) (by rw [a₄]; decide)) fun u₅ ⟨k₅, f₅, e₅, _⟩ => ?_)
   · have hm : t = .addM (128 + 4 * k) ∨ t = .addNot (scalarP + 4 * k) ∨ t = .addI 1 := by
       simp only [scalarDiffTerms, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at ht
@@ -229,8 +230,8 @@ theorem scalarEngine_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
     omega_using [h1, h2]
   -- `L` subtracted twice
   have c₅ := k₅.ctx c₄
-  refine WP.block_append (WP.mono (scalarCondSub_ok c₅) fun u₆ ⟨k₆, f₆, e₆⟩ => ?_)
-  refine WP.mono (scalarCondSub_ok (k₆.ctx c₅)) fun t ⟨k₇, f₇, e₇⟩ => ?_
+  refine WP.block_append (WP.mono (scalarCondSubS_ok c₅) fun u₆ ⟨k₆, f₆, e₆⟩ => ?_)
+  refine WP.mono (scalarCondSubS_ok (k₆.ctx c₅)) fun t ⟨k₇, f₇, e₇⟩ => ?_
   -- The frames.
   have f₁' : Frame (scalarBodyFrame x) s.mem u₂.mem := by
     rw [m₂, ← m₀]; exact f₁.mono fun r hr => by rw [List.mem_singleton.mp hr]; exact List.mem_cons_self
@@ -243,8 +244,8 @@ theorem scalarEngine_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)
   have f₇' : Frame (scalarBodyFrame x) u₆.mem t.mem := f₇.mono fun r hr =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)
-  refine ⟨(Keep.scalar k₀).trans ((Keep.scalar k₁).trans ((Keep.scalar k₂).trans ((Keep.scalar k₃).trans
-    ((Keep.scalar k₄).trans ((Keep.scalar k₅).trans ((Keep.scalar k₆).trans (Keep.scalar k₇))))))),
+  refine ⟨(KeepS.scalar k₀).trans ((KeepS.scalar k₁).trans ((KeepS.scalar k₂).trans ((KeepS.scalar k₃).trans
+    ((KeepS.scalar k₄).trans ((KeepS.scalar k₅).trans ((KeepE.scalar k₆).trans (KeepE.scalar k₇))))))),
     f₁'.trans (f₃'.trans (f₅'.trans (f₆'.trans f₇'))), ?_⟩
   -- The input, and the words the later columns read.
   let w : Nat → Nat := fun k => wv s.mem x (128 + 4 * k)
@@ -255,7 +256,7 @@ theorem scalarEngine_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
   have wP : ∀ d, d + 4 ≤ scalarP → wd u₃.mem x d = wd u₁.mem x d := fun d hd => by
     rw [← m₂]; exact wd_frame1 f₃ hfit (by decide) (by omega_using [hd, hPo]) (Or.inl hd)
   -- `q₁ μ`
-  have vQ : num (fun k => wv u₁.mem x (scalarQ + 4 * k)) 18 + 2 ^ 256 * 2 ^ 256 * 2 ^ 64 * acc u₁ =
+  have vQ : num (fun k => wv u₁.mem x (scalarQ + 4 * k)) 18 + 2 ^ 256 * 2 ^ 256 * 2 ^ 64 * accS u₁ =
       num (fun i => w (7 + i)) 9 * (2 ^ 256 * 2 ^ 256 / L) := by
     rw [a₀, Nat.zero_add, m₀] at e₁
     rw [show (2 : Nat) ^ 256 * 2 ^ 256 * 2 ^ 64 = (2 ^ 32) ^ 18 by decide, e₁, scalarMu_val, ← scalarMu_num,
@@ -268,7 +269,7 @@ theorem scalarEngine_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
   -- `q₃ L`
   let g : Nat → Nat := fun i => wv u₁.mem x (scalarQ + 36 + 4 * i)
   have hg : ∀ i, g i < 2 ^ 32 := fun i => wv_lt _ _ _
-  have vP : ∃ H, fe u₃.mem x scalarP + 2 ^ 256 * acc u₃ + 2 ^ 256 * H = num g 8 * L := by
+  have vP : ∃ H, fe u₃.mem x scalarP + 2 ^ 256 * accS u₃ + 2 ^ 256 * H = num g 8 * L := by
     rw [a₂, Nat.zero_add, m₂] at e₃
     refine ⟨num (fun k => (((List.range 8).filter fun i => i ≤ 8 + k && 8 + k - i < 8).map fun i =>
       g i * (scalarL (8 + k - i)).toNat).sum) 8, ?_⟩
@@ -279,10 +280,10 @@ theorem scalarEngine_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
         num (fun k => (((List.range 8).filter fun i => i ≤ k && k - i < 8).map fun i =>
           g i * (scalarL (k - i)).toNat).sum) 8 := num_congr fun k hk => scalarPTerms_colv _ _ hk
     rw [← low, ← e₃]
-    show fe u₃.mem x scalarP + 2 ^ 256 * acc u₃ + _ = fe u₃.mem x scalarP + (2 ^ 32) ^ 8 * acc u₃ + _
+    show fe u₃.mem x scalarP + 2 ^ 256 * accS u₃ + _ = fe u₃.mem x scalarP + (2 ^ 32) ^ 8 * accS u₃ + _
     rfl
   -- `x - q₃ L`
-  have vR : fe u₅.mem x scalarR + 2 ^ 256 * acc u₅ =
+  have vR : fe u₅.mem x scalarR + 2 ^ 256 * accS u₅ =
       num w 8 + (2 ^ 256 - 1 - fe u₃.mem x scalarP) + 1 := by
     rw [a₄, Nat.zero_add, m₄] at e₅
     have hcol : num (fun k => colv u₃.mem x (scalarDiffTerms k)) 8 =
@@ -308,10 +309,10 @@ theorem scalarEngine_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
   rw [gQ] at sQ
   obtain ⟨H, vP⟩ := vP
   have b := barrett_value (X := num w 16) (xl := num w 8) (hi := num (fun k => w (8 + k)) 8) (lo := num w 7)
-    (q1 := num (fun i => w (7 + i)) 9) (Qv := num (fun k => wv u₁.mem x (scalarQ + 4 * k)) 18) (a := acc u₁)
+    (q1 := num (fun i => w (7 + i)) 9) (Qv := num (fun k => wv u₁.mem x (scalarQ + 4 * k)) 18) (a := accS u₁)
     (qlo := num (fun k => wv u₁.mem x (scalarQ + 4 * k)) 9) (q3 := num g 9) (g := num g 8)
-    (gt := num (fun k => g (8 + k)) 1) (Pv := fe u₃.mem x scalarP) (c := acc u₃) (H := H)
-    (Rv := fe u₅.mem x scalarR) (c' := acc u₅) s16
+    (gt := num (fun k => g (8 + k)) 1) (Pv := fe u₃.mem x scalarP) (c := accS u₃) (H := H)
+    (Rv := fe u₅.mem x scalarR) (c' := accS u₅) s16
     (X25519.X86.num_lt fun k _ => hw k) (X25519.X86.num_lt fun k _ => hw (8 + k)) s7
     (X25519.X86.num_lt fun k _ => hw k) vQ sQ (X25519.X86.num_lt fun k _ => wv_lt _ _ _) sg vP (fe_lt _ _ _) vR
     (fe_lt _ _ _)

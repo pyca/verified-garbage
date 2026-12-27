@@ -23,8 +23,8 @@ def scalarR : Nat := 64
 def scalarK (k : Nat) : BitVec 32 :=
   BitVec.ofNat 32 ((2 ^ 256 - VG.Spec.Ed25519.L) / 2 ^ (32 * k))
 
-def scalarSubtract : List Instr := zeroAcc ++
-  cols T 8 (fun k => [.addM (scalarR + 4 * k), .addI (scalarK k)])
+def scalarSubtract (t : Reg := .ebp) : List Instr := zeroAcc t ++
+  cols T 8 (fun k => [.addM (scalarR + 4 * k), .addI (scalarK k)]) t
 
 def scalarMask : List Instr := [.mov .ecx (.imm 0), .alu .sub .ecx (.reg .ebx)]
 
@@ -34,7 +34,7 @@ def scalarSelect : List Instr := (List.range 8).flatMap fun k =>
     .alu .xor .eax (.reg .edx), .store (sc (scalarR + 4 * k)) .eax]
 
 /-- `L` subtracted from `scalarR` if it is not below it. -/
-def scalarCondSub : List Instr := scalarSubtract ++ scalarMask ++ scalarSelect
+def scalarCondSub (t : Reg := .ebp) : List Instr := scalarSubtract t ++ scalarMask ++ scalarSelect
 
 /-- Word `k` of `μ = ⌊2⁵¹² / L⌋`. -/
 def scalarMu (k : Nat) : BitVec 32 :=
@@ -63,10 +63,12 @@ def scalarPTerms (k : Nat) : List Term :=
 def scalarDiffTerms (k : Nat) : List Term :=
   [.addM (128 + 4 * k), .addNot (scalarP + 4 * k)] ++ if k = 0 then [.addI 1] else []
 
-/-- `scalarR` = the 512 bits at byte 128 modulo `L`. -/
+/-- `scalarR` = the 512 bits at byte 128 modulo `L`, its columns summing their top word in `esi`
+(not `ebp`). -/
 def scalarEngine : Prog isa :=
-  .block (zeroAcc ++ cols scalarQ 18 scalarQTerms ++ zeroAcc ++ cols scalarP 8 scalarPTerms ++
-    zeroAcc ++ cols scalarR 8 scalarDiffTerms ++ scalarCondSub ++ scalarCondSub)
+  .block (zeroAcc .esi ++ cols scalarQ 18 scalarQTerms .esi ++ zeroAcc .esi ++
+    cols scalarP 8 scalarPTerms .esi ++ zeroAcc .esi ++ cols scalarR 8 scalarDiffTerms .esi ++
+    scalarCondSub .esi ++ scalarCondSub .esi)
 
 def scalarReduce : Prog isa :=
   .seq (.block (abiSave 2 ++ ([.mov .esi (.mem (at_ .esp 8))] : List Instr) ++ copyWords 128 16))

@@ -11,7 +11,8 @@ open VG.X86 VG.Impl.X25519.X86
 def scalarMulTerms (k : Nat) : List Term :=
   prodTerms 256 288 k ++ if k < 8 then [.addM (320 + 4 * k)] else []
 
-def scalarWideMul : List Instr := zeroAcc ++ cols 128 16 scalarMulTerms
+/-- The product and addend, its columns summing their top word in `esi` (not `ebp`). -/
+def scalarWideMul : List Instr := zeroAcc .esi ++ cols 128 16 scalarMulTerms .esi
 
 def scalarMulInputs : List Instr :=
   ([.mov .esi (.mem (at_ .esp 12))] : List Instr) ++ copyWords 256 8 ++

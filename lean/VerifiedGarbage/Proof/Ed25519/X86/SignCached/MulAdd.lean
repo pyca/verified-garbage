@@ -165,6 +165,7 @@ section
 section
 namespace VG.Proof.Ed25519.X86
 open VG VG.X86 VG.Impl.X25519.X86 VG.Impl.Ed25519.X86
+open VG.Proof.X25519.X86 (accS KeepS KeepE zeroAccS_ok colsS_ok)
 
 theorem scalarMulTerms_value (m : Mem) (x : BitVec 32) (k : Nat) :
     colv m x (scalarMulTerms k) = colv m x (prodTerms 256 288 k) +
@@ -220,10 +221,10 @@ theorem scalarMulTerms_reads {k : Nat} (hk : k < 16) {t : Term} (ht : t ∈ scal
     · simp only [List.not_mem_nil] at ht
 
 theorem scalarWideMul_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
-    WP isa (.block scalarWideMul) s fun t => Keep s t ∧ Frame [sub x 128 64] s.mem t.mem ∧
+    WP isa (.block scalarWideMul) s fun t => KeepS s t ∧ Frame [sub x 128 64] s.mem t.mem ∧
       num (fun k => wv t.mem x (128 + 4 * k)) 16 = fe s.mem x 256 * fe s.mem x 288 + fe s.mem x 320 := by
-  refine WP.block_append (WP.mono zeroAcc_ok fun u ⟨ku, mu, au⟩ => ?_)
-  refine WP.mono (cols_ok (ku.ctx hc) scalarMulTerms 16 (by decide)
+  refine WP.block_append (WP.mono zeroAccS_ok fun u ⟨ku, mu, au⟩ => ?_)
+  refine WP.mono (colsS_ok (ku.ctx hc) scalarMulTerms 16 (by decide)
     (fun k hk t ht d hd => let h := scalarMulTerms_reads hk ht hd; ⟨h.1, Or.inr h.2⟩)
     (fun k _ => scalarMulTerms_bound _ _ k) (by rw [au]; decide)) fun t ⟨kt, ft, et, _⟩ => ?_
   rw [au, Nat.zero_add, scalarMulTerms_num, mu] at et
@@ -232,8 +233,8 @@ theorem scalarWideMul_ok {x : BitVec 32} {s : State} (hc : Ctx x s) :
   have hC := fe_lt s.mem x 320
   have hab := Nat.mul_le_mul (Nat.le_pred_of_lt hA) (Nat.le_pred_of_lt hB)
   change fe s.mem x 256 * fe s.mem x 288 ≤ (2 ^ 256 - 1) * (2 ^ 256 - 1) at hab
-  have hz : acc t = 0 := by
-    change _ + (2 ^ 256 * 2 ^ 256) * acc t = _ at et
+  have hz : accS t = 0 := by
+    change _ + (2 ^ 256 * 2 ^ 256) * accS t = _ at et
     omega_using [et, hab, hC]
   rw [hz, Nat.mul_zero, Nat.add_zero] at et
   rw [mu] at ft
@@ -243,6 +244,7 @@ end
 
 namespace VG.Proof.Ed25519.X86
 open VG VG.X86 VG.Impl.X25519.X86 VG.Impl.Ed25519.X86
+open VG.Proof.X25519.X86 (accS KeepS KeepE zeroAccS_ok colsS_ok)
 
 theorem copied_fe {s₀ t : State} {p x : BitVec 32} {dst : Nat}
     (hp : p.toNat + 32 ≤ 2 ^ 32)
@@ -282,6 +284,7 @@ end
 
 namespace VG.Proof.Ed25519.X86
 open VG VG.X86 VG.Impl.X25519.X86 VG.Impl.Ed25519.X86
+open VG.Proof.X25519.X86 (accS KeepS KeepE zeroAccS_ok colsS_ok)
 
 theorem scalarMulAdd_correct {s : State} (h : scalarMulAddLocal.pre s) :
     WP isa scalarMulAdd s fun t => abiPreserved s t ∧ scalarMulAddLocal.post s t := by
@@ -290,7 +293,7 @@ theorem scalarMulAdd_correct {s : State} (h : scalarMulAddLocal.pre s) :
   refine WP.seq (WP.block_append (WP.mono (abiSave_ok hp) fun u hu => ?_))
   refine WP.block_append (WP.mono (scalarMulInputs_ok hp hA hB hC hu) fun v ⟨hv, evA, evB, evC⟩ => ?_)
   refine WP.mono (scalarWideMul_ok (hv.ctx hp.fit hp.wr hp.stk)) fun w ⟨kw, fw, ew⟩ => ?_
-  have hw := hv.of_offset hp.fit (Keep.scalar kw) fw (by decide) (by decide) (by decide)
+  have hw := hv.of_offset hp.fit (KeepS.scalar kw) fw (by decide) (by decide) (by decide)
   refine WP.seq (WP.mono (scalarEngine_ok (hw.ctx hp.fit hp.wr hp.stk)) fun z ⟨kz, fz, ez⟩ => ?_)
   have hz := hw.scalarEngine hp.fit kz fz
   refine WP.mono (finishWords_ok hp ho hz (src := scalarR) (by decide)) fun t ⟨abi_t, et⟩ => ⟨abi_t, ?_⟩
