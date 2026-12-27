@@ -355,7 +355,7 @@ structure BodyA (s₀ : State) (k : Nat) (s s₁ : State) : Prop where
   rd : s₁.rd = s.rd
   wr : s₁.wr = s.wr
 
-theorem ctrArgs_eq : ctrArgs = [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .edx (.reg .ebp),
+theorem ctrArgs_eq {w : Reg} : ctrArgs w = [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .edx (.reg w),
     .alu .add .edx (.imm (BitVec.ofNat 32 2048)), .mov .edi (.imm 1)] := rfl
 
 theorem chainIn_eq : chainIn = .mov .ebx (argOp 2) :: .mov .ebp (argOp 5) ::

@@ -10,13 +10,13 @@ vg_cmac_aes_subkeys_ssse3:
 	mov DWORD PTR [eax+2068], esi
 	mov DWORD PTR [eax+2072], edi
 	mov DWORD PTR [eax+2076], ebp
-	mov ebp, eax
+	mov esi, eax
 	mov ebx, DWORD PTR [esp+12]
 	mov eax, 0
-	mov DWORD PTR [ebp+2048], eax
-	mov DWORD PTR [ebp+2052], eax
-	mov DWORD PTR [ebp+2056], eax
-	mov DWORD PTR [ebp+2060], eax
+	mov DWORD PTR [esi+2048], eax
+	mov DWORD PTR [esi+2052], eax
+	mov DWORD PTR [esi+2056], eax
+	mov DWORD PTR [esi+2060], eax
 	mov eax, 0
 	mov DWORD PTR [ebx], eax
 	mov DWORD PTR [ebx+4], eax
@@ -24,11 +24,11 @@ vg_cmac_aes_subkeys_ssse3:
 	mov DWORD PTR [ebx+12], eax
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
-	mov edx, ebp
+	mov edx, esi
 	add edx, 2048
 	mov edi, 1
 	push ebx
-	push ebp
+	push esi
 	push edi
 	push ebx
 	push edx
