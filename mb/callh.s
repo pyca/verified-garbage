@@ -36,5 +36,18 @@ callh:
 	ldp d14, d15, [sp, #144]
 	ldp x29, x30, [sp], #192
 	ret
+	.globl spin
+spin:
+1:	add x1, x1, #1
+	add x1, x1, #1
+	add x1, x1, #1
+	add x1, x1, #1
+	add x1, x1, #1
+	add x1, x1, #1
+	add x1, x1, #1
+	add x1, x1, #1
+	subs x0, x0, #1
+	b.ne 1b
+	ret
 	.p2align 4
 9:	.quad 1, 0, -6, 0, -57, -58, 0x3ffffffffffffff, 0x3ffffffffffffff, 0x3ffffffffffffff, 0x1ffffffffffffff
