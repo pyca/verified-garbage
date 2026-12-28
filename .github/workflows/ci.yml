@@ -29,11 +29,6 @@ env:
   # information), and they cost a third of the crate's test build for riscv64
   # (a few percent on x86-64).
   CARGO_PROFILE_TEST_DEBUG: "0"
-  # git gives up on a transfer that gets under 1 kB/s for a minute. Without this
-  # it waits forever for a download that stalls, and actions/checkout, which
-  # retries a `git fetch` that fails, never gets to.
-  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
-  GIT_HTTP_LOW_SPEED_TIME: "60"
 
 jobs:
   # Plans the Lean build: when it needs shards (see ci/lean_shards.py), it
@@ -65,10 +60,8 @@ jobs:
       manifest-cache: ${{ steps.keys.outputs.manifest-cache }}
       manifest-cache-prefix: ${{ steps.keys.outputs.manifest-cache-prefix }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        with:
-          persist-credentials: false
       - uses: ./.github/actions/runner-info
       # The keys of the caches of the build and of its manifest.
       - uses: ./.github/actions/lean-keys
@@ -196,10 +189,8 @@ jobs:
       run:
         working-directory: lean
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        with:
-          persist-credentials: false
       - uses: ./.github/actions/runner-info
       - uses: ./.github/actions/download-artifact
         with:
@@ -359,10 +350,9 @@ jobs:
     name: Static checks
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
-          persist-credentials: false
           # A pull request's merge commit, and its first parent, the base:
           # check_lean_single_importer.py checks the modules it adds.
           fetch-depth: 2
@@ -413,19 +403,9 @@ jobs:
       go: ${{ steps.arches.outputs.go }}
       bench_cache: ${{ steps.arches.outputs.bench_cache }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        # A sparse checkout downloads the files in `git checkout`, which
-        # actions/checkout does not retry. git itself tries the next promisor
-        # remote when a download from one fails: this one is the same repository.
-        env: &retry-download
-          GIT_CONFIG_COUNT: "2"
-          GIT_CONFIG_KEY_0: remote.retry.promisor
-          GIT_CONFIG_VALUE_0: "true"
-          GIT_CONFIG_KEY_1: remote.retry.url
-          GIT_CONFIG_VALUE_1: ${{ github.server_url }}/${{ github.repository }}
         with:
-          persist-credentials: false
           # A pull request's merge commit, and its first parent, the base.
           fetch-depth: 2
           # Only ci/rust_arches.py and its matrix: the diff reads trees, not files.
@@ -476,17 +456,14 @@ jobs:
     env:
       WYCHEPROOF_ROOT: ${{ github.workspace }}/wycheproof
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        with:
-          persist-credentials: false
       - uses: ./.github/actions/runner-info
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
           repository: C2SP/wycheproof
           path: wycheproof
-          persist-credentials: false
           # Naming the branch saves the action's lookup of the default one.
           ref: main
       # The toolchain go.mod names (its `toolchain` line, which the action
@@ -567,11 +544,9 @@ jobs:
       # Whether this job runs its tests (see `rust-arches`).
       TESTS: ${{ matrix.tests }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        env: *retry-download
         with:
-          persist-credentials: false
           # Not the proofs, nor other architectures' verified functions, which
           # this target never compiles (but their crates' manifests, which
           # Cargo reads for every path dependency, built or not), nor the text
@@ -710,15 +685,16 @@ jobs:
       # Hide durations that round to zero at libtest's millisecond precision.
       # Wycheproof's vectors, which only running the tests reads, are cloned
       # while the tests build (a checkout step before the build took RISC-V's
-      # runners 12-15 s). GIT_HTTP_LOW_SPEED_TIME (above) bounds a stalled clone:
-      # macOS has no `timeout`, and the step's `timeout-minutes` would bound the
-      # tests too.
+      # runners 12-15 s). git itself gives up on a stalled clone, one that gets
+      # under 1 kB/s for a minute: macOS has no `timeout`, and the step's
+      # `timeout-minutes` would bound the tests too.
       - name: Build and run the tests
         if: ${{ steps.cached.outputs.cache-hit != 'true' }}
         shell: bash
         run: |
           if [ "$TESTS" = true ]; then
-            git clone -q --depth 1 --branch main https://github.com/C2SP/wycheproof wycheproof &
+            git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 \
+              clone -q --depth 1 --branch main https://github.com/C2SP/wycheproof wycheproof &
             clone=$!
           fi
           source ci/rust_test_timing.sh
@@ -800,11 +776,9 @@ jobs:
       # As bench.yml's `compare`: stable, or the runner's toolchain (`host`).
       RUSTUP_TOOLCHAIN: ${{ matrix.rust != 'host' && 'stable' || '' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        env: *retry-download
         with:
-          persist-credentials: false
           # As `rust`'s: only this target's verified functions, without their
           # text.
           sparse-checkout-cone-mode: false
@@ -877,11 +851,9 @@ jobs:
       # Whether this job runs its tests (see `rust-arches`).
       TESTS: ${{ matrix.tests }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        env: *retry-download
         with:
-          persist-credentials: false
           # Not the proofs, nor other architectures' verified functions, which
           # this target never compiles (or formats: rustfmt skips a missing
           # module file that a `cfg` leaves out), but their crates'
@@ -898,12 +870,11 @@ jobs:
             /crates/verified-garbage-asm-${{ matrix.arch }}/
             !/crates/verified-garbage-asm-*/assembly/
       - uses: ./.github/actions/runner-info
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
           repository: C2SP/wycheproof
           path: wycheproof
-          persist-credentials: false
           # Naming the branch saves the action's lookup of the default one.
           ref: main
 
@@ -983,11 +954,9 @@ jobs:
       LINT: ${{ needs.rust-arches.outputs.lint }}
       CRATE: ${{ matrix.crate }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        env: *retry-download
         with:
-          persist-credentials: false
           # Every architecture's verified functions, but not the proofs, nor
           # their text (`assembly/`, as `rust`'s).
           sparse-checkout-cone-mode: false
@@ -1036,11 +1005,9 @@ jobs:
       RUSTDOCFLAGS: -D warnings
       TESTS: ${{ github.event_name != 'push' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        env: *retry-download
         with:
-          persist-credentials: false
           # As `rust-thumb`'s: x86-64's verified functions and every crate's
           # manifest, not the proofs or the other targets' functions.
           sparse-checkout-cone-mode: false
@@ -1122,11 +1089,9 @@ jobs:
       # Whether this job runs its tests (see `rust-arches`).
       TESTS: ${{ matrix.tests }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        env: *retry-download
         with:
-          persist-credentials: false
           # Not the proofs, nor other architectures' verified functions, which
           # this target never compiles (or formats: rustfmt skips a missing
           # module file that a `cfg` leaves out), but their crates'
@@ -1142,12 +1107,11 @@ jobs:
             /crates/verified-garbage-asm-*/Cargo.toml
             /crates/verified-garbage-asm-${{ matrix.arch || 'x86_64' }}/
             !/crates/verified-garbage-asm-*/assembly/
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
           repository: C2SP/wycheproof
           path: wycheproof
-          persist-credentials: false
           # Naming the branch saves the action's lookup of the default one.
           ref: main
       - name: This runner's CPU
@@ -1346,11 +1310,9 @@ jobs:
       actions: read
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        env: *retry-download
         with:
-          persist-credentials: false
           sparse-checkout: |
             .github
             ci
@@ -1410,11 +1372,9 @@ jobs:
       && contains(fromJSON('["success", "skipped"]'), needs.rust-cpu-features.result) }}
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        env: *retry-download
         with:
-          persist-credentials: false
           # The Rust sources the coverage maps, but not the proofs, nor the
           # verified functions' text (`assembly/`, as `rust`'s).
           sparse-checkout-cone-mode: false
@@ -1610,10 +1570,8 @@ jobs:
           esac
       # What `lean` does without shards, after them.
       - if: ${{ steps.check.outputs.assemble == 'true' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: $/.github/actions/checkout
         timeout-minutes: 5
-        with:
-          persist-credentials: false
       - uses: ./.github/actions/lean-prepare
         id: prepare
         if: ${{ steps.check.outputs.assemble == 'true' }}

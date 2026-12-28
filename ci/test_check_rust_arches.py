@@ -61,6 +61,7 @@ class Arches(unittest.TestCase):
             "Cargo.toml",
             "Cargo.lock",
             ".github/workflows/ci.yml",
+            ".github/actions/checkout/action.yml",
             ".github/actions/upload-artifact/action.yml",
             "ci/cpu_tests.py",
             "ci/rust_arches.py",
@@ -163,6 +164,7 @@ class Output(unittest.TestCase):
 
     def test_go_runs_when_its_inputs_change(self):
         for path in ("go/internal/generated/nistec/vg_amd64.s", "go/go.mod",
+                     ".github/actions/checkout/action.yml",
                      ".github/actions/sde/action.yml", "ci/sde/futex.S", "ci/sde/index.S", "ci/sde/patch.py",
                      "ci/sde/ternary.S",
                      ".github/workflows/ci.yml",

@@ -25,11 +25,6 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
 
-env:
-  # Stalled downloads fail, so that actions/checkout retries them (see ci.yml).
-  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
-  GIT_HTTP_LOW_SPEED_TIME: "60"
-
 jobs:
   publish:
     name: Publish Lean cache
@@ -63,11 +58,10 @@ jobs:
             ahead|identical) ;;
             *) echo "::error::$HEAD_SHA is not a commit of main ($status)"; exit 1 ;;
           esac
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
           ref: ${{ inputs.sha }}
-          persist-credentials: false
       # The keys CI saved this commit's build under.
       - uses: ./.github/actions/lean-keys
         id: keys

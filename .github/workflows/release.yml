@@ -9,11 +9,6 @@ on:
 
 permissions: {}
 
-env:
-  # Stalled downloads fail, so that actions/checkout retries them (see ci.yml).
-  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
-  GIT_HTTP_LOW_SPEED_TIME: "60"
-
 jobs:
   publish:
     name: Publish to crates.io
@@ -26,10 +21,8 @@ jobs:
       # For crates.io's trusted publishing.
       id-token: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        with:
-          persist-credentials: false
       - name: Check the tag is the crates' version
         run: grep -qx "version = \"${GITHUB_REF_NAME#v/}\"" Cargo.toml
       - run: rustup toolchain install stable --profile minimal
