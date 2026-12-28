@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Poly1305.X86.Blocks
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Poly1305.X86.Sse2
 import VerifiedGarbage.Proof.Framework.X86.Rel2
 import VerifiedGarbage.Proof.Poly1305.X86.Lit
@@ -210,6 +211,7 @@ theorem loopPart_ok {s₀ : State} (hp : BPre s₀) {F : Nat → Nat} (hF : Setu
 
 theorem blocks_correct {s₀ : State} (hp : BPre s₀) :
     WP isa blocks s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Poly1305.blocksX86.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   rw [blocks_eq]
   refine WP.seq (WP.mono (prologue_ok hp) fun s₁ ⟨F, hF, hL₀, hcx, hcf⟩ => ?_)
   refine WP.seq (WP.mono (blockPairs_ok hp hF hL₀ hcx hcf) fun s₂ ⟨i, hi, hlt, hL⟩ => ?_)

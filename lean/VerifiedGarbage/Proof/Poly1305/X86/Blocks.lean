@@ -1855,19 +1855,19 @@ def words (m : Mem) (st : BitVec 32) : Nat → Nat := fun k => wv m st (4 * k)
 theorem words_ok (m : Mem) (st : BitVec 32) : Words m st (words m st) := fun _ _ => rfl
 
 theorem save_eq : save = [.mov .eax (.mem (at_ .esp 4)), .store (at_ .eax 116) .ebx,
-    .store (at_ .eax 120) .esi, .store (at_ .eax 124) .edi, .store (at_ .eax 20) .ebp,
+    .store (at_ .eax 120) .esi, .store (at_ .eax 124) .edi,
     .mov .edi (.reg .eax)] := rfl
 
 /-- The callee-saved registers of `s`, saved in the words `f`. -/
 def SavedIn (s : State) (f : Nat → Nat) : Prop :=
-  f 29 = v s .ebx ∧ f 30 = v s .esi ∧ f 31 = v s .edi ∧ f 5 = v s .ebp
+  f 29 = v s .ebx ∧ f 30 = v s .esi ∧ f 31 = v s .edi
 
-/-- The state at `[esp + 4]` into `edi`, saving `ebx, esi, edi, ebp` in it. -/
+/-- The state at `[esp + 4]` into `edi`, saving `ebx, esi, edi` in it. -/
 theorem save_ok {s : State} {st : BitVec 32} (hst : s.mem.readW (addr (s.gpr .esp) 4) 32 = st)
     (harg : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 4) 4) (hfit : st.toNat + 128 ≤ 2 ^ 32)
     (hw : sR st ∈ s.wr) :
     WP isa (.block save) s fun s' => ∃ f, After st s s' f [.eax, .edi] ∧ s'.gpr .edi = st ∧
-      (∀ k, k < 29 → k ≠ 5 → f k = words s.mem st k) ∧ SavedIn s f := by
+      (∀ k, k < 29 → f k = words s.mem st k) ∧ SavedIn s f := by
   obtain hc : ∀ d, d + 4 ≤ 128 → InRegions s.wr (addr st d) 4 := fun d hd =>
     ⟨_, hw, sR_contains hfit hd (by decide)⟩
   rw [save_eq]
@@ -1879,26 +1879,23 @@ theorem save_ok {s : State} {st : BitVec 32} (hst : s.mem.readW (addr (s.gpr .es
     (by rw [u₂.wr, u₁.wr]; exact hc _ (by decide)) fun s₃ u₃ => ?_
   refine wp_store (a := addr st (4 * 31)) (by rw [ea_at, u₃.gpr, u₂.gpr, e₁])
     (by rw [u₃.wr, u₂.wr, u₁.wr]; exact hc _ (by decide)) fun s₄ u₄ => ?_
-  refine wp_store (a := addr st (4 * 5)) (by rw [ea_at, u₄.gpr, u₃.gpr, u₂.gpr, e₁])
-    (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact hc _ (by decide)) fun s₅ u₅ => ?_
-  refine wp_mov fun s₆ u₆ _ => WP.block_nil ⟨upd (upd (upd (upd (words s.mem st) 29 (v s .ebx)) 30
-    (v s .esi)) 31 (v s .edi)) 5 (v s .ebp), ⟨?_, ?_, fun r hr => ?_, ?_, ?_⟩, ?_, fun k hk hk5 => ?_, ?_⟩
-  · rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₄.gpr, u₃.gpr, u₂.gpr, u₁.mem, u₁.other .ebx (by decide),
-      u₁.other .esi (by decide), u₁.other .edi (by decide), u₁.other .ebp (by decide)]
-    exact ((((words_ok s.mem st).write hfit (j := 29) (by decide) _).write hfit (j := 30) (by decide)
-      _).write hfit (j := 31) (by decide) _).write hfit (j := 5) (by decide) _
-  · rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-    exact frame_write (frame_write (frame_write (frame_write (Frame.refl _ _) hfit (by decide) _) hfit
-      (by decide) _) hfit (by decide) _) hfit (by decide) _
+  refine wp_mov fun s₆ u₆ _ => WP.block_nil ⟨upd (upd (upd (words s.mem st) 29 (v s .ebx)) 30
+    (v s .esi)) 31 (v s .edi), ⟨?_, ?_, fun r hr => ?_, ?_, ?_⟩, ?_, fun k hk => ?_, ?_⟩
+  · rw [u₆.mem, u₄.mem, u₃.mem, u₂.mem, u₃.gpr, u₂.gpr, u₁.mem, u₁.other .ebx (by decide),
+      u₁.other .esi (by decide), u₁.other .edi (by decide)]
+    exact (((words_ok s.mem st).write hfit (j := 29) (by decide) _).write hfit (j := 30) (by decide)
+      _).write hfit (j := 31) (by decide) _
+  · rw [u₆.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+    exact frame_write (frame_write (frame_write (Frame.refl _ _) hfit (by decide) _) hfit
+      (by decide) _) hfit (by decide) _
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [u₆.other r hr.2, u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, u₁.other r hr.1]
-  · rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
-  · rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
-  · rw [u₆.gpr, u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, e₁]
+    rw [u₆.other r hr.2, u₄.gpr, u₃.gpr, u₂.gpr, u₁.other r hr.1]
+  · rw [u₆.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
+  · rw [u₆.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
+  · rw [u₆.gpr, u₄.gpr, u₃.gpr, u₂.gpr, e₁]
   · simp only [upd]
-    rw [ite_eq_right (by omega_using [hk5]), ite_eq_right (by omega_using [hk]), ite_eq_right (by omega_using [hk]),
-      ite_eq_right (by omega_using [hk])]
-  · refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [↓reduceIte, Nat.reduceEqDiff, upd]
+    rw [ite_eq_right (by omega_using [hk]), ite_eq_right (by omega_using [hk]), ite_eq_right (by omega_using [hk])]
+  · refine ⟨?_, ?_, ?_⟩ <;> simp only [↓reduceIte, Nat.reduceEqDiff, upd]
 
 
 theorem and0_toNat (x : BitVec 32) : (x &&& 0x0fffffff).toNat = x.toNat &&& 0x0fffffff := by
@@ -1988,7 +1985,7 @@ theorem setup_ok {s₀ : State} {st : BitVec 32} (hst : s₀.mem.readW (addr (s�
     (harg : InRegions (s₀.rd ++ s₀.wr) (addr (s₀.gpr .esp) 4) 4) (hfit : st.toNat + 128 ≤ 2 ^ 32)
     (hw : sR st ∈ s₀.wr) :
     WP isa (.block setup) s₀ fun s => ∃ F, After st s₀ s F [.eax, .ecx, .edi] ∧ Ctx st s ∧
-      (∀ k, (k < 18 ∧ k ≠ 5) ∨ (25 ≤ k ∧ k < 29) → F k = words s₀.mem st k) ∧ SavedIn s₀ F ∧
+      (∀ k, k < 18 ∨ (25 ≤ k ∧ k < 29) → F k = words s₀.mem st k) ∧ SavedIn s₀ F ∧
       Coefs F (r0v s₀.mem st) (qv s₀.mem st 1) (qv s₀.mem st 2) (qv s₀.mem st 3) := by
   rw [setup_eq]
   refine WP.block_append (WP.mono (save_ok hst harg hfit hw) fun s₁ ⟨f₁, A₁, e₁, h₁, sv₁⟩ => ?_)
@@ -2003,14 +2000,14 @@ theorem setup_ok {s₀ : State} {st : BitVec 32} (hst : s₀.mem.readW (addr (s�
     ⟨_, (A₁.trans (A₂.trans (A₃.trans (A₄.trans A₅)))).mono, A₅.ctx c₄, fun k hk => ?_, ?_, ?_⟩
   · simp only [upd]
     rw [ite_eq_right (by omega_using [hk]), ite_eq_right (by omega_using [hk]), ite_eq_right (by omega_using [hk]), ite_eq_right (by omega_using [hk]),
-      ite_eq_right (by omega_using [hk]), ite_eq_right (by omega_using [hk]), ite_eq_right (by omega_using [hk]), h₁ k (by omega_using [hk]) (by omega_using [hk])]
-  · obtain ⟨b1, b2, b3, b4⟩ := sv₁
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp (config := {decide := true}) only [upd, ite_false] <;>
+      ite_eq_right (by omega_using [hk]), ite_eq_right (by omega_using [hk]), ite_eq_right (by omega_using [hk]), h₁ k (by omega_using [hk])]
+  · obtain ⟨b1, b2, b3⟩ := sv₁
+    refine ⟨?_, ?_, ?_⟩ <;> simp (config := {decide := true}) only [upd, ite_false] <;>
       assumption
-  · have w6 : f₁ 6 = words s₀.mem st 6 := h₁ 6 (by decide) (by decide)
-    obtain w7 : f₁ 7 = words s₀.mem st 7 := h₁ 7 (by decide) (by decide)
-    obtain w8 : f₁ 8 = words s₀.mem st 8 := h₁ 8 (by decide) (by decide)
-    obtain w9 : f₁ 9 = words s₀.mem st 9 := h₁ 9 (by decide) (by decide)
+  · have w6 : f₁ 6 = words s₀.mem st 6 := h₁ 6 (by decide)
+    obtain w7 : f₁ 7 = words s₀.mem st 7 := h₁ 7 (by decide)
+    obtain w8 : f₁ 8 = words s₀.mem st 8 := h₁ 8 (by decide)
+    obtain w9 : f₁ 9 = words s₀.mem st 9 := h₁ 9 (by decide)
     obtain ⟨a1, a2, a3⟩ := coef_facts (x := words s₀.mem st 7)
     obtain ⟨b1, b2, b3⟩ := coef_facts (x := words s₀.mem st 8)
     obtain ⟨d1, d2, d3⟩ := coef_facts (x := words s₀.mem st 9)
@@ -2290,18 +2287,15 @@ theorem reduceFull_ok {st : BitVec 32} {s : State} (hc : Ctx st s) :
   exact ⟨hv, hg4⟩
 
 theorem restore_eq : restore = [.mov .eax (.reg .edi), .mov .ebx (.mem (at_ .eax 116)),
-    .mov .esi (.mem (at_ .eax 120)), .mov .edi (.mem (at_ .eax 124)), .mov .ebp (.mem (at_ .eax 20)),
-    .mov .ecx (.imm 0), .store (at_ .eax 20) .ecx] :=
+    .mov .esi (.mem (at_ .eax 120)), .mov .edi (.mem (at_ .eax 124))] :=
   rfl
 
-/-- Restoring the callee-saved registers from the state, and zeroing the word
-that held `ebp`. -/
+/-- Restoring the callee-saved registers from the state. -/
 theorem restore_ok {st : BitVec 32} {s : State} (hc : Ctx st s) :
     WP isa (.block restore) s fun s' =>
       v s' .ebx = words s.mem st 29 ∧ v s' .esi = words s.mem st 30 ∧ v s' .edi = words s.mem st 31 ∧
-      v s' .ebp = words s.mem st 5 ∧ s'.gpr .esp = s.gpr .esp ∧
-      After st s s' (upd (words s.mem st) 5 0) [.eax, .ebx, .ecx, .esi, .edi, .ebp] := by
-  have hfit := hc.fit
+      s'.gpr .esp = s.gpr .esp ∧
+      After st s s' (words s.mem st) [.eax, .ebx, .esi, .edi] := by
   rw [restore_eq]
   refine wp_mov fun s₁ u₁ _ => ?_
   obtain e₁ : s₁.gpr .eax = st := by rw [u₁.gpr, hc.edi]
@@ -2314,36 +2308,23 @@ theorem restore_ok {st : BitVec 32} {s : State} (hc : Ctx st s) :
   obtain e₃ : s₃.gpr .eax = st := by rw [u₃.other .eax (by decide), e₂]
   refine wp_movm (a := addr st (4 * 31)) (by rw [ea_at, e₃])
     (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr]; exact c₁.inRW (by decide) (by decide)) fun s₄ u₄ _ => ?_
-  obtain e₄ : s₄.gpr .eax = st := by rw [u₄.other .eax (by decide), e₃]
-  obtain r₄ : InRegions (s₄.rd ++ s₄.wr) (addr st (4 * 5)) 4 := by
-    rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr]; exact c₁.inRW (by decide) (by decide)
-  refine wp_movm (a := addr st (4 * 5)) (by rw [ea_at, e₄]) r₄ fun s₅ u₅ _ => ?_
-  refine wp_movi fun s₆ u₆ _ => ?_
-  obtain e₆ : s₆.gpr .eax = st := by rw [u₆.other .eax (by decide), u₅.other .eax (by decide), e₄]
-  obtain w₆ : sR st ∈ s₆.wr := by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact hc.wr
-  refine wp_store (a := addr st (4 * 5)) (by rw [ea_at, e₆]) ⟨_, w₆, sR_contains hfit (by decide) (by decide)⟩
-    fun s₇ u₇ => WP.block_nil ⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, fun r hr => ?_, ?_, ?_⟩⟩
+  refine WP.block_nil ⟨?_, ?_, ?_, ?_, ⟨?_, ?_, fun r hr => ?_, ?_, ?_⟩⟩
   · simp only [v, words, wv, wd]
-    rw [u₇.gpr, u₆.other .ebx (by decide), u₅.other .ebx (by decide), u₄.other .ebx (by decide),
-      u₃.other .ebx (by decide), u₂.gpr, u₁.mem]
+    rw [u₄.other .ebx (by decide), u₃.other .ebx (by decide), u₂.gpr, u₁.mem]
   · simp only [v, words, wv, wd]
-    rw [u₇.gpr, u₆.other .esi (by decide), u₅.other .esi (by decide), u₄.other .esi (by decide), u₃.gpr,
-      u₂.mem, u₁.mem]
+    rw [u₄.other .esi (by decide), u₃.gpr, u₂.mem, u₁.mem]
   · simp only [v, words, wv, wd]
-    rw [u₇.gpr, u₆.other .edi (by decide), u₅.other .edi (by decide), u₄.gpr, u₃.mem, u₂.mem, u₁.mem]
-  · simp only [v, words, wv, wd]
-    rw [u₇.gpr, u₆.other .ebp (by decide), u₅.gpr, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  · rw [u₇.gpr, u₆.other .esp (by decide), u₅.other .esp (by decide), u₄.other .esp (by decide),
-      u₃.other .esp (by decide), u₂.other .esp (by decide), u₁.other .esp (by decide)]
-  · rw [u₇.mem, u₆.gpr, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-    exact (words_ok s.mem st).write hfit (j := 5) (by decide) 0
-  · rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-    exact frame_write (Frame.refl _ _) hfit (by decide) _
+    rw [u₄.gpr, u₃.mem, u₂.mem, u₁.mem]
+  · rw [u₄.other .esp (by decide), u₃.other .esp (by decide), u₂.other .esp (by decide),
+      u₁.other .esp (by decide)]
+  · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+    exact words_ok s.mem st
+  · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+    exact Frame.refl _ _
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [u₇.gpr, u₆.other r hr.2.2.1, u₅.other r hr.2.2.2.2.2, u₄.other r hr.2.2.2.2.1,
-      u₃.other r hr.2.2.2.1, u₂.other r hr.2.1, u₁.other r hr.1]
-  · rw [u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
-  · rw [u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
+    rw [u₄.other r hr.2.2.2, u₃.other r hr.2.2.1, u₂.other r hr.2.1, u₁.other r hr.1]
+  · rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]
+  · rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]
 
 end VG.Proof.Poly1305.X86
 
@@ -2557,16 +2538,16 @@ theorem BPre.of (s₀ : State) (h : Proof.Poly1305.blocksX86.pre s₀) : BPre s�
 
 /-- What holds from `setup` on: the words `F` it left. -/
 structure SetupF (s₀ : State) (F : Nat → Nat) : Prop where
-  low : ∀ k, k < 18 → k ≠ 5 → F k = words s₀.mem (stp s₀) k
+  low : ∀ k, k < 18 → F k = words s₀.mem (stp s₀) k
   saved : SavedIn s₀ F
   coefs : Coefs F (r0v s₀.mem (stp s₀)) (qv s₀.mem (stp s₀) 1) (qv s₀.mem (stp s₀) 2)
     (qv s₀.mem (stp s₀) 3)
 
 theorem SetupF.of {s₀ : State} {F : Nat → Nat}
-    (hF : ∀ k, (k < 18 ∧ k ≠ 5) ∨ (25 ≤ k ∧ k < 29) → F k = words s₀.mem (stp s₀) k)
+    (hF : ∀ k, k < 18 ∨ (25 ≤ k ∧ k < 29) → F k = words s₀.mem (stp s₀) k)
     (sv : SavedIn s₀ F) (co : Coefs F (r0v s₀.mem (stp s₀)) (qv s₀.mem (stp s₀) 1) (qv s₀.mem (stp s₀) 2)
       (qv s₀.mem (stp s₀) 3)) : SetupF s₀ F :=
-  ⟨fun k h₁ h₂ => hF k (.inl ⟨h₁, h₂⟩), sv, co⟩
+  ⟨fun k h₁ => hF k (.inl h₁), sv, co⟩
 
 /-- The words that absorbing a block and the final reduction store. -/
 theorem not_hS {k : Nat} (h : 5 ≤ k ∧ k < 25 ∨ 29 ≤ k) : k ∉ hS := by
@@ -2634,7 +2615,7 @@ theorem acc_entry {s₀ : State} (hfit : (stp s₀).toNat + 128 ≤ 2 ^ 32) {F :
     {m : Mem} (hk : ∀ k < 5, words m (stp s₀) k = F k) (hA : A0 s₀ < P) :
     words m (stp s₀) 4 ≤ 4 ∧ hw5 (words m (stp s₀)) % P = Poly1305.absorbAll (Rn s₀) (A0 s₀) [] % P := by
   obtain hlow : ∀ k, k < 5 → words m (stp s₀) k = words s₀.mem (stp s₀) k := fun k hk' => by
-    rw [hk k hk', hF.low k (by omega_using [hk']) (by omega_using [hk'])]
+    rw [hk k hk', hF.low k (by omega_using [hk'])]
   obtain ⟨-, h4, hv⟩ := acc_words hfit (words_ok s₀.mem _) hA
   refine ⟨by rw [hlow 4 (by decide)]; omega_using [h4], ?_⟩
   rw [Poly1305.absorbAll_nil]
@@ -2835,62 +2816,57 @@ theorem repr_acc {s₀ : State} {key msg : List Byte} (hfit : (stp s₀).toNat +
 
 /-- What each function leaves in the registers: those `setup` saved. -/
 theorem abi_of {s₀ s : State} {F : Nat → Nat} (hsv : SavedIn s₀ F)
-    (hb : v s .ebx = F 29) (hs : v s .esi = F 30) (hd : v s .edi = F 31) (hp : v s .ebp = F 5)
+    (hb : v s .ebx = F 29) (hs : v s .esi = F 30) (hd : v s .edi = F 31) (hp : s.gpr .ebp = s₀.gpr .ebp)
     (hsp : s.gpr .esp = s₀.gpr .esp) (hret : s.mem.readW ((s₀.gpr .esp).setWidth 64) 32 =
       s₀.mem.readW ((s₀.gpr .esp).setWidth 64) 32) : abiPreserved s₀ s := by
-  obtain ⟨b, si, di, bp⟩ := hsv
+  obtain ⟨b, si, di⟩ := hsv
   refine ⟨fun r hr => ?_, hret⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
   · exact BitVec.eq_of_toNat_eq (hb.trans b)
   · exact BitVec.eq_of_toNat_eq (hs.trans si)
   · exact BitVec.eq_of_toNat_eq (hd.trans di)
-  · exact BitVec.eq_of_toNat_eq (hp.trans bp)
+  · exact hp
   · exact hsp
 
 /-- The final reduction and the restoring of the registers: they leave the
-reduced `h` and a zero word 5, and the words `hS` do not include is unchanged. -/
+reduced `h`, and the words `hS` does not include unchanged. -/
 theorem finish_ok {st : BitVec 32} {s : State} (hc : Ctx st s) :
     WP isa (.block (reduce ++ restore)) s fun s' =>
       v s' .ebx = words s.mem st 29 ∧ v s' .esi = words s.mem st 30 ∧ v s' .edi = words s.mem st 31 ∧
-      v s' .ebp = words s.mem st 5 ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      Frame [sR st] s.mem s'.mem ∧ words s'.mem st 5 = 0 ∧
-      (∀ k < 32, k ∉ hS → k ≠ 5 → words s'.mem st k = words s.mem st k) ∧
+      s'.gpr .ebp = s.gpr .ebp ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      Frame [sR st] s.mem s'.mem ∧
+      (∀ k < 32, k ∉ hS → words s'.mem st k = words s.mem st k) ∧
       (words s.mem st 4 ≤ 4 → ∀ k < 5, words s'.mem st k = words s.mem st k ∨ True) ∧
       (words s.mem st 4 ≤ 4 → hw5 (words s'.mem st) = hw5 (words s.mem st) % P) := by
   refine WP.block_append (WP.mono (reduceFull_ok hc) fun s₁ ⟨S₁, h₁⟩ => ?_)
   obtain c₁ := hc.keep (S₁.gpr _ (by decide)) S₁.wr
-  refine WP.mono (restore_ok c₁) fun s₂ ⟨b₂, si₂, di₂, bp₂, sp₂, A₂⟩ => ?_
-  obtain hw : ∀ k < 32, words s₂.mem st k = upd (words s₁.mem st) 5 0 k := fun k hk => A₂.words k hk
+  refine WP.mono (restore_ok c₁) fun s₂ ⟨b₂, si₂, di₂, sp₂, A₂⟩ => ?_
+  obtain hw : ∀ k < 32, words s₂.mem st k = words s₁.mem st k := fun k hk => A₂.words k hk
   obtain h1 : ∀ k < 32, k ∉ hS → words s₁.mem st k = words s.mem st k := fun k hk hS =>
     S₁.same k hk hS
-  refine ⟨?_, ?_, ?_, ?_, by rw [sp₂, S₁.gpr _ (by decide)], by rw [A₂.rd, S₁.rd], by rw [A₂.wr, S₁.wr],
-    S₁.frame.trans A₂.frame, by rw [hw 5 (by decide), upd_same], fun k hk hS h5 => ?_, fun _ _ _ => .inr trivial,
-    fun h4 => ?_⟩
+  refine ⟨?_, ?_, ?_, by rw [A₂.gpr .ebp (by decide), S₁.gpr _ (by decide)],
+    by rw [sp₂, S₁.gpr _ (by decide)], by rw [A₂.rd, S₁.rd], by rw [A₂.wr, S₁.wr],
+    S₁.frame.trans A₂.frame, fun k hk hS => ?_, fun _ _ _ => .inr trivial, fun h4 => ?_⟩
   · rw [b₂, h1 29 (by decide) (by decide)]
   · rw [si₂, h1 30 (by decide) (by decide)]
   · rw [di₂, h1 31 (by decide) (by decide)]
-  · rw [bp₂, h1 5 (by decide) (by decide)]
-  · rw [hw k hk, upd_ne _ _ h5, h1 k hk hS]
+  · rw [hw k hk, h1 k hk hS]
   · obtain ⟨hr, -⟩ := h₁ h4
-    simp only [hw5, hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide),
-      upd_ne _ _ (show (0 : Nat) ≠ 5 by decide), upd_ne _ _ (show (1 : Nat) ≠ 5 by decide),
-      upd_ne _ _ (show (2 : Nat) ≠ 5 by decide), upd_ne _ _ (show (3 : Nat) ≠ 5 by decide),
-      upd_ne _ _ (show (4 : Nat) ≠ 5 by decide)]
+    simp only [hw5, hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide)]
     exact hr
 
 theorem blocks_epilogue_ok {s₀ : State} (hp : BPre s₀) {F : Nat → Nat} (hF : SetupF s₀ F) {s : State}
     (hL : BInv s₀ F (nb s₀) s) :
     WP isa (.block (reduce ++ restore)) s
-      fun s' => abiPreserved s₀ s' ∧ Proof.Poly1305.blocksX86.post s₀ s' := by
+      fun s' => s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s' ∧ Proof.Poly1305.blocksX86.post s₀ s' := by
   have hfit := hp.st_fit
-  refine WP.mono (finish_ok hL.ctx) fun s₂ ⟨b₂, si₂, di₂, bp₂, sp₂, _, _, fr₂, z₂, hk₂, _, hr₂⟩ => ?_
+  refine WP.mono (finish_ok hL.ctx) fun s₂ ⟨b₂, si₂, di₂, _, sp₂, _, _, fr₂, hk₂, _, hr₂⟩ hbp => ?_
   obtain hframe : Frame [sR (stp s₀), stkR s₀] s₀.mem s₂.mem := hL.frame.trans (frame_stk fr₂)
-  refine ⟨abi_of hF.saved ?_ ?_ ?_ ?_ (by rw [sp₂, hL.esp]) ?_, fun key msg hrep => ?_⟩
+  refine ⟨abi_of hF.saved ?_ ?_ ?_ hbp (by rw [sp₂, hL.esp]) ?_, fun key msg hrep => ?_⟩
   · rw [b₂, hL.keep 29 (by decide) (by decide)]
   · rw [si₂, hL.keep 30 (by decide) (by decide)]
   · rw [di₂, hL.keep 31 (by decide) (by decide)]
-  · rw [bp₂, hL.keep 5 (by decide) (by decide)]
   · exact hframe.readW (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -2902,9 +2878,12 @@ theorem blocks_epilogue_ok {s₀ : State} (hp : BPre s₀) {F : Nat → Nat} (hF
     · rw [List.length_append, Poly1305.length_bytesAt]; have := hrep.1; omega_using [this]
     · rw [key_same hfit fun k h₁ h₂ => ?_]
       · exact hrep.2.1
-      · rw [hk₂ k (by omega_using [h₁, h₂]) (not_hS (.inl ⟨by omega_using [h₁, h₂], by omega_using [h₁, h₂]⟩)) (by omega_using [h₁, h₂]),
-          hL.keep k (by omega_using [h₁, h₂]) (not_hS (.inl ⟨by omega_using [h₁, h₂], by omega_using [h₁, h₂]⟩)), hF.low k (by omega_using [h₁, h₂]) (by omega_using [h₁, h₂])]
-    · rw [leNum_acc hfit (words_ok _ _), z₂, hcl, Poly1305.accumulate_append hrep.1, hac, hr₂ h4, hv,
+      · rw [hk₂ k (by omega_using [h₁, h₂]) (not_hS (.inl ⟨by omega_using [h₁, h₂], by omega_using [h₁, h₂]⟩)),
+          hL.keep k (by omega_using [h₁, h₂]) (not_hS (.inl ⟨by omega_using [h₁, h₂], by omega_using [h₁, h₂]⟩)), hF.low k (by omega_using [h₁, h₂])]
+    · obtain z₂ : words s₂.mem (stp s₀) 5 = 0 := by
+        rw [hk₂ 5 (by decide) (by decide), hL.keep 5 (by decide) (by decide), hF.low 5 (by decide)]
+        exact (acc_words hfit (words_ok _ _) hA).1
+      rw [leNum_acc hfit (words_ok _ _), z₂, hcl, Poly1305.accumulate_append hrep.1, hac, hr₂ h4, hv,
         Nat.mod_eq_of_lt (Poly1305.absorbAll_lt hA _)]
       simp only [Nat.reducePow, Nat.mul_zero, Nat.add_zero]
 

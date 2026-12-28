@@ -22,8 +22,7 @@ of weight `2^(32 (i + j))` with `i + j ≥ 4` and `j ≥ 1` is folded into weigh
 The state (`state`, 128 bytes, see `VG.Spec.Poly1305.Buffered`):
 
 * `[0, 24)`: the accumulator: `h` in `[0, 20)`, fully reduced (`h < p`)
-  between calls, and a word that is zero between calls and holds the saved
-  `ebp` during one;
+  between calls, and a zero word, which no function writes;
 * `[24, 56)`: the key: `r` (`[24, 40)`) and `s` (`[40, 56)`);
 * `[56, 72)`: the buffer: the message's last bytes that do not fill a block,
   padded in place in `finalize`;
@@ -67,7 +66,7 @@ def rOff (j : Nat) : Nat := 72 + 4 * j
 def sOff (j : Nat) : Nat := 84 + 4 * j
 def tOff (k : Nat) : Nat := 100 + 4 * k
 /-- Where the callee-saved registers are saved. -/
-def saved : List (Reg × Nat) := [(.ebx, 116), (.esi, 120), (.edi, 124), (.ebp, 20)]
+def saved : List (Reg × Nat) := [(.ebx, 116), (.esi, 120), (.edi, 124)]
 
 /-! ## `init(state, key)` -/
 
@@ -78,14 +77,14 @@ def init : Prog isa := .block (
 
 /-! ## Common parts -/
 
-/-- `state` into `edi`, saving `ebx, esi, edi, ebp` in it (via `eax`). -/
+/-- `state` into `edi`, saving `ebx, esi, edi` in it (via `eax`); no
+instruction writes `ebp`. -/
 def save : List Instr :=
   .mov .eax (.mem (at_ .esp 4)) :: saved.map (fun (r, d) => .store (at_ .eax d) r) ++ ([.mov .edi (.reg .eax)] : List Instr)
 
-/-- Restore them (via `eax`, from `edi`), and zero the word that held `ebp`. -/
+/-- Restore them (via `eax`, from `edi`). -/
 def restore : List Instr :=
-  .mov .eax (.reg .edi) :: saved.map (fun (r, d) => .mov r (.mem (at_ .eax d))) ++
-    ([.mov .ecx (.imm 0), .store (at_ .eax 20) .ecx] : List Instr)
+  .mov .eax (.reg .edi) :: saved.map (fun (r, d) => .mov r (.mem (at_ .eax d)))
 
 /-- `r0` clamped. -/
 def clamp0 : List Instr :=

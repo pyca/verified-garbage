@@ -9,7 +9,6 @@ vg_poly1305_blocks:
 	mov DWORD PTR [eax+116], ebx
 	mov DWORD PTR [eax+120], esi
 	mov DWORD PTR [eax+124], edi
-	mov DWORD PTR [eax+20], ebp
 	mov edi, eax
 	mov eax, DWORD PTR [edi+24]
 	and eax, 268435455
@@ -1027,8 +1026,5 @@ vg_poly1305_blocks:
 	mov ebx, DWORD PTR [eax+116]
 	mov esi, DWORD PTR [eax+120]
 	mov edi, DWORD PTR [eax+124]
-	mov ebp, DWORD PTR [eax+20]
-	mov ecx, 0
-	mov DWORD PTR [eax+20], ecx
 	ret
 	.p2align 6
