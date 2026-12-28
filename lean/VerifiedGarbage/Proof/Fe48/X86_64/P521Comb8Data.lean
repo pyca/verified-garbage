@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521HalfData
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521TreeComb
 
+-- separate module: its kernel checks of the halves' element lists build alongside `P521Comb8Front`, which `P521Comb8Mid` also imports
+
 /-!
 # The P-521 comb of eight lanes: the halves' elements where the code meets lookups
 

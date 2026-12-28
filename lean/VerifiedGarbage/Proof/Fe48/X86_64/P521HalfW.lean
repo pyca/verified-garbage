@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521W
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521HalfKCode
 
+-- separate module: the product's kernel check builds alongside `FldSym`, which `P521HalfData` also imports
+
 /-!
 # P-521's product that loads its factors first, for the comb's blocks
 

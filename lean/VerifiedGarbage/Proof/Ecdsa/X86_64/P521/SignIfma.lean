@@ -41,8 +41,8 @@ meta import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 /-!
 # ECDSA over P-521 on x86-64 with AVX512_IFMA: signing
 
-The signature's proof (`sign_okV`) takes any program that computes `[k]G` (`GMul`): here the comb of four lanes
-(`treeComb_ok`), between saving and restoring the callee-saved registers (`mulBaseWith_ok`). It uses 24 KiB of working
+The signature's proof (`sign_okV`) takes any program that computes `[k]G` (`GMul`): here the comb of eight lanes
+(`comb8_ok`), between saving and restoring the callee-saved registers (`mulBaseWith_ok`). It uses 24 KiB of working
 space, of which the rest of the signature uses the first 8: the proof runs from a state whose regions list both
 (`split`), and a run from there is one from the contract's (`Exec.of_split`).
 -/

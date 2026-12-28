@@ -12,6 +12,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 
+-- separate module: the eight-lane comb's proof is a chain of modules (`P521Comb8Seg`, `Front`, `Mid`, `Out`, `Run`), so that a change rebuilds only the modules after it
+
 /-!
 # The P-521 comb of eight lanes: the halves' code and the late leaves
 
@@ -240,7 +242,8 @@ theorem segM {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {l : List P521C6.St
     Kb.gpr .rbx (by decide)⟩
 
 theorem lateBlk_ok (s : State) (v : Nat) (i2 : (BitVec.ofNat 32 (2 * v)).signExtend 64 = BitVec.ofNat 64 (2 * v)) :
-    WP isa (.block (P521Tree.setR10 P521.Comb.KC ++ [.mov .r15 (.reg .rdi), .alu .add .r15 (.imm (BitVec.ofNat 32 (2 * v)))]))
+    WP isa (.block (P521Tree.setR10 P521.Comb.KC ++
+      ([.mov .r15 (.reg .rdi), .alu .add .r15 (.imm (BitVec.ofNat 32 (2 * v)))] : List Instr)))
       s fun t => (t.gpr .r10 = s.gpr .rdi + BitVec.ofNat 64 P521.Comb.KC ∧ t.gpr .r15 = s.gpr .rdi + BitVec.ofNat 64 (2 * v) ∧
         t.mem = s.mem) ∧ KeepRegs [.r10, .r15] s t := by
   refine wpk _ ?_ rfl

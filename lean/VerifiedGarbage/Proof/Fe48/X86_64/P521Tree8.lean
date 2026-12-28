@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521Tree8
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521Tree
 
+-- separate module: it builds alongside `P521Digits`, which `P521Comb8Res` also imports
+
 /-!
 # What the P-521 comb of eight lanes' statements compute
 

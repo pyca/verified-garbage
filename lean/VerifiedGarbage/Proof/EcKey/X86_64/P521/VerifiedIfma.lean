@@ -42,7 +42,7 @@ meta import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 /-!
 # P-521 public keys on x86-64 with AVX512_IFMA: `Verified`
 
-As `VerifiedAdx.lean`, with `[d]G` by the comb of four lanes in vectors, which uses all 24 KiB of the contract's working
+As `VerifiedAdx.lean`, with `[d]G` by the comb of eight lanes in vectors, which uses all 24 KiB of the contract's working
 space: the proof is written against `pkX86_64L`, and runs as signing's does (`Proof/Ecdsa/X86_64/P521/SignIfma.lean`).
 -/
 

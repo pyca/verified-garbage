@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521Digits
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521Tree8
 
+-- separate module: the result's algebra builds in parallel with the code's proofs (`P521Comb8Out`), which `P521Comb8Run` also imports
+
 /-!
 # The P-521 comb of eight lanes' result
 

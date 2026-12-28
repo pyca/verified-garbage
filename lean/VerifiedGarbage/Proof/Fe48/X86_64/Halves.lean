@@ -7,6 +7,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.Sse
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.AddrArith
 
+-- separate module: it builds alongside `P521Leaf8`, which `P521Comb8Seg` also imports, and holds nothing about P-521
+
 /-!
 # 512-bit code as two copies of 256-bit code
 
@@ -327,14 +329,6 @@ theorem qword_app1 (x y : BitVec 64) : qword (x ++ y) 1 = x := by
   simp only [qword, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, hi, decide_true, Bool.true_and]
   simp [show ¬ (64 * 1 + i < 64) by omega, hi]
 
-theorem split128 (x : BitVec 128) : x = qword x 1 ++ qword x 0 := by
-  apply BitVec.eq_of_getLsbD_eq; intro i hi
-  rw [BitVec.getLsbD_append]
-  split
-  · rename_i h; simp only [qword, BitVec.getLsbD_extractLsb', h, decide_true, Bool.true_and, Nat.mul_zero, Nat.zero_add]
-  · rename_i h; simp only [qword, BitVec.getLsbD_extractLsb', show i - 64 < 64 by omega, decide_true, Bool.true_and]
-    congr 1; omega
-
 theorem ext_app (X1 X0 : BitVec 128) :
     (X1 ++ X0).extractLsb' 0 64 = qword X0 0 ∧ (X1 ++ X0).extractLsb' 64 64 = qword X0 1 ∧
       (X1 ++ X0).extractLsb' 128 64 = qword X1 0 ∧ (X1 ++ X0).extractLsb' 192 64 = qword X1 1 := by
@@ -432,8 +426,6 @@ theorem hview_setReg (s : State) (r : Reg) (x : BitVec 64) :
     · subst e; simp
     · simp only [e, ↓reduceIte]
   · repeat (first | exact rfl | exact trivial | refine ⟨rfl, ?_⟩ | refine ⟨trivial, ?_⟩)
-
-theorem hview_setFlags (s : State) (a b c d : Option Bool) : hview base W h (s.setFlags a b c d) = (hview base W h s).setFlags a b c d := rfl
 
 theorem hview_setK (s : State) (k : KReg) (x : BitVec 64) : hview base W h (s.setK k x) = (hview base W h s).setK k (x &&& 15) := by
   simp only [hview, State.setK, State.mk.injEq]

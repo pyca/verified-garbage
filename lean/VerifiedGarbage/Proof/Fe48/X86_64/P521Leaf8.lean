@@ -13,6 +13,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 
+-- separate module: it builds alongside `Halves`, which `P521Comb8Seg` also imports
+
 /-!
 # The P-521 comb of eight lanes: its leaves
 
@@ -35,7 +37,7 @@ open VG.Proof.Fe48.X86_64.Wide (eR)
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.Comb VG.Proof.Fe48.X86_64.P521 VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64.P521.Comb (CR eW)
 open VG.Proof.Fe48.X86_64.P521.HComb (point_okL LeafE Far24 HTab.next24 qv_xr HEnt HTab)
-open VG.Proof.Fe48.X86_64.P521Tree (st2_ok word_wr_ne unch_wr xr_inj off_ofNat)
+open VG.Proof.Fe48.X86_64.P521Tree (st2_ok word_wr_ne xr_inj off_ofNat)
 open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
 open VG.Spec.P521 (p)
 

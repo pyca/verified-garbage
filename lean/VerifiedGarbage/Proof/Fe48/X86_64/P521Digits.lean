@@ -8,7 +8,7 @@ public import VerifiedGarbage.Spec.P521
 -- separate module: the kernel's checks of the comb's exceptional cases, built in parallel with the code
 
 /-!
-# The P-521 four-lane comb's points as signed digits
+# The P-521 comb's points as signed digits
 
 Every point of the comb's trees is a multiple of `P` that is a signed sum of the scalar's digits (`wsum B l`, as in
 `P384Digits.lean`). Lane `l` sums combs `l + 4 t` (`t < 11`) of each round in a tree, whose chords `pairOk`
@@ -189,103 +189,6 @@ theorem roundOk_pts (hr : W.roundOk C.n l r = true) : RoundOk o l := by
     rw [L3_pt h B hL _ (by omega), L3_pt h B hL _ (by omega)]; exact h.pairW h4 B
 
 end Round
-
-section Joins
-variable {P : Point C} (h : Half C P) (B : Nat) {E₀ : Nat → Nat → Fe C}
-  (hT0 : ∀ l < 4, ∀ t < 11, LP (TV.o0 E₀) l t = zmul (wsum B (W.leaf l 0 t)) P)
-  (hT1 : ∀ l < 4, ∀ t < 11, LP (TV.o1 E₀) l t = zmul (wsum B (W.leaf l 1 t)) P)
-include h hT0 hT1
-
-theorem PU_pt (k : Nat) : TVP.PU E₀ k = zmul (wsum B (W.PU k)) P := by
-  have hl : [0, 2].getD (k % 2) 0 < 4 := getD4_lt _ (by decide) _
-  unfold TVP.PU W.PU
-  by_cases hk2 : k < 2
-  · simp only [hk2, ↓reduceIte, TVP.T0]; exact RP_pt h B (hT0 _ hl)
-  · simp only [hk2, ↓reduceIte, TVP.T1]; exact RP_pt h B (hT1 _ hl)
-
-theorem PV_pt (k : Nat) : TVP.PV E₀ k = zmul (wsum B (W.PV k)) P := by
-  have hl : [1, 3].getD (k % 2) 0 < 4 := getD4_lt _ (by decide) _
-  unfold TVP.PV W.PV
-  by_cases hk2 : k < 2
-  · simp only [hk2, ↓reduceIte, TVP.T0]; exact RP_pt h B (hT0 _ hl)
-  · simp only [hk2, ↓reduceIte, TVP.T1]; exact RP_pt h B (hT1 _ hl)
-
-theorem PS_pt (k : Nat) : TVP.PS E₀ k = zmul (wsum B (W.PS k)) P :=
-  h.naddW B (PU_pt h B hT0 hT1 k) (PV_pt h B hT0 hT1 k)
-
-theorem PU2_pt {k : Nat} (hk : k < 2) : TVP.PU2 E₀ k = zmul (wsum B (W.PS (2 * k))) P := by
-  match k, hk with
-  | 0, _ => exact PS_pt h B hT0 hT1 _
-  | 1, _ => exact PS_pt h B hT0 hT1 _
-
-theorem PV2_pt {k : Nat} (hk : k < 2) : TVP.PV2 E₀ k = zmul (wsum B (W.PS (2 * k + 1))) P := by
-  match k, hk with
-  | 0, _ => exact PS_pt h B hT0 hT1 _
-  | 1, _ => exact PS_pt h B hT0 hT1 _
-
-/-- Lane `i`'s point after the second join: round `i`'s sum of every comb. -/
-theorem PW_pt {i : Nat} (hi : i < 2) : TVP.PW E₀ i = zmul (hLo B 6 i 44) P := by
-  rw [TVP.PW, h.naddW B (PU2_pt h B hT0 hT1 hi) (PV2_pt h B hT0 hT1 hi), nadd, wsum_neg, wsum_append, PS_sum B hi,
-    isum_neg_one, Int.neg_neg]
-  rfl
-
-
-end Joins
-
-/-- The comb's result, from leaves that are the digits of `B = k + c₀` times `P = G / 2`: `[k]G` in projective
-coordinates, for `0 < k < n`. -/
-theorem comb_result {P : Point C} (h : Half C P) (hordP : mul C.n P = .infinity)
-    (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 : Fe C) ≠ 0) (hn : Spec.P521.curve.n = C.n)
-    {k : Nat} (hk0 : 0 < k) (hk : k < C.n) {E₀ : Nat → Nat → Fe C}
-    (hT0 : ∀ l < 4, ∀ t < 11, LP (TV.o0 E₀) l t = zmul (wsum (k + P521.hc0) (W.leaf l 0 t)) P)
-    (hT1 : ∀ l < 4, ∀ t < 11, LP (TV.o1 E₀) l t = zmul (wsum (k + P521.hc0) (W.leaf l 1 t)) P) :
-    ∃ W : Fe C, W ≠ 0 ∧ (∀ i < 3, TV.fin E₀ i = [afx (mul k (G C)) * W, afy (mul k (G C)) * W, W].getD i 0) ∧
-      mul k (G C) = .affine (afx (mul k (G C))) (afy (mul k (G C))) := by
-  generalize hB : k + P521.hc0 = B at hT0 hT1
-  have hk' : k < Spec.P521.curve.n := by rw [hn]; exact hk
-  have ndv : ∀ {x : Int}, ¬ (Spec.P521.curve.n : Int) ∣ x → ¬ (C.n : Int) ∣ x := fun hx => by rw [← hn]; exact hx
-  have hRk : ∀ l < 4, ∀ r < 2, W.roundOk C.n l r = true := fun l hl r hr => by rw [← hn]; exact roundOk_all l r hl hr
-  have hJk : W.joinOk C.n = true := by rw [← hn]; exact joinOk_p521
-  simp only [W.joinOk, List.all_eq_true, List.mem_range, Bool.and_eq_true] at hJk
-  -- the two rounds' sums, and `2 A₁ + A₀`
-  have a0 := ndv (P521.hcomb6Up B 0 (j := 44) (by decide) (by decide)).1
-  have a1 := ndv (P521.hcomb6Up B 1 (j := 44) (by decide) (by decide)).1
-  have hdiff : ¬ (C.n : Int) ∣ (hLo B 6 1 44 + hLo B 6 1 44) - hLo B 6 0 44 := fun d => by
-    refine ndv (hB ▸ P521.hcomb6Diff hk') ?_
-    have := Int.dvd_neg.mpr d
-    rwa [show -((hLo B 6 1 44 + hLo B 6 1 44) - hLo B 6 0 44) = hLo B 6 0 44 - 2 * hLo B 6 1 44 by omega_using []]
-      at this
-  have hsum : hLo B 6 1 44 + hLo B 6 1 44 + hLo B 6 0 44 = 2 * (k : Int) - C.n := by
-    have e := P521.hHi_zero_k hk'
-    rw [P521.hB_eq hk', hB, ← hamb2_two] at e
-    rw [← hn, ← e, hLo_round, hLo_round]; omega_using []
-  have hs : ¬ (C.n : Int) ∣ hLo B 6 1 44 + hLo B 6 1 44 + hLo B 6 0 44 := by
-    rw [hsum]; exact not_dvd_of_odd (by omega_using [h.odd]) (by omega_using [hk0]) (by omega_using [hk])
-  have hJ : TVP.JP E₀ = mul k (G C) := by
-    rw [TVP.JP, PW_pt h B hT0 hT1 (by decide), PW_pt h B hT0 hT1 (by decide), h.law.add_zmul h.onP,
-      h.law.add_zmul h.onP, hsum]
-    have hf0 := hamb_final (N := 528) h.law h.onP h.dbl hordP hk (by rw [← hn]; exact Nat.le_of_lt P521.n_lt_528)
-      (by decide) h.odd
-    have hc : (2 ^ 528 - 1 - C.n) / 2 = P521.hc0 := by unfold P521.hc0; rw [hn]
-    rw [hc] at hf0
-    have e := P521.hHi_zero_k hk'
-    rw [hHi_zero, show 44 * 6 * 2 = 528 from rfl, Nat.mod_mod] at e
-    rw [e] at hf0
-    rw [← hn]; exact hf0
-  obtain ⟨W, hW, hf, hJa⟩ := comb_pts h.law ha h2 E₀
-    (fun l hl => ⟨roundOk_pts h B (hT0 l hl) (hRk l hl 0 (by decide)), roundOk_pts h B (hT1 l hl) (hRk l hl 1 (by decide))⟩)
-    (fun l hl => by rw [PU_pt h B hT0 hT1, PV_pt h B hT0 hT1]; exact h.pairW (hJk l hl).1 B)
-    (fun i hi => by
-      rw [PU2_pt h B hT0 hT1 hi, PV2_pt h B hT0 hT1 hi]
-      refine h.afx_ne (wchk_ok h.odd (hJk _ (by omega)).2 B) (wchk_ok h.odd (hJk _ (by omega)).2 B) ?_ ?_
-      · rw [PS_diff B hi]; exact ndv (ndvd_sgn B i fun c => by split <;> simp)
-      · rw [PS_sum B hi]; exact ndv (ndvd_sgn B i fun _ => by simp))
-    (by rw [PW_pt h B hT0 hT1 (by decide)]; exact h.afy_ne a1)
-    (by
-      rw [PW_pt h B hT0 hT1 (by decide), PW_pt h B hT0 hT1 (by decide), h.law.add_zmul h.onP]
-      refine h.afx_ne (fun d => a1 (hdvd_two h.odd (by rwa [Int.two_mul]))) a0 hdiff hs)
-  rw [hJ] at hf hJa
-  exact ⟨W, hW, hf, hJa⟩
 
 end Points
 

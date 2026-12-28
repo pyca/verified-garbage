@@ -19,7 +19,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Syms
 -- separate module: the look-ups and stores of the leaves, whose symbolic runs build in parallel with the trees' checks
 
 /-!
-# The P-521 comb of four lanes: its leaves, the table's entries with their limbs
+# The P-521 comb's leaves, the table's entries with their limbs
 
 The lookup of the signed comb (`HComb.point`) leaves an entry's `x` and `y` in lanes 0 and 1 of `ymm0`–`ymm10`, `y`
 negated where the digit's top tooth is clear. `point_okL` says what limbs: those of the coordinates (`lim`), `y`'s
@@ -258,83 +258,12 @@ theorem st2_ok (s : State) (r : XReg) (d1 d2 : Nat)
 theorem xr_inj {i j : Nat} (hi : i < 11) (hj : j < 11) (h : xr i = xr j) : i = j := by
   revert h; revert j; revert i; decide
 
-/-- Words of a leaf written so far: limb `i` of lane `l`, for `11 l + i < n`. -/
-def Part (base : Addr) (W : List (Nat × Nat)) (D : Nat) (F : Nat → Nat → BitVec 64 × BitVec 64) (m m' : Mem)
-    (n : Nat) : Prop :=
-  Unch base W m m' ∧ ∀ l i, i < 11 → 11 * l + i < n →
-    word m' base (D + 32 * i + 8 * l) = (F l i).1 ∧ word m' base (D + 352 + 32 * i + 8 * l) = (F l i).2
-
 theorem word_wr_ne (m : Mem) (base : Addr) {o d : Nat} (v : BitVec 64) (h : d + 8 ≤ o ∨ o + 8 ≤ d)
     (ho : o + 8 ≤ 2 ^ 64) (hd : d + 8 ≤ 2 ^ 64) : word (m.writeW (off base o) v) base d = word m base d :=
   (writeW_outside m base v ho).word (by omega) hd
 
-theorem unch_wr {base : Addr} {W : List (Nat × Nat)} {D o : Nat} {m m' : Mem} (hm : (D, 704) ∈ W)
-    (h : Unch base W m m') (v : BitVec 64) (ho1 : D ≤ o) (ho2 : o + 8 ≤ D + 704) (hb : D + 704 ≤ 2 ^ 64) :
-    Unch base W m (m'.writeW (off base o) v) := fun x hx => by
-  have h1 := hx _ hm
-  have h2 := writeW_outside m' base v (d := o) (by omega) x
-  revert h1 h2; generalize ofs base x = q; intro h1 h2
-  rw [h2 (by dsimp only at h1; omega)]
-  exact h x hx
-
-theorem part_step {base : Addr} {W : List (Nat × Nat)} {D : Nat} {F} {m m' : Mem} {l i : Nat} (hm : (D, 704) ∈ W)
-    (hl : l < 4) (hi : i < 11) (hb : D + 704 ≤ 2 ^ 64) (hp : Part base W D F m m' (11 * l + i)) :
-    Part base W D F m ((m'.writeW (off base (D + 32 * i + 8 * l)) (F l i).1).writeW
-      (off base (D + 352 + 32 * i + 8 * l)) (F l i).2) (11 * l + i + 1) := by
-  refine ⟨unch_wr hm (unch_wr hm hp.1 _ (by omega) (by omega) hb) _ (by omega) (by omega) hb, fun l' i' hi' hn => ?_⟩
-  by_cases e : 11 * l' + i' = 11 * l + i
-  · obtain rfl : l' = l := by omega
-    obtain rfl : i' = i := by omega
-    refine ⟨?_, word_writeW_self _ _ _ _⟩
-    rw [word_wr_ne _ _ _ (by omega) (by omega) (by omega), word_writeW_self]
-  · have h' : 11 * l' + i' < 11 * l + i := by omega
-    obtain ⟨h1, h2⟩ := hp.2 l' i' hi' h'
-    have hl' : l' < 4 := by omega
-    rw [word_wr_ne _ _ _ (by omega) (by omega) (by omega), word_wr_ne _ _ _ (by omega) (by omega) (by omega),
-      word_wr_ne _ _ _ (by omega) (by omega) (by omega), word_wr_ne _ _ _ (by omega) (by omega) (by omega)]
-    exact ⟨h1, h2⟩
-
 theorem off_ofNat (base : Addr) (a b : Nat) : off base a + BitVec.ofNat 64 b = off base (a + b) := by
   simp only [off, BitVec.add_assoc, BitVec.ofNat_add]
-
-theorem storeN_ok (s : State) {base : Addr} {W : List (Nat × Nat)} {D l : Nat} {F} {m0 : Mem} (hm : (D, 704) ∈ W) (hl : l < 4)
-    (hr : s.gpr .r15 = off base D) (hb : D + 704 ≤ 2 ^ 64)
-    (hw : ∀ o, D ≤ o → o + 8 ≤ D + 704 → InRegions s.wr (off base o) 8)
-    (hF : ∀ i < 11, qword (s.xmm (xr i)) 0 = (F l i).1 ∧ qword (s.xmm (xr i)) 1 = (F l i).2)
-    (hp : Part base W D F m0 s.mem (11 * l)) : ∀ n ≤ 11,
-    WP isa (.block ((List.range n).flatMap (storeI l))) s fun t => t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
-      (∀ j, n ≤ j → j < 11 → t.xmm (xr j) = s.xmm (xr j)) ∧ Part base W D F m0 t.mem (11 * l + n) ∧
-      Unch base W s.mem t.mem
-  | 0, _ => WP.block_nil_iff.2 ⟨rfl, rfl, rfl, fun _ _ _ => rfl, hp, Unch.refl _ _ _⟩
-  | n + 1, hn => by
-    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
-    refine WP.mono (storeN_ok s hm hl hr hb hw hF hp n (by omega)) fun t ⟨hg, hrd, hwr, hx, hq, hu⟩ => ?_
-    have e1 : t.gpr .r15 + BitVec.ofNat 64 (32 * n + 8 * l) = off base (D + 32 * n + 8 * l) := by
-      rw [hg, hr, off_ofNat, Nat.add_assoc]
-    have e2 : t.gpr .r15 + BitVec.ofNat 64 (352 + 32 * n + 8 * l) = off base (D + 352 + 32 * n + 8 * l) := by
-      rw [hg, hr, off_ofNat]; congr 1; omega
-    refine WP.mono (st2_ok t (xr n) _ _ (by rw [e1, hwr]; exact hw _ (by omega) (by omega))
-      (by rw [e2, hwr]; exact hw _ (by omega) (by omega))) fun u ⟨ug, urd, uwr, ux, um⟩ => ?_
-    refine ⟨ug.trans hg, urd.trans hrd, uwr.trans hwr, fun j hj hj' => ?_, ?_, ?_⟩
-    · rw [ux _ (fun h => by have := xr_inj hj' (by omega) h; omega), hx j (by omega) hj']
-    · rw [um, e1, e2, hx n (Nat.le_refl _) (by omega), (hF n (by omega)).1, (hF n (by omega)).2]
-      exact part_step hm hl (by omega) hb hq
-    · rw [um, e1, e2]
-      exact unch_wr hm (unch_wr hm hu _ (by omega) (by omega) hb) _ (by omega) (by omega) hb
-
-theorem storeL_ok (s : State) {base : Addr} {W : List (Nat × Nat)} {D l : Nat} {F} {m0 : Mem} (hm : (D, 704) ∈ W) (hl : l < 4)
-    (hr : s.gpr .r15 = off base D) (hb : D + 704 ≤ 2 ^ 64)
-    (hw : ∀ o, D ≤ o → o + 8 ≤ D + 704 → InRegions s.wr (off base o) 8)
-    (hF : ∀ i < 11, qword (s.xmm (xr i)) 0 = (F l i).1 ∧ qword (s.xmm (xr i)) 1 = (F l i).2)
-    (hp : Part base W D F m0 s.mem (11 * l)) :
-    WP isa (.block (storeL l)) s fun t => (∀ r, r ≠ .rbx → t.gpr r = s.gpr r) ∧
-      t.gpr .rbx = s.gpr .rbx + 1 ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ Part base W D F m0 t.mem (11 * (l + 1)) ∧
-      Unch base W s.mem t.mem := by
-  rw [storeL, WP.block_append_iff]
-  refine WP.mono (storeN_ok s hm hl hr hb hw hF hp 11 (Nat.le_refl _)) fun t ⟨hg, hrd, hwr, _, hq, hu⟩ => ?_
-  xrun
-  refine ⟨fun r hr => ?_, by rw [hg], hrd, hwr, by rw [show 11 * (l + 1) = 11 * l + 11 by omega]; exact hq, hu⟩
-  simp [hr, hg]
 
 end VG.Proof.Fe48.X86_64.P521Tree
 
@@ -353,8 +282,6 @@ open VG.Proof.Fe48.X86_64.P521.Comb (CR eW)
 open VG.Proof.Bignum.X86_64.Ifma (qv)
 open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
 open VG.Spec.P521 (p)
-open VG.Proof.Fe48.X86_64.P521Tree (Part storeL_ok)
-open VG.Impl.Fe48.X86_64.P521Tree (storeL leafCode)
 
 attribute [local irreducible] VG.Spec.P521.p
 
@@ -362,8 +289,6 @@ variable {base T : Addr}
 
 /-- The table lies past the 24 KiB working space. -/
 def Far24 (base T : Addr) (n : Nat) : Prop := ∀ i < n, 24576 ≤ VG.Proof.Mont.ofs base (T + BitVec.ofNat 64 i)
-
-theorem Far24.far {n : Nat} (h : Far24 base T n) : Far base T n := fun i hi => by have := h i hi; omega
 
 theorem Far24.word {n : Nat} (h : Far24 base T n) {m m' : Mem} {W : List (Nat × Nat)} (hU : Unch base W m m')
     (hW : ∀ w ∈ W, w.1 + w.2 ≤ 24576) {d : Nat} (hd : d + 8 ≤ n) :
@@ -400,241 +325,18 @@ theorem vreg_lo {i : Nat} (hi : i < 11) : vreg i = .lo (xr i) := by
 theorem qv_xr (t : State) {i k : Nat} (hi : i < 11) (hk : k < 2) : qv t (v i) k = qword (t.xmm (xr i)) k := by
   simp only [qv, v, vreg_lo hi, State.vy, State.ymm]; exact qword256_lo _ _ hk
 
-theorem Part.congr {W : List (Nat × Nat)} {D : Nat} {F G} {m m' : Mem} {n : Nat} (h : Part base W D F m m' n)
-    (e : ∀ l i, i < 11 → 11 * l + i < n → G l i = F l i) : Part base W D G m m' n :=
-  ⟨h.1, fun l i hi hn => by rw [e l i hi hn]; exact h.2 l i hi hn⟩
-
-theorem Part.point {D : Nat} {F} {m m' m'' : Mem} {n : Nat} (h : Part base (eW ++ [(D, 704)]) D F m m' n)
-    (hU : Unch base eW m' m'') (hn44 : n ≤ 44) (hD : 8192 ≤ D) (hD' : D + 704 ≤ 24576) :
-    Part base (eW ++ [(D, 704)]) D F m m'' n :=
-  ⟨(h.1.trans hU).mono fun w hw => by
-    rcases List.mem_append.1 hw with h | h
-    · exact h
-    · exact List.mem_append_left _ h, fun l i hi hn => by
-    have hd : ∀ d, D ≤ d → d + 8 ≤ D + 704 → ∀ w ∈ eW, d + 8 ≤ w.1 ∨ w.1 + w.2 ≤ d := fun d h1 h2 w hw => by
-      simp only [eW, List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> (dsimp only; omega)
-    obtain ⟨h1, h2⟩ := h.2 l i hi hn
-    have hl : l < 4 := by omega
-    rw [hU.word (hd _ (by omega) (by omega)) (by omega), hU.word (hd _ (by omega) (by omega)) (by omega)]
-    exact ⟨h1, h2⟩⟩
-
-theorem lane_ok {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {s : State} {m0 : Mem} {F} {D l j : Nat}
-    (hc : CR base s) (hI : HEnt base T xy B s) (hS : Scr s base 24576) (hl : l < 4) (hj : j < 88)
-    (hb : s.gpr .rbx = BitVec.ofNat 64 j) (hr : s.gpr .r15 = off base D) (hD : 8192 ≤ D) (hD' : D + 704 ≤ 24576)
-    (hp : Part base (eW ++ [(D, 704)]) D F m0 s.mem (11 * l)) :
-    WP isa (.seq HComb.point.inline (.block (storeL l))) s fun t => KeepRegs (.rbx :: eR) s t ∧
-      t.gpr .rbx = s.gpr .rbx + 1 ∧ Unch base (eW ++ [(D, 704)]) s.mem t.mem ∧ ∃ G, (∀ l' < l, G l' = F l') ∧
-      LeafE xy B j (G l) ∧ Part base (eW ++ [(D, 704)]) D G m0 t.mem (11 * (l + 1)) := by
-  have hm : (D, 704) ∈ eW ++ [(D, 704)] := List.mem_append_right _ (List.mem_singleton_self _)
-  refine WP.seq (WP.mono (point_okL hc hI hj hb) fun a ⟨ka, ua, _, X, Y, hXY, hX, hY, ex, ey⟩ => ?_)
-  let G : Nat → Nat → BitVec 64 × BitVec 64 := fun l' i => if l' = l then (BitVec.ofNat 64 (lim X i),
-    (BitVec.ofNat 64 (lim Y i) ^^^ sg (!hTop B 6 2 (j % 44) (j / 44))) - sg (!hTop B 6 2 (j % 44) (j / 44))) else F l' i
-  have hp' : Part base (eW ++ [(D, 704)]) D G m0 a.mem (11 * l) :=
-    Part.congr (Part.point hp ua (by omega) hD hD') fun l' i _ hn => by
-      have : l' ≠ l := by omega
-      simp only [G, this, ↓reduceIte]
-  have nr : ∀ r ∈ [Reg.r15], r ∉ eR := by decide
-  refine WP.mono (storeL_ok a (F := G) hm hl (by rw [ka.gpr _ (nr _ (List.mem_singleton_self _)), hr])
-    (by have := hS.nowrap; omega)
-    (fun o h1 h2 => by rw [ka.wr]; exact ⟨_, hS.wr, hS.contains (by omega) (by decide)⟩)
-    (fun i hi => by
-      rw [← qv_xr a hi (by decide), ← qv_xr a hi (by decide), (hXY i hi).1, (hXY i hi).2]
-      simp only [G, ↓reduceIte, and_self]) hp') fun t ⟨tg, tb, trd, twr, tp, tu⟩ => ?_
-  have hrbx : Reg.rbx ∉ eR := by decide
-  refine ⟨⟨fun r hr => ?_, trd.trans ka.rd, twr.trans ka.wr⟩, by rw [tb, ka.gpr _ hrbx], ?_,
-    G, fun l' hl' => funext fun i => by simp only [G, show l' ≠ l by omega, ↓reduceIte],
-    ⟨X, Y, hX, hY, ex, ey, fun i _ => by simp only [G, ↓reduceIte]⟩, tp⟩
-  · simp only [List.mem_cons, not_or] at hr
-    rw [tg r hr.1, ka.gpr r hr.2]
-  · exact (ua.trans tu).mono fun w hw => by
-      rcases List.mem_append.1 hw with h | h
-      · exact List.mem_append_left _ h
-      · exact h
-
-theorem leaf_eq : leafCode.inlineAll = .seq HComb.point.inline (.seq (.block (storeL 0)) (.seq HComb.point.inline
-    (.seq (.block (storeL 1)) (.seq HComb.point.inline (.seq (.block (storeL 2)) (.seq HComb.point.inline
-      (.block (storeL 3)))))))) := rfl
-
-/-- After `n` lanes of a leaf at `D` from digit `j`. -/
-structure LInv (xy : Nat → Nat → Fin p × Fin p) (B j D : Nat) (s : State) (n : Nat) (t : State) : Prop where
-  cr : CR base t
-  ent : HEnt base T xy B t
-  scr : Scr t base 24576
-  rbx : t.gpr .rbx = BitVec.ofNat 64 (j + n)
-  keep : KeepRegs (.rbx :: eR) s t
-  syms : t.syms = s.syms
-  unch : Unch base (eW ++ [(D, 704)]) s.mem t.mem
-  part : ∃ G, (∀ l < n, LeafE xy B (j + l) (G l)) ∧ Part base (eW ++ [(D, 704)]) D G s.mem t.mem (11 * n)
-
-theorem lane_step {xy : Nat → Nat → Fin p × Fin p} {B j D n : Nat} {s t : State} (hT : Far24 base T 202752)
-    (hn : n < 4) (hj : j + n < 88) (hr : s.gpr .r15 = off base D) (hD : 8192 ≤ D) (hD' : D + 704 ≤ 24576)
-    (h : LInv (base := base) (T := T) xy B j D s n t) :
-    WP isa (.seq HComb.point.inline (.block (storeL n))) t (LInv (base := base) (T := T) xy B j D s (n + 1)) := by
-  obtain ⟨G, hG, hp⟩ := h.part
-  have r15 : t.gpr .r15 = off base D := by rw [h.keep.gpr _ (by decide), hr]
-  refine WP.mono_syms (lane_ok h.cr h.ent h.scr hn hj h.rbx r15 hD hD' hp)
-    fun u ⟨ku, bu, uu, G', e', le', pu⟩ su => ?_
-  have hW : ∀ w ∈ eW ++ [(D, 704)], 2800 ≤ w.1 ∨ w.1 + w.2 ≤ 2560 := fun w hw => by
-    rcases List.mem_append.1 hw with hw | hw
-    · simp only [eW, List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> decide
-    · rw [List.mem_singleton.1 hw]; dsimp only; omega
-  have hW' : ∀ w ∈ eW ++ [(D, 704)], w.1 + w.2 ≤ 24576 := fun w hw => by
-    rcases List.mem_append.1 hw with hw | hw
-    · simp only [eW, List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> decide
-    · rw [List.mem_singleton.1 hw]; dsimp only; omega
-  have hW3 : ∀ w ∈ eW ++ [(D, 704)], 3024 + 8 * 10 ≤ w.1 ∨ w.1 + w.2 ≤ 3024 := fun w hw => by
-    rcases List.mem_append.1 hw with hw | hw
-    · simp only [eW, List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl <;> decide
-    · rw [List.mem_singleton.1 hw]; dsimp only; omega
-  have nr : Reg.rdi ∉ Reg.rbx :: eR ∧ Reg.r10 ∉ Reg.rbx :: eR := by decide
-  refine ⟨h.cr.next ku nr uu hW, ⟨HTab.next24 h.ent.tab hT ku uu hW' su, ?_⟩, h.scr.of_keepRegs ku nr.1, ?_,
-    h.keep.trans ku, su.trans h.syms, ?_, G', fun l hl => ?_, ?_⟩
-  · rw [uu.wordsVal hW3 (by omega)]; exact h.ent.dg
-  · rw [bu, h.rbx, ← Nat.add_assoc, BitVec.ofNat_add (j + n) 1]; rfl
-  · exact (h.unch.trans uu).mono fun w hw => by
-      rcases List.mem_append.1 hw with h | h
-      · exact h
-      · exact h
-  · rcases Nat.lt_succ_iff_lt_or_eq.1 hl with hl | rfl
-    · rw [e' l hl]; exact hG l hl
-    · exact le'
-  · exact pu
-
 theorem seq_step {a b c : Prog isa} {s : State} {P Q : State → Prop} (h : WP isa (.seq a b) s P)
     (k : ∀ t, P t → WP isa c t Q) : WP isa (.seq a (.seq b c)) s Q :=
   WP.seq_iff.2 (WP.mono (WP.seq_iff.1 h) fun _ ht => WP.seq_iff.2 (WP.mono ht k))
 
-theorem leaf_ok {xy : Nat → Nat → Fin p × Fin p} {B j D : Nat} {s : State} (hT : Far24 base T 202752)
-    (hc : CR base s) (hI : HEnt base T xy B s) (hS : Scr s base 24576) (hj : j + 4 ≤ 88)
-    (hb : s.gpr .rbx = BitVec.ofNat 64 j) (hr : s.gpr .r15 = off base D) (hD : 8192 ≤ D) (hD' : D + 704 ≤ 24576) :
-    WP isa leafCode.inlineAll s (LInv (base := base) (T := T) xy B j D s 4) := by
-  have h0 : LInv (base := base) (T := T) xy B j D s 0 s :=
-    ⟨hc, hI, hS, by rw [hb]; rfl, ⟨fun _ _ => rfl, rfl, rfl⟩, rfl, Unch.refl _ _ _,
-      fun _ _ => (0, 0), fun _ h => absurd h (Nat.not_lt_zero _), Unch.refl _ _ _, fun _ _ _ h => absurd h (by omega)⟩
-  rw [leaf_eq]
-  refine seq_step (lane_step hT (by decide) (by omega) hr hD hD' h0) fun a ha => ?_
-  refine seq_step (lane_step hT (by decide) (by omega) hr hD hD' ha) fun b hb => ?_
-  refine seq_step (lane_step hT (by decide) (by omega) hr hD hD' hb) fun c hc => ?_
-  exact lane_step hT (by decide) (by omega) hr hD hD' hc
-
 /-! ## The loop over leaves -/
 
 section Loop
-open VG.Impl.Fe48.X86_64.P521Tree (leaves)
 
 /-- The leaf at `D` holds the entries of digits `j` to `j + 3`. -/
 def LeafAt (xy : Nat → Nat → Fin p × Fin p) (B : Nat) (base : Addr) (m : Mem) (D j : Nat) : Prop :=
   ∃ G : Nat → Nat → BitVec 64 × BitVec 64, (∀ l < 4, LeafE xy B (j + l) (G l)) ∧ ∀ l < 4, ∀ i < 11,
     word m base (D + 32 * i + 8 * l) = (G l i).1 ∧ word m base (D + 352 + 32 * i + 8 * l) = (G l i).2
-
-theorem LeafAt.unch {xy : Nat → Nat → Fin p × Fin p} {B D j : Nat} {m m' : Mem} (h : LeafAt xy B base m D j)
-    {W : List (Nat × Nat)} (hU : Unch base W m m') (hW : ∀ w ∈ W, D + 704 ≤ w.1 ∨ w.1 + w.2 ≤ D)
-    (hD : D + 704 ≤ 2 ^ 64) : LeafAt xy B base m' D j := by
-  obtain ⟨G, hG, hw⟩ := h
-  refine ⟨G, hG, fun l hl i hi => ?_⟩
-  rw [hU.word (fun w h => by have := hW w h; omega) (by omega),
-    hU.word (fun w h => by have := hW w h; omega) (by omega)]
-  exact hw l hl i hi
-
-theorem LInv.leafAt {xy : Nat → Nat → Fin p × Fin p} {B j D : Nat} {s t : State}
-    (h : LInv (base := base) (T := T) xy B j D s 4 t) : LeafAt xy B base t.mem D j := by
-  obtain ⟨G, hG, hp⟩ := h.part
-  exact ⟨G, hG, fun l hl i hi => hp.2 l i hi (by omega)⟩
-
-theorem leaves_eq : leaves.inlineAll = .loop (.seq leafCode.inlineAll
-    (.block [.alu .add .r15 (.imm 704), .alu .sub .r13 (.imm 1)])) .ne := rfl
-
-theorem adv_ok (s : State) {D n : Nat} (hr : s.gpr .r15 = off base D) (hn : s.gpr .r13 = BitVec.ofNat 64 (n + 1))
-    (hn' : n + 1 < 2 ^ 64) :
-    WP isa (.block [.alu .add .r15 (.imm 704), .alu .sub .r13 (.imm 1)]) s fun t =>
-      (t.gpr .r15 = off base (D + 704) ∧ t.gpr .r13 = BitVec.ofNat 64 n ∧ t.zf = some (decide (n = 0)) ∧
-        t.mem = s.mem) ∧ KeepRegs [.r15, .r13] s t := by
-  refine wpk _ ?_ rfl
-  xrun
-  refine ⟨by rw [hr]; simp only [off, BitVec.add_assoc, BitVec.ofNat_add]; rfl, ?_, ?_⟩
-  · rw [hn, BitVec.ofNat_add]; exact BitVec.add_sub_cancel _ _
-  · have e : s.gpr .r13 - 1 = BitVec.ofNat 64 n := by
-      rw [hn, BitVec.ofNat_add]; exact BitVec.add_sub_cancel _ _
-    rw [e]
-    by_cases h0 : n = 0
-    · subst h0; rfl
-    · have : BitVec.ofNat 64 n ≠ 0 := fun h => h0 (by
-        have := congrArg BitVec.toNat h; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at this; exact this)
-      simp only [h0, decide_false]; exact decide_eq_false this
-
-/-- After `i` of a loop's leaves from `D` and digit `j`. -/
-structure LoopI (xy : Nat → Nat → Fin p × Fin p) (B j D : Nat) (s : State) (i : Nat) (t : State) : Prop where
-  cr : CR base t
-  ent : HEnt base T xy B t
-  scr : Scr t base 24576
-  rbx : t.gpr .rbx = BitVec.ofNat 64 (j + 4 * i)
-  r15 : t.gpr .r15 = off base (D + 704 * i)
-  r13 : t.gpr .r13 = BitVec.ofNat 64 (10 - i)
-  keep : KeepRegs (.rbx :: .r15 :: .r13 :: eR) s t
-  syms : t.syms = s.syms
-  unch : Unch base (eW ++ [(D, 704 * i)]) s.mem t.mem
-  leaves : ∀ q < i, LeafAt xy B base t.mem (D + 704 * q) (j + 4 * q)
-
-theorem eW_le : ∀ w ∈ eW, w.1 + w.2 ≤ 8192 := by decide
-
-theorem leaves_ok {xy : Nat → Nat → Fin p × Fin p} {B j D : Nat} {s : State} (hT : Far24 base T 202752)
-    (hj : j + 40 ≤ 88) (hD : 8192 ≤ D) (hD' : D + 7040 ≤ 24576)
-    (h0 : LoopI (base := base) (T := T) xy B j D s 0 s) :
-    WP isa leaves.inlineAll s (LoopI (base := base) (T := T) xy B j D s 10) := by
-  rw [leaves_eq]
-  refine WP.loop (M := isa) (fun (m : Nat) (u : State) => ∃ i, m = 10 - i ∧ i < 10 ∧ LoopI (base := base) (T := T) xy B j D s i u) ?_ 10 s
-    ⟨0, rfl, by decide, h0⟩
-  rintro m u ⟨i, rfl, hi, hu⟩
-  refine WP.seq_iff.2 (WP.mono (leaf_ok hT hu.cr hu.ent hu.scr (by omega) hu.rbx hu.r15 (by omega) (by omega))
-    fun a ha => ?_)
-  have sa := ha.syms
-  have hr15 : a.gpr .r15 = off base (D + 704 * i) := by rw [ha.keep.gpr _ (by decide), hu.r15]
-  have hr13 : a.gpr .r13 = BitVec.ofNat 64 (9 - i + 1) := by
-    rw [ha.keep.gpr _ (by decide), hu.r13, show 10 - i = 9 - i + 1 by omega]
-  refine WP.mono_syms (adv_ok a hr15 hr13 (by omega)) fun b ⟨⟨b15, b13, bz, bm⟩, kb⟩ sb => ?_
-  have ev : isa.eval .ne b = some (!decide (9 - i = 0)) := by
-    show b.zf.map (!·) = _
-    rw [bz]; rfl
-  have nb : ∀ r ∈ [Reg.rbx, Reg.rdi, Reg.r10], r ∉ [Reg.r15, Reg.r13] := by decide
-  have Ub : Unch base (eW ++ [(D + 704 * i, 704)]) u.mem b.mem := by rw [bm]; exact ha.unch
-  have I' : LoopI (base := base) (T := T) xy B j D s (i + 1) b := by
-    refine ⟨?_, ?_, ha.scr.of_keepRegs kb (by decide), ?_, ?_, ?_, ?_, sb.trans (sa.trans hu.syms), ?_, ?_⟩
-    · exact ha.cr.next kb (by decide) (W := []) (by rw [bm]; exact Unch.refl _ _ _) (by intro w hw; simp at hw)
-    · exact ⟨HTab.next24 ha.ent.tab hT kb (W := []) (by rw [bm]; exact Unch.refl _ _ _) (by intro w hw; simp at hw) sb,
-        by rw [bm]; exact ha.ent.dg⟩
-    · rw [kb.gpr _ (by decide), ha.rbx, show j + 4 * (i + 1) = j + 4 * i + 4 by omega]
-    · rw [b15, show D + 704 * (i + 1) = D + 704 * i + 704 by omega]
-    · rw [b13, show 10 - (i + 1) = 9 - i by omega]
-    · refine ⟨fun r hr => ?_, kb.rd.trans (ha.keep.rd.trans hu.keep.rd), kb.wr.trans (ha.keep.wr.trans hu.keep.wr)⟩
-      simp only [List.mem_cons, not_or] at hr
-      rw [kb.gpr r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨hr.2.1, hr.2.2.1⟩),
-        ha.keep.gpr r (by simp only [List.mem_cons, not_or]; exact ⟨hr.1, hr.2.2.2⟩),
-        hu.keep.gpr r (by simp only [List.mem_cons, not_or]; exact hr)]
-    · refine (hu.unch.trans Ub).cover fun w hw => ?_
-      rcases List.mem_append.1 hw with hw | hw
-      · rcases List.mem_append.1 hw with hw | hw
-        · exact ⟨w, List.mem_append_left _ hw, Nat.le_refl _, Nat.le_refl _⟩
-        · rw [List.mem_singleton.1 hw]
-          exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), Nat.le_refl _, by dsimp only; omega⟩
-      · rcases List.mem_append.1 hw with hw | hw
-        · exact ⟨w, List.mem_append_left _ hw, Nat.le_refl _, Nat.le_refl _⟩
-        · rw [List.mem_singleton.1 hw]
-          exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), by dsimp only; omega, by dsimp only; omega⟩
-    · intro q hq
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hq with hq | rfl
-      · refine (hu.leaves q hq).unch Ub (fun w hw => ?_) (by omega)
-        rcases List.mem_append.1 hw with hw | hw
-        · have := eW_le w hw; omega
-        · rw [List.mem_singleton.1 hw]; dsimp only; omega
-      · rw [bm]; exact ha.leafAt
-  by_cases e : 9 - i = 0
-  · left
-    have : i + 1 = 10 := by omega
-    rw [ev, e]
-    exact ⟨rfl, this ▸ I'⟩
-  · right
-    rw [ev]
-    exact ⟨by simp [e], 10 - (i + 1), by omega, i + 1, rfl, by omega, I'⟩
 
 end Loop
 

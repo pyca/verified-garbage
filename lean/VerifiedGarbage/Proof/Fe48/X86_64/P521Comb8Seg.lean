@@ -16,6 +16,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.Win
 
+-- separate module: the eight-lane comb's proof is a chain of modules (`P521Comb8Seg`, `Front`, `Mid`, `Out`, `Run`), so that a change rebuilds only the modules after it
+
 /-!
 # The P-521 comb of eight lanes: a part of the halves' code
 

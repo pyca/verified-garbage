@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521Comb8Out
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521Comb8Res
 
+-- separate module: the eight-lane comb's proof is a chain of modules (`P521Comb8Seg`, `Front`, `Mid`, `Out`, `Run`), so that a change rebuilds only the modules after it
+
 /-!
 # The P-521 comb of eight lanes: the whole comb
 

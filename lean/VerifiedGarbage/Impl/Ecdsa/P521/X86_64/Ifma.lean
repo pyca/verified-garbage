@@ -23,7 +23,7 @@ def mulBaseWith (comb : Prog isa) : Prog isa :=
   .seq comb <|
   .block (p521xs.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
 
-/-- `vg_p521_mul_base_ifma`: the comb of four lanes, for secret scalars, in 24 KiB of working space. -/
+/-- `vg_p521_mul_base_ifma`: the comb of eight lanes, for secret scalars, in 24 KiB of working space. -/
 def mulBaseP521Ifma : Prog isa := mulBaseWith (Impl.Fe48.X86_64.P521Comb8.combCode p521xs.MP')
 
 /-- A call of `vg_p521_mul_base_ifma`. -/
