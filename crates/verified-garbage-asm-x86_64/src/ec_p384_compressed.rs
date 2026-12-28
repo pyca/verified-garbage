@@ -45,7 +45,7 @@ call {vg_p384_check_point}
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p384_decompress_public_key(out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -145,18 +145,21 @@ call {vg_p384_sqr_n}
 call {vg_p384_mul_mod_p}
 .base64 "vgAHAAC6sAUAALkAAQAA"
 call {vg_p384_mul_mod_p}
-.base64 "TIuH0AAAAEyLj9gAAABMi5fgAAAATIuf6AAAAEyLp/AAAABMi6/4AAAATCuHAAcAAEwbjwgHAABMG5cQBwAATBufGAcAAEwbpyAHAABMG68oBwAASBnAicFIicJIweIgSYnGSdHmSQHISRHRTRHySRHDSRHESRHFTImHMAcAAEyJjzgHAABMiZdABwAATImfSAcAAEyJp1AHAABMia9YBwAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFIi4cABwAASIuXMAcAAEgxwkghykgx0EiJhwAHAABIi4cIBwAASIuXOAcAAEgxwkghykgx0EiJhwgHAABIi4cQBwAASIuXQAcAAEgxwkghykgx0EiJhxAHAABIi4cYBwAASIuXSAcAAEgxwkghykgx0EiJhxgHAABIi4cgBwAASIuXUAcAAEgxwkghykgx0EiJhyAHAABIi4coBwAASIuXWAcAAEgxwkghykgx0EiJhygHAAC+0AYAALoABwAAuZAHAAA="
+.base64 "TIuH0AAAAEyLj9gAAABMi5fgAAAATIuf6AAAAEyLp/AAAABMi6/4AAAATCuHAAcAAEwbjwgHAABMG5cQBwAATBufGAcAAEwbpyAHAABMG68oBwAASBnAicFIicJIweIgSYnGSdHmSQHISRHRTRHySRHDSRHESRHFTImHMAcAAEyJjzgHAABMiZdABwAATImfSAcAAEyJp1AHAABMia9YBwAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFBuQAHAABBuAAHAABBuzAHAAA="
+call {vg_p384_select}
+.base64 "vtAGAAC6AAcAALmQBwAA"
 call {vg_p384_mul_mod_p}
 .base64 "vvAHAAC60AYAALnQBgAA"
 call {vg_p384_mul_mod_p}
 .base64 "vmAHAAC68AcAALkgCAAA"
 call {vg_p384_sub}
-.base64 "SIuXYAcAAEgLl2gHAABIC5dwBwAASAuXeAcAAEgLl4AHAABIC5eIBwAASIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFIicpIg/L/SIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuHcAYAAEghyEgPyEiJRilIi4d4BgAASCHISA/ISIlGIUiLh4AGAABIIchID8hIiUYZSIuHiAYAAEghyEgPyEiJRhFIi4eQBgAASCHISA/ISIlGCUiLh5gGAABIIchID8hIiUYBSIuHAAcAAEghyEgPyEiJRllIi4cIBwAASCHISA/ISIlGUUiLhxAHAABIIchID8hIiUZJSIuHGAcAAEghyEgPyEiJRkFIi4cgBwAASCHISA/ISIlGOUiLhygHAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "SIuXYAcAAEgLl2gHAABIC5dwBwAASAuXeAcAAEgLl4AHAABIC5eIBwAASIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFIicpIg/L/SIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuHcAYAAEghyEgPyEiJRilIi4d4BgAASCHISA/ISIlGIUiLh4AGAABIIchID8hIiUYZSIuHiAYAAEghyEgPyEiJRhFIi4eQBgAASCHISA/ISIlGCUiLh5gGAABIIchID8hIiUYBSIuHAAcAAEghyEgPyEiJRllIi4cIBwAASCHISA/ISIlGUUiLhxAHAABIIchID8hIiUZJSIuHGAcAAEghyEgPyEiJRkFIi4cgBwAASCHISA/ISIlGOUiLhygHAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_add = sym super::ec_p384::vg_p384_add::vg_p384_add,
         vg_p384_sqr_n = sym super::ec_p384_compressed::vg_p384_sqr_n::vg_p384_sqr_n,
+        vg_p384_select = sym super::ec_p384::vg_p384_select::vg_p384_select,
         vg_p384_sub = sym super::ec_p384::vg_p384_sub::vg_p384_sub,
     )
 }
@@ -210,7 +213,7 @@ pub const VG_EC_P384_DECOMPRESS_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::F
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p384_decompress_public_key_adx(out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 1024]) -> u32 {
@@ -311,18 +314,21 @@ call {vg_p384_sqr_n_adx}
 call {vg_p384_mul_mod_p_adx}
 .base64 "vgAHAAC6sAUAALkAAQAA"
 call {vg_p384_mul_mod_p_adx}
-.base64 "TIuH0AAAAEyLj9gAAABMi5fgAAAATIuf6AAAAEyLp/AAAABMi6/4AAAATCuHAAcAAEwbjwgHAABMG5cQBwAATBufGAcAAEwbpyAHAABMG68oBwAASBnAicFIicJIweIgSYnGSdHmSQHISRHRTRHySRHDSRHESRHFTImHMAcAAEyJjzgHAABMiZdABwAATImfSAcAAEyJp1AHAABMia9YBwAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFIi4cABwAASIuXMAcAAEgxwkghykgx0EiJhwAHAABIi4cIBwAASIuXOAcAAEgxwkghykgx0EiJhwgHAABIi4cQBwAASIuXQAcAAEgxwkghykgx0EiJhxAHAABIi4cYBwAASIuXSAcAAEgxwkghykgx0EiJhxgHAABIi4cgBwAASIuXUAcAAEgxwkghykgx0EiJhyAHAABIi4coBwAASIuXWAcAAEgxwkghykgx0EiJhygHAAC+0AYAALoABwAAuZAHAAA="
+.base64 "TIuH0AAAAEyLj9gAAABMi5fgAAAATIuf6AAAAEyLp/AAAABMi6/4AAAATCuHAAcAAEwbjwgHAABMG5cQBwAATBufGAcAAEwbpyAHAABMG68oBwAASBnAicFIicJIweIgSYnGSdHmSQHISRHRTRHySRHDSRHESRHFTImHMAcAAEyJjzgHAABMiZdABwAATImfSAcAAEyJp1AHAABMia9YBwAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFBuQAHAABBuAAHAABBuzAHAAA="
+call {vg_p384_select}
+.base64 "vtAGAAC6AAcAALmQBwAA"
 call {vg_p384_mul_mod_p_adx}
 .base64 "vvAHAAC60AYAALnQBgAA"
 call {vg_p384_mul_mod_p_adx}
 .base64 "vmAHAAC68AcAALkgCAAA"
 call {vg_p384_sub}
-.base64 "SIuXYAcAAEgLl2gHAABIC5dwBwAASAuXeAcAAEgLl4AHAABIC5eIBwAASIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFIicpIg/L/SIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuHcAYAAEghyEgPyEiJRilIi4d4BgAASCHISA/ISIlGIUiLh4AGAABIIchID8hIiUYZSIuHiAYAAEghyEgPyEiJRhFIi4eQBgAASCHISA/ISIlGCUiLh5gGAABIIchID8hIiUYBSIuHAAcAAEghyEgPyEiJRllIi4cIBwAASCHISA/ISIlGUUiLhxAHAABIIchID8hIiUZJSIuHGAcAAEghyEgPyEiJRkFIi4cgBwAASCHISA/ISIlGOUiLhygHAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "SIuXYAcAAEgLl2gHAABIC5dwBwAASAuXeAcAAEgLl4AHAABIC5eIBwAASIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFIicpIg/L/SIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuHcAYAAEghyEgPyEiJRilIi4d4BgAASCHISA/ISIlGIUiLh4AGAABIIchID8hIiUYZSIuHiAYAAEghyEgPyEiJRhFIi4eQBgAASCHISA/ISIlGCUiLh5gGAABIIchID8hIiUYBSIuHAAcAAEghyEgPyEiJRllIi4cIBwAASCHISA/ISIlGUUiLhxAHAABIIchID8hIiUZJSIuHGAcAAEghyEgPyEiJRkFIi4cgBwAASCHISA/ISIlGOUiLhygHAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
         vg_p384_add = sym super::ec_p384::vg_p384_add::vg_p384_add,
         vg_p384_sqr_n_adx = sym super::ec_p384_compressed::vg_p384_sqr_n_adx::vg_p384_sqr_n_adx,
+        vg_p384_select = sym super::ec_p384::vg_p384_select::vg_p384_select,
         vg_p384_sub = sym super::ec_p384::vg_p384_sub::vg_p384_sub,
     )
 }

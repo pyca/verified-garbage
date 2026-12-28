@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.P384.X86_64.Shared
+meta import VerifiedGarbage.Proof.P384.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -430,9 +433,9 @@ theorem p384s_mulBase (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curv
     cases hd
     exact mulBodyOk_p384s (p384s_ok hI).toBaseCfgOk hL (p384s_hfacts hL hO) p384s_nc⟩
 
-/-- `InlineOkN`, calls nested two deep (`vg_p384_mul_base` calls the
+/-- `InlineOkN`, calls nested three deep (`vg_p384_mul_base` calls the
 products), checked once for every theorem that needs it. -/
-theorem sign_inlineOk : signP384.InlineOkN 2 = true := by lit_decide
+theorem sign_inlineOk : signP384.InlineOkN 3 = true := by lit_decide
 
 /-- The signature inlined at every depth is the code the proofs run. -/
 theorem sign_inlineAll : (signP384.joinCallsTo "vg_divsteps14").inlineAll = signI p384s := by kernel_rfl
@@ -520,34 +523,84 @@ theorem sign_ct_inline : ConstantTime isa signX86_64S.pre signX86_64S.pub signP3
   subst hn
   exact hp.2.2.2.2.2.2
 
-/-- Constant time of the sign, with its calls (`ct_of_inlineAll`), where the 16 bytes below `rsp` are apart
+/-- Constant time of the sign, with its calls (`ct_of_inlineAll`), where the 24 bytes below `rsp` are apart
 from its buffers. -/
 theorem sign_ct (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hI : InvSounds) :
-    ConstantTime isa (signX86_64S.clearN 2).pre signX86_64S.pub signP384 :=
+    ConstantTime isa (signX86_64S.clearN 3).pre signX86_64S.pub signP384 :=
   ct_of_inlineAll sign_inlineOk (by decide) (fun s hs => (sign_x86 hL hO hI s hs).imp fun _ ⟨s', h, _⟩ => ⟨s', h⟩)
     (fun _ _ h => h.1) sign_ct_inline
 
 /-- The output is apart from the calls' return addresses. -/
 theorem post_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : signX86_64.post s b) :
-    signX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) (hp : signX86_64.post s b) :
+    signX86_64.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 96) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
 /-- The output is apart from the calls' return addresses. -/
 theorem post_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64S.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : signX86_64S.post s b) :
-    signX86_64S.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) (hp : signX86_64S.post s b) :
+    signX86_64S.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 96) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64S, signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
+theorem signS_inlineOk : signP384S.InlineOkN 3 = true := by lit_decide
+
+theorem sign_dead : Proof.P384.X86_64.Shared.Dead signP384 := by lit_decide
+
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
-buffers off the 16 bytes below `rsp`. -/
+buffers off the 24 bytes below `rsp`. -/
 theorem sign_call_x86 (hL : Law Spec.P384.curve)
     (hO : PrimeOrder Spec.P384.curve) (hI : InvSounds) (s : State) (hs : signX86_64S.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 2) s) :
-    ∃ t s', Exec isa signP384 s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
-  ok_of_inlineAll (k := signX86_64S) sign_inlineOk (by decide) (sign_x86 hL hO hI)
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) :
+    ∃ t s', Exec isa signP384S s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
+  ok_of_inlineAll (k := signX86_64S) signS_inlineOk (by decide)
+    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86 hL hO hI s hs; ⟨t, s', Proof.P384.X86_64.Shared.same sign_dead _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩
+
+/-- Constant time, as `signP384` is. -/
+theorem signS_ct (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
+    (hI : InvSounds) : ConstantTime isa (signX86_64S.clearN 3).pre signX86_64S.pub signP384S :=
+  ConstantTime.outlined sign_inlineOk signS_inlineOk (Proof.P384.X86_64.Shared.same sign_dead) (by decide)
+    (fun s hs => let ⟨t, s', he, _⟩ := sign_x86 hL hO hI s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
+    fun _ _ _ _ _ _ h₁ h₂ => sign_ct hL hO hI _ _ _ _ _ _ h₁ h₂
+
+/-! ## Stack for calls nested deep -/
+
+theorem abi_wf0_n {n : Nat} (ws : List Nat) (s : State) (h : abi.wf ws n s) : abi.wf ws 0 s := by
+  simp only [abi] at h ⊢
+  split at h
+  · rename_i hl; simp only [hl, ite_true]
+  · rename_i hl; simp only [hl, ite_false]; exact ⟨trivial, h.2⟩
+
+/-- A contract with `n` bytes of stack asks more than the same with none. -/
+theorem pre_stack0_n {n : Nat} {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+    {sig : Sig} {pre : Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → Prop)}
+    {post : sig.Post (abi.withConsts (c :: cs)).ptrBits} {wa : Bool}
+    {leak : Option (Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → List Nat))} {s : State}
+    (h : (sig.contract (abi.withConsts (c :: cs)) pre post wa n leak).pre s) :
+    (sig.contract (abi.withConsts (c :: cs)) pre post wa 0 leak).pre s := by
+  simp only [Sig.contract] at h ⊢
+  split at h
+  · exact h.elim
+  · obtain ⟨⟨hw, hdrop, hheld, hct, hal⟩, hrd, hwr, hpw, hres, hb, hp⟩ := h
+    have hsub : ∀ r ∈ (abi.withConsts (c :: cs)).reserved 0 s, r ∈ (abi.withConsts (c :: cs)).reserved n s := by
+      intro r hr; simp only [abi, Abi.withConsts, stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+      exact .inl hr
+    refine ⟨⟨?_, hdrop, hheld, fun t ht => ⟨(hct t ht).1, (hct t ht).2.1, fun r hr => (hct t ht).2.2 r (hsub r hr)⟩, hal⟩,
+      hrd, hwr, hpw, fun r hr => hres r (hsub r hr), hb, hp⟩
+    exact abi_wf0_n _ s hw
+
+/-- A contract that implies the one with no stack implies the one with `n`
+bytes of stack, if that one can be met. -/
+theorem implies_stack {n : Nat} {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+    {sig : Sig} {pre : Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → Prop)}
+    {post : sig.Post (abi.withConsts (c :: cs)).ptrBits} {wa : Bool}
+    {leak : Option (Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → List Nat))} {k₀ : Contract isa}
+    (h : k₀.Implies (sig.contract (abi.withConsts (c :: cs)) pre post wa 0 leak))
+    (hsat : ∃ s, (sig.contract (abi.withConsts (c :: cs)) pre post wa n leak).pre s) :
+    k₀.Implies (sig.contract (abi.withConsts (c :: cs)) pre post wa n leak) :=
+  ⟨fun s hs => h.pre s (pre_stack0_n hs), fun s s' hs hp => h.post s s' (pre_stack0_n hs) hp,
+    fun s₁ s₂ h₁ h₂ hp => h.pub s₁ s₂ (pre_stack0_n h₁) (pre_stack0_n h₂) hp, hsat⟩
 
 end VG.Proof.Ecdsa.X86_64.P384

@@ -27,7 +27,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_p384_public_key_ifma(out: *mut [u8; 9
         r#".base64 "VUiJ5UiD7Aj2BCQASYnQSInxSIny"
 call {vg_p384_setup}
 call {vg_p384_mul_base_ifma}
-.base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAABIuAAACAAAAPD/SImH4AUAAEi4//8HAAAAEABIiYfoBQAASLgAAAAAAADw/0iJh/AFAABIuP//BwAAABAASImH+AUAALgAAAgASImHAAYAADHASImHCAYAAA=="
+.base64 "QblwAwAAQbhAAAAA"
+call {vg_p384_copy}
+.base64 "QbmgAwAAQbhAAwAA"
+call {vg_p384_copy}
+.base64 "SLgBAAAAAQAAAEiJh9APAABIuAAACAAAAPD/SImH4AUAAEi4//8HAAAAEABIiYfoBQAASLgAAAAAAADw/0iJh/AFAABIuP//BwAAABAASImH+AUAALgAAAgASImHAAYAADHASImHCAYAAA=="
 call {vg_inv6_ifma}
 .base64 "vqAGAAC64AIAALmwBQAA"
 call {vg_p384_mul_mod_p_adx}
@@ -42,6 +46,7 @@ call {vg_ec_p384_public_key_finish}
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_ifma = sym super::ec_p384::vg_p384_mul_base_ifma::vg_p384_mul_base_ifma,
+        vg_p384_copy = sym super::ec_p384::vg_p384_copy::vg_p384_copy,
         vg_inv6_ifma = sym super::ec_p384::vg_inv6_ifma::vg_inv6_ifma,
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
         vg_ec_p384_public_key_finish = sym super::ec_p384::vg_ec_p384_public_key_finish::vg_ec_p384_public_key_finish,
@@ -72,13 +77,18 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_p384_public_key_avx2(out: *mut [u8; 9
         r#".base64 "VUiJ5UiD7Aj2BCQASYnQSInxSIny"
 call {vg_p384_setup}
 call {vg_p384_mul_base_avx2_noadx}
-.base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+.base64 "QblwAwAAQbhAAAAA"
+call {vg_p384_copy}
+.base64 "QbmgAwAAQbhAAwAA"
+call {vg_p384_copy}
+.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
 call {vg_inv6}
 call {vg_ec_p384_public_key_middle}
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_avx2_noadx = sym super::ec_p384::vg_p384_mul_base_avx2_noadx::vg_p384_mul_base_avx2_noadx,
+        vg_p384_copy = sym super::ec_p384::vg_p384_copy::vg_p384_copy,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_ec_p384_public_key_middle = sym super::ec_p384::vg_ec_p384_public_key_middle::vg_ec_p384_public_key_middle,
     )
@@ -97,20 +107,25 @@ call {vg_ec_p384_public_key_middle}
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 40 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p384_public_key(out: *mut [u8; 97], d: *const [u8; 48], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASYnQSInxSIny"
 call {vg_p384_setup}
 call {vg_p384_mul_base}
-.base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+.base64 "QblwAwAAQbhAAAAA"
+call {vg_p384_copy}
+.base64 "QbmgAwAAQbhAAwAA"
+call {vg_p384_copy}
+.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
 call {vg_inv6}
 call {vg_ec_p384_public_key_middle}
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsEPYEJADzD38EJEiDxBBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base = sym super::ec_p384::vg_p384_mul_base::vg_p384_mul_base,
+        vg_p384_copy = sym super::ec_p384::vg_p384_copy::vg_p384_copy,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_ec_p384_public_key_middle = sym super::ec_p384::vg_ec_p384_public_key_middle::vg_ec_p384_public_key_middle,
     )
@@ -159,6 +174,10 @@ pub(crate) mod vg_p384_comb_one;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_comb_sel.rs"]
 pub(crate) mod vg_p384_comb_sel;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_copy.rs"]
+pub(crate) mod vg_p384_copy;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_hcomb4_dbl2_avx2.rs"]
@@ -227,6 +246,10 @@ pub(crate) mod vg_p384_sel_x8_ifma;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_sel_y8_ifma.rs"]
 pub(crate) mod vg_p384_sel_y8_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_select.rs"]
+pub(crate) mod vg_p384_select;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_setup.rs"]

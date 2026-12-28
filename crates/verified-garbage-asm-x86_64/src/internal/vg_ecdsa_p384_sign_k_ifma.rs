@@ -13,7 +13,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_k_ifma() {
     core::arch::naked_asm!(
         r#"call {vg_p384_setup}
 call {vg_p384_mul_base_ifma}
-.base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAABIuAAACAAAAPD/SImH4AUAAEi4//8HAAAAEABIiYfoBQAASLgAAAAAAADw/0iJh/AFAABIuP//BwAAABAASImH+AUAALgAAAgASImHAAYAADHASImHCAYAAA=="
+.base64 "QblwAwAAQbhAAAAA"
+call {vg_p384_copy}
+.base64 "QbmgAwAAQbhAAwAA"
+call {vg_p384_copy}
+.base64 "SLgBAAAAAQAAAEiJh9APAABIuAAACAAAAPD/SImH4AUAAEi4//8HAAAAEABIiYfoBQAASLgAAAAAAADw/0iJh/AFAABIuP//BwAAABAASImH+AUAALgAAAgASImHAAYAADHASImHCAYAAA=="
 call {vg_inv6_ifma}
 .base64 "vqAGAAC64AIAALmwBQAA"
 call {vg_p384_mul_mod_p_adx}
@@ -22,7 +26,11 @@ call {vg_p384_mul_mod_p_adx}
 .base64 "TIuH0AYAAEyLj9gGAABMi5fgBgAATIuf6AYAAEyLp/AGAABMi6/4BgAARTH2TAOH0AAAAEwTj9gAAABME5fgAAAATBOf6AAAAEwTp/AAAABME6/4AAAASYPWAEyJh9APAABMiY/YDwAATImX4A8AAEyJn+gPAABMiafwDwAATImv+A8AAEwrR3BMG094TBuXgAAAAEwbn4gAAABMG6eQAAAATBuvmAAAAEmD3gBMD0KH0A8AAEwPQo/YDwAATA9Cl+APAABMD0Kf6A8AAEwPQqfwDwAATA9Cr/gPAABMiYcABwAATImPCAcAAEyJlxAHAABMiZ8YBwAATImnIAcAAEyJrygHAAC+MAcAALoQBgAAuSACAAA="
 call {vg_p384_mul_mod_n_adx}
 call {vg_ecdsa_p384_sign_checks}
-.base64 "SItHcEiJh3ADAABIi0d4SImHeAMAAEiLh4AAAABIiYeAAwAASIuHiAAAAEiJh4gDAABIi4eQAAAASImHkAMAAEiLh5gAAABIiYeYAwAASIuHMAcAAEiJh6ADAABIi4c4BwAASImHqAMAAEiLh0AHAABIiYewAwAASIuHSAcAAEiJh7gDAABIi4dQBwAASImHwAMAAEiLh1gHAABIiYfIAwAASLhF3I/oiWDUbkiJh9APAABIuHvDDRdeNjuHSImH4AUAAEi4RuFzDEc+3XVIiYfoBQAASLh7vuyHj1NwF0iJh/AFAABIuBj4LeZYVbpISImH+AUAAEi4aqCuRDNB0dtIiYcABgAASLiC/Qn5zVkJcEiJhwgGAAA="
+.base64 "QblwAwAAQbhwAAAA"
+call {vg_p384_copy}
+.base64 "QbmgAwAAQbgwBwAA"
+call {vg_p384_copy}
+.base64 "SLhF3I/oiWDUbkiJh9APAABIuHvDDRdeNjuHSImH4AUAAEi4RuFzDEc+3XVIiYfoBQAASLh7vuyHj1NwF0iJh/AFAABIuBj4LeZYVbpISImH+AUAAEi4aqCuRDNB0dtIiYcABgAASLiC/Qn5zVkJcEiJhwgGAAA="
 call {vg_inv6_ifma}
 .base64 "vmAHAAC6AAcAALkgAgAA"
 call {vg_p384_mul_mod_n_adx}
@@ -41,6 +49,7 @@ call {vg_ecdsa_p384_sign_finish}
 .p2align 6"#,
         vg_p384_setup = sym crate::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_ifma = sym crate::ec_p384::vg_p384_mul_base_ifma::vg_p384_mul_base_ifma,
+        vg_p384_copy = sym crate::ec_p384::vg_p384_copy::vg_p384_copy,
         vg_inv6_ifma = sym crate::ec_p384::vg_inv6_ifma::vg_inv6_ifma,
         vg_p384_mul_mod_p_adx = sym crate::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
         vg_p384_mul_mod_n_adx = sym crate::ecdsa_p384::vg_p384_mul_mod_n_adx::vg_p384_mul_mod_n_adx,

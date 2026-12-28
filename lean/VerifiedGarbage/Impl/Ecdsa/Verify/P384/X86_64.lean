@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64.Joint
 public import VerifiedGarbage.Impl.P384.X86_64.Joint
+public import VerifiedGarbage.Impl.P384.X86_64.Shared
 
 /-! # ECDSA verification over P-384 on x86-64: six-word field elements and scalars
 
@@ -30,5 +31,8 @@ def digitsP384 : Prog isa :=
 `vg_p384_joint` (`windowP384`). -/
 def jointVerifyP384 : Prog isa :=
   Cfg.jointVerifyWith p384v.divs (.seq digitsP384 windowP384)
+
+/-- `jointVerifyP384`, its repeated code shared. -/
+def jointVerifyP384S : Prog isa := jointVerifyP384.shareP384
 
 end VG.Impl.Ecdsa.Verify.X86_64

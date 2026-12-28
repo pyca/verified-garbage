@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.RegFree
+import VerifiedGarbage.Proof.Framework.X86_64.Masked
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
@@ -23,17 +24,19 @@ def Eqv : List Reg → State → State → Prop
 /-- `i` writes `q`, all 64 bits, and does not read it. -/
 def Instr.kills (q : Reg) : Instr → Bool
   | .mov d src | .mov32 d src => d == q && src.noReg q
-  | .movImm64 d _ | .movqR d _ => d == q
-  | .lea d m | .movzx8 d m => d == q && m.noReg q
+  | .movImm64 d _ | .movqR d _ | .leaSym d _ => d == q
+  | .lea d m | .movzx8 d m | .movzx16 d m => d == q && m.noReg q
   | .alu32 .xor d (.reg r) => d == q && r == q
   | .mul r => q == .rdx && r != .rdx
   | .mulx hi lo src => (hi == q || lo == q) && q != .rdx && src.noReg q
   | _ => false
 
-/-- `i` neither reads nor writes `q`: `Instr.regFree` without what is unnamed, and with `neg` and `kmovw`. -/
+/-- `i` neither reads nor writes `q`: `Instr.regFree` without what is unnamed, and with `neg`, `kmovw`, `vpblendmq`, `ekop` and `emem`. -/
 def Instr.free (q : Reg) : Instr → Bool
   | .neg d => d != q
   | .kmovwK _ r => r != q
+  | .emem _ _ m => m.noReg q
+  | .vpblendmq .. | .ekop .. => true
   | i => i.regFree q && !i.implicit q
 
 /-- The registers of `D` that still differ after `i`; none if it reads one. -/
@@ -77,11 +80,21 @@ theorem exec_kills {q : Reg} {s : State} {x : BitVec 64} {i : Instr} (h : i.kill
     simp only [Instr.kills, beq_iff_eq] at h
     subst h
     exact ⟨by simp only [reduceExec, setReg_setReg_same]; rfl, rfl⟩
+  | leaSym d n =>
+    simp only [Instr.kills, beq_iff_eq] at h
+    subst h
+    exact ⟨by simp only [reduceExec, setReg_setReg_same]; rfl, rfl⟩
   | lea d m =>
     simp only [Instr.kills, Bool.and_eq_true, beq_iff_eq] at h
     obtain ⟨rfl, h⟩ := h
     exact ⟨by simp only [reduceExec, ea_setQ h, setReg_setReg_same], rfl⟩
   | movzx8 d m =>
+    simp only [Instr.kills, Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨rfl, h⟩ := h
+    refine ⟨?_, by simp only [addrs]; rw [ea_setQ h]⟩
+    simp only [reduceExec]; rw [ea_setQ h]
+    simp only [setReg_setReg_same]; rfl
+  | movzx16 d m =>
     simp only [Instr.kills, Bool.and_eq_true, beq_iff_eq] at h
     obtain ⟨rfl, h⟩ := h
     refine ⟨?_, by simp only [addrs]; rw [ea_setQ h]⟩
@@ -133,6 +146,19 @@ theorem exec_free {q : Reg} {s : State} {x : BitVec 64} {i : Instr} (h : i.free 
     simp only [Instr.free, bne_iff_ne, ne_eq] at h
     refine ⟨?_, rfl⟩
     simp only [reduceExec, Option.map_some, setQ_gpr h]; rfl
+  | emem op d m =>
+    simp only [Instr.free] at h
+    refine ⟨exec_emem_congr (s := s) (t := s.setReg q x) (·.setReg q x) (fun r _ => by cases r <;> rfl)
+      (fun _ => rfl) (fun r _ _ _ _ => by cases r <;> rfl) _ (ea_setQ h), ?_⟩
+    simp only [addrs]; rw [ea_setQ h]
+  | vpblendmq d k a b =>
+    refine ⟨?_, rfl⟩
+    cases k
+    · rfl
+    all_goals simp only [reduceExec, Option.map_some, vz_setQ]; cases d <;> rfl
+  | ekop op d k z =>
+    exact ⟨exec_ekop_congr (s := s) (t := s.setReg q x) (·.setReg q x) (fun r _ => by cases r <;> rfl) rfl
+      (fun r _ _ _ _ => by cases r <;> rfl) _ _ _ _, rfl⟩
   | _ => exact gen h
 
 /-- `i` runs from a state equal but for `D` as from the state itself. -/

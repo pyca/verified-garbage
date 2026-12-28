@@ -36,16 +36,33 @@ call {vg_p384_sub}
 call {vg_p384_jac_add_tail}
 jmp 23f
 22:
-.base64 "SIuH4AIAAEiJh3ADAABIi4foAgAASImHeAMAAEiLh/ACAABIiYeAAwAASIuH+AIAAEiJh4gDAABIi4cAAwAASImHkAMAAEiLhwgDAABIiYeYAwAASIuHEAMAAEiJh6ADAABIi4cYAwAASImHqAMAAEiLhyADAABIiYewAwAASIuHKAMAAEiJh7gDAABIi4cwAwAASImHwAMAAEiLhzgDAABIiYfIAwAASIuHQAMAAEiJh9ADAABIi4dIAwAASImH2AMAAEiLh1ADAABIiYfgAwAASIuHWAMAAEiJh+gDAABIi4dgAwAASImH8AMAAEiLh2gDAABIiYf4AwAA"
+.base64 "QblwAwAAQbjgAgAA"
+call {vg_p384_copy}
+.base64 "QbmgAwAAQbgQAwAA"
+call {vg_p384_copy}
+.base64 "QbnQAwAAQbhAAwAA"
+call {vg_p384_copy}
 23:
 jmp 21f
 20:
-.base64 "SIuHAAQAAEiJh3ADAABIi4cIBAAASImHeAMAAEiLhxAEAABIiYeAAwAASIuHGAQAAEiJh4gDAABIi4cgBAAASImHkAMAAEiLhygEAABIiYeYAwAASIuHMAQAAEiJh6ADAABIi4c4BAAASImHqAMAAEiLh0AEAABIiYewAwAASIuHSAQAAEiJh7gDAABIi4dQBAAASImHwAMAAEiLh1gEAABIiYfIAwAASIuHYAQAAEiJh9ADAABIi4doBAAASImH2AMAAEiLh3AEAABIiYfgAwAASIuHeAQAAEiJh+gDAABIi4eABAAASImH8AMAAEiLh4gEAABIiYf4AwAA"
+.base64 "QblwAwAAQbgABAAA"
+call {vg_p384_copy}
+.base64 "QbmgAwAAQbgwBAAA"
+call {vg_p384_copy}
+.base64 "QbnQAwAAQbhgBAAA"
+call {vg_p384_copy}
 21:
-.base64 "SIuHcAMAAEiJh+ACAABIi4d4AwAASImH6AIAAEiLh4ADAABIiYfwAgAASIuHiAMAAEiJh/gCAABIi4eQAwAASImHAAMAAEiLh5gDAABIiYcIAwAASIuHoAMAAEiJhxADAABIi4eoAwAASImHGAMAAEiLh7ADAABIiYcgAwAASIuHuAMAAEiJhygDAABIi4fAAwAASImHMAMAAEiLh8gDAABIiYc4AwAASIuH0AMAAEiJh0ADAABIi4fYAwAASImHSAMAAEiLh+ADAABIiYdQAwAASIuH6AMAAEiJh1gDAABIi4fwAwAASImHYAMAAEiLh/gDAABIiYdoAwAAZk0PfsxmTQ9+1WZND37eZk0PfufD"
+.base64 "QbngAgAAQbhwAwAA"
+call {vg_p384_copy}
+.base64 "QbkQAwAAQbigAwAA"
+call {vg_p384_copy}
+.base64 "QblAAwAAQbjQAwAA"
+call {vg_p384_copy}
+.base64 "Zk0PfsxmTQ9+1WZND37eZk0PfufD"
 .p2align 6"#,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_sub = sym crate::ec_p384::vg_p384_sub::vg_p384_sub,
         vg_p384_jac_add_tail = sym crate::ecdsa_p384::vg_p384_jac_add_tail::vg_p384_jac_add_tail,
+        vg_p384_copy = sym crate::ec_p384::vg_p384_copy::vg_p384_copy,
     )
 }

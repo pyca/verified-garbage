@@ -29,5 +29,6 @@ checked once here instead.
 namespace VG
 
 materialize_code Impl.Ecdsa.X86_64.signP384
+materialize_code Impl.Ecdsa.X86_64.signP384S
 
 end VG

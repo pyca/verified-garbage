@@ -27,6 +27,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.Lit
 namespace VG
 
 materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP384Ifma
+materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP384IfmaS
 materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2NoAdx
+materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2NoAdxS
 
 end VG

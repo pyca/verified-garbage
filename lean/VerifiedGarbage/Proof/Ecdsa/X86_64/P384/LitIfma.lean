@@ -28,5 +28,6 @@ As `Lit.lean`, for the code whose comb is in vectors.
 namespace VG
 
 materialize_code Impl.Ecdsa.X86_64.signP384Ifma
+materialize_code Impl.Ecdsa.X86_64.signP384IfmaS
 
 end VG

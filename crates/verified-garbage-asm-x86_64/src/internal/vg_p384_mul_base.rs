@@ -21,7 +21,8 @@ lea rdx, [rip + {VG_P384_HCOMB64}]
 call {vg_p384_comb_sel}
 call {vg_p384_comb_fold}
 call {vg_p384_comb_negy}
-.base64 "SLgBAAAA/v///0iJh0ADAABIuAAAAAACAAAASImHSAMAAEi4AAAAAP7///9IiYdQAwAASLgAAAAAAgAAAEiJh1gDAAC4AQAAAEiJh2ADAAAxwEiJh2gDAABIi4dAAwAASImHgAUAAEiLh0gDAABIiYeIBQAASIuHUAMAAEiJh5AFAABIi4dYAwAASImHmAUAAEiLh2ADAABIiYegBQAASIuHaAMAAEiJh6gFAAA="
+.base64 "SLgBAAAA/v///0iJh0ADAABIuAAAAAACAAAASImHSAMAAEi4AAAAAP7///9IiYdQAwAASLgAAAAAAgAAAEiJh1gDAAC4AQAAAEiJh2ADAAAxwEiJh2gDAABBuYAFAABBuEADAAA="
+call {vg_p384_copy}
 lea rdx, [rip + {VG_P384_HCOMB64}]
 .base64 "RTHASImX0AcAALgBAAAAZkwPbuC4AgAAAGZMD27oZkUPYuVmRQ9w5FDzRA9/p9gHAABmTQ9u+GZFD3D/AL4ABAAAQbxAAwAAu+ACAABBvjAEAABBv0ADAABBvRADAAA="
 call {vg_p384_mul2}
@@ -106,16 +107,20 @@ call {vg_p384_mul2}
 call {vg_p384_mul2}
 .base64 "vkADAABBvIAFAAC7QAMAAEG+0AAAAEG/0AAAAEG9YAQAAA=="
 call {vg_p384_mul2}
-.base64 "SIuHQAMAAEgLh0gDAABIC4dQAwAASAuHWAMAAEgLh2ADAABIC4doAwAAMclIKcFIGclIi4fQAAAASIuXEAMAAEgxwkghykgx0EiJhxADAABIi4fYAAAASIuXGAMAAEgxwkghykgx0EiJhxgDAABIi4fgAAAASIuXIAMAAEgxwkghykgx0EiJhyADAABIi4foAAAASIuXKAMAAEgxwkghykgx0EiJhygDAABIi4fwAAAASIuXMAMAAEgxwkghykgx0EiJhzADAABIi4f4AAAASIuXOAMAAEgxwkghykgx0EiJhzgDAABIg/H/SLgBAAAA/////0ghyEgLhxADAABIiYcQAwAAuP////9IIchIC4cYAwAASImHGAMAALgBAAAASCHISAuHIAMAAEiJhyADAAAxwEghyEgLhygDAABIiYcoAwAAMcBIIchIC4cwAwAASImHMAMAADHASCHISAuHOAMAAEiJhzgDAABIi7cwCgAASIufsAUAAEyLp8AFAABMi6/IBQAATIu30AUAAEyLv9gFAADD"
+.base64 "SIuHQAMAAEgLh0gDAABIC4dQAwAASAuHWAMAAEgLh2ADAABIC4doAwAAMclIKcFIGclBuRADAABBuNAAAABBuxADAAA="
+call {vg_p384_select}
+.base64 "SIPx/0i4AQAAAP////9IIchIC4cQAwAASImHEAMAALj/////SCHISAuHGAMAAEiJhxgDAAC4AQAAAEghyEgLhyADAABIiYcgAwAAMcBIIchIC4coAwAASImHKAMAADHASCHISAuHMAMAAEiJhzADAAAxwEghyEgLhzgDAABIiYc4AwAASIu3MAoAAEiLn7AFAABMi6fABQAATIuvyAUAAEyLt9AFAABMi7/YBQAAww=="
 .p2align 6"#,
         vg_p384_comb_sel = sym crate::ec_p384::vg_p384_comb_sel::vg_p384_comb_sel,
         vg_p384_comb_fold = sym crate::ec_p384::vg_p384_comb_fold::vg_p384_comb_fold,
         vg_p384_comb_negy = sym crate::ec_p384::vg_p384_comb_negy::vg_p384_comb_negy,
+        vg_p384_copy = sym crate::ec_p384::vg_p384_copy::vg_p384_copy,
         vg_p384_mul2 = sym crate::ec_p384::vg_p384_mul2::vg_p384_mul2,
         vg_p384_comb_next = sym crate::ec_p384::vg_p384_comb_next::vg_p384_comb_next,
         vg_p384_sub = sym crate::ec_p384::vg_p384_sub::vg_p384_sub,
         vg_p384_comb_one = sym crate::ec_p384::vg_p384_comb_one::vg_p384_comb_one,
         vg_p384_add = sym crate::ec_p384::vg_p384_add::vg_p384_add,
+        vg_p384_select = sym crate::ec_p384::vg_p384_select::vg_p384_select,
         VG_P384_HCOMB64 = sym crate::consts::VG_P384_HCOMB64,
     )
 }

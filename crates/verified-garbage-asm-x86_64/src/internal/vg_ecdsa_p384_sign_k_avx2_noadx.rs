@@ -13,16 +13,25 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_k_avx2_noadx() {
     core::arch::naked_asm!(
         r#"call {vg_p384_setup}
 call {vg_p384_mul_base_avx2_noadx}
-.base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+.base64 "QblwAwAAQbhAAAAA"
+call {vg_p384_copy}
+.base64 "QbmgAwAAQbhAAwAA"
+call {vg_p384_copy}
+.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
 call {vg_inv6}
 call {vg_ecdsa_p384_sign_middle}
-.base64 "SItHcEiJh3ADAABIi0d4SImHeAMAAEiLh4AAAABIiYeAAwAASIuHiAAAAEiJh4gDAABIi4eQAAAASImHkAMAAEiLh5gAAABIiYeYAwAASIuHMAcAAEiJh6ADAABIi4c4BwAASImHqAMAAEiLh0AHAABIiYewAwAASIuHSAcAAEiJh7gDAABIi4dQBwAASImHwAMAAEiLh1gHAABIiYfIAwAASLhF3I/oiWDUbkiJh9APAABIuFn+1UpPnpqISImH4AUAAEi4XYehMSoQmXJIiYfoBQAASLjs4JP6raAfk0iJh/AFAABIuGQe+gTzNjAYSImH+AUAAEi4+C3mWFW6SGpIiYcABgAASLigrkQzQdHbgkiJhwgGAAA="
+.base64 "QblwAwAAQbhwAAAA"
+call {vg_p384_copy}
+.base64 "QbmgAwAAQbgwBwAA"
+call {vg_p384_copy}
+.base64 "SLhF3I/oiWDUbkiJh9APAABIuFn+1UpPnpqISImH4AUAAEi4XYehMSoQmXJIiYfoBQAASLjs4JP6raAfk0iJh/AFAABIuGQe+gTzNjAYSImH+AUAAEi4+C3mWFW6SGpIiYcABgAASLigrkQzQdHbgkiJhwgGAAA="
 call {vg_inv6}
 call {vg_ecdsa_p384_sign_scalar}
 .base64 "ww=="
 .p2align 6"#,
         vg_p384_setup = sym crate::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_avx2_noadx = sym crate::ec_p384::vg_p384_mul_base_avx2_noadx::vg_p384_mul_base_avx2_noadx,
+        vg_p384_copy = sym crate::ec_p384::vg_p384_copy::vg_p384_copy,
         vg_inv6 = sym crate::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_ecdsa_p384_sign_middle = sym crate::ecdsa_p384::vg_ecdsa_p384_sign_middle::vg_ecdsa_p384_sign_middle,
         vg_ecdsa_p384_sign_scalar = sym crate::ecdsa_p384::vg_ecdsa_p384_sign_scalar::vg_ecdsa_p384_sign_scalar,

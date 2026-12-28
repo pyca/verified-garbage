@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
 public import VerifiedGarbage.Impl.P384.CombTable7
 public import VerifiedGarbage.Impl.P384.HComb6Table
+public import VerifiedGarbage.Impl.P384.X86_64.Shared
 public import VerifiedGarbage.Impl.P384.HComb64Table
 
 /-! # ECDSA over P-384 on x86-64: six-word field elements and scalars -/
@@ -89,6 +90,9 @@ def signBaseP384 (P : Prog isa) : Prog isa :=
 
 /-- `vg_ecdsa_p384_sign`. -/
 def signP384 : Prog isa := signBaseP384 p384s.divs.gMulKC
+
+/-- `signP384`, its repeated code shared. -/
+def signP384S : Prog isa := signP384.shareP384
 
 /-- P-384 multiplying modulo `p` and `n` with BMI2 and ADX (`Mod.adx`), and
 selecting the comb's entries with AVX2 (`Cfg.avx2`). -/

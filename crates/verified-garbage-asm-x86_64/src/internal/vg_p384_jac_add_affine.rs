@@ -13,7 +13,13 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_jac_add_affine() {
     core::arch::naked_asm!(
         r#".base64 "Zk0PbsxmTQ9u1WZND27eZk0PbudIi5dAAwAASAuXSAMAAEgLl1ADAABIC5dYAwAASAuXYAMAAEgLl2gDAABIhdI="
 je 20f
-.base64 "SIuH4AIAAEiJh/AEAABIi4foAgAASImH+AQAAEiLh/ACAABIiYcABQAASIuH+AIAAEiJhwgFAABIi4cAAwAASImHEAUAAEiLhwgDAABIiYcYBQAASIuHEAMAAEiJh1AFAABIi4cYAwAASImHWAUAAEiLhyADAABIiYdgBQAASIuHKAMAAEiJh2gFAABIi4cwAwAASImHcAUAAEiLhzgDAABIiYd4BQAASIuHQAMAAEiJh9ADAABIi4dIAwAASImH2AMAAEiLh1ADAABIiYfgAwAASIuHWAMAAEiJh+gDAABIi4dgAwAASImH8AMAAEiLh2gDAABIiYf4AwAAvpAEAAC6QAMAALlAAwAA"
+.base64 "QbnwBAAAQbjgAgAA"
+call {vg_p384_copy}
+.base64 "QblQBQAAQbgQAwAA"
+call {vg_p384_copy}
+.base64 "QbnQAwAAQbhAAwAA"
+call {vg_p384_copy}
+.base64 "vpAEAAC6QAMAALlAAwAA"
 call {vg_p384_mul_mod_p}
 .base64 "viAFAAC6AAQAALmQBAAA"
 call {vg_p384_mul_mod_p}
@@ -28,10 +34,22 @@ call {vg_p384_sub}
 call {vg_p384_jac_add_tail}
 jmp 21f
 20:
-.base64 "SIuHAAQAAEiJh3ADAABIi4cIBAAASImHeAMAAEiLhxAEAABIiYeAAwAASIuHGAQAAEiJh4gDAABIi4cgBAAASImHkAMAAEiLhygEAABIiYeYAwAASIuHMAQAAEiJh6ADAABIi4c4BAAASImHqAMAAEiLh0AEAABIiYewAwAASIuHSAQAAEiJh7gDAABIi4dQBAAASImHwAMAAEiLh1gEAABIiYfIAwAASIuHYAQAAEiJh9ADAABIi4doBAAASImH2AMAAEiLh3AEAABIiYfgAwAASIuHeAQAAEiJh+gDAABIi4eABAAASImH8AMAAEiLh4gEAABIiYf4AwAA"
+.base64 "QblwAwAAQbgABAAA"
+call {vg_p384_copy}
+.base64 "QbmgAwAAQbgwBAAA"
+call {vg_p384_copy}
+.base64 "QbnQAwAAQbhgBAAA"
+call {vg_p384_copy}
 21:
-.base64 "SIuHcAMAAEiJh+ACAABIi4d4AwAASImH6AIAAEiLh4ADAABIiYfwAgAASIuHiAMAAEiJh/gCAABIi4eQAwAASImHAAMAAEiLh5gDAABIiYcIAwAASIuHoAMAAEiJhxADAABIi4eoAwAASImHGAMAAEiLh7ADAABIiYcgAwAASIuHuAMAAEiJhygDAABIi4fAAwAASImHMAMAAEiLh8gDAABIiYc4AwAASIuH0AMAAEiJh0ADAABIi4fYAwAASImHSAMAAEiLh+ADAABIiYdQAwAASIuH6AMAAEiJh1gDAABIi4fwAwAASImHYAMAAEiLh/gDAABIiYdoAwAAZk0PfsxmTQ9+1WZND37eZk0PfufD"
+.base64 "QbngAgAAQbhwAwAA"
+call {vg_p384_copy}
+.base64 "QbkQAwAAQbigAwAA"
+call {vg_p384_copy}
+.base64 "QblAAwAAQbjQAwAA"
+call {vg_p384_copy}
+.base64 "Zk0PfsxmTQ9+1WZND37eZk0PfufD"
 .p2align 6"#,
+        vg_p384_copy = sym crate::ec_p384::vg_p384_copy::vg_p384_copy,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_sub = sym crate::ec_p384::vg_p384_sub::vg_p384_sub,
         vg_p384_jac_add_tail = sym crate::ecdsa_p384::vg_p384_jac_add_tail::vg_p384_jac_add_tail,

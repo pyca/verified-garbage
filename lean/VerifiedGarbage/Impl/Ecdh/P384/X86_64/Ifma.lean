@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.Ecdh.P384.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Window
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384C6
+public import VerifiedGarbage.Impl.P384.X86_64.Shared
 
 /-! # ECDH over P-384 on x86-64 with AVX512_IFMA, and with AVX2 -/
 
@@ -33,12 +34,18 @@ def mulQP384Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa
 AVX512_IFMA shares. -/
 def callComb6 (c : Cfg := p384xi) : Prog isa := .call "vg_p384_comb6_ifma" (mulQP384C6 c)
 
-/-- `vg_ecdh_p384_ifma`: `[d]P` by the six-base comb (`callComb6`). -/
+/-- `vg_ecdh_p384_ifma`, before its repeated code is shared: `[d]P` by the six-base comb (`callComb6`). -/
 def exchangeP384Ifma : Prog isa := exchangeByP384 p384xi.divs (callComb6 p384xi.divs) (middleP384 p384xi)
 
-/-- `vg_ecdh_p384_avx2` without ADX: its scalar products without BMI2 and ADX (`p384xNoAdx`). -/
+/-- `exchangeP384Ifma`, its repeated code shared. -/
+def exchangeP384IfmaS : Prog isa := exchangeP384Ifma.shareP384
+
+/-- `vg_ecdh_p384_avx2` without ADX, before its repeated code is shared: its scalar products without BMI2 and ADX (`p384xNoAdx`). -/
 def exchangeP384Avx2NoAdx : Prog isa :=
   exchangeByP384 p384xNoAdx.divs (mulQP384Vec .avx2 (Impl.Fe48.X86_64.P384.part .avx2) p384xNoAdx.divs) middleBaseP384
+
+/-- `exchangeP384Avx2NoAdx`, its repeated code shared. -/
+def exchangeP384Avx2NoAdxS : Prog isa := exchangeP384Avx2NoAdx.shareP384
 
 end VG.Impl.Ecdh.X86_64
 
@@ -48,13 +55,13 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p384_ifma` as emitted: its code, then its cleanup. -/
-def exchangeP384Ifma.body : Prog isa := scrubAll .evex 32 40 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Ifma
+def exchangeP384Ifma.body : Prog isa := scrubAll .evex 32 40 _root_.VG.Impl.Ecdh.X86_64.exchangeP384IfmaS
 
 /-- `exchangeP384Ifma.body` in a frame record of Go's shape (`Impl.Frame.X86_64.goFramed`). -/
 def exchangeP384Ifma : Prog isa := Impl.Frame.X86_64.goFramed exchangeP384Ifma.body
 
 /-- `exchangeP384Avx2NoAdx` as emitted: its code, then its cleanup. -/
-def exchangeP384Avx2NoAdx.body : Prog isa := scrubAll .avx 32 24 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Avx2NoAdx
+def exchangeP384Avx2NoAdx.body : Prog isa := scrubAll .avx 32 24 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Avx2NoAdxS
 
 /-- `exchangeP384Avx2NoAdx.body` in a frame record of Go's shape (`Impl.Frame.X86_64.goFramed`). -/
 def exchangeP384Avx2NoAdx : Prog isa := Impl.Frame.X86_64.goFramed exchangeP384Avx2NoAdx.body

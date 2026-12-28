@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Outline.X86_64
+public import VerifiedGarbage.Impl.Outline.X86_64.Words
 
 /-!
 # The shared functions of P-521's field operations, on x86-64
@@ -17,7 +17,7 @@ differences of the offsets; a copy's reads and writes through an index register.
 
 namespace VG.Impl.P521.X86_64.Shared
 
-open VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont
+open VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Outline.X86_64
 
 /-- `rdi += c`, for `c` an immediate. -/
 def move (c : BitVec 32) : Instr := .alu .add .rdi (.imm c)
@@ -90,58 +90,16 @@ def oneSite (l : List Instr) : Option (Nat × List Instr) :=
       else none
   | _ => none
 
-/-! ## Copies and selections -/
-
-/-- `[rdi + r + d]`. -/
-def ix (r : Reg) (d : Nat) : MemOp := { base := .rdi, index := some r, disp := d }
-
-/-- `copy n` with the offsets `o` and `a` in `rsi` and `rdx`. -/
-def copyFn : Nat → Nat → List Instr
-  | 0, _ => []
-  | n + 1, d => [.mov .rax (.mem (ix .rdx d)), .store (ix .rsi d) .rax] ++ copyFn n (d + 8)
-
-/-- `sel n` with the offsets `o`, `a` and `b` in `r9`, `rsi` and `r8`. -/
-def selFn : Nat → Nat → List Instr
-  | 0, _ => []
-  | n + 1, d => [.mov .rax (.mem (ix .rsi d)), .mov .rdx (.mem (ix .r8 d)), .alu .xor .rdx (.reg .rax),
-      .alu .and .rdx (.reg .rcx), .alu .xor .rax (.reg .rdx), .store (ix .r9 d) .rax] ++ selFn n (d + 8)
-
-/-- `r = c`. -/
-def arg (r : Reg) (c : Nat) : Instr := .mov32 r (.imm (BitVec.ofNat 32 c))
-
-/-- `copy n` at the beginning of `l`. -/
-def copySite (n : Nat) (l : List Instr) : Option (Nat × List Instr) :=
-  match l with
-  | .mov .rax (.mem m) :: .store m' .rax :: _ =>
-    let a := m.disp.toNat
-    let o := m'.disp.toNat
-    if o < 2 ^ 32 && a < 2 ^ 32 && l.take (2 * n) == Weierstrass.X86_64.copy n o a then
-      some (2 * n, [arg .rsi o, arg .rdx a])
-    else none
-  | _ => none
-
-/-- `sel n` at the beginning of `l`. -/
-def selSite (n : Nat) (l : List Instr) : Option (Nat × List Instr) :=
-  match l with
-  | .mov .rax (.mem m) :: .mov .rdx (.mem m') :: _ :: _ :: _ :: .store m'' .rax :: _ =>
-    let a := m.disp.toNat
-    let b := m'.disp.toNat
-    let o := m''.disp.toNat
-    if o < 2 ^ 32 && a < 2 ^ 32 && b < 2 ^ 32 && l.take (6 * n) == Weierstrass.X86_64.sel n o a b then
-      some (6 * n, [arg .r9 o, arg .rsi a, arg .r8 b])
-    else none
-  | _ => none
-
 /-- The functions but the selection. -/
 def noSel : List X86_64.Shared := [
   { name := "vg_p521_add_mod_p", body := twoFn addMid, dirty := [.rcx, .rdx], site := twoSite addMid },
   { name := "vg_p521_sub_mod_p", body := twoFn subMid, dirty := [.rcx, .rdx], site := twoSite subMid },
   { name := "vg_p521_double_mod_p", body := oneFn, dirty := [.rcx, .rdx], site := oneSite },
-  { name := "vg_p521_copy", body := copyFn 9 0, dirty := [.rsi, .rdx], site := copySite 9 }]
+  copyShared "vg_p521_copy" .rsi .rdx 9]
 
 /-- The functions. -/
 def fns : List X86_64.Shared := noSel ++ [
-  { name := "vg_p521_select", body := selFn 9 0, dirty := [.r9, .rsi, .r8], site := selSite 9 }]
+  selShared "vg_p521_select" .r9 .rsi .r8 9]
 
 /-- Those that the function `n` calls: the check of the point keeps its two
 selections, as the code that calls it may return with the registers of their
