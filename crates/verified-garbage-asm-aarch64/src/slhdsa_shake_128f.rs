@@ -624,6 +624,10 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128f_public_key(sk: *const [u8; 
 pub(crate) mod vg_keccak_f1600_x2_sha3_apple;
 
 #[rustfmt::skip]
+#[path = "internal/vg_keccak_f1600_x2half_x1_sha3.rs"]
+pub(crate) mod vg_keccak_f1600_x2half_x1_sha3;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_128f_det_body.rs"]
 pub(crate) mod vg_slhdsa_shake_128f_det_body;
 
