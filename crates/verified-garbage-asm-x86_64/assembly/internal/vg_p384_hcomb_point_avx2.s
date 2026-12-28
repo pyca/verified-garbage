@@ -7,17 +7,12 @@
 vg_p384_hcomb_point_avx2:
 	xor rbx, 63
 	mov rax, rbx
+	and rax, 15
 	mov ecx, 24
 	mul rcx
-	mov rcx, rax
-	movzx eax, BYTE PTR [rdi+rcx*1+6292]
-	sub rax, 1
-	mov rcx, rax
-	mov r9, rcx
-	mov rax, rbx
-	mov ecx, 24
-	mul rcx
-	mov rcx, rax
+	mov rcx, rbx
+	shr rcx, 4
+	add rcx, rax
 	xor eax, eax
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+6288]
@@ -36,6 +31,7 @@ vg_p384_hcomb_point_avx2:
 	add rax, rdx
 	movzx edx, BYTE PTR [rdi+rcx*1+6292]
 	sub rdx, 1
+	mov r9, rdx
 	and rdx, 31
 	xor rax, rdx
 	add rax, 1

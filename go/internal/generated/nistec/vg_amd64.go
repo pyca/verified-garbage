@@ -38,7 +38,7 @@ func init() {
 //
 //   - out must be valid for reads and writes of 97 bytes.
 //   - d must be valid for reads of 48 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 6784 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
@@ -50,7 +50,7 @@ func init() {
 //     bmi2 and adx CPU features.
 //
 //go:noescape
-func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
+func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[848]uint64) (ret uint32)
 
 // vgECP384PublicKeyAVX2 implements P-384 public-key derivation (FIPS 186-5
 // §A.2, SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d
@@ -69,7 +69,7 @@ func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (r
 //
 //   - out must be valid for reads and writes of 97 bytes.
 //   - d must be valid for reads of 48 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 6784 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
@@ -80,7 +80,7 @@ func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (r
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
+func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[848]uint64) (ret uint32)
 
 // vgECP384PublicKey implements P-384 public-key derivation (FIPS 186-5 §A.2, SP
 // 800-56A §5.6.1.2): writes the public key Q = dG of the private key d at d (48
@@ -99,7 +99,7 @@ func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (r
 //
 //   - out must be valid for reads and writes of 97 bytes.
 //   - d must be valid for reads of 48 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 6784 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
@@ -109,7 +109,7 @@ func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (r
 //     space (no Go object does).
 //
 //go:noescape
-func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
+func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[848]uint64) (ret uint32)
 
 // vgECP521PublicKeyIFMA implements P-521 public-key derivation (FIPS 186-5
 // §A.2, SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d
@@ -648,7 +648,7 @@ func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch
 //
 //   - out must be valid for reads and writes of 97 bytes.
 //   - d must be valid for reads of 48 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 6784 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
@@ -656,7 +656,7 @@ func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch
 //   - None of out, d and scratch may overlap the return address on the stack or
 //     the 48 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
-func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint32 {
+func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[848]uint64) uint32 {
 	if useIFMA {
 		return vgECP384PublicKeyIFMA(out, d, scratch)
 	}

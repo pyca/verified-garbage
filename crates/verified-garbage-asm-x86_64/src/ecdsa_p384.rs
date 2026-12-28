@@ -63,11 +63,11 @@ call {vg_p384_copy}
 call {vg_p384_copy}
 .base64 "SIuHEAYAAEiD4AGIh7AIAABIi5fQBgAASAuX2AYAAEgLl+AGAABIC5foBgAASAuX8AYAAEgLl/gGAAAxyUgp0UgZ0kiJl6gIAAA="
 call {vg_p384_comb6_ifma}
-.base64 "QbkABAAAQbjgAgAA"
+.base64 "QbmAGgAAQbjgAgAA"
 call {vg_p384_copy}
-.base64 "QbkwBAAAQbgQAwAA"
+.base64 "QbmwGgAAQbgQAwAA"
 call {vg_p384_copy}
-.base64 "QblgBAAAQbhAAwAA"
+.base64 "QbngGgAAQbhAAwAA"
 call {vg_p384_copy}
 .base64 "QbkQBgAAQbhABgAA"
 call {vg_p384_copy}
@@ -78,21 +78,21 @@ call {vg_p384_select}
 call {vg_p384_select}
 .base64 "QblAAwAAQbjQAAAAQbtAAwAA"
 call {vg_p384_select}
-.base64 "SIuPqAgAAEG5AAQAAEG40AAAAEG7AAQAAA=="
+.base64 "SIuPqAgAAEG5gBoAAEG40AAAAEG7gBoAAA=="
 call {vg_p384_select}
-.base64 "QbkwBAAAQbgwAQAAQbswBAAA"
+.base64 "QbmwGgAAQbgwAQAAQbuwGgAA"
 call {vg_p384_select}
-.base64 "QblgBAAAQbjQAAAAQbtgBAAA"
+.base64 "QbngGgAAQbjQAAAAQbvgGgAA"
 call {vg_p384_select}
-.base64 "SLjMLUGdcYgRCEiJh+AFAABIuOwyTHrYrSn3SImH6AUAAEi4LgIgGZsg8ndIiYfwBQAASLjiipOU7ks340iJh/gFAABIuJQgAh/0ISu2SImHAAYAAEi4+b9PYEsRCM1IiYcIBgAAvpAEAAC64AIAALkABAAA"
+.base64 "SLjMLUGdcYgRCEiJh+AFAABIuOwyTHrYrSn3SImH6AUAAEi4LgIgGZsg8ndIiYfwBQAASLjiipOU7ks340iJh/gFAABIuJQgAh/0ISu2SImHAAYAAEi4+b9PYEsRCM1IiYcIBgAAvpAEAAC64AIAALmAGgAA"
 call {vg_p384_mul_mod_p_adx}
-.base64 "vsAEAAC6EAMAALkwBAAA"
+.base64 "vsAEAAC6EAMAALmwGgAA"
 call {vg_p384_mul_mod_p_adx}
-.base64 "vvAEAAC6QAMAALlgBAAA"
+.base64 "vvAEAAC6QAMAALngGgAA"
 call {vg_p384_mul_mod_p_adx}
 .base64 "viAFAAC64AIAALkQAwAA"
 call {vg_p384_add}
-.base64 "vlAFAAC6AAQAALkwBAAA"
+.base64 "vlAFAAC6gBoAALmwGgAA"
 call {vg_p384_add}
 .base64 "viAFAAC6IAUAALlQBQAA"
 call {vg_p384_mul_mod_p_adx}
@@ -102,7 +102,7 @@ call {vg_p384_add}
 call {vg_p384_sub}
 .base64 "vlAFAAC6EAMAALlAAwAA"
 call {vg_p384_add}
-.base64 "vnADAAC6MAQAALlgBAAA"
+.base64 "vnADAAC6sBoAALngGgAA"
 call {vg_p384_add}
 .base64 "vlAFAAC6UAUAALlwAwAA"
 call {vg_p384_mul_mod_p_adx}
@@ -112,7 +112,7 @@ call {vg_p384_add}
 call {vg_p384_sub}
 .base64 "vnADAAC64AIAALlAAwAA"
 call {vg_p384_add}
-.base64 "vqADAAC6AAQAALlgBAAA"
+.base64 "vqADAAC6gBoAALngGgAA"
 call {vg_p384_add}
 .base64 "vnADAAC6cAMAALmgAwAA"
 call {vg_p384_mul_mod_p_adx}
@@ -253,9 +253,13 @@ call {vg_p384_copy}
 .base64 "SLhF3I/oiWDUbkiJh9APAABIuFn+1UpPnpqISImH4AUAAEi4XYehMSoQmXJIiYfoBQAASLjs4JP6raAfk0iJh/AFAABIuGQe+gTzNjAYSImH+AUAAEi4+C3mWFW6SGpIiYcABgAASLigrkQzQdHbgkiJhwgGAAA="
 call {vg_inv6}
 call {vg_ecdsa_p384_verify_uv}
-.base64 "uAEAAABIiYegAwAAMcBIiYeoAwAASImHsAMAAEiJh7gDAABIiYfAAwAASImHyAMAAL7gAgAAumAHAAC5oAMAAA=="
+.base64 "QblABgAAQbhgBwAA"
+call {vg_p384_copy}
+.base64 "QblwBgAAQbhQCAAA"
+call {vg_p384_copy}
+.base64 "uAEAAABIiYegAwAAMcBIiYeoAwAASImHsAMAAEiJh7gDAABIiYfAAwAASImHyAMAAL7gAgAAukAGAAC5oAMAAA=="
 call {vg_p384_mul_mod_p}
-.base64 "vhADAAC6UAgAALmgAwAA"
+.base64 "vhADAAC6cAYAALmgAwAA"
 call {vg_p384_mul_mod_p}
 call {vg_p384_consts_avx2}
 .base64 "SYn6SYHC4AwAAMX978DF/n+HwAgAAMX+f4fgCAAAxf5/hwAJAADF/n+HIAkAAMX+f4dACQAAxf5/h2AJAADF/n+HgAkAAMX+f4egCQAAScfB/////0nB6RBIi4fgAgAASIuP6AIAAEiLl/ACAABJicBNIchMiYfACAAASMHoMEmJyEnB4BBMCcBMIchIiYfgCAAASMHpIEmJ0EnB4CBMCcFMIclIiY8ACQAASMHqEEiJlyAJAABIi4f4AgAASIuPAAMAAEiLlwgDAABJicBNIchMiYdACQAASMHoMEmJyEnB4BBMCcBMIchIiYdgCQAASMHpIEmJ0EnB4CBMCcFMIclIiY+ACQAASMHqEEiJl6AJAABIi4cQAwAASIuPGAMAAEiLlyADAABJicBNIchMiYfICAAASMHoMEmJyEnB4BBMCcBMIchIiYfoCAAASMHpIEmJ0EnB4CBMCcFMIclIiY8ICQAASMHqEEiJlygJAABIi4coAwAASIuPMAMAAEiLlzgDAABJicBNIchMiYdICQAASMHoMEmJyEnB4BBMCcBMIchIiYdoCQAASMHpIEmJ0EnB4CBMCcFMIclIiY+ICQAASMHqEEiJl6gJAAC4AQAAAEiJh9gIAADF/m+HwAgAAMX+b4/gCAAAxf5vlwAJAADF/m+fIAkAAMX+b6dACQAAxf5vr2AJAADF/m+3gAkAAMX+b7+gCQAA"
@@ -341,6 +345,12 @@ call {vg_p384_mul_mod_p}
 je 211f
 jmp 212f
 211:
+.base64 "QblgBwAAQbhABgAA"
+call {vg_p384_copy}
+.base64 "QblQCAAAQbhwBgAA"
+call {vg_p384_copy}
+.base64 "QbnABwAAQbhgAQAA"
+call {vg_p384_copy}
 call {vg_p384_joint}
 212:
 call {vg_ecdsa_p384_verify_tail}
@@ -452,7 +462,7 @@ pub const VG_ECDSA_P384_SIGN_IFMA_FEATURES: verified_garbage_cpu::Features = ver
 /// * `out` must be valid for reads and writes of 96 bytes.
 /// * `d` must be valid for reads of 48 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 6784 bytes.
 /// * `hmac` must be valid for reads of `6 * size_of::<usize>()` bytes.
 /// * `digest_len` must be the digest length of the hash function `hmac` names.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
@@ -462,7 +472,7 @@ pub const VG_ECDSA_P384_SIGN_IFMA_FEATURES: verified_garbage_cpu::Features = ver
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `avx512ifma`, `avx512bw`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_ifma(out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_ifma(out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 848], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNIg+xA9gQkAA=="
 lea rax, [rip + {vg_ecdsa_p384_sign_k_ifma}]
@@ -489,7 +499,7 @@ pub const VG_ECDSA_P384_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = ver
 /// * `out` must be valid for reads and writes of 96 bytes.
 /// * `d` must be valid for reads of 48 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 6784 bytes.
 /// * `hmac` must be valid for reads of `6 * size_of::<usize>()` bytes.
 /// * `digest_len` must be the digest length of the hash function `hmac` names.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
@@ -499,7 +509,7 @@ pub const VG_ECDSA_P384_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = ver
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_avx2(out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_avx2(out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 848], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNIg+xA9gQkAA=="
 lea rax, [rip + {vg_ecdsa_p384_sign_k_avx2_noadx}]
@@ -523,7 +533,7 @@ call {vg_ecdsa_rfc6979_sign_q48}
 /// * `out` must be valid for reads and writes of 96 bytes.
 /// * `d` must be valid for reads of 48 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 6784 bytes.
 /// * `hmac` must be valid for reads of `6 * size_of::<usize>()` bytes.
 /// * `digest_len` must be the digest length of the hash function `hmac` names.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
@@ -532,7 +542,7 @@ call {vg_ecdsa_rfc6979_sign_q48}
 /// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 728 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign(out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign(out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 848], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNIg+xA9gQkAA=="
 lea rax, [rip + {vg_ecdsa_p384_sign_k}]
