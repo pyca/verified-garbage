@@ -82,6 +82,13 @@ def p384Compact : TableInstance := { p384 with scratchWords := EcKey.P384.compac
 /-- `vg_ecdsa_p384_sign`, with 5,984 bytes of working space. -/
 def p384CompactSignApi : Api := p384Compact.signApi
 
+/-- P-384 with 6,784 bytes of working space, for a target whose
+implementations all need no more. -/
+def p384Mid : TableInstance := { p384 with scratchWords := EcKey.P384.midScratchWords }
+
+/-- `vg_ecdsa_p384_sign`, with 6,784 bytes of working space. -/
+def p384MidSignApi : Api := p384Mid.signApi
+
 /-- P-521 (`Spec/Ecdsa/P521.lean`): `vg_ecdsa_p521_sign`, in the module
 `ecdsa_p521`. At most 8 candidates whatever the hash function: each is
 unsuitable with probability under `2^-261`
