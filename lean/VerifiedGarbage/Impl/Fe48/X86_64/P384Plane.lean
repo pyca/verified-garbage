@@ -73,12 +73,11 @@ def lin2Limb (pS pB j : Nat) : List Instr :=
 
 def lin2 (pS pB : Nat) : List Instr := ldMasks ++ (List.range 8).flatMap (lin2Limb pS pB)
 
-/-- Where the bias, the point's copy, the entry's constants and its temporaries are (places, from 32 on: `slotOff`):
-the working space's bytes 640, 896, 1152 and 1664. -/
+/-- Where the bias, the point's copy and the entry's constants are (places, from 32 on: `slotOff`): the working
+space's bytes 640, 896 and 1152. -/
 def pB : Nat := 52
 def pS : Nat := 60
 def pC : Nat := 68
-def pT : Nat := 84
 
 /-- `mulNI` as a call. -/
 def mulP : Prog isa := .call "vg_p384_mulni_ifma" (.block mulNI)
@@ -94,84 +93,12 @@ def dblLoop (n : Nat) : Prog isa :=
   .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))])
     (.loop (.seq dblP (.block [.alu .sub .rbx (.imm 1), .alu .test .rbx (.reg .rbx)])) .ne)
 
-/-! ## Entry into the plane
-
-From `x R` and `y R` (lanes 0 and 1 of the slot at `pC`, with `R⁻¹` and 1 in lanes 2 and 3), five rounds of
-products give the point's state: `x`, `y`; `q = (2y)²`, `M = (x - 1)(3x + 3)`; `3xq`, `M²`, `q²`; with
-`D = 3xq - M²`, `m = M D`, `D²`; with `N = 2m - q²`, `[D³, 2yN, N², N q²]`.
--/
-
-/-- Block 0: inputs at places [68, 52]. -/
-def entIn0 : List Nat := [68, 52]
-def entOut0 : List Lanes.OutV := [⟨0, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [], []]⟩,
-  ⟨8, [[⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [], []]⟩,
-  ⟨68, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 3, 1, false⟩]]⟩,
-  ⟨52, [[⟨1, 0, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨1, 2, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩]
-
-/-- Block 1: inputs at places [0, 68, 52]. -/
-def entIn1 : List Nat := [0, 68, 52]
-def entOut1 : List Lanes.OutV := [⟨0, [[⟨0, 1, 2, false⟩], [⟨0, 0, 1, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 1, 1, false⟩], [], []]⟩,
-  ⟨8, [[⟨0, 1, 2, false⟩], [⟨0, 0, 3, false⟩, ⟨1, 3, 3, false⟩], [], []]⟩,
-  ⟨84, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [], []]⟩,
-  ⟨52, [[⟨2, 0, 1, false⟩], [⟨2, 1, 1, false⟩], [⟨2, 2, 1, false⟩], [⟨2, 3, 1, false⟩]]⟩]
-
-/-- Block 2: inputs at places [0, 84, 52]. -/
-def entIn2 : List Nat := [0, 84, 52]
-def entOut2 : List Lanes.OutV := [⟨0, [[⟨1, 0, 3, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 0, 1, false⟩], []]⟩,
-  ⟨8, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 0, 1, false⟩], []]⟩,
-  ⟨84, [[], [⟨1, 1, 1, false⟩], [⟨0, 1, 1, false⟩], []]⟩,
-  ⟨52, [[⟨2, 0, 1, false⟩], [⟨2, 1, 1, false⟩], [⟨2, 2, 1, false⟩], [⟨2, 3, 1, false⟩]]⟩]
-
-/-- Block 3: inputs at places [0, 84, 52]. -/
-def entIn3 : List Nat := [0, 84, 52]
-def entOut3 : List Lanes.OutV := [⟨0, [[⟨1, 2, 1, false⟩], [⟨0, 0, 1, false⟩, ⟨0, 1, 1, true⟩, ⟨2, 1, 1, false⟩], [], []]⟩,
-  ⟨8, [[⟨0, 0, 1, false⟩, ⟨0, 1, 1, true⟩, ⟨2, 0, 1, false⟩], [⟨0, 0, 1, false⟩, ⟨0, 1, 1, true⟩, ⟨2, 1, 1, false⟩], [], []]⟩,
-  ⟨84, [[⟨0, 0, 1, false⟩, ⟨0, 1, 1, true⟩, ⟨2, 0, 1, false⟩], [⟨1, 1, 1, false⟩], [], [⟨0, 2, 1, false⟩]]⟩,
-  ⟨52, [[⟨2, 0, 1, false⟩], [⟨2, 1, 1, false⟩], [⟨2, 2, 1, false⟩], [⟨2, 3, 1, false⟩]]⟩]
-
-/-- Block 4: inputs at places [0, 84, 52]. -/
-def entIn4 : List Nat := [0, 84, 52]
-def entOut4 : List Lanes.OutV := [⟨0, [[⟨0, 1, 1, false⟩], [⟨1, 1, 2, false⟩], [⟨0, 0, 2, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 2, 1, false⟩], [⟨0, 0, 2, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 3, 1, false⟩]]⟩,
-  ⟨8, [[⟨1, 0, 1, false⟩], [⟨0, 0, 2, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 1, 1, false⟩], [⟨0, 0, 2, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 2, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩,
-  ⟨52, [[⟨2, 0, 1, false⟩], [⟨2, 1, 1, false⟩], [⟨2, 2, 1, false⟩], [⟨2, 3, 1, false⟩]]⟩]
-
-/-- The entry's code. -/
-def entCode : Prog isa :=
-  .seq (.block (LanesK.genLinK mb entIn0 entOut0)) <| .seq mulP <| .seq (.block (LanesK.genLinK mb entIn1 entOut1)) <| .seq mulP <|
-  .seq (.block (LanesK.genLinK mb entIn2 entOut2)) <| .seq mulP <| .seq (.block (LanesK.genLinK mb entIn3 entOut3)) <| .seq mulP <|
-  .seq (.block (LanesK.genLinK mb entIn4 entOut4)) mulP
-
-/-! ## The states the tables are made from
-
-From each part's point `P_j = 2^(96 j) P` the state is stored at `pA j`, `e = H - s - t` of `2 P_j`'s state in lane
-`j` of the slot at `pE`, and `4 P_j`'s state at `pQ j`; 94 more doublings give `P_(j+1)`.
--/
-
-/-- The slots of the states of `P_j` and `4 P_j` (the working space's bytes from 4096), and of the `e`s (byte 2240). -/
-def pA (j : Nat) : Nat := 160 + 16 * j
-def pQ (j : Nat) : Nat := 168 + 16 * j
-def pE : Nat := 102
+/-! ## Saving a state -/
 
 /-- The four lanes of input `v`, unchanged. -/
 def idLanes (v : Nat) : List (List Lanes.LT) := (List.range 4).map fun k => [⟨v, k, 1, false⟩]
 
 /-- The state into the slot at `p`. -/
 def saveSt (p : Nat) : List Instr := LanesK.genLinK mb [0] [⟨p, idLanes 0⟩]
-
-/-- Lane `j` of the slot at `pE`: `H - s - t + B`, the lanes below kept. -/
-def eLanes (j : Nat) : List (List Lanes.LT) :=
-  (List.range 4).map fun k => if k < j then [⟨2, k, 1, false⟩] else if k = j then
-    [⟨0, 3, 1, false⟩, ⟨0, 0, 1, true⟩, ⟨0, 2, 1, true⟩, ⟨1, 0, 1, false⟩] else []
-
-def saveE (j : Nat) : List Instr := LanesK.genLinK mb (if j = 0 then [0, pB] else [0, pB, pE]) [⟨pE, eLanes j⟩]
-
-/-- Part `j`'s states. -/
-def part (j : Nat) : Prog isa :=
-  .seq (.block (saveSt (pA j))) <| .seq dblP <| .seq (.block (saveE j)) <| .seq dblP (.block (saveSt (pQ j)))
-
-/-- The plane's phase: entry, then the parts' states, 96 doublings apart. -/
-def plane : Prog isa :=
-  .seq entCode <| .seq (part 0) <| .seq (dblLoop 94) <| .seq (part 1) <| .seq (dblLoop 94) <| .seq (part 2) <|
-  .seq (dblLoop 94) (part 3)
 
 end VG.Impl.Fe48.X86_64.P384Plane

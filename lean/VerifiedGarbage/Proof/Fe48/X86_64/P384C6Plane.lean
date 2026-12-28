@@ -10,7 +10,7 @@ import all Init.Data.Nat.Bitwise.Basic
 /-!
 # P-384's six-base comb: the plane's phase
 
-From the entry (`P384Plane.entCode`), the plane's state is stored after 0, 1, 64, 128, 192, 256 and 320
+From the entry (`P384C6.entCode`), the plane's state is stored after 0, 1, 64, 128, 192, 256 and 320
 doublings, at places 102, 110, 118, 126, 135, 143 and 151 (`c6plane_ok`): the states of `2^e P` the table
 phase starts from.
 -/
@@ -23,7 +23,8 @@ open VG VG.X86_64
 open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384N VG.Proof.Fe48.X86_64.P384Plane
 open VG.Impl.Fe48.X86_64.P384Plane VG.Impl.Fe48.X86_64.P384N
-open VG.Impl.Fe48.X86_64.P384C6 (plane)
+open VG.Impl.Fe48.X86_64
+open VG.Impl.Fe48.X86_64.P384C6 (entCode entOut0 entOut1 entOut2 entOut3 entOut4)
 open VG.Proof.Weierstrass (Unch)
 
 /-- What the phase writes: the doublings' slots and the saved states. -/
@@ -36,6 +37,64 @@ theorem parS_sub : SubZ parS.zs zN := by decide
 theorem prodsS6 : ProdsS parS Spec.P384.p 8 8 U 7 14 0 zN sqrNI mulNI := prodsC parS_sub
 
 theorem parL_S : ParL parS := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
+
+/-! ## Entry into the plane -/
+
+/-- The entry's blocks of linear combinations, loops over the limbs. -/
+def entLoop (o : List Out) (ins : List Nat) (outs : List Lanes.OutV) : BlkL :=
+  .loop o (LanesK.loopM6 0 0 0 ins outs) (LanesK.loopM7 0 0 0 ins outs) (LanesK.loopBody 0 0 0 ins outs)
+
+def eo0 : List Out := [⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, []⟩, ⟨102, 3, []⟩, ⟨110, 0, [⟨2, 1, false⟩]⟩,
+  ⟨110, 1, [⟨2, 1, false⟩]⟩, ⟨110, 2, []⟩, ⟨110, 3, []⟩, ⟨68, 0, [⟨0, 1, false⟩]⟩, ⟨68, 1, [⟨1, 1, false⟩]⟩,
+  ⟨68, 2, [⟨2, 1, false⟩]⟩, ⟨68, 3, [⟨3, 1, false⟩]⟩, ⟨52, 0, [⟨4, 1, false⟩]⟩, ⟨52, 1, [⟨5, 1, false⟩]⟩,
+  ⟨52, 2, [⟨6, 1, false⟩]⟩, ⟨52, 3, [⟨7, 1, false⟩]⟩]
+
+def eo1 : List Out := [⟨102, 0, [⟨1, 2, false⟩]⟩, ⟨102, 1, [⟨0, 1, false⟩, ⟨7, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨102, 2, []⟩, ⟨102, 3, []⟩,
+  ⟨110, 0, [⟨1, 2, false⟩]⟩, ⟨110, 1, [⟨0, 3, false⟩, ⟨7, 3, false⟩]⟩, ⟨110, 2, []⟩, ⟨110, 3, []⟩,
+  ⟨84, 0, [⟨0, 1, false⟩]⟩, ⟨84, 1, [⟨1, 1, false⟩]⟩, ⟨52, 0, [⟨8, 1, false⟩]⟩, ⟨52, 1, [⟨9, 1, false⟩]⟩,
+  ⟨52, 2, [⟨10, 1, false⟩]⟩, ⟨52, 3, [⟨11, 1, false⟩]⟩]
+
+def eo2 : List Out := [⟨102, 0, [⟨4, 3, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, [⟨0, 1, false⟩]⟩, ⟨102, 3, []⟩,
+  ⟨110, 0, [⟨0, 1, false⟩]⟩, ⟨110, 1, [⟨1, 1, false⟩]⟩, ⟨110, 2, [⟨0, 1, false⟩]⟩, ⟨110, 3, []⟩,
+  ⟨84, 1, [⟨5, 1, false⟩]⟩, ⟨84, 2, [⟨1, 1, false⟩]⟩, ⟨52, 0, [⟨6, 1, false⟩]⟩, ⟨52, 1, [⟨7, 1, false⟩]⟩,
+  ⟨52, 2, [⟨8, 1, false⟩]⟩, ⟨52, 3, [⟨9, 1, false⟩]⟩]
+
+def eo3 : List Out := [⟨102, 0, [⟨5, 1, false⟩]⟩, ⟨102, 1, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨7, 1, false⟩]⟩, ⟨102, 2, []⟩, ⟨102, 3, []⟩,
+  ⟨110, 0, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨110, 1, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨7, 1, false⟩]⟩,
+  ⟨110, 2, []⟩, ⟨110, 3, []⟩, ⟨84, 0, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨84, 1, [⟨4, 1, false⟩]⟩,
+  ⟨84, 3, [⟨2, 1, false⟩]⟩, ⟨52, 0, [⟨6, 1, false⟩]⟩, ⟨52, 1, [⟨7, 1, false⟩]⟩, ⟨52, 2, [⟨8, 1, false⟩]⟩,
+  ⟨52, 3, [⟨9, 1, false⟩]⟩]
+
+def eo4 : List Out := [⟨102, 0, [⟨1, 1, false⟩]⟩, ⟨102, 1, [⟨5, 2, false⟩]⟩, ⟨102, 2, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨9, 1, false⟩]⟩,
+  ⟨102, 3, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨110, 0, [⟨4, 1, false⟩]⟩,
+  ⟨110, 1, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨8, 1, false⟩]⟩, ⟨110, 2, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨9, 1, false⟩]⟩,
+  ⟨110, 3, [⟨6, 1, false⟩]⟩, ⟨52, 0, [⟨7, 1, false⟩]⟩, ⟨52, 1, [⟨8, 1, false⟩]⟩, ⟨52, 2, [⟨9, 1, false⟩]⟩,
+  ⟨52, 3, [⟨10, 1, false⟩]⟩]
+
+/-- The state from its slot into the registers, the bias kept. -/
+def eo5 : List Out := aO 0 ++ (List.range 4).map fun k => ⟨pB, k, [⟨4 + k, 1, false⟩]⟩
+
+def entL : List BlkL := [entLoop eo0 [68, 52] entOut0, .prod false 2240 2496 2752,
+  entLoop eo1 [118, 68, 52] entOut1, .prod false 2240 2496 2752,
+  entLoop eo2 [118, 84, 52] entOut2, .prod false 2240 2496 2752,
+  entLoop eo3 [118, 84, 52] entOut3, .prod false 2240 2496 2752,
+  entLoop eo4 [118, 84, 52] entOut4, .prod false 2240 2496 2752, .gen eo5 [118] [⟨0, idLanes 0⟩]]
+
+theorem ent_run : RunL parS 8 7 14 0 16 zN P384Plane.entK entL ptK := by decide +kernel
+
+theorem entX {m : Nat} [NeZero m] (X Y Ri : Fin m) : ∀ i < 8, seqX (entV X Y Ri) (entL.map BlkL.blk) i = psV (entPS (X * Ri) (Y * Ri)) i := by
+  intro i hi
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals simp only [entL, entLoop, List.map_cons, List.map_nil, BlkL.blk, BlkL.gen, seqX, Blk.val, outX, eo0, eo1, eo2, eo3, eo4, eo5, aO, List.range, List.range.loop,
+      List.cons_append, List.nil_append,
+      evF, ml4, List.getD_cons_zero, List.getD_cons_succ, psV, entPS, entV, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false,
+      Nat.reduceSub, Nat.reduceAdd, fin1, Fin.zero_add, Fin.one_mul]
+  all_goals grind -lia
+
+/-- The entry's code is the blocks'. -/
+theorem entCode_eq : entCode.inlineAll = seqCL sqrNI mulNI entL := by kernel_rfl
+
+/-! ## The states saved -/
 
 /-- Where the states go, and after how many doublings. -/
 def svP : List Nat := [102, 110, 118, 126, 135, 143, 151]
@@ -123,8 +182,6 @@ theorem ctxQ_of {s : State} (hc : Ctx parS s) : Ctx parQ s := Ctx.zs (P := parS)
 
 theorem vsS_of {s₀ s : State} (h : VsL parQ s₀ s) : VsL parS s₀ s := VsL.mono (P := parS) (zs := zQ) (by decide) h
 
-theorem vsS_ofP {s₀ s : State} (h : VsL parP s₀ s) : VsL parS s₀ s := VsL.mono (P := parS) (zs := zP) (by decide) h
-
 /-- The `j`-th save, after the states before it. -/
 theorem save_ok {j : Nat} (hj : j < 7) {S : PS Spec.P384.p} {s₀ : State} (hc : Ctx parS s₀) (hk : KOk kFix s₀)
     (hH : HoldsS U 0 8 s₀ ptK (psV (S.dbls (svN.getD j 0)))) (hP : HoldsS U 0 8 s₀ (svPre j) (svVal S)) :
@@ -174,9 +231,9 @@ theorem c6plane_ok {X Y Ri : Fin Spec.P384.p} {s₀ : State} (hc : Ctx parS s₀
     .seq (.block (saveSt 135)) <| .seq (dblLoop 64).inlineAll <| .seq (.block (saveSt 143)) <|
     .seq (dblLoop 64).inlineAll (.block (saveSt 151))) s₀ _
   rw [entCode_eq]
-  refine WP.seq (WP.mono (run_okL parL_P (by decide) (by decide) prodsP ent_run (ctxP_of (ctxQ_of hc)) hk hE
+  refine WP.seq (WP.mono (run_okL parL_S (by decide) (by decide) prodsS6 ent_run hc hk hE
     fun i hi => entX X Y Ri i hi) fun s₁ ⟨v₁, _, k₁, H₁⟩ => ?_)
-  have F₁ := PF.of_vs hc k₁ (vsS_ofP v₁)
+  have F₁ := PF.of_vs hc k₁ v₁
   generalize entPS (X * Ri) (Y * Ri) = S at H₁ ⊢
   refine WP.seq (WP.mono (save_ok (j := 0) (S := S) (by decide) F₁.ctx F₁.kk H₁ holdsS_nil) fun s₂ ⟨F₂, H₂, P₂⟩ => ?_)
   refine WP.seq (WP.mono (dbl_okF (sl_of (j := 1) (by decide)) (ctxQ_of F₂.ctx) F₂.kk H₂ P₂)

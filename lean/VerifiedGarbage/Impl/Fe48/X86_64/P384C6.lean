@@ -479,11 +479,49 @@ def lookup (pre : List Instr) (d : Nat) : Prog isa :=
   .seq (.block (pre ++ selMasks ++ [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 8)]))
     (.loop (.block (selLimb d ++ [.alu .add .r11 (.imm 32), .alu .sub .rcx (.imm 1)])) .ne)
 
+/-! ## The entry into the plane
+
+From `x R` and `y R` (lanes 0 and 1 of the slot at `P384Plane.pC`, with `R⁻¹` and 1 in lanes 2 and 3), five rounds of
+products give the point's state: `x`, `y`; `q = (2y)²`, `M = (x - 1)(3x + 3)`; `3xq`, `M²`, `q²`; with
+`D = 3xq - M²`, `m = M D`, `D²`; with `N = 2m - q²`, `[D³, 2yN, N², N q²]`. Each round's factors go to places 102 and
+110, its products to place 118, and what later rounds need to place 84.
+-/
+
+/-- The rounds' factors, and what is kept, from the products before them (place 118; the first round's from `pC`),
+what was kept and the bias. -/
+def entOut0 : List Lanes.OutV := [⟨102, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [], []]⟩,
+  ⟨110, [[⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [], []]⟩]
+
+def entOut1 : List Lanes.OutV := [⟨102, [[⟨0, 1, 2, false⟩], [⟨0, 0, 1, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 1, 1, false⟩], [], []]⟩,
+  ⟨110, [[⟨0, 1, 2, false⟩], [⟨0, 0, 3, false⟩, ⟨1, 3, 3, false⟩], [], []]⟩,
+  ⟨84, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [], []]⟩]
+
+def entOut2 : List Lanes.OutV := [⟨102, [[⟨1, 0, 3, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 0, 1, false⟩], []]⟩,
+  ⟨110, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 0, 1, false⟩], []]⟩,
+  ⟨84, [[], [⟨1, 1, 1, false⟩], [⟨0, 1, 1, false⟩], []]⟩]
+
+def entOut3 : List Lanes.OutV := [⟨102, [[⟨1, 2, 1, false⟩], [⟨0, 0, 1, false⟩, ⟨0, 1, 1, true⟩, ⟨2, 1, 1, false⟩], [], []]⟩,
+  ⟨110, [[⟨0, 0, 1, false⟩, ⟨0, 1, 1, true⟩, ⟨2, 0, 1, false⟩], [⟨0, 0, 1, false⟩, ⟨0, 1, 1, true⟩, ⟨2, 1, 1, false⟩], [], []]⟩,
+  ⟨84, [[⟨0, 0, 1, false⟩, ⟨0, 1, 1, true⟩, ⟨2, 0, 1, false⟩], [⟨1, 1, 1, false⟩], [], [⟨0, 2, 1, false⟩]]⟩]
+
+def entOut4 : List Lanes.OutV := [⟨102, [[⟨0, 1, 1, false⟩], [⟨1, 1, 2, false⟩], [⟨0, 0, 2, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 2, 1, false⟩], [⟨0, 0, 2, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 3, 1, false⟩]]⟩,
+  ⟨110, [[⟨1, 0, 1, false⟩], [⟨0, 0, 2, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 1, 1, false⟩], [⟨0, 0, 2, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 2, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩]
+
+/-- A round's products. -/
+def entMul : Prog isa := P384Odd.prodX false 2240 2496 2752
+
+/-- The entry's code: the state is left in `ymm0`–`ymm7`. -/
+def entCode : Prog isa :=
+  seqP [LanesK.loopLin 0 0 0 [68, 52] entOut0, entMul, LanesK.loopLin 0 0 0 [118, 68, 52] entOut1, entMul,
+    LanesK.loopLin 0 0 0 [118, 84, 52] entOut2, entMul, LanesK.loopLin 0 0 0 [118, 84, 52] entOut3, entMul,
+    LanesK.loopLin 0 0 0 [118, 84, 52] entOut4, entMul,
+    .block (LanesK.genLinK P384Plane.mb [118] [⟨0, P384Plane.idLanes 0⟩])]
+
 /-! ## The comb -/
 
 /-- The plane's states for 0, 1, 64, 128, 192, 256 and 320 doublings. -/
 def plane : Prog isa :=
-  .seq P384Plane.entCode <| .seq (.block (P384Plane.saveSt 102)) <| .seq P384Plane.dblP <|
+  .seq entCode <| .seq (.block (P384Plane.saveSt 102)) <| .seq P384Plane.dblP <|
   .seq (.block (P384Plane.saveSt 110)) <| .seq (P384Plane.dblLoop 63) <| .seq (.block (P384Plane.saveSt 118)) <|
   .seq (P384Plane.dblLoop 64) <| .seq (.block (P384Plane.saveSt 126)) <| .seq (P384Plane.dblLoop 64) <|
   .seq (.block (P384Plane.saveSt 135)) <| .seq (P384Plane.dblLoop 64) <| .seq (.block (P384Plane.saveSt 143)) <|

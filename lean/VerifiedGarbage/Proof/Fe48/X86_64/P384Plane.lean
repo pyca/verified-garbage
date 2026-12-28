@@ -109,23 +109,6 @@ theorem dblX {m : Nat} [NeZero m] (S : PS m) : ∀ i < 8, seqX (psV S) (dblL.map
 /-- The entry's inputs: `x R`, `y R`, `R⁻¹` and 1 in the lanes of the slot at `pC`, and the bias. -/
 def entK : List EntS := [⟨pC, 0, 1, 0⟩, ⟨pC, 1, 1, 0⟩, ⟨pC, 2, 1, 0⟩, ⟨pC, 3, 1, 0⟩] ++ bK
 
-/-- The entry's linear blocks. -/
-def eo0 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, []⟩, ⟨0, 3, []⟩, ⟨8, 0, [⟨2, 1, false⟩]⟩, ⟨8, 1, [⟨2, 1, false⟩]⟩, ⟨8, 2, []⟩, ⟨8, 3, []⟩, ⟨68, 0, [⟨0, 1, false⟩]⟩, ⟨68, 1, [⟨1, 1, false⟩]⟩, ⟨68, 2, [⟨2, 1, false⟩]⟩, ⟨68, 3, [⟨3, 1, false⟩]⟩, ⟨52, 0, [⟨4, 1, false⟩]⟩, ⟨52, 1, [⟨5, 1, false⟩]⟩, ⟨52, 2, [⟨6, 1, false⟩]⟩, ⟨52, 3, [⟨7, 1, false⟩]⟩]
-
-def eo1 : List Out := [⟨0, 0, [⟨1, 2, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨7, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨0, 2, []⟩, ⟨0, 3, []⟩, ⟨8, 0, [⟨1, 2, false⟩]⟩, ⟨8, 1, [⟨0, 3, false⟩, ⟨7, 3, false⟩]⟩, ⟨8, 2, []⟩, ⟨8, 3, []⟩, ⟨84, 0, [⟨0, 1, false⟩]⟩, ⟨84, 1, [⟨1, 1, false⟩]⟩, ⟨52, 0, [⟨8, 1, false⟩]⟩, ⟨52, 1, [⟨9, 1, false⟩]⟩, ⟨52, 2, [⟨10, 1, false⟩]⟩, ⟨52, 3, [⟨11, 1, false⟩]⟩]
-
-def eo2 : List Out := [⟨0, 0, [⟨4, 3, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩]⟩, ⟨0, 3, []⟩, ⟨8, 0, [⟨0, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩]⟩, ⟨8, 2, [⟨0, 1, false⟩]⟩, ⟨8, 3, []⟩, ⟨84, 1, [⟨5, 1, false⟩]⟩, ⟨84, 2, [⟨1, 1, false⟩]⟩, ⟨52, 0, [⟨6, 1, false⟩]⟩, ⟨52, 1, [⟨7, 1, false⟩]⟩, ⟨52, 2, [⟨8, 1, false⟩]⟩, ⟨52, 3, [⟨9, 1, false⟩]⟩]
-
-def eo3 : List Out := [⟨0, 0, [⟨5, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨7, 1, false⟩]⟩, ⟨0, 2, []⟩, ⟨0, 3, []⟩, ⟨8, 0, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨8, 1, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨7, 1, false⟩]⟩, ⟨8, 2, []⟩, ⟨8, 3, []⟩, ⟨84, 0, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨84, 1, [⟨4, 1, false⟩]⟩, ⟨84, 3, [⟨2, 1, false⟩]⟩, ⟨52, 0, [⟨6, 1, false⟩]⟩, ⟨52, 1, [⟨7, 1, false⟩]⟩, ⟨52, 2, [⟨8, 1, false⟩]⟩, ⟨52, 3, [⟨9, 1, false⟩]⟩]
-
-def eo4 : List Out := [⟨0, 0, [⟨1, 1, false⟩]⟩, ⟨0, 1, [⟨5, 2, false⟩]⟩, ⟨0, 2, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨0, 3, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨8, 0, [⟨4, 1, false⟩]⟩, ⟨8, 1, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨8, 1, false⟩]⟩, ⟨8, 2, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨8, 3, [⟨6, 1, false⟩]⟩, ⟨52, 0, [⟨7, 1, false⟩]⟩, ⟨52, 1, [⟨8, 1, false⟩]⟩, ⟨52, 2, [⟨9, 1, false⟩]⟩, ⟨52, 3, [⟨10, 1, false⟩]⟩]
-
-def entL : List BlkL := [.gen eo0 entIn0 entOut0, .prod false 0 0 0, .gen eo1 entIn1 entOut1, .prod false 0 0 0,
-  .gen eo2 entIn2 entOut2, .prod false 0 0 0, .gen eo3 entIn3 entOut3, .prod false 0 0 0,
-  .gen eo4 entIn4 entOut4, .prod false 0 0 0]
-
-theorem ent_run : RunL parP 8 7 14 0 16 zN entK entL ptK := by decide +kernel
-
 /-- The entry's values: crypto-notes' tangent coordinates, with `H = N q² = 2 m N - N²`. -/
 def entPS {m : Nat} [NeZero m] (x y : Fin m) : PS m :=
   let q := (Fin.ofNat m 2 * y) * (Fin.ofNat m 2 * y)
@@ -143,17 +126,6 @@ def entV {m : Nat} [NeZero m] (X Y Ri : Fin m) (i : Nat) : Fin m :=
   | 2 => Ri
   | 3 => 1
   | _ => 0
-
-theorem entX {m : Nat} [NeZero m] (X Y Ri : Fin m) : ∀ i < 8, seqX (entV X Y Ri) (entL.map BlkL.blk) i = psV (entPS (X * Ri) (Y * Ri)) i := by
-  intro i hi
-  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals simp only [entL, List.map_cons, List.map_nil, BlkL.blk, BlkL.gen, seqX, Blk.val, outX, eo0, eo1, eo2, eo3, eo4,
-      evF, ml4, List.getD_cons_zero, List.getD_cons_succ, psV, entPS, entV, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false,
-      Nat.reduceSub, Nat.reduceAdd, fin1, Fin.zero_add, Fin.one_mul]
-  all_goals grind -lia
-
-/-- The entry's code is the blocks'. -/
-theorem entCode_eq : entCode.inlineAll = seqCL sqrNI mulNI entL := by kernel_rfl
 
 /-! ## The loop of doublings -/
 
@@ -271,7 +243,7 @@ theorem dblLoop_ok {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 31) {S : PS Spec.P384
 
 end Loop
 
-/-! ## The parts' states -/
+/-! ## Saved states -/
 
 section Parts
 open VG.Impl.Fe48.X86_64.Lanes (OutV)
@@ -295,35 +267,11 @@ theorem outX_idOuts {m : Nat} [NeZero m] (x : Nat → Fin m) (K : List EntS) (nw
 /-- The state's four lanes at `p`. -/
 def stK (p : Nat) : List EntS := (List.range 4).map fun k => ⟨p, k, 1, 0⟩
 def aO (p : Nat) : List Out := (List.range 4).map fun k => ⟨p, k, [⟨k, 1, false⟩]⟩
-/-- `e` of the state in lane `j` of the slot at `pE`. -/
-def eK (j : Nat) : EntS := ⟨pE, j, 9, -5⟩
-def eO (j : Nat) : Out := ⟨pE, j, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩
 
 theorem outX_aO {m : Nat} [NeZero m] (x : Nat → Fin m) (p : Nat) : ∀ i < 4, outX x (aO p) i = x i := by
   intro i hi
   rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
     simp [outX, aO, List.range, List.range.loop, evF, fin1, Fin.one_mul]
-
-/-- Part `j`'s blocks, from the elements `pre` kept before it. -/
-def blkA (j : Nat) (pre : List EntS) : BlkL := .gen (idOuts (ptK ++ pre) ++ aO (pA j)) [0] [⟨pA j, idLanes 0⟩]
-def blkE (j : Nat) (pre : List EntS) : BlkL :=
-  .gen (idOuts (ptK ++ (pre ++ stK (pA j))) ++ [eO j]) (if j = 0 then [0, pB] else [0, pB, pE]) [⟨pE, eLanes j⟩]
-def blkQ (j : Nat) (pre : List EntS) : BlkL :=
-  .gen (idOuts (ptK ++ (pre ++ stK (pA j) ++ [eK j])) ++ aO (pQ j)) [0] [⟨pQ j, idLanes 0⟩]
-
-/-- What part `j` stores. -/
-def svK (j : Nat) : List EntS := stK (pA j) ++ [eK j] ++ stK (pQ j)
-
-/-- The checks of part `j`'s blocks. -/
-structure PartOk (j : Nat) (pre : List EntS) : Prop where
-  a : RunL parQ 8 7 14 0 16 zN (ptK ++ pre) [blkA j pre] (ptK ++ (pre ++ stK (pA j)))
-  e : RunL parQ 8 7 14 0 16 zN (ptK ++ (pre ++ stK (pA j))) [blkE j pre] (ptK ++ (pre ++ stK (pA j) ++ [eK j]))
-  q : RunL parQ 8 7 14 0 16 zN (ptK ++ (pre ++ stK (pA j) ++ [eK j])) [blkQ j pre]
-    (ptK ++ (pre ++ stK (pA j) ++ [eK j] ++ stK (pQ j)))
-  slot : ∀ a ∈ pre ++ svK j, Slot 0 8 zP a.ent
-
-noncomputable instance (j : Nat) (pre : List EntS) : Decidable (PartOk j pre) :=
-  decidable_of_iff (_ ∧ _ ∧ _ ∧ _) ⟨fun ⟨a, b, c, d⟩ => ⟨a, b, c, d⟩, fun ⟨a, b, c, d⟩ => ⟨a, b, c, d⟩⟩
 
 /-- Values of a list and then another. -/
 def cat {m : Nat} (L : Nat) (f g : Nat → Fin m) (i : Nat) : Fin m := if i < L then f i else g (i - L)
