@@ -106,19 +106,152 @@ def G4 (k : Nat) : Fin m := G3 E₀ k * icf 2 (F4 E₀ k)
 
 end HV
 
+/-! ## The first level in two parts -/
+
+theorem chordF_lift (xa ma xb mb l q2 q3 h : Fin m) :
+    VG.Proof.Weierstrass.chordF xa ma xb mb (l * h) (q2 * (h * h)) (q3 * (h * h * h)) =
+      liftV (VG.Proof.Weierstrass.chordF xa ma xb mb l q2 q3) h := by
+  simp only [VG.Proof.Weierstrass.chordF, liftV, Prod.mk.injEq]; constructor <;> grind
+
+theorem map_getD {α : Type} (f : Nat → α) {n i : Nat} (d : α) (hi : i < n) : ((List.range n).map f).getD i d = f i := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi]; rfl
+
+section Alg
+variable (o : Nat → Nat → Fin m × Fin m) (k : Nat)
+
+/-- The differences of `x` of the first level's pairs. -/
+def dA (j k : Nat) : Fin m := (o (2 * j + 1) k).1 - (o (2 * j) k).1
+
+theorem rp_congr (D D' : Nat → Nat → Fin m) : ∀ (a c : Nat), (∀ i, a ≤ i → i < a + c → D i k = D' i k) →
+    rp D a c k = rp D' a c k
+  | _, 0, _ => rfl
+  | a, c + 1, h => by
+    rw [rp, rp, h a (Nat.le_refl a) (by omega), rp_congr D D' (a + 1) c fun i h1 h2 => h i (by omega) (by omega)]
+
+/-- The level's differences of `x` are the pairs'. -/
+theorem rp_lv (a c : Nat) (hc : a + c ≤ 5) :
+    rp (fun j k => (lvP o o 5 1 j k).1 - (lvP o o 5 0 j k).1) a c k = rp (dA o) a c k :=
+  rp_congr k _ _ a c fun i _ hi => by simp only [lvP, show i < 5 by omega, ↓reduceIte, dA, Nat.add_zero]
+
+/-- The first part's pairs: chords at the first part's scale, brought to the level's by the second's differences. -/
+theorem lv1_a (j : Nat) (hj : j < 3) : lvR o o 5 5 true 0 5 (o 10) j k =
+    liftV (VG.Proof.Weierstrass.chordF (o (2 * j) k).1 (o (2 * j) k).2 (o (2 * j + 1) k).1 (o (2 * j + 1) k).2
+      (1 * rp (dA o) 0 j k * rp (dA o) (j + 1) (3 - 1 - j) k)
+      (1 * rp (dA o) 0 3 k * (1 * rp (dA o) 0 3 k)) (1 * rp (dA o) 0 3 k * (1 * rp (dA o) 0 3 k) * (1 * rp (dA o) 0 3 k)))
+      (dA o 3 k * dA o 4 k) := by
+  rw [← chordF_lift]
+  simp only [lvR, show j < 5 by omega, ↓reduceIte, lvOut, levelOut, Nat.zero_add]
+  rw [rp_lv o k 0 5 (by omega), rp_lv o k 0 j (by omega), rp_lv o k (j + 1) (5 - 1 - j) (by omega)]
+  simp only [lvP, show j < 5 by omega, ↓reduceIte, Nat.add_zero]
+  rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2) with rfl | rfl | rfl <;> simp only [rp, Nat.reduceMul, Nat.reduceAdd, Nat.reduceSub] <;>
+    generalize dA o 0 k = d0 <;> generalize dA o 1 k = d1 <;> generalize dA o 2 k = d2 <;>
+    generalize dA o 3 k = d3 <;> generalize dA o 4 k = d4 <;> congr 1 <;> grind
+
+/-- The second part's differences of `x`. -/
+def dB (j k : Nat) : Fin m := (o (6 + (2 * j + 1)) k).1 - (o (6 + 2 * j) k).1
+
+theorem rp_shift (D : Nat → Nat → Fin m) (t : Nat) : ∀ (a c : Nat), rp (fun i => D (i + t)) a c k = rp D (t + a) c k
+  | _, 0 => rfl
+  | a, c + 1 => by rw [rp, rp, rp_shift D t (a + 1) c, show a + t = t + a by omega, show t + (a + 1) = t + a + 1 by omega]
+
+theorem rp_dB (a c : Nat) : rp (dB o) a c k = rp (dA o) (3 + a) c k := by
+  rw [rp_congr k (dB o) (fun i => dA o (i + 3)) a c fun i _ _ => by
+    simp only [dB, dA]; rw [show 2 * (i + 3) + 1 = 6 + (2 * i + 1) by omega, show 2 * (i + 3) = 6 + 2 * i by omega],
+    rp_shift]
+
+/-- The level's factor: the first part's times the second's differences. -/
+theorem lv1_q : lvQ o o 5 5 k = 1 * rp (dA o) 0 3 k * rp (dB o) 0 2 k := by
+  simp only [lvQ, levelQ]
+  rw [rp_lv o k 0 5 (by omega), rp_dB]
+  simp only [rp, Nat.reduceAdd]; grind
+
+/-- The second part's pairs: chords over the first part's factor times the second's. -/
+theorem lv1_b (j : Nat) (hj : j < 2) : lvR o o 5 5 true 0 5 (o 10) (3 + j) k =
+    VG.Proof.Weierstrass.chordF (o (6 + 2 * j) k).1 (o (6 + 2 * j) k).2 (o (6 + (2 * j + 1)) k).1
+      (o (6 + (2 * j + 1)) k).2
+      (1 * rp (dA o) 0 3 k * rp (dB o) 0 j k * rp (dB o) (j + 1) (2 - 1 - j) k)
+      (1 * rp (dA o) 0 3 k * rp (dB o) 0 2 k * (1 * rp (dA o) 0 3 k * rp (dB o) 0 2 k))
+      (1 * rp (dA o) 0 3 k * rp (dB o) 0 2 k * (1 * rp (dA o) 0 3 k * rp (dB o) 0 2 k) *
+        (1 * rp (dA o) 0 3 k * rp (dB o) 0 2 k)) := by
+  simp only [lvR, show 3 + j < 5 by omega, ↓reduceIte, lvOut, levelOut, Nat.zero_add]
+  rw [rp_lv o k 0 5 (by omega), rp_lv o k 0 (3 + j) (by omega), rp_lv o k (3 + j + 1) (5 - 1 - (3 + j)) (by omega),
+    rp_dB, rp_dB, rp_dB]
+  simp only [lvP, show 3 + j < 5 by omega, ↓reduceIte, Nat.add_zero]
+  rcases (by omega : j = 0 ∨ j = 1) with rfl | rfl <;> simp only [rp, Nat.reduceMul, Nat.reduceAdd, Nat.reduceSub] <;>
+    generalize dA o 0 k = d0 <;> generalize dA o 1 k = d1 <;> generalize dA o 2 k = d2 <;>
+    generalize dA o 3 k = d3 <;> generalize dA o 4 k = d4 <;> congr 1 <;> grind
+
+end Alg
+
+/-- The first level of a half, in two parts, gives what one level of all eleven leaves gives. -/
+theorem level1_wp {E₀ : Nat → Nat → Fin m} {s : BS} (h : ∀ v < 22, Val E₀ s v (E₀ v)) :
+    Wp E₀ level1 s (fun r s' => r.1.length = 6 ∧ PtsV E₀ s' r.1 (HV.A E₀) ∧ Val E₀ s' r.2 (HV.F1 E₀)) := by
+  unfold level1
+  have pA : PairsV E₀ s ((List.range 6).map leaf) (fun j k => (HV.o E₀ (2 * j) k).1) (fun j k => (HV.o E₀ (2 * j) k).2)
+      (fun j k => (HV.o E₀ (2 * j + 1) k).1) (fun j k => (HV.o E₀ (2 * j + 1) k).2) := by
+    intro j hj
+    simp only [List.length_map, List.length_range] at hj
+    rw [map_getD _ _ (by omega), map_getD _ _ (by omega)]
+    simp only [leaf]
+    exact ⟨h _ (by omega), h _ (by omega), h _ (by omega), h _ (by omega)⟩
+  refine Wp.bind (levelF_wp _ true none _ _ _ _ (fun _ => 1) (by simp) pA (fun _ => rfl))
+    fun ⟨sa, qa, qa2, qa3⟩ s₁ e₁ ⟨la, hqa, _, _, hca⟩ => ?_
+  have pB : PairsV E₀ s₁ ((List.range 4).map fun t => leaf (6 + t)) (fun j k => (HV.o E₀ (6 + 2 * j) k).1)
+      (fun j k => (HV.o E₀ (6 + 2 * j) k).2) (fun j k => (HV.o E₀ (6 + (2 * j + 1)) k).1)
+      (fun j k => (HV.o E₀ (6 + (2 * j + 1)) k).2) := by
+    intro j hj
+    simp only [List.length_map, List.length_range] at hj
+    rw [map_getD _ _ (by omega), map_getD _ _ (by omega)]
+    simp only [leaf]
+    exact ⟨(h _ (by omega)).mono e₁, (h _ (by omega)).mono e₁, (h _ (by omega)).mono e₁, (h _ (by omega)).mono e₁⟩
+  refine Wp.bind (levelF_wp _ true (some qa) _ _ _ _ _ (by simp) pB hqa)
+    fun ⟨sb, qb, q2, q3⟩ s₂ e₂ ⟨lb, hqb, hq2, hq3, hcb⟩ => ?_
+  have e12 := e₁.trans e₂
+  refine Wp.bind (carry_wp ((h 20 (by omega)).mono e12) ((h 21 (by omega)).mono e12) hq2 hq3) fun c s₃ e₃ hc => ?_
+  have e13 := e12.trans e₃
+  refine Wp.bind (lin_wp (xApart_val (a := leaf 6) (b := leaf 7) ((h 12 (by omega)).mono e13) ((h 14 (by omega)).mono e13)))
+    fun h0 s₄ e₄ hh0 => ?_
+  refine Wp.bind (mul_wp hh0.lin (xApart_val (a := leaf 8) (b := leaf 9) ((h 16 (by omega)).mono (e13.trans e₄))
+    ((h 18 (by omega)).mono (e13.trans e₄)))) fun hb s₅ e₅ hhb => ?_
+  have e25 := e₃.trans (e₄.trans e₅)
+  have ha (j : Nat) (hj : j < 3) := hca j (by simp only [List.length_map, List.length_range]; omega)
+  refine Wp.bind (lift_wp ((ha 0 (by omega)).1.mono (e₂.trans e25)) ((ha 0 (by omega)).2.mono (e₂.trans e25)) hhb)
+    fun a0 s₆ e₆ h0' => ?_
+  refine Wp.bind (lift_wp ((ha 1 (by omega)).1.mono (e₂.trans (e25.trans e₆)))
+    ((ha 1 (by omega)).2.mono (e₂.trans (e25.trans e₆))) (hhb.mono e₆)) fun a1 s₇ e₇ h1' => ?_
+  refine Wp.bind (lift_wp ((ha 2 (by omega)).1.mono (e₂.trans (e25.trans (e₆.trans e₇))))
+    ((ha 2 (by omega)).2.mono (e₂.trans (e25.trans (e₆.trans e₇)))) ((hhb.mono e₆).mono e₇)) fun a2 s₈ e₈ h2' => ?_
+  have e58 := e₆.trans (e₇.trans e₈)
+  simp only [List.length_map, List.length_range] at lb
+  match sb, lb, hcb with
+  | [b0, b1], _, hcb =>
+  refine Wp.pure ⟨rfl, fun j hj => ?_, ?_⟩
+  · have hb (j : Nat) (hj : j < 2) := hcb j (by simp only [List.length_map, List.length_range]; omega)
+    rcases (by simp only [List.length_append, List.length_cons, List.length_nil] at hj; omega :
+      j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5) with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ⟨(h0'.1.mono (e₇.trans e₈)).congr fun k _ => by rw [HV.A, lv1_a _ _ 0 (by omega)]; rfl,
+        (h0'.2.mono (e₇.trans e₈)).congr fun k _ => by rw [HV.A, lv1_a _ _ 0 (by omega)]; rfl⟩
+    · exact ⟨(h1'.1.mono e₈).congr fun k _ => by rw [HV.A, lv1_a _ _ 1 (by omega)]; rfl,
+        (h1'.2.mono e₈).congr fun k _ => by rw [HV.A, lv1_a _ _ 1 (by omega)]; rfl⟩
+    · exact ⟨h2'.1.congr fun k _ => by rw [HV.A, lv1_a _ _ 2 (by omega)]; rfl,
+        h2'.2.congr fun k _ => by rw [HV.A, lv1_a _ _ 2 (by omega)]; rfl⟩
+    · exact ⟨((hb 0 (by omega)).1.mono (e25.trans e58)).congr fun k _ => by rw [HV.A, lv1_b _ _ 0 (by omega)]; rfl,
+        ((hb 0 (by omega)).2.mono (e25.trans e58)).congr fun k _ => by rw [HV.A, lv1_b _ _ 0 (by omega)]; rfl⟩
+    · exact ⟨((hb 1 (by omega)).1.mono (e25.trans e58)).congr fun k _ => by rw [HV.A, lv1_b _ _ 1 (by omega)]; rfl,
+        ((hb 1 (by omega)).2.mono (e25.trans e58)).congr fun k _ => by rw [HV.A, lv1_b _ _ 1 (by omega)]; rfl⟩
+    · exact ⟨(hc.1.mono ((e₄.trans e₅).trans e58)).congr fun k _ => by
+          simp only [HV.A, lvR, Nat.lt_irrefl, ↓reduceIte, lvC, lv1_q]; rfl,
+        (hc.2.mono ((e₄.trans e₅).trans e58)).congr fun k _ => by
+          simp only [HV.A, lvR, Nat.lt_irrefl, ↓reduceIte, lvC, lv1_q]; rfl⟩
+  · exact (hqb.mono (e25.trans e58)).congr fun k _ => by rw [HV.F1, lv1_q]; rfl
+
 /-- A half's tree: the sum of a lane's eleven leaves, at the scale `G4`. -/
 theorem half_wp {E₀ : Nat → Nat → Fin m} {s : BS} (h : ∀ v < 22, Val E₀ s v (E₀ v)) :
     Wp E₀ half s (fun r s' =>
       Val E₀ s' r.1.x (fun k => (HV.D E₀ 0 k).1) ∧ Val E₀ s' r.1.n (fun k => (HV.D E₀ 0 k).2) ∧
       Val E₀ s' r.2 (HV.G4 E₀)) := by
   unfold half
-  have hp : PtsV E₀ s ((List.range 11).map leaf) (HV.o E₀) := by
-    intro j hj
-    simp only [List.length_map, List.length_range] at hj
-    rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hj]
-    simp only [Option.map_some, Option.getD_some, leaf, HV.o]
-    exact ⟨h _ (by omega), h _ (by omega)⟩
-  refine Wp.bind (levelH_wp _ true _ 11 (by simp) (by decide) hp) fun ⟨a, f1⟩ s₁ e₁ ⟨la, pa, hf1⟩ => ?_
+  refine Wp.bind (level1_wp h) fun ⟨a, f1⟩ s₁ e₁ ⟨la, pa, hf1⟩ => ?_
   refine Wp.bind (levelH_wp a false _ 6 la (by decide) pa) fun ⟨b, f2⟩ s₂ e₂ ⟨lb, pb, hf2⟩ => ?_
   refine Wp.bind (levelH_wp b false _ 3 lb (by decide) pb) fun ⟨c, f3⟩ s₃ e₃ ⟨lc, pc, hf3⟩ => ?_
   refine Wp.bind (levelH_wp c false _ 2 lc (by decide) pc) fun ⟨d, f4⟩ s₄ e₄ ⟨ld, pd, hf4⟩ => ?_

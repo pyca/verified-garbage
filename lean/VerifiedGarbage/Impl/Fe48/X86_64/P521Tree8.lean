@@ -20,7 +20,7 @@ namespace VG.Impl.Fe48.X86_64.P521Tree8
 
 open VG.Impl.Fe48.X86_64.Lanes (VE)
 open VG.Impl.Fe48.X86_64.P384Tree
-open VG.Impl.Fe48.X86_64.P521Tree (leaf carryOf levelR lift gather joinAll joinPair dbl pairOne)
+open VG.Impl.Fe48.X86_64.P521Tree (leaf carry carryOf levelR lift gather joinAll joinPair dbl pairOne)
 
 /-- A level of one round's points: by `levelR` where it has two pairs or more, else its one pair by a chord with no
 factor, a last point without a pair carried. Gives the points after it and the level's factor. -/
@@ -38,10 +38,24 @@ def levelH (r : List Pt) (leaves : Bool) : B (List Pt × Nat) :=
     let c ← carryOf r q2 q3
     return (s :: c, q)
 
+/-- The first level of one round's leaves `leaf t` (`t < 11`), in two parts, so that fewer leaves are needed at once:
+the first three pairs over their own common denominator, then the other two over theirs times the first's (`levelF`'s
+`by_`), and the first part's chords brought to that scale (`lift`) by the product of the second's differences of `x`.
+Gives what `levelH` gives of all eleven leaves at once. -/
+def level1 : B (List Pt × Nat) := do
+  let (sa, qa, _, _) ← levelF ((List.range 6).map leaf) true
+  let (sb, qb, q2, q3) ← levelF ((List.range 4).map fun t => leaf (6 + t)) true (some qa)
+  let c ← carry (leaf 10) q2 q3
+  let h0 ← lin (xApart (leaf 6) (leaf 7))
+  let hb ← mul (V h0) (xApart (leaf 8) (leaf 9))
+  let a0 ← lift (sa.getD 0 ⟨0, 0⟩) hb
+  let a1 ← lift (sa.getD 1 ⟨0, 0⟩) hb
+  let a2 ← lift (sa.getD 2 ⟨0, 0⟩) hb
+  return ([a0, a1, a2] ++ sb ++ [c], qb)
+
 /-- One round's tree, from the leaves `leaf t` (`t < 11`): its sum, and the lane's scale over the leaves'. -/
 def half : B (Pt × Nat) := do
-  let r := (List.range 11).map leaf
-  let (a, f1) ← levelH r true
+  let (a, f1) ← level1
   let (b, f2) ← levelH a false
   let (c, f3) ← levelH b false
   let (d, f4) ← levelH c false
