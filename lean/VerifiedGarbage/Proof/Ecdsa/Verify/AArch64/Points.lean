@@ -239,7 +239,7 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
     rcases hw with hw | hw | hw | hw | hw | hw | hw | hw
     all_goals first
       | (rcases hw with hw | hw <;> subst hw <;> simp)
-      | (rcases hw with hw | hw | hw <;> subst hw <;> simp)
+      | (rcases hw with hw | hw | hw | hw <;> subst hw <;> simp)
   refine ⟨hs₁₀, by rw [wr₁₀, wr₉, wr₈, wr₇, wr₆, wr₅, K₄.wr, wr₃, k₂.wr, k₁.wr, hF.wr],
     by rw [rd₁₀, rd₉, rd₈, rd₇, rd₆, rd₅, K₄.rd, rd₃, k₂.rd, k₁.rd, hF.rd], F₁₀,
     by rw [a (i := RX) (by decide) (by decide) (by decide), hF.rx],
@@ -269,9 +269,10 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
     · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add _)
     · exact flag_le h0 h7 w hw
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-      rcases hw with rfl | rfl | rfl
+      rcases hw with rfl | rfl | rfl | rfl
       · exact sl_le c h7 (i := ACC) (by decide)
-      · exact invTbl_le8 hc
+      · exact invTbl_le hc
+      · exact invSave_le hc
       · exact invTmp_le hc
     · exact slW_le h7 (by decide) w hw
 

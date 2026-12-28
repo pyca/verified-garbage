@@ -247,8 +247,9 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
       rcases List.mem_append.mp hw with hw | hw
       · rcases List.mem_append.mp hw with hw | hw
         · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-          rcases hw with rfl | rfl | rfl
-          exacts [sl_ge64 c ACC, Nat.le_trans (sl_ge64 c CT) (invTbl_ge hc), invTmp_ge64 hc]
+          rcases hw with rfl | rfl | rfl | rfl
+          exacts [sl_ge64 c ACC, Nat.le_trans (sl_ge64 c nslots) (invTbl_ge hc),
+            Nat.le_trans (sl_ge64 c nslots) (invSave_ge hc), invTmp_ge64 hc]
         · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
           exact sl_ge64 c i
       · rw [List.mem_singleton.mp hw]

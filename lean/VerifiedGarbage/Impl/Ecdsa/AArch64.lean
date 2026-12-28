@@ -275,9 +275,13 @@ def winPrep (k : Nat) : Prog isa :=
 else `TMP`'s. -/
 def invTmp : Nat := match c.inverse with | some C => C.tmpAt | none => c.sl TMP
 
+/-- P-521's inversions, whose working slots are the lowest that hold nothing else then, so that
+key agreement's table of multiples can use the end of the working space. -/
+abbrev LowInv : Prop := c.inverse ≠ none ∧ c.n = 9
+
 /-- The powers' working slots, `CT …` (the window method's, which no power overlaps in
-time). -/
-def invTbl : Nat := c.sl CT
+time) or, for `LowInv`, from slot 56. -/
+def invTbl : Nat := c.sl (if c.LowInv then 56 else CT)
 
 /-- `Z^(p-2)` and `k^(n-2)` into `ACC`, by divsteps (`k^(n-2)` by sliding
 windows unless `fastN`), in `invTmp` and `invTbl`. -/
@@ -291,9 +295,9 @@ def pPowI : Prog isa := InvCfg.inv c.invP
 def nPowI : Prog isa := if c.fastN then InvCfg.inv c.invN else ChainCfg.pow c.powN
 
 /-- Where the inversion's function keeps `x19` and `invRegs`, which
-the powers change: past the powers' working slots, in the functions' working
-area. -/
-def invSave : Nat := c.invTbl + 9 * (8 * c.n)
+the powers change: past the powers' working slots (for `LowInv`, in the table of bits, before
+them), in the functions' working area. -/
+def invSave : Nat := if c.LowInv then bitsAt c.n 0 else c.invTbl + 9 * (8 * c.n)
 
 /-- The callee-saved registers but `x19` that the powers and the ladder
 change: those of eight- and nine-word products (`x21`–`x25`). -/
@@ -309,8 +313,7 @@ def invSaveLen : Nat := 8 * c.invKept.length
 the seed (`n` words each), and `-m⁻¹ mod 2⁶⁴`: past the registers it keeps. -/
 def invArg (i : Nat) : Nat := c.invSave + c.invSaveLen + 8 * c.n * i
 
-/-- The bytes past the powers' working slots where the function keeps
-registers and its arguments are. -/
+/-- The bytes from `invSave` where the function keeps registers and its arguments are. -/
 def invRoom : Nat := c.invSaveLen + 8 * (3 * c.n + 1)
 
 /-- The inversion that curves of as many words share, for `p` and for `n`

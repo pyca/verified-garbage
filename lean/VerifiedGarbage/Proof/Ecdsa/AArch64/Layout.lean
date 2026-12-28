@@ -108,18 +108,19 @@ structure BaseCfgOk (c : Cfg) : Prop where
     VG.Proof.Weierstrass.AArch64.Mont.ModOk c.n m'
   call_n : ∀ f m', Mont.callOf c.MN' = some (f, m') → m' = c.C.n ∧
     VG.Proof.Weierstrass.AArch64.Mont.ModOk c.n m'
-  /-- The powers' working slots and temporary area (`invTbl`, `invTmp`):
-  `CT`'s and `TMP`'s, or, for inversions as functions (`inverse`), past
-  `CT`, with room for the registers they keep and their arguments (`invRoom`) after the
-  slots, in the working space, and the temporary area either `TMP`'s, below
-  `CT`, or past the registers or between the numbered slots and the working
-  slots, in the working space and not the products' (`moAt`). -/
-  inv_at : c.inverse = none ∨ (c.sl CT ≤ c.invTbl ∧ c.invTbl % 8 = 0 ∧
-    c.invTbl + 9 * (8 * c.n) + c.invRoom ≤ size c ∧
-    ((c.invTmp = slot c.n TMP ∧ c.invTmp + 8 * c.n ≤ c.sl CT) ∨
-      ((c.invTbl + 9 * (8 * c.n) + c.invRoom ≤ c.invTmp ∨
-          (c.sl nslots ≤ c.invTmp ∧ c.invTmp + 8 * c.n ≤ c.invTbl)) ∧
-        c.invTmp + 8 * c.n ≤ size c ∧ c.invTmp % 8 = 0 ∧ c.invTmp ≠ Mont.moAt c.n)))
+  /-- The powers' working slots and temporary area (`invTbl`, `invTmp`) and the
+  room for the registers they keep and their arguments (`invSave`, `invRoom`):
+  `CT`'s, `TMP`'s and after `CT`'s, or, for inversions as functions (`inverse`),
+  apart from each other, in the working space and past the numbered slots, but for a
+  temporary area that is `TMP`'s; it is not the products' (`moAt`). -/
+  inv_at : c.inverse = none ∨
+    ((c.sl nslots ≤ c.invTbl ∧ c.invTbl % 8 = 0 ∧ c.invTbl + 9 * (8 * c.n) ≤ size c) ∧
+      (c.sl nslots ≤ c.invSave ∧ c.invSave % 8 = 0 ∧ c.invSave + c.invRoom ≤ size c) ∧
+      (c.invTmp % 8 = 0 ∧ c.invTmp + 8 * c.n ≤ size c) ∧
+      (c.invTbl + 9 * (8 * c.n) ≤ c.invSave ∨ c.invSave + c.invRoom ≤ c.invTbl) ∧
+      (c.invTbl + 9 * (8 * c.n) ≤ c.invTmp ∨ c.invTmp + 8 * c.n ≤ c.invTbl) ∧
+      (c.invSave + c.invRoom ≤ c.invTmp ∨ c.invTmp + 8 * c.n ≤ c.invSave) ∧
+      (c.invTmp = slot c.n TMP ∨ (c.sl nslots ≤ c.invTmp ∧ c.invTmp ≠ Mont.moAt c.n)))
   /-- The inversion's function keeps the callee-saved registers but those it saves
   (`invKept`) and `x30`, and its code writes neither `v29` nor the low halves of the callee-saved vector registers, and
   opens no frame. -/
