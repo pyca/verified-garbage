@@ -251,20 +251,20 @@ vg_ffdh_ladder_two_wide:
 	sbb eax, 0
 	sbb eax, eax
 	mov ecx, eax
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	mov ebp, edi
-	add ebp, 3336
-	add ebp, edx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebx, edx, 7
+	mov eax, DWORD PTR [esp+8]
+	add eax, 7
+	and eax, -8
+	add eax, eax
+	add eax, 32
+	mov edx, edi
+	add edx, 3336
+	add edx, eax
+	mov eax, DWORD PTR [esp+8]
+	add eax, 7
+	and eax, -8
+	add eax, eax
+	add eax, 32
+	imul ebx, eax, 7
 	add ebx, edi
 	add ebx, 3336
 	mov edi, DWORD PTR [esp+8]
@@ -276,12 +276,12 @@ vg_ffdh_ladder_two_wide:
 	pshufd xmm7, xmm7, 0
 213:
 	movdqu xmm0, XMMWORD PTR [ebx]
-	movdqu xmm1, XMMWORD PTR [ebp]
+	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
 	pand xmm1, xmm7
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [ebx], xmm0
-	add ebp, 16
+	add edx, 16
 	add ebx, 16
 	sub eax, 1
 	jne 213b
@@ -290,46 +290,44 @@ vg_ffdh_ladder_two_wide:
 	jmp 215f
 214:
 216:
-	mov eax, DWORD PTR [ebx]
-	mov edx, DWORD PTR [ebp]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
+	mov eax, DWORD PTR [edx]
+	xor eax, DWORD PTR [ebx]
+	and eax, ecx
+	xor eax, DWORD PTR [ebx]
 	mov DWORD PTR [ebx], eax
-	add ebp, 4
+	add edx, 4
 	add ebx, 4
 	sub edi, 4
 	jne 216b
 215:
 	mov edi, DWORD PTR [esp+68]
 	mov ecx, DWORD PTR [edi+4]
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebp, edx, 7
-	add ebp, edi
-	add ebp, 3336
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebx, edx, 6
+	mov eax, DWORD PTR [esp+8]
+	add eax, 7
+	and eax, -8
+	add eax, eax
+	add eax, 32
+	imul edx, eax, 7
+	add edx, edi
+	add edx, 3336
+	mov eax, DWORD PTR [esp+8]
+	add eax, 7
+	and eax, -8
+	add eax, eax
+	add eax, 32
+	imul ebx, eax, 6
 	add ebx, edi
 	add ebx, 3336
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
 	and edi, -8
 217:
-	mov eax, DWORD PTR [ebx]
-	mov edx, DWORD PTR [ebp]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
+	mov eax, DWORD PTR [edx]
+	xor eax, DWORD PTR [ebx]
+	and eax, ecx
+	xor eax, DWORD PTR [ebx]
 	mov DWORD PTR [ebx], eax
-	add ebp, 4
+	add edx, 4
 	add ebx, 4
 	sub edi, 4
 	jne 217b

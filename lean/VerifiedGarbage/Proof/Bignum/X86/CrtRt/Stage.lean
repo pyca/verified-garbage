@@ -54,12 +54,12 @@ variable {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32} 
 theorem selectTailX_ok {s₀ : State} (h : In Ex base bytes len args s₀)
     (K₀ : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s₀ s) (m₀ : s.mem = s₀.mem)
     {x d N : Nat} {k : Bool} (hN : 4 ≤ N) (hx : x + 4 * N ≤ bytes) (hd : d + 4 * N ≤ bytes)
-    (hxd : d + 4 * N ≤ x ∨ x + 4 * N ≤ d) (pe : PtrAt s base .ebp x) (pb : PtrAt s base .ebx d)
+    (hxd : d + 4 * N ≤ x ∨ x + 4 * N ≤ d) (pe : PtrAt s base .edx x) (pb : PtrAt s base .ebx d)
     (ce : (s.gpr .edi).toNat = 4 * N) (hk : s.gpr .ecx = cmask k) :
     WP isa (.seq selectLoopX (.block restoreEdi)) s fun u =>
       Outside base d (4 * N) s.mem u.mem ∧
       val32 u.mem base d N = (if k then val32 s.mem base x N else val32 s.mem base d N) ∧
-      PtrAt u base .ebx (d + 4 * N) ∧ PtrAt u base .ebp (x + 4 * N) ∧
+      PtrAt u base .ebx (d + 4 * N) ∧ PtrAt u base .edx (x + 4 * N) ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp] s₀ u := by
   obtain ws : Ws s base bytes := h.ws.of_keeps K₀
   have hn := h.scratch.nowrap
@@ -103,7 +103,7 @@ theorem Outside.writeW32 {base : Addr} {o n : Nat} {m m' : Mem} (O : Outside bas
 /-- The scan of the table at entry `j`: slot 7 the window's entry if the
 window is below `j`, as it was otherwise; the window word sixteen above the
 window less `j`, and the memory as it was but for slot 7 once the word is
-back; `ebp` at entry `j`. -/
+back; `edx` at entry `j`. -/
 structure SelInv (Ex : List Region → List Region → Prop) (base : Addr) (bytes len : Nat)
     (args : Nat → BitVec 32) (c : Ctx) (s₀ : State) (j : Nat) (t : State) : Prop where
   inp : In Ex base bytes len args t
@@ -114,7 +114,7 @@ structure SelInv (Ex : List Region → List Region → Prop) (base : Addr) (byte
   val : val32 t.mem base (lo len (.slot c 7)) (cwc len c) =
     if w32 s₀.mem base winOff < j then val32 s₀.mem base (te len c (w32 s₀.mem base winOff)) (cwc len c)
     else val32 s₀.mem base (lo len (.slot c 7)) (cwc len c)
-  ptr : PtrAt t base .ebp (te len c j)
+  ptr : PtrAt t base .edx (te len c j)
 
 /-- The window word's store leaves the numbers past the header. -/
 theorem val32_writeWin (m : Mem) (base : Addr) (v : BitVec 32) {d N : Nat} (hd : numBase ≤ d)
@@ -174,7 +174,7 @@ theorem selectStep_ok {s₀ t : State} (hw : w32 s₀.mem base winOff < 16) {j :
     rw [m₄]; exact (writeW32_outside _ _ _ (by omega_arith)).mono (Nat.zero_le _) (by omega_arith)
   obtain h₄ := h.keep K₄ (by decide) (by decide) O₄
   -- The pointers.
-  refine ptrTo_ok (r := .ebx) (t := .edx) (x := .slot c 7) (by decide) (by decide) h₄.edi h₄.width h.upper'
+  refine ptrTo_ok (r := .ebx) (t := .eax) (x := .slot c 7) (by decide) (by decide) h₄.edi h₄.width h.upper'
     (by omega_arith) fun w₅ K₅ m₅ p₅ => ?_
   obtain h₅ := h₄.regs K₅ m₅
   rw [← List.append_nil (cntTo (one c) .edi)]
@@ -190,7 +190,7 @@ theorem selectStep_ok {s₀ t : State} (hw : w32 s₀.mem base winOff < 16) {j :
     · simp only [e, cmask, decide_true, ↓reduceIte, show j + 16 - j = 16 by omega_arith]
     · simp only [e, cmask, decide_false, Bool.false_eq_true, ↓reduceIte,
         show ¬(w32 s₀.mem base winOff + 16 - j = 16) by omega_arith]
-  obtain pe₆ : PtrAt w₆ base .ebp (te len c j) := by
+  obtain pe₆ : PtrAt w₆ base .edx (te len c j) := by
     rw [PtrAt, K₆.1 _ (by decide), K₅.1 _ (by decide), s₄.gpr, a₃.other _ (by decide), a₂.other _ (by decide),
       K₁.1 _ (by decide)]; exact pe
   obtain pb₆ : PtrAt w₆ base .ebx (lo len (.slot c 7)) := by rw [PtrAt, K₆.1 _ (by decide)]; exact p₅
@@ -203,9 +203,9 @@ theorem selectStep_ok {s₀ t : State} (hw : w32 s₀.mem base winOff < 16) {j :
   rw [mw] at V₇
   obtain h₇ := h₄.keep K₇ (by decide) (by decide) (O₇.mono (Nat.zero_le _) (by omega_arith))
   -- The end of the table.
-  refine entryPtr_ok (c := c) (j := 16) (r := .edx) (t := .eax) (by decide) (by decide) (by decide) (by decide)
+  refine entryPtr_ok (c := c) (j := 16) (r := .eax) (t := .ebx) (by decide) (by decide) (by decide) (by decide)
     h₇.edi h₇.width h.upper' (by decide) fun v₂ K₈ m₈ p₈ => wp_cmpS rfl fun v₃ f₃ z₃ => WP.block_nil ?_
-  obtain pe₈ : PtrAt v₂ base .ebp (te len c (j + 1)) := by
+  obtain pe₈ : PtrAt v₂ base .edx (te len c (j + 1)) := by
     rw [PtrAt, K₈.1 _ (by decide), tsucc, bw]; exact pe₇
   obtain m₉ : v₃.mem = u₁.mem := by rw [f₃.mem, m₈]
   obtain K₉ : Keeps [.eax, .ebx, .ecx, .edx, .ebp] t v₃ :=
@@ -287,8 +287,8 @@ theorem selectWindow_ok (h : In Ex base bytes len args s) (hw : w32 s.mem base w
   obtain h₃ := h.keep K₃ (by decide) (by decide)
     (by rw [m₃]; exact (writeW32_outside _ _ _ (by omega_arith)).mono (Nat.zero_le _) (by omega_arith))
   -- The table's first entry.
-  rw [← List.append_nil (entryPtr c .ebp 0 .edx)]
-  refine entryPtr_ok (c := c) (j := 0) (r := .ebp) (t := .edx) (by decide) (by decide) (by decide) (by decide)
+  rw [← List.append_nil (entryPtr c .edx 0 .eax)]
+  refine entryPtr_ok (c := c) (j := 0) (r := .edx) (t := .eax) (by decide) (by decide) (by decide) (by decide)
     h₃.edi h₃.width h.upper' (by decide) fun w₄ K₄ m₄ p₄ => WP.block_nil ?_
   obtain I₀ : SelInv Ex base bytes len args c s 0 w₄ := by
     refine ⟨h₃.regs K₄ m₄, (K₃.mono (by decide)).trans (K₄.mono (by decide)), ?_, ?_, ?_, p₄⟩

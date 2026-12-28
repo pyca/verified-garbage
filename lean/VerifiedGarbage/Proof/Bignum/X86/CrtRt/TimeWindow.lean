@@ -131,9 +131,9 @@ theorem mul_wst_relCT0 {o a b : Nat} (ho3 : 3 ≤ o) (ho : o ≤ 8) (ha3 : 3 ≤
 
 /-- The copy of slot 7 into entry `i` and the next entry's pointer. -/
 def tableTail (c : Ctx) : Prog isa :=
-  .seq (.block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot c 7) .ebp .edx ++
+  .seq (.block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot c 7) .edx .eax ++
     [.mov .ebx (.reg .esi)] ++ cntTo (one c) .edi)) <|
-  .seq (.seq selectLoop (.block restoreEdi))
+  .seq (.seq selectLoopE (.block restoreEdi))
     (.block ([.mov .esi (.reg .ebx)] ++ entryPtr c .edx 16 .eax ++ [.alu .cmp .esi (.reg .edx)]))
 
 theorem tableStep_eq (c : Ctx) : tableStep c = .seq (CrtRt.mul c 7 7 5) (tableTail c) := rfl
@@ -170,18 +170,18 @@ theorem tableTail_ok (h : In Ex base bytes len args s) {i : Nat} (hi2 : 2 ≤ i)
   simp only [List.append_assoc, List.cons_append, List.nil_append]
   refine WP.seq (wp_movS rfl fun w₁ a₁ _ => ?_)
   obtain hw₁ := h.regs a₁.keeps a₁.mem
-  refine ptrTo_ok (r := .ebp) (t := .edx) (x := .slot c 7) (by decide) (by decide) hw₁.edi hw₁.width h.upper'
+  refine ptrTo_ok (r := .edx) (t := .eax) (x := .slot c 7) (by decide) (by decide) hw₁.edi hw₁.width h.upper'
     (by omega_arith) fun w₂ K₂ m₂ p₂ => wp_movS rfl fun w₃ a₃ _ => ?_
-  obtain hw₃ := hw₁.regs ((K₂.mono (by decide)).trans (a₃.keeps.mono (by decide)) : Keeps [.ebx, .edx, .ebp] w₁ w₃)
+  obtain hw₃ := hw₁.regs ((K₂.mono (by decide)).trans (a₃.keeps.mono (by decide)) : Keeps [.eax, .ebx, .edx] w₁ w₃)
     (by rw [a₃.mem, m₂])
   rw [← List.append_nil (cntTo (one c) .edi)]
   refine cntTo_ok (r := .edi) (n := one c) hw₃.width h.upper' (one_ok c).extra fun w₄ K₄ m₄ c₄ => WP.block_nil ?_
   obtain cw1 : cw len (one c) = cwc len c := by simp [cw, cwc, cb, one]
-  obtain Kw : Keeps [.ebx, .ecx, .edx, .ebp, .edi] s w₄ :=
+  obtain Kw : Keeps [.eax, .ebx, .ecx, .edx, .edi] s w₄ :=
     (((a₁.keeps.mono (by decide)).trans (K₂.mono (by decide))).trans (a₃.keeps.mono (by decide))).trans
       (K₄.mono (by decide))
   obtain mw : w₄.mem = s.mem := by rw [m₄, a₃.mem, m₂, a₁.mem]
-  obtain pe : PtrAt w₄ base .ebp (lo len (.slot c 7)) := by
+  obtain pe : PtrAt w₄ base .edx (lo len (.slot c 7)) := by
     rw [PtrAt, K₄.1 _ (by decide), a₃.other _ (by decide)]; exact p₂
   obtain pb : PtrAt w₄ base .ebx (te len c i) := by
     rw [PtrAt, K₄.1 _ (by decide), a₃.gpr, K₂.1 _ (by decide), a₁.other _ (by decide)]; exact p
@@ -276,10 +276,10 @@ theorem tableStep_relCT (hT : (VG.Taint.check taint τF (.block (mulArgs c 7 7 5
 
 /-- The table's setup: entries 0 and 1 from slots 6 and 5, slot 7 from slot 5, `esi` at entry 2. -/
 def tableSetup (c : Ctx) : List (Prog isa) :=
-  [.block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot c 6) .ebp .edx ++ entryPtr c .ebx 0 .edx ++
-    cntTo (one c) .edi), .seq selectLoop (.block restoreEdi),
-   .block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot c 5) .ebp .edx ++ entryPtr c .ebx 1 .edx ++
-    cntTo (one c) .edi), .seq selectLoop (.block restoreEdi),
+  [.block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot c 6) .edx .eax ++ entryPtr c .ebx 0 .eax ++
+    cntTo (one c) .edi), .seq selectLoopE (.block restoreEdi),
+   .block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot c 5) .edx .eax ++ entryPtr c .ebx 1 .eax ++
+    cntTo (one c) .edi), .seq selectLoopE (.block restoreEdi),
    copy (.slot c 5) (.slot c 7) (one c), .block (entryPtr c .esi 2 .edx)]
 
 theorem buildTable_eq (c : Ctx) : buildTable c = Prog.chain (tableSetup c) (.loop (tableStep c) .ne) := rfl
@@ -302,7 +302,7 @@ theorem tableSetup_wst (W : WSt Ex base bytes len args sp c [3, 5, 6] 0 s) :
   obtain cb1 : cb len (one c) = bc len c := by simp [cb, one]
   obtain cw1 : cw len (one c) = cwc len c := by simp [cw, cwc, cb, one]
   obtain fit := tabR_fit h c
-  show WP isa (.seq _ (.seq (.seq selectLoop (.block restoreEdi)) (.seq _ (.seq (.seq selectLoop (.block restoreEdi))
+  show WP isa (.seq _ (.seq (.seq selectLoopE (.block restoreEdi)) (.seq _ (.seq (.seq selectLoopE (.block restoreEdi))
     (.seq (copy (.slot c 5) (.slot c 7) (one c)) (.seq (.block (entryPtr c .esi 2 .edx)) (.block []))))))) s _
   refine copyEntry_ok (c := c) h (x := 6) (j := 0) (by decide) (by decide) fun u₁ O₁ V₁ K₁ => ?_
   obtain h₁ := h.keep K₁ (by decide) (by decide) (O₁.mono (Nat.zero_le _) (by omega_arith))

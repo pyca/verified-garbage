@@ -117,24 +117,36 @@ def restoreEdi : List Instr := [.mov .edi (.mem (argAt 0 wsArg))]
 def zeroLoop : Prog isa :=
   .loop (.block [.store (at_ .ebp 0) .eax, .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 4)]) .ne
 
+/-- `[edx]` zeroed, `ecx` bytes. -/
+def zeroLoopD : Prog isa :=
+  .loop (.block [.store (at_ .edx 0) .eax, .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 4)]) .ne
+
+/-- `[ebx] = [edx]` where the mask `ecx` is all ones, else kept, through `eax`
+alone (`d ^ ((x ^ d) & mask)`); `edi` bytes. -/
+def selectLoopE : Prog isa :=
+  .loop (.block [.mov .eax (.mem (at_ .edx 0)), .alu .xor .eax (.mem (at_ .ebx 0)),
+    .alu .and .eax (.reg .ecx), .alu .xor .eax (.mem (at_ .ebx 0)),
+    .store (at_ .ebx 0) .eax, .alu .add .edx (.imm 4), .alu .add .ebx (.imm 4),
+    .alu .sub .edi (.imm 4)]) .ne
+
+/-- `selectLoopE` sixteen bytes at a time with SSE2: the mask `ecx` in every
+doubleword of `xmm7`, `edi / 16` blocks counted in `eax`, then the last
+`edi mod 16` bytes by `selectLoopE`; at least sixteen bytes. -/
+def selectLoopX : Prog isa :=
+  .seq (.block [.mov .eax (.reg .edi), .shift .shr .eax 4, .xop (.movd .xmm7 .ecx),
+    .xop (.pshufd .xmm7 .xmm7 0)]) <|
+  .seq (.loop (.block [.movdquLoad .xmm0 (at_ .ebx 0), .movdquLoad .xmm1 (at_ .edx 0),
+    .xop (.bin .pxor .xmm1 .xmm0), .xop (.bin .pand .xmm1 .xmm7), .xop (.bin .pxor .xmm0 .xmm1),
+    .movdquStore (at_ .ebx 0) .xmm0, .alu .add .edx (.imm 16), .alu .add .ebx (.imm 16),
+    .alu .sub .eax (.imm 1)]) .ne) <|
+  .seq (.block [.alu .and .edi (.imm 15)]) (.ite .ne selectLoopE (.block []))
+
 /-- `[ebx] = [ebp]` where the mask `ecx` is all ones, else kept; `edi` bytes. -/
 def selectLoop : Prog isa :=
   .loop (.block [.mov .eax (.mem (at_ .ebx 0)), .mov .edx (.mem (at_ .ebp 0)),
     .alu .xor .edx (.reg .eax), .alu .and .edx (.reg .ecx), .alu .xor .eax (.reg .edx),
     .store (at_ .ebx 0) .eax, .alu .add .ebp (.imm 4), .alu .add .ebx (.imm 4),
     .alu .sub .edi (.imm 4)]) .ne
-
-/-- `selectLoop` sixteen bytes at a time with SSE2: the mask `ecx` in every
-doubleword of `xmm7`, `edi / 16` blocks counted in `eax`, then the last
-`edi mod 16` bytes by `selectLoop`; at least sixteen bytes. -/
-def selectLoopX : Prog isa :=
-  .seq (.block [.mov .eax (.reg .edi), .shift .shr .eax 4, .xop (.movd .xmm7 .ecx),
-    .xop (.pshufd .xmm7 .xmm7 0)]) <|
-  .seq (.loop (.block [.movdquLoad .xmm0 (at_ .ebx 0), .movdquLoad .xmm1 (at_ .ebp 0),
-    .xop (.bin .pxor .xmm1 .xmm0), .xop (.bin .pand .xmm1 .xmm7), .xop (.bin .pxor .xmm0 .xmm1),
-    .movdquStore (at_ .ebx 0) .xmm0, .alu .add .ebp (.imm 16), .alu .add .ebx (.imm 16),
-    .alu .sub .eax (.imm 1)]) .ne) <|
-  .seq (.block [.alu .and .edi (.imm 15)]) (.ite .ne selectLoop (.block []))
 
 /-- `[edi] = [ebp] op [ebx]` with the carry (or borrow) as a mask in `ecx`; `edx` bytes.
 Reuse the key-workspace loop: eight words per iteration, then scalar tails. It is called
@@ -149,12 +161,13 @@ def compareLoop : Prog isa :=
     .alu .sbb .eax (.mem (at_ .ebp 0)), .alu .sbb .ecx (.reg .ecx), .alu .add .esi (.imm 4),
     .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne
 
-/-- `[ebp]` shifted up by four bits, the carried bits in `ecx`; `edx` bytes. -/
+/-- `[ebx]` shifted up by four bits, the carried bits in `ecx`, through `eax`
+alone (the word read again for its top bits); `edx` bytes. -/
 def shiftLoop : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .ebp 0)), .mov .ebx (.reg .eax), .shift .shr .ebx 28,
+  .loop (.block [.mov .eax (.mem (at_ .ebx 0)),
     .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
-    .alu .add .eax (.reg .eax), .alu .add .eax (.reg .ecx), .store (at_ .ebp 0) .eax,
-    .mov .ecx (.reg .ebx), .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne
+    .alu .add .eax (.reg .eax), .alu .add .eax (.reg .ecx), .mov .ecx (.mem (at_ .ebx 0)), .shift .shr .ecx 28,
+    .store (at_ .ebx 0) .eax, .alu .add .ebx (.imm 4), .alu .sub .edx (.imm 4)]) .ne
 
 /-- `[ebp] &= ecx`, `edx` bytes. -/
 def maskLoop : Prog isa :=
@@ -171,7 +184,7 @@ def rowLoop : Prog isa := rowLoopAt multOff
 
 /-- The number zeroed. -/
 def zero (x : Loc) (n : Cnt) : Prog isa :=
-  .seq (.block (ptrTo x .ebp .edx ++ cntTo n .ecx ++ [.mov .eax (.imm 0)])) zeroLoop
+  .seq (.block (ptrTo x .edx .eax ++ cntTo n .ecx ++ [.mov .eax (.imm 0)])) zeroLoopD
 
 /-- The number set to the small value `v`. -/
 def setSmall (x : Loc) (n : Cnt) (v : Nat) : Prog isa :=
@@ -179,11 +192,11 @@ def setSmall (x : Loc) (n : Cnt) (v : Nat) : Prog isa :=
 
 /-- `d` set to `x` where the mask `ecx` is all ones, else kept. -/
 def select (x d : Loc) (n : Cnt) : Prog isa :=
-  .seq (.block (ptrTo x .ebp .edx ++ ptrTo d .ebx .edx ++ cntTo n .edi)) (.seq selectLoop (.block restoreEdi))
+  .seq (.block (ptrTo x .edx .eax ++ ptrTo d .ebx .eax ++ cntTo n .edi)) (.seq selectLoopE (.block restoreEdi))
 
 /-- `select` with `selectLoopX`, for numbers of at least sixteen bytes. -/
 def selectX (x d : Loc) (n : Cnt) : Prog isa :=
-  .seq (.block (ptrTo x .ebp .edx ++ ptrTo d .ebx .edx ++ cntTo n .edi)) (.seq selectLoopX (.block restoreEdi))
+  .seq (.block (ptrTo x .edx .eax ++ ptrTo d .ebx .eax ++ cntTo n .edi)) (.seq selectLoopX (.block restoreEdi))
 
 /-- `d` set to `x`. -/
 def copy (x d : Loc) (n : Cnt) : Prog isa :=
@@ -342,19 +355,19 @@ def entryPtr (c : Ctx) (r : Reg) (j : Nat) (t : Reg) : List Instr :=
 `esi`, `esi` past it; ZF at the table's end. -/
 def tableStep (c : Ctx) : Prog isa :=
   .seq (mul c 7 7 5) <|
-  .seq (.block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot c 7) .ebp .edx ++
+  .seq (.block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot c 7) .edx .eax ++
     [.mov .ebx (.reg .esi)] ++ cntTo (one c) .edi)) <|
-  .seq (.seq selectLoop (.block restoreEdi))
+  .seq (.seq selectLoopE (.block restoreEdi))
     (.block ([.mov .esi (.reg .ebx)] ++ entryPtr c .edx 16 .eax ++ [.alu .cmp .esi (.reg .edx)]))
 
 /-- The table: one (slot 6) and the base (slot 5) in Montgomery form, and their products. -/
 def buildTable (c : Ctx) : Prog isa :=
-  .seq (.block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot c 6) .ebp .edx ++ entryPtr c .ebx 0 .edx ++
+  .seq (.block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot c 6) .edx .eax ++ entryPtr c .ebx 0 .eax ++
     cntTo (one c) .edi)) <|
-  .seq (.seq selectLoop (.block restoreEdi)) <|
-  .seq (.block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot c 5) .ebp .edx ++ entryPtr c .ebx 1 .edx ++
+  .seq (.seq selectLoopE (.block restoreEdi)) <|
+  .seq (.block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot c 5) .edx .eax ++ entryPtr c .ebx 1 .eax ++
     cntTo (one c) .edi)) <|
-  .seq (.seq selectLoop (.block restoreEdi)) <|
+  .seq (.seq selectLoopE (.block restoreEdi)) <|
   .seq (copy (.slot c 5) (.slot c 7) (one c)) <|
   .seq (.block (entryPtr c .esi 2 .edx)) (.loop (tableStep c) .ne)
 
@@ -364,22 +377,22 @@ def nextWindow (c : Ctx) : Prog isa :=
   .seq (.block (ptrTo (.slot c 8) .eax .edx ++ widthC 0 c .edx ++
       [.alu .add .eax (.reg .edx), .alu .sub .eax (.imm 4), .mov .eax (.mem (at_ .eax 0)),
         .shift .shr .eax 28, .store (sc winOff) .eax]))
-    (.seq (.block (ptrTo (.slot c 8) .ebp .edx ++ cntTo (one c) .edx ++ [.mov .ecx (.imm 0)])) shiftLoop)
+    (.seq (.block (ptrTo (.slot c 8) .ebx .edx ++ cntTo (one c) .edx ++ [.mov .ecx (.imm 0)])) shiftLoop)
 
-/-- The table's entry at `ebp` into slot 7 when the window word, sixteen
-above the window and down one per entry, is sixteen; the word down one, `ebp`
+/-- The table's entry at `edx` into slot 7 when the window word, sixteen
+above the window and down one per entry, is sixteen; the word down one, `edx`
 past the entry, and ZF at the table's end. -/
 def selectStep (c : Ctx) : Prog isa :=
   .seq (.block (VG.Impl.Mont.X86.Dynamic.windowMask 16 ++
       [.mov .eax (.mem (sc winOff)), .alu .sub .eax (.imm 1), .store (sc winOff) .eax] ++
-      ptrTo (.slot c 7) .ebx .edx ++ cntTo (one c) .edi)) <|
-  .seq (.seq selectLoopX (.block restoreEdi)) (.block (entryPtr c .edx 16 .eax ++ [.alu .cmp .ebp (.reg .edx)]))
+      ptrTo (.slot c 7) .ebx .eax ++ cntTo (one c) .edi)) <|
+  .seq (.seq selectLoopX (.block restoreEdi)) (.block (entryPtr c .eax 16 .ebx ++ [.alu .cmp .edx (.reg .eax)]))
 
 /-- The window's entry into slot 7, by a scan of the whole table under masks:
 the window word raised by sixteen, then counted down to the window. -/
 def selectWindow (c : Ctx) : Prog isa :=
   .seq (.block ([.mov .eax (.mem (sc winOff)), .alu .add .eax (.imm 16), .store (sc winOff) .eax] ++
-    entryPtr c .ebp 0 .edx)) (.loop (selectStep c) .ne)
+    entryPtr c .edx 0 .eax)) (.loop (selectStep c) .ne)
 
 def square (c : Ctx) : Prog isa := mul c 6 6 6
 
@@ -461,10 +474,10 @@ def saveResult (c : Ctx) (o : Nat) : Prog isa :=
 
 /-- The top half of the wide slot `j` (from byte `Bh`, `Bh` bytes) into the half slot `d`. -/
 def copyHigh (j d : Nat) : Prog isa :=
-  .seq (.block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot .wide j) .ebp .edx ++
-      widthC 0 .half .edx ++ [.alu .add .ebp (.reg .edx)] ++ ptrTo (.slot .half d) .ebx .edx ++
+  .seq (.block ([.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (.slot .wide j) .edx .eax ++
+      widthC 0 .half .eax ++ [.alu .add .edx (.reg .eax)] ++ ptrTo (.slot .half d) .ebx .eax ++
       cntTo (one .half) .edi))
-    (.seq selectLoop (.block restoreEdi))
+    (.seq selectLoopE (.block restoreEdi))
 
 /-- The number of `2 Bh` bytes in the wide slot `j` modulo the half context's
 modulus into the half slot 5, with `R² mod M` in slot 4 and one in slot 3:
