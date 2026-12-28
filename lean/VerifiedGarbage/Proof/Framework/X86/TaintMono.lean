@@ -227,6 +227,12 @@ theorem step_upd (hr : τ.regs.subset r = true) (hf : τ.flags = true → f = tr
     cases hs
     rw [ite_t hok]
     exact ⟨_, rfl, ⟨hr, hf, hsl, rfl⟩⟩
+  | movdX d x =>
+    simp only [step] at hs ⊢
+    split at hs <;> [rename_i hok; cases hs]
+    cases hs
+    rw [ite_t hok]
+    exact ⟨_, rfl, ⟨set_upd hr d id, hf, hsl, rfl⟩⟩
   | movzx8 d m =>
     simp only [step] at hs ⊢
     split at hs <;> [rename_i hok; cases hs]

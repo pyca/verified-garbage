@@ -876,6 +876,13 @@ theorem stepB_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
     simp only [Option.some.injEq] at hs; subst hs
     simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
     exact ha.setP (isSp_false (Bool.not_eq_true _ ▸ hd)) fun h => by rw [ha.reg h]
+  | movdX d x =>
+    simp only [stepB] at hs
+    split at hs <;> [cases hs; skip]
+    rename_i hd
+    simp only [Option.some.injEq] at hs; subst hs
+    simp only [reduceExec, Option.some.injEq] at e₁ e₂; subst e₁ e₂
+    exact ha.setP (isSp_false (Bool.not_eq_true _ ▸ hd)) fun h => by rw [ha.px x h]
   | movzx8 d m =>
     simp only [stepB] at hs
     split at hs <;> [cases hs; skip]

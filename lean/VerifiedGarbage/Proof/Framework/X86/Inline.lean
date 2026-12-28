@@ -110,6 +110,8 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     cases op <;> simp only [Option.some.injEq] at h ⊢ <;> subst h <;> rfl
   | bswap d =>
     simp only [exec, Option.some.injEq] at h ⊢; subst h; rfl
+  | movdX d x =>
+    simp only [exec, Option.some.injEq] at h ⊢; subst h; rfl
   | movzx8 d m =>
     simp only [exec, State.load8, Option.map_eq_some_iff] at h ⊢
     split at h <;> [rename_i hi; simp at h]
@@ -210,6 +212,8 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     split at h <;> [skip; cases h]
     cases op <;> simp only [Option.some.injEq] at h <;> subst h <;> exact ⟨rfl, rfl, Frame.refl _ _⟩
   | bswap d =>
+    simp only [exec, Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, Frame.refl _ _⟩
+  | movdX d x =>
     simp only [exec, Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, Frame.refl _ _⟩
   | movzx8 d m =>
     simp only [exec, Option.map_eq_some_iff] at h

@@ -236,6 +236,13 @@ def shufHi (order : BitVec 8) : BitVec 128 := ((XOp.pshufhw .xmm1 .xmm0 order).e
 -- MOVD r32 zeroes the other 96 bits, including when the destination was nonzero.
 #guard ((XOp.movd .xmm0 .eax).exec s).xmm .xmm0 == 0xffffffff#128
 #guard ((XOp.movd .xmm7 .edi).exec s).xmm .xmm7 == 0x100#128
+-- MOVD r32, xmm: the low doubleword into the register, the XMM register and
+-- the flags kept.
+#guard ((exec (.movdX .edx .xmm0) s).map (·.gpr .edx)) == some (a.extractLsb' 0 32)
+#guard ((exec (.movdX .eax .xmm7) s).map (·.gpr .eax)) == some 0
+#guard ((exec (.movdX .edx .xmm0) s).map (·.xmm .xmm0)) == some a
+#guard ((exec (.movdX .edx .xmm0) s).map (·.cf)) == some s.cf
+#guard ((exec (.movdX .edx .xmm0) s).map (·.gpr .edi)) == some 0x100
 -- SSE operations leave every scalar flag and general-purpose register intact.
 #guard ((XOp.bin .aesenc .xmm0 .xmm1).exec s).gpr .eax == s.gpr .eax
 #guard ((XOp.sha256rnds2 .xmm0 .xmm1).exec s).cf == s.cf
@@ -302,6 +309,13 @@ def shufHi (order : BitVec 8) : BitVec 128 := ((XOp.pshufhw .xmm1 .xmm0 order).e
 #guard Instr.asm (.movqLoad .xmm6 { base := .esi, disp := 8 }) ==
   ["movq xmm6, QWORD PTR [esi+8]"]
 #guard Instr.asm (.movqStore { base := .edi } .xmm6) == ["movq QWORD PTR [edi], xmm6"]
+#guard Instr.asm (.movdX .edx .xmm7) == ["movd edx, xmm7"]
+-- Its bytes (66 0F 7E /r), as GNU `as --32` encodes `movd edx, xmm7`,
+-- `movd eax, xmm0` and `movd edi, xmm3`.
+#guard (Instr.movdX .edx .xmm7).encode == some [[0x66, 0x0F, 0x7E, 0xFA]]
+#guard (Instr.movdX .eax .xmm0).encode == some [[0x66, 0x0F, 0x7E, 0xC0]]
+#guard (Instr.movdX .edi .xmm3).encode == some [[0x66, 0x0F, 0x7E, 0xDF]]
+#guard isa.requires (.movdX .edx .xmm7) == []
 #guard Instr.asm (.movdquLoad .xmm7 { base := .edi, disp := 16 }) ==
   ["movdqu xmm7, XMMWORD PTR [edi+16]"]
 #guard Instr.asm (.movdquStore { base := .esp, disp := 4 } .xmm7) ==

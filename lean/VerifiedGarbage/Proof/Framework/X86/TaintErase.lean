@@ -151,6 +151,9 @@ theorem stepKD_noBases (hn : noBases τ = true) {i : Instr} {τ' : T} (hs : step
   | movzx8 d m =>
     obtain ⟨-, rfl⟩ := some_cond hs
     exact noBases_iff.mpr ⟨killK_nil h d, ha⟩
+  | movdX d x =>
+    obtain ⟨-, rfl⟩ := some_cond hs
+    exact noBases_iff.mpr ⟨killK_nil h d, ha⟩
   | store8 m r => exact st hs
   | mul r =>
     cases hs

@@ -252,6 +252,9 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .movdquStore m r => (mem (xreg r) m).map fun b => [[0xF3, 0x0F, 0x7F] ++ b]
   | .movqLoad d m => (mem (xreg d) m).map fun b => [[0xF3, 0x0F, 0x7E] ++ b]
   | .movqStore m r => (mem (xreg r) m).map fun b => [[0x66, 0x0F, 0xD6] ++ b]
+  -- "MOVD" (`66 0F 7E /r`, `MOVD r/m32, xmm`), a register destination: the
+  -- XMM register in ModRM.reg, the general-purpose one in ModRM.r/m.
+  | .movdX d r => some [[0x66, 0x0F, 0x7E] ++ rr (xreg r) (reg d)]
   -- The loads of a table an instruction carries: `movdquLoad`'s and
   -- `movqLoad`'s bytes, through the base register.
   | .movdquTbl d m .. => (mem (xreg d) m).map fun b => [[0xF3, 0x0F, 0x6F] ++ b]

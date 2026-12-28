@@ -217,6 +217,7 @@ def stepB (τ : T) : Instr → Option T
     if isSp d then none
     else let p := pubR τ d; some (setF (setR τ d p none) (τ.fl && p && Nat.beq n 1))
   | .bswap d => if isSp d then none else some (setR τ d (pubR τ d) none)
+  | .movdX d x => if isSp d then none else some (setR τ d (pubX τ x) none)
   | .movzx8 d m => if isSp d then none else some (setR τ d (loadPub τ (wpOf τ m.base) m.disp 1) none)
   | .store8 m r => some (storeT τ (wpOf τ m.base) m.disp 1 (pubR τ r.reg))
   | .mul r =>

@@ -97,7 +97,7 @@ def esAddr : Instr → Bool
   | .mov _ (.mem m) | .alu _ _ (.mem m) => esBase m
   | .mov .. | .alu .. => true
   | .store m _ | .store8 m _ | .movzx8 _ m => esBase m
-  | .shift .. | .bswap _ | .mul _ => true
+  | .shift .. | .bswap _ | .mul _ | .movdX .. => true
   | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop .. | .mop _ | .mmxStore .. | .mmxEnter | .emms
   | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtEnter _ | .mcdtLeave | .callr _ | .imul3 .. | .align _ => false
 
@@ -124,7 +124,7 @@ theorem esAddr_addrs {i : Instr} (h : esAddr i = true) {s s' : State} (h₁ : s.
   | store m r => simp only [esAddr] at h; simp only [addrs, esBase_ea h h₁ h₂]
   | store8 m r => simp only [esAddr] at h; simp only [addrs, esBase_ea h h₁ h₂]
   | movzx8 d m => simp only [esAddr] at h; simp only [addrs, esBase_ea h h₁ h₂]
-  | shift | bswap | mul => rfl
+  | shift | bswap | mul | movdX => rfl
   | symPush | push | pop | alloc | free | movdquLoad | movdquStore | movqLoad | movqStore | movdquTbl | movqTbl | xop | mop | mmxStore | mmxEnter | emms
   | pmuludq | pmullw | pmulhw | mcdtEnter | mcdtLeave | callr | imul3 | align | allocDyn | freeDyn => simp [esAddr] at h
 

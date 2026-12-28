@@ -71,6 +71,7 @@ theorem exec_xmm {i : Instr} {s s' : State} (hi : scalarI i = true) (h : exec i 
     · simp at h
   | mul r => cases h; rfl
   | imul3 d r v => cases h; rfl
+  | movdX d r => cases h; rfl
   | movdquStore m r =>
     simp only [exec, State.store128] at h; split at h
     · cases h; rfl

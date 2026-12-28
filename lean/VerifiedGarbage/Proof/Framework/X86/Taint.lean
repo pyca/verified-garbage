@@ -368,6 +368,8 @@ def step (τ : T) : Instr → Option T
   | .bswap d => if d != .esp then some { τ with bases := kill τ d } else none
   | .movzx8 d m =>
     if d != .esp && memPub τ m then some { τ with regs := set τ d false, bases := kill τ d } else none
+  -- `movdX d x`: XMM registers are not tracked, so `d` becomes secret.
+  | .movdX d _ => if d != .esp then some { τ with regs := set τ d false, bases := kill τ d } else none
   | .store8 m r => storeStep τ m 1 (pub τ r.reg) []
   | .mul r => some (mulStep τ r)
   -- `imul3 d r v`: `d` and the flags are functions of the old `r` (SF and
@@ -916,7 +918,7 @@ theorem alu_sound {τ : T} {op : AluOp} {d : Reg} {src : Src} {s₁ s₂ : State
 stores, and for `mul`, which writes two). -/
 def dst : Instr → Option Reg
   | .symPush d _ | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _ | .pop d _
-  | .mcdtEnter d | .imul3 d .. | .allocDyn _ d _ => some d
+  | .mcdtEnter d | .imul3 d .. | .allocDyn _ d _ | .movdX d _ => some d
   | .store .. | .store8 .. | .push _ | .mul _ | .movdquLoad .. | .movdquStore .. | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .xop _ | .mop _ | .mmxStore .. | .mmxEnter | .emms
   | .alloc _ | .free _ | .freeDyn | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtLeave | .callr _ | .align _ => none
 
@@ -925,7 +927,7 @@ def dst : Instr → Option Reg
 the kernel (`SpTest`, `Proof/Framework/SpTest.lean`). -/
 def keepsSp : Instr → Bool
   | .symPush d _ | .mcdtEnter d | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _
-  | .pop d _ | .imul3 d .. | .allocDyn _ d _ => !Nat.beq d.ctorIdx Reg.esp.ctorIdx
+  | .pop d _ | .imul3 d .. | .allocDyn _ d _ | .movdX d _ => !Nat.beq d.ctorIdx Reg.esp.ctorIdx
   | _ => true
 
 kernel_fn @Code.allInstrs isa.Instr isa.Cond keepsSp
@@ -981,6 +983,10 @@ theorem exec_dst {i : Instr} {d : Reg} (hd : dst i = some d) {s s' : State}
     simp only [dst, Option.some.injEq] at hd; subst hd
     simp only [reduceExec, Option.map_eq_some_iff] at h
     obtain ⟨v, -, rfl⟩ := h
+    exact ⟨rfl, rfl, fun r h => setReg_ne h⟩
+  | movdX d' x =>
+    simp only [dst, Option.some.injEq] at hd; subst hd
+    simp only [reduceExec, Option.some.injEq] at h; subst h
     exact ⟨rfl, rfl, fun r h => setReg_ne h⟩
   | store m r => simp [dst] at hd
   | store8 m r => simp [dst] at hd
@@ -1231,6 +1237,15 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     refine ⟨by simp [addrs, ha.ea hm], ha.write rfl hd e₁ e₂ ?_ rfl rfl rfl rfl rfl fun _ h => h⟩
     simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨x₁, -, rfl⟩ := e₁; obtain ⟨x₂, -, rfl⟩ := e₂
+    exact ⟨regs_set (p := false) ha.rf.1 (fun h => by cases h), fun hf => ha.rf.2 hf⟩
+  | movdX d x =>
+    simp only [step] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hd; cases hs
+    simp only [bne_iff_ne, ne_eq] at hd
+    refine ⟨rfl, ha.write rfl hd e₁ e₂ ?_ rfl rfl rfl rfl rfl fun _ h => h⟩
+    simp only [reduceExec, Option.some.injEq] at e₁ e₂
+    subst e₁ e₂
     exact ⟨regs_set (p := false) ha.rf.1 (fun h => by cases h), fun hf => ha.rf.2 hf⟩
   | store8 m r =>
     simp only [step, storeStep] at hs
@@ -2612,6 +2627,7 @@ def stepK (τ : T) : Instr → Option T
   | .movzx8 d m =>
     bif !regEq d .esp && pub τ m.base then some { τ with regs := setK τ d false, bases := killK τ d }
     else none
+  | .movdX d _ => bif !regEq d .esp then some { τ with regs := setK τ d false, bases := killK τ d } else none
   | .store8 m r => storeStepK τ m 1 (pub τ r.reg) []
   | .mul r => some (mulStep τ r)
   | .imul3 d r _ =>
@@ -2820,6 +2836,9 @@ def stepKDFn : Instr → Step
     | ⟨_, f, l, _, s, w, al, ab, st, ro⟩ =>
     bif !regEq d .esp && pub τ m.base then some ⟨setK τ d false, f, l, killK τ d, s, w, al, ab, st, ro⟩
     else none⟩
+  | .movdX d _ => ⟨fun τ => match τ with
+    | ⟨_, f, l, _, s, w, al, ab, st, ro⟩ =>
+    bif !regEq d .esp then some ⟨setK τ d false, f, l, killK τ d, s, w, al, ab, st, ro⟩ else none⟩
   | .store8 m r => ⟨fun τ => storeStepKD τ m 1 (pub τ r.reg) []⟩
   | .mul r => ⟨fun τ => some (mulStepKD τ r)⟩
   | .imul3 d r _ => ⟨fun τ => match τ with
@@ -3024,6 +3043,11 @@ def stepKeepFn : Instr → Step
       bif !regEq d .esp && pub τ m.base then
         keepKill τ b d fun b' => ⟨setK τ d false, f, l, b', s, w, al, ab, st, ro⟩
       else none⟩
+  | .movdX d _ => ⟨fun τ =>
+    match τ with
+    | ⟨_, f, l, b, s, w, al, ab, st, ro⟩ =>
+      bif !regEq d .esp then keepKill τ b d fun b' => ⟨setK τ d false, f, l, b', s, w, al, ab, st, ro⟩
+      else none⟩
   | .store8 m r => ⟨fun τ => storeKeep τ m 1 (pub τ r.reg) []⟩
   | .mul r => ⟨fun τ =>
     match τ with
@@ -3133,7 +3157,7 @@ theorem stepKeepFn_run (i : Instr) (τ : T) : (stepKeepFn i).run τ = (stepKDFn 
     simp only [stepKeepFn, stepKDFn, keepKill]
     cases (!regEq d .esp && srcOkK _ src) <;> simp only [Bool.cond_true, Bool.cond_false]
     exact keepBases_eq _ hk
-  case shift _ d _ | bswap d | imul3 d _ _ =>
+  case shift _ d _ | bswap d | imul3 d _ _ | movdX d _ =>
     simp only [stepKeepFn, stepKDFn, keepKill]
     cases (!regEq d .esp) <;> simp only [Bool.cond_true, Bool.cond_false]
     exact keepBases_eq _ hk

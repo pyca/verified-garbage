@@ -254,6 +254,9 @@ inductive Instr
   /-- `movq QWORD PTR [m], xmm` (66 0F D6 /r): a 64-bit store of the low
   quadword. -/
   | movqStore (dst : MemOp) (src : XReg)
+  /-- `movd r32, xmm` (66 0F 7E /r): the low doubleword of an XMM register
+  into a general-purpose one. -/
+  | movdX (dst : Reg) (src : XReg)
   /-- `movdqu xmm, XMMWORD PTR [m]` (F3 0F 6F /r, as `movdquLoad`), whose
   base register holds the address of the `static` `name`, whose words are
   `words`: the emitter writes that static from this instruction
@@ -431,6 +434,11 @@ def exec : Instr → State → Option State
   | .movdquStore m r, s => s.store128 (s.ea m) (s.xmm r)
   | .movqLoad d m, s => (s.load64 (s.ea m)).map fun v => s.setXmm d ((0 : BitVec 64) ++ v)
   | .movqStore m r, s => s.store64 (s.ea m) ((s.xmm r).extractLsb' 0 64)
+  -- `movdX`: SDM Vol. 2, "MOVD/MOVQ—Move Doubleword/Move Quadword",
+  -- `MOVD r/m32, xmm` (66 0F 7E /r, SSE2), "MOVD (when source is 128-bit
+  -- XMM register and destination is r/m32)": `DEST[31:0] := SRC[31:0]`,
+  -- with a register destination; no flags are affected.
+  | .movdX d r, s => some (s.setReg d ((s.xmm r).extractLsb' 0 32))
   -- `movdquTbl`: SDM Vol. 2, "MOVDQU—Move Unaligned Packed Integer Values",
   -- `MOVDQU xmm1, xmm2/m128` (F3 0F 6F /r, SSE2): `DEST[127:0] :=
   -- SRC[127:0]`, as `movdquLoad d m` (no alignment is required; "Flags
@@ -477,7 +485,7 @@ def addrs : Instr → State → List Addr
   | .bswap _, _ => []
   | .movzx8 _ m, s => [s.ea m]
   | .store8 m _, s => [s.ea m]
-  | .mul _, _ | .imul3 .., _ | .xop _, _ => []
+  | .mul _, _ | .imul3 .., _ | .xop _, _ | .movdX .., _ => []
   -- The address it calls is observed as the indirect call's (`Code.icall`).
   | .callr _, _ => []
   | .mop op, s => op.addrs s
@@ -770,7 +778,7 @@ a frame also moves `esp`, as the push does): `mul` writes two, `eax` and
 `edx`, and stores none. -/
 def Instr.dst : Instr → Option Reg
   | .symPush d _ | .mcdtEnter d | .allocDyn _ d _ => some d
-  | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _ | .pop d _ | .imul3 d .. => some d
+  | .mov d _ | .alu _ d _ | .shift _ d _ | .bswap d | .movzx8 d _ | .pop d _ | .imul3 d .. | .movdX d _ => some d
   | .store .. | .store8 .. | .push _ | .mul _ | .movdquLoad .. | .movdquStore .. | .xop _
   | .movqLoad .. | .movqStore .. | .movdquTbl .. | .movqTbl .. | .mop _ | .mmxStore .. | .mmxEnter | .emms
   | .alloc _ | .free _ | .freeDyn | .pmuludq .. | .pmullw .. | .pmulhw .. | .mcdtLeave
@@ -793,7 +801,7 @@ AESENC/AESENCLAST/AESDEC/AESDECLAST/AESIMC/AESKEYGENASSIST need AES
 `66 0F 38 DB /r`, `66 0F 3A DF /r ib`), and PCLMULQDQ needs PCLMULQDQ.
 The remaining legacy instructions (among them PADDQ, PMULUDQ, PSHUFLW,
 PSHUFHW, PADDW, PSUBW, PMULLW, PMULHW, PSRAW, PACKSSDW, PUNPCKLWD,
-PUNPCKHWD, MOVQ and LFENCE) are SSE2, STMXCSR and LDMXCSR are SSE, and the
+PUNPCKHWD, MOVD, MOVQ and LFENCE) are SSE2, STMXCSR and LDMXCSR are SSE, and the
 MMX instructions MMX or SSE2, all already in this target's i686
 baseline. -/
 def Instr.requires : Instr → List String
