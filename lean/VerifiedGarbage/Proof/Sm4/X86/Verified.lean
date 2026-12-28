@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.TacticTemplate
 public import VerifiedGarbage.Proof.Sm4.X86.CryptSum
 meta import VerifiedGarbage.Proof.Sm4.X86.CryptSum
 public import VerifiedGarbage.Proof.Sm4.X86.Lit
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 meta import VerifiedGarbage.Proof.Sm4.X86.Lit
 public import VerifiedGarbage.Proof.Sm4.Scratch
 meta import VerifiedGarbage.Proof.Sm4.Scratch
@@ -226,7 +227,7 @@ theorem copy_start_add (A x b K L : BitVec 32) : A + x - (b + K + x) + b + (K + 
 
 /-- The saved registers are in ECB's Impl.Sm4.X86.slots. -/
 def ESaved (s₀ : State) (b : BitVec 32) (m : Mem) : Prop :=
-  ∀ i < 4, m.readW (wordAddr b (Impl.Sm4.X86.slots + i)) 32 = s₀.gpr (sreg i)
+  ∀ i < 3, m.readW (wordAddr b (Impl.Sm4.X86.slots + i)) 32 = s₀.gpr (sreg i)
 
 theorem entryE_ok {s : State} {b : BitVec 32} (hw : EIn s.wr b)
     (ha : InRegions (s.rd ++ s.wr) (s.ea (argOp 3)) 4) (hb : s.mem.readW (s.ea (argOp 3)) 32 = b) :
@@ -242,62 +243,50 @@ theorem entryE_ok {s : State} {b : BitVec 32} (hw : EIn s.wr b)
     (by decide) (by rw [wr₂, wr₁]; exact hw)
   obtain ⟨s₄, e₄, m₄, g₄, rd₄, wr₄, -, -, f₄⟩ := stE_ok s₃ .edi .eax (k := Impl.Sm4.X86.slots + 2) (by rw [g₃, g₂, v₁])
     (by decide) (by rw [wr₃, wr₂, wr₁]; exact hw)
-  obtain ⟨s₅, e₅, m₅, g₅, rd₅, wr₅, -, -, f₅⟩ := stE_ok s₄ .ebp .eax (k := Impl.Sm4.X86.slots + 3) (by rw [g₄, g₃, g₂, v₁])
-    (by decide) (by rw [wr₄, wr₃, wr₂, wr₁]; exact hw)
-  obtain ⟨s₆, e₆, r₆, o₆, m₆, rd₆, wr₆, -, -⟩ := movR_ok s₅ .edi .eax
-  obtain g₂₅ : s₅.gpr = s₁.gpr := by rw [g₅, g₄, g₃, g₂]
+  obtain ⟨s₆, e₆, r₆, o₆, m₆, rd₆, wr₆, -, -⟩ := movR_ok s₄ .edi .eax
+  obtain g₂₅ : s₄.gpr = s₁.gpr := by rw [g₄, g₃, g₂]
   refine ⟨s₆, ?_, by rw [r₆, g₂₅, v₁], fun r h0 h7 => by rw [o₆ r h7, g₂₅, o₁ r h0], fun i hi => ?_,
-    by rw [rd₆, rd₅, rd₄, rd₃, rd₂, rd₁], by rw [wr₆, wr₅, wr₄, wr₃, wr₂, wr₁], ?_⟩
+    by rw [rd₆, rd₄, rd₃, rd₂, rd₁], by rw [wr₆, wr₄, wr₃, wr₂, wr₁], ?_⟩
   · rw [show ecbEntry = [.mov .eax (.mem (argOp 3))] ++ ([.store (slotAt .eax Impl.Sm4.X86.slots) .ebx] ++
         ([.store (slotAt .eax (Impl.Sm4.X86.slots + 1)) .esi] ++ ([.store (slotAt .eax (Impl.Sm4.X86.slots + 2)) .edi] ++
-          ([.store (slotAt .eax (Impl.Sm4.X86.slots + 3)) .ebp] ++ [movR .edi .eax])))) from rfl,
+          [movR .edi .eax]))) from rfl,
       runBlock_app, e₁, Option.bind_some, runBlock_app, e₂, Option.bind_some, runBlock_app, e₃, Option.bind_some,
-      runBlock_app, e₄, Option.bind_some, runBlock_app, e₅, Option.bind_some, e₆]
+      runBlock_app, e₄, Option.bind_some, e₆]
   · obtain hs : ∀ r, r ≠ .eax → s₁.gpr r = s.gpr r := o₁
-    rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega_using [hi]) with rfl | rfl | rfl | rfl
-    · rw [m₆, m₅, readW_slotE_write hfit _ (by decide) (by decide), ite_eq_right (by decide), m₄,
-        readW_slotE_write hfit _ (by decide) (by decide), ite_eq_right (by decide), m₃,
+    rcases (show i = 0 ∨ i = 1 ∨ i = 2 by omega_using [hi]) with rfl | rfl | rfl
+    · rw [m₆, m₄, readW_slotE_write hfit _ (by decide) (by decide), ite_eq_right (by decide), m₃,
         readW_slotE_write hfit _ (by decide) (by decide), ite_eq_right (by decide), m₂,
         readW_slotE_write hfit _ (by decide) (by decide), ite_eq_left (show Impl.Sm4.X86.slots + 0 = Impl.Sm4.X86.slots from rfl), hs _ (by decide)]; rfl
-    · rw [m₆, m₅, readW_slotE_write hfit _ (by decide) (by decide), ite_eq_right (by decide), m₄,
-        readW_slotE_write hfit _ (by decide) (by decide), ite_eq_right (by decide), m₃,
+    · rw [m₆, m₄, readW_slotE_write hfit _ (by decide) (by decide), ite_eq_right (by decide), m₃,
         readW_slotE_write hfit _ (by decide) (by decide), ite_eq_left rfl, g₂, hs _ (by decide)]; rfl
-    · rw [m₆, m₅, readW_slotE_write hfit _ (by decide) (by decide), ite_eq_right (by decide), m₄,
-        readW_slotE_write hfit _ (by decide) (by decide), ite_eq_left rfl, g₃, g₂, hs _ (by decide)]; rfl
-    · rw [m₆, m₅, readW_slotE_write hfit _ (by decide) (by decide), ite_eq_left rfl, g₄, g₃, g₂,
-        hs _ (by decide)]; rfl
+    · rw [m₆, m₄, readW_slotE_write hfit _ (by decide) (by decide), ite_eq_left rfl, g₃, g₂, hs _ (by decide)]; rfl
   · have sub : ∀ k < 368, ∀ r ∈ [(⟨wordAddr b k, 4⟩ : Region)], ∃ R ∈ [(⟨b.setWidth 64, 4 * 368⟩ : Region)],
         Region.Sub r R := fun k hk r hr => ⟨_, List.mem_singleton_self _, by
           simp only [List.mem_singleton] at hr; subst hr; exact slotE_sub hfit hk⟩
     rw [m₆, ← m₁]
-    exact (f₂.sub (sub _ (by decide))).trans ((f₃.sub (sub _ (by decide))).trans
-      ((f₄.sub (sub _ (by decide))).trans (f₅.sub (sub _ (by decide)))))
+    exact (f₂.sub (sub _ (by decide))).trans ((f₃.sub (sub _ (by decide))).trans (f₄.sub (sub _ (by decide))))
 
 theorem restoreE_ok {s₀ s : State} {b : BitVec 32} (hw : EIn s.wr b) (hb : s.gpr .edi = b)
     (hs : ESaved s₀ b s.mem) :
-    ∃ s', runBlock isa ecbRestore s = some s' ∧ (∀ i < 4, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      (∀ r, (∀ i < 4, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem := by
+    ∃ s', runBlock isa ecbRestore s = some s' ∧ (∀ i < 3, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ r, (∀ i < 3, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem := by
   obtain ⟨s₁, e₁, v₁, o₁, m₁, -, wr₁, -, -⟩ := ldE_ok s .ebx .edi (k := Impl.Sm4.X86.slots) hb (by decide) hw
   obtain ⟨s₂, e₂, v₂, o₂, m₂, -, wr₂, -, -⟩ := ldE_ok s₁ .esi .edi (k := Impl.Sm4.X86.slots + 1)
     (by rw [o₁ _ (by decide), hb]) (by decide) (by rw [wr₁]; exact hw)
-  obtain ⟨s₃, e₃, v₃, o₃, m₃, -, wr₃, -, -⟩ := ldE_ok s₂ .ebp .edi (k := Impl.Sm4.X86.slots + 3)
+  obtain ⟨s₄, e₄, v₄, o₄, m₄, -, -, -, -⟩ := ldE_ok s₂ .edi .edi (k := Impl.Sm4.X86.slots + 2)
     (by rw [o₂ _ (by decide), o₁ _ (by decide), hb]) (by decide) (by rw [wr₂, wr₁]; exact hw)
-  obtain ⟨s₄, e₄, v₄, o₄, m₄, -, -, -, -⟩ := ldE_ok s₃ .edi .edi (k := Impl.Sm4.X86.slots + 2)
-    (by rw [o₃ _ (by decide), o₂ _ (by decide), o₁ _ (by decide), hb]) (by decide) (by rw [wr₃, wr₂, wr₁]; exact hw)
-  refine ⟨s₄, ?_, fun i hi => ?_, fun r hr => ?_, by rw [m₄, m₃, m₂, m₁]⟩
+  refine ⟨s₄, ?_, fun i hi => ?_, fun r hr => ?_, by rw [m₄, m₂, m₁]⟩
   · rw [show ecbRestore = [.mov .ebx (.mem (slotAt .edi Impl.Sm4.X86.slots))] ++ ([.mov .esi (.mem (slotAt .edi (Impl.Sm4.X86.slots + 1)))] ++
-        ([.mov .ebp (.mem (slotAt .edi (Impl.Sm4.X86.slots + 3)))] ++ [.mov .edi (.mem (slotAt .edi (Impl.Sm4.X86.slots + 2)))])) from rfl,
-      runBlock_app, e₁, Option.bind_some, runBlock_app, e₂, Option.bind_some, runBlock_app, e₃, Option.bind_some, e₄]
-  · rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega_using [hi]) with rfl | rfl | rfl | rfl
+        [.mov .edi (.mem (slotAt .edi (Impl.Sm4.X86.slots + 2)))]) from rfl,
+      runBlock_app, e₁, Option.bind_some, runBlock_app, e₂, Option.bind_some, e₄]
+  · rcases (show i = 0 ∨ i = 1 ∨ i = 2 by omega_using [hi]) with rfl | rfl | rfl
     · show s₄.gpr .ebx = _
-      rw [o₄ _ (by decide), o₃ _ (by decide), o₂ _ (by decide), v₁]; exact hs 0 (by decide)
+      rw [o₄ _ (by decide), o₂ _ (by decide), v₁]; exact hs 0 (by decide)
     · show s₄.gpr .esi = _
-      rw [o₄ _ (by decide), o₃ _ (by decide), v₂, m₁]; exact hs 1 (by decide)
+      rw [o₄ _ (by decide), v₂, m₁]; exact hs 1 (by decide)
     · show s₄.gpr .edi = _
-      rw [v₄, m₃, m₂, m₁]; exact hs 2 (by decide)
-    · show s₄.gpr .ebp = _
-      rw [o₄ _ (by decide), v₃, m₂, m₁]; exact hs 3 (by decide)
-  · rw [o₄ r (hr 2 (by decide)), o₃ r (hr 3 (by decide)), o₂ r (hr 1 (by decide)), o₁ r (hr 0 (by decide))]
+      rw [v₄, m₂, m₁]; exact hs 2 (by decide)
+  · rw [o₄ r (hr 2 (by decide)), o₂ r (hr 1 (by decide)), o₁ r (hr 0 (by decide))]
 
 /-! ## The scratch buffer's contents -/
 
@@ -771,6 +760,7 @@ theorem stk_ret {E : BitVec 32} (hlo : 20 ≤ E.toNat) :
 
 theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbX86 dir).pre s₀) :
     WP isa (ecb dir) s₀ fun s' => abiPreserved s₀ s' ∧ (ecbX86 dir).post s₀ s' := by
+  refine WP.of_fp (by cases dir <;> lit_decide : noFp (ecb dir) = true) ?_
   obtain ⟨hrd, hwr, dKD, dKS, dDS, dAD, dAS, dRD, dRS, dSD, dSS, fitK, fitD, fitB, fitE, fitLo⟩ := hp
   let sched := arg s₀ 0
   let D := arg s₀ 1
@@ -912,13 +902,13 @@ theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbX86 dir).pre s₀) :
   -- The epilogue.
   obtain ⟨s₆, e₆, rg₆, o₆, m₆⟩ := restoreE_ok (s₀ := s₀) (b := b) (by rw [d₅.wr]; exact hwE) d₅.base
     d₅.scr.saved
-  refine WP.of_runBlock ⟨s₆, e₆, ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₆, e₆, fun hbp => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact rg₆ 0 (by decide)
     · exact rg₆ 1 (by decide)
     · exact rg₆ 2 (by decide)
-    · exact rg₆ 3 (by decide)
+    · exact hbp
     · rw [o₆ _ (fun i hi => by revert i; decide), d₅.esp]
   · rw [m₆]
     exact d₅.frame.readW (r := ⟨(s₀.gpr .esp).setWidth 64, 4⟩) (Region.contains_self _ _) (fun r hr => by

@@ -59,9 +59,10 @@ def nSlot : Nat := dSlot + 1
 artifacts allocate the buffer as `[u64; 179]`). -/
 def slots : Nat := nSlot + 1
 
-/-- The callee-saved registers, and their slots. -/
+/-- The callee-saved registers the functions write, and their slots: no
+instruction writes `ebp`, so it is not saved (`savedSlot + 3` is unused). -/
 def savedRegs : List (Reg × Nat) :=
-  [(.ebx, savedSlot), (.esi, savedSlot + 1), (.edi, savedSlot + 2), (.ebp, savedSlot + 3)]
+  [(.ebx, savedSlot), (.esi, savedSlot + 1), (.edi, savedSlot + 2)]
 
 /-- Load the scratch buffer's address (argument `k`) to `edi`, saving the
 registers there first. -/
@@ -70,7 +71,7 @@ def saveRegs (k : Nat) : List Instr :=
 
 /-- Restore the registers (`edi`, the base, last). -/
 def restoreRegs : List Instr :=
-  [movS .ebx savedSlot, movS .esi (savedSlot + 1), movS .ebp (savedSlot + 3), movS .edi (savedSlot + 2)]
+  [movS .ebx savedSlot, movS .esi (savedSlot + 1), movS .edi (savedSlot + 2)]
 
 /-! ## Between blocks and planes -/
 

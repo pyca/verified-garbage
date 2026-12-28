@@ -9,7 +9,6 @@ vg_sm4_crypt_prepared:
 	mov DWORD PTR [eax+1408], ebx
 	mov DWORD PTR [eax+1412], esi
 	mov DWORD PTR [eax+1416], edi
-	mov DWORD PTR [eax+1420], ebp
 	mov edi, eax
 	mov eax, DWORD PTR [edi+256]
 	mov DWORD PTR [edi], eax
@@ -1921,7 +1920,6 @@ vg_sm4_crypt_prepared:
 	mov DWORD PTR [edi+380], eax
 	mov ebx, DWORD PTR [edi+1408]
 	mov esi, DWORD PTR [edi+1412]
-	mov ebp, DWORD PTR [edi+1420]
 	mov edi, DWORD PTR [edi+1416]
 	ret
 	.p2align 6

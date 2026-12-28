@@ -111,8 +111,9 @@ of stack for the calls.
   any number of the buffer's blocks, and copied back.
 -/
 
-/-- ECB's callee-saved registers, and their slots after the functions'. -/
-def ecbSaved : List (Reg × Nat) := [(.ebx, slots), (.esi, slots + 1), (.edi, slots + 2), (.ebp, slots + 3)]
+/-- ECB's callee-saved registers, and their slots after the functions' (no
+instruction writes `ebp`, so it is not saved). -/
+def ecbSaved : List (Reg × Nat) := [(.ebx, slots), (.esi, slots + 1), (.edi, slots + 2)]
 
 /-- The scratch buffer (the fourth argument) to `edi`, the callee-saved
 registers to their slots first. -/
@@ -121,7 +122,7 @@ def ecbEntry : List Instr :=
 
 /-- Restore the registers (`edi`, the base, last). -/
 def ecbRestore : List Instr :=
-  [movS .ebx slots, movS .esi (slots + 1), movS .ebp (slots + 3), movS .edi (slots + 2)]
+  [movS .ebx slots, movS .esi (slots + 1), movS .edi (slots + 2)]
 
 /-- Eight blocks, or the last one to seven. -/
 def group : Prog isa := .seq copyIn (.seq cryptCall (.seq copyOut advance))

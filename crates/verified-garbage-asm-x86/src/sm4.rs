@@ -139,7 +139,7 @@ jne 26b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ecb_encrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkLPr///YEJACLhCTYBQAAiUQkBIuEJNwFAACJRCQIi4Qk4AUAAIlEJAyJ4IPAFIlEJBCLRCQQiZiYBQAAibCcBQAAibigBQAAiaikBQAAiceLTCQEif6BxoABAAC4IAAAAA=="
+        r#".base64 "jaQkLPr///YEJACLhCTYBQAAiUQkBIuEJNwFAACJRCQIi4Qk4AUAAIlEJAyJ4IPAFIlEJBCLRCQQiZiYBQAAibCcBQAAibigBQAAiceLTCQEif6BxoABAAC4IAAAAA=="
 20:
 .base64 "ixkPy4kfix+B4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJHosf0euB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXgSLH8HrAoHjAQEBAYnawcofMdOJ2sHKHjHTidrByhwx04leCIsfwesDgeMBAQEBidrByh8x04nawcoeMdOJ2sHKHDHTiV4Mix/B6wSB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXhCLH8HrBYHjAQEBAYnawcofMdOJ2sHKHjHTidrByhwx04leFIsfwesGgeMBAQEBidrByh8x04nawcoeMdOJ2sHKHDHTiV4Yix/B6weB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXhyDwQSDxiCD6AE="
 jne 20b
@@ -171,7 +171,7 @@ jb 27f
 .base64 "KdMB+4HDgAEAACnOiZ+oBQAAibesBQAA"
 jne 22b
 21:
-.base64 "i5+YBQAAi7ecBQAAi6+kBQAAi7+gBQAAZg/vwLkAAAAAieGBwcAFAAA="
+.base64 "i5+YBQAAi7ecBQAAi7+gBQAAZg/vwLkAAAAAieGBwcAFAAA="
 28:
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 28b
@@ -260,7 +260,7 @@ jne 26b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ecb_decrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkLPr///YEJACLhCTYBQAAiUQkBIuEJNwFAACJRCQIi4Qk4AUAAIlEJAyJ4IPAFIlEJBCLRCQQiZiYBQAAibCcBQAAibigBQAAiaikBQAAiceLTCQEif6BxmAFAAC4IAAAAA=="
+        r#".base64 "jaQkLPr///YEJACLhCTYBQAAiUQkBIuEJNwFAACJRCQIi4Qk4AUAAIlEJAyJ4IPAFIlEJBCLRCQQiZiYBQAAibCcBQAAibigBQAAiceLTCQEif6BxmAFAAC4IAAAAA=="
 20:
 .base64 "ixkPy4kfix+B4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJHosf0euB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXgSLH8HrAoHjAQEBAYnawcofMdOJ2sHKHjHTidrByhwx04leCIsfwesDgeMBAQEBidrByh8x04nawcoeMdOJ2sHKHDHTiV4Mix/B6wSB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXhCLH8HrBYHjAQEBAYnawcofMdOJ2sHKHjHTidrByhwx04leFIsfwesGgeMBAQEBidrByh8x04nawcoeMdOJ2sHKHDHTiV4Yix/B6weB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXhyDwQSD7iCD6AE="
 jne 20b
@@ -292,7 +292,7 @@ jb 27f
 .base64 "KdMB+4HDgAEAACnOiZ+oBQAAibesBQAA"
 jne 22b
 21:
-.base64 "i5+YBQAAi7ecBQAAi6+kBQAAi7+gBQAAZg/vwLkAAAAAieGBwcAFAAA="
+.base64 "i5+YBQAAi7ecBQAAi7+gBQAAZg/vwLkAAAAAieGBwcAFAAA="
 28:
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 28b

@@ -507,14 +507,21 @@ theorem ldW_list_ok (n : Reg) {b : BitVec 32} : ∀ (L : List (Reg × Nat)) (s :
 
 /-! ## Saving and restoring the callee-saved registers -/
 
-/-- The callee-saved registers, in the order of `savedRegs`. -/
-def sreg (i : Nat) : Reg := ((savedRegs.map (·.1))[i]?).getD .ebx
+/-- The callee-saved registers but `esp`, those of `savedRegs` first. -/
+def sreg (i : Nat) : Reg := ([.ebx, .esi, .edi, .ebp] : List Reg).getD i .ebx
 
-theorem savedRegs_eq : savedRegs = (List.range 4).map fun i => (sreg i, savedSlot + i) := by decide
+theorem savedRegs_eq : savedRegs = (List.range 3).map fun i => (sreg i, savedSlot + i) := by decide
+
+/-- The four, from the three saved and `ebp`. -/
+theorem sreg_four {s₀ s : State} (h : ∀ i < 3, s.gpr (sreg i) = s₀.gpr (sreg i)) (hbp : s.gpr .ebp = s₀.gpr .ebp) :
+    ∀ i < 4, s.gpr (sreg i) = s₀.gpr (sreg i) := fun i hi => by
+  rcases (show i < 3 ∨ i = 3 by omega_using [hi]) with h' | rfl
+  · exact h i h'
+  · exact hbp
 
 /-- The saved registers are in their slots. -/
 def Saved (s₀ : State) (b : BitVec 32) (m : Mem) : Prop :=
-  ∀ i < 4, m.readW (wordAddr b (savedSlot + i)) 32 = s₀.gpr (sreg i)
+  ∀ i < 3, m.readW (wordAddr b (savedSlot + i)) 32 = s₀.gpr (sreg i)
 
 theorem save_ok {s : State} {b : BitVec 32} {k : Nat} (hw : ScrIn s.wr b)
     (ha : InRegions (s.rd ++ s.wr) (s.ea (argOp k)) 4) (hb : s.mem.readW (s.ea (argOp k)) 32 = b) :
@@ -524,11 +531,11 @@ theorem save_ok {s : State} {b : BitVec 32} {k : Nat} (hw : ScrIn s.wr b)
       ∀ k, k < savedSlot → s'.mem.readW (wordAddr b k) 32 = s.mem.readW (wordAddr b k) 32 := by
   obtain ⟨s₁, e₁, v₁, o₁, m₁, rd₁, wr₁⟩ := ldArg_ok s .eax k ha
   rw [hb] at v₁
-  let L : List (Nat × Reg) := (List.range 4).map fun i => (savedSlot + i, sreg i)
+  let L : List (Nat × Reg) := (List.range 3).map fun i => (savedSlot + i, sreg i)
   have hL : savedRegs.map (fun (r, j) => Instr.store (slotAt .eax j) r) =
       L.map fun x => .store (slotAt .eax x.1) x.2 := by
     rw [savedRegs_eq]; simp only [L, List.map_map]; rfl
-  have hslots : L.map (·.1) = (List.range 4).map fun i => savedSlot + i := by
+  have hslots : L.map (·.1) = (List.range 3).map fun i => savedSlot + i := by
     simp only [L, List.map_map]; rfl
   obtain ⟨s₂, e₂, g₂, rd₂, wr₂, f₂, o₂, v₂⟩ := stW_list_ok .eax L s₁ v₁ (by rw [wr₁]; exact hw)
     (by rw [hslots]; decide)
@@ -549,28 +556,26 @@ theorem save_ok {s : State} {b : BitVec 32} {k : Nat} (hw : ScrIn s.wr b)
 
 theorem restore_ok {s₀ s : State} {b : BitVec 32} (hw : ScrIn s.wr b) (hb : s.gpr .edi = b)
     (hs : Saved s₀ b s.mem) :
-    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 4, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      (∀ r, (∀ i < 4, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 3, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ r, (∀ i < 3, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  let L : List (Reg × Nat) := [(.ebx, savedSlot), (.esi, savedSlot + 1), (.ebp, savedSlot + 3)]
+  let L : List (Reg × Nat) := [(.ebx, savedSlot), (.esi, savedSlot + 1)]
   obtain ⟨s₁, e₁, m₁, rd₁, wr₁, o₁, v₁⟩ := ldW_list_ok .edi L s hb hw (by decide) (by decide)
     (by intro x hx; simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl <;> simp only [savedSlot_eq, slots_eq] <;> omega_using [])
+        rcases hx with rfl | rfl <;> simp only [savedSlot_eq, slots_eq] <;> omega_using [])
   obtain ⟨s₂, e₂, v₂, o₂, m₂, rd₂, wr₂, -, -⟩ := ldSlot_ok s₁ .edi .edi (k := savedSlot + 2)
     (by rw [o₁ _ (by decide), hb]) (by rw [savedSlot_eq, slots_eq]; omega_using []) (by rw [wr₁]; exact hw)
   refine ⟨s₂, ?_, fun i hi => ?_, fun r hr => ?_, by rw [m₂, m₁], by rw [rd₂, rd₁], by rw [wr₂, wr₁]⟩
   · rw [show restoreRegs = (L.map fun x => .mov x.1 (.mem (slotAt .edi x.2))) ++
         [.mov .edi (.mem (slotAt .edi (savedSlot + 2)))] from rfl, runBlock_app, e₁, Option.bind_some, e₂]
-  · rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega_using [hi]) with rfl | rfl | rfl | rfl
+  · rcases (show i = 0 ∨ i = 1 ∨ i = 2 by omega_using [hi]) with rfl | rfl | rfl
     · show s₂.gpr .ebx = _
       rw [o₂ _ (by decide), v₁ (.ebx, savedSlot) (by simp [L])]; exact hs 0 (by decide)
     · show s₂.gpr .esi = _
       rw [o₂ _ (by decide), v₁ (.esi, savedSlot + 1) (by simp [L])]; exact hs 1 (by decide)
     · rw [show sreg 2 = .edi from rfl, v₂, m₁]; exact hs 2 (by decide)
-    · show s₂.gpr .ebp = _
-      rw [o₂ _ (by decide), v₁ (.ebp, savedSlot + 3) (by simp [L])]; exact hs 3 (by decide)
   · rw [o₂ r (hr 2 (by decide)), o₁ r (by
       simp only [L, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨hr 0 (by decide), hr 1 (by decide), hr 3 (by decide)⟩)]
+      exact ⟨hr 0 (by decide), hr 1 (by decide)⟩)]
 
 end VG.Proof.Sm4.X86

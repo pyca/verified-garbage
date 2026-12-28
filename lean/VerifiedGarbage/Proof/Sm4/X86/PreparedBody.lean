@@ -12,6 +12,8 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Sm4.X86.LayersLit
+import VerifiedGarbage.Proof.Sm4.X86.Lit
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Sm4.Prepared
 public import VerifiedGarbage.Proof.Sm4.Contract
 
@@ -151,6 +153,7 @@ theorem prepareBody_wp {s₀ : State} {b sched : BitVec 32} (hw : ScrIn s₀.wr 
       s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧ Frame [⟨b.setWidth 64, 4 * slots⟩] s₀.mem s'.mem ∧
       WordsAt s'.mem b (Spec.Sm4.scheduleAt s₀.mem (sched.setWidth 64))
         (dirOf (s₀.mem.readW (s₀.ea (argOp 1)) 32)) := by
+  refine WP.of_fp (by lit_decide : noFp prepareKeys = true) ?_
   have hfit := hw.fit
   obtain ⟨s₁, e₁, b₁, g₁, sv₁, rd₁, wr₁, f₁, -⟩ := save_ok (k := 2) hw (harg 2 (by decide)) hb
   have esp₁ : s₁.gpr .esp = s₀.gpr .esp := g₁ _ (by decide) (by decide)
@@ -205,8 +208,8 @@ theorem prepareBody_wp {s₀ : State} {b sched : BitVec 32} (hw : ScrIn s₀.wr 
     (by rw [k₄.wr]; show ScrIn s₂.wr b; rw [wr₂, wr₁]; exact hw) base₄ sv₄
   have esp₄ : s₄.gpr .esp = s₀.gpr .esp := by
     rw [k₄.regs _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), g₃ _ (by decide), esp₁]
-  refine WP.of_runBlock ⟨s₅, e₅, rg₅, by rw [o₅ _ (fun i hi => by revert i; decide), esp₄],
-    by rw [rd₅, k₄.rd]; show s₂.rd = _; rw [rd₂, rd₁], by rw [wr₅, k₄.wr]; show s₂.wr = _; rw [wr₂, wr₁], ?_, ?_⟩
+  refine WP.of_runBlock ⟨s₅, e₅, fun hbp => ⟨sreg_four rg₅ hbp, by rw [o₅ _ (fun i hi => by revert i; decide), esp₄],
+    by rw [rd₅, k₄.rd]; show s₂.rd = _; rw [rd₂, rd₁], by rw [wr₅, k₄.wr]; show s₂.wr = _; rw [wr₂, wr₁], ?_, ?_⟩⟩
   · rw [m₅]
     refine f₁.trans ?_
     rw [← show s₃.mem = s₁.mem from m₂]
@@ -237,6 +240,7 @@ theorem cryptBody_wp {s₀ : State} {b : BitVec 32} (hw : ScrIn s₀.wr b)
       (∀ w, tableSlot ≤ w → w < savedSlot → s'.mem.readW (wordAddr b w) 32 = s₀.mem.readW (wordAddr b w) 32) ∧
       ∀ j < 8, Spec.Sm4.blockAt s'.mem (b.setWidth 64 + BitVec.ofNat 64 (4 * tailSlot + 16 * j)) =
         Proof.Sm4.blockFn k (specDirX86 d) (Spec.Sm4.blockAt s₀.mem (b.setWidth 64 + BitVec.ofNat 64 (4 * tailSlot + 16 * j))) := by
+  refine WP.of_fp (by lit_decide : noFp cryptPrepared = true) ?_
   have hfit := hw.fit
   obtain ⟨s₁, e₁, b₁', g₁, sv₁, rd₁, wr₁, f₁, k₁⟩ := save_ok (k := 0) hw harg hb
   have b₁ : s₁.gpr sb = b := b₁'
@@ -262,8 +266,8 @@ theorem cryptBody_wp {s₀ : State} {b : BitVec 32} (hw : ScrIn s₀.wr b)
     rw [← sv₁ i hi]; exact keep₂ _ (by rw [savedSlot_eq, tableSlot_eq]; omega_using []) (by rw [savedSlot_eq, slots_eq]; omega_using [hi])
   obtain ⟨s₃, e₃, rg₃, o₃, m₃, rd₃, wr₃⟩ := restore_ok (s₀ := s₀) (b := b) (by rw [c₂.wr, wr₁]; exact hw) base₂ sv₂
   have esp₂ : s₂.gpr .esp = s₀.gpr .esp := by rw [c₂.keep _ (by decide) (by decide), g₁ _ (by decide) (by decide)]
-  refine WP.of_runBlock ⟨s₃, e₃, rg₃, by rw [o₃ _ (fun i hi => by revert i; decide), esp₂],
-    by rw [rd₃, c₂.rd, rd₁], by rw [wr₃, c₂.wr, wr₁], ?_, fun w h1 h2 => ?_, fun j hj => ?_⟩
+  refine WP.of_runBlock ⟨s₃, e₃, fun hbp => ⟨sreg_four rg₃ hbp, by rw [o₃ _ (fun i hi => by revert i; decide), esp₂],
+    by rw [rd₃, c₂.rd, rd₁], by rw [wr₃, c₂.wr, wr₁], ?_, fun w h1 h2 => ?_, fun j hj => ?_⟩⟩
   · rw [m₃]
     refine (f₁.mono (by simp)).trans (f₂.sub fun r hr => ?_)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

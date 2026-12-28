@@ -9,7 +9,6 @@ vg_sm4_expand_key_shared:
 	mov DWORD PTR [eax+1408], ebx
 	mov DWORD PTR [eax+1412], esi
 	mov DWORD PTR [eax+1416], edi
-	mov DWORD PTR [eax+1420], ebp
 	mov edi, eax
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [edi+1428], eax
@@ -2355,7 +2354,6 @@ vg_sm4_expand_key_shared:
 	jne 20b
 	mov ebx, DWORD PTR [edi+1408]
 	mov esi, DWORD PTR [edi+1412]
-	mov ebp, DWORD PTR [edi+1420]
 	mov edi, DWORD PTR [edi+1416]
 	ret
 	.p2align 6

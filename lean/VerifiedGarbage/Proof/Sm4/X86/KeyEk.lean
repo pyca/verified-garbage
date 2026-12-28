@@ -12,6 +12,8 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Sm4.X86.LayersLit
+import VerifiedGarbage.Proof.Sm4.X86.Lit
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Sm4.Planes
 import VerifiedGarbage.Proof.Sm4.Layout
 import VerifiedGarbage.Proof.Framework.X86.Taint
@@ -782,6 +784,7 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyX86.pre s₀) :
 
 theorem expandKey_wp {s₀ : State} (hp : expandKeyX86.pre s₀) :
     WP isa expandKey s₀ fun s' => abiPreserved s₀ s' ∧ expandKeyX86.post s₀ s' := by
+  refine WP.of_fp (by lit_decide : noFp expandKey = true) ?_
   obtain ⟨s₁, e₁, h₁⟩ := ekHead_ok hp
   obtain ⟨hrd, hwr, dKS, dKB, dSB, dAS, dAB, dRS, dRB, dTS, dTB, fitK, fitS, fitB, fitE, fLo⟩ := hp
   let b := arg s₀ 2
@@ -793,13 +796,13 @@ theorem expandKey_wp {s₀ : State} (hp : expandKeyX86.pre s₀) :
   refine WP.seq (WP.mono (ekLoop_wp pre h₁) fun s₂ h₂ => ?_)
   obtain ⟨s₃, e₃, rg₃, o₃, m₃, -, -⟩ := restore_ok (s₀ := s₀) (b := b) (by rw [h₂.wr]; exact hwB) h₂.base
     h₂.saved
-  refine WP.of_runBlock ⟨s₃, e₃, ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₃, e₃, fun hbp => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact rg₃ 0 (by decide)
     · exact rg₃ 1 (by decide)
     · exact rg₃ 2 (by decide)
-    · exact rg₃ 3 (by decide)
+    · exact hbp
     · rw [o₃ _ (fun i hi => by revert i; decide), h₂.esp]
   · rw [m₃]
     exact h₂.frame.readW (r := ⟨(s₀.gpr .esp).setWidth 64, 4⟩) (Region.contains_self _ _) (fun r hr => by

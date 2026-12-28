@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_prepare_keys() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkDImYgAUAAImwhAUAAIm4iAUAAImojAUAAInHi0QkCIXA"
+        r#".base64 "i0QkDImYgAUAAImwhAUAAIm4iAUAAInHi0QkCIXA"
 je 20f
 .base64 "i0wkBIn+gcZgBQAAuCAAAAA="
 22:
@@ -24,7 +24,7 @@ jmp 21f
 .base64 "ixkPy4kfix+B4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJHosf0euB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXgSLH8HrAoHjAQEBAYnawcofMdOJ2sHKHjHTidrByhwx04leCIsfwesDgeMBAQEBidrByh8x04nawcoeMdOJ2sHKHDHTiV4Mix/B6wSB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXhCLH8HrBYHjAQEBAYnawcofMdOJ2sHKHjHTidrByhwx04leFIsfwesGgeMBAQEBidrByh8x04nawcoeMdOJ2sHKHDHTiV4Yix/B6weB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXhyDwQSDxiCD6AE="
 jne 23b
 21:
-.base64 "i5+ABQAAi7eEBQAAi6+MBQAAi7+IBQAAww=="
+.base64 "i5+ABQAAi7eEBQAAi7+IBQAAww=="
 .p2align 6"#,
     )
 }
