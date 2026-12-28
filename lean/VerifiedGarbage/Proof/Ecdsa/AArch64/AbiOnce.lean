@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-!
 # The ABI checks of the curve functions on AArch64, matching on each instruction once
@@ -24,7 +26,7 @@ the code and of the functions it calls, with one match for each instruction
 (`topTestK`: `keepsUntouchedK` and `keepsV`, their cases closed,
 `inline_match%`), but for functions that write registers of `untouched` and
 restore them, of which it asks `keepsV` and `restoresK`, which is `restores`
-reading each instruction once (`laneViewK`). `abiK_callsKeep`,
+reading each instruction once (`laneViewK`), or `restoresW` for code with loops. `abiK_callsKeep`,
 `abiK_untouched` and `abiK_keepsV` give the three statements;
 `callsKeep_ofK` and `keepsUntouched_ofK` give one of them alone, for a part
 of a function's code.
@@ -161,6 +163,184 @@ theorem callsKeep_ofK {c : Prog isa} (h : CallsKeepK c) : CallsKeep c := by
   rw [CallsKeepK, keepsUntouchedK_eq, show restoresK = restores from funext fun r => funext (restoresK_eq r)] at h
   exact h
 
+/-! ## Code with loops that restores a register
+
+`restores` reads straight-line code. `heldW` walks code with loops too, with
+where the register's value is held: a loop must leave it where it was. -/
+
+/-- Where a register's value is held: in the register, or in lane `l` of `v`. -/
+inductive Held where
+  | reg
+  | lane (v : VReg) (l : Nat)
+deriving DecidableEq
+
+/-- Where `r`'s value is after an instruction, or `none` if nowhere known. -/
+def heldStep (r : Reg) (h : Held) (i : Instr) : Option Held :=
+  match h with
+  | .reg =>
+    match (laneViewK i).ins with
+    | some (v, l, r') => if r' = r ∧ l < 2 then some (.lane v l) else if keepsReg r i then some .reg else none
+    | none => if keepsReg r i then some .reg else none
+  | .lane v l =>
+    match (laneViewK i).umov with
+    | some (r', v', l') =>
+      if r' = r ∧ v' = v ∧ l' = l then some .reg else if keepsLaneV v l (laneViewK i) then some (.lane v l) else none
+    | none => if keepsLaneV v l (laneViewK i) then some (.lane v l) else none
+
+def heldBlock (r : Reg) (h : Held) : List Instr → Option Held
+  | [] => some h
+  | i :: is => match heldStep r h i with
+    | some h' => heldBlock r h' is
+    | none => none
+
+/-- Where `r`'s value is after code of blocks and loops. -/
+def heldW (r : Reg) (h : Held) : Prog isa → Option Held
+  | .block is => heldBlock r h is
+  | .seq a b => match heldW r h a with
+    | some h' => heldW r h' b
+    | none => none
+  | .loop b _ => if heldW r h b = some h then some h else none
+  | _ => none
+
+/-- `h` holds the value `x` of `r`. -/
+def Held.Holds (r : Reg) (x : BitVec 64) (s : State) : Held → Prop
+  | .reg => s.gpr r = x
+  | .lane v l => l < 2 ∧ laneOf s v l = x
+
+theorem laneView_ins {i : Instr} {v : VReg} {l : Nat} {r : Reg} (h : (laneViewK i).ins = some (v, l, r)) :
+    i = .vop (.ins .d2 v l r) := by
+  rw [laneViewK_eq] at h
+  cases i with
+  | vop op => cases op with
+    | ins a d k n => cases a <;> first | (cases h; rfl) | cases h
+    | _ => cases h
+  | umov sz d n k => cases sz <;> cases h
+  | _ => cases h
+
+theorem laneView_umov {i : Instr} {v : VReg} {l : Nat} {r : Reg} (h : (laneViewK i).umov = some (r, v, l)) :
+    i = .umov .x r v l := by
+  rw [laneViewK_eq] at h
+  cases i with
+  | vop op => cases op with
+    | ins a d k n => cases a <;> cases h
+    | _ => cases h
+  | umov sz d n k => cases sz <;> first | (cases h; rfl) | cases h
+  | _ => cases h
+
+theorem ins_lane {v : VReg} {l : Nat} {r : Reg} (hl : l < 2) {s s' : State}
+    (e : exec (.vop (.ins .d2 v l r)) s = some s') : laneOf s' v l = s.gpr r := by
+  simp only [reduceExec, VOp.eval, hl, ite_true, Option.map_some, Option.some.injEq] at e
+  subst e
+  simp only [laneOf, RegUpd.v_setV, ite_true]
+  rw [extract_setLane64 _ _ hl hl]; simp
+
+theorem umov_lane {v : VReg} {l : Nat} {r : Reg} {s s' : State}
+    (e : exec (.umov .x r v l) s = some s') : s'.gpr r = laneOf s v l := by
+  simp only [reduceExec, Size.bits] at e
+  split at e
+  · simp only [Option.some.injEq] at e; subst e
+    simp [State.write, laneOf, Nat.mul_comm]
+  · cases e
+
+theorem heldStep_ok {r : Reg} {x : BitVec 64} {h h' : Held} {i : Instr} (hi : heldStep r h i = some h')
+    {s s' : State} (e : exec i s = some s') (H : h.Holds r x s) : h'.Holds r x s' := by
+  have keepR : (if keepsReg r i then some Held.reg else none) = some h' → s.gpr r = x → h'.Holds r x s' := fun hk H => by
+    split at hk <;> cases hk
+    rename_i hk
+    exact (exec_gpr (by simpa [keepsReg] using hk) e).trans H
+  cases h with
+  | reg =>
+    simp only [heldStep] at hi
+    split at hi
+    · rename_i v l r' hv
+      split at hi
+      · rename_i hr
+        obtain ⟨rfl, hl⟩ := hr
+        cases hi
+        cases laneView_ins hv
+        exact ⟨hl, (ins_lane hl e).trans H⟩
+      · exact keepR hi H
+    · exact keepR hi H
+  | lane v l =>
+    have keepL : (if keepsLaneV v l (laneViewK i) then some (Held.lane v l) else none) = some h' → h'.Holds r x s' := fun hk => by
+      split at hk <;> cases hk
+      rename_i hk
+      rw [keepsLaneV_eq] at hk
+      exact ⟨H.1, (keepsLane_ok H.1 hk e).trans H.2⟩
+    simp only [heldStep] at hi
+    split at hi
+    · rename_i r' v' l' hv
+      split at hi
+      · rename_i hr
+        obtain ⟨rfl, rfl, rfl⟩ := hr
+        cases hi
+        cases laneView_umov hv
+        exact (umov_lane e).trans H.2
+      · exact keepL hi
+    · exact keepL hi
+
+theorem heldBlock_ok {r : Reg} {x : BitVec 64} : ∀ {is : List Instr} {h h' : Held}, heldBlock r h is = some h' →
+    ∀ {s s' : State} {t : List Leak}, execBlock isa is s = some (s', t) → h.Holds r x s → h'.Holds r x s'
+  | [], _, _, hi, _, _, _, e, H => by
+    cases hi; simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at e; exact e.1 ▸ H
+  | i :: is, h, h', hi, s, s', t, e, H => by
+    simp only [execBlock] at e
+    split at e <;> [cases e; skip]
+    rename_i s₁ he
+    simp only [Option.map_eq_some_iff] at e
+    obtain ⟨⟨s₂, t₂⟩, e₂, heq⟩ := e
+    cases heq
+    simp only [heldBlock] at hi
+    split at hi <;> [skip; cases hi]
+    rename_i h₁ h1
+    exact heldBlock_ok hi e₂ (heldStep_ok h1 he H)
+
+theorem heldW_ok {r : Reg} {x : BitVec 64} {c : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa c s t s') :
+    ∀ {h h' : Held}, heldW r h c = some h' → h.Holds r x s → h'.Holds r x s' := by
+  induction e with
+  | block e => exact fun hi H => heldBlock_ok hi e H
+  | seq _ _ ih₁ ih₂ =>
+    intro h h' hi H
+    simp only [heldW] at hi
+    split at hi <;> [skip; cases hi]
+    rename_i h₁ h1
+    exact ih₂ hi (ih₁ h1 H)
+  | loopExit _ _ ih =>
+    intro h h' hi H
+    simp only [heldW] at hi
+    split at hi <;> cases hi
+    rename_i h1
+    exact ih h1 H
+  | loopNext _ _ _ ih₁ ih₂ =>
+    intro h h' hi H
+    have hi' := hi
+    simp only [heldW] at hi
+    split at hi <;> cases hi
+    rename_i h1
+    exact ih₂ hi' (ih₁ h1 H)
+  | _ => intro h h' hi; cases hi
+
+theorem heldW_calls {r : Reg} : ∀ {c : Prog isa} {h h' : Held}, heldW r h c = some h' → c.calls = []
+  | .block _, _, _, _ => rfl
+  | .seq a b, h, h', hi => by
+    simp only [heldW] at hi
+    split at hi <;> [skip; cases hi]
+    rename_i h₁ h1
+    rw [Code.calls, heldW_calls h1, heldW_calls hi]; rfl
+  | .loop b _, h, h', hi => by
+    simp only [heldW] at hi
+    split at hi <;> cases hi
+    rename_i h1
+    exact heldW_calls (c := b) h1
+  | .ite .., _, _, h | .call .., _, _, h | .frame .., _, _, h | .icall .., _, _, h => by cases h
+
+/-- Whether code of blocks and loops keeps `r`, saved in a lane where it is written. -/
+def restoresW (r : Reg) (c : Prog isa) : Bool := decide (heldW r .reg c = some .reg)
+
+theorem restoresW_ok {r : Reg} {c : Prog isa} (h : restoresW r c = true) {s s' : State} {t : List Leak}
+    (e : Exec isa c s t s') : s'.gpr r = s.gpr r :=
+  heldW_ok (h := .reg) (h' := .reg) e (of_decide_eq_true h) rfl
+
 /-- `keepsUntouched` and `keepsV`. -/
 def topTest (i : Instr) : Bool := keepsUntouched i && keepsV i
 
@@ -223,19 +403,20 @@ abbrev CallsKeepN (c : Prog isa) : Prop :=
   (c.calls.all fun nb => nb.2.allInstrs (fun i => (dsts i).all fun r => !untouched.contains r) ||
     (((straight nb.2).any fun is => untouched.all fun r => restores r is) ||
       (untouched.all fun r => nb.2.allInstrs (keepsReg r)) ||
-      topAll (fun i => (dsts i).all fun r => !untouched.contains r) nb.2)) = true
+      topAll (fun i => (dsts i).all fun r => !untouched.contains r) nb.2 ||
+      untouched.all fun r => restoresW r nb.2)) = true
 
 /-- `gpr_top`, for functions that keep the register in their own instructions
 too. -/
 theorem gpr_topN {r : Reg} (hr : r ∉ linkRegs) {c : Prog isa} {s s' : State} {t : List Leak}
     (h : Exec isa c s t s') (hc : topAll (keepsReg r) c = true)
     (hb : (c.calls.all fun nb => (straight nb.2).any (restores r) || nb.2.allInstrs (keepsReg r) ||
-      topAll (keepsReg r) nb.2) = true) :
+      topAll (keepsReg r) nb.2 || restoresW r nb.2) = true) :
     s'.gpr r = s.gpr r := by
   induction h with
   | icall _ hc₁ e hr' ih =>
     simp only [Code.calls, List.all_append, List.all_cons, Bool.and_eq_true, Bool.or_eq_true] at hb
-    rcases hb.1.1 with (hb' | hb') | hb'
+    rcases hb.1.1 with ((hb' | hb') | hb') | hb'
     · obtain ⟨is, his, hres⟩ := (Option.any_eq_true _ _).mp hb'
       obtain ⟨_, eb⟩ := straight_exec his e
       rw [ret_eq hr', restores_ok hres eb, (call_eq hc₁).2.2.2.2 r hr]
@@ -243,6 +424,7 @@ theorem gpr_topN {r : Reg} (hr : r ∉ linkRegs) {c : Prog isa} {s s' : State} {
           have := List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hb') i hi
           simpa [keepsReg] using this) e (.inr hr), (call_eq hc₁).2.2.2.2 r hr]
     · rw [ret_eq hr', ih hb' hb.1.2, (call_eq hc₁).2.2.2.2 r hr]
+    · rw [ret_eq hr', restoresW_ok hb' e, (call_eq hc₁).2.2.2.2 r hr]
   | icallNext _ _ _ ih =>
     exact ih (by simp only [topAll, Bool.and_eq_true] at hc ⊢; exact hc.2)
       (by simp only [Code.calls, List.all_append, List.all_cons, Bool.and_eq_true] at hb ⊢; exact hb.2)
@@ -266,7 +448,7 @@ theorem gpr_topN {r : Reg} (hr : r ∉ linkRegs) {c : Prog isa} {s s' : State} {
   | loopNext _ _ _ ih₁ ih₂ => rw [ih₂ hc hb, ih₁ hc hb]
   | call hc₁ e hr' ih =>
     simp only [Code.calls, List.all_cons, Bool.and_eq_true, Bool.or_eq_true] at hb
-    rcases hb.1 with (hb' | hb') | hb'
+    rcases hb.1 with ((hb' | hb') | hb') | hb'
     · obtain ⟨is, his, hres⟩ := (Option.any_eq_true _ _).mp hb'
       obtain ⟨_, eb⟩ := straight_exec his e
       rw [ret_eq hr', restores_ok hres eb, (call_eq hc₁).2.2.2.2 r hr]
@@ -274,6 +456,7 @@ theorem gpr_topN {r : Reg} (hr : r ∉ linkRegs) {c : Prog isa} {s s' : State} {
           have := List.all_eq_true.mp ((Code.allInstrs_eq _ _) ▸ hb') i hi
           simpa [keepsReg] using this) e (.inr hr), (call_eq hc₁).2.2.2.2 r hr]
     · rw [ret_eq hr', ih hb' hb.2, (call_eq hc₁).2.2.2.2 r hr]
+    · rw [ret_eq hr', restoresW_ok hb' e, (call_eq hc₁).2.2.2.2 r hr]
   | frame hp _ hq ih =>
     simp only [topAll, Bool.and_eq_true] at hc
     simp only [Code.calls] at hb
@@ -287,18 +470,17 @@ theorem untouched_keepN {c : Prog isa} {s s' : State} {t : List Leak} (he : Exec
   refine gpr_topN (by revert h; revert r; decide) he
     (topAll_mono (fun i hi => keepsReg_of_untouched h hi) c hu) ?_
   refine List.all_eq_true.mpr fun nb hnb => ?_
-  rcases Bool.or_eq_true_iff.mp (List.all_eq_true.mp hn nb hnb) with h' | h'
-  · refine Bool.or_eq_true_iff.mpr (.inl (Bool.or_eq_true_iff.mpr (.inr ?_)))
+  have hn := List.all_eq_true.mp hn nb hnb
+  simp only [Bool.or_eq_true] at hn ⊢
+  rcases hn with h' | ((h' | h') | h') | h'
+  · refine .inl (.inl (.inr ?_))
     rw [Code.allInstrs_eq] at h' ⊢
     exact List.all_eq_true.mpr fun i hi => keepsReg_of_untouched h (List.all_eq_true.mp h' i hi)
-  rcases Bool.or_eq_true_iff.mp h' with h' | h'
-  · rcases Bool.or_eq_true_iff.mp h' with h' | h'
-    · obtain ⟨is, his, hres⟩ := (Option.any_eq_true _ _).mp h'
-      exact Bool.or_eq_true_iff.mpr (.inl (Bool.or_eq_true_iff.mpr
-        (.inl ((Option.any_eq_true _ _).mpr ⟨is, his, List.all_eq_true.mp hres r h⟩))))
-    · exact Bool.or_eq_true_iff.mpr (.inl (Bool.or_eq_true_iff.mpr (.inr (List.all_eq_true.mp h' r h))))
-  · exact Bool.or_eq_true_iff.mpr (.inr
-      (topAll_mono (fun i hi => keepsReg_of_untouched h hi) nb.2 h'))
+  · obtain ⟨is, his, hres⟩ := (Option.any_eq_true _ _).mp h'
+    exact .inl (.inl (.inl ((Option.any_eq_true _ _).mpr ⟨is, his, List.all_eq_true.mp hres r h⟩)))
+  · exact .inl (.inl (.inr (List.all_eq_true.mp h' r h)))
+  · exact .inl (.inr (topAll_mono (fun i hi => keepsReg_of_untouched h hi) nb.2 h'))
+  · exact .inr (List.all_eq_true.mp h' r h)
 
 /-- `abiPreserved_of`, with `CallsKeepN`. -/
 theorem abiPreserved_ofN {c : Prog isa} {s s' : State} {t : List Leak} (he : Exec isa c s t s')
@@ -324,9 +506,26 @@ theorem andK_eq (a b : Bool) : andK a b = (a && b) := rec_and a b
 /-- `is.all topTestK`, by the recursor. -/
 noncomputable def topBlock (is : List Instr) : Bool := List.rec true (fun i _ ih => andK (topTestK i) ih) is
 
-/-- `keepsV` of each instruction of straight-line code, which restores the registers of `untouched`. -/
+theorem straight_calls : ∀ {c : Prog isa} {is : List Instr}, straight c = some is → c.calls = []
+  | .block _, _, _ => rfl
+  | .seq a b, is, h => by
+    simp only [straight, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨x, hx, y, hy, rfl⟩ := h
+    rw [Code.calls, straight_calls hx, straight_calls hy]; rfl
+  | .ite .., _, h | .loop .., _, h | .call .., _, h | .frame .., _, h | .icall .., _, h => by simp [straight] at h
+
+/-- `keepsV` of each instruction of straight-line code, or code of blocks and loops, which restores the
+registers of `untouched`. -/
 def restoresAll (b : Prog isa) : Bool :=
-  topAll keepsV b && (straight b).any fun is => untouched.all fun r => restoresK r is
+  topAll keepsV b && match straight b with
+    | some is => untouched.all fun r => restoresK r is
+    | none => untouched.all fun r => restoresW r b
+
+theorem restoresAll_calls {b : Prog isa} (h : restoresAll b = true) : b.calls = [] := by
+  have h := (Bool.and_eq_true_iff.mp h).2
+  split at h
+  · rename_i is his; exact straight_calls his
+  · exact heldW_calls (of_decide_eq_true (List.all_eq_true.mp h .x26 (by decide)))
 
 /-- All of what `abiPreserved_of` asks of code, as the kernel walks it: no
 instruction writes a register of `untouched` or a callee-saved SIMD register,
@@ -349,14 +548,6 @@ theorem topBlock_eq (is : List Instr) : topBlock is = topAll topTestK (.block is
 /-- What a called function needs, after `abiK`. -/
 def CalleeOk (b : Prog isa) : Prop := topAll topTestK b = true ∨ restoresAll b = true
 
-theorem straight_calls : ∀ {c : Prog isa} {is : List Instr}, straight c = some is → c.calls = []
-  | .block _, _, _ => rfl
-  | .seq a b, is, h => by
-    simp only [straight, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-    obtain ⟨x, hx, y, hy, rfl⟩ := h
-    rw [Code.calls, straight_calls hx, straight_calls hy]; rfl
-  | .ite .., _, h | .loop .., _, h | .call .., _, h | .frame .., _, h | .icall .., _, h => by simp [straight] at h
-
 private theorem callee_ok {n : String} {b : Prog isa} {x : Bool}
     (ih : x = true → topAll topTestK b = true ∧ ∀ nb ∈ b.calls, CalleeOk nb.2)
     (h : ask (Bool.rec (motive := fun _ => Bool) (restoresAll b) true x) = true) : ∀ nb ∈ (n, b) :: b.calls, CalleeOk nb.2 := by
@@ -369,8 +560,7 @@ private theorem callee_ok {n : String} {b : Prog isa} {x : Bool}
     · exact (ih rfl).2 nb hnb
   | false =>
     have h : restoresAll b = true := h
-    obtain ⟨is, his, _⟩ := (Option.any_eq_true _ _).mp (Bool.and_eq_true_iff.mp h).2
-    rw [straight_calls his, List.mem_singleton] at hnb
+    rw [restoresAll_calls h, List.mem_singleton] at hnb
     exact hnb ▸ .inr h
 
 private theorem abiK_frame (i : Instr) (b : Prog isa) (j : Instr) :
@@ -424,12 +614,15 @@ theorem abiK_keepsV {c : Prog isa} (h : abiK c = true) : c.allInstrs keepsV = tr
 
 theorem abiK_callsKeep {c : Prog isa} (h : abiK c = true) : CallsKeepN c :=
   List.all_eq_true.mpr fun nb hnb => by
+    simp only [Bool.or_eq_true]
     rcases (abiK_ok c h).2 nb hnb with h' | h'
-    · exact Bool.or_eq_true_iff.mpr (.inr (Bool.or_eq_true_iff.mpr (.inr
-        (keepsUntouched_ofK (topAll_mono (fun _ => topTestK_untouched) _ h')))))
-    · refine Bool.or_eq_true_iff.mpr (.inr (Bool.or_eq_true_iff.mpr (.inl (Bool.or_eq_true_iff.mpr (.inl ?_)))))
-      have := (Bool.and_eq_true_iff.mp h').2
-      rwa [show restoresK = restores from funext fun r => funext (restoresK_eq r)] at this
+    · exact .inr (.inl (.inr (keepsUntouched_ofK (topAll_mono (fun _ => topTestK_untouched) _ h'))))
+    · have := (Bool.and_eq_true_iff.mp h').2
+      split at this
+      · rename_i is his
+        rw [show restoresK = restores from funext fun r => funext (restoresK_eq r)] at this
+        exact .inr (.inl (.inl (.inl ((Option.any_eq_true _ _).mpr ⟨is, his, this⟩))))
+      · exact .inr (.inr this)
 
 /-- `abiPreserved_of`, from the one check. -/
 theorem abiPreserved_ofK {c : Prog isa} {s s' : State} {t : List Leak} (he : Exec isa c s t s') (h : abiK c = true)

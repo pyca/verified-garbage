@@ -221,6 +221,10 @@ theorem sparseOk_of_general {n m : Nat} (h : general n m = true) : sparseOk n m 
   · simpa using h
   · exact absurd h (by decide)
 
+theorem nearOk_words {n m : Nat} (h : nearOk n m = true) : n = 6 := by
+  simp only [nearOk, Bool.and_eq_true, beq_iff_eq] at h
+  exact h.1
+
 /-- `vg_<curve>_mul_mod_<p|n>`: `[o] = [a] [b] R⁻¹ mod m`. -/
 theorem mulFn_ok {n m W : Nat} (hM : ModOk n m) {s : State} (hp : Pre n W s)
     (hb : wordsVal s.mem (s.gpr .x0) (arg s .x3) n < m) :
@@ -235,9 +239,18 @@ theorem mulFn_ok {n m W : Nat} (hM : ModOk n m) {s : State} (hp : Pre n W s)
     · obtain ⟨rfl, rfl⟩ := sparseOk_eq hsp
       simp only [mulFn, hsp, ↓reduceIte]
       exact mulFn384_ok hp hb
-    · simp only [mulFn, hsp, hM.general, Bool.false_eq_true, ↓reduceIte]
-      exact mulFnS_ok hM hp hb
-  · simp only [mulFn, sparseOk_of_general hM.g, hM.g, Bool.false_eq_true, ↓reduceIte]
-    exact mulFnG_ok hM hp hb
+    · by_cases hnr : nearOk n m = true
+      · obtain rfl : n = 6 := nearOk_words hnr
+        simp only [mulFn, hsp, hnr, Bool.false_eq_true, ↓reduceIte]
+        exact mulFnN_ok hnr hM.m_lt hM.inv hp hb
+      · simp only [mulFn, hsp, hnr, hM.general, Bool.false_eq_true, ↓reduceIte]
+        exact mulFnS_ok hM hp hb
+  · have hsp := sparseOk_of_general hM.g
+    by_cases hnr : nearOk n m = true
+    · obtain rfl : n = 6 := nearOk_words hnr
+      simp only [mulFn, hsp, hnr, Bool.false_eq_true, ↓reduceIte]
+      exact mulFnN_ok hnr hM.m_lt hM.inv hp hb
+    · simp only [mulFn, hsp, hnr, hM.g, Bool.false_eq_true, ↓reduceIte]
+      exact mulFnG_ok hM hp hb
 
 end VG.Proof.Weierstrass.AArch64.Mont
