@@ -496,7 +496,7 @@ theorem pk_dead : Proof.P384.X86_64.Shared.Dead publicKeyP384 := by lit_decide
 
 /-- `implies24S`, where the 24 bytes below `rsp` are apart from the buffers (`pk_ct`). -/
 theorem implies24SN :
-    (pkX86_64S.clearN 3).Implies (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 24) :=
+    (pkX86_64S.clearN 3).Implies (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 24 Spec.EcKey.P384.midScratchWords) :=
   ⟨fun s h => ⟨implies24S.pre s h, Sig.clearN_of_pre_consts (d := 2) h⟩, implies24S.post, implies24S.pub, implies24S.sat⟩
 
 theorem pk_verified (hL : Weierstrass.Law Spec.P384.curve)
