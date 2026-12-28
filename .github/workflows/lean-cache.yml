@@ -70,7 +70,7 @@ jobs:
       - name: Install oras
         run: |
           tarball="oras_${ORAS_VERSION}_linux_amd64.tar.gz"
-          curl -fsSLo "$RUNNER_TEMP/$tarball" \
+          curl -fsSL --retry 5 --retry-all-errors --connect-timeout 10 -o "$RUNNER_TEMP/$tarball" \
             "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/$tarball"
           echo "$ORAS_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/oras"

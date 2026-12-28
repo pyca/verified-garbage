@@ -14,7 +14,11 @@ runs:
         SDE_URL: https://downloadmirror.intel.com/934942/sde-external-10.17.0-2026-12-02-lin.tar.xz
         SDE_SHA256: 3e09681a4580a9385fb9446b949797ac2a36478aa0af6486ccab96481361035c
       run: |
-        curl -sSfLo "$RUNNER_TEMP/sde.tar.xz" "$SDE_URL"
+        # `--retry` alone doesn't retry a failed connection. The download
+        # normally takes about a second: one slower than 0.5 MB/s for 20
+        # seconds is stopped, and tried again.
+        curl -sSfL --retry 5 --retry-all-errors --connect-timeout 10 \
+          --speed-limit 500000 --speed-time 20 -o "$RUNNER_TEMP/sde.tar.xz" "$SDE_URL"
         echo "$SDE_SHA256  $RUNNER_TEMP/sde.tar.xz" | sha256sum -c
         mkdir "$RUNNER_TEMP/sde"
         tar -xJf "$RUNNER_TEMP/sde.tar.xz" -C "$RUNNER_TEMP/sde" --strip-components 1
