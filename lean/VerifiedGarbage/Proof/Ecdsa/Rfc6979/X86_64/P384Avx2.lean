@@ -26,8 +26,8 @@ namespace VG.Proof.Ecdsa.Rfc6979.X86_64
 
 open VG VG.X86_64
 
-/-- The tests of the instructions of `signP384Avx2NoAdx`. -/
-theorem p384aN_bits : Impl.Ecdsa.X86_64.signP384Avx2NoAdx.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
+/-- The tests of the instructions of `signP384Avx2NoAdxS`. -/
+theorem p384aN_bits : Impl.Ecdsa.X86_64.signP384Avx2NoAdxS.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
 /-- P-384 with AVX2 but without ADX, with the signed comb (`p384s`), the group law `hL`,
@@ -45,9 +45,9 @@ def p384aN (hL : Weierstrass.Law Spec.P384.curve)
   sh_eq := Proof.Ecdsa.X86_64.P384.p384_sh
   xs := 8
   coreN := "vg_ecdsa_p384_sign_k" ++ "_avx2_noadx"
-  coreC := Impl.Ecdsa.X86_64.signP384Avx2NoAdx
+  coreC := Impl.Ecdsa.X86_64.signP384Avx2NoAdxS
   coreX := by rw [coreK_p384s]; exact Proof.Ecdsa.X86_64.P384.NoAdx.sign_call_x86_avx2 hL hO hI
-  coreCT := by rw [coreK_p384s]; exact coreCT_of Proof.Ecdsa.X86_64.P384.NoAdx.sign_ct_avx2
+  coreCT := by rw [coreK_p384s]; exact Proof.Ecdsa.X86_64.P384.NoAdx.signS_ct_avx2 hL hO hI
   coreNs := Code.noRsp_of_bits rfl p384aN_bits
   coreSp := Code.sp_of_bits rfl p384aN_bits
   coreMx := Code.noMx_of_bits rfl p384aN_bits

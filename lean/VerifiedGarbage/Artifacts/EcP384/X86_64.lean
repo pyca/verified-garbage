@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
 import VerifiedGarbage.Impl.P384.CombTable7
 import VerifiedGarbage.Spec.P384
 import VerifiedGarbage.Impl.EcKey.P384.X86_64
+import VerifiedGarbage.Impl.EcKey.P384.X86_64.Points
 import VerifiedGarbage.Impl.EcKey.P384.X86_64.Ifma
 import VerifiedGarbage.Proof.EcKey.X86_64.P384.Verified
 import VerifiedGarbage.Proof.EcKey.X86_64.P384.Lit
@@ -84,21 +85,21 @@ open VG.Proof.P384.X86_64 (hasLaw)
 
 def artifacts : List (Artifact X86_64.target) := [
   Spec.EcKey.P384.inst.compressPublicKeyApi.artifact X86_64.target
-    { code := Impl.EcKey.Compressed.X86_64.Fn.compressF Impl.Ecdsa.X86_64.p384
+    { code := Impl.EcKey.P384.X86_64.Fn.compress Impl.Ecdsa.X86_64.p384
       verified := Proof.EcKey.Compressed.X86_64.P384.scrubbed hasLaw.inv false
       spSafe := Proof.EcKey.Compressed.X86_64.P384.spSafe false },
   Spec.EcKey.P384.inst.decompressPublicKeyApi.artifact X86_64.target
-    { code := Impl.EcKey.Compressed.X86_64.Fn.decompressChain Impl.Ecdsa.X86_64.p384 Impl.EcKey.Compressed.X86_64.chainP384
+    { code := Impl.EcKey.P384.X86_64.Fn.decompress Impl.Ecdsa.X86_64.p384
       verified := Proof.EcKey.Compressed.X86_64.P384Decompress.scrubbed hasLaw.law hasLaw.inv false
       spSafe := Proof.EcKey.Compressed.X86_64.P384Decompress.spSafe false },
   Spec.EcKey.P384.inst.compressPublicKeyApi.artifact X86_64.target
     { suffix := "_adx"
-      code := Impl.EcKey.Compressed.X86_64.Fn.compressF Impl.Ecdsa.X86_64.p384x
+      code := Impl.EcKey.P384.X86_64.Fn.compress Impl.Ecdsa.X86_64.p384x
       verified := Proof.EcKey.Compressed.X86_64.P384.scrubbed hasLaw.inv true
       spSafe := Proof.EcKey.Compressed.X86_64.P384.spSafe true },
   Spec.EcKey.P384.inst.decompressPublicKeyApi.artifact X86_64.target
     { suffix := "_adx"
-      code := Impl.EcKey.Compressed.X86_64.Fn.decompressChain Impl.Ecdsa.X86_64.p384x Impl.EcKey.Compressed.X86_64.chainP384
+      code := Impl.EcKey.P384.X86_64.Fn.decompress Impl.Ecdsa.X86_64.p384x
       verified := Proof.EcKey.Compressed.X86_64.P384Decompress.scrubbed hasLaw.law hasLaw.inv true
       spSafe := Proof.EcKey.Compressed.X86_64.P384Decompress.spSafe true }]
 
@@ -111,12 +112,12 @@ open VG.Proof.P384.X86_64 (hasLaw)
 
 def artifacts : List (Artifact X86_64.target) := [
   Spec.EcKey.P384.inst.validatePublicKeyApi.artifact X86_64.target
-    { code := Impl.EcKey.Validate.X86_64.Fn.validateF Impl.Ecdsa.X86_64.p384
+    { code := Impl.EcKey.P384.X86_64.Fn.validate Impl.Ecdsa.X86_64.p384
       verified := Proof.EcKey.Validate.X86_64.P384.scrubbed hasLaw.inv false
       spSafe := Proof.EcKey.Validate.X86_64.P384.spSafe false },
   Spec.EcKey.P384.inst.validatePublicKeyApi.artifact X86_64.target
     { suffix := "_adx"
-      code := Impl.EcKey.Validate.X86_64.Fn.validateF Impl.Ecdsa.X86_64.p384x
+      code := Impl.EcKey.P384.X86_64.Fn.validate Impl.Ecdsa.X86_64.p384x
       verified := Proof.EcKey.Validate.X86_64.P384.scrubbed hasLaw.inv true
       spSafe := Proof.EcKey.Validate.X86_64.P384.spSafe true }]
 

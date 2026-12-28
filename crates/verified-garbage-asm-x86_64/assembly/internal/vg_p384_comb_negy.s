@@ -42,41 +42,9 @@ vg_p384_comb_negy:
 	movzx eax, BYTE PTR [rdi+rcx*1+2229]
 	sub rax, 1
 	mov rcx, rax
-	mov rax, QWORD PTR [rdi+1072]
-	mov rdx, QWORD PTR [rdi+1504]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1072], rax
-	mov rax, QWORD PTR [rdi+1080]
-	mov rdx, QWORD PTR [rdi+1512]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1080], rax
-	mov rax, QWORD PTR [rdi+1088]
-	mov rdx, QWORD PTR [rdi+1520]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1088], rax
-	mov rax, QWORD PTR [rdi+1096]
-	mov rdx, QWORD PTR [rdi+1528]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1096], rax
-	mov rax, QWORD PTR [rdi+1104]
-	mov rdx, QWORD PTR [rdi+1536]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1104], rax
-	mov rax, QWORD PTR [rdi+1112]
-	mov rdx, QWORD PTR [rdi+1544]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1112], rax
+	mov r9d, 1072
+	mov r8d, 1072
+	mov r11d, 1504
+	call {vg_p384_select}
 	ret
 	.p2align 6

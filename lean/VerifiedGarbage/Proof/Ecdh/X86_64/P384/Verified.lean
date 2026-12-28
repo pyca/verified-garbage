@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.P384.X86_64.Shared
+meta import VerifiedGarbage.Proof.P384.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
@@ -39,6 +42,9 @@ meta import VerifiedGarbage.Impl.Ecdh.P384.X86_64
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJLoop
 
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
+public import VerifiedGarbage.Proof.P384.X86_64.Shared
+meta import VerifiedGarbage.Proof.P384.X86_64.Shared
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -190,15 +196,21 @@ theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
+theorem ecdhS_inlineOk : exchangeP384S.InlineOkN 2 = true := by lit_decide
+
+/-- Nothing reads what the shared functions leave in their arguments' registers. -/
+theorem ecdh_dead : Proof.P384.X86_64.Shared.Dead exchangeP384 := by lit_decide
+
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) :
-    Verified X86_64.target exchangeP384 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
-  Verified.of_inlineAll_ct ecdh_inlineOk (by decide) (ecdh_x86 hL hI hO) ecdh_ct impliesBase16
-    (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch
+    Verified X86_64.target exchangeP384S (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
+  Verified.outlined ecdh_inlineOk ecdhS_inlineOk (Proof.P384.X86_64.Shared.same ecdh_dead) (by decide)
+    (ecdh_x86 hL hI hO) ecdh_ct impliesBase16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch
+    fun _ _ _ _ h => Sig.rsp_of_pub h
 
 /-! ## Without secret residue -/
 
-theorem exchange_codeSp : exchangeP384.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem exchange_codeSp : exchangeP384S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ecdh_p384` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP384`), its cleanup included,
@@ -207,7 +219,7 @@ theorem exchange_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hI : Weie
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384.body (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
-    { code := exchangeP384
+    { code := exchangeP384S
       stack := 16
       verified := ecdh_verified hL hI hO
       spSafe := exchange_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
@@ -217,7 +229,7 @@ theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstra
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384
       (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi (16 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := exchangeP384) (n := 16) (exchange_scrubbed.body hL hI hO)
+  VG.X86_64.goFramed_scrubKs (c := exchangeP384S) (n := 16) (exchange_scrubbed.body hL hI hO)
     ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)) (exchange_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 

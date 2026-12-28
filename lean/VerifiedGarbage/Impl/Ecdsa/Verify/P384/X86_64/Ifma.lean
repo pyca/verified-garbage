@@ -98,6 +98,10 @@ end CombPoints
 /-- The verifier with AVX512_IFMA: `s⁻¹ mod n` by `vg_inv6_ifma` (`p384vxi`), its points by ECDH's comb and
 `vg_p384_mul_base_ifma` (`points384Comb`). -/
 def jointVerifyP384Ifma : Prog isa := Cfg.jointVerifyWith p384vxc.divs (points384Comb Impl.Ecdh.X86_64.p384xi.divs)
+
+/-- `jointVerifyP384Ifma`, its repeated code shared. -/
+def jointVerifyP384IfmaS : Prog isa := jointVerifyP384Ifma.shareP384
+
 /-- `points384Vec .avx2` for CPUs with AVX2 but not ADX: its scalar products without BMI2 and ADX, those of ECDH's
 (`p384xNoAdx`) and of the baseline's verifier (`p384v`, `publicJoint`). -/
 def points384Avx2NoAdx (ci : Cfg := Impl.Ecdh.X86_64.p384xNoAdx) : Prog isa :=
@@ -110,5 +114,8 @@ def points384Avx2NoAdx (ci : Cfg := Impl.Ecdh.X86_64.p384xNoAdx) : Prog isa :=
 
 /-- The verifier in vectors without ADX: the baseline's (`p384v`) with `points384Avx2NoAdx` for its points. -/
 def jointVerifyP384Avx2NoAdx : Prog isa := Cfg.jointVerifyWith p384v.divs (points384Avx2NoAdx Impl.Ecdh.X86_64.p384xNoAdx.divs)
+
+/-- `jointVerifyP384Avx2NoAdx`, its repeated code shared. -/
+def jointVerifyP384Avx2NoAdxS : Prog isa := jointVerifyP384Avx2NoAdx.shareP384
 
 end VG.Impl.Ecdsa.Verify.X86_64

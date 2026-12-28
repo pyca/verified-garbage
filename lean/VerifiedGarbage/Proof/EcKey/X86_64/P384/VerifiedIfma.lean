@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.P384.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
+meta import VerifiedGarbage.Proof.P384.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
@@ -263,15 +266,21 @@ theorem pk_ct_ifma : ConstantTime isa pkX86_64S8.pre pkX86_64S8.pub publicKeyP38
       · exact h3
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
+theorem pkS_inlineOk_ifma : publicKeyP384IfmaS.InlineOkN 3 = true := by lit_decide
+
+theorem pk_dead_ifma : Proof.P384.X86_64.Shared.Dead publicKeyP384Ifma := by lit_decide
+
 theorem pk_verified_ifma (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
-    Verified X86_64.target publicKeyP384Ifma
+    Verified X86_64.target publicKeyP384IfmaS
       (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) 24) :=
-  Verified.of_inlineAll_ct pk_inlineOk_ifma (by decide) (pk_x86_ifma hL hO hI hII) pk_ct_ifma implies24_8
+  Verified.outlined pk_inlineOk_ifma pkS_inlineOk_ifma (Proof.P384.X86_64.Shared.same pk_dead_ifma)
+    (by decide) (pk_x86_ifma hL hO hI hII) pk_ct_ifma implies24_8
     (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) pk_patch8
+    fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
 
 
-theorem publicKeyIfma_codeSp : (publicKeyP384Ifma).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem publicKeyIfma_codeSp : publicKeyP384IfmaS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ec_p384_public_key_ifma` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP384Ifma`), its cleanup included, meets its contract in
@@ -280,7 +289,7 @@ theorem publicKeyIfma_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hO :
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.body (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi)
-    { code := publicKeyP384Ifma
+    { code := publicKeyP384IfmaS
       stack := 24
       verified := pk_verified_ifma hL hO hI hII
       spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 24 Impl.Ecdsa.X86_64.p384xs.combConsts)
@@ -290,7 +299,7 @@ theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weie
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma
       (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) (24 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := publicKeyP384Ifma) (n := 24) (publicKeyIfma_scrubbed.body hL hO hI hII)
+  VG.X86_64.goFramed_scrubKs (c := publicKeyP384IfmaS) (n := 24) (publicKeyIfma_scrubbed.body hL hO hI hII)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 24 Impl.Ecdsa.X86_64.p384xs.combConsts)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 

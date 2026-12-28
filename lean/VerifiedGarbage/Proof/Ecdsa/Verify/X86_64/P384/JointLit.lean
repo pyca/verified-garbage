@@ -36,5 +36,6 @@ namespace VG
 materialize_code Proof.Ecdsa.Verify.X86_64.P384.jointCheck := Impl.Ecdh.X86_64.Cfg.check Impl.P384.X86_64.p384v
 materialize_code Proof.Ecdsa.Verify.X86_64.P384.jointNPow := Impl.Ecdsa.X86_64.Cfg.nPow Impl.P384.X86_64.p384v
 materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP384
+materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP384S
 
 end VG

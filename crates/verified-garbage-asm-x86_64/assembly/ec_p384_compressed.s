@@ -353,42 +353,10 @@ vg_ec_p384_decompress_public_key:
 	and rdx, 1
 	xor ecx, ecx
 	sub rcx, rdx
-	mov rax, QWORD PTR [rdi+1792]
-	mov rdx, QWORD PTR [rdi+1840]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1792], rax
-	mov rax, QWORD PTR [rdi+1800]
-	mov rdx, QWORD PTR [rdi+1848]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1800], rax
-	mov rax, QWORD PTR [rdi+1808]
-	mov rdx, QWORD PTR [rdi+1856]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1808], rax
-	mov rax, QWORD PTR [rdi+1816]
-	mov rdx, QWORD PTR [rdi+1864]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1816], rax
-	mov rax, QWORD PTR [rdi+1824]
-	mov rdx, QWORD PTR [rdi+1872]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1824], rax
-	mov rax, QWORD PTR [rdi+1832]
-	mov rdx, QWORD PTR [rdi+1880]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1832], rax
+	mov r9d, 1792
+	mov r8d, 1792
+	mov r11d, 1840
+	call {vg_p384_select}
 	mov esi, 1744
 	mov edx, 1792
 	mov ecx, 1936
@@ -502,6 +470,10 @@ vg_ec_p384_decompress_public_key:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
+	add rsp, 8
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -865,42 +837,10 @@ vg_ec_p384_decompress_public_key_adx:
 	and rdx, 1
 	xor ecx, ecx
 	sub rcx, rdx
-	mov rax, QWORD PTR [rdi+1792]
-	mov rdx, QWORD PTR [rdi+1840]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1792], rax
-	mov rax, QWORD PTR [rdi+1800]
-	mov rdx, QWORD PTR [rdi+1848]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1800], rax
-	mov rax, QWORD PTR [rdi+1808]
-	mov rdx, QWORD PTR [rdi+1856]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1808], rax
-	mov rax, QWORD PTR [rdi+1816]
-	mov rdx, QWORD PTR [rdi+1864]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1816], rax
-	mov rax, QWORD PTR [rdi+1824]
-	mov rdx, QWORD PTR [rdi+1872]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1824], rax
-	mov rax, QWORD PTR [rdi+1832]
-	mov rdx, QWORD PTR [rdi+1880]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1832], rax
+	mov r9d, 1792
+	mov r8d, 1792
+	mov r11d, 1840
+	call {vg_p384_select}
 	mov esi, 1744
 	mov edx, 1792
 	mov ecx, 1936
@@ -1014,6 +954,10 @@ vg_ec_p384_decompress_public_key_adx:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
+	add rsp, 8
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

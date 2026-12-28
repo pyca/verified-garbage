@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.EcKey.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
+public import VerifiedGarbage.Impl.P384.X86_64.Shared
 
 /-! # P-384 public keys on x86-64: six-word field elements and scalars -/
 
@@ -31,8 +32,11 @@ without BMI2 and ADX share. -/
 def publicKeyBaseP384 (P : Prog isa) : Prog isa :=
   Cfg.publicKeyBy p384s.divs P (.call "vg_ec_p384_public_key_middle" (middleP384 p384s))
 
-/-- `vg_ec_p384_public_key`. -/
+/-- `vg_ec_p384_public_key`, before its repeated code is shared. -/
 def publicKeyP384 : Prog isa := publicKeyBaseP384 p384s.divs.gMulKC
+
+/-- `publicKeyP384`, its repeated code shared. -/
+def publicKeyP384S : Prog isa := publicKeyP384.shareP384
 
 /-- `vg_ec_p384_public_key_adx`. -/
 def publicKeyP384Adx : Prog isa := Cfg.publicKey p384x.divs
@@ -45,7 +49,7 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_p384_public_key` as emitted: its code, then its cleanup. -/
-def publicKeyP384.body : Prog isa := scrubAll .sse 32 16 _root_.VG.Impl.EcKey.X86_64.publicKeyP384
+def publicKeyP384.body : Prog isa := scrubAll .sse 32 24 _root_.VG.Impl.EcKey.X86_64.publicKeyP384S
 
 /-- `publicKeyP384.body` in a frame record of Go's shape (`Impl.Frame.X86_64.goFramed`). -/
 def publicKeyP384 : Prog isa := Impl.Frame.X86_64.goFramed publicKeyP384.body

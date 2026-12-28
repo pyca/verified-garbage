@@ -1,5 +1,10 @@
 module
 
+public import VerifiedGarbage.Impl.EcKey.P384.X86_64.Points
+meta import VerifiedGarbage.Impl.EcKey.P384.X86_64.Points
+public import VerifiedGarbage.Proof.P384.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
+meta import VerifiedGarbage.Proof.P384.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
@@ -51,6 +56,12 @@ abbrev code (adx : Bool) : Prog isa := Impl.EcKey.Validate.X86_64.validate (Inve
 materialize_shared baseline := code false
 materialize_shared accelerated := code true
 
+/-- `code`, its repeated code shared. -/
+abbrev codeS (adx : Bool) : Prog isa := (code adx).shareP384
+
+materialize_shared baselineS := codeS false
+materialize_shared acceleratedS := codeS true
+
 /-- Calls two deep: the check of the point, and its products. -/
 theorem inlineOk (adx : Bool) : (code adx).InlineOkN 2 = true := by
   cases adx <;> lit_decide
@@ -85,13 +96,19 @@ theorem ct (adx : Bool) : ConstantTime isa (keyContract Spec.P384.curve).pre
        exact hsp)
     | taint_decide
 
+theorem inlineOkS (adx : Bool) : (codeS adx).InlineOkN 2 = true := by
+  cases adx <;> lit_decide
+
+theorem dead (adx : Bool) : Proof.P384.X86_64.Shared.Dead (code adx) := by
+  cases adx <;> lit_decide
+
 theorem sat : ∃ s, (Spec.EcKey.P384.inst.validatePublicKeyContract abi 16).pre s := by
   sig_implies_sat [Spec.EcKey.P384.inst, Spec.EcKey.Instance.validatePublicKeyContract,
     Spec.EcKey.Instance.validatePublicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords,
     abi, argRegs, satState] [satState] using (satState Spec.P384.curve.len)
 
 theorem verified (hI : InvSounds) (adx : Bool) :
-    Verified target (code adx) (Spec.EcKey.P384.inst.validatePublicKeyContract abi 16) := by
+    Verified target (codeS adx) (Spec.EcKey.P384.inst.validatePublicKeyContract abi 16) := by
   obtain hc := Inverse.cfg_ok hI adx
   obtain hmF : (Impl.EcKey.Validate.X86_64.validate (Inverse.cfg adx) true).allInstrs (fun i => !loadsMxcsr i) = true := by
     rw [← Code.allInstrs_inline, ← inlineAll]
@@ -99,46 +116,47 @@ theorem verified (hI : InvSounds) (adx : Bool) :
   obtain hfF : (Impl.EcKey.Validate.X86_64.validate (Inverse.cfg adx) true).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
     rw [← Code.allInstrs_inline, ← inlineAll]
     exact Code.allInstrs_inlineAll (hfp adx)
-  refine Verified.of_inlineAll_ct (inlineOk adx) (by decide)
+  refine Verified.outlined (inlineOk adx) (inlineOkS adx) (Proof.P384.X86_64.Shared.same (dead adx)) (by decide)
     (by rw [inlineAll]; simpa only [Inverse.cfg_C] using (correct (Inverse.cfg adx) hc.toBaseCfgOk (inlineOkF adx) hmF hfF
       (by simp only [Proof.Ecdh.X86_64.CheckInl, Bool.or_true, Bool.true_or]))) (ct adx)
     (implies Spec.EcKey.P384.inst sat) (fun _ hs => Sig.clearN_of_pre (d := 1) hs) ?_
+    fun _ _ _ _ h => Sig.rsp_of_pub h
   intro s b hv u _ hp
   simpa only [keyContract, State.patch_gpr] using hp
 
 /-! ## Without secret residue -/
 
-theorem codeSp (adx : Bool) : (code adx).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem codeSp (adx : Bool) : (codeS adx).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   cases adx <;> sp_safe
 
-/-- `vg_ec_p384_validate_public_key`, or its `_adx` variant, as emitted (`Impl.EcKey.Validate.X86_64.Fn.validateF`), its cleanup
+/-- `vg_ec_p384_validate_public_key`, or its `_adx` variant, as emitted (`Impl.EcKey.P384.X86_64.Fn.validate`), its cleanup
 included, meets its contract in constant time and returns without secret residue. -/
 theorem scrubbed.body (hI : InvSounds) (adx : Bool) :
-    VerifiedScrubbed target (Impl.EcKey.Validate.X86_64.Fn.validateF.body (Inverse.cfg adx)) (Spec.EcKey.P384.inst.validatePublicKeyApi.contract abi 16) 32 := by
+    VerifiedScrubbed target (Impl.EcKey.P384.X86_64.Fn.validate.body (Inverse.cfg adx)) (Spec.EcKey.P384.inst.validatePublicKeyApi.contract abi 16) 32 := by
   cases adx <;>
   exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.inst.validatePublicKeyApi)
-    { code := code _
+    { code := codeS _
       verified := verified hI _
       stack := 16
       spSafe := codeSp _ } .sse (EcKey.X86_64.Scrub.validateOut _ _)
 
 /-- `scrubbed.body` in a frame with a record. -/
 theorem scrubbed (hI : InvSounds) (adx : Bool) :
-    VerifiedScrubbed target (Impl.EcKey.Validate.X86_64.Fn.validateF (Inverse.cfg adx))
+    VerifiedScrubbed target (Impl.EcKey.P384.X86_64.Fn.validate (Inverse.cfg adx))
       (Spec.EcKey.P384.inst.validatePublicKeyApi.contract abi (16 + 16)) 32 := by
   cases adx
-  · exact X86_64.Scrub.framed_scrubKs (c := code false) (n := 16) (scrubbed.body hI false)
+  · exact X86_64.Scrub.framed_scrubKs (c := codeS false) (n := 16) (scrubbed.body hI false)
       ((EcKey.X86_64.Scrub.validateOut _ _)) (codeSp false) (by lit_decide) (Nat.le_refl _) (by lit_decide)
       (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
-  · exact X86_64.Scrub.framed_scrubKs (c := code true) (n := 16) (scrubbed.body hI true)
+  · exact X86_64.Scrub.framed_scrubKs (c := codeS true) (n := 16) (scrubbed.body hI true)
       ((EcKey.X86_64.Scrub.validateOut _ _)) (codeSp true) (by lit_decide) (Nat.le_refl _) (by lit_decide)
       (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem spSafe (adx : Bool) :
-    (Impl.EcKey.Validate.X86_64.Fn.validateF (Inverse.cfg adx)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  unfold Impl.EcKey.Validate.X86_64.Fn.validateF
+    (Impl.EcKey.P384.X86_64.Fn.validate (Inverse.cfg adx)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.P384.X86_64.Fn.validate
   refine VG.X86_64.Scrub.framed_spSafe ?_
-  unfold Impl.EcKey.Validate.X86_64.Fn.validateF.body
+  unfold Impl.EcKey.P384.X86_64.Fn.validate.body
   exact X86_64.Scrub.scrubKs_spSafe (codeSp adx)
 
 end VG.Proof.EcKey.Validate.X86_64.P384

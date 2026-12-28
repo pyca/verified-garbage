@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.P384.X86_64.Shared
+meta import VerifiedGarbage.Proof.P384.X86_64.Shared
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
@@ -37,15 +39,15 @@ namespace VG.Proof.Ecdsa.Verify.X86_64.P384
 
 open VG VG.X86_64 VG.Impl.Ecdsa.Verify.X86_64
 
-/-- `jointVerifyP384` without its displacements, as a literal of shared blocks. -/
-def jointVerifyP384Erased : Prog isa := Code.erase jointVerifyP384
+/-- `jointVerifyP384S` without its displacements, as a literal of shared blocks. -/
+def jointVerifyP384Erased : Prog isa := Code.erase jointVerifyP384S
 
 materialize_shared jointVerifyP384Erased
 
 /-- `InlineOkN`, calls nested four deep (the loop over the digits, `vg_p384_joint`, calls
 the additions, which call the end of the addition, `vg_p384_jac_add_tail`, which calls
 `vg_p384_mul_mod_p`). -/
-theorem jointVerifyP384_inlineOk : jointVerifyP384.InlineOkN 4 = true :=
+theorem jointVerifyP384_inlineOk : jointVerifyP384S.InlineOkN 4 = true :=
   Code.inlineOkN_of_erase (show jointVerifyP384Erased.InlineOkN 4 = true by lit_decide)
 
 /-- The code the proofs run: `jointVerifyP384` with the additions' end inline
@@ -56,8 +58,14 @@ abbrev jointVerifyP384F : Prog isa :=
 
 theorem jointVerifyP384_inlineAll : (jointVerifyP384.joinCallsTo "vg_divsteps14").inlineAll = jointVerifyP384F.inline := by kernel_rfl
 
+theorem jointVerifyP384_dead : Proof.P384.X86_64.Shared.Dead jointVerifyP384 := by lit_decide
+
+/-- With its calls inlined, `jointVerifyP384S` runs as the code its proofs run. -/
+theorem jointVerifyP384_same : SameRuns jointVerifyP384F.inline jointVerifyP384S.inlineAll :=
+  (SameRuns.of_joinCallsTo jointVerifyP384_inlineAll).trans (Proof.P384.X86_64.Shared.same jointVerifyP384_dead)
+
 theorem jointVerifyP384_rspMxcsr :
-    jointVerifyP384.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
+    jointVerifyP384S.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
   Code.rspMxcsr_of_erase (show jointVerifyP384Erased.allInstrs _ = true by lit_decide)
 
 end VG.Proof.Ecdsa.Verify.X86_64.P384

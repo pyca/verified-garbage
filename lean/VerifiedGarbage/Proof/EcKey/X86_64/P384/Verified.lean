@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.P384.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
+meta import VerifiedGarbage.Proof.P384.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
@@ -341,9 +344,9 @@ def publicKeyP384Erased : Prog isa := Code.erase publicKeyP384
 
 materialize_shared publicKeyP384Erased
 
-/-- `InlineOkN`, calls nested two deep (`vg_p384_mul_base` calls the
+/-- `InlineOkN`, calls nested three deep (`vg_p384_mul_base` calls the
 products), checked once for every theorem that needs it. -/
-theorem pk_inlineOk : publicKeyP384.InlineOkN 2 = true := by lit_decide
+theorem pk_inlineOk : publicKeyP384.InlineOkN 3 = true := by lit_decide
 
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll : (publicKeyP384.joinCallsTo "vg_divsteps14").inlineAll = publicKeyI p384s := by kernel_rfl
@@ -429,29 +432,13 @@ theorem pk_ct_inline : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP38
   subst hn
   exact hp.2.2.2.2
 
-/-- Constant time of the public key, with its calls (`ct_of_inlineAll`), where the 16 bytes below `rsp` are
+/-- Constant time of the public key, with its calls (`ct_of_inlineAll`), where the 24 bytes below `rsp` are
 apart from its buffers. -/
 theorem pk_ct (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    ConstantTime isa (pkX86_64S.clearN 2).pre pkX86_64S.pub publicKeyP384 :=
+    ConstantTime isa (pkX86_64S.clearN 3).pre pkX86_64S.pub publicKeyP384 :=
   ct_of_inlineAll pk_inlineOk (by decide) (fun s hs => (pk_x86 hL hO hI s hs).imp fun _ ⟨s', h, _⟩ => ⟨s', h⟩)
     (fun _ _ h => h.1) pk_ct_inline
-
-/-- `Verified.of_inlineAll_ct`, from constant time where the `8 d` bytes below `rsp` are apart from the
-buffers, which `k` gives. -/
-private theorem verified_of_ctN {c : Prog isa} {d : Nat} (hc : c.InlineOkN d = true) (hD : 8 * d < 2 ^ 64)
-    {k₀ k : Contract isa}
-    (hcor : ∀ s, k₀.pre s → ∃ t s', Exec isa c.inlineAll s t s' ∧ abiPreserved s s' ∧ k₀.post s s')
-    (hct : ConstantTime isa (k₀.clearN d).pre k₀.pub c) (himp : k₀.Implies k)
-    (hclear : ∀ s, k.pre s → Clear (holeN (s.gpr .rsp) d) s)
-    (hpost : ∀ s b hv u, k.pre s → k₀.post s b → k₀.post s (b.patch (holeN (s.gpr .rsp) d) hv u)) :
-    Verified target c k := by
-  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ =>
-    hct s₁ s₂ t₁ t₂ s₁' s₂' ⟨himp.pre _ h₁, hclear _ h₁⟩ ⟨himp.pre _ h₂, hclear _ h₂⟩
-      (himp.pub _ _ h₁ h₂ hp) e₁ e₂, himp.sat⟩
-  obtain ⟨t, b, he, ha, hp⟩ := hcor s (himp.pre s hs)
-  obtain ⟨hv, u, ta, ha', _, _⟩ := Exec.of_inlineAll hc hD he (hclear s hs)
-  exact ⟨ta, _, ha', abiPreserved_patchN hD hv u ha, himp.post s _ hs (hpost s b hv u hs hp)⟩
 
 theorem sat_spec16 :
     (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384.combConsts) 16).pre satState := by
@@ -478,8 +465,8 @@ theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem sat_spec16S :
-    (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 16).pre satStateS := by
+theorem sat_spec24S :
+    (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 24).pre satStateS := by
   have held : ∀ i < p384sW.length, satStateS.mem.readW (satStateS.syms "VG_P384_HCOMB64" +
       BitVec.ofNat 64 (8 * i)) 64 = p384sW.getD i 0 := satMemS_held
   sig_pre [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
@@ -488,31 +475,42 @@ theorem sat_spec16S :
   sig_and_intros
   all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
 
-/-- The contract with 16 bytes of stack, for the calls' return addresses
-(`vg_p384_mul_base` calls the products). -/
-theorem implies16S :
-    pkX86_64S.Implies (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 16) :=
-  impliesS.stack16 ⟨satStateS, sat_spec16S⟩
+/-- The contract with 24 bytes of stack, for the calls' return addresses
+(the functions it calls call the copy). -/
+theorem implies24S :
+    pkX86_64S.Implies (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 24) :=
+  Proof.Ecdsa.X86_64.P384.implies_stack impliesS ⟨satStateS, sat_spec24S⟩
 
 /-- The output is apart from the calls' return address. -/
 theorem pk_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 16).pre s)
-    (hp : pkX86_64S.post s b) : pkX86_64S.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies16S.pre s hs
-  have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 1) hs) (p := s.gpr .rdi) (n := 97)
+    (hs : (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 24).pre s)
+    (hp : pkX86_64S.post s b) : pkX86_64S.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies24S.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 2) hs) (p := s.gpr .rdi) (n := 97)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64S, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
+
+theorem pkS_inlineOk : publicKeyP384S.InlineOkN 3 = true := by lit_decide
+
+theorem pk_dead : Proof.P384.X86_64.Shared.Dead publicKeyP384 := by lit_decide
+
+/-- `implies24S`, where the 24 bytes below `rsp` are apart from the buffers (`pk_ct`). -/
+theorem implies24SN :
+    (pkX86_64S.clearN 3).Implies (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 24) :=
+  ⟨fun s h => ⟨implies24S.pre s h, Sig.clearN_of_pre_consts (d := 2) h⟩, implies24S.post, implies24S.pub, implies24S.sat⟩
 
 theorem pk_verified (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target publicKeyP384
-      (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 16) :=
-  verified_of_ctN pk_inlineOk (by decide) (pk_x86 hL hO hI) (pk_ct hL hO hI) implies16S
-    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patchS
+    Verified X86_64.target publicKeyP384S
+      (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 24) :=
+  Verified.outlined (k₀ := pkX86_64S.clearN 3) pk_inlineOk pkS_inlineOk (Proof.P384.X86_64.Shared.same pk_dead)
+    (by decide) (fun s hs => pk_x86 hL hO hI s hs.1) (pk_ct hL hO hI) implies24SN
+    (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) pk_patchS
+    fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
 
 
-theorem publicKey_codeSp : (publicKeyP384).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem publicKey_codeSp : publicKeyP384S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ec_p384_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP384`), its cleanup included, meets its contract in
@@ -520,21 +518,21 @@ constant time and returns without secret residue. -/
 theorem publicKey_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384.body (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) 16) 32 :=
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384.body (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi)
-    { code := publicKeyP384
-      stack := 16
+    { code := publicKeyP384S
+      stack := 24
       verified := pk_verified hL hO hI
-      spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 16 Impl.Ecdsa.X86_64.p384s.combConsts)
+      spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 24 Impl.Ecdsa.X86_64.p384s.combConsts)
 
 /-- `publicKey_scrubbed.body` in a frame record of Go's shape. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384
-      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) (16 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := publicKeyP384) (n := 16) (publicKey_scrubbed.body hL hO hI)
-    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 16 Impl.Ecdsa.X86_64.p384s.combConsts)) (publicKey_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) (24 + 16)) 32 :=
+  VG.X86_64.goFramed_scrubKs (c := publicKeyP384S) (n := 24) (publicKey_scrubbed.body hL hO hI)
+    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 24 Impl.Ecdsa.X86_64.p384s.combConsts)) (publicKey_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one p384sW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem publicKey_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP384.all (fun i => !VG.X86_64.isa.writesSp i) = true := by

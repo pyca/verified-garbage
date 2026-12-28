@@ -54,30 +54,12 @@ vg_ecdh_p384_ifma:
 	call {vg_p384_peer}
 	call {vg_p384_check_point_adx}
 	call {vg_p384_comb6_ifma}
-	mov rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [rdi+880], rax
-	mov rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [rdi+888], rax
-	mov rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [rdi+896], rax
-	mov rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [rdi+904], rax
-	mov rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [rdi+912], rax
-	mov rax, QWORD PTR [rdi+104]
-	mov QWORD PTR [rdi+920], rax
-	mov rax, QWORD PTR [rdi+832]
-	mov QWORD PTR [rdi+928], rax
-	mov rax, QWORD PTR [rdi+840]
-	mov QWORD PTR [rdi+936], rax
-	mov rax, QWORD PTR [rdi+848]
-	mov QWORD PTR [rdi+944], rax
-	mov rax, QWORD PTR [rdi+856]
-	mov QWORD PTR [rdi+952], rax
-	mov rax, QWORD PTR [rdi+864]
-	mov QWORD PTR [rdi+960], rax
-	mov rax, QWORD PTR [rdi+872]
-	mov QWORD PTR [rdi+968], rax
+	mov r9d, 880
+	mov r8d, 64
+	call {vg_p384_copy}
+	mov r9d, 928
+	mov r8d, 832
+	call {vg_p384_copy}
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
 	movabs rax, -4503599626846208
@@ -243,42 +225,10 @@ vg_ecdh_p384_avx2:
 	mov rcx, QWORD PTR [rdi+1552]
 	and rcx, 1
 	sub rcx, 1
-	mov rax, QWORD PTR [rdi+1552]
-	mov rdx, QWORD PTR [rdi+3472]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1552], rax
-	mov rax, QWORD PTR [rdi+1560]
-	mov rdx, QWORD PTR [rdi+3480]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1560], rax
-	mov rax, QWORD PTR [rdi+1568]
-	mov rdx, QWORD PTR [rdi+3488]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1568], rax
-	mov rax, QWORD PTR [rdi+1576]
-	mov rdx, QWORD PTR [rdi+3496]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1576], rax
-	mov rax, QWORD PTR [rdi+1584]
-	mov rdx, QWORD PTR [rdi+3504]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1584], rax
-	mov rax, QWORD PTR [rdi+1592]
-	mov rdx, QWORD PTR [rdi+3512]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1592], rax
+	mov r9d, 1552
+	mov r8d, 1552
+	mov r11d, 3472
+	call {vg_p384_select}
 	movabs rax, -2749391679524285723
 	mov QWORD PTR [rdi+3472], rax
 	movabs rax, -5749940705495527691
@@ -497,66 +447,21 @@ vg_ecdh_p384_avx2:
 	cmp rbx, 15
 	jne 22b
 	call {vg_p384_table_z_avx2}
-	mov rax, QWORD PTR [rdi+3568]
-	mov QWORD PTR [rdi+3008], rax
-	mov rax, QWORD PTR [rdi+3576]
-	mov QWORD PTR [rdi+3016], rax
-	mov rax, QWORD PTR [rdi+3584]
-	mov QWORD PTR [rdi+3024], rax
-	mov rax, QWORD PTR [rdi+3592]
-	mov QWORD PTR [rdi+3032], rax
-	mov rax, QWORD PTR [rdi+3600]
-	mov QWORD PTR [rdi+3040], rax
-	mov rax, QWORD PTR [rdi+3608]
-	mov QWORD PTR [rdi+3048], rax
-	mov rax, QWORD PTR [rdi+3616]
-	mov QWORD PTR [rdi+3056], rax
-	mov rax, QWORD PTR [rdi+3624]
-	mov QWORD PTR [rdi+3064], rax
-	mov rax, QWORD PTR [rdi+3632]
-	mov QWORD PTR [rdi+3072], rax
-	mov rax, QWORD PTR [rdi+3640]
-	mov QWORD PTR [rdi+3080], rax
-	mov rax, QWORD PTR [rdi+3648]
-	mov QWORD PTR [rdi+3088], rax
-	mov rax, QWORD PTR [rdi+3656]
-	mov QWORD PTR [rdi+3096], rax
-	mov rax, QWORD PTR [rdi+3664]
-	mov QWORD PTR [rdi+3104], rax
-	mov rax, QWORD PTR [rdi+3672]
-	mov QWORD PTR [rdi+3112], rax
-	mov rax, QWORD PTR [rdi+3680]
-	mov QWORD PTR [rdi+3120], rax
-	mov rax, QWORD PTR [rdi+3688]
-	mov QWORD PTR [rdi+3128], rax
-	mov rax, QWORD PTR [rdi+3696]
-	mov QWORD PTR [rdi+3136], rax
-	mov rax, QWORD PTR [rdi+3704]
-	mov QWORD PTR [rdi+3144], rax
-	mov rax, QWORD PTR [rdi+3712]
-	mov QWORD PTR [rdi+3152], rax
-	mov rax, QWORD PTR [rdi+3720]
-	mov QWORD PTR [rdi+3160], rax
-	mov rax, QWORD PTR [rdi+3728]
-	mov QWORD PTR [rdi+3168], rax
-	mov rax, QWORD PTR [rdi+3736]
-	mov QWORD PTR [rdi+3176], rax
-	mov rax, QWORD PTR [rdi+3744]
-	mov QWORD PTR [rdi+3184], rax
-	mov rax, QWORD PTR [rdi+3752]
-	mov QWORD PTR [rdi+3192], rax
-	mov rax, QWORD PTR [rdi+3760]
-	mov QWORD PTR [rdi+3200], rax
-	mov rax, QWORD PTR [rdi+3768]
-	mov QWORD PTR [rdi+3208], rax
-	mov rax, QWORD PTR [rdi+3776]
-	mov QWORD PTR [rdi+3216], rax
-	mov rax, QWORD PTR [rdi+3784]
-	mov QWORD PTR [rdi+3224], rax
-	mov rax, QWORD PTR [rdi+3792]
-	mov QWORD PTR [rdi+3232], rax
-	mov rax, QWORD PTR [rdi+3800]
-	mov QWORD PTR [rdi+3240], rax
+	mov r9d, 3008
+	mov r8d, 3568
+	call {vg_p384_copy}
+	mov r9d, 3056
+	mov r8d, 3616
+	call {vg_p384_copy}
+	mov r9d, 3104
+	mov r8d, 3664
+	call {vg_p384_copy}
+	mov r9d, 3152
+	mov r8d, 3712
+	call {vg_p384_copy}
+	mov r9d, 3200
+	mov r8d, 3760
+	call {vg_p384_copy}
 	mov rax, QWORD PTR [rdi+3808]
 	mov QWORD PTR [rdi+3248], rax
 	mov rax, QWORD PTR [rdi+3816]
@@ -567,42 +472,15 @@ vg_ecdh_p384_avx2:
 	mov QWORD PTR [rdi+3272], rax
 	mov rax, QWORD PTR [rdi+3840]
 	mov QWORD PTR [rdi+3280], rax
-	mov rax, QWORD PTR [rdi+1504]
-	mov QWORD PTR [rdi+3288], rax
-	mov rax, QWORD PTR [rdi+1512]
-	mov QWORD PTR [rdi+3296], rax
-	mov rax, QWORD PTR [rdi+1520]
-	mov QWORD PTR [rdi+3304], rax
-	mov rax, QWORD PTR [rdi+1528]
-	mov QWORD PTR [rdi+3312], rax
-	mov rax, QWORD PTR [rdi+1536]
-	mov QWORD PTR [rdi+3320], rax
-	mov rax, QWORD PTR [rdi+1544]
-	mov QWORD PTR [rdi+3328], rax
-	mov rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [rdi+880], rax
-	mov rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [rdi+888], rax
-	mov rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [rdi+896], rax
-	mov rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [rdi+904], rax
-	mov rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [rdi+912], rax
-	mov rax, QWORD PTR [rdi+104]
-	mov QWORD PTR [rdi+920], rax
-	mov rax, QWORD PTR [rdi+832]
-	mov QWORD PTR [rdi+928], rax
-	mov rax, QWORD PTR [rdi+840]
-	mov QWORD PTR [rdi+936], rax
-	mov rax, QWORD PTR [rdi+848]
-	mov QWORD PTR [rdi+944], rax
-	mov rax, QWORD PTR [rdi+856]
-	mov QWORD PTR [rdi+952], rax
-	mov rax, QWORD PTR [rdi+864]
-	mov QWORD PTR [rdi+960], rax
-	mov rax, QWORD PTR [rdi+872]
-	mov QWORD PTR [rdi+968], rax
+	mov r9d, 3288
+	mov r8d, 1504
+	call {vg_p384_copy}
+	mov r9d, 880
+	mov r8d, 64
+	call {vg_p384_copy}
+	mov r9d, 928
+	mov r8d, 832
+	call {vg_p384_copy}
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
 	xor eax, eax
@@ -618,90 +496,27 @@ vg_ecdh_p384_avx2:
 	mov eax, 2048
 	mov QWORD PTR [rdi+1544], rax
 	call {vg_inv6}
-	mov rax, QWORD PTR [rdi+1456]
-	mov QWORD PTR [rdi+7936], rax
-	mov rax, QWORD PTR [rdi+1464]
-	mov QWORD PTR [rdi+7944], rax
-	mov rax, QWORD PTR [rdi+1472]
-	mov QWORD PTR [rdi+7952], rax
-	mov rax, QWORD PTR [rdi+1480]
-	mov QWORD PTR [rdi+7960], rax
-	mov rax, QWORD PTR [rdi+1488]
-	mov QWORD PTR [rdi+7968], rax
-	mov rax, QWORD PTR [rdi+1496]
-	mov QWORD PTR [rdi+7976], rax
-	mov rax, QWORD PTR [rdi+3288]
-	mov QWORD PTR [rdi+1504], rax
-	mov rax, QWORD PTR [rdi+3296]
-	mov QWORD PTR [rdi+1512], rax
-	mov rax, QWORD PTR [rdi+3304]
-	mov QWORD PTR [rdi+1520], rax
-	mov rax, QWORD PTR [rdi+3312]
-	mov QWORD PTR [rdi+1528], rax
-	mov rax, QWORD PTR [rdi+3320]
-	mov QWORD PTR [rdi+1536], rax
-	mov rax, QWORD PTR [rdi+3328]
-	mov QWORD PTR [rdi+1544], rax
-	mov rax, QWORD PTR [rdi+3008]
-	mov QWORD PTR [rdi+3568], rax
-	mov rax, QWORD PTR [rdi+3016]
-	mov QWORD PTR [rdi+3576], rax
-	mov rax, QWORD PTR [rdi+3024]
-	mov QWORD PTR [rdi+3584], rax
-	mov rax, QWORD PTR [rdi+3032]
-	mov QWORD PTR [rdi+3592], rax
-	mov rax, QWORD PTR [rdi+3040]
-	mov QWORD PTR [rdi+3600], rax
-	mov rax, QWORD PTR [rdi+3048]
-	mov QWORD PTR [rdi+3608], rax
-	mov rax, QWORD PTR [rdi+3056]
-	mov QWORD PTR [rdi+3616], rax
-	mov rax, QWORD PTR [rdi+3064]
-	mov QWORD PTR [rdi+3624], rax
-	mov rax, QWORD PTR [rdi+3072]
-	mov QWORD PTR [rdi+3632], rax
-	mov rax, QWORD PTR [rdi+3080]
-	mov QWORD PTR [rdi+3640], rax
-	mov rax, QWORD PTR [rdi+3088]
-	mov QWORD PTR [rdi+3648], rax
-	mov rax, QWORD PTR [rdi+3096]
-	mov QWORD PTR [rdi+3656], rax
-	mov rax, QWORD PTR [rdi+3104]
-	mov QWORD PTR [rdi+3664], rax
-	mov rax, QWORD PTR [rdi+3112]
-	mov QWORD PTR [rdi+3672], rax
-	mov rax, QWORD PTR [rdi+3120]
-	mov QWORD PTR [rdi+3680], rax
-	mov rax, QWORD PTR [rdi+3128]
-	mov QWORD PTR [rdi+3688], rax
-	mov rax, QWORD PTR [rdi+3136]
-	mov QWORD PTR [rdi+3696], rax
-	mov rax, QWORD PTR [rdi+3144]
-	mov QWORD PTR [rdi+3704], rax
-	mov rax, QWORD PTR [rdi+3152]
-	mov QWORD PTR [rdi+3712], rax
-	mov rax, QWORD PTR [rdi+3160]
-	mov QWORD PTR [rdi+3720], rax
-	mov rax, QWORD PTR [rdi+3168]
-	mov QWORD PTR [rdi+3728], rax
-	mov rax, QWORD PTR [rdi+3176]
-	mov QWORD PTR [rdi+3736], rax
-	mov rax, QWORD PTR [rdi+3184]
-	mov QWORD PTR [rdi+3744], rax
-	mov rax, QWORD PTR [rdi+3192]
-	mov QWORD PTR [rdi+3752], rax
-	mov rax, QWORD PTR [rdi+3200]
-	mov QWORD PTR [rdi+3760], rax
-	mov rax, QWORD PTR [rdi+3208]
-	mov QWORD PTR [rdi+3768], rax
-	mov rax, QWORD PTR [rdi+3216]
-	mov QWORD PTR [rdi+3776], rax
-	mov rax, QWORD PTR [rdi+3224]
-	mov QWORD PTR [rdi+3784], rax
-	mov rax, QWORD PTR [rdi+3232]
-	mov QWORD PTR [rdi+3792], rax
-	mov rax, QWORD PTR [rdi+3240]
-	mov QWORD PTR [rdi+3800], rax
+	mov r9d, 7936
+	mov r8d, 1456
+	call {vg_p384_copy}
+	mov r9d, 1504
+	mov r8d, 3288
+	call {vg_p384_copy}
+	mov r9d, 3568
+	mov r8d, 3008
+	call {vg_p384_copy}
+	mov r9d, 3616
+	mov r8d, 3056
+	call {vg_p384_copy}
+	mov r9d, 3664
+	mov r8d, 3104
+	call {vg_p384_copy}
+	mov r9d, 3712
+	mov r8d, 3152
+	call {vg_p384_copy}
+	mov r9d, 3760
+	mov r8d, 3200
+	call {vg_p384_copy}
 	mov rax, QWORD PTR [rdi+3248]
 	mov QWORD PTR [rdi+3808], rax
 	mov rax, QWORD PTR [rdi+3256]
@@ -775,30 +590,12 @@ vg_ecdh_p384_avx2:
 23:
 	call {vg_p384_table_entry_avx2}
 	jne 23b
-	mov rax, QWORD PTR [rdi+736]
-	mov QWORD PTR [rdi+4096], rax
-	mov rax, QWORD PTR [rdi+744]
-	mov QWORD PTR [rdi+4104], rax
-	mov rax, QWORD PTR [rdi+752]
-	mov QWORD PTR [rdi+4112], rax
-	mov rax, QWORD PTR [rdi+760]
-	mov QWORD PTR [rdi+4120], rax
-	mov rax, QWORD PTR [rdi+768]
-	mov QWORD PTR [rdi+4128], rax
-	mov rax, QWORD PTR [rdi+776]
-	mov QWORD PTR [rdi+4136], rax
-	mov rax, QWORD PTR [rdi+784]
-	mov QWORD PTR [rdi+4144], rax
-	mov rax, QWORD PTR [rdi+792]
-	mov QWORD PTR [rdi+4152], rax
-	mov rax, QWORD PTR [rdi+800]
-	mov QWORD PTR [rdi+4160], rax
-	mov rax, QWORD PTR [rdi+808]
-	mov QWORD PTR [rdi+4168], rax
-	mov rax, QWORD PTR [rdi+816]
-	mov QWORD PTR [rdi+4176], rax
-	mov rax, QWORD PTR [rdi+824]
-	mov QWORD PTR [rdi+4184], rax
+	mov r9d, 4096
+	mov r8d, 736
+	call {vg_p384_copy}
+	mov r9d, 4144
+	mov r8d, 784
+	call {vg_p384_copy}
 	mov r10, rdi
 	add r10, 3296
 	vpxor ymm0, ymm0, ymm0
@@ -1090,42 +887,10 @@ vg_ecdh_p384_avx2:
 	movzx eax, BYTE PTR [rdi+rcx*1+3573]
 	sub rax, 1
 	mov rcx, rax
-	mov rax, QWORD PTR [rdi+7984]
-	mov rdx, QWORD PTR [rdi+1504]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+7984], rax
-	mov rax, QWORD PTR [rdi+7992]
-	mov rdx, QWORD PTR [rdi+1512]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+7992], rax
-	mov rax, QWORD PTR [rdi+8000]
-	mov rdx, QWORD PTR [rdi+1520]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+8000], rax
-	mov rax, QWORD PTR [rdi+8008]
-	mov rdx, QWORD PTR [rdi+1528]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+8008], rax
-	mov rax, QWORD PTR [rdi+8016]
-	mov rdx, QWORD PTR [rdi+1536]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+8016], rax
-	mov rax, QWORD PTR [rdi+8024]
-	mov rdx, QWORD PTR [rdi+1544]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+8024], rax
+	mov r9d, 7984
+	mov r8d, 7984
+	mov r11d, 1504
+	call {vg_p384_select}
 	mov r9, -1
 	shr r9, 16
 	mov rax, QWORD PTR [rdi+7936]
@@ -1272,42 +1037,10 @@ vg_ecdh_p384_avx2:
 	xor ecx, ecx
 	sub rcx, rax
 	sbb rcx, rcx
-	mov rax, QWORD PTR [rdi+208]
-	mov rdx, QWORD PTR [rdi+784]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+784], rax
-	mov rax, QWORD PTR [rdi+216]
-	mov rdx, QWORD PTR [rdi+792]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+792], rax
-	mov rax, QWORD PTR [rdi+224]
-	mov rdx, QWORD PTR [rdi+800]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+800], rax
-	mov rax, QWORD PTR [rdi+232]
-	mov rdx, QWORD PTR [rdi+808]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+808], rax
-	mov rax, QWORD PTR [rdi+240]
-	mov rdx, QWORD PTR [rdi+816]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+816], rax
-	mov rax, QWORD PTR [rdi+248]
-	mov rdx, QWORD PTR [rdi+824]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+824], rax
+	mov r9d, 784
+	mov r8d, 208
+	mov r11d, 784
+	call {vg_p384_select}
 	xor rcx, -1
 	movabs rax, -4294967295
 	and rax, rcx
@@ -1377,66 +1110,16 @@ vg_ecdh_p384_avx2:
 	mov QWORD PTR [rdi+1544], r13
 	movzx ecx, BYTE PTR [rdi+2224]
 	sub rcx, 1
-	mov rax, QWORD PTR [rdi+784]
-	mov rdx, QWORD PTR [rdi+1504]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+784], rax
-	mov rax, QWORD PTR [rdi+792]
-	mov rdx, QWORD PTR [rdi+1512]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+792], rax
-	mov rax, QWORD PTR [rdi+800]
-	mov rdx, QWORD PTR [rdi+1520]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+800], rax
-	mov rax, QWORD PTR [rdi+808]
-	mov rdx, QWORD PTR [rdi+1528]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+808], rax
-	mov rax, QWORD PTR [rdi+816]
-	mov rdx, QWORD PTR [rdi+1536]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+816], rax
-	mov rax, QWORD PTR [rdi+824]
-	mov rdx, QWORD PTR [rdi+1544]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+824], rax
-	mov rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [rdi+880], rax
-	mov rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [rdi+888], rax
-	mov rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [rdi+896], rax
-	mov rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [rdi+904], rax
-	mov rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [rdi+912], rax
-	mov rax, QWORD PTR [rdi+104]
-	mov QWORD PTR [rdi+920], rax
-	mov rax, QWORD PTR [rdi+832]
-	mov QWORD PTR [rdi+928], rax
-	mov rax, QWORD PTR [rdi+840]
-	mov QWORD PTR [rdi+936], rax
-	mov rax, QWORD PTR [rdi+848]
-	mov QWORD PTR [rdi+944], rax
-	mov rax, QWORD PTR [rdi+856]
-	mov QWORD PTR [rdi+952], rax
-	mov rax, QWORD PTR [rdi+864]
-	mov QWORD PTR [rdi+960], rax
-	mov rax, QWORD PTR [rdi+872]
-	mov QWORD PTR [rdi+968], rax
+	mov r9d, 784
+	mov r8d, 784
+	mov r11d, 1504
+	call {vg_p384_select}
+	mov r9d, 880
+	mov r8d, 64
+	call {vg_p384_copy}
+	mov r9d, 928
+	mov r8d, 832
+	call {vg_p384_copy}
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
 	xor eax, eax
@@ -1612,66 +1295,21 @@ vg_ecdh_p384:
 	add rbx, 1
 	cmp rbx, 56
 	jne 21b
-	mov rax, QWORD PTR [rdi+1888]
-	mov QWORD PTR [rdi+7936], rax
-	mov rax, QWORD PTR [rdi+1896]
-	mov QWORD PTR [rdi+7944], rax
-	mov rax, QWORD PTR [rdi+1904]
-	mov QWORD PTR [rdi+7952], rax
-	mov rax, QWORD PTR [rdi+1912]
-	mov QWORD PTR [rdi+7960], rax
-	mov rax, QWORD PTR [rdi+1920]
-	mov QWORD PTR [rdi+7968], rax
-	mov rax, QWORD PTR [rdi+1928]
-	mov QWORD PTR [rdi+7976], rax
-	mov rax, QWORD PTR [rdi+2128]
-	mov QWORD PTR [rdi+7984], rax
-	mov rax, QWORD PTR [rdi+2136]
-	mov QWORD PTR [rdi+7992], rax
-	mov rax, QWORD PTR [rdi+2144]
-	mov QWORD PTR [rdi+8000], rax
-	mov rax, QWORD PTR [rdi+2152]
-	mov QWORD PTR [rdi+8008], rax
-	mov rax, QWORD PTR [rdi+2160]
-	mov QWORD PTR [rdi+8016], rax
-	mov rax, QWORD PTR [rdi+2168]
-	mov QWORD PTR [rdi+8024], rax
-	mov rax, QWORD PTR [rdi+304]
-	mov QWORD PTR [rdi+8032], rax
-	mov rax, QWORD PTR [rdi+312]
-	mov QWORD PTR [rdi+8040], rax
-	mov rax, QWORD PTR [rdi+320]
-	mov QWORD PTR [rdi+8048], rax
-	mov rax, QWORD PTR [rdi+328]
-	mov QWORD PTR [rdi+8056], rax
-	mov rax, QWORD PTR [rdi+336]
-	mov QWORD PTR [rdi+8064], rax
-	mov rax, QWORD PTR [rdi+344]
-	mov QWORD PTR [rdi+8072], rax
-	mov rax, QWORD PTR [rdi+304]
-	mov QWORD PTR [rdi+8080], rax
-	mov rax, QWORD PTR [rdi+312]
-	mov QWORD PTR [rdi+8088], rax
-	mov rax, QWORD PTR [rdi+320]
-	mov QWORD PTR [rdi+8096], rax
-	mov rax, QWORD PTR [rdi+328]
-	mov QWORD PTR [rdi+8104], rax
-	mov rax, QWORD PTR [rdi+336]
-	mov QWORD PTR [rdi+8112], rax
-	mov rax, QWORD PTR [rdi+344]
-	mov QWORD PTR [rdi+8120], rax
-	mov rax, QWORD PTR [rdi+304]
-	mov QWORD PTR [rdi+8128], rax
-	mov rax, QWORD PTR [rdi+312]
-	mov QWORD PTR [rdi+8136], rax
-	mov rax, QWORD PTR [rdi+320]
-	mov QWORD PTR [rdi+8144], rax
-	mov rax, QWORD PTR [rdi+328]
-	mov QWORD PTR [rdi+8152], rax
-	mov rax, QWORD PTR [rdi+336]
-	mov QWORD PTR [rdi+8160], rax
-	mov rax, QWORD PTR [rdi+344]
-	mov QWORD PTR [rdi+8168], rax
+	mov r9d, 7936
+	mov r8d, 1888
+	call {vg_p384_copy}
+	mov r9d, 7984
+	mov r8d, 2128
+	call {vg_p384_copy}
+	mov r9d, 8032
+	mov r8d, 304
+	call {vg_p384_copy}
+	mov r9d, 8080
+	mov r8d, 304
+	call {vg_p384_copy}
+	mov r9d, 8128
+	mov r8d, 304
+	call {vg_p384_copy}
 	mov ebx, 1
 	mov rax, rbx
 	sub rax, 1
@@ -1824,30 +1462,12 @@ vg_ecdh_p384:
 	mov edx, 8080
 	mov ecx, 8032
 	call {vg_p384_mul_mod_p}
-	mov rax, QWORD PTR [rdi+1312]
-	mov QWORD PTR [rdi+880], rax
-	mov rax, QWORD PTR [rdi+1320]
-	mov QWORD PTR [rdi+888], rax
-	mov rax, QWORD PTR [rdi+1328]
-	mov QWORD PTR [rdi+896], rax
-	mov rax, QWORD PTR [rdi+1336]
-	mov QWORD PTR [rdi+904], rax
-	mov rax, QWORD PTR [rdi+1344]
-	mov QWORD PTR [rdi+912], rax
-	mov rax, QWORD PTR [rdi+1352]
-	mov QWORD PTR [rdi+920], rax
-	mov rax, QWORD PTR [rdi+1264]
-	mov QWORD PTR [rdi+928], rax
-	mov rax, QWORD PTR [rdi+1272]
-	mov QWORD PTR [rdi+936], rax
-	mov rax, QWORD PTR [rdi+1280]
-	mov QWORD PTR [rdi+944], rax
-	mov rax, QWORD PTR [rdi+1288]
-	mov QWORD PTR [rdi+952], rax
-	mov rax, QWORD PTR [rdi+1296]
-	mov QWORD PTR [rdi+960], rax
-	mov rax, QWORD PTR [rdi+1304]
-	mov QWORD PTR [rdi+968], rax
+	mov r9d, 880
+	mov r8d, 1312
+	call {vg_p384_copy}
+	mov r9d, 928
+	mov r8d, 1264
+	call {vg_p384_copy}
 	mov ebx, 2
 	mov rax, rbx
 	sub rax, 1
@@ -2111,66 +1731,21 @@ vg_ecdh_p384:
 	mov edx, 7600
 	mov ecx, 7792
 	call {vg_p384_mul_mod_p}
-	mov rax, QWORD PTR [rdi+3568]
-	mov QWORD PTR [rdi+3008], rax
-	mov rax, QWORD PTR [rdi+3576]
-	mov QWORD PTR [rdi+3016], rax
-	mov rax, QWORD PTR [rdi+3584]
-	mov QWORD PTR [rdi+3024], rax
-	mov rax, QWORD PTR [rdi+3592]
-	mov QWORD PTR [rdi+3032], rax
-	mov rax, QWORD PTR [rdi+3600]
-	mov QWORD PTR [rdi+3040], rax
-	mov rax, QWORD PTR [rdi+3608]
-	mov QWORD PTR [rdi+3048], rax
-	mov rax, QWORD PTR [rdi+3616]
-	mov QWORD PTR [rdi+3056], rax
-	mov rax, QWORD PTR [rdi+3624]
-	mov QWORD PTR [rdi+3064], rax
-	mov rax, QWORD PTR [rdi+3632]
-	mov QWORD PTR [rdi+3072], rax
-	mov rax, QWORD PTR [rdi+3640]
-	mov QWORD PTR [rdi+3080], rax
-	mov rax, QWORD PTR [rdi+3648]
-	mov QWORD PTR [rdi+3088], rax
-	mov rax, QWORD PTR [rdi+3656]
-	mov QWORD PTR [rdi+3096], rax
-	mov rax, QWORD PTR [rdi+3664]
-	mov QWORD PTR [rdi+3104], rax
-	mov rax, QWORD PTR [rdi+3672]
-	mov QWORD PTR [rdi+3112], rax
-	mov rax, QWORD PTR [rdi+3680]
-	mov QWORD PTR [rdi+3120], rax
-	mov rax, QWORD PTR [rdi+3688]
-	mov QWORD PTR [rdi+3128], rax
-	mov rax, QWORD PTR [rdi+3696]
-	mov QWORD PTR [rdi+3136], rax
-	mov rax, QWORD PTR [rdi+3704]
-	mov QWORD PTR [rdi+3144], rax
-	mov rax, QWORD PTR [rdi+3712]
-	mov QWORD PTR [rdi+3152], rax
-	mov rax, QWORD PTR [rdi+3720]
-	mov QWORD PTR [rdi+3160], rax
-	mov rax, QWORD PTR [rdi+3728]
-	mov QWORD PTR [rdi+3168], rax
-	mov rax, QWORD PTR [rdi+3736]
-	mov QWORD PTR [rdi+3176], rax
-	mov rax, QWORD PTR [rdi+3744]
-	mov QWORD PTR [rdi+3184], rax
-	mov rax, QWORD PTR [rdi+3752]
-	mov QWORD PTR [rdi+3192], rax
-	mov rax, QWORD PTR [rdi+3760]
-	mov QWORD PTR [rdi+3200], rax
-	mov rax, QWORD PTR [rdi+3768]
-	mov QWORD PTR [rdi+3208], rax
-	mov rax, QWORD PTR [rdi+3776]
-	mov QWORD PTR [rdi+3216], rax
-	mov rax, QWORD PTR [rdi+3784]
-	mov QWORD PTR [rdi+3224], rax
-	mov rax, QWORD PTR [rdi+3792]
-	mov QWORD PTR [rdi+3232], rax
-	mov rax, QWORD PTR [rdi+3800]
-	mov QWORD PTR [rdi+3240], rax
+	mov r9d, 3008
+	mov r8d, 3568
+	call {vg_p384_copy}
+	mov r9d, 3056
+	mov r8d, 3616
+	call {vg_p384_copy}
+	mov r9d, 3104
+	mov r8d, 3664
+	call {vg_p384_copy}
+	mov r9d, 3152
+	mov r8d, 3712
+	call {vg_p384_copy}
+	mov r9d, 3200
+	mov r8d, 3760
+	call {vg_p384_copy}
 	mov rax, QWORD PTR [rdi+3808]
 	mov QWORD PTR [rdi+3248], rax
 	mov rax, QWORD PTR [rdi+3816]
@@ -2181,42 +1756,15 @@ vg_ecdh_p384:
 	mov QWORD PTR [rdi+3272], rax
 	mov rax, QWORD PTR [rdi+3840]
 	mov QWORD PTR [rdi+3280], rax
-	mov rax, QWORD PTR [rdi+1504]
-	mov QWORD PTR [rdi+3288], rax
-	mov rax, QWORD PTR [rdi+1512]
-	mov QWORD PTR [rdi+3296], rax
-	mov rax, QWORD PTR [rdi+1520]
-	mov QWORD PTR [rdi+3304], rax
-	mov rax, QWORD PTR [rdi+1528]
-	mov QWORD PTR [rdi+3312], rax
-	mov rax, QWORD PTR [rdi+1536]
-	mov QWORD PTR [rdi+3320], rax
-	mov rax, QWORD PTR [rdi+1544]
-	mov QWORD PTR [rdi+3328], rax
-	mov rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [rdi+880], rax
-	mov rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [rdi+888], rax
-	mov rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [rdi+896], rax
-	mov rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [rdi+904], rax
-	mov rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [rdi+912], rax
-	mov rax, QWORD PTR [rdi+104]
-	mov QWORD PTR [rdi+920], rax
-	mov rax, QWORD PTR [rdi+832]
-	mov QWORD PTR [rdi+928], rax
-	mov rax, QWORD PTR [rdi+840]
-	mov QWORD PTR [rdi+936], rax
-	mov rax, QWORD PTR [rdi+848]
-	mov QWORD PTR [rdi+944], rax
-	mov rax, QWORD PTR [rdi+856]
-	mov QWORD PTR [rdi+952], rax
-	mov rax, QWORD PTR [rdi+864]
-	mov QWORD PTR [rdi+960], rax
-	mov rax, QWORD PTR [rdi+872]
-	mov QWORD PTR [rdi+968], rax
+	mov r9d, 3288
+	mov r8d, 1504
+	call {vg_p384_copy}
+	mov r9d, 880
+	mov r8d, 64
+	call {vg_p384_copy}
+	mov r9d, 928
+	mov r8d, 832
+	call {vg_p384_copy}
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
 	xor eax, eax
@@ -2232,90 +1780,27 @@ vg_ecdh_p384:
 	mov eax, 2048
 	mov QWORD PTR [rdi+1544], rax
 	call {vg_inv6}
-	mov rax, QWORD PTR [rdi+1456]
-	mov QWORD PTR [rdi+7936], rax
-	mov rax, QWORD PTR [rdi+1464]
-	mov QWORD PTR [rdi+7944], rax
-	mov rax, QWORD PTR [rdi+1472]
-	mov QWORD PTR [rdi+7952], rax
-	mov rax, QWORD PTR [rdi+1480]
-	mov QWORD PTR [rdi+7960], rax
-	mov rax, QWORD PTR [rdi+1488]
-	mov QWORD PTR [rdi+7968], rax
-	mov rax, QWORD PTR [rdi+1496]
-	mov QWORD PTR [rdi+7976], rax
-	mov rax, QWORD PTR [rdi+3288]
-	mov QWORD PTR [rdi+1504], rax
-	mov rax, QWORD PTR [rdi+3296]
-	mov QWORD PTR [rdi+1512], rax
-	mov rax, QWORD PTR [rdi+3304]
-	mov QWORD PTR [rdi+1520], rax
-	mov rax, QWORD PTR [rdi+3312]
-	mov QWORD PTR [rdi+1528], rax
-	mov rax, QWORD PTR [rdi+3320]
-	mov QWORD PTR [rdi+1536], rax
-	mov rax, QWORD PTR [rdi+3328]
-	mov QWORD PTR [rdi+1544], rax
-	mov rax, QWORD PTR [rdi+3008]
-	mov QWORD PTR [rdi+3568], rax
-	mov rax, QWORD PTR [rdi+3016]
-	mov QWORD PTR [rdi+3576], rax
-	mov rax, QWORD PTR [rdi+3024]
-	mov QWORD PTR [rdi+3584], rax
-	mov rax, QWORD PTR [rdi+3032]
-	mov QWORD PTR [rdi+3592], rax
-	mov rax, QWORD PTR [rdi+3040]
-	mov QWORD PTR [rdi+3600], rax
-	mov rax, QWORD PTR [rdi+3048]
-	mov QWORD PTR [rdi+3608], rax
-	mov rax, QWORD PTR [rdi+3056]
-	mov QWORD PTR [rdi+3616], rax
-	mov rax, QWORD PTR [rdi+3064]
-	mov QWORD PTR [rdi+3624], rax
-	mov rax, QWORD PTR [rdi+3072]
-	mov QWORD PTR [rdi+3632], rax
-	mov rax, QWORD PTR [rdi+3080]
-	mov QWORD PTR [rdi+3640], rax
-	mov rax, QWORD PTR [rdi+3088]
-	mov QWORD PTR [rdi+3648], rax
-	mov rax, QWORD PTR [rdi+3096]
-	mov QWORD PTR [rdi+3656], rax
-	mov rax, QWORD PTR [rdi+3104]
-	mov QWORD PTR [rdi+3664], rax
-	mov rax, QWORD PTR [rdi+3112]
-	mov QWORD PTR [rdi+3672], rax
-	mov rax, QWORD PTR [rdi+3120]
-	mov QWORD PTR [rdi+3680], rax
-	mov rax, QWORD PTR [rdi+3128]
-	mov QWORD PTR [rdi+3688], rax
-	mov rax, QWORD PTR [rdi+3136]
-	mov QWORD PTR [rdi+3696], rax
-	mov rax, QWORD PTR [rdi+3144]
-	mov QWORD PTR [rdi+3704], rax
-	mov rax, QWORD PTR [rdi+3152]
-	mov QWORD PTR [rdi+3712], rax
-	mov rax, QWORD PTR [rdi+3160]
-	mov QWORD PTR [rdi+3720], rax
-	mov rax, QWORD PTR [rdi+3168]
-	mov QWORD PTR [rdi+3728], rax
-	mov rax, QWORD PTR [rdi+3176]
-	mov QWORD PTR [rdi+3736], rax
-	mov rax, QWORD PTR [rdi+3184]
-	mov QWORD PTR [rdi+3744], rax
-	mov rax, QWORD PTR [rdi+3192]
-	mov QWORD PTR [rdi+3752], rax
-	mov rax, QWORD PTR [rdi+3200]
-	mov QWORD PTR [rdi+3760], rax
-	mov rax, QWORD PTR [rdi+3208]
-	mov QWORD PTR [rdi+3768], rax
-	mov rax, QWORD PTR [rdi+3216]
-	mov QWORD PTR [rdi+3776], rax
-	mov rax, QWORD PTR [rdi+3224]
-	mov QWORD PTR [rdi+3784], rax
-	mov rax, QWORD PTR [rdi+3232]
-	mov QWORD PTR [rdi+3792], rax
-	mov rax, QWORD PTR [rdi+3240]
-	mov QWORD PTR [rdi+3800], rax
+	mov r9d, 7936
+	mov r8d, 1456
+	call {vg_p384_copy}
+	mov r9d, 1504
+	mov r8d, 3288
+	call {vg_p384_copy}
+	mov r9d, 3568
+	mov r8d, 3008
+	call {vg_p384_copy}
+	mov r9d, 3616
+	mov r8d, 3056
+	call {vg_p384_copy}
+	mov r9d, 3664
+	mov r8d, 3104
+	call {vg_p384_copy}
+	mov r9d, 3712
+	mov r8d, 3152
+	call {vg_p384_copy}
+	mov r9d, 3760
+	mov r8d, 3200
+	call {vg_p384_copy}
 	mov rax, QWORD PTR [rdi+3248]
 	mov QWORD PTR [rdi+3808], rax
 	mov rax, QWORD PTR [rdi+3256]
@@ -2432,42 +1917,15 @@ vg_ecdh_p384:
 	add rdx, 240
 	sub rcx, 1
 	jne 24b
-	mov rax, QWORD PTR [rdi+208]
-	mov QWORD PTR [rdi+736], rax
-	mov rax, QWORD PTR [rdi+216]
-	mov QWORD PTR [rdi+744], rax
-	mov rax, QWORD PTR [rdi+224]
-	mov QWORD PTR [rdi+752], rax
-	mov rax, QWORD PTR [rdi+232]
-	mov QWORD PTR [rdi+760], rax
-	mov rax, QWORD PTR [rdi+240]
-	mov QWORD PTR [rdi+768], rax
-	mov rax, QWORD PTR [rdi+248]
-	mov QWORD PTR [rdi+776], rax
-	mov rax, QWORD PTR [rdi+208]
-	mov QWORD PTR [rdi+784], rax
-	mov rax, QWORD PTR [rdi+216]
-	mov QWORD PTR [rdi+792], rax
-	mov rax, QWORD PTR [rdi+224]
-	mov QWORD PTR [rdi+800], rax
-	mov rax, QWORD PTR [rdi+232]
-	mov QWORD PTR [rdi+808], rax
-	mov rax, QWORD PTR [rdi+240]
-	mov QWORD PTR [rdi+816], rax
-	mov rax, QWORD PTR [rdi+248]
-	mov QWORD PTR [rdi+824], rax
-	mov rax, QWORD PTR [rdi+208]
-	mov QWORD PTR [rdi+832], rax
-	mov rax, QWORD PTR [rdi+216]
-	mov QWORD PTR [rdi+840], rax
-	mov rax, QWORD PTR [rdi+224]
-	mov QWORD PTR [rdi+848], rax
-	mov rax, QWORD PTR [rdi+232]
-	mov QWORD PTR [rdi+856], rax
-	mov rax, QWORD PTR [rdi+240]
-	mov QWORD PTR [rdi+864], rax
-	mov rax, QWORD PTR [rdi+248]
-	mov QWORD PTR [rdi+872], rax
+	mov r9d, 736
+	mov r8d, 208
+	call {vg_p384_copy}
+	mov r9d, 784
+	mov r8d, 208
+	call {vg_p384_copy}
+	mov r9d, 832
+	mov r8d, 208
+	call {vg_p384_copy}
 	mov ebx, 78
 25:
 	sub rbx, 1
@@ -2953,42 +2411,10 @@ vg_ecdh_p384:
 	movzx eax, BYTE PTR [rdi+rcx*1+3572]
 	sub rax, 1
 	mov rcx, rax
-	mov rax, QWORD PTR [rdi+7984]
-	mov rdx, QWORD PTR [rdi+1504]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+7984], rax
-	mov rax, QWORD PTR [rdi+7992]
-	mov rdx, QWORD PTR [rdi+1512]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+7992], rax
-	mov rax, QWORD PTR [rdi+8000]
-	mov rdx, QWORD PTR [rdi+1520]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+8000], rax
-	mov rax, QWORD PTR [rdi+8008]
-	mov rdx, QWORD PTR [rdi+1528]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+8008], rax
-	mov rax, QWORD PTR [rdi+8016]
-	mov rdx, QWORD PTR [rdi+1536]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+8016], rax
-	mov rax, QWORD PTR [rdi+8024]
-	mov rdx, QWORD PTR [rdi+1544]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+8024], rax
+	mov r9d, 7984
+	mov r8d, 7984
+	mov r11d, 1504
+	call {vg_p384_select}
 	mov esi, 1168
 	mov edx, 832
 	mov ecx, 832
@@ -3070,114 +2496,18 @@ vg_ecdh_p384:
 	xor ecx, ecx
 	sub rcx, rax
 	sbb rcx, rcx
-	mov rax, QWORD PTR [rdi+7936]
-	mov rdx, QWORD PTR [rdi+880]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+880], rax
-	mov rax, QWORD PTR [rdi+7944]
-	mov rdx, QWORD PTR [rdi+888]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+888], rax
-	mov rax, QWORD PTR [rdi+7952]
-	mov rdx, QWORD PTR [rdi+896]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+896], rax
-	mov rax, QWORD PTR [rdi+7960]
-	mov rdx, QWORD PTR [rdi+904]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+904], rax
-	mov rax, QWORD PTR [rdi+7968]
-	mov rdx, QWORD PTR [rdi+912]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+912], rax
-	mov rax, QWORD PTR [rdi+7976]
-	mov rdx, QWORD PTR [rdi+920]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+920], rax
-	mov rax, QWORD PTR [rdi+7984]
-	mov rdx, QWORD PTR [rdi+928]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+928], rax
-	mov rax, QWORD PTR [rdi+7992]
-	mov rdx, QWORD PTR [rdi+936]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+936], rax
-	mov rax, QWORD PTR [rdi+8000]
-	mov rdx, QWORD PTR [rdi+944]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+944], rax
-	mov rax, QWORD PTR [rdi+8008]
-	mov rdx, QWORD PTR [rdi+952]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+952], rax
-	mov rax, QWORD PTR [rdi+8016]
-	mov rdx, QWORD PTR [rdi+960]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+960], rax
-	mov rax, QWORD PTR [rdi+8024]
-	mov rdx, QWORD PTR [rdi+968]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+968], rax
-	mov rax, QWORD PTR [rdi+8032]
-	mov rdx, QWORD PTR [rdi+976]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+976], rax
-	mov rax, QWORD PTR [rdi+8040]
-	mov rdx, QWORD PTR [rdi+984]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+984], rax
-	mov rax, QWORD PTR [rdi+8048]
-	mov rdx, QWORD PTR [rdi+992]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+992], rax
-	mov rax, QWORD PTR [rdi+8056]
-	mov rdx, QWORD PTR [rdi+1000]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1000], rax
-	mov rax, QWORD PTR [rdi+8064]
-	mov rdx, QWORD PTR [rdi+1008]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1008], rax
-	mov rax, QWORD PTR [rdi+8072]
-	mov rdx, QWORD PTR [rdi+1016]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1016], rax
+	mov r9d, 880
+	mov r8d, 7936
+	mov r11d, 880
+	call {vg_p384_select}
+	mov r9d, 928
+	mov r8d, 7984
+	mov r11d, 928
+	call {vg_p384_select}
+	mov r9d, 976
+	mov r8d, 8032
+	mov r11d, 976
+	call {vg_p384_select}
 	mov rax, rbx
 	mov ecx, 5
 	mul rcx
@@ -3209,114 +2539,18 @@ vg_ecdh_p384:
 	mov rcx, r8
 	cmp rcx, 1
 	sbb rcx, rcx
-	mov rax, QWORD PTR [rdi+880]
-	mov rdx, QWORD PTR [rdi+736]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+736], rax
-	mov rax, QWORD PTR [rdi+888]
-	mov rdx, QWORD PTR [rdi+744]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+744], rax
-	mov rax, QWORD PTR [rdi+896]
-	mov rdx, QWORD PTR [rdi+752]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+752], rax
-	mov rax, QWORD PTR [rdi+904]
-	mov rdx, QWORD PTR [rdi+760]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+760], rax
-	mov rax, QWORD PTR [rdi+912]
-	mov rdx, QWORD PTR [rdi+768]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+768], rax
-	mov rax, QWORD PTR [rdi+920]
-	mov rdx, QWORD PTR [rdi+776]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+776], rax
-	mov rax, QWORD PTR [rdi+928]
-	mov rdx, QWORD PTR [rdi+784]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+784], rax
-	mov rax, QWORD PTR [rdi+936]
-	mov rdx, QWORD PTR [rdi+792]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+792], rax
-	mov rax, QWORD PTR [rdi+944]
-	mov rdx, QWORD PTR [rdi+800]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+800], rax
-	mov rax, QWORD PTR [rdi+952]
-	mov rdx, QWORD PTR [rdi+808]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+808], rax
-	mov rax, QWORD PTR [rdi+960]
-	mov rdx, QWORD PTR [rdi+816]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+816], rax
-	mov rax, QWORD PTR [rdi+968]
-	mov rdx, QWORD PTR [rdi+824]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+824], rax
-	mov rax, QWORD PTR [rdi+976]
-	mov rdx, QWORD PTR [rdi+832]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+832], rax
-	mov rax, QWORD PTR [rdi+984]
-	mov rdx, QWORD PTR [rdi+840]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+840], rax
-	mov rax, QWORD PTR [rdi+992]
-	mov rdx, QWORD PTR [rdi+848]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+848], rax
-	mov rax, QWORD PTR [rdi+1000]
-	mov rdx, QWORD PTR [rdi+856]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+856], rax
-	mov rax, QWORD PTR [rdi+1008]
-	mov rdx, QWORD PTR [rdi+864]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+864], rax
-	mov rax, QWORD PTR [rdi+1016]
-	mov rdx, QWORD PTR [rdi+872]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+872], rax
+	mov r9d, 736
+	mov r8d, 880
+	mov r11d, 736
+	call {vg_p384_select}
+	mov r9d, 784
+	mov r8d, 928
+	mov r11d, 784
+	call {vg_p384_select}
+	mov r9d, 832
+	mov r8d, 976
+	mov r11d, 832
+	call {vg_p384_select}
 	test rbx, rbx
 	jne 25b
 	mov rax, QWORD PTR [rdi+832]
@@ -3328,42 +2562,10 @@ vg_ecdh_p384:
 	xor ecx, ecx
 	sub rcx, rax
 	sbb rcx, rcx
-	mov rax, QWORD PTR [rdi+208]
-	mov rdx, QWORD PTR [rdi+784]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+784], rax
-	mov rax, QWORD PTR [rdi+216]
-	mov rdx, QWORD PTR [rdi+792]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+792], rax
-	mov rax, QWORD PTR [rdi+224]
-	mov rdx, QWORD PTR [rdi+800]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+800], rax
-	mov rax, QWORD PTR [rdi+232]
-	mov rdx, QWORD PTR [rdi+808]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+808], rax
-	mov rax, QWORD PTR [rdi+240]
-	mov rdx, QWORD PTR [rdi+816]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+816], rax
-	mov rax, QWORD PTR [rdi+248]
-	mov rdx, QWORD PTR [rdi+824]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+824], rax
+	mov r9d, 784
+	mov r8d, 208
+	mov r11d, 784
+	call {vg_p384_select}
 	xor rcx, -1
 	movabs rax, -4294967295
 	and rax, rcx
@@ -3401,30 +2603,12 @@ vg_ecdh_p384:
 	mov edx, 1168
 	mov ecx, 832
 	call {vg_p384_mul_mod_p}
-	mov rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [rdi+880], rax
-	mov rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [rdi+888], rax
-	mov rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [rdi+896], rax
-	mov rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [rdi+904], rax
-	mov rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [rdi+912], rax
-	mov rax, QWORD PTR [rdi+104]
-	mov QWORD PTR [rdi+920], rax
-	mov rax, QWORD PTR [rdi+832]
-	mov QWORD PTR [rdi+928], rax
-	mov rax, QWORD PTR [rdi+840]
-	mov QWORD PTR [rdi+936], rax
-	mov rax, QWORD PTR [rdi+848]
-	mov QWORD PTR [rdi+944], rax
-	mov rax, QWORD PTR [rdi+856]
-	mov QWORD PTR [rdi+952], rax
-	mov rax, QWORD PTR [rdi+864]
-	mov QWORD PTR [rdi+960], rax
-	mov rax, QWORD PTR [rdi+872]
-	mov QWORD PTR [rdi+968], rax
+	mov r9d, 880
+	mov r8d, 64
+	call {vg_p384_copy}
+	mov r9d, 928
+	mov r8d, 832
+	call {vg_p384_copy}
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
 	xor eax, eax

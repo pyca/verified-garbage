@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.P521.X86_64.Shared
-public import VerifiedGarbage.Proof.Framework.X86_64.Outline
+public import VerifiedGarbage.Proof.Framework.X86_64.OutlineWords
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
@@ -18,61 +18,7 @@ the offsets in index registers (`execBlock_sim`).
 
 namespace VG.Proof.P521.X86_64.Shared
 
-open VG VG.X86_64 VG.Impl.P521.X86_64.Shared VG.Impl.Mont.X86_64
-
-/-- `s` with the values of `K` in its registers. -/
-def setAll : List (Reg × BitVec 64) → State → State
-  | [], s => s
-  | (q, x) :: K, s => setAll K (s.setReg q x)
-
-theorem eqv_setAll : ∀ (K : List (Reg × BitVec 64)) (s : State), Eqv (K.map (·.1)) s (setAll K s)
-  | [], _ => rfl
-  | (_, x) :: K, s => ⟨x, eqv_setAll K (s.setReg _ x)⟩
-
-theorem exec_setAll {i : Instr} : ∀ {K : List (Reg × BitVec 64)},
-    (K.all fun p => i.regFree p.1 && !i.implicit p.1) = true → ∀ s : State,
-    exec i (setAll K s) = (exec i s).map (setAll K) ∧ addrs i (setAll K s) = addrs i s
-  | [], _, s => by simp [setAll]
-  | (q, x) :: K, h, s => by
-    simp only [List.all_cons, Bool.and_eq_true, Bool.not_eq_true'] at h
-    obtain ⟨⟨h₁, h₂⟩, h⟩ := h
-    have := exec_setAll (K := K) (by simpa using h) (s.setReg q x)
-    refine ⟨?_, this.2.trans (addrs_setQ h₁)⟩
-    simp only [setAll]
-    rw [this.1, exec_setFree h₂ h₁, Option.map_map]; rfl
-
-theorem execBlock_cons_eq (i : Instr) (l : List Instr) (s : State) : execBlock isa (i :: l) s =
-    (exec i s).bind fun s₁ => (execBlock isa l s₁).map fun p => (p.1, (addrs i s).map Leak.addr ++ p.2) := by
-  simp only [execBlock]
-  cases exec i s <;> rfl
-
-/-- What relates instruction `j` from `F s` to `i` from `s`. -/
-def Sim (F : State → State) (i j : Instr) : Prop := ∀ s, exec j (F s) = (exec i s).map F ∧ addrs j (F s) = addrs i s
-
-/-- Two blocks whose instructions correspond one to one, from states that `F` relates. -/
-theorem execBlock_sim {F : State → State} {l l' : List Instr} (h : List.Forall₂ (Sim F) l l') :
-    ∀ s, execBlock isa l' (F s) = (execBlock isa l s).map fun p => (F p.1, p.2) := by
-  induction h with
-  | nil => intro s; rfl
-  | cons h _ ih =>
-    intro s
-    rw [execBlock_cons_eq, execBlock_cons_eq, (h s).1, (h s).2]
-    cases exec _ s with
-    | none => rfl
-    | some s₁ =>
-      simp only [Option.map_some, Option.bind_some]
-      rw [ih s₁, Option.map_map, Option.map_map]; rfl
-
-theorem sim_refl {F : State → State} : ∀ {l : List Instr}, (∀ i ∈ l, Sim F i i) → List.Forall₂ (Sim F) l l
-  | [], _ => .nil
-  | i :: _, h => .cons (h i List.mem_cons_self) (sim_refl fun j hj => h j (List.mem_cons_of_mem _ hj))
-
-theorem execBlock_setAll {K : List (Reg × BitVec 64)} {l : List Instr}
-    (h : (l.all fun i => K.all fun p => i.regFree p.1 && !i.implicit p.1) = true) {s s' : State} {t : List Leak}
-    (he : execBlock isa l s = some (s', t)) : execBlock isa l (setAll K s) = some (setAll K s', t) := by
-  rw [execBlock_sim (F := setAll K) (l := l) (l' := l), he]
-  · rfl
-  · exact sim_refl fun i hi => exec_setAll (List.all_eq_true.mp h i hi)
+open VG VG.X86_64 VG.Impl.P521.X86_64.Shared VG.Impl.Mont.X86_64 VG.Proof.Outline.X86_64
 
 /-! ## Sums -/
 
@@ -138,10 +84,6 @@ theorem moveAt_eq {l : List Instr} {k : Nat} {c : BitVec 32} : moveAt l k = some
   unfold moveAt; split
   · intro h; cases h; assumption
   · intro h; cases h
-
-theorem execBlock_cons_of {i : Instr} {l : List Instr} {s s₁ s' : State} {t : List Leak} (h : exec i s = some s₁)
-    (ha : addrs i s = []) (hl : execBlock isa l s₁ = some (s', t)) : execBlock isa (i :: l) s = some (s', t) := by
-  rw [execBlock_cons_eq, h, ha, Option.bind_some, hl]; rfl
 
 /-- The arguments of `twoFn`, and `rdi` moved to the first. -/
 theorem two_args {a b o ab bo : BitVec 32} (ha : small a = true) (hab : isMove ab a b = true) (hbo : isMove bo b o = true)
@@ -256,85 +198,6 @@ theorem one_ok {n : String} : Shared.Ok { name := n, body := oneFn, dirty := [.r
   rw [oneFn, ← List.append_assoc]
   exact execBlock_append_of (one_args ha ho hao k₁) g
 
-/-- An instruction free of the registers `K` corresponds to itself. -/
-theorem sim_free {K : List (Reg × BitVec 64)} {i : Instr}
-    (h : (K.all fun p => i.regFree p.1 && !i.implicit p.1) = true) : Sim (setAll K) i i := fun s => exec_setAll h s
-
-/-- A load through another operand of the same address. -/
-theorem sim_load {K : List (Reg × BitVec 64)} {r : Reg} {m m' : MemOp}
-    (hf : (K.all fun p => (Instr.mov r (.mem m)).regFree p.1 && !(Instr.mov r (.mem m)).implicit p.1) = true)
-    (h : ∀ s, (setAll K s).ea m' = (setAll K s).ea m) : Sim (setAll K) (.mov r (.mem m)) (.mov r (.mem m')) := fun s => by
-  rw [← (exec_setAll hf s).1, ← (exec_setAll hf s).2]
-  simp only [reduceExec, readSrc, addrs, srcAddrs, h, and_self]
-
-/-- A store through another operand of the same address. -/
-theorem sim_store {K : List (Reg × BitVec 64)} {r : Reg} {m m' : MemOp}
-    (hf : (K.all fun p => (Instr.store m r).regFree p.1 && !(Instr.store m r).implicit p.1) = true)
-    (h : ∀ s, (setAll K s).ea m' = (setAll K s).ea m) : Sim (setAll K) (.store m r) (.store m' r) := fun s => by
-  rw [← (exec_setAll hf s).1, ← (exec_setAll hf s).2]
-  simp only [reduceExec, addrs, h, and_self]
-
-/-- An offset's register. -/
-abbrev off (r : Reg) (a : Nat) : Reg × BitVec 64 := (r, (BitVec.ofNat 32 a).setWidth 64)
-
-theorem ea_ix {s : State} {r : Reg} {a d : Nat} (ha : a < 2 ^ 32) (h : s.gpr r = (off r a).2) :
-    s.ea (ix r d) = s.ea (sc (a + d)) := by
-  simp only [State.ea, ix, sc, h, BitVec.ofInt_natCast, BitVec.mul_one, BitVec.ofNat_add,
-    BitVec.add_assoc]
-  rw [show (BitVec.ofNat 32 a).setWidth 64 = BitVec.ofNat 64 a from
-    BitVec.eq_of_toNat_eq (by simp; omega)]
-
-theorem exec_arg (r : Reg) (a : Nat) (s : State) : exec (arg r a) s = some (s.setReg r (off r a).2) := rfl
-
-theorem copy_sim {o a : Nat} (ho : o < 2 ^ 32) (ha : a < 2 ^ 32) : ∀ n d,
-    List.Forall₂ (Sim (setAll [off .rsi o, off .rdx a])) (Impl.Weierstrass.X86_64.copy n (o + d) (a + d)) (copyFn n d)
-  | 0, _ => .nil
-  | n + 1, d => .cons (sim_load rfl fun _ => ea_ix ha rfl) <| .cons (sim_store rfl fun _ => ea_ix ho rfl) (copy_sim ho ha n (d + 8))
-
-theorem sel_sim {o a b : Nat} (ho : o < 2 ^ 32) (ha : a < 2 ^ 32) (hb : b < 2 ^ 32) : ∀ n d,
-    List.Forall₂ (Sim (setAll [off .r9 o, off .rsi a, off .r8 b])) (Impl.Weierstrass.X86_64.sel n (o + d) (a + d) (b + d)) (selFn n d)
-  | 0, _ => .nil
-  | n + 1, d => .cons (sim_load rfl fun _ => ea_ix ha rfl) <| .cons (sim_load rfl fun _ => ea_ix hb rfl) <|
-      .cons (sim_free rfl) <| .cons (sim_free rfl) <| .cons (sim_free rfl) <|
-      .cons (sim_store rfl fun _ => ea_ix ho rfl) (sel_sim ho ha hb n (d + 8))
-
-theorem copy_ok {nm : String} {n : Nat} :
-    Shared.Ok { name := nm, body := copyFn n 0, dirty := [.rsi, .rdx], site := copySite n } := by
-  intro l k args hs s s' t he
-  simp only [copySite] at hs
-  split at hs
-  case h_2 => cases hs
-  rename_i m m' tl
-  split at hs
-  case isFalse => cases hs
-  rename_i hc
-  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hc
-  obtain ⟨⟨ho, ha⟩, hl⟩ := hc
-  cases hs
-  rw [hl] at he
-  refine ⟨_, ?_, eqv_setAll [off .rsi m'.disp.toNat, off .rdx m.disp.toNat] s'⟩
-  refine execBlock_cons_of (exec_arg _ _ _) rfl <| execBlock_cons_of (exec_arg _ _ _) rfl ?_
-  exact (execBlock_sim (copy_sim ho ha n 0) s).trans (by rw [Nat.add_zero, Nat.add_zero, he]; rfl)
-
-theorem sel_ok {nm : String} {n : Nat} :
-    Shared.Ok { name := nm, body := selFn n 0, dirty := [.r9, .rsi, .r8], site := selSite n } := by
-  intro l k args hs s s' t he
-  simp only [selSite] at hs
-  split at hs
-  case h_2 => cases hs
-  rename_i m m' _ _ _ m'' tl
-  split at hs
-  case isFalse => cases hs
-  rename_i hc
-  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨ho, ha⟩, hb⟩, hl⟩ := hc
-  cases hs
-  rw [hl] at he
-  refine ⟨_, ?_, eqv_setAll [off .r9 m''.disp.toNat, off .rsi m.disp.toNat, off .r8 m'.disp.toNat] s'⟩
-  refine execBlock_cons_of (exec_arg _ _ _) rfl <| execBlock_cons_of (exec_arg _ _ _) rfl <|
-    execBlock_cons_of (exec_arg _ _ _) rfl ?_
-  exact (execBlock_sim (sel_sim ho ha hb n 0) s).trans (by rw [Nat.add_zero, Nat.add_zero, Nat.add_zero, he]; rfl)
-
 theorem addMid_ok {n : String} :
     Shared.Ok { name := n, body := twoFn addMid, dirty := [.rcx, .rdx], site := twoSite addMid } :=
   two_ok (D := []) (by rfl) (fun _ => rfl) (by rfl) (by rfl)
@@ -348,7 +211,7 @@ theorem fns_ok : ∀ f ∈ fns, f.Ok := by
   intro f hf
   simp only [fns, noSel, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with (rfl | rfl | rfl | rfl) | rfl
-  exacts [addMid_ok, subMid_ok, one_ok, copy_ok, sel_ok]
+  exacts [addMid_ok, subMid_ok, one_ok, copy_ok rfl, sel_ok rfl]
 
 theorem noSel_ok : ∀ f ∈ noSel, f.Ok := fun f hf => fns_ok f (List.mem_append_left _ hf)
 

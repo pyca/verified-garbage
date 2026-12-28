@@ -34,4 +34,7 @@ def callMulBaseP384Ifma : Prog isa := .call "vg_p384_mul_base_ifma" mulBaseP384I
 def signP384Ifma : Prog isa :=
   signByP384 p384xs.divs callMulBaseP384Ifma (middleP384 p384xs) (scalarP384 p384xs)
 
+/-- `signP384Ifma`, its repeated code shared. -/
+def signP384IfmaS : Prog isa := signP384Ifma.shareP384
+
 end VG.Impl.Ecdsa.X86_64

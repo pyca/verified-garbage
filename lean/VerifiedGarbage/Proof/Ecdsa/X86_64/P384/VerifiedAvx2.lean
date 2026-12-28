@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.P384.X86_64.Shared
+meta import VerifiedGarbage.Proof.P384.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
@@ -280,6 +283,10 @@ theorem sign_ct_avx2 : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384
       · exact h5
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
+theorem signS_inlineOk_avx2 : signP384Avx2NoAdxS.InlineOkN 4 = true := by lit_decide
+
+theorem sign_dead_avx2 : Proof.P384.X86_64.Shared.Dead signP384Avx2NoAdx := by lit_decide
+
 theorem post_patchS4 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64S.pre s)
     (hc : Clear (holeN (s.gpr .rsp) 4) s) (hp : signX86_64S.post s b) :
     signX86_64S.post s (b.patch (holeN (s.gpr .rsp) 4) hv u) := by
@@ -290,47 +297,17 @@ theorem post_patchS4 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : sign
 call their tiles), so it needs the 32 bytes below `rsp`. -/
 theorem sign_call_x86_avx2 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
     (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 4) s) :
-    ∃ t s', Exec isa signP384Avx2NoAdx s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
-  ok_of_inlineAll (k := signX86_64S) sign_inlineOk_avx2 (by decide) (sign_x86_avx2 hL hO hI)
+    ∃ t s', Exec isa signP384Avx2NoAdxS s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
+  ok_of_inlineAll (k := signX86_64S) signS_inlineOk_avx2 (by decide)
+    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86_avx2 hL hO hI s hs; ⟨t, s', Proof.P384.X86_64.Shared.same sign_dead_avx2 _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patchS4 s b hv u hs hc hp) s ⟨hs, hc⟩
 
-/-! ## Stack for calls nested deep -/
-
-theorem abi_wf0_n {n : Nat} (ws : List Nat) (s : State) (h : abi.wf ws n s) : abi.wf ws 0 s := by
-  simp only [abi] at h ⊢
-  split at h
-  · rename_i hl; simp only [hl, ite_true]
-  · rename_i hl; simp only [hl, ite_false]; exact ⟨trivial, h.2⟩
-
-/-- A contract with `n` bytes of stack asks more than the same with none. -/
-theorem pre_stack0_n {n : Nat} {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
-    {sig : Sig} {pre : Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → Prop)}
-    {post : sig.Post (abi.withConsts (c :: cs)).ptrBits} {wa : Bool}
-    {leak : Option (Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → List Nat))} {s : State}
-    (h : (sig.contract (abi.withConsts (c :: cs)) pre post wa n leak).pre s) :
-    (sig.contract (abi.withConsts (c :: cs)) pre post wa 0 leak).pre s := by
-  simp only [Sig.contract] at h ⊢
-  split at h
-  · exact h.elim
-  · obtain ⟨⟨hw, hdrop, hheld, hct, hal⟩, hrd, hwr, hpw, hres, hb, hp⟩ := h
-    have hsub : ∀ r ∈ (abi.withConsts (c :: cs)).reserved 0 s, r ∈ (abi.withConsts (c :: cs)).reserved n s := by
-      intro r hr; simp only [abi, Abi.withConsts, stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-      exact .inl hr
-    refine ⟨⟨?_, hdrop, hheld, fun t ht => ⟨(hct t ht).1, (hct t ht).2.1, fun r hr => (hct t ht).2.2 r (hsub r hr)⟩, hal⟩,
-      hrd, hwr, hpw, fun r hr => hres r (hsub r hr), hb, hp⟩
-    exact abi_wf0_n _ s hw
-
-/-- A contract that implies the one with no stack implies the one with `n`
-bytes of stack, if that one can be met. -/
-theorem implies_stack {n : Nat} {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
-    {sig : Sig} {pre : Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → Prop)}
-    {post : sig.Post (abi.withConsts (c :: cs)).ptrBits} {wa : Bool}
-    {leak : Option (Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → List Nat))} {k₀ : Contract isa}
-    (h : k₀.Implies (sig.contract (abi.withConsts (c :: cs)) pre post wa 0 leak))
-    (hsat : ∃ s, (sig.contract (abi.withConsts (c :: cs)) pre post wa n leak).pre s) :
-    k₀.Implies (sig.contract (abi.withConsts (c :: cs)) pre post wa n leak) :=
-  ⟨fun s hs => h.pre s (pre_stack0_n hs), fun s s' hs hp => h.post s s' (pre_stack0_n hs) hp,
-    fun s₁ s₂ h₁ h₂ hp => h.pub s₁ s₂ (pre_stack0_n h₁) (pre_stack0_n h₂) hp, hsat⟩
+/-- Constant time, as `signP384Avx2NoAdx` is. -/
+theorem signS_ct_avx2 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
+    (hI : InvSounds) : ConstantTime isa (signX86_64S.clearN 4).pre signX86_64S.pub signP384Avx2NoAdxS :=
+  ConstantTime.outlined sign_inlineOk_avx2 signS_inlineOk_avx2 (Proof.P384.X86_64.Shared.same sign_dead_avx2) (by decide)
+    (fun s hs => let ⟨t, s', he, _⟩ := sign_x86_avx2 hL hO hI s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
+    fun _ _ _ _ _ _ h₁ h₂ => sign_ct_avx2 _ _ _ _ _ _ h₁.1 h₂.1
 
 end NoAdx
 

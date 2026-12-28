@@ -36,42 +36,10 @@ vg_p384_comb6_ifma:
 	mov rcx, QWORD PTR [rdi+1552]
 	and rcx, 1
 	sub rcx, 1
-	mov rax, QWORD PTR [rdi+1552]
-	mov rdx, QWORD PTR [rdi+3472]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1552], rax
-	mov rax, QWORD PTR [rdi+1560]
-	mov rdx, QWORD PTR [rdi+3480]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1560], rax
-	mov rax, QWORD PTR [rdi+1568]
-	mov rdx, QWORD PTR [rdi+3488]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1568], rax
-	mov rax, QWORD PTR [rdi+1576]
-	mov rdx, QWORD PTR [rdi+3496]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1576], rax
-	mov rax, QWORD PTR [rdi+1584]
-	mov rdx, QWORD PTR [rdi+3504]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1584], rax
-	mov rax, QWORD PTR [rdi+1592]
-	mov rdx, QWORD PTR [rdi+3512]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+1592], rax
+	mov r9d, 1552
+	mov r8d, 1552
+	mov r11d, 3472
+	call {vg_p384_select}
 	mov rax, -1
 	mov QWORD PTR [rdi+3472], rax
 	mov rax, -3
@@ -3753,41 +3721,9 @@ vg_p384_comb6_ifma:
 	mov QWORD PTR [rdi+1544], r13
 	movzx ecx, BYTE PTR [rdi+2224]
 	sub rcx, 1
-	mov rax, QWORD PTR [rdi+784]
-	mov rdx, QWORD PTR [rdi+1504]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+784], rax
-	mov rax, QWORD PTR [rdi+792]
-	mov rdx, QWORD PTR [rdi+1512]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+792], rax
-	mov rax, QWORD PTR [rdi+800]
-	mov rdx, QWORD PTR [rdi+1520]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+800], rax
-	mov rax, QWORD PTR [rdi+808]
-	mov rdx, QWORD PTR [rdi+1528]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+808], rax
-	mov rax, QWORD PTR [rdi+816]
-	mov rdx, QWORD PTR [rdi+1536]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+816], rax
-	mov rax, QWORD PTR [rdi+824]
-	mov rdx, QWORD PTR [rdi+1544]
-	xor rdx, rax
-	and rdx, rcx
-	xor rax, rdx
-	mov QWORD PTR [rdi+824], rax
+	mov r9d, 784
+	mov r8d, 784
+	mov r11d, 1504
+	call {vg_p384_select}
 	ret
 	.p2align 6

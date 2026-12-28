@@ -68,9 +68,9 @@ theorem coreK_p384s : coreK Impl.Ecdsa.X86_64.p384s = Proof.Ecdsa.X86_64.P384.si
 
 theorem p384_blk : RfcT (cfgC Impl.Ecdsa.X86_64.p384 false 0) := by rfcT_decide
 
-/-- The tests of the instructions of `signP384`: one walk of it, and one
+/-- The tests of the instructions of `signP384S`: one walk of it, and one
 match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
-theorem p384_bits : Impl.Ecdsa.X86_64.signP384.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
+theorem p384_bits : Impl.Ecdsa.X86_64.signP384S.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
 /-- P-384 with the signed comb (`p384s`), with the group law `hL`, its prime
@@ -86,9 +86,9 @@ def p384 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spe
   sh := 0
   sh_eq := Proof.Ecdsa.X86_64.P384.p384_sh
   coreN := "vg_ecdsa_p384_sign_k"
-  coreC := Impl.Ecdsa.X86_64.signP384
-  coreX := by rw [coreK_p384s]; exact coreX_of2 (Proof.Ecdsa.X86_64.P384.sign_call_x86 hL hO hI)
-  coreCT := by rw [coreK_p384s]; exact coreCT_of2 (Proof.Ecdsa.X86_64.P384.sign_ct hL hO hI)
+  coreC := Impl.Ecdsa.X86_64.signP384S
+  coreX := by rw [coreK_p384s]; exact Proof.Ecdsa.X86_64.P384.sign_call_x86 hL hO hI
+  coreCT := by rw [coreK_p384s]; exact Proof.Ecdsa.X86_64.P384.signS_ct hL hO hI
   coreNs := Code.noRsp_of_bits rfl p384_bits
   coreSp := Code.sp_of_bits rfl p384_bits
   coreMx := Code.noMx_of_bits rfl p384_bits

@@ -14,30 +14,12 @@ vg_ec_p384_public_key_ifma:
 	mov rdx, rsi
 	call {vg_p384_setup}
 	call {vg_p384_mul_base_ifma}
-	mov rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [rdi+880], rax
-	mov rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [rdi+888], rax
-	mov rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [rdi+896], rax
-	mov rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [rdi+904], rax
-	mov rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [rdi+912], rax
-	mov rax, QWORD PTR [rdi+104]
-	mov QWORD PTR [rdi+920], rax
-	mov rax, QWORD PTR [rdi+832]
-	mov QWORD PTR [rdi+928], rax
-	mov rax, QWORD PTR [rdi+840]
-	mov QWORD PTR [rdi+936], rax
-	mov rax, QWORD PTR [rdi+848]
-	mov QWORD PTR [rdi+944], rax
-	mov rax, QWORD PTR [rdi+856]
-	mov QWORD PTR [rdi+952], rax
-	mov rax, QWORD PTR [rdi+864]
-	mov QWORD PTR [rdi+960], rax
-	mov rax, QWORD PTR [rdi+872]
-	mov QWORD PTR [rdi+968], rax
+	mov r9d, 880
+	mov r8d, 64
+	call {vg_p384_copy}
+	mov r9d, 928
+	mov r8d, 832
+	call {vg_p384_copy}
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
 	movabs rax, -4503599626846208
@@ -141,30 +123,12 @@ vg_ec_p384_public_key_avx2:
 	mov rdx, rsi
 	call {vg_p384_setup}
 	call {vg_p384_mul_base_avx2_noadx}
-	mov rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [rdi+880], rax
-	mov rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [rdi+888], rax
-	mov rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [rdi+896], rax
-	mov rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [rdi+904], rax
-	mov rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [rdi+912], rax
-	mov rax, QWORD PTR [rdi+104]
-	mov QWORD PTR [rdi+920], rax
-	mov rax, QWORD PTR [rdi+832]
-	mov QWORD PTR [rdi+928], rax
-	mov rax, QWORD PTR [rdi+840]
-	mov QWORD PTR [rdi+936], rax
-	mov rax, QWORD PTR [rdi+848]
-	mov QWORD PTR [rdi+944], rax
-	mov rax, QWORD PTR [rdi+856]
-	mov QWORD PTR [rdi+952], rax
-	mov rax, QWORD PTR [rdi+864]
-	mov QWORD PTR [rdi+960], rax
-	mov rax, QWORD PTR [rdi+872]
-	mov QWORD PTR [rdi+968], rax
+	mov r9d, 880
+	mov r8d, 64
+	call {vg_p384_copy}
+	mov r9d, 928
+	mov r8d, 832
+	call {vg_p384_copy}
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
 	xor eax, eax
@@ -230,30 +194,12 @@ vg_ec_p384_public_key:
 	mov rdx, rsi
 	call {vg_p384_setup}
 	call {vg_p384_mul_base}
-	mov rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [rdi+880], rax
-	mov rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [rdi+888], rax
-	mov rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [rdi+896], rax
-	mov rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [rdi+904], rax
-	mov rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [rdi+912], rax
-	mov rax, QWORD PTR [rdi+104]
-	mov QWORD PTR [rdi+920], rax
-	mov rax, QWORD PTR [rdi+832]
-	mov QWORD PTR [rdi+928], rax
-	mov rax, QWORD PTR [rdi+840]
-	mov QWORD PTR [rdi+936], rax
-	mov rax, QWORD PTR [rdi+848]
-	mov QWORD PTR [rdi+944], rax
-	mov rax, QWORD PTR [rdi+856]
-	mov QWORD PTR [rdi+952], rax
-	mov rax, QWORD PTR [rdi+864]
-	mov QWORD PTR [rdi+960], rax
-	mov rax, QWORD PTR [rdi+872]
-	mov QWORD PTR [rdi+968], rax
+	mov r9d, 880
+	mov r8d, 64
+	call {vg_p384_copy}
+	mov r9d, 928
+	mov r8d, 832
+	call {vg_p384_copy}
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
 	xor eax, eax
@@ -290,10 +236,10 @@ vg_ec_p384_public_key:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 8
+	sub rsp, 16
 	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	add rsp, 8
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 16
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
