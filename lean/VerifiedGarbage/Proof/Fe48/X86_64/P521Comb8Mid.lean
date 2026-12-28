@@ -31,6 +31,7 @@ open VG.Proof.Fe48.X86_64.Halves (At Fr hview hmem hs)
 open VG.Proof.Fe48.X86_64.P521.Comb (CR eW)
 open VG.Proof.Fe48.X86_64.P521.HComb (LeafAt kwN cwN HEnt HTab Far24 lv leafHd cB cw_lanes)
 open VG.Proof.Fe48.X86_64.P521W (UW)
+open VG.Proof.Fe48.X86_64.P521 (KAt)
 open VG.Impl.Rsa.X86_64.CrtIfma (at_)
 open VG.Spec.P521 (p)
 
@@ -151,6 +152,129 @@ theorem holdsLate {xy : Nat → Nat → Fin p × Fin p} {B h r b : Nat} (hr : r 
     simpa only [↓reduceIte] using H.1
   · rw [hc2]
     simpa only [show (1 = 0) = False from by decide, ite_false, Nat.mul_one] using H.2
+
+open VG.Impl.Fe48.X86_64.P521Comb8 (half halfZ zName) in
+theorem halfZ_eq {l : List P521C6.Step} (h : (Halves.wideC zName (half l)).isSome = true) :
+    Halves.wideC zName (half l) = some (halfZ l) := by
+  unfold halfZ
+  cases e : Halves.wideC zName (half l) with
+  | none => rw [e] at h; exact absurd h (by decide)
+  | some z => rfl
+
+open VG.Impl.Fe48.X86_64.P521Comb8 (half zName) in
+theorem hz0 : (Halves.wideC zName (half P521Half.stepsH0)).isSome = true := by decide +kernel
+open VG.Impl.Fe48.X86_64.P521Comb8 (half zName) in
+theorem hz1 : (Halves.wideC zName (half P521Half.stepsH1)).isSome = true := by decide +kernel
+open VG.Impl.Fe48.X86_64.P521Comb8 (half zName) in
+theorem hz2 : (Halves.wideC zName (half P521Half.stepsH2)).isSome = true := by decide +kernel
+
+/-! ## Between the halves' parts -/
+
+/-- What the middle writes. -/
+def miW8 : List (Nat × Nat) := [(2880, 144), (3328, 21248)]
+
+/-- What the middle may change of the registers. -/
+def Lm : List Reg := .rbx :: .r15 :: .r10 :: eR ++ L8
+
+/-- The middle's state `t`, from `d`. -/
+structure MI (xy : Nat → Nat → Fin p × Fin p) (B : Nat) (d t : State) : Prop where
+  s8 : Scr t base 8192
+  kat : KAt base 2560 t.mem
+  ent : HEnt base T xy B t
+  s24 : Scr t base 24576
+  keep : KeepRegs Lm d t
+  syms : t.syms = d.syms
+  unch : Unch base miW8 d.mem t.mem
+  kw : ∀ h < 2, ∀ j < 60, word (hmem base W8 h t.mem) base (P521Half.KT + 8 * j) = BitVec.ofNat 64 (kwN >>> (64 * j))
+
+/-- Where the middle may write: apart from the scalar's digits, the signed comb's constants and the halves' products'
+constants. -/
+def MidW (w : Nat × Nat) : Prop :=
+  (2880 ≤ w.1 ∧ w.1 + w.2 ≤ 3024 ∨ 3328 ≤ w.1 ∧ w.1 + w.2 ≤ 24576) ∧ (w.1 + w.2 ≤ 7808 ∨ 8768 ≤ w.1)
+
+instance (w : Nat × Nat) : Decidable (MidW w) := by unfold MidW; infer_instance
+
+theorem MI.mv {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {d t u : State} (hF : Far24 base T 202752)
+    (h : MI (base := base) (T := T) xy B d t) {L : List Reg} (k : KeepRegs L t u) (hL : ∀ r ∈ L, r ∈ Lm)
+    (hsy : u.syms = t.syms) {W : List (Nat × Nat)} (hU : Unch base W t.mem u.mem) (hW : ∀ w ∈ W, MidW w) :
+    MI (base := base) (T := T) xy B d u := by
+  have hrdi : Reg.rdi ∉ L := fun hr => absurd (hL _ hr) (by decide)
+  have nw := h.s24.nowrap
+  refine ⟨h.s8.of_keepRegs k hrdi, h.kat.unch hU (fun w hw => by have := hW w hw; unfold MidW at this; omega),
+    ⟨HHTab_mv h.ent.tab, ?_⟩, h.s24.of_keepRegs k hrdi, h.keep.trans (k.mono hL), hsy.trans h.syms,
+    (h.unch.trans hU).cover fun w hw => ?_, fun hh hhh j hj => ?_⟩
+  · rw [hU.wordsVal (fun w hw => by have := hW w hw; unfold MidW at this; omega) (by omega)]; exact h.ent.dg
+  · rcases List.mem_append.1 hw with hw | hw
+    · simp only [miW8, List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl <;> simp [miW8]
+    · have := hW w hw; unfold MidW at this
+      simp only [miW8, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left]
+      omega
+  · rw [hmem_word (W := W8) (by unfold P521Half.KT; omega) (by unfold P521Half.KT W8; omega) (by decide),
+      hU.word (fun w hw => by
+        have := hW w hw; unfold MidW at this; unfold Halves.hs P521Half.KT; omega) (by unfold Halves.hs P521Half.KT; omega),
+      ← hmem_word (W := W8) (by unfold P521Half.KT; omega) (by unfold P521Half.KT W8; omega) (by decide)]
+    exact h.kw hh hhh j hj
+where
+  HHTab_mv (ht : HTab base T xy t) : HTab base T xy u :=
+    VG.Proof.Fe48.X86_64.P521.HComb.HTab.mv ht hF k.rd k.wr hU (fun w hw => by
+      have := hW w hw; unfold MidW at this; omega) hsy
+
+open VG.Proof.Fe48.X86_64.P521Half (zH TI) in
+open VG.Impl.Fe48.X86_64.P521Comb8 (half halfZ zName) in
+/-- A part of the halves' code, in the middle. -/
+theorem segM {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {l : List P521C6.Step}
+    (hz : (Halves.wideC zName (half l)).isSome = true) {K K' : List EntS} {S S' : List (List Tm)}
+    (hrun : ∀ h < 2, ∀ {t : State}, TI (Eh xy B h) t K S t →
+      WP isa (P521Half.steps P521Half.CS P521Half.mulKLit l).inlineAll t (TI (Eh xy B h) t K' S'))
+    {d a : State} (hF : Far24 base T 202752) (hM : MI (base := base) (T := T) xy B d a) (hA : At W8 base a)
+    (hK : ∀ h < 2, HoldsW UW 0 11 (hview base W8 h a) K fun i => evF (Eh xy B h) (S.getD i [])) :
+    WP isa (halfZ l).inlineAll a fun b => MI (base := base) (T := T) xy B d b ∧
+      (∀ h < 2, HoldsW UW 0 11 (hview base W8 h b) K' fun i => evF (Eh xy B h) (S'.getD i [])) ∧
+      Unch base (zH.map fun w => (2 * w.1, 2 * w.2)) a.mem b.mem ∧
+      ∀ h < 2, Unch base zH (hmem base W8 h a.mem) (hmem base W8 h b.mem) := by
+  refine WP.mono (seg_ok (halfZ_eq hz) hrun hA hK hM.kw) fun b ⟨Ab, Fb, Kb, sb, Hb⟩ => ?_
+  have U2 : Unch base (zH.map fun w => (2 * w.1, 2 * w.2)) a.mem b.mem :=
+    unch_halves (by decide) (by decide) (by decide) (Hb 0 (by decide)).2 (Hb 1 (by decide)).2 Fb.mem
+  exact ⟨hM.mv hF Kb (by decide) sb U2 (by decide), fun h hh => (Hb h hh).1, U2, fun h hh => (Hb h hh).2⟩
+
+theorem lateBlk_ok (s : State) (v : Nat) (i2 : (BitVec.ofNat 32 (2 * v)).signExtend 64 = BitVec.ofNat 64 (2 * v)) :
+    WP isa (.block (P521Tree.setR10 P521.Comb.KC ++ [.mov .r15 (.reg .rdi), .alu .add .r15 (.imm (BitVec.ofNat 32 (2 * v)))]))
+      s fun t => (t.gpr .r10 = s.gpr .rdi + BitVec.ofNat 64 P521.Comb.KC ∧ t.gpr .r15 = s.gpr .rdi + BitVec.ofNat 64 (2 * v) ∧
+        t.mem = s.mem) ∧ KeepRegs [.r10, .r15] s t := by
+  refine wpk _ ?_ rfl
+  have i1 : (BitVec.ofNat 32 P521.Comb.KC).signExtend 64 = BitVec.ofNat 64 P521.Comb.KC := by decide
+  simp only [P521Tree.setR10, List.cons_append, List.nil_append]
+  xrun [i1, i2]
+
+/-- A late leaf, at `2 v`, then the masks and pointers reset. -/
+theorem lateM {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {d b : State} (hF : Far24 base T 202752)
+    (hM : MI (base := base) (T := T) xy B d b) {v j : Nat} (hj : j + 4 ≤ 44) (hb : b.gpr .rbx = BitVec.ofNat 64 j)
+    (hv : 8768 ≤ 2 * v ∧ 2 * v + 1408 ≤ 24576)
+    (i2 : (BitVec.ofNat 32 (2 * v)).signExtend 64 = BitVec.ofNat 64 (2 * v)) :
+    WP isa (.seq (P521Comb8.late v).inlineAll (.block P521Comb8.reset)) b fun f => MI (base := base) (T := T) xy B d f ∧
+      At W8 base f ∧ f.gpr .rbx = BitVec.ofNat 64 (j + 4) ∧ LeafAt8 xy B base f.mem (2 * v) j ∧
+      Unch base (eW ++ [(2 * v, 1408)]) b.mem f.mem := by
+  show WP isa (.seq (.seq (.block _) P521Comb8.leafCode.inlineAll) (.block P521Comb8.reset)) b _
+  refine WP.seq (WP.seq (WP.mono_syms (lateBlk_ok b v i2) fun c ⟨⟨c10, c15, cm⟩, kc⟩ sc => ?_))
+  have bdi := hM.s8.rdi
+  have Cc : CR base c := ⟨hM.s8.of_keepRegs kc (by decide), by rw [cm]; exact hM.kat, by rw [c10, bdi]; rfl⟩
+  have Ec : HEnt base T xy B c := ⟨VG.Proof.Fe48.X86_64.P521.HComb.HTab.mv hM.ent.tab hF kc.rd kc.wr (W := [])
+    (by rw [cm]; exact Unch.refl _ _ _) (by intro w hw; simp at hw) sc, by rw [cm]; exact hM.ent.dg⟩
+  have Mc : MI (base := base) (T := T) xy B d c :=
+    hM.mv hF kc (by decide) sc (W := []) (by rw [cm]; exact Unch.refl _ _ _) (by intro w hw; simp at hw)
+  refine WP.mono (leaf_ok hF Cc Ec (hM.s24.of_keepRegs kc (by decide)) hj (by rw [kc.gpr .rbx (by decide)]; exact hb)
+    (by rw [c15, bdi]) ⟨by omega, by omega, Or.inr (by omega)⟩) fun e he => ?_
+  have Me : MI (base := base) (T := T) xy B d e := Mc.mv hF he.keep (by decide) he.syms he.unch (fun w hw => by
+    rcases List.mem_append.1 hw with hw | hw
+    · simp only [eW, List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl <;> decide
+    · rw [List.mem_singleton.1 hw]; unfold MidW; dsimp only; omega)
+  refine WP.mono (reset_ok he.scr) fun f ⟨Af, fm, kf, sf⟩ => ?_
+  refine ⟨Me.mv hF kf (by decide) sf (W := []) (by rw [fm]; exact Unch.refl _ _ _) (by intro w hw; simp at hw), Af,
+    by rw [kf.gpr .rbx (by decide), he.rbx]; simp only [dg, show ¬ 8 < 8 from by decide, ↓reduceIte], ?_, ?_⟩
+  · rw [fm]; exact he.leafAt
+  · rw [fm, ← cm]; exact he.unch
 
 end Mid
 
